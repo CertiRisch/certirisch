@@ -1,0 +1,232 @@
+{
+ "draft": "/home/claude/scratch/adr60/v2/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr60/v2/TestsBody.lean"
+ ],
+ "helpers": [
+  "kumGenus_eq_supGenus",
+  "integrateM3_eq_M2"
+ ],
+ "equivalent": {
+  "M21": "rInf is applied only to `upper (red inp)` (M3-D7, M3-S4, M3-S5, the run), whose num₀ is 0, and infCoef returns 0 for num = 0: including m = 0 adds a zero coefficient",
+  "M23": "M3-S8 (holoIdx3_eq): n(i + 1) and j·d are multiples of gcd(n, d), so n·i + n + gcd ≤ j·d ↔ n·i + n + 1 ≤ j·d: the finding that G5's index set is already K1's"
+ },
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 kumGenus: gcd dropped (supGenus's count)",
+   "old": "+ 1 - Nat.gcd n d) / 2",
+   "new": "+ 1 - 1) / 2"
+  },
+  {
+   "name": "M2 kumSqf: genus condition dropped",
+   "old": "sqfreeQ T && decide (1 ≤ kumGenus C.n T.natDegree)",
+   "new": "sqfreeQ T"
+  },
+  {
+   "name": "M3 kumSqf: squarefreeness dropped",
+   "old": "| some T => sqfreeQ T && decide",
+   "new": "| some T => true && decide"
+  },
+  {
+   "name": "M4 normSQ: Yun's trivial factors not ignored",
+   "old": "(i + 1) % n ≤ 1 || l.getD i 1 == 1",
+   "new": "(i + 1) % n ≤ 1"
+  },
+  {
+   "name": "M5 normSQ: K2 exponents accepted",
+   "old": "(fun i => (i + 1) % n ≤ 1 ||",
+   "new": "(fun i => (i + 1) % n ≤ 2 ||"
+  },
+  {
+   "name": "M6 normSQ: Q's exponent 1",
+   "old": "l.getD i 1 ^ ((i + 1) / n)).prod",
+   "new": "l.getD i 1 ^ (min 1 ((i + 1) / n))).prod"
+  },
+  {
+   "name": "M7 normSQ: S loses the leading coefficient",
+   "old": "some (pC T.leadingCoeff *",
+   "new": "some (pC 1 *"
+  },
+  {
+   "name": "M8 normIn: Qⁱ⁺¹",
+   "old": "inp.num.getD i 0 * Q ^ i, inp.den⟩",
+   "new": "inp.num.getD i 0 * Q ^ (i + 1), inp.den⟩"
+  },
+  {
+   "name": "M9 toYE: Q^k for Q^(M−k)",
+   "old": "xmulQ (a.num.getD k []) (Q ^ (M - k))",
+   "new": "xmulQ (a.num.getD k []) (Q ^ k)"
+  },
+  {
+   "name": "M10 toYE: denominator not scaled",
+   "old": "xmulQ a.den (Q ^ M)⟩",
+   "new": "a.den⟩"
+  },
+  {
+   "name": "M11 xmulQ: truncated",
+   "old": "(List.range (a.length + Q.natDegree)).map",
+   "new": "(List.range a.length).map"
+  },
+  {
+   "name": "M12 mapAns: notElementary refused",
+   "old": ".notElementary => .notElementary\n  | .refused w => .refused w",
+   "new": ".notElementary => .refused .outOfScope\n  | .refused w => .refused w"
+  },
+  {
+   "name": "M13 mapAns: logs not read back",
+   "old": "(cu.1, toYE Q cu.2)",
+   "new": "(cu.1, cu.2)"
+  },
+  {
+   "name": "M14 infCoef: the factor e dropped",
+   "old": "Neg.neg ((e : ℚ) * sget S j)",
+   "new": "Neg.neg ((1 : ℚ) * sget S j)"
+  },
+  {
+   "name": "M15 infCoef: exponent m/n for m/g",
+   "old": "(powSer ((m : ℚ) / g) Tn K)",
+   "new": "(powSer ((m : ℚ) / n) Tn K)"
+  },
+  {
+   "name": "M16 infCoef: sign",
+   "old": "Neg.neg ((e : ℚ) * sget S j) / den.leadingCoeff",
+   "new": "((e : ℚ) * sget S j) / den.leadingCoeff"
+  },
+  {
+   "name": "M17 infCoef: index off by one",
+   "old": "+ 1 - den.natDegree",
+   "new": "+ 2 - den.natDegree"
+  },
+  {
+   "name": "M18 charpolyU: trace without the factor g",
+   "old": "let p : ℕ → ℚ := fun k => (g : ℚ) * sget",
+   "new": "let p : ℕ → ℚ := fun k => 1 * sget"
+  },
+  {
+   "name": "M19 uMul: reduction without c",
+   "old": "if i + j = k + g then c * sget a i",
+   "new": "if i + j = k + g then sget a i"
+  },
+  {
+   "name": "M20 rInf: component index m for e·m",
+   "old": "infCoef n T (inp.num.getD (e * m) 0) inp.den m",
+   "new": "infCoef n T (inp.num.getD m 0) inp.den m"
+  },
+  {
+   "name": "M21 rInf: the m = 0 component included",
+   "old": "if m = 0 then 0 else infCoef",
+   "new": "if false then 0 else infCoef"
+  },
+  {
+   "name": "M22 resZero3: R∞ ignored",
+   "old": "resZero inp && isMonoZ (rInf (upper (red inp)))",
+   "new": "resZero inp && true"
+  },
+  {
+   "name": "M23 holoIdx3: gcd read as 1",
+   "old": "n * i + n + Nat.gcd n d ≤ j * d",
+   "new": "n * i + n + 1 ≤ j * d"
+  },
+  {
+   "name": "M24 checkSuppP3: scope conjunct dropped",
+   "old": "kumSqf C && checkC01 C (powB C.n) (mcPow C)",
+   "new": "true && checkC01 C (powB C.n) (mcPow C)"
+  },
+  {
+   "name": "M25 integrateM3: no superM1 dispatch",
+   "old": "if superM1 inp.C = true then integrateM2 inp\n  else if kumIn",
+   "new": "if false then integrateM2 inp\n  else if kumIn"
+  },
+  {
+   "name": "M26 integrateM3: zero denominator not refused",
+   "old": "if inp.den = 0 then .refused .zeroDenominator\n    else match normC",
+   "new": "if false then .refused .zeroDenominator\n    else match normC"
+  },
+  {
+   "name": "M27 kumIn: the unnormalized curve",
+   "old": "| some (C', _) => kumSqf C'",
+   "new": "| some (_, _) => kumSqf C"
+  },
+  {
+   "name": "M28 normC: unnormalized curve kept",
+   "old": "(normSQ C.n T).map fun sq => (supC C.n sq.1, sq.2)",
+   "new": "(normSQ C.n T).map fun sq => (C, sq.2)"
+  },
+  {
+   "name": "X1 resRational3: R∞ ignored (review M-4)",
+   "old": "resRational inp && (factorQ (rInf (upper (red inp)))).all fun fe => fe.1.natDegree == 1",
+   "new": "resRational inp && true"
+  },
+  {
+   "name": "M29 taylorInv3: supGenus (review H-1)",
+   "old": "  let g := kumGenus n f.natDegree\n  let W := taylorM n f x₀ y₀ g",
+   "new": "  let g := supGenus n f.natDegree\n  let W := taylorM n f x₀ y₀ g"
+  },
+  {
+   "name": "M30 primeOKB3: the rank loop over supGenus",
+   "old": "goodRed5 p n f gw && pInt p x₀ && pUnit p y₀ &&\n  (List.range (kumGenus n f.natDegree))",
+   "new": "goodRed5 p n f gw && pInt p x₀ && pUnit p y₀ &&\n  (List.range (supGenus n f.natDegree))"
+  },
+  {
+   "name": "M31 primeOKB3: milestone 1's taylorInv",
+   "old": "leftInvP p ((taylorInv3 n f x₀ y₀).take (d' + 1))",
+   "new": "leftInvP p ((taylorInv n f x₀ y₀).take (d' + 1))"
+  },
+  {
+   "name": "M32 primeOKA3: milestone 1's taylorInv",
+   "old": "leftInvP p ((taylorInv3 n f x₀ 1).take (d' + 1))",
+   "new": "leftInvP p ((taylorInv n f x₀ 1).take (d' + 1))"
+  },
+  {
+   "name": "M33 nonWeier53: supGenus",
+   "old": "detQ (taylorM n f xA yA (kumGenus n f.natDegree)) != 0",
+   "new": "detQ (taylorM n f xA yA (supGenus n f.natDegree)) != 0"
+  },
+  {
+   "name": "M34 nonWeierA3: supGenus",
+   "old": "f.eval (x₀ : ℚ) != 0 && detQ (taylorM n f x₀ 1 (kumGenus n f.natDegree)) != 0",
+   "new": "f.eval (x₀ : ℚ) != 0 && detQ (taylorM n f x₀ 1 (supGenus n f.natDegree)) != 0"
+  },
+  {
+   "name": "M35 ordFuel3: supGenus",
+   "old": "def ordFuel3 (p n d : ℕ) : ℕ := (n * (p ^ kumGenus n d + 1) + n) ^ kumGenus n d",
+   "new": "def ordFuel3 (p n d : ℕ) : ℕ := (n * (p ^ supGenus n d + 1) + n) ^ supGenus n d"
+  },
+  {
+   "name": "M36 basePt3: G5's nonWeier5",
+   "old": "          if nonWeier53 C.n T x₀ y₀ then some (x₀, y₀) else none",
+   "new": "          if nonWeier5 C.n T x₀ y₀ then some (x₀, y₀) else none"
+  },
+  {
+   "name": "M37 primeOfB3: milestone 1's primeOKB",
+   "old": ".find? (primeOKB3 C.n f gw x₀ y₀)",
+   "new": ".find? (primeOKB C.n f gw x₀ y₀)"
+  },
+  {
+   "name": "M38 primeOfA3: milestone 2's primeOKA",
+   "old": ".find? (primeOKA3 C.n f gw x₀)",
+   "new": ".find? (primeOKA C.n f gw x₀)"
+  },
+  {
+   "name": "M39 resPoly3: R∞ dropped (milestone 2's list)",
+   "old": "def resPoly3 (inp : AlgInput) : PQ := resPoly (upper (red inp)) * rInf (upper (red inp))",
+   "new": "def resPoly3 (inp : AlgInput) : PQ := resPoly (upper (red inp))"
+  },
+  {
+   "name": "M40 logBlocks3: reads milestone 2's resFactors",
+   "old": "  (List.range (resFactors3 inp).length).filterMap fun i =>\n    if 2 ≤ ((resFactors3 inp).getD i 0).natDegree then",
+   "new": "  (List.range (resFactors inp).length).filterMap fun i =>\n    if 2 ≤ ((resFactors inp).getD i 0).natDegree then"
+  },
+  {
+   "name": "M41 logBlocks3: degree threshold 3",
+   "old": "    if 2 ≤ ((resFactors3 inp).getD i 0).natDegree then\n      some",
+   "new": "    if 3 ≤ ((resFactors3 inp).getD i 0).natDegree then\n      some"
+  },
+  {
+   "name": "M42 resFactors3: not monic-normalized",
+   "old": "  (factorQ (resPoly3 inp)).map fun fe => CPolynomial.C (fe.1.leadingCoeff)⁻¹ * fe.1",
+   "new": "  (factorQ (resPoly3 inp)).map fun fe => CPolynomial.C 2 * fe.1"
+  }
+ ]
+}
