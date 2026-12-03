@@ -48,59 +48,61 @@ def expectedTotal : Nat := 679
 
 /-- One check: compute, compare, print a line. -/
 def runOne (c : Check) (wrong : Bool) : IO Bool := do
-  let t0 ← IO.monoMsNow
-  let got := c.run ()
-  let want := if wrong then c.wrong else c.expected
-  let ok := got == want
+  let t0 : Nat ← IO.monoMsNow
+  let got : String := c.run ()
+  let want : String := if wrong then c.wrong else c.expected
+  let ok : Bool := got == want
   IO.println s!"{if ok then "PASS" else "FAIL"} {c.id}: got {got}, expected {want} ({(← IO.monoMsNow) - t0} ms)"
   (← IO.getStdout).flush
   return ok
 
 def argVal (args : List String) (flag : String) : Option String :=
-  match args.dropWhile (· != flag) with | _ :: v :: _ => some v | _ => none
+  match args.dropWhile (fun (a : String) => a != flag) with | _ :: v :: _ => some v | _ => none
 
 end RouteCheck
 
 open RouteCheck in
 def main (args : List String) : IO UInt32 := do
-  let wrong := args.contains "--wrong"
-  let only := argVal args "--only"
-  let pre := argVal args "--prefix"
-  let limit := (argVal args "--limit").bind String.toNat?
-  let jobs := max 1 (((argVal args "--jobs").bind String.toNat?).getD 1)
+  let wrong : Bool := args.contains "--wrong"
+  let only : Option String := argVal args "--only"
+  let pre : Option String := argVal args "--prefix"
+  let limit : Option Nat := (argVal args "--limit").bind String.toNat?
+  let jobs : Nat := max 1 (((argVal args "--jobs").bind String.toNat?).getD 1)
   let all : Array Check := checks01 ++ checks02 ++ checks03 ++ checks04 ++ checks05 ++ checks06 ++ checks07 ++ checks08 ++ checks09 ++ checks10 ++ checks11 ++ checks12 ++ checks13 ++ checks14
   if only.isNone && pre.isNone && limit.isNone && all.size != expectedTotal then
     IO.eprintln s!"routecheck: the data holds {all.size} checks, expected {expectedTotal}"
     return 2
-  let sel0 := all.filter fun c => only.all (· == c.id) && pre.all (c.id.startsWith ·)
-  let sel := match limit with | some k => sel0.extract 0 k | none => sel0
+  let sel0 : Array Check := all.filter fun (c : Check) =>
+    only.all (fun (x : String) => x == c.id) && pre.all (fun (x : String) => c.id.startsWith x)
+  let sel : Array Check := match limit with | some (k : Nat) => sel0.extract 0 k | none => sel0
   if sel.isEmpty then
     IO.eprintln "routecheck: no check selected"
     return 2
-  let t0 ← IO.monoMsNow
+  let t0 : Nat ← IO.monoMsNow
   -- slowest first by recorded time (`--limit` was applied in data order above); `jobs` dedicated
   -- threads each take the next check from a shared counter
-  let order := sel.qsort fun a b => a.ms > b.ms
-  let next ← IO.mkRef 0
-  let tasks ← (List.range jobs).mapM fun _ => IO.asTask (prio := .dedicated) do
+  let order : Array Check := sel.qsort fun (a b : Check) => a.ms > b.ms
+  let next : IO.Ref Nat ← IO.mkRef (0 : Nat)
+  let tasks : List (Task (Except IO.Error (Array Bool))) ←
+      (List.range jobs).mapM fun (_ : Nat) => IO.asTask (prio := .dedicated) do
     let mut res : Array Bool := #[]
     repeat
-      let i ← next.modifyGet fun n => (n, n + 1)
+      let i : Nat ← next.modifyGet fun (n : Nat) => (n, n + 1)
       if h : i < order.size then
         res := res.push (← runOne order[i] wrong)
       else
         break
     return res
-  let mut pass := 0
-  let mut fail := 0
-  let mut done := 0
-  for t in tasks do
-    match ← IO.wait t with
-    | .ok rs =>
+  let mut pass : Nat := 0
+  let mut fail : Nat := 0
+  let mut done : Nat := 0
+  for (t : Task (Except IO.Error (Array Bool))) in tasks do
+    match (← IO.wait t : Except IO.Error (Array Bool)) with
+    | .ok (rs : Array Bool) =>
       done := done + rs.size
-      for r in rs do if r then pass := pass + 1 else fail := fail + 1
-    | .error e => IO.eprintln s!"routecheck: a worker failed: {e}"
-  let ran := done == sel.size
+      for (r : Bool) in rs do if r then pass := pass + 1 else fail := fail + 1
+    | .error (e : IO.Error) => IO.eprintln s!"routecheck: a worker failed: {e}"
+  let ran : Bool := done == sel.size
   IO.println s!"routecheck: {sel.size} checks, {pass} pass, {fail} fail, {jobs} jobs, {(← IO.monoMsNow) - t0} ms{if wrong then " (--wrong: every check must FAIL)" else ""}{if ran then "" else s!"; only {done} ran"}"
   if !ran then return 1
   return if wrong then (if pass == 0 && fail == sel.size then 0 else 1)
