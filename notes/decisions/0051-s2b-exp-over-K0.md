@@ -4456,3 +4456,30 @@ T1 had found the same for `stageE_ok`. The wording is now corrected in both plac
 > remainder (S3 b1TargetK_ofQ, B-S5d liNonLogK_ofQ), E1b-ii (B-S5e
 > rdeDynK_ofQ, isK₀LogForm_not_c1), each under its trigger; then E2
 > discharging hS.
+
+### E1b-i remainder and E1b-ii: scoping and proposal (2026-12-03; for the lead)
+
+The read-only scoping report is copied verbatim in `notes/decisions/0051-draft/e1b/E1bii-scoping.md` (`--compare`: identical, 124 lines).
+
+| statement | needs `hS` (E2)? | route | raw |
+|---|---|---|---|
+| E1b-S3 `b1TargetK_ofQ` | no | linear algebra: at ℚ the basis is `[1]` and the (B) rows vanish, then m-uniqueness | 150–350 |
+| `isK₀LogForm_not_c1` | no | E1b-K2's generic `exists_k0_residue` at `p = X`, then `symEval_injective` | 60–150 |
+| B-S5d `liNonLogK_ofQ` | **yes, `hS` at `K₀ = ℚ`, `F = rootFinderQ`** | both sides decide and are sound, so the kinds agree | 120–250 |
+| B-S5e `rdeDynK_ofQ` | **yes, the same** | as B-S5d, plus uniqueness of the RDE's solution (`Db` is not a radical's log-derivative) | 150–300 |
+
+**Why B-S5d and B-S5e need `hS`.** Their texts compare `liNonLogK` and `rdeDynK`, which consult `b1FamK rootFinderQ`, with today's `drvs b1Fam`. That needs `b1FamK`'s correctness and its soundness at `no`.
+- **No pin route:** an exact pin `drvsOrcK orc T = drvs orc T` at ℚ would have to thread instance independence through every driver layer (`ExpOps.span` vs `ofQ`, `genFastRes` vs `lvlFastRes`). That is estimated at 600–1,500 lines, with pieces that may be only semantically equal.
+- **Partial `hS(ℚ)`:** about 150–250 lines of it exists or is near. The missing fact is the soundness of the `K₀` drivers' `no` (`LI_no` off log towers and `rdeE_no`), which is E2's main content and no easier at ℚ.
+
+**Options:**
+- **(i)** Restate B-S5d and B-S5e with `hS(ℚ)` as a hypothesis, following decision (a). This changes signed text, needs sign-off, and adds 2 perturbations. E2 discharges it once for every `F`. With this, E1b closes before E2.
+- **(ii)** Keep the texts and prove them after E2.
+
+**Proposed stages:**
+
+| order | stage | content | raw | checkpoint | trigger |
+|---|---|---|---|---|---|
+| 1 | **E1b-i′** | S3, then `isK₀LogForm_not_c1` (moved forward from E1b-ii), with the statement-check additions | 250–600 | ~250 | ~600 |
+| 2 | **E1b-ii′** | B-S5d, then B-S5e (the uniqueness lemma first), under (i) or after E2 under (ii). **Stop trigger:** any proof needing a pin of `drvsOrcK` against `drvs` at ℚ | 300–650 | ~300 | ~650 |
+| 3 | **E2** | `hS`: `dynOrc`'s `SoundE` for a correct oracle. The `stage_no` sibling and `stageE_no` are small (about 100–190); the bulk is the `K₀` drivers' soundness. Also outstanding: `dyn_agree` and B-S6 `dyn_sound` | E2's own estimate | | |
