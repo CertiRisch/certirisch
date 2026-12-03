@@ -122,6 +122,98 @@ lemma y_pow3 {T : PQ} (hT : superF inp.C = some T) (R : AlgReal inp Ck L) : R.y 
   rw [eval_curve hT] at h
   exact sub_eq_zero.1 h
 
+/-- **The series at a place over `∞`** (cyclic-specific): with `s = φ(x)` of order `−E < 0`,
+`V = φ(y)ᵉ·s^{−d/g}` has `Vᵍ = T̃(s⁻¹)` (`T̃` the reverse of `T`), order `0`, `e ∣ E`, and
+`V(0)ᵍ = lc T`. -/
+lemma infV_facts (hS : kumSqf inp.C = true) {T : PQ} (hT : superF inp.C = some T) (R : AlgReal inp Ck L)
+    (p : DPlace Ck L) {E : ℤ} (hE : 0 < E) (hx : (p.φ R.x).orderTop = ((-E : ℤ) : WithTop ℤ)) :
+    let g := Nat.gcd inp.C.n T.natDegree
+    let e := inp.C.n / g
+    let V := p.φ R.y ^ e * p.φ R.x ^ (-((T.natDegree / g : ℕ) : ℤ))
+    V ^ g = (Polynomial.reverse (tp T)).eval₂ (ι₀ Ck) (p.φ R.x)⁻¹ ∧ V.orderTop = 0 ∧ (e : ℤ) ∣ E ∧
+      V.coeff 0 ^ g = algebraMap ℚ Ck T.leadingCoeff := by
+  intro g e V
+  obtain ⟨hn2, -, hd2⟩ := Risch.AlgC.M2.kumSqf_shape hS hT
+  set n := inp.C.n with hn
+  set d := T.natDegree with hd
+  set d' := d / g with hd'
+  set s := p.φ R.x with hs
+  set Y := p.φ R.y with hY
+  have hs0 : s ≠ 0 := by intro h; rw [h, HahnSeries.orderTop_zero] at hx; exact WithTop.top_ne_coe hx
+  have hg1 : 0 < g := Nat.gcd_pos_of_pos_left _ (by omega)
+  have heg : e * g = n := Nat.div_mul_cancel (Nat.gcd_dvd_left n d)
+  have hdg : d' * g = d := Nat.div_mul_cancel (Nat.gcd_dvd_right n d)
+  have hTd : (tp T).natDegree = d := by rw [hd, CPolynomial.natDegree_toPoly]
+  -- `Yⁿ = T(s)`
+  have hYn : Y ^ n = (tp T).eval₂ (ι₀ Ck) s := by
+    rw [hY, ← map_pow, hn, y_pow3 hT R, φ_vx]
+  -- `T(s)·s^{−d} = T̃(s⁻¹)`
+  letI : Invertible s := invertibleOfNonzero hs0
+  have hrev : (tp T).eval₂ (ι₀ Ck) s * s ^ (-(d : ℤ)) = (Polynomial.reverse (tp T)).eval₂ (ι₀ Ck) s⁻¹ := by
+    have h := Polynomial.eval₂_reverse_mul_pow (ι₀ Ck) s (tp T)
+    rw [invOf_eq_inv, hTd] at h
+    rw [← h, mul_assoc, ← zpow_natCast, ← zpow_add₀ hs0, add_neg_cancel, zpow_zero, mul_one]
+  have hVg : V ^ g = (Polynomial.reverse (tp T)).eval₂ (ι₀ Ck) s⁻¹ := by
+    rw [← hrev, ← hYn, mul_pow, ← pow_mul, heg]
+    congr 1
+    rw [← zpow_natCast, ← zpow_mul]
+    congr 1
+    rw [neg_mul]
+    congr 1
+    exact_mod_cast hdg
+  -- the order of `T̃(s⁻¹)`: `0`
+  have hσ : ((1 : ℤ) : WithTop ℤ) ≤ (s⁻¹).orderTop := by
+    have h1 := Risch.GC.orderTop_zpow hx (-1)
+    rw [zpow_neg_one] at h1
+    rw [h1]; exact_mod_cast (show (1 : ℤ) ≤ -E * -1 by omega)
+  have hlc : algebraMap ℚ Ck T.leadingCoeff ≠ 0 := by
+    rw [ne_eq, map_eq_zero, CPolynomial.leadingCoeff_toPoly, Polynomial.leadingCoeff_eq_zero]
+    intro h0; rw [h0, Polynomial.natDegree_zero] at hTd; omega
+  have hR0 : ((Polynomial.reverse (tp T)).eval₂ (ι₀ Ck) s⁻¹).coeff 0 = algebraMap ℚ Ck T.leadingCoeff := by
+    rw [eval_pos_coeff_zero hσ, Polynomial.coeff_zero_reverse, ← CPolynomial.leadingCoeff_toPoly]
+  have hRo : ((Polynomial.reverse (tp T)).eval₂ (ι₀ Ck) s⁻¹).orderTop = 0 := by
+    apply le_antisymm
+    · exact HahnSeries.orderTop_le_of_coeff_ne_zero (by rw [hR0]; exact hlc)
+    · have := eval_pos_orderTop (le_refl 0) (le_trans (by exact_mod_cast (show (0 : ℤ) ≤ 1 by norm_num)) hσ)
+        (Polynomial.reverse (tp T)) 0 (fun i hi => absurd hi (Nat.not_lt_zero _))
+      simpa using this
+  -- `ord V = 0`
+  have hV0 : V ≠ 0 := by
+    intro h0; rw [h0, zero_pow (by omega)] at hVg
+    rw [← hVg, HahnSeries.orderTop_zero] at hRo; exact WithTop.top_ne_coe hRo
+  set oV := V.order with hoV
+  have hVo : V.orderTop = (oV : WithTop ℤ) := (HahnSeries.order_eq_orderTop_of_ne_zero hV0).symm
+  have hoV0 : oV = 0 := by
+    have h1 := Risch.GC.orderTop_zpow hVo g
+    rw [zpow_natCast, hVg, hRo] at h1
+    have h2 : oV * g = 0 := by exact_mod_cast h1.symm
+    rcases mul_eq_zero.1 h2 with h | h
+    · exact h
+    · exact absurd h (by exact_mod_cast hg1.ne')
+  have hVot : V.orderTop = 0 := by rw [hVo, hoV0]; rfl
+  refine ⟨hVg, hVot, ?_, ?_⟩
+  · -- `e·ord Y = −d'·E`, `gcd(e, d') = 1`
+    have hY0 : Y ≠ 0 := by
+      intro h0; rw [h0, zero_pow (by omega)] at hYn
+      have : ((tp T).eval₂ (ι₀ Ck) s) * s ^ (-(d : ℤ)) = 0 := by rw [← hYn, zero_mul]
+      rw [hrev] at this
+      rw [this, HahnSeries.orderTop_zero] at hRo; exact WithTop.top_ne_coe hRo
+    have hYo : Y.orderTop = (Y.order : WithTop ℤ) := (HahnSeries.order_eq_orderTop_of_ne_zero hY0).symm
+    have h1 : V.orderTop = ((Y.order * e + -E * -(d' : ℤ) : ℤ) : WithTop ℤ) := by
+      show (Y ^ e * s ^ (-(d' : ℤ))).orderTop = _
+      rw [HahnSeries.orderTop_mul, ← zpow_natCast, Risch.GC.orderTop_zpow hYo, Risch.GC.orderTop_zpow hx,
+        ← WithTop.coe_add]
+    rw [hVot] at h1
+    have h2 : (e : ℤ) * Y.order = -((d' : ℤ) * E) := by
+      have : (0 : ℤ) = Y.order * e + -E * -(d' : ℤ) := by exact_mod_cast h1
+      linarith
+    have hcop : IsCoprime (e : ℤ) (d' : ℤ) := by
+      rw [Int.isCoprime_iff_gcd_eq_one]
+      exact_mod_cast Nat.coprime_div_gcd_div_gcd hg1
+    have : (e : ℤ) ∣ (d' : ℤ) * E := ⟨-Y.order, by linarith⟩
+    exact hcop.dvd_of_dvd_mul_left this
+  · rw [← coeff_zero_pow_of_orderTop hVot, hVg, hR0]
+
 end Place
 
 end Risch.AlgC.M3
