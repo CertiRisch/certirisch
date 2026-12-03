@@ -753,3 +753,24 @@ entry.
 - **Suggested fix:** if a caller ever passes non-squarefree input, decide squarefreeness first (Yun's
   `gcd(g, g′)` over `FQ k`, or a cheap specialized test) and skip the grid when it fails.
 - **Found by:** ADR 0059's M-3 (the review), the grid accepted and this case recorded by the lead, 2026-12-02.
+
+## 36. routecheck's path filter is approximate: it depends on all of `Risch`
+
+- **What:** local CI runs the compiled routed check (`routecheck`, ADR 0017 T3) only when a merge changes a
+  path in `ROUTECHECK_PATHS` (`scripts/ci_local.sh`): `Risch/Route/`, `Risch/Build/`, `Risch/Sqrt/`, the
+  routecheck data, and since 2026-12-03 `Risch.lean`, `lakefile.toml`, `lakefile.lean`,
+  `lake-manifest.json`. But `Scripts/RouteCheck/Common.lean` imports all of `Risch`. So a change elsewhere
+  can break it unseen: an instance or notation in a file `Risch.lean` already imports transitively, a
+  changed definition the routed code calls, or a new import added to a file other than `Risch.lean`.
+  Only the daily full run and the release tag's `CI_LOCAL_ROUTECHECK=always` run catch these.
+- **Where it happened:** ADR 0059's merge `c124fd19` added `CompPoly.Multivariate.{MvPolyEquiv.Instances,
+  Restrict}` to `Risch/Roots/FQ/Code.lean`. CompPoly's `@[default_instance]` `GetElem` instance on
+  `Unlawful` then elaborated `Scripts/RouteCheck.lean`'s untyped `let order := …` and `IO.mkRef 0` as
+  CompPoly types, and the file failed to compile. Its gate skipped routecheck. The daily full run on
+  `0fdb9dd` (record `9a42d839`) failed at step 23.
+- **Mitigations so far:** every binding in the template (`scripts/run_route_corpus.py`) is annotated, and
+  the path filter covers `Risch.lean` and the lake files.
+- **Suggested fix (open):** decide from the import closure instead of a path list, e.g. run routecheck
+  when any module in `Scripts.RouteCheck`'s closure changed. Or accept the cost of running it on every
+  gate (about 10 min).
+- **Found by:** the daily full run, 2026-12-03; recorded at the lead's request, 2026-12-03.

@@ -300,7 +300,7 @@ rm -f "$T/records/$sha.md"
 workflow '      - name: one
         run: echo one'
 # skip: nothing under the routed check's paths changed; the record says so, naming the paths
-expect routecheck-skip 0 '^\| [0-9]+ \| routecheck .*\| skipped \(no relevant change; paths checked against first parent [0-9a-f]+: Risch/Route/ Risch/Build/ Risch/Sqrt/ Scripts/RouteCheck.lean Scripts/RouteCheck/\)'
+expect routecheck-skip 0 '^\| [0-9]+ \| routecheck .*\| skipped \(no relevant change; paths checked against first parent [0-9a-f]+: Risch/Route/ Risch/Build/ Risch/Sqrt/ Scripts/RouteCheck.lean Scripts/RouteCheck/ Risch.lean lakefile.toml lakefile.lean lake-manifest.json\)'
 expect routecheck-skip-line 0 '^- routecheck: skipped \(no relevant change\)'
 # run: a file under Risch/Route/ changed; the step runs the (stub) script and passes
 printf -- '-- stub\n' >"$T/added.lean"
@@ -308,6 +308,16 @@ ROUTECHECK_STUB='echo routecheck stub ran' EDITS="add:Risch/Route/ZSelfTest.lean
   expect routecheck-run 0 '^\| [0-9]+ \| routecheck .*\| passed \|'
 EDITS="add:Scripts/RouteCheck/ZSelfTest.lean" \
   expect routecheck-run-data 0 '^- routecheck: runs \(changed since first parent'
+# run: Risch.lean, the lakefile or the manifest changed (new imports appear there; 2026-12-03)
+EDITS="add:Risch.lean" \
+  expect routecheck-run-risch 0 '^- routecheck: runs \(changed since first parent.*e\.g\. Risch\.lean'
+EDITS="add:lake-manifest.json" \
+  expect routecheck-run-manifest 0 '^- routecheck: runs \(changed since first parent.*e\.g\. lake-manifest\.json'
+EDITS="add:lakefile.toml" \
+  expect routecheck-run-lakefile 0 '^- routecheck: runs \(changed since first parent.*e\.g\. lakefile\.toml'
+# skip (control): a file next to them (not a listed path) changed
+EDITS="add:Risch/ZSelfTest.lean" \
+  expect routecheck-skip-nearby 0 '^- routecheck: skipped \(no relevant change\)'
 # run, failing: the script's failure fails the run
 ROUTECHECK_STUB='echo routecheck stub fails; exit 1' EDITS="add:Risch/Sqrt/ZSelfTest.lean" \
   expect routecheck-run-fails 1 '^\| [0-9]+ \| routecheck .*\| FAILED \| 1 \|'
