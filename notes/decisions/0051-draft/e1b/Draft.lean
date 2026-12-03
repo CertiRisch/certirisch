@@ -16,6 +16,7 @@ import Risch.S2b.K1.B1Correct
 import Risch.S2b.K1.Total
 import Risch.S2b.K1.Joint
 import Risch.S2b.DynK
+import Risch.S2b.K1.OfQKind
 
 /-!
 # ADR 0051 (S2b), stage S2b-E1b-i: draft Lean texts for the lead's sign-off (2026-12-02)
@@ -132,32 +133,9 @@ attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
 
 -- b1FamK_correct: proved in `Risch/S2b/K1/B1Correct.lean` (E1b-K2)
 
-/-- **E1b-D13 (review L-1). The kind of a limited-integration answer.** -/
-inductive LIKind where
-  | sol
-  | no
-  | fail
-  deriving DecidableEq
+-- E1b-D13 `LIKind`, `liKind`: moved verbatim to `Risch/S2b/K1/OfQKind.lean` (E1b-ii′).
 
-/-- The kind of an `LIAnswer`. -/
-def liKind {k : Type*} : LIAnswer k → LIKind
-  | .sol .. => .sol
-  | .no => .no
-  | .fail => .fail
-
-/-- **B-S5d (weakened, decision 3; Q-E1b-1 (a)). `liNonLogK`'s pin at `ℚ` by kind**, on regular
-non-log towers: wherever today's drivers **with B1 alone** (`drvs b1Fam`, not `combFam`, whose
-`expFam` may decide where B1 does not) answer without a cited question, `liNonLogK` (with `ℚ`'s
-finder) answers the same kind (`sol`, `no` or `fail`). `hS`: the run at `ℚ` is sound for every correct
-oracle (the lead's decision (i), 2026-12-03; E2 discharges it). -/
-theorem liNonLogK_ofQ
-    (hS : ∀ orc : ElemOracleFamK ℚ, OracleCorrectAllK orc →
-      (RunParamsE.dynOrc rootFinderQ orc).SoundE.{0} checkTowerS)
-    {n : ℕ} (T : Tower n) (hreg : IsRegularTower T)
-    (hT : Risch.PF.logTowerB T = false) (lc w : Lvl n) (a : LIAnswer (Lvl n))
-    (h : (Risch.P11b.drvs Risch.B1.b1Fam T).li lc w = some (a, [])) :
-    liKind (liNonLogK (K₀ := ℚ) rootFinderQ T lc w) = liKind a := by
-  sorry
+-- B-S5d `liNonLogK_ofQ`: moved verbatim to `Risch/S2b/K1/OfQKind.lean`, proved (E1b-ii′).
 
 /-- **B-S5e (amended: decision 2, with `ℚ`'s finder; review M-2, against today's drivers with B1
 alone, `drvs b1Fam`; review L-2, the exp step `T.snoc (.exp b)` regular, as the call).** Text and body in E1b-i; its proof needs K1
