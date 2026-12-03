@@ -5272,3 +5272,18 @@ The estimate is 1,000–2,500 lines.
 - C-S3b's simulation lemma, which drops `hlog`, estimated at 1,000–1,500 lines.
 
 C-S3b's proof, the guard (about 20 risky inputs) and the known-debt entry are being built on `s2b-c2-work`. Its pins come with C2's package.
+
+### The lead's sign-off of C2's package, hook R6 and C-S3b's amended text (2026-12-03), verbatim
+
+> Signed off: C2's statement-check package (a130fae7: SignedC2.lean and
+> SignedB.lean from 3f4cbe34; the generator's pins incl. integrateE with
+> both witness refusals; 9 new perturbations, 121 negative controls;
+> C1's "without hW" pattern widened; lemma-map row RISCH-0051-16); hook
+> R6 (hook-pgrep-loop at c415ee00, with the flipped expectation and
+> CLAUDE.md rule 11's three lines); and C-S3b's amended text (hlog, with
+> the measured case as known debt). Gate hook-pgrep-loop and run
+> install_user_hook.py immediately after it merges, before any session's
+> next preflight. Add C-S3b's pin and perturbations to C2's package when
+> its proof and guard land, then gate s2b-c.
+
+**Next:** `hook-pgrep-loop`'s gate, chained with `install_user_hook.py` and its `--check`, is queued behind the point layer's gate. C-S3b's pin follows its proof.
