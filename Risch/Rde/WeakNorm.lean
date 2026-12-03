@@ -124,10 +124,19 @@ theorem eval_sqfreePart_eq_zero {r : k[X]} (hr : r ≠ 0) {e : GcdEv k}
 
 /-! ## Soundness -/
 
-/-- **The weak-normality stage is sound** for any passing witness. -/
-theorem weakNormCheck_sound (η : k[X]) (f : RatFunc k) (e : WeakNormEv k)
-    (h : e.Check η f) : IsWeaklyNormalized η f := by
-  obtain ⟨hsp, hg1, hg2, hden, hnum, hrs, hnp⟩ := h
+/-- The structural part of `WeakNormEv.Check`: all but the no-positive-integer-root witness
+(E2-c, for the witness over `K₀`). -/
+def WeakNormEv.CheckCore (η : k[X]) (f : RatFunc k) (e : WeakNormEv k) : Prop :=
+  e.sp.Check η f.denom ∧ e.g1.Check e.sp.dn ((𝒟 η) e.sp.dn) ∧ e.g2.Check e.g1.qa e.g1.g ∧
+    f.denom = e.g2.qa * e.c ∧ f.num = e.a * e.c + e.b * e.g2.qa ∧
+    e.rs.Check (weakNormRes η e.a e.g2.qa) (derivative (weakNormRes η e.a e.g2.qa))
+
+/-- **The weak-normality stage is sound** given the structural part of the check and no positive
+integer root of the squarefree part (`weakNormCheck_sound` split in place, E2-c). -/
+theorem weakNormCheck_sound_of (η : k[X]) (f : RatFunc k) (e : WeakNormEv k)
+    (h : e.CheckCore η f) (hnp : ∀ n : ℕ, 0 < n → e.rs.qa.eval (n : k) ≠ 0) :
+    IsWeaklyNormalized η f := by
+  obtain ⟨hsp, hg1, hg2, hden, hnum, hrs⟩ := h
   intro p hp hpn hp2 hpd n hn hres
   have hsp' := SplitEv.sound hsp
   obtain ⟨hd, -, -, -, -⟩ := hsp
@@ -209,6 +218,13 @@ theorem weakNormCheck_sound (η : k[X]) (f : RatFunc k) (e : WeakNormEv k)
     rw [hz, mul_zero]
   -- a positive-integer root of the squarefree part, excluded by the witness
   have hsq := eval_sqfreePart_eq_zero hr0 hrs hrn
-  exact NoPosIntRootEv.sound e.np hnp n hn hsq
+  exact hnp n hn hsq
+
+/-- **The weak-normality stage is sound** for any passing witness. -/
+theorem weakNormCheck_sound (η : k[X]) (f : RatFunc k) (e : WeakNormEv k)
+    (h : e.Check η f) : IsWeaklyNormalized η f := by
+  obtain ⟨hsp, hg1, hg2, hden, hnum, hrs, hnp⟩ := h
+  exact weakNormCheck_sound_of η f e ⟨hsp, hg1, hg2, hden, hnum, hrs⟩
+    fun n hn => NoPosIntRootEv.sound e.np hnp n hn
 
 end Risch.Rde
