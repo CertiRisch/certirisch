@@ -2,6 +2,7 @@ import Risch.Exp.Spec.BaseLevelSpec
 import Risch.Exp.Spec.OracleNo
 import Risch.Rational.IntegrateSound
 import Risch.Rational.NoRootMod
+import Risch.S2b.OpsCore
 
 /-!
 # Totality of the weak-normalization producer (Bronstein SI-I Thm 6.1.1, p.182)
@@ -315,14 +316,97 @@ structure Good (tp : Poly K) (f : Frac K) (e : WeakNormEvX K) : Prop where
   r0b : ∃ q, τ e.rs.qa = τ (toK K e.r₀) * q
   r0ne : τ e.r₀ ≠ 0
 
-variable (tp : Poly K) (split : Poly K → SplitEvX K)
+end Gen
 
-theorem good_and_check (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check tp d = true)
-    (hsome : ∀ x : K, x′ = 0 → ∃ q : ℚ, ToRat.toRat? x = some q)
-    (hsound : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K)) (f : Frac K) :
-    Good tp f (weakNormEvForG tp split f) ∧
-      ((weakNormEvForG tp split f).check tp f = true ↔
-        noPosIntRootX (weakNormEvForG tp split f).r₀ = true) := by
+section Res
+
+variable {k : Type*} [Field k] [CharZero k] [Differential k]
+
+local notation "𝒟" η => Differential.implicitDeriv η
+
+omit [CharZero k] in
+/-- `r(z₀) = 0` iff `d` and `a − z₀·Dd` have a common factor. -/
+theorem eval_monoRTResultant_eq_zero_iff (η a d : k[X]) (hd : d ≠ 0) (z : k) :
+    (monoRTResultant η a d).eval z = 0 ↔ ¬ IsCoprime d (a - C z * (𝒟 η) d) := by
+  have hle : (a - C z * (𝒟 η) d).natDegree ≤ (rtPoly η a d).natDegree := by
+    have : (rtPoly η a d).map (evalRingHom z) = a - C z * (𝒟 η) d := by
+      have hid : (evalRingHom z).comp (C : k →+* k[X]) = RingHom.id k := by ext; simp
+      rw [rtPoly, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_map, hid,
+        Polynomial.map_id, Polynomial.map_map, hid, Polynomial.map_id, Polynomial.map_C,
+        coe_evalRingHom, eval_X]
+    rw [← this]
+    exact natDegree_map_le
+  obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le hle
+  rw [eval_monoRTResultant, hj, resultant_add_right_deg _ _ _ _ j le_rfl, coeff_natDegree,
+    mul_eq_zero, resultant_eq_zero_iff]
+  have hl : d.leadingCoeff ^ j ≠ 0 := pow_ne_zero _ (leadingCoeff_ne_zero.mpr hd)
+  constructor
+  · rintro (h | h)
+    · exact absurd h hl
+    · exact h.2
+  · intro h; exact Or.inr ⟨Or.inl hd, h⟩
+
+end Res
+
+section Gen2
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [FastResultant K]
+  [ToRat K]
+
+local notation "τ" => CompPoly.CPolynomial.toPoly
+local notation "𝒟" η => Differential.implicitDeriv η
+local notation "ι" => algebraMap K[X] (RatFunc K)
+local notation "Δ" η => monomialDerivation (algebraMap K[X] (RatFunc K) η)
+
+lemma toRF_eq (f : Frac K) : Frac.toRF f = ι (τ f.1.num) / ι (τ f.1.den) := rfl
+
+lemma toRF_denom (f : Frac K) : (Frac.toRF f).denom = τ f.1.den := by
+  have h := rm_denom_of_reduced (RingHom.id K) f
+  rw [pm_id] at h
+  have e : rm (RingHom.id K) f.1 = Frac.toRF f := by rw [rm_eq, pm_id, pm_id]; rfl
+  rwa [e] at h
+
+/-! ### The weak normalizer over `K₀` (`weakNormEvForGK ops`, `r₀ ∈ K₀[z]`; ADR 0051 E2-c)
+
+`good_and_check`, `Good` and the lemmas on it, generalized in place: `GoodC` (no reader), `GoodK`
+along `ρ : K₀ →+* K`, for any `ops`; `ℚ`'s `Good` is `GoodK` along `Rat.castHom K` (`Good.toK`). -/
+
+section GenKCore
+
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀]
+
+open Risch.S2b (ExpOps WeakNormEvXG weakNormEvForGK)
+
+/-- The resultant a witness over `K₀` is about, computed (`WeakNormEvX.res`). -/
+def resG (tp : Poly K) (e : WeakNormEvXG K₀ K) : Poly K :=
+  rtResultantF e.a (Poly.polyDM tp e.g2.qa) e.g2.qa
+
+/-- What the producer's witness for `f` satisfies, for any reader (`Good` without `r₀`). -/
+structure GoodC (tp : Poly K) (f : Frac K) (e : WeakNormEvXG K₀ K) : Prop where
+  d1ne : τ e.g2.qa ≠ 0
+  den : τ f.1.den = τ e.g2.qa * τ e.c
+  num : τ f.1.num = τ e.a * τ e.c + τ e.b * τ e.g2.qa
+  pd1 : ∀ p : K[X], Irreducible p → p ∣ τ e.g2.qa →
+    ¬ p ∣ (𝒟 (τ tp)) p ∧ (∃ w, τ e.g2.qa = p * w ∧ ¬ p ∣ w) ∧ ¬ p ∣ τ e.c
+  sq1 : ∀ p : K[X], Irreducible p → ¬ p ∣ (𝒟 (τ tp)) p → p ∣ τ f.1.den → ¬ p ^ 2 ∣ τ f.1.den →
+    p ∣ τ e.g2.qa
+  res : τ (resG tp e) = monoRTResultant (τ tp) (τ e.a) (τ e.g2.qa)
+  cop : IsCoprime (τ e.a) (τ e.g2.qa)
+  rsc : GcdEv.Check (τ (resG tp e)) (derivative (τ (resG tp e)))
+    ⟨τ e.rs.g, τ e.rs.qa, τ e.rs.qb, τ e.rs.s, τ e.rs.t⟩
+
+/-- **`Good` over `K₀`** along `ρ : K₀ →+* K` (the reader's part: `r₀` read into `K₀[z]`). -/
+structure GoodK (ρ : K₀ →+* K) (tp : Poly K) (f : Frac K) (e : WeakNormEvXG K₀ K) : Prop
+    extends GoodC tp f e where
+  r0a : (τ e.r₀).map ρ = τ e.A * τ e.rs.qa + τ e.B * Differential.mapCoeffs (τ e.rs.qa)
+  r0b : ∃ q, τ e.rs.qa = (τ e.r₀).map ρ * q
+  r0ne : τ e.r₀ ≠ 0
+
+/-- **The producer's witness satisfies `GoodC`, for any `ops`** (the structural half of
+`good_and_check`; the reader is not used). -/
+theorem goodC_of (tp : Poly K) (split : Poly K → SplitEvX K) (ops : ExpOps K₀ K)
+    (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check tp d = true) (f : Frac K) :
+    GoodC tp f (weakNormEvForGK ops tp split f) := by
   set sp := split f.1.den with hsp
   set g1 := gcdWit sp.dn (Poly.polyDM tp sp.dn) with hg1
   set g2 := gcdWit g1.qa g1.g with hg2
@@ -333,9 +417,9 @@ theorem good_and_check (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check tp 
   set b := CompPoly.CPolynomial.divR (f.1.num - a * c) d₁ with hb
   set r := rtResultantF a (Poly.polyDM tp d₁) d₁ with hr
   set rs := gcdWit r (CompPoly.CPolynomial.derivative r) with hrs
-  set gk := gcdWit rs.qa (dz rs.qa) with hgk
-  set r₀ := (readMonic gk.g).getD 1 with hr₀
-  have he : weakNormEvForG tp split f = ⟨sp, g1, g2, c, a, b, rs, r₀, gk.s, gk.t⟩ := rfl
+  have he : weakNormEvForGK ops tp split f = ⟨sp, g1, g2, c, a, b, rs,
+      (ops.readMonic (gcdWit rs.qa (dz rs.qa)).g).getD 1, (gcdWit rs.qa (dz rs.qa)).s,
+      (gcdWit rs.qa (dz rs.qa)).t⟩ := rfl
   rw [he]
   have hden0 : τ f.1.den ≠ 0 := tp_ne_zero f.1.den_ne_zero
   have hspc := hsplit _ f.1.den_ne_zero
@@ -410,109 +494,21 @@ theorem good_and_check (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check tp 
   have hrE : τ r = monoRTResultant (τ tp) (τ a) (τ d₁) := by
     rw [hr, rtResultantF_eq]
     exact toPoly_rtResultantM' (τ tp) _ _ _ (Poly.toPoly_polyDM _ _)
-  have hr0 : τ r ≠ 0 := by rw [hrE]; exact monoRTResultant_ne_zero _ hcopad
   obtain ⟨R1, R2, R3⟩ := gcdWit_tp r (CompPoly.CPolynomial.derivative r)
   rw [CompPoly.CPolynomial.derivative_toPoly] at R2 R3
-  have hrsg0 : τ rs.g ≠ 0 := fun h0 => hr0 (by rw [R1, h0, zero_mul])
-  have hsq : Squarefree (τ rs.qa) := by
-    have hGa := (gcdWit_check r (CompPoly.CPolynomial.derivative r)).2
-    rw [CompPoly.CPolynomial.derivative_toPoly] at hGa
-    have := squarefree_div_gcd_derivative (τ r) hr0 hGa
-    rwa [R1, mul_div_cancel_left₀ _ hrsg0] at this
-  have hqa0 : rs.qa ≠ 0 := fun h0 => hsq.ne_zero (by rw [h0, CompPoly.CPolynomial.toPoly_zero])
-  obtain ⟨K1, K2, K3⟩ := gcdWit_tp rs.qa (dz rs.qa)
-  rw [tp_dz] at K2 K3
-  have hgkm : gk.g.leadingCoeff = 1 := gcdWit_monic _ _ (Or.inl hqa0)
-  have hgkm' : (τ gk.g).Monic := by
-    rw [Polynomial.Monic, ← CompPoly.CPolynomial.leadingCoeff_toPoly]; exact hgkm
-  have hconst := mapCoeffs_eq_zero_of_gcd hsq hgkm' ⟨_, K1⟩ ⟨_, K2⟩
-  obtain ⟨r', hr'1, hr'2⟩ := readMonic_of_const hsome hsound gk.g hgkm fun i => by
-    rw [CompPoly.CPolynomial.coeff_toPoly, ← Differential.coeff_mapCoeffs, hconst, coeff_zero]
-  have hr₀E : toK K r₀ = gk.g := by rw [hr₀, hr'1]; exact hr'2
-  have hr₀ne : τ r₀ ≠ 0 := by
-    intro h0
-    have h1 := congrArg CompPoly.CPolynomial.toPoly hr₀E
-    rw [toPoly_toK, h0, Polynomial.map_zero] at h1
-    exact hgkm'.ne_zero h1.symm
-  have r0a : τ (toK K r₀) = τ gk.s * τ rs.qa + τ gk.t * Differential.mapCoeffs (τ rs.qa) := by
-    rw [hr₀E, K3]
-  have r0b : ∃ q, τ rs.qa = τ (toK K r₀) * q := by rw [hr₀E]; exact ⟨_, K1⟩
-  clear_value r₀
-  refine ⟨⟨hd10, hden', hnum, pd1, sq1, hrE, hcopad, ⟨R1, R2, R3⟩, r0a, r0b, hr₀ne⟩, ?_⟩
-  · have hg1c := (gcdWit_check sp.dn (Poly.polyDM tp sp.dn)).1
-    have hg2c := (gcdWit_check g1.qa g1.g).1
-    have hrsc := (gcdWit_check r (CompPoly.CPolynomial.derivative r)).1
-    have hgkc := (gcdWit_check rs.qa (dz rs.qa)).1
-    simp only [GcdEvX.check, Bool.and_eq_true, decide_eq_true_eq] at hgkc
-    have hdenX : f.1.den = d₁ * c := CompPoly.CPolynomial.toPoly_injective (by
-      rw [CompPoly.CPolynomial.toPoly_mul]; exact hden')
-    have hnumX : f.1.num = a * c + b * d₁ := CompPoly.CPolynomial.toPoly_injective (by
-      rw [CompPoly.CPolynomial.toPoly_add, CompPoly.CPolynomial.toPoly_mul,
-        CompPoly.CPolynomial.toPoly_mul]; exact hnum)
-    have hr0X : toK K r₀ = gk.s * rs.qa + gk.t * dz rs.qa := by rw [hr₀E]; exact hgkc.2.symm
-    unfold WeakNormEvX.check
-    simp only [Bool.and_eq_true, decide_eq_true_eq]
-    constructor
-    · intro h; exact h.2
-    · intro h
-      exact ⟨⟨⟨⟨⟨⟨⟨hspc, hg1c⟩, hg2c⟩, hdenX⟩, hnumX⟩, hrsc⟩, hr0X⟩, h⟩
+  exact ⟨hd10, hden', hnum, pd1, sq1, hrE, hcopad, ⟨R1, R2, R3⟩⟩
 
-end Gen
+end GenKCore
 
-section Res
+section GenKLemmas
 
-variable {k : Type*} [Field k] [CharZero k] [Differential k]
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] {ρ : K₀ →+* K}
+variable {tp : Poly K} {f : Frac K} {e : Risch.S2b.WeakNormEvXG K₀ K}
 
-local notation "𝒟" η => Differential.implicitDeriv η
-
-omit [CharZero k] in
-/-- `r(z₀) = 0` iff `d` and `a − z₀·Dd` have a common factor. -/
-theorem eval_monoRTResultant_eq_zero_iff (η a d : k[X]) (hd : d ≠ 0) (z : k) :
-    (monoRTResultant η a d).eval z = 0 ↔ ¬ IsCoprime d (a - C z * (𝒟 η) d) := by
-  have hle : (a - C z * (𝒟 η) d).natDegree ≤ (rtPoly η a d).natDegree := by
-    have : (rtPoly η a d).map (evalRingHom z) = a - C z * (𝒟 η) d := by
-      have hid : (evalRingHom z).comp (C : k →+* k[X]) = RingHom.id k := by ext; simp
-      rw [rtPoly, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_map, hid,
-        Polynomial.map_id, Polynomial.map_map, hid, Polynomial.map_id, Polynomial.map_C,
-        coe_evalRingHom, eval_X]
-    rw [← this]
-    exact natDegree_map_le
-  obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le hle
-  rw [eval_monoRTResultant, hj, resultant_add_right_deg _ _ _ _ j le_rfl, coeff_natDegree,
-    mul_eq_zero, resultant_eq_zero_iff]
-  have hl : d.leadingCoeff ^ j ≠ 0 := pow_ne_zero _ (leadingCoeff_ne_zero.mpr hd)
-  constructor
-  · rintro (h | h)
-    · exact absurd h hl
-    · exact h.2
-  · intro h; exact Or.inr ⟨Or.inl hd, h⟩
-
-end Res
-
-section Gen2
-
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [FastResultant K]
-  [ToRat K]
-
-local notation "τ" => CompPoly.CPolynomial.toPoly
-local notation "𝒟" η => Differential.implicitDeriv η
-local notation "ι" => algebraMap K[X] (RatFunc K)
-local notation "Δ" η => monomialDerivation (algebraMap K[X] (RatFunc K) η)
-
-lemma toRF_eq (f : Frac K) : Frac.toRF f = ι (τ f.1.num) / ι (τ f.1.den) := rfl
-
-lemma toRF_denom (f : Frac K) : (Frac.toRF f).denom = τ f.1.den := by
-  have h := rm_denom_of_reduced (RingHom.id K) f
-  rw [pm_id] at h
-  have e : rm (RingHom.id K) f.1 = Frac.toRF f := by rw [rm_eq, pm_id, pm_id]; rfl
-  rwa [e] at h
-
-variable {tp : Poly K} {f : Frac K} {e : WeakNormEvX K}
-
-lemma Good.res_ne (h : Good tp f e) : τ (e.res tp) ≠ 0 := by
+lemma GoodC.res_ne (h : GoodC tp f e) : τ (resG tp e) ≠ 0 := by
   rw [h.res]; exact monoRTResultant_ne_zero _ h.cop
 
-lemma Good.toRF (h : Good tp f e) :
+lemma GoodC.toRF (h : GoodC tp f e) :
     Frac.toRF f = ι (τ e.a) / ι (τ e.g2.qa) + ι (τ e.b) / ι (τ e.c) := by
   have hd1 : ι (τ e.g2.qa) ≠ 0 := RatFunc.algebraMap_ne_zero h.d1ne
   have hc0 : τ e.c ≠ 0 := fun h0 => tp_ne_zero f.1.den_ne_zero (by rw [h.den, h0, mul_zero])
@@ -521,18 +517,19 @@ lemma Good.toRF (h : Good tp f e) :
   field_simp
 
 /-- A root `m` of `r₀` gives a common factor of `d₁` and `a − m·Dd₁`. -/
-theorem Good.not_coprime (h : Good tp f e) (m : ℕ) (hm : (τ e.r₀).eval (m : ℚ) = 0) :
+theorem GoodK.not_coprime (h : GoodK ρ tp f e) (m : ℕ) (hm : (τ e.r₀).eval (m : K₀) = 0) :
     ¬ IsCoprime (τ e.g2.qa) (τ e.a - C (m : K) * (𝒟 (τ tp)) (τ e.g2.qa)) := by
   rw [← eval_monoRTResultant_eq_zero_iff _ _ _ h.d1ne, ← h.res]
-  have h1 : (τ (toK K e.r₀)).eval (m : K) = 0 := by
-    rw [toPoly_toK, eval_natCast_map, hm, map_zero]
+  have h1 : ((τ e.r₀).map ρ).eval (m : K) = 0 := by
+    rw [eval_natCast_map, hm, map_zero]
   obtain ⟨q, hq⟩ := h.r0b
   have h2 : (τ e.rs.qa).eval (m : K) = 0 := by rw [hq, eval_mul, h1, zero_mul]
   rw [h.rsc.1, eval_mul, h2, mul_zero]
 
 /-- Conversely, a common factor at `m` makes `m` a root of `r₀`. -/
-theorem Good.root (h : Good tp f e) (m : ℕ) {p : K[X]} (hp : Irreducible p) (hpd : p ∣ τ e.g2.qa)
-    (hpa : p ∣ τ e.a - C (m : K) * (𝒟 (τ tp)) (τ e.g2.qa)) : (τ e.r₀).eval (m : ℚ) = 0 := by
+theorem GoodK.root (h : GoodK ρ tp f e) (m : ℕ) {p : K[X]} (hp : Irreducible p)
+    (hpd : p ∣ τ e.g2.qa) (hpa : p ∣ τ e.a - C (m : K) * (𝒟 (τ tp)) (τ e.g2.qa)) :
+    (τ e.r₀).eval (m : K₀) = 0 := by
   have hnc : ¬ IsCoprime (τ e.g2.qa) (τ e.a - C (m : K) * (𝒟 (τ tp)) (τ e.g2.qa)) :=
     fun hc => hp.not_isUnit (hc.isUnit_of_dvd' hpd hpa)
   rw [← eval_monoRTResultant_eq_zero_iff _ _ _ h.d1ne, ← h.res] at hnc
@@ -542,19 +539,19 @@ theorem Good.root (h : Good tp f e) (m : ℕ) {p : K[X]} (hp : Irreducible p) (h
     simp only [aeval_def, Algebra.algebraMap_self, eval₂_eq_eval_map, Polynomial.map_id, h2,
       map_zero, Derivation.map_natCast, mul_zero, add_zero] at this
     exact this.symm
-  have h4 : (τ (toK K e.r₀)).eval (m : K) = 0 := by
+  have h4 : ((τ e.r₀).map ρ).eval (m : K) = 0 := by
     rw [h.r0a, eval_add, eval_mul, eval_mul, h2, h3, mul_zero, mul_zero, add_zero]
-  rw [toPoly_toK, eval_natCast_map] at h4
-  exact (Rat.castHom K).injective (by rw [h4, map_zero])
+  rw [eval_natCast_map] at h4
+  exact ρ.injective (by rw [h4, map_zero])
 
-theorem Good.eval_zero (h : Good tp f e) : (τ e.r₀).eval 0 ≠ 0 := by
+theorem GoodK.eval_zero (h : GoodK ρ tp f e) : (τ e.r₀).eval 0 ≠ 0 := by
   intro h0
   have := h.not_coprime 0 (by simpa using h0)
   simp only [Nat.cast_zero, map_zero, zero_mul, sub_zero] at this
   exact this h.cop.symm
 
 /-- **A positive root of `r₀` is a residue** at a normal irreducible `p`. -/
-theorem Good.residue (h : Good tp f e) (m : ℕ) (hm : (τ e.r₀).eval (m : ℚ) = 0) :
+theorem GoodK.residue (h : GoodK ρ tp f e) (m : ℕ) (hm : (τ e.r₀).eval (m : K₀) = 0) :
     ∃ (p : K[X]) (hp : Irreducible p), ¬ p ∣ (𝒟 (τ tp)) p ∧
       valuationAt hp (Frac.toRF f - algebraMap K (RatFunc K) (m : K) *
         ((Δ (τ tp)) (ι p) / ι p)) ≤ 1 := by
@@ -577,7 +574,7 @@ theorem Good.residue (h : Good tp f e) (m : ℕ) (hm : (τ e.r₀).eval (m : ℚ
 
 /-- **A residue `m ≠ 0` at a normal irreducible `p` is seen by the witness**: `p ∣ d₁` and
 `p ∣ a − m·Dd₁`. -/
-theorem Good.of_residue (h : Good tp f e) {p : K[X]} (hp : Irreducible p)
+theorem GoodC.of_residue (h : GoodC tp f e) {p : K[X]} (hp : Irreducible p)
     (hpn : ¬ p ∣ (𝒟 (τ tp)) p) (m : ℕ) (hm : m ≠ 0)
     (hv : valuationAt hp (Frac.toRF f - algebraMap K (RatFunc K) (m : K) *
         ((Δ (τ tp)) (ι p) / ι p)) ≤ 1) :
@@ -597,6 +594,59 @@ theorem Good.of_residue (h : Good tp f e) {p : K[X]} (hp : Irreducible p)
     ring
   rw [this]
   exact (Valuation.map_sub _ _ _).trans (max_le hv h2)
+
+end GenKLemmas
+
+variable {tp : Poly K} {f : Frac K} {e : WeakNormEvX K}
+
+/-- **`Good` is `GoodK` along `Rat.castHom K`** (`r₀ ∈ ℚ[z]`; the witness re-typed field for
+field). -/
+theorem Good.toK (h : Good tp f e) : GoodK (Rat.castHom K) tp f
+    (⟨e.sp, e.g1, e.g2, e.c, e.a, e.b, e.rs, e.r₀, e.A, e.B⟩ : Risch.S2b.WeakNormEvXG ℚ K) :=
+  { d1ne := h.d1ne, den := h.den, num := h.num, pd1 := h.pd1, sq1 := h.sq1, res := h.res,
+    cop := h.cop, rsc := h.rsc, r0a := by rw [← toPoly_toK]; exact h.r0a,
+    r0b := by rw [← toPoly_toK]; exact h.r0b, r0ne := h.r0ne }
+
+/-- Conversely, `GoodK` along `Rat.castHom K` of the re-typed witness is `Good`. -/
+theorem Good.ofK (h : GoodK (Rat.castHom K) tp f
+    (⟨e.sp, e.g1, e.g2, e.c, e.a, e.b, e.rs, e.r₀, e.A, e.B⟩ : Risch.S2b.WeakNormEvXG ℚ K)) :
+    Good tp f e :=
+  { d1ne := h.d1ne, den := h.den, num := h.num, pd1 := h.pd1, sq1 := h.sq1, res := h.res,
+    cop := h.cop, rsc := h.rsc, r0a := by rw [toPoly_toK]; exact h.r0a,
+    r0b := by rw [toPoly_toK]; exact h.r0b, r0ne := h.r0ne }
+
+lemma Good.res_ne (h : Good tp f e) : τ (e.res tp) ≠ 0 := h.toK.res_ne
+
+lemma Good.toRF (h : Good tp f e) :
+    Frac.toRF f = ι (τ e.a) / ι (τ e.g2.qa) + ι (τ e.b) / ι (τ e.c) := h.toK.toRF
+
+/-- A root `m` of `r₀` gives a common factor of `d₁` and `a − m·Dd₁`. -/
+theorem Good.not_coprime (h : Good tp f e) (m : ℕ) (hm : (τ e.r₀).eval (m : ℚ) = 0) :
+    ¬ IsCoprime (τ e.g2.qa) (τ e.a - C (m : K) * (𝒟 (τ tp)) (τ e.g2.qa)) :=
+  h.toK.not_coprime m hm
+
+/-- Conversely, a common factor at `m` makes `m` a root of `r₀`. -/
+theorem Good.root (h : Good tp f e) (m : ℕ) {p : K[X]} (hp : Irreducible p) (hpd : p ∣ τ e.g2.qa)
+    (hpa : p ∣ τ e.a - C (m : K) * (𝒟 (τ tp)) (τ e.g2.qa)) : (τ e.r₀).eval (m : ℚ) = 0 :=
+  h.toK.root m hp hpd hpa
+
+theorem Good.eval_zero (h : Good tp f e) : (τ e.r₀).eval 0 ≠ 0 := h.toK.eval_zero
+
+/-- **A positive root of `r₀` is a residue** at a normal irreducible `p`. -/
+theorem Good.residue (h : Good tp f e) (m : ℕ) (hm : (τ e.r₀).eval (m : ℚ) = 0) :
+    ∃ (p : K[X]) (hp : Irreducible p), ¬ p ∣ (𝒟 (τ tp)) p ∧
+      valuationAt hp (Frac.toRF f - algebraMap K (RatFunc K) (m : K) *
+        ((Δ (τ tp)) (ι p) / ι p)) ≤ 1 :=
+  h.toK.residue m hm
+
+/-- **A residue `m ≠ 0` at a normal irreducible `p` is seen by the witness**: `p ∣ d₁` and
+`p ∣ a − m·Dd₁`. -/
+theorem Good.of_residue (h : Good tp f e) {p : K[X]} (hp : Irreducible p)
+    (hpn : ¬ p ∣ (𝒟 (τ tp)) p) (m : ℕ) (hm : m ≠ 0)
+    (hv : valuationAt hp (Frac.toRF f - algebraMap K (RatFunc K) (m : K) *
+        ((Δ (τ tp)) (ι p) / ι p)) ≤ 1) :
+    p ∣ τ e.g2.qa ∧ p ∣ τ e.a - C (m : K) * (𝒟 (τ tp)) (τ e.g2.qa) :=
+  h.toK.of_residue hp hpn m hm hv
 
 end Gen2
 
@@ -766,6 +816,21 @@ theorem weakNormWitG_eq (tp : Poly K) (split : Poly K → SplitEvX K) (f : Frac 
           (nsOf (weakNormEvForG tp split f).r₀))) / ofP (qOf tp (weakNormEvForG tp split f)
           (nsOf (weakNormEvForG tp split f).r₀)))) := rfl
 
+/-- The producer's `q` over `K₀` (`qOf` for `WeakNormEvXG`). -/
+def qOfK {K₀ : Type} [Field K₀] (tp : Poly K) (e : Risch.S2b.WeakNormEvXG K₀ K) (ns : List ℚ) :
+    Poly K :=
+  ns.foldl (fun (acc : Poly K) (n : ℚ) => acc * CompPoly.CPolynomial.gcdU
+    (e.a - CompPoly.CPolynomial.C (n : K) * Poly.polyDM tp e.g2.qa) e.g2.qa ^ n.num.toNat) 1
+
+omit [CharZero K] [ToRat K] in
+theorem weakNormWitGK_eq {K₀ : Type} [Field K₀] [DecidableEq K₀] (ops : Risch.S2b.ExpOps K₀ K)
+    (tp : Poly K) (split : Poly K → SplitEvX K) (f : Frac K) :
+    Risch.S2b.weakNormWitGK ops tp split f =
+      let e := Risch.S2b.weakNormEvForGK ops tp split f
+      let q := qOfK tp e (ops.posIntRoots e.r₀)
+      if (ops.posIntRoots e.r₀).isEmpty then (1, e) else
+      (q, Risch.S2b.weakNormEvForGK ops tp split (f - ofP (Poly.polyDM tp q) / ofP q)) := rfl
+
 theorem mem_nsOf {r₀ : Poly ℚ} (h0 : (τ r₀).eval 0 ≠ 0) (N : ℕ) (hN : 0 < N)
     (h : (τ r₀).eval (N : ℚ) = 0) : (N : ℚ) ∈ nsOf r₀ := by
   unfold nsOf
@@ -775,6 +840,177 @@ theorem mem_nsOf {r₀ : Poly ℚ} (h0 : (τ r₀).eval 0 ≠ 0) (N : ℕ) (hN :
   exact_mod_cast hN
 
 end Gen3
+
+end Risch.Exp.WN
+
+/-! ### The `ℚ` pins of the weak normalizer over `K₀` (moved from `Risch/S2b/WeakNormK.lean`, text
+unchanged, so that `ℚ`'s statements below are instances of the generic ones) -/
+
+namespace Risch.S2b
+
+open Risch Risch.Run Risch.Exp
+
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀]
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+
+/-- **(proved, `rfl`; v3.10 item 6's pin)** at `ℚ` with today's readers, the re-typed producer is
+today's, field for field. -/
+theorem weakNormEvForGK_ofQ [ToRat K] [FastResultant K] (tp : Poly K)
+    (split : Poly K → SplitEvX K) (f : Frac K) :
+    weakNormEvForGK (ExpOps.ofQ K) tp split f =
+      let e := weakNormEvForG tp split f
+      ⟨e.sp, e.g1, e.g2, e.c, e.a, e.b, e.rs, e.r₀, e.A, e.B⟩ :=
+  rfl
+
+/-- **(proved, `rfl`; v3.10 item 6's pin, with the B-D10 amendment)** at `ℚ` with today's readers,
+the re-typed weak normalization is today's: the same `q`, the same witness field for field. -/
+theorem weakNormWitGK_ofQ [ToRat K] [FastResultant K] (tp : Poly K)
+    (split : Poly K → SplitEvX K) (f : Frac K) :
+    weakNormWitGK (ExpOps.ofQ K) tp split f =
+      let w := weakNormWitG tp split f
+      (w.1, ⟨w.2.sp, w.2.g1, w.2.g2, w.2.c, w.2.a, w.2.b, w.2.rs, w.2.r₀, w.2.A, w.2.B⟩) := by
+  rw [Risch.Exp.WN.weakNormWitG_eq]
+  unfold weakNormWitGK
+  simp only [weakNormEvForGK_ofQ]
+  change (if (Risch.Exp.WN.nsOf (weakNormEvForG tp split f).r₀).isEmpty = true then _ else _) = _
+  by_cases hc : (Risch.Exp.WN.nsOf (weakNormEvForG tp split f).r₀).isEmpty = true
+  · simp only [hc, ↓reduceIte]
+  · simp only [hc, ↓reduceIte, Bool.false_eq_true]
+    rfl
+
+end Risch.S2b
+
+namespace Risch.Exp.WN
+
+open Polynomial Risch Risch.Rde Risch.Run
+open scoped Differential
+
+/-! ### The weak normalizer's completeness over `K₀` (E2-c): the readers' hypotheses -/
+
+section Lawful
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [FastResultant K]
+  [ToRat K]
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀]
+
+local notation "τ" => CompPoly.CPolynomial.toPoly
+
+open Risch.S2b (ExpOps WeakNormEvXG weakNormEvForGK weakNormWitGK)
+
+omit [CharZero K] [FastResultant K] [ToRat K] in
+/-- **The hypotheses on `ops` the weak normalizer's completeness uses** (E2-c; a helper, not a signed
+statement), along `ρ : K₀ →+* K`: `liftP` is `ρ`'s map; `readMonic` is sound and reads every monic
+polynomial with constant coefficients (with `Const(K) = ρ(K₀)`, a lawful `ToConst` gives it:
+`opsLawful_span`); `posInt` decides "nonzero, no positive integer root"; `posIntRoots` is complete
+(`PosIntRootsLawful.complete`) and has no duplicates (each exponent is used once). -/
+structure OpsLawful (ops : ExpOps K₀ K) (ρ : K₀ →+* K) : Prop where
+  lift : ops.liftP = CompPoly.CPolynomial.mapRingHom ρ
+  read : ∀ (R : Poly K) (r : Poly K₀), ops.readMonic R = some r →
+    ops.liftP r = CompPoly.CPolynomial.C R.leadingCoeff⁻¹ * R
+  readConst : ∀ R : Poly K, R.leadingCoeff = 1 → (∀ i, (R.coeff i)′ = 0) →
+    (ops.readMonic R).isSome = true
+  posInt : ∀ g : Poly K₀, ops.posInt g = true ↔
+    τ g ≠ 0 ∧ ∀ n : ℕ, 0 < n → (τ g).eval (n : K₀) ≠ 0
+  complete : ∀ g : Poly K₀, (τ g).eval 0 ≠ 0 →
+    ∀ n : ℕ, 0 < n → (τ g).eval (n : K₀) = 0 → (n : ℚ) ∈ ops.posIntRoots g
+  nodup : ∀ g : Poly K₀, (ops.posIntRoots g).Nodup
+
+/-- **Today's readers are lawful** along `Rat.castHom K` (`hsome`, `hsound`: the rational reader
+reads every constant, soundly). -/
+theorem opsLawful_ofQ (hsome : ∀ x : K, x′ = 0 → ∃ q : ℚ, ToRat.toRat? x = some q)
+    (hsound : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K)) :
+    OpsLawful (ExpOps.ofQ K) (Rat.castHom K) where
+  lift := rfl
+  read R r h := readMonic_spec hsound R r h
+  readConst R hR hc := by
+    obtain ⟨r, hr, -⟩ := readMonic_of_const hsome hsound R hR hc
+    change (readMonic R).isSome = true
+    rw [hr]; rfl
+  posInt g := (noPosIntRootX_iff g).trans (Risch.Rde.noPosIntRootQ_iff _)
+  complete g h0 n hn hr := mem_nsOf (r₀ := g) h0 n hn hr
+  nodup g := (List.nodup_dedup _).filter _
+
+variable (tp : Poly K) (split : Poly K → SplitEvX K)
+
+/-- **Every structural part of the check holds for the producer's witness over `K₀`** (any `f`), so
+the check reduces to `ops.posInt r₀` (`good_and_check`, generalized in place). -/
+theorem goodK_and_check (ρ : K₀ →+* K) (ops : ExpOps K₀ K) (hl : OpsLawful ops ρ)
+    (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check tp d = true) (f : Frac K) :
+    GoodK ρ tp f (weakNormEvForGK ops tp split f) ∧
+      ((weakNormEvForGK ops tp split f).check ops tp f = true ↔
+        ops.posInt (weakNormEvForGK ops tp split f).r₀ = true) := by
+  have hC := goodC_of tp split ops hsplit f
+  set e := weakNormEvForGK ops tp split f with he
+  have hr₀ : e.r₀ = (ops.readMonic (gcdWit e.rs.qa (dz e.rs.qa)).g).getD 1 := rfl
+  have hA : e.A = (gcdWit e.rs.qa (dz e.rs.qa)).s := rfl
+  have hB : e.B = (gcdWit e.rs.qa (dz e.rs.qa)).t := rfl
+  have hrs : e.rs = gcdWit (resG tp e) (CompPoly.CPolynomial.derivative (resG tp e)) := rfl
+  set gk := gcdWit e.rs.qa (dz e.rs.qa) with hgk
+  have hr0 : τ (resG tp e) ≠ 0 := hC.res_ne
+  obtain ⟨R1, -, -⟩ := hC.rsc
+  have hrsg0 : τ e.rs.g ≠ 0 := fun h0 => hr0 (by rw [R1, h0, zero_mul])
+  have hsq : Squarefree (τ e.rs.qa) := by
+    have hGa := (gcdWit_check (resG tp e) (CompPoly.CPolynomial.derivative (resG tp e))).2
+    rw [CompPoly.CPolynomial.derivative_toPoly, ← hrs] at hGa
+    have := squarefree_div_gcd_derivative (τ (resG tp e)) hr0 hGa
+    rwa [R1, mul_div_cancel_left₀ _ hrsg0] at this
+  have hqa0 : e.rs.qa ≠ 0 := fun h0 => hsq.ne_zero (by rw [h0, CompPoly.CPolynomial.toPoly_zero])
+  obtain ⟨K1, K2, K3⟩ := gcdWit_tp e.rs.qa (dz e.rs.qa)
+  rw [tp_dz] at K2 K3
+  have hgkm : gk.g.leadingCoeff = 1 := gcdWit_monic _ _ (Or.inl hqa0)
+  have hgkm' : (τ gk.g).Monic := by
+    rw [Polynomial.Monic, ← CompPoly.CPolynomial.leadingCoeff_toPoly]; exact hgkm
+  have hconst := mapCoeffs_eq_zero_of_gcd hsq hgkm' ⟨_, K1⟩ ⟨_, K2⟩
+  obtain ⟨r', hr'⟩ := Option.isSome_iff_exists.mp (hl.readConst gk.g hgkm fun i => by
+    rw [CompPoly.CPolynomial.coeff_toPoly, ← Differential.coeff_mapCoeffs, hconst, coeff_zero])
+  have hlr : ops.liftP r' = gk.g := by
+    rw [hl.read _ _ hr', hgkm, inv_one]
+    apply CompPoly.CPolynomial.toPoly_injective
+    rw [CompPoly.CPolynomial.toPoly_mul, CompPoly.CPolynomial.C_toPoly, map_one, one_mul]
+  have hr₀E : e.r₀ = r' := by rw [hr₀, hr']; rfl
+  have hτ : ∀ x : Poly K₀, τ (ops.liftP x) = (τ x).map ρ := fun x => by
+    rw [hl.lift, CompPoly.CPolynomial.toPoly_mapRingHom]
+  have hlE : (τ e.r₀).map ρ = τ gk.g := by rw [← hτ, hr₀E, hlr]
+  have hr₀ne : τ e.r₀ ≠ 0 := by
+    intro h0
+    rw [h0, Polynomial.map_zero] at hlE
+    exact hgkm'.ne_zero hlE.symm
+  refine ⟨⟨hC, by rw [hlE, hA, hB, K3], by rw [hlE]; exact ⟨_, K1⟩, hr₀ne⟩, ?_⟩
+  have hspc := hsplit _ f.1.den_ne_zero
+  have hg1c := (gcdWit_check e.sp.dn (Poly.polyDM tp e.sp.dn)).1
+  have hg2c := (gcdWit_check e.g1.qa e.g1.g).1
+  have hrsc := (gcdWit_check (resG tp e) (CompPoly.CPolynomial.derivative (resG tp e))).1
+  rw [← hrs] at hrsc
+  have hgkc := (gcdWit_check e.rs.qa (dz e.rs.qa)).1
+  simp only [GcdEvX.check, Bool.and_eq_true, decide_eq_true_eq] at hgkc
+  have hdenX : f.1.den = e.g2.qa * e.c := CompPoly.CPolynomial.toPoly_injective (by
+    rw [CompPoly.CPolynomial.toPoly_mul]; exact hC.den)
+  have hnumX : f.1.num = e.a * e.c + e.b * e.g2.qa := CompPoly.CPolynomial.toPoly_injective (by
+    rw [CompPoly.CPolynomial.toPoly_add, CompPoly.CPolynomial.toPoly_mul,
+      CompPoly.CPolynomial.toPoly_mul]; exact hC.num)
+  have hr0X : ops.liftP e.r₀ = e.A * e.rs.qa + e.B * dz e.rs.qa := by
+    rw [hr₀E, hlr, hA, hB]; exact hgkc.2.symm
+  unfold Risch.S2b.WeakNormEvXG.check
+  simp only [Bool.and_eq_true, decide_eq_true_eq]
+  constructor
+  · intro h; exact h.2
+  · intro h
+    exact ⟨⟨⟨⟨⟨⟨⟨hspc, hg1c⟩, hg2c⟩, hdenX⟩, hnumX⟩, hrsc⟩, hr0X⟩, h⟩
+
+/-- **(`ℚ`, an instance of `goodK_and_check`)** every structural part of the check holds for the
+producer's witness (any `f`), so the check reduces to `noPosIntRootX r₀`. Needs only: the splitting
+producer passes its check, and the rational reader reads every constant (soundly). -/
+theorem good_and_check (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check tp d = true)
+    (hsome : ∀ x : K, x′ = 0 → ∃ q : ℚ, ToRat.toRat? x = some q)
+    (hsound : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K)) (f : Frac K) :
+    Good tp f (weakNormEvForG tp split f) ∧
+      ((weakNormEvForG tp split f).check tp f = true ↔
+        noPosIntRootX (weakNormEvForG tp split f).r₀ = true) := by
+  obtain ⟨hG, hc⟩ := goodK_and_check tp split (Rat.castHom K) (ExpOps.ofQ K)
+    (opsLawful_ofQ hsome hsound) hsplit f
+  exact ⟨Good.ofK hG, hc⟩
+
+end Lawful
 
 section Main
 
@@ -801,35 +1037,37 @@ lemma fold_ne_zero (G : ℚ → Poly K) (E : ℚ → ℕ) (hG : ∀ k, τ (G k) 
 
 variable (tp : Poly K) (split : Poly K → SplitEvX K)
 
-/-- **Weak normalization is total** (Bronstein Thm 6.1.1, p.182), for any `Dt = tp` and any
-splitting producer whose output passes its check, with a sound rational reader that reads every
-constant: the producer's witness for `f − Dq/q` passes `WeakNormEvX.check`. -/
-theorem weakNorm_total_gen (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check tp d = true)
-    (hsome : ∀ x : K, x′ = 0 → ∃ q : ℚ, ToRat.toRat? x = some q)
-    (hsound : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K)) (f : Frac K) :
-    (weakNormWitG tp split f).2.check tp
-      (f - ofP (Poly.polyDM tp (weakNormWitG tp split f).1) / ofP (weakNormWitG tp split f).1) =
-        true := by
-  obtain ⟨hG, hc⟩ := good_and_check tp split hsplit hsome hsound f
-  rw [weakNormWitG_eq]
-  set e := weakNormEvForG tp split f with he
+open Risch.S2b (weakNormEvForGK) in
+/-- **Weak normalization is total over `K₀`** (Bronstein Thm 6.1.1, p.182; `weakNorm_total_gen`
+generalized in place), for any `Dt = tp`, any splitting producer whose output passes its check, and
+readers `ops` lawful along `ρ` (`OpsLawful`): the producer's witness for `f − Dq/q` passes
+`WeakNormEvXG.check ops`. -/
+theorem weakNorm_total_genK {K₀ : Type} [Field K₀] [DecidableEq K₀] (ρ : K₀ →+* K)
+    (ops : Risch.S2b.ExpOps K₀ K) (hl : OpsLawful ops ρ)
+    (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check tp d = true) (f : Frac K) :
+    (Risch.S2b.weakNormWitGK ops tp split f).2.check ops tp
+      (f - ofP (Poly.polyDM tp (Risch.S2b.weakNormWitGK ops tp split f).1) /
+        ofP (Risch.S2b.weakNormWitGK ops tp split f).1) = true := by
+  obtain ⟨hG, hc⟩ := goodK_and_check tp split ρ ops hl hsplit f
+  rw [weakNormWitGK_eq]
+  simp only
+  set e := weakNormEvForGK ops tp split f with he
   clear_value e
-  have hcomp : ∀ N : ℕ, 0 < N → (τ e.r₀).eval (N : ℚ) = 0 → (N : ℚ) ∈ nsOf e.r₀ :=
-    fun N hN h => mem_nsOf hG.eval_zero N hN h
+  have hcomp : ∀ N : ℕ, 0 < N → (τ e.r₀).eval (N : K₀) = 0 → (N : ℚ) ∈ ops.posIntRoots e.r₀ :=
+    fun N hN h => hl.complete _ hG.eval_zero N hN h
   split_ifs with hns
-  · show e.check tp (f - ofP (Poly.polyDM tp 1) / ofP 1) = true
+  · show e.check ops tp (f - ofP (Poly.polyDM tp 1) / ofP 1) = true
     rw [frac_sub_one]
-    refine hc.mpr ((noPosIntRootX_iff _).mpr ⟨hG.r0ne, fun N hN h0 => ?_⟩)
-    have := hcomp N (Finset.mem_Icc.mp hN).1 h0
+    refine hc.mpr ((hl.posInt _).mpr ⟨hG.r0ne, fun N hN h0 => ?_⟩)
+    have := hcomp N hN h0
     rw [List.isEmpty_iff] at hns
     rw [hns] at this
     exact List.not_mem_nil this
-  · set q := qOf tp e (nsOf e.r₀) with hq
+  · set q := qOfK tp e (ops.posIntRoots e.r₀) with hq
     set f' := f - ofP (Poly.polyDM tp q) / ofP q with hf'
-    show (weakNormEvForG tp split f').check tp f' = true
-    obtain ⟨hG', hc'⟩ := good_and_check tp split hsplit hsome hsound f'
-    refine hc'.mpr ((noPosIntRootX_iff _).mpr ⟨hG'.r0ne, fun N hN h0 => ?_⟩)
-    have hN0 : 0 < N := (Finset.mem_Icc.mp hN).1
+    show (weakNormEvForGK ops tp split f').check ops tp f' = true
+    obtain ⟨hG', hc'⟩ := goodK_and_check tp split ρ ops hl hsplit f'
+    refine hc'.mpr ((hl.posInt _).mpr ⟨hG'.r0ne, fun N hN0 h0 => ?_⟩)
     obtain ⟨p, hp, hpn, hv'⟩ := hG'.residue N h0
     have hp0 : p ≠ 0 := hp.ne_zero
     -- the gcd factors
@@ -887,7 +1125,7 @@ theorem weakNorm_total_gen (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check
       have : p * w₁ = p * (u * x) := by rw [← hw₁, hx, hu]; ring
       rw [mul_left_cancel₀ hp0 this]
       exact dvd_mul_of_dvd_left hpu _
-    have huniq : ∀ k ∈ nsOf e.r₀, p ∣ τ (G k) → k = k₀ := by
+    have huniq : ∀ k ∈ ops.posIntRoots e.r₀, p ∣ τ (G k) → k = k₀ := by
       intro k _ hpk
       have h1 := hpk.trans (hGa k)
       have h2 : p ∣ C ((k₀ : K) - (k : K)) * (𝒟 (τ tp)) (τ e.g2.qa) := by
@@ -904,15 +1142,33 @@ theorem weakNorm_total_gen (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check
           hne (Rat.cast_injective h).symm
         exact hp.not_isUnit (isUnit_of_dvd_unit h3 (isUnit_C.mpr (IsUnit.mk0 _ hne')))
       · exact absurd h3 hpDd
-    have hnd : (nsOf e.r₀).Nodup := (List.nodup_dedup _).filter _
-    obtain ⟨w', hqw', hpw'⟩ := fold_one p G (fun n => n.num.toNat) hp k₀ hsq hpk₀ (nsOf e.r₀)
+    have hnd : (ops.posIntRoots e.r₀).Nodup := hl.nodup _
+    obtain ⟨w', hqw', hpw'⟩ := fold_one p G (fun n => n.num.toNat) hp k₀ hsq hpk₀ (ops.posIntRoots e.r₀)
       hnd hmem huniq 1 0 1 (by rw [CompPoly.CPolynomial.toPoly_one, pow_zero, one_mul])
       (fun h => hp.not_isUnit (isUnit_of_dvd_one h))
-    have hfold : τ q = τ (List.foldl (fun acc k => acc * G k ^ k.num.toNat) 1 (nsOf e.r₀)) := rfl
+    have hfold : τ q = τ (List.foldl (fun acc k => acc * G k ^ k.num.toNat) 1
+        (ops.posIntRoots e.r₀)) := rfl
     have hexp : 0 + k₀.num.toNat = N + E := by rw [hk₀, zero_add, Rat.num_natCast, Int.toNat_natCast]
     have hqw'' : τ q = p ^ (N + E) * w' := by rw [hfold, hqw', hexp]
     have := pow_mul_exponent_unique hp (hqw.symm.trans hqw'') hpw hpw'
     omega
+
+
+/-- **Weak normalization is total** (Bronstein Thm 6.1.1, p.182), for any `Dt = tp` and any
+splitting producer whose output passes its check, with a sound rational reader that reads every
+constant: the producer's witness for `f − Dq/q` passes `WeakNormEvX.check` (an instance of
+`weakNorm_total_genK`, through the pin `weakNormWitGK_ofQ`). -/
+theorem weakNorm_total_gen (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check tp d = true)
+    (hsome : ∀ x : K, x′ = 0 → ∃ q : ℚ, ToRat.toRat? x = some q)
+    (hsound : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K)) (f : Frac K) :
+    (weakNormWitG tp split f).2.check tp
+      (f - ofP (Poly.polyDM tp (weakNormWitG tp split f).1) / ofP (weakNormWitG tp split f).1) =
+        true := by
+  have h := weakNorm_total_genK tp split (Rat.castHom K) (Risch.S2b.ExpOps.ofQ K)
+    (opsLawful_ofQ hsome hsound) hsplit f
+  rw [Risch.S2b.weakNormWitGK_ofQ] at h
+  simp only at h
+  rwa [Risch.S2b.WeakNormEvXG.check_ofQ] at h
 
 end Main
 
