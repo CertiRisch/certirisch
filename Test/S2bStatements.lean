@@ -1,3 +1,4 @@
+import Risch.S2b.E2.WeakNormN4
 import Risch.S2b.K1.OfQKind
 import Risch.S2b.K1.TargetOfQ
 import Risch.S2b.K1.NotC1
@@ -941,7 +942,8 @@ repository), E1b-T-S1 `drvsK_total_k0`, E1b-T-S2 `runXE_dynOrc_int_or_no`
 (`liNonLogK`, `liDyn`, `rdeDynK`, `RunParamsE.dyn`, pinned from the repository), E1b-K-S2 `b1AtK_k0log`,
 B-S7 `RunParamsE.dyn_total` and `dyn_total_FQ` (`notes/decisions/0051-draft/e1b/SignedT3.lean`); stage
 E1b-i′'s E1b-S3 `b1TargetK_ofQ` and `isK₀LogForm_not_c1` (`notes/decisions/0051-draft/e1b/SignedI1.lean`); stage E1b-ii′'s `LIKind`, `liKind` (pinned from the
-repository), B-S5d `liNonLogK_ofQ` and B-S5e `rdeDynK_ofQ` (`notes/decisions/0051-draft/e1b/SignedII.lean`). -/
+repository), B-S5d `liNonLogK_ofQ` and B-S5e `rdeDynK_ofQ` (`notes/decisions/0051-draft/e1b/SignedII.lean`); E2-c's N4
+`weakNormEvForGK_r0_eval_zero` (`notes/decisions/0051-draft/e1b/SignedE2.lean`). -/
 
 section D_IsK₀LogForm_C
 variable {K₀ : Type*} [Field K₀] {k : Type*} [Field k] [Differential k]
@@ -1558,5 +1560,22 @@ theorem rdeDynK_ofQ
 example : type_of% @S2bStatements.rdeDynK_ofQ = type_of% @_root_.Risch.S2b.E1b.rdeDynK_ofQ := rfl
 #same_binders S2bStatements.rdeDynK_ofQ Risch.S2b.E1b.rdeDynK_ofQ
 end T_rdeDynK_ofQ
+
+section T_weakNormEvForGK_r0_eval_zero
+open Risch.Exp Risch.S2b
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+theorem weakNormEvForGK_r0_eval_zero [FastResultant K] (ι : K₀ →+* K) (ops : ExpOps K₀ K)
+    (hlift : ops.liftP = CompPoly.CPolynomial.mapRingHom ι)
+    (hread : ∀ (R : Poly K) (r : Poly K₀), ops.readMonic R = some r →
+      ops.liftP r = CompPoly.CPolynomial.C R.leadingCoeff⁻¹ * R)
+    (tp : Poly K) (split : Poly K → SplitEvX K)
+    (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check tp d = true) (f : Frac K) :
+    (CompPoly.CPolynomial.toPoly (weakNormEvForGK ops tp split f).r₀).eval 0 ≠ 0 :=
+  by
+  first | (apply _root_.Risch.S2b.weakNormEvForGK_r0_eval_zero <;> assumption) | exact _root_.Risch.S2b.weakNormEvForGK_r0_eval_zero
+example : type_of% @S2bStatements.weakNormEvForGK_r0_eval_zero = type_of% @_root_.Risch.S2b.weakNormEvForGK_r0_eval_zero := rfl
+#same_binders S2bStatements.weakNormEvForGK_r0_eval_zero Risch.S2b.weakNormEvForGK_r0_eval_zero
+end T_weakNormEvForGK_r0_eval_zero
 
 end S2bStatements

@@ -360,6 +360,19 @@ PERTURB = [
      '  | .no => .no\n  | .fail => .fail\nexample : @S2bStatements.liKind_C',
      '  | .no => .fail\n  | .fail => .fail\nexample : @S2bStatements.liKind_C',
      'a different body (rfl fails)'),
+    # stage E2-c (N4; the lead, 2026-12-03)
+    ('N4 without the reader law',
+     '    (hread : ∀ (R : Poly K) (r : Poly K₀), ops.readMonic R = some r →\n      ops.liftP r = CompPoly.CPolynomial.C R.leadingCoeff⁻¹ * R)\n    (tp : Poly K) (split : Poly K → SplitEvX K)',
+     '    (tp : Poly K) (split : Poly K → SplitEvX K)',
+     'a stronger statement'),
+    ('N4 without the split witnesses',
+     '    (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check tp d = true) (f : Frac K) :\n    (CompPoly.CPolynomial.toPoly (weakNormEvForGK ops tp split f).r₀).eval 0 ≠ 0 :=',
+     '    (f : Frac K) :\n    (CompPoly.CPolynomial.toPoly (weakNormEvForGK ops tp split f).r₀).eval 0 ≠ 0 :=',
+     'a stronger statement'),
+    ('N4 at 1 instead of 0',
+     '    (CompPoly.CPolynomial.toPoly (weakNormEvForGK ops tp split f).r₀).eval 0 ≠ 0 :=',
+     '    (CompPoly.CPolynomial.toPoly (weakNormEvForGK ops tp split f).r₀).eval 1 ≠ 0 :=',
+     'another statement'),
 ]
 # must still pass
 HONEST = [("unchanged", None, None),

@@ -4694,3 +4694,25 @@ The stop conditions are as quoted above.
 No stop condition was hit.
 
 **Process note (rule 11):** in a scratch probe the sub-agent briefly started a waiter looping on `pgrep -f` with its own pattern, which rule 11 forbids, and stopped it by task ID. No harm was reported. Future briefs will restate rule 11's waiter clause: wait on a captured PID.
+
+### E2-c build note and N4's statement-check addition (2026-12-03; the addition for the lead's sign-off)
+
+**Build:** 764 raw lines added and 182 deleted. Of those, 142 of `WeakNormTotal`'s added lines are ℚ proofs moved into the generic lemmas and about 27 are moved pins, so net new is about 580. The checkpoint projection was about 760, under the 820 trigger. Commits `ae4246f9`, `19c6595b`, `b2200c53`, `5f749bc7` (sub-agent); `s2b-e2` fast-forwarded and built green (5,502 jobs).
+- **N4 `weakNormEvForGK_r0_eval_zero`: true as signed, and proved** (`Risch/S2b/E2/WeakNormN4.lean`, namespace `Risch.S2b`). Its elaborated type equals the draft's.
+  - The draft's namespace was `Risch.S2b.E1b`. The ADR's signed text names no namespace, so this is placement only.
+  - The proof follows ℚ's `Good.eval_zero`.
+- **The weak normalizer's completeness, generalized in place** (`Risch/Exp/Spec/WeakNormTotal.lean`): `GoodC`/`GoodK`, `weakNorm_total_genK` for any lawful `ops` (`OpsLawful`, a helper bundle), and `opsLawful_span` for `dyn`'s span readers. The last needs only that every constant lies in `K₀`, which regularity gives. ℚ's `Good.*`, `good_and_check` and `weakNorm_total_gen` keep their statements and are now proved through the generic lemmas.
+- **`check_map` and `weakNormCheck_sound`** are split in place, with statements unchanged.
+- **The model form** (`Risch/S2b/E2/WeakNormModel.lean`): `check_weaklyNormalized`; `wn_model_baseK`, `wn_model_logK` and `wn_model_paramK` in the shapes of `paramPrimXK`/`paramExpXK`.
+- **Stop conditions:** none hit. No `no` depends on every constant reading as a rational.
+- **Checks:**
+  - `lake build` green; `check_imports` passes.
+  - Statement checks ADR 0039, 0059, S2b and 0007 compile, and their negative controls pass.
+  - The draft compiles (6 `sorry`); 10/10 negative controls fail.
+  - Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
+  - No pre-existing declaration changed type. The one removal is an auto-generated equation lemma that nothing referenced.
+
+**Statement-check addition** (trust base):
+1. **`scripts/gen_s2b_statements.py`** pins N4 in signed text, read from `SignedE2.lean`, in namespace `Risch.S2b` (`type_of%` `rfl`, `#same_binders`). The regenerated file only adds lines, apart from one header comment.
+2. **`scripts/test_s2b_statements.py`** gains 3 perturbations: N4 without the reader law; N4 without the split witnesses; N4 at `1` instead of `0`. **Run:** "passed (2 positive, 84 negative controls)".
+3. **`notes/lemma-map.md`:** row RISCH-0051-11.
