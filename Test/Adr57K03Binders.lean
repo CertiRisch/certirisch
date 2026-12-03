@@ -330,6 +330,8 @@ classification has not seen: T8, stop for the lead. A listed theorem no longer f
 list stays exact). Auto-generated names (`_proof_N`, `_simp_N`, `eq_N`, `congr_simp`, `mk.inj`,
 `mk.injEq`, `mk.sizeOf_spec`) are accepted when the declaration they belong to is a definition or
 structure (its equation or constructor lemmas), or a listed theorem (its proof's auxiliary lemmas).
+A listed theorem whose only map binders are in its auto-generated lemmas counts as found (amendment,
+lead 2026-12-03, ADR 0060 S3).
 
 **Reuse scan.** The ℚ declarations K0-3 reuses unchanged (steps 1–4; build notes) must not mention
 `Rat`, a `Risch.GC` declaration outside `Risch.GC.K`, or a `Risch.G5` declaration whose name ends
@@ -1365,6 +1367,10 @@ elab "#k03_binder_scan" : command => do
         | some _ => true
         | none => false
       if !ok then unlisted := unlisted.push n
+      -- amendment (lead, 2026-12-03; ADR 0060 S3): a listed theorem carries its class to its
+      -- auto-generated lemmas, and counts as found when only they bind the map (e.g. `omega`'s
+      -- `_proof_` lemmas over a realization in `resZero3_iff`'s proof)
+      if ok && exp.contains r then found := found.insert r
     | none =>
       if exp.contains n then found := found.insert n else unlisted := unlisted.push n
   let missing := expectedBinders.filter (fun (n, _) => !found.contains n) |>.map (·.1)

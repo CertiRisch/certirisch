@@ -46,6 +46,29 @@ CASES = [
      plant(B_CMD, "theorem zzRoot : True := trivial\n"
                   "theorem zzRoot._proof_1 (σ : ℚ →+* ℚ) : σ 1 = 1 := map_one σ"),
      "an auto-generated name is accepted only for a definition's or a listed theorem's"),
+    (BIND, "binders: a listed theorem whose only map binder is in its auto-generated proof lemma "
+           "(resZero3_iff's shape; amendment 2026-12-03)",
+     plant(B_CMD, "theorem zzIff : True ↔ True := by\n"
+                  "  constructor\n"
+                  "  · intro _; trivial\n"
+                  "  · intro _\n"
+                  "    obtain ⟨L, _, _, h⟩ : ∃ (L : Type) (_ : Field L) (_ : Algebra ℚ L), Module.finrank ℚ L = 1 :=\n"
+                  "      ⟨ℚ, inferInstance, inferInstance, Module.finrank_self ℚ⟩\n"
+                  "    have : 0 < Module.finrank ℚ L := by omega\n"
+                  "    trivial") +
+     [("def expectedBinders : List (Name × String) := [\n",
+       "def expectedBinders : List (Name × String) := [\n  (`zzIff, \"G\"),\n")],
+     None),
+    (BIND, "binders: the same theorem not listed (its omega lemma binds an Algebra instance)",
+     plant(B_CMD, "theorem zzIff : True ↔ True := by\n"
+                  "  constructor\n"
+                  "  · intro _; trivial\n"
+                  "  · intro _\n"
+                  "    obtain ⟨L, _, _, h⟩ : ∃ (L : Type) (_ : Field L) (_ : Algebra ℚ L), Module.finrank ℚ L = 1 :=\n"
+                  "      ⟨ℚ, inferInstance, inferInstance, Module.finrank_self ℚ⟩\n"
+                  "    have : 0 < Module.finrank ℚ L := by omega\n"
+                  "    trivial"),
+     "an auto-generated lemma of an unlisted theorem"),
     (BIND, "binders: a planted map binder deep in an argument (Algebra instance inside a ∀)",
      plant(B_CMD, "theorem zzDeep : ∀ n : ℕ, (∀ (_ : Algebra ℚ ℚ), n = n) := fun _ _ => rfl"),
      "an unclassified binder"),
