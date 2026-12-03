@@ -12,4 +12,6 @@ open CompPoly Risch Risch.Exp Risch.S2 Risch.S2b Risch.S2b.E1b Risch.Roots Risch
 -- E1b-T2 rows: an undecided oracle cites nothing; an incorrect oracle's drivers answer
 #guard parS orcU TE (TE.D x1) (1 / (t1 - 2)) == "some qs=0"
 #guard parS orcBad TE (TE.D x1) (1 / (t1 - 2)) == "some qs=0"
+-- E2 rows: the run with the correct `undecided` oracle answers `no` on an integrable input
+#guard runS rootFinderQ orcU TE t1 == "no"
 end Risch.S2b.E1b.T

@@ -97,51 +97,55 @@ theorem degBound_base {F : Type*} [Field F] [CharZero F] [DecidableEq F] (a b c 
 
 section Named
 
-variable (f : Frac ℚ) {m : ℕ} (g : Fin m → Frac ℚ)
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ToRat K₀]
+variable (f : Frac K₀) {m : ℕ} (g : Fin m → Frac K₀)
 
-def bE : Poly ℚ := lcmL fun i => (g i).1.den
-def bH : Poly ℚ :=
+def bE : Poly K₀ := lcmL fun i => (g i).1.den
+def bH : Poly K₀ :=
   monicP (CPolynomial.divR (CPolynomial.gcdU (bE g) (CPolynomial.derivative (bE g)))
     (CPolynomial.gcdU (CPolynomial.gcdU f.1.den (bE g))
       (CPolynomial.derivative (CPolynomial.gcdU f.1.den (bE g)))))
-def bA : Poly ℚ := f.1.den * bH f g
-def bB : Poly ℚ := bH f g * f.1.num - f.1.den * CPolynomial.derivative (bH f g)
-def bG : Fin m → RatFn ℚ := fun i =>
+def bA : Poly K₀ := f.1.den * bH f g
+def bB : Poly K₀ := bH f g * f.1.num - f.1.den * CPolynomial.derivative (bH f g)
+def bG : Fin m → RatFn K₀ := fun i =>
   ⟨f.1.den * bH f g ^ 2 * (g i).1.num, (g i).1.den, (g i).1.den_ne_zero⟩
-def bQ : Fin m → Poly ℚ := fun i =>
+def bQ : Fin m → Poly K₀ := fun i =>
   CPolynomial.divR ((bG f g i).num * CPolynomial.divR (lcmL fun i => (bG f g i).den)
     (bG f g i).den) (lcmL fun i => (bG f g i).den)
-def bNB : ℕ := boundBaseParam (bA f g) (bB f g) (maxDeg (bQ f g))
-def bBasis (hh : bH f g ≠ 0) : Fin (bNB f g + 1) → Frac ℚ := fun e =>
+def bNB : ℕ := boundBaseParamK (bA f g) (bB f g) (maxDeg (bQ f g))
+def bBasis (hh : bH f g ≠ 0) : Fin (bNB f g + 1) → Frac K₀ := fun e =>
   Frac.mk ⟨CPolynomial.X ^ (e : ℕ), bH f g, hh⟩
-def bVec (hh : bH f g ≠ 0) : Fin (m + (bNB f g + 1)) → Frac ℚ :=
-  letI : Differential ℚ := ⟨0⟩
-  letI : Differential (Frac ℚ) := ⟨Frac.derivation (CPolynomial.C 1)⟩
+def bVec (hh : bH f g ≠ 0) : Fin (m + (bNB f g + 1)) → Frac K₀ :=
+  letI : Differential K₀ := ⟨0⟩
+  letI : Differential (Frac K₀) := ⟨Frac.derivation (CPolynomial.C 1)⟩
   Fin.addCases (fun i => -g i) (fun e => (bBasis f g hh e)′ + f * bBasis f g hh e)
 
-def baseParamXAlt : Option (ParamRdeAns (Frac ℚ) m) :=
-  letI : Differential ℚ := ⟨0⟩
-  letI : Differential (Frac ℚ) := ⟨Frac.derivation (CPolynomial.C 1)⟩
+def baseParamXAlt : Option (ParamRdeAns (Frac K₀) m) :=
+  letI : Differential K₀ := ⟨0⟩
+  letI : Differential (Frac K₀) := ⟨Frac.derivation (CPolynomial.C 1)⟩
   if hh : bH f g = 0 then none else
   if hE : (coeffRows fun j => (bVec f g hh j).1).1 = 0 then none else
-  let ans : ParamRdeAns (Frac ℚ) m :=
+  let ans : ParamRdeAns (Frac K₀) m :=
     ⟨bNB f g + 1, bBasis f g hh, (coeffRows fun j => (bVec f g hh j).1).2.length,
       fun l j => Frac.C ((coeffRows fun j => (bVec f g hh j).1).2.get l j),
       fun l => Frac.mk ⟨CPolynomial.X ^ (l : ℕ), (coeffRows fun j => (bVec f g hh j).1).1, hE⟩⟩
   if ansCheckX f g ans then some ans else none
 
-theorem baseParamX_eq_alt : baseParamX f g = baseParamXAlt f g := rfl
+theorem baseParamXK_eq_alt : baseParamXK f g = baseParamXAlt f g := rfl
 
-/-- What `baseParamX` returning `some` means. -/
-theorem baseParamX_eq_some (ans : ParamRdeAns (Frac ℚ) m) (h : baseParamX f g = some ans) :
+theorem baseParamX_eq_alt (f : Frac ℚ) {m : ℕ} (g : Fin m → Frac ℚ) :
+    baseParamX f g = baseParamXAlt f g := rfl
+
+/-- What `baseParamXK` returning `some` means. -/
+theorem baseParamXK_eq_some (ans : ParamRdeAns (Frac K₀) m) (h : baseParamXK f g = some ans) :
     ∃ hh : bH f g ≠ 0, ∃ hE : (coeffRows fun j => (bVec f g hh j).1).1 ≠ 0,
       ans = ⟨bNB f g + 1, bBasis f g hh, (coeffRows fun j => (bVec f g hh j).1).2.length,
         fun l j => Frac.C ((coeffRows fun j => (bVec f g hh j).1).2.get l j),
         fun l => Frac.mk ⟨CPolynomial.X ^ (l : ℕ), (coeffRows fun j => (bVec f g hh j).1).1, hE⟩⟩ ∧
-      (letI : Differential ℚ := ⟨0⟩;
-        letI : Differential (Frac ℚ) := ⟨Frac.derivation (CPolynomial.C 1)⟩;
+      (letI : Differential K₀ := ⟨0⟩;
+        letI : Differential (Frac K₀) := ⟨Frac.derivation (CPolynomial.C 1)⟩;
         ansCheckX f g ans = true) := by
-  rw [baseParamX_eq_alt] at h
+  rw [baseParamXK_eq_alt] at h
   unfold baseParamXAlt at h
   by_cases hh : bH f g = 0
   · rw [dif_pos hh] at h; cases h
@@ -153,6 +157,18 @@ theorem baseParamX_eq_some (ans : ParamRdeAns (Frac ℚ) m) (h : baseParamX f g 
   split_ifs at h with hc
   cases h
   exact ⟨hh, hE, rfl, hc⟩
+
+/-- What `baseParamX` returning `some` means. -/
+theorem baseParamX_eq_some (f : Frac ℚ) {m : ℕ} (g : Fin m → Frac ℚ) (ans : ParamRdeAns (Frac ℚ) m)
+    (h : baseParamX f g = some ans) :
+    ∃ hh : bH f g ≠ 0, ∃ hE : (coeffRows fun j => (bVec f g hh j).1).1 ≠ 0,
+      ans = ⟨bNB f g + 1, bBasis f g hh, (coeffRows fun j => (bVec f g hh j).1).2.length,
+        fun l j => Frac.C ((coeffRows fun j => (bVec f g hh j).1).2.get l j),
+        fun l => Frac.mk ⟨CPolynomial.X ^ (l : ℕ), (coeffRows fun j => (bVec f g hh j).1).1, hE⟩⟩ ∧
+      (letI : Differential ℚ := ⟨0⟩;
+        letI : Differential (Frac ℚ) := ⟨Frac.derivation (CPolynomial.C 1)⟩;
+        ansCheckX f g ans = true) :=
+  baseParamXK_eq_some f g ans h
 
 end Named
 
@@ -181,6 +197,43 @@ theorem boundBaseParam_ge (a b : Poly ℚ) (dc : ℕ) :
   · rw [Int.toNat_of_nonneg hn00]
     exact ⟨le_rfl, fun hb hd => absurd ⟨hb, hd⟩ h1⟩
 
+/-- What `boundBaseParamK` guarantees, for a reader complete on rationals (`boundBaseParam_ge`
+over `K₀`): an integer `N = −lc b/lc a` is read, so it is below the bound. -/
+theorem boundBaseParamK_ge {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ToRat K₀]
+    (hrat : ∀ q : ℚ, ToRat.toRat? (q : K₀) = some q) (a b : Poly K₀) (dc : ℕ) :
+    max 0 ((dc : ℤ) - max (degZ b) ((a.natDegree : ℤ) - 1)) ≤ (boundBaseParamK a b dc : ℤ) ∧
+      (b ≠ 0 → degZ b = (a.natDegree : ℤ) - 1 →
+        ((dc : ℤ) - degZ b ≤ boundBaseParamK a b dc) ∧
+        ∀ N : ℕ, (N : K₀) = -(b.leadingCoeff / a.leadingCoeff) →
+          (N : ℤ) ≤ boundBaseParamK a b dc) := by
+  unfold boundBaseParamK
+  dsimp only
+  set n0 : ℤ := max 0 ((dc : ℤ) - max (degZ b) ((a.natDegree : ℤ) - 1)) with hn0
+  have hn00 : 0 ≤ n0 := le_max_left _ _
+  have hread : ∀ N : ℕ, (N : K₀) = -(b.leadingCoeff / a.leadingCoeff) →
+      ToRat.toRat? (-(b.leadingCoeff / a.leadingCoeff)) = some (N : ℚ) := fun N hN => by
+    rw [← hN, ← Rat.cast_natCast]; exact hrat _
+  split_ifs with h1
+  · rcases hs : ToRat.toRat? (-(b.leadingCoeff / a.leadingCoeff)) with _ | s
+    · rw [Int.toNat_of_nonneg hn00]
+      refine ⟨le_rfl, fun _ hd => ⟨by rw [hn0, hd]; omega, fun N hN => ?_⟩⟩
+      rw [hread N hN] at hs; cases hs
+    · dsimp only
+      split_ifs with h2
+      · have hle : n0 ≤ max n0 (max s.num ((dc : ℤ) - degZ b)) := le_max_left _ _
+        rw [Int.toNat_of_nonneg (hn00.trans hle)]
+        refine ⟨hle, fun _ _ => ⟨le_trans (le_max_right _ _) (le_max_right _ _), fun N hN => ?_⟩⟩
+        rw [hread N hN] at hs
+        cases hs
+        exact le_trans (le_max_left _ _) (le_max_right _ _)
+      · rw [Int.toNat_of_nonneg hn00]
+        refine ⟨le_rfl, fun _ hd => ⟨by rw [hn0, hd]; omega, fun N hN => absurd ?_ h2⟩⟩
+        rw [hread N hN] at hs
+        cases hs
+        rfl
+  · rw [Int.toNat_of_nonneg hn00]
+    exact ⟨le_rfl, fun hb hd => absurd ⟨hb, hd⟩ h1⟩
+
 theorem coeffRows_snd {K : Type} [Field K] [DecidableEq K] {N : ℕ} (v : Fin N → RatFn K) :
     (coeffRows v).2 = (List.range (maxDeg (fun j => (v j).num *
         CPolynomial.divR (lcmL fun j => (v j).den) (v j).den) + 1)).map
@@ -205,34 +258,43 @@ theorem implicitDeriv_C_one_zero (p : k[X]) :
     ext n; exact Derivation.mapCoeffs_apply _ p n
   rw [h1, this, zero_add, map_one, one_mul]
 
+/-- Rows over `K₀`, mapped by `φ`, vanish on constants `x` when they vanish in `k`. -/
+theorem rows_of_sumK {K₀ : Type} [Field K₀] [DecidableEq K₀] (φ : K₀ →+* k) {N s : ℕ}
+    (A : Fin s → Fin N → K₀) (x : Fin N → k)
+    (xx : Fin N → RatFunc k) (hxx : ∀ j, xx j = algebraMap k (RatFunc k) (x j))
+    (h : ∀ l, ∑ j, φ (A l j) * x j = 0) :
+    ∀ l, ∑ j, psiF φ (Frac.C (A l j)) * xx j = 0 := by
+  intro l
+  have e : ∀ j, psiF φ (Frac.C (A l j)) * xx j =
+      algebraMap k (RatFunc k) (φ (A l j) * x j) := fun j => by
+    rw [psiF_C, hxx, map_mul]
+  rw [Finset.sum_congr rfl fun j _ => e j, ← map_sum, h l, map_zero]
+
 /-- Rows over `ℚ`, mapped, vanish on constants `x` when they vanish in `k`. -/
 theorem rows_of_sum {N s : ℕ} (A : Fin s → Fin N → ℚ) (x : Fin N → k)
     (xx : Fin N → RatFunc k) (hxx : ∀ j, xx j = algebraMap k (RatFunc k) (x j))
     (h : ∀ l, ∑ j, algebraMap ℚ k (A l j) * x j = 0) :
-    ∀ l, ∑ j, psiF (algebraMap ℚ k) (Frac.C (A l j)) * xx j = 0 := by
-  intro l
-  have e : ∀ j, psiF (algebraMap ℚ k) (Frac.C (A l j)) * xx j =
-      algebraMap k (RatFunc k) (algebraMap ℚ k (A l j) * x j) := fun j => by
-    rw [psiF_C, hxx, map_mul]
-  rw [Finset.sum_congr rfl fun j _ => e j, ← map_sum, h l, map_zero]
+    ∀ l, ∑ j, psiF (algebraMap ℚ k) (Frac.C (A l j)) * xx j = 0 :=
+  rows_of_sumK (algebraMap ℚ k) A x xx hxx h
 
 set_option maxHeartbeats 1600000 in
-/-- **The base level spans** (`baseParamX`, for weakly normalized `f`). -/
-theorem baseParamX_spans {m : ℕ} (f : Frac ℚ) (g : Fin m → Frac ℚ) (ans : ParamRdeAns (Frac ℚ) m)
-    (h : baseParamX f g = some ans) :
+/-- **The base level spans** (`baseParamXK`, for weakly normalized `f`), along any `φ : K₀ →+* k`
+and a reader complete on rationals (`baseParamX_spans` over `K₀`). -/
+theorem baseParamXK_spans {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ToRat K₀]
+    (hrat : ∀ q : ℚ, ToRat.toRat? (q : K₀) = some q) (φ : K₀ →+* k)
+    {m : ℕ} (f : Frac K₀) (g : Fin m → Frac K₀) (ans : ParamRdeAns (Frac K₀) m)
+    (h : baseParamXK f g = some ans) :
     letI : Differential k := ⟨0⟩
     letI : Differential (RatFunc k) := ⟨monomialDerivation (φk (Polynomial.C 1))⟩
-    IsWeaklyNormalized (Polynomial.C 1) (psiF (algebraMap ℚ k) f) →
-    (ParamRdeAns.map (psiF (algebraMap ℚ k)) ans).Spans (psiF (algebraMap ℚ k) f)
-      (fun i => psiF (algebraMap ℚ k) (g i)) := by
+    IsWeaklyNormalized (Polynomial.C 1) (psiF φ f) →
+    (ParamRdeAns.map (psiF φ) ans).Spans (psiF φ f) (fun i => psiF φ (g i)) := by
   letI : Differential k := ⟨0⟩
   letI : Differential (RatFunc k) := ⟨monomialDerivation (φk (Polynomial.C 1))⟩
-  letI : Differential ℚ := ⟨0⟩
+  letI : Differential K₀ := ⟨0⟩
   intro hwn
-  set φ : ℚ →+* k := algebraMap ℚ k
-  have hD : ∀ x : ℚ, φ x′ = (φ x)′ := fun x => by
+  have hD : ∀ x : K₀, φ x′ = (φ x)′ := fun x => by
     show φ 0 = 0; exact map_zero φ
-  obtain ⟨hh, hE, rfl, -⟩ := baseParamX_eq_some f g ans h
+  obtain ⟨hh, hE, rfl, -⟩ := baseParamXK_eq_some f g ans h
   intro c y hc hy
   -- the parameters are constants of `k`
   have hnc : ModelNoNewConstants (Polynomial.C (1 : k)) :=
@@ -334,7 +396,7 @@ theorem baseParamX_spans {m : ℕ} (f : Frac ℚ) (g : Fin m → Frac ℚ) (ans 
     rw [natDegree_pm]
     exact Finset.le_sup (f := fun i => (bQ f g i).natDegree) (Finset.mem_univ i)
   -- the bound
-  obtain ⟨hB0, hBs⟩ := boundBaseParam_ge (bA f g) (bB f g) (maxDeg (bQ f g))
+  obtain ⟨hB0, hBs⟩ := boundBaseParamK_ge hrat (bA f g) (bB f g) (maxDeg (bQ f g))
   have hbd := degBound_base (pm φ (bA f g)) (pm φ (bB f g)) _ q.num hA0 (maxDeg (bQ f g)) hcdeg
     hpoly (bNB f g) (by
       have hz : (pm φ (bB f g) = 0) ↔ bB f g = 0 := pm_eq_zero_iff φ _
@@ -351,7 +413,7 @@ theorem baseParamX_spans {m : ℕ} (f : Frac ℚ) (g : Fin m → Frac ℚ) (ans 
       obtain ⟨h1, h2⟩ := hBs hb0' hdz
       unfold degZ at h1; rw [if_neg hb0'] at h1
       refine ⟨h1, fun N hN => h2 N ?_⟩
-      apply (algebraMap ℚ k).injective
+      apply φ.injective
       rw [map_natCast, hN, leadingCoeff_pm, leadingCoeff_pm, ← map_div₀, ← map_neg])
   have hcoef0 : ∀ e : ℕ, bNB f g < e → q.num.coeff e = 0 := fun e he => by
     rcases hbd with h0 | hle
@@ -366,8 +428,8 @@ theorem baseParamX_spans {m : ℕ} (f : Frac ℚ) (g : Fin m → Frac ℚ) (ans 
       · omega)]
     rw [Finset.sum_range (fun e => Polynomial.monomial e (q.num.coeff e))]
     exact Finset.sum_congr rfl fun e _ => by rw [← C_mul_X_pow_eq_monomial]
-  letI : Differential (Frac ℚ) := ⟨Frac.derivation (CPolynomial.C 1)⟩
-  have hψD : ∀ z : Frac ℚ, psiF φ (Frac.derivation (CPolynomial.C 1) z) = (psiF φ z)′ :=
+  letI : Differential (Frac K₀) := ⟨Frac.derivation (CPolynomial.C 1)⟩
+  have hψD : ∀ z : Frac K₀, psiF φ (Frac.derivation (CPolynomial.C 1) z) = (psiF φ z)′ :=
     fun z => by rw [psiF_derivG φ hD _ z, pm_C, map_one]; rfl
   have hbasis : ∀ e : Fin (bNB f g + 1),
       psiF φ (bBasis f g hh e) = φk (X ^ (e : ℕ)) / φk (pm φ (bH f g)) := fun e => by
@@ -402,9 +464,9 @@ theorem baseParamX_spans {m : ℕ} (f : Frac ℚ) (g : Fin m → Frac ℚ) (ans 
     rw [e2, hy]
     simp only [mul_neg, Finset.sum_neg_distrib, neg_add_cancel]
   -- the polynomial identity behind the rows
-  obtain ⟨V, hV⟩ : ∃ V : Fin (m + (bNB f g + 1)) → RatFn ℚ, V = fun j => (bVec f g hh j).1 :=
+  obtain ⟨V, hV⟩ : ∃ V : Fin (m + (bNB f g + 1)) → RatFn K₀, V = fun j => (bVec f g hh j).1 :=
     ⟨_, rfl⟩
-  obtain ⟨E', hE'⟩ : ∃ E' : Poly ℚ, E' = lcmL fun j => (V j).den := ⟨_, rfl⟩
+  obtain ⟨E', hE'⟩ : ∃ E' : Poly K₀, E' = lcmL fun j => (V j).den := ⟨_, rfl⟩
   have hE'0 : E' ≠ 0 := hE' ▸ lcmL_ne_zero V
   have hnums : ∀ j, φk (pm φ ((V j).num * CPolynomial.divR E' (V j).den)) =
       φk (pm φ E') * psiF φ (bVec f g hh j) := fun j => by
@@ -447,9 +509,19 @@ theorem baseParamX_spans {m : ℕ} (f : Frac ℚ) (g : Fin m → Frac ℚ) (ans 
       refine Fin.addCases (fun i => ?_) (fun i => ?_) j
       · simp [hx]
       · simp [hx]
-    exact rows_of_sum (fun l j => (coeffRows fun j => (bVec f g hh j).1).2.get l j) x _ hlift
+    exact rows_of_sumK φ (fun l j => (coeffRows fun j => (bVec f g hh j).1).2.get l j) x _ hlift
       (fun l' => hall _ (List.get_mem _ l')) l
   · exact hyB
+
+/-- **The base level spans** (`baseParamX`, for weakly normalized `f`). -/
+theorem baseParamX_spans {m : ℕ} (f : Frac ℚ) (g : Fin m → Frac ℚ) (ans : ParamRdeAns (Frac ℚ) m)
+    (h : baseParamX f g = some ans) :
+    letI : Differential k := ⟨0⟩
+    letI : Differential (RatFunc k) := ⟨monomialDerivation (φk (Polynomial.C 1))⟩
+    IsWeaklyNormalized (Polynomial.C 1) (psiF (algebraMap ℚ k) f) →
+    (ParamRdeAns.map (psiF (algebraMap ℚ k)) ans).Spans (psiF (algebraMap ℚ k) f)
+      (fun i => psiF (algebraMap ℚ k) (g i)) :=
+  baseParamXK_spans (fun q => by simp [ToRat.toRat?]) (algebraMap ℚ k) f g ans h
 
 end Model
 

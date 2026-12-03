@@ -4627,3 +4627,340 @@ The read-only scoping report is copied verbatim in `notes/decisions/0051-draft/e
 - descent needs more than `IsRegularTowerK`;
 - `weakNormEvForGK_r0_eval_zero` is false as signed;
 - a `no` turns out sound only if every constant reads as a rational, which would be a soundness bug.
+
+### The lead's decisions on E2 (2026-12-03), verbatim
+
+> Signed off: dynOrc_sound (F, orc, hc : OracleCorrectAllK orc;
+> universe-polymorphic; discharges hS) as a statement, with rows: the
+> always-undecided oracle (non-vacuity, honest control), an incorrect
+> oracle answering a false no (hc needed), f = 0, the base level.
+> Approved stages and order: E2-0 (draft dynOrc_sound with its rows;
+> move weakNormEvForGK_r0_eval_zero into the draft and the statement
+> check), E2-a (200–350; checkpoint ~200, trigger 350), E2-c N4 (400–820;
+> ~400 / 820), E2-b (350–600; ~350 / 600), E2-d1 (760–1,280; ~760 /
+> 1,280), E2-d2 (640–1,010; ~640 / 1,010), E2-e (150–300; ~150 / 300).
+> Stop conditions as proposed: a field needing an unsigned hypothesis;
+> any proof needing the driver pin; an in-place generalization changing
+> a pinned or signed statement (fall back to a copy; stop if that passes
+> the trigger); descent needing more than regularity; the N4 lemma false
+> as signed; a no sound only if every constant reads as rational (a
+> soundness bug). Record in the v3.5 table; start E2-0.
+
+### v3.5 (amended, 2026-12-03): E2
+
+| order | stage | content | raw | checkpoint | trigger |
+|---|---|---|---|---|---|
+| 4-0 | **E2-0** | draft `dynOrc_sound` with its rows; N4's lemma into the draft and the statement check | 40–80 | — | — |
+| 4-a | **E2-a** | `stage_no` sibling, `stageE_no`, `dyn_agree`, the model statement layer | 200–350 | ~200 | **350** |
+| 4-c | **E2-c** | N4 (the signed `r₀` lemma, the weak normalizer's completeness, `wn_model_*`) | 400–820 | ~400 | **820** |
+| 4-b | **E2-b** | descent over `K₀`, OracleM over `K₀` | 350–600 | ~350 | **600** |
+| 4-d1 | **E2-d1** | base, `logDeriv3K`, prim level, the `liFromParamK`/`rdeFromParamK` specs | 760–1,280 | ~760 | **1,280** |
+| 4-d2 | **E2-d2** | exp front end, exp level, `paramExpLI`, the `drvsK_spec` induction | 640–1,010 | ~640 | **1,010** |
+| 4-e | **E2-e** | `dynOrc_sound`, B-S6 `dyn_sound`, statement checks, lemma-map row | 150–300 | ~150 | **300** |
+
+The stop conditions are as quoted above.
+
+### E2-0 (2026-12-03): done
+
+- **Draft Part 6:**
+  - `RunParamsE.dynOrc_sound (F) (orc) (hc : OracleCorrectAllK orc) : (dynOrc F orc).SoundE.{u} checkTowerS`, as signed (`sorry`);
+  - `weakNormEvForGK_r0_eval_zero`, the ADR's signed text verbatim, moved into the draft (`sorry`).
+- **Statement check:** the signed texts are also copied into `notes/decisions/0051-draft/e1b/SignedE2.lean`, which the generator will read. The check can pin only a declaration that exists in `Risch/`, so N4's pin lands with its proof in E2-c and `dynOrc_sound`'s in E2-e. Each comes for sign-off then.
+- **Rows** (`Tests.lean` § E2):
+  - **E2-1, non-vacuity:** `orcU_correct`, a theorem: the always-`undecided` oracle is correct.
+  - **E2-2, `hc` is needed:** `orcNo_not_correct`, a theorem: the always-`no` oracle is not correct. At `ℚ(x)`, `η = Dx = 1` is not a radical's log-derivative (`deriv_isLogDerivRadical_iffK` at level 0), and `α = 0 = 0·η + D1/1`.
+  - **E2-3, honest controls:** with the correct `undecided` oracle the run answers `int` on integrable inputs: `t` at `ℚ(x)(eˣ)`, `f = 0`, and at the base `1/x` and `0` (`#guard`).
+- **Checks:** the draft compiles with 0 errors and 8 `sorry` (the earlier 6 plus the two new ones). The negative controls give 10/10 failures, one new: "`undecided` oracle answers `no` on `t`".
+
+### E2-a build note (2026-12-03): done under the trigger
+
+**Raw count:** about **298** new lines (StageNo 180, ModelSpec 85, the `ExpStepSpec` split +23/−4, `dyn_agree` 8, imports 2). The checkpoint was ~200 and the trigger 350. Commits `863270a3`, `bad10713`, `0055e008`, `862cb860` (sub-agent), merged into `s2b-e2`.
+
+**Results:**
+- **`dyn_agree`:** proved, and moved verbatim into `DynK.lean`. It is the v3.4 proof, with `logTowerB_iff` qualified.
+- **`expLogStage_no_of_cond`:** `expLogStage_no_gen` split in place; its statement is unchanged and now proved through the new lemma.
+- **`Risch/S2b/E2/StageNo.lean`:**
+  - the pinned `ofFP_stage_no` is untouched; its sibling `ofFP_stage_no_reg` covers every regular tower;
+  - `expLogStageK_no_cond`, `expLogStageK_no_model` (the `K₀` copy of `expLogStage_no`) and `expLogStageK_stageE_no`, for any factor producer;
+  - `dyn_stage_no`, `dynOrc_stage_no`, `dyn_stageE_no` and `dynOrc_stageE_no`, in `SoundE`'s exact field shapes.
+- **`Risch/S2b/E2/ModelSpec.lean`** (helper definitions): `PLDQ.HoldsK` (`↔ Holds` at ℚ), `BelowSpecK`, `LiSpecK`, `LdSpecK`.
+
+**Checks:**
+- `lake build` green (5,500 jobs; re-run here after the merge); `check_imports` passes.
+- Statement checks ADR 0039, 0059, S2b and 0007 compile, and their negative controls pass (126, 16, 81, 52).
+- The draft compiles (7 `sorry`); 10/10 negative controls fail.
+- Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
+
+No stop condition was hit.
+
+**Process note (rule 11):** in a scratch probe the sub-agent briefly started a waiter looping on `pgrep -f` with its own pattern, which rule 11 forbids, and stopped it by task ID. No harm was reported. Future briefs will restate rule 11's waiter clause: wait on a captured PID.
+
+### E2-c build note and N4's statement-check addition (2026-12-03; the addition for the lead's sign-off)
+
+**Build:** 764 raw lines added and 182 deleted. Of those, 142 of `WeakNormTotal`'s added lines are ℚ proofs moved into the generic lemmas and about 27 are moved pins, so net new is about 580. The checkpoint projection was about 760, under the 820 trigger. Commits `ae4246f9`, `19c6595b`, `b2200c53`, `5f749bc7` (sub-agent); `s2b-e2` fast-forwarded and built green (5,502 jobs).
+- **N4 `weakNormEvForGK_r0_eval_zero`: true as signed, and proved** (`Risch/S2b/E2/WeakNormN4.lean`, namespace `Risch.S2b`). Its elaborated type equals the draft's.
+  - The draft's namespace was `Risch.S2b.E1b`. The ADR's signed text names no namespace, so this is placement only.
+  - The proof follows ℚ's `Good.eval_zero`.
+- **The weak normalizer's completeness, generalized in place** (`Risch/Exp/Spec/WeakNormTotal.lean`): `GoodC`/`GoodK`, `weakNorm_total_genK` for any lawful `ops` (`OpsLawful`, a helper bundle), and `opsLawful_span` for `dyn`'s span readers. The last needs only that every constant lies in `K₀`, which regularity gives. ℚ's `Good.*`, `good_and_check` and `weakNorm_total_gen` keep their statements and are now proved through the generic lemmas.
+- **`check_map` and `weakNormCheck_sound`** are split in place, with statements unchanged.
+- **The model form** (`Risch/S2b/E2/WeakNormModel.lean`): `check_weaklyNormalized`; `wn_model_baseK`, `wn_model_logK` and `wn_model_paramK` in the shapes of `paramPrimXK`/`paramExpXK`.
+- **Stop conditions:** none hit. No `no` depends on every constant reading as a rational.
+- **Checks:**
+  - `lake build` green; `check_imports` passes.
+  - Statement checks ADR 0039, 0059, S2b and 0007 compile, and their negative controls pass.
+  - The draft compiles (6 `sorry`); 10/10 negative controls fail.
+  - Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
+  - No pre-existing declaration changed type. The one removal is an auto-generated equation lemma that nothing referenced.
+
+**Statement-check addition** (trust base):
+1. **`scripts/gen_s2b_statements.py`** pins N4 in signed text, read from `SignedE2.lean`, in namespace `Risch.S2b` (`type_of%` `rfl`, `#same_binders`). The regenerated file only adds lines, apart from one header comment.
+2. **`scripts/test_s2b_statements.py`** gains 3 perturbations: N4 without the reader law; N4 without the split witnesses; N4 at `1` instead of `0`. **Run:** "passed (2 positive, 84 negative controls)".
+3. **`notes/lemma-map.md`:** row RISCH-0051-11.
+
+### E2-b build note (2026-12-03): done under the trigger
+
+**Raw count:** **513** new lines (Descent 366, OracleMK 145, imports 2). The checkpoint was ~350 and the trigger 600; the projection at the checkpoint stayed under 600. Commits `de863aac`, `8a2dda29` (sub-agent). Merged into `s2b-e2`, with a `Risch.lean` import conflict resolved by keeping both sides; the build is green (5,504 jobs).
+
+**Results:**
+- **Descent over `K₀`** (`Risch/S2b/E2/Descent.lean`): `RepK`/`InRK` and helpers, `inR_of_solK`, `sum_functional_eq_zeroK` (a κ-semilinear functional, a `K₀`-basis through `linearIndependent_constantsK`), `homog_descentK`, and the key `isExpLogDerivElt_embK_iff`: on a regular tower, the question holds in the level iff it holds in the model.
+- **OracleM over `K₀`** (`Risch/S2b/E2/OracleMK.lean`): `answer_caseK`, `answer_mK`, `sdStageK_m`, `bdStageK_m`, and `not_radical_of_regular_expK'`, a variant free of the `ToRat`/`FastResultant` section binders.
+
+**Stop conditions:** regularity alone suffices for the descent, no pin is used, and no `no` relies on rational reading (the oracle's `no` reaches the model through linear disjointness over `K₀`).
+
+**Checks:**
+- Statement checks ADR 0039, 0059, S2b and 0007 compile, and their negative controls pass.
+- The draft compiles; 10/10 negative controls fail.
+- Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
+- No pre-existing file was edited apart from imports.
+
+### E2-d1 build note (2026-12-03): done under the trigger
+
+**Raw count:** **1,057** lines added and 45 deleted. The checkpoint was ~760, with a projection there of about 1,050; the trigger was 1,280. Commits `46b3f655`, `89ae3003`, `2501f303`, `980623de`, `88b2e815` (sub-agent), merged into `s2b-e2`; the build is green.
+
+**Results** (`Risch/S2b/E2/{BaseK,LogDeriv3K,PrimLevelK,LiRdeK}.lean`):
+- `belowBaseK_spec`;
+- `logDeriv3K_spec`, `ldSpecK_logDeriv3K`;
+- `paramPrimXK_spec`: the log level's `param` satisfies `BelowSpecK`;
+- `liFromParamK_spec`, `liSpecK_of_below`, `rdeFromParamK_spec`.
+
+These instantiate at `drvsOrcK`'s actual readers (checked by a scratch probe).
+
+**In place:** `baseParamX_spans` and its helpers in `Risch/P11b/Spec/BaseLevel.lean` are generic in `K₀`. The ℚ statements keep their source text and are now one-line instances.
+- Their elaborated types now pass `K₀ := ℚ` to the helpers.
+- None of them is pinned. The pinned `belowBase_spec` is untouched, and `Test/P11bStatements.lean` compiles.
+
+**One change in reasoning, as the scoping anticipated:** in `intLimFromK_correct`, `c` is determined by uniqueness. A model solution forces `embK c = m`, else `η₀` would be a derivative (`MOK_log_not_deriv`). Only `ToRatLawful`'s two laws are used, and no constant in `K₀ ∖ ℚ` is assumed to read as a rational.
+
+**Stop conditions:** none hit.
+
+**Checks:**
+- Statement checks ADR 0039, 0059, S2b, 0007 and P11b compile, and the four scripted negative controls pass.
+- The draft compiles; 10/10 negative controls fail.
+- Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
+
+### E2-d2 build note (2026-12-03): done under the trigger
+
+**Raw count:** **778** new lines (ExpFrontK 402, ExpLevelK 258, DrvsK 115, imports 3), with 0 deleted. The checkpoint was ~640 and the trigger 1,010. Commits `1cbb59c5`, `73d131d7`, `2d5d31d6` (sub-agent), merged into `s2b-e2`; the build of the merge is green.
+
+**Results** (namespace `Risch.S2b`):
+- **The exp front end** (`Risch/S2b/E2/ExpFrontK.lean`): `expNDK_fwd`, `bdStageK_ge`, `expSDK_fwd`, `expFrontK_spec`. These are copies of `ExpFrontExec.lean`'s lemmas with the same proofs, for any model map φ.
+- **The exp level** (`Risch/S2b/E2/ExpLevelK.lean`): `MDK_exp_eq`, `paramExpX0K_spans`, `paramExpXK_spec` and `paramExpLIK_spec`. Weak normalization comes from E2-c's `wn_model_paramK`; the oracle's answers come from E2-b's `sdStageK_m` and `bdStageK_m`.
+- **The induction** (`Risch/S2b/E2/DrvsK.lean`): `liXK_spec`, `drvsOrcK_li_exp_eq` and the key `drvsK_spec`. For a correct oracle, on every regular `TowerK`, `(drvsOrcK orc T).param` meets `BelowSpecK` and `(drvsOrcK orc T).li` meets `LiSpecK` in every model. It is stated directly for `drvsOrcK`, the drivers B1 runs with. Local instances are used inside the proof only and do not appear in the statement.
+
+**For E2-e:** `rdeE_no` follows from `rdeFromParamK_spec` applied to `(drvsK_spec …).1`. `LI_no` off log towers follows from `(drvsK_spec …).2`, through `liNonLogOrcK` and `liDynOrcK`.
+
+**Stop conditions:** none hit.
+- The only hypotheses are regularity and `OracleCorrectAllK`.
+- No pin of `drvsOrcK` against `drvs` is used.
+- No `no` relies on every constant reading as a rational. The exp level's `no` reaches the model through the oracle and E2-b's descent; the log level's `no` comes from E2-d1's uniqueness argument.
+
+**Checks** (the sub-agent's run on its branch):
+- `lake build` passed (5,511 jobs), and `check_imports.py` passed.
+- The statement checks ADR 0039, 0059, S2b, 0007 and P11b compile, and the scripted negative controls pass (126, 16, 84, 52).
+- The draft compiles; 10/10 negative controls fail.
+- Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
+- No pre-existing file was edited apart from imports.
+
+### E2-e build note and statement-check additions (2026-12-03; additions for the lead's sign-off)
+
+**Raw count:** **115** lines (`Risch/S2b/E2/DynOrcSound.lean` 112, imports 1, the draft +2/−8). The checkpoint was ~150 and the trigger 300. Commit `deb23a44` (sub-agent), merged into `s2b-e2`; the build of the merge is green (5,512 jobs).
+
+**Results:** both statements are moved verbatim from the draft (a script matched each docstring and statement exactly once) and proved:
+- **E2-S1 `RunParamsE.dynOrc_sound`** (universe-polymorphic). Field by field:
+  - `stage_no`, `stageE_no`: E2-a's `dynOrc_stage_no` and `dynOrc_stageE_no`.
+  - `LI_no` on log towers: `liXK_spec`.
+  - `LI_no` off log towers: `(drvsK_spec orc hc …).2`. A `no` arises only from `some (a, [])`, so no cited question is assumed false.
+  - `rdeE_no`: `rdeFromParamK_spec` on `(drvsK_spec …).1`.
+  - Each `no` is carried to every realization by `LI_no_transfer` or `rde_no_transfer`.
+  - The check fields: `checkTowerS_relation`, `checkTowerS_regular`.
+- **B-S6 `RunParamsE.dyn_sound`.** `hc` for `combFamK F` comes from `b1FamK_correct F (fun orc hc => dynOrc_sound.{0} F orc hc)`. `LI_no` and `rdeE_no` then come from `dynOrc_sound.{u} F (combFamK F) hc`, since `dyn` and `dynOrc (combFamK F)` agree on them by definition. The stage fields come from `dyn_stage_no` and `dyn_stageE_no`.
+
+**What remains `sorry` in the draft:** Part 1's four system statements only (lines 57, 63, 77, 94, unchanged since v3.4). `hS` is now discharged: decision (a)'s `b1AtK_k0log` and `dyn_total`, and decision (i)'s `liNonLogK_ofQ` and `rdeDynK_ofQ`, hold unconditionally by applying them to `dynOrc_sound.{0}`. The run's totality over `K₀` (v3.5 table, decision (a)) is therefore established.
+
+**Stop conditions:** none hit.
+- No unsigned hypothesis was needed.
+- No driver pin was used.
+- No in-place generalization was made.
+- No `no` relies on constants reading as rationals.
+
+**Checks:**
+- The full build passed (5,512 jobs), and `check_imports.py` passed (1,479 files).
+- The statement checks ADR 0039, 0059, S2b, 0007 and P11b compile, and the scripted negative controls pass (126, 16, 84, 52). The sub-agent ran these before the additions below.
+- The draft compiles; `assemble.sh neg` gives 10/10.
+- `#print axioms` for both theorems gives only `propext`, `Classical.choice`, `Quot.sound`.
+
+**Degenerate-settings rows** (signed with E2-S1; machine-checked in the draft's `Tests.lean` § E2 since E2-0):
+- **E2-1, non-vacuity:** `orcU_correct`.
+- **E2-2, `hc` is needed:** `orcNo_not_correct`.
+- **E2-3, honest controls:** `int` on `t` at `ℚ(x)(eˣ)`, on `f = 0`, and at the base on `1/x` and `0`.
+
+**Statement-check additions (for sign-off):**
+- **`notes/decisions/0051-draft/e1b/SignedE2.lean`:** adds B-S6's restated text verbatim from the draft at `cd20b29a`, with a header line naming that source.
+- **`scripts/gen_s2b_statements.py`:**
+  - pins `RunParamsE.dynOrc_sound` and `RunParamsE.dyn_sound` from SignedE2.lean, with the `type_of%` comparison at `.{u}` (as for `rischK₀E_sound`);
+  - section names with `.` replaced;
+  - the import of `Risch.S2b.E2.DynOrcSound`;
+  - the docstring.
+- **`Test/S2bStatements.lean`:** regenerated.
+- **`scripts/test_s2b_statements.py`:** four perturbations (run: "S2bStatements negative control passed (2 positive, 88 negative controls)", exit 0; `Test/S2bStatements.lean` compiles with 0 errors):
+  - `dynOrc_sound` without `hc` (stronger, and false by `orcNo`);
+  - `dynOrc_sound` at `.{0}`;
+  - `dyn_sound` at `.{0}`;
+  - `dyn_sound` for the empty finder only.
+- **`notes/lemma-map.md`:** the new row RISCH-0051-12. Rows RISCH-0051-8 and -10's status cells gain "discharged by RISCH-0051-12".
+
+### The lead's sign-off of E2's statement-check package, and the next stages (2026-12-03), verbatim
+
+> Signed off: E2's statement-check package (f05e98d6: SignedE2.lean with
+> B-S6's restated text from cd20b29a; gen_s2b_statements.py pinning
+> dynOrc_sound and dyn_sound at universe u; the 4 new perturbations;
+> lemma-map row RISCH-0051-12 and the status edits to RISCH-0051-8 and
+> -10), and N4's statement-check addition (cf289b18). Gate s2b-e2 as a
+> milestone (E2-0 through E2-e). Then S2b-M under its trigger (moved-text
+> rule), and on through S2b-R, S2b-W, S2b-C, S2b-P with amendment S′, and
+> S2b-S, each stopping for trust-base sign-off before its gate.
+
+### S2b-M build note (2026-12-03): done, far under the trigger
+
+**Scope, as found at the start:** S2b-M was scoped (v3.5) as the generalization of ADR 0039's `IsLogTower`-only lemmas to mixed towers (`logStageK_dyn_ok`, `paramAnsK_spec`, `ofFP_stage_no`, `Sound`/`Total`'s log fields), needed for B-S7. That work was done on the way, on every regular tower:
+- E1b-T1's log-stage siblings (`stage_ok`);
+- E2-a's `stage_no` for any producer (`ofFP_stage_no` without its unused `IsLogTower` argument);
+- `liDyn`'s split (log towers to `limitedIntegrateXK`, the others to `liNonLogK`), so `paramAnsK_spec` is not needed off log towers;
+- B-S7 `dyn_total` (E1b-T3) and B-S6 `dyn_sound` (E2-e).
+
+What remained of S2b-M is checklist item 6 for its stand-ins: re-running `Test/S2bF.lean`'s stub exp components (`PEs`, `PEn`) and `liStub` with the real `RunParamsE.dyn`.
+
+**Raw count:** **132** new lines (`Test/S2bM.lean`), against the checkpoint 400 and the trigger 1,000. No `Risch/` change.
+
+**`Test/S2bM.lean`:** the real `dyn` over `FQ 0 = ℚ(c₀)` with ADR 0059's `rootFinderFQ`, using the compiled representative `repT` as in `Test/Adr59FQ.lean`.
+- **Exp paths:**
+  - `∫ eˣ`, `∫ c₀·e^{c₀x}`, `∫ e^{c₀x}`, `∫ 2x·e^{x²}`, `∫ x·eˣ`, `∫ eˣ/(eˣ+1)`, `∫ 1/(eˣ+1)` and `∫ eˣ/(eˣ+c₀)` are `integral`.
+  - `∫ e^{x²}` and `∫ eˣ/x` are `notElementary`. For `∫ e^{x²}`, the stub `PEs` said `unknown` and the always-`no` stub `PEn` said `notElementary`; the real run decides it.
+- **The tower check:** `exp(2)` and `exp(c₀)` are relations, `exp(x)` and `exp(c₀x)` regular, and the run refuses an irregular tower (`invalidTower`).
+- **H-1, the mixed tower `x, eˣ, log x`:**
+  - `∫ log x`, `∫ (eˣ + log x)`, `∫ (eˣ·log x + eˣ/x)` and `∫ c₀·log x` are `integral`.
+  - `∫ 1/log x` and `∫ eˣ·log x` are `notElementary`; the second is beyond `liStub`'s reach.
+- **Routing conservativity (item 11):** `dyn`'s answer equals `rischK₀ PD`'s at the base and on `log x`'s tower. This includes the producer's log parts (`∫ 1/(x − c₀)`) and a root-sum case (`∫ 1/(x² − c₀)`).
+- **Negative controls (rule 9):**
+  - inside the file: four `!(…)` guards, among them that `same` fails at the exp level (`PD` cannot integrate `eˣ`);
+  - a scratch copy with two wrong expectations (`∫ 1/log x` as `integral`, `∫ e^{x²}` as `unknown`) fails with exactly 2 errors.
+
+**Checks:** `lake env lean Test/S2bM.lean`: 0 errors, 116 s wall, 4.3 GB peak; it runs under `run_tests.py`'s 300 s default. `Test/S2bF.lean` is unchanged: its stub guards stay as unit tests of the run's checks, and the CE1 defect control stays.
+
+**Stand-ins still open (item 6):**
+- `PS`/`PSn` (`integrateE`'s stub parameters) wait for S2b-C;
+- `relS` for `relDyn` serves only the relation route's soundness guards (v3, item 6); `relDyn`'s completeness is the `notFree` ADR's;
+- the CE2 guard waits for S2b-W.
+
+**No trust-base change.** The stage adds a test file and this note only. No expected answer of an existing test changed. I propose to gate it with S2b-R at that milestone (rule 12).
+
+### S2b-R build note and statement-check additions (2026-12-03; C-D16's lemma, `FQ.freeSub` and the additions for the lead's sign-off)
+
+**Raw count:**
+- **Moved verbatim (not counted):** 156 lines: section `Rel` (C-D9–C-D12, C-D16), `symVar`, `SubR`, C-S4's and C-S5's statements.
+- **New:** about **1,121** lines (`Rel` 146 minus moved, `RelSound` 177, `Amalg` 450, `Kummer` 216, `RelFree` 283, imports 5). The checkpoint was 760, passed at ~837 with a projection of 1,100–1,200; the trigger was 1,860.
+- **Tests:** `Test/S2bR.lean`, 132 lines.
+- **Commits:** `5ddb1c9a`, `23a94929`, `7ed42c3e`, `ed75fab1`, `10aede31` (sub-agent), merged into `s2b-m`; the build of the merge is green (5,517 jobs).
+
+**Results:**
+- **C-S4 `relCert_sound`** (`Risch/S2b/RelSound.lean`): proved as signed.
+- **C-S5 `kummer_elem_iff`** (`Risch/S2b/Kummer.lean`): proved as signed, in both directions, with no extra hypothesis. It needs neither `F = F₀(α)` nor "no new constants".
+  - It was not "immediate" (v3's review), because the project had no Liouville form without `ConstantsAlgClosed`. The proof needed amalgamation of elementary towers (`Risch/S2b/Amalg.lean`, `exists_amalg`, which closes the gap noted at `hasElementaryIntegralAnyConstants_lincomb`), with `anyConstants_map`, `_add`, `_sum`, `_const_mul`, `_descend` and `ElementaryTower.trans`.
+  - **⇐:** each `fᵢ` is mapped into `F`, multiplied by the constant `αⁱ`, and summed.
+  - **⇒:** descend from `F` to `F₀[X]/(X^p − β)`. Conjugate in the splitting field by `ζ = r₁/r₀`; geometric sums give `p·r₀ʲ·fⱼ`. Then descend to `F₀`.
+- **C-D16's lemma `towerFreeOfVar_sub`** (`Risch/S2b/RelFree.lean`): **new statement, for sign-off** (the draft had no Lean text).
+  - **What it gives:** from `towerFreeOfVar rep v T`, a tower `T₀` over `K_v = FQ.freeSub m v` that maps onto `T` differentially. Every element whose coefficients pass `freeOfVar` lies in the image, and `c_v` does not.
+  - **It depends on a new definition, `FQ.freeSub m v`, also for sign-off:** the fixed field of the shift `c_v ↦ c_v + 1` on the meanings in `Frac ℤ[c]`, which in characteristic 0 is the subfield of elements not involving `c_v`. Its meaning is fixed by `shiftP`, `shiftF` and `toFracRH`, which are pinned with it.
+- **Moved definitions:** all compile verbatim. The only edit is that C-S4's and C-S5's docstrings drop "goal;".
+
+**For S2b-C (flagged by the sub-agent):** C-S7's `ranRel` branch has no proof plan yet. In the model `σ_j` is transcendental, so `σ_j^p = β` holds only after specialization by `ψ`. S2b-C must therefore build C-S5's pair (`F₀`, `F ∋ α`) from `T₀` over `K_v`, and show `hirr` in that `F₀`. C-S4's and C-S5's shapes are the signed ones; whether C-D16's lemma is exactly what S2b-C needs is settled only there.
+
+**Stop conditions:** none hit.
+- Neither statement was false as signed.
+- Every moved definition compiled verbatim.
+- No unsigned hypothesis was needed, apart from C-D16's lemma, which is new.
+- No pinned statement was changed.
+
+**Degenerate rows** (`Test/S2bR.lean`, machine-checked; checklist items 2 and 3):
+- **`FQ.freeSub` at `m = 1`, `v = 0`** (theorems):
+  - not in it: `c₀`, `c₀·c₁`, `c₀ + c₁`;
+  - in it: `c₁`, every rational, `c₁² + 1/c₁`.
+- **`freeOfVar` and `towerFreeOfVar`** (`#guard`s with the compiled `repT`):
+  - honest controls: `c₁`, `exp(c₁x)`;
+  - rejects: `c₀`, `c₀·c₁`, `exp(c₀x)`, and `exp(c₀·t₁)` as the second step;
+  - variable control: `exp(c₀x)` passes at `v = 1`;
+  - non-canonical: `c₀ − c₀ + c₁` passes, because FQ's operations normalize;
+  - a log-datum reject is not tested (a concrete `u ≠ 0` proof was not cheap).
+- **`RelCert.check`:**
+  - honest: `σ₀ = E(σ₁/2)`, `σ₁ = log 4`, so `σ₀² = 4`, passes;
+  - each of these fails: a wrong `p`, a wrong exponent, a wrong length, a non-prime `p` with a matching identity, an empty ledger, all `nᵢ = 0` with `a_j ≠ 0`, an absolute entry with `nᵢ ≠ 0`, and a `β` mentioning `σ₀`'s variable;
+  - all `nᵢ = 0` with `a_j = 0` passes, as it should (`E(0) = 1`, the empty product).
+- **C-S5's `hirr`:**
+  - fails at `β = 0` and `β = 1` (theorems);
+  - holds at `F₀ = ℚ`, `p = 2`, `β = 2` (non-vacuity, `irrational_sqrt_two`).
+- **Negative controls:**
+  - two flipped `#guard`s fail at their lines;
+  - a scratch control restating `c1_mem` as `c₀ ∈ freeSub` failed only by heartbeat timeout, not cleanly. It is dropped (the lead, 2026-12-03): the file's own theorem `c0_not_mem` (`FQ.fvar 1 0 ∉ FQ.freeSub 1 0`, from `fvar_not_mem_freeSub`) is the clean disproof of `c₀ ∈ freeSub`, and a control that can only time out shows nothing a disproof does not.
+
+**Checks:**
+- `lake build` passes (5,517 jobs), and `check_imports.py` passes (1,484 files).
+- `Test/S2bStatements.lean` and `Test/Adr55Statements.lean` compile.
+- The v3.4 draft compiles against `adr55-amendSp`'s build, through the sub-agent's overlay (`~/scratch/s2br/draftcheck.sh`): 0 errors, 27 `sorry` (29 before).
+- `#print axioms` for every new theorem gives only `propext`, `Classical.choice`, `Quot.sound`.
+
+**Statement-check additions (for sign-off):**
+- **`notes/decisions/0051-draft/v3.4/SignedR.lean`** holds:
+  - C-S4's and C-S5's signed text, verbatim from the draft at `9fb54fa2`;
+  - the new C-D16's lemma and `FQ.freeSub`, from the repository.
+- **`scripts/gen_s2b_statements.py`:**
+  - pins section `Rel`'s definitions, `symVar`, `SubR`, `FQ.freeSub` and its helpers `shiftP`, `shiftF`, `toFracRH`, from the repository;
+  - the mutual `spMentions`/`spMentionsTs` are copied one definition at a time, each pinned by `pin_def`;
+  - `natRootExact`'s `let rec go` is pinned as `natRootExact.go`, and its copy calls the repository's `go`;
+  - C-S4 (at `.{v}`), C-S5 and C-D16's lemma are pinned from SignedR.lean.
+- **`Test/S2bStatements.lean`:** regenerated; it compiles with 0 errors.
+- **`scripts/test_s2b_statements.py`:** 14 perturbations ("S2bStatements negative control passed (2 positive, 102 negative controls)", exit 0):
+  - C-S4 without the check, and with `hE` only at `j`;
+  - C-S5 without `hirr`, one direction only, and without finite dimension;
+  - C-D16's lemma without the tower check, and without `c_v ∉ F₀`;
+  - `freeSub` by a double shift, and `shiftP` by `2s`;
+  - `RelCert.check` without the prime test, and without `β`'s freeness;
+  - `irrCheck` accepting a zero `β`;
+  - `natRootExact` with one more step;
+  - `spMentionsTs` ignoring the tail.
+- **`notes/lemma-map.md`:** rows RISCH-0051-13 (C-S4, C-S5) and RISCH-0051-14 (C-D16's lemma, its statement awaiting sign-off).
+
+**Gate:** S2b-M and S2b-R together (the lead, 2026-12-03), after sign-off.
+
+### The lead's sign-off of S2b-R's statements and package (2026-12-03), verbatim
+
+> Signed off: towerFreeOfVar_sub (C-D16's lemma), FQ.freeSub with
+> shiftP, shiftF, toFracRH, and the S2b-R statement-check package
+> (99a3ac22: SignedR.lean, the generator's pins, the 14 perturbations,
+> lemma-map rows RISCH-0051-13 and -14). Replace the heartbeat-timeout
+> negative control (c₀ ∈ freeSub) with a clean disproof, or drop it and
+> record why. Gate s2b-m (S2b-M + S2b-R). For S2b-C: start with a short
+> spike on C-S7's ranRel branch (C-S5's field pair from T₀ over K_v, the
+> irreducibility hypothesis there), checking C-D16's lemma has the right
+> shape, before anything else depends on it.
+
+The heartbeat-timeout control is dropped, as recorded in the S2b-R build note's degenerate rows.

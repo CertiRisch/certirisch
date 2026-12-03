@@ -263,4 +263,39 @@ example : orcClassical (K₀ := ℚ) TQ (TQ.D xQ) (1 / xQ) ≠ .undecided :=
 
 end T2
 
+
+section E2
+/-! ### E2 rows (`dynOrc_sound`; the lead, 2026-12-03) -/
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+
+/-- E2-1 non-vacuity: the always-`undecided` oracle is correct (it never claims anything). -/
+theorem orcU_correct {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] :
+    OracleCorrectAllK (orcU (K₀ := K₀)) := by
+  intro j T _ η α _
+  trivial
+
+def orcNo {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] : ElemOracleFamK K₀ :=
+  fun _ _ _ => .no
+
+/-- E2-2 `hc` is needed: the always-`no` oracle is not correct (at `ℚ(x)`, `η = Dx = 1` is not a
+log-derivative radical, and `α = 0 = 0·η + D1/1`). -/
+theorem orcNo_not_correct : ¬ OracleCorrectAllK (orcNo (K₀ := ℚ)) := by
+  intro h
+  have hD : (TowerK.base : TowerK ℚ 0).D (LvlK.x 0) = 1 := Tower.D_base_x
+  have hηr : letI : Differential (LvlK ℚ 0) := ⟨(TowerK.base : TowerK ℚ 0).D⟩
+      ¬ IsLogDerivRadical ((TowerK.base : TowerK ℚ 0).D (LvlK.x 0)) := by
+    rw [deriv_isLogDerivRadical_iffK _ IsRegularTowerK.base]
+    rintro ⟨r, hr⟩
+    rw [hD] at hr
+    simp [Risch.combQK] at hr
+  have := h TowerK.base IsRegularTowerK.base ((TowerK.base : TowerK ℚ 0).D (LvlK.x 0)) 0 hηr
+  apply this
+  exact ⟨0, 1, one_ne_zero, by simp⟩
+
+-- E2-3 honest controls (the run with the correct `undecided` oracle answers `int` on integrable
+-- inputs, incl. `f = 0` and the base level): rows T-1 above (`runS rootFinderQ orcU …`).
+#guard [runS rootFinderQ orcU TE t1, runS rootFinderQ orcU TE 0, runS rootFinderQ orcU TQ (1 / xQ),
+  runS rootFinderQ orcU TQ 0] == ["int roots=0", "int roots=0", "int roots=0", "int roots=0"]
+end E2
+
 end Risch.S2b.E1b.T

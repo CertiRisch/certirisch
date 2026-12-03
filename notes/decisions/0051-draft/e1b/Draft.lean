@@ -139,14 +139,9 @@ attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
 
 -- B-S5e `rdeDynK_ofQ`: moved verbatim to `Risch/S2b/K1/OfQKind.lean`, proved (E1b-ii′).
 
-/-- **`dyn_agree` (restated, review M-3): for every finder**, `dyn` agrees with ADR 0044's `PD` on
-log towers (on a log tower `liDyn F` is `limitedIntegrateXK`). -/
-theorem dyn_agree (F : RootFinder K₀) : AgreeOnLog (RunParamsE.dyn F) (Risch.PF.PD : RunParamsK K₀) := by
-  sorry
+-- `dyn_agree`: moved verbatim to `Risch/S2b/DynK.lean`, proved (E2-a).
 
-/-- **B-S6 (restated, review M-3): `dyn` is sound, for every finder.** -/
-theorem RunParamsE.dyn_sound (F : RootFinder K₀) : (RunParamsE.dyn F).SoundE.{u} checkTowerS := by
-  sorry
+-- B-S6 `RunParamsE.dyn_sound`: moved verbatim to `Risch/S2b/E2/DynOrcSound.lean`, proved (E2-e).
 
 -- B-S7 `RunParamsE.dyn_total`, `RunParamsE.dyn_total_FQ`: moved verbatim to `Risch/S2b/DynK.lean`, proved (E1b-T3).
 
@@ -183,5 +178,26 @@ open Risch.QLog
 -- E1b-T-D1, T-S1, T-S2 (`DecidesBelowK`, `drvsK_total_k0`, `runXE_dynOrc_int_or_no`): moved verbatim to `Risch/S2b/K1/Total.lean`, proved.
 
 end T2
+
+
+/-! ## Part 6: E2 (statements for sign-off, 2026-12-03; the lead signed `dynOrc_sound` as a statement)
+
+`hS` is discharged once by `RunParamsE.dynOrc_sound` (universe-polymorphic): the run with a correct
+oracle is sound, for any finder. The weak normalizer's `r₀` lemma (N4; ADR 0051's signed text, moved
+here from the ADR) serves its soundness. -/
+
+section E2
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+
+-- E2-S1 `RunParamsE.dynOrc_sound`: moved verbatim to `Risch/S2b/E2/DynOrcSound.lean`, proved (E2-e).
+
+end E2
+
+section N4
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+
+-- N4 `weakNormEvForGK_r0_eval_zero`: moved verbatim to `Risch/S2b/E2/WeakNormN4.lean` (E2-c), proved.
+
+end N4
 
 end Risch.S2b.E1b

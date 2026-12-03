@@ -92,4 +92,12 @@ theorem RunParamsE.dyn_total_FQ {k : ℕ} (rep : Risch.TB.FQRep)
     (RunParamsE.dyn (rootFinderFQ (k := k) rep)).TotalE checkTowerS :=
   RunParamsE.dyn_total _ (rootFinderFQ_complete rep hrep) hS
 
+/-- **`dyn_agree` (restated, review M-3): for every finder**, `dyn` agrees with ADR 0044's `PD` on
+log towers (on a log tower `liDyn F` is `limitedIntegrateXK`). -/
+theorem dyn_agree (F : RootFinder K₀) : AgreeOnLog (RunParamsE.dyn F) (Risch.PF.PD : RunParamsK K₀) := by
+  refine ⟨rfl, fun T hT => ⟨fun _ _ => rfl, fun lc w => ?_⟩⟩
+  show liDyn F T lc w = limitedIntegrateXK T lc w
+  unfold liDyn
+  rw [ite_eq_left_iff.mpr (fun h => absurd ((Risch.PF.logTowerB_iff T).mpr hT) h)]
+
 end Risch.S2b.E1b

@@ -1,3 +1,8 @@
+import Risch.S2b.Kummer
+import Risch.S2b.RelSound
+import Risch.S2b.RelFree
+import Risch.S2b.E2.DynOrcSound
+import Risch.S2b.E2.WeakNormN4
 import Risch.S2b.K1.OfQKind
 import Risch.S2b.K1.TargetOfQ
 import Risch.S2b.K1.NotC1
@@ -941,7 +946,9 @@ repository), E1b-T-S1 `drvsK_total_k0`, E1b-T-S2 `runXE_dynOrc_int_or_no`
 (`liNonLogK`, `liDyn`, `rdeDynK`, `RunParamsE.dyn`, pinned from the repository), E1b-K-S2 `b1AtK_k0log`,
 B-S7 `RunParamsE.dyn_total` and `dyn_total_FQ` (`notes/decisions/0051-draft/e1b/SignedT3.lean`); stage
 E1b-i′'s E1b-S3 `b1TargetK_ofQ` and `isK₀LogForm_not_c1` (`notes/decisions/0051-draft/e1b/SignedI1.lean`); stage E1b-ii′'s `LIKind`, `liKind` (pinned from the
-repository), B-S5d `liNonLogK_ofQ` and B-S5e `rdeDynK_ofQ` (`notes/decisions/0051-draft/e1b/SignedII.lean`). -/
+repository), B-S5d `liNonLogK_ofQ` and B-S5e `rdeDynK_ofQ` (`notes/decisions/0051-draft/e1b/SignedII.lean`); E2-c's N4
+`weakNormEvForGK_r0_eval_zero`, E2-e's E2-S1 `RunParamsE.dynOrc_sound` and B-S6 `RunParamsE.dyn_sound`
+(`notes/decisions/0051-draft/e1b/SignedE2.lean`). -/
 
 section D_IsK₀LogForm_C
 variable {K₀ : Type*} [Field K₀] {k : Type*} [Field k] [Differential k]
@@ -1558,5 +1565,338 @@ theorem rdeDynK_ofQ
 example : type_of% @S2bStatements.rdeDynK_ofQ = type_of% @_root_.Risch.S2b.E1b.rdeDynK_ofQ := rfl
 #same_binders S2bStatements.rdeDynK_ofQ Risch.S2b.E1b.rdeDynK_ofQ
 end T_rdeDynK_ofQ
+
+section T_weakNormEvForGK_r0_eval_zero
+open Risch.Exp Risch.S2b
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+theorem weakNormEvForGK_r0_eval_zero [FastResultant K] (ι : K₀ →+* K) (ops : ExpOps K₀ K)
+    (hlift : ops.liftP = CompPoly.CPolynomial.mapRingHom ι)
+    (hread : ∀ (R : Poly K) (r : Poly K₀), ops.readMonic R = some r →
+      ops.liftP r = CompPoly.CPolynomial.C R.leadingCoeff⁻¹ * R)
+    (tp : Poly K) (split : Poly K → SplitEvX K)
+    (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check tp d = true) (f : Frac K) :
+    (CompPoly.CPolynomial.toPoly (weakNormEvForGK ops tp split f).r₀).eval 0 ≠ 0 :=
+  by
+  first | (apply _root_.Risch.S2b.weakNormEvForGK_r0_eval_zero <;> assumption) | exact _root_.Risch.S2b.weakNormEvForGK_r0_eval_zero
+example : type_of% @S2bStatements.weakNormEvForGK_r0_eval_zero = type_of% @_root_.Risch.S2b.weakNormEvForGK_r0_eval_zero := rfl
+#same_binders S2bStatements.weakNormEvForGK_r0_eval_zero Risch.S2b.weakNormEvForGK_r0_eval_zero
+end T_weakNormEvForGK_r0_eval_zero
+
+section T_RunParamsE_dynOrc_sound
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+theorem RunParamsE.dynOrc_sound (F : RootFinder K₀) (orc : ElemOracleFamK K₀)
+    (hc : OracleCorrectAllK orc) : (RunParamsE.dynOrc F orc).SoundE.{u} checkTowerS :=
+  by
+  first | (apply _root_.Risch.S2b.E1b.RunParamsE.dynOrc_sound <;> assumption) | exact _root_.Risch.S2b.E1b.RunParamsE.dynOrc_sound
+example : type_of% @S2bStatements.RunParamsE.dynOrc_sound.{u} = type_of% @_root_.Risch.S2b.E1b.RunParamsE.dynOrc_sound.{u} := rfl
+#same_binders S2bStatements.RunParamsE.dynOrc_sound Risch.S2b.E1b.RunParamsE.dynOrc_sound
+end T_RunParamsE_dynOrc_sound
+
+section T_RunParamsE_dyn_sound
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+theorem RunParamsE.dyn_sound (F : RootFinder K₀) : (RunParamsE.dyn F).SoundE.{u} checkTowerS :=
+  by
+  first | (apply _root_.Risch.S2b.E1b.RunParamsE.dyn_sound <;> assumption) | exact _root_.Risch.S2b.E1b.RunParamsE.dyn_sound
+example : type_of% @S2bStatements.RunParamsE.dyn_sound.{u} = type_of% @_root_.Risch.S2b.E1b.RunParamsE.dyn_sound.{u} := rfl
+#same_binders S2bStatements.RunParamsE.dyn_sound Risch.S2b.E1b.RunParamsE.dyn_sound
+end T_RunParamsE_dyn_sound
+
+/-! Stage S2b-R: section `Rel` (C-D9–C-D12, C-D16), `symVar`, `SubR` (moved verbatim from the v3.4 draft), `FQ.freeSub` (new, C-D16's lemma), pinned from the repository. -/
+
+section D_spMentions_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+def spMentions_C (v : ℕ) : SP → Bool
+  | .c _ => false
+  | .p w ts => w = v || spMentionsTs v ts
+example : @S2bStatements.spMentions_C = @Risch.S2b.spMentions := by pin_def S2bStatements.spMentions_C Risch.S2b.spMentions
+end D_spMentions_C
+
+section D_spMentionsTs_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+def spMentionsTs_C (v : ℕ) : List (ℕ × SP) → Bool
+  | [] => false
+  | (_, a) :: ts => spMentions v a || spMentionsTs v ts
+example : @S2bStatements.spMentionsTs_C = @Risch.S2b.spMentionsTs := by pin_def S2bStatements.spMentionsTs_C Risch.S2b.spMentionsTs
+end D_spMentionsTs_C
+
+section D_freeOfVar_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+def freeOfVar_C (rep : FQRep) {m : ℕ} (v : ℕ) (x : FQ m) : Bool :=
+  match FQOps.rep? rep x with
+  | some r => !spMentions v r.n.val && !spMentions v r.d.val
+  | none => false
+example : @S2bStatements.freeOfVar_C = @Risch.S2b.freeOfVar := rfl
+end D_freeOfVar_C
+
+section D_denFreeOfVar_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+def denFreeOfVar_C (rep : FQRep) {m : ℕ} (v : ℕ) (x : FQ m) : Bool :=
+  match FQOps.rep? rep x with
+  | some r => !spMentions v r.d.val
+  | none => false
+example : @S2bStatements.denFreeOfVar_C = @Risch.S2b.denFreeOfVar := rfl
+end D_denFreeOfVar_C
+
+section D_towerFreeOfVar_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+def towerFreeOfVar_C (rep : FQRep) {m : ℕ} (v : ℕ) : {n : ℕ} → TowerK (FQ m) n → Bool
+  | 0, .base => true
+  | n + 1, .snoc T (.log u _) => towerFreeOfVar rep v T && (coeffsF n u).all (freeOfVar rep v)
+  | n + 1, .snoc T (.exp b) => towerFreeOfVar rep v T && (coeffsF n b).all (freeOfVar rep v)
+example : @S2bStatements.towerFreeOfVar_C = @Risch.S2b.towerFreeOfVar := by pin_def S2bStatements.towerFreeOfVar_C Risch.S2b.towerFreeOfVar
+end D_towerFreeOfVar_C
+
+section D_RelCert_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+structure RelCert_C where
+  j : ℕ
+  p : ℕ
+  ns : List ℤ
+#same_inductive S2bStatements.RelCert_C Risch.S2b.RelCert
+end D_RelCert_C
+
+section D_RelCert_beta_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+def RelCert_beta_C {K : Type} [Field K] (σ : List K) (Lg : List (LedgerE K)) (rc : RelCert) : K :=
+  ((Lg.zip rc.ns).filter (fun en => en.1.idx ≠ rc.j)).foldr
+    (fun en acc => (en.1.b σ) ^ en.2 * acc) 1
+example : @S2bStatements.RelCert_beta_C = @Risch.S2b.RelCert.beta := rfl
+end D_RelCert_beta_C
+
+section D_RelCert_check_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+def RelCert_check_C (rep : FQRep) {m : ℕ} (v : ℕ) (σ : List (FQ m)) (Lg : List (LedgerE (FQ m)))
+    (rc : RelCert) : Bool :=
+  decide rc.p.Prime && rc.ns.length == Lg.length &&
+  -- an absolute log entry (`E(2a) = b²`) takes no part in a relation (v2: excluded, not squared)
+  (Lg.zip rc.ns).all (fun en => en.2 == 0 || match en.1 with | .logK _ _ _ true => false | _ => true) &&
+  (match Lg.find? (fun e => e.idx == rc.j) with
+    | some (.expK _ aj) =>
+      decide ((rc.p : FQ m) * aj = ((Lg.zip rc.ns).filter (fun en => en.1.idx ≠ rc.j)).foldr
+        (fun en acc => (en.2 : FQ m) * en.1.a σ + acc) 0)
+    | _ => false) &&
+  freeOfVar rep v (rc.beta σ Lg)
+example : @S2bStatements.RelCert_check_C = @Risch.S2b.RelCert.check := rfl
+end D_RelCert_check_C
+
+section D_SplitCert_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+structure SplitCert_C {m : ℕ} (n : ℕ) where
+  fs : List (LvlK (FQ m) n)
+  g : LvlK (FQ m) n
+#same_inductive S2bStatements.SplitCert_C Risch.S2b.SplitCert
+end D_SplitCert_C
+
+section D_denCoeffs_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+def denCoeffs_C {K : Type} [Field K] [DecidableEq K] [CharZero K] : (n : ℕ) → LvlK K n → List K
+  | 0, v => (List.range (v.1.den.natDegree + 1)).map v.1.den.coeff
+  | n + 1, v => ((List.range (v.1.den.natDegree + 1)).map v.1.den.coeff).flatMap (coeffsF n) ++
+      ((List.range (v.1.num.natDegree + 1)).map v.1.num.coeff).flatMap (denCoeffs n)
+example : @S2bStatements.denCoeffs_C = @Risch.S2b.denCoeffs := by pin_def S2bStatements.denCoeffs_C Risch.S2b.denCoeffs
+end D_denCoeffs_C
+
+section D_SplitCert_check_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+def SplitCert_check_C (rep : FQRep) {m n : ℕ} (v p : ℕ) (σj β : FQ m) (top : LvlK (FQ m) n)
+    (sc : SplitCert (m := m) n) : Bool :=
+  sc.fs.length == p &&
+  sc.fs.all (fun fi => (coeffsF n fi).all (freeOfVar rep (m := m) v)) &&
+  (denCoeffs n sc.g).all (freeOfVar rep (m := m) v) &&
+  (coeffsF n sc.g).all (denFreeOfVar rep (m := m) v) &&
+  decide (top = (sc.fs.zipIdx.map fun fi => LvlK.cst n σj ^ fi.2 * fi.1).sum +
+    (LvlK.cst n σj ^ p - LvlK.cst n β) * sc.g)
+example : @S2bStatements.SplitCert_check_C = @Risch.S2b.SplitCert.check := rfl
+end D_SplitCert_check_C
+
+section D_natRootExact_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+def natRootExact_go_C (a p : ℕ) : ℕ → ℕ → ℕ → Bool
+  | 0, _, _ => false
+  | fuel + 1, lo, hi =>
+    if lo > hi then false else
+    let mid := (lo + hi) / 2
+    let v := mid ^ p
+    if v = a then true else if v < a then natRootExact.go a p fuel (mid + 1) hi else natRootExact.go a p fuel lo (mid - 1)
+example : @S2bStatements.natRootExact_go_C = @Risch.S2b.natRootExact.go := by pin_def S2bStatements.natRootExact_go_C Risch.S2b.natRootExact.go
+def natRootExact_C (a p : ℕ) : Bool :=
+  natRootExact.go a p (Nat.log 2 a + 2) 0 a
+example : @S2bStatements.natRootExact_C = @Risch.S2b.natRootExact := rfl
+end D_natRootExact_C
+
+section D_isPowQ_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+def isPowQ_C (q : ℚ) (p : ℕ) : Bool :=
+  (q.num ≥ 0 || p % 2 = 1) && natRootExact q.num.natAbs p && natRootExact q.den p
+example : @S2bStatements.isPowQ_C = @Risch.S2b.isPowQ := rfl
+end D_isPowQ_C
+
+section D_irrCheck_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+def irrCheck_C (rep : FQRep) {m : ℕ} (pt : ℕ → ℚ) (p : ℕ) (β : FQ m) : Bool :=
+  match FQOps.evalAt rep pt β with
+  | some q => q ≠ 0 && !isPowQ q p
+  | none => false
+example : @S2bStatements.irrCheck_C = @Risch.S2b.irrCheck := rfl
+end D_irrCheck_C
+
+section D_RelProp_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+abbrev RelProp_C := ∀ {m n : ℕ}, List (FQ m) → List (LedgerE (FQ m)) → LvlK (FQ m) n →
+  List (RelCert × SplitCert (m := m) n × (ℕ → ℚ))
+example : @S2bStatements.RelProp_C = @Risch.S2b.RelProp := rfl
+end D_RelProp_C
+
+section D_symVar_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+def symVar_C (k j : ℕ) : ℕ := k + 1 + j
+example : @S2bStatements.symVar_C = @Risch.S2b.symVar := rfl
+end D_symVar_C
+
+section D_SubR_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+abbrev SubR_C {K₀ K : Type} [Field K] (ι : K₀ → K) (σ : List K) : Subring K :=
+  Subring.closure (Set.range ι ∪ {y | y ∈ σ})
+example : @S2bStatements.SubR_C = @Risch.S2b.SubR := rfl
+end D_SubR_C
+
+section D_shiftP_C
+open Risch Risch.S2 Risch.FF Risch.TB MvPolynomial
+variable (m v : ℕ)
+noncomputable def shiftP_C (s : ℤ) : MvPolynomial (Fin (m + 1)) ℤ →ₐ[ℤ] MvPolynomial (Fin (m + 1)) ℤ :=
+  aeval fun i => if (i : ℕ) = v then X i + C s else X i
+example : @S2bStatements.shiftP_C = @Risch.S2b.shiftP := rfl
+end D_shiftP_C
+
+section D_shiftF_C
+open Risch Risch.S2 Risch.FF Risch.TB MvPolynomial
+variable (m v : ℕ)
+noncomputable def shiftF_C : FQpair.Fk m →+* FQpair.Fk m :=
+  IsFractionRing.lift (K := FQpair.Fk m)
+    (g := (algebraMap (MvPolynomial (Fin (m + 1)) ℤ) (FQpair.Fk m)).comp (shiftP m v 1).toRingHom)
+    ((IsFractionRing.injective _ (FQpair.Fk m)).comp (shiftP_injective m v))
+example : @S2bStatements.shiftF_C = @Risch.S2b.shiftF := rfl
+end D_shiftF_C
+
+section D_toFracRH_C
+open Risch Risch.S2 Risch.FF Risch.TB MvPolynomial
+variable (m v : ℕ)
+noncomputable def toFracRH_C : FQ m →+* FQpair.Fk m where
+  toFun := FQ.toFrac
+  map_one' := FQ.toFrac_one
+  map_mul' := FQ.toFrac_mul
+  map_zero' := FQ.toFrac_zero
+  map_add' := FQ.toFrac_add
+example : @S2bStatements.toFracRH_C = @Risch.S2b.toFracRH := rfl
+end D_toFracRH_C
+
+section D_FQ_freeSub_C
+open Risch Risch.S2 Risch.FF Risch.TB
+variable (m v : ℕ)
+noncomputable def FQ_freeSub_C : Subfield (FQ m) :=
+  ((shiftF m v).comp (toFracRH m)).eqLocusField (toFracRH m)
+example : @S2bStatements.FQ_freeSub_C = @Risch.S2b.FQ.freeSub := rfl
+end D_FQ_freeSub_C
+
+section T_relCert_sound
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+theorem relCert_sound (rep : FQRep) {m : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m)))
+    (rc : RelCert) (hc : rc.check rep (symVar k rc.j) σ Lg = true) {K₀ : Type} [Field K₀]
+    {C L : Type v} [Field C] [Field L] [Differential L] [Algebra C L] (ι : K₀ → FQ m)
+    (S : ExpLog L) (ψ : SubR ι σ →+* C)
+    (ha : ∀ ent ∈ Lg, ent.a σ ∈ SubR ι σ) (hb : ∀ ent ∈ Lg, ent.b σ ∈ SubR ι σ)
+    (hE : ∀ en (hz : en ∈ Lg.zip rc.ns), (en.2 ≠ 0 ∨ en.1.idx = rc.j) →
+      algebraMap C L (ψ ⟨_, ha en.1 (List.of_mem_zip hz).1⟩) ∈ S.A ∧ match en.1 with
+        | .logK _ _ _ true =>
+          S.E (2 * algebraMap C L (ψ ⟨_, ha en.1 (List.of_mem_zip hz).1⟩)) =
+            algebraMap C L (ψ ⟨_, hb en.1 (List.of_mem_zip hz).1⟩) ^ 2
+        | _ => S.E (algebraMap C L (ψ ⟨_, ha en.1 (List.of_mem_zip hz).1⟩)) =
+            algebraMap C L (ψ ⟨_, hb en.1 (List.of_mem_zip hz).1⟩))
+    (hj : σ.getD rc.j 0 ∈ SubR ι σ) :
+    algebraMap C L (ψ ⟨_, hj⟩) ^ rc.p =
+      ((Lg.attach.zip rc.ns).filter (fun en => en.1.1.idx ≠ rc.j)).foldr
+        (fun en acc => algebraMap C L (ψ ⟨en.1.1.b σ, hb _ en.1.2⟩) ^ en.2 * acc) 1 :=
+  by
+  first | (apply _root_.Risch.S2b.relCert_sound <;> assumption) | exact _root_.Risch.S2b.relCert_sound
+example : type_of% @S2bStatements.relCert_sound.{v} = type_of% @_root_.Risch.S2b.relCert_sound.{v} := rfl
+#same_binders S2bStatements.relCert_sound Risch.S2b.relCert_sound
+end T_relCert_sound
+
+section T_kummer_elem_iff
+open Risch Polynomial
+open scoped Differential
+theorem kummer_elem_iff {F₀ : Type} [Field F₀] [CharZero F₀] [Differential F₀] (p : ℕ)
+    (hp : p.Prime) (β : F₀) (hβ : β′ = 0) (hirr : ∀ b : F₀, b ^ p ≠ β)
+    {F : Type} [Field F] [Differential F] [Algebra F₀ F] [DifferentialAlgebra F₀ F]
+    [FiniteDimensional F₀ F] (α : F) (hα : α ^ p = algebraMap F₀ F β) (hα' : α′ = 0)
+    (fs : Fin p → F₀) :
+    HasElementaryIntegralAnyConstants F (∑ i : Fin p, α ^ (i : ℕ) * algebraMap F₀ F (fs i)) ↔
+      ∀ i, HasElementaryIntegralAnyConstants F₀ (fs i) :=
+  by
+  first | (apply _root_.Risch.S2b.kummer_elem_iff <;> assumption) | exact _root_.Risch.S2b.kummer_elem_iff
+example : type_of% @S2bStatements.kummer_elem_iff = type_of% @_root_.Risch.S2b.kummer_elem_iff := rfl
+#same_binders S2bStatements.kummer_elem_iff Risch.S2b.kummer_elem_iff
+end T_kummer_elem_iff
+
+section T_towerFreeOfVar_sub
+open Risch Risch.S2 Risch.FF Risch.TB
+open scoped Differential
+theorem towerFreeOfVar_sub (rep : FQRep) {m n : ℕ} {v : ℕ} (hv : v < m + 1)
+    (T : TowerK (FQ m) n) (hT : towerFreeOfVar rep v T = true) :
+    ∃ T₀ : TowerK (FQ.freeSub m v) n,
+      TowerK.mapF (FQ.freeSub m v).subtype T₀ = T ∧
+      (∀ y, LvlK.mapRH (FQ.freeSub m v).subtype n (T₀.D y) =
+        T.D (LvlK.mapRH (FQ.freeSub m v).subtype n y)) ∧
+      (∀ x : LvlK (FQ m) n, (coeffsF n x).all (freeOfVar rep v) = true →
+        x ∈ (LvlK.mapRH (FQ.freeSub m v).subtype n).fieldRange) ∧
+      LvlK.cst n (FQ.fvar m ⟨v, hv⟩) ∉ (LvlK.mapRH (FQ.freeSub m v).subtype n).fieldRange :=
+  by
+  first | (apply _root_.Risch.S2b.towerFreeOfVar_sub <;> assumption) | exact _root_.Risch.S2b.towerFreeOfVar_sub
+example : type_of% @S2bStatements.towerFreeOfVar_sub = type_of% @_root_.Risch.S2b.towerFreeOfVar_sub := rfl
+#same_binders S2bStatements.towerFreeOfVar_sub Risch.S2b.towerFreeOfVar_sub
+end T_towerFreeOfVar_sub
 
 end S2bStatements

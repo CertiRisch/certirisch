@@ -279,13 +279,19 @@ lemma pm_res [FastResultant K] [Differential L] [CharZero L] (φ : K →+* L)
     monoRTResultant_map φ φ.injective hD]
   rfl
 
-/-- **A passing check is P8's `WeakNormEv.Check` on the image.** -/
-theorem WeakNormEvX.check_map [FastResultant K] [Differential L] [CharZero L] (φ : K →+* L)
+/-- **The structural part of a passing check** (all but `r₀`'s two conjuncts) is P8's
+`WeakNormEv.CheckCore` on the image (`check_map` split in place, E2-c: shared with the witness over
+`K₀`, whose `r₀ ∈ K₀[z]`). -/
+theorem WeakNormEvX.check_map_core [FastResultant K] [Differential L] [CharZero L] (φ : K →+* L)
     (hD : ∀ x, φ x′ = (φ x)′) (η : Poly K) (f : Frac K) (e : WeakNormEvX K)
-    (h : e.check η f = true) : (e.toModel φ).Check (pm φ η) (rm φ f.1) := by
-  simp only [WeakNormEvX.check, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h7⟩, h8⟩, h9⟩ := h
-  refine ⟨?_, ?_, (GcdEvX.check_map φ _ _ _ h3).1, ?_, ?_, ?_, ?_⟩
+    (h : (e.sp.check η f.1.den && e.g1.check e.sp.dn (Poly.polyDM η e.sp.dn) &&
+      e.g2.check e.g1.qa e.g1.g && decide (f.1.den = e.g2.qa * e.c) &&
+      decide (f.1.num = e.a * e.c + e.b * e.g2.qa) &&
+      e.rs.check (e.res η) (CompPoly.CPolynomial.derivative (e.res η))) = true) :
+    (e.toModel φ).CheckCore (pm φ η) (rm φ f.1) := by
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h7⟩ := h
+  refine ⟨?_, ?_, (GcdEvX.check_map φ _ _ _ h3).1, ?_, ?_, ?_⟩
   · rw [rm_denom_of_reduced]; exact SplitEvX.check_map φ hD η _ _ h1
   · have := (GcdEvX.check_map φ _ _ _ h2).1
     rwa [pm_polyDM φ hD] at this
@@ -298,10 +304,19 @@ theorem WeakNormEvX.check_map [FastResultant K] [Differential L] [CharZero L] (�
       rw [pm, pm, CompPoly.CPolynomial.derivative_toPoly, Polynomial.derivative_map]
     rw [hder, pm_res φ hD η e] at this
     exact this
-  · refine ⟨?_, (noPosIntRootX_iff e.r₀).mp h9⟩
-    show (CompPoly.CPolynomial.toPoly e.r₀).map (algebraMap ℚ L) =
-      pm φ e.A * pm φ e.rs.qa + pm φ e.B * Differential.mapCoeffs (pm φ e.rs.qa)
-    rw [← pm_toK φ, h8, pm_add, pm_mul, pm_mul, pm_dz φ hD]
+
+/-- **A passing check is P8's `WeakNormEv.Check` on the image.** -/
+theorem WeakNormEvX.check_map [FastResultant K] [Differential L] [CharZero L] (φ : K →+* L)
+    (hD : ∀ x, φ x′ = (φ x)′) (η : Poly K) (f : Frac K) (e : WeakNormEvX K)
+    (h : e.check η f = true) : (e.toModel φ).Check (pm φ η) (rm φ f.1) := by
+  unfold WeakNormEvX.check at h
+  rw [Bool.and_eq_true, Bool.and_eq_true] at h
+  obtain ⟨⟨hpre, h8⟩, h9⟩ := h
+  obtain ⟨c1, c2, c3, c4, c5, c6⟩ := WeakNormEvX.check_map_core φ hD η f e hpre
+  refine ⟨c1, c2, c3, c4, c5, c6, ?_, (noPosIntRootX_iff e.r₀).mp h9⟩
+  show (CompPoly.CPolynomial.toPoly e.r₀).map (algebraMap ℚ L) =
+    pm φ e.A * pm φ e.rs.qa + pm φ e.B * Differential.mapCoeffs (pm φ e.rs.qa)
+  rw [← pm_toK φ, of_decide_eq_true h8, pm_add, pm_mul, pm_mul, pm_dz φ hD]
 
 /-- The weak-normality witness for `f` (unverified producer; `WeakNormEvX.check` decides), for
 `Dt = tp` and a splitting producer. -/

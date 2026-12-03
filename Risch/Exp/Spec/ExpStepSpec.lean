@@ -1241,13 +1241,23 @@ theorem expLogStage_no_cond [ToRat K] [FastResultant K] (η₀ : K) (Rs : Poly �
         cases h'
       · cases h'
 
-theorem expLogStage_no_gen [ToRat K] [FastResultant K] {k : Type*} [Field k] [CharZero k]
+/-- **The exp stage's residue exit is sound, from the condition alone** (split out of
+`expLogStage_no_gen`, E2-a; no `ToRat`/`FastResultant`, so it serves the stage over `K₀`). -/
+theorem expLogStage_no_of_cond {k : Type*} [Field k] [CharZero k]
     [Differential k] (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)
-    (hnc : ModelNoNewConstants (C (φ η₀) * X)) (hC : ConstantsAlgClosed k)
-    (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K) (h : expLogStage η₀ Rs f = .no) :
+    (hnc : ModelNoNewConstants (C (φ η₀) * X)) (hC : ConstantsAlgClosed k) (f : Frac K)
+    (hd0 : 0 < (residueInputsX (RatFn.hermiteReduceM
+      (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X) f.1).2.1).2.2.natDegree)
+    (hm : monicConstB (rtResultantM
+      (residueInputsX (RatFn.hermiteReduceM
+        (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X) f.1).2.1).2.1
+      (Poly.polyDM (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)
+        (residueInputsX (RatFn.hermiteReduceM
+          (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X) f.1).2.1).2.2)
+      (residueInputsX (RatFn.hermiteReduceM
+        (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X) f.1).2.1).2.2) = false) :
     ¬ HasElementaryIntegralAnyConstants (MonomialExt k (C (φ η₀) * X))
       (psiF φ f : RatFunc k) := by
-  obtain ⟨hd0, hm⟩ := expLogStage_no_cond η₀ Rs f h
   set η : Poly K := CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X with hη
   obtain ⟨hf, -, hred⟩ := hermiteReduceM_map φ hD η f.1
   obtain ⟨hh, hdn, hcop, hdeg⟩ := residueInputsX_spec φ hD η f.1
@@ -1293,6 +1303,15 @@ theorem expLogStage_no_gen [ToRat K] [FastResultant K] {k : Type*} [Field k] [Ch
   rw [← monicConstB_iff] at h6
   rw [h6] at hm
   exact absurd hm (by decide)
+
+theorem expLogStage_no_gen [ToRat K] [FastResultant K] {k : Type*} [Field k] [CharZero k]
+    [Differential k] (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)
+    (hnc : ModelNoNewConstants (C (φ η₀) * X)) (hC : ConstantsAlgClosed k)
+    (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K) (h : expLogStage η₀ Rs f = .no) :
+    ¬ HasElementaryIntegralAnyConstants (MonomialExt k (C (φ η₀) * X))
+      (psiF φ f : RatFunc k) := by
+  obtain ⟨hd0, hm⟩ := expLogStage_no_cond η₀ Rs f h
+  exact expLogStage_no_of_cond φ hD η₀ hnc hC f hd0 hm
 
 end S
 
