@@ -55,7 +55,10 @@ Branch `ci-local`, 2026-11-06/07. `.github/workflows/ci.yml` is unchanged.
    step, local only. `ci_local.sh` decides on the host whether it runs, because the clone is
    depth 1:
    - **Runs** when the commit changes, against its first parent, anything under `Risch/Route/`,
-     `Risch/Build/`, `Risch/Sqrt/`, `Scripts/RouteCheck.lean` or `Scripts/RouteCheck/`. For
+     `Risch/Build/`, `Risch/Sqrt/`, `Scripts/RouteCheck.lean` or `Scripts/RouteCheck/`, or
+     `Risch.lean`, `lakefile.toml`, `lakefile.lean` or `lake-manifest.json` (new imports appear there;
+     2026-12-03, after a new import broke routecheck while every gate skipped it). The filter is
+     approximate, since routecheck depends on all of `Risch` (`notes/known-debt.md` §37). For
      `gate_merge.sh`'s merge, that is what the merge brings to `main`. It also runs whenever
      `CI_LOCAL_ROUTECHECK=always`, which is required before every release tag.
    - **What it does:** `scripts/ci_local/routecheck.sh`, under a 30 min limit. It builds
