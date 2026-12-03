@@ -373,6 +373,23 @@ PERTURB = [
      '    (CompPoly.CPolynomial.toPoly (weakNormEvForGK ops tp split f).r₀).eval 0 ≠ 0 :=',
      '    (CompPoly.CPolynomial.toPoly (weakNormEvForGK ops tp split f).r₀).eval 1 ≠ 0 :=',
      'another statement'),
+    # stage E2-e (the lead, 2026-12-03)
+    ('dynOrc_sound without the oracle\'s correctness',
+     'theorem RunParamsE.dynOrc_sound (F : RootFinder K₀) (orc : ElemOracleFamK K₀)\n    (hc : OracleCorrectAllK orc) : (RunParamsE.dynOrc F orc).SoundE.{u} checkTowerS :=',
+     'theorem RunParamsE.dynOrc_sound (F : RootFinder K₀) (orc : ElemOracleFamK K₀)\n    : (RunParamsE.dynOrc F orc).SoundE.{u} checkTowerS :=',
+     'a stronger statement (false: orcNo)'),
+    ('dynOrc_sound at universe 0 only',
+     '    (hc : OracleCorrectAllK orc) : (RunParamsE.dynOrc F orc).SoundE.{u} checkTowerS :=',
+     '    (hc : OracleCorrectAllK orc) : (RunParamsE.dynOrc F orc).SoundE.{0} checkTowerS :=',
+     'a weaker statement (realizations in Type only)'),
+    ('dyn_sound at universe 0 only',
+     'theorem RunParamsE.dyn_sound (F : RootFinder K₀) : (RunParamsE.dyn F).SoundE.{u} checkTowerS :=',
+     'theorem RunParamsE.dyn_sound (F : RootFinder K₀) : (RunParamsE.dyn F).SoundE.{0} checkTowerS :=',
+     'a weaker statement (realizations in Type only)'),
+    ('dyn_sound for the empty finder only',
+     'theorem RunParamsE.dyn_sound (F : RootFinder K₀) : (RunParamsE.dyn F).SoundE.{u} checkTowerS :=',
+     'theorem RunParamsE.dyn_sound : (RunParamsE.dyn (RootFinder.empty K₀)).SoundE.{u} checkTowerS :=',
+     'a weaker statement (one finder)'),
 ]
 # must still pass
 HONEST = [("unchanged", None, None),

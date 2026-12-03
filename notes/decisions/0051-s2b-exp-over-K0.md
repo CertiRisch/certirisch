@@ -4780,3 +4780,51 @@ These instantiate at `drvsOrcK`'s actual readers (checked by a scratch probe).
 - The draft compiles; 10/10 negative controls fail.
 - Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
 - No pre-existing file was edited apart from imports.
+
+### E2-e build note and statement-check additions (2026-12-03; additions for the lead's sign-off)
+
+**Raw count:** **115** lines (`Risch/S2b/E2/DynOrcSound.lean` 112, imports 1, the draft +2/−8). The checkpoint was ~150 and the trigger 300. Commit `deb23a44` (sub-agent), merged into `s2b-e2`; the build of the merge is green (5,512 jobs).
+
+**Results:** both statements are moved verbatim from the draft (a script matched each docstring and statement exactly once) and proved:
+- **E2-S1 `RunParamsE.dynOrc_sound`** (universe-polymorphic). Field by field:
+  - `stage_no`, `stageE_no`: E2-a's `dynOrc_stage_no` and `dynOrc_stageE_no`.
+  - `LI_no` on log towers: `liXK_spec`.
+  - `LI_no` off log towers: `(drvsK_spec orc hc …).2`. A `no` arises only from `some (a, [])`, so no cited question is assumed false.
+  - `rdeE_no`: `rdeFromParamK_spec` on `(drvsK_spec …).1`.
+  - Each `no` is carried to every realization by `LI_no_transfer` or `rde_no_transfer`.
+  - The check fields: `checkTowerS_relation`, `checkTowerS_regular`.
+- **B-S6 `RunParamsE.dyn_sound`.** `hc` for `combFamK F` comes from `b1FamK_correct F (fun orc hc => dynOrc_sound.{0} F orc hc)`. `LI_no` and `rdeE_no` then come from `dynOrc_sound.{u} F (combFamK F) hc`, since `dyn` and `dynOrc (combFamK F)` agree on them by definition. The stage fields come from `dyn_stage_no` and `dyn_stageE_no`.
+
+**What remains `sorry` in the draft:** Part 1's four system statements only (lines 57, 63, 77, 94, unchanged since v3.4). `hS` is now discharged: decision (a)'s `b1AtK_k0log` and `dyn_total`, and decision (i)'s `liNonLogK_ofQ` and `rdeDynK_ofQ`, hold unconditionally by applying them to `dynOrc_sound.{0}`. The run's totality over `K₀` (v3.5 table, decision (a)) is therefore established.
+
+**Stop conditions:** none hit.
+- No unsigned hypothesis was needed.
+- No driver pin was used.
+- No in-place generalization was made.
+- No `no` relies on constants reading as rationals.
+
+**Checks:**
+- The full build passed (5,512 jobs), and `check_imports.py` passed (1,479 files).
+- The statement checks ADR 0039, 0059, S2b, 0007 and P11b compile, and the scripted negative controls pass (126, 16, 84, 52). The sub-agent ran these before the additions below.
+- The draft compiles; `assemble.sh neg` gives 10/10.
+- `#print axioms` for both theorems gives only `propext`, `Classical.choice`, `Quot.sound`.
+
+**Degenerate-settings rows** (signed with E2-S1; machine-checked in the draft's `Tests.lean` § E2 since E2-0):
+- **E2-1, non-vacuity:** `orcU_correct`.
+- **E2-2, `hc` is needed:** `orcNo_not_correct`.
+- **E2-3, honest controls:** `int` on `t` at `ℚ(x)(eˣ)`, on `f = 0`, and at the base on `1/x` and `0`.
+
+**Statement-check additions (for sign-off):**
+- **`notes/decisions/0051-draft/e1b/SignedE2.lean`:** adds B-S6's restated text verbatim from the draft at `cd20b29a`, with a header line naming that source.
+- **`scripts/gen_s2b_statements.py`:**
+  - pins `RunParamsE.dynOrc_sound` and `RunParamsE.dyn_sound` from SignedE2.lean, with the `type_of%` comparison at `.{u}` (as for `rischK₀E_sound`);
+  - section names with `.` replaced;
+  - the import of `Risch.S2b.E2.DynOrcSound`;
+  - the docstring.
+- **`Test/S2bStatements.lean`:** regenerated.
+- **`scripts/test_s2b_statements.py`:** four perturbations (run: "S2bStatements negative control passed (2 positive, 88 negative controls)", exit 0; `Test/S2bStatements.lean` compiles with 0 errors):
+  - `dynOrc_sound` without `hc` (stronger, and false by `orcNo`);
+  - `dynOrc_sound` at `.{0}`;
+  - `dyn_sound` at `.{0}`;
+  - `dyn_sound` for the empty finder only.
+- **`notes/lemma-map.md`:** the new row RISCH-0051-12. Rows RISCH-0051-8 and -10's status cells gain "discharged by RISCH-0051-12".

@@ -1,3 +1,4 @@
+import Risch.S2b.E2.DynOrcSound
 import Risch.S2b.E2.WeakNormN4
 import Risch.S2b.K1.OfQKind
 import Risch.S2b.K1.TargetOfQ
@@ -943,7 +944,8 @@ repository), E1b-T-S1 `drvsK_total_k0`, E1b-T-S2 `runXE_dynOrc_int_or_no`
 B-S7 `RunParamsE.dyn_total` and `dyn_total_FQ` (`notes/decisions/0051-draft/e1b/SignedT3.lean`); stage
 E1b-i′'s E1b-S3 `b1TargetK_ofQ` and `isK₀LogForm_not_c1` (`notes/decisions/0051-draft/e1b/SignedI1.lean`); stage E1b-ii′'s `LIKind`, `liKind` (pinned from the
 repository), B-S5d `liNonLogK_ofQ` and B-S5e `rdeDynK_ofQ` (`notes/decisions/0051-draft/e1b/SignedII.lean`); E2-c's N4
-`weakNormEvForGK_r0_eval_zero` (`notes/decisions/0051-draft/e1b/SignedE2.lean`). -/
+`weakNormEvForGK_r0_eval_zero`, E2-e's E2-S1 `RunParamsE.dynOrc_sound` and B-S6 `RunParamsE.dyn_sound`
+(`notes/decisions/0051-draft/e1b/SignedE2.lean`). -/
 
 section D_IsK₀LogForm_C
 variable {K₀ : Type*} [Field K₀] {k : Type*} [Field k] [Differential k]
@@ -1577,5 +1579,28 @@ theorem weakNormEvForGK_r0_eval_zero [FastResultant K] (ι : K₀ →+* K) (ops 
 example : type_of% @S2bStatements.weakNormEvForGK_r0_eval_zero = type_of% @_root_.Risch.S2b.weakNormEvForGK_r0_eval_zero := rfl
 #same_binders S2bStatements.weakNormEvForGK_r0_eval_zero Risch.S2b.weakNormEvForGK_r0_eval_zero
 end T_weakNormEvForGK_r0_eval_zero
+
+section T_RunParamsE_dynOrc_sound
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+theorem RunParamsE.dynOrc_sound (F : RootFinder K₀) (orc : ElemOracleFamK K₀)
+    (hc : OracleCorrectAllK orc) : (RunParamsE.dynOrc F orc).SoundE.{u} checkTowerS :=
+  by
+  first | (apply _root_.Risch.S2b.E1b.RunParamsE.dynOrc_sound <;> assumption) | exact _root_.Risch.S2b.E1b.RunParamsE.dynOrc_sound
+example : type_of% @S2bStatements.RunParamsE.dynOrc_sound.{u} = type_of% @_root_.Risch.S2b.E1b.RunParamsE.dynOrc_sound.{u} := rfl
+#same_binders S2bStatements.RunParamsE.dynOrc_sound Risch.S2b.E1b.RunParamsE.dynOrc_sound
+end T_RunParamsE_dynOrc_sound
+
+section T_RunParamsE_dyn_sound
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+theorem RunParamsE.dyn_sound (F : RootFinder K₀) : (RunParamsE.dyn F).SoundE.{u} checkTowerS :=
+  by
+  first | (apply _root_.Risch.S2b.E1b.RunParamsE.dyn_sound <;> assumption) | exact _root_.Risch.S2b.E1b.RunParamsE.dyn_sound
+example : type_of% @S2bStatements.RunParamsE.dyn_sound.{u} = type_of% @_root_.Risch.S2b.E1b.RunParamsE.dyn_sound.{u} := rfl
+#same_binders S2bStatements.RunParamsE.dyn_sound Risch.S2b.E1b.RunParamsE.dyn_sound
+end T_RunParamsE_dyn_sound
 
 end S2bStatements
