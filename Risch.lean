@@ -1366,6 +1366,7 @@ import Risch.S2b.RelFreeC
 import Risch.S2b.RanRelWalk
 import Risch.S2b.ConstExt
 import Risch.S2b.RanRelParts
+import Risch.S2b.RanRel
 import Risch.S2b.E2.WeakNormN4
 import Risch.S2b.E2.WeakNormModel
 import Risch.S2b.E2.Descent
