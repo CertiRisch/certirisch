@@ -1322,6 +1322,7 @@ import Risch.S2b.B1K
 import Risch.S2b.K1.Basis
 import Risch.S2b.K1.Target
 import Risch.S2b.K1.TargetOfQ
+import Risch.S2b.K1.NotC1
 import Risch.S2b.K1.Drv
 import Risch.S2b.K1.Residue
 import Risch.S2b.K1.RunRoots
