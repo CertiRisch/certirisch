@@ -280,15 +280,15 @@
  "required": {
   "M19": {
    "statements": [
-    "hyp_real"
+    "hyp_nonvacuous"
    ],
-   "hypothesis": "(v3, re-review: listed against C-S1, not C-S2) a rerouted witness certificate becomes ranGen, whose integral hypothesis CertInA in L itself is false (multi-piece splits are unrealizable in L, ADR 0055 v2 H3), while hyp_real claims it at real values; C-S2's sound and total survive it. No draft input reaches ranGenW yet (every witness certificate probed carries log 1): the guard waits for S2b-W's zero-log rebuild"
+   "hypothesis": "(S2b-C, the lead 2026-12-03: re-attributed from hyp_real, which no longer covers ranGen) a rerouted witness certificate becomes ranGen, whose hypothesis needs CertInA in L itself, false for multi-piece splits (unrealizable in L, ADR 0055 v2 H3), while hyp_nonvacuous claims some structure satisfies it; C-S2's sound and total survive it. Earlier (v3): listed against hyp_real, which claimed ranGen's integral hypothesis at real values. No draft input reaches ranGenW yet (every witness certificate probed carries log 1): the guard waits for S2b-W's zero-log rebuild"
   },
   "M20": {
    "statements": [
     "hyp_real"
    ],
-   "hypothesis": "as M19, ranAbsW's case (hyp_real claims ranAbs's hypothesis at real values)"
+   "hypothesis": "(v3) a rerouted ranAbsW certificate becomes ranAbs, whose hypothesis hyp_real claims at real values; CertInA in L itself is false for multi-piece splits (ADR 0055 v2 H3)"
   },
   "M33": {
    "statements": [

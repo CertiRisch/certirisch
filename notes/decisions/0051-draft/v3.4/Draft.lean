@@ -1267,26 +1267,28 @@ def isIntegral {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n 
 /-- **C-D4 (v2; C-S1's fix, the lead's decision on the spike). The hypotheses an answer needs.**
 - `viaP`, `ranAbs`: as v1 (`viaP` none: ADR 0044's `repOfS_sound` realizes any checked tower,
   exp steps included, L-4; `ranAbs` TB-D7's).
-- `ranGen`: **`integral` needs only the subring specialization** (`CertInA` and `LedgerInA`: any
-  values, unconditional); **`notElementary` needs TB-D7's `κ'` on the whole field `FQ(k+J)`**: the
-  symbols' values algebraically independent over `κ(FQ k)` (the Schanuel boundary; narrowing it to
-  the zero set of the polynomial that witnessed non-elementarity is a later ADR's).
+- `ranGen`: **every answer needs TB-D7's `κ'` on the whole field `FQ(k+J)`**: the symbols' values
+  algebraically independent over `κ(FQ k)` (the Schanuel boundary; narrowing it to the zero set of
+  the polynomial that witnessed non-elementarity is a later ADR's). **(S2b-C, the lead 2026-12-03)**
+  v2 made `integral` unconditional (only the subring specialization `CertInA`/`LedgerInA`); that was
+  unjustified: the parts' certificates need not lie in the specialization's domain (the spike's
+  `1/((x − σ₀)(x − c₀))`, `σ₀ = log 2`, at `κ c₀ = log 2`: the residues `±1/(σ₀ − c₀)` are not
+  read). `integral` answers carry `κ'` too, conditional on independence like `notElementary`; a
+  generic-to-special transfer making them unconditional is a follow-up ADR's.
 - `ranAbsW`, `ranGenW`: the same, in a log-closed extension `L' ⊇ L` (`WitExt`).
 - `ranRel` (v3, re-review N-4: one reading throughout): values `s` and **one** specialization `ψ`
   that reads the certificate (`CertInA … s`), the ledger (`LedgerInAψ … s … ψ`) and the split's
-  data (`InSpec … ψ`); for a `notElementary`, also `κ'` on `FQ(k+J)` consistent with the ledger
-  without `σ_j`'s entry **and equal to `s` on every other symbol** (so `κ'` cannot read another
-  branch, e.g. `σ₀ = log 2 + 2πi`, than the one `e₀.eval` uses). -/
+  data (`InSpec … ψ`); also (for a `notElementary` since v3, **for every answer since S2b-C**, the
+  lead 2026-12-03, as `ranGen`) `κ'` on `FQ(k+J)` consistent with the ledger without `σ_j`'s entry
+  **and equal to `s` on every other symbol** (so `κ'` cannot read another branch, e.g.
+  `σ₀ = log 2 + 2πi`, than the one `e₀.eval` uses). -/
 def ResultE.Hyp {rep : FQRep} {e₀ : ExprK (FQ k)} (κ : FQ k →+* C) (S : ExpLog L) :
     ResultE rep e₀ → Prop
   | .ranAbs c o _ _ _ _ _ => LedgerDefined (cfFQ rep k (nEL e₀)).ι o.ledger κ S ∧
       ∃ s, LedgerValues (cfFQ rep k (nEL e₀)).ι (nEL e₀) o.ledger κ S s ∧
         CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ s S
-  | .ranGen c o _ _ r =>
-      if isIntegral r then
-        ∃ s, CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ s S ∧
-          LedgerInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ o.ledger κ s S
-      else ∃ κ' : FQ (k + nEL e₀) →+* C, (∀ c₀, κ' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧
+  | .ranGen c o _ _ _ =>
+      ∃ κ' : FQ (k + nEL e₀) →+* C, (∀ c₀, κ' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧
         LedgerConsistent (cfFQ rep k (nEL e₀)).σ o.ledger κ' S ∧
         CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ
           ((cfFQ rep k (nEL e₀)).σ.map κ') S
@@ -1295,12 +1297,9 @@ def ResultE.Hyp {rep : FQRep} {e₀ : ExprK (FQ k)} (κ : FQ k →+* C) (S : Exp
       LedgerDefined (cfFQ rep k (nEL e₀)).ι o.ledger κ S' ∧
       ∃ s, LedgerValues (cfFQ rep k (nEL e₀)).ι (nEL e₀) o.ledger κ S' s ∧
         CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ s S'
-  | .ranGenW c o _ _ r => WitExt S fun L' _ _ _ S' =>
+  | .ranGenW c o _ _ _ => WitExt S fun L' _ _ _ S' =>
       letI : Algebra C L' := ((algebraMap L L').comp (algebraMap C L)).toAlgebra
-      if isIntegral r then
-        ∃ s, CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ s S' ∧
-          LedgerInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ o.ledger κ s S'
-      else ∃ κ' : FQ (k + nEL e₀) →+* C, (∀ c₀, κ' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧
+      ∃ κ' : FQ (k + nEL e₀) →+* C, (∀ c₀, κ' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧
         LedgerConsistent (cfFQ rep k (nEL e₀)).σ o.ledger κ' S' ∧
         CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ
           ((cfFQ rep k (nEL e₀)).σ.map κ') S'
@@ -1310,8 +1309,7 @@ def ResultE.Hyp {rep : FQRep} {e₀ : ExprK (FQ k)} (κ : FQ k →+* C) (S : Exp
         LedgerInAψ (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ o.ledger κ s S ψ ∧
         (∀ x ∈ (sc.fs.flatMap (coeffsF o.n)) ++ coeffsF o.n sc.g,
           InSpec (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ ψ x) ∧
-        (parts.any (fun pr => match pr.2 with | .notElementary => true | _ => false) = true →
-          ∃ κ' : FQ (k + nEL e₀) →+* C, (∀ c₀, κ' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧
+        (∃ κ' : FQ (k + nEL e₀) →+* C, (∀ c₀, κ' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧
             (∀ i < nEL e₀, i ≠ rc.j → κ' ((cfFQ rep k (nEL e₀)).σ.getD i 0) = s.getD i 0) ∧
             LedgerConsistent (cfFQ rep k (nEL e₀)).σ
               (o.ledger.filter fun ent => ent.idx ≠ rc.j) κ' S)
@@ -1376,10 +1374,13 @@ noncomputable abbrev runE (B : TowerBuilderFQ k) (rep : FQRep) (kummer : Bool :=
 /-! ## C-S1–C-S8 (v3) -/
 
 open Risch.Analytic in
-/-- **C-S1 (goal; v2, the fix).** At real parameter values the hypotheses of every `viaP` and
-`ranAbs` answer, and of **every `integral` answer**, hold on in-scope inputs. (`notElementary` on
-`ranGen`/`ranGenW`/`ranRel` needs the symbols' values independent: the Schanuel boundary, stated
-in `Hyp`; v1's C-S1 was false there, the spike W-3: `x·log 2` at `κ(c₀) = log 2`.) **(v3)** M19/M20
+/-- **C-S1 (goal; v2, the fix; S2b-C, the lead 2026-12-03).** At real parameter values the
+hypotheses of every `viaP`, `ranAbs` and `ranAbsW` answer hold on in-scope inputs. (Every
+`ranGen`/`ranGenW`/`ranRel` answer needs the symbols' values independent: the Schanuel boundary,
+stated in `Hyp`; v1's C-S1 was false there, the spike W-3: `x·log 2` at `κ(c₀) = log 2`. v2 also
+claimed every `integral` answer's hypothesis at real values; S2b-C's spike found that unjustified
+(`1/((x − σ₀)(x − c₀))`, `σ₀ = log 2`, at `κ c₀ = log 2`), so `integral` answers carry `κ'` too, and
+C-S1 no longer covers them; a follow-up ADR's transfer theorem would restore it.) **(v3)** M19/M20
 (the witness certificates rerouted to `ranAbs`/`ranGen`) are listed against this statement: a
 rerouted witness certificate's `CertInA` in `L` itself is false (multi-piece splits are unrealizable
 in `L`, ADR 0055 v2 H3). -/
@@ -1388,8 +1389,7 @@ theorem hyp_real (B : TowerBuilderFQ k) (rep : FQRep) (e₀ : ExprK (FQ k)) (hs 
     (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
     (hcase : match runE B rep true e₀ with
       | .viaP .. | .ranAbs .. | .ranAbsW .. => True
-      | .ranGen _ _ _ _ r | .ranGenW _ _ _ _ r => isIntegral r = true
-      | .ranRel _ _ _ _ _ _ parts => parts.all (fun pr => isIntegral pr.2) = true
+      | .ranGen .. | .ranGenW .. | .ranRel .. => False
       | .refused _ => True) :
     (runE B rep true e₀).Hyp κ (cS r) := by
   sorry
@@ -1438,16 +1438,15 @@ theorem integrateE_completeOn (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ
     ExpCompleteOn S2bInR (runE (towerBuilderFQ k) rep) := by
   sorry
 
-/-- **C-S8 (goal; v3, checklist item 10, re-review N-2). Non-vacuity of the conditional answers:**
-for every `ranGen`/`ranGenW` `notElementary` answer and every `ranRel` answer with a
-`notElementary` part, some structure satisfies the sound premises and the answer's hypothesis. (v2
+/-- **C-S8 (goal; v3, checklist item 10, re-review N-2; S2b-C, the lead 2026-12-03). Non-vacuity of
+the conditional answers:** for every `ranGen`/`ranGenW`/`ranRel` answer (since S2b-C `integral` ones
+are conditional too), some structure satisfies the sound premises and the answer's hypothesis. (v2
 failed this on `e6`, `e23`: the remaining ledger forced `κ'(σ₃² − 3) = 0`; v3's run requires the
 remaining ledger certified free.) -/
 theorem hyp_nonvacuous (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp) (zr : ZeroRebuild k) (pp : PtProp)
     (kummer : Bool) (B : TowerBuilderFQ k) (rep : FQRep) (e₀ : ExprK (FQ k)) (hv : ValidC e₀)
     (hne : match integrateE P rel zr pp kummer B rep e₀ with
-      | .ranGen _ _ _ _ r | .ranGenW _ _ _ _ r => isIntegral r = false
-      | .ranRel _ _ _ _ _ _ parts => parts.all (fun pr => isIntegral pr.2) = false
+      | .ranGen .. | .ranGenW .. | .ranRel .. => True
       | _ => False) :
     ∃ (C L : Type) (_ : Field C) (_ : IsAlgClosed C) (_ : CharZero C) (_ : Field L)
       (_ : Differential L) (_ : Algebra C L) (κ : FQ k →+* C) (S : ExpLog L) (X : L),
