@@ -1315,6 +1315,9 @@ import Risch.AlgC.M3.PrimeRB3
 import Risch.AlgC.M3.PrimeRBS3
 import Risch.AlgC.M3.TdsComp3
 import Risch.AlgC.M3.PrinOf3
+import Risch.AlgC.M3.FibreInf3
+import Risch.AlgC.M3.FibreInf3Arith
+import Risch.AlgC.M3.FibreInf3Place
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
 import Risch.S2b.Run
