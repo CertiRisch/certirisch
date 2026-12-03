@@ -613,39 +613,9 @@ noncomputable abbrev runE (B : TowerBuilderFQ k) (rep : FQRep) (kummer : Bool :=
 
 /-! ## C-S1–C-S8 (v3) -/
 
-open Risch.Analytic in
-/-- **C-S1 (goal; v2, the fix; S2b-C, the lead 2026-12-03).** At real parameter values the
-hypotheses of every `viaP`, `ranAbs` and `ranAbsW` answer hold on in-scope inputs. (Every
-`ranGen`/`ranGenW`/`ranRel` answer needs the symbols' values independent: the Schanuel boundary,
-stated in `Hyp`; v1's C-S1 was false there, the spike W-3: `x·log 2` at `κ(c₀) = log 2`. v2 also
-claimed every `integral` answer's hypothesis at real values; S2b-C's spike found that unjustified
-(`1/((x − σ₀)(x − c₀))`, `σ₀ = log 2`, at `κ c₀ = log 2`), so `integral` answers carry `κ'` too, and
-C-S1 no longer covers them; a follow-up ADR's transfer theorem would restore it.) **(S2b-C2, the lead
-2026-12-03, decision (2))** Restated for any run parameters `P`, proposers `rel`, `zr`, `pp` and
-builder (with `kummer := true`), strictly stronger than v3's statement over `runE` (whose `relDyn`,
-`zrDyn` are S2b-W's and `ptDyn` S2b-P's): the hypotheses it claims depend only on the certificate. **(v3)** M19/M20
-(the witness certificates rerouted to `ranAbs`/`ranGen`) are listed against this statement: a
-rerouted witness certificate's `CertInA` in `L` itself is false (multi-piece splits are unrealizable
-in `L`, ADR 0055 v2 H3). -/
-theorem hyp_real (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp) (zr : ZeroRebuild k)
-    (pp : PtProp) (B : TowerBuilderFQ k) (rep : FQRep) (e₀ : ExprK (FQ k)) (hs : S2bIn e₀)
-    (κ : FQ k →+* ℂ) (r : ℝ) (hκ : RealK κ)
-    (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
-    (hcase : match integrateE P rel zr pp true B rep e₀ with
-      | .viaP .. | .ranAbs .. | .ranAbsW .. => True
-      | .ranGen .. | .ranGenW .. | .ranRel .. => False
-      | .refused _ => True) :
-    (integrateE P rel zr pp true B rep e₀).Hyp κ (cS r) := by
-  sorry
+-- C-S1 `hyp_real` (as restated at S2b-C2, decision (2)): moved verbatim to `Risch/S2b/HypReal.lean`, proved (S2b-C2).
 
-/-- **C-S7 (goal; v3, re-review N-6, rule 9c). The run is sound for any run parameters meeting
-B-S1, any relation proposer, any zero-log rebuild and either `kummer`**, every builder and
-representative (as ADR 0039's `rischK₀_sound` for any `P`): every witness and proposal that passes
-the run's checks gives a true answer. C-S2's `sound` is this at `dyn` (B-S6). -/
-theorem integrateE_sound (P : (m : ℕ) → RunParamsE (FQ m))
-    (hP : ∀ m, (P m).SoundE.{0} checkTowerS) (rel : RelProp) (zr : ZeroRebuild k) (pp : PtProp) (kummer : Bool)
-    (B : TowerBuilderFQ k) (rep : FQRep) : ExpSound (integrateE P rel zr pp kummer B rep) := by
-  sorry
+-- C-S7 `integrateE_sound`: moved verbatim to `Risch/S2b/IntegrateESound.lean`, proved (S2b-C2).
 
 /-- An exp argument mentions a log (`exp(… log u …)`). -/
 def expArgHasLog (e₀ : ExprK (FQ k)) : Bool :=
@@ -698,15 +668,7 @@ theorem hyp_nonvacuous (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp) (zr
       e₀.Defined ((algebraMap C L).comp κ) S X ∧ (integrateE P rel zr pp kummer B rep e₀).Hyp κ S := by
   sorry
 
-/-- **C-S3 (goal; v2, H-1: agreement on log towers).** Where ADR 0044's checked producer gives a
-log tower, S2b's answer is ADR 0044's, for any run parameters agreeing with `PD` on log towers. -/
-theorem integrateE_conservative (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp)
-    (zr : ZeroRebuild k) (pp : PtProp) (kummer : Bool)
-    (hag : AgreeOnLog (P k) PD) (B : TowerBuilderFQ k) (rep : FQRep) (e₀ : ExprK (FQ k))
-    (c : RepCertK) (o : RepOutK (FQ k)) (h : repOfS e₀ c = .ok o) (hL : logTowerB o.T = true)
-    (hb : buildS e₀ = some c) :
-    integrateE P rel zr pp kummer B rep e₀ = .viaP c o h (rischK₀ PD checkTowerS o.T o.top) := by
-  sorry
+-- C-S3 `integrateE_conservative`: moved verbatim to `Risch/S2b/Conservative.lean`, proved (S2b-C2).
 
 /-- An answer's kind (`none`: claims nothing). -/
 def kindN {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
