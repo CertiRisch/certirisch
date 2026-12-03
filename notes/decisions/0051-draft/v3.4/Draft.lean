@@ -16,6 +16,7 @@ import Risch.S2b.Rel
 import Risch.S2b.RelSound
 import Risch.S2b.Kummer
 import Risch.S2b.Meaning
+import Risch.S2b.IntegrateE
 
 /-!
 # ADR 0051 v1, Part A: integrality over a `ConstSpan` field `K₀` (draft)
@@ -272,149 +273,13 @@ open scoped Differential
 
 universe u
 
-section ExpStep
-
-variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
-
-/-- **B-D1. The exp level's stage answer over `K₀`** (`LogResE` with `ℚ ↦ K₀`; as ADR 0039 v2 H-1,
-`ok` carries no remainder: the run recomputes it). -/
-inductive ExpResC (K₀ K : Type) [Field K₀] [Field K] [DecidableEq K] where
-  | ok (v₀ : Frac K) (logs : List (K₀ × Frac K)) (roots : List (RootSumC K₀ (Frac K)))
-  | no
-  | err
-
-/-- **B-D3. A coefficient RDE's answer** `Dy + fc·y = g` over a level (`RdeOutX` without
-`undecided`: over `K₀` the component must decide; B1 over `K₀` is its `TotalE` obligation). -/
-inductive RdeAnsK (K : Type) where
-  | sol (y : K)
-  | no
-  | err
-
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
-
-/-- **B-D2. The remainder after the exp stage** (`Dt = η₀·t`), computed by the run from `f`. -/
-def remEK (ι : K₀ →+* K) (η₀ : K) (f v₀ : Frac K) (logs : List (K₀ × Frac K))
-    (roots : List (RootSumC K₀ (Frac K))) : Frac K :=
-  letI : Differential (Frac K) :=
-    ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
-  f - v₀′ - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -
-    (roots.map (contribK (Frac.C.comp ι))).sum
-
-/-- **B-D2. The run's check of an exp stage's `ok`:** every root sum passes `rootOkC`, and the
-recomputed remainder is a Laurent polynomial in `t` (`laurentEntryX`), whose support and
-coefficients the run then uses. -/
-def checkOkEK (ι : K₀ →+* K) (η₀ : K) (f v₀ : Frac K) (logs : List (K₀ × Frac K))
-    (roots : List (RootSumC K₀ (Frac K))) : Option (Finset ℤ × (ℤ → K)) :=
-  letI : Differential (Frac K) :=
-    ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
-  if roots.all (rootOkC (Frac.C.comp ι)) then Risch.Exp.laurentEntryX (remEK ι η₀ f v₀ logs roots)
-  else none
-
-/-- **B-D3. The run's check of a `sol`.** -/
-def rdeCheckK (fc g y : K) : Bool := decide (y′ + fc * y = g)
-
-/-- **B-D4. One exp level** `K(t)`, `Dt = η₀·t` (`stepExpR` with `ℚ ↦ K₀` and its components as
-parameters): the stage, checked; for each `i` in the support (`laurentEntryX`'s `s` excludes `0`), the coefficient RDE
-`Dy + i·η₀·y = aᵢ`, each `sol` checked; then `down` on `a₀`. A failed check is an internal error,
-never a `no`. -/
-def stepExpK (ι : K₀ →+* K) (stage : ExpResC K₀ K) (η₀ : K) (f : Frac K)
-    (rde : K → K → RdeAnsK K) (down : K → RunResC K₀ K) : RunResC K₀ (Frac K) :=
-  match stage with
-  | .no => .no
-  | .err => .internalError
-  | .ok v₀ logs roots =>
-    match checkOkEK ι η₀ f v₀ logs roots with
-    | none => .internalError
-    | some (s, a) =>
-      let rs : List (ℤ × RdeAnsK K) :=
-        (s.sort (· ≤ ·)).map fun i => (i, rde ((i : K) * η₀) (a i))
-      let bad := rs.any fun r => match r.2 with
-        | .err => true
-        | .sol y => !rdeCheckK ((r.1 : K) * η₀) (a r.1) y
-        | .no => false
-      if bad then .internalError else
-      match down (a 0) with
-      | .int v' logs' roots' =>
-        if rs.any (fun r => match r.2 with | .no => true | _ => false) then .no else
-        .int (v₀ + (rs.map fun r => match r.2 with
-              | .sol y => Frac.C y * Frac.X ^ r.1
-              | _ => 0).sum + Frac.C v')
-          (logs ++ logs'.map fun cu => (cu.1, Frac.C cu.2))
-          (roots ++ roots'.map (RootSumC.map Frac.C))
-      | .no => .no
-      | .internalError => .internalError
-      | .notYetImplemented => .notYetImplemented
-
-end ExpStep
+-- Section `ExpStep` (B-D1–B-D4: `ExpResC`, `RdeAnsK`, `remEK`, `checkOkEK`, `rdeCheckK`, `stepExpK`): moved verbatim to `Risch/S2b/Run.lean` (S2b-F); the draft's copy is removed at S2b-C2, so that the draft can import `Risch/S2b/IntegrateE.lean`.
 
 section Tower
 
 variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
 
-/-- **B-D5. The run's parameters with exp steps:** ADR 0039's (`RunParamsK`, unchanged) plus the
-exp level's stage and its coefficient RDE. -/
-structure RunParamsE (K₀ : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀] extends RunParamsK K₀ where
-  /-- the exp level's stage at `T.snoc (exp b)`, `Dt = Db·t` (Hermite, residues, log part) -/
-  stageE : {n : ℕ} → (T : TowerK K₀ n) → (b : LvlK K₀ n) → LvlK K₀ (n + 1) →
-    ExpResC K₀ (LvlK K₀ n)
-  /-- the coefficient RDE `Dy + fc·y = g` on level `T` below an exp step `b` -/
-  rdeE : {n : ℕ} → (T : TowerK K₀ n) → (b : LvlK K₀ n) → LvlK K₀ n → LvlK K₀ n →
-    RdeAnsK (LvlK K₀ n)
-
-/-- **B-D6. The run on every tower over `K₀`** (`runXK` with the exp case `stepExpK`). -/
-def runXE (P : RunParamsE K₀) : {n : ℕ} → (T : TowerK K₀ n) → LvlK K₀ n → RunResC K₀ (LvlK K₀ n)
-  | 0, .base, f => baseRunK P.stage0 f
-  | _, .snoc T (.log u _), f =>
-    letI : Differential (LvlK K₀ _) := ⟨T.D⟩
-    stepRunK (LvlK.cst _) (P.stage T u f) (T.D u / u) f (fun lc => P.LI T lc (T.D u / u))
-      (runXE P T)
-  | _, .snoc T (.exp b), f =>
-    letI : Differential (LvlK K₀ _) := ⟨T.D⟩
-    stepExpK (LvlK.cst _) (P.stageE T b f) (T.D b) f (P.rdeE T b) (runXE P T)
-
-/-- **B-D7. `rischK₀E`:** `rischK₀` with `runXE` (the tower check, the run, the `int` certificate
-checked by `checkTowerIntegralK`). -/
-def rischK₀E (P : RunParamsE K₀) (check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T) {n : ℕ}
-    (T : TowerK K₀ n) (f : LvlK K₀ n) : RischResultK T f :=
-  match check T with
-  | .relation w => .invalidTower w
-  | .failed => .unknown
-  | .regular =>
-    match runXE P T f with
-    | .int v logs roots =>
-      if h : checkTowerIntegralK T f ⟨v, logs, roots⟩ = true then .integral ⟨v, logs, roots⟩ h
-      else .unknown
-    | .no => .notElementary
-    | _ => .unknown
-
-/-- **B-S1 (the obligations, soundness).** As `RunParamsK.Sound`, on **every** regular tower (not
-only log towers), plus the exp components: a stage's `no` at an exp level, and a coefficient RDE's
-`no` at the run's call shape (`fc = i·Db`, `i ≠ 0`: checklist item 2, call-site generality), are true
-in every realization over `K₀`. -/
-structure RunParamsE.SoundE (P : RunParamsE K₀)
-    (check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T) : Prop where
-  stage_no : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (f : LvlK K₀ (n + 1)),
-    IsRegularTowerK (T.snoc (.log u hu)) → P.stage T u f = .no →
-    ∀ (C L : Type u) [Field C] [IsAlgClosed C] [CharZero C] [Field L]
-      [Differential L] [Algebra C L] (ρ : RealizationK (T.snoc (.log u hu)) C L),
-      ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)
-  LI_no : ∀ {n} (T : TowerK K₀ n) (lc w : LvlK K₀ n), IsRegularTowerK T →
-    P.LI T lc w = .no → ∀ (C L : Type u) [Field C] [IsAlgClosed C] [CharZero C] [Field L]
-      [Differential L] [Algebra C L] (ρ : RealizationK T C L),
-      ¬ ∃ b c : L, c′ = 0 ∧ ρ.ρ lc = b′ + c * ρ.ρ w
-  stageE_no : ∀ {n} (T : TowerK K₀ n) (b : LvlK K₀ n) (f : LvlK K₀ (n + 1)),
-    IsRegularTowerK (T.snoc (.exp b)) → P.stageE T b f = .no →
-    ∀ (C L : Type u) [Field C] [IsAlgClosed C] [CharZero C] [Field L]
-      [Differential L] [Algebra C L] (ρ : RealizationK (T.snoc (.exp b)) C L),
-      ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)
-  rdeE_no : ∀ {n} (T : TowerK K₀ n) (b : LvlK K₀ n) (i : ℤ) (g : LvlK K₀ n), i ≠ 0 →
-    IsRegularTowerK (T.snoc (.exp b)) → P.rdeE T b ((i : LvlK K₀ n) * T.D b) g = .no →
-    ∀ (C L : Type u) [Field C] [IsAlgClosed C] [CharZero C] [Field L]
-      [Differential L] [Algebra C L] (ρ : RealizationK T C L),
-      ¬ ∃ y : L, y′ + ρ.ρ ((i : LvlK K₀ n) * T.D b) * y = ρ.ρ g
-  check_relation : ∀ {n} (T : TowerK K₀ n) (w : TowerRelationK T), check T = .relation w →
-    ¬ IsRegularTowerK T
-  check_regular : ∀ {n} (T : TowerK K₀ n), check T = .regular → IsRegularTowerK T
+-- B-D5 `RunParamsE`, B-D6 `runXE`, B-D7 `rischK₀E`, B-S1 `RunParamsE.SoundE`: moved verbatim to `Risch/S2b/Run.lean` (S2b-F); the draft's copy is removed at S2b-C2, so that the draft can import `Risch/S2b/IntegrateE.lean`.
 
 /-- **B-S2 (goal). Soundness over `K₀`, every tower:** every answer of `rischK₀E` holds in every
 realization over `K₀` (S10a extended: the exp level's `no` by Liouville at an exp level, Bronstein
@@ -425,41 +290,7 @@ theorem rischK₀E_sound (P : RunParamsE K₀) (check : {n : ℕ} → (T : Tower
     (f : LvlK K₀ n) (ρ : RealizationK T C L) : (rischK₀E P check T f).Holds ρ := by
   sorry
 
-/-- **B-S1′ (the obligations, totality).** As `RunParamsK.Total` on every regular tower, plus: the
-exp stage never errs and its `ok` passes the run's check with nonzero log data; the coefficient RDE
-never errs at the run's call shape and its `sol` passes `rdeCheckK`. **This is where S2b's
-mathematics sits** for the `K₀` instance: integrality (Part A, N4 inside `stageE_ok`), the weak
-normalizer over `K₀` (`rdeE_ok`), and B1/K1 over `K₀` (`rdeE_ok` never `err` where today's run
-would be `undecided`). -/
-structure RunParamsE.TotalE (P : RunParamsE K₀)
-    (check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T) : Prop where
-  stage_ok : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (f : LvlK K₀ (n + 1)),
-    IsRegularTowerK (T.snoc (.log u hu)) →
-    P.stage T u f = .no ∨ ∃ v₀ logs roots p, P.stage T u f = .ok v₀ logs roots ∧
-      (letI : Differential (LvlK K₀ n) := ⟨T.D⟩;
-        checkOkK (LvlK.cst n) (T.D u / u) f v₀ logs roots) = some p ∧
-      ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0
-  stage0_ok : ∀ f : Frac K₀, ∃ v₀ logs roots p, P.stage0 f = .ok v₀ logs roots ∧
-    (letI : Differential K₀ := ⟨0⟩; checkOkK (RingHom.id K₀) 1 f v₀ logs roots) = some p ∧
-    ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0
-  LI_ne_fail : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (lc : LvlK K₀ n),
-    IsRegularTowerK (T.snoc (.log u hu)) → P.LI T lc (T.D u / u) ≠ .fail
-  LI_sol_ok : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (p : Poly (LvlK K₀ n))
-    (b c : LvlK K₀ n), IsRegularTowerK (T.snoc (.log u hu)) →
-    P.LI T p.leadingCoeff (T.D u / u) = .sol b c →
-    (letI : Differential (LvlK K₀ n) := ⟨T.D⟩; ippCheckX (T.D u / u) p b c) = true
-  stageE_ok : ∀ {n} (T : TowerK K₀ n) (b : LvlK K₀ n) (f : LvlK K₀ (n + 1)),
-    IsRegularTowerK (T.snoc (.exp b)) →
-    P.stageE T b f = .no ∨ ∃ v₀ logs roots sa, P.stageE T b f = .ok v₀ logs roots ∧
-      (letI : Differential (LvlK K₀ n) := ⟨T.D⟩;
-        checkOkEK (LvlK.cst n) (T.D b) f v₀ logs roots) = some sa ∧
-      ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0
-  rdeE_ok : ∀ {n} (T : TowerK K₀ n) (b : LvlK K₀ n) (i : ℤ) (g : LvlK K₀ n), i ≠ 0 →
-    IsRegularTowerK (T.snoc (.exp b)) →
-    P.rdeE T b ((i : LvlK K₀ n) * T.D b) g ≠ .err ∧
-      ∀ y, P.rdeE T b ((i : LvlK K₀ n) * T.D b) g = .sol y →
-        (letI : Differential (LvlK K₀ n) := ⟨T.D⟩; rdeCheckK ((i : LvlK K₀ n) * T.D b) g y) = true
-  check_ne_failed : ∀ {n} (T : TowerK K₀ n), check T ≠ .failed
+-- B-S1′ `RunParamsE.TotalE`: moved verbatim to `Risch/S2b/Run.lean` (S2b-F); the draft's copy is removed at S2b-C2, so that the draft can import `Risch/S2b/IntegrateE.lean`.
 
 /-- **B-S3 (goal). Totality over `K₀`, every tower:** never `unknown` (S10b extended). -/
 theorem rischK₀E_total (P : RunParamsE K₀) (check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T)
@@ -467,13 +298,7 @@ theorem rischK₀E_total (P : RunParamsE K₀) (check : {n : ℕ} → (T : Tower
     {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n) : rischK₀E P check T f ≠ .unknown := by
   sorry
 
-/-- **B-D5′ (v2, H-1). Agreement on log towers** (replaces v1's `toRunParamsK = PD`): the log
-components of `P` are `Q`'s on log towers. Off log towers `P`'s may differ (they must, at a log
-level above an exp level: `PD.LI` fails on every exp level, review CE1). -/
-def AgreeOnLog (P : RunParamsE K₀) (Q : RunParamsK K₀) : Prop :=
-  P.stage0 = Q.stage0 ∧
-  ∀ {n} (T : TowerK K₀ n), T.IsLogTower →
-    (∀ u f, P.stage T u f = Q.stage T u f) ∧ ∀ lc w, P.LI T lc w = Q.LI T lc w
+-- B-D5′ `AgreeOnLog`: moved verbatim to `Risch/S2b/Run.lean` (S2b-F); the draft's copy is removed at S2b-C2, so that the draft can import `Risch/S2b/IntegrateE.lean`.
 
 /-- **B-S4 (goal; v2, H-1; conservativity over ADR 0039).** On log towers `runXE` is `runXK`, for
 any `Q` the log components agree with there. -/
@@ -558,19 +383,7 @@ theorem RunParamsE.dyn_total : (RunParamsE.dyn K₀).TotalE checkTowerS := by
 
 end Dyn
 
-section Real
-variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
-
-/-- **B-S9 (proved; checklist item 10, non-vacuity).** B-S2 quantifies over realizations over
-`K₀`: every regular tower over `K₀`, **exp steps included**, has one over any embedding `κ` of `K₀`
-(ADR 0039 M4's `exists_realizationK`, whose model `MO C n` covers exp steps). -/
-theorem realizationK_exists_exp {n : ℕ} (T : TowerK K₀ n) (hT : IsRegularTowerK T) (C : Type u)
-    [Field C] [IsAlgClosed C] [CharZero C] (κ : K₀ →+* C) :
-    ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L) (ρ : RealizationK T C L),
-      ρ.κ = κ :=
-  exists_realizationK T hT C κ
-
-end Real
+-- Section `Real` (B-S9 `realizationK_exists_exp`): moved verbatim to `Risch/S2b/Run.lean` (S2b-F); the draft's copy is removed at S2b-C2, so that the draft can import `Risch/S2b/IntegrateE.lean`.
 
 /-! ## B-D9, B-S5 (v2, H-2): the concrete `ℚ` instance and the pins -/
 
@@ -665,262 +478,12 @@ today's text, **by `rfl`** where its result type is unchanged (the drivers: `Tow
 (`logPartT`, `expLogStage`: residues in `K₀`, `RootSumC`). The full list, each with its pin's Lean
 text, is the ADR's table v2.6; the one below is written and its pin proved (`rfl`). -/
 
-section Ops
-
-/-- **B-D10. The constant operations** a re-typed exp-path body takes. -/
-structure ExpOps (K₀ K : Type) [Field K₀] [Field K] where
-  /-- rational reader (integer tests: `intOfG`, `intLimFrom`, `stripG`'s residues) -/
-  toRat? : K → Option ℚ
-  /-- the monic resultant's coefficients read into `K₀` (`logPartT`, the weak normalizer) -/
-  readMonic : Poly K → Option (Poly K₀)
-  /-- "nonzero, no positive integer root" over `K₀` (the weak normalizer's check) -/
-  posInt : Poly K₀ → Bool
-  /-- `K₀[z] → K[z]` -/
-  liftP : Poly K₀ → Poly K
-
-/-- **B-D10. Today's readers** (`ℚ`). -/
-def ExpOps.ofQ (K : Type) [Field K] [DecidableEq K] [CharZero K] [Risch.Run.ToRat K] :
-    ExpOps ℚ K :=
-  ⟨Risch.Run.ToRat.toRat?, Risch.Run.readMonic, Risch.Exp.noPosIntRootX, toK K⟩
-
-/-- **B-D10. The readers over a `ConstSpan` field** (Part A), along a lawful `ToConst` (ADR 0039's
-`lvlToConst` on levels). -/
-def ExpOps.span (K₀ K : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
-    [Field K] [DecidableEq K] [CharZero K] [ToConst K₀ K] (ι : K₀ →+* K) : ExpOps K₀ K :=
-  ⟨fun x => (ToConst.toConst? x : Option K₀).bind spanToRat, readMonicK,
-    noPosIntRootK, CompPoly.CPolynomial.mapRingHom ι⟩
-
-/-- **B-D10 (re-types `WeakNormEvX`, `r₀ : Poly ℚ ↦ Poly K₀`).** -/
-structure WeakNormEvXG (K₀ K : Type) [Field K₀] [Field K] where
-  sp : SplitEvX K
-  g1 : GcdEvX K
-  g2 : GcdEvX K
-  c : Poly K
-  a : Poly K
-  b : Poly K
-  rs : GcdEvX K
-  r₀ : Poly K₀
-  A : Poly K
-  B : Poly K
-
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
-
-/-- **B-D10 (re-types `WeakNormEvX.check` with the operations).** -/
-def WeakNormEvXG.check {K₀ : Type} [Field K₀] [FastResultant K] (ops : ExpOps K₀ K) (η : Poly K)
-    (f : Frac K) (e : WeakNormEvXG K₀ K) : Bool :=
-  e.sp.check η f.1.den && e.g1.check e.sp.dn (Poly.polyDM η e.sp.dn) &&
-    e.g2.check e.g1.qa e.g1.g && decide (f.1.den = e.g2.qa * e.c) &&
-    decide (f.1.num = e.a * e.c + e.b * e.g2.qa) &&
-    e.rs.check (rtResultantF e.a (Poly.polyDM η e.g2.qa) e.g2.qa)
-      (CompPoly.CPolynomial.derivative (rtResultantF e.a (Poly.polyDM η e.g2.qa) e.g2.qa)) &&
-    decide (ops.liftP e.r₀ = e.A * e.rs.qa + e.B * dz e.rs.qa) && ops.posInt e.r₀
-
-/-- **B-S5c (proved, `rfl`; v2, H-2: a pin).** At `ℚ` with today's readers the re-typed check is
-today's `WeakNormEvX.check`. -/
-theorem WeakNormEvXG.check_ofQ [Risch.Run.ToRat K] [FastResultant K] (η : Poly K) (f : Frac K)
-    (e : Risch.Exp.WeakNormEvX K) :
-    WeakNormEvXG.check (ExpOps.ofQ K) η f ⟨e.sp, e.g1, e.g2, e.c, e.a, e.b, e.rs, e.r₀, e.A, e.B⟩ =
-      e.check η f :=
-  rfl
-
-end Ops
+-- Section `Ops` (B-D10 `ExpOps`, `ExpOps.ofQ`, `ExpOps.span`, `WeakNormEvXG`, its check and the pin B-S5c `WeakNormEvXG.check_ofQ`): moved to `Risch/S2b/OpsCore.lean` and `Risch/S2b/Ops.lean` (S2b-F, S2b-E; `ExpOps` with the v3.10 B-D10 amendment's `posIntRoots`); the draft's copy is removed at S2b-C2, so that the draft can import `Risch/S2b/IntegrateE.lean`.
 
 end Risch.S2b
 
 
-namespace Risch.TB
-
-open Risch Risch.FF LocalSpecF
-
-/-! **C-D17c′ (v3.3, R-2; v3.4: moved to ADR 0055 amendment S′, `Risch/TB/Point.lean`).** `κ` outside
-the span of `bs` at a point: every value defined and nonzero, the exponent vectors exist, and `κ`'s
-vector is outside the `ℚ`-span of `bs`'s. The builder's second search stage uses it, so it is ADR
-0055's definition now (pinned by its statement check); the draft uses it by this alias. -/
-export FQOps (outSpanAt)
-
-section LastSpan
-variable {V : Type} [Field V] [CharZero V]
-
-/-- A vector outside the span of the earlier ones has coefficient `0` in every vanishing
-combination. -/
-theorem last_zero_of_not_span (n : ℕ) (g : Fin (n + 1) → V)
-    (hg : ∀ r : Fin n → ℚ, (∑ j, (r j : V) * g j.castSucc) ≠ g (Fin.last n))
-    (m : Fin (n + 1) → ℚ) (hm : ∑ i, (m i : V) * g i = 0) : m (Fin.last n) = 0 := by
-  by_contra hl
-  rw [Fin.sum_univ_castSucc] at hm
-  apply hg (fun j => - m j.castSucc / m (Fin.last n))
-  have hl' : ((m (Fin.last n) : ℚ) : V) ≠ 0 := by exact_mod_cast hl
-  have e : g (Fin.last n) = - (∑ i : Fin n, (m i.castSucc : V) * g i.castSucc) /
-      (m (Fin.last n) : V) := by
-    field_simp
-    linear_combination hm
-  rw [e, neg_div, Finset.sum_div, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  push_cast; field_simp
-
-end LastSpan
-
-/-- **C-S9a′ (v3.3, R-2; proved).** `outSpanAt` is sound for every representative and point: in every
-multiplicative relation modulo `±1` among `bs ++ [κ]`, `κ`'s exponent is `0`. -/
-theorem outSpanAt_sound (rep : FQRep) (k J : ℕ) (pt : ℕ → ℚ) (bs : List (FQ (k + J)))
-    (κ : FQ (k + J)) (hpt : outSpanAt rep pt bs κ = true) :
-    ∀ m : Fin (bs ++ [κ]).length → ℤ, (∏ i, (bs ++ [κ]).get i ^ m i) ^ 2 = 1 →
-      m ⟨bs.length, by simp⟩ = 0 := by
-  intro m hm
-  unfold outSpanAt at hpt
-  split at hpt
-  · cases hpt
-  rename_i qs hqs
-  split_ifs at hpt with hz
-  split at hpt
-  · cases hpt
-  rename_i vs hvs
-  obtain ⟨hl, hev⟩ := mapM_some _ (bs ++ [κ]) qs hqs
-  have hq0 : ∀ q ∈ qs, q ≠ 0 := fun q hq h0 => hz (List.any_eq_true.mpr ⟨q, hq, by simp [h0]⟩)
-  -- the point's specialization of the fraction field
-  obtain ⟨P, hP⟩ := exists_evalSpec (R := MvPolynomial (Fin (k + J + 1)) ℤ) (Fr := FQpair.Fk (k + J))
-    (evPt pt)
-  have hval : ∀ i : Fin (bs ++ [κ]).length, FQ.toFrac ((bs ++ [κ]).get i) ∈ P.A ∧
-      F P (FQ.toFrac ((bs ++ [κ]).get i)) = qs.get (Fin.cast hl.symm i) :=
-    fun i => evalAt_spec rep pt FQ.toFrac (fun r => rfl) P hP (hev i)
-  -- the relation survives: `(Π qᵢ^{mᵢ})² = 1`
-  have hrelq : (∏ i : Fin (bs ++ [κ]).length, qs.get (Fin.cast hl.symm i) ^ m i) ^ 2 = 1 := by
-    have hzp : ∀ i : Fin (bs ++ [κ]).length, FQ.toFrac ((bs ++ [κ]).get i) ^ m i ∈ P.A ∧
-        F P (FQ.toFrac ((bs ++ [κ]).get i) ^ m i) = qs.get (Fin.cast hl.symm i) ^ m i := fun i => by
-      obtain ⟨h1, h2⟩ := hval i
-      obtain ⟨h3, h4⟩ := zpow_mem h1 (m i) (fun _ => by rw [h2]; exact hq0 _ (List.get_mem _ _))
-      exact ⟨h3, by rw [h4, h2]⟩
-    obtain ⟨hpA, hpF⟩ := prod_mem (P := P) (fun i => (hzp i).1)
-    have e1 : (∏ i, FQ.toFrac ((bs ++ [κ]).get i) ^ m i) ^ 2 = 1 := by
-      have := congrArg FQ.toFracHom hm
-      rw [map_one, map_pow, map_prod] at this
-      have h' : ∀ i, FQ.toFracHom ((bs ++ [κ]).get i ^ m i) = FQ.toFrac ((bs ++ [κ]).get i) ^ m i :=
-        fun i => FQ.toFrac_zpow _ _
-      simp only [h'] at this
-      exact this
-    have e2 := congrArg (F P) e1
-    rw [(LocalSpecF.pow_mem hpA 2).2, hpF, F_one, Finset.prod_congr rfl (fun i _ => (hzp i).2)] at e2
-    exact e2
-  -- absolute values, then the coprime base
-  have habs : ∏ i : Fin (bs ++ [κ]).length, |qs.get (Fin.cast hl.symm i)| ^ m i = 1 := by
-    have h1 : |∏ i : Fin (bs ++ [κ]).length, qs.get (Fin.cast hl.symm i) ^ m i| ^ 2 = 1 := by
-      rw [sq_abs]; exact hrelq
-    rw [pow_eq_one_iff_of_nonneg (abs_nonneg _) two_ne_zero, Finset.abs_prod] at h1
-    simpa [abs_zpow] using h1
-  obtain ⟨ps, hcop, hgt, E, hE, hvsEq⟩ := expVecs_spec hvs
-  have hpos : ∀ j : Fin ps.length, ((ps.get j : ℕ) : ℚ) ≠ 0 := fun j => by
-    have := hgt (ps.get j) (List.get_mem ps j); exact_mod_cast (by omega : ps.get j ≠ 0)
-  have hsum0 : ∀ (a : ℚ) (ha : a ≠ 0) (c : Fin (bs ++ [κ]).length → ℤ),
-      ∏ i, a ^ c i = a ^ (∑ i, c i) := by
-    intro a ha c
-    induction (Finset.univ : Finset (Fin (bs ++ [κ]).length)) using Finset.induction_on with
-    | empty => simp
-    | insert i t hi ih => rw [Finset.prod_insert hi, Finset.sum_insert hi, ih, zpow_add₀ ha]
-  set c : Fin ps.length → ℤ := fun j => ∑ i : Fin (bs ++ [κ]).length, E (qs.get (Fin.cast hl.symm i)) j * m i
-  have hc : c = 0 := by
-    refine coprime_zpow_eq_one hcop hgt c ?_
-    rw [← habs]
-    simp_rw [fun i : Fin (bs ++ [κ]).length => hE _ (List.get_mem qs (Fin.cast hl.symm i)), ← Finset.prod_zpow,
-      ← zpow_mul]
-    rw [Finset.prod_comm]
-    exact Finset.prod_congr rfl fun j _ => (hsum0 _ (hpos j) _).symm
-  -- the vectors' combination vanishes
-  have hlv : vs.length = (bs ++ [κ]).length := by rw [hvsEq, List.length_map, hl]
-  have hget : ∀ i : Fin vs.length, vs.get i = ∑ j : Fin ps.length,
-      LvlK.cst 0 ((E (qs.get (Fin.cast (hlv.trans hl.symm) i)) j : ℤ) : ℚ) * LvlK.x 0 ^ (j : ℕ) := by
-    intro i
-    simp only [List.get_eq_getElem]
-    rw [List.getElem_of_eq hvsEq, List.getElem_map]
-    rfl
-  have hcomb : ∑ i : Fin vs.length, ((m (Fin.cast hlv i) : ℚ) : LvlK ℚ 0) * vs.get i = 0 := by
-    simp_rw [hget, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun j _ => ?_
-    simp_rw [← mul_assoc]
-    rw [← Finset.sum_mul]
-    have hcj := congrFun hc j
-    simp only [c, Pi.zero_apply] at hcj
-    have : ∑ i : Fin vs.length, ((m (Fin.cast hlv i) : ℚ) : LvlK ℚ 0) *
-        LvlK.cst 0 ((E (qs.get (Fin.cast (hlv.trans hl.symm) i)) j : ℤ) : ℚ) =
-        LvlK.cst 0 ((∑ i : Fin (bs ++ [κ]).length, E (qs.get (Fin.cast hl.symm i)) j * m i : ℤ) : ℚ) := by
-      rw [← Fin.sum_congr' _ hlv]
-      push_cast
-      rw [map_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [map_mul, show Fin.cast (hlv.trans hl.symm) i = Fin.cast hl.symm (Fin.cast hlv i) from
-        Fin.ext rfl, map_intCast, map_intCast]
-      ring
-    rw [this, hcj]; simp
-  -- the last vector is outside the span of the earlier ones
-  have hn : vs.length = bs.length + 1 := by rw [hlv]; simp
-  have hlt : (vs.take bs.length).length = bs.length := by simp only [List.length_take]; omega
-  have hz := last_zero_of_not_span bs.length (fun i => vs.get (Fin.cast hn.symm i)) (fun r hr => by
-    rw [Option.isNone_iff_eq_none] at hpt
-    apply (Risch.S2.spanQS_spec _ _).2 hpt (fun j => r (Fin.cast hlt j))
-    rw [List.getD_eq_getElem _ _ (by omega)]
-    show _ = vs.get (Fin.cast hn.symm (Fin.last bs.length))
-    rw [← hr, combQK, ← Fin.sum_congr' _ hlt.symm]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    simp only [List.get_eq_getElem, List.getElem_take]
-    rfl)
-    (fun i => (m (Fin.cast (hn.symm.trans hlv) i) : ℚ)) (by
-      rw [← hcomb, ← Fin.sum_congr' _ hn.symm]
-      rfl)
-  have he : (Fin.cast (hn.symm.trans hlv) (Fin.last bs.length)) = ⟨bs.length, by simp⟩ := Fin.ext rfl
-  rw [he] at hz
-  exact_mod_cast hz
-
-/-- **(v3.3, R-2; proved) Induction over prefixes**: if in every relation among `bs`'s first `i + 1`
-entries the `i`-th exponent is `0`, for every `i`, then `bs` is multiplicatively independent modulo
-`±1`. -/
-theorem indep_of_prefixes {K : Type*} [Field K] (bs : List K)
-    (h : ∀ i (hi : i < bs.length), ∀ m : Fin (bs.take i ++ [bs.getD i 0]).length → ℤ,
-      (∏ j, (bs.take i ++ [bs.getD i 0]).get j ^ m j) ^ 2 = 1 → m ⟨i, by simp; omega⟩ = 0) :
-    ∀ m : Fin bs.length → ℤ, (∏ j, bs.get j ^ m j) ^ 2 = 1 → m = 0 := by
-  intro m hm
-  let M : ℕ → ℤ := fun j => if hj : j < bs.length then m ⟨j, hj⟩ else 0
-  let f : ℕ → K := fun j => bs.getD j 0 ^ M j
-  have hprod : ∏ j : Fin bs.length, bs.get j ^ m j = ∏ j ∈ Finset.range bs.length, f j := by
-    rw [← Fin.prod_univ_eq_prod_range]
-    refine Finset.prod_congr rfl fun j _ => ?_
-    simp only [f, M, j.isLt]
-    rw [List.getD_eq_getElem _ _ j.isLt]
-    rfl
-  have key : ∀ t, ∀ i (hi : i < bs.length), bs.length - 1 - i < t → m ⟨i, hi⟩ = 0 := by
-    intro t
-    induction t with
-    | zero => intro i hi h0; omega
-    | succ t ih =>
-      intro i hi hit
-      have hup : ∀ j, i < j → (hjn : j < bs.length) → M j = 0 := fun j hij hjn => by
-        simp only [M, hjn]; exact ih j hjn (by omega)
-      have hlen : (bs.take i ++ [bs.getD i 0]).length = i + 1 := by simp; omega
-      have hget : ∀ j : Fin (bs.take i ++ [bs.getD i 0]).length,
-          (bs.take i ++ [bs.getD i 0]).get j = bs.getD j 0 := by
-        intro j
-        have hj : (j : ℕ) < i + 1 := by have := j.isLt; omega
-        rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | hj
-        · rw [List.get_eq_getElem, List.getElem_append_left (by simp; omega), List.getElem_take]
-          exact (List.getD_eq_getElem _ _ (by omega)).symm
-        · simp [hj, show (bs.take i).length = i by simp; omega]
-      have hsub : Finset.range (i + 1) ⊆ Finset.range bs.length := fun x hx =>
-        Finset.mem_range.mpr (lt_of_lt_of_le (Finset.mem_range.mp hx) (by omega))
-      have hrel := h i hi (fun j => M j) (by
-        have e : ∏ j : Fin (bs.take i ++ [bs.getD i 0]).length,
-            (bs.take i ++ [bs.getD i 0]).get j ^ M j = ∏ j ∈ Finset.range (i + 1), f j := by
-          rw [← Fin.prod_univ_eq_prod_range, ← Fin.prod_congr' _ hlen.symm]
-          refine Finset.prod_congr rfl fun j _ => ?_
-          rw [hget]; rfl
-        rw [e, Finset.prod_subset hsub, ← hprod]
-        · exact hm
-        · intro j hj hj'
-          simp only [Finset.mem_range] at hj hj'
-          simp [f, hup j (by omega) hj])
-      simpa [M, hi] using hrel
-  funext i
-  exact key bs.length i i.isLt (by omega)
-
-end Risch.TB
+-- The `Risch.TB` block (`export FQOps (outSpanAt)`, `last_zero_of_not_span`, C-S9a′ `outSpanAt_sound`, `indep_of_prefixes`): moved verbatim to `Risch/S2b/PointSound.lean` (S2b-C2).
 
 /-! # ADR 0051 v3, Part C: the front end over the tower builder's interface, route (a), the
 headline on its re-derived scope (the lead's split, 2026-11-30) -/
@@ -937,47 +500,11 @@ variable {k : ℕ}
 
 -- C-D9–C-D12, C-D16 (section `Rel`: `spMentions`, `freeOfVar`, `denFreeOfVar`, `towerFreeOfVar`, `RelCert`, `RelCert.beta`, `RelCert.check`, `SplitCert`, `denCoeffs`, `SplitCert.check`, `natRootExact`, `isPowQ`, `irrCheck`, `RelProp`): moved verbatim to `Risch/S2b/Rel.lean` (S2b-R).
 
-/-- **C-D15 (v2; the spike's whole-number relations, found on CE2 under the merged builder: a
-witness certificate's ledger carries `log 1`).** The log entries whose value side is `1`: their
-symbols are `0` in every reading consistent with the ledger (C-S6). The run substitutes `σᵢ ↦ 0`
-before the witness and relation routes (executable substitution in `FQ(k+J)`: S2b-N). -/
-def zeroLogs {K : Type} [Field K] [DecidableEq K] (Lg : List (LedgerE K)) : List ℕ :=
-  Lg.filterMap fun e => match e with
-    | .logK i _ b false => if b = 1 then some i else none
-    | _ => none
+-- C-D15 `zeroLogs`, C-D15′ `ZeroRebuild`, `zrNone`: moved verbatim to `Risch/S2b/IntegrateE.lean` (S2b-C2).
 
-/-- **C-D15′ (v3, re-review "the two new findings": the hook in the run's body now). The zero-log
-rebuild** (untrusted, like `rel`): given the input and the symbols `zeroLogs` found (`E(c·σᵢ) = 1`,
-so `σᵢ = 0` by C-S6), propose a certificate for the **same input** in which those symbols are `0`
-(no `log 1` entry). The run re-checks it with ADR 0055's checker (`repOfC`) and uses it only if it
-passes and its ledger has no zero log entry, so soundness holds for any proposer (rule 9c). The
-headline's instance `zrDyn` is S2b-W's (the builder re-run with the substitution). -/
-abbrev ZeroRebuild (k : ℕ) :=
-  FQRep → (e₀ : ExprK (FQ k)) → List ℕ → Option (RepCertC (FQ k) (FQ (k + nEL e₀)))
+-- C-D17a `PtProp`, `ptNone`, the export of `zz`, `ptComp`, `ptEnum`, `decEntry`: moved verbatim to `Risch/S2b/IntegrateE.lean` (S2b-C2).
 
-/-- The rebuild that proposes nothing (the guards' stand-in: the run is then v2's on `log 1`). -/
-def zrNone : ZeroRebuild k := fun _ _ _ => none
-
-/-! ## C-D17 (v3.1, the lead's decision on the scope failure: option A, made complete) -/
-
-/-- **C-D17a. A point proposer** (untrusted, like `rel` and `zr`): given the log entries' arguments,
-propose rational points. The run re-checks every point with `outSpanAt` (v3.3), so soundness holds
-for any proposer (C-S9b; rule 9c). -/
-abbrev PtProp := FQRep → ∀ {m : ℕ}, List (FQ m) → List (ℕ → ℚ)
-
-/-- The proposer that proposes nothing (the run is then v3's: `ledgerFreeB` alone). -/
-def ptNone : PtProp := fun _ _ _ => []
-
-/-! **C-D17b, C-D17c (v3.4: moved to ADR 0055, `Risch/TB/Point.lean`).** The enumeration of integer
-points (`zz`, `ptComp`, `ptEnum`: amendment S's) and the per-entry stop condition `decEntry`
-(`outSpanAt` or `relAt`; amendment S′'s). One copy each, the library's. -/
-export Risch.TB.FQOps (zz ptComp ptEnum decEntry)
-
-/-- The search with fuel (the guards' instance): for each entry, the first of
-`ptEnum 0, …, ptEnum (F − 1)` that decides it against the entries before it. -/
-def ptFuel (F : ℕ) : PtProp := fun rep _ bs =>
-  (List.range bs.length).filterMap fun i =>
-    ((List.range F).find? fun n => decEntry rep (ptEnum n) (bs.take i) (bs.getD i 0)).map ptEnum
+-- C-D17 `ptFuel`: moved verbatim to `Risch/S2b/IntegrateE.lean` (S2b-C2).
 
 /-! **C-S9c (goal; S2b-P; v3.3, R-2: per entry; v3.4: stated in ADR 0055 amendment S′,
 `Risch/TB/PointExists.lean`, below `searchPt`, whose second stage is `Nat.find` over it).** The search
@@ -1002,53 +529,7 @@ noncomputable def ptDyn : PtProp := fun rep _ bs =>
       some (ptEnum (Nat.find (exists_decPt rep (bs.take i) (bs.getD i 0) h)))
     else none
 
-/-- **C-D17e (v3.3: per entry). Ledger freedom at given points**: `ledgerFreeB`'s two halves, with
-each log entry certified outside the span of the entries before it (`outSpanAt`) at some point of
-`pts`. Whole-list independence follows by induction over prefixes (`indep_of_prefixes`). -/
-def ledgerFreeAt (rep : FQRep) (k J : ℕ) (pts : List (ℕ → ℚ)) (L : List (LedgerE (FQ (k + J)))) :
-    Bool :=
-  let cf := cfFQ rep k J
-  let bs := L.filterMap fun e => match e with | .logK _ _ bb _ => some bb | _ => none
-  let as := L.map (·.a cf.σ)
-  (List.range bs.length).all (fun i => pts.any fun pt => outSpanAt rep pt (bs.take i) (bs.getD i 0)) &&
-    (List.range as.length).all fun i =>
-      let pre := as.take i
-      (spanQS (k := 0) (fun j : Fin pre.length => LvlK.cst 0 (pre.get j))
-        (LvlK.cst 0 (as.getD i 0))).isNone
-
-/-- **C-D17f. S2b's freedom check**: ADR 0055's, or the proposer's points. -/
-def freeE (rep : FQRep) (pp : PtProp) (k J : ℕ) (L : List (LedgerE (FQ (k + J)))) : Bool :=
-  ledgerFreeB (cfFQ rep k J) L || ledgerFreeAt rep k J (pp rep (logBs L)) L
-
-/-- **C-S9b (proved; v3.3: per entry). `ledgerFreeAt` is sound** for every representative and every
-point list (C-S9a′ for each entry, then `indep_of_prefixes`). -/
-theorem ledgerFreeAt_sound (rep : FQRep) (k J : ℕ) (pts : List (ℕ → ℚ))
-    (Lg : List (LedgerE (FQ (k + J)))) (h : ledgerFreeAt rep k J pts Lg = true) :
-    LedgerFree (symsFQ k J) Lg := by
-  unfold ledgerFreeAt at h
-  rw [Bool.and_eq_true] at h
-  obtain ⟨h1, h2⟩ := h
-  rw [List.all_eq_true] at h1 h2
-  refine ⟨?_, ?_⟩
-  · generalize hb : List.filterMap _ Lg = bs at h1
-    have hbs : logBs Lg = bs := by
-      rw [← hb]; unfold logBs; apply List.filterMap_congr; intro e _; cases e <;> rfl
-    rw [hbs]
-    refine Risch.TB.indep_of_prefixes bs fun i hi m hm => ?_
-    obtain ⟨pt, -, hpt⟩ := List.any_eq_true.mp (h1 i (List.mem_range.mpr hi))
-    have := Risch.TB.outSpanAt_sound rep k J pt _ _ hpt m hm
-    have he : (⟨(bs.take i).length, by simp⟩ : Fin (bs.take i ++ [bs.getD i 0]).length) =
-        ⟨i, by simp; omega⟩ := Fin.ext (by simp; omega)
-    rwa [he] at this
-  · exact qindep_of_spanQS_none _ fun i hi => h2 i (List.mem_range.mpr (by simpa using hi))
-
-/-- **C-S9b′ (proved). `freeE` is sound** for every representative and every proposer. -/
-theorem freeE_sound (rep : FQRep) (pp : PtProp) (k J : ℕ) (Lg : List (LedgerE (FQ (k + J))))
-    (h : freeE rep pp k J Lg = true) : LedgerFree (symsFQ k J) Lg := by
-  unfold freeE at h
-  rcases Bool.or_eq_true_iff.mp h with h | h
-  · exact ledgerFreeB_sound rep k J Lg h
-  · exact ledgerFreeAt_sound rep k J _ Lg h
+-- C-D17e `ledgerFreeAt`, C-D17f `freeE`, C-S9b `ledgerFreeAt_sound`, C-S9b′ `freeE_sound`: moved verbatim to `Risch/S2b/IntegrateE.lean` (S2b-C2).
 
 /-- **C-S9d (goal; S2b-P). The specialization lemma, completeness direction**: a ledger that is
 free (`LedgerFree`), with nonzero log arguments and checked representatives, is certified free
@@ -1080,115 +561,7 @@ theorem expLog_eq_one {L : Type v} [Field L] [Differential L] (S : ExpLog L) {a 
 
 -- C-D3 `symVar`: moved verbatim to `Risch/S2b/Rel.lean` (S2b-R).
 
-/-- **C-D3 (v3; v2 M-1, H-3; re-review N-1, N-2, the CE2 hook). S2b's run**, over its run
-parameters `P` (`RunParamsE.dyn` in the headline; stubs in the tests, M-1), a relation proposer
-`rel` and a zero-log rebuild `zr` (both untrusted), and `kummer` (route (a)'s `notFree` half;
-`false` refuses every non-free ledger). Consumes any `TowerBuilderFQ` through its interface.
-- ADR 0044's producer first (`viaP`); then the builder's checked certificate (`runCert`): a descent
-  gives `ranAbs`/`ranAbsW`, a certified-free ledger `ranGen`/`ranGenW`: **(v3.1)** certified by
-  `freeE`, ADR 0055's check or `outSpanAt` per entry at the proposer `pp`'s points (C-D17).
-- **(v3)** Otherwise, if the ledger has zero log entries (`log 1`, CE2), the rebuild `zr` is asked
-  for a certificate without them; a checked one with none is run the same way.
-- Otherwise the relation route (`relRoute`): a candidate is taken only if the relation, the
-  irreducibility certificate and the split pass, **the tower is free of `σ_j`** (N-1), and **the
-  ledger without `σ_j`'s entry is certified free** (N-2: the parts are run with the other symbols
-  generic, so their relations must be absent; `e6`, `e23`). **(S2b-C1, the lead 2026-12-03,
-  decision (a))** A certificate with a witness generator (`c.hasW`) is refused (`notFree`) by the
-  relation route until S2b-W: `ranRel`'s `Hyp` has no `WitExt`, and in scope (`S2bInR`) no witness
-  certificate reaches the route. -/
-def integrateE (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp) (zr : ZeroRebuild k) (pp : PtProp)
-    (kummer : Bool) (B : TowerBuilderFQ k) (rep : FQRep) (e₀ : ExprK (FQ k)) : ResultE rep e₀ :=
-  match buildS e₀ with
-  | some c =>
-    match h : repOfS e₀ c with
-    | .ok o => .viaP c o h (rischK₀E (P k) checkTowerS o.T o.top)
-    | .error _ => fromBuilder
-  | none => fromBuilder
-where
-  /-- The relation route on a checked certificate without a descent (C-D9–C-D11, C-D16). -/
-  relRoute (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
-      (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
-        (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hd : o.descent = none) : ResultE rep e₀ :=
-    let cf := cfFQ rep k (nEL e₀)
-    -- S2b-C1 (the lead, 2026-12-03, decision (a)): a witness certificate is refused here until S2b-W
-    if !kummer || c.hasW then .refused .notFree
-    else
-      let ok := fun (cand : RelCert × SplitCert (m := k + nEL e₀) o.n × (ℕ → ℚ)) =>
-        let rc := cand.1
-        let v := symVar k rc.j
-        let β := rc.beta cf.σ o.ledger
-        rc.check rep v cf.σ o.ledger && irrCheck rep cand.2.2 rc.p β &&
-          cand.2.1.check rep v rc.p (cf.σ.getD rc.j 0) β o.top &&
-          towerFreeOfVar rep v o.T &&
-          freeE rep pp k (nEL e₀) (o.ledger.filter fun ent => ent.idx ≠ rc.j)
-      match (rel cf.σ o.ledger o.top).find? ok with
-      | none => .refused .notFree
-      | some (rc, sc, _) =>
-        .ranRel c o h hd rc sc (sc.fs.map fun fi =>
-          ⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩)
-  /-- A checked certificate, run; `onNotFree` is called without a descent and a free ledger.
-  **(S2b-C2, the lead 2026-12-03, decision (1))** A certificate with a witness generator
-  (`c.hasW`) is refused (`notFree`) until S2b-W, which realizes `WitExt`; `S2bInR` excludes every
-  input producing one, so no completeness in scope is lost. The `ranAbsW`/`ranGenW` branches stay
-  for S2b-W. -/
-  runCert (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
-      (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
-        (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o)
-      (onNotFree : o.descent = none → ResultE rep e₀) : ResultE rep e₀ :=
-    -- S2b-C2 (the lead, 2026-12-03, decision (1)): a witness certificate is refused until S2b-W
-    if c.hasW then .refused .notFree else
-    match hd : o.descent with
-    | some (T₀, top₀) =>
-      let r := rischK₀E (P k) checkTowerS T₀ top₀
-      if c.hasW then .ranAbsW c o h T₀ top₀ hd r else .ranAbs c o h T₀ top₀ hd r
-    | none =>
-      if freeE rep pp k (nEL e₀) o.ledger then
-        let r := rischK₀E (P (k + nEL e₀)) checkTowerS o.T o.top
-        if c.hasW then .ranGenW c o h hd r else .ranGen c o h hd r
-      else onNotFree hd
-  fromBuilder : ResultE rep e₀ :=
-    let cf := cfFQ rep k (nEL e₀)
-    match B.build rep e₀ with
-    | .error w => .refused (.builder w)
-    | .ok c =>
-      match h : repOfC cf.ι (nEL e₀) cf.σ (e₀.mapC cf.ι) c with
-      | .error m => .refused (.unchecked m)
-      | .ok o =>
-        runCert c o h fun hd =>
-          -- (v3) the zero-log hook (C-D15′): only where the certificate would otherwise end in
-          -- the relation route, so every other answer is unchanged (conservativity, N-7)
-          match zeroLogs o.ledger, zr rep e₀ (zeroLogs o.ledger) with
-          | _ :: _, some c' =>
-            match h' : repOfC cf.ι (nEL e₀) cf.σ (e₀.mapC cf.ι) c' with
-            | .ok o' =>
-              if (zeroLogs o'.ledger).isEmpty then runCert c' o' h' (relRoute c' o' h')
-              else relRoute c o h hd
-            | .error _ => relRoute c o h hd
-          | _, _ => relRoute c o h hd
-
-/-- **(S2b-C1, the lead 2026-12-03, decision (a)) Guard: the relation route refuses a witness
-certificate** (`c.hasW`), whatever the proposer, so `ranRel`'s answers come only from certificates
-without witness generators (C-S7's `ranRel` branch, `ranRel_notElementary_sound`'s `hW`). -/
-theorem relRoute_hasW (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp)
-    (pp : PtProp) (kummer : Bool) (rep : FQRep) (e₀ : ExprK (FQ k))
-    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
-    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
-      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hd : o.descent = none) (hW : c.hasW = true) :
-    integrateE.relRoute (P := P) (rel := rel) (pp := pp) (kummer := kummer) (rep := rep) (e₀ := e₀)
-      c o h hd = ResultE.refused .notFree := by
-  simp [integrateE.relRoute, hW]
-
-/-- **(S2b-C2, the lead 2026-12-03, decision (1)) Guard: `runCert` refuses a witness certificate**
-(`c.hasW`), whatever the parameters and `onNotFree`, so no `ranAbsW`/`ranGenW` answer is given until
-S2b-W. -/
-theorem runCert_hasW (P : (m : ℕ) → RunParamsE (FQ m)) (pp : PtProp) (rep : FQRep) (e₀ : ExprK (FQ k))
-    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
-    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
-      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o)
-    (onNotFree : o.descent = none → ResultE rep e₀) (hW : c.hasW = true) :
-    integrateE.runCert (P := P) (pp := pp) (rep := rep) (e₀ := e₀) c o h onNotFree =
-      ResultE.refused .notFree := by
-  simp [integrateE.runCert, hW]
+-- C-D3 `integrateE` (with `relRoute`'s and `runCert`'s `c.hasW` refusals), the guards `relRoute_hasW`, `runCert_hasW`: moved verbatim to `Risch/S2b/IntegrateE.lean` (S2b-C2).
 
 /-! ## C-D4 (v2): meaning, hypotheses (C-S1's fix), decided -/
 
@@ -1206,24 +579,14 @@ def ResultE.Decided {rep : FQRep} {e₀ : ExprK (FQ k)} : ResultE rep e₀ → P
     parts.any (fun pr => match pr.2 with | .notElementary => true | _ => false) = true
   | .refused _ => False
 
-/-- **C-D6. S2b's class** (R1; decision 4: `sfIn` only). v3's headline scope is `S2bInR`. -/
-def S2bIn (e₀ : ExprK (FQ k)) : Prop := InTransClass e₀ ∧ sfIn e₀ = true
+-- C-D6 `S2bIn`: moved verbatim to `Risch/S2b/IntegrateE.lean` (S2b-C2).
 
 /-- **C-D7.** -/
 def RefuseE.Meaning (S : ExprK (FQ k) → Prop) (e₀ : ExprK (FQ k)) : RefuseE → Prop
   | .builder w => w.Meaning e₀
   | _ => ¬ (ValidC e₀ ∧ S e₀)
 
-open Risch.Analytic in
-/-- **C-D8a (v3, re-review N-6). Soundness of a run on every input** (ADR 0052's A-D6 `sound`): in
-every structure where `e₀` is defined, an answer's hypothesis gives its claim. -/
-def ExpSound {rep : FQRep} (run : (e₀ : ExprK (FQ k)) → ResultE rep e₀) : Prop :=
-  ∀ (e₀ : ExprK (FQ k)) (C L : Type) [Field C] [IsAlgClosed C] [CharZero C] [Field L]
-    [Differential L] [Algebra C L] (κ : FQ k →+* C), (∀ c : C, (algebraMap C L c)′ = 0) →
-    (∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) → ∀ (S : ExpLog L) (X : L), X′ = 1 →
-    IntermediateField.adjoin C
-      (insert X {y | ∃ s ∈ e₀.subterms, y = s.eval ((algebraMap C L).comp κ) S X}) = ⊤ →
-    e₀.Defined ((algebraMap C L).comp κ) S X → (run e₀).Hyp κ S → (run e₀).Holds κ S X
+-- C-D8a `ExpSound`: moved verbatim to `Risch/S2b/IntegrateE.lean` (S2b-C2).
 
 /-- **C-D8 (v3). ADR 0052's `CompleteOn` (A-D6) for exp towers over `FQ k`.** No
 `refused_of_invalid` field (decision 3, the lead). `sound` is on every input (`ExpSound`). -/
