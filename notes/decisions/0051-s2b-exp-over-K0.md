@@ -2644,7 +2644,7 @@ S′ is built at about 265 lines besides the moved ones, at the top of its estim
 | **an input with a radical relation in the scope (`eD`, N-3)** | `S2bInR`, `integrateE_completeOn` |
 | **a conditional answer's hypothesis is unsatisfiable (`e6`, N-2b)** | `hyp_nonvacuous` |
 | a forged relation or split | `relCert_sound`, `kummer_elem_iff`, `integrateE_sound` |
-| an absolute log entry in a relation (N-5) | `relCert_sound` |
+| an absolute log entry in a relation (N-5) | `relCert_sound` (proved in `Risch/S2b/RelSound.lean`, S2b-R; no longer in the draft), `integrateE_sound` (C-S7, whose relation-route branch consumes it) |
 | `κ'` reads another branch than `e₀.eval` (N-4) | `integrateE_sound`, `ResultE.Hyp` (its relation case ties κ′ to the values off σⱼ), `LedgerInAψ` |
 | an input defined formally but nowhere in `cS r` | `integrateE_completeOn` (decision 3) |
 | a kind change at `ℚ` (rule 14) | `rischK₀E_ofQ` |
@@ -5019,3 +5019,16 @@ The heartbeat-timeout control is dropped, as recorded in the S2b-R build note's 
 | **S2b-C2** | the `integral` halves through `κ'` (`ranGen`, `ranGenW`, `ranRel`; the parts' certificates map under the homomorphism `κ'`), C-S1 on `viaP`, `ranAbs`, `ranAbsW`, C-S8 extended (non-vacuity for `integral` answers), C-S3, C-S3b, C-S7's assembly, C-S2 (the headline on `S2bInR`), ADR 0052 R2(b)'s guards | the rest of C's ~725 | 1,500–3,500 | ~1,200 | 3,500 |
 
 The total is 2,950–6,650 new lines, against v3.5's 1,700–3,750 (trigger 3,025). The rise comes from the `notElementary` chain, which v3.5 counted inside C-S7's +440–1,000. Option 3 keeps C2 near v3.5's size, because `κ'` makes the `integral` transfer a homomorphism argument. C1 goes first, since C2's C-S7 assembles C1's branch.
+
+### The lead's sign-off of the S2b-C texts and split (2026-12-03), verbatim
+
+> Signed off: C-D4 ResultE.Hyp (κ′ for every ranGen/ranGenW/ranRel
+> answer), C-S1 hyp_real (viaP, ranAbs, ranAbsW only), C-S8
+> hyp_nonvacuous (extended to every ranGen/ranGenW/ranRel answer), M19
+> re-attributed to hyp_nonvacuous; the split C1 (1,450–3,150; checkpoint
+> ~1,100, trigger 3,150) then C2 (1,500–3,500; ~1,200 / 3,500). Fix the
+> N-5 failure-site row to name relCert_sound in Risch/. Reserve the
+> follow-up ADR (the generic-to-special transfer theorem) on main. Start
+> C1 after the queued gates.
+
+**The N-5 row, fixed.** It now names `relCert_sound` with its place in `Risch/` (`Risch/S2b/RelSound.lean`), together with the draft theorem that consumes it, `integrateE_sound`. The checker's rule 1 still needs one theorem declared in the draft. The command was `check_failure_sites.py … --section "v3.11 The lead's decisions on the v3.3 re-review" --draft notes/decisions/0051-draft/v3.4/Draft.lean --root <amendSp's Risch with S2b-R's files>`, and it reported "failure-site check passed (39 rows, …)", rc=0.
