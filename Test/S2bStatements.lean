@@ -1,3 +1,6 @@
+import Risch.S2b.K1.OfQKind
+import Risch.S2b.K1.TargetOfQ
+import Risch.S2b.K1.NotC1
 import Risch.S2b.DynK
 import Risch.S2b.K1.Joint
 import Risch.S2b.K1.Total
@@ -936,7 +939,9 @@ E1b-S1 `b1TargetK_none`, E1b-S5 `nthRootCK_complete`, E1b-S6 `b1CoreK_correct`, 
 repository), E1b-T-S1 `drvsK_total_k0`, E1b-T-S2 `runXE_dynOrc_int_or_no`
 (`notes/decisions/0051-draft/e1b/SignedT2.lean`); stage E1b-T3's amended B-D8a/b/d and B-D8
 (`liNonLogK`, `liDyn`, `rdeDynK`, `RunParamsE.dyn`, pinned from the repository), E1b-K-S2 `b1AtK_k0log`,
-B-S7 `RunParamsE.dyn_total` and `dyn_total_FQ` (`notes/decisions/0051-draft/e1b/SignedT3.lean`). -/
+B-S7 `RunParamsE.dyn_total` and `dyn_total_FQ` (`notes/decisions/0051-draft/e1b/SignedT3.lean`); stage
+E1b-i′'s E1b-S3 `b1TargetK_ofQ` and `isK₀LogForm_not_c1` (`notes/decisions/0051-draft/e1b/SignedI1.lean`); stage E1b-ii′'s `LIKind`, `liKind` (pinned from the
+repository), B-S5d `liNonLogK_ofQ` and B-S5e `rdeDynK_ofQ` (`notes/decisions/0051-draft/e1b/SignedII.lean`). -/
 
 section D_IsK₀LogForm_C
 variable {K₀ : Type*} [Field K₀] {k : Type*} [Field k] [Differential k]
@@ -1289,6 +1294,25 @@ def RunParamsE_dyn_C (F : RootFinder K₀) : RunParamsE K₀ where
 example : @S2bStatements.RunParamsE_dyn_C = @Risch.S2b.E1b.RunParamsE.dyn := rfl
 end D_RunParamsE_dyn_C
 
+section D_LIKind_C
+open Risch.S2b.E1b
+inductive LIKind_C where
+  | sol
+  | no
+  | fail
+  deriving DecidableEq
+#same_inductive S2bStatements.LIKind_C Risch.S2b.E1b.LIKind
+end D_LIKind_C
+
+section D_liKind_C
+open Risch.S2b.E1b
+def liKind_C {k : Type*} : LIAnswer k → LIKind
+  | .sol .. => .sol
+  | .no => .no
+  | .fail => .fail
+example : @S2bStatements.liKind_C = @Risch.S2b.E1b.liKind := rfl
+end D_liKind_C
+
 section T_drvsK_k0log
 open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
 variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
@@ -1469,5 +1493,70 @@ theorem RunParamsE.dyn_total_FQ {k : ℕ} (rep : Risch.TB.FQRep)
 example : type_of% @S2bStatements.RunParamsE.dyn_total_FQ = type_of% @_root_.Risch.S2b.E1b.RunParamsE.dyn_total_FQ := rfl
 #same_binders S2bStatements.RunParamsE.dyn_total_FQ Risch.S2b.E1b.RunParamsE.dyn_total_FQ
 end T_RunParamsE_dyn_total_FQ
+
+section T_b1TargetK_ofQ
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+theorem b1TargetK_ofQ {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (η α : Lvl j)
+    (hηr : letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
+    (cη : TowerIntegralCert T η) (cα : TowerIntegralCert T α)
+    (hcη : checkTowerIntegral T η cη = true) (hcα : checkTowerIntegral T α cα = true)
+    (hrη : cη.roots = []) (hrα : cα.roots = []) :
+    (b1TargetK (K₀ := ℚ) T cη.toK cα.toK).isNone = (Risch.B1.b1Target T cη cα).isNone ∧
+      ((b1TargetK (K₀ := ℚ) T cη.toK cα.toK).map (·.1)) = ((Risch.B1.b1Target T cη cα).map (·.1)) :=
+  by
+  first | (apply _root_.Risch.S2b.E1b.b1TargetK_ofQ <;> assumption) | exact _root_.Risch.S2b.E1b.b1TargetK_ofQ
+example : type_of% @S2bStatements.b1TargetK_ofQ = type_of% @_root_.Risch.S2b.E1b.b1TargetK_ofQ := rfl
+#same_binders S2bStatements.b1TargetK_ofQ Risch.S2b.E1b.b1TargetK_ofQ
+end T_b1TargetK_ofQ
+
+section T_isK₀LogForm_not_c1
+open Risch.FF Risch.QLog Polynomial
+open scoped Risch
+theorem isK₀LogForm_not_c1 [Differential (FQ 1)] [Fact (∀ c : FQ 1, c′ = 0)] :
+    ¬ IsK₀LogForm ((algebraMap (FQ 1) (RatFunc (FQ 1))).comp (Risch.TB.liftHom 0 1))
+      (algebraMap (FQ 1) (RatFunc (FQ 1)) (FQ.fvar 1 1) / RatFunc.X) :=
+  by
+  first | (apply _root_.Risch.S2b.isK₀LogForm_not_c1 <;> assumption) | exact _root_.Risch.S2b.isK₀LogForm_not_c1
+example : type_of% @S2bStatements.isK₀LogForm_not_c1 = type_of% @_root_.Risch.S2b.isK₀LogForm_not_c1 := rfl
+#same_binders S2bStatements.isK₀LogForm_not_c1 Risch.S2b.isK₀LogForm_not_c1
+end T_isK₀LogForm_not_c1
+
+section T_liNonLogK_ofQ
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+theorem liNonLogK_ofQ
+    (hS : ∀ orc : ElemOracleFamK ℚ, OracleCorrectAllK orc →
+      (RunParamsE.dynOrc rootFinderQ orc).SoundE.{0} checkTowerS)
+    {n : ℕ} (T : Tower n) (hreg : IsRegularTower T)
+    (hT : Risch.PF.logTowerB T = false) (lc w : Lvl n) (a : LIAnswer (Lvl n))
+    (h : (Risch.P11b.drvs Risch.B1.b1Fam T).li lc w = some (a, [])) :
+    liKind (liNonLogK (K₀ := ℚ) rootFinderQ T lc w) = liKind a :=
+  by
+  first | (apply _root_.Risch.S2b.E1b.liNonLogK_ofQ <;> assumption) | exact _root_.Risch.S2b.E1b.liNonLogK_ofQ
+example : type_of% @S2bStatements.liNonLogK_ofQ = type_of% @_root_.Risch.S2b.E1b.liNonLogK_ofQ := rfl
+#same_binders S2bStatements.liNonLogK_ofQ Risch.S2b.E1b.liNonLogK_ofQ
+end T_liNonLogK_ofQ
+
+section T_rdeDynK_ofQ
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+theorem rdeDynK_ofQ
+    (hS : ∀ orc : ElemOracleFamK ℚ, OracleCorrectAllK orc →
+      (RunParamsE.dynOrc rootFinderQ orc).SoundE.{0} checkTowerS)
+    {n : ℕ} (T : Tower n) (b g : Lvl n) (hreg : IsRegularTower (T.snoc (.exp b)))
+    (i : ℤ) (hi : i ≠ 0) :
+    (∀ y, Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.b1Fam T).param ((i : Lvl n) * T.D b) g =
+        .sol y → rdeDynK (K₀ := ℚ) rootFinderQ T b ((i : Lvl n) * T.D b) g = .sol y) ∧
+    (Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.b1Fam T).param ((i : Lvl n) * T.D b) g =
+        .no → rdeDynK (K₀ := ℚ) rootFinderQ T b ((i : Lvl n) * T.D b) g = .no) :=
+  by
+  first | (apply _root_.Risch.S2b.E1b.rdeDynK_ofQ <;> assumption) | exact _root_.Risch.S2b.E1b.rdeDynK_ofQ
+example : type_of% @S2bStatements.rdeDynK_ofQ = type_of% @_root_.Risch.S2b.E1b.rdeDynK_ofQ := rfl
+#same_binders S2bStatements.rdeDynK_ofQ Risch.S2b.E1b.rdeDynK_ofQ
+end T_rdeDynK_ofQ
 
 end S2bStatements

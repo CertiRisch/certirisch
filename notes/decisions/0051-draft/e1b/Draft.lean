@@ -10,11 +10,13 @@ import Risch.QLog.Basic
 import Risch.S2b.B1K
 import Risch.S2b.K1.B1Spec
 import Risch.S2b.K1.Target
+import Risch.S2b.K1.TargetOfQ
 import Risch.S2b.K1.Drv
 import Risch.S2b.K1.B1Correct
 import Risch.S2b.K1.Total
 import Risch.S2b.K1.Joint
 import Risch.S2b.DynK
+import Risch.S2b.K1.OfQKind
 
 /-!
 # ADR 0051 (S2b), stage S2b-E1b-i: draft Lean texts for the lead's sign-off (2026-12-02)
@@ -121,17 +123,7 @@ attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
 
 -- E1b-S2 `b1TargetK_some`: proved in `Risch/S2b/K1/Target.lean`
 
-/-- **E1b-S3. `b1TargetK`'s pin at `ℚ`, under uniqueness:** on a regular `ℚ` tower, at an `η` that is
-not a log-derivative radical, with root-sum-free certificates, `b1TargetK` and today's `b1Target`
-agree on the exponent `m`, and both answer `none` together. -/
-theorem b1TargetK_ofQ {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (η α : Lvl j)
-    (hηr : letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
-    (cη : TowerIntegralCert T η) (cα : TowerIntegralCert T α)
-    (hcη : checkTowerIntegral T η cη = true) (hcα : checkTowerIntegral T α cα = true)
-    (hrη : cη.roots = []) (hrα : cα.roots = []) :
-    (b1TargetK (K₀ := ℚ) T cη.toK cα.toK).isNone = (Risch.B1.b1Target T cη cα).isNone ∧
-      ((b1TargetK (K₀ := ℚ) T cη.toK cα.toK).map (·.1)) = ((Risch.B1.b1Target T cη cα).map (·.1)) := by
-  sorry
+-- E1b-S3 `b1TargetK_ofQ`: proved in `Risch/S2b/K1/TargetOfQ.lean` (E1b-i′)
 
 -- E1b-S4 `nthRootCK_sound`: proved in `Risch/S2b/K1/B1Spec.lean` (decision (a), moved to E1b-K)
 
@@ -141,39 +133,11 @@ theorem b1TargetK_ofQ {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (η α :
 
 -- b1FamK_correct: proved in `Risch/S2b/K1/B1Correct.lean` (E1b-K2)
 
-/-- **E1b-D13 (review L-1). The kind of a limited-integration answer.** -/
-inductive LIKind where
-  | sol
-  | no
-  | fail
-  deriving DecidableEq
+-- E1b-D13 `LIKind`, `liKind`: moved verbatim to `Risch/S2b/K1/OfQKind.lean` (E1b-ii′).
 
-/-- The kind of an `LIAnswer`. -/
-def liKind {k : Type*} : LIAnswer k → LIKind
-  | .sol .. => .sol
-  | .no => .no
-  | .fail => .fail
+-- B-S5d `liNonLogK_ofQ`: moved verbatim to `Risch/S2b/K1/OfQKind.lean`, proved (E1b-ii′).
 
-/-- **B-S5d (weakened, decision 3; Q-E1b-1 (a)). `liNonLogK`'s pin at `ℚ` by kind**, on regular
-non-log towers: wherever today's drivers **with B1 alone** (`drvs b1Fam`, not `combFam`, whose
-`expFam` may decide where B1 does not) answer without a cited question, `liNonLogK` (with `ℚ`'s
-finder) answers the same kind (`sol`, `no` or `fail`). -/
-theorem liNonLogK_ofQ {n : ℕ} (T : Tower n) (hreg : IsRegularTower T)
-    (hT : Risch.PF.logTowerB T = false) (lc w : Lvl n) (a : LIAnswer (Lvl n))
-    (h : (Risch.P11b.drvs Risch.B1.b1Fam T).li lc w = some (a, [])) :
-    liKind (liNonLogK (K₀ := ℚ) rootFinderQ T lc w) = liKind a := by
-  sorry
-
-/-- **B-S5e (amended: decision 2, with `ℚ`'s finder; review M-2, against today's drivers with B1
-alone, `drvs b1Fam`; review L-2, the exp step `T.snoc (.exp b)` regular, as the call).** Text and body in E1b-i; its proof needs K1
-over `K₀` at `ℚ` (`rdeDynK` decides where today's does) and lands in E1b-ii (Q-E1b-2). -/
-theorem rdeDynK_ofQ {n : ℕ} (T : Tower n) (b g : Lvl n) (hreg : IsRegularTower (T.snoc (.exp b)))
-    (i : ℤ) (hi : i ≠ 0) :
-    (∀ y, Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.b1Fam T).param ((i : Lvl n) * T.D b) g =
-        .sol y → rdeDynK (K₀ := ℚ) rootFinderQ T b ((i : Lvl n) * T.D b) g = .sol y) ∧
-    (Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.b1Fam T).param ((i : Lvl n) * T.D b) g =
-        .no → rdeDynK (K₀ := ℚ) rootFinderQ T b ((i : Lvl n) * T.D b) g = .no) := by
-  sorry
+-- B-S5e `rdeDynK_ofQ`: moved verbatim to `Risch/S2b/K1/OfQKind.lean`, proved (E1b-ii′).
 
 /-- **`dyn_agree` (restated, review M-3): for every finder**, `dyn` agrees with ADR 0044's `PD` on
 log towers (on a log tower `liDyn F` is `limitedIntegrateXK`). -/
