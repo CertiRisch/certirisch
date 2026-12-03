@@ -184,4 +184,38 @@ open Risch.QLog
 
 end T2
 
+
+/-! ## Part 6: E2 (statements for sign-off, 2026-12-03; the lead signed `dynOrc_sound` as a statement)
+
+`hS` is discharged once by `RunParamsE.dynOrc_sound` (universe-polymorphic): the run with a correct
+oracle is sound, for any finder. The weak normalizer's `r₀` lemma (N4; ADR 0051's signed text, moved
+here from the ADR) serves its soundness. -/
+
+section E2
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+
+/-- **E2-S1. The run with a correct oracle is sound** (any finder; discharges decision (a)'s `hS`
+at `.{0}`, and B-S6 through `combFamK`). -/
+theorem RunParamsE.dynOrc_sound (F : RootFinder K₀) (orc : ElemOracleFamK K₀)
+    (hc : OracleCorrectAllK orc) : (RunParamsE.dynOrc F orc).SoundE.{u} checkTowerS := by
+  sorry
+
+end E2
+
+section N4
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+
+/-- **N4 (signed in ADR 0051, B-S7's goals; moved here, 2026-12-03, for E2-c).** The weak normalizer's
+`r₀` has a nonzero constant term. -/
+theorem weakNormEvForGK_r0_eval_zero [FastResultant K] (ι : K₀ →+* K) (ops : ExpOps K₀ K)
+    (hlift : ops.liftP = CompPoly.CPolynomial.mapRingHom ι)
+    (hread : ∀ (R : Poly K) (r : Poly K₀), ops.readMonic R = some r →
+      ops.liftP r = CompPoly.CPolynomial.C R.leadingCoeff⁻¹ * R)
+    (tp : Poly K) (split : Poly K → SplitEvX K)
+    (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check tp d = true) (f : Frac K) :
+    (CompPoly.CPolynomial.toPoly (weakNormEvForGK ops tp split f).r₀).eval 0 ≠ 0 := by
+  sorry
+
+end N4
+
 end Risch.S2b.E1b

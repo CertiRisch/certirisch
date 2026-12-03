@@ -4627,3 +4627,47 @@ The read-only scoping report is copied verbatim in `notes/decisions/0051-draft/e
 - descent needs more than `IsRegularTowerK`;
 - `weakNormEvForGK_r0_eval_zero` is false as signed;
 - a `no` turns out sound only if every constant reads as a rational, which would be a soundness bug.
+
+### The lead's decisions on E2 (2026-12-03), verbatim
+
+> Signed off: dynOrc_sound (F, orc, hc : OracleCorrectAllK orc;
+> universe-polymorphic; discharges hS) as a statement, with rows: the
+> always-undecided oracle (non-vacuity, honest control), an incorrect
+> oracle answering a false no (hc needed), f = 0, the base level.
+> Approved stages and order: E2-0 (draft dynOrc_sound with its rows;
+> move weakNormEvForGK_r0_eval_zero into the draft and the statement
+> check), E2-a (200–350; checkpoint ~200, trigger 350), E2-c N4 (400–820;
+> ~400 / 820), E2-b (350–600; ~350 / 600), E2-d1 (760–1,280; ~760 /
+> 1,280), E2-d2 (640–1,010; ~640 / 1,010), E2-e (150–300; ~150 / 300).
+> Stop conditions as proposed: a field needing an unsigned hypothesis;
+> any proof needing the driver pin; an in-place generalization changing
+> a pinned or signed statement (fall back to a copy; stop if that passes
+> the trigger); descent needing more than regularity; the N4 lemma false
+> as signed; a no sound only if every constant reads as rational (a
+> soundness bug). Record in the v3.5 table; start E2-0.
+
+### v3.5 (amended, 2026-12-03): E2
+
+| order | stage | content | raw | checkpoint | trigger |
+|---|---|---|---|---|---|
+| 4-0 | **E2-0** | draft `dynOrc_sound` with its rows; N4's lemma into the draft and the statement check | 40–80 | — | — |
+| 4-a | **E2-a** | `stage_no` sibling, `stageE_no`, `dyn_agree`, the model statement layer | 200–350 | ~200 | **350** |
+| 4-c | **E2-c** | N4 (the signed `r₀` lemma, the weak normalizer's completeness, `wn_model_*`) | 400–820 | ~400 | **820** |
+| 4-b | **E2-b** | descent over `K₀`, OracleM over `K₀` | 350–600 | ~350 | **600** |
+| 4-d1 | **E2-d1** | base, `logDeriv3K`, prim level, the `liFromParamK`/`rdeFromParamK` specs | 760–1,280 | ~760 | **1,280** |
+| 4-d2 | **E2-d2** | exp front end, exp level, `paramExpLI`, the `drvsK_spec` induction | 640–1,010 | ~640 | **1,010** |
+| 4-e | **E2-e** | `dynOrc_sound`, B-S6 `dyn_sound`, statement checks, lemma-map row | 150–300 | ~150 | **300** |
+
+The stop conditions are as quoted above.
+
+### E2-0 (2026-12-03): done
+
+- **Draft Part 6:**
+  - `RunParamsE.dynOrc_sound (F) (orc) (hc : OracleCorrectAllK orc) : (dynOrc F orc).SoundE.{u} checkTowerS`, as signed (`sorry`);
+  - `weakNormEvForGK_r0_eval_zero`, the ADR's signed text verbatim, moved into the draft (`sorry`).
+- **Statement check:** the signed texts are also copied into `notes/decisions/0051-draft/e1b/SignedE2.lean`, which the generator will read. The check can pin only a declaration that exists in `Risch/`, so N4's pin lands with its proof in E2-c and `dynOrc_sound`'s in E2-e. Each comes for sign-off then.
+- **Rows** (`Tests.lean` § E2):
+  - **E2-1, non-vacuity:** `orcU_correct`, a theorem: the always-`undecided` oracle is correct.
+  - **E2-2, `hc` is needed:** `orcNo_not_correct`, a theorem: the always-`no` oracle is not correct. At `ℚ(x)`, `η = Dx = 1` is not a radical's log-derivative (`deriv_isLogDerivRadical_iffK` at level 0), and `α = 0 = 0·η + D1/1`.
+  - **E2-3, honest controls:** with the correct `undecided` oracle the run answers `int` on integrable inputs: `t` at `ℚ(x)(eˣ)`, `f = 0`, and at the base `1/x` and `0` (`#guard`).
+- **Checks:** the draft compiles with 0 errors and 8 `sorry` (the earlier 6 plus the two new ones). The negative controls give 10/10 failures, one new: "`undecided` oracle answers `no` on `t`".
