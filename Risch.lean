@@ -1313,6 +1313,7 @@ import Risch.AlgC.M3.PrimeB3
 import Risch.AlgC.M3.Prime3
 import Risch.AlgC.M3.PrimeRB3
 import Risch.AlgC.M3.PrimeRBS3
+import Risch.AlgC.M3.TdsComp3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
 import Risch.S2b.Run
