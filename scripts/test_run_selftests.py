@@ -32,6 +32,8 @@ def check(cond, msg):
 check(run_selftests.limit_for("scripts/test_k0_wrappers.py", 900) == 1200, "limit_for: the override by file name")
 check(run_selftests.limit_for("/x/y/test_k0_wrappers.py", 900) == 1200, "limit_for: any directory")
 check(run_selftests.limit_for("scripts/test_k0g5_wrappers.py", 900) == 900, "limit_for: other scripts keep --limit")
+check(run_selftests.limit_for("scripts/test_s2b_statements.py", 900) == 1200, "limit_for: test_s2b_statements.py's override (2026-12-03)")
+check(run_selftests.limit_for("scripts/test_s2_statements.py", 900) == 900, "limit_for: a near name keeps --limit")
 
 with tempfile.TemporaryDirectory() as d:
     over = Path(d) / "test_k0_wrappers.py"

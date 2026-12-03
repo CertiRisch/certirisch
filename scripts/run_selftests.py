@@ -8,7 +8,9 @@ log. At most N run at once (default 4). After the first failure no further scrip
 running ones finish), and the step fails: exit 1 if any script failed or was not run. A script
 over SECS (default 900) is killed and counts as failed. A script in LIMITS gets its own limit instead
 (`LIMITS`, by file name; lead, 2026-11-29: `test_k0_wrappers.py`, whose 22 compiles of the wrapper check
-timed out at 900 s in two gates under the step's other self-tests; ~4× its 270-285 s solo time). Self-test:
+timed out at 900 s in two gates under the step's other self-tests; ~4× its 270-285 s solo time;
+lead, 2026-12-03: `test_s2b_statements.py`, whose sequential compiles timed out at 900 s in two gates;
+1,200 s, ~4× its 295 s solo time at 2 compiles at a time). Self-test:
 scripts/test_run_selftests.py.
 
 Every script's full output is printed afterwards, in the order given, each under a header, so the
@@ -43,7 +45,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # Per-script limits, by file name, overriding --limit (lead, 2026-11-29; see the docstring).
-LIMITS = {"test_k0_wrappers.py": 1200}
+LIMITS = {"test_k0_wrappers.py": 1200,
+          # (lead, 2026-12-03) ~4× its 295 s solo time at 2 compiles at a time
+          "test_s2b_statements.py": 1200}
 
 
 def limit_for(script, default):
