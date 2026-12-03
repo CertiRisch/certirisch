@@ -1310,6 +1310,7 @@ import Risch.AlgC.M3.Holo
 import Risch.AlgC.M3.Bodies
 import Risch.AlgC.M3.NonWeier3
 import Risch.AlgC.M3.PrimeB3
+import Risch.AlgC.M3.Prime3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
 import Risch.S2b.Run
