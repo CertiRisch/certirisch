@@ -244,6 +244,47 @@ import Risch.G5.S1Prep
 import Risch.G5.RankLeftInv
 import Risch.G5.S0Small
 import Risch.G5.Kprime5
+import Risch.AlgC.M2.RB.BCK
+import Risch.AlgC.M2.RB.Compositum
+import Risch.AlgC.M2.RB.DescentK
+import Risch.AlgC.M2.RB.DivBCK
+import Risch.AlgC.M2.RB.EvalBridge
+import Risch.AlgC.M2.RB.LinkK
+import Risch.AlgC.M2.RB.LogBlocks
+import Risch.AlgC.M2.RB.LogDefs
+import Risch.AlgC.M2.RB.PlaceOverK
+import Risch.AlgC.M2.RB.PrimeRBA
+import Risch.AlgC.M2.RB.PrimeRBS
+import Risch.AlgC.M2.RB.RBFactor
+import Risch.AlgC.M2.RB.RBIntegral
+import Risch.AlgC.M2.RB.RBNotElem
+import Risch.AlgC.M2.RB.RBNotElemA
+import Risch.AlgC.M2.RB.RBNotElemAux
+import Risch.AlgC.M2.RB.RBNotElemAux2
+import Risch.AlgC.M2.RB.RBNotElemFinal
+import Risch.AlgC.M2.RB.RBOut
+import Risch.AlgC.M2.RB.RBTotal
+import Risch.AlgC.M2.RB.RatBranch
+import Risch.AlgC.M2.RB.RatS1
+import Risch.AlgC.M2.RB.RatTail
+import Risch.AlgC.M2.RB.RatUpper
+import Risch.AlgC.M2.RB.RedEqK
+import Risch.AlgC.M2.RB.RedRed
+import Risch.AlgC.M2.RB.RemBlocks
+import Risch.AlgC.M2.RB.RemDefs
+import Risch.AlgC.M2.RB.RemEval
+import Risch.AlgC.M2.RB.RemNorm
+import Risch.AlgC.M2.RB.RemReduce
+import Risch.AlgC.M2.RB.RemTail
+import Risch.AlgC.M2.RB.RemTailNE
+import Risch.AlgC.M2.RB.RemTerm
+import Risch.AlgC.M2.RB.Run2
+import Risch.AlgC.M2.RB.Run2Eq
+import Risch.AlgC.M2.RB.Run2Sound
+import Risch.AlgC.M2.RB.Run2Total
+import Risch.AlgC.M2.RB.Solve2Sound
+import Risch.AlgC.M2.RB.SupportNKMono
+import Risch.AlgC.M2.RB.TdsComp
 -- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
 -- declarations (the reuse list below); not `import Risch`.
 
@@ -306,6 +347,156 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
+  -- ADR 0058 part B B4/B5 (RB/; PROPOSED, for the lead's sign-off): G (a realization's [Algebra Ck L], coefficient
+  -- maps K →+* K', Algebra instances), X (FF C →+* FF C' with RelMapK or bcMap's agreement), σ (K →+* ℚ_p)
+  (`Risch.AlgC.M2.algebraMap_comp_Q, "G"),
+  (`Risch.AlgC.M2.atInf_curveMap, "G"),
+  (`Risch.AlgC.M2.bcMapInfK_algebraMap, "G"),
+  (`Risch.AlgC.M2.bcMapInfK_const, "G"),
+  (`Risch.AlgC.M2.bcMapInfK_x, "G"),
+  (`Risch.AlgC.M2.bcMapInfK_y, "G"),
+  (`Risch.AlgC.M2.bcMapK_algebraMap, "G"),
+  (`Risch.AlgC.M2.bcMapK_const, "G"),
+  (`Risch.AlgC.M2.bcMapK_unique, "X"),
+  (`Risch.AlgC.M2.bcMapK_x, "G"),
+  (`Risch.AlgC.M2.bcMapK_y, "G"),
+  (`Risch.AlgC.M2.blockVal_pX, "G"),
+  (`Risch.AlgC.M2.blockVal_ratTail, "G"),
+  (`Risch.AlgC.M2.block_terms, "G"),
+  (`Risch.AlgC.M2.coeff_mapRingHomK, "G"),
+  (`Risch.AlgC.M2.curve_eq_curveMap, "G"),
+  (`Risch.AlgC.M2.dOver_toUpper, "G"),
+  (`Risch.AlgC.M2.degOneOfσ_realizes, "σ"),
+  (`Risch.AlgC.M2.divBCFunK_eq, "G"),
+  (`Risch.AlgC.M2.divBCFunK_mem, "G"),
+  (`Risch.AlgC.M2.divBCK_nsmul, "X"),
+  (`Risch.AlgC.M2.divBCK_spec, "X"),
+  (`Risch.AlgC.M2.dk_comp_bound, "X"),
+  (`Risch.AlgC.M2.dk_dvd_base, "G"),
+  (`Risch.AlgC.M2.dk_exists_over, "X"),
+  (`Risch.AlgC.M2.dk_ff_indep, "X"),
+  (`Risch.AlgC.M2.dk_ff_span, "X"),
+  (`Risch.AlgC.M2.dk_hli, "X"),
+  (`Risch.AlgC.M2.dk_hsp, "X"),
+  (`Risch.AlgC.M2.dk_kappa_smul, "G"),
+  (`Risch.AlgC.M2.dk_polyCoord_coeff, "G"),
+  (`Risch.AlgC.M2.dk_polyCoord_sum, "G"),
+  (`Risch.AlgC.M2.dk_polyIntegral, "G"),
+  (`Risch.AlgC.M2.dk_principal, "G"),
+  (`Risch.AlgC.M2.dk_psi_mk, "X"),
+  (`Risch.AlgC.M2.dk_rat_indep, "G"),
+  (`Risch.AlgC.M2.dk_rat_span, "G"),
+  (`Risch.AlgC.M2.dk_trace_const, "G"),
+  (`Risch.AlgC.M2.dk_trace_coord, "G"),
+  (`Risch.AlgC.M2.dk_trace_int, "X"),
+  (`Risch.AlgC.M2.dk_trace_le, "X"),
+  (`Risch.AlgC.M2.eVal_bReduce, "G"),
+  (`Risch.AlgC.M2.eVal_foldl_bsub, "G"),
+  (`Risch.AlgC.M2.eVal_ratB, "G"),
+  (`Risch.AlgC.M2.evZ_C, "G"),
+  (`Risch.AlgC.M2.evZ_X, "G"),
+  (`Risch.AlgC.M2.evZ_apply, "G"),
+  (`Risch.AlgC.M2.evZ_dxZ, "G"),
+  (`Risch.AlgC.M2.evZ_eq_sum, "G"),
+  (`Risch.AlgC.M2.evZ_eq_sum_lt, "G"),
+  (`Risch.AlgC.M2.evZ_mapMatrix_mulMatG, "G"),
+  (`Risch.AlgC.M2.evZ_mem, "G"),
+  (`Risch.AlgC.M2.evZ_modByMonic, "G"),
+  (`Risch.AlgC.M2.evZ_zLift, "G"),
+  (`Risch.AlgC.M2.evZ_zLift_root, "G"),
+  (`Risch.AlgC.M2.evZ_zqOf, "G"),
+  (`Risch.AlgC.M2.eval_aeltOfK, "G"),
+  (`Risch.AlgC.M2.eval₂_bcInfK_root, "G"),
+  (`Risch.AlgC.M2.eval₂_bcK_root, "G"),
+  (`Risch.AlgC.M2.exists_bcMapK, "G"),
+  (`Risch.AlgC.M2.exists_checkedK'_divBCK, "σ"),
+  (`Risch.AlgC.M2.exists_compositum, "G"),
+  (`Risch.AlgC.M2.exists_place_overK, "X"),
+  (`Risch.AlgC.M2.exists_underK, "X"),
+  (`Risch.AlgC.M2.ffHom_extK, "X"),
+  (`Risch.AlgC.M2.finite_liesOverK, "G"),
+  (`Risch.AlgC.M2.gVal_ofRem, "G"),
+  (`Risch.AlgC.M2.gVal_remBlocks, "G"),
+  (`Risch.AlgC.M2.gVal_remIn_bReduce, "G"),
+  (`Risch.AlgC.M2.hasElem_sub_blockVal, "G"),
+  (`Risch.AlgC.M2.hasElem_sub_blocks, "G"),
+  (`Risch.AlgC.M2.infExp_curveMap, "G"),
+  (`Risch.AlgC.M2.integrateM2_sound, "G"),
+  (`Risch.AlgC.M2.kx_nfRow, "G"),
+  (`Risch.AlgC.M2.ldTr_val, "G"),
+  (`Risch.AlgC.M2.liesOverK_unique, "G"),
+  (`Risch.AlgC.M2.lk_cover, "X"),
+  (`Risch.AlgC.M2.logBlocks_res, "G"),
+  (`Risch.AlgC.M2.mapRingHom_eq_zero_iffK, "G"),
+  (`Risch.AlgC.M2.mapRingHom_nonZeroDivisors_leK, "G"),
+  (`Risch.AlgC.M2.nT_pow_deriv, "G"),
+  (`Risch.AlgC.M2.natDegree_mapRingHomK, "G"),
+  (`Risch.AlgC.M2.notElem_of_upper, "G"),
+  (`Risch.AlgC.M2.phiInf_bcMapK, "G"),
+  (`Risch.AlgC.M2.primeOfRBS_spec, "G"),
+  (`Risch.AlgC.M2.principal_divBCK, "X"),
+  (`Risch.AlgC.M2.principal_of_baseChangeK, "G"),
+  (`Risch.AlgC.M2.ratBCK_C, "G"),
+  (`Risch.AlgC.M2.ratBCK_X, "G"),
+  (`Risch.AlgC.M2.ratBCK_algebraMap, "G"),
+  (`Risch.AlgC.M2.ratBranchA2_holds, "G"),
+  (`Risch.AlgC.M2.ratBranchB2_holds, "G"),
+  (`Risch.AlgC.M2.ratTail2_holds, "G"),
+  (`Risch.AlgC.M2.ratTail2_integral, "G"),
+  (`Risch.AlgC.M2.ratTail2_notElem, "G"),
+  (`Risch.AlgC.M2.ratTail_blocks, "G"),
+  (`Risch.AlgC.M2.rbBranch2_integral, "G"),
+  (`Risch.AlgC.M2.rbBranch2_notElem, "G"),
+  (`Risch.AlgC.M2.rbPrime_facts, "G"),
+  (`Risch.AlgC.M2.rb_block_ne, "G"),
+  (`Risch.AlgC.M2.rb_hu_core, "G"),
+  (`Risch.AlgC.M2.rb_notPrin_A, "G"),
+  (`Risch.AlgC.M2.rb_notPrin_base, "G"),
+  (`Risch.AlgC.M2.rb_notPrin_core, "G"),
+  (`Risch.AlgC.M2.recip_mapK, "G"),
+  (`Risch.AlgC.M2.redEq_baseChangeK, "σ"),
+  (`Risch.AlgC.M2.relMapK_unique, "X"),
+  (`Risch.AlgC.M2.remBlocks_d_ne, "G"),
+  (`Risch.AlgC.M2.remTail_holds, "G"),
+  (`Risch.AlgC.M2.remTail_notElem, "G"),
+  (`Risch.AlgC.M2.res_entry, "G"),
+  (`Risch.AlgC.M2.res_list_sum, "G"),
+  (`Risch.AlgC.M2.res_sub, "G"),
+  (`Risch.AlgC.M2.rk_emb, "σ"),
+  (`Risch.AlgC.M2.rk_hC, "G"),
+  (`Risch.AlgC.M2.rk_hcomp, "X"),
+  (`Risch.AlgC.M2.rk_incl, "σ"),
+  (`Risch.AlgC.M2.rk_mapP, "G"),
+  (`Risch.AlgC.M2.rk_mapRingHom_comp, "G"),
+  (`Risch.AlgC.M2.rk_not_inl_inr, "X"),
+  (`Risch.AlgC.M2.rk_not_inr_inl, "X"),
+  (`Risch.AlgC.M2.rk_place, "σ"),
+  (`Risch.AlgC.M2.rk_polyMap, "X"),
+  (`Risch.AlgC.M2.rk_redDivσ, "σ"),
+  (`Risch.AlgC.M2.rk_trans, "X"),
+  (`Risch.AlgC.M2.solveRest2_holds, "G"),
+  (`Risch.AlgC.M2.sum_evZ, "G"),
+  (`Risch.AlgC.M2.tdsHyps_compositum, "σ"),
+  (`Risch.AlgC.M2.toPolyK_curveMap, "G"),
+  (`Risch.AlgC.M2.toPoly_curveMap, "G"),
+  (`Risch.AlgC.M2.toR2_resBranchA_holds, "G"),
+  (`Risch.AlgC.M2.un_comp_eqK, "X"),
+  (`Risch.AlgC.M2.un_exists_cK, "G"),
+  (`Risch.AlgC.M2.un_memK, "X"),
+  (`Risch.AlgC.M2.vxHom_comp_pCHom, "G"),
+  (`Risch.AlgC.M2.vx_X_pow, "G"),
+  (`Risch.AlgC.M2.vx_nT_ne, "G"),
+  (`Risch.AlgC.M2.vx_pCHom, "G"),
+  (`Risch.AlgC.M2.yDer_val, "G"),
+  (`Risch.AlgC.M2.yNorm_mul, "G"),
+  (`Risch.AlgC.M2.yNorm_ne, "G"),
+  (`Risch.AlgC.M2.yVal_mulVec, "G"),
+  (`Risch.AlgC.M2.yVal_yConst, "G"),
+  (`Risch.AlgC.M2.yVal_yCoords, "G"),
+  (`Risch.AlgC.M2.y_pow_vx, "G"),
+  (`Risch.AlgC.M2.zInv_mul, "G"),
+  (`Risch.AlgC.M2.zMat_det_ne, "G"),
+  (`Risch.AlgC.M2.zMat_row, "G"),
   -- ADR 0058 part B B3 (Risch.AlgC.M2, RB/; for the lead's sign-off with the stage): σ (the realized or
   -- reading embedding K →+* ℚ_p of the R-B prime: ordRedK's layer, BoundNF, PrimeRB; primeOfRB_spec's σ is
   -- existential, by Realizes), E (prinOfK's expansions ε : FF C →+* K_μ⸨t⸩), G (generic in the map: τ : K →+* Ck

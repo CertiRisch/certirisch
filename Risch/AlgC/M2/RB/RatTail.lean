@@ -78,6 +78,18 @@ lemma dOver_toUpper {J : AlgInput} [Fact (Irreducible J.C.toPolyK)] (R : AlgReal
     (p : DPlace Ck L) (P : Place J.C) (k : ℕ) (h : DOver R p P k) :
     @DOver (upper J) Ck L _ _ _ _ _ ‹_› R.toUpper p P k := h
 
+/-- The residue arithmetic of `resFree_ratTail`, over a plain field (kept out of the realization's
+context: a `field_simp` there abstracts auxiliary lemmas binding `[Algebra Ck L]`, which the T8 binder
+scan then sees). -/
+lemma tail_arith {F : Type*} [Field F] [CharZero F] {m N k : ℕ} {z : ℤ} {r : F} (hm : m ≠ 0) (hN : N ≠ 0)
+    (h1 : (m : F) * r = (k : F) * (z : F)) :
+    r = (algebraMap ℚ F) (1 / ((m : ℚ) * N)) * (((k : ℤ) * ((N : ℤ) * z) : ℤ) : F) := by
+  have hm0 : (m : F) ≠ 0 := Nat.cast_ne_zero.2 hm
+  have hN0 : (N : F) ≠ 0 := Nat.cast_ne_zero.2 hN
+  push_cast
+  field_simp
+  linear_combination h1
+
 /-- **`ratTail2`'s remainder is residue-free**: `res(g − g₀) = a·ord u` at every place (M1-S19 at
 `upper J`, in `S1` by `S1_upper`), and the remainder is `(g − g₀) + v₀′ − a·u′/u`. -/
 theorem resFree_ratTail {inp : AlgInput} (hS : superM1 inp.C = true) (hd : inp.den ≠ 0)
@@ -138,6 +150,9 @@ theorem resFree_ratTail {inp : AlgInput} (hS : superM1 inp.C = true) (hd : inp.d
   generalize hadef : 1 / (((resDivOf F2 (red inp)).1 : ℚ) * N) = a
   generalize hmdef : (resDivOf F2 (red inp)).1 = m at hm1 hres hadef
   clear hpc
+  -- before `intro`: an `omega` under the realization would abstract a lemma binding `[Algebra Ck L]`
+  have hmne : m ≠ 0 := by omega
+  have hNne : N ≠ 0 := by omega
   intro Ck L _ _ _ _ _ _ _ R'' p
   let R : AlgReal (red inp) Ck L := R''.ofRem
   have hb := ratTail_blocks hS' s' hs' _ _ pc hpcP a R
@@ -163,11 +178,7 @@ theorem resFree_ratTail {inp : AlgInput} (hS : superM1 inp.C = true) (hd : inp.d
       have h2 : (p.φ (embR R aEl)).order = (k : ℤ) * D P :=
         hk.2 aEl (D P) hprin.1 (by rw [hprin.2 P, hEP, zero_sub])
       rw [h2, hDP, ← hadef]
-      have hm0 : ((m : ℕ) : Ck) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-      have hN0 : ((N : ℕ) : Ck) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-      push_cast
-      field_simp
-      linear_combination h1
+      exact tail_arith hmne hNne h1
     · push Not at hseen
       have hq : ∀ b : FF (red inp).C, b ≠ 0 → (p.φ (embR R b)).order = 0 := hseen
       rw [res_unseen₀ R p hq, hq aEl hprin.1, Int.cast_zero, mul_zero]

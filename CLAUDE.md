@@ -220,8 +220,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       `main` has not moved. If `main` moved, nothing is pushed: merge again.
       That record commit is documentation-only and needs no record of its
       own. A record also covers a later commit with an identical tree (the
-      record names the tree). Run `preflight.sh` yourself before calling
-      the wrapper. The wrapper stops code moves only if every session that
+      record names the tree). Run `preflight.sh` and, on the built branch,
+      `scripts/ci_local/pregate_t8.sh` (the T8 binder scan, when the branch
+      changes `Risch/G5/K/` or `Risch/AlgC/M2/`; it needs the branch's
+      `.olean`s, which the wrapper's fresh worktree lacks) yourself before
+      calling the wrapper. Why: the B4+B5 gate failed after 38 minutes on
+      that 30 s scan (2026-12-02; lead). The wrapper stops code moves only if every session that
       merges code uses it.
     - Documentation-only changes need no record and do not use the
       wrapper:
@@ -353,15 +357,15 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       run alone (ADR 0031 amendment R §8).
     - **Commits a self-test replays stay referenced** (lead, 2026-11-29): each has a ref under
       `refs/keep/` (`git update-ref refs/keep/<test>-<what> <sha>`), pushed to `origin`, added in the
-      same change that starts replaying it. Today: `refs/keep/test_preflight-rat6c-before` (`e20a78d`)
-      and `-fixed` (`7ad4843`). Why: `test_preflight.sh` replayed `bf12fef`, an unpushed gate merge, and
+      same change that starts replaying it. Today: `refs/keep/test_preflight-rat6c-before` (`e20a78d`),
+      `-fixed` (`7ad4843`) and `refs/keep/test_preflight-t8-scope-before` (`43bcdf6c`). Why: `test_preflight.sh` replayed `bf12fef`, an unpushed gate merge, and
       a `git gc` in the shared repository pruned it on 2026-11-29, failing every gate's host self-test
       (record `e580337a`).
     - After any change to a script reachable from CI (anything `ci.yml` or
       `scripts/fullsuite.sh` runs or imports, not only `scripts/ci_local*`
       and `ci.yml`), run `scripts/test_ci_local.sh`,
-      `scripts/test_docs_only.sh`, `scripts/test_gate_merge.sh` and
-      `scripts/test_preflight.sh`. Why: `test_docs_only.sh`'s tripwire scans
+      `scripts/test_docs_only.sh`, `scripts/test_gate_merge.sh`,
+      `scripts/test_preflight.sh` and `scripts/test_pregate_t8.sh`. Why: `test_docs_only.sh`'s tripwire scans
       every CI-reachable script for documentation paths; ADR 0039's
       follow-up gate failed on it (record `7cf4085a`: the new
       `scripts/test_adr39_statements.py` mentioned `notes`) (lead,
@@ -699,6 +703,11 @@ review, and include the results in the ADR:
     ADR. Why: ADR 0057's K0-H15 dropped `main`'s `hpn` (`p ∤ n`) and was
     false; it was found only when ADR 0058 part A's S2 tried to prove
     it (lead, 2026-11-29).
+    - **Every implied-fact absence is a finding until disproved.** An
+      allow-file entry for an absent implied fact (an `IMPLIED` line,
+      allowed as `implied:g`) states why the statement genuinely does
+      not need that fact. "The scope change" is never sufficient on
+      its own (lead, 2026-12-02).
 
 ## Lean conventions
 
