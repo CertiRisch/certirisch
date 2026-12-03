@@ -4839,3 +4839,128 @@ These instantiate at `drvsOrcK`'s actual readers (checked by a scratch probe).
 > milestone (E2-0 through E2-e). Then S2b-M under its trigger (moved-text
 > rule), and on through S2b-R, S2b-W, S2b-C, S2b-P with amendment S′, and
 > S2b-S, each stopping for trust-base sign-off before its gate.
+
+### S2b-M build note (2026-12-03): done, far under the trigger
+
+**Scope, as found at the start:** S2b-M was scoped (v3.5) as the generalization of ADR 0039's `IsLogTower`-only lemmas to mixed towers (`logStageK_dyn_ok`, `paramAnsK_spec`, `ofFP_stage_no`, `Sound`/`Total`'s log fields), needed for B-S7. That work was done on the way, on every regular tower:
+- E1b-T1's log-stage siblings (`stage_ok`);
+- E2-a's `stage_no` for any producer (`ofFP_stage_no` without its unused `IsLogTower` argument);
+- `liDyn`'s split (log towers to `limitedIntegrateXK`, the others to `liNonLogK`), so `paramAnsK_spec` is not needed off log towers;
+- B-S7 `dyn_total` (E1b-T3) and B-S6 `dyn_sound` (E2-e).
+
+What remained of S2b-M is checklist item 6 for its stand-ins: re-running `Test/S2bF.lean`'s stub exp components (`PEs`, `PEn`) and `liStub` with the real `RunParamsE.dyn`.
+
+**Raw count:** **132** new lines (`Test/S2bM.lean`), against the checkpoint 400 and the trigger 1,000. No `Risch/` change.
+
+**`Test/S2bM.lean`:** the real `dyn` over `FQ 0 = ℚ(c₀)` with ADR 0059's `rootFinderFQ`, using the compiled representative `repT` as in `Test/Adr59FQ.lean`.
+- **Exp paths:**
+  - `∫ eˣ`, `∫ c₀·e^{c₀x}`, `∫ e^{c₀x}`, `∫ 2x·e^{x²}`, `∫ x·eˣ`, `∫ eˣ/(eˣ+1)`, `∫ 1/(eˣ+1)` and `∫ eˣ/(eˣ+c₀)` are `integral`.
+  - `∫ e^{x²}` and `∫ eˣ/x` are `notElementary`. For `∫ e^{x²}`, the stub `PEs` said `unknown` and the always-`no` stub `PEn` said `notElementary`; the real run decides it.
+- **The tower check:** `exp(2)` and `exp(c₀)` are relations, `exp(x)` and `exp(c₀x)` regular, and the run refuses an irregular tower (`invalidTower`).
+- **H-1, the mixed tower `x, eˣ, log x`:**
+  - `∫ log x`, `∫ (eˣ + log x)`, `∫ (eˣ·log x + eˣ/x)` and `∫ c₀·log x` are `integral`.
+  - `∫ 1/log x` and `∫ eˣ·log x` are `notElementary`; the second is beyond `liStub`'s reach.
+- **Routing conservativity (item 11):** `dyn`'s answer equals `rischK₀ PD`'s at the base and on `log x`'s tower. This includes the producer's log parts (`∫ 1/(x − c₀)`) and a root-sum case (`∫ 1/(x² − c₀)`).
+- **Negative controls (rule 9):**
+  - inside the file: four `!(…)` guards, among them that `same` fails at the exp level (`PD` cannot integrate `eˣ`);
+  - a scratch copy with two wrong expectations (`∫ 1/log x` as `integral`, `∫ e^{x²}` as `unknown`) fails with exactly 2 errors.
+
+**Checks:** `lake env lean Test/S2bM.lean`: 0 errors, 116 s wall, 4.3 GB peak; it runs under `run_tests.py`'s 300 s default. `Test/S2bF.lean` is unchanged: its stub guards stay as unit tests of the run's checks, and the CE1 defect control stays.
+
+**Stand-ins still open (item 6):**
+- `PS`/`PSn` (`integrateE`'s stub parameters) wait for S2b-C;
+- `relS` for `relDyn` serves only the relation route's soundness guards (v3, item 6); `relDyn`'s completeness is the `notFree` ADR's;
+- the CE2 guard waits for S2b-W.
+
+**No trust-base change.** The stage adds a test file and this note only. No expected answer of an existing test changed. I propose to gate it with S2b-R at that milestone (rule 12).
+
+### S2b-R build note and statement-check additions (2026-12-03; C-D16's lemma, `FQ.freeSub` and the additions for the lead's sign-off)
+
+**Raw count:**
+- **Moved verbatim (not counted):** 156 lines: section `Rel` (C-D9–C-D12, C-D16), `symVar`, `SubR`, C-S4's and C-S5's statements.
+- **New:** about **1,121** lines (`Rel` 146 minus moved, `RelSound` 177, `Amalg` 450, `Kummer` 216, `RelFree` 283, imports 5). The checkpoint was 760, passed at ~837 with a projection of 1,100–1,200; the trigger was 1,860.
+- **Tests:** `Test/S2bR.lean`, 132 lines.
+- **Commits:** `5ddb1c9a`, `23a94929`, `7ed42c3e`, `ed75fab1`, `10aede31` (sub-agent), merged into `s2b-m`; the build of the merge is green (5,517 jobs).
+
+**Results:**
+- **C-S4 `relCert_sound`** (`Risch/S2b/RelSound.lean`): proved as signed.
+- **C-S5 `kummer_elem_iff`** (`Risch/S2b/Kummer.lean`): proved as signed, in both directions, with no extra hypothesis. It needs neither `F = F₀(α)` nor "no new constants".
+  - It was not "immediate" (v3's review), because the project had no Liouville form without `ConstantsAlgClosed`. The proof needed amalgamation of elementary towers (`Risch/S2b/Amalg.lean`, `exists_amalg`, which closes the gap noted at `hasElementaryIntegralAnyConstants_lincomb`), with `anyConstants_map`, `_add`, `_sum`, `_const_mul`, `_descend` and `ElementaryTower.trans`.
+  - **⇐:** each `fᵢ` is mapped into `F`, multiplied by the constant `αⁱ`, and summed.
+  - **⇒:** descend from `F` to `F₀[X]/(X^p − β)`. Conjugate in the splitting field by `ζ = r₁/r₀`; geometric sums give `p·r₀ʲ·fⱼ`. Then descend to `F₀`.
+- **C-D16's lemma `towerFreeOfVar_sub`** (`Risch/S2b/RelFree.lean`): **new statement, for sign-off** (the draft had no Lean text).
+  - **What it gives:** from `towerFreeOfVar rep v T`, a tower `T₀` over `K_v = FQ.freeSub m v` that maps onto `T` differentially. Every element whose coefficients pass `freeOfVar` lies in the image, and `c_v` does not.
+  - **It depends on a new definition, `FQ.freeSub m v`, also for sign-off:** the fixed field of the shift `c_v ↦ c_v + 1` on the meanings in `Frac ℤ[c]`, which in characteristic 0 is the subfield of elements not involving `c_v`. Its meaning is fixed by `shiftP`, `shiftF` and `toFracRH`, which are pinned with it.
+- **Moved definitions:** all compile verbatim. The only edit is that C-S4's and C-S5's docstrings drop "goal;".
+
+**For S2b-C (flagged by the sub-agent):** C-S7's `ranRel` branch has no proof plan yet. In the model `σ_j` is transcendental, so `σ_j^p = β` holds only after specialization by `ψ`. S2b-C must therefore build C-S5's pair (`F₀`, `F ∋ α`) from `T₀` over `K_v`, and show `hirr` in that `F₀`. C-S4's and C-S5's shapes are the signed ones; whether C-D16's lemma is exactly what S2b-C needs is settled only there.
+
+**Stop conditions:** none hit.
+- Neither statement was false as signed.
+- Every moved definition compiled verbatim.
+- No unsigned hypothesis was needed, apart from C-D16's lemma, which is new.
+- No pinned statement was changed.
+
+**Degenerate rows** (`Test/S2bR.lean`, machine-checked; checklist items 2 and 3):
+- **`FQ.freeSub` at `m = 1`, `v = 0`** (theorems):
+  - not in it: `c₀`, `c₀·c₁`, `c₀ + c₁`;
+  - in it: `c₁`, every rational, `c₁² + 1/c₁`.
+- **`freeOfVar` and `towerFreeOfVar`** (`#guard`s with the compiled `repT`):
+  - honest controls: `c₁`, `exp(c₁x)`;
+  - rejects: `c₀`, `c₀·c₁`, `exp(c₀x)`, and `exp(c₀·t₁)` as the second step;
+  - variable control: `exp(c₀x)` passes at `v = 1`;
+  - non-canonical: `c₀ − c₀ + c₁` passes, because FQ's operations normalize;
+  - a log-datum reject is not tested (a concrete `u ≠ 0` proof was not cheap).
+- **`RelCert.check`:**
+  - honest: `σ₀ = E(σ₁/2)`, `σ₁ = log 4`, so `σ₀² = 4`, passes;
+  - each of these fails: a wrong `p`, a wrong exponent, a wrong length, a non-prime `p` with a matching identity, an empty ledger, all `nᵢ = 0` with `a_j ≠ 0`, an absolute entry with `nᵢ ≠ 0`, and a `β` mentioning `σ₀`'s variable;
+  - all `nᵢ = 0` with `a_j = 0` passes, as it should (`E(0) = 1`, the empty product).
+- **C-S5's `hirr`:**
+  - fails at `β = 0` and `β = 1` (theorems);
+  - holds at `F₀ = ℚ`, `p = 2`, `β = 2` (non-vacuity, `irrational_sqrt_two`).
+- **Negative controls:**
+  - two flipped `#guard`s fail at their lines;
+  - a scratch control restating `c1_mem` as `c₀ ∈ freeSub` failed only by heartbeat timeout, not cleanly. It is dropped (the lead, 2026-12-03): the file's own theorem `c0_not_mem` (`FQ.fvar 1 0 ∉ FQ.freeSub 1 0`, from `fvar_not_mem_freeSub`) is the clean disproof of `c₀ ∈ freeSub`, and a control that can only time out shows nothing a disproof does not.
+
+**Checks:**
+- `lake build` passes (5,517 jobs), and `check_imports.py` passes (1,484 files).
+- `Test/S2bStatements.lean` and `Test/Adr55Statements.lean` compile.
+- The v3.4 draft compiles against `adr55-amendSp`'s build, through the sub-agent's overlay (`~/scratch/s2br/draftcheck.sh`): 0 errors, 27 `sorry` (29 before).
+- `#print axioms` for every new theorem gives only `propext`, `Classical.choice`, `Quot.sound`.
+
+**Statement-check additions (for sign-off):**
+- **`notes/decisions/0051-draft/v3.4/SignedR.lean`** holds:
+  - C-S4's and C-S5's signed text, verbatim from the draft at `9fb54fa2`;
+  - the new C-D16's lemma and `FQ.freeSub`, from the repository.
+- **`scripts/gen_s2b_statements.py`:**
+  - pins section `Rel`'s definitions, `symVar`, `SubR`, `FQ.freeSub` and its helpers `shiftP`, `shiftF`, `toFracRH`, from the repository;
+  - the mutual `spMentions`/`spMentionsTs` are copied one definition at a time, each pinned by `pin_def`;
+  - `natRootExact`'s `let rec go` is pinned as `natRootExact.go`, and its copy calls the repository's `go`;
+  - C-S4 (at `.{v}`), C-S5 and C-D16's lemma are pinned from SignedR.lean.
+- **`Test/S2bStatements.lean`:** regenerated; it compiles with 0 errors.
+- **`scripts/test_s2b_statements.py`:** 14 perturbations ("S2bStatements negative control passed (2 positive, 102 negative controls)", exit 0):
+  - C-S4 without the check, and with `hE` only at `j`;
+  - C-S5 without `hirr`, one direction only, and without finite dimension;
+  - C-D16's lemma without the tower check, and without `c_v ∉ F₀`;
+  - `freeSub` by a double shift, and `shiftP` by `2s`;
+  - `RelCert.check` without the prime test, and without `β`'s freeness;
+  - `irrCheck` accepting a zero `β`;
+  - `natRootExact` with one more step;
+  - `spMentionsTs` ignoring the tail.
+- **`notes/lemma-map.md`:** rows RISCH-0051-13 (C-S4, C-S5) and RISCH-0051-14 (C-D16's lemma, its statement awaiting sign-off).
+
+**Gate:** S2b-M and S2b-R together (the lead, 2026-12-03), after sign-off.
+
+### The lead's sign-off of S2b-R's statements and package (2026-12-03), verbatim
+
+> Signed off: towerFreeOfVar_sub (C-D16's lemma), FQ.freeSub with
+> shiftP, shiftF, toFracRH, and the S2b-R statement-check package
+> (99a3ac22: SignedR.lean, the generator's pins, the 14 perturbations,
+> lemma-map rows RISCH-0051-13 and -14). Replace the heartbeat-timeout
+> negative control (c₀ ∈ freeSub) with a clean disproof, or drop it and
+> record why. Gate s2b-m (S2b-M + S2b-R). For S2b-C: start with a short
+> spike on C-S7's ranRel branch (C-S5's field pair from T₀ over K_v, the
+> irreducibility hypothesis there), checking C-D16's lemma has the right
+> shape, before anything else depends on it.
+
+The heartbeat-timeout control is dropped, as recorded in the S2b-R build note's degenerate rows.

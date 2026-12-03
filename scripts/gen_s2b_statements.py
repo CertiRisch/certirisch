@@ -36,10 +36,13 @@ SKII = W + "/notes/decisions/0051-draft/e1b/SignedII.lean"  # stage S2b-E1b-ii�
 skii = open(SKII).read()
 SKE2 = W + "/notes/decisions/0051-draft/e1b/SignedE2.lean"  # stage E2 (the lead, 2026-12-03)
 ske2 = open(SKE2).read()
+SKR = W + "/notes/decisions/0051-draft/v3.4/SignedR.lean"  # stage S2b-R (C-S4, C-S5 signed in v3.4)
+skr = open(SKR).read()
 for f, path in [("B1K", "Risch/S2b/B1K.lean"), ("K1Spec", "Risch/S2b/K1/Spec.lean"),
                 ("K1Drv", "Risch/S2b/K1/Drv.lean"), ("QLogBasic", "Risch/QLog/Basic.lean"),
                 ("K1Total", "Risch/S2b/K1/Total.lean"), ("DynK", "Risch/S2b/DynK.lean"),
-                ("OfQKind", "Risch/S2b/K1/OfQKind.lean")]:
+                ("OfQKind", "Risch/S2b/K1/OfQKind.lean"), ("Rel", "Risch/S2b/Rel.lean"),
+                ("RelFree", "Risch/S2b/RelFree.lean")]:
     src[f] = open(f"{W}/{path}").read()
 a55 = open(W + "/Test/Adr55Statements.lean").read()
 
@@ -142,7 +145,10 @@ PROOF = {"NoPosIntRootEvK.sound": "_root_.Risch.S2b.NoPosIntRootEvK.sound ι e h
                                 "hη hηr m m' r r' hA hA' hB hB'"}
 orig = lambda n: n.replace("_root_.", "") if n.startswith("_root_.") else "Risch.S2b." + n
 
-out = ['''import Risch.S2b.E2.DynOrcSound
+out = ['''import Risch.S2b.Kummer
+import Risch.S2b.RelSound
+import Risch.S2b.RelFree
+import Risch.S2b.E2.DynOrcSound
 import Risch.S2b.E2.WeakNormN4
 import Risch.S2b.K1.OfQKind
 import Risch.S2b.K1.TargetOfQ
@@ -352,6 +358,68 @@ for name, ns, vars in I1_THMS + II_THMS + E2_THMS:
     out.append(f"\nsection {sec}\n{vline(vars)}{s} :=\n  {pf}\n"
                f"example : type_of% @S2bStatements.{name}{uv} = type_of% @_root_.{ns}.{name}{uv} := rfl\n"
                f"#same_binders S2bStatements.{name} {ns}.{name}\nend {sec}\n")
+# stage S2b-R (the lead, 2026-12-03): section `Rel` (C-D9–C-D12, C-D16), `symVar`, `SubR` moved verbatim,
+# pinned from the repository; `FQ.freeSub` with `shiftP`, `shiftF`, `toFracRH` (new, for sign-off); C-S4, C-S5 in their signed text, and C-D16's
+# lemma `towerFreeOfVar_sub` (new, for sign-off), from SignedR.lean
+VREL = ("open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I\nopen Risch.Build (ExpLog)\n"
+        "open scoped Differential")
+R_DEFS = [("Rel", kw, n, n.replace(".", "_") + "_C", VREL, pin, "Risch.S2b." + n) for kw, n, pin in [
+    ("def", "spMentions", "pin"), ("def", "spMentionsTs", "pin"), ("def", "freeOfVar", "rfl"),
+    ("def", "denFreeOfVar", "rfl"), ("def", "towerFreeOfVar", "pin"), ("structure", "RelCert", "ind"),
+    ("def", "RelCert.beta", "rfl"), ("def", "RelCert.check", "rfl"), ("structure", "SplitCert", "ind"),
+    ("def", "denCoeffs", "pin"), ("def", "SplitCert.check", "rfl"), ("def", "natRootExact", "rfl"),
+    ("def", "isPowQ", "rfl"), ("def", "irrCheck", "rfl"), ("abbrev", "RelProp", "rfl"),
+    ("def", "symVar", "rfl"), ("abbrev", "SubR", "rfl")]] + [
+    ("RelFree", "noncomputable def", n, n + "_C", "open Risch Risch.S2 Risch.FF Risch.TB MvPolynomial\nvariable (m v : ℕ)",
+     "rfl", "Risch.S2b." + n) for n in ["shiftP", "shiftF", "toFracRH"]] + [
+    ("RelFree", "noncomputable def", "FQ.freeSub", "FQ_freeSub_C",
+     "open Risch Risch.S2 Risch.FF Risch.TB\nvariable (m v : ℕ)", "rfl", "Risch.S2b.FQ.freeSub")]
+out.append("\n/-! Stage S2b-R: section `Rel` (C-D9–C-D12, C-D16), `symVar`, `SubR` (moved verbatim from the "
+           "v3.4 draft), `FQ.freeSub` (new, C-D16's lemma), pinned from the repository. -/\n")
+def r_block(f, kw, name):
+    """as `block`, but a definition inside a `mutual` block ends at the next `def` or `end`"""
+    b = block(src[f], kw, name)
+    if name in ("spMentions", "spMentionsTs"):
+        b = re.split(r"\n(?=def |end\b)", b)[0]
+    return b
+# `natRootExact`'s `let rec go`: the copy's `go` is pinned on its own (its recursive call is the
+# repository's `natRootExact.go`, as every copy here refers to the repository's names), and the copy of
+# `natRootExact` calls the repository's `go`
+NRE = src["Rel"][src["Rel"].index("def natRootExact"):]
+NRE = NRE[:NRE.index("\n\n")]
+go_arms = NRE[NRE.index("let rec go : ℕ → ℕ → ℕ → Bool\n") + len("let rec go : ℕ → ℕ → ℕ → Bool\n"):
+              NRE.index("\n  go (")]
+go_arms = "\n".join(l[2:] for l in go_arms.split("\n")).replace("go fuel", "natRootExact.go a p fuel")
+NRE_COPY = ("def natRootExact_go_C (a p : ℕ) : ℕ → ℕ → ℕ → Bool\n" + go_arms + "\n"
+            "example : @S2bStatements.natRootExact_go_C = @Risch.S2b.natRootExact.go := by "
+            "pin_def S2bStatements.natRootExact_go_C Risch.S2b.natRootExact.go\n"
+            "def natRootExact_C (a p : ℕ) : Bool :=\n  natRootExact.go a p" + NRE[NRE.index("\n  go (") + 5:] + "\n"
+            "example : @S2bStatements.natRootExact_C = @Risch.S2b.natRootExact := rfl")
+for f, kw, name, cname, vars, pin, o in R_DEFS:
+    if name == "natRootExact":
+        out.append(f"\nsection D_{cname}\n{vline(vars)}{NRE_COPY}\nend D_{cname}\n")
+        continue
+    b = r_block(f, kw, name)
+    b = b.replace(f"{kw} {name}", f"{kw} {cname}", 1)
+    b = "\n".join(l for l in b.split("\n") if not l.startswith("termination_by"))
+    sec = f"D_{cname}"
+    if pin == "ind":
+        p = f"#same_inductive S2bStatements.{cname} {o}"
+    elif pin == "pin":
+        p = f"example : @S2bStatements.{cname} = @{o} := by pin_def S2bStatements.{cname} {o}"
+    else:
+        p = f"example : @S2bStatements.{cname} = @{o} := rfl"
+    out.append(f"\nsection {sec}\n{vline(vars)}{b}\n{p}\nend {sec}\n")
+R_THMS = [("relCert_sound", VREL + "\nuniverse v\nvariable {k : ℕ}", ".{v}"),
+          ("kummer_elem_iff", "open Risch Polynomial\nopen scoped Differential", ""),
+          ("towerFreeOfVar_sub", "open Risch Risch.S2 Risch.FF Risch.TB\nopen scoped Differential", "")]
+for name, vars, uv in R_THMS:
+    s = stmt(skr, name)
+    sec = f"T_{name}"
+    pf = f"by\n  first | (apply _root_.Risch.S2b.{name} <;> assumption) | exact _root_.Risch.S2b.{name}"
+    out.append(f"\nsection {sec}\n{vline(vars)}{s} :=\n  {pf}\n"
+               f"example : type_of% @S2bStatements.{name}{uv} = type_of% @_root_.Risch.S2b.{name}{uv} := rfl\n"
+               f"#same_binders S2bStatements.{name} Risch.S2b.{name}\nend {sec}\n")
 out.append("\nend S2bStatements\n")
 OUT = sys.argv[1] if len(sys.argv) > 1 else W + "/Test/S2bStatements.lean"
 open(OUT, "w").write("".join(out))
