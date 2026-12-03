@@ -202,16 +202,7 @@ end E2
 section N4
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
 
-/-- **N4 (signed in ADR 0051, B-S7's goals; moved here, 2026-12-03, for E2-c).** The weak normalizer's
-`r₀` has a nonzero constant term. -/
-theorem weakNormEvForGK_r0_eval_zero [FastResultant K] (ι : K₀ →+* K) (ops : ExpOps K₀ K)
-    (hlift : ops.liftP = CompPoly.CPolynomial.mapRingHom ι)
-    (hread : ∀ (R : Poly K) (r : Poly K₀), ops.readMonic R = some r →
-      ops.liftP r = CompPoly.CPolynomial.C R.leadingCoeff⁻¹ * R)
-    (tp : Poly K) (split : Poly K → SplitEvX K)
-    (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check tp d = true) (f : Frac K) :
-    (CompPoly.CPolynomial.toPoly (weakNormEvForGK ops tp split f).r₀).eval 0 ≠ 0 := by
-  sorry
+-- N4 `weakNormEvForGK_r0_eval_zero`: moved verbatim to `Risch/S2b/E2/WeakNormN4.lean` (E2-c), proved.
 
 end N4
 
