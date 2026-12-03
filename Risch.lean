@@ -1307,6 +1307,7 @@ import Risch.AlgC.M3.Scope
 import Risch.AlgC.M3.Norm
 import Risch.AlgC.M3.Real
 import Risch.AlgC.M3.Holo
+import Risch.AlgC.M3.Bodies
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
 import Risch.S2b.Run
