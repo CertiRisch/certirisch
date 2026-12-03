@@ -753,3 +753,22 @@ entry.
 - **Suggested fix:** if a caller ever passes non-squarefree input, decide squarefreeness first (Yun's
   `gcd(g, g′)` over `FQ k`, or a cheap specialized test) and skip the grid when it fails.
 - **Found by:** ADR 0059's M-3 (the review), the grid accepted and this case recorded by the lead, 2026-12-02.
+
+## 36. `g`-parameterized copies of G5's and milestone 2's good-prime lemmas (ADR 0060 S1b)
+
+- **What:** S1b copied three good-prime lemmas, proofs adapted, with `inScope5`/`superM1` (which hold
+  only where `gcd(n, deg f) = 1`) replaced by the three facts the proofs read: `|holoIdx n D| = g`,
+  `1 ≤ g` and `1 ≤ D`, with `g` a parameter:
+  - `Risch/AlgC/M3/PrimeB3.lean` (`exists_good_prime_inv_g`): G5's `exists_good_prime5_inv`
+    (`Risch/G5/GoodPrime.lean`);
+  - `Risch/AlgC/M3/Prime3.lean` (`cofinite_goodA_g`): milestone 2's `cofinite_goodA`
+    (`Risch/AlgC/M2/Prime.lean`);
+  - `Risch/AlgC/M3/PrimeRB3.lean` (`cofinite_goodB_g`): milestone 2's `cofinite_goodB`
+    (`Risch/AlgC/M2/RB/PrimeRB.lean`).
+- **Why it is debt:** two copies of each proof to maintain; a later fix to an original does not reach its
+  copy.
+- **Suggested fix (the lead, 2026-12-03):** generalize the originals in place, stated for any `g` with
+  those three hypotheses, and recover today's forms as the instance `gcd = 1` (where `inScope5` gives
+  them). The originals are G5's and milestone 2's (signed texts where signed): a change to a signed text
+  needs the lead.
+- **Found by:** ADR 0060 S1b's build, 2026-12-02.

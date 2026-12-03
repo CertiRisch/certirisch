@@ -285,6 +285,18 @@ import Risch.AlgC.M2.RB.Run2Total
 import Risch.AlgC.M2.RB.Solve2Sound
 import Risch.AlgC.M2.RB.SupportNKMono
 import Risch.AlgC.M2.RB.TdsComp
+import Risch.AlgC.M3.Bodies
+import Risch.AlgC.M3.Holo
+import Risch.AlgC.M3.NonWeier3
+import Risch.AlgC.M3.Norm
+import Risch.AlgC.M3.Prime3
+import Risch.AlgC.M3.PrimeB3
+import Risch.AlgC.M3.PrimeRB3
+import Risch.AlgC.M3.PrimeRBS3
+import Risch.AlgC.M3.PrinOf3
+import Risch.AlgC.M3.Real
+import Risch.AlgC.M3.Scope
+import Risch.AlgC.M3.TdsComp3
 -- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
 -- declarations (the reuse list below); not `import Risch`.
 
@@ -347,6 +359,35 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
+  -- ADR 0060 S1+S1b (Risch/AlgC/M3/; PROPOSED, for the lead's sign-off with the gate): G (a realization's
+  -- [Algebra Ck L], or the Algebra instances a realization lemma states to exist, as M2's exists_algReal,
+  -- taylorDetR_normal, Realiz.exists_realization), σ (an embedding NF P →+* ℚ_p: existential by Realizes in
+  -- the prime specs, as M2's primeOfRB_spec; universally quantified in tdsHyps_compositum3, as M2's
+  -- tdsHyps_compositum)
+  (`Risch.AlgC.M3.eval_toYE, "G"),
+  (`Risch.AlgC.M3.exists_algReal3, "G"),
+  (`Risch.AlgC.M3.exists_algRealK1, "G"),
+  (`Risch.AlgC.M3.exists_realization3, "G"),
+  (`Risch.AlgC.M3.fK_irreducible3, "G"),
+  (`Risch.AlgC.M3.gVal_normIn, "G"),
+  (`Risch.AlgC.M3.indep_y3, "G"),
+  (`Risch.AlgC.M3.kx_eq_kpoly, "G"),
+  (`Risch.AlgC.M3.kx_xmulQ, "G"),
+  (`Risch.AlgC.M3.mapAns_holds, "G"),
+  (`Risch.AlgC.M3.minpoly_y_natDegree3, "G"),
+  (`Risch.AlgC.M3.normIn_real, "G"),
+  (`Risch.AlgC.M3.normIn_real_inv, "G"),
+  (`Risch.AlgC.M3.ratHom_eq, "G"),
+  (`Risch.AlgC.M3.toNorm_facts, "G"),
+  (`Risch.AlgC.M3.transcendental_x3, "G"),
+  (`Risch.AlgC.M3.vx_mem, "G"),
+  (`Risch.AlgC.M3.vx_mul, "G"),
+  (`Risch.AlgC.M3.vx_ne_zero3, "G"),
+  (`Risch.AlgC.M3.vx_pow, "G"),
+  (`Risch.AlgC.M2.taylorDetR3_normal, "G"),
+  (`Risch.AlgC.M2.primeOfRB_spec3, "σ"),
+  (`Risch.AlgC.M2.primeOfRBS_spec3, "σ"),
+  (`Risch.AlgC.M2.tdsHyps_compositum3, "σ"),
   -- ADR 0058 part B B4/B5 (RB/; PROPOSED, for the lead's sign-off): G (a realization's [Algebra Ck L], coefficient
   -- maps K →+* K', Algebra instances), X (FF C →+* FF C' with RelMapK or bcMap's agreement), σ (K →+* ℚ_p)
   (`Risch.AlgC.M2.algebraMap_comp_Q, "G"),
@@ -433,7 +474,8 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M2.natDegree_mapRingHomK, "G"),
   (`Risch.AlgC.M2.notElem_of_upper, "G"),
   (`Risch.AlgC.M2.phiInf_bcMapK, "G"),
-  (`Risch.AlgC.M2.primeOfRBS_spec, "G"),
+  -- reclassified G → σ (lead, 2026-12-03, ADR 0060 §6.1): the same existential NF P →+* ℚ_p as primeOfRB_spec
+  (`Risch.AlgC.M2.primeOfRBS_spec, "σ"),
   (`Risch.AlgC.M2.principal_divBCK, "X"),
   (`Risch.AlgC.M2.principal_of_baseChangeK, "G"),
   (`Risch.AlgC.M2.ratBCK_C, "G"),
@@ -1269,7 +1311,8 @@ elab "#k03_binder_scan" : command => do
   let env ← getEnv
   let inScope (n : Name) : Bool := match env.getModuleIdxFor? n with
     | some i => (`Risch.G5.K).isPrefixOf env.header.moduleNames[i.toNat]! ||
-      (`Risch.AlgC.M2).isPrefixOf env.header.moduleNames[i.toNat]!
+      (`Risch.AlgC.M2).isPrefixOf env.header.moduleNames[i.toNat]! ||
+      (`Risch.AlgC.M3).isPrefixOf env.header.moduleNames[i.toNat]!
     | none => scanThisFile
   let exp : NameSet := expectedBinders.foldl (fun s (n, _) => s.insert n) {}
   let mut found : NameSet := {}
