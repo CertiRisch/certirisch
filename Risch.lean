@@ -1361,6 +1361,7 @@ import Risch.S2b.Amalg
 import Risch.S2b.Kummer
 import Risch.S2b.RelFree
 import Risch.S2b.Meaning
+import Risch.S2b.Irr
 import Risch.S2b.E2.WeakNormN4
 import Risch.S2b.E2.WeakNormModel
 import Risch.S2b.E2.Descent
