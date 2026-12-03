@@ -1327,6 +1327,7 @@ import Risch.AlgC.M3.ResInfAt3
 import Risch.AlgC.M3.ResInfEm3
 import Risch.AlgC.M3.CharpolyU3
 import Risch.AlgC.M3.RInfSpec3
+import Risch.AlgC.M3.K1Texts3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
 import Risch.S2b.Run
