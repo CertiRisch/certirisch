@@ -5242,3 +5242,33 @@ The estimate is 1,000–2,500 lines.
 - **`notes/lemma-map.md`:** row RISCH-0051-16, with the stated limitation.
 - **The perturbation run:** "S2bStatements negative control passed (2 positive, 121 negative controls)", exit 0.
 - **One anchor changed in an already-signed perturbation.** C1's "ranRel_notElementary_sound without hW" now also includes the next line (`… (pt : ℕ → ℚ)`). `ranRel_integral_sound` repeats its first line word for word, so the old anchor occurred twice. The perturbation itself is the same.
+
+### C-S3b: the spike and the lead's decision (2026-12-03)
+
+**The spike** (`spike/s2bc3b`; report verbatim at `notes/decisions/0051-draft/s2bc3b-spike/REPORT.md`, `--compare` identical, 82 lines):
+- **Analysis:** the two runs differ only where ADR 0044's producer succeeds with an exp step. There the builder's first pass mirrors `buildS`, so its descent keeps the exp step and `integrateC` answers `toS2b`, never `ranAbs`/`ranGen`.
+- **Measurement:** 3,294 corpus terms and 68 constructed inputs. Of the 326 risky corpus inputs, 304 ran to the end, all `toS2b`, with no tower-shape difference and no kind mismatch. Of the 47 constructed risky inputs, 46 gave `toS2b`; one timed out.
+- **Verdict:** C-S3b looks true.
+- **Proof routes:** (A) a simulation lemma, about 1,000–1,500 lines; (B) an extra hypothesis; (C) a run change.
+
+**The lead's decision, verbatim:**
+
+> Decision on C-S3b: (B). C-S3b takes the hypothesis that wherever ADR
+> 0044's producer succeeds, its tower is a log tower (signed off as an
+> amended statement), with the measured case recorded as known debt: the
+> spike's simulation lemma (A), ~1,000–1,500 lines, listed with ADR 0061
+> and C-S8 for the later strengthening milestone. Add a permanent guard:
+> ~20 risky inputs from different families (producer succeeds with an
+> exp step) run through integrateC and integrateE, checking they never
+> disagree in kind. Bring C-S3b's amended text with C2's package.
+
+**In the draft:**
+- C-S3b `integrateE_conservative_builder` gains `hlog : ∀ (c : RepCertK) (o : RepOutK (FQ k)), buildS e₀ = some c → repOfS e₀ c = .ok o → logTowerB o.T = true`, and its docstring records why.
+- The draft through `~/scratch/s2bc/draftcheck_c2.sh` gives 0 errors and 24 `sorry`.
+
+**The strengthening milestone (later):**
+- ADR 0061, the generic-to-special transfer, so that `integral` answers become unconditional again;
+- C-S8 `hyp_nonvacuous`, non-vacuity, estimated at 1,000–2,500 lines;
+- C-S3b's simulation lemma, which drops `hlog`, estimated at 1,000–1,500 lines.
+
+C-S3b's proof, the guard (about 20 risky inputs) and the known-debt entry are being built on `s2b-c2-work`. Its pins come with C2's package.

@@ -684,10 +684,17 @@ def ResultE.kind {rep : FQRep} {e₀ : ExprK (FQ k)} : ResultE rep e₀ → Opti
 route:** where `integrateC` (over the instance builder) answers `ranAbs` or `ranGen` (S2's run with
 `PD` on a log tower), S2b answers with the same kind, for any run parameters agreeing with `PD` on
 log towers at every `FQ m`, any proposers and either `kummer` (the zero-log hook runs only where
-`integrateC` answers `notFree`). -/
+`integrateC` answers `notFree`). **(S2b-C2, the lead 2026-12-03, option (B))** On the inputs where
+ADR 0044's producer succeeds (`hlog`: its tower is then a log tower). Where it succeeds with an exp
+step, `integrateE` answers `viaP` and `integrateC` goes on to the builder; the C-S3b spike found the
+builder never answers `ranAbs`/`ranGen` there (326 such corpus inputs, 304 run: all `toS2b`), and a
+permanent guard checks it, but the simulation lemma proving it (~1,000–1,500 lines) is known debt,
+listed with ADR 0061 and C-S8 for the later strengthening milestone. -/
 theorem integrateE_conservative_builder (P : (m : ℕ) → RunParamsE (FQ m))
     (hag : ∀ m, AgreeOnLog (P m) PD) (rel : RelProp) (zr : ZeroRebuild k) (pp : PtProp) (kummer : Bool)
-    (rep : FQRep) (e₀ : ExprK (FQ k)) (n : ℕ) :
+    (rep : FQRep) (e₀ : ExprK (FQ k)) (n : ℕ)
+    (hlog : ∀ (c : RepCertK) (o : RepOutK (FQ k)), buildS e₀ = some c → repOfS e₀ c = .ok o →
+      logTowerB o.T = true) :
     (match integrateC (⟨cfFQ rep k (nEL e₀)⟩ : RunC (FQ k) (FQ (k + nEL e₀))) e₀ with
       | .ranAbs _ _ _ _ _ _ r | .ranGen _ _ _ _ r => some (kindN r)
       | _ => none) = some n →
