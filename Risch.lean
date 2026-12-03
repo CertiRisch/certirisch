@@ -1373,6 +1373,7 @@ import Risch.S2b.Conservative
 import Risch.S2b.ExtendMap
 import Risch.S2b.RanRelInt
 import Risch.S2b.IntegrateESound
+import Risch.S2b.HypReal
 import Risch.S2b.E2.WeakNormN4
 import Risch.S2b.E2.WeakNormModel
 import Risch.S2b.E2.Descent
