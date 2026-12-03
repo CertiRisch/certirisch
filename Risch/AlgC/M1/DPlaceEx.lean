@@ -18,15 +18,15 @@ variable {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck
 
 local notation "ι" => algebraMap Ck[X] (RatFunc Ck)
 
-/-- **The lift.** -/
-theorem exists_lift (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) {T : PQ} (hT : superF inp.C = some T)
+/-- **The lift, from its inputs** (ADR 0060 S3: `f` irreducible over `Ck⟮x⟯`, generalized in place). -/
+theorem exists_lift_of (R : AlgReal inp Ck L) (hirr : Irreducible R.fK) {T : PQ} (hT : superF inp.C = some T)
     (s : LaurentSeries Ck) (hs : IsTransc s) (Y : LaurentSeries Ck)
     (hY : Y ^ inp.C.n = expand s hs (ι (tCk T))) :
     ∃ φ : L →+* LaurentSeries Ck, (∀ W, φ (R.ψ W) = expand s hs W) ∧ φ R.y = Y := by
   set τ : R.Kx →+* LaurentSeries Ck := (expand s hs).comp R.eψ.symm.toRingHom
   letI : Algebra R.Kx (LaurentSeries Ck) := τ.toAlgebra
   have hmin : minpoly R.Kx R.y = R.fK :=
-    (minpoly.eq_of_irreducible_of_monic (R.fK_irreducible hS) R.aeval_y_fK R.fK_monic).symm
+    (minpoly.eq_of_irreducible_of_monic hirr R.aeval_y_fK R.fK_monic).symm
   let pb := IntermediateField.adjoin.powerBasis R.y_isIntegral
   have hroot : aeval Y (minpoly R.Kx pb.gen) = 0 := by
     rw [IntermediateField.adjoin.powerBasis_gen, IntermediateField.minpoly_gen, hmin, AlgReal.fK,
@@ -56,22 +56,20 @@ theorem exists_lift (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) {T : PQ} 
     rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, h1]
     exact pb.lift_gen Y hroot
 
-/-- **The place through `(s, Y)`**: the lift is compatible with the derivations, `w = s′`. -/
-theorem lift_deriv (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) {T : PQ} (hT : superF inp.C = some T)
+/-- **The place through `(s, Y)`, from its inputs** (ADR 0060 S3: generalized in place). -/
+theorem lift_deriv_of (R : AlgReal inp Ck L) (hdeg : Module.finrank (IntermediateField.adjoin Ck {R.x}) L = inp.C.n)
+    [hF : Fact (Irreducible inp.C.toPolyK)] {T : PQ} (hT : superF inp.C = some T) (hd2 : 1 ≤ T.natDegree)
     (s : LaurentSeries Ck) (hs : IsTransc s) (Y : LaurentSeries Ck)
     (hY : Y ^ inp.C.n = expand s hs (ι (tCk T))) (φ : L →+* LaurentSeries Ck)
     (hφ : ∀ W, φ (R.ψ W) = expand s hs W) (hφy : φ R.y = Y) (z : L) :
     ld (φ z) = φ (z′) * ld s := by
-  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
-  haveI : Fact (Irreducible inp.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
-  set G := R.toG hS
-  obtain ⟨T', hTT, hn2, hd2, -⟩ := infData_facts hS
-  have hTe : T' = T := Option.some.inj (hTT.symm.trans hT)
-  rw [hTe] at hd2
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := hF
+  set G := R.toGd hdeg
+  have hn2 : 2 ≤ inp.C.n := two_le_n_of_superF hT
   have hT0 : CPolynomial.toPoly T ≠ 0 := by
     intro h0; rw [CPolynomial.natDegree_toPoly, h0, Polynomial.natDegree_zero] at hd2; omega
   have hT' : superF (gin inp).C = some T := hT
-  have hmax : BasisFacts inp.C (powB inp.C.n) (mcPow inp.C) := checkC01_basis (checkC01_mcPow inp.C hS)
+  have hmax : BasisFacts inp.C (powB inp.C.n) (mcPow inp.C) := checkC01_basis (checkC01_mcPow_of hT)
   obtain ⟨W, hW⟩ := G.decomp hmax z
   have hGψ : ∀ a, G.ψ a = R.ψ a := fun a => rfl
   have hTe : expand s hs (ι (tCk T)) ≠ 0 :=
@@ -108,6 +106,25 @@ theorem lift_deriv (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) {T : PQ} (
       rw [← key]; ring
   rw [hW, map_sum, map_sum, map_sum, Finset.sum_mul, ld, map_sum]
   exact Finset.sum_congr rfl fun k _ => hterm (W k) k
+
+/-- **The lift.** -/
+theorem exists_lift (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) {T : PQ} (hT : superF inp.C = some T)
+    (s : LaurentSeries Ck) (hs : IsTransc s) (Y : LaurentSeries Ck)
+    (hY : Y ^ inp.C.n = expand s hs (ι (tCk T))) :
+    ∃ φ : L →+* LaurentSeries Ck, (∀ W, φ (R.ψ W) = expand s hs W) ∧ φ R.y = Y :=
+  exists_lift_of R (R.fK_irreducible hS) hT s hs Y hY
+
+/-- **The place through `(s, Y)`**: the lift is compatible with the derivations, `w = s′`. -/
+theorem lift_deriv (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) {T : PQ} (hT : superF inp.C = some T)
+    (s : LaurentSeries Ck) (hs : IsTransc s) (Y : LaurentSeries Ck)
+    (hY : Y ^ inp.C.n = expand s hs (ι (tCk T))) (φ : L →+* LaurentSeries Ck)
+    (hφ : ∀ W, φ (R.ψ W) = expand s hs W) (hφy : φ R.y = Y) (z : L) :
+    ld (φ z) = φ (z′) * ld s := by
+  haveI : Fact (Irreducible inp.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  obtain ⟨T', hTT, hn2, hd2, -⟩ := infData_facts hS
+  have hTe : T' = T := Option.some.inj (hTT.symm.trans hT)
+  rw [hTe] at hd2
+  exact lift_deriv_of R (R.deg hS) hT (by omega) s hs Y hY φ hφ hφy z
 
 /-- **The `DPlace` through `(s, Y)`.** -/
 noncomputable def dplaceOf (φ : L →+* LaurentSeries Ck) (s : LaurentSeries Ck) (hφC : ∀ k : Ck, φ (algebraMap Ck L k) = HahnSeries.C k)
@@ -220,15 +237,13 @@ noncomputable def ptRam {n : ℕ} (hn : 0 < n) (Tc : Ck[X]) (hTs : Squarefree Tc
 end Points
 
 /-- **A place through every point `(α, β)`** of `yⁿ = T` in a realization. -/
-theorem exists_dplace (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) {T : PQ} (hT : superF inp.C = some T)
+theorem exists_dplace_of (R : AlgReal inp Ck L) (hirr : Irreducible R.fK)
+    (hdeg : Module.finrank (IntermediateField.adjoin Ck {R.x}) L = inp.C.n) [Fact (Irreducible inp.C.toPolyK)]
+    {T : PQ} (hT : superF inp.C = some T) (hsq : Squarefree (CPolynomial.toPoly T)) (hd1 : 1 ≤ T.natDegree)
     (α β : Ck) (hβ : β ^ inp.C.n = (tCk T).eval α) :
     ∃ (p : DPlace Ck L) (D : PtData inp.C.n (tCk T) α β), (∀ W, p.φ (R.ψ W) = expand D.s D.hs W) ∧
       p.φ R.y = D.Y ∧ p.w = ld D.s := by
-  obtain ⟨T', hTT, hn2, hd2, -⟩ := infData_facts hS
-  have hTe : T' = T := Option.some.inj (hTT.symm.trans hT)
-  obtain ⟨T'', hT'', hsq⟩ := squarefree_of_superM1 hS
-  have hTe' : T'' = T := Option.some.inj (hT''.symm.trans hT)
-  rw [hTe'] at hsq
+  have hn2 : 2 ≤ inp.C.n := two_le_n_of_superF hT
   have hTs : Squarefree (tCk (Ck := Ck) T) :=
     squarefree_map_of_separable ((PerfectField.separable_iff_squarefree).2 hsq)
   have hn : 0 < inp.C.n := by omega
@@ -237,8 +252,22 @@ theorem exists_dplace (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) {T : PQ
     · have hβ0 : β = 0 := by rw [hα] at hβ; exact pow_eq_zero_iff (by omega) |>.1 hβ
       subst hβ0; exact ptRam hn _ hTs α hα
     · exact ptUnram hn _ α β hα hβ
-  obtain ⟨φ, hφ, hφy⟩ := exists_lift hS R hT hD.s hD.hs hD.Y hD.hY
+  obtain ⟨φ, hφ, hφy⟩ := exists_lift_of R hirr hT hD.s hD.hs hD.Y hD.hY
   refine ⟨dplaceOf φ hD.s (fun k => by rw [← R.ψ_C, hφ, Hyp.expand_C, Risch.GCInt.C_eq_algebraMap'])
-    (ld_ne_zero_of_order hD.he hD.hse) (lift_deriv hS R hT hD.s hD.hs hD.Y hD.hY φ hφ hφy), hD, hφ, hφy, rfl⟩
+    (ld_ne_zero_of_order hD.he hD.hse) (lift_deriv_of R hdeg hT hd1 hD.s hD.hs hD.Y hD.hY φ hφ hφy), hD, hφ, hφy, rfl⟩
+
+/-- **A place through every point `(α, β)`** of `yⁿ = T` in a realization. -/
+theorem exists_dplace (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) {T : PQ} (hT : superF inp.C = some T)
+    (α β : Ck) (hβ : β ^ inp.C.n = (tCk T).eval α) :
+    ∃ (p : DPlace Ck L) (D : PtData inp.C.n (tCk T) α β), (∀ W, p.φ (R.ψ W) = expand D.s D.hs W) ∧
+      p.φ R.y = D.Y ∧ p.w = ld D.s := by
+  haveI : Fact (Irreducible inp.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  obtain ⟨T', hTT, -, hd2, -⟩ := infData_facts hS
+  have hTe : T' = T := Option.some.inj (hTT.symm.trans hT)
+  obtain ⟨T'', hT'', hsq⟩ := squarefree_of_superM1 hS
+  have hTe' : T'' = T := Option.some.inj (hT''.symm.trans hT)
+  rw [hTe'] at hsq
+  rw [hTe] at hd2
+  exact exists_dplace_of R (R.fK_irreducible hS) (R.deg hS) hT hsq (by omega) α β hβ
 
 end Risch.AlgC.M1
