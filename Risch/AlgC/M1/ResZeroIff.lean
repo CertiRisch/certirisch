@@ -57,24 +57,28 @@ lemma lget_gOf_zero {J : AlgInput} (hlen : J.num.length ≤ J.C.n) (hn : 1 ≤ J
 
 /-- **The `y^{≥1}` part in a realization:** `g − g₀ = h′ + (Σ cₖ yᵏ)/D` for `hermOf`'s pieces, and the
 `y⁰` coordinate of the remainder is a derivative. -/
-lemma up_decomp {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
-    (R : AlgReal J Ck L) :
-    R.gVal - g0Val R = ((R.toG hS).eVal (powB J.C.n) (hermOf J.C (gOf J)).h)′ +
+lemma up_decomp_of {J : AlgInput} {T₀ : PQ} (hT₀ : superF J.C = some T₀) (hsq₀ : Squarefree (tp T₀))
+    (hd₀ : 1 ≤ T₀.natDegree) [hF : Fact (Irreducible J.C.toPolyK)] (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
+    (R : AlgReal J Ck L) (hdeg : Module.finrank (IntermediateField.adjoin Ck {R.x}) L = J.C.n) :
+    R.gVal - g0Val R = ((R.toGd hdeg).eVal (powB J.C.n) (hermOf J.C (gOf J)).h)′ +
       (∑ k ∈ Finset.range J.C.n, R.ψ (ι (mC (tp (lget (hermOf J.C (gOf J)).r.c k)))) * R.y ^ k) /
         R.ψ (ι (mC (tp (hermOf J.C (gOf J)).r.d))) ∧
     R.ψ (ι (mC (tp (lget (hermOf J.C (gOf J)).r.c 0))) / ι (mC (tp (hermOf J.C (gOf J)).r.d))) =
       -(R.ψ (ι (mC (tp (lget (hermOf J.C (gOf J)).h.c 0))) / ι (mC (tp (hermOf J.C (gOf J)).h.d))))′ := by
-  haveI : Fact (Irreducible (gin J).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
-  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
-  set G := R.toG hS
-  have hh := checkHerm_hermOf J.C hS (gOf J) hd
+  haveI : Fact (Irreducible (gin J).C.toPolyK) := hF
+  set G := R.toGd hdeg
+  have hh := checkHerm_hermOf_of hT₀ hsq₀ hd₀ (gOf J) hd
   obtain ⟨hHval, -⟩ := herm_sound (C := (gin J).C) hh
   have hHL : G.eVal (powB J.C.n) (gOf J) = (G.eVal (powB J.C.n) (hermOf J.C (gOf J)).h)′ +
       G.eVal (powB J.C.n) (hermOf J.C (gOf J)).r := by
     have := congrArg G.toFF hHval
     rwa [map_add, G.toFF_deriv, G.toFF_val, G.toFF_val, G.toFF_val] at this
   have hsrc : G.eVal (powB J.C.n) (gOf J) = R.gVal - g0Val R := by
-    rw [eVal_gOf (low_length_of_superM1 hS) G, AlgReal.gVal, g0Val]; rfl
+    have hv : J.C.low.length = J.C.n := by
+      obtain ⟨hV, -, -⟩ := superF_valid hT₀
+      simp only [Curve.Valid, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hV
+      exact hV.2
+    rw [eVal_gOf hv G, AlgReal.gVal, g0Val]; rfl
   refine ⟨?_, ?_⟩
   · rw [← hsrc, hHL]
     erw [G.eVal_powB (hermOf J.C (gOf J)).r]
@@ -82,11 +86,14 @@ lemma up_decomp {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (hle
     congr 1
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [map_div₀, div_mul_eq_mul_div]; rfl
-  · obtain ⟨T, hT, hn2, hd2, -⟩ := infData_facts hS
+  · obtain ⟨T, hT⟩ : ∃ T, superF J.C = some T := ⟨T₀, hT₀⟩
+    have hTT : T = T₀ := Option.some.inj (hT.symm.trans hT₀)
+    have hn2 : 2 ≤ J.C.n := two_le_n_of_superF hT
+    have hd2 : 1 ≤ T.natDegree := by rw [hTT]; exact hd₀
     have hT0 : tp T ≠ 0 := by
       intro h0; rw [CPolynomial.natDegree_toPoly, h0, Polynomial.natDegree_zero] at hd2; omega
     have hT' : superF (gin J).C = some T := hT
-    have hmax : BasisFacts J.C (powB J.C.n) (mcPow J.C) := checkC01_basis (checkC01_mcPow J.C hS)
+    have hmax : BasisFacts J.C (powB J.C.n) (mcPow J.C) := checkC01_basis (checkC01_mcPow_of hT)
     set e := fun (b : BElt) (k : ℕ) => ι (mC (tp (lget b.c k))) / ι (mC (tp b.d))
     have hev : ∀ b : BElt, G.eVal (powB J.C.n) b = ∑ k ∈ Finset.range J.C.n, G.ψ (e b k) * G.y ^ k :=
       fun b => G.eVal_powB b
@@ -109,6 +116,19 @@ lemma up_decomp {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (hle
       linear_combination -h0
     show G.ψ (e (hermOf J.C (gOf J)).r 0) = -(G.ψ (e (hermOf J.C (gOf J)).h 0))′
     rw [hr, map_neg, G.ψ_deriv]
+
+lemma up_decomp {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
+    (R : AlgReal J Ck L) :
+    R.gVal - g0Val R = ((R.toG hS).eVal (powB J.C.n) (hermOf J.C (gOf J)).h)′ +
+      (∑ k ∈ Finset.range J.C.n, R.ψ (ι (mC (tp (lget (hermOf J.C (gOf J)).r.c k)))) * R.y ^ k) /
+        R.ψ (ι (mC (tp (hermOf J.C (gOf J)).r.d))) ∧
+    R.ψ (ι (mC (tp (lget (hermOf J.C (gOf J)).r.c 0))) / ι (mC (tp (hermOf J.C (gOf J)).r.d))) =
+      -(R.ψ (ι (mC (tp (lget (hermOf J.C (gOf J)).h.c 0))) / ι (mC (tp (hermOf J.C (gOf J)).h.d))))′ := by
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  obtain ⟨T, hT, hsq⟩ := squarefree_of_superM1 hS
+  obtain ⟨T', hT', -, hd2, -⟩ := infData_facts hS
+  rw [hT] at hT'; obtain rfl := Option.some.inj hT'
+  exact up_decomp_of hT hsq (by omega) hd hlen R (R.deg hS)
 
 /-- **A realization over `ℚ̄` exists** for a G5 curve. -/
 lemma exists_algReal {inp : AlgInput} (hS : superM1 inp.C = true) :
