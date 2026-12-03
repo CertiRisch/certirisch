@@ -4540,3 +4540,11 @@ The read-only scoping report is copied verbatim in `notes/decisions/0051-draft/e
 4. **`notes/lemma-map.md`:** row RISCH-0051-9.
 
 The two perturbations dropping `hS` from B-S5d and B-S5e (decision (i)) come with E1b-ii′, when those theorems land.
+
+### The lead's sign-off of E1b-i′'s statement-check additions (2026-12-03), verbatim
+
+> Signed off: E1b-i′'s statement-check additions (c85b61bc:
+> SignedI1.lean with S3 from 29e93142 and isK₀LogForm_not_c1 from v3.4;
+> both pinned in signed text; the 4 perturbations; lemma-map row
+> RISCH-0051-9). Gate s2b-e1bi after s2b-e1bt3 lands. Continue
+> E1b-ii′, adding the two hS-dropping perturbations with B-S5d and B-S5e.
