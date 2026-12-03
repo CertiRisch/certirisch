@@ -5098,3 +5098,28 @@ The files are `Risch/S2b/{Irr,RelFreeC,RanRelWalk,ConstExt,RanRelParts,RanRel}.l
 - The statement checks compile, and their negative controls pass (102 before these additions).
 - The draft compiles: 27 `sorry` before and after.
 - `#print axioms` on all 41 new theorems gives only `propext`, `Classical.choice`, `Quot.sound`.
+
+### The lead's sign-off of C1's package and the decision on C2's dependency (2026-12-03), verbatim
+
+> Signed off: C1's statement-check package (cc48c25a: relRoute refusing
+> when c.hasW, with the relRoute_hasW guard; SignedC1.lean from
+> 653766ea; the generator's pins; 10 new perturbations, 112 negative
+> controls; S2b-R's perturbation pattern narrowed to match once;
+> lemma-map row RISCH-0051-15). Conflict: option 1, amended S′ merge
+> condition: merge Point.lean and the Interface.lean change now, keeping
+> PointExists.lean and ptDyn for S2b-P; first verify mechanically that
+> nothing merged depends on sorry (CI grep, #print axioms on the
+> builder's definitions and theorems); if the builder's searchPt fallback
+> needs C-S9c, merge only the point layer and keep the fallback with
+> PointExists.lean. Move the headline C-S2 to S2b-P. Then C2: integrateE
+> moved, C-S7 for any pp, C-S1, C-S8, C-S3, C-S3b.
+
+**Carried out:**
+- `searchPt`'s fallback needs C-S9c, so only the point layer merges: branch `adr55-pointlayer`, whose record is in ADR 0055 § "Amendment S′'s point layer, merged ahead of C-S9c". The fallback stays with `PointExists.lean`.
+- The mechanical check:
+  - the CI grep is clean;
+  - an axiom scan of all 2,509 declarations under `Risch.TB` finds none outside `propext`, `Classical.choice`, `Quot.sound`;
+  - the same scan on `adr55-amendSp` flags 43 (`sorryAx`).
+- **Stages now:**
+  - **C2:** `integrateE` (C-D3) moved, C-S7 for any `pp`, C-S1, C-S8, C-S3, C-S3b;
+  - **S2b-P:** C-S9c, `searchPt`'s fallback, `ptDyn` and the headline C-S2.
