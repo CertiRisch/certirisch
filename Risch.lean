@@ -1324,6 +1324,7 @@ import Risch.AlgC.M3.InfDefs
 import Risch.AlgC.M3.ResInfSer
 import Risch.AlgC.M3.ResInfQ
 import Risch.AlgC.M3.ResInfAt3
+import Risch.AlgC.M3.ResInfEm3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
 import Risch.S2b.Run
