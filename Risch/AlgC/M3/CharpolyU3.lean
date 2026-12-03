@@ -94,4 +94,130 @@ lemma sum_evalU (g : ℕ) (hg : 1 ≤ g) {ζ : Ck} (hζ : IsPrimitiveRoot ζ g) 
     rw [h1, h2, mul_zero, mul_zero]
   · intro h; exact absurd (Finset.mem_range.2 (by omega)) h
 
+/-- charpolyU's step on the `es` list. -/
+def esStep (pk : ℕ → ℚ) (es : List ℚ) (k : ℕ) : List ℚ :=
+  es ++ [((List.range (k + 1)).map fun i => (-1 : ℚ) ^ i * sget es (k - i) * pk (i + 1)).sum / ((k : ℚ) + 1)]
+
+def esF (pk : ℕ → ℚ) (K : ℕ) : List ℚ := (List.range K).foldl (esStep pk) [1]
+
+lemma esF_succ (pk : ℕ → ℚ) (K : ℕ) : esF pk (K + 1) = esStep pk (esF pk K) K := by
+  rw [esF, List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]; rfl
+
+lemma length_esF (pk : ℕ → ℚ) (K : ℕ) : (esF pk K).length = K + 1 := by
+  induction K with
+  | zero => rfl
+  | succ K ih => rw [esF_succ, esStep, List.length_append, ih]; rfl
+
+lemma sget_esF_succ_lt (pk : ℕ → ℚ) (K i : ℕ) (hi : i ≤ K) : sget (esF pk (K + 1)) i = sget (esF pk K) i := by
+  rw [esF_succ, esStep, sget, sget, List.getD_append _ _ _ _ (by rw [length_esF]; omega)]
+
+lemma sget_esF_mono (pk : ℕ → ℚ) (i K : ℕ) (hi : i ≤ K) : ∀ K', K ≤ K' → sget (esF pk K') i = sget (esF pk K) i := by
+  intro K' hK'
+  induction K' with
+  | zero => obtain rfl : K = 0 := by omega
+            rfl
+  | succ K' ih =>
+    rcases Nat.eq_or_lt_of_le hK' with h | h
+    · rw [h]
+    · rw [sget_esF_succ_lt pk K' i (by omega), ih (by omega)]
+
+lemma sget_esF_zero (pk : ℕ → ℚ) (K : ℕ) : sget (esF pk K) 0 = 1 := by
+  rw [sget_esF_mono pk 0 0 le_rfl K (Nat.zero_le _)]; rfl
+
+lemma sget_esF_new (pk : ℕ → ℚ) (k : ℕ) :
+    sget (esF pk (k + 1)) (k + 1) =
+      ((List.range (k + 1)).map fun i => (-1 : ℚ) ^ i * sget (esF pk k) (k - i) * pk (i + 1)).sum / ((k : ℚ) + 1) := by
+  rw [esF_succ, esStep, sget, List.getD_append_right _ _ _ _ (by rw [length_esF]), length_esF, Nat.sub_self]
+  rfl
+
+/-- **Newton's identities read through `b`:** the `es` list's entries are `b`'s elementary symmetric
+functions, when its power sums are `pk`. -/
+lemma esF_esymm {n : ℕ} (b : Fin n → Ck) (pk : ℕ → ℚ)
+    (hp : ∀ k, 1 ≤ k → algebraMap ℚ Ck (pk k) = ∑ i, b i ^ k) :
+    ∀ k K, k ≤ K → algebraMap ℚ Ck (sget (esF pk K) k) = (Finset.univ.val.map b).esymm k := by
+  classical
+  have hE : ∀ j, MvPolynomial.eval b (MvPolynomial.esymm (Fin n) Ck j) = (Finset.univ.val.map b).esymm j :=
+    fun j => MvPolynomial.aeval_esymm_eq_multiset_esymm (Fin n) Ck j b
+  have hP : ∀ j, MvPolynomial.eval b (MvPolynomial.psum (Fin n) Ck j) = ∑ i, b i ^ j := fun j => by
+    simp [MvPolynomial.psum]
+  intro k
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    intro K hK
+    rcases k with _ | k
+    · rw [sget_esF_zero, map_one, Multiset.esymm, Multiset.powersetCard_zero_left, Multiset.map_singleton,
+        Multiset.prod_zero, Multiset.sum_singleton]
+    rw [sget_esF_mono pk (k + 1) (k + 1) le_rfl K hK, sget_esF_new, map_div₀, map_list_sum, List.map_map,
+      Risch.GC.list_sum_range]
+    have hN := congrArg (MvPolynomial.eval b) (MvPolynomial.mul_esymm_eq_sum (Fin n) Ck (k + 1))
+    simp only [map_mul, map_pow, map_neg, map_one, map_natCast, map_sum, hE, hP] at hN
+    rw [Finset.sum_filter, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_range_succ,
+      if_neg (by omega), add_zero] at hN
+    have hk1 : ((k : Ck) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero k
+    have hc : algebraMap ℚ Ck ((k : ℚ) + 1) = ((k + 1 : ℕ) : Ck) := by push_cast; ring
+    rw [hc, div_eq_iff (by push_cast; exact hk1), mul_comm, hN, Finset.mul_sum]
+    rw [← Finset.sum_range_reflect]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    have hi' := Finset.mem_range.1 hi
+    rw [if_pos (by simp only; omega), Function.comp_apply, map_mul, map_mul, map_pow, map_neg, map_one,
+      show k - (k + 1 - 1 - i) = i by omega, show k + 1 - 1 - i + 1 = k + 1 - i by omega,
+      show k + 1 - 1 - i = k - i by omega, ih i (by omega) k (by omega), hp (k + 1 - i) (by omega)]
+    simp only
+    have hsign : ((-1 : Ck) ^ (k + 1 + 1)) * (-1) ^ i = (-1) ^ (k - i) := by
+      rw [← pow_add, show k + 1 + 1 + i = (k - i) + 2 * (i + 1) by omega, pow_add, pow_mul, neg_one_sq,
+        one_pow, mul_one]
+    rw [← hsign]; ring
+
+section Root
+
+variable [IsAlgClosed Ck]
+
+lemma cval_ofList (z : Ck) (cs : List ℚ) :
+    Risch.AlgC.cval z (Risch.GC.ofList cs) = ∑ i ∈ Finset.range cs.length, algebraMap ℚ Ck (cs.getD i 0) * z ^ i := by
+  rw [Risch.AlgC.M2.cval_hom, Risch.GC.ofList, map_list_sum, map_list_sum, List.map_map, List.map_map,
+    Risch.GC.list_sum_range]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [Function.comp_apply, map_mul, map_pow, CPolynomial.ringEquiv_apply, Risch.NumField.toPoly_pC,
+    Risch.AlgC.M1.toPoly_pX, Polynomial.coe_eval₂RingHom]
+  rw [Polynomial.eval₂_mul, Polynomial.eval₂_C, Polynomial.eval₂_pow, Polynomial.eval₂_X]
+
+/-- **M3-D6b's correctness:** `charpolyU g c β` vanishes at `β(u) = Σ βₘuᵐ` for every `u` with `uᵍ = c`.
+Cyclic-specific. -/
+theorem charpolyU_root (g : ℕ) (hg : 1 ≤ g) (c : ℚ) (β : List ℚ) (u : Ck) (hu : u ^ g = algebraMap ℚ Ck c) :
+    Risch.AlgC.cval (evalU g β u) (charpolyU g c β) = 0 := by
+  classical
+  haveI : NeZero (g : Ck) := ⟨by exact_mod_cast (show g ≠ 0 by omega)⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ck g
+  set b : Fin g → Ck := fun i => evalU g β (ζ ^ (i : ℕ) * u) with hb
+  have hroot : ∀ i : ℕ, (ζ ^ i * u) ^ g = algebraMap ℚ Ck c := fun i => by
+    rw [mul_pow, ← pow_mul, mul_comm i g, pow_mul, hζ.pow_eq_one, one_pow, one_mul, hu]
+  set pk : ℕ → ℚ := fun k => (g : ℚ) * sget (uPow g c β k) 0 with hpk
+  have hp : ∀ k, 1 ≤ k → algebraMap ℚ Ck (pk k) = ∑ i, b i ^ k := fun k _ => by
+    rw [hpk, map_mul, map_natCast, ← sum_evalU g hg hζ u, Finset.sum_range]
+    exact Finset.sum_congr rfl fun i _ => evalU_uPow g hg c β _ (hroot i) k
+  set P : Ck[X] := ((Finset.univ.val.map b).map fun t => Polynomial.X - Polynomial.C t).prod with hP
+  have hcard : Multiset.card (Finset.univ.val.map b) = g := by simp
+  have hcoef : ∀ j, j ≤ g → algebraMap ℚ Ck ((-1 : ℚ) ^ (g - j) * sget (esF pk g) (g - j)) = P.coeff j := by
+    intro j hj
+    rw [hP, Multiset.prod_X_sub_C_coeff _ (by rw [hcard]; exact hj), hcard, map_mul, map_pow, map_neg, map_one,
+      esF_esymm b pk hp (g - j) g (by omega)]
+  have hPdeg : P.natDegree = g := by
+    rw [hP, Polynomial.natDegree_multiset_prod_X_sub_C_eq_card, hcard]
+  change Risch.AlgC.cval (evalU g β u)
+    (Risch.GC.ofList ((List.range (g + 1)).map fun j => (-1 : ℚ) ^ (g - j) * sget (esF pk g) (g - j))) = 0
+  rw [cval_ofList, List.length_map, List.length_range]
+  have h1 : ∑ i ∈ Finset.range (g + 1), algebraMap ℚ Ck
+      (((List.range (g + 1)).map fun j => (-1 : ℚ) ^ (g - j) * sget (esF pk g) (g - j)).getD i 0) *
+        evalU g β u ^ i = P.eval (evalU g β u) := by
+    rw [Polynomial.eval_eq_sum_range' (n := g + 1) (by rw [hPdeg]; omega)]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    rw [List.getD_eq_getElem _ _ (by simp; have := Finset.mem_range.1 hi; omega), List.getElem_map, List.getElem_range,
+      hcoef i (by have := Finset.mem_range.1 hi; omega)]
+  rw [h1, hP, Polynomial.eval_multiset_prod, Multiset.prod_eq_zero]
+  rw [Multiset.map_map, Multiset.mem_map]
+  refine ⟨b ⟨0, by omega⟩, Multiset.mem_map.2 ⟨⟨0, by omega⟩, by simp, rfl⟩, ?_⟩
+  simp [hb]
+
+end Root
+
 end Risch.AlgC.M3
