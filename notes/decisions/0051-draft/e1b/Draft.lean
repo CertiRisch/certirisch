@@ -157,8 +157,12 @@ def liKind {k : Type*} : LIAnswer k → LIKind
 /-- **B-S5d (weakened, decision 3; Q-E1b-1 (a)). `liNonLogK`'s pin at `ℚ` by kind**, on regular
 non-log towers: wherever today's drivers **with B1 alone** (`drvs b1Fam`, not `combFam`, whose
 `expFam` may decide where B1 does not) answer without a cited question, `liNonLogK` (with `ℚ`'s
-finder) answers the same kind (`sol`, `no` or `fail`). -/
-theorem liNonLogK_ofQ {n : ℕ} (T : Tower n) (hreg : IsRegularTower T)
+finder) answers the same kind (`sol`, `no` or `fail`). `hS`: the run at `ℚ` is sound for every correct
+oracle (the lead's decision (i), 2026-12-03; E2 discharges it). -/
+theorem liNonLogK_ofQ
+    (hS : ∀ orc : ElemOracleFamK ℚ, OracleCorrectAllK orc →
+      (RunParamsE.dynOrc rootFinderQ orc).SoundE.{0} checkTowerS)
+    {n : ℕ} (T : Tower n) (hreg : IsRegularTower T)
     (hT : Risch.PF.logTowerB T = false) (lc w : Lvl n) (a : LIAnswer (Lvl n))
     (h : (Risch.P11b.drvs Risch.B1.b1Fam T).li lc w = some (a, [])) :
     liKind (liNonLogK (K₀ := ℚ) rootFinderQ T lc w) = liKind a := by
@@ -167,7 +171,10 @@ theorem liNonLogK_ofQ {n : ℕ} (T : Tower n) (hreg : IsRegularTower T)
 /-- **B-S5e (amended: decision 2, with `ℚ`'s finder; review M-2, against today's drivers with B1
 alone, `drvs b1Fam`; review L-2, the exp step `T.snoc (.exp b)` regular, as the call).** Text and body in E1b-i; its proof needs K1
 over `K₀` at `ℚ` (`rdeDynK` decides where today's does) and lands in E1b-ii (Q-E1b-2). -/
-theorem rdeDynK_ofQ {n : ℕ} (T : Tower n) (b g : Lvl n) (hreg : IsRegularTower (T.snoc (.exp b)))
+theorem rdeDynK_ofQ
+    (hS : ∀ orc : ElemOracleFamK ℚ, OracleCorrectAllK orc →
+      (RunParamsE.dynOrc rootFinderQ orc).SoundE.{0} checkTowerS)
+    {n : ℕ} (T : Tower n) (b g : Lvl n) (hreg : IsRegularTower (T.snoc (.exp b)))
     (i : ℤ) (hi : i ≠ 0) :
     (∀ y, Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.b1Fam T).param ((i : Lvl n) * T.D b) g =
         .sol y → rdeDynK (K₀ := ℚ) rootFinderQ T b ((i : Lvl n) * T.D b) g = .sol y) ∧

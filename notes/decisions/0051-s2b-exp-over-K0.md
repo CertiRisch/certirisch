@@ -4483,3 +4483,25 @@ The read-only scoping report is copied verbatim in `notes/decisions/0051-draft/e
 | 1 | **E1b-i′** | S3, then `isK₀LogForm_not_c1` (moved forward from E1b-ii), with the statement-check additions | 250–600 | ~250 | ~600 |
 | 2 | **E1b-ii′** | B-S5d, then B-S5e (the uniqueness lemma first), under (i) or after E2 under (ii). **Stop trigger:** any proof needing a pin of `drvsOrcK` against `drvs` at ℚ | 300–650 | ~300 | ~650 |
 | 3 | **E2** | `hS`: `dynOrc`'s `SoundE` for a correct oracle. The `stage_no` sibling and `stageE_no` are small (about 100–190); the bulk is the `K₀` drivers' soundness. Also outstanding: `dyn_agree` and B-S6 `dyn_sound` | E2's own estimate | | |
+
+### The lead's decision (i) and the stages (2026-12-03), verbatim
+
+> Decision (i), signed off: B-S5d liNonLogK_ofQ and B-S5e rdeDynK_ofQ
+> take hS at K₀ = ℚ (∀ orc, OracleCorrectAllK orc →
+> (RunParamsE.dynOrc rootFinderQ orc).SoundE.{0} checkTowerS), with two
+> new perturbations dropping it; E2 discharges hS once for every finder.
+> Approved stages: E1b-i′ (S3 b1TargetK_ofQ, isK₀LogForm_not_c1; ~250 /
+> ~600), then E1b-ii′ (B-S5d, B-S5e with the RDE-uniqueness lemma; ~300 /
+> ~650; stop if any proof needs the driver pin), then E2 (hS, dyn_agree,
+> B-S6 dyn_sound; estimate at its start). Record in the v3.5 table; start
+> E1b-i′.
+
+**Draft amended:** `liNonLogK_ofQ` and `rdeDynK_ofQ` take `hS` (at `ℚ`, `rootFinderQ`) as their first hypothesis. The draft compiles.
+
+### v3.5 (amended, 2026-12-03): the rest of E1b, then E2
+
+| order | stage | content | raw | checkpoint | trigger |
+|---|---|---|---|---|---|
+| 2′ | **E1b-i′** | E1b-S3 `b1TargetK_ofQ`; `isK₀LogForm_not_c1` (from E1b-ii) | 250–600 | ~250 | **~600** |
+| 3′ | **E1b-ii′** | B-S5d `liNonLogK_ofQ` and B-S5e `rdeDynK_ofQ` (with `hS` at ℚ), with the RDE-uniqueness lemma. **Stop if any proof needs the driver pin** | 300–650 | ~300 | **~650** |
+| 4 | **E2** | `hS` (`dynOrc`'s `SoundE` for a correct oracle), `dyn_agree`, B-S6 `dyn_sound` | estimated at its start | | |
