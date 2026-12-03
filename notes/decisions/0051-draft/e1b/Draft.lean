@@ -13,6 +13,8 @@ import Risch.S2b.K1.Target
 import Risch.S2b.K1.Drv
 import Risch.S2b.K1.B1Correct
 import Risch.S2b.K1.Total
+import Risch.S2b.K1.Joint
+import Risch.S2b.DynK
 
 /-!
 # ADR 0051 (S2b), stage S2b-E1b-i: draft Lean texts for the lead's sign-off (2026-12-02)
@@ -105,36 +107,13 @@ theorem b1_systemK {n s : ℕ} (T : TowerK K n) (hT : IsRegularTowerK T)
 
 end System
 
-/-! ## Part 2: definitions (moved to `Risch/S2b/B1K.lean`, E1b-K; the amended bodies below) -/
+/-! ## Part 2: definitions (moved to `Risch/S2b/B1K.lean`, E1b-K; the amended ones to `Risch/S2b/DynK.lean`, E1b-T3) -/
 
 variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
 
 attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
 
-/-- **B-D8a (amended, decision 2). Limited integration on a non-log tower over `K₀`.** -/
-def liNonLogK (F : RootFinder K₀) {n : ℕ} (T : TowerK K₀ n) (lc w : LvlK K₀ n) : LIAnswer (LvlK K₀ n) :=
-  liNonLogOrcK (ExpOps.span K₀ K₀ (RingHom.id K₀)) (fun n => ExpOps.span K₀ (LvlK K₀ n) (LvlK.cst n))
-    (fun T lc w => limitedIntegrateXK T lc w) (combFamK F) T lc w
-
-/-- **B-D8b (amended).** `dyn`'s limited integration. -/
-def liDyn (F : RootFinder K₀) {n : ℕ} (T : TowerK K₀ n) (lc w : LvlK K₀ n) : LIAnswer (LvlK K₀ n) :=
-  if Risch.PF.logTowerB T then limitedIntegrateXK T lc w else liNonLogK F T lc w
-
-/-- **B-D8d (amended, decision 2). The coefficient RDE over `K₀`.** -/
-def rdeDynK (F : RootFinder K₀) {n : ℕ} (T : TowerK K₀ n) (b fc g : LvlK K₀ n) : RdeAnsK (LvlK K₀ n) :=
-  rdeDynOrcK (combFamK F) T b fc g
-
-/-- **B-D8 (amended, decision 2). The `K₀` instance:** ADR 0044's `PD` on log components (so
-`dyn_agree` keeps its signed text), `liDyn` for limited integration, the exp stage with `dyn`'s
-producer (decision (B): only B1's internal runs use `dynR`), `rdeDynK` with the finder. -/
-def RunParamsE.dyn (F : RootFinder K₀) : RunParamsE K₀ where
-  stage0 := (Risch.PF.PD : RunParamsK K₀).stage0
-  stage := (Risch.PF.PD : RunParamsK K₀).stage
-  LI := liDyn F
-  stageE T b f :=
-    letI : Differential (LvlK K₀ _) := ⟨T.D⟩
-    expLogStageK (LvlK.cst _) (FactorProducer.dyn K₀ (LvlK K₀ _)) (T.D b) f
-  rdeE T b fc g := rdeDynK F T b fc g
+-- B-D8a `liNonLogK`, B-D8b `liDyn`, B-D8d `rdeDynK`, B-D8 `RunParamsE.dyn` (amended): moved verbatim to `Risch/S2b/DynK.lean` (E1b-T3).
 
 /-! ## Part 3: statements -/
 
@@ -205,21 +184,7 @@ theorem dyn_agree (F : RootFinder K₀) : AgreeOnLog (RunParamsE.dyn F) (Risch.P
 theorem RunParamsE.dyn_sound (F : RootFinder K₀) : (RunParamsE.dyn F).SoundE.{u} checkTowerS := by
   sorry
 
-/-- **B-S7 (amended, decision 2; `hS` by decision (a), 2026-12-02). `dyn` is total**, for a complete
-finder, given that the run with a correct oracle is sound (`hS`, discharged by E2's B-S6). -/
-theorem RunParamsE.dyn_total (F : RootFinder K₀) (hF : F.Complete)
-    (hS : ∀ orc : ElemOracleFamK K₀, OracleCorrectAllK orc →
-      (RunParamsE.dynOrc F orc).SoundE.{0} checkTowerS) :
-    (RunParamsE.dyn F).TotalE checkTowerS := by
-  sorry
-
-/-- **B-S7 at `FQ k`:** with the finder of a lawful representative (ADR 0059 R-S14). -/
-theorem RunParamsE.dyn_total_FQ {k : ℕ} (rep : Risch.TB.FQRep)
-    (hrep : RepLawful rep)
-    (hS : ∀ orc : ElemOracleFamK (Risch.FF.FQ k), OracleCorrectAllK orc →
-      (RunParamsE.dynOrc (rootFinderFQ rep) orc).SoundE.{0} checkTowerS) :
-    (RunParamsE.dyn (rootFinderFQ (k := k) rep)).TotalE checkTowerS :=
-  RunParamsE.dyn_total _ (rootFinderFQ_complete rep hrep) hS
+-- B-S7 `RunParamsE.dyn_total`, `RunParamsE.dyn_total_FQ`: moved verbatim to `Risch/S2b/DynK.lean`, proved (E1b-T3).
 
 /-! ## Part 4: E1b-K, K1 over `K₀` (signed off by the lead, 2026-12-02; M-1)
 
@@ -235,17 +200,7 @@ open Risch.QLog
 -- E1b-K-D1 `PLDQ.K0Log`: `Risch/S2b/K1/Spec.lean`; E1b-K-D2 `DrvQK` and E1b-K-S1 `drvsK_k0log`
 -- (proved): `Risch/S2b/K1/Drv.lean`
 
-/-- **E1b-K-S2** (K1-B3 over `K₀`): with a complete finder, B1 is never `undecided` on a
-`K₀`-log-form question. Proved jointly with the totality of `integrateWithK` below level `j`.
-`hS` (the lead's decision (a), 2026-12-02): the run with a correct oracle is sound, as for
-`b1FamK_correct`; E2's B-S6 discharges it once for all three. -/
-theorem b1AtK_k0log (F : RootFinder K₀) (hF : F.Complete)
-    (hS : ∀ orc : ElemOracleFamK K₀, OracleCorrectAllK orc →
-      (RunParamsE.dynOrc F orc).SoundE.{0} checkTowerS) {j : ℕ} (T : TowerK K₀ j)
-    (hreg : IsRegularTowerK T) (b α : LvlK K₀ j)
-    (hα : letI : Differential (LvlK K₀ j) := ⟨T.D⟩; IsK₀LogForm (LvlK.cst j) α) :
-    b1FamK F T (T.D b) α ≠ .undecided := by
-  sorry
+-- E1b-K-S2 `b1AtK_k0log`: moved verbatim to `Risch/S2b/K1/Joint.lean`, proved (E1b-T3).
 
 end K1K
 

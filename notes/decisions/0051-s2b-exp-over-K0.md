@@ -4407,3 +4407,90 @@ T1 had found the same for `stageE_ok`. The wording is now corrected in both plac
 > T1 lands.
 
 **Answer.** The row was not among T-1 to T-10. It was added as **T-11** at `1b5df203`, after the first draft of the rows: `orcClassical` correct and deciding at every level, plus a real-tower instance. But it lived only in the draft's `Tests.lean`, which the gate does not compile. It is now also a **permanent test**, `Test/S2bT2NonVacuity.lean`. That file proves `orcClassical_correct`, `orcClassical_decides j`, the instance on `ℚ(x)` (`TowerK.base`, `η = Dx = 1`, `α = 1/x`, regular by `IsRegularTowerK.base`), and `t2_hyps_nonvacuous j : OracleCorrectAllK orcClassical ∧ DecidesBelowK orcClassical j`. It compiles with no errors, and `run_tests.py` picks it up at the gate.
+### E1b-T3 build note (2026-12-02): done under the checkpoint
+
+**Raw count:** about **400** new lines (450 added, 47 of them moved signed text). The checkpoint was about 600 and the trigger 1,250. Commits `42926972`, `627b67da`, `5c514368` (sub-agent), on `s2b-e1bt3`.
+
+**Proved in signed text** (diffed against the draft; the moved texts are removed from it):
+- **E1b-K-S2 `b1AtK_k0log`** (`Risch/S2b/K1/Joint.lean`).
+- **B-S7 `RunParamsE.dyn_total`**, and `dyn_total_FQ` with its existing proof (`Risch/S2b/DynK.lean`).
+- The amended definitions `liNonLogK`, `liDyn`, `rdeDynK` and `RunParamsE.dyn` moved verbatim into `DynK.lean`.
+
+**New lemmas (not signed):**
+- `b1TargetK_some_spec`: the unconditional some-spec, from sufficiency.
+- `b1CoreK_ne_undecided`.
+- `k0log_hasElemAny`.
+- `integrateWithK_k0log`: `.int` with no root sums, from T2's run lemma, with `no` excluded by `hS`.
+- `runXE_dynOrc_int_check`: T2's run lemma keeping the check. `runXE_dynOrc_int_or_no` is now derived from it; its text is unchanged.
+
+**How B-S7's `TotalE` fields are proved:**
+
+| field | from |
+|---|---|
+| `stage_ok`, `stage0_ok`, `stageE_ok` | T1 |
+| `LI_ne_fail`, `LI_sol_ok`, `rdeE_ok` | T2's glue, with `combFamK F = b1FamK F`, which is correct by `b1FamK_correct hS` and decides by `b1AtK_k0log` |
+| `check_ne_failed` | `checkTowerS_ne_failed` |
+
+**Checks:**
+- `lake build` green; `check_imports` passes.
+- Statement checks ADR 0039, 0059, S2b and 0007 compile, and their negative controls pass (126, 16, 68, 52).
+- The draft compiles; 9/9 negative controls fail; rows K-1–K-11 and T-1–T-11 still pass.
+- Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
+
+**The run's totality over `K₀` is now proved, conditionally on `hS`**, which E2 discharges once (decision (a)).
+
+### E1b-T3: statement-check additions (for the lead's sign-off; trust base)
+
+1. **`notes/decisions/0051-draft/e1b/SignedT3.lean`** (new): the signed texts of `b1AtK_k0log`, `RunParamsE.dyn_total` and `RunParamsE.dyn_total_FQ`, verbatim from the draft at `9fd5f588` (decision (a)'s amended texts). They are identical to the repository's.
+2. **`scripts/gen_s2b_statements.py`:**
+   - pins `liNonLogK`, `liDyn`, `rdeDynK` and `RunParamsE.dyn` as repository copies (`rfl`). They were checked identical to the signed draft's text.
+   - pins the three theorems in signed text;
+   - imports `Risch.S2b.DynK` and `Risch.S2b.K1.Joint`.
+
+   The regenerated file only adds lines; nothing earlier changed, apart from one header comment.
+3. **`scripts/test_s2b_statements.py`** gains 6 perturbations:
+   - `b1AtK_k0log` without `hF`, and without `hα`;
+   - `dyn_total` without `hS`;
+   - `liNonLogK` and `rdeDynK` with the `undecided` oracle;
+   - `liDyn` always taking the non-log route.
+
+   **Run:** "passed (2 positive, 74 negative controls)".
+4. **`notes/lemma-map.md`:** row RISCH-0051-8.
+
+### The lead's sign-off of E1b-T3's statement-check additions (2026-12-03), verbatim
+
+> Signed off: E1b-T3's statement-check additions (00655488:
+> SignedT3.lean from 9fd5f588; b1AtK_k0log, dyn_total, dyn_total_FQ
+> pinned in signed text; liNonLogK, liDyn, rdeDynK, RunParamsE.dyn
+> pinned against the repository; the 6 perturbations; lemma-map row
+> RISCH-0051-8). Gate s2b-e1bt3 after s2b-e1bt2 lands. Then E1b-i's
+> remainder (S3 b1TargetK_ofQ, B-S5d liNonLogK_ofQ), E1b-ii (B-S5e
+> rdeDynK_ofQ, isK₀LogForm_not_c1), each under its trigger; then E2
+> discharging hS.
+
+### E1b-i remainder and E1b-ii: scoping and proposal (2026-12-03; for the lead)
+
+The read-only scoping report is copied verbatim in `notes/decisions/0051-draft/e1b/E1bii-scoping.md` (`--compare`: identical, 124 lines).
+
+| statement | needs `hS` (E2)? | route | raw |
+|---|---|---|---|
+| E1b-S3 `b1TargetK_ofQ` | no | linear algebra: at ℚ the basis is `[1]` and the (B) rows vanish, then m-uniqueness | 150–350 |
+| `isK₀LogForm_not_c1` | no | E1b-K2's generic `exists_k0_residue` at `p = X`, then `symEval_injective` | 60–150 |
+| B-S5d `liNonLogK_ofQ` | **yes, `hS` at `K₀ = ℚ`, `F = rootFinderQ`** | both sides decide and are sound, so the kinds agree | 120–250 |
+| B-S5e `rdeDynK_ofQ` | **yes, the same** | as B-S5d, plus uniqueness of the RDE's solution (`Db` is not a radical's log-derivative) | 150–300 |
+
+**Why B-S5d and B-S5e need `hS`.** Their texts compare `liNonLogK` and `rdeDynK`, which consult `b1FamK rootFinderQ`, with today's `drvs b1Fam`. That needs `b1FamK`'s correctness and its soundness at `no`.
+- **No pin route:** an exact pin `drvsOrcK orc T = drvs orc T` at ℚ would have to thread instance independence through every driver layer (`ExpOps.span` vs `ofQ`, `genFastRes` vs `lvlFastRes`). That is estimated at 600–1,500 lines, with pieces that may be only semantically equal.
+- **Partial `hS(ℚ)`:** about 150–250 lines of it exists or is near. The missing fact is the soundness of the `K₀` drivers' `no` (`LI_no` off log towers and `rdeE_no`), which is E2's main content and no easier at ℚ.
+
+**Options:**
+- **(i)** Restate B-S5d and B-S5e with `hS(ℚ)` as a hypothesis, following decision (a). This changes signed text, needs sign-off, and adds 2 perturbations. E2 discharges it once for every `F`. With this, E1b closes before E2.
+- **(ii)** Keep the texts and prove them after E2.
+
+**Proposed stages:**
+
+| order | stage | content | raw | checkpoint | trigger |
+|---|---|---|---|---|---|
+| 1 | **E1b-i′** | S3, then `isK₀LogForm_not_c1` (moved forward from E1b-ii), with the statement-check additions | 250–600 | ~250 | ~600 |
+| 2 | **E1b-ii′** | B-S5d, then B-S5e (the uniqueness lemma first), under (i) or after E2 under (ii). **Stop trigger:** any proof needing a pin of `drvsOrcK` against `drvs` at ℚ | 300–650 | ~300 | ~650 |
+| 3 | **E2** | `hS`: `dynOrc`'s `SoundE` for a correct oracle. The `stage_no` sibling and `stageE_no` are small (about 100–190); the bulk is the `K₀` drivers' soundness. Also outstanding: `dyn_agree` and B-S6 `dyn_sound` | E2's own estimate | | |
