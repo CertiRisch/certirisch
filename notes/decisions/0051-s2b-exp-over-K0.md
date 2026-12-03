@@ -4587,3 +4587,43 @@ The two perturbations dropping `hS` from B-S5d and B-S5e (decision (i)) come wit
 > proof whether it generalizes in place (as QLog, the log stage and the
 > Laurent remainder did) or needs a K₀ copy; propose stages with
 > estimates, checkpoints and triggers; stop for my decision.
+
+### E2: scoping result and proposal (2026-12-03; for the lead's decision)
+
+The read-only scoping report is copied verbatim in `notes/decisions/0051-draft/e1b/E2-scoping.md` (`--compare`: identical, 113 lines).
+
+**Estimate:** **2,450–4,350** raw new lines. No `SoundE` field looks false as stated for `dynOrc` with a correct oracle, nor for `dyn`.
+
+**Findings:**
+1. **`dyn_agree`:** the v3.4 proof compiles verbatim with `F` (5–10 lines).
+2. **`dyn_sound.{u}`** follows from a universe-polymorphic core, `dynOrc_sound F orc (hc : OracleCorrectAllK orc) : (dynOrc F orc).SoundE.{u} checkTowerS`, which also gives `hS` at `.{0}`. `dyn` and `dynOrc (combFamK F)` agree on `LI` and `rdeE` by `rfl`. `stage_no` and `stageE_no` are proved for any factor producer. There is no circularity: `b1FamK_correct` uses `hS` only at correct `b1BelowK` oracles.
+3. **The bulk is the `K₀` drivers' soundness.** P11b's polynomial core, LimitedIntegrateReduce and front-end algebra are generic over a model map `φ` and are reused. The tower-typed wrappers need `K₀` copies: about 1,700 ℚ lines in `P11b/Spec` and 380 in `Exp/Spec`. A pin `drvsOrcK = drvs` is impossible, as for totality.
+4. **N4 is needed for soundness**, through the weak normalizer's completeness. `posIntRootsK_complete` and `ExpOps.span_lawful` are proved. **The signed N4 lemma `weakNormEvForGK_r0_eval_zero` (ADR line 3321) is unproved and drafted nowhere.** It should move into E2's draft and the statement check. It is believed true by ℚ's `Good.eval_zero` argument; this is unverified.
+5. **New statement for sign-off:** `RunParamsE.dynOrc_sound` (universe-polymorphic), the discharge of `hS`. Proposed degenerate rows:
+   - the `undecided` oracle (correct): a non-vacuity and honest control;
+   - an incorrect oracle answering a false `no`: `hc` is needed;
+   - `f = 0`;
+   - the base level.
+6. **One change in reasoning:** `intLimFrom`'s `none` branch at a prim level meets constants in `K₀ ∖ ℚ`. Its `no` stays sound by the uniqueness of `c`, because `Du/u` is not a derivative in the model (`MOK_log_not_deriv`).
+
+**Proposed stages:**
+
+| stage | content | raw | checkpoint | trigger |
+|---|---|---|---|---|
+| **E2-0** | draft `dynOrc_sound` with degenerate rows; move `weakNormEvForGK_r0_eval_zero` into the draft; sign-off | 40–80 | — | — |
+| **E2-a** | `stage_no` sibling; `stageE_no` (`expLogStageK_no_cond`, `expLogStage_no_gen` split in place, the `MOK` wrapper); `dyn_agree`; the model statement layer (`HoldsK`, `BelowSpecK`, `LiSpecK`, `LdSpecK`) | 200–350 | ~200 | 350 |
+| **E2-c** | N4: the signed `r₀` lemma, the weak normalizer's completeness over `ops` generalized in place (ℚ as an instance), `check_map` with `κ`, `wn_model_*` | 400–820 | ~400 | 820 |
+| **E2-b** | descent to the level over `K₀` (copies of `BaseChange`/`ElemDescent` with a `K₀`-linear functional), OracleM over `K₀` | 350–600 | ~350 | 600 |
+| **E2-d1** | base (`belowBaseK` spec), `logDeriv3K`, prim level, `liFromParamK`/`rdeFromParamK` specs | 760–1,280 | ~760 | 1,280 |
+| **E2-d2** | exp front end, exp level, `paramExpLI`, the `drvsK_spec` induction | 640–1,010 | ~640 | 1,010 |
+| **E2-e** | assemble `dynOrc_sound` (`LI_no` off log towers, `rdeE_no`), B-S6 `dyn_sound`, statement checks, lemma-map row | 150–300 | ~150 | 300 |
+
+**Order:** E2-0, E2-a, then E2-c (N4 is the one unproved signed dependency and the largest semantic risk), then E2-b, E2-d1, E2-d2, E2-e. E2-b and E2-c can swap.
+
+**Stop conditions:**
+- a `SoundE` field needs a hypothesis not in the signed text, such as `F.Complete` or `DecidesBelowK`;
+- a proof needs a `drvsOrcK = drvs` pin;
+- an in-place generalization would change a pinned or signed statement (then fall back to a copy, and stop if that passes the trigger);
+- descent needs more than `IsRegularTowerK`;
+- `weakNormEvForGK_r0_eval_zero` is false as signed;
+- a `no` turns out sound only if every constant reads as a rational, which would be a soundness bug.
