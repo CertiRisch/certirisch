@@ -1347,6 +1347,7 @@ import Risch.S2b.E2.WeakNormN4
 import Risch.S2b.E2.WeakNormModel
 import Risch.S2b.E2.Descent
 import Risch.S2b.E2.OracleMK
+import Risch.S2b.E2.LiRdeK
 import Risch.Roots.Interface
 import Risch.Roots.OfFactor
 import Risch.Roots.Producer
