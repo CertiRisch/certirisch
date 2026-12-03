@@ -139,10 +139,7 @@ attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
 
 -- B-S5e `rdeDynK_ofQ`: moved verbatim to `Risch/S2b/K1/OfQKind.lean`, proved (E1b-ii′).
 
-/-- **`dyn_agree` (restated, review M-3): for every finder**, `dyn` agrees with ADR 0044's `PD` on
-log towers (on a log tower `liDyn F` is `limitedIntegrateXK`). -/
-theorem dyn_agree (F : RootFinder K₀) : AgreeOnLog (RunParamsE.dyn F) (Risch.PF.PD : RunParamsK K₀) := by
-  sorry
+-- `dyn_agree`: moved verbatim to `Risch/S2b/DynK.lean`, proved (E2-a).
 
 /-- **B-S6 (restated, review M-3): `dyn` is sound, for every finder.** -/
 theorem RunParamsE.dyn_sound (F : RootFinder K₀) : (RunParamsE.dyn F).SoundE.{u} checkTowerS := by
