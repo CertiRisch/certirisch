@@ -12,6 +12,7 @@ import Risch.S2b.K1.B1Spec
 import Risch.S2b.K1.Target
 import Risch.S2b.K1.Drv
 import Risch.S2b.K1.B1Correct
+import Risch.S2b.K1.Total
 
 /-!
 # ADR 0051 (S2b), stage S2b-E1b-i: draft Lean texts for the lead's sign-off (2026-12-02)
@@ -260,31 +261,7 @@ section T2
 attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
 open Risch.QLog
 
-/-- **E1b-T-D1. `orc` decides every `K₀`-log-form question below level `j`** (on regular towers, at
-`η = Db`). -/
-def DecidesBelowK (orc : ElemOracleFamK K₀) (j : ℕ) : Prop :=
-  ∀ i < j, ∀ (T' : TowerK K₀ i), IsRegularTowerK T' → ∀ b α : LvlK K₀ i,
-    (letI : Differential (LvlK K₀ i) := ⟨T'.D⟩; IsK₀LogForm (LvlK.cst i) α) →
-    orc T' (T'.D b) α ≠ .undecided
-
-/-- **E1b-T-S1. The drivers cite nothing and answer**, at a regular `T` of level `n ≤ j`: the
-parametric RDE on a `K₀`-log-form coefficient, and LimitedIntegrate. -/
-theorem drvsK_total_k0 (orc : ElemOracleFamK K₀) (hc : OracleCorrectAllK orc) (j : ℕ)
-    (hdec : DecidesBelowK orc j) {n : ℕ} (hn : n ≤ j) (T : TowerK K₀ n)
-    (hreg : IsRegularTowerK T) :
-    (∀ f M g, (letI : Differential (LvlK K₀ n) := ⟨T.D⟩; IsK₀LogForm (LvlK.cst n) f) →
-      ∃ a, (drvsOrcK orc T).param f M g = some (a, [])) ∧
-    (∀ f w, ∃ r, (drvsOrcK orc T).li f w = some (r, []) ∧ r ≠ .fail) := by
-  sorry
-
-/-- **E1b-T-S2. The run answers `int` or `no`** with an oracle correct and deciding below `j`, on a
-regular tower of level `n ≤ j`, any finder. -/
-theorem runXE_dynOrc_int_or_no (F : RootFinder K₀) (orc : ElemOracleFamK K₀)
-    (hc : OracleCorrectAllK orc) (j : ℕ) (hdec : DecidesBelowK orc j) {n : ℕ} (hn : n ≤ j)
-    (T : TowerK K₀ n) (hreg : IsRegularTowerK T) (f : LvlK K₀ n) :
-    (∃ v logs roots, runXE (RunParamsE.dynOrc F orc) T f = .int v logs roots) ∨
-      runXE (RunParamsE.dynOrc F orc) T f = .no := by
-  sorry
+-- E1b-T-D1, T-S1, T-S2 (`DecidesBelowK`, `drvsK_total_k0`, `runXE_dynOrc_int_or_no`): moved verbatim to `Risch/S2b/K1/Total.lean`, proved.
 
 end T2
 

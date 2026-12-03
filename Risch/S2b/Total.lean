@@ -245,11 +245,10 @@ theorem stepExpK_int_check {n : ℕ} (T : TowerK K₀ n) (b : LvlK K₀ n) (stag
     rw [he₁]
     ring_nf
 
-/-- **The run's `int` answers are checked certificates, and it never fails** on every regular tower
-over `K₀` (`runXK_int_or_no_aux` with the exp case), from the stage components' shapes and the
-IPP loop's never-err. -/
-theorem runXE_int_or_no_aux (P : RunParamsE K₀)
-    (hs : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (f : LvlK K₀ (n + 1)),
+/-- **`runXE_int_or_no_aux` bounded by a level `j`** (E1b-T2): the components' hypotheses only at
+steps `T.snoc s` of level `≤ j`, the conclusion on regular towers of level `≤ j`. -/
+theorem runXE_int_or_no_le (P : RunParamsE K₀) (j : ℕ)
+    (hs : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (f : LvlK K₀ (n + 1)), n < j →
       IsRegularTowerK (T.snoc (.log u hu)) →
       P.stage T u f = .no ∨ ∃ v₀ logs roots p, P.stage T u f = .ok v₀ logs roots ∧
         (letI : Differential (LvlK K₀ n) := ⟨T.D⟩;
@@ -258,25 +257,25 @@ theorem runXE_int_or_no_aux (P : RunParamsE K₀)
     (hs0 : ∀ f : Frac K₀, ∃ v₀ logs roots p, P.stage0 f = .ok v₀ logs roots ∧
       (letI : Differential K₀ := ⟨0⟩; checkOkK (RingHom.id K₀) 1 f v₀ logs roots) = some p ∧
       ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0)
-    (hipp : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (p : Poly (LvlK K₀ n)),
+    (hipp : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (p : Poly (LvlK K₀ n)), n < j →
       IsRegularTowerK (T.snoc (.log u hu)) →
       (letI : Differential (LvlK K₀ n) := ⟨T.D⟩;
         ippLoop (T.D u / u) (fun lc => P.LI T lc (T.D u / u)) (p.natDegree + 1) p 0) ≠ .err)
-    (hsE : ∀ {n} (T : TowerK K₀ n) (b : LvlK K₀ n) (f : LvlK K₀ (n + 1)),
+    (hsE : ∀ {n} (T : TowerK K₀ n) (b : LvlK K₀ n) (f : LvlK K₀ (n + 1)), n < j →
       IsRegularTowerK (T.snoc (.exp b)) →
       P.stageE T b f = .no ∨ ∃ v₀ logs roots sa, P.stageE T b f = .ok v₀ logs roots ∧
         (letI : Differential (LvlK K₀ n) := ⟨T.D⟩;
           checkOkEK (LvlK.cst n) (T.D b) f v₀ logs roots) = some sa ∧
         ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0)
-    (hrde : ∀ {n} (T : TowerK K₀ n) (b : LvlK K₀ n) (i : ℤ) (g : LvlK K₀ n), i ≠ 0 →
+    (hrde : ∀ {n} (T : TowerK K₀ n) (b : LvlK K₀ n) (i : ℤ) (g : LvlK K₀ n), i ≠ 0 → n < j →
       IsRegularTowerK (T.snoc (.exp b)) →
       P.rdeE T b ((i : LvlK K₀ n) * T.D b) g ≠ .err ∧
         ∀ y, P.rdeE T b ((i : LvlK K₀ n) * T.D b) g = .sol y →
           (letI : Differential (LvlK K₀ n) := ⟨T.D⟩; rdeCheckK ((i : LvlK K₀ n) * T.D b) g y) = true) :
-    ∀ {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n), IsRegularTowerK T →
+    ∀ {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n), n ≤ j → IsRegularTowerK T →
       (∃ v logs roots, runXE P T f = .int v logs roots ∧
         checkTowerIntegralK T f ⟨v, logs, roots⟩ = true) ∨ runXE P T f = .no
-  | 0, .base, f, _ => by
+  | 0, .base, f, _, _ => by
     left
     let _ : Differential K₀ := ⟨0⟩
     obtain ⟨v₀, logs, roots, p, hst, hck, hlogs⟩ := hs0 f
@@ -299,22 +298,23 @@ theorem runXE_int_or_no_aux (P : RunParamsE K₀)
       (roots.map (contribK (Frac.C.comp (RingHom.id K₀)))).sum
     rw [map_add, hD']
     exact he.trans (by ring)
-  | _, .snoc T (.log u hu), f, hreg => by
+  | _, .snoc T (.log u hu), f, hn, hreg => by
+    have hlt : _ < j := hn
     have hregT : IsRegularTowerK T := hreg.of_snoc
     let _ : Differential (LvlK K₀ _) := ⟨T.D⟩
-    have ih := runXE_int_or_no_aux P hs hs0 hipp hsE hrde T
+    have ih := runXE_int_or_no_le P j hs hs0 hipp hsE hrde T
     change (∃ v logs roots, stepRunK (LvlK.cst _) (P.stage T u f) (T.D u / u) f
         (fun lc => P.LI T lc (T.D u / u)) (runXE P T) = .int v logs roots ∧ _) ∨
       stepRunK (LvlK.cst _) (P.stage T u f) (T.D u / u) f
         (fun lc => P.LI T lc (T.D u / u)) (runXE P T) = .no
-    rcases hs T u hu f hreg with hno | ⟨v₀, logs₀, roots₀, p, hst, hck, hlogs₀⟩
+    rcases hs T u hu f hlt hreg with hno | ⟨v₀, logs₀, roots₀, p, hst, hck, hlogs₀⟩
     · right; rw [hno]; rfl
-    have hip := hipp T u hu p hreg
+    have hip := hipp T u hu p hlt hreg
     cases hl : ippLoop (T.D u / u) (fun lc => P.LI T lc (T.D u / u)) (p.natDegree + 1) p 0 with
     | err => exact absurd hl hip
     | no => right; simp only [stepRunK, hst, hck, hl]
     | done a₀ acc =>
-      rcases ih a₀ hregT with ⟨v', logs', roots', hd, hc'⟩ | hd
+      rcases ih a₀ hlt.le hregT with ⟨v', logs', roots', hd, hc'⟩ | hd
       · left
         refine ⟨_, _, _, by simp only [stepRunK, hst, hck, hl, hd]; rfl, ?_⟩
         rw [checkTowerIntegralK_iff] at hc' ⊢
@@ -374,38 +374,74 @@ theorem runXE_int_or_no_aux (P : RunParamsE K₀)
           ring_nf
           rfl
       · right; simp only [stepRunK, hst, hck, hl, hd]
-  | _, .snoc T (.exp b), f, hreg => by
+  | _, .snoc T (.exp b), f, hn, hreg => by
+    have hlt : _ < j := hn
     have hregT : IsRegularTowerK T := hreg.of_snoc
     let _ : Differential (LvlK K₀ _) := ⟨T.D⟩
-    have ih := runXE_int_or_no_aux P hs hs0 hipp hsE hrde T
+    have ih := runXE_int_or_no_le P j hs hs0 hipp hsE hrde T
     change (∃ v logs roots, stepExpK (LvlK.cst _) (P.stageE T b f) (T.D b) f (P.rdeE T b)
         (runXE P T) = .int v logs roots ∧ _) ∨
       stepExpK (LvlK.cst _) (P.stageE T b f) (T.D b) f (P.rdeE T b) (runXE P T) = .no
     have hst : P.stageE T b f = .no ∨ ∃ v₀ logs roots sa, P.stageE T b f = .ok v₀ logs roots ∧
         checkOkEK (LvlK.cst _) (T.D b) f v₀ logs roots = some sa := by
-      rcases hsE T b f hreg with hno | ⟨v₀, logs₀, roots₀, sa, hst, hck, -⟩
+      rcases hsE T b f hlt hreg with hno | ⟨v₀, logs₀, roots₀, sa, hst, hck, -⟩
       · exact Or.inl hno
       · exact Or.inr ⟨v₀, logs₀, roots₀, sa, hst, hck⟩
     rcases stepExpK_cases (LvlK.cst _) (P.stageE T b f) (T.D b) f (P.rdeE T b) (runXE P T) hst
-        (fun i hi g => hrde T b i g hi hreg)
-        (fun g => (ih g hregT).imp (fun ⟨v, l, r, hr, _⟩ => ⟨v, l, r, hr⟩) id) with
+        (fun i hi g => hrde T b i g hi hlt hreg)
+        (fun g => (ih g hlt.le hregT).imp (fun ⟨v, l, r, hr, _⟩ => ⟨v, l, r, hr⟩) id) with
       ⟨V, L, R, hr⟩ | hr
     · left
       refine ⟨V, L, R, hr, stepExpK_int_check T b _ _ _ (fun v₀ logs roots hok => ?_)
         (fun g v' l' r' hd => ?_) f hr⟩
-      · rcases hsE T b f hreg with hno | ⟨v₀', logs₀, roots₀, sa, hst', -, hl⟩
+      · rcases hsE T b f hlt hreg with hno | ⟨v₀', logs₀, roots₀, sa, hst', -, hl⟩
         · rw [hno] at hok; cases hok
         · rw [hst'] at hok
           injection hok with _ hL _
           subst hL
           exact hl
-      · rcases ih g hregT with ⟨v, l, r, hr', hc⟩ | hr'
+      · rcases ih g hlt.le hregT with ⟨v, l, r, hr', hc⟩ | hr'
         · rw [hr'] at hd
           injection hd with h1 h2 h3
           subst h1 h2 h3
           exact hc
         · rw [hr'] at hd; cases hd
     · exact Or.inr hr
+
+/-- **The run's `int` answers are checked certificates, and it never fails** on every regular tower
+over `K₀` (`runXK_int_or_no_aux` with the exp case), from the stage components' shapes and the
+IPP loop's never-err. -/
+theorem runXE_int_or_no_aux (P : RunParamsE K₀)
+    (hs : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (f : LvlK K₀ (n + 1)),
+      IsRegularTowerK (T.snoc (.log u hu)) →
+      P.stage T u f = .no ∨ ∃ v₀ logs roots p, P.stage T u f = .ok v₀ logs roots ∧
+        (letI : Differential (LvlK K₀ n) := ⟨T.D⟩;
+          checkOkK (LvlK.cst n) (T.D u / u) f v₀ logs roots) = some p ∧
+        ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0)
+    (hs0 : ∀ f : Frac K₀, ∃ v₀ logs roots p, P.stage0 f = .ok v₀ logs roots ∧
+      (letI : Differential K₀ := ⟨0⟩; checkOkK (RingHom.id K₀) 1 f v₀ logs roots) = some p ∧
+      ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0)
+    (hipp : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (p : Poly (LvlK K₀ n)),
+      IsRegularTowerK (T.snoc (.log u hu)) →
+      (letI : Differential (LvlK K₀ n) := ⟨T.D⟩;
+        ippLoop (T.D u / u) (fun lc => P.LI T lc (T.D u / u)) (p.natDegree + 1) p 0) ≠ .err)
+    (hsE : ∀ {n} (T : TowerK K₀ n) (b : LvlK K₀ n) (f : LvlK K₀ (n + 1)),
+      IsRegularTowerK (T.snoc (.exp b)) →
+      P.stageE T b f = .no ∨ ∃ v₀ logs roots sa, P.stageE T b f = .ok v₀ logs roots ∧
+        (letI : Differential (LvlK K₀ n) := ⟨T.D⟩;
+          checkOkEK (LvlK.cst n) (T.D b) f v₀ logs roots) = some sa ∧
+        ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0)
+    (hrde : ∀ {n} (T : TowerK K₀ n) (b : LvlK K₀ n) (i : ℤ) (g : LvlK K₀ n), i ≠ 0 →
+      IsRegularTowerK (T.snoc (.exp b)) →
+      P.rdeE T b ((i : LvlK K₀ n) * T.D b) g ≠ .err ∧
+        ∀ y, P.rdeE T b ((i : LvlK K₀ n) * T.D b) g = .sol y →
+          (letI : Differential (LvlK K₀ n) := ⟨T.D⟩; rdeCheckK ((i : LvlK K₀ n) * T.D b) g y) = true) :
+    ∀ {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n), IsRegularTowerK T →
+      (∃ v logs roots, runXE P T f = .int v logs roots ∧
+        checkTowerIntegralK T f ⟨v, logs, roots⟩ = true) ∨ runXE P T f = .no :=
+  fun T f hreg => runXE_int_or_no_le P _ (fun T u hu f _ hr => hs T u hu f hr) hs0
+    (fun T u hu p _ hr => hipp T u hu p hr) (fun T b f _ hr => hsE T b f hr)
+    (fun T b i g hi _ hr => hrde T b i g hi hr) T f le_rfl hreg
 
 /-- **B-S3. Totality over `K₀`, every tower:** never `unknown` (S10b extended). -/
 theorem rischK₀E_total (P : RunParamsE K₀) (check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T)
