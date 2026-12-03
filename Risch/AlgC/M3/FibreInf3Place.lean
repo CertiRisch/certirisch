@@ -172,4 +172,114 @@ lemma infW3_series (D : InfData3) (hn2 : 2 ≤ D.n) (he1 : 1 ≤ D.e) (heg : D.e
     rw [map_mul, map_pow, ev_pC, map_natCast] at this
     exact this
 
+/-- The denominators of `biInf` away from index `k`: `t^{Σa − aₖ}`. -/
+lemma denExcept_biInf3 {C : Curve} (h : kumSqf C = true) {k : ℕ} (hk : k < C.n) :
+    k * (infData3 C).r / C.n ≤ (infData3 C).sumA ∧
+    tp (denExcept (biInf C) C.n k) = X ^ ((infData3 C).sumA - k * (infData3 C).r / C.n) := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, hdenT, hsum, -, -⟩ := inf3_ctx h
+  have hall : tp (denExcept (biInf C) C.n C.n) = X ^ (infData3 C).sumA := by
+    rw [toPoly_denAll, List.map_congr_left (fun j hj => hdenT j (List.mem_range.1 hj)), list_prod_X_pow, hsum]
+  have hle : k * (infData3 C).r / C.n ≤ (infData3 C).sumA := by
+    rw [hsum]
+    exact List.le_sum_of_mem (List.mem_map.2 ⟨k, List.mem_range.2 hk, rfl⟩)
+  refine ⟨hle, ?_⟩
+  have h1 := toPoly_denExcept_mul (biInf C) C.n k hk
+  rw [hdenT k hk, hall, show (infData3 C).sumA = ((infData3 C).sumA - k * (infData3 C).r / C.n) +
+    k * (infData3 C).r / C.n by omega, pow_add] at h1
+  exact mul_right_cancel₀ (pow_ne_zero _ Polynomial.X_ne_zero) (by rw [h1])
+
+/-- A sum over the multiples of `e` below `g·e`. -/
+lemma sum_range_mul_ite {A : Type*} [AddCommMonoid A] (e g : ℕ) (he : 1 ≤ e) (F : ℕ → A) :
+    ∑ i ∈ Finset.range (g * e), (if i % e = 0 then F (i / e) else 0) = ∑ k ∈ Finset.range g, F k := by
+  induction g with
+  | zero => simp
+  | succ g ih =>
+    rw [Finset.sum_range_succ, ← ih, show (g + 1) * e = g * e + e by ring, Finset.sum_range_add]
+    congr 1
+    rw [Finset.sum_eq_single 0]
+    · rw [add_zero, Nat.mul_mod_left, if_pos rfl, Nat.mul_div_cancel _ (by omega)]
+    · intro j hj hj0
+      rw [if_neg]
+      intro hm
+      have hj' := Finset.mem_range.1 hj
+      rw [Nat.add_mod, Nat.mul_mod_left, zero_add, Nat.mod_mod, Nat.mod_eq_of_lt hj'] at hm
+      exact hj0 hm
+    · intro h0; exact absurd (Finset.mem_range.2 (by omega)) h0
+
+/-- **The numerator series** of an element with coordinates `v` (in `biInf`) at a place at infinity:
+`Σᵢ vᵢ(x(s))·γ^{Σa − aᵢ}·s^{e(Σa − aᵢ)}·Wⁱ`, `aᵢ = ⌊i·r/n⌋`. -/
+lemma infW3_num {C : Curve} (h : kumSqf C = true) (μ B : PQ) (rg : List PQ) (hμm : (tp μ).Monic)
+    (γ : Kμ μ) (Sk : PowerSeries (Kμ μ))
+    (hxPS : xPS (infW3 (infData3 C) μ B rg) = PowerSeries.C γ * PowerSeries.X ^ (infData3 C).e)
+    (hY : ∀ k < infN3 (infData3 C), ev μ (lget (infW3 (infData3 C) μ B rg).ys k) =
+      PowerSeries.coeff k (PowerSeries.X ^ (infData3 C).r' * Sk))
+    (T : ℕ) (hNT : infN3 (infData3 C) ≤ T) (v : List PQ) :
+    Approx μ (infN3 (infData3 C)) ((infW3 (infData3 C) μ B rg).elemSeries C.atInf (biInf C) T v).1
+      (∑ i ∈ Finset.range C.n, Polynomial.aeval (PowerSeries.C γ * PowerSeries.X ^ (infData3 C).e) (tp (lget v i)) *
+        (PowerSeries.C γ * PowerSeries.X ^ (infData3 C).e) ^ ((infData3 C).sumA - i * (infData3 C).r / C.n) *
+        (PowerSeries.X ^ (infData3 C).r' * Sk) ^ i) := by
+  have happ := approx_elem_num (C := C.atInf) (B := biInf C) (w := infW3 (infData3 C) μ B rg) hμm
+    (N := infN3 (infData3 C)) (T := T) hNT hY v
+  rw [hxPS] at happ
+  refine (congrArg (Approx μ _ _) (Finset.sum_congr rfl fun i hi => ?_)).mp happ
+  have hi' : i < C.n := Finset.mem_range.1 hi
+  rw [show C.atInf.n = C.n from rfl, lget_numPolyL_biInf C v i hi', CPolynomial.toPoly_mul, map_mul,
+    (denExcept_biInf3 h hi').2, map_pow, Polynomial.aeval_X]
+  rfl
+
+/-- **The numerator series of `Σₖ fₖ·uᵏ`** (`u` the basis element of index `e`; coordinates on the
+multiples of `e`): `γ^{Σa}·s^{eΣa}·Σ_{k<g} fₖ·Uᵏ`, `U = Sᵉ/γ^{r'}`. -/
+lemma infW3_num_mult {C : Curve} (h : kumSqf C = true) (μ B : PQ) (rg : List PQ) (hμm : (tp μ).Monic)
+    [Fact (Irreducible (tp μ))] (γ : Kμ μ) (hγ0 : γ ≠ 0) (Sk : PowerSeries (Kμ μ))
+    (hxPS : xPS (infW3 (infData3 C) μ B rg) = PowerSeries.C γ * PowerSeries.X ^ (infData3 C).e)
+    (hY : ∀ k < infN3 (infData3 C), ev μ (lget (infW3 (infData3 C) μ B rg).ys k) =
+      PowerSeries.coeff k (PowerSeries.X ^ (infData3 C).r' * Sk))
+    (T : ℕ) (hNT : infN3 (infData3 C) ≤ T) (f : ℕ → ℚ) :
+    Approx μ (infN3 (infData3 C)) ((infW3 (infData3 C) μ B rg).elemSeries C.atInf (biInf C) T
+      ((List.range C.n).map fun i => if i % (infData3 C).e = 0 then pC (f (i / (infData3 C).e)) else 0)).1
+      (PowerSeries.C (γ ^ (infData3 C).sumA) * PowerSeries.X ^ ((infData3 C).e * (infData3 C).sumA) *
+        ∑ k ∈ Finset.range (infData3 C).g, PowerSeries.C (algebraMap ℚ (Kμ μ) (f k)) *
+          (PowerSeries.C (γ ^ (infData3 C).r')⁻¹ * Sk ^ (infData3 C).e) ^ k) := by
+  obtain ⟨-, hDn, he1, heg, -, -, -, -, -, -, -, -, -, -, -, hmul, -⟩ := inf3_ctx h
+  set D := infData3 C with hD
+  have happ := infW3_num h μ B rg hμm γ Sk hxPS hY T hNT
+    ((List.range C.n).map fun i => if i % D.e = 0 then pC (f (i / D.e)) else 0)
+  refine (congrArg (Approx μ _ _) ?_).mp happ
+  rw [← hDn, ← heg] at hmul ⊢
+  rw [Finset.mul_sum]
+  have hterm : ∀ i ∈ Finset.range (D.e * D.g), Polynomial.aeval (PowerSeries.C γ * PowerSeries.X ^ D.e)
+      (tp (lget ((List.range (D.e * D.g)).map fun i => if i % D.e = 0 then pC (f (i / D.e)) else 0) i)) *
+      (PowerSeries.C γ * PowerSeries.X ^ D.e) ^ (D.sumA - i * D.r / (D.e * D.g)) * (PowerSeries.X ^ D.r' * Sk) ^ i =
+      if i % D.e = 0 then PowerSeries.C (γ ^ D.sumA) * PowerSeries.X ^ (D.e * D.sumA) *
+        (PowerSeries.C (algebraMap ℚ (Kμ μ) (f (i / D.e))) *
+          (PowerSeries.C (γ ^ D.r')⁻¹ * Sk ^ D.e) ^ (i / D.e)) else 0 := by
+    intro i hi
+    have hi' : i < D.e * D.g := Finset.mem_range.1 hi
+    rw [lget_map_range _ hi']
+    split_ifs with hm
+    · obtain ⟨k, rfl⟩ : D.e ∣ i := Nat.dvd_of_mod_eq_zero hm
+      rw [Nat.mul_div_cancel_left _ (by omega), Risch.NumField.toPoly_pC, Polynomial.aeval_C]
+      have hka : D.e * k * D.r / (D.e * D.g) = k * D.r' := by
+        rw [show D.e * k = k * D.e by ring]; exact hmul k
+      rw [hka]
+      have hle : k * D.r' ≤ D.sumA := by
+        have := (denExcept_biInf3 h (k := D.e * k) (by rw [← hDn, ← heg]; exact hi')).1
+        rw [← hDn, ← heg, hka] at this
+        exact this
+      have hX : (PowerSeries.X : PowerSeries (Kμ μ)) ^ (D.e * (D.sumA - k * D.r')) *
+          (PowerSeries.X ^ D.r') ^ (D.e * k) = PowerSeries.X ^ (D.e * D.sumA) := by
+        rw [← pow_mul, ← pow_add]; congr 1
+        rw [Nat.mul_sub]; have : D.e * (k * D.r') ≤ D.e * D.sumA := Nat.mul_le_mul_left _ hle
+        rw [show D.r' * (D.e * k) = D.e * (k * D.r') by ring]; omega
+      have hγ : γ ^ (D.sumA - k * D.r') = γ ^ D.sumA * ((γ ^ D.r')⁻¹) ^ k := by
+        rw [pow_sub₀ _ hγ0 hle, inv_pow, ← pow_mul, mul_comm k]
+      rw [mul_pow, ← map_pow, ← pow_mul, hγ, PowerSeries.algebraMap_apply, ← hX, mul_pow, pow_mul Sk, ← inv_pow]
+      simp only [map_mul, map_pow]
+      ring
+    · rw [CPolynomial.toPoly_zero, map_zero, zero_mul, zero_mul]
+  refine (Finset.sum_congr rfl hterm).trans ?_
+  rw [show D.e * D.g = D.g * D.e by ring]
+  exact sum_range_mul_ite D.e D.g he1 (fun k => PowerSeries.C (γ ^ D.sumA) * PowerSeries.X ^ (D.e * D.sumA) *
+    (PowerSeries.C (algebraMap ℚ (Kμ μ) (f k)) * (PowerSeries.C (γ ^ D.r')⁻¹ * Sk ^ D.e) ^ k))
+
 end Risch.AlgC.M3
