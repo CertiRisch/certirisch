@@ -4445,3 +4445,14 @@ T1 had found the same for `stageE_ok`. The wording is now corrected in both plac
 
    **Run:** "passed (2 positive, 74 negative controls)".
 4. **`notes/lemma-map.md`:** row RISCH-0051-8.
+
+### The lead's sign-off of E1b-T3's statement-check additions (2026-12-03), verbatim
+
+> Signed off: E1b-T3's statement-check additions (00655488:
+> SignedT3.lean from 9fd5f588; b1AtK_k0log, dyn_total, dyn_total_FQ
+> pinned in signed text; liNonLogK, liDyn, rdeDynK, RunParamsE.dyn
+> pinned against the repository; the 6 perturbations; lemma-map row
+> RISCH-0051-8). Gate s2b-e1bt3 after s2b-e1bt2 lands. Then E1b-i's
+> remainder (S3 b1TargetK_ofQ, B-S5d liNonLogK_ofQ), E1b-ii (B-S5e
+> rdeDynK_ofQ, isK₀LogForm_not_c1), each under its trigger; then E2
+> discharging hS.
