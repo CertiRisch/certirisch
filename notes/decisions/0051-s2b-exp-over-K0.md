@@ -4671,3 +4671,26 @@ The stop conditions are as quoted above.
   - **E2-2, `hc` is needed:** `orcNo_not_correct`, a theorem: the always-`no` oracle is not correct. At `ℚ(x)`, `η = Dx = 1` is not a radical's log-derivative (`deriv_isLogDerivRadical_iffK` at level 0), and `α = 0 = 0·η + D1/1`.
   - **E2-3, honest controls:** with the correct `undecided` oracle the run answers `int` on integrable inputs: `t` at `ℚ(x)(eˣ)`, `f = 0`, and at the base `1/x` and `0` (`#guard`).
 - **Checks:** the draft compiles with 0 errors and 8 `sorry` (the earlier 6 plus the two new ones). The negative controls give 10/10 failures, one new: "`undecided` oracle answers `no` on `t`".
+
+### E2-a build note (2026-12-03): done under the trigger
+
+**Raw count:** about **298** new lines (StageNo 180, ModelSpec 85, the `ExpStepSpec` split +23/−4, `dyn_agree` 8, imports 2). The checkpoint was ~200 and the trigger 350. Commits `863270a3`, `bad10713`, `0055e008`, `862cb860` (sub-agent), merged into `s2b-e2`.
+
+**Results:**
+- **`dyn_agree`:** proved, and moved verbatim into `DynK.lean`. It is the v3.4 proof, with `logTowerB_iff` qualified.
+- **`expLogStage_no_of_cond`:** `expLogStage_no_gen` split in place; its statement is unchanged and now proved through the new lemma.
+- **`Risch/S2b/E2/StageNo.lean`:**
+  - the pinned `ofFP_stage_no` is untouched; its sibling `ofFP_stage_no_reg` covers every regular tower;
+  - `expLogStageK_no_cond`, `expLogStageK_no_model` (the `K₀` copy of `expLogStage_no`) and `expLogStageK_stageE_no`, for any factor producer;
+  - `dyn_stage_no`, `dynOrc_stage_no`, `dyn_stageE_no` and `dynOrc_stageE_no`, in `SoundE`'s exact field shapes.
+- **`Risch/S2b/E2/ModelSpec.lean`** (helper definitions): `PLDQ.HoldsK` (`↔ Holds` at ℚ), `BelowSpecK`, `LiSpecK`, `LdSpecK`.
+
+**Checks:**
+- `lake build` green (5,500 jobs; re-run here after the merge); `check_imports` passes.
+- Statement checks ADR 0039, 0059, S2b and 0007 compile, and their negative controls pass (126, 16, 81, 52).
+- The draft compiles (7 `sorry`); 10/10 negative controls fail.
+- Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
+
+No stop condition was hit.
+
+**Process note (rule 11):** in a scratch probe the sub-agent briefly started a waiter looping on `pgrep -f` with its own pattern, which rule 11 forbids, and stopped it by task ID. No harm was reported. Future briefs will restate rule 11's waiter clause: wait on a captured PID.
