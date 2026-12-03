@@ -26,12 +26,12 @@ local notation "tp" => CPolynomial.toPoly
 local notation "mC" => Polynomial.map (algebraMap ℚ Ck)
 
 /-- **The rational part in a realization:** `g₀ = (Φ H₀)′ + (Φ ∫P₀)′ + A₀/D₀`. -/
-lemma g0Val_decomp {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (R : AlgReal J Ck L) :
-    g0Val R = ((R.toG hS).Φ₀ (Risch.decompose (g0Fn J hd)).1.toRatFunc +
-      (R.toG hS).Φ₀ (algebraMap ℚ[X] (RatFunc ℚ) (tp (Risch.Poly.antideriv (Risch.decompose (g0Fn J hd)).2.1))))′ +
+lemma g0Val_decomp_of {J : AlgInput} [Fact (Irreducible (gin J).C.toPolyK)] (hd : J.den ≠ 0) (R : AlgReal J Ck L)
+    (hdeg : Module.finrank (IntermediateField.adjoin Ck {R.x}) L = J.C.n) :
+    g0Val R = ((R.toGd hdeg).Φ₀ (Risch.decompose (g0Fn J hd)).1.toRatFunc +
+      (R.toGd hdeg).Φ₀ (algebraMap ℚ[X] (RatFunc ℚ) (tp (Risch.Poly.antideriv (Risch.decompose (g0Fn J hd)).2.1))))′ +
       R.ψ (ι (mC (tp (Risch.decompose (g0Fn J hd)).2.2.1))) / R.ψ (ι (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2))) := by
-  haveI : Fact (Irreducible (gin J).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
-  set G := R.toG hS
+  set G := R.toGd hdeg
   obtain ⟨hf, -, -, -, -⟩ := Risch.decompose_spec (g0Fn J hd)
   have hΦψ : ∀ q : ℚ[X], G.Φ₀ (algebraMap ℚ[X] (RatFunc ℚ) q) = R.ψ (ι (mC q)) := fun q => by
     rw [G.Φ₀_algebraMap, R.ψ_algebraMap, aeval_map_algebraMap]; rfl
@@ -46,6 +46,14 @@ lemma g0Val_decomp {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (
   rw [hg0, hf, map_add, map_add, map_div₀, G.Φ₀_deriv, map_add, hP, hΦψ, hΦψ]
   rw [hΦψ]
 
+
+/-- **The rational part in a realization:** `g₀ = (Φ H₀)′ + (Φ ∫P₀)′ + A₀/D₀`. -/
+lemma g0Val_decomp {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (R : AlgReal J Ck L) :
+    g0Val R = ((R.toG hS).Φ₀ (Risch.decompose (g0Fn J hd)).1.toRatFunc +
+      (R.toG hS).Φ₀ (algebraMap ℚ[X] (RatFunc ℚ) (tp (Risch.Poly.antideriv (Risch.decompose (g0Fn J hd)).2.1))))′ +
+      R.ψ (ι (mC (tp (Risch.decompose (g0Fn J hd)).2.2.1))) / R.ψ (ι (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2))) := by
+  haveI : Fact (Irreducible (gin J).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  exact g0Val_decomp_of hd R (R.deg hS)
 lemma lget_gOf_zero {J : AlgInput} (hlen : J.num.length ≤ J.C.n) (hn : 1 ≤ J.C.n) :
     lget (gOf J).c 0 = 0 := by
   have hu : (upper J).num.length ≤ J.C.n := by
@@ -182,6 +190,20 @@ lemma resPoly_iff {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) {T
   rw [hres, isMonoZ_iff, toPoly_rPoly _ (by omega)]
   exact rMath_isMono_iff (algebraMap ℚ Ck) J.C.n (by omega) _ _ _ hrd (Polynomial.Separable.map (show (tp (hermOf J.C (gOf J)).r.d).Separable from hcop))
 
+lemma DPlace.res_fin_rat_of {inp : AlgInput} (R : AlgReal inp Ck L)
+    (hdeg : Module.finrank (IntermediateField.adjoin Ck {R.x}) L = inp.C.n) [Fact (Irreducible (gin inp).C.toPolyK)]
+    (p : DPlace Ck L) {T : PQ}
+    (hT : superF inp.C = some T) (hx : (0 : WithTop ℤ) ≤ (p.φ R.x).orderTop) {e : ℤ} (he : 1 ≤ e)
+    (hse : (p.φ R.x - HahnSeries.C ((p.φ R.x).coeff 0)).orderTop = (e : WithTop ℤ)) (A : Ck[X])
+    {D : Ck[X]} (hD : D.Separable) [DecidableEq Ck] :
+    p.res (R.ψ (ι A) / R.ψ (ι D)) =
+      if D.eval ((p.φ R.x).coeff 0) = 0 then (e : Ck) * A.eval ((p.φ R.x).coeff 0) /
+        D.derivative.eval ((p.φ R.x).coeff 0) else 0 := by
+  have h := DPlace.res_fin_of R hdeg p hT hx he hse 1 (fun _ => A) hD
+  simp only [Finset.sum_range_one, pow_zero, mul_one] at h
+  exact h
+
+
 lemma DPlace.res_fin_rat {inp : AlgInput} (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPlace Ck L) {T : PQ}
     (hT : superF inp.C = some T) (hx : (0 : WithTop ℤ) ≤ (p.φ R.x).orderTop) {e : ℤ} (he : 1 ≤ e)
     (hse : (p.φ R.x - HahnSeries.C ((p.φ R.x).coeff 0)).orderTop = (e : WithTop ℤ)) (A : Ck[X])
@@ -189,10 +211,8 @@ lemma DPlace.res_fin_rat {inp : AlgInput} (hS : superM1 inp.C = true) (R : AlgRe
     p.res (R.ψ (ι A) / R.ψ (ι D)) =
       if D.eval ((p.φ R.x).coeff 0) = 0 then (e : Ck) * A.eval ((p.φ R.x).coeff 0) /
         D.derivative.eval ((p.φ R.x).coeff 0) else 0 := by
-  have h := DPlace.res_fin hS R p hT hx he hse 1 (fun _ => A) hD
-  simp only [Finset.sum_range_one, pow_zero, mul_one] at h
-  exact h
-
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  exact DPlace.res_fin_rat_of R (R.deg hS) p hT hx he hse A hD
 lemma eq_zero_of_roots {A D : Ck[X]} (hD : D.Separable) (hA : ∀ α ∈ D.roots, A.eval α = 0)
     (hdeg : A.natDegree < D.natDegree) : A = 0 := by
   classical
@@ -285,8 +305,10 @@ theorem res_zero_of_roots {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den �
 
 variable {inp : AlgInput} in
 /-- **The residue of `g` at a finite place**, in terms of `A₀/D₀` and `G/D`. -/
-lemma res_gVal_fin {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
-    {T : PQ} (hT : superF J.C = some T) (R : AlgReal J Ck L) (p : DPlace Ck L)
+lemma res_gVal_fin_of {J : AlgInput} {T₀ : PQ} (hT₀ : superF J.C = some T₀) (hsq₀ : Squarefree (tp T₀))
+    (hd₀ : 1 ≤ T₀.natDegree) [hF : Fact (Irreducible J.C.toPolyK)] (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
+    {T : PQ} (hT : superF J.C = some T) (R : AlgReal J Ck L)
+    (hdegR : Module.finrank (IntermediateField.adjoin Ck {R.x}) L = J.C.n) (p : DPlace Ck L)
     (hx : (0 : WithTop ℤ) ≤ (p.φ R.x).orderTop) {e : ℤ} (he : 1 ≤ e)
     (hse : (p.φ R.x - HahnSeries.C ((p.φ R.x).coeff 0)).orderTop = (e : WithTop ℤ)) [DecidableEq Ck] :
     p.res R.gVal =
@@ -297,41 +319,43 @@ lemma res_gVal_fin {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (
         (e : Ck) * gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k))
           ((p.φ R.x).coeff 0) ((p.φ R.y).coeff 0) /
           (mC (tp (hermOf J.C (gOf J)).r.d)).derivative.eval ((p.φ R.x).coeff 0) else 0) := by
-  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  haveI : Fact (Irreducible (gin J).C.toPolyK) := hF
   obtain ⟨-, hsq, -, hD0, hdeg⟩ := Risch.decompose_spec (g0Fn J hd)
-  have hh := checkHerm_hermOf J.C hS (gOf J) hd
+  have hh := checkHerm_hermOf_of hT₀ hsq₀ hd₀ (gOf J) hd
   obtain ⟨-, hcop⟩ := herm_sound hh
   have hD0s : (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).Separable := separable_map_of_squarefree hsq
   have hDrs : (mC (tp (hermOf J.C (gOf J)).r.d)).Separable :=
     Polynomial.Separable.map (show (tp (hermOf J.C (gOf J)).r.d).Separable from hcop)
-  obtain ⟨hup, -⟩ := up_decomp hS hd hlen R
+  obtain ⟨hup, -⟩ := up_decomp_of hT₀ hsq₀ hd₀ hd hlen R hdegR
   have hgV : R.gVal = g0Val R + (R.gVal - g0Val R) := by ring
-  rw [hgV, hup, g0Val_decomp hS hd R, DPlace.res_add, DPlace.res_add, DPlace.res_add, DPlace.res_deriv,
-    DPlace.res_deriv, zero_add, zero_add, DPlace.res_fin_rat hS R p hT hx he hse _ hD0s,
-    DPlace.res_fin hS R p hT hx he hse _ _ hDrs]
+  rw [hgV, hup, g0Val_decomp_of hd R hdegR, DPlace.res_add, DPlace.res_add, DPlace.res_add, DPlace.res_deriv,
+    DPlace.res_deriv, zero_add, zero_add, DPlace.res_fin_rat_of R hdegR p hT hx he hse _ hD0s,
+    DPlace.res_fin_of R hdegR p hT hx he hse _ _ hDrs]
   rfl
 
 variable {inp : AlgInput} in
 /-- **(←) of M1-S13⁰ on `J`:** zero residues at the places through every point give the root
 conditions. -/
-theorem roots_of_res_zero {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
-    {T : PQ} (hT : superF J.C = some T) (R : AlgReal J Ck L) (hres : ∀ p : DPlace Ck L, p.res R.gVal = 0) :
+theorem roots_of_res_zero_of {J : AlgInput} {T₀ : PQ} (hT₀ : superF J.C = some T₀) (hsq₀ : Squarefree (tp T₀))
+    (hd₀ : 1 ≤ T₀.natDegree) [hF : Fact (Irreducible J.C.toPolyK)] (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
+    {T : PQ} (hT : superF J.C = some T) (R : AlgReal J Ck L) (hirr : Irreducible R.fK)
+    (hdegR : Module.finrank (IntermediateField.adjoin Ck {R.x}) L = J.C.n) (hres : ∀ p : DPlace Ck L, p.res R.gVal = 0) :
     (∀ α ∈ (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).roots,
       (mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)).eval α = 0) ∧
     (∀ α ∈ (mC (tp (hermOf J.C (gOf J)).r.d)).roots,
       ∀ β ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval α) : Ck[X]).roots),
         gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β = 0) := by
   classical
-  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
-  obtain ⟨T', hTT, hn2, -⟩ := infData_facts hS
+  haveI : Fact (Irreducible (gin J).C.toPolyK) := hF
+  have hn2 : 2 ≤ J.C.n := two_le_n_of_superF hT₀
   have hn : 0 < J.C.n := by omega
   obtain ⟨-, hsq, -, hD0, hdeg⟩ := Risch.decompose_spec (g0Fn J hd)
-  have hh := checkHerm_hermOf J.C hS (gOf J) hd
+  have hh := checkHerm_hermOf_of hT₀ hsq₀ hd₀ (gOf J) hd
   obtain ⟨-, hcop⟩ := herm_sound hh
   have hD0s : (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).Separable := separable_map_of_squarefree hsq
   have hDrs : (mC (tp (hermOf J.C (gOf J)).r.d)).Separable :=
     Polynomial.Separable.map (show (tp (hermOf J.C (gOf J)).r.d).Separable from hcop)
-  obtain ⟨-, hr0⟩ := up_decomp hS hd hlen R
+  obtain ⟨-, hr0⟩ := up_decomp_of hT₀ hsq₀ hd₀ hd hlen R hdegR
   set A0 := mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)
   set D0 := mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)
   set Dr := mC (tp (hermOf J.C (gOf J)).r.d)
@@ -343,7 +367,8 @@ theorem roots_of_res_zero {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den �
           Dr.derivative.eval α else 0) = 0 ∧
       (Dr.eval α = 0 → (c 0).eval α = 0) := by
     intro α β hβ
-    obtain ⟨p, D, hφ, hφy, -⟩ := exists_dplace hS R hT α β hβ
+    obtain ⟨p, D, hφ, hφy, -⟩ := exists_dplace_of R hirr hdegR hT (by rw [Option.some.inj (hT.symm.trans hT₀)]; exact hsq₀)
+      (by rw [Option.some.inj (hT.symm.trans hT₀)]; exact hd₀) α β hβ
     have hsx : p.φ R.x = D.s := by rw [← R.ψ_X, hφ, Hyp.expand_X]
     have hc0 : (p.φ R.x).coeff 0 = α := by
       have h1 := HahnSeries.coeff_eq_zero_of_lt_orderTop (x := D.s - HahnSeries.C α) (i := 0)
@@ -362,7 +387,7 @@ theorem roots_of_res_zero {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den �
     have he0 : (D.e : Ck) ≠ 0 := by have := D.he; exact_mod_cast (show D.e ≠ 0 by omega)
     refine ⟨?_, fun hroot => ?_⟩
     · have h := hres p
-      rw [res_gVal_fin hS hd hlen hT R p hx D.he hse, hc0, hyc] at h
+      rw [res_gVal_fin_of hT₀ hsq₀ hd₀ hd hlen hT R hdegR p hx D.he hse, hc0, hyc] at h
       have : (D.e : Ck) * ((if D0.eval α = 0 then A0.eval α / D0.derivative.eval α else 0) +
           (if Dr.eval α = 0 then gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β /
             Dr.derivative.eval α else 0)) = 0 := by
@@ -370,7 +395,7 @@ theorem roots_of_res_zero {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den �
       exact (mul_eq_zero.1 this).resolve_left he0
     · have h := congrArg p.res hr0
       rw [map_div₀ R.ψ] at h
-      rw [DPlace.res_fin_rat hS R p hT hx D.he hse _ hDrs, hc0, if_pos hroot, ← neg_one_mul,
+      rw [DPlace.res_fin_rat_of R hdegR p hT hx D.he hse _ hDrs, hc0, if_pos hroot, ← neg_one_mul,
         show (-1 : L) = algebraMap Ck L (-1) by simp, DPlace.res_const_mul, DPlace.res_deriv, mul_zero] at h
       have hd' : Dr.derivative.eval α ≠ 0 := by
         have := hDrs.aeval_derivative_ne_zero (x := α) (by rw [coe_aeval_eq_eval]; exact hroot)
@@ -450,6 +475,42 @@ theorem roots_of_res_zero {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den �
     have := hD0s.aeval_derivative_ne_zero (x := α) (by rw [coe_aeval_eq_eval]; exact hroot)
     rwa [coe_aeval_eq_eval] at this
   exact (div_eq_zero_iff.1 h1).resolve_right hd'
+
+variable {inp : AlgInput} in
+/-- **The residue of `g` at a finite place**, in terms of `A₀/D₀` and `G/D`. -/
+lemma res_gVal_fin {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
+    {T : PQ} (hT : superF J.C = some T) (R : AlgReal J Ck L) (p : DPlace Ck L)
+    (hx : (0 : WithTop ℤ) ≤ (p.φ R.x).orderTop) {e : ℤ} (he : 1 ≤ e)
+    (hse : (p.φ R.x - HahnSeries.C ((p.φ R.x).coeff 0)).orderTop = (e : WithTop ℤ)) [DecidableEq Ck] :
+    p.res R.gVal =
+      (if (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).eval ((p.φ R.x).coeff 0) = 0 then
+        (e : Ck) * (mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)).eval ((p.φ R.x).coeff 0) /
+          (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).derivative.eval ((p.φ R.x).coeff 0) else 0) +
+      (if (mC (tp (hermOf J.C (gOf J)).r.d)).eval ((p.φ R.x).coeff 0) = 0 then
+        (e : Ck) * gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k))
+          ((p.φ R.x).coeff 0) ((p.φ R.y).coeff 0) /
+          (mC (tp (hermOf J.C (gOf J)).r.d)).derivative.eval ((p.φ R.x).coeff 0) else 0) := by
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  obtain ⟨T₀, hT₀, hsq₀⟩ := squarefree_of_superM1 hS
+  obtain ⟨T₁, hT₁, -, hd₂, -⟩ := infData_facts hS
+  rw [hT₀] at hT₁; obtain rfl := Option.some.inj hT₁
+  exact res_gVal_fin_of hT₀ hsq₀ (by omega) hd hlen hT R (R.deg hS) p hx he hse
+
+variable {inp : AlgInput} in
+/-- **(←) of M1-S13⁰ on `J`:** zero residues at the places through every point give the root
+conditions. -/
+theorem roots_of_res_zero {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
+    {T : PQ} (hT : superF J.C = some T) (R : AlgReal J Ck L) (hres : ∀ p : DPlace Ck L, p.res R.gVal = 0) :
+    (∀ α ∈ (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).roots,
+      (mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)).eval α = 0) ∧
+    (∀ α ∈ (mC (tp (hermOf J.C (gOf J)).r.d)).roots,
+      ∀ β ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval α) : Ck[X]).roots),
+        gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β = 0) := by
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  obtain ⟨T₀, hT₀, hsq₀⟩ := squarefree_of_superM1 hS
+  obtain ⟨T₁, hT₁, -, hd₂, -⟩ := infData_facts hS
+  rw [hT₀] at hT₁; obtain rfl := Option.some.inj hT₁
+  exact roots_of_res_zero_of hT₀ hsq₀ (by omega) hd hlen hT R (R.fK_irreducible hS) (R.deg hS) hres
 
 lemma length_red (inp : AlgInput) : (red inp).num.length ≤ (red inp).C.n := by
   simp [red, yreduce]
