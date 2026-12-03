@@ -137,7 +137,7 @@ ALLOW_R6 = [
     "while pgrep lean >/dev/null; do sleep 1; done",
     "for p in a b; do echo $p; done; pgrep -f lake",
     'git commit -m "never loop: while pgrep -f x; do sleep 1; done"',
-    "cat <<'EOF' > notes.md\nwhile pgrep -f x; do sleep 1; done\nEOF",
+    "cat <<'EOF' > waiter.txt\nwhile pgrep -f x; do sleep 1; done\nEOF",
 ]
 
 
