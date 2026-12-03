@@ -4575,3 +4575,15 @@ The two perturbations dropping `hS` from B-S5d and B-S5e (decision (i)) come wit
 4. **`notes/lemma-map.md`:** row RISCH-0051-10.
 
 **What is left of E1b in the draft:** nothing. Every E1b statement is proved in `Risch/`; what remains `sorry` in the draft is E2's: `dyn_agree`, B-S6 `dyn_sound`, and `hS` itself.
+
+### The lead's sign-off of E1b-ii′'s statement-check additions (2026-12-03), verbatim
+
+> Signed off: E1b-ii′'s statement-check additions (SignedII.lean from
+> 29e93142; LIKind, liKind pinned against the repository; B-S5d and
+> B-S5e pinned in signed text; the 3 perturbations; lemma-map row
+> RISCH-0051-10). Gate s2b-e1bii after s2b-e1bi. Then E2: first a
+> read-only scoping pass for hS (the dynOrc run's soundness for a
+> correct oracle), dyn_agree and B-S6 dyn_sound, assessing for each ℚ
+> proof whether it generalizes in place (as QLog, the log stage and the
+> Laurent remainder did) or needs a K₀ copy; propose stages with
+> estimates, checkpoints and triggers; stop for my decision.
