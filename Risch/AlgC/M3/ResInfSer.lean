@@ -126,4 +126,64 @@ lemma res_zpow_ld {f : LaurentSeries Ck} (hf : f ≠ 0) (k : ℤ) :
       rw [this, one_mul]
     rw [this, res_smul, res_deriv, mul_zero]
 
+open Risch.Hyp Risch.Hyp.Laurent in
+/-- **The residue of `s^c·Π(s⁻¹)·s′`** (`Π` a polynomial): `ord s · Π_{c+1}`. -/
+lemma res_poly_inv_ld {s : LaurentSeries Ck} (hs : s ≠ 0) (c : ℤ) (P : Ck[X]) :
+    Laurent.res (s ^ c * Polynomial.aeval s⁻¹ P * ld s) =
+      (s.order : Ck) * (if 0 ≤ c + 1 then P.coeff (c + 1).toNat else 0) := by
+  classical
+  rw [Polynomial.aeval_eq_sum_range, Finset.mul_sum, Finset.sum_mul]
+  simp only [Algebra.smul_def, ← Risch.GCInt.C_eq_algebraMap']
+  have hterm : ∀ k ∈ Finset.range (P.natDegree + 1), s ^ c * (HahnSeries.C (P.coeff k) * s⁻¹ ^ k) * ld s =
+      HahnSeries.C (P.coeff k) * (s ^ (c - k) * ld s) := by
+    intro k _
+    rw [inv_pow, ← zpow_natCast, ← zpow_neg, show c - (k : ℤ) = c + -(k : ℤ) by ring, zpow_add₀ hs]
+    ring
+  have hres : ∀ (t : Finset ℕ) (F : ℕ → LaurentSeries Ck), Laurent.res (∑ k ∈ t, F k) = ∑ k ∈ t, Laurent.res (F k) := by
+    intro t F
+    induction t using Finset.induction_on with
+    | empty => simp [Laurent.res]
+    | insert a t ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, res_add, ih]
+  rw [hres, Finset.sum_congr rfl fun k hk => congrArg Laurent.res (hterm k hk)]
+  simp only [res_smul, res_zpow_ld hs]
+  split_ifs with hc
+  · obtain ⟨j, hj⟩ : ∃ j : ℕ, c + 1 = j := ⟨(c + 1).toNat, by omega⟩
+    rw [hj, Int.toNat_natCast]
+    by_cases hjd : j < P.natDegree + 1
+    · rw [Finset.sum_eq_single j]
+      · rw [if_pos (by omega), mul_comm]
+      · intro k _ hkj; rw [if_neg (by omega), mul_zero]
+      · intro h; exact absurd (Finset.mem_range.2 hjd) h
+    · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), mul_zero]
+      exact Finset.sum_eq_zero fun k hk => by
+        rw [if_neg (by have := Finset.mem_range.1 hk; omega), mul_zero]
+  · rw [mul_zero]
+    exact Finset.sum_eq_zero fun k _ => by rw [if_neg (by omega), mul_zero]
+
+open Risch.Hyp Risch.Hyp.Laurent in
+/-- **Residues only see orders `≤ E`** against `s′` (`ord s = −E`). -/
+lemma res_ld_congr {s F G : LaurentSeries Ck} {E : ℤ} (hs : s.orderTop = ((-E : ℤ) : WithTop ℤ)) (hE : E ≠ 0)
+    (hFG : ((E + 1 : ℤ) : WithTop ℤ) ≤ (F - G).orderTop) :
+    Laurent.res (F * ld s) = Laurent.res (G * ld s) := by
+  have hld : (ld s).orderTop = ((-E - 1 : ℤ) : WithTop ℤ) := by
+    have hf0 : s.coeff (-E) ≠ 0 := HahnSeries.coeff_orderTop_ne hs
+    apply le_antisymm
+    · refine HahnSeries.orderTop_le_of_coeff_ne_zero ?_
+      rw [show ld s = LaurentSeries.derivative Ck s from rfl, Laurent.coeff_derivative,
+        show -E - 1 + 1 = -E by ring]
+      exact mul_ne_zero (by exact_mod_cast (show -E ≠ 0 by omega)) hf0
+    · rw [Risch.GC.le_orderTop_iff_coeff]
+      intro i hi
+      rw [show ld s = LaurentSeries.derivative Ck s from rfl, Laurent.coeff_derivative,
+        HahnSeries.coeff_eq_zero_of_lt_orderTop (by rw [hs, WithTop.coe_lt_coe]; omega), mul_zero]
+  have h : Laurent.res ((F - G) * ld s) = 0 := by
+    rw [Laurent.res]
+    apply HahnSeries.coeff_eq_zero_of_lt_orderTop
+    rw [HahnSeries.orderTop_mul, hld]
+    calc ((-1 : ℤ) : WithTop ℤ) < ((E + 1 : ℤ) : WithTop ℤ) + ((-E - 1 : ℤ) : WithTop ℤ) := by
+          rw [← WithTop.coe_add]; exact_mod_cast (show (-1 : ℤ) < E + 1 + (-E - 1) by omega)
+      _ ≤ (F - G).orderTop + ((-E - 1 : ℤ) : WithTop ℤ) := add_le_add hFG le_rfl
+  rw [sub_mul, Laurent.res, HahnSeries.coeff_sub, sub_eq_zero] at h
+  exact h
+
 end Risch.AlgC.M3
