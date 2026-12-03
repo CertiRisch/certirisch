@@ -17,6 +17,8 @@ open CompPoly Polynomial Risch.G5
 
 variable {Ck : Type} [Field Ck] [CharZero Ck]
 
+local notation "tp" => CPolynomial.toPoly
+
 /-- `Σ_{m<g} lₘ ωᵐ`. -/
 noncomputable def evalU (g : ℕ) (l : List ℚ) (ω : Ck) : Ck :=
   ∑ m ∈ Finset.range g, algebraMap ℚ Ck (sget l m) * ω ^ m
@@ -181,13 +183,27 @@ lemma cval_ofList (z : Ck) (cs : List ℚ) :
     Risch.AlgC.M1.toPoly_pX, Polynomial.coe_eval₂RingHom]
   rw [Polynomial.eval₂_mul, Polynomial.eval₂_C, Polynomial.eval₂_pow, Polynomial.eval₂_X]
 
-/-- **M3-D6b's correctness:** `charpolyU g c β` vanishes at `β(u) = Σ βₘuᵐ` for every `u` with `uᵍ = c`.
-Cyclic-specific. -/
-theorem charpolyU_root (g : ℕ) (hg : 1 ≤ g) (c : ℚ) (β : List ℚ) (u : Ck) (hu : u ^ g = algebraMap ℚ Ck c) :
-    Risch.AlgC.cval (evalU g β u) (charpolyU g c β) = 0 := by
+lemma toPoly_ofList_coeff (cs : List ℚ) (j : ℕ) : (tp (Risch.GC.ofList cs)).coeff j = cs.getD j 0 := by
+  have h : tp (Risch.GC.ofList cs) = ∑ i ∈ Finset.range cs.length, Polynomial.C (cs.getD i 0) * Polynomial.X ^ i := by
+    rw [← CPolynomial.ringEquiv_apply, Risch.GC.ofList, map_list_sum, List.map_map, Risch.GC.list_sum_range]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [Function.comp_apply, map_mul, map_pow, CPolynomial.ringEquiv_apply, Risch.NumField.toPoly_pC,
+      Risch.AlgC.M1.toPoly_pX]
+  rw [h, Polynomial.finset_sum_coeff]
+  simp only [Polynomial.coeff_C_mul_X_pow]
+  by_cases hj : j < cs.length
+  · rw [Finset.sum_eq_single j (fun b _ hb => if_neg (Ne.symm hb)) (fun h => absurd (Finset.mem_range.2 hj) h),
+      if_pos rfl]
+  · rw [Finset.sum_eq_zero (fun b hb => if_neg (by have := Finset.mem_range.1 hb; omega)),
+      List.getD_eq_default _ _ (by omega)]
+
+/-- **`charpolyU` factors** over `Ck`: `Πᵢ (Z − β(ζⁱu))`, for `uᵍ = c` and `ζ` a primitive `g`-th root. -/
+lemma charpolyU_map (g : ℕ) (hg : 1 ≤ g) (c : ℚ) (β : List ℚ) {ζ : Ck} (hζ : IsPrimitiveRoot ζ g) (u : Ck)
+    (hu : u ^ g = algebraMap ℚ Ck c) :
+    (tp (charpolyU g c β)).map (algebraMap ℚ Ck) =
+      ((Finset.univ.val.map fun i : Fin g => evalU g β (ζ ^ (i : ℕ) * u)).map
+        fun t => Polynomial.X - Polynomial.C t).prod := by
   classical
-  haveI : NeZero (g : Ck) := ⟨by exact_mod_cast (show g ≠ 0 by omega)⟩
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ck g
   set b : Fin g → Ck := fun i => evalU g β (ζ ^ (i : ℕ) * u) with hb
   have hroot : ∀ i : ℕ, (ζ ^ i * u) ^ g = algebraMap ℚ Ck c := fun i => by
     rw [mul_pow, ← pow_mul, mul_comm i g, pow_mul, hζ.pow_eq_one, one_pow, one_mul, hu]
@@ -195,28 +211,82 @@ theorem charpolyU_root (g : ℕ) (hg : 1 ≤ g) (c : ℚ) (β : List ℚ) (u : C
   have hp : ∀ k, 1 ≤ k → algebraMap ℚ Ck (pk k) = ∑ i, b i ^ k := fun k _ => by
     rw [hpk, map_mul, map_natCast, ← sum_evalU g hg hζ u, Finset.sum_range]
     exact Finset.sum_congr rfl fun i _ => evalU_uPow g hg c β _ (hroot i) k
-  set P : Ck[X] := ((Finset.univ.val.map b).map fun t => Polynomial.X - Polynomial.C t).prod with hP
   have hcard : Multiset.card (Finset.univ.val.map b) = g := by simp
-  have hcoef : ∀ j, j ≤ g → algebraMap ℚ Ck ((-1 : ℚ) ^ (g - j) * sget (esF pk g) (g - j)) = P.coeff j := by
-    intro j hj
-    rw [hP, Multiset.prod_X_sub_C_coeff _ (by rw [hcard]; exact hj), hcard, map_mul, map_pow, map_neg, map_one,
+  change (tp (Risch.GC.ofList ((List.range (g + 1)).map fun j => (-1 : ℚ) ^ (g - j) * sget (esF pk g) (g - j)))).map
+    (algebraMap ℚ Ck) = _
+  ext j
+  rw [Polynomial.coeff_map, toPoly_ofList_coeff]
+  by_cases hj : j ≤ g
+  · rw [List.getD_eq_getElem _ _ (by simp; omega), List.getElem_map, List.getElem_range,
+      Multiset.prod_X_sub_C_coeff _ (by rw [hcard]; exact hj), hcard, map_mul, map_pow, map_neg, map_one,
       esF_esymm b pk hp (g - j) g (by omega)]
-  have hPdeg : P.natDegree = g := by
-    rw [hP, Polynomial.natDegree_multiset_prod_X_sub_C_eq_card, hcard]
-  change Risch.AlgC.cval (evalU g β u)
-    (Risch.GC.ofList ((List.range (g + 1)).map fun j => (-1 : ℚ) ^ (g - j) * sget (esF pk g) (g - j))) = 0
-  rw [cval_ofList, List.length_map, List.length_range]
-  have h1 : ∑ i ∈ Finset.range (g + 1), algebraMap ℚ Ck
-      (((List.range (g + 1)).map fun j => (-1 : ℚ) ^ (g - j) * sget (esF pk g) (g - j)).getD i 0) *
-        evalU g β u ^ i = P.eval (evalU g β u) := by
-    rw [Polynomial.eval_eq_sum_range' (n := g + 1) (by rw [hPdeg]; omega)]
-    refine Finset.sum_congr rfl fun i hi => ?_
-    rw [List.getD_eq_getElem _ _ (by simp; have := Finset.mem_range.1 hi; omega), List.getElem_map, List.getElem_range,
-      hcoef i (by have := Finset.mem_range.1 hi; omega)]
-  rw [h1, hP, Polynomial.eval_multiset_prod, Multiset.prod_eq_zero]
+  · rw [List.getD_eq_default _ _ (by simp; omega), map_zero, Polynomial.coeff_eq_zero_of_natDegree_lt]
+    rw [Polynomial.natDegree_multiset_prod_X_sub_C_eq_card, hcard]; omega
+
+/-- **M3-D6b's correctness:** `charpolyU g c β` vanishes at `β(u) = Σ βₘuᵐ` for every `u` with `uᵍ = c`.
+Cyclic-specific. -/
+theorem charpolyU_root (g : ℕ) (hg : 1 ≤ g) (c : ℚ) (β : List ℚ) (u : Ck) (hu : u ^ g = algebraMap ℚ Ck c) :
+    Risch.AlgC.cval (evalU g β u) (charpolyU g c β) = 0 := by
+  classical
+  haveI : NeZero (g : Ck) := ⟨by exact_mod_cast (show g ≠ 0 by omega)⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ck g
+  rw [Risch.AlgC.cval, ← Polynomial.eval_map, charpolyU_map g hg c β hζ u hu, Polynomial.eval_multiset_prod,
+    Multiset.prod_eq_zero]
   rw [Multiset.map_map, Multiset.mem_map]
-  refine ⟨b ⟨0, by omega⟩, Multiset.mem_map.2 ⟨⟨0, by omega⟩, by simp, rfl⟩, ?_⟩
-  simp [hb]
+  exact ⟨evalU g β (ζ ^ ((⟨0, by omega⟩ : Fin g) : ℕ) * u), Multiset.mem_map.2 ⟨⟨0, by omega⟩, by simp, rfl⟩,
+    by simp⟩
+
+/-- **`R∞` a monomial iff all its roots vanish:** `isMonoZ (charpolyU g c β)` iff `β(ζⁱu) = 0` for all `i`
+(`uᵍ = c ≠ 0`). Cyclic-specific. -/
+theorem isMonoZ_charpolyU_iff (g : ℕ) (hg : 1 ≤ g) (c : ℚ) (β : List ℚ) {ζ : Ck} (hζ : IsPrimitiveRoot ζ g)
+    (u : Ck) (hu : u ^ g = algebraMap ℚ Ck c) :
+    Risch.AlgC.M1.isMonoZ (charpolyU g c β) = true ↔ ∀ i < g, evalU g β (ζ ^ i * u) = 0 := by
+  classical
+  have hM := charpolyU_map g hg c β hζ u hu
+  set b : Fin g → Ck := fun i => evalU g β (ζ ^ (i : ℕ) * u) with hb
+  set M := ((Finset.univ.val.map b).map fun t => Polynomial.X - Polynomial.C t).prod with hMdef
+  have hcard : Multiset.card (Finset.univ.val.map b) = g := by simp
+  have hMmon : M.Monic := Polynomial.monic_multiset_prod_of_monic _ _ fun t _ => Polynomial.monic_X_sub_C t
+  have hMdeg : M.natDegree = g := by rw [hMdef, Polynomial.natDegree_multiset_prod_X_sub_C_eq_card, hcard]
+  set P := charpolyU g c β
+  have hPdeg : P.natDegree = g := by
+    rw [CPolynomial.natDegree_toPoly, ← Polynomial.natDegree_map_eq_of_injective (algebraMap ℚ Ck).injective, hM,
+      hMdeg]
+  have hcoef : ∀ j, algebraMap ℚ Ck (P.coeff j) = M.coeff j := fun j => by
+    rw [CPolynomial.coeff_toPoly, ← Polynomial.coeff_map, hM]
+  have hroot : ∀ i : Fin g, M.eval (b i) = 0 := fun i => by
+    rw [hMdef, Polynomial.eval_multiset_prod, Multiset.prod_eq_zero]
+    rw [Multiset.map_map, Multiset.mem_map]
+    exact ⟨b i, Multiset.mem_map.2 ⟨i, by simp, rfl⟩, by simp⟩
+  simp only [Risch.AlgC.M1.isMonoZ, Bool.and_eq_true, bne_iff_ne, ne_eq, List.all_eq_true, List.mem_range,
+    beq_iff_eq, hPdeg]
+  constructor
+  · rintro ⟨-, h0⟩ i hi
+    have hMX : M = Polynomial.X ^ g := by
+      ext j
+      rw [Polynomial.coeff_X_pow]
+      rcases lt_trichotomy j g with hj | rfl | hj
+      · rw [if_neg (by omega), ← hcoef, h0 j hj, map_zero]
+      · rw [if_pos rfl, ← hMdeg]; exact hMmon.coeff_natDegree
+      · rw [if_neg (by omega)]; exact Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+    have := hroot ⟨i, hi⟩
+    rw [hMX, Polynomial.eval_pow, Polynomial.eval_X] at this
+    exact pow_eq_zero_iff (by omega) |>.1 this
+  · intro h
+    have hb0 : ∀ i : Fin g, b i = 0 := fun i => h i i.2
+    have hMX : M = Polynomial.X ^ g := by
+      rw [hMdef]
+      have : (Finset.univ.val.map b) = Multiset.replicate g 0 := by
+        rw [Multiset.eq_replicate]; exact ⟨hcard, fun t ht => by
+          obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 ht; exact hb0 i⟩
+      rw [this, Multiset.map_replicate, Multiset.prod_replicate, map_zero, sub_zero]
+    refine ⟨fun h0 => ?_, fun j hj => ?_⟩
+    · have := hcoef g
+      rw [h0, CPolynomial.coeff_zero, map_zero, hMX, Polynomial.coeff_X_pow, if_pos rfl] at this
+      exact zero_ne_one this
+    · have := hcoef j
+      rw [hMX, Polynomial.coeff_X_pow, if_neg (by omega), ← map_zero (algebraMap ℚ Ck)] at this
+      exact (algebraMap ℚ Ck).injective this
 
 end Root
 
