@@ -34,21 +34,21 @@ lemma upper_red_num_getD {inp : AlgInput} (hlen : inp.num.length ≤ inp.C.n) {k
   rw [List.getD_cons_succ, List.getD_eq_getElem?_getD, List.getElem?_drop, ← List.getD_eq_getElem?_getD,
     show 1 + k' = k' + 1 by omega, red_num_getD hlen hk]
 
-/-- **M3-S4. The residues at infinity are read by `R∞`** (spike C3b): at every `DPlace` over
-`x = ∞`, the residue of the `y^{≥1}` part is `e′·z` with `z` a root of `rInf (upper (red inp))`
-(`e′ ≥ 1` a reparametrization's index; at a place's own uniformizer `e′ = 1`). -/
-theorem rInf_spec {inp : AlgInput} (hk : kumSqf inp.C = true) (hd : inp.den ≠ 0)
-    (hlen : inp.num.length ≤ inp.C.n)
+/-- **The residue at a place over `∞`, with its value** (cyclic-specific): `−ord φ(x) = e·E'` and the
+residue of the `y^{≥1}` part is `E'·β(u)`, `u = (φ(y)ᵉ·φ(x)^{−d/g})(0)`, `β` the list `rInf` reads. -/
+theorem res_inf_eq {inp : AlgInput} (hk : kumSqf inp.C = true) (hd : inp.den ≠ 0)
+    (hlen : inp.num.length ≤ inp.C.n) {T : PQ} (hT : superF inp.C = some T)
     {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
     [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L)
     (hinf : (p.φ R.x).order < 0) :
-    ∃ (e : ℕ) (z : Ck), 1 ≤ e ∧ p.res (R.gVal - g0Val R) = (e : Ck) * z ∧
-      cval z (rInf (upper (red inp))) = 0 := by
+    ∃ E' : ℕ, 1 ≤ E' ∧ -(p.φ R.x).order = ((inp.C.n / Nat.gcd inp.C.n T.natDegree : ℕ) : ℤ) * E' ∧
+      p.res (R.gVal - g0Val R) = (E' : Ck) * evalU (Nat.gcd inp.C.n T.natDegree)
+        ((List.range (Nat.gcd inp.C.n T.natDegree)).map fun m => if m = 0 then 0 else
+          infCoef inp.C.n T ((upper (red inp)).num.getD (inp.C.n / Nat.gcd inp.C.n T.natDegree * m) 0)
+            (upper (red inp)).den m)
+        ((p.φ R.y ^ (inp.C.n / Nat.gcd inp.C.n T.natDegree) *
+          p.φ R.x ^ (-((T.natDegree / Nat.gcd inp.C.n T.natDegree : ℕ) : ℤ))).coeff 0) := by
   classical
-  obtain ⟨T, hT⟩ : ∃ T, superF inp.C = some T := by
-    cases h : superF inp.C with
-    | none => simp [kumSqf, h] at hk
-    | some T => exact ⟨T, rfl⟩
   obtain ⟨hn2, -, hd2⟩ := Risch.AlgC.M2.kumSqf_shape hk hT
   -- the place
   have hx0 : p.φ R.x ≠ 0 := by intro h0; rw [h0, HahnSeries.order_zero] at hinf; exact lt_irrefl _ hinf
@@ -73,7 +73,7 @@ theorem rInf_spec {inp : AlgInput} (hk : kumSqf inp.C = true) (hd : inp.den ≠ 
   -- the coefficients `β_m`
   set β : List ℚ := (List.range g).map fun m =>
     if m = 0 then 0 else infCoef n T ((upper (red inp)).num.getD (e * m) 0) (upper (red inp)).den m with hβ
-  refine ⟨E'.toNat, evalU g β u, by omega, ?_, ?_⟩
+  refine ⟨E'.toNat, by omega, by rw [Int.toNat_of_nonneg (by omega)]; linarith, ?_⟩
   · have hvx0 : R.vx 0 = 0 := by simp [AlgReal.vx]
     -- (a) the `y^{≥1}` part as a sum over `1 ≤ k < n`
     set t : ℕ → L := fun k => if k = 0 then 0 else R.vx (inp.num.getD k 0) / R.vx inp.den * R.y ^ k with ht
@@ -165,16 +165,42 @@ theorem rInf_spec {inp : AlgInput} (hk : kumSqf inp.C = true) (hd : inp.den ≠ 
     split_ifs with hm0
     · rw [hm0, hsβ 0 (by omega), if_pos rfl, map_zero, zero_mul, mul_zero]
     · ring
-  · -- `z` is a root of `R∞`
-    have hr : rInf (upper (red inp)) = charpolyU g T.leadingCoeff β := by
-      show (match superF (upper (red inp)).C with
-        | none => pX
-        | some T => charpolyU (Nat.gcd (upper (red inp)).C.n T.natDegree) T.leadingCoeff
-            ((List.range (Nat.gcd (upper (red inp)).C.n T.natDegree)).map fun m =>
-              if m = 0 then 0 else infCoef (upper (red inp)).C.n T ((upper (red inp)).num.getD
-                ((upper (red inp)).C.n / Nat.gcd (upper (red inp)).C.n T.natDegree * m) 0) (upper (red inp)).den m)) = _
-      rw [show (upper (red inp)).C = inp.C from rfl, hT]
-    rw [hr]
-    exact charpolyU_root g hg1 T.leadingCoeff β u hug
+
+/-- **M3-S4. The residues at infinity are read by `R∞`** (spike C3b): at every `DPlace` over
+`x = ∞`, the residue of the `y^{≥1}` part is `e′·z` with `z` a root of `rInf (upper (red inp))`
+(`e′ ≥ 1` a reparametrization's index; at a place's own uniformizer `e′ = 1`). -/
+theorem rInf_spec {inp : AlgInput} (hk : kumSqf inp.C = true) (hd : inp.den ≠ 0)
+    (hlen : inp.num.length ≤ inp.C.n)
+    {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L)
+    (hinf : (p.φ R.x).order < 0) :
+    ∃ (e : ℕ) (z : Ck), 1 ≤ e ∧ p.res (R.gVal - g0Val R) = (e : Ck) * z ∧
+      cval z (rInf (upper (red inp))) = 0 := by
+  classical
+  obtain ⟨T, hT⟩ : ∃ T, superF inp.C = some T := by
+    cases h : superF inp.C with
+    | none => simp [kumSqf, h] at hk
+    | some T => exact ⟨T, rfl⟩
+  obtain ⟨E', hE'1, hEe, hres⟩ := res_inf_eq hk hd hlen hT R p hinf
+  have hx0 : p.φ R.x ≠ 0 := by intro h0; rw [h0, HahnSeries.order_zero] at hinf; exact lt_irrefl _ hinf
+  have hE : 0 < -(p.φ R.x).order := by omega
+  have hx : (p.φ R.x).orderTop = ((-(-(p.φ R.x).order) : ℤ) : WithTop ℤ) := by
+    rw [neg_neg]; exact (HahnSeries.order_eq_orderTop_of_ne_zero hx0).symm
+  obtain ⟨-, -, -, hug⟩ := infV_facts hk hT R p hE hx
+  obtain ⟨hn2, -, -⟩ := Risch.AlgC.M2.kumSqf_shape hk hT
+  refine ⟨E', _, hE'1, hres, ?_⟩
+  have hr : rInf (upper (red inp)) = charpolyU (Nat.gcd inp.C.n T.natDegree) T.leadingCoeff
+      ((List.range (Nat.gcd inp.C.n T.natDegree)).map fun m => if m = 0 then 0 else
+          infCoef inp.C.n T ((upper (red inp)).num.getD (inp.C.n / Nat.gcd inp.C.n T.natDegree * m) 0)
+            (upper (red inp)).den m) := by
+    show (match superF (upper (red inp)).C with
+      | none => pX
+      | some T => charpolyU (Nat.gcd (upper (red inp)).C.n T.natDegree) T.leadingCoeff
+          ((List.range (Nat.gcd (upper (red inp)).C.n T.natDegree)).map fun m =>
+            if m = 0 then 0 else infCoef (upper (red inp)).C.n T ((upper (red inp)).num.getD
+              ((upper (red inp)).C.n / Nat.gcd (upper (red inp)).C.n T.natDegree * m) 0) (upper (red inp)).den m)) = _
+    rw [show (upper (red inp)).C = inp.C from rfl, hT]
+  rw [hr]
+  exact charpolyU_root _ (Nat.gcd_pos_of_pos_left _ (by omega)) _ _ _ hug
 
 end Risch.AlgC.M3
