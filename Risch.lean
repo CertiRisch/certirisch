@@ -1350,6 +1350,7 @@ import Risch.S2b.E2.OracleMK
 import Risch.S2b.E2.LiRdeK
 import Risch.S2b.E2.BaseK
 import Risch.S2b.E2.LogDeriv3K
+import Risch.S2b.E2.PrimLevelK
 import Risch.Roots.Interface
 import Risch.Roots.OfFactor
 import Risch.Roots.Producer
