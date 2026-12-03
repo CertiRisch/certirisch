@@ -474,7 +474,8 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M2.natDegree_mapRingHomK, "G"),
   (`Risch.AlgC.M2.notElem_of_upper, "G"),
   (`Risch.AlgC.M2.phiInf_bcMapK, "G"),
-  (`Risch.AlgC.M2.primeOfRBS_spec, "G"),
+  -- reclassified G → σ (lead, 2026-12-03, ADR 0060 §6.1): the same existential NF P →+* ℚ_p as primeOfRB_spec
+  (`Risch.AlgC.M2.primeOfRBS_spec, "σ"),
   (`Risch.AlgC.M2.principal_divBCK, "X"),
   (`Risch.AlgC.M2.principal_of_baseChangeK, "G"),
   (`Risch.AlgC.M2.ratBCK_C, "G"),
