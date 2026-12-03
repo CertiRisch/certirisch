@@ -4839,3 +4839,37 @@ These instantiate at `drvsOrcK`'s actual readers (checked by a scratch probe).
 > milestone (E2-0 through E2-e). Then S2b-M under its trigger (moved-text
 > rule), and on through S2b-R, S2b-W, S2b-C, S2b-P with amendment S′, and
 > S2b-S, each stopping for trust-base sign-off before its gate.
+
+### S2b-M build note (2026-12-03): done, far under the trigger
+
+**Scope, as found at the start:** S2b-M was scoped (v3.5) as the generalization of ADR 0039's `IsLogTower`-only lemmas to mixed towers (`logStageK_dyn_ok`, `paramAnsK_spec`, `ofFP_stage_no`, `Sound`/`Total`'s log fields), needed for B-S7. That work was done on the way, on every regular tower:
+- E1b-T1's log-stage siblings (`stage_ok`);
+- E2-a's `stage_no` for any producer (`ofFP_stage_no` without its unused `IsLogTower` argument);
+- `liDyn`'s split (log towers to `limitedIntegrateXK`, the others to `liNonLogK`), so `paramAnsK_spec` is not needed off log towers;
+- B-S7 `dyn_total` (E1b-T3) and B-S6 `dyn_sound` (E2-e).
+
+What remained of S2b-M is checklist item 6 for its stand-ins: re-running `Test/S2bF.lean`'s stub exp components (`PEs`, `PEn`) and `liStub` with the real `RunParamsE.dyn`.
+
+**Raw count:** **132** new lines (`Test/S2bM.lean`), against the checkpoint 400 and the trigger 1,000. No `Risch/` change.
+
+**`Test/S2bM.lean`:** the real `dyn` over `FQ 0 = ℚ(c₀)` with ADR 0059's `rootFinderFQ`, using the compiled representative `repT` as in `Test/Adr59FQ.lean`.
+- **Exp paths:**
+  - `∫ eˣ`, `∫ c₀·e^{c₀x}`, `∫ e^{c₀x}`, `∫ 2x·e^{x²}`, `∫ x·eˣ`, `∫ eˣ/(eˣ+1)`, `∫ 1/(eˣ+1)` and `∫ eˣ/(eˣ+c₀)` are `integral`.
+  - `∫ e^{x²}` and `∫ eˣ/x` are `notElementary`. For `∫ e^{x²}`, the stub `PEs` said `unknown` and the always-`no` stub `PEn` said `notElementary`; the real run decides it.
+- **The tower check:** `exp(2)` and `exp(c₀)` are relations, `exp(x)` and `exp(c₀x)` regular, and the run refuses an irregular tower (`invalidTower`).
+- **H-1, the mixed tower `x, eˣ, log x`:**
+  - `∫ log x`, `∫ (eˣ + log x)`, `∫ (eˣ·log x + eˣ/x)` and `∫ c₀·log x` are `integral`.
+  - `∫ 1/log x` and `∫ eˣ·log x` are `notElementary`; the second is beyond `liStub`'s reach.
+- **Routing conservativity (item 11):** `dyn`'s answer equals `rischK₀ PD`'s at the base and on `log x`'s tower. This includes the producer's log parts (`∫ 1/(x − c₀)`) and a root-sum case (`∫ 1/(x² − c₀)`).
+- **Negative controls (rule 9):**
+  - inside the file: four `!(…)` guards, among them that `same` fails at the exp level (`PD` cannot integrate `eˣ`);
+  - a scratch copy with two wrong expectations (`∫ 1/log x` as `integral`, `∫ e^{x²}` as `unknown`) fails with exactly 2 errors.
+
+**Checks:** `lake env lean Test/S2bM.lean`: 0 errors, 116 s wall, 4.3 GB peak; it runs under `run_tests.py`'s 300 s default. `Test/S2bF.lean` is unchanged: its stub guards stay as unit tests of the run's checks, and the CE1 defect control stays.
+
+**Stand-ins still open (item 6):**
+- `PS`/`PSn` (`integrateE`'s stub parameters) wait for S2b-C;
+- `relS` for `relDyn` waits for S2b-R;
+- the CE2 guard waits for S2b-W.
+
+**No trust-base change.** The stage adds a test file and this note only. No expected answer of an existing test changed. I propose to gate it with S2b-R at that milestone (rule 12).
