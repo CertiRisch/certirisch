@@ -4494,3 +4494,57 @@ The read-only scoping report is copied verbatim in `notes/decisions/0051-draft/e
 | 1 | **E1b-i′** | S3, then `isK₀LogForm_not_c1` (moved forward from E1b-ii), with the statement-check additions | 250–600 | ~250 | ~600 |
 | 2 | **E1b-ii′** | B-S5d, then B-S5e (the uniqueness lemma first), under (i) or after E2 under (ii). **Stop trigger:** any proof needing a pin of `drvsOrcK` against `drvs` at ℚ | 300–650 | ~300 | ~650 |
 | 3 | **E2** | `hS`: `dynOrc`'s `SoundE` for a correct oracle. The `stage_no` sibling and `stageE_no` are small (about 100–190); the bulk is the `K₀` drivers' soundness. Also outstanding: `dyn_agree` and B-S6 `dyn_sound` | E2's own estimate | | |
+
+### The lead's decision (i) and the stages (2026-12-03), verbatim
+
+> Decision (i), signed off: B-S5d liNonLogK_ofQ and B-S5e rdeDynK_ofQ
+> take hS at K₀ = ℚ (∀ orc, OracleCorrectAllK orc →
+> (RunParamsE.dynOrc rootFinderQ orc).SoundE.{0} checkTowerS), with two
+> new perturbations dropping it; E2 discharges hS once for every finder.
+> Approved stages: E1b-i′ (S3 b1TargetK_ofQ, isK₀LogForm_not_c1; ~250 /
+> ~600), then E1b-ii′ (B-S5d, B-S5e with the RDE-uniqueness lemma; ~300 /
+> ~650; stop if any proof needs the driver pin), then E2 (hS, dyn_agree,
+> B-S6 dyn_sound; estimate at its start). Record in the v3.5 table; start
+> E1b-i′.
+
+**Draft amended:** `liNonLogK_ofQ` and `rdeDynK_ofQ` take `hS` (at `ℚ`, `rootFinderQ`) as their first hypothesis. The draft compiles.
+
+### v3.5 (amended, 2026-12-03): the rest of E1b, then E2
+
+| order | stage | content | raw | checkpoint | trigger |
+|---|---|---|---|---|---|
+| 2′ | **E1b-i′** | E1b-S3 `b1TargetK_ofQ`; `isK₀LogForm_not_c1` (from E1b-ii) | 250–600 | ~250 | **~600** |
+| 3′ | **E1b-ii′** | B-S5d `liNonLogK_ofQ` and B-S5e `rdeDynK_ofQ` (with `hS` at ℚ), with the RDE-uniqueness lemma. **Stop if any proof needs the driver pin** | 300–650 | ~300 | **~650** |
+| 4 | **E2** | `hS` (`dynOrc`'s `SoundE` for a correct oracle), `dyn_agree`, B-S6 `dyn_sound` | estimated at its start | | |
+
+### E1b-i′ build note and statement-check additions (2026-12-03; additions for the lead's sign-off)
+
+**Build:** **244** raw new lines (`TargetOfQ.lean` 179, `NotC1.lean` 65), within the ~250 checkpoint; the trigger was ~600. Commits `7dfbcdf5` and `dd6fe42e` (sub-agent), merged into `s2b-e1bi`.
+- **E1b-S3 `b1TargetK_ofQ`:** signed text verbatim (diffed). At `ℚ`, `selBasisK cs = [1]` and the rows reduce to (A). The K side and the `spanQ` side are then equivalent through regularity and the pin `TowerK.theta = Tower.theta` (`theta_ofQ`), and `b1_m_unique` gives the same exponent.
+- **`isK₀LogForm_not_c1`:** signed text from `v3.4/Draft.lean:1686`, identical to v3.3's. The only textual difference in `Risch/` is `IsK₀LogForm` → `Risch.QLog.IsK₀LogForm` (same body; the draft's type variable was named `k'`). The proof applies `exists_k0_residue` at `p = X`, then `symEval_injective`.
+- **Checks:**
+  - `lake build` green (5,497 jobs; re-run here after the merge); `check_imports` passes.
+  - The four statement checks compile; the draft compiles with 9/9 negative controls failing.
+  - Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
+
+**Statement-check additions** (trust base):
+1. **`notes/decisions/0051-draft/e1b/SignedI1.lean`** (new): the signed texts, with S3 from the E1b draft at `29e93142` and `not_c1` from v3.4. The check pins `not_c1`'s signed text verbatim, unqualified `IsK₀LogForm` included, by opening `Risch.QLog` (and `Risch.FF`, scoped `Risch`) in its section.
+2. **`scripts/gen_s2b_statements.py`:** pins both theorems in signed text (`type_of%` `rfl`, `#same_binders`), each in its own namespace (`E1b`, `S2b`). The regenerated file only adds lines, apart from one header comment.
+3. **`scripts/test_s2b_statements.py`** gains 4 perturbations:
+   - S3 without `hηr`;
+   - S3 without the exponent agreement;
+   - `not_c1` without the constants `Fact`;
+   - `not_c1` at `c₀/x`, which is in the form, so the statement becomes false.
+
+   **Run:** "passed (2 positive, 78 negative controls)".
+4. **`notes/lemma-map.md`:** row RISCH-0051-9.
+
+The two perturbations dropping `hS` from B-S5d and B-S5e (decision (i)) come with E1b-ii′, when those theorems land.
+
+### The lead's sign-off of E1b-i′'s statement-check additions (2026-12-03), verbatim
+
+> Signed off: E1b-i′'s statement-check additions (c85b61bc:
+> SignedI1.lean with S3 from 29e93142 and isK₀LogForm_not_c1 from v3.4;
+> both pinned in signed text; the 4 perturbations; lemma-map row
+> RISCH-0051-9). Gate s2b-e1bi after s2b-e1bt3 lands. Continue
+> E1b-ii′, adding the two hS-dropping perturbations with B-S5d and B-S5e.

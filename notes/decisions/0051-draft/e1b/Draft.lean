@@ -10,6 +10,7 @@ import Risch.QLog.Basic
 import Risch.S2b.B1K
 import Risch.S2b.K1.B1Spec
 import Risch.S2b.K1.Target
+import Risch.S2b.K1.TargetOfQ
 import Risch.S2b.K1.Drv
 import Risch.S2b.K1.B1Correct
 import Risch.S2b.K1.Total
@@ -121,17 +122,7 @@ attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
 
 -- E1b-S2 `b1TargetK_some`: proved in `Risch/S2b/K1/Target.lean`
 
-/-- **E1b-S3. `b1TargetK`'s pin at `ℚ`, under uniqueness:** on a regular `ℚ` tower, at an `η` that is
-not a log-derivative radical, with root-sum-free certificates, `b1TargetK` and today's `b1Target`
-agree on the exponent `m`, and both answer `none` together. -/
-theorem b1TargetK_ofQ {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (η α : Lvl j)
-    (hηr : letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
-    (cη : TowerIntegralCert T η) (cα : TowerIntegralCert T α)
-    (hcη : checkTowerIntegral T η cη = true) (hcα : checkTowerIntegral T α cα = true)
-    (hrη : cη.roots = []) (hrα : cα.roots = []) :
-    (b1TargetK (K₀ := ℚ) T cη.toK cα.toK).isNone = (Risch.B1.b1Target T cη cα).isNone ∧
-      ((b1TargetK (K₀ := ℚ) T cη.toK cα.toK).map (·.1)) = ((Risch.B1.b1Target T cη cα).map (·.1)) := by
-  sorry
+-- E1b-S3 `b1TargetK_ofQ`: proved in `Risch/S2b/K1/TargetOfQ.lean` (E1b-i′)
 
 -- E1b-S4 `nthRootCK_sound`: proved in `Risch/S2b/K1/B1Spec.lean` (decision (a), moved to E1b-K)
 
@@ -157,8 +148,12 @@ def liKind {k : Type*} : LIAnswer k → LIKind
 /-- **B-S5d (weakened, decision 3; Q-E1b-1 (a)). `liNonLogK`'s pin at `ℚ` by kind**, on regular
 non-log towers: wherever today's drivers **with B1 alone** (`drvs b1Fam`, not `combFam`, whose
 `expFam` may decide where B1 does not) answer without a cited question, `liNonLogK` (with `ℚ`'s
-finder) answers the same kind (`sol`, `no` or `fail`). -/
-theorem liNonLogK_ofQ {n : ℕ} (T : Tower n) (hreg : IsRegularTower T)
+finder) answers the same kind (`sol`, `no` or `fail`). `hS`: the run at `ℚ` is sound for every correct
+oracle (the lead's decision (i), 2026-12-03; E2 discharges it). -/
+theorem liNonLogK_ofQ
+    (hS : ∀ orc : ElemOracleFamK ℚ, OracleCorrectAllK orc →
+      (RunParamsE.dynOrc rootFinderQ orc).SoundE.{0} checkTowerS)
+    {n : ℕ} (T : Tower n) (hreg : IsRegularTower T)
     (hT : Risch.PF.logTowerB T = false) (lc w : Lvl n) (a : LIAnswer (Lvl n))
     (h : (Risch.P11b.drvs Risch.B1.b1Fam T).li lc w = some (a, [])) :
     liKind (liNonLogK (K₀ := ℚ) rootFinderQ T lc w) = liKind a := by
@@ -167,7 +162,10 @@ theorem liNonLogK_ofQ {n : ℕ} (T : Tower n) (hreg : IsRegularTower T)
 /-- **B-S5e (amended: decision 2, with `ℚ`'s finder; review M-2, against today's drivers with B1
 alone, `drvs b1Fam`; review L-2, the exp step `T.snoc (.exp b)` regular, as the call).** Text and body in E1b-i; its proof needs K1
 over `K₀` at `ℚ` (`rdeDynK` decides where today's does) and lands in E1b-ii (Q-E1b-2). -/
-theorem rdeDynK_ofQ {n : ℕ} (T : Tower n) (b g : Lvl n) (hreg : IsRegularTower (T.snoc (.exp b)))
+theorem rdeDynK_ofQ
+    (hS : ∀ orc : ElemOracleFamK ℚ, OracleCorrectAllK orc →
+      (RunParamsE.dynOrc rootFinderQ orc).SoundE.{0} checkTowerS)
+    {n : ℕ} (T : Tower n) (b g : Lvl n) (hreg : IsRegularTower (T.snoc (.exp b)))
     (i : ℤ) (hi : i ≠ 0) :
     (∀ y, Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.b1Fam T).param ((i : Lvl n) * T.D b) g =
         .sol y → rdeDynK (K₀ := ℚ) rootFinderQ T b ((i : Lvl n) * T.D b) g = .sol y) ∧

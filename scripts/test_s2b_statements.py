@@ -330,6 +330,23 @@ PERTURB = [
      '  rdeDynOrcK (combFamK F) T b fc g\nexample : @S2bStatements.rdeDynK_C',
      '  rdeDynOrcK (fun _ _ _ => .undecided) T b fc g\nexample : @S2bStatements.rdeDynK_C',
      'a different body'),
+    # stage S2b-E1b-i′ (the lead, 2026-12-03)
+    ('b1TargetK_ofQ without hηr',
+     '    (hηr : letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η)\n    (cη : TowerIntegralCert T η) (cα : TowerIntegralCert T α)\n    (hcη : checkTowerIntegral T η cη = true)',
+     '    (cη : TowerIntegralCert T η) (cα : TowerIntegralCert T α)\n    (hcη : checkTowerIntegral T η cη = true)',
+     'a stronger statement'),
+    ('b1TargetK_ofQ without the exponent agreement',
+     '    (b1TargetK (K₀ := ℚ) T cη.toK cα.toK).isNone = (Risch.B1.b1Target T cη cα).isNone ∧\n      ((b1TargetK (K₀ := ℚ) T cη.toK cα.toK).map (·.1)) = ((Risch.B1.b1Target T cη cα).map (·.1)) :=',
+     '    (b1TargetK (K₀ := ℚ) T cη.toK cα.toK).isNone = (Risch.B1.b1Target T cη cα).isNone :=',
+     'a weaker statement'),
+    ('isK₀LogForm_not_c1 without the constants hypothesis',
+     'theorem isK₀LogForm_not_c1 [Differential (FQ 1)] [Fact (∀ c : FQ 1, c′ = 0)] :',
+     'theorem isK₀LogForm_not_c1 [Differential (FQ 1)] :',
+     'a stronger statement'),
+    ('isK₀LogForm_not_c1 at c₀ (which is in the form)',
+     '      (algebraMap (FQ 1) (RatFunc (FQ 1)) (FQ.fvar 1 1) / RatFunc.X) :=',
+     '      (algebraMap (FQ 1) (RatFunc (FQ 1)) (FQ.fvar 1 0) / RatFunc.X) :=',
+     'a false statement (c₀/x is in K₀-log form)'),
 ]
 # must still pass
 HONEST = [("unchanged", None, None),
