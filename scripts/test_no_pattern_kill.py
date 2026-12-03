@@ -5,6 +5,8 @@ with rule 11 cited on stderr) for every pattern kill below, 0 for kills by PID a
 that only mention the words. Malformed input must also give 2 (the hook fails closed).
 R5 (rule 13; lead, 2026-11-15): 2 with rule 13 cited for each git checkout/switch to another
 commit in BLOCK_R5, 0 for the new-branch and restore forms and the alternatives in ALLOW_R5.
+R6 (rule 11's waiters; the lead, 2026-12-03): 2 with R6 cited for each loop on `pgrep -f` in BLOCK_R6,
+0 for rule 11's PID waiter and the other loops in ALLOW_R6.
 The refusal names the copy that ran (lead, 2026-11-15): the repository's script says
 "project-level hook" and its path; a copy under a `.claude/hooks/` directory says "user-level hook"
 and its path (for R1, R5 and the fail-closed message).
@@ -69,7 +71,6 @@ ALLOW = [
     'ps -eo pid,args | grep "[f]lock"',
     # rule 11's waiter: pgrep run once, then `kill -0` (no signal) on that PID
     'pid=$(pgrep -f run_tests); [ -n "$pid" ] && while kill -0 "$pid" 2>/dev/null; do sleep 15; done',
-    'while kill -0 $(pgrep -f run_tests | head -1) 2>/dev/null; do sleep 15; done',
 ]
 
 
@@ -111,6 +112,35 @@ ALLOW_R5 = [
 ]
 
 
+BLOCK_R6 = [
+    # the 2026-11-11 waiters' shape, and the 2026-12-03 slip's
+    "while pgrep -f run_tests >/dev/null; do sleep 15; done",
+    "until ! pgrep -af lake; do sleep 5; done",
+    'while [ -n "$(pgrep -f foo)" ]; do sleep 1; done; echo finished',
+    "while true; do pgrep -f foo >/dev/null || break; sleep 10; done",
+    "while pgrep --full 'lake build' >/dev/null; do sleep 30; done &",
+    "cd ~/scratch && while pgrep -f x; do sleep 1; done",
+    'bash -c "while pgrep -f x >/dev/null; do sleep 1; done"',
+    "nohup sh -c 'until ! pgrep -f gate_merge; do sleep 60; done' &",
+    "for i in 1 2; do echo $i; done; while pgrep -f y; do sleep 1; done",
+    # moved from ALLOW (2026-12-03): `kill -0` sends no signal, but `pgrep -f` runs on every
+    # iteration and can match the waiter itself (the 2026-11-11 waiters' shape)
+    'while kill -0 $(pgrep -f run_tests | head -1) 2>/dev/null; do sleep 15; done',
+]
+
+ALLOW_R6 = [
+    # rule 11's waiter: pgrep once, checked, before the loop; the loop on kill -0
+    'pid=$(pgrep -f foo); [ -n "$pid" ] && while kill -0 "$pid"; do sleep 15; done',
+    'cmd & pid=$!; while kill -0 "$pid"; do sleep 15; done',
+    "pgrep -fa lean",
+    "while read l; do echo \"$l\"; done < notes.txt",
+    "while pgrep lean >/dev/null; do sleep 1; done",
+    "for p in a b; do echo $p; done; pgrep -f lake",
+    'git commit -m "never loop: while pgrep -f x; do sleep 1; done"',
+    "cat <<'EOF' > notes.md\nwhile pgrep -f x; do sleep 1; done\nEOF",
+]
+
+
 def run(payload, hook=HOOK):
     p = subprocess.run([sys.executable, str(hook)], input=payload, text=True, capture_output=True,
                        timeout=30)
@@ -144,6 +174,16 @@ def main():
         ok = rc == 0
         fails += not ok
         print(f"{'ok  ' if ok else 'FAIL'} allows  {cmd!r} (R5)" + ("" if ok else f" (exit {rc}: {err.strip()[:120]})"))
+    for cmd in BLOCK_R6:
+        rc, err = run(bash_call(cmd))
+        ok = rc == 2 and "(R6)" in err and "rule 11" in err
+        fails += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} blocks  {cmd!r} (R6)" + ("" if ok else f" (exit {rc})"))
+    for cmd in ALLOW_R6:
+        rc, err = run(bash_call(cmd))
+        ok = rc == 0
+        fails += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} allows  {cmd!r} (R6)" + ("" if ok else f" (exit {rc}: {err.strip()[:120]})"))
     # fails closed
     for name, payload in [("not JSON", "pkill"), ("command not a string",
                           json.dumps({"tool_input": {"command": ["pkill"]}}))]:
@@ -169,7 +209,7 @@ def main():
                       + ("" if ok else f" (exit {rc}: {err.strip()[:160]})"))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    n = len(BLOCK) + len(ALLOW) + len(BLOCK_R5) + len(ALLOW_R5) + 2 + 6
+    n = len(BLOCK) + len(ALLOW) + len(BLOCK_R5) + len(ALLOW_R5) + len(BLOCK_R6) + len(ALLOW_R6) + 2 + 6
     print(f"test_no_pattern_kill: {n - fails} of {n} cases ok" if fails == 0
           else f"test_no_pattern_kill: {fails} of {n} cases FAILED")
     sys.exit(1 if fails else 0)

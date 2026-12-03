@@ -182,6 +182,9 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       gate step. Since 2026-11-15 it also refuses (R5, rule 13) `git checkout`
       or `git switch` to another commit: any target but a new branch
       (`-b`/`-B`, `-c`/`-C`) or `git checkout [HEAD] -- <paths>`.
+      Since 2026-12-03 it also refuses (R6) a `while`/`until` loop that runs
+      `pgrep -f` in its condition or body (lead, after a sub-agent's slip);
+      `pgrep` run once before a `kill -0 "$pid"` loop stays allowed.
       Live-checked 2026-11-11 in a fresh session started from main (47c0bd5):
       `pgrep -f zz-no-such | xargs -r kill` was refused before running, citing
       R2 and R3.
