@@ -55,7 +55,8 @@ pinned to the repository's by `rfl` (built from TB-S5, TB-S6, TB-S8 and TB-S10; 
 2026-11-29). Its structure `TowerBuilderFQ` is pinned below.
 
 **Definitions (TB-D1–D8, the checker, the builder, the interface).** Every definition, structure and
-inductive of `Risch/TB/Check.lean`, `Builder.lean` and `Interface.lean` is copied (`<name>_C`, the
+inductive of `Risch/TB/Check.lean`, `Builder.lean`, `Point.lean` (amendment S′'s point layer, split
+from `Interface.lean` and merged ahead of C-S9c, the lead 2026-12-03) and `Interface.lean` is copied (`<name>_C`, the
 body referring to the repository's names, so each copy pins one body) and pinned: a definition by
 `@copy = @orig` (`rfl`, or pointwise through the original's equation lemma when it is recursive;
 `bpass` by induction for its `go`), a structure or inductive by `#same_inductive` (parameters,
@@ -2384,6 +2385,25 @@ example : @Adr55Check.Interface.FQOps.ptComp_C = @Risch.TB.FQOps.ptComp := by pi
 def ptEnum_C (n : ℕ) : ℕ → ℚ := fun i => zz (ptComp n i)
 
 example : @Adr55Check.Interface.FQOps.ptEnum_C = @Risch.TB.FQOps.ptEnum := by pin_def Adr55Check.Interface.FQOps.ptEnum_C Risch.TB.FQOps.ptEnum
+-- amendment S′ (the lead, 2026-12-01; from ADR 0051 v3.3, R-2): the per-entry stop condition
+-- (`Risch/TB/Point.lean`, with the point layer above it, split from `Interface.lean`; merged ahead of
+-- C-S9c and `searchPt`'s second stage, the lead 2026-12-03)
+def outSpanAt_C (rep : FQRep) {k : ℕ} (pt : ℕ → ℚ) (bs : List (FQ k)) (κ : FQ k) : Bool :=
+  match (bs ++ [κ]).mapM (evalAt rep pt) with
+  | none => false
+  | some qs =>
+    if qs.any (· = 0) then false else
+    match expVecs qs with
+    | none => false
+    | some vs =>
+      let pre := vs.take bs.length
+      (spanQS (k := 0) (fun j : Fin pre.length => pre.get j) (vs.getD bs.length 0)).isNone
+
+example : @Adr55Check.Interface.FQOps.outSpanAt_C = @Risch.TB.FQOps.outSpanAt := by pin_def Adr55Check.Interface.FQOps.outSpanAt_C Risch.TB.FQOps.outSpanAt
+def decEntry_C (rep : FQRep) {k : ℕ} (pt : ℕ → ℚ) (bs : List (FQ k)) (κ : FQ k) : Bool :=
+  outSpanAt rep pt bs κ || (relAt rep pt bs κ).isSome
+
+example : @Adr55Check.Interface.FQOps.decEntry_C = @Risch.TB.FQOps.decEntry := by pin_def Adr55Check.Interface.FQOps.decEntry_C Risch.TB.FQOps.decEntry
 def searchFuel_C : ℕ := 64
 
 example : @Adr55Check.Interface.FQOps.searchFuel_C = @Risch.TB.FQOps.searchFuel := by pin_def Adr55Check.Interface.FQOps.searchFuel_C Risch.TB.FQOps.searchFuel
