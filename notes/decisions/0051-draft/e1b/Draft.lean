@@ -141,9 +141,7 @@ attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
 
 -- `dyn_agree`: moved verbatim to `Risch/S2b/DynK.lean`, proved (E2-a).
 
-/-- **B-S6 (restated, review M-3): `dyn` is sound, for every finder.** -/
-theorem RunParamsE.dyn_sound (F : RootFinder K₀) : (RunParamsE.dyn F).SoundE.{u} checkTowerS := by
-  sorry
+-- B-S6 `RunParamsE.dyn_sound`: moved verbatim to `Risch/S2b/E2/DynOrcSound.lean`, proved (E2-e).
 
 -- B-S7 `RunParamsE.dyn_total`, `RunParamsE.dyn_total_FQ`: moved verbatim to `Risch/S2b/DynK.lean`, proved (E1b-T3).
 
@@ -191,11 +189,7 @@ here from the ADR) serves its soundness. -/
 section E2
 attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
 
-/-- **E2-S1. The run with a correct oracle is sound** (any finder; discharges decision (a)'s `hS`
-at `.{0}`, and B-S6 through `combFamK`). -/
-theorem RunParamsE.dynOrc_sound (F : RootFinder K₀) (orc : ElemOracleFamK K₀)
-    (hc : OracleCorrectAllK orc) : (RunParamsE.dynOrc F orc).SoundE.{u} checkTowerS := by
-  sorry
+-- E2-S1 `RunParamsE.dynOrc_sound`: moved verbatim to `Risch/S2b/E2/DynOrcSound.lean`, proved (E2-e).
 
 end E2
 

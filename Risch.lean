@@ -1354,6 +1354,7 @@ import Risch.S2b.E2.PrimLevelK
 import Risch.S2b.E2.ExpFrontK
 import Risch.S2b.E2.ExpLevelK
 import Risch.S2b.E2.DrvsK
+import Risch.S2b.E2.DynOrcSound
 import Risch.Roots.Interface
 import Risch.Roots.OfFactor
 import Risch.Roots.Producer
