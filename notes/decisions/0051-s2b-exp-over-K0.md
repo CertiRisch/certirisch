@@ -4869,7 +4869,7 @@ What remained of S2b-M is checklist item 6 for its stand-ins: re-running `Test/S
 
 **Stand-ins still open (item 6):**
 - `PS`/`PSn` (`integrateE`'s stub parameters) wait for S2b-C;
-- `relS` for `relDyn` waits for S2b-R;
+- `relS` for `relDyn` serves only the relation route's soundness guards (v3, item 6); `relDyn`'s completeness is the `notFree` ADR's;
 - the CE2 guard waits for S2b-W.
 
 **No trust-base change.** The stage adds a test file and this note only. No expected answer of an existing test changed. I propose to gate it with S2b-R at that milestone (rule 12).
