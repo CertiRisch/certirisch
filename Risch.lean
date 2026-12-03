@@ -1331,6 +1331,7 @@ import Risch.AlgC.M3.K1Texts3
 import Risch.AlgC.M3.ResRoot3
 import Risch.AlgC.M3.PlaceInf3
 import Risch.AlgC.M3.ResZero3
+import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
 import Risch.S2b.Run
