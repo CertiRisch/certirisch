@@ -525,6 +525,19 @@ PERTURB = [
      '      (fun pr => match pr.2 with | .integral .. => true | _ => false) = true) :',
      '      (fun pr => match pr.2 with | .integral .. => true | _ => false) = true ∨ True) :',
      'a stronger statement (false: a notElementary part)'),
+    # C-S3b, option (B) (the lead, 2026-12-03)
+    ('C-S3b without hlog',
+     '    (rep : FQRep) (e₀ : ExprK (FQ k)) (n : ℕ)\n    (hlog : ∀ (c : RepCertK) (o : RepOutK (FQ k)), buildS e₀ = some c → repOfS e₀ c = .ok o →\n      logTowerB o.T = true) :',
+     '    (rep : FQRep) (e₀ : ExprK (FQ k)) (n : ℕ) :',
+     'a stronger statement (the known-debt case, unproved)'),
+    ('kindN merging integral and notElementary',
+     '  | .integral .. => 0 | .notElementary => 1 | .unknown => 2 | .invalidTower _ => 3\nexample : @S2bStatements.kindN_C',
+     '  | .integral .. => 0 | .notElementary => 0 | .unknown => 2 | .invalidTower _ => 3\nexample : @S2bStatements.kindN_C',
+     'a different body (rfl fails)'),
+    ('ResultE.kind without the witness answers',
+     '  | .viaP _ _ _ r | .ranAbs _ _ _ _ _ _ r | .ranGen _ _ _ _ r | .ranAbsW _ _ _ _ _ _ r\n  | .ranGenW _ _ _ _ r => some (kindN r)',
+     '  | .viaP _ _ _ r | .ranAbs _ _ _ _ _ _ r | .ranGen _ _ _ _ r => some (kindN r)',
+     'a different body (rfl fails)'),
 ]
 # must still pass
 HONEST = [("unchanged", None, None),

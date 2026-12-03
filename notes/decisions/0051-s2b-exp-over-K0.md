@@ -5287,3 +5287,41 @@ C-S3b's proof, the guard (about 20 risky inputs) and the known-debt entry are be
 > its proof and guard land, then gate s2b-c.
 
 **Next:** `hook-pgrep-loop`'s gate, chained with `install_user_hook.py` and its `--check`, is queued behind the point layer's gate. C-S3b's pin follows its proof.
+
+### C-S3b built, and its statement-check additions (2026-12-03)
+
+**C-S3b `integrateE_conservative_builder`, as amended with `hlog`:** moved verbatim to `Risch/S2b/Conservative.lean` with `kindN` and `ResultE.kind`, and proved from `hlog` alone (sub-agent commits `1d3d525f`, `02e41c9d`, `c6db4a41`, merged into `s2b-c`). The proof:
+1. `integrateC` answering `ranAbs`/`ranGen` means its producer route refused.
+2. With `hlog`, `integrateE` then does not answer `viaP`.
+3. Both runs use the same builder certificate.
+4. `rischK₀E_log`, with `hag`, gives the same kind.
+
+The draft is down to 23 `sorry`.
+
+**The guard (`Test/S2bC3b.lean`, 123 s, 4.7 GB):** 23 risky inputs from the spike: Rubi chapters 2 and 3, the corpus families, and constructed inputs. Each checks three things:
+- the producer succeeds with an exp step;
+- `integrateC` answers `toS2b`;
+- `integrateC` and `integrateE` never disagree in kind.
+
+A copy with two expectations flipped fails at exactly those two lines.
+
+**Known debt 38:** `hlog`'s simulation lemma, with the measurement and the estimate.
+
+**The lead's sign-off of the timeout fix and the order, verbatim:**
+
+> Signed off: 8e448dee (test_s2b_statements.py compiling 2 at a time
+> with --jobs, index-prefixed directories, no control changed), plus a
+> LIMITS entry for test_s2b_statements.py of 1,200 s (~4× its 295 s
+> solo time) with run_selftests.py's self-test case. Order: gate
+> s2b-stmt-parallel, re-run the point-layer gate, then gate s2b-c with
+> C-S3b's additions (hlog's amended text, the kindN/ResultE.kind/C-S3b
+> pins, the three perturbations).
+
+**Statement-check additions:**
+- **`SignedC2.lean`:** gains C-S3b's amended text, from the draft at `f5724cee`.
+- **The generator:** pins `kindN` and `ResultE.kind` from the repository, and C-S3b from `SignedC2.lean`.
+- **Three perturbations:**
+  - C-S3b without `hlog`;
+  - `kindN` merging `integral` and `notElementary`;
+  - `ResultE.kind` without the witness answers.
+- **Results:** `Test/S2bStatements.lean` compiles with 0 errors. The perturbation script reports "S2bStatements negative control passed (2 positive, 124 negative controls)", exit 0.

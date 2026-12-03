@@ -1,3 +1,4 @@
+import Risch.S2b.Conservative
 import Risch.S2b.HypReal
 import Risch.S2b.IntegrateESound
 import Risch.S2b.Conservative
@@ -2449,6 +2450,31 @@ def ExpSound_C {rep : FQRep} (run : (e₀ : ExprK (FQ k)) → ResultE rep e₀) 
 example : @S2bStatements.ExpSound_C = @Risch.S2b.ExpSound := rfl
 end D_ExpSound_C
 
+section D_kindN_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+def kindN_C {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
+    {f : LvlK K₀ n} : RischResultK T f → ℕ
+  | .integral .. => 0 | .notElementary => 1 | .unknown => 2 | .invalidTower _ => 3
+example : @S2bStatements.kindN_C = @Risch.S2b.kindN := rfl
+end D_kindN_C
+
+section D_ResultE_kind_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+def ResultE_kind_C {rep : FQRep} {e₀ : ExprK (FQ k)} : ResultE rep e₀ → Option ℕ
+  | .viaP _ _ _ r | .ranAbs _ _ _ _ _ _ r | .ranGen _ _ _ _ r | .ranAbsW _ _ _ _ _ _ r
+  | .ranGenW _ _ _ _ r => some (kindN r)
+  | _ => none
+example : @S2bStatements.ResultE_kind_C = @Risch.S2b.ResultE.kind := rfl
+end D_ResultE_kind_C
+
 section T_last_zero_of_not_span
 open Risch Risch.FF Risch.TB Risch.TB.LocalSpecF
 variable {V : Type} [Field V] [CharZero V]
@@ -2638,5 +2664,26 @@ theorem ranRel_integral_sound (P : (m : ℕ) → RunParamsE (FQ m))
 #same_type S2bStatements.ranRel_integral_sound _root_.Risch.S2b.ranRel_integral_sound
 #same_binders S2bStatements.ranRel_integral_sound Risch.S2b.ranRel_integral_sound
 end T_ranRel_integral_sound
+
+section T_integrateE_conservative_builder
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+theorem integrateE_conservative_builder (P : (m : ℕ) → RunParamsE (FQ m))
+    (hag : ∀ m, AgreeOnLog (P m) PD) (rel : RelProp) (zr : ZeroRebuild k) (pp : PtProp) (kummer : Bool)
+    (rep : FQRep) (e₀ : ExprK (FQ k)) (n : ℕ)
+    (hlog : ∀ (c : RepCertK) (o : RepOutK (FQ k)), buildS e₀ = some c → repOfS e₀ c = .ok o →
+      logTowerB o.T = true) :
+    (match integrateC (⟨cfFQ rep k (nEL e₀)⟩ : RunC (FQ k) (FQ (k + nEL e₀))) e₀ with
+      | .ranAbs _ _ _ _ _ _ r | .ranGen _ _ _ _ r => some (kindN r)
+      | _ => none) = some n →
+    (integrateE P rel zr pp kummer (towerBuilderFQ k) rep e₀).kind = some n :=
+  by
+  first | (apply _root_.Risch.S2b.integrateE_conservative_builder <;> assumption) | exact _root_.Risch.S2b.integrateE_conservative_builder
+#same_type S2bStatements.integrateE_conservative_builder _root_.Risch.S2b.integrateE_conservative_builder
+#same_binders S2bStatements.integrateE_conservative_builder Risch.S2b.integrateE_conservative_builder
+end T_integrateE_conservative_builder
 
 end S2bStatements

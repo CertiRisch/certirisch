@@ -50,7 +50,8 @@ for f, path in [("B1K", "Risch/S2b/B1K.lean"), ("K1Spec", "Risch/S2b/K1/Spec.lea
                 ("K1Total", "Risch/S2b/K1/Total.lean"), ("DynK", "Risch/S2b/DynK.lean"),
                 ("OfQKind", "Risch/S2b/K1/OfQKind.lean"), ("Rel", "Risch/S2b/Rel.lean"),
                 ("RelFree", "Risch/S2b/RelFree.lean"), ("Meaning", "Risch/S2b/Meaning.lean"),
-                ("RelFreeC", "Risch/S2b/RelFreeC.lean"), ("IntegrateE", "Risch/S2b/IntegrateE.lean")]:
+                ("RelFreeC", "Risch/S2b/RelFreeC.lean"), ("IntegrateE", "Risch/S2b/IntegrateE.lean"),
+                ("Conservative", "Risch/S2b/Conservative.lean")]:
     src[f] = open(f"{W}/{path}").read()
 a55 = open(W + "/Test/Adr55Statements.lean").read()
 
@@ -153,7 +154,8 @@ PROOF = {"NoPosIntRootEvK.sound": "_root_.Risch.S2b.NoPosIntRootEvK.sound ι e h
                                 "hη hηr m m' r r' hA hA' hB hB'"}
 orig = lambda n: n.replace("_root_.", "") if n.startswith("_root_.") else "Risch.S2b." + n
 
-out = ['''import Risch.S2b.HypReal
+out = ['''import Risch.S2b.Conservative
+import Risch.S2b.HypReal
 import Risch.S2b.IntegrateESound
 import Risch.S2b.Conservative
 import Risch.S2b.RanRelInt
@@ -482,7 +484,9 @@ VIE = VREL + "\nuniverse v\nvariable {k : ℕ}"
 C2_DEFS = [("IntegrateE", kw, n, n + "_C", VIE, "rfl", "Risch.S2b." + n) for kw, n in [
     ("def", "zeroLogs"), ("abbrev", "ZeroRebuild"), ("def", "zrNone"), ("abbrev", "PtProp"),
     ("def", "ptNone"), ("def", "ptFuel"), ("def", "ledgerFreeAt"), ("def", "freeE"),
-    ("def", "integrateE"), ("def", "S2bIn"), ("def", "ExpSound")]]
+    ("def", "integrateE"), ("def", "S2bIn"), ("def", "ExpSound")]] + [
+    ("Conservative", "def", n, n.replace(".", "_") + "_C", VIE, "rfl", "Risch.S2b." + n)
+    for n in ["kindN", "ResultE.kind"]]
 out.append("\n/-! Stage S2b-C2: C-D3, C-D15, C-D15′, C-D17 (without `ptDyn`), C-D6, C-D8a (moved verbatim from "
            "the v3.4 draft, with decisions (a) and (1) in `integrateE`), pinned from the repository. -/\n")
 for f, kw, name, cname, vars, pin, o in C2_DEFS:
@@ -497,7 +501,7 @@ C2_THMS = [("last_zero_of_not_span", "Risch.TB", VTB + "\nvariable {V : Type} [F
            ("outSpanAt_sound", "Risch.TB", VTB), ("indep_of_prefixes", "Risch.TB", VTB)] + [
            (n, "Risch.S2b", VIE + ("\nopen Risch.Analytic" if n == "hyp_real" else "")) for n in
            ["ledgerFreeAt_sound", "freeE_sound", "relRoute_hasW", "runCert_hasW", "hyp_real", "integrateE_sound",
-            "integrateE_conservative", "ranRel_integral_sound"]]
+            "integrateE_conservative", "ranRel_integral_sound", "integrateE_conservative_builder"]]
 C2_PROOF = {"last_zero_of_not_span": "_root_.Risch.TB.last_zero_of_not_span n g hg m hm"}
 for name, ns, vars in C2_THMS:
     s = stmt(skc2, name)

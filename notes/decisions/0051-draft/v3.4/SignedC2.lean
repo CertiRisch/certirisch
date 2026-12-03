@@ -6,7 +6,9 @@ amended: C-S1 restated for any `P`, `rel`, `zr`, `pp`, the guards `relRoute_hasW
 with decisions (a) and (1), the lead 2026-12-03): the draft's `Risch.TB` block (`last_zero_of_not_span`,
 C-S9a′ `outSpanAt_sound`, `indep_of_prefixes`), C-S9b `ledgerFreeAt_sound`, C-S9b′ `freeE_sound`, the two
 guards, C-S1 `hyp_real`, C-S7 `integrateE_sound`, C-S3 `integrateE_conservative`. New in S2b-C2 and
-signed off by the lead (2026-12-03), from the repository at `4c686eeb`: `ranRel_integral_sound`.
+signed off by the lead (2026-12-03), from the repository at `4c686eeb`: `ranRel_integral_sound`. C-S3b
+`integrateE_conservative_builder` as amended with `hlog` (option (B), signed off by the lead 2026-12-03),
+from the draft at `f5724cee`.
 `scripts/gen_s2b_statements.py` pins each. Proofs elided.
 -/
 
@@ -141,4 +143,25 @@ theorem ranRel_integral_sound (P : (m : ℕ) → RunParamsE (FQ m))
         Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f)).all
       (fun pr => match pr.2 with | .integral .. => true | _ => false) = true) :
     HasElementaryIntegral L (e₀.eval ((algebraMap C L).comp κ) S X) := by
+  sorry
+
+/-- **C-S3b (goal; v3, re-review N-7, checklist item 11). Conservativity over ADR 0055's builder
+route:** where `integrateC` (over the instance builder) answers `ranAbs` or `ranGen` (S2's run with
+`PD` on a log tower), S2b answers with the same kind, for any run parameters agreeing with `PD` on
+log towers at every `FQ m`, any proposers and either `kummer` (the zero-log hook runs only where
+`integrateC` answers `notFree`). **(S2b-C2, the lead 2026-12-03, option (B))** On the inputs where
+ADR 0044's producer succeeds (`hlog`: its tower is then a log tower). Where it succeeds with an exp
+step, `integrateE` answers `viaP` and `integrateC` goes on to the builder; the C-S3b spike found the
+builder never answers `ranAbs`/`ranGen` there (326 such corpus inputs, 304 run: all `toS2b`), and a
+permanent guard checks it, but the simulation lemma proving it (~1,000–1,500 lines) is known debt,
+listed with ADR 0061 and C-S8 for the later strengthening milestone. -/
+theorem integrateE_conservative_builder (P : (m : ℕ) → RunParamsE (FQ m))
+    (hag : ∀ m, AgreeOnLog (P m) PD) (rel : RelProp) (zr : ZeroRebuild k) (pp : PtProp) (kummer : Bool)
+    (rep : FQRep) (e₀ : ExprK (FQ k)) (n : ℕ)
+    (hlog : ∀ (c : RepCertK) (o : RepOutK (FQ k)), buildS e₀ = some c → repOfS e₀ c = .ok o →
+      logTowerB o.T = true) :
+    (match integrateC (⟨cfFQ rep k (nEL e₀)⟩ : RunC (FQ k) (FQ (k + nEL e₀))) e₀ with
+      | .ranAbs _ _ _ _ _ _ r | .ranGen _ _ _ _ r => some (kindN r)
+      | _ => none) = some n →
+    (integrateE P rel zr pp kummer (towerBuilderFQ k) rep e₀).kind = some n := by
   sorry
