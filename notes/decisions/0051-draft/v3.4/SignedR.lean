@@ -5,7 +5,7 @@ C-S4 `relCert_sound` and C-S5 `kummer_elem_iff`: signed in v3.4 (the lead, 2026-
 `notes/decisions/0051-draft/v3.4/Draft.lean` at `9fb54fa2` (branch `s2b-m`), where they were last `sorry`
 statements; the draft dropped them when their proofs landed (S2b-R).
 
-**For the lead's sign-off (new, S2b-R):** C-D16's lemma `towerFreeOfVar_sub` (the draft had no Lean text
+**Signed off by the lead, 2026-12-03 (new in S2b-R):** C-D16's lemma `towerFreeOfVar_sub` (the draft had no Lean text
 for it) and the definition it depends on, `FQ.freeSub` (the fixed field of the shift `c_v ↦ c_v + 1`, with
 `shiftP`, `shiftF`, `toFracRH`, which fix its meaning and are pinned with it), from `Risch/S2b/RelFree.lean`.
 `scripts/gen_s2b_statements.py` pins each. Proofs elided.
@@ -46,7 +46,7 @@ theorem kummer_elem_iff {F₀ : Type} [Field F₀] [CharZero F₀] [Differential
       ∀ i, HasElementaryIntegralAnyConstants F₀ (fs i) := by
   sorry
 
--- for sign-off (new)
+-- signed off 2026-12-03 (new in S2b-R)
 /-- **The elements of `FQ m` free of `c_v`** (semantically): fixed by the shift `c_v ↦ c_v + 1`. -/
 noncomputable def FQ.freeSub : Subfield (FQ m) :=
   ((shiftF m v).comp (toFracRH m)).eqLocusField (toFracRH m)

@@ -4920,7 +4920,7 @@ What remained of S2b-M is checklist item 6 for its stand-ins: re-running `Test/S
   - holds at `F₀ = ℚ`, `p = 2`, `β = 2` (non-vacuity, `irrational_sqrt_two`).
 - **Negative controls:**
   - two flipped `#guard`s fail at their lines;
-  - a false `c₀ ∈ freeSub` is not accepted, but it fails by heartbeat timeout rather than a clean proof failure.
+  - a scratch control restating `c1_mem` as `c₀ ∈ freeSub` failed only by heartbeat timeout, not cleanly. It is dropped (the lead, 2026-12-03): the file's own theorem `c0_not_mem` (`FQ.fvar 1 0 ∉ FQ.freeSub 1 0`, from `fvar_not_mem_freeSub`) is the clean disproof of `c₀ ∈ freeSub`, and a control that can only time out shows nothing a disproof does not.
 
 **Checks:**
 - `lake build` passes (5,517 jobs), and `check_imports.py` passes (1,484 files).
@@ -4950,3 +4950,17 @@ What remained of S2b-M is checklist item 6 for its stand-ins: re-running `Test/S
 - **`notes/lemma-map.md`:** rows RISCH-0051-13 (C-S4, C-S5) and RISCH-0051-14 (C-D16's lemma, its statement awaiting sign-off).
 
 **Gate:** S2b-M and S2b-R together (the lead, 2026-12-03), after sign-off.
+
+### The lead's sign-off of S2b-R's statements and package (2026-12-03), verbatim
+
+> Signed off: towerFreeOfVar_sub (C-D16's lemma), FQ.freeSub with
+> shiftP, shiftF, toFracRH, and the S2b-R statement-check package
+> (99a3ac22: SignedR.lean, the generator's pins, the 14 perturbations,
+> lemma-map rows RISCH-0051-13 and -14). Replace the heartbeat-timeout
+> negative control (c₀ ∈ freeSub) with a clean disproof, or drop it and
+> record why. Gate s2b-m (S2b-M + S2b-R). For S2b-C: start with a short
+> spike on C-S7's ranRel branch (C-S5's field pair from T₀ over K_v, the
+> irreducibility hypothesis there), checking C-D16's lemma has the right
+> shape, before anything else depends on it.
+
+The heartbeat-timeout control is dropped, as recorded in the S2b-R build note's degenerate rows.
