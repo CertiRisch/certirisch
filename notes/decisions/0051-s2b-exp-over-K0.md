@@ -4757,3 +4757,26 @@ These instantiate at `drvsOrcK`'s actual readers (checked by a scratch probe).
 - Statement checks ADR 0039, 0059, S2b, 0007 and P11b compile, and the four scripted negative controls pass.
 - The draft compiles; 10/10 negative controls fail.
 - Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
+
+### E2-d2 build note (2026-12-03): done under the trigger
+
+**Raw count:** **778** new lines (ExpFrontK 402, ExpLevelK 258, DrvsK 115, imports 3), with 0 deleted. The checkpoint was ~640 and the trigger 1,010. Commits `1cbb59c5`, `73d131d7`, `2d5d31d6` (sub-agent), merged into `s2b-e2`; the build of the merge is green.
+
+**Results** (namespace `Risch.S2b`):
+- **The exp front end** (`Risch/S2b/E2/ExpFrontK.lean`): `expNDK_fwd`, `bdStageK_ge`, `expSDK_fwd`, `expFrontK_spec`. These are copies of `ExpFrontExec.lean`'s lemmas with the same proofs, for any model map φ.
+- **The exp level** (`Risch/S2b/E2/ExpLevelK.lean`): `MDK_exp_eq`, `paramExpX0K_spans`, `paramExpXK_spec` and `paramExpLIK_spec`. Weak normalization comes from E2-c's `wn_model_paramK`; the oracle's answers come from E2-b's `sdStageK_m` and `bdStageK_m`.
+- **The induction** (`Risch/S2b/E2/DrvsK.lean`): `liXK_spec`, `drvsOrcK_li_exp_eq` and the key `drvsK_spec`. For a correct oracle, on every regular `TowerK`, `(drvsOrcK orc T).param` meets `BelowSpecK` and `(drvsOrcK orc T).li` meets `LiSpecK` in every model. It is stated directly for `drvsOrcK`, the drivers B1 runs with. Local instances are used inside the proof only and do not appear in the statement.
+
+**For E2-e:** `rdeE_no` follows from `rdeFromParamK_spec` applied to `(drvsK_spec …).1`. `LI_no` off log towers follows from `(drvsK_spec …).2`, through `liNonLogOrcK` and `liDynOrcK`.
+
+**Stop conditions:** none hit.
+- The only hypotheses are regularity and `OracleCorrectAllK`.
+- No pin of `drvsOrcK` against `drvs` is used.
+- No `no` relies on every constant reading as a rational. The exp level's `no` reaches the model through the oracle and E2-b's descent; the log level's `no` comes from E2-d1's uniqueness argument.
+
+**Checks** (the sub-agent's run on its branch):
+- `lake build` passed (5,511 jobs), and `check_imports.py` passed.
+- The statement checks ADR 0039, 0059, S2b, 0007 and P11b compile, and the scripted negative controls pass (126, 16, 84, 52).
+- The draft compiles; 10/10 negative controls fail.
+- Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
+- No pre-existing file was edited apart from imports.
