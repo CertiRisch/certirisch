@@ -124,19 +124,31 @@ lemma AlgReal.fK_irreducible (hS : superM1 inp.C = true) : Irreducible R.fK := b
   rw [he]
   exact (MulEquiv.irreducible_iff (Polynomial.mapEquiv R.eψ)).2 h
 
-/-- **`[L : Ck⟮x⟯] = n`** on G5's curves. -/
-theorem AlgReal.deg (hS : superM1 inp.C = true) :
+/-- **`[L : Ck⟮x⟯] = n`** when `f` is irreducible over `Ck⟮x⟯` (ADR 0060 S3: `AlgReal.deg`'s only use of
+`superM1`, generalized in place). -/
+theorem AlgReal.deg_of (hirr : Irreducible R.fK) :
     Module.finrank (IntermediateField.adjoin Ck {R.x}) L = inp.C.n := by
   have hmin : minpoly R.Kx R.y = R.fK :=
-    (minpoly.eq_of_irreducible_of_monic (R.fK_irreducible hS) R.aeval_y_fK R.fK_monic).symm
+    (minpoly.eq_of_irreducible_of_monic hirr R.aeval_y_fK R.fK_monic).symm
   have hfin : Module.finrank R.Kx (IntermediateField.adjoin R.Kx {R.y}) = inp.C.n := by
     rw [IntermediateField.adjoin.finrank R.y_isIntegral, hmin, AlgReal.fK,
       (toPoly_monic' inp.C).natDegree_map, toPoly_natDegree']
   rw [R.adjoin_y_eq_top, IntermediateField.finrank_top'] at hfin
   exact hfin
 
+/-- **`[L : Ck⟮x⟯] = n`** on G5's curves. -/
+theorem AlgReal.deg (hS : superM1 inp.C = true) :
+    Module.finrank (IntermediateField.adjoin Ck {R.x}) L = inp.C.n :=
+  R.deg_of (R.fK_irreducible hS)
+
+/-- **The GI realization** of a realization whose degree `[L : Ck⟮x⟯]` is `n` (ADR 0060 S3: `toG`'s
+only use of `superM1`, generalized in place). -/
+noncomputable def AlgReal.toGd (hdeg : Module.finrank (IntermediateField.adjoin Ck {R.x}) L = inp.C.n) :
+    GReal (gin inp) Ck L :=
+  ⟨R.x, R.y, R.x_deriv, R.curve, R.const, R.constants, R.gen, hdeg⟩
+
 /-- **The GI realization** of a realization of a G5 curve. -/
 noncomputable def AlgReal.toG (hS : superM1 inp.C = true) : GReal (gin inp) Ck L :=
-  ⟨R.x, R.y, R.x_deriv, R.curve, R.const, R.constants, R.gen, R.deg hS⟩
+  R.toGd (R.deg hS)
 
 end Risch.AlgC

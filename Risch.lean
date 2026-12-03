@@ -1319,6 +1319,7 @@ import Risch.AlgC.M3.FibreInf3
 import Risch.AlgC.M3.FibreInf3Arith
 import Risch.AlgC.M3.FibreInf3Place
 import Risch.AlgC.M3.FibreInf3Proof
+import Risch.AlgC.M3.ResInf3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
 import Risch.S2b.Run
