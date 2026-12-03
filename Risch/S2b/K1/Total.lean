@@ -157,12 +157,13 @@ theorem rdeDynOrcK_ok (orc : ElemOracleFamK K₀) (hc : OracleCorrectAllK orc) (
   · exact absurd hr (hnu qs)
   · exact absurd hr hne
 
-/-- **E1b-T-S2. The run answers `int` or `no`** with an oracle correct and deciding below `j`, on a
-regular tower of level `n ≤ j`, any finder. -/
-theorem runXE_dynOrc_int_or_no (F : RootFinder K₀) (orc : ElemOracleFamK K₀)
+/-- The run with an oracle correct and deciding below `j` answers `int` with a checked certificate,
+or `no` (`runXE_dynOrc_int_or_no` with the check kept). -/
+theorem runXE_dynOrc_int_check (F : RootFinder K₀) (orc : ElemOracleFamK K₀)
     (hc : OracleCorrectAllK orc) (j : ℕ) (hdec : DecidesBelowK orc j) {n : ℕ} (hn : n ≤ j)
     (T : TowerK K₀ n) (hreg : IsRegularTowerK T) (f : LvlK K₀ n) :
-    (∃ v logs roots, runXE (RunParamsE.dynOrc F orc) T f = .int v logs roots) ∨
+    (∃ v logs roots, runXE (RunParamsE.dynOrc F orc) T f = .int v logs roots ∧
+        checkTowerIntegralK T f ⟨v, logs, roots⟩ = true) ∨
       runXE (RunParamsE.dynOrc F orc) T f = .no := by
   have hlaw : ∀ n, ToConstLawful K₀ (LvlK K₀ n) (LvlK.cst n) := lvlToConst_lawful
   have hipp : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (p : Poly (LvlK K₀ n)), n < j →
@@ -175,11 +176,19 @@ theorem runXE_dynOrc_int_or_no (F : RootFinder K₀) (orc : ElemOracleFamK K₀)
     exact ippLoop_ne_err_chk _ _ (fun a => liDynOrcK_ne_fail orc hc j hdec hlt T u hu hr a _)
       (fun q b c h => liDynOrcK_sol_ok orc hc j hdec hlt T u hu hr q b c h) _ _ _
       (Nat.lt_succ_self _)
-  rcases runXE_int_or_no_le (RunParamsE.dynOrc F orc) j
+  exact runXE_int_or_no_le (RunParamsE.dynOrc F orc) j
       (fun T u hu f _ hr => logStageK_dynR_ok hlaw F T u hu f hr) (fun f => logStageK0_dynR_ok F f)
       hipp (fun T b f _ hr => expLogStageK_dynR_ok hlaw F T b f hr)
-      (fun T b i g _ hlt hr => rdeDynOrcK_ok orc hc j hdec hlt T b i g hr) T f hn hreg with
-    ⟨v, logs, roots, h, -⟩ | h
+      (fun T b i g _ hlt hr => rdeDynOrcK_ok orc hc j hdec hlt T b i g hr) T f hn hreg
+
+/-- **E1b-T-S2. The run answers `int` or `no`** with an oracle correct and deciding below `j`, on a
+regular tower of level `n ≤ j`, any finder. -/
+theorem runXE_dynOrc_int_or_no (F : RootFinder K₀) (orc : ElemOracleFamK K₀)
+    (hc : OracleCorrectAllK orc) (j : ℕ) (hdec : DecidesBelowK orc j) {n : ℕ} (hn : n ≤ j)
+    (T : TowerK K₀ n) (hreg : IsRegularTowerK T) (f : LvlK K₀ n) :
+    (∃ v logs roots, runXE (RunParamsE.dynOrc F orc) T f = .int v logs roots) ∨
+      runXE (RunParamsE.dynOrc F orc) T f = .no := by
+  rcases runXE_dynOrc_int_check F orc hc j hdec hn T hreg f with ⟨v, logs, roots, h, -⟩ | h
   · exact Or.inl ⟨v, logs, roots, h⟩
   · exact Or.inr h
 
