@@ -5,6 +5,12 @@ committed (CLAUDE.md, "Mathematical sources"; their bibliographic record is
 `sources/SOURCES.md`, "Catalogue of `~/sources-local/`"). Step 1 below is done; the history
 rewrite waits for publication.
 
+**Status (2026-12-03): publication is paused until milestone 3 (ADR 0060, all superelliptic
+curves) is merged** (the lead, 2026-12-03). §2's procedure was executed and rehearsed on
+2026-12-03 and pushed nowhere; §4 records it as scripts (`notes/pre-release/`) to be redone from
+a fresh mirror at publication time. Before publishing, the README draft's status table must be
+updated to milestone 3's results (§4, step P8).
+
 ## 1. Licences of the third-party material in the repository
 
 None of the copyrighted books and papers in `~/sources-local/` was ever committed: `git log --all
@@ -67,8 +73,9 @@ as a synthetic path). `scripts/ci_local/docs_only.sh` does not count a PDF delet
 2. **Push the filtered history to a new public repository.** The current private repository
    stays unchanged and private: no force-push (the "never force-push" rule stands), no stale
    `refs/pull/*`, cached views or forks on GitHub carrying the old objects, and every session's
-   worktree and its 469 branches keep working against it. Which branches and tags to publish is
-   decided then (at least `main` and the release tags).
+   worktree and its branches (469 when this was written; 625 on 2026-12-03, plus `refs/keep/*`)
+   keep working against it. **Decided (the lead, 2026-12-03): publish only `main` and the release
+   tags** (no branches, no `refs/keep/*`).
 3. **Publish the commit map** as `notes/history-rewrite-map.txt` in the public repository
    (old SHA → new SHA). Every commit SHA changes, so the CI records `notes/ci-runs/<sha>.md` and
    the tags `v0.1`…`v2.0` name old commits; the records keep their old names, and the map links
@@ -96,5 +103,98 @@ as a synthetic path). `scripts/ci_local/docs_only.sh` does not count a PDF delet
   shared runs of 40+ words) and paraphrases or trims them. Anything found that cannot stay goes
   into `removed.txt`'s history rewrite as a blob replacement (`git filter-repo --replace-text`),
   decided case by case.
+  **Done 2026-12-03 (the pre-publication audit):** `notes/pre-release/verbatim.py` compared the
+  text layers of all 59 files in `~/sources-local/` with every version of every `.md`, `.lean`,
+  `.txt` and `.bib` file in history (8,719 blobs): **no shared run of 40+ words**. On `main` the
+  longest is 37 words (a cited Bronstein quotation, `notes/reviews/2026-11-06-adr0006-v3.md`); all
+  21 runs of 20+ words are short cited quotations. Controls: a planted 60-word passage is found, a
+  30-word and a shuffled one are not. Limit: words only (letters), so transcribed formulas are not
+  compared. Re-run at publication on the notes added since.
 - **Other third-party files**: re-run the licence inventory just before publication (any file
   added under `sources/`, `corpus/` or elsewhere since 2026-11-21).
+  **Done 2026-12-03:** Rubi's test suite (MIT, `sources/rubi-*/LICENSE`, corpus notice), SymPy
+  (3-clause BSD: `sources/sympy-1.14.0-LICENSE.txt`; the 22 `corpus/explog.json` entries from
+  `test_risch.py` get a notice in the public copy, §4 P5), three CC BY 4.0 arXiv PDFs; no vendored
+  code. The project itself had no licence: Apache-2.0 in the public copy (§4 P4). Also checked: none
+  of the other 43 files in `~/sources-local/` was ever committed (blob hashes against all 33,805
+  objects, and file names against all paths); no tokens, keys or session transcripts in any blob
+  (`notes/pre-release/secrets.py`). Kept as they are (the lead, 2026-12-03): the author email on
+  every commit (mapping it to a GitHub noreply address through filter-repo's mailmap stays
+  possible) and the `/home/claude` paths.
+
+## 4. The publication procedure, executed and rehearsed (2026-12-03)
+
+The lead's instructions (2026-12-03): §2 as updated by the pre-publication audit; filter a fresh
+mirror clone, never the private repository; remove the 16 PDFs from all history; keep the author
+email; publish only `main` and the release tags; before pushing, add a root `LICENSE`
+(Apache-2.0, as Mathlib), a SymPy notice in `corpus/`, the logo, and the README; leave the
+`/home/claude` paths. Then publication was paused until milestone 3 is merged. Nothing was pushed
+anywhere public.
+
+### 4.1 Redo it at publication time
+
+The procedure is two scripts, kept here so that it can be redone from a fresh mirror:
+`notes/pre-release/prepare_public.sh` and `notes/pre-release/verify_public.sh`. They need
+`git-filter-repo` (`python3 -m venv V && V/bin/pip install git-filter-repo`; the rehearsal used
+`a40bce548d2c`), Pillow, `curl`, and the logo's source image (below).
+
+| step | what | how |
+|---|---|---|
+| P0 | before: re-run §3's two passes on the notes added since 2026-12-03 (`notes/pre-release/verbatim.py`, `secrets.py`) and the licence inventory | anything found that cannot stay is added to `removed.txt` or a `--replace-text` rule, decided case by case |
+| P1 | fresh mirror; **remove its `origin` first** (a mirror's `git push` would mirror-push to the private repository and delete its branches); delete every ref except `refs/heads/main` and `refs/tags/v*` | `prepare_public.sh WORK_DIR` (a new directory, e.g. `~/scratch/publish-YYYYMMDD`) |
+| P2 | remove the 16 PDFs: `git filter-repo --force --invert-paths --paths-from-file removed.txt` (`--force` because the remote was removed on purpose; the 16 paths are in the script) | same script |
+| P3 | working clone `wt-public` of the mirror (its `origin` is the local mirror), committer `Carl McTague <carl.mctague@bc.edu>` | same script |
+| P4 | `LICENSE`: Apache-2.0, verbatim from `https://www.apache.org/licenses/LICENSE-2.0.txt` (SHA-256 `cfc7749b96f63bd3…`, checked; Mathlib's copy differs only in the appendix's placeholder brackets) | same script |
+| P5 | `corpus/LICENSE-sympy-test_risch.txt`: a preamble naming the 22 `corpus/explog.json` entries from SymPy 1.14.0's `test_risch.py`, then `sources/sympy-1.14.0-LICENSE.txt` verbatim (the script stops if the count is no longer 22) | same script |
+| P6 | `notes/history-rewrite-map.txt`: filter-repo's `commit-map` and `ref-map` with a header (§2.3) | same script |
+| P7 | `assets/certirisch-logo.jpg`: 640×640 JPEG (quality 85, progressive), no metadata, from `~/scratch/publish/logo-source.jpg` (SHA-256 `66ac6da0b1f667b4…`, a copy of `~/risch/standing-on-the-shoulders-of-giants.jpg`, 719×719, 596 KB; **never committed to the private repository**, the lead) | same script |
+| P7b | **`scripts/test_preflight.sh`'s replayed commits under their new ids** (approved by the lead, 2026-12-03): the self-test replays commits by fixed id (2026-12-03: `e20a78d`, `7ad4843`, `43bcdf6c`), which the rewrite renames, so the first local CI run on the rewritten `main` failed there (record below). The script **regenerates** the substitution: every id `test_preflight.sh` executes (`git show`, `fresh`, `rat6c`, …) is looked up in the commit map and replaced throughout that file, after checking that the files the test reads are identical at the old and new ids; it then runs the self-test, and **stops if any other script executes a fixed id** (that would need its own sign-off). Ids in comments elsewhere (gate records cited in `run_tests.py` and others) stay: the map resolves them | same script |
+| P8 | **the README**: `notes/pre-release/README.draft.md` (the draft for the lead's approval, 2026-12-03). **Update its Status table to milestone 3's results first**, delete its `BEFORE PUBLISHING` marker line, get the lead's approval, then copy it to `README.md` in `wt-public`, commit, and `git push origin main` (the local mirror). It replaces the 982-line README: decide then whether that one moves under `notes/` | by hand |
+| P9 | the checks (§2.4 and more): `verify_public.sh WORK_DIR` (below), then local CI on the public `main` from a fresh clone of the mirror with every lane forced: `git clone WORK_DIR/risch-public.git WORK_DIR/wt-verify && cd WORK_DIR/wt-verify && CI_LOCAL_ROUTECHECK=always CI_LOCAL_MUTATE_SELFTEST=always CI_LOCAL_LEAN=always CI_LOCAL_STATEMENTS=always scripts/ci_local.sh <public main>`; commit its record to the public `main` | `verify_public.sh`, `ci_local.sh` |
+| P10 | push the mirror's `main` and tags to the new public repository (the lead creates it; sessions' tokens are read-only) | the lead |
+
+`verify_public.sh` checks, and exits 0 only if all pass:
+the mirror has no remote and only `main` and `v*` tags, every tag on `main`; none of the 16 blob ids
+is reachable (control: all 16 exist in the private repository); no commit touches a removed path
+(control: the private repository has 32); the only PDF blobs, by path and by content (`%PDF`), are
+the three CC BY files (`6b7703a3`, `bb8e14b9`, `d33d9e45`); the commit map covers every published
+commit except the ones added after the rewrite, and names no unpublished one; `LICENSE`'s
+checksum; the SymPy notice; the logo 640×640 with no metadata; `test_docs_only.sh` and
+`test_preflight.sh` pass on the public tree; `README.md` has no `BEFORE PUBLISHING` marker.
+
+### 4.2 The rehearsal's results (2026-12-03)
+
+- **First run, by hand** (`~/scratch/publish/`): private `main` `690a53a6` → rewritten `d69f6d6f`;
+  5,414 commits kept (none dropped), the 9 tags rewritten, the pack 43.3 → 27.9 MiB. filter-repo
+  reported 7 short ids in commit messages that name commits on dropped branches
+  (`1a7e4e4`, `db1a20e`, `63da9bb`, `59346ddc`, `d48bba81`, `fde26ca96b511e5d`, `7968e45c`); they
+  stay as written. Five commits added (P4–P7b), public `main` `ffca1e0a`.
+- **Rehearsal of the scripts on a second fresh mirror** (`~/scratch/publish-rehearsal/`):
+  `prepare_public.sh` reproduced the first run exactly: the same rewritten commit
+  (`690a53a6 → d69f6d6f`) and, after its five commits, the **same tree** as the hand-made `ffca1e0a`
+  (`72aa9b87`). P7b regenerated the same three substitutions (`e20a78d → fee3e3fd`,
+  `7ad4843 → e718f02e`, `43bcdf6c → 5dcecab6`; `test_preflight: all cases ok`).
+  `verify_public.sh` on it: **all checks ok** (exit 0).
+- **Negative controls of `verify_public.sh`** (rule 9b: near-honest forgeries of the rehearsal's
+  copy), each rejected by its intended check, exit 1: (a) `sources/risch1970.pdf`'s exact blob
+  re-added in a commit on `main`: 4 checks fail (the blob, the path, the PDFs by path and by
+  content); (b) a stray branch in the mirror: the refs check fails; (c) the logo re-saved with one
+  EXIF field: the metadata check fails; (d) the README draft with its marker as `README.md`: the
+  README check fails, and passes without it.
+- **Local CI** (P9, full lanes, from fresh clones of the mirror):
+  - `c37f4559` (before P7b): **FAILED** at the host self-test `test_preflight.sh` (exit 2:
+    `fatal: invalid object name 'e20a78d'`); the container was not started. Record kept:
+    `~/scratch/publish/records/c37f45595a64043c3ffe22e6fb208ba3f8568b78.md`.
+  - `ffca1e0a` (with P7b): **FAILED on a time limit only** (wall time 1h06m14s; `Busy: yes`: up to 29
+    active lean/lake processes outside the container). Steps 1–7 (the build, the sorry scan, the
+    imports, the axiom audit, the lemma map, …), 9–11, 15, 18 and 20–23 passed; step 8 (trust-base
+    self-tests) failed on one of 75 scripts, `scripts/test_s2b_statements.py`, which timed out at
+    its 900 s limit; steps 12–14, 16, 17 and 19 (the test files' timed phase) were skipped after it.
+    Not caused by the rewrite: the private `main`'s own gate of 2026-12-03 15:37 (run
+    `2e3f0b5c`) passed that script in 896.2 s, 4 s under the limit; its times grew from 199 s
+    (2026-12-01) to 576–738 s (2026-12-02/03 overnight; 350–390 s on a quiet machine) as S2b's
+    statement additions merged. Reported to the lead as a finding for `main`. Not re-run: publication
+    is paused, and P9 runs local CI again at publication time. Record kept:
+    `~/scratch/publish/records/ffca1e0a88b090219aa65a496172493745910e25.md`.
+- Working copies (scratch, not durable): `~/scratch/publish/` (first run, `ci_local-*.log`,
+  `records/`), `~/scratch/publish-rehearsal/`, the audit's outputs `~/scratch/audit-pub/`.
