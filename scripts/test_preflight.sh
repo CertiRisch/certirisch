@@ -29,12 +29,14 @@
 #     with an inner quote) before the attribute, and variants (a `##` raw string, '\'', a '"' in an
 #     s! interpolant): each attribute reported at its line;
 #   16 (positive) its case G (the attribute text only inside a raw string), primes, bar"x": pass.
-#   17-18 (negative) check_t8_scope.py: a module under Risch/AlgC/M2/, and one under Risch/G5/K/,
+#   17-18 (negative) check_t8_scope.py: a module under Risch/AlgC/M2/, one under Risch/AlgC/M3/ (ADR 0060),
+#     and one under Risch/G5/K/,
 #     imported by Risch.lean but not by the T8 binder scan;
 #   19 (positive) a module outside the scan's scope (Risch/AlgC/M1/), not imported by the scan: passes;
 #   20 (negative, setup) the scan's inScope prefixes changed: exit 2, so preflight fails;
 #   21 (negative, the incident) 43bcdf6c's scan file (main before t8-scope-b45): the 41 RB/ modules
-#     reported, and check_t8_scope.py exits 1 on that tree alone.
+#     reported, and check_t8_scope.py exits 1 on that tree alone. Since ADR 0060 the old file fails the
+#     prefix check as it stands (exit 2); with the M3 clause added, the RB/ and M3 modules are reported.
 set -u
 cd "$(dirname "$(readlink -f "$0")")/.."
 ROOT=$PWD
@@ -229,7 +231,7 @@ LEAN
 scan case-G-raw-string-text 0 'no implemented_by/extern in Risch/'
 
 # 17-18. an in-scope module the T8 binder scan does not import (Risch.lean does, so only P1 fails)
-for sub in AlgC/M2/RB G5/K; do
+for sub in AlgC/M2/RB AlgC/M3 G5/K; do
   D=$(fresh "t8-scope-${sub//\//-}")
   mod="Risch.${sub//\//.}.PreflightT8Orphan"
   printf 'theorem preflightT8Orphan : True := trivial\n' >"$D/Risch/$sub/PreflightT8Orphan.lean"
@@ -253,7 +255,13 @@ expect t8-scope-drift-preflight 1 'FAIL T8 binder scan scope' $PF
 # 21. the incident: 43bcdf6c's scan file (kept: it is on main's history) misses B4/B5's 41 RB/ modules
 D=$(fresh t8-scope-43bcdf6c)
 git show 43bcdf6c:Test/Adr57K03Binders.lean >"$D/Test/Adr57K03Binders.lean"
-expect t8-scope-43bcdf6c 1 '^check_t8_scope: 41 module\(s\)' python3 scripts/check_t8_scope.py
+# as it stood, the old file now fails the prefix check; with only the M3 clause added (ADR 0060) it
+# misses the 41 RB/ modules and M3's, and names an RB/ one
+expect t8-scope-43bcdf6c-prefixes 2 'setup error: the scan.s inScope prefixes' python3 scripts/check_t8_scope.py
+sed -i 's/^      (`Risch.AlgC.M2).isPrefixOf env.header.moduleNames\[i.toNat\]!$/& ||\n      (`Risch.AlgC.M3).isPrefixOf env.header.moduleNames[i.toNat]!/' "$D/Test/Adr57K03Binders.lean"
+nm3=$(find Risch/AlgC/M3 -name '*.lean' | wc -l)
+expect t8-scope-43bcdf6c 1 "^check_t8_scope: $((41 + nm3)) module\\(s\\)" python3 scripts/check_t8_scope.py
+expect t8-scope-43bcdf6c-rb 1 'Risch/AlgC/M2/RB/Run2.lean' python3 scripts/check_t8_scope.py
 
 if [ "$fails" -eq 0 ]; then
   echo "test_preflight: all cases ok"

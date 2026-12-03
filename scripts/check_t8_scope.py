@@ -3,7 +3,8 @@
 Run: python3 scripts/check_t8_scope.py [ROOT]
 
 `Test/Adr57K03Binders.lean`'s binder scan checks the theorems of modules whose names start with its
-scope prefixes (`Risch.G5.K`, `Risch.AlgC.M2`), but only modules in its environment, i.e. those the
+scope prefixes (`Risch.G5.K`, `Risch.AlgC.M2`, `Risch.AlgC.M3`; M3 added for ADR 0060 S1+S1b, lead,
+2026-12-03), but only modules in its environment, i.e. those the
 file imports, directly or transitively. A module in scope that it does not import is silently
 unscanned (2026-12-02: B4/B5's 41 `RB/` modules, 152 unclassified binder theorems; lead, P1).
 
@@ -46,9 +47,9 @@ def main(argv):
         print(f"check_t8_scope: setup error: {SCAN} not found under {root}")
         return 2
     prefixes = PREFIX.findall(scan.read_text(encoding="utf-8"))
-    if sorted(prefixes) != ["Risch.AlgC.M2", "Risch.G5.K"]:
+    if sorted(prefixes) != ["Risch.AlgC.M2", "Risch.AlgC.M3", "Risch.G5.K"]:
         print(f"check_t8_scope: setup error: the scan's inScope prefixes are {prefixes}, expected "
-              "Risch.G5.K and Risch.AlgC.M2 (update this check with the scan, for sign-off)")
+              "Risch.G5.K, Risch.AlgC.M2 and Risch.AlgC.M3 (update this check with the scan, for sign-off)")
         return 2
     seen, todo = set(), list(imports(scan))
     while todo:
