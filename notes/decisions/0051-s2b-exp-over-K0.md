@@ -4548,3 +4548,82 @@ The two perturbations dropping `hS` from B-S5d and B-S5e (decision (i)) come wit
 > both pinned in signed text; the 4 perturbations; lemma-map row
 > RISCH-0051-9). Gate s2b-e1bi after s2b-e1bt3 lands. Continue
 > E1b-ii′, adding the two hS-dropping perturbations with B-S5d and B-S5e.
+
+### E1b-ii′ build note and statement-check additions (2026-12-03; additions for the lead's sign-off)
+
+**Build:** about **183** raw new lines (219 in `Risch/S2b/K1/OfQKind.lean`, 36 of them moved signed text). The checkpoint was ~300 and the trigger ~650, and the stop condition (a driver pin) was not hit. Commits `41296f44` and `1bc67e27` (sub-agent), merged into `s2b-e1bii`.
+- **B-S5d `liNonLogK_ofQ`** and **B-S5e `rdeDynK_ofQ`:** signed text verbatim, as amended by decision (i) with `hS` at ℚ first. `LIKind` and `liKind` (E1b-D13) were moved verbatim.
+- **The route:** `combFamK rootFinderQ` is correct (`b1FamK_correct hS`) and decides (`b1AtK_k0log`). Both sides answer. A disagreement contradicts either `hS`'s `LI_no`/`rdeE_no` in a realization or today's specs in the model. Two `sol`s are equal by the new `rde_unique_of_regular_exp`.
+- **New lemmas:** `rde_unique_of_regular_exp` (generic over `K₀`); `drvsOrcK_li_sol`, the instance of `K1.drvsK_li_sol` at `drvsOrcK`.
+- **Checks:**
+  - `lake build` green; `check_imports` passes.
+  - The four statement checks compile; the draft compiles with 9/9 negative controls failing.
+  - Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
+
+**Statement-check additions:**
+1. **`notes/decisions/0051-draft/e1b/SignedII.lean`** (new): B-S5d and B-S5e from the E1b draft at `29e93142`, the texts as amended by decision (i). They are identical to the repository's.
+2. **`scripts/gen_s2b_statements.py`:**
+   - pins `LIKind` (`#same_inductive`) and `liKind` (`rfl`) from the repository; both are identical to the draft;
+   - pins both theorems in signed text.
+
+   The regenerated file only adds lines, apart from one header comment.
+3. **`scripts/test_s2b_statements.py`** gains 3 perturbations:
+   - `liNonLogK_ofQ` without `hS` and `rdeDynK_ofQ` without `hS`, decision (i)'s two;
+   - `liKind` reading `no` as `fail`.
+
+   **Run:** "passed (2 positive, 81 negative controls)".
+4. **`notes/lemma-map.md`:** row RISCH-0051-10.
+
+**What is left of E1b in the draft:** nothing. Every E1b statement is proved in `Risch/`; what remains `sorry` in the draft is E2's: `dyn_agree`, B-S6 `dyn_sound`, and `hS` itself.
+
+### The lead's sign-off of E1b-ii′'s statement-check additions (2026-12-03), verbatim
+
+> Signed off: E1b-ii′'s statement-check additions (SignedII.lean from
+> 29e93142; LIKind, liKind pinned against the repository; B-S5d and
+> B-S5e pinned in signed text; the 3 perturbations; lemma-map row
+> RISCH-0051-10). Gate s2b-e1bii after s2b-e1bi. Then E2: first a
+> read-only scoping pass for hS (the dynOrc run's soundness for a
+> correct oracle), dyn_agree and B-S6 dyn_sound, assessing for each ℚ
+> proof whether it generalizes in place (as QLog, the log stage and the
+> Laurent remainder did) or needs a K₀ copy; propose stages with
+> estimates, checkpoints and triggers; stop for my decision.
+
+### E2: scoping result and proposal (2026-12-03; for the lead's decision)
+
+The read-only scoping report is copied verbatim in `notes/decisions/0051-draft/e1b/E2-scoping.md` (`--compare`: identical, 113 lines).
+
+**Estimate:** **2,450–4,350** raw new lines. No `SoundE` field looks false as stated for `dynOrc` with a correct oracle, nor for `dyn`.
+
+**Findings:**
+1. **`dyn_agree`:** the v3.4 proof compiles verbatim with `F` (5–10 lines).
+2. **`dyn_sound.{u}`** follows from a universe-polymorphic core, `dynOrc_sound F orc (hc : OracleCorrectAllK orc) : (dynOrc F orc).SoundE.{u} checkTowerS`, which also gives `hS` at `.{0}`. `dyn` and `dynOrc (combFamK F)` agree on `LI` and `rdeE` by `rfl`. `stage_no` and `stageE_no` are proved for any factor producer. There is no circularity: `b1FamK_correct` uses `hS` only at correct `b1BelowK` oracles.
+3. **The bulk is the `K₀` drivers' soundness.** P11b's polynomial core, LimitedIntegrateReduce and front-end algebra are generic over a model map `φ` and are reused. The tower-typed wrappers need `K₀` copies: about 1,700 ℚ lines in `P11b/Spec` and 380 in `Exp/Spec`. A pin `drvsOrcK = drvs` is impossible, as for totality.
+4. **N4 is needed for soundness**, through the weak normalizer's completeness. `posIntRootsK_complete` and `ExpOps.span_lawful` are proved. **The signed N4 lemma `weakNormEvForGK_r0_eval_zero` (ADR line 3321) is unproved and drafted nowhere.** It should move into E2's draft and the statement check. It is believed true by ℚ's `Good.eval_zero` argument; this is unverified.
+5. **New statement for sign-off:** `RunParamsE.dynOrc_sound` (universe-polymorphic), the discharge of `hS`. Proposed degenerate rows:
+   - the `undecided` oracle (correct): a non-vacuity and honest control;
+   - an incorrect oracle answering a false `no`: `hc` is needed;
+   - `f = 0`;
+   - the base level.
+6. **One change in reasoning:** `intLimFrom`'s `none` branch at a prim level meets constants in `K₀ ∖ ℚ`. Its `no` stays sound by the uniqueness of `c`, because `Du/u` is not a derivative in the model (`MOK_log_not_deriv`).
+
+**Proposed stages:**
+
+| stage | content | raw | checkpoint | trigger |
+|---|---|---|---|---|
+| **E2-0** | draft `dynOrc_sound` with degenerate rows; move `weakNormEvForGK_r0_eval_zero` into the draft; sign-off | 40–80 | — | — |
+| **E2-a** | `stage_no` sibling; `stageE_no` (`expLogStageK_no_cond`, `expLogStage_no_gen` split in place, the `MOK` wrapper); `dyn_agree`; the model statement layer (`HoldsK`, `BelowSpecK`, `LiSpecK`, `LdSpecK`) | 200–350 | ~200 | 350 |
+| **E2-c** | N4: the signed `r₀` lemma, the weak normalizer's completeness over `ops` generalized in place (ℚ as an instance), `check_map` with `κ`, `wn_model_*` | 400–820 | ~400 | 820 |
+| **E2-b** | descent to the level over `K₀` (copies of `BaseChange`/`ElemDescent` with a `K₀`-linear functional), OracleM over `K₀` | 350–600 | ~350 | 600 |
+| **E2-d1** | base (`belowBaseK` spec), `logDeriv3K`, prim level, `liFromParamK`/`rdeFromParamK` specs | 760–1,280 | ~760 | 1,280 |
+| **E2-d2** | exp front end, exp level, `paramExpLI`, the `drvsK_spec` induction | 640–1,010 | ~640 | 1,010 |
+| **E2-e** | assemble `dynOrc_sound` (`LI_no` off log towers, `rdeE_no`), B-S6 `dyn_sound`, statement checks, lemma-map row | 150–300 | ~150 | 300 |
+
+**Order:** E2-0, E2-a, then E2-c (N4 is the one unproved signed dependency and the largest semantic risk), then E2-b, E2-d1, E2-d2, E2-e. E2-b and E2-c can swap.
+
+**Stop conditions:**
+- a `SoundE` field needs a hypothesis not in the signed text, such as `F.Complete` or `DecidesBelowK`;
+- a proof needs a `drvsOrcK = drvs` pin;
+- an in-place generalization would change a pinned or signed statement (then fall back to a copy, and stop if that passes the trigger);
+- descent needs more than `IsRegularTowerK`;
+- `weakNormEvForGK_r0_eval_zero` is false as signed;
+- a `no` turns out sound only if every constant reads as a rational, which would be a soundness bug.
