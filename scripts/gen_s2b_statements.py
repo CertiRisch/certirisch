@@ -30,6 +30,8 @@ SKT2 = W + "/notes/decisions/0051-draft/e1b/SignedT2.lean"  # stage S2b-E1b-T2 (
 skt2 = open(SKT2).read()
 SKT3 = W + "/notes/decisions/0051-draft/e1b/SignedT3.lean"  # stage S2b-E1b-T3 (the lead, 2026-12-02)
 skt3 = open(SKT3).read()
+SKI1 = W + "/notes/decisions/0051-draft/e1b/SignedI1.lean"  # stage S2b-E1b-i′ (the lead, 2026-12-03)
+ski1 = open(SKI1).read()
 for f, path in [("B1K", "Risch/S2b/B1K.lean"), ("K1Spec", "Risch/S2b/K1/Spec.lean"),
                 ("K1Drv", "Risch/S2b/K1/Drv.lean"), ("QLogBasic", "Risch/QLog/Basic.lean"),
                 ("K1Total", "Risch/S2b/K1/Total.lean"), ("DynK", "Risch/S2b/DynK.lean")]:
@@ -135,7 +137,9 @@ PROOF = {"NoPosIntRootEvK.sound": "_root_.Risch.S2b.NoPosIntRootEvK.sound ι e h
                                 "hη hηr m m' r r' hA hA' hB hB'"}
 orig = lambda n: n.replace("_root_.", "") if n.startswith("_root_.") else "Risch.S2b." + n
 
-out = ['''import Risch.S2b.DynK
+out = ['''import Risch.S2b.K1.TargetOfQ
+import Risch.S2b.K1.NotC1
+import Risch.S2b.DynK
 import Risch.S2b.K1.Joint
 import Risch.S2b.K1.Total
 import Risch.S2b.K1.B1Correct
@@ -271,7 +275,8 @@ E1b-S1 `b1TargetK_none`, E1b-S5 `nthRootCK_complete`, E1b-S6 `b1CoreK_correct`, 
 repository), E1b-T-S1 `drvsK_total_k0`, E1b-T-S2 `runXE_dynOrc_int_or_no`
 (`notes/decisions/0051-draft/e1b/SignedT2.lean`); stage E1b-T3's amended B-D8a/b/d and B-D8
 (`liNonLogK`, `liDyn`, `rdeDynK`, `RunParamsE.dyn`, pinned from the repository), E1b-K-S2 `b1AtK_k0log`,
-B-S7 `RunParamsE.dyn_total` and `dyn_total_FQ` (`notes/decisions/0051-draft/e1b/SignedT3.lean`). -/
+B-S7 `RunParamsE.dyn_total` and `dyn_total_FQ` (`notes/decisions/0051-draft/e1b/SignedT3.lean`); stage
+E1b-i′'s E1b-S3 `b1TargetK_ofQ` and `isK₀LogForm_not_c1` (`notes/decisions/0051-draft/e1b/SignedI1.lean`). -/
 '''
 VE1B = ("open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2\n"
         "variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]\n"
@@ -316,6 +321,16 @@ for name in K1_THMS + K2_THMS + T2_THMS + T3_THMS:
     out.append(f"\nsection {sec}\n{vline(VE1B)}{s} :=\n  {pf}\n"
                f"example : type_of% @S2bStatements.{name} = type_of% @_root_.Risch.S2b.E1b.{name} := rfl\n"
                f"#same_binders S2bStatements.{name} Risch.S2b.E1b.{name}\nend {sec}\n")
+# stage S2b-E1b-i′: E1b-S3 (namespace E1b) and `isK₀LogForm_not_c1` (namespace S2b)
+I1_THMS = [("b1TargetK_ofQ", "Risch.S2b.E1b", VE1B),
+           ("isK₀LogForm_not_c1", "Risch.S2b", "open Risch.FF Risch.QLog Polynomial\nopen scoped Risch")]
+for name, ns, vars in I1_THMS:
+    s = stmt(ski1, name)
+    sec = f"T_{name}"
+    pf = f"by\n  first | (apply _root_.{ns}.{name} <;> assumption) | exact _root_.{ns}.{name}"
+    out.append(f"\nsection {sec}\n{vline(vars)}{s} :=\n  {pf}\n"
+               f"example : type_of% @S2bStatements.{name} = type_of% @_root_.{ns}.{name} := rfl\n"
+               f"#same_binders S2bStatements.{name} {ns}.{name}\nend {sec}\n")
 out.append("\nend S2bStatements\n")
 OUT = sys.argv[1] if len(sys.argv) > 1 else W + "/Test/S2bStatements.lean"
 open(OUT, "w").write("".join(out))
