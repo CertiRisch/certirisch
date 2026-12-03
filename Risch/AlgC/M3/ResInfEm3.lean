@@ -92,4 +92,39 @@ lemma infCoef_eq (n : ℕ) (T num den : PQ) (m : ℕ) (hg : 1 ≤ Nat.gcd n T.na
   rw [sMul_read (j + 1) _ _ _ _ (fun i hi => sMul_read (j + 1) _ _ _ _ hA hD i hi) hQ j (by omega)]
   rfl
 
+section Congr
+
+variable {Ck : Type} [Field Ck] [CharZero Ck]
+
+lemma eval₂_ι₀_eq_aeval (P : ℚ[X]) (σ : LaurentSeries Ck) :
+    P.eval₂ (ι₀ Ck) σ = Polynomial.aeval σ (P.map (algebraMap ℚ Ck)) := by
+  rw [Polynomial.aeval_def, Polynomial.eval₂_map]
+  congr 1
+  ext q
+  simp [ι₀, Risch.GCInt.C_eq_algebraMap']
+
+/-- Polynomials agreeing below `K` differ at `σ` (order `≥ E ≥ 0`) by order `≥ K·E`. -/
+lemma eval_congr {σ : LaurentSeries Ck} {E : ℤ} (hE : 0 ≤ E) (hσ : (E : WithTop ℤ) ≤ σ.orderTop) (K : ℕ)
+    (P₁ P₂ : ℚ[X]) (h : ∀ i < K, P₁.coeff i = P₂.coeff i) :
+    ((K * E : ℤ) : WithTop ℤ) ≤ (P₁.eval₂ (ι₀ Ck) σ - P₂.eval₂ (ι₀ Ck) σ).orderTop := by
+  rw [← Polynomial.eval₂_sub]
+  exact eval_pos_orderTop hE hσ _ K fun i hi => by rw [Polynomial.coeff_sub, h i hi, sub_self]
+
+/-- `trunc` congruences: `(trunc f)ᵃ ≡ fᵃ`, `trunc(f)·trunc(g) ≡ f·g` below `K`. -/
+lemma coeff_trunc_pow_lt (f : PowerSeries ℚ) (K a i : ℕ) (hi : i < K) :
+    ((PowerSeries.trunc K f) ^ a).coeff i = PowerSeries.coeff i (f ^ a) := by
+  have h := congrArg (fun P : ℚ[X] => P.coeff i) (PowerSeries.trunc_trunc_pow f K a)
+  simp only [PowerSeries.coeff_trunc, if_pos hi] at h
+  rw [← h, ← Polynomial.coeff_coe, Polynomial.coe_pow]
+
+lemma coeff_mul_trunc_lt (P : ℚ[X]) (f : PowerSeries ℚ) (K i : ℕ) (hi : i < K) :
+    (P * PowerSeries.trunc K f).coeff i = PowerSeries.coeff i ((P : PowerSeries ℚ) * f) := by
+  rw [Polynomial.coeff_mul, PowerSeries.coeff_mul]
+  refine Finset.sum_congr rfl fun ij hij => ?_
+  have h2 : ij.2 ≤ i := by
+    have := Finset.HasAntidiagonal.mem_antidiagonal.1 hij; omega
+  rw [PowerSeries.coeff_trunc, if_pos (by omega), Polynomial.coeff_coe]
+
+end Congr
+
 end Risch.AlgC.M3
