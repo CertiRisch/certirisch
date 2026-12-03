@@ -670,36 +670,7 @@ theorem hyp_nonvacuous (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp) (zr
 
 -- C-S3 `integrateE_conservative`: moved verbatim to `Risch/S2b/Conservative.lean`, proved (S2b-C2).
 
-/-- An answer's kind (`none`: claims nothing). -/
-def kindN {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
-    {f : LvlK K₀ n} : RischResultK T f → ℕ
-  | .integral .. => 0 | .notElementary => 1 | .unknown => 2 | .invalidTower _ => 3
-
-def ResultE.kind {rep : FQRep} {e₀ : ExprK (FQ k)} : ResultE rep e₀ → Option ℕ
-  | .viaP _ _ _ r | .ranAbs _ _ _ _ _ _ r | .ranGen _ _ _ _ r | .ranAbsW _ _ _ _ _ _ r
-  | .ranGenW _ _ _ _ r => some (kindN r)
-  | _ => none
-
-/-- **C-S3b (goal; v3, re-review N-7, checklist item 11). Conservativity over ADR 0055's builder
-route:** where `integrateC` (over the instance builder) answers `ranAbs` or `ranGen` (S2's run with
-`PD` on a log tower), S2b answers with the same kind, for any run parameters agreeing with `PD` on
-log towers at every `FQ m`, any proposers and either `kummer` (the zero-log hook runs only where
-`integrateC` answers `notFree`). **(S2b-C2, the lead 2026-12-03, option (B))** On the inputs where
-ADR 0044's producer succeeds (`hlog`: its tower is then a log tower). Where it succeeds with an exp
-step, `integrateE` answers `viaP` and `integrateC` goes on to the builder; the C-S3b spike found the
-builder never answers `ranAbs`/`ranGen` there (326 such corpus inputs, 304 run: all `toS2b`), and a
-permanent guard checks it, but the simulation lemma proving it (~1,000–1,500 lines) is known debt,
-listed with ADR 0061 and C-S8 for the later strengthening milestone. -/
-theorem integrateE_conservative_builder (P : (m : ℕ) → RunParamsE (FQ m))
-    (hag : ∀ m, AgreeOnLog (P m) PD) (rel : RelProp) (zr : ZeroRebuild k) (pp : PtProp) (kummer : Bool)
-    (rep : FQRep) (e₀ : ExprK (FQ k)) (n : ℕ)
-    (hlog : ∀ (c : RepCertK) (o : RepOutK (FQ k)), buildS e₀ = some c → repOfS e₀ c = .ok o →
-      logTowerB o.T = true) :
-    (match integrateC (⟨cfFQ rep k (nEL e₀)⟩ : RunC (FQ k) (FQ (k + nEL e₀))) e₀ with
-      | .ranAbs _ _ _ _ _ _ r | .ranGen _ _ _ _ r => some (kindN r)
-      | _ => none) = some n →
-    (integrateE P rel zr pp kummer (towerBuilderFQ k) rep e₀).kind = some n := by
-  sorry
+-- `kindN`, `ResultE.kind`, C-S3b `integrateE_conservative_builder` (as amended at S2b-C2, option (B), with `hlog`): moved verbatim to `Risch/S2b/Conservative.lean`, proved (S2b-C2).
 
 -- C-S4 `relCert_sound`: moved verbatim to `Risch/S2b/RelSound.lean`, proved (S2b-R).
 
