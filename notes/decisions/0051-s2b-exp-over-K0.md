@@ -4828,3 +4828,14 @@ These instantiate at `drvsOrcK`'s actual readers (checked by a scratch probe).
   - `dyn_sound` at `.{0}`;
   - `dyn_sound` for the empty finder only.
 - **`notes/lemma-map.md`:** the new row RISCH-0051-12. Rows RISCH-0051-8 and -10's status cells gain "discharged by RISCH-0051-12".
+
+### The lead's sign-off of E2's statement-check package, and the next stages (2026-12-03), verbatim
+
+> Signed off: E2's statement-check package (f05e98d6: SignedE2.lean with
+> B-S6's restated text from cd20b29a; gen_s2b_statements.py pinning
+> dynOrc_sound and dyn_sound at universe u; the 4 new perturbations;
+> lemma-map row RISCH-0051-12 and the status edits to RISCH-0051-8 and
+> -10), and N4's statement-check addition (cf289b18). Gate s2b-e2 as a
+> milestone (E2-0 through E2-e). Then S2b-M under its trigger (moved-text
+> rule), and on through S2b-R, S2b-W, S2b-C, S2b-P with amendment S′, and
+> S2b-S, each stopping for trust-base sign-off before its gate.
