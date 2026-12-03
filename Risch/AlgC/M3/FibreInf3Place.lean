@@ -282,4 +282,204 @@ lemma infW3_num_mult {C : Curve} (h : kumSqf C = true) (μ B : PQ) (rg : List PQ
   exact sum_range_mul_ite D.e D.g he1 (fun k => PowerSeries.C (γ ^ D.sumA) * PowerSeries.X ^ (D.e * D.sumA) *
     (PowerSeries.C (algebraMap ℚ (Kμ μ) (f k)) * (PowerSeries.C (γ ^ D.r')⁻¹ * Sk ^ D.e) ^ k))
 
+lemma nred_alpha_zero (hμm : (tp μ).Monic) : nred μ (sevalQ μ 1 pX [0]).head! = 0 := by
+  have hx : Approx μ 1 [0] (PowerSeries.C (ev μ 0)) := by
+    intro k hk
+    obtain rfl : k = 0 := by omega
+    simp [lget]
+  have h := approx_sevalQ hμm le_rfl pX hx 0 one_pos
+  have hX : Polynomial.aeval (PowerSeries.C (ev μ 0)) (tp pX) = PowerSeries.C (ev μ 0) := by
+    rw [show tp pX = X from CPolynomial.X_toPoly]; exact Polynomial.aeval_X _
+  rw [hX, map_zero, PowerSeries.coeff_zero_C, ← head!_eq_lget] at h
+  rw [← ev_nred_eq_zero hμm, ev_nred hμm, h]
+
+lemma pX_lc : pX.leadingCoeff = 1 := by
+  rw [CPolynomial.leadingCoeff_toPoly, show tp pX = X from CPolynomial.X_toPoly, Polynomial.leadingCoeff_X]
+
+
+/-- The numerator reading of a unit vector `uvec n i₀ 1`: `x^{Σa − a_{i₀}}·W^{i₀}`. -/
+lemma sum_uvec_reading {C : Curve} (γ : Kμ μ) (W : PowerSeries (Kμ μ)) (e sumA r : ℕ) {i₀ : ℕ} (hi₀ : i₀ < C.n) :
+    ∑ i ∈ Finset.range C.n, Polynomial.aeval (PowerSeries.C γ * PowerSeries.X ^ e) (tp (lget (uvec C.n i₀ 1) i)) *
+        (PowerSeries.C γ * PowerSeries.X ^ e) ^ (sumA - i * r / C.n) * W ^ i =
+      (PowerSeries.C γ * PowerSeries.X ^ e) ^ (sumA - i₀ * r / C.n) * W ^ i₀ := by
+  rw [Finset.sum_eq_single i₀]
+  · rw [lget_uvec, if_pos ⟨rfl, hi₀⟩, CPolynomial.toPoly_one, map_one, one_mul]
+  · intro i _ hi
+    rw [lget_uvec, if_neg (fun h => hi h.1), CPolynomial.toPoly_zero, map_zero, zero_mul, zero_mul]
+  · intro h0; exact absurd (Finset.mem_range.2 hi₀) h0
+
+/-- **A place at infinity of K1 passes `checkPlace`** (against `biInf`, over `π = t`), for a residue
+field `ℚ[z]/(μ)` and `β = B(θ)` with `βᵍ = ℓ`, and the residue generator `0` (`μ = z`) or `u`
+(`B = z`, `g ≥ 2`). Cyclic-specific. -/
+theorem checkPlace_infW3 {C : Curve} (h : kumSqf C = true) (μ B : PQ) (rg : List PQ)
+    (hμlc : μ.leadingCoeff = 1) [hF : Fact (Irreducible (tp μ))]
+    (hβ : ev μ B ^ (infData3 C).g = algebraMap ℚ (Kμ μ) (infData3 C).ℓ)
+    (hrg : (μ = pX ∧ rg = []) ∨ (ev μ B = ev μ pX ∧ rg = uvec C.n (infData3 C).e 1 ∧ 2 ≤ (infData3 C).g)) :
+    checkPlace C.atInf (biInf C) pX (infW3 (infData3 C) μ B rg) = true := by
+  classical
+  obtain ⟨hn2, hDn, he1, heg, hrg', hab', hae, hU, hUr, hℓ, hrr, hrN, hTi, hdenT, hsum, hmul, hE⟩ := inf3_ctx h
+  set D := infData3 C with hD
+  have hμm := monic_of_lc hμlc
+  have hirr : Irreducible (tp μ) := hF.out
+  have hdeg : 0 < (tp μ).natDegree := hirr.natDegree_pos
+  obtain ⟨Sk, hxPS, hγβ, hS0e, hS0, hY, hYn, hz0, hdinv⟩ := infW3_series D hn2 he1 heg hrg'
+    (fun he2 => (hab' he2).2) hae hU hUr hℓ (le_of_lt (lt_of_le_of_lt hrr hrN)) μ B rg hμm hβ
+  set w := infW3 D μ B rg with hw
+  set N := infN3 D with hN
+  set γ := ev μ (infc3 D μ B) with hγ
+  have hγ0 : γ ≠ 0 := left_ne_zero_of_mul_eq_one hγβ
+  have hlen : w.ys.length = N := by
+    show ((List.replicate D.r' 0 ++ infS3 D μ B).take (infN3 D)).length = N
+    simp [infS3, length_rootSer]; omega
+  have hM : w.M = (D.n - 1) * D.r' + N := rfl
+  set Tt := max (w.M + 1) (w.ys.length + 1) with hTt
+  have hTt' : Tt = w.M + 1 := by rw [hTt, hlen, hM]; omega
+  set o := D.e * D.sumA with ho
+  have hoN : o + 1 < N := by
+    have hg1 : 0 < D.g := Nat.pos_of_ne_zero (fun h0 => by rw [h0, mul_zero] at heg; omega)
+    have : D.e ≤ D.n := by rw [← heg]; exact Nat.le_mul_of_pos_right _ hg1
+    have : o ≤ D.n * D.sumA := Nat.mul_le_mul_right _ this
+    simp only [hN, infN3]; omega
+  have hNT : N ≤ Tt := by rw [hTt', hM]; omega
+  -- the denominator: `γ^{Σa}·s^{eΣa}`
+  have hall : tp (denExcept (biInf C) C.atInf.n C.atInf.n) = X ^ D.sumA := by
+    show tp (denExcept (biInf C) C.n C.n) = _
+    rw [toPoly_denAll, List.map_congr_left (fun j hj => hdenT j (List.mem_range.1 hj)), list_prod_X_pow, hsum]
+  have hden : ∀ u, Approx μ Tt (w.elemSeries C.atInf (biInf C) Tt u).2
+      (PowerSeries.C (γ ^ D.sumA) * PowerSeries.X ^ o) := fun u => by
+    have h1 := approx_elem_den (C := C.atInf) (B := biInf C) (w := w) hμm Tt u
+    rw [hall, map_pow, Polynomial.aeval_X, hxPS] at h1
+    refine (congrArg (Approx μ _ _) ?_).mp h1
+    exact (by rw [mul_pow, ← map_pow, ← pow_mul] : (PowerSeries.C γ * PowerSeries.X ^ D.e : PowerSeries (Kμ μ)) ^ D.sumA =
+      PowerSeries.C (γ ^ D.sumA) * PowerSeries.X ^ o)
+  have hde : ∀ u, sord μ Tt (w.elemSeries C.atInf (biInf C) Tt u).2 = o := fun u =>
+    sord_eq_of_coeff hμm (hden u) (fun j hj => by rw [PowerSeries.coeff_C_mul_X_pow, if_neg (by omega)])
+      (by rw [PowerSeries.coeff_C_mul_X_pow, if_pos rfl]; exact pow_ne_zero _ hγ0) (by omega) (by omega)
+  have hnum := infW3_num h μ B rg hμm γ Sk hxPS hY Tt hNT
+  have hunif : w.unif = if D.e = 1 then [pX] else uvec D.n D.a 1 := rfl
+  have hXirr : Irreducible (tp pX) := by
+    rw [show tp pX = X from CPolynomial.X_toPoly]; exact Polynomial.irreducible_X
+  simp only [checkPlace, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, List.all_eq_true, List.mem_range]
+  refine ⟨⟨⟨⟨⟨⟨⟨⟨checkIrrQZ_zcert pX_lc hXirr _, checkIrrQZ_zcert hμlc hirr _⟩, he1⟩, nred_alpha_zero hμm⟩, ?_⟩,
+    by rw [hlen, hM]; omega⟩, ?_⟩, ?_⟩, ?_⟩
+  · -- `c·cinv = 1`
+    apply nred_eq_one hμm hdeg
+    show ev μ (infc3 D μ B * (B ^ D.a % μ)) = 1
+    rw [map_mul, ev_mod hμm, map_pow]; exact hγβ
+  · -- the Hensel conjuncts
+    set W := PowerSeries.X ^ D.r' * Sk with hWdef
+    set R : PowerSeries (Kμ μ) := PowerSeries.mk fun j => PowerSeries.coeff (j + N) W with hR
+    have hW : W = (PowerSeries.mk fun k => ev μ (lget w.ys k)) + PowerSeries.X ^ N * R := by
+      ext j
+      rw [map_add, PowerSeries.coeff_X_pow_mul' R N j, PowerSeries.coeff_mk]
+      by_cases h1 : j < N
+      · rw [if_neg (by omega), add_zero, hY j h1]
+      · rw [lget_eq_zero (by rw [hlen]; omega), map_zero, zero_add, if_pos (by omega), hR, PowerSeries.coeff_mk,
+          Nat.sub_add_cancel (by omega)]
+    have hDn' : C.atInf.n = D.n := hDn.symm
+    obtain ⟨P, hfac, hPbar⟩ := fPS_fac_gen hTi w D.r' (by rw [hlen]; omega) Sk R (by
+      rw [hDn']; exact hYn) (by rw [hlen]; exact hW)
+    have hR0 : PowerSeries.constantCoeff R = ev μ w.z0 := by
+      rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, hR, PowerSeries.coeff_mk, zero_add, hz0]
+    rw [hlen, show (C.atInf.n - 1) * D.r' + N = w.M by rw [hM, hDn']] at hfac
+    exact hensel_conj (C := C.atInf) (w := w) hμm hdeg (lt_max_of_lt_left (Nat.lt_succ_self _)) P hfac _ (hR0 ▸ hPbar)
+      (by rw [hDn']; exact hdinv)
+  · -- the uniformizer: order `o + 1`
+    change sord μ Tt (w.elemSeries C.atInf (biInf C) Tt w.unif).2 + 1 < w.ys.length ∧
+      sord μ Tt (w.elemSeries C.atInf (biInf C) Tt w.unif).1 = sord μ Tt (w.elemSeries C.atInf (biInf C) Tt w.unif).2 + 1
+    rw [hde, hlen]
+    refine ⟨hoN, ?_⟩
+    have hgood : ∃ S : PowerSeries (Kμ μ), Approx μ N (w.elemSeries C.atInf (biInf C) Tt w.unif).1
+        (PowerSeries.X ^ (o + 1) * S) ∧ PowerSeries.constantCoeff S ≠ 0 := by
+      by_cases he : D.e = 1
+      · have hu : w.unif = [pX] := by rw [hunif, if_pos he]
+        have h1 := hnum w.unif
+        refine ⟨PowerSeries.C (γ ^ (D.sumA + 1)), ?_, by rw [PowerSeries.constantCoeff_C]; exact pow_ne_zero _ hγ0⟩
+        refine (congrArg (Approx μ _ _) ?_).mp h1
+        rw [hu, Finset.sum_eq_single 0]
+        · have h0 : lget [pX] 0 = pX := rfl
+          rw [h0, show tp pX = X from CPolynomial.X_toPoly, Polynomial.aeval_X,
+            Nat.zero_mul, Nat.zero_div, Nat.sub_zero, pow_zero, mul_one, ← pow_succ']
+          exact (by rw [he, pow_one, ho, he, one_mul, mul_pow, ← map_pow, mul_comm] :
+            (PowerSeries.C γ * PowerSeries.X ^ D.e : PowerSeries (Kμ μ)) ^ (D.sumA + 1) =
+              PowerSeries.X ^ (o + 1) * PowerSeries.C (γ ^ (D.sumA + 1)))
+        · intro i _ hi
+          obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
+          rw [show lget [pX] (j + 1) = 0 from rfl, CPolynomial.toPoly_zero, map_zero, zero_mul, zero_mul]
+        · intro h0; exact absurd (Finset.mem_range.2 (by omega)) h0
+      · have he2 : 2 ≤ D.e := by omega
+        obtain ⟨ha, hab⟩ := hab' he2
+        have haN : D.a < C.n := by
+          have : D.e ≤ D.n := by
+            have hg1 : 0 < D.g := Nat.pos_of_ne_zero (fun h0 => by rw [h0, mul_zero] at heg; omega)
+            rw [← heg]; exact Nat.le_mul_of_pos_right _ hg1
+          omega
+        have hu : w.unif = uvec C.n D.a 1 := by rw [hunif, if_neg he, hDn]
+        have hb : D.a * D.r / C.n = D.b := by
+          rw [← hDn, ← heg, ← hrg', show D.a * (D.r' * D.g) = (D.a * D.r') * D.g by ring,
+            Nat.mul_div_mul_right _ _ (Nat.pos_of_ne_zero (fun h0 => by rw [h0, mul_zero] at heg; omega)), hab,
+            Nat.add_comm, Nat.add_mul_div_right _ _ (by omega), Nat.div_eq_of_lt (by omega), zero_add]
+        have hbs : D.b ≤ D.sumA := by rw [← hb]; exact (denExcept_biInf3 h haN).1
+        have h1 := hnum w.unif
+        refine ⟨PowerSeries.C (γ ^ (D.sumA - D.b)) * Sk ^ D.a, ?_, ?_⟩
+        · refine (congrArg (Approx μ _ _) ?_).mp h1
+          rw [hu, sum_uvec_reading γ _ D.e D.sumA D.r haN, hb]
+          have hord : D.e * (D.sumA - D.b) + D.r' * D.a = o + 1 := by
+            rw [ho, Nat.mul_sub, mul_comm D.r' D.a, hab, mul_comm D.b D.e]
+            have : D.e * D.b ≤ D.e * D.sumA := Nat.mul_le_mul_left _ hbs
+            omega
+          exact (by rw [mul_pow, mul_pow, ← map_pow, ← pow_mul, ← pow_mul, ← hord, pow_add]; ring :
+            (PowerSeries.C γ * PowerSeries.X ^ D.e : PowerSeries (Kμ μ)) ^ (D.sumA - D.b) *
+              (PowerSeries.X ^ D.r' * Sk) ^ D.a = PowerSeries.X ^ (o + 1) * (PowerSeries.C (γ ^ (D.sumA - D.b)) * Sk ^ D.a))
+        · rw [map_mul, map_pow, map_pow, PowerSeries.constantCoeff_C]
+          exact mul_ne_zero (pow_ne_zero _ hγ0) (by rw [map_pow]; exact pow_ne_zero _ hS0)
+    obtain ⟨S, hS, hS0'⟩ := hgood
+    refine sord_eq_of_coeff hμm hS (fun j hj => ?_) ?_ (by omega) (by omega)
+    · rw [PowerSeries.coeff_X_pow_mul', if_neg (by omega)]
+    · rw [PowerSeries.coeff_X_pow_mul', if_pos le_rfl, Nat.sub_self, PowerSeries.coeff_zero_eq_constantCoeff_apply]
+      exact hS0'
+  · -- the residue generator: value `θ`
+    change (sord μ Tt (w.elemSeries C.atInf (biInf C) Tt w.resgen).2 < w.ys.length ∧
+      sord μ Tt (w.elemSeries C.atInf (biInf C) Tt w.resgen).1 ≥ sord μ Tt (w.elemSeries C.atInf (biInf C) Tt w.resgen).2) ∧
+      nred μ (lget (w.elemSeries C.atInf (biInf C) Tt w.resgen).1 (sord μ Tt (w.elemSeries C.atInf (biInf C) Tt w.resgen).2) -
+        pX * lget (w.elemSeries C.atInf (biInf C) Tt w.resgen).2 (sord μ Tt (w.elemSeries C.atInf (biInf C) Tt w.resgen).2)) = 0
+    rw [hde, hlen]
+    have hres : w.resgen = rg := rfl
+    have h1 := hnum w.resgen
+    -- in both cases the numerator is `s^o·S` with `S(0)·γ^{Σa}⁻¹ = θ` read off below
+    obtain ⟨S, hS, hval⟩ : ∃ S : PowerSeries (Kμ μ), Approx μ N (w.elemSeries C.atInf (biInf C) Tt w.resgen).1
+        (PowerSeries.X ^ o * S) ∧ PowerSeries.constantCoeff S = ev μ pX * γ ^ D.sumA := by
+      rcases hrg with ⟨hμX, hrg0⟩ | ⟨hB, hrge, hg2⟩
+      · refine ⟨0, ?_, ?_⟩
+        · refine (congrArg (Approx μ _ _) ?_).mp h1
+          rw [hres, hrg0, mul_zero]
+          exact Finset.sum_eq_zero fun i _ => by
+            rw [show lget ([] : List PQ) i = 0 from rfl, CPolynomial.toPoly_zero, map_zero, zero_mul, zero_mul]
+        · subst hμX
+          rw [map_zero, ev_pX_self, zero_mul]
+      · have hg1 : 0 < D.g := by omega
+        have heN : D.e < C.n := by
+          rw [← hDn, ← heg]
+          have : D.e * 2 ≤ D.e * D.g := Nat.mul_le_mul_left _ hg2
+          omega
+        have her : D.e * D.r / C.n = D.r' := by have := hmul 1; rwa [one_mul, one_mul] at this
+        have hrs : D.r' ≤ D.sumA := by rw [← her]; exact (denExcept_biInf3 h heN).1
+        refine ⟨PowerSeries.C (γ ^ (D.sumA - D.r')) * Sk ^ D.e, ?_, ?_⟩
+        · refine (congrArg (Approx μ _ _) ?_).mp h1
+          rw [hres, hrge, sum_uvec_reading γ _ D.e D.sumA D.r heN, her]
+          have hord : D.e * (D.sumA - D.r') + D.r' * D.e = o := by
+            rw [ho, Nat.mul_sub, mul_comm D.r' D.e]
+            have : D.e * D.r' ≤ D.e * D.sumA := Nat.mul_le_mul_left _ hrs
+            omega
+          exact (by rw [mul_pow, mul_pow, ← map_pow, ← pow_mul, ← pow_mul, ← hord, pow_add]; ring :
+            (PowerSeries.C γ * PowerSeries.X ^ D.e : PowerSeries (Kμ μ)) ^ (D.sumA - D.r') *
+              (PowerSeries.X ^ D.r' * Sk) ^ D.e = PowerSeries.X ^ o * (PowerSeries.C (γ ^ (D.sumA - D.r')) * Sk ^ D.e))
+        · rw [map_mul, PowerSeries.constantCoeff_C, map_pow, hS0e, ← hB, ← mul_assoc, mul_comm (γ ^ _), mul_assoc,
+            ← pow_add, Nat.sub_add_cancel hrs]
+    refine ⟨⟨by omega, le_sord_of_coeff hμm hS (fun j hj => ?_) (by omega) (by omega)⟩, ?_⟩
+    · rw [PowerSeries.coeff_X_pow_mul', if_neg (by omega)]
+    · rw [← ev_nred_eq_zero hμm, ev_nred hμm, map_sub, map_mul, hS o (by omega), hden w.resgen o (by omega),
+        PowerSeries.coeff_X_pow_mul', if_pos le_rfl, Nat.sub_self, PowerSeries.coeff_zero_eq_constantCoeff_apply,
+        hval, PowerSeries.coeff_C_mul_X_pow, if_pos rfl, sub_self]
+
 end Risch.AlgC.M3
