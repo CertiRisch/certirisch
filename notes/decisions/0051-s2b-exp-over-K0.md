@@ -5123,3 +5123,39 @@ The files are `Risch/S2b/{Irr,RelFreeC,RanRelWalk,ConstExt,RanRelParts,RanRel}.l
 - **Stages now:**
   - **C2:** `integrateE` (C-D3) moved, C-S7 for any `pp`, C-S1, C-S8, C-S3, C-S3b;
   - **S2b-P:** C-S9c, `searchPt`'s fallback, `ptDyn` and the headline C-S2.
+
+### S2b-C2's scoping stop and the lead's decisions (2026-12-03)
+
+**What C2's scoping found** (the sub-agent stopped before writing Lean; branch `s2b-c2-work` holds only the merge with `adr55-pointlayer`):
+1. **C-S7's `ranAbsW`/`ranGenW` cases need S2b-W's material.**
+   - `runCert` answered them whenever `c.hasW`, and `WitExt` is met with `L' = L`.
+   - Every realization theorem in `Risch/` assumes `c.hasW = false`: `repOfC_sound`, `repOfC_specialize_full`, the `Spec2` walks, `Absorbed`, C1's walk.
+   - The same gap reached C-S1 (`ranAbsW`'s `Hyp` at real values; M20) and C-S8 for `ranGenW`.
+2. **C-S1 could not move as signed.** It was stated over `runE`, whose `relDyn` and `zrDyn` are `sorry` in the draft (S2b-W's), and whose `ptDyn` is S2b-P's.
+3. **A risk in C-S3b, not shown false.** Where `repOfS` succeeds on a tower with an exp step, `integrateC` falls through to ADR 0055's builder, while `integrateE` answers `viaP`. C-S3b then needs the builder never to give a log tower there, or both runs to answer the same kind.
+
+**The lead's decisions, verbatim:**
+
+> Decisions for C2: (1) Finding 1 option (a): runCert refuses (notFree)
+> when c.hasW is true, until S2b-W (S2bInR excludes every input
+> producing a witness certificate, so no completeness is lost), with a
+> guard as for relRoute; re-attribute M19/M20 to it; signed off as a
+> change to integrateE's body. (2) Finding 2 option (i): restate C-S1
+> for any P, rel, zr and pp with kummer := true (signed off; strictly
+> stronger). (3) Finding 3: before the proof, a short read-only spike
+> and a corpus measurement of integrateC against integrateE on inputs
+> where repOfS succeeds on a tower with an exp step: do the builder and
+> repOfS ever give answers of different kinds? Report before committing
+> to C-S3b's proof. Then continue C2 with the routine parts.
+
+**Carried out in the draft** (`notes/decisions/0051-draft/v3.4/Draft.lean`):
+- **(1)** `runCert` begins `if c.hasW then .refused .notFree else …`. The `ranAbsW`/`ranGenW` branches stay, for S2b-W.
+  - The guard `runCert_hasW` (proved by `simp`): for any `P`, `pp`, `rep`, `e₀` and `onNotFree`, `runCert` refuses a certificate with `c.hasW = true`.
+  - `mutants.json`: M19 and M20 ("hasW ignored", with and without a descent) are re-attributed to `runCert_hasW`. Their mutated branch is now unreachable. A new mutant, deleting the refusal, is caught by `runCert_hasW`'s proof failing (a compile failure, which the shared harness does not count as a `#guard` failure). It is recorded here for S2b-S's mutation run.
+- **(2)** C-S1 `hyp_real` is now stated over `integrateE P rel zr pp true B rep e₀` for any `P`, `rel`, `zr`, `pp`, `B`; the docstring records why.
+
+**Checks:**
+- The draft through the overlay gives 0 errors and 27 `sorry`, as before.
+- Negative control: a copy without the `runCert` refusal fails at `runCert_hasW` ("unsolved goals", 1 error).
+
+**(3)** runs next, as a read-only spike with a corpus measurement. C2's routine parts continue alongside it, with C-S3b's proof held until the spike reports.

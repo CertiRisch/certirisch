@@ -1126,11 +1126,17 @@ where
       | some (rc, sc, _) =>
         .ranRel c o h hd rc sc (sc.fs.map fun fi =>
           ⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩)
-  /-- A checked certificate, run; `onNotFree` is called without a descent and a free ledger. -/
+  /-- A checked certificate, run; `onNotFree` is called without a descent and a free ledger.
+  **(S2b-C2, the lead 2026-12-03, decision (1))** A certificate with a witness generator
+  (`c.hasW`) is refused (`notFree`) until S2b-W, which realizes `WitExt`; `S2bInR` excludes every
+  input producing one, so no completeness in scope is lost. The `ranAbsW`/`ranGenW` branches stay
+  for S2b-W. -/
   runCert (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
       (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
         (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o)
       (onNotFree : o.descent = none → ResultE rep e₀) : ResultE rep e₀ :=
+    -- S2b-C2 (the lead, 2026-12-03, decision (1)): a witness certificate is refused until S2b-W
+    if c.hasW then .refused .notFree else
     match hd : o.descent with
     | some (T₀, top₀) =>
       let r := rischK₀E (P k) checkTowerS T₀ top₀
@@ -1171,6 +1177,18 @@ theorem relRoute_hasW (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp)
     integrateE.relRoute (P := P) (rel := rel) (pp := pp) (kummer := kummer) (rep := rep) (e₀ := e₀)
       c o h hd = ResultE.refused .notFree := by
   simp [integrateE.relRoute, hW]
+
+/-- **(S2b-C2, the lead 2026-12-03, decision (1)) Guard: `runCert` refuses a witness certificate**
+(`c.hasW`), whatever the parameters and `onNotFree`, so no `ranAbsW`/`ranGenW` answer is given until
+S2b-W. -/
+theorem runCert_hasW (P : (m : ℕ) → RunParamsE (FQ m)) (pp : PtProp) (rep : FQRep) (e₀ : ExprK (FQ k))
+    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o)
+    (onNotFree : o.descent = none → ResultE rep e₀) (hW : c.hasW = true) :
+    integrateE.runCert (P := P) (pp := pp) (rep := rep) (e₀ := e₀) c o h onNotFree =
+      ResultE.refused .notFree := by
+  simp [integrateE.runCert, hW]
 
 /-! ## C-D4 (v2): meaning, hypotheses (C-S1's fix), decided -/
 
@@ -1239,18 +1257,22 @@ hypotheses of every `viaP`, `ranAbs` and `ranAbsW` answer hold on in-scope input
 stated in `Hyp`; v1's C-S1 was false there, the spike W-3: `x·log 2` at `κ(c₀) = log 2`. v2 also
 claimed every `integral` answer's hypothesis at real values; S2b-C's spike found that unjustified
 (`1/((x − σ₀)(x − c₀))`, `σ₀ = log 2`, at `κ c₀ = log 2`), so `integral` answers carry `κ'` too, and
-C-S1 no longer covers them; a follow-up ADR's transfer theorem would restore it.) **(v3)** M19/M20
+C-S1 no longer covers them; a follow-up ADR's transfer theorem would restore it.) **(S2b-C2, the lead
+2026-12-03, decision (2))** Restated for any run parameters `P`, proposers `rel`, `zr`, `pp` and
+builder (with `kummer := true`), strictly stronger than v3's statement over `runE` (whose `relDyn`,
+`zrDyn` are S2b-W's and `ptDyn` S2b-P's): the hypotheses it claims depend only on the certificate. **(v3)** M19/M20
 (the witness certificates rerouted to `ranAbs`/`ranGen`) are listed against this statement: a
 rerouted witness certificate's `CertInA` in `L` itself is false (multi-piece splits are unrealizable
 in `L`, ADR 0055 v2 H3). -/
-theorem hyp_real (B : TowerBuilderFQ k) (rep : FQRep) (e₀ : ExprK (FQ k)) (hs : S2bIn e₀)
+theorem hyp_real (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp) (zr : ZeroRebuild k)
+    (pp : PtProp) (B : TowerBuilderFQ k) (rep : FQRep) (e₀ : ExprK (FQ k)) (hs : S2bIn e₀)
     (κ : FQ k →+* ℂ) (r : ℝ) (hκ : RealK κ)
     (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
-    (hcase : match runE B rep true e₀ with
+    (hcase : match integrateE P rel zr pp true B rep e₀ with
       | .viaP .. | .ranAbs .. | .ranAbsW .. => True
       | .ranGen .. | .ranGenW .. | .ranRel .. => False
       | .refused _ => True) :
-    (runE B rep true e₀).Hyp κ (cS r) := by
+    (integrateE P rel zr pp true B rep e₀).Hyp κ (cS r) := by
   sorry
 
 /-- **C-S7 (goal; v3, re-review N-6, rule 9c). The run is sound for any run parameters meeting
