@@ -4396,6 +4396,17 @@ T1 had found the same for `stageE_ok`. The wording is now corrected in both plac
    **Run:** "passed (2 positive, 68 negative controls)".
 4. **`notes/lemma-map.md`:** row RISCH-0051-7.
 
+### The lead's sign-off of E1b-T2's statement-check additions (2026-12-02), verbatim
+
+> Signed off: E1b-T2's statement-check additions (43a34d62:
+> SignedT2.lean from 1b5df203, the generator's pins, the 6
+> perturbations, lemma-map row RISCH-0051-7). Before gating
+> s2b-e1bt2: confirm the machine-checked non-vacuity row for
+> DecidesBelowK (an oracle satisfying it at some level on a real tower)
+> is among T-1 to T-10; if not, add it first. Then gate s2b-e1bt2 after
+> T1 lands.
+
+**Answer.** The row was not among T-1 to T-10. It was added as **T-11** at `1b5df203`, after the first draft of the rows: `orcClassical` correct and deciding at every level, plus a real-tower instance. But it lived only in the draft's `Tests.lean`, which the gate does not compile. It is now also a **permanent test**, `Test/S2bT2NonVacuity.lean`. That file proves `orcClassical_correct`, `orcClassical_decides j`, the instance on `ℚ(x)` (`TowerK.base`, `η = Dx = 1`, `α = 1/x`, regular by `IsRegularTowerK.base`), and `t2_hyps_nonvacuous j : OracleCorrectAllK orcClassical ∧ DecidesBelowK orcClassical j`. It compiles with no errors, and `run_tests.py` picks it up at the gate.
 ### E1b-T3 build note (2026-12-02): done under the checkpoint
 
 **Raw count:** about **400** new lines (450 added, 47 of them moved signed text). The checkpoint was about 600 and the trigger 1,250. Commits `42926972`, `627b67da`, `5c514368` (sub-agent), on `s2b-e1bt3`.
