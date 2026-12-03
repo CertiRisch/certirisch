@@ -10,7 +10,7 @@ import Risch.Const.OfQSoundK
 
 Moved verbatim from `notes/decisions/0051-draft/e1b/Draft.lean` (signed off by the lead,
 2026-12-02; `hS` added by the lead's decision (i), 2026-12-03): `LIKind` and `liKind` (E1b-D13),
-B-S5d `liNonLogK_ofQ`, now proved.
+B-S5d `liNonLogK_ofQ` and B-S5e `rdeDynK_ofQ`, now proved.
 
 The semantic route (no pin of `drvsOrcK` against `drvs`): with the oracle `combFamK rootFinderQ`
 (correct by `b1FamK_correct` on `hS`, deciding at every level by `b1AtK_k0log`), the `K₀` side
@@ -49,6 +49,26 @@ section Gen
 variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
 
 attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+
+/-- **Uniqueness of the coefficient RDE's solution at a regular exp step:** for `i ≠ 0`, two
+solutions of `Dy + i·Db·y = g` are equal (else `z = y − y'` gives `i·Db = D(z⁻¹)/z⁻¹`, and `Db`
+would be a radical's log-derivative, `not_radical_of_regular_expK`). -/
+theorem rde_unique_of_regular_exp {n : ℕ} (T : TowerK K₀ n) (b : LvlK K₀ n)
+    (hreg : IsRegularTowerK (T.snoc (.exp b))) (i : ℤ) (hi : i ≠ 0) (g y y' : LvlK K₀ n)
+    (hy : T.D y + (i : LvlK K₀ n) * T.D b * y = g)
+    (hy' : T.D y' + (i : LvlK K₀ n) * T.D b * y' = g) : y = y' := by
+  let _ : Differential (LvlK K₀ n) := ⟨T.D⟩
+  by_contra hne
+  have hz : y - y' ≠ 0 := sub_ne_zero.mpr hne
+  have hz' : T.D (y - y') = -((i : LvlK K₀ n) * T.D b * (y - y')) := by
+    rw [map_sub, mul_sub]
+    linear_combination hy - hy'
+  apply K1.not_radical_of_regular_expK T b hreg
+  refine ⟨i, (y - y')⁻¹, hi, inv_ne_zero hz, ?_⟩
+  rw [Risch.Exp.OracleSpec.logDeriv_inv']
+  unfold Differential.logDeriv
+  change _ = -(T.D (y - y') / (y - y'))
+  rw [hz', neg_div, neg_neg, mul_div_assoc, div_self hz, mul_one]
 
 /-- A `sol` of the drivers' LimitedIntegrate over `K₀` solves (`K1.drvsK_li_sol` at `drvsOrcK`). -/
 theorem drvsOrcK_li_sol (orc : ElemOracleFamK K₀) {n : ℕ} (T : TowerK K₀ n)
@@ -140,6 +160,60 @@ theorem liNonLogK_ofQ
         rw [← emb_D, hc0', map_zero]
       · show emb C n lc = MD C T (emb C n b) + emb C n c * emb C n w
         rw [← emb_D, he', map_add, map_mul]
+
+/-- **B-S5e (amended: decision 2, with `ℚ`'s finder; review M-2, against today's drivers with B1
+alone, `drvs b1Fam`; review L-2, the exp step `T.snoc (.exp b)` regular, as the call).** Text and body in E1b-i; its proof needs K1
+over `K₀` at `ℚ` (`rdeDynK` decides where today's does) and lands in E1b-ii (Q-E1b-2). -/
+theorem rdeDynK_ofQ
+    (hS : ∀ orc : ElemOracleFamK ℚ, OracleCorrectAllK orc →
+      (RunParamsE.dynOrc rootFinderQ orc).SoundE.{0} checkTowerS)
+    {n : ℕ} (T : Tower n) (b g : Lvl n) (hreg : IsRegularTower (T.snoc (.exp b)))
+    (i : ℤ) (hi : i ≠ 0) :
+    (∀ y, Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.b1Fam T).param ((i : Lvl n) * T.D b) g =
+        .sol y → rdeDynK (K₀ := ℚ) rootFinderQ T b ((i : Lvl n) * T.D b) g = .sol y) ∧
+    (Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.b1Fam T).param ((i : Lvl n) * T.D b) g =
+        .no → rdeDynK (K₀ := ℚ) rootFinderQ T b ((i : Lvl n) * T.D b) g = .no) := by
+  have hregK : IsRegularTowerK (T.snoc (.exp b)) := (isRegularTowerK_rat_iff _).mpr hreg
+  have hregT : IsRegularTower T := hreg.of_snoc
+  have hc : OracleCorrectAllK (combFamK rootFinderQ) := b1FamK_correct rootFinderQ hS
+  have hdec : ∀ j, DecidesBelowK (combFamK rootFinderQ) j := fun _ _ _ T' hreg' b α hα =>
+    b1AtK_k0log rootFinderQ rootFinderQ_complete hS T' hreg' b α hα
+  -- the `K₀` side: never `err`, and a `sol` solves
+  obtain ⟨hne, hsol⟩ := rdeDynOrcK_ok (combFamK rootFinderQ) hc (n + 1) (hdec _)
+    (Nat.lt_succ_self n) T b i g hregK
+  have hsol' : ∀ y, rdeDynK (K₀ := ℚ) rootFinderQ T b ((i : Lvl n) * T.D b) g = .sol y →
+      T.D y + (i : Lvl n) * T.D b * y = g := fun y hy => by
+    have := hsol y hy
+    simp only [rdeCheckK, decide_eq_true_eq] at this
+    exact this
+  -- its `no` holds in every realization (`hS`'s `rdeE_no`)
+  have hKno : rdeDynK (K₀ := ℚ) rootFinderQ T b ((i : Lvl n) * T.D b) g = .no →
+      ¬ ∃ y : Lvl n, T.D y + (i : Lvl n) * T.D b * y = g := by
+    rintro hn ⟨y, hy⟩
+    obtain ⟨L, _, _, _, ρ, -⟩ := exists_realizationK T hregK.of_snoc (AlgebraicClosure ℚ)
+      (algebraMap ℚ (AlgebraicClosure ℚ))
+    refine (hS _ hc).rdeE_no T b i g hi hregK hn (AlgebraicClosure ℚ) L ρ ⟨ρ.ρ y, ?_⟩
+    rw [← ρ.deriv, ← map_mul, ← map_add, hy]
+  -- today's side, in the model
+  have hsp := Risch.P11b.rdeFromParam_spec T hregT (AlgebraicClosure ℚ) _
+    (Risch.P11b.drvs_spec (AlgebraicClosure ℚ) Risch.B1.b1Fam Risch.B1.b1Fam_correct T hregT).1
+    ((i : Lvl n) * T.D b) g
+  refine ⟨fun y hy => ?_, fun hn => ?_⟩
+  · rw [hy] at hsp
+    rcases hk : rdeDynK (K₀ := ℚ) rootFinderQ T b ((i : Lvl n) * T.D b) g with y' | _ | _
+    · rw [rde_unique_of_regular_exp T b hregK i hi g y' y (hsol' y' hk) hsp]
+    · exact absurd ⟨y, hsp⟩ (hKno hk)
+    · exact absurd hk hne
+  · rw [hn] at hsp
+    rcases hk : rdeDynK (K₀ := ℚ) rootFinderQ T b ((i : Lvl n) * T.D b) g with y' | _ | _
+    · exfalso
+      have hy' := hsol' y' hk
+      let C := AlgebraicClosure ℚ
+      refine hsp ⟨emb C n y', ?_⟩
+      show MD C T (emb C n y') + emb C n ((i : Lvl n) * T.D b) * emb C n y' = emb C n g
+      rw [← emb_D, ← map_mul, ← map_add, hy']
+    · rfl
+    · exact absurd hk hne
 
 end Risch.S2b.E1b
 

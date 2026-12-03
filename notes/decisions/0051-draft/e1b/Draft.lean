@@ -137,19 +137,7 @@ attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
 
 -- B-S5d `liNonLogK_ofQ`: moved verbatim to `Risch/S2b/K1/OfQKind.lean`, proved (E1b-ii′).
 
-/-- **B-S5e (amended: decision 2, with `ℚ`'s finder; review M-2, against today's drivers with B1
-alone, `drvs b1Fam`; review L-2, the exp step `T.snoc (.exp b)` regular, as the call).** Text and body in E1b-i; its proof needs K1
-over `K₀` at `ℚ` (`rdeDynK` decides where today's does) and lands in E1b-ii (Q-E1b-2). -/
-theorem rdeDynK_ofQ
-    (hS : ∀ orc : ElemOracleFamK ℚ, OracleCorrectAllK orc →
-      (RunParamsE.dynOrc rootFinderQ orc).SoundE.{0} checkTowerS)
-    {n : ℕ} (T : Tower n) (b g : Lvl n) (hreg : IsRegularTower (T.snoc (.exp b)))
-    (i : ℤ) (hi : i ≠ 0) :
-    (∀ y, Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.b1Fam T).param ((i : Lvl n) * T.D b) g =
-        .sol y → rdeDynK (K₀ := ℚ) rootFinderQ T b ((i : Lvl n) * T.D b) g = .sol y) ∧
-    (Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.b1Fam T).param ((i : Lvl n) * T.D b) g =
-        .no → rdeDynK (K₀ := ℚ) rootFinderQ T b ((i : Lvl n) * T.D b) g = .no) := by
-  sorry
+-- B-S5e `rdeDynK_ofQ`: moved verbatim to `Risch/S2b/K1/OfQKind.lean`, proved (E1b-ii′).
 
 /-- **`dyn_agree` (restated, review M-3): for every finder**, `dyn` agrees with ADR 0044's `PD` on
 log towers (on a log tower `liDyn F` is `limitedIntegrateXK`). -/
