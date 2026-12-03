@@ -774,3 +774,5 @@ entry.
   when any module in `Scripts.RouteCheck`'s closure changed. Or accept the cost of running it on every
   gate (about 10 min).
 - **Found by:** the daily full run, 2026-12-03; recorded at the lead's request, 2026-12-03.
+
+  Signed off by the lead (2026-12-03), conditional on the checks below, which passed. `CI_LOCAL_ROUTECHECK=always scripts/ci_local.sh 9ecdadeb` passed with routecheck run and passing, record `notes/ci-runs/9ecdadeb…md`. The four CI self-tests passed (`test_ci_local.sh`, including the new cases `routecheck-run-risch`, `-manifest`, `-lakefile` and `routecheck-skip-nearby`; `test_docs_only.sh`; `test_gate_merge.sh`; `test_preflight.sh`).
