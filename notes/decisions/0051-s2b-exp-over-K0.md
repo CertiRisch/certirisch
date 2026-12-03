@@ -4732,3 +4732,28 @@ No stop condition was hit.
 - The draft compiles; 10/10 negative controls fail.
 - Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
 - No pre-existing file was edited apart from imports.
+
+### E2-d1 build note (2026-12-03): done under the trigger
+
+**Raw count:** **1,057** lines added and 45 deleted. The checkpoint was ~760, with a projection there of about 1,050; the trigger was 1,280. Commits `46b3f655`, `89ae3003`, `2501f303`, `980623de`, `88b2e815` (sub-agent), merged into `s2b-e2`; the build is green.
+
+**Results** (`Risch/S2b/E2/{BaseK,LogDeriv3K,PrimLevelK,LiRdeK}.lean`):
+- `belowBaseK_spec`;
+- `logDeriv3K_spec`, `ldSpecK_logDeriv3K`;
+- `paramPrimXK_spec`: the log level's `param` satisfies `BelowSpecK`;
+- `liFromParamK_spec`, `liSpecK_of_below`, `rdeFromParamK_spec`.
+
+These instantiate at `drvsOrcK`'s actual readers (checked by a scratch probe).
+
+**In place:** `baseParamX_spans` and its helpers in `Risch/P11b/Spec/BaseLevel.lean` are generic in `K₀`. The ℚ statements keep their source text and are now one-line instances.
+- Their elaborated types now pass `K₀ := ℚ` to the helpers.
+- None of them is pinned. The pinned `belowBase_spec` is untouched, and `Test/P11bStatements.lean` compiles.
+
+**One change in reasoning, as the scoping anticipated:** in `intLimFromK_correct`, `c` is determined by uniqueness. A model solution forces `embK c = m`, else `η₀` would be a derivative (`MOK_log_not_deriv`). Only `ToRatLawful`'s two laws are used, and no constant in `K₀ ∖ ℚ` is assumed to read as a rational.
+
+**Stop conditions:** none hit.
+
+**Checks:**
+- Statement checks ADR 0039, 0059, S2b, 0007 and P11b compile, and the four scripted negative controls pass.
+- The draft compiles; 10/10 negative controls fail.
+- Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
