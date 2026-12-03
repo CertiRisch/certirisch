@@ -301,6 +301,19 @@ import Risch.AlgC.M3.FibreInf3
 import Risch.AlgC.M3.FibreInf3Arith
 import Risch.AlgC.M3.FibreInf3Place
 import Risch.AlgC.M3.FibreInf3Proof
+import Risch.AlgC.M3.CharpolyU3
+import Risch.AlgC.M3.InfDefs
+import Risch.AlgC.M3.K1Texts3
+import Risch.AlgC.M3.PlaceInf3
+import Risch.AlgC.M3.RInfSpec3
+import Risch.AlgC.M3.ResInf3
+import Risch.AlgC.M3.ResInfAt3
+import Risch.AlgC.M3.ResInfEm3
+import Risch.AlgC.M3.ResInfQ
+import Risch.AlgC.M3.ResInfSer
+import Risch.AlgC.M3.ResRational3
+import Risch.AlgC.M3.ResRoot3
+import Risch.AlgC.M3.ResZero3
 -- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
 -- declarations (the reuse list below); not `import Risch`.
 
@@ -317,6 +330,8 @@ classification has not seen: T8, stop for the lead. A listed theorem no longer f
 list stays exact). Auto-generated names (`_proof_N`, `_simp_N`, `eq_N`, `congr_simp`, `mk.inj`,
 `mk.injEq`, `mk.sizeOf_spec`) are accepted when the declaration they belong to is a definition or
 structure (its equation or constructor lemmas), or a listed theorem (its proof's auxiliary lemmas).
+A listed theorem whose only map binders are in its auto-generated lemmas counts as found (amendment,
+lead 2026-12-03, ADR 0060 S3).
 
 **Reuse scan.** The ℚ declarations K0-3 reuses unchanged (steps 1–4; build notes) must not mention
 `Rat`, a `Risch.GC` declaration outside `Risch.GC.K`, or a `Risch.G5` declaration whose name ends
@@ -363,6 +378,24 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
+  -- ADR 0060 S3 (Risch/AlgC/M3/; PROPOSED, for the lead's sign-off with the gate): G (a realization's
+  -- [Algebra Ck L] only, as S1+S1b's rows; resZero3_iff, resRational3_iff's directions as _fwd/_bwd, whose realization is explicit)
+  (`Risch.AlgC.AlgReal.deg3, "G"),
+  (`Risch.AlgC.M3.exists_dplace_inf3, "G"),
+  (`Risch.AlgC.M3.infV_facts, "G"),
+  (`Risch.AlgC.M3.rInf_spec, "G"),
+  (`Risch.AlgC.M3.res_g0_inf_rat, "G"),
+  (`Risch.AlgC.M3.res_g0_zero3, "G"),
+  (`Risch.AlgC.M3.res_inf_em, "G"),
+  (`Risch.AlgC.M3.res_inf_eq, "G"),
+  (`Risch.AlgC.M3.res_inf_y3, "G"),
+  (`Risch.AlgC.M3.res_root3, "G"),
+  (`Risch.AlgC.M3.resRational3_iff_bwd, "G"),
+  (`Risch.AlgC.M3.resRational3_iff_fwd, "G"),
+  (`Risch.AlgC.M3.resZero3_iff_bwd, "G"),
+  (`Risch.AlgC.M3.resZero3_iff_fwd, "G"),
+  (`Risch.AlgC.M3.y_pow3, "G"),
+  (`Risch.AlgC.M3.φ_vx, "G"),
   -- ADR 0060 S1+S1b (Risch/AlgC/M3/; PROPOSED, for the lead's sign-off with the gate): G (a realization's
   -- [Algebra Ck L], or the Algebra instances a realization lemma states to exist, as M2's exists_algReal,
   -- taylorDetR_normal, Realiz.exists_realization), σ (an embedding NF P →+* ℚ_p: existential by Realizes in
@@ -1334,6 +1367,10 @@ elab "#k03_binder_scan" : command => do
         | some _ => true
         | none => false
       if !ok then unlisted := unlisted.push n
+      -- amendment (lead, 2026-12-03; ADR 0060 S3): a listed theorem carries its class to its
+      -- auto-generated lemmas, and counts as found when only they bind the map (e.g. `omega`'s
+      -- `_proof_` lemmas over a realization in `resZero3_iff`'s proof)
+      if ok && exp.contains r then found := found.insert r
     | none =>
       if exp.contains n then found := found.insert n else unlisted := unlisted.push n
   let missing := expectedBinders.filter (fun (n, _) => !found.contains n) |>.map (·.1)

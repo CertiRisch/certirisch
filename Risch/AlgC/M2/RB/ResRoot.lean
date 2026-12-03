@@ -23,14 +23,13 @@ local notation "tp" => CPolynomial.toPoly
 local notation "mC" => Polynomial.map (algebraMap ℚ Ck)
 
 /-- A point value `G(α, β)/D′(α)` over a root of `D` is a root of `resPoly (upper J)`. -/
-lemma cval_resPoly_pt {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) {T : PQ}
-    (hT : superF J.C = some T) {α β : Ck} (hα : α ∈ (mC (tp (hermOf J.C (gOf J)).r.d)).roots)
+lemma cval_resPoly_pt_of {J : AlgInput} {T : PQ} (hT : superF J.C = some T) (hsq : Squarefree (tp T))
+    (hd1 : 1 ≤ T.natDegree) [Fact (Irreducible J.C.toPolyK)] (hd : J.den ≠ 0) {α β : Ck} (hα : α ∈ (mC (tp (hermOf J.C (gOf J)).r.d)).roots)
     (hβ : β ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval α) : Ck[X]).roots)) :
     cval (gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β /
       (mC (tp (hermOf J.C (gOf J)).r.d)).derivative.eval α) (resPoly (upper J)) = 0 := by
-  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
-  obtain ⟨T', hTT, hn2, -⟩ := infData_facts hS
-  have hh := checkHerm_hermOf J.C hS (gOf J) hd
+  have hn2 : 2 ≤ J.C.n := two_le_n_of_superF hT
+  have hh := checkHerm_hermOf_of hT hsq hd1 (gOf J) hd
   obtain ⟨-, hcop⟩ := herm_sound hh
   have hDs : (mC (tp (hermOf J.C (gOf J)).r.d)).Separable :=
     Polynomial.Separable.map (show (tp (hermOf J.C (gOf J)).r.d).Separable from hcop)
@@ -55,6 +54,18 @@ lemma cval_resPoly_pt {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0
   · simp only [Function.comp, eval_sub, eval_C, eval_mul, eval_X]
     field_simp
     ring
+
+/-- A point value `G(α, β)/D′(α)` over a root of `D` is a root of `resPoly (upper J)`. -/
+lemma cval_resPoly_pt {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) {T : PQ}
+    (hT : superF J.C = some T) {α β : Ck} (hα : α ∈ (mC (tp (hermOf J.C (gOf J)).r.d)).roots)
+    (hβ : β ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval α) : Ck[X]).roots)) :
+    cval (gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β /
+      (mC (tp (hermOf J.C (gOf J)).r.d)).derivative.eval α) (resPoly (upper J)) = 0 := by
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  obtain ⟨T', hT', hsq⟩ := squarefree_of_superM1 hS
+  obtain ⟨T'', hT'', -, hd2, -⟩ := infData_facts hS
+  rw [hT] at hT' hT''; obtain rfl := Option.some.inj hT'; obtain rfl := Option.some.inj hT''
+  exact cval_resPoly_pt_of hT hsq (by omega) hd hα hβ
 
 /-- M2-S21′, in the section variables' binder order (`res_root` below has the signed one). -/
 theorem res_root_aux {inp : AlgInput} (hS : S2 inp) (hlen : inp.num.length ≤ inp.C.n)

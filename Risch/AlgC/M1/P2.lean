@@ -281,11 +281,9 @@ lemma toPoly_pshift_zero (U : PQ) : tp (pshift U 0) = tp U := by
 
 end C01
 
-/-- **M1-S4c (the structure constants pass (c0) and (c1)).** -/
-theorem checkC01_mcPow (C : Curve) (h : superM1 C = true) :
+/-- **M1-S4c, from its inputs** (ADR 0060 S3: generalized in place; `superM1` gave only these). -/
+theorem checkC01_mcPow_of {C : Curve} {T : PQ} (hT : superF C = some T) [Fact (Irreducible C.toPolyK)] :
     checkC01 C (powB C.n) (mcPow C) = true := by
-  obtain ⟨T, hT, -⟩ := squarefree_of_superM1 h
-  haveI : Fact (Irreducible C.toPolyK) := ⟨irreducible_of_checkEis' C _ (checkEis_eisOf C h)⟩
   have hV : C.Valid = true := by
     have hT' := hT
     unfold superF at hT'
@@ -354,6 +352,13 @@ theorem checkC01_mcPow (C : Curve) (h : superM1 C = true) :
       rw [← pow_add, show i + j = C.n + (i + j - C.n) by omega, pow_add, Nat.add_sub_cancel_left]
 
 
+
+/-- **M1-S4c (the structure constants pass (c0) and (c1)).** -/
+theorem checkC01_mcPow (C : Curve) (h : superM1 C = true) :
+    checkC01 C (powB C.n) (mcPow C) = true := by
+  obtain ⟨T, hT, -⟩ := squarefree_of_superM1 h
+  haveI : Fact (Irreducible C.toPolyK) := ⟨irreducible_of_checkEis' C _ (checkEis_eisOf C h)⟩
+  exact checkC01_mcPow_of hT
 lemma recip_zero (k : ℕ) : recip (0 : PQ) k = 0 := by
   apply CPolynomial.toPoly_injective
   rw [toPoly_recip, CPolynomial.toPoly_zero]
