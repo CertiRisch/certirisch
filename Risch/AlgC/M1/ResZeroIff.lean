@@ -173,14 +173,13 @@ lemma resPolyQ_iff {J : AlgInput} (hd : J.den ≠ 0) :
     exact rt_isMono_iff (algebraMap ℚ Ck) _ _ (hdeg h0) (separable_map_of_squarefree hsq)
 
 /-- **`resPoly` decided:** a monomial iff `G` vanishes at every point over the roots of `D`. -/
-lemma resPoly_iff {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) {T : PQ}
-    (hT : superF J.C = some T) :
+lemma resPoly_iff_of {J : AlgInput} {T : PQ} (hT : superF J.C = some T) (hsq : Squarefree (tp T))
+    (hd1 : 1 ≤ T.natDegree) [Fact (Irreducible J.C.toPolyK)] (hd : J.den ≠ 0) :
     isMonoZ (resPoly (upper J)) = true ↔ ∀ α ∈ (mC (tp (hermOf J.C (gOf J)).r.d)).roots,
       ∀ β ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval α) : Ck[X]).roots),
         gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β = 0 := by
-  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
-  obtain ⟨T', hTT, hn2, -⟩ := infData_facts hS
-  have hh := checkHerm_hermOf J.C hS (gOf J) hd
+  have hn2 : 2 ≤ J.C.n := two_le_n_of_superF hT
+  have hh := checkHerm_hermOf_of hT hsq hd1 (gOf J) hd
   obtain ⟨-, hcop⟩ := herm_sound hh
   have hrd : tp (hermOf J.C (gOf J)).r.d ≠ 0 := by
     simp only [checkHerm, Bool.and_eq_true, bne_iff_ne, ne_eq] at hh
@@ -189,6 +188,19 @@ lemma resPoly_iff {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) {T
     simp only [resPoly, show (upper J).C = J.C from rfl, hT, gOf_upper]
   rw [hres, isMonoZ_iff, toPoly_rPoly _ (by omega)]
   exact rMath_isMono_iff (algebraMap ℚ Ck) J.C.n (by omega) _ _ _ hrd (Polynomial.Separable.map (show (tp (hermOf J.C (gOf J)).r.d).Separable from hcop))
+
+/-- **`resPoly` decided:** a monomial iff `G` vanishes at every point over the roots of `D`. -/
+lemma resPoly_iff {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) {T : PQ}
+    (hT : superF J.C = some T) :
+    isMonoZ (resPoly (upper J)) = true ↔ ∀ α ∈ (mC (tp (hermOf J.C (gOf J)).r.d)).roots,
+      ∀ β ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval α) : Ck[X]).roots),
+        gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β = 0 := by
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  obtain ⟨T₀, hT₀, hsq₀⟩ := squarefree_of_superM1 hS
+  obtain ⟨T₁, hT₁, -, hd₂, -⟩ := infData_facts hS
+  rw [hT₀] at hT₁; obtain rfl := Option.some.inj hT₁
+  rw [hT] at hT₀; obtain rfl := Option.some.inj hT₀
+  exact resPoly_iff_of hT hsq₀ (by omega) hd
 
 lemma DPlace.res_fin_rat_of {inp : AlgInput} (R : AlgReal inp Ck L)
     (hdeg : Module.finrank (IntermediateField.adjoin Ck {R.x}) L = inp.C.n) [Fact (Irreducible (gin inp).C.toPolyK)]
