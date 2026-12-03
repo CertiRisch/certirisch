@@ -4716,3 +4716,19 @@ No stop condition was hit.
 1. **`scripts/gen_s2b_statements.py`** pins N4 in signed text, read from `SignedE2.lean`, in namespace `Risch.S2b` (`type_of%` `rfl`, `#same_binders`). The regenerated file only adds lines, apart from one header comment.
 2. **`scripts/test_s2b_statements.py`** gains 3 perturbations: N4 without the reader law; N4 without the split witnesses; N4 at `1` instead of `0`. **Run:** "passed (2 positive, 84 negative controls)".
 3. **`notes/lemma-map.md`:** row RISCH-0051-11.
+
+### E2-b build note (2026-12-03): done under the trigger
+
+**Raw count:** **513** new lines (Descent 366, OracleMK 145, imports 2). The checkpoint was ~350 and the trigger 600; the projection at the checkpoint stayed under 600. Commits `de863aac`, `8a2dda29` (sub-agent). Merged into `s2b-e2`, with a `Risch.lean` import conflict resolved by keeping both sides; the build is green (5,504 jobs).
+
+**Results:**
+- **Descent over `K₀`** (`Risch/S2b/E2/Descent.lean`): `RepK`/`InRK` and helpers, `inR_of_solK`, `sum_functional_eq_zeroK` (a κ-semilinear functional, a `K₀`-basis through `linearIndependent_constantsK`), `homog_descentK`, and the key `isExpLogDerivElt_embK_iff`: on a regular tower, the question holds in the level iff it holds in the model.
+- **OracleM over `K₀`** (`Risch/S2b/E2/OracleMK.lean`): `answer_caseK`, `answer_mK`, `sdStageK_m`, `bdStageK_m`, and `not_radical_of_regular_expK'`, a variant free of the `ToRat`/`FastResultant` section binders.
+
+**Stop conditions:** regularity alone suffices for the descent, no pin is used, and no `no` relies on rational reading (the oracle's `no` reaches the model through linear disjointness over `K₀`).
+
+**Checks:**
+- Statement checks ADR 0039, 0059, S2b and 0007 compile, and their negative controls pass.
+- The draft compiles; 10/10 negative controls fail.
+- Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
+- No pre-existing file was edited apart from imports.
