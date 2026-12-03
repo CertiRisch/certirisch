@@ -1,3 +1,5 @@
+import Risch.S2b.DynK
+import Risch.S2b.K1.Joint
 import Risch.S2b.K1.Total
 import Risch.S2b.K1.B1Correct
 import Risch.S2b.K1.Drv
@@ -932,7 +934,9 @@ signed draft), and the theorems E1b-K-S1 `drvsK_k0log`, E1b-S2 `b1TargetK_some`,
 E1b-S1 `b1TargetK_none`, E1b-S5 `nthRootCK_complete`, E1b-S6 `b1CoreK_correct`, E1b-S7 `b1FamK_correct`
 (`notes/decisions/0051-draft/e1b/SignedK2.lean`); stage E1b-T2's `DecidesBelowK` (pinned from the
 repository), E1b-T-S1 `drvsK_total_k0`, E1b-T-S2 `runXE_dynOrc_int_or_no`
-(`notes/decisions/0051-draft/e1b/SignedT2.lean`). -/
+(`notes/decisions/0051-draft/e1b/SignedT2.lean`); stage E1b-T3's amended B-D8a/b/d and B-D8
+(`liNonLogK`, `liDyn`, `rdeDynK`, `RunParamsE.dyn`, pinned from the repository), E1b-K-S2 `b1AtK_k0log`,
+B-S7 `RunParamsE.dyn_total` and `dyn_total_FQ` (`notes/decisions/0051-draft/e1b/SignedT3.lean`). -/
 
 section D_IsK₀LogForm_C
 variable {K₀ : Type*} [Field K₀] {k : Type*} [Field k] [Differential k]
@@ -1242,6 +1246,49 @@ def DecidesBelowK_C (orc : ElemOracleFamK K₀) (j : ℕ) : Prop :=
 example : @S2bStatements.DecidesBelowK_C = @Risch.S2b.E1b.DecidesBelowK := rfl
 end D_DecidesBelowK_C
 
+section D_liNonLogK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def liNonLogK_C (F : RootFinder K₀) {n : ℕ} (T : TowerK K₀ n) (lc w : LvlK K₀ n) : LIAnswer (LvlK K₀ n) :=
+  liNonLogOrcK (ExpOps.span K₀ K₀ (RingHom.id K₀)) (fun n => ExpOps.span K₀ (LvlK K₀ n) (LvlK.cst n))
+    (fun T lc w => limitedIntegrateXK T lc w) (combFamK F) T lc w
+example : @S2bStatements.liNonLogK_C = @Risch.S2b.E1b.liNonLogK := rfl
+end D_liNonLogK_C
+
+section D_liDyn_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def liDyn_C (F : RootFinder K₀) {n : ℕ} (T : TowerK K₀ n) (lc w : LvlK K₀ n) : LIAnswer (LvlK K₀ n) :=
+  if Risch.PF.logTowerB T then limitedIntegrateXK T lc w else liNonLogK F T lc w
+example : @S2bStatements.liDyn_C = @Risch.S2b.E1b.liDyn := rfl
+end D_liDyn_C
+
+section D_rdeDynK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def rdeDynK_C (F : RootFinder K₀) {n : ℕ} (T : TowerK K₀ n) (b fc g : LvlK K₀ n) : RdeAnsK (LvlK K₀ n) :=
+  rdeDynOrcK (combFamK F) T b fc g
+example : @S2bStatements.rdeDynK_C = @Risch.S2b.E1b.rdeDynK := rfl
+end D_rdeDynK_C
+
+section D_RunParamsE_dyn_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def RunParamsE_dyn_C (F : RootFinder K₀) : RunParamsE K₀ where
+  stage0 := (Risch.PF.PD : RunParamsK K₀).stage0
+  stage := (Risch.PF.PD : RunParamsK K₀).stage
+  LI := liDyn F
+  stageE T b f :=
+    letI : Differential (LvlK K₀ _) := ⟨T.D⟩
+    expLogStageK (LvlK.cst _) (FactorProducer.dyn K₀ (LvlK K₀ _)) (T.D b) f
+  rdeE T b fc g := rdeDynK F T b fc g
+example : @S2bStatements.RunParamsE_dyn_C = @Risch.S2b.E1b.RunParamsE.dyn := rfl
+end D_RunParamsE_dyn_C
+
 section T_drvsK_k0log
 open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
 variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
@@ -1377,5 +1424,50 @@ theorem runXE_dynOrc_int_or_no (F : RootFinder K₀) (orc : ElemOracleFamK K₀)
 example : type_of% @S2bStatements.runXE_dynOrc_int_or_no = type_of% @_root_.Risch.S2b.E1b.runXE_dynOrc_int_or_no := rfl
 #same_binders S2bStatements.runXE_dynOrc_int_or_no Risch.S2b.E1b.runXE_dynOrc_int_or_no
 end T_runXE_dynOrc_int_or_no
+
+section T_b1AtK_k0log
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+theorem b1AtK_k0log (F : RootFinder K₀) (hF : F.Complete)
+    (hS : ∀ orc : ElemOracleFamK K₀, OracleCorrectAllK orc →
+      (RunParamsE.dynOrc F orc).SoundE.{0} checkTowerS) {j : ℕ} (T : TowerK K₀ j)
+    (hreg : IsRegularTowerK T) (b α : LvlK K₀ j)
+    (hα : letI : Differential (LvlK K₀ j) := ⟨T.D⟩; IsK₀LogForm (LvlK.cst j) α) :
+    b1FamK F T (T.D b) α ≠ .undecided :=
+  by
+  first | (apply _root_.Risch.S2b.E1b.b1AtK_k0log <;> assumption) | exact _root_.Risch.S2b.E1b.b1AtK_k0log
+example : type_of% @S2bStatements.b1AtK_k0log = type_of% @_root_.Risch.S2b.E1b.b1AtK_k0log := rfl
+#same_binders S2bStatements.b1AtK_k0log Risch.S2b.E1b.b1AtK_k0log
+end T_b1AtK_k0log
+
+section T_RunParamsE_dyn_total
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+theorem RunParamsE.dyn_total (F : RootFinder K₀) (hF : F.Complete)
+    (hS : ∀ orc : ElemOracleFamK K₀, OracleCorrectAllK orc →
+      (RunParamsE.dynOrc F orc).SoundE.{0} checkTowerS) :
+    (RunParamsE.dyn F).TotalE checkTowerS :=
+  by
+  first | (apply _root_.Risch.S2b.E1b.RunParamsE.dyn_total <;> assumption) | exact _root_.Risch.S2b.E1b.RunParamsE.dyn_total
+example : type_of% @S2bStatements.RunParamsE.dyn_total = type_of% @_root_.Risch.S2b.E1b.RunParamsE.dyn_total := rfl
+#same_binders S2bStatements.RunParamsE.dyn_total Risch.S2b.E1b.RunParamsE.dyn_total
+end T_RunParamsE_dyn_total
+
+section T_RunParamsE_dyn_total_FQ
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+theorem RunParamsE.dyn_total_FQ {k : ℕ} (rep : Risch.TB.FQRep)
+    (hrep : RepLawful rep)
+    (hS : ∀ orc : ElemOracleFamK (Risch.FF.FQ k), OracleCorrectAllK orc →
+      (RunParamsE.dynOrc (rootFinderFQ rep) orc).SoundE.{0} checkTowerS) :
+    (RunParamsE.dyn (rootFinderFQ (k := k) rep)).TotalE checkTowerS :=
+  by
+  first | (apply _root_.Risch.S2b.E1b.RunParamsE.dyn_total_FQ <;> assumption) | exact _root_.Risch.S2b.E1b.RunParamsE.dyn_total_FQ
+example : type_of% @S2bStatements.RunParamsE.dyn_total_FQ = type_of% @_root_.Risch.S2b.E1b.RunParamsE.dyn_total_FQ := rfl
+#same_binders S2bStatements.RunParamsE.dyn_total_FQ Risch.S2b.E1b.RunParamsE.dyn_total_FQ
+end T_RunParamsE_dyn_total_FQ
 
 end S2bStatements

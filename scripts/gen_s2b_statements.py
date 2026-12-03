@@ -28,9 +28,11 @@ SK2 = W + "/notes/decisions/0051-draft/e1b/SignedK2.lean"  # stage S2b-E1b-K2 (t
 sk2 = open(SK2).read()
 SKT2 = W + "/notes/decisions/0051-draft/e1b/SignedT2.lean"  # stage S2b-E1b-T2 (the lead, 2026-12-02)
 skt2 = open(SKT2).read()
+SKT3 = W + "/notes/decisions/0051-draft/e1b/SignedT3.lean"  # stage S2b-E1b-T3 (the lead, 2026-12-02)
+skt3 = open(SKT3).read()
 for f, path in [("B1K", "Risch/S2b/B1K.lean"), ("K1Spec", "Risch/S2b/K1/Spec.lean"),
                 ("K1Drv", "Risch/S2b/K1/Drv.lean"), ("QLogBasic", "Risch/QLog/Basic.lean"),
-                ("K1Total", "Risch/S2b/K1/Total.lean")]:
+                ("K1Total", "Risch/S2b/K1/Total.lean"), ("DynK", "Risch/S2b/DynK.lean")]:
     src[f] = open(f"{W}/{path}").read()
 a55 = open(W + "/Test/Adr55Statements.lean").read()
 
@@ -133,7 +135,9 @@ PROOF = {"NoPosIntRootEvK.sound": "_root_.Risch.S2b.NoPosIntRootEvK.sound ι e h
                                 "hη hηr m m' r r' hA hA' hB hB'"}
 orig = lambda n: n.replace("_root_.", "") if n.startswith("_root_.") else "Risch.S2b." + n
 
-out = ['''import Risch.S2b.K1.Total
+out = ['''import Risch.S2b.DynK
+import Risch.S2b.K1.Joint
+import Risch.S2b.K1.Total
 import Risch.S2b.K1.B1Correct
 import Risch.S2b.K1.Drv
 import Risch.S2b.K1.Target
@@ -265,7 +269,9 @@ signed draft), and the theorems E1b-K-S1 `drvsK_k0log`, E1b-S2 `b1TargetK_some`,
 E1b-S1 `b1TargetK_none`, E1b-S5 `nthRootCK_complete`, E1b-S6 `b1CoreK_correct`, E1b-S7 `b1FamK_correct`
 (`notes/decisions/0051-draft/e1b/SignedK2.lean`); stage E1b-T2's `DecidesBelowK` (pinned from the
 repository), E1b-T-S1 `drvsK_total_k0`, E1b-T-S2 `runXE_dynOrc_int_or_no`
-(`notes/decisions/0051-draft/e1b/SignedT2.lean`). -/
+(`notes/decisions/0051-draft/e1b/SignedT2.lean`); stage E1b-T3's amended B-D8a/b/d and B-D8
+(`liNonLogK`, `liDyn`, `rdeDynK`, `RunParamsE.dyn`, pinned from the repository), E1b-K-S2 `b1AtK_k0log`,
+B-S7 `RunParamsE.dyn_total` and `dyn_total_FQ` (`notes/decisions/0051-draft/e1b/SignedT3.lean`). -/
 '''
 VE1B = ("open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2\n"
         "variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]\n"
@@ -283,10 +289,13 @@ K1_DEFS = [  # (file, kw, name, copy name, section variables, pin, original name
     ("def", "nthRootCK", "pin"), ("def", "b1CoreK", "rfl"), ("def", "b1AtK", "pin"), ("def", "b1BelowK", "rfl"),
     ("def", "b1FamK", "rfl"), ("def", "combFamK", "rfl")]] + [
     ("K1Drv", "def", "DrvQK", "DrvQK_C", VE1B, "rfl", "Risch.S2b.E1b.DrvQK"),
-    ("K1Total", "def", "DecidesBelowK", "DecidesBelowK_C", VE1B, "rfl", "Risch.S2b.E1b.DecidesBelowK")]
+    ("K1Total", "def", "DecidesBelowK", "DecidesBelowK_C", VE1B, "rfl", "Risch.S2b.E1b.DecidesBelowK")] + [
+    ("DynK", "def", n, n.replace(".", "_") + "_C", VE1B, "rfl", "Risch.S2b.E1b." + n)
+    for n in ["liNonLogK", "liDyn", "rdeDynK", "RunParamsE.dyn"]]
 K1_THMS = ["drvsK_k0log", "nthRootCK_sound", "b1TargetK_some"]
 K2_THMS = ["b1TargetK_none", "nthRootCK_complete", "b1CoreK_correct", "b1FamK_correct"]
 T2_THMS = ["drvsK_total_k0", "runXE_dynOrc_int_or_no"]
+T3_THMS = ["b1AtK_k0log", "RunParamsE.dyn_total", "RunParamsE.dyn_total_FQ"]
 out.append(K1_COMMENT)
 for f, kw, name, cname, vars, pin, o in K1_DEFS:
     b = block(src[f], kw, name)
@@ -300,9 +309,9 @@ for f, kw, name, cname, vars, pin, o in K1_DEFS:
     else:
         p = f"example : @S2bStatements.{cname} = @{o} := rfl"
     out.append(f"\nsection {sec}\n{vline(vars)}{b}\n{p}\nend {sec}\n")
-for name in K1_THMS + K2_THMS + T2_THMS:
-    s = stmt(sk1 if name in K1_THMS else sk2 if name in K2_THMS else skt2, name)
-    sec = f"T_{name}"
+for name in K1_THMS + K2_THMS + T2_THMS + T3_THMS:
+    s = stmt(sk1 if name in K1_THMS else sk2 if name in K2_THMS else skt2 if name in T2_THMS else skt3, name)
+    sec = f"T_{name.replace('.', '_')}"
     pf = f"by\n  first | (apply _root_.Risch.S2b.E1b.{name} <;> assumption) | exact _root_.Risch.S2b.E1b.{name}"
     out.append(f"\nsection {sec}\n{vline(VE1B)}{s} :=\n  {pf}\n"
                f"example : type_of% @S2bStatements.{name} = type_of% @_root_.Risch.S2b.E1b.{name} := rfl\n"

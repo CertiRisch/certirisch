@@ -4395,3 +4395,53 @@ T1 had found the same for `stageE_ok`. The wording is now corrected in both plac
 
    **Run:** "passed (2 positive, 68 negative controls)".
 4. **`notes/lemma-map.md`:** row RISCH-0051-7.
+
+### E1b-T3 build note (2026-12-02): done under the checkpoint
+
+**Raw count:** about **400** new lines (450 added, 47 of them moved signed text). The checkpoint was about 600 and the trigger 1,250. Commits `42926972`, `627b67da`, `5c514368` (sub-agent), on `s2b-e1bt3`.
+
+**Proved in signed text** (diffed against the draft; the moved texts are removed from it):
+- **E1b-K-S2 `b1AtK_k0log`** (`Risch/S2b/K1/Joint.lean`).
+- **B-S7 `RunParamsE.dyn_total`**, and `dyn_total_FQ` with its existing proof (`Risch/S2b/DynK.lean`).
+- The amended definitions `liNonLogK`, `liDyn`, `rdeDynK` and `RunParamsE.dyn` moved verbatim into `DynK.lean`.
+
+**New lemmas (not signed):**
+- `b1TargetK_some_spec`: the unconditional some-spec, from sufficiency.
+- `b1CoreK_ne_undecided`.
+- `k0log_hasElemAny`.
+- `integrateWithK_k0log`: `.int` with no root sums, from T2's run lemma, with `no` excluded by `hS`.
+- `runXE_dynOrc_int_check`: T2's run lemma keeping the check. `runXE_dynOrc_int_or_no` is now derived from it; its text is unchanged.
+
+**How B-S7's `TotalE` fields are proved:**
+
+| field | from |
+|---|---|
+| `stage_ok`, `stage0_ok`, `stageE_ok` | T1 |
+| `LI_ne_fail`, `LI_sol_ok`, `rdeE_ok` | T2's glue, with `combFamK F = b1FamK F`, which is correct by `b1FamK_correct hS` and decides by `b1AtK_k0log` |
+| `check_ne_failed` | `checkTowerS_ne_failed` |
+
+**Checks:**
+- `lake build` green; `check_imports` passes.
+- Statement checks ADR 0039, 0059, S2b and 0007 compile, and their negative controls pass (126, 16, 68, 52).
+- The draft compiles; 9/9 negative controls fail; rows K-1–K-11 and T-1–T-11 still pass.
+- Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
+
+**The run's totality over `K₀` is now proved, conditionally on `hS`**, which E2 discharges once (decision (a)).
+
+### E1b-T3: statement-check additions (for the lead's sign-off; trust base)
+
+1. **`notes/decisions/0051-draft/e1b/SignedT3.lean`** (new): the signed texts of `b1AtK_k0log`, `RunParamsE.dyn_total` and `RunParamsE.dyn_total_FQ`, verbatim from the draft at `9fd5f588` (decision (a)'s amended texts). They are identical to the repository's.
+2. **`scripts/gen_s2b_statements.py`:**
+   - pins `liNonLogK`, `liDyn`, `rdeDynK` and `RunParamsE.dyn` as repository copies (`rfl`). They were checked identical to the signed draft's text.
+   - pins the three theorems in signed text;
+   - imports `Risch.S2b.DynK` and `Risch.S2b.K1.Joint`.
+
+   The regenerated file only adds lines; nothing earlier changed, apart from one header comment.
+3. **`scripts/test_s2b_statements.py`** gains 6 perturbations:
+   - `b1AtK_k0log` without `hF`, and without `hα`;
+   - `dyn_total` without `hS`;
+   - `liNonLogK` and `rdeDynK` with the `undecided` oracle;
+   - `liDyn` always taking the non-log route.
+
+   **Run:** "passed (2 positive, 74 negative controls)".
+4. **`notes/lemma-map.md`:** row RISCH-0051-8.
