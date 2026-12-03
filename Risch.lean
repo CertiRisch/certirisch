@@ -1344,6 +1344,7 @@ import Risch.S2b.B1System
 import Risch.S2b.E2.StageNo
 import Risch.S2b.E2.ModelSpec
 import Risch.S2b.E2.WeakNormN4
+import Risch.S2b.E2.WeakNormModel
 import Risch.Roots.Interface
 import Risch.Roots.OfFactor
 import Risch.Roots.Producer
