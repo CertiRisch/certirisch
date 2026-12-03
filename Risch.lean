@@ -1305,6 +1305,7 @@ import Risch.AlgC.M2.RB.RemReduce
 import Risch.AlgC.M2.RB.SupportNKMono
 import Risch.AlgC.M3.Scope
 import Risch.AlgC.M3.Norm
+import Risch.AlgC.M3.Real
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
 import Risch.S2b.Run
