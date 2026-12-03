@@ -87,4 +87,43 @@ lemma orderTop_sub_of_pow {A B : LaurentSeries Ck} (hA : (0 : WithTop ℤ) ≤ A
   rw [← h, HahnSeries.orderTop_mul, orderTop_geom_sum_unit hA hB hAB ha g hg, zero_add] at hN
   exact hN
 
+open Risch.Hyp Risch.Hyp.Laurent in
+/-- `(fᵏ⁺¹)′ = (k + 1)·fᵏ·f′` for every integer `k` (`f ≠ 0`). -/
+lemma ld_zpow_succ {f : LaurentSeries Ck} (hf : f ≠ 0) (k : ℤ) :
+    ld (f ^ (k + 1)) = ((k + 1 : ℤ) : LaurentSeries Ck) * f ^ k * ld f := by
+  induction k using Int.induction_on with
+  | zero => simp
+  | succ i ih =>
+    rw [show (i : ℤ) + 1 + 1 = (i + 1) + 1 by ring, zpow_add_one₀ hf, ld_mul, ih, zpow_add_one₀ hf]
+    push_cast; ring
+  | pred i ih =>
+    -- `ih : (f^{−i+1})′ = (−i+1)·f^{−i}·f′`, and `f^{−i+1} = f^{−i}·f`
+    have hsp : f ^ (-(i : ℤ) + 1) = f ^ (-(i : ℤ)) * f := zpow_add_one₀ hf _
+    rw [hsp, ld_mul] at ih
+    have hm : f ^ (-(i : ℤ)) = f ^ (-(i : ℤ) - 1) * f := by
+      rw [← zpow_add_one₀ hf]; congr 1; ring
+    have key : f * ld (f ^ (-(i : ℤ))) = f * (((-(i : ℤ) : ℤ) : LaurentSeries Ck) * f ^ (-(i : ℤ) - 1) * ld f) := by
+      have : f ^ (-(i : ℤ)) * ld f + f * ld (f ^ (-(i : ℤ))) =
+          ((-(i : ℤ) + 1 : ℤ) : LaurentSeries Ck) * f ^ (-(i : ℤ)) * ld f := ih
+      rw [hm] at this ⊢
+      push_cast at this ⊢
+      linear_combination this
+    rw [show -(i : ℤ) - 1 + 1 = -(i : ℤ) by ring, mul_left_cancel₀ hf key]
+
+open Risch.Hyp Risch.Hyp.Laurent in
+/-- **The residue of `fᵏ·f′`:** `ord f` for `k = −1`, else `0`. -/
+lemma res_zpow_ld {f : LaurentSeries Ck} (hf : f ≠ 0) (k : ℤ) :
+    Laurent.res (f ^ k * ld f) = if k = -1 then (f.order : Ck) else 0 := by
+  split_ifs with hk
+  · rw [hk, zpow_neg_one, ← div_eq_inv_mul, res_logDeriv hf]
+  · have hk1 : ((k + 1 : ℤ) : Ck) ≠ 0 := by exact_mod_cast (show k + 1 ≠ 0 by omega)
+    have h := ld_zpow_succ hf k
+    have : f ^ k * ld f = HahnSeries.C (((k + 1 : ℤ) : Ck))⁻¹ * ld (f ^ (k + 1)) := by
+      rw [h, ← mul_assoc, ← mul_assoc]
+      have : HahnSeries.C (((k + 1 : ℤ) : Ck))⁻¹ * ((k + 1 : ℤ) : LaurentSeries Ck) = 1 := by
+        rw [show ((k + 1 : ℤ) : LaurentSeries Ck) = HahnSeries.C ((k + 1 : ℤ) : Ck) from (map_intCast _ _).symm, ← map_mul,
+          inv_mul_cancel₀ hk1, map_one]
+      rw [this, one_mul]
+    rw [this, res_smul, res_deriv, mul_zero]
+
 end Risch.AlgC.M3
