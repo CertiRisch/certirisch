@@ -1,0 +1,37 @@
+# ADR 0060 v2 (2026-12-02; review H-1, H-2, M-2): every absence check_k_hyps reports, with why the fact is unneeded in the K1 text.
+# (The lead: "every implied-fact absence states why the fact is unneeded, or the text is restated.") v1's entries, which waived these as "the scope change", are replaced.
+# hgcd: D-D1–D-D3 (ADR 0038D) and G5's texts state gcd(n, deg f) = 1 because their point model has ONE point at infinity (main's RedDefs docstrings).
+# Every hgcd text below but two is restated on the K1 reduction model (M3-D28–D32: PtK3, ordK3, OverPl3, …), which has gcd(n, d) points at infinity, so the hypothesis is unneeded;
+# the two exists_reduced(K) texts are not on the point model at all (their entries say why). v3: 28 entries (v2's §9.9 said 29; re-review L-1).
+M3-K1-torsion_iff_red_bK hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-riemann_core hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-nontorsion_red hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-linEqK_redDiv hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-nontorsion_redσ hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-linEqK_redDivσ hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-ordK_bridge_finσ hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-ordK_bridgeσ hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-overPl_uniqueσ hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-redDiv_deg_of hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-ordK_bridge_infσ hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-red_principalσ hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-eq_dA_of_linEqσ hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-exists_reducedK hgcd   not on the point model: the text is stated on Divisor C / Place C and IsReducedAlong over FF C, and reduced representatives (Hess reduction, Riemann-Roch) exist on any curve, so its conclusion does not depend on the number of points at infinity and gcd = 1 is unneeded (v3, re-review L-1: v2 said restated on PtK3, which the text does not mention)
+M3-K1-ordK_bridge hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-overPl_unique hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-red_principal hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-eq_dA_of_linEq hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-redDiv_frob_of hgcd   restated on the K1 model (PtK3: gcd(n, d) points at infinity; ordK3 by the expansion at each); the one-point model's gcd = 1 is unneeded
+M3-K1-exists_reduced hgcd   not on the point model: the text is stated on Divisor C / Place C and IsReducedAlong over FF C, and reduced representatives (Hess reduction, Riemann-Roch) exist on any curve, so its conclusion does not depend on the number of points at infinity and gcd = 1 is unneeded (v3, re-review L-1: v2 said restated on PtK3, which the text does not mention)
+M3-K1-redDiv_deg_of σ₀   label collision: Risch.G5.redDiv_deg_of3 (ℚ) was compared with Risch.G5.K.redDiv_deg_of's σ₀; the K text Risch.G5.K.redDiv_deg_of3 keeps σ₀ (Appendix A); each pair differs only by hgcd (checked by hand)
+# M3-S7 (inf_wdegK at every place at infinity):
+M3-S7 hgcd   with one place at infinity (gcd = 1) the bound at w is the bound everywhere; M3-S7 assumes the bound at EVERY InfPlace (hval ∀ w), and the σ-trace (§3.4, with M3-S7b's base change) gives the coordinates' bound from it: gcd = 1 is unneeded
+M3-S7 w      the single place w is replaced by ∀ w : InfPlace C in hval (a stronger hypothesis than inf_wdegK's at the one place it had)
+# implied:inScope5. superM1's inScope5 carries (i) gcd(n, deg f) = 1 and (ii) supGenus n d ≥ 1. In each text below:
+# (i) is unneeded: the text reads the K1 bodies (H-1: primeOKB3/primeOKA3/primeOKRB(A)3/taylorInv3/basePt3, sized by kumGenus = the genus at every gcd) and, where it reads the reduction, the K1 model (H-2);
+# (ii) is carried by kumSqf's conjunct `1 ≤ kumGenus C.n (deg T)` (M3-D2), which the text takes as h : kumSqf C = true.
+M3-K1-primeOfB_spec implied:inScope5   (i) the text reads primeOfB3/primeOKB3/basePt3 (kumGenus-sized), so gcd = 1 is unneeded; (ii) genus ≥ 1 is kumSqf's conjunct
+M3-K1-torsion_iff_red_b implied:inScope5   (i) the text reads basePt3, taylorM … kumGenus, and the K1 model (kumGenus-sized), so gcd = 1 is unneeded; (ii) genus ≥ 1 is kumSqf's conjunct
+M3-K1-exists_goodRed5_a implied:inScope5   (i) the text reads nonWeierA3 (kumGenus-sized), so gcd = 1 is unneeded; (ii) genus ≥ 1 is kumSqf's conjunct
+M3-K1-exists_primeOKRB implied:inScope5   (i) the text reads primeOKRB3 (kumGenus-sized), so gcd = 1 is unneeded; (ii) genus ≥ 1 is kumSqf's conjunct
+M3-K1-exists_primeOKRBA implied:inScope5   (i) the text reads primeOKRBA3/nonWeierA3 (kumGenus-sized), so gcd = 1 is unneeded; (ii) genus ≥ 1 is kumSqf's conjunct
