@@ -340,15 +340,14 @@ lemma mget_derivOf {C : Curve} {T : PQ} (hT : superF C = some T) (i k : ℕ) (hi
 lemma derivOf_E {C : Curve} {T : PQ} (hT : superF C = some T) : (derivOf C).E = pC (C.n : ℚ) * T := by
   simp [derivOf, hT]
 
-/-- **M1-S7 (P4 complete).** On G5's curves the produced Hermite witness passes ADR 0032's check
-(`g = h′ + r`, `r.d` squarefree). -/
-theorem checkHerm_hermOf (C : Curve) (h : superM1 C = true) (g : BElt) (hg : g.d ≠ 0) :
+/-- **M1-S7, from its inputs** (ADR 0060 S3: generalized in place; `superM1` gave only these): on
+`yⁿ = T` with `T` squarefree, the produced Hermite witness passes ADR 0032's check. -/
+theorem checkHerm_hermOf_of {C : Curve} {T : PQ} (hT : superF C = some T) (hTsq : Squarefree (tp T))
+    (hd1 : 1 ≤ T.natDegree) [Fact (Irreducible C.toPolyK)] (g : BElt) (hg : g.d ≠ 0) :
     checkHerm C (powB C.n) (derivOf C) g (hermOf C g) = true := by
-  obtain ⟨T, hT, hTsq⟩ := squarefree_of_superM1 h
-  obtain ⟨T', hT', hn2, hd2, -⟩ := infData_facts h
-  rw [hT] at hT'; obtain rfl := Option.some.inj hT'
+  have hn2 : 2 ≤ C.n := two_le_n_of_superF hT
   have hgd : tp g.d ≠ 0 := fun h0 => hg (CPolynomial.toPoly_injective (by rw [h0, CPolynomial.toPoly_zero]))
-  obtain ⟨hD1, hRsq, hrad, hZ, hY, hZd, hYd⟩ := hermDen_facts hT hTsq (by omega) hgd
+  obtain ⟨hD1, hRsq, hrad, hZ, hY, hZd, hYd⟩ := hermDen_facts hT hTsq hd1 hgd
   set D := hermDen C g.d with hDdef
   have hR0 : tp D.2.1 ≠ 0 := hRsq.ne_zero
   have hRd0 : D.2.1 ≠ 0 := fun h0 => hR0 (by rw [h0, CPolynomial.toPoly_zero])
@@ -368,7 +367,7 @@ theorem checkHerm_hermOf (C : Curve) (h : superM1 C = true) (g : BElt) (hg : g.d
     intro k hk; simp [hermOf, ← hDdef, lget, List.getD_eq_getElem?_getD, hk]
   unfold checkHerm
   simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq, List.all_eq_true, List.mem_range]
-  refine ⟨⟨⟨⟨⟨checkDeriv_derivOf C h, hg⟩, ?_⟩, ?_⟩, ?_⟩, fun k hk => ?_⟩
+  refine ⟨⟨⟨⟨⟨checkDeriv_derivOf_of hT hd1, hg⟩, ?_⟩, ?_⟩, ?_⟩, fun k hk => ?_⟩
   · show D.1 ≠ 0; rw [hD1]; exact hg
   · exact hRd0
   · exact hbz
@@ -398,6 +397,16 @@ theorem checkHerm_hermOf (C : Curve) (h : superM1 C = true) (g : BElt) (hg : g.d
       CPolynomial.derivative_toPoly, pC, CPolynomial.C_toPoly, map_natCast]
     linear_combination (CPolynomial.toPoly D.1) * hclear
 
+
+/-- **M1-S7 (P4 complete).** On G5's curves the produced Hermite witness passes ADR 0032's check
+(`g = h′ + r`, `r.d` squarefree). -/
+theorem checkHerm_hermOf (C : Curve) (h : superM1 C = true) (g : BElt) (hg : g.d ≠ 0) :
+    checkHerm C (powB C.n) (derivOf C) g (hermOf C g) = true := by
+  obtain ⟨T, hT, hTsq⟩ := squarefree_of_superM1 h
+  obtain ⟨T', hT', -, hd2, -⟩ := infData_facts h
+  rw [hT] at hT'; obtain rfl := Option.some.inj hT'
+  haveI : Fact (Irreducible C.toPolyK) := ⟨irreducible_of_checkEis' C _ (checkEis_eisOf C h)⟩
+  exact checkHerm_hermOf_of hT hTsq (by omega) g hg
 end Final
 
 end Risch.AlgC.M1
