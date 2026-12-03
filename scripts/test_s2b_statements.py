@@ -347,6 +347,19 @@ PERTURB = [
      '      (algebraMap (FQ 1) (RatFunc (FQ 1)) (FQ.fvar 1 1) / RatFunc.X) :=',
      '      (algebraMap (FQ 1) (RatFunc (FQ 1)) (FQ.fvar 1 0) / RatFunc.X) :=',
      'a false statement (c₀/x is in K₀-log form)'),
+    # stage S2b-E1b-ii′ (the lead, 2026-12-03; decision (i): the two hS-dropping perturbations)
+    ('liNonLogK_ofQ without hS',
+     'theorem liNonLogK_ofQ\n    (hS : ∀ orc : ElemOracleFamK ℚ, OracleCorrectAllK orc →\n      (RunParamsE.dynOrc rootFinderQ orc).SoundE.{0} checkTowerS)\n    {n : ℕ}',
+     'theorem liNonLogK_ofQ\n    {n : ℕ}',
+     'a stronger statement (decision (i))'),
+    ('rdeDynK_ofQ without hS',
+     'theorem rdeDynK_ofQ\n    (hS : ∀ orc : ElemOracleFamK ℚ, OracleCorrectAllK orc →\n      (RunParamsE.dynOrc rootFinderQ orc).SoundE.{0} checkTowerS)\n    {n : ℕ}',
+     'theorem rdeDynK_ofQ\n    {n : ℕ}',
+     'a stronger statement (decision (i))'),
+    ('liKind reading no as fail',
+     '  | .no => .no\n  | .fail => .fail\nexample : @S2bStatements.liKind_C',
+     '  | .no => .fail\n  | .fail => .fail\nexample : @S2bStatements.liKind_C',
+     'a different body (rfl fails)'),
 ]
 # must still pass
 HONEST = [("unchanged", None, None),

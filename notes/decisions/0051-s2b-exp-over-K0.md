@@ -4548,3 +4548,30 @@ The two perturbations dropping `hS` from B-S5d and B-S5e (decision (i)) come wit
 > both pinned in signed text; the 4 perturbations; lemma-map row
 > RISCH-0051-9). Gate s2b-e1bi after s2b-e1bt3 lands. Continue
 > E1b-ii′, adding the two hS-dropping perturbations with B-S5d and B-S5e.
+
+### E1b-ii′ build note and statement-check additions (2026-12-03; additions for the lead's sign-off)
+
+**Build:** about **183** raw new lines (219 in `Risch/S2b/K1/OfQKind.lean`, 36 of them moved signed text). The checkpoint was ~300 and the trigger ~650, and the stop condition (a driver pin) was not hit. Commits `41296f44` and `1bc67e27` (sub-agent), merged into `s2b-e1bii`.
+- **B-S5d `liNonLogK_ofQ`** and **B-S5e `rdeDynK_ofQ`:** signed text verbatim, as amended by decision (i) with `hS` at ℚ first. `LIKind` and `liKind` (E1b-D13) were moved verbatim.
+- **The route:** `combFamK rootFinderQ` is correct (`b1FamK_correct hS`) and decides (`b1AtK_k0log`). Both sides answer. A disagreement contradicts either `hS`'s `LI_no`/`rdeE_no` in a realization or today's specs in the model. Two `sol`s are equal by the new `rde_unique_of_regular_exp`.
+- **New lemmas:** `rde_unique_of_regular_exp` (generic over `K₀`); `drvsOrcK_li_sol`, the instance of `K1.drvsK_li_sol` at `drvsOrcK`.
+- **Checks:**
+  - `lake build` green; `check_imports` passes.
+  - The four statement checks compile; the draft compiles with 9/9 negative controls failing.
+  - Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
+
+**Statement-check additions:**
+1. **`notes/decisions/0051-draft/e1b/SignedII.lean`** (new): B-S5d and B-S5e from the E1b draft at `29e93142`, the texts as amended by decision (i). They are identical to the repository's.
+2. **`scripts/gen_s2b_statements.py`:**
+   - pins `LIKind` (`#same_inductive`) and `liKind` (`rfl`) from the repository; both are identical to the draft;
+   - pins both theorems in signed text.
+
+   The regenerated file only adds lines, apart from one header comment.
+3. **`scripts/test_s2b_statements.py`** gains 3 perturbations:
+   - `liNonLogK_ofQ` without `hS` and `rdeDynK_ofQ` without `hS`, decision (i)'s two;
+   - `liKind` reading `no` as `fail`.
+
+   **Run:** "passed (2 positive, 81 negative controls)".
+4. **`notes/lemma-map.md`:** row RISCH-0051-10.
+
+**What is left of E1b in the draft:** nothing. Every E1b statement is proved in `Risch/`; what remains `sorry` in the draft is E2's: `dyn_agree`, B-S6 `dyn_sound`, and `hS` itself.
