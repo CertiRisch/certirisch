@@ -5159,3 +5159,86 @@ The files are `Risch/S2b/{Irr,RelFreeC,RanRelWalk,ConstExt,RanRelParts,RanRel}.l
 - Negative control: a copy without the `runCert` refusal fails at `runCert_hasW` ("unsolved goals", 1 error).
 
 **(3)** runs next, as a read-only spike with a corpus measurement. C2's routine parts continue alongside it, with C-S3b's proof held until the spike reports.
+
+### S2b-C2 build note (2026-12-03): done under the trigger, except C-S8 (a stated limitation) and C-S3b (held for the spike)
+
+**Raw count:** about **891** new lines in `Risch/` (including about 190 lines of C1's proof prefix, copied into `RanRelInt.lean`), plus 184 lines of tests. About 446 lines were moved verbatim and are not counted. The checkpoint was ~1,200 (not reached) and the trigger 3,500. The sub-agent's commits `c2e325a9` through `4c686eeb` on `s2b-c2-work` fast-forwarded `s2b-c`; the build is green (5,544 jobs).
+
+**Moved verbatim:**
+- `Risch/S2b/PointSound.lean`: the draft's `Risch.TB` block (`last_zero_of_not_span`, C-S9a′ `outSpanAt_sound`, `indep_of_prefixes`).
+- `Risch/S2b/IntegrateE.lean`:
+  - C-D15 and C-D15′;
+  - C-D17 without `ptDyn` (`PtProp`, `ptNone`, `ptFuel`, `ledgerFreeAt`, `freeE`, C-S9b, C-S9b′);
+  - C-D3 `integrateE` with both witness refusals, and the guards `relRoute_hasW` and `runCert_hasW`;
+  - C-D6 `S2bIn` and C-D8a `ExpSound`.
+- **Not moved:** C-S9c, `ptDyn`, C-S9d, `runE`, `relDyn`, `zrDyn`, C-S2's pieces, C-S3b, C-S8.
+
+**Draft edits (signed off by the lead, 2026-12-03):** the draft now imports `Risch/S2b/Run.lean`. Its own copies of Part B's sections were replaced by "moved" comments, and the stale `ExpOps` was dropped:
+- `ExpStep`;
+- `Tower`'s definitions;
+- `Real`;
+- `Ops`.
+
+**Proved:**
+- **C-S7 `integrateE_sound`** (`IntegrateESound.lean`), case by case, for any `pp`. `integrateE_origin` (`HypReal.lean`) shows that no `ranAbsW`/`ranGenW` answer is given, and that every `ranAbs`/`ranGen`/`ranRel` answer has `c.hasW = false`.
+- **C-S1 `hyp_real`** as restated. Its hypothesis `hs : S2bIn e₀` turns out unused.
+- **C-S3 `integrateE_conservative`.**
+- **`ranRel_integral_sound`** (`RanRelInt.lean`; new, signed off by the lead 2026-12-03): the `integral` sibling of C1's theorem. The tower is regular because its `p ≥ 2` parts are all `integral`. C1's map `ρ₀` is extended to `ψ` along `κ'` (`extend_mapF`), each part's certificate is read there, and the results are summed.
+
+**C-S8 `hyp_nonvacuous`: a stated limitation.** The lead's decision, verbatim:
+
+> C-S8: accepted as a stated limitation: record in ADR 0051 (and later
+> the README's status) that conditional answers are sound but their
+> non-vacuity is not proved (a Schanuel-type obstacle at real values; a
+> formal model estimated at 1,000–2,500 lines); keep hyp_nonvacuous as a
+> stated, unproved goal, listed with the transfer-theorem follow-up ADR
+> for a later strengthening milestone.
+
+**Recorded.** S2b's conditional answers (`ranGen` and `ranRel`, `integral` and `notElementary` alike, since option 3) are **sound** (C-S7), but their **non-vacuity is not proved**. A model of `Hyp` needs all three of these together:
+- algebraically independent symbol values (`κ'` a field hom; at real values a Schanuel-type obstacle);
+- an exp-log structure whose `A` is closed under every `genE` scale (roots of every generator: an infinite algebraic extension);
+- TB's walk in the converse direction, so that `e₀` is defined there.
+
+The estimate is 1,000–2,500 lines.
+- `hyp_nonvacuous` stays a stated, unproved goal in the draft.
+- It is listed with ADR 0061 (the generic-to-special transfer) for a later strengthening milestone.
+- The README's status will say this when S2b lands.
+
+**Rule-11 slip:** the sub-agent started a background waiter that looped on `pgrep -f`, and stopped it itself within seconds (TaskStop). It killed nothing; I checked that no such loop remains. The lead asked for the hook to refuse this (R6, branch `hook-pgrep-loop`, for sign-off).
+
+**Tests (`Test/S2bC2.lean`, 40 s, 4.8 GB):** `integrateE` end to end through `towerBuilderFQ` with the real `dyn`.
+- **Answers of every route:**
+  - `viaP`, integral and notElementary;
+  - `gen`, integral and notElementary;
+  - `rel integral` on `eZ` and `e4`, and `rel notElementary` on `eS`, with both `ptNone` and `ptFuel 64`.
+- **The witness refusal:** the witness input is refused, and both guards are applied.
+- **C-S3:** its kind agreement with `integrateP` (3 inputs; with 7, one evaluation took 530 s, over the 300 s limit).
+- **C-S7** instantiated at `dyn_sound`.
+- **Negative controls:** `kummer := false`, a forging proposer, an empty proposer. A copy with 5 flipped `#guard`s fails at all 5.
+
+**Checks:**
+- `lake build` passes (5,544 jobs), and `check_imports.py` passes (1,511 files).
+- The draft gives 0 errors, with 27 `sorry` before and **24** after. It is compiled against this branch's build plus `adr55-amendSp`'s `PointExists.lean` (`~/scratch/s2bc2/draftcheck_after.sh`).
+- `#print axioms` on all 27 new declarations gives only `propext`, `Classical.choice`, `Quot.sound`.
+
+**Statement-check additions (for sign-off):**
+- **`notes/decisions/0051-draft/v3.4/SignedC2.lean`:** the eleven theorems' signed text. Ten are verbatim from the draft at `3f4cbe34`; `ranRel_integral_sound` is from the repository at `4c686eeb`.
+- **`notes/decisions/0051-draft/v3.4/SignedB.lean`:** C2's draft edit removed the sections holding `realizationK_exists_exp` and `WeakNormEvXG.check_ofQ`. The generator pins both, so their signed text is kept here, verbatim from `3f4cbe34`, and the generator falls back to it.
+- **`scripts/gen_s2b_statements.py`:**
+  - pins `zeroLogs`, `ZeroRebuild`, `zrNone`, `PtProp`, `ptNone`, `ptFuel`, `ledgerFreeAt`, `freeE`, `integrateE`, `S2bIn` and `ExpSound` from the repository (`rfl`);
+  - pins the eleven theorems from SignedC2.lean with `#same_type`, which identifies universe parameters (`indep_of_prefixes` is `Type*`-polymorphic);
+  - `last_zero_of_not_span`'s copy is proved by a direct application.
+- **`Test/S2bStatements.lean`:** regenerated; it compiles with 0 errors.
+- **`scripts/test_s2b_statements.py`:** 9 perturbations:
+  - `runCert` without the witness refusal;
+  - `relRoute` without it;
+  - `freeE` without the per-entry points;
+  - `zeroLogs` taking every log entry;
+  - C-S7 at `kummer := false` only;
+  - C-S7 without B-S1;
+  - C-S1 over `kummer := false`;
+  - C-S3 without the log tower;
+  - `ranRel_integral_sound` with its all-`integral` hypothesis weakened.
+- **`notes/lemma-map.md`:** row RISCH-0051-16, with the stated limitation.
+- **The perturbation run:** "S2bStatements negative control passed (2 positive, 121 negative controls)", exit 0.
+- **One anchor changed in an already-signed perturbation.** C1's "ranRel_notElementary_sound without hW" now also includes the next line (`… (pt : ℕ → ℚ)`). `ranRel_integral_sound` repeats its first line word for word, so the old anchor occurred twice. The perturbation itself is the same.
