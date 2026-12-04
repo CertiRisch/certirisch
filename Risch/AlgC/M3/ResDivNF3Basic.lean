@@ -34,6 +34,24 @@ lemma avgInfK_length {K : Type} [Field K] [DecidableEq K] [CharZero K] [Inhabite
   exact (hz1 rs hrs (fun w => (List.filter (fun μk => decide (b2_piOf Fs z.π w.α μk = πj)) (b2_facs Fs (mapP w.μ))).length)).trans
     (hz2 _).symm
 
+/-- The averaged residues at infinity, indexed by `plK`. -/
+lemma avgInfK_plK {K : Type} [Field K] [DecidableEq K] [CharZero K] [Inhabited K]
+    (Fs : FactorSystem K) {W₀ : Type} (z : Risch.GC.K.FibreWK ℚ W₀) (ms : List ℤ) (rs : List PQ)
+    (hms : ms.length = z.places.length) (hrs : rs.length = z.places.length) (πj : Poly K) :
+    avgInfK Fs z rs πj = (plK Fs (z, ms) πj).map fun a =>
+      trK a.2 (nred a.2 (mapP (rs.getD a.1 0))) / (a.2.natDegree : K) := by
+  have hzip : z.places.zip rs = ((z.places.zip ms).zipIdx).map fun pr => (pr.1.1, rs.getD pr.2 0) := by
+    apply List.ext_getElem
+    · simp [List.length_zip, hms, hrs]
+    · intro n h1 h2
+      simp only [List.getElem_zip, List.getElem_map, List.getElem_zipIdx, zero_add]
+      rw [List.getD_eq_getElem]
+  unfold avgInfK plK
+  rw [hzip, List.flatMap_map, List.map_flatMap]
+  refine List.flatMap_congr fun pr _ => ?_
+  rw [List.map_map]
+  rfl
+
 section Run
 
 variable (F : FactorDeliverable) (inp : AlgInput) (i : ℕ) [Fact (Irreducible (resField3 inp i).poly)]
