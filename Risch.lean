@@ -1356,6 +1356,7 @@ import Risch.AlgC.M3.ResDivInfPlK3
 import Risch.AlgC.M3.ResDivNF3Res
 import Risch.AlgC.M3.ResDivNF3Deg
 import Risch.AlgC.M3.LogBlocks3
+import Risch.AlgC.M3.SupportNK3
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
