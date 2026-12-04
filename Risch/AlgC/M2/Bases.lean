@@ -151,20 +151,32 @@ lemma cb_bcMapInf_algebraMap (r : RatFunc ℚ) :
       algebraMap (RatFunc K) (FF (C.baseChange K).atInf) (ratBC K r) :=
   AdjoinRoot.lift_of _
 
+/-- `cb_basisFacts_powB` from (c0)–(c1) (generalized in place, ADR 0060 S3). -/
+theorem cb_basisFacts_powB_of (hC : M1.checkC01 C (powB C.n) (M1.mcPow C) = true) :
+    Risch.GC.K.BasisFacts (C.baseChange K) (OrderBasis.bc (K := K) (powB C.n))
+      (MaxCert.bc (K := K) (M1.mcPow C)) :=
+  cb_basisFacts_transfer C (C.baseChange K) (bcMap K C) (bcMap_y K C) (bcMap_algebraMap K C) rfl rfl
+    (Risch.K0.Wrap.basisFacts_toK (M1.checkC01_basis hC))
+
 /-- **`BasisFacts` for the power basis over `K`** (finite places). -/
 theorem cb_basisFacts_powB (h : M1.superM1 C = true) :
     Risch.GC.K.BasisFacts (C.baseChange K) (OrderBasis.bc (K := K) (powB C.n))
       (MaxCert.bc (K := K) (M1.mcPow C)) :=
-  cb_basisFacts_transfer C (C.baseChange K) (bcMap K C) (bcMap_y K C) (bcMap_algebraMap K C) rfl rfl
-    (Risch.K0.Wrap.basisFacts_toK (M1.checkC01_basis (M1.checkC01_mcPow C h)))
+  cb_basisFacts_powB_of K C (M1.checkC01_mcPow C h)
+
+/-- `cb_basisFacts_biInf` from (c0)–(c1) (generalized in place, ADR 0060 S3). -/
+theorem cb_basisFacts_biInf_of (hC : M1.checkC01 C.atInf (M1.biInf C) (M1.mcInf C) = true) :
+    Risch.GC.K.BasisFacts (C.baseChange K).atInf (OrderBasis.bc (K := K) (M1.biInf C))
+      (MaxCert.bc (K := K) (M1.mcInf C)) :=
+  cb_basisFacts_transfer C.atInf (C.baseChange K).atInf (bcMapInf K C) (bcMapInf_y K C)
+    (cb_bcMapInf_algebraMap K C) (by rw [atInf_baseChange]; rfl) (by rw [atInf_baseChange]; rfl)
+    (Risch.K0.Wrap.basisFacts_toK (M1.checkC01_basis hC))
 
 /-- **`BasisFacts` for the basis at infinity over `K`.** -/
 theorem cb_basisFacts_biInf (h : M1.superM1 C = true) :
     Risch.GC.K.BasisFacts (C.baseChange K).atInf (OrderBasis.bc (K := K) (M1.biInf C))
       (MaxCert.bc (K := K) (M1.mcInf C)) :=
-  cb_basisFacts_transfer C.atInf (C.baseChange K).atInf (bcMapInf K C) (bcMapInf_y K C)
-    (cb_bcMapInf_algebraMap K C) (by rw [atInf_baseChange]; rfl) (by rw [atInf_baseChange]; rfl)
-    (Risch.K0.Wrap.basisFacts_toK (M1.checkC01_basis (M1.checkC01_mcInf C h)))
+  cb_basisFacts_biInf_of K C (M1.checkC01_mcInf C h)
 
 end Instances
 
@@ -218,12 +230,10 @@ lemma cb_powB_bc_elem (j : Fin (C.baseChange K).n) :
       map_zero, CPolynomial.toPoly_zero, map_zero, map_zero, zero_mul]
   · intro h; exact absurd (Finset.mem_range.2 hj) h
 
-/-- **M1-S4 over `K`.** On G5's curves the base-changed power basis spans the integral closure of
-`K[x]` in `FF (C.baseChange K)`. -/
-theorem cb_powB_span (h : M1.superM1 C = true) :
+/-- `cb_powB_span` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem cb_powB_span_of {f0 : PQ} (hf0 : Risch.G5.superF C = some f0) (hsq0 : Squarefree (CPolynomial.toPoly f0)) :
     (OrderBasis.bc (K := K) (powB C.n)).span (C.baseChange K) =
       (integralClosure (Polynomial K) (FF (C.baseChange K))).toSubmodule := by
-  obtain ⟨f0, hf0, hsq0⟩ := M1.squarefree_of_superM1 h
   set D := C.baseChange K
   have hf : Risch.GC.K.superF D = some ((mapP (K := K)) f0) := cb_superF_bc K C hf0
   have hsq := cb_squarefree_map (K := K) hsq0
@@ -258,6 +268,14 @@ theorem cb_powB_span (h : M1.superM1 C = true) :
     have := cb_powB_bc_elem K C ⟨k, Finset.mem_range.1 hk⟩
     rw [← this]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
+
+/-- **M1-S4 over `K`.** On G5's curves the base-changed power basis spans the integral closure of
+`K[x]` in `FF (C.baseChange K)`. -/
+theorem cb_powB_span (h : M1.superM1 C = true) :
+    (OrderBasis.bc (K := K) (powB C.n)).span (C.baseChange K) =
+      (integralClosure (Polynomial K) (FF (C.baseChange K))).toSubmodule := by
+  obtain ⟨f0, hf0, hsq0⟩ := M1.squarefree_of_superM1 h
+  exact cb_powB_span_of K C hf0 hsq0
 
 end Span
 
