@@ -314,6 +314,16 @@ import Risch.AlgC.M3.ResInfSer
 import Risch.AlgC.M3.ResRational3
 import Risch.AlgC.M3.ResRoot3
 import Risch.AlgC.M3.ResZero3
+import Risch.AlgC.M3.Fibre3
+import Risch.AlgC.M3.ResDivDefs3
+import Risch.AlgC.M3.ResDivSupp3
+import Risch.AlgC.M3.ResInfRead3
+import Risch.AlgC.M3.ResDivInfAlg3
+import Risch.AlgC.M3.ResDivInfPl3
+import Risch.AlgC.M3.ResDivInfRes3
+import Risch.AlgC.M3.ResDivAll3
+import Risch.AlgC.M3.ResDivDeg3
+import Risch.AlgC.M3.ResDivSpec3
 -- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
 -- declarations (the reuse list below); not `import Risch`.
 
@@ -378,6 +388,14 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
+  -- ADR 0060 S3, second half (Risch/AlgC/M3/; PROPOSED, for the lead's sign-off with the gate): G (a
+  -- realization's [Algebra Ck L]); E (an expansion ε : FF C →+* Ck⸨t⸩ of a witnessed place, as GC's fibre lemmas)
+  (`Risch.AlgC.M1.resDiv_forall3, "G"),
+  (`Risch.AlgC.M1.resDiv_spec3, "G"),
+  (`Risch.AlgC.M3.res_inf_listed3, "G"),
+  (`Risch.AlgC.M3.phi_embR_eval₂, "G"),
+  (`Risch.AlgC.M1.fibreOf_places3, "E"),
+  (`Risch.AlgC.M3.inf_witness_vals, "E"),
   -- ADR 0060 S3 (Risch/AlgC/M3/; PROPOSED, for the lead's sign-off with the gate): G (a realization's
   -- [Algebra Ck L] only, as S1+S1b's rows; resZero3_iff, resRational3_iff's directions as _fwd/_bwd, whose realization is explicit)
   (`Risch.AlgC.AlgReal.deg3, "G"),
