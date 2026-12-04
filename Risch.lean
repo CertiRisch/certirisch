@@ -1381,6 +1381,7 @@ import Risch.AlgC.M3.RedDegQ3
 import Risch.AlgC.M3.BaseChange3
 import Risch.AlgC.M3.RedEqK3
 import Risch.AlgC.M3.RiemFrob3
+import Risch.AlgC.M3.RedCompat3
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
