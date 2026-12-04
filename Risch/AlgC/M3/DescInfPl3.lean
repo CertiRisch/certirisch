@@ -198,7 +198,7 @@ theorem dplace_of_embK_inf3 (hS : kumSqf inp.C = true) (R : AlgReal inp Ck L) (�
   obtain ⟨w₀, hw₀⟩ := IsAlgClosed.exists_pow_nat_eq θ he0
   have hw₀n : w₀ ^ inp.C.n = algebraMap ℚ Ck T'.leadingCoeff := by
     rw [← hDn, ← heg, pow_mul, hw₀, hθg, hDℓ]
-  obtain ⟨q, hqo, hqu, hqx⟩ := exists_dplace_inf3' hS hT' R w₀ hw₀n
+  obtain ⟨q, hqo, hqu, hqx, -⟩ := exists_dplace_inf3' hS hT' R w₀ hw₀n
   rw [← hDe] at hqo hqu hqx
   rw [← hDg] at hqu
   have hx0 : xF (CK) ≠ 0 := Risch.GC.K.xF_ne_zero _
