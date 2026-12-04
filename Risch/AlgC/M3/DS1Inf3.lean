@@ -2,6 +2,7 @@ import Risch.AlgC.M3.PNorm3
 import Risch.AlgC.M3.InfNormal3
 import Risch.AlgC.M3.RedCompat3
 import Risch.AlgC.M3.SanityGcd3
+import Risch.GC.K.Band
 
 /-!
 # ADR 0060 stage S4: D-S1 at the points at infinity (`ds1inf_plan.md`)
@@ -303,5 +304,121 @@ theorem conj_orders [IsAlgClosed L] (e β : ℕ) (he : 0 < e) (heL : (e : L) ≠
   exact h
 
 end ClaimC
+
+section Identity1
+
+variable {L : Type} [Field L]
+
+lemma orderTop_ofPS_ofENat (G : PowerSeries L) :
+    (HahnSeries.ofPowerSeries ℤ L G).orderTop = Risch.G5.ofENat G.order := by
+  by_cases hG : G = 0
+  · subst hG; simp [Risch.G5.ofENat]; rfl
+  obtain ⟨o, ho⟩ := ENat.ne_top_iff_exists.1 (fun h => hG (PowerSeries.order_eq_top.1 h))
+  rw [Risch.GC.K.orderTop_ofPS ho.symm, ← ho]
+  rfl
+
+/-- **Identity (1): the order at a point at infinity is the auxiliary curve's order at `(0, u)`, shifted by
+`M`.** For a datum meeting M3-S13 and M3-S13n with K1's discrete data (`a = e = n/g`, `b = d/g`). -/
+theorem ordInf_add_M [IsAlgClosed L] (n : ℕ) (hn : (n : L) ≠ 0) (F : L[X]) (hF0 : F ≠ 0) (D : InfDatum L)
+    (hS : D.Spec n F) (hN : D.Normal) (he : D.e = n / Nat.gcd n F.natDegree)
+    (ha : D.a = n / Nat.gcd n F.natDegree) (hb : D.b = F.natDegree / Nat.gcd n F.natDegree)
+    (u : L) (hu : D.R.IsRoot u) (b : Fin n → L[X]) (M : ℕ)
+    (hM : ∀ m : Fin (Nat.gcd n F.natDegree),
+      ((pnRem n (n / Nat.gcd n F.natDegree) (Nat.gcd n F.natDegree) F b).coeff m).natDegree +
+        F.natDegree / Nat.gcd n F.natDegree * m ≤ M) :
+    ordInf D b u + ((M : ℤ) : WithTop ℤ) =
+      Risch.G5.ordK (Nat.gcd n F.natDegree) F.reverse
+        (pnC n (n / Nat.gcd n F.natDegree) (Nat.gcd n F.natDegree) (F.natDegree / Nat.gcd n F.natDegree) M F b)
+        (some (0, u)) := by
+  classical
+  set g := Nat.gcd n F.natDegree with hgdef
+  set e := n / g with hedef
+  set β := F.natDegree / g with hβdef
+  have hn0 : n ≠ 0 := fun h => hn (by rw [h, Nat.cast_zero])
+  have hg : 0 < g := Nat.gcd_pos_of_pos_left _ (Nat.pos_of_ne_zero hn0)
+  have heg : e * g = n := Nat.div_mul_cancel (Nat.gcd_dvd_left _ _)
+  have he0 : 0 < e := Nat.pos_of_ne_zero fun h => by rw [h, zero_mul] at heg; exact hn0 heg.symm
+  have heL : (e : L) ≠ 0 := by intro h0; apply hn; rw [← heg, Nat.cast_mul, h0, zero_mul]
+  obtain ⟨-, -, -, hpt⟩ := hS
+  obtain ⟨hcur, -, hz, hzv, hunif⟩ := hpt u hu
+  have hX : (D.br u).1 = HahnSeries.single (-(e : ℤ)) 1 := by rw [hN u hu, he]
+  set Y := (D.br u).2 with hYdef
+  rw [hX] at hcur
+  rw [hX, ha, hb] at hz hzv
+  rw [hX] at hunif
+  set X : LaurentSeries L := HahnSeries.single (-(e : ℤ)) 1 with hXdef
+  have hX0 : X ≠ 0 := HahnSeries.single_ne_zero one_ne_zero
+  -- claim A
+  obtain ⟨hulc, hw⟩ := w_eq_ee n F hF0 hn hg he0 Y hcur u hz hzv
+  set W := Risch.G5.brK g F.reverse 0 u with hWdef
+  have hu0 : u ≠ 0 := by
+    rintro rfl; rw [zero_pow hg.ne'] at hulc; exact leadingCoeff_ne_zero.2 hF0 hulc.symm
+  have hY0 : Y ≠ 0 := by
+    rintro h; rw [h, zero_pow he0.ne', zero_mul, HahnSeries.orderTop_zero] at hz; exact WithTop.top_ne_zero hz
+  -- claim C
+  obtain ⟨ρ, hρ, hconj⟩ := conj_orders e β he0 heL Y _ hw hY0 hunif
+  -- the evaluation identity
+  have hρC : IsPrimitiveRoot (HahnSeries.C ρ : LaurentSeries L) e := hρ.map_of_injective HahnSeries.C_injective
+  have hev := pn_eval n e g heg.symm hg F b (HahnSeries.C : L →+* LaurentSeries L) X Y _ hY0 hρC hcur
+  have hXi : X⁻¹ * X = 1 := inv_mul_cancel₀ hX0
+  have hT := pnC_eval n e g β M F b hM (HahnSeries.C : L →+* LaurentSeries L) X X⁻¹ (Y ^ e) hXi
+  rw [← hev] at hT
+  -- the auxiliary series
+  set G : PowerSeries L := ∑ m : Fin g, ((pnC n e g β M F b m : L[X]) : PowerSeries L) * W ^ (m : ℕ) with hG
+  have hXinv : X⁻¹ = HahnSeries.single (e : ℤ) 1 := by rw [hXdef, single_inv_one, neg_neg]
+  have heeG : ee e he0 (HahnSeries.ofPowerSeries ℤ L G) =
+      ∑ m : Fin g, (pnC n e g β M F b m).eval₂ (HahnSeries.C : L →+* LaurentSeries L) X⁻¹ *
+        (Y ^ e * X⁻¹ ^ β) ^ (m : ℕ) := by
+    rw [hG, map_sum, map_sum]
+    refine Finset.sum_congr rfl fun m _ => ?_
+    rw [map_mul, map_mul, map_pow, map_pow, ee_ofPS_poly, ← hXinv, ← hw, inv_pow]
+  rw [← heeG] at hT
+  -- orders
+  have hord := congrArg HahnSeries.orderTop hT
+  rw [orderTop_ee, HahnSeries.orderTop_mul, orderTop_prod, hXinv, single_pow_one,
+    HahnSeries.orderTop_single one_ne_zero] at hord
+  have hsum : ∑ i : Fin e, (evalBr b (X, HahnSeries.C ρ ^ (i : ℕ) * Y)).orderTop =
+      (e : ℕ) • (evalBr b (X, Y)).orderTop := by
+    have hc : ∀ i : Fin e, (evalBr b (X, HahnSeries.C ρ ^ (i : ℕ) * Y)).orderTop =
+        (evalBr b (X, Y)).orderTop := fun i => by rw [← map_pow]; exact hconj n b i
+    rw [Finset.sum_congr rfl (fun i _ => hc i), Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+  have hprodEq : ∀ i : Fin e, (∑ k : Fin n, (b k).eval₂ (HahnSeries.C : L →+* LaurentSeries L) X *
+      (HahnSeries.C ρ ^ (i : ℕ) * Y) ^ (k : ℕ)) = evalBr b (X, HahnSeries.C ρ ^ (i : ℕ) * Y) := fun i => rfl
+  simp only [hprodEq] at hord
+  rw [hsum] at hord
+  -- conclude
+  have hK : Risch.G5.ordK g F.reverse (pnC n e g β M F b) (some (0, u)) =
+      (HahnSeries.ofPowerSeries ℤ L G).orderTop := by
+    rw [orderTop_ofPS_ofENat, Risch.G5.ordK, if_pos hu0]
+    congr 2
+    refine Finset.sum_congr rfl fun m _ => ?_
+    simp [Risch.G5.shiftK, hWdef]
+  rw [hK]
+  have hbr : D.br u = (X, Y) := Prod.ext hX rfl
+  rw [ordInf, hbr]
+  generalize hA : (HahnSeries.ofPowerSeries ℤ L G).orderTop = A at hord ⊢
+  generalize hB : (evalBr b (X, Y)).orderTop = B at hord ⊢
+  have he' : (0 : ℤ) < e := by exact_mod_cast he0
+  induction B using WithTop.recTopCoe with
+  | top =>
+    have h1 : (e : ℕ) • (⊤ : WithTop ℤ) = ⊤ := by
+      obtain ⟨k, hk⟩ : ∃ k, e = k + 1 := ⟨e - 1, by omega⟩
+      rw [hk, succ_nsmul, WithTop.add_top]
+    rw [h1, WithTop.add_top] at hord
+    rw [WithTop.top_add]
+    induction A using WithTop.recTopCoe with
+    | top => rfl
+    | coe a => rw [WithTop.map_coe] at hord; exact absurd hord WithTop.coe_ne_top
+  | coe B =>
+    rw [← WithTop.coe_nsmul, ← WithTop.coe_add] at hord
+    induction A using WithTop.recTopCoe with
+    | top => rw [WithTop.map_top] at hord; exact absurd hord.symm WithTop.coe_ne_top
+    | coe a =>
+      rw [WithTop.map_coe, WithTop.coe_inj, nsmul_eq_mul] at hord
+      rw [← WithTop.coe_add, WithTop.coe_inj]
+      have : (e : ℤ) * a = (e : ℤ) * (B + M) := by push_cast at hord; linarith
+      exact (mul_right_inj' he'.ne' |>.1 this).symm
+
+end Identity1
 
 end Risch.AlgC.M3
