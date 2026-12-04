@@ -98,9 +98,10 @@ lemma mem_OC_of_inRK {z : FF C} {b : Fin C.n → K[X]} (hz : InRK C z b) : z ∈
   · rw [← IsScalarTower.algebraMap_apply]; exact Subalgebra.algebraMap_mem _ _
   · exact Risch.GC.K.isIntegral_yF C
 
-/-- **D-S2 at a finite place.** -/
-theorem ordK_bridge_finσ (σ : K →+* PadicAlgCl p) (f : Poly K) (hf : Risch.GC.K.superF C = some f) (gw : GoodWK K)
-    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (hgcd : Nat.gcd C.n f.natDegree = 1)
+/-- **D-S2 at a finite place**, without `gcd(n, deg f) = 1` (ADR 0060 S4: the K1 texts allow a
+constant `f`). The norm of a nonzero `Σ bₖ yᵏ` is nonzero because `Yⁿ − f` is prime over `K[x]`. -/
+theorem ordK_bridge_finσ_gen (σ : K →+* PadicAlgCl p) (f : Poly K) (hf : Risch.GC.K.superF C = some f) (gw : GoodWK K)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
     (v : HeightOneSpectrum (Risch.GC.K.OC C)) (ξ η : 𝕂) (hP : OverPlσ σ C f (.inl v) (some (ξ, η)))
     (z : FF C) (b : Fin C.n → Polynomial K) (hz : InRK C z b) (hz0 : z ≠ 0) :
     G5.ordK C.n (toKKσ σ (CPolynomial.toPoly f)) (fun k => toKKσ σ (b k)) (some (ξ, η)) =
@@ -113,29 +114,32 @@ theorem ordK_bridge_finσ (σ : K →+* PadicAlgCl p) (f : Poly K) (hf : Risch.G
   have hon : η ^ C.n = F.eval ξ := by
     show _ = (fP.map (σ)).eval ξ
     rw [hP.1, eval_map]
-  -- a simple root of `F`, so nonzero norms
-  have hdeg : 1 ≤ fP.natDegree := by
-    rw [← CPolynomial.natDegree_toPoly]
-    rcases Nat.eq_zero_or_pos f.natDegree with h0 | h0
-    · rw [h0, Nat.gcd_zero_right] at hgcd; omega
-    · exact h0
+  have hfP0 : fP ≠ 0 := by
+    intro h0
+    have h0' : f = 0 := (CompPoly.CPolynomial.toPoly_eq_zero_iff _).mp h0
+    rw [h0', mul_zero, CPolynomial.derivative_zero, mul_zero, add_zero] at hgw
+    exact zero_ne_one hgw
   have hBK : toKKσ σ (CPolynomial.toPoly gw.s) * F +
       toKKσ σ (CPolynomial.toPoly gw.t) * derivative F = 1 := by
     have := congrArg (toKKσ σ) (bezout_toPolyK hgw)
     simp only [toKKσ, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_one] at this
     rwa [← derivative_map] at this
-  have hFdeg : 1 ≤ F.natDegree := by
-    show 1 ≤ (fP.map (σ)).natDegree
-    rw [natDegree_map]; exact hdeg
-  obtain ⟨a₀, ha₀, ha₀2⟩ := G5.exists_simple_root F _ _ hBK hFdeg
-  have hF0 : F ≠ 0 := by rintro h; rw [h, natDegree_zero] at hFdeg; omega
+  have hF0 : F ≠ 0 := (Polynomial.map_ne_zero_iff (σ).injective).2 hfP0
+  -- `Yⁿ − f` is prime over `K[x]`, so nonzero norms
+  have hprime : Prime ((X : (K[X])[X]) ^ C.n - Polynomial.C fP) := by
+    have hirr : Irreducible C.toPoly :=
+      (Monic.irreducible_iff_irreducible_map_fraction_map (K := RatFunc K) (Risch.GC.K.toPoly_monic C)).2
+        (Fact.out : Irreducible C.toPolyK)
+    rw [toPoly_of_superFK C hf] at hirr
+    exact hirr.prime
   have hNne : ∀ c : Fin C.n → K[X], c ≠ 0 → G5.nrmK C.n F (fun k => toKKσ σ (c k)) ≠ 0 := by
     intro c hc
-    refine G5.nrmK_ne_zero C.n (by omega) F a₀ ha₀ ha₀2 _ fun h => hc ?_
-    funext k
-    have := congrFun h k
-    simp only [Pi.zero_apply, toKKσ] at this
-    exact (Polynomial.map_eq_zero_iff (σ).injective).1 this
+    have hNK : G5.nrmK C.n F (fun k => toKKσ σ (c k)) = toKKσ σ (G5.nrmK C.n fP c) := by
+      rw [G5.nrmK, G5.nrmK, G5.mulMatK_eq, G5.mulMatK_eq]
+      conv_rhs => rw [toKKσ, ← coe_mapRingHom, RingHom.map_det, G5.map_mulMatG]
+      rfl
+    rw [hNK]
+    exact (Polynomial.map_ne_zero_iff (σ).injective).2 (G5.nrmK_ne_zero_of_prime C.n fP hprime c hc)
   -- coordinates on `Risch.GC.K.OC C`
   set co : Risch.GC.K.OC C → (Fin C.n → K[X]) := fun a => Classical.choose (exists_inR_OCK C hf gw hgw a)
   have hco : ∀ a : Risch.GC.K.OC C, InRK C (a : FF C) (co a) := fun a =>
@@ -236,7 +240,7 @@ theorem ordK_bridge_finσ (σ : K →+* PadicAlgCl p) (f : Poly K) (hf : Risch.G
         set u := algebraMap K[X] (Risch.GC.K.OC C) fP
         have hu0 : u ≠ 0 := fun h => by
           have := (Risch.GC.K.algebraMap_OC_injective C) (h.trans (map_zero _).symm)
-          rw [this, natDegree_zero] at hdeg; omega
+          exact hfP0 this
         set yO : Risch.GC.K.OC C := ⟨yF C, Risch.GC.K.isIntegral_yF C⟩
         have hyn : yO ^ C.n = u := Subtype.ext (by
           rw [SubmonoidClass.coe_pow]
@@ -345,6 +349,16 @@ theorem ordK_bridge_finσ (σ : K →+* PadicAlgCl p) (f : Poly K) (hf : Risch.G
   rw [hval, ← hcoa]
   show ordP (co a) = _
   rw [hφ a ha0, heq a ha0, he, one_mul]
+
+set_option linter.unusedVariables false in
+/-- **D-S2 at a finite place.** -/
+theorem ordK_bridge_finσ (σ : K →+* PadicAlgCl p) (f : Poly K) (hf : Risch.GC.K.superF C = some f) (gw : GoodWK K)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (v : HeightOneSpectrum (Risch.GC.K.OC C)) (ξ η : 𝕂) (hP : OverPlσ σ C f (.inl v) (some (ξ, η)))
+    (z : FF C) (b : Fin C.n → Polynomial K) (hz : InRK C z b) (hz0 : z ≠ 0) :
+    G5.ordK C.n (toKKσ σ (CPolynomial.toPoly f)) (fun k => toKKσ σ (b k)) (some (ξ, η)) =
+      ((-(WithZero.log (Risch.GC.K.Place.val C (.inl v) z)) : ℤ) : WithTop ℤ) :=
+  ordK_bridge_finσ_gen C σ f hf gw hgw v ξ η hP z b hz hz0
 
 end Bridge
 
