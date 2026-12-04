@@ -1350,6 +1350,8 @@ import Risch.AlgC.M3.FibreNamed
 import Risch.AlgC.M3.FibreBC3
 import Risch.AlgC.M3.FacsX
 import Risch.AlgC.M3.ResDivNF3Supp
+import Risch.AlgC.M3.ResDivNF3Basic
+import Risch.AlgC.M3.ResDivInfAlgK3
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
