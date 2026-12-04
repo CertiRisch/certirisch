@@ -415,4 +415,41 @@ theorem overPlσ3_card_inf (σ : K →+* Ck) {f : Poly K} (hf : Risch.GC.K.super
 
 end Count
 
+section Exists
+
+/-- **Every place at infinity has a point over it** (any `σ : K →+* Ck`): a root of `q^σ`, `q` the
+minimal polynomial over `K` of `z̄₀` in the residue field `OC/w` (finite over `K`). -/
+theorem exists_over_inr (σ : K →+* Ck) {f : Poly K} (hf : Risch.GC.K.superF C = some f)
+    (w : Risch.GC.K.InfPlace C) : ∃ u : Ck, OverPlσ3 σ C f (.inr w) (.inr u) := by
+  classical
+  have hmaxw := w.1.isMaximal
+  letI : Field (Risch.GC.K.OC C.atInf ⧸ w.1.asIdeal) := Ideal.Quotient.field w.1.asIdeal
+  have : Algebra.FiniteType K (Risch.GC.K.OC C.atInf) :=
+    Algebra.FiniteType.trans (S := K[X]) inferInstance inferInstance
+  have : Algebra.FiniteType K (Risch.GC.K.OC C.atInf ⧸ w.1.asIdeal) :=
+    Algebra.FiniteType.trans (S := Risch.GC.K.OC C.atInf) inferInstance inferInstance
+  have hfin : Module.Finite K (Risch.GC.K.OC C.atInf ⧸ w.1.asIdeal) :=
+    finite_of_finite_type_of_isJacobsonRing K (Risch.GC.K.OC C.atInf ⧸ w.1.asIdeal)
+  set mk := Ideal.Quotient.mkₐ K w.1.asIdeal
+  set ζ := mk (z0OC hf)
+  have hζ : IsIntegral K ζ := IsIntegral.of_finite K ζ
+  have hdvd : ∀ P : K[X], Polynomial.aeval (z0OC hf) P ∈ w.1.asIdeal ↔ minpoly K ζ ∣ P := by
+    intro P
+    rw [minpoly.dvd_iff, ← Ideal.Quotient.eq_zero_iff_mem, ← Ideal.Quotient.mkₐ_eq_mk K,
+      ← Polynomial.aeval_algHom_apply]
+  have hdeg : (minpoly K ζ).map σ ≠ 0 ∧ ((minpoly K ζ).map σ).degree ≠ 0 := by
+    refine ⟨(Polynomial.map_ne_zero_iff σ.injective).2 (minpoly.ne_zero hζ), ?_⟩
+    rw [degree_map, degree_eq_natDegree (minpoly.ne_zero hζ)]
+    exact_mod_cast (minpoly.natDegree_pos hζ).ne'
+  obtain ⟨u, hu⟩ := IsAlgClosed.exists_root _ hdeg.2
+  rw [IsRoot, eval_map] at hu
+  have hP : ∀ P : K[X], minpoly K ζ ∣ P → P.eval₂ σ u = 0 := by
+    rintro P ⟨Q, rfl⟩
+    rw [eval₂_mul, hu, zero_mul]
+  refine ⟨u, ?_, fun P hv => hP P ((hdvd P).1 ((val_aeval_lt_iff hf w P).1 hv))⟩
+  rw [IsRoot, eval_map]
+  exact hP _ ((hdvd _).1 (aeval_R_mem hf w))
+
+end Exists
+
 end Risch.AlgC.M3
