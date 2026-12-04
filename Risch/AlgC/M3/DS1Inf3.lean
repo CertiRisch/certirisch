@@ -140,4 +140,72 @@ lemma laurent_root_unique (g : ℕ) (hg : (g : L) ≠ 0) (x y : LaurentSeries L)
 
 end ClaimA
 
+section ClaimAMain
+
+variable {L : Type*} [Field L]
+
+/-- **Claim A.** On the normalized branch at a point at infinity (`x = s^{−e}`, `yⁿ = F(x)`, `w = yᵉ x^{−β}`
+of order `0` with value `u`), `w` is the expansion of the auxiliary branch: `w = W(sᵉ)`,
+`W = brK g (rev F) 0 u`. Also `uᵍ = lc F`. -/
+theorem w_eq_ee (n : ℕ) (F : L[X]) (hF0 : F ≠ 0) (hn : (n : L) ≠ 0)
+    (hg : 0 < Nat.gcd n F.natDegree) (he : 0 < n / Nat.gcd n F.natDegree)
+    (Y : LaurentSeries L)
+    (hcur : Y ^ n = F.eval₂ (HahnSeries.C : L →+* LaurentSeries L)
+      (HahnSeries.single (-((n / Nat.gcd n F.natDegree : ℕ) : ℤ)) 1))
+    (u : L)
+    (hz : (Y ^ (n / Nat.gcd n F.natDegree) * ((HahnSeries.single (-((n / Nat.gcd n F.natDegree : ℕ) : ℤ)) 1 :
+      LaurentSeries L) ^ (F.natDegree / Nat.gcd n F.natDegree))⁻¹).orderTop = 0)
+    (hzv : (Y ^ (n / Nat.gcd n F.natDegree) * ((HahnSeries.single (-((n / Nat.gcd n F.natDegree : ℕ) : ℤ)) 1 :
+      LaurentSeries L) ^ (F.natDegree / Nat.gcd n F.natDegree))⁻¹).coeff 0 = u) :
+    u ^ Nat.gcd n F.natDegree = F.leadingCoeff ∧
+    Y ^ (n / Nat.gcd n F.natDegree) * ((HahnSeries.single (-((n / Nat.gcd n F.natDegree : ℕ) : ℤ)) 1 :
+      LaurentSeries L) ^ (F.natDegree / Nat.gcd n F.natDegree))⁻¹ =
+      ee _ he (HahnSeries.ofPowerSeries ℤ L (Risch.G5.brK (Nat.gcd n F.natDegree) F.reverse 0 u)) := by
+  set g := Nat.gcd n F.natDegree with hgdef
+  set e := n / g with hedef
+  set β := F.natDegree / g with hβdef
+  set X : LaurentSeries L := HahnSeries.single (-(e : ℤ)) 1 with hX
+  set w := Y ^ e * (X ^ β)⁻¹ with hw
+  have heg : e * g = n := Nat.div_mul_cancel (Nat.gcd_dvd_left _ _)
+  have hβg : β * g = F.natDegree := Nat.div_mul_cancel (Nat.gcd_dvd_right _ _)
+  have hgL : (g : L) ≠ 0 := by
+    intro h0; apply hn; rw [← heg, Nat.cast_mul, h0, mul_zero]
+  -- `wᵍ = rev F(sᵉ)`
+  have hwg : w ^ g = HahnSeries.ofPowerSeries ℤ L (revSer F e) := by
+    rw [hw, mul_pow, ← pow_mul, heg, inv_pow, ← pow_mul, hβg, hcur, eval₂_single_eq he F,
+      single_pow_one, single_inv_one]
+    rw [mul_comm (HahnSeries.single _ _) _, mul_assoc, HahnSeries.single_mul_single, one_mul]
+    have : (-((e * F.natDegree : ℕ) : ℤ)) + -(((F.natDegree : ℕ) : ℤ) * (-((e : ℕ) : ℤ))) = 0 := by
+      push_cast; ring
+    rw [this, ← HahnSeries.C_apply, map_one, mul_one]
+  -- the value `u`
+  have hwU := eq_ofPS_of_orderTop_zero w hz
+  have hu : u ^ g = F.leadingCoeff := by
+    have h1 := congrArg (fun x : LaurentSeries L => x.coeff 0) hwg
+    rw [hwU, ← map_pow, show (0 : ℤ) = ((0 : ℕ) : ℤ) from rfl, HahnSeries.ofPowerSeries_apply_coeff,
+      HahnSeries.ofPowerSeries_apply_coeff, PowerSeries.coeff_zero_eq_constantCoeff_apply,
+      PowerSeries.coeff_zero_eq_constantCoeff_apply, map_pow, revSer_constantCoeff he] at h1
+    have h2 := hzv
+    rw [hwU, show (0 : ℤ) = ((0 : ℕ) : ℤ) from rfl, HahnSeries.ofPowerSeries_apply_coeff,
+      PowerSeries.coeff_zero_eq_constantCoeff_apply] at h2
+    rw [← h2]; exact h1
+  refine ⟨hu, ?_⟩
+  have hlc : F.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hF0
+  have hu0 : u ≠ 0 := by rintro rfl; rw [zero_pow hg.ne'] at hu; exact hlc hu.symm
+  have hP : u ^ g = F.reverse.eval 0 := by rw [← coeff_zero_eq_eval_zero, coeff_zero_reverse, hu]
+  obtain ⟨hW, hW0⟩ := Risch.G5.brK_spec' g hgL F.reverse 0 u hu0 hP
+  set W := Risch.G5.brK g F.reverse 0 u
+  have hsh : Risch.G5.shiftK F.reverse 0 = (F.reverse : PowerSeries L) := by
+    simp [Risch.G5.shiftK]
+  refine laurent_root_unique g hgL _ _ hz ?_ ?_ ?_
+  · rw [orderTop_ee, orderTop_ofPS_unit (by rw [hW0]; exact hu0)]; rfl
+  · rw [hwg, ← map_pow, ← map_pow, hW, hsh, ofPS_revSer he]
+  · rw [hzv]
+    have := ee_coeff_mul he (HahnSeries.ofPowerSeries ℤ L W) 0
+    rw [mul_zero] at this
+    rw [this, show (0 : ℤ) = ((0 : ℕ) : ℤ) from rfl, HahnSeries.ofPowerSeries_apply_coeff,
+      PowerSeries.coeff_zero_eq_constantCoeff_apply, hW0]
+
+end ClaimAMain
+
 end Risch.AlgC.M3
