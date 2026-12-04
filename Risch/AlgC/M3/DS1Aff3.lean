@@ -204,4 +204,24 @@ theorem ordK_aux_affine (n : ℕ) (hn : (n : L) ≠ 0) (F : L[X]) (hF0 : F ≠ 0
 
 end Identity2
 
+section K1Form
+
+variable {L : Type} [Field L]
+
+/-- **Identity (1) for K1's producer** (any algebraically closed `L` with `n ≠ 0`). -/
+theorem ordK3_inr_add_M [IsAlgClosed L] (n : ℕ) (hn : (n : L) ≠ 0) (F : L[X]) (hF0 : F ≠ 0)
+    (b : Fin n → L[X]) (M : ℕ)
+    (hM : ∀ m : Fin (Nat.gcd n F.natDegree),
+      ((pnRem n (n / Nat.gcd n F.natDegree) (Nat.gcd n F.natDegree) F b).coeff m).natDegree +
+        F.natDegree / Nat.gcd n F.natDegree * m ≤ M)
+    (u : L) (hu : onCurveK3 n F (.inr u)) :
+    ordK3 n F b (.inr u) + ((M : ℤ) : WithTop ℤ) =
+      Risch.G5.ordK (Nat.gcd n F.natDegree) F.reverse
+        (pnC n (n / Nat.gcd n F.natDegree) (Nat.gcd n F.natDegree) (F.natDegree / Nat.gcd n F.natDegree) M F b)
+        (some (0, u)) :=
+  ordInf_add_M n hn F hF0 (infDatumK1 n F) (infDatumK1_spec n F hn hF0) (infDatumK1_normal n F) rfl rfl rfl
+    u hu b M hM
+
+end K1Form
+
 end Risch.AlgC.M3
