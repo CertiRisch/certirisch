@@ -25,22 +25,21 @@ variable {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Diff
 local notation "mC" => Polynomial.map (algebraMap ℚ Ck)
 
 omit [IsAlgClosed Ck] in
-/-- **M1's `exists_theta` with its root named** (`θ` is the value at `p` of the residue generator;
-proof verbatim). -/
-theorem exists_theta_eq {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)] (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPlace Ck L)
+/-- `exists_theta_eq` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem exists_theta_eq_of {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)] (hC01 : checkC01 inp.C (powB inp.C.n) (mcPow inp.C) = true) (R : AlgReal inp Ck L) (p : DPlace Ck L)
     (fw : FibreW) (hfw : checkFibre inp.C (powB inp.C.n) fw = true) (i : Fin fw.places.length)
     (hys : 0 < (fw.places.get i).ys.length) (v : HeightOneSpectrum (OC inp.C))
     (hv : PlaceIs inp.C (fw.places.get i) v.asIdeal) (k : ℕ) (hk : 1 ≤ k)
     (hD : ∀ (a : FF inp.C) (j : ℤ), a ≠ 0 → Place.val inp.C (.inl v) a = WithZero.exp (-j) →
       (p.φ (embR R a)).order = (k : ℤ) * j) :
-    ∃ θ : Ck, θ = (p.φ (embR R (zOC (checkC01_basis (checkC01_mcPow inp.C hS))
+    ∃ θ : Ck, θ = (p.φ (embR R (zOC (checkC01_basis (hC01))
         (fw.places.get i).resgen).1)).coeff 0 ∧
       (tp (fw.places.get i).μ).eval₂ (algebraMap ℚ Ck) θ = 0 ∧
       evθ θ (fw.places.get i).α = (p.φ R.x).coeff 0 ∧
       evθ θ (lget (fw.places.get i).ys 0) = (p.φ R.y).coeff 0 := by
   classical
   set w := fw.places.get i with hwdef
-  have hmax := checkC01_basis (checkC01_mcPow inp.C hS)
+  have hmax := checkC01_basis (hC01)
   have pc : PlaceCheck inp.C (powB inp.C.n) fw.π w := placeCheck_of ((checkFibre_spec hfw).1 _ (List.get_mem _ _))
   have : Fact (Irreducible (tp w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   have hμm := monic_of_checkIrrQZ pc.μIrr
@@ -142,15 +141,17 @@ theorem exists_theta_eq {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)] (hS 
       have := hεw.2.1 0 hys; simpa using this)
     rw [hΦ, RingHom.comp_apply, embR_y] at hy; exact hy.symm
 
-theorem res_listed_gen (F : FactorDeliverable) {inp : AlgInput} (hS : superM1 inp.C = true)
-    (hd : inp.den ≠ 0)
+/-- `res_listed_gen` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem res_listed_gen_of (F : FactorDeliverable) {inp : AlgInput} {T s t : PQ} (hT : superF inp.C = some T) (hsq : Squarefree (tp T))
+    (hd1 : 1 ≤ T.natDegree) (hbT : s * T + t * CPolynomial.derivative T = 1) (hd : inp.den ≠ 0)
     (hlen : inp.num.length ≤ inp.C.n) [Fact (Irreducible inp.C.toPolyK)] (R : AlgReal inp Ck L)
+    (hirr : Irreducible R.fK)
     (p : DPlace Ck L) (pe : PQ × ℕ) (hpe : pe ∈ factorQ (hermOf inp.C (gOf inp)).r.d)
     (i : Fin (fibreOf F inp.C pe.1).places.length) (v : HeightOneSpectrum (OC inp.C))
     (hv : PlaceIs inp.C ((fibreOf F inp.C pe.1).places.get i) v.asIdeal) (k : ℕ) (hk : 1 ≤ k)
     (hD : ∀ (a : FF inp.C) (j : ℤ), a ≠ 0 → Place.val inp.C (.inl v) a = WithZero.exp (-j) →
       (p.φ (embR R a)).order = (k : ℤ) * j) :
-    ∃ θ : Ck, θ = (p.φ (embR R (zOC (checkC01_basis (checkC01_mcPow inp.C hS))
+    ∃ θ : Ck, θ = (p.φ (embR R (zOC (checkC01_basis (checkC01_mcPow_of hT))
         ((fibreOf F inp.C pe.1).places.get i).resgen).1)).coeff 0 ∧
       (tp ((fibreOf F inp.C pe.1).places.get i).μ).eval₂ (algebraMap ℚ Ck) θ = 0 ∧
       evθ θ ((fibreOf F inp.C pe.1).places.get i).α = (p.φ R.x).coeff 0 ∧
@@ -159,20 +160,22 @@ theorem res_listed_gen (F : FactorDeliverable) {inp : AlgInput} (hS : superM1 in
         (k : Ck) * evθ θ (Risch.AlgC.M2.resPolyAt inp.C.n (hermOf inp.C (gOf inp))
           ((fibreOf F inp.C pe.1).places.get i)) := by
   classical
-  obtain ⟨T, hT, hn2, -⟩ := infData_facts hS
+  have hn2 : 2 ≤ inp.C.n := two_le_n_of_superF hT
+  have hdeg := R.deg_of hirr
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ‹Fact (Irreducible inp.C.toPolyK)›
   set HW := hermOf inp.C (gOf inp) with hHW
-  have hh := checkHerm_hermOf inp.C hS (gOf inp) hd
+  have hh := checkHerm_hermOf_of hT hsq hd1 (gOf inp) hd
   obtain ⟨hR0, hbez⟩ := herm_facts hh
   obtain ⟨-, hcop⟩ := herm_sound hh
   have hDsep : (mC (tp HW.r.d)).Separable :=
     Polynomial.Separable.map (show (tp HW.r.d).Separable from hcop)
   obtain ⟨-, -, hfac⟩ := factorQ_spec _ hR0
   obtain ⟨hπm, hπirr, -⟩ := hfac pe hpe
-  have hfw : checkFibre inp.C (powB inp.C.n) (fibreOf F inp.C pe.1) = true := checkFibre_fibreOf F _ hS _ hπm hπirr
+  have hfw : checkFibre inp.C (powB inp.C.n) (fibreOf F inp.C pe.1) = true := checkFibre_fibreOf_of F hT hbT _ hπm hπirr
   have pc : PlaceCheck inp.C (powB inp.C.n) (fibreOf F inp.C pe.1).π ((fibreOf F inp.C pe.1).places.get i) := placeCheck_of ((checkFibre_spec hfw).1 _ (List.get_mem _ _))
   have hfπ : (fibreOf F inp.C pe.1).π = pe.1 := fibreOf_π F _ _
   have hys : 0 < ((fibreOf F inp.C pe.1).places.get i).ys.length := by
-    have := (fibreOfN_prec F inp.C hS pe.1 2 le_rfl ((fibreOf F inp.C pe.1).places.get i) (by rw [← fibreOf_eq]; exact List.get_mem _ _)).1
+    have := (fibreOfN_prec_of F inp.C hn2 pe.1 2 le_rfl ((fibreOf F inp.C pe.1).places.get i) (by rw [← fibreOf_eq]; exact List.get_mem _ _)).1
     omega
   -- `x` is finite at `p`
   have hxv : Place.val inp.C (.inl v) (xF inp.C) ≤ 1 := by
@@ -198,17 +201,12 @@ theorem res_listed_gen (F : FactorDeliverable) {inp : AlgInput} (hS : superM1 in
   set α := (p.φ R.x).coeff 0 with hα
   set β := (p.φ R.y).coeff 0 with hβ
   -- the centre
-  obtain ⟨θ, hθdef, hθ, hθα, hθβ⟩ := exists_theta_eq hS R p (fibreOf F inp.C pe.1) hfw i hys v hv k hk hD
+  obtain ⟨θ, hθdef, hθ, hθα, hθβ⟩ := exists_theta_eq_of (checkC01_mcPow_of hT) R p (fibreOf F inp.C pe.1) hfw i hys v hv k hk hD
   -- `π(x)`: order `e_w` at `v`, `e_p` at `p`
-  obtain ⟨j, hj, hjpe⟩ := List.getElem_of_mem hpe
-  have hsR := checkSuppP_resDivOf F hS hd
-  have hjl : j < (resDivOf F inp).2.1.fins.length := by rw [resDivOf_s]; simpa using hj
-  have hs1 := checkSuppP_single hsR j hjl
-  have hfj : (resDivOf F inp).2.1.fins[j] = fibreOf F inp.C pe.1 := by
-    simp only [resDivOf_s, List.getElem_map]
-    exact congrArg (fun q : PQ × ℕ => fibreOf F inp.C q.1) hjpe
-  simp only [hfj] at hs1
-  have hvπ := val_piPow_listed hS ⟨[(fibreOf F inp.C pe.1)], (resDivOf F inp).2.1.inf⟩ hs1 0 (by simp) i i.2 [1] rfl v hv
+  have hvπ := val_piPow_listed_of hn2 (checkC01_basis (checkC01_mcPow_of hT))
+    ⟨[(fibreOf F inp.C pe.1)], default⟩
+    (by intro fw hfw'; rw [List.mem_singleton] at hfw'; subst hfw'; exact hfw)
+    (by intro i j hi hj hij; simp only [List.length_singleton] at hi hj; omega) 0 (by simp) i i.2 [1] rfl v hv
   have hpi : tp (piPow ([(fibreOf F inp.C pe.1)].map (·.π)) [1]) = tp pe.1 := by simp [piPow, hfπ]
   rw [hpi] at hvπ
   have hπ0 : algebraMap ℚ[X] (FF inp.C) (tp pe.1) ≠ 0 := by
@@ -240,9 +238,9 @@ theorem res_listed_gen (F : FactorDeliverable) {inp : AlgInput} (hS : superM1 in
     obtain ⟨c, hc⟩ := pi_dvd_factorQ hR0 hpe
     rw [hc, Polynomial.map_mul, eval_mul, hπα, zero_mul]
   -- the residue formula
-  obtain ⟨hup, -⟩ := up_decomp hS hd hlen R
+  obtain ⟨hup, -⟩ := up_decomp_of hT hsq hd1 hd hlen R hdeg
   rw [hup, DPlace.res_add, DPlace.res_deriv, zero_add,
-    DPlace.res_fin hS R p hT hx he hse inp.C.n (fun k => mC (tp (lget HW.r.c k))) hDsep, if_pos hDα]
+    DPlace.res_fin_of R hdeg p hT hx he hse inp.C.n (fun k => mC (tp (lget HW.r.c k))) hDsep, if_pos hDα]
   -- `1/D′(α) = t(α)`
   have htα : (mC (tp HW.t)).eval α * (derivative (mC (tp HW.r.d))).eval α = 1 := by
     have := congrArg (fun q => (mC q).eval α) hbez
@@ -264,5 +262,39 @@ theorem res_listed_gen (F : FactorDeliverable) {inp : AlgInput} (hS : superM1 in
   rw [div_eq_mul_inv, eq_inv_of_mul_eq_one_left htα]
   simp only [gAt]
   ring
+
+/-- **M1's `exists_theta` with its root named** (`θ` is the value at `p` of the residue generator;
+proof verbatim). -/
+theorem exists_theta_eq {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)] (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPlace Ck L)
+    (fw : FibreW) (hfw : checkFibre inp.C (powB inp.C.n) fw = true) (i : Fin fw.places.length)
+    (hys : 0 < (fw.places.get i).ys.length) (v : HeightOneSpectrum (OC inp.C))
+    (hv : PlaceIs inp.C (fw.places.get i) v.asIdeal) (k : ℕ) (hk : 1 ≤ k)
+    (hD : ∀ (a : FF inp.C) (j : ℤ), a ≠ 0 → Place.val inp.C (.inl v) a = WithZero.exp (-j) →
+      (p.φ (embR R a)).order = (k : ℤ) * j) :
+    ∃ θ : Ck, θ = (p.φ (embR R (zOC (checkC01_basis (checkC01_mcPow inp.C hS))
+        (fw.places.get i).resgen).1)).coeff 0 ∧
+      (tp (fw.places.get i).μ).eval₂ (algebraMap ℚ Ck) θ = 0 ∧
+      evθ θ (fw.places.get i).α = (p.φ R.x).coeff 0 ∧
+      evθ θ (lget (fw.places.get i).ys 0) = (p.φ R.y).coeff 0 := by
+  exact exists_theta_eq_of (checkC01_mcPow inp.C hS) R p fw hfw i hys v hv k hk hD
+
+theorem res_listed_gen (F : FactorDeliverable) {inp : AlgInput} (hS : superM1 inp.C = true)
+    (hd : inp.den ≠ 0)
+    (hlen : inp.num.length ≤ inp.C.n) [Fact (Irreducible inp.C.toPolyK)] (R : AlgReal inp Ck L)
+    (p : DPlace Ck L) (pe : PQ × ℕ) (hpe : pe ∈ factorQ (hermOf inp.C (gOf inp)).r.d)
+    (i : Fin (fibreOf F inp.C pe.1).places.length) (v : HeightOneSpectrum (OC inp.C))
+    (hv : PlaceIs inp.C ((fibreOf F inp.C pe.1).places.get i) v.asIdeal) (k : ℕ) (hk : 1 ≤ k)
+    (hD : ∀ (a : FF inp.C) (j : ℤ), a ≠ 0 → Place.val inp.C (.inl v) a = WithZero.exp (-j) →
+      (p.φ (embR R a)).order = (k : ℤ) * j) :
+    ∃ θ : Ck, θ = (p.φ (embR R (zOC (checkC01_basis (checkC01_mcPow inp.C hS))
+        ((fibreOf F inp.C pe.1).places.get i).resgen).1)).coeff 0 ∧
+      (tp ((fibreOf F inp.C pe.1).places.get i).μ).eval₂ (algebraMap ℚ Ck) θ = 0 ∧
+      evθ θ ((fibreOf F inp.C pe.1).places.get i).α = (p.φ R.x).coeff 0 ∧
+      evθ θ (lget ((fibreOf F inp.C pe.1).places.get i).ys 0) = (p.φ R.y).coeff 0 ∧
+      p.res (R.gVal - g0Val R) =
+        (k : Ck) * evθ θ (Risch.AlgC.M2.resPolyAt inp.C.n (hermOf inp.C (gOf inp))
+          ((fibreOf F inp.C pe.1).places.get i)) := by
+  obtain ⟨T, s, t, hT, hsq, hd1, hbez⟩ := superM1_in hS
+  exact res_listed_gen_of F hT hsq hd1 hbez hd hlen R (R.fK_irreducible hS) p pe hpe i v hv k hk hD
 
 end Risch.AlgC.M1
