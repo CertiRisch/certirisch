@@ -1332,6 +1332,15 @@ import Risch.AlgC.M3.ResRoot3
 import Risch.AlgC.M3.PlaceInf3
 import Risch.AlgC.M3.ResZero3
 import Risch.AlgC.M3.Fibre3
+import Risch.AlgC.M3.ResDivDefs3
+import Risch.AlgC.M3.ResDivSupp3
+import Risch.AlgC.M3.ResInfRead3
+import Risch.AlgC.M3.ResDivInfAlg3
+import Risch.AlgC.M3.ResDivInfPl3
+import Risch.AlgC.M3.ResDivInfRes3
+import Risch.AlgC.M3.ResDivAll3
+import Risch.AlgC.M3.ResDivDeg3
+import Risch.AlgC.M3.ResDivSpec3
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
