@@ -1386,6 +1386,7 @@ import Risch.AlgC.M3.InfNormal3
 import Risch.AlgC.M3.Spec3
 import Risch.AlgC.M3.PNorm3
 import Risch.AlgC.M3.DS1Inf3
+import Risch.AlgC.M3.DS1Aff3
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
