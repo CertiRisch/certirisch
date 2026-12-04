@@ -324,6 +324,9 @@ import Risch.AlgC.M3.ResDivInfRes3
 import Risch.AlgC.M3.ResDivAll3
 import Risch.AlgC.M3.ResDivDeg3
 import Risch.AlgC.M3.ResDivSpec3
+import Risch.AlgC.M3.Torsion3
+import Risch.AlgC.M3.SupportNK3
+import Risch.AlgC.M3.LogBlocks3
 -- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
 -- declarations (the reuse list below); not `import Risch`.
 
@@ -390,6 +393,44 @@ partial def hasMapBinder (e : Expr) : Bool :=
 def expectedBinders : List (Name × String) := [
   -- ADR 0060 S3, second half (Risch/AlgC/M3/; PROPOSED, for the lead's sign-off with the gate): G (a
   -- realization's [Algebra Ck L]); E (an expansion ε : FF C →+* Ck⸨t⸩ of a witnessed place, as GC's fibre lemmas)
+  (`Risch.AlgC.M1.coord_poly3, "G"),
+  (`Risch.AlgC.M1.exists_theta_eq_of, "G"),
+  (`Risch.AlgC.M1.fibre_V_sum_of, "G"),
+  (`Risch.AlgC.M1.res_listed_gen_of, "G"),
+  (`Risch.AlgC.M2.cl_finK3, "G"),
+  (`Risch.AlgC.M2.cl_infK3, "G"),
+  (`Risch.AlgC.M2.dplace_of_embK3, "G"),
+  (`Risch.AlgC.M2.dplace_surjK3, "G"),
+  (`Risch.AlgC.M2.logBlocks_res3, "G"),
+  (`Risch.AlgC.M2.resDivNF_spec3, "G"),
+  (`Risch.AlgC.M2.res_resDivNFU3, "G"),
+  (`Risch.AlgC.M2.res_zero_unlisted_of, "G"),
+  (`Risch.AlgC.M2.sigma_fibre_traces_of, "G"),
+  (`Risch.AlgC.M2.torsion_of_elementary3, "G"),
+  (`Risch.AlgC.M2.trager_span3, "G"),
+  (`Risch.AlgC.M3.cl_infK3_gen, "G"),
+  (`Risch.AlgC.M3.coeff_class_inf, "G"),
+  (`Risch.AlgC.M3.const_of_noPoles3, "G"),
+  (`Risch.AlgC.M3.coord_noPole_ram3, "G"),
+  (`Risch.AlgC.M3.coord_noPole_unram3, "G"),
+  (`Risch.AlgC.M3.dplace_of_embK_inf3, "G"),
+  (`Risch.AlgC.M3.dplace_of_pt3, "G"),
+  (`Risch.AlgC.M3.exists_dplace_inf3', "G"),
+  (`Risch.AlgC.M3.exists_embed_inf, "E"),
+  (`Risch.AlgC.M3.expandK_algebraMap, "G"),
+  (`Risch.AlgC.M3.infK_trace_factor, "G"),
+  (`Risch.AlgC.M3.infK_witness_vals, "E"),
+  (`Risch.AlgC.M3.mem_iff_coeff0, "G"),
+  (`Risch.AlgC.M3.orderTop_nonneg_of_integral, "G"),
+  (`Risch.AlgC.M3.phi_aeval, "G"),
+  (`Risch.AlgC.M3.principal_descentK_core3, "G"),
+  (`Risch.AlgC.M3.readInf_apply, "G"),
+  (`Risch.AlgC.M3.res_isAlgebraic3, "G"),
+  (`Risch.AlgC.M3.res_resDivNFU3', "G"),
+  (`Risch.AlgC.M3.res_resDivNFU3'_inf, "G"),
+  (`Risch.AlgC.M3.ringHom_eq_of_u, "G"),
+  (`Risch.AlgC.M3.ringHom_poly, "G"),
+  (`Risch.AlgC.M3.term_eq, "G"),
   (`Risch.AlgC.M1.resDiv_forall3, "G"),
   (`Risch.AlgC.M1.resDiv_spec3, "G"),
   (`Risch.AlgC.M3.res_inf_listed3, "G"),
