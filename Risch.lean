@@ -1373,6 +1373,8 @@ import Risch.AlgC.M3.BridgeInf3
 import Risch.AlgC.M3.AtInfK3
 import Risch.AlgC.M3.BridgeId3
 import Risch.AlgC.M3.BridgeTexts3
+import Risch.AlgC.M3.BridgeExists3
+import Risch.AlgC.M3.BridgeQ3
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
