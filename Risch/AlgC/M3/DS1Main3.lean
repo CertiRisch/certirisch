@@ -111,8 +111,60 @@ variable {p : ℕ} [Fact p.Prime]
 
 local notation "𝕂" => PadicAlgCl p
 
-/-- **The regrouping over `𝕂`** (sorry'd while the assembly is checked). -/
-theorem regroup_inf (n : ℕ) (F : 𝕂[X]) (hFi : IntPoly F)
+/-- **Exactly one point at infinity over `ū`.** The roots of `Yᵍ − lc F` (norm `1`) reduce bijectively onto
+those of `Yᵍ − lc F̄` (separable: `g ≠ 0` in `𝓀`). -/
+lemma unique_root_over (g : ℕ) (hg : 0 < g) (hgk : (g : 𝓀[𝕂]) ≠ 0) (a : 𝕂) (ha : ‖a‖ = 1) (ub : 𝓀[𝕂])
+    (hub : ub ^ g = rd a) :
+    ∃ u : 𝕂, u ^ g = a ∧ rd u = ub ∧ ∀ u' : 𝕂, u' ^ g = a → rd u' = ub → u' = u := by
+  classical
+  set Rk : 𝕂[X] := X ^ g - Polynomial.C a with hRk
+  have hRm : Rk.Monic := monic_X_pow_sub_C a hg.ne'
+  have hR0 : Rk ≠ 0 := hRm.ne_zero
+  have hmem : ∀ u, u ∈ Rk.roots ↔ u ^ g = a := fun u => by
+    rw [mem_roots hR0, IsRoot, hRk, eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero]
+  have hnorm : ∀ u ∈ Rk.roots, ‖u‖ = 1 := fun u hu => by
+    have h := congrArg norm ((hmem u).1 hu)
+    rw [norm_pow, ha] at h
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg u) hg.ne').1 h
+  have hRi : IntPoly Rk := fun k => by
+    rw [hRk, coeff_sub, coeff_X_pow, coeff_C]
+    rw [sub_eq_add_neg]
+    refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_) <;> split_ifs <;> simp [ha]
+  have hrd0 : rd (0 : 𝕂) = 0 := by simpa using rd_natCast (p := p) 0
+  have hRb : redP Rk = X ^ g - Polynomial.C (rd a) := by
+    ext k
+    rw [coeff_redP, hRk, coeff_sub, coeff_sub, coeff_X_pow, coeff_X_pow, coeff_C, coeff_C]
+    have h1 : ‖(if k = g then (1 : 𝕂) else 0)‖ ≤ 1 := by split_ifs <;> simp
+    have h2 : ‖(if k = 0 then a else 0)‖ ≤ 1 := by split_ifs <;> simp [ha]
+    rw [rd_sub h1 h2]
+    congr 1
+    · split_ifs
+      · exact rd_one
+      · exact hrd0
+    · split_ifs
+      · rfl
+      · exact hrd0
+  have hroots : (redP Rk).roots = Rk.roots.map rd := by
+    rw [Unram.redP_eq_finRed hRm hRi, finRed_roots, finRoots, Multiset.filter_eq_self.2]
+    intro u hu; exact (hnorm u hu).le
+  have ha0 : rd a ≠ 0 := by rw [Ne, rd_eq_zero_iff ha.le, ha]; exact lt_irrefl 1
+  have hsepb : (X ^ g - Polynomial.C (rd a) : 𝓀[𝕂][X]).Separable := separable_X_pow_sub_C _ hgk ha0
+  have hnd : (Rk.roots.map rd).Nodup := by rw [← hroots, hRb]; exact nodup_roots hsepb
+  have hub' : ub ∈ (redP Rk).roots := by
+    rw [hRb, mem_roots (monic_X_pow_sub_C _ hg.ne').ne_zero, IsRoot, eval_sub, eval_pow, eval_X, eval_C, hub,
+      sub_self]
+  rw [hroots, Multiset.mem_map] at hub'
+  obtain ⟨u, hu, hru⟩ := hub'
+  refine ⟨u, (hmem u).1 hu, hru, fun u' hu' hru' => ?_⟩
+  exact Multiset.inj_on_of_nodup_map hnd u' ((hmem u').2 hu') u hu (hru'.trans hru.symm)
+
+/-- The map to the auxiliary curve: `(ξ, η) ↦ (ξ⁻¹, ηᵉξ^{−β})`, `.inr u ↦ (0, u)`. -/
+noncomputable def auxPt (e β : ℕ) : PtK3 𝕂 → Risch.G5.PtK 𝕂
+  | .inl (ξ, η) => some (ξ⁻¹, η ^ e * ξ⁻¹ ^ β)
+  | .inr u => some (0, u)
+
+/-- **The regrouping over `𝕂`.** -/
+theorem regroup_inf [DecidableEq 𝕂] (n : ℕ) (F : 𝕂[X])
     (hlc : ‖F.leadingCoeff‖ = 1) (hn : (n : 𝕂) ≠ 0)
     (hgk : ((Nat.gcd n F.natDegree : ℕ) : 𝓀[𝕂]) ≠ 0) (b : Fin n → 𝕂[X]) (hN : Risch.G5.nrmK n F b ≠ 0) (M : ℕ)
     (hM : ∀ m : Fin (Nat.gcd n F.natDegree),
@@ -124,8 +176,234 @@ theorem regroup_inf (n : ℕ) (F : 𝕂[X]) (hFi : IntPoly F)
       Risch.G5.ordK (Nat.gcd n F.natDegree) F.reverse
         (pnC n (n / Nat.gcd n F.natDegree) (Nat.gcd n F.natDegree) (F.natDegree / Nat.gcd n F.natDegree) M F b) Q =
       ((M : ℤ) : WithTop ℤ) + ∑ᶠ (P : PtK3 𝕂) (_ : onCurveK3 n F P ∧ redPt3 n F.natDegree P = .inr ub),
-        ordK3 n F b P :=
-  sorry
+        ordK3 n F b P := by
+  classical
+  set d := F.natDegree with hd
+  set g := Nat.gcd n d with hgdef
+  set e := n / g with hedef
+  set β := d / g with hβdef
+  set V := F.reverse with hV
+  set c := pnC n e g β M F b with hc
+  set A : PtK3 𝕂 → Prop := fun P => onCurveK3 n F P ∧ redPt3 n d P = .inr ub with hA
+  set B : Risch.G5.PtK 𝕂 → Prop := fun Q => Risch.G5.onCurveK g V Q ∧ Risch.G5.redPt Q = some (0, ub) with hB
+  set h : PtK3 𝕂 → WithTop ℤ := fun P => ordK3 n F b P with hh
+  set fQ : Risch.G5.PtK 𝕂 → WithTop ℤ := fun Q => Risch.G5.ordK g V c Q with hfQ
+  have hn0 : n ≠ 0 := fun h0 => hn (by rw [h0, Nat.cast_zero])
+  have hlc0 : F.leadingCoeff ≠ 0 := fun h0 => by rw [h0, norm_zero] at hlc; exact zero_ne_one hlc
+  have hF0 : F ≠ 0 := fun h0 => hlc0 (by rw [h0, leadingCoeff_zero])
+  have hg : 0 < g := Nat.gcd_pos_of_pos_left _ (Nat.pos_of_ne_zero hn0)
+  have heg : e * g = n := Nat.div_mul_cancel (Nat.gcd_dvd_left _ _)
+  have hβg : β * g = d := Nat.div_mul_cancel (Nat.gcd_dvd_right _ _)
+  have he0 : 0 < e := Nat.pos_of_ne_zero fun h0 => by rw [h0, zero_mul] at heg; exact hn0 heg.symm
+  have heK : (e : 𝕂) ≠ 0 := Nat.cast_ne_zero.2 he0.ne'
+  haveI : NeZero (e : 𝕂) := ⟨heK⟩
+  haveI : NeZero e := ⟨he0.ne'⟩
+  obtain ⟨ζe, hζe⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot 𝕂 e
+  have hrd0 : rd (0 : 𝕂) = 0 := by simpa using rd_natCast (p := p) 0
+  have hub0 : ub ≠ 0 := by
+    rintro rfl
+    rw [zero_pow hg.ne', eq_comm, rd_eq_zero_iff hlc.le, hlc] at hub
+    exact lt_irrefl 1 hub
+  -- the unique point at infinity over `ū`
+  obtain ⟨us, husg, husr, husu⟩ := unique_root_over g hg hgk F.leadingCoeff hlc ub hub
+  have hA_inr : ∀ u, A (.inr u) ↔ u ^ g = F.leadingCoeff ∧ rd u = ub := by
+    intro u
+    simp only [hA, onCurveK3, redPt3, Sum.inr.injEq]
+    show (X ^ Nat.gcd n F.natDegree - Polynomial.C F.leadingCoeff).IsRoot u ∧ _ ↔ _
+    rw [IsRoot, eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero]
+  have hA_inl : ∀ ξ η, A (.inl (ξ, η)) → ξ ≠ 0 ∧ η ≠ 0 ∧ η ^ n = F.eval ξ ∧ 1 < ‖ξ‖ ∧
+      rd (η ^ e * ξ⁻¹ ^ β) = ub := by
+    intro ξ η ⟨hon, hred⟩
+    simp only [redPt3] at hred
+    split_ifs at hred with hξ1
+    simp only [Sum.inr.injEq, zExpK1] at hred
+    have hξ : 1 < ‖ξ‖ := not_le.1 hξ1
+    have hξ0 : ξ ≠ 0 := by rintro rfl; rw [norm_zero] at hξ; linarith
+    have hw : η ^ e * ξ⁻¹ ^ β = η ^ e / ξ ^ β := by rw [div_eq_mul_inv, inv_pow]
+    rw [← hw] at hred
+    refine ⟨hξ0, ?_, hon, hξ, hred⟩
+    rintro rfl
+    rw [zero_pow he0.ne', zero_mul, hrd0] at hred
+    exact hub0 hred.symm
+  -- the auxiliary side
+  have hV0 : V.eval 0 = F.leadingCoeff := by rw [hV, ← coeff_zero_eq_eval_zero, coeff_zero_reverse]
+  have hB_some : ∀ T₀ w₀, B (some (T₀, w₀)) ↔ w₀ ^ g = V.eval T₀ ∧ ‖T₀‖ ≤ 1 ∧ rd T₀ = 0 ∧ rd w₀ = ub := by
+    intro T₀ w₀
+    simp only [hB, Risch.G5.onCurveK, Risch.G5.redPt]
+    split_ifs with h1
+    · simp [h1]
+    · simp [h1]
+  have hrev : ∀ ξ : 𝕂, ξ ≠ 0 → V.eval ξ⁻¹ * ξ ^ d = F.eval ξ := fun ξ hξ => by
+    letI : Invertible ξ := invertibleOfNonzero hξ
+    have := Polynomial.eval₂_reverse_mul_pow (RingHom.id 𝕂) ξ F
+    simpa [invOf_eq_inv] using this
+  -- `A`-points map to `B`-points
+  have hmaps : ∀ P, A P → B (auxPt e β P) := by
+    rintro (⟨ξ, η⟩ | u) hP
+    · obtain ⟨hξ0, -, hon, hξ1, hrd⟩ := hA_inl ξ η hP
+      refine (hB_some _ _).2 ⟨?_, ?_, ?_, hrd⟩
+      · rw [mul_pow, ← pow_mul, heg, ← pow_mul, hβg, hon, ← hrev ξ hξ0, inv_pow, mul_assoc,
+          mul_inv_cancel₀ (pow_ne_zero _ hξ0), mul_one]
+      · rw [norm_inv]; exact inv_le_one_of_one_le₀ hξ1.le
+      · rw [rd_eq_zero_iff (by rw [norm_inv]; exact inv_le_one_of_one_le₀ hξ1.le), norm_inv]
+        exact inv_lt_one_of_one_lt₀ hξ1
+    · obtain ⟨hu1, hu2⟩ := (hA_inr u).1 hP
+      refine (hB_some _ _).2 ⟨by rw [hV0, hu1], by simp, hrd0, hu2⟩
+  -- the fibre over an auxiliary point with `T₀ ≠ 0`: `e` points, carrying its order (identity (2))
+  have hfib : ∀ T₀ w₀, B (some (T₀, w₀)) → T₀ ≠ 0 → ∃ Pf : Fin e → PtK3 𝕂, Function.Injective Pf ∧
+      (∀ i, A (Pf i) ∧ auxPt e β (Pf i) = some (T₀, w₀)) ∧
+      (∀ P, A P → auxPt e β P = some (T₀, w₀) → ∃ i, P = Pf i) ∧
+      fQ (some (T₀, w₀)) = ∑ i, h (Pf i) := by
+    intro T₀ w₀ hQ hT0
+    obtain ⟨hw, hT1, hTr, hwr⟩ := (hB_some T₀ w₀).1 hQ
+    have hw0 : w₀ ≠ 0 := by rintro rfl; rw [hrd0] at hwr; exact hub0 hwr.symm
+    have hTlt : ‖T₀‖ < 1 := (rd_eq_zero_iff hT1).1 hTr
+    set ξ := T₀⁻¹ with hξdef
+    have hξ0 : ξ ≠ 0 := inv_ne_zero hT0
+    have hξ1 : 1 < ‖ξ‖ := by
+      rw [hξdef, norm_inv]; exact one_lt_inv₀ (norm_pos_iff.2 hT0) |>.2 hTlt
+    obtain ⟨η₀, hη₀⟩ := IsAlgClosed.exists_pow_nat_eq (w₀ * ξ ^ β) he0
+    have hη₀0 : η₀ ≠ 0 := by
+      rintro rfl; rw [zero_pow he0.ne'] at hη₀; exact mul_ne_zero hw0 (pow_ne_zero _ hξ0) hη₀.symm
+    have hwη : ∀ i : ℕ, (ζe ^ i * η₀) ^ e * ξ⁻¹ ^ β = w₀ := by
+      intro i
+      rw [mul_pow, ← pow_mul, mul_comm i e, pow_mul, hζe.pow_eq_one, one_pow, one_mul, hη₀, mul_assoc,
+        ← mul_pow, mul_inv_cancel₀ hξ0, one_pow, mul_one]
+    have hξT : ξ⁻¹ = T₀ := inv_inv T₀
+    have hη₀n : η₀ ^ n = F.eval ξ := by
+      rw [← heg, pow_mul, hη₀, mul_pow, ← pow_mul, hβg, hw, ← hξT, hrev ξ hξ0]
+    set Pf : Fin e → PtK3 𝕂 := fun i => .inl (ξ, ζe ^ (i : ℕ) * η₀) with hPf
+    have hAi : ∀ i : Fin e, A (Pf i) := by
+      intro i
+      refine ⟨?_, ?_⟩
+      · show (ζe ^ (i : ℕ) * η₀) ^ n = F.eval ξ
+        rw [mul_pow, hη₀n, ← pow_mul, show (i : ℕ) * n = e * ((i : ℕ) * g) by rw [← heg]; ring, pow_mul,
+          hζe.pow_eq_one, one_pow, one_mul]
+      · show redPt3 n d (.inl (ξ, ζe ^ (i : ℕ) * η₀)) = .inr ub
+        simp only [redPt3, zExpK1]
+        rw [if_neg (not_le.2 hξ1), div_eq_mul_inv, ← inv_pow, ← hedef, ← hβdef, hwη, hwr]
+    refine ⟨Pf, fun i j hij => ?_, fun i => ⟨hAi i, ?_⟩, fun P hP hPQ => ?_, ?_⟩
+    · simp only [hPf, Sum.inl.injEq, Prod.mk.injEq, true_and] at hij
+      exact Fin.ext (hζe.pow_inj i.2 j.2 (mul_right_cancel₀ hη₀0 hij))
+    · show some (ξ⁻¹, (ζe ^ (i : ℕ) * η₀) ^ e * ξ⁻¹ ^ β) = some (T₀, w₀)
+      rw [hwη, hξT]
+    · rcases P with ⟨ξ', η'⟩ | u
+      · simp only [auxPt, Option.some.injEq, Prod.mk.injEq] at hPQ
+        have hξ' : ξ' = ξ := by rw [hξdef, ← hPQ.1, inv_inv]
+        subst hξ'
+        obtain ⟨-, hη'0, -, -, -⟩ := hA_inl _ η' hP
+        have he' : (η' * η₀⁻¹) ^ e = 1 := by
+          have h2 := hPQ.2
+          rw [← hwη 0, pow_zero, one_mul] at h2
+          have h3 := mul_right_cancel₀ (pow_ne_zero β (inv_ne_zero hξ0)) h2
+          rw [mul_pow, h3, ← mul_pow, mul_inv_cancel₀ hη₀0, one_pow]
+        obtain ⟨i, hi, hie⟩ := hζe.eq_pow_of_pow_eq_one he'
+        refine ⟨⟨i, hi⟩, ?_⟩
+        show (Sum.inl (_, η') : PtK3 𝕂) = Sum.inl (ξ, ζe ^ i * η₀)
+        rw [hie, mul_assoc, inv_mul_cancel₀ hη₀0, mul_one]
+      · simp only [auxPt, Option.some.injEq, Prod.mk.injEq] at hPQ
+        exact absurd hPQ.1.symm hT0
+    · have hid := ordK_aux_affine n hn F hF0 b M hM ξ η₀ hξ0 hη₀0 hη₀n ζe hζe
+      have h0 : η₀ ^ (n / Nat.gcd n F.natDegree) * ξ⁻¹ ^ (F.natDegree / Nat.gcd n F.natDegree) = w₀ := by
+        have := hwη 0; rw [pow_zero, one_mul] at this; exact this
+      rw [h0, hξT] at hid
+      exact hid.symm
+  -- a finite set carrying the support of `h` on `A`
+  set N := Risch.G5.nrmK n F b with hNdef
+  set Saff : Finset (PtK3 𝕂) := N.roots.toFinset.biUnion fun ξ =>
+    ((X ^ n - Polynomial.C (F.eval ξ)).roots.toFinset).image fun η => (.inl (ξ, η) : PtK3 𝕂) with hSaff
+  set S : Finset (PtK3 𝕂) := insert (.inr us) Saff with hSdef
+  have hS : ∀ P, A P → h P ≠ 0 → P ∈ S := by
+    rintro (⟨ξ, η⟩ | u) hP hh
+    · obtain ⟨-, hη0, hon, -, -⟩ := hA_inl ξ η hP
+      have hNξ : N.eval ξ = 0 := by
+        by_contra hne
+        exact hh (Risch.G5.ordK_eq_zero_of_not_root n hn F b hN ξ η hon hne)
+      refine Finset.mem_insert_of_mem (Finset.mem_biUnion.2 ⟨ξ, ?_, Finset.mem_image.2 ⟨η, ?_, rfl⟩⟩)
+      · rw [Multiset.mem_toFinset, mem_roots hN, IsRoot]; exact hNξ
+      · rw [Multiset.mem_toFinset, mem_roots (X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hn0) _), IsRoot,
+          eval_sub, eval_pow, eval_X, eval_C, hon, sub_self]
+    · obtain ⟨hu1, hu2⟩ := (hA_inr u).1 hP
+      rw [husu u hu1 hu2]; exact Finset.mem_insert_self _ _
+  have hRHS : ∑ᶠ (P : PtK3 𝕂) (_ : A P), h P = ∑ P ∈ S.filter A, h P := by
+    rw [finsum_eq_sum_of_support_subset (s := S) (fun P => ∑ᶠ (_ : A P), h P) (fun P hP => by
+      rw [Function.mem_support, finsum_eq_if] at hP
+      split_ifs at hP with hA'
+      · exact Finset.mem_coe.2 (hS P hA' hP)
+      · exact absurd rfl hP), Finset.sum_filter]
+    exact Finset.sum_congr rfl fun P _ => finsum_eq_if
+  -- the auxiliary side, on `T = auxPt(S)`
+  set T : Finset (Risch.G5.PtK 𝕂) := S.image (auxPt e β) with hTdef
+  set Qs : Risch.G5.PtK 𝕂 := some (0, us) with hQs
+  have hB0 : ∀ w, B (some (0, w)) → w = us := by
+    intro w hw
+    obtain ⟨h1, -, -, h2⟩ := (hB_some 0 w).1 hw
+    exact husu w (by rw [h1, hV0]) h2
+  have hT : ∀ Q, B Q → fQ Q ≠ 0 → Q ∈ T := by
+    rintro (_ | ⟨T₀, w₀⟩) hQ hf
+    · simp [hB, Risch.G5.redPt] at hQ
+    · by_cases hT0 : T₀ = 0
+      · subst hT0
+        rw [hB0 w₀ hQ]
+        exact Finset.mem_image.2 ⟨.inr us, Finset.mem_insert_self _ _, rfl⟩
+      · obtain ⟨Pf, -, hPfA, -, hsum⟩ := hfib T₀ w₀ hQ hT0
+        rw [hsum] at hf
+        obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero hf
+        exact Finset.mem_image.2 ⟨Pf i, hS _ (hPfA i).1 hi, (hPfA i).2⟩
+  have hLHS : ∑ᶠ (Q : Risch.G5.PtK 𝕂) (_ : B Q), fQ Q = ∑ Q ∈ T.filter B, fQ Q := by
+    rw [finsum_eq_sum_of_support_subset (s := T) (fun Q => ∑ᶠ (_ : B Q), fQ Q) (fun Q hQ => by
+      rw [Function.mem_support, finsum_eq_if] at hQ
+      split_ifs at hQ with hB'
+      · exact Finset.mem_coe.2 (hT Q hB' hQ)
+      · exact absurd rfl hQ), Finset.sum_filter]
+    exact Finset.sum_congr rfl fun Q _ => finsum_eq_if
+  -- each auxiliary point: its fibre's orders, plus `M` at `(0, u*)`
+  have hus : onCurveK3 n F (.inr us) := ((hA_inr us).2 ⟨husg, husr⟩).1
+  have hpt : ∀ Q ∈ T.filter B, fQ Q =
+      ∑ P ∈ (S.filter A).filter (fun P => auxPt e β P = Q), h P + (if Q = Qs then ((M : ℤ) : WithTop ℤ) else 0) := by
+    rintro (_ | ⟨T₀, w₀⟩) hQ
+    · simp [hB, Risch.G5.redPt] at hQ
+    have hQB := (Finset.mem_filter.1 hQ).2
+    by_cases hT0 : T₀ = 0
+    · subst hT0
+      have hw := hB0 w₀ hQB
+      rw [hw]
+      have hfibre : (S.filter A).filter (fun P => auxPt e β P = some (0, us)) = {.inr us} := by
+        ext P
+        simp only [Finset.mem_filter, Finset.mem_singleton]
+        constructor
+        · rintro ⟨⟨-, hP⟩, hPQ⟩
+          rcases P with ⟨ξ, η⟩ | u
+          · obtain ⟨hξ0, -⟩ := hA_inl ξ η hP
+            simp only [auxPt, Option.some.injEq, Prod.mk.injEq, inv_eq_zero] at hPQ
+            exact absurd hPQ.1 hξ0
+          · simp only [auxPt, Option.some.injEq, Prod.mk.injEq, true_and] at hPQ
+            rw [hPQ]
+        · rintro rfl
+          exact ⟨⟨Finset.mem_insert_self _ _, (hA_inr us).2 ⟨husg, husr⟩⟩, rfl⟩
+      rw [hfibre, Finset.sum_singleton, if_pos rfl]
+      have h1 := ordK3_inr_add_M n hn F hF0 b M hM us hus
+      exact h1.symm
+    · obtain ⟨Pf, hPfi, hPfA, hPfall, hsum⟩ := hfib T₀ w₀ hQB hT0
+      have hne : (some (T₀, w₀) : Risch.G5.PtK 𝕂) ≠ Qs := by
+        rw [hQs]; simp only [ne_eq, Option.some.injEq, Prod.mk.injEq, not_and]; exact fun h => absurd h hT0
+      rw [if_neg hne, add_zero, hsum]
+      symm
+      rw [← Finset.sum_image (fun i _ j _ hij => hPfi hij)]
+      refine Finset.sum_subset (fun P hP => ?_) (fun P hP hP' => ?_)
+      · rw [Finset.mem_filter, Finset.mem_filter] at hP
+        obtain ⟨i, rfl⟩ := hPfall P hP.1.2 hP.2
+        exact Finset.mem_image_of_mem _ (Finset.mem_univ i)
+      · obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hP
+        by_contra hh
+        exact hP' (Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨hS _ (hPfA i).1 hh, (hPfA i).1⟩, (hPfA i).2⟩)
+  -- regroup
+  rw [hLHS, hRHS, Finset.sum_congr rfl hpt, Finset.sum_add_distrib,
+    Finset.sum_fiberwise_of_maps_to (fun P hP => Finset.mem_filter.2
+      ⟨Finset.mem_image_of_mem _ (Finset.mem_filter.1 hP).1, hmaps P (Finset.mem_filter.1 hP).2⟩),
+    Finset.sum_ite_eq' (T.filter B) Qs, if_pos, add_comm]
+  exact Finset.mem_filter.2 ⟨Finset.mem_image.2 ⟨.inr us, Finset.mem_insert_self _ _, rfl⟩,
+    hmaps _ ((hA_inr us).2 ⟨husg, husr⟩)⟩
 
 end Lemmas
 
@@ -262,15 +540,6 @@ theorem specialization_inf3 (ub : 𝓀[𝕂])
     rw [hFZ, hBZ]; funext m; exact pnC_map ψ n e g β M hg fZ bZ m
   have hck : pnC n e g β M Fb (fun k => redPolyσ σ₀ (b k)) = fun m => (cZ m).map φr := by
     rw [hFbZ, hBbZ]; funext m; exact pnC_map φr n e g β M hg fZ bZ m
-  -- `F̄` is separable (the Bézout pair reduces)
-  have hsepb : Fb.Separable := by
-    obtain ⟨-, -, hs, ht, -, hbz⟩ := goodRed5_unpackK R hgood
-    have hsi := qInt_toPolyσ R hR gw.s hs
-    have hti := qInt_toPolyσ R hR gw.t ht
-    have hB := congrArg (redPolyσ σ₀) (bezout_toPolyK hbz)
-    rw [redPoly_addσ (qInt_mulσ hsi hfi) (qInt_mulσ hti (qInt_derivativeσ hfi)), redPoly_mulσ hsi hfi,
-      redPoly_mulσ hti (qInt_derivativeσ hfi), redPoly_derivativeσ hfi, redPoly_oneσ] at hB
-    exact ⟨_, _, hB⟩
   have hNbaux := aux_nrm_ne_zero n hnk Fb (by rw [hFbd]; exact hd1) _ hNb M hMk
   rw [hFbd, hck, hVb] at hNbaux
   have hNb' : G5.nrmK g ((VZ.map G.zp).map (rdS hS)) (fun m => ((cZ m).map G.zp).map (rdS hS)) ≠ 0 := by
@@ -283,7 +552,6 @@ theorem specialization_inf3 (ub : 𝓀[𝕂])
   rw [show (fun m => (cZ m).map φr) = pnC n e g β M Fb (fun k => redPolyσ σ₀ (b k)) from hck.symm,
     show (fun m => (cZ m).map ψ) = pnC n e g β M F (fun k => toKKσ (embσ σ₀) (b k)) from hcK.symm] at key
   -- the regrouping over `𝕂`
-  have hFi : IntPoly F := intPoly_toKKσ σ₀ fP hfi
   have hlcF : ‖F.leadingCoeff‖ = 1 := by
     rw [hFdef, toKKσ, leadingCoeff_map_of_injective (embσ σ₀).injective, Polynomial.leadingCoeff]
     exact norm_eq_one_of_pUnitσ R hR _ hlc'
@@ -294,7 +562,7 @@ theorem specialization_inf3 (ub : 𝓀[𝕂])
         (fun k => toKKσ (embσ σ₀) (b k))).coeff m).natDegree + F.natDegree / Nat.gcd n F.natDegree * m ≤ M := by
     rw [hFd, hFZ, hBZ]; exact hMφ ψ
   have hgk' : ((Nat.gcd n F.natDegree : ℕ) : 𝓀[𝕂]) ≠ 0 := by rw [hFd]; exact hgk
-  have hreg := regroup_inf n F hFi hlcF hnK hgk' _ hN M hMK ub hub'
+  have hreg := regroup_inf n F hlcF hnK hgk' _ hN M hMK ub hub'
   rw [hFd] at hreg
   rw [← key, ← hL] at hreg
   rw [add_comm (ordK3 _ _ _ _)] at hreg
