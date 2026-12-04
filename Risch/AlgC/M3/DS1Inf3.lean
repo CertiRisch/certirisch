@@ -208,4 +208,100 @@ theorem w_eq_ee (n : ℕ) (F : L[X]) (hF0 : F ≠ 0) (hn : (n : L) ≠ 0)
 
 end ClaimAMain
 
+section ClaimC
+
+variable {L : Type*} [Field L]
+
+lemma lres_evalBr {c : L} (hc : c ≠ 0) {n : ℕ} (b : Fin n → L[X]) (B : LaurentSeries L × LaurentSeries L) :
+    lres c hc (evalBr b B) = evalBr b (lres c hc B.1, lres c hc B.2) := by
+  rw [evalBr, evalBr, map_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [map_mul, map_pow]
+  congr 1
+  have := lres_eval₂ hc (RingHom.id L) (b k) B.1
+  rwa [RingHom.comp_id] at this
+
+/-- **Claim C (conjugate branches).** On a normalized branch (`x = s^{−e}`) with `w = yᵉx^{−β}` an expansion
+and a uniformizer, there is a primitive `e`-th root `ρ` such that every conjugate branch `(x, ρⁱy)` gives the
+same orders as `(x, y)`. -/
+theorem conj_orders [IsAlgClosed L] (e β : ℕ) (he : 0 < e) (heL : (e : L) ≠ 0) (Y : LaurentSeries L)
+    (W : LaurentSeries L)
+    (hw : Y ^ e * ((HahnSeries.single (-(e : ℤ)) 1 : LaurentSeries L) ^ β)⁻¹ = ee e he W)
+    (hY0 : Y ≠ 0)
+    (hunif : ∃ α β' : ℕ, (Y ^ α * ((HahnSeries.single (-(e : ℤ)) 1 : LaurentSeries L) ^ β')⁻¹).orderTop = 1) :
+    ∃ ρ : L, IsPrimitiveRoot ρ e ∧ ∀ (n : ℕ) (b : Fin n → L[X]) (i : ℕ),
+      (evalBr b (HahnSeries.single (-(e : ℤ)) 1, HahnSeries.C (ρ ^ i) * Y)).orderTop =
+        (evalBr b (HahnSeries.single (-(e : ℤ)) 1, Y)).orderTop := by
+  classical
+  haveI : NeZero (e : L) := ⟨heL⟩
+  haveI : NeZero e := ⟨he.ne'⟩
+  obtain ⟨l0, hl0⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L e
+  have hl0ne : l0 ≠ 0 := hl0.ne_zero he.ne'
+  set X : LaurentSeries L := HahnSeries.single (-(e : ℤ)) 1 with hX
+  have hX0 : X ≠ 0 := HahnSeries.single_ne_zero one_ne_zero
+  -- every `λ₀ᵏ` fixes `X` and `W(sᵉ)`
+  have hfixX : ∀ k : ℕ, lres (l0 ^ k) (pow_ne_zero k hl0ne) X = X := by
+    intro k
+    rw [hX, lres_single, mul_one, zpow_neg, zpow_natCast, ← pow_mul, mul_comm, pow_mul, hl0.pow_eq_one,
+      one_pow, inv_one]
+  have hfixW : ∀ k : ℕ, lres (l0 ^ k) (pow_ne_zero k hl0ne) (ee e he W) = ee e he W := fun k =>
+    lres_ee he _ (by rw [← pow_mul, mul_comm, pow_mul, hl0.pow_eq_one, one_pow]) W
+  have hYe : Y ^ e = ee e he W * X ^ β := by
+    rw [← hw, mul_assoc, inv_mul_cancel₀ (pow_ne_zero _ hX0), mul_one]
+  have hfixYe : ∀ k : ℕ, (lres (l0 ^ k) (pow_ne_zero k hl0ne) Y) ^ e = Y ^ e := by
+    intro k
+    rw [← map_pow, hYe, map_mul, map_pow, hfixW, hfixX]
+  -- `lres λ₀ y = ρ·y`
+  have hCprim : IsPrimitiveRoot (HahnSeries.C l0 : LaurentSeries L) e :=
+    hl0.map_of_injective (HahnSeries.C_injective)
+  have hratio : ∀ k : ℕ, ∃ ρk : L, lres (l0 ^ k) (pow_ne_zero k hl0ne) Y = HahnSeries.C ρk * Y := by
+    intro k
+    have hr : (lres (l0 ^ k) (pow_ne_zero k hl0ne) Y * Y⁻¹) ^ e = 1 := by
+      rw [mul_pow, hfixYe, inv_pow, mul_inv_cancel₀ (pow_ne_zero _ hY0)]
+    obtain ⟨i, -, hi⟩ := hCprim.eq_pow_of_pow_eq_one hr
+    refine ⟨l0 ^ i, ?_⟩
+    rw [map_pow, hi, mul_assoc, inv_mul_cancel₀ hY0, mul_one]
+  obtain ⟨ρ, hρ⟩ := hratio 1
+  have hρpow : ∀ k : ℕ, lres (l0 ^ k) (pow_ne_zero k hl0ne) Y = HahnSeries.C (ρ ^ k) * Y := by
+    intro k
+    induction k with
+    | zero =>
+      rw [lres_eq_of_eq (pow_zero l0) (pow_ne_zero 0 hl0ne) one_ne_zero Y, pow_zero, map_one, one_mul]
+      ext j; simp
+    | succ k ih =>
+      have h1 := lres_lres (c := l0) (c' := l0 ^ k) hl0ne (pow_ne_zero k hl0ne) Y
+      rw [lres_eq_of_eq (show l0 * l0 ^ k = l0 ^ (k + 1) by ring) _ (pow_ne_zero _ hl0ne)] at h1
+      rw [← h1, ih, map_mul, lres_C, lres_eq_of_eq (pow_one l0).symm hl0ne (pow_ne_zero 1 hl0ne), hρ,
+        pow_succ, map_mul]
+      ring
+  -- `ρ` is primitive: a nontrivial rescaling moves the uniformizer
+  obtain ⟨α, β', hπ⟩ := hunif
+  set π := Y ^ α * (X ^ β')⁻¹
+  have hπ1 : π.coeff 1 ≠ 0 := HahnSeries.coeff_orderTop_ne (by rw [hπ]; rfl)
+  have hρprim : IsPrimitiveRoot ρ e := by
+    refine ⟨?_, fun k hk => ?_⟩
+    · have h1 := hfixYe 1
+      rw [hρ, mul_pow, ← map_pow] at h1
+      have h2 : HahnSeries.C (ρ ^ e) = (1 : LaurentSeries L) := by
+        have := mul_right_cancel₀ (pow_ne_zero e hY0) (h1.trans (one_mul _).symm)
+        exact this
+      rw [← map_one HahnSeries.C] at h2
+      exact HahnSeries.C_injective h2
+    · have hY : lres (l0 ^ k) (pow_ne_zero k hl0ne) Y = Y := by rw [hρpow, hk, map_one, one_mul]
+      have hπfix : lres (l0 ^ k) (pow_ne_zero k hl0ne) π = π := by
+        simp only [π, map_mul, map_pow, map_inv₀, hY, hfixX]
+      have hc := congrArg (fun x : LaurentSeries L => x.coeff 1) hπfix
+      simp only [lres_coeff, zpow_one] at hc
+      have : l0 ^ k = 1 := by
+        have := mul_right_cancel₀ hπ1 (hc.trans (one_mul _).symm)
+        exact this
+      exact hl0.dvd_of_pow_eq_one k this
+  refine ⟨ρ, hρprim, fun n b i => ?_⟩
+  have h := orderTop_lres (pow_ne_zero i hl0ne) (evalBr b (X, Y))
+  rw [lres_evalBr] at h
+  simp only [hfixX i, hρpow i] at h
+  exact h
+
+end ClaimC
+
 end Risch.AlgC.M3
