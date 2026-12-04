@@ -27,12 +27,12 @@ theorem checkFibreK_of_named (hB : Risch.GC.K.BasisFacts C B mc) (π : Poly K)
     (ws : List (PlaceWK K W)) (hws : ∀ w ∈ ws, checkPlaceK S C B π w = true)
     (hsum : (ws.map fun w => w.e * (w.μ.natDegree / π.natDegree)).sum = C.n)
     (hdvd : ∀ w ∈ ws, w.μ.natDegree % π.natDegree = 0)
-    (Q : Fin ws.length → Ideal (Risch.GC.K.OC C)) (hQ : ∀ i, Risch.GC.K.PlaceIs C (ws.get i) (Q i))
+    (Q : ℕ → Ideal (Risch.GC.K.OC C))
+    (hQ : ∀ i < ws.length, Risch.GC.K.PlaceIs C (ws.getD i default) (Q i))
     (sep : List (List (Poly K))) (hsepL : sep.length = (Risch.GC.K.fibrePairs ws.length).length)
     (hsep : ∀ k (hk : k < (Risch.GC.K.fibrePairs ws.length).length),
-      Risch.GC.K.zOC hB (sep.getD k []) ∈ Q ⟨_, (Risch.GC.K.mem_fibrePairs (List.getElem_mem hk)).1.trans
-          (Risch.GC.K.mem_fibrePairs (List.getElem_mem hk)).2⟩ ∧
-      Risch.GC.K.zOC hB (sep.getD k []) ∉ Q ⟨_, (Risch.GC.K.mem_fibrePairs (List.getElem_mem hk)).2⟩) :
+      Risch.GC.K.zOC hB (sep.getD k []) ∈ Q ((Risch.GC.K.fibrePairs ws.length)[k]).1 ∧
+      Risch.GC.K.zOC hB (sep.getD k []) ∉ Q ((Risch.GC.K.fibrePairs ws.length)[k]).2) :
     checkFibreK S C B ⟨π, ws, sep⟩ = true := by
   classical
   have hwsi : ∀ i : Fin ws.length, checkPlaceK S C B π (ws.get i) = true := fun i =>
@@ -52,11 +52,15 @@ theorem checkFibreK_of_named (hB : Risch.GC.K.BasisFacts C B mc) (π : Poly K)
   have gj : ws.getD ((Risch.GC.K.fibrePairs ws.length)[k]).2 default = ws.get ⟨_, hjr⟩ := by
     rw [List.getD_eq_getElem _ _ hjr]; rfl
   obtain ⟨hmi, hmj⟩ := hsep k hk
+  have hQi := hQ _ (hij.trans hjr)
+  have hQj := hQ _ hjr
+  rw [gi] at hQi
+  rw [gj] at hQj
   subst hxe
   simp only []
   rw [gi, gj]
-  refine ⟨⟨⟨den_visible (hwsi _) _, (mem_iff_reading_of hB (hwsi _) (hQ _) _).1 hmi⟩,
+  refine ⟨⟨⟨den_visible (hwsi _) _, (mem_iff_reading_of hB (hwsi _) hQi _).1 hmi⟩,
     by have := den_visible (hwsi ⟨_, hjr⟩) (sep.getD k []); omega⟩,
-    notmem_reading_of hB (hwsi _) (hQ _) _ hmj⟩
+    notmem_reading_of hB (hwsi _) hQj _ hmj⟩
 
 end Risch.G5.K
