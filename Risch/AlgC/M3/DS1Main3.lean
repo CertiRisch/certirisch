@@ -1,5 +1,6 @@
 import Risch.AlgC.M3.DS1Aff3
 import Risch.AlgC.M3.Spec3
+import Risch.G5.Base.RedBridge
 
 /-!
 # ADR 0060 stage S4: D-S1 at the points at infinity, assembled (`ds1inf_plan.md`)
@@ -24,15 +25,87 @@ lemma reverse_map_of_natDegree {A B : Type*} [CommRing A] [CommRing B] (φ : A �
 
 variable {L : Type} [Field L]
 
-/-- The auxiliary norm of `c` is nonzero (sorry'd while the assembly is checked). -/
-theorem aux_nrm_ne_zero [IsAlgClosed L] (n : ℕ) (hn : (n : L) ≠ 0) (F : L[X]) (hsep : F.Separable)
+/-- **The auxiliary norm of `c` is nonzero.** If it vanished, at an auxiliary point over `ξ⁻¹` (`ξ ≠ 0`,
+`F(ξ) ≠ 0`) one conjugate series would vanish, so the auxiliary order there would be `⊤`; by identity (2) it is
+a sum of orders of `z` at affine points, finite since `nrmK n F b ≠ 0`. -/
+theorem aux_nrm_ne_zero [IsAlgClosed L] (n : ℕ) (hn : (n : L) ≠ 0) (F : L[X])
     (hd1 : 1 ≤ F.natDegree) (b : Fin n → L[X]) (hN : Risch.G5.nrmK n F b ≠ 0) (M : ℕ)
     (hM : ∀ m : Fin (Nat.gcd n F.natDegree),
       ((pnRem n (n / Nat.gcd n F.natDegree) (Nat.gcd n F.natDegree) F b).coeff m).natDegree +
         F.natDegree / Nat.gcd n F.natDegree * m ≤ M) :
     Risch.G5.nrmK (Nat.gcd n F.natDegree) F.reverse
-      (pnC n (n / Nat.gcd n F.natDegree) (Nat.gcd n F.natDegree) (F.natDegree / Nat.gcd n F.natDegree) M F b) ≠ 0 :=
-  sorry
+      (pnC n (n / Nat.gcd n F.natDegree) (Nat.gcd n F.natDegree) (F.natDegree / Nat.gcd n F.natDegree) M F b) ≠ 0 := by
+  classical
+  set g := Nat.gcd n F.natDegree with hgdef
+  set e := n / g with hedef
+  set β := F.natDegree / g with hβdef
+  set c := pnC n e g β M F b with hc
+  have hF0 : F ≠ 0 := fun h => by rw [h, natDegree_zero] at hd1; omega
+  have hn0 : n ≠ 0 := fun h => hn (by rw [h, Nat.cast_zero])
+  have hg : 0 < g := Nat.gcd_pos_of_pos_left _ (Nat.pos_of_ne_zero hn0)
+  have heg : e * g = n := Nat.div_mul_cancel (Nat.gcd_dvd_left _ _)
+  have hβg : β * g = F.natDegree := Nat.div_mul_cancel (Nat.gcd_dvd_right _ _)
+  have he0 : 0 < e := Nat.pos_of_ne_zero fun h => by rw [h, zero_mul] at heg; exact hn0 heg.symm
+  have hgL : (g : L) ≠ 0 := by intro h0; apply hn; rw [← heg, Nat.cast_mul, h0, mul_zero]
+  have heL : (e : L) ≠ 0 := by intro h0; apply hn; rw [← heg, Nat.cast_mul, h0, zero_mul]
+  haveI : NeZero (g : L) := ⟨hgL⟩
+  haveI : NeZero (e : L) := ⟨heL⟩
+  obtain ⟨ζg, hζg⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L g
+  obtain ⟨ζe, hζe⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L e
+  -- a point `ξ ≠ 0` with `F(ξ) ≠ 0`
+  obtain ⟨ξ, hξ⟩ : ∃ ξ : L, ξ ∉ (X * F).roots.toFinset := Infinite.exists_notMem_finset _
+  have hXF : X * F ≠ 0 := mul_ne_zero X_ne_zero hF0
+  rw [Multiset.mem_toFinset, mem_roots hXF, IsRoot, eval_mul, eval_X] at hξ
+  have hξ0 : ξ ≠ 0 := fun h => hξ (by rw [h, zero_mul])
+  have hFξ : F.eval ξ ≠ 0 := fun h => hξ (by rw [h, mul_zero])
+  obtain ⟨η, hη⟩ := IsAlgClosed.exists_pow_nat_eq (F.eval ξ) (Nat.pos_of_ne_zero hn0)
+  have hη0 : η ≠ 0 := by rintro rfl; rw [zero_pow hn0] at hη; exact hFξ hη.symm
+  set w₀ := η ^ e * ξ⁻¹ ^ β with hw₀
+  have hw₀0 : w₀ ≠ 0 := mul_ne_zero (pow_ne_zero _ hη0) (pow_ne_zero _ (inv_ne_zero hξ0))
+  letI : Invertible ξ := invertibleOfNonzero hξ0
+  have hrev : F.reverse.eval ξ⁻¹ * ξ ^ F.natDegree = F.eval ξ := by
+    have := Polynomial.eval₂_reverse_mul_pow (RingHom.id L) ξ F
+    simpa [invOf_eq_inv] using this
+  have hw₀g : w₀ ^ g = F.reverse.eval ξ⁻¹ := by
+    rw [hw₀, mul_pow, ← pow_mul, heg, ← pow_mul, hβg, hη, ← hrev, inv_pow, mul_assoc,
+      mul_inv_cancel₀ (pow_ne_zero _ hξ0), mul_one]
+  obtain ⟨hW, hW0⟩ := Risch.G5.brK_spec' g hgL F.reverse ξ⁻¹ w₀ hw₀0 hw₀g
+  set W := Risch.G5.brK g F.reverse ξ⁻¹ w₀ with hWdef
+  intro h0
+  have hprod := Risch.G5.shiftK_nrmK g F.reverse c ξ⁻¹ ζg hζg W hW (by rw [hW0]; exact hw₀0)
+  rw [h0] at hprod
+  have hz : Risch.G5.shiftK (0 : L[X]) ξ⁻¹ = 0 := by simp [Risch.G5.shiftK]
+  rw [hz] at hprod
+  obtain ⟨j, -, hj⟩ := Finset.prod_eq_zero_iff.1 hprod.symm
+  -- the auxiliary point `(ξ⁻¹, ζgʲ w₀)` has order `⊤`
+  set w' := ζg ^ (j : ℕ) * w₀ with hw'
+  have hw'0 : w' ≠ 0 := mul_ne_zero (pow_ne_zero _ (hζg.ne_zero hg.ne')) hw₀0
+  have hbr' : Risch.G5.brK g F.reverse ξ⁻¹ w' = PowerSeries.C (ζg ^ (j : ℕ)) * W := by
+    refine Risch.G5.brK_eq g hgL F.reverse ξ⁻¹ w' hw'0 _ ?_ ?_
+    · rw [mul_pow, hW, ← map_pow, ← pow_mul, mul_comm (j : ℕ) g, pow_mul, hζg.pow_eq_one, one_pow, map_one,
+        one_mul]
+    · rw [map_mul, PowerSeries.constantCoeff_C, hW0]
+  have htop : Risch.G5.ordK g F.reverse c (some (ξ⁻¹, w')) = ⊤ := by
+    rw [Risch.G5.ordK, if_pos hw'0, hbr', map_pow, hj]
+    simp [Risch.G5.ofENat]
+    rfl
+  -- identity (2) at a point over it
+  obtain ⟨η', hη'⟩ := IsAlgClosed.exists_pow_nat_eq (w' * ξ ^ β) he0
+  have hη'0 : η' ≠ 0 := by
+    rintro rfl; rw [zero_pow he0.ne'] at hη'
+    exact mul_ne_zero hw'0 (pow_ne_zero _ hξ0) hη'.symm
+  have hwη : η' ^ e * ξ⁻¹ ^ β = w' := by
+    rw [hη', mul_assoc, ← mul_pow, mul_inv_cancel₀ hξ0, one_pow, mul_one]
+  have hP' : η' ^ n = F.eval ξ := by
+    rw [← heg, pow_mul, hη', mul_pow, hw', mul_pow, ← pow_mul, mul_comm (j : ℕ) g, pow_mul,
+      hζg.pow_eq_one, one_pow, one_mul, hw₀g, ← pow_mul, hβg, hrev]
+  have hid := ordK_aux_affine n hn F hF0 b M hM ξ η' hξ0 hη'0 hP' ζe hζe
+  rw [hwη, htop] at hid
+  have hfin : ∀ i : Fin e, Risch.G5.ordK n F b (some (ξ, ζe ^ (i : ℕ) * η')) ≠ ⊤ := fun i =>
+    Risch.G5.ordK_ne_top_aff n hn F b hN ξ _ (by
+      rw [mul_pow, hP', ← pow_mul, show (i : ℕ) * n = e * ((i : ℕ) * g) by rw [← heg]; ring, pow_mul,
+        hζe.pow_eq_one, one_pow, one_mul])
+  exact (WithTop.sum_ne_top.2 fun i _ => hfin i) hid
 
 variable {p : ℕ} [Fact p.Prime]
 
@@ -198,7 +271,7 @@ theorem specialization_inf3 (ub : 𝓀[𝕂])
     rw [redPoly_addσ (qInt_mulσ hsi hfi) (qInt_mulσ hti (qInt_derivativeσ hfi)), redPoly_mulσ hsi hfi,
       redPoly_mulσ hti (qInt_derivativeσ hfi), redPoly_derivativeσ hfi, redPoly_oneσ] at hB
     exact ⟨_, _, hB⟩
-  have hNbaux := aux_nrm_ne_zero n hnk Fb hsepb (by rw [hFbd]; exact hd1) _ hNb M hMk
+  have hNbaux := aux_nrm_ne_zero n hnk Fb (by rw [hFbd]; exact hd1) _ hNb M hMk
   rw [hFbd, hck, hVb] at hNbaux
   have hNb' : G5.nrmK g ((VZ.map G.zp).map (rdS hS)) (fun m => ((cZ m).map G.zp).map (rdS hS)) ≠ 0 := by
     simp only [hrd]; exact hNbaux
