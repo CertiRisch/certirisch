@@ -1341,6 +1341,9 @@ import Risch.AlgC.M3.ResDivInfRes3
 import Risch.AlgC.M3.ResDivAll3
 import Risch.AlgC.M3.ResDivDeg3
 import Risch.AlgC.M3.ResDivSpec3
+import Risch.AlgC.M3.JoinDefs3
+import Risch.AlgC.M3.ResFactors3
+import Risch.AlgC.M3.ResDivNF3Defs
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
