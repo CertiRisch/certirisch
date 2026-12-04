@@ -1,4 +1,6 @@
 import Risch.AlgC.M3.ResRational3
+import Risch.AlgC.M3.ResDivSpec3
+import Risch.AlgC.F2.Deliver
 
 /-!
 # ADR 0060 stage S3: guards on `R∞` (M3-D6–D6c), `resZero3` (M3-D7), `resRational3` (M3-D7b)
@@ -13,7 +15,7 @@ rejects `inpR` where milestone 1's accepts it. Added at S3: `charpolyU` on `ℚ[
 
 namespace Risch.AlgC.M3.T60S3
 
-open CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.G5 Risch.AlgC.M3
+open Risch.AlgC.F2 CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.G5 Risch.AlgC.M3
 
 def q (cs : List ℚ) : PQ := ofList cs
 def sup (n : ℕ) (T : PQ) : Curve := ⟨n, -T :: List.replicate (n - 1) 0⟩
@@ -48,5 +50,25 @@ def inpR : AlgInput := ⟨sup 2 (q [1, 0, 0, 0, 2]), [0, q [0, 1]], q [1]⟩
 -- `infCoef`'s degenerate inputs: `num = 0`, and `jz < 0` (deg den large)
 #guard infCoef 2 (q [1, 0, 0, 0, 1]) 0 (q [1]) 1 == 0
 #guard infCoef 2 (q [1, 0, 0, 0, 1]) (q [1]) (q [0, 0, 0, 0, 0, 0, 1]) 1 == 0
+
+/-! ## M3-D14 `resDivOf3` (S3, second half): the residue divisor with the places at infinity -/
+def inpH : AlgInput := ⟨sup 2 (q [1, 0, 0, 0, 1]), [0, q [0, 1/2]], q [1, 0, 0, 0, 1]⟩
+def inpF : AlgInput := ⟨sup 2 (q [1, 0, 0, 0, 1]), [0, q [1]], q [0, 1]⟩
+-- `x dx/√(x⁴+1)`: residues ∓1 at the places of `Y ∓ 1` over `∞`, none finite
+#guard (resDivOf3 factorSystemNF inpX).2.2.inf == [-1, 1]
+#guard (resDivOf3 factorSystemNF inpX).1 == 1
+#guard checkSuppP3 inpX.C (resDivOf3 factorSystemNF inpX).2.1
+#guard degW (resDivOf3 factorSystemNF inpX).2.1 (resDivOf3 factorSystemNF inpX).2.2 == 0
+-- negative control: milestone 1's producer lists one place at `∞` with multiplicity 0
+#guard (resDivOf factorSystemNF inpX).2.2.inf == [0]
+-- the common denominator reads the residues at infinity (±1/2): `m = 2`
+#guard (resDivOf3 factorSystemNF inpH).1 == 2
+#guard (resDivOf3 factorSystemNF inpH).2.2.inf == [-1, 1]
+#guard degW (resDivOf3 factorSystemNF inpH).2.1 (resDivOf3 factorSystemNF inpH).2.2 == 0
+-- `y/x`: finite residues ±1 over `x = 0`, none at `∞` (control)
+#guard (resDivOf3 factorSystemNF inpF).2.2.fin == [[1, -1], [0]]
+#guard (resDivOf3 factorSystemNF inpF).2.2.inf == [0, 0]
+-- off `S₁` (`inpR`, residues ±1/(2√2)): the reading is not a residue (`resRational3` rejects it)
+#guard (resDivOf3 factorSystemNF inpR).2.2.inf == [0]
 
 end Risch.AlgC.M3.T60S3

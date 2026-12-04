@@ -84,23 +84,24 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Inhabited K]
 
 local notation "tp" => CPolynomial.toPoly
 
-/-- **The traces over one ℚ-fibre vanish** (through any `σ : K →+* Ck`). -/
-theorem sigma_fibre_traces (F : FactorDeliverable) {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)]
-    (hS : superM1 inp.C = true) (hd : inp.den ≠ 0) (hlen : inp.num.length ≤ inp.C.n)
-    (R : AlgReal inp Ck L) (Fs : FactorSystem K) (σ : K →+* Ck)
+/-- `sigma_fibre_traces` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem sigma_fibre_traces_of (F : FactorDeliverable) {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)]
+    {T s t : PQ} (hT : superF inp.C = some T) (hsq : Squarefree (tp T)) (hd1 : 1 ≤ T.natDegree)
+    (hbT : s * T + t * CPolynomial.derivative T = 1) (hd : inp.den ≠ 0) (hlen : inp.num.length ≤ inp.C.n)
+    (R : AlgReal inp Ck L) (hirr : Irreducible R.fK) (Fs : FactorSystem K) (σ : K →+* Ck)
     (pe : PQ × ℕ) (hpe : pe ∈ factorQ (hermOf inp.C (gOf inp)).r.d) :
     ((fibreOf F inp.C pe.1).places.map fun w => σ (((b2_facs Fs (mapP w.μ)).map fun μk =>
       trK μk (nred μk (mapP (resPolyAtW inp.C.n (hermOf inp.C (gOf inp))
         (Risch.GC.K.PlaceW.toK w))))).sum)).sum = 0 := by
   classical
   set HW := hermOf inp.C (gOf inp) with hHW
-  have hh := checkHerm_hermOf inp.C hS (gOf inp) hd
+  have hh := checkHerm_hermOf_of hT hsq hd1 (gOf inp) hd
   obtain ⟨hR0, -⟩ := herm_facts hh
   obtain ⟨-, -, hfac⟩ := factorQ_spec _ hR0
   obtain ⟨hπm, hπirr, -⟩ := hfac pe hpe
-  have hfw := checkFibre_fibreOf F _ hS pe.1 hπm hπirr
+  have hfw := checkFibre_fibreOf_of F hT hbT pe.1 hπm hπirr
   set FW := fibreOf F inp.C pe.1 with hFW
-  have key := fibre_V_sum F hS hd hlen R pe hpe
+  have key := fibre_V_sum_of F hT hsq hd1 hbT hd hlen R hirr pe hpe
   rw [← hFW] at key
   rw [← key, ← Fin.sum_univ_fun_getElem FW.places]
   refine Finset.sum_congr rfl fun i _ => ?_
@@ -119,6 +120,17 @@ theorem sigma_fibre_traces (F : FactorDeliverable) {inp : AlgInput} [Fact (Irred
   show _ = (tp (vPolyAt inp.C.n HW FW.places[i])).eval₂ (algebraMap ℚ Ck) θ
   rw [← eval_map, ← eval_map]
   exact eval_nred (algebraMap ℚ Ck) hμlc _ hθ'
+
+/-- **The traces over one ℚ-fibre vanish** (through any `σ : K →+* Ck`). -/
+theorem sigma_fibre_traces (F : FactorDeliverable) {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)]
+    (hS : superM1 inp.C = true) (hd : inp.den ≠ 0) (hlen : inp.num.length ≤ inp.C.n)
+    (R : AlgReal inp Ck L) (Fs : FactorSystem K) (σ : K →+* Ck)
+    (pe : PQ × ℕ) (hpe : pe ∈ factorQ (hermOf inp.C (gOf inp)).r.d) :
+    ((fibreOf F inp.C pe.1).places.map fun w => σ (((b2_facs Fs (mapP w.μ)).map fun μk =>
+      trK μk (nred μk (mapP (resPolyAtW inp.C.n (hermOf inp.C (gOf inp))
+        (Risch.GC.K.PlaceW.toK w))))).sum)).sum = 0 := by
+  obtain ⟨T, s, t, hT, hsq, hd1, hbez⟩ := superM1_in hS
+  exact sigma_fibre_traces_of F hT hsq hd1 hbez hd hlen R (R.fK_irreducible hS) Fs σ pe hpe
 
 end Sigma
 

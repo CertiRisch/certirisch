@@ -133,9 +133,8 @@ lemma sepFK_fibreOfN {K : Type} [Field K] [DecidableEq K] [CharZero K] (Fs : Fac
     exact toK_fibreOfN_shape' F C π₀ N' 2 _ fun w w' e => by
         simp only [Prod.mk.injEq] at e ⊢; exact e.2.2.2
 
-/-- **The rebuilt fibre** over a base-changed fibre of `fibreOf F C π₀` is part A's base-changed
-fibre of `fibreOfN F C π₀ N′`, with the old separators. -/
-theorem rebuildK_eq (C : Curve) (h : superM1 C = true) (π₀ : PQ) (hπ₀ : π₀.leadingCoeff = 1)
+/-- `rebuildK_eq` from `superF` alone (for ADR 0060's K1 curves). -/
+theorem rebuildK_eq_of (C : Curve) {f : PQ} (hf : superF C = some f) (π₀ : PQ) (hπ₀ : π₀.leadingCoeff = 1)
     (hirr : Irreducible (CPolynomial.toPoly π₀)) (l : List ℤ)
     (hl : (M1.fibreOf F C π₀).places.length ≤ l.length) (πj : Poly (NF P))
     (hπj : πj ∈ b2_facs (F P) (mapP π₀)) (S : IrrCertSystem (NF P) Unit) (N' : ℕ) :
@@ -145,7 +144,6 @@ theorem rebuildK_eq (C : Curve) (h : superM1 C = true) (π₀ : PQ) (hπ₀ : π
       ⟨πj, (b2_H S (F P) (Risch.GC.K.FibreW.toK (M1.fibreOfN F C π₀ N'),
           (Risch.GC.K.FibreW.toK (M1.fibreOfN F C π₀ N')).places.map fun _ => (0 : ℤ)) πj).map Prod.fst,
         sepFK (F P) C.n (MaxCert.bc (mcPow C)) (Risch.GC.K.FibreW.toK (M1.fibreOf F C π₀), l) πj⟩ := by
-  obtain ⟨f, hf, -⟩ := M1.squarefree_of_superM1 h
   have hne : mapP (K := NF P) π₀ ≠ 0 := b2_mapP_ne_zero hπ₀
   have hmp : minPolyQ P πj = π₀ := by
     refine minPolyQ_eq P ?_ ?_ hirr (b2_facs_irr (F P) hne hπj) (b2_facs_dvd (F P) hne hπj)
@@ -159,6 +157,21 @@ theorem rebuildK_eq (C : Curve) (h : superM1 C = true) (π₀ : PQ) (hπ₀ : π
   congr 1
   · rw [hpl]; rfl
   · exact sepFK_fibreOfN F (F P) _ _ C π₀ l hl πj N'
+
+/-- **The rebuilt fibre** over a base-changed fibre of `fibreOf F C π₀` is part A's base-changed
+fibre of `fibreOfN F C π₀ N′`, with the old separators. -/
+theorem rebuildK_eq (C : Curve) (h : superM1 C = true) (π₀ : PQ) (hπ₀ : π₀.leadingCoeff = 1)
+    (hirr : Irreducible (CPolynomial.toPoly π₀)) (l : List ℤ)
+    (hl : (M1.fibreOf F C π₀).places.length ≤ l.length) (πj : Poly (NF P))
+    (hπj : πj ∈ b2_facs (F P) (mapP π₀)) (S : IrrCertSystem (NF P) Unit) (N' : ℕ) :
+    rebuildK P F (C.baseChange (NF P))
+        ⟨πj, (b2_H S (F P) (Risch.GC.K.FibreW.toK (M1.fibreOf F C π₀), l) πj).map Prod.fst,
+          sepFK (F P) C.n (MaxCert.bc (mcPow C)) (Risch.GC.K.FibreW.toK (M1.fibreOf F C π₀), l) πj⟩ N' =
+      ⟨πj, (b2_H S (F P) (Risch.GC.K.FibreW.toK (M1.fibreOfN F C π₀ N'),
+          (Risch.GC.K.FibreW.toK (M1.fibreOfN F C π₀ N')).places.map fun _ => (0 : ℤ)) πj).map Prod.fst,
+        sepFK (F P) C.n (MaxCert.bc (mcPow C)) (Risch.GC.K.FibreW.toK (M1.fibreOf F C π₀), l) πj⟩ := by
+  obtain ⟨f, hf, -⟩ := M1.squarefree_of_superM1 h
+  exact rebuildK_eq_of F P C hf π₀ hπ₀ hirr l hl πj hπj S N'
 
 end Rebuild
 

@@ -149,11 +149,10 @@ lemma inR_of_integral (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [Algebra.smul_def, IsScalarTower.algebraMap_apply ℚ[X] (RatFunc ℚ) (FF C)]
 
-/-- **M1-S4 (P2, finite places).** On G5's curves the power basis spans the integral closure of
-`ℚ[x]` (Trager's Proposition, p. 30, with squarefree `T`: `dᵢ = 1`; from G5's `inR_of_regular`). -/
-theorem powB_span (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true) :
+/-- `powB_span` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem powB_span_of (C : Curve) [Fact (Irreducible C.toPolyK)] {f : PQ} (hf : superF C = some f)
+    (hsq : Squarefree (CPolynomial.toPoly f)) :
     (powB C.n).span C = (integralClosure (Polynomial ℚ) (FF C)).toSubmodule := by
-  obtain ⟨f, hf, hsq⟩ := squarefree_of_superM1 h
   apply le_antisymm
   · rw [OrderBasis.span, Submodule.span_le]
     rintro _ ⟨j, rfl⟩
@@ -166,6 +165,12 @@ theorem powB_span (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = tr
     rw [← IsScalarTower.algebraMap_apply, ← Algebra.smul_def, ← powB_elem]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
 
+/-- **M1-S4 (P2, finite places).** On G5's curves the power basis spans the integral closure of
+`ℚ[x]` (Trager's Proposition, p. 30, with squarefree `T`: `dᵢ = 1`; from G5's `inR_of_regular`). -/
+theorem powB_span (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true) :
+    (powB C.n).span C = (integralClosure (Polynomial ℚ) (FF C)).toSubmodule := by
+  obtain ⟨f, hf, hsq⟩ := squarefree_of_superM1 h
+  exact powB_span_of C hf hsq
 
 /- M1-S4b (`biInf_max`) left M1⁰ by ADR 0054 amendment A (lead, 2026-11-22): M1-S16/S17 do not
 need it; it moves to the first milestone-1 stage that consumes it. -/

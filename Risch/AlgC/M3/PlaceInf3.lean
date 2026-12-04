@@ -37,12 +37,16 @@ variable {L : Type} [Field L] [Differential L] [Algebra Ck L] [CharZero L] {inp 
 
 /-- **A place over `∞` with a prescribed `u`** (cyclic-specific): for `w₀ⁿ = lc T`, a `DPlace` with
 `ord φ(x) = −e` and `(φ(y)ᵉ·φ(x)^{−d/g})(0) = w₀ᵉ`. -/
-theorem exists_dplace_inf3 (hS : kumSqf inp.C = true) {T : PQ} (hT : superF inp.C = some T) (R : AlgReal inp Ck L)
+theorem exists_dplace_inf3' (hS : kumSqf inp.C = true) {T : PQ} (hT : superF inp.C = some T) (R : AlgReal inp Ck L)
     (w₀ : Ck) (hw₀ : w₀ ^ inp.C.n = algebraMap ℚ Ck T.leadingCoeff) :
     ∃ p : DPlace Ck L, (p.φ R.x).order = -((inp.C.n / Nat.gcd inp.C.n T.natDegree : ℕ) : ℤ) ∧
       (p.φ R.y ^ (inp.C.n / Nat.gcd inp.C.n T.natDegree) *
         p.φ R.x ^ (-((T.natDegree / Nat.gcd inp.C.n T.natDegree : ℕ) : ℤ))).coeff 0 =
-          w₀ ^ (inp.C.n / Nat.gcd inp.C.n T.natDegree) := by
+          w₀ ^ (inp.C.n / Nat.gcd inp.C.n T.natDegree) ∧
+        p.φ R.x = ((Risch.Hyp.T : LaurentSeries Ck)⁻¹) ^ (inp.C.n / Nat.gcd inp.C.n T.natDegree) ∧
+        ∃ (he : 0 < inp.C.n / Nat.gcd inp.C.n T.natDegree) (P : PowerSeries Ck), PowerSeries.constantCoeff P = w₀ ∧
+          p.φ R.y = ((Risch.Hyp.T : LaurentSeries Ck)⁻¹) ^ (T.natDegree / Nat.gcd inp.C.n T.natDegree) *
+            Risch.Super.powN he (HahnSeries.ofPowerSeries ℤ Ck P) := by
   classical
   obtain ⟨hn2, -, hd2⟩ := Risch.AlgC.M2.kumSqf_shape hS hT
   set n := inp.C.n with hn
@@ -110,7 +114,9 @@ theorem exists_dplace_inf3 (hS : kumSqf inp.C = true) {T : PQ} (hT : superF inp.
     show φ R.x = s
     rw [← R.ψ_X, hφ, Hyp.expand_X]
   have hpy : p.φ R.y = Y := hφy
-  refine ⟨p, ?_, ?_⟩
+  refine ⟨p, ?_, ?_, hpx, he0, PowerSeries.C κ * H, ?_, hpy⟩
+  rotate_right
+  · rw [map_mul, PowerSeries.constantCoeff_C, ← hh₀, hκ, div_mul_cancel₀ _ hh₀ne]
   · rw [hpx]
     have hs0 : s ≠ 0 := by intro h0; rw [h0, HahnSeries.orderTop_zero] at hso; exact WithTop.top_ne_coe hso
     have := (HahnSeries.order_eq_orderTop_of_ne_zero hs0).trans hso
@@ -139,6 +145,16 @@ theorem exists_dplace_inf3 (hS : kumSqf inp.C = true) {T : PQ} (hT : superF inp.
         · rw [hW]; exact powN_coeff_not_dvd he0 _ hdv
     rw [coeff_zero_pow_of_orderTop hWo, hWc]
 
+
+/-- **A place over `∞` with a prescribed `u`** (as `exists_dplace_inf3'`, without the shape of `φ(x)`). -/
+theorem exists_dplace_inf3 (hS : kumSqf inp.C = true) {T : PQ} (hT : superF inp.C = some T) (R : AlgReal inp Ck L)
+    (w₀ : Ck) (hw₀ : w₀ ^ inp.C.n = algebraMap ℚ Ck T.leadingCoeff) :
+    ∃ p : DPlace Ck L, (p.φ R.x).order = -((inp.C.n / Nat.gcd inp.C.n T.natDegree : ℕ) : ℤ) ∧
+      (p.φ R.y ^ (inp.C.n / Nat.gcd inp.C.n T.natDegree) *
+        p.φ R.x ^ (-((T.natDegree / Nat.gcd inp.C.n T.natDegree : ℕ) : ℤ))).coeff 0 =
+          w₀ ^ (inp.C.n / Nat.gcd inp.C.n T.natDegree) := by
+  obtain ⟨p, h1, h2, -⟩ := exists_dplace_inf3' hS hT R w₀ hw₀
+  exact ⟨p, h1, h2⟩
 end Place
 
 end Risch.AlgC.M3

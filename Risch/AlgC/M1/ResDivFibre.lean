@@ -40,21 +40,23 @@ lemma sum_toFinset_nodup [DecidableEq Ck] {M : Type*} [AddCommMonoid M] {s : Mul
     ∑ x ∈ s.toFinset, f x = (s.map f).sum := by
   rw [Finset.sum_eq_multiset_sum, Multiset.toFinset_val, Multiset.dedup_eq_self.2 hs]
 
-theorem fibre_res_sum (F : FactorDeliverable) {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)]
-    (hS : superM1 inp.C = true) (hd : inp.den ≠ 0) (hlen : inp.num.length ≤ inp.C.n)
-    (R : AlgReal inp Ck L) (hres : ∀ p : DPlace Ck L, p.res R.gVal ∈ Set.range (algebraMap ℚ Ck))
+/-- `fibre_res_sum` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem fibre_res_sum_of (F : FactorDeliverable) {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)]
+    {T s t : PQ} (hT : superF inp.C = some T) (hsq : Squarefree (tp T)) (hd1 : 1 ≤ T.natDegree)
+    (hbT : s * T + t * CPolynomial.derivative T = 1) (hd : inp.den ≠ 0) (hlen : inp.num.length ≤ inp.C.n)
+    (R : AlgReal inp Ck L) (hirr : Irreducible R.fK) (hres : ∀ p : DPlace Ck L, p.res R.gVal ∈ Set.range (algebraMap ℚ Ck))
     (pe : PQ × ℕ) (hpe : pe ∈ factorQ (hermOf inp.C (gOf inp)).r.d) :
     ∑ i : Fin (fibreOf F inp.C pe.1).places.length,
       resAt inp.C.n (hermOf inp.C (gOf inp)) ((fibreOf F inp.C pe.1).places.get i) *
         (((fibreOf F inp.C pe.1).places.get i).μ.natDegree : ℚ) = 0 := by
   classical
-  obtain ⟨T, hT, hn2, -⟩ := infData_facts hS
+  have hn2 : 2 ≤ inp.C.n := two_le_n_of_superF hT
   set HW := hermOf inp.C (gOf inp) with hHW
-  have hh := checkHerm_hermOf inp.C hS (gOf inp) hd
+  have hh := checkHerm_hermOf_of hT hsq hd1 (gOf inp) hd
   obtain ⟨hR0, -⟩ := herm_facts hh
   obtain ⟨-, -, hfac⟩ := factorQ_spec _ hR0
   obtain ⟨hπm, hπirr, -⟩ := hfac pe hpe
-  have hfw := checkFibre_fibreOf F _ hS pe.1 hπm hπirr
+  have hfw := checkFibre_fibreOf_of F hT hbT pe.1 hπm hπirr
   -- work in `Ck`
   apply (algebraMap ℚ Ck).injective
   rw [map_sum, map_zero]
@@ -69,19 +71,19 @@ theorem fibre_res_sum (F : FactorDeliverable) {inp : AlgInput} [Fact (Irreducibl
             (evθ θ (lget ((fibreOf F inp.C pe.1).places.get i).ys 0)) *
           (mC (tp HW.t)).eval (evθ θ ((fibreOf F inp.C pe.1).places.get i).α) := by
     intro i
-    rw [← Finset.sum_congr rfl fun θ hθ => resAt_eval F hS hd hlen R hres pe hpe i θ hθ, Finset.sum_const,
+    rw [← Finset.sum_congr rfl fun θ hθ => resAt_eval_of F hT hsq hd1 hbT hd hlen R hirr hres pe hpe i θ hθ, Finset.sum_const,
       card_rootsμ hfw i, nsmul_eq_mul, map_mul, map_natCast, mul_comm]
   rw [Finset.sum_congr rfl fun i _ => hcard i]
   set FW := fibreOf F inp.C pe.1 with hFW
   have hys : ∀ i : Fin FW.places.length, 0 < (FW.places.get i).ys.length := fun i => by
     have hmem : FW.places.get i ∈ FW.places := List.get_mem _ _
-    have := (fibreOfN_prec F inp.C hS pe.1 2 le_rfl (FW.places.get i) hmem).1
+    have := (fibreOfN_prec_of F inp.C hn2 pe.1 2 le_rfl (FW.places.get i) hmem).1
     omega
   have hpt : ∀ i θ, θ ∈ rootsμ Ck FW i →
       (mC (tp pe.1)).eval (evθ θ (FW.places.get i).α) = 0 ∧
         evθ θ (lget (FW.places.get i).ys 0) ^ inp.C.n = (tCk (Ck := Ck) T).eval (evθ θ (FW.places.get i).α) := by
     intro i θ hθ
-    obtain ⟨h1, h2⟩ := witness_point hS hT FW hfw i (hys i) θ (mem_rootsμ hfw hθ)
+    obtain ⟨h1, h2⟩ := witness_point_of hT FW hfw i (hys i) θ (mem_rootsμ hfw hθ)
     have hπeq : FW.π = pe.1 := fibreOf_π F _ _
     rw [hπeq] at h1
     exact ⟨by rw [eval_map]; exact h1, by rw [h2, tCk, eval_map]⟩
@@ -103,7 +105,7 @@ theorem fibre_res_sum (F : FactorDeliverable) {inp : AlgInput} [Fact (Irreducibl
     have hgat : gAt (algebraMap ℚ Ck) inp.C.n (fun k => tp (lget HW.r.c k)) (evθ x.2 (FW.places.get x.1).α)
         (evθ x.2 (lget (FW.places.get x.1).ys 0)) = 0 := by
       rw [gAt, hβ0, Finset.sum_eq_single 0]
-      · rw [pow_zero, mul_one]; exact c0_root hS hd hlen R _ (hDroot _ hα)
+      · rw [pow_zero, mul_one]; exact c0_root_of hT hsq hd1 hd hlen R hirr _ (hDroot _ hα)
       · intro k _ hk; rw [zero_pow hk, mul_zero]
       · intro h; exact absurd (Finset.mem_range.2 (by omega)) h
     rw [hgat, mul_zero, zero_mul]
@@ -133,7 +135,7 @@ theorem fibre_res_sum (F : FactorDeliverable) {inp : AlgInput} [Fact (Irreducibl
       rintro ⟨y1, y2⟩ hy
       rw [Finset.mem_sigma, Multiset.mem_toFinset, mem_roots hπ0, Multiset.mem_toFinset,
         mem_nthRoots (by omega)] at hy
-      obtain ⟨i, θ, hθ, hα, hβ⟩ := exists_witness_of_point F hS hT R pe.1 hπm hπirr y1 y2 hy.1 hy.2
+      obtain ⟨i, θ, hθ, hα, hβ⟩ := exists_witness_of_point_of F hT hsq hd1 hbT R hirr pe.1 hπm hπirr y1 y2 hy.1 hy.2
       exact ⟨⟨i, θ⟩, Finset.mem_sigma.2 ⟨Finset.mem_univ _, hθ⟩, Sigma.ext hα (heq_of_eq hβ)⟩
     -- the counts
     obtain ⟨hπnd, hπcard⟩ := roots_irr (Ck := Ck) hπirr
@@ -194,7 +196,17 @@ theorem fibre_res_sum (F : FactorDeliverable) {inp : AlgInput} [Fact (Irreducibl
     refine Finset.sum_eq_zero fun k hk => ?_
     rw [← Finset.mul_sum, sum_toFinset_nodup hnd]
     rcases Nat.eq_zero_or_pos k with rfl | hk1
-    · rw [c0_root hS hd hlen R α (hDroot α hα), zero_mul]
+    · rw [c0_root_of hT hsq hd1 hd hlen R hirr α (hDroot α hα), zero_mul]
     · rw [sum_nthRoots_pow hk1 (Finset.mem_range.1 hk) (hTα α hα), mul_zero]
+
+theorem fibre_res_sum (F : FactorDeliverable) {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)]
+    (hS : superM1 inp.C = true) (hd : inp.den ≠ 0) (hlen : inp.num.length ≤ inp.C.n)
+    (R : AlgReal inp Ck L) (hres : ∀ p : DPlace Ck L, p.res R.gVal ∈ Set.range (algebraMap ℚ Ck))
+    (pe : PQ × ℕ) (hpe : pe ∈ factorQ (hermOf inp.C (gOf inp)).r.d) :
+    ∑ i : Fin (fibreOf F inp.C pe.1).places.length,
+      resAt inp.C.n (hermOf inp.C (gOf inp)) ((fibreOf F inp.C pe.1).places.get i) *
+        (((fibreOf F inp.C pe.1).places.get i).μ.natDegree : ℚ) = 0 := by
+  obtain ⟨T, s, t, hT, hsq, hd1, hbez⟩ := superM1_in hS
+  exact fibre_res_sum_of F hT hsq hd1 hbez hd hlen R (R.fK_irreducible hS) hres pe hpe
 
 end Risch.AlgC.M1

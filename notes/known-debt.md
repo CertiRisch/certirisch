@@ -795,3 +795,18 @@ entry.
 - **Found by:** the daily full run, 2026-12-03; recorded at the lead's request, 2026-12-03.
 
   Signed off by the lead (2026-12-03), conditional on the checks below, which passed. `CI_LOCAL_ROUTECHECK=always scripts/ci_local.sh 9ecdadeb` passed with routecheck run and passing, record `notes/ci-runs/9ecdadeb…md`. The four CI self-tests passed (`test_ci_local.sh`, including the new cases `routecheck-run-risch`, `-manifest`, `-lakefile` and `routecheck-skip-nearby`; `test_docs_only.sh`; `test_gate_merge.sh`; `test_preflight.sh`).
+
+## 38. `checkMaxAt`'s (c4) is exponential in the radical exponent `k` (flagged for class P)
+
+- **What:** GC's local maximality check `checkMaxAt` (G1-E4) verifies `Iᵏ ⊆ pO` by enumerating all
+  `nᵏ` products of `k` generators (`List.range (n ^ c.k)`). For the closed-form certificate of `biInf` at
+  `t` on K1 (ADR 0060 §6.2) `k = e = n/gcd(n, d)`, so the check costs `nᵉ` products: `n = e = 7` did not
+  finish in 25 minutes.
+- **Why it is debt:** a general checker that is exponential in the ramification makes the
+  "general checker, closed-form producer" shape unusable for class P's certificates in practice; ADR 0060
+  chose a direct proof (option (b)) for K1 for this reason.
+- **Suggested fix (open):** a (c4) that checks `Iᵏ ⊆ pO` by repeated squaring of the ideal (`I^{2j}` from
+  `I^j` with a basis kept in Hermite form), or a certificate carrying a basis of `Iʲ` for each `j ≤ k`, so
+  the cost is polynomial in `n` and `log k`. A trust-base change (the checker), for sign-off.
+- **Found by:** ADR 0060 S3, the timeboxed check of option (a), 2026-12-03; recorded at the lead's request.
+

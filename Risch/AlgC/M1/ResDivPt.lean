@@ -22,7 +22,8 @@ lemma ιA_eq_eval₂ {C : Curve} [Fact (Irreducible C.toPolyK)] (q : ℚ[X]) :
 
 variable {Ck : Type} [Field Ck] [CharZero Ck]
 
-theorem witness_point {C : Curve} [Fact (Irreducible C.toPolyK)] (hS : superM1 C = true) {T : PQ}
+/-- `witness_point` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem witness_point_of {C : Curve} [Fact (Irreducible C.toPolyK)] {T : PQ}
     (hT : superF C = some T) (fw : FibreW) (hfw : checkFibre C (powB C.n) fw = true)
     (i : Fin fw.places.length) (hys : 0 < (fw.places.get i).ys.length) (θ : Ck)
     (hθ : (tp (fw.places.get i).μ).eval₂ (algebraMap ℚ Ck) θ = 0) :
@@ -30,7 +31,7 @@ theorem witness_point {C : Curve} [Fact (Irreducible C.toPolyK)] (hS : superM1 C
       evθ θ (lget (fw.places.get i).ys 0) ^ C.n = (tp T).eval₂ (algebraMap ℚ Ck) (evθ θ (fw.places.get i).α) := by
   classical
   set w := fw.places.get i with hwdef
-  have hmax := checkC01_basis (checkC01_mcPow C hS)
+  have hmax := checkC01_basis (checkC01_mcPow_of hT)
   have pc : PlaceCheck C (powB C.n) fw.π w := placeCheck_of ((checkFibre_spec hfw).1 _ (List.get_mem _ _))
   have : Fact (Irreducible (tp w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   obtain ⟨v, ε, hε, -, huniq, hbr⟩ := val_bridge_of C (powB C.n) (mcPow C) hmax fw hfw i
@@ -78,5 +79,13 @@ theorem witness_point {C : Curve} [Fact (Irreducible C.toPolyK)] (hS : superM1 C
       rw [← map_pow, show yF C = (yOC C).1 from rfl, ← yF_pow_n hT]
       rfl
     rw [← hρmk, ← hyc0, ← map_pow, ← hyc, hpow, (hq (tp T)).2]
+
+theorem witness_point {C : Curve} [Fact (Irreducible C.toPolyK)] (hS : superM1 C = true) {T : PQ}
+    (hT : superF C = some T) (fw : FibreW) (hfw : checkFibre C (powB C.n) fw = true)
+    (i : Fin fw.places.length) (hys : 0 < (fw.places.get i).ys.length) (θ : Ck)
+    (hθ : (tp (fw.places.get i).μ).eval₂ (algebraMap ℚ Ck) θ = 0) :
+    (tp fw.π).eval₂ (algebraMap ℚ Ck) (evθ θ (fw.places.get i).α) = 0 ∧
+      evθ θ (lget (fw.places.get i).ys 0) ^ C.n = (tp T).eval₂ (algebraMap ℚ Ck) (evθ θ (fw.places.get i).α) := by
+  exact witness_point_of hT fw hfw i hys θ hθ
 
 end Risch.AlgC.M1

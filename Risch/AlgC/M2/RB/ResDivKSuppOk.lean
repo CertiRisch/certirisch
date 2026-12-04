@@ -76,23 +76,23 @@ lemma mem_fibrePairs_of {r i j : ℕ} (hij : i < j) (hj : j < r) : (i, j) ∈ Ri
 lemma getD_mem_of_lt {α : Type*} {l : List α} {d : α} {k : ℕ} (hk : k < l.length) : l.getD k d ∈ l := by
   rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem hk
 
-/-- **A `Kᵢ`-fibre of `resDivNF` checks with the computed separators `sepFK`.** -/
-theorem sepFK_fibre_ok (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem ℚ W₀) (S : IrrCertSystem K W)
+/-- `sepFK_fibre_ok` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem sepFK_fibre_ok_of (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem ℚ W₀) (S : IrrCertSystem K W)
     (Fs : FactorSystem K) (C : Curve) [Fact (Irreducible C.toPolyK)]
     [Fact (Irreducible (C.baseChange K).toPolyK)]
-    (h : M1.superM1 C = true) (hB0 : Risch.GC.K.BasisFacts C (powB C.n) (M1.mcPow C))
+    (hC01 : M1.checkC01 C (powB C.n) (M1.mcPow C) = true) {f : Poly ℚ} (hf : Risch.G5.superF C = some f)
+    (hsq : Squarefree (CPolynomial.toPoly f)) (hB0 : Risch.GC.K.BasisFacts C (powB C.n) (M1.mcPow C))
     (z : Risch.GC.K.FibreWK ℚ W₀ × List ℤ) (hlen : z.2.length = z.1.places.length)
     (hfw : Risch.GC.K.checkFibreK S₀ C (powB C.n) z.1 = true)
     (πj : Poly K) (hπj : πj ∈ b2_facs Fs (mapP z.1.π)) :
     Risch.GC.K.checkFibreK S (C.baseChange K) (OrderBasis.bc (powB C.n))
       ⟨πj, (b2_H S Fs z πj).map Prod.fst, sepFK Fs C.n (MaxCert.bc (M1.mcPow C)) z πj⟩ = true := by
-  obtain ⟨f, hf, -⟩ := M1.squarefree_of_superM1 h
   have hn := two_le_n_of_superF hf
   obtain ⟨hπlc, -⟩ := b2_fibre_pi hfw (by omega)
   have hneπ := b2_mapP_ne_zero (K := K) hπlc
-  have hBK := cb_basisFacts_powB K C h
-  have hspK := cb_powB_span K C h
-  obtain ⟨sep', h'⟩ := b2_fibre_ok hK S₀ S Fs C h hB0 z.1 z.2 hlen hfw πj hπj
+  have hBK := cb_basisFacts_powB_of K C hC01
+  have hspK := cb_powB_span_of K C hf hsq
+  obtain ⟨sep', h'⟩ := b2_fibre_ok_of hK S₀ S Fs C hC01 hf hsq hB0 z.1 z.2 hlen hfw πj hπj
   have hplQ := (Risch.GC.K.checkFibre_spec hfw).1
   have hspecQ := Risch.GC.K.checkFibre_spec hfw
   set pl := plK Fs z πj with hpl_def
@@ -177,8 +177,8 @@ theorem sepFK_fibre_ok (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem �
     have hPB : Risch.GC.K.PlaceIs C (z.1.places.getD Bq.1 default) vB.asIdeal := hgB ▸ (huB vB).2 rfl
     have hwA := hplQ _ (getD_mem_of_lt (d := default) hA1)
     have hwB := hplQ _ (getD_mem_of_lt (d := default) hB1)
-    obtain ⟨haA, -, -⟩ := b2_local_w hK S₀ S Fs C h z.1.π _ hwA vA hPA
-    obtain ⟨haB, -, -⟩ := b2_local_w hK S₀ S Fs C h z.1.π _ hwB vB hPB
+    obtain ⟨haA, -, -⟩ := b2_local_w_of hK S₀ S Fs C hC01 hf hsq z.1.π _ hwA vA hPA
+    obtain ⟨haB, -, -⟩ := b2_local_w_of hK S₀ S Fs C hC01 hf hsq z.1.π _ hwB vB hPB
     obtain ⟨QA, hloA, hQA⟩ := haA A.2 hA2
     obtain ⟨QB, hloB, hQB⟩ := haB Bq.2 hB2
     rw [hA3] at hQA
@@ -203,6 +203,19 @@ theorem sepFK_fibre_ok (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem �
     have := (Risch.G5.K.mem_iff_reading_of hB0 hwB hPB u).1 hm
     simp only at r2
     omega
+
+/-- **A `Kᵢ`-fibre of `resDivNF` checks with the computed separators `sepFK`.** -/
+theorem sepFK_fibre_ok (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem ℚ W₀) (S : IrrCertSystem K W)
+    (Fs : FactorSystem K) (C : Curve) [Fact (Irreducible C.toPolyK)]
+    [Fact (Irreducible (C.baseChange K).toPolyK)]
+    (h : M1.superM1 C = true) (hB0 : Risch.GC.K.BasisFacts C (powB C.n) (M1.mcPow C))
+    (z : Risch.GC.K.FibreWK ℚ W₀ × List ℤ) (hlen : z.2.length = z.1.places.length)
+    (hfw : Risch.GC.K.checkFibreK S₀ C (powB C.n) z.1 = true)
+    (πj : Poly K) (hπj : πj ∈ b2_facs Fs (mapP z.1.π)) :
+    Risch.GC.K.checkFibreK S (C.baseChange K) (OrderBasis.bc (powB C.n))
+      ⟨πj, (b2_H S Fs z πj).map Prod.fst, sepFK Fs C.n (MaxCert.bc (M1.mcPow C)) z πj⟩ = true := by
+  obtain ⟨f, hf, hsq⟩ := M1.squarefree_of_superM1 h
+  exact sepFK_fibre_ok_of hK S₀ S Fs C (M1.checkC01_mcPow C h) hf hsq hB0 z hlen hfw πj hπj
 
 section Unit
 

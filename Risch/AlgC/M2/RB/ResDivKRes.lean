@@ -108,18 +108,18 @@ variable {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
 
 local notation "tp" => CPolynomial.toPoly
 
-/-- **Over an unlisted ℚ-place the residue is `0`** (M1's `resDiv_forall`, its unlisted branch, which
-does not read `hres`; copied). -/
-lemma res_zero_unlisted (F : FactorDeliverable) {inp : AlgInput} (hS : superM1 inp.C = true)
+/-- `res_zero_unlisted` from its inputs (generalized in place, ADR 0060 S3). -/
+lemma res_zero_unlisted_of (F : FactorDeliverable) {inp : AlgInput} {T s t : PQ} (hT : superF inp.C = some T) (hsq : Squarefree (tp T))
+    (hd1 : 1 ≤ T.natDegree) (hbT : s * T + t * CPolynomial.derivative T = 1)
     (hd : inp.den ≠ 0) (hlen : inp.num.length ≤ inp.C.n) [Fact (Irreducible inp.C.toPolyK)]
-    (R : AlgReal inp Ck L) (p : DPlace Ck L) (P : HeightOneSpectrum (OC inp.C)) (k : ℕ)
+    (R : AlgReal inp Ck L) (hirr : Irreducible R.fK) (p : DPlace Ck L) (P : HeightOneSpectrum (OC inp.C)) (k : ℕ)
     (hP : DOver R p (.inl P) k)
     (hun : ∀ fw ∈ (resDivOf F inp).2.1.fins, ∀ w ∈ fw.places, ¬ PlaceIs inp.C w P.asIdeal) :
     p.res (R.gVal - g0Val R) = 0 := by
   classical
   obtain ⟨hk, hD⟩ := hP
   set HW := hermOf inp.C (gOf inp) with hHW
-  have hh := checkHerm_hermOf inp.C hS (gOf inp) hd
+  have hh := checkHerm_hermOf_of hT hsq hd1 (gOf inp) hd
   obtain ⟨hR0, -⟩ := herm_facts hh
   obtain ⟨-, hcop⟩ := herm_sound hh
   obtain ⟨-, -, hfac⟩ := factorQ_spec _ hR0
@@ -127,12 +127,14 @@ lemma res_zero_unlisted (F : FactorDeliverable) {inp : AlgInput} (hS : superM1 i
   rcases DPlace.cases R p with ⟨-, e, he, hse⟩ | ⟨e, he, hxe⟩
   swap
   · exfalso; rw [hxe] at hx; exact absurd hx (by norm_cast; omega)
-  obtain ⟨T, hT, hn2, -⟩ := infData_facts hS
+  have hn2 : 2 ≤ inp.C.n := two_le_n_of_superF hT
+  have hdeg := R.deg_of hirr
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ‹Fact (Irreducible inp.C.toPolyK)›
   have hDsep : ((tp HW.r.d).map (algebraMap ℚ Ck)).Separable :=
     Polynomial.Separable.map (show (tp HW.r.d).Separable from hcop)
-  obtain ⟨hup, -⟩ := up_decomp hS hd hlen R
+  obtain ⟨hup, -⟩ := up_decomp_of hT hsq hd1 hd hlen R hdeg
   rw [hup, DPlace.res_add, DPlace.res_deriv, zero_add,
-    DPlace.res_fin hS R p hT hx he hse inp.C.n (fun k => (tp (lget HW.r.c k)).map (algebraMap ℚ Ck)) hDsep]
+    DPlace.res_fin_of R hdeg p hT hx he hse inp.C.n (fun k => (tp (lget HW.r.c k)).map (algebraMap ℚ Ck)) hDsep]
   split_ifs with hDα
   · exfalso
     obtain ⟨pe, hpe, hπα⟩ := factor_root hR0 hDα
@@ -164,10 +166,20 @@ lemma res_zero_unlisted (F : FactorDeliverable) {inp : AlgInput} (hS : superM1 i
       rw [← WithZero.exp_log hvne, ← WithZero.exp_zero, WithZero.exp_lt_exp]; omega
     have hmem : algebraMap ℚ[X] (OC inp.C) (tp pe.1) ∈ P.asIdeal :=
       (P.valuation_lt_one_iff_mem (K := FF inp.C) _).1 hlt
-    obtain ⟨i, hi⟩ := listed_of_pi_mem F hS pe.1 hπm hπirr P hmem
+    obtain ⟨i, hi⟩ := listed_of_pi_mem_of F hT hbT pe.1 hπm hπirr P hmem
     exact hun _ (by rw [resDivOf_s]; exact List.mem_map.2 ⟨pe, hpe, rfl⟩) _ (List.get_mem _ _) hi
   · simp
 
+/-- **Over an unlisted ℚ-place the residue is `0`** (M1's `resDiv_forall`, its unlisted branch, which
+does not read `hres`; copied). -/
+lemma res_zero_unlisted (F : FactorDeliverable) {inp : AlgInput} (hS : superM1 inp.C = true)
+    (hd : inp.den ≠ 0) (hlen : inp.num.length ≤ inp.C.n) [Fact (Irreducible inp.C.toPolyK)]
+    (R : AlgReal inp Ck L) (p : DPlace Ck L) (P : HeightOneSpectrum (OC inp.C)) (k : ℕ)
+    (hP : DOver R p (.inl P) k)
+    (hun : ∀ fw ∈ (resDivOf F inp).2.1.fins, ∀ w ∈ fw.places, ¬ PlaceIs inp.C w P.asIdeal) :
+    p.res (R.gVal - g0Val R) = 0 := by
+  obtain ⟨T, s, t, hT, hsq, hd1, hbez⟩ := superM1_in hS
+  exact res_zero_unlisted_of F hT hsq hd1 hbez hd hlen R (R.fK_irreducible hS) p P k hP hun
 
 end Unlisted
 
