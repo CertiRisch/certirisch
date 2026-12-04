@@ -1,5 +1,6 @@
 import Risch.AlgC.M3.InfDatum
 import Risch.AlgC.M3.RedCompat3
+import Risch.AlgC.M3.InfNormal3
 import Risch.AlgC.M3.PlaceInf3
 
 /-!
@@ -419,5 +420,113 @@ theorem lc_hyp_needed :
   norm_num at hb
 
 end S14Tests
+
+end Risch.AlgC.M3D
+
+namespace Risch.AlgC.M3D
+
+open Polynomial Risch.AlgC.M3
+
+/-! ### M3-S13n's tests (§11g; lead 2026-12-04): honest controls, and forged branches that pass M3-S13 -/
+
+section S13nTests
+
+/-- Rescaling every branch (`s ↦ c·s`) keeps M3-S13. -/
+theorem spec_lres {K : Type*} [Field K] (n : ℕ) (F : K[X]) (D : InfDatum K) (c : K) (hc : c ≠ 0)
+    (h : D.Spec n F) :
+    ({ D with br := fun u => (lres c hc (D.br u).1, lres c hc (D.br u).2) } : InfDatum K).Spec n F := by
+  obtain ⟨he, hs, hcnt, hpt⟩ := h
+  refine ⟨he, hs, hcnt, fun u hu => ?_⟩
+  obtain ⟨hcur, hX, hz, hzv, α, β, hun⟩ := hpt u hu
+  have hC : ∀ x : LaurentSeries K, lres c hc (F.eval₂ (HahnSeries.C : K →+* LaurentSeries K) x) =
+      F.eval₂ (HahnSeries.C : K →+* LaurentSeries K) (lres c hc x) := fun x => by
+    rw [Polynomial.hom_eval₂]
+    congr 1
+    ext a
+    simp only [RingHom.comp_apply, lres_C]
+  refine ⟨?_, ?_, ?_, ?_, α, β, ?_⟩
+  · show (lres c hc (D.br u).2) ^ n = F.eval₂ _ (lres c hc (D.br u).1)
+    rw [← map_pow, hcur, hC]
+  · show (lres c hc (D.br u).1).orderTop = _
+    rw [orderTop_lres]; exact hX
+  · show ((lres c hc (D.br u).2) ^ D.a * ((lres c hc (D.br u).1) ^ D.b)⁻¹).orderTop = 0
+    rw [← map_pow, ← map_pow, ← map_inv₀, ← map_mul, orderTop_lres]; exact hz
+  · show ((lres c hc (D.br u).2) ^ D.a * ((lres c hc (D.br u).1) ^ D.b)⁻¹).coeff 0 = u
+    rw [← map_pow, ← map_pow, ← map_inv₀, ← map_mul, lres_coeff_zero]; exact hzv
+  · show ((lres c hc (D.br u).2) ^ α * ((lres c hc (D.br u).1) ^ β)⁻¹).orderTop = 1
+    rw [← map_pow, ← map_pow, ← map_inv₀, ← map_mul, orderTop_lres]; exact hun
+
+/-- **Honest controls**: K1's producer is normalized on `y² = x⁴ + 1` and `y² = x³ + 1` (by M3-S13nK1),
+and its branch there is exactly `s^{−e}` (`e = 1`, `e = 2`). -/
+theorem normal_x4 {K : Type*} [Field K] : (infDatumK1 2 (X ^ 4 + 1 : K[X])).Normal := infDatumK1_normal _ _
+
+theorem normal_x3n2 {K : Type*} [Field K] : (infDatumK1 2 (X ^ 3 + 1 : K[X])).Normal := infDatumK1_normal _ _
+
+theorem branch_x4 {K : Type*} [Field K] (u : K) :
+    ((infDatumK1 2 (X ^ 4 + 1 : K[X])).br u).1 = HahnSeries.single (-1) 1 := by
+  obtain ⟨-, -, he, -⟩ := data_x4 (K := K)
+  show HahnSeries.single (-(((infDatumK1 2 (X ^ 4 + 1 : K[X])).e : ℕ) : ℤ)) 1 = _
+  rw [he]; rfl
+
+theorem branch_x3n2 {K : Type*} [Field K] (u : K) :
+    ((infDatumK1 2 (X ^ 3 + 1 : K[X])).br u).1 = HahnSeries.single (-2) 1 := by
+  obtain ⟨-, -, he, -⟩ := data_x3n2 (K := K)
+  show HahnSeries.single (-(((infDatumK1 2 (X ^ 3 + 1 : K[X])).e : ℕ) : ℤ)) 1 = _
+  rw [he]; rfl
+
+theorem spec_x3n2 : (infDatumK1 2 (X ^ 3 + 1 : (AlgebraicClosure ℚ)[X])).Spec 2 (X ^ 3 + 1) := by
+  have hd : (X ^ 3 + 1 : (AlgebraicClosure ℚ)[X]).natDegree = 3 := by compute_degree!
+  exact infDatumK1_spec _ _ (by norm_num) (fun h => by rw [h, natDegree_zero] at hd; norm_num at hd)
+
+/-- **Forged, `y² = x⁴ + 1`: every branch rescaled by `s ↦ 2s`**, so `x = ½·s^{−1}` (`λ = ½ ≠ 1`). It passes
+M3-S13 (`spec_lres`)… -/
+theorem forged_scaled_x4_spec :
+    ({ infDatumK1 2 (X ^ 4 + 1 : (AlgebraicClosure ℚ)[X]) with
+        br := fun u => (lres 2 two_ne_zero ((infDatumK1 2 (X ^ 4 + 1 : (AlgebraicClosure ℚ)[X])).br u).1,
+          lres 2 two_ne_zero ((infDatumK1 2 (X ^ 4 + 1 : (AlgebraicClosure ℚ)[X])).br u).2) } :
+      InfDatum (AlgebraicClosure ℚ)).Spec 2 (X ^ 4 + 1) :=
+  spec_lres _ _ _ 2 two_ne_zero spec_x4
+
+/-- … and M3-S13n rejects it (at the point `u = 1`). -/
+theorem forged_scaled_x4_normal :
+    ¬ ({ infDatumK1 2 (X ^ 4 + 1 : (AlgebraicClosure ℚ)[X]) with
+        br := fun u => (lres 2 two_ne_zero ((infDatumK1 2 (X ^ 4 + 1 : (AlgebraicClosure ℚ)[X])).br u).1,
+          lres 2 two_ne_zero ((infDatumK1 2 (X ^ 4 + 1 : (AlgebraicClosure ℚ)[X])).br u).2) } :
+      InfDatum (AlgebraicClosure ℚ)).Normal := by
+  intro h
+  obtain ⟨-, -, he, hR⟩ := data_x4 (K := AlgebraicClosure ℚ)
+  have h1 := h 1 (by show (infDatumK1 2 (X ^ 4 + 1 : (AlgebraicClosure ℚ)[X])).R.IsRoot 1; rw [hR]; simp)
+  change lres 2 two_ne_zero ((infDatumK1 2 (X ^ 4 + 1 : (AlgebraicClosure ℚ)[X])).br 1).1 =
+    HahnSeries.single (-((infDatumK1 2 (X ^ 4 + 1 : (AlgebraicClosure ℚ)[X])).e : ℤ)) 1 at h1
+  rw [branch_x4, lres_single, he] at h1
+  have h2 := congrArg (fun f : LaurentSeries (AlgebraicClosure ℚ) => f.coeff (-1)) h1
+  simp only [HahnSeries.coeff_single_same, Nat.cast_one] at h2
+  norm_num at h2
+
+/-- **Forged, `y² = x³ + 1` (`e = 2`), the same rescaling**: `x = ¼·s^{−2}`. It passes M3-S13… -/
+theorem forged_scaled_x3n2_spec :
+    ({ infDatumK1 2 (X ^ 3 + 1 : (AlgebraicClosure ℚ)[X]) with
+        br := fun u => (lres 2 two_ne_zero ((infDatumK1 2 (X ^ 3 + 1 : (AlgebraicClosure ℚ)[X])).br u).1,
+          lres 2 two_ne_zero ((infDatumK1 2 (X ^ 3 + 1 : (AlgebraicClosure ℚ)[X])).br u).2) } :
+      InfDatum (AlgebraicClosure ℚ)).Spec 2 (X ^ 3 + 1) :=
+  spec_lres _ _ _ 2 two_ne_zero spec_x3n2
+
+/-- … and M3-S13n rejects it. -/
+theorem forged_scaled_x3n2_normal :
+    ¬ ({ infDatumK1 2 (X ^ 3 + 1 : (AlgebraicClosure ℚ)[X]) with
+        br := fun u => (lres 2 two_ne_zero ((infDatumK1 2 (X ^ 3 + 1 : (AlgebraicClosure ℚ)[X])).br u).1,
+          lres 2 two_ne_zero ((infDatumK1 2 (X ^ 3 + 1 : (AlgebraicClosure ℚ)[X])).br u).2) } :
+      InfDatum (AlgebraicClosure ℚ)).Normal := by
+  intro h
+  obtain ⟨-, -, he, hR⟩ := data_x3n2 (K := AlgebraicClosure ℚ)
+  have h1 := h 1 (by show (infDatumK1 2 (X ^ 3 + 1 : (AlgebraicClosure ℚ)[X])).R.IsRoot 1; rw [hR]; simp)
+  change lres 2 two_ne_zero ((infDatumK1 2 (X ^ 3 + 1 : (AlgebraicClosure ℚ)[X])).br 1).1 =
+    HahnSeries.single (-((infDatumK1 2 (X ^ 3 + 1 : (AlgebraicClosure ℚ)[X])).e : ℤ)) 1 at h1
+  rw [branch_x3n2, lres_single, he] at h1
+  have h2 := congrArg (fun f : LaurentSeries (AlgebraicClosure ℚ) => f.coeff (-2)) h1
+  simp only [HahnSeries.coeff_single_same, Nat.cast_ofNat] at h2
+  norm_num at h2
+
+end S13nTests
 
 end Risch.AlgC.M3D
