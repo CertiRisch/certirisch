@@ -18,11 +18,12 @@ open CompPoly Risch Risch.GC Risch.NumField Risch.AlgC Risch.AlgC.F2 Risch.G5 Po
 
 local notation "tp" => CPolynomial.toPoly
 
-/-- **M1-S5ᴺ (amendment D; M1-S5 at every precision `N ≥ 2`).** -/
-theorem checkFibre_fibreOfN (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ)
+/-- M1-S5ᴺ from its inputs (generalized in place, ADR 0060 S3): `superF C = some T` with a Bézout
+relation `s·T + t·T′ = 1`; no condition on `gcd(n, deg T)`. -/
+theorem checkFibre_fibreOfN_of (F : FactorDeliverable) {C : Curve} {T s t : PQ} (hT : superF C = some T)
+    (hbez : s * T + t * CPolynomial.derivative T = 1) (π : PQ)
     (hπ : π.leadingCoeff = 1) (hirr : Irreducible (CPolynomial.toPoly π)) (N : ℕ) (hN : 2 ≤ N) :
     checkFibre C (powB C.n) (fibreOfN F C π N) = true := by
-  obtain ⟨T, s, t, hT, hbez, -, -⟩ := superM1_data h
   unfold fibreOfN
   rw [hT]
   simp only []
@@ -43,6 +44,13 @@ theorem checkFibre_fibreOfN (F : FactorDeliverable) (C : Curve) (h : superM1 C =
     exact checkFibre_ramN hT π N hN hπ hirr hπT hT'
   · exact checkFibre_fibreQ hT π hπ hirr h2 (by simpa using h1) N hN
   · exact checkFibre_fibreNF F hT π hπ hirr (by omega) (by simpa using h1) N hN
+
+/-- **M1-S5ᴺ (amendment D; M1-S5 at every precision `N ≥ 2`).** -/
+theorem checkFibre_fibreOfN (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ)
+    (hπ : π.leadingCoeff = 1) (hirr : Irreducible (CPolynomial.toPoly π)) (N : ℕ) (hN : 2 ≤ N) :
+    checkFibre C (powB C.n) (fibreOfN F C π N) = true := by
+  obtain ⟨T, s, t, hT, hbez, -, -⟩ := superM1_data h
+  exact checkFibre_fibreOfN_of F hT hbez π hπ hirr N hN
 
 /-- **M1-S5 (P3 complete, finite; against the power basis).** -/
 theorem checkFibre_fibreOf (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ)
@@ -70,6 +78,23 @@ theorem fibreOfN_prec (F : FactorDeliverable) (C : Curve) (h : superM1 C = true)
     · simp at hw
   · simp at hw
 
+/-- M1-S5c from its inputs (generalized in place, ADR 0060 S3). -/
+theorem fibreOf_places_of (F : FactorDeliverable) {C : Curve} {T s t : PQ} (hT : superF C = some T)
+    (hbez : s * T + t * CPolynomial.derivative T = 1) [Fact (Irreducible C.toPolyK)] (π : PQ) (hπ : π.leadingCoeff = 1) (hirr : Irreducible (CPolynomial.toPoly π)) :
+    ∃ P : Fin (fibreOf F C π).places.length → Ideal (OC C),
+      Function.Injective P ∧
+      (∀ i, ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly ((fibreOf F C π).places.get i).μ)),
+        IsExpansion C ((fibreOf F C π).places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε (P i)) ∧
+      (∀ i, (P i).IsMaximal ∧ (P i).LiesOver (Ideal.span {CPolynomial.toPoly π}) ∧
+        (P i).ramificationIdx (Polynomial ℚ) = ((fibreOf F C π).places.get i).e ∧
+        (P i).inertiaDeg (Polynomial ℚ) = ((fibreOf F C π).places.get i).μ.natDegree / π.natDegree) ∧
+      ∀ Q : Ideal (OC C), Q.IsPrime → Q.LiesOver (Ideal.span {CPolynomial.toPoly π}) →
+        ∃ i, Q = P i := by
+  have hc := fibre_complete_of_basis (powB C.n) (mcPow C) (checkC01_basis (checkC01_mcPow_of hT))
+    (fibreOf F C π) (checkFibre_fibreOfN_of F hT hbez π hπ hirr 2 le_rfl)
+  rw [fibreOf_π] at hc
+  exact hc
+
 /-- **M1-S5c (amendment B; the spike's corollary).** All places over `π` are listed, each with its
 expansion and valuation, ramification index and inertia degree. -/
 theorem fibreOf_places (F : FactorDeliverable) (C : Curve) [Fact (Irreducible C.toPolyK)]
@@ -83,9 +108,7 @@ theorem fibreOf_places (F : FactorDeliverable) (C : Curve) [Fact (Irreducible C.
         (P i).inertiaDeg (Polynomial ℚ) = ((fibreOf F C π).places.get i).μ.natDegree / π.natDegree) ∧
       ∀ Q : Ideal (OC C), Q.IsPrime → Q.LiesOver (Ideal.span {CPolynomial.toPoly π}) →
         ∃ i, Q = P i := by
-  have hc := fibre_complete_of_basis (powB C.n) (mcPow C) (checkC01_basis (checkC01_mcPow C h))
-    (fibreOf F C π) (checkFibre_fibreOf F C h π hπ hirr)
-  rw [fibreOf_π] at hc
-  exact hc
+  obtain ⟨T, s, t, hT, hbez, -, -⟩ := superM1_data h
+  exact fibreOf_places_of F hT hbez π hπ hirr
 
 end Risch.AlgC.M1
