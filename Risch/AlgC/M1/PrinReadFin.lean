@@ -14,15 +14,17 @@ open CompPoly Risch Risch.GC Risch.G5 Polynomial IsDedekindDomain
 
 local notation "tp" => CPolynomial.toPoly
 
-/-- The `π`'s of a support passing `checkSuppP` are pairwise coprime. -/
-lemma pi_coprime_of_checkSuppP (C : Curve) [Fact (Irreducible C.toPolyK)] (hS : superM1 C = true) (s : WSupp)
-    (hs : checkSuppP C s = true) (k : ℕ) (hk : k < s.fins.length) (j : Fin s.fins.length) (hjk : j.1 ≠ k) :
+/-- The `π`'s of a support whose fibres check and are distinct are pairwise coprime (generalized in
+place, ADR 0060 S3). -/
+lemma pi_coprime_of_facts {C : Curve} [Fact (Irreducible C.toPolyK)] (hn2 : 2 ≤ C.n) (s : WSupp)
+    (hfibs : ∀ fw ∈ s.fins, checkFibre C (powB C.n) fw = true)
+    (hdist : ∀ i j, i < s.fins.length → j < s.fins.length → i ≠ j → (s.fins[i]?.map (·.π)).getD 0 ≠
+      (s.fins[j]?.map (·.π)).getD 0)
+    (k : ℕ) (hk : k < s.fins.length) (j : Fin s.fins.length) (hjk : j.1 ≠ k) :
     IsCoprime (tp s.fins[j].π) (tp s.fins[k].π) := by
-  have hF := checkSuppP_facts hs
-  obtain ⟨T0, -, hn2, -⟩ := infData_facts hS
   have hpi : ∀ j (hj : j < s.fins.length), (tp s.fins[j].π).Monic ∧ Irreducible (tp s.fins[j].π) := by
     intro j hj
-    obtain ⟨hpl, hsum, -⟩ := checkFibre_spec (hF.fibs _ (List.getElem_mem hj))
+    obtain ⟨hpl, hsum, -⟩ := checkFibre_spec (hfibs _ (List.getElem_mem hj))
     obtain ⟨w, hw⟩ : ∃ w, w ∈ s.fins[j].places := by
       by_contra hno
       push_neg at hno
@@ -33,9 +35,15 @@ lemma pi_coprime_of_checkSuppP (C : Curve) [Fact (Irreducible C.toPolyK)] (hS : 
   refine ((hpi j j.2).2.coprime_iff_not_dvd).2 fun hd => ?_
   have heq := Polynomial.eq_of_monic_of_associated (hpi j j.2).1 (hpi k hk).1
     ((hpi j j.2).2.associated_of_dvd (hpi k hk).2 hd)
-  apply hF.dist j k j.2 hk hjk
+  apply hdist j k j.2 hk hjk
   simp only [List.getElem?_eq_getElem j.2, List.getElem?_eq_getElem hk, Option.map_some, Option.getD_some]
   exact CPolynomial.toPoly_injective heq
+
+/-- The `π`'s of a support passing `checkSuppP` are pairwise coprime. -/
+lemma pi_coprime_of_checkSuppP (C : Curve) [Fact (Irreducible C.toPolyK)] (hS : superM1 C = true) (s : WSupp)
+    (hs : checkSuppP C s = true) (k : ℕ) (hk : k < s.fins.length) (j : Fin s.fins.length) (hjk : j.1 ≠ k) :
+    IsCoprime (tp s.fins[j].π) (tp s.fins[k].π) :=
+  pi_coprime_of_facts (infData_facts hS).choose_spec.2.1 s (checkSuppP_facts hs).fibs (checkSuppP_facts hs).dist k hk j hjk
 
 /-- An exact valuation gives the exact `orderTop` through the bridge. -/
 lemma orderTop_of_val {x : WithZero (Multiplicative ℤ)} {o : WithTop ℤ} (d : ℤ)

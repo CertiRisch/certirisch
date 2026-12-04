@@ -52,17 +52,22 @@ theorem checkFibre_fibreOfN (F : FactorDeliverable) (C : Curve) (h : superM1 C =
   obtain ⟨T, s, t, hT, hbez, -, -⟩ := superM1_data h
   exact checkFibre_fibreOfN_of F hT hbez π hπ hirr N hN
 
+/-- M1-S5 from its inputs (generalized in place, ADR 0060 S3). -/
+theorem checkFibre_fibreOf_of (F : FactorDeliverable) {C : Curve} {T s t : PQ} (hT : superF C = some T)
+    (hbez : s * T + t * CPolynomial.derivative T = 1) (π : PQ)
+    (hπ : π.leadingCoeff = 1) (hirr : Irreducible (CPolynomial.toPoly π)) :
+    checkFibre C (powB C.n) (fibreOf F C π) = true :=
+  checkFibre_fibreOfN_of F hT hbez π hπ hirr 2 le_rfl
+
 /-- **M1-S5 (P3 complete, finite; against the power basis).** -/
 theorem checkFibre_fibreOf (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ)
     (hπ : π.leadingCoeff = 1) (hirr : Irreducible (CPolynomial.toPoly π)) :
     checkFibre C (powB C.n) (fibreOf F C π) = true :=
   checkFibre_fibreOfN F C h π hπ hirr 2 le_rfl
 
-/-- **Amendment D (`fibreOfN_prec`).** The places of `fibreOfN` have precision `N` and index at
-most `n`. -/
-theorem fibreOfN_prec (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ) (N : ℕ)
+/-- `fibreOfN_prec` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem fibreOfN_prec_of (F : FactorDeliverable) (C : Curve) (hn2 : 2 ≤ C.n) (π : PQ) (N : ℕ)
     (hN : 2 ≤ N) : ∀ w ∈ (fibreOfN F C π N).places, w.ys.length = N ∧ w.e ≤ C.n := by
-  obtain ⟨T, -, -, -, -, hn2, -⟩ := superM1_data h
   intro w hw
   unfold fibreOfN fibreQ fibreNF at hw
   split at hw
@@ -77,6 +82,13 @@ theorem fibreOfN_prec (F : FactorDeliverable) (C : Curve) (h : superM1 C = true)
       exact ⟨by simp [length_rootSer], by show 1 ≤ C.n; omega⟩
     · simp at hw
   · simp at hw
+
+/-- **Amendment D (`fibreOfN_prec`).** The places of `fibreOfN` have precision `N` and index at
+most `n`. -/
+theorem fibreOfN_prec (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ) (N : ℕ)
+    (hN : 2 ≤ N) : ∀ w ∈ (fibreOfN F C π N).places, w.ys.length = N ∧ w.e ≤ C.n := by
+  obtain ⟨T, -, -, -, -, hn2, -⟩ := superM1_data h
+  exact fibreOfN_prec_of F C hn2 π N hN
 
 /-- M1-S5c from its inputs (generalized in place, ADR 0060 S3). -/
 theorem fibreOf_places_of (F : FactorDeliverable) {C : Curve} {T s t : PQ} (hT : superF C = some T)

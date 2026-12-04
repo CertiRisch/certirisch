@@ -21,19 +21,23 @@ variable {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Diff
 local notation "mC" => Polynomial.map (algebraMap ℚ Ck)
 local notation "Cc" => HahnSeries.C (Γ := ℤ) (R := Ck)
 
-theorem c0_root {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)] (hS : superM1 inp.C = true) (hd : inp.den ≠ 0)
-    (hlen : inp.num.length ≤ inp.C.n) (R : AlgReal inp Ck L) (α : Ck)
+/-- `c0_root` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem c0_root_of {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)] {T : PQ} (hT : superF inp.C = some T)
+    (hsq : Squarefree (tp T)) (hd1 : 1 ≤ T.natDegree) (hd : inp.den ≠ 0)
+    (hlen : inp.num.length ≤ inp.C.n) (R : AlgReal inp Ck L) (hirr : Irreducible R.fK) (α : Ck)
     (hα : (mC (tp (hermOf inp.C (gOf inp)).r.d)).eval α = 0) :
     (mC (tp (lget (hermOf inp.C (gOf inp)).r.c 0))).eval α = 0 := by
   classical
-  obtain ⟨T, hT, hn2, -⟩ := infData_facts hS
+  have hn2 : 2 ≤ inp.C.n := two_le_n_of_superF hT
+  have hdeg := R.deg_of hirr
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ‹Fact (Irreducible inp.C.toPolyK)›
   set HW := hermOf inp.C (gOf inp) with hHW
-  have hh := checkHerm_hermOf inp.C hS (gOf inp) hd
+  have hh := checkHerm_hermOf_of hT hsq hd1 (gOf inp) hd
   obtain ⟨-, hcop⟩ := herm_sound hh
   have hDsep : (mC (tp HW.r.d)).Separable :=
     Polynomial.Separable.map (show (tp HW.r.d).Separable from hcop)
   obtain ⟨β, hβ⟩ := IsAlgClosed.exists_pow_nat_eq ((tCk (Ck := Ck) T).eval α) (by omega : 0 < inp.C.n)
-  obtain ⟨p, Dp, hpψ, -, -⟩ := exists_dplace hS R hT α β hβ
+  obtain ⟨p, Dp, hpψ, -, -⟩ := exists_dplace_of R hirr hdeg hT hsq hd1 α β hβ
   have hx : p.φ R.x = Dp.s := by rw [← R.ψ_X, hpψ, Hyp.expand_X]
   have hsα : (1 : WithTop ℤ) ≤ (Dp.s - Cc α).orderTop := by
     rw [Dp.hse]; exact_mod_cast Dp.he
@@ -49,9 +53,9 @@ theorem c0_root {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)] (hS : superM
     · rw [HahnSeries.C_apply, HahnSeries.orderTop_single h0]; rfl
   have hse : (p.φ R.x - Cc ((p.φ R.x).coeff 0)).orderTop = (Dp.e : WithTop ℤ) := by
     rw [hx, hc0]; exact Dp.hse
-  have hres := DPlace.res_fin hS R p hT hx0 Dp.he hse 1 (fun _ => mC (tp (lget HW.r.c 0))) hDsep
+  have hres := DPlace.res_fin_of R hdeg p hT hx0 Dp.he hse 1 (fun _ => mC (tp (lget HW.r.c 0))) hDsep
   rw [hx, hc0, if_pos hα] at hres
-  obtain ⟨-, hr0⟩ := up_decomp hS hd hlen R
+  obtain ⟨-, hr0⟩ := up_decomp_of hT hsq hd1 hd hlen R hdeg
   have hlhs : (∑ k ∈ Finset.range 1, R.ψ (algebraMap Ck[X] (RatFunc Ck) ((fun _ => mC (tp (lget HW.r.c 0))) k)) *
       R.y ^ k) / R.ψ (algebraMap Ck[X] (RatFunc Ck) (mC (tp HW.r.d))) =
       (-(R.ψ (algebraMap Ck[X] (RatFunc Ck) (mC (tp (lget HW.h.c 0))) /
@@ -66,5 +70,12 @@ theorem c0_root {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)] (hS : superM
   rcases mul_eq_zero.1 ((div_eq_zero_iff.1 hres.symm).resolve_right hD'0) with h | h
   · exact absurd h he0
   · exact h
+
+theorem c0_root {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)] (hS : superM1 inp.C = true) (hd : inp.den ≠ 0)
+    (hlen : inp.num.length ≤ inp.C.n) (R : AlgReal inp Ck L) (α : Ck)
+    (hα : (mC (tp (hermOf inp.C (gOf inp)).r.d)).eval α = 0) :
+    (mC (tp (lget (hermOf inp.C (gOf inp)).r.c 0))).eval α = 0 := by
+  obtain ⟨T, -, -, hT, hsq, hd1, -⟩ := superM1_in hS
+  exact c0_root_of hT hsq hd1 hd hlen R (R.fK_irreducible hS) α hα
 
 end Risch.AlgC.M1

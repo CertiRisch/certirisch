@@ -21,8 +21,8 @@ variable {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck
 
 lemma ratHom_eq {A : Type*} [Semiring A] (f g : ℚ →+* A) : f = g := RingHom.ext_rat f g
 
-/-- **The centre of a place over a witnessed place.** -/
-theorem exists_theta (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPlace Ck L)
+/-- `exists_theta` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem exists_theta_of {T : PQ} (hT : superF inp.C = some T) (R : AlgReal inp Ck L) (p : DPlace Ck L)
     (fw : FibreW) (hfw : checkFibre inp.C (powB inp.C.n) fw = true) (i : Fin fw.places.length)
     (hys : 0 < (fw.places.get i).ys.length) (v : HeightOneSpectrum (OC inp.C))
     (hv : PlaceIs inp.C (fw.places.get i) v.asIdeal) (k : ℕ) (hk : 1 ≤ k)
@@ -33,7 +33,7 @@ theorem exists_theta (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPl
       evθ θ (lget (fw.places.get i).ys 0) = (p.φ R.y).coeff 0 := by
   classical
   set w := fw.places.get i with hwdef
-  have hmax := checkC01_basis (checkC01_mcPow inp.C hS)
+  have hmax := checkC01_basis (checkC01_mcPow_of hT)
   have pc : PlaceCheck inp.C (powB inp.C.n) fw.π w := placeCheck_of ((checkFibre_spec hfw).1 _ (List.get_mem _ _))
   have : Fact (Irreducible (tp w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   have hμm := monic_of_checkIrrQZ pc.μIrr
@@ -134,5 +134,18 @@ theorem exists_theta (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPl
     have hy := key (yF inp.C) (tp (lget w.ys 0)) (orderTop_nonneg hεw (yOC inp.C)) (by
       have := hεw.2.1 0 hys; simpa using this)
     rw [hΦ, RingHom.comp_apply, embR_y] at hy; exact hy.symm
+
+/-- **The centre of a place over a witnessed place.** -/
+theorem exists_theta (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPlace Ck L)
+    (fw : FibreW) (hfw : checkFibre inp.C (powB inp.C.n) fw = true) (i : Fin fw.places.length)
+    (hys : 0 < (fw.places.get i).ys.length) (v : HeightOneSpectrum (OC inp.C))
+    (hv : PlaceIs inp.C (fw.places.get i) v.asIdeal) (k : ℕ) (hk : 1 ≤ k)
+    (hD : ∀ (a : FF inp.C) (j : ℤ), a ≠ 0 → Place.val inp.C (.inl v) a = WithZero.exp (-j) →
+      (p.φ (embR R a)).order = (k : ℤ) * j) :
+    ∃ θ : Ck, (tp (fw.places.get i).μ).eval₂ (algebraMap ℚ Ck) θ = 0 ∧
+      evθ θ (fw.places.get i).α = (p.φ R.x).coeff 0 ∧
+      evθ θ (lget (fw.places.get i).ys 0) = (p.φ R.y).coeff 0 := by
+  obtain ⟨T, hT, -⟩ := infData_facts hS
+  exact exists_theta_of hT R p fw hfw i hys v hv k hk hD
 
 end Risch.AlgC.M1

@@ -91,8 +91,8 @@ def DOver {inp : AlgInput} {Ck L : Type} [Field Ck] [Field L] [Differential L] [
   1 ≤ k ∧ ∀ (a : FF inp.C) (j : ℤ), a ≠ 0 → Place.val inp.C P a = WithZero.exp (-j) →
     (p.φ (embR R a)).order = (k : ℤ) * j
 
-/-- **M1-S18 (bridge 2, amendment C).** A `DPlace` that sees `FF C` lies over a place of `FF C`. -/
-theorem dplace_over {inp : AlgInput} (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+/-- `dplace_over` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem dplace_over_of {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)]
     (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
     [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L)
     (hp : ∃ a : FF inp.C, a ≠ 0 ∧ (p.φ (embR R a)).order ≠ 0) :
@@ -145,5 +145,13 @@ theorem dplace_over {inp : AlgInput} (hS : superM1 inp.C = true) [Fact (Irreduci
     refine ⟨.inr ⟨P', hX'⟩, k, hfin _ k hk fun a => ?_⟩
     rw [← hV'a, hVP]
     rfl
+
+/-- **M1-S18 (bridge 2, amendment C).** A `DPlace` that sees `FF C` lies over a place of `FF C`. -/
+theorem dplace_over {inp : AlgInput} (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L)
+    (hp : ∃ a : FF inp.C, a ≠ 0 ∧ (p.φ (embR R a)).order ≠ 0) :
+    ∃ (P : Place inp.C) (k : ℕ), DOver R p P k := by
+  exact dplace_over_of Ck L R p hp
 
 end Risch.AlgC.M1
