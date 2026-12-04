@@ -568,6 +568,54 @@ theorem specialization_inf3 (ub : 𝓀[𝕂])
   rw [add_comm (ordK3 _ _ _ _)] at hreg
   exact WithTop.add_left_cancel WithTop.coe_ne_top hreg
 
+/-- **D-S1 (C2, specialization) on the K1 model**, at every point of `C̄`: affine points by milestone 2's
+cases (`Spec3`, transported from `PtK` to `PtK3`), points at infinity by `specialization_inf3`. -/
+theorem specialization_cases3 (Pb : PtK3 𝓀[𝕂])
+    (hPb : onCurveK3 n (redPolyσ σ₀ (CPolynomial.toPoly f)) Pb) :
+    ordK3 n (redPolyσ σ₀ (CPolynomial.toPoly f)) (fun k => redPolyσ σ₀ (b k)) Pb =
+      ∑ᶠ (P : PtK3 𝕂) (_ : onCurveK3 n (toKKσ (embσ σ₀) (CPolynomial.toPoly f)) P ∧
+          redPt3 n f.natDegree P = Pb),
+        ordK3 n (toKKσ (embσ σ₀) (CPolynomial.toPoly f)) (fun k => toKKσ (embσ σ₀) (b k)) P := by
+  classical
+  rcases Pb with ⟨ξb, ηb⟩ | ub
+  swap
+  · exact specialization_inf3 R hR hgood hd1 b hb hb0 ub hPb
+  have hM2 : G5.ordK n (redPolyσ σ₀ (CPolynomial.toPoly f)) (fun k => redPolyσ σ₀ (b k)) (some (ξb, ηb)) =
+      ∑ᶠ (P : G5.PtK 𝕂) (_ : G5.onCurveK n (toKKσ (embσ σ₀) (CPolynomial.toPoly f)) P ∧
+          G5.redPt P = some (ξb, ηb)),
+        G5.ordK n (toKKσ (embσ σ₀) (CPolynomial.toPoly f)) (fun k => toKKσ (embσ σ₀) (b k)) P := by
+    by_cases hη : ηb = 0
+    · subst hη; exact specialization_branchσ_d1 R hR hgood hd1 b hb hb0 ξb hPb
+    · exact specialization_nonbranchσ_d1 R hR hgood hd1 b hb hb0 ξb ηb hη hPb
+  show G5.ordK n _ _ (some (ξb, ηb)) = _
+  rw [hM2]
+  set e3 : PtK3 𝕂 → G5.PtK 𝕂 := Sum.elim some (fun _ => none) with he3
+  have hc : ∀ x : 𝕂 × 𝕂, (onCurveK3 n (toKKσ (embσ σ₀) (CPolynomial.toPoly f)) (.inl x) ∧
+      redPt3 n f.natDegree (.inl x) = .inl (ξb, ηb)) ↔
+      (G5.onCurveK n (toKKσ (embσ σ₀) (CPolynomial.toPoly f)) (some x) ∧ G5.redPt (some x) = some (ξb, ηb)) := by
+    rintro ⟨ξ, η⟩
+    simp only [onCurveK3, G5.onCurveK, redPt3, G5.redPt]
+    split_ifs <;> simp
+  have hbij : Set.BijOn e3
+      {P : PtK3 𝕂 | onCurveK3 n (toKKσ (embσ σ₀) (CPolynomial.toPoly f)) P ∧ redPt3 n f.natDegree P = .inl (ξb, ηb)}
+      {P : G5.PtK 𝕂 | G5.onCurveK n (toKKσ (embσ σ₀) (CPolynomial.toPoly f)) P ∧ G5.redPt P = some (ξb, ηb)} := by
+    refine ⟨fun P hP => ?_, fun P hP Q hQ hPQ => ?_, fun Q hQ => ?_⟩
+    · rcases P with x | u
+      · exact (hc x).1 hP
+      · exact absurd hP.2 (by simp [redPt3])
+    · rcases P with x | u
+      · rcases Q with y | v
+        · simp only [he3, Sum.elim_inl, Option.some.injEq] at hPQ; rw [hPQ]
+        · exact absurd hQ.2 (by simp [redPt3])
+      · exact absurd hP.2 (by simp [redPt3])
+    · rcases Q with _ | x
+      · exact absurd hQ.2 (by simp [G5.redPt])
+      · exact ⟨.inl x, (hc x).2 hQ, rfl⟩
+  refine (finsum_mem_eq_of_bijOn e3 hbij fun P hP => ?_).symm
+  rcases P with x | u
+  · rfl
+  · exact absurd hP.2 (by simp [redPt3])
+
 end DS1Inf
 
 end Risch.G5.K
