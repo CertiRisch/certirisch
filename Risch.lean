@@ -1346,6 +1346,7 @@ import Risch.AlgC.M3.ResFactors3
 import Risch.AlgC.M3.ResDivNF3Defs
 import Risch.AlgC.M3.InfPrec3
 import Risch.AlgC.M3.BiInfMax
+import Risch.AlgC.M3.FibreNamed
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
