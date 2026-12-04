@@ -450,6 +450,38 @@ theorem exists_over_inr (σ : K →+* Ck) {f : Poly K} (hf : Risch.GC.K.superF C
   rw [IsRoot, eval_map]
   exact hP _ ((hdvd _).1 (aeval_R_mem hf w))
 
+/-- **The points over a place at infinity are the roots of `q^σ`**, `q` monic irreducible over `K`
+dividing `R` (the minimal polynomial of `z̄₀` in `OC/w`). -/
+theorem overInf_iff_minpoly (σ : K →+* Ck) {f : Poly K} (hf : Risch.GC.K.superF C = some f)
+    (w : Risch.GC.K.InfPlace C) :
+    ∃ q : K[X], q.Monic ∧ Irreducible q ∧ q ∣ (infDatumK1 C.n (CPolynomial.toPoly f)).R ∧
+      ∀ u : Ck, OverPlσ3 σ C f (.inr w) (.inr u) ↔ q.eval₂ σ u = 0 := by
+  classical
+  have hmaxw := w.1.isMaximal
+  letI : Field (Risch.GC.K.OC C.atInf ⧸ w.1.asIdeal) := Ideal.Quotient.field w.1.asIdeal
+  have : Algebra.FiniteType K (Risch.GC.K.OC C.atInf) :=
+    Algebra.FiniteType.trans (S := K[X]) inferInstance inferInstance
+  have : Algebra.FiniteType K (Risch.GC.K.OC C.atInf ⧸ w.1.asIdeal) :=
+    Algebra.FiniteType.trans (S := Risch.GC.K.OC C.atInf) inferInstance inferInstance
+  have hfin : Module.Finite K (Risch.GC.K.OC C.atInf ⧸ w.1.asIdeal) :=
+    finite_of_finite_type_of_isJacobsonRing K (Risch.GC.K.OC C.atInf ⧸ w.1.asIdeal)
+  set mk := Ideal.Quotient.mkₐ K w.1.asIdeal
+  set ζ := mk (z0OC hf)
+  have hζ : IsIntegral K ζ := IsIntegral.of_finite K ζ
+  have hdvd : ∀ P : K[X], Polynomial.aeval (z0OC hf) P ∈ w.1.asIdeal ↔ minpoly K ζ ∣ P := by
+    intro P
+    rw [minpoly.dvd_iff, ← Ideal.Quotient.eq_zero_iff_mem, ← Ideal.Quotient.mkₐ_eq_mk K,
+      ← Polynomial.aeval_algHom_apply]
+  have hP : ∀ (u : Ck), (minpoly K ζ).eval₂ σ u = 0 → ∀ P : K[X], minpoly K ζ ∣ P → P.eval₂ σ u = 0 := by
+    rintro u hu P ⟨Q, rfl⟩
+    rw [eval₂_mul, hu, zero_mul]
+  have hR := (hdvd _).1 (aeval_R_mem hf w)
+  refine ⟨minpoly K ζ, minpoly.monic hζ, minpoly.irreducible hζ, hR, fun u => ⟨fun h => ?_, fun hu => ?_⟩⟩
+  · exact h.2 _ ((val_aeval_lt_iff hf w _).2 ((hdvd _).2 dvd_rfl))
+  · refine ⟨?_, fun P hv => hP u hu P ((hdvd P).1 ((val_aeval_lt_iff hf w P).1 hv))⟩
+    rw [IsRoot, eval_map]
+    exact hP u hu _ hR
+
 end Exists
 
 end Risch.AlgC.M3
