@@ -3,6 +3,8 @@ import Risch.GC.K.Band
 import Risch.AlgC.M1.OrdRedConv
 import Risch.AlgC.M3.RiemInf3
 import Risch.AlgC.M3.InfRows3
+import Risch.AlgC.M3.PiecesConv3
+import Risch.G5.RiemDvd
 
 /-!
 # ADR 0060 stage S5a: what `condInfMono`'s rows say (§11q; for `prinOfK3`'s completeness)
@@ -170,6 +172,155 @@ lemma pieces_eq_sum (n e g β M r : ℕ) (heg : e * g = n) (he : 0 < e) (hr : r 
     intro h
     apply hmod
     rw [h, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hr]
+
+/-- `resCoords` of a finite combination. -/
+lemma resCoords_sum {μ : Poly K} (hμ : (CPolynomial.toPoly μ).Monic) {ι : Type*} (t : Finset ι) (x : ι → K)
+    (a : ι → Poly K) (q : ℕ) :
+    (resCoords μ (∑ c ∈ t, CPolynomial.C (x c) * a c)).getD q 0 = ∑ c ∈ t, x c * (resCoords μ (a c)).getD q 0 := by
+  classical
+  induction t using Finset.induction_on with
+  | empty =>
+    rw [Finset.sum_empty, Finset.sum_empty, Risch.GC.K.resCoords_getD]
+    have : CPolynomial.toPoly (nred μ (0 : Poly K)) = 0 := by
+      rw [nred, Risch.GC.toPoly_mod_monic hμ, CPolynomial.toPoly_zero, EuclideanDomain.zero_mod]
+    rw [this]; split_ifs <;> simp
+  | insert c t hc ih => rw [Finset.sum_insert hc, Finset.sum_insert hc, resCoords_lin hμ, ih]
+
+/-- Coefficients below `k` vanish iff the order is at least `k`. -/
+lemma le_ofENat_order_iff {L : Type*} [Field L] (P : PowerSeries L) (k : ℕ) :
+    ((k : ℤ) : WithTop ℤ) ≤ Risch.G5.ofENat P.order ↔ ∀ i < k, PowerSeries.coeff i P = 0 := by
+  constructor
+  · intro h i hi
+    exact PowerSeries.coeff_of_lt_order i (lt_of_lt_of_le (by exact_mod_cast hi) (Risch.G5.le_of_ofENat_ge k _ h))
+  · intro h
+    exact Risch.G5.ofENat_ge k _ (PowerSeries.nat_le_order P k h)
+
+/-- A nonzero coefficient of `bVecL` sits on an unknown. -/
+lemma mem_of_coeff_bVecL_ne {n : ℕ} (U : List (ℕ × ℕ)) (v : Fin U.length → L) (k : Fin n) (l : ℕ)
+    (h : (Risch.AlgC.M1.bVecL n U v k).coeff l ≠ 0) : ((k : ℕ), l) ∈ U := by
+  rw [Risch.AlgC.M1.coeff_bVecL] at h
+  obtain ⟨j, -, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  split_ifs at hj with hkl
+  · rw [← hkl.1, ← hkl.2]; exact List.get_mem U j
+  · exact absurd rfl hj
+
+/-- `costK ≤` the fold's maximum. -/
+lemma costK_le_max (e β M c r : ℕ) (hr : r < e) :
+    costK e β M c r ≤ (List.range e).foldl (fun a r => max a (costK e β M c r)) 0 := by
+  have key : ∀ (l : List ℕ) (a : ℕ), a ≤ l.foldl (fun a r => max a (costK e β M c r)) a ∧
+      ∀ r ∈ l, costK e β M c r ≤ l.foldl (fun a r => max a (costK e β M c r)) a := by
+    intro l
+    induction l with
+    | nil => intro a; simp
+    | cons x l ih =>
+      intro a
+      rw [List.foldl_cons]
+      obtain ⟨h1, h2⟩ := ih (max a (costK e β M c x))
+      refine ⟨(le_max_left _ _).trans h1, fun r hr' => ?_⟩
+      rcases List.mem_cons.1 hr' with rfl | hr'
+      · exact (le_max_right _ _).trans h1
+      · exact h2 r hr'
+  exact (key _ 0).2 r (List.mem_range.2 hr)
+
+/-- **The rows of a place at infinity, at one root** (cyclic-specific): on the unknowns (weights `≤ M`), the rows
+vanish iff `ord_{.inr θ(τ)} b ≥ c − M`, `b = bVecL us (σ ∘ x)`. -/
+theorem rows_iff_ordK3 [IsAlgClosed L] [CharZero L] (σ : K →+* L) (n : ℕ) (hn2 : 2 ≤ n) (f : Poly K)
+    (hf0 : CPolynomial.toPoly f ≠ 0) (μ θ : Poly K) [Fact (Irreducible (CPolynomial.toPoly μ))]
+    (hμ : (CPolynomial.toPoly μ).Monic) (M c : ℕ) (us : List (ℕ × ℕ))
+    (hU : ∀ kl ∈ us, kl.1 < n ∧ (n / Nat.gcd n ((CPolynomial.toPoly f).map σ).natDegree) * kl.2 +
+      (((CPolynomial.toPoly f).map σ).natDegree / Nat.gcd n ((CPolynomial.toPoly f).map σ).natDegree) * kl.1 ≤ M)
+    (x : Fin us.length → K)
+    (hθg : ∀ t : L, evK σ t μ = 0 →
+      evK σ t θ ^ Nat.gcd n ((CPolynomial.toPoly f).map σ).natDegree = ((CPolynomial.toPoly f).map σ).leadingCoeff)
+    (τ : L) (hτ : evK σ τ μ = 0) :
+    (∀ r < n / Nat.gcd n ((CPolynomial.toPoly f).map σ).natDegree,
+      ∀ i < costK (n / Nat.gcd n ((CPolynomial.toPoly f).map σ).natDegree)
+          (((CPolynomial.toPoly f).map σ).natDegree / Nat.gcd n ((CPolynomial.toPoly f).map σ).natDegree) M c r,
+      ∀ q, ∑ j : Fin us.length, x j * (resCoords μ ((serInf (n / Nat.gcd n ((CPolynomial.toPoly f).map σ).natDegree)
+          (((CPolynomial.toPoly f).map σ).natDegree / Nat.gcd n ((CPolynomial.toPoly f).map σ).natDegree) M
+          (costK (n / Nat.gcd n ((CPolynomial.toPoly f).map σ).natDegree)
+            (((CPolynomial.toPoly f).map σ).natDegree / Nat.gcd n ((CPolynomial.toPoly f).map σ).natDegree) M c r) r μ
+          (auxBranch (Nat.gcd n ((CPolynomial.toPoly f).map σ).natDegree)
+            ((List.range (n / Nat.gcd n ((CPolynomial.toPoly f).map σ).natDegree)).foldl (fun a r => max a
+              (costK (n / Nat.gcd n ((CPolynomial.toPoly f).map σ).natDegree)
+                (((CPolynomial.toPoly f).map σ).natDegree / Nat.gcd n ((CPolynomial.toPoly f).map σ).natDegree)
+                M c r)) 0) μ f θ)
+          (us.get j).1 (us.get j).2).getD i 0)).getD q 0 = 0) ↔
+    ((((c : ℤ) - M) : ℤ) : WithTop ℤ) ≤
+      ordK3 n ((CPolynomial.toPoly f).map σ) (Risch.AlgC.M1.bVecL n us (fun j => σ (x j))) (.inr (evK σ τ θ)) := by
+  classical
+  set F := (CPolynomial.toPoly f).map σ with hF
+  set g := Nat.gcd n F.natDegree with hg
+  set e := n / g with he
+  set β := F.natDegree / g with hβ
+  set T := (List.range e).foldl (fun a r => max a (costK e β M c r)) 0 with hT
+  have hF0 : F ≠ 0 := (Polynomial.map_ne_zero_iff σ.injective).2 hf0
+  have hn0 : n ≠ 0 := by omega
+  have hnL : (n : L) ≠ 0 := by exact_mod_cast hn0
+  have hg0 : 0 < g := Nat.gcd_pos_of_pos_left _ (by omega)
+  have heg : e * g = n := Nat.div_mul_cancel (Nat.gcd_dvd_left _ _)
+  have he0 : 0 < e := Nat.pos_of_ne_zero fun h => by rw [h, zero_mul] at heg; omega
+  have hgL : ((g : ℕ) : L) ≠ 0 := by exact_mod_cast hg0.ne'
+  have hlc : F.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hF0
+  have hθne : ∀ t : L, evK σ t μ = 0 → evK σ t θ ≠ 0 := fun t ht h0 => by
+    have := hθg t ht; rw [h0, zero_pow hg0.ne'] at this; exact hlc this.symm
+  set u := evK σ τ θ with hu
+  have hu0 := hθne τ hτ
+  set W := brK g F.reverse 0 u with hWdef
+  have hP : u ^ g = ((CPolynomial.toPoly f).reverse.map σ).coeff 0 := by
+    rw [hθg τ hτ, ← reverse_map_inj σ σ.injective, coeff_zero_reverse]
+  have hW : ∀ j < T, evK σ τ ((auxBranch g T μ f θ).getD j 0) = PowerSeries.coeff j W := by
+    have := auxBranch_spec σ (evK σ τ) (evK_C σ τ) μ hμ hτ g T hgL f θ hu0 hP
+      (kInv_spec σ g hgL μ θ hμ hθne τ hτ)
+    rwa [← reverse_map_inj σ σ.injective] at this
+  have hτ' : (CPolynomial.toPoly μ).eval₂ σ τ = 0 := by rw [← evK_apply]; exact hτ
+  -- piece by piece
+  have hpiece : ∀ r < e, (∀ i < costK e β M c r, ∀ q, ∑ j : Fin us.length, x j * (resCoords μ
+      ((serInf e β M (costK e β M c r) r μ (auxBranch g T μ f θ) (us.get j).1 (us.get j).2).getD i 0)).getD q 0 = 0) ↔
+      ((costK e β M c r : ℤ) : WithTop ℤ) ≤ Risch.G5.ordK g F.reverse
+        (pieceK n e g β M (Risch.AlgC.M1.bVecL n us (fun j => σ (x j))) r) (some (0, u)) := by
+    intro r hr
+    have hcr := costK_le_max e β M c r hr
+    rw [Risch.G5.ordK, if_pos hu0]
+    simp only [Risch.G5.shiftK, Polynomial.C_0, add_zero, Polynomial.comp_X]
+    rw [le_ofENat_order_iff, pieces_eq_sum n e g β M r heg he0 hr us hU _ W]
+    refine forall_congr' fun i => imp_congr_right fun hi => ?_
+    rw [map_sum]
+    have hS : ∀ j : Fin us.length, (if (us.get j).1 % e = r then
+        PowerSeries.coeff i (PowerSeries.C (σ (x j)) * PowerSeries.X ^ ((M - β * r) / e - β * ((us.get j).1 / e) -
+          (us.get j).2) * W ^ ((us.get j).1 / e)) else 0) =
+        σ (x j) * evK σ τ ((serInf e β M (costK e β M c r) r μ (auxBranch g T μ f θ) (us.get j).1 (us.get j).2).getD i 0) := by
+      intro j
+      rw [serInf_spec (evK σ τ) μ hμ hτ e β M _ r _ W (fun j' hj' => hW j' (by omega)) _ _ i hi]
+      split_ifs
+      · rw [mul_assoc, PowerSeries.coeff_C_mul]
+      · rw [mul_zero]
+    have hsum : ∑ j : Fin us.length, PowerSeries.coeff i (if (us.get j).1 % e = r then
+        PowerSeries.C (σ (x j)) * PowerSeries.X ^ ((M - β * r) / e - β * ((us.get j).1 / e) - (us.get j).2) *
+          W ^ ((us.get j).1 / e) else 0) =
+        evK σ τ (∑ j : Fin us.length, CPolynomial.C (x j) *
+          (serInf e β M (costK e β M c r) r μ (auxBranch g T μ f θ) (us.get j).1 (us.get j).2).getD i 0) := by
+      rw [map_sum]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [map_mul, evK_C, ← hS j]
+      split_ifs <;> simp
+    rw [hsum, ← ev_eq_zero_iff_root σ τ hτ', ← resCoords_zero_iff hμ]
+    refine forall_congr' fun q => ?_
+    rw [resCoords_sum hμ]
+  -- the weights of `b`
+  have hw : ∀ k : Fin n, Risch.AlgC.M1.bVecL n us (fun j => σ (x j)) k ≠ 0 →
+      e * (Risch.AlgC.M1.bVecL n us (fun j => σ (x j)) k).natDegree + β * (k : ℕ) ≤ M := by
+    intro k hk
+    have hmem := mem_of_coeff_bVecL_ne us _ k _ (by rw [Ne, ← leadingCoeff_eq_zero] at hk; exact hk)
+    exact (hU _ hmem).2
+  have hroot : (infDatumK1 n F).R.IsRoot u := by
+    show (X ^ Nat.gcd n F.natDegree - Polynomial.C F.leadingCoeff).IsRoot _
+    rw [IsRoot, eval_sub, eval_pow, eval_X, eval_C, hθg τ hτ, sub_self]
+  constructor
+  · intro h
+    exact ordK3_inr_ge_of_pieces n hnL F hF0 _ M c hw u hroot (fun r => (hpiece r r.2).1 (h r r.2))
+  · intro h r hr
+    exact (hpiece r hr).2 (pieces_of_ordK3_inr_ge n hnL F hF0 _ M c hw u hroot h ⟨r, hr⟩)
 
 end Series
 
