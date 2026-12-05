@@ -127,6 +127,67 @@ cases += [
     ('M3 label: a built copy under Risch/AlgC/M3/ is not taken as the original', run(K_M3_DROP, m3copy=True),
      lambda rc, out: rc == 1 and 'hp ' in out and 'Risch/AlgC/M2/' in out),
 ]
+# `--elab` (ADR 0060 §11i): elaborated signatures, on a built tree (`KHYPS_ELAB_ROOT`: a checkout whose
+# `lake build` contains ADR 0060's K1 texts). Skipped, and said so, when the variable is unset.
+import os
+ELAB_ROOT = os.environ.get('KHYPS_ELAB_ROOT')
+
+
+def run_elab(adr, allow=None, elab=True):
+    with tempfile.TemporaryDirectory(dir=Path.home() / 'scratch') as d:
+        (Path(d) / 'adr_fixture.txt').write_text(adr)
+        args = [sys.executable, str(HERE / 'check_k_hyps.py'), str(Path(d) / 'adr_fixture.txt'), '--root', ELAB_ROOT]
+        if elab:
+            args.append('--elab')
+        if allow is not None:
+            (Path(d) / 'a.allow').write_text(allow)
+            args += ['--allow', str(Path(d) / 'a.allow')]
+        r = subprocess.run(args, capture_output=True, text=True)
+        return r.returncode, r.stdout
+
+
+# §11i's gap: milestone 2's `red_principalσ` gets `hR : R.Realizes σ₀` through `include`; a built declaration
+# without it (`redPt3_onCurveσ`, a helper standing in for a K text that lost it)
+E_INCL = """```lean
+/-- **M3-TEST-incl (`red_principalσ`).** -/
+theorem redPt3_onCurveσ (x : Nat) : True := by
+  sorry
+```
+"""
+# an `omit [IsAlgClosed Ck] in`: `exists_theta_eq3` (built) lacks the original's instance binder
+E_INST = """```lean
+/-- **M3-K1-exists_theta_eq (`exists_theta_eq`).** -/
+theorem exists_theta_eq3 (x : Nat) : True := by
+  sorry
+```
+"""
+# an honest built pair
+E_OK = """```lean
+/-- **M3-K1-red_principalσ (`red_principalσ`).** -/
+theorem red_principalσ3 (x : Nat) : True := by
+  sorry
+```
+"""
+E_UNBUILT = E_OK.replace('red_principalσ3', 'red_principalσ3_not_built')
+if ELAB_ROOT:
+    cases += [
+        ('elab: a binder the original gets through include (hR) is reported', run_elab(E_INCL),
+         lambda rc, out: rc == 1 and any(l.startswith('ELAB-MISSING') and l.endswith(': hR') for l in out.splitlines())),
+        ('elab: without --elab the include binder is not seen (the gap it closes)', run_elab(E_INCL, elab=False),
+         lambda rc, out: not any(l.strip().startswith('hR ') for l in out.splitlines()) and 'ELAB' not in out),
+        ('elab: a missing instance binder (IsAlgClosed) is reported', run_elab(E_INST),
+         lambda rc, out: rc == 1 and 'ELAB-INST' in out and out.count('IsAlgClosed') >= 1),
+        ('elab: an allow entry inst:IsAlgClosed passes it', run_elab(E_INST, 'M3-K1-exists_theta_eq inst:IsAlgClosed  r\n'),
+         lambda rc, out: 'ELAB-INST' not in out),
+        ('elab: an honest built pair (its deliberate hgcd drop allow-listed) reports nothing',
+         run_elab(E_OK, 'M3-K1-red_principalσ hgcd  r\n'),
+         lambda rc, out: 'ELAB' not in out and 'elab: 1 built pair' in out),
+        ('elab: an unbuilt K text is listed, not compared', run_elab(E_UNBUILT),
+         lambda rc, out: 'elab-unbuilt' in out and 'ELAB' not in out),
+    ]
+else:
+    print('note: KHYPS_ELAB_ROOT unset; the --elab cases are skipped')
+
 ok = True
 for name, (rc, out), good in cases:
     g = good(rc, out)
