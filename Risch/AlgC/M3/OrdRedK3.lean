@@ -98,11 +98,13 @@ def ordRedK3 (R : Risch.GC.K.DegOnePrime K) (C : Curve K) (s : Risch.GC.K.WSuppK
     | some f => ordSearch3 R.p ⟨C.n, []⟩ (M2.liftP R f) (liftS3 R s) m 1 fuel
   else none
 
-/-- **M3-D36b (S5).** The integrality hints at infinity read by `θ_w` (`HintK`'s infinity form). -/
+/-- **M3-D36b (S5; §11s (b), signed off 2026-12-05).** The hints at infinity read by `θ_w` (`HintK`'s infinity
+form): `μ`, `cinv`, `ys[r']` integral at `R`, and `ys[r']` present (`r' < #ys`). -/
 def HintInfK (R : Risch.GC.K.DegOnePrime K) (C : Curve K) (s : Risch.GC.K.WSuppK K W) : Prop :=
   ∀ w ∈ s.inf.places, Risch.GC.K.polyIntK R w.μ = true ∧ Risch.GC.K.polyIntK R w.cinv = true ∧
     Risch.GC.K.polyIntK R
-      (lget w.ys (infArith C.n ((Risch.GC.K.superF C).getD 0).natDegree).2.2.2) = true
+      (lget w.ys (infArith C.n ((Risch.GC.K.superF C).getD 0).natDegree).2.2.2) = true ∧
+    (infArith C.n ((Risch.GC.K.superF C).getD 0).natDegree).2.2.2 < w.ys.length
 
 end OrdK
 

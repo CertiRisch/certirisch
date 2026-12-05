@@ -82,7 +82,7 @@ theorem exists_primeOKRBS3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (I
     {W : Type} (s : WSuppK (NF P) W) (fK : Poly (NF P))
     (C : Curve) (h : kumSqf C = true) (f : PQ) (hf : Risch.G5.superF C = some f) (gw : GoodW)
     (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (x₀ y₀ : ℚ)
-    (hA : Risch.AlgC.M3.basePt3 C = some (x₀, y₀)) (B : ℕ) :
+    (hA : Risch.AlgC.M3.basePt3 C = some (x₀, y₀)) (hlen : Risch.AlgC.M3.lenInf3 C.n s fK = true) (B : ℕ) :
     ∃ p, B < p ∧ Risch.AlgC.M3.primeOKRBS3 P s fK C.n f gw x₀ y₀ p = true := by
   obtain ⟨p, hBp, hp⟩ := exists_primeOKRB3 P C h f hf gw hgw x₀ y₀ hA (max B (boundNF3 P C.n s fK))
   have hdeg : isDegOnePrime P 1 p = true := by
@@ -90,7 +90,7 @@ theorem exists_primeOKRBS3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (I
   refine ⟨p, lt_of_le_of_lt (le_max_left _ _) hBp, ?_⟩
   unfold primeOKRBS3
   rw [hp, Bool.true_and]
-  exact checkNF3_of_boundNF3 P C.n s fK p hdeg (lt_of_le_of_lt (le_max_right _ _) hBp)
+  exact checkNF3_of_boundNF3 P C.n s fK p hdeg (lt_of_le_of_lt (le_max_right _ _) hBp) hlen
 
 end Risch.AlgC.M2
 end
@@ -104,7 +104,7 @@ theorem exists_primeOKRBAS3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (
     {W : Type} (s : WSuppK (NF P) W) (fK : Poly (NF P))
     (C : Curve) (h : kumSqf C = true) (f : PQ) (hf : Risch.G5.superF C = some f) (gw : GoodW)
     (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (x₀ : ℤ)
-    (hx : Risch.AlgC.M3.nonWeierA3 C.n f x₀ = true) (B : ℕ) :
+    (hx : Risch.AlgC.M3.nonWeierA3 C.n f x₀ = true) (hlen : Risch.AlgC.M3.lenInf3 C.n s fK = true) (B : ℕ) :
     ∃ p, B < p ∧ Risch.AlgC.M3.primeOKRBAS3 P s fK C.n f gw x₀ p = true := by
   obtain ⟨p, hBp, hp⟩ := exists_primeOKRBA3 P C h f hf gw hgw x₀ hx (max B (boundNF3 P C.n s fK))
   have hdeg : isDegOnePrime P 1 p = true := by
@@ -112,7 +112,7 @@ theorem exists_primeOKRBAS3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (
   refine ⟨p, lt_of_le_of_lt (le_max_left _ _) hBp, ?_⟩
   unfold primeOKRBAS3
   rw [hp, Bool.true_and]
-  exact checkNF3_of_boundNF3 P C.n s fK p hdeg (lt_of_le_of_lt (le_max_right _ _) hBp)
+  exact checkNF3_of_boundNF3 P C.n s fK p hdeg (lt_of_le_of_lt (le_max_right _ _) hBp) hlen
 
 end Risch.AlgC.M2
 end

@@ -10,7 +10,7 @@ import Risch.AlgC.M2.RB.OrdKThm
 `ordRedK_sound3_core`: an answer `N` of `ordRedK3` makes `N·D̄` principal on the reduced K1 curve (`PtK3`): the
 search's kernel vector `v` gives `b̄ = bK v` and `q̄`; `prinK3_of_ge` with the bounds at affine points over the
 fibres (`hge_fib3`), off them (`hge_off3`) and at the points at infinity (`hge_inf3`). The precision at infinity
-`r' < #ys` is a hypothesis here (§11r, for the lead).
+`r' < #ys` comes from `HintInfK` (§11s (b)).
 -/
 
 set_option linter.unusedSectionVars false
@@ -61,14 +61,14 @@ noncomputable local instance zmodAlgOS3 : Algebra (ZMod R.p) 𝓀[𝕂] := Risch
 
 include hR
 
-/-- **`ordRedK_sound3`'s core** (with `r' < #ys` at every place at infinity). -/
+/-- **`ordRedK_sound3`'s core.** -/
 theorem ordRedK_sound3_core (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K)
     (hf : Risch.GC.K.superF C = some f) (hdeg1 : 1 ≤ f.natDegree) (gw : GoodWK K)
     (hp5 : goodRed5K R C.n f gw = true)
     (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (s : WSuppK K W)
     (hsF : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults) (hm : Risch.GC.K.checkMults s m = true)
     (hdeg : Risch.AlgC.M2.degWK s m = 0) (hint : HintK R s) (hinf : HintInfK R C s) (hsep : SepRedK R σ₀ s f)
-    (hlen : ∀ w ∈ s.inf.places, (infArith C.n f.natDegree).2.2.2 < w.ys.length)
+   
     (fuel N : ℕ) (hN : ordRedK3 R C s m fuel = some N)
     (D : Risch.GC.K.Divisor C) (hD : ⇑D = Risch.GC.K.wdivFun C s m) :
     1 ≤ N ∧ LinEqK3 C.n (redPolyσ σ₀ (CPolynomial.toPoly f)) (N • redDivσ3 σ₀ C f D) 0 := by
@@ -98,7 +98,7 @@ theorem ordRedK_sound3_core (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Po
     fun kl hkl => (mem_ordUnknowns3 C.n _ _ m N _ _ hkl).1
   have hnd := ordUnknowns3_nodup C.n (liftP R f).natDegree (liftS3 R s) m N
   have hinfP := fun (u : 𝓀[𝕂]) (hu : onCurveK3 C.n (redPolyσ σ₀ (CPolynomial.toPoly f)) (.inr u)) =>
-    hge_inf3 R hR C f hf gw hp5 B mc Bi mci s hsF m hm hsep D hD hinf hlen N v
+    hge_inf3 R hR C f hf gw hp5 B mc Bi mci s hsF m hm hsep D hD hinf N v
       (fun ρ hρ => hrows ρ (List.mem_append_right _ hρ)) u hu
   generalize hUdef : ordUnknowns3 C.n (liftP R f).natDegree (liftS3 R s) m N = U
     at v hv0 hrows hUmem hnd hinfP

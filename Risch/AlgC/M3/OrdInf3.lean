@@ -55,7 +55,7 @@ theorem hge_inf3 (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K)
     (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (s : WSuppK K W)
     (hsF : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults) (hm : Risch.GC.K.checkMults s m = true)
     (hsep : SepRedK R σ₀ s f) (D : Risch.GC.K.Divisor C) (hD : ⇑D = Risch.GC.K.wdivFun C s m)
-    (hinf : HintInfK R C s) (hlen : ∀ w ∈ s.inf.places, (infArith C.n f.natDegree).2.2.2 < w.ys.length)
+    (hinf : HintInfK R C s)
     (N : ℕ) (v : Fin (ordUnknowns3 C.n (liftP R f).natDegree (liftS3 R s) m N).length → ZMod R.p)
     (hrows : ∀ ρ ∈ rowsInf3 R.p C.n (oRedP R.p (liftP R f)) (liftS3 R s) m N
         ((List.range (liftS3 R s).fins.length).map fun i =>
@@ -69,6 +69,8 @@ theorem hge_inf3 (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K)
         (Risch.AlgC.M1.bK C.n (ordUnknowns3 C.n (liftP R f).natDegree (liftS3 R s) m N) v) (.inr ū) := by
   classical
   obtain ⟨hmod, hfi, -, -, hlc, -⟩ := goodRed5_unpackK R hp5
+  have hlen : ∀ w ∈ s.inf.places, (infArith C.n f.natDegree).2.2.2 < w.ys.length := fun w hw => by
+    have := (hinf w hw).2.2.2; rwa [hf, Option.getD_some] at this
   have hn2 := two_le_n_of_superFK hf
   have hnK : ((C.n : ℕ) : 𝓀[𝕂]) ≠ 0 := natCast_ne_zero_res C.n hmod
   have hUmem : ∀ kl ∈ ordUnknowns3 C.n (liftP R f).natDegree (liftS3 R s) m N, kl.1 < C.n ∧
@@ -105,10 +107,10 @@ theorem hge_inf3 (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K)
     rw [hFbdeg, IsRoot, eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero] at h
     exact h
   obtain ⟨i, hi, τ, hτ, hūτ, hDiv, hθg⟩ :=
-    inf_red_match R hR C f hf gw hp5 B mc Bi mci s hsF m hm hsep D hD hinf hlen ū hū
+    inf_red_match R hR C f hf gw hp5 B mc Bi mci s hsF m hm hsep D hD hinf ū hū
   set pw := s.inf.places[i] with hpw
   have hmem : pw ∈ s.inf.places := List.getElem_mem hi
-  obtain ⟨hμi, hci, hyi⟩ := hinf _ hmem
+  obtain ⟨hμi, hci, hyi, -⟩ := hinf _ hmem
   rw [hf, Option.getD_some] at hyi
   have pc := Risch.GC.K.placeCheck_of ((checkFibre_spec hsF.fibInf).1 _ hmem)
   have hμm := Risch.GC.K.monic_of_lc pc.μlc

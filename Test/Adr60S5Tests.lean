@@ -161,4 +161,12 @@ def sForged : Risch.GC.K.WSuppK ℚ (IrrCert × Option ZCert) :=
 def f₀ : PQ := q [1, 0, 0, 0, 1]
 #guard Risch.AlgC.M2.checkNF (Rq 5) sForged f₀ && !checkNF3 (Rq 5) 2 sForged f₀ && checkNF3 (Rq 5) 2 sK f₀
 
+-- (T19) forgery (§11s (b)): `y⁶ = 4x² + 1`'s honest fibre with one place's `ys` cut to length `r' = 2`: `ys[r']` reads
+-- the default `0`. The integrality part (the old check) accepts at 7; `checkNF3` (with `lenInf3`) rejects; honest passes
+def ssShort : Risch.GC.K.WSuppK ℚ (IrrCert × Option ZCert) :=
+  { ssK with inf := { ssK.inf with places := ssK.inf.places.mapIdx fun i w =>
+      if i = 0 then { w with ys := w.ys.take 2 } else w } }
+#guard (polysNF3 6 ssShort fs).all (Risch.GC.K.polyIntK (Rq 7)) && !checkNF3 (Rq 7) 6 ssShort fs &&
+  !lenInf3 6 ssShort fs && checkNF3 (Rq 7) 6 ssK fs && lenInf3 6 ssK fs
+
 end Risch.AlgC.M3.T60S5

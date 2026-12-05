@@ -32,9 +32,14 @@ def polysInf3 (n : ℕ) (s : Risch.GC.K.WSuppK K W) (f : Poly K) : List (Poly K)
 def polysNF3 (n : ℕ) (s : Risch.GC.K.WSuppK K W) (f : Poly K) : List (Poly K) :=
   M2.polysNF s f ++ polysInf3 n s f
 
-/-- **M3-D25d (§11r). The direct check at a degree-1 prime `R`** over `polysNF3`. -/
+/-- The precision read at infinity (§11s (b)): every place at infinity carries `ys[r']`, i.e. `r' < #ys`. -/
+def lenInf3 (n : ℕ) (s : Risch.GC.K.WSuppK K W) (f : Poly K) : Bool :=
+  s.inf.places.all fun w => decide ((infArith n f.natDegree).2.2.2 < w.ys.length)
+
+/-- **M3-D25d (§11r; §11s (b), signed off 2026-12-05). The direct check at a degree-1 prime `R`** over `polysNF3`,
+and the precision at infinity `lenInf3` (independent of `R`). -/
 def checkNF3 (R : Risch.GC.K.DegOnePrime K) (n : ℕ) (s : Risch.GC.K.WSuppK K W) (f : Poly K) : Bool :=
-  (polysNF3 n s f).all (Risch.GC.K.polyIntK R)
+  (polysNF3 n s f).all (Risch.GC.K.polyIntK R) && lenInf3 n s f
 
 /-- **M3-D24′ (§11r). The run's bound** over `polysNF3` (milestone 2's `boundNF` over the longer list). -/
 def boundNF3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]

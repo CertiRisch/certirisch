@@ -44,11 +44,12 @@ lemma polyIntK_of_boundNF3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (I
 /-- **M2-S23a over `polysNF3` (existence only).** Past `boundNF3`, a service prime passes `checkNF3`. -/
 theorem checkNF3_of_boundNF3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
     {W : Type} (n : ℕ) (s : Risch.GC.K.WSuppK (NF P) W) (f : Poly (NF P)) (p : ℕ)
-    (hdeg : Risch.GC.K.isDegOnePrime P 1 p = true) (hp : boundNF3 P n s f < p) :
+    (hdeg : Risch.GC.K.isDegOnePrime P 1 p = true) (hp : boundNF3 P n s f < p) (hlen : lenInf3 n s f = true) :
     checkNF3 (Risch.GC.K.nfAt P p) n s f = true := by
   have hpr : Fact p.Prime := ⟨(Risch.GC.K.isDegOnePrime_spec P hdeg).1⟩
   have : Fact (Risch.GC.K.nfAt P p).p.Prime := hpr
   obtain ⟨σ, hσ⟩ := Risch.GC.K.nfAt_realizes P 1 p hdeg
+  rw [checkNF3, hlen, Bool.and_true]
   exact List.all_eq_true.2 (polyIntK_of_boundNF3 P n s f (Risch.GC.K.nfAt P p) σ hσ hp)
 
 variable {K : Type} [Field K] [DecidableEq K] {W : Type}
@@ -57,8 +58,8 @@ variable {K : Type} [Field K] [DecidableEq K] {W : Type}
 lemma checkNF_of_checkNF3 (R : Risch.GC.K.DegOnePrime K) (n : ℕ) (s : Risch.GC.K.WSuppK K W) (f : Poly K)
     (h : checkNF3 R n s f = true) : checkNF R s f = true := by
   unfold checkNF3 polysNF3 at h
-  rw [List.all_append, Bool.and_eq_true] at h
-  exact h.1
+  rw [Bool.and_eq_true, List.all_append, Bool.and_eq_true] at h
+  exact h.1.1
 
 /-- **`checkNF3` supplies `HintInfK`** (on a curve `C` with `superF C = some f`). -/
 theorem hintInfK_of_checkNF3 [CharZero K] (R : Risch.GC.K.DegOnePrime K) (C : Curve K)
@@ -66,11 +67,12 @@ theorem hintInfK_of_checkNF3 [CharZero K] (R : Risch.GC.K.DegOnePrime K) (C : Cu
     (h : checkNF3 R C.n s f = true) : HintInfK R C s := by
   intro w hw
   unfold checkNF3 polysNF3 at h
-  rw [List.all_append, Bool.and_eq_true] at h
-  have hl := List.all_eq_true.1 h.2
+  rw [Bool.and_eq_true, List.all_append, Bool.and_eq_true] at h
+  have hl := List.all_eq_true.1 h.1.2
   have hmem : ∀ a ∈ [w.μ, w.cinv, lget w.ys (infArith C.n f.natDegree).2.2.2], a ∈ polysInf3 C.n s f :=
     fun a ha => List.mem_flatMap.2 ⟨w, hw, ha⟩
+  have hlen := List.all_eq_true.1 h.2 w hw
   rw [hf, Option.getD_some]
-  exact ⟨hl _ (hmem _ (by simp)), hl _ (hmem _ (by simp)), hl _ (hmem _ (by simp))⟩
+  exact ⟨hl _ (hmem _ (by simp)), hl _ (hmem _ (by simp)), hl _ (hmem _ (by simp)), of_decide_eq_true hlen⟩
 
 end Risch.AlgC.M3

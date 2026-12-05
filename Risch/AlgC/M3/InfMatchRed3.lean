@@ -38,7 +38,7 @@ theorem inf_red_match (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K)
     (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (s : WSuppK K W)
     (hsF : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults) (hm : Risch.GC.K.checkMults s m = true)
     (hsep : SepRedK R σ₀ s f) (D : Risch.GC.K.Divisor C) (hD : ⇑D = Risch.GC.K.wdivFun C s m)
-    (hinf : HintInfK R C s) (hlen : ∀ w ∈ s.inf.places, (infArith C.n f.natDegree).2.2.2 < w.ys.length)
+    (hinf : HintInfK R C s)
     (ū : 𝓀[𝕂]) (hū : ū ^ Nat.gcd C.n f.natDegree = (redPolyσ σ₀ (CPolynomial.toPoly f)).leadingCoeff) :
     ∃ i, ∃ hi : i < s.inf.places.length, ∃ τ : 𝕂,
       (CPolynomial.toPoly (s.inf.places[i]).μ).eval₂ (embσ σ₀) τ = 0 ∧
@@ -53,6 +53,8 @@ theorem inf_red_match (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K)
             (redPolyσ σ₀ (CPolynomial.toPoly f)).leadingCoeff := by
   have hgw := bezout_of_goodRed5K hp5
   obtain ⟨-, hfi, -, -, -, -⟩ := goodRed5_unpackK R hp5
+  have hlen : ∀ w ∈ s.inf.places, (infArith C.n f.natDegree).2.2.2 < w.ys.length := fun w hw => by
+    have := (hinf w hw).2.2.2; rwa [hf, Option.getD_some] at this
   have hn2 := two_le_n_of_superFK hf
   have hf0 := superF_ne_zero3 hf
   set g := Nat.gcd C.n f.natDegree with hgdef
@@ -101,7 +103,7 @@ theorem inf_red_match (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K)
         (((s.inf.places[i]).ys.map (liftP R)).map (oRedP R.p))) ^ g =
           (redPolyσ σ₀ (CPolynomial.toPoly f)).leadingCoeff := by
     intro t ht
-    obtain ⟨hμi, hci, hyi⟩ := hinf _ hmem
+    obtain ⟨hμi, hci, hyi, -⟩ := hinf _ hmem
     rw [hf, Option.getD_some] at hyi
     have hμm := Risch.GC.K.monic_of_lc pc.μlc
     have ht' : (redPolyσ σ₀ (CPolynomial.toPoly (s.inf.places[i]).μ)).eval t = 0 := by
