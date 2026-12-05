@@ -33,12 +33,30 @@ The ℚ original is looked up by the label's backticked names, then by the K nam
 so for them `Risch/AlgC/M2/` and `Risch/*/K/` are read as sources too, and `Risch/AlgC/M3/` (where the K1
 texts are built) is not.
 
+**Elaborated signatures** (`--elab`; ADR 0060 §11i, lead, 2026-12-05, for sign-off): the binder lists above
+are read from the source text, so a binder the original receives through `include` or a section `variable`
+(§11i: `hR : R.Realizes σ₀`), or an instance binder an `omit … in` removes (`exists_theta_eq3`'s
+`[IsAlgClosed Ck]`), is not seen. With `--elab`, each pair whose K text is **built** (a declaration of that name
+under `Risch/`, in `Risch/AlgC/M3/` for `M3-` labels) is also compared through Lean: a generated file
+(`import Risch` and a `#binders` command that runs `forallTelescope` on each constant's type) is elaborated with
+`lake env lean` in `--root`, and the script reports
+* `ELAB-MISSING | LABEL kname vs q: NAME` for an explicit binder of the original's elaborated type whose name
+  is not an explicit binder name of the K text's (allow entries: the same `LABEL NAME` as above);
+* `ELAB-INST | LABEL kname vs q: HEAD` for an instance binder class (`HEAD`, e.g. `IsAlgClosed`,
+  `Fact Irreducible`) of the original's that the K text's elaborated type lacks (allow entries:
+  `LABEL inst:HEAD`).
+Implicit binders are not compared (K texts legitimately replace `{p}` by `{σ₀}`, `{R}`). Pairs whose K text is
+not built are listed as `elab-unbuilt`; constants Lean cannot resolve as `elab-unresolved` (both reported, not
+failures).
+
 Exit 0 if nothing is reported (every pair checked has no unexplained missing binder), 1 otherwise.
 Negative control: scripts/test_check_k_hyps.py.
 """
 import argparse
 import re
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 OPEN = {'(': ')', '{': '}', '[': ']', '⦃': '⦄'}
@@ -207,11 +225,101 @@ def implied_missing(root, qbody, qb, kheader, kb, label, allow):
     return out
 
 
+def qualify(text, pos, name):
+    """`name`'s fully qualified name at `pos` in `text` (the enclosing `namespace` blocks)."""
+    stack = []
+    for line in text[:pos].splitlines():
+        m = re.match(r"(namespace|section|end)\b\s*([\w'.₀-₉]*)", line)
+        if not m:
+            continue
+        kind, arg = m.group(1), m.group(2)
+        if kind == 'namespace':
+            stack.append(('ns', arg))
+        elif kind == 'section':
+            stack.append(('sec', arg))
+        elif stack:
+            stack.pop()
+    ns = '.'.join(a for k, a in stack if k == 'ns')
+    return (ns + '.' if ns else '') + name
+
+
+def k_find(root, name, label):
+    """Fully qualified names of the built declarations named `name` (K texts of `M3-` labels in
+    `Risch/AlgC/M3/`; others anywhere under `Risch/`)."""
+    pat = re.compile(r"^(?:@\[[^\]]*\]\s*)?(?:private |protected |noncomputable )*(?:theorem|lemma|def|abbrev)\s+"
+                     + re.escape(name) + r"(?=[\s(\[{:])", re.M)
+    base = Path(root, 'Risch', 'AlgC', 'M3') if wide(label) else Path(root, 'Risch')
+    out = []
+    for f in sorted(base.rglob('*.lean')):
+        s = f.read_text()
+        for m in pat.finditer(s):
+            out.append(qualify(s, m.start(), name))
+    return out
+
+
+ELAB_CMD = r"""open Lean Meta Elab Command in
+elab "#binders " tag:str id:ident : command => do
+  let some n := (← getEnv).find? id.getId |>.map (fun _ => id.getId) | logInfo m!"U|{tag.getString}"
+  let ci ← getConstInfo n
+  liftTermElabM do
+    forallTelescope ci.type fun xs _ => do
+      for x in xs do
+        let d ← x.fvarId!.getDecl
+        let ty ← instantiateMVars d.type
+        let h := ty.getAppFn.constName?.getD Name.anonymous
+        let h2 := if h == ``Fact then (ty.getArg! 0).getAppFn.constName?.getD Name.anonymous else Name.anonymous
+        let bi := match d.binderInfo with
+          | .default => "e" | .implicit => "i" | .strictImplicit => "i" | .instImplicit => "c"
+        logInfo m!"B|{tag.getString}|{bi}|{d.userName}|{h}|{h2}"
+"""
+
+
+def elab_binders(root, consts):
+    """{tag: [(binderInfo, name, head)]} for each (tag, constant), by elaborating a generated file with
+    `lake env lean` in `root`; tags Lean cannot resolve map to None."""
+    lines = ['import Risch', ELAB_CMD]
+    for tag, c in consts:
+        lines.append(f'#binders "{tag}" {c}')
+    with tempfile.TemporaryDirectory(dir=Path.home() / 'scratch') as d:
+        f = Path(d, 'Binders.lean')
+        f.write_text('\n'.join(lines) + '\n')
+        r = subprocess.run(['lake', 'env', 'lean', str(f)], cwd=root, capture_output=True, text=True)
+    out = {tag: [] for tag, _ in consts}
+    for line in (r.stdout + r.stderr).splitlines():
+        m = re.search(r"\b([BU])\|(.*)$", line)
+        if not m:
+            if 'unknown' in line.lower() and 'error' in line.lower():
+                pass
+            continue
+        parts = m.group(2).split('|')
+        if m.group(1) == 'U':
+            out[parts[0]] = None
+        elif out.get(parts[0]) is not None:
+            tag, bi, nm, h, h2 = parts
+            head = h.split('.')[-1] + ((' ' + h2.split('.')[-1]) if h2 and h2 != '[anonymous]' else '')
+            out[tag].append((bi, nm, head))
+    for tag in out:
+        if out[tag] == [] and not any(f'|{tag}|' in l or l.endswith(f'U|{tag}') for l in (r.stdout + r.stderr).splitlines()):
+            out[tag] = None
+    return out
+
+
+def elab_compare(qb, kb, label, allow):
+    """(missing explicit names, missing instance heads) of the original's elaborated binders."""
+    knames = {nm for bi, nm, _ in kb if bi == 'e'}
+    kheads = {h for bi, _, h in kb if bi == 'c'}
+    names = [nm for bi, nm, _ in qb if bi == 'e' and '✝' not in nm and nm not in knames
+             and (label, nm) not in allow]
+    heads = sorted({h for bi, _, h in qb if bi == 'c' and h not in kheads and (label, 'inst:' + h) not in allow})
+    return list(dict.fromkeys(names)), heads
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('adr')
     ap.add_argument('--root', default='.')
     ap.add_argument('--allow', default=None)
+    ap.add_argument('--elab', action='store_true')
     a = ap.parse_args(argv)
     allow = set()
     if a.allow:
@@ -222,6 +330,7 @@ def main(argv=None):
     adr = Path(a.adr).read_text()
     bad = 0
     unchecked = []
+    pairs = []
     for label, q, kname, kb, kheader in k_texts(adr):
         cands = ([q] if q else []) + [kname[:-1]] if kname.endswith(('K', 'σ')) else ([q] if q else [])
         if not q and not kname.endswith(('K', 'σ')):
@@ -246,6 +355,7 @@ def main(argv=None):
             print(f"MISSING | {label} {kname} vs {q} ({rel}):")
             for nm, t in missing:
                 print(f"    {nm} : {t}")
+        pairs.append((label, q, kname))
         imp = implied_missing(a.root, q_body(a.root, q, wide(label)), qb, kheader, kb, label, allow)
         if imp:
             bad += 1
@@ -254,6 +364,36 @@ def main(argv=None):
                       f"(the ℚ proof has `have … : {g} …`); the K text mentions neither {g} nor {chk}")
     for u in unchecked:
         print(f"unchecked | {u}")
+    if a.elab:
+        consts, todo, unbuilt = [], [], []
+        for i, (label, q, kname) in enumerate(pairs):
+            rel, _, text, start = q_find(a.root, q, wide(label))
+            ks = k_find(a.root, kname, label)
+            qq = qualify(text, start, q.split('.')[-1])
+            if len(ks) > 1:  # several built declarations of that name: the one in the original's namespace
+                same = [k for k in ks if k.rsplit('.', 1)[0] == qq.rsplit('.', 1)[0]]
+                ks = same if len(same) == 1 else ks
+            if len(ks) != 1:
+                unbuilt.append(f"{label} {kname}" + (f" (ambiguous: {', '.join(ks)})" if ks else ""))
+                continue
+            consts += [(f"q{i}", qq), (f"k{i}", ks[0])]
+            todo.append((i, label, q, kname, qq, ks[0]))
+        res = elab_binders(a.root, consts) if consts else {}
+        for i, label, q, kname, qq, kk in todo:
+            qb, kb = res.get(f"q{i}"), res.get(f"k{i}")
+            if qb is None or kb is None:
+                print(f"elab-unresolved | {label} {kname}: {qq if qb is None else kk}")
+                continue
+            names, heads = elab_compare(qb, kb, label, allow)
+            if names or heads:
+                bad += 1
+            for nm in names:
+                print(f"ELAB-MISSING | {label} {kname} vs {q} ({qq}): {nm}")
+            for h in heads:
+                print(f"ELAB-INST | {label} {kname} vs {q} ({qq}): {h}")
+        for u in unbuilt:
+            print(f"elab-unbuilt | {u}")
+        print(f"elab: {len(todo)} built pair(s) compared, {len(unbuilt)} unbuilt")
     print(f"{bad} K text(s) with ℚ binders or implied facts absent from the K text; {len(unchecked)} unchecked")
     return 1 if bad else 0
 
