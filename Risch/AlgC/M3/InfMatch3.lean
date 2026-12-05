@@ -167,6 +167,100 @@ theorem wi_e_eq (hX : CPolynomial.toPoly π = X) (w : Risch.GC.K.InfPlace C)
   rw [h1] at h2
   exact_mod_cast h2
 
+include hε pc hf in
+/-- **The residue of `z₀` at a checked place at infinity**: `resW(z₀) = ys[r']ᵉ·cinv^{r'}` (`e = n/g`,
+`r' = (n·E − d)/g`), given `r' < #ys`. -/
+theorem resW_z0 (hX : CPolynomial.toPoly π = X) (w : Risch.GC.K.InfPlace C)
+    (hval : Risch.GC.K.IsPlaceValuation C.atInf ε w.1.asIdeal)
+    (hlen : (C.n * C.infExp - f.natDegree) / Nat.gcd C.n f.natDegree < wi.ys.length) :
+    Risch.GC.K.resW hε (z0OC hf) =
+      Risch.GC.K.ev wi.μ (lget wi.ys ((C.n * C.infExp - f.natDegree) / Nat.gcd C.n f.natDegree)) ^
+          (C.n / Nat.gcd C.n f.natDegree) *
+        Risch.GC.K.ev wi.μ wi.cinv ^ ((C.n * C.infExp - f.natDegree) / Nat.gcd C.n f.natDegree) := by
+  obtain ⟨hg, heg, hdg, hrg, he0, -, -, hEa⟩ := infK_arith hf
+  set g := Nat.gcd C.n f.natDegree with hgdef
+  set a := C.n / g with ha
+  set b := f.natDegree / g with hb
+  set r' := (C.n * C.infExp - f.natDegree) / g with hr'
+  have hint := hint_of_val hval
+  have hμm := Risch.GC.K.monic_of_lc pc.μlc
+  have hwe : wi.e = a := wi_e_eq hε pc hf hX w hval
+  -- `ε(t) = c·sᵉ`
+  have hxt : xF C.atInf = algebraMap K[X] (FF C.atInf) X := by
+    rw [Risch.G5.K.xF_atInf_eqK, ← IsScalarTower.algebraMap_apply]
+  have hα : Risch.GC.K.ev wi.μ wi.α = 0 := by
+    have h := Risch.GC.K.ev2_pi hμm pc.α_root
+    rw [hX, Risch.GC.K.ev2, eval₂_X] at h
+    exact h
+  have hcne := Risch.GC.K.ev_c_ne hμm pc.c_unit
+  have hεx : ε (xF C.atInf) = HahnSeries.single (a : ℤ) (Risch.GC.K.ev wi.μ wi.c) := by
+    rw [Risch.GC.K.eps_xF hε, Risch.GC.K.xPS, hα, map_zero, zero_add, hwe, map_mul,
+      HahnSeries.ofPowerSeries_C, HahnSeries.ofPowerSeries_X_pow, HahnSeries.C_apply,
+      HahnSeries.single_mul_single, zero_add, mul_one]
+  -- `ε(z₀) = ε(w∞)ᵃ · s^{−a r'}·c^{−r'}`
+  have hEa' : a * C.infExp = r' + b := hEa
+  have hz0 : Risch.GC.K.phiInf C (z0FK C f) = yF C.atInf ^ a * ((xF C.atInf) ^ r')⁻¹ := by
+    have hx0 := Risch.GC.K.xF_ne_zero C.atInf
+    have hxE : (xF C.atInf ^ C.infExp) ^ a = xF C.atInf ^ r' * xF C.atInf ^ b := by
+      rw [← pow_mul, mul_comm C.infExp a, hEa', pow_add]
+    rw [z0FK]
+    simp only [zExpK1]
+    rw [map_div₀, map_pow, map_pow, Risch.GC.K.phiInf_yF, Risch.GC.K.phiInf_xF, mul_pow, inv_pow, hxE,
+      inv_pow, div_eq_mul_inv, inv_inv, mul_inv, mul_assoc, mul_assoc,
+      inv_mul_cancel₀ (pow_ne_zero _ hx0), mul_one]
+
+  set u : Risch.GC.K.Kμ wi.μ := (Risch.GC.K.ev wi.μ wi.c ^ r')⁻¹ with hu
+  have hεz : ε (Risch.GC.K.phiInf C (z0FK C f)) =
+      ε (yF C.atInf) ^ a * HahnSeries.single (-((a : ℤ) * r')) u := by
+    rw [hz0, map_mul, map_pow, map_inv₀, map_pow, hεx, HahnSeries.single_pow]
+    congr 1
+    apply inv_eq_of_mul_eq_one_right
+    rw [HahnSeries.single_mul_single, hu, mul_inv_cancel₀ (pow_ne_zero _ hcne)]
+    rw [show (r' • (a : ℤ)) + -((a : ℤ) * r') = 0 by simp [nsmul_eq_mul]; ring]
+    rfl
+  -- `z₀ ≠ 0`, so `ε(w∞) ≠ 0`, and `ord ε(w∞) ≥ r'`
+  have hz0ne : Risch.GC.K.phiInf C (z0FK C f) ≠ 0 := by
+    intro h0
+    have := z0_pow_g hf
+    rw [h0, zero_pow (by omega)] at this
+    have hrev : (CPolynomial.toPoly f).reverse ≠ 0 := by
+      rw [Ne, Polynomial.reverse_eq_zero, ← CPolynomial.toPoly_zero]
+      exact fun h => superF_ne_zero3 hf (CPolynomial.toPolyLinearEquiv.injective (by
+        rw [CPolynomial.toPolyLinearEquiv_apply, CPolynomial.toPolyLinearEquiv_apply, h]))
+    exact hrev ((map_eq_zero_iff _ (Risch.GC.K.algebraMap_injective C.atInf)).1 this.symm)
+  have hεz0 : ε (Risch.GC.K.phiInf C (z0FK C f)) ≠ 0 := (map_ne_zero_iff _ ε.injective).2 hz0ne
+  have hεy0 : ε (yF C.atInf) ≠ 0 := by
+    intro h0; apply hεz0; rw [hεz, h0, zero_pow (by omega), zero_mul]
+  have hordz : (0 : WithTop ℤ) ≤ (ε (Risch.GC.K.phiInf C (z0FK C f))).orderTop := hint (z0OC hf)
+  have hordy : ((r' : ℤ) : WithTop ℤ) ≤ (ε (yF C.atInf)).orderTop := by
+    obtain ⟨o, ho⟩ := WithTop.ne_top_iff_exists.1 (HahnSeries.orderTop_ne_top.2 hεy0)
+    rw [← ho, WithTop.coe_le_coe]
+    by_contra hlt
+    push Not at hlt
+    have hpow : (ε (yF C.atInf) ^ a).orderTop = ((o * a : ℤ) : WithTop ℤ) := by
+      have := Risch.GC.orderTop_zpow (show (ε (yF C.atInf)).orderTop = ((o : ℤ) : WithTop ℤ) from ho.symm) a
+      rwa [zpow_natCast] at this
+    have hu0 : u ≠ 0 := inv_ne_zero (pow_ne_zero _ hcne)
+    rw [hεz, HahnSeries.orderTop_mul, hpow, HahnSeries.orderTop_single hu0, ← WithTop.coe_add,
+      WithTop.coe_nonneg] at hordz
+    have : (a : ℤ) * o < a * r' := mul_lt_mul_of_pos_left hlt (by exact_mod_cast he0)
+    nlinarith
+  -- the constant term
+  have hres : Risch.GC.K.resW hε (z0OC hf) = (ε (Risch.GC.K.phiInf C (z0FK C f))).coeff 0 := by
+    have h := Risch.GC.K.ofPS_psOf (C := C.atInf) (ε := ε) (ρ := Risch.GC.K.rhoW wi)
+      (hρ := Risch.GC.K.eps_algebraMap hε) (z0OC hf)
+    show _ = (ε (z0OC hf).1).coeff 0
+    rw [← h, show ((0 : ℤ)) = ((0 : ℕ) : ℤ) by rfl, LaurentSeries.coeff_coe_powerSeries,
+      PowerSeries.coeff_zero_eq_constantCoeff_apply]
+    rfl
+  rw [hres, hεz, show (0 : ℤ) = (a : ℤ) * r' + -((a : ℤ) * r') by ring, HahnSeries.coeff_mul_single_add,
+    coeff_pow_of_le_orderTop _ _ hordy, hε.2.1 r' hlen]
+  rw [hu, ← inv_pow]
+  congr 2
+  apply inv_eq_of_mul_eq_one_right
+  have := congrArg (Risch.GC.K.ev wi.μ) pc.c_unit
+  rwa [Risch.GC.K.ev_nred hμm, map_mul, map_one] at this
+
 end Place
 
 end Risch.AlgC.M3
