@@ -1394,6 +1394,7 @@ import Risch.AlgC.M3.RiemDA3
 import Risch.AlgC.M3.ThetaEq3
 import Risch.AlgC.M3.DescQ3
 import Risch.AlgC.M3.RiemInf3
+import Risch.AlgC.M3.RiemCore3
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
