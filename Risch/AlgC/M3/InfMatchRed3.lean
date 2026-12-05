@@ -16,6 +16,7 @@ set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M3
 
 open Polynomial CompPoly Risch.GC Risch.G5 Risch.G5.K Risch.GC.K Valued Risch.AlgC.M2
+open Risch.AlgC.M1 (oEv oRedP oEv_apply)
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
   {S : Risch.AlgC.IrrCertSystem K W}
@@ -26,6 +27,8 @@ variable (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* ℚ_[R.p]} (hR : 
 
 local notation "𝕂" => PadicAlgCl R.p
 
+noncomputable local instance zmodAlgIM3 : Algebra (ZMod R.p) 𝓀[𝕂] := Risch.JacK.zmodK.toAlgebra
+
 include hR
 
 open Classical in
@@ -35,14 +38,19 @@ theorem inf_red_match (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K)
     (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (s : WSuppK K W)
     (hsF : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults) (hm : Risch.GC.K.checkMults s m = true)
     (hsep : SepRedK R σ₀ s f) (D : Risch.GC.K.Divisor C) (hD : ⇑D = Risch.GC.K.wdivFun C s m)
-    (hlen : ∀ w ∈ s.inf.places, (infArith C.n f.natDegree).2.2.2 < w.ys.length)
+    (hinf : HintInfK R C s) (hlen : ∀ w ∈ s.inf.places, (infArith C.n f.natDegree).2.2.2 < w.ys.length)
     (ū : 𝓀[𝕂]) (hū : ū ^ Nat.gcd C.n f.natDegree = (redPolyσ σ₀ (CPolynomial.toPoly f)).leadingCoeff) :
     ∃ i, ∃ hi : i < s.inf.places.length, ∃ τ : 𝕂,
       (CPolynomial.toPoly (s.inf.places[i]).μ).eval₂ (embσ σ₀) τ = 0 ∧
       ū = Risch.JacK.rd ((CPolynomial.toPoly (lget (s.inf.places[i]).ys (infArith C.n f.natDegree).2.2.2 ^
           (infArith C.n f.natDegree).2.1 * (s.inf.places[i]).cinv ^ (infArith C.n f.natDegree).2.2.2)).eval₂
             (embσ σ₀) τ) ∧
-      redDivσ3 σ₀ C f D (.inr ū) = m.inf.getD i 0 := by
+      redDivσ3 σ₀ C f D (.inr ū) = m.inf.getD i 0 ∧
+      ∀ t : 𝓀[𝕂], oEv t (oRedP R.p (liftP R (s.inf.places[i]).μ)) = 0 →
+        oEv t (thetaW (infArith C.n f.natDegree).2.1 (infArith C.n f.natDegree).2.2.2
+          (oRedP R.p (liftP R (s.inf.places[i]).μ)) (oRedP R.p (liftP R (s.inf.places[i]).cinv))
+          (((s.inf.places[i]).ys.map (liftP R)).map (oRedP R.p))) ^ Nat.gcd C.n f.natDegree =
+            (redPolyσ σ₀ (CPolynomial.toPoly f)).leadingCoeff := by
   have hgw := bezout_of_goodRed5K hp5
   obtain ⟨-, hfi, -, -, -, -⟩ := goodRed5_unpackK R hp5
   have hn2 := two_le_n_of_superFK hf
@@ -87,7 +95,44 @@ theorem inf_red_match (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K)
     rw [hres, map_mul, map_pow, map_pow, hr']
     rfl
   obtain ⟨τ, hτ, huτ⟩ := (overInf_iff_theta hε pc hf (embσ σ₀) w hw _ hθ u).1 hwu
-  refine ⟨i, hi, τ, hτ, by rw [huτ], ?_⟩
+  have hθg : ∀ t : 𝓀[𝕂], oEv t (oRedP R.p (liftP R (s.inf.places[i]).μ)) = 0 →
+      oEv t (thetaW (infArith C.n f.natDegree).2.1 (infArith C.n f.natDegree).2.2.2
+        (oRedP R.p (liftP R (s.inf.places[i]).μ)) (oRedP R.p (liftP R (s.inf.places[i]).cinv))
+        (((s.inf.places[i]).ys.map (liftP R)).map (oRedP R.p))) ^ g =
+          (redPolyσ σ₀ (CPolynomial.toPoly f)).leadingCoeff := by
+    intro t ht
+    obtain ⟨hμi, hci, hyi⟩ := hinf _ hmem
+    rw [hf, Option.getD_some] at hyi
+    have hμm := Risch.GC.K.monic_of_lc pc.μlc
+    have ht' : (redPolyσ σ₀ (CPolynomial.toPoly (s.inf.places[i]).μ)).eval t = 0 := by
+      rw [← oEv_oRedPK R hR _ hμi]; exact ht
+    obtain ⟨τ', hτ', hτ'1, rfl⟩ := exists_root_liftσ R hR _ hμm hμi t ht'
+    rw [oEv_thetaBar R hR _ _ _ hμm hμi hci hyi (hlen _ hmem) τ' hτ']
+    set x := (CPolynomial.toPoly (lget (s.inf.places[i]).ys (infArith C.n f.natDegree).2.2.2 ^
+      (infArith C.n f.natDegree).2.1 * (s.inf.places[i]).cinv ^ (infArith C.n f.natDegree).2.2.2)).eval₂
+        (embσ σ₀) τ' with hx
+    have hov := (overInf_iff_theta hε pc hf (embσ σ₀) w hw _ hθ x).2 ⟨τ', hτ', rfl⟩
+    have hxR : ((infDatumK1 C.n (CPolynomial.toPoly f)).R.map (embσ σ₀)).IsRoot x := hov.1
+    rw [hRG] at hxR
+    have hxG : x ∈ G.roots := (mem_roots hGm.ne_zero).2 hxR
+    have hx1 := hGr x hxG
+    rw [IsRoot, hG, eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero] at hxR
+    rw [← Risch.JacK.rd_pow hx1, hxR]
+    -- `rd(σ lc) = lc̄`, read off the reduction of `G` at degree `0`
+    have h0 : (Risch.JacK.redP G).coeff 0 =
+        (X ^ g - Polynomial.C (redPolyσ σ₀ (CPolynomial.toPoly f)).leadingCoeff).coeff 0 := by rw [hGred]
+    have hg0 : (0 : ℕ) ≠ g := by omega
+    have e1 : G.coeff 0 = -embσ σ₀ (f.coeff f.natDegree) := by
+      rw [hG, coeff_sub, coeff_X_pow, if_neg hg0, coeff_C_zero, zero_sub]
+    have e2 : (X ^ g - Polynomial.C (redPolyσ σ₀ (CPolynomial.toPoly f)).leadingCoeff).coeff 0 =
+        -(redPolyσ σ₀ (CPolynomial.toPoly f)).leadingCoeff := by
+      rw [coeff_sub, coeff_X_pow, if_neg hg0, coeff_C_zero, zero_sub]
+    have hc1 : ‖embσ σ₀ (f.coeff f.natDegree)‖ ≤ 1 := by
+      obtain ⟨-, -, -, -, hlc, -⟩ := goodRed5_unpackK R hp5
+      exact (norm_eq_one_of_pUnitσ R hR _ hlc).le
+    rw [Risch.JacK.coeff_redP, e1, e2, Risch.JacK.rd_neg hc1] at h0
+    exact neg_inj.1 h0
+  refine ⟨i, hi, τ, hτ, by rw [huτ], ?_, hθg⟩
   -- the reduced divisor at `.inr ū`
   have key : ∀ (v : Risch.GC.K.Place C) (P : PtK3 𝕂), D v ≠ 0 → OverPlσ3 (embσ σ₀) C f v P →
       redPt3 C.n f.natDegree P = .inr (Risch.JacK.rd u) → v = .inr w ∧ P = .inr u := by
