@@ -1,5 +1,6 @@
 import Risch.AlgC.M3.Holo
 import Risch.AlgC.M2.RB.Run2Total
+import Risch.AlgC.M3.CheckNF3Defs
 
 /-!
 # ADR 0060 stage S1b: K1's scope forms and the K1 bodies (review H-1)
@@ -117,16 +118,17 @@ def primeOKRBA3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible 
     (gw : GoodW) (x₀ : ℤ) (p : ℕ) : Bool :=
   primeOKA3 n f gw x₀ p && Risch.GC.K.isDegOnePrime P 1 p
 
-/-- **M3-D25b (M2's `primeOKRBS`, `primeOKRBAS` on K1).** -/
+/-- **M3-D25b (M2's `primeOKRBS`, `primeOKRBAS` on K1; §11r: the direct check is `checkNF3`, which also covers
+the places at infinity, so it supplies `HintInfK`).** -/
 def primeOKRBS3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] {W : Type}
     (s : Risch.GC.K.WSuppK (NF P) W) (fK : Poly (NF P)) (n : ℕ) (f : PQ) (gw : GoodW) (x₀ y₀ : ℚ)
     (p : ℕ) : Bool :=
-  primeOKRB3 P n f gw x₀ y₀ p && checkNF (Risch.GC.K.nfAt P p) s fK
+  primeOKRB3 P n f gw x₀ y₀ p && checkNF3 (Risch.GC.K.nfAt P p) n s fK
 
 def primeOKRBAS3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] {W : Type}
     (s : Risch.GC.K.WSuppK (NF P) W) (fK : Poly (NF P)) (n : ℕ) (f : PQ) (gw : GoodW) (x₀ : ℤ)
     (p : ℕ) : Bool :=
-  primeOKRBA3 P n f gw x₀ p && checkNF (Risch.GC.K.nfAt P p) s fK
+  primeOKRBA3 P n f gw x₀ p && checkNF3 (Risch.GC.K.nfAt P p) n s fK
 
 /-- **M3-D26 (M1-D13's `checkPrinP` on K1):** its body with `checkSuppP` → `checkSuppP3` (the
 review's M-2: `checkPrinP`'s first conjunct carried `superM1`, so `prinOf` never answered off `S₂`). -/

@@ -145,4 +145,20 @@ instance : Fact (Nat.Prime 13) := ⟨by norm_num⟩
 -- (T16) `θ̄_w` from the lifted support (`liftS3` keeps `cinv`): `±1` on `y⁴ = x⁶ + 1`, `∓2` on `y⁶ = 4x² + 1`, mod 13
 #guard thetaBar 13 Ce (Risch.GC.K.WSupp.toK se) == [1, 12] && thetaBar 13 Cs (Risch.GC.K.WSupp.toK ss) == [11, 2]
 
+/-! ### `checkNF3` (M3-D25d, §11r): the run's check covers the places at infinity -/
+def fs : PQ := q [1, 0, 4]
+def ssK : Risch.GC.K.WSuppK ℚ (IrrCert × Option ZCert) := Risch.GC.K.WSupp.toK ss
+-- (T17) negative control: on `y⁶ = 4x² + 1` the places at infinity carry `ys[r'] = ∓1/2`, `cinv = 4`: not
+-- 2-integral. Milestone 2's `checkNF` (finite fibres only) accepts at `p = 2`; `checkNF3` rejects; both accept at 3, 7
+#guard (polysInf3 6 ssK fs).map (fun a => a.coeff 0) == [0, 4, -1/2, 0, 4, 1/2]
+#guard [2, 3, 7].map (fun p => (Risch.AlgC.M2.checkNF (Rq p) ssK fs, checkNF3 (Rq p) 6 ssK fs)) ==
+  [(true, false), (true, true), (true, true)]
+-- (T18) forgery: `y² = x⁴ + 1`'s honest fibre with one place's `cinv` divided by 5 (all else unchanged): the old
+-- check accepts at 5, `checkNF3` rejects; the honest fibre passes `checkNF3` at 5
+def sForged : Risch.GC.K.WSuppK ℚ (IrrCert × Option ZCert) :=
+  { sK with inf := { sK.inf with places := sK.inf.places.mapIdx fun i w =>
+      if i = 0 then { w with cinv := w.cinv * CPolynomial.C (1 / 5 : ℚ) } else w } }
+def f₀ : PQ := q [1, 0, 0, 0, 1]
+#guard Risch.AlgC.M2.checkNF (Rq 5) sForged f₀ && !checkNF3 (Rq 5) 2 sForged f₀ && checkNF3 (Rq 5) 2 sK f₀
+
 end Risch.AlgC.M3.T60S5

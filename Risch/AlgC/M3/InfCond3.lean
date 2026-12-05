@@ -1,4 +1,5 @@
 import Risch.AlgC.M3.RiemInf3
+import Risch.AlgC.M3.CheckNF3Defs
 
 /-!
 # ADR 0060 stage S5a: the conditions at a place at infinity (§11q; signed off 2026-12-05, §11r)
@@ -44,12 +45,6 @@ def auxBranch (g c : ℕ) (μ : Poly k) (f : Poly k) (θ : Poly k) : List (Poly 
 /-- `θ_w = ys[r']ᵉ · cinv^{r'} mod μ` (the value of `u = yᵉ/x^β` at the place). -/
 def thetaW (e r' : ℕ) (μ cinv : Poly k) (ys : List (Poly k)) : Poly k :=
   (lget ys r' ^ e * cinv ^ r').modByMonic μ
-
-/-- The infinity data of `yⁿ = f`: `(g, e, β, r')`, `E = ⌈d/n⌉`. -/
-def infArith (n d : ℕ) : ℕ × ℕ × ℕ × ℕ :=
-  let g := Nat.gcd n d
-  let E := (d + n - 1) / n
-  (g, n / g, d / g, (n * E - d) / g)
 
 /-- **The rows at one place at infinity**, as the values on the monomial `xˡyᵏ`: for each piece
 `r < e`, the `θ`-coordinates of the first `costK e β M c r` coefficients of the `r`-th piece's
