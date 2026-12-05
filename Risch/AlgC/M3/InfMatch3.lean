@@ -261,6 +261,39 @@ theorem resW_z0 (hX : CPolynomial.toPoly π = X) (w : Risch.GC.K.InfPlace C)
   have := congrArg (Risch.GC.K.ev wi.μ) pc.c_unit
   rwa [Risch.GC.K.ev_nred hμm, map_mul, map_one] at this
 
+include pc in
+/-- **The points over a checked place at infinity are the values `θ^σ(τ)`** at the roots `τ` of `μ^σ`, once
+`θ` is the residue of `z₀` (`resW_z0`). -/
+theorem overInf_iff_theta {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] (σ : K →+* Ck) (w : Risch.GC.K.InfPlace C)
+    (hw : w.1.asIdeal = Risch.GC.K.placeW hε) (θ : Poly K)
+    (hθ : Risch.GC.K.resW hε (z0OC hf) = Risch.GC.K.ev wi.μ θ) (u : Ck) :
+    OverPlσ3 σ C f (.inr w) (.inr u) ↔
+      ∃ τ : Ck, (CPolynomial.toPoly wi.μ).eval₂ σ τ = 0 ∧ u = (CPolynomial.toPoly θ).eval₂ σ τ := by
+  have hevθ : Risch.GC.K.ev wi.μ θ = AdjoinRoot.mk (CPolynomial.toPoly wi.μ) (CPolynomial.toPoly θ) := rfl
+  rw [overInf_iff_qW hε pc hf σ w hw u, qW, hθ, hevθ]
+  constructor
+  · intro hu
+    letI : Algebra K Ck := σ.toAlgebra
+    have hK' : ∀ x : Risch.GC.K.Kμ wi.μ, IsIntegral K x ∧ ((minpoly K x).map (algebraMap K Ck)).Splits :=
+      fun x => ⟨IsIntegral.of_finite K x, IsAlgClosed.splits _⟩
+    obtain ⟨φ, hφ⟩ := IntermediateField.exists_algHom_of_splits_of_aeval hK' (x := AdjoinRoot.mk _ (CPolynomial.toPoly θ))
+      (y := u) (by rw [aeval_def]; exact hu)
+    refine ⟨φ (AdjoinRoot.root _), ?_, ?_⟩
+    · have h := congrArg φ (AdjoinRoot.aeval_eq (f := CPolynomial.toPoly wi.μ) (CPolynomial.toPoly wi.μ))
+      rw [AdjoinRoot.mk_self, map_zero, ← Polynomial.aeval_algHom_apply] at h
+      show Polynomial.aeval (φ (AdjoinRoot.root _)) (CPolynomial.toPoly wi.μ) = 0
+      exact h
+    · show _ = Polynomial.aeval (φ (AdjoinRoot.root _)) (CPolynomial.toPoly θ)
+      rw [← hφ, ← AdjoinRoot.aeval_eq, Polynomial.aeval_algHom_apply]
+  · rintro ⟨τ, hτ, rfl⟩
+    have h := minpoly.aeval K (AdjoinRoot.mk (CPolynomial.toPoly wi.μ) (CPolynomial.toPoly θ))
+    have h2 := congrArg (AdjoinRoot.lift σ τ hτ) h
+    rw [map_zero, aeval_def, hom_eval₂, AdjoinRoot.lift_mk] at h2
+    have hc : (AdjoinRoot.lift σ τ hτ).comp (algebraMap K (AdjoinRoot (CPolynomial.toPoly wi.μ))) = σ := by
+      ext a; exact AdjoinRoot.lift_of hτ
+    rw [hc] at h2
+    exact h2
+
 end Place
 
 end Risch.AlgC.M3
