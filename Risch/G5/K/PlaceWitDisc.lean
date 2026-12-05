@@ -447,7 +447,7 @@ theorem exists_placeW_disc_of_ofK (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : 
     (hf : Risch.GC.K.superF C = some f) (gw : GoodWK K)
     (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1) {B : OrderBasis K} {mc : MaxCert K}
     (hB : BasisFacts C B mc) (hspan : B.span C = (integralClosure (Polynomial K) (FF C)).toSubmodule)
-    (hp5 : goodRed5K R C.n f gw = true) (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (hp5 : goodRed5K R C.n f gw = true)
     (xA yA : K) (hA : yA ^ C.n = (CPolynomial.toPoly f).eval xA) (hx : pIntK R xA = true)
     (hy : pUnitK R yA = true) (v : HeightOneSpectrum (OC C))
     (hV : ∀ P, OverPlσ (embσ σ₀) C f (.inl v) P → G5.redPt P = ptBarσ σ₀ xA yA)
@@ -461,7 +461,6 @@ theorem exists_placeW_disc_of_ofK (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : 
       (OverPlσ (embσ σ₀) C f (.inl v) (some (embσ σ₀ xA, embσ σ₀ yA)) →
         w.μ.natDegree = 1 ∧ ratPtK w = (xA, yA)) := by
   classical
-  have _ := hgcd
   set σ : K →+* PadicAlgCl R.p := embσ σ₀ with hσ
   have : Fact (Irreducible (CPolynomial.toPoly π)) := ⟨hπ⟩
   have hn : 2 ≤ C.n := two_le_n_of_superFK hf

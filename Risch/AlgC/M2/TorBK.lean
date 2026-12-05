@@ -106,11 +106,11 @@ theorem torsion_iff_red_bK (hK : Algebra.IsAlgebraic ℚ K) (S : IrrCertSystem K
         ∃ c : W, S.check m' c = true := fun m' hmon hirr =>
       ⟨S.produce m', S.complete m' (by rw [CPolynomial.leadingCoeff_toPoly]; exact hmon) hirr⟩
     obtain ⟨r₁, ext, hS, hlist, hAw⟩ :=
-      witnessExt_holds_Fσ C f hf gw hgw B mc' hgcd Bi mci xA yA hyA hon
+      witnessExt_holds_Fσ C f hf gw hgw B mc' Bi mci xA yA hyA hon
         (fun hB hspan π hπm hπ hπf v hv N₀ =>
           exists_placeW_of_ofK C f hf gw hgw hB hspan π hπm hπ hπf v hv hZ N₀)
         (fun hB hspan R' _ σ' hR' gw' hp5' xA' yA' hA' hx' hy' v hV' π hπm hπ hv N₀ =>
-          exists_placeW_disc_of_ofK R' hR' C f hf gw' (bezout_of_goodRed5K hp5') hB hspan hp5' hgcd
+          exists_placeW_disc_of_ofK R' hR' C f hf gw' (bezout_of_goodRed5K hp5') hB hspan hp5'
             xA' yA' hA' hx' hy' v hV' π hπm hπ hv hZ N₀)
         R σ hR gw hp5 hx hy s hsF V hV
     obtain ⟨iA, jA, hiA, hjA, hPlA, hμA, heA, hratA⟩ := hAw vA (Finset.mem_insert_self _ _) hvA

@@ -1,5 +1,4 @@
 import Risch.AlgC.M3.TorK3b
-import Risch.AlgC.M3.Prod3
 import Risch.AlgC.M3.NonTorsTexts3
 import Risch.AlgC.M2.TorBK
 
@@ -7,8 +6,8 @@ import Risch.AlgC.M2.TorBK
 # ADR 0060 stage S4: TD-S on K1 over `K` (`torsion_iff_red_bK3`), verbatim
 
 Milestone 2's `torsion_iff_red_bK` with no `gcd`, and no certificate checker: F-S2 on K1
-(`nontorsion_redσ3_core`), the support extension and place producers without their unused `gcd` binder
-(`witnessExt_holds_Fσ3`, `exists_placeW_disc_of_ofK3`), the certificate data's facts (`exists_cert3`) and the
+(`nontorsion_redσ3_core`), milestone 2's support extension and place producers
+(`witnessExt_holds_Fσ`, `exists_placeW_disc_of_ofK`; their unused `gcd` binders dropped, §11o), the certificate data's facts (`exists_cert3`) and the
 non-torsion conclusion (`checkK5_sound3`, through Theorem K′ with M3-S7). `deg f ≥ 1` from `1 ≤ kumGenus`.
 -/
 
@@ -91,11 +90,11 @@ theorem torsion_iff_red_bK3 (hK : Algebra.IsAlgebraic ℚ K) (S : IrrCertSystem 
         ∃ c : W, S.check m' c = true := fun m' hmon hirr =>
       ⟨S.produce m', S.complete m' (by rw [CPolynomial.leadingCoeff_toPoly]; exact hmon) hirr⟩
     obtain ⟨r₁, ext, hS, hlist, hAw⟩ :=
-      witnessExt_holds_Fσ3 C f hf gw hgw B mc' Bi mci xA yA hyA hon
+      witnessExt_holds_Fσ C f hf gw hgw B mc' Bi mci xA yA hyA hon
         (fun hB hspan π hπm hπ hπf v hv N₀ =>
           exists_placeW_of_ofK C f hf gw hgw hB hspan π hπm hπ hπf v hv hZ N₀)
         (fun hB hspan R' _ σ' hR' gw' hp5' xA' yA' hA' hx' hy' v hV' π hπm hπ hv N₀ =>
-          exists_placeW_disc_of_ofK3 R' hR' C f hf gw' (bezout_of_goodRed5K hp5') hB hspan hp5'
+          exists_placeW_disc_of_ofK R' hR' C f hf gw' (bezout_of_goodRed5K hp5') hB hspan hp5'
             xA' yA' hA' hx' hy' v hV' π hπm hπ hv hZ N₀)
         R σ hR gw hp5 hx hy s hsF V hV
     obtain ⟨iA, jA, hiA, hjA, hPlA, hμA, heA, hratA⟩ := hAw vA (Finset.mem_insert_self _ _) hvA'
