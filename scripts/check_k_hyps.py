@@ -54,10 +54,11 @@ Negative control: scripts/test_check_k_hyps.py.
 """
 import argparse
 import re
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
 
 OPEN = {'(': ')', '{': '}', '[': ']', '⦃': '⦄'}
 DECL = re.compile(r"^(?:@\[[^\]]*\]\s*)?(?:private |protected |noncomputable )*(?:theorem|lemma|def|abbrev)\s+([\w'.₀-₉′]+)",
@@ -283,7 +284,7 @@ def elab_binders(root, consts):
     with tempfile.TemporaryDirectory(dir=Path.home() / 'scratch') as d:
         f = Path(d, 'Binders.lean')
         f.write_text('\n'.join(lines) + '\n')
-        r = subprocess.run(['lake', 'env', 'lean', str(f)], cwd=root, capture_output=True, text=True)
+        r = proclimit.run_lean(['lake', 'env', 'lean', str(f)], cwd=root)
     out = {tag: [] for tag, _ in consts}
     for line in (r.stdout + r.stderr).splitlines():
         m = re.search(r"\b([BU])\|(.*)$", line)
