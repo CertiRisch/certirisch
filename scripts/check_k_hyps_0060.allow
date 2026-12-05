@@ -35,9 +35,5 @@ M3-K1-torsion_iff_red_b implied:inScope5   (i) the text reads basePt3, taylorM �
 M3-K1-exists_goodRed5_a implied:inScope5   (i) the text reads nonWeierA3 (kumGenus-sized), so gcd = 1 is unneeded; (ii) genus ≥ 1 is kumSqf's conjunct
 M3-K1-exists_primeOKRB implied:inScope5   (i) the text reads primeOKRB3 (kumGenus-sized), so gcd = 1 is unneeded; (ii) genus ≥ 1 is kumSqf's conjunct
 M3-K1-exists_primeOKRBA implied:inScope5   (i) the text reads primeOKRBA3/nonWeierA3 (kumGenus-sized), so gcd = 1 is unneeded; (ii) genus ≥ 1 is kumSqf's conjunct
-M3-D34c C   M3-D34c's ordInf (the order at a datum's point at infinity, new) shares only its name with milestone 1's Risch.GC.ordInf (an expansion's order); nothing to compare
-M3-D34c B   as above (Risch.GC.ordInf's OrderBasis argument)
-M3-D34c δ   as above (Risch.GC.ordInf's denominator argument)
-M3-D34c w   as above (Risch.GC.ordInf's place witness; reported by --elab)
 M3-D29e inst:Field   frobPt3 (M3-D29e) is stated over a CommRing with ExpChar p, more general than G5's frobPt over a field (--elab)
 M3-K1-exists_theta_eq inst:IsAlgClosed   ADR 0060 §11i: exists_theta_eq3 omits [IsAlgClosed Ck] (its proof does not use it; lead, 2026-12-04); the K1 text holds for any Ck of characteristic 0 (--elab)

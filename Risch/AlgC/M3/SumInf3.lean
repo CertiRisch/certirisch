@@ -76,7 +76,7 @@ lemma coeff_C_mul (c : L) (z : LaurentSeries L) (k : ℤ) :
 /-- **`Σ_{u : R(u) = 0} ord_u(b) = −deg N(b)`** at the points at infinity of K1's datum. -/
 theorem sum_ordInf [IsAlgClosed L] [DecidableEq L] (n : ℕ) (hn : 2 ≤ n) (hnL : (n : L) ≠ 0) (F : L[X]) (hF0 : F ≠ 0)
     (b : Fin n → L[X]) (hN : Risch.G5.nrmK n F b ≠ 0) :
-    ∑ u ∈ (infDatumK1 n F).R.roots.toFinset, ordInf (infDatumK1 n F) b u =
+    ∑ u ∈ (infDatumK1 n F).R.roots.toFinset, ordInfDatum (infDatumK1 n F) b u =
       ((-((Risch.G5.nrmK n F b).natDegree : ℤ) : ℤ) : WithTop ℤ) := by
   classical
   set D := infDatumK1 n F with hD
@@ -125,7 +125,7 @@ theorem sum_ordInf [IsAlgClosed L] [DecidableEq L] (n : ℕ) (hn : 2 ≤ n) (hnL
   have hXβ0 : (X0 ^ β : LaurentSeries L) ≠ 0 :=
     pow_ne_zero _ (by rw [hX0]; exact HahnSeries.single_ne_zero one_ne_zero)
   -- (c) each sheet gives the order at a point at infinity
-  have hsheet : ∀ i : ℕ, (evalBr b (X0, HahnSeries.C (ζ ^ i) * Y₀)).orderTop = ordInf D b (ω ^ i * u₀) := by
+  have hsheet : ∀ i : ℕ, (evalBr b (X0, HahnSeries.C (ζ ^ i) * Y₀)).orderTop = ordInfDatum D b (ω ^ i * u₀) := by
     intro i
     set u := ω ^ i * u₀ with hu
     have hRu := hroot_i i
@@ -165,13 +165,13 @@ theorem sum_ordInf [IsAlgClosed L] [DecidableEq L] (n : ℕ) (hn : 2 ≤ n) (hnL
     obtain ⟨j, -, hj⟩ := hCρ.eq_pow_of_pow_eq_one hpow
     have hYij : Yi = HahnSeries.C (ρ ^ j) * Yu := by
       rw [map_pow, hj, div_mul_cancel₀ _ hYu0]
-    rw [hYij, hconj n b j, ordInf, hbru]
+    rw [hYij, hconj n b j, ordInfDatum, hbru]
   -- (a), (b): the sheets multiply to the norm
   have hprod := nrmK_eval₂_prod n F b X0 Y₀ hc₀ hY₀0 ζ hζ
   have hord := congrArg HahnSeries.orderTop hprod
   rw [orderTop_eval₂_single he0 hN, orderTop_prod] at hord
   simp_rw [hsheet] at hord
-  rw [Fin.sum_univ_eq_sum_range (fun i => ordInf D b (ω ^ i * u₀)) n,
+  rw [Fin.sum_univ_eq_sum_range (fun i => ordInfDatum D b (ω ^ i * u₀)) n,
     show Finset.range n = Finset.range (g * e) by rw [← heg, mul_comm],
     sum_range_periodic g e _ (fun j => by rw [pow_add, hω.pow_eq_one, mul_one])] at hord
   -- (d) the `g` points are `ωʲu₀`, `j < g`
@@ -184,7 +184,7 @@ theorem sum_ordInf [IsAlgClosed L] [DecidableEq L] (n : ℕ) (hn : 2 ≤ n) (hnL
     rw [hroots, Multiset.toFinset_map]
     congr 1; ext j; simp
   rw [hfin, Finset.sum_image hinj]
-  generalize hS : ∑ j ∈ Finset.range g, ordInf D b (ω ^ j * u₀) = S at hord ⊢
+  generalize hS : ∑ j ∈ Finset.range g, ordInfDatum D b (ω ^ j * u₀) = S at hord ⊢
   -- `−e·deg N = e • S`
   induction S using WithTop.recTopCoe with
   | top =>
@@ -256,18 +256,18 @@ theorem sum_ordK3_zero [IsAlgClosed L] [DecidableEq L] (n : ℕ) (hn : 2 ≤ n) 
     -- the part at infinity: `−deg N`
     have hIsum : ∑ P ∈ I, (if onCurveK3 n F P then (ordK3 n F b P).untopD 0 else 0) = -(N.natDegree : ℤ) := by
       have hs := sum_ordInf n hn hnL F hF0 b hN
-      have hfin : ∀ u ∈ (infDatumK1 n F).R.roots.toFinset, ordInf (infDatumK1 n F) b u ≠ ⊤ := by
+      have hfin : ∀ u ∈ (infDatumK1 n F).R.roots.toFinset, ordInfDatum (infDatumK1 n F) b u ≠ ⊤ := by
         intro u hu htop
-        have : ∑ u ∈ (infDatumK1 n F).R.roots.toFinset, ordInf (infDatumK1 n F) b u = ⊤ :=
+        have : ∑ u ∈ (infDatumK1 n F).R.roots.toFinset, ordInfDatum (infDatumK1 n F) b u = ⊤ :=
           WithTop.sum_eq_top.2 ⟨u, hu, htop⟩
         rw [this] at hs; exact WithTop.top_ne_coe hs
       rw [hIdef, Finset.sum_image (fun u _ v _ h => Sum.inr.inj h)]
       have : ∀ u ∈ (infDatumK1 n F).R.roots.toFinset,
           ((if onCurveK3 n F (.inr u) then (ordK3 n F b (.inr u)).untopD 0 else 0 : ℤ) : WithTop ℤ) =
-            ordInf (infDatumK1 n F) b u := by
+            ordInfDatum (infDatumK1 n F) b u := by
         intro u hu
         rw [if_pos (show onCurveK3 n F (.inr u) from (Polynomial.mem_roots hR0).1 (Multiset.mem_toFinset.1 hu))]
-        rw [show ordK3 n F b (.inr u) = ordInf (infDatumK1 n F) b u from rfl]
+        rw [show ordK3 n F b (.inr u) = ordInfDatum (infDatumK1 n F) b u from rfl]
         obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.1 (hfin u hu)
         rw [← hk]; rfl
       rw [← Finset.sum_congr rfl this, ← WithTop.coe_sum] at hs

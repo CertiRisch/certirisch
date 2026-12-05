@@ -326,7 +326,7 @@ theorem ordInf_add_M [IsAlgClosed L] (n : ℕ) (hn : (n : L) ≠ 0) (F : L[X]) (
     (hM : ∀ m : Fin (Nat.gcd n F.natDegree),
       ((pnRem n (n / Nat.gcd n F.natDegree) (Nat.gcd n F.natDegree) F b).coeff m).natDegree +
         F.natDegree / Nat.gcd n F.natDegree * m ≤ M) :
-    ordInf D b u + ((M : ℤ) : WithTop ℤ) =
+    ordInfDatum D b u + ((M : ℤ) : WithTop ℤ) =
       Risch.G5.ordK (Nat.gcd n F.natDegree) F.reverse
         (pnC n (n / Nat.gcd n F.natDegree) (Nat.gcd n F.natDegree) (F.natDegree / Nat.gcd n F.natDegree) M F b)
         (some (0, u)) := by
@@ -395,7 +395,7 @@ theorem ordInf_add_M [IsAlgClosed L] (n : ℕ) (hn : (n : L) ≠ 0) (F : L[X]) (
     simp [Risch.G5.shiftK, hWdef]
   rw [hK]
   have hbr : D.br u = (X, Y) := Prod.ext hX rfl
-  rw [ordInf, hbr]
+  rw [ordInfDatum, hbr]
   generalize hA : (HahnSeries.ofPowerSeries ℤ L G).orderTop = A at hord ⊢
   generalize hB : (evalBr b (X, Y)).orderTop = B at hord ⊢
   have he' : (0 : ℤ) < e := by exact_mod_cast he0

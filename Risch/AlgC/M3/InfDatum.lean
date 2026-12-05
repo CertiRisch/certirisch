@@ -42,7 +42,7 @@ noncomputable def evalBr {K : Type*} [Field K] {n : ℕ} (b : Fin n → K[X])
   ∑ k : Fin n, (b k).eval₂ (HahnSeries.C : K →+* LaurentSeries K) B.1 * B.2 ^ (k : ℕ)
 
 /-- **M3-D34c.** The order of `Σ bₖ(x)·yᵏ` at the point at infinity `u` of a datum (`⊤` for `0`). -/
-noncomputable def ordInf {K : Type*} [Field K] {n : ℕ} (D : InfDatum K) (b : Fin n → K[X]) (u : K) :
+noncomputable def ordInfDatum {K : Type*} [Field K] {n : ℕ} (D : InfDatum K) (b : Fin n → K[X]) (u : K) :
     WithTop ℤ :=
   (evalBr b (D.br u)).orderTop
 

@@ -41,8 +41,8 @@ theorem ordK3_mul (n : ℕ) (hn : (n : L) ≠ 0) (F : L[X]) (hF : F ≠ 0) (b₁
   · exact Risch.G5.ordK_mul n hn F hF b₁ b₂ b₃ h (some (ξ, η)) hP
   · obtain ⟨-, -, -, hpt⟩ := infDatumK1_spec n F hn hF
     obtain ⟨hc, -⟩ := hpt u hP
-    show ordInf _ b₃ u = ordInf _ b₁ u + ordInf _ b₂ u
-    simp only [ordInf]
+    show ordInfDatum _ b₃ u = ordInfDatum _ b₁ u + ordInfDatum _ b₂ u
+    simp only [ordInfDatum]
     rw [← HahnSeries.orderTop_mul]
     congr 1
     obtain ⟨g, hg⟩ := h
@@ -75,7 +75,7 @@ lemma ordK3_ne_top (n : ℕ) (hn2 : 2 ≤ n) (hn : (n : L) ≠ 0) (F : L[X]) (hF
     have hs := sum_ordInf n hn2 hn F hF0 b hN
     have hmem : u ∈ (infDatumK1 n F).R.roots.toFinset :=
       Multiset.mem_toFinset.2 ((Polynomial.mem_roots (infR_ne_zero n (by omega) F)).2 hP)
-    have : ∑ u ∈ (infDatumK1 n F).R.roots.toFinset, ordInf (infDatumK1 n F) b u = ⊤ :=
+    have : ∑ u ∈ (infDatumK1 n F).R.roots.toFinset, ordInfDatum (infDatumK1 n F) b u = ⊤ :=
       WithTop.sum_eq_top.2 ⟨u, hmem, htop⟩
     rw [this] at hs; exact WithTop.top_ne_coe hs
 
@@ -91,8 +91,8 @@ lemma prinK3_b_ne_zero (n : ℕ) (hn : 0 < n) (F : L[X]) (D : PtK3 L →₀ ℤ)
   have h1 := h.2.2 (.inr u) hR
   rw [ordK3_cstK_inr hn F q h.1 u] at h1
   have h0 : ordK3 n F (0 : Fin n → L[X]) (.inr u) = ⊤ := by
-    show ordInf _ 0 u = ⊤
-    simp [ordInf, evalBr]
+    show ordInfDatum _ 0 u = ⊤
+    simp [ordInfDatum, evalBr]
   rw [h0, ← WithTop.coe_add] at h1
   exact WithTop.top_ne_coe h1
 
