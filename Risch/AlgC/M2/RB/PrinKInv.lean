@@ -30,7 +30,7 @@ lemma tp_symmK (p : K[X]) : tp (CPolynomial.ringEquiv.symm p) = p :=
 
 lemma tp_injectiveK {p q : Poly K} (h : tp p = tp q) : p = q := CPolynomial.ringEquiv.injective h
 
-lemma coords_uniqueK (hc : PowCtx C) (p q : ℕ → K[X])
+lemma coords_uniqueK (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowK C)) (p q : ℕ → K[X])
     (h : ∑ k ∈ Finset.range C.n, ιA (p k) * yF C ^ k = ∑ k ∈ Finset.range C.n, ιA (q k) * yF C ^ k) :
     ∀ k < C.n, p k = q k := by
   let L : (ℕ → K[X]) → List (Poly K) := fun f => (List.range C.n).map fun k => CPolynomial.ringEquiv.symm (f k)
@@ -41,16 +41,15 @@ lemma coords_uniqueK (hc : PowCtx C) (p q : ℕ → K[X])
     rw [Risch.GC.K.vecL_powB]
     exact Finset.sum_congr rfl fun k hk => by rw [hL f k (Finset.mem_range.1 hk)]
   intro k hk
-  have := Risch.GC.K.lget_eq_of_vecL_eq (u := L p) (v := L q) hc.hmax (by rw [hv p, hv q]; exact h) k hk
+  have := Risch.GC.K.lget_eq_of_vecL_eq (u := L p) (v := L q) hmax (by rw [hv p, hv q]; exact h) k hk
   rw [← hL p k hk, ← hL q k hk, this]
 
-lemma tp_prodCoords_combUK (hc : PowCtx C) (u : List (Poly K)) (us : List (ℕ × ℕ)) (x : ℕ → K)
+lemma tp_prodCoords_combUK (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowK C)) (u : List (Poly K)) (us : List (ℕ × ℕ)) (x : ℕ → K)
     (i : ℕ) (hi : i < C.n) :
     tp (lget (prodCoords C.n (mcPowK C) u (combUK C.n us x)) i) = ∑ c ∈ Finset.range us.length,
       Polynomial.C (x c) * tp (lget (prodCoords C.n (mcPowK C) u
         (monoUK C.n (us.getD c (0, 0)).1 (us.getD c (0, 0)).2)) i) := by
-  have hmax := hc.hmax
-  refine coords_uniqueK hc (fun k => tp (lget (prodCoords C.n (mcPowK C) u (combUK C.n us x)) k))
+  refine coords_uniqueK hmax (fun k => tp (lget (prodCoords C.n (mcPowK C) u (combUK C.n us x)) k))
     (fun k => ∑ c ∈ Finset.range us.length, Polynomial.C (x c) *
       tp (lget (prodCoords C.n (mcPowK C) u (monoUK C.n (us.getD c (0, 0)).1 (us.getD c (0, 0)).2)) k)) ?_ i hi
   rw [← Risch.GC.K.vecL_powB, show prodCoords C.n (mcPowK C) u (combUK C.n us x) =
@@ -79,13 +78,12 @@ lemma natDegree_lget_le_maxDegK (P : List (Poly K)) (i : ℕ) : (lget P i).natDe
     exact Nat.zero_le _
 
 /-- **`invOfK` succeeds** when the inverse has coordinates within the bounds. -/
-theorem invOfK_some (hc : PowCtx C) (u : List (Poly K)) (δ δ' : Poly K) (dinf : ℤ) (u0 : List (Poly K))
+theorem invOfK_some (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowK C)) (u : List (Poly K)) (δ δ' : Poly K) (dinf : ℤ) (u0 : List (Poly K))
     (hdeg : ∀ k < C.n, tp (lget u0 k) ≠ 0 → ((tp (lget u0 k)).natDegree : ℤ) ≤
       M1.degBnd C.n ((Risch.GC.K.superF C).getD 0).natDegree δ'.natDegree (-dinf) k)
     (hprod : Risch.GC.K.vecL (powBK C.n) C u * Risch.GC.K.vecL (powBK C.n) C u0 = ιA (tp (δ * δ'))) :
     ∃ u', invOfK C u δ δ' dinf = some u' ∧ u'.length = C.n ∧
       ∀ i < C.n, lget (prodCoords C.n (mcPowK C) u u') i = lget (lscale (δ * δ') (mcPowK C).one) i := by
-  have hmax := hc.hmax
   unfold invOfK
   dsimp only
   set us' := M1.unknowns C.n ((Risch.GC.K.superF C).getD 0).natDegree δ'.natDegree (-dinf) with hus'
@@ -98,7 +96,7 @@ theorem invOfK_some (hc : PowCtx C) (u : List (Poly K)) (δ δ' : Poly K) (dinf 
   -- the product of any combination, coordinate by coordinate
   have hlin : ∀ (x : ℕ → K) (i : ℕ), i < C.n → tp (lget (prodCoords C.n (mcPowK C) u (combUK C.n us' x)) i) =
       ∑ c ∈ Finset.range us'.length, Polynomial.C (x c) * tp (lget (Ps.getD c []) i) := fun x i hi => by
-    rw [tp_prodCoords_combUK hc u us' x i hi]
+    rw [tp_prodCoords_combUK hmax u us' x i hi]
     exact Finset.sum_congr rfl fun c hc => by rw [hPsc c (Finset.mem_range.1 hc)]
   -- degrees at most `D2`
   have hdegP : ∀ (x : ℕ → K) (i : ℕ), i < C.n →

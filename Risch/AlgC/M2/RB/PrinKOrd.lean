@@ -130,7 +130,7 @@ def tWK (s : Risch.GC.K.WSuppK K W) (mD : Mults) (k i : ℕ) : ℕ :=
 /-- **All the conditions read the valuations.** -/
 theorem condAllK_zero_iff (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
     (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowK C)) (mD : Mults)
-    (hm : Risch.GC.K.checkMults s mD = true) (hp : precPK C s mD = true) (u : List (Poly K)) :
+    (hm : Risch.GC.K.checkMults s mD = true) (hp : precPKFin s mD = true) (u : List (Poly K)) :
     (∀ r, (condAllK C s mD u).getD r 0 = 0) ↔
       ∀ k (hk : k < s.fins.length) i (hi : i < s.fins[k].places.length) (v : HeightOneSpectrum (Risch.GC.K.OC C)),
         Risch.GC.K.PlaceIs C (s.fins[k].places[i]) v.asIdeal →
@@ -139,8 +139,8 @@ theorem condAllK_zero_iff (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
   obtain ⟨hl1, hl2, -⟩ := Risch.GC.K.checkMults_spec hm
   unfold condAllK
   rw [flatMap_zero_iffK, M1.forall_mem_zip_iff hl1.symm]
-  simp only [precPK, Bool.and_eq_true] at hp
-  have hp1 := hp.1
+  have hp1 := hp
+  unfold precPKFin at hp1
   rw [List.all_eq_true, M1.forall_mem_zip_iff hl1.symm] at hp1
   refine forall_congr' fun k => forall_congr' fun hk => ?_
   have hdl : (mD.fin[k]'(hl1 ▸ hk)).length = s.fins[k].places.length := by
