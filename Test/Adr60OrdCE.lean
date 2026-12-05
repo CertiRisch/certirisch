@@ -356,7 +356,7 @@ end T60CE
 /-! ## §11m: the single-place sweep's other findings, as guards
 
 `div(y − x²) = 2∞₊ − 2∞₋` on `y² = x⁴ + 1`, since `(y − x²)(y + x²) = 1`. So `±2(∞₊ − ∞₋)` is principal, yet
-`prinOf3` (M3-D27) and `prinOfK` both answer `none` for it: their unknowns are bounded by `degBnd … dinf`
+`prinOf3` (M3-D27; its S1b stand-in, now `prinOf3S1b`: the name the pin read when it was refuted, §11r) and `prinOfK` both answer `none` for it: their unknowns are bounded by `degBnd … dinf`
 with `dinf = mD.inf.getD 0 0`, and they have no conditions at infinity. So the completeness halves of
 `prinOf_spec3` and `prinOfK_spec3` are false at `g ≥ 2`.
 
@@ -377,16 +377,16 @@ def T60CE_PrinOfSpec3Stmt : Prop :=
   ∀ (C : Curve) [Fact (Irreducible C.toPolyK)] (h : kumSqf C = true)
     (s : WSupp) (hs : checkSuppP3 C s = true) (mD : Mults) (hm : checkMults s mD = true)
     (hp : precP C s mD = true),
-    (∀ pc, Risch.AlgC.M3.prinOf3 C s mD = some pc → Risch.AlgC.M3.checkPrinP3 C s mD (Mults.zeroOn s) pc = true) ∧
+    (∀ pc, Risch.AlgC.M3.prinOf3S1b C s mD = some pc → Risch.AlgC.M3.checkPrinP3 C s mD (Mults.zeroOn s) pc = true) ∧
     ((∃ (E : Divisor C) (a : FF C), ⇑E = wdivFun C s mD ∧ PrincipalRel C E 0 a) →
-      (Risch.AlgC.M3.prinOf3 C s mD).isSome)
+      (Risch.AlgC.M3.prinOf3S1b C s mD).isSome)
 /-- `prinOf_spec3`'s second conjunct (its completeness half), under the pin's binders. -/
 def T60CE_PrinOfSpec3Compl : Prop :=
   ∀ (C : Curve) [Fact (Irreducible C.toPolyK)] (h : kumSqf C = true)
     (s : WSupp) (hs : checkSuppP3 C s = true) (mD : Mults) (hm : checkMults s mD = true)
     (hp : precP C s mD = true),
     ((∃ (E : Divisor C) (a : FF C), ⇑E = wdivFun C s mD ∧ PrincipalRel C E 0 a) →
-      (Risch.AlgC.M3.prinOf3 C s mD).isSome)
+      (Risch.AlgC.M3.prinOf3S1b C s mD).isSome)
 
 end Risch.AlgC.M1
 end
@@ -655,8 +655,8 @@ lemma hm0P : checkMults s0 ⟨[], [2, -2]⟩ = true := by native_decide
 lemma hm0M : checkMults s0 ⟨[], [-2, 2]⟩ = true := by native_decide
 lemma hp0P : precP C₀ s0 ⟨[], [2, -2]⟩ = true := by native_decide
 lemma hp0M : precP C₀ s0 ⟨[], [-2, 2]⟩ = true := by native_decide
-lemma none0P : prinOf3 C₀ s0 ⟨[], [2, -2]⟩ = none := by native_decide
-lemma none0M : prinOf3 C₀ s0 ⟨[], [-2, 2]⟩ = none := by native_decide
+lemma none0P : prinOf3S1b C₀ s0 ⟨[], [2, -2]⟩ = none := by native_decide
+lemma none0M : prinOf3S1b C₀ s0 ⟨[], [-2, 2]⟩ = none := by native_decide
 
 lemma prin_ex (k : ℤ) (hk : k = 2 ∨ k = -2) (hm' : Risch.GC.K.checkMults s ⟨[], [k, -k]⟩ = true) :
     ∃ (E : Risch.GC.K.Divisor C₀) (a : FF C₀), ⇑E = Risch.GC.K.wdivFun C₀ s ⟨[], [k, -k]⟩ ∧
@@ -715,9 +715,9 @@ end T60CE
 
 namespace T60CE
 #guard checkSuppP3 C₀ s0 && precP C₀ s0 ⟨[], [2, -2]⟩ && precP C₀ s0 ⟨[], [-2, 2]⟩
-#guard (prinOf3 C₀ s0 ⟨[], [2, -2]⟩).isNone && (prinOf3 C₀ s0 ⟨[], [-2, 2]⟩).isNone
+#guard (prinOf3S1b C₀ s0 ⟨[], [2, -2]⟩).isNone && (prinOf3S1b C₀ s0 ⟨[], [-2, 2]⟩).isNone
 #guard (prinOfK C₀ s ⟨[], [2, -2]⟩).isNone && (prinOfK C₀ s ⟨[], [-2, 2]⟩).isNone
-#guard (prinOf3 C₀ s0 ⟨[], [0, 0]⟩).isSome && (prinOfK C₀ s ⟨[], [0, 0]⟩).isSome
+#guard (prinOf3S1b C₀ s0 ⟨[], [0, 0]⟩).isSome && (prinOfK C₀ s ⟨[], [0, 0]⟩).isSome
 -- the non-principal `±(∞₂ − ∞₁)`: `prinOf3` answers `none` (the soundness half is not refuted here)
-#guard (prinOf3 C₀ s0 ⟨[], [-1, 1]⟩).isNone && (prinOf3 C₀ s0 ⟨[], [1, -1]⟩).isNone
+#guard (prinOf3S1b C₀ s0 ⟨[], [-1, 1]⟩).isNone && (prinOf3S1b C₀ s0 ⟨[], [1, -1]⟩).isNone
 end T60CE

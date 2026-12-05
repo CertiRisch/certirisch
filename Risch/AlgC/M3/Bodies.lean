@@ -146,10 +146,10 @@ def checkPrinP3 (C : Curve) (s : WSupp) (mD mE : Mults) (pc : PCert) : Bool :=
   (((s.inf.places.zip mD.inf).zip mE.inf).all fun wde =>
       ordInf C B δ wde.1.1 pc.u == some (wde.1.2 - wde.2))
 
-/-- **M3-D27 (M1-D13's `prinOf` on K1):** body owed with stage S5 (several multiplicities at
-infinity). **Stand-in:** milestone 1's body with `checkPrinP` → `checkPrinP3` (its `dinf` reads the
-first place at infinity only). -/
-def prinOf3 (C : Curve) (s : WSupp) (mD : Mults) : Option PCert :=
+/-- **M3-D27's S1b stand-in (superseded, kept for the guards).** Milestone 1's body with `checkPrinP` →
+`checkPrinP3`; its `dinf` reads the first place at infinity only. `Test/Adr60OrdCE.lean` refutes the pinned
+`prinOf_spec3` on it (§11m). S5a's `prinOf3` (`PrinOfInf3.lean`, M3-D27 v2) is the signed body. -/
+def prinOf3S1b (C : Curve) (s : WSupp) (mD : Mults) : Option PCert :=
   let n := C.n
   let m := ((superF C).getD 0).natDegree
   let ps := s.fins.map (·.π)
