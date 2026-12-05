@@ -1401,6 +1401,7 @@ import Risch.AlgC.M3.ReducedK3
 import Risch.AlgC.M3.Reduced3
 import Risch.AlgC.M3.InfWdeg3
 import Risch.AlgC.M3.InfBC3
+import Risch.AlgC.M3.Holo3
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
