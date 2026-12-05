@@ -1431,6 +1431,7 @@ import Risch.AlgC.M3.OrdSound3
 import Risch.AlgC.M3.OrdTexts3
 import Risch.AlgC.M3.LenInf3
 import Risch.AlgC.M3.AuxBranch3
+import Risch.AlgC.M3.PrinK3Aux
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
