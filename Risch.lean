@@ -1404,6 +1404,9 @@ import Risch.AlgC.M3.InfBC3
 import Risch.AlgC.M3.Holo3
 import Risch.AlgC.M3.RedPrinK3
 import Risch.AlgC.M3.RedPrinTexts3
+import Risch.AlgC.M3.NonTors3a
+import Risch.AlgC.M3.NonTors3b
+import Risch.AlgC.M3.NonTorsTexts3
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
