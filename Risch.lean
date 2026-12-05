@@ -1434,6 +1434,9 @@ import Risch.AlgC.M3.AuxBranch3
 import Risch.AlgC.M3.PrinK3Aux
 import Risch.AlgC.M3.InfCondSpec3
 import Risch.AlgC.M3.PrinInf3
+import Risch.AlgC.M3.OrdInfExact3
+import Risch.AlgC.M3.PrinCleared3
+import Risch.AlgC.M3.PrinHlen3
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins

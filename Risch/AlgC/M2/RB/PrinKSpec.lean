@@ -150,7 +150,7 @@ theorem prinOfK_complete (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (hc : Pow
     rw [hu, hu0', CPolynomial.toPoly_mul, map_mul]
     have ha0 := ha.1
     field_simp
-  obtain ⟨u', hinv, hu'len, hprodc⟩ := invOfK_some hc _ _ _ (mD.inf.getD 0 0) u0' hdeg' hprod
+  obtain ⟨u', hinv, hu'len, hprodc⟩ := invOfK_some hc.hmax _ _ _ (mD.inf.getD 0 0) u0' hdeg' hprod
   split
   · rename_i hnone
     have hnone' : invOfK C (combUK C.n us (extVK v)) (piPow (s.fins.map (·.π)) (aexpOfK s mD))
