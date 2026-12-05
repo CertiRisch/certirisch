@@ -149,6 +149,28 @@ lemma reverse_map_inj {R S : Type*} [Semiring R] [Semiring S] (φ : R →+* S) (
     (P : R[X]) : (P.map φ).reverse = P.reverse.map φ := by
   rw [reverse, reverse, natDegree_map_eq_of_injective hφ, reflect_map]
 
+
+omit [Fact p.Prime] in
+/-- **Membership in `rowsInf3`**: the masked rows of place `w` (multiplicity `mw`), piece `r`. -/
+lemma mem_rowsInf3 [Fact p.Prime] (n : ℕ) (F : PF p) (s : WSupp) (m : Mults) (N dq : ℕ) (U : List (ℕ × ℕ))
+    (w : PlaceW) (mw : ℤ) (hw : (w, mw) ∈ s.inf.places.zip m.inf) (r : ℕ)
+    (hr : r < (infArith n F.natDegree).2.1) (ρ : List (ZMod p))
+    (hρ : ρ ∈ rowsUnram p (infArith n F.natDegree).1 (revPF p F)
+      ({ (default : PlaceW) with μ := w.μ, α := 0, e := 1, ys := [liftPF p (thetaW (infArith n F.natDegree).2.1 (infArith n F.natDegree).2.2.2 (oRedP p w.μ) (oRedP p w.cinv) (w.ys.map (oRedP p)))] } : PlaceW)
+      (costK (infArith n F.natDegree).2.1 (infArith n F.natDegree).2.2.1
+        (((infArith n F.natDegree).2.1 * dq : ℕ) - N * minInf m.inf).toNat
+        ((N : ℤ) * (mw - minInf m.inf)).toNat r)
+      (auxU (infArith n F.natDegree).2.1 (infArith n F.natDegree).2.2.1
+        (((infArith n F.natDegree).2.1 * dq : ℕ) - N * minInf m.inf).toNat r U)) :
+    ((ρ.zip U).map fun xk => if xk.2.1 % (infArith n F.natDegree).2.1 = r then xk.1 else 0) ∈
+      rowsInf3 p n F s m N dq U := by
+  rcases hI : infArith n F.natDegree with ⟨g, e, β, r'⟩
+  rw [hI] at hr hρ
+  simp only at hr hρ ⊢
+  unfold rowsInf3
+  rw [hI]
+  exact List.mem_flatMap.2 ⟨_, hw, List.mem_flatMap.2 ⟨r, List.mem_range.2 hr, List.mem_map.2 ⟨ρ, hρ, rfl⟩⟩⟩
+
 local notation "𝕂" => PadicAlgCl p
 
 noncomputable local instance zmodAlgIR : Algebra (ZMod p) 𝓀[𝕂] := Risch.JacK.zmodK.toAlgebra
