@@ -152,7 +152,7 @@ theorem nontorsion_redσ3_core (hK : Algebra.IsAlgebraic ℚ K) (C : Curve K) [F
     have : redDivσ3 σ₀ C f E - (d : ℤ) • Finsupp.single (ptBarσ3 σ₀ xA yA) 1 =
         N • redDivσ3 σ₀ C f D₀ - N • redDivσ3 σ₀ C f D₀ - (0 - (redDivσ3 σ₀ C f E +
           r • Finsupp.single (ptBarσ3 σ₀ xA yA) 1)) := by
-      rw [hdd, neg_smul]; abel
+      rw [hdd, neg_smul, sub_neg_eq_add, sub_self, sub_sub_cancel]
     rw [this]; exact hpq
   obtain ⟨L, hL⟩ := hLs d hd1' hdg
   have hfs1 := eq_dA_of_linEqσ3 R hR C.n f gw hp5 xA yA hon hx hy d hd1' L hL _ hredE0 hlinE

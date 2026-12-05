@@ -327,6 +327,52 @@ import Risch.AlgC.M3.ResDivSpec3
 import Risch.AlgC.M3.Torsion3
 import Risch.AlgC.M3.SupportNK3
 import Risch.AlgC.M3.LogBlocks3
+import Risch.AlgC.M3.AtInfK3
+import Risch.AlgC.M3.BaseChange3
+import Risch.AlgC.M3.BridgeExists3
+import Risch.AlgC.M3.BridgeId3
+import Risch.AlgC.M3.BridgeInf3
+import Risch.AlgC.M3.BridgeQ3
+import Risch.AlgC.M3.BridgeTexts3
+import Risch.AlgC.M3.DS1Aff3
+import Risch.AlgC.M3.DS1Inf3
+import Risch.AlgC.M3.DS1Main3
+import Risch.AlgC.M3.DescQ3
+import Risch.AlgC.M3.Holo3
+import Risch.AlgC.M3.InfBC3
+import Risch.AlgC.M3.InfCount3
+import Risch.AlgC.M3.InfDatum
+import Risch.AlgC.M3.InfNormal3
+import Risch.AlgC.M3.InfWdeg3
+import Risch.AlgC.M3.LiftDiv3
+import Risch.AlgC.M3.NonTors3a
+import Risch.AlgC.M3.NonTors3b
+import Risch.AlgC.M3.NonTorsTexts3
+import Risch.AlgC.M3.PNorm3
+import Risch.AlgC.M3.PrinDesc3
+import Risch.AlgC.M3.RedCompat3
+import Risch.AlgC.M3.RedDeg3
+import Risch.AlgC.M3.RedDegQ3
+import Risch.AlgC.M3.RedEqK3
+import Risch.AlgC.M3.RedModel3
+import Risch.AlgC.M3.RedPrin3
+import Risch.AlgC.M3.RedPrinK3
+import Risch.AlgC.M3.RedPrinTexts3
+import Risch.AlgC.M3.Reduced3
+import Risch.AlgC.M3.ReducedK3
+import Risch.AlgC.M3.RiemCore3
+import Risch.AlgC.M3.RiemDA3
+import Risch.AlgC.M3.RiemFrob3
+import Risch.AlgC.M3.RiemInf3
+import Risch.AlgC.M3.Sanity3
+import Risch.AlgC.M3.SanityGcd3
+import Risch.AlgC.M3.SanityInf3
+import Risch.AlgC.M3.Spec3
+import Risch.AlgC.M3.SumInf3
+import Risch.AlgC.M3.ThetaEq3
+import Risch.AlgC.M3.TorK3a
+import Risch.AlgC.M3.TorK3b
+import Risch.AlgC.M3.TorTexts3
 -- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
 -- declarations (the reuse list below); not `import Risch`.
 
@@ -391,6 +437,156 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
+  -- ADR 0060 S4 (Risch/AlgC/M3/; PROPOSED, for the lead's sign-off with the gate). A row takes its milestone 2
+  -- counterpart's class where one exists (`…3`, `…3_core`, `…_d1` of a listed theorem); otherwise: G (generic in the map,
+  -- or a realization's/ℚ's Algebra instance: the S4d transports, the Laurent and polynomial map lemmas, holo*), σ (kind 1:
+  -- a σ : K →+* Ck or the service's σ₀, through OverPlσ3/branchEmb), A (as their counterparts liftDiv_ratKK, liftDiv_algK,
+  -- overPl_conj_iffK), E (an expansion ε: the q_w/resW lemmas), X (agreement stated: place_of_hom's hψ, the transports'
+  -- hx/hy, rk_*'s RelMapK), A∃ (inf_val_baseChange's promised ιF, stated K-linear on constants)
+  (`Risch.AlgC.M1.cl_fin3, "G"),
+  (`Risch.AlgC.M1.cl_inf3, "G"),
+  (`Risch.AlgC.M1.dplace_of_emb3, "G"),
+  (`Risch.AlgC.M1.dplace_over3, "G"),
+  (`Risch.AlgC.M1.exists_theta_eq3, "G"),
+  (`Risch.AlgC.M1.integral_of_orders3, "G"),
+  (`Risch.AlgC.M1.powB_integral_Ck3, "G"),
+  (`Risch.AlgC.M1.principal_descent3, "G"),
+  (`Risch.AlgC.M2.redEq_baseChange3, "σ"),
+  (`Risch.AlgC.M2.redEq_baseChangeK3, "σ"),
+  (`Risch.AlgC.M2.torsion_iff_red_bK3, "σ"),
+  (`Risch.AlgC.M3.aeval_inst, "G"),
+  (`Risch.AlgC.M3.b3_fin3, "σ"),
+  (`Risch.AlgC.M3.b3_fin_sets3, "σ"),
+  (`Risch.AlgC.M3.b3_inf3, "σ"),
+  (`Risch.AlgC.M3.b3_redDivσ3_divBC, "σ"),
+  (`Risch.AlgC.M3.branchEmb_C, "σ"),
+  (`Risch.AlgC.M3.branchEmb_poly, "σ"),
+  (`Risch.AlgC.M3.branchEmb_x, "σ"),
+  (`Risch.AlgC.M3.branchEmb_y, "σ"),
+  (`Risch.AlgC.M3.branch_at_root, "σ"),
+  (`Risch.AlgC.M3.branch_overPl, "σ"),
+  (`Risch.AlgC.M3.branch_overPl_exists, "σ"),
+  (`Risch.AlgC.M3.branch_place, "σ"),
+  (`Risch.AlgC.M3.class_cost, "G"),
+  (`Risch.AlgC.M3.coeff0_eval₂, "G"),
+  (`Risch.AlgC.M3.curve_transport, "X"),
+  (`Risch.AlgC.M3.degK3_liftDiv_nonnegσ, "σ"),
+  (`Risch.AlgC.M3.degK3_ptsRedσ3, "σ"),
+  (`Risch.AlgC.M3.degK3_redDivσ3, "σ"),
+  (`Risch.AlgC.M3.descent_transport, "X"),
+  (`Risch.AlgC.M3.exists_clear_poles3, "step 4"),
+  (`Risch.AlgC.M3.exists_cond_inf, "G"),
+  (`Risch.AlgC.M3.exists_mem_LSpaceσ3, "σ"),
+  (`Risch.AlgC.M3.exists_overPlσ3, "σ"),
+  (`Risch.AlgC.M3.exists_over_inr, "σ"),
+  (`Risch.AlgC.M3.exists_over_of_liftDivσ3, "σ"),
+  (`Risch.AlgC.M3.extN_map, "G"),
+  (`Risch.AlgC.M3.holo3_holomorphic, "G"),
+  (`Risch.AlgC.M3.holo_order, "G"),
+  (`Risch.AlgC.M3.infDatumK1_R_map, "G"),
+  (`Risch.AlgC.M3.infPlace_finite3, "σ"),
+  (`Risch.AlgC.M3.inf_val_baseChange, "A∃"),
+  (`Risch.AlgC.M3.liftDivσ3_add, "σ"),
+  (`Risch.AlgC.M3.liftDivσ3_alg, "A"),
+  (`Risch.AlgC.M3.liftDivσ3_apply, "σ"),
+  (`Risch.AlgC.M3.liftDivσ3_not_over, "σ"),
+  (`Risch.AlgC.M3.liftDivσ3_onCurve, "σ"),
+  (`Risch.AlgC.M3.liftDivσ3_over, "σ"),
+  (`Risch.AlgC.M3.liftDivσ3_ratK3, "A"),
+  (`Risch.AlgC.M3.liftDivσ3_single, "σ"),
+  (`Risch.AlgC.M3.liftDivσ3_zsmul, "σ"),
+  (`Risch.AlgC.M3.log_val_x_listed, "σ"),
+  (`Risch.AlgC.M3.log_val_x_of_over, "σ"),
+  (`Risch.AlgC.M3.lres_eval₂, "G"),
+  (`Risch.AlgC.M3.mapL_C, "G"),
+  (`Risch.AlgC.M3.mapL_coeff, "G"),
+  (`Risch.AlgC.M3.mapL_eval₂, "G"),
+  (`Risch.AlgC.M3.mapL_injective, "G"),
+  (`Risch.AlgC.M3.mapL_ofPS, "G"),
+  (`Risch.AlgC.M3.mapL_single, "G"),
+  (`Risch.AlgC.M3.mem_iff_qW_dvd, "E"),
+  (`Risch.AlgC.M3.ncard_overPlσ3_inl, "σ"),
+  (`Risch.AlgC.M3.nrmK_toKKσ_ne_zero, "σ"),
+  (`Risch.AlgC.M3.one_le_degK3_ptsKσ3, "σ"),
+  (`Risch.AlgC.M3.ordK3_bridge_inf_gen, "σ"),
+  (`Risch.AlgC.M3.ordZ3_bridge, "σ"),
+  (`Risch.AlgC.M3.overInf_iff_minpoly, "σ"),
+  (`Risch.AlgC.M3.overInf_iff_qW, "σ"),
+  (`Risch.AlgC.M3.overPl3_atMostOneσ, "σ"),
+  (`Risch.AlgC.M3.overPl3_finiteσ, "σ"),
+  (`Risch.AlgC.M3.overPl3_onCurveσ, "σ"),
+  (`Risch.AlgC.M3.overPlσ3_card_inf, "σ"),
+  (`Risch.AlgC.M3.overPlσ3_inl_iff, "σ"),
+  (`Risch.AlgC.M3.overPlσ3_inr_conj_iff, "A"),
+  (`Risch.AlgC.M3.over_inr_exists, "σ"),
+  (`Risch.AlgC.M3.over_inr_unique, "σ"),
+  (`Risch.AlgC.M3.pieceK_map, "G"),
+  (`Risch.AlgC.M3.placeW_eq_of_val, "E"),
+  (`Risch.AlgC.M3.place_of_hom, "X"),
+  (`Risch.AlgC.M3.pnBlk_map, "G"),
+  (`Risch.AlgC.M3.pnC_eval, "G"),
+  (`Risch.AlgC.M3.pnC_map, "G"),
+  (`Risch.AlgC.M3.pnNorm_map, "G"),
+  (`Risch.AlgC.M3.pnRem_map, "G"),
+  (`Risch.AlgC.M3.pn_eval, "G"),
+  (`Risch.AlgC.M3.ptsKσ3_apply, "σ"),
+  (`Risch.AlgC.M3.qW_irreducible, "E"),
+  (`Risch.AlgC.M3.qW_monic, "E"),
+  (`Risch.AlgC.M3.qW_natDegree_le, "E"),
+  (`Risch.AlgC.M3.ratK_affDiv, "G"),
+  (`Risch.AlgC.M3.resW_aeval, "E"),
+  (`Risch.AlgC.M3.reverse_map_of_natDegree, "G"),
+  (`Risch.AlgC.M3.rk_aeval_z0, "X"),
+  (`Risch.AlgC.M3.rk_inf3, "σ"),
+  (`Risch.AlgC.M3.rk_place3, "σ"),
+  (`Risch.AlgC.M3.rk_redDivσ3, "σ"),
+  (`Risch.AlgC.M3.rk_z0, "X"),
+  (`Risch.G5.K.checkK5_sound3, "σ"),
+  (`Risch.G5.K.degK3_liftDiv_eq_of_principal, "σ"),
+  (`Risch.G5.K.degK3_liftDiv_eq_redDiv, "σ"),
+  (`Risch.G5.K.degK3_ptsK_eq, "σ"),
+  (`Risch.G5.K.ds1_normsσ_d1, "σ"),
+  (`Risch.G5.K.eq_dA_of_linEqσ3, "σ"),
+  (`Risch.G5.K.eq_zero_of_degK3_redDiv, "σ"),
+  (`Risch.G5.K.exists_cert3, "σ"),
+  (`Risch.G5.K.exists_ptsRed_neσ3, "σ"),
+  (`Risch.G5.K.exists_ratPlaceσ3, "σ"),
+  (`Risch.G5.K.exists_simple_root_Kσ_d1, "σ"),
+  (`Risch.G5.K.exists_simple_root_redσ3, "σ"),
+  (`Risch.G5.K.exists_simple_root_redσ_d1, "σ"),
+  (`Risch.G5.K.kprime5_ofR3, "σ"),
+  (`Risch.G5.K.lemmaS5_ofσ3, "σ"),
+  (`Risch.G5.K.liftDivσ3_sub, "σ"),
+  (`Risch.G5.K.linEqK_redDivσ3, "σ"),
+  (`Risch.G5.K.linEqK_redDivσ3_core, "σ"),
+  (`Risch.G5.K.nontorsion_redσ3, "σ"),
+  (`Risch.G5.K.nontorsion_redσ3_core, "σ"),
+  (`Risch.G5.K.norm_lc_toKKσ, "σ"),
+  (`Risch.G5.K.ordK_bridge_finσ3, "σ"),
+  (`Risch.G5.K.ordK_bridge_infσ3, "σ"),
+  (`Risch.G5.K.ordK_bridgeσ3, "σ"),
+  (`Risch.G5.K.overPl_rat_eqσ3, "σ"),
+  (`Risch.G5.K.overPl_uniqueσ3, "σ"),
+  (`Risch.G5.K.ptsRed3_nonneg, "σ"),
+  (`Risch.G5.K.ptsRed_applyσ3, "σ"),
+  (`Risch.G5.K.ptsRed_onCurveσ3, "σ"),
+  (`Risch.G5.K.redDiv_applyσ3, "σ"),
+  (`Risch.G5.K.redDiv_deg_of3, "σ"),
+  (`Risch.G5.K.redDiv_singleσ3, "σ"),
+  (`Risch.G5.K.redDivσ3_add, "σ"),
+  (`Risch.G5.K.redDivσ3_nonneg, "σ"),
+  (`Risch.G5.K.redDivσ3_nsmul, "σ"),
+  (`Risch.G5.K.redDivσ3_zsmul, "σ"),
+  (`Risch.G5.K.redPt3_eq_of_redDiv, "σ"),
+  (`Risch.G5.K.redPt3_onCurveσ, "σ"),
+  (`Risch.G5.K.red_principalσ3, "σ"),
+  (`Risch.G5.K.red_principalσ3_core, "σ"),
+  (`Risch.G5.K.res_sheetσ3, "σ"),
+  (`Risch.G5.K.specialization_branchσ_d1, "σ"),
+  (`Risch.G5.K.specialization_cases3, "σ"),
+  (`Risch.G5.K.specialization_inf3, "σ"),
+  (`Risch.G5.K.specialization_nonbranchσ_d1, "σ"),
+  (`Risch.G5.riemann_core3, "step 4"),
   -- ADR 0060 S3, second half (Risch/AlgC/M3/; PROPOSED, for the lead's sign-off with the gate): G (a
   -- realization's [Algebra Ck L]); E (an expansion ε : FF C →+* Ck⸨t⸩ of a witnessed place, as GC's fibre lemmas)
   (`Risch.AlgC.M1.coord_poly3, "G"),
@@ -1136,6 +1332,7 @@ def expectedBinders : List (Name × String) := [
   (`Risch.G5.K.not_overPlσ_off, "σ"),
   (`Risch.G5.K.one_le_degK_ptsKσ, "σ"),
   (`Risch.G5.K.ordK_bridge_finσ, "σ"),
+  (`Risch.G5.K.ordK_bridge_finσ_gen, "σ"),
   (`Risch.G5.K.ordK_bridge_infσ, "σ"),
   (`Risch.G5.K.ordK_bridgeσ, "σ"),
   (`Risch.G5.K.ordK_transcσ, "σ"),
