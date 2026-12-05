@@ -1422,6 +1422,7 @@ import Risch.AlgC.M3.OrdVal3
 import Risch.AlgC.M3.OrdFib3
 import Risch.AlgC.M3.InfRows3
 import Risch.AlgC.M3.InfSep3
+import Risch.AlgC.M3.InfMatch3
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
