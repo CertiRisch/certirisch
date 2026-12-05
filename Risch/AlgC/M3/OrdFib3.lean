@@ -158,6 +158,78 @@ theorem hge_fib3 (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K)
     refine le_trans (le_of_eq ?_) hb
     rw [← WithTop.coe_add, Int.toNat_of_nonneg hc0]
 
+
+open Classical in
+/-- **Away from the fibres** the K1 reduced divisor vanishes at affine points (milestone 2's `redDiv_offK`;
+places at infinity reduce to `.inr` points). -/
+theorem redDiv_off3 (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K)
+    (hf : Risch.GC.K.superF C = some f) (gw : GoodWK K) (hp5 : goodRed5K R C.n f gw = true)
+    (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (s : WSuppK K W)
+    (hsF : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults) (hsep : SepRedK R σ₀ s f)
+    (D : Risch.GC.K.Divisor C) (hD : ⇑D = Risch.GC.K.wdivFun C s m) (x y : 𝓀[𝕂])
+    (hx : ∀ k : Fin s.fins.length,
+      (redPolyσ σ₀ (CPolynomial.toPoly (s.fins[(k : ℕ)]).π)).eval x ≠ 0) :
+    redDivσ3 σ₀ C f D (.inl (x, y)) = 0 := by
+  have hgw := bezout_of_goodRed5K hp5
+  obtain ⟨-, hfi, -, -, -, -⟩ := goodRed5_unpackK R hp5
+  have hn : 0 < C.n := by have := two_le_n_of_superFK hf; omega
+  rw [Risch.G5.K.redDiv_applyσ3 σ₀ C f D _ D.support subset_rfl]
+  refine Finset.sum_eq_zero fun u hu => ?_
+  rw [Risch.G5.K.ptsRed_applyσ3 σ₀ C f _ (overPl3_finiteσ hf gw hgw (embσ σ₀) _)]
+  have : ((overPl3_finiteσ hf gw hgw (embσ σ₀) u).toFinset.filter
+      fun P' => redPt3 C.n f.natDegree P' = .inl (x, y)) = ∅ := by
+    ext P'
+    simp only [Finset.mem_filter, Set.Finite.mem_toFinset, Set.mem_setOf_eq,
+      Finset.notMem_empty, iff_false, not_and]
+    intro hP' hr
+    rcases u with u | w
+    · rcases P' with ⟨ξ', η'⟩ | u'
+      · have hP3 : OverPlσ (embσ σ₀) C f (.inl u) (some (ξ', η')) := hP'
+        have hne : Risch.GC.K.wdivFun C s m (.inl u) ≠ 0 := by
+          rw [← hD]; exact Finsupp.mem_support_iff.1 hu
+        have hex : ∃ fw ∈ s.fins, ∃ w ∈ fw.places, Risch.GC.K.PlaceIs C w u.asIdeal := by
+          by_contra hno
+          push Not at hno
+          exact hne (Risch.GC.K.wdivFun_inl_zero C u fun fw hfw w hw hPl => hno fw hfw w hw hPl)
+        obtain ⟨fw, hfw, w, hw, hPl⟩ := hex
+        obtain ⟨k', hk', rfl⟩ := List.getElem_of_mem hfw
+        obtain ⟨j', hj', rfl⟩ := List.getElem_of_mem hw
+        obtain ⟨ξ'', η'', h1, hπ', hη'⟩ := pt_of_overPlK (embσ σ₀) C f hf gw hgw _ _ _ _ s hsF _ hfw
+          ⟨j', hj'⟩ u hPl _ hP3
+        simp only [Option.some.injEq, Prod.mk.injEq] at h1
+        obtain ⟨rfl, rfl⟩ := h1
+        obtain ⟨hξ1', -, hroot, -⟩ := red_pt_factsσ R hR C.n hn f hfi _
+          (pi_monic_irrK C (by omega) s hsF _ hfw).1 (hsep.1 _ hfw) ξ' η' hπ' hη'
+        simp only [redPt3, hξ1', if_true, Sum.inl.injEq, Prod.mk.injEq] at hr
+        exact hx ⟨k', hk'⟩ (hr.1 ▸ hroot)
+      · exact hP'
+    · rcases P' with ⟨ξ', η'⟩ | u'
+      · exact hP'
+      · simp [redPt3] at hr
+  rw [this, Finset.card_empty, Nat.cast_zero, mul_zero]
+
+/-- **Off the fibres** (milestone 2's `hge_offK` on `PtK3`, any unknowns list). -/
+theorem hge_off3 (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K)
+    (hf : Risch.GC.K.superF C = some f) (gw : GoodWK K) (hp5 : goodRed5K R C.n f gw = true)
+    (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (s : WSuppK K W)
+    (hsF : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults) (hsep : SepRedK R σ₀ s f)
+    (D : Risch.GC.K.Divisor C) (hD : ⇑D = Risch.GC.K.wdivFun C s m) (N : ℕ)
+    (U : List (ℕ × ℕ)) (v : Fin U.length → ZMod R.p) (x y : 𝓀[𝕂])
+    (hx : ∀ k : Fin s.fins.length,
+      (redPolyσ σ₀ (CPolynomial.toPoly (s.fins[(k : ℕ)]).π)).eval x ≠ 0) :
+    ordK3 C.n (redPolyσ σ₀ (CPolynomial.toPoly f)) (cstK C.n (qBarK R (σ₀ := σ₀) s m N))
+        (.inl (x, y)) + (((N • redDivσ3 σ₀ C f D) (.inl (x, y)) : ℤ) : WithTop ℤ) ≤
+      ordK3 C.n (redPolyσ σ₀ (CPolynomial.toPoly f)) (Risch.AlgC.M1.bK C.n U v) (.inl (x, y)) := by
+  show ordK C.n _ _ (some (x, y)) + _ ≤ ordK C.n _ _ (some (x, y))
+  have hn : 0 < C.n := by have := two_le_n_of_superFK hf; omega
+  have hπm : ∀ k : Fin s.fins.length, (CPolynomial.toPoly (s.fins[(k : ℕ)]).π).Monic :=
+    fun k => (pi_monic_irrK C (by omega) s hsF _ (List.getElem_mem k.2)).1
+  rw [Finsupp.smul_apply, redDiv_off3 R hR C f hf gw hp5 B mc Bi mci s hsF m hsep D hD x y hx, smul_zero,
+    ordK_cstK_aff _ hn _ _ (qBarK_monic R hR s f hsep hπm m N).ne_zero, oqZ,
+    rootMult_qBarK_off R s m N x hx]
+  simp only [mul_zero, ite_self, Nat.cast_zero, Int.cast_zero, WithTop.coe_zero, add_zero]
+  exact ordK_aff_nonneg _ _ _ _ _
+
 end Fib
 
 end Risch.AlgC.M3
