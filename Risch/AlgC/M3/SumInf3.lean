@@ -9,7 +9,7 @@ import Risch.G5.Base.RedSpec
 
 For `b ≠ 0` on `yⁿ = F` over an algebraically closed `L` (`n ≠ 0` in `L`, `F ≠ 0`), the orders of
 `Σ bₖ yᵏ` at the `g = gcd(n, deg F)` points at infinity of K1's datum sum to `−deg N(b)`
-(`sum_ordInf`). With D-D1's affine count (`sum_ordK_fibOver`) this is `deg div(b) = 0` on `PtK3`.
+(`sum_ordInfDatum`). With D-D1's affine count (`sum_ordK_fibOver`) this is `deg div(b) = 0` on `PtK3`.
 
 The route (cyclic-specific): on one branch `(x, y) = (s^{−e}, Y)`, the `n` conjugate sheets `(x, ζⁱy)`
 multiply to `N(b)(x)`, of order `−e·deg N(b)` (`nrmK_eval₂_prod`). The sheet `(x, ζⁱy)` gives the order at
@@ -74,7 +74,7 @@ lemma coeff_C_mul (c : L) (z : LaurentSeries L) (k : ℤ) :
   rw [HahnSeries.C_mul_eq_smul, HahnSeries.coeff_smul, smul_eq_mul]
 
 /-- **`Σ_{u : R(u) = 0} ord_u(b) = −deg N(b)`** at the points at infinity of K1's datum. -/
-theorem sum_ordInf [IsAlgClosed L] [DecidableEq L] (n : ℕ) (hn : 2 ≤ n) (hnL : (n : L) ≠ 0) (F : L[X]) (hF0 : F ≠ 0)
+theorem sum_ordInfDatum [IsAlgClosed L] [DecidableEq L] (n : ℕ) (hn : 2 ≤ n) (hnL : (n : L) ≠ 0) (F : L[X]) (hF0 : F ≠ 0)
     (b : Fin n → L[X]) (hN : Risch.G5.nrmK n F b ≠ 0) :
     ∑ u ∈ (infDatumK1 n F).R.roots.toFinset, ordInfDatum (infDatumK1 n F) b u =
       ((-((Risch.G5.nrmK n F b).natDegree : ℤ) : ℤ) : WithTop ℤ) := by
@@ -200,7 +200,7 @@ theorem sum_ordInf [IsAlgClosed L] [DecidableEq L] (n : ℕ) (hn : 2 ≤ n) (hnL
     rw [mul_left_cancel₀ (by exact_mod_cast he0.ne') this]
 
 open Classical in
-/-- **`deg div(b) = 0` on `PtK3`**: D-D1's affine count (`sum_ordK_fibOver`) with `sum_ordInf`, over any
+/-- **`deg div(b) = 0` on `PtK3`**: D-D1's affine count (`sum_ordK_fibOver`) with `sum_ordInfDatum`, over any
 finite set of points containing the affine zeros of `N(b)` and the points at infinity. -/
 theorem sum_ordK3_zero [IsAlgClosed L] [DecidableEq L] (n : ℕ) (hn : 2 ≤ n) (hnL : (n : L) ≠ 0) (F : L[X])
     (hF0 : F ≠ 0) (b : Fin n → L[X]) (hN : Risch.G5.nrmK n F b ≠ 0) (T : Finset (PtK3 L))
@@ -255,7 +255,7 @@ theorem sum_ordK3_zero [IsAlgClosed L] [DecidableEq L] (n : ℕ) (hn : 2 ≤ n) 
       exact WithTop.coe_injective h1
     -- the part at infinity: `−deg N`
     have hIsum : ∑ P ∈ I, (if onCurveK3 n F P then (ordK3 n F b P).untopD 0 else 0) = -(N.natDegree : ℤ) := by
-      have hs := sum_ordInf n hn hnL F hF0 b hN
+      have hs := sum_ordInfDatum n hn hnL F hF0 b hN
       have hfin : ∀ u ∈ (infDatumK1 n F).R.roots.toFinset, ordInfDatum (infDatumK1 n F) b u ≠ ⊤ := by
         intro u hu htop
         have : ∑ u ∈ (infDatumK1 n F).R.roots.toFinset, ordInfDatum (infDatumK1 n F) b u = ⊤ :=

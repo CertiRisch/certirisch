@@ -8,7 +8,7 @@ import Risch.AlgC.M3.RedDeg3
 
 * **Linear equivalence subtracts on `PtK3`** (`linEqK3_sub`, milestone 2's `linEqK_sub`): orders are additive
   on `K[x, y]/(yⁿ − F)` at every point (`ordK3_mul`; at `.inr u` the branch satisfies `Yⁿ = F(X)`), finite where
-  the norm is nonzero (`ordK3_ne_top`; at infinity from `sum_ordInf`).
+  the norm is nonzero (`ordK3_ne_top`; at infinity from `sum_ordInfDatum`).
 * **Degrees** (milestone 2's `CompDeg` on `PtK3`): the pullback and the reduction have the same degree,
   principal divisors have degree `0` (from `degK3_liftDiv_nonnegσ`, no `gcd`), reduction keeps effectivity,
   an effective divisor of degree `0` is `0`, and the points over the places of `E ≥ 0` reducing to `d·Q̄`
@@ -72,7 +72,7 @@ lemma ordK3_ne_top (n : ℕ) (hn2 : 2 ≤ n) (hn : (n : L) ≠ 0) (F : L[X]) (hF
   rcases P with ⟨ξ, η⟩ | u
   · exact Risch.G5.ordK_ne_top_aff n hn F b hN ξ η hP
   · intro htop
-    have hs := sum_ordInf n hn2 hn F hF0 b hN
+    have hs := sum_ordInfDatum n hn2 hn F hF0 b hN
     have hmem : u ∈ (infDatumK1 n F).R.roots.toFinset :=
       Multiset.mem_toFinset.2 ((Polynomial.mem_roots (infR_ne_zero n (by omega) F)).2 hP)
     have : ∑ u ∈ (infDatumK1 n F).R.roots.toFinset, ordInfDatum (infDatumK1 n F) b u = ⊤ :=

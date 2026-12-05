@@ -219,7 +219,7 @@ theorem ordK3_inr_add_M [IsAlgClosed L] (n : ℕ) (hn : (n : L) ≠ 0) (F : L[X]
       Risch.G5.ordK (Nat.gcd n F.natDegree) F.reverse
         (pnC n (n / Nat.gcd n F.natDegree) (Nat.gcd n F.natDegree) (F.natDegree / Nat.gcd n F.natDegree) M F b)
         (some (0, u)) :=
-  ordInf_add_M n hn F hF0 (infDatumK1 n F) (infDatumK1_spec n F hn hF0) (infDatumK1_normal n F) rfl rfl rfl
+  ordInfDatum_add_M n hn F hF0 (infDatumK1 n F) (infDatumK1_spec n F hn hF0) (infDatumK1_normal n F) rfl rfl rfl
     u hu b M hM
 
 end K1Form

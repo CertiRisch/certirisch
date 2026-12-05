@@ -319,7 +319,7 @@ lemma orderTop_ofPS_ofENat (G : PowerSeries L) :
 
 /-- **Identity (1): the order at a point at infinity is the auxiliary curve's order at `(0, u)`, shifted by
 `M`.** For a datum meeting M3-S13 and M3-S13n with K1's discrete data (`a = e = n/g`, `b = d/g`). -/
-theorem ordInf_add_M [IsAlgClosed L] (n : ℕ) (hn : (n : L) ≠ 0) (F : L[X]) (hF0 : F ≠ 0) (D : InfDatum L)
+theorem ordInfDatum_add_M [IsAlgClosed L] (n : ℕ) (hn : (n : L) ≠ 0) (F : L[X]) (hF0 : F ≠ 0) (D : InfDatum L)
     (hS : D.Spec n F) (hN : D.Normal) (he : D.e = n / Nat.gcd n F.natDegree)
     (ha : D.a = n / Nat.gcd n F.natDegree) (hb : D.b = F.natDegree / Nat.gcd n F.natDegree)
     (u : L) (hu : D.R.IsRoot u) (b : Fin n → L[X]) (M : ℕ)
