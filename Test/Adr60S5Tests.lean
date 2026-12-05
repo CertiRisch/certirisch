@@ -74,7 +74,8 @@ def firstPrin (C : Curve) (s : WSupp) (mD : Mults) (K : ℕ) : Option ℕ :=
 #guard (List.range 6).all fun k => precP Cc sc ⟨[], [-2 * (k + 1 : ℤ), k + 1]⟩
 
 /-! ### `precP3` (M3-D27p) -/
--- (T8) `g = 1`: `precP3` agrees with `precP` on the fixtures
+-- (T8) `g = 1`: `precP3` agrees with `precP` on the fixtures (at the fibres' own precision); the sweep over
+-- precisions 0–12 at infinity is T8s (below, §11w)
 #guard [(sN 4, (⟨[[-3, -3]], [6]⟩ : Mults)), (sN 3, ⟨[[-3, -3]], [6]⟩), (sN 8, ⟨[[3, -3]], [0]⟩), (sN 2, ⟨[[3, 3]], [-6]⟩)].all
   fun sm => precP C3 sm.1 sm.2 == precP3 C3 sm.1 sm.2
 #guard (List.range 6).map (fun k => precP3 C₀ s0 ⟨[], [2 * (k + 1 : ℤ), -2 * (k + 1 : ℤ)]⟩) == [true, true, false, false, false, false]
@@ -168,5 +169,57 @@ def ssShort : Risch.GC.K.WSuppK ℚ (IrrCert × Option ZCert) :=
       if i = 0 then { w with ys := w.ys.take 2 } else w } }
 #guard (polysNF3 6 ssShort fs).all (Risch.GC.K.polyIntK (Rq 7)) && !checkNF3 (Rq 7) 6 ssShort fs &&
   !lenInf3 6 ssShort fs && checkNF3 (Rq 7) 6 ssK fs && lenInf3 6 ssK fs
+
+/-! ### `infReadK'` (§11w): the reading bound at infinity is floored at `E·(n − 1)` -/
+/-- The honest place witness at a lower precision `N'`: the same series, cut consistently (`ys`, `z0`, `M`). -/
+def short (w : PlaceW) (N' : ℕ) : PlaceW :=
+  if w.ys.length ≤ N' then w else
+  let S := w.ys ++ [w.z0]
+  { w with ys := S.take N', z0 := lget S N', M := w.M - (w.ys.length - N') }
+def cutS (s : WSupp) (k : ℕ) : WSupp := { s with inf := { s.inf with places := s.inf.places.map fun w => short w k } }
+def cut (C : Curve) (k : ℕ) : WSupp := cutS ⟨[], fibreInfOf3 C⟩ k
+/-- The unrepaired M3-D27p (`infReadK` without the floor), kept for the guards. -/
+def precP3o (C : Curve) (s : WSupp) (mD : Mults) : Bool :=
+  let d := ((superF C).getD 0).natDegree
+  let aexp := (s.fins.zip mD.fin).map fun fd => clearExp fd.1 fd.2
+  let dδ := (piPow (s.fins.map (·.π)) aexp).natDegree
+  let K := infReadK C.n d C.infExp dδ (minInf mD.inf)
+  precPFin s mD && (s.inf.places.zip mD.inf).all fun wm => decide ((wm.1.e : ℤ) * (K - dδ) + wm.2 < wm.1.ys.length)
+/-- The unrepaired M3-D35p. -/
+def precPK3o (C : Curve) (s : Risch.GC.K.WSuppK ℚ (IrrCert × Option ZCert)) (mD : Mults) : Bool :=
+  let d := ((Risch.GC.K.superF C).getD 0).natDegree
+  let aexp := (s.fins.zip mD.fin).map fun fd => Risch.AlgC.M2.clearExpK fd.1 fd.2
+  let dδ := (piPow (s.fins.map (·.π)) aexp).natDegree
+  let Kr := infReadK C.n d C.infExp dδ (minInf mD.inf)
+  ((s.fins.zip mD.fin).all fun fd => (fd.1.places.zip fd.2).all fun wd =>
+      decide (((Risch.AlgC.M2.clearExpK fd.1 fd.2 * wd.1.e : ℕ) : ℤ) + wd.2 < (wd.1.ys.length : ℤ) ∧
+        Risch.AlgC.M2.clearExpK fd.1 fd.2 * wd.1.e + wd.1.e ≤ wd.1.ys.length)) &&
+  (s.inf.places.zip mD.inf).all fun wm => decide ((wm.1.e : ℤ) * (Kr - dδ) + wm.2 < wm.1.ys.length)
+def kS (s : WSupp) : Risch.GC.K.WSuppK ℚ (IrrCert × Option ZCert) := Risch.GC.K.WSupp.toK s
+-- (T20) the counterexamples to the unrepaired checks: `D = 0` (principal) on honest witnesses at precision `N'`,
+-- `y² = x⁴ + 1` at `N' = 2`, `y² = x³ + 1` (`g = 1`) at `N' ∈ {2, 3, 4}`: the support checks, the unrepaired
+-- `precP3`/`precPK3` hold, and `prinOf3`/`prinOfK3` answer `none` (`ordInf` reads at `e·E·(n − 1)`); the repaired
+-- checks fail
+#guard [(C₀, 2, (⟨[], [0, 0]⟩ : Mults)), (C3, 2, ⟨[], [0]⟩), (C3, 3, ⟨[], [0]⟩), (C3, 4, ⟨[], [0]⟩)].all fun x =>
+  let s := cut x.1 x.2.1
+  checkSuppP3 x.1 s && precP3o x.1 s x.2.2 && !precP3 x.1 s x.2.2 && okP x.1 s x.2.2 == none &&
+    precPK3o x.1 (kS s) x.2.2 && !precPK3 x.1 (kS s) x.2.2 && !(prinOfK3 x.1 (kS s) x.2.2).isSome
+-- (T21) the repaired checks are tight on principal divisors: at every precision 0–11 at infinity, `checkSuppP3 ∧ precP3`
+-- holds iff `prinOf3` answers (self-check passed), and likewise `precPK3` and `prinOfK3` (run, not inferred)
+#guard [(C₀, (⟨[], [0, 0]⟩ : Mults)), (C₀, ⟨[], [2, -2]⟩), (C₀, ⟨[], [-2, 2]⟩), (C3, ⟨[], [0]⟩), (Cc, ⟨[], [0, 0]⟩),
+    (Cc, ⟨[], [-2, 1]⟩), (Cc, ⟨[], [-4, 2]⟩)].all fun x => (List.range 12).all fun k => let s := cut x.1 k
+  (checkSuppP3 x.1 s && precP3 x.1 s x.2) == (okP x.1 s x.2 == some true)
+#guard [(C₀, (⟨[], [0, 0]⟩ : Mults)), (C₀, ⟨[], [2, -2]⟩), (C3, ⟨[], [0]⟩), (Cc, ⟨[], [-2, 1]⟩)].all fun x =>
+  (List.range 12).all fun k => let s := cut x.1 k
+  (checkSuppP3 x.1 s && precPK3 x.1 (kS s) x.2) == (prinOfK3 x.1 (kS s) x.2).isSome
+-- (T8s) `g = 1`, the fixtures at precisions 0–12 at infinity: `precP ⇒ precP3`, and every principal fixture whose
+-- support checks and `precP3` holds is found. `precP3` is strictly weaker than `precP` on `3P₊ − 3P₋` (`sN 8`) at
+-- precisions 1–4 (it reads at `e·(K − deg δ) = 0`, `precP` bounds `e·E·(n − 1) = 4`), and is found at 2–4
+#guard (List.range 13).all fun k =>
+  [(sN 4, (⟨[[-3, -3]], [6]⟩ : Mults)), (sN 3, ⟨[[-3, -3]], [6]⟩), (sN 8, ⟨[[3, -3]], [0]⟩),
+    (sN 2, ⟨[[3, 3]], [-6]⟩), (⟨[], fibreInfOf3 C3⟩, ⟨[], [0]⟩)].all fun x => let s := cutS x.1 k
+    (!precP C3 s x.2 || precP3 C3 s x.2) && (!(checkSuppP3 C3 s && precP3 C3 s x.2) || okP C3 s x.2 == some true)
+#guard [2, 3, 4].all fun k => let s := cutS (sN 8) k
+  checkSuppP3 C3 s && !precP C3 s ⟨[[3, -3]], [0]⟩ && precP3 C3 s ⟨[[3, -3]], [0]⟩ && okP C3 s ⟨[[3, -3]], [0]⟩ == some true
 
 end Risch.AlgC.M3.T60S5

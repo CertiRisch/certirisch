@@ -106,13 +106,18 @@ def infReadK (n d E dδ : ℕ) (mn : ℤ) : ℤ :=
     let b := (((n * dδ : ℕ) : ℤ) - g * mn - d * i) / n
     if b < 0 then a else max a (b + E * i)) 0
 
+/-- **`infReadK'` (§11w, signed off 2026-12-05).** `ordInf`'s `infCoords` counts `E·i` for every coordinate,
+zero ones included, and the columns `j ≥ 1` give `E·(n − 1)`, so `K ≥ E·(n − 1)` whatever `u` is; `infReadK`
+counts only the columns with unknowns. The reading bound is floored there. -/
+def infReadK' (n d E dδ : ℕ) (mn : ℤ) : ℤ := max (infReadK n d E dδ mn) ((E * (n - 1) : ℕ) : ℤ)
+
 /-- **M3-D27p (S5). The precision hypothesis for `checkPrinP3` on K1:** `precP`'s finite part, and at
 every place at infinity `e·(K − deg δ) + m_w < N′`. -/
 def precP3 (C : Curve) (s : WSupp) (mD : Mults) : Bool :=
   let d := ((superF C).getD 0).natDegree
   let aexp := (s.fins.zip mD.fin).map fun fd => clearExp fd.1 fd.2
   let dδ := (piPow (s.fins.map (·.π)) aexp).natDegree
-  let K := infReadK C.n d C.infExp dδ (minInf mD.inf)
+  let K := infReadK' C.n d C.infExp dδ (minInf mD.inf)
   precPFin s mD && (s.inf.places.zip mD.inf).all fun wm =>
     decide ((wm.1.e : ℤ) * (K - dδ) + wm.2 < wm.1.ys.length)
 
@@ -122,7 +127,7 @@ def precPK3 {K : Type} [Field K] [DecidableEq K] {W : Type} (C : Curve K) (s : R
   let d := ((Risch.GC.K.superF C).getD 0).natDegree
   let aexp := (s.fins.zip mD.fin).map fun fd => M2.clearExpK fd.1 fd.2
   let dδ := (piPow (s.fins.map (·.π)) aexp).natDegree
-  let Kr := infReadK C.n d C.infExp dδ (minInf mD.inf)
+  let Kr := infReadK' C.n d C.infExp dδ (minInf mD.inf)
   ((s.fins.zip mD.fin).all fun fd =>
     (fd.1.places.zip fd.2).all fun wd =>
       decide (((M2.clearExpK fd.1 fd.2 * wd.1.e : ℕ) : ℤ) + wd.2 < (wd.1.ys.length : ℤ) ∧
