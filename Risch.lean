@@ -1427,6 +1427,7 @@ import Risch.AlgC.M3.InfRed3
 import Risch.AlgC.M3.InfMatchRed3
 import Risch.AlgC.M3.OrdAux3
 import Risch.AlgC.M3.OrdInf3
+import Risch.AlgC.M3.OrdSound3
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
