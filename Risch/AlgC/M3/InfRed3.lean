@@ -63,6 +63,56 @@ lemma oEv_thetaBar (e r' : ℕ) (pw : PlaceWK K W) (hμm : (CPolynomial.toPoly p
       (by rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) hc1),
     Risch.JacK.rd_pow hy1, Risch.JacK.rd_pow hc1]
 
+/-- **The infinity polynomial over `𝕂`**: `G = Xᵍ − C(σ lc f)` is monic, integral, with integral roots; its reduction is
+`Ȳᵍ − lc̄`, and reduction is injective on its roots (`infR_red_separable`). -/
+lemma infG_facts {n : ℕ} {f : Poly K} {gw : GoodWK K} (hp5 : goodRed5K R n f gw = true) (hg : 1 ≤ Nat.gcd n f.natDegree) :
+    let G : 𝕂[X] := X ^ Nat.gcd n f.natDegree - C (embσ σ₀ (f.coeff f.natDegree))
+    G.Monic ∧ Risch.JacK.IntPoly G ∧ (∀ u ∈ G.roots, ‖u‖ ≤ 1) ∧
+      Risch.JacK.redP G = X ^ Nat.gcd n f.natDegree - C (redPolyσ σ₀ (CPolynomial.toPoly f)).leadingCoeff ∧
+      ∀ u ∈ G.roots, ∀ u' ∈ G.roots, Risch.JacK.rd u = Risch.JacK.rd u' → u = u' := by
+  intro G
+  obtain ⟨-, -, -, -, hlc, -⟩ := goodRed5_unpackK R hp5
+  have hc1 : ‖embσ σ₀ (f.coeff f.natDegree)‖ = 1 := norm_eq_one_of_pUnitσ R hR _ hlc
+  have hGm : G.Monic := monic_X_pow_sub_C _ (by omega)
+  have hGi : Risch.JacK.IntPoly G := by
+    intro k
+    simp only [G, coeff_sub, coeff_X_pow, coeff_C]
+    by_cases h1 : k = Nat.gcd n f.natDegree
+    · subst h1; rw [if_pos rfl, if_neg (by omega), sub_zero, norm_one]
+    · rw [if_neg h1]
+      split_ifs
+      · rw [zero_sub, norm_neg, hc1]
+      · simp
+  have hGr : ∀ u ∈ G.roots, ‖u‖ ≤ 1 := by
+    intro u hu
+    rw [mem_roots hGm.ne_zero, IsRoot, eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero] at hu
+    have h := congrArg norm hu
+    rw [norm_pow, hc1] at h
+    exact le_of_eq ((pow_eq_one_iff_of_nonneg (norm_nonneg _) (by omega)).1 h)
+  have hred : Risch.JacK.redP G = X ^ Nat.gcd n f.natDegree - C (redPolyσ σ₀ (CPolynomial.toPoly f)).leadingCoeff := by
+    obtain ⟨-, -, -, -, hlc, -⟩ := goodRed5_unpackK R hp5
+    have hlc' : pUnitK R ((CPolynomial.toPoly f).coeff (CPolynomial.toPoly f).natDegree) = true := by
+      rw [← CPolynomial.natDegree_toPoly, ← CPolynomial.coeff_toPoly]; exact hlc
+    have hlcr : (redPolyσ σ₀ (CPolynomial.toPoly f)).leadingCoeff = Risch.JacK.rd (embσ σ₀ (f.coeff f.natDegree)) := by
+      rw [leadingCoeff, natDegree_redPoly_eqσ R hR _ hlc', redPolyσ, Risch.JacK.coeff_redP, toKKσ, coeff_map,
+        ← CPolynomial.natDegree_toPoly, CPolynomial.coeff_toPoly]
+    ext k
+    rw [Risch.JacK.coeff_redP, hlcr]
+    simp only [G, coeff_sub, coeff_X_pow, coeff_C]
+    by_cases hk : k = Nat.gcd n f.natDegree
+    · subst hk
+      rw [if_pos rfl, if_neg (by omega), sub_zero, if_pos rfl, if_neg (by omega), sub_zero]
+      exact Risch.JacK.rd_one
+    · rw [if_neg hk, if_neg hk, zero_sub, zero_sub]
+      split_ifs
+      · exact Risch.JacK.rd_neg hc1.le
+      · exact Risch.G5.K.rd_zeroK.trans neg_zero.symm |>.trans (by simp)
+  refine ⟨hGm, hGi, hGr, hred, ?_⟩
+  have hnd : (G.roots.map Risch.JacK.rd).Nodup := by
+    rw [← Risch.AlgC.M1.roots_redP G hGm hGi hGr, hred]
+    exact infR_red_nodup R hR hp5
+  exact fun u hu u' hu' h => Multiset.inj_on_of_nodup_map hnd u hu u' hu' h
+
 end
 
 end Risch.AlgC.M3
