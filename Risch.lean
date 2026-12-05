@@ -1413,6 +1413,7 @@ import Risch.AlgC.M3.TorTexts3
 import Risch.AlgC.M3.InfCond3
 import Risch.AlgC.M3.PrinOfInf3
 import Risch.AlgC.M3.OrdRedK3
+import Risch.AlgC.M3.PiecesConv3
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
