@@ -349,3 +349,20 @@ theorem ordRedK_sound3_false : ¬ Risch.AlgC.M2.T60CE_OrdRedKSound3Stmt := refut
 theorem ordRedK_sound3_false_13 : ¬ Risch.AlgC.M2.T60CE_OrdRedKSound3Stmt := refute 13 (by norm_num) hp13 hN13
 
 end T60CE
+
+/-! ## §11m: the single-place sweep's other findings, as guards
+
+`div(y − x²) = 2∞₊ − 2∞₋` on `y² = x⁴ + 1`, since `(y − x²)(y + x²) = 1`. So `±2(∞₊ − ∞₋)` is principal, yet
+`prinOf3` (M3-D27) and `prinOfK` both answer `none` for it: their unknowns are bounded by `degBnd … dinf`
+with `dinf = mD.inf.getD 0 0`, and they have no conditions at infinity. So the completeness halves of
+`prinOf_spec3` and `prinOfK_spec3` are false at `g ≥ 2`. Positive control: the zero divisor is found. -/
+
+namespace T60CE
+def s0 : WSupp := ⟨[], fibreInfOf3 C₀⟩
+#guard checkSuppP3 C₀ s0 && precP C₀ s0 ⟨[], [2, -2]⟩ && precP C₀ s0 ⟨[], [-2, 2]⟩
+#guard (prinOf3 C₀ s0 ⟨[], [2, -2]⟩).isNone && (prinOf3 C₀ s0 ⟨[], [-2, 2]⟩).isNone
+#guard (prinOfK C₀ s ⟨[], [2, -2]⟩).isNone && (prinOfK C₀ s ⟨[], [-2, 2]⟩).isNone
+#guard (prinOf3 C₀ s0 ⟨[], [0, 0]⟩).isSome && (prinOfK C₀ s ⟨[], [0, 0]⟩).isSome
+-- the non-principal `±(∞₂ − ∞₁)`: `prinOf3` answers `none` (the soundness half is not refuted here)
+#guard (prinOf3 C₀ s0 ⟨[], [-1, 1]⟩).isNone && (prinOf3 C₀ s0 ⟨[], [1, -1]⟩).isNone
+end T60CE
