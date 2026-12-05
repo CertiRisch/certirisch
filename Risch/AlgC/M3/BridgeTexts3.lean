@@ -74,8 +74,8 @@ theorem ordK_bridge_infσ3 {p : ℕ} [Fact p.Prime] (σ : K →+* PadicAlgCl p) 
     rw [map_mul, map_pow, branchEmb_y, ← IsScalarTower.algebraMap_apply, branchEmb_poly, toKKσ,
       Polynomial.eval₂_map]
   have hΦ0 : branchEmb hf σ X' Y' hX hY z ≠ 0 := (_root_.map_ne_zero _).2 hz0
-  show Risch.AlgC.M3.ordInf (infDatumK1 C.n F) (fun k => toKKσ σ (b k)) u0 = _
-  rw [Risch.AlgC.M3.ordInf, ← hΦz, ← HahnSeries.order_eq_orderTop_of_ne_zero hΦ0, hbr]
+  show Risch.AlgC.M3.ordInfDatum (infDatumK1 C.n F) (fun k => toKKσ σ (b k)) u0 = _
+  rw [Risch.AlgC.M3.ordInfDatum, ← hΦz, ← HahnSeries.order_eq_orderTop_of_ne_zero hΦ0, hbr]
 end Risch.G5.K
 end
 

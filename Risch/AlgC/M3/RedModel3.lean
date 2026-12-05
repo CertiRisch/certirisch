@@ -6,7 +6,7 @@ import Risch.AlgC.M2.RB.Run2Total
 
 ADR 0038D's D-D1–D-D3 with `gcd(n, deg F)` points at infinity. The affine part is D-D1–D-D3's. At infinity
 the definitions read the infinity datum at a single point, `infDatumK1` (§11b, option (B)): `onCurveK3`,
-`ordK3` (`ordInf`), `OverPl3`/`OverPlσ3` (`z0F`/`z0FK` through `zExpK1`) and `redPt3`. Every
+`ordK3` (`ordInfDatum`), `OverPl3`/`OverPlσ3` (`z0F`/`z0FK` through `zExpK1`) and `redPt3`. Every
 infinity-side proof reads M3-S13 (`InfDatum.Spec`) only, through M3-S13K1.
 -/
 
@@ -28,13 +28,13 @@ def onCurveK3 {K : Type*} [Field K] (n : ℕ) (F : K[X]) : PtK3 K → Prop
   | .inr u => (infDatumK1 n F).R.IsRoot u
 
 /-- **M3-D28 (D-D1′'s `ordK`; v4, §11b (B)).** Affine points: D-D1's `ordK`. At `.inr u`: the order of
-`Σ bₖ(x)·yᵏ` along the infinity datum's branch at `u` (`ordInf`); every infinity-side proof reads it
+`Σ bₖ(x)·yᵏ` along the infinity datum's branch at `u` (`ordInfDatum`); every infinity-side proof reads it
 through M3-S13 (`InfDatum.Spec`), never through `infDatumK1`'s body. Where the branch does not exist (no
 `n`-th root of `lc F` in `K`, re-review H-1) the producer's fallback branch is `(X, 0)` and the order is
 not the place's: M3-S13K1 asks for an algebraically closed `K`. -/
 noncomputable def ordK3 {K : Type*} [Field K] (n : ℕ) (F : K[X]) (b : Fin n → K[X]) : PtK3 K → WithTop ℤ
   | .inl (ξ, η) => ordK n F b (some (ξ, η))
-  | .inr u => ordInf (infDatumK1 n F) b u
+  | .inr u => ordInfDatum (infDatumK1 n F) b u
 
 /-- **M3-D29 (D-E1′'s `PrinK`, `LinEqK` on `PtK3`).** -/
 def PrinK3 {K : Type*} [Field K] (n : ℕ) (F : K[X]) (D : PtK3 K →₀ ℤ) (b : Fin n → K[X]) (q : K[X]) : Prop :=

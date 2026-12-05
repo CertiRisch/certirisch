@@ -87,8 +87,8 @@ theorem ordK3_bridge_inf_gen (σ : K →+* Ck) {f : Poly K} (hf : Risch.GC.K.sup
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [map_mul, map_pow, branchEmb_y, ← IsScalarTower.algebraMap_apply, branchEmb_poly, Polynomial.eval₂_map]
   have hΦ0 : branchEmb hf σ X' Y' hX hY z ≠ 0 := (_root_.map_ne_zero _).2 hz0
-  show ordInf (infDatumK1 C.n F) (fun k => (b k).map σ) u0 = _
-  rw [ordInf, ← hΦz, ← HahnSeries.order_eq_orderTop_of_ne_zero hΦ0, hbr]
+  show ordInfDatum (infDatumK1 C.n F) (fun k => (b k).map σ) u0 = _
+  rw [ordInfDatum, ← hΦz, ← HahnSeries.order_eq_orderTop_of_ne_zero hΦ0, hbr]
 
 end Gen
 

@@ -319,14 +319,14 @@ lemma orderTop_ofPS_ofENat (G : PowerSeries L) :
 
 /-- **Identity (1): the order at a point at infinity is the auxiliary curve's order at `(0, u)`, shifted by
 `M`.** For a datum meeting M3-S13 and M3-S13n with K1's discrete data (`a = e = n/g`, `b = d/g`). -/
-theorem ordInf_add_M [IsAlgClosed L] (n : ℕ) (hn : (n : L) ≠ 0) (F : L[X]) (hF0 : F ≠ 0) (D : InfDatum L)
+theorem ordInfDatum_add_M [IsAlgClosed L] (n : ℕ) (hn : (n : L) ≠ 0) (F : L[X]) (hF0 : F ≠ 0) (D : InfDatum L)
     (hS : D.Spec n F) (hN : D.Normal) (he : D.e = n / Nat.gcd n F.natDegree)
     (ha : D.a = n / Nat.gcd n F.natDegree) (hb : D.b = F.natDegree / Nat.gcd n F.natDegree)
     (u : L) (hu : D.R.IsRoot u) (b : Fin n → L[X]) (M : ℕ)
     (hM : ∀ m : Fin (Nat.gcd n F.natDegree),
       ((pnRem n (n / Nat.gcd n F.natDegree) (Nat.gcd n F.natDegree) F b).coeff m).natDegree +
         F.natDegree / Nat.gcd n F.natDegree * m ≤ M) :
-    ordInf D b u + ((M : ℤ) : WithTop ℤ) =
+    ordInfDatum D b u + ((M : ℤ) : WithTop ℤ) =
       Risch.G5.ordK (Nat.gcd n F.natDegree) F.reverse
         (pnC n (n / Nat.gcd n F.natDegree) (Nat.gcd n F.natDegree) (F.natDegree / Nat.gcd n F.natDegree) M F b)
         (some (0, u)) := by
@@ -395,7 +395,7 @@ theorem ordInf_add_M [IsAlgClosed L] (n : ℕ) (hn : (n : L) ≠ 0) (F : L[X]) (
     simp [Risch.G5.shiftK, hWdef]
   rw [hK]
   have hbr : D.br u = (X, Y) := Prod.ext hX rfl
-  rw [ordInf, hbr]
+  rw [ordInfDatum, hbr]
   generalize hA : (HahnSeries.ofPowerSeries ℤ L G).orderTop = A at hord ⊢
   generalize hB : (evalBr b (X, Y)).orderTop = B at hord ⊢
   have he' : (0 : ℤ) < e := by exact_mod_cast he0
