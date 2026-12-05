@@ -208,9 +208,11 @@ theorem exists_cleared3 (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (hc : PowC
     (hE : ⇑E = Risch.GC.K.wdivFun C s mD) (ha : Risch.GC.K.PrincipalRel C E 0 a) (mn : ℤ)
     (hmn : ∀ x ∈ mD.inf, mn ≤ x) :
     ∃ u0 : List (Poly K), Risch.GC.K.vecL (powBK C.n) C u0 = ιA (tp (piPow (s.fins.map (·.π)) (aexpOfK s mD))) * a ∧
-      ∀ k < C.n, tp (lget u0 k) ≠ 0 → ((tp (lget u0 k)).natDegree : ℤ) ≤
+      (∀ k < C.n, tp (lget u0 k) ≠ 0 → ((tp (lget u0 k)).natDegree : ℤ) ≤
         M1.degBnd C.n ((Risch.GC.K.superF C).getD 0).natDegree
-          (piPow (s.fins.map (·.π)) (aexpOfK s mD)).natDegree (Nat.gcd C.n ((Risch.GC.K.superF C).getD 0).natDegree * mn) k := by
+          (piPow (s.fins.map (·.π)) (aexpOfK s mD)).natDegree (Nat.gcd C.n ((Risch.GC.K.superF C).getD 0).natDegree * mn) k) ∧
+      0 ≤ (((C.n / Nat.gcd C.n ((Risch.GC.K.superF C).getD 0).natDegree *
+        (piPow (s.fins.map (·.π)) (aexpOfK s mD)).natDegree : ℕ) : ℤ) - mn) := by
   classical
   obtain ⟨f, hf, hd2, -, -⟩ := hc.ex
   set δ := piPow (s.fins.map (·.π)) (aexpOfK s mD) with hδdef
@@ -262,8 +264,8 @@ theorem exists_cleared3 (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (hc : PowC
     simp only [CPolynomial.natDegree_toPoly] at hmi ⊢
     omega
   have hd1 : 1 ≤ f.natDegree := by omega
-  obtain ⟨-, hb⟩ := inf_wdeg_int3 hf hd1 u0 (by rw [hu0]; exact hz00) _ hval
-  refine ⟨u0, hu0, fun k hk h0 => ?_⟩
+  obtain ⟨hc0, hb⟩ := inf_wdeg_int3 hf hd1 u0 (by rw [hu0]; exact hz00) _ hval
+  refine ⟨u0, hu0, fun k hk h0 => ?_, by rw [hf, Option.getD_some]; push_cast; push_cast at hc0; exact hc0⟩
   have h0' : lget u0 k ≠ 0 := fun h => h0 (by rw [h, CPolynomial.toPoly_zero])
   have hk' := hb k hk h0'
   have hg : (Nat.gcd C.n f.natDegree : ℤ) * ((C.n / Nat.gcd C.n f.natDegree : ℕ) : ℤ) = C.n := by

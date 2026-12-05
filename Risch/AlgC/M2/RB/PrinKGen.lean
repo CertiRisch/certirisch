@@ -55,7 +55,7 @@ local notation "ιA" => algebraMap (Polynomial K) (FF C)
 lemma mulVec_prinMatK (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (hc : PowCtx C)
     (mD : Mults) (hp : precPK C s mD = true) (us : List (ℕ × ℕ)) (v : Fin us.length → K) (r) :
     (prinMatK C s mD us *ᵥ v) r = (condAllK C s mD (combUK C.n us (extVK v))).getD r 0 := by
-  obtain ⟨hL1, hL⟩ := linL_condAllK hs hc.hmax mD hp us
+  obtain ⟨hL1, hL⟩ := linL_condAllK hs hc.hmax mD (precPKFin_of hp) us
   rw [hL]
   simp only [Matrix.mulVec, dotProduct, prinMatK]
   rw [← Fin.sum_univ_eq_sum_range (fun c => extVK v c * _)]
@@ -92,7 +92,7 @@ theorem prinOfK_kernel_ne (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (hc : Po
   · funext r
     rw [mulVec_prinMatK hs hc mD hp, Pi.zero_apply,
       combUK_congr C.n us _ x0 fun c hc => by simp [extVK, hc]]
-    refine (condAllK_zero_iff hs hc.hmax mD hm hp _).2 (fun k hk i hi v hv => ?_) r
+    refine (condAllK_zero_iff hs hc.hmax mD hm (precPKFin_of hp) _).2 (fun k hk i hi v hv => ?_) r
     rw [hvec, hz0]
     have h1 := val_piPow_listedK hs k hk i hi (aexpOfK s mD) hlenA v hv
     have h2 := val_a_eqK mD E a hE ha (.inl v)
@@ -174,7 +174,7 @@ lemma condAllK_zero_of_ker (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (hc : P
     (hp : precPK C s mD = true) (us : List (ℕ × ℕ)) (v : Fin us.length → K)
     (hv : prinMatK C s mD us *ᵥ v = 0) (r : ℕ) :
     (condAllK C s mD (combUK C.n us (extVK v))).getD r 0 = 0 := by
-  obtain ⟨hL1, -⟩ := linL_condAllK hs hc.hmax mD hp us
+  obtain ⟨hL1, -⟩ := linL_condAllK hs hc.hmax mD (precPKFin_of hp) us
   by_cases hr : r < (condAllK C s mD ((List.range C.n).map fun _ => 0)).length
   · have := congrFun hv ⟨r, hr⟩
     rwa [mulVec_prinMatK hs hc mD hp] at this
@@ -202,7 +202,7 @@ theorem prinOfK_gen (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (hc : PowCtx C
   have hlenA := aexpOfK_length hm
   have hδ : tp δ ≠ 0 := Risch.GC.K.toPoly_piPow_ne_zero hs.fin s.fins hs.fibs _
   have hδA : ιA (tp δ) ≠ 0 := fun h => hδ (Risch.GC.K.algebraMap_injective C (h.trans (map_zero _).symm))
-  have hvals := (condAllK_zero_iff hs hc.hmax mD hm hp u).1 (condAllK_zero_of_ker hs hc mD hp us v hv)
+  have hvals := (condAllK_zero_iff hs hc.hmax mD hm (precPKFin_of hp) u).1 (condAllK_zero_of_ker hs hc mD hp us v hv)
   have hune : Risch.GC.K.vecL (powBK C.n) C u ≠ 0 := by
     obtain ⟨c, hc'⟩ := Function.ne_iff.1 hv0
     have hx := coeff_combUK_getElem (n := C.n) (extVK v) c.1 c.2
