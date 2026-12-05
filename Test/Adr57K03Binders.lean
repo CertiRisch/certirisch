@@ -373,6 +373,32 @@ import Risch.AlgC.M3.ThetaEq3
 import Risch.AlgC.M3.TorK3a
 import Risch.AlgC.M3.TorK3b
 import Risch.AlgC.M3.TorTexts3
+import Risch.AlgC.M3.AuxBranch3
+import Risch.AlgC.M3.InfCondSpec3
+import Risch.AlgC.M3.InfMatch3
+import Risch.AlgC.M3.InfMatchRed3
+import Risch.AlgC.M3.InfRed3
+import Risch.AlgC.M3.InfRows3
+import Risch.AlgC.M3.InfSep3
+import Risch.AlgC.M3.LenInf3
+import Risch.AlgC.M3.OrdAux3
+import Risch.AlgC.M3.OrdFib3
+import Risch.AlgC.M3.OrdGeo3
+import Risch.AlgC.M3.OrdInf3
+import Risch.AlgC.M3.OrdInfExact3
+import Risch.AlgC.M3.OrdSound3
+import Risch.AlgC.M3.OrdTexts3
+import Risch.AlgC.M3.OrdVal3
+import Risch.AlgC.M3.PiecesConv3
+import Risch.AlgC.M3.PrinCleared3
+import Risch.AlgC.M3.PrinGe3
+import Risch.AlgC.M3.PrinHlen3
+import Risch.AlgC.M3.PrinInf3
+import Risch.AlgC.M3.PrinK3Aux
+import Risch.AlgC.M3.PrinKGen3
+import Risch.AlgC.M3.PrinKMat3
+import Risch.AlgC.M3.PrinKSpec3
+import Risch.AlgC.M3.PrinKTexts3
 -- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
 -- declarations (the reuse list below); not `import Risch`.
 
@@ -437,6 +463,46 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
+  -- ADR 0060 S5a (2026-12-05): σ = the milestone 2 counterpart's class (ordRedK_sound, redDiv_at_redK, hge_*K,
+  -- redDiv_offK, overPl_atMostOneσ, single_ramK, e_eq_one_unramK, sum_deg_mu_eq_cardK, polyIntK_of_boundNF,
+  -- overInf_iff_qW) or kind 1 through redDivσ3 (inf_red_match); E = through an expansion; G = generic in the map
+  -- or a realization's (σ₀ with `R.Realizes σ₀`)
+  (`Risch.AlgC.M2.ordRedK_sound3, "σ"),
+  (`Risch.AlgC.M3.ordRedK_sound3_core, "σ"),
+  (`Risch.AlgC.M3.redDiv_at_red3, "σ"),
+  (`Risch.AlgC.M3.hge_fib3, "σ"),
+  (`Risch.AlgC.M3.hge_inf3, "σ"),
+  (`Risch.AlgC.M3.hge_off3, "σ"),
+  (`Risch.AlgC.M3.redDiv_off3, "σ"),
+  (`Risch.AlgC.M3.overPl_atMostOne_inlσ, "σ"),
+  (`Risch.AlgC.M3.single_ram3, "σ"),
+  (`Risch.AlgC.M3.e_eq_one_unram3, "σ"),
+  (`Risch.AlgC.M3.sum_deg_mu_eq_card3, "σ"),
+  (`Risch.AlgC.M3.polyIntK_of_boundNF3, "σ"),
+  (`Risch.AlgC.M3.overInf_iff_theta, "σ"),
+  (`Risch.AlgC.M3.inf_red_match, "σ"),
+  (`Risch.AlgC.M3.hint_of_val, "E"),
+  (`Risch.AlgC.M3.resW_z0, "E"),
+  (`Risch.AlgC.M3.wi_e_eq, "E"),
+  (`Risch.AlgC.M3.infG_facts, "G"),
+  (`Risch.AlgC.M3.oEv_thetaBar, "G"),
+  (`Risch.AlgC.M3.infR_red_separable, "G"),
+  (`Risch.AlgC.M3.infR_red_nodup, "G"),
+  (`Risch.AlgC.M3.redPoly_leadingCoeff_ne_zero, "G"),
+  (`Risch.AlgC.M3.auxBranch_spec, "G"),
+  (`Risch.AlgC.M3.coeff_kSer, "G"),
+  (`Risch.AlgC.M3.coeff_zero_eval₂, "G"),
+  (`Risch.AlgC.M3.evK_C, "G"),
+  (`Risch.AlgC.M3.evK_apply, "G"),
+  (`Risch.AlgC.M3.ev_eq_zero_iff_root, "G"),
+  (`Risch.AlgC.M3.kInv_spec, "G"),
+  (`Risch.AlgC.M3.kMul_spec, "G"),
+  (`Risch.AlgC.M3.kPow_spec, "G"),
+  (`Risch.AlgC.M3.map_combUK, "G"),
+  (`Risch.AlgC.M3.reverse_map_inj, "G"),
+  (`Risch.AlgC.M3.rows_iff_ordK3, "G"),
+  (`Risch.AlgC.M3.serInf_spec, "G"),
+  (`Risch.AlgC.M3.φ_modByMonicK, "G"),
   -- ADR 0060 S4 (Risch/AlgC/M3/; PROPOSED, for the lead's sign-off with the gate). A row takes its milestone 2
   -- counterpart's class where one exists (`…3`, `…3_core`, `…_d1` of a listed theorem); otherwise: G (generic in the map,
   -- or a realization's/ℚ's Algebra instance: the S4d transports, the Laurent and polynomial map lemmas, holo*), σ (kind 1:
