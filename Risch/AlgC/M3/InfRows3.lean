@@ -211,4 +211,56 @@ theorem pieces_ge_of_rows (n e g β M c r : ℕ) (heg : e * g = n) (he : 0 < e) 
   rw [hb] at h
   exact h
 
+/-- **The rows at a place at infinity bound the order at the reduced point** (cyclic-specific): if every piece's
+masked rows vanish on `v` and `ū = θ̄(t)` for a root `t` of `μ̄`, then `ord_{.inr ū} b̄ ≥ c − M`
+(`pieces_ge_of_rows`, then `ordK3_inr_ge_of_pieces`). -/
+theorem ordInf_ge_of_rows (n M c : ℕ) (hn2 : 2 ≤ n) (hnL : ((n : ℕ) : L) ≠ 0) (F : PF p) (U : List (ℕ × ℕ))
+    (hU : ∀ kl ∈ U, kl.1 < n ∧ (n / Nat.gcd n F.natDegree) * kl.2 + (F.natDegree / Nat.gcd n F.natDegree) * kl.1 ≤ M)
+    (v : Fin U.length → ZMod p) (wa : PlaceW) (hwα : oRedP p wa.α = 0)
+    (hμ : (CPolynomial.toPoly (oRedP p wa.μ)).Monic)
+    (hrows : ∀ r < n / Nat.gcd n F.natDegree, ∀ ρ ∈ rowsUnram p (Nat.gcd n F.natDegree) (revPF p F) wa
+      (costK (n / Nat.gcd n F.natDegree) (F.natDegree / Nat.gcd n F.natDegree) M c r)
+      (auxU (n / Nat.gcd n F.natDegree) (F.natDegree / Nat.gcd n F.natDegree) M r U),
+      ∑ j : Fin U.length, ρ.getD j.1 0 * maskV (n / Nat.gcd n F.natDegree) r U v j = 0)
+    (hF0 : F ≠ 0)
+    (hθg : ∀ t : L, oEv t (oRedP p wa.μ) = 0 → oEv t (oRedP p (lget wa.ys 0)) ^ Nat.gcd n F.natDegree =
+      ((CPolynomial.toPoly F).map (algebraMap (ZMod p) L)).leadingCoeff)
+    (t : L) (ht : oEv t (oRedP p wa.μ) = 0) :
+    ((((c : ℤ) - M) : ℤ) : WithTop ℤ) ≤ ordK3 n ((CPolynomial.toPoly F).map (algebraMap (ZMod p) L))
+      (fun k => (bVec n U v k).map (algebraMap (ZMod p) L)) (.inr (oEv t (oRedP p (lget wa.ys 0)))) := by
+  have hinj : Function.Injective (algebraMap (ZMod p) L) := (algebraMap (ZMod p) L).injective
+  set Fm := (CPolynomial.toPoly F).map (algebraMap (ZMod p) L) with hFm
+  have hdeg : Fm.natDegree = F.natDegree := by
+    rw [hFm, natDegree_map_eq_of_injective hinj, ← CPolynomial.natDegree_toPoly]
+  rw [← hdeg] at hU hrows hθg
+  have hFt0 : CPolynomial.toPoly F ≠ 0 := by
+    intro h; apply hF0
+    exact CPolynomial.toPolyLinearEquiv.injective (by rw [CPolynomial.toPolyLinearEquiv_apply, h]; rfl)
+  have hFm0 : Fm ≠ 0 := (Polynomial.map_ne_zero_iff hinj).2 hFt0
+  have hlc : Fm.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hFm0
+  have hn0 : 0 < n := by omega
+  have heg : (n / Nat.gcd n Fm.natDegree) * Nat.gcd n Fm.natDegree = n := Nat.div_mul_cancel (Nat.gcd_dvd_left _ _)
+  have he0 : 0 < n / Nat.gcd n Fm.natDegree := Nat.pos_of_ne_zero fun h => by rw [h, zero_mul] at heg; omega
+  have hgL : ((Nat.gcd n Fm.natDegree : ℕ) : L) ≠ 0 := by
+    intro h0; apply hnL
+    rw [← heg, Nat.cast_mul, h0, mul_zero]
+  have hroot : (infDatumK1 n Fm).R.IsRoot (oEv t (oRedP p (lget wa.ys 0))) := by
+    show (X ^ Nat.gcd n Fm.natDegree - C Fm.leadingCoeff).IsRoot _
+    rw [IsRoot, eval_sub, eval_pow, eval_X, eval_C, hθg t ht, sub_self]
+  have hw : ∀ k : Fin n, (fun k => (bVec n U v k).map (algebraMap (ZMod p) L)) k ≠ 0 →
+      (n / Nat.gcd n Fm.natDegree) * ((fun k => (bVec n U v k).map (algebraMap (ZMod p) L)) k).natDegree +
+        (Fm.natDegree / Nat.gcd n Fm.natDegree) * (k : ℕ) ≤ M := by
+    intro k hk
+    have hb0 : bVec n U v k ≠ 0 := fun h0 => hk (by show (bVec n U v k).map _ = 0; rw [h0, Polynomial.map_zero])
+    have hmem := mem_of_coeff_bVec_ne n U v k _ (by rw [Ne, ← leadingCoeff_eq_zero] at hb0; exact hb0)
+    have h2 := (hU _ hmem).2
+    show (n / Nat.gcd n Fm.natDegree) * ((bVec n U v k).map (algebraMap (ZMod p) L)).natDegree +
+      (Fm.natDegree / Nat.gcd n Fm.natDegree) * (k : ℕ) ≤ M
+    rw [natDegree_map_eq_of_injective hinj (bVec n U v k)]
+    exact h2
+  exact ordK3_inr_ge_of_pieces n hnL Fm hFm0 (fun k => (bVec n U v k).map (algebraMap (ZMod p) L)) M c hw
+    (oEv t (oRedP p (lget wa.ys 0))) hroot (fun r =>
+      pieces_ge_of_rows n (n / Nat.gcd n Fm.natDegree) (Nat.gcd n Fm.natDegree) (Fm.natDegree / Nat.gcd n Fm.natDegree)
+        M c r heg he0 r.2 hgL F U hU v wa hwα hμ (hrows r r.2) hlc hθg t ht)
+
 end Risch.AlgC.M3
