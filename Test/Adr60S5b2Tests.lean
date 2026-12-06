@@ -84,3 +84,5 @@ def N2 : Mat := [[1, 0, -(q [0, 0, 0, 1]), 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0
 #guard ((fibreExact C4 17).places.map fun w => ordInf C4 (powB 4) 1 w [-(q [0, 0, 0, 1]), 0, 1, 0]) == [none, some (-6)]
 #guard ((fibreExact C4 19).places.map fun w => ordInf C4 (powB 4) 1 w [-(q [0, 0, 0, 1]), 0, 1, 0]) == [some 6, some (-6)]
 #guard readD C4 (fibreExact C4 17) [0, 2] N2 (List.replicate 4 (-8)) 2 (-8) 1 == -2
+-- no exponent in the window passes (a fibre at precision 2): the read falls back to `lo` (mutation M2, §11ap)
+#guard readD C4 (fibreExact C4 2) [0, 2] N2 (List.replicate 4 (-5)) 2 (-5) 1 == -5
