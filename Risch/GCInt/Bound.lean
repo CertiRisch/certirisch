@@ -81,8 +81,10 @@ lemma GReal.eVal_zero_of_all {B : OrderBasis} {e : BElt} (h : e.c.all (· == 0) 
 
 /-- **The bound at infinity (GI-S5, step B).** At a witnessed place over `∞` (place witness `i` of
 S9's fibre, any expansion `ε`, a root `θ` of `μᵢ`), an antiderivative `v` of `r` has
-`ord v ≥ -D∞(Pᵢ)`, `D∞(Pᵢ) = max(0, eᵢ - ord r)` as `dInf` computes it. -/
-theorem GReal.v_bound_inf [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc : checkCurveG inp c = true)
+`ord v ≥ -D∞(Pᵢ)`, `D∞(Pᵢ) = max(0, eᵢ - ord r)` as `dInf` computes it. It reads only the basis facts and `0 < n`
+(generalized from `checkCurveG` in place, ADR 0060 §11ag route R2, so K1's run certificate can use it). -/
+theorem GReal.v_bound_inf [Fact (Irreducible inp.C.toPolyK)] (c : GCert)
+    (hmax : BasisFacts inp.C c.B c.mc) (hn : 0 < inp.C.n)
     (hh : checkHerm inp.C c.B c.dw c.g c.hw = true) {mD : Mults} (hD : dInf inp.C c = some mD) {v : L} (hv : v′ = R.eVal c.B c.hw.r)
     (i : Fin c.s.inf.places.length) [Fact (Irreducible (tp (c.s.inf.places.get i).μ))]
     (pc : PlaceCheck inp.C.atInf c.Bi pX (c.s.inf.places.get i))
@@ -96,7 +98,6 @@ theorem GReal.v_bound_inf [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc : c
   obtain ⟨ρ, hρ⟩ : ∃ ρ, ρ = AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ := ⟨_, rfl⟩
   rw [← hρ] at hp
   have hμm := monic_of_checkIrrQZ pc.μIrr
-  have hmax := checkMaxAt_basis (checkCurveG_max hc)
   have hc' : ρ (ev w.μ w.c) ≠ 0 := by
     rw [Ne, map_eq_zero_iff ρ ρ.injective]
     intro h0
@@ -161,7 +162,7 @@ theorem GReal.v_bound_inf [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc : c
   have hoeq := (Option.some_inj.1 hoi).symm
   -- the identity at infinity
   have hid := phiInf_basis inp.C hmax (c.hw.r.c.map fun c => [c]) c.hw.r.d hδ [0] 0
-    (checkCurveG_n_pos hc)
+    hn
   rw [hic] at hid
   simp only [List.getD_cons_zero, zpow_zero, one_mul] at hid
   set b := vecL c.B inp.C c.hw.r.c / algebraMap (Polynomial ℚ) (FF inp.C) (tp c.hw.r.d)

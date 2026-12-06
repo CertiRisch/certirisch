@@ -276,7 +276,7 @@ theorem GReal.z_mem_LSpace [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc : 
       R.exists_witnessedPlaceInf ε hε (hc1 pc) pc.e_pos θ hθ
     refine R.descent_at_place pc ε (phiInf inp.C).toRingHom P hP γ hγ z v hvz _
       (fun θ hθ n hn' => ?_) s
-    rcases R.v_bound_inf c hc hh hD hv ⟨i, hi⟩ pc hε θ hθ (P θ hθ) (hP θ hθ) with h0 | h0
+    rcases R.v_bound_inf c (checkMaxAt_basis (checkCurveG_max hc)) (checkCurveG_n_pos hc) hh hD hv ⟨i, hi⟩ pc hε θ hθ (P θ hθ) (hP θ hθ) with h0 | h0
     · rw [h0]; rfl
     · have h0' : -(mD.inf.getD i 0) ≤ ((P θ hθ).φ v).order := h0
       exact HahnSeries.coeff_eq_zero_of_lt_order (by omega)
