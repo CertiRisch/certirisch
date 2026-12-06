@@ -124,7 +124,7 @@ theorem checkFibreK_infNF3 (hS : S2K inp) [Fact (Irreducible (inp.C.baseChange (
 
 /-- At unit witnesses `resDivNF3` is its core `resDivNFU3'`. -/
 theorem resDivNF3_unit : resDivNF3 F Unit inp i = resDivNFU3' F inp i := by
-  rw [resDivNF3, dif_pos ⟨()⟩, WSuppK.mapWit_unit]
+  rw [resDivNF3, dif_pos ⟨()⟩, WSuppK.mapWit_unit, resDivNFC3_eq]
 
 theorem resDivNFU3_eq : resDivNFU3 F inp i = resDivNFU3' F inp i := resDivNF3_unit F inp i
 
