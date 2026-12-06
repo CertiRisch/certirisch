@@ -401,6 +401,7 @@ import Risch.AlgC.M3.PrinKSpec3
 import Risch.AlgC.M3.PrinKTexts3
 import Risch.AlgC.M3.PrinOfQ3
 import Risch.AlgC.M3.OrdBound3
+import Risch.AlgC.M3.OrdFrobK3
 -- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
 -- declarations (the reuse list below); not `import Risch`.
 
@@ -465,6 +466,14 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
+  -- ADR 0060 S5b1 (2026-12-05): E-S4 over K on K1 (OrdFrobK3); σ = the milestone 2 counterpart's class
+  -- (redDiv_frob_ofK, redDiv_alg_ofK, ptsRed_witnessed_ofσ, ptsRed_inrσ, redDiv_applyσ)
+  (`Risch.AlgC.M3.ptsRedσ3_inl_eq, "σ"),
+  (`Risch.AlgC.M3.redDivσ3_inl, "σ"),
+  (`Risch.AlgC.M3.ptsRedσ3_inl_inr, "σ"),
+  (`Risch.AlgC.M3.ptsRedσ3_inr, "σ"),
+  (`Risch.AlgC.M3.redDiv_frob_ofK3, "σ"),
+  (`Risch.AlgC.M3.redDiv_alg_ofK3, "σ"),
   -- ADR 0060 S5b1 (2026-12-05): the order bound on K1 (OrdBound3); G = generic in `algebraMap (ZMod p) K`
   (`Risch.AlgC.M3.ratK3_of_frob, "G"),
   (`Risch.AlgC.M3.frobPt3_iterate_inr, "G"),
