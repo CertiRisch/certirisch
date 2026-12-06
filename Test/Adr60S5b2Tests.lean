@@ -44,3 +44,43 @@ example : fibreInfOf3 C0 = fibreInfAt3 C0 0 := fibreInfOf3_eq_At C0
 -- (b) low-precision forgery: one below the threshold fails, the threshold passes
 #guard !precPK3 C0 (suppAt C0 12) (mk 6)
 #guard precPK3 C0 (suppAt C0 13) (mk 6)
+
+/-! ## M3-D13 v2 `gcertOf3` (§11aj): K4, K2∞, K6 and `checkMults` on the output, the dimension, and the M-1 guard -/
+
+def C4 : Curve := sup 4 (q [1, 0, 0, 0, 0, 0, 1])   -- y⁴ = x⁶ + 1, e = 2, g′ = 7
+
+/-- `checkLP`'s conjuncts after the support check (claim 5 as restated): shapes, K4, K2∞, K6, `checkMults`. -/
+def okG1 (C : Curve) (ms : List ℤ) : Bool :=
+  let mD : Mults := ⟨[], ms⟩
+  let W := fibreInfAt3 C (precD C mD)
+  let s : WSupp := ⟨[], W⟩
+  let lc := lcG1 C W mD
+  let n := C.n
+  let SA := infCoords C (powB n) lc.N 1 lc.d
+  checkMults s mD && lc.N.length == n && lc.S.length == n && lc.d.length == n &&
+  meq (mmul lc.N lc.S n n n) (mid n) n n &&
+  (s.inf.places.zip mD.inf).all (fun wm => SA.2.all fun a => memInf C SA.1 wm.1 wm.2 a) &&
+  leftInv lc.Linf (psiInf C SA.1 SA.2 s.inf mD.inf)
+
+/-- `Σ (dⱼ + 1)₊`, the certified dimension. -/
+def dimG1 (C : Curve) (ms : List ℤ) : ℕ :=
+  ((lcG1 C (fibreInfAt3 C (precD C ⟨[], ms⟩)) ⟨[], ms⟩).d.map fun d => (d + 1).toNat).sum
+
+#guard okG1 C0 [0, 2] && dimG1 C0 [0, 2] == 2          -- Riemann–Roch: deg 2 + 1 − 1
+#guard okG1 C0 [3, 1] && dimG1 C0 [3, 1] == 4
+#guard okG1 C1 [0, 4] && dimG1 C1 [0, 4] == 8          -- deg 8 + 1 − 1
+#guard okG1 C4 [0, 2]
+
+/-- The fibre at infinity at exactly precision `N` (below `infN3`: truncated, for the M-1 guard). -/
+def fibreExact (C : Curve) (N : ℕ) : FibreW :=
+  let D := infData3 C
+  ⟨pX, (infFactors3 D).map (infWq3 D N), sepsOf ((infFactors3 D).map (coordsInf3 D))⟩
+
+def N2 : Mat := [[1, 0, -(q [0, 0, 0, 1]), 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
+
+-- M-1 guard (review of §11ag): v₂ = y² − x³ on y⁴ = x⁶ + 1, m = (0, 2), P(D∞) = 17. An exact read of
+-- `ord_{∞₊} v₂ = 6` needs N ≥ 19; the truncated read gives the true d₂ = −2 at 17.
+#guard precD C4 ⟨[], [0, 2]⟩ == 17
+#guard ((fibreExact C4 17).places.map fun w => ordInf C4 (powB 4) 1 w [-(q [0, 0, 0, 1]), 0, 1, 0]) == [none, some (-6)]
+#guard ((fibreExact C4 19).places.map fun w => ordInf C4 (powB 4) 1 w [-(q [0, 0, 0, 1]), 0, 1, 0]) == [some 6, some (-6)]
+#guard readD C4 (fibreExact C4 17) [0, 2] N2 2 (-8) 1 == -2
