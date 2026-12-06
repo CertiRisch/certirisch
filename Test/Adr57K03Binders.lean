@@ -399,6 +399,12 @@ import Risch.AlgC.M3.PrinKGen3
 import Risch.AlgC.M3.PrinKMat3
 import Risch.AlgC.M3.PrinKSpec3
 import Risch.AlgC.M3.PrinKTexts3
+import Risch.AlgC.M3.PrinOfQ3
+import Risch.AlgC.M3.OrdBound3
+import Risch.AlgC.M3.OrdFrobK3
+import Risch.AlgC.M3.OrdGeoC3
+import Risch.AlgC.M3.OrdInfC3
+import Risch.AlgC.M3.OrdComplete3
 -- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
 -- declarations (the reuse list below); not `import Risch`.
 
@@ -463,6 +469,43 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
+  -- ADR 0060 S5b1 (2026-12-05): ordRedK_complete3 (OrdGeoC3, OrdInfC3, OrdComplete3); σ = the milestone 2
+  -- counterpart's class (unram_ptK, musep_redK, ram_ptK, dom_affK, redDiv_at_redK, solvable_of_linEqK,
+  -- ordRedK_complete(_core)) or kind 1 through redDivσ3 as inf_red_match (inf_red_at, musep_inf3)
+  (`Risch.AlgC.M3.redDiv_at_redK3, "σ"),
+  (`Risch.AlgC.M3.unram_ptK3, "σ"),
+  (`Risch.AlgC.M3.musep_redK3, "σ"),
+  (`Risch.AlgC.M3.ram_ptK3, "σ"),
+  (`Risch.AlgC.M3.dom_affK3, "σ"),
+  (`Risch.AlgC.M3.inf_red_at, "σ"),
+  (`Risch.AlgC.M3.musep_inf3, "σ"),
+  (`Risch.AlgC.M3.solvable_of_linEqK3, "σ"),
+  (`Risch.AlgC.M3.ordRedK_complete3_core, "σ"),
+  (`Risch.AlgC.M2.ordRedK_complete3, "σ"),
+  -- ADR 0060 S5b1 (2026-12-05): E-S4 over K on K1 (OrdFrobK3); σ = the milestone 2 counterpart's class
+  -- (redDiv_frob_ofK, redDiv_alg_ofK, ptsRed_witnessed_ofσ, ptsRed_inrσ, redDiv_applyσ)
+  (`Risch.AlgC.M3.ptsRedσ3_inl_eq, "σ"),
+  (`Risch.AlgC.M3.redDivσ3_inl, "σ"),
+  (`Risch.AlgC.M3.ptsRedσ3_inl_inr, "σ"),
+  (`Risch.AlgC.M3.ptsRedσ3_inr, "σ"),
+  (`Risch.AlgC.M3.redDiv_frob_ofK3, "σ"),
+  (`Risch.AlgC.M3.redDiv_alg_ofK3, "σ"),
+  -- ADR 0060 S5b1 (2026-12-05): the order bound on K1 (OrdBound3); G = generic in `algebraMap (ZMod p) K`
+  (`Risch.AlgC.M3.ratK3_of_frob, "G"),
+  (`Risch.AlgC.M3.frobPt3_iterate_inr, "G"),
+  (`Risch.AlgC.M3.iterate_frob3_stable, "G"),
+  (`Risch.AlgC.M3.mem_rtInf, "G"),
+  (`Risch.AlgC.M3.aInf_apply, "G"),
+  (`Risch.AlgC.M3.degK3_aInf, "G"),
+  (`Risch.AlgC.M3.infR_eq_map, "G"),
+  (`Risch.AlgC.M3.mem_rtInf_frob, "G"),
+  (`Risch.AlgC.M3.aInf_frob, "G"),
+  (`Risch.AlgC.M3.rtInf_card_pos, "G"),
+  (`Risch.AlgC.M3.rtInf_card_le, "G"),
+  (`Risch.AlgC.M3.torsion_of_frob_count3, "G"),
+  (`Risch.AlgC.M3.card_codes3, "G"),
+  (`Risch.AlgC.M3.mem_codes3, "G"),
+  (`Risch.AlgC.M3.ordFuel3_bound, "G"),
   -- ADR 0060 S5a (2026-12-05): σ = the milestone 2 counterpart's class (ordRedK_sound, redDiv_at_redK, hge_*K,
   -- redDiv_offK, overPl_atMostOneσ, single_ramK, e_eq_one_unramK, sum_deg_mu_eq_cardK, polyIntK_of_boundNF,
   -- overInf_iff_qW) or kind 1 through redDivσ3 (inf_red_match); E = through an expansion; G = generic in the map
