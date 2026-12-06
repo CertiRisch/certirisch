@@ -1,14 +1,16 @@
 import Risch.AlgC.M3.ResDivNF3Deg
 import Risch.AlgC.M3.InfPrec3
+import Risch.AlgC.M3.RebuildInf3
 import Risch.AlgC.M2.RB.SupportNKMono
 
 /-!
 # ADR 0060 stage S3: M3-K1 `precPK_supportNK_ge3` and `wdivFunK_fibreOfNK3` (M2-S11Ka/b on K1)
 
 Milestone 2's proofs over `resDivNFU3'`: the finite fibres are rebuilt as in milestone 2 (`rebuildK_eq_of`,
-from `superF` alone); the fibre at infinity is kept (`supportNK3` is `supportNK`), and its places are the
-base changes of `fibreInfOf3`'s, with the same `e`, `ys` count, `n` and `infExp`, so `infPrec3` gives
-`precPK`'s clause at infinity.
+from `superF` alone). Since S5b2 (M3-D16 v2, §11ac) the fibre at infinity is rebuilt too (`rebuildInfK3`): its places
+are the base changes of `fibreInfAt3 C N′`'s, with `#ys = max (infN3, N′)` (`RebuildInf3`), so `precNK3 ≤ N′` gives
+`precPK3`'s clause at infinity (`supportNK3_inf_prec3`). The rebuilt fibre is a `repS` of `resDivNFU3'`'s (same `π`,
+separators and place count), so `wdivFun` is unchanged.
 -/
 
 set_option linter.unusedSectionVars false
@@ -131,25 +133,70 @@ theorem rebuildK_facts3 (hS : S2K inp) (S : IrrCertSystem (NF (resField3 inp i))
       exact M1.checkFibre_fibreOfN3 F inp.C hS.1 π₀ hlc hirr N' hN
     · simpa [Risch.GC.K.FibreW.toK, M1.fibreOfN_π] using hπj
 
-/-- **The precision at infinity of `supportNK3`** (`infPrec3`, through the base change). -/
-lemma supportNK3_inf_prec (hS : S2K inp) (N' : ℕ) :
-    ((supportNK3 F (resField3 inp i) (inp.C.baseChange (NF (resField3 inp i))) (resDivNFU3' F inp i).2.1 N').inf.places.all
-      fun w => decide (w.e * (inp.C.baseChange (NF (resField3 inp i))).infExp *
-        ((inp.C.baseChange (NF (resField3 inp i))).n - 1) < w.ys.length)) = true := by
+lemma natAbs_le_maxAbsInf (m : Mults) (x : ℤ) (hx : x ∈ m.inf) : x.natAbs ≤ maxAbsInf m :=
+  le_foldl_max_of_mem _ 0 _ (List.mem_map.2 ⟨x, hx, rfl⟩)
+
+lemma abs_minInf_le (m : Mults) : |minInf m.inf| ≤ (maxAbsInf m : ℤ) := by
+  have hA : ∀ x ∈ m.inf, |x| ≤ (maxAbsInf m : ℤ) := fun x hx => by
+    rw [Int.abs_eq_natAbs]; exact_mod_cast natAbs_le_maxAbsInf m x hx
+  have h0 : (0 : ℤ) ≤ maxAbsInf m := by positivity
+  have key : ∀ (l : List ℤ) (a : ℤ), (∀ x ∈ l, |x| ≤ (maxAbsInf m : ℤ)) → |a| ≤ maxAbsInf m →
+      |l.foldl min a| ≤ maxAbsInf m := by
+    intro l; induction l with
+    | nil => intro a _ ha; simpa using ha
+    | cons y l ih =>
+      intro a hl ha
+      rw [List.foldl_cons]
+      refine ih _ (fun x hx => hl x (List.mem_cons_of_mem _ hx)) ?_
+      have hy := hl y (List.mem_cons_self ..)
+      rw [abs_le] at ha hy ⊢
+      constructor
+      · exact le_min ha.1 hy.1
+      · exact le_trans (min_le_left _ _) ha.2
+  unfold minInf
+  refine key _ _ hA ?_
+  cases hm : m.inf with
+  | nil => simpa using h0
+  | cons y l => exact hA y (by rw [hm]; exact List.mem_cons_self ..)
+
+/-- **The precision at infinity of `supportNK3` v2:** with `n·(A + E·n) + A + 1 ≤ N′`, every rebuilt place satisfies
+`precPK3`'s clause for any reading index `K` with `K − dδ ≤ A + E·(n − 1)`. -/
+lemma supportNK3_inf_prec3 (hS : S2K inp) (m : Mults) (N' : ℕ)
+    (hN' : inp.C.n * (maxAbsInf m + inp.C.infExp * inp.C.n) + maxAbsInf m + 1 ≤ N') (Kd : ℤ)
+    (hKd : Kd ≤ maxAbsInf m + inp.C.infExp * (inp.C.n - 1 : ℕ)) :
+    ((supportNK3 F (resField3 inp i) (inp.C.baseChange (NF (resField3 inp i))) (resDivNFU3' F inp i).2.1 N').inf.places.zip
+      m.inf).all (fun wm => decide ((wm.1.e : ℤ) * Kd + wm.2 < wm.1.ys.length)) = true := by
+  obtain ⟨hn2, hDn, he1, heg, -⟩ := inf3_ctx hS.1
+  have hg1 : 0 < (infData3 inp.C).g := Nat.pos_of_ne_zero (fun h0 => by rw [h0, mul_zero] at heg; omega)
+  have hen : (infData3 inp.C).e ≤ inp.C.n := by rw [← hDn, ← heg]; exact Nat.le_mul_of_pos_right _ hg1
   rw [List.all_eq_true]
-  intro w hw
-  have hn : (inp.C.baseChange (NF (resField3 inp i))).n = inp.C.n := rfl
-  change w ∈ (resDivNFU3' F inp i).2.1.inf.places at hw
-  rw [resDivNFU3'_inf] at hw
-  simp only [b2_H, List.map_flatMap, List.mem_flatMap, List.mem_map] at hw
-  obtain ⟨p, hp, a, ⟨μk, -, rfl⟩, rfl⟩ := hw
-  have hp1 := (List.of_mem_zip hp).1
-  change p.1 ∈ ((resDivOf3 F inp).2.1.inf.places.map Risch.GC.K.PlaceW.toK) at hp1
-  obtain ⟨w₀, hw₀, hpw⟩ := List.mem_map.1 hp1
-  rw [resDivOf3_s] at hw₀
-  have h1 := infPrec3 hS.1 w₀ hw₀
-  simp only [PlaceWK.bcAt, List.length_map, ← hpw, Risch.GC.K.PlaceW.toK, decide_eq_true_eq, infExp_bc, hn]
-  exact h1
+  rintro ⟨w, mw⟩ hwm
+  have hw := (List.of_mem_zip hwm).1
+  have hmw := natAbs_le_maxAbsInf m mw (List.of_mem_zip hwm).2
+  change w ∈ (rebuildInfK3 (resField3 inp i) F (inp.C.baseChange (NF (resField3 inp i)))
+    (resDivNFU3' F inp i).2.1.inf N').places at hw
+  rw [rebuildInfK3_eq F inp i N'] at hw
+  obtain ⟨hys, he⟩ := rebuildInf3_places F inp i N' w hw
+  simp only [decide_eq_true_eq, hys, he]
+  set A := maxAbsInf m
+  set E := inp.C.infExp
+  have hNle : (N' : ℤ) ≤ (max (infN3 (infData3 inp.C)) N' : ℕ) := by exact_mod_cast le_max_right _ _
+  have hmwZ : mw ≤ (A : ℤ) := by have := Int.le_natAbs (a := mw); omega
+  have hKd' : ((infData3 inp.C).e : ℤ) * Kd ≤ inp.C.n * (A + E * inp.C.n) := by
+    by_cases hK : Kd ≤ 0
+    · have : ((infData3 inp.C).e : ℤ) * Kd ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (by positivity) hK
+      have : (0 : ℤ) ≤ inp.C.n * (A + E * inp.C.n) := by positivity
+      linarith
+    · push Not at hK
+      have h1 : Kd ≤ (A : ℤ) + E * inp.C.n := by
+        have : ((inp.C.n - 1 : ℕ) : ℤ) ≤ inp.C.n := by exact_mod_cast Nat.sub_le _ _
+        nlinarith [(Nat.cast_nonneg E : (0 : ℤ) ≤ E)]
+      calc ((infData3 inp.C).e : ℤ) * Kd ≤ inp.C.n * Kd :=
+            mul_le_mul_of_nonneg_right (by exact_mod_cast hen) hK.le
+        _ ≤ inp.C.n * (A + E * inp.C.n) := mul_le_mul_of_nonneg_left h1 (by positivity)
+  have hN'Z : ((inp.C.n * (A + E * inp.C.n) + A + 1 : ℕ) : ℤ) ≤ N' := by exact_mod_cast hN'
+  push_cast at hN'Z
+  linarith
 
 end Run
 
@@ -165,18 +212,22 @@ theorem precPK_supportNK_ge3 (F : FactorDeliverable) (inp : AlgInput) (hS : S2K 
     (h2 : 2 ≤ ((Risch.AlgC.M3.resFactors3 inp).getD i 0).natDegree)
     [Fact (Irreducible (Risch.AlgC.M3.resField3 inp i).poly)]
     [Fact (Irreducible (inp.C.baseChange (NF (Risch.AlgC.M3.resField3 inp i))).toPolyK)] (m : Mults) (N' : ℕ)
-    (hN' : precNK (inp.C.baseChange (NF (Risch.AlgC.M3.resField3 inp i))).n m ≤ N') :
-    precPK (inp.C.baseChange (NF (Risch.AlgC.M3.resField3 inp i)))
+    (hN' : Risch.AlgC.M3.precNK3 (inp.C.baseChange (NF (Risch.AlgC.M3.resField3 inp i))).n
+      (inp.C.baseChange (NF (Risch.AlgC.M3.resField3 inp i))).infExp m ≤ N') :
+    Risch.AlgC.M3.precPK3 (inp.C.baseChange (NF (Risch.AlgC.M3.resField3 inp i)))
       (supportNK3 F (Risch.AlgC.M3.resField3 inp i) (inp.C.baseChange (NF (Risch.AlgC.M3.resField3 inp i))) (resDivNF3 F Unit inp i).2.1
         N') m = true := by
   obtain ⟨T, -, -, hT, -, hn2, -⟩ := kumSqf_data hS.1
   rw [resDivNF3_unit]
   have hn : (inp.C.baseChange (NF (resField3 inp i))).n = inp.C.n := rfl
-  rw [hn] at hN'
+  rw [hn, infExp_bc] at hN'
+  have hNinf := le_trans (le_max_right _ _) hN'
+  have hNfin := le_trans (le_max_left _ _) hN'
   generalize hM : maxAbsFin m = M
-  have hNe : (inp.C.n + 1) * (M + 2) ≤ N' := by rw [← hM]; exact hN'
+  have hNe : (inp.C.n + 1) * (M + 2) ≤ N' := by rw [← hM]; exact hNfin
   have hN2 : 2 ≤ N' := by nlinarith
-  unfold precPK
+  unfold precPK3
+  dsimp only
   rw [Bool.and_eq_true]
   constructor
   · rw [List.all_eq_true]
@@ -205,7 +256,11 @@ theorem precPK_supportNK_ge3 (F : FactorDeliverable) (inp : AlgInput) (hS : S2K 
       push_cast at this; nlinarith
     push_cast at h4 ⊢
     nlinarith
-  · exact supportNK3_inf_prec F inp i hS N'
+  · rw [hn, infExp_bc]
+    refine supportNK3_inf_prec3 F inp i hS m N' hNinf _ ?_
+    refine le_trans (sub_le_sub_right (infReadK'_le _ _ _ _ _ (by omega)) _) ?_
+    have := abs_minInf_le m
+    linarith
 end Risch.AlgC.M2
 end
 
@@ -231,21 +286,45 @@ theorem wdivFunK_fibreOfNK3 (F : FactorDeliverable) (inp : AlgInput) (hS : S2K i
   rw [resDivNF3_unit]
   have hsN := suppFacts_resDivNFU3 F inp i hS S
   have hfacts := rebuildK_facts3 F inp i hS S N' hN
+  have hinfEq : (supportNK3 F (resField3 inp i) (inp.C.baseChange (NF (resField3 inp i))) (resDivNFU3' F inp i).2.1 N').inf =
+      Risch.GC.K.repFibre (resDivNFU3' F inp i).2.1.inf
+        (some ((b2_H (F (resField3 inp i)).toIrrCert (F (resField3 inp i)) (zAt3 inp.C N') pXK).map Prod.fst)) := by
+    show rebuildInfK3 _ _ _ _ _ = _
+    rw [rebuildInfK3_eq F inp i N', sepFK_zAt3 F inp i N', Risch.GC.K.repFibre, resDivNFU3'_inf F inp i]
+  have hfins : (supportNK3 F (resField3 inp i) (inp.C.baseChange (NF (resField3 inp i))) (resDivNFU3' F inp i).2.1 N').fins =
+      (resDivNFU3' F inp i).2.1.fins.map (fun fw => rebuildK (resField3 inp i) F (inp.C.baseChange (NF (resField3 inp i))) fw N') :=
+    rfl
   have heq : supportNK3 F (resField3 inp i) (inp.C.baseChange (NF (resField3 inp i))) (resDivNFU3' F inp i).2.1 N' =
       Risch.GC.K.repS (resDivNFU3' F inp i).2.1 ⟨(resDivNFU3' F inp i).2.1.fins.map (fun fw =>
-        some (rebuildK (resField3 inp i) F (inp.C.baseChange (NF (resField3 inp i))) fw N').places), none⟩ :=
-    map_eq_repS _ _ fun fw h => ⟨(hfacts fw h).1, (hfacts fw h).2.1⟩
+        some (rebuildK (resField3 inp i) F (inp.C.baseChange (NF (resField3 inp i))) fw N').places),
+        some ((b2_H (F (resField3 inp i)).toIrrCert (F (resField3 inp i)) (zAt3 inp.C N') pXK).map Prod.fst)⟩ := by
+    have h1 := map_eq_repS (resDivNFU3' F inp i).2.1 (fun fw =>
+      rebuildK (resField3 inp i) F (inp.C.baseChange (NF (resField3 inp i))) fw N') fun fw h =>
+        ⟨(hfacts fw h).1, (hfacts fw h).2.1⟩
+    have h1f := congrArg Risch.GC.K.WSuppK.fins h1
+    simp only [Risch.GC.K.repS] at h1f ⊢
+    rw [← hinfEq, ← h1f, ← hfins]
+  have hlenI : (supportNK3 F (resField3 inp i) (inp.C.baseChange (NF (resField3 inp i))) (resDivNFU3' F inp i).2.1 N').inf.places.length =
+      (resDivNFU3' F inp i).2.1.inf.places.length := by
+    rw [hinfEq, Risch.GC.K.repFibre]; exact rebuildInf3_length F inp i N'
   have hr : Risch.GC.K.SuppFacts S (inp.C.baseChange (NF (resField3 inp i))) (OrderBasis.bc (powB inp.C.n))
       (MaxCert.bc (mcPow inp.C)) (OrderBasis.bc (biInf inp.C)) (MaxCert.bc (mcInf inp.C))
       (supportNK3 F (resField3 inp i) (inp.C.baseChange (NF (resField3 inp i))) (resDivNFU3' F inp i).2.1 N') := by
-    refine ⟨hsN.fin, hsN.span, hsN.inf, ?_, hsN.fibInf, hsN.piInf, ?_⟩
+    refine ⟨hsN.fin, hsN.span, hsN.inf, ?_, ?_, ?_, ?_⟩
     · intro fw' hfw'
+      rw [hfins] at hfw'
       obtain ⟨fw, hfw, rfl⟩ := List.mem_map.1 hfw'
       exact (hfacts fw hfw).2.2.2
+    · show Risch.GC.K.checkFibreK S _ _ (rebuildInfK3 _ _ _ _ _) = true
+      rw [rebuildInfK3_eq F inp i N', ← checkFibreK_unit (F (resField3 inp i)).toIrrCert S]
+      exact checkFibreK_rebuildInf3 F inp i hS N'
+    · show (rebuildInfK3 _ _ _ _ _).π = _
+      rw [rebuildInfK3_eq F inp i N']
     · intro a b ha hb hab
       rw [heq] at ha hb ⊢
       have e : ∀ c, ((Risch.GC.K.repS (resDivNFU3' F inp i).2.1 ⟨(resDivNFU3' F inp i).2.1.fins.map (fun fw =>
-          some (rebuildK (resField3 inp i) F (inp.C.baseChange (NF (resField3 inp i))) fw N').places), none⟩).fins[c]?.map
+          some (rebuildK (resField3 inp i) F (inp.C.baseChange (NF (resField3 inp i))) fw N').places),
+            some ((b2_H (F (resField3 inp i)).toIrrCert (F (resField3 inp i)) (zAt3 inp.C N') pXK).map Prod.fst)⟩).fins[c]?.map
             (fun x : Risch.GC.K.FibreWK (NF (resField3 inp i)) Unit => x.π)) =
           ((resDivNFU3' F inp i).2.1.fins[c]?.map (fun x : Risch.GC.K.FibreWK (NF (resField3 inp i)) Unit => x.π)) :=
           fun c => by
@@ -256,7 +335,13 @@ theorem wdivFunK_fibreOfNK3 (F : FactorDeliverable) (inp : AlgInput) (hS : S2K i
       rw [e, e]
       exact hsN.dist a b (by rw [hl] at ha; exact ha) (by rw [hl] at hb; exact hb) hab
   refine ⟨⟨_, _, _, _, hr⟩, ?_, ?_⟩
-  · exact checkMults_map _ _ (fun fw h => (hfacts fw h).2.2.1) m
+  · have hm1 : Risch.GC.K.checkMults (supportNK3 F (resField3 inp i) (inp.C.baseChange (NF (resField3 inp i)))
+        (resDivNFU3' F inp i).2.1 N') m = Risch.GC.K.checkMults ⟨(resDivNFU3' F inp i).2.1.fins.map (fun fw =>
+          rebuildK (resField3 inp i) F (inp.C.baseChange (NF (resField3 inp i))) fw N'), (resDivNFU3' F inp i).2.1.inf⟩ m := by
+      unfold Risch.GC.K.checkMults
+      rw [hlenI]; rfl
+    rw [hm1]
+    exact checkMults_map _ _ (fun fw h => (hfacts fw h).2.2.1) m
   · rw [heq]
     exact Risch.GC.K.wdivFun_repS_of _ _ _ _ _ _ m hsN (heq ▸ hr)
 end Risch.AlgC.M2

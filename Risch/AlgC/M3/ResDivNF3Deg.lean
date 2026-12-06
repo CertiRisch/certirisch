@@ -68,7 +68,7 @@ lemma sum_roots_infFactors3 {inp : AlgInput} (hk : kumSqf inp.C = true) :
 lemma infK_trace_factor {K : Type} [Field K] [DecidableEq K] [CharZero K] [Inhabited K] {inp : AlgInput}
     (hk : kumSqf inp.C = true) (Fs : FactorSystem K) (σ : K →+* AlgebraicClosure ℚ) {q : PQ}
     (hq : q ∈ infFactors3 (infData3 inp.C)) :
-    σ (((b2_facs Fs (mapP (infWq3 (infData3 inp.C) q).μ)).map fun μk =>
+    σ (((b2_facs Fs (mapP (infWq3 (infData3 inp.C) (infN3 (infData3 inp.C)) q).μ)).map fun μk =>
         trK μk (nred μk (mapP (evK q pX (ofList (betaInf3 inp)))))).sum) =
       (((tp q).map (algebraMap ℚ (AlgebraicClosure ℚ))).roots.map
         fun θ => cval θ (ofList (betaInf3 inp))).sum := by
@@ -77,8 +77,8 @@ lemma infK_trace_factor {K : Type} [Field K] [DecidableEq K] [CharZero K] [Inhab
   have hg1 : 0 < (infData3 inp.C).g := Nat.pos_of_ne_zero (fun h0 => by rw [h0, mul_zero] at heg; omega)
   obtain ⟨hqlc, hqirr, hqK⟩ := (infFactors3_facts hk).1 q hq
   have hqm : (tp q).Monic := monic_of_lc hqlc
-  obtain ⟨μ, B, rg, heq, hμlc, hμirr, hμd, h0, hrg⟩ := infWq3_spec (C := inp.C) q hqlc hqirr hqK hDn hg1
-  have hμeq : (infWq3 (infData3 inp.C) q).μ = μ := by rw [heq]; rfl
+  obtain ⟨μ, B, rg, heq, hμlc, hμirr, hμd, h0, hrg⟩ := infWq3_spec (C := inp.C) (infN3 (infData3 inp.C)) q hqlc hqirr hqK hDn hg1
+  have hμeq : (infWq3 (infData3 inp.C) (infN3 (infData3 inp.C)) q).μ = μ := by rw [heq]; rfl
   rw [hμeq, sum_trK_facs Fs σ hμlc hμirr]
   have hroot : ∀ θ ∈ ((tp q).map (algebraMap ℚ (AlgebraicClosure ℚ))).roots,
       (tp (evK q pX (ofList (betaInf3 inp)))).eval₂ (algebraMap ℚ _) θ = cval θ (ofList (betaInf3 inp)) := by
@@ -155,8 +155,8 @@ variable (F : FactorDeliverable) (inp : AlgInput) (i : ℕ) [Fact (Irreducible (
 /-- The ℚ-fibre at infinity of `resDivOf3`, as `(place, r_q)` pairs. -/
 lemma infZip3 : (Risch.GC.K.WSupp.toK (resDivOf3 F inp).2.1).inf.places.zip (infResPolys3 inp) =
     (infFactors3 (infData3 inp.C)).map fun q =>
-      (Risch.GC.K.PlaceW.toK (infWq3 (infData3 inp.C) q), evK q pX (ofList (betaInf3 inp))) := by
-  show ((infFactors3 (infData3 inp.C)).map (infWq3 (infData3 inp.C)) |>.map Risch.GC.K.PlaceW.toK).zip
+      (Risch.GC.K.PlaceW.toK (infWq3 (infData3 inp.C) (infN3 (infData3 inp.C)) q), evK q pX (ofList (betaInf3 inp))) := by
+  show ((infFactors3 (infData3 inp.C)).map (infWq3 (infData3 inp.C) (infN3 (infData3 inp.C))) |>.map Risch.GC.K.PlaceW.toK).zip
     ((infFactors3 (infData3 inp.C)).map fun q => evK q pX (ofList (betaInf3 inp))) = _
   rw [List.map_map, List.zip_map']
   rfl
@@ -178,7 +178,7 @@ theorem degInf_resDivNFU3' (hS : S2K inp) (k : ℕ) (hk : k < ((resFactors3 inp)
     rw [List.length_zip, List.length_map] at this
     unfold infResPolys3; rw [List.length_map]
     show (infFactors3 (infData3 inp.C)).length =
-      ((infFactors3 (infData3 inp.C)).map (infWq3 (infData3 inp.C)) |>.map Risch.GC.K.PlaceW.toK).length
+      ((infFactors3 (infData3 inp.C)).map (infWq3 (infData3 inp.C) (infN3 (infData3 inp.C))) |>.map Risch.GC.K.PlaceW.toK).length
     rw [List.length_map, List.length_map]
   let σ : NF (resField3 inp i) →+* AlgebraicClosure ℚ :=
     (IsAlgClosed.lift (R := ℚ) (S := NF (resField3 inp i)) (M := AlgebraicClosure ℚ)).toRingHom

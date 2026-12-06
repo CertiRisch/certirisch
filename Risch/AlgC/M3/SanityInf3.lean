@@ -199,7 +199,7 @@ lemma exists_inf_place_listed (h : kumSqf C = true) (i : ℕ) (hi : i < (infFact
   obtain ⟨hfac, -, -⟩ := infFactors3_facts h
   obtain ⟨hqlc, hqirr, hqK⟩ := hfac q (List.getElem_mem hi)
   have hg1 : 0 < (infData3 C).g := Nat.pos_of_ne_zero (fun h0 => by rw [h0, mul_zero] at heg; omega)
-  obtain ⟨μ, B, rg, heq, hμlc, hμirr, -, h0, -⟩ := infWq3_spec (C := C) q hqlc hqirr hqK hDn hg1
+  obtain ⟨μ, B, rg, heq, hμlc, hμirr, -, h0, -⟩ := infWq3_spec (C := C) (infN3 (infData3 C)) q hqlc hqirr hqK hDn hg1
   have hβ : ev μ B ^ (infData3 C).g = algebraMap ℚ (Kμ μ) (infData3 C).ℓ := by
     obtain ⟨k, hk⟩ := hqK
     have := congrArg (Polynomial.aeval (ev μ B)) hk
@@ -209,7 +209,7 @@ lemma exists_inf_place_listed (h : kumSqf C = true) (i : ℕ) (hi : i < (infFact
   have hfw := checkFibre_fibreInfOf3 C h
   have hmax := checkC01_basis (checkC01_mcInf3 C h)
   obtain ⟨v0, ε, hε, -, huniq, hbr⟩ := val_bridge_of C.atInf (biInf C) (mcInf C) hmax (fibreInfOf3 C) hfw ⟨i, hi'⟩
-  have hget : (fibreInfOf3 C).places.get ⟨i, hi'⟩ = infW3 (infData3 C) μ B rg := by
+  have hget : (fibreInfOf3 C).places.get ⟨i, hi'⟩ = infW3 (infData3 C) (infN3 (infData3 C)) μ B rg := by
     rw [← heq]; simp [fibreInfOf3_places, hqdef]
   obtain ⟨hx, -⟩ := inf_witness_vals h hT q μ B rg hμlc hβ h0 hmax v0 _ hget ε hε hbr
   have hX : algebraMap ℚ[X] (OC C.atInf) X ∈ v0.asIdeal := by

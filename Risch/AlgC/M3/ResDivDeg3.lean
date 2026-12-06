@@ -102,11 +102,11 @@ lemma inf_sum_zero3 {inp : AlgInput} (hk : kumSqf inp.C = true) (hR : resRationa
 
 /-- The residue degree of the place at infinity of `q` is `deg q`. -/
 lemma infWq3_natDegree {C : Curve} (h : kumSqf C = true) {q : PQ} (hq : q ∈ infFactors3 (infData3 C)) :
-    (infWq3 (infData3 C) q).μ.natDegree = q.natDegree := by
+    (infWq3 (infData3 C) (infN3 (infData3 C)) q).μ.natDegree = q.natDegree := by
   obtain ⟨hn2, hDn, he1, heg, -⟩ := inf3_ctx h
   have hg1 : 0 < (infData3 C).g := Nat.pos_of_ne_zero (fun h0 => by rw [h0, mul_zero] at heg; omega)
   obtain ⟨hqlc, hqirr, hqK⟩ := (infFactors3_facts h).1 q hq
-  obtain ⟨μ, B, rg, heq, -, -, hμd, -⟩ := infWq3_spec (C := C) q hqlc hqirr hqK hDn hg1
+  obtain ⟨μ, B, rg, heq, -, -, hμd, -⟩ := infWq3_spec (C := C) (infN3 (infData3 C)) q hqlc hqirr hqK hDn hg1
   rw [heq]; exact hμd
 
 /-- **`degW = 0`** for K1's residue divisor, on `S₁`. -/
@@ -170,7 +170,7 @@ theorem degW_resDivOf3 (F : FactorDeliverable) {inp : AlgInput} (hS1 : S1K inp)
     simp only [List.get_eq_getElem] at this
     rw [this, mul_zero]
   have hinf0 : ((s.inf.places.zip (resDivOf3 F inp).2.2.inf).map fun wk => wk.2 * (wk.1.μ.natDegree : ℤ)).sum = 0 := by
-    have hpl : s.inf.places = (infFactors3 (infData3 inp.C)).map (infWq3 (infData3 inp.C)) := rfl
+    have hpl : s.inf.places = (infFactors3 (infData3 inp.C)).map (infWq3 (infData3 inp.C) (infN3 (infData3 inp.C))) := rfl
     have hmi : (resDivOf3 F inp).2.2.inf =
         (infFactors3 (infData3 inp.C)).map fun q => (resInfQ3 inp q * (m : ℚ)).num := by
       simp only [hm, resDivOf3, List.map_map, Function.comp_def]
@@ -179,7 +179,7 @@ theorem degW_resDivOf3 (F : FactorDeliverable) {inp : AlgInput} (hS1 : S1K inp)
     rw [Int.cast_zero, Int.cast_list_sum, List.map_map]
     have hterm : ∀ q ∈ infFactors3 (infData3 inp.C),
         (Int.cast ∘ (fun wk : PlaceW × ℤ => wk.2 * (wk.1.μ.natDegree : ℤ)) ∘
-          fun q => (infWq3 (infData3 inp.C) q, (resInfQ3 inp q * (m : ℚ)).num)) q =
+          fun q => (infWq3 (infData3 inp.C) (infN3 (infData3 inp.C)) q, (resInfQ3 inp q * (m : ℚ)).num)) q =
         (m : ℚ) * (resInfQ3 inp q * (q.natDegree : ℚ)) := by
       intro q hq
       simp only [Function.comp_apply, Int.cast_mul, Int.cast_natCast, infWq3_natDegree hS hq]
