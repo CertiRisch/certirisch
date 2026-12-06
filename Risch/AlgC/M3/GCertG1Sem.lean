@@ -58,24 +58,24 @@ noncomputable def colElt (C : Curve) [Fact (Irreducible C.toPolyK)] (N : Mat) (j
   xF C ^ i * vecL (powB C.n) C (colN N C.n j)
 
 /-- **The truncated read of one column, intrinsically:** `memCol N j i` holds iff `xⁱ vⱼ` has value `≤ exp mₖ` at every
-listed place at infinity (given the band precision at each). -/
+listed place at infinity (given the band precision at each), whatever the other columns' reads `d`. -/
 lemma memCol_iff (hmax : BasisFacts C (powB C.n) (mcPow C)) (hBi : BasisFacts C.atInf (biInf C) (mcInf C))
     (W : FibreW) (hW : checkFibre C.atInf (biInf C) W = true) (hWπ : W.π = pX) (ms : List ℤ)
-    (hms : ms.length = W.places.length) (N : Mat) (j : ℕ) (hj : j < C.n) (i : ℤ)
+    (hms : ms.length = W.places.length) (N : Mat) (d : List ℤ) (hd : d.length = C.n) (j : ℕ) (hj : j < C.n) (i : ℤ)
     (hprec : ∀ k (hk : k < W.places.length), ((W.places.get ⟨k, hk⟩).e : ℤ) *
-      (infCoords C (powB C.n) N 1 (List.replicate C.n i)).1 - ms.getD k 0 + (W.places.get ⟨k, hk⟩).e ≤
+      (infCoords C (powB C.n) N 1 (d.set j i)).1 - ms.getD k 0 + (W.places.get ⟨k, hk⟩).e ≤
         (W.places.get ⟨k, hk⟩).ys.length) :
-    memCol C W ms N j i = true ↔ ∀ k (hk : k < W.places.length) (v : IsDedekindDomain.HeightOneSpectrum (OC C.atInf)),
+    memCol C W ms N d j i = true ↔ ∀ k (hk : k < W.places.length) (v : IsDedekindDomain.HeightOneSpectrum (OC C.atInf)),
       PlaceIs C.atInf (W.places.get ⟨k, hk⟩) v.asIdeal →
         v.valuation (FF C.atInf) (phiInf C (colElt C N j i)) ≤ WithZero.exp (ms.getD k 0) := by
   classical
-  set SA := infCoords C (powB C.n) N 1 (List.replicate C.n i) with hSA
+  set SA := infCoords C (powB C.n) N 1 (d.set j i) with hSA
   have hδ : CPolynomial.toPoly (1 : PQ) ≠ 0 := by rw [CPolynomial.toPoly_one]; exact one_ne_zero
   have hQ : CPolynomial.toPoly ((1 : PQ) * denExcept (powB C.n) C.n C.n) ≠ 0 := by
     rw [CPolynomial.toPoly_mul, CPolynomial.toPoly_one, one_mul]; exact toPoly_denAll_ne_zero hmax
-  have hid := phiInf_basis C hmax N 1 hδ (List.replicate C.n i) j hj
-  have hdj : (List.replicate C.n i).getD j 0 = i := by simp [List.getD_eq_getElem?_getD, hj]
-  have hb : xF C ^ ((List.replicate C.n i).getD j 0) * (vecL (powB C.n) C (colN N C.n j) /
+  have hid := phiInf_basis C hmax N 1 hδ (d.set j i) j hj
+  have hdj : (d.set j i).getD j 0 = i := by simp [List.getD_eq_getElem?_getD, hd, hj]
+  have hb : xF C ^ ((d.set j i).getD j 0) * (vecL (powB C.n) C (colN N C.n j) /
       algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly (1 : PQ))) = colElt C N j i := by
     rw [hdj, CPolynomial.toPoly_one, map_one, div_one]; rfl
   rw [hb] at hid
