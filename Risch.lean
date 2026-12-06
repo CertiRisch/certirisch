@@ -1444,6 +1444,9 @@ import Risch.AlgC.M3.PrinKTexts3
 import Risch.AlgC.M3.PrinOfQ3
 import Risch.AlgC.M3.OrdBound3
 import Risch.AlgC.M3.OrdFrobK3
+import Risch.AlgC.M3.OrdGeoC3
+import Risch.AlgC.M3.OrdInfC3
+import Risch.AlgC.M3.OrdComplete3
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
