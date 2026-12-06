@@ -472,6 +472,9 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
+  -- ADR 0060 S5b2 (2026-12-05): gcertOf3's band semantics (GCertG1Sem); E = through an expansion
+  (`Risch.AlgC.M3.ord_of_memInfQ, "E"),
+  (`Risch.AlgC.M3.memInf_iff_ord, "E"),
   -- ADR 0060 S5b1 (2026-12-05): ordRedK_complete3 (OrdGeoC3, OrdInfC3, OrdComplete3); σ = the milestone 2
   -- counterpart's class (unram_ptK, musep_redK, ram_ptK, dom_affK, redDiv_at_redK, solvable_of_linEqK,
   -- ordRedK_complete(_core)) or kind 1 through redDivσ3 as inf_red_match (inf_red_at, musep_inf3)
