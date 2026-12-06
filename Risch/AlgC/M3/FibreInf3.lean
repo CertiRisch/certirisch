@@ -61,28 +61,28 @@ def infc3 (D : InfData3) (μ B : PQ) : PQ := invModP μ (B ^ D.a)
 /-- `S(0) = B^{−b}` mod `μ` (`e = 1`: `B`). -/
 def infs03 (D : InfData3) (μ B : PQ) : PQ := if D.e = 1 then B % μ else invModP μ (B ^ D.b)
 
-/-- `S`'s right-hand side `G_k = [s^{k + e·r}] U(c sᵉ)` mod `μ`. -/
-def infG3 (D : InfData3) (μ B : PQ) (k : ℕ) : PQ :=
-  lget (taylorT μ D.U 0 (infc3 D μ B) D.e (infN3 D + D.e * D.r + 2)) (k + D.e * D.r)
+/-- `S`'s right-hand side `G_k = [s^{k + e·r}] U(c sᵉ)` mod `μ`, at precision `N` (`infN3` for M3-D12). -/
+def infG3 (D : InfData3) (N : ℕ) (μ B : PQ) (k : ℕ) : PQ :=
+  lget (taylorT μ D.U 0 (infc3 D μ B) D.e (N + D.e * D.r + 2)) (k + D.e * D.r)
 
-/-- The coefficients of `S` (`infN3 + 1` of them). -/
-def infS3 (D : InfData3) (μ B : PQ) : List PQ :=
-  rootSer μ D.n (infs03 D μ B) (infG3 D μ B) (infN3 D + 1)
+/-- The coefficients of `S` (`N + 1` of them). -/
+def infS3 (D : InfData3) (N : ℕ) (μ B : PQ) : List PQ :=
+  rootSer μ D.n (infs03 D μ B) (infG3 D N μ B) (N + 1)
 
 /-- **The place witness at infinity** over the residue field `ℚ[z]/(μ)`, `u(0) = B`. -/
-def infW3 (D : InfData3) (μ B : PQ) (rg : List PQ) : PlaceW :=
-  let S := List.replicate D.r' 0 ++ infS3 D μ B
+def infW3 (D : InfData3) (N : ℕ) (μ B : PQ) (rg : List PQ) : PlaceW :=
+  let S := List.replicate D.r' 0 ++ infS3 D N μ B
   { πIrr := default, μ := μ, μIrr := default, α := 0, e := D.e, c := infc3 D μ B,
     cinv := B ^ D.a % μ,
-    ys := S.take (infN3 D), M := (D.n - 1) * D.r' + infN3 D, z0 := lget S (infN3 D),
+    ys := S.take N, M := (D.n - 1) * D.r' + N, z0 := lget S N,
     dinv := invModP μ (pC (D.n : ℚ) * infs03 D μ B ^ (D.n - 1)),
     unif := if D.e = 1 then [pX] else uvec D.n D.a 1, resgen := rg,
     πZ := some (zcertOf pX), μZ := some (zcertOf μ) }
 
 /-- The place of a monic irreducible factor `q` of `Yᵍ − ℓ`. -/
-def infWq3 (D : InfData3) (q : PQ) : PlaceW :=
-  if q.natDegree ≤ 1 then infW3 D pX (pC (-q.coeff 0)) []
-  else infW3 D q pX (uvec D.n D.e 1)
+def infWq3 (D : InfData3) (N : ℕ) (q : PQ) : PlaceW :=
+  if q.natDegree ≤ 1 then infW3 D N pX (pC (-q.coeff 0)) []
+  else infW3 D N q pX (uvec D.n D.e 1)
 
 /-- The coordinates (in `biInf`) of `q(u)`, `u` the basis element of index `e`. -/
 def coordsInf3 (D : InfData3) (q : PQ) : List PQ :=
@@ -95,6 +95,16 @@ def infFactors3 (D : InfData3) : List PQ := (factorQ (pX ^ D.g - pC D.ℓ)).map 
 over ℚ (ADR 0060 §3.2; spike C1). Cyclic-specific producer, judged by `checkFibre` (M3-S10). -/
 def fibreInfOf3 (C : Curve) : FibreW :=
   let D := infData3 C
-  ⟨pX, (infFactors3 D).map (infWq3 D), sepsOf ((infFactors3 D).map (coordsInf3 D))⟩
+  ⟨pX, (infFactors3 D).map (infWq3 D (infN3 D)), sepsOf ((infFactors3 D).map (coordsInf3 D))⟩
+
+/-- **M3-D12b (§11ac, signed off 2026-12-05). The fibre at infinity at precision `P`:** M3-D12 with `infN3` replaced
+by `max (infN3, P)`. -/
+def fibreInfAt3 (C : Curve) (P : ℕ) : FibreW :=
+  let D := infData3 C
+  ⟨pX, (infFactors3 D).map (infWq3 D (max (infN3 D) P)), sepsOf ((infFactors3 D).map (coordsInf3 D))⟩
+
+/-- **§11ac condition (a):** M3-D12 is M3-D12b at `P = 0`. -/
+theorem fibreInfOf3_eq_At (C : Curve) : fibreInfOf3 C = fibreInfAt3 C 0 := by
+  simp only [fibreInfOf3, fibreInfAt3, Nat.max_zero]
 
 end Risch.AlgC.M3

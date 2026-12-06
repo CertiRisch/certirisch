@@ -110,7 +110,7 @@ lemma beta_rat3 {inp : AlgInput} (hk : kumSqf inp.C = true) (hR : resRational3 i
   linear_combination (-1 : Ck) * hπ
 
 lemma fibreInfOf3_places (C : Curve) :
-    (fibreInfOf3 C).places = (infFactors3 (infData3 C)).map (infWq3 (infData3 C)) := rfl
+    (fibreInfOf3 C).places = (infFactors3 (infData3 C)).map (infWq3 (infData3 C) (infN3 (infData3 C))) := rfl
 
 lemma fibreInfOf3_length (C : Curve) :
     (fibreInfOf3 C).places.length = (infFactors3 (infData3 C)).length := by
@@ -123,7 +123,7 @@ lemma inf_witness_vals {C : Curve} [Fact (Irreducible C.toPolyK)] (h : kumSqf C 
     (hβ : ev μ B ^ (infData3 C).g = algebraMap ℚ (Kμ μ) (infData3 C).ℓ)
     (h0 : Polynomial.aeval (ev μ B) (tp q) = 0)
     (hmax : BasisFacts C.atInf (biInf C) (mcInf C)) (v0 : IsDedekindDomain.HeightOneSpectrum (OC C.atInf))
-    (W : PlaceW) (hW : W = infW3 (infData3 C) μ B rg)
+    (W : PlaceW) (hW : W = infW3 (infData3 C) (infN3 (infData3 C)) μ B rg)
     (ε : FF C.atInf →+* LaurentSeries (AdjoinRoot (tp W.μ))) (hε : IsExpansion C.atInf W (RingEquiv.refl _) ε)
     (hbr : ∀ (z : FF C.atInf) (k : ℤ), Place.val C.atInf (.inl v0) z ≤ WithZero.exp k ↔
       (((-k : ℤ)) : WithTop ℤ) ≤ (ε z).orderTop) :
@@ -135,16 +135,16 @@ lemma inf_witness_vals {C : Curve} [Fact (Irreducible C.toPolyK)] (h : kumSqf C 
   subst hW
   obtain ⟨hn2, hDn, he1, heg, hrg', hab', hae, hU, hUr, hℓ, hrr, hrN, -⟩ := inf3_ctx h
   have hμm : (tp μ).Monic := monic_of_lc hμlc
-  haveI : Fact (Irreducible (tp (infW3 (infData3 C) μ B rg).μ)) := ‹Fact (Irreducible (tp μ))›
-  have hWm : (tp (infW3 (infData3 C) μ B rg).μ).Monic := hμm
+  haveI : Fact (Irreducible (tp (infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).μ)) := ‹Fact (Irreducible (tp μ))›
+  have hWm : (tp (infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).μ).Monic := hμm
   obtain ⟨Sk, hxPS, hcB, -⟩ := infW3_series (infData3 C) hn2 he1 heg hrg' (fun he2 => (hab' he2).2) hae hU hUr hℓ
-    (hrr.trans hrN.le) μ B rg hμm hβ
+    _ (hrr.trans hrN.le) μ B rg hμm hβ
   refine ⟨?_, fun hq => ?_⟩
   · -- `x`: `ε(t) = c·sᵉ`, `c ≠ 0`
     have hc0' : ev μ (infc3 (infData3 C) μ B) ≠ 0 := fun h0' => by rw [h0', zero_mul] at hcB; exact zero_ne_one hcB
-    have hc0 : ev (infW3 (infData3 C) μ B rg).μ (infW3 (infData3 C) μ B rg).c ≠ 0 := hc0'
-    have hα : ev (infW3 (infData3 C) μ B rg).μ (infW3 (infData3 C) μ B rg).α = 0 := map_zero (ev μ)
-    have hεx : ε (xF C.atInf) = HahnSeries.single ((infW3 (infData3 C) μ B rg).e : ℤ) (ev (infW3 (infData3 C) μ B rg).μ (infW3 (infData3 C) μ B rg).c) := by
+    have hc0 : ev (infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).μ (infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).c ≠ 0 := hc0'
+    have hα : ev (infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).μ (infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).α = 0 := map_zero (ev μ)
+    have hεx : ε (xF C.atInf) = HahnSeries.single ((infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).e : ℤ) (ev (infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).μ (infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).c) := by
       rw [xF_eq_algebraMap (C := C.atInf), eps_algebraMap hε, rhoW, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
         Polynomial.aeval_X, xPS, hα, map_zero, zero_add, map_mul, HahnSeries.ofPowerSeries_C,
         HahnSeries.ofPowerSeries_X_pow, HahnSeries.C_apply, HahnSeries.single_mul_single, zero_add, mul_one]
@@ -152,13 +152,13 @@ lemma inf_witness_vals {C : Curve} [Fact (Irreducible C.toPolyK)] (h : kumSqf C 
       rw [hεx, HahnSeries.orderTop_single hc0]; rfl
     exact val_eq_of_bridge ((infData3 C).e : ℤ) hord (hbr (xF C.atInf))
   · -- `q(u)`: the S2 reading and `sep_mem`
-    obtain ⟨hd, hl, hz, -⟩ := infW3_sep_reading h μ B rg hμlc hβ q hq
-    have hd' : sord (infW3 (infData3 C) μ B rg).μ (max ((infW3 (infData3 C) μ B rg).M + 1) ((infW3 (infData3 C) μ B rg).ys.length + 1)) ((infW3 (infData3 C) μ B rg).elemSeries C.atInf (biInf C) (max ((infW3 (infData3 C) μ B rg).M + 1) ((infW3 (infData3 C) μ B rg).ys.length + 1)) (coordsInf3 (infData3 C) q)).2 =
+    obtain ⟨hd, hl, hz, -⟩ := infW3_sep_reading h _ le_rfl μ B rg hμlc hβ q hq
+    have hd' : sord (infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).μ (max ((infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).M + 1) ((infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).ys.length + 1)) ((infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).elemSeries C.atInf (biInf C) (max ((infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).M + 1) ((infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).ys.length + 1)) (coordsInf3 (infData3 C) q)).2 =
         (infData3 C).e * (infData3 C).sumA := hd
     have hz' : (infData3 C).e * (infData3 C).sumA + 1 ≤
-        sord (infW3 (infData3 C) μ B rg).μ (max ((infW3 (infData3 C) μ B rg).M + 1) ((infW3 (infData3 C) μ B rg).ys.length + 1)) ((infW3 (infData3 C) μ B rg).elemSeries C.atInf (biInf C) (max ((infW3 (infData3 C) μ B rg).M + 1) ((infW3 (infData3 C) μ B rg).ys.length + 1)) (coordsInf3 (infData3 C) q)).1 := hz h0
-    have hl' : (infData3 C).e * (infData3 C).sumA + 1 < (infW3 (infData3 C) μ B rg).ys.length := hl
-    have hmem := sep_mem hε hmax hWm (T := (max ((infW3 (infData3 C) μ B rg).M + 1) ((infW3 (infData3 C) μ B rg).ys.length + 1))) (le_trans (Nat.le_succ _) (le_max_right _ _))
+        sord (infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).μ (max ((infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).M + 1) ((infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).ys.length + 1)) ((infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).elemSeries C.atInf (biInf C) (max ((infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).M + 1) ((infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).ys.length + 1)) (coordsInf3 (infData3 C) q)).1 := hz h0
+    have hl' : (infData3 C).e * (infData3 C).sumA + 1 < (infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).ys.length := hl
+    have hmem := sep_mem hε hmax hWm (T := (max ((infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).M + 1) ((infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).ys.length + 1))) (le_trans (Nat.le_succ _) (le_max_right _ _))
       (coordsInf3 (infData3 C) q) (by omega) (by omega)
     rw [mem_placeIdeal_iff] at hmem
     have hX : PowerSeries.X ^ 1 ∣ sigmaW hε (zOC hmax (coordsInf3 (infData3 C) q)) := by
@@ -199,7 +199,7 @@ lemma inf_place_vals {C : Curve} [Fact (Irreducible C.toPolyK)] (h : kumSqf C = 
   obtain ⟨hfac, -, -⟩ := infFactors3_facts h
   obtain ⟨hqlc, hqirr, hqK⟩ := hfac q (List.getElem_mem hi)
   have hg1 : 0 < (infData3 C).g := Nat.pos_of_ne_zero (fun h0 => by rw [h0, mul_zero] at heg; omega)
-  obtain ⟨μ, B, rg, heq, hμlc, hμirr, -, h0, -⟩ := infWq3_spec (C := C) q hqlc hqirr hqK hDn hg1
+  obtain ⟨μ, B, rg, heq, hμlc, hμirr, -, h0, -⟩ := infWq3_spec (C := C) (infN3 (infData3 C)) q hqlc hqirr hqK hDn hg1
   have hβ : ev μ B ^ (infData3 C).g = algebraMap ℚ (Kμ μ) (infData3 C).ℓ := by
     obtain ⟨k, hk⟩ := hqK
     have := congrArg (Polynomial.aeval (ev μ B)) hk
@@ -211,7 +211,7 @@ lemma inf_place_vals {C : Curve} [Fact (Irreducible C.toPolyK)] (h : kumSqf C = 
   have hmax := checkC01_basis (checkC01_mcInf3 C h)
   obtain ⟨v0, ε, hε, -, huniq, hbr⟩ := val_bridge_of C.atInf (biInf C) (mcInf C) hmax (fibreInfOf3 C) hfw ⟨i, hi'⟩
   have hv : w'.1 = v0 := (huniq w'.1).1 hw
-  have hget : (fibreInfOf3 C).places.get ⟨i, hi'⟩ = infW3 (infData3 C) μ B rg := by
+  have hget : (fibreInfOf3 C).places.get ⟨i, hi'⟩ = infW3 (infData3 C) (infN3 (infData3 C)) μ B rg := by
     rw [← heq]; simp [fibreInfOf3_places, hqdef]
   have hval : ∀ z : FF C, Place.val C (.inr w') z = Place.val C.atInf (.inl v0) (phiInf C z) := by
     intro z; rw [← hv]; rfl

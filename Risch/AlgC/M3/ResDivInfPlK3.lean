@@ -30,7 +30,7 @@ lemma infK_witness_vals (h : kumSqf C = true) {T : PQ} (hT : superF C = some T) 
     (hmaxK : Risch.GC.K.BasisFacts (C.baseChange K).atInf (OrderBasis.bc (K := K) (biInf C)) (MaxCert.bc (mcInf C)))
     (v0 : IsDedekindDomain.HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K).atInf))
     (X' : Risch.GC.K.PlaceWK K W)
-    (hX : X' = PlaceWK.bcAt S (Risch.GC.K.PlaceW.toK (infW3 (infData3 C) μ B rg)) μk pXK)
+    (hX : X' = PlaceWK.bcAt S (Risch.GC.K.PlaceW.toK (infW3 (infData3 C) (infN3 (infData3 C)) μ B rg)) μk pXK)
     (ε : FF (C.baseChange K).atInf →+* LaurentSeries (AdjoinRoot (tp X'.μ)))
     (hε : Risch.GC.K.IsExpansion (C.baseChange K).atInf X' (RingEquiv.refl _) ε)
     (hbr : ∀ (z : FF (C.baseChange K).atInf) (k : ℤ), Risch.GC.K.Place.val (C.baseChange K).atInf (.inl v0) z ≤
@@ -51,7 +51,7 @@ lemma infK_witness_vals (h : kumSqf C = true) {T : PQ} (hT : superF C = some T) 
   have hμkm : (tp μk).Monic := Risch.GC.K.monic_of_lc hμklc
   obtain ⟨hn2, hDn, he1, heg, hrg', hab', hae, hU, hUr, hℓ, hrr, hrN, -⟩ := inf3_ctx h
   obtain ⟨Sk, hxPS, hcB, -⟩ := infW3_series (infData3 C) hn2 he1 heg hrg' (fun he2 => (hab' he2).2) hae hU hUr hℓ
-    (hrr.trans hrN.le) μ B rg hμm hβ
+    _ (hrr.trans hrN.le) μ B rg hμm hβ
   refine ⟨?_, fun hq => ?_⟩
   · -- `x`: `ε(t) = c·sᵉ`, `c ≠ 0` mod `μₖ`
     have hc0' : ev μ (infc3 (infData3 C) μ B) ≠ 0 := fun h0' => by rw [h0', zero_mul] at hcB; exact zero_ne_one hcB
@@ -70,9 +70,9 @@ lemma infK_witness_vals (h : kumSqf C = true) {T : PQ} (hT : superF C = some T) 
       rw [hεx, HahnSeries.orderTop_single hcK, hXe]
     exact val_eq_of_bridge ((infData3 C).e : ℤ) hord (hbr (xF (C.baseChange K).atInf))
   · -- the separator: the ℚ reading, transferred
-    obtain ⟨hd, hl, hz, -⟩ := infW3_sep_reading h μ B rg hμlc hβ q hq
-    set w0 := Risch.GC.K.PlaceW.toK (infW3 (infData3 C) μ B rg) with hw0
-    set Tt := max ((infW3 (infData3 C) μ B rg).M + 1) ((infW3 (infData3 C) μ B rg).ys.length + 1) with hTt
+    obtain ⟨hd, hl, hz, -⟩ := infW3_sep_reading h _ le_rfl μ B rg hμlc hβ q hq
+    set w0 := Risch.GC.K.PlaceW.toK (infW3 (infData3 C) (infN3 (infData3 C)) μ B rg) with hw0
+    set Tt := max ((infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).M + 1) ((infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).ys.length + 1) with hTt
     set u := coordsInf3 (infData3 C) q with hu
     have hSR := cbc_SR_elemSeries hμm hμkm hdvd S C.atInf (biInf C) w0 (rfl : w0.μ = μ) pXK Tt u
     have hsN := cbc_sord hμm (Fact.out) hμkm hμkirr hdvd Tt hSR.1
@@ -80,7 +80,7 @@ lemma infK_witness_vals (h : kumSqf C = true) {T : PQ} (hT : superF C = some T) 
     have hXel : X'.elemSeries (C.baseChange K).atInf (OrderBasis.bc (K := K) (biInf C)) Tt (u.map mapP) =
         (PlaceWK.bcAt S w0 μk pXK).elemSeries (C.atInf.baseChange K) (OrderBasis.bc (K := K) (biInf C)) Tt
           (u.map mapP) := by rw [hX]; rfl
-    have hXys : X'.ys.length = (infW3 (infData3 C) μ B rg).ys.length := by rw [hX]; simp [PlaceWK.bcAt, w0, Risch.GC.K.PlaceW.toK]
+    have hXys : X'.ys.length = (infW3 (infData3 C) (infN3 (infData3 C)) μ B rg).ys.length := by rw [hX]; simp [PlaceWK.bcAt, w0, Risch.GC.K.PlaceW.toK]
     have hd' : sord μ Tt (w0.elemSeries C.atInf (biInf C) Tt u).2 = (infData3 C).e * (infData3 C).sumA := hd
     have hz' : (infData3 C).e * (infData3 C).sumA + 1 ≤ sord μ Tt (w0.elemSeries C.atInf (biInf C) Tt u).1 := hz h0
     have hmem := Risch.GC.K.sep_mem hε hmaxK (by rw [hXμ]; exact hμkm) (T := Tt)

@@ -13,8 +13,8 @@ namespace Risch.AlgC.M3
 
 open CompPoly Risch Risch.GC Risch.G5 Risch.GCInt Risch.AlgC Risch.AlgC.M1
 
-lemma infW3_ys_length (D : InfData3) (μ B : PQ) (rg : List PQ) :
-    (infW3 D μ B rg).ys.length = infN3 D := by
+lemma infW3_ys_length (D : InfData3) (N : ℕ) (μ B : PQ) (rg : List PQ) :
+    (infW3 D N μ B rg).ys.length = N := by
   simp only [infW3, infS3, List.length_take, List.length_append, List.length_replicate, length_rootSer]
   omega
 
@@ -25,9 +25,9 @@ theorem infPrec3 {C : Curve} (h : kumSqf C = true) :
   intro w hw
   rw [fibreInfOf3_places] at hw
   obtain ⟨q, -, rfl⟩ := List.mem_map.1 hw
-  have hys : (infWq3 (infData3 C) q).ys.length = infN3 (infData3 C) := by
-    unfold infWq3; split_ifs <;> exact infW3_ys_length _ _ _ _
-  have he : (infWq3 (infData3 C) q).e = (infData3 C).e := by unfold infWq3; split_ifs <;> rfl
+  have hys : (infWq3 (infData3 C) (infN3 (infData3 C)) q).ys.length = infN3 (infData3 C) := by
+    unfold infWq3; split_ifs <;> exact infW3_ys_length _ _ _ _ _
+  have he : (infWq3 (infData3 C) (infN3 (infData3 C)) q).e = (infData3 C).e := by unfold infWq3; split_ifs <;> rfl
   rw [hys, he, infN3, hE, hDn]
   have hen : (infData3 C).e ≤ C.n := by rw [← hDn, ← heg]; exact Nat.le_mul_of_pos_right _ (by
     rcases Nat.eq_zero_or_pos (infData3 C).g with h0 | h0

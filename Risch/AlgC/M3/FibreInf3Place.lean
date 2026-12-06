@@ -4,7 +4,7 @@ import Risch.AlgC.M1.FibreProof
 /-!
 # ADR 0060 stage S2: a place at infinity of K1 passes `checkPlace` (towards M3-S10)
 
-**Cyclic-specific.** The witness `infW3 D μ B rg` of `FibreInf3` (`t = c·sᵉ`, `w = s^{r'}·S(s)`) is
+**Cyclic-specific.** The witness `infW3 D N μ B rg` of `FibreInf3` (`t = c·sᵉ`, `w = s^{r'}·S(s)`) is
 checked as milestone 1's place at infinity (`checkFibre_fibreInfOf`) and the ramified finite place
 (`checkPlace_ramWN`) are, over the residue field `ℚ[z]/(μ)`:
 * `infW3_series`: the series `S` with `Sⁿ = G`, `U(c sᵉ) = s^{er}·G` (`aeval_U_split`), and the
@@ -53,18 +53,18 @@ whose coefficients the witness lists (`ys` below `N`, `z0` at `N`); `dinv` inver
 lemma infW3_series (D : InfData3) (hn2 : 2 ≤ D.n) (he1 : 1 ≤ D.e) (heg : D.e * D.g = D.n)
     (hrg : D.r' * D.g = D.r) (hab : 2 ≤ D.e → D.a * D.r' = D.b * D.e + 1) (hae : D.e = 1 → D.a = 0)
     (hU : ∀ m < D.r, (tp D.U).coeff m = 0) (hUr : (tp D.U).coeff D.r = D.ℓ) (hℓ : D.ℓ ≠ 0)
-    (hrN : D.r' ≤ infN3 D)
+    (N : ℕ) (hrN : D.r' ≤ N)
     (μ B : PQ) (rg : List PQ) (hμm : (tp μ).Monic) [hirrF : Fact (Irreducible (tp μ))]
     (hβ : ev μ B ^ D.g = algebraMap ℚ (Kμ μ) D.ℓ) :
     ∃ Sk : PowerSeries (Kμ μ),
-      xPS (infW3 D μ B rg) = PowerSeries.C (ev μ (infc3 D μ B)) * PowerSeries.X ^ D.e ∧
+      xPS (infW3 D N μ B rg) = PowerSeries.C (ev μ (infc3 D μ B)) * PowerSeries.X ^ D.e ∧
       ev μ (infc3 D μ B) * ev μ B ^ D.a = 1 ∧
       PowerSeries.constantCoeff Sk ^ D.e = ev μ B * ev μ (infc3 D μ B) ^ D.r' ∧
       PowerSeries.constantCoeff Sk ≠ 0 ∧
-      (∀ k < infN3 D, ev μ (lget (infW3 D μ B rg).ys k) = PowerSeries.coeff k (PowerSeries.X ^ D.r' * Sk)) ∧
-      (PowerSeries.X ^ D.r' * Sk) ^ D.n = Polynomial.aeval (xPS (infW3 D μ B rg)) (tp D.U) ∧
-      ev μ (infW3 D μ B rg).z0 = PowerSeries.coeff (infN3 D) (PowerSeries.X ^ D.r' * Sk) ∧
-      (D.n : Kμ μ) * PowerSeries.constantCoeff Sk ^ (D.n - 1) * ev μ (infW3 D μ B rg).dinv = 1 := by
+      (∀ k < N, ev μ (lget (infW3 D N μ B rg).ys k) = PowerSeries.coeff k (PowerSeries.X ^ D.r' * Sk)) ∧
+      (PowerSeries.X ^ D.r' * Sk) ^ D.n = Polynomial.aeval (xPS (infW3 D N μ B rg)) (tp D.U) ∧
+      ev μ (infW3 D N μ B rg).z0 = PowerSeries.coeff N (PowerSeries.X ^ D.r' * Sk) ∧
+      (D.n : Kμ μ) * PowerSeries.constantCoeff Sk ^ (D.n - 1) * ev μ (infW3 D N μ B rg).dinv = 1 := by
   classical
   obtain ⟨Gs, hGs, hGs0⟩ := aeval_U_split (μ := μ) D.U D.r D.e he1 (ev μ (infc3 D μ B)) hU
   rw [hUr] at hGs0
@@ -73,8 +73,7 @@ lemma infW3_series (D : InfData3) (hn2 : 2 ≤ D.n) (he1 : 1 ≤ D.e) (heg : D.e
     rw [← hℓK]; exact hGs0
   have hirr : Irreducible (tp μ) := hirrF.out
   have hℓ' : ℓK ≠ 0 := by rw [← hℓK]; exact (_root_.map_ne_zero _).2 hℓ
-  set N := infN3 D with hN
-  set w := infW3 D μ B rg with hw
+  set w := infW3 D N μ B rg with hw
   set β := ev μ B with hβdef
   set c := infc3 D μ B with hc
   set γ := ev μ c with hγ
@@ -125,16 +124,16 @@ lemma infW3_series (D : InfData3) (hn2 : 2 ≤ D.n) (he1 : 1 ≤ D.e) (heg : D.e
   have hxPS : xPS w = PowerSeries.C γ * PowerSeries.X ^ D.e := by
     simp only [hw, xPS, infW3, map_zero, zero_add]; rfl
   -- the computed coefficients are `Sk`'s
-  have hcoef : ∀ k < N + 1, ev μ (infG3 D μ B k) = ev μ (G'' k) := fun k hk => by
+  have hcoef : ∀ k < N + 1, ev μ (infG3 D N μ B k) = ev μ (G'' k) := fun k hk => by
     rw [hevG, infG3, ev_taylorT hμm D.U 0 c D.e _ (by omega), map_zero, map_zero, zero_add, hGs,
       PowerSeries.coeff_X_pow_mul', if_pos (by omega), Nat.add_sub_cancel]
   have hcong := ev_rootSer_congr hμm D.n s0 (N + 1) hcoef
-  have hSc : ∀ j < N + 1, PowerSeries.coeff j Sk = ev μ (lget (infS3 D μ B) j) := fun j hj => by
-    rw [hSk, rootPS, PowerSeries.coeff_mk, infS3, ← hs0, ← hN, hcong j, lget_rootSer _ _ _ hj]
+  have hSc : ∀ j < N + 1, PowerSeries.coeff j Sk = ev μ (lget (infS3 D N μ B) j) := fun j hj => by
+    rw [hSk, rootPS, PowerSeries.coeff_mk, infS3, ← hs0, hcong j, lget_rootSer _ _ _ hj]
   have hSk0 : PowerSeries.constantCoeff Sk = σ := by
     rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, hSc 0 (by omega), infS3,
       lget_rootSer _ _ _ (by omega), rsC_zero, ev_mod hμm]
-  have hW : ∀ k < N + 1, ev μ (lget (List.replicate D.r' 0 ++ infS3 D μ B) k) =
+  have hW : ∀ k < N + 1, ev μ (lget (List.replicate D.r' 0 ++ infS3 D N μ B) k) =
       PowerSeries.coeff k (PowerSeries.X ^ D.r' * Sk) := fun k hk => by
     rw [lget_rep_append, PowerSeries.coeff_X_pow_mul']
     split_ifs with h1 h2 h2
@@ -159,7 +158,7 @@ lemma infW3_series (D : InfData3) (hn2 : 2 ≤ D.n) (he1 : 1 ≤ D.e) (heg : D.e
               rw [mul_pow, ← pow_mul, show D.a * D.r' = D.b * D.e + 1 from hab he2, pow_succ]; ring
           _ = 1 := by rw [hγβ, one_pow]
       rw [h1, h2]
-  · show ev μ (lget ((List.replicate D.r' 0 ++ infS3 D μ B).take (infN3 D)) k) = _
+  · show ev μ (lget ((List.replicate D.r' 0 ++ infS3 D N μ B).take N) k) = _
     rw [lget_take_of_lt _ hk, hW k (by omega)]
   · have e1 : (PowerSeries.X ^ D.r' * Sk) ^ D.n = Polynomial.aeval (PowerSeries.C γ * PowerSeries.X ^ D.e) (tp D.U) := by
       rw [mul_pow, ← pow_mul, hSkn, show D.r' * D.n = D.e * D.r by rw [← heg, ← hrg]; ring]
@@ -208,18 +207,18 @@ lemma sum_range_mul_ite {A : Type*} [AddCommMonoid A] (e g : ℕ) (he : 1 ≤ e)
 
 /-- **The numerator series** of an element with coordinates `v` (in `biInf`) at a place at infinity:
 `Σᵢ vᵢ(x(s))·γ^{Σa − aᵢ}·s^{e(Σa − aᵢ)}·Wⁱ`, `aᵢ = ⌊i·r/n⌋`. -/
-lemma infW3_num {C : Curve} (h : kumSqf C = true) (μ B : PQ) (rg : List PQ) (hμm : (tp μ).Monic)
+lemma infW3_num {C : Curve} (h : kumSqf C = true) (N : ℕ) (μ B : PQ) (rg : List PQ) (hμm : (tp μ).Monic)
     (γ : Kμ μ) (Sk : PowerSeries (Kμ μ))
-    (hxPS : xPS (infW3 (infData3 C) μ B rg) = PowerSeries.C γ * PowerSeries.X ^ (infData3 C).e)
-    (hY : ∀ k < infN3 (infData3 C), ev μ (lget (infW3 (infData3 C) μ B rg).ys k) =
+    (hxPS : xPS (infW3 (infData3 C) N μ B rg) = PowerSeries.C γ * PowerSeries.X ^ (infData3 C).e)
+    (hY : ∀ k < N, ev μ (lget (infW3 (infData3 C) N μ B rg).ys k) =
       PowerSeries.coeff k (PowerSeries.X ^ (infData3 C).r' * Sk))
-    (T : ℕ) (hNT : infN3 (infData3 C) ≤ T) (v : List PQ) :
-    Approx μ (infN3 (infData3 C)) ((infW3 (infData3 C) μ B rg).elemSeries C.atInf (biInf C) T v).1
+    (T : ℕ) (hNT : N ≤ T) (v : List PQ) :
+    Approx μ (N) ((infW3 (infData3 C) N μ B rg).elemSeries C.atInf (biInf C) T v).1
       (∑ i ∈ Finset.range C.n, Polynomial.aeval (PowerSeries.C γ * PowerSeries.X ^ (infData3 C).e) (tp (lget v i)) *
         (PowerSeries.C γ * PowerSeries.X ^ (infData3 C).e) ^ ((infData3 C).sumA - i * (infData3 C).r / C.n) *
         (PowerSeries.X ^ (infData3 C).r' * Sk) ^ i) := by
-  have happ := approx_elem_num (C := C.atInf) (B := biInf C) (w := infW3 (infData3 C) μ B rg) hμm
-    (N := infN3 (infData3 C)) (T := T) hNT hY v
+  have happ := approx_elem_num (C := C.atInf) (B := biInf C) (w := infW3 (infData3 C) N μ B rg) hμm
+    (N := N) (T := T) hNT hY v
   rw [hxPS] at happ
   refine (congrArg (Approx μ _ _) (Finset.sum_congr rfl fun i hi => ?_)).mp happ
   have hi' : i < C.n := Finset.mem_range.1 hi
@@ -229,20 +228,20 @@ lemma infW3_num {C : Curve} (h : kumSqf C = true) (μ B : PQ) (rg : List PQ) (h�
 
 /-- **The numerator series of `Σₖ fₖ·uᵏ`** (`u` the basis element of index `e`; coordinates on the
 multiples of `e`): `γ^{Σa}·s^{eΣa}·Σ_{k<g} fₖ·Uᵏ`, `U = Sᵉ/γ^{r'}`. -/
-lemma infW3_num_mult {C : Curve} (h : kumSqf C = true) (μ B : PQ) (rg : List PQ) (hμm : (tp μ).Monic)
+lemma infW3_num_mult {C : Curve} (h : kumSqf C = true) (N : ℕ) (μ B : PQ) (rg : List PQ) (hμm : (tp μ).Monic)
     [Fact (Irreducible (tp μ))] (γ : Kμ μ) (hγ0 : γ ≠ 0) (Sk : PowerSeries (Kμ μ))
-    (hxPS : xPS (infW3 (infData3 C) μ B rg) = PowerSeries.C γ * PowerSeries.X ^ (infData3 C).e)
-    (hY : ∀ k < infN3 (infData3 C), ev μ (lget (infW3 (infData3 C) μ B rg).ys k) =
+    (hxPS : xPS (infW3 (infData3 C) N μ B rg) = PowerSeries.C γ * PowerSeries.X ^ (infData3 C).e)
+    (hY : ∀ k < N, ev μ (lget (infW3 (infData3 C) N μ B rg).ys k) =
       PowerSeries.coeff k (PowerSeries.X ^ (infData3 C).r' * Sk))
-    (T : ℕ) (hNT : infN3 (infData3 C) ≤ T) (f : ℕ → ℚ) :
-    Approx μ (infN3 (infData3 C)) ((infW3 (infData3 C) μ B rg).elemSeries C.atInf (biInf C) T
+    (T : ℕ) (hNT : N ≤ T) (f : ℕ → ℚ) :
+    Approx μ (N) ((infW3 (infData3 C) N μ B rg).elemSeries C.atInf (biInf C) T
       ((List.range C.n).map fun i => if i % (infData3 C).e = 0 then pC (f (i / (infData3 C).e)) else 0)).1
       (PowerSeries.C (γ ^ (infData3 C).sumA) * PowerSeries.X ^ ((infData3 C).e * (infData3 C).sumA) *
         ∑ k ∈ Finset.range (infData3 C).g, PowerSeries.C (algebraMap ℚ (Kμ μ) (f k)) *
           (PowerSeries.C (γ ^ (infData3 C).r')⁻¹ * Sk ^ (infData3 C).e) ^ k) := by
   obtain ⟨-, hDn, he1, heg, -, -, -, -, -, -, -, -, -, -, -, hmul, -⟩ := inf3_ctx h
   set D := infData3 C with hD
-  have happ := infW3_num h μ B rg hμm γ Sk hxPS hY T hNT
+  have happ := infW3_num h N μ B rg hμm γ Sk hxPS hY T hNT
     ((List.range C.n).map fun i => if i % D.e = 0 then pC (f (i / D.e)) else 0)
   refine (congrArg (Approx μ _ _) ?_).mp happ
   rw [← hDn, ← heg] at hmul ⊢
@@ -311,11 +310,11 @@ lemma sum_uvec_reading {C : Curve} (γ : Kμ μ) (W : PowerSeries (Kμ μ)) (e s
 /-- **A place at infinity of K1 passes `checkPlace`** (against `biInf`, over `π = t`), for a residue
 field `ℚ[z]/(μ)` and `β = B(θ)` with `βᵍ = ℓ`, and the residue generator `0` (`μ = z`) or `u`
 (`B = z`, `g ≥ 2`). Cyclic-specific. -/
-theorem checkPlace_infW3 {C : Curve} (h : kumSqf C = true) (μ B : PQ) (rg : List PQ)
+theorem checkPlace_infW3 {C : Curve} (h : kumSqf C = true) (N : ℕ) (hNge : infN3 (infData3 C) ≤ N) (μ B : PQ) (rg : List PQ)
     (hμlc : μ.leadingCoeff = 1) [hF : Fact (Irreducible (tp μ))]
     (hβ : ev μ B ^ (infData3 C).g = algebraMap ℚ (Kμ μ) (infData3 C).ℓ)
     (hrg : (μ = pX ∧ rg = []) ∨ (ev μ B = ev μ pX ∧ rg = uvec C.n (infData3 C).e 1 ∧ 2 ≤ (infData3 C).g)) :
-    checkPlace C.atInf (biInf C) pX (infW3 (infData3 C) μ B rg) = true := by
+    checkPlace C.atInf (biInf C) pX (infW3 (infData3 C) N μ B rg) = true := by
   classical
   obtain ⟨hn2, hDn, he1, heg, hrg', hab', hae, hU, hUr, hℓ, hrr, hrN, hTi, hdenT, hsum, hmul, hE⟩ := inf3_ctx h
   set D := infData3 C with hD
@@ -323,13 +322,12 @@ theorem checkPlace_infW3 {C : Curve} (h : kumSqf C = true) (μ B : PQ) (rg : Lis
   have hirr : Irreducible (tp μ) := hF.out
   have hdeg : 0 < (tp μ).natDegree := hirr.natDegree_pos
   obtain ⟨Sk, hxPS, hγβ, hS0e, hS0, hY, hYn, hz0, hdinv⟩ := infW3_series D hn2 he1 heg hrg'
-    (fun he2 => (hab' he2).2) hae hU hUr hℓ (le_of_lt (lt_of_le_of_lt hrr hrN)) μ B rg hμm hβ
-  set w := infW3 D μ B rg with hw
-  set N := infN3 D with hN
+    (fun he2 => (hab' he2).2) hae hU hUr hℓ N (le_of_lt (lt_of_le_of_lt hrr (lt_of_lt_of_le hrN hNge))) μ B rg hμm hβ
+  set w := infW3 D N μ B rg with hw
   set γ := ev μ (infc3 D μ B) with hγ
   have hγ0 : γ ≠ 0 := left_ne_zero_of_mul_eq_one hγβ
   have hlen : w.ys.length = N := by
-    show ((List.replicate D.r' 0 ++ infS3 D μ B).take (infN3 D)).length = N
+    show ((List.replicate D.r' 0 ++ infS3 D N μ B).take N).length = N
     simp [infS3, length_rootSer]; omega
   have hM : w.M = (D.n - 1) * D.r' + N := rfl
   set Tt := max (w.M + 1) (w.ys.length + 1) with hTt
@@ -339,7 +337,7 @@ theorem checkPlace_infW3 {C : Curve} (h : kumSqf C = true) (μ B : PQ) (rg : Lis
     have hg1 : 0 < D.g := Nat.pos_of_ne_zero (fun h0 => by rw [h0, mul_zero] at heg; omega)
     have : D.e ≤ D.n := by rw [← heg]; exact Nat.le_mul_of_pos_right _ hg1
     have : o ≤ D.n * D.sumA := Nat.mul_le_mul_right _ this
-    simp only [hN, infN3]; omega
+    have hNge' := hNge; simp only [infN3] at hNge'; omega
   have hNT : N ≤ Tt := by rw [hTt', hM]; omega
   -- the denominator: `γ^{Σa}·s^{eΣa}`
   have hall : tp (denExcept (biInf C) C.atInf.n C.atInf.n) = X ^ D.sumA := by
@@ -355,7 +353,7 @@ theorem checkPlace_infW3 {C : Curve} (h : kumSqf C = true) (μ B : PQ) (rg : Lis
   have hde : ∀ u, sord μ Tt (w.elemSeries C.atInf (biInf C) Tt u).2 = o := fun u =>
     sord_eq_of_coeff hμm (hden u) (fun j hj => by rw [PowerSeries.coeff_C_mul_X_pow, if_neg (by omega)])
       (by rw [PowerSeries.coeff_C_mul_X_pow, if_pos rfl]; exact pow_ne_zero _ hγ0) (by omega) (by omega)
-  have hnum := infW3_num h μ B rg hμm γ Sk hxPS hY Tt hNT
+  have hnum := infW3_num h N μ B rg hμm γ Sk hxPS hY Tt hNT
   have hunif : w.unif = if D.e = 1 then [pX] else uvec D.n D.a 1 := rfl
   have hXirr : Irreducible (tp pX) := by
     rw [show tp pX = X from CPolynomial.X_toPoly]; exact Polynomial.irreducible_X
@@ -485,11 +483,11 @@ theorem checkPlace_infW3 {C : Curve} (h : kumSqf C = true) (μ B : PQ) (rg : Lis
 /-- **The separator's readings at a place at infinity**: for `q` with `deg q < g`, the element `q(u)`
 (coordinates `coordsInf3`) has, against the denominator's order `o = eΣa`, order `> o` where
 `q(β) = 0` and order `o` where `q(β) ≠ 0`. -/
-theorem infW3_sep_reading {C : Curve} (h : kumSqf C = true) (μ B : PQ) (rg : List PQ)
+theorem infW3_sep_reading {C : Curve} (h : kumSqf C = true) (N : ℕ) (hNge : infN3 (infData3 C) ≤ N) (μ B : PQ) (rg : List PQ)
     (hμlc : μ.leadingCoeff = 1) [hF : Fact (Irreducible (tp μ))]
     (hβ : ev μ B ^ (infData3 C).g = algebraMap ℚ (Kμ μ) (infData3 C).ℓ)
     (q : PQ) (hq : q.natDegree < (infData3 C).g) :
-    let w := infW3 (infData3 C) μ B rg
+    let w := infW3 (infData3 C) N μ B rg
     let Tt := max (w.M + 1) (w.ys.length + 1)
     sord μ Tt (w.elemSeries C.atInf (biInf C) Tt (coordsInf3 (infData3 C) q)).2 = (infData3 C).e * (infData3 C).sumA ∧
     (infData3 C).e * (infData3 C).sumA + 1 < w.ys.length ∧
@@ -503,12 +501,11 @@ theorem infW3_sep_reading {C : Curve} (h : kumSqf C = true) (μ B : PQ) (rg : Li
   set D := infData3 C with hD
   have hμm := monic_of_lc hμlc
   obtain ⟨Sk, hxPS, hγβ, hS0e, hS0, hY, -, -, -⟩ := infW3_series D hn2 he1 heg hrg'
-    (fun he2 => (hab' he2).2) hae hU hUr hℓ (le_of_lt (lt_of_le_of_lt hrr hrN)) μ B rg hμm hβ
-  set N := infN3 D with hN
+    (fun he2 => (hab' he2).2) hae hU hUr hℓ N (le_of_lt (lt_of_le_of_lt hrr (lt_of_lt_of_le hrN hNge))) μ B rg hμm hβ
   set γ := ev μ (infc3 D μ B) with hγ
   have hγ0 : γ ≠ 0 := left_ne_zero_of_mul_eq_one hγβ
   have hlen : w.ys.length = N := by
-    show ((List.replicate D.r' 0 ++ infS3 D μ B).take (infN3 D)).length = N
+    show ((List.replicate D.r' 0 ++ infS3 D N μ B).take N).length = N
     simp [infS3, length_rootSer]; omega
   have hM : w.M = (D.n - 1) * D.r' + N := rfl
   have hTt' : Tt = w.M + 1 := by show max (w.M + 1) (w.ys.length + 1) = _; rw [hlen, hM]; omega
@@ -517,7 +514,7 @@ theorem infW3_sep_reading {C : Curve} (h : kumSqf C = true) (μ B : PQ) (rg : Li
     have hg1 : 0 < D.g := Nat.pos_of_ne_zero (fun h0 => by rw [h0, mul_zero] at heg; omega)
     have : D.e ≤ D.n := by rw [← heg]; exact Nat.le_mul_of_pos_right _ hg1
     have : o ≤ D.n * D.sumA := Nat.mul_le_mul_right _ this
-    simp only [hN, infN3]; omega
+    have hNge' := hNge; simp only [infN3] at hNge'; omega
   have hNT : N ≤ Tt := by rw [hTt', hM]; omega
   have hall : tp (denExcept (biInf C) C.atInf.n C.atInf.n) = X ^ D.sumA := by
     show tp (denExcept (biInf C) C.n C.n) = _
@@ -535,7 +532,7 @@ theorem infW3_sep_reading {C : Curve} (h : kumSqf C = true) (μ B : PQ) (rg : Li
   -- the numerator: `γ^{Σa}·s^o·q(U)`
   have hco : coordsInf3 D q = (List.range C.n).map fun i => if i % D.e = 0 then pC (q.coeff (i / D.e)) else 0 := by
     rw [coordsInf3, hDn]
-  have h1 := infW3_num_mult h μ B rg hμm γ hγ0 Sk hxPS hY Tt hNT q.coeff
+  have h1 := infW3_num_mult h N μ B rg hμm γ hγ0 Sk hxPS hY Tt hNT q.coeff
   rw [← hco] at h1
   set U := PowerSeries.C (γ ^ D.r')⁻¹ * Sk ^ D.e with hUdef
   have hsumq : ∑ k ∈ Finset.range D.g, PowerSeries.C (algebraMap ℚ (Kμ μ) (q.coeff k)) * U ^ k =

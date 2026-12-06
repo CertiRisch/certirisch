@@ -27,10 +27,10 @@ theorem lenInf3_fibreInfOf3 {C : Curve} (h : kumSqf C = true) {f : PQ} (hf : sup
   obtain ⟨w0, hw0, rfl⟩ := hw
   rw [fibreInfOf3_places] at hw0
   obtain ⟨q, -, rfl⟩ := List.mem_map.1 hw0
-  have hys : (infWq3 (infData3 C) q).ys.length = infN3 (infData3 C) := by
-    unfold infWq3; split_ifs <;> exact infW3_ys_length _ _ _ _
+  have hys : (infWq3 (infData3 C) (infN3 (infData3 C)) q).ys.length = infN3 (infData3 C) := by
+    unfold infWq3; split_ifs <;> exact infW3_ys_length _ _ _ _ _
   apply decide_eq_true
-  show _ < (infWq3 (infData3 C) q).ys.length
+  show _ < (infWq3 (infData3 C) (infN3 (infData3 C)) q).ys.length
   rw [hys, infN3, hD]
   simp only [infArith, ← hE]
   have : (C.n * C.infExp - T.natDegree) / Nat.gcd C.n T.natDegree ≤ C.n * C.infExp - T.natDegree :=

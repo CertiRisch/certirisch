@@ -67,7 +67,7 @@ theorem res_resDivNFU3'_inf (hS : S2K inp) (hlen : inp.num.length ≤ inp.C.n)
     simp [Risch.GC.K.WSupp.toK, Risch.GC.K.FibreW.toK, resDivOf3_s, fibreInfOf3_places]
   have hAq : A.1 < (infFactors3 (infData3 inp.C)).length := by rw [← hlenQ]; exact hA1
   have hzq : (Risch.GC.K.WSupp.toK (resDivOf3 F inp).2.1).inf.places.getD A.1 default =
-      Risch.GC.K.PlaceW.toK (infWq3 (infData3 inp.C) ((infFactors3 (infData3 inp.C))[A.1])) := by
+      Risch.GC.K.PlaceW.toK (infWq3 (infData3 inp.C) (infN3 (infData3 inp.C)) ((infFactors3 (infData3 inp.C))[A.1])) := by
     rw [List.getD_eq_getElem _ _ hA1]
     simp [Risch.GC.K.WSupp.toK, Risch.GC.K.FibreW.toK, resDivOf3_s, fibreInfOf3_places]
   obtain ⟨T, s0, t0, hT, hbT, hn2, hd2⟩ := kumSqf_data hS.1
@@ -75,7 +75,7 @@ theorem res_resDivNFU3'_inf (hS : S2K inp) (hlen : inp.num.length ≤ inp.C.n)
   obtain ⟨hqlc, hqirr, hqK⟩ := hfac _ (List.getElem_mem hAq)
   obtain ⟨-, hDn, he1, heg, -⟩ := inf3_ctx hS.1
   have hg1 : 0 < (infData3 inp.C).g := Nat.pos_of_ne_zero (fun h0 => by rw [h0, mul_zero] at heg; omega)
-  obtain ⟨μ, B, rg, heq, hμlc, hμirr, hμd, h0, hrg⟩ := infWq3_spec (C := inp.C) _ hqlc hqirr hqK hDn hg1
+  obtain ⟨μ, B, rg, heq, hμlc, hμirr, hμd, h0, hrg⟩ := infWq3_spec (C := inp.C) (infN3 (infData3 inp.C)) _ hqlc hqirr hqK hDn hg1
   have hβ : ev μ B ^ (infData3 inp.C).g = algebraMap ℚ (Kμ μ) (infData3 inp.C).ℓ := by
     obtain ⟨c, hc⟩ := hqK
     have := congrArg (Polynomial.aeval (ev μ B)) hc
@@ -87,7 +87,7 @@ theorem res_resDivNFU3'_inf (hS : S2K inp) (hlen : inp.num.length ≤ inp.C.n)
       (Risch.GC.K.WSupp.toK (resDivOf3 F inp).2.1).inf from rfl, hzq, heq] at this; exact this
   have hne := b2_mapP_ne_zero (K := NF (resField3 inp i)) hμlc
   have hX : (resDivNFU3' F inp i).2.1.inf.places.get ⟨i0, hi0⟩ =
-      PlaceWK.bcAt (F (resField3 inp i)).toIrrCert (Risch.GC.K.PlaceW.toK (infW3 (infData3 inp.C) μ B rg)) A.2 pXK := by
+      PlaceWK.bcAt (F (resField3 inp i)).toIrrCert (Risch.GC.K.PlaceW.toK (infW3 (infData3 inp.C) (infN3 (infData3 inp.C)) μ B rg)) A.2 pXK := by
     rw [hplace, hzq, heq]
   obtain ⟨v0, εK, hεK, -, huniq, hbr⟩ := Risch.GC.K.val_bridge_of _ _ _ hsK.inf _ hsK.fibInf ⟨i0, hi0⟩
   have hv : w.1 = v0 := (huniq w.1).1 hw0
@@ -248,7 +248,7 @@ theorem res_resDivNFU3'_inf (hS : S2K inp) (hlen : inp.num.length ≤ inp.C.n)
       refine ⟨_, ?_, ⟨_, hqm, hqu⟩, hrup⟩
       obtain ⟨X', hX'def⟩ : ∃ X', X' = (resDivNFU3' F inp i).2.1.inf.places.get ⟨i0, hi0⟩ := ⟨_, rfl⟩
       have hXX : X' = PlaceWK.bcAt (F (resField3 inp i)).toIrrCert
-          (Risch.GC.K.PlaceW.toK (infW3 (infData3 inp.C) μ B rg)) A.2 pXK := hX'def.trans hX
+          (Risch.GC.K.PlaceW.toK (infW3 (infData3 inp.C) (infN3 (infData3 inp.C)) μ B rg)) A.2 pXK := hX'def.trans hX
       have hXμ : X'.μ = A.2 := by rw [hXX]; rfl
       have hXrg : X'.resgen = (uvec inp.C.n (infData3 inp.C).e 1).map (mapP (K := NF (resField3 inp i))) := by
         rw [hXX, ← hrgu]; rfl

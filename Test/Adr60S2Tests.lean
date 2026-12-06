@@ -56,13 +56,13 @@ def F0 : FibreW := fibreInfOf3 C0
 -- a place duplicated (Σ e·deg μ = 3 > n, and its separator against itself)
 #guard !checkFibre C0.atInf (biInf C0) ⟨F0.π, F0.places ++ F0.places.take 1, F0.sep ++ F0.sep ++ F0.sep⟩
 -- the two places' witnesses with the same residue value `B = 1` (the second is then a copy of the first: its separator fails)
-#guard !checkFibre C0.atInf (biInf C0) ⟨F0.π, [infW3 (infData3 C0) pX (pC 1) [], infW3 (infData3 C0) pX (pC 1) []], F0.sep⟩
+#guard !checkFibre C0.atInf (biInf C0) ⟨F0.π, [infW3 (infData3 C0) (infN3 (infData3 C0)) pX (pC 1) [], infW3 (infData3 C0) (infN3 (infData3 C0)) pX (pC 1) []], F0.sep⟩
 -- a wrong residue value `B = 2` (not a root of Y² − 1)
-#guard !checkPlace C0.atInf (biInf C0) pX (infW3 (infData3 C0) pX (pC 2) [])
-#guard checkPlace C0.atInf (biInf C0) pX (infW3 (infData3 C0) pX (pC 1) [])        -- honest control
-#guard checkPlace C0.atInf (biInf C0) pX (infW3 (infData3 C0) pX (pC (-1)) [])     -- honest control
+#guard !checkPlace C0.atInf (biInf C0) pX (infW3 (infData3 C0) (infN3 (infData3 C0)) pX (pC 2) [])
+#guard checkPlace C0.atInf (biInf C0) pX (infW3 (infData3 C0) (infN3 (infData3 C0)) pX (pC 1) [])        -- honest control
+#guard checkPlace C0.atInf (biInf C0) pX (infW3 (infData3 C0) (infN3 (infData3 C0)) pX (pC (-1)) [])     -- honest control
 -- the zero scale `c = 0` (x(s) = 0)
-#guard !checkPlace C0.atInf (biInf C0) pX { infW3 (infData3 C0) pX (pC 1) [] with c := 0 }
+#guard !checkPlace C0.atInf (biInf C0) pX { infW3 (infData3 C0) (infN3 (infData3 C0)) pX (pC 1) [] with c := 0 }
 -- the index read as `n` (milestone 1's totally ramified place) with the honest series
 #guard !checkFibre C0.atInf (biInf C0) ⟨F0.π, F0.places.map fun w => { w with e := C0.n }, F0.sep⟩
 -- the separators swapped (q₂(u) is a unit at the first place)
@@ -71,7 +71,7 @@ def F3 : FibreW := fibreInfOf3 (sup 3 (q [1, 1, 0, 1]))
 #guard !checkFibre (sup 3 (q [1, 1, 0, 1])).atInf (biInf (sup 3 (q [1, 1, 0, 1])))
   ⟨F3.π, F3.places.reverse, F3.sep⟩
 -- the uniformizer replaced by `1` (order 0, not 1)
-#guard !checkPlace C0.atInf (biInf C0) pX { infW3 (infData3 C0) pX (pC 1) [] with unif := [1] }
+#guard !checkPlace C0.atInf (biInf C0) pX { infW3 (infData3 C0) (infN3 (infData3 C0)) pX (pC 1) [] with unif := [1] }
 -- a degree-2 place with the residue generator dropped (value 0, not θ)
 def C2 : Curve := sup 2 (q [1, 3, 0, 0, 2])
 #guard checkFibre C2.atInf (biInf C2) (fibreInfOf3 C2)

@@ -19,10 +19,10 @@ local notation "tp" => CPolynomial.toPoly
 
 /-- **The place of a factor `q` of `Yᵍ − ℓ`** (as `infWq3` builds it): a residue field `ℚ[z]/(μ)` with
 `deg μ = deg q` and `q(β) = 0` (so `βᵍ = ℓ`), and the residue generator's case. -/
-lemma infWq3_spec {C : Curve} (q : PQ) (hq : q.leadingCoeff = 1) (hqirr : Irreducible (tp q))
+lemma infWq3_spec {C : Curve} (N : ℕ) (q : PQ) (hq : q.leadingCoeff = 1) (hqirr : Irreducible (tp q))
     (hqK : tp q ∣ X ^ (infData3 C).g - Polynomial.C (infData3 C).ℓ) (hnC : (infData3 C).n = C.n)
     (hg1 : 0 < (infData3 C).g) :
-    ∃ μ B : PQ, ∃ rg : List PQ, infWq3 (infData3 C) q = infW3 (infData3 C) μ B rg ∧ μ.leadingCoeff = 1 ∧
+    ∃ μ B : PQ, ∃ rg : List PQ, infWq3 (infData3 C) N q = infW3 (infData3 C) N μ B rg ∧ μ.leadingCoeff = 1 ∧
       Irreducible (tp μ) ∧ μ.natDegree = q.natDegree ∧ Polynomial.aeval (ev μ B) (tp q) = 0 ∧
       ((μ = pX ∧ rg = []) ∨ (ev μ B = ev μ pX ∧ rg = uvec C.n (infData3 C).e 1 ∧ 2 ≤ (infData3 C).g)) := by
   have hXirr : Irreducible (tp pX) := by
@@ -40,15 +40,15 @@ lemma infWq3_spec {C : Curve} (q : PQ) (hq : q.leadingCoeff = 1) (hqirr : Irredu
 
 /-- **The separator condition at infinity** for `q(u)` between the places of `βᵢ` (`q(βᵢ) = 0`) and `βⱼ`
 (`q(βⱼ) ≠ 0`). -/
-lemma sepOK_infW3 {C : Curve} (h : kumSqf C = true) (μi Bi μj Bj : PQ) (rgi rgj : List PQ)
+lemma sepOK_infW3 {C : Curve} (h : kumSqf C = true) (N : ℕ) (hNge : infN3 (infData3 C) ≤ N) (μi Bi μj Bj : PQ) (rgi rgj : List PQ)
     (hμi : μi.leadingCoeff = 1) (hμj : μj.leadingCoeff = 1) [Fact (Irreducible (tp μi))] [Fact (Irreducible (tp μj))]
     (hβi : ev μi Bi ^ (infData3 C).g = algebraMap ℚ (Kμ μi) (infData3 C).ℓ)
     (hβj : ev μj Bj ^ (infData3 C).g = algebraMap ℚ (Kμ μj) (infData3 C).ℓ)
     (q : PQ) (hq : q.natDegree < (infData3 C).g)
     (hzi : Polynomial.aeval (ev μi Bi) (tp q) = 0) (hnzj : Polynomial.aeval (ev μj Bj) (tp q) ≠ 0) :
-    sepOK C.atInf (biInf C) (infW3 (infData3 C) μi Bi rgi) (infW3 (infData3 C) μj Bj rgj) (coordsInf3 (infData3 C) q) = true := by
-  obtain ⟨hdi, hli, hzi', -⟩ := infW3_sep_reading h μi Bi rgi hμi hβi q hq
-  obtain ⟨hdj, hlj, -, hnzj'⟩ := infW3_sep_reading h μj Bj rgj hμj hβj q hq
+    sepOK C.atInf (biInf C) (infW3 (infData3 C) N μi Bi rgi) (infW3 (infData3 C) N μj Bj rgj) (coordsInf3 (infData3 C) q) = true := by
+  obtain ⟨hdi, hli, hzi', -⟩ := infW3_sep_reading h N hNge μi Bi rgi hμi hβi q hq
+  obtain ⟨hdj, hlj, -, hnzj'⟩ := infW3_sep_reading h N hNge μj Bj rgj hμj hβj q hq
   have h1 := hzi' hzi
   have h2 := hnzj' hnzj
   simp only [sepOK, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
@@ -58,10 +58,13 @@ lemma sepOK_infW3 {C : Curve} (h : kumSqf C = true) (μi Bi μj Bj : PQ) (rgi rg
   · exact (congrArg (· < _) hdj).mpr (lt_trans (Nat.lt_succ_self _) hlj)
   · exact h2.trans hdj.symm
 
-/-- **M3-S10 (M1-S6 on K1).** The fibre at infinity passes `checkFibre` against `biInf`. -/
-theorem checkFibre_fibreInfOf3 (C : Curve) [Fact (Irreducible C.toPolyK)] (h : kumSqf C = true) :
-    checkFibre C.atInf (biInf C) (fibreInfOf3 C) = true := by
+/-- **M3-S10 generalized (§11ac item 1).** The fibre at infinity at any precision `P` passes `checkFibre` against
+`biInf`. -/
+theorem checkFibre_fibreInfAt3 (C : Curve) [Fact (Irreducible C.toPolyK)] (h : kumSqf C = true) (P : ℕ) :
+    checkFibre C.atInf (biInf C) (fibreInfAt3 C P) = true := by
   classical
+  set N := max (infN3 (infData3 C)) P with hNdef
+  have hNge : infN3 (infData3 C) ≤ N := le_max_left _ _
   obtain ⟨hn2, hDn, he1, heg, -, -, -, -, -, hℓ, -⟩ := inf3_ctx h
   set D := infData3 C with hD
   have hg1 : 0 < D.g := Nat.pos_of_ne_zero (fun h0 => by rw [h0, mul_zero] at heg; omega)
@@ -107,7 +110,7 @@ theorem checkFibre_fibreInfOf3 (C : Curve) [Fact (Irreducible C.toPolyK)] (h : k
     obtain ⟨qe, hqe, rfl⟩ := List.mem_map.1 hq
     exact ⟨(hmem qe hqe).1, (hmem qe hqe).2.1, hgK qe hqe⟩
   have hspec := fun q (hq : q ∈ gs) =>
-    infWq3_spec (C := C) q (hgs_mem q hq).1 (hgs_mem q hq).2.1 (hgs_mem q hq).2.2 hDn hg1
+    infWq3_spec (C := C) N q (hgs_mem q hq).1 (hgs_mem q hq).2.1 (hgs_mem q hq).2.2 hDn hg1
   -- `βᵍ = ℓ` from `q(β) = 0`
   have hβ : ∀ q ∈ gs, ∀ μ B : PQ, Polynomial.aeval (ev μ B) (tp q) = 0 →
       ev μ B ^ D.g = algebraMap ℚ (Kμ μ) D.ℓ := by
@@ -117,20 +120,20 @@ theorem checkFibre_fibreInfOf3 (C : Curve) [Fact (Irreducible C.toPolyK)] (h : k
     rw [map_mul, h0, zero_mul, map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C] at this
     exact sub_eq_zero.1 this
   have hpX1 : pX.natDegree = 1 := pX_natDegree
-  show checkFibre C.atInf (biInf C) ⟨pX, gs.map (infWq3 D), sepsOf (gs.map (coordsInf3 D))⟩ = true
+  show checkFibre C.atInf (biInf C) ⟨pX, gs.map (infWq3 D N), sepsOf (gs.map (coordsInf3 D))⟩ = true
   have hdegs : (gs.map fun q => q.natDegree).sum = D.g := by rw [hgs, List.map_map]; exact hdeg
   clear_value gs
-  refine checkFibre_of_parts C.atInf (biInf C) pX (gs.map (infWq3 D)) (gs.map (coordsInf3 D)) (by simp) ?_ ?_ ?_
+  refine checkFibre_of_parts C.atInf (biInf C) pX (gs.map (infWq3 D N)) (gs.map (coordsInf3 D)) (by simp) ?_ ?_ ?_
   · intro w hw
     obtain ⟨q, hq, rfl⟩ := List.mem_map.1 hw
     obtain ⟨μ, B, rg, heq, hμlc, hμirr, -, h0, hrg⟩ := hspec q hq
     have : Fact (Irreducible (tp μ)) := ⟨hμirr⟩
     rw [heq, hpX1, Nat.mod_one]
-    exact ⟨checkPlace_infW3 h μ B rg hμlc (hβ q hq μ B h0) hrg, rfl⟩
+    exact ⟨checkPlace_infW3 h N hNge μ B rg hμlc (hβ q hq μ B h0) hrg, rfl⟩
   · rw [List.map_map, show C.atInf.n = D.e * D.g by rw [heg, hDn]; rfl, ← hdegs, ← List.sum_map_mul_left]
     exact congrArg List.sum (List.map_congr_left fun q hq => by
       obtain ⟨μ, B, rg, heq, -, -, hμd, -⟩ := hspec q hq
-      show (infWq3 (infData3 C) q).e * ((infWq3 (infData3 C) q).μ.natDegree / pX.natDegree) = (infData3 C).e * q.natDegree
+      show (infWq3 (infData3 C) N q).e * ((infWq3 (infData3 C) N q).μ.natDegree / pX.natDegree) = (infData3 C).e * q.natDegree
       rw [heq, hpX1, Nat.div_one]
       exact congrArg _ hμd)
   · intro i j hij hj
@@ -164,9 +167,14 @@ theorem checkFibre_fibreInfOf3 (C : Curve) [Fact (Irreducible C.toPolyK)] (h : k
     have hβj := hβ _ (List.getElem_mem hj) μj Bj hBj
     have : Fact (Irreducible (tp μi)) := ⟨hμii⟩
     have : Fact (Irreducible (tp μj)) := ⟨hμji⟩
-    show sepOK C.atInf (biInf C) (infWq3 (infData3 C) gs[i]) (infWq3 (infData3 C) gs[j])
+    show sepOK C.atInf (biInf C) (infWq3 (infData3 C) N gs[i]) (infWq3 (infData3 C) N gs[j])
       (coordsInf3 (infData3 C) gs[i]) = true
     rw [heqi, heqj]
-    exact sepOK_infW3 h μi Bi μj Bj rgi rgj hμilc hμjlc hβi hβj gs[i] hdi hBi hnz
+    exact sepOK_infW3 h N hNge μi Bi μj Bj rgi rgj hμilc hμjlc hβi hβj gs[i] hdi hBi hnz
+
+/-- **M3-S10 (M1-S6 on K1).** The fibre at infinity passes `checkFibre` against `biInf`. -/
+theorem checkFibre_fibreInfOf3 (C : Curve) [Fact (Irreducible C.toPolyK)] (h : kumSqf C = true) :
+    checkFibre C.atInf (biInf C) (fibreInfOf3 C) = true := by
+  rw [fibreInfOf3_eq_At]; exact checkFibre_fibreInfAt3 C h 0
 
 end Risch.AlgC.M3
