@@ -810,3 +810,19 @@ entry.
   the cost is polynomial in `n` and `log k`. A trust-base change (the checker), for sign-off.
 - **Found by:** ADR 0060 S3, the timeboxed check of option (a), 2026-12-03; recorded at the lead's request.
 
+
+## 39. F1's Zassenhaus recombination is exponential in the number of modular factors
+
+- **What:** `factorQ` (ADR 0052 F-D6) recombines the `r` Hensel lifts by trying subsets, smallest first. Since ADR
+  0060 §11as the subsets are enumerated lazily (`recombineL`, proved equal to the signed `recombine`) with a
+  constant-term pre-test and an early stop, so a polynomial whose factors are small subsets is fast. But a
+  polynomial that is irreducible over ℚ (or whose factors use about half the lifts) while splitting into many
+  factors mod `p` still costs about `2^r` subset tests: Swinnerton-Dyer-like polynomials, and the norms Trager's
+  algorithm builds (`factorNF`). 1.1.2.4:1689's degree-32 norm has `r = 20` at `p = 11`; before §11as the eager
+  recombination took 67 s.
+- **Why it is debt:** the run's R-B stages factor such norms over the residue fields, and T10 (an entry over
+  300 s) depends on them.
+- **Suggested fix (open):** van Hoeij's lattice recombination (knapsack factoring, LLL on traces of the lifts),
+  polynomial-time in practice; or choosing, among a few good primes, the one with the fewest modular factors (this
+  changes the order of `factorQ`'s output, so it needs a statement review, not only an equality proof).
+- **Found by:** ADR 0060 S6a's T10 timing (§11as), 2026-12-06; recorded at the lead's request (2026-12-06).
