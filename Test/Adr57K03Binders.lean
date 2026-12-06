@@ -399,6 +399,7 @@ import Risch.AlgC.M3.PrinKGen3
 import Risch.AlgC.M3.PrinKMat3
 import Risch.AlgC.M3.PrinKSpec3
 import Risch.AlgC.M3.PrinKTexts3
+import Risch.AlgC.M3.PrinOfQ3
 -- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
 -- declarations (the reuse list below); not `import Risch`.
 

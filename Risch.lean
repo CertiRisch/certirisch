@@ -1441,6 +1441,7 @@ import Risch.AlgC.M3.PrinKMat3
 import Risch.AlgC.M3.PrinKGen3
 import Risch.AlgC.M3.PrinKSpec3
 import Risch.AlgC.M3.PrinKTexts3
+import Risch.AlgC.M3.PrinOfQ3
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
