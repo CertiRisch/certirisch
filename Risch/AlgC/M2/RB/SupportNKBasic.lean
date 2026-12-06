@@ -337,7 +337,7 @@ theorem minPolyQ_eq {π₀ : PQ} (hπ₀m : (tp π₀).Monic) (hπ₀ : Irreduci
   obtain ⟨g, hg⟩ := Option.isSome_iff_exists.1 hsome
   have hgπ := (hans d₀ g hg).2 rfl
   subst hgπ
-  unfold minPolyQ
+  rw [minPolyQ_eq_headD]
   refine headD_filterMap_range (fun d => minPolyAt P πj (d + 1)) (d₀ - 1) _ pX (fun d hd => ?_)
     (by rw [Nat.sub_add_cancel hd₀]; exact hg) _ (by omega)
   cases h : minPolyAt P πj (d + 1) with
