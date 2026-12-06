@@ -792,4 +792,44 @@ theorem LP_basis (C : Curve) [Fact (Irreducible C.toPolyK)] (s : WSupp) (m : Mul
       LinearIndependent ℚ (basisL C (powB C.n) s lc) :=
   L_basis_of C (powB C.n) (mcPow C) (biInf C) (mcInf C) s m lc (checkLP_spec h)
 
+
+/-! ### The curve facts the realization lemmas read (ADR 0060 S6a)
+
+`SupBase C`: the Eisenstein witness passes, `powB` is certified maximal (`checkC01`), and `T` is squarefree of
+degree `≥ 2`. `superM1` gives it (`supBase_of_superM1`), and so does K1's `kumSqf` (`supBase_of_kumSqf`, in M3), so the
+run lemmas stated with it serve both milestones. -/
+
+/-- **The base facts of a curve** used by milestone 1's and 2's realization lemmas. -/
+structure SupBase (C : Curve) : Prop where
+  eis : checkEis C (eisOf C) = true
+  mc : checkC01 C (powB C.n) (mcPow C) = true
+  sup : ∃ T : PQ, superF C = some T ∧ Squarefree (CPolynomial.toPoly T) ∧ 2 ≤ T.natDegree
+
+theorem SupBase.n2 {C : Curve} (h : SupBase C) : 2 ≤ C.n := by
+  obtain ⟨T, hT, -⟩ := h.sup
+  obtain ⟨hV, -, -⟩ := superF_valid hT
+  simp only [Curve.Valid, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hV; exact hV.1
+
+theorem SupBase.low {C : Curve} (h : SupBase C) : C.low.length = C.n := by
+  obtain ⟨T, hT, -⟩ := h.sup
+  obtain ⟨hV, -, -⟩ := superF_valid hT
+  simp only [Curve.Valid, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hV; exact hV.2
+
+theorem supBase_of_superM1 {C : Curve} (h : superM1 C = true) : SupBase C := by
+  refine ⟨checkEis_eisOf C h, checkC01_mcPow C h, ?_⟩
+  obtain ⟨T, hT, hsq⟩ := squarefree_of_superM1 h
+  refine ⟨T, hT, hsq, ?_⟩
+  unfold superM1 at h
+  simp only [hT, Bool.and_eq_true] at h
+  have hsc := h.1
+  unfold inScope5 at hsc
+  simp only [hT, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hsc
+  obtain ⟨_, hg1⟩ := hsc
+  unfold supGenus at hg1
+  by_contra hlt
+  have : T.natDegree - 1 ≤ 1 := by omega
+  have : (C.n - 1) * (T.natDegree - 1) / 2 ≤ (C.n - 1) * 1 / 2 := by
+    apply Nat.div_le_div_right; exact Nat.mul_le_mul_left _ this
+  interval_cases h2 : T.natDegree <;> simp_all
+
 end Risch.AlgC.M1

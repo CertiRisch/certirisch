@@ -115,14 +115,19 @@ lemma AlgReal.adjoin_y_eq_top : IntermediateField.adjoin R.Kx {R.y} = ⊤ := by
   rw [show (IntermediateField.adjoin Ck {R.x, R.y} : IntermediateField Ck L) = ⊤ from R.gen] at h
   exact IntermediateField.restrictScalars_injective Ck (h.trans IntermediateField.restrictScalars_top.symm)
 
-/-- On G5's curves `f` is irreducible over `Ck⟮x⟯` (AB-S1 through `ψ`). -/
-lemma AlgReal.fK_irreducible (hS : superM1 inp.C = true) : Irreducible R.fK := by
-  have h := irreducible_of_checkEis inp.C _ (checkEis_eisOf inp.C hS) Ck
+/-- `f` is irreducible over `Ck⟮x⟯` once the Eisenstein witness passes (AB-S1 through `ψ`; ADR 0060 S6a: the only
+use of `superM1` in `fK_irreducible`, generalized in place, so K1's `checkEis_eisOf3` serves too). -/
+lemma AlgReal.fK_irreducible_E (hE : checkEis inp.C (eisOf inp.C) = true) : Irreducible R.fK := by
+  have h := irreducible_of_checkEis inp.C _ hE Ck
   have he : R.fK = (inp.C.toPoly.map ((algebraMap Ck[X] (RatFunc Ck)).comp
       (mapRingHom (algebraMap ℚ Ck)))).map R.eψ.toRingHom := by
     rw [AlgReal.fK, Polynomial.map_map]; rfl
   rw [he]
   exact (MulEquiv.irreducible_iff (Polynomial.mapEquiv R.eψ)).2 h
+
+/-- On G5's curves `f` is irreducible over `Ck⟮x⟯`. -/
+lemma AlgReal.fK_irreducible (hS : superM1 inp.C = true) : Irreducible R.fK :=
+  R.fK_irreducible_E (checkEis_eisOf inp.C hS)
 
 /-- **`[L : Ck⟮x⟯] = n`** when `f` is irreducible over `Ck⟮x⟯` (ADR 0060 S3: `AlgReal.deg`'s only use of
 `superM1`, generalized in place). -/
@@ -147,8 +152,15 @@ noncomputable def AlgReal.toGd (hdeg : Module.finrank (IntermediateField.adjoin 
     GReal (gin inp) Ck L :=
   ⟨R.x, R.y, R.x_deriv, R.curve, R.const, R.constants, R.gen, hdeg⟩
 
+/-- **The GI realization** of a realization whose curve passes its Eisenstein witness (ADR 0060 S6a). -/
+noncomputable def AlgReal.toGE (hE : checkEis inp.C (eisOf inp.C) = true) : GReal (gin inp) Ck L :=
+  R.toGd (R.deg_of (R.fK_irreducible_E hE))
+
 /-- **The GI realization** of a realization of a G5 curve. -/
 noncomputable def AlgReal.toG (hS : superM1 inp.C = true) : GReal (gin inp) Ck L :=
   R.toGd (R.deg hS)
+
+/-- `toG` is `toGE` at `superM1`'s Eisenstein witness (the degree fields are proofs). -/
+theorem AlgReal.toG_eq_toGE (hS : superM1 inp.C = true) : R.toG hS = R.toGE (checkEis_eisOf inp.C hS) := rfl
 
 end Risch.AlgC
