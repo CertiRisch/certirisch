@@ -412,6 +412,7 @@ import Risch.AlgC.M3.GCertG1Alg
 import Risch.AlgC.M3.GCertG1Inv
 import Risch.AlgC.M3.GCertG1Read
 import Risch.AlgC.M3.GCertG1Prog
+import Risch.AlgC.M3.GCertG1Exit
 import Risch.AlgC.M3.B2Inf3
 import Risch.AlgC.M3.TorA3
 import Risch.AlgC.M3.P1Bound3
