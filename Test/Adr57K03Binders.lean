@@ -413,6 +413,8 @@ import Risch.AlgC.M3.GCertG1Inv
 import Risch.AlgC.M3.GCertG1Read
 import Risch.AlgC.M3.GCertG1Prog
 import Risch.AlgC.M3.GCertG1Exit
+import Risch.AlgC.M3.GCertG1DInf
+import Risch.AlgC.M3.GCertG1Bound
 import Risch.AlgC.M3.B2Inf3
 import Risch.AlgC.M3.TorA3
 import Risch.AlgC.M3.P1Bound3
@@ -485,6 +487,13 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M3.memInf_iff_ord, "E"),
   -- ADR 0060 S5b2 (2026-12-06): gcertOf3's progress (GCertG1Prog), the converse of band_rows_zero_inf; PROPOSED
   (`Risch.AlgC.M3.band_rows_inf_rev, "E"),
+  -- ADR 0060 S5b2 (2026-12-06): gcertOf3's texts (GCertG1Bound, GCertG1DInf); G = a realization's [Algebra Ck L]
+  -- (as milestone 1's bound_gcertOf / linOf_iff₀ and GI's Q_decomp / z_mem_LSpace); E = through an expansion; PROPOSED
+  (`Risch.AlgC.M1.bound_gcertOf3, "G"),
+  (`Risch.AlgC.M1.linOf_iff₀3, "G"),
+  (`Risch.GCInt.GReal.Q_decomp0, "G"),
+  (`Risch.GCInt.GReal.z_mem_LSpace0, "G"),
+  (`Risch.AlgC.M3.isExp_infW3_mono, "E"),
   -- ADR 0060 S5b1 (2026-12-05): ordRedK_complete3 (OrdGeoC3, OrdInfC3, OrdComplete3); σ = the milestone 2
   -- counterpart's class (unram_ptK, musep_redK, ram_ptK, dom_affK, redDiv_at_redK, solvable_of_linEqK,
   -- ordRedK_complete(_core)) or kind 1 through redDivσ3 as inf_red_match (inf_red_at, musep_inf3)
