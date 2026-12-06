@@ -407,6 +407,7 @@ import Risch.AlgC.M3.OrdInfC3
 import Risch.AlgC.M3.OrdComplete3
 import Risch.AlgC.M3.RebuildInf3
 import Risch.AlgC.M3.GCertG1
+import Risch.AlgC.M3.GCertG1Sem
 -- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
 -- declarations (the reuse list below); not `import Risch`.
 

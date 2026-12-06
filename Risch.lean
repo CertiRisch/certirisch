@@ -1449,6 +1449,7 @@ import Risch.AlgC.M3.OrdInfC3
 import Risch.AlgC.M3.OrdComplete3
 import Risch.AlgC.M3.RebuildInf3
 import Risch.AlgC.M3.GCertG1
+import Risch.AlgC.M3.GCertG1Sem
 import Risch.AlgC.M3.ResRational3
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
