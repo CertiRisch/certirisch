@@ -7,9 +7,8 @@ import Risch.AlgC.M1.LP
 # ADR 0060 stage S5b2: M3-D13 v2 `gcertOf3` (option G1, §11ag; signed off 2026-12-05, §11aj)
 
 The `L(D∞)` certificate by Hess's reduction at infinity on K1's fibre at infinity at precision `max (P₁(r), P(D∞))`.
-`d_j` is read by truncated band tests (`memCol`, review M-1), upward from the previous read with the other columns at
-their current reads (§11al); while `Ψ∞` is singular, a kernel vector `c` and the pivot
-`k` of least `d` give the unimodular update `colₖ ← Σ cₜ x^{dₜ−dₖ} colₜ` (`N ← N·E`, `S ← E⁻¹·S`). The fuel is
+`d_j` is read by truncated band tests (`memCol`, review M-1), with the other columns at their current reads (§11al);
+while `Ψ∞` is singular, a kernel vector `c` and the pivot `k` of least `d` give the unimodular update `colₖ ← Σ cₜ x^{dₜ−dₖ} colₜ` (`N ← N·E`, `S ← E⁻¹·S`). The fuel is
 `n·(B′ + n·E) + 1`, `B′ = ⌊g·max m/n⌋`. The loop reads only the checked fibre's expansions; the cyclic structure enters
 the start basis (`powB`) and the bounds (`B′`, `d_j⁰ ≥ −n·E`, the precisions).
 -/
@@ -25,13 +24,9 @@ def memCol (C : Curve) (W : FibreW) (ms : List ℤ) (N : Mat) (d : List ℤ) (j 
   let SA := infCoords C (powB C.n) N 1 (d.set j i)
   (W.places.zip ms).all fun wm => memInf C SA.1 wm.1 wm.2 (SA.2.getD j [])
 
-/-- The truncated read, searching upward from column `j`'s previous read `dⱼ` (`dⱼ` only increases; §11al): the
-largest `i ∈ [dⱼ, hi]` with `memCol` at every exponent in `(dⱼ, i]` (`max dⱼ hi` if none fails). -/
-def readD (C : Curve) (W : FibreW) (ms : List ℤ) (N : Mat) (d : List ℤ) (j : ℕ) (hi : ℤ) : ℤ :=
-  let dj := d.getD j 0
-  match (List.range (hi - dj).toNat).find? fun k => !memCol C W ms N d j (dj + k + 1) with
-  | some k => dj + k
-  | none => max dj hi
+/-- The truncated read: the largest `i ∈ [lo, hi]` with `memCol` (`lo` if none). -/
+def readD (C : Curve) (W : FibreW) (ms : List ℤ) (N : Mat) (d : List ℤ) (j : ℕ) (lo hi : ℤ) : ℤ :=
+  (((List.range (hi - lo + 1).toNat).map fun k => hi - k).find? (memCol C W ms N d j)).getD lo
 
 /-- A nonzero `c` with `Σⱼ cⱼ ψⱼ = 0`, if any (`Ψ` has one row per column `j`). -/
 def kerVec (n : ℕ) (Ψ : List (List ℚ)) : Option (Fin n → ℚ) :=
@@ -58,10 +53,10 @@ def pivot (n : ℕ) (c : Fin n → ℚ) (d : List ℤ) : ℕ :=
   sup.foldl (fun a t => if d.getD t 0 < d.getD a 0 then t else a) (sup.headD 0)
 
 /-- **The reduction loop at infinity (G1).** `d₀` is the previous iteration's reads (lower bounds for the current ones). -/
-def g1Loop (C : Curve) (W : FibreW) (ms : List ℤ) (hi : ℤ) : ℕ → Mat → Mat → List ℤ → LCert
+def g1Loop (C : Curve) (W : FibreW) (ms : List ℤ) (lo hi : ℤ) : ℕ → Mat → Mat → List ℤ → LCert
   | fuel, N, S, d₀ =>
     let n := C.n
-    let d := (List.range n).map fun j => readD C W ms N d₀ j hi
+    let d := (List.range n).map fun j => readD C W ms N d₀ j lo hi
     let SA := infCoords C (powB n) N 1 d
     let Ψ := psiInf C SA.1 SA.2 W ms
     let L := leftInvOf Ψ
@@ -73,7 +68,7 @@ def g1Loop (C : Curve) (W : FibreW) (ms : List ℤ) (hi : ℤ) : ℕ → Mat →
       | none => ⟨N, d, S, [], [], [], [], L⟩
       | some c =>
         let k := pivot n c d
-        g1Loop C W ms hi fuel (colUpd n N c d k) (rowUpd n S c d k) d
+        g1Loop C W ms lo hi fuel (colUpd n N c d k) (rowUpd n S c d k) d
 
 /-- `B′ = ⌊g·M/n⌋`, `M = max_w m_w` (§11ag, Risk 2). -/
 def bnd (C : Curve) (ms : List ℤ) : ℤ :=
@@ -85,7 +80,7 @@ def lcG1 (C : Curve) (W : FibreW) (mD : Mults) : LCert :=
   let n := C.n
   let E := C.infExp
   let B' := bnd C mD.inf
-  g1Loop C W mD.inf B' (n * (B'.toNat + n * E) + 1) (mid n) (mid n) (List.replicate n (-(n * E : ℕ)))
+  g1Loop C W mD.inf (-(n * E : ℕ)) B' (n * (B'.toNat + n * E) + 1) (mid n) (mid n) (List.replicate n (-(n * E : ℕ)))
 
 /-- `P(D∞)`: the band precision (§11ag). -/
 def precD (C : Curve) (mD : Mults) : ℕ :=

@@ -83,4 +83,4 @@ def N2 : Mat := [[1, 0, -(q [0, 0, 0, 1]), 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0
 #guard precD C4 ⟨[], [0, 2]⟩ == 17
 #guard ((fibreExact C4 17).places.map fun w => ordInf C4 (powB 4) 1 w [-(q [0, 0, 0, 1]), 0, 1, 0]) == [none, some (-6)]
 #guard ((fibreExact C4 19).places.map fun w => ordInf C4 (powB 4) 1 w [-(q [0, 0, 0, 1]), 0, 1, 0]) == [some 6, some (-6)]
-#guard readD C4 (fibreExact C4 17) [0, 2] N2 (List.replicate 4 (-8)) 2 1 == -2
+#guard readD C4 (fibreExact C4 17) [0, 2] N2 (List.replicate 4 (-8)) 2 (-8) 1 == -2
