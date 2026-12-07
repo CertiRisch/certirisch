@@ -416,4 +416,271 @@ theorem expConst_mem {sub : List (ExprK K)} {s : StC K} (hI : IInv (φ := φ) su
 
 end Const
 
+
+section Ledger
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K] {φ : K₀ →+* K}
+
+theorem noXEL_of_noEL : ∀ a : ExprK K, noEL a = true → noXEL a = true
+  | .x, _ | .cst _, _ => rfl
+  | .add b c, h | .mul b c, h => by
+    simp only [noEL, Bool.and_eq_true] at h
+    simp [noXEL, noXEL_of_noEL b h.1, noXEL_of_noEL c h.2]
+  | .neg b, h | .inv b, h | .zpow b _, h => by
+    simp only [noEL] at h; simp [noXEL, noXEL_of_noEL b h]
+  | .exp _, h | .log _, h => by simp [noEL] at h
+
+variable (φ) in
+/-- **The ledger invariant:** exp entries' constants come from `K₀`; log entries' coefficient is `1`. -/
+def LedI (L : List (LedgerE K)) : Prop :=
+  ∀ e ∈ L, (∀ i a, e = .expK i a → ∃ a₀, a = φ a₀) ∧ (∀ i c bb ab, e = .logK i c bb ab → c = 1)
+
+theorem logRw_LedI {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {c : ExprK K} (hD : LedI φ b.L) (hv : ∀ v, b.s.get (posOf sub c) = some v → v ≠ 0)
+    (h : bstep.logRw cf sub sub0 b p c = .go b') : LedI φ b'.L := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals
+    obtain ⟨-, -, hL⟩ := apply_fields h
+    have hκ := kappa_ne_zero (hv _ ‹b.s.get (posOf sub c) = some _›) ‹constOfK _ = some _›
+    rcases logConstAnn_ledger hκ ‹logConstAnn _ _ _ _ _ = Except.ok _› with hs | ⟨-, κ0, -, hL', -⟩
+    · rw [hL, hs]; exact hD
+    · rw [hL, hL']
+      intro e he
+      rcases List.mem_append.1 he with he | he
+      · exact hD e he
+      · simp only [List.mem_singleton] at he
+        subst he
+        exact ⟨fun _ _ h' => (by cases h'), fun _ _ _ _ h' => (by cases h'; rfl)⟩
+
+/-- An exp argument's value is in the image and in level `0`. -/
+theorem exp_child_inv {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms)
+    (hexp : ∀ b, ExprK.exp b ∈ sub → noEL b = true) {s : StC K} (hI : IInv (φ := φ) sub s)
+    (hL0 : L0Inv sub s) {p : ℕ} {c : ExprK K} {v : LvlK K s.n} (hn : sub[p]? = some (.exp c))
+    (hg : s.get (posOf sub c) = some v) : InI φ v ∧ InL0 v := by
+  have hmexp := List.mem_of_getElem? hn
+  have hcm : c ∈ sub := by
+    subst hsub
+    exact ExprK.child_mem_subterms hmexp (List.mem_singleton_self _)
+  have hnel := hexp c hmexp
+  exact ⟨hI.get hg (by rw [getD_posOf hcm]; exact hnel),
+    hL0.get hg (by rw [getD_posOf hcm]; exact noXEL_of_noEL _ hnel)⟩
+
+/-- **Every builder step keeps the ledger invariant** (no log combination, no split position;
+exp arguments without exp or log; a regular tower). -/
+theorem bstep_go_LedI {cf : BCfg K₀ K} {rn : BRun K} (hsp : rn.splitAt = []) {e : ExprK K}
+    {sub : List (ExprK K)} (hsub : sub = e.subterms) (hexp : ∀ b, ExprK.exp b ∈ sub → noEL b = true)
+    {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K} {p : ℕ} (hI : IInv (φ := φ) sub b.s)
+    (hL0 : L0Inv sub b.s) (hreg : IsRegularTowerK b.s.T) (hD : LedI φ b.L)
+    (h : bstep cf rn sub sub0 b p = .go b') : LedI φ b'.L := by
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals first
+    | (rw [(apply_fields h).2.2]; exact hD)
+    | (refine logRw_LedI hD ?_ h
+       intro v hv'
+       revert hv'
+       rw [‹b.s.get (posOf sub _) = some _›]
+       intro hv'
+       rw [← Option.some.inj hv']
+       assumption)
+    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | (cases h
+       dsimp only
+       rw [(apply_fields ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›).2.2]
+       exact hD)
+    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : K) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
+    | (simp [hsp] at *; done)
+    | skip
+  -- a new exp entry
+  all_goals
+    obtain ⟨hv, hv0⟩ := exp_child_inv hsub hexp hI hL0 ‹sub[p]? = some (ExprK.exp _)›
+      ‹b.s.get (posOf sub _) = some _›
+    obtain ⟨Q₀, hQ⟩ := expConst_mem hI hreg hL0.1 hv hv0 ‹spanQS b.s.T.w (b.s.T.D _) = some _›
+      ‹constOfK (_ - combZ _ _) = some _›
+    rw [(apply_fields h).2.2]
+    intro e he
+    rcases List.mem_append.1 he with he | he
+    · exact hD e he
+    · simp only [List.mem_singleton] at he
+      subst he
+      refine ⟨fun _ _ h' => ?_, fun _ _ _ _ h' => by cases h'⟩
+      cases h'
+      exact ⟨Q₀ / (lookD rn.ediv p 1 : ℕ), by rw [map_div₀, map_natCast, hQ]⟩
+
+end Ledger
+
+
+section FQ
+
+/-- **F1: no coefficient on a log entry.** With exp constants from `FQ k` and log entries
+`1·σᵢ` at their own index, a `ℚ`-relation writing an element of `FQ k` through the ledger's
+exponents has coefficient `0` on every log entry. -/
+theorem logCoeff_zero {k J : ℕ} {L : List (LedgerE (FQ (k + J)))} (hD : LedI (liftHom k J) L)
+    (hidx : ∀ (i : ℕ) (e : LedgerE (FQ (k + J))), L[i]? = some e → e.idx = i) (hlen : L.length ≤ J)
+    {Q : FQ (k + J)} (hQ : ∃ Q₀, Q = liftHom k J Q₀) {rr : Fin (L.map (·.a (symsFQ k J))).length → ℚ}
+    (hrr : spanQS (k := 0) (fun j : Fin (L.map (·.a (symsFQ k J))).length =>
+      LvlK.cst 0 ((L.map (·.a (symsFQ k J))).get j)) (LvlK.cst 0 Q) = some rr)
+    (j : Fin (L.map (·.a (symsFQ k J))).length)
+    (hj : ∃ i c bb ab, L.getD j (.expK 0 0) = .logK i c bb ab) : rr j = 0 := by
+  have hspec := (spanQS_spec _ _).1 _ hrr
+  rw [combQK_cst] at hspec
+  have hsum := RingHom.injective (LvlK.cst (K := FQ (k + J)) 0) hspec
+  have hjL : (j : ℕ) < L.length := by simpa using j.isLt
+  have hv : k + 1 + j < k + J + 1 := by omega
+  -- the entry at `j` and the other entries
+  have hentry : ∀ j' : Fin (L.map (·.a (symsFQ k J))).length,
+      (L.map (·.a (symsFQ k J))).get j' = (L[(j' : ℕ)]'(by simpa using j'.isLt)).a (symsFQ k J) := by
+    intro j'; simp
+  have hlog : (L.map (·.a (symsFQ k J))).get j = FQ.fvar (k + J) ⟨k + 1 + j, hv⟩ := by
+    obtain ⟨i, c, bb, ab, he⟩ := hj
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hjL] at he
+    simp only [Option.getD_some] at he
+    have hi := hidx j _ (List.getElem?_eq_getElem hjL)
+    rw [he] at hi
+    simp only [LedgerE.idx] at hi
+    have hc := (hD _ (List.getElem_mem hjL)).2 i c bb ab he
+    rw [hentry, he, LedgerE.a, hc, one_mul, hi, symsFQ_getD k J _ (by omega)]
+  refine coeff_zero_of_notMem (FQ.otherSub (k + J) (k + 1 + j)) rr _ Q ?_ hsum j ?_ ?_
+  · obtain ⟨Q₀, rfl⟩ := hQ; exact lift_mem_otherSub (by omega) Q₀
+  · rw [hlog]; exact fvar_notMem_otherSub hv
+  · intro j' hne
+    have hjL' : (j' : ℕ) < L.length := by simpa using j'.isLt
+    rw [hentry]
+    obtain ⟨h1, h2⟩ := hD _ (List.getElem_mem hjL')
+    cases he : L[(j' : ℕ)]'hjL' with
+    | expK i a =>
+      obtain ⟨a₀, rfl⟩ := h1 i a he
+      exact lift_mem_otherSub (by omega) a₀
+    | logK i c bb ab =>
+      have hi := hidx j' _ (List.getElem?_eq_getElem hjL')
+      rw [he] at hi
+      simp only [LedgerE.idx] at hi
+      rw [LedgerE.a, h2 i c bb ab he, one_mul, hi, symsFQ_getD k J _ (by omega)]
+      refine Subfield.subset_closure ⟨⟨k + 1 + j', by omega⟩, ?_, rfl⟩
+      intro heq
+      apply hne
+      exact Fin.ext (by simp at heq; omega)
+
+/-- **F1: the builder's fallback test (a) is false**: no fractional coefficient lies on a log entry. -/
+theorem fallbackA_false {k J : ℕ} {L : List (LedgerE (FQ (k + J)))} (hD : LedI (liftHom k J) L)
+    (hidx : ∀ (i : ℕ) (e : LedgerE (FQ (k + J))), L[i]? = some e → e.idx = i) (hlen : L.length ≤ J)
+    {Q : FQ (k + J)} (hQ : ∃ Q₀, Q = liftHom k J Q₀) {rr : Fin (L.map (·.a (symsFQ k J))).length → ℚ}
+    (hrr : spanQS (k := 0) (fun j : Fin (L.map (·.a (symsFQ k J))).length =>
+      LvlK.cst 0 ((L.map (·.a (symsFQ k J))).get j)) (LvlK.cst 0 Q) = some rr) :
+    ((List.finRange (L.map (·.a (symsFQ k J))).length).filter fun j => (rr j).den ≠ 1).any
+      (fun j => match L.getD j.1 (.expK 0 0) with | .logK .. => true | _ => false) = false := by
+  rw [List.any_eq_false]
+  intro j hj hm
+  have hden := (List.mem_filter.1 hj).2
+  have hlog : ∃ i c bb ab, L.getD j (.expK 0 0) = .logK i c bb ab := by
+    revert hm
+    cases L.getD j (.expK 0 0) <;> simp
+  have h0 := logCoeff_zero hD hidx hlen hQ hrr j hlog
+  rw [h0] at hden
+  simp at hden
+
+end FQ
+
+
+section Scope
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+/-- No exp or log, from: no `x`-dependent exp or log, no log, no `x`-free exp. -/
+theorem noEL_of : ∀ a : ExprK K, noXEL a = true → hasLogS a = false →
+    (∀ c, ExprK.exp c ∈ a.subterms → xFreeE (ExprK.exp c) = false) → noEL a = true
+  | .x, _, _, _ | .cst _, _, _, _ => rfl
+  | .add b c, h1, h2, h3 => by
+    simp only [noXEL, Bool.and_eq_true] at h1
+    simp only [hasLogS, Bool.or_eq_false_iff] at h2
+    simp only [noEL, Bool.and_eq_true]
+    exact ⟨noEL_of b h1.1 h2.1 fun d hd => h3 d (ExprK.mem_subterms_add.2 (.inr (.inl hd))),
+      noEL_of c h1.2 h2.2 fun d hd => h3 d (ExprK.mem_subterms_add.2 (.inr (.inr hd)))⟩
+  | .mul b c, h1, h2, h3 => by
+    simp only [noXEL, Bool.and_eq_true] at h1
+    simp only [hasLogS, Bool.or_eq_false_iff] at h2
+    simp only [noEL, Bool.and_eq_true]
+    exact ⟨noEL_of b h1.1 h2.1 fun d hd => h3 d (ExprK.mem_subterms_mul.2 (.inr (.inl hd))),
+      noEL_of c h1.2 h2.2 fun d hd => h3 d (ExprK.mem_subterms_mul.2 (.inr (.inr hd)))⟩
+  | .neg b, h1, h2, h3 =>
+    noEL_of b h1 h2 fun d hd => h3 d ((ExprK.mem_subterms_unary (f := ExprK.neg) rfl).2 (.inr hd))
+  | .inv b, h1, h2, h3 =>
+    noEL_of b h1 h2 fun d hd => h3 d ((ExprK.mem_subterms_unary (f := ExprK.inv) rfl).2 (.inr hd))
+  | .zpow b z, h1, h2, h3 =>
+    noEL_of b h1 h2 fun d hd => h3 d ((ExprK.mem_subterms_unary (f := fun a => ExprK.zpow a z) rfl).2 (.inr hd))
+  | .exp b, h1, _, h3 => by
+    have := h3 b ((ExprK.mem_subterms_unary (f := ExprK.exp) rfl).2 (.inl rfl))
+    simp only [noXEL] at h1
+    rw [h1] at this; cases this
+  | .log _, _, h2, _ => by simp [hasLogS] at h2
+
+theorem noEL_mapC {K' : Type} [Field K'] [DecidableEq K'] [CharZero K'] (ι : K → K') :
+    ∀ a : ExprK K, noEL (a.mapC ι) = noEL a
+  | .x | .cst _ | .exp _ | .log _ => rfl
+  | .add b c | .mul b c => by simp [ExprK.mapC, noEL, noEL_mapC ι b, noEL_mapC ι c]
+  | .neg b | .inv b | .zpow b _ => by simp [ExprK.mapC, noEL, noEL_mapC ι b]
+
+end Scope
+
+/-- **On the headline's scope no exp's argument contains an exp or a log** (the two narrowings,
+`sfIn` and `expArgHasLog`). -/
+theorem exp_args_noEL {k : ℕ} {e₀ : ExprK (FQ k)} (hsf : sfIn e₀ = true)
+    (hnl : expArgHasLog e₀ = false) (hn1 : expArgHasXFreeExp e₀ = false)
+    (hn2 : xFreeExpArgHasExp e₀ = false) : ∀ b, ExprK.exp b ∈ e₀.subterms → noEL b = true := by
+  intro b hb
+  have hlog : hasLogS b = false := by
+    by_contra hl
+    obtain ⟨t, ht, c, rfl⟩ := exists_log_of_hasLogS b (by simpa using hl)
+    have : expArgHasLog e₀ = true := by
+      unfold expArgHasLog
+      rw [List.any_eq_true]
+      exact ⟨_, hb, by simp only; rw [List.any_eq_true]; exact ⟨_, ht, rfl⟩⟩
+    rw [hnl] at this; cases this
+  by_cases hx : xFreeE (ExprK.exp b) = true
+  · have hxb : xFreeE b = true := by simpa [xFreeE] using hx
+    refine noEL_of b (noXEL_of_xFree b hxb) hlog fun c hc => ?_
+    exfalso
+    have : xFreeExpArgHasExp e₀ = true := by
+      unfold xFreeExpArgHasExp
+      rw [List.any_eq_true]
+      refine ⟨_, hb, ?_⟩
+      simp only [hxb, Bool.true_and]
+      rw [List.any_eq_true]
+      exact ⟨_, hc, rfl⟩
+    rw [hn2] at this; cases this
+  · simp only [Bool.not_eq_true] at hx
+    have hshape := (shape_exp hx).2 (sfIn_sub hsf _ hb)
+    refine noEL_of b (noXEL_of_shape b hshape hlog) hlog fun c hc => ?_
+    by_contra hcx
+    simp only [Bool.not_eq_false] at hcx
+    have : expArgHasXFreeExp e₀ = true := by
+      unfold expArgHasXFreeExp
+      rw [List.any_eq_true]
+      refine ⟨_, hb, ?_⟩
+      have hxb : xFreeE b = false := by simpa [xFreeE] using hx
+      simp only [hxb, Bool.not_false, Bool.true_and]
+      rw [List.any_eq_true]
+      exact ⟨_, hc, hcx⟩
+    rw [hn1] at this; cases this
+
+/-- The same, after the coefficient map. -/
+theorem exp_args_noEL_mapC {k J : ℕ} {ι : FQ k → FQ (k + J)} (hι : Function.Injective ι)
+    {e₀ : ExprK (FQ k)} (h : ∀ b, ExprK.exp b ∈ e₀.subterms → noEL b = true) :
+    ∀ b, ExprK.exp b ∈ (e₀.mapC ι).subterms → noEL b = true := by
+  intro b hb
+  rw [subterms_mapC hι] at hb
+  obtain ⟨y, hy, hyb⟩ := List.mem_map.1 hb
+  cases y <;> simp [ExprK.mapC] at hyb
+  rename_i b₀
+  subst hyb
+  rw [noEL_mapC]
+  exact h b₀ hy
+
 end Risch.S2b
