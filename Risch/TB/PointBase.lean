@@ -130,3 +130,51 @@ theorem sq_eq_one_of_vals {ι F R : Type*} [Fintype ι] [Field F] (S : Finset R)
   · rw [← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul]; simp
 
 end Risch.TB.FQOps
+
+namespace Risch.TB.FQOps
+
+theorem padicValRat_abs_int (q : ℕ) (z : ℤ) : padicValRat q |(z : ℚ)| = padicValInt q z := by
+  rw [← Int.cast_abs, padicValRat.of_int]
+  simp [padicValInt, Int.natAbs_abs]
+
+theorem padicValRat_prod_zpow {R : Type*} (q : ℕ) [Fact q.Prime] (S : Finset R) (v : R → ℚ)
+    (hv : ∀ P ∈ S, v P ≠ 0) (c : R → ℤ) :
+    padicValRat q (∏ P ∈ S, v P ^ c P) = ∑ P ∈ S, c P * padicValRat q (v P) := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => simp [padicValRat.one]
+  | insert j s hj ih =>
+    rw [Finset.prod_insert hj, Finset.sum_insert hj,
+      padicValRat.mul (zpow_ne_zero _ (hv j (Finset.mem_insert_self _ _)))
+        (Finset.prod_ne_zero_iff.2 fun P hP => zpow_ne_zero _ (hv P (Finset.mem_insert_of_mem hP))),
+      padicValRat.zpow, ih fun P hP => hv P (Finset.mem_insert_of_mem hP)]
+
+/-- **(P4) The values determine exponents**, from primes: each base element `P` has a prime `q`
+dividing its value exactly once and no value of another base element of rank at least `P`'s.
+(Rank `0` for the nonconstant irreducibles, `1` for the constants: a constant prime may divide a
+nonconstant's value.) -/
+theorem hvc_of_primes {R : Type*} (S : Finset R) (z : R → ℤ) (hz : ∀ P ∈ S, z P ≠ 0)
+    (rank : R → ℕ)
+    (hq : ∀ P ∈ S, ∃ q : ℕ, q.Prime ∧ padicValInt q (z P) = 1 ∧
+      ∀ P' ∈ S, P' ≠ P → rank P ≤ rank P' → padicValInt q (z P') = 0)
+    (c : R → ℤ) (hc : ∏ P ∈ S, |(z P : ℚ)| ^ c P = 1) : ∀ P ∈ S, c P = 0 := by
+  classical
+  suffices h : ∀ r, ∀ P ∈ S, rank P = r → c P = 0 from fun P hP => h _ P hP rfl
+  intro r
+  induction r using Nat.strong_induction_on with
+  | _ r ih =>
+  intro P hP hr
+  obtain ⟨q, hqp, h1, h0⟩ := hq P hP
+  have : Fact q.Prime := ⟨hqp⟩
+  have hv := congrArg (padicValRat q) hc
+  rw [padicValRat_prod_zpow q S _ (fun P hP => abs_ne_zero.2 (Int.cast_ne_zero.2 (hz P hP))),
+    padicValRat.one] at hv
+  rw [← Finset.add_sum_erase _ _ hP, Finset.sum_eq_zero, add_zero, padicValRat_abs_int, h1] at hv
+  · exact_mod_cast (by simpa using hv)
+  · intro P' hP'
+    obtain ⟨hne, hP'S⟩ := Finset.mem_erase.1 hP'
+    rw [padicValRat_abs_int]
+    by_cases hrk : rank P ≤ rank P'
+    · rw [h0 P' hP'S hne hrk]; simp
+    · rw [ih (rank P') (by omega) P' hP'S rfl]; simp
+end Risch.TB.FQOps
