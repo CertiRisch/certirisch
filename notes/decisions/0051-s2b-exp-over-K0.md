@@ -5500,3 +5500,15 @@ perturbations. C-S9c itself stays pinned by `Test/Adr55Statements.lean` (amendme
 **Probes:** x-free exps inside log arguments, 38 in-scope inputs, no fallback
 (`notes/reviews/2026-12-07-s2bp-logarg-probes.md`); not a proof, so S2b-P2's free-ledger lemma
 covers them.
+
+**The lead's sign-off of S2b-P1's package (2026-12-07), verbatim:**
+
+> Signed off: SignedP1.lean (C-S9c's lawful form, C-S9d), gen_s2b_statements.py's
+> pins (expArgHasLog, expArgHasXFreeExp, narrowed S2bInR, ptDyn; the two
+> theorems from SignedP1.lean), the six new perturbations (130 negative
+> controls), lemma-map row RISCH-0051-17, and the move into
+> Risch/TB/PointFacts.lean. Gate s2b-p as S2b-P1 (amendment S′ with
+> C-S9c's proof, per the condition). Then P2, starting with the
+> witness-certificate lemma; include the 38 log-argument probe inputs among
+> the free-ledger lemma's test cases; P2's checkpoint right after the
+> free-ledger lemma.
