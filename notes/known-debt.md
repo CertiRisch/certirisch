@@ -633,6 +633,19 @@ entry.
     (`xFreeExpArgHasExp`: such a constant's part is written in another entry's symbol, whose meaning
     changes when that entry is re-based, so the cross-pass argument that a position is re-based at
     most once does not apply). Neither excludes a corpus entry.
+  - **The fix, scoped** (ADR 0051 S2b-P2, read-only, 2026-12-07): an ADR 0055 amendment that
+    re-bases exp constants inside the pass instead of restarting. A new `ConstOps.rebase j d`
+    (σⱼ ↦ σⱼᵈ, an injective ring hom fixing ι(K₀); `FQ` needs a computable, lawful one); `bstep`'s
+    `rescaleE` branch replaced by one step mapping the whole state through ψ (tower by
+    `TowerK.mapF`, values, ledger aⱼ/den and ψ of log constants, earlier annotations' exponents ×den,
+    the mirror), then an integral annotation; `loopStep`'s `rescaleE` arm, `BRun.ediv` and charged
+    kind `(1, p)` removed (`fuelOf` unchanged). Pinned definitions (`ConstOps`, `BRun`, `bstep`,
+    `loopStep`) and TB-S12b/S12c's statements change (sign-off). TB proofs to redo: the 27 that
+    case-split `bstep` gain a case (simple invariants 600–1,000 lines; TB-S8's semantic chain,
+    walk replay, symbol-free and realization invariants, which need `visitC`/`walkC` to commute with
+    ψ, 800–1,500); about 1,700–3,300 lines in all. No new termination argument. It would restore
+    both narrowings above (F1 widened to exp symbols in Q), and S2b-P2's cross-pass simulation (F2)
+    can then be deleted.
 
 ## 28. `Risch.G5.K.Sound`'s import closure pulls in the Jacobian, torsion and hyperelliptic stacks
 

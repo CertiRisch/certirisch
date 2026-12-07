@@ -5580,3 +5580,18 @@ simulation between passes run under different choices (scales, `ediv`, `charged`
 cross-pass lemma to reuse (`pass1_replay` relates one pass to its own walk) (1,000–2,000); C-S2's
 assembly, the placeholder bodies and the statement-check additions (300–600). Total 3,150–4,750
 against the 3,300 trigger. Stopped for the lead.
+
+**Debt 27 fix scoped (read-only, 2026-12-07; notes `~/scratch/s2bp/debt27-fix-scoping.md`).** In-pass
+re-basing: TB side 1,700–3,300 lines, then P2's exp half 600–1,100, against option 1's exp half
+1,400–2,700. Details are recorded with known debt 27.
+
+**The lead's decision (2026-12-07), verbatim:**
+
+> Decision: option 1. Build the exp half with F1 and F2 as planned; P2's
+> trigger raised to ~4,800 as its final raise; add a checkpoint after F1
+> (before F2), stopping to report if F1 overruns 700 lines. Record with
+> known debt 27: the in-pass re-basing amendment as scoped (ConstOps.rebase,
+> the ψ-mapped bstep, the TB proofs to redo, ~1,700–3,300 lines), that it
+> would restore both narrowings, and that F2's cross-pass simulation can
+> then be deleted. Add the 38 log-argument and 8 nested probe inputs as
+> test cases with the lemma. Report the P1 gate's record when it finishes.
