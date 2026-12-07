@@ -5595,3 +5595,20 @@ re-basing: TB side 1,700–3,300 lines, then P2's exp half 600–1,100, against 
 > would restore both narrowings, and that F2's cross-pass simulation can
 > then be deleted. Add the 38 log-argument and 8 nested probe inputs as
 > test cases with the lemma. Report the P1 gate's record when it finishes.
+
+### S2b-P2: F1 checkpoint (2026-12-07)
+
+**Built** (`Risch/S2b/FreeExpF1.lean`, 686 lines, no `sorry`; axioms `propext`, `Classical.choice`,
+`Quot.sound`): at the step level, the builder's fallback test (a) (a fractional coefficient on a log
+entry) is false on the headline's scope. Pieces: `exp_args_noEL` (with `sfIn`, `expArgHasLog` and
+both narrowings, no exp's argument contains an exp or a log; the narrowings enter here); the image
+invariant `IInv` (values of exp/log-free subterms and exp steps' arguments in the image of φ's level
+map; shifts `0` on exp steps) kept by every step (`bstep_go_IInv`); `expConst_mem` (an exp constant
+`Q` lies in φ's image on a regular tower); the ledger invariant `LedI` (exp entries' constants from
+`FQ k`, log entries' coefficient `1`) kept by every step (`bstep_go_LedI`); over `FQ`,
+`lift_mem_otherSub` and `logCoeff_zero`, giving `fallbackA_false`. With the log half
+(`FreeLedger.lean`, about 300 lines) and the witness lemma (about 1,020), P2 is 1,984 lines.
+
+**Not yet:** the pass- and driver-level lift of these step invariants (with the log half's, beside
+TB-S8's `PInv` and the witness lemma's `L0Inv`), estimated 200–300 lines; F2; C-S2's assembly.
+Projection: 1,984 + 200–300 + F2 1,000–2,000 + 300–600 = 3,500–4,900 against the 4,800 trigger.
