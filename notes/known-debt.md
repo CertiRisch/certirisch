@@ -810,7 +810,6 @@ entry.
   the cost is polynomial in `n` and `log k`. A trust-base change (the checker), for sign-off.
 - **Found by:** ADR 0060 S3, the timeboxed check of option (a), 2026-12-03; recorded at the lead's request.
 
-
 ## 39. F1's Zassenhaus recombination is exponential in the number of modular factors
 
 - **What:** `factorQ` (ADR 0052 F-D6) recombines the `r` Hensel lifts by trying subsets, smallest first. Since ADR
@@ -826,3 +825,30 @@ entry.
   polynomial-time in practice; or choosing, among a few good primes, the one with the fewest modular factors (this
   changes the order of `factorQ`'s output, so it needs a statement review, not only an equality proof).
 - **Found by:** ADR 0060 S6a's T10 timing (§11as), 2026-12-06; recorded at the lead's request (2026-12-06).
+
+## 40. C-S3b's hypothesis `hlog`: the simulation lemma that would drop it (ADR 0051 S2b-C2)
+
+- **What:** C-S3b (`integrateE_conservative_builder`, `Risch/S2b/Conservative.lean`) is proved under
+  `hlog`: where ADR 0044's producer succeeds (`buildS e₀ = some c`, `repOfS e₀ c = .ok o`), its tower
+  is a log tower. Where it succeeds with an exp step, `integrateE` answers `viaP` while `integrateC`
+  goes on to ADR 0055's builder, and C-S3b would need the builder never to answer `ranAbs`/`ranGen`
+  there. The missing piece is a simulation lemma: the builder's first pass mirrors `buildS` step by step
+  (an exp node outside the span gets `genE 1 0 0 []`, the `rw` nodes and log generators match, no
+  restart and no event), so its certificate's tower, and by `towEq` the descent's, keeps the exp step,
+  and `integrateC` answers `toS2b`.
+- **The spike's measurement** (`spike/s2bc3b`, `notes/decisions/0051-draft/s2bc3b-spike/REPORT.md`):
+  3294 translated inputs (the corpus and Rubi's exp/log chapters, plus 68 constructed). 326 corpus inputs
+  have ADR 0044's producer succeed with an exp step; 304 of them ran to the end, and `integrateC`
+  answered `toS2b` on every one (159 with `viaP` `integral`, 143 `notElementary`, 2 with `viaP` timed
+  out); 22 timed out. Of the constructed inputs, 46 of 47 such inputs answered `toS2b` and one timed out.
+  No `ranAbs`/`ranGen` answer on any of them, and no builder tower whose shape differs from
+  `repOfS`'s.
+- **Estimate:** about 1,000–1,500 lines (the builder's first pass against `buildS`'s walk, then
+  `repOfC`'s descent check).
+- **Listed with ADR 0061 (the generic-to-special transfer) and C-S8 (`hyp_nonvacuous`, a formal
+  exp-log model) for the later strengthening milestone.**
+- **Guard:** `Test/S2bC3b.lean` checks, on 23 such inputs from the spike's families (about 125 s), that ADR
+  0044's producer succeeds with an exp step, `integrateC` answers `toS2b`, and the two runs never
+  disagree in kind.
+- **Found by:** S2b-C2's scoping (finding 3) and the C-S3b spike, 2026-12-03; the lead's option (B),
+  2026-12-03.

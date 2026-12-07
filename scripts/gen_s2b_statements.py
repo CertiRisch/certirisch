@@ -9,6 +9,9 @@ W = str(Path(__file__).resolve().parent.parent)  # the repository root
 AMEND = W + "/notes/decisions/0051-draft/v3.4/AmendD10.lean"  # B-D10's amendment (S2b-E)
 DRAFT = W + "/notes/decisions/0051-draft/v3.4/Draft.lean"
 draft = open(DRAFT).read()
+# (S2b-C2, the lead 2026-12-03) Part B's theorems whose draft sections were replaced by "moved" comments
+SKB = W + "/notes/decisions/0051-draft/v3.4/SignedB.lean"
+skb = open(SKB).read()
 amend = open(AMEND).read()
 src = {f: open(f"{W}/Risch/S2b/{f}.lean").read() for f in ["Run", "OfQ", "Ops", "OpsCore", "Int",
                                                           "LiNonLog", "B1System"]}
@@ -38,11 +41,17 @@ SKE2 = W + "/notes/decisions/0051-draft/e1b/SignedE2.lean"  # stage E2 (the lead
 ske2 = open(SKE2).read()
 SKR = W + "/notes/decisions/0051-draft/v3.4/SignedR.lean"  # stage S2b-R (C-S4, C-S5 signed in v3.4)
 skr = open(SKR).read()
+SKC1 = W + "/notes/decisions/0051-draft/v3.4/SignedC1.lean"  # stage S2b-C1 (the lead, 2026-12-03)
+skc1 = open(SKC1).read()
+SKC2 = W + "/notes/decisions/0051-draft/v3.4/SignedC2.lean"  # stage S2b-C2 (the lead, 2026-12-03)
+skc2 = open(SKC2).read()
 for f, path in [("B1K", "Risch/S2b/B1K.lean"), ("K1Spec", "Risch/S2b/K1/Spec.lean"),
                 ("K1Drv", "Risch/S2b/K1/Drv.lean"), ("QLogBasic", "Risch/QLog/Basic.lean"),
                 ("K1Total", "Risch/S2b/K1/Total.lean"), ("DynK", "Risch/S2b/DynK.lean"),
                 ("OfQKind", "Risch/S2b/K1/OfQKind.lean"), ("Rel", "Risch/S2b/Rel.lean"),
-                ("RelFree", "Risch/S2b/RelFree.lean")]:
+                ("RelFree", "Risch/S2b/RelFree.lean"), ("Meaning", "Risch/S2b/Meaning.lean"),
+                ("RelFreeC", "Risch/S2b/RelFreeC.lean"), ("IntegrateE", "Risch/S2b/IntegrateE.lean"),
+                ("Conservative", "Risch/S2b/Conservative.lean")]:
     src[f] = open(f"{W}/{path}").read()
 a55 = open(W + "/Test/Adr55Statements.lean").read()
 
@@ -145,7 +154,17 @@ PROOF = {"NoPosIntRootEvK.sound": "_root_.Risch.S2b.NoPosIntRootEvK.sound ι e h
                                 "hη hηr m m' r r' hA hA' hB hB'"}
 orig = lambda n: n.replace("_root_.", "") if n.startswith("_root_.") else "Risch.S2b." + n
 
-out = ['''import Risch.S2b.Kummer
+out = ['''import Risch.S2b.Conservative
+import Risch.S2b.HypReal
+import Risch.S2b.IntegrateESound
+import Risch.S2b.Conservative
+import Risch.S2b.RanRelInt
+import Risch.S2b.PointSound
+import Risch.S2b.RanRel
+import Risch.S2b.Irr
+import Risch.S2b.ConstExt
+import Risch.S2b.RelFreeC
+import Risch.S2b.Kummer
 import Risch.S2b.RelSound
 import Risch.S2b.RelFree
 import Risch.S2b.E2.DynOrcSound
@@ -200,7 +219,7 @@ open scoped Differential
 /-! ## The theorems (the signed draft's text) -/
 ''']
 for name, vars in THMS:
-    s = stmt(draft, name)
+    s = stmt(draft if re.search(r"^theorem " + re.escape(name) + r"\b", draft, re.M) else skb, name)
     uv = ".{u}" if name in ("rischK₀E_sound", "realizationK_exists_exp") else ""
     pf = PROOF.get(name, f"by\n  first | (apply _root_.Risch.S2b.{name} <;> assumption) | exact _root_.Risch.S2b.{name}")
     out.append(f"\nsection T_{name.replace('.', '_')}\n{vars}\n{s} :=\n  {pf}\n"
@@ -420,6 +439,78 @@ for name, vars, uv in R_THMS:
     out.append(f"\nsection {sec}\n{vline(vars)}{s} :=\n  {pf}\n"
                f"example : type_of% @S2bStatements.{name}{uv} = type_of% @_root_.Risch.S2b.{name}{uv} := rfl\n"
                f"#same_binders S2bStatements.{name} Risch.S2b.{name}\nend {sec}\n")
+# stage S2b-C1 (the lead, 2026-12-03): C-D1, C-D2, C-D4 moved verbatim to Risch/S2b/Meaning.lean (C-D4's
+# `Hyp` as amended at S2b-C, option 3), pinned from the repository; `FQ.otherSub`, `FQ.otherRing`, `evF`
+# (new, signed); the new theorems in their signed text (SignedC1.lean)
+VMEAN = VREL + "\nuniverse v\nvariable {k : ℕ}\nvariable {C L : Type v} [Field C] [Field L] [Differential L] [Algebra C L]"
+VOTH = "open Risch Risch.S2 Risch.FF Risch.TB MvPolynomial\nopen scoped Differential"
+C1_DEFS = [("Meaning", kw, n, n.replace(".", "_").replace("ψ", "psi") + "_C", VMEAN, pin, "Risch.S2b." + n) for kw, n, pin in [
+    ("inductive", "RefuseE", "ind"), ("inductive", "ResultE", "ind"), ("def", "LedgerInAψ", "rfl"),
+    ("def", "LedgerInA", "rfl"), ("def", "InSpec", "rfl"), ("def", "WitExt", "rfl"),
+    ("def", "ResultE.Holds", "rfl"), ("def", "isIntegral", "rfl"), ("def", "ResultE.Hyp", "rfl")]] + [
+    ("RelFreeC", "noncomputable def", n, n.replace(".", "_") + "_C", VOTH, "rfl", "Risch.S2b." + n)
+    for n in ["FQ.otherSub", "evF", "FQ.otherRing"]]
+out.append("\n/-! Stage S2b-C1: C-D1, C-D2, C-D4 (moved verbatim from the v3.4 draft; `Hyp` as amended at "
+           "S2b-C), `FQ.otherSub`, `evF`, `FQ.otherRing` (new), pinned from the repository. -/\n")
+for f, kw, name, cname, vars, pin, o in C1_DEFS:
+    b = block(src[f], kw, name)
+    b = b.replace(f"{kw} {name}", f"{kw} {cname}", 1)
+    sec = f"D_{cname}"
+    if pin == "ind":
+        p = f"#same_inductive S2bStatements.{cname} {o}"
+    else:
+        p = f"example : @S2bStatements.{cname} = @{o} := rfl"
+    out.append(f"\nsection {sec}\n{vline(vars)}{b}\n{p}\nend {sec}\n")
+C1_THMS = [("cst_mem_range_mapRH", "open Risch Risch.S2 Risch.FF Risch.TB Polynomial\nvariable {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K'] [DecidableEq K'] [CharZero K']", ""),
+           ("isRegular_descendTo", "open Risch Risch.S2 Risch.FF Risch.TB Polynomial", ""),
+           ("towerFreeOfVar_subOther", "open Risch Risch.S2 Risch.FF Risch.TB\nopen scoped Differential", ""),
+           ("isPowQ_complete", "open Risch Risch.FF Risch.TB", ""),
+           ("irrCheck_sound", "open Risch Risch.FF Risch.TB MvPolynomial\nvariable {m : ℕ}", ""),
+           ("not_anyConst_of_constExt", "open Risch\nopen scoped Differential", ""),
+           ("ranRel_notElementary_sound", VREL + "\nopen Polynomial", "")]
+C1_PROOF = {"not_anyConst_of_constExt": "_root_.Risch.S2b.not_anyConst_of_constExt hconst hC Φ hΦ hgen hg"}
+for name, vars, uv in C1_THMS:
+    s = stmt(skc1, name)
+    sec = f"T_{name}"
+    pf = (C1_PROOF[name] if name in C1_PROOF else
+          f"by\n  first | (apply _root_.Risch.S2b.{name} <;> assumption) | exact _root_.Risch.S2b.{name}")
+    out.append(f"\nsection {sec}\n{vline(vars)}{s} :=\n  {pf}\n"
+               f"example : type_of% @S2bStatements.{name}{uv} = type_of% @_root_.Risch.S2b.{name}{uv} := rfl\n"
+               f"#same_binders S2bStatements.{name} Risch.S2b.{name}\nend {sec}\n")
+# stage S2b-C2 (the lead, 2026-12-03): C-D3 `integrateE` (with decisions (a) and (1)), C-D15/C-D15′, C-D17
+# (without `ptDyn`), C-D6 `S2bIn`, C-D8a `ExpSound` moved verbatim to Risch/S2b/IntegrateE.lean, pinned from
+# the repository; the theorems in their signed text (SignedC2.lean)
+VIE = VREL + "\nuniverse v\nvariable {k : ℕ}"
+C2_DEFS = [("IntegrateE", kw, n, n + "_C", VIE, "rfl", "Risch.S2b." + n) for kw, n in [
+    ("def", "zeroLogs"), ("abbrev", "ZeroRebuild"), ("def", "zrNone"), ("abbrev", "PtProp"),
+    ("def", "ptNone"), ("def", "ptFuel"), ("def", "ledgerFreeAt"), ("def", "freeE"),
+    ("def", "integrateE"), ("def", "S2bIn"), ("def", "ExpSound")]] + [
+    ("Conservative", "def", n, n.replace(".", "_") + "_C", VIE, "rfl", "Risch.S2b." + n)
+    for n in ["kindN", "ResultE.kind"]]
+out.append("\n/-! Stage S2b-C2: C-D3, C-D15, C-D15′, C-D17 (without `ptDyn`), C-D6, C-D8a (moved verbatim from "
+           "the v3.4 draft, with decisions (a) and (1) in `integrateE`), pinned from the repository. -/\n")
+for f, kw, name, cname, vars, pin, o in C2_DEFS:
+    b = block(src[f], kw, name)
+    b = b.replace(f"{kw} {name}", f"{kw} {cname}", 1)
+    sec = f"D_{cname}"
+    pre = "open Risch.Analytic in\n" if name == "ExpSound" else ""
+    p = f"example : @S2bStatements.{cname} = @{o} := rfl"
+    out.append(f"\nsection {sec}\n{vline(vars)}{pre}{b}\n{p}\nend {sec}\n")
+VTB = "open Risch Risch.FF Risch.TB Risch.TB.LocalSpecF"
+C2_THMS = [("last_zero_of_not_span", "Risch.TB", VTB + "\nvariable {V : Type} [Field V] [CharZero V]"),
+           ("outSpanAt_sound", "Risch.TB", VTB), ("indep_of_prefixes", "Risch.TB", VTB)] + [
+           (n, "Risch.S2b", VIE + ("\nopen Risch.Analytic" if n == "hyp_real" else "")) for n in
+           ["ledgerFreeAt_sound", "freeE_sound", "relRoute_hasW", "runCert_hasW", "hyp_real", "integrateE_sound",
+            "integrateE_conservative", "ranRel_integral_sound", "integrateE_conservative_builder"]]
+C2_PROOF = {"last_zero_of_not_span": "_root_.Risch.TB.last_zero_of_not_span n g hg m hm"}
+for name, ns, vars in C2_THMS:
+    s = stmt(skc2, name)
+    sec = f"T_{name}"
+    pf = C2_PROOF.get(name, f"by\n  first | (apply _root_.{ns}.{name} <;> assumption) | exact _root_.{ns}.{name}")
+    # `#same_type` identifies universe parameters in order (`indep_of_prefixes` is `Type*`-polymorphic)
+    out.append(f"\nsection {sec}\n{vline(vars)}{s} :=\n  {pf}\n"
+               f"#same_type S2bStatements.{name} _root_.{ns}.{name}\n"
+               f"#same_binders S2bStatements.{name} {ns}.{name}\nend {sec}\n")
 out.append("\nend S2bStatements\n")
 OUT = sys.argv[1] if len(sys.argv) > 1 else W + "/Test/S2bStatements.lean"
 open(OUT, "w").write("".join(out))

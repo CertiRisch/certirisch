@@ -1,3 +1,13 @@
+import Risch.S2b.Conservative
+import Risch.S2b.HypReal
+import Risch.S2b.IntegrateESound
+import Risch.S2b.Conservative
+import Risch.S2b.RanRelInt
+import Risch.S2b.PointSound
+import Risch.S2b.RanRel
+import Risch.S2b.Irr
+import Risch.S2b.ConstExt
+import Risch.S2b.RelFreeC
 import Risch.S2b.Kummer
 import Risch.S2b.RelSound
 import Risch.S2b.RelFree
@@ -1898,5 +1908,782 @@ theorem towerFreeOfVar_sub (rep : FQRep) {m n : ℕ} {v : ℕ} (hv : v < m + 1)
 example : type_of% @S2bStatements.towerFreeOfVar_sub = type_of% @_root_.Risch.S2b.towerFreeOfVar_sub := rfl
 #same_binders S2bStatements.towerFreeOfVar_sub Risch.S2b.towerFreeOfVar_sub
 end T_towerFreeOfVar_sub
+
+/-! Stage S2b-C1: C-D1, C-D2, C-D4 (moved verbatim from the v3.4 draft; `Hyp` as amended at S2b-C), `FQ.otherSub`, `evF`, `FQ.otherRing` (new), pinned from the repository. -/
+
+section D_RefuseE_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+variable {C L : Type v} [Field C] [Field L] [Differential L] [Algebra C L]
+inductive RefuseE_C where
+  | builder (w : RefuseC)
+  | unchecked (m : String)
+  | notFree
+  | undecided
+#same_inductive S2bStatements.RefuseE_C Risch.S2b.RefuseE
+end D_RefuseE_C
+
+section D_ResultE_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+variable {C L : Type v} [Field C] [Field L] [Differential L] [Algebra C L]
+inductive ResultE_C (rep : FQRep) (e₀ : ExprK (FQ k)) where
+  | viaP (c : RepCertK) (o : RepOutK (FQ k)) (h : repOfS e₀ c = .ok o) (r : RischResultK o.T o.top)
+  | ranAbs (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+      (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+        (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o)
+      (T₀ : TowerK (FQ k) o.n) (top₀ : LvlK (FQ k) o.n) (hd : o.descent = some (T₀, top₀))
+      (r : RischResultK T₀ top₀)
+  | ranGen (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+      (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+        (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o)
+      (hd : o.descent = none) (r : RischResultK o.T o.top)
+  /-- **(v2, H-3, route (a))** a witness certificate with a descent, run; realized in an extension -/
+  | ranAbsW (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+      (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+        (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o)
+      (T₀ : TowerK (FQ k) o.n) (top₀ : LvlK (FQ k) o.n) (hd : o.descent = some (T₀, top₀))
+      (r : RischResultK T₀ top₀)
+  /-- **(v2, H-3, route (a))** a witness certificate without a descent, run -/
+  | ranGenW (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+      (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+        (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o)
+      (hd : o.descent = none) (r : RischResultK o.T o.top)
+  /-- **(v2, H-3, route (a), the spike's W-2)** a non-free ledger with a checked radical relation
+  `σ_j^p = β` and split `top = Σ σ_jⁱ·fᵢ + (σ_j^p − β)·g`: each `fᵢ` run (C-S4, C-S5) -/
+  | ranRel (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+      (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+        (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o)
+      (hd : o.descent = none) (rc : RelCert) (sc : SplitCert (m := k + nEL e₀) o.n)
+      (parts : List (Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f))
+  | refused (why : RefuseE)
+#same_inductive S2bStatements.ResultE_C Risch.S2b.ResultE
+end D_ResultE_C
+
+section D_LedgerInApsi_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+variable {C L : Type v} [Field C] [Field L] [Differential L] [Algebra C L]
+def LedgerInApsi_C {K₀ K : Type} [Field K₀] [Field K] (ι : K₀ → K) (σ : List K) (Lg : List (LedgerE K))
+    (κ : K₀ →+* C) (s : List C) (S : ExpLog L) (ψ : SubR ι σ →+* C) : Prop :=
+    (∀ c₀ (h : ι c₀ ∈ SubR ι σ), ψ ⟨ι c₀, h⟩ = κ c₀) ∧
+    (∀ i < σ.length, ∀ h : σ.getD i 0 ∈ SubR ι σ, ψ ⟨σ.getD i 0, h⟩ = s.getD i 0) ∧
+    ∀ ent ∈ Lg, ∃ (ha : ent.a σ ∈ SubR ι σ) (hb : ent.b σ ∈ SubR ι σ),
+      algebraMap C L (ψ ⟨_, ha⟩) ∈ S.A ∧ match ent with
+        | .logK _ _ _ true =>
+            S.E (2 * algebraMap C L (ψ ⟨_, ha⟩)) = algebraMap C L (ψ ⟨_, hb⟩) ^ 2
+        | _ => S.E (algebraMap C L (ψ ⟨_, ha⟩)) = algebraMap C L (ψ ⟨_, hb⟩)
+example : @S2bStatements.LedgerInApsi_C = @Risch.S2b.LedgerInAψ := rfl
+end D_LedgerInApsi_C
+
+section D_LedgerInA_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+variable {C L : Type v} [Field C] [Field L] [Differential L] [Algebra C L]
+def LedgerInA_C {K₀ K : Type} [Field K₀] [Field K] (ι : K₀ → K) (σ : List K) (Lg : List (LedgerE K))
+    (κ : K₀ →+* C) (s : List C) (S : ExpLog L) : Prop :=
+  ∃ ψ : SubR ι σ →+* C, LedgerInAψ ι σ Lg κ s S ψ
+example : @S2bStatements.LedgerInA_C = @Risch.S2b.LedgerInA := rfl
+end D_LedgerInA_C
+
+section D_InSpec_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+variable {C L : Type v} [Field C] [Field L] [Differential L] [Algebra C L]
+def InSpec_C {K₀ K : Type} [Field K] (ι : K₀ → K) (σ : List K) (ψ : SubR ι σ →+* C) (x : K) : Prop :=
+  ∃ (y : K) (hy : y ∈ SubR ι σ) (_ : y * x ∈ SubR ι σ), ψ ⟨y, hy⟩ ≠ 0
+example : @S2bStatements.InSpec_C = @Risch.S2b.InSpec := rfl
+end D_InSpec_C
+
+section D_WitExt_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+variable {C L : Type v} [Field C] [Field L] [Differential L] [Algebra C L]
+def WitExt_C (S : ExpLog L) (hyp : (L' : Type v) → [Field L'] → [Differential L'] → [Algebra L L'] →
+    ExpLog L' → Prop) : Prop :=
+  ∃ (L' : Type v) (_ : Field L') (_ : Differential L') (_ : Algebra L L') (S' : ExpLog L'),
+    (∀ y : L, (algebraMap L L' y)′ = algebraMap L L' y′) ∧
+    (∀ a ∈ S.A, algebraMap L L' a ∈ S'.A ∧ S'.E (algebraMap L L' a) = algebraMap L L' (S.E a)) ∧
+    hyp L' S'
+example : @S2bStatements.WitExt_C = @Risch.S2b.WitExt := rfl
+end D_WitExt_C
+
+section D_ResultE_Holds_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+variable {C L : Type v} [Field C] [Field L] [Differential L] [Algebra C L]
+def ResultE_Holds_C {rep : FQRep} {e₀ : ExprK (FQ k)} (κ : FQ k →+* C) (S : ExpLog L) (X : L) :
+    ResultE rep e₀ → Prop
+  | .viaP _ o _ r | .ranGen _ o _ _ r | .ranGenW _ o _ _ r =>
+    match r with
+    | .integral _ _ => HasElementaryIntegral L (e₀.eval ((algebraMap C L).comp κ) S X)
+    | .notElementary => ¬ HasElementaryIntegralAnyConstants L (e₀.eval ((algebraMap C L).comp κ) S X)
+    | .invalidTower _ => ¬ IsRegularTowerK o.T
+    | .unknown => True
+  | .ranAbs _ _ _ T₀ _ _ r | .ranAbsW _ _ _ T₀ _ _ r =>
+    match r with
+    | .integral _ _ => HasElementaryIntegral L (e₀.eval ((algebraMap C L).comp κ) S X)
+    | .notElementary => ¬ HasElementaryIntegralAnyConstants L (e₀.eval ((algebraMap C L).comp κ) S X)
+    | .invalidTower _ => ¬ IsRegularTowerK T₀
+    | .unknown => True
+  | .ranRel _ _ _ _ _ _ parts =>
+    (parts.all (fun pr => match pr.2 with | .integral .. => true | _ => false) = true →
+      HasElementaryIntegral L (e₀.eval ((algebraMap C L).comp κ) S X)) ∧
+    (parts.any (fun pr => match pr.2 with | .notElementary => true | _ => false) = true →
+      ¬ HasElementaryIntegralAnyConstants L (e₀.eval ((algebraMap C L).comp κ) S X))
+  | .refused _ => True
+example : @S2bStatements.ResultE_Holds_C = @Risch.S2b.ResultE.Holds := rfl
+end D_ResultE_Holds_C
+
+section D_isIntegral_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+variable {C L : Type v} [Field C] [Field L] [Differential L] [Algebra C L]
+def isIntegral_C {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
+    {f : LvlK K₀ n} : RischResultK T f → Bool
+  | .integral .. => true
+  | _ => false
+example : @S2bStatements.isIntegral_C = @Risch.S2b.isIntegral := rfl
+end D_isIntegral_C
+
+section D_ResultE_Hyp_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+variable {C L : Type v} [Field C] [Field L] [Differential L] [Algebra C L]
+def ResultE_Hyp_C {rep : FQRep} {e₀ : ExprK (FQ k)} (κ : FQ k →+* C) (S : ExpLog L) :
+    ResultE rep e₀ → Prop
+  | .ranAbs c o _ _ _ _ _ => LedgerDefined (cfFQ rep k (nEL e₀)).ι o.ledger κ S ∧
+      ∃ s, LedgerValues (cfFQ rep k (nEL e₀)).ι (nEL e₀) o.ledger κ S s ∧
+        CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ s S
+  | .ranGen c o _ _ _ =>
+      ∃ κ' : FQ (k + nEL e₀) →+* C, (∀ c₀, κ' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧
+        LedgerConsistent (cfFQ rep k (nEL e₀)).σ o.ledger κ' S ∧
+        CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ
+          ((cfFQ rep k (nEL e₀)).σ.map κ') S
+  | .ranAbsW c o _ _ _ _ _ => WitExt S fun L' _ _ _ S' =>
+      letI : Algebra C L' := ((algebraMap L L').comp (algebraMap C L)).toAlgebra
+      LedgerDefined (cfFQ rep k (nEL e₀)).ι o.ledger κ S' ∧
+      ∃ s, LedgerValues (cfFQ rep k (nEL e₀)).ι (nEL e₀) o.ledger κ S' s ∧
+        CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ s S'
+  | .ranGenW c o _ _ _ => WitExt S fun L' _ _ _ S' =>
+      letI : Algebra C L' := ((algebraMap L L').comp (algebraMap C L)).toAlgebra
+      ∃ κ' : FQ (k + nEL e₀) →+* C, (∀ c₀, κ' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧
+        LedgerConsistent (cfFQ rep k (nEL e₀)).σ o.ledger κ' S' ∧
+        CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ
+          ((cfFQ rep k (nEL e₀)).σ.map κ') S'
+  | .ranRel c o _ _ rc sc parts =>
+      ∃ (s : List C) (ψ : SubR (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ →+* C),
+        CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ s S ∧
+        LedgerInAψ (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ o.ledger κ s S ψ ∧
+        (∀ x ∈ (sc.fs.flatMap (coeffsF o.n)) ++ coeffsF o.n sc.g,
+          InSpec (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ ψ x) ∧
+        (∃ κ' : FQ (k + nEL e₀) →+* C, (∀ c₀, κ' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧
+            (∀ i < nEL e₀, i ≠ rc.j → κ' ((cfFQ rep k (nEL e₀)).σ.getD i 0) = s.getD i 0) ∧
+            LedgerConsistent (cfFQ rep k (nEL e₀)).σ
+              (o.ledger.filter fun ent => ent.idx ≠ rc.j) κ' S)
+  | _ => True
+example : @S2bStatements.ResultE_Hyp_C = @Risch.S2b.ResultE.Hyp := rfl
+end D_ResultE_Hyp_C
+
+section D_FQ_otherSub_C
+open Risch Risch.S2 Risch.FF Risch.TB MvPolynomial
+open scoped Differential
+noncomputable def FQ_otherSub_C (m v : ℕ) : Subfield (FQ m) :=
+  Subfield.closure {y | ∃ w : Fin (m + 1), (w : ℕ) ≠ v ∧ y = FQ.fvar m w}
+example : @S2bStatements.FQ_otherSub_C = @Risch.S2b.FQ.otherSub := rfl
+end D_FQ_otherSub_C
+
+section D_evF_C
+open Risch Risch.S2 Risch.FF Risch.TB MvPolynomial
+open scoped Differential
+noncomputable def evF_C (m : ℕ) : MvPolynomial (Fin (m + 1)) ℤ →+* FQ m :=
+  eval₂Hom (Int.castRingHom _) (FQ.fvar m)
+example : @S2bStatements.evF_C = @Risch.S2b.evF := rfl
+end D_evF_C
+
+section D_FQ_otherRing_C
+open Risch Risch.S2 Risch.FF Risch.TB MvPolynomial
+open scoped Differential
+noncomputable def FQ_otherRing_C (m v : ℕ) : Subring (FQ m) :=
+  Subring.closure ((FQ.otherSub m v : Set (FQ m)) ∪ Set.range (FQ.fvar m))
+example : @S2bStatements.FQ_otherRing_C = @Risch.S2b.FQ.otherRing := rfl
+end D_FQ_otherRing_C
+
+section T_cst_mem_range_mapRH
+open Risch Risch.S2 Risch.FF Risch.TB Polynomial
+variable {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K'] [DecidableEq K'] [CharZero K']
+theorem cst_mem_range_mapRH (ι : K →+* K') :
+    ∀ (n : ℕ) (c : K'), LvlK.cst n c ∈ (LvlK.mapRH ι n).fieldRange → c ∈ ι.fieldRange :=
+  by
+  first | (apply _root_.Risch.S2b.cst_mem_range_mapRH <;> assumption) | exact _root_.Risch.S2b.cst_mem_range_mapRH
+example : type_of% @S2bStatements.cst_mem_range_mapRH = type_of% @_root_.Risch.S2b.cst_mem_range_mapRH := rfl
+#same_binders S2bStatements.cst_mem_range_mapRH Risch.S2b.cst_mem_range_mapRH
+end T_cst_mem_range_mapRH
+
+section T_isRegular_descendTo
+open Risch Risch.S2 Risch.FF Risch.TB Polynomial
+theorem isRegular_descendTo {m n : ℕ} (K' : Subfield (FQ m)) (T₀ : TowerK K' n)
+    (T : TowerK (FQ m) n) (hT₀ : TowerK.mapF K'.subtype T₀ = T) (hreg : IsRegularTowerK T) :
+    IsRegularTowerK T₀ :=
+  by
+  first | (apply _root_.Risch.S2b.isRegular_descendTo <;> assumption) | exact _root_.Risch.S2b.isRegular_descendTo
+example : type_of% @S2bStatements.isRegular_descendTo = type_of% @_root_.Risch.S2b.isRegular_descendTo := rfl
+#same_binders S2bStatements.isRegular_descendTo Risch.S2b.isRegular_descendTo
+end T_isRegular_descendTo
+
+section T_towerFreeOfVar_subOther
+open Risch Risch.S2 Risch.FF Risch.TB
+open scoped Differential
+theorem towerFreeOfVar_subOther (rep : FQRep) {m n : ℕ} {v : ℕ} (hv : v < m + 1)
+    (T : TowerK (FQ m) n) (hT : towerFreeOfVar rep v T = true) :
+    ∃ T₀ : TowerK (FQ.otherSub m v) n,
+      TowerK.mapF (FQ.otherSub m v).subtype T₀ = T ∧
+      (∀ y, LvlK.mapRH (FQ.otherSub m v).subtype n (T₀.D y) =
+        T.D (LvlK.mapRH (FQ.otherSub m v).subtype n y)) ∧
+      (∀ x : LvlK (FQ m) n, (coeffsF n x).all (freeOfVar rep v) = true →
+        x ∈ (LvlK.mapRH (FQ.otherSub m v).subtype n).fieldRange) ∧
+      LvlK.cst n (FQ.fvar m ⟨v, hv⟩) ∉ (LvlK.mapRH (FQ.otherSub m v).subtype n).fieldRange :=
+  by
+  first | (apply _root_.Risch.S2b.towerFreeOfVar_subOther <;> assumption) | exact _root_.Risch.S2b.towerFreeOfVar_subOther
+example : type_of% @S2bStatements.towerFreeOfVar_subOther = type_of% @_root_.Risch.S2b.towerFreeOfVar_subOther := rfl
+#same_binders S2bStatements.towerFreeOfVar_subOther Risch.S2b.towerFreeOfVar_subOther
+end T_towerFreeOfVar_subOther
+
+section T_isPowQ_complete
+open Risch Risch.FF Risch.TB
+theorem isPowQ_complete (q r : ℚ) (p : ℕ) (hp : 0 < p) (h : r ^ p = q) : isPowQ q p = true :=
+  by
+  first | (apply _root_.Risch.S2b.isPowQ_complete <;> assumption) | exact _root_.Risch.S2b.isPowQ_complete
+example : type_of% @S2bStatements.isPowQ_complete = type_of% @_root_.Risch.S2b.isPowQ_complete := rfl
+#same_binders S2bStatements.isPowQ_complete Risch.S2b.isPowQ_complete
+end T_isPowQ_complete
+
+section T_irrCheck_sound
+open Risch Risch.FF Risch.TB MvPolynomial
+variable {m : ℕ}
+theorem irrCheck_sound (rep : FQRep) (pt : ℕ → ℚ) (p : ℕ) (hp : 0 < p) (β : FQ m)
+    (h : irrCheck rep pt p β = true) : ∀ b : FQ m, b ^ p ≠ β :=
+  by
+  first | (apply _root_.Risch.S2b.irrCheck_sound <;> assumption) | exact _root_.Risch.S2b.irrCheck_sound
+example : type_of% @S2bStatements.irrCheck_sound = type_of% @_root_.Risch.S2b.irrCheck_sound := rfl
+#same_binders S2bStatements.irrCheck_sound Risch.S2b.irrCheck_sound
+end T_irrCheck_sound
+
+section T_not_anyConst_of_constExt
+open Risch
+open scoped Differential
+theorem not_anyConst_of_constExt {F C L : Type} [Field F] [CharZero F] [Differential F]
+    [Field C] [IsAlgClosed C] [Field L] [Differential L] [Algebra C L]
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range)
+    (Φ : F →+* L) (hΦ : ∀ x, Φ x′ = (Φ x)′)
+    (hgen : IntermediateField.adjoin C (Set.range Φ) = ⊤) {g : F}
+    (hg : ¬ HasElementaryIntegralAnyConstants F g) :
+    ¬ HasElementaryIntegralAnyConstants L (Φ g) :=
+  _root_.Risch.S2b.not_anyConst_of_constExt hconst hC Φ hΦ hgen hg
+example : type_of% @S2bStatements.not_anyConst_of_constExt = type_of% @_root_.Risch.S2b.not_anyConst_of_constExt := rfl
+#same_binders S2bStatements.not_anyConst_of_constExt Risch.S2b.not_anyConst_of_constExt
+end T_not_anyConst_of_constExt
+
+section T_ranRel_notElementary_sound
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+open Polynomial
+theorem ranRel_notElementary_sound (P : (m : ℕ) → RunParamsE (FQ m))
+    (hP : ∀ m, (P m).SoundE.{0} checkTowerS) (rep : FQRep) {k : ℕ} (e₀ : ExprK (FQ k))
+    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o)
+    (hd : o.descent = none) (hW : c.hasW = false) (rc : RelCert)
+    (sc : SplitCert (m := k + nEL e₀) o.n) (pt : ℕ → ℚ)
+    (hrc : rc.check rep (symVar k rc.j) (cfFQ rep k (nEL e₀)).σ o.ledger = true)
+    (hirr : irrCheck rep pt rc.p (rc.beta (cfFQ rep k (nEL e₀)).σ o.ledger) = true)
+    (hsc : sc.check rep (symVar k rc.j) rc.p ((cfFQ rep k (nEL e₀)).σ.getD rc.j 0)
+      (rc.beta (cfFQ rep k (nEL e₀)).σ o.ledger) o.top = true)
+    (htf : towerFreeOfVar rep (symVar k rc.j) o.T = true)
+    {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
+    (κ : FQ k →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C
+      (insert X {y | ∃ s ∈ e₀.subterms, y = s.eval ((algebraMap C L).comp κ) S X}) = ⊤)
+    (hdef : e₀.Defined ((algebraMap C L).comp κ) S X)
+    (hyp : (ResultE.ranRel (rep := rep) c o h hd rc sc
+      (sc.fs.map fun fi => ⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩)).Hyp κ S)
+    (hne : (sc.fs.map fun fi => (⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩ :
+        Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f)).any
+      (fun pr => match pr.2 with | .notElementary => true | _ => false) = true) :
+    ¬ HasElementaryIntegralAnyConstants L (e₀.eval ((algebraMap C L).comp κ) S X) :=
+  by
+  first | (apply _root_.Risch.S2b.ranRel_notElementary_sound <;> assumption) | exact _root_.Risch.S2b.ranRel_notElementary_sound
+example : type_of% @S2bStatements.ranRel_notElementary_sound = type_of% @_root_.Risch.S2b.ranRel_notElementary_sound := rfl
+#same_binders S2bStatements.ranRel_notElementary_sound Risch.S2b.ranRel_notElementary_sound
+end T_ranRel_notElementary_sound
+
+/-! Stage S2b-C2: C-D3, C-D15, C-D15′, C-D17 (without `ptDyn`), C-D6, C-D8a (moved verbatim from the v3.4 draft, with decisions (a) and (1) in `integrateE`), pinned from the repository. -/
+
+section D_zeroLogs_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+def zeroLogs_C {K : Type} [Field K] [DecidableEq K] (Lg : List (LedgerE K)) : List ℕ :=
+  Lg.filterMap fun e => match e with
+    | .logK i _ b false => if b = 1 then some i else none
+    | _ => none
+example : @S2bStatements.zeroLogs_C = @Risch.S2b.zeroLogs := rfl
+end D_zeroLogs_C
+
+section D_ZeroRebuild_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+abbrev ZeroRebuild_C (k : ℕ) :=
+  FQRep → (e₀ : ExprK (FQ k)) → List ℕ → Option (RepCertC (FQ k) (FQ (k + nEL e₀)))
+example : @S2bStatements.ZeroRebuild_C = @Risch.S2b.ZeroRebuild := rfl
+end D_ZeroRebuild_C
+
+section D_zrNone_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+def zrNone_C : ZeroRebuild k := fun _ _ _ => none
+example : @S2bStatements.zrNone_C = @Risch.S2b.zrNone := rfl
+end D_zrNone_C
+
+section D_PtProp_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+abbrev PtProp_C := FQRep → ∀ {m : ℕ}, List (FQ m) → List (ℕ → ℚ)
+example : @S2bStatements.PtProp_C = @Risch.S2b.PtProp := rfl
+end D_PtProp_C
+
+section D_ptNone_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+def ptNone_C : PtProp := fun _ _ _ => []
+example : @S2bStatements.ptNone_C = @Risch.S2b.ptNone := rfl
+end D_ptNone_C
+
+section D_ptFuel_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+def ptFuel_C (F : ℕ) : PtProp := fun rep _ bs =>
+  (List.range bs.length).filterMap fun i =>
+    ((List.range F).find? fun n => decEntry rep (ptEnum n) (bs.take i) (bs.getD i 0)).map ptEnum
+example : @S2bStatements.ptFuel_C = @Risch.S2b.ptFuel := rfl
+end D_ptFuel_C
+
+section D_ledgerFreeAt_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+def ledgerFreeAt_C (rep : FQRep) (k J : ℕ) (pts : List (ℕ → ℚ)) (L : List (LedgerE (FQ (k + J)))) :
+    Bool :=
+  let cf := cfFQ rep k J
+  let bs := L.filterMap fun e => match e with | .logK _ _ bb _ => some bb | _ => none
+  let as := L.map (·.a cf.σ)
+  (List.range bs.length).all (fun i => pts.any fun pt => outSpanAt rep pt (bs.take i) (bs.getD i 0)) &&
+    (List.range as.length).all fun i =>
+      let pre := as.take i
+      (spanQS (k := 0) (fun j : Fin pre.length => LvlK.cst 0 (pre.get j))
+        (LvlK.cst 0 (as.getD i 0))).isNone
+example : @S2bStatements.ledgerFreeAt_C = @Risch.S2b.ledgerFreeAt := rfl
+end D_ledgerFreeAt_C
+
+section D_freeE_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+def freeE_C (rep : FQRep) (pp : PtProp) (k J : ℕ) (L : List (LedgerE (FQ (k + J)))) : Bool :=
+  ledgerFreeB (cfFQ rep k J) L || ledgerFreeAt rep k J (pp rep (logBs L)) L
+example : @S2bStatements.freeE_C = @Risch.S2b.freeE := rfl
+end D_freeE_C
+
+section D_integrateE_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+def integrateE_C (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp) (zr : ZeroRebuild k) (pp : PtProp)
+    (kummer : Bool) (B : TowerBuilderFQ k) (rep : FQRep) (e₀ : ExprK (FQ k)) : ResultE rep e₀ :=
+  match buildS e₀ with
+  | some c =>
+    match h : repOfS e₀ c with
+    | .ok o => .viaP c o h (rischK₀E (P k) checkTowerS o.T o.top)
+    | .error _ => fromBuilder
+  | none => fromBuilder
+where
+  /-- The relation route on a checked certificate without a descent (C-D9–C-D11, C-D16). -/
+  relRoute (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+      (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+        (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hd : o.descent = none) : ResultE rep e₀ :=
+    let cf := cfFQ rep k (nEL e₀)
+    -- S2b-C1 (the lead, 2026-12-03, decision (a)): a witness certificate is refused here until S2b-W
+    if !kummer || c.hasW then .refused .notFree
+    else
+      let ok := fun (cand : RelCert × SplitCert (m := k + nEL e₀) o.n × (ℕ → ℚ)) =>
+        let rc := cand.1
+        let v := symVar k rc.j
+        let β := rc.beta cf.σ o.ledger
+        rc.check rep v cf.σ o.ledger && irrCheck rep cand.2.2 rc.p β &&
+          cand.2.1.check rep v rc.p (cf.σ.getD rc.j 0) β o.top &&
+          towerFreeOfVar rep v o.T &&
+          freeE rep pp k (nEL e₀) (o.ledger.filter fun ent => ent.idx ≠ rc.j)
+      match (rel cf.σ o.ledger o.top).find? ok with
+      | none => .refused .notFree
+      | some (rc, sc, _) =>
+        .ranRel c o h hd rc sc (sc.fs.map fun fi =>
+          ⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩)
+  /-- A checked certificate, run; `onNotFree` is called without a descent and a free ledger.
+  **(S2b-C2, the lead 2026-12-03, decision (1))** A certificate with a witness generator
+  (`c.hasW`) is refused (`notFree`) until S2b-W, which realizes `WitExt`; `S2bInR` excludes every
+  input producing one, so no completeness in scope is lost. The `ranAbsW`/`ranGenW` branches stay
+  for S2b-W. -/
+  runCert (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+      (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+        (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o)
+      (onNotFree : o.descent = none → ResultE rep e₀) : ResultE rep e₀ :=
+    -- S2b-C2 (the lead, 2026-12-03, decision (1)): a witness certificate is refused until S2b-W
+    if c.hasW then .refused .notFree else
+    match hd : o.descent with
+    | some (T₀, top₀) =>
+      let r := rischK₀E (P k) checkTowerS T₀ top₀
+      if c.hasW then .ranAbsW c o h T₀ top₀ hd r else .ranAbs c o h T₀ top₀ hd r
+    | none =>
+      if freeE rep pp k (nEL e₀) o.ledger then
+        let r := rischK₀E (P (k + nEL e₀)) checkTowerS o.T o.top
+        if c.hasW then .ranGenW c o h hd r else .ranGen c o h hd r
+      else onNotFree hd
+  fromBuilder : ResultE rep e₀ :=
+    let cf := cfFQ rep k (nEL e₀)
+    match B.build rep e₀ with
+    | .error w => .refused (.builder w)
+    | .ok c =>
+      match h : repOfC cf.ι (nEL e₀) cf.σ (e₀.mapC cf.ι) c with
+      | .error m => .refused (.unchecked m)
+      | .ok o =>
+        runCert c o h fun hd =>
+          -- (v3) the zero-log hook (C-D15′): only where the certificate would otherwise end in
+          -- the relation route, so every other answer is unchanged (conservativity, N-7)
+          match zeroLogs o.ledger, zr rep e₀ (zeroLogs o.ledger) with
+          | _ :: _, some c' =>
+            match h' : repOfC cf.ι (nEL e₀) cf.σ (e₀.mapC cf.ι) c' with
+            | .ok o' =>
+              if (zeroLogs o'.ledger).isEmpty then runCert c' o' h' (relRoute c' o' h')
+              else relRoute c o h hd
+            | .error _ => relRoute c o h hd
+          | _, _ => relRoute c o h hd
+example : @S2bStatements.integrateE_C = @Risch.S2b.integrateE := rfl
+end D_integrateE_C
+
+section D_S2bIn_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+def S2bIn_C (e₀ : ExprK (FQ k)) : Prop := InTransClass e₀ ∧ sfIn e₀ = true
+example : @S2bStatements.S2bIn_C = @Risch.S2b.S2bIn := rfl
+end D_S2bIn_C
+
+section D_ExpSound_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.Analytic in
+def ExpSound_C {rep : FQRep} (run : (e₀ : ExprK (FQ k)) → ResultE rep e₀) : Prop :=
+  ∀ (e₀ : ExprK (FQ k)) (C L : Type) [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] (κ : FQ k →+* C), (∀ c : C, (algebraMap C L c)′ = 0) →
+    (∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) → ∀ (S : ExpLog L) (X : L), X′ = 1 →
+    IntermediateField.adjoin C
+      (insert X {y | ∃ s ∈ e₀.subterms, y = s.eval ((algebraMap C L).comp κ) S X}) = ⊤ →
+    e₀.Defined ((algebraMap C L).comp κ) S X → (run e₀).Hyp κ S → (run e₀).Holds κ S X
+example : @S2bStatements.ExpSound_C = @Risch.S2b.ExpSound := rfl
+end D_ExpSound_C
+
+section D_kindN_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+def kindN_C {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
+    {f : LvlK K₀ n} : RischResultK T f → ℕ
+  | .integral .. => 0 | .notElementary => 1 | .unknown => 2 | .invalidTower _ => 3
+example : @S2bStatements.kindN_C = @Risch.S2b.kindN := rfl
+end D_kindN_C
+
+section D_ResultE_kind_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+def ResultE_kind_C {rep : FQRep} {e₀ : ExprK (FQ k)} : ResultE rep e₀ → Option ℕ
+  | .viaP _ _ _ r | .ranAbs _ _ _ _ _ _ r | .ranGen _ _ _ _ r | .ranAbsW _ _ _ _ _ _ r
+  | .ranGenW _ _ _ _ r => some (kindN r)
+  | _ => none
+example : @S2bStatements.ResultE_kind_C = @Risch.S2b.ResultE.kind := rfl
+end D_ResultE_kind_C
+
+section T_last_zero_of_not_span
+open Risch Risch.FF Risch.TB Risch.TB.LocalSpecF
+variable {V : Type} [Field V] [CharZero V]
+theorem last_zero_of_not_span (n : ℕ) (g : Fin (n + 1) → V)
+    (hg : ∀ r : Fin n → ℚ, (∑ j, (r j : V) * g j.castSucc) ≠ g (Fin.last n))
+    (m : Fin (n + 1) → ℚ) (hm : ∑ i, (m i : V) * g i = 0) : m (Fin.last n) = 0 :=
+  _root_.Risch.TB.last_zero_of_not_span n g hg m hm
+#same_type S2bStatements.last_zero_of_not_span _root_.Risch.TB.last_zero_of_not_span
+#same_binders S2bStatements.last_zero_of_not_span Risch.TB.last_zero_of_not_span
+end T_last_zero_of_not_span
+
+section T_outSpanAt_sound
+open Risch Risch.FF Risch.TB Risch.TB.LocalSpecF
+theorem outSpanAt_sound (rep : FQRep) (k J : ℕ) (pt : ℕ → ℚ) (bs : List (FQ (k + J)))
+    (κ : FQ (k + J)) (hpt : outSpanAt rep pt bs κ = true) :
+    ∀ m : Fin (bs ++ [κ]).length → ℤ, (∏ i, (bs ++ [κ]).get i ^ m i) ^ 2 = 1 →
+      m ⟨bs.length, by simp⟩ = 0 :=
+  by
+  first | (apply _root_.Risch.TB.outSpanAt_sound <;> assumption) | exact _root_.Risch.TB.outSpanAt_sound
+#same_type S2bStatements.outSpanAt_sound _root_.Risch.TB.outSpanAt_sound
+#same_binders S2bStatements.outSpanAt_sound Risch.TB.outSpanAt_sound
+end T_outSpanAt_sound
+
+section T_indep_of_prefixes
+open Risch Risch.FF Risch.TB Risch.TB.LocalSpecF
+theorem indep_of_prefixes {K : Type*} [Field K] (bs : List K)
+    (h : ∀ i (hi : i < bs.length), ∀ m : Fin (bs.take i ++ [bs.getD i 0]).length → ℤ,
+      (∏ j, (bs.take i ++ [bs.getD i 0]).get j ^ m j) ^ 2 = 1 → m ⟨i, by simp; omega⟩ = 0) :
+    ∀ m : Fin bs.length → ℤ, (∏ j, bs.get j ^ m j) ^ 2 = 1 → m = 0 :=
+  by
+  first | (apply _root_.Risch.TB.indep_of_prefixes <;> assumption) | exact _root_.Risch.TB.indep_of_prefixes
+#same_type S2bStatements.indep_of_prefixes _root_.Risch.TB.indep_of_prefixes
+#same_binders S2bStatements.indep_of_prefixes Risch.TB.indep_of_prefixes
+end T_indep_of_prefixes
+
+section T_ledgerFreeAt_sound
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+theorem ledgerFreeAt_sound (rep : FQRep) (k J : ℕ) (pts : List (ℕ → ℚ))
+    (Lg : List (LedgerE (FQ (k + J)))) (h : ledgerFreeAt rep k J pts Lg = true) :
+    LedgerFree (symsFQ k J) Lg :=
+  by
+  first | (apply _root_.Risch.S2b.ledgerFreeAt_sound <;> assumption) | exact _root_.Risch.S2b.ledgerFreeAt_sound
+#same_type S2bStatements.ledgerFreeAt_sound _root_.Risch.S2b.ledgerFreeAt_sound
+#same_binders S2bStatements.ledgerFreeAt_sound Risch.S2b.ledgerFreeAt_sound
+end T_ledgerFreeAt_sound
+
+section T_freeE_sound
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+theorem freeE_sound (rep : FQRep) (pp : PtProp) (k J : ℕ) (Lg : List (LedgerE (FQ (k + J))))
+    (h : freeE rep pp k J Lg = true) : LedgerFree (symsFQ k J) Lg :=
+  by
+  first | (apply _root_.Risch.S2b.freeE_sound <;> assumption) | exact _root_.Risch.S2b.freeE_sound
+#same_type S2bStatements.freeE_sound _root_.Risch.S2b.freeE_sound
+#same_binders S2bStatements.freeE_sound Risch.S2b.freeE_sound
+end T_freeE_sound
+
+section T_relRoute_hasW
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+theorem relRoute_hasW (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp)
+    (pp : PtProp) (kummer : Bool) (rep : FQRep) (e₀ : ExprK (FQ k))
+    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hd : o.descent = none) (hW : c.hasW = true) :
+    integrateE.relRoute (P := P) (rel := rel) (pp := pp) (kummer := kummer) (rep := rep) (e₀ := e₀)
+      c o h hd = ResultE.refused .notFree :=
+  by
+  first | (apply _root_.Risch.S2b.relRoute_hasW <;> assumption) | exact _root_.Risch.S2b.relRoute_hasW
+#same_type S2bStatements.relRoute_hasW _root_.Risch.S2b.relRoute_hasW
+#same_binders S2bStatements.relRoute_hasW Risch.S2b.relRoute_hasW
+end T_relRoute_hasW
+
+section T_runCert_hasW
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+theorem runCert_hasW (P : (m : ℕ) → RunParamsE (FQ m)) (pp : PtProp) (rep : FQRep) (e₀ : ExprK (FQ k))
+    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o)
+    (onNotFree : o.descent = none → ResultE rep e₀) (hW : c.hasW = true) :
+    integrateE.runCert (P := P) (pp := pp) (rep := rep) (e₀ := e₀) c o h onNotFree =
+      ResultE.refused .notFree :=
+  by
+  first | (apply _root_.Risch.S2b.runCert_hasW <;> assumption) | exact _root_.Risch.S2b.runCert_hasW
+#same_type S2bStatements.runCert_hasW _root_.Risch.S2b.runCert_hasW
+#same_binders S2bStatements.runCert_hasW Risch.S2b.runCert_hasW
+end T_runCert_hasW
+
+section T_hyp_real
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.Analytic
+theorem hyp_real (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp) (zr : ZeroRebuild k)
+    (pp : PtProp) (B : TowerBuilderFQ k) (rep : FQRep) (e₀ : ExprK (FQ k)) (hs : S2bIn e₀)
+    (κ : FQ k →+* ℂ) (r : ℝ) (hκ : RealK κ)
+    (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hcase : match integrateE P rel zr pp true B rep e₀ with
+      | .viaP .. | .ranAbs .. | .ranAbsW .. => True
+      | .ranGen .. | .ranGenW .. | .ranRel .. => False
+      | .refused _ => True) :
+    (integrateE P rel zr pp true B rep e₀).Hyp κ (cS r) :=
+  by
+  first | (apply _root_.Risch.S2b.hyp_real <;> assumption) | exact _root_.Risch.S2b.hyp_real
+#same_type S2bStatements.hyp_real _root_.Risch.S2b.hyp_real
+#same_binders S2bStatements.hyp_real Risch.S2b.hyp_real
+end T_hyp_real
+
+section T_integrateE_sound
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+theorem integrateE_sound (P : (m : ℕ) → RunParamsE (FQ m))
+    (hP : ∀ m, (P m).SoundE.{0} checkTowerS) (rel : RelProp) (zr : ZeroRebuild k) (pp : PtProp) (kummer : Bool)
+    (B : TowerBuilderFQ k) (rep : FQRep) : ExpSound (integrateE P rel zr pp kummer B rep) :=
+  by
+  first | (apply _root_.Risch.S2b.integrateE_sound <;> assumption) | exact _root_.Risch.S2b.integrateE_sound
+#same_type S2bStatements.integrateE_sound _root_.Risch.S2b.integrateE_sound
+#same_binders S2bStatements.integrateE_sound Risch.S2b.integrateE_sound
+end T_integrateE_sound
+
+section T_integrateE_conservative
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+theorem integrateE_conservative (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp)
+    (zr : ZeroRebuild k) (pp : PtProp) (kummer : Bool)
+    (hag : AgreeOnLog (P k) PD) (B : TowerBuilderFQ k) (rep : FQRep) (e₀ : ExprK (FQ k))
+    (c : RepCertK) (o : RepOutK (FQ k)) (h : repOfS e₀ c = .ok o) (hL : logTowerB o.T = true)
+    (hb : buildS e₀ = some c) :
+    integrateE P rel zr pp kummer B rep e₀ = .viaP c o h (rischK₀ PD checkTowerS o.T o.top) :=
+  by
+  first | (apply _root_.Risch.S2b.integrateE_conservative <;> assumption) | exact _root_.Risch.S2b.integrateE_conservative
+#same_type S2bStatements.integrateE_conservative _root_.Risch.S2b.integrateE_conservative
+#same_binders S2bStatements.integrateE_conservative Risch.S2b.integrateE_conservative
+end T_integrateE_conservative
+
+section T_ranRel_integral_sound
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+theorem ranRel_integral_sound (P : (m : ℕ) → RunParamsE (FQ m))
+    (hP : ∀ m, (P m).SoundE.{0} checkTowerS) (rep : FQRep) {k : ℕ} (e₀ : ExprK (FQ k))
+    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o)
+    (hd : o.descent = none) (hW : c.hasW = false) (rc : RelCert)
+    (sc : SplitCert (m := k + nEL e₀) o.n)
+    (hrc : rc.check rep (symVar k rc.j) (cfFQ rep k (nEL e₀)).σ o.ledger = true)
+    (hsc : sc.check rep (symVar k rc.j) rc.p ((cfFQ rep k (nEL e₀)).σ.getD rc.j 0)
+      (rc.beta (cfFQ rep k (nEL e₀)).σ o.ledger) o.top = true)
+    (htf : towerFreeOfVar rep (symVar k rc.j) o.T = true)
+    {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
+    (κ : FQ k →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hdef : e₀.Defined ((algebraMap C L).comp κ) S X)
+    (hyp : (ResultE.ranRel (rep := rep) c o h hd rc sc
+      (sc.fs.map fun fi => ⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩)).Hyp κ S)
+    (hall : (sc.fs.map fun fi => (⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩ :
+        Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f)).all
+      (fun pr => match pr.2 with | .integral .. => true | _ => false) = true) :
+    HasElementaryIntegral L (e₀.eval ((algebraMap C L).comp κ) S X) :=
+  by
+  first | (apply _root_.Risch.S2b.ranRel_integral_sound <;> assumption) | exact _root_.Risch.S2b.ranRel_integral_sound
+#same_type S2bStatements.ranRel_integral_sound _root_.Risch.S2b.ranRel_integral_sound
+#same_binders S2bStatements.ranRel_integral_sound Risch.S2b.ranRel_integral_sound
+end T_ranRel_integral_sound
+
+section T_integrateE_conservative_builder
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+theorem integrateE_conservative_builder (P : (m : ℕ) → RunParamsE (FQ m))
+    (hag : ∀ m, AgreeOnLog (P m) PD) (rel : RelProp) (zr : ZeroRebuild k) (pp : PtProp) (kummer : Bool)
+    (rep : FQRep) (e₀ : ExprK (FQ k)) (n : ℕ)
+    (hlog : ∀ (c : RepCertK) (o : RepOutK (FQ k)), buildS e₀ = some c → repOfS e₀ c = .ok o →
+      logTowerB o.T = true) :
+    (match integrateC (⟨cfFQ rep k (nEL e₀)⟩ : RunC (FQ k) (FQ (k + nEL e₀))) e₀ with
+      | .ranAbs _ _ _ _ _ _ r | .ranGen _ _ _ _ r => some (kindN r)
+      | _ => none) = some n →
+    (integrateE P rel zr pp kummer (towerBuilderFQ k) rep e₀).kind = some n :=
+  by
+  first | (apply _root_.Risch.S2b.integrateE_conservative_builder <;> assumption) | exact _root_.Risch.S2b.integrateE_conservative_builder
+#same_type S2bStatements.integrateE_conservative_builder _root_.Risch.S2b.integrateE_conservative_builder
+#same_binders S2bStatements.integrateE_conservative_builder Risch.S2b.integrateE_conservative_builder
+end T_integrateE_conservative_builder
 
 end S2bStatements
