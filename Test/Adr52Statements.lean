@@ -513,7 +513,11 @@ def factorAt_C (m : PQ) (p : ℕ) [Fact p.Prime] (k : ℕ) [Fact (1 < p ^ k)] : 
   let fz := (scaled m (scaleD m)).map (·.num)
   let gs := berlekamp p (toFp p fz)
   (recombine (p ^ k) fz (henselAll p k gs.length fz gs)).map (unscale (scaleD m))
-example : @factorAt_C = @_root_.Risch.AlgC.factorAt := rfl
+-- ADR 0060 §11as (2026-12-06): `factorAt` runs `recombineL`, proved equal to the signed `recombine`
+-- (`recombineL_eq`); the signed body is pinned through that equality instead of `rfl`.
+example : @factorAt_C = @_root_.Risch.AlgC.factorAt := by
+  funext m p _ k _
+  simp only [factorAt_C, _root_.Risch.AlgC.factorAt, _root_.Risch.AlgC.recombineL_eq]
 
 -- factorSqf: body of ADR 0052 Appendix A (signed off 2026-11-21, draft v3)
 def factorSqf_C (m : PQ) : List PQ :=

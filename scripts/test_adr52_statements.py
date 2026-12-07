@@ -33,6 +33,10 @@ SCRATCH = Path(os.path.expanduser("~/scratch"))
 
 # (name, old, new, why it must fail)
 PERTURB = [
+    ("factorAt pin (ADR 0060 §11as: proved, not rfl) with Berlekamp's factors replaced by f itself",
+     "def factorAt_C (m : PQ) (p : ℕ) [Fact p.Prime] (k : ℕ) [Fact (1 < p ^ k)] : List PQ :=\n  let fz := (scaled m (scaleD m)).map (·.num)\n  let gs := berlekamp p (toFp p fz)",
+     "def factorAt_C (m : PQ) (p : ℕ) [Fact p.Prime] (k : ℕ) [Fact (1 < p ^ k)] : List PQ :=\n  let fz := (scaled m (scaleD m)).map (·.num)\n  let gs := [toFp p fz]",
+     "a different body: the proof through recombineL_eq must not close it"),
     ("F-S1 berlekamp_spec without 1 ≤ deg f",
      "    (hdeg : 1 ≤ f.natDegree) (hsq : Squarefree (CPolynomial.toPoly f)) :\n    (berlekamp p f).prod = f",
      "    (hsq : Squarefree (CPolynomial.toPoly f)) :\n    (berlekamp p f).prod = f",

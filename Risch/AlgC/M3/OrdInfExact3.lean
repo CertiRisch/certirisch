@@ -24,15 +24,15 @@ variable {W : Type} [Inhabited W] {S : IrrCertSystem K W} {C : Curve K} [Fact (I
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
 
 set_option maxHeartbeats 800000 in
-/-- **`ordInf` is exact** at a listed place at infinity, any `e` (K1). -/
-theorem ordInf_exact3 (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
+/-- **`ordInf` is exact** at a listed place at infinity, any `e` (K1), given the read index itself below `#ys`:
+`d + e·S < N` with `S = infCoords`'s shift (§11au: the form `exactAt3_mono` needs). -/
+theorem ordInf_exact3_S (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
     (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowK C)) (hn0 : 0 < C.n)
-    (i : ℕ) (hi : i < s.inf.places.length) (δ : Poly K) (hδ : tp δ ≠ 0) (u : List (Poly K))
-    (Kb : ℕ) (hKE : C.infExp * (C.n - 1) ≤ Kb)
-    (hKb : ∀ j < C.n, lget u j ≠ 0 → (lget u j).natDegree + C.infExp * j ≤ Kb) (d : ℤ)
+    (i : ℕ) (hi : i < s.inf.places.length) (δ : Poly K) (hδ : tp δ ≠ 0) (u : List (Poly K)) (d : ℤ)
     (hz : ∀ w : Risch.GC.K.InfPlace C, Risch.GC.K.PlaceIs C.atInf (s.inf.places[i]) w.1.asIdeal →
       Risch.GC.K.Place.val C (.inr w) (Risch.GC.K.vecL (powBK C.n) C u / ιA (tp δ)) = WithZero.exp (-d))
-    (hprec : ((s.inf.places[i]).e : ℤ) * ((Kb : ℤ) - δ.natDegree) + d < (s.inf.places[i]).ys.length) :
+    (hprec : d + ((s.inf.places[i]).e : ℤ) * (Risch.GC.K.infCoords C (powBK C.n) (u.map fun c => [c]) δ [0]).1 <
+      (s.inf.places[i]).ys.length) :
     Risch.GC.K.ordInf C (powBK C.n) δ (s.inf.places[i]) u = some d := by
   have pc : Risch.GC.K.PlaceCheck S C.atInf Bi pXK (s.inf.places[i]) := by
     have := Risch.GC.K.placeCheck_of ((Risch.GC.K.checkFibre_spec hs.fibInf).1 _ (List.getElem_mem hi))
@@ -67,22 +67,7 @@ theorem ordInf_exact3 (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
     exact Risch.GC.K.eps_vecL_powB hε' _
   -- the order of `b` is the hypothesis
   have hordb := M1.orderTop_of_val d (hz w ((huniq w).2 rfl)) (hbr _)
-  -- the bound on `S`
   set Sx := (Risch.GC.K.infCoords C (powBK C.n) (u.map fun c => [c]) δ [0]).1 with hSdef
-  have hSle := ordS_leK C δ u (C.n * Kb) hn0 (Nat.mul_le_mul_left _ hKE) (fun j hj => by
-    refine Nat.mul_le_mul_left _ ?_
-    by_cases huj : lget u j = 0
-    · rw [huj, CPolynomial.natDegree_toPoly, CPolynomial.toPoly_zero, Polynomial.natDegree_zero, zero_add]
-      exact le_trans (Nat.mul_le_mul_left _ (by omega)) hKE
-    · exact hKb j hj huj)
-  rw [← hSdef, hQeq] at hSle
-  have hSle' : Sx ≤ (Kb : ℤ) - δ.natDegree := by
-    have hn0' : (0 : ℤ) < C.n := by exact_mod_cast hn0
-    have h2 : (C.n : ℤ) * Sx ≤ C.n * ((Kb : ℤ) - δ.natDegree) := by
-      have h3 : ((C.n * Kb : ℕ) : ℤ) = C.n * (Kb : ℤ) := by push_cast; ring
-      rw [h3] at hSle
-      linarith
-    exact le_of_mul_le_mul_left h2 hn0'
   -- the numerator's order
   have hden := Risch.GC.K.orderTop_den hε' pc Sx _ hQ0
   have hordN : (HahnSeries.ofPowerSeries ℤ _ (Risch.GC.K.numP hε'
@@ -103,8 +88,6 @@ theorem ordInf_exact3 (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
   have hPk : PowerSeries.coeff k' P ≠ 0 := by rw [← Risch.GC.K.coeff_ofPS_nat, ← hk']; exact hcoefk
   have hkN : k' < (s.inf.places[i]).ys.length := by
     have hkk : (k' : ℤ) = d + (s.inf.places[i]).e * Sx := hk'.symm.trans hkdef
-    have he0 : (0 : ℤ) ≤ (s.inf.places[i]).e := by positivity
-    have := mul_le_mul_of_nonneg_left hSle' he0
     omega
   have hsord := Risch.G5.K.sord_eq_of_coeff hμm (Risch.GC.K.approx_numP hμm hε'
     (T := max ((s.inf.places[i]).M + 1) ((s.inf.places[i]).ys.length + 1)) (by omega) _)
@@ -126,6 +109,48 @@ theorem ordInf_exact3 (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
         ((Risch.GC.K.infCoords C (powBK C.n) (u.map fun c => [c]) δ [0]).2.getD 0 [])).1 = k' := hsord
   rw [hsord', if_pos hkN]
   congr 1
+  omega
+
+set_option maxHeartbeats 800000 in
+/-- **`ordInf` is exact** at a listed place at infinity, any `e` (K1). -/
+theorem ordInf_exact3 (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
+    (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowK C)) (hn0 : 0 < C.n)
+    (i : ℕ) (hi : i < s.inf.places.length) (δ : Poly K) (hδ : tp δ ≠ 0) (u : List (Poly K))
+    (Kb : ℕ) (hKE : C.infExp * (C.n - 1) ≤ Kb)
+    (hKb : ∀ j < C.n, lget u j ≠ 0 → (lget u j).natDegree + C.infExp * j ≤ Kb) (d : ℤ)
+    (hz : ∀ w : Risch.GC.K.InfPlace C, Risch.GC.K.PlaceIs C.atInf (s.inf.places[i]) w.1.asIdeal →
+      Risch.GC.K.Place.val C (.inr w) (Risch.GC.K.vecL (powBK C.n) C u / ιA (tp δ)) = WithZero.exp (-d))
+    (hprec : ((s.inf.places[i]).e : ℤ) * ((Kb : ℤ) - δ.natDegree) + d < (s.inf.places[i]).ys.length) :
+    Risch.GC.K.ordInf C (powBK C.n) δ (s.inf.places[i]) u = some d := by
+  have hQeq : δ * denExcept (powBK C.n) C.n C.n = δ := by rw [Risch.GC.K.denExcept_powB, mul_one]
+  set Sx := (Risch.GC.K.infCoords C (powBK C.n) (u.map fun c => [c]) δ [0]).1 with hSdef
+  have hSle := ordS_leK C δ u (C.n * Kb) hn0 (Nat.mul_le_mul_left _ hKE) (fun j hj => by
+    refine Nat.mul_le_mul_left _ ?_
+    by_cases huj : lget u j = 0
+    · rw [huj, CPolynomial.natDegree_toPoly, CPolynomial.toPoly_zero, Polynomial.natDegree_zero, zero_add]
+      exact le_trans (Nat.mul_le_mul_left _ (by omega)) hKE
+    · exact hKb j hj huj)
+  rw [← hSdef, hQeq] at hSle
+  have hSle' : Sx ≤ (Kb : ℤ) - δ.natDegree := by
+    have hn0' : (0 : ℤ) < C.n := by exact_mod_cast hn0
+    have h2 : (C.n : ℤ) * Sx ≤ C.n * ((Kb : ℤ) - δ.natDegree) := by
+      have h3 : ((C.n * Kb : ℕ) : ℤ) = C.n * (Kb : ℤ) := by push_cast; ring
+      rw [h3] at hSle
+      linarith
+    exact le_of_mul_le_mul_left h2 hn0'
+  refine ordInf_exact3_S hs hmax hn0 i hi δ hδ u d hz ?_
+  have he0 : (0 : ℤ) ≤ (s.inf.places[i]).e := by positivity
+  have := mul_le_mul_of_nonneg_left hSle' he0
+  rw [← hSdef]
+  linarith
+
+/-- A present reading's read index is below `#ys`: `ordInf … = some d` gives `d + e·S < N`. -/
+lemma ordInf_some_read {δ : Poly K} {w : Risch.GC.K.PlaceWK K W} {u : List (Poly K)} {d : ℤ}
+    (h : Risch.GC.K.ordInf C (powBK C.n) δ w u = some d) :
+    d + (w.e : ℤ) * (Risch.GC.K.infCoords C (powBK C.n) (u.map fun c => [c]) δ [0]).1 < w.ys.length := by
+  simp only [Risch.GC.K.ordInf] at h
+  split_ifs at h with hk
+  cases h
   omega
 
 end Risch.AlgC.M3

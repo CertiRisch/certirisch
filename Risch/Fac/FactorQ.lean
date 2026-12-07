@@ -1,4 +1,4 @@
-import Risch.Fac.Recombine
+import Risch.Fac.RecombineLazy
 import Risch.Rational.YunComplete
 
 /-!
@@ -147,7 +147,8 @@ theorem factorSqf_spec (m : PQ) (hm : m.leadingCoeff = 1) (hsq : Squarefree (CPo
   rw [hfs]
   set gs := berlekamp p (toFp p fz) with hgs
   set lifts := henselAll p k gs.length fz gs with hlifts
-  have hfa : factorAt m p k = (recombine (p ^ k) fz lifts).map (unscale (scaleD m)) := rfl
+  have hfa : factorAt m p k = (recombine (p ^ k) fz lifts).map (unscale (scaleD m)) := by
+    rw [← recombineL_eq]; rfl
   rw [hfa]
   set F := toPolyZ fz with hF
   -- Berlekamp mod `p`

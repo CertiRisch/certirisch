@@ -71,6 +71,39 @@ def resDivNFU3' : ℕ × Risch.GC.K.WSuppK (NF (resField3 inp i)) Unit × List M
   (m, s, (List.range dR).map fun k =>
     ⟨avg.map (·.map fun a => ((m : ℚ) * crdK P a k).num), avgI.map fun a => ((m : ℚ) * crdK P a k).num⟩)
 
+/-- **`resDivNFU3'` with the factorization cache** (§11as, the lead 2026-12-06; B3's `FactorSystem.cached`, as
+M2's `resDivNFC`): every finite fibre's `π`, the fibre at infinity's `π`, and every place's `μ` (finite and at
+infinity), mapped to `Kᵢ`, are factored once, and `resDivOf3` is evaluated once. Equal to `resDivNFU3'`
+(`resDivNFC3_eq`). -/
+def resDivNFC3 : ℕ × Risch.GC.K.WSuppK (NF (resField3 inp i)) Unit × List Mults :=
+  let P := resField3 inp i
+  let rd := resDivOf3 F inp
+  let s' := Risch.GC.K.WSupp.toK rd.2.1
+  let m0 := rd.2.2
+  let Fs := (F P).cached (mapP s'.inf.π :: (s'.fins.map fun fw => mapP fw.π) ++
+    (s'.fins ++ [s'.inf]).flatMap fun fw => fw.places.map fun w => mapP w.μ)
+  let S : IrrCertSystem (NF P) Unit := Fs.toIrrCert
+  let n := inp.C.n
+  let dR := ((resFactors3 inp).getD i 0).natDegree
+  let hw := hermOf inp.C (gOf inp)
+  let mc : MaxCert (NF P) := MaxCert.bc (mcPow inp.C)
+  let mci : MaxCert (NF P) := MaxCert.bc (mcInf inp.C)
+  let fins := (b2_G S Fs (sepFK Fs n mc) (s'.fins.zip m0.fin)).map Prod.fst
+  let πI := (b2_facs Fs (mapP s'.inf.π)).headD pXK
+  let sinf : Risch.GC.K.FibreWK (NF P) Unit :=
+    ⟨πI, (b2_H S Fs (s'.inf, m0.inf) πI).map Prod.fst, sepFK Fs n mci (s'.inf, m0.inf) πI⟩
+  let s : Risch.GC.K.WSuppK (NF P) Unit := ⟨fins, sinf⟩
+  let avg : List (List (NF P)) := (s'.fins.zip m0.fin).flatMap fun z =>
+    (b2_facs Fs (mapP z.1.π)).map fun πj => avgK Fs n hw z πj
+  let avgI : List (NF P) := avgInfK Fs s'.inf (infResPolys3 inp) πI
+  let m := denLcmL (((avg.flatten ++ avgI).flatMap fun a => (List.range dR).map (crdK P a)))
+  (m, s, (List.range dR).map fun k =>
+    ⟨avg.map (·.map fun a => ((m : ℚ) * crdK P a k).num), avgI.map fun a => ((m : ℚ) * crdK P a k).num⟩)
+
+/-- The cache changes nothing: `resDivNFC3 = resDivNFU3'`. -/
+theorem resDivNFC3_eq : resDivNFC3 F inp i = resDivNFU3' F inp i := by
+  simp only [resDivNFC3, resDivNFU3', Risch.AlgC.FactorSystem.cached_eq]
+
 open Classical in
 /-- **M3-D15 (`resDivNF` on K1, over the joined list's fields).** The core `resDivNFU3'` with the
 witness fields filled by choice at a general `W` (as M2-D9). -/
@@ -78,8 +111,8 @@ noncomputable def resDivNF3 (F : FactorDeliverable) (W : Type) (inp : AlgInput) 
     [Fact (Irreducible (resField3 inp i).poly)] :
     ℕ × Risch.GC.K.WSuppK (NF (resField3 inp i)) W × List Mults :=
   if h : Nonempty W then
-    ((resDivNFU3' F inp i).1, WSuppK.mapWit (fun _ => Classical.choice h) (resDivNFU3' F inp i).2.1,
-      (resDivNFU3' F inp i).2.2)
+    ((resDivNFC3 F inp i).1, WSuppK.mapWit (fun _ => Classical.choice h) (resDivNFC3 F inp i).2.1,
+      (resDivNFC3 F inp i).2.2)
   else (1, ⟨[], ⟨Risch.GC.pXK, [], []⟩⟩, [])
 
 /-- **M3-D15 (`resDivNFU` on K1).** -/

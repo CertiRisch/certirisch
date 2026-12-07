@@ -235,7 +235,7 @@ lemma kx_zcols (R : AlgReal inp Ck L) (ρ : Ck) (N : List PQ) (m : ℕ)
 
 /-- **`zPolyAElt`'s value.** At `z = ρ`, `zPolyAElt S` is `S` mapped to `L` and evaluated at `ρ`; its
 denominator is nonzero. -/
-lemma eval_zPolyAElt (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (ρ : Ck) (S : Poly (Lvl 0)) :
+lemma eval_zPolyAElt (hS : checkEis inp.C (eisOf inp.C) = true) (R : AlgReal inp Ck L) (ρ : Ck) (S : Poly (Lvl 0)) :
     R.kx ρ (zPolyAElt S).den ≠ 0 ∧
       R.eval ρ (zPolyAElt S) = ((tp S).map (ev0 R)).eval (algebraMap Ck L ρ) := by
   set n := S.natDegree with hn
@@ -255,7 +255,7 @@ lemma eval_zPolyAElt (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (ρ : Ck
     rw [vx_prod]
     refine List.prod_ne_zero fun h0 => ?_
     obtain ⟨q, hq, hq0⟩ := List.mem_map.1 h0
-    exact vx_ne_zero hS R (hl q hq) hq0
+    exact vx_ne_zero_E hS R (hl q hq) hq0
   have hden : R.kx ρ (zPolyAElt S).den = R.vx d := kx_aeltPoly R ρ d
   refine ⟨hden ▸ hvxd _ hdne, ?_⟩
   -- the numerator's columns
@@ -304,12 +304,12 @@ lemma eval_ratV2 (R : AlgReal inp Ck L) (ρ : Ck) (J : AlgInput) :
   rw [eval_single, ev0_apply]
   rfl
 
-lemma kx_ratV2_den (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (ρ : Ck) (J : AlgInput) :
+lemma kx_ratV2_den (hS : checkEis inp.C (eisOf inp.C) = true) (R : AlgReal inp Ck L) (ρ : Ck) (J : AlgInput) :
     R.kx ρ (ratV2 J).den ≠ 0 := by
   show R.kx ρ (aeltPoly _) ≠ 0
-  rw [kx_aeltPoly]; exact vx_ne_zero hS R (lvl0Pair_den_ne _)
+  rw [kx_aeltPoly]; exact vx_ne_zero_E hS R (lvl0Pair_den_ne _)
 
-lemma eval_zPolyAElt_C (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (ρ : Ck) (u : Lvl 0) :
+lemma eval_zPolyAElt_C (hS : checkEis inp.C (eisOf inp.C) = true) (R : AlgReal inp Ck L) (ρ : Ck) (u : Lvl 0) :
     R.eval ρ (zPolyAElt (CPolynomial.C u)) = ev0 R u := by
   rw [(eval_zPolyAElt hS R ρ _).2, CPolynomial.C_toPoly, Polynomial.map_C, eval_C]
 
@@ -318,7 +318,7 @@ lemma algebraMap_rat (q : ℚ) : algebraMap Ck L (algebraMap ℚ Ck q) = (q : L)
     eq_ratCast]
 
 /-- The rational logs' block. -/
-lemma blockVal_logs (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (logs : List (ℚ × Lvl 0)) :
+lemma blockVal_logs (hS : checkEis inp.C (eisOf inp.C) = true) (R : AlgReal inp Ck L) (logs : List (ℚ × Lvl 0)) :
     blockVal R (pX, logs.map fun cu => (pC cu.1, zPolyAElt (CPolynomial.C cu.2))) =
       (logs.map fun cu => (cu.1 : L) * Differential.logDeriv (ev0 R cu.2)).sum := by
   rw [blockVal, rootsZ_pX, Finset.sum_singleton, List.map_map]
@@ -328,7 +328,7 @@ lemma blockVal_logs (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (logs : L
     mul_div_assoc]
 
 /-- A root-sum block. -/
-lemma blockVal_root (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (μ : PQ) (S : Poly (Lvl 0)) :
+lemma blockVal_root (hS : checkEis inp.C (eisOf inp.C) = true) (R : AlgReal inp Ck L) (μ : PQ) (S : Poly (Lvl 0)) :
     blockVal R (μ, [(pX, zPolyAElt S)]) = ∑ ρ ∈ rootsZ Ck μ,
       algebraMap Ck L ρ * Differential.logDeriv (((tp S).map (ev0 R)).eval (algebraMap Ck L ρ)) := by
   rw [blockVal]
@@ -364,7 +364,7 @@ lemma sum_map_flatMap {α β M : Type*} [AddCommMonoid M] (l : List α) (g : α 
 every block's `μ` is monic irreducible, every denominator and every `u(ρ)` is nonzero, and
 `g₀ = (v₀)′ + Σ_b blockVal b` (from S-E1 `baseInt_check`, S-E2 `certVal_baseInt`, and the root
 sums' splitting over `factorQ`'s factors; `R` squarefree by `rootOkG`'s Bézout pair). -/
-theorem ratPart2_sound {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0)
+theorem ratPart2_sound_E {J : AlgInput} (hS : checkEis J.C (eisOf J.C) = true) (hd : J.den ≠ 0)
     {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
     [Algebra Ck L] [CharZero L] (R : AlgReal J Ck L) :
     (∀ b ∈ (ratPart2 J).2, (CPolynomial.toPoly b.1).Monic ∧ Irreducible (CPolynomial.toPoly b.1)) ∧
@@ -428,6 +428,17 @@ theorem ratPart2_sound {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 
     simp only [Function.comp_apply]
     rw [hnorm rs hrs fe hfe, blockVal_root hS]
 
+/-- **M2-S15 (new; H-1, `ratPart2` is sound)** (statement as signed; the proof is `ratPart2_sound_E`'s). -/
+theorem ratPart2_sound {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0)
+    {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal J Ck L) :
+    (∀ b ∈ (ratPart2 J).2, (CPolynomial.toPoly b.1).Monic ∧ Irreducible (CPolynomial.toPoly b.1)) ∧
+    R.kx 0 (ratV2 J).den ≠ 0 ∧
+    (∀ b ∈ (ratPart2 J).2, ∀ ρ ∈ rootsZ Ck b.1, ∀ cu ∈ b.2,
+      R.kx ρ cu.2.den ≠ 0 ∧ R.eval ρ cu.2 ≠ 0) ∧
+    g0Val R = (R.eval 0 (ratV2 J))′ + ((ratPart2 J).2.map (blockVal R)).sum :=
+  ratPart2_sound_E (checkEis_eisOf _ hS) hd R
+
 /-- `ev0` is a differential map (`exists_base`'s map agrees with it on `x`, so everywhere). -/
 lemma ev0_D (R : AlgReal inp Ck L) (a : Lvl 0) : ev0 R (Tower.base.D a) = (ev0 R a)′ := by
   obtain ⟨φ, hφD, hφx⟩ := Risch.Build.exists_base R.x R.x_deriv
@@ -441,15 +452,23 @@ lemma ev0_D (R : AlgReal inp Ck L) (a : Lvl 0) : ev0 R (Tower.base.D a) = (ev0 R
 
 /-- **M2-S15b (new; H-1).** `ratLd2` is the log part's value: `g₀ − (v₀)′` (its denominator nonzero
 in every realization). -/
+theorem ratLd2_val_E {J : AlgInput} (hS : checkEis J.C (eisOf J.C) = true) (hd : J.den ≠ 0)
+    {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal J Ck L) :
+    R.vx (ratLd2 J).2 ≠ 0 ∧
+    R.vx (ratLd2 J).1 / R.vx (ratLd2 J).2 = g0Val R - (R.eval 0 (ratV2 J))′ :=
+  ⟨vx_ne_zero_E hS R (lvl0Pair_den_ne _), by
+    rw [show R.vx (ratLd2 J).1 / R.vx (ratLd2 J).2 = ev0 R (g0Lvl J -
+        Tower.base.D (Risch.Hyp.EvenPart.baseInt (g0Lvl J)).v) from (ev0_apply R _).symm,
+      map_sub, ev0_D, ← g0Val_ev0 R hd, eval_ratV2]⟩
+
+/-- **M2-S15b (new; H-1)** (statement as signed; the proof is `ratLd2_val_E`'s). -/
 theorem ratLd2_val {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0)
     {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
     [Algebra Ck L] [CharZero L] (R : AlgReal J Ck L) :
     R.vx (ratLd2 J).2 ≠ 0 ∧
     R.vx (ratLd2 J).1 / R.vx (ratLd2 J).2 = g0Val R - (R.eval 0 (ratV2 J))′ :=
-  ⟨vx_ne_zero hS R (lvl0Pair_den_ne _), by
-    rw [show R.vx (ratLd2 J).1 / R.vx (ratLd2 J).2 = ev0 R (g0Lvl J -
-        Tower.base.D (Risch.Hyp.EvenPart.baseInt (g0Lvl J)).v) from (ev0_apply R _).symm,
-      map_sub, ev0_D, ← g0Val_ev0 R hd, eval_ratV2]⟩
+  ratLd2_val_E (checkEis_eisOf _ hS) hd R
 
 end Real
 

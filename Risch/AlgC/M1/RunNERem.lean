@@ -20,10 +20,10 @@ open scoped Differential
 variable {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
   [Differential L] [Algebra Ck L] [CharZero L]
 
-lemma toFF_eq_embR (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+lemma toFF_eq_embR_E (hS : checkEis inp.C (eisOf inp.C) = true) [Fact (Irreducible inp.C.toPolyK)]
     [Fact (Irreducible (gin inp).C.toPolyK)] (R : AlgReal inp Ck L) (z : FF inp.C) :
-    (R.toG hS).toFF z = embR R z := by
-  have h : (R.toG hS).Φ₀ = algΦ₀ R := by
+    (R.toGE hS).toFF z = embR R z := by
+  have h : (R.toGE hS).Φ₀ = algΦ₀ R := by
     refine RingHom.ext fun r => ?_
     rw [← RatFunc.num_div_denom r, map_div₀, map_div₀, GReal.Φ₀_algebraMap, GReal.Φ₀_algebraMap,
       algΦ₀_algebraMap, algΦ₀_algebraMap]
@@ -33,6 +33,11 @@ lemma toFF_eq_embR (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)
     show AdjoinRoot.lift _ _ _ (AdjoinRoot.mk _ q) = AdjoinRoot.lift _ _ _ (AdjoinRoot.mk _ q)
     rw [AdjoinRoot.lift_mk, AdjoinRoot.lift_mk, h]
     rfl
+
+lemma toFF_eq_embR (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+    [Fact (Irreducible (gin inp).C.toPolyK)] (R : AlgReal inp Ck L) (z : FF inp.C) :
+    (R.toG hS).toFF z = embR R z :=
+  toFF_eq_embR_E (checkEis_eisOf _ hS) R z
 
 lemma wdivFun_zeroOn (C : Curve) [Fact (Irreducible C.toPolyK)] (s : WSupp) (P : Place C) :
     wdivFun C s (Mults.zeroOn s) P = 0 := by

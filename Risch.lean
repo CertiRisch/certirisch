@@ -1456,6 +1456,16 @@ import Risch.AlgC.M3.GCertG1Read
 import Risch.AlgC.M3.GCertG1Prog
 import Risch.AlgC.M3.GCertG1Exit
 import Risch.AlgC.M3.GCertG1DInf
+import Risch.AlgC.M3.OrdInfSome3
+import Risch.AlgC.M3.PrecS3
+import Risch.AlgC.M3.LenInf3Split
+import Risch.AlgC.M3.K1Texts
+import Risch.AlgC.M3.TragerSuper3
+import Risch.AlgC.M3.PrimeQ3
+import Risch.AlgC.M3.RunK1
+import Risch.AlgC.M3.GCertS3
+import Risch.AlgC.M3.PathZero3
+import Risch.AlgC.M3.PathRat3
 import Risch.AlgC.M3.GCertG1Bound
 import Risch.AlgC.M3.B2Inf3
 import Risch.AlgC.M3.TorA3

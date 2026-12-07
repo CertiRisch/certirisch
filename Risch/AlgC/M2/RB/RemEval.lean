@@ -69,15 +69,19 @@ lemma evZ_eq_sum (R : AlgReal J Ck L) (ρ : Ck) (a : ZQ) :
   rw [CPolynomial.toPoly_coeff, vxHom_apply]
 
 /-- `dxZ` is the derivative at `z = ρ` (`ρ` is a constant). -/
-lemma evZ_dxZ (hS : superM1 J.C = true) (R : AlgReal J Ck L) (ρ : Ck) (a : ZQ) :
+lemma evZ_dxZ_E (hS : checkEis J.C (eisOf J.C) = true) (R : AlgReal J Ck L) (ρ : Ck) (a : ZQ) :
     evZ R ρ (dxZ a) = (evZ R ρ a)′ := by
   conv_rhs => rw [evZ_eq_sum, map_sum]
   rw [dxZ, map_list_sum, List.map_map, Risch.GC.list_sum_range]
   refine Finset.sum_congr rfl fun i _ => ?_
   have hρ : (algebraMap Ck L ρ ^ i)′ = 0 := by rw [← map_pow]; exact R.const _
   simp only [Function.comp_apply, map_mul, map_pow, evZ_C, evZ_X, Derivation.leibniz, hρ,
-    smul_zero, zero_add, smul_eq_mul, vx_derivative hS R]
+    smul_zero, zero_add, smul_eq_mul, vx_derivative_E hS R]
   ring
+
+lemma evZ_dxZ (hS : superM1 J.C = true) (R : AlgReal J Ck L) (ρ : Ck) (a : ZQ) :
+    evZ R ρ (dxZ a) = (evZ R ρ a)′ :=
+  evZ_dxZ_E (checkEis_eisOf _ hS) R ρ a
 
 lemma zLift_monic {μ : PQ} (hμ : (tp μ).Monic) : (zLift μ).monic := by
   rw [CPolynomial.monic_toPoly_iff, tp_zLift]; exact hμ.map _

@@ -26,9 +26,9 @@ lemma eq_mul_divByMonic {p g : PQ} (hg : g.monic) (h : p.modByMonic g = 0) : p =
   rw [h2, zero_add] at h1
   exact h1.symm
 
-/-- **`bReduce` keeps the denominator nonzero and the value.** -/
-theorem eVal_bReduce (hS : superM1 J.C = true) (R : AlgReal J Ck L) (e : BElt) (hd : e.d ≠ 0) :
-    (bReduce e).d ≠ 0 ∧ (R.toG hS).eVal (powB J.C.n) (bReduce e) = (R.toG hS).eVal (powB J.C.n) e := by
+/-- **`bReduce` keeps the denominator nonzero and the value** (from the Eisenstein check alone). -/
+theorem eVal_bReduce_E (hS : checkEis J.C (eisOf J.C) = true) (R : AlgReal J Ck L) (e : BElt) (hd : e.d ≠ 0) :
+    (bReduce e).d ≠ 0 ∧ (R.toGE hS).eVal (powB J.C.n) (bReduce e) = (R.toGE hS).eVal (powB J.C.n) e := by
   unfold bReduce
   dsimp only
   set g := e.c.foldl (fun g c => (CPolynomial.normXgcd g c).1) e.d
@@ -41,7 +41,7 @@ theorem eVal_bReduce (hS : superM1 J.C = true) (R : AlgReal J Ck L) (e : BElt) (
   have hg0 : g ≠ 0 := fun h0 => hd (by rw [hdd, h0, zero_mul])
   have hd' : e.d.divByMonic g ≠ 0 := fun h0 => hd (by rw [hdd, h0, mul_zero])
   refine ⟨hd', ?_⟩
-  have hvg : (R.toG hS).vx g ≠ 0 := GReal.vx_ne _ hg0
+  have hvg : (R.toGE hS).vx g ≠ 0 := GReal.vx_ne _ hg0
   rw [GReal.eVal, GReal.eVal]
   conv_rhs => rw [hdd]
   rw [GReal.vx_mul, Finset.sum_div]
@@ -57,9 +57,19 @@ theorem eVal_bReduce (hS : superM1 J.C = true) (R : AlgReal J Ck L) (e : BElt) (
   rw [hck, GReal.vx_mul]
   field_simp
 
+/-- **`bReduce` keeps the denominator nonzero and the value.** -/
+theorem eVal_bReduce (hS : superM1 J.C = true) (R : AlgReal J Ck L) (e : BElt) (hd : e.d ≠ 0) :
+    (bReduce e).d ≠ 0 ∧ (R.toG hS).eVal (powB J.C.n) (bReduce e) = (R.toG hS).eVal (powB J.C.n) e :=
+  eVal_bReduce_E (checkEis_eisOf _ hS) R e hd
+
+/-- The reduced remainder as an input has the same integrand (from the Eisenstein check alone). -/
+theorem gVal_remIn_bReduce_E (hS : checkEis J.C (eisOf J.C) = true) (R : AlgReal J Ck L) (e : BElt)
+    (hd : e.d ≠ 0) : (R.toRem (bReduce e)).gVal = (R.toRem e).gVal := by
+  rw [gVal_remIn_E hS R, gVal_remIn_E hS R, (eVal_bReduce_E hS R e hd).2]
+
 /-- The reduced remainder as an input has the same integrand. -/
 theorem gVal_remIn_bReduce (hS : superM1 J.C = true) (R : AlgReal J Ck L) (e : BElt) (hd : e.d ≠ 0) :
-    (R.toRem (bReduce e)).gVal = (R.toRem e).gVal := by
-  rw [gVal_remIn hS R, gVal_remIn hS R, (eVal_bReduce hS R e hd).2]
+    (R.toRem (bReduce e)).gVal = (R.toRem e).gVal :=
+  gVal_remIn_bReduce_E (checkEis_eisOf _ hS) R e hd
 
 end Risch.AlgC.M2
