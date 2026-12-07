@@ -5464,3 +5464,39 @@ the narrowing excludes 0 without the normalization and 0 with it. No normalizati
 `Risch/S2b/IntegrateE.lean` (S2b-P). P2's checkpoint is right after the free-ledger lemma, which must
 prove the fallback unreachable under the narrowed scope. Guards: `Test/S2bP.lean` (C′ and the six
 sanity tests).
+
+### S2b-P1 build note (2026-12-07): done under the trigger; statement-check additions for sign-off
+
+**Built** (branch `s2b-p`): amendment S′ merged (`67ad69c0`); C-S9c `exists_decPt` proved (ADR 0055's
+`Risch/TB/PointExists.lean`, no `sorry`); C-D17d `ptDyn` and C-S9c's lawful form moved verbatim to
+`Risch/S2b/PtDyn.lean`; C-S9d `freeE_complete` proved. Each depends on `propext`,
+`Classical.choice`, `Quot.sound`. **New lines: about 1,660** against the trigger 4,000 (checkpoint
+reported at 830 after P3 and P4).
+
+| part | file | lemma |
+|---|---|---|
+| P2 | `Risch/TB/PtEnum.lean` | `exists_ptEnum` |
+| P3 | `Risch/TB/ExpVecsComplete.lean`, `DecEntryGood.lean` | `expVecs_isSome` (with `cbase_spec`, `prod_multB`), `decEntry_of_good` |
+| P4 | `Risch/TB/PointBase.lean` | `exists_factorBase`, `sq_eq_one_of_vals`, `hvc_of_primes` |
+| P5 | `Risch/TB/GoodPoint1.lean` | `exists_prime_val_one` (Schur, K0-P1; one Taylor step) |
+| P6 | `Risch/TB/GoodPoint2.lean`, `GoodPoint3.lean` | `exists_fiber_prime` (the fiber argument), `exists_goodPoint` (CRT mod `q²`) |
+| assembly | `Risch/TB/DecPtAssembly.lean`, `PointExists.lean` | `exists_goodPt`, `exists_decPt` |
+| C-S9d | `Risch/S2b/PtDyn.lean` | `freeE_complete` (`no_prefix_rel`, `no_prefix_span`, `relAt_spec`) |
+
+`evalSP_eq`, `evPt`, `evPt_denK`, the coprime-base lemmas, `expVecs_spec` and `mapM_some` moved
+verbatim from `Risch/TB/Indep.lean` to `Risch/TB/PointFacts.lean` (below `Interface.lean`; names and
+statements unchanged, checked line for line).
+
+**Checks:** `lake build` rc 0; `Test/` files Adr55Point, Adr55Build1, Adr55Statements, S2bStatements,
+S2bM, S2bR, S2bC1, S2bC2, S2bC3b, S2bP rc 0; `scripts/test_s2b_statements.py` 2 positive, 130 negative
+controls, rc 0; `scripts/test_adr55_statements.py` 68 perturbed copies and 10 perturbed texts rejected,
+rc 0; `check_imports.py`, `check_lemma_map.py --text-only` (row RISCH-0051-17), preflight tier 0: passed.
+
+**Statement-check additions (trust base, for the lead's sign-off):** `SignedP1.lean` (C-S9c's lawful
+form and C-S9d in their signed text); the generator pins `expArgHasLog`, `expArgHasXFreeExp`, the
+narrowed `S2bInR` and `ptDyn` from the repository and the two theorems from `SignedP1.lean`; six new
+perturbations. C-S9c itself stays pinned by `Test/Adr55Statements.lean` (amendment S′).
+
+**Probes:** x-free exps inside log arguments, 38 in-scope inputs, no fallback
+(`notes/reviews/2026-12-07-s2bp-logarg-probes.md`); not a proof, so S2b-P2's free-ledger lemma
+covers them.
