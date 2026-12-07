@@ -235,4 +235,204 @@ theorem bstep_rescaleE_int (rep : FQRep) {e₀ : ExprK (FQ k)}
 
 end RE
 
+
+section Passes
+
+variable {k J : ℕ} {e₀ : ExprK (FQ k)}
+
+/-- **F2 along a finished pass, and up to where a pass stops.** -/
+theorem pass_CInv (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x) (κ : FQ k →+* ℂ)
+    (r : ℝ) (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true)
+    (hnl : ∀ b, ExprK.exp b ∈ (e₀.mapC (liftHom k J)).subterms → xFreeE (ExprK.exp b) = false → hasLogS b = false)
+    (hexp : ∀ b, ExprK.exp b ∈ (e₀.mapC (liftHom k J)).subterms → noEL b = true) {rn : BRun (FQ (k + J))} (hscale : rn.scale = [])
+    (hlc : rn.lc = []) (hsp : rn.splitAt = []) (hInt : IntInv (e₀.mapC (liftHom k J)).subterms rn.charged rn.ediv)
+    (hed : ∀ q, lookD rn.ediv q 1 ≠ 0) {B : ℕ} {L : List (LedgerE (FQ (k + J)))} {epos : List ℕ}
+    {L0 : Option (List (LedgerE (FQ k)))}
+    (h0 : CInv J B e₀ rn.ediv (⟨StC.init, [], L, epos, [], [], [], L0.map fun L0 => (StC.init, [], L0), []⟩ :
+      BSt (FQ k) (FQ (k + J)))) :
+    (∀ b1, bpass (cfFQ rep k J) rn (e₀.mapC (liftHom k J)).subterms e₀.subterms L epos L0 = .go b1 → CInv J B e₀ rn.ediv b1) ∧
+    (∀ upd p b, bpass (cfFQ rep k J) rn (e₀.mapC (liftHom k J)).subterms e₀.subterms L epos L0 = .rescaleE upd p b →
+      ∃ F m, PInv (liftHom k J) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) e₀ κ rn m F ∧
+        CInv J B e₀ rn.ediv F ∧
+        bstep (cfFQ rep k J) rn (e₀.mapC (liftHom k J)).subterms e₀.subterms F m = .rescaleE upd p b) := by
+  have hι : Function.Injective (liftHom k J) := (liftHom k J).injective
+  have hκ' : ∀ c, (((algebraMap ℂ (M (r : ℂ))).comp κ) c)′ = 0 := fun c => const_deriv _ _
+  have hcst := fun c (hc : ExprK.cst c ∈ (e₀.mapC (liftHom k J)).subterms) => cst_mem_mapC hι hc
+  have hstep : ∀ (a : ℕ) (b b' : BSt (FQ k) (FQ (k + J))),
+      PInv (liftHom k J) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) e₀ κ rn a b →
+      CInv J B e₀ rn.ediv b → bstep (cfFQ rep k J) rn (e₀.mapC (liftHom k J)).subterms e₀.subterms b a = .go b' →
+      CInv J B e₀ rn.ediv b' :=
+    fun _ _ _ hP hC hs => bstep_go_CInv rep hrep hsf hnl hexp hscale hlc hsp hInt hed hP hC hs
+  have hP0 := pinv_start' (φ := liftHom k J) (S := cS r) (e₀ := e₀) hκ' κ rn L epos
+    (L0.map fun L0 => (StC.init, [], L0))
+  have hW := walk_inv hι κ (fun _ => rfl) (fun y hy => ANZ.of_Pc hy) hdef hsf hcst hscale hlc
+    (CInv J B e₀ rn.ediv) hstep (e₀.mapC (liftHom k J)).subterms.length 0 _ hP0 h0
+  obtain ⟨m, hPm, hg | hg⟩ := walk_all hι κ (fun _ => rfl) (fun y hy => ANZ.of_Pc hy) hdef hsf hcst
+    (cf := cfFQ rep k J) hscale hlc (e₀.mapC (liftHom k J)).subterms.length 0 _ hP0
+  · refine ⟨fun b1 h => ?_, fun upd p b h => ?_⟩
+    · unfold bpass at h; rw [List.range_eq_range', hg] at h; cases h; exact hW
+    · unfold bpass at h; rw [List.range_eq_range', hg] at h; cases h
+  · refine ⟨fun b1 h => ?_, fun upd p b h => ?_⟩
+    · unfold bpass at h; rw [List.range_eq_range', hg] at h; exact hstep m _ _ hPm hW h
+    · unfold bpass at h; rw [List.range_eq_range', hg] at h; exact ⟨_, m, hPm, hW, h⟩
+
+end Passes
+
+
+section Reach
+
+variable {k J : ℕ} {e₀ : ExprK (FQ k)}
+
+theorem closure_scale {E : List ℕ} {f : ℕ → FQ (k + J)} {d d' : ℕ → ℕ} (hd : ∀ e, d e ≠ 0)
+    (h : ∀ e, ∃ t : ℕ, t ≠ 0 ∧ d' e = d e * t) :
+    AddSubgroup.closure ((fun e => f e / (d e : FQ (k + J))) '' {x | x ∈ E}) ≤
+      AddSubgroup.closure ((fun e => f e / (d' e : FQ (k + J))) '' {x | x ∈ E}) := by
+  rw [AddSubgroup.closure_le]
+  rintro _ ⟨e, he, rfl⟩
+  obtain ⟨t, ht, hdt⟩ := h e
+  have hd0 : (d e : FQ (k + J)) ≠ 0 := Nat.cast_ne_zero.2 (hd e)
+  have ht0 : (t : FQ (k + J)) ≠ 0 := Nat.cast_ne_zero.2 ht
+  have : f e / (d e : FQ (k + J)) = (t : ℤ) • (f e / (d' e : FQ (k + J))) := by
+    rw [hdt, zsmul_eq_mul]; push_cast; field_simp
+  show f e / (d e : FQ (k + J)) ∈ _
+  rw [this]
+  exact zsmul_mem (AddSubgroup.subset_closure (Set.mem_image_of_mem
+    (fun e => f e / (d' e : FQ (k + J))) he)) _
+
+/-- **The run invariant holds for every choice the run reaches** (in class, on the headline's scope). -/
+theorem reached_IntInv (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x)
+    (κ : FQ k →+* ℂ) (r : ℝ) (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
+    (hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true)
+    (hnl : ∀ b, ExprK.exp b ∈ (e₀.mapC (liftHom k J)).subterms → xFreeE (ExprK.exp b) = false →
+      hasLogS b = false)
+    (hexp : ∀ b, ExprK.exp b ∈ (e₀.mapC (liftHom k J)).subterms → noEL b = true)
+    {rn : BRun (FQ (k + J))}
+    (hr : Reached (cfFQ rep k J) (e₀.mapC (liftHom k J)).subterms e₀.subterms rn) :
+    IntInv (e₀.mapC (liftHom k J)).subterms rn.charged rn.ediv := by
+  have hι : Function.Injective (liftHom k J) := (liftHom k J).injective
+  induction hr with
+  | init => intro p hp; simp at hp
+  | @step rn rn' tw tw' b hr hs ih =>
+    obtain ⟨hscale, hlc⟩ := reached_scale (φ := liftHom k J) hι κ (fun _ => rfl)
+      (fun y hy => ANZ.of_Pc hy) hdef hsf hch hr
+    have hsp : rn.splitAt = [] := reached_noS (φ := liftHom k J) hι κ (fun _ => rfl)
+      (fun y hy => ANZ.of_Pc hy) hdef hsf hch hnl hr
+    have hed := (reached_runOK hr).2.2
+    unfold loopStep at hs
+    dsimp only at hs
+    split at hs
+    · rename_i upd p b hb
+      exact ((bpass_nr (φ := liftHom k J) hι κ (fun _ => rfl) (fun y hy => ANZ.of_Pc hy) hdef hsf
+        hch hscale hlc).2 upd p hb).elim
+    · rename_i ps b hb
+      split_ifs at hs
+      cases hs
+      intro q hq
+      simp only [List.mem_append, List.mem_map] at hq
+      rcases hq with hq | ⟨_, _, hq⟩
+      · exact ih q hq
+      · cases hq
+    · rename_i upd p b hb
+      split_ifs at hs
+      cases hs
+      have h0 : CInv J 0 e₀ rn.ediv (⟨StC.init, [], [], [], [], [], [],
+          (some ([] : List (LedgerE (FQ k)))).map fun L0 => (StC.init, [], L0), []⟩ :
+          BSt (FQ k) (FQ (k + J))) :=
+        CInv.start (fun e he => by cases he) ⟨Nat.zero_le _, fun i e he => by simp at he⟩
+          ⟨fun i hi => by simp [logBs] at hi, fun x hx => by simp [logBs] at hx⟩ rfl
+          (by simp [expView, canonEnt]) ListInd.nil
+      obtain ⟨F, m, hPm, hCF, hst⟩ := (pass_CInv rep hrep κ r hdef hsf hnl hexp hscale hlc hsp ih hed
+        h0).2 upd p b hb
+      have hlen : F.s.val.length = m := by simpa using congrArg List.length hPm.2.2.2.2.2.2
+      obtain ⟨rfl, hupd0, hnew⟩ := bstep_rescaleE_int rep hexp hsp hed hlen hPm.2.2.2.1 hCF hst
+      intro q hq
+      rcases List.mem_append.1 hq with hq | hq
+      · refine closure_scale hed (fun e => ⟨_, ?_, lookD_mergeE e upd rn.ediv⟩) (ih q hq)
+        refine List.prod_ne_zero fun h0 => ?_
+        obtain ⟨x, hx, hx0⟩ := List.mem_map.1 h0
+        exact hupd0 x (List.mem_filter.1 hx).1 hx0
+      · simp only [List.mem_singleton, Prod.mk.injEq, true_and] at hq
+        subst hq
+        exact hnew
+    all_goals cases hs
+
+end Reach
+
+
+section Top
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+theorem setFlags_map {β : Type} (L : List (LedgerE K)) (vs : List (ℕ × AnnC K)) (f : LedgerE K → β)
+    (hf : ∀ j c b ab ab', f (.logK j c b ab) = f (.logK j c b ab')) :
+    (setFlags L vs L).map f = L.map f := by
+  unfold setFlags
+  rw [List.map_map]
+  conv_rhs => rw [← List.zipIdx_map_fst 0 L, List.map_map]
+  refine List.map_congr_left fun ei _ => ?_
+  rcases ei with ⟨e, i⟩
+  cases e with
+  | logK j c b ab => exact hf j c b _ ab
+  | expK _ _ => rfl
+
+theorem logBs_setFlags (L : List (LedgerE K)) (vs : List (ℕ × AnnC K)) :
+    logBs (setFlags L vs L) = logBs L := by
+  unfold logBs setFlags
+  rw [List.filterMap_map]
+  conv_rhs => rw [← List.zipIdx_map_fst 0 L, List.filterMap_map]
+  congr 1
+  funext ei
+  rcases ei with ⟨e, i⟩
+  cases e <;> rfl
+
+end Top
+
+/-- **The free-ledger lemma** (S2b-P2). On the headline's scope (`sfIn`, no log in an exp's argument,
+both narrowings), for a lawful representative and real parameters in class, every certificate the
+builder returns has a free ledger, with nonzero log entries. -/
+theorem buildFQ_ledgerFree (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x) (k : ℕ)
+    (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
+    (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
+    (hsfin : sfIn e₀ = true) (hnl : expArgHasLog e₀ = false) (hn1 : expArgHasXFreeExp e₀ = false)
+    (hn2 : xFreeExpArgHasExp e₀ = false)
+    {c : RepCertC (FQ k) (FQ (k + nEL e₀))} (hb : buildFQ rep k e₀ = .ok c) :
+    LedgerFree (symsFQ k (nEL e₀)) c.ledger ∧ ∀ x ∈ logBs c.ledger, x ≠ 0 := by
+  have hι : Function.Injective (liftHom k (nEL e₀)) := (liftHom k (nEL e₀)).injective
+  have hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true := sfIn_sub hsfin
+  have hnl' := noLogArg_of (J := nEL e₀) hι hnl
+  have hexp := exp_args_noEL_mapC (J := nEL e₀) hι (exp_args_noEL hsfin hnl hn1 hn2)
+  obtain ⟨rn, bb, hreach, hscale, hlc, hsp, hprov, hF, hled⟩ :=
+    buildFQ_FrInv rep hrep k e₀ κ r hdef hch hsfin hnl hn1 hn2 hb
+  have hInt := reached_IntInv (J := nEL e₀) rep hrep κ r hdef hch hsf hnl' hexp hreach
+  have hed := (reached_runOK hreach).2.2
+  have h0 : CInv (nEL e₀) 0 e₀ rn.ediv (⟨StC.init, [], [], [], [], [], [],
+      (some ([] : List (LedgerE (FQ k)))).map fun L0 => (StC.init, [], L0), []⟩ :
+      BSt (FQ k) (FQ (k + nEL e₀))) :=
+    CInv.start (fun e he => by cases he) ⟨Nat.zero_le _, fun i e he => by simp at he⟩
+      ⟨fun i hi => by simp [logBs] at hi, fun x hx => by simp [logBs] at hx⟩ rfl
+      (by simp [expView, canonEnt]) ListInd.nil
+  have hP1 := (pass_CInv rep hrep κ r hdef hsf hnl' hexp hscale hlc hsp hInt hed h0).1
+  have hAI : ListInd (bb.L.map (·.a (symsFQ k (nEL e₀)))) := by
+    rcases hprov with hp1 | ⟨b1, hp1, hp2⟩
+    · exact (hP1 bb hp1).2.2.2
+    · have hC1 := hP1 b1 hp1
+      have h0' : CInv (nEL e₀) b1.s.val.length e₀ rn.ediv (⟨StC.init, [], b1.L, b1.epos, [], [], [],
+          (b1.m0.map (·.2.2)).map fun L0 => (StC.init, [], L0), []⟩ : BSt (FQ k) (FQ (k + nEL e₀))) :=
+        CInv.start hC1.1.2.2.1 hC1.1.2.2.2.1 hC1.1.2.2.2.2.1 hC1.2.2.1.1
+          (by have := hC1.2.2.1.2; rwa [max_eq_right (Nat.zero_le _)] at this) hC1.2.2.2
+      exact ((pass_CInv (rn := { rn with shift := shiftsOf (cfFQ rep k (nEL e₀)) b1 }) rep hrep κ r hdef
+        hsf hnl' hexp hscale hlc hsp hInt hed h0').1 bb hp2).2.2.2
+  rw [hled]
+  refine ⟨⟨?_, ?_⟩, ?_⟩
+  · rw [logBs_setFlags]; exact hF.2.2.2.2.1.1.indep
+  · intro rv hrv
+    have hm := setFlags_map bb.L bb.anns (·.a (symsFQ k (nEL e₀))) (fun _ _ _ _ _ => rfl)
+    revert rv
+    rw [hm]
+    exact fun rv hrv => hAI.sum_eq_zero rv hrv
+  · rw [logBs_setFlags]; exact hF.2.2.2.2.1.2
+
 end Risch.S2b
