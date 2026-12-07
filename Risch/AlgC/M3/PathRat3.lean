@@ -12,6 +12,7 @@ import Risch.AlgC.M3.TragerSuper3
 import Risch.AlgC.M2.RB.RatTail
 import Risch.AlgC.M3.DescQ3
 import Risch.AlgC.M1.Transfer
+import Risch.AlgC.M3.UpperRat3
 
 /-!
 # ADR 0060 S6a: the rational path (`ratBranch3`, M3-D44)
@@ -87,10 +88,10 @@ lemma resDivOf3_eta (F : FactorDeliverable) (J : AlgInput) :
     (resDivOf3 F J).2.1 = ⟨(resDivOf3 F J).2.1.fins, fibreInfOf3 J.C⟩ := rfl
 
 /-- **The rational path is total** (rational residues: `ordRedK3` answers within `ordFuel3`). -/
-theorem ratBranch3_ne_refused {inp J : AlgInput} (hS : S1K J) (hlen : J.num.length ≤ J.C.n)
+theorem ratBranch3_ne_refused {inp J : AlgInput} (hS : S1KU J) (hlen : J.num.length ≤ J.C.n)
     (h : kumSqf J.C = true) (why : AlgRefuse) : ratBranch3 inp J h ≠ .refused why := by
   haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ h)⟩
-  obtain ⟨-, hs, hm, hdeg, -⟩ := resDiv_spec3 F2 hS hlen
+  obtain ⟨-, hs, hm, hdeg, -⟩ := resDiv_spec3U F2 hS
   unfold ratBranch3
   split
   · rename_i hf
@@ -329,7 +330,7 @@ variable {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Diff
 /-- **The rational path's `prinOf3`-`none` answer holds** (M1's `notElem_prinNone` on K1): an elementary integral
 makes the scaled residue divisor `D₁` torsion (`trager_super3`, `principal_descent3'`), hence `N·D₁` principal at the
 reduction's `N` (`torsion_iff_red_b3`/`_a3`), so `prinOf3` would answer (`prinOf_spec3`). -/
-theorem notElem_prinNone3 {J : AlgInput} (hS : S1K J) (hlen : J.num.length ≤ J.C.n) (h : kumSqf J.C = true)
+theorem notElem_prinNone3 {J : AlgInput} (hS : S1KU J) (hlen : J.num.length ≤ J.C.n) (h : kumSqf J.C = true)
     (f : PQ) (hf : superF J.C = some f) (N : ℕ)
     (hN : ordRedK3 (Risch.K0.G5C.Rp (primeQ3 J.C h f hf (resDivOf3 F2 J).2.1.fins)) J.C
       (Risch.GC.K.WSupp.toK (resDivOf3 F2 J).2.1) (divMults (scaleOf (resDivOf3 F2 J).2.2) (resDivOf3 F2 J).2.2)
@@ -340,7 +341,7 @@ theorem notElem_prinNone3 {J : AlgInput} (hS : S1K J) (hlen : J.num.length ≤ J
     (R : AlgReal J Ck L) : ¬ HasElementaryIntegralAnyConstants L R.gVal := by
   classical
   haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ h)⟩
-  obtain ⟨hm1, hs, hm, hdeg, hres⟩ := resDiv_spec3 F2 hS hlen
+  obtain ⟨hm1, hs, hm, hdeg, hres⟩ := resDiv_spec3U F2 hS
   set rd := resDivOf3 F2 J with hrd
   set g := scaleOf rd.2.2 with hg
   set m₁ := divMults g rd.2.2 with hm₁def
@@ -367,7 +368,7 @@ theorem notElem_prinNone3 {J : AlgInput} (hS : S1K J) (hlen : J.num.length ≤ J
   intro hel
   have hel' : HasElementaryIntegralAnyConstants L (R.gVal - g0Val R) :=
     (M1.elementary_iff_upper3 h hS.1.2 Ck L R).1 hel
-  obtain ⟨m', u, hm', hu, hord⟩ := M1.trager_super3 hS hlen Ck L R hel'
+  obtain ⟨m', u, hm', hu, hord⟩ := trager_super3U hS R hel'
   have hφpow : ∀ q : DPlace Ck L, (q.φ (u ^ rd.1)).order = (rd.1 : ℤ) * (q.φ u).order := fun q => by
     rw [map_pow, HahnSeries.order_pow, nsmul_eq_mul]
   have hscale : ∀ P, wdivFun J.C rd.2.1 rd.2.2 P = (g : ℤ) * D P := fun P => by
@@ -581,7 +582,7 @@ lemma tail_arith3 {F : Type*} [Field F] [CharZero F] {m N k g : ℕ} {w : ℤ} {
 
 /-- **The tail's remainder is residue-free** (M2's `resFree_ratTail` on K1): at every place the residue of `g − g₀` is
 `a·ord u`, `a = g/(m·N)`, by `resDiv_spec3` and `prinOf3`'s certificate on a support reading `N·m₁`. -/
-theorem resFree_tail3 {J : AlgInput} [Fact (Irreducible J.C.toPolyK)] (hS : S1K J) (hlen : J.num.length ≤ J.C.n)
+theorem resFree_tail3 {J : AlgInput} [Fact (Irreducible J.C.toPolyK)] (hS : S1KU J) (hlen : J.num.length ≤ J.C.n)
     (s' : WSupp) (hs' : checkSuppP3 J.C s' = true) (N : ℕ) (hN : 1 ≤ N) (pc : PCert)
     (hpc : checkPrinP3 J.C s' (Mults.smul N (divMults (scaleOf (resDivOf3 F2 J).2.2) (resDivOf3 F2 J).2.2))
       (Mults.zeroOn s') pc = true)
@@ -592,7 +593,7 @@ theorem resFree_tail3 {J : AlgInput} [Fact (Irreducible J.C.toPolyK)] (hS : S1K 
         bAElt J.C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)])]))) := by
   have hk : kumSqf J.C = true := hS.1.1
   have hd : J.den ≠ 0 := hS.1.2
-  obtain ⟨hm1, -, -, -, hres0⟩ := resDiv_spec3 F2 hS hlen
+  obtain ⟨hm1, -, -, -, hres0⟩ := resDiv_spec3U F2 hS
   set mD := Mults.smul N (divMults (scaleOf (resDivOf3 F2 J).2.2) (resDivOf3 F2 J).2.2) with hmD
   set a : ℚ := (scaleOf (resDivOf3 F2 J).2.2 : ℚ) / (((resDivOf3 F2 J).1 : ℚ) * N) with ha
   have hres : ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L]
@@ -666,7 +667,7 @@ theorem remTail_notElem3 {inp : AlgInput} (hk : kumSqf inp.C = true) (hd : inp.d
   set J' := remIn (red inp) (bReduce (remBlocks (red inp) bs)) with hJ'
   have hkJ : kumSqf J'.C = true := hk
   obtain ⟨lam, hl⟩ := solveRest3_notElem_incons h
-  have hz := (resZero3_iff J' hkJ hbd).2 hrf
+  have hz := upZero3_of_resZero3 ((resZero3_iff J' hkJ hbd).2 hrf)
   have hne := notElem_of_incons3 hkJ hbd hz lam (by rw [hJ', red_remIn]; exact hl)
     (R'.toRem (bReduce (remBlocks (red inp) bs)))
   intro hel
@@ -681,13 +682,13 @@ theorem remTail_notElem3 {inp : AlgInput} (hk : kumSqf inp.C = true) (hd : inp.d
   exact hel
 
 /-- The reduction's `N` on the rational path is at least `1` (`ordRedK_sound3_core`). -/
-lemma ordN_pos3 {J : AlgInput} (hS : S1K J) (hlen : J.num.length ≤ J.C.n) (h : kumSqf J.C = true)
+lemma ordN_pos3 {J : AlgInput} (hS : S1KU J) (hlen : J.num.length ≤ J.C.n) (h : kumSqf J.C = true)
     (f : PQ) (hf : superF J.C = some f) (N : ℕ)
     (hN : ordRedK3 (Risch.K0.G5C.Rp (primeQ3 J.C h f hf (resDivOf3 F2 J).2.1.fins)) J.C
       (Risch.GC.K.WSupp.toK (resDivOf3 F2 J).2.1) (divMults (scaleOf (resDivOf3 F2 J).2.2) (resDivOf3 F2 J).2.2)
       (ordFuel3 (primeQ3 J.C h f hf (resDivOf3 F2 J).2.1.fins) J.C.n f.natDegree) = some N) : 1 ≤ N := by
   haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ h)⟩
-  obtain ⟨-, hs, hm, hdeg, -⟩ := resDiv_spec3 F2 hS hlen
+  obtain ⟨-, hs, hm, hdeg, -⟩ := resDiv_spec3U F2 hS
   obtain ⟨hp5, hck⟩ := primeQ3_good J.C h f hf (resDivOf3 F2 J).2.1.fins
   rw [← resDivOf3_eta] at hck
   haveI : Fact (primeQ3 J.C h f hf (resDivOf3 F2 J).2.1.fins).Prime := ⟨prime_of_goodRed5 hp5⟩
@@ -697,18 +698,18 @@ lemma ordN_pos3 {J : AlgInput} (hS : S1K J) (hlen : J.num.length ≤ J.C.n) (h :
   exact (ordRedK_sound3_core _ Risch.K0.G5C.realizes_alg J.C f hf hdeg1 _ hp5Q _ _ _ _ _ hsQ _
     hmQ hdegQ hint hinf hsep _ N hN D hD).1
 
-/-- **The rational path is sound** (`resRational3` holds: `integrateK1` answers by `ratBranch3`). -/
+/-- **The rational path is sound** (`upRational3` holds: `integrateK1` answers by `ratBranch3`). -/
 theorem ratBranch3_holds {inp : AlgInput} (hk : kumSqf inp.C = true) (hd : inp.den ≠ 0)
-    (hrat : resRational3 (red inp) = true) (R : AlgReal inp Ck L) : (ratBranch3 inp (red inp) hk).Holds R := by
+    (hrat : upRational3 (red inp) = true) (R : AlgReal inp Ck L) : (ratBranch3 inp (red inp) hk).Holds R := by
   set J := red inp with hJ
   have hkJ : kumSqf J.C = true := hk
   have hdJ : J.den ≠ 0 := hd
-  have hS : S1K J := ⟨⟨hkJ, hdJ⟩, (resRational3_iff J hkJ hdJ).1 hrat⟩
+  have hS : S1KU J := ⟨⟨hkJ, hdJ⟩, hrat, red_red inp⟩
   have hlen := length_red inp
   haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ hk)⟩
   haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ hk)⟩
   obtain ⟨T, hT, -⟩ := squarefree_of_kumSqf hk
-  obtain ⟨hm1, hs, hm, -, hres⟩ := resDiv_spec3 F2 hS hlen
+  obtain ⟨hm1, hs, hm, -, hres⟩ := resDiv_spec3U F2 hS
   unfold ratBranch3
   split
   · trivial
@@ -748,7 +749,7 @@ theorem ratBranch3_holds {inp : AlgInput} (hk : kumSqf inp.C = true) (hd : inp.d
 
 /-- **The rational path of `integrateK1` is sound.** -/
 theorem integrateK1_rat_holds (J : AlgInput) (hk : kumSqf J.C = true) (hd : J.den ≠ 0)
-    (hz : resZero3 (red J) = false) (hrat : resRational3 (red J) = true) (R : AlgReal J Ck L) :
+    (hz : upZero3 (red J) = false) (hrat : upRational3 (red J) = true) (R : AlgReal J Ck L) :
     (integrateK1 J).Holds R := by
   rw [integrateK1_eq_V2]
   unfold integrateK1V2
@@ -757,11 +758,11 @@ theorem integrateK1_rat_holds (J : AlgInput) (hk : kumSqf J.C = true) (hd : J.de
 
 /-- **The rational path of `integrateK1` is total.** -/
 theorem integrateK1_rat_total (J : AlgInput) (hk : kumSqf J.C = true) (hd : J.den ≠ 0)
-    (hz : resZero3 (red J) = false) (hrat : resRational3 (red J) = true) (why : AlgRefuse) :
+    (hz : upZero3 (red J) = false) (hrat : upRational3 (red J) = true) (why : AlgRefuse) :
     integrateK1 J ≠ .refused why := by
   rw [integrateK1_eq_V2]
   unfold integrateK1V2
   rw [dif_pos hk, if_neg hd, if_neg (by simp [hz]), if_pos hrat]
-  exact ratBranch3_ne_refused (J := red J) ⟨⟨hk, hd⟩, (resRational3_iff (red J) hk hd).1 hrat⟩ (length_red J) hk why
+  exact ratBranch3_ne_refused (J := red J) ⟨⟨hk, hd⟩, hrat, red_red J⟩ (length_red J) hk why
 
 end Risch.AlgC.M3
