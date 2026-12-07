@@ -43,7 +43,7 @@ theorem infPrec3 {C : Curve} (h : kumSqf C = true) :
 /-- **The fibre at infinity rebuilt at precision `N′`** (§11ac item 2): `fibreInfAt3` of the ℚ curve under `C`
 (`descendC`), base-changed over `π = t` as `resDivNFU3'` does (`b2_H`'s places, `sepFK`'s separators in `biInf`'s
 coordinates), the witness fields `default` (`supportNK`'s convention). -/
-noncomputable def rebuildInfK3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+def rebuildInfK3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
     (F : Risch.AlgC.FactorDeliverable) {W : Type} [Inhabited W] (C : Curve (NumField.NF P))
     (fw : Risch.GC.K.FibreWK (NumField.NF P) W) (N' : ℕ) : Risch.GC.K.FibreWK (NumField.NF P) W :=
   let C₀ := M2.descendC P C
@@ -53,7 +53,7 @@ noncomputable def rebuildInfK3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fac
 
 /-- **M3-D16 v2 (§11ac, signed off 2026-12-05).** K1's `supportNK`: milestone 2's body with every finite fibre rebuilt
 at precision `N′` (`rebuildK`) and the fibre at infinity rebuilt too (`rebuildInfK3`). v1 kept the fibre at infinity. -/
-noncomputable def supportNK3 (F : Risch.AlgC.FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ)
+def supportNK3 (F : Risch.AlgC.FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ)
     [Fact (Irreducible P.poly)] {W : Type} [Inhabited W] (C : Curve (NumField.NF P))
     (s : Risch.GC.K.WSuppK (NumField.NF P) W) (N' : ℕ) : Risch.GC.K.WSuppK (NumField.NF P) W :=
   ⟨s.fins.map fun fw => M2.rebuildK P F C fw N', rebuildInfK3 P F C s.inf N'⟩
