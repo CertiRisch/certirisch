@@ -131,4 +131,99 @@ theorem reached_noS (hι : Function.Injective φ) (κ : K₀ →+* ℂ)
 
 end Class
 
+
+section FQ
+
+theorem hasLogS_mapC {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K]
+    [DecidableEq K] [CharZero K] (φ : K₀ → K) : ∀ e : ExprK K₀, hasLogS (e.mapC φ) = hasLogS e
+  | .x => rfl
+  | .cst _ => rfl
+  | .add a b | .mul a b => by simp [ExprK.mapC, hasLogS, hasLogS_mapC φ a, hasLogS_mapC φ b]
+  | .neg a | .inv a | .zpow a _ | .exp a => by simp [ExprK.mapC, hasLogS, hasLogS_mapC φ a]
+  | .log _ => rfl
+
+/-- No exp's argument mentions a log, in the run's terms. -/
+theorem noLogArg_of {k J : ℕ} {ι : FQ k → FQ (k + J)} (hι : Function.Injective ι)
+    {e₀ : ExprK (FQ k)} (h : expArgHasLog e₀ = false) :
+    ∀ b, ExprK.exp b ∈ (e₀.mapC ι).subterms → xFreeE (ExprK.exp b) = false → hasLogS b = false := by
+  intro b hb _
+  rw [subterms_mapC hι] at hb
+  obtain ⟨y, hy, hyb⟩ := List.mem_map.1 hb
+  cases y <;> simp [ExprK.mapC] at hyb
+  rename_i b₀
+  subst hyb
+  rw [hasLogS_mapC]
+  by_contra hl
+  obtain ⟨t, ht, c, rfl⟩ := exists_log_of_hasLogS b₀ (by simpa using hl)
+  have : expArgHasLog e₀ = true := by
+    unfold expArgHasLog
+    rw [List.any_eq_true]
+    exact ⟨_, hy, by simp only; rw [List.any_eq_true]; exact ⟨_, ht, rfl⟩⟩
+  rw [h] at this; cases this
+
+/-- **The witness-certificate lemma.** On an input in class with `sfIn` and no log in an exp's
+argument, the builder's certificate has no witness generator. -/
+theorem buildFQ_noW (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
+    (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
+    (hsfin : sfIn e₀ = true) (hnl : expArgHasLog e₀ = false)
+    {c : RepCertC (FQ k) (FQ (k + nEL e₀))} (hb : buildFQ rep k e₀ = .ok c) : c.hasW = false := by
+  have hι : Function.Injective (cfFQ rep k (nEL e₀)).ι := (liftHom k (nEL e₀)).injective
+  have hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true := sfIn_sub hsfin
+  have hnl' := noLogArg_of (J := nEL e₀) hι hnl
+  set sub := (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms with hsubdef
+  unfold buildFQ buildC buildCT at hb
+  dsimp only at hb
+  rcases loopA_spec (cf := cfFQ rep k (nEL e₀)) (sub := sub) (sub0 := e₀.subterms) (fuelOf e₀) {} false
+      BSt.init .init with ⟨bb, hf⟩ | ⟨bb, hf⟩ | ⟨hreach, hbp, hgf⟩
+  · split at hb
+    · rename_i hla; rw [hla] at hf; cases hf; split_ifs at hb <;> simp at hb
+    all_goals (rename_i hla; rw [hla] at hf; cases hf)
+  · split at hb
+    · rename_i hla; rw [hla] at hf; cases hf; split_ifs at hb <;> simp at hb
+    all_goals (rename_i hla; rw [hla] at hf; cases hf)
+  split at hb
+  · split_ifs at hb <;> simp at hb
+  all_goals first
+    | (rename_i hla; rw [hla] at hgf; exact hgf.elim)
+    | skip
+  rename_i b1 rn tw hla
+  rw [hla] at hbp hreach
+  have hsp : rn.splitAt = [] :=
+    reached_noS (φ := liftHom k (nEL e₀)) hι κ (fun _ => rfl) (fun y hy => ANZ.of_Pc hy) hdef hsf
+      hch hnl' hreach
+  have hw1 : hasW b1 = false := bpass_noW hsp hbp
+  have hcW : ∀ (bb : BSt (FQ k) (FQ (k + nEL e₀))), hasW bb = false →
+      (bb.cert (cfFQ rep k (nEL e₀)) sub).hasW = false ∧
+      ({ bb.cert (cfFQ rep k (nEL e₀)) sub with descent := none } :
+        RepCertC (FQ k) (FQ (k + nEL e₀))).hasW = false :=
+    fun bb hw => ⟨hw, hw⟩
+  split_ifs at hb
+  · rcases List.mem_cons.1 (pickC_mem _ _ _ _ hb) with rfl | hm
+    · exact (hcW b1 hw1).1
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+      subst hm; exact (hcW b1 hw1).2
+  · split at hb
+    · rename_i b2 hb2
+      have hw2 : hasW b2 = false := bpass_noW (rn := { rn with shift := shiftsOf (cfFQ rep k (nEL e₀)) b1 }) hsp hb2
+      split_ifs at hb
+      · have hm := pickC_mem _ _ _ _ hb
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+        rcases hm with rfl | rfl | rfl
+        · exact (hcW b2 hw2).1
+        · exact (hcW b1 hw1).1
+        · exact (hcW b1 hw1).2
+      · have hm := pickC_mem _ _ _ _ hb
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+        rcases hm with rfl | rfl
+        · exact (hcW b1 hw1).1
+        · exact (hcW b1 hw1).2
+    · have hm := pickC_mem _ _ _ _ hb
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+      rcases hm with rfl | rfl
+      · exact (hcW b1 hw1).1
+      · exact (hcW b1 hw1).2
+
+end FQ
+
 end Risch.S2b
