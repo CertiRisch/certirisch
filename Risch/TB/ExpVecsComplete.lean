@@ -1,4 +1,4 @@
-import Risch.TB.Point
+import Risch.TB.PointFacts
 
 /-!
 # ADR 0051 S2b-P1, part P3: `expVecs` succeeds on nonzero rationals
