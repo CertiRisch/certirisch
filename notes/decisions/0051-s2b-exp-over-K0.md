@@ -5554,3 +5554,11 @@ x-free exp inside an x-dependent exp's argument; signed off 2026-12-07; example 
 `xFreeExpArgHasExp` (an exp inside an x-free exp's argument; S2b-P2). Neither excludes a corpus entry
 (0 of 945). **Stop rule (the lead):** if P2 meets another obstacle of this kind, the next step is the
 debt 27 fix, not a third narrowing.
+
+**The lead's sign-off of the second narrowing (2026-12-07), verbatim:**
+
+> Signed off: xFreeExpArgHasExp and the second narrowing of S2bInR, with
+> the sanity tests in Test/S2bP.lean, the generator's pin, the updated
+> S2bInR perturbation and the two new ones (132 negative controls). Build
+> the free-ledger lemma, with the 38 log-argument and 8 nested probe inputs
+> among its test cases; stop at P2's checkpoint right after it.
