@@ -356,4 +356,69 @@ theorem coeffs_int {as : List KJ} (hI : ListInd as) {Q : KJ} (rr : Fin as.length
 
 end Inv2
 
+
+section Help2
+
+variable {k J : ℕ}
+
+local notation "KJ" => FQ (k + J)
+
+/-- **A new log symbol is outside the ledger's span.** -/
+theorem sigma_notin_span {L : List (LedgerE KJ)} (hD : LedI (liftHom k J) L)
+    (hidx : ∀ (i : ℕ) (e : LedgerE KJ), L[i]? = some e → e.idx = i) (hlt : L.length < J) :
+    FQ.fvar (k + J) ⟨k + 1 + L.length, by omega⟩ ∉
+      Submodule.span ℚ {x | x ∈ L.map (·.a (symsFQ k J))} := by
+  set v := k + 1 + L.length
+  have hsub : ∀ x ∈ L.map (·.a (symsFQ k J)), x ∈ FQ.otherSub (k + J) v := by
+    intro x hx
+    obtain ⟨e, he, rfl⟩ := List.mem_map.1 hx
+    obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem he
+    obtain ⟨h1, h2⟩ := hD _ (List.getElem_mem hj)
+    cases hel : L[j] with
+    | expK i a =>
+      obtain ⟨a₀, rfl⟩ := h1 i a hel
+      exact lift_mem_otherSub (by omega) a₀
+    | logK i c bb ab =>
+      have hi := hidx j _ (List.getElem?_eq_getElem hj)
+      rw [hel] at hi
+      simp only [LedgerE.idx] at hi
+      simp only [LedgerE.a]
+      rw [h2 i c bb ab hel, one_mul, hi, symsFQ_getD k J _ (by omega)]
+      exact Subfield.subset_closure ⟨⟨k + 1 + j, by omega⟩, by simp; omega, rfl⟩
+  have key : ∀ x ∈ Submodule.span ℚ {x | x ∈ L.map (·.a (symsFQ k J))}, x ∈ FQ.otherSub (k + J) v := by
+    intro x hx
+    induction hx using Submodule.span_induction with
+    | mem x hx => exact hsub x hx
+    | zero => exact zero_mem _
+    | add x y _ _ hx hy => exact add_mem hx hy
+    | smul q x _ hx => rw [Rat.smul_def]; exact mul_mem (SubfieldClass.ratCast_mem _ q) hx
+  exact fun hm => fvar_notMem_otherSub (m := k + J) (v := v) (by omega) (key _ hm)
+
+/-- An eligible position below `B` has its constant in the span of the canonical entries up to `B`. -/
+theorem eligible_mem_span {sub : List (ExprK KJ)} {a B : ℕ} (hab : a < B)
+    (hel : ∃ c, sub.getD a .x = .exp c ∧ D0 (canonF c) ∈ Submodule.span ℚ (D0 '' {x | x ∈ canonGen sub a})) :
+    QStar sub a ∈ Submodule.span ℚ ((fun e' => QStar sub e') '' {x | x ∈ canonEnt sub B}) := by
+  have hpre := canonEnt_prefix sub (Nat.succ_le_of_lt hab)
+  have hmono : ∀ {E E' : List ℕ}, E <+: E' → Submodule.span ℚ ((fun e' => QStar sub e') '' {x | x ∈ E}) ≤
+      Submodule.span ℚ ((fun e' => QStar sub e') '' {x | x ∈ E'}) := fun h =>
+    Submodule.span_mono (Set.image_mono fun x hx => h.subset hx)
+  by_cases hn : QStar sub a ∈ Submodule.span ℚ ((fun e' => QStar sub e') '' {x | x ∈ canonEnt sub a})
+  · exact hmono ((canonEnt_prefix sub (Nat.le_succ a)).trans hpre) hn
+  · rw [canonEnt_succ_in hel hn] at hpre
+    exact Submodule.subset_span ⟨a, hpre.subset (by simp), rfl⟩
+
+theorem canonEnt_max_stay {sub : List (ExprK KJ)} {a B : ℕ}
+    (h : a < B ∨ ¬((∃ c, sub.getD a .x = .exp c ∧
+        D0 (canonF c) ∈ Submodule.span ℚ (D0 '' {x | x ∈ canonGen sub a})) ∧
+      QStar sub a ∉ Submodule.span ℚ ((fun e' => QStar sub e') '' {x | x ∈ canonEnt sub a}))) :
+    canonEnt sub (max B (a + 1)) = canonEnt sub (max B a) := by
+  rcases h with h | h
+  · rw [max_eq_left (by omega), max_eq_left (by omega)]
+  · by_cases hB : a < B
+    · rw [max_eq_left (by omega), max_eq_left (by omega)]
+    · rw [max_eq_right (by omega), max_eq_right (by omega)]
+      exact canonEnt_succ_out h
+
+end Help2
+
 end Risch.S2b
