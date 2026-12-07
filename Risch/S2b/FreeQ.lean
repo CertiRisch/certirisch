@@ -355,4 +355,168 @@ theorem const_zero_of_span {G : Set (LvlK K 0)} (hind : LinearIndepOn ℚ D0 G) 
 
 end Gen
 
+
+section Span
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+/-- `lift0 n`, `ℚ`-linear. -/
+noncomputable def L0lin (n : ℕ) : LvlK K 0 →ₗ[ℚ] LvlK K n := (lift0 n).toAddMonoidHom.toRatLinearMap
+
+theorem L0lin_apply (n : ℕ) (a : LvlK K 0) : L0lin n a = lift0 n a := rfl
+
+/-- **A `θ`-combination with no log coefficient is a lifted element of the generators' span.** -/
+theorem theta_span : ∀ {n : ℕ} (T : TowerK K n) (G : List (LvlK K 0)), ExpStepsAre T G →
+    ∀ r : Fin n → ℚ, (∀ j, isLogStep T j = true → r j = 0) →
+      ∃ y ∈ Submodule.span ℚ {x | x ∈ G}, combQK r T.theta = lift0 n y
+  | 0, .base, G, _, r, _ => ⟨0, zero_mem _, by simp [combQK]⟩
+  | n + 1, .snoc T (.log u hu), G, hG, r, hr => by
+    obtain ⟨y, hy, he⟩ := theta_span T G hG (fun i => r i.castSucc)
+      (fun j hj => hr j.castSucc (by simpa [isLogStep, Fin.lastCases_castSucc] using hj))
+    refine ⟨y, hy, ?_⟩
+    rw [combQK_snoc, he, hr (Fin.last n) (by simp [isLogStep])]
+    simp; rfl
+  | n + 1, .snoc T (.exp b), G, hG, r, hr => by
+    obtain ⟨G', a, rfl, hG', hb⟩ := hG
+    obtain ⟨y, hy, he⟩ := theta_span T G' hG' (fun i => r i.castSucc)
+      (fun j hj => hr j.castSucc (by simpa [isLogStep, Fin.lastCases_castSucc] using hj))
+    have hsub : Submodule.span ℚ {x | x ∈ G'} ≤ Submodule.span ℚ {x | x ∈ G' ++ [a]} :=
+      Submodule.span_mono fun x hx => by simp only [Set.mem_setOf_eq, List.mem_append] at hx ⊢; exact .inl hx
+    refine ⟨y + (r (Fin.last n) : ℚ) • a, add_mem (hsub hy)
+      (Submodule.smul_mem _ _ (Submodule.subset_span (by simp))), ?_⟩
+    rw [combQK_snoc, he, hb]
+    simp only [TowerK.theta, Fin.lastCases_last, map_add, Rat.smul_def, map_mul, map_ratCast]
+    rfl
+
+/-- **Every generator of the span is a `θ`.** -/
+theorem theta_of_mem : ∀ {n : ℕ} (T : TowerK K n) (G : List (LvlK K 0)), ExpStepsAre T G →
+    ∀ g ∈ G, ∃ j, T.theta j = lift0 n g
+  | 0, .base, G, hG, g, hg => by simp [ExpStepsAre] at hG; subst hG; cases hg
+  | n + 1, .snoc T (.log u hu), G, hG, g, hg => by
+    obtain ⟨j, hj⟩ := theta_of_mem T G hG g hg
+    exact ⟨j.castSucc, by simp [TowerK.theta, Fin.lastCases_castSucc, hj]; rfl⟩
+  | n + 1, .snoc T (.exp b), G, hG, g, hg => by
+    obtain ⟨G', a, rfl, hG', hb⟩ := hG
+    rcases List.mem_append.1 hg with hg | hg
+    · obtain ⟨j, hj⟩ := theta_of_mem T G' hG' g hg
+      exact ⟨j.castSucc, by simp [TowerK.theta, Fin.lastCases_castSucc, hj]; rfl⟩
+    · simp only [List.mem_singleton] at hg
+      subst hg
+      exact ⟨Fin.last n, by simp [TowerK.theta, Fin.lastCases_last, hb]; rfl⟩
+
+/-- **A lifted element of the span is a `θ`-combination.** -/
+theorem combQK_of_span {n : ℕ} (T : TowerK K n) (G : List (LvlK K 0)) (hG : ExpStepsAre T G)
+    {y : LvlK K 0} (hy : y ∈ Submodule.span ℚ {x | x ∈ G}) : ∃ r, combQK r T.theta = lift0 n y := by
+  have hle : Submodule.map (L0lin n) (Submodule.span ℚ {x | x ∈ G}) ≤
+      Submodule.span ℚ (Set.range T.theta) := by
+    rw [Submodule.map_span, Submodule.span_le]
+    rintro _ ⟨g, hg, rfl⟩
+    obtain ⟨j, hj⟩ := theta_of_mem T G hG g hg
+    exact Submodule.subset_span ⟨j, by rw [hj]; rfl⟩
+  have hm := hle ⟨y, hy, rfl⟩
+  rw [Submodule.mem_span_range_iff_exists_fun] at hm
+  obtain ⟨c, hc⟩ := hm
+  refine ⟨c, ?_⟩
+  rw [← L0lin_apply, ← hc]
+  unfold combQK
+  simp [Rat.smul_def]
+
+end Span
+
+
+section Dec
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+
+/-- A visit with an annotation other than genE keeps the exp steps. -/
+theorem visit_steps {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K} {p : ℕ}
+    {a : AnnC K} {G : List (LvlK K 0)} (hG : ExpStepsAre s.T G) (hv : visitC σ L sub s p a = .ok s')
+    (hne : ∀ d c q m, a ≠ .genE d c q m) : ExpStepsAre s'.T G := by
+  by_cases ha : ∃ u hh, a = AnnC.genW u hh
+  · obtain ⟨u, hh, rfl⟩ := ha
+    obtain ⟨v, hv0, rfl⟩ := visitC_genW_log hv
+    exact hG
+  push_neg at ha
+  obtain ⟨-, hV⟩ := visitC_ok ha hv
+  cases hV with
+  | genL b vb hv0 hh hn hb => exact hG
+  | genE b vb d c q m hn hb hd _ _ => exact (hne d c q m rfl).elim
+  | _ => exact hG
+
+/-- A genE visit on an argument with canonical value `A`, no combination, constant `0` and scale
+`1` adds `A`. -/
+theorem visit_steps_genE {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K}
+    {p : ℕ} {c : List ℤ} {m : List ℤ} {G : List (LvlK K 0)} (hG : ExpStepsAre s.T G)
+    {node : ExprK K} (hn : sub[p]? = some (.exp node)) {A : LvlK K 0}
+    (hA : ∀ v, s.get (posOf sub node) = some v → v = lift0 s.n A) (hc : vecOf c s.n = 0)
+    (hv : visitC σ L sub s p (.genE 1 c 0 m) = .ok s') : ExpStepsAre s'.T (G ++ [A]) := by
+  obtain ⟨-, hV⟩ := visitC_ok (fun _ _ h => by cases h) hv
+  cases hV with
+  | genE b vb d c' q m' hn' hb hd _ _ =>
+    rw [hn] at hn'
+    cases hn'
+    refine ⟨G, A, rfl, hG, ?_⟩
+    rw [hA vb hb, hc]
+    simp [combZ, combQK]
+
+theorem canonGen_succ_of (sub : List (ExprK K)) (q : ℕ) (hq : ∀ c, sub.getD q .x ≠ .exp c) :
+    canonGen sub (q + 1) = canonGen sub q := by
+  cases h : sub.getD q .x <;> simp only [canonGen, h]
+  exact (hq _ h).elim
+
+theorem canonGen_succ_some (sub : List (ExprK K)) (q : ℕ) {c : ExprK K} (hq : sub.getD q .x = .exp c)
+    (h : D0 (canonF c) ∈ Submodule.span ℚ (D0 '' {x | x ∈ canonGen sub q})) :
+    canonGen sub (q + 1) = canonGen sub q := by
+  simp only [canonGen, hq]
+  rw [if_neg]
+  rw [spanQS_isNone_iff]; exact fun h' => h' h
+
+theorem canonGen_succ_none (sub : List (ExprK K)) (q : ℕ) {c : ExprK K} (hq : sub.getD q .x = .exp c)
+    (h : D0 (canonF c) ∉ Submodule.span ℚ (D0 '' {x | x ∈ canonGen sub q})) :
+    canonGen sub (q + 1) = canonGen sub q ++ [canonF c] := by
+  simp only [canonGen, hq]
+  rw [if_pos]
+  rw [spanQS_isNone_iff]; exact h
+
+theorem ExpStepsAre.argsL0 : ∀ {n : ℕ} (T : TowerK K n) (G : List (LvlK K 0)), ExpStepsAre T G →
+    ExpArgsL0 T
+  | 0, .base, _, _ => trivial
+  | _, .snoc T (.log _ _), G, h => ExpStepsAre.argsL0 T G h
+  | _, .snoc T (.exp b), G, h => by
+    obtain ⟨G', a, -, h', hb⟩ := h
+    exact ⟨ExpStepsAre.argsL0 T G' h', ⟨a, hb.symm⟩⟩
+
+/-- **The builder's span test agrees with the canonical one** (the `some` side). -/
+theorem dec_some {n : ℕ} {T : TowerK K n} (hreg : IsRegularTowerK T) {G : List (LvlK K 0)}
+    (hG : ExpStepsAre T G) {A : LvlK K 0} {r : Fin n → ℚ}
+    (hr : spanQS T.w (T.D (lift0 n A)) = some r) :
+    D0 A ∈ Submodule.span ℚ (D0 '' {x | x ∈ G}) := by
+  have hspec := (spanQS_spec _ _).1 _ hr
+  have hlog := log_coeffs_zero_of_span T hreg (hG.argsL0 T G) ⟨A, rfl⟩ r hspec
+  obtain ⟨y, hy, hyθ⟩ := theta_span T G hG r hlog
+  have hD : T.D (lift0 n y) = T.D (lift0 n A) := by
+    rw [← hyθ, D_combQK]
+    simp only [TowerK.D_theta]
+    exact hspec
+  rw [D_lift0, D_lift0] at hD
+  have hDA : D0 A = D0 y := (RingHom.injective (lift0 n) hD).symm
+  rw [hDA, ← Submodule.map_span]
+  exact ⟨y, hy, rfl⟩
+
+/-- **The builder's span test agrees with the canonical one** (the `none` side). -/
+theorem dec_none {n : ℕ} {T : TowerK K n} {G : List (LvlK K 0)} (hG : ExpStepsAre T G)
+    {A : LvlK K 0} (hr : spanQS T.w (T.D (lift0 n A)) = none) :
+    D0 A ∉ Submodule.span ℚ (D0 '' {x | x ∈ G}) := by
+  intro hm
+  rw [← Submodule.map_span] at hm
+  obtain ⟨y, hy, hyA⟩ := hm
+  obtain ⟨r, hrθ⟩ := combQK_of_span T G hG hy
+  refine (spanQS_spec _ _).2 hr r ?_
+  have : T.D (combQK r T.theta) = combQK r T.w := by
+    rw [D_combQK]; simp only [TowerK.D_theta]
+  rw [← this, hrθ, D_lift0, D_lift0]
+  exact congrArg (lift0 n) hyA
+
+end Dec
+
 end Risch.S2b
