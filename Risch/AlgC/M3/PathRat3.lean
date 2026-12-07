@@ -6,6 +6,9 @@ import Risch.AlgC.M3.CheckNF3
 import Risch.AlgC.M2.RB.RBNotElemAux
 import Risch.AlgC.M3.Fibre3
 import Risch.AlgC.M3.SupportNK3
+import Risch.AlgC.M3.TorA3
+import Risch.AlgC.M3.PrinDesc3
+import Risch.AlgC.M3.TragerSuper3
 import Risch.AlgC.M1.Transfer
 
 /-!
@@ -289,5 +292,132 @@ theorem precP3_suppQ3 (F : FactorDeliverable) (C : Curve) (hk : kumSqf C = true)
     have hN'Z : ((C.n * (A + E * C.n) + A + 1 : ℕ) : ℤ) ≤ N' := by exact_mod_cast hNinf
     push_cast at hN'Z
     linarith
+
+lemma degWK_toK3 (s : WSupp) (m : Mults) : degWK (Risch.GC.K.WSupp.toK s) m = degW s m := by
+  simp only [degWK, Risch.GC.K.degEK, degW, degE, Risch.GC.K.WSupp.toK, Risch.GC.K.FibreW.toK,
+    List.zip_map_left, List.flatMap_map, List.map_map, Function.comp_def]
+  congr 2
+  · refine List.flatMap_congr fun fm _ => ?_
+    simp only [id, Risch.GC.K.FibreW.toK, List.zip_map_left, List.map_map, Function.comp_def, Prod.map,
+      Risch.GC.K.PlaceW.toK]
+
+/-- `principal_descent3` without its degree hypothesis (its proof does not read it). -/
+theorem principal_descent3' {inp : AlgInput} (hS : kumSqf inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+    {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (D : Divisor inp.C) (u : L) (hu : u ≠ 0)
+    (hord : ∀ (q : DPlace Ck L) (P : Place inp.C) (e : ℕ), DOver R q P e → (q.φ u).order = (e : ℤ) * D P)
+    (hunseen : ∀ q : DPlace Ck L, (∀ a : FF inp.C, a ≠ 0 → (q.φ (embR R a)).order = 0) → (q.φ u).order = 0) :
+    ∃ a : FF inp.C, PrincipalRel inp.C D 0 a := by
+  classical
+  have hC := Risch.AlgC.M3.baseChange_rat inp.C
+  have : Fact (Irreducible (inp.C.baseChange ℚ).toPolyK) := ⟨by rw [hC]; exact Fact.out⟩
+  have hx : embRK ℚ R (algebraMap ℚ Ck) (xF (inp.C.baseChange ℚ)) = embR R (xF inp.C) := by
+    rw [Risch.GC.K.xF_eq_algebraMap, embRK_poly, embR_x, eval₂_X]
+  have hy : embRK ℚ R (algebraMap ℚ Ck) (yF (inp.C.baseChange ℚ)) = embR R (yF inp.C) := by
+    rw [embRK_y, embR_y]
+  have H := Risch.AlgC.M3.descent_transport hC (embRK ℚ R (algebraMap ℚ Ck)) (embR R) hx hy
+    (fun D u hu hord hun => principal_descentK_core3 hS ℚ Ck L R (algebraMap ℚ Ck) D u hu hord hun)
+  obtain ⟨a, ha⟩ := H D u hu (fun q P e hD => hord q P e (by
+    rw [Risch.K0.Wrap.placeVal_eq] at hD; exact hD)) hunseen
+  exact ⟨a, (Risch.K0.Wrap.PrincipalRel_iff inp.C D 0 a).1 ha⟩
+
+variable {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+  [Algebra Ck L] [CharZero L]
+
+/-- **The rational path's `prinOf3`-`none` answer holds** (M1's `notElem_prinNone` on K1): an elementary integral
+makes the scaled residue divisor `D₁` torsion (`trager_super3`, `principal_descent3'`), hence `N·D₁` principal at the
+reduction's `N` (`torsion_iff_red_b3`/`_a3`), so `prinOf3` would answer (`prinOf_spec3`). -/
+theorem notElem_prinNone3 {J : AlgInput} (hS : S1K J) (hlen : J.num.length ≤ J.C.n) (h : kumSqf J.C = true)
+    (f : PQ) (hf : superF J.C = some f) (N : ℕ)
+    (hN : ordRedK3 (Risch.K0.G5C.Rp (primeQ3 J.C h f hf (resDivOf3 F2 J).2.1.fins)) J.C
+      (Risch.GC.K.WSupp.toK (resDivOf3 F2 J).2.1) (divMults (scaleOf (resDivOf3 F2 J).2.2) (resDivOf3 F2 J).2.2)
+      (ordFuel3 (primeQ3 J.C h f hf (resDivOf3 F2 J).2.1.fins) J.C.n f.natDegree) = some N)
+    (hnone : prinOf3 J.C (suppQ3 F2 J.C (resDivOf3 F2 J).2.1 (precNK3 J.C.n J.C.infExp
+      (Mults.smul N (divMults (scaleOf (resDivOf3 F2 J).2.2) (resDivOf3 F2 J).2.2))))
+      (Mults.smul N (divMults (scaleOf (resDivOf3 F2 J).2.2) (resDivOf3 F2 J).2.2)) = none)
+    (R : AlgReal J Ck L) : ¬ HasElementaryIntegralAnyConstants L R.gVal := by
+  classical
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ h)⟩
+  obtain ⟨hm1, hs, hm, hdeg, hres⟩ := resDiv_spec3 F2 hS hlen
+  set rd := resDivOf3 F2 J with hrd
+  set g := scaleOf rd.2.2 with hg
+  set m₁ := divMults g rd.2.2 with hm₁def
+  set p := primeQ3 J.C h f hf rd.2.1.fins with hp
+  obtain ⟨hp5, hck⟩ := primeQ3_good J.C h f hf rd.2.1.fins
+  rw [← resDivOf3_eta] at hck
+  haveI : Fact p.Prime := ⟨prime_of_goodRed5 hp5⟩
+  obtain ⟨hsQ, hp5Q, hmQ, hdegQ, hint, hinf, hsep⟩ := ratQ3_ctx J.C f hf _ hs _ hm hdeg _ hp5 hck
+  have hdeg1 : 1 ≤ f.natDegree := by obtain ⟨-, -, hd2⟩ := M2.kumSqf_shape h hf; omega
+  have hm₁ : checkMults rd.2.1 m₁ = true := (Risch.GC.K.checkMults_toK _ _).symm.trans hmQ
+  have hdeg₁ : degW rd.2.1 m₁ = 0 := (degWK_toK3 _ _).symm.trans hdegQ
+  obtain ⟨D, hD⟩ := wdiv_exists_of J.C (powB J.C.n) (mcPow J.C) (biInf J.C) (mcInf J.C) rd.2.1 m₁
+    (checkSuppP3_facts hs) hm₁
+  have hDQ : ⇑D = Risch.GC.K.wdivFun J.C (Risch.GC.K.WSupp.toK rd.2.1) m₁ := by
+    rw [Risch.K0.Wrap.wdivFun_eq]; exact hD
+  obtain ⟨hN1, hred⟩ := ordRedK_sound3_core _ Risch.K0.G5C.realizes_alg J.C f hf hdeg1 _ hp5Q _ _ _ _ _ hsQ _
+    hmQ hdegQ hint hinf hsep _ N hN D hDQ
+  have hredQ : LinEqK3 J.C.n (redPoly (p := p) (CPolynomial.toPoly f)) (N • redDiv3 (p := p) J.C f D) 0 := by
+    have := hred
+    erw [Risch.K0.G5C.redPolyσ_eq (p := p), Risch.AlgC.M3.redDivσ3_eq (p := p)] at this
+    exact this
+  have hgw := gwOf_bezout3 h hf
+  -- an elementary integral makes `D` torsion
+  intro hel
+  have hel' : HasElementaryIntegralAnyConstants L (R.gVal - g0Val R) :=
+    (M1.elementary_iff_upper3 h hS.1.2 Ck L R).1 hel
+  obtain ⟨m', u, hm', hu, hord⟩ := M1.trager_super3 hS hlen Ck L R hel'
+  have hφpow : ∀ q : DPlace Ck L, (q.φ (u ^ rd.1)).order = (rd.1 : ℤ) * (q.φ u).order := fun q => by
+    rw [map_pow, HahnSeries.order_pow, nsmul_eq_mul]
+  have hscale : ∀ P, wdivFun J.C rd.2.1 rd.2.2 P = (g : ℤ) * D P := fun P => by
+    rw [congrFun hD P, ← wdivFun_scaleM, hg, hm₁def, scaleM_divMults]
+  have hord' : ∀ (q : DPlace Ck L) (P : Place J.C) (e : ℕ), DOver R q P e →
+      (q.φ (u ^ rd.1)).order = (e : ℤ) * (((m' * g : ℕ) : ℤ) • D) P := by
+    intro q P e he
+    have h1 := hres Ck L R q P e he
+    have h2 := hord q
+    rw [hφpow, Finsupp.smul_apply, smul_eq_mul]
+    have h3 : (((rd.1 : ℤ) * (q.φ u).order : ℤ) : Ck) = (((e : ℤ) * (((m' * g : ℕ) : ℤ) * D P) : ℤ) : Ck) := by
+      have hsc : ((wdivFun J.C rd.2.1 rd.2.2 P : ℤ) : Ck) = (g : Ck) * (D P : Ck) := by exact_mod_cast hscale P
+      push_cast
+      rw [h2]
+      linear_combination (m' : Ck) * h1 + ((m' : Ck) * e) * hsc
+    exact_mod_cast h3
+  have hunseen' : ∀ q : DPlace Ck L, (∀ a : FF J.C, a ≠ 0 → (q.φ (embR R a)).order = 0) →
+      (q.φ (u ^ rd.1)).order = 0 := by
+    intro q hq
+    have h2 := hord q
+    rw [res_unseen₀ R q hq, mul_zero] at h2
+    rw [hφpow, Int.cast_eq_zero.1 h2, mul_zero]
+  obtain ⟨a, ha⟩ := principal_descent3' h R _ (u ^ rd.1) (pow_ne_zero _ hu) hord' hunseen'
+  rw [natCast_zsmul] at ha
+  have hk1 : 1 ≤ m' * g := Nat.one_le_iff_ne_zero.2 (Nat.mul_ne_zero (by omega) (scaleOf_pos _).ne')
+  have htor : ∃ k : ℕ, 1 ≤ k ∧ ∃ a, PrincipalRel J.C (k • D) 0 a := ⟨m' * g, hk1, a, ha⟩
+  obtain ⟨b, hb⟩ : ∃ b, PrincipalRel J.C (N • D) 0 b := by
+    rcases primeQ3_ok J.C h f hf rd.2.1.fins with ⟨x₀, y₀, hA, hok⟩ | hok
+    · simp only [primeOKQB3, primeOKB3, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hok
+      obtain ⟨⟨⟨⟨-, hx⟩, hy⟩, hL⟩, -⟩ := hok
+      exact (M1.torsion_iff_red_b3 J.C h f hf (gwOf f) hgw x₀ y₀ hA p hp5 hx hy
+        (fun d hd1 hdg => ⟨(taylorInv3 J.C.n f x₀ y₀).take d, by
+          have := hL (d - 1) (by omega); rwa [show d - 1 + 1 = d by omega] at this⟩)
+        rd.2.1 hs m₁ hm₁ hdeg₁ D hD N hN1 hredQ).2 htor
+    · simp only [primeOKQA3, primeOKA3, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hok
+      obtain ⟨⟨⟨⟨-, ha0⟩, hpw⟩, hL⟩, -⟩ := hok
+      have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+      exact (M2.torsion_iff_red_a3 J.C h f hf (gwOf f) hgw _ p hp5 ha0 ((powResMod_iff p J.C.n _).1 hpw)
+        (fun d hd1 hdg => ⟨(taylorInv3 J.C.n f _ 1).take d, by
+          have := hL (d - 1) (by omega); rwa [show d - 1 + 1 = d by omega] at this⟩)
+        rd.2.1 hs m₁ hm₁ hdeg₁ D hD N hN1 hredQ).2 htor
+  -- so `prinOf3` answers
+  have hN2 : 2 ≤ precNK3 J.C.n J.C.infExp (Mults.smul N m₁) := by
+    refine le_trans ?_ (le_max_left (M2.precNK J.C.n (Mults.smul N m₁)) _)
+    show 2 ≤ precN J.C.n (Mults.smul N m₁); unfold precN; nlinarith
+  obtain ⟨hs', hmq, hwq⟩ := suppQ3_facts F2 J.C h rd.2.1 hs (resDivOf3_fib F2 J) rfl _ hN2
+  have hsome := (M1.prinOf_spec3 J.C h _ hs' (Mults.smul N m₁) (by rw [hmq]; exact checkMults_smul _ hm₁)
+    (precP3_suppQ3 F2 J.C h rd.2.1 _ _ le_rfl)).2 ⟨N • D, b, by
+      funext P
+      rw [hwq, wdivFun_smul, Finsupp.smul_apply, Pi.smul_apply, ← hD]
+      simp, hb⟩
+  rw [hnone] at hsome
+  exact Bool.false_ne_true hsome
 
 end Risch.AlgC.M3
