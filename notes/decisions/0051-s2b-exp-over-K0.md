@@ -5415,3 +5415,52 @@ fallback is reachable on `S2bInR` without a split (if so, the free-ledger lemma 
 and `zrDyn` is `zrNone`. They are placeholders: `relDyn`'s body is the `notFree` ADR's, and
 `zrDyn`'s is S2b-W's. Until then the headline's run refuses `notFree` wherever it would need a
 relation or a zero-log rebuild, which in `S2bInR` it never does (C-S2's proof obligation).
+
+### Known debt 27 reached in `S2bInR`; the narrowed scope (2026-12-07)
+
+**The spike** (`notes/reviews/2026-12-07-s2bp-debt27-spike.md`, verbatim, `--compare` identical):
+the builder's re-basing fallback is reachable in `S2bInR` without a split. C′ =
+`exp(2e)·exp(x+e)·exp(x+e+e²)·exp(e²/2)·exp(e)` over `FQ 0` passes `sfIn`, has no log, and is in
+`InTransClass` (by hand); the builder gives a 4-entry non-free ledger without a descent, and
+`integrateE` refuses `notFree` with every proposer (confirmed by the main session). So C-S2 was
+false on `S2bInR` as stated. Mechanism: an x-free exp inside an x-dependent exp's argument (the
+genE constant's `try1` flips after a later `rescaleE`). Known debt 27 extended.
+
+**The lead's decision, verbatim:**
+
+> Decision: option 3. Narrow S2bInR with "no x-free exp inside an
+> x-dependent exp's argument" so the headline lands; fix debt 27 later
+> (ADR 0055 amendment, own scoping) to widen it back. First measure the
+> corpus entries excluded, with and without a front-end normalization in
+> integrateE that splits x-free summands out of exp arguments
+> (exp(a + b) → exp(a)·exp(b), b x-free), and propose whichever keeps more
+> in scope; bring the narrowed predicate (and the normalization, if
+> chosen) for sign-off. The free-ledger lemma in P2 must prove the fallback
+> unreachable under the narrowed scope; put P2's checkpoint right after it.
+> Add the counterexample as a permanent guard and extend known debt 27's
+> text with this in-scope mechanism. Fix scripts/extract_subagent_report.py
+> to handle data-flow-records explicitly after inspecting what they hold,
+> still failing loudly on unknown types, with a self-test reproducing this
+> transcript (trust base, for sign-off), then extract and save this
+> report. Resume P1.
+
+**Measured:** of the 945 corpus entries in the earlier scope (`sfIn`, no log in an exp argument;
+a Python port of `sfIn` and `expArgHasLog`, matching Lean on all 985 entries with Lean results),
+the narrowing excludes 0 without the normalization and 0 with it. No normalization proposed.
+
+**The lead's sign-off, verbatim:**
+
+> Signed off: expArgHasXFreeExp and the narrowed S2bInR (no
+> normalization; 0 corpus entries excluded either way), with its six
+> sanity tests as guards; scripts/extract_subagent_report.py's strict
+> data-flow-records handling (74a7a792) with its self-test. Run
+> Test/S2bP.lean once the build finishes. In the background, probe a few
+> in-scope inputs with an x-free exp inside a log's argument (e.g.
+> log(x·e²), log((x+1)·e)·exp(x)) with the re-basing fallback traced; if
+> any reaches it, stop and report. Use up to 8 jobs for builds when no gate
+> holds the lock. Continue P5 and P6.
+
+`expArgHasLog`, `expArgHasXFreeExp` and the narrowed `S2bInR` are moved verbatim from the draft to
+`Risch/S2b/IntegrateE.lean` (S2b-P). P2's checkpoint is right after the free-ledger lemma, which must
+prove the fallback unreachable under the narrowed scope. Guards: `Test/S2bP.lean` (C′ and the six
+sanity tests).

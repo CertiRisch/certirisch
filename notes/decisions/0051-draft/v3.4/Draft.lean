@@ -617,17 +617,7 @@ noncomputable abbrev runE (B : TowerBuilderFQ k) (rep : FQRep) (kummer : Bool :=
 
 -- C-S7 `integrateE_sound`: moved verbatim to `Risch/S2b/IntegrateESound.lean`, proved (S2b-C2).
 
-/-- An exp argument mentions a log (`exp(… log u …)`). -/
-def expArgHasLog (e₀ : ExprK (FQ k)) : Bool :=
-  e₀.subterms.any fun s => match s with
-    | .exp a => a.subterms.any fun t => match t with | .log _ => true | _ => false
-    | _ => false
-
-/-- **C-D14 (v3, the lead's split; re-derived per re-review N-3). The headline's scope**
-(input-only, R1): `S2bIn`, and no exp's argument mentions a log. Measured against the builder
-(v3.3): on every family and guard, no in-scope input gives a non-free ledger without a descent, or
-a witness certificate. -/
-def S2bInR (e₀ : ExprK (FQ k)) : Prop := S2bIn e₀ ∧ expArgHasLog e₀ = false
+-- `expArgHasLog`, `expArgHasXFreeExp` (S2b-P, signed off 2026-12-07) and C-D14 `S2bInR` (narrowed at S2b-P): moved verbatim to `Risch/S2b/IntegrateE.lean` (S2b-P).
 
 /-- **(v3.3, R-3; proved) A lawful representative exists**, so C-S2's hypothesis is satisfiable
 (noncomputably: `Quotient.out`; the compiled `repT` is lawful in fact but opaque). -/
