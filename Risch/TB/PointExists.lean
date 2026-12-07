@@ -1,6 +1,7 @@
 import Risch.TB.Point
 import Risch.TB.PtEnum
 import Risch.TB.DecEntryGood
+import Risch.TB.PointBase
 import Risch.TB.ExpVecsComplete
 
 /-!
