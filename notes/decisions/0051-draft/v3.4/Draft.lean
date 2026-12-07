@@ -509,36 +509,15 @@ variable {k : ℕ}
 /-! **C-S9c (goal; S2b-P; v3.3, R-2: per entry; v3.4: stated in ADR 0055 amendment S′,
 `Risch/TB/PointExists.lean`, below `searchPt`, whose second stage is `Nat.find` over it).** The search
 terminates: for every `bs` and `κ` whose entries are nonzero with checked representatives, some
-enumerated integer point decides `κ` against `bs`, whatever `bs`'s own dependence. Its proof is still
-S2b-P's (P4–P6, Schur); amendment S′ lands on `main` with it. -/
+enumerated integer point decides `κ` against `bs`, whatever `bs`'s own dependence. Proved at S2b-P1
+(P2–P6, Schur, the fiber argument). -/
 export Risch.TB.FQOps (exists_decPt)
 
-/-- **C-S9c, the lead's form (v3.3, R-2; proved from C-S9c)**: for a lawful representative, nonzero
-entries suffice. -/
-theorem exists_decPt_lawful (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x)
-    {m : ℕ} (bs : List (FQ m)) (κ : FQ m) (h0 : ∀ b ∈ bs ++ [κ], b ≠ 0) :
-    ∃ n, decEntry rep (ptEnum n) bs κ = true :=
-  exists_decPt rep bs κ fun b hb => ⟨h0 b hb, by simp [FQOps.rep?, hrep]⟩
-
-/-- **C-D17d (v3.3: per entry). The headline's proposer**: for each entry, the first enumerated
-point that decides it against the entries before it (`Nat.find` over C-S9c, defined at every
-entry with C-S9c's hypotheses; nothing elsewhere). -/
-noncomputable def ptDyn : PtProp := fun rep _ bs =>
-  (List.range bs.length).filterMap fun i =>
-    if h : ∀ b ∈ bs.take i ++ [bs.getD i 0], b ≠ 0 ∧ (FQOps.rep? rep b).isSome then
-      some (ptEnum (Nat.find (exists_decPt rep (bs.take i) (bs.getD i 0) h)))
-    else none
+-- C-S9c's lawful form `exists_decPt_lawful` and C-D17d `ptDyn`: moved verbatim to `Risch/S2b/PtDyn.lean` (S2b-P1).
 
 -- C-D17e `ledgerFreeAt`, C-D17f `freeE`, C-S9b `ledgerFreeAt_sound`, C-S9b′ `freeE_sound`: moved verbatim to `Risch/S2b/IntegrateE.lean` (S2b-C2).
 
-/-- **C-S9d (goal; S2b-P). The specialization lemma, completeness direction**: a ledger that is
-free (`LedgerFree`), with nonzero log arguments and checked representatives, is certified free
-by `freeE` with the headline's proposer. With C-S9b′ (the soundness direction, independence at a
-point implies generic independence), `freeE rep ptDyn` decides `LedgerFree`'s log half. -/
-theorem freeE_complete (rep : FQRep) (k J : ℕ) (Lg : List (LedgerE (FQ (k + J))))
-    (hb : ∀ b ∈ logBs Lg, b ≠ 0 ∧ (FQOps.rep? rep b).isSome)
-    (hf : LedgerFree (symsFQ k J) Lg) : freeE rep ptDyn k J Lg = true := by
-  sorry
+-- C-S9d `freeE_complete`: moved to `Risch/S2b/PtDyn.lean`, proved (S2b-P1).
 
 /-- **C-S6 (proved; v2).** In an exp/log structure, `E(a) = 1` with `a ∈ A` forces `a = 0`: so a
 log entry `E(c·σᵢ) = 1` reads `c·σᵢ = 0`. -/
