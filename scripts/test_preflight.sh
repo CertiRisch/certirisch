@@ -43,6 +43,8 @@
 #     changes unknown (no git, no list): it runs anyway; 26 (negative, the incident, real git and the real
 #     test_docs_only.sh) a detached worktree of HEAD with test_run_tests.py mentioning scripts/ci_local.sh
 #     (gate of 050ce8e5): preflight finds the change since origin/main and fails on the tripwire.
+#     The replay adds a string constant, not a comment: the tripwire follows names in string constants
+#     and shell code lines only, so a comment naming ci_local.sh would not reproduce the incident.
 #   Cases 1-21 get an empty change list (RISCH_PREFLIGHT_CHANGED), so only 22-26 run the check.
 set -u
 cd "$(dirname "$(readlink -f "$0")")/.."

@@ -31,6 +31,8 @@
 #     sign-off, 2026-12-07): its tripwire follows the scripts CI runs, transitively, so a script edit can pull
 #     in files that mention documentation paths. The gate runs it as a host self-test; here it is caught
 #     before the gate (gate of 050ce8e5: test_run_tests.py's new mention of ci_local.sh failed it, 90 hits).
+#     The tripwire follows file names in string constants (and shell code lines), not in comments: a
+#     comment naming a script does not pull it in; a string such as "ci_local.sh" does.
 #     "Changes" are the files that differ from the merge-base with origin/main (committed, staged, working
 #     tree, and untracked files). When that cannot be determined (no git, no origin/main), it runs anyway.
 #     RISCH_PREFLIGHT_CHANGED (a file listing changed paths, one per line) replaces the git query (self-test
