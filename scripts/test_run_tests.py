@@ -127,11 +127,13 @@ def main():
     expect("negative: a parallel-phase file over its own RSS_MB cap", [g1, g2], 1,
            [r"FAIL .*Good2\.lean \(memory"], ["--rss-file", f"{g2}=64"])
     expect("positive: the same files without the per-file cap", [g1, g2], 0, [r"tests fail=0"])
-    if run_tests.DEFAULT_RSS_MB != 7168:
-        fails.append(f"DEFAULT_RSS_MB is {run_tests.DEFAULT_RSS_MB}, not 7168 (lead, 2026-11-26)")
-    if run_tests.RSS_MB.get("Test/NoImplementedBy.lean") != 8192:
-        fails.append(f"NoImplementedBy's RSS_MB is {run_tests.RSS_MB.get('Test/NoImplementedBy.lean')}, "
-                     "not 8192 (lead, 2026-11-26)")
+    # the default cap (lead, 2026-12-07): 8 jobs within the gate's 90 GB container, and no per-file override
+    # below it (an override lower than the default would silently tighten that file's cap)
+    if run_tests.DEFAULT_RSS_MB != 11008:
+        fails.append(f"DEFAULT_RSS_MB is {run_tests.DEFAULT_RSS_MB}, not 11008 (lead, 2026-12-07)")
+    low = {f: mb for f, mb in run_tests.RSS_MB.items() if mb < run_tests.DEFAULT_RSS_MB}
+    if low:
+        fails.append(f"RSS_MB overrides below DEFAULT_RSS_MB ({run_tests.DEFAULT_RSS_MB}): {low}")
 
     # --phase (local CI's lanes, lead 2026-11-11): each phase runs only its own files and still
     # fails on its own failures; the log lists only the files it ran
@@ -272,6 +274,16 @@ def main():
         got = run_tests.auto_jobs(6144, **kw)[0]
         if got != want:
             fails.append(f"auto_jobs, {name}: {got}, expected {want}")
+    # the default cap against local CI's container (scripts/ci_local.sh: CI_LOCAL_MEM 90g, CI_LOCAL_CPUS 16):
+    # exactly 8 jobs, and it is the largest such cap (1 MB more gives 7)
+    ci_kw = cg("ci8", "1600000 100000", str(90 * 2**30), 128 * 2**20)
+    for mb, want in ((run_tests.DEFAULT_RSS_MB, 8), (run_tests.DEFAULT_RSS_MB + 1, 7)):
+        got = run_tests.auto_jobs(mb, **ci_kw)[0]
+        if got != want:
+            fails.append(f"auto_jobs({mb}) in the 90 GiB / 16-CPU container: {got} jobs, expected {want}")
+    sh = (ROOT / "scripts" / "ci_local.sh").read_text()
+    if not (re.search(r"^MEM=\$\{CI_LOCAL_MEM:-90g\}", sh, re.M) and re.search(r"^CPUS=\$\{CI_LOCAL_CPUS:-16\}", sh, re.M)):
+        fails.append("scripts/ci_local.sh's container defaults are no longer 90g / 16 CPUs: re-size DEFAULT_RSS_MB")
 
     # the system guard's default reserve
     gh_total = 8 * 10**9 // 2**20 - 300  # MemTotal on an 8 GB runner (a little under 8 GB)
@@ -293,7 +305,7 @@ def main():
         return 1
     print(f"run_tests.py self-test passed (5 positive and 8 negative run controls; 6 diagnose cases; --phase: 2 "
           f"positive and 3 negative; select_files, "
-          f"{len(cases)} auto_jobs cases, sys_reserve_mb, the GitHub multiplier (3 runs), "
+          f"{len(cases)} auto_jobs cases, the default cap (8 jobs at 90 GiB, 7 at 1 MB more; no override below it), sys_reserve_mb, the GitHub multiplier (3 runs), "
           f"the default limit (4 runs), order_parallel, missing_entries, the ci.yml step)")
     return 0
 

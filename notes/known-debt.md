@@ -852,3 +852,26 @@ entry.
   disagree in kind.
 - **Found by:** S2b-C2's scoping (finding 3) and the C-S3b spike, 2026-12-03; the lead's option (B),
   2026-12-03.
+
+## 41. Tests that `import Risch` carry the whole library's memory baseline, and it grows
+
+- **What:** 239 of the 511 `Test/*.lean` files import all of `Risch`. Each run then loads every module's
+  `.olean`, so its resident memory starts at `import Risch`'s baseline, whatever the file tests. In the
+  gate of the merge `33902a7` (ADR 0060 S6b, 2026-12-07), the 235 such files in the parallel phase
+  peaked at 5,913–6,311 MB (median 5,985 MB), against a median of 4,545 MB for the 270 files with
+  narrower imports. The baseline was about 5.75 GB on 2026-11-26 and grows with the library.
+- **Where:** `Test/*.lean` (the files whose import line is `import Risch`); `scripts/run_tests.py`
+  (`DEFAULT_RSS_MB`), whose default cap the baseline sets.
+- **Why it is debt:** the per-file cap must sit above the baseline, not above the test's own work, so the
+  cap had to be raised twice (6,144 → 7,168 MB on 2026-11-26; → 11,008 MB on 2026-12-07, sized to 8 jobs
+  in the gate's 90 GB container), and every raise lowers the gate's parallelism (14 → 12 → 8 jobs; the
+  parallel phase's estimated time goes from 1,765 s to about 2,600 s). Per-file overrides were added
+  for files that crossed the default only because of the baseline (`Test/NoImplementedBy.lean`, ADR
+  0060 S6a's eight files; removed with the 2026-12-07 raise).
+- **Suggested fix:** narrow each test's imports to the modules it uses (as `Test/Adr57K03Binders.lean`
+  and `Test/HiddenMaps.lean` were narrowed for ADR 0057 K0-3), checked by T1's timing and the
+  gate's peak-RSS column; then lower `DEFAULT_RSS_MB` again. Files that must see the whole library
+  (`Test/NoImplementedBy.lean`, the binder scans) keep `import Risch` with their own override.
+- **Found by:** ADR 0060 S6a's per-file memory limits (`notes/decisions/0060-m3-k1.md` § "11av. The
+  rational path, partly built…", signed off in § "11aw. The rational path finished…"), and the lead's
+  request for this entry with the raise (2026-12-07).
