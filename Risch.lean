@@ -1464,6 +1464,7 @@ import Risch.AlgC.M3.TragerSuper3
 import Risch.AlgC.M3.PrimeQ3
 import Risch.AlgC.M3.RunK1
 import Risch.AlgC.M3.GCertS3
+import Risch.AlgC.M3.PathZero3
 import Risch.AlgC.M3.GCertG1Bound
 import Risch.AlgC.M3.B2Inf3
 import Risch.AlgC.M3.TorA3
