@@ -270,8 +270,10 @@ def select_files(root, no_kernel):
                    *([] if no_kernel else (root / "Test" / "Kernel").glob("*.lean"))])
 
 
-# file -> CPU seconds (user + system, lake and its lean; os.wait4), recorded in the log's cpu_secs
-# column only: no limit uses it yet (lead, 2026-11-15: CPU-time limits, step 1, measurement)
+# file -> CPU seconds (user + system, lake and its lean), recorded in the log's cpu_secs column only: no
+# limit uses it yet (lead, 2026-11-15: CPU-time limits, step 1, measurement). From the run's cgroup where
+# cgroup v2 is writable (every process, killed or not), else os.wait4's; empty for a killed file without
+# cgroup accounting, never lake's ~1 s alone (proclimit.run_limited_rusage; ADR 0060 §11ay)
 CPU = {}
 
 

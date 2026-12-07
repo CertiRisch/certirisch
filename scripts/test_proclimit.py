@@ -97,10 +97,72 @@ def test_cpu_secs_counts_cpu_not_wall():
     assert (st, rc) == ("ok", 0) and wall >= 1.2 and cpu < 0.3, (wall, cpu)
 
 
+def cgroup_mode():
+    """Does this machine give proclimit cgroup CPU accounting? (Probed by proclimit itself.)"""
+    import proclimit
+
+    cg = proclimit._cg_new()
+    if cg is not None:
+        proclimit._cg_remove(cg)
+    return cg is not None
+
+
+# the shape of run_tests.py's runs: the worker is a grandchild (lake -> lean), busy until killed
+GRANDCHILD = ["sh", "-c", f"{sys.executable} -c '{BUSY.format(s=30)}'; true"]
+
+
 def test_cpu_secs_after_timeout():
-    # a killed run is still reaped through wait4: its CPU time is a number, near the limit
-    st, _, _, _, _, _, cpu = run_limited_rusage([sys.executable, "-c", BUSY.format(s=30)], 1)
-    assert st == "timeout" and cpu is not None and 0.5 <= cpu <= 5, (st, cpu)
+    # ADR 0060 §11ay: a killed run reports about its real CPU (cgroup accounting) or nothing,
+    # never the ~1 s of its unreaped parent. The busy grandchild works for the whole 3 s limit.
+    if cgroup_mode():
+        st, wall, _, _, _, _, cpu = run_limited_rusage(GRANDCHILD, 3)
+        assert st == "timeout" and cpu is not None and 0.6 * wall <= cpu <= wall + 0.5, (st, wall, cpu)
+        st, wall, _, _, _, _, cpu = run_limited_rusage([sys.executable, "-c", BUSY.format(s=30)], 1)
+        assert st == "timeout" and cpu is not None and 0.5 <= cpu <= 5, (st, cpu)
+    else:
+        st, _, _, _, _, _, cpu = run_limited_rusage(GRANDCHILD, 3)
+        assert st == "timeout" and cpu is None, (st, cpu)
+    print(f"  (cgroup CPU accounting: {'on' if cgroup_mode() else 'off'})")
+
+
+def test_cpu_secs_fallback_without_cgroup():
+    # with cgroup accounting off (as in a container whose /sys/fs/cgroup is read-only), a killed run
+    # reports None, and a run that ended by itself still reports wait4's figure
+    os.environ["RISCH_CPU_CGROUP"] = "0"
+    try:
+        st, _, _, _, _, _, cpu = run_limited_rusage(GRANDCHILD, 2)
+        assert st == "timeout" and cpu is None, (st, cpu)
+        st, wall, _, rc, _, _, cpu = run_limited_rusage(
+            ["sh", "-c", f"{sys.executable} -c '{BUSY.format(s=1.0)}'; true"], 60)
+        assert (st, rc) == ("ok", 0) and cpu is not None and 0.9 <= cpu <= wall + 0.5, (st, cpu)
+    finally:
+        del os.environ["RISCH_CPU_CGROUP"]
+
+
+def test_negative_control_wait4_on_kill():
+    # the old figure: wait4 on the parent of a killed busy grandchild gives about 0 s although the
+    # grandchild worked for 3 s; this is what the checks above must not report
+    import proclimit
+
+    p = proclimit._RusagePopen(GRANDCHILD, start_new_session=True)
+    time.sleep(3)
+    kill_session(p.pid)
+    p.wait()
+    cpu = p.rusage.ru_utime + p.rusage.ru_stime
+    assert cpu < 0.5, cpu
+
+
+def test_no_cgroup_left_behind():
+    # every run removes its child cgroup, killed or not
+    import proclimit
+
+    own = proclimit._own_cgroup()
+    if own is None or not cgroup_mode():
+        return
+    run_limited_rusage(GRANDCHILD, 1)
+    run_limited_rusage(["true"], 30)
+    left = [d for d in os.listdir(own) if d.startswith(f"proclimit-{os.getpid()}-")]
+    assert not left, left
 
 
 def test_poll_keeps_rusage():

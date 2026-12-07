@@ -29,6 +29,14 @@ measurements, and returns at once. `pop_no_lock()` reads `--no-lock` for scripts
 `RISCH_GATE_LOCK_PROBE=1` (scripts/test_gate_lock.py only): `gate_lock` prints its decision and
 exits 0 right after it, so the self-test checks each runner's decision without running a corpus.
 
+CPU time (`run_limited_rusage`'s 7th value; lead, 2026-12-07): where cgroup v2 is writable (the
+host: our own systemd scope), each run gets a child cgroup of this process's cgroup, and the value is
+that cgroup's `cpu.stat` usage, which counts every process of the run, killed or not. A child
+cgroup stays inside its parent, so every memory limit of the caller's scope still applies. Elsewhere
+(e.g. a container with /sys/fs/cgroup read-only) it is os.wait4's figure for a run that ended by
+itself, and None for a killed run: on a kill, `lake` dies before reaping `lean`, so wait4 would give
+`lake`'s own CPU, about 1 s, for a run that worked for minutes (ADR 0060 §11ay).
+
 `wait_for_memory(what)` (lead, 2026-11-18): the memory wait, the twin of
 scripts/ci_local/mem_wait.sh (same settings, same messages). `gate_lock` calls it once the lock is
 taken, and in correctness mode (`--no-lock`) after its message, so no long run starts into a
@@ -303,6 +311,84 @@ class _RusagePopen(subprocess.Popen):
         return self.returncode
 
 
+_cg_seq = 0
+_cg_ok = None   # None: not probed yet
+
+
+def _own_cgroup():
+    """This process's cgroup v2 directory, or None (not cgroup v2 only)."""
+    try:
+        with open("/proc/self/cgroup") as fh:
+            lines = fh.read().split("\n")
+    except OSError:
+        return None
+    for line in lines:
+        if line.startswith("0::"):
+            d = "/sys/fs/cgroup" + line[3:]
+            return d if os.path.isfile(os.path.join(d, "cpu.stat")) else None
+    return None
+
+
+def _cg_wrap(cg, cmd):
+    """cmd, moved into cgroup `cg` before it starts (exec: same pid, same session)."""
+    return ["sh", "-c", 'echo $$ > "$0/cgroup.procs" || exit 125; exec "$@"', cg, *cmd]
+
+
+def _cg_usage(cg):
+    try:
+        with open(os.path.join(cg, "cpu.stat")) as fh:
+            for line in fh:
+                if line.startswith("usage_usec "):
+                    return int(line.split()[1]) / 1e6
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def _cg_remove(cg, wait_secs=2.0):
+    deadline = time.monotonic() + wait_secs
+    while True:
+        try:
+            os.rmdir(cg)
+            return
+        except FileNotFoundError:
+            return
+        except OSError:
+            if time.monotonic() > deadline:
+                return  # an empty directory left behind; harmless
+            time.sleep(0.05)
+
+
+def _cg_new():
+    """A fresh child cgroup for one run, or None where cgroup accounting is unavailable. The first
+    call probes once: create a child, move a `true` into it; any failure turns accounting off."""
+    global _cg_seq, _cg_ok
+    if _cg_ok is False or os.environ.get("RISCH_CPU_CGROUP") == "0":
+        return None
+    own = _own_cgroup()
+    if own is None:
+        _cg_ok = False
+        return None
+    _cg_seq += 1
+    cg = os.path.join(own, f"proclimit-{os.getpid()}-{_cg_seq}")
+    try:
+        os.mkdir(cg)
+    except OSError:
+        _cg_ok = False
+        return None
+    if _cg_ok is None:
+        try:
+            ok = subprocess.run(_cg_wrap(cg, ["true"]), stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL).returncode == 0
+        except OSError:
+            ok = False
+        _cg_ok = ok
+        if not ok:
+            _cg_remove(cg)
+            return None
+    return cg
+
+
 def run_limited(cmd, secs, rss_mb=None, cwd=None, sys_mb=None, capture=True):
     """Run cmd. Returns (status, secs, peak_rss_mb, returncode, stdout, stderr);
     status is "ok", "timeout", "memory" or "system-memory". Raises
@@ -311,9 +397,14 @@ def run_limited(cmd, secs, rss_mb=None, cwd=None, sys_mb=None, capture=True):
 
 
 def run_limited_rusage(cmd, secs, rss_mb=None, cwd=None, sys_mb=None, capture=True):
-    """As run_limited, plus a 7th value: the CPU seconds (user + system) of cmd and the descendants
-    it waited for, from os.wait4 (None if unavailable). Recorded only; no limit uses it (lead,
-    2026-11-15: CPU-time limits step 1, measurement)."""
+    """As run_limited, plus a 7th value: the CPU seconds (user + system) of the run. With cgroup
+    accounting (module docstring), every process of the run, killed or not; otherwise os.wait4's
+    figure (cmd and the descendants it waited for) for a run that ended by itself, and None for a
+    killed one. Recorded only; no limit uses it (lead, 2026-11-15: CPU-time limits step 1,
+    measurement)."""
+    cg = _cg_new()
+    if cg is not None:
+        cmd = _cg_wrap(cg, cmd)
     p = _RusagePopen(cmd, cwd=cwd, stdout=subprocess.PIPE if capture else None,
                      stderr=subprocess.PIPE if capture else None, text=True,
                      start_new_session=True)
@@ -349,7 +440,13 @@ def run_limited_rusage(cmd, secs, rss_mb=None, cwd=None, sys_mb=None, capture=Tr
             p.wait()
     if survivors:
         raise SurvivorError(f"processes survived in session {sid}: {survivors}")
-    cpu = p.rusage.ru_utime + p.rusage.ru_stime if p.rusage is not None else None
+    if cg is not None:
+        cpu = _cg_usage(cg)
+        _cg_remove(cg)
+    elif status != "ok":
+        cpu = None  # wait4 lost the CPU of every process the killed `lake` had not reaped
+    else:
+        cpu = p.rusage.ru_utime + p.rusage.ru_stime if p.rusage is not None else None
     return (status, time.monotonic() - t0, peak, p.returncode, out or "", err or "", cpu)
 
 
