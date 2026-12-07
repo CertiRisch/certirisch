@@ -27,3 +27,5 @@ G5-D2 q    renamed a : K
 G5-D3 p    goodRed5K reads the service prime R in place of main's p
 F-D2 F     the name lookup matched G0F's unrelated degW (Risch/G0F/Defs.lean), not G5's degW (s, m), whose binders degWK keeps (m as D)
 C5-D1 K    main's enumProd names its search bound K : ℕ; the K text names it N (K is the field)
+K0-P-b hmax   the ℚ original GReal.v_bound_inf was generalized in place (ADR 0060 §11ag route R2) from checkCurveG to BasisFacts and 0 < n; the K text keeps hc : checkCurveG S inp c, which gives both (checkCurveG_max, checkCurveG_n_pos)
+K0-P-b hn     as above (0 < n from checkCurveG_n_pos)

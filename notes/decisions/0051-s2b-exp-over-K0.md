@@ -5305,7 +5305,7 @@ The draft is down to 23 `sorry`.
 
 A copy with two expectations flipped fails at exactly those two lines.
 
-**Known debt 38:** `hlog`'s simulation lemma, with the measurement and the estimate.
+**Known debt 39** (numbered 38 on the branch; renumbered at the merge with main, whose 38 is ADR 0060's `checkMaxAt`): `hlog`'s simulation lemma, with the measurement and the estimate.
 
 **The lead's sign-off of the timeout fix and the order, verbatim:**
 

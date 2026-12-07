@@ -228,16 +228,15 @@ lemma resPolyQ_rat_iff {J : AlgInput} (hd : J.den ≠ 0) :
 
 variable {inp : AlgInput} in
 /-- **`resPoly` decided (rational):** `G(α, β)/D′(α)` rational at every point over the roots of `D`. -/
-lemma resPoly_rat_iff {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) {T : PQ}
-    (hT : superF J.C = some T) :
+lemma resPoly_rat_iff_of {J : AlgInput} {T : PQ} (hT : superF J.C = some T) (hsq : Squarefree (tp T))
+    (hd1 : 1 ≤ T.natDegree) [Fact (Irreducible J.C.toPolyK)] (hd : J.den ≠ 0) :
     (factorQ (resPoly (upper J))).all (fun fe => fe.1.natDegree == 1) = true ↔
       ∀ α ∈ (mC (tp (hermOf J.C (gOf J)).r.d)).roots,
         ∀ β ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval α) : Ck[X]).roots),
           gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β /
             (mC (tp (hermOf J.C (gOf J)).r.d)).derivative.eval α ∈ Set.range (algebraMap ℚ Ck) := by
-  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
-  obtain ⟨T', hTT, hn2, -⟩ := infData_facts hS
-  have hh := checkHerm_hermOf J.C hS (gOf J) hd
+  have hn2 : 2 ≤ J.C.n := two_le_n_of_superF hT
+  have hh := checkHerm_hermOf_of hT hsq hd1 (gOf J) hd
   obtain ⟨-, hcop⟩ := herm_sound hh
   have hrd : tp (hermOf J.C (gOf J)).r.d ≠ 0 := by
     simp only [checkHerm, Bool.and_eq_true, bne_iff_ne, ne_eq] at hh
@@ -281,6 +280,22 @@ lemma resPoly_rat_iff {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0
 
 /-! ## The residues -/
 
+
+variable {inp : AlgInput} in
+/-- **`resPoly` decided (rational):** `G(α, β)/D′(α)` rational at every point over the roots of `D`. -/
+lemma resPoly_rat_iff {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) {T : PQ}
+    (hT : superF J.C = some T) :
+    (factorQ (resPoly (upper J))).all (fun fe => fe.1.natDegree == 1) = true ↔
+      ∀ α ∈ (mC (tp (hermOf J.C (gOf J)).r.d)).roots,
+        ∀ β ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval α) : Ck[X]).roots),
+          gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β /
+            (mC (tp (hermOf J.C (gOf J)).r.d)).derivative.eval α ∈ Set.range (algebraMap ℚ Ck) := by
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  obtain ⟨T₀, hT₀, hsq₀⟩ := squarefree_of_superM1 hS
+  obtain ⟨T₁, hT₁, -, hd₂, -⟩ := infData_facts hS
+  rw [hT₀] at hT₁; obtain rfl := Option.some.inj hT₁
+  rw [hT] at hT₀; obtain rfl := Option.some.inj hT₀
+  exact resPoly_rat_iff_of hT hsq₀ (by omega) hd
 lemma RationalResidues_red_iff {inp : AlgInput} (hS : superM1 inp.C = true) :
     RationalResidues (red inp) ↔ RationalResidues inp := by
   constructor
@@ -390,8 +405,10 @@ theorem res_rat_of_roots {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den �
 variable {inp : AlgInput} in
 /-- **(←) of M1-S13 on `J`:** rational residues at the places through every point give rational
 values at the roots (averaging over the `n` roots of `Yⁿ = T(α)`). -/
-theorem roots_of_res_rat {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
-    {T : PQ} (hT : superF J.C = some T) (R : AlgReal J Ck L)
+theorem roots_of_res_rat_of {J : AlgInput} {T₀ : PQ} (hT₀ : superF J.C = some T₀) (hsq₀ : Squarefree (tp T₀))
+    (hd₀ : 1 ≤ T₀.natDegree) [hF : Fact (Irreducible J.C.toPolyK)] (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
+    {T : PQ} (hT : superF J.C = some T) (R : AlgReal J Ck L) (hirr : Irreducible R.fK)
+    (hdegR : Module.finrank (IntermediateField.adjoin Ck {R.x}) L = J.C.n)
     (hres : ∀ p : DPlace Ck L, p.res R.gVal ∈ Set.range (algebraMap ℚ Ck)) :
     (∀ α ∈ (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).roots,
       (mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)).eval α /
@@ -401,16 +418,16 @@ theorem roots_of_res_rat {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den �
         gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β /
           (mC (tp (hermOf J.C (gOf J)).r.d)).derivative.eval α ∈ Set.range (algebraMap ℚ Ck)) := by
   classical
-  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
-  obtain ⟨T', hTT, hn2, -⟩ := infData_facts hS
+  haveI : Fact (Irreducible (gin J).C.toPolyK) := hF
+  have hn2 : 2 ≤ J.C.n := two_le_n_of_superF hT₀
   have hn : 0 < J.C.n := by omega
   obtain ⟨-, hsq, -, hD0, hdeg⟩ := Risch.decompose_spec (g0Fn J hd)
-  have hh := checkHerm_hermOf J.C hS (gOf J) hd
+  have hh := checkHerm_hermOf_of hT₀ hsq₀ hd₀ (gOf J) hd
   obtain ⟨-, hcop⟩ := herm_sound hh
   have hD0s : (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).Separable := separable_map_of_squarefree hsq
   have hDrs : (mC (tp (hermOf J.C (gOf J)).r.d)).Separable :=
     Polynomial.Separable.map (show (tp (hermOf J.C (gOf J)).r.d).Separable from hcop)
-  obtain ⟨-, hr0⟩ := up_decomp hS hd hlen R
+  obtain ⟨-, hr0⟩ := up_decomp_of hT₀ hsq₀ hd₀ hd hlen R hdegR
   set A0 := mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)
   set D0 := mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)
   set Dr := mC (tp (hermOf J.C (gOf J)).r.d)
@@ -423,7 +440,8 @@ theorem roots_of_res_rat {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den �
         (if Dr.eval α = 0 then G α β / Dr.derivative.eval α else 0) ∈ Q ∧
       (Dr.eval α = 0 → (c 0).eval α = 0) := by
     intro α β hβ
-    obtain ⟨p, D, hφ, hφy, -⟩ := exists_dplace hS R hT α β hβ
+    obtain ⟨p, D, hφ, hφy, -⟩ := exists_dplace_of R hirr hdegR hT (by rw [Option.some.inj (hT.symm.trans hT₀)]; exact hsq₀)
+      (by rw [Option.some.inj (hT.symm.trans hT₀)]; exact hd₀) α β hβ
     have hsx : p.φ R.x = D.s := by rw [← R.ψ_X, hφ, Hyp.expand_X]
     have hc0 : (p.φ R.x).coeff 0 = α := by
       have h1 := HahnSeries.coeff_eq_zero_of_lt_orderTop (x := D.s - HahnSeries.C α) (i := 0)
@@ -442,7 +460,7 @@ theorem roots_of_res_rat {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den �
     have he0 : (D.e : Ck) ≠ 0 := by have := D.he; exact_mod_cast (show D.e ≠ 0 by omega)
     refine ⟨?_, fun hroot => ?_⟩
     · have h := (mem_Q_iff _).2 (hres p)
-      rw [res_gVal_fin hS hd hlen hT R p hx D.he hse, hc0, hyc] at h
+      rw [res_gVal_fin_of hT₀ hsq₀ hd₀ hd hlen hT R hdegR p hx D.he hse, hc0, hyc] at h
       have h' : (D.e : Ck) * ((if D0.eval α = 0 then A0.eval α / D0.derivative.eval α else 0) +
           (if Dr.eval α = 0 then G α β / Dr.derivative.eval α else 0)) ∈ Q := by
         rw [mul_add]; convert h using 2 <;> split_ifs <;> ring
@@ -452,7 +470,7 @@ theorem roots_of_res_rat {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den �
       rwa [mul_div_cancel_left₀ _ he0] at this
     · have h := congrArg p.res hr0
       rw [map_div₀ R.ψ] at h
-      rw [DPlace.res_fin_rat hS R p hT hx D.he hse _ hDrs, hc0, if_pos hroot, ← neg_one_mul,
+      rw [DPlace.res_fin_rat_of R hdegR p hT hx D.he hse _ hDrs, hc0, if_pos hroot, ← neg_one_mul,
         show (-1 : L) = algebraMap Ck L (-1) by simp, DPlace.res_const_mul, DPlace.res_deriv, mul_zero] at h
       have hd' : Dr.derivative.eval α ≠ 0 := by
         have := hDrs.aeval_derivative_ne_zero (x := α) (by rw [coe_aeval_eq_eval]; exact hroot)
@@ -513,6 +531,25 @@ theorem roots_of_res_rat {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den �
   have h1 := (key α).1
   rw [if_pos hroot] at h1
   exact (mem_Q_iff _).1 h1
+
+variable {inp : AlgInput} in
+/-- **(←) of M1-S13 on `J`:** rational residues at the places through every point give rational
+values at the roots (averaging over the `n` roots of `Yⁿ = T(α)`). -/
+theorem roots_of_res_rat {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
+    {T : PQ} (hT : superF J.C = some T) (R : AlgReal J Ck L)
+    (hres : ∀ p : DPlace Ck L, p.res R.gVal ∈ Set.range (algebraMap ℚ Ck)) :
+    (∀ α ∈ (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).roots,
+      (mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)).eval α /
+        (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).derivative.eval α ∈ Set.range (algebraMap ℚ Ck)) ∧
+    (∀ α ∈ (mC (tp (hermOf J.C (gOf J)).r.d)).roots,
+      ∀ β ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval α) : Ck[X]).roots),
+        gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β /
+          (mC (tp (hermOf J.C (gOf J)).r.d)).derivative.eval α ∈ Set.range (algebraMap ℚ Ck)) := by
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  obtain ⟨T₀, hT₀, hsq₀⟩ := squarefree_of_superM1 hS
+  obtain ⟨T₁, hT₁, -, hd₂, -⟩ := infData_facts hS
+  rw [hT₀] at hT₁; obtain rfl := Option.some.inj hT₁
+  exact roots_of_res_rat_of hT₀ hsq₀ (by omega) hd hlen hT R (R.fK_irreducible hS) (R.deg hS) hres
 
 /-- **M1-S13 (`S₁`'s residue clause is decided).** -/
 theorem resRational_iff (inp : AlgInput) (hS : superM1 inp.C = true) (hd : inp.den ≠ 0) :

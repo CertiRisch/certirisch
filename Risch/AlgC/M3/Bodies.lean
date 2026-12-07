@@ -1,5 +1,6 @@
 import Risch.AlgC.M3.Holo
 import Risch.AlgC.M2.RB.Run2Total
+import Risch.AlgC.M3.CheckNF3Defs
 
 /-!
 # ADR 0060 stage S1b: K1's scope forms and the K1 bodies (review H-1)
@@ -81,8 +82,11 @@ def basePt3 (C : Curve) : Option (ℚ × ℚ) :=
           if nonWeier53 C.n T x₀ y₀ then some (x₀, y₀) else none
   | none => none
 
-/-- **M3-D21 (M1's `ordFuel` on K1):** `(n·(p^g + 1) + n)^g` with the genus `g = kumGenus`. -/
-def ordFuel3 (p n d : ℕ) : ℕ := (n * (p ^ kumGenus n d + 1) + n) ^ kumGenus n d
+/-- **M3-D21 v2 (§11u (A), signed off 2026-12-05). The order search's fuel on K1:** `(p·n + 1)^(g' + n) · (g' + n + 1)^n`
+(`g' = kumGenus n d`), the pigeonhole's bound on K1's model (effective rational divisors of degree `< g' + n`: M1's
+affine encoding and multiplicities at the `≤ n` points at infinity). A proof bound only: `Pic⁰(𝔽_p)` is finite and the
+search stops at the order. (v1, S1b: `(n·(p^{g'} + 1) + n)^{g'}`, which needs a rational point of degree 1.) -/
+def ordFuel3 (p n d : ℕ) : ℕ := (p * n + 1) ^ (kumGenus n d + n) * (kumGenus n d + n + 1) ^ n
 
 /-- **M3-D22 (M2-D3's `nonWeierA` on K1).** -/
 def nonWeierA3 (n : ℕ) (f : PQ) (x₀ : ℤ) : Bool :=
@@ -117,16 +121,17 @@ def primeOKRBA3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible 
     (gw : GoodW) (x₀ : ℤ) (p : ℕ) : Bool :=
   primeOKA3 n f gw x₀ p && Risch.GC.K.isDegOnePrime P 1 p
 
-/-- **M3-D25b (M2's `primeOKRBS`, `primeOKRBAS` on K1).** -/
+/-- **M3-D25b (M2's `primeOKRBS`, `primeOKRBAS` on K1; §11r: the direct check is `checkNF3`, which also covers
+the places at infinity, so it supplies `HintInfK`).** -/
 def primeOKRBS3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] {W : Type}
     (s : Risch.GC.K.WSuppK (NF P) W) (fK : Poly (NF P)) (n : ℕ) (f : PQ) (gw : GoodW) (x₀ y₀ : ℚ)
     (p : ℕ) : Bool :=
-  primeOKRB3 P n f gw x₀ y₀ p && checkNF (Risch.GC.K.nfAt P p) s fK
+  primeOKRB3 P n f gw x₀ y₀ p && checkNF3 (Risch.GC.K.nfAt P p) n s fK
 
 def primeOKRBAS3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] {W : Type}
     (s : Risch.GC.K.WSuppK (NF P) W) (fK : Poly (NF P)) (n : ℕ) (f : PQ) (gw : GoodW) (x₀ : ℤ)
     (p : ℕ) : Bool :=
-  primeOKRBA3 P n f gw x₀ p && checkNF (Risch.GC.K.nfAt P p) s fK
+  primeOKRBA3 P n f gw x₀ p && checkNF3 (Risch.GC.K.nfAt P p) n s fK
 
 /-- **M3-D26 (M1-D13's `checkPrinP` on K1):** its body with `checkSuppP` → `checkSuppP3` (the
 review's M-2: `checkPrinP`'s first conjunct carried `superM1`, so `prinOf` never answered off `S₂`). -/
@@ -146,10 +151,10 @@ def checkPrinP3 (C : Curve) (s : WSupp) (mD mE : Mults) (pc : PCert) : Bool :=
   (((s.inf.places.zip mD.inf).zip mE.inf).all fun wde =>
       ordInf C B δ wde.1.1 pc.u == some (wde.1.2 - wde.2))
 
-/-- **M3-D27 (M1-D13's `prinOf` on K1):** body owed with stage S5 (several multiplicities at
-infinity). **Stand-in:** milestone 1's body with `checkPrinP` → `checkPrinP3` (its `dinf` reads the
-first place at infinity only). -/
-def prinOf3 (C : Curve) (s : WSupp) (mD : Mults) : Option PCert :=
+/-- **M3-D27's S1b stand-in (superseded, kept for the guards).** Milestone 1's body with `checkPrinP` →
+`checkPrinP3`; its `dinf` reads the first place at infinity only. `Test/Adr60OrdCE.lean` refutes the pinned
+`prinOf_spec3` on it (§11m). S5a's `prinOf3` (`PrinOfInf3.lean`, M3-D27 v2) is the signed body. -/
+def prinOf3S1b (C : Curve) (s : WSupp) (mD : Mults) : Option PCert :=
   let n := C.n
   let m := ((superF C).getD 0).natDegree
   let ps := s.fins.map (·.π)

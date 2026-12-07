@@ -283,6 +283,22 @@ lemma lb_goodW_of_squarefree {f : Poly ℚ} (hsq : Squarefree (CPolynomial.toPol
 
 /-! ### The three results on the closed-form bases (`powB`, `mcPow`) -/
 
+/-- (ii) on the closed-form bases, from (c0)–(c1) (generalized in place, ADR 0060 S3). -/
+theorem lb_exists_place_bc_powB_of (S₀ : IrrCertSystem ℚ W₀) (S : IrrCertSystem K W) (C : Curve)
+    [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)]
+    (hC01 : M1.checkC01 C (powB C.n) (M1.mcPow C) = true)
+    (π : PQ) (w : Risch.GC.K.PlaceWK ℚ W₀) (hw : Risch.GC.K.checkPlaceK S₀ C (powB C.n) π w = true)
+    (P : HeightOneSpectrum (OC C)) (hP : Risch.GC.K.PlaceIs C w P.asIdeal)
+    (μk πj : Poly K) (hμk : μk.leadingCoeff = 1) (hμkirr : Irreducible (CPolynomial.toPoly μk))
+    (hdvd : CPolynomial.toPoly μk ∣ CPolynomial.toPoly (mapP w.μ))
+    (hπj : πj.leadingCoeff = 1) (hπjirr : Irreducible (CPolynomial.toPoly πj))
+    (hroot : nred μk (sevalQ μk 1 πj [mapP w.α]).head! = 0) :
+    ∃ Q : HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K)),
+      Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w μk πj) Q.asIdeal ∧
+      LiesOver C K (.inl Q) (.inl P) 1 :=
+  lb_exists_place_bc S₀ S C (powB C.n) (M1.mcPow C) (cb_basisFacts_powB_of K C hC01) π w hw P hP μk πj
+    hμk hμkirr hdvd hπj hπjirr hroot
+
 /-- **(ii) on the closed-form bases.** -/
 theorem lb_exists_place_bc_powB (S₀ : IrrCertSystem ℚ W₀) (S : IrrCertSystem K W) (C : Curve)
     [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)]
@@ -296,8 +312,32 @@ theorem lb_exists_place_bc_powB (S₀ : IrrCertSystem ℚ W₀) (S : IrrCertSyst
     ∃ Q : HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K)),
       Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w μk πj) Q.asIdeal ∧
       LiesOver C K (.inl Q) (.inl P) 1 :=
-  lb_exists_place_bc S₀ S C (powB C.n) (M1.mcPow C) (cb_basisFacts_powB K C h) π w hw P hP μk πj
-    hμk hμkirr hdvd hπj hπjirr hroot
+  lb_exists_place_bc_powB_of S₀ S C (M1.checkC01_mcPow C h) π w hw P hP μk πj hμk hμkirr hdvd hπj hπjirr hroot
+
+/-- `lb_place_complete_powB` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem lb_place_complete_powB_of (hK : Algebra.IsAlgebraic ℚ K)
+    (S₀ : IrrCertSystem ℚ W₀) (S : IrrCertSystem K W) (C : Curve)
+    [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)]
+    (hC01 : M1.checkC01 C (powB C.n) (M1.mcPow C) = true) {f : Poly ℚ} (hf : Risch.G5.superF C = some f)
+    (hsq : Squarefree (CPolynomial.toPoly f))
+    (π : PQ) (w : Risch.GC.K.PlaceWK ℚ W₀) (hw : Risch.GC.K.checkPlaceK S₀ C (powB C.n) π w = true)
+    (P : HeightOneSpectrum (OC C)) (hP : Risch.GC.K.PlaceIs C w P.asIdeal)
+    (μs : List (Poly K)) (hprod : CPolynomial.toPoly (mapP w.μ) = (μs.map CPolynomial.toPoly).prod)
+    (πj : Poly K → Poly K)
+    (hμk : ∀ μk ∈ μs, μk.leadingCoeff = 1) (hμkirr : ∀ μk ∈ μs, Irreducible (CPolynomial.toPoly μk))
+    (hπj : ∀ μk ∈ μs, (πj μk).leadingCoeff = 1)
+    (hπjirr : ∀ μk ∈ μs, Irreducible (CPolynomial.toPoly (πj μk)))
+    (hroot : ∀ μk ∈ μs, nred μk (sevalQ μk 1 (πj μk) [mapP w.α]).head! = 0)
+    (Q : Poly K → HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K)))
+    (hQ : ∀ μk ∈ μs,
+      Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w μk (πj μk)) (Q μk).asIdeal)
+    (Q' : HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K))) {e : ℕ}
+    (hlo : LiesOver C K (.inl Q') (.inl P) e) :
+    ∃ μk ∈ μs, Q' = Q μk := by
+  obtain ⟨gw, hgw⟩ := lb_goodW_of_squarefree hsq
+  exact lb_place_complete hK S₀ S C hf gw hgw (powB C.n) (M1.mcPow C)
+    (Risch.K0.Wrap.basisFacts_toK (M1.checkC01_basis hC01))
+    (cb_basisFacts_powB_of K C hC01) π w hw P hP μs hprod πj hμk hμkirr hπj hπjirr hroot Q hQ Q' hlo
 
 /-- **(iii) on the closed-form bases.** -/
 theorem lb_place_complete_powB (hK : Algebra.IsAlgebraic ℚ K)
@@ -321,10 +361,32 @@ theorem lb_place_complete_powB (hK : Algebra.IsAlgebraic ℚ K)
   obtain ⟨f0, hf0, hsq⟩ := M1.squarefree_of_superM1 h
   have hff : f0 = f := Option.some.inj (hf0.symm.trans hf)
   subst hff
+  exact lb_place_complete_powB_of hK S₀ S C (M1.checkC01_mcPow C h) hf hsq π w hw P hP μs hprod πj hμk hμkirr hπj hπjirr hroot Q hQ Q' hlo
+
+/-- `lb_place_distinct_powB` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem lb_place_distinct_powB_of (hK : Algebra.IsAlgebraic ℚ K)
+    (S₀ : IrrCertSystem ℚ W₀) (S : IrrCertSystem K W) (C : Curve)
+    [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)]
+    (hC01 : M1.checkC01 C (powB C.n) (M1.mcPow C) = true) {f : Poly ℚ} (hf : Risch.G5.superF C = some f)
+    (hsq : Squarefree (CPolynomial.toPoly f))
+    (π : PQ) (w : Risch.GC.K.PlaceWK ℚ W₀) (hw : Risch.GC.K.checkPlaceK S₀ C (powB C.n) π w = true)
+    (P : HeightOneSpectrum (OC C)) (hP : Risch.GC.K.PlaceIs C w P.asIdeal)
+    (μs : List (Poly K)) (hprod : CPolynomial.toPoly (mapP w.μ) = (μs.map CPolynomial.toPoly).prod)
+    (hcop : ∀ a ∈ μs, ∀ b ∈ μs, a ≠ b → IsCoprime (CPolynomial.toPoly a) (CPolynomial.toPoly b))
+    (πj : Poly K → Poly K)
+    (hμk : ∀ μk ∈ μs, μk.leadingCoeff = 1) (hμkirr : ∀ μk ∈ μs, Irreducible (CPolynomial.toPoly μk))
+    (hπj : ∀ μk ∈ μs, (πj μk).leadingCoeff = 1)
+    (hπjirr : ∀ μk ∈ μs, Irreducible (CPolynomial.toPoly (πj μk)))
+    (hroot : ∀ μk ∈ μs, nred μk (sevalQ μk 1 (πj μk) [mapP w.α]).head! = 0)
+    (Q : Poly K → HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K)))
+    (hQ : ∀ μk ∈ μs,
+      Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w μk (πj μk)) (Q μk).asIdeal)
+    {μk μk' : Poly K} (hm : μk ∈ μs) (hm' : μk' ∈ μs) (hne : μk ≠ μk') :
+    Q μk ≠ Q μk' := by
   obtain ⟨gw, hgw⟩ := lb_goodW_of_squarefree hsq
-  exact lb_place_complete hK S₀ S C hf gw hgw (powB C.n) (M1.mcPow C)
-    (Risch.K0.Wrap.basisFacts_toK (M1.checkC01_basis (M1.checkC01_mcPow C h)))
-    (cb_basisFacts_powB K C h) π w hw P hP μs hprod πj hμk hμkirr hπj hπjirr hroot Q hQ Q' hlo
+  exact lb_place_distinct hK S₀ S C hf gw hgw (powB C.n) (M1.mcPow C)
+    (Risch.K0.Wrap.basisFacts_toK (M1.checkC01_basis hC01))
+    (cb_basisFacts_powB_of K C hC01) π w hw P hP μs hprod hcop πj hμk hμkirr hπj hπjirr hroot Q hQ hm hm' hne
 
 /-- **Distinct factors give distinct places, on the closed-form bases.** -/
 theorem lb_place_distinct_powB (hK : Algebra.IsAlgebraic ℚ K)
@@ -348,10 +410,7 @@ theorem lb_place_distinct_powB (hK : Algebra.IsAlgebraic ℚ K)
   obtain ⟨f0, hf0, hsq⟩ := M1.squarefree_of_superM1 h
   have hff : f0 = f := Option.some.inj (hf0.symm.trans hf)
   subst hff
-  obtain ⟨gw, hgw⟩ := lb_goodW_of_squarefree hsq
-  exact lb_place_distinct hK S₀ S C hf gw hgw (powB C.n) (M1.mcPow C)
-    (Risch.K0.Wrap.basisFacts_toK (M1.checkC01_basis (M1.checkC01_mcPow C h)))
-    (cb_basisFacts_powB K C h) π w hw P hP μs hprod hcop πj hμk hμkirr hπj hπjirr hroot Q hQ hm hm' hne
+  exact lb_place_distinct_powB_of hK S₀ S C (M1.checkC01_mcPow C h) hf hsq π w hw P hP μs hprod hcop πj hμk hμkirr hπj hπjirr hroot Q hQ hm hm' hne
 
 end Pts
 

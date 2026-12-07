@@ -149,11 +149,10 @@ lemma inR_of_integral (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [Algebra.smul_def, IsScalarTower.algebraMap_apply ℚ[X] (RatFunc ℚ) (FF C)]
 
-/-- **M1-S4 (P2, finite places).** On G5's curves the power basis spans the integral closure of
-`ℚ[x]` (Trager's Proposition, p. 30, with squarefree `T`: `dᵢ = 1`; from G5's `inR_of_regular`). -/
-theorem powB_span (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true) :
+/-- `powB_span` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem powB_span_of (C : Curve) [Fact (Irreducible C.toPolyK)] {f : PQ} (hf : superF C = some f)
+    (hsq : Squarefree (CPolynomial.toPoly f)) :
     (powB C.n).span C = (integralClosure (Polynomial ℚ) (FF C)).toSubmodule := by
-  obtain ⟨f, hf, hsq⟩ := squarefree_of_superM1 h
   apply le_antisymm
   · rw [OrderBasis.span, Submodule.span_le]
     rintro _ ⟨j, rfl⟩
@@ -166,6 +165,12 @@ theorem powB_span (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = tr
     rw [← IsScalarTower.algebraMap_apply, ← Algebra.smul_def, ← powB_elem]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
 
+/-- **M1-S4 (P2, finite places).** On G5's curves the power basis spans the integral closure of
+`ℚ[x]` (Trager's Proposition, p. 30, with squarefree `T`: `dᵢ = 1`; from G5's `inR_of_regular`). -/
+theorem powB_span (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true) :
+    (powB C.n).span C = (integralClosure (Polynomial ℚ) (FF C)).toSubmodule := by
+  obtain ⟨f, hf, hsq⟩ := squarefree_of_superM1 h
+  exact powB_span_of C hf hsq
 
 /- M1-S4b (`biInf_max`) left M1⁰ by ADR 0054 amendment A (lead, 2026-11-22): M1-S16/S17 do not
 need it; it moves to the first milestone-1 stage that consumes it. -/
@@ -281,11 +286,9 @@ lemma toPoly_pshift_zero (U : PQ) : tp (pshift U 0) = tp U := by
 
 end C01
 
-/-- **M1-S4c (the structure constants pass (c0) and (c1)).** -/
-theorem checkC01_mcPow (C : Curve) (h : superM1 C = true) :
+/-- **M1-S4c, from its inputs** (ADR 0060 S3: generalized in place; `superM1` gave only these). -/
+theorem checkC01_mcPow_of {C : Curve} {T : PQ} (hT : superF C = some T) [Fact (Irreducible C.toPolyK)] :
     checkC01 C (powB C.n) (mcPow C) = true := by
-  obtain ⟨T, hT, -⟩ := squarefree_of_superM1 h
-  haveI : Fact (Irreducible C.toPolyK) := ⟨irreducible_of_checkEis' C _ (checkEis_eisOf C h)⟩
   have hV : C.Valid = true := by
     have hT' := hT
     unfold superF at hT'
@@ -354,6 +357,13 @@ theorem checkC01_mcPow (C : Curve) (h : superM1 C = true) :
       rw [← pow_add, show i + j = C.n + (i + j - C.n) by omega, pow_add, Nat.add_sub_cancel_left]
 
 
+
+/-- **M1-S4c (the structure constants pass (c0) and (c1)).** -/
+theorem checkC01_mcPow (C : Curve) (h : superM1 C = true) :
+    checkC01 C (powB C.n) (mcPow C) = true := by
+  obtain ⟨T, hT, -⟩ := squarefree_of_superM1 h
+  haveI : Fact (Irreducible C.toPolyK) := ⟨irreducible_of_checkEis' C _ (checkEis_eisOf C h)⟩
+  exact checkC01_mcPow_of hT
 lemma recip_zero (k : ℕ) : recip (0 : PQ) k = 0 := by
   apply CPolynomial.toPoly_injective
   rw [toPoly_recip, CPolynomial.toPoly_zero]
@@ -427,10 +437,11 @@ lemma lget_uvec (n t k : ℕ) (c : PQ) : lget (uvec n t c) k = if k = t ∧ k < 
   · simp [uvec, lget, List.getD_eq_getElem?_getD, hk]
   · simp [uvec, lget, List.getD_eq_getElem?_getD, hk]
 
-theorem checkC01_mcInf (C : Curve) (h : superM1 C = true) :
+/-- **M1-S4c at infinity, from its two inputs** (ADR 0060 S2: generalized in place; `superM1` gave only
+these): on `yⁿ = T` with `C.toPolyK` irreducible, `mcInf` passes (c0)–(c1) on `biInf`, for every
+`gcd(n, deg T)`. -/
+theorem checkC01_mcInf_of {C : Curve} {T : PQ} (hT : superF C = some T) [Fact (Irreducible C.toPolyK)] :
     checkC01 C.atInf (biInf C) (mcInf C) = true := by
-  obtain ⟨T, hT, -⟩ := squarefree_of_superM1 h
-  haveI : Fact (Irreducible C.toPolyK) := ⟨irreducible_of_checkEis' C _ (checkEis_eisOf C h)⟩
   have hTi := superF_atInf hT
   obtain ⟨hV, -, -⟩ := superF_valid hTi
   have hv : C.atInf.low.length = C.atInf.n := by
@@ -569,6 +580,13 @@ theorem checkC01_mcInf (C : Curve) (h : superM1 C = true) :
       rw [h1']
       ring
 
+
+
+theorem checkC01_mcInf (C : Curve) (h : superM1 C = true) :
+    checkC01 C.atInf (biInf C) (mcInf C) = true := by
+  obtain ⟨T, hT, -⟩ := squarefree_of_superM1 h
+  haveI : Fact (Irreducible C.toPolyK) := ⟨irreducible_of_checkEis' C _ (checkEis_eisOf C h)⟩
+  exact checkC01_mcInf_of hT
 
 /-- **M1-D18a. The support check on the closed-form bases** (`checkSupp` with `checkMax` /
 `checkMaxAt` replaced by `superM1` and (c0)–(c1) on the computed constants). -/

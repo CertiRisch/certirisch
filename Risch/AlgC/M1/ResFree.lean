@@ -177,6 +177,15 @@ lemma superM1_data {C : Risch.GC.Curve} (h : superM1 C = true) :
   have : T.natDegree = 2 := by omega
   rw [this] at hgcd; norm_num at hgcd
 
+/-- `superM1`'s inputs to the residue chain's `_of` lemmas (ADR 0060 S3). -/
+lemma superM1_in {C : Risch.GC.Curve} (h : superM1 C = true) :
+    ∃ T s t : Risch.GC.PQ, Risch.G5.superF C = some T ∧ Squarefree (CPolynomial.toPoly T) ∧
+      1 ≤ T.natDegree ∧ s * T + t * CPolynomial.derivative T = 1 := by
+  obtain ⟨T, s, t, hT, hbez, -, hd2, -⟩ := superM1_data h
+  obtain ⟨T', hT', hsq⟩ := squarefree_of_superM1 h
+  obtain rfl : T' = T := Option.some.inj (hT'.symm.trans hT)
+  exact ⟨T', s, t, hT, hsq, by omega, hbez⟩
+
 /-- **M1-S8 (the residue-free decision, semantic).** -/
 theorem elementary_iff_of_residueFree {inp : AlgInput} (hS : superM1 inp.C = true)
     (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]

@@ -53,7 +53,9 @@ def C3 : Curve := sup 3 T3
 #guard (primeOfB (sup 2 (q [1, 1, 0, 0, 1])) (q [1, 1, 0, 0, 1]) (gwOf (q [1, 1, 0, 0, 1])) 0 1 0 200).isSome
 /-! v2: `checkPrinP3`'s scope conjunct is K1's (`prinOf` never answered off S₂: `checkSuppP`'s `superM1`) -/
 #guard (checkSuppP3 (sup 2 (q [1, 0, 0, 0, 1])) ⟨[], fibreInfOf (sup 2 (q [1, 0, 0, 0, 1]))⟩) == false  -- stand-in fibre: one place (S2's job)
-#guard ordFuel3 5 3 3 == (3 * (5 ^ 1 + 1) + 3) ^ 1 && ordFuel 5 3 3 == (3 * (5 ^ 2 + 1) + 3) ^ 2
+-- M3-D21 v2 (§11u (A)): `ordFuel3 5 3 3 = (5·3 + 1)^(1 + 3) · (1 + 3 + 1)^3` (`kumGenus 3 3 = 1`); M1's `ordFuel` unchanged
+#guard ordFuel3 5 3 3 == (5 * 3 + 1) ^ (1 + 3) * (1 + 3 + 1) ^ 3 && ordFuel3 5 3 3 == 8192000 &&
+  ordFuel 5 3 3 == (3 * (5 ^ 2 + 1) + 3) ^ 2
 /-! v2 (mutants M33, M34, M36): a Weierstrass point the `supGenus` determinant misses. On y⁴ = x⁴ + x³ + 1
 (gcd 4: kumGenus 3, supGenus 4) the canonical model is the plane quartic itself, and (0, 1) is a flex
 (y = 1 + x³/4 + …: the tangent y = 1 meets it to order 3), so a Weierstrass point. The 3 × 3 determinant is 0

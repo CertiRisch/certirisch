@@ -88,16 +88,17 @@ lemma DPlace.cases (R : AlgReal inp Ck L) (p : DPlace Ck L) :
     rw [← HahnSeries.order_eq_orderTop_of_ne_zero hf0] at h1; exact_mod_cast h1
   · right; exact ⟨-s.order, by omega, by rw [hso, neg_neg]⟩
 
-/-- At a finite place, `y` is regular and `y(0)ⁿ = T(α)`. -/
-lemma DPlace.y_reg (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPlace Ck L) {T : PQ}
+/-- At a finite place, `y` is regular and `y(0)ⁿ = T(α)` (ADR 0060 S3: from `[L : Ck⟮x⟯] = n` and the
+irreducibility, generalized in place). -/
+lemma DPlace.y_reg_of (R : AlgReal inp Ck L)
+    (hdeg : Module.finrank (IntermediateField.adjoin Ck {R.x}) L = inp.C.n)
+    [Fact (Irreducible (gin inp).C.toPolyK)] (p : DPlace Ck L) {T : PQ}
     (hT : superF inp.C = some T) (hx : (0 : WithTop ℤ) ≤ (p.φ R.x).orderTop) :
     (0 : WithTop ℤ) ≤ (p.φ R.y).orderTop ∧
       (p.φ R.y).coeff 0 ^ inp.C.n = (tCk (Ck := Ck) T).eval ((p.φ R.x).coeff 0) := by
   classical
-  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
-  set G := R.toG hS
-  obtain ⟨T', hTT, hn2, hd2, -⟩ := infData_facts hS
-  have hTe : T' = T := Option.some.inj (hTT.symm.trans hT)
+  set G := R.toGd hdeg
+  have hn2 : 2 ≤ inp.C.n := two_le_n_of_superF hT
   have hT' : superF (gin inp).C = some T := hT
   have hyn : (p.φ R.y) ^ inp.C.n = aeval (p.φ R.x) (tCk (Ck := Ck) T) := by
     rw [← map_pow, show R.y ^ inp.C.n = G.y ^ (gin inp).C.n from rfl, G.y_pow hT', G.ψ_algebraMap,
@@ -119,8 +120,18 @@ lemma DPlace.y_reg (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPlac
   refine ⟨hY0, ?_⟩
   rw [← (coeff_zero_pow hY0 inp.C.n).2, hyn, hAc]
 
+/-- At a finite place, `y` is regular and `y(0)ⁿ = T(α)`. -/
+lemma DPlace.y_reg (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPlace Ck L) {T : PQ}
+    (hT : superF inp.C = some T) (hx : (0 : WithTop ℤ) ≤ (p.φ R.x).orderTop) :
+    (0 : WithTop ℤ) ≤ (p.φ R.y).orderTop ∧
+      (p.φ R.y).coeff 0 ^ inp.C.n = (tCk (Ck := Ck) T).eval ((p.φ R.x).coeff 0) := by
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  exact DPlace.y_reg_of R (R.deg hS) p hT hx
+
 /-- **The residue of `(Σ cₖ(x) yᵏ)/D(x)` at a finite place.** -/
-lemma DPlace.res_fin (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPlace Ck L) {T : PQ}
+lemma DPlace.res_fin_of (R : AlgReal inp Ck L)
+    (hdeg : Module.finrank (IntermediateField.adjoin Ck {R.x}) L = inp.C.n)
+    [Fact (Irreducible (gin inp).C.toPolyK)] (p : DPlace Ck L) {T : PQ}
     (hT : superF inp.C = some T) (hx : (0 : WithTop ℤ) ≤ (p.φ R.x).orderTop) {e : ℤ} (he : 1 ≤ e)
     (hse : (p.φ R.x - Cc ((p.φ R.x).coeff 0)).orderTop = (e : WithTop ℤ)) (m : ℕ) (c : ℕ → Ck[X])
     {D : Ck[X]} (hD : D.Separable) [DecidableEq Ck] :
@@ -129,7 +140,7 @@ lemma DPlace.res_fin (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPl
         (e : Ck) * (∑ k ∈ Finset.range m, (c k).eval ((p.φ R.x).coeff 0) * (p.φ R.y).coeff 0 ^ k) /
           D.derivative.eval ((p.φ R.x).coeff 0)
       else 0 := by
-  obtain ⟨hY0, -⟩ := DPlace.y_reg hS R p hT hx
+  obtain ⟨hY0, -⟩ := DPlace.y_reg_of R hdeg p hT hx
   have hnear := one_le_orderTop_sub_C hx
   have hφψ : ∀ q : Ck[X], p.φ (R.ψ (ι q)) = aeval (p.φ R.x) q := fun q => by
     rw [R.ψ_algebraMap, DPlace.φ_aeval]
@@ -148,6 +159,19 @@ lemma DPlace.res_fin (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPl
   rw [DPlace.res, map_div₀, map_sum, DPlace.w_eq R p]
   simp only [map_mul, map_pow, hφψ]
   exact res_FD he hse hF.1 hD ▸ (by rw [hF.2])
+
+/-- **The residue of `(Σ cₖ(x) yᵏ)/D(x)` at a finite place.** -/
+lemma DPlace.res_fin (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPlace Ck L) {T : PQ}
+    (hT : superF inp.C = some T) (hx : (0 : WithTop ℤ) ≤ (p.φ R.x).orderTop) {e : ℤ} (he : 1 ≤ e)
+    (hse : (p.φ R.x - Cc ((p.φ R.x).coeff 0)).orderTop = (e : WithTop ℤ)) (m : ℕ) (c : ℕ → Ck[X])
+    {D : Ck[X]} (hD : D.Separable) [DecidableEq Ck] :
+    p.res ((∑ k ∈ Finset.range m, R.ψ (ι (c k)) * R.y ^ k) / R.ψ (ι D)) =
+      if D.eval ((p.φ R.x).coeff 0) = 0 then
+        (e : Ck) * (∑ k ∈ Finset.range m, (c k).eval ((p.φ R.x).coeff 0) * (p.φ R.y).coeff 0 ^ k) /
+          D.derivative.eval ((p.φ R.x).coeff 0)
+      else 0 := by
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  exact DPlace.res_fin_of R (R.deg hS) p hT hx he hse m c hD
 
 end DP
 

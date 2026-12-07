@@ -46,24 +46,36 @@ lemma val_eq_of_bridge {x : WithZero (Multiplicative ℤ)} {o : WithTop ℤ} (d 
   rw [WithZero.exp_le_exp] at h1 h2
   omega
 
+/-- `val_piPow_listed` from the facts it reads (generalized in place, ADR 0060 S3). -/
+lemma val_piPow_listed_of {C : Curve} [Fact (Irreducible C.toPolyK)] (hn2 : 2 ≤ C.n) (hfin : BasisFacts C (powB C.n) (mcPow C))
+    (s : WSupp) (hfibs : ∀ fw ∈ s.fins, checkFibre C (powB C.n) fw = true)
+    (hdist : ∀ i j, i < s.fins.length → j < s.fins.length → i ≠ j → (s.fins[i]?.map (·.π)).getD 0 ≠
+      (s.fins[j]?.map (·.π)).getD 0)
+    (k : ℕ) (hk : k < s.fins.length) (i : ℕ) (hi : i < s.fins[k].places.length)
+    (aexp : List ℕ) (hlen : aexp.length = s.fins.length) (v : HeightOneSpectrum (OC C))
+    (hv : PlaceIs C (s.fins[k].places[i]) v.asIdeal) :
+    Place.val C (.inl v) (algebraMap (Polynomial ℚ) (FF C) (tp (piPow (s.fins.map (·.π)) aexp))) =
+      WithZero.exp (-(((s.fins[k].places[i]).e * aexp.getD k 0 : ℕ) : ℤ)) := by
+  have hfw := hfibs _ (List.getElem_mem hk)
+  have hw := (checkFibre_spec hfw).1 _ (List.getElem_mem hi)
+  have pcw := placeCheck_of hw
+  have : Fact (Irreducible (tp (s.fins[k].places[i]).μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pcw.μIrr⟩
+  obtain ⟨v0, ε, hε, -, huniq, hbr⟩ := val_bridge_of C (powB C.n) (mcPow C) hfin s.fins[k] hfw ⟨i, hi⟩
+  have hvv : v = v0 := (huniq v).1 hv
+  subst hvv
+  have hεw : IsExpansion C (s.fins[k].places[i]) (RingEquiv.refl _) ε := hε
+  have hδo := order_rhoW_piPow s.fins aexp hlen k hk pcw (pi_coprime_of_facts hn2 s hfibs hdist k hk)
+  refine val_eq_of_bridge _ ?_ (hbr _)
+  rw [eps_algebraMap hεw, orderTop_ofPS hδo]
+
 /-- **`δ`'s valuation at a listed place.** -/
 lemma val_piPow_listed {C : Curve} [Fact (Irreducible C.toPolyK)] (hS : superM1 C = true) (s : WSupp)
     (hs : checkSuppP C s = true) (k : ℕ) (hk : k < s.fins.length) (i : ℕ) (hi : i < s.fins[k].places.length)
     (aexp : List ℕ) (hlen : aexp.length = s.fins.length) (v : HeightOneSpectrum (OC C))
     (hv : PlaceIs C (s.fins[k].places[i]) v.asIdeal) :
     Place.val C (.inl v) (algebraMap (Polynomial ℚ) (FF C) (tp (piPow (s.fins.map (·.π)) aexp))) =
-      WithZero.exp (-(((s.fins[k].places[i]).e * aexp.getD k 0 : ℕ) : ℤ)) := by
-  have hF := checkSuppP_facts hs
-  have hfw := hF.fibs _ (List.getElem_mem hk)
-  have hw := (checkFibre_spec hfw).1 _ (List.getElem_mem hi)
-  have pcw := placeCheck_of hw
-  have : Fact (Irreducible (tp (s.fins[k].places[i]).μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pcw.μIrr⟩
-  obtain ⟨v0, ε, hε, -, huniq, hbr⟩ := val_bridge_of C (powB C.n) (mcPow C) hF.fin s.fins[k] hfw ⟨i, hi⟩
-  have hvv : v = v0 := (huniq v).1 hv
-  subst hvv
-  have hεw : IsExpansion C (s.fins[k].places[i]) (RingEquiv.refl _) ε := hε
-  have hδo := order_rhoW_piPow s.fins aexp hlen k hk pcw (pi_coprime_of_checkSuppP C hS s hs k hk)
-  refine val_eq_of_bridge _ ?_ (hbr _)
-  rw [eps_algebraMap hεw, orderTop_ofPS hδo]
+      WithZero.exp (-(((s.fins[k].places[i]).e * aexp.getD k 0 : ℕ) : ℤ)) :=
+  val_piPow_listed_of (infData_facts hS).choose_spec.2.1 (checkSuppP_facts hs).fin s (checkSuppP_facts hs).fibs (checkSuppP_facts hs).dist
+    k hk i hi aexp hlen v hv
 
 end Risch.AlgC.M1

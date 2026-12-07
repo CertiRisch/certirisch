@@ -211,18 +211,29 @@ lemma listed_data {S : IrrCertSystem K W} {C : Curve K} [Fact (Irreducible C.toP
   have hc := (Risch.GC.K.checkFibre_spec (hs.fibs fw hfw)).1 w hw
   exact ⟨Risch.GC.K.placeCheck_of hc, Risch.G5.K.placeIs_of_check C B mc hs.fin hc⟩
 
+/-- `precPK`'s finite conjunct alone (a proof helper: what `condAllK`'s lemmas read; `precPK3` has the same one). -/
+def precPKFin {K : Type} [Field K] [DecidableEq K] {W : Type} (s : Risch.GC.K.WSuppK K W) (mD : Mults) : Bool :=
+  (s.fins.zip mD.fin).all fun fd =>
+    (fd.1.places.zip fd.2).all fun wd =>
+      decide (((clearExpK fd.1 fd.2 * wd.1.e : ℕ) : ℤ) + wd.2 < (wd.1.ys.length : ℤ) ∧
+        clearExpK fd.1 fd.2 * wd.1.e + wd.1.e ≤ wd.1.ys.length)
+
+lemma precPKFin_of {C : Curve K} {s : Risch.GC.K.WSuppK K W} {mD : Mults} (hp : precPK C s mD = true) :
+    precPKFin s mD = true := by
+  simp only [precPK, Bool.and_eq_true] at hp; exact hp.1
+
 /-- **`condAllK` is linear** under `precPK`, on any `SuppFacts` support. -/
 lemma linL_condAllK {S : IrrCertSystem K W} {C : Curve K} [Fact (Irreducible C.toPolyK)]
     {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K} {mci : MaxCert K}
     {s : Risch.GC.K.WSuppK K W} (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
     (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowK C)) (mD : Mults)
-    (hp : precPK C s mD = true) (us : List (ℕ × ℕ)) : LinLK C.n us (condAllK C s mD) := by
-  simp only [precPK, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hp
+    (hp : precPKFin s mD = true) (us : List (ℕ × ℕ)) : LinLK C.n us (condAllK C s mD) := by
+  simp only [precPKFin, List.all_eq_true, decide_eq_true_eq] at hp
   refine LinLK.flatMap _ _ fun fd hfd => LinLK.flatMap _ _ fun wd hwd => ⟨fun u u' => by
     rw [length_condVecK, length_condVecK], fun v r => ?_⟩
   obtain ⟨pc, Q, ε, hε, -⟩ := listed_data hs (List.of_mem_zip hfd).1 (List.of_mem_zip hwd).1
   have : Fact (Irreducible (tp wd.1.μ)) := ⟨S.sound _ _ pc.μIrr⟩
-  obtain ⟨h1, -⟩ := hp.1 fd hfd wd hwd
+  obtain ⟨h1, -⟩ := hp fd hfd wd hwd
   exact condVecK_combUK hmax wd.1 (Risch.GC.K.monic_of_lc pc.μlc) hε _ (by omega) us v r
 
 end Risch.AlgC.M2

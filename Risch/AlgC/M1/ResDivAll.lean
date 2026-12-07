@@ -76,14 +76,14 @@ lemma factor_root {D : PQ} (hD : D ≠ 0) {α : Ck} (hα : ((tp D).map (algebraM
   · obtain ⟨y, hy, hy0⟩ := List.mem_map.1 ((List.prod_eq_zero_iff).1 h)
     exact ⟨y, hy, pow_eq_zero_iff'.1 hy0 |>.1⟩
 
-/-- A prime containing a factor `π` is listed in `fibreOf F C π` (fibre completeness). -/
-lemma listed_of_pi_mem (F : FactorDeliverable) {C : Curve} [Fact (Irreducible C.toPolyK)]
-    (hS : superM1 C = true) (π : PQ) (hπm : π.leadingCoeff = 1) (hπirr : Irreducible (tp π))
+/-- `listed_of_pi_mem` from its inputs (generalized in place, ADR 0060 S3). -/
+lemma listed_of_pi_mem_of (F : FactorDeliverable) {C : Curve} [Fact (Irreducible C.toPolyK)] {T s t : PQ} (hT : superF C = some T)
+    (hbez : s * T + t * CPolynomial.derivative T = 1) (π : PQ) (hπm : π.leadingCoeff = 1) (hπirr : Irreducible (tp π))
     (v : HeightOneSpectrum (OC C)) (hv : algebraMap ℚ[X] (OC C) (tp π) ∈ v.asIdeal) :
     ∃ i : Fin (fibreOf F C π).places.length, PlaceIs C ((fibreOf F C π).places.get i) v.asIdeal := by
-  have hfw := checkFibre_fibreOf F C hS π hπm hπirr
+  have hfw := checkFibre_fibreOf_of F hT hbez π hπm hπirr
   obtain ⟨P, -, hP, -, hall⟩ := fibre_complete_of_basis (powB C.n) (mcPow C)
-    (checkC01_basis (checkC01_mcPow C hS)) _ hfw
+    (checkC01_basis (checkC01_mcPow_of hT)) _ hfw
   have hmax : (Ideal.span {tp π} : Ideal ℚ[X]).IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible hπirr
   have hle : (Ideal.span {tp π} : Ideal ℚ[X]) ≤ v.asIdeal.under ℚ[X] := by
     rw [Ideal.span_le, Set.singleton_subset_iff]; exact hv
@@ -93,6 +93,14 @@ lemma listed_of_pi_mem (F : FactorDeliverable) {C : Curve} [Fact (Irreducible C.
   obtain ⟨i, hi⟩ := hall v.asIdeal v.isPrime hlies
   obtain ⟨ε, hε, hval⟩ := hP i
   exact ⟨i, ε, hε, hi ▸ hval⟩
+
+/-- A prime containing a factor `π` is listed in `fibreOf F C π` (fibre completeness). -/
+lemma listed_of_pi_mem (F : FactorDeliverable) {C : Curve} [Fact (Irreducible C.toPolyK)]
+    (hS : superM1 C = true) (π : PQ) (hπm : π.leadingCoeff = 1) (hπirr : Irreducible (tp π))
+    (v : HeightOneSpectrum (OC C)) (hv : algebraMap ℚ[X] (OC C) (tp π) ∈ v.asIdeal) :
+    ∃ i : Fin (fibreOf F C π).places.length, PlaceIs C ((fibreOf F C π).places.get i) v.asIdeal := by
+  obtain ⟨T, s, t, hT, -, -, hbez⟩ := superM1_in hS
+  exact listed_of_pi_mem_of F hT hbez π hπm hπirr v hv
 
 lemma wdivFun_inr_zeroM {C : Curve} [Fact (Irreducible C.toPolyK)] (s : WSupp) (fin : List (List ℤ))
     (w : InfPlace C) : wdivFun C s ⟨fin, s.inf.places.map fun _ => 0⟩ (.inr w) = 0 := by

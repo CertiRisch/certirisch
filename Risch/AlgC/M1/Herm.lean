@@ -62,19 +62,17 @@ lemma lget_fL {C : Curve} {T : PQ} (hT : superF C = some T) (j : ℕ) :
 lemma length_ldy_le (u : List PQ) : (ldy u).length ≤ u.length := by
   simp [ldy]
 
-theorem checkDeriv_derivOf (C : Curve) (h : superM1 C = true) :
+/-- `checkDeriv_derivOf` from its inputs (ADR 0060 S3: generalized in place). -/
+theorem checkDeriv_derivOf_of {C : Curve} {T : PQ} (hT : superF C = some T) (hTd : 1 ≤ T.natDegree)
+    [Fact (Irreducible C.toPolyK)] :
     checkDeriv C (powB C.n) (derivOf C) = true := by
-  obtain ⟨T, hT, -⟩ := squarefree_of_superM1 h
-  haveI : Fact (Irreducible C.toPolyK) := ⟨irreducible_of_checkEis' C _ (checkEis_eisOf C h)⟩
   obtain ⟨hV, -, -⟩ := superF_valid hT
   have hv : C.low.length = C.n := by
     simp only [Curve.Valid, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hV; exact hV.2
   have hn2 : 2 ≤ C.n := by
     simp only [Curve.Valid, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hV; exact hV.1
-  obtain ⟨T', hT', -, hd2, -⟩ := infData_facts h
-  rw [hT] at hT'; obtain rfl := Option.some.inj hT'
   have hT0 : tp T ≠ 0 := by
-    intro h0; have h1 := hd2; rw [CPolynomial.natDegree_toPoly, h0] at h1; simp at h1
+    intro h0; have h1 := hTd; rw [CPolynomial.natDegree_toPoly, h0] at h1; simp at h1
   have hd1 : CPolynomial.derivative (1 : PQ) = 0 := CPolynomial.toPoly_injective (by
     rw [CPolynomial.derivative_toPoly, CPolynomial.toPoly_one, Polynomial.derivative_one,
       CPolynomial.toPoly_zero])
@@ -174,4 +172,12 @@ theorem checkDeriv_derivOf (C : Curve) (h : superM1 C = true) :
         yval C (ldy ((powB C.n).num.getD i []))) * hT'
 
 
+
+theorem checkDeriv_derivOf (C : Curve) (h : superM1 C = true) :
+    checkDeriv C (powB C.n) (derivOf C) = true := by
+  obtain ⟨T, hT, -⟩ := squarefree_of_superM1 h
+  haveI : Fact (Irreducible C.toPolyK) := ⟨irreducible_of_checkEis' C _ (checkEis_eisOf C h)⟩
+  obtain ⟨T', hT', -, hd2, -⟩ := infData_facts h
+  rw [hT] at hT'; obtain rfl := Option.some.inj hT'
+  exact checkDeriv_derivOf_of hT (by omega)
 end Risch.AlgC.M1

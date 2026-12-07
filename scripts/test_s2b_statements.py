@@ -9,6 +9,8 @@ fresh per-run directory ~/scratch/test_s2b_statements-XXXXXXXX/ (rule 8), remove
 when it fails.
 """
 
+import argparse
+from concurrent.futures import ThreadPoolExecutor
 import os
 import shutil
 import sys
@@ -544,8 +546,9 @@ HONEST = [("unchanged", None, None),
           ("whitespace only", "theorem rischK₀E_total (P", "theorem  rischK₀E_total (P")]
 
 
-def compile_copy(work, name, text):
-    d = work / "".join(c if c.isalnum() else "_" for c in name)
+def compile_copy(work, i, name, text):
+    # the index keeps two controls whose names differ only in punctuation apart (compiles run at once)
+    d = work / (f"{i:03d}_" + "".join(c if c.isalnum() else "_" for c in name))
     d.mkdir(parents=True, exist_ok=True)
     f = d / "S2bStatements.lean"
     f.write_text(text, encoding="utf-8")
@@ -554,30 +557,43 @@ def compile_copy(work, name, text):
 
 
 def main():
+    # (2026-12-03) compiles at once, as test_adr39_statements.py: sequential, the 102 controls took
+    # 896 s in a gate and timed out (900 s) in the next two
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--jobs", type=int, default=2, help="compiles at once (default 2)")
+    jobs = ap.parse_args().jobs
+    if jobs < 1:
+        ap.error("--jobs must be at least 1")
     SCRATCH.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="test_s2b_statements-", dir=SCRATCH))
     src = SRC.read_text(encoding="utf-8")
-    fails = []
+    # every control as (kind, name, text, why); a pattern that does not occur once is a failure
+    # found before any compile
+    fails, todo = [], []
     for name, old, new in HONEST:
-        text = src if old is None else src.replace(old, new)
         if old is not None and src.count(old) != 1:
-            fails.append(f"{name}: pattern occurs {src.count(old)} times")
+            fails.append((len(todo), f"{name}: pattern occurs {src.count(old)} times"))
             continue
-        rc, out = compile_copy(work, name, text)
-        if rc != 0 or "error" in out:
-            fails.append(f"{name}: expected to compile, got rc={rc}: {out[:300]}")
+        todo.append(("honest", name, src if old is None else src.replace(old, new), None))
     for name, old, new, why in PERTURB:
         olds, news = (old, new) if isinstance(old, list) else ([old], [new])
         bad = [o for o in olds if src.count(o) != 1]
         if bad:
-            fails.append(f"{name}: a pattern does not occur exactly once (the file changed?): {bad[0][:60]!r}")
+            fails.append((len(todo), f"{name}: a pattern does not occur exactly once (the file changed?): "
+                                      f"{bad[0][:60]!r}"))
             continue
         text = src
         for o, n in zip(olds, news):
             text = text.replace(o, n)
-        rc, out = compile_copy(work, name, text)
-        if rc == 0 and "error" not in out:
-            fails.append(f"{name}: perturbed copy compiled ({why})")
+        todo.append(("perturb", name, text, why))
+    with ThreadPoolExecutor(max_workers=jobs) as ex:
+        results = list(ex.map(lambda ic: compile_copy(work, ic[0], ic[1][1], ic[1][2]), enumerate(todo)))
+    for i, ((kind, name, _, why), (rc, out)) in enumerate(zip(todo, results)):
+        if kind == "honest" and (rc != 0 or "error" in out):
+            fails.append((i, f"{name}: expected to compile, got rc={rc}: {out[:300]}"))
+        elif kind == "perturb" and rc == 0 and "error" not in out:
+            fails.append((i, f"{name}: perturbed copy compiled ({why})"))
+    fails = [f for _, f in sorted(fails, key=lambda x: x[0])]
     if fails:
         print("S2bStatements negative control FAILED:")
         print("\n".join("  " + f for f in fails))
@@ -585,7 +601,7 @@ def main():
         return 1
     shutil.rmtree(work, ignore_errors=True)
     print(f"S2bStatements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
-          f"negative controls)")
+          f"negative controls; {len(todo)} compiles, {jobs} at a time)")
     return 0
 
 

@@ -259,6 +259,63 @@ open IsDedekindDomain
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
   {W₀ : Type} [Inhabited W₀]
 
+/-- `b2_local` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem b2_local_of (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem ℚ W₀) (S : IrrCertSystem K W)
+    (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)]
+    (hC01 : M1.checkC01 C (powB C.n) (M1.mcPow C) = true) {f : Poly ℚ} (hf : Risch.G5.superF C = some f)
+    (hsq : Squarefree (CPolynomial.toPoly f))
+    (π : PQ) (w : Risch.GC.K.PlaceWK ℚ W₀) (hw : Risch.GC.K.checkPlaceK S₀ C (powB C.n) π w = true)
+    (P : HeightOneSpectrum (OC C)) (hP : Risch.GC.K.PlaceIs C w P.asIdeal)
+    (μs : List (Poly K)) (hprod : CPolynomial.toPoly (mapP w.μ) = (μs.map CPolynomial.toPoly).prod)
+    (hcop : ∀ a ∈ μs, ∀ b ∈ μs, a ≠ b → IsCoprime (CPolynomial.toPoly a) (CPolynomial.toPoly b))
+    (πj : Poly K → Poly K)
+    (hμk : ∀ μk ∈ μs, μk.leadingCoeff = 1) (hμkirr : ∀ μk ∈ μs, Irreducible (CPolynomial.toPoly μk))
+    (hπj : ∀ μk ∈ μs, (πj μk).leadingCoeff = 1)
+    (hπjirr : ∀ μk ∈ μs, Irreducible (CPolynomial.toPoly (πj μk)))
+    (hroot : ∀ μk ∈ μs, nred μk (sevalQ μk 1 (πj μk) [mapP w.α]).head! = 0) :
+    (∀ μk ∈ μs, ∃ Qh : HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K)),
+        LiesOver C K (.inl Qh) (.inl P) 1 ∧
+        ∀ Q' : Ideal (Risch.GC.K.OC (C.baseChange K)),
+          Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w μk (πj μk)) Q' ↔ Q' = Qh.asIdeal) ∧
+    (∀ (Q' : HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K))) (e : ℕ),
+        LiesOver C K (.inl Q') (.inl P) e →
+        ∃ μk ∈ μs, Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w μk (πj μk)) Q'.asIdeal) ∧
+    (∀ μk ∈ μs, ∀ μk' ∈ μs, ∀ Q' : Ideal (Risch.GC.K.OC (C.baseChange K)),
+        Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w μk (πj μk)) Q' →
+        Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w μk' (πj μk')) Q' → μk = μk') := by
+  have hdvdOf : ∀ ν ∈ μs, CPolynomial.toPoly ν ∣ CPolynomial.toPoly (mapP w.μ) := fun ν hν =>
+    hprod ▸ List.dvd_prod (List.mem_map_of_mem hν)
+  have hchk : ∀ ν ∈ μs, Risch.GC.K.checkPlaceK S (C.baseChange K) (OrderBasis.bc (powB C.n)) (πj ν)
+      (PlaceWK.bcAt S w ν (πj ν)) = true := fun ν hν =>
+    checkPlaceK_bcAt S₀ S C (powB C.n) π w hw ν (πj ν) (hμk ν hν) (hμkirr ν hν) (hdvdOf ν hν)
+      (hπj ν hν) (hπjirr ν hν) (hroot ν hν)
+  have huniq : ∀ ν ∈ μs, ∀ {Q Q' : Ideal (Risch.GC.K.OC (C.baseChange K))},
+      Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w ν (πj ν)) Q →
+      Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w ν (πj ν)) Q' → Q = Q' :=
+    fun ν hν _ _ h1 h2 => Risch.G5.K.placeIs_eq_of_check_of (cb_basisFacts_powB_of K C hC01)
+      (cb_powB_span_of K C hf hsq) (hchk ν hν) h1 h2
+  have hex : ∀ ν ∈ μs, ∃ Q : HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K)),
+      Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w ν (πj ν)) Q.asIdeal ∧
+      LiesOver C K (.inl Q) (.inl P) 1 := fun ν hν =>
+    lb_exists_place_bc_powB_of S₀ S C hC01 π w hw P hP ν (πj ν) (hμk ν hν) (hμkirr ν hν) (hdvdOf ν hν)
+      (hπj ν hν) (hπjirr ν hν) (hroot ν hν)
+  refine ⟨fun ν hν => ?_, fun Q' e hlo => ?_, fun ν hν ν' hν' Q' h1 h2 => ?_⟩
+  · obtain ⟨Q, hQ, hlo⟩ := hex ν hν
+    exact ⟨Q, hlo, fun Q' => ⟨fun h' => huniq ν hν h' hQ, fun e => e ▸ hQ⟩⟩
+  · have : Nonempty (HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K))) := ⟨Q'⟩
+    choose! Qf hQf using hex
+    obtain ⟨μk, hm, rfl⟩ := lb_place_complete_powB_of hK S₀ S C hC01 hf hsq π w hw P hP μs hprod πj hμk hμkirr
+      hπj hπjirr hroot Qf (fun ν hν => (hQf ν hν).1) Q' hlo
+    exact ⟨μk, hm, (hQf μk hm).1⟩
+  · obtain ⟨Q0, -⟩ := hex ν hν
+    have : Nonempty (HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K))) := ⟨Q0⟩
+    choose! Qf hQf using hex
+    by_contra hne
+    apply lb_place_distinct_powB_of hK S₀ S C hC01 hf hsq π w hw P hP μs hprod hcop πj hμk hμkirr hπj hπjirr
+      hroot Qf (fun ν hν => (hQf ν hν).1) hν hν' hne
+    apply HeightOneSpectrum.ext
+    exact (huniq ν hν (hQf ν hν).1 h1).trans (huniq ν' hν' h2 (hQf ν' hν').1)
+
 /-- For a checked ℚ witness `w` naming the finite place `P`: each base change names exactly one place,
 lying over `P` with index 1; every place over `P` is named by one; distinct factors name distinct places. -/
 theorem b2_local (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem ℚ W₀) (S : IrrCertSystem K W)
@@ -283,39 +340,8 @@ theorem b2_local (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem ℚ W₀
     (∀ μk ∈ μs, ∀ μk' ∈ μs, ∀ Q' : Ideal (Risch.GC.K.OC (C.baseChange K)),
         Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w μk (πj μk)) Q' →
         Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w μk' (πj μk')) Q' → μk = μk') := by
-  obtain ⟨f, hf, -⟩ := M1.squarefree_of_superM1 h
-  have hdvdOf : ∀ ν ∈ μs, CPolynomial.toPoly ν ∣ CPolynomial.toPoly (mapP w.μ) := fun ν hν =>
-    hprod ▸ List.dvd_prod (List.mem_map_of_mem hν)
-  have hchk : ∀ ν ∈ μs, Risch.GC.K.checkPlaceK S (C.baseChange K) (OrderBasis.bc (powB C.n)) (πj ν)
-      (PlaceWK.bcAt S w ν (πj ν)) = true := fun ν hν =>
-    checkPlaceK_bcAt S₀ S C (powB C.n) π w hw ν (πj ν) (hμk ν hν) (hμkirr ν hν) (hdvdOf ν hν)
-      (hπj ν hν) (hπjirr ν hν) (hroot ν hν)
-  have huniq : ∀ ν ∈ μs, ∀ {Q Q' : Ideal (Risch.GC.K.OC (C.baseChange K))},
-      Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w ν (πj ν)) Q →
-      Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w ν (πj ν)) Q' → Q = Q' :=
-    fun ν hν _ _ h1 h2 => Risch.G5.K.placeIs_eq_of_check_of (cb_basisFacts_powB K C h)
-      (cb_powB_span K C h) (hchk ν hν) h1 h2
-  have hex : ∀ ν ∈ μs, ∃ Q : HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K)),
-      Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w ν (πj ν)) Q.asIdeal ∧
-      LiesOver C K (.inl Q) (.inl P) 1 := fun ν hν =>
-    lb_exists_place_bc_powB S₀ S C h π w hw P hP ν (πj ν) (hμk ν hν) (hμkirr ν hν) (hdvdOf ν hν)
-      (hπj ν hν) (hπjirr ν hν) (hroot ν hν)
-  refine ⟨fun ν hν => ?_, fun Q' e hlo => ?_, fun ν hν ν' hν' Q' h1 h2 => ?_⟩
-  · obtain ⟨Q, hQ, hlo⟩ := hex ν hν
-    exact ⟨Q, hlo, fun Q' => ⟨fun h' => huniq ν hν h' hQ, fun e => e ▸ hQ⟩⟩
-  · have : Nonempty (HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K))) := ⟨Q'⟩
-    choose! Qf hQf using hex
-    obtain ⟨μk, hm, rfl⟩ := lb_place_complete_powB hK S₀ S C h hf π w hw P hP μs hprod πj hμk hμkirr
-      hπj hπjirr hroot Qf (fun ν hν => (hQf ν hν).1) Q' hlo
-    exact ⟨μk, hm, (hQf μk hm).1⟩
-  · obtain ⟨Q0, -⟩ := hex ν hν
-    have : Nonempty (HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K))) := ⟨Q0⟩
-    choose! Qf hQf using hex
-    by_contra hne
-    apply lb_place_distinct_powB hK S₀ S C h hf π w hw P hP μs hprod hcop πj hμk hμkirr hπj hπjirr
-      hroot Qf (fun ν hν => (hQf ν hν).1) hν hν' hne
-    apply HeightOneSpectrum.ext
-    exact (huniq ν hν (hQf ν hν).1 h1).trans (huniq ν' hν' h2 (hQf ν' hν').1)
+  obtain ⟨f, hf, hsq⟩ := M1.squarefree_of_superM1 h
+  exact b2_local_of hK S₀ S C (M1.checkC01_mcPow C h) hf hsq π w hw P hP μs hprod hcop πj hμk hμkirr hπj hπjirr hroot
 
 end Local
 
@@ -417,6 +443,40 @@ lemma b2_piOf_facts (Fs : FactorSystem K) {S₀ : IrrCertSystem ℚ W₀} {C : C
   exact b2_piOf_spec Fs (b2_exists_root Fs hw (b2_facs_lc Fs hne hμk) (b2_facs_irr Fs hne hμk)
     (b2_facs_dvd Fs hne hμk))
 
+/-- `b2_local_w` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem b2_local_w_of (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem ℚ W₀) (S : IrrCertSystem K W)
+    (Fs : FactorSystem K)
+    (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)]
+    (hC01 : M1.checkC01 C (powB C.n) (M1.mcPow C) = true) {f : Poly ℚ} (hf : Risch.G5.superF C = some f)
+    (hsq : Squarefree (CPolynomial.toPoly f))
+    (π : PQ) (w : Risch.GC.K.PlaceWK ℚ W₀) (hw : Risch.GC.K.checkPlaceK S₀ C (powB C.n) π w = true)
+    (P : HeightOneSpectrum (OC C)) (hP : Risch.GC.K.PlaceIs C w P.asIdeal) :
+    (∀ μk ∈ b2_facs Fs (mapP w.μ), ∃ Qh : HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K)),
+        LiesOver C K (.inl Qh) (.inl P) 1 ∧
+        ∀ Q' : Ideal (Risch.GC.K.OC (C.baseChange K)),
+          Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w μk (b2_piOf Fs π w.α μk)) Q' ↔
+            Q' = Qh.asIdeal) ∧
+    (∀ (Q' : HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K))) (e : ℕ),
+        LiesOver C K (.inl Q') (.inl P) e →
+        ∃ μk ∈ b2_facs Fs (mapP w.μ), Risch.GC.K.PlaceIs (C.baseChange K)
+          (PlaceWK.bcAt S w μk (b2_piOf Fs π w.α μk)) Q'.asIdeal) ∧
+    (∀ μk ∈ b2_facs Fs (mapP w.μ), ∀ μk' ∈ b2_facs Fs (mapP w.μ),
+        ∀ Q' : Ideal (Risch.GC.K.OC (C.baseChange K)),
+        Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w μk (b2_piOf Fs π w.α μk)) Q' →
+        Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w μk' (b2_piOf Fs π w.α μk')) Q' →
+          μk = μk') := by
+  have pc := Risch.GC.K.placeCheck_of hw
+  have hμirr : Irreducible (CPolynomial.toPoly w.μ) := S₀.sound _ _ pc.μIrr
+  have hne := b2_mapP_ne_zero (K := K) pc.μlc
+  have hneπ := b2_mapP_ne_zero (K := K) pc.πlc
+  exact b2_local_of hK S₀ S C hC01 hf hsq π w hw P hP _ (b2_facs_prod Fs hne (b2_lc_mapP pc.μlc) (b2_sqfree_mapP hμirr))
+    (fun a ha b hb hab => b2_coprime_of_ne (b2_facs_lc Fs hne ha) (b2_facs_lc Fs hne hb)
+      (b2_facs_irr Fs hne ha) (b2_facs_irr Fs hne hb) hab) _
+    (fun μk hm => b2_facs_lc Fs hne hm) (fun μk hm => b2_facs_irr Fs hne hm)
+    (fun μk hm => b2_facs_lc Fs hneπ (b2_piOf_facts Fs hw hm).1)
+    (fun μk hm => b2_facs_irr Fs hneπ (b2_piOf_facts Fs hw hm).1)
+    (fun μk hm => (b2_piOf_facts Fs hw hm).2)
+
 /-- `b2_local` with the factors of a factorization system. -/
 theorem b2_local_w (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem ℚ W₀) (S : IrrCertSystem K W)
     (Fs : FactorSystem K)
@@ -438,17 +498,8 @@ theorem b2_local_w (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem ℚ W�
         Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w μk (b2_piOf Fs π w.α μk)) Q' →
         Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w μk' (b2_piOf Fs π w.α μk')) Q' →
           μk = μk') := by
-  have pc := Risch.GC.K.placeCheck_of hw
-  have hμirr : Irreducible (CPolynomial.toPoly w.μ) := S₀.sound _ _ pc.μIrr
-  have hne := b2_mapP_ne_zero (K := K) pc.μlc
-  have hneπ := b2_mapP_ne_zero (K := K) pc.πlc
-  exact b2_local hK S₀ S C h π w hw P hP _ (b2_facs_prod Fs hne (b2_lc_mapP pc.μlc) (b2_sqfree_mapP hμirr))
-    (fun a ha b hb hab => b2_coprime_of_ne (b2_facs_lc Fs hne ha) (b2_facs_lc Fs hne hb)
-      (b2_facs_irr Fs hne ha) (b2_facs_irr Fs hne hb) hab) _
-    (fun μk hm => b2_facs_lc Fs hne hm) (fun μk hm => b2_facs_irr Fs hne hm)
-    (fun μk hm => b2_facs_lc Fs hneπ (b2_piOf_facts Fs hw hm).1)
-    (fun μk hm => b2_facs_irr Fs hneπ (b2_piOf_facts Fs hw hm).1)
-    (fun μk hm => (b2_piOf_facts Fs hw hm).2)
+  obtain ⟨f, hf, hsq⟩ := M1.squarefree_of_superM1 h
+  exact b2_local_w_of hK S₀ S Fs C (M1.checkC01_mcPow C h) hf hsq π w hw P hP
 
 open Classical in
 /-- The place a witness names (`⊥` if none). -/
@@ -496,23 +547,23 @@ lemma b2_mem_ws (S : IrrCertSystem K W) (Fs : FactorSystem K) {z : Risch.GC.K.Fi
   simp only [Prod.mk.injEq] at he
   exact ⟨p.1, (List.of_mem_zip hp).1, μk, hμ, hpi, he.1.symm⟩
 
-/-- **The finite fibres.** Each `K`-factor `πj` of a ℚ fibre's `π` gives a checked `K`-fibre. -/
-theorem b2_fibre_ok (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem ℚ W₀) (S : IrrCertSystem K W)
+/-- `b2_fibre_ok` from its inputs (generalized in place, ADR 0060 S3). -/
+theorem b2_fibre_ok_of (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem ℚ W₀) (S : IrrCertSystem K W)
     (Fs : FactorSystem K)
     (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)]
-    (h : M1.superM1 C = true) (hB0 : Risch.GC.K.BasisFacts C (powB C.n) (M1.mcPow C))
+    (hC01 : M1.checkC01 C (powB C.n) (M1.mcPow C) = true) {f : Poly ℚ} (hf : Risch.G5.superF C = some f)
+    (hsq : Squarefree (CPolynomial.toPoly f)) (hB0 : Risch.GC.K.BasisFacts C (powB C.n) (M1.mcPow C))
     (fw : Risch.GC.K.FibreWK ℚ W₀) (ms : List ℤ) (hlen : ms.length = fw.places.length)
     (hfw : Risch.GC.K.checkFibreK S₀ C (powB C.n) fw = true)
     (πj : Poly K) (hπj : πj ∈ b2_facs Fs (mapP fw.π)) :
     ∃ sep, Risch.GC.K.checkFibreK S (C.baseChange K) (OrderBasis.bc (powB C.n))
       ⟨πj, (b2_H S Fs (fw, ms) πj).map Prod.fst, sep⟩ = true := by
-  obtain ⟨f, hf, -⟩ := M1.squarefree_of_superM1 h
   have hn := two_le_n_of_superF hf
   obtain ⟨hπlc, hπirr⟩ := b2_fibre_pi hfw (by omega)
   have hneπ := b2_mapP_ne_zero (K := K) hπlc
   have hpl := (Risch.GC.K.checkFibre_spec hfw).1
-  have hBK := cb_basisFacts_powB K C h
-  have hspK := cb_powB_span K C h
+  have hBK := cb_basisFacts_powB_of K C hC01
+  have hspK := cb_powB_span_of K C hf hsq
   set ws := (b2_H S Fs (fw, ms) πj).map Prod.fst with hws_def
   -- every listed `K`-witness is checked
   have hws : ∀ x ∈ ws, Risch.GC.K.checkPlaceK S (C.baseChange K) (OrderBasis.bc (powB C.n)) πj x = true := by
@@ -548,7 +599,7 @@ theorem b2_fibre_ok (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem ℚ W
       obtain ⟨P, hP, -⟩ := hPw ⟨i, hi'⟩
       rw [← hpe] at hP
       have hwc := hpl p.1 (List.of_mem_zip hp).1
-      obtain ⟨ha, -, hc⟩ := b2_local_w hK S₀ S Fs C h fw.π p.1 hwc P hP
+      obtain ⟨ha, -, hc⟩ := b2_local_w_of hK S₀ S Fs C hC01 hf hsq fw.π p.1 hwc P hP
       have hne := b2_mapP_ne_zero (K := K) (Risch.GC.K.placeCheck_of hwc).μlc
       refine List.Nodup.map_on (fun μk hμk μk' hμk' heq => ?_) ((b2_facs_nodup Fs hne).filter _)
       obtain ⟨hm, hp1⟩ := List.mem_filter.1 hμk
@@ -577,8 +628,8 @@ theorem b2_fibre_ok (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem ℚ W
       obtain ⟨Pj, hPj, -⟩ := hPw ⟨j, hj'⟩
       have hwi := hpl _ (List.get_mem fw.places ⟨i, hi'⟩)
       have hwj := hpl _ (List.get_mem fw.places ⟨j, hj'⟩)
-      obtain ⟨hai, -, -⟩ := b2_local_w hK S₀ S Fs C h fw.π _ hwi Pi hPi
-      obtain ⟨haj, -, -⟩ := b2_local_w hK S₀ S Fs C h fw.π _ hwj Pj hPj
+      obtain ⟨hai, -, -⟩ := b2_local_w_of hK S₀ S Fs C hC01 hf hsq fw.π _ hwi Pi hPi
+      obtain ⟨haj, -, -⟩ := b2_local_w_of hK S₀ S Fs C hC01 hf hsq fw.π _ hwj Pj hPj
       obtain ⟨μk, hμk, rfl⟩ := List.mem_map.1 ha
       obtain ⟨μk', hμk', heq⟩ := List.mem_map.1 hb
       simp only [Function.comp_apply, hpi, hpj] at heq hμk hμk'
@@ -629,7 +680,7 @@ theorem b2_fibre_ok (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem ℚ W
     obtain ⟨ε, hε, hv⟩ := hPf i
     exact ⟨ε, hε, hi ▸ hv⟩
   have hwc := hpl _ (List.get_mem fw.places i)
-  obtain ⟨-, hb, -⟩ := b2_local_w hK S₀ S Fs C h fw.π _ hwc P hPi
+  obtain ⟨-, hb, -⟩ := b2_local_w_of hK S₀ S Fs C hC01 hf hsq fw.π _ hwc P hPi
   obtain ⟨μk, hμk, hvμ⟩ := hb v e hloQ
   have hpieq : b2_piOf Fs fw.π (fw.places.get i).α μk = πj := by
     by_contra hne
@@ -668,6 +719,19 @@ theorem b2_fibre_ok (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem ℚ W
   have e1 := hname k k.2 (by simpa using hk)
   have e2 := hname i0 hi0 (by rw [hxi0]; exact hvμ)
   exact Fin.ext ((List.Nodup.getElem_inj_iff hnodup).1 (e1.trans e2.symm))
+
+/-- **The finite fibres.** Each `K`-factor `πj` of a ℚ fibre's `π` gives a checked `K`-fibre. -/
+theorem b2_fibre_ok (hK : Algebra.IsAlgebraic ℚ K) (S₀ : IrrCertSystem ℚ W₀) (S : IrrCertSystem K W)
+    (Fs : FactorSystem K)
+    (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)]
+    (h : M1.superM1 C = true) (hB0 : Risch.GC.K.BasisFacts C (powB C.n) (M1.mcPow C))
+    (fw : Risch.GC.K.FibreWK ℚ W₀) (ms : List ℤ) (hlen : ms.length = fw.places.length)
+    (hfw : Risch.GC.K.checkFibreK S₀ C (powB C.n) fw = true)
+    (πj : Poly K) (hπj : πj ∈ b2_facs Fs (mapP fw.π)) :
+    ∃ sep, Risch.GC.K.checkFibreK S (C.baseChange K) (OrderBasis.bc (powB C.n))
+      ⟨πj, (b2_H S Fs (fw, ms) πj).map Prod.fst, sep⟩ = true := by
+  obtain ⟨f, hf, hsq⟩ := M1.squarefree_of_superM1 h
+  exact b2_fibre_ok_of hK S₀ S Fs C (M1.checkC01_mcPow C h) hf hsq hB0 fw ms hlen hfw πj hπj
 
 end Fibres
 

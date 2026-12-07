@@ -259,27 +259,25 @@ lemma orderTop_ld {f : LaurentSeries Ck} {o : ℤ} (hf : f.orderTop = (o : WithT
     rw [show ld f = LaurentSeries.derivative Ck f from rfl, Laurent.coeff_derivative,
       HahnSeries.coeff_eq_zero_of_lt_orderTop (by rw [hf, WithTop.coe_lt_coe]; omega), mul_zero]
 
-/-- **No residue at infinity off `y⁰`:** at a place with `ord x = −e < 0`, `a(x)·yᵏ dx` (`1 ≤ k < n`)
-has residue `0`, for every `a ∈ Ck(x)`. -/
-theorem res_inf_y {inp : AlgInput} (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPlace Ck L)
+/-- **No residue at infinity off `y⁰`, from its inputs** (ADR 0060 S3: `res_inf_y` generalized in
+place): on `yⁿ = T` with `[L : Ck⟮x⟯] = n`, at a place with `ord x = −e < 0`, `a(x)·yᵏ dx` (`1 ≤ k < n`,
+`n ∤ k·deg T`) has residue `0`. -/
+theorem res_inf_y_of {inp : AlgInput} {Tq : PQ} (hT : superF inp.C = some Tq) (hd1 : 1 ≤ Tq.natDegree)
+    [Fact (Irreducible (gin inp).C.toPolyK)] (R : AlgReal inp Ck L)
+    (hdeg : Module.finrank (IntermediateField.adjoin Ck {R.x}) L = inp.C.n) (p : DPlace Ck L)
     {e : ℤ} (he : 0 < e) (hx : (p.φ R.x).orderTop = ((-e : ℤ) : WithTop ℤ)) {k : ℕ} (hk1 : 1 ≤ k)
-    (hkn : k < inp.C.n) (a : RatFunc Ck) : p.res ((R.toG hS).ψ a * R.y ^ k) = 0 := by
-  obtain ⟨Tq, hT, hn2, hd2, hgcd, hdk, -⟩ := infData_facts hS
-  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
-  set G := R.toG hS
+    (hkn : k < inp.C.n) (hkd : ¬ inp.C.n ∣ k * Tq.natDegree) (a : RatFunc Ck) :
+    p.res ((R.toGd hdeg).ψ a * R.y ^ k) = 0 := by
+  have hn2 : 2 ≤ inp.C.n := two_le_n_of_superF hT
+  set G := R.toGd hdeg
   have hT0 : CPolynomial.toPoly Tq ≠ 0 := by
-    intro h0; rw [CPolynomial.natDegree_toPoly, h0, Polynomial.natDegree_zero] at hd2; omega
+    intro h0; rw [CPolynomial.natDegree_toPoly, h0, Polynomial.natDegree_zero] at hd1; omega
   have hT' : superF (gin inp).C = some Tq := hT
   have hTC := tCk_ne_zero (Ck := Ck) hT' hT0
   have hdegT : (tCk (Ck := Ck) Tq).natDegree = Tq.natDegree := by
     rw [tCk, natDegree_map_eq_of_injective (algebraMap ℚ Ck).injective, ← CPolynomial.natDegree_toPoly]
   have hk : ¬ (inp.C.n : ℤ) ∣ k * (tCk (Ck := Ck) Tq).natDegree := by
-    rw [hdegT]; intro hdvd
-    have hcop : IsCoprime (inp.C.n : ℤ) (Tq.natDegree : ℤ) := Nat.isCoprime_iff_coprime.2 hgcd
-    have h2 : (inp.C.n : ℤ) ∣ k := hcop.dvd_of_dvd_mul_right hdvd
-    have h3 := Int.le_of_dvd (by exact_mod_cast hk1) h2
-    have h4 : (k : ℤ) < inp.C.n := by exact_mod_cast hkn
-    omega
+    rw [hdegT]; intro hdvd; exact hkd (by exact_mod_cast hdvd)
   obtain ⟨b, r, hab, hr⟩ := reduce_inf inp.C.n k (by omega) hTC hk (Tq.natDegree + 2) a
   -- `a·yᵏ = (b·yᵏ)′ + r·yᵏ`
   have hsplit : G.ψ a * R.y ^ k = (G.ψ b * G.y ^ k)′ + G.ψ r * G.y ^ k := by
@@ -375,6 +373,18 @@ theorem res_inf_y {inp : AlgInput} (hS : superM1 inp.C = true) (R : AlgReal inp 
     nlinarith
   rw [DPlace.res, Laurent.res]
   exact HahnSeries.coeff_eq_zero_of_lt_orderTop (lt_of_lt_of_le (by exact_mod_cast (show (-1 : ℤ) < 0 by norm_num)) htot)
+
+/-- **No residue at infinity off `y⁰`:** at a place with `ord x = −e < 0`, `a(x)·yᵏ dx` (`1 ≤ k < n`)
+has residue `0`, for every `a ∈ Ck(x)`. -/
+theorem res_inf_y {inp : AlgInput} (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPlace Ck L)
+    {e : ℤ} (he : 0 < e) (hx : (p.φ R.x).orderTop = ((-e : ℤ) : WithTop ℤ)) {k : ℕ} (hk1 : 1 ≤ k)
+    (hkn : k < inp.C.n) (a : RatFunc Ck) : p.res ((R.toG hS).ψ a * R.y ^ k) = 0 := by
+  obtain ⟨Tq, hT, hn2, hd2, hgcd, hdk, -⟩ := infData_facts hS
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  refine res_inf_y_of hT (by omega) R (R.deg hS) p he hx hk1 hkn (fun hdvd => ?_) a
+  have h2 : inp.C.n ∣ k := (Nat.Coprime.dvd_of_dvd_mul_right hgcd hdvd)
+  have := Nat.le_of_dvd (by omega) h2
+  omega
 
 end AtInf
 

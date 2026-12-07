@@ -197,7 +197,7 @@ def WitnessExtFσ (S : IrrCertSystem K W) (R : DegOnePrime K) [Fact R.p.Prime] (
 theorem witnessExt_holds_Fσ (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K)
     (hf : Risch.GC.K.superF C = some f) (gw : GoodWK K)
     (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1) (B : OrderBasis K) (mc : MaxCert K)
-    (hgcd : Nat.gcd C.n f.natDegree = 1) (Bi : OrderBasis K) (mci : MaxCert K)
+    (Bi : OrderBasis K) (mci : MaxCert K)
     (xA yA : K) (hyA : yA ≠ 0) (hA : yA ^ C.n = (CPolynomial.toPoly f).eval xA)
     (hS2 : BasisFacts C B mc → B.span C = (integralClosure (Polynomial K) (FF C)).toSubmodule → ∀ (π : Poly K), (CPolynomial.toPoly π).Monic → Irreducible (CPolynomial.toPoly π) →
       IsCoprime (CPolynomial.toPoly π) (CPolynomial.toPoly f) →

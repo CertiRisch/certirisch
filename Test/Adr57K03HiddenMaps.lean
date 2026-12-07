@@ -278,6 +278,7 @@ def expectedRows : List (Name × List Name × String) := [
   (`Risch.G5.K.norm_xA_le_oneσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
   (`Risch.G5.K.not_overPlσ_off, [`Risch.G5.K.OverPlσ], "σ"),
   (`Risch.G5.K.ordK_bridge_finσ, [`Risch.G5.K.OverPlσ], "σ"),
+  (`Risch.G5.K.ordK_bridge_finσ_gen, [`Risch.G5.K.OverPlσ], "σ"),
   (`Risch.G5.K.ordK_bridgeσ, [`Risch.G5.K.OverPlσ], "σ"),
   (`Risch.G5.K.order_on_branchσ, [`Risch.GC.K.PlaceIs], "E"),
   (`Risch.G5.K.overPl_atMostOneσ, [`Risch.G5.K.OverPlσ], "σ"),
