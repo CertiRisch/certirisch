@@ -10,7 +10,7 @@ constant is outside the multiplicative span of the earlier log entries (`logRel_
 
 namespace Risch.S2b
 
-open Risch Risch.S2 Risch.FF Risch.TB Risch.TB.FQOps
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.TB.SF Risch.TB.W0 Risch.TB.FQOps
 
 /-- **(Amendment S′) `logRel` finding nothing certifies independence of the new entry** (for a
 lawful representative and nonzero entries). -/
@@ -142,5 +142,139 @@ theorem logBs_zipIdx {K : Type} : ∀ (L : List (LedgerE K)) (n : ℕ),
   | e :: L, n => by
     rw [List.zipIdx_cons, List.filterMap_cons]
     cases e <;> simp [logBs, logBs_zipIdx L (n + 1)]
+
+
+section Step
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- **The builder's `logRel`, as the free-ledger lemma uses it:** a relation it finds passes the
+builder's check, and finding none certifies the new entry outside the earlier ones' span (`FQ`:
+`logRel_some_spec`, `logRel_none_sound`). -/
+def LogRelOK (cf : BCfg K₀ K) : Prop :=
+  (∀ (bs : List K) (κ : K) (N : ℕ) (m : List ℤ), cf.ops.logRel bs κ = some (N, m) →
+    0 < N ∧ m.length = bs.length ∧
+      npowB κ (2 * N) = ((bs.zip m).foldr (fun bm acc => zpowB bm.1 bm.2 * acc) 1) ^ 2) ∧
+  (∀ (bs : List K) (κ : K), cf.ops.logRel bs κ = none → (∀ x ∈ bs ++ [κ], x ≠ 0) →
+    ∀ m : Fin (bs ++ [κ]).length → ℤ, (∏ i, (bs ++ [κ]).get i ^ m i) ^ 2 = 1 →
+      m ⟨bs.length, by simp⟩ = 0)
+
+theorem zip_foldr_map {lg : List (ℕ × K)} {m : List ℤ} :
+    (lg.zip m).foldr (fun bm acc => zpowB bm.1.2 bm.2 * acc) 1 =
+      ((lg.map (·.2)).zip m).foldr (fun bm acc => zpowB bm.1 bm.2 * acc) 1 := by
+  induction lg generalizing m with
+  | nil => simp
+  | cons x lg ih => cases m with
+    | nil => simp
+    | cons y m => simp [ih]
+
+theorem logBs_snoc_log (L : List (LedgerE K)) (i : ℕ) (c κ0 : K) (ab : Bool) :
+    logBs (L ++ [LedgerE.logK i c κ0 ab]) = logBs L ++ [κ0] := by
+  simp [logBs, List.filterMap_append]
+
+theorem logBs_snoc_exp (L : List (LedgerE K)) (i : ℕ) (a : K) :
+    logBs (L ++ [LedgerE.expK i a]) = logBs L := by
+  simp [logBs, List.filterMap_append]
+
+theorem new_pref {cf : BCfg K₀ K} (hok : LogRelOK cf) {L : List (LedgerE K)} {κ0 : K} (hκ0 : κ0 ≠ 0)
+    (hnz : ∀ x ∈ logBs L, x ≠ 0) (hP : PrefInd (logBs L)) (hrel : cf.ops.logRel (logBs L) κ0 = none) :
+    PrefInd (logBs (L ++ [LedgerE.logK L.length 1 κ0 false])) ∧
+      ∀ x ∈ logBs (L ++ [LedgerE.logK L.length 1 κ0 false]), x ≠ 0 := by
+  rw [logBs_snoc_log]
+  have hnz' : ∀ x ∈ logBs L ++ [κ0], x ≠ 0 := by
+    intro x hx
+    rcases List.mem_append.1 hx with hx | hx
+    · exact hnz x hx
+    · rw [List.mem_singleton.1 hx]; exact hκ0
+  exact ⟨hP.snoc (hok.2 _ _ hrel hnz'), hnz'⟩
+
+/-- **The log half's step:** a log constant's annotation keeps the log entries prefix-independent
+and nonzero (no witness generator yet). -/
+theorem logConstAnn_pref {cf : BCfg K₀ K} (hok : LogRelOK cf) {b : BSt K₀ K} {N : ℕ} {k : List ℤ}
+    {κ : K} (hw : W0.hasW b = false) (hκ : κ ≠ 0) (hnz : ∀ x ∈ logBs b.L, x ≠ 0)
+    (hP : PrefInd (logBs b.L)) {a : AnnC K} {L' : List (LedgerE K)} {isNew : Bool}
+    (h : logConstAnn cf b N k κ = .ok (a, L', isNew)) :
+    PrefInd (logBs L') ∧ ∀ x ∈ logBs L', x ≠ 0 := by
+  have hlg := logBs_zipIdx b.L 0
+  unfold logConstAnn at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first
+    | (simp only [Except.ok.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl, -⟩ := h; exact ⟨hP, hnz⟩)
+    | (cases h; done)
+    | skip
+  all_goals
+    simp only [Except.ok.injEq, Prod.mk.injEq] at h
+    obtain ⟨-, rfl, -⟩ := h
+  all_goals first
+    | (rename_i hT _; exact absurd (hw.symm.trans (show W0.hasW b = true from hT)) (by decide))
+    | skip
+  all_goals
+    rename_i hrel _
+    refine new_pref hok ?_ hnz hP ?_
+    · first
+        | exact hκ
+        | (intro h0
+           have hh := (‹_ ∧ _ * _ = κ›).2
+           rw [h0, zero_mul] at hh
+           exact hκ hh.symm)
+    · rw [← hlg]
+      split at hrel
+      · rename_i N2 m hs
+        split_ifs at hrel with hc
+        obtain ⟨h1, h2, h3⟩ := hok.1 _ _ _ _ hs
+        exact absurd ⟨h1, by simpa using h2, by rw [zip_foldr_map]; exact h3⟩ hc
+      · assumption
+
+
+/-- **The log half's pass invariant:** the log entries are prefix-independent and nonzero. -/
+def LogFr (b : BSt K₀ K) : Prop := PrefInd (logBs b.L) ∧ ∀ x ∈ logBs b.L, x ≠ 0
+
+theorem logRw_logfr {cf : BCfg K₀ K} (hok : LogRelOK cf) {sub : List (ExprK K)}
+    {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K} {p : ℕ} {c : ExprK K} (hw : W0.hasW b = false)
+    (hl : LogFr b) (hv : ∀ v, b.s.get (posOf sub c) = some v → v ≠ 0)
+    (h : bstep.logRw cf sub sub0 b p c = .go b') : LogFr b' := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals
+    obtain ⟨-, -, hL⟩ := apply_fields h
+    have hκ := kappa_ne_zero (hv _ ‹b.s.get (posOf sub c) = some _›) ‹constOfK _ = some _›
+    have hh := logConstAnn_pref hok hw hκ hl.2 hl.1 ‹logConstAnn _ _ _ _ _ = Except.ok _›
+    unfold LogFr
+    rw [hL]
+    exact ⟨hh.1, hh.2⟩
+
+/-- **The log half along a step** (no split position, no witness generator). -/
+theorem bstep_go_logfr {cf : BCfg K₀ K} (hok : LogRelOK cf) {rn : BRun K} (hsp : rn.splitAt = [])
+    {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K} {p : ℕ}
+    (hw : W0.hasW b = false) (hl : LogFr b) (h : bstep cf rn sub sub0 b p = .go b') : LogFr b' := by
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals first
+    | (unfold LogFr; rw [(apply_fields h).2.2]; exact hl)
+    | (unfold LogFr; rw [(apply_fields h).2.2, logBs_snoc_exp]; exact hl)
+    | (refine logRw_logfr hok hw hl ?_ h
+       intro v hv'
+       revert hv'
+       rw [‹b.s.get (posOf sub _) = some _›]
+       intro hv'
+       rw [← Option.some.inj hv']
+       assumption)
+    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | (cases h
+       unfold LogFr
+       dsimp only
+       rw [(apply_fields ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›).2.2]
+       exact hl)
+    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : K) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
+    | (simp [hsp] at *; done)
+
+end Step
 
 end Risch.S2b
