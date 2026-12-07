@@ -429,6 +429,14 @@ import Risch.AlgC.M3.GCertS3
 import Risch.AlgC.M3.PathZero3
 import Risch.AlgC.M3.PathRat3
 import Risch.AlgC.M3.UpperRat3
+import Risch.AlgC.M3.PathRBOut3
+import Risch.AlgC.M3.PathRBTot3
+import Risch.AlgC.M3.PathRBInt3
+import Risch.AlgC.M3.PathRBNE3
+import Risch.AlgC.M3.PathRBLink3
+import Risch.AlgC.M3.PathRBNEA3
+import Risch.AlgC.M3.PathRBFinal3
+import Risch.AlgC.M3.CompleteM3
 -- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
 -- declarations (the reuse list below); not `import Risch`.
 
