@@ -1,4 +1,5 @@
 import Risch.S2b.FreeLift
+import Mathlib.Algebra.Module.LinearMap.Rat
 
 /-!
 # ADR 0051 S2b-P2: F2, an exp position's constant is the same in every pass
@@ -258,5 +259,100 @@ theorem genE_q_zero {cf : BCfg K₀ K} {φ : K₀ →+* K} (hιc : cf.ι = ⇑φ
     · rfl
 
 end Mirror
+
+
+section Gen
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+/-- The derivation `d/dx` on `K(x)`, `ℚ`-linear. -/
+noncomputable def D0 : LvlK K 0 →ₗ[ℚ] LvlK K 0 :=
+  ((TowerK.base : TowerK K 0).D : LvlK K 0 →+ LvlK K 0).toRatLinearMap
+
+theorem D0_apply (a : LvlK K 0) : D0 a = (TowerK.base : TowerK K 0).D a := rfl
+
+theorem D_lift0 : ∀ {n : ℕ} (T : TowerK K n) (a : LvlK K 0), T.D (lift0 n a) = lift0 n (D0 a)
+  | 0, .base, _ => by rw [D0_apply]; rfl
+  | _, .snoc T s, a => by
+    show (T.snoc s).D (LvlK.up (lift0 _ a)) = LvlK.up (lift0 _ (D0 a))
+    rw [TowerK.D_up, D_lift0 T a]
+
+/-- **The tower's exp steps are, in order, the canonical arguments** `G` (lifted). -/
+def ExpStepsAre : {n : ℕ} → TowerK K n → List (LvlK K 0) → Prop
+  | 0, .base, G => G = []
+  | _, .snoc T (.log _ _), G => ExpStepsAre T G
+  | n + 1, .snoc T (.exp b), G => ∃ G' a, G = G' ++ [a] ∧ ExpStepsAre T G' ∧ b = lift0 n a
+
+variable [Risch.S2.ConstSpan K]
+
+/-- **The canonical exp generators**: the greedy list of exp arguments (in position order) whose
+derivatives are outside the span of the earlier ones'. -/
+noncomputable def canonGen (sub : List (ExprK K)) : ℕ → List (LvlK K 0)
+  | 0 => []
+  | q + 1 =>
+    let G := canonGen sub q
+    match sub.getD q .x with
+    | .exp c =>
+      if (spanQS (k := 0) (fun j : Fin G.length => D0 (G.get j)) (D0 (canonF c))).isNone then
+        G ++ [canonF c] else G
+    | _ => G
+
+theorem span_range_get (G : List (LvlK K 0)) (f : LvlK K 0 → LvlK K 0) :
+    Set.range (fun j : Fin G.length => f (G.get j)) = f '' {x | x ∈ G} := by
+  ext y; simp [List.mem_iff_get]
+
+theorem spanQS_isNone_iff (G : List (LvlK K 0)) (a : LvlK K 0) :
+    (spanQS (k := 0) (fun j : Fin G.length => D0 (G.get j)) (D0 a)).isNone = true ↔
+      D0 a ∉ Submodule.span ℚ (D0 '' {x | x ∈ G}) := by
+  rw [← span_range_get, Submodule.mem_span_range_iff_exists_fun]
+  constructor
+  · intro h ⟨c, hc⟩
+    cases hs : spanQS (k := 0) (fun j : Fin G.length => D0 (G.get j)) (D0 a) with
+    | some r => rw [hs] at h; cases h
+    | none =>
+      refine (spanQS_spec _ _).2 hs c ?_
+      rw [← hc]; unfold combQK; simp [Rat.smul_def]
+  · intro h
+    cases hs : spanQS (k := 0) (fun j : Fin G.length => D0 (G.get j)) (D0 a) with
+    | none => rfl
+    | some r =>
+      exfalso; apply h
+      refine ⟨r, ?_⟩
+      rw [← (spanQS_spec _ _).1 r hs]; unfold combQK; simp [Rat.smul_def]
+
+/-- **The canonical generators' derivatives are `ℚ`-independent.** -/
+theorem canonGen_indep (sub : List (ExprK K)) : ∀ q, LinearIndepOn ℚ D0 {x | x ∈ canonGen sub q}
+  | 0 => by simp [canonGen]
+  | q + 1 => by
+    have ih := canonGen_indep sub q
+    simp only [canonGen]
+    split
+    · rename_i c _
+      split_ifs with hn
+      · rw [spanQS_isNone_iff] at hn
+        have hnot : canonF c ∉ {x | x ∈ canonGen sub q} := fun hm =>
+          hn (Submodule.subset_span ⟨_, hm, rfl⟩)
+        have hset : {x | x ∈ canonGen sub q ++ [canonF c]} = insert (canonF c) {x | x ∈ canonGen sub q} := by
+          ext y; simp [or_comm]
+        rw [hset, linearIndepOn_insert hnot]
+        exact ⟨ih, hn⟩
+      · exact ih
+    · exact ih
+
+/-- **A constant in the span of independent-derivative elements is `0`.** -/
+theorem const_zero_of_span {G : Set (LvlK K 0)} (hind : LinearIndepOn ℚ D0 G) {c : K}
+    (h : LvlK.cst 0 c ∈ Submodule.span ℚ G) : c = 0 := by
+  rw [← Set.image_id G, Finsupp.mem_span_image_iff_linearCombination] at h
+  obtain ⟨l, hl, hc⟩ := h
+  have hD : Finsupp.linearCombination ℚ D0 l = 0 := by
+    have h1 := congrArg D0 hc
+    rw [Finsupp.apply_linearCombination] at h1
+    rw [D0_apply, Risch.StructureK.D_cst] at h1
+    simpa using h1
+  have hl0 := (linearIndepOn_iff.1 hind) l hl hD
+  rw [hl0, map_zero] at hc
+  exact (map_eq_zero_iff (LvlK.cst (K := K) 0) (RingHom.injective _)).1 hc.symm
+
+end Gen
 
 end Risch.S2b
