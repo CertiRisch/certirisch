@@ -569,16 +569,45 @@ lemma blockVal_ratTail3 {J : AlgInput} (hk : kumSqf J.C = true) (s : WSupp) (pc 
     eval_bAElt3 (checkEis_eisOf_kum _ hk) R 0, cval_pC, ← RingHom.comp_apply, hcomp, Differential.logDeriv,
     mul_div_assoc]
 
-/-- **The tail's remainder is residue-free** when the residues of `g − g₀` are `a·k·m_w` at every place over a listed
-`P` (M2's `resFree_ratTail` on K1, for any checked support and certificate). -/
-theorem resFree_tail3 {J : AlgInput} [Fact (Irreducible J.C.toPolyK)] (hk : kumSqf J.C = true) (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
-    (s' : WSupp) (hs' : checkSuppP3 J.C s' = true) (mD : Mults) (pc : PCert)
-    (hpc : checkPrinP3 J.C s' mD (Mults.zeroOn s') pc = true) (a : ℚ)
-    (hres : ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L]
-      [CharZero L] (R : AlgReal J Ck L) (p : DPlace Ck L) (P : Place J.C) (k : ℕ), DOver R p P k →
-      p.res (R.gVal - g0Val R) = algebraMap ℚ Ck a * (((k : ℤ) * wdivFun J.C s' mD P : ℤ) : Ck)) :
+/-- The residue arithmetic of the rational tail, over a plain field (`a = g/(m·N)`). -/
+lemma tail_arith3 {F : Type*} [Field F] [CharZero F] {m N k g : ℕ} {w : ℤ} {r : F} (hm : m ≠ 0) (hN : N ≠ 0)
+    (h1 : (m : F) * r = (k : F) * ((g : F) * (w : F))) :
+    r = (algebraMap ℚ F) ((g : ℚ) / ((m : ℚ) * N)) * (((k : ℤ) * ((N : ℤ) * w) : ℤ) : F) := by
+  have hm0 : (m : F) ≠ 0 := Nat.cast_ne_zero.2 hm
+  have hN0 : (N : F) ≠ 0 := Nat.cast_ne_zero.2 hN
+  push_cast
+  field_simp
+  linear_combination h1
+
+/-- **The tail's remainder is residue-free** (M2's `resFree_ratTail` on K1): at every place the residue of `g − g₀` is
+`a·ord u`, `a = g/(m·N)`, by `resDiv_spec3` and `prinOf3`'s certificate on a support reading `N·m₁`. -/
+theorem resFree_tail3 {J : AlgInput} [Fact (Irreducible J.C.toPolyK)] (hS : S1K J) (hlen : J.num.length ≤ J.C.n)
+    (s' : WSupp) (hs' : checkSuppP3 J.C s' = true) (N : ℕ) (hN : 1 ≤ N) (pc : PCert)
+    (hpc : checkPrinP3 J.C s' (Mults.smul N (divMults (scaleOf (resDivOf3 F2 J).2.2) (resDivOf3 F2 J).2.2))
+      (Mults.zeroOn s') pc = true)
+    (hw : wdivFun J.C s' (Mults.smul N (divMults (scaleOf (resDivOf3 F2 J).2.2) (resDivOf3 F2 J).2.2)) =
+      wdivFun J.C (resDivOf3 F2 J).2.1 (Mults.smul N (divMults (scaleOf (resDivOf3 F2 J).2.2) (resDivOf3 F2 J).2.2))) :
     ResidueFree (remIn J (bReduce (remBlocks J
-      [(pX, [(pC a, bAElt J.C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)])]))) := by
+      [(pX, [(pC ((scaleOf (resDivOf3 F2 J).2.2 : ℚ) / (((resDivOf3 F2 J).1 : ℚ) * N)),
+        bAElt J.C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)])]))) := by
+  have hk : kumSqf J.C = true := hS.1.1
+  have hd : J.den ≠ 0 := hS.1.2
+  obtain ⟨hm1, -, -, -, hres0⟩ := resDiv_spec3 F2 hS hlen
+  set mD := Mults.smul N (divMults (scaleOf (resDivOf3 F2 J).2.2) (resDivOf3 F2 J).2.2) with hmD
+  set a : ℚ := (scaleOf (resDivOf3 F2 J).2.2 : ℚ) / (((resDivOf3 F2 J).1 : ℚ) * N) with ha
+  have hres : ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L]
+      [CharZero L] (R : AlgReal J Ck L) (p : DPlace Ck L) (P : Place J.C) (k : ℕ), DOver R p P k →
+      p.res (R.gVal - g0Val R) = algebraMap ℚ Ck a * (((k : ℤ) * wdivFun J.C s' mD P : ℤ) : Ck) := by
+    intro Ck' L' _ _ _ _ _ _ _ R' p P k hDO
+    have h1 := hres0 Ck' L' R' p P k hDO
+    rw [hw, hmD, wdivFun_smul, Pi.smul_apply, smul_eq_mul]
+    have hsc : wdivFun J.C (resDivOf3 F2 J).2.1 (resDivOf3 F2 J).2.2 P =
+        (scaleOf (resDivOf3 F2 J).2.2 : ℤ) *
+          wdivFun J.C (resDivOf3 F2 J).2.1 (divMults (scaleOf (resDivOf3 F2 J).2.2) (resDivOf3 F2 J).2.2) P := by
+      rw [← wdivFun_scaleM, scaleM_divMults]
+    rw [hsc] at h1
+    push_cast at h1
+    exact tail_arith3 (by omega) (by omega) h1
   have hE := checkEis_eisOf_kum _ hk
   have : Fact (Irreducible (gin J).C.toPolyK) := ‹Fact (Irreducible J.C.toPolyK)›
   obtain ⟨D, E, hD, hE', hprin⟩ := prin_sound_of J.C (powB J.C.n) (mcPow J.C) (biInf J.C) (mcInf J.C) s' mD
@@ -651,16 +680,6 @@ theorem remTail_notElem3 {inp : AlgInput} (hk : kumSqf inp.C = true) (hd : inp.d
   rw [e, hasElem_sub_blocks, hasElem_sub_blocks, gVal_red_of hT R (R.deg3 hk)]
   exact hel
 
-/-- The residue arithmetic of the rational tail, over a plain field (`a = g/(m·N)`). -/
-lemma tail_arith3 {F : Type*} [Field F] [CharZero F] {m N k g : ℕ} {w : ℤ} {r : F} (hm : m ≠ 0) (hN : N ≠ 0)
-    (h1 : (m : F) * r = (k : F) * ((g : F) * (w : F))) :
-    r = (algebraMap ℚ F) ((g : ℚ) / ((m : ℚ) * N)) * (((k : ℤ) * ((N : ℤ) * w) : ℤ) : F) := by
-  have hm0 : (m : F) ≠ 0 := Nat.cast_ne_zero.2 hm
-  have hN0 : (N : F) ≠ 0 := Nat.cast_ne_zero.2 hN
-  push_cast
-  field_simp
-  linear_combination h1
-
 /-- The reduction's `N` on the rational path is at least `1` (`ordRedK_sound3_core`). -/
 lemma ordN_pos3 {J : AlgInput} (hS : S1K J) (hlen : J.num.length ≤ J.C.n) (h : kumSqf J.C = true)
     (f : PQ) (hf : superF J.C = some f) (N : ℕ)
@@ -724,16 +743,7 @@ theorem ratBranch3_holds {inp : AlgInput} (hk : kumSqf inp.C = true) (hd : inp.d
     exact ⟨by rw [Risch.NumField.toPoly_pX]; exact Polynomial.monic_X,
       by rw [Risch.NumField.toPoly_pX]; exact Polynomial.irreducible_X⟩
   · unfold ratTail3 at h
-    refine remTail_notElem3 hk hd _ R hb (resFree_tail3 hkJ hdJ hlen _ hs' _ pc hpcP _ ?_) h
-    intro Ck' L' _ _ _ _ _ _ _ R' p P k hDO
-    have h1 := hres Ck' L' R' p P k hDO
-    rw [hwq, wdivFun_smul, Pi.smul_apply, smul_eq_mul]
-    have hsc : wdivFun J.C (resDivOf3 F2 J).2.1 (resDivOf3 F2 J).2.2 P =
-        (scaleOf (resDivOf3 F2 J).2.2 : ℤ) * wdivFun J.C (resDivOf3 F2 J).2.1 m₁ P := by
-      rw [← wdivFun_scaleM, hm₁def, scaleM_divMults]
-    rw [hsc] at h1
-    push_cast at h1
-    exact tail_arith3 (by omega) (by omega) h1
+    exact remTail_notElem3 hk hd _ R hb (resFree_tail3 hS hlen _ hs' N hN1 pc hpcP (hwq _)) h
   · trivial
 
 /-- **The rational path of `integrateK1` is sound.** -/
