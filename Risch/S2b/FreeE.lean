@@ -421,4 +421,333 @@ theorem canonEnt_max_stay {sub : List (ExprK KJ)} {a B : ℕ}
 
 end Help2
 
+
+section LogNew
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+
+/-- What a log constant's annotation does to the ledger, with its flag (no witness generator). -/
+theorem logConstAnn_new {cf : BCfg K₀ K} {b : BSt K₀ K} {N : ℕ} {k : List ℤ} {κ : K}
+    (hw : W0.hasW b = false) {a : AnnC K} {L' : List (LedgerE K)} {isNew : Bool}
+    (h : logConstAnn cf b N k κ = .ok (a, L', isNew)) :
+    (isNew = false ∧ L' = b.L) ∨
+      (isNew = true ∧ b.L.length < cf.J ∧ ∃ κ0, L' = b.L ++ [LedgerE.logK b.L.length 1 κ0 false]) := by
+  unfold logConstAnn at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first
+    | (simp only [Except.ok.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl, rfl⟩ := h; exact .inl ⟨rfl, rfl⟩)
+    | (cases h; done)
+    | (rename_i hT _; exact absurd (hw.symm.trans (show W0.hasW b = true from hT)) (by decide))
+    | skip
+  all_goals
+    simp only [Except.ok.injEq, Prod.mk.injEq] at h
+    obtain ⟨-, rfl, rfl⟩ := h
+    exact .inr ⟨rfl, ‹_›, _, rfl⟩
+
+end LogNew
+
+
+section Main
+
+variable {k J : ℕ}
+
+local notation "KJ" => FQ (k + J)
+
+theorem EV_stay {sub : List (ExprK KJ)} {B a : ℕ} {ediv : List (ℕ × ℕ)} {b b' : BSt (FQ k) KJ}
+    (hEV : EV sub B ediv b) (hL : b'.L = b.L) (hep : b'.epos = b.epos) (hlen : b.s.val.length = a)
+    (hlen' : b'.s.val.length = a + 1) (hc : canonEnt sub (max B (a + 1)) = canonEnt sub (max B a)) :
+    EV sub B ediv b' := by
+  refine ⟨by rw [hL, hep]; exact hEV.1, ?_⟩
+  rw [hL, hep, hEV.2, hlen', hc, hlen]
+
+theorem logRw_EV (rep : FQRep) {sub : List (ExprK KJ)} {sub0 : List (ExprK (FQ k))} {B a : ℕ}
+    {ediv : List (ℕ × ℕ)} {b b' : BSt (FQ k) KJ} {c : ExprK KJ} (hn : sub[a]? = some (.log c))
+    (hw : W0.hasW b = false) (hD : LedI (liftHom k J) b.L) (hJ : LedJ J b.L)
+    (hEV : EV sub B ediv b) (hAI : ListInd (b.L.map (·.a (symsFQ k J))))
+    (hlen : b.s.val.length = a) (hlen' : b'.s.val.length = a + 1)
+    (h : bstep.logRw (cfFQ rep k J) sub sub0 b a c = .go b') :
+    EV sub B ediv b' ∧ ListInd (b'.L.map (·.a (symsFQ k J))) := by
+  have hc : canonEnt sub (max B (a + 1)) = canonEnt sub (max B a) :=
+    canonEnt_max_stay (.inr fun ⟨⟨c', hc', _⟩, _⟩ => by rw [getD_of_get hn] at hc'; cases hc')
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals
+    have hL := (apply_fields h).2.2
+    have hep := apply_epos h
+    rcases logConstAnn_new hw ‹logConstAnn _ _ _ _ _ = Except.ok _› with ⟨hnew, hs⟩ | ⟨hnew, hlt, κ0, hs⟩
+    · first
+        | exact ⟨EV_stay hEV (hL.trans hs) hep hlen hlen' hc, by rw [hL, hs]; exact hAI⟩
+        | (exfalso; simp only [hnew] at *; contradiction)
+    · first
+        | (refine ⟨⟨by rw [hL, hs, hep]; simp [hEV.1], ?_⟩, ?_⟩
+           · rw [hL, hs, hep, expView_snoc_log _ _ hEV.1, hEV.2, hlen', hc, hlen]
+           · rw [hL, hs, List.map_append]
+             refine hAI.snoc ?_
+             simp only [List.map_cons, List.map_nil, LedgerE.a, one_mul]
+             rw [symsFQ_getD k J _ hlt]
+             exact sigma_notin_span hD hJ.2 hlt)
+        | (exfalso; simp only [hnew] at *; contradiction)
+
+end Main
+
+
+
+
+section ExpCases
+
+variable {k J : ℕ}
+
+local notation "KJ" => FQ (k + J)
+
+theorem view_set (E : List ℕ) (g : ℕ → KJ) :
+    {x | ∃ e, (e, x) ∈ E.map fun e => (e, g e)} = g '' {e | e ∈ E} := by
+  ext x; simp [eq_comm]
+
+/-- The exp-step context: the builder's constant is `QStar`, lies in `ι`'s image, and the position is
+eligible. -/
+theorem expCtx {e₀ : ExprK (FQ k)} {sub : List (ExprK KJ)}
+    (hsub : sub = (e₀.mapC (liftHom k J)).subterms) (hexp : ∀ b, ExprK.exp b ∈ sub → noEL b = true)
+    {s : StC KJ} (hreg : IsRegularTowerK s.T) (hL0 : L0Inv sub s) (hI : IInv (φ := liftHom k J) sub s)
+    {a : ℕ} (hG : ExpStepsAre s.T (canonGen sub a)) (hC : CanonVal sub s) {c : ExprK KJ}
+    (hn : sub[a]? = some (.exp c)) {v : LvlK KJ s.n} (hg : s.get (posOf sub c) = some v)
+    {r : Fin s.n → ℚ} (hr : spanQS s.T.w (s.T.D v) = some r)
+    (hbad : ¬((List.finRange s.n).filter fun j => (r j).den ≠ 1) ≠ []) {κ : KJ}
+    (hq : constOfK (v - combZ (vecOf ((List.finRange s.n).map fun j => (r j).num) s.n) s.T.theta) = some κ) :
+    κ + s.shK ((List.finRange s.n).map fun j => (r j).num) = QStar sub a ∧
+      (∃ Q₀, κ + s.shK ((List.finRange s.n).map fun j => (r j).num) = liftHom k J Q₀) ∧
+      (∃ c, sub.getD a .x = .exp c ∧ D0 (canonF c) ∈ Submodule.span ℚ (D0 '' {x | x ∈ canonGen sub a})) := by
+  obtain ⟨h1, h2⟩ := step_QStar hsub hexp hreg hG hI.2.2 hC hn hg hr (filter_den_nil hbad) hq
+  obtain ⟨hv, hv0⟩ := exp_child_inv hsub hexp hI hL0 hn hg
+  exact ⟨h1, expConst_mem hI hreg hL0.1 hv hv0 hr hq, c, getD_of_get hn, h2⟩
+
+/-- The ledger's exp entries span the canonical constants' span (`d ≠ 0`), and conversely. -/
+theorem span_expAs_le {sub : List (ExprK KJ)} {B a : ℕ} {ediv : List (ℕ × ℕ)} {b : BSt (FQ k) KJ}
+    (hEV : EV sub B ediv b) (hlen : b.s.val.length = a) :
+    Submodule.span ℚ {x | ∃ i, LedgerE.expK i x ∈ b.L} ≤
+      Submodule.span ℚ ((fun e' => QStar sub e') '' {x | x ∈ canonEnt sub (max B a)}) := by
+  refine (Submodule.span_mono (expAs_sub_view hEV.1)).trans ?_
+  rw [hEV.2, view_set, hlen]
+  exact span_div_le _ _ _
+
+theorem span_canon_le {sub : List (ExprK KJ)} {B a : ℕ} {ediv : List (ℕ × ℕ)} {b : BSt (FQ k) KJ}
+    (hEV : EV sub B ediv b) (hlen : b.s.val.length = a) (hed : ∀ q, lookD ediv q 1 ≠ 0) :
+    Submodule.span ℚ ((fun e' => QStar sub e') '' {x | x ∈ canonEnt sub (max B a)}) ≤
+      Submodule.span ℚ {x | x ∈ b.L.map (·.a (symsFQ k J))} := by
+  refine (span_le_div _ _ _ hed).trans (Submodule.span_mono ?_)
+  rintro _ ⟨e, he, rfl⟩
+  apply view_mem_L (epos := b.epos) (e := e)
+  rw [hEV.2, hlen]
+  exact List.mem_map.2 ⟨e, he, rfl⟩
+
+end ExpCases
+
+
+section Cases
+
+variable {k J : ℕ}
+
+local notation "KJ" => FQ (k + J)
+
+variable {sub : List (ExprK (FQ (k + J)))} {B a : ℕ} {ediv : List (ℕ × ℕ)}
+  {b b' : BSt (FQ k) (FQ (k + J))} {Q : FQ (k + J)}
+
+/-- **The integral branch (`rwE`)**: the ledger stays and the position is not a canonical entry. -/
+theorem case_rwE (hEV : EV sub B ediv b) (hAI : ListInd (b.L.map (·.a (symsFQ k J))))
+    (hlen : b.s.val.length = a) (hlen' : b'.s.val.length = a + 1) (hQs : Q = QStar sub a)
+    (hQι : ∃ Q₀, Q = liftHom k J Q₀) (hD : LedI (liftHom k J) b.L) (hJ : LedJ J b.L)
+    {rr : Fin (b.L.map (·.a (symsFQ k J))).length → ℚ}
+    (hrr : spanQS (k := 0) (fun j : Fin (b.L.map (·.a (symsFQ k J))).length =>
+      LvlK.cst 0 ((b.L.map (·.a (symsFQ k J))).get j)) (LvlK.cst 0 Q) = some rr)
+    (hL : b'.L = b.L) (hep : b'.epos = b.epos) :
+    EV sub B ediv b' ∧ ListInd (b'.L.map (·.a (symsFQ k J))) := by
+  refine ⟨EV_stay hEV hL hep hlen hlen' (canonEnt_max_stay ?_), by rw [hL]; exact hAI⟩
+  by_cases hab : a < B
+  · exact .inl hab
+  refine .inr fun ⟨_, hnot⟩ => hnot ?_
+  have hm := mem_span_expAs hD hJ.2 hJ.1 hQι rr (spanQS_cst_some hrr)
+  have := span_expAs_le hEV hlen hm
+  rw [max_eq_right (by omega)] at this
+  rwa [hQs] at this
+
+/-- **A new exp entry when the span test fails**: the position is the next canonical entry and the
+ledger stays independent. -/
+theorem case_none (hEV : EV sub B ediv b) (hAI : ListInd (b.L.map (·.a (symsFQ k J))))
+    (hlen : b.s.val.length = a) (hlen' : b'.s.val.length = a + 1) (hQs : Q = QStar sub a)
+    (hel : ∃ c, sub.getD a .x = .exp c ∧ D0 (canonF c) ∈ Submodule.span ℚ (D0 '' {x | x ∈ canonGen sub a}))
+    (hed : ∀ q, lookD ediv q 1 ≠ 0)
+    (hnone : spanQS (k := 0) (fun j : Fin (b.L.map (·.a (symsFQ k J))).length =>
+      LvlK.cst 0 ((b.L.map (·.a (symsFQ k J))).get j)) (LvlK.cst 0 Q) = none)
+    (hL : b'.L = b.L ++ [.expK b.L.length (Q / ((lookD ediv a 1 : ℕ) : KJ))])
+    (hep : b'.epos = b.epos ++ [a]) :
+    EV sub B ediv b' ∧ ListInd (b'.L.map (·.a (symsFQ k J))) := by
+  have hQn := spanQS_cst_none hnone
+  have hle := span_canon_le hEV hlen hed
+  have hab : ¬ a < B := fun hab => hQn (hle (by
+    rw [max_eq_left (by omega), hQs]; exact eligible_mem_span hab hel))
+  have hnot : QStar sub a ∉ Submodule.span ℚ ((fun e' => QStar sub e') '' {x | x ∈ canonEnt sub a}) := by
+    intro hm; apply hQn; rw [hQs]; apply hle; rwa [max_eq_right (by omega)]
+  have hc : canonEnt sub (max B (a + 1)) = canonEnt sub (max B a) ++ [a] := by
+    rw [max_eq_right (by omega), max_eq_right (by omega)]; exact canonEnt_succ_in hel hnot
+  refine ⟨⟨by rw [hL, hep]; simp [hEV.1], ?_⟩, ?_⟩
+  · rw [hL, hep, expView_snoc_exp _ _ hEV.1, hEV.2, hlen', hc, hlen, List.map_append, hQs]; rfl
+  · rw [hL, List.map_append]
+    refine hAI.snoc ?_
+    simp only [List.map_cons, List.map_nil, LedgerE.a]
+    intro hm
+    apply hQn
+    have hd : ((lookD ediv a 1 : ℕ) : KJ) ≠ 0 := Nat.cast_ne_zero.2 (hed a)
+    have : Q = ((lookD ediv a 1 : ℕ) : ℚ) • (Q / ((lookD ediv a 1 : ℕ) : KJ)) := by
+      rw [Rat.smul_def]; push_cast; field_simp
+    rw [this]
+    exact Submodule.smul_mem _ _ hm
+
+/-- **The fallback is never taken**: no fractional coefficient on a log entry (F1), and at a charged
+position the coefficients are integers (`IntInv`, by uniqueness). -/
+theorem case_fallback (hEV : EV sub B ediv b) (hAI : ListInd (b.L.map (·.a (symsFQ k J))))
+    (hlen : b.s.val.length = a) (hQs : Q = QStar sub a) (hQι : ∃ Q₀, Q = liftHom k J Q₀)
+    (hD : LedI (liftHom k J) b.L) (hJ : LedJ J b.L) {charged : List (ℕ × ℕ)}
+    (hInt : IntInv sub charged ediv) {rr : Fin (b.L.map (·.a (symsFQ k J))).length → ℚ}
+    (hrr : spanQS (k := 0) (fun j : Fin (b.L.map (·.a (symsFQ k J))).length =>
+      LvlK.cst 0 ((b.L.map (·.a (symsFQ k J))).get j)) (LvlK.cst 0 Q) = some rr)
+    (hfr : ¬((List.finRange (b.L.map (·.a (symsFQ k J))).length).filter fun j => (rr j).den ≠ 1) = [])
+    (hch : (1, a) ∈ charged) : False := by
+  obtain ⟨z, hz⟩ := hInt a hch
+  have hsum := spanQS_cst_some hrr
+  have hint := coeffs_int hAI rr hsum (canonEnt sub a) z
+    (fun e => QStar sub e / ((lookD ediv e 1 : ℕ) : KJ)) (fun e he => by
+      apply view_mem_L (epos := b.epos) (e := e)
+      rw [hEV.2, hlen]
+      refine List.mem_map.2 ⟨e, ?_, rfl⟩
+      exact (canonEnt_prefix sub (le_max_right B a)).subset he) (by rw [hQs, hz])
+  apply hfr
+  rw [List.filter_eq_nil_iff]
+  intro j _
+  simp [hint j]
+
+/-- F1, per coordinate: a fractional coefficient is not on a log entry. -/
+theorem frac_not_log {L : List (LedgerE KJ)} (hD : LedI (liftHom k J) L)
+    (hidx : ∀ (i : ℕ) (e : LedgerE KJ), L[i]? = some e → e.idx = i) (hlen : L.length ≤ J)
+    (hQι : ∃ Q₀, Q = liftHom k J Q₀) {rr : Fin (L.map (·.a (symsFQ k J))).length → ℚ}
+    (hrr : spanQS (k := 0) (fun j : Fin (L.map (·.a (symsFQ k J))).length =>
+      LvlK.cst 0 ((L.map (·.a (symsFQ k J))).get j)) (LvlK.cst 0 Q) = some rr)
+    (j : Fin (L.map (·.a (symsFQ k J))).length) (hj : (rr j).den ≠ 1) :
+    ∀ i c bb ab, L.getD j (.expK 0 0) ≠ .logK i c bb ab := by
+  intro i c bb ab he
+  rw [logCoeff_zero hD hidx hlen hQι hrr j ⟨i, c, bb, ab, he⟩] at hj
+  exact hj rfl
+
+end Cases
+
+section Step
+
+variable {k J : ℕ}
+
+theorem not_elig {sub : List (ExprK (FQ (k + J)))} {a : ℕ} {node : ExprK (FQ (k + J))}
+    (hn : sub[a]? = some node) (hnx : ∀ c, node = .exp c → False) :
+    ¬((∃ c, sub.getD a .x = .exp c ∧
+        D0 (canonF c) ∈ Submodule.span ℚ (D0 '' {x | x ∈ canonGen sub a})) ∧
+      QStar sub a ∉ Submodule.span ℚ ((fun e' => QStar sub e') '' {x | x ∈ canonEnt sub a})) :=
+  fun ⟨⟨c, hc, _⟩, _⟩ => hnx c (by rw [getD_of_get hn] at hc; exact hc)
+
+local notation "KJ" => FQ (k + J)
+
+/-- **F2's step: every in-class step on the headline's scope keeps the view invariant and the
+ledger's independence.** -/
+theorem bstep_go_EV (rep : FQRep) {e₀ : ExprK (FQ k)} {sub : List (ExprK KJ)}
+    (hsub : sub = (e₀.mapC (liftHom k J)).subterms) (hsubm : sub = e₀.subterms.map (ExprK.mapC (liftHom k J)))
+    (hexp : ∀ b, ExprK.exp b ∈ sub → noEL b = true) {rn : BRun KJ} (hscale : rn.scale = [])
+    (hlc : rn.lc = []) (hsp : rn.splitAt = []) (hInt : IntInv sub rn.charged rn.ediv)
+    (hed : ∀ q, lookD rn.ediv q 1 ≠ 0) {B a : ℕ} {b b' : BSt (FQ k) KJ} (hlen : b.s.val.length = a)
+    (hreg : IsRegularTowerK b.s.T) (hF : FrInv (liftHom k J) sub J b) (hQ : QInv sub e₀.subterms b)
+    (hEV : EV sub B rn.ediv b) (hAI : ListInd (b.L.map (·.a (symsFQ k J))))
+    (h : bstep (cfFQ rep k J) rn sub e₀.subterms b a = .go b') :
+    EV sub B rn.ediv b' ∧ ListInd (b'.L.map (·.a (symsFQ k J))) := by
+  have hlen' : b'.s.val.length = a + 1 := by
+    have := congrArg List.length (bstep_go_fst h); simpa [hlen] using this
+  obtain ⟨hL0, hI, hD, hJ, -, hw⟩ := hF
+  obtain ⟨hC, hM, hG⟩ := hQ
+  rw [hlen] at hG
+  have hsh : ShOK b.s := hI.2.2
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals first
+    | (simp [hsp] at *; done)
+    | exact (‹∀ (b' : BSt (FQ k) KJ), _ = BR.go b' → False› _ h).elim
+    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : KJ) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
+    | exact logRw_EV rep ‹sub[a]? = some (ExprK.log _)› hw hD hJ hEV hAI hlen hlen' h
+    | (obtain ⟨hQs, hQι, -⟩ := expCtx hsub hexp hreg hL0 hI hG hC ‹sub[a]? = some (ExprK.exp _)›
+        ‹b.s.get (posOf sub _) = some _› ‹spanQS b.s.T.w (b.s.T.D _) = some _›
+        ‹¬(List.filter _ (List.finRange b.s.n)) ≠ []› ‹constOfK _ = some _›
+       exact case_rwE hEV hAI hlen hlen' hQs hQι hD hJ ‹spanQS _ (LvlK.cst 0 _) = some _›
+        (apply_fields h).2.2 (apply_epos h))
+    | (obtain ⟨hQs, -, hel⟩ := expCtx hsub hexp hreg hL0 hI hG hC ‹sub[a]? = some (ExprK.exp _)›
+        ‹b.s.get (posOf sub _) = some _› ‹spanQS b.s.T.w (b.s.T.D _) = some _›
+        ‹¬(List.filter _ (List.finRange b.s.n)) ≠ []› ‹constOfK _ = some _›
+       exact case_none hEV hAI hlen hlen' hQs hel hed ‹spanQS _ (LvlK.cst 0 _) = none›
+        (apply_fields h).2.2 (apply_epos h))
+    | (obtain ⟨hQs, hQι, -⟩ := expCtx hsub hexp hreg hL0 hI hG hC ‹sub[a]? = some (ExprK.exp _)›
+        ‹b.s.get (posOf sub _) = some _› ‹spanQS b.s.T.w (b.s.T.D _) = some _›
+        ‹¬(List.filter _ (List.finRange b.s.n)) ≠ []› ‹constOfK _ = some _›
+       exact (case_fallback hEV hAI hlen hQs hQι hD hJ hInt ‹spanQS _ (LvlK.cst 0 _) = some _›
+        ‹¬(List.filter _ _) = []› ‹¬(_ && _) = true›).elim)
+    | (cases h
+       have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
+       have hn := ‹sub[a]? = some (ExprK.exp _)›
+       have hvA := exp_child_canon hsub hexp hC hn ‹b.s.get (posOf sub _) = some _›
+       have hnd := dec_none hG (by rw [← hvA]; exact ‹spanQS b.s.T.w (b.s.T.D _) = none›)
+       refine ⟨EV_stay hEV (apply_fields hap).2.2 (apply_epos hap) hlen hlen' (canonEnt_max_stay ?_),
+         by rw [(apply_fields hap).2.2]; exact hAI⟩
+       refine .inr fun ⟨⟨c', hc', hd'⟩, _⟩ => hnd ?_
+       rw [getD_of_get hn] at hc'
+       cases hc'
+       exact hd')
+    | exact ⟨EV_stay hEV (apply_fields h).2.2 (apply_epos h) hlen hlen' (canonEnt_max_stay (.inr
+        (not_elig ‹sub[a]? = some _› fun c hc => ‹∀ (c : ExprK KJ), _ = ExprK.exp c → False› c hc))),
+        by rw [(apply_fields h).2.2]; exact hAI⟩
+    | skip
+  case h_1.isFalse.isFalse.isTrue =>
+    obtain ⟨hQs, hQι, -⟩ := expCtx hsub hexp hreg hL0 hI hG hC ‹sub[a]? = some (ExprK.exp _)›
+        ‹b.s.get (posOf sub _) = some _› ‹spanQS b.s.T.w (b.s.T.D _) = some _›
+        ‹¬(List.filter _ (List.finRange b.s.n)) ≠ []› ‹constOfK _ = some _›
+    have hrr := ‹spanQS _ (LvlK.cst 0 _) = some _›
+    have hc := ‹¬(_ && _) = true›
+    have hch : (1, a) ∈ rn.charged := by
+      by_contra hn
+      apply hc
+      rw [Bool.and_eq_true, Bool.not_eq_true', Bool.not_eq_true']
+      refine ⟨List.any_eq_false.2 fun j hj => ?_, by simpa using hn⟩
+      have hden := (List.mem_filter.1 hj).2
+      have hnl := frac_not_log hD hJ.2 hJ.1 hQι hrr j (by simpa using hden)
+      cases hg : b.L.getD j (.expK 0 0) with
+      | logK i c bb ab => exact absurd hg (hnl i c bb ab)
+      | expK _ _ => simp
+    exact (case_fallback hEV hAI hlen hQs hQι hD hJ hInt hrr (by assumption) hch).elim
+  case h_1 =>
+    cases h
+    have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
+    have hn := ‹sub[a]? = some (ExprK.exp _)›
+    have hvA := exp_child_canon hsub hexp hC hn ‹b.s.get (posOf sub _) = some _›
+    have hnd := dec_none hG (by rw [← hvA]; exact ‹spanQS b.s.T.w (b.s.T.D _) = none›)
+    have hL := (apply_fields hap).2.2
+    have hep := apply_epos hap
+    refine ⟨EV_stay hEV hL hep hlen hlen' (canonEnt_max_stay ?_), by
+      show ListInd (List.map _ (BSt.L _)); rw [hL]; exact hAI⟩
+    refine .inr fun ⟨⟨c', hc', hd'⟩, _⟩ => hnd ?_
+    rw [getD_of_get hn] at hc'
+    cases hc'
+    exact hd'
+  all_goals
+    exact ⟨EV_stay hEV (apply_fields h).2.2 (apply_epos h) hlen hlen' (canonEnt_max_stay (.inr
+        (not_elig ‹sub[a]? = some _› fun c hc => by cases hc))),
+        by rw [(apply_fields h).2.2]; exact hAI⟩
+
+end Step
+
 end Risch.S2b
