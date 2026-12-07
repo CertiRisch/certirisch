@@ -151,4 +151,101 @@ theorem rel_of_span_core {n : ℕ} {ps : List ℕ} (hgt : ∀ p ∈ ps, 1 < p) (
   refine Finset.prod_congr rfl fun j _ => ?_
   rw [Finset.prod_zpow, ← hq j]
 
+
+/-! ### At a good point, `decEntry` holds -/
+
+/-- A point is **good** for `bs ++ [κ]`: every value is defined (`qs`) and nonzero, and every
+relation `|q_κ|^N = Π |qⱼ|^{mⱼ}` among the values (`N > 0`) holds generically,
+`κ^{2N} = (Π bⱼ^{mⱼ})²` in `FQ k`. -/
+structure GoodPt (rep : FQRep) {k : ℕ} (pt : ℕ → ℚ) (bs : List (FQ k)) (κ : FQ k) (qs : List ℚ) :
+    Prop where
+  vals : (bs ++ [κ]).mapM (evalAt rep pt) = some qs
+  ne_zero : ∀ q ∈ qs, q ≠ 0
+  lift : ∀ (N : ℕ) (m : List ℤ), 0 < N → m.length = bs.length →
+    |qs.getD bs.length 0| ^ N = ∏ j : Fin bs.length, |qs.getD j 0| ^ m.getD j 0 →
+    κ ^ (2 * N) = (∏ j : Fin bs.length, bs.get j ^ m.getD j 0) ^ 2
+
+/-- **(P3) At a good point, `decEntry` holds.** -/
+theorem decEntry_of_good (rep : FQRep) {k : ℕ} (pt : ℕ → ℚ) (bs : List (FQ k)) (κ : FQ k)
+    (qs : List ℚ) (hg : GoodPt rep pt bs κ qs) : decEntry rep pt bs κ = true := by
+  obtain ⟨hq, h0, hlift⟩ := hg
+  obtain ⟨hl, -⟩ := mapM_some _ _ _ hq
+  simp only [List.length_append, List.length_singleton] at hl
+  have hany : qs.any (· = 0) = false := by
+    rw [List.any_eq_false]; intro q hq'; simpa using h0 q hq'
+  obtain ⟨vs, hvs⟩ := Option.isSome_iff_exists.1 (expVecs_isSome h0)
+  unfold decEntry
+  rw [Bool.or_eq_true]
+  by_cases ho : outSpanAt rep pt bs κ = true
+  · exact .inl ho
+  right
+  have hsp : ∃ r, spanQS (k := 0) (fun j : Fin (vs.take bs.length).length => (vs.take bs.length).get j)
+      (vs.getD bs.length 0) = some r := by
+    cases h : spanQS (k := 0) (fun j : Fin (vs.take bs.length).length => (vs.take bs.length).get j)
+      (vs.getD bs.length 0) with
+    | some r => exact ⟨r, rfl⟩
+    | none =>
+      exfalso; apply ho
+      simp at h
+      unfold outSpanAt
+      rw [hq]
+      simp [hany, hvs, h]
+  obtain ⟨r, hr⟩ := hsp
+  obtain ⟨ps, -, hgt, E, hE, hvsE⟩ := expVecs_spec hvs
+  have hvl : vs.length = bs.length + 1 := by rw [hvsE, List.length_map, hl]
+  have hpl : (vs.take bs.length).length = bs.length := by simp [hvl]
+  -- the span, read as `rel_of_span_core`'s hypothesis
+  have hcomb := (spanQS_spec _ _).1 r hr
+  unfold combQK at hcomb
+  have hgetv : ∀ i (hi : i < vs.length), vs[i] = expVec E (qs.getD i 0) := by
+    intro i hi
+    have hi' : i < qs.length := by omega
+    simp only [hvsE, List.getElem_map, List.getD_eq_getElem _ _ hi']; rfl
+  have hcore := rel_of_span_core hgt E (fun j : Fin (vs.take bs.length).length => qs.getD j 0)
+    (qs.getD bs.length 0)
+    (fun j => hE _ (by rw [List.getD_eq_getElem _ _ (by have := j.2; omega)]; exact List.getElem_mem _))
+    (hE _ (by rw [List.getD_eq_getElem _ _ (by omega)]; exact List.getElem_mem _)) r (by
+      rw [← hgetv bs.length (by omega), ← List.getD_eq_getElem _ 0 (by omega), ← hcomb]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      have hj : (j : ℕ) < bs.length ∧ (j : ℕ) < vs.length := by
+        have := j.2; simp only [List.length_take] at this; omega
+      simp only [List.get_eq_getElem, List.getElem_take]
+      rw [hgetv j hj.2]
+      all_goals exact hj)
+  -- the list `m` of `relAt`
+  set N := denL r
+  set mL := (List.finRange (vs.take bs.length).length).map fun j => (((N : ℕ) : ℚ) * r j).num
+  have hmL : mL.length = bs.length := by simp [mL, hpl]
+  have hmget : ∀ j : Fin (vs.take bs.length).length,
+      mL.getD j 0 = (((N : ℕ) : ℚ) * r j).num := by
+    intro j
+    have hj : (j : ℕ) < bs.length ∧ (j : ℕ) < vs.length := by
+      have := j.2; simp only [List.length_take] at this; omega
+    rw [List.getD_eq_getElem _ _ (by simp [mL]; exact hj)]
+    simp [mL]
+  have hval : |qs.getD bs.length 0| ^ N = ∏ j : Fin bs.length, |qs.getD j 0| ^ mL.getD j 0 := by
+    rw [hcore]
+    exact Fintype.prod_equiv (finCongr hpl) _ _ fun j => by
+      have hj : (j : ℕ) < bs.length ∧ (j : ℕ) < vs.length := by
+        have := j.2; simp only [List.length_take] at this; omega
+      simp only [finCongr_apply, Fin.val_cast]; rw [hmget j]
+      all_goals exact hj
+  have hgen := hlift N mL (denL_pos r) hmL hval
+  -- `relAt` succeeds
+  unfold relAt
+  rw [hq]
+  simp only [hany, hvs, hr, Bool.false_eq_true, ite_false, bind, Option.bind_some, pure]
+  rw [if_pos]
+  all_goals try rfl
+  refine ⟨denL_pos r, ?_⟩
+  rw [npowB_eq]
+  have hz : ((bs.zip mL).foldr (fun bm acc => zpowB bm.1 bm.2 * acc) 1) =
+      (bs.zip mL).foldr (fun bm acc => bm.1 ^ bm.2 * acc) 1 := by
+    simp only [zpowB_eq]
+  rw [hz, foldr_zip_eq_prod (fun (b : FQ k) (z : ℤ) => b ^ z) bs mL hmL.symm, hgen]
+  congr 1
+  refine Finset.prod_congr rfl fun j _ => ?_
+  rw [List.getD_eq_getElem _ _ (by rw [hmL]; exact j.2)]
+  rfl
+
 end Risch.TB.FQOps
