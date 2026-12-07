@@ -547,6 +547,24 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M3.notElem_prinNone3, "G"),
   (`Risch.AlgC.M3.principal_descent3', "G"),
   (`Risch.AlgC.M3.ratBranch3_holds, "G"),
+  (`Risch.AlgC.M3.rb_block_ne3, "G"),  -- S6b; class of M2's rb_block_ne
+  (`Risch.AlgC.M3.rbPrime3_facts, "G"),  -- S6b; class of rbPrime_facts
+  (`Risch.AlgC.M3.upZero3_res, "G"),  -- S6b; class of resZero3_iff_fwd (no direct counterpart; same shape)
+  (`Risch.AlgC.M3.trager_super3U, "G"),  -- S6b; class of trager_super3
+  (`Risch.AlgC.M3.rb_notPrin_core3, "G"),  -- S6b; class of rb_notPrin_core
+  (`Risch.AlgC.M3.rbBranch3_notElem, "G"),  -- S6b; class of rbBranch2_notElem
+  (`Risch.AlgC.M3.rb_notPrin_base3, "G"),  -- S6b; class of rb_notPrin_base
+  (`Risch.AlgC.M3.rb_notPrin_A3, "G"),  -- S6b; class of rb_notPrin_A
+  (`Risch.AlgC.M3.toRed_upper_eq, "G"),  -- S6b; class of gVal_toUpper3 (no direct counterpart; same shape)
+  (`Risch.AlgC.M3.integrateK1_rb_holds, "G"),  -- S6b; class of integrateK1_rat_holds
+  (`Risch.AlgC.M3.integrateM3_sound, "G"),  -- S6b; class of integrateM2_sound
+  (`Risch.AlgC.M3.upRational3_res, "G"),  -- S6b; class of res_upper_rat3
+  (`Risch.AlgC.M3.integrateK1_holds, "G"),  -- S6b; class of integrateK1_rat_holds
+  (`Risch.AlgC.M3.exists_checkedK'_divBCK3, "σ"),  -- S6b; class of exists_checkedK'_divBCK
+  (`Risch.AlgC.M3.rbBranch3_integral, "G"),  -- S6b; class of rbBranch2_integral
+  (`Risch.AlgC.M3.rb_hu_core3, "G"),  -- S6b; class of rb_hu_core
+  (`Risch.AlgC.M3.resDiv_spec3U, "G"),  -- S6b; class of resDiv_spec3
+  (`Risch.AlgC.M3.lk_cover3, "X"),  -- S6b; class of lk_cover
   (`Risch.AlgC.M3.ratTail_blocks3, "G"),
   (`Risch.AlgC.M3.remBlocks_d_ne3, "G"),
   (`Risch.AlgC.M3.remTail_holds3, "G"),
