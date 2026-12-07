@@ -5647,3 +5647,14 @@ exp entries described canonically along a pass (pass 1 and pass 2) 300–400; re
 a re-basing multiply `ediv` (a `Reached`-from relation) 150–250; integrality at a charged position
 150–250; exp freeness along a pass and the final `LedgerFree` 150–250. Total 950–1,450; with C-S2's
 assembly (300–600): 4,300–5,100 against the 4,800 trigger.
+
+**The lead (2026-12-07), verbatim:**
+
+> Go on with the rest of F2 (canonical Q* and exp-entry positions, the
+> ledger's exp entries along a pass, restarts only multiplying ediv,
+> integer coefficients at charged positions, exp freeness and LedgerFree).
+> Pre-decided: if P2 reaches 4,800 with F2 done but C-S2 not assembled,
+> close P2 at LedgerFree (with the probe inputs as test cases) and gate it,
+> and do C-S2's assembly, the placeholder bodies and the statement-check
+> additions as S2b-P3 (300–600). If F2 itself can't finish before 4,800,
+> stop and report.
