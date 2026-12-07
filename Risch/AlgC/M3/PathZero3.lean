@@ -197,14 +197,12 @@ lemma resZero3_red (inp : AlgInput) : resZero3 (red inp) = resZero3 inp := by
   simp only [resZero3, resZero, red_red]
 
 /-- **`solveRest3`'s `notElementary` on a residue-free input** (M1's `notElem_upper` on K1). -/
-theorem solveRest3_notElem_zero {inp : AlgInput} (hS : kumSqf inp.C = true) (hd : inp.den ≠ 0)
-    (hz : resZero3 inp = true) (extra : List (PQ × List (PQ × AElt)))
-    (h : solveRest3 inp (red inp) extra = .notElementary) (R : AlgReal inp Ck L) :
-    ¬ HasElementaryIntegralAnyConstants L R.gVal := by
+theorem notElem_of_incons3 {inp : AlgInput} (hS : kumSqf inp.C = true) (hd : inp.den ≠ 0)
+    (hz : resZero3 inp = true) (lam : List (List ℚ)) (hl : (gcertOf3S (red inp)).lin = .incons lam)
+    (R : AlgReal inp Ck L) : ¬ HasElementaryIntegralAnyConstants L R.gVal := by
   set J := red inp with hJ
   have hSJ : kumSqf J.C = true := hS
   have hdJ : J.den ≠ 0 := hd
-  obtain ⟨lam, hl⟩ := solveRest3_notElem_incons h
   haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ hS)⟩
   obtain ⟨T, hT, -⟩ := squarefree_of_kumSqf hS
   have hz' : resZero3 J = true := by rw [hJ, resZero3_red]; exact hz
@@ -226,6 +224,13 @@ theorem solveRest3_notElem_zero {inp : AlgInput} (hS : kumSqf inp.C = true) (hd 
   have hcs' : (gcertOf3S J).lin = .sol cs := hcs
   rw [hl] at hcs'
   cases hcs'
+
+theorem solveRest3_notElem_zero {inp : AlgInput} (hS : kumSqf inp.C = true) (hd : inp.den ≠ 0)
+    (hz : resZero3 inp = true) (extra : List (PQ × List (PQ × AElt)))
+    (h : solveRest3 inp (red inp) extra = .notElementary) (R : AlgReal inp Ck L) :
+    ¬ HasElementaryIntegralAnyConstants L R.gVal :=
+  let ⟨lam, hl⟩ := solveRest3_notElem_incons h
+  notElem_of_incons3 hS hd hz lam hl R
 
 /-- `solveRest3` never refuses. -/
 lemma solveRest3_ne_refused {inp J : AlgInput} {extra : List (PQ × List (PQ × AElt))} (why : AlgRefuse) :
