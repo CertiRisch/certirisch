@@ -5562,3 +5562,21 @@ debt 27 fix, not a third narrowing.
 > S2bInR perturbation and the two new ones (132 negative controls). Build
 > the free-ledger lemma, with the 38 log-argument and 8 nested probe inputs
 > among its test cases; stop at P2's checkpoint right after it.
+
+### S2b-P2: the free-ledger lemma, progress and re-estimate (2026-12-07)
+
+**Built** (`Risch/S2b/FreeLedger.lean`, about 280 lines, no `sorry`): the log half along a step.
+`logRel_none_sound` (amendment S′: `logRel` finding nothing certifies the new constant outside the
+earlier entries' span), `logRel_some_spec` (a found relation passes the builder's own check),
+`PrefInd` (prefix independence, giving the first half of `LedgerFree` through
+`indep_of_prefixes`), and `bstep_go_logfr`: with no split position and no witness generator every
+step keeps the log entries prefix-independent and nonzero.
+
+**Re-estimate before the exp half (the plan's check point for F2).** P2 so far: about 1,300 lines.
+Remaining: the log half's driver-level lift (about 150); F1, no fractional coefficient on a log
+entry, which needs every exp constant `Q` in `ι(FQ k)` (a value invariant through the tower) and the
+shift automorphism (400–700); F2, no second re-basing at a charged position, which needs a
+simulation between passes run under different choices (scales, `ediv`, `charged`): TB has no
+cross-pass lemma to reuse (`pass1_replay` relates one pass to its own walk) (1,000–2,000); C-S2's
+assembly, the placeholder bodies and the statement-check additions (300–600). Total 3,150–4,750
+against the 3,300 trigger. Stopped for the lead.
