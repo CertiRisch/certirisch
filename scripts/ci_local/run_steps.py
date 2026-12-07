@@ -28,6 +28,12 @@ is depth 1, so the container cannot see what changed):
   that agrees with its decision.
 A missing or other decision is an error (the run must not silently omit the step).
 
+Then ADR 0060's compiled timing guard (PROPOSED for the lead's sign-off, 2026-12-07), named M3TIME_NAME:
+`scripts/ci_local/m3timeguard.sh` (build, the controls, integrateM3 on the seven K1 entries above 150 s,
+each against its recorded answer and time limit) under `timeout` M3TIME_SECS (30 min), in S3 (the
+timing-sensitive stage: alone, after every lane passed). It follows the Lean lanes' decision below: it
+runs when they run, and has their skip row when they are skipped.
+
 The Lean lanes (lead, 2026-11-20): ci.yml's `Test files` step (both phases) and the kernel
 examples run only when the commit changes a Lean input against its first parent (LEAN_PATHS in
 scripts/ci_local.sh) or CI_LOCAL_LEAN=always (release tags, the daily full run). ci_local.sh
@@ -90,6 +96,9 @@ ROUTECHECK_NAME = "routecheck (compiled routed check, ADR 0017; local only)"
 ROUTECHECK_SECS = 1800
 ROUTECHECK_SCRIPT = "scripts/ci_local/routecheck.sh"
 ROUTECHECK_AFTER = "L1"
+M3TIME_NAME = "m3timeguard (ADR 0060's compiled timing guard; local only)"
+M3TIME_SECS = 1800
+M3TIME_SCRIPT = "scripts/ci_local/m3timeguard.sh"
 TEST_FILES = "Test files"
 TEST_PHASES = (("Test files (parallel phase)", "parallel", "L1"),
                ("Test files (timed phase)", "timed", "S3"))
@@ -114,6 +123,7 @@ LANES = {
     "Set.Iic mutation check (ElementaryTower indexing)": "L4",
     "Checker mutation check (every conjunct of checkDerivK/checkRootK is needed)": "L4",
     ROUTECHECK_NAME: "L5",
+    M3TIME_NAME: "S3",
     "Array-based elimination timing (P10a.1; closure-based control must time out)": "S3",
     "Harness self-test (process-group cleanup)": "S3",
     "Array timing self-test (a memory kill of the closure control must fail)": "S3",
@@ -145,7 +155,8 @@ def split_test_files(script):
 
 
 def plan(workflow):
-    """The steps as (name, script, lane), in ci.yml's order (kernel examples and routecheck last).
+    """The steps as (name, script, lane), in ci.yml's order (kernel examples, routecheck and the M3
+    timing guard last).
     script: a command, None (the checkout), or ("skip", why) (routecheck not needed)."""
     jobs = workflow["jobs"]
     if list(jobs) != ["build"]:
@@ -187,6 +198,9 @@ def plan(workflow):
         steps.append((ROUTECHECK_NAME, ("skip", why)))
     else:
         raise SystemExit(f"run_steps: CI_LOCAL_ROUTECHECK_DECISION is {decision!r}, not run or skip")
+    m3time = (f"test -f {M3TIME_SCRIPT} || {{ echo 'error: {M3TIME_SCRIPT} missing' >&2; exit 1; }}\n"
+              f"timeout --kill-after=60 {M3TIME_SECS} bash {M3TIME_SCRIPT}")
+    steps.append((M3TIME_NAME, m3time if lean == "run" else lean_skip))
     out = []
     for name, script in steps:
         if name == TEST_FILES and isinstance(script, str):

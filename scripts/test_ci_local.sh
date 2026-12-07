@@ -37,6 +37,8 @@ fails=0
 # $T1I_STUB (bash) if set, else one that exits 0 (the real one needs flock, GNU time and a lock).
 # scripts/test_capped.sh (a host self-test since 2026-12-07) is a stub too: $CAPPED_STUB (bash) if set,
 # else one that exits 0 (the real one needs systemd-run --user).
+# scripts/ci_local/m3timeguard.sh (ADR 0060's timing guard, 2026-12-07) is always a stub too:
+# $M3TIME_STUB (bash) if set, else one that exits 0 (the real one builds and runs Lean).
 # scripts/ci_local/routecheck.sh (the routed check's step) is always a stub: $ROUTECHECK_STUB (bash)
 # if set, else one that exits 0. These edits are not under the routed check's paths, so the routed
 # check is skipped unless a case adds a file under one of them.
@@ -45,6 +47,7 @@ mkcommit() {
   if [ -n "${RUN_TESTS_STUB:-}" ]; then printf '%s\n' "$RUN_TESTS_STUB" >"$T/run_tests.py"
   else printf '#!/usr/bin/env python3\nprint("run_tests stub")\n' >"$T/run_tests.py"; fi
   printf '%s\n' "${ROUTECHECK_STUB:-echo routecheck stub}" >"$T/routecheck.sh"
+  printf '%s\n' "${M3TIME_STUB:-echo m3timeguard stub}" >"$T/m3timeguard.sh"
   printf '%s\n' "${PREFLIGHT_STUB:-echo test_preflight stub}" >"$T/test_preflight.sh"
   printf '%s\n' "${DOCSONLY_STUB:-echo test_docs_only stub}" >"$T/test_docs_only.sh"
   printf '%s\n' "${RUNSTEPS_STUB:-print(\"test_run_steps stub\")}" >"$T/test_run_steps.py"
@@ -56,6 +59,7 @@ mkcommit() {
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/ci.yml"),.github/workflows/ci.yml"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/run_tests.py"),scripts/run_tests.py"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/routecheck.sh"),scripts/ci_local/routecheck.sh"
+  GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/m3timeguard.sh"),scripts/ci_local/m3timeguard.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_preflight.sh"),scripts/test_preflight.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_docs_only.sh"),scripts/test_docs_only.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/test_run_steps.py"),scripts/ci_local/test_run_steps.py"
@@ -453,6 +457,23 @@ lean_forgery lean-forged-run "s/^$LEAN_LINE\$/    steps.append((KERNEL_NAME, ker
 printf -- '-- stub\n' >"$T/added.lean"
 lean_forgery lean-forged-skip "s/^$LEAN_LINE\$/    steps.append((KERNEL_NAME, lean_skip))/" "add:Risch/ZSelfTest.lean"
 lean_forgery lean-forged-no-row "s/^$LEAN_LINE\$/    pass/" "add:Risch/ZSelfTest.lean"
+# ADR 0060's timing guard (2026-12-07) follows the Lean decision: its row is skipped with the lanes, runs
+# (and a failing guard fails the run) when they run; a runner that runs it although skipped, skips it
+# although a Lean input changed, or drops its row is an ERROR
+M3_ROW='^\| [0-9]+ \| m3timeguard [^|]*\| '
+printf -- '# stub\n' >"$T/added.lean"
+MK_PARENT=$LB EDITS="add:notes/ZSelfTest.md" expect m3time-skip 0 "${M3_ROW}skipped \(no relevant change;"
+printf -- '-- stub\n' >"$T/added.lean"
+MK_PARENT=$LB M3TIME_STUB='echo m3timeguard stub ran' EDITS="add:Risch/ZSelfTest.lean" \
+  expect m3time-run 0 "${M3_ROW}passed \|"
+MK_PARENT=$LB M3TIME_STUB='echo m3timeguard stub fails; exit 1' EDITS="add:Risch/ZSelfTest.lean" \
+  expect m3time-run-fails 1 "${M3_ROW}FAILED \| 1 \|"
+M3_LINE='    steps.append((M3TIME_NAME, m3time if lean == "run" else lean_skip))'
+printf -- '# stub\n' >"$T/added.lean"
+lean_forgery m3time-forged-run "s/^$M3_LINE\$/    steps.append((M3TIME_NAME, m3time))/" "add:notes/ZSelfTest.md"
+printf -- '-- stub\n' >"$T/added.lean"
+lean_forgery m3time-forged-skip "s/^$M3_LINE\$/    steps.append((M3TIME_NAME, lean_skip))/" "add:Risch/ZSelfTest.lean"
+lean_forgery m3time-forged-no-row "s/^$M3_LINE\$/    pass/" "add:Risch/ZSelfTest.lean"
 
 # --- the statement checks (lead, 2026-11-20): scripts/run_selftests.py runs a statement script
 # (test_*_statements.py) only when one of its inputs changed against the first parent (the

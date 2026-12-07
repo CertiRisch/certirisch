@@ -356,9 +356,11 @@ fi
 # the Lean lanes agree with the decision (lead, 2026-11-20): every Test files row and the kernel
 # examples row (exactly one; run_steps.py always plans it) is `passed` when they had to run, the
 # skip status when not
-lean_rows=$(awk -F'\t' 'NR > 1 && ($2 == "Test files (parallel phase)" || $2 == "Test files (timed phase)" || index($2, "Kernel examples ") == 1) { print $2 "\t" $3 }' "$OUT/steps.tsv" 2>/dev/null)
+# ADR 0060's compiled timing guard (2026-12-07) follows the same decision: exactly one m3timeguard row
+lean_rows=$(awk -F'\t' 'NR > 1 && ($2 == "Test files (parallel phase)" || $2 == "Test files (timed phase)" || index($2, "Kernel examples ") == 1 || index($2, "m3timeguard ") == 1) { print $2 "\t" $3 }' "$OUT/steps.tsv" 2>/dev/null)
 lean_ok=yes
 [ "$(printf '%s\n' "$lean_rows" | grep -c '^Kernel examples ')" -eq 1 ] || lean_ok=no
+[ "$(printf '%s\n' "$lean_rows" | grep -c '^m3timeguard ')" -eq 1 ] || lean_ok=no
 while IFS=$'\t' read -r lname lstat; do
   [ -n "$lname" ] || continue
   case "$lean_decision:$lstat" in
