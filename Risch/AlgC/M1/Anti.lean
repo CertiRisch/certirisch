@@ -178,10 +178,14 @@ lemma g0_log_zero (hS : superM1 inp.C = true) (hd : inp.den ≠ 0) (R : AlgReal 
   · exact absurd h1 he0
   · exact h1
 
-lemma vx_ne_zero (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) {p : PQ} (hp : p ≠ 0) : R.vx p ≠ 0 := by
-  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
-  show (R.toG hS).vx p ≠ 0
-  rw [← (R.toG hS).toFF_ιA]; exact (_root_.map_ne_zero _).2 (ιA_ne hp)
+lemma vx_ne_zero_E (hE : checkEis inp.C (eisOf inp.C) = true) (R : AlgReal inp Ck L) {p : PQ} (hp : p ≠ 0) :
+    R.vx p ≠ 0 := by
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ hE⟩
+  show (R.toGE hE).vx p ≠ 0
+  rw [← (R.toGE hE).toFF_ιA]; exact (_root_.map_ne_zero _).2 (ιA_ne hp)
+
+lemma vx_ne_zero (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) {p : PQ} (hp : p ≠ 0) : R.vx p ≠ 0 :=
+  vx_ne_zero_E (checkEis_eisOf _ hS) R hp
 
 /-- `ratAnti` in a realization: `Φ(H₀) + Φ(∫P₀)`. -/
 lemma eval_ratAnti (hS : superM1 inp.C = true) (hd : inp.den ≠ 0) (R : AlgReal inp Ck L) (ρ : Ck) :

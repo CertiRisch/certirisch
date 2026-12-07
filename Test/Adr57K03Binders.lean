@@ -418,6 +418,16 @@ import Risch.AlgC.M3.GCertG1Bound
 import Risch.AlgC.M3.B2Inf3
 import Risch.AlgC.M3.TorA3
 import Risch.AlgC.M3.P1Bound3
+import Risch.AlgC.M3.OrdInfSome3
+import Risch.AlgC.M3.PrecS3
+import Risch.AlgC.M3.LenInf3Split
+import Risch.AlgC.M3.K1Texts
+import Risch.AlgC.M3.TragerSuper3
+import Risch.AlgC.M3.PrimeQ3
+import Risch.AlgC.M3.RunK1
+import Risch.AlgC.M3.GCertS3
+import Risch.AlgC.M3.PathZero3
+import Risch.AlgC.M3.PathRat3
 -- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
 -- declarations (the reuse list below); not `import Risch`.
 
@@ -482,6 +492,61 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
+  -- ADR 0060 S6a (2026-12-06/07): the K1 texts, the run's body and its residue-free and rational paths; PROPOSED.
+  -- Each row copies its milestone 1/2 counterpart's class: G = a realization's [Algebra Ck L] (as M2's listed
+  -- counterparts, e.g. solveRest2_holds, ratBranchB2_holds, remTail_holds, ratPart2_sound, and as §11ap's
+  -- bound_gcertOf3 for milestone 1's unscanned ones: trager_super, logTerm_eval, upper_sol_deriv, notElem_upper,
+  -- notElem_prinNone, eval_antiderOf, eval_bAElt, gVal_toUpper, elementary_iff_upper/_of_residueFree, res_upper_rat);
+  -- σ = hint_sepRed_of_checkNF's class (the K1 text and its any-field core)
+  (`Risch.AlgC.M1.bound_gcertOf3S, "G"),
+  (`Risch.AlgC.M1.elementary_iff_of_residueFree3, "G"),
+  (`Risch.AlgC.M1.elementary_iff_upper3, "G"),
+  (`Risch.AlgC.M1.linOf_iff₀3S, "G"),
+  (`Risch.AlgC.M1.res_upper_rat3, "G"),
+  (`Risch.AlgC.M1.trager_super3, "G"),
+  (`Risch.AlgC.M2.block_terms_B, "G"),
+  (`Risch.AlgC.M2.eVal_bReduce_E, "G"),
+  (`Risch.AlgC.M2.eVal_foldl_bsub_B, "G"),
+  (`Risch.AlgC.M2.eVal_ratB_B, "G"),
+  (`Risch.AlgC.M2.evZ_dxZ_E, "G"),
+  (`Risch.AlgC.M2.evZ_mem_B, "G"),
+  (`Risch.AlgC.M2.gVal_remBlocks3, "G"),
+  (`Risch.AlgC.M2.gVal_remBlocks_B, "G"),
+  (`Risch.AlgC.M2.gVal_remIn_bReduce_E, "G"),
+  (`Risch.AlgC.M2.ldTr_val_B, "G"),
+  (`Risch.AlgC.M2.nT_pow_deriv_B, "G"),
+  (`Risch.AlgC.M2.ratLd2_val3, "G"),
+  (`Risch.AlgC.M2.ratLd2_val_E, "G"),
+  (`Risch.AlgC.M2.ratPart2_sound3, "G"),
+  (`Risch.AlgC.M2.ratPart2_sound_E, "G"),
+  (`Risch.AlgC.M2.vx_nT_ne_B, "G"),
+  (`Risch.AlgC.M2.yDer_val_B, "G"),
+  (`Risch.AlgC.M2.yNorm_mul_B, "G"),
+  (`Risch.AlgC.M2.yNorm_ne_B, "G"),
+  (`Risch.AlgC.M2.yVal_mulVec_B, "G"),
+  (`Risch.AlgC.M2.yVal_yConst_B, "G"),
+  (`Risch.AlgC.M2.yVal_yCoords_B, "G"),
+  (`Risch.AlgC.M2.y_pow_vx_B, "G"),
+  (`Risch.AlgC.M3.blockVal_ratTail3, "G"),
+  (`Risch.AlgC.M3.eval_antiderOf_fin0, "G"),
+  (`Risch.AlgC.M3.eval_bAElt3, "G"),
+  (`Risch.AlgC.M3.gVal_toUpper3, "G"),
+  (`Risch.AlgC.M3.integrateK1_rat_holds, "G"),
+  (`Risch.AlgC.M3.integrateK1_zero_holds, "G"),
+  (`Risch.AlgC.M3.logTerm_eval3, "G"),
+  (`Risch.AlgC.M3.notElem_of_incons3, "G"),
+  (`Risch.AlgC.M3.notElem_prinNone3, "G"),
+  (`Risch.AlgC.M3.principal_descent3', "G"),
+  (`Risch.AlgC.M3.ratBranch3_holds, "G"),
+  (`Risch.AlgC.M3.ratTail_blocks3, "G"),
+  (`Risch.AlgC.M3.remBlocks_d_ne3, "G"),
+  (`Risch.AlgC.M3.remTail_holds3, "G"),
+  (`Risch.AlgC.M3.remTail_notElem3, "G"),
+  (`Risch.AlgC.M3.solveRest3_holds, "G"),
+  (`Risch.AlgC.M3.solveRest3_notElem_zero, "G"),
+  (`Risch.AlgC.M3.upper_sol_deriv3, "G"),
+  (`Risch.AlgC.M2.hint_sepRed_of_checkNF3, "σ"),
+  (`Risch.AlgC.M2.hint_sepRed_of_checkNF_K, "σ"),
   -- ADR 0060 S5b2 (2026-12-05): gcertOf3's band semantics (GCertG1Sem); E = through an expansion
   (`Risch.AlgC.M3.ord_of_memInfQ, "E"),
   (`Risch.AlgC.M3.memInf_iff_ord, "E"),

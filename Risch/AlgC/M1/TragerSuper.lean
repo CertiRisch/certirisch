@@ -73,16 +73,14 @@ end
 /-- **M1-S9 (Trager's step on G5's curves, rational residues; generalizes `trager_core`; amendment
 C),** on the `y^{≥1}` part (M1-S21): if it has an elementary integral, a multiple of its residue
 divisor is principal. -/
-theorem trager_super {inp : AlgInput} (hS : S1 inp) (hlen : inp.num.length ≤ inp.C.n)
+theorem trager_super_of {inp : AlgInput}
     (Ck L : Type) [Field Ck] [IsAlgClosed Ck]
     [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L)
+    (hr : ∀ p : DPlace Ck L, p.res (R.gVal - g0Val R) ∈ Set.range (algebraMap ℚ Ck))
     (hel : Risch.HasElementaryIntegralAnyConstants L (R.gVal - g0Val R)) :
     ∃ (m : ℕ) (u : L), 1 ≤ m ∧ u ≠ 0 ∧ ∀ p : DPlace Ck L,
       ((p.φ u).order : Ck) = (m : Ck) * p.res (R.gVal - g0Val R) := by
   classical
-  obtain ⟨hsup, hd, hrat⟩ := hS
-  have hr : ∀ p : DPlace Ck L, p.res (R.gVal - g0Val R) ∈ Set.range (algebraMap ℚ Ck) :=
-    res_upper_rat hsup hd hlen R (hrat Ck L R)
   set r := R.gVal - g0Val R with hrdef
   obtain ⟨ι, _, cc, hcc, u, v, hf⟩ := liouville_anyConstants (constantsAlgClosed_of R.const R.constants) hel
   choose γ hγ using fun i => R.constants (cc i) (hcc i)
@@ -139,5 +137,17 @@ theorem trager_super {inp : AlgInput} (hS : S1 inp) (hlen : inp.num.length ≤ i
     rw [hnn i]; ring
   have := congrArg (algebraMap ℚ Ck) hQ
   simpa [map_intCast] using this
+
+/-- **M1-S9 (Trager's step on G5's curves, rational residues; generalizes `trager_core`; amendment
+C),** on the `y^{≥1}` part (M1-S21): if it has an elementary integral, a multiple of its residue
+divisor is principal. (The proof is `trager_super_of`'s from the upper part's rational residues, ADR 0060 S6a.) -/
+theorem trager_super {inp : AlgInput} (hS : S1 inp) (hlen : inp.num.length ≤ inp.C.n)
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck]
+    [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L)
+    (hel : Risch.HasElementaryIntegralAnyConstants L (R.gVal - g0Val R)) :
+    ∃ (m : ℕ) (u : L), 1 ≤ m ∧ u ≠ 0 ∧ ∀ p : DPlace Ck L,
+      ((p.φ u).order : Ck) = (m : Ck) * p.res (R.gVal - g0Val R) := by
+  obtain ⟨hsup, hd, hrat⟩ := hS
+  exact trager_super_of Ck L R (res_upper_rat hsup hd hlen R (hrat Ck L R)) hel
 
 end Risch.AlgC.M1

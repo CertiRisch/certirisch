@@ -71,10 +71,10 @@ def _root_.Risch.AlgC.AlgReal.toRem {J : AlgInput} (R : AlgReal J Ck L) (e : BEl
   ⟨R.x, R.y, R.x_deriv, R.curve, R.const, R.constants, R.gen⟩
 
 /-- `remIn`'s integrand is the element's value. -/
-lemma gVal_remIn {J : AlgInput} (hS : superM1 J.C = true) (R : AlgReal J Ck L) (e : BElt) :
-    (R.toRem e).gVal = (R.toG hS).eVal (powB J.C.n) e := by
-  haveI : Fact (Irreducible (gin J).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
-  set G := R.toG hS
+lemma gVal_remIn_E {J : AlgInput} (hS : checkEis J.C (eisOf J.C) = true) (R : AlgReal J Ck L) (e : BElt) :
+    (R.toRem e).gVal = (R.toGE hS).eVal (powB J.C.n) e := by
+  haveI : Fact (Irreducible (gin J).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (hS)⟩
+  set G := R.toGE hS
   rw [GReal.eVal, AlgReal.gVal]
   simp only [remIn, List.length_map, List.length_range]
   congr 1
@@ -83,11 +83,15 @@ lemma gVal_remIn {J : AlgInput} (hS : superM1 J.C = true) (R : AlgReal J Ck L) (
   erw [G.bL_powB k (Finset.mem_range.1 hk)]
   rfl
 
+lemma gVal_remIn {J : AlgInput} (hS : superM1 J.C = true) (R : AlgReal J Ck L) (e : BElt) :
+    (R.toRem e).gVal = (R.toG hS).eVal (powB J.C.n) e :=
+  gVal_remIn_E (checkEis_eisOf _ hS) R e
+
 /-- `gFull`'s value is the integrand (the numerator has at most `n` coordinates). -/
-lemma eVal_gFull {J : AlgInput} (hS : superM1 J.C = true) (hlen : J.num.length ≤ J.C.n)
-    (R : AlgReal J Ck L) : (R.toG hS).eVal (powB J.C.n) (gFull J) = R.gVal := by
-  haveI : Fact (Irreducible (gin J).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
-  set G := R.toG hS
+lemma eVal_gFull_E {J : AlgInput} (hS : checkEis J.C (eisOf J.C) = true) (hlen : J.num.length ≤ J.C.n)
+    (R : AlgReal J Ck L) : (R.toGE hS).eVal (powB J.C.n) (gFull J) = R.gVal := by
+  haveI : Fact (Irreducible (gin J).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (hS)⟩
+  set G := R.toGE hS
   rw [GReal.eVal, AlgReal.gVal]
   congr 1
   have h1 : ∀ k ∈ Finset.range (gin J).C.n, G.vx (lget (gFull J).c k) * G.bL (powB J.C.n) k =
@@ -103,6 +107,10 @@ lemma eVal_gFull {J : AlgInput} (hS : superM1 J.C = true) (hlen : J.num.length �
     rw [List.getD_eq_default _ _ (by simpa using hk)]
     simp [AlgReal.vx]
   exact (Finset.sum_subset (Finset.range_subset_range.2 hlen) h2).symm
+
+lemma eVal_gFull {J : AlgInput} (hS : superM1 J.C = true) (hlen : J.num.length ≤ J.C.n)
+    (R : AlgReal J Ck L) : (R.toG hS).eVal (powB J.C.n) (gFull J) = R.gVal :=
+  eVal_gFull_E (checkEis_eisOf _ hS) hlen R
 
 /-- `ldElt`'s denominator is nonzero (GI5's `ldElt_d_ne`, with the fibres' facts in place of
 `checkInv`'s `checkSupp`). -/
@@ -151,16 +159,20 @@ def remB2 (J : AlgInput) (s : WSupp) (pc : PCert) (a : ℚ) (logs : List (ℚ ×
   logs.foldl (fun g cv => bsub J.C.n g (rlogB J.C.n cv.2) cv.1) (remB J s pc a)
 
 /-- `(v(x))′ = v′(x)` in a realization. -/
-lemma vx_derivative {J : AlgInput} (hS : superM1 J.C = true) (R : AlgReal J Ck L) (v : PQ) :
+lemma vx_derivative_E {J : AlgInput} (hS : checkEis J.C (eisOf J.C) = true) (R : AlgReal J Ck L) (v : PQ) :
     (R.vx v)′ = R.vx (CPolynomial.derivative v) := by
-  haveI : Fact (Irreducible (gin J).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
-  set G := R.toG hS
+  haveI : Fact (Irreducible (gin J).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (hS)⟩
+  set G := R.toGE hS
   have hΦ : ∀ q : PQ, G.Φ₀ (algebraMap ℚ[X] (RatFunc ℚ) (tp q)) = R.vx q := fun q => by
     rw [G.Φ₀_algebraMap]; rfl
   rw [← hΦ, ← hΦ, ← G.Φ₀_deriv]
   congr 1
   refine (Risch.ratDeriv_algebraMap _).trans ?_
   rw [CPolynomial.derivative_toPoly]
+
+lemma vx_derivative {J : AlgInput} (hS : superM1 J.C = true) (R : AlgReal J Ck L) (v : PQ) :
+    (R.vx v)′ = R.vx (CPolynomial.derivative v) :=
+  vx_derivative_E (checkEis_eisOf _ hS) R v
 
 /-- `rlogB` evaluates to `v′/v`. -/
 lemma eVal_rlogB {J : AlgInput} (hS : superM1 J.C = true) (R : AlgReal J Ck L) (v : PQ) :

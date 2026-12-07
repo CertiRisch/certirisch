@@ -55,9 +55,15 @@ def minPolyAt (πj : Poly (NF P)) (d : ℕ) : Option PQ :=
   | .inl x => some (monicOf d fun i => if h : i < d then x ⟨i, h⟩ else 0)
 
 /-- **The ℚ polynomial under `πj`**: the monic ℚ-polynomial of least degree (`≤ deg πj · [Kᵢ : ℚ]`)
-that `πj` divides; `pX` if none is found. -/
+that `πj` divides; `pX` if none is found. The search stops at the first degree that succeeds (`findSome?`; ADR 0060
+§11as, signed off 2026-12-06): `minPolyQ_eq_headD` is the signed body (every degree tried, the first answer kept). -/
 def minPolyQ (πj : Poly (NF P)) : PQ :=
-  ((List.range (πj.natDegree * P.d + 1)).filterMap fun d => minPolyAt P πj (d + 1)).headD pX
+  ((List.range (πj.natDegree * P.d + 1)).findSome? fun d => minPolyAt P πj (d + 1)).getD pX
+
+/-- `minPolyQ` is M2-D25's signed body. -/
+theorem minPolyQ_eq_headD (πj : Poly (NF P)) :
+    minPolyQ P πj = ((List.range (πj.natDegree * P.d + 1)).filterMap fun d => minPolyAt P πj (d + 1)).headD pX := by
+  rw [minPolyQ, List.headD_eq_head?_getD, List.head?_filterMap]
 
 variable {W : Type} [Inhabited W]
 

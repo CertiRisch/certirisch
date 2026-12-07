@@ -238,17 +238,59 @@ def recombine (N : ℕ) [Fact (1 < N)] (fz : List ℤ) (lifts : List (List ℤ))
   let (f, _, out) := (List.range lifts.length).foldl (fun st _ => step st) (fz, idx, [])
   out ++ [f]
 
+/-! ### F-D6 lazily (ADR 0060 §11as, signed off 2026-12-06; proofs in `Risch.Fac.RecombineLazy`) -/
+
+/-- The sublists of `l` with `lo ≤ length ≤ hi`, in `List.sublists` order. -/
+def subsBetween (lo hi : ℕ) : List ℕ → List (List ℕ)
+  | [] => if lo = 0 then [[]] else []
+  | a :: l => (subsBetween (lo - 1) hi l).flatMap fun x =>
+      (if lo ≤ x.length ∧ x.length ≤ hi then [x] else []) ++
+      (if lo ≤ x.length + 1 ∧ x.length + 1 ≤ hi then [a :: x] else [])
+
+/-- **The pre-test** (cheap: one product of constants mod `N`): when every lift of `S` is monic, the candidate's
+constant term `symRep N (Π L_j(0))` must divide `f(0)`. -/
+def preOK (N : ℕ) [Fact (1 < N)] (ls : List (Poly (ZMod N))) (f : List ℤ) (S : List ℕ) : Bool :=
+  !(S.all fun j => (ls.getD j 0).leadingCoeff == 1) ||
+    decide (symRep N ((S.map fun j => (ls.getD j 0).coeff 0).prod) ∣ f.getD 0 0)
+
+/-- **`recombine`'s step, lazily**: the candidates size by size in `sublists` order (`subsBetween s s`), the size
+and degree filters, the pre-test, then the divisibility test; the first hit. Equal to `rstep` (`rstepL_eq`). -/
+def rstepL (N : ℕ) [Fact (1 < N)] (ls : List (Poly (ZMod N)))
+    (st : List ℤ × List ℕ × List (List ℤ)) : List ℤ × List ℕ × List (List ℤ) :=
+  let (f, rem, out) := st
+  let df := f.length - 1
+  let ok (S : List ℕ) : Bool := (!S.isEmpty && S.length < rem.length) &&
+    decide (2 * (S.map fun j => (ls.getD j 0).natDegree).sum ≤ df)
+  match (List.range rem.length).findSome? (fun s => (subsBetween s s rem).find? fun S =>
+      ok S && preOK N ls f S && (remMonic f (candidate N ls S)).all (· == 0)) with
+  | none => (f, rem, out)
+  | some S =>
+    let G := candidate N ls S
+    (zquotMonic f G, rem.filter (fun j => !S.contains j), out ++ [G])
+
+/-- The state after `k` steps, stopping early at a fixed point (a step that finds nothing). -/
+def goL (N : ℕ) [Fact (1 < N)] (ls : List (Poly (ZMod N))) :
+    ℕ → List ℤ × List ℕ × List (List ℤ) → List ℤ × List ℕ × List (List ℤ)
+  | 0, st => st
+  | k + 1, st => let st' := rstepL N ls st; if st' = st then st else goL N ls k st'
+
+/-- **F-D6, lazily** (§11as): `recombine` with `rstepL` and the early stop. -/
+def recombineL (N : ℕ) [Fact (1 < N)] (fz : List ℤ) (lifts : List (List ℤ)) : List (List ℤ) :=
+  let st := goL N (lifts.map (polyZ N)) lifts.length (fz, List.range lifts.length, [])
+  st.2.2 ++ [st.1]
+
 /-- **F-D6.** Unscale an integer factor: `G(Dz)/D^(deg G)`. -/
 def unscale (D : ℕ) (G : List ℤ) : PQ :=
   let d := G.length - 1
   ((List.range (d + 1)).map fun i =>
     CPolynomial.C (((G.getD i 0 : ℤ) : ℚ) * (D : ℚ) ^ i / (D : ℚ) ^ d) * CPolynomial.X ^ i).sum
 
-/-- **F-D6.** The factors at a given prime `p` and precision `k` (`1 < p^k`). -/
+/-- **F-D6.** The factors at a given prime `p` and precision `k` (`1 < p^k`). Runs `recombineL`, proved equal to
+`recombine` (`recombineL_eq`; ADR 0060 §11as). -/
 def factorAt (m : PQ) (p : ℕ) [Fact p.Prime] (k : ℕ) [Fact (1 < p ^ k)] : List PQ :=
   let fz := (scaled m (scaleD m)).map (·.num)
   let gs := berlekamp p (toFp p fz)
-  (recombine (p ^ k) fz (henselAll p k gs.length fz gs)).map (unscale (scaleD m))
+  (recombineL (p ^ k) fz (henselAll p k gs.length fz gs)).map (unscale (scaleD m))
 
 /-- **F-D6.** The monic irreducible factors over `ℚ` of a monic squarefree `m` (scaled to `ℤ`,
 recombined, unscaled). -/
