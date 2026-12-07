@@ -8,7 +8,7 @@ Rubi's suite: `{x^6/((1 - x^3)^(2/3)*(1 + x^3)), x, ...AppellF1...}`, special fu
 `v = −x·y/2` plus one log block over the roots of `μ = [-1/108, 0, 0, 1]` (coefficients from `z⁰`) with `c(z) = z/6`.
 It is verified numerically, and FriCAS 1.3.11 agrees. See `notes/findings/2026-12-rubi-pseudo-elliptic.md`.
 
-Its negative control (1.1.3.4:910, `notElementary` on the same curve) is in `Test/Adr60S6aGuardCtl.lean`: one
+Its negative control (1.1.3.4:910, `notElementary` on the same curve) is in `Test/Adr60S6aGuardCtl910.lean`: one
 evaluation of the run per file keeps each file well under the default limit.
 -/
 

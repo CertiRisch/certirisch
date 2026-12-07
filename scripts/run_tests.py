@@ -209,7 +209,8 @@ RSS_MB = {
     "Test/Adr60S6aFac.lean": 8704,
     "Test/Adr60S6aGuard909.lean": 8704,
     "Test/Adr60S6aGuard912.lean": 8704,
-    "Test/Adr60S6aGuardCtl.lean": 8704,
+    "Test/Adr60S6aGuardCtl910.lean": 8704,  # split from Adr60S6aGuardCtl.lean (§11ay)
+    "Test/Adr60S6aGuardCtl911.lean": 8704,
     "Test/Adr60S6aPrec.lean": 8704,
     "Test/Adr60S6aRun.lean": 8704,
     "Test/Adr60S6aTests.lean": 8704,
