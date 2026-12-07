@@ -428,6 +428,7 @@ import Risch.AlgC.M3.RunK1
 import Risch.AlgC.M3.GCertS3
 import Risch.AlgC.M3.PathZero3
 import Risch.AlgC.M3.PathRat3
+import Risch.AlgC.M3.UpperRat3
 -- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
 -- declarations (the reuse list below); not `import Risch`.
 

@@ -196,28 +196,46 @@ lemma gVal_toUpper3 {J : AlgInput} (hS : kumSqf J.C = true) (R : AlgReal J Ck L)
 lemma resZero3_red (inp : AlgInput) : resZero3 (red inp) = resZero3 inp := by
   simp only [resZero3, resZero, red_red]
 
+lemma upZero3_red (inp : AlgInput) : upZero3 (red inp) = upZero3 inp := by
+  simp only [upZero3, red_red]
+
+lemma upZero3_of_resZero3 {inp : AlgInput} (h : resZero3 inp = true) : upZero3 inp = true := by
+  simp only [resZero3, resZero, Bool.and_eq_true] at h
+  simp only [upZero3, Bool.and_eq_true]
+  exact ⟨h.1.2, h.2⟩
+
+/-- **With `upZero3`, the upper part is residue-free.** -/
+theorem upZero3_res {inp : AlgInput} (hk : kumSqf inp.C = true) (hd : inp.den ≠ 0) (h : upZero3 inp = true)
+    (R : AlgReal (red inp) Ck L) (p : DPlace Ck L) : p.res (R.gVal - g0Val R) = 0 := by
+  have hkJ : kumSqf (red inp).C = true := hk
+  have hdJ : (red inp).den ≠ 0 := hd
+  obtain ⟨e, z, -, hres, hz⟩ := res_root3 hkJ hdJ (length_red inp) R p
+  rw [red_red] at hz
+  simp only [upZero3, Bool.and_eq_true] at h
+  rw [hres]
+  rcases hz with rfl | hz | hz
+  · simp
+  · rw [eq_zero_of_isMonoZ h.1 hz, mul_zero]
+  · rw [eq_zero_of_isMonoZ h.2 hz, mul_zero]
+
+
 /-- **`solveRest3`'s `notElementary` on a residue-free input** (M1's `notElem_upper` on K1). -/
 theorem notElem_of_incons3 {inp : AlgInput} (hS : kumSqf inp.C = true) (hd : inp.den ≠ 0)
-    (hz : resZero3 inp = true) (lam : List (List ℚ)) (hl : (gcertOf3S (red inp)).lin = .incons lam)
+    (hz : upZero3 inp = true) (lam : List (List ℚ)) (hl : (gcertOf3S (red inp)).lin = .incons lam)
     (R : AlgReal inp Ck L) : ¬ HasElementaryIntegralAnyConstants L R.gVal := by
   set J := red inp with hJ
   have hSJ : kumSqf J.C = true := hS
   have hdJ : J.den ≠ 0 := hd
   haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ hS)⟩
   obtain ⟨T, hT, -⟩ := squarefree_of_kumSqf hS
-  have hz' : resZero3 J = true := by rw [hJ, resZero3_red]; exact hz
-  have hz2 := hz
-  simp only [resZero3, resZero, Bool.and_eq_true] at hz2
-  obtain ⟨⟨hQ, -⟩, -⟩ := hz2
-  have hQ' := (resPolyQ_iff (Ck := Ck) hdJ).1 hQ
   rw [← gVal_red_of hT R (R.deg3 hS)]
   set R' := R.toRed
   rw [M1.elementary_iff_upper3 hSJ hdJ Ck L R', ← gVal_toUpper3 hSJ R']
   intro he
   have hres : ∀ p : DPlace Ck L, p.res R'.toUpper.gVal = 0 := by
     intro p
-    rw [gVal_toUpper3 hSJ R', DPlace.res_sub, res_g0_zero3 hSJ hdJ R' hQ' p, sub_zero]
-    exact resZero3_iff_fwd J hSJ hdJ hz' R' p
+    rw [gVal_toUpper3 hSJ R']
+    exact upZero3_res hS hd hz R' p
   obtain ⟨v, hv⟩ := (M1.elementary_iff_of_residueFree3 (inp := upper J) hSJ Ck L R'.toUpper hres).1 he
   rw [gVal_toUpper3 hSJ R'] at hv
   obtain ⟨cs, hcs⟩ := (M1.linOf_iff₀3S hSJ hdJ Ck L R').2 ⟨v, hv⟩
@@ -226,7 +244,7 @@ theorem notElem_of_incons3 {inp : AlgInput} (hS : kumSqf inp.C = true) (hd : inp
   cases hcs'
 
 theorem solveRest3_notElem_zero {inp : AlgInput} (hS : kumSqf inp.C = true) (hd : inp.den ≠ 0)
-    (hz : resZero3 inp = true) (extra : List (PQ × List (PQ × AElt)))
+    (hz : upZero3 inp = true) (extra : List (PQ × List (PQ × AElt)))
     (h : solveRest3 inp (red inp) extra = .notElementary) (R : AlgReal inp Ck L) :
     ¬ HasElementaryIntegralAnyConstants L R.gVal :=
   let ⟨lam, hl⟩ := solveRest3_notElem_incons h
@@ -238,9 +256,9 @@ lemma solveRest3_ne_refused {inp J : AlgInput} {extra : List (PQ × List (PQ × 
   unfold solveRest3
   split <;> simp
 
-/-- **The residue-free path is sound** (`resZero3` holds: `integrateK1` answers by `solveRest3`). -/
+/-- **The residue-free path is sound** (`upZero3` holds: `integrateK1` answers by `solveRest3`). -/
 theorem integrateK1_zero_holds (J : AlgInput) (hk : kumSqf J.C = true) (hd : J.den ≠ 0)
-    (hz : resZero3 (red J) = true) (R : AlgReal J Ck L) : (integrateK1 J).Holds R := by
+    (hz : upZero3 (red J) = true) (R : AlgReal J Ck L) : (integrateK1 J).Holds R := by
   haveI : Fact (Irreducible (gin J).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ hk)⟩
   obtain ⟨T, hT, -⟩ := squarefree_of_kumSqf hk
   have hkJ : kumSqf (red J).C = true := hk
@@ -254,12 +272,12 @@ theorem integrateK1_zero_holds (J : AlgInput) (hk : kumSqf J.C = true) (hd : J.d
     refine ⟨hl ▸ hlb, hv, hl ▸ hlr, ?_⟩
     rw [hl, ← gVal_red_of hT R (R.deg3 hk)]
     exact hg
-  · exact solveRest3_notElem_zero hk hd (by rw [← resZero3_red]; exact hz) [] h R
+  · exact solveRest3_notElem_zero hk hd (by rw [← upZero3_red]; exact hz) [] h R
   · trivial
 
-/-- **The residue-free path is total:** with `resZero3`, `integrateK1` does not refuse. -/
+/-- **The residue-free path is total:** with `upZero3`, `integrateK1` does not refuse. -/
 theorem integrateK1_zero_total (J : AlgInput) (hk : kumSqf J.C = true) (hd : J.den ≠ 0)
-    (hz : resZero3 (red J) = true) (why : AlgRefuse) : integrateK1 J ≠ .refused why := by
+    (hz : upZero3 (red J) = true) (why : AlgRefuse) : integrateK1 J ≠ .refused why := by
   rw [integrateK1_eq_V2]
   unfold integrateK1V2
   rw [dif_pos hk, if_neg hd, if_pos hz]

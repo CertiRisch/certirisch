@@ -12,9 +12,10 @@ import Risch.AlgC.M2.RB.Run2
 # ADR 0060 S6a: `integrateK1` (M3-D9's body) and milestone 3's run `integrateM3`
 
 BodyV2 (ADR 0060 §11at), signed off by the lead 2026-12-06: the rational branch's gcd scaling, the cached
-`resDivNFC3`, and M3-D13 v3 (`gcertOf3S`, the certificate read at `precS3`). BodyV2's `integrateK1` is kept verbatim as
-`integrateK1V2`. The run, `integrateK1`, computes the residue data once (`R_Q`, `R`, `R∞` and the joined factor
-list; §11au, approved 2026-12-06) and passes it down; `integrateK1_eq_V2` proves it equal to BodyV2.
+`resDivNFC3`, and M3-D13 v3 (`gcertOf3S`, the certificate read at `precS3`). BodyV3 (§11az, signed off 2026-12-07)
+routes on the upper part's residues only (`upZero3`, `upRational3`). The signed body is `integrateK1V2`. The run,
+`integrateK1`, computes the residue data once (`R`, `R∞` and the joined factor list; §11au) and passes it down;
+`integrateK1_eq_V2` proves it equal to the signed body.
 -/
 
 namespace Risch.AlgC.M3
@@ -170,14 +171,27 @@ def rbBranch3 (inp : AlgInput) (J : AlgInput) : AlgResult2 inp :=
 
 /-! ## The run -/
 
-/-- **M3-D9 as signed (BodyV2, §11at; the lead 2026-12-06), the reference form.** The K1 core on a normalized input: residue-free (`resZero3`, which reads
-the residues at infinity through `R∞`) → `solveRest3`; all residues rational (`resRational3`) → `ratBranch3`;
-otherwise the R-B path. No `ratCert` shortcut (§11ar decision 1). -/
+/-- **M3-D7c (BodyV3, §11az, signed off 2026-12-07). The upper part is residue-free:** `resPoly` of the upper part
+and `R∞` are monomials. The `y`-free part's residues (`resPolyQ`) do not route: `ratPart2` carries them on every
+path, as in milestone 2. -/
+def upZero3 (inp : AlgInput) : Bool := isMonoZ (resPoly (upper (red inp))) && isMonoZ (rInf (upper (red inp)))
+
+/-- **M3-D7d (BodyV3, §11az, signed off 2026-12-07). The upper part's residues are rational:** every factor of
+`resPoly` of the upper part and of `R∞` linear. -/
+def upRational3 (inp : AlgInput) : Bool :=
+  (factorQ (resPoly (upper (red inp)))).all (fun fe => fe.1.natDegree == 1) &&
+    (factorQ (rInf (upper (red inp)))).all fun fe => fe.1.natDegree == 1
+
+/-- **M3-D9 as signed (BodyV3, §11az; the lead 2026-12-07), the reference form.** BodyV2 (§11at) with the routing on
+the upper part's residues only (`resPoly` of the upper part and `R∞`), as milestone 2 routes: upper part residue-free
+(`upZero3`) → `solveRest3`; upper residues rational (`upRational3`) → `ratBranch3`; otherwise the R-B path. The
+`y`-free part always goes to `ratPart2` (inside `solveRest3`). BodyV2 routed on `resZero3`/`resRational3`, which also
+read `resPolyQ`, and answered `notElementary` on an elementary input (§11az's `inpE`). No `ratCert` shortcut. -/
 def integrateK1V2 (J : AlgInput) : AlgResult2 J :=
   if h : kumSqf J.C = true then
     if J.den = 0 then .refused .zeroDenominator
-    else if resZero3 (red J) then solveRest3 J (red J) []
-    else if resRational3 (red J) then ratBranch3 J (red J) h
+    else if upZero3 (red J) then solveRest3 J (red J) []
+    else if upRational3 (red J) then ratBranch3 J (red J) h
     else rbBranch3 J (red J)
   else .refused .outOfScope
 
@@ -298,20 +312,18 @@ def integrateK1 (J : AlgInput) : AlgResult2 J :=
     if J.den = 0 then .refused .zeroDenominator
     else
       let K := red J
-      let rq := resPolyQ (red K)
       let r := resPoly (upper (red K))
       let ri := rInf (upper (red K))
-      if isMonoZ rq && isMonoZ r && isMonoZ ri then solveRest3 J K []
-      else if (factorQ rq).all (fun fe => fe.1.natDegree == 1) &&
-          (factorQ r).all (fun fe => fe.1.natDegree == 1) &&
+      if isMonoZ r && isMonoZ ri then solveRest3 J K []
+      else if (factorQ r).all (fun fe => fe.1.natDegree == 1) &&
           (factorQ ri).all (fun fe => fe.1.natDegree == 1) then ratBranch3 J K h
       else rbBranchL J K ((factorQ (r * ri)).map fun fe => CPolynomial.C (fe.1.leadingCoeff)⁻¹ * fe.1) rfl
   else .refused .outOfScope
 
-/-- The run is BodyV2: `integrateK1 = integrateK1V2`. -/
+/-- The run is the signed body (BodyV3): `integrateK1 = integrateK1V2`. -/
 theorem integrateK1_eq_V2 (J : AlgInput) : integrateK1 J = integrateK1V2 J := by
   unfold integrateK1 integrateK1V2
-  simp only [resZero3, resZero, resRational3, resRational, resFactors3, resPoly3, ← rbBranchL_eq]
+  simp only [upZero3, upRational3, resFactors3, resPoly3, ← rbBranchL_eq]
   rfl
 
 
