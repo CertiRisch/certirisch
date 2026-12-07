@@ -6,13 +6,15 @@ import Risch.TB.GoodPoint1
 import Risch.TB.GoodPoint2
 import Risch.TB.GoodPoint3
 import Risch.TB.ExpVecsComplete
+import Risch.TB.DecPtAssembly
 
 /-!
 # ADR 0055 amendment S′: the search terminates (ADR 0051's C-S9c)
 
 `searchPt`'s second stage is `Nat.find` over this existence statement, so its proof must sit below
-`Risch/TB/Interface.lean`. **Its proof is ADR 0051's stage S2b-P** (P4–P6, Schur); amendment S′
-lands on `main` only with it (no `sorry` on `main`).
+`Risch/TB/Interface.lean`. **Its proof is ADR 0051's stage S2b-P1** (P2–P6, Schur; the lead's
+fiber argument for several variables): a good integer point exists (`exists_goodPt`), `ptEnum`
+reaches it (`exists_ptEnum`), and there `decEntry` holds (`decEntry_of_good`).
 -/
 
 namespace Risch.TB.FQOps
@@ -29,6 +31,13 @@ point are a generic relation, which `relAt`'s exact check accepts. -/
 theorem exists_decPt (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k)
     (h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (rep? rep b).isSome) :
     ∃ n, decEntry rep (ptEnum n) bs κ = true := by
-  sorry
+  obtain ⟨t, qs, hg⟩ := exists_goodPt rep bs κ h
+  obtain ⟨n, hn⟩ := exists_ptEnum (fun i => if hi : i < k + 1 then t ⟨i, hi⟩ else 0) (k + 1)
+    (fun i hi => by simp [show ¬ i < k + 1 by omega])
+  refine ⟨n, ?_⟩
+  have hpt : ptEnum n = ptOf t := funext fun i => by
+    rw [hn]; unfold ptOf; split_ifs <;> simp
+  rw [hpt]
+  exact decEntry_of_good rep _ bs κ qs hg
 
 end Risch.TB.FQOps
