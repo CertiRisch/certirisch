@@ -607,6 +607,26 @@ entry.
   with a proof that every divisor that can arise divides a denominator computed from `e₀`.
 - **Found by:** ADR 0055 stage 2b (argument (ii), `0055-draft/s2b/Probe4.lean`); recorded at the
   lead's request, 2026-11-28.
+- **Addition (2026-12-07, ADR 0051 S2b-P; recorded at the lead's request): a second mechanism,
+  inside `S2bInR` and without a split.** An x-dependent exp's genE constant `q` (`bstep`'s exp
+  branch, `try1`) is used only when it is in the ledger's ℤ-span. A later `rescaleE` refines the
+  ledger, so in a later pass `try1` can start succeeding. That changes the generator's `θ` by `q`,
+  and with it the entries later x-dependent positions create (`newE`). An exp position already
+  re-based can then become fractional again, and the charged test sends it to `newE`.
+  - **Example (C′, over `FQ 0`, `e = exp(1)`):** `exp(2e)·exp(x+e)·exp(x+e+e²)·exp(e²/2)·exp(e)`.
+    `sfIn`, no log, in `InTransClass` (checked by hand). Charged `(1,15)`, `(1,17)`, then the
+    fallback at 15. The builder succeeds with a 4-entry ledger, `ledgerFreeB = false`, no descent,
+    and `integrateE` refuses `notFree` with every proposer, so ADR 0051's C-S2 is false on
+    `S2bInR` as stated.
+  - **Controls without the fallback:** `exp(e)` before `exp(x+e)`, without `exp(e)`, without
+    `exp(e²/2)`, and simple exp constants such as `exp(1/2)·exp(1/3)·exp(x²)`.
+  - **Trigger:** an x-free exp inside an x-dependent exp's argument. The lead's decision
+    (2026-12-07): ADR 0051 narrows `S2bInR` to exclude it (S2b-P2's free-ledger lemma proves the
+    fallback unreachable there), and a later ADR 0055 amendment fixes this debt to widen it back.
+    A fix must also cover this mechanism, for example by making the genE constant's choice stable
+    across passes or charging it.
+  - **Where:** `notes/reviews/2026-12-07-s2bp-debt27-spike.md` (the sub-agent's report, verbatim,
+    with the confirmation). Probes: `~/scratch/s2bp/debt27/`, `~/scratch/s2bp/c27.lean`.
 
 ## 28. `Risch.G5.K.Sound`'s import closure pulls in the Jacobian, torsion and hyperelliptic stacks
 
