@@ -232,7 +232,9 @@ cp "$HERE/ci_local/run_steps.py" "$RUN/run_steps.py"   # the runner of this chec
 # scripts/test_t1_interleave.sh (ADR 0057 T1's scripts/t1_interleave.sh) runs here, not in the container:
 # t1_interleave.sh is a host tool (the host's gate lock, flock, GNU /usr/bin/time, systemd-run --user), and
 # the container has no /usr/bin/time (gate eb7e694e: every stub run exited 127; lead, 2026-11-25).
-HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh"
+# scripts/test_capped.sh (scripts/capped.sh: a memory-capped run killed at its cap prints "KILLED: memory
+# cap ..."; lead, 2026-12-07) runs here: it needs `systemd-run --user`.
+HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh scripts/test_capped.sh"
 HOST_SECS=600
 HOSTTSV="$OUT/host_selftests.tsv"
 mkdir -p "$OUT/host_selftests"

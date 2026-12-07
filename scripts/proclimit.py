@@ -402,6 +402,7 @@ def run_limited_rusage(cmd, secs, rss_mb=None, cwd=None, sys_mb=None, capture=Tr
     figure (cmd and the descendants it waited for) for a run that ended by itself, and None for a
     killed one. Recorded only; no limit uses it (lead, 2026-11-15: CPU-time limits step 1,
     measurement)."""
+    shown = " ".join(map(str, cmd))
     cg = _cg_new()
     if cg is not None:
         cmd = _cg_wrap(cg, cmd)
@@ -440,6 +441,11 @@ def run_limited_rusage(cmd, secs, rss_mb=None, cwd=None, sys_mb=None, capture=Tr
             p.wait()
     if survivors:
         raise SurvivorError(f"processes survived in session {sid}: {survivors}")
+    if status in ("memory", "system-memory"):  # loud (lead, 2026-12-07): never just empty output
+        what = (f"memory cap {rss_mb} MB reached (peak {peak} MB)" if status == "memory"
+                else f"system memory limit {sys_mb} MB reached (session peak {peak} MB)")
+        print(f"KILLED: {what}: {shown}",
+              file=sys.stderr, flush=True)
     if cg is not None:
         cpu = _cg_usage(cg)
         _cg_remove(cg)
@@ -486,9 +492,13 @@ def run_lean(cmd, cwd=None, timeout=None, rss_mb=LEAN_RSS_MB, capture=True):
 # (CLAUDE.md rule 18: a full build peaked at 7.3 GB; OOMPolicy=continue, so a lean over the cap is
 # killed and lake reports the failed file). Host only: inside the CI container, the container's
 # own memory cap (scripts/ci_local.sh, CI_LOCAL_MEM) is the build's cap.
+# The scope is scripts/capped.sh's (the same systemd-run flags), which prints "KILLED: memory cap ..."
+# when the cap kills a process (lead, 2026-12-07).
+CAPPED_SH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "capped.sh")
+
+
 def lake_build_scope(mem_mb=LEAN_RSS_MB):
-    return ["systemd-run", "--user", "--scope", "-q", "-p", f"MemoryMax={mem_mb}M",
-            "-p", "MemorySwapMax=0", "-p", "OOMPolicy=continue"]
+    return [CAPPED_SH, str(mem_mb), "--"]
 
 
 LAKE_BUILD_SCOPE = lake_build_scope()

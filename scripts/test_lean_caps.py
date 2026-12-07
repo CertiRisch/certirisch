@@ -22,8 +22,8 @@ for part 5, `systemd-run --user`)
    except the EXEMPT entries (file, function: why), each printed. Also every `run_limited` call
    anywhere (Lean or not) outside `test_proclimit.py` passes a cap. Shell (`scripts/**/*.sh`): a
    line that runs `lake env`/`lake build`/`lake exe` must go through `proclimit.py --rss-mb` or
-   `systemd-run ... MemoryMax`, except SHELL_EXEMPT. `fullsuite.sh`'s build uses the same flags as
-   `proclimit.LAKE_BUILD_SCOPE`. Negative controls: a bare `subprocess.run(["lake", "env", "lean",
+   `systemd-run ... MemoryMax` or `capped.sh MB --` (lead, 2026-12-07), except SHELL_EXEMPT.
+   `fullsuite.sh`'s build is `proclimit.LAKE_BUILD_SCOPE` (scripts/capped.sh 16384 --). Negative controls: a bare `subprocess.run(["lake", "env", "lean",
    f])`, a variable command, `run_lean(..., rss_mb=None)`, an uncapped `run_limited` on `[str(EXE)]`,
    and a bare `lake build` line in a shell script are each flagged; honest forms are not.
 4. Functional, `proclimit.run_lean` on toy files: a good file gives a CompletedProcess with exit 0
@@ -188,21 +188,27 @@ def shell_problems(rel, text):
         logical += s
         code = "" if logical.lstrip().startswith("#") else logical
         if SH_LAKE.search(code) and not (("proclimit.py" in code and "--rss-mb" in code)
-                                        or ("systemd-run" in code and "MemoryMax=" in code)):
+                                        or ("systemd-run" in code and "MemoryMax=" in code)
+                                        or CAPPED_SH.search(code)):
             if rel.rsplit(".", 1)[0] not in SHELL_EXEMPT:
                 bad.append(f"{rel}:{start}: runs lake without a memory cap: {code.strip()[:80]}")
         logical = ""
     return bad
 
 
+# scripts/capped.sh with a numeric cap (MB), as a command word (also through a variable, "$X/capped.sh")
+CAPPED_SH = re.compile(r'capped\.sh"?\s+"?(\d+|\$\w+|\$\{\w+\})"?\s+--\s')
+
+
 def fullsuite_scope_problems(text):
     joined = re.sub(r"\\\n\s*", " ", text)  # backslash continuations joined
-    m = re.search(r"step build 1 (systemd-run[^\n]*)", joined)
+    m = re.search(r"step build 1 (\S*capped\.sh[^\n]*)", joined)
     if not m:
-        return ["fullsuite.sh: no `step build 1 systemd-run ...` line"]
+        return ["fullsuite.sh: no `step build 1 scripts/capped.sh ...` line"]
     words = m.group(1).split()
     want = proclimit.LAKE_BUILD_SCOPE + ["lake", "build"]
-    return [] if words == want else [f"fullsuite.sh: build flags {words} != {want}"]
+    ok = (os.path.basename(words[0]) == os.path.basename(want[0]) and words[1:] == want[1:])
+    return [] if ok else [f"fullsuite.sh: build command {words} != {want}"]
 
 
 def main():
@@ -278,6 +284,9 @@ def main():
     shell_controls = {
         "a bare lake build line": ("set -e\nlake build\n", 1),
         "a bare lake env lean in $(...)": ('out="$(lake env lean T.lean 2>&1)"\n', 1),
+        "capped.sh without a cap": ("scripts/capped.sh -- lake build\n", 1),
+        "honest: capped.sh with a cap, direct and through a variable":
+            ('scripts/capped.sh 16384 -- lake build\n"$ROOT_SH/capped.sh" "$mem" -- lake env lean "$f"\n', 0),
         "honest: proclimit's CLI over a continuation, systemd-run, a comment":
             ("python3 scripts/proclimit.py --rss-mb 16384 -- \\\n  lake env lean T.lean\n"
              "systemd-run --user --scope -p MemoryMax=16384M lake build\n# lake build in a comment\n", 0),

@@ -66,9 +66,8 @@ case "${FULLSUITE_STEPS:-real}" in
     ;;
   real)
     # the build in a systemd user scope under Lean's memory cap (CLAUDE.md rule 18; a full build
-    # peaked at 7.3 GB; the same flags as proclimit.LAKE_BUILD_SCOPE)
-    step build 1 systemd-run --user --scope -q -p MemoryMax=16384M -p MemorySwapMax=0 \
-      -p OOMPolicy=continue lake build
+    # peaked at 7.3 GB; proclimit.LAKE_BUILD_SCOPE: scripts/capped.sh, loud on an OOM kill)
+    step build 1 scripts/capped.sh 16384 -- lake build
     step sorry 20 no_sorry
     step "imports selftest" 1 python3 scripts/test_check_imports.py
     step imports 1 python3 scripts/check_imports.py
