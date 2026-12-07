@@ -27,6 +27,14 @@
 #     theorems are about. Speed-ups go through `@[csimp]`. A fast text tier only: the check of record
 #     reads the environment after the build (check_no_implemented_by_lean.py, in ci.yml's step
 #     "Trust-base self-tests"; lead, 2026-11-21).
+#   - scripts/test_docs_only.sh, when the branch changes anything under scripts/ (PROPOSED for the lead's
+#     sign-off, 2026-12-07): its tripwire follows the scripts CI runs, transitively, so a script edit can pull
+#     in files that mention documentation paths. The gate runs it as a host self-test; here it is caught
+#     before the gate (gate of 050ce8e5: test_run_tests.py's new mention of ci_local.sh failed it, 90 hits).
+#     "Changes" are the files that differ from the merge-base with origin/main (committed, staged, working
+#     tree, and untracked files). When that cannot be determined (no git, no origin/main), it runs anyway.
+#     RISCH_PREFLIGHT_CHANGED (a file listing changed paths, one per line) replaces the git query (self-test
+#     only).
 #
 # Runs every check even after a failure; exits 1 if any failed, 0 if all passed, 2 on a usage or
 # setup error. Self-test: scripts/test_preflight.sh.
@@ -62,6 +70,25 @@ check "no implemented_by/extern" python3 scripts/check_no_implemented_by.py
 check "T8 binder scan scope" python3 scripts/check_t8_scope.py
 check "user-level hook" python3 scripts/hooks/install_user_hook.py --check \
   ${RISCH_HOOK_HOME:+--home "$RISCH_HOOK_HOME"} ${RISCH_HOOK_REF:+--ref-file "$RISCH_HOOK_REF"}
+
+# test_docs_only.sh when scripts/ changed (or when the changes cannot be determined)
+if [ -n "${RISCH_PREFLIGHT_CHANGED:-}" ]; then
+  changed=$(cat "$RISCH_PREFLIGHT_CHANGED") || exit 2
+  how="the list in RISCH_PREFLIGHT_CHANGED"
+elif base=$(git merge-base HEAD origin/main 2>/dev/null); then
+  changed=$( { git diff --name-only "$base"; git ls-files --others --exclude-standard; } 2>/dev/null)
+  how="changes since the merge-base ${base:0:12} with origin/main"
+else
+  changed="(unknown)"
+  how="changes unknown (no git or no origin/main)"
+fi
+nscripts=$(printf '%s\n' "$changed" | grep -c '^scripts/')
+if [ "$changed" = "(unknown)" ] || [ "$nscripts" -gt 0 ]; then
+  echo "preflight: running test_docs_only.sh ($how: $nscripts file(s) under scripts/)"
+  check "test_docs_only.sh (scripts/ changed)" bash scripts/test_docs_only.sh
+else
+  echo "preflight: skip test_docs_only.sh ($how: nothing under scripts/)"
+fi
 
 if [ ${#fails[@]} -eq 0 ]; then echo "preflight: passed"; exit 0; fi
 echo "preflight: FAILED: ${fails[*]}"

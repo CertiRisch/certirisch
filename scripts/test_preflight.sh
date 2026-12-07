@@ -37,6 +37,13 @@
 #   21 (negative, the incident) 43bcdf6c's scan file (main before t8-scope-b45): the 41 RB/ modules
 #     reported, and check_t8_scope.py exits 1 on that tree alone. Since ADR 0060 the old file fails the
 #     prefix check as it stands (exit 2); with the M3 clause added, the RB/ and M3 modules are reported.
+#   22-26 test_docs_only.sh when scripts/ changed (PROPOSED, 2026-12-07), on a stub test_docs_only.sh:
+#     22 (negative) scripts/ changed, the stub fails: preflight fails; 23 (positive) scripts/ changed, the
+#     stub passes; 24 (positive, skip) only notes/ changed: the failing stub is not run; 25 (negative)
+#     changes unknown (no git, no list): it runs anyway; 26 (negative, the incident, real git and the real
+#     test_docs_only.sh) a detached worktree of HEAD with test_run_tests.py mentioning scripts/ci_local.sh
+#     (gate of 050ce8e5): preflight finds the change since origin/main and fails on the tripwire.
+#   Cases 1-21 get an empty change list (RISCH_PREFLIGHT_CHANGED), so only 22-26 run the check.
 set -u
 cd "$(dirname "$(readlink -f "$0")")/.."
 ROOT=$PWD
@@ -74,6 +81,8 @@ cp scripts/hooks/no_pattern_kill.py "$RISCH_HOOK_REF"
 python3 scripts/hooks/install_user_hook.py --home "$RISCH_HOOK_HOME" --ref-file "$RISCH_HOOK_REF" >/dev/null \
   || { echo "FAIL setup: fake user-level hook install"; exit 1; }
 LM="python3 scripts/check_lemma_map.py --text-only"
+: >"$T/nochange.txt"
+export RISCH_PREFLIGHT_CHANGED="$T/nochange.txt"
 
 # 1. uncommitted sorry
 D=$(fresh sorry)
@@ -262,6 +271,38 @@ sed -i 's/^      (`Risch.AlgC.M2).isPrefixOf env.header.moduleNames\[i.toNat\]!$
 nm3=$(find Risch/AlgC/M3 -name '*.lean' | wc -l)
 expect t8-scope-43bcdf6c 1 "^check_t8_scope: $((41 + nm3)) module\\(s\\)" python3 scripts/check_t8_scope.py
 expect t8-scope-43bcdf6c-rb 1 'Risch/AlgC/M2/RB/Run2.lean' python3 scripts/check_t8_scope.py
+
+# 22-25. test_docs_only.sh when scripts/ changed, with a stub test_docs_only.sh
+printf 'scripts/run_tests.py\nnotes/x.md\n' >"$T/scripts_changed.txt"
+printf 'notes/x.md\nRisch/Foo.lean\n' >"$T/notes_changed.txt"
+D=$(fresh docsonly-fails); printf 'echo "stub test_docs_only: FAIL"; exit 1\n' >"$D/scripts/test_docs_only.sh"
+RISCH_PREFLIGHT_CHANGED="$T/scripts_changed.txt" expect docsonly-scripts-changed-fails 1 \
+  'preflight: FAIL test_docs_only.sh \(scripts/ changed\)' bash $PF
+D=$(fresh docsonly-passes); printf 'echo "stub test_docs_only: ok"\n' >"$D/scripts/test_docs_only.sh"
+RISCH_PREFLIGHT_CHANGED="$T/scripts_changed.txt" expect docsonly-scripts-changed-passes 0 \
+  'preflight: ok   test_docs_only.sh \(scripts/ changed\)' bash $PF
+D=$(fresh docsonly-skip); printf 'echo "stub test_docs_only: FAIL"; exit 1\n' >"$D/scripts/test_docs_only.sh"
+RISCH_PREFLIGHT_CHANGED="$T/notes_changed.txt" expect docsonly-skip 0 \
+  'preflight: skip test_docs_only.sh \(the list in RISCH_PREFLIGHT_CHANGED: nothing under scripts/\)' bash $PF
+D=$(fresh docsonly-unknown); printf 'echo "stub test_docs_only: FAIL"; exit 1\n' >"$D/scripts/test_docs_only.sh"
+RISCH_PREFLIGHT_CHANGED= expect docsonly-unknown-runs 1 \
+  'preflight: running test_docs_only.sh \(changes unknown \(no git or no origin/main\)' bash $PF
+
+# 26. the incident (gate of 050ce8e5), with git and the real test_docs_only.sh: a detached worktree of HEAD
+WT="$T/incident-wt"
+if git -C "$ROOT" worktree add -q --detach "$WT" HEAD 2>/dev/null; then
+  # the incident's code: a string constant naming the local-CI script (comments are not read by the tripwire)
+  printf '\n_INCIDENT_050CE8E5 = ("scripts", "ci_local.sh")\n' >>"$WT/scripts/test_run_tests.py"
+  cp "$ROOT/scripts/ci_local/preflight.sh" "$WT/scripts/ci_local/preflight.sh"
+  D="$WT"
+  RISCH_PREFLIGHT_CHANGED= expect docsonly-incident-050ce8e5 1 \
+    'running test_docs_only.sh \(changes since the merge-base [0-9a-f]+ with origin/main: [0-9]+ file\(s\) under scripts/\)' bash $PF
+  RISCH_PREFLIGHT_CHANGED= expect docsonly-incident-050ce8e5-fails 1 \
+    'preflight: FAIL test_docs_only.sh \(scripts/ changed\)' bash $PF
+  git -C "$ROOT" worktree remove --force "$WT"
+else
+  echo "FAIL docsonly-incident-050ce8e5: setup (git worktree add)"; fails=$((fails + 1))
+fi
 
 if [ "$fails" -eq 0 ]; then
   echo "test_preflight: all cases ok"
