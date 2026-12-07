@@ -519,4 +519,96 @@ theorem dec_none {n : ℕ} {T : TowerK K n} {G : List (LvlK K 0)} (hG : ExpSteps
 
 end Dec
 
+
+section StepG
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+
+theorem steps_plain {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {a : AnnC K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {base : List (Piece K × Bool)}
+    (hG : ExpStepsAre b.s.T (canonGen sub p)) (h : b.apply cf sub sub0 p a L a0 gen ev epos base = .go b')
+    (hne : ∀ d c q m, a ≠ .genE d c q m) (hcan : canonGen sub (p + 1) = canonGen sub p) :
+    ExpStepsAre b'.s.T (canonGen sub (p + 1)) := by
+  rw [hcan]; exact visit_steps hG (apply_fields h).1 hne
+
+/-- An exp argument's value is canonical. -/
+theorem exp_child_canon {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms)
+    (hexp : ∀ b, ExprK.exp b ∈ sub → noEL b = true) {s : StC K} (hC : CanonVal sub s) {p : ℕ}
+    {c : ExprK K} {v : LvlK K s.n} (hn : sub[p]? = some (.exp c)) (hg : s.get (posOf sub c) = some v) :
+    v = lift0 s.n (canonF c) := by
+  have hmexp := List.mem_of_getElem? hn
+  have hcm : c ∈ sub := by
+    subst hsub
+    exact ExprK.child_mem_subterms hmexp (List.mem_singleton_self _)
+  have := hC.get hg (by rw [getD_posOf hcm]; exact hexp c hmexp)
+  rwa [getD_posOf hcm] at this
+
+theorem logRw_steps {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {c : ExprK K} (hG : ExpStepsAre b.s.T (canonGen sub p)) (hn : sub[p]? = some (.log c))
+    (h : bstep.logRw cf sub sub0 b p c = .go b') : ExpStepsAre b'.s.T (canonGen sub (p + 1)) := by
+  have hcan : canonGen sub (p + 1) = canonGen sub p :=
+    canonGen_succ_of sub p (fun c' hc => by rw [getD_of_get hn] at hc; cases hc)
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals
+    refine steps_plain hG h (fun d c' q m ha => ?_) hcan
+    obtain ⟨N', k', m', hrw⟩ := logConstAnn_rwL ‹logConstAnn _ _ _ _ _ = Except.ok _›
+    rw [hrw] at ha
+    cases ha
+
+/-- **Every step keeps the tower's exp steps canonical** (in class on the headline's scope: no
+scale, combination or split; exp arguments without exp or log; values canonical). -/
+theorem bstep_go_steps {cf : BCfg K₀ K} {φ : K₀ →+* K} (hιc : cf.ι = ⇑φ) {rn : BRun K}
+    (hscale : rn.scale = []) (hlc : rn.lc = []) (hsp : rn.splitAt = []) {e : ExprK K}
+    {sub : List (ExprK K)} (hsub : sub = e.subterms) {sub0 : List (ExprK K₀)}
+    (hsubm : sub = sub0.map (ExprK.mapC φ)) (hexp : ∀ b, ExprK.exp b ∈ sub → noEL b = true)
+    {b b' : BSt K₀ K} {p : ℕ} (hreg : IsRegularTowerK b.s.T) (hC : CanonVal sub b.s)
+    (hM : MirCanon sub0 b) (hG : ExpStepsAre b.s.T (canonGen sub p))
+    (h : bstep cf rn sub sub0 b p = .go b') : ExpStepsAre b'.s.T (canonGen sub (p + 1)) := by
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  case h_1 =>
+    rename_i c hn _ v hg _ hnone _ _ _ _ _ _
+    cases h
+    have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
+    have htry := ‹(_ <|> _) = some _›
+    have hvA := exp_child_canon hsub hexp hC hn hg
+    have hcm : c ∈ sub := by
+      subst hsub
+      exact ExprK.child_mem_subterms (List.mem_of_getElem? hn) (List.mem_singleton_self _)
+    have hnd := dec_none hG (A := canonF c) (by rw [← hvA]; exact hnone)
+    rw [canonGen_succ_none sub p (getD_of_get hn) hnd]
+    have hq0 := genE_q_zero hιc hsubm hC hM hcm (hexp c (List.mem_of_getElem? hn)) hg
+    rcases try_genE htry with ⟨m, hm⟩ | ⟨m, hm⟩ <;> rw [hm] at hap <;>
+      simp only [hscale, lookD, List.find?_nil, Option.map_none, Option.getD_none] at hap
+    · rw [hq0] at hap
+      exact visit_steps_genE hG hn (fun v' hv' => by rw [hg] at hv'; cases hv'; exact hvA)
+        (vecOf_cv_zero hlc _ _ _ _) (apply_fields hap).1
+    · exact visit_steps_genE hG hn (fun v' hv' => by rw [hg] at hv'; cases hv'; exact hvA)
+        (vecOf_cv_zero hlc _ _ _ _) (apply_fields hap).1
+  all_goals first
+    | exact steps_plain hG h (fun _ _ _ _ ha => by cases ha)
+        (canonGen_succ_some sub p (getD_of_get ‹sub[p]? = some (ExprK.exp _)›)
+          (dec_some hreg hG (by
+            rw [← exp_child_canon hsub hexp hC ‹sub[p]? = some (ExprK.exp _)›
+              ‹b.s.get (posOf sub _) = some _›]
+            exact ‹spanQS b.s.T.w (b.s.T.D _) = some _›)))
+    | exact logRw_steps hG ‹sub[p]? = some (ExprK.log _)› h
+    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : K) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
+    | (simp [hsp] at *; done)
+    | exact steps_plain hG h (fun _ _ _ _ ha => by cases ha) (canonGen_succ_of sub p (fun c hc =>
+        ‹∀ (c : ExprK K), _ = ExprK.exp c → False› c (by rw [getD_of_get ‹sub[p]? = some _›] at hc; exact hc)))
+    | exact steps_plain hG h (fun _ _ _ _ ha => by cases ha) (canonGen_succ_of sub p (fun c hc => by
+        rw [getD_of_get ‹sub[p]? = some _›] at hc; cases hc))
+
+end StepG
+
 end Risch.S2b
