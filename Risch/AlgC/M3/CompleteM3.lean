@@ -13,7 +13,7 @@ import Risch.AlgC.M2.RB.Run2Total
 * `integrateK1_holds`, `integrateK1_ne_refused`: the three paths together (S6a's zero and rational paths);
 * `integrateM3_sound`, `integrateM3_ne_refused`: `superM1` inputs go to milestone 2 (`completeOn_M2`), K1 inputs are
   normalized (`mapAns_holds`, `normIn_real`);
-* **M3-S1** `completeOn_M3 : CompleteOn2 S3 integrateM3`, verbatim.
+* **M3-S1** `completeOn_M3 : CompleteOn2 S3 integrateM3` and **M3-S2** `integrateM3_eq_M2`, verbatim.
 -/
 
 namespace Risch.AlgC.M3
@@ -176,6 +176,11 @@ lemma normIn_facts {inp : AlgInput} (hk : kumIn inp.C = true) :
     refine ⟨C', Q, rfl, ?_, ?_⟩
     · rw [normIn_eq hn]; exact hk
     · rw [normIn_eq hn]
+
+/-- **M3-S2. Conservativity:** on `superM1` inputs (so on `S₂`), milestone 3's run is milestone 2's. -/
+theorem integrateM3_eq_M2 (inp : AlgInput) (h : superM1 inp.C = true) :
+    integrateM3 inp = integrateM2 inp := by
+  simp [integrateM3, h]
 
 /-- **M3-S1, `sound`.** -/
 theorem integrateM3_sound (inp : AlgInput) (R : AlgReal inp Ck L) : (integrateM3 inp).Holds R := by
