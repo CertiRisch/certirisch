@@ -627,6 +627,12 @@ entry.
     across passes or charging it.
   - **Where:** `notes/reviews/2026-12-07-s2bp-debt27-spike.md` (the sub-agent's report, verbatim,
     with the confirmation). Probes: `~/scratch/s2bp/debt27/`, `~/scratch/s2bp/c27.lean`.
+  - **The headline's scope excludes two shapes because of this debt** (ADR 0051 S2b-P,
+    2026-12-07); the fix should restore both: an x-free exp inside an x-dependent exp's argument
+    (`expArgHasXFreeExp`, C′'s trigger) and an exp inside an x-free exp's argument
+    (`xFreeExpArgHasExp`: such a constant's part is written in another entry's symbol, whose meaning
+    changes when that entry is re-based, so the cross-pass argument that a position is re-based at
+    most once does not apply). Neither excludes a corpus entry.
 
 ## 28. `Risch.G5.K.Sound`'s import closure pulls in the Jacobian, torsion and hyperelliptic stacks
 

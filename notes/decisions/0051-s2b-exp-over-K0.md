@@ -5512,3 +5512,45 @@ covers them.
 > witness-certificate lemma; include the 38 log-argument probe inputs among
 > the free-ledger lemma's test cases; P2's checkpoint right after the
 > free-ledger lemma.
+
+### S2b-P2: the witness-certificate lemma proved; the free-ledger lemma's scope; the second narrowing (2026-12-07)
+
+**Built** (branch `s2b-p2`): the witness-certificate lemma `buildFQ_noW` (`Risch/S2b/NoWit*.lean`,
+about 1,020 lines, no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`). On an input in
+class with `sfIn` and no log in an exp's argument the builder's certificate has no witness
+generator: exp arguments and exp steps' arguments lie in level `0` (`L0Inv`, carried beside TB-S8's
+`PInv`), so a span relation's log coefficients vanish (`log_coeffs_zero_of_span`, by the generators'
+transcendence), no pass asks for a split (`bpass_noS`), no choice has a split position
+(`reached_noS`), and no step pushes a witness (`bpass_noW`).
+
+**The free-ledger lemma, scoped (stopped for the lead).** Its exp half must exclude the re-basing
+fallback (known debt 27) across passes. The clean argument (each position's constant part is the
+same in every pass, so re-basing only refines the lattice and a position re-based once stays
+integral) holds only when no exp's argument contains an x-free exp: with nesting (`exp(e·e/2)`) the
+constant part is written in another entry's symbol, whose meaning changes when that entry is re-based.
+Eight nested probes (`~/scratch/s2bp/nested/`) were re-based up to three times each without the
+fallback: evidence, not a proof. Corpus: 2 of the 945 narrowed-scope entries contain any x-free exp,
+none nests an exp in an x-free exp's argument.
+
+**The lead's decision, verbatim:**
+
+> Option 2 approved in principle: narrow S2bInR so no x-free exp's
+> argument contains an exp (e.g. e^{e}, exp(e·e/2) excluded). First
+> confirm whether sfIn already excludes x-dependent nesting like
+> exp(x + eˣ); if not, keep such inputs in scope (extend the predicate only
+> to x-free exp arguments). Bring the extended predicate with sanity tests
+> (including exp(x + eˣ) and e^{e}) for sign-off before building the
+> free-ledger lemma. Record both narrowings together in the ADR beside
+> known debt 27, as what its fix should restore. If P2 meets another
+> obstacle of this kind, stop: the next step is the debt 27 fix, not a
+> third narrowing.
+
+**Checked:** `sfIn` is `false` on `exp(x + eˣ)`, `exp(x·eˣ)` and `exp(eˣ)` and `true` on `e^{e}`
+(evaluated), so the extension covers x-free exps' arguments only: `xFreeExpArgHasExp` (for sign-off).
+With `sfIn`, the two narrowings together say no exp occurs inside an exp's argument.
+
+**Both narrowings, beside known debt 27 (what its fix should restore):** `expArgHasXFreeExp` (an
+x-free exp inside an x-dependent exp's argument; signed off 2026-12-07; example C′) and
+`xFreeExpArgHasExp` (an exp inside an x-free exp's argument; S2b-P2). Neither excludes a corpus entry
+(0 of 945). **Stop rule (the lead):** if P2 meets another obstacle of this kind, the next step is the
+debt 27 fix, not a third narrowing.
