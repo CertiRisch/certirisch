@@ -5686,3 +5686,14 @@ expectation, a flipped scope expectation) fail.
 
 **Not in P2 yet:** C-S2's assembly, the placeholder bodies `relDyn`/`zrDyn`, the statement-check
 additions (300–600 lines). P2 can hold them within 4,800 if they stay under about 560.
+
+**The lead (2026-12-07), verbatim:**
+
+> Close S2b-P2 at buildFQ_ledgerFree (with buildFQ_noW and the 46 probe
+> inputs as tests: 18 in scope checked, 28 out of scope classified) and
+> bring its gate package for sign-off (statement-check additions for the
+> two lemmas, binder rows if any, mutation re-run, preflight). Then
+> S2b-P3: C-S2's assembly, the signed placeholder bodies relDyn and zrDyn,
+> and the statement-check additions (300–600; checkpoint ~400, trigger
+> 700). For single-file checks use lake env lean -DautoImplicit=false (the
+> CLAUDE.md rule) or lake build; make sure your memory note says so.
