@@ -10,6 +10,10 @@ import Risch
 * The rational path (the `ratTail` route, with the gcd scaling): Rubi 1.2.2.4:282, `∫ (2x + 3x³)·√(x⁴ + 5x² + 3) dx`,
   is `integral`. Its residues are rational and lie at infinity (`±143/16`); before the gcd scaling the run timed out
   here (§11as).
+* Mutation guards (§11aw): `(x^k·y)′` on `y² = x⁴ + 1` for `k = 5, 9` (residue-free, `integral`), where `D∞`'s
+  precision `precD` exceeds `precS3`, so `gcertL3S` must read at `max (precS3, precD)` (mutant M4); and
+  `∫ x·√(2x⁴ + 1)` (Appendix B's input: residues at infinity irrational, finite ones rational), `integral` on the
+  R-B path, so the rational test must read `R∞` (mutant M8).
 * Negative controls: `∫ 1/√(x⁴+1)` (first kind, Rubi: elliptic F) is `notElementary`, and `∫ √(x⁴+1)` (Rubi:
   special) is `notElementary`.
 -/
@@ -39,5 +43,19 @@ def ctlS : AlgInput := ⟨sup 2 T4, [0, q [1]], q [1]⟩
 #guard kind (integrateM3 inp282) == "integral"
 #guard kind (integrateM3 ctlF) == "notElementary"
 #guard kind (integrateM3 ctlS) == "notElementary"
+
+def mono (c : ℚ) (k : ℕ) : List ℚ := List.replicate k 0 ++ [c]
+def addL (a b : List ℚ) : List ℚ := (List.range (max a.length b.length)).map fun i => a.getD i 0 + b.getD i 0
+/-- `(x^k·y)′ = ((k+2)x^{k+3} + k·x^{k−1})/y` on `y² = x⁴ + 1`. -/
+def inpK (k : ℕ) : AlgInput := ⟨sup 2 T4, [0, q (addL (mono (k+2 : ℚ) (k+3)) (mono k (k-1)))], T4⟩
+def inpB : AlgInput := ⟨sup 2 (q [1, 0, 0, 0, 2]), [0, q [0, 1]], q [1]⟩
+
+#guard path (inpK 5) == "zero"
+#guard let J := red (normIn (inpK 5)); match dInf J.C (gcert0At J (precS3 J)) with
+  | some mD => precS3 J < precD J.C mD | none => false
+#guard kind (integrateM3 (inpK 5)) == "integral"
+#guard kind (integrateM3 (inpK 9)) == "integral"
+#guard path inpB == "RB"
+#guard kind (integrateM3 inpB) == "integral"
 
 end Adr60S6aRun
