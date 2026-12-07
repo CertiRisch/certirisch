@@ -9,6 +9,7 @@ import Risch.AlgC.M3.SupportNK3
 import Risch.AlgC.M3.TorA3
 import Risch.AlgC.M3.PrinDesc3
 import Risch.AlgC.M3.TragerSuper3
+import Risch.AlgC.M2.RB.RatTail
 import Risch.AlgC.M1.Transfer
 
 /-!
@@ -419,5 +420,141 @@ theorem notElem_prinNone3 {J : AlgInput} (hS : S1K J) (hlen : J.num.length ≤ J
       simp, hb⟩
   rw [hnone] at hsome
   exact Bool.false_ne_true hsome
+
+/-! ### `ratTail3`'s `integral` answers -/
+
+/-- `FF C` carries the derivation through `AdjoinRoot`'s monic instance (as in M1's `RunLog`). -/
+local instance instFactMonicM3r (C : Curve) : Fact C.toPolyK.Monic := ⟨monic_toPolyK C⟩
+
+lemma eval_bAElt3 {inp : AlgInput} (hE : checkEis inp.C (eisOf inp.C) = true) (R : AlgReal inp Ck L) (ρ : Ck)
+    (e : BElt) : R.eval ρ (bAElt inp.C.n e) = (R.toGE hE).eVal (powB inp.C.n) e := by
+  have : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ hE⟩
+  rw [GReal.eVal]
+  simp only [AlgReal.eval, bAElt, List.length_map, List.length_range, kx_aeltPoly]
+  congr 1
+  refine Finset.sum_congr rfl fun k hk => ?_
+  rw [getD_map_range (fun k => aeltPoly (lget e.c k)) [] (show k < inp.C.n from Finset.mem_range.1 hk),
+    kx_aeltPoly]
+  erw [(R.toGE hE).bL_powB k (Finset.mem_range.1 hk)]
+  rfl
+
+/-- **The log term in a realization** (M1's `logTerm_eval` on `checkPrinP3`). -/
+theorem logTerm_eval3 {inp : AlgInput} (hk : kumSqf inp.C = true) (R : AlgReal inp Ck L) (s : WSupp)
+    (hs : checkSuppP3 inp.C s = true) (mD mE : Mults) (pc : PCert) (hpc : checkPrinP3 inp.C s mD mE pc = true) :
+    (R.toGE (checkEis_eisOf_kum _ hk)).eVal (powB inp.C.n) ⟨pc.u, piPow (s.fins.map (·.π)) pc.aexp⟩ ≠ 0 ∧
+      (R.toGE (checkEis_eisOf_kum _ hk)).eVal (powB inp.C.n) (ldElt inp.C.n (gcLog inp.C s) pc) =
+        Differential.logDeriv ((R.toGE (checkEis_eisOf_kum _ hk)).eVal (powB inp.C.n)
+          ⟨pc.u, piPow (s.fins.map (·.π)) pc.aexp⟩) := by
+  have hE := checkEis_eisOf_kum _ hk
+  haveI hirr : Fact (Irreducible inp.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ hE⟩
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := hirr
+  set G := R.toGE hE
+  obtain ⟨T, hT, -⟩ := squarefree_of_kumSqf hk
+  have hTd : 1 ≤ T.natDegree := by obtain ⟨-, -, hd2⟩ := M2.kumSqf_shape hk hT; omega
+  have hleq : leqN inp.C.n (prodCoords inp.C.n (mcPow inp.C) pc.u pc.u')
+      (lscale (piPow (s.fins.map (·.π)) pc.aexp * piPow (s.fins.map (·.π)) pc.aexp') (mcPow inp.C).one) = true := by
+    unfold checkPrinP3 at hpc
+    simp only [Bool.and_eq_true] at hpc
+    exact hpc.1.1.2
+  obtain ⟨h0, h1⟩ := ldElt_val_of (C := inp.C) (gcLog inp.C s) (checkC01_basis (checkC01_mcPow3 inp.C hk))
+    (checkDeriv_derivOf_of hT hTd) (checkSuppP3_facts hs).fibs hleq
+  refine ⟨?_, ?_⟩
+  · rw [← G.toFF_val]; exact (map_ne_zero_iff _ G.toFF_injective).2 h0
+  · have h1' : BElt.val (gin inp).C (powB inp.C.n) (ldElt inp.C.n (gcLog inp.C s) pc) =
+        Differential.logDeriv (BElt.val (gin inp).C (powB inp.C.n)
+          ⟨pc.u, piPow (s.fins.map (·.π)) pc.aexp⟩) := h1
+    rw [← G.toFF_val, ← G.toFF_val, h1', Differential.logDeriv, Differential.logDeriv, map_div₀,
+      G.toFF_deriv]
+
+/-- The one block's conditions. -/
+lemma ratTail_blocks3 {J : AlgInput} (hk : kumSqf J.C = true) (s : WSupp) (hs : checkSuppP3 J.C s = true)
+    (mD mE : Mults) (pc : PCert) (hpc : checkPrinP3 J.C s mD mE pc = true) (a : ℚ) (R : AlgReal J Ck L) :
+    ∀ b ∈ [(pX, [(pC a, bAElt J.C.n ⟨pc.u, piPow (s.fins.map (·.π)) pc.aexp⟩)])],
+      ∀ ρ ∈ rootsZ Ck b.1, ∀ cu ∈ b.2, R.kx ρ cu.2.den ≠ 0 ∧ R.eval ρ cu.2 ≠ 0 := by
+  intro b hb ρ hρ cu hcu
+  rw [List.mem_singleton] at hb
+  subst hb
+  rw [rootsZ_pX, Finset.mem_singleton] at hρ
+  subst hρ
+  rw [List.mem_singleton] at hcu
+  subst hcu
+  have hne : R.eval 0 (bAElt J.C.n ⟨pc.u, piPow (s.fins.map (·.π)) pc.aexp⟩) ≠ 0 := by
+    rw [eval_bAElt3 (checkEis_eisOf_kum _ hk) R 0]
+    exact (logTerm_eval3 hk R s hs mD mE pc hpc).1
+  refine ⟨fun h0 => hne ?_, hne⟩
+  rw [AlgReal.eval, h0, div_zero]
+
+/-- `remBlocks`' denominator is nonzero on K1. -/
+lemma remBlocks_d_ne3 {J : AlgInput} (hk : kumSqf J.C = true) (hd : J.den ≠ 0)
+    (bs : List (PQ × List (PQ × AElt))) (R : AlgReal J Ck L)
+    (hb : ∀ b ∈ bs, ∀ ρ ∈ rootsZ Ck b.1, ∀ cu ∈ b.2, R.kx ρ cu.2.den ≠ 0 ∧ R.eval ρ cu.2 ≠ 0) :
+    (remBlocks J bs).d ≠ 0 := by
+  have hS := supBase_of_kumSqf hk
+  obtain ⟨T, hT, -⟩ := squarefree_of_kumSqf hk
+  rw [remBlocks]
+  simp only [hT, Option.getD_some]
+  rw [← List.foldl_flatMap]
+  set terms : PQ × List (PQ × AElt) → List (BElt × ℚ) := fun b =>
+    (factorQ b.1).flatMap fun fe => b.2.flatMap fun cu => ldTerms J.C.n T fe.1 cu with hterms
+  have hts : ∀ t ∈ bs.flatMap terms, t.1.d ≠ 0 := fun t ht => by
+    obtain ⟨b, hb', ht⟩ := List.mem_flatMap.1 ht
+    exact (block_terms_B hS hT R b (hb b hb')).1 t ht
+  obtain ⟨hq0, -⟩ := M2.ratLd2_val3 hk hd R
+  have hq0' : (ratLd2 J).2 ≠ 0 := fun h => hq0 (by rw [h]; simp [AlgReal.vx, CPolynomial.toPoly_zero])
+  have hgd : (gFull J).d ≠ 0 := hd
+  have hstart : (bsub J.C.n (gFull J) (ratB J.C.n (ratLd2 J)) 1).d ≠ 0 := pq_mul_ne hgd hq0'
+  exact (eVal_foldl_bsub_B hS R (bs.flatMap terms) hts _ hstart).1
+
+/-- **The remainder tail's `integral` answers hold** (M2's `remTail_holds` on K1, with `solveRest3`). -/
+theorem remTail_holds3 {inp : AlgInput} (hk : kumSqf inp.C = true) (hd : inp.den ≠ 0)
+    (bs : List (PQ × List (PQ × AElt)))
+    (hmi : ∀ b ∈ bs, (CPolynomial.toPoly b.1).Monic ∧ Irreducible (CPolynomial.toPoly b.1))
+    (R : AlgReal inp Ck L)
+    (hb : ∀ b ∈ bs, ∀ ρ ∈ rootsZ Ck b.1, ∀ cu ∈ b.2, R.kx ρ cu.2.den ≠ 0 ∧ R.eval ρ cu.2 ≠ 0)
+    (a : AlgAntider2)
+    (h : solveRest3 inp (remIn (red inp) (bReduce (remBlocks (red inp) bs)))
+      ((ratPart2 (red inp)).2 ++ bs) = .integral a) :
+    (AlgResult2.integral a : AlgResult2 inp).Holds R := by
+  have hk' : kumSqf (red inp).C = true := hk
+  have hd' : (red inp).den ≠ 0 := hd
+  have hE := checkEis_eisOf_kum _ hk
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ hE⟩
+  obtain ⟨T, hT, -⟩ := squarefree_of_kumSqf hk
+  set R' := R.toRed
+  have hb' : ∀ b ∈ bs, ∀ ρ ∈ rootsZ Ck b.1, ∀ cu ∈ b.2, R'.kx ρ cu.2.den ≠ 0 ∧ R'.eval ρ cu.2 ≠ 0 := hb
+  have hed := remBlocks_d_ne3 hk' hd' bs R' hb'
+  obtain ⟨hbd, -⟩ := eVal_bReduce_E (J := red inp) hE R' (remBlocks (red inp) bs) hed
+  obtain ⟨hden, l, hl, hlmi, hlbc, hval⟩ := solveRest3_holds (inp := inp)
+    (J := remIn (red inp) (bReduce (remBlocks (red inp) bs))) hk hbd _ a h
+    (R'.toRem (bReduce (remBlocks (red inp) bs)))
+  obtain ⟨hrmi, -, hrbc, hg0⟩ := M2.ratPart2_sound3 hk' hd' R'
+  have hrem := M2.gVal_remBlocks3 hk' hd' (length_red inp) bs R' hb'
+  have hredu := gVal_remIn_bReduce_E (J := red inp) hE R' (remBlocks (red inp) bs) hed
+  have hgr := gVal_red_of hT R (R.deg3 hk)
+  refine ⟨fun b hb0 => ?_, hden, fun b hb0 => ?_, ?_⟩
+  · rw [hl] at hb0
+    rcases List.mem_append.1 hb0 with h1 | h1
+    · exact hlmi b h1
+    rcases List.mem_append.1 h1 with h2 | h2
+    · exact hrmi b h2
+    · exact hmi b h2
+  · rw [hl] at hb0
+    rcases List.mem_append.1 hb0 with h1 | h1
+    · exact hlbc b h1
+    rcases List.mem_append.1 h1 with h2 | h2
+    · exact hrbc b h2
+    · exact hb b h2
+  · rw [hl, List.map_append, List.map_append, List.sum_append, List.sum_append]
+    have e1 : (R'.toRem (bReduce (remBlocks (red inp) bs))).gVal =
+        R'.gVal - (bs.map (blockVal R')).sum - (g0Val R' - (R'.eval 0 (ratV2 (red inp)))′) := by
+      rw [hredu, hrem]
+    rw [e1] at hval
+    have e2 : (R'.toRem (bReduce (remBlocks (red inp) bs))).eval 0 a.v = R'.eval 0 a.v := rfl
+    have e3 : l.map (blockVal (R'.toRem (bReduce (remBlocks (red inp) bs)))) = l.map (blockVal R') := rfl
+    rw [e2, e3] at hval
+    rw [← hgr]
+    show R'.gVal = (R'.eval 0 a.v)′ + ((l.map (blockVal R')).sum +
+      (((ratPart2 (red inp)).2.map (blockVal R')).sum + (bs.map (blockVal R')).sum))
+    linear_combination hval + hg0
 
 end Risch.AlgC.M3
