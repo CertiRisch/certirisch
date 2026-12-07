@@ -195,7 +195,7 @@ theorem filter_den_nil {n : ℕ} {r : Fin n → ℚ}
 /-- **At an exp step's integral branch the builder's constant is `QStar`**, and the position is
 not a generator. -/
 theorem step_QStar {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms)
-    (hexp : ∀ b, ExprK.exp b ∈ sub → noEL b = true) {s : StC K} (hreg : IsRegularTowerK s.T)
+    (hexp : ∀ b, ExprK.exp b ∈ sub → noEL b = true) {s : StC K} (hreg : IsRegularTowerK s.T) {p : ℕ}
     (hG : ExpStepsAre s.T (canonGen sub p)) (hsh : ShOK s) (hC : CanonVal sub s) {c : ExprK K}
     (hn : sub[p]? = some (.exp c)) {v : LvlK K s.n} (hg : s.get (posOf sub c) = some v)
     {r : Fin s.n → ℚ} (hr : spanQS s.T.w (s.T.D v) = some r) (hint : ∀ j, (r j).den = 1) {q : K}
