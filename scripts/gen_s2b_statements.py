@@ -519,7 +519,7 @@ for name, ns, vars in C2_THMS:
 # verbatim to Risch/S2b/PtDyn.lean, pinned from the repository; C-S9c's lawful form and C-S9d in their
 # signed text (SignedP1.lean). C-S9c itself is pinned by Test/Adr55Statements.lean.
 P1_DEFS = [("IntegrateE", "def", n, n + "_C", VIE, "Risch.S2b." + n)
-           for n in ["expArgHasLog", "expArgHasXFreeExp", "S2bInR"]] + [
+           for n in ["expArgHasLog", "expArgHasXFreeExp", "xFreeExpArgHasExp", "S2bInR"]] + [
           ("PtDyn", "noncomputable def", "ptDyn", "ptDyn_C", VIE + "\nopen Risch.TB.FQOps", "Risch.S2b.ptDyn")]
 out.append("\n/-! Stage S2b-P1: `expArgHasLog`, `expArgHasXFreeExp`, C-D14 `S2bInR` (narrowed), C-D17d "
            "`ptDyn`, pinned from the repository. -/\n")

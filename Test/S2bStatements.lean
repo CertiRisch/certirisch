@@ -2717,6 +2717,21 @@ def expArgHasXFreeExp_C (e₀ : ExprK (FQ k)) : Bool :=
 example : @S2bStatements.expArgHasXFreeExp_C = @Risch.S2b.expArgHasXFreeExp := rfl
 end D_expArgHasXFreeExp_C
 
+section D_xFreeExpArgHasExp_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+def xFreeExpArgHasExp_C (e₀ : ExprK (FQ k)) : Bool :=
+  e₀.subterms.any fun s => match s with
+    | .exp a => xFreeE a && a.subterms.any fun t => match t with
+      | .exp _ => true
+      | _ => false
+    | _ => false
+example : @S2bStatements.xFreeExpArgHasExp_C = @Risch.S2b.xFreeExpArgHasExp := rfl
+end D_xFreeExpArgHasExp_C
+
 section D_S2bInR_C
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
@@ -2724,7 +2739,7 @@ open scoped Differential
 universe v
 variable {k : ℕ}
 def S2bInR_C (e₀ : ExprK (FQ k)) : Prop :=
-  S2bIn e₀ ∧ expArgHasLog e₀ = false ∧ expArgHasXFreeExp e₀ = false
+  S2bIn e₀ ∧ expArgHasLog e₀ = false ∧ expArgHasXFreeExp e₀ = false ∧ xFreeExpArgHasExp e₀ = false
 example : @S2bStatements.S2bInR_C = @Risch.S2b.S2bInR := rfl
 end D_S2bInR_C
 

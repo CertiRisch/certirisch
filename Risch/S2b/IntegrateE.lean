@@ -245,15 +245,28 @@ def expArgHasXFreeExp (e₀ : ExprK (FQ k)) : Bool :=
       | _ => false
     | _ => false
 
+/-- **(S2b-P2, the lead 2026-12-07; for sign-off)** An x-free exp's argument contains an exp
+(`e^{e}`, `exp(e·e/2)`): such a constant's value is written in another exp entry's symbol, whose
+meaning changes when that entry is re-based, so its constant part is not the same in every pass
+(known debt 27). `x`-dependent nesting (`exp(x + eˣ)`) is outside `sfIn` already. -/
+def xFreeExpArgHasExp (e₀ : ExprK (FQ k)) : Bool :=
+  e₀.subterms.any fun s => match s with
+    | .exp a => xFreeE a && a.subterms.any fun t => match t with
+      | .exp _ => true
+      | _ => false
+    | _ => false
+
 /-- **C-D14 (v3, the lead's split; re-derived per re-review N-3; narrowed at S2b-P, the lead
-2026-12-07). The headline's scope** (input-only, R1): `S2bIn`, no exp's argument mentions a log,
-and no x-dependent exp's argument contains an x-free exp (known debt 27: C′ =
+2026-12-07, twice). The headline's scope** (input-only, R1): `S2bIn`, no exp's argument mentions a
+log, no x-dependent exp's argument contains an x-free exp (known debt 27: C′ =
 `exp(2e)·exp(x+e)·exp(x+e+e²)·exp(e²/2)·exp(e)` reaches the builder's re-basing fallback without a
-split; 0 of 945 corpus entries in the earlier scope excluded). Measured against the builder (v3.3):
-on every family and guard, no in-scope input gives a non-free ledger without a descent, or a
-witness certificate. -/
+split; 0 of 945 corpus entries in the earlier scope excluded), and (S2b-P2) no x-free exp's argument
+contains an exp (0 of 945 excluded). With `sfIn`, together: no exp occurs inside an exp's argument.
+Both narrowings are what known debt 27's fix should restore. Measured against the builder (v3.3): on
+every family and guard, no in-scope input gives a non-free ledger without a descent, or a witness
+certificate. -/
 def S2bInR (e₀ : ExprK (FQ k)) : Prop :=
-  S2bIn e₀ ∧ expArgHasLog e₀ = false ∧ expArgHasXFreeExp e₀ = false
+  S2bIn e₀ ∧ expArgHasLog e₀ = false ∧ expArgHasXFreeExp e₀ = false ∧ xFreeExpArgHasExp e₀ = false
 
 open Risch.Analytic in
 /-- **C-D8a (v3, re-review N-6). Soundness of a run on every input** (ADR 0052's A-D6 `sound`): in
