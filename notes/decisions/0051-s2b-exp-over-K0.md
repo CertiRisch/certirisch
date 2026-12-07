@@ -5697,3 +5697,44 @@ additions (300–600 lines). P2 can hold them within 4,800 if they stay under ab
 > and the statement-check additions (300–600; checkpoint ~400, trigger
 > 700). For single-file checks use lake env lean -DautoImplicit=false (the
 > CLAUDE.md rule) or lake build; make sure your memory note says so.
+
+### S2b-P2 gate package (2026-12-07; for the lead's sign-off)
+
+**Closes at** `buildFQ_ledgerFree` with `buildFQ_noW`; tests `Test/S2bFreeLedger1-5.lean` (46 probes:
+18 in scope checked, 28 out of scope classified), `Test/S2bP.lean`, `Test/S2bNarrowGuards.lean`.
+
+**Statement-check additions (trust base):** `notes/decisions/0051-draft/v3.4/SignedP2.lean` (the two
+lemmas in signed text); `scripts/gen_s2b_statements.py` pins both (`#same_type`, `#same_binders`:
+these are the binder rows); `scripts/test_s2b_statements.py`: five perturbations (no-log hypothesis
+dropped from `buildFQ_noW`; its conclusion flipped to `c.hasW = true`; the second narrowing and the
+lawful representative dropped from `buildFQ_ledgerFree`; its nonzero-entries conjunct dropped).
+`Test/S2bStatements.lean` regenerated (only additions). Lemma-map row RISCH-0051-18.
+
+**Mutation run.** The v3.4 spec (`0051-draft/v3.4/mutants.json`) no longer runs: its draft was
+emptied at S2b-C2 and its helpers moved to `Risch/S2b/` (first stop: helper
+`WeakNormEvXG.check_ofQ: not found (harness error)`, rc 2); its re-targeting to the library (rule 10)
+is recorded for S2b-S. P2's own executable change is the scope predicates, run with a P2 spec on the
+library file (rule 10):
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0051-draft/p2/mutants.json --strict-listings --root <s2b-p2 worktree>
+proofs sorried (rule 12): 4; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.4 s, peak 5265 MB)
+P1 expArgHasXFreeExp: x-free arguments too: 1 #guard failures, 0 other errors -> caught
+P2 expArgHasXFreeExp: any inner exp: 1 #guard failures, 0 other errors -> caught
+P3 expArgHasXFreeExp: no inner exp: 2 #guard failures, 0 other errors -> caught
+P4 xFreeExpArgHasExp: x-dependent arguments too: 1 #guard failures, 0 other errors -> caught
+P5 xFreeExpArgHasExp: no inner exp: 2 #guard failures, 0 other errors -> caught
+P6 expArgHasLog: no log: 2 #guard failures, 0 other errors -> caught
+summary: 6 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+rc=0
+```
+
+`S2bInR` is a `Prop`; its mutations are covered by the statement check's two `S2bInR` perturbations.
+
+**Checks:** `lake build` rc 0; `Test/` S2bStatements, S2bP, S2bNarrowGuards, S2bFreeLedger1-5 rc 0;
+`scripts/test_s2b_statements.py` 2 positive, 137 negative controls, rc 0;
+`scripts/ci_local/preflight.sh` passed (including the T8 binder-scope scan and
+`check_lemma_map.py --text-only`); axioms of both lemmas `propext`, `Classical.choice`, `Quot.sound`.
+P2: 4,239 lines.
