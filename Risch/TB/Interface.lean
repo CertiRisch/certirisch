@@ -1,4 +1,4 @@
-import Risch.TB.Point
+import Risch.TB.PointExists
 
 /-!
 # ADR 0055: the run, what an answer means, the class, the configuration over `FQ k` and the interface `TowerBuilderFQ` (TB-D6–TB-D8)
@@ -259,12 +259,19 @@ open Risch.FF
 `ptEnum 0, …, ptEnum (searchFuel − 1)` at which `κ` is certified independent of `bs` or given a
 relation that passes `relAt`'s exact check. Two fixed points can miss a relation or an independence
 (ADR 0051 v3.3, v3.8 item 5: at `c₀ = 3, 7` the values `2, c₀ + 1, 2c₀ + 2` have extra relations).
-(Amendment S′'s second stage, `Nat.find` over C-S9c, lands with C-S9c's proof, ADR 0051's S2b-P;
-the point layer it uses is `Risch/TB/Point.lean`, merged ahead of it, the lead 2026-12-03.) -/
+**(amendment S′, form (a))** If none of those 64 does, the first enumerated point that decides `κ`
+against `bs` per entry (`decEntry`, by `Nat.find` over C-S9c, `exists_decPt`). The first stage is
+kept: the per-entry point can be one where the whole-list `indepAt` fails, so S′ alone would lose
+amendment S's certifications (ADR 0051 v3.3 re-review V-1: `log 2·log(c₀+1)·log 5·x`). -/
 def searchPt (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k) : Option (ℕ → ℚ) :=
-  (List.range searchFuel).findSome? fun n =>
+  ((List.range searchFuel).findSome? fun n =>
     if indepAt rep (ptEnum n) bs κ || (relAt rep (ptEnum n) bs κ).isSome then some (ptEnum n)
-    else none
+    else none).orElse fun _ =>
+  -- (amendment S′, form (a); the lead 2026-12-01) then the first enumerated point that decides `κ`
+  -- against `bs` per entry (`Nat.find` over C-S9c), when C-S9c's hypotheses hold
+  if h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (rep? rep b).isSome then
+    some (ptEnum (Nat.find (exists_decPt rep bs κ h)))
+  else none
 
 /-- **(amendment S)** The points tried: the two fixed points, then the searched one. -/
 def pointsFor (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k) : List (ℕ → ℚ) :=

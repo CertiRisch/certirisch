@@ -125,6 +125,16 @@ def main():
         rc, out, err = run(t, "--compare", note(name, NOTE_OK.replace("\n---\n\n## Resolutions",
                                                                     "\n" + head)))
         check(name, rc, 0, out + err); npos += 1
+    # a data-flow-records entry as the harness wrote it (2026-12-07, an S2b-P sub-agent's
+    # transcript, line 7): accepted, report unchanged
+    DF = {"type": "data-flow-records", "v": 1, "sessionId": "daa56d29-21f7-43d6-9478-eeebbf2125fb",
+          "agentId": "acffb65f3d6576aa1", "records": []}
+    t = write("data flow", honest()[:2] + [DF] + honest()[2:])
+    rc, out, err = run(t)
+    check("data-flow-records entry", rc, 0, err)
+    if out != REPORT + "\n":
+        fails.append("data-flow-records entry: report changed")
+    npos += 1
     # a message that ends in a newline compares equal to the same note
     t = write("msg newline", honest(REPORT + "\n"))
     rc, out, err = run(t, "--compare", note("msg newline", NOTE_OK))
@@ -138,6 +148,10 @@ def main():
         ("blank line", None, json.dumps(H[0]) + "\n\n" + json.dumps(H[1]) + "\n"),
         ("entry is a list", None, "[1, 2]\n"),
         ("unknown entry type", H + [{"type": "summary"}], None),
+        ("data-flow-records with records", H + [dict(DF, records=[{"x": 1}])], None),
+        ("data-flow-records version 2", H + [dict(DF, v=2)], None),
+        ("data-flow-records extra key", H + [dict(DF, content="x")], None),
+        ("data-flow-records missing key", H + [{k: v for k, v in DF.items() if k != "agentId"}], None),
         ("entry without type", H + [{"message": {}}], None),
         ("assistant without message", H[:6] + [{"type": "assistant"}] + H[6:], None),
         ("content is a number", H[:6] + [{"type": "user", "message": {"content": 3}}] + H[6:],

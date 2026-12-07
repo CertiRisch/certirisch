@@ -45,13 +45,15 @@ SKC1 = W + "/notes/decisions/0051-draft/v3.4/SignedC1.lean"  # stage S2b-C1 (the
 skc1 = open(SKC1).read()
 SKC2 = W + "/notes/decisions/0051-draft/v3.4/SignedC2.lean"  # stage S2b-C2 (the lead, 2026-12-03)
 skc2 = open(SKC2).read()
+SKP1 = W + "/notes/decisions/0051-draft/v3.4/SignedP1.lean"  # stage S2b-P1 (the lead, 2026-12-07)
+skp1 = open(SKP1).read()
 for f, path in [("B1K", "Risch/S2b/B1K.lean"), ("K1Spec", "Risch/S2b/K1/Spec.lean"),
                 ("K1Drv", "Risch/S2b/K1/Drv.lean"), ("QLogBasic", "Risch/QLog/Basic.lean"),
                 ("K1Total", "Risch/S2b/K1/Total.lean"), ("DynK", "Risch/S2b/DynK.lean"),
                 ("OfQKind", "Risch/S2b/K1/OfQKind.lean"), ("Rel", "Risch/S2b/Rel.lean"),
                 ("RelFree", "Risch/S2b/RelFree.lean"), ("Meaning", "Risch/S2b/Meaning.lean"),
                 ("RelFreeC", "Risch/S2b/RelFreeC.lean"), ("IntegrateE", "Risch/S2b/IntegrateE.lean"),
-                ("Conservative", "Risch/S2b/Conservative.lean")]:
+                ("Conservative", "Risch/S2b/Conservative.lean"), ("PtDyn", "Risch/S2b/PtDyn.lean")]:
     src[f] = open(f"{W}/{path}").read()
 a55 = open(W + "/Test/Adr55Statements.lean").read()
 
@@ -155,6 +157,7 @@ PROOF = {"NoPosIntRootEvK.sound": "_root_.Risch.S2b.NoPosIntRootEvK.sound ι e h
 orig = lambda n: n.replace("_root_.", "") if n.startswith("_root_.") else "Risch.S2b." + n
 
 out = ['''import Risch.S2b.Conservative
+import Risch.S2b.PtDyn
 import Risch.S2b.HypReal
 import Risch.S2b.IntegrateESound
 import Risch.S2b.Conservative
@@ -511,6 +514,29 @@ for name, ns, vars in C2_THMS:
     out.append(f"\nsection {sec}\n{vline(vars)}{s} :=\n  {pf}\n"
                f"#same_type S2bStatements.{name} _root_.{ns}.{name}\n"
                f"#same_binders S2bStatements.{name} {ns}.{name}\nend {sec}\n")
+# stage S2b-P1 (the lead, 2026-12-07): `expArgHasLog`, `expArgHasXFreeExp` (new, signed off 2026-12-07) and
+# C-D14 `S2bInR` (narrowed, signed off 2026-12-07) moved to Risch/S2b/IntegrateE.lean, C-D17d `ptDyn` moved
+# verbatim to Risch/S2b/PtDyn.lean, pinned from the repository; C-S9c's lawful form and C-S9d in their
+# signed text (SignedP1.lean). C-S9c itself is pinned by Test/Adr55Statements.lean.
+P1_DEFS = [("IntegrateE", "def", n, n + "_C", VIE, "Risch.S2b." + n)
+           for n in ["expArgHasLog", "expArgHasXFreeExp", "S2bInR"]] + [
+          ("PtDyn", "noncomputable def", "ptDyn", "ptDyn_C", VIE + "\nopen Risch.TB.FQOps", "Risch.S2b.ptDyn")]
+out.append("\n/-! Stage S2b-P1: `expArgHasLog`, `expArgHasXFreeExp`, C-D14 `S2bInR` (narrowed), C-D17d "
+           "`ptDyn`, pinned from the repository. -/\n")
+for f, kw, name, cname, vars, o in P1_DEFS:
+    b = block(src[f], kw, name)
+    b = b.replace(f"{kw} {name}", f"{kw} {cname}", 1)
+    sec = f"D_{cname}"
+    p = f"example : @S2bStatements.{cname} = @{o} := rfl"
+    out.append(f"\nsection {sec}\n{vline(vars)}{b}\n{p}\nend {sec}\n")
+VP1 = VIE + "\nopen Risch.TB.FQOps"
+for name in ["exists_decPt_lawful", "freeE_complete"]:
+    s_ = stmt(skp1, name)
+    sec = f"T_{name}"
+    pf = f"by\n  first | (apply _root_.Risch.S2b.{name} <;> assumption) | exact _root_.Risch.S2b.{name}"
+    out.append(f"\nsection {sec}\n{vline(VP1)}{s_} :=\n  {pf}\n"
+               f"#same_type S2bStatements.{name} _root_.Risch.S2b.{name}\n"
+               f"#same_binders S2bStatements.{name} Risch.S2b.{name}\nend {sec}\n")
 out.append("\nend S2bStatements\n")
 OUT = sys.argv[1] if len(sys.argv) > 1 else W + "/Test/S2bStatements.lean"
 open(OUT, "w").write("".join(out))
