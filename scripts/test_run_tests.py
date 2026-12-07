@@ -274,16 +274,14 @@ def main():
         got = run_tests.auto_jobs(6144, **kw)[0]
         if got != want:
             fails.append(f"auto_jobs, {name}: {got}, expected {want}")
-    # the default cap against local CI's container (scripts/ci_local.sh: CI_LOCAL_MEM 90g, CI_LOCAL_CPUS 16):
+    # the default cap against local CI's container (90 GiB, 16 CPUs; that these are still its defaults is
+    # checked by the local-CI self-test, not here: naming that script here put it in CI's script closure):
     # exactly 8 jobs, and it is the largest such cap (1 MB more gives 7)
     ci_kw = cg("ci8", "1600000 100000", str(90 * 2**30), 128 * 2**20)
     for mb, want in ((run_tests.DEFAULT_RSS_MB, 8), (run_tests.DEFAULT_RSS_MB + 1, 7)):
         got = run_tests.auto_jobs(mb, **ci_kw)[0]
         if got != want:
             fails.append(f"auto_jobs({mb}) in the 90 GiB / 16-CPU container: {got} jobs, expected {want}")
-    sh = (ROOT / "scripts" / "ci_local.sh").read_text()
-    if not (re.search(r"^MEM=\$\{CI_LOCAL_MEM:-90g\}", sh, re.M) and re.search(r"^CPUS=\$\{CI_LOCAL_CPUS:-16\}", sh, re.M)):
-        fails.append("scripts/ci_local.sh's container defaults are no longer 90g / 16 CPUs: re-size DEFAULT_RSS_MB")
 
     # the system guard's default reserve
     gh_total = 8 * 10**9 // 2**20 - 300  # MemTotal on an 8 GB runner (a little under 8 GB)
