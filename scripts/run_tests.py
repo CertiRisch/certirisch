@@ -203,6 +203,16 @@ RSS_MB = {
     # parallel phase (lead, 2026-11-26): imports all of Risch and scans its environment; 5.0 GB alone,
     # 5.8-6.1 GB in gates (over the 6144 MB default in the daily full run on ce4e8d8)
     "Test/NoImplementedBy.lean": 8192,
+    # parallel phase (ADR 0060 S6a; PROPOSED for sign-off, lead 2026-12-06): every S6a file peaks at 5.76-5.77 GB
+    # in the parallel phase (run of 2026-12-06, 81 files), against the 6144 MB default. The peak is `import Risch`'s
+    # baseline, not the tests' work: the 3 s files peak as high as the 150 s ones. Limit = 1.5x the measured peak.
+    "Test/Adr60S6aFac.lean": 8704,
+    "Test/Adr60S6aGuard909.lean": 8704,
+    "Test/Adr60S6aGuard912.lean": 8704,
+    "Test/Adr60S6aGuardCtl.lean": 8704,
+    "Test/Adr60S6aPrec.lean": 8704,
+    "Test/Adr60S6aRun.lean": 8704,
+    "Test/Adr60S6aTests.lean": 8704,
 }
 NO_LIMIT = 10 ** 9
 GITHUB_FACTOR = 4
