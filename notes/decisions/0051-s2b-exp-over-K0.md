@@ -5612,3 +5612,13 @@ map; shifts `0` on exp steps) kept by every step (`bstep_go_IInv`); `expConst_me
 **Not yet:** the pass- and driver-level lift of these step invariants (with the log half's, beside
 TB-S8's `PInv` and the witness lemma's `L0Inv`), estimated 200–300 lines; F2; C-S2's assembly.
 Projection: 1,984 + 200–300 + F2 1,000–2,000 + 300–600 = 3,500–4,900 against the 4,800 trigger.
+
+**The lead (2026-12-07), verbatim:**
+
+> Go on: the lift (step-level F1, the log half, PInv and L0Inv to whole
+> passes and the driver), then F2. Report after the lift and F2's first
+> cross-pass lemma (an exp position's constant Q is the same in
+> consecutive passes): its size and how hard it was, with the remaining F2
+> re-estimated. Stop at the 4,800 trigger, not past it. Add the 38
+> log-argument and 8 nested probe inputs as test cases with the finished
+> lemma.
