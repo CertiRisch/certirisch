@@ -611,4 +611,120 @@ theorem bstep_go_steps {cf : BCfg K₀ K} {φ : K₀ →+* K} (hιc : cf.ι = �
 
 end StepG
 
+
+section Q
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+
+/-- The shifts vanish against a combination with no log coefficient. -/
+theorem shK_zero_of {s : StC K} (hsh : ShOK s) {k : List ℤ}
+    (hk : ∀ j : Fin s.n, isLogStep s.T j = true → k.getD j 0 = 0) : s.shK k = 0 := by
+  unfold StC.shK
+  refine foldr_zip_zero _ _ fun i => ?_
+  by_cases hi : i < s.n
+  · by_cases hl : isLogStep s.T ⟨i, hi⟩ = true
+    · exact .inl (hk ⟨i, hi⟩ hl)
+    · exact .inr (hsh.2 ⟨i, hi⟩ (by simpa using hl))
+  · right
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by rw [hsh.1]; omega)]
+    rfl
+
+/-- **An exp constant is canonical**: `A − Q` lies in the span of the canonical generators. -/
+theorem expConst_canon {s : StC K} (hreg : IsRegularTowerK s.T) {G : List (LvlK K 0)}
+    (hG : ExpStepsAre s.T G) (hsh : ShOK s) {A : LvlK K 0} {r : Fin s.n → ℚ}
+    (hr : spanQS s.T.w (s.T.D (lift0 s.n A)) = some r) (hint : ∀ j, (r j).den = 1) {q : K}
+    (hq : constOfK (lift0 s.n A - combZ (vecOf ((List.finRange s.n).map fun j => (r j).num) s.n)
+      s.T.theta) = some q) :
+    A - LvlK.cst 0 (q + s.shK ((List.finRange s.n).map fun j => (r j).num)) ∈
+      Submodule.span ℚ {x | x ∈ G} := by
+  have hspec := (spanQS_spec _ _).1 _ hr
+  have hlog := log_coeffs_zero_of_span s.T hreg (hG.argsL0 s.T G) ⟨A, rfl⟩ r hspec
+  have hget : ∀ j : Fin s.n, ((List.finRange s.n).map fun j => (r j).num).getD j 0 = (r j).num := by
+    intro j
+    have hfr : (List.finRange s.n)[(j : ℕ)]? = some j := by simp
+    rw [List.getD_eq_getElem?_getD, List.getElem?_map, hfr]; rfl
+  have hsh0 : s.shK ((List.finRange s.n).map fun j => (r j).num) = 0 :=
+    shK_zero_of hsh fun j hj => by rw [hget j, hlog j hj]; rfl
+  have hcomb : combZ (vecOf ((List.finRange s.n).map fun j => (r j).num) s.n) s.T.theta =
+      combQK r s.T.theta := by
+    unfold combZ vecOf
+    congr 1
+    funext j
+    rw [hget j]
+    have := (Rat.den_eq_one_iff (r j)).1 (hint j)
+    exact_mod_cast this
+  obtain ⟨y, hy, hyθ⟩ := theta_span s.T G hG r hlog
+  have hc := constOfK_spec hq
+  rw [hcomb, hyθ, ← map_sub, ← lift0_cst] at hc
+  have hAy := RingHom.injective (lift0 s.n) hc
+  rw [hsh0, add_zero, hAy]
+  simpa using hy
+
+/-- **F2's first cross-pass lemma: an exp position's constant is the same in any two passes.** Two
+states at the same position whose towers' exp steps are the canonical list, both in the integral
+branch of the exp step, give the same constant `Q`. -/
+theorem expConst_same (sub : List (ExprK K)) (p : ℕ) {A : LvlK K 0}
+    {s₁ s₂ : StC K} (hreg₁ : IsRegularTowerK s₁.T) (hreg₂ : IsRegularTowerK s₂.T)
+    (hG₁ : ExpStepsAre s₁.T (canonGen sub p)) (hG₂ : ExpStepsAre s₂.T (canonGen sub p))
+    (hsh₁ : ShOK s₁) (hsh₂ : ShOK s₂) {r₁ : Fin s₁.n → ℚ} {r₂ : Fin s₂.n → ℚ}
+    (hr₁ : spanQS s₁.T.w (s₁.T.D (lift0 s₁.n A)) = some r₁) (hi₁ : ∀ j, (r₁ j).den = 1)
+    (hr₂ : spanQS s₂.T.w (s₂.T.D (lift0 s₂.n A)) = some r₂) (hi₂ : ∀ j, (r₂ j).den = 1) {q₁ q₂ : K}
+    (hq₁ : constOfK (lift0 s₁.n A - combZ (vecOf ((List.finRange s₁.n).map fun j => (r₁ j).num) s₁.n)
+      s₁.T.theta) = some q₁)
+    (hq₂ : constOfK (lift0 s₂.n A - combZ (vecOf ((List.finRange s₂.n).map fun j => (r₂ j).num) s₂.n)
+      s₂.T.theta) = some q₂) :
+    q₁ + s₁.shK ((List.finRange s₁.n).map fun j => (r₁ j).num) =
+      q₂ + s₂.shK ((List.finRange s₂.n).map fun j => (r₂ j).num) := by
+  have h₁ := expConst_canon hreg₁ hG₁ hsh₁ hr₁ hi₁ hq₁
+  have h₂ := expConst_canon hreg₂ hG₂ hsh₂ hr₂ hi₂ hq₂
+  have hd := sub_mem h₂ h₁
+  rw [sub_sub_sub_cancel_left, ← map_sub] at hd
+  exact (sub_eq_zero.1 (const_zero_of_span (canonGen_indep sub p) hd))
+
+end Q
+
+
+section QWalk
+
+open Risch.TB.L5 Risch.TB.R3 Risch.TB.Sat Risch.TB.AI Risch.Analytic
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+
+/-- **F2's pass invariant**: values canonical in the state and the mirror; the tower's exp steps
+the canonical list up to the current position. -/
+def QInv (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (b : BSt K₀ K) : Prop :=
+  CanonVal sub b.s ∧ MirCanon sub0 b ∧ ExpStepsAre b.s.T (canonGen sub b.s.val.length)
+
+theorem QInv.start (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (L : List (LedgerE K))
+    (epos : List ℕ) (L0 : Option (List (LedgerE K₀))) :
+    QInv sub sub0 (⟨StC.init, [], L, epos, [], [], [], L0.map fun L0 => (StC.init, [], L0), []⟩ :
+      BSt K₀ K) := by
+  refine ⟨fun pv hpv => (by cases hpv), fun m hm => ?_, ?_⟩
+  · cases L0 with
+    | none => cases hm
+    | some L0 => cases hm; exact fun pv hpv => (by cases hpv)
+  · show ExpStepsAre TowerK.base (canonGen sub 0)
+    rfl
+
+/-- **Every in-class step on the headline's scope keeps `QInv`.** -/
+theorem bstep_go_QInv {cf : BCfg K₀ K} {φ : K₀ →+* K} (hιc : cf.ι = ⇑φ) {rn : BRun K}
+    (hscale : rn.scale = []) (hlc : rn.lc = []) (hsp : rn.splitAt = []) {e : ExprK K}
+    {sub : List (ExprK K)} (hsub : sub = e.subterms) {e0 : ExprK K₀} {sub0 : List (ExprK K₀)}
+    (hsub0 : sub0 = e0.subterms) (hsubm : sub = sub0.map (ExprK.mapC φ))
+    (hexp : ∀ b, ExprK.exp b ∈ sub → noEL b = true) {b b' : BSt K₀ K} {a : ℕ}
+    (hreg : IsRegularTowerK b.s.T) (hpos : b.s.val.map Prod.fst = List.range a)
+    (hQ : QInv sub sub0 b) (h : bstep cf rn sub sub0 b a = .go b') : QInv sub sub0 b' := by
+  obtain ⟨hC, hM, hG⟩ := hQ
+  have hlen : b.s.val.length = a := by simpa using congrArg List.length hpos
+  have hlen' : b'.s.val.length = a + 1 := by
+    simpa [hpos] using congrArg List.length (bstep_go_fst h)
+  rw [hlen] at hG
+  obtain ⟨hC', hM'⟩ := bstep_go_canon hsp hsub hsub0 hC hM h
+  refine ⟨hC', hM', ?_⟩
+  rw [hlen']
+  exact bstep_go_steps hιc hscale hlc hsp hsub hsubm hexp hreg hC hM hG h
+
+end QWalk
+
 end Risch.S2b

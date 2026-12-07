@@ -1530,6 +1530,7 @@ import Risch.S2b.NoWitTop
 import Risch.S2b.FreeLedger
 import Risch.S2b.FreeExpF1
 import Risch.S2b.FreeLift
+import Risch.S2b.FreeQ
 import Risch.S2b.Conservative
 import Risch.S2b.ExtendMap
 import Risch.S2b.RanRelInt
