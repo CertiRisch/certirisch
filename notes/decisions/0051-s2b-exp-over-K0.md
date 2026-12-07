@@ -5622,3 +5622,28 @@ Projection: 1,984 + 200–300 + F2 1,000–2,000 + 300–600 = 3,500–4,900 aga
 > re-estimated. Stop at the 4,800 trigger, not past it. Add the 38
 > log-argument and 8 nested probe inputs as test cases with the finished
 > lemma.
+
+### S2b-P2: the lift and F2's first cross-pass lemma (2026-12-07)
+
+**The lift** (`Risch/S2b/FreeLift.lean`, 329 lines): `PInv` holds at a pass start with any ledger
+(`pinv_start'`), so pass 2 is covered as pass 1 is; any invariant kept by in-class steps holds along
+a pass and at a finished one (`walk_inv`, `bpass_inv`); the combined `FrInv` (`L0Inv`, `IInv`,
+`LedI`, ledger shape `LedJ`, the log half, no witness generator) is kept by every step
+(`bstep_go_FrInv`); `buildFQ_FrInv`: every certificate on the headline's scope takes its ledger from
+pass 1 or pass 2 in `FrInv`, with the pass's provenance.
+
+**F2's first lemma** (`Risch/S2b/FreeQ.lean`, 730 lines), by a canonical form instead of a two-pass
+simulation: values on exp/log-free positions are their canonical `K(x)` values lifted, in the state
+and in its `K₀` mirror (`CanonVal`, `MirCanon`), so the builder's genE constant is `0`
+(`genE_q_zero`); the tower's exp steps are, in order, the canonical greedy list `canonGen`
+(`bstep_go_steps`, through `dec_some`/`dec_none`); an exp constant then satisfies
+`A − Q ∈ span(canonGen)` (`expConst_canon`), and the generators' derivatives are independent, so
+`expConst_same`: the same exp position's constant is equal in any two passes. No `sorry`; axioms
+`propext`, `Classical.choice`, `Quot.sound`. P2 is 3,043 lines.
+
+**Remaining F2, re-estimated:** a canonical constant `Q*` and greedy entry set (with F1's log
+coefficients, the builder's ledger span test agrees with the canonical one) 200–300; the ledger's
+exp entries described canonically along a pass (pass 1 and pass 2) 300–400; restarts reached from
+a re-basing multiply `ediv` (a `Reached`-from relation) 150–250; integrality at a charged position
+150–250; exp freeness along a pass and the final `LedgerFree` 150–250. Total 950–1,450; with C-S2's
+assembly (300–600): 4,300–5,100 against the 4,800 trigger.
