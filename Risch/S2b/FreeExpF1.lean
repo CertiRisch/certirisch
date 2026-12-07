@@ -522,16 +522,12 @@ section FQ
 /-- **F1: no coefficient on a log entry.** With exp constants from `FQ k` and log entries
 `1·σᵢ` at their own index, a `ℚ`-relation writing an element of `FQ k` through the ledger's
 exponents has coefficient `0` on every log entry. -/
-theorem logCoeff_zero {k J : ℕ} {L : List (LedgerE (FQ (k + J)))} (hD : LedI (liftHom k J) L)
+theorem logCoeff_zero' {k J : ℕ} {L : List (LedgerE (FQ (k + J)))} (hD : LedI (liftHom k J) L)
     (hidx : ∀ (i : ℕ) (e : LedgerE (FQ (k + J))), L[i]? = some e → e.idx = i) (hlen : L.length ≤ J)
-    {Q : FQ (k + J)} (hQ : ∃ Q₀, Q = liftHom k J Q₀) {rr : Fin (L.map (·.a (symsFQ k J))).length → ℚ}
-    (hrr : spanQS (k := 0) (fun j : Fin (L.map (·.a (symsFQ k J))).length =>
-      LvlK.cst 0 ((L.map (·.a (symsFQ k J))).get j)) (LvlK.cst 0 Q) = some rr)
+    {Q : FQ (k + J)} (hQ : ∃ Q₀, Q = liftHom k J Q₀) (rr : Fin (L.map (·.a (symsFQ k J))).length → ℚ)
+    (hsum : ∑ j, (rr j : FQ (k + J)) * (L.map (·.a (symsFQ k J))).get j = Q)
     (j : Fin (L.map (·.a (symsFQ k J))).length)
     (hj : ∃ i c bb ab, L.getD j (.expK 0 0) = .logK i c bb ab) : rr j = 0 := by
-  have hspec := (spanQS_spec _ _).1 _ hrr
-  rw [combQK_cst] at hspec
-  have hsum := RingHom.injective (LvlK.cst (K := FQ (k + J)) 0) hspec
   have hjL : (j : ℕ) < L.length := by simpa using j.isLt
   have hv : k + 1 + j < k + J + 1 := by omega
   -- the entry at `j` and the other entries
@@ -567,6 +563,17 @@ theorem logCoeff_zero {k J : ℕ} {L : List (LedgerE (FQ (k + J)))} (hD : LedI (
       intro heq
       apply hne
       exact Fin.ext (by simp at heq; omega)
+
+theorem logCoeff_zero {k J : ℕ} {L : List (LedgerE (FQ (k + J)))} (hD : LedI (liftHom k J) L)
+    (hidx : ∀ (i : ℕ) (e : LedgerE (FQ (k + J))), L[i]? = some e → e.idx = i) (hlen : L.length ≤ J)
+    {Q : FQ (k + J)} (hQ : ∃ Q₀, Q = liftHom k J Q₀) {rr : Fin (L.map (·.a (symsFQ k J))).length → ℚ}
+    (hrr : spanQS (k := 0) (fun j : Fin (L.map (·.a (symsFQ k J))).length =>
+      LvlK.cst 0 ((L.map (·.a (symsFQ k J))).get j)) (LvlK.cst 0 Q) = some rr)
+    (j : Fin (L.map (·.a (symsFQ k J))).length)
+    (hj : ∃ i c bb ab, L.getD j (.expK 0 0) = .logK i c bb ab) : rr j = 0 := by
+  have hspec := (spanQS_spec _ _).1 _ hrr
+  rw [combQK_cst] at hspec
+  exact logCoeff_zero' hD hidx hlen hQ rr (RingHom.injective (LvlK.cst (K := FQ (k + J)) 0) hspec) j hj
 
 /-- **F1: the builder's fallback test (a) is false**: no fractional coefficient lies on a log entry. -/
 theorem fallbackA_false {k J : ℕ} {L : List (LedgerE (FQ (k + J)))} (hD : LedI (liftHom k J) L)

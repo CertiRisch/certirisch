@@ -149,4 +149,92 @@ theorem expView_snoc_log (L : List (LedgerE K)) (epos : List ℕ) (h : epos.leng
 
 end View
 
+
+section Help
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+
+theorem apply_epos {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {a : AnnC K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {base : List (Piece K × Bool)}
+    (h : b.apply cf sub sub0 p a L a0 gen ev epos base = .go b') : b'.epos = epos := by
+  unfold BSt.apply at h
+  cases hv : visitC cf.σ L sub b.s p a with
+  | error m => rw [hv] at h; cases h
+  | ok s' => rw [hv] at h; cases h; rfl
+
+theorem spanQS_cst_some {as : List K} {Q : K} {rr : Fin as.length → ℚ}
+    (h : spanQS (k := 0) (fun j : Fin as.length => LvlK.cst 0 (as.get j)) (LvlK.cst 0 Q) = some rr) :
+    ∑ j, (rr j : K) * as.get j = Q := by
+  have hspec := (spanQS_spec _ _).1 _ h
+  rw [combQK_cst] at hspec
+  exact RingHom.injective (LvlK.cst (K := K) 0) hspec
+
+theorem spanQS_cst_none {as : List K} {Q : K}
+    (h : spanQS (k := 0) (fun j : Fin as.length => LvlK.cst 0 (as.get j)) (LvlK.cst 0 Q) = none) :
+    Q ∉ Submodule.span ℚ {x | x ∈ as} := by
+  intro hm
+  have hset : Set.range (fun j : Fin as.length => as.get j) = {x | x ∈ as} := by
+    ext y; simp [List.mem_iff_get]
+  rw [← hset, Submodule.mem_span_range_iff_exists_fun] at hm
+  obtain ⟨c, hc⟩ := hm
+  refine (spanQS_spec _ _).2 h c ?_
+  rw [combQK_cst, ← hc]
+  simp [Rat.smul_def]
+
+theorem filter_den_nil {n : ℕ} {r : Fin n → ℚ}
+    (h : ¬((List.finRange n).filter fun j => (r j).den ≠ 1) ≠ []) : ∀ j, (r j).den = 1 := by
+  intro j
+  by_contra hj
+  apply h
+  intro h0
+  have : j ∈ (List.finRange n).filter fun j => (r j).den ≠ 1 := by simp [hj]
+  rw [h0] at this; cases this
+
+/-- **At an exp step's integral branch the builder's constant is `QStar`**, and the position is
+not a generator. -/
+theorem step_QStar {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms)
+    (hexp : ∀ b, ExprK.exp b ∈ sub → noEL b = true) {s : StC K} (hreg : IsRegularTowerK s.T)
+    (hG : ExpStepsAre s.T (canonGen sub p)) (hsh : ShOK s) (hC : CanonVal sub s) {c : ExprK K}
+    (hn : sub[p]? = some (.exp c)) {v : LvlK K s.n} (hg : s.get (posOf sub c) = some v)
+    {r : Fin s.n → ℚ} (hr : spanQS s.T.w (s.T.D v) = some r) (hint : ∀ j, (r j).den = 1) {q : K}
+    (hq : constOfK (v - combZ (vecOf ((List.finRange s.n).map fun j => (r j).num) s.n) s.T.theta) = some q) :
+    q + s.shK ((List.finRange s.n).map fun j => (r j).num) = QStar sub p ∧
+      D0 (canonF c) ∈ Submodule.span ℚ (D0 '' {x | x ∈ canonGen sub p}) := by
+  have hv := exp_child_canon hsub hexp hC hn hg
+  subst hv
+  exact ⟨(QStar_eq (getD_of_get hn) (expConst_canon hreg hG hsh hr hint hq)).symm,
+    dec_some hreg hG hr⟩
+
+end Help
+
+section FQH
+
+variable {k J : ℕ}
+
+/-- **An exp constant written through the ledger lies in the span of its exp entries** (F1: no
+coefficient on a log entry). -/
+theorem mem_span_expAs {L : List (LedgerE (FQ (k + J)))} (hD : LedI (liftHom k J) L)
+    (hidx : ∀ (i : ℕ) (e : LedgerE (FQ (k + J))), L[i]? = some e → e.idx = i) (hlen : L.length ≤ J)
+    {Q : FQ (k + J)} (hQ : ∃ Q₀, Q = liftHom k J Q₀) (rr : Fin (L.map (·.a (symsFQ k J))).length → ℚ)
+    (hsum : ∑ j, (rr j : FQ (k + J)) * (L.map (·.a (symsFQ k J))).get j = Q) :
+    Q ∈ Submodule.span ℚ {a | ∃ i, LedgerE.expK i a ∈ L} := by
+  rw [← hsum]
+  refine sum_mem fun j _ => ?_
+  have hjL : (j : ℕ) < L.length := by simpa using j.isLt
+  cases he : L[(j : ℕ)]'hjL with
+  | logK i c bb ab =>
+    rw [logCoeff_zero' hD hidx hlen hQ rr hsum j ⟨i, c, bb, ab, by
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hjL, he]; rfl⟩]
+    simp
+  | expK i a =>
+    have hg : (L.map (·.a (symsFQ k J))).get j = a := by
+      rw [List.get_eq_getElem, List.getElem_map]
+      simp only [he]; rfl
+    rw [hg, ← Rat.smul_def]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, by rw [← he]; exact List.getElem_mem hjL⟩)
+
+end FQH
+
 end Risch.S2b
