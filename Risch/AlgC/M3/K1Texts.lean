@@ -181,21 +181,21 @@ namespace Risch.AlgC.M2
 open Polynomial CompPoly Risch.GC Risch.G5 Risch.G5.K Risch.GC.K Risch.NumField
 open Risch.AlgC.M3
 
-/-- **M3-K1-hint_sepRed_of_checkNF (`hint_sepRed_of_checkNF`; source: M2-S23 [amended, §11j]: 'HintK' and 'SepRedK' from the direct check).** Generated K1 text (ADR 0060 part 2). -/
-theorem hint_sepRed_of_checkNF3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
-    {W : Type} [Inhabited W] (S : IrrCertSystem (NF P) W) (C : Curve (NF P))
-    [Fact (Irreducible C.toPolyK)] (C₀ : Curve) (hS : kumSqf C₀ = true) (hC : C = C₀.baseChange (NF P))
-    (f : Poly (NF P)) (hf : Risch.GC.K.superF C = some f)
-    (gw : Risch.GC.K.GoodWK (NF P)) (B : Risch.GC.OrderBasis (NF P)) (mc : Risch.GC.MaxCert (NF P))
-    (Bi : Risch.GC.OrderBasis (NF P)) (mci : Risch.GC.MaxCert (NF P))
-    (s : Risch.GC.K.WSuppK (NF P) W) (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
-    (R : Risch.GC.K.DegOnePrime (NF P)) [Fact R.p.Prime] (σ : NF P →+* ℚ_[R.p]) (hR : R.Realizes σ)
+/-- `hint_sepRed_of_checkNF3`'s proof over any field `K` (§11au: the rational path uses it at `K = ℚ`). -/
+theorem hint_sepRed_of_checkNF_K {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    {W : Type} [Inhabited W] (S : IrrCertSystem K W) (C : Curve K)
+    [Fact (Irreducible C.toPolyK)]
+    (f : Poly K) (hf : Risch.GC.K.superF C = some f)
+    (gw : Risch.GC.K.GoodWK K) (B : Risch.GC.OrderBasis K) (mc : Risch.GC.MaxCert K)
+    (Bi : Risch.GC.OrderBasis K) (mci : Risch.GC.MaxCert K)
+    (s : Risch.GC.K.WSuppK K W) (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
+    (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ)
     (hp5 : Risch.GC.K.goodRed5K R C.n f gw = true) (hck : checkNF R s f = true) :
     HintK R s ∧ SepRedK R σ s f := by
   classical
   set Pp := piProdK s with hPp
   set bz := CPolynomial.normXgcd Pp (CPolynomial.derivative Pp) 0 with hbz
-  set polys : List (Poly (NF P)) := polysNF s f with hpolys
+  set polys : List (Poly K) := polysNF s f with hpolys
   have hpoly : ∀ a ∈ polys, polyIntK R a = true := List.all_eq_true.1 hck
   have hmemF : ∀ fw ∈ s.fins, ∀ a ∈ [fw.π, (CPolynomial.normXgcd fw.π f 0).2.1,
       (CPolynomial.normXgcd fw.π f 0).2.2], a ∈ polys := fun fw hfw a ha =>
@@ -212,7 +212,7 @@ theorem hint_sepRed_of_checkNF3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fa
   have hn2 := two_le_n_of_superFK hf
   have hpi : ∀ fw ∈ s.fins, (CPolynomial.toPoly fw.π).Monic ∧ Irreducible (CPolynomial.toPoly fw.π) :=
     fun fw hfw => pi_monic_irrK C (by omega) s hs fw hfw
-  have hprod : ∀ l : List (Poly (NF P)), CPolynomial.toPoly l.prod = (l.map CPolynomial.toPoly).prod := by
+  have hprod : ∀ l : List (Poly K), CPolynomial.toPoly l.prod = (l.map CPolynomial.toPoly).prod := by
     intro l
     induction l with
     | nil => simp [CPolynomial.toPoly_one]
@@ -262,6 +262,19 @@ theorem hint_sepRed_of_checkNF3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fa
       exact redPoly_isCoprime_of_bezoutσ (hq _ (hmemF fw hfw _ (by simp))) hπq
         (hq _ (hmemF fw hfw _ (by simp))) hfq hb
 
+
+/-- **M3-K1-hint_sepRed_of_checkNF (`hint_sepRed_of_checkNF`; source: M2-S23 [amended, §11j]: 'HintK' and 'SepRedK' from the direct check).** Generated K1 text (ADR 0060 part 2). -/
+theorem hint_sepRed_of_checkNF3 (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W : Type} [Inhabited W] (S : IrrCertSystem (NF P) W) (C : Curve (NF P))
+    [Fact (Irreducible C.toPolyK)] (C₀ : Curve) (hS : kumSqf C₀ = true) (hC : C = C₀.baseChange (NF P))
+    (f : Poly (NF P)) (hf : Risch.GC.K.superF C = some f)
+    (gw : Risch.GC.K.GoodWK (NF P)) (B : Risch.GC.OrderBasis (NF P)) (mc : Risch.GC.MaxCert (NF P))
+    (Bi : Risch.GC.OrderBasis (NF P)) (mci : Risch.GC.MaxCert (NF P))
+    (s : Risch.GC.K.WSuppK (NF P) W) (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
+    (R : Risch.GC.K.DegOnePrime (NF P)) [Fact R.p.Prime] (σ : NF P →+* ℚ_[R.p]) (hR : R.Realizes σ)
+    (hp5 : Risch.GC.K.goodRed5K R C.n f gw = true) (hck : checkNF R s f = true) :
+    HintK R s ∧ SepRedK R σ s f :=
+  hint_sepRed_of_checkNF_K S C f hf gw B mc Bi mci s hs R σ hR hp5 hck
 end Risch.AlgC.M2
 end
 
