@@ -1,4 +1,6 @@
 import Risch.TB.Point
+import Risch.TB.PtEnum
+import Risch.TB.ExpVecsComplete
 
 /-!
 # ADR 0055 amendment S′: the search terminates (ADR 0051's C-S9c)
