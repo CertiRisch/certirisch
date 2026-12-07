@@ -245,7 +245,7 @@ def expArgHasXFreeExp (e₀ : ExprK (FQ k)) : Bool :=
       | _ => false
     | _ => false
 
-/-- **(S2b-P2, the lead 2026-12-07; for sign-off)** An x-free exp's argument contains an exp
+/-- **(S2b-P2, the lead 2026-12-07; signed off)** An x-free exp's argument contains an exp
 (`e^{e}`, `exp(e·e/2)`): such a constant's value is written in another exp entry's symbol, whose
 meaning changes when that entry is re-based, so its constant part is not the same in every pass
 (known debt 27). `x`-dependent nesting (`exp(x + eˣ)`) is outside `sfIn` already. -/

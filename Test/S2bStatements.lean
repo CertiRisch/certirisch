@@ -1,5 +1,6 @@
 import Risch.S2b.Conservative
 import Risch.S2b.PtDyn
+import Risch.S2b.FreeRun
 import Risch.S2b.HypReal
 import Risch.S2b.IntegrateESound
 import Risch.S2b.Conservative
@@ -2789,5 +2790,48 @@ theorem freeE_complete (rep : FQRep) (k J : ℕ) (Lg : List (LedgerE (FQ (k + J)
 #same_type S2bStatements.freeE_complete _root_.Risch.S2b.freeE_complete
 #same_binders S2bStatements.freeE_complete Risch.S2b.freeE_complete
 end T_freeE_complete
+
+/-! Stage S2b-P2: `buildFQ_noW`, `buildFQ_ledgerFree` (signed text). -/
+
+section T_buildFQ_noW
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.TB.W0 Risch.TB.L5 Risch.TB.R3 Risch.TB.AI Risch.Analytic
+open scoped Differential
+theorem buildFQ_noW (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
+    (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
+    (hsfin : sfIn e₀ = true) (hnl : expArgHasLog e₀ = false)
+    {c : RepCertC (FQ k) (FQ (k + nEL e₀))} (hb : buildFQ rep k e₀ = .ok c) : c.hasW = false :=
+  by
+  first | (apply _root_.Risch.S2b.buildFQ_noW <;> assumption) | exact _root_.Risch.S2b.buildFQ_noW
+#same_type S2bStatements.buildFQ_noW _root_.Risch.S2b.buildFQ_noW
+#same_binders S2bStatements.buildFQ_noW Risch.S2b.buildFQ_noW
+end T_buildFQ_noW
+
+section T_buildFQ_ledgerFree
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.TB.W0 Risch.TB.L5 Risch.TB.R3 Risch.TB.AI Risch.Analytic
+open scoped Differential
+theorem buildFQ_ledgerFree (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x) (k : ℕ)
+    (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
+    (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
+    (hsfin : sfIn e₀ = true) (hnl : expArgHasLog e₀ = false) (hn1 : expArgHasXFreeExp e₀ = false)
+    (hn2 : xFreeExpArgHasExp e₀ = false)
+    {c : RepCertC (FQ k) (FQ (k + nEL e₀))} (hb : buildFQ rep k e₀ = .ok c) :
+    LedgerFree (symsFQ k (nEL e₀)) c.ledger ∧ ∀ x ∈ logBs c.ledger, x ≠ 0 :=
+  by
+  first | (apply _root_.Risch.S2b.buildFQ_ledgerFree <;> assumption) | exact _root_.Risch.S2b.buildFQ_ledgerFree
+#same_type S2bStatements.buildFQ_ledgerFree _root_.Risch.S2b.buildFQ_ledgerFree
+#same_binders S2bStatements.buildFQ_ledgerFree Risch.S2b.buildFQ_ledgerFree
+end T_buildFQ_ledgerFree
 
 end S2bStatements

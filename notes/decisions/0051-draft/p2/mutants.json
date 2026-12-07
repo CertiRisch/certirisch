@@ -1,0 +1,23 @@
+{
+  "draft": ["../../../../Risch/S2b/IntegrateE.lean"],
+  "tests": ["../../../../Test/S2bNarrowGuards.lean"],
+  "helpers": [],
+  "equivalent": {},
+  "required": {},
+  "mutants": [
+    {"name": "P1 expArgHasXFreeExp: x-free arguments too",
+     "old": "| .exp a => !xFreeE a && a.subterms.any fun t => match t with",
+     "new": "| .exp a => a.subterms.any fun t => match t with"},
+    {"name": "P2 expArgHasXFreeExp: any inner exp",
+     "old": "      | .exp _ => xFreeE t", "new": "      | .exp _ => true"},
+    {"name": "P3 expArgHasXFreeExp: no inner exp",
+     "old": "      | .exp _ => xFreeE t", "new": "      | .exp _ => false"},
+    {"name": "P4 xFreeExpArgHasExp: x-dependent arguments too",
+     "old": "| .exp a => xFreeE a && a.subterms.any fun t => match t with",
+     "new": "| .exp a => a.subterms.any fun t => match t with"},
+    {"name": "P5 xFreeExpArgHasExp: no inner exp",
+     "old": "      | .exp _ => true\n      | _ => false", "new": "      | .exp _ => false\n      | _ => false"},
+    {"name": "P6 expArgHasLog: no log",
+     "old": "| .log _ => true | _ => false", "new": "| .log _ => false | _ => false"}
+  ]
+}

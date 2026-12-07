@@ -47,6 +47,8 @@ SKC2 = W + "/notes/decisions/0051-draft/v3.4/SignedC2.lean"  # stage S2b-C2 (the
 skc2 = open(SKC2).read()
 SKP1 = W + "/notes/decisions/0051-draft/v3.4/SignedP1.lean"  # stage S2b-P1 (the lead, 2026-12-07)
 skp1 = open(SKP1).read()
+SKP2 = W + "/notes/decisions/0051-draft/v3.4/SignedP2.lean"  # stage S2b-P2 (the lead, 2026-12-07)
+skp2 = open(SKP2).read()
 for f, path in [("B1K", "Risch/S2b/B1K.lean"), ("K1Spec", "Risch/S2b/K1/Spec.lean"),
                 ("K1Drv", "Risch/S2b/K1/Drv.lean"), ("QLogBasic", "Risch/QLog/Basic.lean"),
                 ("K1Total", "Risch/S2b/K1/Total.lean"), ("DynK", "Risch/S2b/DynK.lean"),
@@ -158,6 +160,7 @@ orig = lambda n: n.replace("_root_.", "") if n.startswith("_root_.") else "Risch
 
 out = ['''import Risch.S2b.Conservative
 import Risch.S2b.PtDyn
+import Risch.S2b.FreeRun
 import Risch.S2b.HypReal
 import Risch.S2b.IntegrateESound
 import Risch.S2b.Conservative
@@ -535,6 +538,18 @@ for name in ["exists_decPt_lawful", "freeE_complete"]:
     sec = f"T_{name}"
     pf = f"by\n  first | (apply _root_.Risch.S2b.{name} <;> assumption) | exact _root_.Risch.S2b.{name}"
     out.append(f"\nsection {sec}\n{vline(VP1)}{s_} :=\n  {pf}\n"
+               f"#same_type S2bStatements.{name} _root_.Risch.S2b.{name}\n"
+               f"#same_binders S2bStatements.{name} Risch.S2b.{name}\nend {sec}\n")
+# stage S2b-P2 (the lead, 2026-12-07): the witness-certificate lemma and the free-ledger lemma in their
+# signed text (SignedP2.lean).
+VP2 = (VIE + "\nopen Risch.TB.W0 Risch.TB.L5 Risch.TB.R3 Risch.TB.AI Risch.Analytic"
+       "\nopen scoped Differential")
+out.append("\n/-! Stage S2b-P2: `buildFQ_noW`, `buildFQ_ledgerFree` (signed text). -/\n")
+for name in ["buildFQ_noW", "buildFQ_ledgerFree"]:
+    s_ = stmt(skp2, name)
+    sec = f"T_{name}"
+    pf = f"by\n  first | (apply _root_.Risch.S2b.{name} <;> assumption) | exact _root_.Risch.S2b.{name}"
+    out.append(f"\nsection {sec}\n{vline(VP2)}{s_} :=\n  {pf}\n"
                f"#same_type S2bStatements.{name} _root_.Risch.S2b.{name}\n"
                f"#same_binders S2bStatements.{name} Risch.S2b.{name}\nend {sec}\n")
 out.append("\nend S2bStatements\n")
