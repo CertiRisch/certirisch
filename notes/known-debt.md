@@ -488,6 +488,14 @@ entry.
   `notes/reviews/2026-11-24-adr55v4-2.md`; recorded at the lead's request, 2026-11-24.
 - **Pending:** branch `adr55-tower-builder` (the draft is not on `main`); the citations become
   checkable when ADR 0055's build lands.
+- **Addition (2026-12-07, ADR 0051 S2b-P's hasW spike; recorded at the lead's request): a single
+  builder pass exceeds 50 min.** `log((x+1)(x+2)e^{2x}) + log(x+1) + log(x+2) + eˣ` over `FQ 0`
+  (in `S2bInR`) gives no answer from `(towerBuilderFQ 0).build` within 50 min (3,000 s limit, nice 19).
+  Its sibling without the two extra logs, `log((x+1)(x+2)e^{2x}) + eˣ`, builds in 34 s (both
+  including about 10 s of elaboration). It is not cycling: run through `loopA` with fuel 1 (one pass,
+  no restart), it had not finished after about 17 min when stopped, so the time is in the first pass
+  itself, not in repeated re-basing. Not yet measured: which step of the pass takes the time.
+  Scripts and logs: `~/scratch/s2bp/split/p08.lean`, `~/scratch/s2bp/nG.lean` and `nG.log`.
 
 ## 24. `sorry_helper` kept the proofs of helpers proved in term mode or by equations (resolved 2026-11-25)
 
