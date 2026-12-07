@@ -1534,6 +1534,7 @@ import Risch.S2b.RanRelParts
 import Risch.S2b.RanRel
 import Risch.S2b.PointSound
 import Risch.S2b.IntegrateE
+import Risch.S2b.PtDyn
 import Risch.S2b.Conservative
 import Risch.S2b.ExtendMap
 import Risch.S2b.RanRelInt

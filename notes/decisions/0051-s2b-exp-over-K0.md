@@ -2908,7 +2908,9 @@ start; if it differs from the estimate here, the stage's record states both.
 | S2b-R | ~140 (section `Rel`, `relCert_sound`, `kummer_elem_iff`) | 760 | 1,860 |
 | S2b-W | ~40 (`zeroLogs`, `ZeroRebuild`, `zrDyn`, `WitExt`) | 1,260 | 3,160 |
 | S2b-C | ~725 (the `Risch.TB` block, C-D17, C-D1–C-D3, `Meaning`, C-S1–C-S8) | 975 | 3,025 |
-| S2b-P (with S′) | 0 (ADR 0055 amendment S′'s ~265 lines are built on `adr55-amendSp`, signed off; counted as moved when they merge with S2b-P) | 1,380 | 3,550 |
+| ~~S2b-P (with S′) (1,380 / 3,550)~~ | split 2026-12-07 into P1 and P2 (below); C-S2 moved here from S2b-C (2026-12-03) | — | — |
+| **S2b-P1** (the lead 2026-12-07): merge amendment S′, C-S9c `exists_decPt`, `ptDyn`, C-S9d `freeE_complete` | 0 (S′'s ~265 lines built on `adr55-amendSp`, counted as moved) | 1,620–3,780; checkpoint ~1,200 (after P3, P4) | **4,000** |
+| **S2b-P2** (the lead 2026-12-07): the witness-certificate lemma (on `S2bInR` no certificate has a witness generator), the free-ledger lemma, the placeholder bodies of `relDyn` and `zrDyn`, C-S2 | — | 1,360–3,280; checkpoint ~1,000 (after the witness lemma) | **3,300** |
 | S2b-S | ~520 (the draft's `TestsD` and `NegCD`) | 130 | 780 |
 
 ### Build: S2b-A complete, stopped for trust-base sign-off (2026-12-01)
@@ -5325,3 +5327,188 @@ A copy with two expectations flipped fails at exactly those two lines.
   - `kindN` merging `integral` and `notElementary`;
   - `ResultE.kind` without the witness answers.
 - **Results:** `Test/S2bStatements.lean` compiles with 0 errors. The perturbation script reports "S2bStatements negative control passed (2 positive, 124 negative controls)", exit 0.
+
+### S2b-C merged; S2b-P reordered, scoped and split (2026-12-07)
+
+**S2b-C merged** to `main` (gate merge `cf1000e0`, pushed as `3f1dea84`; record
+`notes/ci-runs/cf1000e0b7ffa3fafe90467cf79546cb61874e5e.md`, passed in 1h02m34s, Busy "no").
+
+**The lead's reorder and scoping request, verbatim:**
+
+> S2b-C merged. Reorder: do S2b-P (with amendment S′ and C-S9c's proof;
+> the headline C-S2 integrateE_completeOn over ptDyn) next, then S2b-S (the
+> final statement check), so the headline lands first; S2b-W follows as an
+> extension (its scope lies outside S2bInR, so the headline doesn't need
+> it). Start S2b-P with a short read-only scoping pass of C-S9c's proof
+> (Schur's exists_prime_gt_dvd_eval for the one-variable step, the
+> several-variable line argument, R-1's size-bounded fuel already on main),
+> with an estimate and trigger; stop for my decision before building.
+
+**C-S9c's scoping (summary).** On `main` already: K0-P1 `exists_prime_gt_dvd_eval`
+(`Risch/NumField/Schur.lean`), the soundness direction of the point computation (`evalSP_eq`,
+`evPt_denK`, `evalAt_spec`, `expVecs_spec`, `spanQS_none_iff`), `toFrac`'s injectivity, `npowB_eq`,
+`zpowB_eq`. Missing: P2 `ptEnum` onto the finitely supported integer points (60–150); P3 the
+completeness of the computation at a good point, including `cbase`'s and `multB`'s fuel and the
+converse of `expVecs_spec` (450–1,000); P4 the factorization of the representatives over the UFD
+`MvPolynomial (Fin (k+1)) ℤ` and injectivity of the exponent map modulo `±1` (300–700); P5+P6 a good
+point (500–1,200); the assembly (200–450). **C-S9c: 1,500–3,500.** P6 by a fiber argument instead
+of v3.8's line argument: for each nonconstant irreducible factor `P`, a variable `v` with
+`deg_v P > 0` (`finSuccEquiv`), Gauss's lemma, cleared Bézout identities `A·P + B·Q = D(w)` (with
+`Q` each other factor and `∂_v P`), `w` by `MvPolynomial.funext`, Schur on `P(w, t)` past every
+`D(w)`, one Taylor step (`Polynomial.binomExpansion`) for valuation 1, then CRT modulo the `q_P²`
+(`Nat.chineseRemainderOfList`) and a last `funext` step keeping every value defined and nonzero.
+
+**The lead's decisions on C-S9c, verbatim:**
+
+> Decisions for S2b-P: (1) the fiber argument for P6 approved (per-factor
+> variable via finSuccEquiv, Gauss's lemma, cleared Bézout identities with
+> integral A, B so q | P(w,t) and P′(w,t) or Q(w,t) forces q | D(w), w by
+> MvPolynomial.funext, Schur, the Taylor step, CRT mod q_P²). (2) C-S9c:
+> checkpoint ~1,200 (after P3, P4), trigger 3,500. (3) Order: first the
+> hasW spike (prove or refute that on S2bInR the builder never gives a
+> certificate with c.hasW, with a corpus check; if it fails, stop: S2b-W
+> returns before the headline); then a read-only scoping of C-S2 and
+> C-S9d with estimates, proposing a split if S2b-P's total is too large;
+> then C-S9c's build.
+
+**The hasW spike.** The builder creates a witness generator at one site (`Risch/TB/Builder.lean`,
+the log step's split, lines 454–463), only for a position in `splitAt`, which grows only through
+`rescaleS`, requested from the exp step (line 370) when an exp argument has a fractional coefficient
+on a log generator. On `S2bInR` this cannot happen (the residue argument: an exp argument is in
+`K(x)` plus constants, a log argument is `ρ(x)·Π tᵢ^{nᵢ}` times a constant; a relation
+`Dv = Σ rⱼ Dθⱼ + Σ sᵢ Daᵢ` leaves `Σ rⱼ ρⱼ′/ρⱼ` a derivative in `K(x)`, so by ADR 0006's K4
+(`logDeriv_isDeriv_iffK`) on the trivial tower it is `0`, and the independence of `T.w` gives
+`rⱼ = 0`). Measured (builder only, over `FQ 0`): 19 hand-written in-scope inputs (shared and
+repeated log factors) and 10 of 11 constructed fractional-coefficient inputs (`θ + log x + eˣ` with
+`θ = log(x²e^{2x})`, and others) give no witness certificate; the control `eW` (outside `S2bInR`)
+gives one. The eleventh, `log((x+1)(x+2)e^{2x}) + log(x+1) + log(x+2) + eˣ`, gives no answer within
+50 min (a single builder pass; recorded with known debt 23). The corpus check (the 3,362 translated
+exp/log corpus entries of the C-S3b spike): 933 answered at the report, 392 of them with `sfIn` and
+no log in an exp argument, none with a witness certificate; final counts follow when the run ends.
+
+**C-S2 and C-S9d's scoping (summary).** On `S2bInR`: the builder succeeds and its certificate
+passes the checker (the interface's `complete`, `checked`); the witness-certificate lemma
+(600–1,350: the structure 150–350, the shapes 300–700, the algebra by K4 150–300); with a descent
+`ranAbs`; without one, `freeE` passes by C-S9d (120–280) from a new **free-ledger lemma** (the
+builder's ledger is free on `S2bInR`, from its per-entry decisions under S′; 600–1,500); each answer
+is decided by `dyn_total`; `refused_meaning` from totality and the builder's own field; soundness is
+C-S7. Assembly 150–400. `runE` calls `relDyn` and `zrDyn`, which are `sorry` in the draft: in scope
+neither is reached, and any body is sound. **Open question:** whether known debt 27's re-basing
+fallback is reachable on `S2bInR` without a split (if so, the free-ledger lemma fails there).
+
+**The lead's decisions on the split, verbatim:**
+
+> Decisions: (1) split approved: S2b-P1 (merge S′, C-S9c, ptDyn, C-S9d;
+> checkpoint ~1,200 after P3/P4, trigger 4,000) and S2b-P2 (the
+> witness-certificate lemma, the free-ledger lemma, placeholder bodies,
+> C-S2; checkpoint ~1,000 after the witness lemma, trigger 3,300). (2)
+> Signed off: placeholder bodies relDyn (no relation candidates) and
+> zrDyn = zrNone; record in the ADR that they are placeholders pending the
+> notFree ADR and S2b-W. (3) Settle the debt 27 question now, in parallel
+> with P1, timeboxed to half a day: read bstep's re-basing branch and run
+> traced exp-constant probes (positions charged twice). If the fallback is
+> reachable in S2bInR without a split, stop and report with options
+> (narrow the scope, or fix debt 27 first). Record the split in the stage
+> table; start P1.
+
+**Placeholders (signed off 2026-12-07).** `relDyn` is `fun _ _ _ => []` (no relation candidates)
+and `zrDyn` is `zrNone`. They are placeholders: `relDyn`'s body is the `notFree` ADR's, and
+`zrDyn`'s is S2b-W's. Until then the headline's run refuses `notFree` wherever it would need a
+relation or a zero-log rebuild, which in `S2bInR` it never does (C-S2's proof obligation).
+
+### Known debt 27 reached in `S2bInR`; the narrowed scope (2026-12-07)
+
+**The spike** (`notes/reviews/2026-12-07-s2bp-debt27-spike.md`, verbatim, `--compare` identical):
+the builder's re-basing fallback is reachable in `S2bInR` without a split. C′ =
+`exp(2e)·exp(x+e)·exp(x+e+e²)·exp(e²/2)·exp(e)` over `FQ 0` passes `sfIn`, has no log, and is in
+`InTransClass` (by hand); the builder gives a 4-entry non-free ledger without a descent, and
+`integrateE` refuses `notFree` with every proposer (confirmed by the main session). So C-S2 was
+false on `S2bInR` as stated. Mechanism: an x-free exp inside an x-dependent exp's argument (the
+genE constant's `try1` flips after a later `rescaleE`). Known debt 27 extended.
+
+**The lead's decision, verbatim:**
+
+> Decision: option 3. Narrow S2bInR with "no x-free exp inside an
+> x-dependent exp's argument" so the headline lands; fix debt 27 later
+> (ADR 0055 amendment, own scoping) to widen it back. First measure the
+> corpus entries excluded, with and without a front-end normalization in
+> integrateE that splits x-free summands out of exp arguments
+> (exp(a + b) → exp(a)·exp(b), b x-free), and propose whichever keeps more
+> in scope; bring the narrowed predicate (and the normalization, if
+> chosen) for sign-off. The free-ledger lemma in P2 must prove the fallback
+> unreachable under the narrowed scope; put P2's checkpoint right after it.
+> Add the counterexample as a permanent guard and extend known debt 27's
+> text with this in-scope mechanism. Fix scripts/extract_subagent_report.py
+> to handle data-flow-records explicitly after inspecting what they hold,
+> still failing loudly on unknown types, with a self-test reproducing this
+> transcript (trust base, for sign-off), then extract and save this
+> report. Resume P1.
+
+**Measured:** of the 945 corpus entries in the earlier scope (`sfIn`, no log in an exp argument;
+a Python port of `sfIn` and `expArgHasLog`, matching Lean on all 985 entries with Lean results),
+the narrowing excludes 0 without the normalization and 0 with it. No normalization proposed.
+
+**The lead's sign-off, verbatim:**
+
+> Signed off: expArgHasXFreeExp and the narrowed S2bInR (no
+> normalization; 0 corpus entries excluded either way), with its six
+> sanity tests as guards; scripts/extract_subagent_report.py's strict
+> data-flow-records handling (74a7a792) with its self-test. Run
+> Test/S2bP.lean once the build finishes. In the background, probe a few
+> in-scope inputs with an x-free exp inside a log's argument (e.g.
+> log(x·e²), log((x+1)·e)·exp(x)) with the re-basing fallback traced; if
+> any reaches it, stop and report. Use up to 8 jobs for builds when no gate
+> holds the lock. Continue P5 and P6.
+
+`expArgHasLog`, `expArgHasXFreeExp` and the narrowed `S2bInR` are moved verbatim from the draft to
+`Risch/S2b/IntegrateE.lean` (S2b-P). P2's checkpoint is right after the free-ledger lemma, which must
+prove the fallback unreachable under the narrowed scope. Guards: `Test/S2bP.lean` (C′ and the six
+sanity tests).
+
+### S2b-P1 build note (2026-12-07): done under the trigger; statement-check additions for sign-off
+
+**Built** (branch `s2b-p`): amendment S′ merged (`67ad69c0`); C-S9c `exists_decPt` proved (ADR 0055's
+`Risch/TB/PointExists.lean`, no `sorry`); C-D17d `ptDyn` and C-S9c's lawful form moved verbatim to
+`Risch/S2b/PtDyn.lean`; C-S9d `freeE_complete` proved. Each depends on `propext`,
+`Classical.choice`, `Quot.sound`. **New lines: about 1,660** against the trigger 4,000 (checkpoint
+reported at 830 after P3 and P4).
+
+| part | file | lemma |
+|---|---|---|
+| P2 | `Risch/TB/PtEnum.lean` | `exists_ptEnum` |
+| P3 | `Risch/TB/ExpVecsComplete.lean`, `DecEntryGood.lean` | `expVecs_isSome` (with `cbase_spec`, `prod_multB`), `decEntry_of_good` |
+| P4 | `Risch/TB/PointBase.lean` | `exists_factorBase`, `sq_eq_one_of_vals`, `hvc_of_primes` |
+| P5 | `Risch/TB/GoodPoint1.lean` | `exists_prime_val_one` (Schur, K0-P1; one Taylor step) |
+| P6 | `Risch/TB/GoodPoint2.lean`, `GoodPoint3.lean` | `exists_fiber_prime` (the fiber argument), `exists_goodPoint` (CRT mod `q²`) |
+| assembly | `Risch/TB/DecPtAssembly.lean`, `PointExists.lean` | `exists_goodPt`, `exists_decPt` |
+| C-S9d | `Risch/S2b/PtDyn.lean` | `freeE_complete` (`no_prefix_rel`, `no_prefix_span`, `relAt_spec`) |
+
+`evalSP_eq`, `evPt`, `evPt_denK`, the coprime-base lemmas, `expVecs_spec` and `mapM_some` moved
+verbatim from `Risch/TB/Indep.lean` to `Risch/TB/PointFacts.lean` (below `Interface.lean`; names and
+statements unchanged, checked line for line).
+
+**Checks:** `lake build` rc 0; `Test/` files Adr55Point, Adr55Build1, Adr55Statements, S2bStatements,
+S2bM, S2bR, S2bC1, S2bC2, S2bC3b, S2bP rc 0; `scripts/test_s2b_statements.py` 2 positive, 130 negative
+controls, rc 0; `scripts/test_adr55_statements.py` 68 perturbed copies and 10 perturbed texts rejected,
+rc 0; `check_imports.py`, `check_lemma_map.py --text-only` (row RISCH-0051-17), preflight tier 0: passed.
+
+**Statement-check additions (trust base, for the lead's sign-off):** `SignedP1.lean` (C-S9c's lawful
+form and C-S9d in their signed text); the generator pins `expArgHasLog`, `expArgHasXFreeExp`, the
+narrowed `S2bInR` and `ptDyn` from the repository and the two theorems from `SignedP1.lean`; six new
+perturbations. C-S9c itself stays pinned by `Test/Adr55Statements.lean` (amendment S′).
+
+**Probes:** x-free exps inside log arguments, 38 in-scope inputs, no fallback
+(`notes/reviews/2026-12-07-s2bp-logarg-probes.md`); not a proof, so S2b-P2's free-ledger lemma
+covers them.
+
+**The lead's sign-off of S2b-P1's package (2026-12-07), verbatim:**
+
+> Signed off: SignedP1.lean (C-S9c's lawful form, C-S9d), gen_s2b_statements.py's
+> pins (expArgHasLog, expArgHasXFreeExp, narrowed S2bInR, ptDyn; the two
+> theorems from SignedP1.lean), the six new perturbations (130 negative
+> controls), lemma-map row RISCH-0051-17, and the move into
+> Risch/TB/PointFacts.lean. Gate s2b-p as S2b-P1 (amendment S′ with
+> C-S9c's proof, per the condition). Then P2, starting with the
+> witness-certificate lemma; include the 38 log-argument probe inputs among
+> the free-ledger lemma's test cases; P2's checkpoint right after the
+> free-ledger lemma.

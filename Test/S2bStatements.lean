@@ -1,4 +1,5 @@
 import Risch.S2b.Conservative
+import Risch.S2b.PtDyn
 import Risch.S2b.HypReal
 import Risch.S2b.IntegrateESound
 import Risch.S2b.Conservative
@@ -2685,5 +2686,93 @@ theorem integrateE_conservative_builder (P : (m : ℕ) → RunParamsE (FQ m))
 #same_type S2bStatements.integrateE_conservative_builder _root_.Risch.S2b.integrateE_conservative_builder
 #same_binders S2bStatements.integrateE_conservative_builder Risch.S2b.integrateE_conservative_builder
 end T_integrateE_conservative_builder
+
+/-! Stage S2b-P1: `expArgHasLog`, `expArgHasXFreeExp`, C-D14 `S2bInR` (narrowed), C-D17d `ptDyn`, pinned from the repository. -/
+
+section D_expArgHasLog_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+def expArgHasLog_C (e₀ : ExprK (FQ k)) : Bool :=
+  e₀.subterms.any fun s => match s with
+    | .exp a => a.subterms.any fun t => match t with | .log _ => true | _ => false
+    | _ => false
+example : @S2bStatements.expArgHasLog_C = @Risch.S2b.expArgHasLog := rfl
+end D_expArgHasLog_C
+
+section D_expArgHasXFreeExp_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+def expArgHasXFreeExp_C (e₀ : ExprK (FQ k)) : Bool :=
+  e₀.subterms.any fun s => match s with
+    | .exp a => !xFreeE a && a.subterms.any fun t => match t with
+      | .exp _ => xFreeE t
+      | _ => false
+    | _ => false
+example : @S2bStatements.expArgHasXFreeExp_C = @Risch.S2b.expArgHasXFreeExp := rfl
+end D_expArgHasXFreeExp_C
+
+section D_S2bInR_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+def S2bInR_C (e₀ : ExprK (FQ k)) : Prop :=
+  S2bIn e₀ ∧ expArgHasLog e₀ = false ∧ expArgHasXFreeExp e₀ = false
+example : @S2bStatements.S2bInR_C = @Risch.S2b.S2bInR := rfl
+end D_S2bInR_C
+
+section D_ptDyn_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.TB.FQOps
+noncomputable def ptDyn_C : PtProp := fun rep _ bs =>
+  (List.range bs.length).filterMap fun i =>
+    if h : ∀ b ∈ bs.take i ++ [bs.getD i 0], b ≠ 0 ∧ (FQOps.rep? rep b).isSome then
+      some (ptEnum (Nat.find (exists_decPt rep (bs.take i) (bs.getD i 0) h)))
+    else none
+example : @S2bStatements.ptDyn_C = @Risch.S2b.ptDyn := rfl
+end D_ptDyn_C
+
+section T_exists_decPt_lawful
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.TB.FQOps
+theorem exists_decPt_lawful (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x)
+    {m : ℕ} (bs : List (FQ m)) (κ : FQ m) (h0 : ∀ b ∈ bs ++ [κ], b ≠ 0) :
+    ∃ n, decEntry rep (ptEnum n) bs κ = true :=
+  by
+  first | (apply _root_.Risch.S2b.exists_decPt_lawful <;> assumption) | exact _root_.Risch.S2b.exists_decPt_lawful
+#same_type S2bStatements.exists_decPt_lawful _root_.Risch.S2b.exists_decPt_lawful
+#same_binders S2bStatements.exists_decPt_lawful Risch.S2b.exists_decPt_lawful
+end T_exists_decPt_lawful
+
+section T_freeE_complete
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.TB.FQOps
+theorem freeE_complete (rep : FQRep) (k J : ℕ) (Lg : List (LedgerE (FQ (k + J))))
+    (hb : ∀ b ∈ logBs Lg, b ≠ 0 ∧ (FQOps.rep? rep b).isSome)
+    (hf : LedgerFree (symsFQ k J) Lg) : freeE rep ptDyn k J Lg = true :=
+  by
+  first | (apply _root_.Risch.S2b.freeE_complete <;> assumption) | exact _root_.Risch.S2b.freeE_complete
+#same_type S2bStatements.freeE_complete _root_.Risch.S2b.freeE_complete
+#same_binders S2bStatements.freeE_complete Risch.S2b.freeE_complete
+end T_freeE_complete
 
 end S2bStatements

@@ -50,6 +50,11 @@ symbol-free; moved to stage 2b by the lead, 2026-11-28, pinned as a theorem by t
 draft's text (in class the builder returns a certificate; the after-witness specialization, the
 lead, 2026-11-29). No stage-2 statement remains a stated proposition.
 
+**Theorems (amendment S′, built here with its proof deferred).** The new pin `exists_decPt`, ADR
+0051's C-S9c (every entry with nonzero entries and checked representatives is decided at some
+enumerated point), over which `searchPt`'s second stage takes `Nat.find` (the lead, 2026-12-01, form
+(a)). Its proof is ADR 0051's stage S2b-P; amendment S′ lands on `main` only with it.
+
 **The interface instance (TB-S9, completing ADR 0055).** `towerBuilderFQ` in the draft's text,
 pinned to the repository's by `rfl` (built from TB-S5, TB-S6, TB-S8 and TB-S10; the lead,
 2026-11-29). Its structure `TowerBuilderFQ` is pinned below.
@@ -378,6 +383,15 @@ theorem buildFQ_ne_internal (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (m : S
   first | (apply _root_.Risch.TB.buildFQ_ne_internal <;> assumption) | exact _root_.Risch.TB.buildFQ_ne_internal | (apply @_root_.Risch.TB.buildFQ_ne_internal <;> assumption)
 #same_type Adr55Check.T.buildFQ_ne_internal _root_.Risch.TB.buildFQ_ne_internal
 #same_binders Adr55Check.T.buildFQ_ne_internal _root_.Risch.TB.buildFQ_ne_internal
+
+-- exists_decPt: C-S9c (amendment S′; ADR 0051 v3.3, R-2; its proof is ADR 0051's S2b-P; new pin, for
+-- the trust-base sign-off): `searchPt`'s second stage is `Nat.find` over it
+theorem exists_decPt (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k)
+    (h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (FQOps.rep? rep b).isSome) :
+    ∃ n, FQOps.decEntry rep (FQOps.ptEnum n) bs κ = true := by
+  first | (apply _root_.Risch.TB.FQOps.exists_decPt <;> assumption) | exact _root_.Risch.TB.FQOps.exists_decPt rep bs κ h
+#same_type Adr55Check.T.exists_decPt _root_.Risch.TB.FQOps.exists_decPt
+#same_binders Adr55Check.T.exists_decPt _root_.Risch.TB.FQOps.exists_decPt
 
 -- buildFQ_undefined: TB-S6's undefined clause (stage 2b-i/2b-ii-a; new pin, for the trust-base sign-off)
 theorem buildFQ_undefined (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
@@ -2408,9 +2422,12 @@ def searchFuel_C : ℕ := 64
 
 example : @Adr55Check.Interface.FQOps.searchFuel_C = @Risch.TB.FQOps.searchFuel := by pin_def Adr55Check.Interface.FQOps.searchFuel_C Risch.TB.FQOps.searchFuel
 def searchPt_C (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k) : Option (ℕ → ℚ) :=
-  (List.range searchFuel).findSome? fun n =>
+  ((List.range searchFuel).findSome? fun n =>
     if indepAt rep (ptEnum n) bs κ || (relAt rep (ptEnum n) bs κ).isSome then some (ptEnum n)
-    else none
+    else none).orElse fun _ =>
+  if h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (rep? rep b).isSome then
+    some (ptEnum (Nat.find (exists_decPt rep bs κ h)))
+  else none
 
 example : @Adr55Check.Interface.FQOps.searchPt_C = @Risch.TB.FQOps.searchPt := by pin_def Adr55Check.Interface.FQOps.searchPt_C Risch.TB.FQOps.searchPt
 def pointsFor_C (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k) : List (ℕ → ℚ) :=
