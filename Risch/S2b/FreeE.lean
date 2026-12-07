@@ -237,4 +237,123 @@ theorem mem_span_expAs {L : List (LedgerE (FQ (k + J)))} (hD : LedI (liftHom k J
 
 end FQH
 
+
+section Inv2
+
+variable {k J : ℕ}
+
+local notation "KJ" => FQ (k + J)
+
+/-- **The view invariant**: the ledger's exp entries are the canonical ones up to
+`max B position`, each with constant `QStar / ediv`. -/
+def EV (sub : List (ExprK KJ)) (B : ℕ) (ediv : List (ℕ × ℕ)) {K₀ : Type} [Field K₀] [DecidableEq K₀]
+    [CharZero K₀] (b : BSt K₀ KJ) : Prop :=
+  b.epos.length = b.L.length ∧ expView b.L b.epos =
+    (canonEnt sub (max B b.s.val.length)).map fun e => (e, QStar sub e / ((lookD ediv e 1 : ℕ) : KJ))
+
+/-- **The run invariant**: at a charged re-basing position the canonical constant is an integer
+combination of the canonical entries before it, with the run's divisors. -/
+def IntInv (sub : List (ExprK KJ)) (charged : List (ℕ × ℕ)) (ediv : List (ℕ × ℕ)) : Prop :=
+  ∀ p, (1, p) ∈ charged → ∃ z : ℕ → ℤ, QStar sub p =
+    ((canonEnt sub p).map fun e => (z e : KJ) * (QStar sub e / ((lookD ediv e 1 : ℕ) : KJ))).sum
+
+theorem expAs_sub_view {L : List (LedgerE KJ)} {epos : List ℕ} (hl : epos.length = L.length) :
+    {a | ∃ i, LedgerE.expK i a ∈ L} ⊆ {a | ∃ e, (e, a) ∈ expView L epos} := by
+  rintro a ⟨i, hi⟩
+  obtain ⟨j, hj, hje⟩ := List.getElem_of_mem hi
+  refine ⟨epos[j]'(by omega), ?_⟩
+  unfold expView
+  rw [List.mem_filterMap]
+  refine ⟨(L[j], epos[j]'(by omega)), ?_, by rw [hje]⟩
+  rw [List.mem_iff_getElem]
+  exact ⟨j, by simp; omega, by simp⟩
+
+theorem view_mem_L {L : List (LedgerE KJ)} {epos : List ℕ} {e : ℕ} {a : KJ}
+    (h : (e, a) ∈ expView L epos) : a ∈ L.map (·.a (symsFQ k J)) := by
+  unfold expView at h
+  rw [List.mem_filterMap] at h
+  obtain ⟨⟨le, q⟩, hm, hle⟩ := h
+  have hmL := (List.of_mem_zip hm).1
+  cases le with
+  | logK => cases hle
+  | expK i a' =>
+    simp only [Option.some.injEq, Prod.mk.injEq] at hle
+    rw [← hle.2]
+    exact List.mem_map.2 ⟨_, hmL, rfl⟩
+
+/-- Spans of `Q / d` and of `Q` agree (`d ≠ 0`). -/
+theorem span_div_le (E : List ℕ) (f : ℕ → KJ) (d : ℕ → ℕ) :
+    Submodule.span ℚ ((fun e => f e / (d e : KJ)) '' {x | x ∈ E}) ≤ Submodule.span ℚ (f '' {x | x ∈ E}) := by
+  rw [Submodule.span_le]
+  rintro _ ⟨e, he, rfl⟩
+  show f e / (d e : KJ) ∈ _
+  have : f e / (d e : KJ) = ((d e : ℚ)⁻¹) • f e := by
+    rw [Rat.smul_def]; push_cast; ring
+  rw [this]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨e, he, rfl⟩)
+
+theorem span_le_div (E : List ℕ) (f : ℕ → KJ) (d : ℕ → ℕ) (hd : ∀ e, d e ≠ 0) :
+    Submodule.span ℚ (f '' {x | x ∈ E}) ≤ Submodule.span ℚ ((fun e => f e / (d e : KJ)) '' {x | x ∈ E}) := by
+  rw [Submodule.span_le]
+  rintro _ ⟨e, he, rfl⟩
+  have : f e = ((d e : ℚ)) • (f e / (d e : KJ)) := by
+    rw [Rat.smul_def]; push_cast; field_simp [Nat.cast_ne_zero.2 (hd e)]
+  rw [this]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨e, he, rfl⟩)
+
+/-- **The integer-coefficient lemma**: if an element of an independent list is an integer
+combination of some of its members, any `ℚ`-relation writing it has integer coefficients. -/
+theorem coeffs_int {as : List KJ} (hI : ListInd as) {Q : KJ} (rr : Fin as.length → ℚ)
+    (hsum : ∑ j, (rr j : KJ) * as.get j = Q) (E : List ℕ) (z : ℕ → ℤ) (a : ℕ → KJ)
+    (hE : ∀ e ∈ E, a e ∈ as) (hQ : Q = (E.map fun e => (z e : KJ) * a e).sum) : ∀ j, (rr j).den = 1 := by
+  classical
+  set S : Set KJ := {x | x ∈ as}
+  let l1 : KJ →₀ ℚ := ∑ j, Finsupp.single (as.get j) (rr j)
+  let l2 : KJ →₀ ℚ := (E.map fun e => Finsupp.single (a e) (z e : ℚ)).sum
+  have hl1 : l1 ∈ Finsupp.supported ℚ ℚ S :=
+    sum_mem fun j _ => Finsupp.single_mem_supported ℚ _ (List.get_mem _ _)
+  have hl2 : l2 ∈ Finsupp.supported ℚ ℚ S := by
+    refine list_sum_mem fun x hx => ?_
+    obtain ⟨e, he, rfl⟩ := List.mem_map.1 hx
+    exact Finsupp.single_mem_supported ℚ _ (hE e he)
+  have hlc1 : Finsupp.linearCombination ℚ id l1 = Q := by
+    rw [← hsum, map_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [Finsupp.linearCombination_single, Rat.smul_def]; rfl
+  have hlc2 : Finsupp.linearCombination ℚ id l2 = Q := by
+    rw [hQ, map_list_sum, List.map_map]
+    congr 1
+    refine List.map_congr_left fun e _ => ?_
+    simp only [Function.comp_apply, Finsupp.linearCombination_single, Rat.smul_def, id]
+    push_cast; rfl
+  have heq : l1 = l2 := sub_eq_zero.1 ((linearIndepOn_iff.1 hI.2) (l1 - l2) (sub_mem hl1 hl2)
+    (by rw [map_sub, hlc1, hlc2, sub_self]))
+  have hint : ∀ (E' : List ℕ) (x : KJ), ∃ m : ℤ,
+      (E'.map fun e => Finsupp.single (a e) (z e : ℚ)).sum x = m := by
+    intro E' x
+    induction E' with
+    | nil => exact ⟨0, by simp⟩
+    | cons e E' ih =>
+      obtain ⟨m, hm⟩ := ih
+      simp only [List.map_cons, List.sum_cons, Finsupp.add_apply, hm, Finsupp.single_apply]
+      split_ifs
+      · exact ⟨z e + m, by push_cast; ring⟩
+      · exact ⟨m, by simp⟩
+  intro j
+  have h1 : l1 (as.get j) = rr j := by
+    simp only [l1, Finsupp.finsetSum_apply, Finsupp.single_apply]
+    rw [Finset.sum_eq_single j]
+    · simp
+    · intro i _ hij
+      rw [if_neg]
+      exact fun h' => hij (List.nodup_iff_injective_get.1 hI.1 h')
+    · simp
+  obtain ⟨m, hm⟩ := hint E (as.get j)
+  rw [← h1, heq]
+  change ((E.map fun e => Finsupp.single (a e) (z e : ℚ)).sum (as.get j)).den = 1
+  rw [hm]
+  exact Rat.den_intCast m
+
+end Inv2
+
 end Risch.S2b
