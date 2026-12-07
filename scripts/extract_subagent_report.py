@@ -35,7 +35,12 @@ import sys
 from pathlib import Path
 
 KNOWN_TYPES = {"assistant", "user", "attachment", "api-request", "api-request-blob",
-               "api-request-shape"}
+               "api-request-shape", "data-flow-records"}
+# `data-flow-records` (first seen 2026-12-07, an S2b-P sub-agent's transcript): harness metadata,
+# `{"type", "v": 1, "sessionId", "agentId", "records": []}`, no message content. Accepted only in
+# exactly that shape (these keys, version 1, an empty `records` list): anything else in it has not
+# been seen and is a format error until inspected.
+DATA_FLOW_KEYS = {"type", "v", "sessionId", "agentId", "records"}
 HANDBACK = "SubagentHandback"
 DELIVERED = '"success":true'
 
@@ -61,6 +66,14 @@ def load(path):
         t = e.get("type")
         if t not in KNOWN_TYPES:
             raise FormatError(f"{path}:{n}: unknown entry type {t!r}")
+        if t == "data-flow-records":
+            if set(e) != DATA_FLOW_KEYS:
+                raise FormatError(f"{path}:{n}: data-flow-records entry with keys {sorted(e)}")
+            if e["v"] != 1:
+                raise FormatError(f"{path}:{n}: data-flow-records version {e['v']!r}")
+            if e["records"] != []:
+                raise FormatError(f"{path}:{n}: data-flow-records entry with records (not seen "
+                                  "before: inspect them before accepting)")
         if t in ("assistant", "user"):
             m = e.get("message")
             if not isinstance(m, dict) or "content" not in m:
