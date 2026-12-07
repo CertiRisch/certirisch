@@ -10,6 +10,7 @@ import Risch.AlgC.M3.TorA3
 import Risch.AlgC.M3.PrinDesc3
 import Risch.AlgC.M3.TragerSuper3
 import Risch.AlgC.M2.RB.RatTail
+import Risch.AlgC.M3.DescQ3
 import Risch.AlgC.M1.Transfer
 
 /-!
@@ -556,5 +557,201 @@ theorem remTail_holds3 {inp : AlgInput} (hk : kumSqf inp.C = true) (hd : inp.den
     show R'.gVal = (R'.eval 0 a.v)′ + ((l.map (blockVal R')).sum +
       (((ratPart2 (red inp)).2.map (blockVal R')).sum + (bs.map (blockVal R')).sum))
     linear_combination hval + hg0
+
+/-- The one block's value: `a · u′/u`. -/
+lemma blockVal_ratTail3 {J : AlgInput} (hk : kumSqf J.C = true) (s : WSupp) (pc : PCert) (a : ℚ)
+    (R : AlgReal J Ck L) :
+    blockVal R (pX, [(pC a, bAElt J.C.n ⟨pc.u, piPow (s.fins.map (·.π)) pc.aexp⟩)]) =
+      algebraMap ℚ L a * Differential.logDeriv
+        ((R.toGE (checkEis_eisOf_kum _ hk)).eVal (powB J.C.n) ⟨pc.u, piPow (s.fins.map (·.π)) pc.aexp⟩) := by
+  have hcomp : (algebraMap Ck L).comp (algebraMap ℚ Ck) = algebraMap ℚ L := RingHom.ext_rat _ _
+  rw [blockVal, rootsZ_pX, Finset.sum_singleton, List.map_singleton, List.sum_singleton,
+    eval_bAElt3 (checkEis_eisOf_kum _ hk) R 0, cval_pC, ← RingHom.comp_apply, hcomp, Differential.logDeriv,
+    mul_div_assoc]
+
+/-- **The tail's remainder is residue-free** when the residues of `g − g₀` are `a·k·m_w` at every place over a listed
+`P` (M2's `resFree_ratTail` on K1, for any checked support and certificate). -/
+theorem resFree_tail3 {J : AlgInput} [Fact (Irreducible J.C.toPolyK)] (hk : kumSqf J.C = true) (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
+    (s' : WSupp) (hs' : checkSuppP3 J.C s' = true) (mD : Mults) (pc : PCert)
+    (hpc : checkPrinP3 J.C s' mD (Mults.zeroOn s') pc = true) (a : ℚ)
+    (hres : ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L]
+      [CharZero L] (R : AlgReal J Ck L) (p : DPlace Ck L) (P : Place J.C) (k : ℕ), DOver R p P k →
+      p.res (R.gVal - g0Val R) = algebraMap ℚ Ck a * (((k : ℤ) * wdivFun J.C s' mD P : ℤ) : Ck)) :
+    ResidueFree (remIn J (bReduce (remBlocks J
+      [(pX, [(pC a, bAElt J.C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)])]))) := by
+  have hE := checkEis_eisOf_kum _ hk
+  have : Fact (Irreducible (gin J).C.toPolyK) := ‹Fact (Irreducible J.C.toPolyK)›
+  obtain ⟨D, E, hD, hE', hprin⟩ := prin_sound_of J.C (powB J.C.n) (mcPow J.C) (biInf J.C) (mcInf J.C) s' mD
+    (Mults.zeroOn s') pc (checkSuppP3_facts hs') (by rw [checkPrinP3_eq, Bool.and_eq_true] at hpc; exact hpc.2)
+  have hEP : ∀ P, E P = 0 := fun P => by rw [hE', wdivFun_zeroOn]
+  intro Ck L _ _ _ _ _ _ _ R'' p
+  let R : AlgReal J Ck L := R''.ofRem
+  have hb := ratTail_blocks3 hk s' hs' _ _ pc hpc a R
+  have hed := remBlocks_d_ne3 hk hd _ R hb
+  rw [gVal_ofRem R'', gVal_remIn_bReduce_E hE R _ hed, M2.gVal_remBlocks3 hk hd hlen _ R hb,
+    List.map_singleton, List.sum_singleton, blockVal_ratTail3 hk]
+  obtain ⟨aEl, haEl⟩ : ∃ x, x = aElem J.C (powB J.C.n) s' pc := ⟨_, rfl⟩
+  have hUv : (R.toGE hE).eVal (powB J.C.n) ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩ = embR R aEl := by
+    rw [haEl, ← toFF_eq_embR_E hE R]
+    exact GReal.uVal_eq (R.toGE hE) (powB J.C.n) s' pc
+  have hu0 := (logTerm_eval3 hk R s' hs' _ _ pc hpc).1
+  rw [hUv] at hu0 ⊢
+  rw [← haEl] at hprin
+  have key : p.res (R.gVal - g0Val R) = algebraMap ℚ Ck a * ((p.φ (embR R aEl)).order : Ck) := by
+    by_cases hseen : ∃ b : FF J.C, b ≠ 0 ∧ (p.φ (embR R b)).order ≠ 0
+    · obtain ⟨P, k, hkP⟩ := M1.dplace_over3 hk Ck L R p hseen
+      have h2 : (p.φ (embR R aEl)).order = (k : ℤ) * D P :=
+        hkP.2 aEl (D P) hprin.1 (by rw [hprin.2 P, hEP, zero_sub])
+      rw [hres Ck L R p P k hkP, h2, congrFun hD P]
+    · push Not at hseen
+      have hq : ∀ b : FF J.C, b ≠ 0 → (p.φ (embR R b)).order = 0 := hseen
+      rw [res_unseen₀ R p hq, hq aEl hprin.1, Int.cast_zero, mul_zero]
+  have hcomp : (algebraMap Ck L).comp (algebraMap ℚ Ck) = algebraMap ℚ L := RingHom.ext_rat _ _
+  have hexp : R.gVal - algebraMap ℚ L a * Differential.logDeriv (embR R aEl) -
+      (g0Val R - (R.eval 0 (ratV2 J))′) =
+      (R.eval 0 (ratV2 J))′ + ((R.gVal - g0Val R) +
+        algebraMap Ck L (-(algebraMap ℚ Ck a)) * ((embR R aEl)′ / embR R aEl)) := by
+    rw [map_neg, ← RingHom.comp_apply, hcomp, Differential.logDeriv]
+    ring
+  rw [hexp, DPlace.res_add, DPlace.res_deriv, DPlace.res_add, DPlace.res_const_mul,
+    p.res_logDeriv hu0, key]
+  ring
+
+/-- **The remainder tail's `notElementary` answers hold** on a residue-free remainder (M2's `remTail_notElem` on K1). -/
+theorem remTail_notElem3 {inp : AlgInput} (hk : kumSqf inp.C = true) (hd : inp.den ≠ 0)
+    (bs : List (PQ × List (PQ × AElt))) (R : AlgReal inp Ck L)
+    (hb : ∀ b ∈ bs, ∀ ρ ∈ rootsZ Ck b.1, ∀ cu ∈ b.2, R.kx ρ cu.2.den ≠ 0 ∧ R.eval ρ cu.2 ≠ 0)
+    (hrf : ResidueFree (remIn (red inp) (bReduce (remBlocks (red inp) bs))))
+    (h : solveRest3 inp (remIn (red inp) (bReduce (remBlocks (red inp) bs)))
+      ((ratPart2 (red inp)).2 ++ bs) = .notElementary) :
+    ¬ HasElementaryIntegralAnyConstants L R.gVal := by
+  have hk' : kumSqf (red inp).C = true := hk
+  have hd' : (red inp).den ≠ 0 := hd
+  have hE := checkEis_eisOf_kum _ hk
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ hE⟩
+  obtain ⟨T, hT, -⟩ := squarefree_of_kumSqf hk
+  set R' := R.toRed
+  have hb' : ∀ b ∈ bs, ∀ ρ ∈ rootsZ Ck b.1, ∀ cu ∈ b.2, R'.kx ρ cu.2.den ≠ 0 ∧ R'.eval ρ cu.2 ≠ 0 := hb
+  have hed := remBlocks_d_ne3 hk' hd' bs R' hb'
+  obtain ⟨hbd, -⟩ := eVal_bReduce_E (J := red inp) hE R' (remBlocks (red inp) bs) hed
+  set J' := remIn (red inp) (bReduce (remBlocks (red inp) bs)) with hJ'
+  have hkJ : kumSqf J'.C = true := hk
+  obtain ⟨lam, hl⟩ := solveRest3_notElem_incons h
+  have hz := (resZero3_iff J' hkJ hbd).2 hrf
+  have hne := notElem_of_incons3 hkJ hbd hz lam (by rw [hJ', red_remIn]; exact hl)
+    (R'.toRem (bReduce (remBlocks (red inp) bs)))
+  intro hel
+  apply hne
+  obtain ⟨-, -, -, hg0⟩ := M2.ratPart2_sound3 hk' hd' R'
+  rw [gVal_remIn_bReduce_E (J := red inp) hE R' _ hed, M2.gVal_remBlocks3 hk' hd' (length_red inp) bs R' hb', hg0]
+  have e : R'.gVal - (bs.map (blockVal R')).sum -
+      ((R'.eval 0 (ratV2 (red inp)))′ + ((ratPart2 (red inp)).2.map (blockVal R')).sum -
+        (R'.eval 0 (ratV2 (red inp)))′) =
+      R'.gVal - (bs.map (blockVal R')).sum - ((ratPart2 (red inp)).2.map (blockVal R')).sum := by ring
+  rw [e, hasElem_sub_blocks, hasElem_sub_blocks, gVal_red_of hT R (R.deg3 hk)]
+  exact hel
+
+/-- The residue arithmetic of the rational tail, over a plain field (`a = g/(m·N)`). -/
+lemma tail_arith3 {F : Type*} [Field F] [CharZero F] {m N k g : ℕ} {w : ℤ} {r : F} (hm : m ≠ 0) (hN : N ≠ 0)
+    (h1 : (m : F) * r = (k : F) * ((g : F) * (w : F))) :
+    r = (algebraMap ℚ F) ((g : ℚ) / ((m : ℚ) * N)) * (((k : ℤ) * ((N : ℤ) * w) : ℤ) : F) := by
+  have hm0 : (m : F) ≠ 0 := Nat.cast_ne_zero.2 hm
+  have hN0 : (N : F) ≠ 0 := Nat.cast_ne_zero.2 hN
+  push_cast
+  field_simp
+  linear_combination h1
+
+/-- The reduction's `N` on the rational path is at least `1` (`ordRedK_sound3_core`). -/
+lemma ordN_pos3 {J : AlgInput} (hS : S1K J) (hlen : J.num.length ≤ J.C.n) (h : kumSqf J.C = true)
+    (f : PQ) (hf : superF J.C = some f) (N : ℕ)
+    (hN : ordRedK3 (Risch.K0.G5C.Rp (primeQ3 J.C h f hf (resDivOf3 F2 J).2.1.fins)) J.C
+      (Risch.GC.K.WSupp.toK (resDivOf3 F2 J).2.1) (divMults (scaleOf (resDivOf3 F2 J).2.2) (resDivOf3 F2 J).2.2)
+      (ordFuel3 (primeQ3 J.C h f hf (resDivOf3 F2 J).2.1.fins) J.C.n f.natDegree) = some N) : 1 ≤ N := by
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ h)⟩
+  obtain ⟨-, hs, hm, hdeg, -⟩ := resDiv_spec3 F2 hS hlen
+  obtain ⟨hp5, hck⟩ := primeQ3_good J.C h f hf (resDivOf3 F2 J).2.1.fins
+  rw [← resDivOf3_eta] at hck
+  haveI : Fact (primeQ3 J.C h f hf (resDivOf3 F2 J).2.1.fins).Prime := ⟨prime_of_goodRed5 hp5⟩
+  obtain ⟨hsQ, hp5Q, hmQ, hdegQ, hint, hinf, hsep⟩ := ratQ3_ctx J.C f hf _ hs _ hm hdeg _ hp5 hck
+  have hdeg1 : 1 ≤ f.natDegree := by obtain ⟨-, -, hd2⟩ := M2.kumSqf_shape h hf; omega
+  obtain ⟨D, hD⟩ := Risch.GC.K.wdiv_exists_of (S := Risch.GC.K.irrQZ) J.C _ _ _ _ _ _ hsQ hmQ
+  exact (ordRedK_sound3_core _ Risch.K0.G5C.realizes_alg J.C f hf hdeg1 _ hp5Q _ _ _ _ _ hsQ _
+    hmQ hdegQ hint hinf hsep _ N hN D hD).1
+
+/-- **The rational path is sound** (`resRational3` holds: `integrateK1` answers by `ratBranch3`). -/
+theorem ratBranch3_holds {inp : AlgInput} (hk : kumSqf inp.C = true) (hd : inp.den ≠ 0)
+    (hrat : resRational3 (red inp) = true) (R : AlgReal inp Ck L) : (ratBranch3 inp (red inp) hk).Holds R := by
+  set J := red inp with hJ
+  have hkJ : kumSqf J.C = true := hk
+  have hdJ : J.den ≠ 0 := hd
+  have hS : S1K J := ⟨⟨hkJ, hdJ⟩, (resRational3_iff J hkJ hdJ).1 hrat⟩
+  have hlen := length_red inp
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ hk)⟩
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ hk)⟩
+  obtain ⟨T, hT, -⟩ := squarefree_of_kumSqf hk
+  obtain ⟨hm1, hs, hm, -, hres⟩ := resDiv_spec3 F2 hS hlen
+  unfold ratBranch3
+  split
+  · trivial
+  rename_i f hf
+  simp only
+  split
+  · trivial
+  rename_i N hN
+  have hN1 := ordN_pos3 hS hlen hkJ f hf N hN
+  set m₁ := divMults (scaleOf (resDivOf3 F2 J).2.2) (resDivOf3 F2 J).2.2 with hm₁def
+  have hN2 : 2 ≤ precNK3 J.C.n J.C.infExp (Mults.smul N m₁) := by
+    refine le_trans ?_ (le_max_left (M2.precNK J.C.n (Mults.smul N m₁)) _)
+    show 2 ≤ precN J.C.n (Mults.smul N m₁); unfold precN; nlinarith
+  obtain ⟨hs', -, hwq⟩ := suppQ3_facts F2 J.C hk (resDivOf3 F2 J).2.1 hs (resDivOf3_fib F2 J) rfl _ hN2
+  split
+  · rename_i hnone
+    show ¬ HasElementaryIntegralAnyConstants L R.gVal
+    rw [← gVal_red_of hT R (R.deg3 hk)]
+    exact notElem_prinNone3 hS hlen hkJ f hf N hN hnone R.toRed
+  rename_i pc hpc
+  have hpcP := prinOf3_sound _ _ _ _ hpc
+  have hb := ratTail_blocks3 hkJ _ hs' _ _ pc hpcP ((scaleOf (resDivOf3 F2 J).2.2 : ℚ) /
+    (((resDivOf3 F2 J).1 : ℚ) * N)) R.toRed
+  change (ratTail3 inp J (suppQ3 F2 J.C (resDivOf3 F2 J).2.1 (precNK3 J.C.n J.C.infExp (Mults.smul N m₁))) pc
+      ((scaleOf (resDivOf3 F2 J).2.2 : ℚ) / (((resDivOf3 F2 J).1 : ℚ) * N))).Holds R
+  rcases h : ratTail3 inp J (suppQ3 F2 J.C (resDivOf3 F2 J).2.1 (precNK3 J.C.n J.C.infExp (Mults.smul N m₁))) pc
+      ((scaleOf (resDivOf3 F2 J).2.2 : ℚ) / (((resDivOf3 F2 J).1 : ℚ) * N)) with a' | _ | w
+  · unfold ratTail3 at h
+    refine remTail_holds3 hk hd _ (fun b hb0 => ?_) R hb a' h
+    rw [List.mem_singleton] at hb0
+    subst hb0
+    exact ⟨by rw [Risch.NumField.toPoly_pX]; exact Polynomial.monic_X,
+      by rw [Risch.NumField.toPoly_pX]; exact Polynomial.irreducible_X⟩
+  · unfold ratTail3 at h
+    refine remTail_notElem3 hk hd _ R hb (resFree_tail3 hkJ hdJ hlen _ hs' _ pc hpcP _ ?_) h
+    intro Ck' L' _ _ _ _ _ _ _ R' p P k hDO
+    have h1 := hres Ck' L' R' p P k hDO
+    rw [hwq, wdivFun_smul, Pi.smul_apply, smul_eq_mul]
+    have hsc : wdivFun J.C (resDivOf3 F2 J).2.1 (resDivOf3 F2 J).2.2 P =
+        (scaleOf (resDivOf3 F2 J).2.2 : ℤ) * wdivFun J.C (resDivOf3 F2 J).2.1 m₁ P := by
+      rw [← wdivFun_scaleM, hm₁def, scaleM_divMults]
+    rw [hsc] at h1
+    push_cast at h1
+    exact tail_arith3 (by omega) (by omega) h1
+  · trivial
+
+/-- **The rational path of `integrateK1` is sound.** -/
+theorem integrateK1_rat_holds (J : AlgInput) (hk : kumSqf J.C = true) (hd : J.den ≠ 0)
+    (hz : resZero3 (red J) = false) (hrat : resRational3 (red J) = true) (R : AlgReal J Ck L) :
+    (integrateK1 J).Holds R := by
+  rw [integrateK1_eq_V2]
+  unfold integrateK1V2
+  rw [dif_pos hk, if_neg hd, if_neg (by simp [hz]), if_pos hrat]
+  exact ratBranch3_holds hk hd hrat R
+
+/-- **The rational path of `integrateK1` is total.** -/
+theorem integrateK1_rat_total (J : AlgInput) (hk : kumSqf J.C = true) (hd : J.den ≠ 0)
+    (hz : resZero3 (red J) = false) (hrat : resRational3 (red J) = true) (why : AlgRefuse) :
+    integrateK1 J ≠ .refused why := by
+  rw [integrateK1_eq_V2]
+  unfold integrateK1V2
+  rw [dif_pos hk, if_neg hd, if_neg (by simp [hz]), if_pos hrat]
+  exact ratBranch3_ne_refused (J := red J) ⟨⟨hk, hd⟩, (resRational3_iff (red J) hk hd).1 hrat⟩ (length_red J) hk why
 
 end Risch.AlgC.M3
