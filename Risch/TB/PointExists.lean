@@ -4,6 +4,7 @@ import Risch.TB.DecEntryGood
 import Risch.TB.PointBase
 import Risch.TB.GoodPoint1
 import Risch.TB.GoodPoint2
+import Risch.TB.GoodPoint3
 import Risch.TB.ExpVecsComplete
 
 /-!
