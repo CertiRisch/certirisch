@@ -5948,3 +5948,117 @@ processes ran at once.
 - `S2bM2`: line 102.
 
 The copies are in `~/scratch/s2bp/split/neg/`.
+
+## S2b-S: the final stage (started 2026-12-08)
+
+**The lead's instructions (2026-12-08), verbatim:**
+
+> Start S2b-S. Order: (1) re-target the v3.4 mutation spec to the library
+> (required; run it with --strict-listings); (2) remove the noncomputable
+> markers on runE and ptDyn (bring the changed pins for sign-off); (3)
+> route C's conditional-completeness theorem (completeness for any
+> representative whenever the run's own rep? checks pass; C-S2 unchanged;
+> bring its statement for sign-off before proving); (4) a runtime test of
+> runE with repT on a few in-scope inputs; (5) the final statement check.
+> Estimate S2b-S and set its checkpoint and trigger before building; stop
+> for trust-base sign-off before the gate. Route A follows as its own
+> stage.
+
+> Overnight, without waiting for me, work through S2b-S. Pre-approved:
+> removing the noncomputable markers from runE and ptDyn, provided the
+> unmarked copies are rfl-equal to the originals and the statement check's
+> pins are updated with a perturbation; record it as signed off on that
+> condition. Draft route C's theorem statement and bring it for sign-off,
+> but don't prove it until I've seen it; meanwhile do item 1 (re-target the
+> v3.4 mutation spec, --strict-listings), item 4 (a runtime test of runE
+> with repT) and prepare item 5. Run heavy work through heavy_run.sh and
+> heavy_pause.sh, staggering simultaneous starts until the shared-lock fix
+> lands. Stop only on: a signed statement false as written, a failed build
+> you can't fix, or S2b-S's trigger once you've set it. Before stopping,
+> write a summary in the ADR.
+
+**Estimate (raw new lines in `Risch/`, `Test/`, `scripts/` and the spec directory; the ADR
+excluded), set before building:**
+
+| Item | Estimate |
+|---|---|
+| (1) v3.4 spec re-targeted to the library: 47 of 48 patterns occur exactly once in `S2b/{Rel, Meaning, Int, Run, PointSound, IntegrateE, OfQ}`; M23's moved (`!kummer \|\| c.hasW`) | 50–300 |
+| (2) `noncomputable` removed from `runE`, `ptDyn`; pins and a perturbation | 20–60 |
+| (3) route C's statement (its proof is estimated at sign-off) | 20–60 |
+| (4) runtime test of `runE` with `repT` | 60–150 |
+| (5) the final statement check, prepared | 100–250 |
+| **Total** | **250–820** |
+
+**Checkpoint ~500, trigger 1,000** (route C's proof not included: it gets its own estimate when
+its statement is signed).
+
+**`heavy_pause.sh`:** it is not on main yet (branch `heavy-batch-pause`). This stage uses a scratch
+copy of that branch's `scripts/heavy_pause.sh` and `scripts/heavy_run.sh` (shared-lock test) in
+`~/scratch/s2bs/`, uncommitted. Every compile starts through them, single-file checks included
+(2026-12-08: the auto-mode check refused a single-file compile started while a gate held the lock).
+
+### S2b-S item (3): route C's statement, drafted for sign-off (not proved)
+
+**What the hypothesis has to say.** Route C: "completeness for any representative whenever the run's
+own `rep?` checks pass". C-S2's proof uses `hrep` (lawfulness) only to make checks pass:
+- `rep?` (`Risch/TB/Point.lean:27`), in `ptDyn`, `searchPt`, `evalAt`, `logRel`, `Irr`;
+- `repsOf` (`Risch/Roots/FQ/Code.lean:129`), in ADR 0059's root finder inside `dyn`;
+- `exists_decPt_lawful` and `logRel_none_sound` (C-S9c, the free-ledger lemma).
+
+Two facts make the hypothesis hard to state:
+- **(F1) Nothing records which checks ran.** The elements checked are computed inside the run
+  (coefficients of `dyn`'s RDE subproblems, the ledger's entries, the points' denominators), and
+  no output records them. `RischResultK.unknown` carries no reason, and a failed check becomes an
+  ordinary `none` (a root finder with fewer roots, no point, no relation).
+- **(F2) The representative is read without a check in one place.** `varOf`
+  (`Risch/TB/Interface.lean:282`, an untrusted helper of the builder) reads `(rep x).n` without
+  checking it. For a representative that fails the check there, the run can take a different path
+  while every `rep?` check passes. So "the `rep?` checks pass" is weaker than "the run behaves as
+  with a lawful representative".
+
+**Draft statements.** Each is stated over `runE (towerBuilderFQ k) rep`, and C-S2 is unchanged.
+
+**(C-a) A run-computed audit (recommended if route C goes ahead).**
+- A new definition, **C-D18 `repAudit rep e₀ : Bool`**, signed: the conjunction, over the run's
+  reads of `rep`, of `FQ.mk (rep x) = x`.
+- `repAudit` is the run itself with each read of `rep` (`rep?`, `repsOf`, `varOf`) also
+  returning its check. It is the existing definitions, generalized over a monadic representative
+  (a `Writer`/`StateM` over `Bool`), with `runE` recovered as the pure instance.
+- The statement:
+
+```lean
+/-- **C-S2c (route C; draft for sign-off, not proved).** For ANY representative, if every read of
+the representative during `runE`'s run on `e₀` passed its check (`repAudit`, computed by the run),
+the answer is decided. With `rep := repT` this covers each executed run whose audit is `true`. -/
+theorem integrateE_completeOn_audit (rep : FQRep) (e₀ : ExprK (FQ k)) (hv : ValidC e₀)
+    (hS : S2bInR e₀) (haudit : repAudit (towerBuilderFQ k) rep e₀ = true) :
+    (runE (towerBuilderFQ k) rep e₀).Decided
+```
+
+- Proof sketch: write `patch rep` for the lawful representative that agrees with `rep` where its
+  check passes (noncomputable, `Quotient.out` elsewhere). With `haudit`, the runs with `rep` and
+  with `patch rep` take the same path (induction along the generalized run), so the answers are
+  equal and C-S2 applies to `patch rep`.
+- Cost: the generalization touches the signed bodies `integrateE`, `buildFQ`'s helpers, `dyn`'s
+  root finder and `ptDyn`, all of which need the lead's sign-off. Estimate **1,200–2,500** (every
+  run function in the chain gets a monadic twin and a "pure instance" lemma), comparable to route A.
+
+**(C-b) A semantic hypothesis (cheap, but not checkable).** The hypothesis is lawfulness on the
+elements the run reads, given by an inductive predicate `RunReads e₀ x` mirroring the run.
+- Its proof has the same shape as C-a's, but nothing computes the hypothesis, so it does not
+  cover executed `repT` runs any better than C-S2 does.
+- Not recommended: it gives route C's form without its use.
+
+**(C-c) The answer is unchanged by the representative wherever the run's checks pass.**
+- This is C-a's key lemma on its own. It needs the same generalization.
+
+**Recommendation.** C-a is the only form that covers the executed `repT` runs as the lead's
+decision intends. It costs about as much as route A (1,500–2,800), which makes the executed
+representative lawful unconditionally and makes C-a unnecessary. So the options are:
+- (i) skip route C and go to route A after S2b-S;
+- (ii) sign C-a and its definition C-D18 and build it as its own stage;
+- (iii) keep route C as a recorded caveat only. This is the status quo: the ADR already says C-S2
+  covers `runE` with a lawful representative.
+
+**Not built:** per the lead's instruction, nothing of route C is proved. Its proof is not counted
+against S2b-S's trigger.
