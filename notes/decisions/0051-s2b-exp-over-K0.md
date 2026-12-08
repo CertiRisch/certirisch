@@ -5824,3 +5824,15 @@ S2bP, S2bNarrowGuards, S2bC1, S2bC2 rc 0.
 2026-12-07, S2b-P2 sign-off); (2) make the headline's run executable: find why `runE` is
 noncomputable (`ptDyn`'s `Nat.find`, or the lawful representative), and if it is the representative,
 prove `repT` lawful so C-S2 covers the run users execute; then a runtime test of `runE` itself.
+
+**S2b-S item (2), first diagnosis (read-only, 2026-12-07).** `runE` is noncomputable only because of
+markers: `ptDyn` is declared `noncomputable def`, and `runE` `noncomputable abbrev`. Neither is
+needed. A copy of `ptDyn` without the marker compiles (it is `rfl`-equal to `ptDyn`): `Nat.find` over
+C-S9c compiles, as it does in `searchPt`, and its guard is decidable. A `def` copy of `runE` over it
+compiles too. The representative is a parameter, not the cause. The representative matters for
+coverage instead: the runs users execute use `repT`, defined through the `opaque` `repTO`
+(`@[implemented_by]` `Quot.unquot`), about which nothing can be proved, so no lawfulness proof of
+`repT` is possible as defined; C-S2 then covers the executed run only with a representative that is
+both computable and provably lawful (for example a canonical form of `FQpair`). Both changes touch
+pinned definitions (the `noncomputable` keyword is in `ptDyn`'s and `runE`'s pinned text), so they
+come with S2b-S for sign-off.
