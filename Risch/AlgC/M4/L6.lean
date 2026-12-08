@@ -1,4 +1,5 @@
 import Risch.AlgC.M4.ParAt
+import Risch.AlgC.M4.Recentre
 
 /-! # ADR 0062: Lemma 6′, S1–S6 (statements signed off provisionally, 2026-12-08; proofs in progress). Definitions: `L6Defs.lean`; S7–S8: `ParAt.lean`. -/
 
@@ -10,8 +11,8 @@ variable {p : ℕ} [Fact p.Prime]
 
 /-- **M4-L6′-S1.** On the open unit disc, re-centring is a ring homomorphism. -/
 theorem recentre_ringHom (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) :
-    ∃ φ : PowerSeries ℤ_[p] →+* PowerSeries ℂ_[p], ⇑φ = recentre t₀ := by
-  sorry
+    ∃ φ : PowerSeries ℤ_[p] →+* PowerSeries ℂ_[p], ⇑φ = recentre t₀ :=
+  ⟨recentreHom t₀ ht, rfl⟩
 
 /-- **M4-L6′-S2.** The re-centred Hensel factors stay pairwise coprime (item 2 of the proof). -/
 theorem recentreP_coprime {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X])
