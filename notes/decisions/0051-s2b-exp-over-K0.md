@@ -6288,3 +6288,23 @@ cores outside the container. Nothing was pushed.
   negative controls. (b) alone would also do, but it is more work before the gate.
 - Alternative to (a): `--jobs 4` for this script inside step 8, which already runs 4 scripts at a
   time.
+
+**The lead's decision (2026-12-08), verbatim:**
+
+> Decisions: (1) raise test_s2b_statements.py's per-script limit in
+> scripts/run_selftests.py to 2,400 s with its self-test case updated
+> (trust base, signed off) and re-gate s2b-s; then, as your next
+> infrastructure item, compile each perturbation against its own section
+> of the generated file instead of the whole file (bring for sign-off with
+> negative controls showing each perturbation still fails). (2)/(3) Route
+> A: first the runtime spike, no proofs: measure canon (gcd plus
+> certificate check) on the values the existing tests read, including
+> whether it's needed on every read or only where rep is called, and stop
+> with the numbers. A2 is the design if we proceed; the decision waits on
+> the spike.
+
+**Done:** `LIMITS["test_s2b_statements.py"]` is 2,400 s, and `scripts/test_run_selftests.py`'s case
+expects 2,400.
+- The self-test passes.
+- Negative control: the updated self-test run against the previous `run_selftests.py` (1,200 s)
+  fails on exactly that case (rc 1).
