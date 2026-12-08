@@ -776,7 +776,12 @@ Milestone 4 is restricted to the x-chart (H10; §1.2 item 5), so this list is fo
   - (a) the `ω̄_h` basis of `H⁰(C̄, Ω¹)` and "rank `d` iff `ℓ(dĀ) = 1`";
   - (b) the affineness of the constructed `E`;
   - (c) the cofiniteness of the prime conditions, and infinitely many degree-one primes (every number field is
-    `ℚ[x]/(P)`; the library's `degOnePrimeNF`);
+    `ℚ[x]/(P)`; the library's `degOnePrimeNF`). **How (c) uses the service** (final check, F2):
+    - it calls `find B 1`, with `n = 1`, because class P has no roots-of-unity condition (milestone 3's
+      superelliptic `n` does not enter), so `isDegOnePrime`'s congruence is vacuous;
+    - it gets each finiteness condition of (c) from `DegOnePrimeSystem`'s `cofinite` field. For each nonzero
+      `a ∈ k` (the coefficient denominators, `det M_g`, `F_y(A)`, the smoothness certificate's constants),
+      `cofinite 1 a` gives `B₀` with `(find B 1).isInt a ∧ (find B 1).res a ≠ 0` for all `B ≥ B₀`.
   - (d) reduction respects linear equivalence.
 - **Not needed (x-chart only):** step 5's `V`-division, the extension of `res_change` to power-series numerators,
   the `X(s)` parametrization of the disc, "`V̄ ≠ 0`", and the checker's y-chart Taylor computation (Newton in `x`,
@@ -826,19 +831,24 @@ H7's "affine" is automatic for the `E` that step 2 of the outline constructs.
 - H10 fails only at the primes over the numerator of `F_y(A) ≠ 0` (H6).
 
 **Termination also needs infinitely many degree-one primes, and every number field has them** (the lead,
-2026-12-08). By the primitive element theorem, every number field is `k = ℚ(α) ≅ ℚ[x]/(P)`, with `P ∈ ℤ[x]` the
-minimal polynomial of an algebraic integer `α`. Schur's theorem then gives infinitely many degree-one primes,
-excluding only the finitely many `p` that divide the index `[𝒪_k : ℤ[α]]`. It is proved in the library:
-- `Risch.NumField.Schur.exists_prime_gt_dvd_eval` (`Risch/NumField/Schur.lean`, ADR 0058 part A, K0-P1) gives, for
-  nonconstant `F ∈ ℤ[X]`, a prime `p > B` dividing a value `F(m)`. So `P` has a root `m` mod `p` for primes `p`
-  beyond every bound.
-- `Risch.GC.K.degOnePrimeNF` (`Risch/NumField/ServiceNF.lean`) packages this as a `DegOnePrimeSystem` for
-  `k = ℚ[x]/(P)`. Its field `gt : B < (find B n).p` gives primes above every bound, and its `realizes` (K0-R10,
-  proved) gives each an embedding `σ : k → ℚ_p`, `α ↦` a `p`-adic root of `P`. That is a degree-one prime in this
-  ADR's sense (§2.1).
+2026-12-08; corrected per the final check's F1). By the primitive element theorem, every number field is
+`k = ℚ(α) ≅ ℚ[x]/(P)`, with `P` monic. The library proves that such `k` has degree-one primes past every bound:
+- **What it requires of `p`** (`Risch.GC.K.isDegOnePrime`, `Risch/NumField/Service.lean`):
+  - `p` prime;
+  - `p ≡ 1 (mod max(n, 1))`, which is vacuous for `n = 1` (see §2.11);
+  - `p` divides none of the denominators of `P`'s coefficients;
+  - `P` has a **simple root** mod `p` (`simpleRootMod`).
 
-Classically, for `p ∤ [𝒪_k : ℤ[α]]`, a root `m` of `P` mod `p` is the prime `(p, α − m)` of residue degree 1, by
-Dedekind–Kummer. The library's route proves the embedding directly, so the ADR relies on no external citation here.
+  The embedding `σ : k → ℚ_p` sends `α` to the Hensel lift of that simple root (`realizes`, K0-R10).
+- **What it excludes.** `Risch.GC.K.exists_degOnePrimeNF` (`Risch/NumField/ServiceProofs.lean`, K0-P4) finds such
+  primes past every bound. It does so past the denominators of `P`'s coefficients and past the discriminant of `P`,
+  where every root mod `p` is simple. The root comes from `Risch.NumField.Schur.exists_prime_gt_root_mod_one`
+  (K0-P2, Schur's argument; `Risch/NumField/Schur.lean`).
+- `Risch.GC.K.degOnePrimeNF` (`Risch/NumField/ServiceNF.lean`) packages this as a `DegOnePrimeSystem` (`find`,
+  `gt : B < (find B n).p`).
+
+*The classical reading, only as such.* For `p ∤ [𝒪_k : ℤ[α]]` (with `α` integral), a root `m` of `P` mod `p` is the
+prime `(p, α − m)` of residue degree 1, by Dedekind–Kummer. The ADR relies on the library's route above, not on this.
 
 With both, the search terminates. Where no `k`-point satisfies H6 and is non-Weierstrass, completeness needs base
 points from an extension, as ADR 0038 §Completeness already says for superelliptic curves. That is the completeness
@@ -933,7 +943,7 @@ substance … No issue requires a change of route." Decisions by the lead (2026-
 | §2.9: the evidence does not test the new steps | assessment | Principal controls run (steps 1, 2, 4, 5, 6; fibre types reported; ramified and `f > 1` tubes forced; step 4's forgeries), recorded with the note that positive rows cannot distinguish a correct proof from a flawed one (lead) |
 | **Re-check (`05176feb`)** | | Every original finding resolved; the new findings below |
 | N4: Theorem PK′ says "Under H1–H9", but the proof needs H10 | error | "Under H1–H10" in the theorem, in its K-form, and in §2.8 item 1 (lead) |
-| N3: the prime search needs infinitely many degree-one primes | gap | §2.1a states the scopes: PK′'s soundness for any algebraic `k` with one `σ`; §2.12 (c) for number fields, every one of which is `ℚ[x]/(P)` (primitive element), so the library's Schur route (`exists_prime_gt_dvd_eval`, `degOnePrimeNF`) gives infinitely many degree-one primes, excluding `p | [𝒪_k : ℤ[α]]`; no Chebotarev citation (lead). (c) now names its sources of finiteness (lead) |
+| N3: the prime search needs infinitely many degree-one primes | gap | §2.1a states the scopes: PK′'s soundness for any algebraic `k` with one `σ`; §2.12 (c) for number fields, every one of which is `ℚ[x]/(P)` (primitive element), so the library's Schur route (`exists_degOnePrimeNF`, K0-P4, via `exists_prime_gt_root_mod_one`; `degOnePrimeNF`) gives degree-one primes past every bound, excluding the primes dividing `P`'s coefficient denominators or its discriminant (a simple root mod `p`); the index statement is only the classical reading (final check F1). §2.11 says (c) calls `find` with `n = 1` and uses `cofinite` (F2). No Chebotarev citation (lead). (c) now names its sources of finiteness (lead) |
 | N1: `𝒪_σ`'s residue field and uniformizer; the choice of `σ̄` | minor | §2.1a: `𝒪_σ` is a DVR with residue field `𝔽_p` and uniformizer `p`; the checks are independent of `σ̄` |
 | N2: "Extension to `K`" informal | minor | Lemma 6′: the precise argument (a common root in `Ω`, the embedding of `K`, so `c = 0`) |
 | N5: "Weierstrass" in characteristic `p` | minor | §2.12: defined as `ℓ(gĀ) ≥ 2`; the Hermitian curve example; "non-Weierstrass over `k`" is in characteristic 0; the checked condition is `det M_g ≢ 0 (mod p)` |
