@@ -3,11 +3,17 @@
 #   1 (positive) no relevant change: skipped, exit 0, and no Lean run;
 #   2 (positive) a change under Risch/AlgC/M2/, the honest scan: passed, exit 0;
 #   2b (positive) a change under Risch/AlgC/M3/ (ADR 0060): the scan runs and passes, exit 0;
+#   2c (positive) a change under Risch/AlgC/M4/ (ADR 0062): the scan runs and passes, exit 0;
 #   3 (negative) the same, with an unlisted binder theorem planted in a copy of the scan file
 #     (scanThisFile := true, as scripts/test_adr57k03_scans.py does): FAILED, exit 1, naming it;
 #   4 (negative) a change under Risch/G5/K/ and a scan copy with a listed row removed: FAILED, exit 1;
 #   4b (negative) a change under Risch/AlgC/M3/ and a scan copy with an M3 row (primeOfRB_spec3) removed:
 #     FAILED, exit 1, naming it;
+#   4c (negative, ADR 0062: the M4 clause has teeth) a probe module Risch.AlgC.M4.T8Probe with an unlisted
+#     RingHom-binder theorem, compiled into this checkout's build directory for the case (removed on exit), and a
+#     scan copy importing it: FAILED, exit 1, naming Risch.AlgC.M4.t8Probe;
+#   4d (positive, control of 4c) the same, with the scan copy's M4 clause removed: passed, exit 0, so 4c's
+#     failure comes from the M4 clause (M4 has no module on main yet, so no listed row can be removed);
 #   5 (negative, setup) an unknown BASE: exit 2;
 #   6 (negative, usage) two arguments: exit 2.
 set -u
@@ -31,6 +37,7 @@ printf 'Risch/AlgC/M1/Run.lean\nlakefile.toml\n' >"$T/none.txt"
 printf 'Risch/AlgC/M2/RB/Run2.lean\n' >"$T/m2.txt"
 printf 'Risch/G5/K/Ord.lean\n' >"$T/g5k.txt"
 printf 'Risch/AlgC/M3/Real.lean\n' >"$T/m3.txt"
+printf 'Risch/AlgC/M4/L6.lean\n' >"$T/m4.txt"
 
 # 1. skipped
 expect skipped 0 'pregate_t8: skipped' env RISCH_PREGATE_T8_CHANGED="$T/none.txt" $PG
@@ -39,6 +46,8 @@ expect skipped 0 'pregate_t8: skipped' env RISCH_PREGATE_T8_CHANGED="$T/none.txt
 expect honest 0 'pregate_t8: passed' env RISCH_PREGATE_T8_CHANGED="$T/m2.txt" $PG
 # 2b. a change under Risch/AlgC/M3/ runs the scan too (ADR 0060)
 expect honest-m3 0 'relevant change.*Risch/AlgC/M3/Real.lean; running the binder scan' env RISCH_PREGATE_T8_CHANGED="$T/m3.txt" $PG
+# 2c. and under Risch/AlgC/M4/ (ADR 0062)
+expect honest-m4 0 'relevant change.*Risch/AlgC/M4/L6.lean; running the binder scan' env RISCH_PREGATE_T8_CHANGED="$T/m4.txt" $PG
 
 # 3. a planted unlisted binder theorem (the scan file scans itself)
 sed 's/^def scanThisFile : Bool := false$/def scanThisFile : Bool := true/' Test/Adr57K03Binders.lean >"$T/planted.lean"
@@ -65,6 +74,32 @@ grep -v '^  (`Risch.AlgC.M2.primeOfRB_spec3, "σ"),' Test/Adr57K03Binders.lean >
 if cmp -s Test/Adr57K03Binders.lean "$T/norow3.lean"; then echo "FAIL setup: M3 row not removed"; exit 1; fi
 expect row-removed-m3 1 "not in D-4's list: \[Risch.AlgC.M2.primeOfRB_spec3" \
   env RISCH_PREGATE_T8_CHANGED="$T/m3.txt" RISCH_PREGATE_T8_SCAN="$T/norow3.lean" $PG
+
+# 4c-4d. the M4 clause (ADR 0062): a probe module under Risch.AlgC.M4 with an unlisted map binder. `lake env`
+# resolves every Risch.* module in this checkout's build directory, so the probe's .olean goes there for the case.
+PD=.lake/build/lib/lean/Risch/AlgC/M4
+if [ -e "$PD/T8Probe.olean" ] || [ -e Risch/AlgC/M4/T8Probe.lean ]; then
+  echo "FAIL setup: $PD/T8Probe.olean or Risch/AlgC/M4/T8Probe.lean already exists"; exit 1
+fi
+mkdir -p "$T/src/Risch/AlgC/M4"
+printf 'import Mathlib.Algebra.Ring.Hom.Defs\n\ntheorem Risch.AlgC.M4.t8Probe {R : Type} [CommRing R] (σ : R →+* R) : σ 1 = 1 := map_one σ\n' \
+  >"$T/src/Risch/AlgC/M4/T8Probe.lean"
+probe_made=
+[ -d "$PD" ] || probe_made=dir
+mkdir -p "$PD"
+trap 'rm -f "$PD/T8Probe.olean" "$PD/T8Probe.ilean"; [ "$probe_made" = dir ] && rmdir "$PD" 2>/dev/null' EXIT
+if ! lake env lean -R "$T/src" -o "$PD/T8Probe.olean" -i "$PD/T8Probe.ilean" "$T/src/Risch/AlgC/M4/T8Probe.lean"; then
+  echo "FAIL setup: the probe module did not compile"; exit 1
+fi
+awk '/^import /{last=NR} {l[NR]=$0} END{for(i=1;i<=NR;i++){print l[i]; if(i==last) print "import Risch.AlgC.M4.T8Probe"}}' \
+  Test/Adr57K03Binders.lean >"$T/probe.lean"
+expect probe-m4 1 "not in D-4's list: \[Risch.AlgC.M4.t8Probe\]" \
+  env RISCH_PREGATE_T8_CHANGED="$T/m4.txt" RISCH_PREGATE_T8_SCAN="$T/probe.lean" $PG
+grep -v '^      (`Risch.AlgC.M4).isPrefixOf env.header.moduleNames\[i.toNat\]!$' "$T/probe.lean" |
+  sed 's/^\(      (`Risch.AlgC.M3).isPrefixOf env.header.moduleNames\[i.toNat\]!\) ||$/\1/' >"$T/probe-nom4.lean"
+if cmp -s "$T/probe.lean" "$T/probe-nom4.lean"; then echo "FAIL setup: M4 clause not removed"; exit 1; fi
+expect probe-m4-unscoped 0 'pregate_t8: passed' \
+  env RISCH_PREGATE_T8_CHANGED="$T/m4.txt" RISCH_PREGATE_T8_SCAN="$T/probe-nom4.lean" $PG
 
 # 5-6. setup and usage errors
 expect bad-base 2 'no merge base with refs/heads/no-such-base-zz' $PG refs/heads/no-such-base-zz
