@@ -1,29 +1,26 @@
 # ADR 0062: milestone 4 of the complete algebraic integrator — class P (smooth plane curves)
 
 **Status:** P0 drafting (no Lean). Number reserved 2026-12-07 (`notes/decisions/RESERVED.md`, merged to `main` as `0b40dcec`). The paper argument for
-the plane Theorem K′ (§2) is written for an independent review, with a degree-5 numerical check (§2.9). The lead
-decided class, model, review and corpus on 2026-12-08 (§1.2).
+the plane Theorem K′ (§2) was reviewed on 2026-12-08 (`093288a1`) and revised per the lead's decisions (§1.2 items
+5–6; resolutions in §2.14). The revisions await the reviewer's check.
 
 ## 0. Summary (status as of the latest session stop)
 
-- **Where P0 is:** §2 is a complete draft of Theorem PK′, the single-disc Theorem K′ for smooth plane curves of
-  any degree `n ≥ 3`.
-  - It has 9 hypotheses and 8 lemmas, and its proof follows ADR 0038's steps.
-  - Its two new steps are Lemma S′ by CRT plus a degree count, and the residue step by Euler's trace formula.
-  - TA (tiny Abel) and LL (Lemma L, with T6) are reused unchanged.
-  - It is unreviewed. Its numerical support:
+- **Where P0 is:** §2 states and proves Theorem PK′, the single-disc Theorem K′ for smooth plane curves of any
+  degree `n ≥ 3`, over a field with a degree-one prime (§2.1a).
+  - **Reviewed** (2026-12-08, `093288a1`): "correct in substance"; three gaps, two errors, two unclear points and
+    seven minor points.
+  - **Revised** per the lead's decisions: x-chart only (H10, §1.2 item 5), with the y-chart and the coordinate
+    change as a documented, unbuilt fallback (§2.13); Lemma 6′ for G1; the K-form for G2; §2.12 for G3; E1, E2 and
+    every minor point. Resolutions are in §2.14.
+  - **Numerical support** (§2.9):
     - `spike-g5general` at `n = 4`;
-    - the degree-5 check of 2026-12-08 (§2.9): 618 rows on 62 quintics, in both charts, `p ≤ 13`, with 0 FAILS;
-      and 544 of 544 `v(Λ) = μ` where H9 holds;
-    - controls N1, N2, N4′ and N5 as predicted.
-- **Next:**
-  - an independent review of §2 (a top-level session, rule 10);
-  - P0's other reviews, per the scoping report: Trager pp. 43–48, and the Mathlib audit of the lemmas in §2.11;
-  - the corpus generator.
-- **Decided (the lead, 2026-12-08):** the scoping report's four decisions (§1.2). The degree-5 check ran first (§2.9).
-- **Open, to be decided after the review:** §2.11's x-chart restriction. It is presented to the reviewer as an open
-  question.
-- **Stopped here** for the lead's review brief: the review runs as a top-level session.
+    - the degree-5 check (618 rows, 0 FAILS), which cannot distinguish a correct proof from a flawed one;
+    - **principal controls** checking steps 1, 2, 4, 5 and 6 directly: 24 controls, 74 tube rows, 105 Lemma 6
+      pairs, 648 step-6 rows, and step 4's forgeries, with 0 FAILS.
+- **Next:** the reviewer checks the revisions. Then P0's other reviews (Trager pp. 43–48; the Mathlib audit of
+  §2.11's lemmas, now including Lemma 6′) and the corpus generator.
+- **Stopped here** (the lead, 2026-12-08: "Commit on adr62-m4 and stop").
 - **The overnight session of 2026-12-07/08, outside this ADR** (recorded here because the lead asked for the summary in
   the ADR). Every gate in the chain passed, and nothing was re-run:
 
@@ -72,7 +69,16 @@ It estimated 26,500–64,000 raw lines (calibrated about 38,000–54,000) in nin
 Before the review, the lead asked for a numerical check of §2 at degree 5 (§2.9), and for §2.11's x-chart option
 to be put to the reviewer as an open question, to be decided after the review.
 
-## 2. The plane Theorem K′ (P0; *our construction, unreviewed*; written for an independent reviewer)
+5. **The chart: x-chart only** (the lead, 2026-12-08, after the review of §2). Milestone 4 accepts a certificate
+   only when `F̄_y(Ā) ≠ 0` (H10), so A's parameter is always `s = x − x_A`. The y-chart argument and the
+   coordinate change `x = x′ + λy` (`p ≥ n + 2`) are kept in §2.13 as a documented fallback, **not implemented**.
+   They are to be built only if a measured corpus reach shows primes forced into the y-chart.
+6. **The review's other findings** (the lead, 2026-12-08). Close G1 (Lemma 6′, in §2.11's Lean list), G2 (PK′ over a
+   field with a degree-one prime) and G3 (§2.12). Fix E1 and E2 (`p ≥ n + 2` throughout). Address every minor
+   point, reusing `res_change` where it applies. Run the review's principal-divisor controls and record them in
+   §2.9, noting that the positive rows cannot distinguish a correct proof from a flawed one. Resolutions: §2.14.
+
+## 2. The plane Theorem K′ (P0; *our construction*; reviewed 2026-12-08, revised per the review: §2.14)
 
 This section states and proves the single-disc Theorem K′ for smooth plane curves, following the route of
 `spike-g5general` §5 (numerical, plane quartics, 2026-11-19) and the structure of ADR 0038's proof (steps 1–7).
@@ -85,6 +91,12 @@ the spike's sketch, it says so (§2.8).
 
 ### 2.1 Setting and notation
 
+- **The base field (G2 of the review).** `k` is a field algebraic over ℚ (milestone 3's `Algebra.IsAlgebraic ℚ K`
+  in `torsion_iff_red_bK3`; `k = ℚ` is the main case), with a **degree-one prime**: an embedding `σ : k → ℚ_p`
+  (milestone 3's `DegOnePrime` realized by `σ₀ : K →+* ℚ_[p]`, as in `kprime5_ofR3`). "`p`-integral" means
+  `|σ(a)| ≤ 1`, and a bar is reduction through `σ` into `𝔽_p`. For `k = ℚ`, `σ` is the inclusion.
+  §2.1a lists what changes from `ℚ` to `k`; the text below writes `ℚ` and `ℤ_(p)` for `k` and its
+  `p`-integral elements.
 - `F ∈ ℚ[x, y]` with `deg F = deg_y F = n`, monic in `y`. `F_n` is its top-degree form. `C` is the affine
   curve `F = 0`; `C̃ ⊂ ℙ²` its projective closure; `R = ℚ[x, y]/(F)`; `K = Frac R`.
 - Since `F` is monic in `y`, `R` is free over `ℚ[x]` with basis `1, y, …, y^{n−1}`. Every `b ∈ R` is uniquely
@@ -97,29 +109,34 @@ the spike's sketch, it says so (§2.8).
 - **Differentials.** `ω_h := h(x, y)·dx/F_y` for the monomials `h = xⁱyʲ`, `i + j ≤ n − 3`. There are
   `g := (n−1)(n−2)/2` of them.
 
-**Hypotheses.**
+**Hypotheses.** The columns "needed for the statement to hold?" and "on failure" are the review's U1 assessment,
+adopted.
 
-| # | hypothesis | checked on exact data by |
-|---|---|---|
-| H1 | `F` monic in `y`, `deg_y F = deg F = n ≥ 3`, `F ∈ ℤ_(p)[x, y]` | inspection |
-| H2 | `F_n(1, Y)` squarefree over ℚ (equivalently `F_n` squarefree; `C̃` meets the line at infinity transversally, in `n` distinct points over ℚ̄) | a gcd over ℚ |
-| H3 | `p` odd | — |
-| H4 | `F̄` defines a smooth projective curve over `𝔽̄_p` (good reduction) | a Nullstellensatz certificate (P1) |
-| H5 | `x_A, y_A ∈ ℤ_(p)` | inspection |
-| H6 | `F(x_A, y)` squarefree in `ℚ[y]` (`x_A` is not a branch value of `x` over ℚ̄) | a gcd over ℚ |
-| H7 | every point of `E` is affine and reduces to `Ā` (**check (i)**) | Lemma 8 (two coordinate norms) |
-| H8 | `E ≠ d·A` | inspection |
-| H9 | the `g × d` Taylor matrix `M` has rank `d` mod `p` (**check (ii)**), with `M_{h,k}` the coefficient of `s^{k−1}` in `ω_h/ds` | exact computation |
+| # | hypothesis | checked on exact data by | used where | needed for the statement to hold? | on failure |
+|---|---|---|---|---|---|
+| H1 | `F` monic in `y`, `deg_y F = deg F = n ≥ 3`, `F ∈ ℤ_(p)[x, y]` | inspection | setting; Lemma 2 (`(0:1:0) ∉ C̃`); Lemma 5 (monic) | setting | refuse |
+| H2 | `F_n(1, Y)` squarefree over ℚ (equivalently `F_n` squarefree; `C̃` meets the line at infinity transversally, in `n` distinct points over ℚ̄) | a gcd over ℚ (or a Bézout witness, ADR 0003 §6) | Lemma 2, so (1) and step 6's bound | no (the proof's); it is part of class P's definition | refuse (outside class P) |
+| H3 | `p` odd | — | TA and LL (`hp2`) | yes in general: the kernel of reduction can have torsion at `p = 2` | refuse |
+| H4 | `F̄` defines a smooth projective curve over `𝔽̄_p` (good reduction), **including at infinity** | a Nullstellensatz certificate (P1), which must cover the points at infinity | `C̄` irreducible (Lemma 6); smoothness on `x̄_A`'s fibre and at `Ā`; `C` smooth over ℚ (Lemma 1); completeness (§2.12 (a)) | the classical argument needs good reduction | refuse; another prime |
+| H5 | `x_A, y_A ∈ ℤ_(p)` | inspection | setting | setting | refuse; another prime |
+| H6 | `F(x_A, y)` squarefree in `ℚ[y]` (`x_A` is not a branch value of `x` over ℚ̄) | a gcd over ℚ (or a Bézout witness) | Lemma 4 only | **no**: a convenience of the proof (§2.8 item 5) | refuse; another base point |
+| H7 | every point of `E` is affine and reduces to `Ā` (**check (i)**) | Lemma 8 (two coordinate norms, from `E`'s witness) | step 2 at `j = 0`; `μ ≥ 1` | yes (N5 and N7: the second coordinate is needed) | refuse |
+| H8 | `E ≠ d·A` | Lemma 8's norms: `E = d·A` iff `u_x = (T − x_A)^d` and `u_y = (T − y_A)^d` in `ℚ[T]` | the contradiction | yes (`E = d·A` gives `X = 0`) | refuse (the class is 0) |
+| H9 | the `g × d` Taylor matrix `M` has rank `d` mod `p` (**check (ii)**), with `M_{h,k}` the coefficient of `s^{k−1}` in `ω_h/ds`, `s = x − x_A` | exact computation (Taylor coefficients in `ℤ_(p)`, rank mod `p`) | T6 (`kernel_core`'s `hrank`) | equivalent to `ℓ(dĀ) = 1` (§2.12 (a)); with `ℓ(dĀ) ≥ 2` the theorem is silent | refuse; another prime or base point (the completeness boundary) |
+| H10 | `F̄_y(Ā) ≠ 0` (**the x-chart**; the lead, 2026-12-08, §1.2 item 5) | a unit test on `F_y(A)` | A's parameter is `s = x − x_A` (§2.5, §2.7) | no: §2.13's y-chart argument would replace it | refuse; another prime or base point. Given H6, `F_y(A) ≠ 0`, so only the finitely many `p` dividing its numerator are lost |
 
-In H9, `s` is **A's parameter**:
-- `s = x − x_A` if `F̄_y(Ā) ≠ 0` (**x-chart**);
-- otherwise `s = y − y_A` (**y-chart**). Then `F̄_x(Ā) ≠ 0` by H4.
+**A's parameter.** Under H10, `s = x − x_A`, and A's branch is `y = Y(s) ∈ ℤ_p⟦s⟧` (Hensel, since `F_y(Ā)` is a
+unit). The y-chart (`F̄_y(Ā) = 0`, `s = y − y_A`) is not part of milestone 4. Its argument, corrected per the
+review, is kept as a documented fallback in §2.13, and is not built.
 
 **Theorem PK′.** Under H1–H9, `N·X` is not principal for any `N ≥ 1`.
 
+**Theorem PK′ over `k`.** The same statement, with `ℚ` replaced by `k` and `ℤ_(p)` by the `σ`-integral elements of
+`k`. See §2.1a.
+
 *Remarks.*
-- "Principal" is over `ℚ`. Since `X` is defined over ℚ, principal over ℚ̄ implies principal over ℚ (Hilbert 90 for
-  `ℚ̄(C)ˣ`), so the conclusion also holds over ℚ̄.
+- "Principal" is over `ℚ` (over `k`). Since `X` is defined over `k`, principal over `k̄` implies principal over `k`
+  (Hilbert 90 for `k̄(C)ˣ`, `k̄/k`), so the conclusion also holds over `k̄`.
 - H9 forces `d ≤ g`.
 - **Consequences of H4:**
   - `C̃` is smooth over ℚ. A singular point over ℚ̄ reduces to a singular point of the reduced curve; its
@@ -127,6 +144,29 @@ In H9, `s` is **A's parameter**:
   - `C̃` is geometrically irreducible, since a smooth plane curve is: two components would meet, and every point
     of the intersection would be singular, by Bézout.
   - The same two facts hold for `C̄`.
+- **H4's projective part is used** (review M6, answering §2.10 question 4). Soundness uses smoothness at infinity
+  mod `p` only to get the irreducibility of `C̄`, and affine smoothness alone does not give it: for `n = 3` and
+  `p ≥ 5`, `F_n = (y − x)³ + p·x³` is squarefree over ℚ (H2) and reduces to `(y − x)³`, and `F` can reduce to
+  `(y − x)(y − x − 1)(y − x − 2)`. That is three parallel lines, smooth affinely, meeting only at infinity, and
+  reducible. Completeness needs all of H4 (§2.12 (a)). So H4 stays as stated, and P1's Nullstellensatz
+  certificate must cover the points at infinity. The degenerate-settings row "`F̄_n` not squarefree … not needed"
+  (§2.9) stands for soundness; H4 still gives a smooth projective `C̄`.
+
+#### 2.1a From ℚ to an algebraic field `k` with a degree-one prime (G2)
+
+The proof transfers essentially verbatim:
+- `ℤ_(p)` becomes `{a ∈ k : |σ(a)| ≤ 1}`. The completions are `ℤ_p` because the prime has degree one (`σ` lands in
+  `ℚ_p`). All power series of steps 2–7 have coefficients in `ℤ_p`, through `σ`.
+- H1, H2, H5 and H6 are read over `k`: H2's and H6's gcds (or Bézout witnesses) are over `k`.
+- Lemma 1 (normality) and Lemma 3 (Euler) hold over `k` and `k(x)` as over ℚ (characteristic 0, `F` irreducible
+  over `k̄(x)` by §2.1's geometric irreducibility).
+- Lemma 4's branches are over `k̄⟦t⟧`.
+- Lemma 8's norms `u_x`, `u_y` lie in `k[T]`, and their `p`-integrality is through `σ`.
+- The Hilbert 90 remark is for `k̄/k`.
+- TA, LL and T6 take only `ℤ_p` data, so they are unchanged, as in milestone 3's `kprime5_ofR3`.
+
+The K-form is what a plane analogue of `torsion_iff_red_bK3` consumes. Milestone 3 reaches it at `k = ℚ` and at
+`k = ℚ[x]/F` (`tora_K`, via `torsion_iff_red_a3`).
 
 ### 2.2 Lemmas
 
@@ -212,13 +252,54 @@ checked in P0's Mathlib audit).
 *Proof.*
 - **Completion.** `R̄` is finite over `𝔽_p[x]`. Its `(x − x̄_A)`-adic completion is
   `𝔽_p⟦t⟧[y]/(F̄(x̄_A + t, y))`, which is the product of the completions at the maximal ideals over
-  `x − x̄_A`. The `R̄_j` are pairwise comaximal, because their reductions mod `t` are pairwise coprime; this gives
-  the CRT.
+  `x − x̄_A`. The `R̄_j` are pairwise comaximal: their reductions mod `t` are pairwise coprime, and each quotient
+  is finite over `𝔽_p⟦t⟧`, so Nakayama lifts coprimality mod `t` to comaximality. This gives the CRT.
+- **Each `Ā_j` is the completion at `Q̄_j`.** `Ā_j` is local: its reduction mod `t` is `𝔽_p[y]/(q_j^{e_j})`, whose
+  only maximal ideal is `(q_j)`. So the CRT factor `Ā_j` is the completion at the one maximal ideal over `Q̄_j`.
 - **DVR.** `C̄` is smooth at `Q̄_j` (H4), so the local ring is a DVR, and so is its completion.
 - **Injectivity.** `R̄` is a domain (`C̄` irreducible, §2.1), and a noetherian local domain injects into its
   completion (Krull).
-- **The norm.** The valuation formula is the standard `v_K(N_{L/K} a) = f·v_L(a)` for a finite extension of
-  complete discretely valued fields, applied to `Frac Ā_j` over `𝔽_p((t))`. ∎
+- **The norm.** `Ā_j` is a complete DVR, free of rank `r_j = e_j·f_j` over `𝔽_p⟦t⟧`, with residue degree `f_j`, so
+  `v(t) = e_j` by `e·f = r_j`. The module rank equals the field degree, so `N_j` is the field norm of
+  `Frac Ā_j` over `𝔽_p((t))`, and `v_t(N_j a) = f_j·v(a)` is the standard formula for a finite extension of
+  complete discretely valued fields. This holds also when `e_j > 1` (review M5, answering §2.10 question 2). ∎
+
+*Checked numerically (§2.9, "principal controls"):* `wdeg N_j(a) = f_j·v_{Q̄_j}(a)` on 105 (function, tube)
+pairs and 74 tube rows, with fibre types `(e_j, f_j)` = (1,1), (1,2), (1,3), (1,4) and (2,1). `v_{Q̄_j}` was
+computed independently, by a local expansion at `Q̄_j` over `𝔽_{p^{f_j}}`.
+
+**Lemma 6′ (the tube norm at a moving centre; the characteristic-0 twin of Lemma 6; review G1).** Assume H1, H4 and
+H5. Let `R_j` be as in Lemma 5, and let `N_j(a) := Res_y(R_j, a) ∈ ℤ_p⟦t⟧` for `a ∈ ℤ_(p)[x, y]`. Then for every
+`t₀ ∈ 𝔪` and every `a ∈ ℤ_(p)[x, y]` not divisible by `F`:
+
+`ord_{t₀} N_j(a) = Σ_{P ∈ T_j, x(P) = x_A + t₀} ord_P(a)`,
+
+where `T_j` is the set of points of `C(ℂ_p)` over `𝔪` reducing to `Q̄_j` (step 2), and `ord_{t₀}` is the order of
+vanishing of the power series `N_j(a)` at `t₀`. In particular, the number of zeros of `N_j(a)` in `𝔪`, with
+multiplicity, is `Σ_{P ∈ T_j} ord_P(a)`.
+
+*Proof.*
+1. **Re-centring.** A series in `ℤ_p⟦t⟧` converges on `𝔪`. For `t₀ ∈ 𝔪`, substituting `t = t₀ + u` gives a series
+   in `𝒪_{ℂ_p}⟦u⟧` (each coefficient is a convergent sum, since `|t₀| < 1`). Re-centring is a ring homomorphism
+   `ℤ_p⟦t⟧ → ℂ_p⟦u⟧`, and the order at `t₀` of a series is the `u`-adic order of its re-centred series.
+2. **The factorization stays coprime.** Re-centring `F(x_A + t, y) = Π_j R_j` gives a factorization over `ℂ_p⟦u⟧`.
+   For `j ≠ k`, the roots of `R_j(t₀, ·)` and `R_k(t₀, ·)` are disjoint: they reduce to roots of the different
+   `q_j`, `q_k`. So the re-centred `R_j` are pairwise coprime at `u = 0`, hence pairwise comaximal in `ℂ_p⟦u⟧[y]`
+   (Nakayama, as in Lemma 6).
+3. **The local rings over `t₀`.** `C` is smooth over `ℂ_p` (§2.1, from H4). So `ℂ_p⟦u⟧[y]/(R_j(t₀ + u, y))` is the
+   completion of `C`'s coordinate ring along the fibre's points in `T_j`, and by CRT plus Hensel in characteristic 0
+   it is `Π_{P ∈ T_j, x(P) = x_A + t₀} Ô_{C,P}`. Each `Ô_{C,P}` is a complete DVR, free over `ℂ_p⟦u⟧` of rank `e_P`,
+   with residue degree `f_P = 1` (`ℂ_p` is algebraically closed).
+4. **The norm–valuation formula.** The re-centred `N_j(a)` is the norm of the free `ℂ_p⟦u⟧`-module
+   `ℂ_p⟦u⟧[y]/(R_j)` (resultants commute with base change). By item 3 it is the product of the norms from the
+   `Ô_{C,P}`, and in each `v_u(N_P(a)) = f_P·ord_P(a) = ord_P(a)` (as in Lemma 6's last bullet). ∎
+
+*Extension to `K`.* For `c ∈ R` with `c ≠ 0`, `N_j(c) ≠ 0`: every root of `R_j` is a root of `F`, and `F` is
+irreducible over `ℚ(x)`, so `c` cannot vanish on a whole branch of `R_j`. So `N_j` extends multiplicatively to `K`,
+with values meromorphic on `𝔪`, and the formula holds for `a ∈ Kˣ` with zeros minus poles.
+
+*Lean:* this is the largest new piece of the proof (review G1): an analytic re-centring, plus a CRT and norm lemma
+over `ℂ_p⟦u⟧`. It is ADR 0038's P3-type bridge, which was that ADR's least certain row. Listed in §2.11.
 
 **Lemma 7 (Weierstrass).** Let `a ∈ ℤ_p⟦t⟧` be nonzero, with exactly `Z` zeros (with multiplicity) in `𝔪`. Then:
 - `a = p^b·D·u`, with `D` a distinguished polynomial of degree `Z` and `u ∈ ℤ_p⟦t⟧ˣ`;
@@ -244,8 +325,16 @@ Both lie in `ℚ[T]`, products taken with multiplicity over ℚ̄-points. Suppos
 *Remarks.*
 - **One coordinate is not enough.** Spike control N7: a divisor in a fibre-mate's disc satisfies the `x`-condition
   alone. ADR 0038's "on `A`'s sheet" is this second condition.
-- **Computing `u_y`.** The checker computes `u_y` as a norm, `Res_x`, which needs `F` monic in `x`. The spike used
-  `Y = y + κx` with `F_n(1, −κ)` a unit, and the statement with `Y` in place of `y` is the same.
+- **Computing `u_y`.** The checker computes `u_y` as a norm, `Res_x`, which needs `F` monic in `x` over `ℤ_(p)`.
+  The spike used `Y = y + κx`. **`F_n(1, −κ)` must be a `p`-unit** (review U2), so that the shifted `F` is monic in
+  `x` over `ℤ_(p)` after dividing by it; being nonzero in ℚ is not enough for Lemma 8's integrality step. The
+  statement with `Y` in place of `y` is the same.
+- **The witness of `E`, and where `u_x`, `u_y` come from (rule 9c; review U2).** Deferred to P2's certificate
+  language, with this constraint: the checker **computes** `u_x` and `u_y` from `E`'s witness and `F` (as norms or
+  resultants), and never takes them as input. For comparison, milestone 3's certificate carries `E` as `c.E`,
+  checked by `checkMults` and `discAllK` in `kprime5_ofR3`.
+- **H8 by the same norms.** `E = d·A` iff `u_x = (T − x_A)^d` and `u_y = (T − y_A)^d` in `ℚ[T]` (exactly, not mod
+  `p`): both directions by the same root argument. H8 is decided by that test.
 - **The other direction.** If every point of `E` reduces to `Ā`, then `ū_x = (T − x̄_A)^d` and
   `ū_y = (T − ȳ_A)^d`. So the check is also complete.
 
@@ -254,7 +343,9 @@ Both lie in `ℚ[T]`, products taken with multiplicity over ℚ̄-points. Suppos
 Suppose `N·X = div φ` with `φ ∈ Kˣ`.
 
 **Step 1 (`ψ ∈ R`, and its degree).**
-- `φ` has poles only at `A`, of order `Nd`. Its zeros are `N·E`, all affine by H7.
+- `div φ = N·E − Nd·A`. If `E(A) = m > 0` (allowed: `m < d` by H8), then `φ`'s pole at `A` has order `N(d − m)` and
+  its zeros are `N·(E − m·A)` (review M1). Nothing below changes: `ψ` is still regular at `A`, step 2 uses only
+  `deg(N·E) − Nd = 0`, and step 5's `ψ′` has order `N·m` at `A`, as `W^N` does. All of `E` is affine by H7.
 - **Define** `ψ := (x − x_A)^{Nd}·φ`. `ψ` has no affine poles, so `ψ ∈ R` by Lemma 1.
 - **Its degree.** By H2, `x − x_A` has a simple pole at each point at infinity (Lemma 2), and `φ` is regular
   there. So `−ord_P(ψ) ≤ Nd` at every point at infinity, and `cdeg(ψ) ≤ Nd` by Lemma 2. So:
@@ -275,10 +366,12 @@ the set of points over `𝔪` reducing to `Q̄_j`. `T_0` is `A`'s residue disc.
 **Norms.** Let `N_j(a) := Res_y(R_j, a) ∈ ℤ_p⟦t⟧` for `a ∈ ℤ_(p)[x, y]`. This is the norm of the free
 `ℤ_p⟦t⟧`-module `ℤ_p⟦t⟧[y]/(R_j)`.
 - **Specialization:** `N_j(a)(t₀) = Π_{P ∈ T_j, x(P) = x_A + t₀} a(P)`.
-- **Extension to `K`:** `N_j` extends multiplicatively to `K`, with values meromorphic on `𝔪`.
-- **Zeros and poles:** the zeros minus the poles of `N_j(a)` on `𝔪`, with multiplicity, is
-  `Σ_{P ∈ T_j} ord_P(a)`. This is the formula `v_t(N a) = Σ_P f_P·ord_P(a)` at each `t₀`, with `f_P = 1`
-  because `ℂ_p` is algebraically closed.
+- **Extension to `K`:** `N_j` extends multiplicatively to `K`, with values meromorphic on `𝔪` (Lemma 6′,
+  "Extension to `K`": `N_j(c) ≠ 0` for `c ≠ 0`, since `F` is irreducible over `ℚ(x)`).
+- **Zeros and poles (Lemma 6′):** the zeros minus the poles of `N_j(a)` on `𝔪`, with multiplicity, is
+  `Σ_{P ∈ T_j} ord_P(a)`. At each `t₀`, `ord_{t₀} N_j(a) = Σ_{P ∈ T_j, x(P) = x_A + t₀} ord_P(a)`. There is no
+  factor `e_P`: the norm–valuation formula carries `f_P = 1`, not `e_P`. At a point with `e_P > 1`, `y(P)` is a
+  root of `R_j(t₀, ·)` of multiplicity `e_P`, which is consistent with "Specialization".
 
 **Counting.**
 - `N_j(t) = t^{r_j}` (`R_j` is monic of degree `r_j`, and `t` lies in the base).
@@ -323,36 +416,30 @@ tubes' counts. This is ADR 0038's "E on sheet 0".
 superelliptic step 4's "a unit of `R̄` is constant" is false for general plane curves (spike control U), and this
 route never uses it.
 
-### 2.5 Step 5 (the form tiny Abel needs, in A's disc)
+### 2.5 Step 5 (the form tiny Abel needs, in A's disc; x-chart)
 
-- **The branch at `A`.** In A's parameter `s`, A's branch is integral:
-  - in the x-chart, `x = x_A + s` and `y = Y(s) ∈ ℤ_p⟦s⟧`, by Hensel, since `F_y(Ā)` is a unit;
-  - in the y-chart, `y = y_A + s` and `x = X(s) ∈ ℤ_p⟦s⟧`.
-- **The tube is the disc.** `T_0 = {|s| < 1}`.
-- **Expanding (4).** Expand on the branch and write `x − x_A = s·V(s)`, with `V = 1` in the x-chart. Then
+Under H10, A's parameter is `s = x − x_A = t`. (§2.13 has the y-chart form, a documented fallback.)
+- **The branch at `A`.** `x = x_A + s` and `y = Y(s) ∈ ℤ_p⟦s⟧`, by Hensel, since `F_y(Ā)` is a unit (H10).
+- **The tube is the disc.** `r_0 = e_0 = 1` (H10: `Ā` is a simple root of `F̄(x̄_A, y)`), so `R_0 = y − Y(t)`,
+  `T_0 = {|s| < 1}` is A's disc, and `N_0(a) = a(x_A + s, Y(s))`.
+- **Expanding (4).** On the branch, (4) reads
 
-  `ψ/c = s^{Nd}V^{Nd} + p·B(s)`, with `B ∈ ℤ_p⟦s⟧`.   (5)
-- **`V̄ ≠ 0`.** `x̄` is not constant on `C̄`.
-- **Dividing by `V^{Nd}`.** In the y-chart, `V` may vanish in the disc, at the points of `T_0` other than `A` with
-  `x = x_A`, and at `A` if `ord_A(x − x_A) ≥ 2`. H6 rules the second out over ℚ, but `ord` over `ℚ_p` is the same,
-  so the case does not arise. At every zero `P` of `V` in the disc, `ord_P(ψ) ≥ Nd·ord_P(V)`:
-  - for `P ≠ A`, `ord_P(ψ) = N·E(P) + Nd·ord_P(x − x_A)`.
+  `ψ′ := ψ/c = s^{Nd} + p·B(s)`, with `B ∈ ℤ_p⟦s⟧`.   (5)
 
-  `V̄ ≠ 0`, so `V` is a unit times a distinguished polynomial `V_0` (Lemma 7, `b = 0`). Division by `V_0^{Nd}` in
-  `ℤ_p⟦s⟧` leaves a polynomial remainder of degree `< deg V_0^{Nd}` that vanishes at all of `V_0^{Nd}`'s roots,
-  so the remainder is 0. Hence `ψ' := ψ/(c·V^{Nd}) ∈ ℤ_p⟦s⟧`.
-- **`ψ'` mod `p`.** From (5), `ψ'·V^{Nd} ≡ s^{Nd}·V^{Nd} (mod p)`. Since `𝔽_p⟦s⟧` is a domain and `V̄ ≠ 0`:
+  So `ψ′ ∈ ℤ_p⟦s⟧` and
 
-  `ψ' ≡ s^{Nd}  (mod p)`.   (6)
-- **`ψ'` as a unit times `W^N`.** `φ/c = ψ'/s^{Nd}`. On the disc, `ψ'`'s zeros are exactly `N·E`: `φ`'s zeros
-  there, the factor `s^{Nd}` cancelling the pole at `A`, and the `V^{Nd}` the zeros of `x − x_A` added in step 1.
-  So by Lemma 7, `ψ' = u·W^N` with `u ∈ ℤ_p⟦s⟧ˣ` and `W := Π_{P∈E}(s − s(P))`. `W` has coefficients in `ℤ_p`
-  (`E` is Galois-stable), and `W ≡ s^d` by H7.
+  `ψ′ ≡ s^{Nd}  (mod p)`.   (6)
+- **`ψ′` as a unit times `W^N`.** `φ/c = ψ′/s^{Nd}`. On the disc, `ψ′`'s divisor is `N·E` (with M1's reading when
+  `A ∈ supp E`: the factor `s^{Nd}` cancels `φ`'s pole at `A`). So by Lemma 7, `ψ′ = u·W^N` with `u ∈ ℤ_p⟦s⟧ˣ` and
+  `W := Π_{P∈E}(s − s(P))`.
+- **`W`'s coefficients.** `W(s) = u_x(x_A + s)` (Lemma 8's norm, shifted). So `W ∈ ℤ_(p)[s]`: it is computed from
+  `E`'s witness, and `W ≡ s^d` by H7 (review, brief item 3).
 - **The conclusion.** With (6):
 
   **`φ/c = u·W^N/s^{Nd}`, with `u·W^N = s^{Nd} + p·B'`, `B' ∈ ℤ_p⟦s⟧`.**
 
-  This is ADR 0038 step 4's conclusion verbatim: TA's `Disc.Hyp.spec` with `Z = W^N`, `D = s^{Nd}`.
+  This is ADR 0038 step 4's conclusion verbatim: TA's `Disc.Hyp.spec` with `Z = W^N`, `D = s^{Nd}` (the review
+  checked it against `TinyAbel.lean`).
 
 ### 2.6 Step 6 (the residue step, through Euler's formula)
 
@@ -364,8 +451,9 @@ route never uses it.
 
 `η = h·Ψ_k / (F_y·(x − x_A)^{kNd}) · dx`.
 
-**Poles over `x_A`.** By H6, `F_y ≠ 0` at every point over `x_A`, so `ω_h` is regular there. `(φ/c − 1)ᵏ` has its
-only pole at `A`. So `η` has no pole at the other points over `x_A`.
+**Poles over `x_A`.** `ω_h = h·dx/F_y = −h·dy/F_x` is regular at every affine point of the smooth curve `C`, with or
+without H6 (review M4). `(φ/c − 1)ᵏ` has its only pole at `A`. So `η` has no pole at the other points over `x_A`.
+H6's only role in step 6 is Lemma 4, the trace–residue compatibility at an unramified fibre.
 
 **Lemma 4** (with `ρ := h·Ψ_k/(F_y·(x − x_A)^{kNd})`, and `x − x_A` a uniformizer at `A` by H6) gives:
 
@@ -385,19 +473,18 @@ So `cdeg(h·Ψ_k) ≤ kNd + n − 3`. Hence `deg β + (n − 1) ≤ kNd + n − 
 **The residue.** The residue of `β/(x − x_A)^{kNd}·dx` at `x_A` is the coefficient of `(x − x_A)^{kNd−1}` in
 `β`, which is 0. So `res_A(η) = 0`.
 
-**Change of uniformizer (y-chart only).** TA reads the residue in `s`. In the y-chart `s ≠ x − x_A`, and the
-residue's independence of the uniformizer is used. It is standard in characteristic 0, and is an additional Lean
-piece. In the x-chart nothing is needed.
+**The uniformizer.** TA reads the residue in `s`, and Lemma 4 computes it in `x − x_A`. Under H10 they are the same
+parameter, so nothing is needed. (In the y-chart they differ; §2.13 uses the library's `res_change`.)
 
 *Compared with ADR 0038.* There, summing over the sheets killed `yᵐ`, `n ∤ m`. Here Euler's formula reads off
 `coef_{n−1}`, which plays the same role. Neither uses a residue theorem on `C̃`. `ω_h` is used only at the points
-over `x_A` (regular there by H6) and through `deg h ≤ n − 3`. Its global holomorphy is not used in step 6.
+over `x_A` (regular at every affine point; review M4) and through `deg h ≤ n − 3`. Its global holomorphy is not used
+in step 6 (the review confirms: §2.10 question 5).
 
 ### 2.7 Step 7 (tiny Abel and Lemma L, reused) and the end of the proof
 
-**Integrality of the differentials.** `ω_h` is integral on A's disc in `s`:
-- in the x-chart, `1/F_y(x_A + s, Y(s)) ∈ ℤ_p⟦s⟧ˣ`;
-- in the y-chart, `ω_h = −h·dy/F_x`, and `1/F_x(X(s), y_A + s) ∈ ℤ_p⟦s⟧ˣ`.
+**Integrality of the differentials.** `ω_h` is integral on A's disc in `s`: `1/F_y(x_A + s, Y(s)) ∈ ℤ_p⟦s⟧ˣ` by
+H10. (§2.13 has the y-chart form.)
 
 **Tiny Abel.** TA, with steps 5 and 6, gives `Λ_h(X) = 0` for every `h`. Here `Λ_h` is the sum of `∫ω_h` over the
 zeros, minus the poles, inside the disc. It is linear in `N`, so `N·Λ_h(X) = 0` and `Λ_h(X) = 0`.
@@ -410,7 +497,7 @@ With rank `d` mod `p` (H9), T6's `kernel_core` gives `δ = 0`. So `W = s^d` and 
 
 **What is reused unchanged.** TA and LL take as input only:
 - the disc;
-- an integral parameter;
+- an integral parameter (`s = x − x_A`);
 - integral differentials;
 - the hypothesis `Disc.Hyp.spec` (step 5);
 - the residue condition (step 6).
@@ -425,8 +512,10 @@ unchanged (§5 there; 123 of 123 congruences held).
 2. **Step 2 is one count for every tube, including `T_0`.** The spike treated `T_0` through `W^N` and check (i),
    and the other tubes through `Res_y(R_j, ·)`. Here all tubes use the same zero count, and check (i) enters as
    "`Σ_{T_0} ord(φ) = 0`".
-3. **The y-chart is handled explicitly** (step 5's division by `V^{Nd}`, and the change of uniformizer in step 6).
-   The spike stated the y-chart case without these two points (24 of its 123 passing cases were in the y-chart).
+3. **The y-chart.** The spike stated the y-chart case without step 5's division by `V^{Nd}` or step 6's change of
+   uniformizer (24 of its 123 passing cases were in the y-chart). This draft first handled them in the main
+   proof. After the review, milestone 4 is restricted to the x-chart (H10; §1.2 item 5), and the y-chart argument,
+   corrected per the review, is kept in §2.13 as a documented fallback that is not built.
 4. **Step 6 does not need the `ω_h` to be holomorphic at infinity.** The degree bound comes from `deg h ≤ n − 3`
    directly. So the soundness proof needs neither the genus formula nor that the `ω_h` span the holomorphic
    differentials. Those matter for **completeness** (the rank check can pass at all), not here.
@@ -461,6 +550,11 @@ that the curve passes through `A = (0, 1)` and through a second rational point `
   its curves are in the x-chart.
 - **y-chart batch:** `P = (p²·a, 1 + p)`, `a = ±1`, with `c00, c01` solved. That gives `F̄_y(Ā) = 0` and a vertical
   tangent; H4 then needs `F̄_x(Ā) ≠ 0`. All 32 of its curves are in the y-chart, each with the x-fibre ramified at `Ā`.
+  **What these rows test (corrected per review E1).** They do **not** exercise the y-chart's proof steps (§2.13's
+  `V`-division and change of uniformizer). Those steps live inside the proof by contradiction and operate on a `φ`
+  with `N·X = div φ`, and no such `φ` exists on these rows (`P − A` is non-torsion). The rows test Lemma L's
+  congruence and `v(Λ) = μ` computed in `s = y − y_A`, the y-chart integrality of `ω_h = −h·dy/F_x`, and the
+  y-chart Taylor matrix. After §1.2 item 5 they are evidence for the fallback's checker computations only.
 
 *Predictions checked on every row*, each made independently of `Λ`:
 - check (i), `D̄ = d·Ā` (Weierstrass degree `= k`);
@@ -495,6 +589,19 @@ that the curve passes through `A = (0, 1)` and through a second rational point `
   - Harness fixes found while building it: `wpoly` dropped multiplicities; the number of series terms is now scaled
     with `d`; the `p`-adic mode is used for the series.
 
+**What the positive rows can and cannot show (the lead, 2026-12-08, on the review).** Theorem PK′ is classically
+true (the review's sanity anchor: the kernel of reduction is torsion-free for `p` odd and `e = 1`). So the 273 + 271
+rows with `v(Λ) = μ` can fail only through a harness bug or a mis-stated hypothesis. **They cannot distinguish a
+correct proof from a flawed one.** What they test is the library's LL and T6, the integrality of the `ω_h` on the
+disc, check (i)'s and the Taylor matrix's computations, and Riemann–Roch's "rank `d` iff `ℓ(dĀ) = 1`" (§2.12 (a)).
+They also show that the hypotheses are not vacuous: H9 holds on many genuine rows. Steps 1–6 live under the
+contradiction hypothesis, so they can be checked directly only on principal divisors. That is what the principal
+controls below do.
+
+**Which primes.** The bound `p ≥ n + 2` of §2.13's coordinate change (review E2) is not used by any row. For the record,
+no §2.9 row at `n = 5` used `p = n + 1`, since 6 is not prime. The spike (`n = 4`) had rows at `p = 5 = n + 1`, none
+of which used a coordinate change.
+
 *Controls* (`n5neg.gp`, `NEG FAILS = 0`):
 - **N1** (principal `X = div(1 + p·h)`, `h ∈ L(7A)`, `k = 7 > g`), at `p = 3, 5, 7, 11`: `v(Λ) ≥ 19` (zero to
   precision 20), and the rank is 6 of 7, so H9 rejects.
@@ -506,7 +613,48 @@ that the curve passes through `A = (0, 1)` and through a second rational point `
   y-fibre-mate, as with N7 at `n = 4`. So two norms are needed (Lemma 8). The honest in-disc control on the same
   curve is accepted.
 
+**Principal controls: steps 1, 2, 4, 5 and 6 checked directly** (review, "suggested additions" 1–3; `n5ctl.gp`,
+run 2026-12-08 with `scripts/heavy_run.sh --light`; x-chart, as milestone 4). For `p ∈ {3, 5, 7, 11, 13}` there are
+two kinds of curve with `A = (0, 1)`:
+- a **plain** curve, `F(0, y) = (y − 1)·(random quartic)`;
+- a **ramified** curve, `F(0, y) = (y − 1)·((y − 2)² + p·u)·(y² + a·y + b)`, with `y² + a·y + b` irreducible mod `p`.
+  It satisfies H6 over ℚ, and mod `p` it has a ramified tube `(e, f) = (2, 1)` at `ȳ = 2` and a tube with `f = 2`.
+
+Principal `φ = 1 + p·h` with `h ∈ L(mA)` (through `g = x^m·h ∈ R`, the line through `A` being `x = 0`), at `m = 7`
+and `m = 11` (both `> g`). The flex curve CFLEX5 was used at `m = 6 = g` (`ℓ(6A) = 2` over ℚ), for `p ≥ 5`. `ψ := x^m·φ`.
+
+| check | step | result |
+|---|---|---|
+| `ℓ(mA)` in the space of degree `≤ m` equals Riemann–Roch's `m − g + 1 + (g − rank M_m)`, with `K`'s sections the `ω_h` | 1 (Lemma 2) and §2.12 (a) | 24 of 24 |
+| (1): `cdeg(ψ) ≤ m` | 1 | 24 of 24 |
+| `wdeg N_j(ψ) = m·r_j` per tube, `N_j` through the Hensel factors `R̄_j` and resultants | 2 | 74 of 74 tube rows |
+| Lemma 6's core: `wdeg N_j(a) = f_j·v_{Q̄_j}(a)`, `v` by an independent local expansion at `Q̄_j` over `𝔽_{p^{f_j}}`; `a = g` and 7 assorted `a ∈ R` | 2 (Lemmas 6, 6′) | 74 + 105 of 74 + 105 (48 of the 105 with `v > 0`) |
+| (4): `c` a unit, `ψ/c ≡ x^m` coefficientwise | 4 | 24 of 24 |
+| (5)–(6): `ψ′ ∈ ℤ_p⟦s⟧`, `ψ′ ≡ s^m` | 5 | 24 of 24 |
+| holomorphic `h` (`deg ≤ 2`), `k = 1..3`: `deg β ≤ km − 2` and the branch residue is 0 | 6 | 432 of 432 |
+| cubic `h` (`x³, x²y, y³`), `k = 1..3`: the branch residue equals Euler's `[x^{km−1}]β` (Lemmas 3 + 4 on nonzero values) | 6 | 216 of 216 equal; 206 of them nonzero |
+| step 4's forgeries: `x^m(1 + xy)` ((3) holds, (1) fails) and `x^m + x^{m−1}y` ((1) holds, (3) fails); (4) must fail on both | 4 | 10 of 10 (2 per prime) |
+
+Fibre types over `x̄_A` in the tube rows: (1,1) 38, (1,2) 16, (1,3) 6, (1,4) 2, (2,1) 12. That covers the review's
+"ramified tube `j ≠ 0`" and "`f_j > 1`" (its additions 1–2).
+
+*What these controls can and cannot show.* For a principal `φ` whose `E` reduces to `Ā`, `φ̄` is a constant: that is
+what steps 3–4 prove. So on honest inputs the mod-`p` statements of steps 2, 4 and 5 hold almost trivially
+(`ψ̄ = x̄^m`). The informative checks are:
+- Lemma 6's core on non-principal `a`, whose zeros spread over the tubes;
+- step 6's agreement of the two residue routes on nonzero values (the cubics);
+- the forgeries, which show that (1) and (3) are each needed for (4);
+- Riemann–Roch's dimension count.
+
+The analytic part of Lemma 6′ (zeros of `N_j(a)` in `𝔪` ↔ points of `T_j`) is checked only through
+`wdeg = Σ ord`.
+
+*Corrections in this run.* The first run required every cubic residue to be nonzero. For `h = x³`, `k = 1`,
+`m = 11`, both routes gave 0 on every curve (they agreed). The check now requires equality on every row, plus at
+least one nonzero cubic residue per `(curve, m)` (non-vacuity). The first run's outputs are kept in `ctl_run1/`.
+
 **Not checked numerically:**
+- the y-chart's proof steps (§2.13; review E1): no principal control was run in the y-chart, since it is not built;
 - `n ≥ 6`;
 - `A` at infinity, or of degree `> 1` (outside H5 anyway);
 - `p = 2` (outside H3);
@@ -522,86 +670,163 @@ that the curve passes through `A = (0, 1)` and through a second rational point `
 | `d > g` | H9 impossible: the theorem is vacuous, not false |
 | `E = d·A` | excluded by H8. It is principal-compatible (`N·X = 0`), so H8 is needed. |
 | `Ā` a flex or hyperflex | H9 fails at `d = g` (spike N2, N3): vacuous |
-| a point of `E` over `x_A`, other than `A` | allowed: step 2's count is unchanged; step 5's `V`-division covers it in the y-chart |
+| a point of `E` over `x_A`, other than `A` | allowed: step 2's count is unchanged. In the x-chart such a point lies in another tube, so H7 excludes it. (In §2.13's y-chart it can lie in `A`'s disc, which is what the `V`-division is for.) Not exercised numerically (review). |
 | `E` with points of degree `> 1` | allowed: `W` is the product over the ℚ̄-points; H7 reads all of them |
 | `F_y(A) = 0` over ℚ (vertical tangent at `A`) | excluded by H6 |
-| `F̄_y(Ā) = 0` but `F_y(A) ≠ 0` | the y-chart: steps 5 and 6 as above |
+| `F̄_y(Ā) = 0` but `F_y(A) ≠ 0` | excluded by H10 (milestone 4). §2.13's y-chart or coordinate change is the documented fallback |
 | `ψ̄` has a factor `p` everywhere | removed by step 1's scaling |
 | `c` | a `p`-unit by step 4 (`c̄ ≠ 0`) |
 | `F_n` not squarefree mod `p` (tangent to the line at infinity mod `p`) | not needed. Step 1's degree bound is over ℚ (H2) and only survives reduction. **H4 alone does not imply `F̄_n` squarefree, and the proof does not need it.** The scoping report listed it among the good-reduction conditions; for soundness it can go (§2.10 question 4). |
 
-### 2.10 Questions for the reviewer
+### 2.10 Questions for the reviewer (answered by the review of 2026-12-08)
 
-1. **Step 2's specialization and counting.** In particular, the formula "zeros minus poles of `N_j(a)` equals
-   `Σ_{T_j} ord_P(a)`" at ramified points of `x` inside a tube (`e_P > 1` over ℂ_p). Is it stated and used
-   correctly?
-2. **Lemma 6.** Is `Ā_j` the completion at `Q̄_j` when `e_j > 1`, and is `v_t(N_j a) = f_j v(a)` right there?
-3. **Step 5's division by `V^{Nd}` in the y-chart.** Is the order inequality at the zeros of `V` complete?
-4. **Is H4 (projective smoothness of `F̄`) more than the proof uses?** Used:
-   - irreducibility of `C̄` (`R̄` a domain);
-   - smoothness at the points of `x̄_A`'s fibre (Lemma 6);
-   - smoothness at `Ā` (A's parameter);
-   - smoothness of `C` over ℚ (Lemma 1, via H4).
-
-   Smoothness at infinity mod `p` appears unused, beyond the irreducibility it gives.
-5. **Step 6 without global holomorphy of `ω_h`.** Is the argument complete as stated?
-6. **TA and LL's interfaces.** The reviewer should confirm against ADR 0038 step 4 that step 5's conclusion is
-   exactly their hypothesis, with `D = s^{Nd}`.
+The review (`notes/reviews/2026-12-adr62-s2-review.md`, branch `adr62-review`, `093288a1`) answered each question:
+1. **Step 2's specialization and counting.** The formula is right, including at ramified points. The bridge from
+   `N_j` to the local norms was missing (G1); it is now Lemma 6′.
+2. **Lemma 6 when `e_j > 1`.** Yes, with the Nakayama and locality lines now added (M5).
+3. **Step 5's division by `V^{Nd}`.** Complete, but it must be phrased with multiplicities, and a one-step route
+   exists (M2). It is moot for milestone 4 (H10), and §2.13 adopts the one-step route.
+4. **Is H4 more than the proof uses?** Its projective part is used, through the irreducibility of `C̄`, and
+   completeness needs all of it (M6; §2.1's remark).
+5. **Step 6 without global holomorphy.** Complete as stated.
+6. **TA and LL's interfaces.** Step 5's conclusion is exactly `Disc.Hyp.spec` with `Z = W^N`, `D = s^{Nd}`, `B = B′`,
+   and step 6's condition is exactly `tiny_abel`'s `hres` for one disc.
 
 ### 2.11 New Lean pieces this argument needs (for the estimate; no Lean in P0)
 
-- **Lemma 1:** normality of `ℚ[x, y]/(F)` for smooth affine `F` (P1's open Mathlib question).
+Milestone 4 is restricted to the x-chart (H10; §1.2 item 5), so this list is for the x-chart.
+- **Lemma 1:** normality of `k[x, y]/(F)` for smooth affine `F` (P1's open Mathlib question).
 - **Lemma 2:** the degree at infinity.
 - **Lemma 3:** Euler's trace formula.
 - **Lemma 4:** formal branches over an unramified point, and the trace as a sum of conjugates.
 - **Lemma 5:** Hensel factorization over `ℤ_p⟦t⟧`.
-- **Lemma 6:** completion of `R̄` at `x − x̄_A`, the CRT, and the norm–valuation formula in a complete DVR.
+- **Lemma 6:** completion of `R̄` at `x − x̄_A`, the CRT (with Nakayama), and the norm–valuation formula in a
+  complete DVR.
+- **Lemma 6′ (new, review G1): the tube norm at a moving centre.** Re-centring `ℤ_p⟦t⟧` at `t₀ ∈ 𝔪`, the CRT for the
+  re-centred factorization, the identification with `Π Ô_{C,P}`, and the norm–valuation formula there. The review
+  estimates it as **the largest new piece of the proof**. It is ADR 0038's P3-type bridge, which was that ADR's
+  least certain row.
 - **Lemma 7:** Weierstrass preparation over `ℤ_p` (check the library).
-- **Lemma 8:** two coordinate norms (small).
-- **y-chart only:** residue invariance under change of uniformizer, and step 5's division.
+- **Lemma 8:** two coordinate norms (small), with `κ`'s `p`-unit condition.
+- **The K-form (§2.1a):** the setting over `k` with a degree-one prime. It is mostly bookkeeping, following
+  milestone 3's `DegOnePrime`.
+- **§2.12's completeness lemmas** (for milestone 4's completeness statements, not for PK′'s soundness):
+  - (a) the `ω̄_h` basis of `H⁰(C̄, Ω¹)` and "rank `d` iff `ℓ(dĀ) = 1`";
+  - (b) the affineness of the constructed `E`;
+  - (c) the cofiniteness of the prime conditions.
+- **Not needed (x-chart only):** step 5's `V`-division, the extension of `res_change` to power-series numerators,
+  the `X(s)` parametrization of the disc, "`V̄ ≠ 0`", and the checker's y-chart Taylor computation (Newton in `x`,
+  `ω_h/ds = −h/F_x`). These are §2.13's, for the fallback.
 
-**Open question for the reviewer: restricting the checker to the x-chart** (the lead, 2026-12-08: to be decided
-after the review).
+### 2.12 What completeness consumes (review G3)
 
-The option is to accept a certificate only when `F̄_y(Ā) ≠ 0`, so that A's parameter is always `s = x − x_A`.
+This section is not needed for PK′'s soundness; it is the link milestone 4's completeness needs. It follows the way
+milestone 3 uses Theorem K′ in `torsion_iff_red_bK3`, in outline:
+1. Take `X` in the kernel of reduction.
+2. Riemann–Roch gives `E ≥ 0` of degree `d ≤ g` over `k` with `X + d·A ~ E`.
+3. `Ē ~ dĀ` and `ℓ(dĀ) = 1` force `Ē = dĀ`, which is check (i).
+4. Check (ii) holds because `Ā` is not a Weierstrass point mod `p`.
 
-*What it removes.* The two y-chart-only Lean pieces:
-1. **Step 5's division by `V^{Nd}`** (§2.5). In the y-chart, `x − x_A = s·V(s)`, and `V` can vanish in the disc,
-   at the other points of `T_0` with `x = x_A`. The argument divides `ψ` by `V^{Nd}` in `ℤ_p⟦s⟧`. That needs:
-   - the order inequality at each zero of `V`;
-   - Weierstrass preparation of `V` (Lemma 7 with `b = 0`);
-   - the remainder argument for `V_0^{Nd}`.
+For class P this needs three facts. Each is stated here and assigned to the stage that drafts milestone 4's
+completeness statements (after P2's checker). The review's estimate is followed.
 
-   In the x-chart `V = 1`, and the step is the identity.
-2. **Residue invariance under a change of uniformizer** (§2.6). TA reads the residue in `s`, but Lemma 4 computes
-   it in `x − x_A`. In the y-chart these differ, so step 6 needs `res` to be independent of the uniformizer. In the
-   x-chart they are the same parameter.
+**(a) The `ω̄_h` basis, and H9 ⇔ `ℓ(dĀ) = 1`.** For smooth plane `C̄` of degree `n` over `𝔽_p`, the
+`ω̄_h = h·dx/F̄_y` (`deg h ≤ n − 3`) are a basis of `H⁰(C̄, Ω¹)`. This is adjunction, and it holds in characteristic
+`p` for a smooth plane curve. So the Taylor matrix's rank is `d` iff the holomorphic differentials vanishing to
+order `≥ d` at `Ā` form a space of dimension `g − d`. By Riemann–Roch, that is iff `ℓ(dĀ) = 1`. So **H9 holds at `d`
+iff `ℓ(dĀ) = 1`, and H9 for every `d ≤ g` iff `Ā` is not a Weierstrass point of `C̄`** (`det M_g ≢ 0 mod p`, which
+replaces milestone 3's `hL : ∀ d ≤ g`). This is where H4's projective smoothness is genuinely needed. Numerical
+support: the degree-5 rows (rank `d` exactly where `ℓ(dĀ) = 1`; the H9-fails rows are `Ā` Weierstrass mod `p`), and
+the principal controls' Riemann–Roch count, 24 of 24 (§2.9).
 
-With these goes the y-chart's form of `ω_h`'s integrality in §2.7 (`ω_h = −h·dy/F_x`, with `1/F_x` a unit on the
-branch). That is a one-line identity, not a separate piece.
+**(b) The constructed `E` is affine.** A point of `E` reducing to the affine point `Ā` is affine. `(0:1:0) ∉ C̃`, and
+a point `(1:β:0)` at infinity has `β` integral (`F_n` is monic in `y`), so it reduces to a point at infinity. So
+H7's "affine" is automatic for the `E` that step 2 of the outline constructs.
 
-*What it costs in generality.* Nothing in which curves or classes the integrator can certify, as far as we can
-see. It does restrict which `(A, p)` pairs a certificate may use:
-- **Which primes are lost.** By H6, `F_y(A) ≠ 0` over ℚ. So `F̄_y(Ā) = 0` only for the finitely many `p` that
-  divide the numerator of `F_y(A)`.
-  - For those `p`, the producer must choose another prime, or another base point.
-  - Or it applies a linear change `x ↦ x + λy`. This needs `F_n(λ, 1)` to be a `p`-unit, after which dividing by
-    it restores H1, and `λ·F̄_x(Ā) + F̄_y(Ā) ≠ 0`, which holds for every `λ ≢ 0` because `F̄_x(Ā) ≠ 0` (H4). H6
-    must also hold again in the new coordinates.
-  - For `p > n`, some `λ ∈ {1, …, p − 1}` always works. For `p ≤ n`, every `λ` may fail.
-  - The change of coordinates is itself a (small) checked step: principality transported along the linear
-    isomorphism of the coordinate rings.
-- **How often.** In the spike (`n = 4`), 24 of the 123 passing cases were in the y-chart. Heuristically,
-  `F̄_y(Ā) = 0` happens with probability about `1/p` for a random curve, and the spike's primes were small
-  (`p ≤ 11`). The degree-5 check (§2.9) cannot give a natural count, because each of its batches forces its
-  chart by construction. It does exercise the y-chart's two pieces (§2.5's `V`-division and §2.6's change of
-  uniformizer) end to end: 320 y-chart rows, with 0 FAILS.
-- **When it matters.** It matters only if the producer has to use a particular `p`, for example the only small
-  good prime at which `P̄ − Ā` has small order. Then it would need the change of coordinates, or fall back to
-  `unknown`.
+**(c) The prime search terminates.** Given H6 and `A` non-Weierstrass over `k`, the conditions on `(A, p)` are
+cofinite: H4, H5, `p ∤ num(det M_g)`, and H10's `p ∤ num(F_y(A))`. So the search for a good prime terminates. Where
+no `k`-point satisfies H6 and is non-Weierstrass, completeness needs base points from an extension, as ADR 0038
+§Completeness already says for superelliptic curves. That is the completeness boundary, in ADR 0038's form.
 
-*Questions for the reviewer:*
-- Is the y-chart argument (§2.5's division by `V^{Nd}`, §2.6's change of uniformizer) complete as written?
-- Is anything else in §2.3–§2.7 chart-dependent that this list misses?
-- Is the change of coordinates `x ↦ x + λy` a sound substitute for the y-chart, given H1, H2 and H6 in the new
-  coordinates?
+### 2.13 Appendix: the y-chart and the coordinate change (documented fallback; **not implemented**)
+
+The lead decided (2026-12-08, §1.2 item 5) that milestone 4 is restricted to the x-chart (H10). The y-chart argument
+below is kept, corrected per the review (E1, E2, M1–M3, M7). It is to be built only if a measured corpus reach
+(checklist item 9: through the Lean entry points) shows primes forced into the y-chart. Then it is added as an
+amendment.
+
+**The y-chart argument** (`F̄_y(Ā) = 0`, so `F̄_x(Ā) ≠ 0` by H4; `s = y − y_A`):
+- **The branch.** `y = y_A + s`, `x = X(s) ∈ ℤ_p⟦s⟧` (Hensel in `x`), and the tube `T_0` is the disc `{|s| < 1}`.
+  Write `x − x_A = s·V(s)`. `V̄ ≠ 0`, since `x̄` is not constant on `C̄`. `V(0) ≠ 0` in ℚ, because
+  `ord_A(x − x_A) = 1` by H6, although `V(0) ≡ 0 (mod p)`.
+- **Step 5 by one Weierstrass factorization (review M2; replaces the division by `V^{Nd}`).** On the disc,
+  `ord_P(ψ) = N·E(P) + Nd·ord_P(x − x_A)` holds **with equality** at every `P`, including `A`, since
+  `ψ = (x − x_A)^{Nd}·φ`. So one application of Lemma 7 to `ψ/c` gives `ψ/c = u₁·W^N·V_0^{Nd}`, with `V_0` the
+  distinguished part of `V`. Then `ψ′ := ψ/(c·V^{Nd}) = u₁·(V_0/V)^{Nd}·W^N ∈ ℤ_p⟦s⟧`, and from (4) on the branch,
+  `ψ′ ≡ s^{Nd} (mod p)` (`𝔽_p⟦s⟧` is a domain and `V̄ ≠ 0`). The zeros of `V` in the disc are exactly the points
+  `P ≠ A` of `T_0` with `x(P) = x_A`, each simple (H6). `W(s) = u_y(y_A + s)`.
+- **Step 6's change of uniformizer (review M3).** TA reads the residue in `s`, and Lemma 4 computes it in
+  `x − x_A = s·V`. The library's `Risch.JacK.res_change` (`Risch/JacK/ResChange.lean`, ADR 0027) proves residue
+  invariance under `t = s·U` with `U(0) ≠ 0`, over any field of characteristic 0, for a polynomial numerator. Here
+  `U = V`, and H6 enters through `V(0) ≠ 0` in ℚ; the residue is taken over ℚ, so `V(0) ≡ 0 (mod p)` does not
+  matter. The only new piece is the extension to a power-series numerator, by truncating at degree `m − 1`.
+- **Integrality.** `ω_h = −h·dy/F_x`, and `1/F_x(X(s), y_A + s) ∈ ℤ_p⟦s⟧ˣ`.
+- **The y-chart-only pieces (review M7).** The `V`-handling and the `res_change` extension above, plus:
+  - the parametrization of the disc by `X(s)`;
+  - the checker's y-chart Taylor computation (Newton's iteration for `X(s)`, and `ω_h/ds = −h/F_x`), which is
+    checker code, so trust base with its own soundness lemma;
+  - "`V̄ ≠ 0`".
+
+  Step 2 at `j = 0` with `e_0 ≥ 2` also occurs only here, but it saves no Lean, since ramified tubes `j ≠ 0` occur
+  in both charts.
+- **Evidence.** None executes these steps (review E1). A y-chart principal control would be needed first:
+  `φ = 1 + p·h` with `A` in the y-chart, checking `ψ′ ∈ ℤ_p⟦s⟧`, (6), and `res_s = res_{x − x_A}`.
+
+**The coordinate change instead of the y-chart (corrected per E2).** Write `x = x′ + λ·y` (this direction: the new
+top coefficient is `F_n(λ, 1)` and `F′_y = λ·F_x + F_y`). It needs:
+- `λ ∈ ℤ_(p)`;
+- `F̄_n(λ, 1) ≠ 0`, so that dividing by `F_n(λ, 1)` restores H1;
+- `λ·F̄_x(Ā) + F̄_y(Ā) ≠ 0`, which holds for every `λ ≢ 0 (mod p)` when `F̄_y(Ā) = 0`, since `F̄_x(Ā) ≠ 0` (H4);
+- H6 in the new coordinates.
+
+`F̄_n(λ, 1)` has degree `≤ n` in `λ` and value 1 at `λ = 0`, so it has at most `n` nonzero roots. **A good
+`λ mod p` is guaranteed only for `p ≥ n + 2`** (review E2). The claim "`p > n`" was false at `p = n + 1`:
+`F_n = yⁿ − xⁿ` with `n = p − 1` gives `F̄_n(λ, 1) = 1 − λ^{p−1} = 0` for every `λ ∈ 𝔽_p^×`. The unit and chart
+conditions depend only on `λ mod p`, while H6 fails for only finitely many `λ ∈ ℚ` (the tangent directions through
+`A`). So `λ = λ₀ + p·m` works for all but finitely many `m`, and `λ` need not be restricted to `{1, …, p − 1}`.
+
+The change preserves the other hypotheses:
+- it fixes the line at infinity, so H2 is preserved;
+- H4, H7 and H8 are coordinate-free;
+- H9's rank is intrinsic: rank `d` iff the `ω̄` in the span vanishing to order `≥ d` at `Ā` form a space of
+  dimension `g − d`, and the span of the `ω_h` is invariant under a linear change with Jacobian 1;
+- principality transfers along the isomorphism of the coordinate rings, which is itself a small checked step.
+
+**How often, and when it matters.** In the spike (`n = 4`), 24 of the 123 passing cases were in the y-chart;
+heuristically `F̄_y(Ā) = 0` has probability about `1/p`. The degree-5 check gives no natural count (each batch
+forced its chart). It matters only if the producer must use a particular `p`; otherwise the producer picks another
+prime or base point. That choice is the producer's, and untrusted.
+
+### 2.14 The review of 2026-12-08 and how each finding is resolved
+
+Review: `notes/reviews/2026-12-adr62-s2-review.md` (branch `adr62-review`, `093288a1`). Its verdict: "correct in
+substance … No issue requires a change of route." Decisions by the lead (2026-12-08) are marked "lead".
+
+| finding | severity | resolution |
+|---|---|---|
+| G1: step 2's per-tube zero count asserted | gap | Lemma 6′ stated and proved (re-centring, coprime factorization, CRT with `Π Ô_{C,P}`, norm–valuation), with "Extension to `K`"; cited in step 2; added to §2.11 (lead) |
+| G2: PK′ over ℚ, milestone 3's consumer over `K` | gap | Setting over an algebraic field `k` with a degree-one prime `σ` (§2.1), and §2.1a lists what changes, matching `kprime5_ofR3` (lead) |
+| G3: H9 ↔ `ℓ(dĀ) = 1` not stated | gap (completeness) | §2.12 (a)–(c): the `ω̄_h` basis and H9 ⇔ `ℓ(dĀ) = 1` ⇔ non-Weierstrass, the affineness of `E`, cofinite prime conditions; the completeness boundary in ADR 0038's form (lead) |
+| E1: y-chart rows do not exercise the y-chart pieces | error | §2.11's claim removed; §2.9's y-chart batch row says what it tests; §2.13 records that no evidence executes the y-chart steps (lead) |
+| E2: "`p > n`" false at `p = n + 1` | error | `p ≥ n + 2` (§2.13), with the counterexample, the direction of the change, and `λ ∈ ℤ_(p)`. No §2.9 row at `n = 5` used `p = n + 1` (6 is not prime); the spike's `p = 5` rows at `n = 4` used no coordinate change (lead) |
+| U1: hypothesis table lacks necessity and failure columns | unclear | Columns added to §2.1's table, as the review assessed |
+| U2: `E`'s witness format, `κ`'s unit condition, H8 | unclear | Lemma 8's remarks: `F_n(1, −κ)` a `p`-unit; `u_x`, `u_y` computed from the witness (format deferred to P2 under that constraint); H8 decided by the exact norms |
+| M1: `div φ` when `A ∈ supp E` | minor | Step 1 writes `div φ = N·E − Nd·A`, with the case `E(A) = m > 0`; step 5 says "`ψ′`'s divisor on the disc is `N·E`" |
+| M2: `V`-division with multiplicities; one-step route | minor | Moot for milestone 4 (H10); §2.13 adopts the one-step Weierstrass factorization |
+| M3: change of uniformizer is `res_change` | minor | §2.13 cites `Risch.JacK.res_change`, with H6 entering through `V(0) ≠ 0` in ℚ; the only new piece is the power-series numerator (lead: reuse `res_change`) |
+| M4: `ω_h` regular at every affine point, not by H6 | minor | §2.6 reworded; H6's role in step 6 is Lemma 4 only |
+| M5: Lemma 6 skips Nakayama and locality | minor | Both lines added; the `e_j > 1` case spelled out |
+| M6: H4's projective part is used | minor | Remark in §2.1 with the review's example; P1's certificate must cover infinity; table column |
+| M7: chart-dependent pieces missing from §2.11 | minor | §2.13's list (`X(s)` parametrization, the checker's y-chart Taylor computation, `V̄ ≠ 0`, `e_0 ≥ 2`); §2.11's "not needed" list |
+| brief item 5: restrict to the x-chart | recommendation | Adopted (lead): H10; the y-chart and the coordinate change kept in §2.13, not implemented |
+| §2.9: the evidence does not test the new steps | assessment | Principal controls run (steps 1, 2, 4, 5, 6; fibre types reported; ramified and `f > 1` tubes forced; step 4's forgeries), recorded with the note that positive rows cannot distinguish a correct proof from a flawed one (lead) |
