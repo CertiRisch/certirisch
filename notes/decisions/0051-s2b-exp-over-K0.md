@@ -5774,3 +5774,36 @@ finder).
 > rischK₀E_total with dyn_total_FQ and dynOrc_sound; refused_meaning via
 > the interface's field and totality); checkpoint ~400, trigger 700. Then
 > the statement-check additions and S2b-P3's gate package.
+
+### S2b-P3 gate package (2026-12-07; for the lead's sign-off)
+
+**Proved** (`Risch/S2b/CompleteOn.lean`, 290 lines, under the ~400 checkpoint; axioms `propext`,
+`Classical.choice`, `Quot.sound`): C-S2 `integrateE_completeOn`, S2b is `CompleteOn S2bInR` over
+`towerBuilderFQ k` for every lawful representative.
+- `sound`: C-S7 `integrateE_sound` with `dyn_sound`.
+- `total` (`runE_total`): the symbol-free route's tower is regular (`repOfS_ok`); otherwise the
+  builder succeeds in class (`complete`), its certificate passes the check (`checked`), has no
+  witness generator (`buildFQ_noW`), and with a descent its K₀ tower is regular
+  (`repOfC_descent_regular`), without one its ledger is free (`buildFQ_ledgerFree`) so `freeE`
+  passes (`freeE_complete`) on a regular tower (`repOfC_ok_none`); on a regular tower `dyn` decides
+  (`rischDyn_decided`: `rischK₀E_total` with `dyn_total_FQ` and `dynOrc_sound`).
+- `refused_meaning`: a builder refusal is the builder's (`integrateE_builder`), so the interface's
+  `refused_meaning` applies; any other refusal of a valid in-scope input contradicts `total`.
+
+Moved verbatim from the draft: C-D5, C-D7, C-D8, C-D13 `relDyn` and C-D15″ `zrDyn` (signed placeholder
+bodies), and C-D3′ `runE` as amended (signed off 2026-12-07). The draft marks them moved.
+
+**Statement-check additions (trust base):** `SignedP3.lean` (C-S2's signed v3.4 text); the generator
+pins the six definitions from the repository (`rfl`; `#same_inductive` for `ExpCompleteOn`) and C-S2
+(`#same_type`, `#same_binders`); nine perturbations (`runE` with `ptNone`; `runE` ignoring `kummer`;
+`Decided` without `notElementary`; `RefuseE.Meaning` trivial; `ExpCompleteOn` without
+`refused_meaning`; `relDyn`, `zrDyn` with other bodies; C-S2 for any representative; C-S2 on `S2bIn`).
+`scripts/test_s2b_statements.py`: 2 positive, 146 negative controls, rc 0. Lemma-map row
+RISCH-0051-19.
+
+**Mutation run:** none new. P3's definitions are noncomputable (`runE` through `ptDyn`'s `Nat.find`
+stage) or placeholders, so no `#guard` evaluates them; their bodies are pinned and perturbed by the
+statement check. The run's executable path keeps its guards (`Test/S2bP.lean`, with `ptNone`).
+
+**Checks:** `lake build` rc 0; `check_imports.py` passed; preflight passed; `Test/` S2bStatements,
+S2bP, S2bNarrowGuards, S2bC1, S2bC2 rc 0.
