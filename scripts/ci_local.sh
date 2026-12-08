@@ -39,7 +39,7 @@
 #                  CPUWeight=10000, a hundred times the default 100 of every other user cgroup, so
 #                  when the CPUs are oversubscribed the container's time slices come first; light
 #                  jobs (scripts/heavy_run.sh --light) run in rischlight.slice at CPUWeight=idle
-#                  (lead, 2026-12-08, proposal). If the setting fails the container runs in podman's
+#                  (lead, 2026-12-08, signed off). If the setting fails the container runs in podman's
 #                  default cgroup. Either way, the record's "CPU priority" line says which.
 #   CI_LOCAL_LOAD_WAIT  set by scripts/ci_local/gate_merge.sh: its CPU-load wait before the gate
 #                  (scripts/ci_local/load_wait.sh), written to the record's "Load wait" line
@@ -86,6 +86,11 @@ MEM=${CI_LOCAL_MEM:-90g}
 CPUS=${CI_LOCAL_CPUS:-16}
 GSLICE=${CI_LOCAL_CGROUP_PARENT-rischgate.slice}
 cpuprio="not reached (the container did not start)"
+light_line="not reached (the container did not start)"
+# light jobs (scripts/heavy_run.sh --light; lead, 2026-12-08): not counted in "Busy"; their CPU time
+# during the container goes on the record's own "Light jobs" line. RISCH_LIGHT_SLICE_DIR: self-tests.
+LIGHTDIR=${RISCH_LIGHT_SLICE_DIR:-/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/rischlight.slice}
+light_usec() { if [ -r "$LIGHTDIR/cpu.stat" ]; then awk '$1 == "usage_usec" { print $2 }' "$LIGHTDIR/cpu.stat"; else echo 0; fi; }
 BASE=${CI_LOCAL_DIR:-$HOME/scratch/ci-local}
 WARM=${CI_LOCAL_WARM:-0}
 IMAGE=localhost/risch-ci-local:latest
@@ -313,6 +318,7 @@ elif systemctl --user set-property --runtime "$GSLICE" CPUWeight=10000 >>"$LOG" 
 else
   cpuprio="podman's default cgroup: setting $GSLICE's CPUWeight failed (see the log)"
 fi
+lu0=$(light_usec)
 (cd "$RUN" && timeout --kill-after=120 "$GATE_SECS" podman run --rm --name "$NAME" "${cgp[@]}" \
   --memory "$MEM" --memory-swap "$MEM" --cpus "$CPUS" \
   -e CI_LOCAL_ROUTECHECK_DECISION="$rc_decision" -e CI_LOCAL_ROUTECHECK_WHY="$rc_why" \
@@ -321,6 +327,11 @@ fi
   -e RISCH_STATEMENTS_SCOPE="$stmt_scope" -e RISCH_CHANGED_FILES=/out/changed_files.txt \
   "${mounts[@]}" -w /work "$IMAGE" python3 /run_steps.py /out) >>"$LOG" 2>&1
 rc=$?
+lu1=$(light_usec)
+light_line=$(awk -F'\t' -v a="${lu0:-0}" -v b="${lu1:-0}" 'NR > 1 && $9 != "" && $9 > m { m = $9 }
+  END { if (b < a) printf "unknown (rischlight.slice was recreated during the run)"
+        else printf "%.0f CPU-s during the container", (b - a) / 1e6
+        printf "; at most %.1f cores in a sample (host.tsv column light_cores)", m }' "$OUT/host.tsv")
 if [ "$rc" -eq 124 ] || [ $(( $(date +%s) - t0 )) -ge "$GATE_SECS" ]; then
   timedout=yes
   podman rm -f -t 10 "$NAME" >>"$LOG" 2>&1 || true
@@ -442,7 +453,7 @@ fi
 secs=$((t1 - t0))
 hms=$(printf '%dh%02dm%02ds' $((secs / 3600)) $((secs % 3600 / 60)) $((secs % 60)))
 
-# busy: at least 10% of samples with 2 or more cores in use outside the container
+# busy: at least 10% of samples with 2 or more cores in use outside the container (light jobs excluded)
 # (scripts/ci_local/busy_report.awk; its self-test is scripts/ci_local/test_busy_report.sh)
 busy=$(awk -F'\t' -v nproc="$(nproc)" -f "$HERE/ci_local/busy_report.awk" "$OUT/host.tsv")
 
@@ -461,6 +472,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$WARM" = 1 ] && echo "kept ($BASE/cache)" || echo "none (cold)"); out of memory: $oom"
     echo "- Busy: $busy"
     echo "- CPU priority: $cpuprio"
+    echo "- Light jobs (scripts/heavy_run.sh --light, rischlight.slice; not in Busy): $light_line"
     echo "- Load wait (gate_merge.sh, before the gate): ${CI_LOCAL_LOAD_WAIT:-none (not started by gate_merge.sh)}"
     echo "- Host clone's Lean packages: ${host_pkgs:-not reached}"
     echo "- routecheck: $([ "$rc_decision" = run ] && echo "runs" || echo "skipped (no relevant change)") ($rc_why)"

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Self-test of scripts/heavy_run.sh (lead, 2026-11-28): runs only when the gate lock is free, at
 # nice 19, never holding the lock; refuses (exit 75, nothing run) when the lock is held. With
-# --light (lead, 2026-12-08, proposal): runs even while the lock is held, in rischlight.slice
+# --light (lead, 2026-12-08, signed off): runs even while the lock is held, in rischlight.slice
 # (2 CPUs in all, CPUWeight=idle); heavy jobs run in rischbg.slice (CPUWeight=idle).
 # And of scripts/heavy_pause.sh (lead, 2026-12-07): between batches, returns at once when the lock
 # is free, waits while it is held without ever holding it, gives up after --max-wait (exit 75).
@@ -271,7 +271,7 @@ else
   echo "note pause unopenable-lock case not run as root (permissions do not apply)"
 fi
 
-# --- --light (lead, 2026-12-08, proposal): runs even while the lock is held, nice 19, in
+# --- --light (lead, 2026-12-08, signed off): runs even while the lock is held, nice 19, in
 # rischlight.slice (slice-wide CPUQuota=200%, CPUWeight=idle); capped.sh inside keeps to the slice ---
 CGB=/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup | sed 's#\(/user@[0-9]*\.service\)/.*#\1#')
 run --light echo hello

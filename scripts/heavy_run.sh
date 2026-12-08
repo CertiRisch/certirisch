@@ -23,7 +23,7 @@
 # gate that takes the lock after the check (the check is at start only, as the rule says).
 # Long runs check again between batches with scripts/heavy_pause.sh.
 #
-# --light (lead, 2026-12-08, proposal): a light job (at most 2 Lean processes: a single compile, a
+# --light (lead, 2026-12-08, signed off): a light job (at most 2 Lean processes: a single compile, a
 # short check) runs whether or not the lock is held, at nice 19, in a transient systemd scope in
 # rischlight.slice. Before starting it, the slice is set (runtime, idempotent) to CPUQuota=200%
 # and CPUWeight=idle. The quota is the slice's, so all light jobs together, from every session,
@@ -72,7 +72,7 @@ elif [ "$rc" -ne 0 ]; then
   echo "heavy_run: cannot test the gate lock $LOCK (flock exit $rc): not running" >&2
   exit 2
 fi
-# rischbg.slice at CPUWeight=idle (lead, 2026-12-08, proposal), as for light jobs but with no quota.
+# rischbg.slice at CPUWeight=idle (lead, 2026-12-08, signed off), as for light jobs but with no quota.
 SLICE=rischbg.slice
 if ! systemctl --user set-property --runtime "$SLICE" CPUWeight=idle; then
   echo "heavy_run: cannot set $SLICE's CPU weight: not running" >&2
