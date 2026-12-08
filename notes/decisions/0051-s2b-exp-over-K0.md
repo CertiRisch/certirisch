@@ -5886,3 +5886,29 @@ defined, cannot be. So C-S2 does not yet cover the executed run.
   run-checked condition (the run refuses `unchecked` when `rep?` fails), so the executed `repT` is
   covered whenever its checks pass at run time; about 100–200 lines and a statement change, but it
   is a conditional claim, not a proof that the executed run never fails those checks.
+
+**The lead's decision on the representative (2026-12-07), verbatim:**
+
+> Representative: route C now as an additional theorem (C-S2 unchanged):
+> completeness for any representative whenever the run's own rep? checks
+> pass, covering the executed repT conditionally; bring its statement for
+> sign-off with S2b-S. Route A (canonical reduced pairs with a checked
+> coprimality certificate, rep := Quotient.lift canon replacing repT) as
+> its own stage after S2b-S, scoped then (estimate 1,500–2,800). Record in
+> the ADR why a canonical form is unavoidable (computable functions out of
+> a quotient; implemented_by excluded). After the P2 gate, time and commit
+> the S2bC3b/S2bM splits through heavy_run.sh with negative controls, then
+> gate s2b-p3.
+
+**Why a canonical form is unavoidable (recorded per the decision).** `FQ k` is
+`Quotient (FQpair.setoid k)`. A computable function out of a quotient is defined by `Quotient.lift`
+of a function on representatives that is constant on classes, so a computable `rep : FQ k → FQpair k`
+with `FQ.mk (rep x) = x` sends every member of a class to the same pair: a canonical representative.
+The only way to read a stored representative without one is `Quot.unquot`, which is `unsafe`, and
+can enter a safe definition only through `@[implemented_by]`; `scripts/check_no_implemented_by.py`
+(signed 2026-11-21) excludes that attribute from `Risch/`, because the compiler would then run code
+other than the definition the theorems are about. A concrete carrier for `FQ k` avoiding the quotient
+needs the same canonical form.
+
+**Plan:** route C (an additional conditional-completeness theorem, C-S2 unchanged) with S2b-S, its
+statement for sign-off; route A as its own stage after S2b-S, scoped then (estimate 1,500–2,800).
