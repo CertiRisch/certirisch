@@ -5738,3 +5738,15 @@ rc=0
 `scripts/ci_local/preflight.sh` passed (including the T8 binder-scope scan and
 `check_lemma_map.py --text-only`); axioms of both lemmas `propext`, `Classical.choice`, `Quot.sound`.
 P2: 4,239 lines.
+
+**The lead's sign-off of S2b-P2's package (2026-12-07), verbatim:**
+
+> Signed off: S2b-P2's package (SignedP2.lean; gen_s2b_statements.py's
+> pins of buildFQ_noW and buildFQ_ledgerFree; the five perturbations, 137
+> negative controls; the regenerated S2bStatements; lemma-map row
+> RISCH-0051-18; xFreeExpArgHasExp's docstring edit; the P2-scoped
+> mutation spec, 6/6 caught). Re-targeting the v3.4 mutation spec to the
+> library is a required item for S2b-S. Before the gate, include the
+> Test/S2bE.lean split (two files each well under 300 s, both re-run with
+> their controls). Then gate s2b-p2 as S2b-P2 and start S2b-P3
+> (checkpoint ~400, trigger 700).
