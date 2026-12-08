@@ -1,0 +1,290 @@
+import Risch.S2b.FreeRun
+import Risch.S2b.IntegrateESound
+import Risch.S2b.E2.DynOrcSound
+import Risch.Roots.FQ.Roots
+
+/-!
+# ADR 0051 S2b-P3: the headline C-S2
+
+Moved verbatim from the v3.4 draft: C-D5 `ResultE.Decided`, C-D7 `RefuseE.Meaning`, C-D8
+`ExpCompleteOn`, C-D13 `relDyn` and C-D15″ `zrDyn` with their signed placeholder bodies (signed off
+2026-12-07: no relation candidates; `zrNone`), and C-D3′ `runE` as amended (signed off 2026-12-07).
+C-S2 `integrateE_completeOn`: S2b is complete on `S2bInR`.
+-/
+
+namespace Risch.S2b
+
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.Roots
+open Risch.Build (ExpLog)
+open scoped Differential
+
+variable {k : ℕ}
+
+/-- **C-D5 (v2). Decided.** -/
+def ResultE.Decided {rep : FQRep} {e₀ : ExprK (FQ k)} : ResultE rep e₀ → Prop
+  | .viaP _ _ _ r | .ranAbs _ _ _ _ _ _ r | .ranGen _ _ _ _ r | .ranAbsW _ _ _ _ _ _ r
+  | .ranGenW _ _ _ _ r =>
+    match r with
+    | .integral _ _ | .notElementary => True
+    | _ => False
+  | .ranRel _ _ _ _ _ _ parts =>
+    parts.all (fun pr => match pr.2 with | .integral .. => true | _ => false) = true ∨
+    parts.any (fun pr => match pr.2 with | .notElementary => true | _ => false) = true
+  | .refused _ => False
+
+/-- **C-D7.** -/
+def RefuseE.Meaning (S : ExprK (FQ k) → Prop) (e₀ : ExprK (FQ k)) : RefuseE → Prop
+  | .builder w => w.Meaning e₀
+  | _ => ¬ (ValidC e₀ ∧ S e₀)
+
+/-- **C-D8 (v3). ADR 0052's `CompleteOn` (A-D6) for exp towers over `FQ k`.** No
+`refused_of_invalid` field (decision 3, the lead). `sound` is on every input (`ExpSound`). -/
+structure ExpCompleteOn {rep : FQRep} (S : ExprK (FQ k) → Prop)
+    (run : (e₀ : ExprK (FQ k)) → ResultE rep e₀) : Prop where
+  sound : ExpSound run
+  total : ∀ e₀, ValidC e₀ → S e₀ → (run e₀).Decided
+  refused_meaning : ∀ e₀ why, run e₀ = .refused why → why.Meaning S e₀
+
+/-- **C-D13. The relation proposer of the headline** (untrusted, computable; body in the `notFree`
+ADR, the lead's split: the ledger's exponents' `ℚ`-relations by `spanQS`, the split by reduction
+modulo `σ_j^p − β`). In v3 it only has to be sound (any proposer is): the headline's scope has no
+non-free ledger. -/
+def relDyn : RelProp := fun _ _ _ => []
+
+/-- **C-D15″ (v3). The zero-log rebuild of the headline** (untrusted; body at S2b-W: the builder
+re-run with `σᵢ ↦ 0` for the zero log entries, its certificate re-checked by the run). -/
+def zrDyn : ZeroRebuild k := zrNone
+
+/-- **C-D3′ (v3; amended at S2b-P3, the lead 2026-12-07: `dyn` with the representative's root
+finder, as `dyn` takes one since S2b-E1b).** The headline's run. -/
+noncomputable abbrev runE (B : TowerBuilderFQ k) (rep : FQRep) (kummer : Bool := true) :
+    (e₀ : ExprK (FQ k)) → ResultE rep e₀ :=
+  integrateE (fun m => E1b.RunParamsE.dyn (rootFinderFQ (k := m) rep)) relDyn zrDyn ptDyn kummer B rep
+
+
+/-! ## C-S2: helpers -/
+
+section Help
+
+theorem checkTowerS_of_regularS {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+    {n : ℕ} {T : TowerK K n} (h : regularS T = true) : checkTowerS T = .regular := by
+  unfold regularS at h
+  split at h
+  · assumption
+  · cases h
+
+/-- The descent tower of a checked certificate is regular. -/
+theorem repOfC_descent_regular {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+    [Field K] [DecidableEq K] [CharZero K] [ConstSpan K] {ι : K₀ → K} {J : ℕ} {σ : List K}
+    {e : ExprK K} {c : RepCertC K₀ K} {o : RepOutC K₀ K} (h : repOfC ι J σ e c = .ok o)
+    {T₀ : TowerK K₀ o.n} {top₀ : LvlK K₀ o.n} (hd : o.descent = some (T₀, top₀)) :
+    checkTowerS T₀ = .regular := by
+  unfold repOfC at h
+  by_cases h1 : σ.length = J
+  swap; · simp [h1, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  by_cases h2 : ledgerOK J c.ledger = true
+  swap; · simp [h1, h2, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  by_cases h2' : exactOK c.ledger c.visit = true
+  swap; · simp [h1, h2, h2', throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  cases hw : walkC σ c.ledger e.subterms c.visit with
+  | error m => simp [h1, h2, h2', hw, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  | ok s =>
+    by_cases h3 : s.val.length = e.subterms.length
+    swap; · simp [h1, h2, h2', hw, h3, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+    cases hv : s.get (e.subterms.length - 1) with
+    | none => simp [h1, h2, h2', hw, h3, hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+    | some v =>
+      simp [h1, h2, h2', hw, h3, hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure,
+        Except.pure, StC.getE] at h
+      split at h
+      · split_ifs at h; cases h; simp at hd
+      · rename_i d hdc
+        split_ifs at h with hn h4 h5 h6 h7 h8 h9
+        cases h
+        simp only [Option.some.injEq, Prod.mk.injEq] at hd
+        obtain ⟨rfl, -⟩ := hd
+        exact checkTowerS_of_regularS (by simpa using h8)
+
+/-- The answer kinds `Decided` accepts. -/
+def decidedR {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ}
+    {T : TowerK K₀ n} {f : LvlK K₀ n} : RischResultK T f → Prop
+  | .integral _ _ | .notElementary => True
+  | _ => False
+
+/-- **On a regular tower the run decides** (`dyn` with a lawful representative's finder). -/
+theorem rischDyn_decided (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x) (m : ℕ)
+    {n : ℕ} (T : TowerK (FQ m) n) (f : LvlK (FQ m) n) (hT : checkTowerS T = .regular) :
+    decidedR (rischK₀E (E1b.RunParamsE.dyn (rootFinderFQ (k := m) rep)) checkTowerS T f) := by
+  have htot := E1b.RunParamsE.dyn_total_FQ (k := m) rep hrep
+    (fun orc hc => E1b.RunParamsE.dynOrc_sound _ orc hc)
+  have hne := rischK₀E_total _ checkTowerS htot (fun T hc => checkTowerS_regular T hc) T f
+  revert hne
+  unfold rischK₀E
+  beta_reduce
+  rw [hT]
+  dsimp only
+  split
+  · split
+    · intro _; trivial
+    · intro h; exact (h rfl).elim
+  · intro _; trivial
+  · intro h; exact (h rfl).elim
+
+end Help
+
+
+
+section Conv
+
+variable {rep : FQRep} {e₀ : ExprK (FQ k)}
+
+theorem decided_viaP {c : RepCertK} {o : RepOutK (FQ k)} {h : repOfS e₀ c = .ok o}
+    {r : RischResultK o.T o.top} (hr : decidedR r) : (ResultE.viaP (rep := rep) c o h r).Decided := by
+  cases r <;> simp_all [ResultE.Decided, decidedR]
+
+theorem decided_ranAbs {c : RepCertC (FQ k) (FQ (k + nEL e₀))} {o : RepOutC (FQ k) (FQ (k + nEL e₀))}
+    {h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o} {T₀ : TowerK (FQ k) o.n} {top₀ : LvlK (FQ k) o.n}
+    {hd : o.descent = some (T₀, top₀)} {r : RischResultK T₀ top₀} (hr : decidedR r) :
+    (ResultE.ranAbs c o h T₀ top₀ hd r).Decided := by
+  cases r <;> simp_all [ResultE.Decided, decidedR]
+
+theorem decided_ranGen {c : RepCertC (FQ k) (FQ (k + nEL e₀))} {o : RepOutC (FQ k) (FQ (k + nEL e₀))}
+    {h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o} {hd : o.descent = none}
+    {r : RischResultK o.T o.top} (hr : decidedR r) : (ResultE.ranGen c o h hd r).Decided := by
+  cases r <;> simp_all [ResultE.Decided, decidedR]
+
+end Conv
+
+/-! ## C-S2 -/
+
+open Risch.Analytic in
+/-- **The totality half of C-S2.** -/
+theorem runE_total (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x) (e₀ : ExprK (FQ k))
+    (hS : S2bInR e₀) : (runE (towerBuilderFQ k) rep true e₀).Decided := by
+  obtain ⟨⟨⟨κ, r, hκ, hdef, hch⟩, hsf⟩, hnl, hn1, hn2⟩ := hS
+  have fromB : (integrateE.fromBuilder (fun m => E1b.RunParamsE.dyn (rootFinderFQ (k := m) rep)) relDyn
+      zrDyn ptDyn true (towerBuilderFQ k) rep e₀).Decided := by
+    unfold integrateE.fromBuilder
+    obtain ⟨c, hc⟩ := (towerBuilderFQ k).complete rep e₀ κ r hκ hdef hch hsf
+    have hc' : buildFQ rep k e₀ = .ok c := hc
+    simp only [show (towerBuilderFQ k).build rep e₀ = .ok c from hc]
+    split
+    · rename_i m hm
+      obtain ⟨o, ho⟩ := (towerBuilderFQ k).checked rep e₀ c hc
+      rw [ho] at hm; cases hm
+    · rename_i o h
+      have hw := buildFQ_noW rep k e₀ κ r hdef hch hsf hnl hc'
+      unfold integrateE.runCert
+      simp only [hw, Bool.false_eq_true, if_false]
+      split
+      · rename_i T₀ top₀ hd
+        exact decided_ranAbs (rischDyn_decided rep hrep k T₀ _ (repOfC_descent_regular h hd))
+      · rename_i hd
+        obtain ⟨s, -, -, hreg, v, -, ho⟩ := repOfC_ok_none h hd
+        obtain ⟨hfree, hnz⟩ := buildFQ_ledgerFree rep hrep k e₀ κ r hdef hch hsf hnl hn1 hn2 hc'
+        have hledger : o.ledger = c.ledger := by rw [ho]
+        have hfe : freeE rep ptDyn k (nEL e₀) o.ledger = true := by
+          rw [hledger]
+          refine freeE_complete rep k (nEL e₀) c.ledger (fun b hb => ⟨hnz b hb, ?_⟩) hfree
+          simp [FQOps.rep?, hrep]
+        simp only [hfe, if_true, hw, Bool.false_eq_true, if_false]
+        have hT : checkTowerS o.T = .regular := by
+          subst ho; exact (checkTowerS_regular_iff _).mpr hreg
+        exact decided_ranGen (rischDyn_decided rep hrep (k + nEL e₀) o.T _ hT)
+  show (integrateE _ relDyn zrDyn ptDyn true (towerBuilderFQ k) rep e₀).Decided
+  unfold integrateE
+  split
+  · split
+    · rename_i c _ o h
+      obtain ⟨s, -, -, hreg, w, -, rfl⟩ := repOfS_ok h
+      exact decided_viaP (rischDyn_decided rep hrep k s.T _ ((checkTowerS_regular_iff _).mpr hreg))
+    · exact fromB
+  · exact fromB
+
+
+section Ref
+
+variable (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp) (zr : ZeroRebuild k) (pp : PtProp)
+  (kummer : Bool) (B : TowerBuilderFQ k) (rep : FQRep) (e₀ : ExprK (FQ k))
+
+theorem relRoute_ne_builder (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hd : o.descent = none) (w : RefuseC) :
+    integrateE.relRoute (P := P) (rel := rel) (pp := pp) (kummer := kummer) (rep := rep) (e₀ := e₀)
+      c o h hd ≠ .refused (.builder w) := by
+  unfold integrateE.relRoute
+  dsimp only
+  repeat' split
+  all_goals simp
+
+theorem runCert_ne_builder (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (on : o.descent = none → ResultE rep e₀) (w : RefuseC)
+    (hon : ∀ hd, on hd ≠ .refused (.builder w)) :
+    integrateE.runCert (P := P) (pp := pp) (rep := rep) (e₀ := e₀) c o h on ≠ .refused (.builder w) := by
+  unfold integrateE.runCert
+  dsimp only
+  repeat' split
+  all_goals first | (simp; done) | exact hon _
+
+/-- **A builder refusal of the run is the builder's.** -/
+theorem integrateE_builder (w : RefuseC) (h : integrateE P rel zr pp kummer B rep e₀ = .refused (.builder w)) :
+    B.build rep e₀ = .error w := by
+  have fromB : integrateE.fromBuilder P rel zr pp kummer B rep e₀ = .refused (.builder w) →
+      B.build rep e₀ = .error w := by
+    intro h
+    unfold integrateE.fromBuilder at h
+    dsimp only at h
+    split at h
+    · cases h; assumption
+    · split at h
+      · cases h
+      · rename_i c hc o ho
+        exact (runCert_ne_builder P pp rep e₀ c o ho _ w (fun hd => by
+          split
+          · split
+            · split_ifs
+              · exact runCert_ne_builder P pp rep e₀ _ _ _ _ w
+                  (fun hd' => relRoute_ne_builder P rel pp kummer rep e₀ _ _ _ hd' w)
+              · exact relRoute_ne_builder P rel pp kummer rep e₀ _ _ _ hd w
+            · exact relRoute_ne_builder P rel pp kummer rep e₀ _ _ _ hd w
+          · exact relRoute_ne_builder P rel pp kummer rep e₀ _ _ _ hd w) h).elim
+  unfold integrateE at h
+  split at h
+  · split at h
+    · cases h
+    · exact fromB h
+  · exact fromB h
+
+end Ref
+
+/-- **C-S2 (goal; v3; v3.3: R-3). The headline: S2b is `CompleteOn` the re-derived scope** `S2bInR`,
+over **ADR 0055's builder** `towerBuilderFQ k` (TB-S9), for every **lawful** representative (v3.3,
+re-review R-3: a representative that does not check certifies no log entry, so every in-scope
+input with a log is refused; a lawful one exists, `Quot.out`). v2 quantified over every
+builder meeting the interface; v3's proof obligation is a property of the instance, not of the
+interface (a builder that never re-bases gives non-free ledgers in scope), so the headline names
+it. Its proof obligation (v3.3): on `S2bInR` every certificate the instance gives has a descent or
+a certified-free ledger (`freeE`, v3.1), and no witness generator. **(v3.4) Offered for sign-off
+over the builder with ADR 0055 amendments F (merged: `expVecs`' fuel from the size) and S′ (form
+(a), on `adr55-amendSp`: amendment S's fuel-64 search, then `Nat.find` over the per-entry C-S9c), with
+C-S9c (`exists_decPt`, stated in ADR 0055's `Risch/TB/PointExists.lean`; S2b-P's proof) its named
+dependency.** Against S′ the fuel-64 gap's inputs `gE` and `gF` are answered without a proposer. Soundness
+is C-S7, for every builder. The `notFree` half (`ranRel` complete on `S2bIn`) is its own ADR, built last (the
+lead's split). -/
+theorem integrateE_completeOn (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x) :
+    ExpCompleteOn S2bInR (runE (towerBuilderFQ k) rep) := by
+  refine ⟨integrateE_sound _ (fun m => E1b.RunParamsE.dyn_sound _) _ _ _ _ _ _,
+    fun e₀ _ hS => runE_total rep hrep e₀ hS, fun e₀ why h => ?_⟩
+  cases why with
+  | builder w =>
+    exact (towerBuilderFQ k).refused_meaning rep e₀ w (integrateE_builder _ _ _ _ _ _ _ _ w h)
+  | _ =>
+    rintro ⟨-, hS⟩
+    have := runE_total rep hrep e₀ hS
+    rw [h] at this
+    exact this
+
+end Risch.S2b

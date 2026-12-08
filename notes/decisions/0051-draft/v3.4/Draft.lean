@@ -546,49 +546,15 @@ theorem expLog_eq_one {L : Type v} [Field L] [Differential L] (S : ExpLog L) {a 
 
 -- C-D4 (section `Meaning`: `LedgerInAψ`, `LedgerInA`, `InSpec`, `WitExt`, `ResultE.Holds`, `isIntegral`, `ResultE.Hyp`): moved verbatim to `Risch/S2b/Meaning.lean` (S2b-C1).
 
-/-- **C-D5 (v2). Decided.** -/
-def ResultE.Decided {rep : FQRep} {e₀ : ExprK (FQ k)} : ResultE rep e₀ → Prop
-  | .viaP _ _ _ r | .ranAbs _ _ _ _ _ _ r | .ranGen _ _ _ _ r | .ranAbsW _ _ _ _ _ _ r
-  | .ranGenW _ _ _ _ r =>
-    match r with
-    | .integral _ _ | .notElementary => True
-    | _ => False
-  | .ranRel _ _ _ _ _ _ parts =>
-    parts.all (fun pr => match pr.2 with | .integral .. => true | _ => false) = true ∨
-    parts.any (fun pr => match pr.2 with | .notElementary => true | _ => false) = true
-  | .refused _ => False
+-- C-D5 `ResultE.Decided`: moved verbatim to `Risch/S2b/CompleteOn.lean` (S2b-P3).
 
 -- C-D6 `S2bIn`: moved verbatim to `Risch/S2b/IntegrateE.lean` (S2b-C2).
 
-/-- **C-D7.** -/
-def RefuseE.Meaning (S : ExprK (FQ k) → Prop) (e₀ : ExprK (FQ k)) : RefuseE → Prop
-  | .builder w => w.Meaning e₀
-  | _ => ¬ (ValidC e₀ ∧ S e₀)
+-- C-D7 `RefuseE.Meaning`: moved verbatim to `Risch/S2b/CompleteOn.lean` (S2b-P3).
 
 -- C-D8a `ExpSound`: moved verbatim to `Risch/S2b/IntegrateE.lean` (S2b-C2).
 
-/-- **C-D8 (v3). ADR 0052's `CompleteOn` (A-D6) for exp towers over `FQ k`.** No
-`refused_of_invalid` field (decision 3, the lead). `sound` is on every input (`ExpSound`). -/
-structure ExpCompleteOn {rep : FQRep} (S : ExprK (FQ k) → Prop)
-    (run : (e₀ : ExprK (FQ k)) → ResultE rep e₀) : Prop where
-  sound : ExpSound run
-  total : ∀ e₀, ValidC e₀ → S e₀ → (run e₀).Decided
-  refused_meaning : ∀ e₀ why, run e₀ = .refused why → why.Meaning S e₀
-
-/-- **C-D13. The relation proposer of the headline** (untrusted, computable; body in the `notFree`
-ADR, the lead's split: the ledger's exponents' `ℚ`-relations by `spanQS`, the split by reduction
-modulo `σ_j^p − β`). In v3 it only has to be sound (any proposer is): the headline's scope has no
-non-free ledger. -/
-def relDyn : RelProp := sorry
-
-/-- **C-D15″ (v3). The zero-log rebuild of the headline** (untrusted; body at S2b-W: the builder
-re-run with `σᵢ ↦ 0` for the zero log entries, its certificate re-checked by the run). -/
-def zrDyn : ZeroRebuild k := sorry
-
-/-- **C-D3′ (v3).** The headline's run. -/
-noncomputable abbrev runE (B : TowerBuilderFQ k) (rep : FQRep) (kummer : Bool := true) :
-    (e₀ : ExprK (FQ k)) → ResultE rep e₀ :=
-  integrateE (fun m => RunParamsE.dyn (FQ m)) relDyn zrDyn ptDyn kummer B rep
+-- C-D8 `ExpCompleteOn`, C-D13 `relDyn` and C-D15″ `zrDyn` (signed placeholder bodies, 2026-12-07), C-D3′ `runE` (amended at S2b-P3, signed off 2026-12-07: `dyn` with the representative's root finder): moved to `Risch/S2b/CompleteOn.lean` (S2b-P3).
 
 /-! ## C-S1–C-S8 (v3) -/
 
@@ -603,23 +569,7 @@ noncomputable abbrev runE (B : TowerBuilderFQ k) (rep : FQRep) (kummer : Bool :=
 theorem exists_lawfulRep : ∃ rep : FQRep, ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x :=
   ⟨fun x => Quotient.out x, fun x => Quotient.out_eq x⟩
 
-/-- **C-S2 (goal; v3; v3.3: R-3). The headline: S2b is `CompleteOn` the re-derived scope** `S2bInR`,
-over **ADR 0055's builder** `towerBuilderFQ k` (TB-S9), for every **lawful** representative (v3.3,
-re-review R-3: a representative that does not check certifies no log entry, so every in-scope
-input with a log is refused; a lawful one exists, `Quot.out`). v2 quantified over every
-builder meeting the interface; v3's proof obligation is a property of the instance, not of the
-interface (a builder that never re-bases gives non-free ledgers in scope), so the headline names
-it. Its proof obligation (v3.3): on `S2bInR` every certificate the instance gives has a descent or
-a certified-free ledger (`freeE`, v3.1), and no witness generator. **(v3.4) Offered for sign-off
-over the builder with ADR 0055 amendments F (merged: `expVecs`' fuel from the size) and S′ (form
-(a), on `adr55-amendSp`: amendment S's fuel-64 search, then `Nat.find` over the per-entry C-S9c), with
-C-S9c (`exists_decPt`, stated in ADR 0055's `Risch/TB/PointExists.lean`; S2b-P's proof) its named
-dependency.** Against S′ the fuel-64 gap's inputs `gE` and `gF` are answered without a proposer. Soundness
-is C-S7, for every builder. The `notFree` half (`ranRel` complete on `S2bIn`) is its own ADR, built last (the
-lead's split). -/
-theorem integrateE_completeOn (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x) :
-    ExpCompleteOn S2bInR (runE (towerBuilderFQ k) rep) := by
-  sorry
+-- C-S2 `integrateE_completeOn`: moved verbatim to `Risch/S2b/CompleteOn.lean`, proved (S2b-P3).
 
 /-- **C-S8 (goal; v3, checklist item 10, re-review N-2; S2b-C, the lead 2026-12-03). Non-vacuity of
 the conditional answers:** for every `ranGen`/`ranGenW`/`ranRel` answer (since S2b-C `integral` ones
