@@ -974,6 +974,12 @@ import Risch.TanP.Model
 import Risch.TanP.Complete
 import Risch.FF.Poly
 import Risch.FF.Field
+import Risch.FF.CanonDefs
+import Risch.FF.CanonCheck
+import Risch.FF.CanonUnique
+import Risch.FF.CanonBezout
+import Risch.FF.CanonExists
+import Risch.FF.Canon
 import Risch.FF.Span
 import Risch.Analytic.Germ
 import Risch.Analytic.Real
@@ -1544,6 +1550,8 @@ import Risch.S2b.FreeQ
 import Risch.S2b.FreeE
 import Risch.S2b.FreeRun
 import Risch.S2b.CompleteOn
+import Risch.S2b.CanonRun
+import Risch.S2b.Final
 import Risch.S2b.Conservative
 import Risch.S2b.ExtendMap
 import Risch.S2b.RanRelInt

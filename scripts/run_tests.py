@@ -176,11 +176,15 @@ BUDGET = {
 }
 assert not set(TIMED) & set(BUDGET)
 
-# The default per-file resident-memory cap (MB), --rss-mb (lead, 2026-11-26: was 6144). In the gate's
-# container `import Risch` alone peaks at about 5.75 GB (4.6 GB solo on the host), and 79 files that
-# import Risch peaked within 5% of 6144 (scripts/check_memory_headroom.py over the 5 gates to
-# 15fbe371). At 7168, --jobs auto runs 12 jobs in a 90 GB container instead of 14 (about +220 s).
-DEFAULT_RSS_MB = 7168
+# The default per-file resident-memory cap (MB), --rss-mb, sized against the gate's container (lead,
+# 2026-12-07: 8 jobs within 90 GB; was 7168 since 2026-11-26, 6144 before). It is the largest cap at which
+# --jobs auto still runs 8 jobs in local CI's container (16 CPUs, 90 GiB = 92160 MB):
+# (92160 - auto_jobs' 4096 MB reserve) // 8 = 11008. scripts/test_run_tests.py checks both that it gives 8 jobs
+# there and that 1 MB more gives 7. Why: every file that imports all of Risch carries `import Risch`'s baseline,
+# 5.75-6.3 GB in the gate and growing (notes/known-debt.md §41), which had reached 88% of 7168 (gate of
+# 33902a7: 6311 MB). At 12 jobs the gate's parallel phase took 1765 s; at 8, by the same per-file times, about
+# 2600 s (an upper bound: 8 jobs contend less for the 16 CPUs).
+DEFAULT_RSS_MB = 11008
 
 # Per-file resident-memory caps (MB) overriding --rss-mb, in either phase (parallel-phase files since
 # 2026-11-26, lead: before, timed files only). --jobs auto still sizes the pool by --rss-mb, so a
@@ -200,20 +204,9 @@ RSS_MB = {
     "Test/Kernel/Adr49K1.lean": 12000,       # 9.0 GB measured (2026-11-21), with headroom
     "Test/Kernel/Adr50Roots.lean": 12000,    # 7.8 GB measured (2026-11-21), with headroom
     "Test/Kernel/Adr50LogAtan.lean": 12000,  # 8.4 GB measured (2026-11-21), with headroom
-    # parallel phase (lead, 2026-11-26): imports all of Risch and scans its environment; 5.0 GB alone,
-    # 5.8-6.1 GB in gates (over the 6144 MB default in the daily full run on ce4e8d8)
-    "Test/NoImplementedBy.lean": 8192,
-    # parallel phase (ADR 0060 S6a; PROPOSED for sign-off, lead 2026-12-06): every S6a file peaks at 5.76-5.77 GB
-    # in the parallel phase (run of 2026-12-06, 81 files), against the 6144 MB default. The peak is `import Risch`'s
-    # baseline, not the tests' work: the 3 s files peak as high as the 150 s ones. Limit = 1.5x the measured peak.
-    "Test/Adr60S6aFac.lean": 8704,
-    "Test/Adr60S6aGuard909.lean": 8704,
-    "Test/Adr60S6aGuard912.lean": 8704,
-    "Test/Adr60S6aGuardCtl910.lean": 8704,  # split from Adr60S6aGuardCtl.lean (§11ay)
-    "Test/Adr60S6aGuardCtl911.lean": 8704,
-    "Test/Adr60S6aPrec.lean": 8704,
-    "Test/Adr60S6aRun.lean": 8704,
-    "Test/Adr60S6aTests.lean": 8704,
+    # (2026-12-07: the parallel-phase overrides below the new default are removed: NoImplementedBy's 8192
+    # and the eight ADR 0060 S6a files' 8704 would now tighten their caps. scripts/test_run_tests.py checks
+    # that no override is below DEFAULT_RSS_MB.)
 }
 NO_LIMIT = 10 ** 9
 GITHUB_FACTOR = 4

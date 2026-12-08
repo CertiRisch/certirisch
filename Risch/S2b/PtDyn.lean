@@ -23,8 +23,9 @@ theorem exists_decPt_lawful (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.m
 
 /-- **C-D17d (v3.3: per entry). The headline's proposer**: for each entry, the first enumerated
 point that decides it against the entries before it (`Nat.find` over C-S9c, defined at every
-entry with C-S9c's hypotheses; nothing elsewhere). -/
-noncomputable def ptDyn : PtProp := fun rep _ bs =>
+entry with C-S9c's hypotheses; nothing elsewhere). Computable (S2b-S, 2026-12-08: the
+`noncomputable` marker removed, signed off on condition that the unmarked copy is `rfl`-equal). -/
+def ptDyn : PtProp := fun rep _ bs =>
   (List.range bs.length).filterMap fun i =>
     if h : ∀ b ∈ bs.take i ++ [bs.getD i 0], b ≠ 0 ∧ (FQOps.rep? rep b).isSome then
       some (ptEnum (Nat.find (exists_decPt rep (bs.take i) (bs.getD i 0) h)))

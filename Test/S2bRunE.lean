@@ -1,0 +1,93 @@
+import Risch.S2b.CompleteOn
+
+/-!
+# ADR 0051 S2b-S item (4): a runtime test of the headline's run `runE`
+
+The lead (2026-12-07, a required S2b-S item; 2026-12-08: "a runtime test of runE with repT on a few
+in-scope inputs"). C-S2 (`integrateE_completeOn`) is about `runE (towerBuilderFQ k) rep` itself;
+earlier tests ran `integrateE` with their own parameters. Here `runE` is evaluated, as defined
+(C-D3′: `dyn` with ADR 0059's root finder, `relDyn`, `zrDyn`, `ptDyn`, `kummer := true`), on inputs in
+C-S2's scope `S2bInR` (checked through its Boolean parts), with the compiled representative `repT`
+(`Quot.unquot`, outside `Risch/`; not proved lawful: C-S2 covers it only conditionally, see the
+ADR's representative records). Each answer is decided and is the mathematically right one.
+
+Controls: an out-of-scope input (known debt 27's C′, `Test/S2bP.lean`) is refused `notFree` by
+`runE` too, so the guards distinguish answers.
+-/
+
+namespace Risch.S2b.TestsRunE
+
+open Risch Risch.S2 Risch.Run Risch.FF Risch.PF Risch.TB Risch.M2I Risch.S2b
+
+instance {n : ℕ} : Inhabited (FQpair n) := ⟨FQpair.zero⟩
+unsafe def repTU {n : ℕ} (x : FQ n) : FQpair n := Quot.unquot x
+@[implemented_by repTU] opaque repTO {n : ℕ} (x : FQ n) : FQpair n
+def repT : FQRep := fun x => repTO x
+
+abbrev E := ExprK (FQ 0)
+def q (a : ℤ) (b : ℕ := 1) : E := .cst (((a : ℚ) / b : ℚ) : FQ 0)
+def X : E := .x
+def e0 : E := .exp (q 1)
+def ex : E → E := .exp
+def lg : E → E := .log
+
+/-- C-S2's scope `S2bInR`, through its Boolean parts (`S2bIn`'s `sfIn` and the three narrowings). -/
+def inScope (e : E) : Bool :=
+  sfIn e && !expArgHasLog e && !expArgHasXFreeExp e && !xFreeExpArgHasExp e
+
+/-- An inner answer's kind, over any field (the absorbed route's answer is over `F`, not `FQ 0`). -/
+def kind {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
+    {f : LvlK K₀ n} : RischResultK T f → String
+  | .integral .. => "integral" | .notElementary => "notElementary" | .unknown => "unknown"
+  | .invalidTower _ => "invalidTower"
+
+/-- The answer of `runE` itself: the route and the inner answer's kind. -/
+def runEKind (e : E) : String :=
+  match runE (towerBuilderFQ 0) repT true e with
+  | .viaP _ _ _ r => "viaP " ++ kind r
+  | .ranAbs _ _ _ _ _ _ r => "abs " ++ kind r
+  | .ranGen _ _ _ _ r => "gen " ++ kind r
+  | .ranAbsW .. => "absW" | .ranGenW .. => "genW" | .ranRel .. => "rel"
+  | .refused (.builder _) => "refused builder" | .refused (.unchecked _) => "refused unchecked"
+  | .refused .notFree => "refused notFree" | .refused .undecided => "refused undecided"
+
+/-! ## In scope: decided, and right -/
+
+-- `∫ e·eˣ = e·eˣ` (`e = exp 1`, an x-free exp beside an x-dependent one; C-S2's scope excludes an
+-- x-free exp inside an x-dependent exp's argument, e.g. `exp(x + e)`)
+def i1 : E := .mul e0 (ex X)
+#guard inScope i1
+#guard runEKind i1 == "gen integral"
+
+-- `∫ e^(x²)` is not elementary
+def i2 : E := ex (.mul X X)
+#guard inScope i2
+#guard runEKind i2 == "viaP notElementary"
+
+-- `∫ log(x·e²) = x·log(x·e²) − x`
+def i3 : E := lg (.mul (.mul X e0) e0)
+#guard inScope i3
+#guard runEKind i3 == "gen integral"
+
+-- `∫ eˣ/(eˣ + e) = log(eˣ + e)`
+def i4 : E := .mul (ex X) (.inv (.add (ex X) e0))
+#guard inScope i4
+#guard runEKind i4 == "gen integral"
+
+-- `∫ e·eˣ / x` is not elementary (`e · Ei(x)`)
+def i5 : E := .mul (.mul e0 (ex X)) (.inv X)
+#guard inScope i5
+#guard runEKind i5 == "gen notElementary"
+
+/-! ## Control: out of scope (known debt 27's C′), refused -/
+
+def ee : E := .mul e0 e0
+def eC : E := .mul (.mul (.mul (.mul (ex (.mul (q 2) e0)) (ex (.add X e0)))
+  (ex (.add (.add X e0) ee))) (ex (.mul ee (q 1 2)))) (ex e0)
+#guard !inScope eC
+#guard runEKind eC == "refused notFree"
+
+-- `exp(x + e)` (an x-free exp inside an x-dependent exp's argument) is outside `S2bInR`
+#guard !inScope (ex (.add X e0))
+
+end Risch.S2b.TestsRunE

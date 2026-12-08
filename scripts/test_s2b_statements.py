@@ -4,7 +4,13 @@
 draft's text) by `type_of%` `rfl` and `#same_binders`, the definitions by `rfl` (`pin_def` for `runXE`), and
 the inductives and structures by `#same_inductive`. This script shows the check has teeth (CLAUDE.md rules 9,
 9b): each perturbed copy below must **fail** to compile, and the unmodified copy (and a whitespace-only change)
-must pass. On the pattern of `scripts/test_adr58bb1_statements.py`. Copies are compiled from the repo root in a
+must pass. On the pattern of `scripts/test_adr58bb1_statements.py`.
+
+Since 2026-12-08 (the lead) each perturbed copy is the file's header (everything before its first section)
+with only the section(s) the perturbation changes; each such unit also compiles unperturbed (a positive
+control: the failure is the perturbation's, not a missing declaration), and the unchanged file compiles
+whole. A pattern outside a section (the header, between sections) is compiled in the whole file.
+`--whole-file` compiles every control whole, as before. Copies are compiled from the repo root in a
 fresh per-run directory ~/scratch/test_s2b_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept
 when it fails.
 """
@@ -613,6 +619,33 @@ PERTURB = [
      '    | .exp a => !xFreeE a && a.subterms.any fun t => match t with',
      '    | .exp a => a.subterms.any fun t => match t with',
      'a different body (rfl fails)'),
+    # stage S2b-S (2026-12-08): the draft's last proved statements, moved to Risch/S2b/Final.lean
+    ('C-S6 without the membership hypothesis',
+     '(S : ExpLog L) {a : L} (ha : a ∈ S.A)\n    (h1 : S.E a = 1) : a = 0 :=',
+     '(S : ExpLog L) {a : L}\n    (h1 : S.E a = 1) : a = 0 :=',
+     'a stronger statement'),
+    ('exists_lawfulRep negated',
+     'theorem exists_lawfulRep : ∃ rep : FQRep, ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x :=',
+     'theorem exists_lawfulRep : ∃ rep : FQRep, ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) ≠ x :=',
+     'a different (false) statement'),
+    ('isK₀LogForm_logDeriv without x ≠ 0',
+     '(c₀ : K₀) (x : k\') (hx : x ≠ 0) :',
+     '(c₀ : K₀) (x : k\') :',
+     'a stronger statement'),
+    ('isK₀LogForm_deriv of any element',
+     "theorem isK₀LogForm_deriv (ι : K₀ →+* k') (c : k') : IsK₀LogForm ι c′ :=",
+     "theorem isK₀LogForm_deriv (ι : K₀ →+* k') (c : k') : IsK₀LogForm ι c :=",
+     'a different (false) statement'),
+    # stage S2b-S (the lead, 2026-12-08): the computability pin of `ptDyn` and `runE` (their
+    # `noncomputable` markers removed): a noncomputable value in the pin's place is rejected
+    ('ptDyn_exec over a noncomputable proposer',
+     'def ptDyn_exec : PtProp := Risch.S2b.ptDyn\n',
+     'def ptDyn_exec : PtProp := Classical.choice ⟨Risch.S2b.ptDyn⟩\n',
+     'a computable def using a noncomputable value (the pin would miss a re-added marker)'),
+    ('runE_exec over a noncomputable run',
+     '  Risch.S2b.runE B rep kummer\nend Exec',
+     '  Classical.choice ⟨Risch.S2b.runE B rep kummer⟩\nend Exec',
+     'a computable def using a noncomputable value (the pin would miss a re-added marker)'),
     ("ptDyn proposing a point where C-S9c's hypotheses fail",
      '      some (ptEnum (Nat.find (exists_decPt rep (bs.take i) (bs.getD i 0) h)))\n    else none\nexample : @S2bStatements.ptDyn_C',
      '      some (ptEnum (Nat.find (exists_decPt rep (bs.take i) (bs.getD i 0) h)))\n    else some (ptEnum 0)\nexample : @S2bStatements.ptDyn_C',
@@ -635,6 +668,57 @@ HONEST = [("unchanged", None, None),
           ("whitespace only", "theorem rischK₀E_total (P", "theorem  rischK₀E_total (P")]
 
 
+def split_sections(src):
+    """(header, sections): `header` is the text before the first top-level `section NAME` line;
+    `sections` lists (name, start, end) character offsets, `end` past the matching `end NAME` line.
+    The generator emits every pinned statement in its own section (no section reads another's
+    declarations: the per-section positive controls below check this)."""
+    lines = src.split("\n")
+    offs, o = [], 0
+    for line in lines:
+        offs.append(o)
+        o += len(line) + 1
+    secs, i = [], 0
+    while i < len(lines):
+        if lines[i].startswith("section ") and len(lines[i].split()) == 2:
+            name = lines[i].split()[1]
+            j = next((j for j in range(i + 1, len(lines)) if lines[j] == f"end {name}"), None)
+            if j is None:
+                raise ValueError(f"section {name} has no `end {name}`")
+            secs.append((name, offs[i], offs[j] + len(lines[j])))
+            i = j + 1
+        else:
+            i += 1
+    if not secs:
+        raise ValueError("no sections")
+    return src[:secs[0][1]], secs
+
+
+def unit_for(src, secs, olds):
+    """The sections holding every pattern, in file order, or None if a pattern is not inside one
+    section (in the header, between sections, or across two): that control compiles the whole file."""
+    hit = set()
+    for o in olds:
+        a = src.index(o)
+        b = a + len(o)
+        k = next((k for k, (_, s, e) in enumerate(secs) if s <= a and b <= e), None)
+        if k is None:
+            return None
+        hit.add(k)
+    return sorted(hit)
+
+
+def section_text(header, src, secs, ks, olds=(), news=()):
+    """The header, the sections `ks` (with `olds` replaced by `news`), and the namespace's end."""
+    parts = []
+    for k in ks:
+        t = src[secs[k][1]:secs[k][2]]
+        for o, n in zip(olds, news):
+            t = t.replace(o, n)
+        parts.append(t)
+    return header + "\n\n".join(parts) + "\n\nend S2bStatements\n"
+
+
 def compile_copy(work, i, name, text):
     # the index keeps two controls whose names differ only in punctuation apart (compiles run at once)
     d = work / (f"{i:03d}_" + "".join(c if c.isalnum() else "_" for c in name))
@@ -648,22 +732,34 @@ def compile_copy(work, i, name, text):
 def main():
     # (2026-12-03) compiles at once, as test_adr39_statements.py: sequential, the 102 controls took
     # 896 s in a gate and timed out (900 s) in the next two
+    # (2026-12-08, the lead) each perturbation compiles the header and only the section(s) it changes
+    # (the whole file took 11.5 s, the header and one section 2.3 s): 152 whole-file compiles took
+    # 1,053-1,213 s at two jobs. A per-section positive control (the same header and sections,
+    # unperturbed) shows each such unit compiles on its own, so a perturbation's failure is its own;
+    # the whole file still compiles once unchanged. `--whole-file` is the previous mode.
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=2, help="compiles at once (default 2)")
-    jobs = ap.parse_args().jobs
+    ap.add_argument("--whole-file", action="store_true",
+                    help="compile every control as a whole copy of the file (the mode before 2026-12-08)")
+    ap.add_argument("--src", type=Path, default=SRC, help="the statements file (default: %(default)s)")
+    ap.add_argument("--keep", action="store_true", help="keep the copies and their outputs")
+    args = ap.parse_args()
+    jobs = args.jobs
     if jobs < 1:
         ap.error("--jobs must be at least 1")
     SCRATCH.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="test_s2b_statements-", dir=SCRATCH))
-    src = SRC.read_text(encoding="utf-8")
+    src = args.src.read_text(encoding="utf-8")
+    header, secs = split_sections(src)
     # every control as (kind, name, text, why); a pattern that does not occur once is a failure
     # found before any compile
-    fails, todo = [], []
+    fails, todo, units = [], [], {}
     for name, old, new in HONEST:
         if old is not None and src.count(old) != 1:
             fails.append((len(todo), f"{name}: pattern occurs {src.count(old)} times"))
             continue
         todo.append(("honest", name, src if old is None else src.replace(old, new), None))
+    whole = 0
     for name, old, new, why in PERTURB:
         olds, news = (old, new) if isinstance(old, list) else ([old], [new])
         bad = [o for o in olds if src.count(o) != 1]
@@ -671,26 +767,44 @@ def main():
             fails.append((len(todo), f"{name}: a pattern does not occur exactly once (the file changed?): "
                                       f"{bad[0][:60]!r}"))
             continue
-        text = src
-        for o, n in zip(olds, news):
-            text = text.replace(o, n)
+        ks = None if args.whole_file else unit_for(src, secs, olds)
+        if ks is None:
+            whole += 1
+            text = src
+            for o, n in zip(olds, news):
+                text = text.replace(o, n)
+        else:
+            text = section_text(header, src, secs, ks, olds, news)
+            units.setdefault(tuple(ks), name)
         todo.append(("perturb", name, text, why))
+    # the per-section positive controls: each unit a perturbation compiles, unperturbed
+    for ks, first in units.items():
+        todo.append(("honest", "unit " + "+".join(secs[k][0] for k in ks) + f" (for {first!r})",
+                     section_text(header, src, secs, list(ks)), None))
     with ThreadPoolExecutor(max_workers=jobs) as ex:
         results = list(ex.map(lambda ic: compile_copy(work, ic[0], ic[1][1], ic[1][2]), enumerate(todo)))
     for i, ((kind, name, _, why), (rc, out)) in enumerate(zip(todo, results)):
+        if args.keep:
+            (work / f"{i:03d}.out").write_text(f"{kind}\t{name}\nrc={rc}\n{out}", encoding="utf-8")
         if kind == "honest" and (rc != 0 or "error" in out):
             fails.append((i, f"{name}: expected to compile, got rc={rc}: {out[:300]}"))
         elif kind == "perturb" and rc == 0 and "error" not in out:
             fails.append((i, f"{name}: perturbed copy compiled ({why})"))
     fails = [f for _, f in sorted(fails, key=lambda x: x[0])]
+    mode = ("whole file" if args.whole_file else
+            f"{len(PERTURB) - whole} perturbations per section, {whole} whole file; "
+            f"{len(units)} section positive controls")
     if fails:
         print("S2bStatements negative control FAILED:")
         print("\n".join("  " + f for f in fails))
         print(f"copies kept in {work}")
         return 1
-    shutil.rmtree(work, ignore_errors=True)
+    if args.keep:
+        print(f"copies kept in {work}")
+    else:
+        shutil.rmtree(work, ignore_errors=True)
     print(f"S2bStatements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
-          f"negative controls; {len(todo)} compiles, {jobs} at a time)")
+          f"negative controls; {mode}; {len(todo)} compiles, {jobs} at a time)")
     return 0
 
 

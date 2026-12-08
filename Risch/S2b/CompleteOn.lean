@@ -56,8 +56,9 @@ re-run with `σᵢ ↦ 0` for the zero log entries, its certificate re-checked b
 def zrDyn : ZeroRebuild k := zrNone
 
 /-- **C-D3′ (v3; amended at S2b-P3, the lead 2026-12-07: `dyn` with the representative's root
-finder, as `dyn` takes one since S2b-E1b).** The headline's run. -/
-noncomputable abbrev runE (B : TowerBuilderFQ k) (rep : FQRep) (kummer : Bool := true) :
+finder, as `dyn` takes one since S2b-E1b).** The headline's run. Computable (S2b-S, 2026-12-08: the
+`noncomputable` marker removed, signed off on condition that the unmarked copy is `rfl`-equal). -/
+abbrev runE (B : TowerBuilderFQ k) (rep : FQRep) (kummer : Bool := true) :
     (e₀ : ExprK (FQ k)) → ResultE rep e₀ :=
   integrateE (fun m => E1b.RunParamsE.dyn (rootFinderFQ (k := m) rep)) relDyn zrDyn ptDyn kummer B rep
 
