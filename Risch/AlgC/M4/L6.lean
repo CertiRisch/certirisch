@@ -1,5 +1,6 @@
 import Risch.AlgC.M4.ParAt
 import Risch.AlgC.M4.Recentre
+import Risch.AlgC.M4.TubeNorm
 
 /-! # ADR 0062: Lemma 6′, S1–S6 (statements signed off provisionally, 2026-12-08; proofs in progress). Definitions: `L6Defs.lean`; S7–S8: `ParAt.lean`. -/
 
@@ -68,6 +69,16 @@ theorem tubeNorm_ne_zero (F : Biv p) (hFm : F.Monic) (xA : ℤ_[p])
     (hprod : shiftT xA F = ∏ i, R i) (j : ι) (a : Biv p)
     (ha : ¬ F.map (mapRingHom jz) ∣ a.map (mapRingHom jz)) :
     tubeNorm (R j) xA a ≠ 0 := by
-  sorry
+  intro h0
+  refine ha (not_dvd_contra F a hFm xA hirr fun hcop => ?_)
+  have hdvd : R j ∣ shiftT xA F := hprod ▸ Finset.dvd_prod_of_mem _ (Finset.mem_univ j)
+  have hcopj : IsCoprime ((R j).map toLaurent) ((shiftT xA a).map toLaurent) :=
+    hcop.of_isCoprime_of_dvd_left (Polynomial.map_dvd _ hdvd)
+  have hres : resultant ((R j).map toLaurent) ((shiftT xA a).map toLaurent) = 0 := by
+    rw [natDegree_map_eq_of_injective toLaurent_injective, natDegree_map_eq_of_injective toLaurent_injective,
+      resultant_map_map]
+    unfold tubeNorm at h0
+    rw [h0, map_zero]
+  exact (resultant_eq_zero_iff.1 hres).2 hcopj
 
 end Risch.AlgC.M4
