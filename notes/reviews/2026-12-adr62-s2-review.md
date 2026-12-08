@@ -450,3 +450,20 @@ later amendment.
 the checker's computations, not the new proof steps.
 
 ---
+
+## Resolutions (added by the ADR's author, 2026-12-08)
+
+The report above is unchanged: the block between the two `---` separators, without the blank line before the
+closing one, has sha256 `08eb9705c7085925c3c400a00fb67ed5434e226135ed4eff17cb454b09db2eee`, the same as
+`~/scratch/review-adr62-s2/REPORT.md` (checked with `sha256sum` on 2026-12-08).
+
+How each finding is resolved, with the lead's decisions of 2026-12-08: ADR 0062 §2.14 (one row per finding), in
+`b60981f5` on `adr62-m4`. In short:
+- milestone 4 is x-chart only (H10), and the y-chart and the coordinate change are a documented, unbuilt fallback
+  (§2.13);
+- G1 is Lemma 6′, G2 is §2.1a, and G3 is §2.12;
+- E1 and E2 are corrected;
+- U1, U2 and M1–M7 are addressed;
+- the principal-divisor controls are run and recorded in §2.9.
+
+The revisions await the reviewer's check.
