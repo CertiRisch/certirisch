@@ -5912,3 +5912,39 @@ needs the same canonical form.
 
 **Plan:** route C (an additional conditional-completeness theorem, C-S2 unchanged) with S2b-S, its
 statement for sign-off; route A as its own stage after S2b-S, scoped then (estimate 1,500–2,800).
+
+### S2b-P2's gate, and the `Test/S2bC3b.lean` and `Test/S2bM.lean` splits (2026-12-08)
+
+**S2b-P2's gate:** passed. Merge `7b44d125` (tree `6a2d886`), record commit `f23d0d6c`
+(`notes/ci-runs/7b44d125f7301c11e7476ef1a81c0c6ea73775d3.md`): wall time 1h04m16s, `Busy: no`;
+`test_s2b_statements.py` 2 positive and 137 negative controls.
+
+**The splits (the lead, 2026-12-07: 296 s and 277 s on a busy gate).** Neither file changed beyond
+the split. Each part keeps the original's definitions it needs, its own namespace, and a split note.
+- `Test/S2bC3b.lean` (23 guards) became `Test/S2bC3b1.lean` (12) and `Test/S2bC3b2.lean` (11).
+- `Test/S2bM.lean` (33 guards) became `Test/S2bM1.lean` (exp paths and the tower check, 16) and
+  `Test/S2bM2.lean` (the log and mixed towers, H-1 and conservativity, 17).
+- The one negative control that uses `TE2` (`#guard !(go TE2 te == "integral")`) moved to
+  `S2bM1`, where `TE2` is defined. The first draft of the split left it in `S2bM2`, which
+  then failed with "unknown identifier": caught by the timing run below.
+- The guard counts add up (12 + 11 = 23, 16 + 17 = 33), and the originals are removed.
+- References in `notes/known-debt.md` (known debt on the C-3b guard) and `Test/S2bR.lean`'s
+  docstring now name the parts.
+
+**Timing:** each file was started through `scripts/heavy_run.sh` (gate lock free at start),
+memory-capped at 12 GB, as `lake env lean -DautoImplicit=false`. Up to 5 of this session's lean
+processes ran at once.
+- `S2bC3b1`: 78 s. `S2bC3b2`: 55 s. `S2bM1`: 23 s. `S2bM2`: 106 s.
+- All are exit 0, with no output, and all are well under the 300 s default limit.
+- Two of the first four starts were refused with exit 75: four `heavy_run.sh` checks started at
+  the same instant, and each `flock -n … true` briefly holds the lock. The re-runs' starts were
+  staggered by 3 s.
+
+**Negative controls (rule 9):** for each part, a copy with its last `#guard` negated
+(`#guard !(…)`), checked the same way. Each exits 1 at exactly the flipped line:
+- `S2bC3b1`: line 108.
+- `S2bC3b2`: line 104.
+- `S2bM1`: line 90.
+- `S2bM2`: line 102.
+
+The copies are in `~/scratch/s2bp/split/neg/`.

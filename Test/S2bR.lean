@@ -6,7 +6,7 @@ import Risch.S2b.RelFree
 # ADR 0051 S2b-R: sanity and degenerate rows (pre-sign-off checklist items 2 and 3)
 
 (a) `FQ.freeSub` is neither vacuous nor trivial (theorems). (b) `freeOfVar`/`towerFreeOfVar` on
-concrete inputs (`#guard`s, compiled representative `repT` as in `Test/S2bM.lean`). (c) C-S4's
+concrete inputs (`#guard`s, compiled representative `repT` as in `Test/S2bM1.lean`). (c) C-S4's
 check: empty ledger, all `nᵢ = 0`, an honest relation and perturbed copies. (d) C-S5's `hirr`:
 `β = 0`, `β = 1` violate it; `β = 2` over `ℚ`, `p = 2` satisfies it (non-vacuity).
 -/
