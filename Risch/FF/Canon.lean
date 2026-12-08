@@ -17,8 +17,8 @@ with `FQ.mk (repCanon x) = x` (A2-S7), without `implemented_by`.
   pseudo-remainder sequence for the certificate). Nothing about it is proved or needed.
 * A2-D6: the enumerations `decSP`, `decCert`, `cand` (the fallback's candidates).
 * A2-D7: `canonWith fast`: `fast`'s answer if `okCanon` accepts it, else the first accepted
-  candidate (`findFrom`, a tail-recursive
-  search). By A2-S6 the result does not depend on `fast`.
+  candidate (`Nat.find`, compiled as a
+  tail-recursive loop: `findFirst`). By A2-S6 the result does not depend on `fast`.
 * A2-D8: `canon := canonWith canonFast`, `repCanon`.
 -/
 
@@ -34,10 +34,10 @@ open SP MvPolynomial
 unit).
 * `unit i`: `L[i]` is `1` or `-1`.
 * `ints`: every element is an integer constant, and their integer gcd is `1`.
-* `lvl v s sub`: the combination `r = Σ sᵢ·Lᵢ` is nonzero and free of `x_v`, every `Lᵢ` uses
-  variables `≤ v`, and `sub` certifies the list `coeffsV v L` (each `Lᵢ` of level `v` replaced by
-  its coefficients in `x_v`). A common divisor divides `r`, so is free of `x_v`, so divides every
-  coefficient. -/
+* `lvl v s sub`: the combination `r = Σ sᵢ·Lᵢ` is nonzero and free of `x_v`, and `sub` certifies
+  the list `coeffsV v L` (each `Lᵢ` of level `v` replaced by its coefficients in `x_v`, the others
+  kept whole). A common divisor divides `r`, so is free of `x_v`, so divides every coefficient.
+  (No bound on the `Lᵢ`'s levels: an element of another level is kept whole; the lead, Q4.) -/
 inductive CopCert where
   | unit (i : ℕ)
   | ints
@@ -77,7 +77,6 @@ def check (b : ℕ) : CopCert → List SP → Bool
   | lvl v s sub, L =>
     s.length == L.length &&
       s.all (fun y => wfB y && bdB b y) &&
-      L.all (fun x => decide (x.lvl ≤ (v : ℤ))) &&
       (let r := comb s L; !r.isZero && decide (r.lvl < (v : ℤ))) &&
       check b sub (coeffsV v L)
 
@@ -284,24 +283,39 @@ def cand (i : ℕ) : SP × SP × CopCert :=
   let r := Nat.unpair q.2
   (decSP q.1, decSP r.1, decCert r.2)
 
-/-- The first `i ≥ j` with `P i`, as a tail-recursive loop (constant stack; `Nat.find`'s
-`Nat.findX` recursed 871,356 frames deep in the interpreter and aborted the process on a long
-search, mutation M22, 2026-12-08). Its value is `Nat.find h` when `j = 0`; nothing needs that. -/
-def findFrom (P : ℕ → Bool) (h : ∃ i, P i = true) (j : ℕ) (hj : ∀ i < j, P i = false) :
-    {i // P i = true} :=
-  if hp : P j = true then ⟨j, hp⟩
-  else findFrom P h (j + 1) (fun i hi => by
+/-- **A2-D7's search:** the least `i` with `P i`. The definition is `Nat.find`; the proofs use
+`Nat.find`'s lemmas. Its compiled code is `findFirstImpl` (`@[csimp]`, `findFirst_eq_impl`). -/
+def findFirst {P : ℕ → Prop} [DecidablePred P] (h : ∃ i, P i) : ℕ := Nat.find h
+
+/-- The first `i ≥ j` with `P i`, as a tail-recursive loop (constant stack), with its minimality.
+Why not `Nat.find`'s own code: `Nat.findX` recursed 871,356 frames deep in the interpreter on an
+endless search and aborted the process (mutation M22, 2026-12-08). -/
+def findFrom {P : ℕ → Prop} [DecidablePred P] (h : ∃ i, P i) (j : ℕ) (hj : ∀ i < j, ¬ P i) :
+    {i // P i ∧ ∀ i' < i, ¬ P i'} :=
+  if hp : P j then ⟨j, hp, hj⟩
+  else findFrom h (j + 1) (fun i hi => by
     rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | rfl
     · exact hj i hi
-    · simpa using hp)
+    · exact hp)
 termination_by Nat.find h - j
 decreasing_by
   have : j < Nat.find h := by
     by_contra hc
     rcases Nat.lt_or_eq_of_le (Nat.le_of_not_lt hc) with hl | he
-    · have := hj _ hl; rw [Nat.find_spec h] at this; exact absurd this (by simp)
+    · exact hj _ hl (Nat.find_spec h)
     · exact hp (he ▸ Nat.find_spec h)
   omega
+
+/-- `findFirst`'s compiled implementation. -/
+def findFirstImpl {P : ℕ → Prop} [DecidablePred P] (h : ∃ i, P i) : ℕ :=
+  (findFrom h 0 (fun _ hi => absurd hi (Nat.not_lt_zero _))).1
+
+/-- The loop computes `Nat.find`: so the compiler may run `findFirstImpl` for `findFirst`. -/
+@[csimp] theorem findFirst_eq_impl : @findFirst = @findFirstImpl := by
+  funext P _ h
+  show Nat.find h = (findFrom h 0 _).1
+  have r := (findFrom h 0 (fun _ hi => absurd hi (Nat.not_lt_zero _))).2
+  exact (Nat.find_eq_iff h).2 ⟨r.1, r.2⟩
 
 /-- **A2-S3a (unproved).** Every candidate is enumerated. -/
 theorem cand_surjective : Function.Surjective cand := by
@@ -338,11 +352,12 @@ theorem okCanon_unique {k : ℕ} {x : FQpair k} {n d n' d' : SP} {cert cert' : C
 
 /-! ## A2-D7–D8: `canonWith`, `canon`, `repCanon` -/
 
-/-- The fallback search: the first accepted candidate (`findFrom` from `0`). -/
+/-- The fallback search: the first accepted candidate (`Nat.find`, through `findFirst`). -/
 def fallback {k : ℕ} (x : FQpair k) : FQpair k :=
-  have r := findFrom (fun i => okCanon x (cand i).1 (cand i).2.1 (cand i).2.2) (exists_okCanon x) 0
-    (fun _ h => absurd h (Nat.not_lt_zero _))
-  ofOk x _ _ _ r.2
+  have h : okCanon x (cand (findFirst (exists_okCanon x))).1
+      (cand (findFirst (exists_okCanon x))).2.1 (cand (findFirst (exists_okCanon x))).2.2 = true :=
+    Nat.find_spec (exists_okCanon x)
+  ofOk x _ _ _ h
 
 /-- **A2-D7.** `fast`'s answer if `okCanon` accepts it, else the fallback search. -/
 def canonWith {k : ℕ} (fast : FQpair k → Option (SP × SP × CopCert)) (x : FQpair k) : FQpair k :=
@@ -399,8 +414,9 @@ theorem ofOk_eq {k : ℕ} {x y : FQpair k} {n d n' d' : SP} {c c' : CopCert}
 
 theorem fallback_spec {k : ℕ} (x : FQpair k) :
     ∃ n d c, ∃ h : okCanon x n d c = true, fallback x = ofOk x n d c h :=
-  ⟨_, _, _, (findFrom (fun i => okCanon x (cand i).1 (cand i).2.1 (cand i).2.2) (exists_okCanon x) 0
-    (fun _ h => absurd h (Nat.not_lt_zero _))).2, rfl⟩
+  ⟨_, _, _, (Nat.find_spec (exists_okCanon x) : okCanon x (cand (findFirst (exists_okCanon x))).1
+      (cand (findFirst (exists_okCanon x))).2.1 (cand (findFirst (exists_okCanon x))).2.2 = true),
+    rfl⟩
 
 /-- `canonWith`'s answer is an accepted pair. -/
 theorem canonWith_spec {k : ℕ} (f : FQpair k → Option (SP × SP × CopCert)) (x : FQpair k) :

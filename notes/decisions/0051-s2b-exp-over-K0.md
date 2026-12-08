@@ -6924,3 +6924,84 @@ Consequences:
     that rate, not the fallback, decides liveness.
 - **Q6. The draft's text (A2-D1–D8, S1–S8, the helpers above): signed off?** Then come S2, S1,
   S4 and S3, with the checkpoint at ~2,500 lines.
+
+### The lead's decisions on the draft (2026-12-08) and the changes they made
+
+The lead (2026-12-08): "A2: Q4 agreed, drop lvl ≤ v. Q5 agreed, keep the enumeration; if benchmark
+(b) shows fast-path failures on realistic values, fix the producer before merging. Record in the ADR
+that the fallback only reaches constants in practice, so liveness for non-constant values rests on
+the fast path while soundness does not (S6). Q6: signed off on one condition. The proofs must be
+about Nat.find, not a partial loop: keep Nat.find in the definition and attach the loop as its
+compiled implementation with a proved equality (@[csimp], or implemented_by plus the lemma). If
+that is already the case, say so and proceed with S2, S1, S4, S3, checkpoint at ~2,500 lines."
+
+**Q6's condition was not already met.** The draft's `fallback` called the loop `findFrom` directly.
+It now reads:
+
+```lean
+def findFirst {P : ℕ → Prop} [DecidablePred P] (h : ∃ i, P i) : ℕ := Nat.find h
+def findFirstImpl … := (findFrom h 0 _).1   -- the tail-recursive loop, returning minimality too
+@[csimp] theorem findFirst_eq_impl : @findFirst = @findFirstImpl   -- proved by Nat.find_eq_iff
+def fallback (x) := ofOk x (cand (findFirst (exists_okCanon x))).… (Nat.find_spec (exists_okCanon x))
+```
+
+- **The proofs use `Nat.find`:** `fallback_spec` is `Nat.find_spec`, and `findFirst` unfolds to
+  `Nat.find`.
+- **`@[csimp]`, not `implemented_by`:** `implemented_by` is not allowed in `Risch/` (rule 3's
+  `check_no_implemented_by.py`).
+- **The `csimp` is on the wrapper `findFirst`, not on `Nat.find`.** A `csimp` on `Nat.find`
+  itself would replace `Nat.find`'s compiled code in every module that imports this one. The
+  equality is proved either way. If the lead prefers that form, the attribute moves to
+  `Nat.find` in one line.
+- **Checked:**
+  - `canonWith (fun _ => none)` on `c₀/1` (about 3.6·10¹⁰ candidates) ran for the full 60 s
+    limit at 824 MB, with no abort (`CsimpCheck.lean`).
+  - **Control:** the same search through `Nat.find` directly, inside a definition like
+    `fallback`, aborted after 9.0 s with 871,420 `Nat.findX` frames
+    (`CsimpControl.lean`, `csimp-control-abort-head.txt`).
+
+**Q4 (applied).** `CopCert.check`'s `lvl` case no longer checks `Lᵢ.lvl ≤ v`. Mutant M9 is removed
+from the spec, with its listing.
+
+**Q5 (recorded).**
+- In practice the fallback reaches **constant values only** (the finding above: `c₀/1` sits at
+  index 35,532,061,523).
+- So **liveness for non-constant values rests on the fast path, while soundness does not.** By
+  A2-S6 (`canonWith_eq`), `canon` is the same function whatever the fast path does. A fast-path
+  failure on a non-constant value makes the run hang, and never makes it wrong.
+- Benchmark (b) measures the fast path's failure rate on realistic values. Any failure found
+  there is fixed in the producer before merging.
+
+**Mutation table after Q4 and the `csimp`** (`mut4-after-Q4-csimp.out`):
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0051-draft/routea/mutants.json --strict-listings --root . --timeout 120
+proofs sorried (rule 12): 18; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.1 s, peak 3988 MB)
+M1 isUnitSP: -1 not a unit: 1 #guard failures, 0 other errors -> caught
+M2 isUnitSP: everything a unit: 3 #guard failures, 0 other errors -> caught
+M3 unit: out of range accepted: 1 #guard failures, 0 other errors -> caught
+M4 ints: no level check: 2 #guard failures, 0 other errors -> caught
+M5 ints: gcd nonzero instead of 1: 3 #guard failures, 0 other errors -> caught
+M6 lvl: no length check: 1 #guard failures, 0 other errors -> caught
+M7 lvl: no wfB on cofactors: 1 #guard failures, 0 other errors -> caught
+M8 lvl: no bdB on cofactors: 0 #guard failures, 0 other errors -> survives (required by CopCert.check_sound: the cofactors are bounded: denK k (comb s L) = Σ denK k sᵢ · denK k Lᵢ, and denK_eq_zero_iff (r ≠ 0 in meaning) needs varsBelow (k + 1) r)
+M10 lvl: r = 0 allowed: 1 #guard failures, 0 other errors -> caught
+M11 lvl: r may contain x_v: 1 #guard failures, 0 other errors -> caught
+M12 lvl: sub unchecked: 1 #guard failures, 0 other errors -> caught
+M13 lvl: sub checks L itself: 2 #guard failures, 0 other errors -> caught
+M14 coeffsV: lower levels dropped: 2 #guard failures, 0 other errors -> caught
+M15 okCanon: no wfB n: 2 #guard failures, 0 other errors -> caught
+M16 okCanon: no bdB n: 0 #guard failures, 0 other errors -> survives (required by okCanon_parts: bdB (k + 1) n = true: ofOk's numerator is a PolyK k (varsBelow (k + 1) n))
+M17 okCanon: no wfB d: 1 #guard failures, 0 other errors -> caught
+M18 okCanon: no bdB d: 0 #guard failures, 0 other errors -> survives (required by okCanon_parts: bdB (k + 1) d = true: ofOk's denominator is a PolyK k (varsBelow (k + 1) d))
+M19 okCanon: d = 0 allowed: 0 #guard failures, 0 other errors -> survives (equivalent: The same function: d.isZero = true only for d = c 0, whose lint is 0, so the conjunct 0 < lint d already rejects it.)
+M20 okCanon: either sign: 1 #guard failures, 0 other errors -> caught
+M21 okCanon: no class check: 1 #guard failures, 0 other errors -> caught
+M22 okCanon: class check crossed wrongly: 3 #guard failures, 0 other errors -> caught
+M23 okCanon: no certificate: 2 #guard failures, 0 other errors -> caught
+summary: 18 caught, 1 equivalent, 3 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+```
+

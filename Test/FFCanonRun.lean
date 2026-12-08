@@ -92,7 +92,6 @@ def x24 : FQpair 1 := pr (c 2) (c 4)
 #guard nd (canonWith (fun _ => some (c 1, c 3, .unit 0)) x24) == (c 1, c 2)
 -- the fallback's candidate indices (printed for the ADR)
 #eval! [pr (c 0) (c 1), pr (c 1) (c 1), x24, pr (c 1) (c (-2)), pr (c 3) (c 6)].map fun x =>
-  (Enum.findFrom (fun i => okCanon x (Enum.cand i).1 (Enum.cand i).2.1 (Enum.cand i).2.2) (exists_okCanon x) 0
-    (fun _ h => absurd h (Nat.not_lt_zero _))).1
+  Enum.findFirst (exists_okCanon x)
 
 end Test.FFCanon

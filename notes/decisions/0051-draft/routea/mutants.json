@@ -17,10 +17,10 @@
     "canon_respects",
     "ofOk_equiv",
     "canon_equiv",
-    "repCanon_lawful"
+    "repCanon_lawful",
+    "findFirst_eq_impl"
   ],
   "equivalent": {
-    "M9": "Not the same function: it accepts more certificates, all sound. coeffsV keeps an element of level other than v whole, so a common divisor free of x_v still divides every element of the sub-list. Kept as in the signed design (A2-D2); the lead may drop it (ADR, route A draft, Q4).",
     "M19": "The same function: d.isZero = true only for d = c 0, whose lint is 0, so the conjunct 0 < lint d already rejects it."
   },
   "required": {
@@ -83,11 +83,6 @@
       "name": "M8 lvl: no bdB on cofactors",
       "old": "s.all (fun y => wfB y && bdB b y)",
       "new": "s.all (fun y => wfB y)"
-    },
-    {
-      "name": "M9 lvl: no level bound on L",
-      "old": "      L.all (fun x => decide (x.lvl ≤ (v : ℤ))) &&\n",
-      "new": ""
     },
     {
       "name": "M10 lvl: r = 0 allowed",
