@@ -7086,3 +7086,41 @@ roots are equal under `repT` and `repCanon`, and the zero representative changes
 the same as with `repCanon`. Their reads are rational constants. `e^{x log 2}·e^{x log 3}` took
 24 s, so it is not a test. Together with `Test/FFCanonRun.lean`'s small values and forging
 producers, this covers (c).
+
+### Benchmark (b): compiled timings (2026-12-08)
+
+A scratch Lake package (the lead's Q2); its sources, a re-run README and the outputs are in
+`notes/decisions/0051-draft/routea/bench/`. It ran under the gate lock, 3 seeds.
+
+**`canon` on generated pairs.**
+- Each pair is `g·a / g·b`, in 1–3 variables (`k = 0, 1, 2`): `deg g ≤ 1…8` and `deg a, b ≤ 1…4`,
+  so total degree up to 12, with coefficients up to 10⁶ and 4 terms per factor.
+- That is 20 pairs per bucket, 15 buckets per seed, 900 pairs in all.
+
+| | seed 1 | seeds 2, 3 |
+|---|---|---|
+| fast-path failures | **0** of 300 | **0** of 600 |
+| `canon`, bucket means | 12–277 µs | up to 31 ms |
+| `okCanon` (the trusted check) | 4–27 µs | ≤ 28 µs |
+
+- The 31 ms bucket is one slow pair (about 0.6 s): `k = 2`, `deg g ≤ 8`, mean size 93 nodes.
+  It is slow in the untrusted gcd, not a failure.
+- **So test (b) shows no fast-path failure on these values,** and by the lead's condition no
+  producer fix is needed before merging.
+
+**`runE` and the root finder, `repT` against `repCanon`** (best of 5, best of 20):
+
+| run | `repT` | `repCanon` |
+|---|---|---|
+| `runE log 2·eˣ` | 28.5 ms | 28.1 ms |
+| `runE e^{x log 2}` | 24.9 ms | 25.0 ms |
+| `runE e^{x log 2}·e^{x log 3}` | 1,169 ms | 1,167 ms |
+| `runE e^{x log(1+e)}` | 26.1 ms | 26.2 ms |
+| `runE gE` | 95.5 ms | 97.2 ms |
+| `runE gF` | 172.4 ms | 175.9 ms |
+| roots: two | 162 µs | 167 µs |
+| roots: distractor | 110 µs | 111 µs |
+| roots: three | 179 µs | 180 µs |
+| roots: reparametrized | 295 µs | 298 µs |
+
+`repCanon` costs at most 2% on `runE` and 3% on the root finder; the answers are the same.
