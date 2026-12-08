@@ -2,7 +2,8 @@
 
 **Status:** P0 drafting (no Lean). Number reserved 2026-12-07 (`notes/decisions/RESERVED.md`, merged to `main` as `0b40dcec`). The paper argument for
 the plane Theorem K′ (§2) was reviewed on 2026-12-08 (`093288a1`) and revised per the lead's decisions (§1.2 items
-5–6; resolutions in §2.14). The revisions await the reviewer's check.
+5–6; resolutions in §2.14), re-checked (`05176feb`), and revised again for the re-check's N1–N6 with a direct test
+of Lemma 6′. Awaiting the lead.
 
 ## 0. Summary (status as of the latest session stop)
 
@@ -18,9 +19,13 @@ the plane Theorem K′ (§2) was reviewed on 2026-12-08 (`093288a1`) and revised
     - the degree-5 check (618 rows, 0 FAILS), which cannot distinguish a correct proof from a flawed one;
     - **principal controls** checking steps 1, 2, 4, 5 and 6 directly: 24 controls, 74 tube rows, 105 Lemma 6
       pairs, 648 step-6 rows, and step 4's forgeries, with 0 FAILS.
-- **Next:** the reviewer checks the revisions. Then P0's other reviews (Trager pp. 43–48; the Mathlib audit of
+- **Re-checked** (2026-12-08, `05176feb`): every original finding resolved. The re-check's N1–N6 are now addressed
+  (N4 and N3 were blocking), and its direct test of Lemma 6′ is run: 158 of 158 rows, with negative controls
+  (§2.9). See §2.14.
+- **Next:** the lead's decision on sign-off (the re-check: "With N4 and N3 fixed, I have no objection to §2 going
+  forward to sign-off"). Then P0's other reviews (Trager pp. 43–48; the Mathlib audit of
   §2.11's lemmas, now including Lemma 6′) and the corpus generator.
-- **Stopped here** (the lead, 2026-12-08: "Commit on adr62-m4 and stop").
+- **Stopped here** (the lead, 2026-12-08, after the re-check: "Commit on adr62-m4 and stop").
 - **The overnight session of 2026-12-07/08, outside this ADR** (recorded here because the lead asked for the summary in
   the ADR). Every gate in the chain passed, and nothing was re-run:
 
@@ -129,9 +134,9 @@ adopted.
 unit). The y-chart (`F̄_y(Ā) = 0`, `s = y − y_A`) is not part of milestone 4. Its argument, corrected per the
 review, is kept as a documented fallback in §2.13, and is not built.
 
-**Theorem PK′.** Under H1–H9, `N·X` is not principal for any `N ≥ 1`.
+**Theorem PK′.** Under H1–H10, `N·X` is not principal for any `N ≥ 1`.
 
-**Theorem PK′ over `k`.** The same statement, with `ℚ` replaced by `k` and `ℤ_(p)` by the `σ`-integral elements of
+**Theorem PK′ over `k`.** The same statement (under H1–H10), with `ℚ` replaced by `k` and `ℤ_(p)` by the `σ`-integral elements of
 `k`. See §2.1a.
 
 *Remarks.*
@@ -154,9 +159,23 @@ review, is kept as a documented fallback in §2.13, and is not built.
 
 #### 2.1a From ℚ to an algebraic field `k` with a degree-one prime (G2)
 
+**Which statement has which scope** (the lead, 2026-12-08, on the re-check's N3):
+- **PK′'s soundness** (Theorem PK′ over `k`, §2.1) holds for **any field `k` algebraic over ℚ with one degree-one
+  prime `σ`**. It needs only that one `σ`.
+- **§2.12 (c), the termination of the prime search,** is stated for **number fields only**. A field merely algebraic
+  over ℚ may have no degree-one prime at all (`ℚ̄`, or `ℚ(√ℓ : ℓ prime)`, since `√p ∉ ℚ_p` for every `p`), and then
+  cofiniteness gives nothing.
+- §2.12 (a), (b) and (d) are statements about one `(A, p)` and have PK′'s scope.
+
 The proof transfers essentially verbatim:
-- `ℤ_(p)` becomes `{a ∈ k : |σ(a)| ≤ 1}`. The completions are `ℤ_p` because the prime has degree one (`σ` lands in
-  `ℚ_p`). All power series of steps 2–7 have coefficients in `ℤ_p`, through `σ`.
+- `ℤ_(p)` becomes `𝒪_σ := {a ∈ k : |σ(a)| ≤ 1} = σ⁻¹(ℤ_p)`. **It is a discrete valuation ring with residue field
+  `𝔽_p`, and `p` is a uniformizer** (re-check N1): its value group lies in `ℤ` (the restriction of `v_p`) and
+  contains `v(p) = 1`, and `σ` induces `𝒪_σ/(p) ↪ ℤ_p/(p) = 𝔽_p`, onto because `ℤ ⊂ 𝒪_σ`. Step 1's scaling (by a
+  power of `p`) and step 4's `c` (a unit of `𝒪_σ`) depend on this. The completions are `ℤ_p` because the prime has
+  degree one (`σ` lands in `ℚ_p`). All power series of steps 2–7 have coefficients in `ℤ_p`, through `σ`.
+- **Reducing the `k̄`-points of `E`** needs an extension `σ̄ : k̄ → ℂ_p` of `σ` (re-check N1). The checks do not
+  depend on the choice: H7 is read off `u_x, u_y ∈ k[T]` (Lemma 8), which involve only `σ`, and different `σ̄`
+  permute the points of `E` (it is defined over `k`).
 - H1, H2, H5 and H6 are read over `k`: H2's and H6's gcds (or Bézout witnesses) are over `k`.
 - Lemma 1 (normality) and Lemma 3 (Euler) hold over `k` and `k(x)` as over ℚ (characteristic 0, `F` irreducible
   over `k̄(x)` by §2.1's geometric irreducibility).
@@ -294,9 +313,15 @@ multiplicity, is `Σ_{P ∈ T_j} ord_P(a)`.
    `ℂ_p⟦u⟧[y]/(R_j)` (resultants commute with base change). By item 3 it is the product of the norms from the
    `Ô_{C,P}`, and in each `v_u(N_P(a)) = f_P·ord_P(a) = ord_P(a)` (as in Lemma 6's last bullet). ∎
 
-*Extension to `K`.* For `c ∈ R` with `c ≠ 0`, `N_j(c) ≠ 0`: every root of `R_j` is a root of `F`, and `F` is
-irreducible over `ℚ(x)`, so `c` cannot vanish on a whole branch of `R_j`. So `N_j` extends multiplicatively to `K`,
-with values meromorphic on `𝔪`, and the formula holds for `a ∈ Kˣ` with zeros minus poles.
+*Extension to `K`.* For `c ∈ R` with `c ≠ 0`, `N_j(c) ≠ 0` (the precise line, re-check N2):
+- if `Res_y(R_j, c) = 0`, then `R_j` and `c` share a root `η` in an algebraic closure `Ω` of `Frac ℤ_p⟦t⟧`;
+- `x ↦ x_A + t` embeds `k(x)` in `Ω`, since `t` is transcendental over `σ(k) ⊂ ℚ_p`;
+- `η` is a root of `F(x_A + t, y)`, and `F` is irreducible over `k(x)`, so `y ↦ η` extends this to an embedding of
+  `K = Frac R` in `Ω`;
+- under it `c ↦ c(x_A + t, η) = 0`, so `c = 0`.
+
+So `N_j` extends multiplicatively to `K`, with values meromorphic on `𝔪`, and the formula holds for `a ∈ Kˣ` with
+zeros minus poles.
 
 *Lean:* this is the largest new piece of the proof (review G1): an analytic re-centring, plus a CRT and norm lemma
 over `ℂ_p⟦u⟧`. It is ADR 0038's P3-type bridge, which was that ADR's least certain row. Listed in §2.11.
@@ -507,7 +532,7 @@ unchanged (§5 there; 123 of 123 congruences held).
 
 ### 2.8 Where this departs from the spike's sketch (`spike-g5general` §5)
 
-1. **Any degree `n ≥ 3`.** The spike was written for `n = 4`. The argument uses only H1–H9, and `ω_h` ranges
+1. **Any degree `n ≥ 3`.** The spike was written for `n = 4`. The argument uses only H1–H10, and `ω_h` ranges
    over `deg h ≤ n − 3`.
 2. **Step 2 is one count for every tube, including `T_0`.** The spike treated `T_0` through `W^N` and check (i),
    and the other tubes through `Res_y(R_j, ·)`. Here all tubes use the same zero count, and check (i) enters as
@@ -646,10 +671,47 @@ what steps 3–4 prove. So on honest inputs the mod-`p` statements of steps 2, 4
 - the forgeries, which show that (1) and (3) are each needed for (4);
 - Riemann–Roch's dimension count.
 
-The analytic part of Lemma 6′ (zeros of `N_j(a)` in `𝔪` ↔ points of `T_j`) is checked only through
-`wdeg = Σ ord`.
+The analytic part of Lemma 6′ (zeros of `N_j(a)` in `𝔪` ↔ points of `T_j`) is not tested by these controls,
+where both sides are the trivial `m·r_j`. It is tested directly in the next table (the re-check's suggested test).
 
-*Corrections in this run.* The first run required every cubic residue to be nonzero. For `h = x³`, `k = 1`,
+**Lemma 6′ tested directly** (the re-check's suggested test, `05176feb`; `n5l6.gp`, run 2026-12-08 with
+`scripts/heavy_run.sh --light`). The principal controls' plain and ramified curves were used at
+`p ∈ {3, 5, 7, 11, 13}`, 10 curves in all.
+
+The functions `a ∈ R` (none principal) are:
+- `F_y`, whose zeros are exactly the ramification points of `x`, with `ord_P(F_y) = e_P − 1`;
+- the lines `y − 2 − x`, `y − 2 + 2x`, `y − 1 − p − x`;
+- on curves with an `f = 2` tube, `q(y) + p + x` and `q(y) + p + p·x`, with `q` the lifted quadratic.
+
+For each `a` and each tube `j`, two sides are compared:
+- **Newton:** the multiset of root valuations in `𝔪` of `N_j(a) = Res_y(R_j, a(t, y))`, read off its Newton
+  polygon. `R_j` are the `p`-adic Hensel factors of `F(t, y)` over `ℤ_p⟦t⟧`, computed mod `(p^40, t^32)`, and
+  `N_j(a)` is a division-free determinant.
+- **Points:** the actual zeros of `a` on `C` with `x(P) ∈ 𝔪`, computed exactly. `Res_y(F, a)` is factored over ℚ,
+  and `y` is found over each factor's field `ℚ(α)` by a gcd. At each prime `𝔭 | p` of `ℚ(α)`, there are `e_𝔭·f_𝔭`
+  points of `C(ℂ_p)`. Each is assigned to tube `j` iff `q_j(y) ∈ 𝔭`, at valuation `v_𝔭(α)/e_𝔭`, with weight
+  `ord_P(a)`.
+
+Lemma 6′ says the two multisets agree.
+
+| check | result |
+|---|---|
+| Newton multiset = points multiset, per `(a, tube)` | 158 of 158 rows (38 of them with zeros in `𝔪`; 50 zeros) |
+| tubes with zeros: `(e, f)` = (1,1) / (1,2) / (2,1) | 14 / 20 / 16 zeros |
+| zero valuations seen | 1 (43), 2 (4), 1/3 (3: points over primes with `e_𝔭 = 3`) |
+| **a branch point of `x` inside a tube** (a zero of `F_y` with `x ∈ 𝔪`, `e_P = 2` over `ℂ_p`) | present on all 6 curves with a ramified tube; Newton matches the points (valuation 1 or 2) |
+| NC1: the branch point counted with `e_P` instead of `ord_P(F_y)` (the "factor `e_P`" error G1 warned of) | caught, 6 of 6 |
+| NC2: `N_j` from the unlifted factors `G_j(y)` (no `t`-terms) | caught on 22 `(a, tube)` rows, in every batch; not on every curve (on plain curves the counts can coincide), so it is required per batch |
+| NC3: each tube's points compared with the next tube's Newton polygon (a wrong tube assignment) | caught on 76 of 76 rows where the two tubes' multisets differ |
+
+The convention of GP's `newtonpoly` (it returns the roots' valuations) was checked independently on
+`(x − 5)(x − 25)(x − 1)` at `p = 5` (`[2, 1, 0]`).
+
+*Corrections in this run.* My first version negated `newtonpoly`'s output; the sign check above fixed it. It also
+used `q(y) + c·x`, which vanishes exactly at `x = 0` where `q` does, so it was replaced by `q(y) + p + c·x`. It
+required NC2 on every curve, which was wrong, and NC3 was added. The first run's outputs are kept in `l6_run1/`.
+
+*Corrections in the principal-controls run.* The first run required every cubic residue to be nonzero. For `h = x³`, `k = 1`,
 `m = 11`, both routes gave 0 on every curve (they agreed). The check now requires equality on every row, plus at
 least one nonzero cubic residue per `(curve, m)` (non-vacuity). The first run's outputs are kept in `ctl_run1/`.
 
@@ -713,7 +775,9 @@ Milestone 4 is restricted to the x-chart (H10; §1.2 item 5), so this list is fo
 - **§2.12's completeness lemmas** (for milestone 4's completeness statements, not for PK′'s soundness):
   - (a) the `ω̄_h` basis of `H⁰(C̄, Ω¹)` and "rank `d` iff `ℓ(dĀ) = 1`";
   - (b) the affineness of the constructed `E`;
-  - (c) the cofiniteness of the prime conditions.
+  - (c) the cofiniteness of the prime conditions, and infinitely many degree-one primes (number fields; the
+    library's `degOnePrimeNF` for `k = ℚ[x]/(P)`);
+  - (d) reduction respects linear equivalence.
 - **Not needed (x-chart only):** step 5's `V`-division, the extension of `res_change` to power-series numerators,
   the `X(s)` parametrization of the disc, "`V̄ ≠ 0`", and the checker's y-chart Taylor computation (Newton in `x`,
   `ω_h/ds = −h/F_x`). These are §2.13's, for the fallback.
@@ -727,15 +791,22 @@ milestone 3 uses Theorem K′ in `torsion_iff_red_bK3`, in outline:
 3. `Ē ~ dĀ` and `ℓ(dĀ) = 1` force `Ē = dĀ`, which is check (i).
 4. Check (ii) holds because `Ā` is not a Weierstrass point mod `p`.
 
-For class P this needs three facts. Each is stated here and assigned to the stage that drafts milestone 4's
-completeness statements (after P2's checker). The review's estimate is followed.
+For class P this needs four facts, (a)–(d). Each is stated here and assigned to the stage that drafts milestone
+4's completeness statements (after P2's checker). The review's estimate is followed.
+
+**Weierstrass points (definition; re-check N5).** In this ADR, `Ā` is a **Weierstrass point of `C̄`** iff
+`ℓ(gĀ) ≥ 2`. That is what the rank condition detects. In characteristic `p` a smooth plane curve can be
+non-classical: on the Hermitian curve of degree `q + 1 ≥ 4`, every point has `ℓ(gP) ≥ 2`, through the
+`(n − 3)`-th power of the tangent line, which meets `C̄` to order `n` at every point. Then H9 at `d = g` fails at
+every base point for that prime. "`A` non-Weierstrass over `k`" means in characteristic 0: `ℓ(g·A) = 1` on `C`.
 
 **(a) The `ω̄_h` basis, and H9 ⇔ `ℓ(dĀ) = 1`.** For smooth plane `C̄` of degree `n` over `𝔽_p`, the
 `ω̄_h = h·dx/F̄_y` (`deg h ≤ n − 3`) are a basis of `H⁰(C̄, Ω¹)`. This is adjunction, and it holds in characteristic
 `p` for a smooth plane curve. So the Taylor matrix's rank is `d` iff the holomorphic differentials vanishing to
 order `≥ d` at `Ā` form a space of dimension `g − d`. By Riemann–Roch, that is iff `ℓ(dĀ) = 1`. So **H9 holds at `d`
 iff `ℓ(dĀ) = 1`, and H9 for every `d ≤ g` iff `Ā` is not a Weierstrass point of `C̄`** (`det M_g ≢ 0 mod p`, which
-replaces milestone 3's `hL : ∀ d ≤ g`). This is where H4's projective smoothness is genuinely needed. Numerical
+replaces milestone 3's `hL : ∀ d ≤ g`). **The condition actually checked is `det M_g ≢ 0 (mod p)`**, with `M_g` the
+`g × g` Taylor matrix (re-check N5). This is where H4's projective smoothness is genuinely needed. Numerical
 support: the degree-5 rows (rank `d` exactly where `ℓ(dĀ) = 1`; the H9-fails rows are `Ā` Weierstrass mod `p`), and
 the principal controls' Riemann–Roch count, 24 of 24 (§2.9).
 
@@ -743,10 +814,32 @@ the principal controls' Riemann–Roch count, 24 of 24 (§2.9).
 a point `(1:β:0)` at infinity has `β` integral (`F_n` is monic in `y`), so it reduces to a point at infinity. So
 H7's "affine" is automatic for the `E` that step 2 of the outline constructs.
 
-**(c) The prime search terminates.** Given H6 and `A` non-Weierstrass over `k`, the conditions on `(A, p)` are
-cofinite: H4, H5, `p ∤ num(det M_g)`, and H10's `p ∤ num(F_y(A))`. So the search for a good prime terminates. Where
-no `k`-point satisfies H6 and is non-Weierstrass, completeness needs base points from an extension, as ADR 0038
-§Completeness already says for superelliptic curves. That is the completeness boundary, in ADR 0038's form.
+**(c) The prime search terminates (for `k` a number field; re-check N3).** Given H6 and `A` non-Weierstrass over `k`
+(in characteristic 0), the conditions on a degree-one prime `σ` are cofinite. The sources of finiteness are
+(following the re-check):
+- H1's integrality and H5 fail only at the primes in the denominators of `F`'s coefficients and of `x_A, y_A`;
+- H3 excludes only `p = 2`;
+- H4 fails only at the primes where a characteristic-0 Nullstellensatz certificate of `C̃`'s smoothness (one exists,
+  since `C̃` is smooth over `k`) fails to reduce;
+- `det M_g` is a nonzero element of `k`, because `A` is non-Weierstrass in characteristic 0 and `x − x_A` is a
+  uniformizer at `A` over `k` (H6). So `det M_g ≢ 0 (mod p)` fails only at the primes over its numerator;
+- H10 fails only at the primes over the numerator of `F_y(A) ≠ 0` (H6).
+
+**Termination also needs infinitely many degree-one primes.** For a number field `k` there are infinitely many:
+- in general by Chebotarev's density theorem (**unverified**: no copy in `sources/`);
+- for `k = ℚ[x]/(P)`, by Schur's theorem, which is proved in the library. `Risch.NumField.Schur.exists_prime_gt_dvd_eval`
+  (`Risch/NumField/Schur.lean`, ADR 0058 part A, K0-P1) gives, for nonconstant `F ∈ ℤ[X]`, a prime `> B` dividing a
+  value `F(m)`. `Risch.GC.K.degOnePrimeNF` (`Risch/NumField/ServiceNF.lean`) packages it as a `DegOnePrimeSystem` whose field `gt : B < (find B n).p` gives
+  degree-one primes above every bound.
+
+With both, the search terminates. Where no `k`-point satisfies H6 and is non-Weierstrass, completeness needs base
+points from an extension, as ADR 0038 §Completeness already says for superelliptic curves. That is the completeness
+boundary, in ADR 0038's form.
+
+**(d) Reduction respects linear equivalence (re-check N6).** Outline step 3's "`Ē ~ dĀ`" uses that specialization of
+divisors on the smooth proper model (H4) takes principal divisors to principal divisors. It is applied to `X` in
+the kernel of reduction. It is standard, and it is milestone 3's route, but it is one of the facts completeness
+consumes, so it is listed here.
 
 ### 2.13 Appendix: the y-chart and the coordinate change (documented fallback; **not implemented**)
 
@@ -830,3 +923,11 @@ substance … No issue requires a change of route." Decisions by the lead (2026-
 | M7: chart-dependent pieces missing from §2.11 | minor | §2.13's list (`X(s)` parametrization, the checker's y-chart Taylor computation, `V̄ ≠ 0`, `e_0 ≥ 2`); §2.11's "not needed" list |
 | brief item 5: restrict to the x-chart | recommendation | Adopted (lead): H10; the y-chart and the coordinate change kept in §2.13, not implemented |
 | §2.9: the evidence does not test the new steps | assessment | Principal controls run (steps 1, 2, 4, 5, 6; fibre types reported; ramified and `f > 1` tubes forced; step 4's forgeries), recorded with the note that positive rows cannot distinguish a correct proof from a flawed one (lead) |
+| **Re-check (`05176feb`)** | | Every original finding resolved; the new findings below |
+| N4: Theorem PK′ says "Under H1–H9", but the proof needs H10 | error | "Under H1–H10" in the theorem, in its K-form, and in §2.8 item 1 (lead) |
+| N3: the prime search needs infinitely many degree-one primes | gap | §2.1a states the scopes: PK′'s soundness for any algebraic `k` with one `σ`; §2.12 (c) for number fields, citing Chebotarev (unverified) and the library's Schur route (`exists_prime_gt_dvd_eval`, `degOnePrimeNF`). (c) now names its sources of finiteness (lead) |
+| N1: `𝒪_σ`'s residue field and uniformizer; the choice of `σ̄` | minor | §2.1a: `𝒪_σ` is a DVR with residue field `𝔽_p` and uniformizer `p`; the checks are independent of `σ̄` |
+| N2: "Extension to `K`" informal | minor | Lemma 6′: the precise argument (a common root in `Ω`, the embedding of `K`, so `c = 0`) |
+| N5: "Weierstrass" in characteristic `p` | minor | §2.12: defined as `ℓ(gĀ) ≥ 2`; the Hermitian curve example; "non-Weierstrass over `k`" is in characteristic 0; the checked condition is `det M_g ≢ 0 (mod p)` |
+| N6: specialization respects linear equivalence | minor | §2.12 (d) |
+| the direct test of Lemma 6′ | suggested | Run as a light job and recorded in §2.9: 158 of 158 rows, a branch point of `x` inside a tube on 6 curves, three negative controls caught (lead) |
