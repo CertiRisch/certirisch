@@ -320,5 +320,27 @@ def directRun : IO Unit := do
 
 end SpikeA
 
-#eval SpikeA.directRun
-#eval SpikeA.countCalls
+
+namespace SpikeA
+def inputs2 : List (String × E) :=
+  [("r1 x/(x^2-e^2)... 1/(x^2-e^2)", .inv (.add (.mul X X) (.mul (q (-1)) ee))),
+   ("r2 1/(x^2-e)", .inv (.add (.mul X X) (.mul (q (-1)) e0))),
+   ("r3 1/(x-e)", .inv (.add X (.mul (q (-1)) e0))),
+   ("r4 log2*e^x", .mul (lg (q 2)) (ex X)),
+   ("r5 e^(x*log2)", ex (.mul X (lg (q 2)))),
+   ("r6 e^(x*log2)*e^(x*log3)", .mul (ex (.mul X (lg (q 2)))) (ex (.mul X (lg (q 3))))),
+   ("r7 e^(x*log(1+e))", ex (.mul X (lg (.add (q 1) e0)))),
+   ("r8 e^x/(e^(2x)-e^2)", .mul (ex X) (.inv (.add (ex (.mul (q 2) X)) (.mul (q (-1)) ee)))),
+   ("r9 log(x+e)", lg (.add X e0)),
+   ("r10 e^(x*log2)*e^(x*log4)", .mul (ex (.mul X (lg (q 2)))) (ex (.mul X (lg (q 4)))))]
+
+def countCalls2 : IO Unit := do
+  for (l, e) in inputs2 do
+    IO.eprintln s!"BEGIN {l}"
+    let s ← IO.lazyPure (fun _ => runKind repCount e)
+    IO.eprintln s!"END {l} {s}"
+    IO.eprintln s!"ZERO {l} {runKind repZ e}"
+    IO.eprintln s!"CANON {l} {runKind repC e}"
+end SpikeA
+
+#eval SpikeA.countCalls2
