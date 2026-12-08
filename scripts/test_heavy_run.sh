@@ -63,7 +63,7 @@ run flock -n "$LOCK" true
 [ "$RC" = 0 ] && ok "free: the job runs without holding the lock" || bad "free: lock held during job" "rc=$RC err=$ERR"
 
 # --- negative controls: lock held ---
-for mode in -x -s; do
+for mode in -x; do
   for style in direct inherited; do
     hold "$mode" "$style"
     rm -f "$T/marker"; s=$(date +%s)
@@ -75,6 +75,37 @@ for mode in -x -s; do
     release
   done
 done
+
+# --- the test is a shared lock (lead, 2026-12-07): another check never refuses it ---
+# a check in progress holds the lock shared; with it held (directly, or by an inherited fd), a run
+# still starts
+for style in direct inherited; do
+  hold -s "$style"
+  rm -f "$T/marker"
+  run touch "$T/marker"
+  [ "$RC" = 0 ] && [ -e "$T/marker" ] && ok "shared holder ($style; another check): runs, not refused" \
+    || bad "shared holder ($style)" "rc=$RC err=$ERR"
+  release
+done
+# two simultaneous checks both succeed: while a third check holds the lock shared, two heavy runs
+# started together both run
+hold -s direct
+rm -f "$T/m1" "$T/m2"
+( HOME="$FH" timeout 20 "$HR" touch "$T/m1"; echo $? >"$T/r1" ) & A1=$!
+( HOME="$FH" timeout 20 "$HR" touch "$T/m2"; echo $? >"$T/r2" ) & A2=$!
+wait "$A1" "$A2"
+[ "$(cat "$T/r1")" = 0 ] && [ "$(cat "$T/r2")" = 0 ] && [ -e "$T/m1" ] && [ -e "$T/m2" ] \
+  && ok "simultaneous checks: two heavy runs started together (a third check holding it) both run" \
+  || bad "simultaneous checks" "rc=$(cat "$T/r1"),$(cat "$T/r2")"
+release
+# a check still refuses while the lock is held exclusively (as every gate and lock taker holds it),
+# here through an inherited fd
+hold -x inherited
+rm -f "$T/marker"
+run touch "$T/marker"
+[ "$RC" = 75 ] && [ ! -e "$T/marker" ] && ok "exclusive holder (a gate): still refused, exit 75" \
+  || bad "exclusive holder" "rc=$RC"
+release
 
 # --- adversarial: option injection into nice ---
 run -n 0 sh -c nice
@@ -139,6 +170,13 @@ prun --poll 0.1
 [ "$RC" = 0 ] && [ -z "$ERR$OUT" ] && lt "$EL" 10 && ok "pause, free: returns 0 within 10 s, silently" \
   || bad "pause, free" "rc=$RC ${EL}s err=$ERR"
 
+# a shared holder (another check, or another pauser testing) never makes it pause
+hold -s direct
+prun --poll 0.1
+[ "$RC" = 0 ] && [ -z "$ERR" ] && lt "$EL" 10 && ok "pause, shared holder (another check): returns 0 without pausing" \
+  || bad "pause, shared holder" "rc=$RC ${EL}s err=$ERR"
+release
+
 for style in direct inherited; do
   hold -x "$style"
   bg_pause --poll 0.2
@@ -150,10 +188,10 @@ for style in direct inherited; do
   else bad "pause, held ($style)" "no 'pausing' line within 30 s"; drop_holder; wait "$PP"; fi
 done
 
-hold -s inherited
+hold -x inherited
 prun --poll 0.2 --max-wait 2
 if [ "$RC" = 75 ] && ! lt "$EL" 2 && lt "$EL" 30 && grep -q "giving up" "$T/err" && ! flock -n "$LOCK" true; then
-  ok "pause, held (-s): --max-wait 2 gives up with 75, not before 2 s (${EL}s); the holder keeps the lock"
+  ok "pause, held (-x): --max-wait 2 gives up with 75, not before 2 s (${EL}s); the holder keeps the lock"
 else bad "pause, max-wait" "rc=$RC ${EL}s err=$ERR"; fi
 release
 

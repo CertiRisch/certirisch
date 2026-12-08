@@ -285,7 +285,9 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     - **Heavy runs do not start while the gate lock is held** (lead,
       2026-11-28). Corpus runs, multi-file compiles and long spikes still
       do not take the lock, but they start only when it is free
-      (`flock -n ~/scratch/ci-local/lock true` succeeds), and they run at
+      (`flock -n -s ~/scratch/ci-local/lock true` succeeds: a shared test,
+      so it fails while a gate holds the lock exclusively, but two heavy
+      runs checking at once never refuse each other; lead, 2026-12-07), and they run at
       `nice -n 19` with at most 8 concurrent jobs (a quarter of the
       host's 32 cores). Start them through `scripts/heavy_run.sh COMMAND
       [ARG]...`: it runs the command at `nice -n 19` only if the lock is

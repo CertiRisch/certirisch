@@ -17,8 +17,9 @@
 # GATE_QUIET_WINDOW, giving up after GATE_QUIET_MAX_SECS, 3600 s) succeeds within one batch. Keep
 # batches well under that: 30 minutes at most.
 #
-# The lock is only tested (`flock -n LOCK true`), never held between tests, so a waiting gate gets
-# it at once. After --max-wait seconds (default 0: no limit) of pausing it exits 75 without
+# The lock is only tested, with a shared lock (`flock -n -s LOCK true`; lead, 2026-12-07), never
+# held between tests, so a waiting gate gets it at once; a gate holds it exclusively, so the test
+# fails while one runs, but two pausers or heavy runs testing at once never block each other. After --max-wait seconds (default 0: no limit) of pausing it exits 75 without
 # waiting further. Usage errors, a missing lock file and a lock that cannot be opened exit 2.
 #
 # Self-test: scripts/test_heavy_run.sh (its heavy_pause cases).
@@ -43,7 +44,7 @@ if [ ! -e "$LOCK" ]; then
 fi
 # test: 0 free, 75 held, 2 cannot test (the message is printed here)
 test_lock() {
-  flock -n -E 75 "$LOCK" true
+  flock -n -s -E 75 "$LOCK" true
   local rc=$?
   if [ "$rc" -ne 0 ] && [ "$rc" -ne 75 ]; then
     echo "heavy_pause: cannot test the gate lock $LOCK (flock exit $rc)" >&2
