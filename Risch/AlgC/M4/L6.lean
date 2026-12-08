@@ -19,7 +19,8 @@ theorem recentreP_coprime {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_
     (hmon : ∀ i, (R i).Monic) (hcop : Pairwise fun i j => IsCoprime (redPT (R i)) (redPT (R j)))
     (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) {i j : ι} (hij : i ≠ j) :
     IsCoprime (recentreP t₀ (R i)) (recentreP t₀ (R j)) := by
-  sorry
+  rw [recentreP_eq_map t₀ ht, recentreP_eq_map t₀ ht]
+  exact (isCoprime_of_redPT (hmon i) (hmon j) (hcop hij)).map (mapRingHom (recentreHom t₀ ht))
 
 open Classical in
 /-- **M4-L6′-S3 (point by point).** Over `t₀`, the re-centred tube factor `R_j(t₀ + u, y)` splits into one local

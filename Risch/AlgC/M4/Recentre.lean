@@ -1,4 +1,6 @@
 import Risch.AlgC.M4.L6Defs
+import Mathlib.RingTheory.Polynomial.Resultant.Basic
+import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
 # ADR 0062: Lemma 6′, S1 (re-centring is a ring homomorphism on the open unit disc)
@@ -105,5 +107,39 @@ noncomputable def recentreHom (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) : PowerSeri
   map_zero' := by
     ext k; rw [coeff_recentre]; simp [rterm]
   map_add' := recentre_add t₀ ht
+
+/-! ### S2's ingredients -/
+
+theorem recentreP_eq_map (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (R : (PowerSeries ℤ_[p])[X]) :
+    recentreP t₀ R = R.map (recentreHom t₀ ht) := by
+  classical
+  ext1 i
+  simp only [recentreP, finsetSum_coeff, coeff_monomial, coeff_map]
+  rw [Finset.sum_ite_eq']
+  split_ifs with h
+  · rfl
+  · rw [notMem_support_iff.mp h, map_zero]
+
+/-- Reduction mod `(p, t)`: `ℤ_p⟦t⟧ → 𝔽_p`. -/
+noncomputable abbrev redPS : PowerSeries ℤ_[p] →+* ZMod p := PadicInt.toZMod.comp PowerSeries.constantCoeff
+
+theorem isUnit_of_redPS_ne_zero (a : PowerSeries ℤ_[p]) (h : redPS a ≠ 0) : IsUnit a := by
+  rw [PowerSeries.isUnit_iff_constantCoeff]
+  by_contra hu
+  apply h
+  have : PowerSeries.constantCoeff a ∈ IsLocalRing.maximalIdeal ℤ_[p] := hu
+  rw [← PadicInt.ker_toZMod, RingHom.mem_ker] at this
+  exact this
+
+/-- Monic polynomials over `ℤ_p⟦t⟧` whose reductions mod `(p, t)` are coprime are coprime. -/
+theorem isCoprime_of_redPT {f g : (PowerSeries ℤ_[p])[X]} (hf : f.Monic) (hg : g.Monic)
+    (h : IsCoprime (redPT f) (redPT g)) : IsCoprime f g := by
+  rw [← isUnit_resultant_iff_isCoprime hf]
+  have hfm : (redPT f).Monic := hf.map _
+  rw [← isUnit_resultant_iff_isCoprime hfm, redPT, redPT, hf.natDegree_map, hg.natDegree_map] at h
+  -- `redPT` is `map redPS`
+  have h' : IsUnit (redPS (resultant f g)) := by
+    rw [← resultant_map_map]; exact h
+  exact isUnit_of_redPS_ne_zero _ h'.ne_zero
 
 end Risch.AlgC.M4
