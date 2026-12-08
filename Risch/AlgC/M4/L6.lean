@@ -1,0 +1,71 @@
+import Risch.AlgC.M4.ParAt
+
+/-! # ADR 0062: Lemma 6′, S1–S6 (statements signed off provisionally, 2026-12-08; proofs in progress). Definitions: `L6Defs.lean`; S7–S8: `ParAt.lean`. -/
+
+open Polynomial
+
+namespace Risch.AlgC.M4
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- **M4-L6′-S1.** On the open unit disc, re-centring is a ring homomorphism. -/
+theorem recentre_ringHom (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) :
+    ∃ φ : PowerSeries ℤ_[p] →+* PowerSeries ℂ_[p], ⇑φ = recentre t₀ := by
+  sorry
+
+/-- **M4-L6′-S2.** The re-centred Hensel factors stay pairwise coprime (item 2 of the proof). -/
+theorem recentreP_coprime {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X])
+    (hmon : ∀ i, (R i).Monic) (hcop : Pairwise fun i j => IsCoprime (redPT (R i)) (redPT (R j)))
+    (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) {i j : ι} (hij : i ≠ j) :
+    IsCoprime (recentreP t₀ (R i)) (recentreP t₀ (R j)) := by
+  sorry
+
+open Classical in
+/-- **M4-L6′-S3 (point by point).** Over `t₀`, the re-centred tube factor `R_j(t₀ + u, y)` splits into one local
+factor `S_η` per point `(x_A + t₀, η)` of the tube: `S_η` is monic of degree the multiplicity of `η`, reduces to
+`(y − η)^mult` at `u = 0`, and its norm of `a(x_A + t₀ + u, y)` has `u`-order `ord_P(a)`. -/
+theorem lemma6'_local (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (xA : ℤ_[p])
+    {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X]) (hmon : ∀ i, (R i).Monic)
+    (hprod : shiftT xA F = ∏ i, R i) (hcop : Pairwise fun i j => IsCoprime (redPT (R i)) (redPT (R j)))
+    (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (j : ι) (Xs Ys : ℂ_[p] → PowerSeries ℂ_[p])
+    (hpar : ∀ η ∈ (evalP t₀ (R j)).roots, ParAt F (jz xA + t₀) η (Xs η) (Ys η)) (a : Biv p) :
+    ∃ S : ℂ_[p] → (PowerSeries ℂ_[p])[X],
+      recentreP t₀ (R j) = ∏ η ∈ (evalP t₀ (R j)).roots.toFinset, S η ∧
+      ∀ η ∈ (evalP t₀ (R j)).roots.toFinset,
+        (S η).Monic ∧ (S η).natDegree = (evalP t₀ (R j)).rootMultiplicity η ∧
+        (S η).map PowerSeries.constantCoeff = (X - C η) ^ (evalP t₀ (R j)).rootMultiplicity η ∧
+        (resultant (S η) (shiftC (jz xA + t₀) a)).order = (evalSer a (Xs η) (Ys η)).order := by
+  sorry
+
+/-- **M4-L6′-S4 (point by point).** The multiplicity of `η` as a root of `R_j(t₀, ·)` is `e_P`, the order of
+`X(v) − (x_A + t₀)`. -/
+theorem rootMultiplicity_eq_ram (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (xA : ℤ_[p])
+    {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X]) (hmon : ∀ i, (R i).Monic)
+    (hprod : shiftT xA F = ∏ i, R i) (hcop : Pairwise fun i j => IsCoprime (redPT (R i)) (redPT (R j)))
+    (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (j : ι) (η : ℂ_[p]) (hη : η ∈ (evalP t₀ (R j)).roots)
+    (Xs Ys : PowerSeries ℂ_[p]) (hpar : ParAt F (jz xA + t₀) η Xs Ys) :
+    ((evalP t₀ (R j)).rootMultiplicity η : ℕ∞) = (Xs - PowerSeries.C (jz xA + t₀)).order := by
+  sorry
+
+open Classical in
+/-- **M4-L6′-S5 (Lemma 6′).** `ord_{t₀} N_j(a) = Σ_{P ∈ T_j, x(P) = x_A + t₀} ord_P(a)`, the sum over the distinct
+points of tube `j` over `t₀`, each read through its own parametrization. -/
+theorem lemma6' (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (xA : ℤ_[p])
+    {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X]) (hmon : ∀ i, (R i).Monic)
+    (hprod : shiftT xA F = ∏ i, R i) (hcop : Pairwise fun i j => IsCoprime (redPT (R i)) (redPT (R j)))
+    (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (j : ι) (Xs Ys : ℂ_[p] → PowerSeries ℂ_[p])
+    (hpar : ∀ η ∈ (evalP t₀ (R j)).roots, ParAt F (jz xA + t₀) η (Xs η) (Ys η)) (a : Biv p) :
+    orderAt t₀ (tubeNorm (R j) xA a) =
+      ∑ η ∈ (evalP t₀ (R j)).roots.toFinset, (evalSer a (Xs η) (Ys η)).order := by
+  sorry
+
+/-- **M4-L6′-S6 (Extension to `K`).** If `F` is irreducible over `ℂ_p` and does not divide `a`, then `N_j(a) ≠ 0`. -/
+theorem tubeNorm_ne_zero (F : Biv p) (hFm : F.Monic) (xA : ℤ_[p])
+    (hirr : Irreducible (F.map (mapRingHom jz)))
+    {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X]) (hmon : ∀ i, (R i).Monic)
+    (hprod : shiftT xA F = ∏ i, R i) (j : ι) (a : Biv p)
+    (ha : ¬ F.map (mapRingHom jz) ∣ a.map (mapRingHom jz)) :
+    tubeNorm (R j) xA a ≠ 0 := by
+  sorry
+
+end Risch.AlgC.M4
