@@ -1296,12 +1296,24 @@ over ℚ_p / 𝔽_p."
    The model is needed for the run's torsion step, the plane analogue of `torsion_iff_red_bK3`, which is P2's or
    later. It is not drafted here. Milestone 3's affine `ordK` reads the branch `y = F^{1/n}`, and a plane model reads
    `ParAt` (S7, S8), so making the K1 texts literal instances needs a bridge lemma at that stage.
-5. **`hK : Algebra.IsAlgebraic ℚ K`** is kept to match §2.1a's scope. T1's proof does not appear to need it: every
-   datum maps into `ℚ_p` through `σ`. Keep it or drop it?
+5. **`hK : Algebra.IsAlgebraic ℚ K`** was in the first draft, to match §2.1a's scope. T1's proof does not need it:
+   every datum maps into `ℚ_p` through `σ`. **Dropped** (the lead's answer below).
 6. **T8 classes** (PROPOSED): five theorems bind `σ : K →+* ℚ_[p]`. All five are class σ:
    - `pkPrime` and `checkI_inDisc` (realized by `R`);
    - `primeSearch_cofinite` (universally quantified over the realizing `σ`);
    - `order_parAt_eq_val` and `taylorEntry_embC` (any embedding).
+
+**The lead's answers (2026-12-08)** on the decisions above. The T8 scope change is signed off; gate it.
+- **Q2 (H2, H4, H6):** yes. They stay plain Mathlib `Prop`s, and P1's certificates are to be proved to imply them.
+- **Q3 (check (i)):** agreed. P2 proves that the checker computes the same norms as `normCoord`.
+- **Q4 (decision 2's reduction model):** agreed. **Open item:** the plane reduction model, and the bridge that makes
+  milestone 3's K1 texts literal instances of it, are owed at the stage that drafts the run's torsion step.
+- **Q5 (`hK`):** dropped from T1. The number-field condition stays in `S4`'s use and in §2.12 (c)
+  (`primeSearch_cofinite`'s `[NumberField K]`). `S4` is over `ℚ`.
+- **Q6:** class σ for the five theorems, agreed.
+- **S1:** whichever route is shorter, with no general infrastructure.
+- **Before final sign-off of M4-D12 to D27′:** tests for the top-level definitions that do not need P1 or P2 (§2.18).
+  Then the top-level definitions go to an independent review.
 
 The definitions (`Risch/AlgC/M4/TopDefs.lean`, verbatim):
 
@@ -1509,7 +1521,7 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
 /-- **M4-T1 (Theorem PK′ over `K`; §2.1, §2.1a).** Under H1–H10 at the degree-one prime `R` (realized by `σ`), no
 positive multiple of `X = E − d·A` is principal. -/
-theorem pkPrime (hK : Algebra.IsAlgebraic ℚ K) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+theorem pkPrime (C : Curve K) [Fact (Irreducible C.toPolyK)]
     (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
     (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ)
     (hp2 : R.p ≠ 2) (hint : BivIntK R C.toPoly) (hgood : SmoothProjP C.n (redBivσ σ C.toPoly))
@@ -1635,16 +1647,28 @@ Its negative control is **20 of 20**:
 **T8 on `main`** (the lead: "extend the scan and check_t8_scope.py to milestone 4's module prefix now, as a separate
 small trust-base change with a control"). Branch `t8-scope-m4` (`831f1c73`), for sign-off; not merged. On the committed tree, all of these pass: `test_pregate_t8.sh` (11 cases, including the M4 probe 4c and its control 4d), `test_lean_caps.py`, `test_preflight.sh`, `test_docs_only.sh`, `test_gate_merge.sh`, `test_ci_local.sh`, `test_adr57k03_scans.py`, and `pregate_t8.sh`. `test_lean_caps.py`'s static check caught an uncapped `lake` call in the first version of the probe; it is now under `proclimit` (`{sys.argv[1]}`).
 
-**Sanity tests for the definitions** (`top/TopTests.lean`, no `sorry`):
+**Sanity tests for the definitions** (`Test/Adr62TopTests.lean`, no `sorry`):
 - `holoIdxP`: 1, 3 and 6 monomials at `n = 3, 4, 5`, in the stated order.
 - `evalAt` on the Fermat cubic `y³ + x³ + 1` and on three concurrent lines `y³ − x³`.
 - `topF 3` of the Fermat cubic is `Y³ + 1`.
 - `SmoothProjP`: the Fermat cubic is smooth, affinely and at infinity (positive). Three concurrent lines are not, at
   the origin (negative).
+- **Added at the lead's request** (`Test/Adr62NormTests.lean`, no `sorry`):
+  - `ClassPShape` on actual curves: `y³ + x³ + 1` has class P's shape (positive), and `y³ + x⁴` does not, since the
+    monomial `x⁴` has degree 4 > 3 (negative).
+  - **Lemma 8's coordinate norms, hand-computed.** The curve is `y² = x` over `ℚ`, irreducible by Eisenstein at `x`.
+    Its places at `A = (1, 1)` and `B = (1, −1)` are built from the library's evaluation ideals (`evIdealσ`), and
+    their residue fields are shown to have degree 1. For `E = 2A + B`:
+    - `normCoord E x = (T − 1)³` and `normCoord E y = (T − 1)²(T + 1)`;
+    - negative: `normCoord E x ≠ (T − 1)²(T + 1)`.
+
+    The example also shows why H7 reads both norms: `x`'s norm alone does not separate `A` from `B`.
+  - The residue-field lemmas are stated for a general `K`. At `K = ℚ` the test context finds a different ℚ-algebra
+    instance on the quotient than `charpolyAt`'s (they are equal, but not definitionally).
 - **Not yet tested:**
-  - `ClassPShape` on a `Curve`: this needs `CompPoly`-to-Mathlib coefficient lemmas, so it waits for P1's curve
-    constructors.
-  - `charpolyAt`, `normCoord` and `IsPlaceAt`: these need a computed place, which is P2's checker.
+  - `IsPlaceAt` directly. The places above satisfy it by construction (`x − 1`, `y ∓ 1` are in them), but it is not
+    stated as a separate test.
+  - `CheckI` and `resPoly`: these need a `DegOnePrime` instance in a test.
   - `branchA` and `taylorEntry`: P2's computable Taylor matrix will be compared with them by `#guard`.
   - `CheckI` and `resPoly`: these need a `DegOnePrime` instance in a test.
 

@@ -23,7 +23,7 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
 /-- **M4-T1 (Theorem PK′ over `K`; §2.1, §2.1a).** Under H1–H10 at the degree-one prime `R` (realized by `σ`), no
 positive multiple of `X = E − d·A` is principal. -/
-theorem pkPrime (hK : Algebra.IsAlgebraic ℚ K) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+theorem pkPrime (C : Curve K) [Fact (Irreducible C.toPolyK)]
     (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
     (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ)
     (hp2 : R.p ≠ 2) (hint : BivIntK R C.toPoly) (hgood : SmoothProjP C.n (redBivσ σ C.toPoly))
