@@ -294,6 +294,25 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       free, and otherwise exits 75 without running it (self-test
       `scripts/test_heavy_run.sh`). It checks only at start and does not
       set the job count: pass the job's own `-j`/`--jobs` (8 at most).
+    - **Light jobs may run during a gate** (lead, 2026-12-08, proposal). A
+      light job is at most 2 Lean processes: a single compile, a short
+      check. Start it with `scripts/heavy_run.sh --light COMMAND [ARG]...`:
+      it runs whether or not the lock is held, at `nice -n 19`, in
+      `rischlight.slice`, which holds every session's light jobs together
+      to 2 CPUs (`CPUQuota=200%`) at `CPUWeight=idle`. Everything else
+      (more than 2 Lean processes, any corpus or batch run) is heavy: it
+      waits and pauses as above, and `heavy_run.sh` runs it in
+      `rischbg.slice` at `CPUWeight=idle`. The gate's container runs in
+      `rischgate.slice` at `CPUWeight=10000` (`scripts/ci_local.sh`; the
+      record's "CPU priority" line). `scripts/capped.sh` inside either kind
+      of job keeps to its slice. Why: under cgroup v2, `nice` orders
+      processes only within one cgroup, and a session's jobs and the gate
+      are in different ones, so a nice-19 job sharing the gate's CPU took
+      half of it (a test file 66 s → 133 s); in an idle slice it cost
+      nothing (66 s). Measured with a 2-process light job beside a gate
+      test file: 1–2 % (`~/scratch/cpuprio`, 2026-12-08). Weights do not
+      stop a busy SMT sibling (66 s → 130 s) or the all-core clock drop
+      (30 busy cores: 76 s), which is why heavy jobs still wait.
     - **Long heavy runs pause between batches while the gate lock is held**
       (lead, 2026-12-07). A corpus sweep or a batch of probes calls
       `scripts/heavy_pause.sh` before each new batch: it returns at once

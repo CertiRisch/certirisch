@@ -1,6 +1,8 @@
 #!/bin/bash
 # Self-test of scripts/heavy_run.sh (lead, 2026-11-28): runs only when the gate lock is free, at
-# nice 19, never holding the lock; refuses (exit 75, nothing run) when the lock is held.
+# nice 19, never holding the lock; refuses (exit 75, nothing run) when the lock is held. With
+# --light (lead, 2026-12-08, proposal): runs even while the lock is held, in rischlight.slice
+# (2 CPUs in all, CPUWeight=idle); heavy jobs run in rischbg.slice (CPUWeight=idle).
 # And of scripts/heavy_pause.sh (lead, 2026-12-07): between batches, returns at once when the lock
 # is free, waits while it is held without ever holding it, gives up after --max-wait (exit 75).
 # Usage: scripts/test_heavy_run.sh   (from anywhere)
@@ -268,6 +270,88 @@ if [ "$(id -u)" != 0 ]; then
 else
   echo "note pause unopenable-lock case not run as root (permissions do not apply)"
 fi
+
+# --- --light (lead, 2026-12-08, proposal): runs even while the lock is held, nice 19, in
+# rischlight.slice (slice-wide CPUQuota=200%, CPUWeight=idle); capped.sh inside keeps to the slice ---
+CGB=/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup | sed 's#\(/user@[0-9]*\.service\)/.*#\1#')
+run --light echo hello
+[ "$RC" = 0 ] && [ "$OUT" = hello ] && ok "light: runs the command" || bad "light: runs" "rc=$RC out=$OUT err=$ERR"
+run --light sh -c 'exit 3'
+[ "$RC" = 3 ] && ok "light: the command's exit status is passed through" || bad "light: status" "rc=$RC"
+run --light nice
+[ "$RC" = 0 ] && [ "$OUT" = 19 ] && ok "light: runs at nice 19" || bad "light: nice" "rc=$RC out=$OUT"
+run --light printf '[%s]' -n 'a b' -- '' --light
+[ "$RC" = 0 ] && [ "$OUT" = '[-n][a b][--][][--light]' ] && ok "light: arguments passed verbatim" \
+  || bad "light: arguments" "rc=$RC out=$OUT"
+run --light cat /proc/self/cgroup
+case $OUT in */rischlight.slice/*) ok "light: the job is in rischlight.slice";; *) bad "light: slice" "rc=$RC out=$OUT";; esac
+q=$(cat "$CGB/rischlight.slice/cpu.max" 2>/dev/null); i=$(cat "$CGB/rischlight.slice/cpu.idle" 2>/dev/null)
+[ "$q" = "200000 100000" ] && [ "$i" = 1 ] && ok "light: the slice has CPUQuota=200% and CPUWeight=idle" \
+  || bad "light: slice limits" "cpu.max=$q cpu.idle=$i"
+CAP="$(dirname "$HR")/capped.sh"
+run --light "$CAP" 512 -- cat /proc/self/cgroup
+case $OUT in */rischlight.slice/*) ok "light: capped.sh inside the job stays in the slice";; *) bad "light: capped.sh slice" "rc=$RC out=$OUT err=$ERR";; esac
+# control: capped.sh outside a light job goes to systemd's default slice (the case above is not vacuous)
+OUT=$(env -u CAPPED_SLICE "$CAP" 512 -- cat /proc/self/cgroup)
+case $OUT in */rischlight.slice/*) bad "capped.sh alone: slice" "out=$OUT";; *) ok "capped.sh alone is not in rischlight.slice (control)";; esac
+# the quota binds: 4 busy loops for 3 s get at most ~2 CPUs (6 CPU-seconds), not ~4 (12)
+# usage is the slice's cumulative total: compare with a reading taken just before
+u1=$(awk '/usage_usec/ {print $2}' "$CGB/rischlight.slice/cpu.stat" 2>/dev/null)
+run --light sh -c 'for j in 1 2 3 4; do timeout 3 sh -c "while :; do :; done" & done; wait'
+u2=$(awk '/usage_usec/ {print $2}' "$CGB/rischlight.slice/cpu.stat" 2>/dev/null)
+used=$(( (u2 - u1) / 1000000 ))
+[ "$RC" = 0 ] && [ "$used" -le 7 ] && [ "$used" -ge 4 ] && ok "light: 4 busy loops for 3 s use ${used} CPU-s (quota 2 CPUs)" \
+  || bad "light: quota" "rc=$RC used=${used}s"
+# the point of --light: it runs while the lock is held, exclusively, directly or inherited
+for style in direct inherited; do
+  hold -x "$style"
+  rm -f "$T/marker"
+  run --light touch "$T/marker"
+  [ "$RC" = 0 ] && [ -e "$T/marker" ] && ok "light, held ($style): runs anyway" || bad "light, held ($style)" "rc=$RC err=$ERR"
+  # control: without --light the same command is refused under the same holder
+  rm -f "$T/marker"; run touch "$T/marker"
+  [ "$RC" = 75 ] && [ ! -e "$T/marker" ] && ok "heavy, held ($style): still refused (control)" || bad "heavy, held ($style)" "rc=$RC"
+  release
+done
+# usage and failures: nothing runs
+run --light
+[ "$RC" = 2 ] && ok "light, no command: exit 2" || bad "light, no command" "rc=$RC"
+run --light -n 0 touch "$T/marker"
+[ "$RC" != 0 ] && [ ! -e "$T/marker" ] && ok "light: option injection into nice runs nothing (rc=$RC)" || bad "light: injection" "rc=$RC"
+mkdir -p "$T/stub"
+printf '#!/bin/sh\nexit 1\n' >"$T/stub/systemctl"; printf '#!/bin/sh\nexit 1\n' >"$T/stub/systemd-run"
+chmod +x "$T/stub/systemctl" "$T/stub/systemd-run"
+rm -f "$T/marker"
+HOME="$FH" PATH="$T/stub:$PATH" timeout 20 "$HR" --light touch "$T/marker" >"$T/out" 2>"$T/err"; RC=$?
+[ "$RC" = 2 ] && [ ! -e "$T/marker" ] && grep -q "cannot set" "$T/err" && ok "light: slice setting fails: exit 2, not run" \
+  || bad "light: systemctl fails" "rc=$RC err=$(cat "$T/err")"
+rm "$T/stub/systemctl"
+HOME="$FH" PATH="$T/stub:$PATH" timeout 20 "$HR" --light touch "$T/marker" >"$T/out" 2>"$T/err"; RC=$?
+[ "$RC" != 0 ] && [ ! -e "$T/marker" ] && ok "light: systemd-run fails: nonzero ($RC), not run" || bad "light: systemd-run fails" "rc=$RC"
+# heavy jobs: rischbg.slice at CPUWeight=idle (no quota), capped.sh inside stays there
+run cat /proc/self/cgroup
+case $OUT in */rischbg.slice/*) ok "heavy: the job is in rischbg.slice";; *) bad "heavy: slice" "rc=$RC out=$OUT";; esac
+i=$(cat "$CGB/rischbg.slice/cpu.idle" 2>/dev/null); q=$(cat "$CGB/rischbg.slice/cpu.max" 2>/dev/null)
+[ "$i" = 1 ] && [ "$q" = "max 100000" ] && ok "heavy: the slice has CPUWeight=idle and no quota" || bad "heavy: slice limits" "cpu.idle=$i cpu.max=$q"
+# control for the light quota case: the same 4 loops in rischbg.slice (no quota) use about 4 CPUs
+u1=$(awk '/usage_usec/ {print $2}' "$CGB/rischbg.slice/cpu.stat" 2>/dev/null)
+run sh -c 'for j in 1 2 3 4; do timeout 3 sh -c "while :; do :; done" & done; wait'
+u2=$(awk '/usage_usec/ {print $2}' "$CGB/rischbg.slice/cpu.stat" 2>/dev/null)
+used=$(( (u2 - u1) / 1000000 ))
+[ "$RC" = 0 ] && [ "$used" -ge 9 ] && ok "heavy: the same 4 loops use ${used} CPU-s (no quota; control)" \
+  || bad "heavy: no-quota control" "rc=$RC used=${used}s"
+run "$CAP" 512 -- cat /proc/self/cgroup
+case $OUT in */rischbg.slice/*) ok "heavy: capped.sh inside the job stays in the slice";; *) bad "heavy: capped.sh slice" "rc=$RC out=$OUT err=$ERR";; esac
+printf '#!/bin/sh\nexit 1\n' >"$T/stub/systemctl"; chmod +x "$T/stub/systemctl"; rm -f "$T/marker"
+HOME="$FH" PATH="$T/stub:$PATH" timeout 20 "$HR" touch "$T/marker" >"$T/out" 2>"$T/err"; RC=$?
+[ "$RC" = 2 ] && [ ! -e "$T/marker" ] && grep -q "cannot set" "$T/err" && ok "heavy: slice setting fails: exit 2, not run" \
+  || bad "heavy: systemctl fails" "rc=$RC err=$(cat "$T/err")"
+rm "$T/stub/systemctl"
+HOME="$FH" PATH="$T/stub:$PATH" timeout 20 "$HR" touch "$T/marker" >"$T/out" 2>"$T/err"; RC=$?
+[ "$RC" != 0 ] && [ ! -e "$T/marker" ] && ok "heavy: systemd-run fails: nonzero ($RC), not run" || bad "heavy: systemd-run fails" "rc=$RC"
+# '--light' counts only as the first argument
+run echo --light
+[ "$RC" = 0 ] && [ "$OUT" = --light ] && ok "'--light' after the command is an argument" || bad "--light later" "rc=$RC out=$OUT"
 
 if [ "$FAILS" = 0 ]; then rm -rf "$T"; echo "test_heavy_run: all $N cases ok"; exit 0
 else echo "test_heavy_run: $FAILS of $N cases failed (kept $T)"; exit 1; fi

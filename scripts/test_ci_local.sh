@@ -233,6 +233,36 @@ else echo "FAIL outer-timeout: exit $rc, containers left $left (output $T/outer-
   fails=$((fails + 1)); fi
 rm -f "$T/records/$sha.md"
 
+# CPU priority (lead, 2026-12-08, proposal): by default the container runs in rischgate.slice, set
+# to CPUWeight=10000, and the record says so; with CI_LOCAL_CGROUP_PARENT empty (the control) it
+# runs in podman's default cgroup and the record says that. The cgroup is read from the host while
+# the container runs, as host_monitor.py reads it.
+workflow '      - name: wait
+        run: sleep 20'
+for cp in default empty; do
+  sha=$(mkcommit)
+  if [ "$cp" = default ]; then scripts/ci_local.sh "$sha" >"$T/cpuprio-$cp.out" 2>&1 & cpid=$!
+  else CI_LOCAL_CGROUP_PARENT= scripts/ci_local.sh "$sha" >"$T/cpuprio-$cp.out" 2>&1 & cpid=$!; fi
+  cg=""
+  for _ in $(seq 120); do
+    n=$(podman ps --format '{{.Names}}' | grep -m1 "^risch-ci-local-${sha:0:12}-")
+    [ -n "$n" ] && cg=$(podman inspect --format '{{.State.CgroupPath}}' "$n" 2>/dev/null)
+    [ -n "$cg" ] && break; sleep 1
+  done
+  wait "$cpid"; rc=$?
+  rec="$T/records/$sha.md"; w=$(cat /sys/fs/cgroup/user.slice/user-*.slice/user@*.service/rischgate.slice/cpu.weight 2>/dev/null | head -1)
+  if [ "$cp" = default ]; then
+    if [ "$rc" = 0 ] && [[ $cg == */rischgate.slice/* ]] && [ "$w" = 10000 ] \
+       && grep -q '^- CPU priority: rischgate.slice, CPUWeight=10000$' "$rec"; then echo "ok   cpu-priority-default (cgroup $cg)"
+    else echo "FAIL cpu-priority-default: exit $rc, cgroup '$cg', weight '$w' (output $T/cpuprio-$cp.out)"; fails=$((fails + 1)); fi
+  else
+    if [ "$rc" = 0 ] && [ -n "$cg" ] && [[ $cg != */rischgate.slice/* ]] \
+       && grep -q "^- CPU priority: podman's default cgroup (CI_LOCAL_CGROUP_PARENT empty)$" "$rec"; then echo "ok   cpu-priority-control (cgroup $cg)"
+    else echo "FAIL cpu-priority-control: exit $rc, cgroup '$cg' (output $T/cpuprio-$cp.out)"; fails=$((fails + 1)); fi
+  fi
+  rm -f "$rec"
+done
+
 # a cap that would leave the owner's workloads under 16 GB is refused before anything runs
 workflow '      - run: "true"'
 expect cap-too-large 2 '' CI_LOCAL_MEM=$(( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) / 1048576 ))g

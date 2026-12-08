@@ -34,6 +34,13 @@
 #                  build itself is always fresh (.lake is in the clone).
 #   CI_LOCAL_KEEP  1: keep the clone (with its .lake, several GB) after the run. Default 0.
 #   CI_LOCAL_SAMPLE_SECS  host sampling interval (default 30)
+#   CI_LOCAL_CGROUP_PARENT  the systemd user slice the container runs in (default rischgate.slice;
+#                  empty: podman's default, user.slice). Before the run it is set (runtime) to
+#                  CPUWeight=10000, a hundred times the default 100 of every other user cgroup, so
+#                  when the CPUs are oversubscribed the container's time slices come first; light
+#                  jobs (scripts/heavy_run.sh --light) run in rischlight.slice at CPUWeight=idle
+#                  (lead, 2026-12-08, proposal). If the setting fails the container runs in podman's
+#                  default cgroup. Either way, the record's "CPU priority" line says which.
 #   CI_LOCAL_LOAD_WAIT  set by scripts/ci_local/gate_merge.sh: its CPU-load wait before the gate
 #                  (scripts/ci_local/load_wait.sh), written to the record's "Load wait" line
 #   CI_LOCAL_ROUTECHECK  `auto` (default) or `always`. The compiled routed check (ADR 0017 T3;
@@ -77,6 +84,8 @@ HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
 MEM=${CI_LOCAL_MEM:-90g}
 CPUS=${CI_LOCAL_CPUS:-16}
+GSLICE=${CI_LOCAL_CGROUP_PARENT-rischgate.slice}
+cpuprio="not reached (the container did not start)"
 BASE=${CI_LOCAL_DIR:-$HOME/scratch/ci-local}
 WARM=${CI_LOCAL_WARM:-0}
 IMAGE=localhost/risch-ci-local:latest
@@ -296,7 +305,15 @@ MON=$!
 # The outer bound (lead, 2026-11-10): no step had a time limit, so a hung step held the gate lock
 # forever. `timeout` sends TERM (podman run proxies it to the container), then KILL 120 s later;
 # the container is then removed by name, in case it outlived its client.
-(cd "$RUN" && timeout --kill-after=120 "$GATE_SECS" podman run --rm --name "$NAME" \
+cgp=()
+if [ -z "$GSLICE" ]; then
+  cpuprio="podman's default cgroup (CI_LOCAL_CGROUP_PARENT empty)"
+elif systemctl --user set-property --runtime "$GSLICE" CPUWeight=10000 >>"$LOG" 2>&1; then
+  cgp=(--cgroup-parent="$GSLICE"); cpuprio="$GSLICE, CPUWeight=10000"
+else
+  cpuprio="podman's default cgroup: setting $GSLICE's CPUWeight failed (see the log)"
+fi
+(cd "$RUN" && timeout --kill-after=120 "$GATE_SECS" podman run --rm --name "$NAME" "${cgp[@]}" \
   --memory "$MEM" --memory-swap "$MEM" --cpus "$CPUS" \
   -e CI_LOCAL_ROUTECHECK_DECISION="$rc_decision" -e CI_LOCAL_ROUTECHECK_WHY="$rc_why" \
   -e RISCH_MUTATE_SELFTEST_SCOPE="$ms_scope" -e RISCH_MUTATE_SELFTEST_WHY="$ms_why" \
@@ -443,6 +460,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Started $start_iso, wall time $hms ($secs s, container only)"
     echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$WARM" = 1 ] && echo "kept ($BASE/cache)" || echo "none (cold)"); out of memory: $oom"
     echo "- Busy: $busy"
+    echo "- CPU priority: $cpuprio"
     echo "- Load wait (gate_merge.sh, before the gate): ${CI_LOCAL_LOAD_WAIT:-none (not started by gate_merge.sh)}"
     echo "- Host clone's Lean packages: ${host_pkgs:-not reached}"
     echo "- routecheck: $([ "$rc_decision" = run ] && echo "runs" || echo "skipped (no relevant change)") ($rc_why)"
