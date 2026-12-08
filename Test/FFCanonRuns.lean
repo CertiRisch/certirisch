@@ -15,6 +15,8 @@ Every check throws when it fails, so a failed check fails the file.
   * `ptDyn` reads nothing on any of them: `ledgerFreeB` certifies first.
   * The finder reads `rep` 4 times on `e^{x log 2}·e^{x log 3}`, without deciding the answer (the
     zero representative for the finder alone leaves it unchanged).
+* **(a4) `ptDyn` and `ledgerFreeAt`, called directly** on the real builder's ledger for `gE`, `gF`
+  (no `runE` input was found to reach them; the lead's decision, 2026-12-08).
 * **(a2) the relation route:** `integrateE` with S2bC2's test proposer `relS` (`runE`'s `relDyn`
   proposes nothing; the lead's Q1).
 * **(a3) the root finder:** whole `rootFinderFQ` runs (the lead's Q3), ADR 0059's inputs.
@@ -128,6 +130,42 @@ def caseA1 (l : String) (e : E) (want : String) : IO (ℕ × ℕ × ℕ) := do
 #eval show IO Unit from do
   let e : E := .mul (ex (.mul X (lg (q 2)))) (ex (.mul X (lg (q 3))))
   expect "finder-only zero representative" (runSplit repZ repC repC e == "gen integral")
+
+/-! ## (a4) `ptDyn` and `ledgerFreeAt`, called directly (the lead, 2026-12-08)
+
+No `runE` input was found to reach `ptDyn` (ADR: the observation); `freeE`'s first half uses
+`cfFQ`'s own point search whatever the builder, so a test builder cannot route a run there. So
+`ptDyn` and `ledgerFreeAt` (`freeE`'s second half) are called directly on the real builder's ledger
+for `gE` and `gF`: `rep` is read, the proposed points and the verdict are the same under `repT` and
+`repCanon`, and the zero representative changes them. -/
+
+/-- The points' values on the first four variables (a point is a function `ℕ → ℚ`). -/
+def ptVals (pts : List (ℕ → ℚ)) : List (List ℚ) := pts.map fun pt => (List.range 4).map pt
+
+def casePt (l : String) (e : E) : IO Unit := do
+  match (towerBuilderFQ 0).build repC e with
+  | .error _ => expect s!"{l}: the builder answers" false
+  | .ok c =>
+    let bs := logBs c.ledger
+    let r ← IO.mkRef 0
+    let pC ← IO.lazyPure fun _ => ptDyn (repCount r repC) bs
+    let n ← r.get
+    let vC := ptVals pC
+    let fC := ledgerFreeAt repC 0 (nEL e) pC c.ledger
+    expect s!"{l}: ptDyn reads rep" (n > 0)
+    expect s!"{l}: ptDyn proposes points" (!pC.isEmpty)
+    expect s!"{l}: the points certify the ledger free" fC
+    expect s!"{l}: repT gives the same points" (ptVals (ptDyn repT bs) == vC)
+    expect s!"{l}: repT gives the same verdict"
+      (ledgerFreeAt repT 0 (nEL e) (ptDyn repT bs) c.ledger == fC)
+    expect s!"{l}: the zero representative changes the points" (ptVals (ptDyn repZ bs) != vC)
+    expect s!"{l}: the zero representative changes the verdict"
+      (ledgerFreeAt repZ 0 (nEL e) (ptDyn repZ bs) c.ledger != fC)
+    IO.println s!"{l}: ptDyn {pC.length} points {vC}; reads {n}; ledgerFreeAt {fC}"
+
+#eval show IO Unit from do
+  casePt "gE" gE
+  casePt "gF" gF
 
 /-! ## (a2) The relation route: `integrateE` with `relS` -/
 

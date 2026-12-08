@@ -7153,3 +7153,11 @@ read the representative 0 times: `freeE`'s first half, `ledgerFreeB`, certified 
    that is genuinely free but dependent at those points did not occur in the inputs tried.
 
 No lemma is offered: (3) describes when `ptDyn` can help, not that it never does.
+
+**`ptDyn`, tested directly instead** (the lead's choice, 2026-12-08; `Test/FFCanonRuns.lean` (a4)).
+`ptDyn` and `ledgerFreeAt`, `freeE`'s second half, are called on the real builder's ledger for `gE`
+and `gF`:
+- each proposes 2 points (`c₀ = 0` and `c₀ = −5`) with 366 `rep` reads;
+- `ledgerFreeAt` certifies the ledger free at them;
+- `repT` gives the same points and verdict;
+- the zero representative changes both.
