@@ -1,8 +1,8 @@
 # ADR 0062: milestone 4 of the complete algebraic integrator — class P (smooth plane curves)
 
 **Status:** P0 drafting (no Lean). Number reserved 2026-12-07 (`notes/decisions/RESERVED.md`, merged to `main` as `0b40dcec`). The paper argument for
-the plane Theorem K′ (§2) is written for an independent review. No class, model or corpus decision has been taken
-yet: those are the lead's, from the scoping report (§1.2).
+the plane Theorem K′ (§2) is written for an independent review, with a degree-5 numerical check (§2.9). The lead
+decided class, model, review and corpus on 2026-12-08 (§1.2).
 
 ## 0. Summary (status as of the latest session stop)
 
@@ -11,15 +11,19 @@ yet: those are the lead's, from the scoping report (§1.2).
   - It has 9 hypotheses and 8 lemmas, and its proof follows ADR 0038's steps.
   - Its two new steps are Lemma S′ by CRT plus a degree count, and the residue step by Euler's trace formula.
   - TA (tiny Abel) and LL (Lemma L, with T6) are reused unchanged.
-  - It is unreviewed. Its numerical support is `spike-g5general`, at `n = 4` only.
+  - It is unreviewed. Its numerical support:
+    - `spike-g5general` at `n = 4`;
+    - the degree-5 check of 2026-12-08 (§2.9): 618 rows on 62 quintics, in both charts, `p ≤ 13`, with 0 FAILS;
+      and 544 of 544 `v(Λ) = μ` where H9 holds;
+    - controls N1, N2, N4′ and N5 as predicted.
 - **Next:**
   - an independent review of §2 (a top-level session, rule 10);
   - P0's other reviews, per the scoping report: Trager pp. 43–48, and the Mathlib audit of the lemmas in §2.11;
   - the corpus generator.
-- **Open for the lead:**
-  - the scoping report's four decisions (§1.2);
-  - §2.11's x-chart option;
-  - whether to run a small numerical check at `n = 5` before the review (§2.9 lists `n ≠ 4` as untested).
+- **Decided (the lead, 2026-12-08):** the scoping report's four decisions (§1.2). The degree-5 check ran first (§2.9).
+- **Open, to be decided after the review:** §2.11's x-chart restriction. It is presented to the reviewer as an open
+  question.
+- **Stopped here** for the lead's review brief: the review runs as a top-level session.
 - **The overnight session of 2026-12-07/08, outside this ADR** (recorded here because the lead asked for the summary in
   the ADR). Every gate in the chain passed, and nothing was re-run:
 
@@ -53,13 +57,20 @@ It estimated 26,500–64,000 raw lines (calibrated about 38,000–54,000) in nin
 - smooth cubics in Hesse form as the first test slice;
 - a review of `spike-g5general` §5 in P0, before any Lean, because the plane K′ is the milestone's research risk.
 
-### 1.2 Decisions pending (from the scoping report §7)
+### 1.2 Decisions (the lead, 2026-12-08, on the scoping report §7)
 
-1. **The class:** (A′) recommended, (A), (B) cubics only, or (C).
-2. **The `(n, F)` parameterization:** (a) generalize milestone 3's model in place, or (b) build P's beside it.
-3. **Whether P0 includes the review of `spike-g5general` §5.** The lead's instruction of 2026-12-07 ("draft the
-   paper argument … written for an independent reviewer") implies yes. §2 is that argument.
-4. **The corpus plan.**
+1. **The class: (A′).** Full class P, staged. The R-B path refuses until P7. Smooth cubics in Hesse form come
+   first.
+2. **The model: (a).** Generalize milestone 3's `(n, F)` reduction model in place, to `F(x, y) = 0`. Every signed
+   K1 text stays verbatim, as an instance of the general one. Any text that cannot stay verbatim goes to the lead
+   individually.
+3. **The review: yes.** P0 includes an independent review of the plane Theorem K′'s paper argument (§2) before any
+   Lean. It runs as a top-level session, from the lead's brief.
+4. **The corpus: constructed.** Ground truth from gp and numerical differentiation, with FriCAS as a partial
+   oracle. Fetching FriCAS's regression inputs is approved, after a licence check.
+
+Before the review, the lead asked for a numerical check of §2 at degree 5 (§2.9), and for §2.11's x-chart option
+to be put to the reviewer as an open question, to be decided after the review.
 
 ## 2. The plane Theorem K′ (P0; *our construction, unreviewed*; written for an independent reviewer)
 
@@ -435,10 +446,73 @@ unchanged (§5 there; 123 of 123 congruences held).
 | the fibre-mate forgery (N7, N7b) | Lemma 8: two coordinates needed | as predicted |
 | control U | step 4 must not use "units are constant" | as predicted |
 
+**Numerical evidence at `n = 5` (genus 6; the lead's request of 2026-12-08, before the review).** Harness:
+`~/scratch/adr62/n5/` (scratch, PARI/GP): `pqn.gp` is the spike's `pq.gp` generalized to degree `n`, `batteryn.gp`
+the spike's battery with `p`-adic series, `n5.gp`, `n5y.gp` and `n5neg.gp` the batches and controls; run 2026-12-08
+through `scripts/heavy_run.sh` (the x-chart batches and controls) and `heavy_run.sh --light` (the y-chart batches).
+
+*Construction.* Random quintics `y⁵ + Σ c_ij x^i y^j` (coefficients in `[−2, 2]`), with two coefficients solved so
+that the curve passes through `A = (0, 1)` and through a second rational point `P` in `A`'s residue disc. Then
+`k(P − A)` lies in the kernel of reduction for every `k`, with no need for `#J(F_p)`. For `k = 1..10`,
+`X_k = red_A(k(P − A)) = E_k − d_k·A`, so `d` runs through `1..g = 6` (`d = 6` for `k ≥ 6`). Ten seeds per prime,
+`p ∈ {3, 5, 7, 11, 13}`, working precision 20.
+- **x-chart batch:** `P = (p, 1 + p·b)`. This construction **cannot produce a y-chart case**. `P − A ≡ p·(1, b)`
+  gives `F̄_x(Ā) + b·F̄_y(Ā) = 0`, so `F̄_y(Ā) = 0` would force `F̄_x(Ā) = 0`, i.e. `Ā` singular (H4 fails). All 30 of
+  its curves are in the x-chart.
+- **y-chart batch:** `P = (p²·a, 1 + p)`, `a = ±1`, with `c00, c01` solved. That gives `F̄_y(Ā) = 0` and a vertical
+  tangent; H4 then needs `F̄_x(Ā) ≠ 0`. All 32 of its curves are in the y-chart, each with the x-fibre ramified at `Ā`.
+
+*Predictions checked on every row*, each made independently of `Λ`:
+- check (i), `D̄ = d·Ā` (Weierstrass degree `= k`);
+- the Taylor rank equals `d` iff `ℓ(dĀ) = 1` (Riemann–Roch; `ℓ` computed from function spaces mod `p`);
+- Lemma L's congruence `v(Λ − M·δ) ≥ μ + 1`;
+- `v(Λ) = μ` whenever the rank is `d` (H9);
+- both coordinate norms accept;
+- linearity `Λ(X_k) = k·Λ(X_1)` to precision `≥ 14`.
+
+| batch | curves run | hypothesis skips | rows `(curve, k)` | H9 holds: `v(Λ) = μ` | H9 fails (`ℓ(dĀ) ≥ 2`; the theorem is silent) | `(curve, k)` skipped on a PARI error | FAILS |
+|---|---|---|---|---|---|---|---|
+| x-chart | 30 of 50 | H4 18, H2 2 | 298 | 273 of 273 | 25 (5 curves) | 2 (1 curve) | 0 |
+| y-chart | 32 of 50 | H4 14, H2 2 | 320 | 271 of 271 | 49 | 0 | 0 |
+
+- **The H9-fails rows are where `Ā` is a Weierstrass point mod `p`.** They break down as follows:
+  - flex order 3: `ℓ(6Ā) = 2`, the doubled tangent line;
+  - a total flex (flex order 5): `ℓ(4Ā) = 2` already, so H9 fails from `d = 4`;
+  - flex order 2 with `ℓ(6Ā) = 2`: presumably a conic meeting `C̄` at `Ā` with multiplicity `≥ 6` (my reading;
+    the harness reports only `ℓ` and the ranks).
+
+  On every such row the Taylor rank was `d − 1`, as Riemann–Roch predicts. Lemma L's congruence, the norms and
+  linearity still held there. These checks are unconditional; the theorem itself claims nothing on these rows.
+- **The PARI skips.** Run 1 had PARI's stack capped at 4 GB. Run 2 raised it to 8 GB (the lead: a larger stack, not
+  skips). Even so, one `factorpadic` call overflowed 8 GB: p = 7, curve 5, `k = 9` (`d = 6`). Its remaining `k` (9 and 10) were skipped. That curve is one of the five H9-failing ones (flex
+  order 3), so the skipped pairs would have exercised only the unconditional checks.
+- **Corrections from run 1 (2026-12-08, stopped and re-run):**
+  - **A wrong check in my harness.** The harness asserted "single disc ⇒ `ℓ(dĀ) = 1`". Only the converse holds:
+    `ℓ(dĀ) = 1` ⇒ single disc, because `dĀ` is then the only effective divisor in its class. With `ℓ ≥ 2`,
+    `D̄ = dĀ` is still possible. That wrong check produced 5 "FAILS" at `p = 3`. Run 2 counts such rows as
+    "H9 fails" instead of failing them.
+  - **Lost batches.** PARI's stack overflow aborted a whole batch while gp still exited 0.
+  - Harness fixes found while building it: `wpoly` dropped multiplicities; the number of series terms is now scaled
+    with `d`; the `p`-adic mode is used for the series.
+
+*Controls* (`n5neg.gp`, `NEG FAILS = 0`):
+- **N1** (principal `X = div(1 + p·h)`, `h ∈ L(7A)`, `k = 7 > g`), at `p = 3, 5, 7, 11`: `v(Λ) ≥ 19` (zero to
+  precision 20), and the rank is 6 of 7, so H9 rejects.
+- **N2** (`A` a flex over ℚ, so `ℓ(6Ā) = 2`), at `p = 5, 7, 11, 13`: rank 5 of 6. Only the rank check (check (ii))
+  rejects.
+- **N4′**, the exact residue step over ℚ, at `p = 5, 7`: `res_A(h·dx/F_y)·h_7^j = 0` for every `deg h ≤ n − 3 = 2`,
+  and nonzero for all three cubics. This is step 6's degree bound.
+- **N5** (`Q = (1, 1)` outside `A`'s disc, `k ≤ 3`): the x-norm rejects. The Y-norm accepts: `y(Q) = y(A)`, a
+  y-fibre-mate, as with N7 at `n = 4`. So two norms are needed (Lemma 8). The honest in-disc control on the same
+  curve is accepted.
+
 **Not checked numerically:**
-- `n ≠ 4`;
+- `n ≥ 6`;
 - `A` at infinity, or of degree `> 1` (outside H5 anyway);
-- `p = 2` (outside H3).
+- `p = 2` (outside H3);
+- multi-disc reductions (none occurred in either batch at `n = 5`);
+- how often the y-chart arises at `n = 5` for curves not built for one chart or the other: each batch's chart was
+  forced by its construction.
 
 **Degenerate settings (pre-sign-off checklist item 2, for the paper argument).**
 
@@ -486,6 +560,48 @@ unchanged (§5 there; 123 of 123 congruences held).
 - **Lemma 8:** two coordinate norms (small).
 - **y-chart only:** residue invariance under change of uniformizer, and step 5's division.
 
-**Option for the lead.** Restricting the checker to the x-chart (`F̄_y(Ā) ≠ 0`) removes the y-chart pieces. The
-producer then picks `A`, or applies a linear change `x ↦ x + λy` that keeps H1. In the spike, 99 of 123 passing
-cases were already in the x-chart.
+**Open question for the reviewer: restricting the checker to the x-chart** (the lead, 2026-12-08: to be decided
+after the review).
+
+The option is to accept a certificate only when `F̄_y(Ā) ≠ 0`, so that A's parameter is always `s = x − x_A`.
+
+*What it removes.* The two y-chart-only Lean pieces:
+1. **Step 5's division by `V^{Nd}`** (§2.5). In the y-chart, `x − x_A = s·V(s)`, and `V` can vanish in the disc,
+   at the other points of `T_0` with `x = x_A`. The argument divides `ψ` by `V^{Nd}` in `ℤ_p⟦s⟧`. That needs:
+   - the order inequality at each zero of `V`;
+   - Weierstrass preparation of `V` (Lemma 7 with `b = 0`);
+   - the remainder argument for `V_0^{Nd}`.
+
+   In the x-chart `V = 1`, and the step is the identity.
+2. **Residue invariance under a change of uniformizer** (§2.6). TA reads the residue in `s`, but Lemma 4 computes
+   it in `x − x_A`. In the y-chart these differ, so step 6 needs `res` to be independent of the uniformizer. In the
+   x-chart they are the same parameter.
+
+With these goes the y-chart's form of `ω_h`'s integrality in §2.7 (`ω_h = −h·dy/F_x`, with `1/F_x` a unit on the
+branch). That is a one-line identity, not a separate piece.
+
+*What it costs in generality.* Nothing in which curves or classes the integrator can certify, as far as we can
+see. It does restrict which `(A, p)` pairs a certificate may use:
+- **Which primes are lost.** By H6, `F_y(A) ≠ 0` over ℚ. So `F̄_y(Ā) = 0` only for the finitely many `p` that
+  divide the numerator of `F_y(A)`.
+  - For those `p`, the producer must choose another prime, or another base point.
+  - Or it applies a linear change `x ↦ x + λy`. This needs `F_n(λ, 1)` to be a `p`-unit, after which dividing by
+    it restores H1, and `λ·F̄_x(Ā) + F̄_y(Ā) ≠ 0`, which holds for every `λ ≢ 0` because `F̄_x(Ā) ≠ 0` (H4). H6
+    must also hold again in the new coordinates.
+  - For `p > n`, some `λ ∈ {1, …, p − 1}` always works. For `p ≤ n`, every `λ` may fail.
+  - The change of coordinates is itself a (small) checked step: principality transported along the linear
+    isomorphism of the coordinate rings.
+- **How often.** In the spike (`n = 4`), 24 of the 123 passing cases were in the y-chart. Heuristically,
+  `F̄_y(Ā) = 0` happens with probability about `1/p` for a random curve, and the spike's primes were small
+  (`p ≤ 11`). The degree-5 check (§2.9) cannot give a natural count, because each of its batches forces its
+  chart by construction. It does exercise the y-chart's two pieces (§2.5's `V`-division and §2.6's change of
+  uniformizer) end to end: 320 y-chart rows, with 0 FAILS.
+- **When it matters.** It matters only if the producer has to use a particular `p`, for example the only small
+  good prime at which `P̄ − Ā` has small order. Then it would need the change of coordinates, or fall back to
+  `unknown`.
+
+*Questions for the reviewer:*
+- Is the y-chart argument (§2.5's division by `V^{Nd}`, §2.6's change of uniformizer) complete as written?
+- Is anything else in §2.3–§2.7 chart-dependent that this list misses?
+- Is the change of coordinates `x ↦ x + λy` a sound substitute for the y-chart, given H1, H2 and H6 in the new
+  coordinates?
