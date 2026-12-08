@@ -62,6 +62,13 @@ root = "Scripts.RouteCheck"
 name = "RouteCheckData"
 globs = ["Scripts.RouteCheck.+"]
 
+# ADR 0060's compiled timing guard (PROPOSED for the lead's sign-off, 2026-12-07): `lake exe m3timeguard
+# [--jobs N] | --control | --only ID | --print ID`. integrateM3 on the seven K1 corpus entries above 150 s,
+# answer and time limit; local CI runs it through scripts/ci_local/m3timeguard.sh.
+[[lean_exe]]
+name = "m3timeguard"
+root = "Scripts.M3TimeGuard"
+
 # ADR 0026's compiled corpus runner (lead, 2026-11-17): `lake exe construn [--parse-only] [--entries FILE] [ID ...]`
 # runs `integrateC` on `corpus/const_entries.json`. A tool, not verified code and not run by CI; run
 # it as a correctness run (nice 19, timeout, memory cap, no gate lock).

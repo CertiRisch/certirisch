@@ -71,7 +71,8 @@ def main():
     # decision, or none, is refused
     os.environ["CI_LOCAL_LEAN_DECISION"], os.environ["CI_LOCAL_LEAN_WHY"] = "skip", "lean test"
     skipped = {n for n, s, _ in run_steps.plan(wf) if isinstance(s, tuple) and s[0] == "skip"}
-    want = {"Test files (parallel phase)", "Test files (timed phase)", run_steps.KERNEL_NAME}
+    want = {"Test files (parallel phase)", "Test files (timed phase)", run_steps.KERNEL_NAME,
+            run_steps.M3TIME_NAME}
     check(skipped == want, f"CI_LOCAL_LEAN_DECISION=skip skips {sorted(skipped)}, not {sorted(want)}")
     check(all(s == ("skip", "lean test") for n, s, _ in run_steps.plan(wf) if n in want),
           "the Lean lanes' skip rows do not carry CI_LOCAL_LEAN_WHY")
@@ -106,6 +107,13 @@ def main():
         check(lanes.get(n) == "S3", f"timing-sensitive step not in S3: {n} ({lanes.get(n)})")
     check(lanes.get(run_steps.KERNEL_NAME) == "L3", "kernel examples not in L3")
     check(lanes.get(run_steps.ROUTECHECK_NAME) == "L5", "routecheck not in L5")
+    # ADR 0060's timing guard (2026-12-07): timing-sensitive, so S3, and planned last (after the timed phase)
+    check(lanes.get(run_steps.M3TIME_NAME) == "S3", "the M3 timing guard not in S3")
+    check([n for n, _, ln in plan if ln == "S3"][-1:] == [run_steps.M3TIME_NAME],
+          "the M3 timing guard is not S3's last step")
+    check(f"timeout --kill-after=60 {run_steps.M3TIME_SECS} bash {run_steps.M3TIME_SCRIPT}" in
+          cmds.get(run_steps.M3TIME_NAME, ""), f"M3 timing guard command: {cmds.get(run_steps.M3TIME_NAME)}")
+    check((ROOT / run_steps.M3TIME_SCRIPT).is_file(), f"{run_steps.M3TIME_SCRIPT} missing")
     check(lanes.get("Build with Mathlib cache") == "S1-build", "the build is not S1's last step")
     for bad in ("python3 scripts/run_tests.py --log a/run_tests.tsv\necho more",
                 "echo no runner --log run_tests.tsv",
@@ -221,7 +229,7 @@ def main():
         print(f"kept {work}")
         return 1
     shutil.rmtree(work, ignore_errors=True)
-    print("run_steps self-test passed (ci.yml plan: every step has a lane, Test files split, S3 and "
+    print("run_steps self-test passed (ci.yml plan: every step has a lane, Test files split, the M3 timing guard S3's last, S3 and "
           "L3/L5 assignments, 4 unsplittable commands refused, a new step reported; the Lean "
           "lanes: skip skips exactly the 2 Test files phases and the kernel examples, run none, "
           "a bad or missing decision refused; scheduler: "
