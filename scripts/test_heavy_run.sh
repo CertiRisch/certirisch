@@ -55,8 +55,17 @@ release() {
 # to these scripts; CLAUDE.md rule 12). (Gate d3659f2e, 2026-12-08, failed 24 of 56 cases without
 # this.)
 SKIPS=0
-skip() { SKIPS=$((SKIPS+1)); echo "skip $1 (no systemd user manager here: host-only)"; }
-if systemctl --user show-environment >/dev/null 2>&1; then SD=yes; else
+# skip NAME: allowed only where there is no user manager (lead, 2026-12-08); on a host with one, a
+# skip is a failure, so the host run always covers the host-only cases
+skip() {
+  if [ "$SD" = yes ]; then bad "$1" "skipped although a systemd user manager exists"
+  else SKIPS=$((SKIPS+1)); echo "skip $1 (no systemd user manager here: host-only)"; fi
+}
+# RISCH_TEST_FORCE_SKIP (self-check of the rule above only): call skip once on a host with a manager
+if systemctl --user show-environment >/dev/null 2>&1; then
+  SD=yes
+  [ -n "${RISCH_TEST_FORCE_SKIP:-}" ] && skip "forced skip (RISCH_TEST_FORCE_SKIP)"
+else
   SD=no
   rm -f "$T/marker"
   HOME="$FH" timeout 20 "$HR" touch "$T/marker" >"$T/out" 2>"$T/err"; RC=$?
