@@ -705,3 +705,137 @@ The new mathematics is correct:
 With N4 and N3 fixed, I have no objection to §2 going forward to sign-off.
 
 ---
+
+## Final check and verdict (the reviewer, 2026-12-08)
+
+The reviewer checked the author's commits `f71dd557` and `bb4b4b13` on `adr62-m4`, as the lead asked.
+`~/scratch/review-adr62-s2/FINAL.md` (sha256 `cb7449f1cf9785de01be51df051b9b915b9089eaa6d019eb678b48ac8681cf9c`) is copied below verbatim, between
+the two `---` separators. The blocks above are unchanged.
+
+---
+# Final check: ADR 0062 §2 at `bb4b4b13` (branch `adr62-m4`; commits `f71dd557` and `bb4b4b13`)
+
+**Reviewer:** the same independent top-level review session, 2026-12-08.
+
+**Read:**
+- the diff `05176feb..bb4b4b13` of `notes/decisions/0062-m4-plane.md`. Only that file changed;
+- the library code that §2.12 (c) cites, at `bb4b4b13`:
+  - `Risch/NumField/Schur.lean` (`exists_prime_gt_dvd_eval`);
+  - `Risch/NumField/ServiceNF.lean` (`degOnePrimeNF`);
+  - `Risch/G5/K/Defs.lean` (`DegOnePrimeSystem`);
+  - `Risch/NumField/Service.lean` (`isDegOnePrime`);
+  - `Risch/NumField/ServiceProofs.lean` (`exists_degOnePrimeNF`);
+- the Lemma 6′ harness `~/scratch/adr62/n5/n5l6.gp`, its outputs `outl6_p{3,5,7,11,13}.txt`, and `run_l6.out`.
+
+**Method:** reading only. I did not re-run the harness. I ran no Lean, but I checked by `git grep` that the
+cited declarations exist and that their files contain no `sorry`. I changed no file of §2.
+
+## Outcome per re-check finding
+
+| finding | outcome | note |
+|---|---|---|
+| N4: H10 missing from the theorem | **resolved** | Theorem PK′, its K-form and §2.8 item 1 now say "Under H1–H10" |
+| N3: termination needs infinitely many degree-one primes | **resolved** | §2.1a now states the scopes: soundness for any algebraic `k` with one `σ`; (c) for number fields only. (c) proves infinitude through the primitive element theorem and the library's Schur route. One wording point (F1), not blocking |
+| N1: `𝒪_σ` and `σ̄` | **resolved** | §2.1a: a DVR, residue field `𝔽_p` (onto since `ℤ ⊂ 𝒪_σ`), uniformizer `p`; the checks do not depend on `σ̄`. Correct |
+| N2: "Extension to `K`" | **resolved** | Lemma 6′ now has the precise four-line argument. Correct |
+| N5: "Weierstrass" in characteristic `p` | **resolved** | Defined as `ℓ(gĀ) ≥ 2`, with the Hermitian example; "non-Weierstrass over `k`" is in characteristic 0; the checked condition is `det M_g ≢ 0 (mod p)` |
+| N6: specialization respects linear equivalence | **resolved** | §2.12 (d), and listed in §2.11 |
+| §2.9: Lemma 6′'s analytic content untested | **resolved** | The direct test is run, with three negative controls; see below |
+
+## §2.12 (c): the primitive element theorem and Schur instead of Chebotarev
+
+The argument is correct, and it is better than citing Chebotarev: it rests on library theorems instead of
+an external citation.
+- **The cofiniteness half** is unchanged from the version I checked and correct. It now names its sources
+  of finiteness: denominators, `p = 2`, the reduction of a characteristic-0 Nullstellensatz certificate,
+  `num(det M_g)` and `num(F_y(A))`.
+- **The infinitude half.** Every number field is `ℚ[x]/(P)` (primitive element). For that field the
+  library proves everything needed:
+  - `Risch.GC.K.degOnePrimeNF : DegOnePrimeSystem (NF P)` (`ServiceNF.lean:36`) has the fields `prime`,
+    `gt : B < (find B n).p` and `realizes : ∃ σ : K →+* ℚ_[(find B n).p], …`, all proved, with no `sorry`
+    in the file;
+  - it rests on `exists_degOnePrimeNF` (`ServiceProofs.lean:210`), which goes through Schur
+    (`Risch.NumField.Schur.exists_prime_gt_dvd_eval`, `Schur.lean:39`, which exists with the stated
+    meaning).
+
+  So there are degree-one primes `σ : k → ℚ_p` above every bound, and the search terminates.
+
+### F1. The library's exclusion set is not the index — **minor** (wording; not blocking)
+
+*Location:* §2.12 (c), "excluding only the finitely many `p` that divide the index `[𝒪_k : ℤ[α]]`";
+"with `P ∈ ℤ[x]` the minimal polynomial of an algebraic integer `α`".
+
+The library's route is not the Dedekind–Kummer one. `isDegOnePrime` (`Service.lean:57`) keeps `p` only
+if:
+- `p ∤` the denominators of `P`'s coefficients;
+- `P` has a **simple** root mod `p` (`simpleRootMod`).
+
+`exists_degOnePrimeNF`'s docstring says it works past the denominators of `P.lower` and the discriminant
+of `P`. Also, `NF P` takes a monic irreducible `P ∈ ℚ[x]` (`ExtensionParams ℚ`), not necessarily
+integral. Either set of excluded primes is finite, so the conclusion stands. But the sentence that
+introduces "It is proved in the library" describes the classical exclusion set, not the library's.
+
+*Suggested fix:* say "excluding finitely many `p` (classically those dividing the index; in the library's
+route, those dividing `P`'s denominators or its discriminant)", and drop the requirement that `P ∈ ℤ[x]`.
+
+### F2. Two suggestions for when (c) is built — **minor** (not blocking)
+
+- `DegOnePrimeSystem.find B n` also imposes `p ≡ 1 (mod n)` (`cong`). That is milestone 3's
+  roots-of-unity requirement. Class P has none, so the plane search should call it with `n = 1`, where
+  `cong` is vacuous. Worth one line in (c).
+- The system's `cofinite` field (`∀ n (a : K), a ≠ 0 → ∃ B₀, ∀ B ≥ B₀, (find B n).isInt a ∧ (find B n).res a ≠ 0`)
+  is exactly the tool for (c)'s cofiniteness conditions. Apply it to `det M_g`, to `F_y(A)`, and to the
+  coefficients of `F`, `A` and the smoothness certificate. Citing it would make (c) a short proof from
+  proved library facts.
+
+## The direct test of Lemma 6′ (§2.9)
+
+This is the test I suggested, and it tests what G1 was about.
+- **The points side.** Points are computed exactly:
+  - `Res_y(F, a)` is factored over ℚ;
+  - `y` is found over each factor's field by a gcd;
+  - each prime `𝔭 | p` contributes `e_𝔭·f_𝔭` points of `C(ℂ_p)` at `x`-valuation `v_𝔭(α)/e_𝔭`;
+  - the tube is decided by `q_j(y) ∈ 𝔭`;
+  - the weight is the factor's multiplicity in `Res_y(F, a)`. That equals `ord_P(a)` because
+    `Res_y(F, a)` is the norm of `a` over `k(x)` and there is one common point over each `x`. The harness
+    reports factors with two common points as skipped, and none was skipped.
+- **The Newton side.** It computes `N_j(a)` as a division-free determinant over the `p`-adic Hensel
+  factors (mod `p^40`, `t^32`; the lift's identity is checked). It then reads the root valuations in `𝔪`
+  from the Newton polygon up to the first unit coefficient. The convention of `newtonpoly` was checked on
+  a known polynomial.
+- **The branch-point case.** `a = F_y` vanishes exactly at the ramification points of `x`, with
+  `ord_P = e_P − 1`. So "a branch point of `x` inside a tube" is exercised on the 6 curves whose fibre has
+  an `(e, f) = (2, 1)` tube, including one "plain" curve at `p = 3` and `p = 7` whose fibre happened to
+  have one. `f = 2` tubes are exercised by `q(y) + p + x` and `q(y) + p + p·x`.
+- **The negative controls are non-vacuous and to the point** (checklist item 12):
+  - **NC1** is exactly the "factor `e_P`" error that G1 warned against. It is caught on 6 of 6 branch
+    points;
+  - **NC2** (no `t`-terms in `R_j`) shows that the Hensel lift matters;
+  - **NC3** (wrong tube) is caught on every row where it could be, and its non-vacuity is asserted per
+    curve.
+- **Results.** 158 rows with 0 FAILS, rc 0 in every batch, and every batch ended with its `L6BATCH` line.
+  I read the outputs.
+
+**Two limits, both acceptable and worth knowing:**
+- The test compares **multisets of root valuations** per tube, not the orders at each individual `t₀`.
+  Agreement of the counts and of the valuation distribution is strong evidence, but two zeros could in
+  principle swap places at equal valuation without detection.
+- Most zeros have valuation 1 (43 of 50), and every function is a line, `F_y` or a lifted quadratic.
+
+## Final verdict on §2
+
+**§2 is ready for sign-off.** Every finding of the original review (G1–G3, E1–E2, U1–U2, M1–M7) and of
+the re-check (N1–N6) is resolved. I checked the new mathematics in full:
+- Lemma 6′;
+- H10 and the x-chart steps 5–7;
+- §2.1a with its stated scopes;
+- §2.12 (a)–(d), with termination for number fields through the library's proved Schur route.
+
+The direct test of Lemma 6′ now covers its analytic content, including a branch point of `x` inside a
+tube, with negative controls that catch the specific errors the proof must avoid.
+
+What remains is minor and not blocking: F1's wording on the library's exclusion set, and F2's two notes
+for building (c). The risk now lies in the Lean work that §2.11 lists, chiefly Lemma 6′'s analytic
+re-centring and its identification with `Π Ô_{C,P}`, not in the paper argument.
+
+---
