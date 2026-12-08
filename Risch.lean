@@ -976,6 +976,7 @@ import Risch.FF.Poly
 import Risch.FF.Field
 import Risch.FF.CanonDefs
 import Risch.FF.CanonCheck
+import Risch.FF.CanonUnique
 import Risch.FF.Canon
 import Risch.FF.Span
 import Risch.Analytic.Germ

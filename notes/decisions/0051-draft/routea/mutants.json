@@ -2,6 +2,7 @@
   "draft": [
     "../../../../Risch/FF/CanonDefs.lean",
     "../../../../Risch/FF/CanonCheck.lean",
+    "../../../../Risch/FF/CanonUnique.lean",
     "../../../../Risch/FF/Canon.lean"
   ],
   "tests": [
@@ -9,7 +10,6 @@
   ],
   "helpers": [
     "okCanon_parts",
-    "cls_iff",
     "okCanon_congr_imp",
     "okCanon_congr",
     "ofOk_eq",
@@ -20,7 +20,8 @@
     "ofOk_equiv",
     "canon_equiv",
     "repCanon_lawful",
-    "findFirst_eq_impl"
+    "findFirst_eq_impl",
+    "cls_iff"
   ],
   "equivalent": {
     "M19": "The same function: d.isZero = true only for d = c 0, whose lint is 0, so the conjunct 0 < lint d already rejects it."
@@ -30,7 +31,7 @@
       "statements": [
         "CopCert.check_sound"
       ],
-      "hypothesis": "the cofactors are bounded: denK k (comb s L) = Σ denK k sᵢ · denK k Lᵢ, and denK_eq_zero_iff (r ≠ 0 in meaning) needs varsBelow (k + 1) r"
+      "hypothesis": "the cofactors are bounded like L: wf_comb (wf_add, wf_mul) needs one bound for both, so that comb s L is well-formed and its zero test complete (den_ne_zero); without the conjunct, check_sound_den's proof fails (2 other errors, mut6)"
     },
     "M16": {
       "statements": [

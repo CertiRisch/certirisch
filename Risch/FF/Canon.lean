@@ -1,4 +1,4 @@
-import Risch.FF.CanonCheck
+import Risch.FF.CanonUnique
 
 /-!
 # ADR 0051 route A (A2): a computable lawful representative of `FQ k`
@@ -32,11 +32,11 @@ open Enum
 
 /-! ## Statements A2-S1–S4 -/
 
-/-- **A2-S1 (unproved). Canonicity of `SP`:** well-formed bounded polynomials with the same meaning
+/-- **A2-S1. Canonicity of `SP`:** well-formed bounded polynomials with the same meaning
 are equal. -/
 theorem SP.eq_of_denK_eq {k : ℕ} {x y : SP} (hx : WF x) (hy : WF y) (bx : varsBelow (k + 1) x)
-    (by' : varsBelow (k + 1) y) (h : denK k x = denK k y) : x = y := by
-  sorry
+    (by' : varsBelow (k + 1) y) (h : denK k x = denK k y) : x = y :=
+  CanonProof.eq_of_denK_eq' hx hy bx by' h
 
 /-- **A2-S2. The checker is sound:** a certified list of well-formed bounded
 polynomials has only units as common divisors. -/
@@ -50,10 +50,10 @@ theorem exists_okCanon {k : ℕ} (x : FQpair k) :
     ∃ i, okCanon x (cand i).1 (cand i).2.1 (cand i).2.2 = true := by
   sorry
 
-/-- **A2-S4 (unproved). Uniqueness:** two accepted pairs for the same `x` are equal. -/
+/-- **A2-S4. Uniqueness:** two accepted pairs for the same `x` are equal. -/
 theorem okCanon_unique {k : ℕ} {x : FQpair k} {n d n' d' : SP} {cert cert' : CopCert}
-    (h : okCanon x n d cert = true) (h' : okCanon x n' d' cert' = true) : n = n' ∧ d = d' := by
-  sorry
+    (h : okCanon x n d cert = true) (h' : okCanon x n' d' cert' = true) : n = n' ∧ d = d' :=
+  CanonProof.okCanon_unique' h h'
 
 /-! ## A2-D7–D8: `canonWith`, `canon`, `repCanon` -/
 
@@ -74,19 +74,6 @@ def canonWith {k : ℕ} (fast : FQpair k → Option (SP × SP × CopCert)) (x : 
 def canon {k : ℕ} (x : FQpair k) : FQpair k := canonWith canonFast x
 
 /-! ## Statements A2-S5–S7 -/
-
-/-- The class check, in meaning (P-S5, P-S6). -/
-theorem cls_iff {k : ℕ} (x : FQpair k) {n d : SP} (hn : WF n) (bn : varsBelow (k + 1) n)
-    (hd : WF d) (bd : varsBelow (k + 1) d) :
-    (sub (mul n x.d.val) (mul x.n.val d)).isZero = true ↔
-      denK k n * denK k x.d.val = denK k x.n.val * denK k d := by
-  have h1 := wf_mul hn x.d.wf bn x.d.bd
-  have h2 := wf_mul x.n.wf hd x.n.bd bd
-  have h3 := wf_neg h2.1 h2.2
-  have h4 := wf_add h1.1 h3.1 h1.2 h3.2
-  rw [show sub (mul n x.d.val) (mul x.n.val d) = add (mul n x.d.val) (neg (mul x.n.val d)) from rfl,
-    ← denK_eq_zero_iff h4.1 h4.2, denK_add, denK_neg, denK_mul, denK_mul, ← sub_eq_add_neg,
-    sub_eq_zero]
 
 theorem okCanon_congr_imp {k : ℕ} {x y : FQpair k} (h : (FQpair.setoid k).r x y) {n d : SP}
     {cert : CopCert} (hx : okCanon x n d cert = true) : okCanon y n d cert = true := by
