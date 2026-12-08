@@ -6391,3 +6391,77 @@ unconditionally, since `rep` is lawful by construction (`FQ.mk (canon p) = ⟦p�
   - Route A changes no answer, only C-S2's coverage of executed runs. The caveat stays recorded
     until then.
 - **(R2)** If going ahead: start with the spike (step 1 above), and stop after it.
+
+## Route A: runtime spike (2026-12-08; no proofs)
+
+The lead (2026-12-08): "Route A: first the runtime spike, no proofs: measure canon (gcd plus
+certificate check) on the values the existing tests read, including whether it's needed on every
+read or only where rep is called, and stop with the numbers. A2 is the design if we proceed; the
+decision waits on the spike."
+
+**Spike.** `notes/decisions/0051-draft/routea/Spike.lean` (scratch, `#eval`, interpreted; run with
+`lake env lean` against the S2b-S build, 4.8 GB, 33 s wall). `canon` there is the fast path of A2:
+the untrusted `SP.gcd`, `divExact` (checked), the sign of the denominator, a same-class check
+`n'·d = n·d'`, then an untrusted producer (an extended pseudo-remainder sequence in the top
+variable, recursing into coefficients) and a checker for a recursive coprimality certificate
+(`unit i` / `ints` / `lvl v s sub`: `Σ sᵢLᵢ` nonzero and free of `v`, then the coefficient list in
+`v`). Representatives compared: `repT` (`Quot.unquot`), `repG` (canon without the certificate),
+`repC` (canon with it; traces any certificate, pair or same-class failure). `repCount` traces each
+call with the pair's sizes; `repZ` returns the zero pair for every argument (if a run's answer is
+unchanged under it, the run reads no representative).
+
+**Where rep is read.** Only at the representative's call sites: `rep?` (`freeOfVar`,
+`denFreeOfVar`, `towerFreeOfVar`, `RelCert.check`, `SplitCert.check`, `irrCheck`, `ptDyn`'s
+`decEntry`), `repsOf` (the root finder) and the builder's `varOf`. FQ arithmetic and equality never
+call it, so canon is needed only where rep is called, not on every read of a value.
+
+**The runs (`runE (towerBuilderFQ 0) rep true`).** The nine inputs of `Test/S2bRunE.lean` and
+`Test/S2bP.lean` (i1–i5; `C'`, `eC1`–`eC3`):
+
+| input | answer | rep calls | answer under `repZ` | repT | canon (gcd) | canon + cert |
+|---|---|---|---|---|---|---|
+| i1 `e·eˣ` | gen integral | 0 | same | 397 ms | 402 ms | 398 ms |
+| i2 `exp(x²)` | viaP notElementary | 0 | same | 148 ms | 147 ms | 147 ms |
+| i3 `log(x·e·e)` | gen integral | 0 | same | 389 ms | 393 ms | 391 ms |
+| i4 `eˣ/(eˣ+e)` | gen integral | 0 | same | 2,957 ms | 2,926 ms | 2,937 ms |
+| i5 `e·eˣ/x` | gen notElementary | 0 | same | 389 ms | 388 ms | 388 ms |
+| `C'` (S2bP) | refused notFree | 0 | same | 2,175 ms | 2,173 ms | 2,155 ms |
+| `eC1` | gen integral | 0 | same | 1,583 ms | 1,588 ms | 1,585 ms |
+| `eC2` | gen integral | 0 | same | 1,579 ms | 1,583 ms | 1,583 ms |
+| `eC3` | gen integral | 0 | same | 1,528 ms | 1,529 ms | 1,552 ms |
+
+(best of 3; the differences are noise, ±1.5%). None of these runs reads a representative: their
+routes (viaP, gen, and the notFree refusal) decide before any `rep?`/`repsOf` site.
+
+**Direct reads (positive control and per-call cost).** The cases of `Test/S2bR.lean` and
+`Test/Adr59FQ.lean` that call `rep` directly; 29 calls in all (the trace fires, so the zero rep
+count above is not a missing trace), and `repZ` changes the answer of every case that returns true
+or a root:
+
+| case | rep calls (pair sizes n/d) | repT | canon (gcd) | canon + cert |
+|---|---|---|---|---|
+| `freeOfVar c₁` | 1 (2/1) | 2 µs | 7 µs | 8 µs |
+| `freeOfVar (c₁²+1/c₁)` | 1 (4/2) | 5 µs | 27 µs | 54 µs |
+| `freeOfVar c₀` | 1 (2/1) | 2 µs | 7 µs | 8 µs |
+| `freeOfVar (c₀c₁)` | 1 (3/1) | 3 µs | 11 µs | 12 µs |
+| `freeOfVar (c₀−c₀+c₁)` | 1 (2/1) | 2 µs | 7 µs | 8 µs |
+| `towerFreeOfVar Tok` | 3 | 5 µs | 29 µs | 19 µs |
+| `towerFreeOfVar TbadE2` | 6 | 19 µs | 43 µs | 48 µs |
+| `RelCert.check` honest | 1 (1/1) | 47 µs | 50 µs | 51 µs |
+| `RelCert.check` `[0,0]` | 0 | 22 µs | 22 µs | 22 µs |
+| roots, two roots | 3 (≤6/4) | 2.03 ms | 2.11 ms | 2.19 ms |
+| roots, distractor | 4 (≤4/1) | 1.01 ms | 1.03 ms | 1.03 ms |
+| roots `gO` | 4 (≤6/1) | 1.86 ms | 1.89 ms | 1.90 ms |
+| roots, reparametrized `1/c₀` | 3 (≤6/4) | 3.29 ms | 3.34 ms | 3.38 ms |
+
+(best of 20; sizes are `SP` node counts). Same answers with all three representatives in all 22
+cases; **0 certificate failures, 0 pair or same-class failures**.
+
+**Reading.** Per call, canon costs 5–50 µs on these values (the certificate adds up to 27 µs on the
+largest, `c₁² + 1/c₁`); in the root finder it adds 1–8%, and on the run inputs 0% because no run
+reads a representative. Limits: interpreted, not compiled; small values (at most 6 `SP` nodes): the
+inputs that reach the relation route and `ptDyn` through `runE` (S2bC1/C2's) were measured through
+their direct checks (`RelCert.check`, `freeOfVar`), not through whole runs; the slow path of A2 (the
+`Nat.find` search when the fast certificate fails) never ran. Untested here: values with large
+gcds (the fast producer's fuel and the PRS's coefficient growth), which the A2 search would make
+correct but slow.
