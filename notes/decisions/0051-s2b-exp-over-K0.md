@@ -5807,3 +5807,20 @@ statement check. The run's executable path keeps its guards (`Test/S2bP.lean`, w
 
 **Checks:** `lake build` rc 0; `check_imports.py` passed; preflight passed; `Test/` S2bStatements,
 S2bP, S2bNarrowGuards, S2bC1, S2bC2 rc 0.
+
+**The lead's sign-off of S2b-P3's package (2026-12-07), verbatim:**
+
+> Signed off: S2b-P3's package (SignedP3.lean; the generator's pins of
+> C-D5, C-D7, C-D8, relDyn, zrDyn, the amended runE, and C-S2; the nine
+> perturbations, 146 negative controls; lemma-map row RISCH-0051-19). Gate
+> s2b-p3 after P2's merge. Add as a required S2b-S item: make the
+> headline's run executable. Find exactly why runE is noncomputable
+> (ptDyn's Nat.find: is its predicate decidable/computable? the lawful
+> representative: only Quot.out is proved lawful); if it's the
+> representative, prove repT lawful so C-S2 covers the run users actually
+> execute. Then a runtime test of runE itself.
+
+**Required S2b-S items** (recorded): (1) re-target the v3.4 mutation spec to the library (the lead,
+2026-12-07, S2b-P2 sign-off); (2) make the headline's run executable: find why `runE` is
+noncomputable (`ptDyn`'s `Nat.find`, or the lawful representative), and if it is the representative,
+prove `repT` lawful so C-S2 covers the run users execute; then a runtime test of `runE` itself.
