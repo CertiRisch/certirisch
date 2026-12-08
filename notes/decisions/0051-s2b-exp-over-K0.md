@@ -7181,3 +7181,228 @@ and `gF`:
 - `ledgerFreeAt` certifies the ledger free at them;
 - `repT` gives the same points and verdict;
 - the zero representative changes both.
+
+## Known debt 27: scoping the fix and the three narrowings (2026-12-08; read-only, for sign-off; no proofs)
+
+**The request (the lead, 2026-12-08), verbatim:**
+
+> Next: known debt 27. Write an ADR section scoping it: which inputs the
+> three narrowings (expArgHasLog, expArgHasXFreeExp, xFreeExpArgHasExp)
+> currently exclude, with examples; what restoring each one requires;
+> whether F2 (the re-basing fallback) can then be deleted; and a
+> suggested order, smallest step first. Include rough size estimates and
+> which existing statements would change. No proofs. Stop for sign-off.
+
+**The main finding.** Debt 27 explains only two of the three narrowings.
+
+- `expArgHasXFreeExp` and `xFreeExpArgHasExp` were added because of the debt: the builder's
+  re-basing fallback, taken when a position is charged a second time.
+- `expArgHasLog` is older (v3.3, C-D14). It excludes logs in exp arguments because of two
+  mechanisms the debt 27 fix does not touch:
+  - **Fallback test (a):** a constant that is a fractional multiple of a log constant, such as
+    `e^{½ log 2} = √2`, is algebraic. Re-basing cannot make it free.
+  - **Splits:** a fractional coefficient on a log generator makes the builder split the generator,
+    which gives a witness generator (S2b-W).
+
+  So fixing debt 27 restores the two exp narrowings, not `expArgHasLog`.
+- `expArgHasLog` is also where the corpus is: it excludes 1,517 entries; the other two exclude
+  none.
+
+### The builder's fallback: two tests
+
+`bstep`'s exp branch (`Risch/TB/Builder.lean`, lines 406–425) takes `newE` when the exp constant `Q`
+has a fractional coefficient `rr j` on some ledger entry `j`, in two cases:
+
+- **(a)** some such entry is a log entry: `Q` is a fractional multiple of a log constant. The code
+  comment calls it "an algebraic constant (`e^{½ log 2}`)".
+- **(b)** the position `p` is already charged `(1, p)`: a second re-basing request. This is known
+  debt 27.
+
+Otherwise the branch asks for a re-basing restart (`rescaleE`, charged `(1, p)`).
+
+S2b-P2's free-ledger lemma excludes both:
+- **F1** (`FreeExpF1.lean`, `fallbackA_false`) shows (a) false on the scope.
+- **F2** shows (b) false on the scope. It uses canonical forms across passes: `FreeQ.lean` and
+  `FreeE.lean`, and `reached_IntInv` and `pass_CInv` in `FreeRun.lean`; about 2,200 lines.
+
+The narrowings enter those proofs in two places:
+- `expArgHasLog` enters `buildFQ_noW` (`noLogArg_of`) and F1.
+- The two exp narrowings enter only through `exp_args_noEL` ("no exp's argument contains an exp or
+  a log"). `buildFQ_FrInv`, `reached_IntInv` and `pass_CInv` consume it.
+- `buildFQ_noW` does not assume the two exp narrowings.
+
+### What each narrowing excludes
+
+Corpus counts use the 3,362 translated exp/log entries of the C-S3b spike. The script is
+`~/scratch/debt27/measure3.py`. It reuses the ported `sfIn`, `expArgHasLog` and `expArgHasXFreeExp`
+of `~/scratch/s2bp/narrow/measure.py`, which matched Lean on 985 entries. `xFreeExpArgHasExp` was
+ported for this count.
+
+| | `sfIn` entries excluded | examples |
+|---|---|---|
+| `expArgHasLog` | **1,517 of 2,462** (`S2bInR` keeps 945) | 1,507 shapes `u^m` written `exp(m·log u)` with `m` a parameter `(p k i)` (Rubi's symbolic exponents), e.g. `(5+5x)^{-7}·(5 + 5·log(5·x^{c}))`; `exp(log x)·(1/x)`, `exp(2 log x)`; 5 constructed with a constant log, e.g. `exp(x + log 2)`, and the guards `eZ`, `eS = √2·e^{x²}` (`√2 = e^{½ log 2}`), `e₄` |
+| `expArgHasXFreeExp` | 0 | C′ = `exp(2e)·exp(x+e)·exp(x+e+e²)·exp(e²/2)·exp(e)` (reaches fallback (b)); `exp(x·e)` (`e^{e·x}`); C′'s three controls (free ledgers, excluded too) |
+| `xFreeExpArgHasExp` | 0 | `e^{e}`, `exp(e²/2)`, `exp(e·e/2)`; 28 of the 46 probe inputs of `Test/S2bFreeLedger1-5.lean` (all observed free, none with a witness generator); C′ (it contains `exp(e²/2)`) |
+
+Within the 1,517, 1,512 have only x-dependent logs in exp arguments, and 5 have only constant logs.
+
+**Evidence from earlier runs on the 1,517:**
+- The S2b-P hasW corpus run (`~/scratch/s2bp/corpus/`) built 833 of them. 832 gave no witness
+  generator and 1 gave a builder error. Freeness was not measured in that run.
+- A 41-entry sample (20 random Rubi entries and the 21 non-Rubi ones) was run for this section:
+  `~/scratch/debt27/sample.out`.
+Results (each entry alone, 300 s, interpreted `#eval` through `cert` and `integrateE` with
+`repT`, as in `Test/S2bP.lean`):
+  - **Answered: 26.** Every ledger built was free with no witness generator: 7 of the 20 Rubi
+    `u^m` entries (`abs`) and 19 of the 21 others (`viaP` or `abs`). Among the 19 are
+    `exp(x + log 2)`, `exp(x + log c₀)` and `x^{c₀}`.
+  - **Refused `notFree`: 3.** `eZ`, `eS` and `e₄`: fallback (a), a ledger of length 2 that is not
+    free.
+  - **Refused `builder`: 1.** `exp(½·log x)` (`√x`).
+  - **Timed out: 5.** Four Rubi entries (`R-3.5-28`, `R-3.1.5-69`, `R-3.1.5-29`, `R-3.1.5-434`)
+    and `x^{c₀} + x^{c₁}`.
+  - **Crashed: 9 Rubi entries.** The interpreter overflowed its stack (rc 134, about 871,000
+    frames in an `#eval` closure). They gave no answer. Whether the builder or the interpreter's
+    evaluation of the large input terms is at fault is not known.
+
+  So on the `u^m` shapes the sample found no non-free ledger and no witness generator, but 13 of
+  its 20 Rubi entries gave no result at all. Step 0 below has to settle these before any claim
+  about the 1,507.
+
+### What restoring each one requires
+
+**`xFreeExpArgHasExp` (an exp inside an x-free exp's argument).** No input is known to reach the
+fallback here: 28 probes, all free. The narrowing exists because F2's argument fails, not because
+the builder does:
+- F2's canonical forms need each position's constant part to be the same in every pass.
+- A nested constant is written in another entry's symbol, whose meaning changes when that entry is
+  re-based in a later pass.
+
+Restoring it requires:
+1. The in-pass re-basing amendment (step 2 below), so no pass restarts at a re-basing and no
+   cross-pass argument is needed. The ψ step maps the nested constant together with the symbol it
+   is written in.
+2. Widening F1 and the image invariant `IInv` to exp constants `Q` written in earlier exp entries'
+   symbols. `Q` is then in `FQ (k+J)`, not in `ι(FQ k)`. F1's conclusion survives because `Q` still
+   has no log-entry coordinate.
+
+**`expArgHasXFreeExp` (an x-free exp inside an x-dependent exp's argument).** C′ reaches fallback
+(b) without a split. The mechanism:
+- `try1`'s genE constant `q` succeeds only once a later `rescaleE` has refined the ledger.
+- That changes later positions' entries in the next pass.
+
+With in-pass re-basing, (b) and the charged kind `(1, p)` are gone. Freeness then has to be kept step
+by step, and a `try1` that succeeds or fails adds no entry, so the flip is harmless. Restoring this
+narrowing also needs:
+- `IInv`'s clause for exp steps' arguments (genE's `q` and the shifts) widened to exp symbols;
+- C′'s guards in `Test/S2bP.lean` updated (below).
+
+**`expArgHasLog` (a log in an exp's argument).** The debt 27 fix does not restore it. A full
+restoration needs three things:
+- **(i)** S2b-W, the witness route (`WitExt`, the transfers down, `zrDyn`; this ADR's estimate is
+  1,300–3,200). A fractional rational coefficient on a log generator (`exp(½·log x)`) makes the
+  builder split it (`rescaleS`), which gives a witness generator.
+- **(ii)** Fallback (a) handled. `e^{q·log c}` with `q ∉ ℤ` (`√2`, `eS`) is an algebraic constant,
+  so no free ledger of exp and log entries contains it. The answer needs algebraic constants (a
+  Kummer extension of the constant field), which is outside S2b. Until then such inputs stay
+  `notFree`.
+- **(iii)** C-S2's `ranAbsW`/`ranGenW` branches, now behind the signed guard `runCert_hasW`.
+
+A **partial restoration** is plausible and is the part with corpus weight. The candidate predicate:
+inputs whose exp arguments have logs only with coefficients outside `ℚ`, which is the 1,507 `u^m`
+shapes. Expected behaviour on these:
+- they cause no split (no rational fractional coefficient on a log generator);
+- they do not reach fallback (a), since `spanQS`'s coefficients are rational;
+- the hasW run agrees on the first point: no witness generator on 832 of 832 built.
+
+It would replace `expArgHasLog` in `S2bInR` by a narrower predicate. That predicate is not on the
+input alone unless it is stated syntactically, e.g. "every log in an exp's argument occurs as
+`c·log u` with `c` a non-rational constant". It also needs:
+- `buildFQ_noW`'s `L0Inv` widened from level 0 to "level 0 plus `ℚ`-free multiples of log
+  generators";
+- F1 re-proved for such `Q`.
+
+This has not been scoped beyond this paragraph. It needs its own spike: a predicate, freeness
+measured on all 1,517, and a sketch of the `L0Inv` widening.
+
+### Can F2 be deleted?
+
+Yes, as part of step 2, not after it. F2's only job is to show fallback (b) unreachable. In-pass
+re-basing removes (b), the `rescaleE` restart, `BRun.ediv` and the charged kind `(1, p)` from
+`bstep` and `loopStep`. But F2 also gives the exp half of `ListInd` (the ledger's exp entries
+independent). That half must then come from a step-local argument:
+- `newE` is taken only when `spanQS` finds `Q` outside the ledger's `ℚ`-span (with (b) gone; (a)
+  is excluded by F1);
+- the ψ step is an injective ring hom, so it keeps independence.
+
+The argument mirrors the log half (`bstep_go_logfr`).
+
+F1 stays: test (a) is still in `bstep`.
+
+Since every S2b proof that case-splits `bstep` breaks when `bstep` changes, F2's replacement must land
+in the same merge as the amendment. `main` has no `sorry`.
+
+### Suggested order, smallest step first
+
+Estimates are raw new lines, as in the earlier scoping (`~/scratch/s2bp/debt27-fix-scoping.md`).
+The lead's ~2× factor for composition proofs at later stages (ARCHITECTURE.md) is not applied; with
+it, step 2's range doubles.
+
+| step | what | changes to signed text | estimate |
+|---|---|---|---|
+| 0 | **Measure, no proofs:** freeness, witness generators and `integrateE`'s answer on all 1,517 `expArgHasLog` entries, compiled rather than interpreted (the sample's 9 stack overflows and 5 timeouts); the 28 nested probes and C′ under the current builder for a baseline | none | (runs only; heavy-run batches) |
+| 1 | **`ConstOps.rebase` for `FQ`.** `rebase j d : σⱼ ↦ σⱼᵈ` on `FQ (k+J)`, a computable map of `FQpair` that respects the setoid (`Quotient.map`, no representative needed), with lawfulness (an injective ring hom fixing `ι(FQ k)`). Standalone: nothing uses it yet | `ConstOps` gains a field (TB-D5's configuration; a definition, sign-off) | 150–300 |
+| 2 | **ADR 0055 amendment: in-pass re-basing**, with S2b's proofs re-done under the current narrowings. `bstep`'s `rescaleE` branch becomes one step mapping the whole state through ψ, then an integral `rwE`. Removed: `loopStep`'s `rescaleE` arm, `BRun.ediv`, the charged kind `(1, p)`. TB proofs that case-split `bstep`: 27 (`L17`, `Fuel`, `Walk0`, `SF`, `Support`, `SatW`, `S6Undef`, `Real3`, `ArgI`, `Pass`, the S2b `NoWit*`, `FreeLedger`, `FreeExpF1`, `FreeLift`). Each gains a case: the simple invariants 600–1,000; the semantic ones need `visitC`/`walkC` to commute with ψ (none exists yet), 800–1,500. F2 replaced by step-local exp freeness (300–600); F2 deleted (`FreeQ.lean` 730 lines, most of `FreeE.lean` 751, `reached_IntInv`'s part of `FreeRun.lean`: about 1,500–1,900 lines out) | ADR 0055: `bstep` (pinned, `bstep_C`), `loopStep`, `BRun`, TB-D5; **TB-S12b `charged_le`** and **TB-S12c `reached_charged_kinds`** (they name `(1, p)`), both pinned in `Test/Adr55Statements.lean`. ADR 0051: no statement changes; `buildFQ_ledgerFree` keeps its text, with a new proof | 2,000–3,900 new (1,700–3,300 + 300–600), net of deletions about 300–2,400 |
+| 3 | **Restore `xFreeExpArgHasExp`:** F1 and `IInv` widened to exp constants written in exp symbols; `exp_args_noEL` weakened | C-D14 `S2bInR` loses a conjunct; `buildFQ_ledgerFree` loses `hn2`; generator pins in `gen_s2b_statements.py`, the perturbation "second narrowing dropped" in `test_s2b_statements.py` (trust base); lemma-map row RISCH-0051-18 | 200–500 |
+| 4 | **Restore `expArgHasXFreeExp`:** `IInv`'s exp-step clause widened (genE's `q` with exp symbols) | as step 3, for `hn1`; `expArgHasXFreeExp`'s sanity guards retired or kept as classification tests | 200–500 |
+| 5 | **`expArgHasLog`: not debt 27.** First a spike: the partial predicate (non-rational coefficients on logs in exp arguments, the `u^m` shapes) with step 0's measurement and an `L0Inv` sketch. The full restoration waits for S2b-W and algebraic constants | if the partial route is taken: C-D14 again, `buildFQ_noW`'s hypothesis (`hnl` replaced), `noLogArg_of`, F1 | spike only; the partial route unscoped (my rough guess 800–2,000, not an estimate); full: S2b-W 1,300–3,200 + algebraic constants (unscoped) |
+
+Steps 3 and 4 could be one stage; they share the `IInv` widening. Step 3 alone is the smaller test
+of it, since its constants live only in the ledger.
+
+**Statements that do not change at any step:**
+- the text of C-S2 (`integrateE_completeOn`) and of `integrateE_completeOn_repCanon`, whose meaning
+  widens with `S2bInR`;
+- `buildFQ_noW`, except at step 5;
+- C-S7's soundness statements.
+
+### Changed test expectations to expect (rule 14)
+
+Step 2 changes C′'s guards in `Test/S2bP.lean`:
+- `cert eC == some (false, false, 4, false)`;
+- `run eC == "refused notFree"`.
+
+The ledger should become free, and the answer would move from `refused notFree` to a generic
+answer. C′'s integrand is a constant times `e^{2x}`, so `integral` is expected: not a flip between
+`integral` and `notElementary`, but it is recorded. The same goes for known debt 27's original
+example (`exp(log(e·x²) + γ) + exp(γ/2) + exp(½·log(e·x²))`, ADR 0055's tests). That example is
+outside S2b's scope (log in an exp argument), so step 2 changes only its certificate, not an S2b
+answer.
+
+At steps 3–4 these tests change:
+- `Test/S2bNarrowGuards.lean`;
+- the scope classifications in `Test/S2bP.lean`;
+- `Test/S2bFreeLedger1-5.lean`, whose 28 out-of-scope probes become in-scope checks.
+
+`notes/decisions/0051-draft/s2bs/S2bRunENeg.lean` uses C′ as its out-of-scope control. It needs
+another out-of-scope input: one with fallback (a), e.g. `eS`.
+
+Any `integral` ↔ `notElementary` flip found at any step stops the work, and I report it before
+committing.
+
+### Risks
+
+- **Step 2 is the large one.** The ψ-commutation of `visitC`/`walkC` has no precedent in TB:
+  `TowerK.mapF_D`, `_w` and `_log` exist, the walk lemmas do not.
+- **Steps 3–4 rest on an unproved claim:** that ψ keeps a nested constant's meaning (from the
+  earlier scoping). The 28 nested probes support it.
+- **Step 5's partial predicate may not be input-only** in a usable form. If the `u^m` entries give
+  non-free ledgers for another reason (step 0 will show), it fails.
+
+### Decisions for the lead
+
+1. Whether to proceed with steps 0–4 as the debt 27 fix (an ADR 0055 amendment plus an ADR 0051 widening).
+2. Whether step 5 is part of this work, or the `u^m` partial route gets its own spike first (my
+   suggestion: after step 0's measurement).
+3. Triggers and checkpoints for step 2 (suggestion: checkpoint after the TB simple invariants,
+   ~1,000; trigger 4,000).
