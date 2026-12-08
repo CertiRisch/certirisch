@@ -1633,8 +1633,7 @@ Its negative control is **20 of 20**:
   planted unlisted theorem each fail with the scan's own message. The same planted theorem outside the scope passes.
 
 **T8 on `main`** (the lead: "extend the scan and check_t8_scope.py to milestone 4's module prefix now, as a separate
-small trust-base change with a control"). Branch `t8-scope-m4` (`0335952a`), for sign-off; not merged. See the
-session report for its test results.
+small trust-base change with a control"). Branch `t8-scope-m4` (`831f1c73`), for sign-off; not merged. On the committed tree, all of these pass: `test_pregate_t8.sh` (11 cases, including the M4 probe 4c and its control 4d), `test_lean_caps.py`, `test_preflight.sh`, `test_docs_only.sh`, `test_gate_merge.sh`, `test_ci_local.sh`, `test_adr57k03_scans.py`, and `pregate_t8.sh`. `test_lean_caps.py`'s static check caught an uncapped `lake` call in the first version of the probe; it is now under `proclimit` (`{sys.argv[1]}`).
 
 **Sanity tests for the definitions** (`top/TopTests.lean`, no `sorry`):
 - `holoIdxP`: 1, 3 and 6 monomials at `n = 3, 4, 5`, in the stated order.
