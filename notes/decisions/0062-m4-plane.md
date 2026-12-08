@@ -775,8 +775,8 @@ Milestone 4 is restricted to the x-chart (H10; §1.2 item 5), so this list is fo
 - **§2.12's completeness lemmas** (for milestone 4's completeness statements, not for PK′'s soundness):
   - (a) the `ω̄_h` basis of `H⁰(C̄, Ω¹)` and "rank `d` iff `ℓ(dĀ) = 1`";
   - (b) the affineness of the constructed `E`;
-  - (c) the cofiniteness of the prime conditions, and infinitely many degree-one primes (number fields; the
-    library's `degOnePrimeNF` for `k = ℚ[x]/(P)`);
+  - (c) the cofiniteness of the prime conditions, and infinitely many degree-one primes (every number field is
+    `ℚ[x]/(P)`; the library's `degOnePrimeNF`);
   - (d) reduction respects linear equivalence.
 - **Not needed (x-chart only):** step 5's `V`-division, the extension of `res_change` to power-series numerators,
   the `X(s)` parametrization of the disc, "`V̄ ≠ 0`", and the checker's y-chart Taylor computation (Newton in `x`,
@@ -825,12 +825,20 @@ H7's "affine" is automatic for the `E` that step 2 of the outline constructs.
   uniformizer at `A` over `k` (H6). So `det M_g ≢ 0 (mod p)` fails only at the primes over its numerator;
 - H10 fails only at the primes over the numerator of `F_y(A) ≠ 0` (H6).
 
-**Termination also needs infinitely many degree-one primes.** For a number field `k` there are infinitely many:
-- in general by Chebotarev's density theorem (**unverified**: no copy in `sources/`);
-- for `k = ℚ[x]/(P)`, by Schur's theorem, which is proved in the library. `Risch.NumField.Schur.exists_prime_gt_dvd_eval`
-  (`Risch/NumField/Schur.lean`, ADR 0058 part A, K0-P1) gives, for nonconstant `F ∈ ℤ[X]`, a prime `> B` dividing a
-  value `F(m)`. `Risch.GC.K.degOnePrimeNF` (`Risch/NumField/ServiceNF.lean`) packages it as a `DegOnePrimeSystem` whose field `gt : B < (find B n).p` gives
-  degree-one primes above every bound.
+**Termination also needs infinitely many degree-one primes, and every number field has them** (the lead,
+2026-12-08). By the primitive element theorem, every number field is `k = ℚ(α) ≅ ℚ[x]/(P)`, with `P ∈ ℤ[x]` the
+minimal polynomial of an algebraic integer `α`. Schur's theorem then gives infinitely many degree-one primes,
+excluding only the finitely many `p` that divide the index `[𝒪_k : ℤ[α]]`. It is proved in the library:
+- `Risch.NumField.Schur.exists_prime_gt_dvd_eval` (`Risch/NumField/Schur.lean`, ADR 0058 part A, K0-P1) gives, for
+  nonconstant `F ∈ ℤ[X]`, a prime `p > B` dividing a value `F(m)`. So `P` has a root `m` mod `p` for primes `p`
+  beyond every bound.
+- `Risch.GC.K.degOnePrimeNF` (`Risch/NumField/ServiceNF.lean`) packages this as a `DegOnePrimeSystem` for
+  `k = ℚ[x]/(P)`. Its field `gt : B < (find B n).p` gives primes above every bound, and its `realizes` (K0-R10,
+  proved) gives each an embedding `σ : k → ℚ_p`, `α ↦` a `p`-adic root of `P`. That is a degree-one prime in this
+  ADR's sense (§2.1).
+
+Classically, for `p ∤ [𝒪_k : ℤ[α]]`, a root `m` of `P` mod `p` is the prime `(p, α − m)` of residue degree 1, by
+Dedekind–Kummer. The library's route proves the embedding directly, so the ADR relies on no external citation here.
 
 With both, the search terminates. Where no `k`-point satisfies H6 and is non-Weierstrass, completeness needs base
 points from an extension, as ADR 0038 §Completeness already says for superelliptic curves. That is the completeness
@@ -925,7 +933,7 @@ substance … No issue requires a change of route." Decisions by the lead (2026-
 | §2.9: the evidence does not test the new steps | assessment | Principal controls run (steps 1, 2, 4, 5, 6; fibre types reported; ramified and `f > 1` tubes forced; step 4's forgeries), recorded with the note that positive rows cannot distinguish a correct proof from a flawed one (lead) |
 | **Re-check (`05176feb`)** | | Every original finding resolved; the new findings below |
 | N4: Theorem PK′ says "Under H1–H9", but the proof needs H10 | error | "Under H1–H10" in the theorem, in its K-form, and in §2.8 item 1 (lead) |
-| N3: the prime search needs infinitely many degree-one primes | gap | §2.1a states the scopes: PK′'s soundness for any algebraic `k` with one `σ`; §2.12 (c) for number fields, citing Chebotarev (unverified) and the library's Schur route (`exists_prime_gt_dvd_eval`, `degOnePrimeNF`). (c) now names its sources of finiteness (lead) |
+| N3: the prime search needs infinitely many degree-one primes | gap | §2.1a states the scopes: PK′'s soundness for any algebraic `k` with one `σ`; §2.12 (c) for number fields, every one of which is `ℚ[x]/(P)` (primitive element), so the library's Schur route (`exists_prime_gt_dvd_eval`, `degOnePrimeNF`) gives infinitely many degree-one primes, excluding `p | [𝒪_k : ℤ[α]]`; no Chebotarev citation (lead). (c) now names its sources of finiteness (lead) |
 | N1: `𝒪_σ`'s residue field and uniformizer; the choice of `σ̄` | minor | §2.1a: `𝒪_σ` is a DVR with residue field `𝔽_p` and uniformizer `p`; the checks are independent of `σ̄` |
 | N2: "Extension to `K`" informal | minor | Lemma 6′: the precise argument (a common root in `Ω`, the embedding of `K`, so `c = 0`) |
 | N5: "Weierstrass" in characteristic `p` | minor | §2.12: defined as `ℓ(gĀ) ≥ 2`; the Hermitian curve example; "non-Weierstrass over `k`" is in characteristic 0; the checked condition is `det M_g ≢ 0 (mod p)` |
