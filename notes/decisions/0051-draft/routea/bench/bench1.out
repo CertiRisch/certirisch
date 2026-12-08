@@ -1,0 +1,27 @@
+seed 1
+k=0 deg(g)≤1 deg(a,b)≤1 |coeff|≤1000000 terms=4: 20 pairs, mean size 10; canonFast 11 µs, okCanon 4 µs, canon 12 µs; fast-path failures 0
+k=0 deg(g)≤2 deg(a,b)≤2 |coeff|≤1000000 terms=4: 20 pairs, mean size 16; canonFast 14 µs, okCanon 4 µs, canon 16 µs; fast-path failures 0
+k=0 deg(g)≤4 deg(a,b)≤3 |coeff|≤1000000 terms=4: 20 pairs, mean size 22; canonFast 24 µs, okCanon 5 µs, canon 27 µs; fast-path failures 0
+k=0 deg(g)≤6 deg(a,b)≤4 |coeff|≤1000000 terms=4: 20 pairs, mean size 27; canonFast 32 µs, okCanon 7 µs, canon 37 µs; fast-path failures 0
+k=0 deg(g)≤8 deg(a,b)≤4 |coeff|≤1000000 terms=4: 20 pairs, mean size 30; canonFast 36 µs, okCanon 8 µs, canon 41 µs; fast-path failures 0
+k=1 deg(g)≤1 deg(a,b)≤1 |coeff|≤1000000 terms=4: 20 pairs, mean size 21; canonFast 11 µs, okCanon 4 µs, canon 14 µs; fast-path failures 0
+k=1 deg(g)≤2 deg(a,b)≤2 |coeff|≤1000000 terms=4: 20 pairs, mean size 36; canonFast 38 µs, okCanon 9 µs, canon 42 µs; fast-path failures 0
+k=1 deg(g)≤4 deg(a,b)≤3 |coeff|≤1000000 terms=4: 20 pairs, mean size 49; canonFast 92 µs, okCanon 15 µs, canon 100 µs; fast-path failures 0
+k=1 deg(g)≤6 deg(a,b)≤4 |coeff|≤1000000 terms=4: 20 pairs, mean size 59; canonFast 164 µs, okCanon 23 µs, canon 177 µs; fast-path failures 0
+k=1 deg(g)≤8 deg(a,b)≤4 |coeff|≤1000000 terms=4: 20 pairs, mean size 61; canonFast 222 µs, okCanon 26 µs, canon 227 µs; fast-path failures 0
+k=2 deg(g)≤1 deg(a,b)≤1 |coeff|≤1000000 terms=4: 20 pairs, mean size 27; canonFast 13 µs, okCanon 5 µs, canon 16 µs; fast-path failures 0
+k=2 deg(g)≤2 deg(a,b)≤2 |coeff|≤1000000 terms=4: 20 pairs, mean size 49; canonFast 36 µs, okCanon 10 µs, canon 42 µs; fast-path failures 0
+k=2 deg(g)≤4 deg(a,b)≤3 |coeff|≤1000000 terms=4: 20 pairs, mean size 64; canonFast 86 µs, okCanon 15 µs, canon 93 µs; fast-path failures 0
+k=2 deg(g)≤6 deg(a,b)≤4 |coeff|≤1000000 terms=4: 20 pairs, mean size 79; canonFast 267 µs, okCanon 22 µs, canon 277 µs; fast-path failures 0
+k=2 deg(g)≤8 deg(a,b)≤4 |coeff|≤1000000 terms=4: 20 pairs, mean size 88; canonFast 225 µs, okCanon 27 µs, canon 238 µs; fast-path failures 0
+runE log2*e^x: repT gen 28534 µs, repCanon gen 28149 µs
+runE e^(x log2): repT gen 24926 µs, repCanon gen 25003 µs
+runE e^(x log2)*e^(x log3): repT gen 1168658 µs, repCanon gen 1166872 µs
+runE e^(x log(1+e)): repT gen 26125 µs, repCanon gen 26188 µs
+runE gE: repT gen 95524 µs, repCanon gen 97215 µs
+runE gF: repT gen 172352 µs, repCanon gen 175921 µs
+roots two roots: repT 2 162 µs, repCanon 2 167 µs
+roots distractor: repT 1 110 µs, repCanon 1 111 µs
+roots three roots: repT 3 179 µs, repCanon 3 180 µs
+roots reparametrized: repT 2 295 µs, repCanon 2 298 µs
+rc=0
