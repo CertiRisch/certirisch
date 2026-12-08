@@ -6308,3 +6308,876 @@ expects 2,400.
 - The self-test passes.
 - Negative control: the updated self-test run against the previous `run_selftests.py` (1,200 s)
   fails on exactly that case (rc 1).
+
+## Route A: scoping pass and estimate (2026-12-08; read-only, for the lead's decision)
+
+**Goal (the lead, 2026-12-08):** a canonical reduced `FQpair` with a checked coprimality
+certificate, and `rep := Quotient.lift canon` replacing `repT`. Then C-S2 covers executed runs
+unconditionally, since `rep` is lawful by construction (`FQ.mk (canon p) = ⟦p⟧`).
+
+### What exists (checked 2026-12-08)
+
+- **`SP`** (`Risch/FF/Poly.lean`): recursive sparse polynomials, `c z | p v [(e, a)…]`, with the
+  top variable outermost.
+  - `WF`: exponents strictly decreasing, nonzero coefficients, the leading exponent positive,
+    coefficients in lower variables.
+  - Proved: the zero test is complete (P-S6, `den_eq_zero_iff`). **Not proved:** canonicity (WF and
+    equal meaning imply equal terms).
+- **`SP.gcd`** (`Poly.lean:793`): content plus primitive PRS. It is **fuel-bounded** (`fuel = 4096`)
+  and returns `1` when the fuel runs out, which is not a gcd. It is untrusted: `FQpair.simp`, `mul`
+  and `add` use it only through checked division.
+- **Mathlib (pinned; each name `#check`ed 2026-12-08):**
+  - `UniqueFactorizationMonoid (MvPolynomial (Fin 3) ℤ)` (instance found);
+  - `UniqueFactorizationMonoid.toNormalizedGCDMonoid`; `IsRelPrime`; `IsCoprime`;
+  - `Polynomial.content`, `primPart`, `IsPrimitive`;
+  - the Gauss lemma `Polynomial.IsPrimitive.dvd_iff_fraction_map_dvd_fraction_map`, and
+    `IsPrimitive.isUnit_iff_isUnit_map`;
+  - `Polynomial.isCoprime_map`, `Polynomial.resultant`;
+  - `MvPolynomial.finSuccEquiv`, `optionEquivLeft`; `Encodable`; `EuclideanDomain.gcd_eq_gcd_ab`.
+- **`repT`:** defined in 18 `Test/` files, each with its own `Quot.unquot` copy, and named in a
+  comment in `Risch/S2b/Final.lean`.
+
+### A finding the earlier estimate (1,500–2,800) did not count: the failed-check branch
+
+- `Quotient.lift canon` needs `canon` **constant on classes**: `p ≈ q → canon p = canon q`.
+- With an untrusted producer and a checked certificate, `canon p` is "the certified reduced pair if
+  the check passes, else …". The `else` branch must also return the class's canonical pair.
+  Otherwise two equivalent pairs, one whose certificate passes and one whose certificate fails,
+  map to different results, and the lift cannot be formed.
+- So one of these is needed:
+  - **(A1) The producer proved complete.** That is a proof of a gcd algorithm, with the fuel
+    replaced by well-founded recursion: the earlier "gcd proof" variant.
+  - **(A2) A fallback search** over (candidate, certificate) pairs in a fixed enumeration, returning
+    the first whose certificate passes.
+    - It is computable (`Nat.find` over a decidable check), and in practice it never runs, since the
+      fast producer answers first.
+    - Its termination needs an **existence theorem**: every class has a reduced, normalized pair
+      with a valid certificate. That is completeness of the certificate language, a mathematical
+      proof, not an algorithm proof.
+    - Both branches then return certified pairs, so by uniqueness both return the class's reduced
+      form.
+- **Recommended: A2.** The producer stays untrusted and fast, and the proofs are algebra over
+  Mathlib (Gauss lemma, UFD), not invariants of a pseudo-remainder sequence.
+
+### Components and estimate (raw new lines; A2)
+
+| # | Component | Estimate |
+|---|---|---|
+| 1 | `SP` canonicity: `WF x → WF y → den x = den y → x = y` (induction on the recursive form, with P-S6) | 300–600 |
+| 2 | Coprimality certificate and checker (computable): recursive in the variables. A Bézout identity `s·n + t·d = r` with `r` free of the eliminated variable, then the contents' coprimality one level down. Its soundness: a valid certificate implies `IsRelPrime (denK n) (denK d)` (degree argument, `finSuccEquiv`) | 600–1,200 |
+| 3 | Untrusted producer of certificates: an extended PRS with cofactors (code only, no proofs) | 200–400 |
+| 4 | Existence: every class has a reduced, sign-normalized pair with a valid certificate. Needs the Gauss lemma, Bézout over the fraction field, clearing denominators, and induction on the variables. Also **representability**: every polynomial in variables `≤ k` is `den` of some WF `SP` (a `toSP` and its proof) | 600–1,200 |
+| 5 | Uniqueness of reduced, normalized pairs in a class (UFD, units `±1`, sign by the leading integer, then item 1) | 300–500 |
+| 6 | `canon`: fast path (untrusted gcd, checked division, sign normalization, certificate) plus fallback search (`Encodable` for `SP` and certificates); class invariance from items 4–5; `rep := Quotient.lift canon`; lawfulness | 250–500 |
+| 7 | Replace `repT` in the 18 test files (one shared definition); runtime check that the runs keep their times | 100–250 |
+| 8 | Signed statements' pins, perturbations, tests with negative controls (forgeries of certificates: zero `r`, `r` still using the variable, wrong cofactors), and a mutation spec for the checker | 200–400 |
+| | **Total** | **2,550–5,050** |
+
+- This is above the earlier 1,500–2,800. The difference is items 4 (existence and
+  representability) and 6's fallback, which the earlier scoping did not count.
+- With the ~2× that the lead applies to composition-proof estimates at later stages (ARCHITECTURE
+  §G; S1's actuals), plan for up to ~5,000–10,000.
+- **A1 instead** (prove a well-founded gcd correct; no certificate, no fallback search): items 2–4
+  and 6's search become a gcd correctness proof (PRS invariants, content multiplicativity, the Gauss
+  lemma anyway), estimated 1,800–3,500. Total about 2,750–5,350: similar, with more algorithm proof.
+
+### Risks
+
+- **Runtime.** `canon` runs on every read of the representative: a gcd, two checked divisions and a
+  certificate check per value. Today `Test/S2bRunE.lean` takes 14.9 s.
+  - A first milestone should measure the certificate's cost on the run's actual values: a spike
+    with an untrusted producer and checker, no proofs, before items 1, 4 and 5 are built.
+  - The fallback search is exponential, but runs only if the fast producer's certificate fails.
+    Any such case found is a producer bug to fix, and a test.
+- **Item 4's math** is the largest uncertainty: Gauss-lemma plumbing between `MvPolynomial (Fin
+  (k+1)) ℤ` and polynomials over the lower ring, in Mathlib's API.
+- **Definitions needing sign-off:** the certificate language and checker (a new checker: CLAUDE.md
+  "Definitions need human sign-off"), `canon`, and the new `rep`. These are new definitions that
+  C-S2's instance with `rep` depends on.
+
+### Proposed order, if the lead goes ahead
+
+1. **Spike** (scratch, no proofs): the producer and checker, and `canon`'s fast path on the values
+   of `Test/S2bRunE.lean` and `Test/S2bP.lean`. Measure the runtime; count certificate failures.
+   **Stop and report.**
+2. A draft with the definitions (certificate, checker, `canon`, `rep`) and the statements of items
+   1, 2, 4, 5 and 6, for sign-off, with the pre-sign-off checklist.
+3. The build, with a checkpoint at ~2,500 and a trigger at ~5,000 lines (to be set at sign-off).
+
+### Decisions for the lead
+
+- **(R1)** Go ahead with route A as A2 (certificate and fallback search; recommended), as A1
+  (proved gcd), or defer it.
+  - Route A changes no answer, only C-S2's coverage of executed runs. The caveat stays recorded
+    until then.
+- **(R2)** If going ahead: start with the spike (step 1 above), and stop after it.
+
+## Route A: runtime spike (2026-12-08; no proofs)
+
+The lead (2026-12-08): "Route A: first the runtime spike, no proofs: measure canon (gcd plus
+certificate check) on the values the existing tests read, including whether it's needed on every
+read or only where rep is called, and stop with the numbers. A2 is the design if we proceed; the
+decision waits on the spike."
+
+**Spike.** `notes/decisions/0051-draft/routea/Spike.lean` (scratch, `#eval`, interpreted; run with
+`lake env lean` against the S2b-S build, 4.8 GB, 33 s wall). `canon` there is the fast path of A2:
+the untrusted `SP.gcd`, `divExact` (checked), the sign of the denominator, a same-class check
+`n'·d = n·d'`, then an untrusted producer (an extended pseudo-remainder sequence in the top
+variable, recursing into coefficients) and a checker for a recursive coprimality certificate
+(`unit i` / `ints` / `lvl v s sub`: `Σ sᵢLᵢ` nonzero and free of `v`, then the coefficient list in
+`v`). Representatives compared: `repT` (`Quot.unquot`), `repG` (canon without the certificate),
+`repC` (canon with it; traces any certificate, pair or same-class failure). `repCount` traces each
+call with the pair's sizes; `repZ` returns the zero pair for every argument (if a run's answer is
+unchanged under it, the run reads no representative).
+
+**Where rep is read.** Only at the representative's call sites: `rep?` (`freeOfVar`,
+`denFreeOfVar`, `towerFreeOfVar`, `RelCert.check`, `SplitCert.check`, `irrCheck`, `ptDyn`'s
+`decEntry`), `repsOf` (the root finder) and the builder's `varOf`. FQ arithmetic and equality never
+call it, so canon is needed only where rep is called, not on every read of a value.
+
+**The runs (`runE (towerBuilderFQ 0) rep true`).** The nine inputs of `Test/S2bRunE.lean` and
+`Test/S2bP.lean` (i1–i5; `C'`, `eC1`–`eC3`):
+
+| input | answer | rep calls | answer under `repZ` | repT | canon (gcd) | canon + cert |
+|---|---|---|---|---|---|---|
+| i1 `e·eˣ` | gen integral | 0 | same | 397 ms | 402 ms | 398 ms |
+| i2 `exp(x²)` | viaP notElementary | 0 | same | 148 ms | 147 ms | 147 ms |
+| i3 `log(x·e·e)` | gen integral | 0 | same | 389 ms | 393 ms | 391 ms |
+| i4 `eˣ/(eˣ+e)` | gen integral | 0 | same | 2,957 ms | 2,926 ms | 2,937 ms |
+| i5 `e·eˣ/x` | gen notElementary | 0 | same | 389 ms | 388 ms | 388 ms |
+| `C'` (S2bP) | refused notFree | 0 | same | 2,175 ms | 2,173 ms | 2,155 ms |
+| `eC1` | gen integral | 0 | same | 1,583 ms | 1,588 ms | 1,585 ms |
+| `eC2` | gen integral | 0 | same | 1,579 ms | 1,583 ms | 1,583 ms |
+| `eC3` | gen integral | 0 | same | 1,528 ms | 1,529 ms | 1,552 ms |
+
+(best of 3; the differences are noise, ±1.5%). None of these runs reads a representative: their
+routes (viaP, gen, and the notFree refusal) decide before any `rep?`/`repsOf` site.
+
+**Direct reads (positive control and per-call cost).** The cases of `Test/S2bR.lean` and
+`Test/Adr59FQ.lean` that call `rep` directly; 29 calls in all (the trace fires, so the zero rep
+count above is not a missing trace), and `repZ` changes the answer of every case that returns true
+or a root:
+
+| case | rep calls (pair sizes n/d) | repT | canon (gcd) | canon + cert |
+|---|---|---|---|---|
+| `freeOfVar c₁` | 1 (2/1) | 2 µs | 7 µs | 8 µs |
+| `freeOfVar (c₁²+1/c₁)` | 1 (4/2) | 5 µs | 27 µs | 54 µs |
+| `freeOfVar c₀` | 1 (2/1) | 2 µs | 7 µs | 8 µs |
+| `freeOfVar (c₀c₁)` | 1 (3/1) | 3 µs | 11 µs | 12 µs |
+| `freeOfVar (c₀−c₀+c₁)` | 1 (2/1) | 2 µs | 7 µs | 8 µs |
+| `towerFreeOfVar Tok` | 3 | 5 µs | 29 µs | 19 µs |
+| `towerFreeOfVar TbadE2` | 6 | 19 µs | 43 µs | 48 µs |
+| `RelCert.check` honest | 1 (1/1) | 47 µs | 50 µs | 51 µs |
+| `RelCert.check` `[0,0]` | 0 | 22 µs | 22 µs | 22 µs |
+| roots, two roots | 3 (≤6/4) | 2.03 ms | 2.11 ms | 2.19 ms |
+| roots, distractor | 4 (≤4/1) | 1.01 ms | 1.03 ms | 1.03 ms |
+| roots `gO` | 4 (≤6/1) | 1.86 ms | 1.89 ms | 1.90 ms |
+| roots, reparametrized `1/c₀` | 3 (≤6/4) | 3.29 ms | 3.34 ms | 3.38 ms |
+
+(best of 20; sizes are `SP` node counts). Same answers with all three representatives in all 22
+cases; **0 certificate failures, 0 pair or same-class failures**.
+
+**Reading.** Per call, canon costs 5–50 µs on these values (the certificate adds up to 27 µs on the
+largest, `c₁² + 1/c₁`); in the root finder it adds 1–8%, and on the run inputs 0% because no run
+reads a representative. Limits: interpreted, not compiled; small values (at most 6 `SP` nodes): the
+inputs that reach the relation route and `ptDyn` through `runE` (S2bC1/C2's) were measured through
+their direct checks (`RelCert.check`, `freeOfVar`), not through whole runs; the slow path of A2 (the
+`Nat.find` search when the fast certificate fails) never ran. Untested here: values with large
+gcds (the fast producer's fuel and the PRS's coefficient growth), which the A2 search would make
+correct but slow.
+
+## Route A: A2 design (2026-12-08; for sign-off, no proofs)
+
+The lead (2026-12-08): "Route A: go. Write the A2 design as an ADR section first and stop for
+sign-off before proofs. Its test plan must include: (a) whole runE runs that take the relation
+route, ptDyn and the root finder, checking that rep is called and the answers agree across
+representatives; (b) compiled (not #eval) timings on larger values, including large gcds; (c) at
+least one case where the fallback search runs."
+
+**Goal.** A computable, lawful representative `repCanon : FQRep`, built as `Quotient.lift canon`,
+with no `implemented_by`. Then C-S2 (`integrateE_completeOn`) covers the executed run
+`runE (towerBuilderFQ k) repCanon`, and the caveat "C-S2 covers `runE` with a lawful
+representative; `repT` is unproved lawful" is discharged for that run.
+
+### Definitions (new; each needs sign-off: a new checker and the representative a headline instance depends on)
+
+New file `Risch/FF/Canon.lean`, importing `Risch/FF/Field.lean` and below; nothing in `Risch/S2b`
+changes except one new corollary (A2-S8).
+
+- **A2-D1 `CopCert`** (the certificate language):
+  `inductive CopCert | unit (i : ℕ) | ints | lvl (v : ℕ) (s : List SP) (sub : CopCert)`.
+- **A2-D2 `CopCert.check (b : ℕ) : CopCert → List SP → Bool`**: list coprimality, with the variable
+  bound `b` (`k + 1`). It is computable, and its recursion is structural in the certificate.
+  - `unit i`: `L[i]?` is `c 1` or `c (-1)`.
+  - `ints`: every element is a constant (`lvl < 0`), and the integer gcd of the list is `1`.
+  - `lvl v s sub`: all of the following hold:
+    - `s.length = L.length`;
+    - every `sᵢ` passes `wfB` and `bdB b` (so the sum is a well-formed `SP` and its zero test is
+      complete, by `wf_add`, `wf_mul` and P-S6);
+    - every `Lᵢ` has `lvl ≤ v`;
+    - `r := Σ sᵢ·Lᵢ` (`SP.mul`, `SP.add`) has `r.isZero = false` and `r.lvl < v`;
+    - `check b sub (coeffsV v L)`, where `coeffsV v L` replaces each `Lᵢ` with `lvl = v` by its
+      coefficients in `x_v` (`terms v`) and keeps the others.
+- **A2-D3 `lint : SP → ℤ`**, the leading integer coefficient: `lint (c z) = z`, `lint (p _ []) = 0`,
+  `lint (p _ ((_, a) :: _)) = lint a`. It is the sign normalization; units of `ℤ[c₀…c_k]` are `±1`.
+- **A2-D4 `okCanon (x : FQpair k) (n d : SP) (cert : CopCert) : Bool`**, the decidable
+  acceptance. All of the following:
+  - `n` and `d` pass `accept`;
+  - `d.isZero = false`;
+  - `0 < lint d`;
+  - `(sub (mul n x.d.val) (mul x.n.val d)).isZero` (the same class, decided; complete by P-S6);
+  - `CopCert.check (k + 1) cert [n, d]`.
+- **A2-D5 `canonFast (x : FQpair k) : Option (SP × SP × CopCert)`** (untrusted, no proofs). This is
+  the spike's fast path:
+  - the gcd `SP.gcd`, then `divExact`;
+  - the sign of `lint`;
+  - the extended PRS producer of the certificate (`extPair`, `produce`).
+- **A2-D6 enumerations `decSP : ℕ → SP` and `decCert : ℕ → CopCert`**, surjective, and
+  `cand : ℕ → SP × SP × CopCert` through `Nat.unpair`.
+  - The order puts small values first: constants, then single variables with small exponents.
+    This lets test (c)'s fallback cases finish in at most ~10⁵ candidates (to be measured).
+  - Fixed once signed: `canon`'s result does not depend on the order (A2-S6), only its speed does.
+- **A2-D7 `canonWith (fast : ∀ {k}, FQpair k → Option (SP × SP × CopCert)) (x : FQpair k) :
+  FQpair k`**:
+  - if `fast x = some (n, d, c)` and `okCanon x n d c`, the pair `(n, d)`;
+  - otherwise the pair of `cand (Nat.find (exists_okCanon x))`, the **fallback search**.
+- **A2-D8** `canon := canonWith canonFast`, and
+  `repCanon : FQRep := fun {k} => Quotient.lift (canon (k := k)) canon_respects`.
+
+### Statements (the proof obligations; text to be drafted in Lean for sign-off with the definitions)
+
+| # | Statement | Plan (Mathlib names to be `#check`ed at the draft, rule 1) |
+|---|---|---|
+| A2-S1 | `SP` canonicity: `WF x → WF y → varsBelow (k+1) x → varsBelow (k+1) y → denK k x = denK k y → x = y` | Induction on the recursive form, with P-S6 and `finSuccEquiv` |
+| A2-S2 | The checker is sound: `check (k+1) c L = true → (∀ l ∈ L, WF l ∧ varsBelow (k+1) l) → ∀ g, (∀ l ∈ L, g ∣ denK k l) → IsUnit g` | `lvl`: a common divisor using `x_v` divides `r ≠ 0`, which is free of `x_v` (degree in `x_v`), so it is free of `x_v` and divides every coefficient. `ints`: `Int.gcd`. `unit`: trivial |
+| A2-S3 | Existence: `∀ x : FQpair k, ∃ i, okCanon x (cand i) = true` | Representability (`∀ P, ∃ x WF and bounded with denK k x = P`); the reduced form in the UFD (normalized gcd); the sign; the certificate's **completeness** for coprime lists (induction on the top variable: Gauss lemma `IsPrimitive.dvd_iff_fraction_map_dvd_fraction_map`, Bézout over the fraction field's polynomial ring, clearing denominators gives `r` free of `x_v`; the coefficient list stays coprime); surjectivity of `cand` |
+| A2-S4 | Uniqueness: `okCanon x n d c → okCanon x n' d' c' → n = n' ∧ d = d'` | A2-S2 gives both coprime; `n·d' = n'·d` gives `d ∣ d'` and `d' ∣ d`, associated by a unit `±1`; `lint` fixes the sign; then A2-S1 |
+| A2-S5 | Class invariance: `x ≈ y → okCanon x = okCanon y` | Transitivity of the setoid |
+| A2-S6 | `canonWith f x = canonWith g x` for any `f`, `g`; `x ≈ y → canon x = canon y` (`canon_respects`); `canon x ≈ x` | A2-S3–S5 |
+| A2-S7 | `repCanon` is lawful: `FQ.mk (repCanon x) = x` | A2-S6 |
+| A2-S8 | `ExpCompleteOn S2bInR (runE (towerBuilderFQ k) repCanon)` | C-S2 with A2-S7 |
+
+A2-S6's independence from the fast producer is the point of the fallback. The producer is never
+trusted: any `fast` gives the same function, and a failing fast path changes only the speed.
+
+### Pre-sign-off checklist (to be completed on the Lean draft)
+
+- **Rule 9c.**
+  - `x` is problem data (the value the run reads).
+  - `fast x` is a witness (`n`, `d`, the certificate), checked by `okCanon` against `x`.
+  - The fallback's candidates are computed (`cand i`).
+  - Nothing is supplied.
+- **Degenerate rows (each a `#guard` or a theorem in `Test/FFCanon.lean`):**
+  - `0/d` gives `(0, 1)`, with certificate `unit 1`;
+  - `2/4` gives `1/2` (`ints`);
+  - `1/(−2)` gives `−1/2` (sign);
+  - `n = d` gives `1/1`;
+  - a constant denominator over a polynomial numerator;
+  - `c₀/c₀²` gives `1/c₀`;
+  - the gcd's fuel exhausted (`SP.gcd` returns `1`, not a gcd): the certificate fails, then the
+    fallback runs;
+  - an empty list for `check` (`ints` over `[]` has gcd `0`, so it is rejected);
+  - `L` with a zero element (`[0, d]` is coprime only when `d` is a unit).
+- **Forgeries of the checker (rule 9b; permanent `= false` tests):**
+  - `r = 0`;
+  - `r` still containing `x_v`;
+  - `s` too short or too long;
+  - a non-WF cofactor (a trailing zero term, so that `r`'s zero test would be incomplete);
+  - a cofactor with a variable over the bound;
+  - `ints` with gcd 2;
+  - `unit i` out of range, or on `c 2`;
+  - `lvl v` with `v` below some `Lᵢ`'s level;
+  - a `sub` certifying another list.
+- **`okCanon` forgeries:**
+  - a non-reduced pair (`2/4` with a valid-looking certificate for `[1, 2]`);
+  - the wrong sign;
+  - a pair of another class;
+  - an out-of-bound or non-WF `n`.
+- **Mutation spec** (`mutate_common.py`, library mode, `--strict-listings`) on A2-D2 and A2-D4,
+  killed by these tests.
+
+### Test plan
+
+**(a) Whole `runE` runs on the three paths.**
+- For each path, one or more in-scope inputs whose run calls `rep` (a counting wrapper in `Test/`;
+  `implemented_by` is allowed there). For each input:
+  - `#guard`s that the count is positive;
+  - the answer differs under the zero representative, so `rep` matters;
+  - the answer is the same with `repT`, `repCanon`, and `canonWith (fun _ => none)` where that is
+    affordable (the fallback for every read).
+- Paths and inputs:
+  - **ptDyn and the freedom check.** Probed 2026-12-08 (spike, `#eval`). Inputs with logs of
+    constants read `rep`; the read sites are to be attributed to `ptDyn`/`ledgerFreeAt` against the
+    builder in the test itself:
+
+    | input | `runE` answer | `rep` calls | under the zero rep | canon + certificate |
+    |---|---|---|---|---|
+    | `log 2·eˣ` | gen integral | 9 | refused notFree | gen integral |
+    | `exp(x·log 2)` | gen integral | 9 | refused notFree | gen integral |
+    | `exp(x·log 2)·exp(x·log 3)` | gen integral | 29 | refused notFree | gen integral |
+    | `exp(x·log 2)·exp(x·log 4)` | gen integral | 15 | refused notFree | gen integral |
+    | `exp(x·log(1+e))` | gen integral | 83 | refused notFree | gen integral |
+
+  - **The root finder: no `runE` input found yet that reaches it through `rep`.** These inputs call
+    `rep` 0 times, and their answers are unchanged under the zero rep:
+    - `1/(x² − e²)` (roots `±1/(2e)`);
+    - `1/(x² − e)`;
+    - `1/(x − e)`;
+    - `eˣ/(e²ˣ − e²)`;
+    - `log(x + e)`.
+
+    Whether `runE`'s parameters reach `rootFinderFQ`'s `repsOf` at all, and on which inputs, is the
+    first task of the test work. If no in-scope input does, the root finder is covered by whole
+    `rootFinderFQ` runs (Adr59FQ's inputs: 3–4 `rep` calls each, measured in the spike). That
+    finding goes back to the lead (decision Q3).
+  - **The relation route: not reachable through `runE` as signed.** `runE` fixes the proposer
+    `relDyn := fun _ _ _ => []`, so `relRoute`'s `find?` never evaluates a candidate. No `runE`
+    run reaches `RelCert.check`, `irrCheck` or `SplitCert.check`, the route's `rep` reads.
+  - **Proposed for the relation route:** whole runs of `integrateE` with S2bC1/C2's test proposer
+    `relS` (all other parameters `runE`'s), with the same three checks. Covering it through `runE`
+    itself would need a non-empty `relDyn`: a change to a signed definition, not proposed here
+    (decision Q1).
+
+**(b) Compiled timings on larger values.**
+- A benchmark executable (compiled, not `#eval`).
+- On generated pairs `g·a / g·b` with `g`, `a`, `b` random in 1–3 variables:
+  - total degree 2–12;
+  - coefficients up to 10⁶;
+  - `g` of growing size, so the gcds are large.
+- Measured, per size:
+  - `canonFast`, `okCanon` and the whole `canon`, against `repT`;
+  - the fast path's failure count: any failure means the fallback search, impractical at these
+    sizes.
+- Also the root finder's and `runE`'s times on (a)'s inputs, compiled, with `repT` and `repCanon`.
+- **Where it lives (decision Q2):** a scratch Lake package in `~/scratch` that requires the
+  worktree by path, so the pinned `lakefile.toml` is unchanged (CLAUDE.md). The numbers go in the
+  ADR. A permanent `lean_exe` in `lakefile.toml` needs the lead's explicit approval.
+
+**(c) The fallback search runs.**
+- `#guard canonWith (fun _ => none) x == canon x` on small values: `0`, `1`, `2/4`, `−1/2`, `c₀`,
+  `c₀/c₀²`, `(c₀+1)/c₀`, each with its candidate index printed.
+- `canonWith` with a forging fast producer (a non-reduced pair with a certificate for another
+  list), where `okCanon` rejects and the fallback answers.
+- A2-S6's theorem states the same for all `fast`; these show that the search terminates in
+  practice on small values.
+
+**Expectations.** Every existing test's answer is unchanged by `repCanon` (rule 14: any change is
+recorded; an `integral`/`notElementary` flip stops the work). `repT` stays in tests where it is
+compared.
+
+### Risks and decisions for the lead
+
+- **A fast-path failure on a large value hangs the run.** The fallback is a search over all
+  candidates; it terminates (A2-S3), but not in practice beyond tiny values.
+  - Soundness and C-S2 are unaffected; this is a liveness risk.
+  - Mitigations:
+    - (b) measures the failure rate;
+    - the producer's fuel is derived from the input (as in ADR 0059's M-3), not the fixed
+      `fuel = 4096`;
+    - every failure found becomes a producer fix and a test.
+- **Q1:** cover the relation route in (a) by `integrateE` with `relS`, since `runE` cannot reach
+  it (proposed).
+- **Q2:** compiled benchmark in a scratch Lake package (proposed), or a `lean_exe` in
+  `lakefile.toml` (needs the lead's approval of the change).
+- **Q3:** if no in-scope `runE` input reaches the root finder's `rep` reads, accept whole
+  `rootFinderFQ` runs for that path (proposed).
+- **Estimate.** As scoped: 2,550–5,050 raw (plan to ~2×). `decSP`'s surjectivity is in item 6. The
+  test plan's (a)–(c) and the benchmark fall within items 7–8's 300–650, plus ~150–300 for the
+  benchmark.
+- **Order after sign-off:**
+  1. the Lean draft of D1–D8 and S1–S8, with the checklist; stop for sign-off of the text;
+  2. S2, S1, S4, then S3, the largest uncertainty, with a checkpoint at ~2,500 lines and a trigger
+     at ~5,000;
+  3. S5–S8;
+  4. the tests and the benchmark.
+
+## Route A: A2 Lean draft (2026-12-08; for sign-off of the text)
+
+The lead (2026-12-08): "A2 design: signed off. Q1: yes, whole integrateE runs with relS. Q2: yes, a
+scratch Lake package; keep a copy of it with the numbers in the ADR's evidence folder so the
+benchmark can be re-run. Q3: yes, whole root-finder runs, and record in the ADR that no runE input
+reaches the root finder through rep. Proceed with proofs. If test (b) shows the fast path failing
+on realistic values, fix the producer before merging."
+
+Step 1 of the design's order is this draft: the definitions and statements in Lean, with the checklist.
+The work stops here for sign-off of the text, before S1–S4's proofs.
+
+**Files (branch `s2b-routea`):**
+- `Risch/FF/Canon.lean`: A2-D1–D8, A2-S1–S7.
+- `Risch/S2b/CanonRun.lean`: A2-S8.
+- `Test/FFCanon.lean`: the checker and `okCanon`, 34 `#guard`s.
+- `Test/FFCanonRun.lean`: `canon`, the fast path and the fallback, 21 `#guard`s.
+- `notes/decisions/0051-draft/routea/mutants.json`.
+- Both new modules are imported from `Risch.lean`.
+
+**Proved / unproved.**
+- **Proved here,** from the unproved S1–S4 and S3a:
+  - S5 (`okCanon_congr`);
+  - S6 (`canonWith_eq`, `canon_respects`, `canon_equiv`);
+  - S7 (`repCanon_lawful`);
+  - S8 (`integrateE_completeOn_repCanon`).
+- **Unproved (`sorry`, 5):**
+  - S1 `SP.eq_of_denK_eq`;
+  - S2 `CopCert.check_sound`;
+  - S3 `exists_okCanon`;
+  - S3a `Enum.cand_surjective`;
+  - S4 `okCanon_unique`.
+
+The derivations of S5–S8 compile against S1–S4's statements as written, so those statements are
+strong enough for C-S2.
+
+**Differences from the design's text:**
+1. **A2-D3 reuses `SP.lint`** (`Risch/FF/Poly.lean`), which already exists with the designed
+   equations.
+2. **A2-D4 writes `accept`'s condition directly** (`wfB n && bdB (k + 1) n`, the same for `d`).
+   `okCanon` is then one Boolean conjunction. `ofOk` builds the pair from it, through
+   `okCanon_parts`.
+3. **A2-D7's search is `Enum.findFrom`, not `Nat.find`.** `findFrom` is a tail-recursive loop
+   returning `{i // P i = true}`, with termination measured by `Nat.find h - j`. Its value is
+   `Nat.find`'s.
+   - Why: in the first mutation run, `Nat.find`'s `Nat.findX` recursed 871,356 frames deep in the
+     interpreter on an endless search, and the process aborted (exit 134; mutant M22).
+   - With `findFrom` the same mutant runs at constant memory (824 MB) until the time limit.
+   - Either way it is a liveness matter: no statement depends on how the search is written.
+4. **The fast path has explicit fuels** (`canonFastF gf f`). `canonFast` uses
+   `fuelFor n d = max 4096 (4 · (size n + size d))` for both, so the fuel comes from the input (the
+   design's mitigation). The degenerate row "gcd fuel exhausted" runs it with `gf = 0`.
+
+### Checklist
+
+**1. Rule 9c.**
+
+| input | of | classification |
+|---|---|---|
+| `x : FQpair k` | `okCanon`, `canonWith`, `canonFast` | problem data: the value the run reads |
+| `n`, `d`, `cert` | `okCanon` | witnesses: from `fast x` or from `cand i`; all checked against `x` |
+| `L` | `CopCert.check` | computed: `[n, d]` from the witnesses, then `coeffsV v L` at each level |
+| `s` (cofactors), `v`, `sub` | `CopCert.check` | witnesses (the certificate) |
+| `fast` | `canonWith` | an untrusted producer: by A2-S6 it changes nothing but the speed |
+| `i` | the fallback | computed: the first accepted index |
+
+Nothing is supplied as problem data.
+
+**2. Degenerate rows.** Each is a `#guard`. "Run" means `Test/FFCanonRun.lean`, "checker" means
+`Test/FFCanon.lean`.
+
+| row | test |
+|---|---|
+| `0/d` gives `(0, 1)` | run: `canon (0/c₀)`; fallback: `canonWith none' (0/1)`, `(0/c₀)` |
+| `2/4` gives `1/2` (`ints`) | run: `canon x24`, `canonWith none' x24` |
+| `1/(−2)` gives `−1/2` (sign) | run: both |
+| `n = d` gives `1/1` | run: `canon ((c₀+1)/(c₀+1))`; fallback `1/1` |
+| constant denominator, polynomial numerator | run: `(2c₀+2)/4 = (c₀+1)/2` |
+| `c₀/c₀²` gives `1/c₀` | run: `canon`; also negated, `c₀/(−c₀) = −1/1`, and two variables `c₀c₁/(c₀c₁+c₁) = c₀/(c₀+1)` |
+| the gcd's fuel exhausted | run: `canonFastF 0 4096 x24` answers the unreduced `(2, 4)`; `okCanon` rejects it; `canonWith (canonFastF 0 4096) x24 = 1/2` |
+| an empty list | checker: `check .ints [] = false` (gcd 0) |
+| a zero element | checker: `[0, 1]` accepted (`unit 1`); `[0, 2]` rejected by `unit` and by `ints` |
+| a zero denominator | checker: `okCanon (0/1) 0 0 = false` |
+
+- **Against the statements' hypotheses:**
+  - S2 assumes every element of `L` is well-formed and bounded. `okCanon` checks both before
+    `check` reads `[n, d]`, and `coeffsV` keeps both (coefficients of a WF polynomial are WF and in
+    lower variables).
+  - S4 needs no hypothesis beyond the two acceptances.
+  - S1's rows (zero, constants, the same value in two variables) are covered by S4's uses.
+    Machine tests of S1 itself come with its proof.
+- **Characteristic `p` and the zero derivation:** not applicable. `FQ k` is `Frac ℤ[c₀…c_k]`,
+  with no derivation in these statements.
+
+**3. Honest-input controls.** Every forgery of the checker and of `okCanon` has an accepted honest
+twin in `Test/FFCanon.lean`:
+- `[c₀ + 1, c₀]` with `lvl 0 [1, −1] (unit 0)`;
+- `[c₀, c₁]` with `lvl 1 [1, 0] (unit 1)`;
+- `x24` with `(1, 2, unit 0)`;
+- `c₀/1` with `(c₀, 1)`;
+- `1/c₀` with `(1, c₀)`.
+
+**4. No unstated signatures.**
+- Every trusted definition has its statement:
+  - `check`: S2;
+  - `okCanon`: S4, S5, `okCanon_parts`, `ofOk_equiv`;
+  - the enumerations: S3a;
+  - `canonWith`: S6;
+  - `repCanon`: S7.
+- `canonFast` and `CanonFast.*` are untrusted and have no statement, by design: S6 states the
+  result for every producer.
+
+**5. Path coverage.** `canonWith` has three branches, each tested in the run file:
+- `fast` accepted: `canon` on every degenerate row; `canonFast`'s answer on `c₀/c₀²` is accepted;
+- `fast` rejected: the forging producers `(2, 4, unit 0)` and `(1, 3, unit 0)`, and `canonFastF 0 4096`;
+- `fast` none: `canonWith none'`.
+
+The end-to-end path (a whole `runE` run reading `repCanon`) is test plan (a), after S1–S4.
+
+**6. Stand-ins.** None.
+
+**7. Failure sites.**
+
+| failure site | excluded by |
+|---|---|
+| the fast path's pair is of another class | `ofOk_equiv` (`okCanon`'s class conjunct, `cls_iff`) |
+| the fast path's pair is unreduced, has the wrong sign, or differs between producers | `okCanon_unique`, `canonWith_eq` |
+| a forged coprimality certificate is accepted | `CopCert.check_sound` |
+| an accepted pair is not well-formed or not bounded | `okCanon_parts` |
+| the fast path fails (`none`, or rejected) | `fallback_spec`, `exists_okCanon` |
+| the fallback search never ends | `exists_okCanon`, `cand_surjective` |
+| two pairs of one class give different representatives | `canon_respects`, `okCanon_congr` |
+| `repCanon x` is not in `x`'s class | `repCanon_lawful` |
+| C-S2's hypothesis on the representative is unmet for the executed run | `repCanon_lawful` (and `integrateE_completeOn_repCanon`, in `Risch/S2b/CanonRun.lean`) |
+
+```
+$ python3 scripts/check_failure_sites.py notes/decisions/0051-s2b-exp-over-K0.md --section "Route A: A2 Lean draft" --draft Risch/FF/Canon.lean
+ok   row the fast path's pair is of another class: ofOk_equiv, okCanon, cls_iff
+ok   row the fast path's pair is unreduced, has the wrong sign, or differs between producers: okCanon_unique, canonWith_eq
+ok   row a forged coprimality certificate is accepted: CopCert.check_sound
+ok   row an accepted pair is not well-formed or not bounded: okCanon_parts
+ok   row the fast path fails (`none`, or rejected): fallback_spec, exists_okCanon
+ok   row the fallback search never ends: exists_okCanon, cand_surjective
+ok   row two pairs of one class give different representatives: canon_respects, okCanon_congr
+ok   row `repCanon x` is not in `x`'s class: repCanon_lawful
+ok   row C-S2's hypothesis on the representative is unmet for the executed run: repCanon_lawful, integrateE_completeOn_repCanon
+failure-site check passed (9 rows, draft Risch/FF/Canon.lean)
+exit 0
+```
+
+**8. Mutation table** (shared harness, library mode, the checker tests):
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0051-draft/routea/mutants.json --strict-listings --root . --timeout 120
+proofs sorried (rule 12): 17; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.2 s, peak 3985 MB)
+M1 isUnitSP: -1 not a unit: 1 #guard failures, 0 other errors -> caught
+M2 isUnitSP: everything a unit: 3 #guard failures, 0 other errors -> caught
+M3 unit: out of range accepted: 1 #guard failures, 0 other errors -> caught
+M4 ints: no level check: 2 #guard failures, 0 other errors -> caught
+M5 ints: gcd nonzero instead of 1: 3 #guard failures, 0 other errors -> caught
+M6 lvl: no length check: 1 #guard failures, 0 other errors -> caught
+M7 lvl: no wfB on cofactors: 1 #guard failures, 0 other errors -> caught
+M8 lvl: no bdB on cofactors: 0 #guard failures, 0 other errors -> survives (required by CopCert.check_sound: the cofactors are bounded: denK k (comb s L) = Σ denK k sᵢ · denK k Lᵢ, and denK_eq_zero_iff (r ≠ 0 in meaning) needs varsBelow (k + 1) r)
+M9 lvl: no level bound on L: 0 #guard failures, 0 other errors -> survives (equivalent: Not the same function: it accepts more certificates, all sound. coeffsV keeps an element of level other than v whole, so a common divisor free of x_v still divides every element of the sub-list. Kept as in the signed design (A2-D2); the lead may drop it (ADR, route A draft, Q4).)
+M10 lvl: r = 0 allowed: 1 #guard failures, 0 other errors -> caught
+M11 lvl: r may contain x_v: 1 #guard failures, 0 other errors -> caught
+M12 lvl: sub unchecked: 1 #guard failures, 0 other errors -> caught
+M13 lvl: sub checks L itself: 2 #guard failures, 0 other errors -> caught
+M14 coeffsV: lower levels dropped: 2 #guard failures, 0 other errors -> caught
+M15 okCanon: no wfB n: 2 #guard failures, 0 other errors -> caught
+M16 okCanon: no bdB n: 0 #guard failures, 0 other errors -> survives (required by okCanon_parts: bdB (k + 1) n = true: ofOk's numerator is a PolyK k (varsBelow (k + 1) n))
+M17 okCanon: no wfB d: 1 #guard failures, 0 other errors -> caught
+M18 okCanon: no bdB d: 0 #guard failures, 0 other errors -> survives (required by okCanon_parts: bdB (k + 1) d = true: ofOk's denominator is a PolyK k (varsBelow (k + 1) d))
+M19 okCanon: d = 0 allowed: 0 #guard failures, 0 other errors -> survives (equivalent: The same function: d.isZero = true only for d = c 0, whose lint is 0, so the conjunct 0 < lint d already rejects it.)
+M20 okCanon: either sign: 1 #guard failures, 0 other errors -> caught
+M21 okCanon: no class check: 1 #guard failures, 0 other errors -> caught
+M22 okCanon: class check crossed wrongly: 3 #guard failures, 0 other errors -> caught
+M23 okCanon: no certificate: 2 #guard failures, 0 other errors -> caught
+summary: 18 caught, 2 equivalent, 3 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+- The printed table is `notes/decisions/0051-draft/routea/mut3-split-tests.out`.
+- **Listed survivors:**
+  - **M8** (no `bdB` on the cofactors): required by `CopCert.check_sound`. `denK k (comb s L)` is
+    nonzero only through `denK_eq_zero_iff`, which needs the bound. No test reaches it:
+    soundness also holds in `ℤ[x_ℕ]` (through `den`), where out-of-bound cofactors are ordinary
+    variables. The proof through `denK` needs the bound.
+  - **M9** (no `lvl ≤ v` bound on `L`): listed as equivalent, but **it is not the same function**.
+    It accepts more certificates, all of them sound: `coeffsV` keeps an element of another level
+    whole, so a common divisor free of `x_v` still divides every element of the sub-list.
+  - **M16, M18** (no `bdB` on `n`, on `d`): required by `okCanon_parts`, because `ofOk`'s pair
+    needs `varsBelow (k + 1)`.
+  - **M19** (no `d.isZero` check): the same function. `d.isZero` holds only for `c 0`, whose
+    `lint` is 0.
+- **First run, before the split into two test files** (`notes/decisions/0051-draft/routea/mut1-before-findFrom.out`; the
+  abort's last frames: `m22-abort-tail.txt`):
+  - M22 aborted the compile (above).
+  - M13 hung in a fallback search.
+  - The harness reports an aborted compile as `0 #guard failures, 0 other errors -> SURVIVES`.
+    That is the safe direction (never counted as caught), but the abort is not named.
+    `scripts/mutate_common.py` is in the trust base, so this is reported here and not changed.
+  - After the switch to `findFrom`, both were `caught (timeout)` (`mut2-findFrom-one-test-file.out`).
+  - After the split, the checker file catches both by `#guard` (above).
+
+**9. Corpus reach.** None claimed. No test answer changes: `repCanon` is not yet used by any run.
+
+**10. Non-vacuity.** Not applicable: no answer here quantifies over realizations. S7 is an
+equation in `FQ k`.
+
+**11. Routing.** Not applicable: no routing change. S8 is a corollary for one fixed instance.
+
+### Finding: the fallback reaches constant values only
+
+The fallback's candidate index grows like a tower of squares in the encoding's depth (`Nat.unpair`
+nests three times per candidate, and again per term list).
+
+| value | first accepted index |
+|---|---|
+| `0/1` | 441 |
+| `1/1` | 404 |
+| `−1/2` | 5,186 |
+| `2/4` | 5,188 |
+| `3/6` | 5,188 |
+| `c₀/1` | ≥ 35,532,061,523 |
+
+- The constant rows are the `#eval!` in `Test/FFCanonRun.lean`.
+- `c₀`'s code is 188,499: `decSP 188499 = p 0 [(1, c 1)]`, checked by decoding
+  (`notes/decisions/0051-draft/routea/EncCheck.lean`). It is `c₀`'s only well-formed representation.
+- The interpreter checks roughly 10⁵ candidates a second (M22 reached 871,356 in 9.7 s,
+  start-up included). So `c₀/1` alone would take about four days interpreted.
+
+Consequences:
+- **Test (c)** runs the fallback on constant values only (the run file's 6 cases, plus the
+  forging and fuel-exhausted producers on `2/4`). The design's `c₀`, `c₀/c₀²` and `(c₀+1)/c₀`
+  rows run through the fast path only.
+- **Every non-constant value depends on the fast path in practice.** This is the design's stated
+  risk, now measured. Soundness and C-S2 are unaffected.
+
+### Decisions for the lead
+
+- **Q4. M9: drop the `lvl ≤ v` conjunct from `CopCert.check`?** It is redundant for soundness, and
+  dropping it makes the trusted checker smaller. Recommendation: drop it. The text above keeps it,
+  as designed.
+- **Q5. The enumeration's reach.**
+  - (a) Keep `Nat.unpair` (constants only through the fallback; liveness only).
+  - (b) Order candidates by a size measure, so small polynomials such as `c₀` come early. This
+    adds an enumeration-by-size and its surjectivity proof, estimated at +300–600 raw.
+  - Recommendation: (a). Test (b), the benchmark, then measures how often the fast path fails;
+    that rate, not the fallback, decides liveness.
+- **Q6. The draft's text (A2-D1–D8, S1–S8, the helpers above): signed off?** Then come S2, S1,
+  S4 and S3, with the checkpoint at ~2,500 lines.
+
+### The lead's decisions on the draft (2026-12-08) and the changes they made
+
+The lead (2026-12-08): "A2: Q4 agreed, drop lvl ≤ v. Q5 agreed, keep the enumeration; if benchmark
+(b) shows fast-path failures on realistic values, fix the producer before merging. Record in the ADR
+that the fallback only reaches constants in practice, so liveness for non-constant values rests on
+the fast path while soundness does not (S6). Q6: signed off on one condition. The proofs must be
+about Nat.find, not a partial loop: keep Nat.find in the definition and attach the loop as its
+compiled implementation with a proved equality (@[csimp], or implemented_by plus the lemma). If
+that is already the case, say so and proceed with S2, S1, S4, S3, checkpoint at ~2,500 lines."
+
+**Q6's condition was not already met.** The draft's `fallback` called the loop `findFrom` directly.
+It now reads:
+
+```lean
+def findFirst {P : ℕ → Prop} [DecidablePred P] (h : ∃ i, P i) : ℕ := Nat.find h
+def findFirstImpl … := (findFrom h 0 _).1   -- the tail-recursive loop, returning minimality too
+@[csimp] theorem findFirst_eq_impl : @findFirst = @findFirstImpl   -- proved by Nat.find_eq_iff
+def fallback (x) := ofOk x (cand (findFirst (exists_okCanon x))).… (Nat.find_spec (exists_okCanon x))
+```
+
+- **The proofs use `Nat.find`:** `fallback_spec` is `Nat.find_spec`, and `findFirst` unfolds to
+  `Nat.find`.
+- **`@[csimp]`, not `implemented_by`:** `implemented_by` is not allowed in `Risch/` (rule 3's
+  `check_no_implemented_by.py`).
+- **The `csimp` is on the wrapper `findFirst`, not on `Nat.find`.** A `csimp` on `Nat.find`
+  itself would replace `Nat.find`'s compiled code in every module that imports this one. The
+  equality is proved either way. If the lead prefers that form, the attribute moves to
+  `Nat.find` in one line.
+- **Checked:**
+  - `canonWith (fun _ => none)` on `c₀/1` (about 3.6·10¹⁰ candidates) ran for the full 60 s
+    limit at 824 MB, with no abort (`CsimpCheck.lean`).
+  - **Control:** the same search through `Nat.find` directly, inside a definition like
+    `fallback`, aborted after 9.0 s with 871,420 `Nat.findX` frames
+    (`CsimpControl.lean`, `csimp-control-abort-head.txt`).
+
+**Q4 (applied).** `CopCert.check`'s `lvl` case no longer checks `Lᵢ.lvl ≤ v`. Mutant M9 is removed
+from the spec, with its listing.
+
+**Q5 (recorded).**
+- In practice the fallback reaches **constant values only** (the finding above: `c₀/1` sits at
+  index 35,532,061,523).
+- So **liveness for non-constant values rests on the fast path, while soundness does not.** By
+  A2-S6 (`canonWith_eq`), `canon` is the same function whatever the fast path does. A fast-path
+  failure on a non-constant value makes the run hang, and never makes it wrong.
+- Benchmark (b) measures the fast path's failure rate on realistic values. Any failure found
+  there is fixed in the producer before merging.
+
+**Mutation table after Q4 and the `csimp`** (`mut4-after-Q4-csimp.out`):
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0051-draft/routea/mutants.json --strict-listings --root . --timeout 120
+proofs sorried (rule 12): 18; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.1 s, peak 3988 MB)
+M1 isUnitSP: -1 not a unit: 1 #guard failures, 0 other errors -> caught
+M2 isUnitSP: everything a unit: 3 #guard failures, 0 other errors -> caught
+M3 unit: out of range accepted: 1 #guard failures, 0 other errors -> caught
+M4 ints: no level check: 2 #guard failures, 0 other errors -> caught
+M5 ints: gcd nonzero instead of 1: 3 #guard failures, 0 other errors -> caught
+M6 lvl: no length check: 1 #guard failures, 0 other errors -> caught
+M7 lvl: no wfB on cofactors: 1 #guard failures, 0 other errors -> caught
+M8 lvl: no bdB on cofactors: 0 #guard failures, 0 other errors -> survives (required by CopCert.check_sound: the cofactors are bounded: denK k (comb s L) = Σ denK k sᵢ · denK k Lᵢ, and denK_eq_zero_iff (r ≠ 0 in meaning) needs varsBelow (k + 1) r)
+M10 lvl: r = 0 allowed: 1 #guard failures, 0 other errors -> caught
+M11 lvl: r may contain x_v: 1 #guard failures, 0 other errors -> caught
+M12 lvl: sub unchecked: 1 #guard failures, 0 other errors -> caught
+M13 lvl: sub checks L itself: 2 #guard failures, 0 other errors -> caught
+M14 coeffsV: lower levels dropped: 2 #guard failures, 0 other errors -> caught
+M15 okCanon: no wfB n: 2 #guard failures, 0 other errors -> caught
+M16 okCanon: no bdB n: 0 #guard failures, 0 other errors -> survives (required by okCanon_parts: bdB (k + 1) n = true: ofOk's numerator is a PolyK k (varsBelow (k + 1) n))
+M17 okCanon: no wfB d: 1 #guard failures, 0 other errors -> caught
+M18 okCanon: no bdB d: 0 #guard failures, 0 other errors -> survives (required by okCanon_parts: bdB (k + 1) d = true: ofOk's denominator is a PolyK k (varsBelow (k + 1) d))
+M19 okCanon: d = 0 allowed: 0 #guard failures, 0 other errors -> survives (equivalent: The same function: d.isZero = true only for d = c 0, whose lint is 0, so the conjunct 0 < lint d already rejects it.)
+M20 okCanon: either sign: 1 #guard failures, 0 other errors -> caught
+M21 okCanon: no class check: 1 #guard failures, 0 other errors -> caught
+M22 okCanon: class check crossed wrongly: 3 #guard failures, 0 other errors -> caught
+M23 okCanon: no certificate: 2 #guard failures, 0 other errors -> caught
+summary: 18 caught, 1 equivalent, 3 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+### A2 proofs (2026-12-08): S1–S8 proved, no `sorry`
+
+Order as signed (S2, S1, S4, then S3). The work stayed under the ~2,500-line checkpoint: 1,680 lines
+in `Risch/FF/Canon*.lean`, `Risch/S2b/CanonRun.lean` and the two test files.
+
+| statement | Lean | file | proof |
+|---|---|---|---|
+| A2-S1 | `SP.eq_of_denK_eq` | `CanonUnique.lean` | in `den`'s ring `ℤ[x_ℕ]`, mutual induction on `SP` and term lists. Under `ψ w : ℤ[x_ℕ] ≃ (ℤ[x_{≠w}])[X]`, a well-formed `p w us` has a nonzero coefficient at its leading exponent `> 0`, and anything free of `x_w` has none there. Lists are compared head by head |
+| A2-S2 | `CopCert.check_sound` | `CanonCheck.lean` | in `ℤ[x_ℕ]` (`check_sound_den`): a divisor of the nonzero, `x_v`-free combination is a constant under `ψ v`, so it divides every coefficient. Then to `ℤ[c₀…c_k]` through `denK`'s map, a retraction of `rename Fin.val` |
+| A2-S3 | `exists_okCanon` | `CanonExists.lean`, `CanonBezout.lean` | the reduced fraction (`UniqueFactorizationMonoid.exists_reduced_factors'`), represented (`exists_rep`), its sign fixed by `lint`; the certificate's completeness (`complete`), by induction on the variable bound. Each step uses `bezout_const` (over a UFD, coprime polynomials combine to a nonzero constant: Bézout over the fraction field, or Gauss's lemma gives a primitive common divisor) through `Φ w`, the last variable isolated |
+| A2-S3a | `Enum.cand_surjective` | `CanonDefs.lean` | encoders with `decF f (encSP x) = x` above the code |
+| A2-S4 | `okCanon_unique` | `CanonUnique.lean` | `N·D' = N'·D` with both pairs coprime gives `D' = ±D`; `lint` excludes `−D`; then S1 |
+| A2-S5–S7 | `okCanon_congr`, `canonWith_eq`, `canon_respects`, `canon_equiv`, `repCanon_lawful` | `Canon.lean` | from S1–S4 (as in the draft) |
+| A2-S8 | `integrateE_completeOn_repCanon` | `Risch/S2b/CanonRun.lean` | C-S2 with S7 |
+
+- **Axioms** (`#print axioms`): `propext`, `Classical.choice` and `Quot.sound` only, for
+  `integrateE_completeOn_repCanon`, `repCanon_lawful`, `exists_okCanon`, `okCanon_unique`,
+  `canonWith_eq`, `CopCert.check_sound` and `findFirst_eq_impl`.
+- **Mutation table, all proofs in** (`mut7-all-proved.out`):
+  - executable mode: 18 caught, 1 equivalent, 3 required, exit 0;
+  - proofs-on mode: each of the three required conjuncts is removed (PM8, PM16, PM18), and
+    each removal breaks the named proof (3 caught). This discharges rule 7's debt on M8, M16
+    and M18.
+- **File layout:**
+  - D1–D6 moved unchanged to `CanonDefs.lean`;
+  - `cls_iff` moved to `CanonUnique.lean`;
+  - the encoders are in `CanonDefs.lean`.
+
+**Next (the design's step 4):** test plan (a)–(c) and benchmark (b). Test (c)'s fallback cases are
+already in `Test/FFCanonRun.lean`.
+
+### Test plan (a) and (c) on whole runs (2026-12-08): `Test/FFCanonRuns.lean`
+
+Every check throws when it fails (126 s). **Control:** one expected answer flipped, and one
+"the zero representative changes the roots" check negated: both fail the file. The printed counts
+are in `FFCanonRuns.out`.
+
+**(a1) `runE`, with the representative split by read site** (the finder's, `ptDyn`'s, the rest:
+the builder, `cfFQ`, `ledgerFreeB`; `example … : runSplit rep rep rep e = runR rep e := rfl`).
+
+| input | answer (`repCanon` = `repT`) | zero rep | reads: finder | `ptDyn` | rest |
+|---|---|---|---|---|---|
+| `log 2·eˣ` | gen integral | refused notFree | 0 | 0 | 9 |
+| `e^{x log 2}` | gen integral | refused notFree | 0 | 0 | 9 |
+| `e^{x log 2}·e^{x log 3}` | gen integral | refused notFree | **4** | 0 | 25 |
+| `e^{x log(1+e)}` | gen integral | refused notFree | 0 | 0 | 83 |
+| `e^{x log 2}·e^{x log 4}` | gen integral | refused notFree | 0 | 0 | 15 |
+| ADR 0055's `gE` | gen notElementary | refused notFree | 0 | 0 | 2,206 |
+| ADR 0055's `gF` | gen notElementary | refused notFree | 0 | 0 | 4,092 |
+
+**Two findings for the lead (they correct the design's test plan):**
+1. **A `runE` input does reach the root finder through `rep`.** `e^{x log 2}·e^{x log 3}` makes
+   4 finder reads, so the statement Q3 asked to record ("no runE input reaches the root finder
+   through rep") would be false, and it is not recorded. Those reads do not decide the answer:
+   with the zero representative for the finder alone, the answer is still `gen integral`. The
+   whole root-finder runs (a3) are kept as Q3 decided.
+2. **`ptDyn` reads `rep` on none of these inputs, `gE` and `gF` included.** `freeE` calls it only
+   when `ledgerFreeB` fails, and on every input tried the builder's own point search (ADR 0055
+   amendment S′) had already certified the ledger. A `runE` input taking `ptDyn`'s path has not
+   been found. As with the relation route, it may be unreachable through `runE` in scope. Open:
+   for the lead.
+
+**(a2) The relation route, `integrateE` with `relS`** (the lead's Q1):
+
+| input | answer | reads: finder | rest |
+|---|---|---|---|
+| `eZ` | rel integral | 0 | 35 |
+| `e₄` | rel integral | 0 | 39 |
+| `eS` | rel notElementary | 0 | 56 |
+
+`repT` gives the same answers, and the zero representative changes each answer.
+
+**(a3) Whole root-finder runs** (ADR 0059's inputs; the lead's Q3): two roots, the distractor,
+three roots, the reparametrized pair, a rational-function root. There are 2–4 reads each. The
+roots are equal under `repT` and `repCanon`, and the zero representative changes them.
+
+**(c) `runE` with the fallback for every read** (`canonWith (fun _ => none)`): `log 2·eˣ`,
+`e^{x log 2}` (about 0.5 s each) and `e^{x log 2}·e^{x log 4}` (about 2 s) answer `gen integral`,
+the same as with `repCanon`. Their reads are rational constants. `e^{x log 2}·e^{x log 3}` took
+24 s, so it is not a test. Together with `Test/FFCanonRun.lean`'s small values and forging
+producers, this covers (c).
+
+### Benchmark (b): compiled timings (2026-12-08)
+
+A scratch Lake package (the lead's Q2); its sources, a re-run README and the outputs are in
+`notes/decisions/0051-draft/routea/bench/`. It ran under the gate lock, 3 seeds.
+
+**`canon` on generated pairs.**
+- Each pair is `g·a / g·b`, in 1–3 variables (`k = 0, 1, 2`): `deg g ≤ 1…8` and `deg a, b ≤ 1…4`,
+  so total degree up to 12, with coefficients up to 10⁶ and 4 terms per factor.
+- That is 20 pairs per bucket, 15 buckets per seed, 900 pairs in all.
+
+| | seed 1 | seeds 2, 3 |
+|---|---|---|
+| fast-path failures | **0** of 300 | **0** of 600 |
+| `canon`, bucket means | 12–277 µs | up to 31 ms |
+| `okCanon` (the trusted check) | 4–27 µs | ≤ 28 µs |
+
+- The 31 ms bucket is one slow pair (about 0.6 s): `k = 2`, `deg g ≤ 8`, mean size 93 nodes.
+  It is slow in the untrusted gcd, not a failure.
+- **So test (b) shows no fast-path failure on these values,** and by the lead's condition no
+  producer fix is needed before merging.
+
+**`runE` and the root finder, `repT` against `repCanon`** (best of 5, best of 20):
+
+| run | `repT` | `repCanon` |
+|---|---|---|
+| `runE log 2·eˣ` | 28.5 ms | 28.1 ms |
+| `runE e^{x log 2}` | 24.9 ms | 25.0 ms |
+| `runE e^{x log 2}·e^{x log 3}` | 1,169 ms | 1,167 ms |
+| `runE e^{x log(1+e)}` | 26.1 ms | 26.2 ms |
+| `runE gE` | 95.5 ms | 97.2 ms |
+| `runE gF` | 172.4 ms | 175.9 ms |
+| roots: two | 162 µs | 167 µs |
+| roots: distractor | 110 µs | 111 µs |
+| roots: three | 179 µs | 180 µs |
+| roots: reparametrized | 295 µs | 298 µs |
+
+`repCanon` costs at most 2% on `runE` and 3% on the root finder; the answers are the same.
+
+### Observation: no `runE` input was found to reach `ptDyn` (2026-12-08; an observation, not a claim)
+
+The lead (2026-12-08): "Finding 2: stop searching. … Record in the ADR that no runE input was found to
+reach ptDyn and why, as an observation, not a claim (a lemma is optional)." The lead also kept the
+recorded finding 1 (the finder's 4 reads, not deciding the answer) in place of Q3's sentence, kept
+`@[csimp]` on `findFirst`, and kept rule 14's stricter exit (a crash fails unless listed).
+
+**What was observed.** On every input tried (test (a1)'s seven, `gE` and `gF` included), `ptDyn`
+read the representative 0 times: `freeE`'s first half, `ledgerFreeB`, certified the ledger first.
+
+**Why, as far as the code shows** (`Risch/TB/Interface.lean`, `Risch/TB/Point.lean`):
+1. `freeE rep pp k J L = ledgerFreeB (cfFQ rep k J) L || ledgerFreeAt rep k J (pp rep (logBs L)) L`.
+   The first half uses `cfFQ`'s operations whatever the builder; a builder only chooses the ledger
+   `L`. So `ptDyn` (the second half's `pp`) runs only when `ledgerFreeB` fails on the checked
+   ledger.
+2. `ledgerFreeB` decides each log entry with `logIndep`. `logIndep` tries the two fixed points, then
+   `searchPt`. `searchPt` tries fuel-64 enumerated points, then (amendment S′) the first enumerated
+   point that decides the entry (`Nat.find (exists_decPt …)`). That is the point `ptDyn` proposes
+   for the same entry.
+3. So the two halves differ only in the test at a point:
+   - `ledgerFreeB`'s `indepAt` needs the whole prefix with the entry independent there;
+   - `ledgerFreeAt`'s `outSpanAt` needs only the entry outside the prefix's span.
+
+   `ptDyn` can therefore only change an answer when some earlier entries are dependent at every
+   point `logIndep` tries, while the entry is still outside their span at `ptDyn`'s point. A ledger
+   that is genuinely free but dependent at those points did not occur in the inputs tried.
+
+No lemma is offered: (3) describes when `ptDyn` can help, not that it never does.
+
+**`ptDyn`, tested directly instead** (the lead's choice, 2026-12-08; `Test/FFCanonRuns.lean` (a4)).
+`ptDyn` and `ledgerFreeAt`, `freeE`'s second half, are called on the real builder's ledger for `gE`
+and `gF`:
+- each proposes 2 points (`c₀ = 0` and `c₀ = −5`) with 366 `rep` reads;
+- `ledgerFreeAt` certifies the ledger free at them;
+- `repT` gives the same points and verdict;
+- the zero representative changes both.

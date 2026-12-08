@@ -1,0 +1,27 @@
+proofs sorried (rule 12): 17; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.6 s, peak 3996 MB)
+M1 isUnitSP: -1 not a unit: 1 #guard failures, 0 other errors -> caught
+M2 isUnitSP: everything a unit: 4 #guard failures, 0 other errors -> caught
+M3 unit: out of range accepted: 1 #guard failures, 0 other errors -> caught
+M4 ints: no level check: 2 #guard failures, 0 other errors -> caught
+M5 ints: gcd nonzero instead of 1: 3 #guard failures, 0 other errors -> caught
+M6 lvl: no length check: 1 #guard failures, 0 other errors -> caught
+M7 lvl: no wfB on cofactors: 1 #guard failures, 0 other errors -> caught
+M8 lvl: no bdB on cofactors: 0 #guard failures, 0 other errors -> SURVIVES
+M9 lvl: no level bound on L: 0 #guard failures, 0 other errors -> SURVIVES
+M10 lvl: r = 0 allowed: 1 #guard failures, 0 other errors -> caught
+M11 lvl: r may contain x_v: 1 #guard failures, 0 other errors -> caught
+M12 lvl: sub unchecked: 1 #guard failures, 0 other errors -> caught
+M13 lvl: sub checks L itself: 0 #guard failures, 0 other errors -> SURVIVES
+M14 coeffsV: lower levels dropped: 2 #guard failures, 0 other errors -> caught
+M15 okCanon: no wfB n: 2 #guard failures, 0 other errors -> caught
+M16 okCanon: no bdB n: 0 #guard failures, 0 other errors -> SURVIVES
+M17 okCanon: no wfB d: 1 #guard failures, 0 other errors -> caught
+M18 okCanon: no bdB d: 0 #guard failures, 0 other errors -> SURVIVES
+M19 okCanon: d = 0 allowed: 0 #guard failures, 0 other errors -> SURVIVES
+M20 okCanon: either sign: 9 #guard failures, 0 other errors -> caught
+M21 okCanon: no class check: 9 #guard failures, 0 other errors -> caught
+M22 okCanon: class check crossed wrongly: 0 #guard failures, 0 other errors -> SURVIVES
+M23 okCanon: no certificate: 3 #guard failures, 0 other errors -> caught
+summary: 16 caught, 0 equivalent, 0 required by a statement, 7 unexplained survivors ['M8', 'M9', 'M13', 'M16', 'M18', 'M19', 'M22'], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
