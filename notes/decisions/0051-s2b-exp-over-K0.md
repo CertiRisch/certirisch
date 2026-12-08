@@ -6214,3 +6214,41 @@ Required by a statement (unchanged from v3.4 except M44):
    - `scripts/test_s2b_statements.py`: six perturbations.
    - the regenerated `Test/S2bStatements.lean`.
 3. **The S2b-S gate.** It waits for 1 and 2. Branch `s2b-s` is pushed.
+
+### S2b-S: the lead's decisions (2026-12-08)
+
+**The lead's message, verbatim:**
+
+> Decision 1: route C option (i): skip it; record in the ADR why (a
+> conditional theorem needs a run-computed audit at about route A's cost)
+> and keep the caveat: C-S2 covers runE with a lawful representative;
+> repT is unproved lawful until route A. Signed off: the statement-check
+> changes (5547843b: generator, the six new perturbations, regenerated
+> Test/S2bStatements.lean). Gate s2b-s. Then route A as its own stage:
+> start with a scoping pass and estimate (canonical reduced FQpair with a
+> checked coprimality certificate; rep := Quotient.lift canon replacing
+> repT), stopping for my decision.
+
+**Route C: skipped (option (i)).**
+- **Why:** a conditional-completeness theorem whose hypothesis an executed run can discharge needs a
+  run-computed audit of every read of the representative (C-a: `repAudit`). Two facts force this:
+  - (F1) nothing in the run's output records which `rep?` checks ran;
+  - (F2) `varOf` reads the representative unchecked.
+- That audit means generalizing the signed run bodies, at 1,200–2,500 lines: about route A's cost.
+  Route A makes the executed representative lawful unconditionally. A semantic hypothesis (C-b)
+  would be cheap, but no run can check it.
+
+**The caveat, kept:**
+- C-S2 (`integrateE_completeOn`) covers `runE` with a **lawful** representative.
+- `exists_lawfulRep` (`Risch/S2b/Final.lean`) shows one exists.
+- The compiled representative `repT` (`Quot.unquot`, used only in `Test/`) is **unproved lawful
+  until route A**. Executed runs such as `Test/S2bRunE.lean` are tests, not instances of C-S2.
+
+**Signed off:** the statement-check changes of commit `5547843b`:
+- `scripts/gen_s2b_statements.py`;
+- the six new perturbations in `scripts/test_s2b_statements.py`;
+- the regenerated `Test/S2bStatements.lean`.
+
+**Next:** the S2b-S gate (branch `s2b-s`). Then route A as its own stage: a scoping pass and
+estimate first (a canonical reduced `FQpair` with a checked coprimality certificate;
+`rep := Quotient.lift canon` replacing `repT`), stopping for the lead's decision.
