@@ -5750,3 +5750,9 @@ P2: 4,239 lines.
 > Test/S2bE.lean split (two files each well under 300 s, both re-run with
 > their controls). Then gate s2b-p2 as S2b-P2 and start S2b-P3
 > (checkpoint ~400, trigger 700).
+
+**`Test/S2bE.lean` split (before the gate, per the sign-off).** It ran 245–261 s against its 300 s
+limit in recent CI records. Now `Test/S2bE1.lean` (the exp stage over `ℚ(c)`: honest inputs and the
+residue exit, 6 guards) and `Test/S2bE2.lean` (the producer controls, the B-D10 finders and weak
+normalizer, the comparison over `ℚ`, 25 guards); all 31 guards kept verbatim. Run concurrently: 82 s
+and 60 s, rc 0. Negative controls (one flipped expectation in each file) fail.
