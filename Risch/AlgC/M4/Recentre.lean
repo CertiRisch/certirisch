@@ -142,4 +142,27 @@ theorem isCoprime_of_redPT {f g : (PowerSeries ℤ_[p])[X]} (hf : f.Monic) (hg :
     rw [← resultant_map_map]; exact h
   exact isUnit_of_redPS_ne_zero _ h'.ne_zero
 
+/-! ### S5's ingredients -/
+
+theorem jz_injective' : Function.Injective (jz (p := p)) :=
+  (algebraMap ℚ_[p] ℂ_[p]).injective.comp Subtype.val_injective
+
+
+/-- Re-centring a polynomial is composing with `t₀ + u`. -/
+theorem recentre_coe (t₀ : ℂ_[p]) (q : ℤ_[p][X]) :
+    recentre t₀ (q : PowerSeries ℤ_[p]) = (((q.map jz).comp (X + C t₀) : ℂ_[p][X]) : PowerSeries ℂ_[p]) := by
+  ext k
+  rw [coeff_recentre, Polynomial.coeff_coe, comp, eval₂_eq_sum_range, natDegree_map_eq_of_injective jz_injective']
+  rw [tsum_eq_sum (s := Finset.range (q.natDegree + 1)) (fun n hn => by
+    simp only [Finset.mem_range, not_lt] at hn
+    simp [rterm, Polynomial.coeff_coe, coeff_eq_zero_of_natDegree_lt (Nat.lt_of_succ_le hn)])]
+  simp only [finsetSum_coeff, coeff_C_mul, coeff_map, rterm, Polynomial.coeff_coe, cShift]
+
+theorem order_finset_prod {ι : Type*} (s : Finset ι) (f : ι → PowerSeries ℂ_[p]) :
+    (∏ i ∈ s, f i).order = ∑ i ∈ s, (f i).order := by
+  classical
+  induction s using Finset.induction with
+  | empty => simp
+  | insert a s has ih => rw [Finset.prod_insert has, PowerSeries.order_mul, ih, Finset.sum_insert has]
+
 end Risch.AlgC.M4

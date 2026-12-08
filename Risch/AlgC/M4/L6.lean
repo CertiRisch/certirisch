@@ -50,6 +50,20 @@ theorem rootMultiplicity_eq_ram (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (x
     ((evalP t₀ (R j)).rootMultiplicity η : ℕ∞) = (Xs - PowerSeries.C (jz xA + t₀)).order := by
   sorry
 
+theorem shiftT_recentre (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (xA : ℤ_[p]) (a : Biv p) :
+    (shiftT xA a).map (recentreHom t₀ ht) = shiftC (jz xA + t₀) a := by
+  ext1 i
+  simp only [coeff_map, shiftT, shiftC, RingHom.coe_comp, Function.comp_apply, coeToPowerSeries.ringHom_apply,
+    coe_mapRingHom, coe_compRingHom]
+  show recentre t₀ _ = _
+  rw [recentre_coe]
+  congr 1
+  rw [Polynomial.map_comp, comp_assoc]
+  congr 1
+  simp only [Polynomial.map_add, map_X, map_C, add_comp, X_comp, C_comp, C_add]
+  show X + C t₀ + C (jz xA) = X + (C (jz xA) + C t₀)
+  ring
+
 open Classical in
 /-- **M4-L6′-S5 (Lemma 6′).** `ord_{t₀} N_j(a) = Σ_{P ∈ T_j, x(P) = x_A + t₀} ord_P(a)`, the sum over the distinct
 points of tube `j` over `t₀`, each read through its own parametrization. -/
@@ -60,7 +74,23 @@ theorem lemma6' (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (xA : ℤ_[p])
     (hpar : ∀ η ∈ (evalP t₀ (R j)).roots, ParAt F (jz xA + t₀) η (Xs η) (Ys η)) (a : Biv p) :
     orderAt t₀ (tubeNorm (R j) xA a) =
       ∑ η ∈ (evalP t₀ (R j)).roots.toFinset, (evalSer a (Xs η) (Ys η)).order := by
-  sorry
+  obtain ⟨S, hS, hSp⟩ := lemma6'_local F hFm hF xA R hmon hprod hcop t₀ ht j Xs Ys hpar a
+  set T := (evalP t₀ (R j)).roots.toFinset
+  set A := shiftT xA a
+  have hRj : (R j).map (recentreHom t₀ ht) = ∏ η ∈ T, S η := by rw [← recentreP_eq_map t₀ ht]; exact hS
+  have hdegR : (R j).natDegree = (∏ η ∈ T, S η).natDegree := by rw [← hRj, (hmon j).natDegree_map]
+  have hlc : ∏ η ∈ T, (S η).leadingCoeff ≠ 0 := by
+    rw [Finset.prod_eq_one fun η hη => (hSp η hη).1.leadingCoeff]; exact one_ne_zero
+  have hdegA : (A.map (recentreHom t₀ ht)).natDegree ≤ A.natDegree := natDegree_map_le
+  unfold orderAt tubeNorm
+  change ((recentreHom t₀ ht) (resultant (R j) A)).order = _
+  rw [← resultant_map_map, hRj, hdegR, shiftT_recentre t₀ ht xA a,
+    resultant_prod_left _ _ _ _ hlc (by rw [← shiftT_recentre t₀ ht xA a]; exact hdegA), order_finset_prod]
+  refine Finset.sum_congr rfl fun η hη => ?_
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (show (shiftC (jz xA + t₀) a).natDegree ≤ A.natDegree by
+    rw [← shiftT_recentre t₀ ht xA a]; exact hdegA)
+  rw [hk, resultant_add_right_deg _ _ _ _ k le_rfl, (hSp η hη).1.coeff_natDegree, one_pow, one_mul]
+  exact (hSp η hη).2.2.2
 
 /-- **M4-L6′-S6 (Extension to `K`).** If `F` is irreducible over `ℂ_p` and does not divide `a`, then `N_j(a) ≠ 0`. -/
 theorem tubeNorm_ne_zero (F : Biv p) (hFm : F.Monic) (xA : ℤ_[p])
