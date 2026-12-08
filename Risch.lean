@@ -974,6 +974,8 @@ import Risch.TanP.Model
 import Risch.TanP.Complete
 import Risch.FF.Poly
 import Risch.FF.Field
+import Risch.FF.CanonDefs
+import Risch.FF.CanonCheck
 import Risch.FF.Canon
 import Risch.FF.Span
 import Risch.Analytic.Germ

@@ -1,5 +1,7 @@
 {
   "draft": [
+    "../../../../Risch/FF/CanonDefs.lean",
+    "../../../../Risch/FF/CanonCheck.lean",
     "../../../../Risch/FF/Canon.lean"
   ],
   "tests": [
