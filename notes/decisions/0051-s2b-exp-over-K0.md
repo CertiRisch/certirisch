@@ -7124,3 +7124,32 @@ A scratch Lake package (the lead's Q2); its sources, a re-run README and the out
 | roots: reparametrized | 295 µs | 298 µs |
 
 `repCanon` costs at most 2% on `runE` and 3% on the root finder; the answers are the same.
+
+### Observation: no `runE` input was found to reach `ptDyn` (2026-12-08; an observation, not a claim)
+
+The lead (2026-12-08): "Finding 2: stop searching. … Record in the ADR that no runE input was found to
+reach ptDyn and why, as an observation, not a claim (a lemma is optional)." The lead also kept the
+recorded finding 1 (the finder's 4 reads, not deciding the answer) in place of Q3's sentence, kept
+`@[csimp]` on `findFirst`, and kept rule 14's stricter exit (a crash fails unless listed).
+
+**What was observed.** On every input tried (test (a1)'s seven, `gE` and `gF` included), `ptDyn`
+read the representative 0 times: `freeE`'s first half, `ledgerFreeB`, certified the ledger first.
+
+**Why, as far as the code shows** (`Risch/TB/Interface.lean`, `Risch/TB/Point.lean`):
+1. `freeE rep pp k J L = ledgerFreeB (cfFQ rep k J) L || ledgerFreeAt rep k J (pp rep (logBs L)) L`.
+   The first half uses `cfFQ`'s operations whatever the builder; a builder only chooses the ledger
+   `L`. So `ptDyn` (the second half's `pp`) runs only when `ledgerFreeB` fails on the checked
+   ledger.
+2. `ledgerFreeB` decides each log entry with `logIndep`. `logIndep` tries the two fixed points, then
+   `searchPt`. `searchPt` tries fuel-64 enumerated points, then (amendment S′) the first enumerated
+   point that decides the entry (`Nat.find (exists_decPt …)`). That is the point `ptDyn` proposes
+   for the same entry.
+3. So the two halves differ only in the test at a point:
+   - `ledgerFreeB`'s `indepAt` needs the whole prefix with the entry independent there;
+   - `ledgerFreeAt`'s `outSpanAt` needs only the entry outside the prefix's span.
+
+   `ptDyn` can therefore only change an answer when some earlier entries are dependent at every
+   point `logIndep` tries, while the entry is still outside their span at `ptDyn`'s point. A ledger
+   that is genuinely free but dependent at those points did not occur in the inputs tried.
+
+No lemma is offered: (3) describes when `ptDyn` can help, not that it never does.
