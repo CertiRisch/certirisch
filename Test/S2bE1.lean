@@ -1,54 +1,73 @@
-import Risch.S2b.LiNonLog
+import Risch.S2b.ExpStageK
+import Risch.S2b.WeakNormK
+import Risch.S2b.Ops
 
 /-!
-# ADR 0051 (S2b), stage S2b-E1: tests for `liNonLogOrcK` over `K₀ = ℚ(c)`
+# ADR 0051 (S2b), stage S2b-E: tests (1 of 2)
 
-Limited integration `f = Db + k·w` on the exp level `t = eˣ` over `ℚ(c)`, through the generic
-drivers with the span readers (`ExpOps.span`; the level reader `lvlToConst` then `spanToRat`) and a
-stub oracle (the cases below ask no exp question). The answers' `sol` are re-checked
-(`Db + k·w = f`): `c·eˣ + c` (the constant `k = c ∈ K₀`, not rational) and `eˣ/x` (Ei: `no`). A
-control shows the check rejects a forged solution. The `ℚ` instance is today's drivers (proved:
-`liNonLogOrcK_ofQ`). Each call is about 50 s (interpreted), so only the informative cases are here.
+Split from `Test/S2bE.lean` (the lead, 2026-12-07: 245–261 s against 300 s): this file has the
+exp stage over `ℚ(c)` (honest inputs and the residue exit); `S2bE2.lean` has its producer
+controls, the B-D10 amendment's finders and weak normalizer, and the comparison over `ℚ`.
+
+**B-D8c, `expLogStageK`** (the exp stage over `K₀`) on the exp level `t = eˣ` (`Dt = t`) over
+`K₀ = ℚ(c)` and over `ℚ`: honest inputs whose `ok` the run's check `checkOkEK` accepts (a log
+term, a root sum over `ℚ(c)`, a Laurent polynomial, the degenerate `f = 0`), the residue exit's `no`
+(`∫ 1/(eˣ + x)`), and adversarial producers (a reader that reads nothing; explicit roots that are
+not roots; a factorization that is not one): the stage never returns an `ok` the run's check
+rejects, and a wrong producer gives `err`, never `ok` or `no`. At `ℚ` the stage with
+`FactorProducer.ofQ` answers today's (`expLogStageK_ofQ`, proved; the guards check the computation).
 -/
-namespace Risch.S2b.TL
-open Risch Risch.Run Risch.S2 Risch.S2b Risch.P11b Risch.Exp
 
-abbrev K0 := QT 0
-abbrev c : K0 := cvar 0 0
-abbrev X : LvlK K0 0 := LvlK.x 0
-abbrev t : LvlK K0 1 := LvlK.t 0
-abbrev x1 : LvlK K0 1 := LvlK.up X
-abbrev cc (a : K0) : LvlK K0 1 := LvlK.cst 1 a
-abbrev T1 : TowerK K0 1 := TowerK.base.snoc (.exp X)
+namespace Risch.S2b.TE1
+open Risch Risch.Run Risch.S2 Risch.S2b Risch.Exp
 
-/-- the level readers over `K₀`: `lvlToConst`, then `spanToRat` -/
-@[instance_reducible] def lvlRd (n : ℕ) : ToRat (LvlK K0 n) := ⟨fun x => (lvlToConst n x).bind spanToRat⟩
-def ops0 : ExpOps K0 K0 := @ExpOps.span K0 K0 _ _ _ _ _ _ _ (selfConst K0) (RingHom.id K0)
-def opsN (n : ℕ) : ExpOps K0 (LvlK K0 n) := ExpOps.span K0 (LvlK K0 n) (LvlK.cst n)
-def stubOrc : ElemOracleFamK K0 := fun _ _ _ => .undecided
-
-def li (T : TowerK K0 1) (f w : LvlK K0 1) : LIAnswer (LvlK K0 1) :=
-  @liNonLogOrcK K0 _ _ _ (spanToRatInst K0) (genFastRes K0) lvlRd (fun _ => genFastRes _)
-    ops0 opsN (fun T => limitedIntegrateXK T) stubOrc 1 T f w
-
-/-- kind, and for `sol b k` whether `Db + k·w = f` -/
-def liKind (T : TowerK K0 1) (f w : LvlK K0 1) : String :=
-  match li T f w with
-  | .sol b k => if T.D b + k * w = f then "sol-checked" else "sol-wrong"
+/-- The stage's answer at the exp level `T.snoc (.exp b)` (`T` at level 0), with the run's check
+of an `ok`: `ok L R s` (`L` logs, `R` root sums, `s` the Laurent support's size) when it passes. -/
+def expKind {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] (T : TowerK K₀ 0)
+    (fp : FactorProducer K₀ (LvlK K₀ 0)) (b : LvlK K₀ 0) (f : LvlK K₀ 1) : String :=
+  letI : Differential (LvlK K₀ 0) := ⟨T.D⟩
+  match expLogStageK (LvlK.cst 0) fp (T.D b) f with
+  | .ok v₀ logs roots =>
+    match checkOkEK (LvlK.cst 0) (T.D b) f v₀ logs roots with
+    | some sa => s!"ok {logs.length} {roots.length} {sa.1.card}"
+    | none => "ok-unchecked"
   | .no => "no"
-  | .fail => "fail"
+  | .err => "err"
 
-/-- the same check on a given answer (the harness's control) -/
-def checkAns (T : TowerK K0 1) (a : LIAnswer (LvlK K0 1)) (f w : LvlK K0 1) : Bool :=
-  match a with
-  | .sol b k => decide (T.D b + k * w = f)
-  | _ => false
+/-- A producer that reads nothing (the reader's control). -/
+def noRead (K₀ K : Type) [Field K₀] [DecidableEq K₀] [Field K] [DecidableEq K] [ToConst K₀ K] :
+    FactorProducer K₀ K :=
+  { FactorProducer.dyn K₀ K with read := fun _ => none }
 
--- the constant of a `K₀`-linear combination: `c·eˣ + c = D(c·eˣ) + c·1`
-#guard liKind T1 (cc c * t + cc c) 1 == "sol-checked"
--- `∫ eˣ/x` is Ei: `no`
-#guard liKind T1 (t / x1) 1 == "no"
--- control: the check rejects a forged solution (`b = t`, `k = 0` for `t + 1`), accepts the honest one
-#guard !checkAns T1 (.sol t 0) (t + 1) 1
-#guard checkAns T1 (.sol t 1) (t + 1) 1
-end Risch.S2b.TL
+/-- A forged producer: proposes `r` as an explicit root of every squarefree resultant. -/
+def badRoot (K₀ K : Type) [Field K₀] [DecidableEq K₀] [Field K] [DecidableEq K] [ToConst K₀ K]
+    (r : K₀) : FactorProducer K₀ K :=
+  { FactorProducer.dyn K₀ K with roots := fun _ => [r] }
+
+/-- A forged producer: proposes `[z, z]` as the factorization of every `rest` (not its factorization:
+`factorsOfK` must replace it by `[rest]`, so the answer is the honest one). -/
+def badFactors (K₀ K : Type) [Field K₀] [DecidableEq K₀] [Field K] [DecidableEq K] [ToConst K₀ K] :
+    FactorProducer K₀ K :=
+  { FactorProducer.dyn K₀ K with factors := fun _ => [CompPoly.CPolynomial.X, CompPoly.CPolynomial.X] }
+
+/-! ## Over `K₀ = ℚ(c)`: the exp level `t = eˣ` -/
+
+abbrev c : QT 0 := cvar 0 0
+abbrev X : LvlK (QT 0) 0 := LvlK.x 0
+abbrev cc (a : QT 0) : LvlK (QT 0) 1 := LvlK.cst 1 a
+abbrev x1 : LvlK (QT 0) 1 := LvlK.up X
+abbrev t : LvlK (QT 0) 1 := LvlK.t 0
+abbrev B0 : TowerK (QT 0) 0 := TowerK.base
+abbrev dynC : FactorProducer (QT 0) (LvlK (QT 0) 0) := FactorProducer.dyn (QT 0) (LvlK (QT 0) 0)
+
+-- honest inputs: `∫ c·eˣ` (Laurent, support `{1}`), `∫ eˣ/(eˣ + c) = log(eˣ + c)` (residue `1`,
+-- one root sum under `dyn`: no explicit roots over `K₀`), `∫ eˣ/(e²ˣ − c)` (residues `±1/(2√c)`, a
+-- root sum over `ℚ(c)`), `∫ (eˣ + e⁻ˣ)`, the degenerate `f = 0`
+#guard expKind B0 dynC X (cc c * t) == "ok 0 0 1"
+#guard expKind B0 dynC X (t / (t + cc c)) == "ok 0 1 0"
+#guard expKind B0 dynC X (t / (t ^ 2 - cc c)) == "ok 0 1 0"
+#guard expKind B0 dynC X (t + 1 / t) == "ok 0 0 2"
+#guard expKind B0 dynC X 0 == "ok 0 0 0"
+-- the residue exit: `∫ 1/(eˣ + x)` has a non-constant residue (`1/(1 − x)`): `no`
+#guard expKind B0 dynC X (1 / (t + x1)) == "no"
+end Risch.S2b.TE1

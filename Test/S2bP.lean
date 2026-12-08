@@ -91,4 +91,20 @@ def eC3 : E := .mul (.mul (.mul (.exp (.mul (q 2) e0)) (.exp (.add X e0)))
 -- known debt 27's controls (free ledgers) contain `exp(x+e)`, so the narrowed scope excludes them too
 #guard [eC1, eC2, eC3].all fun e => expArgHasXFreeExp e == true
 
+/-! ## The second narrowing (S2b-P2, for sign-off): `xFreeExpArgHasExp`'s sanity tests -/
+
+-- `e^{e}` and `exp(e·e/2)` are excluded; `exp(1/2)`, `e·eˣ`, `exp(x + e)` (an x-dependent argument:
+-- the first narrowing's case) and `log 2·e^{x²}` are not; `exp(x + eˣ)` is outside `sfIn` already
+#guard xFreeExpArgHasExp (.exp e0) == true
+#guard xFreeExpArgHasExp (.exp (.mul ee (q (1/2)))) == true
+#guard xFreeExpArgHasExp (.exp (q (1/2))) == false
+#guard xFreeExpArgHasExp (.mul e0 (.exp X)) == false
+#guard xFreeExpArgHasExp (.exp (.add X e0)) == false
+#guard expArgHasXFreeExp (.exp (.add X e0)) == true
+#guard xFreeExpArgHasExp (.mul (.log (q 2)) (.exp (.mul X X))) == false
+#guard sfIn (.exp (.add X (.exp X)) : E) == false
+#guard sfIn (.exp e0 : E) == true
+-- the nested probes of 2026-12-07 (no fallback observed) are excluded by it
+#guard xFreeExpArgHasExp (.mul (.exp (.mul (q 2) e0)) (.exp (.mul ee (q (1/2))))) == true
+
 end Risch.S2b.TestsP

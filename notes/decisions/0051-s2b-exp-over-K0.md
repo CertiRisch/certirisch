@@ -5512,3 +5512,247 @@ covers them.
 > witness-certificate lemma; include the 38 log-argument probe inputs among
 > the free-ledger lemma's test cases; P2's checkpoint right after the
 > free-ledger lemma.
+
+### S2b-P2: the witness-certificate lemma proved; the free-ledger lemma's scope; the second narrowing (2026-12-07)
+
+**Built** (branch `s2b-p2`): the witness-certificate lemma `buildFQ_noW` (`Risch/S2b/NoWit*.lean`,
+about 1,020 lines, no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`). On an input in
+class with `sfIn` and no log in an exp's argument the builder's certificate has no witness
+generator: exp arguments and exp steps' arguments lie in level `0` (`L0Inv`, carried beside TB-S8's
+`PInv`), so a span relation's log coefficients vanish (`log_coeffs_zero_of_span`, by the generators'
+transcendence), no pass asks for a split (`bpass_noS`), no choice has a split position
+(`reached_noS`), and no step pushes a witness (`bpass_noW`).
+
+**The free-ledger lemma, scoped (stopped for the lead).** Its exp half must exclude the re-basing
+fallback (known debt 27) across passes. The clean argument (each position's constant part is the
+same in every pass, so re-basing only refines the lattice and a position re-based once stays
+integral) holds only when no exp's argument contains an x-free exp: with nesting (`exp(e·e/2)`) the
+constant part is written in another entry's symbol, whose meaning changes when that entry is re-based.
+Eight nested probes (`~/scratch/s2bp/nested/`) were re-based up to three times each without the
+fallback: evidence, not a proof. Corpus: 2 of the 945 narrowed-scope entries contain any x-free exp,
+none nests an exp in an x-free exp's argument.
+
+**The lead's decision, verbatim:**
+
+> Option 2 approved in principle: narrow S2bInR so no x-free exp's
+> argument contains an exp (e.g. e^{e}, exp(e·e/2) excluded). First
+> confirm whether sfIn already excludes x-dependent nesting like
+> exp(x + eˣ); if not, keep such inputs in scope (extend the predicate only
+> to x-free exp arguments). Bring the extended predicate with sanity tests
+> (including exp(x + eˣ) and e^{e}) for sign-off before building the
+> free-ledger lemma. Record both narrowings together in the ADR beside
+> known debt 27, as what its fix should restore. If P2 meets another
+> obstacle of this kind, stop: the next step is the debt 27 fix, not a
+> third narrowing.
+
+**Checked:** `sfIn` is `false` on `exp(x + eˣ)`, `exp(x·eˣ)` and `exp(eˣ)` and `true` on `e^{e}`
+(evaluated), so the extension covers x-free exps' arguments only: `xFreeExpArgHasExp` (for sign-off).
+With `sfIn`, the two narrowings together say no exp occurs inside an exp's argument.
+
+**Both narrowings, beside known debt 27 (what its fix should restore):** `expArgHasXFreeExp` (an
+x-free exp inside an x-dependent exp's argument; signed off 2026-12-07; example C′) and
+`xFreeExpArgHasExp` (an exp inside an x-free exp's argument; S2b-P2). Neither excludes a corpus entry
+(0 of 945). **Stop rule (the lead):** if P2 meets another obstacle of this kind, the next step is the
+debt 27 fix, not a third narrowing.
+
+**The lead's sign-off of the second narrowing (2026-12-07), verbatim:**
+
+> Signed off: xFreeExpArgHasExp and the second narrowing of S2bInR, with
+> the sanity tests in Test/S2bP.lean, the generator's pin, the updated
+> S2bInR perturbation and the two new ones (132 negative controls). Build
+> the free-ledger lemma, with the 38 log-argument and 8 nested probe inputs
+> among its test cases; stop at P2's checkpoint right after it.
+
+### S2b-P2: the free-ledger lemma, progress and re-estimate (2026-12-07)
+
+**Built** (`Risch/S2b/FreeLedger.lean`, about 280 lines, no `sorry`): the log half along a step.
+`logRel_none_sound` (amendment S′: `logRel` finding nothing certifies the new constant outside the
+earlier entries' span), `logRel_some_spec` (a found relation passes the builder's own check),
+`PrefInd` (prefix independence, giving the first half of `LedgerFree` through
+`indep_of_prefixes`), and `bstep_go_logfr`: with no split position and no witness generator every
+step keeps the log entries prefix-independent and nonzero.
+
+**Re-estimate before the exp half (the plan's check point for F2).** P2 so far: about 1,300 lines.
+Remaining: the log half's driver-level lift (about 150); F1, no fractional coefficient on a log
+entry, which needs every exp constant `Q` in `ι(FQ k)` (a value invariant through the tower) and the
+shift automorphism (400–700); F2, no second re-basing at a charged position, which needs a
+simulation between passes run under different choices (scales, `ediv`, `charged`): TB has no
+cross-pass lemma to reuse (`pass1_replay` relates one pass to its own walk) (1,000–2,000); C-S2's
+assembly, the placeholder bodies and the statement-check additions (300–600). Total 3,150–4,750
+against the 3,300 trigger. Stopped for the lead.
+
+**Debt 27 fix scoped (read-only, 2026-12-07; notes `~/scratch/s2bp/debt27-fix-scoping.md`).** In-pass
+re-basing: TB side 1,700–3,300 lines, then P2's exp half 600–1,100, against option 1's exp half
+1,400–2,700. Details are recorded with known debt 27.
+
+**The lead's decision (2026-12-07), verbatim:**
+
+> Decision: option 1. Build the exp half with F1 and F2 as planned; P2's
+> trigger raised to ~4,800 as its final raise; add a checkpoint after F1
+> (before F2), stopping to report if F1 overruns 700 lines. Record with
+> known debt 27: the in-pass re-basing amendment as scoped (ConstOps.rebase,
+> the ψ-mapped bstep, the TB proofs to redo, ~1,700–3,300 lines), that it
+> would restore both narrowings, and that F2's cross-pass simulation can
+> then be deleted. Add the 38 log-argument and 8 nested probe inputs as
+> test cases with the lemma. Report the P1 gate's record when it finishes.
+
+### S2b-P2: F1 checkpoint (2026-12-07)
+
+**Built** (`Risch/S2b/FreeExpF1.lean`, 686 lines, no `sorry`; axioms `propext`, `Classical.choice`,
+`Quot.sound`): at the step level, the builder's fallback test (a) (a fractional coefficient on a log
+entry) is false on the headline's scope. Pieces: `exp_args_noEL` (with `sfIn`, `expArgHasLog` and
+both narrowings, no exp's argument contains an exp or a log; the narrowings enter here); the image
+invariant `IInv` (values of exp/log-free subterms and exp steps' arguments in the image of φ's level
+map; shifts `0` on exp steps) kept by every step (`bstep_go_IInv`); `expConst_mem` (an exp constant
+`Q` lies in φ's image on a regular tower); the ledger invariant `LedI` (exp entries' constants from
+`FQ k`, log entries' coefficient `1`) kept by every step (`bstep_go_LedI`); over `FQ`,
+`lift_mem_otherSub` and `logCoeff_zero`, giving `fallbackA_false`. With the log half
+(`FreeLedger.lean`, about 300 lines) and the witness lemma (about 1,020), P2 is 1,984 lines.
+
+**Not yet:** the pass- and driver-level lift of these step invariants (with the log half's, beside
+TB-S8's `PInv` and the witness lemma's `L0Inv`), estimated 200–300 lines; F2; C-S2's assembly.
+Projection: 1,984 + 200–300 + F2 1,000–2,000 + 300–600 = 3,500–4,900 against the 4,800 trigger.
+
+**The lead (2026-12-07), verbatim:**
+
+> Go on: the lift (step-level F1, the log half, PInv and L0Inv to whole
+> passes and the driver), then F2. Report after the lift and F2's first
+> cross-pass lemma (an exp position's constant Q is the same in
+> consecutive passes): its size and how hard it was, with the remaining F2
+> re-estimated. Stop at the 4,800 trigger, not past it. Add the 38
+> log-argument and 8 nested probe inputs as test cases with the finished
+> lemma.
+
+### S2b-P2: the lift and F2's first cross-pass lemma (2026-12-07)
+
+**The lift** (`Risch/S2b/FreeLift.lean`, 329 lines): `PInv` holds at a pass start with any ledger
+(`pinv_start'`), so pass 2 is covered as pass 1 is; any invariant kept by in-class steps holds along
+a pass and at a finished one (`walk_inv`, `bpass_inv`); the combined `FrInv` (`L0Inv`, `IInv`,
+`LedI`, ledger shape `LedJ`, the log half, no witness generator) is kept by every step
+(`bstep_go_FrInv`); `buildFQ_FrInv`: every certificate on the headline's scope takes its ledger from
+pass 1 or pass 2 in `FrInv`, with the pass's provenance.
+
+**F2's first lemma** (`Risch/S2b/FreeQ.lean`, 730 lines), by a canonical form instead of a two-pass
+simulation: values on exp/log-free positions are their canonical `K(x)` values lifted, in the state
+and in its `K₀` mirror (`CanonVal`, `MirCanon`), so the builder's genE constant is `0`
+(`genE_q_zero`); the tower's exp steps are, in order, the canonical greedy list `canonGen`
+(`bstep_go_steps`, through `dec_some`/`dec_none`); an exp constant then satisfies
+`A − Q ∈ span(canonGen)` (`expConst_canon`), and the generators' derivatives are independent, so
+`expConst_same`: the same exp position's constant is equal in any two passes. No `sorry`; axioms
+`propext`, `Classical.choice`, `Quot.sound`. P2 is 3,043 lines.
+
+**Remaining F2, re-estimated:** a canonical constant `Q*` and greedy entry set (with F1's log
+coefficients, the builder's ledger span test agrees with the canonical one) 200–300; the ledger's
+exp entries described canonically along a pass (pass 1 and pass 2) 300–400; restarts reached from
+a re-basing multiply `ediv` (a `Reached`-from relation) 150–250; integrality at a charged position
+150–250; exp freeness along a pass and the final `LedgerFree` 150–250. Total 950–1,450; with C-S2's
+assembly (300–600): 4,300–5,100 against the 4,800 trigger.
+
+**The lead (2026-12-07), verbatim:**
+
+> Go on with the rest of F2 (canonical Q* and exp-entry positions, the
+> ledger's exp entries along a pass, restarts only multiplying ediv,
+> integer coefficients at charged positions, exp freeness and LedgerFree).
+> Pre-decided: if P2 reaches 4,800 with F2 done but C-S2 not assembled,
+> close P2 at LedgerFree (with the probe inputs as test cases) and gate it,
+> and do C-S2's assembly, the placeholder bodies and the statement-check
+> additions as S2b-P3 (300–600). If F2 itself can't finish before 4,800,
+> stop and report.
+
+### S2b-P2: the free-ledger lemma (P2's checkpoint, 2026-12-07)
+
+**Proved** (`Risch/S2b/FreeE.lean`, `FreeRun.lean`; no `sorry`; axioms `propext`, `Classical.choice`,
+`Quot.sound`): `buildFQ_ledgerFree`. On the headline's scope (`sfIn`, no log in an exp's argument,
+both narrowings), for a lawful representative and real parameters in class, every certificate the
+builder returns has a free ledger (`LedgerFree (symsFQ k (nEL e₀))`) with nonzero log entries.
+F2 by canonical forms, without a two-pass simulation: the canonical exp constant `QStar` and the
+canonical greedy exp-entry list `canonEnt`; in every pass the ledger's exp entries are the canonical
+ones with constant `QStar / ediv` (`EV`), the ledger stays independent (`ListInd`), and the fallback
+is never taken (`case_fallback`: no log coefficient by F1; at a charged position the run invariant
+`IntInv`, `QStar` in the additive subgroup generated by the canonical entries, gives integer
+coefficients by uniqueness, `coeffs_int`); `IntInv` holds for every reached choice
+(`reached_IntInv`: a re-basing makes the constant an integer combination, `bstep_rescaleE_int`, and
+`mergeE` only multiplies divisors, `lookD_mergeE`). Pass 2 is covered as pass 1 is.
+
+**Size:** P2 is 4,239 lines (witness lemma about 1,020; free-ledger lemma about 3,220: log half,
+F1 686, lift 329, F2 about 2,200), against the final 4,800 trigger.
+
+**Tests** (`Test/S2bFreeLedger1-5.lean`): the 46 distinct probe inputs. 18 are in scope; for them the
+builder's certificate has no witness generator and `ledgerFreeB` is true. The other 28 contain an exp
+inside an x-free exp's argument (the second narrowing); their scope classification is checked and
+their observed certificates (all free, none with a witness generator) are recorded in comments.
+Parallel run with the 300 s limit: 79–191 s per file. Negative controls (a flipped freedom
+expectation, a flipped scope expectation) fail.
+
+**Not in P2 yet:** C-S2's assembly, the placeholder bodies `relDyn`/`zrDyn`, the statement-check
+additions (300–600 lines). P2 can hold them within 4,800 if they stay under about 560.
+
+**The lead (2026-12-07), verbatim:**
+
+> Close S2b-P2 at buildFQ_ledgerFree (with buildFQ_noW and the 46 probe
+> inputs as tests: 18 in scope checked, 28 out of scope classified) and
+> bring its gate package for sign-off (statement-check additions for the
+> two lemmas, binder rows if any, mutation re-run, preflight). Then
+> S2b-P3: C-S2's assembly, the signed placeholder bodies relDyn and zrDyn,
+> and the statement-check additions (300–600; checkpoint ~400, trigger
+> 700). For single-file checks use lake env lean -DautoImplicit=false (the
+> CLAUDE.md rule) or lake build; make sure your memory note says so.
+
+### S2b-P2 gate package (2026-12-07; for the lead's sign-off)
+
+**Closes at** `buildFQ_ledgerFree` with `buildFQ_noW`; tests `Test/S2bFreeLedger1-5.lean` (46 probes:
+18 in scope checked, 28 out of scope classified), `Test/S2bP.lean`, `Test/S2bNarrowGuards.lean`.
+
+**Statement-check additions (trust base):** `notes/decisions/0051-draft/v3.4/SignedP2.lean` (the two
+lemmas in signed text); `scripts/gen_s2b_statements.py` pins both (`#same_type`, `#same_binders`:
+these are the binder rows); `scripts/test_s2b_statements.py`: five perturbations (no-log hypothesis
+dropped from `buildFQ_noW`; its conclusion flipped to `c.hasW = true`; the second narrowing and the
+lawful representative dropped from `buildFQ_ledgerFree`; its nonzero-entries conjunct dropped).
+`Test/S2bStatements.lean` regenerated (only additions). Lemma-map row RISCH-0051-18.
+
+**Mutation run.** The v3.4 spec (`0051-draft/v3.4/mutants.json`) no longer runs: its draft was
+emptied at S2b-C2 and its helpers moved to `Risch/S2b/` (first stop: helper
+`WeakNormEvXG.check_ofQ: not found (harness error)`, rc 2); its re-targeting to the library (rule 10)
+is recorded for S2b-S. P2's own executable change is the scope predicates, run with a P2 spec on the
+library file (rule 10):
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0051-draft/p2/mutants.json --strict-listings --root <s2b-p2 worktree>
+proofs sorried (rule 12): 4; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.4 s, peak 5265 MB)
+P1 expArgHasXFreeExp: x-free arguments too: 1 #guard failures, 0 other errors -> caught
+P2 expArgHasXFreeExp: any inner exp: 1 #guard failures, 0 other errors -> caught
+P3 expArgHasXFreeExp: no inner exp: 2 #guard failures, 0 other errors -> caught
+P4 xFreeExpArgHasExp: x-dependent arguments too: 1 #guard failures, 0 other errors -> caught
+P5 xFreeExpArgHasExp: no inner exp: 2 #guard failures, 0 other errors -> caught
+P6 expArgHasLog: no log: 2 #guard failures, 0 other errors -> caught
+summary: 6 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+rc=0
+```
+
+`S2bInR` is a `Prop`; its mutations are covered by the statement check's two `S2bInR` perturbations.
+
+**Checks:** `lake build` rc 0; `Test/` S2bStatements, S2bP, S2bNarrowGuards, S2bFreeLedger1-5 rc 0;
+`scripts/test_s2b_statements.py` 2 positive, 137 negative controls, rc 0;
+`scripts/ci_local/preflight.sh` passed (including the T8 binder-scope scan and
+`check_lemma_map.py --text-only`); axioms of both lemmas `propext`, `Classical.choice`, `Quot.sound`.
+P2: 4,239 lines.
+
+**The lead's sign-off of S2b-P2's package (2026-12-07), verbatim:**
+
+> Signed off: S2b-P2's package (SignedP2.lean; gen_s2b_statements.py's
+> pins of buildFQ_noW and buildFQ_ledgerFree; the five perturbations, 137
+> negative controls; the regenerated S2bStatements; lemma-map row
+> RISCH-0051-18; xFreeExpArgHasExp's docstring edit; the P2-scoped
+> mutation spec, 6/6 caught). Re-targeting the v3.4 mutation spec to the
+> library is a required item for S2b-S. Before the gate, include the
+> Test/S2bE.lean split (two files each well under 300 s, both re-run with
+> their controls). Then gate s2b-p2 as S2b-P2 and start S2b-P3
+> (checkpoint ~400, trigger 700).
+
+**`Test/S2bE.lean` split (before the gate, per the sign-off).** It ran 245–261 s against its 300 s
+limit in recent CI records. Now `Test/S2bE1.lean` (the exp stage over `ℚ(c)`: honest inputs and the
+residue exit, 6 guards) and `Test/S2bE2.lean` (the producer controls, the B-D10 finders and weak
+normalizer, the comparison over `ℚ`, 25 guards); all 31 guards kept verbatim. Run concurrently: 82 s
+and 60 s, rc 0. Negative controls (one flipped expectation in each file) fail.
