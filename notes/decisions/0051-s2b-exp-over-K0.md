@@ -5948,3 +5948,363 @@ processes ran at once.
 - `S2bM2`: line 102.
 
 The copies are in `~/scratch/s2bp/split/neg/`.
+
+## S2b-S: the final stage (started 2026-12-08)
+
+**The lead's instructions (2026-12-08), verbatim:**
+
+> Start S2b-S. Order: (1) re-target the v3.4 mutation spec to the library
+> (required; run it with --strict-listings); (2) remove the noncomputable
+> markers on runE and ptDyn (bring the changed pins for sign-off); (3)
+> route C's conditional-completeness theorem (completeness for any
+> representative whenever the run's own rep? checks pass; C-S2 unchanged;
+> bring its statement for sign-off before proving); (4) a runtime test of
+> runE with repT on a few in-scope inputs; (5) the final statement check.
+> Estimate S2b-S and set its checkpoint and trigger before building; stop
+> for trust-base sign-off before the gate. Route A follows as its own
+> stage.
+
+> Overnight, without waiting for me, work through S2b-S. Pre-approved:
+> removing the noncomputable markers from runE and ptDyn, provided the
+> unmarked copies are rfl-equal to the originals and the statement check's
+> pins are updated with a perturbation; record it as signed off on that
+> condition. Draft route C's theorem statement and bring it for sign-off,
+> but don't prove it until I've seen it; meanwhile do item 1 (re-target the
+> v3.4 mutation spec, --strict-listings), item 4 (a runtime test of runE
+> with repT) and prepare item 5. Run heavy work through heavy_run.sh and
+> heavy_pause.sh, staggering simultaneous starts until the shared-lock fix
+> lands. Stop only on: a signed statement false as written, a failed build
+> you can't fix, or S2b-S's trigger once you've set it. Before stopping,
+> write a summary in the ADR.
+
+**Estimate (raw new lines in `Risch/`, `Test/`, `scripts/` and the spec directory; the ADR
+excluded), set before building:**
+
+| Item | Estimate |
+|---|---|
+| (1) v3.4 spec re-targeted to the library: 47 of 48 patterns occur exactly once in `S2b/{Rel, Meaning, Int, Run, PointSound, IntegrateE, OfQ}`; M23's moved (`!kummer \|\| c.hasW`) | 50–300 |
+| (2) `noncomputable` removed from `runE`, `ptDyn`; pins and a perturbation | 20–60 |
+| (3) route C's statement (its proof is estimated at sign-off) | 20–60 |
+| (4) runtime test of `runE` with `repT` | 60–150 |
+| (5) the final statement check, prepared | 100–250 |
+| **Total** | **250–820** |
+
+**Checkpoint ~500, trigger 1,000** (route C's proof not included: it gets its own estimate when
+its statement is signed).
+
+**`heavy_pause.sh`:** it is not on main yet (branch `heavy-batch-pause`). This stage uses a scratch
+copy of that branch's `scripts/heavy_pause.sh` and `scripts/heavy_run.sh` (shared-lock test) in
+`~/scratch/s2bs/`, uncommitted. Every compile starts through them, single-file checks included
+(2026-12-08: the auto-mode check refused a single-file compile started while a gate held the lock).
+
+### S2b-S item (3): route C's statement, drafted for sign-off (not proved)
+
+**What the hypothesis has to say.** Route C: "completeness for any representative whenever the run's
+own `rep?` checks pass". C-S2's proof uses `hrep` (lawfulness) only to make checks pass:
+- `rep?` (`Risch/TB/Point.lean:27`), in `ptDyn`, `searchPt`, `evalAt`, `logRel`, `Irr`;
+- `repsOf` (`Risch/Roots/FQ/Code.lean:129`), in ADR 0059's root finder inside `dyn`;
+- `exists_decPt_lawful` and `logRel_none_sound` (C-S9c, the free-ledger lemma).
+
+Two facts make the hypothesis hard to state:
+- **(F1) Nothing records which checks ran.** The elements checked are computed inside the run
+  (coefficients of `dyn`'s RDE subproblems, the ledger's entries, the points' denominators), and
+  no output records them. `RischResultK.unknown` carries no reason, and a failed check becomes an
+  ordinary `none` (a root finder with fewer roots, no point, no relation).
+- **(F2) The representative is read without a check in one place.** `varOf`
+  (`Risch/TB/Interface.lean:282`, an untrusted helper of the builder) reads `(rep x).n` without
+  checking it. For a representative that fails the check there, the run can take a different path
+  while every `rep?` check passes. So "the `rep?` checks pass" is weaker than "the run behaves as
+  with a lawful representative".
+
+**Draft statements.** Each is stated over `runE (towerBuilderFQ k) rep`, and C-S2 is unchanged.
+
+**(C-a) A run-computed audit (recommended if route C goes ahead).**
+- A new definition, **C-D18 `repAudit rep e₀ : Bool`**, signed: the conjunction, over the run's
+  reads of `rep`, of `FQ.mk (rep x) = x`.
+- `repAudit` is the run itself with each read of `rep` (`rep?`, `repsOf`, `varOf`) also
+  returning its check. It is the existing definitions, generalized over a monadic representative
+  (a `Writer`/`StateM` over `Bool`), with `runE` recovered as the pure instance.
+- The statement:
+
+```lean
+/-- **C-S2c (route C; draft for sign-off, not proved).** For ANY representative, if every read of
+the representative during `runE`'s run on `e₀` passed its check (`repAudit`, computed by the run),
+the answer is decided. With `rep := repT` this covers each executed run whose audit is `true`. -/
+theorem integrateE_completeOn_audit (rep : FQRep) (e₀ : ExprK (FQ k)) (hv : ValidC e₀)
+    (hS : S2bInR e₀) (haudit : repAudit (towerBuilderFQ k) rep e₀ = true) :
+    (runE (towerBuilderFQ k) rep e₀).Decided
+```
+
+- Proof sketch: write `patch rep` for the lawful representative that agrees with `rep` where its
+  check passes (noncomputable, `Quotient.out` elsewhere). With `haudit`, the runs with `rep` and
+  with `patch rep` take the same path (induction along the generalized run), so the answers are
+  equal and C-S2 applies to `patch rep`.
+- Cost: the generalization touches the signed bodies `integrateE`, `buildFQ`'s helpers, `dyn`'s
+  root finder and `ptDyn`, all of which need the lead's sign-off. Estimate **1,200–2,500** (every
+  run function in the chain gets a monadic twin and a "pure instance" lemma), comparable to route A.
+
+**(C-b) A semantic hypothesis (cheap, but not checkable).** The hypothesis is lawfulness on the
+elements the run reads, given by an inductive predicate `RunReads e₀ x` mirroring the run.
+- Its proof has the same shape as C-a's, but nothing computes the hypothesis, so it does not
+  cover executed `repT` runs any better than C-S2 does.
+- Not recommended: it gives route C's form without its use.
+
+**(C-c) The answer is unchanged by the representative wherever the run's checks pass.**
+- This is C-a's key lemma on its own. It needs the same generalization.
+
+**Recommendation.** C-a is the only form that covers the executed `repT` runs as the lead's
+decision intends. It costs about as much as route A (1,500–2,800), which makes the executed
+representative lawful unconditionally and makes C-a unnecessary. So the options are:
+- (i) skip route C and go to route A after S2b-S;
+- (ii) sign C-a and its definition C-D18 and build it as its own stage;
+- (iii) keep route C as a recorded caveat only. This is the status quo: the ADR already says C-S2
+  covers `runE` with a lawful representative.
+
+**Not built:** per the lead's instruction, nothing of route C is proved. Its proof is not counted
+against S2b-S's trigger.
+
+### S2b-S item (2): `ptDyn` and `runE` computable (signed off on condition, 2026-12-08)
+
+**Record:** removing the `noncomputable` markers on `runE` (`Risch/S2b/CompleteOn.lean`) and
+`ptDyn` (`Risch/S2b/PtDyn.lean`) is **signed off on the lead's condition** (2026-12-08,
+pre-approved overnight): "provided the unmarked copies are rfl-equal to the originals and the
+statement check's pins are updated with a perturbation". Both parts hold:
+
+- **rfl-equal.** `notes/decisions/0051-draft/s2bs/Copies.lean` defines unmarked copies `ptDynC`
+  and `runEC` (the bodies verbatim) and proves `ptDynC = ptDyn` and `@runEC k = @runE k` by `rfl`.
+  It compiled (rc 0, no output) against the **originals'** oleans: built 2026-12-07 20:04, before
+  the edits at 23:50. The copies are computable `def`s, so code generation succeeded for them.
+  - Negative control `CopiesNeg.lean` (`ptEnum (1 + Nat.find …)` in place of `ptEnum (Nat.find …)`):
+    both `rfl`s fail (2 errors, rc 1).
+- **Pins and perturbations.** `Test/S2bStatements.lean`, section `Exec`: the computable
+  `def ptDyn_exec : PtProp := Risch.S2b.ptDyn` and `def runE_exec … := Risch.S2b.runE B rep kummer`
+  compile only while both are computable. P1_DEFS's pin of `ptDyn` now has keyword `def`.
+  - Perturbations in `scripts/test_s2b_statements.py`: 'ptDyn_exec over a noncomputable proposer'
+    and 'runE_exec over a noncomputable run'. Each wraps the body in `Classical.choice ⟨…⟩`, which
+    a computable `def` rejects. Both fail, as they must (see item 5's run).
+- Afterwards: `lake build` green (5737 jobs). `#print axioms` on `ptDyn`, `runE`,
+  `integrateE_completeOn`: `propext`, `Classical.choice`, `Quot.sound`.
+
+Commit `14ad8364`.
+
+### S2b-S: four signed draft theorems moved into the library
+
+The last signed draft theorems not yet in `Risch/` were moved verbatim into the new
+`Risch/S2b/Final.lean` and proved: C-S6 `expLog_eq_one`, `exists_lawfulRep`,
+`isK₀LogForm_logDeriv`, `isK₀LogForm_deriv`.
+- `notes/decisions/0051-draft/v3.4/SignedS.lean` keeps their signed text, which the statement check
+  pins (type and binders, as for SignedB). The draft has "moved verbatim" comments in their place.
+- Axioms: `propext`, `Classical.choice`, `Quot.sound` for the first two; `propext`, `Quot.sound` for
+  the K1 lemmas.
+- Lemma map row RISCH-0051-20. Commit `bdf820f0`.
+
+What stays in the draft: C-S8 `hyp_nonvacuous` (the accepted limitation), and `IsK₀LogForm`,
+`isK₀LogForm_ofQ` and the goal `isK₀LogForm_not_c1`, all three already in the library under
+`Risch.QLog`.
+
+### S2b-S item (4): a runtime test of `runE` with `repT`
+
+`Test/S2bRunE.lean` evaluates `runE (towerBuilderFQ 0) repT true` itself. `repT` is the compiled
+representative (`Quot.unquot` through `@[implemented_by]`, outside `Risch/`; not proved lawful).
+Each input is checked in C-S2's scope `S2bInR` through its Boolean parts.
+
+| Input | Expected (checked by hand) | Observed |
+|---|---|---|
+| `e·eˣ` (`e = exp 1`) | integral (`e·eˣ`) | `gen integral` |
+| `e^(x²)` | notElementary | `viaP notElementary` |
+| `log(x·e·e)` | integral (`x·log(x·e²) − x`) | `gen integral` |
+| `eˣ/(eˣ+e)` | integral (`log(eˣ+e)`) | `gen integral` |
+| `e·eˣ/x` | notElementary (`e·Ei(x)`) | `gen notElementary` |
+| C′ (known debt 27, out of scope) | refused | `refused notFree` |
+
+- Also guarded: `exp(x + e)` is not in `S2bInR`. My first draft used `exp(x+e)` and `exp(x+e)/x`;
+  the scope check caught both (an x-free exp inside an x-dependent exp's argument), and they were
+  replaced by `e·eˣ` and `e·eˣ/x`.
+- Time: 14.9 s wall, 4.7 GB RSS (under the 300 s default; no BUDGET entry needed).
+- Negative control `notes/decisions/0051-draft/s2bs/S2bRunENeg.lean`: three guards flipped (i1 to
+  notElementary, i2 to integral, C′ to `refused undecided`). 3 errors, rc 1.
+- Commit `90aac238`.
+
+### S2b-S item (5): the final statement check, prepared
+
+- **Inventory.** Every signed draft item is now in the library except C-S8 `hyp_nonvacuous` (the
+  accepted limitation). The ADR's items that `Test/S2bStatements.lean` does not pin (`ptEnum`,
+  `relAt`, `indepAt`, `outSpanAt`, `ledgerFreeB`, `decEntry`) are pinned by
+  `Test/Adr55Statements.lean`.
+- **New pins:** an S2b-S section with the four `Final.lean` theorems (from `SignedS.lean`), and
+  section `Exec` (item 2).
+- **New perturbations: 6** (146 → 152). Each pattern was checked to occur exactly once.
+  - 'C-S6 without the membership hypothesis'
+  - 'exists_lawfulRep negated'
+  - 'isK₀LogForm_logDeriv without x ≠ 0'
+  - 'isK₀LogForm_deriv of any element'
+  - the two `Exec` perturbations of item 2
+- **Run:** `python3 scripts/test_s2b_statements.py --jobs 4` printed "S2bStatements negative control
+  passed (2 positive, 152 negative controls; 154 compiles, 4 at a time)", rc 0. Regenerating gives a
+  byte-identical file (3018 lines). `check_lemma_map.py --text-only` passed.
+- Commit `5547843b`. **These are trust-base changes and wait for the lead's sign-off before
+  merging.**
+
+### S2b-S item (1): the v3.4 mutation spec re-targeted to the library
+
+**Spec:** `notes/decisions/0051-draft/lib/mutants.json`.
+- `draft`: the library files `Risch/S2b/{Int, Rel, Meaning, Run, PointSound, IntegrateE, Log, OfQ,
+  Total, Sound, OfQSound}.lean`, the closure the harness needs in library mode (rule 10).
+- `tests`: v3.4's `Tests{A,B,C,D}_body.lean`.
+- `required`: as v3.4, plus M44.
+- 49 mutants: v3.4's 48 (v3.4 has no M8), plus M44.
+
+**Command** (through `heavy_pause.sh` and `heavy_run.sh`; a correctness run, no gate lock):
+`python3 scripts/mutate_common.py notes/decisions/0051-draft/lib/mutants.json --strict-listings
+--timeout 1800 --memory-max 16000`. Full output in `notes/decisions/0051-draft/lib/mutants.out`.
+
+**First run: exit 2.** Two findings, both fixed in the spec:
+- **M17's pattern** occurred twice: the definition in `Run.lean`, and Lean text inside
+  `Total.lean`'s proof of `runXE_int_or_no_le`. It is widened by its `letI` line, so it matches the
+  definition only. It is now caught (31 `#guard` failures).
+- **M44** (S2b-C2 decision (1)'s witness refusal deleted) survived, unlisted. It is now listed as
+  required by `runCert_hasW`, which states exactly that refusal.
+  - Checked with proofs kept, not only argued: `Risch/S2b/IntegrateE.lean` with M44 applied fails
+    only at `runCert_hasW` (unsolved goals, rc 1). The unmutated copy compiles (rc 0).
+  - As for M19 and M20, no test input reaches a witness certificate past the refusal until S2b-W.
+
+**Second run: exit 0.**
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (122.8 s, peak 5574 MB)
+summary: 45 caught, 0 equivalent, 4 required by a statement, 0 unexplained survivors [],
+0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [],
+0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+Required by a statement (unchanged from v3.4 except M44):
+
+| Mutant | Statement |
+|---|---|
+| M19 | `runCert_hasW` |
+| M20 | `runCert_hasW` |
+| M33 | `RunParamsE.ofQ_sound` |
+| M44 | `runCert_hasW` |
+
+## S2b-S: summary before stopping (2026-12-08)
+
+**Done:** items 1, 2, 4 and 5 as recorded above, and the move of four draft theorems into
+`Risch/S2b/Final.lean`.
+- **Size:** about 220 hand-written lines in `Risch/`, `Test/` and `scripts/`, inside the estimate.
+  The generated `Test/S2bStatements.lean`, the spec and its output are excluded. The ~500
+  checkpoint and the 1,000 trigger were not reached.
+- **Checks run:**
+  - `lake build`: 5737 jobs, green.
+  - `#print axioms` on the changed and new declarations: only the three allowed axioms.
+  - rfl copies: rc 0. Their control: 2 errors.
+  - `Test/S2bRunE.lean`: rc 0, 14.9 s. Its control: 3 errors.
+  - `test_s2b_statements.py`: 2 positive, 152 negative controls, passed.
+  - The mutation spec: exit 0 with `--strict-listings`.
+  - `check_lemma_map.py --text-only`: passed.
+- **Not run:** the full axiom audit `scripts/check_axioms.sh` and the full suite; the gate runs both.
+
+**Stopped for the lead's sign-off on:**
+1. **Route C** (item 3): the options (i) skip route C and go to route A, (ii) sign C-a (C-D18
+   `repAudit` and C-S2c, its own stage, 1,200–2,500), or (iii) keep route C as a caveat.
+   Recommended: (i). Nothing of route C is proved.
+2. **Trust-base changes** (commit `5547843b`):
+   - `scripts/gen_s2b_statements.py`: SignedS pins; section `Exec`; `ptDyn`'s pinned keyword is
+     now `def`.
+   - `scripts/test_s2b_statements.py`: six perturbations.
+   - the regenerated `Test/S2bStatements.lean`.
+3. **The S2b-S gate.** It waits for 1 and 2. Branch `s2b-s` is pushed.
+
+### S2b-S: the lead's decisions (2026-12-08)
+
+**The lead's message, verbatim:**
+
+> Decision 1: route C option (i): skip it; record in the ADR why (a
+> conditional theorem needs a run-computed audit at about route A's cost)
+> and keep the caveat: C-S2 covers runE with a lawful representative;
+> repT is unproved lawful until route A. Signed off: the statement-check
+> changes (5547843b: generator, the six new perturbations, regenerated
+> Test/S2bStatements.lean). Gate s2b-s. Then route A as its own stage:
+> start with a scoping pass and estimate (canonical reduced FQpair with a
+> checked coprimality certificate; rep := Quotient.lift canon replacing
+> repT), stopping for my decision.
+
+**Route C: skipped (option (i)).**
+- **Why:** a conditional-completeness theorem whose hypothesis an executed run can discharge needs a
+  run-computed audit of every read of the representative (C-a: `repAudit`). Two facts force this:
+  - (F1) nothing in the run's output records which `rep?` checks ran;
+  - (F2) `varOf` reads the representative unchecked.
+- That audit means generalizing the signed run bodies, at 1,200–2,500 lines: about route A's cost.
+  Route A makes the executed representative lawful unconditionally. A semantic hypothesis (C-b)
+  would be cheap, but no run can check it.
+
+**The caveat, kept:**
+- C-S2 (`integrateE_completeOn`) covers `runE` with a **lawful** representative.
+- `exists_lawfulRep` (`Risch/S2b/Final.lean`) shows one exists.
+- The compiled representative `repT` (`Quot.unquot`, used only in `Test/`) is **unproved lawful
+  until route A**. Executed runs such as `Test/S2bRunE.lean` are tests, not instances of C-S2.
+
+**Signed off:** the statement-check changes of commit `5547843b`:
+- `scripts/gen_s2b_statements.py`;
+- the six new perturbations in `scripts/test_s2b_statements.py`;
+- the regenerated `Test/S2bStatements.lean`.
+
+**Next:** the S2b-S gate (branch `s2b-s`). Then route A as its own stage: a scoping pass and
+estimate first (a canonical reduced `FQpair` with a checked coprimality certificate;
+`rep := Quotient.lift canon` replacing `repT`), stopping for the lead's decision.
+
+### S2b-S gate: FAILED (2026-12-08), a statement check over its time limit
+
+**Record:** `106a242a26b15f0fd820c24aed04364e03cdaa0d` (merge of `s2b-s` at `b62b43f9` into main
+`ceedf891`; copy in `~/scratch/ci-local/records/`). FAILED in 0h49m28s, not busy: mean 0.9 busy
+cores outside the container. Nothing was pushed.
+- **The only failure:** step 8 (trust-base self-tests), `test_s2b_statements.py`: **timeout** at
+  1,213.1 s, over its 1,200 s limit (`scripts/run_selftests.py` `LIMITS`, lead 2026-12-03). Every
+  other step passed or was skipped as irrelevant.
+- **Cause: the check's cost grew past its limit.** Its gate times at 2 compiles at a time:
+
+  | Gate record | Negative controls | Time |
+  |---|---|---|
+  | `0bb05602` | 130 | 490.6 s |
+  | `d7b6d7f6` | 130 | 527.0 s |
+  | `7b44d125` | 137 | 938.1 s |
+  | `1a391977` | 146 | 979.9 s |
+  | `fcd41bce` | 146 | 994.6 s |
+  | daily `28568694` | 146 | 615.6 s |
+  | this gate | 152 | killed at 1,213 s |
+
+  - Solo now, measured 2026-12-08: **1,053 s wall** at 2 at a time (154 compiles, passed).
+  - Each compile elaborates the whole generated file (3,018 lines), so the cost grows with lines ×
+    controls. The 1,200 s limit was set at ~4× a 295 s solo time; that margin is gone.
+- **Not a re-run case:** the record says not busy, and the step is not one of rule 12's
+  timing-sensitive exceptions.
+
+**Proposed fix (trust base, CI scripts: for the lead's sign-off; nothing changed):**
+- **(a) Now:** `LIMITS["test_s2b_statements.py"]` from 1,200 to 2,400 s (~2.3× solo; gates have run
+  it up to 1.6× slower than a quiet run). With its self-test case updated.
+- **(b) Then:** make each perturbation compile only its own section of the generated file, not the
+  whole file. Most perturbations touch one section, so this should cut the check several-fold and
+  stop the growth. It changes `test_s2b_statements.py`'s logic, so it needs its own sign-off and
+  negative controls. (b) alone would also do, but it is more work before the gate.
+- Alternative to (a): `--jobs 4` for this script inside step 8, which already runs 4 scripts at a
+  time.
+
+**The lead's decision (2026-12-08), verbatim:**
+
+> Decisions: (1) raise test_s2b_statements.py's per-script limit in
+> scripts/run_selftests.py to 2,400 s with its self-test case updated
+> (trust base, signed off) and re-gate s2b-s; then, as your next
+> infrastructure item, compile each perturbation against its own section
+> of the generated file instead of the whole file (bring for sign-off with
+> negative controls showing each perturbation still fails). (2)/(3) Route
+> A: first the runtime spike, no proofs: measure canon (gcd plus
+> certificate check) on the values the existing tests read, including
+> whether it's needed on every read or only where rep is called, and stop
+> with the numbers. A2 is the design if we proceed; the decision waits on
+> the spike.
+
+**Done:** `LIMITS["test_s2b_statements.py"]` is 2,400 s, and `scripts/test_run_selftests.py`'s case
+expects 2,400.
+- The self-test passes.
+- Negative control: the updated self-test run against the previous `run_selftests.py` (1,200 s)
+  fails on exactly that case (rc 1).

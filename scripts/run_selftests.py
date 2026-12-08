@@ -10,7 +10,8 @@ over SECS (default 900) is killed and counts as failed. A script in LIMITS gets 
 (`LIMITS`, by file name; lead, 2026-11-29: `test_k0_wrappers.py`, whose 22 compiles of the wrapper check
 timed out at 900 s in two gates under the step's other self-tests; ~4× its 270-285 s solo time;
 lead, 2026-12-03: `test_s2b_statements.py`, whose sequential compiles timed out at 900 s in two gates;
-1,200 s, ~4× its 295 s solo time at 2 compiles at a time). Self-test:
+1,200 s, ~4× its 295 s solo time at 2 compiles at a time; lead, 2026-12-08: raised to 2,400 s after
+gate 106a242a timed it out at 1,213 s, ~2.3× its 1,053 s solo time at 152 negative controls). Self-test:
 scripts/test_run_selftests.py.
 
 Every script's full output is printed afterwards, in the order given, each under a header, so the
@@ -46,8 +47,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Per-script limits, by file name, overriding --limit (lead, 2026-11-29; see the docstring).
 LIMITS = {"test_k0_wrappers.py": 1200,
-          # (lead, 2026-12-03) ~4× its 295 s solo time at 2 compiles at a time
-          "test_s2b_statements.py": 1200}
+          # (lead, 2026-12-03) ~4× its 295 s solo time at 2 compiles at a time; (lead, 2026-12-08)
+          # 2,400 s, ~2.3× its 1,053 s solo time at 152 negative controls (gate 106a242a: 1,213 s)
+          "test_s2b_statements.py": 2400}
 
 
 def limit_for(script, default):

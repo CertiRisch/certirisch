@@ -2,6 +2,7 @@ import Risch.S2b.Conservative
 import Risch.S2b.PtDyn
 import Risch.S2b.FreeRun
 import Risch.S2b.CompleteOn
+import Risch.S2b.Final
 import Risch.S2b.HypReal
 import Risch.S2b.IntegrateESound
 import Risch.S2b.Conservative
@@ -2752,7 +2753,7 @@ open scoped Differential
 universe v
 variable {k : ℕ}
 open Risch.TB.FQOps
-noncomputable def ptDyn_C : PtProp := fun rep _ bs =>
+def ptDyn_C : PtProp := fun rep _ bs =>
   (List.range bs.length).filterMap fun i =>
     if h : ∀ b ∈ bs.take i ++ [bs.getD i 0], b ≠ 0 ∧ (FQOps.rep? rep b).isSome then
       some (ptEnum (Nat.find (exists_decPt rep (bs.take i) (bs.getD i 0) h)))
@@ -2914,7 +2915,7 @@ open scoped Differential
 universe v
 variable {k : ℕ}
 open Risch.Roots
-noncomputable abbrev runE_C (B : TowerBuilderFQ k) (rep : FQRep) (kummer : Bool := true) :
+abbrev runE_C (B : TowerBuilderFQ k) (rep : FQRep) (kummer : Bool := true) :
     (e₀ : ExprK (FQ k)) → ResultE rep e₀ :=
   integrateE (fun m => E1b.RunParamsE.dyn (rootFinderFQ (k := m) rep)) relDyn zrDyn ptDyn kummer B rep
 example : @S2bStatements.runE_C = @Risch.S2b.runE := rfl
@@ -2934,5 +2935,84 @@ theorem integrateE_completeOn (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ
 #same_type S2bStatements.integrateE_completeOn _root_.Risch.S2b.integrateE_completeOn
 #same_binders S2bStatements.integrateE_completeOn Risch.S2b.integrateE_completeOn
 end T_integrateE_completeOn
+
+/-! Stage S2b-S: C-S6 `expLog_eq_one`, `exists_lawfulRep`, `isK₀LogForm_logDeriv`, `isK₀LogForm_deriv` (signed text). -/
+
+section T_expLog_eq_one
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.QLog
+theorem expLog_eq_one {L : Type v} [Field L] [Differential L] (S : ExpLog L) {a : L} (ha : a ∈ S.A)
+    (h1 : S.E a = 1) : a = 0 :=
+  by
+  first | (apply _root_.Risch.S2b.expLog_eq_one <;> assumption) | exact _root_.Risch.S2b.expLog_eq_one
+#same_type S2bStatements.expLog_eq_one _root_.Risch.S2b.expLog_eq_one
+#same_binders S2bStatements.expLog_eq_one Risch.S2b.expLog_eq_one
+end T_expLog_eq_one
+
+section T_exists_lawfulRep
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.QLog
+theorem exists_lawfulRep : ∃ rep : FQRep, ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x :=
+  by
+  first | (apply _root_.Risch.S2b.exists_lawfulRep <;> assumption) | exact _root_.Risch.S2b.exists_lawfulRep
+#same_type S2bStatements.exists_lawfulRep _root_.Risch.S2b.exists_lawfulRep
+#same_binders S2bStatements.exists_lawfulRep Risch.S2b.exists_lawfulRep
+end T_exists_lawfulRep
+
+section T_isK₀LogForm_logDeriv
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.QLog
+variable {K₀ : Type} [Field K₀] {k' : Type} [Field k'] [Differential k']
+theorem isK₀LogForm_logDeriv (ι : K₀ →+* k') (c₀ : K₀) (x : k') (hx : x ≠ 0) :
+    IsK₀LogForm ι (ι c₀ * (x′ / x)) :=
+  by
+  first | (apply _root_.Risch.S2b.isK₀LogForm_logDeriv <;> assumption) | exact _root_.Risch.S2b.isK₀LogForm_logDeriv
+#same_type S2bStatements.isK₀LogForm_logDeriv _root_.Risch.S2b.isK₀LogForm_logDeriv
+#same_binders S2bStatements.isK₀LogForm_logDeriv Risch.S2b.isK₀LogForm_logDeriv
+end T_isK₀LogForm_logDeriv
+
+section T_isK₀LogForm_deriv
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.QLog
+variable {K₀ : Type} [Field K₀] {k' : Type} [Field k'] [Differential k']
+theorem isK₀LogForm_deriv (ι : K₀ →+* k') (c : k') : IsK₀LogForm ι c′ :=
+  by
+  first | (apply _root_.Risch.S2b.isK₀LogForm_deriv <;> assumption) | exact _root_.Risch.S2b.isK₀LogForm_deriv
+#same_type S2bStatements.isK₀LogForm_deriv _root_.Risch.S2b.isK₀LogForm_deriv
+#same_binders S2bStatements.isK₀LogForm_deriv Risch.S2b.isK₀LogForm_deriv
+end T_isK₀LogForm_deriv
+
+/-! Stage S2b-S: `ptDyn` and `runE` are computable (markers removed, 2026-12-08). -/
+
+section Exec
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.Roots
+/-- `ptDyn` is computable. -/
+def ptDyn_exec : PtProp := Risch.S2b.ptDyn
+/-- `runE` is computable. -/
+def runE_exec (B : TowerBuilderFQ k) (rep : FQRep) (kummer : Bool) :
+    (e₀ : ExprK (FQ k)) → ResultE rep e₀ :=
+  Risch.S2b.runE B rep kummer
+end Exec
 
 end S2bStatements
