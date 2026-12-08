@@ -5854,3 +5854,35 @@ come with S2b-S for sign-off.
 exists, `Quot.out`, noncomputably). The runs actually executed (tests, corpus) use `repT`, defined
 through the `opaque` `repTO` (`@[implemented_by]` `Quot.unquot`): it is not proved lawful and, as
 defined, cannot be. So C-S2 does not yet cover the executed run.
+
+**Scoping: a computable, provably lawful representative (read-only, 2026-12-07).**
+
+- *What C-S2 needs.* `rep?` itself checks `FQ.mk (rep x) = x` (with `FQ`'s decidable equality,
+  `relB`), so soundness never uses lawfulness. C-S2 uses `hrep` only so that `rep?` succeeds:
+  `logRelOK_FQ` and `freeE_complete` (`rep? isSome`), and `rootFinderFQ_complete`
+  (`repsOf_lawful`). The requirement is exactly that the representative passes its own check on
+  every value.
+- *A canonical form is unavoidable while `FQ k` is a quotient.* A computable function out of
+  `Quotient (FQpair.setoid k)` must be constant on classes, so a lawful computable `rep` is a
+  canonical representative. `implemented_by` (a classical body with `Quot.unquot` underneath) is
+  excluded by `scripts/check_no_implemented_by.py` (signed 2026-11-21). A concrete `FQ k` (a
+  subtype of canonical pairs) needs the same canonical form, plus re-proving `FQ`'s field structure
+  on the new carrier: more than the quotient route.
+- *What exists.* `SP` has a fuel-based multivariate `gcd` (content plus pseudo-remainders,
+  `Risch/FF/Poly.lean`), used untrusted: `FQpair.simp`, `mul` and `add` accept its result only through
+  checked division. Nothing proves it is a greatest common divisor. Elsewhere: univariate gcds only
+  (`Fac` over `ZMod p` and `ℤ`, `NumField` over `ℚ[x]`); `Roots/FQ` has none. Mathlib has
+  `UniqueFactorizationMonoid (MvPolynomial (Fin n) ℤ)` but no `NormalizedGCDMonoid` instance. No
+  lemma says two well-formed `SP` terms with the same meaning are equal (only the zero test's
+  completeness, P-S6).
+- *Route (A), canonical reduced pairs:* (1) `SP` canonicity, equal meaning implies equal terms
+  (300–600 lines); (2) coprimality of the reduced pair: either prove the existing `gcd` correct
+  (1,500–3,000) or keep it untrusted and add a checked coprimality certificate, recursive in the
+  variables, through resultants and contents (800–1,500); (3) uniqueness of reduced pairs in a class
+  (UFD, units `±1`, a sign normalization; 300–500); (4) `rep := Quotient.lift canon`, lawfulness,
+  replacing `repT` in the run and tests (100–200). Total about 1,500–2,800 with the certificate,
+  2,200–4,300 with a gcd proof.
+- *Route (C), cheaper but weaker:* state C-S2's completeness for any representative under a
+  run-checked condition (the run refuses `unchecked` when `rep?` fails), so the executed `repT` is
+  covered whenever its checks pass at run time; about 100–200 lines and a statement change, but it
+  is a conditional claim, not a proof that the executed run never fails those checks.
