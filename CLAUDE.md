@@ -292,6 +292,16 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       free, and otherwise exits 75 without running it (self-test
       `scripts/test_heavy_run.sh`). It checks only at start and does not
       set the job count: pass the job's own `-j`/`--jobs` (8 at most).
+    - **Long heavy runs pause between batches while the gate lock is held**
+      (lead, 2026-12-07). A corpus sweep or a batch of probes calls
+      `scripts/heavy_pause.sh` before each new batch: it returns at once
+      if the lock is free, and otherwise waits, testing the lock (never
+      holding it) every 30 s, until it is free. So a gate's quiet-host
+      wait (`gate_merge.sh` 1c) succeeds once the running batch ends: keep
+      batches to 30 minutes at most. Why: gate (a)'s two runs of
+      2026-12-07 met other sessions' long runs started before the gate
+      (mean 7.6–7.9 busy cores outside the container) and failed on
+      300 s limits.
     - Anything run under the gate lock has a time limit **inside** the
       flock (`flock ~/scratch/ci-local/lock timeout 900 <command>`), so a
       slow or runaway run cannot hold the lock indefinitely. Why: on
@@ -538,7 +548,8 @@ before creating or changing** any of these:
   statement checks (`Test/*Statements.lean` and their negative-control scripts),
   `scripts/check_axioms.sh`, and the CI scripts (`scripts/ci_local.sh`,
   `scripts/ci_local/`, `scripts/fullsuite.sh`, `scripts/run_tests.py`), and
-  `scripts/heavy_run.sh` with its self-test `scripts/test_heavy_run.sh`. Propose
+  `scripts/heavy_run.sh` and `scripts/heavy_pause.sh` with their self-test
+  `scripts/test_heavy_run.sh`. Propose
   any change to their logic for sign-off before merging, as for a definition
   (lead, 2026-11-07). Why: they decide what counts as checked, so a weakened
   checker passes everything silently. This includes a fix found while doing an

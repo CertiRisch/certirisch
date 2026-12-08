@@ -12,6 +12,7 @@
 #
 # Not enforced here: the rule's limit of 8 concurrent jobs (set the job's own -j/--jobs), and a
 # gate that takes the lock after the check (the check is at start only, as the rule says).
+# Long runs check again between batches with scripts/heavy_pause.sh.
 # Self-test: scripts/test_heavy_run.sh.
 set -u
 if [ "$#" -eq 0 ]; then
