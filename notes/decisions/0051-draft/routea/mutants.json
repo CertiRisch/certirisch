@@ -1,0 +1,163 @@
+{
+  "draft": [
+    "../../../../Risch/FF/Canon.lean"
+  ],
+  "tests": [
+    "../../../../Test/FFCanon.lean"
+  ],
+  "helpers": [
+    "okCanon_parts",
+    "cls_iff",
+    "okCanon_congr_imp",
+    "okCanon_congr",
+    "ofOk_eq",
+    "fallback_spec",
+    "canonWith_spec",
+    "canonWith_eq",
+    "canon_respects",
+    "ofOk_equiv",
+    "canon_equiv",
+    "repCanon_lawful"
+  ],
+  "equivalent": {
+    "M9": "Not the same function: it accepts more certificates, all sound. coeffsV keeps an element of level other than v whole, so a common divisor free of x_v still divides every element of the sub-list. Kept as in the signed design (A2-D2); the lead may drop it (ADR, route A draft, Q4).",
+    "M19": "The same function: d.isZero = true only for d = c 0, whose lint is 0, so the conjunct 0 < lint d already rejects it."
+  },
+  "required": {
+    "M8": {
+      "statements": [
+        "CopCert.check_sound"
+      ],
+      "hypothesis": "the cofactors are bounded: denK k (comb s L) = Σ denK k sᵢ · denK k Lᵢ, and denK_eq_zero_iff (r ≠ 0 in meaning) needs varsBelow (k + 1) r"
+    },
+    "M16": {
+      "statements": [
+        "okCanon_parts"
+      ],
+      "hypothesis": "bdB (k + 1) n = true: ofOk's numerator is a PolyK k (varsBelow (k + 1) n)"
+    },
+    "M18": {
+      "statements": [
+        "okCanon_parts"
+      ],
+      "hypothesis": "bdB (k + 1) d = true: ofOk's denominator is a PolyK k (varsBelow (k + 1) d)"
+    }
+  },
+  "mutants": [
+    {
+      "name": "M1 isUnitSP: -1 not a unit",
+      "old": "  | c (-1) => true",
+      "new": "  | c (-1) => false"
+    },
+    {
+      "name": "M2 isUnitSP: everything a unit",
+      "old": "  | c (-1) => true\n  | _ => false",
+      "new": "  | c (-1) => true\n  | _ => true"
+    },
+    {
+      "name": "M3 unit: out of range accepted",
+      "old": "    | none => false\n  | ints, L =>",
+      "new": "    | none => true\n  | ints, L =>"
+    },
+    {
+      "name": "M4 ints: no level check",
+      "old": "    L.all (fun x => decide (x.lvl < 0)) &&\n      (L.foldl",
+      "new": "    (L.foldl"
+    },
+    {
+      "name": "M5 ints: gcd nonzero instead of 1",
+      "old": "(intOf x).natAbs) 0 == 1)",
+      "new": "(intOf x).natAbs) 0 != 0)"
+    },
+    {
+      "name": "M6 lvl: no length check",
+      "old": "    s.length == L.length &&\n      s.all",
+      "new": "    s.all"
+    },
+    {
+      "name": "M7 lvl: no wfB on cofactors",
+      "old": "s.all (fun y => wfB y && bdB b y)",
+      "new": "s.all (fun y => bdB b y)"
+    },
+    {
+      "name": "M8 lvl: no bdB on cofactors",
+      "old": "s.all (fun y => wfB y && bdB b y)",
+      "new": "s.all (fun y => wfB y)"
+    },
+    {
+      "name": "M9 lvl: no level bound on L",
+      "old": "      L.all (fun x => decide (x.lvl ≤ (v : ℤ))) &&\n",
+      "new": ""
+    },
+    {
+      "name": "M10 lvl: r = 0 allowed",
+      "old": "(let r := comb s L; !r.isZero && decide (r.lvl < (v : ℤ)))",
+      "new": "(let r := comb s L; decide (r.lvl < (v : ℤ)))"
+    },
+    {
+      "name": "M11 lvl: r may contain x_v",
+      "old": "(let r := comb s L; !r.isZero && decide (r.lvl < (v : ℤ)))",
+      "new": "(let r := comb s L; !r.isZero)"
+    },
+    {
+      "name": "M12 lvl: sub unchecked",
+      "old": "      check b sub (coeffsV v L)",
+      "new": "      true"
+    },
+    {
+      "name": "M13 lvl: sub checks L itself",
+      "old": "      check b sub (coeffsV v L)",
+      "new": "      check b sub L"
+    },
+    {
+      "name": "M14 coeffsV: lower levels dropped",
+      "old": "(terms v x).map (·.2) else [x]",
+      "new": "(terms v x).map (·.2) else []"
+    },
+    {
+      "name": "M15 okCanon: no wfB n",
+      "old": "  wfB n && bdB (k + 1) n && wfB d",
+      "new": "  bdB (k + 1) n && wfB d"
+    },
+    {
+      "name": "M16 okCanon: no bdB n",
+      "old": "  wfB n && bdB (k + 1) n && wfB d",
+      "new": "  wfB n && wfB d"
+    },
+    {
+      "name": "M17 okCanon: no wfB d",
+      "old": "&& wfB d && bdB (k + 1) d &&",
+      "new": "&& bdB (k + 1) d &&"
+    },
+    {
+      "name": "M18 okCanon: no bdB d",
+      "old": "&& wfB d && bdB (k + 1) d &&",
+      "new": "&& wfB d &&"
+    },
+    {
+      "name": "M19 okCanon: d = 0 allowed",
+      "old": "!d.isZero && decide (0 < lint d)",
+      "new": "decide (0 < lint d)"
+    },
+    {
+      "name": "M20 okCanon: either sign",
+      "old": "!d.isZero && decide (0 < lint d)",
+      "new": "!d.isZero && decide (lint d ≠ 0)"
+    },
+    {
+      "name": "M21 okCanon: no class check",
+      "old": "    (sub (mul n x.d.val) (mul x.n.val d)).isZero && CopCert.check",
+      "new": "    CopCert.check"
+    },
+    {
+      "name": "M22 okCanon: class check crossed wrongly",
+      "old": "    (sub (mul n x.d.val) (mul x.n.val d)).isZero && CopCert.check",
+      "new": "    (sub (mul n x.n.val) (mul x.d.val d)).isZero && CopCert.check"
+    },
+    {
+      "name": "M23 okCanon: no certificate",
+      "old": "isZero && CopCert.check (k + 1) cert [n, d]",
+      "new": "isZero"
+    }
+  ]
+}
