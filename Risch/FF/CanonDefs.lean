@@ -304,9 +304,92 @@ def findFirstImpl {P : ℕ → Prop} [DecidablePred P] (h : ∃ i, P i) : ℕ :=
   have r := (findFrom h 0 (fun _ hi => absurd hi (Nat.not_lt_zero _))).2
   exact (Nat.find_eq_iff h).2 ⟨r.1, r.2⟩
 
-/-- **A2-S3a (unproved).** Every candidate is enumerated. -/
+/-! ## Encoders: right inverses of the enumerations (A2-S3a) -/
+
+/-- The zigzag code of an integer. -/
+def encInt (z : ℤ) : ℕ := if 0 ≤ z then 2 * z.toNat else 2 * (-z - 1).toNat + 1
+
+theorem decInt_encInt (z : ℤ) : decInt (encInt z) = z := by
+  unfold decInt encInt
+  split_ifs with h1 h2 h2 <;> omega
+
+mutual
+def encSP : SP → ℕ
+  | c a => 2 * encInt a
+  | p v ts => 2 * Nat.pair v (encT ts) + 1
+def encT : List (ℕ × SP) → ℕ
+  | [] => 0
+  | (e, a) :: ts => Nat.pair (Nat.pair e (encSP a)) (encT ts) + 1
+end
+
+mutual
+theorem decF_encSP : ∀ (x : SP) (f : ℕ), encSP x < f → decF f (encSP x) = x
+  | c a, f + 1, _ => by
+    simp only [decF, encSP, Nat.mul_mod_right, ite_true]
+    rw [Nat.mul_div_cancel_left _ (by norm_num), decInt_encInt]
+  | p v ts, f + 1, h => by
+    simp only [encSP] at h ⊢
+    have hm : (2 * Nat.pair v (encT ts) + 1) % 2 = 1 := by omega
+    have hd : (2 * Nat.pair v (encT ts) + 1) / 2 = Nat.pair v (encT ts) := by omega
+    simp only [decF, hm, hd, Nat.unpair_pair, one_ne_zero, ite_false]
+    rw [decTF_encT ts f (by have := Nat.right_le_pair v (encT ts); omega)]
+theorem decTF_encT : ∀ (ts : List (ℕ × SP)) (f : ℕ), encT ts < f → decTF f (encT ts) = ts
+  | [], f + 1, _ => by simp [decTF, encT]
+  | (e, a) :: ts, f + 1, h => by
+    simp only [encT] at h ⊢
+    have h1 := Nat.left_le_pair (Nat.pair e (encSP a)) (encT ts)
+    have h2 := Nat.right_le_pair (Nat.pair e (encSP a)) (encT ts)
+    have h3 := Nat.right_le_pair e (encSP a)
+    simp only [decTF, Nat.add_one_ne_zero, ite_false, Nat.add_sub_cancel, Nat.unpair_pair]
+    rw [decF_encSP a f (by omega), decTF_encT ts f (by omega)]
+end
+
+theorem decSP_encSP (x : SP) : decSP (encSP x) = x := decF_encSP x _ (Nat.lt_succ_self _)
+
+/-- The code of a list of `SP`s. -/
+def encL : List SP → ℕ
+  | [] => 0
+  | x :: xs => Nat.pair (encSP x) (encL xs) + 1
+
+theorem decListF_encL : ∀ (xs : List SP) (f : ℕ), encL xs < f → decListF f (encL xs) = xs
+  | [], f + 1, _ => by simp [decListF, encL]
+  | x :: xs, f + 1, h => by
+    simp only [encL] at h ⊢
+    have h2 := Nat.right_le_pair (encSP x) (encL xs)
+    simp only [decListF, Nat.add_one_ne_zero, ite_false, Nat.add_sub_cancel, Nat.unpair_pair,
+      decSP_encSP]
+    rw [decListF_encL xs f (by omega)]
+
+/-- The code of a certificate. -/
+def encCert : CopCert → ℕ
+  | .unit i => 3 * i
+  | .ints => 1
+  | .lvl v s sub => 3 * Nat.pair v (Nat.pair (encL s) (encCert sub)) + 2
+
+theorem decCertF_encCert : ∀ (c : CopCert) (f : ℕ), encCert c < f → decCertF f (encCert c) = c
+  | .unit i, f + 1, _ => by
+    simp only [decCertF, encCert, Nat.mul_mod_right, ite_true]
+    rw [Nat.mul_div_cancel_left _ (by norm_num)]
+  | .ints, f + 1, _ => by simp [decCertF, encCert]
+  | .lvl v s sub, f + 1, h => by
+    simp only [encCert] at h ⊢
+    have hm : (3 * Nat.pair v (Nat.pair (encL s) (encCert sub)) + 2) % 3 = 2 := by omega
+    have hd : (3 * Nat.pair v (Nat.pair (encL s) (encCert sub)) + 2) / 3 =
+        Nat.pair v (Nat.pair (encL s) (encCert sub)) := by omega
+    have h2 := Nat.right_le_pair v (Nat.pair (encL s) (encCert sub))
+    have h3 := Nat.right_le_pair (encL s) (encCert sub)
+    simp only [decCertF, hm, hd, Nat.unpair_pair, (by norm_num : (2 : ℕ) ≠ 0),
+      (by norm_num : (2 : ℕ) ≠ 1), ite_false]
+    rw [decListF_encL s _ (Nat.lt_succ_self _), decCertF_encCert sub f (by omega)]
+
+theorem decCert_encCert (c : CopCert) : decCert (encCert c) = c :=
+  decCertF_encCert c _ (Nat.lt_succ_self _)
+
+/-- **A2-S3a.** Every candidate is enumerated. -/
 theorem cand_surjective : Function.Surjective cand := by
-  sorry
+  rintro ⟨n, d, c⟩
+  refine ⟨Nat.pair (encSP n) (Nat.pair (encSP d) (encCert c)), ?_⟩
+  simp [cand, Nat.unpair_pair, decSP_encSP, decCert_encCert]
 
 end Enum
 
