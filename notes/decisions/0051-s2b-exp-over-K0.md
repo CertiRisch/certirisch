@@ -6252,3 +6252,39 @@ Required by a statement (unchanged from v3.4 except M44):
 **Next:** the S2b-S gate (branch `s2b-s`). Then route A as its own stage: a scoping pass and
 estimate first (a canonical reduced `FQpair` with a checked coprimality certificate;
 `rep := Quotient.lift canon` replacing `repT`), stopping for the lead's decision.
+
+### S2b-S gate: FAILED (2026-12-08), a statement check over its time limit
+
+**Record:** `106a242a26b15f0fd820c24aed04364e03cdaa0d` (merge of `s2b-s` at `b62b43f9` into main
+`ceedf891`; copy in `~/scratch/ci-local/records/`). FAILED in 0h49m28s, not busy: mean 0.9 busy
+cores outside the container. Nothing was pushed.
+- **The only failure:** step 8 (trust-base self-tests), `test_s2b_statements.py`: **timeout** at
+  1,213.1 s, over its 1,200 s limit (`scripts/run_selftests.py` `LIMITS`, lead 2026-12-03). Every
+  other step passed or was skipped as irrelevant.
+- **Cause: the check's cost grew past its limit.** Its gate times at 2 compiles at a time:
+
+  | Gate record | Negative controls | Time |
+  |---|---|---|
+  | `0bb05602` | 130 | 490.6 s |
+  | `d7b6d7f6` | 130 | 527.0 s |
+  | `7b44d125` | 137 | 938.1 s |
+  | `1a391977` | 146 | 979.9 s |
+  | `fcd41bce` | 146 | 994.6 s |
+  | daily `28568694` | 146 | 615.6 s |
+  | this gate | 152 | killed at 1,213 s |
+
+  - Solo now, measured 2026-12-08: **1,053 s wall** at 2 at a time (154 compiles, passed).
+  - Each compile elaborates the whole generated file (3,018 lines), so the cost grows with lines ×
+    controls. The 1,200 s limit was set at ~4× a 295 s solo time; that margin is gone.
+- **Not a re-run case:** the record says not busy, and the step is not one of rule 12's
+  timing-sensitive exceptions.
+
+**Proposed fix (trust base, CI scripts: for the lead's sign-off; nothing changed):**
+- **(a) Now:** `LIMITS["test_s2b_statements.py"]` from 1,200 to 2,400 s (~2.3× solo; gates have run
+  it up to 1.6× slower than a quiet run). With its self-test case updated.
+- **(b) Then:** make each perturbation compile only its own section of the generated file, not the
+  whole file. Most perturbations touch one section, so this should cut the check several-fold and
+  stop the growth. It changes `test_s2b_statements.py`'s logic, so it needs its own sign-off and
+  negative controls. (b) alone would also do, but it is more work before the gate.
+- Alternative to (a): `--jobs 4` for this script inside step 8, which already runs 4 scripts at a
+  time.
