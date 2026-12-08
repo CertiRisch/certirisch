@@ -33,6 +33,12 @@
    ],
    "hypothesis": "(S2b-C2, the lead 2026-12-03, decision (1): re-attributed from hyp_real) a rerouted ranAbsW certificate becomes ranAbs; since decision (1) runCert refuses every witness certificate until S2b-W (guard runCert_hasW). Earlier (v3): hyp_real claimed ranAbs's hypothesis at real values, while CertInA in L itself is false for multi-piece splits (ADR 0055 v2 H3)"
   },
+  "M44": {
+   "statements": [
+    "runCert_hasW"
+   ],
+   "hypothesis": "(S2b-S) the deletion of S2b-C2 decision (1)'s witness refusal: runCert_hasW states that runCert answers refused notFree on every witness certificate (hasW), until S2b-W. Checked with proofs kept (2026-12-08): Risch/S2b/IntegrateE.lean with M44 applied fails only at runCert_hasW (unsolved goals); unmutated copy rc 0. No test input reaches a witness certificate past the refusal (as M19/M20)"
+  },
   "M33": {
    "statements": [
     "RunParamsE.ofQ_sound"
@@ -117,9 +123,9 @@
    "new": "  f - v₀′ -\n    (roots.map (contribK (Frac.C.comp ι))).sum\n\n/-- **B-D2. The run's check"
   },
   {
-   "name": "M17 runXE: an exp step runs as notYetImplemented",
-   "old": "    stepExpK (LvlK.cst _) (P.stageE T b f) (T.D b) f (P.rdeE T b) (runXE P T)",
-   "new": "    .notYetImplemented"
+   "name": "M17 runXE: an exp step runs as notYetImplemented (S2b-S: pattern widened by its letI line; the bare call also occurs in Total.lean's proof of runXE_int_or_no_le)",
+   "old": "    letI : Differential (LvlK K₀ _) := ⟨T.D⟩\n    stepExpK (LvlK.cst _) (P.stageE T b f) (T.D b) f (P.rdeE T b) (runXE P T)",
+   "new": "    letI : Differential (LvlK K₀ _) := ⟨T.D⟩\n    .notYetImplemented"
   },
   {
    "name": "M18 runXE: a log step skips the stage",

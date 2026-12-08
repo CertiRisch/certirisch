@@ -6144,3 +6144,73 @@ Each input is checked in C-S2's scope `S2bInR` through its Boolean parts.
   byte-identical file (3018 lines). `check_lemma_map.py --text-only` passed.
 - Commit `5547843b`. **These are trust-base changes and wait for the lead's sign-off before
   merging.**
+
+### S2b-S item (1): the v3.4 mutation spec re-targeted to the library
+
+**Spec:** `notes/decisions/0051-draft/lib/mutants.json`.
+- `draft`: the library files `Risch/S2b/{Int, Rel, Meaning, Run, PointSound, IntegrateE, Log, OfQ,
+  Total, Sound, OfQSound}.lean`, the closure the harness needs in library mode (rule 10).
+- `tests`: v3.4's `Tests{A,B,C,D}_body.lean`.
+- `required`: as v3.4, plus M44.
+- 49 mutants: v3.4's 48 (v3.4 has no M8), plus M44.
+
+**Command** (through `heavy_pause.sh` and `heavy_run.sh`; a correctness run, no gate lock):
+`python3 scripts/mutate_common.py notes/decisions/0051-draft/lib/mutants.json --strict-listings
+--timeout 1800 --memory-max 16000`. Full output in `notes/decisions/0051-draft/lib/mutants.out`.
+
+**First run: exit 2.** Two findings, both fixed in the spec:
+- **M17's pattern** occurred twice: the definition in `Run.lean`, and Lean text inside
+  `Total.lean`'s proof of `runXE_int_or_no_le`. It is widened by its `letI` line, so it matches the
+  definition only. It is now caught (31 `#guard` failures).
+- **M44** (S2b-C2 decision (1)'s witness refusal deleted) survived, unlisted. It is now listed as
+  required by `runCert_hasW`, which states exactly that refusal.
+  - Checked with proofs kept, not only argued: `Risch/S2b/IntegrateE.lean` with M44 applied fails
+    only at `runCert_hasW` (unsolved goals, rc 1). The unmutated copy compiles (rc 0).
+  - As for M19 and M20, no test input reaches a witness certificate past the refusal until S2b-W.
+
+**Second run: exit 0.**
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (122.8 s, peak 5574 MB)
+summary: 45 caught, 0 equivalent, 4 required by a statement, 0 unexplained survivors [],
+0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [],
+0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+Required by a statement (unchanged from v3.4 except M44):
+
+| Mutant | Statement |
+|---|---|
+| M19 | `runCert_hasW` |
+| M20 | `runCert_hasW` |
+| M33 | `RunParamsE.ofQ_sound` |
+| M44 | `runCert_hasW` |
+
+## S2b-S: summary before stopping (2026-12-08)
+
+**Done:** items 1, 2, 4 and 5 as recorded above, and the move of four draft theorems into
+`Risch/S2b/Final.lean`.
+- **Size:** about 220 hand-written lines in `Risch/`, `Test/` and `scripts/`, inside the estimate.
+  The generated `Test/S2bStatements.lean`, the spec and its output are excluded. The ~500
+  checkpoint and the 1,000 trigger were not reached.
+- **Checks run:**
+  - `lake build`: 5737 jobs, green.
+  - `#print axioms` on the changed and new declarations: only the three allowed axioms.
+  - rfl copies: rc 0. Their control: 2 errors.
+  - `Test/S2bRunE.lean`: rc 0, 14.9 s. Its control: 3 errors.
+  - `test_s2b_statements.py`: 2 positive, 152 negative controls, passed.
+  - The mutation spec: exit 0 with `--strict-listings`.
+  - `check_lemma_map.py --text-only`: passed.
+- **Not run:** the full axiom audit `scripts/check_axioms.sh` and the full suite; the gate runs both.
+
+**Stopped for the lead's sign-off on:**
+1. **Route C** (item 3): the options (i) skip route C and go to route A, (ii) sign C-a (C-D18
+   `repAudit` and C-S2c, its own stage, 1,200–2,500), or (iii) keep route C as a caveat.
+   Recommended: (i). Nothing of route C is proved.
+2. **Trust-base changes** (commit `5547843b`):
+   - `scripts/gen_s2b_statements.py`: SignedS pins; section `Exec`; `ptDyn`'s pinned keyword is
+     now `def`.
+   - `scripts/test_s2b_statements.py`: six perturbations.
+   - the regenerated `Test/S2bStatements.lean`.
+3. **The S2b-S gate.** It waits for 1 and 2. Branch `s2b-s` is pushed.
