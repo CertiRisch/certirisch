@@ -6062,3 +6062,85 @@ representative lawful unconditionally and makes C-a unnecessary. So the options 
 
 **Not built:** per the lead's instruction, nothing of route C is proved. Its proof is not counted
 against S2b-S's trigger.
+
+### S2b-S item (2): `ptDyn` and `runE` computable (signed off on condition, 2026-12-08)
+
+**Record:** removing the `noncomputable` markers on `runE` (`Risch/S2b/CompleteOn.lean`) and
+`ptDyn` (`Risch/S2b/PtDyn.lean`) is **signed off on the lead's condition** (2026-12-08,
+pre-approved overnight): "provided the unmarked copies are rfl-equal to the originals and the
+statement check's pins are updated with a perturbation". Both parts hold:
+
+- **rfl-equal.** `notes/decisions/0051-draft/s2bs/Copies.lean` defines unmarked copies `ptDynC`
+  and `runEC` (the bodies verbatim) and proves `ptDynC = ptDyn` and `@runEC k = @runE k` by `rfl`.
+  It compiled (rc 0, no output) against the **originals'** oleans: built 2026-12-07 20:04, before
+  the edits at 23:50. The copies are computable `def`s, so code generation succeeded for them.
+  - Negative control `CopiesNeg.lean` (`ptEnum (1 + Nat.find …)` in place of `ptEnum (Nat.find …)`):
+    both `rfl`s fail (2 errors, rc 1).
+- **Pins and perturbations.** `Test/S2bStatements.lean`, section `Exec`: the computable
+  `def ptDyn_exec : PtProp := Risch.S2b.ptDyn` and `def runE_exec … := Risch.S2b.runE B rep kummer`
+  compile only while both are computable. P1_DEFS's pin of `ptDyn` now has keyword `def`.
+  - Perturbations in `scripts/test_s2b_statements.py`: 'ptDyn_exec over a noncomputable proposer'
+    and 'runE_exec over a noncomputable run'. Each wraps the body in `Classical.choice ⟨…⟩`, which
+    a computable `def` rejects. Both fail, as they must (see item 5's run).
+- Afterwards: `lake build` green (5737 jobs). `#print axioms` on `ptDyn`, `runE`,
+  `integrateE_completeOn`: `propext`, `Classical.choice`, `Quot.sound`.
+
+Commit `14ad8364`.
+
+### S2b-S: four signed draft theorems moved into the library
+
+The last signed draft theorems not yet in `Risch/` were moved verbatim into the new
+`Risch/S2b/Final.lean` and proved: C-S6 `expLog_eq_one`, `exists_lawfulRep`,
+`isK₀LogForm_logDeriv`, `isK₀LogForm_deriv`.
+- `notes/decisions/0051-draft/v3.4/SignedS.lean` keeps their signed text, which the statement check
+  pins (type and binders, as for SignedB). The draft has "moved verbatim" comments in their place.
+- Axioms: `propext`, `Classical.choice`, `Quot.sound` for the first two; `propext`, `Quot.sound` for
+  the K1 lemmas.
+- Lemma map row RISCH-0051-20. Commit `bdf820f0`.
+
+What stays in the draft: C-S8 `hyp_nonvacuous` (the accepted limitation), and `IsK₀LogForm`,
+`isK₀LogForm_ofQ` and the goal `isK₀LogForm_not_c1`, all three already in the library under
+`Risch.QLog`.
+
+### S2b-S item (4): a runtime test of `runE` with `repT`
+
+`Test/S2bRunE.lean` evaluates `runE (towerBuilderFQ 0) repT true` itself. `repT` is the compiled
+representative (`Quot.unquot` through `@[implemented_by]`, outside `Risch/`; not proved lawful).
+Each input is checked in C-S2's scope `S2bInR` through its Boolean parts.
+
+| Input | Expected (checked by hand) | Observed |
+|---|---|---|
+| `e·eˣ` (`e = exp 1`) | integral (`e·eˣ`) | `gen integral` |
+| `e^(x²)` | notElementary | `viaP notElementary` |
+| `log(x·e·e)` | integral (`x·log(x·e²) − x`) | `gen integral` |
+| `eˣ/(eˣ+e)` | integral (`log(eˣ+e)`) | `gen integral` |
+| `e·eˣ/x` | notElementary (`e·Ei(x)`) | `gen notElementary` |
+| C′ (known debt 27, out of scope) | refused | `refused notFree` |
+
+- Also guarded: `exp(x + e)` is not in `S2bInR`. My first draft used `exp(x+e)` and `exp(x+e)/x`;
+  the scope check caught both (an x-free exp inside an x-dependent exp's argument), and they were
+  replaced by `e·eˣ` and `e·eˣ/x`.
+- Time: 14.9 s wall, 4.7 GB RSS (under the 300 s default; no BUDGET entry needed).
+- Negative control `notes/decisions/0051-draft/s2bs/S2bRunENeg.lean`: three guards flipped (i1 to
+  notElementary, i2 to integral, C′ to `refused undecided`). 3 errors, rc 1.
+- Commit `90aac238`.
+
+### S2b-S item (5): the final statement check, prepared
+
+- **Inventory.** Every signed draft item is now in the library except C-S8 `hyp_nonvacuous` (the
+  accepted limitation). The ADR's items that `Test/S2bStatements.lean` does not pin (`ptEnum`,
+  `relAt`, `indepAt`, `outSpanAt`, `ledgerFreeB`, `decEntry`) are pinned by
+  `Test/Adr55Statements.lean`.
+- **New pins:** an S2b-S section with the four `Final.lean` theorems (from `SignedS.lean`), and
+  section `Exec` (item 2).
+- **New perturbations: 6** (146 → 152). Each pattern was checked to occur exactly once.
+  - 'C-S6 without the membership hypothesis'
+  - 'exists_lawfulRep negated'
+  - 'isK₀LogForm_logDeriv without x ≠ 0'
+  - 'isK₀LogForm_deriv of any element'
+  - the two `Exec` perturbations of item 2
+- **Run:** `python3 scripts/test_s2b_statements.py --jobs 4` printed "S2bStatements negative control
+  passed (2 positive, 152 negative controls; 154 compiles, 4 at a time)", rc 0. Regenerating gives a
+  byte-identical file (3018 lines). `check_lemma_map.py --text-only` passed.
+- Commit `5547843b`. **These are trust-base changes and wait for the lead's sign-off before
+  merging.**
