@@ -285,13 +285,52 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     - **Heavy runs do not start while the gate lock is held** (lead,
       2026-11-28). Corpus runs, multi-file compiles and long spikes still
       do not take the lock, but they start only when it is free
-      (`flock -n ~/scratch/ci-local/lock true` succeeds), and they run at
+      (`flock -n -s ~/scratch/ci-local/lock true` succeeds: a shared test,
+      so it fails while a gate holds the lock exclusively, but two heavy
+      runs checking at once never refuse each other; lead, 2026-12-07), and they run at
       `nice -n 19` with at most 8 concurrent jobs (a quarter of the
       host's 32 cores). Start them through `scripts/heavy_run.sh COMMAND
       [ARG]...`: it runs the command at `nice -n 19` only if the lock is
       free, and otherwise exits 75 without running it (self-test
       `scripts/test_heavy_run.sh`). It checks only at start and does not
       set the job count: pass the job's own `-j`/`--jobs` (8 at most).
+    - **Light jobs may run during a gate** (lead, 2026-12-08). A
+      light job is at most 2 Lean processes: a single compile, a short
+      check. Start it with `scripts/heavy_run.sh --light COMMAND [ARG]...`:
+      it runs whether or not the lock is held, at `nice -n 19`, in
+      `rischlight.slice`, which holds every session's light jobs together
+      to 2 CPUs (`CPUQuota=200%`) at `CPUWeight=idle`. Everything else
+      (more than 2 Lean processes, any corpus or batch run) is heavy: it
+      waits and pauses as above, and `heavy_run.sh` runs it in
+      `rischbg.slice` at `CPUWeight=idle`. The gate's container runs in
+      `rischgate.slice` at `CPUWeight=10000` (`scripts/ci_local.sh`; the
+      record's "CPU priority" line). `scripts/capped.sh` inside either kind
+      of job keeps to its slice. The record's "Busy" leaves out the light
+      slice; its CPU-seconds during the gate are on the record's own "Light
+      jobs" line (per sample: `host.tsv` column `light_cores`), so a
+      timeout that coincides with a light job can be checked (lead,
+      2026-12-08). Why: under cgroup v2, `nice` orders
+      processes only within one cgroup, and a session's jobs and the gate
+      are in different ones, so a nice-19 job sharing the gate's CPU took
+      half of it (a test file 66 s → 133 s); in an idle slice it cost
+      nothing (66 s). Measured with a 2-process light job beside a gate
+      test file: 1–2 % (`~/scratch/cpuprio`, 2026-12-08). Weights do not
+      stop a busy SMT sibling (66 s → 130 s) or the all-core clock drop
+      (30 busy cores: 76 s), which is why heavy jobs still wait.
+      **Open item: hyperthread sharing.** A light job can still run on the
+      other hyperthread of a core the gate uses; pinning (cpuset, which
+      needs a root change to delegate) is deferred. The intended fix is a
+      dedicated gate host (lead, 2026-12-08).
+    - **Long heavy runs pause between batches while the gate lock is held**
+      (lead, 2026-12-07). A corpus sweep or a batch of probes calls
+      `scripts/heavy_pause.sh` before each new batch: it returns at once
+      if the lock is free, and otherwise waits, testing the lock (never
+      holding it) every 30 s, until it is free. So a gate's quiet-host
+      wait (`gate_merge.sh` 1c) succeeds once the running batch ends: keep
+      batches to 30 minutes at most. Why: gate (a)'s two runs of
+      2026-12-07 met other sessions' long runs started before the gate
+      (mean 7.6–7.9 busy cores outside the container) and failed on
+      300 s limits.
     - Anything run under the gate lock has a time limit **inside** the
       flock (`flock ~/scratch/ci-local/lock timeout 900 <command>`), so a
       slow or runaway run cannot hold the lock indefinitely. Why: on
@@ -538,7 +577,9 @@ before creating or changing** any of these:
   statement checks (`Test/*Statements.lean` and their negative-control scripts),
   `scripts/check_axioms.sh`, and the CI scripts (`scripts/ci_local.sh`,
   `scripts/ci_local/`, `scripts/fullsuite.sh`, `scripts/run_tests.py`), and
-  `scripts/heavy_run.sh` with its self-test `scripts/test_heavy_run.sh`. Propose
+  `scripts/heavy_run.sh` and `scripts/heavy_pause.sh` with their self-test
+  `scripts/test_heavy_run.sh`, and `scripts/capped.sh` with its self-test
+  `scripts/test_capped.sh` (lead, 2026-12-08). Propose
   any change to their logic for sign-off before merging, as for a definition
   (lead, 2026-11-07). Why: they decide what counts as checked, so a weakened
   checker passes everything silently. This includes a fix found while doing an

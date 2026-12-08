@@ -14,7 +14,9 @@
 # and exits with the command's status (1 if the command itself exited 0 although a process of it
 # was killed). Otherwise the command's status, unchanged. The command's oom_score_adj is raised to
 # 1000, so the OOM killer picks it before this shell. Host only (systemd --user); inside the CI
-# container the container's own cap applies (scripts/ci_local.sh). Self-test:
+# container the container's own cap applies (scripts/ci_local.sh). If CAPPED_SLICE is set (by
+# `scripts/heavy_run.sh --light`), the scope is made in that slice instead of systemd's default
+# app.slice, so a capped compile stays inside the light jobs' CPU quota. Self-test:
 # scripts/test_capped.sh.
 set -u
 if [ "${1:-}" = --inner ]; then
@@ -35,5 +37,7 @@ case $mb in ''|*[!0-9]*) echo "usage: capped.sh MB -- CMD [ARGS...]" >&2; exit 2
 shift
 [ "${1:-}" = -- ] && shift
 [ $# -gt 0 ] || { echo "usage: capped.sh MB -- CMD [ARGS...]" >&2; exit 2; }
-exec systemd-run --user --scope -q -p "MemoryMax=${mb}M" -p MemorySwapMax=0 -p OOMPolicy=continue \
+slice=()
+[ -n "${CAPPED_SLICE:-}" ] && slice=(--slice="$CAPPED_SLICE")
+exec systemd-run --user --scope -q "${slice[@]}" -p "MemoryMax=${mb}M" -p MemorySwapMax=0 -p OOMPolicy=continue \
   "$(readlink -f "$0")" --inner "$mb" "$@"

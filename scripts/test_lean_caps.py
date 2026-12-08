@@ -66,6 +66,9 @@ EXEMPT = {
 SHELL_EXEMPT = {
     "ci_local/routecheck": "runs only inside the CI gate's container, capped at CI_LOCAL_MEM "
                            "(--memory, no swap)",
+    # ADR 0060 §11bf (2026-12-07, PROPOSED with the timing guard): the same reason as routecheck's
+    "ci_local/m3timeguard": "runs only inside the CI gate's container, capped at CI_LOCAL_MEM "
+                            "(--memory, no swap)",
 }
 
 

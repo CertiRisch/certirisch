@@ -22,6 +22,18 @@ mutant and on a survivor is stale (strict: exit 1), a key naming no mutant is an
 empty reason or a key also listed as inconclusive is a spec error; m6 positive control: an ordinary
 spec under the default 16384 MB cap; m7 the proofs-on mode's `MEMORY`, exit 1.
 
+Rule 14, crashed compiles (lead, 2026-12-08; c1-c7, both scopes: each crash takes seconds): the
+toy draft gains `deep` (non-tail recursion) and `g n := if f 2 then n == 0 else deep 10^8 == 0`,
+tested by `#guard g 0`; the mutant `n % 2 == 1` fails `#guard f 2` and sends `g 0` into `deep`,
+which aborts the interpreter (exit 134; the guard failure printed before it is lost). c1 unlisted:
+`CRASHED (exit 134)` with the output's head and tail (`deep recursion`), not caught, exit 1 with
+and without `--strict-listings`; c2 listed under `crashed`: accepted (strict); c3 a crashed BASE
+stops the run, exit 2; c4 rule 9: a crashed listing on a caught mutant and on a survivor is stale
+(strict: exit 1), a key naming no mutant an orphan; c5 spec errors: an empty reason, a key also
+listed under memory; c6 the proofs-on mode's CRASHED, exit 1; c7 negative control: with
+RISCH_MUTATE_NO_CRASH=1 the same mutant is counted as before, `0 #guard failures, 0 other errors
+-> SURVIVES` (the 2026-12-08 report), so c1 exercises the new path.
+
 A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose proof depends on
 `f`'s exact form, and tests with `#guard`s. The checks:
 - a mutant caught by a guard is reported `caught`;
@@ -370,6 +382,75 @@ def timeout_cases(chk):
 MEM_MUT = [{"name": "Q10mem f allocates without bound", "old": "n % 2 == 0",
             "new": "(List.replicate (400000000 + n) 0).length == 0"}]
 CAP = ["--memory-max", "3072"]
+
+
+# rule 14, crashed compiles: `deep 10^8` overflows the interpreter's stack (exit 134, ~4 s)
+DRAFT_C = DRAFT + """
+def deep : Nat → Nat
+  | 0 => 0
+  | n + 1 => deep n + 1
+
+def g (n : Nat) : Bool := if f 2 then n == 0 else deep 100000000 == 0
+"""
+TESTS_C = TESTS + "#guard g 0\n"
+CRASH_MUT = [{"name": "Q11crash f flipped, g recurses deep", "old": "n % 2 == 0", "new": "n % 2 == 1"}]
+
+
+def crash_cases(chk):
+    """Rule 14 (lead, 2026-12-08); fast (each crash takes seconds), so both scopes run them."""
+    S = ["--strict-listings"]
+    base = {"draft": "D.lean", "tests": ["T.lean"], "helpers": ["f_helper"]}
+    files = {"D.lean": DRAFT_C, "T.lean": TESTS_C}
+    for flag in ([], S):
+        rc, out = run({**base, "mutants": CRASH_MUT}, files, flag)
+        chk(f"c1: an aborting mutant is CRASHED, unlisted, exit 1 ({'strict' if flag else 'default'})", (
+            "Q11crash f flipped, g recurses deep: crashed after" in out
+            and "-> CRASHED (exit 134)" in out and "    | " in out and "deep recursion" in out
+            and "1 unlisted crashed ['Q11crash']" in out and "summary: 0 caught" in out
+            and "0 unexplained survivors" in out and "-> SURVIVES" not in out, rc), (True, 1))
+    rc, out = run({**base, "mutants": CRASH_MUT, "crashed": {"Q11crash": "aborts by design"}},
+                  files, S)
+    chk("c2: the same, listed under crashed: accepted (strict)", (
+        "-> crashed (exit 134) (listed: aborts by design)" in out
+        and "1 listed crashed ['Q11crash']" in out and "WARNING" not in out, rc), (True, 0))
+    rc, out = run({**base, "mutants": CRASH_MUT},
+                  {"D.lean": DRAFT_C.replace("n % 2 == 0", "n % 2 == 1"), "T.lean": TESTS_C})
+    chk("c3: a crashed BASE stops the run", (
+        "BASE (no mutation, helpers sorry'd): crashed (exit 134)" in out and "stop (exit 2)" in out
+        and "Q11crash" not in out, rc), (True, 2))
+    mA = [{"name": "A f constant false", "old": "n % 2 == 0", "new": "false && n == 0"}]  # caught
+    mB = [{"name": "B helper-only", "old": "n % 2 == 0", "new": "n % 4 == 2"}]  # survives
+    for flag, want in (([], 0), (S, 1)):
+        rc, out = run({**base, "mutants": mA, "crashed": {"A": "stale"}},
+                      {"D.lean": DRAFT, "T.lean": TESTS}, flag)
+        chk(f"c4: a stale crashed listing on a caught mutant ({'strict' if flag else 'default'})", (
+            "caught (STALE LISTING: listed as crashed)" in out and "1 stale listings ['A']" in out,
+            rc), (True, want))
+    rc, out = run({**base, "mutants": mB, "crashed": {"B": "stale"}},
+                  {"D.lean": DRAFT, "T.lean": TESTS})
+    chk("c4: a crashed listing on a survivor is stale", (
+        "SURVIVES (STALE LISTING: listed as crashed)" in out and "1 stale listings ['B']" in out,
+        rc), (True, 1))
+    rc, out = run({**base, "mutants": mA, "crashed": {"Z": "no such mutant"}},
+                  {"D.lean": DRAFT, "T.lean": TESTS}, S)
+    chk("c4: an orphan crashed listing (strict)", ("1 orphan listings ['crashed:Z']" in out, rc),
+        (True, 1))
+    for name, extra in (("an empty reason", {"crashed": {"Q11crash": " "}}),
+                        ("also memory", {"crashed": {"Q11crash": "x"},
+                                         "memory": {"Q11crash": "y"}})):
+        rc, out = run({**base, "mutants": CRASH_MUT, **extra}, files)
+        chk(f"c5: spec error: crashed listing with {name}",
+            ("spec error" in out and "BASE" not in out, rc), (True, 2))
+    rc, out = run({**base, "mutants": [], "prop_mutants": [
+        {**CRASH_MUT[0], "name": "P11crash f flipped, g recurses deep"}]}, files)
+    chk("c6: proofs on: an aborting mutant is CRASHED, exit 1", (
+        "P11crash f flipped, g recurses deep: crashed after" in out
+        and "-> CRASHED (exit 134)" in out and "1 unlisted crashed ['P11crash']" in out, rc),
+        (True, 1))
+    rc, out = run({**base, "mutants": CRASH_MUT}, files, env={"RISCH_MUTATE_NO_CRASH": "1"})
+    chk("c7: negative control: rule 14 off, the crash is counted as before (SURVIVES)", (
+        "Q11crash f flipped, g recurses deep: 0 #guard failures, 0 other errors -> SURVIVES" in out,
+        rc), (True, 1))
 
 
 def memory_cases(chk):
@@ -1020,6 +1101,7 @@ def main():
     if scope == "full":
         timeout_cases(chk)
     memory_cases(chk)
+    crash_cases(chk)
     sorry_cases(chk, lspec, lib, slow=scope == "full")
     section_cases(chk)
     helper_form_cases(chk)

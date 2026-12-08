@@ -21,7 +21,8 @@ SPEC.json:
     "prop_survivors": {"P7": "reason"},     # optional: proofs-on survivors argued harmless
     "inconclusive": {"M27": "reason"},      # optional: inconclusive timeouts (rule 11)
     "prop_inconclusive": {"P4": "reason"},  # optional: the same in the proofs-on mode
-    "memory": {"M30": "reason"}             # optional: mutants that hit the memory cap (rule 13)
+    "memory": {"M30": "reason"},            # optional: mutants that hit the memory cap (rule 13)
+    "crashed": {"M22": "reason"}            # optional: mutants whose compile crashed (rule 14)
   }
 
 Rules (each from a review finding; ADR 0020's review and re-review, 2026-11-11):
@@ -154,6 +155,24 @@ Rules (each from a review finding; ADR 0020's review and re-review, 2026-11-11):
    `prop_inconclusive`, is a spec error (exit 2, before any compile). Rule 9 covers it: a listed
    mutant that does not hit the cap is a stale listing, a key naming no mutant an orphan. In rule
    11's draft-alone compile, hitting the cap makes the timed-out mutant inconclusive.
+
+14. **Crashed compiles** (lead, 2026-12-08; ADR 0051's A2 draft: mutant M22 sent `Nat.find` into an
+   endless search, the interpreter aborted with exit 134 after 871,356 frames, and the harness,
+   seeing no error lines, printed `0 #guard failures, 0 other errors -> SURVIVES`). A compile that
+   ends by itself is *crashed* when `lean` exits with a status other than 0 or 1, or with a
+   nonzero status and no error line (Lean reports errors with status 1; an abort, a signal or an
+   uncaught exception gives another status or no error line). A crashed compile's output is
+   unreliable (messages printed before the abort may be lost), so it is never counted: a mutant
+   whose compile crashed is `CRASHED (exit N)`, its own category, printed with the first
+   CRASH_HEAD and last CRASH_TAIL lines of its output, not caught and not a survivor. Unlisted, it makes the exit
+   status at least 1 (with or without `--strict-listings`). It may be listed under `crashed`
+   (one listing for both modes) with a non-empty reason; an empty reason, or a key also listed as
+   `equivalent`, `required`, `inconclusive`, `memory`, `prop_survivors` or `prop_inconclusive`,
+   is a spec error (exit 2, before any compile). Rule 9 covers it: a listed mutant whose compile
+   does not crash is a stale listing, a key naming no mutant an orphan. A crashed BASE (either
+   mode) stops the run (exit 2). In rule 11's draft-alone compile, a crash makes the timed-out
+   mutant inconclusive. `RISCH_MUTATE_NO_CRASH=1` turns the rule off (the self-test's negative
+   control only: a crash is then counted as before, `0 #guard failures, 0 other errors`).
 
 Each compile runs `lake env lean` from `--root` (default: the current directory), with the
 caller's environment. No lock is taken (a correctness run; lead, 2026-11-16); compile times are
@@ -491,25 +510,52 @@ ERR = re.compile(r"\S+\.lean:\d+:\d+: error")
 
 
 MEMORY_MAX_MB = 16384  # rule 13's default cap (lead, 2026-11-21)
+CRASH_HEAD, CRASH_TAIL = 5, 15  # rule 14: a crashed compile's first and last output lines, printed
+NO_CRASH = "RISCH_MUTATE_NO_CRASH"  # =1: rule 14 off (the self-test's negative control only)
 
 
 def compile_count(path: Path, root: Path, secs: float, mem_mb: int = MEMORY_MAX_MB):
-    """(guard failures, other errors, seconds, stop, peak MB) of `lake env lean path`, in its own
-    session, killed at `secs` (rule 11) or when the session's resident memory exceeds `mem_mb`
-    (rule 13); `stop` is None, "timeout" or "memory". A stopped compile's partial output is
-    ignored. The machine running short of memory (proclimit's system limit, MemTotal minus its
-    reserve) is not the compile's verdict: a harness error."""
-    status, took, peak, _, out, err = proclimit.run_limited(
+    """(guard failures, other errors, seconds, stop, peak MB, crash) of `lake env lean path`, in
+    its own session, killed at `secs` (rule 11) or when the session's resident memory exceeds
+    `mem_mb` (rule 13); `stop` is None, "timeout", "memory" or "crash" (rule 14: exit status not 0
+    or 1, or nonzero with no error line). A stopped or crashed compile's output is not counted;
+    `crash` is then `(status, the output's first CRASH_HEAD and last CRASH_TAIL lines)`, else None. The machine
+    running short of memory (proclimit's system limit, MemTotal minus its reserve) is not the
+    compile's verdict: a harness error."""
+    status, took, peak, rc, out, err = proclimit.run_limited(
         ["lake", "env", "lean", str(path)], secs, rss_mb=mem_mb, cwd=root,
         sys_mb=proclimit.default_sys_mb())
     if status in ("timeout", "memory"):
-        return 0, 0, took, status, peak
+        return 0, 0, took, status, peak, None
     if status != "ok":
         raise HarnessError(f"{path.name}: compile ended with status {status!r}")
     blocks = re.split(r"\n(?=\S+\.lean:\d+:\d+: )", out + err)
     errs = [b for b in blocks if ERR.match(b)]
+    if (rc not in (0, 1) or (rc != 0 and not errs)) and os.environ.get(NO_CRASH) != "1":
+        lines = (out + err).rstrip("\n").split("\n")
+        if len(lines) > CRASH_HEAD + CRASH_TAIL:
+            lines = (lines[:CRASH_HEAD] + [f"... ({len(lines) - CRASH_HEAD - CRASH_TAIL} lines)"]
+                     + lines[-CRASH_TAIL:])
+        return 0, 0, took, "crash", peak, (rc, "\n".join(lines))
     guards = [b for b in errs if "did not evaluate to `true`" in b]
-    return len(guards), len(errs) - len(guards), took, None, peak
+    return len(guards), len(errs) - len(guards), took, None, peak, None
+
+
+def crash_verdict(key, listing, crash, stale_as):
+    """Rule 14: the verdict of a mutant whose compile crashed, and whether it is listed."""
+    rc, _ = crash
+    if key in listing:
+        return f"crashed (exit {rc}) (listed: {listing[key]})", True
+    v = f"CRASHED (exit {rc})"
+    if stale_as:
+        v += f" (STALE LISTING: listed as {stale_as})"
+    return v, False
+
+
+def print_crash_tail(crash):
+    """Rule 14: a crashed compile's last output lines, indented."""
+    for line in crash[1].split("\n"):
+        print(f"    | {line}")
 
 
 class HarnessError(Exception):
@@ -540,7 +586,9 @@ def timeout_kind(run, key, draft_text, base_secs, limit):
     """Rule 11: ("caught", why) or ("inconclusive", why) for a mutant whose compile timed out."""
     if base_secs >= limit / 4:
         return "inconclusive", f"BASE took {base_secs:.1f} s, at least a quarter of {limit:g} s"
-    _, _, took, stop, _ = run(f"{key}-DRAFT-ONLY", draft_text)
+    _, _, took, stop, _, _ = run(f"{key}-DRAFT-ONLY", draft_text)
+    if stop == "crash":
+        return "inconclusive", f"the draft alone crashed after {took:.0f} s"
     if stop == "timeout":
         return "inconclusive", f"the draft alone also timed out after {took:.0f} s"
     if stop == "memory":
@@ -636,6 +684,12 @@ def _main(argv):
                                ("inconclusive", inconclusive),
                                ("prop_survivors", spec.get("prop_survivors", {})),
                                ("prop_inconclusive", p_inconclusive)])
+    crashed = spec.get("crashed", {})
+    spec_bad |= check_listing("crashed", crashed,
+                              [("equivalent", equivalent), ("required", required),
+                               ("inconclusive", inconclusive), ("memory", memory),
+                               ("prop_survivors", spec.get("prop_survivors", {})),
+                               ("prop_inconclusive", p_inconclusive)])
     if spec_bad:
         return 2
     keys = {m["name"].split()[0] for m in spec.get("mutants", [])}
@@ -645,7 +699,8 @@ def _main(argv):
                + [f"inconclusive:{k}" for k in inconclusive if k not in keys]
                + [f"prop_survivors:{k}" for k in spec.get("prop_survivors", {}) if k not in pkeys]
                + [f"prop_inconclusive:{k}" for k in p_inconclusive if k not in pkeys]
-               + [f"memory:{k}" for k in memory if k not in keys | pkeys])
+               + [f"memory:{k}" for k in memory if k not in keys | pkeys]
+               + [f"crashed:{k}" for k in crashed if k not in keys | pkeys])
     print(f"memory cap (rule 13): {cap} MB per compile")
 
     def run(name, text):
@@ -662,7 +717,12 @@ def _main(argv):
         finally:
             shutil.rmtree(d, ignore_errors=True)
 
-    g, o, base_secs, stop, base_peak = run("BASE", draft + "\n" + tests)
+    g, o, base_secs, stop, base_peak, crash = run("BASE", draft + "\n" + tests)
+    if stop == "crash":
+        print(f"BASE (no mutation, helpers sorry'd): crashed (exit {crash[0]}) after "
+              f"{base_secs:.0f} s: stop (exit 2)")
+        print_crash_tail(crash)
+        return 2
     if stop == "timeout":
         print(f"BASE (no mutation, helpers sorry'd): timed out after {base_secs:.0f} s: stop (exit 2)")
         return 2
@@ -680,6 +740,7 @@ def _main(argv):
     bad, survivors, survived, n_caught, stale = False, [], [], 0, []
     t_caught, inc_listed, inc_unlisted = [], [], []
     mem_listed, mem_unlisted = [], []
+    crash_listed, crash_unlisted = [], []
     for m in spec["mutants"]:
         key = m["name"].split()[0]
         if draft.count(m["old"]) != 1:
@@ -690,15 +751,27 @@ def _main(argv):
             bad = True
             continue
         mutated = draft.replace(m["old"], m["new"])
-        g, o, secs, stop, peak = run(key, mutated + "\n" + tests)
+        g, o, secs, stop, peak, crash = run(key, mutated + "\n" + tests)
         listed_as = ("equivalent" if key in equivalent else "required" if key in required else
                      "inconclusive" if key in inconclusive else
-                     "memory" if key in memory else None)
+                     "memory" if key in memory else
+                     "crashed" if key in crashed else None)
+        if stop == "crash":
+            other = listed_as if listed_as != "crashed" else None
+            verdict, listed = crash_verdict(key, crashed, crash, other)
+            (crash_listed if listed else crash_unlisted).append(key)
+            if other:
+                stale.append(key)
+            print(f"{m['name']}: crashed after {secs:.0f} s -> {verdict}")
+            print_crash_tail(crash)
+            continue
+        if key in crashed:  # rule 14 via rule 9: listed as crashed, but it did not crash
+            stale.append(key)
         if stop == "memory":
             other = listed_as if listed_as != "memory" else None
             verdict, listed = memory_verdict(key, memory, cap, peak, secs, other)
             (mem_listed if listed else mem_unlisted).append(key)
-            if other:
+            if other and other != "crashed":
                 stale.append(key)
             print(f"{m['name']}: -> {verdict}")
             continue
@@ -710,16 +783,19 @@ def _main(argv):
                 t_caught.append(key)
                 if listed_as:
                     verdict += f" (STALE LISTING: listed as {listed_as})"
-                    stale.append(key)
+                    if listed_as != "crashed":
+                        stale.append(key)
             elif key in inconclusive:
                 verdict = f"inconclusive (timeout: {why}) (listed: {inconclusive[key]})"
                 inc_listed.append(key)
             else:
                 verdict = f"INCONCLUSIVE (timeout: {why})"
                 inc_unlisted.append(key)
-                if key in memory:
-                    verdict += " (STALE LISTING: listed as memory)"
-                    stale.append(key)
+                if key in memory or key in crashed:
+                    verdict += (" (STALE LISTING: listed as "
+                                f"{'memory' if key in memory else 'crashed'})")
+                    if key in memory:
+                        stale.append(key)
             print(f"{m['name']}: timed out after {secs:.0f} s -> {verdict}")
             continue
         if g:
@@ -727,7 +803,8 @@ def _main(argv):
             n_caught += 1
             if listed_as:
                 verdict = f"caught (STALE LISTING: listed as {listed_as})"
-                stale.append(key)
+                if listed_as != "crashed":
+                    stale.append(key)
         elif key in equivalent:
             verdict = f"survives (equivalent: {equivalent[key]})"
         elif key in required:
@@ -736,13 +813,15 @@ def _main(argv):
         else:
             verdict = "SURVIVES"
             survivors.append(key)
-            if key in inconclusive or key in memory:
+            if key in inconclusive or key in memory or key in crashed:
                 verdict += (" (STALE LISTING: listed as "
-                            f"{'inconclusive' if key in inconclusive else 'memory'})")
-                stale.append(key)
+                            f"{'inconclusive' if key in inconclusive else 'memory' if key in memory else 'crashed'})")
+                if key not in crashed:
+                    stale.append(key)
         if not g:
             survived.append(key)
         print(f"{m['name']}: {g} #guard failures, {o} other errors -> {verdict}")
+    stale = list(dict.fromkeys(stale))  # a key listed as crashed is counted once (rule 14)
     n_eq = sum(1 for k in survived if k in equivalent)
     n_req = sum(1 for k in survived if k in required)
     print(f"summary: {n_caught} caught, {n_eq} equivalent, {n_req} required by a statement, "
@@ -750,11 +829,12 @@ def _main(argv):
           f"{len(t_caught)} caught by a timeout {t_caught}, {len(inc_listed)} listed inconclusive "
           f"{inc_listed}, {len(inc_unlisted)} unlisted inconclusive {inc_unlisted}, "
           f"{len(mem_listed)} listed memory {mem_listed}, {len(mem_unlisted)} unlisted memory "
-          f"{mem_unlisted}")
-    rc = 2 if bad else (1 if survivors or inc_unlisted or mem_unlisted else 0)
+          f"{mem_unlisted}, {len(crash_listed)} listed crashed {crash_listed}, "
+          f"{len(crash_unlisted)} unlisted crashed {crash_unlisted}")
+    rc = 2 if bad else (1 if survivors or inc_unlisted or mem_unlisted or crash_unlisted else 0)
     prop_mutants = spec.get("prop_mutants", [])
     if prop_mutants:
-        prc, pstale, pt_caught = proofs_on(spec, raw, tests, run, limit, cap, memory)
+        prc, pstale, pt_caught = proofs_on(spec, raw, tests, run, limit, cap, memory, crashed)
         rc = max(rc, prc)
         stale += [f"prop_survivors:{k}" for k in pstale]
         t_caught += [f"prop:{k}" for k in pt_caught]
@@ -771,13 +851,18 @@ def _main(argv):
     return rc
 
 
-def proofs_on(spec, raw, tests, run, limit, cap, memory):
+def proofs_on(spec, raw, tests, run, limit, cap, memory, crashed):
     """Rule 8: Prop-definition mutants with every proof kept; caught iff the compile fails.
     `raw`: the draft text (rule 10) with its proofs. Timeouts as in rule 11, the memory cap as in
-    rule 13 (`memory`: the spec's listing, shared with the executable phase)."""
+    rule 13 (`memory`: the spec's listing, shared with the executable phase), crashes as in rule 14
+    (`crashed`, likewise shared)."""
     listed = spec.get("prop_survivors", {})
     inconclusive = spec.get("prop_inconclusive", {})
-    g, o, base_secs, stop, base_peak = run("BASE-PROPS", raw + "\n" + tests)
+    g, o, base_secs, stop, base_peak, crash = run("BASE-PROPS", raw + "\n" + tests)
+    if stop == "crash":
+        print(f"BASE (proofs on): crashed (exit {crash[0]}) after {base_secs:.0f} s: stop (exit 2)")
+        print_crash_tail(crash)
+        return 2, [], []
     if stop == "timeout":
         print(f"BASE (proofs on): timed out after {base_secs:.0f} s: stop (exit 2)")
         return 2, [], []
@@ -796,6 +881,7 @@ def proofs_on(spec, raw, tests, run, limit, cap, memory):
     bad, unexplained, n_caught, n_listed, stale = False, [], 0, 0, []
     t_caught, inc_listed, inc_unlisted = [], [], []
     mem_listed, mem_unlisted = [], []
+    crash_listed, crash_unlisted = [], []
     for m in spec["prop_mutants"]:
         key = m["name"].split()[0]
         if raw.count(m["old"]) != 1:
@@ -803,15 +889,27 @@ def proofs_on(spec, raw, tests, run, limit, cap, memory):
             bad = True
             continue
         mutated = raw.replace(m["old"], m["new"])
-        g, o, secs, stop, peak = run(key, mutated + "\n" + tests)
+        g, o, secs, stop, peak, crash = run(key, mutated + "\n" + tests)
         listed_as = ("prop_survivor" if key in listed else
                      "prop_inconclusive" if key in inconclusive else
-                     "memory" if key in memory else None)
+                     "memory" if key in memory else
+                     "crashed" if key in crashed else None)
+        if stop == "crash":
+            other = listed_as if listed_as != "crashed" else None
+            verdict, is_listed = crash_verdict(key, crashed, crash, other)
+            (crash_listed if is_listed else crash_unlisted).append(key)
+            if other:
+                stale.append(key)
+            print(f"{m['name']}: crashed after {secs:.0f} s -> {verdict}")
+            print_crash_tail(crash)
+            continue
+        if key in crashed:  # rule 14 via rule 9: listed as crashed, but it did not crash
+            stale.append(key)
         if stop == "memory":
             other = listed_as if listed_as != "memory" else None
             verdict, is_listed = memory_verdict(key, memory, cap, peak, secs, other)
             (mem_listed if is_listed else mem_unlisted).append(key)
-            if other:
+            if other and other != "crashed":
                 stale.append(key)
             print(f"{m['name']}: -> {verdict}")
             continue
@@ -847,20 +945,22 @@ def proofs_on(spec, raw, tests, run, limit, cap, memory):
         else:
             verdict = "SURVIVES"
             unexplained.append(key)
-            if key in inconclusive or key in memory:
+            if key in inconclusive or key in memory or key in crashed:
                 verdict += (" (STALE LISTING: listed as "
-                            f"{'prop_inconclusive' if key in inconclusive else 'memory'})")
+                            f"{'prop_inconclusive' if key in inconclusive else 'memory' if key in memory else 'crashed'})")
                 stale.append(key)
         print(f"{m['name']}: {g} #guard failures, {o} other errors -> {verdict}")
+    stale = list(dict.fromkeys(stale))  # a key listed as crashed is counted once (rule 14)
     print(f"proofs-on summary: {n_caught} caught, {n_listed} listed survivors, "
           f"{len(unexplained)} unexplained survivors {unexplained}, {len(stale)} stale listings {stale}, "
           f"{len(t_caught)} caught by a timeout {t_caught}, {len(inc_listed)} listed inconclusive "
           f"{inc_listed}, {len(inc_unlisted)} unlisted inconclusive {inc_unlisted}, "
           f"{len(mem_listed)} listed memory {mem_listed}, {len(mem_unlisted)} unlisted memory "
-          f"{mem_unlisted}")
+          f"{mem_unlisted}, {len(crash_listed)} listed crashed {crash_listed}, "
+          f"{len(crash_unlisted)} unlisted crashed {crash_unlisted}")
     if bad:
         return 2, stale, t_caught
-    return (1 if unexplained or inc_unlisted or mem_unlisted else 0), stale, t_caught
+    return (1 if unexplained or inc_unlisted or mem_unlisted or crash_unlisted else 0), stale, t_caught
 
 
 if __name__ == "__main__":

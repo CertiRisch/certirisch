@@ -37,6 +37,8 @@ fails=0
 # $T1I_STUB (bash) if set, else one that exits 0 (the real one needs flock, GNU time and a lock).
 # scripts/test_capped.sh (a host self-test since 2026-12-07) is a stub too: $CAPPED_STUB (bash) if set,
 # else one that exits 0 (the real one needs systemd-run --user).
+# scripts/ci_local/m3timeguard.sh (ADR 0060's timing guard, 2026-12-07) is always a stub too:
+# $M3TIME_STUB (bash) if set, else one that exits 0 (the real one builds and runs Lean).
 # scripts/ci_local/routecheck.sh (the routed check's step) is always a stub: $ROUTECHECK_STUB (bash)
 # if set, else one that exits 0. These edits are not under the routed check's paths, so the routed
 # check is skipped unless a case adds a file under one of them.
@@ -45,6 +47,7 @@ mkcommit() {
   if [ -n "${RUN_TESTS_STUB:-}" ]; then printf '%s\n' "$RUN_TESTS_STUB" >"$T/run_tests.py"
   else printf '#!/usr/bin/env python3\nprint("run_tests stub")\n' >"$T/run_tests.py"; fi
   printf '%s\n' "${ROUTECHECK_STUB:-echo routecheck stub}" >"$T/routecheck.sh"
+  printf '%s\n' "${M3TIME_STUB:-echo m3timeguard stub}" >"$T/m3timeguard.sh"
   printf '%s\n' "${PREFLIGHT_STUB:-echo test_preflight stub}" >"$T/test_preflight.sh"
   printf '%s\n' "${DOCSONLY_STUB:-echo test_docs_only stub}" >"$T/test_docs_only.sh"
   printf '%s\n' "${RUNSTEPS_STUB:-print(\"test_run_steps stub\")}" >"$T/test_run_steps.py"
@@ -56,6 +59,7 @@ mkcommit() {
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/ci.yml"),.github/workflows/ci.yml"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/run_tests.py"),scripts/run_tests.py"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/routecheck.sh"),scripts/ci_local/routecheck.sh"
+  GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/m3timeguard.sh"),scripts/ci_local/m3timeguard.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_preflight.sh"),scripts/test_preflight.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_docs_only.sh"),scripts/test_docs_only.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/test_run_steps.py"),scripts/ci_local/test_run_steps.py"
@@ -229,6 +233,36 @@ else echo "FAIL outer-timeout: exit $rc, containers left $left (output $T/outer-
   fails=$((fails + 1)); fi
 rm -f "$T/records/$sha.md"
 
+# CPU priority (lead, 2026-12-08, signed off): by default the container runs in rischgate.slice, set
+# to CPUWeight=10000, and the record says so; with CI_LOCAL_CGROUP_PARENT empty (the control) it
+# runs in podman's default cgroup and the record says that. The cgroup is read from the host while
+# the container runs, as host_monitor.py reads it.
+workflow '      - name: wait
+        run: sleep 20'
+for cp in default empty; do
+  sha=$(mkcommit)
+  if [ "$cp" = default ]; then scripts/ci_local.sh "$sha" >"$T/cpuprio-$cp.out" 2>&1 & cpid=$!
+  else CI_LOCAL_CGROUP_PARENT= scripts/ci_local.sh "$sha" >"$T/cpuprio-$cp.out" 2>&1 & cpid=$!; fi
+  cg=""
+  for _ in $(seq 120); do
+    n=$(podman ps --format '{{.Names}}' | grep -m1 "^risch-ci-local-${sha:0:12}-")
+    [ -n "$n" ] && cg=$(podman inspect --format '{{.State.CgroupPath}}' "$n" 2>/dev/null)
+    [ -n "$cg" ] && break; sleep 1
+  done
+  wait "$cpid"; rc=$?
+  rec="$T/records/$sha.md"; w=$(cat /sys/fs/cgroup/user.slice/user-*.slice/user@*.service/rischgate.slice/cpu.weight 2>/dev/null | head -1)
+  if [ "$cp" = default ]; then
+    if [ "$rc" = 0 ] && [[ $cg == */rischgate.slice/* ]] && [ "$w" = 10000 ] \
+       && grep -q '^- CPU priority: rischgate.slice, CPUWeight=10000$' "$rec"; then echo "ok   cpu-priority-default (cgroup $cg)"
+    else echo "FAIL cpu-priority-default: exit $rc, cgroup '$cg', weight '$w' (output $T/cpuprio-$cp.out)"; fails=$((fails + 1)); fi
+  else
+    if [ "$rc" = 0 ] && [ -n "$cg" ] && [[ $cg != */rischgate.slice/* ]] \
+       && grep -q "^- CPU priority: podman's default cgroup (CI_LOCAL_CGROUP_PARENT empty)$" "$rec"; then echo "ok   cpu-priority-control (cgroup $cg)"
+    else echo "FAIL cpu-priority-control: exit $rc, cgroup '$cg' (output $T/cpuprio-$cp.out)"; fails=$((fails + 1)); fi
+  fi
+  rm -f "$rec"
+done
+
 # a cap that would leave the owner's workloads under 16 GB is refused before anything runs
 workflow '      - run: "true"'
 expect cap-too-large 2 '' CI_LOCAL_MEM=$(( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) / 1048576 ))g
@@ -276,6 +310,30 @@ else
     echo "ok   busy-detected (mean other cores $base -> $loaded; needed +$need: half of min($BURN, $idle idle))"
   else echo "FAIL busy-detected: mean other cores '$base' -> '$loaded', needed +$need ($T/records/$sha.md)"; fails=$((fails + 1)); fi
   rm -f "$T/records/$sha.md"
+fi
+
+# light jobs are not "Busy" (lead, 2026-12-08): 4 busy loops through scripts/heavy_run.sh --light
+# (rischlight.slice, 2 CPUs in all) beside the same run. The record's "Light jobs" line must show
+# them (at least 10 CPU-s of the ~30 possible; at least 1.0 core in a sample), and the mean of other
+# cores must rise by less than 1.0 over the baseline (2.0 if they were counted; busy-detected above
+# is the control: load outside the light slice is counted). Other load is not controlled, as above.
+light_line() { sed -n 's/^- Light jobs (scripts\/heavy_run.sh --light, rischlight.slice; not in Busy): //p' "$1"; }
+if [ -z "$base" ]; then
+  echo "FAIL light-not-busy: no baseline mean"; fails=$((fails + 1))
+else
+  scripts/heavy_run.sh --light sh -c 'for j in 1 2 3 4; do timeout 25 sh -c "while :; do :; done" & done; wait' &
+  lpid=$!
+  sleep 2
+  CI_LOCAL_SAMPLE_SECS=3 scripts/ci_local.sh "$sha" >"$T/light1.out" 2>&1
+  wait "$lpid"
+  rec="$T/records/$sha.md"; ll=$(light_line "$rec"); lm=$(other_mean "$rec")
+  cs=$(printf '%s' "$ll" | sed -n 's/^\([0-9]*\) CPU-s during the container.*/\1/p')
+  mx=$(printf '%s' "$ll" | sed -n 's/.*at most \([0-9.]*\) cores in a sample.*/\1/p')
+  if [ -n "$lm" ] && [ -n "$cs" ] && [ "$cs" -ge 10 ] && awk -v m="$mx" 'BEGIN { exit !(m >= 1.0) }' \
+     && awk -v a="$base" -v b="$lm" 'BEGIN { exit !(b - a < 1.0) }'; then
+    echo "ok   light-not-busy (light: $ll; mean other cores $base -> $lm)"
+  else echo "FAIL light-not-busy: light '$ll', mean other cores '$base' -> '$lm' ($rec)"; fails=$((fails + 1)); fi
+  rm -f "$rec"
 fi
 
 # the script is overwritten while a run is in progress (an edit, a checkout) by one that would
@@ -453,6 +511,23 @@ lean_forgery lean-forged-run "s/^$LEAN_LINE\$/    steps.append((KERNEL_NAME, ker
 printf -- '-- stub\n' >"$T/added.lean"
 lean_forgery lean-forged-skip "s/^$LEAN_LINE\$/    steps.append((KERNEL_NAME, lean_skip))/" "add:Risch/ZSelfTest.lean"
 lean_forgery lean-forged-no-row "s/^$LEAN_LINE\$/    pass/" "add:Risch/ZSelfTest.lean"
+# ADR 0060's timing guard (2026-12-07) follows the Lean decision: its row is skipped with the lanes, runs
+# (and a failing guard fails the run) when they run; a runner that runs it although skipped, skips it
+# although a Lean input changed, or drops its row is an ERROR
+M3_ROW='^\| [0-9]+ \| m3timeguard [^|]*\| '
+printf -- '# stub\n' >"$T/added.lean"
+MK_PARENT=$LB EDITS="add:notes/ZSelfTest.md" expect m3time-skip 0 "${M3_ROW}skipped \(no relevant change;"
+printf -- '-- stub\n' >"$T/added.lean"
+MK_PARENT=$LB M3TIME_STUB='echo m3timeguard stub ran' EDITS="add:Risch/ZSelfTest.lean" \
+  expect m3time-run 0 "${M3_ROW}passed \|"
+MK_PARENT=$LB M3TIME_STUB='echo m3timeguard stub fails; exit 1' EDITS="add:Risch/ZSelfTest.lean" \
+  expect m3time-run-fails 1 "${M3_ROW}FAILED \| 1 \|"
+M3_LINE='    steps.append((M3TIME_NAME, m3time if lean == "run" else lean_skip))'
+printf -- '# stub\n' >"$T/added.lean"
+lean_forgery m3time-forged-run "s/^$M3_LINE\$/    steps.append((M3TIME_NAME, m3time))/" "add:notes/ZSelfTest.md"
+printf -- '-- stub\n' >"$T/added.lean"
+lean_forgery m3time-forged-skip "s/^$M3_LINE\$/    steps.append((M3TIME_NAME, lean_skip))/" "add:Risch/ZSelfTest.lean"
+lean_forgery m3time-forged-no-row "s/^$M3_LINE\$/    pass/" "add:Risch/ZSelfTest.lean"
 
 # --- the statement checks (lead, 2026-11-20): scripts/run_selftests.py runs a statement script
 # (test_*_statements.py) only when one of its inputs changed against the first parent (the
@@ -574,6 +649,41 @@ else echo "FAIL run-negctl-verdicts ($T/run_negctl.out)"; fails=$((fails + 1)); 
 if (unset CI_LOCAL_DIR CI_LOCAL_RECORD_DIR CI_LOCAL_CPUS; scripts/ci_local/test_daily_full.sh) >"$T/daily_full.out" 2>&1
 then echo "ok   daily-full-run ($(tail -1 "$T/daily_full.out"))"
 else echo "FAIL daily-full-run ($T/daily_full.out)"; fails=$((fails + 1)); fi
+
+# run_tests.py's DEFAULT_RSS_MB is sized against this script's container defaults (lead, 2026-12-07: 8 jobs
+# within 90 GB; moved here from test_run_tests.py, whose mention of ci_local.sh put it in
+# test_docs_only.sh's CI-script closure). container_defaults FILE: FILE's MEM/CPUS defaults are 90g/16, and
+# --jobs auto at DEFAULT_RSS_MB in such a container (fake cgroup) runs exactly 8 jobs. A copy with a 64g default
+# must fail (negative control).
+container_defaults() {
+  python3 - "$1" <<'PY'
+import re, sys, tempfile
+from pathlib import Path
+sys.path.insert(0, "scripts")
+import run_tests
+sh = Path(sys.argv[1]).read_text()
+mem = re.search(r"^MEM=\$\{CI_LOCAL_MEM:-([0-9]+)g\}", sh, re.M)
+cpus = re.search(r"^CPUS=\$\{CI_LOCAL_CPUS:-([0-9]+)\}", sh, re.M)
+if not (mem and cpus and (mem[1], cpus[1]) == ("90", "16")):
+    sys.exit(f"container defaults {mem and mem[1]}g / {cpus and cpus[1]} CPUs, not 90g / 16: re-size DEFAULT_RSS_MB")
+d = Path(tempfile.mkdtemp(dir=Path.home() / "scratch"))
+(d / "cpu.max").write_text(f"{int(cpus[1]) * 100000} 100000\n")
+(d / "memory.max").write_text(f"{int(mem[1]) * 2**30}\n")
+(d / "meminfo").write_text(f"MemTotal: {128 * 2**20} kB\n")
+jobs = run_tests.auto_jobs(run_tests.DEFAULT_RSS_MB, cgroup=str(d), meminfo=str(d / "meminfo"), cpus=32)[0]
+for f in d.iterdir():
+    f.unlink()
+d.rmdir()
+if jobs != 8:
+    sys.exit(f"--jobs auto at DEFAULT_RSS_MB {run_tests.DEFAULT_RSS_MB} in a {mem[1]}g / {cpus[1]}-CPU container: {jobs} jobs, not 8")
+PY
+}
+sed 's/^MEM=${CI_LOCAL_MEM:-90g}/MEM=${CI_LOCAL_MEM:-64g}/' scripts/ci_local.sh >"$T/ci_local_64g.sh"
+if container_defaults scripts/ci_local.sh >"$T/defaults.out" 2>&1 \
+   && ! container_defaults "$T/ci_local_64g.sh" >"$T/defaults64.out" 2>&1 \
+   && grep -q "64g / 16 CPUs, not 90g" "$T/defaults64.out"
+then echo "ok   memcap-container-defaults (90g/16 gives 8 jobs at DEFAULT_RSS_MB; a 64g copy is refused)"
+else echo "FAIL memcap-container-defaults ($T/defaults.out, $T/defaults64.out)"; fails=$((fails + 1)); fi
 
 if [ "$fails" -eq 0 ]; then
   echo "test_ci_local: all cases ok"
