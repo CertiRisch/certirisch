@@ -139,17 +139,61 @@ def test_cpu_secs_fallback_without_cgroup():
         del os.environ["RISCH_CPU_CGROUP"]
 
 
-def test_negative_control_wait4_on_kill():
-    # the old figure: wait4 on the parent of a killed busy grandchild gives about 0 s although the
-    # grandchild worked for 3 s; this is what the checks above must not report
+def _busy_grandchild():
+    """GRANDCHILD started in its own session: (its Popen, the busy python's PID)."""
     import proclimit
 
     p = proclimit._RusagePopen(GRANDCHILD, start_new_session=True)
+
+    def py():
+        for q in session_pids(p.pid):
+            try:
+                with open(f"/proc/{q}/comm") as fh:
+                    if q != p.pid and fh.read().startswith("python"):
+                        return q
+            except OSError:
+                pass
+        return None
+
+    return p, wait_until(py, 30.0)
+
+
+def test_negative_control_wait4_on_kill():
+    # the old figure: wait4 on the parent of a killed busy grandchild gives about 0 s although the
+    # grandchild worked for 3 s; this is what the checks above must not report.
+    # sh is killed and seen dead (a zombie: this process has not reaped it) before python is
+    # killed, so sh cannot reap python first. Killing both in one sweep (kill_session) let a
+    # late-waking sh reap the already dead python under CPU contention, and wait4 then counted
+    # python's CPU (gate record 30d0c061: 3.0 s; reproduced 28 of 40 runs with the session
+    # sharing a core with a busy process; lead, 2026-12-08).
+    import proclimit
+
+    p, py = _busy_grandchild()
+    assert py is not None, "no busy python in the session"
     time.sleep(3)
+    os.kill(p.pid, signal.SIGKILL)
+    assert wait_until(lambda: proclimit._state(p.pid) == "Z", 30.0), proclimit._state(p.pid)
     kill_session(p.pid)
     p.wait()
     cpu = p.rusage.ru_utime + p.rusage.ru_stime
     assert cpu < 0.5, cpu
+
+
+def test_positive_control_wait4_counts_reaped_grandchild():
+    # positive control of the negative control above: when sh does reap the killed python, wait4
+    # on sh counts python's CPU, so the ~0 s above comes from the kill order, not from wait4
+    # missing CPU in general
+    import proclimit
+
+    p, py = _busy_grandchild()
+    assert py is not None, "no busy python in the session"
+    time.sleep(2)
+    os.kill(py, signal.SIGKILL)
+    assert wait_until(lambda: proclimit._state(py) is None, 30.0), proclimit._state(py)  # reaped by sh
+    kill_session(p.pid)
+    p.wait()
+    cpu = p.rusage.ru_utime + p.rusage.ru_stime
+    assert cpu >= 0.5, cpu
 
 
 def test_no_cgroup_left_behind():
