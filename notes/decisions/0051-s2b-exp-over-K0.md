@@ -6288,3 +6288,106 @@ cores outside the container. Nothing was pushed.
   negative controls. (b) alone would also do, but it is more work before the gate.
 - Alternative to (a): `--jobs 4` for this script inside step 8, which already runs 4 scripts at a
   time.
+
+## Route A: scoping pass and estimate (2026-12-08; read-only, for the lead's decision)
+
+**Goal (the lead, 2026-12-08):** a canonical reduced `FQpair` with a checked coprimality
+certificate, and `rep := Quotient.lift canon` replacing `repT`. Then C-S2 covers executed runs
+unconditionally, since `rep` is lawful by construction (`FQ.mk (canon p) = ⟦p⟧`).
+
+### What exists (checked 2026-12-08)
+
+- **`SP`** (`Risch/FF/Poly.lean`): recursive sparse polynomials, `c z | p v [(e, a)…]`, with the
+  top variable outermost.
+  - `WF`: exponents strictly decreasing, nonzero coefficients, the leading exponent positive,
+    coefficients in lower variables.
+  - Proved: the zero test is complete (P-S6, `den_eq_zero_iff`). **Not proved:** canonicity (WF and
+    equal meaning imply equal terms).
+- **`SP.gcd`** (`Poly.lean:793`): content plus primitive PRS. It is **fuel-bounded** (`fuel = 4096`)
+  and returns `1` when the fuel runs out, which is not a gcd. It is untrusted: `FQpair.simp`, `mul`
+  and `add` use it only through checked division.
+- **Mathlib (pinned; each name `#check`ed 2026-12-08):**
+  - `UniqueFactorizationMonoid (MvPolynomial (Fin 3) ℤ)` (instance found);
+  - `UniqueFactorizationMonoid.toNormalizedGCDMonoid`; `IsRelPrime`; `IsCoprime`;
+  - `Polynomial.content`, `primPart`, `IsPrimitive`;
+  - the Gauss lemma `Polynomial.IsPrimitive.dvd_iff_fraction_map_dvd_fraction_map`, and
+    `IsPrimitive.isUnit_iff_isUnit_map`;
+  - `Polynomial.isCoprime_map`, `Polynomial.resultant`;
+  - `MvPolynomial.finSuccEquiv`, `optionEquivLeft`; `Encodable`; `EuclideanDomain.gcd_eq_gcd_ab`.
+- **`repT`:** defined in 18 `Test/` files, each with its own `Quot.unquot` copy, and named in a
+  comment in `Risch/S2b/Final.lean`.
+
+### A finding the earlier estimate (1,500–2,800) did not count: the failed-check branch
+
+- `Quotient.lift canon` needs `canon` **constant on classes**: `p ≈ q → canon p = canon q`.
+- With an untrusted producer and a checked certificate, `canon p` is "the certified reduced pair if
+  the check passes, else …". The `else` branch must also return the class's canonical pair.
+  Otherwise two equivalent pairs, one whose certificate passes and one whose certificate fails,
+  map to different results, and the lift cannot be formed.
+- So one of these is needed:
+  - **(A1) The producer proved complete.** That is a proof of a gcd algorithm, with the fuel
+    replaced by well-founded recursion: the earlier "gcd proof" variant.
+  - **(A2) A fallback search** over (candidate, certificate) pairs in a fixed enumeration, returning
+    the first whose certificate passes.
+    - It is computable (`Nat.find` over a decidable check), and in practice it never runs, since the
+      fast producer answers first.
+    - Its termination needs an **existence theorem**: every class has a reduced, normalized pair
+      with a valid certificate. That is completeness of the certificate language, a mathematical
+      proof, not an algorithm proof.
+    - Both branches then return certified pairs, so by uniqueness both return the class's reduced
+      form.
+- **Recommended: A2.** The producer stays untrusted and fast, and the proofs are algebra over
+  Mathlib (Gauss lemma, UFD), not invariants of a pseudo-remainder sequence.
+
+### Components and estimate (raw new lines; A2)
+
+| # | Component | Estimate |
+|---|---|---|
+| 1 | `SP` canonicity: `WF x → WF y → den x = den y → x = y` (induction on the recursive form, with P-S6) | 300–600 |
+| 2 | Coprimality certificate and checker (computable): recursive in the variables. A Bézout identity `s·n + t·d = r` with `r` free of the eliminated variable, then the contents' coprimality one level down. Its soundness: a valid certificate implies `IsRelPrime (denK n) (denK d)` (degree argument, `finSuccEquiv`) | 600–1,200 |
+| 3 | Untrusted producer of certificates: an extended PRS with cofactors (code only, no proofs) | 200–400 |
+| 4 | Existence: every class has a reduced, sign-normalized pair with a valid certificate. Needs the Gauss lemma, Bézout over the fraction field, clearing denominators, and induction on the variables. Also **representability**: every polynomial in variables `≤ k` is `den` of some WF `SP` (a `toSP` and its proof) | 600–1,200 |
+| 5 | Uniqueness of reduced, normalized pairs in a class (UFD, units `±1`, sign by the leading integer, then item 1) | 300–500 |
+| 6 | `canon`: fast path (untrusted gcd, checked division, sign normalization, certificate) plus fallback search (`Encodable` for `SP` and certificates); class invariance from items 4–5; `rep := Quotient.lift canon`; lawfulness | 250–500 |
+| 7 | Replace `repT` in the 18 test files (one shared definition); runtime check that the runs keep their times | 100–250 |
+| 8 | Signed statements' pins, perturbations, tests with negative controls (forgeries of certificates: zero `r`, `r` still using the variable, wrong cofactors), and a mutation spec for the checker | 200–400 |
+| | **Total** | **2,550–5,050** |
+
+- This is above the earlier 1,500–2,800. The difference is items 4 (existence and
+  representability) and 6's fallback, which the earlier scoping did not count.
+- With the ~2× that the lead applies to composition-proof estimates at later stages (ARCHITECTURE
+  §G; S1's actuals), plan for up to ~5,000–10,000.
+- **A1 instead** (prove a well-founded gcd correct; no certificate, no fallback search): items 2–4
+  and 6's search become a gcd correctness proof (PRS invariants, content multiplicativity, the Gauss
+  lemma anyway), estimated 1,800–3,500. Total about 2,750–5,350: similar, with more algorithm proof.
+
+### Risks
+
+- **Runtime.** `canon` runs on every read of the representative: a gcd, two checked divisions and a
+  certificate check per value. Today `Test/S2bRunE.lean` takes 14.9 s.
+  - A first milestone should measure the certificate's cost on the run's actual values: a spike
+    with an untrusted producer and checker, no proofs, before items 1, 4 and 5 are built.
+  - The fallback search is exponential, but runs only if the fast producer's certificate fails.
+    Any such case found is a producer bug to fix, and a test.
+- **Item 4's math** is the largest uncertainty: Gauss-lemma plumbing between `MvPolynomial (Fin
+  (k+1)) ℤ` and polynomials over the lower ring, in Mathlib's API.
+- **Definitions needing sign-off:** the certificate language and checker (a new checker: CLAUDE.md
+  "Definitions need human sign-off"), `canon`, and the new `rep`. These are new definitions that
+  C-S2's instance with `rep` depends on.
+
+### Proposed order, if the lead goes ahead
+
+1. **Spike** (scratch, no proofs): the producer and checker, and `canon`'s fast path on the values
+   of `Test/S2bRunE.lean` and `Test/S2bP.lean`. Measure the runtime; count certificate failures.
+   **Stop and report.**
+2. A draft with the definitions (certificate, checker, `canon`, `rep`) and the statements of items
+   1, 2, 4, 5 and 6, for sign-off, with the pre-sign-off checklist.
+3. The build, with a checkpoint at ~2,500 and a trigger at ~5,000 lines (to be set at sign-off).
+
+### Decisions for the lead
+
+- **(R1)** Go ahead with route A as A2 (certificate and fallback search; recommended), as A1
+  (proved gcd), or defer it.
+  - Route A changes no answer, only C-S2's coverage of executed runs. The caveat stays recorded
+    until then.
+- **(R2)** If going ahead: start with the spike (step 1 above), and stop after it.
