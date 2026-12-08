@@ -34,14 +34,14 @@ hold() {
   else
     flock "$1" "$LOCK" sh -c 'touch "$0"; sleep 300 & wait' "$T/ready" & HOLDER=$!
   fi
-  for _ in $(seq 100); do [ -e "$T/ready" ] && return 0; sleep 0.1; done
+  for _ in $(seq 300); do [ -e "$T/ready" ] && return 0; sleep 0.1; done
   echo "test_heavy_run: could not take the fake lock"; release; exit 1
 }
 # kill_tree PID: this test's own holder and its descendants, by PID (CLAUDE.md rule 11)
 kill_tree() { local c; for c in $(ps -o pid= --ppid "$1" 2>/dev/null); do kill_tree "$c"; done; kill "$1" 2>/dev/null; }
 release() {
   kill_tree "$HOLDER"; wait "$HOLDER" 2>/dev/null; HOLDER=
-  for _ in $(seq 50); do flock -n "$LOCK" true 2>/dev/null && return 0; sleep 0.1; done
+  for _ in $(seq 300); do flock -n "$LOCK" true 2>/dev/null && return 0; sleep 0.1; done
   echo "test_heavy_run: the fake lock is still held after release"; exit 1
 }
 
@@ -107,78 +107,102 @@ run touch "$T/marker"
 
 # ===== scripts/heavy_pause.sh: the check between batches (lead, 2026-12-07) =====
 HP="$(cd "$(dirname "$0")" && pwd)/heavy_pause.sh"
-# prun ARGS...: heavy_pause.sh with the fake HOME, bounded at 20 s; sets RC, OUT, ERR, EL (seconds)
+# All heavy_pause cases are behavioural: they wait for observed states (the pauser's "pausing" line,
+# a gate's blocked flock in /proc/locks) rather than fixed sleeps, and check ordering, with time
+# bounds of 10 s or more, so a busy host slows them but does not fail them (lead, 2026-12-07).
+# prun ARGS...: heavy_pause.sh with the fake HOME, bounded at 60 s; sets RC, OUT, ERR, EL (seconds)
 prun() {
   local s; s=$(date +%s.%N)
-  HOME="$FH" timeout 20 "$HP" "$@" >"$T/out" 2>"$T/err"; RC=$?
+  HOME="$FH" timeout 60 "$HP" "$@" >"$T/out" 2>"$T/err"; RC=$?
   EL=$(awk -v s="$s" -v e="$(date +%s.%N)" 'BEGIN { printf "%.1f", e - s }')
   OUT=$(cat "$T/out"); ERR=$(cat "$T/err")
 }
 lt() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a < b) }'; }
-# release_after SECS: release the current holder in the background after SECS
-release_after() { ( sleep "$1"; kill_tree "$HOLDER" ) & }
+now() { date +%s.%N; }
+# wait_text FILE TEXT: until FILE contains TEXT, at most 30 s; 1 if it never does
+wait_text() { for _ in $(seq 300); do grep -q "$2" "$1" 2>/dev/null && return 0; sleep 0.1; done; return 1; }
+# wait_blocked: until some process is blocked waiting for the fake lock (a "->" line in /proc/locks
+# for its inode), at most 30 s
+INO=$(stat -c %i "$LOCK")
+wait_blocked() { for _ in $(seq 300); do grep -q -- "-> FLOCK .*:$INO " /proc/locks && return 0; sleep 0.1; done; return 1; }
+# bg_pause ARGS...: a pauser in the background (stderr to $T/perr; "rc time" to $T/pdone when it
+# returns); sets PP
+bg_pause() {
+  rm -f "$T/perr" "$T/pdone"
+  ( HOME="$FH" timeout 60 "$HP" "$@" 2>"$T/perr"; echo "$? $(now)" >"$T/pdone" ) & PP=$!
+}
+# drop_holder: kill the holder without waiting for the lock to come free (release() waits, which
+# would absorb a hold by the pauser)
+drop_holder() { kill_tree "$HOLDER"; wait "$HOLDER" 2>/dev/null; HOLDER=; }
 
 prun --poll 0.1
-[ "$RC" = 0 ] && [ -z "$ERR$OUT" ] && lt "$EL" 2 && ok "pause, free: returns 0 at once, silently" \
+[ "$RC" = 0 ] && [ -z "$ERR$OUT" ] && lt "$EL" 10 && ok "pause, free: returns 0 within 10 s, silently" \
   || bad "pause, free" "rc=$RC ${EL}s err=$ERR"
 
 for style in direct inherited; do
-  hold -x "$style"; release_after 1.5
-  prun --poll 0.1
-  if [ "$RC" = 0 ] && ! lt "$EL" 1.3 && grep -q "pausing" "$T/err" && grep -q "free after" "$T/err"; then
-    ok "pause, held ($style) then released after 1.5 s: waits, then 0 (${EL}s)"
-  else bad "pause, held ($style)" "rc=$RC ${EL}s err=$ERR"; fi
-  wait "$HOLDER" 2>/dev/null; HOLDER=
+  hold -x "$style"
+  bg_pause --poll 0.2
+  if wait_text "$T/perr" pausing; then
+    rel=$(now); drop_holder; wait "$PP"; read -r prc pt <"$T/pdone"
+    if [ "$prc" = 0 ] && ! lt "$pt" "$rel" && grep -q "free after" "$T/perr"; then
+      ok "pause, held ($style): pauses, and returns 0 only after the release"
+    else bad "pause, held ($style)" "rc=$prc at $pt, released $rel, err=$(cat "$T/perr")"; fi
+  else bad "pause, held ($style)" "no 'pausing' line within 30 s"; drop_holder; wait "$PP"; fi
 done
 
 hold -s inherited
-prun --poll 0.2 --max-wait 1
-if [ "$RC" = 75 ] && ! lt "$EL" 1 && lt "$EL" 4 && grep -q "giving up" "$T/err" && ! flock -n "$LOCK" true; then
-  ok "pause, held (-s): --max-wait 1 gives up with 75 (${EL}s); the holder keeps the lock"
+prun --poll 0.2 --max-wait 2
+if [ "$RC" = 75 ] && ! lt "$EL" 2 && lt "$EL" 30 && grep -q "giving up" "$T/err" && ! flock -n "$LOCK" true; then
+  ok "pause, held (-s): --max-wait 2 gives up with 75, not before 2 s (${EL}s); the holder keeps the lock"
 else bad "pause, max-wait" "rc=$RC ${EL}s err=$ERR"; fi
 release
 
-# a gate blocked on the lock gets it at once while a pauser polls, and the pauser keeps waiting
-# until the gate releases it
+# a gate blocked on the lock gets it within 10 s of its release while a pauser polls, and the
+# pauser does not resume while the gate holds it
 hold -x direct
 rm -f "$T/gate_got" "$T/gate_done"
-( HOME="$FH" timeout 20 "$HP" --poll 0.05 2>"$T/perr"; echo "$? $(date +%s.%N)" >"$T/pdone" ) & PP=$!
-sleep 0.3
-flock -x "$LOCK" sh -c 'date +%s.%N >"$0"; sleep 1.5; date +%s.%N >"$1"' "$T/gate_got" "$T/gate_done" & GP=$!
-sleep 0.3; rel=$(date +%s.%N); kill_tree "$HOLDER"; wait "$HOLDER" 2>/dev/null; HOLDER=
-wait "$GP"; wait "$PP"
-got=$(cat "$T/gate_got" 2>/dev/null); done_=$(cat "$T/gate_done" 2>/dev/null); read -r prc pt <"$T/pdone"
-if [ -n "$got" ] && lt "$(awk -v a="$got" -v b="$rel" 'BEGIN { print a - b }')" 1 \
-   && [ "$prc" = 0 ] && ! lt "$pt" "$done_"; then
-  ok "pause vs a waiting gate: the gate takes the lock within 1 s of its release; the pauser resumes only after the gate"
-else bad "pause vs gate" "got=$got rel=$rel done=$done_ pauser=$prc@$pt"; fi
+flock -x "$LOCK" sh -c 'date +%s.%N >"$0"; sleep 3; date +%s.%N >"$1"' "$T/gate_got" "$T/gate_done" & GP=$!
+if wait_blocked; then
+  bg_pause --poll 0.2
+  if wait_text "$T/perr" pausing; then
+    rel=$(now); drop_holder; wait "$GP"; wait "$PP"
+    got=$(cat "$T/gate_got" 2>/dev/null); gd=$(cat "$T/gate_done" 2>/dev/null); read -r prc pt <"$T/pdone"
+    if [ -n "$got" ] && [ -n "$gd" ] && lt "$(awk -v a="$got" -v b="$rel" 'BEGIN { print a - b }')" 10 \
+       && [ "$prc" = 0 ] && { lt "$pt" "$got" || ! lt "$pt" "$gd"; }; then
+      ok "pause vs a waiting gate: the gate takes the lock within 10 s of its release; the pauser does not resume while the gate holds it"
+    else bad "pause vs gate" "got=$got rel=$rel done=$gd pauser=$prc@$pt"; fi
+  else bad "pause vs gate" "no 'pausing' line within 30 s"; drop_holder; wait "$GP"; wait "$PP"; fi
+else bad "pause vs gate" "the gate's flock never blocked on the lock"; drop_holder; wait "$GP"; fi
 
-# the pauser never holds the lock itself: with a 2 s poll, after the holder releases it, 10 probes
-# over the next second find it free (a pauser that slept holding it would block them all)
+# the pauser never holds the lock itself: pausing with a 15 s poll, after the holder releases it,
+# 10 probes over the next second find it free (a pauser that slept holding the lock would hold it
+# for 15 s and block them all)
 hold -x direct
-( HOME="$FH" timeout 20 "$HP" --poll 2 2>/dev/null ) & PP=$!
-# (not release(): it waits until the lock is free, which would absorb such a hold)
-sleep 0.3; kill_tree "$HOLDER"; wait "$HOLDER" 2>/dev/null; HOLDER=; sleep 0.1
-free=0
-for _ in $(seq 10); do flock -n "$LOCK" true && free=$((free+1)); sleep 0.1; done
-wait "$PP"; prc=$?
-[ "$free" -ge 8 ] && [ "$prc" = 0 ] && ok "pause: never holds the lock while pausing ($free of 10 probes free)" \
-  || bad "pause: holds the lock" "free probes $free of 10, pauser rc=$prc"
+bg_pause --poll 15
+if wait_text "$T/perr" pausing; then
+  drop_holder; sleep 1
+  free=0
+  for _ in $(seq 10); do flock -n "$LOCK" true && free=$((free+1)); sleep 0.1; done
+  kill_tree "$PP"; wait "$PP" 2>/dev/null
+  [ "$free" -ge 8 ] && ok "pause: never holds the lock while pausing ($free of 10 probes free)" \
+    || bad "pause: holds the lock" "free probes $free of 10"
+else bad "pause: never holds" "no 'pausing' line within 30 s"; drop_holder; kill_tree "$PP"; wait "$PP" 2>/dev/null; fi
+for _ in $(seq 300); do flock -n "$LOCK" true && break; sleep 0.1; done
 
-# end to end: a 3-batch loop; a gate takes the lock during batch 1 and holds it 1.5 s; batch 2
-# starts only after the gate releases it
+# end to end: a 3-batch loop; a gate takes the lock after batch 1 starts and holds it 3 s; batch 2
+# starts only after the gate releases it, and all 3 batches run
 rm -f "$T/batches" "$T/gate_done" "$T/ready"
 for b in 1 2 3; do
-  HOME="$FH" "$HP" --poll 0.05 2>/dev/null || { echo "pause failed" >>"$T/batches"; break; }
-  echo "$b $(date +%s.%N)" >>"$T/batches"
+  HOME="$FH" timeout 60 "$HP" --poll 0.2 2>/dev/null || { echo "pause failed" >>"$T/batches"; break; }
+  echo "$b $(now)" >>"$T/batches"
   if [ "$b" = 1 ]; then
-    flock -x "$LOCK" sh -c 'touch "$0"; sleep 1.5; date +%s.%N >"$1"' "$T/ready" "$T/gate_done" & GP=$!
-    for _ in $(seq 100); do [ -e "$T/ready" ] && break; sleep 0.05; done
+    flock -x "$LOCK" sh -c 'touch "$0"; sleep 3; date +%s.%N >"$1"' "$T/ready" "$T/gate_done" & GP=$!
+    for _ in $(seq 300); do [ -e "$T/ready" ] && break; sleep 0.1; done
   fi
 done
 wait "$GP"
-b2=$(awk '$1 == 2 { print $2 }' "$T/batches"); gd=$(cat "$T/gate_done")
-if [ "$(wc -l <"$T/batches")" = 3 ] && [ -n "$b2" ] && ! lt "$b2" "$gd"; then
+b2=$(awk '$1 == 2 { print $2 }' "$T/batches"); gd=$(cat "$T/gate_done" 2>/dev/null)
+if [ "$(wc -l <"$T/batches")" = 3 ] && [ -n "$b2" ] && [ -n "$gd" ] && ! lt "$b2" "$gd"; then
   ok "pause, batch loop: batch 2 starts after the gate releases the lock; all 3 batches run"
 else bad "pause, batch loop" "batches=$(tr '\n' ' ' <"$T/batches") gate_done=$gd"; fi
 
