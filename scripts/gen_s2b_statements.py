@@ -51,6 +51,8 @@ SKP2 = W + "/notes/decisions/0051-draft/v3.4/SignedP2.lean"  # stage S2b-P2 (the
 skp2 = open(SKP2).read()
 SKP3 = W + "/notes/decisions/0051-draft/v3.4/SignedP3.lean"  # stage S2b-P3 (the lead, 2026-12-07)
 skp3 = open(SKP3).read()
+SKS = W + "/notes/decisions/0051-draft/v3.4/SignedS.lean"  # stage S2b-S (2026-12-08)
+sks = open(SKS).read()
 for f, path in [("B1K", "Risch/S2b/B1K.lean"), ("K1Spec", "Risch/S2b/K1/Spec.lean"),
                 ("K1Drv", "Risch/S2b/K1/Drv.lean"), ("QLogBasic", "Risch/QLog/Basic.lean"),
                 ("K1Total", "Risch/S2b/K1/Total.lean"), ("DynK", "Risch/S2b/DynK.lean"),
@@ -164,6 +166,7 @@ out = ['''import Risch.S2b.Conservative
 import Risch.S2b.PtDyn
 import Risch.S2b.FreeRun
 import Risch.S2b.CompleteOn
+import Risch.S2b.Final
 import Risch.S2b.HypReal
 import Risch.S2b.IntegrateESound
 import Risch.S2b.Conservative
@@ -526,7 +529,7 @@ for name, ns, vars in C2_THMS:
 # signed text (SignedP1.lean). C-S9c itself is pinned by Test/Adr55Statements.lean.
 P1_DEFS = [("IntegrateE", "def", n, n + "_C", VIE, "Risch.S2b." + n)
            for n in ["expArgHasLog", "expArgHasXFreeExp", "xFreeExpArgHasExp", "S2bInR"]] + [
-          ("PtDyn", "noncomputable def", "ptDyn", "ptDyn_C", VIE + "\nopen Risch.TB.FQOps", "Risch.S2b.ptDyn")]
+          ("PtDyn", "def", "ptDyn", "ptDyn_C", VIE + "\nopen Risch.TB.FQOps", "Risch.S2b.ptDyn")]
 out.append("\n/-! Stage S2b-P1: `expArgHasLog`, `expArgHasXFreeExp`, C-D14 `S2bInR` (narrowed), C-D17d "
            "`ptDyn`, pinned from the repository. -/\n")
 for f, kw, name, cname, vars, o in P1_DEFS:
@@ -580,6 +583,30 @@ for name in ["integrateE_completeOn"]:
     out.append(f"\nsection {sec}\n{vline(VP3)}{s_} :=\n  {pf}\n"
                f"#same_type S2bStatements.{name} _root_.Risch.S2b.{name}\n"
                f"#same_binders S2bStatements.{name} Risch.S2b.{name}\nend {sec}\n")
+# stage S2b-S (2026-12-08): the draft's last proved statements moved to Risch/S2b/Final.lean, pinned in
+# their signed text (SignedS.lean)
+out.append("\n/-! Stage S2b-S: C-S6 `expLog_eq_one`, `exists_lawfulRep`, `isK₀LogForm_logDeriv`, "
+           "`isK₀LogForm_deriv` (signed text). -/\n")
+VS = (VIE + "\nopen Risch.QLog")
+for name, vars_ in [("expLog_eq_one", VS), ("exists_lawfulRep", VS),
+                    ("isK₀LogForm_logDeriv", VS + "\nvariable {K₀ : Type} [Field K₀] {k' : Type} [Field k'] [Differential k']"),
+                    ("isK₀LogForm_deriv", VS + "\nvariable {K₀ : Type} [Field K₀] {k' : Type} [Field k'] [Differential k']")]:
+    s_ = stmt(sks, name)
+    sec = f"T_{name}"
+    pf = f"by\n  first | (apply _root_.Risch.S2b.{name} <;> assumption) | exact _root_.Risch.S2b.{name}"
+    out.append(f"\nsection {sec}\n{vline(vars_)}{s_} :=\n  {pf}\n"
+               f"#same_type S2bStatements.{name} _root_.Risch.S2b.{name}\n"
+               f"#same_binders S2bStatements.{name} Risch.S2b.{name}\nend {sec}\n")
+# stage S2b-S (the lead, 2026-12-08; pre-approved on condition): `ptDyn` and `runE` are computable
+# (their `noncomputable` markers removed). The pin: definitions that use them, which compile only while
+# both are computable (Lean rejects a computable `def` that uses a noncomputable one).
+out.append("\n/-! Stage S2b-S: `ptDyn` and `runE` are computable (markers removed, 2026-12-08). -/\n")
+out.append(f"\nsection Exec\n{vline(VP3)}/-- `ptDyn` is computable. -/\n"
+           "def ptDyn_exec : PtProp := Risch.S2b.ptDyn\n"
+           "/-- `runE` is computable. -/\n"
+           "def runE_exec (B : TowerBuilderFQ k) (rep : FQRep) (kummer : Bool) :\n"
+           "    (e₀ : ExprK (FQ k)) → ResultE rep e₀ :=\n"
+           "  Risch.S2b.runE B rep kummer\nend Exec\n")
 out.append("\nend S2bStatements\n")
 OUT = sys.argv[1] if len(sys.argv) > 1 else W + "/Test/S2bStatements.lean"
 open(OUT, "w").write("".join(out))
