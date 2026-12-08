@@ -1,9 +1,10 @@
-import Risch.FF.CanonUnique
+import Risch.FF.CanonExists
 
 /-!
 # ADR 0051 route A (A2): a computable lawful representative of `FQ k`
 
-**DRAFT for sign-off of the text (A2-D1–D8, A2-S1–S7); statements marked `sorry` are unproved.**
+A2-D1–D8 signed off (the lead, 2026-12-08); A2-S1–S7 proved (S1, S4: `CanonUnique.lean`; S2:
+`CanonCheck.lean`; S3: `CanonExists.lean`, `CanonBezout.lean`; S3a: `CanonDefs.lean`).
 
 `canon x` is the reduced pair of `x`'s class: numerator and denominator coprime (certified), the
 denominator's leading integer coefficient positive. It is the same for every pair of the class
@@ -45,10 +46,12 @@ theorem CopCert.check_sound {k : ℕ} (cert : CopCert) (L : List SP)
     (g : MvPolynomial (Fin (k + 1)) ℤ) (hg : ∀ l ∈ L, g ∣ denK k l) : IsUnit g :=
   CanonProof.check_sound' cert L hc hL g hg
 
-/-- **A2-S3 (unproved). Existence:** every pair has an accepted candidate. -/
+/-- **A2-S3. Existence:** every pair has an accepted candidate. -/
 theorem exists_okCanon {k : ℕ} (x : FQpair k) :
     ∃ i, okCanon x (cand i).1 (cand i).2.1 (cand i).2.2 = true := by
-  sorry
+  obtain ⟨n, d, cert, h⟩ := CanonProof.exists_ok x
+  obtain ⟨i, hi⟩ := cand_surjective (n, d, cert)
+  exact ⟨i, by rw [hi]; exact h⟩
 
 /-- **A2-S4. Uniqueness:** two accepted pairs for the same `x` are equal. -/
 theorem okCanon_unique {k : ℕ} {x : FQpair k} {n d n' d' : SP} {cert cert' : CopCert}

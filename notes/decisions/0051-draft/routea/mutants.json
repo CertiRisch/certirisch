@@ -3,6 +3,8 @@
     "../../../../Risch/FF/CanonDefs.lean",
     "../../../../Risch/FF/CanonCheck.lean",
     "../../../../Risch/FF/CanonUnique.lean",
+    "../../../../Risch/FF/CanonBezout.lean",
+    "../../../../Risch/FF/CanonExists.lean",
     "../../../../Risch/FF/Canon.lean"
   ],
   "tests": [
@@ -156,6 +158,23 @@
       "name": "M23 okCanon: no certificate",
       "old": "isZero && CopCert.check (k + 1) cert [n, d]",
       "new": "isZero"
+    }
+  ],
+  "prop_mutants": [
+    {
+      "name": "PM8 lvl: no bdB on cofactors",
+      "old": "s.all (fun y => wfB y && bdB b y)",
+      "new": "s.all (fun y => wfB y)"
+    },
+    {
+      "name": "PM16 okCanon: no bdB n",
+      "old": "  wfB n && bdB (k + 1) n && wfB d",
+      "new": "  wfB n && wfB d"
+    },
+    {
+      "name": "PM18 okCanon: no bdB d",
+      "old": "&& wfB d && bdB (k + 1) d &&",
+      "new": "&& wfB d &&"
     }
   ]
 }

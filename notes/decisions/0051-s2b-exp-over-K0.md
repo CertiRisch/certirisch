@@ -7005,3 +7005,33 @@ summary: 18 caught, 1 equivalent, 3 required by a statement, 0 unexplained survi
 exit 0
 ```
 
+### A2 proofs (2026-12-08): S1–S8 proved, no `sorry`
+
+Order as signed (S2, S1, S4, then S3). The work stayed under the ~2,500-line checkpoint: 1,680 lines
+in `Risch/FF/Canon*.lean`, `Risch/S2b/CanonRun.lean` and the two test files.
+
+| statement | Lean | file | proof |
+|---|---|---|---|
+| A2-S1 | `SP.eq_of_denK_eq` | `CanonUnique.lean` | in `den`'s ring `ℤ[x_ℕ]`, mutual induction on `SP` and term lists. Under `ψ w : ℤ[x_ℕ] ≃ (ℤ[x_{≠w}])[X]`, a well-formed `p w us` has a nonzero coefficient at its leading exponent `> 0`, and anything free of `x_w` has none there. Lists are compared head by head |
+| A2-S2 | `CopCert.check_sound` | `CanonCheck.lean` | in `ℤ[x_ℕ]` (`check_sound_den`): a divisor of the nonzero, `x_v`-free combination is a constant under `ψ v`, so it divides every coefficient. Then to `ℤ[c₀…c_k]` through `denK`'s map, a retraction of `rename Fin.val` |
+| A2-S3 | `exists_okCanon` | `CanonExists.lean`, `CanonBezout.lean` | the reduced fraction (`UniqueFactorizationMonoid.exists_reduced_factors'`), represented (`exists_rep`), its sign fixed by `lint`; the certificate's completeness (`complete`), by induction on the variable bound. Each step uses `bezout_const` (over a UFD, coprime polynomials combine to a nonzero constant: Bézout over the fraction field, or Gauss's lemma gives a primitive common divisor) through `Φ w`, the last variable isolated |
+| A2-S3a | `Enum.cand_surjective` | `CanonDefs.lean` | encoders with `decF f (encSP x) = x` above the code |
+| A2-S4 | `okCanon_unique` | `CanonUnique.lean` | `N·D' = N'·D` with both pairs coprime gives `D' = ±D`; `lint` excludes `−D`; then S1 |
+| A2-S5–S7 | `okCanon_congr`, `canonWith_eq`, `canon_respects`, `canon_equiv`, `repCanon_lawful` | `Canon.lean` | from S1–S4 (as in the draft) |
+| A2-S8 | `integrateE_completeOn_repCanon` | `Risch/S2b/CanonRun.lean` | C-S2 with S7 |
+
+- **Axioms** (`#print axioms`): `propext`, `Classical.choice` and `Quot.sound` only, for
+  `integrateE_completeOn_repCanon`, `repCanon_lawful`, `exists_okCanon`, `okCanon_unique`,
+  `canonWith_eq`, `CopCert.check_sound` and `findFirst_eq_impl`.
+- **Mutation table, all proofs in** (`mut7-all-proved.out`):
+  - executable mode: 18 caught, 1 equivalent, 3 required, exit 0;
+  - proofs-on mode: each of the three required conjuncts is removed (PM8, PM16, PM18), and
+    each removal breaks the named proof (3 caught). This discharges rule 7's debt on M8, M16
+    and M18.
+- **File layout:**
+  - D1–D6 moved unchanged to `CanonDefs.lean`;
+  - `cls_iff` moved to `CanonUnique.lean`;
+  - the encoders are in `CanonDefs.lean`.
+
+**Next (the design's step 4):** test plan (a)–(c) and benchmark (b). Test (c)'s fallback cases are
+already in `Test/FFCanonRun.lean`.
