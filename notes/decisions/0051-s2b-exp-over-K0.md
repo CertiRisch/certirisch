@@ -5756,3 +5756,21 @@ limit in recent CI records. Now `Test/S2bE1.lean` (the exp stage over `ℚ(c)`: 
 residue exit, 6 guards) and `Test/S2bE2.lean` (the producer controls, the B-D10 finders and weak
 normalizer, the comparison over `ℚ`, 25 guards); all 31 guards kept verbatim. Run concurrently: 82 s
 and 60 s, rc 0. Negative controls (one flipped expectation in each file) fail.
+
+### S2b-P3: C-S2's assembly (2026-12-07)
+
+**Scoping:** every piece C-S2 needs is proved; C-D5, C-D7, C-D8, C-D13, C-D15″ and C-D3′ move from the
+draft. The draft's C-D3′ passed `RunParamsE.dyn (FQ m)`, stale since S2b-E1b (`dyn` takes a root
+finder).
+
+**The lead's sign-off (2026-12-07), verbatim:**
+
+> Signed off: C-D3′ runE amended to pass
+> RunParamsE.dyn (rootFinderFQ (k := m) rep) (relDyn, zrDyn and C-S2's
+> statement unchanged). Build S2b-P3 on it: move C-D5, C-D7, C-D8, C-D13
+> relDyn, C-D15″ zrDyn and the amended C-D3′, then assemble C-S2
+> integrateE_completeOn (sound via C-S7; total via the builder's
+> complete/checked, buildFQ_noW, buildFQ_ledgerFree with freeE_complete,
+> rischK₀E_total with dyn_total_FQ and dynOrc_sound; refused_meaning via
+> the interface's field and totality); checkpoint ~400, trigger 700. Then
+> the statement-check additions and S2b-P3's gate package.
