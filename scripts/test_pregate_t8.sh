@@ -88,7 +88,9 @@ probe_made=
 [ -d "$PD" ] || probe_made=dir
 mkdir -p "$PD"
 trap 'rm -f "$PD/T8Probe.olean" "$PD/T8Probe.ilean"; [ "$probe_made" = dir ] && rmdir "$PD" 2>/dev/null' EXIT
-if ! lake env lean -R "$T/src" -o "$PD/T8Probe.olean" -i "$PD/T8Probe.ilean" "$T/src/Risch/AlgC/M4/T8Probe.lean"; then
+# under Lean's memory cap, as pregate_t8.sh's own compile (proclimit; test_lean_caps.py checks every lake call)
+if ! python3 scripts/proclimit.py --secs 900 --rss-mb 16384 -- \
+    lake env lean -R "$T/src" -o "$PD/T8Probe.olean" -i "$PD/T8Probe.ilean" "$T/src/Risch/AlgC/M4/T8Probe.lean"; then
   echo "FAIL setup: the probe module did not compile"; exit 1
 fi
 awk '/^import /{last=NR} {l[NR]=$0} END{for(i=1;i<=NR;i++){print l[i]; if(i==last) print "import Risch.AlgC.M4.T8Probe"}}' \
