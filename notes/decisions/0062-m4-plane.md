@@ -949,3 +949,268 @@ substance … No issue requires a change of route." Decisions by the lead (2026-
 | N5: "Weierstrass" in characteristic `p` | minor | §2.12: defined as `ℓ(gĀ) ≥ 2`; the Hermitian curve example; "non-Weierstrass over `k`" is in characteristic 0; the checked condition is `det M_g ≢ 0 (mod p)` |
 | N6: specialization respects linear equivalence | minor | §2.12 (d) |
 | the direct test of Lemma 6′ | suggested | Run as a light job and recorded in §2.9: 158 of 158 rows, a branch point of `x` inside a tube on 6 curves, three negative controls caught (lead) |
+
+### 2.15 Appendix A: Lemma 6′ in Lean (statements for sign-off; proofs `sorry`)
+
+The lead (2026-12-08, with §2's sign-off): start the Lean work with the statements of §2.11's list, Lemma 6′ first,
+**point by point** (the numerical test checked per tube only), as a draft with `sorry`, with the statement check and
+the T8 binder scan; stop for sign-off of the statement text before proofs.
+
+The block below is the draft, verbatim (`~/scratch/adr62/lean/src/Risch/AlgC/M4D/L6Draft.lean`, module
+`Risch.AlgC.M4D.L6Draft`, compiled against the pinned Mathlib with no error; its only warnings are the eight
+`sorry`s). Every Mathlib name in it was `#check`ed on the pinned version (rule 1). The checks are in §2.16.
+
+```lean
+import Mathlib.NumberTheory.Padics.Complex
+import Mathlib.NumberTheory.Padics.RingHoms
+import Mathlib.RingTheory.Polynomial.Resultant.Basic
+import Mathlib.RingTheory.PowerSeries.Order
+
+/-!
+# ADR 0062, P0: the statements of Lemma 6′ (draft for sign-off; proofs `sorry`)
+
+Lemma 6′ (§2.2, the tube norm at a moving centre). Setting: `F ∈ ℤ_p[x][y]` monic in `y`, smooth over `ℂ_p`;
+`R_j ∈ ℤ_p⟦t⟧[y]` the Hensel factors of `F(x_A + t, y)` (Lemma 5's conclusion, taken as hypotheses here);
+`N_j(a) = Res_y(R_j, a(x_A + t, y))`. For `t₀ ∈ ℂ_p` with `‖t₀‖ < 1`, the points of the curve over
+`x = x_A + t₀` in tube `j` are `(x_A + t₀, η)` for the roots `η` of `R_j(t₀, ·)`.
+
+**Point by point** (the lead, 2026-12-08): the order of a function at a point `P` is read through a local
+parametrization of the curve at `P` (`ParAt`: it starts at `P`, lies on the curve, has nonzero velocity), and the
+statements are per point:
+* S3: the re-centred `R_j` splits into one local factor per point, and each factor's norm has `u`-order `ord_P(a)`;
+* S4: the multiplicity of `η` as a root of `R_j(t₀, ·)` is `e_P`, the order of `X(v) − x₀`;
+* S5: `ord_{t₀} N_j(a) = Σ_P ord_P(a)` over the points of tube `j` over `t₀`;
+* S7, S8: a parametrization exists at every point, and `ord_P` does not depend on which one is used.
+
+Definitions M4-D1 to M4-D9; statements M4-L6′-S1 to S8. No definition uses `Classical.choice` beyond Mathlib's.
+-/
+
+open Polynomial
+
+namespace Risch.AlgC.M4D
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- **M4-D1.** `ℤ_p → ℂ_p`. -/
+noncomputable abbrev jz : ℤ_[p] →+* ℂ_[p] := (algebraMap ℚ_[p] ℂ_[p]).comp PadicInt.Coe.ringHom
+
+/-- **M4-D2.** A bivariate polynomial `a(x, y) = Σ_k a_k(x)·yᵏ` over `ℤ_p`: the outer variable is `y`. -/
+abbrev Biv (p : ℕ) [Fact p.Prime] := Polynomial (Polynomial ℤ_[p])
+
+/-- **M4-D3.** `a(x_A + t, y)`, with coefficients in `ℤ_p⟦t⟧`. -/
+noncomputable def shiftT (xA : ℤ_[p]) (a : Biv p) : (PowerSeries ℤ_[p])[X] :=
+  a.map (coeToPowerSeries.ringHom.comp (compRingHom (X + C xA)))
+
+/-- **M4-D3′.** `a(x₀ + u, y)` over `ℂ_p`, with coefficients in `ℂ_p⟦u⟧`. -/
+noncomputable def shiftC (x₀ : ℂ_[p]) (a : Biv p) : (PowerSeries ℂ_[p])[X] :=
+  a.map (coeToPowerSeries.ringHom.comp ((compRingHom (X + C x₀)).comp (mapRingHom jz)))
+
+/-- **M4-D4.** The tube norm `N_R(a) = Res_y(R, a(x_A + t, y))` (Mathlib's `resultant`, default degrees). -/
+noncomputable def tubeNorm (R : (PowerSeries ℤ_[p])[X]) (xA : ℤ_[p]) (a : Biv p) : PowerSeries ℤ_[p] :=
+  resultant R (shiftT xA a)
+
+/-- **M4-D5.** Re-centring at `t₀`: the coefficient of `uᵏ` in `f(t₀ + u)` is `Σₙ aₙ·C(n, k)·t₀ⁿ⁻ᵏ`. -/
+noncomputable def recentre (t₀ : ℂ_[p]) (f : PowerSeries ℤ_[p]) : PowerSeries ℂ_[p] :=
+  PowerSeries.mk fun k => ∑' n, jz (PowerSeries.coeff n f) * (n.choose k : ℂ_[p]) * t₀ ^ (n - k)
+
+/-- **M4-D6.** The order of `f` at `t₀`: the `u`-adic order of `f(t₀ + u)`. -/
+noncomputable def orderAt (t₀ : ℂ_[p]) (f : PowerSeries ℤ_[p]) : ℕ∞ := (recentre t₀ f).order
+
+/-- **M4-D7.** A polynomial over `ℤ_p⟦t⟧`, re-centred at `t₀` coefficientwise, and its value at `t = t₀`. -/
+noncomputable def recentreP (t₀ : ℂ_[p]) (R : (PowerSeries ℤ_[p])[X]) : (PowerSeries ℂ_[p])[X] :=
+  ∑ i ∈ R.support, monomial i (recentre t₀ (R.coeff i))
+
+/-- **M4-D7′.** `R(t₀, ·) ∈ ℂ_p[y]`. -/
+noncomputable def evalP (t₀ : ℂ_[p]) (R : (PowerSeries ℤ_[p])[X]) : ℂ_[p][X] :=
+  ∑ i ∈ R.support, monomial i (PowerSeries.constantCoeff (recentre t₀ (R.coeff i)))
+
+/-- **M4-D8.** `a(X(v), Y(v))` for power series `X, Y` over `ℂ_p`; and `a(x₀, η)`. -/
+noncomputable def evalSer (a : Biv p) (Xs Ys : PowerSeries ℂ_[p]) : PowerSeries ℂ_[p] :=
+  (a.map (eval₂RingHom (PowerSeries.C.comp jz) Xs)).eval Ys
+
+/-- **M4-D8′.** -/
+noncomputable def evalPt (a : Biv p) (x₀ η : ℂ_[p]) : ℂ_[p] :=
+  (a.map (eval₂RingHom jz x₀)).eval η
+
+/-- **M4-D9.** A local parametrization of the curve `F = 0` at `(x₀, η)`: it starts there, lies on the curve,
+and has nonzero velocity. At a smooth point it is a local parameter's inverse, so `ord_P(a)` is the `v`-order of
+`a(X(v), Y(v))` (S8: independent of the choice). -/
+def ParAt (F : Biv p) (x₀ η : ℂ_[p]) (Xs Ys : PowerSeries ℂ_[p]) : Prop :=
+  PowerSeries.constantCoeff Xs = x₀ ∧ PowerSeries.constantCoeff Ys = η ∧ evalSer F Xs Ys = 0 ∧
+    (PowerSeries.coeff 1 Xs ≠ 0 ∨ PowerSeries.coeff 1 Ys ≠ 0)
+
+/-- **M4-D10′.** `∂a/∂x`, coefficientwise in `y`. -/
+noncomputable def derivX (a : Biv p) : Biv p := ∑ i ∈ a.support, monomial i (derivative (a.coeff i))
+
+/-- **M4-D10.** The affine curve `F = 0` is smooth over `ℂ_p` (from H4, §2.1). `derivX F` is `∂F/∂x`,
+`derivative F` is `∂F/∂y`. -/
+def SmoothCp (F : Biv p) : Prop :=
+  ∀ x₀ η : ℂ_[p], evalPt F x₀ η = 0 →
+    evalPt (derivX F) x₀ η ≠ 0 ∨ evalPt (derivative F) x₀ η ≠ 0
+
+/-- **M4-D11.** Reduction of `R ∈ ℤ_p⟦t⟧[y]` mod `(p, t)`, into `𝔽_p[y]`. -/
+noncomputable def redPT (R : (PowerSeries ℤ_[p])[X]) : (ZMod p)[X] :=
+  R.map (PadicInt.toZMod.comp PowerSeries.constantCoeff)
+
+/-- **M4-L6′-S1.** On the open unit disc, re-centring is a ring homomorphism. -/
+theorem recentre_ringHom (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) :
+    ∃ φ : PowerSeries ℤ_[p] →+* PowerSeries ℂ_[p], ⇑φ = recentre t₀ := by
+  sorry
+
+/-- **M4-L6′-S2.** The re-centred Hensel factors stay pairwise coprime (item 2 of the proof). -/
+theorem recentreP_coprime {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X])
+    (hmon : ∀ i, (R i).Monic) (hcop : Pairwise fun i j => IsCoprime (redPT (R i)) (redPT (R j)))
+    (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) {i j : ι} (hij : i ≠ j) :
+    IsCoprime (recentreP t₀ (R i)) (recentreP t₀ (R j)) := by
+  sorry
+
+open Classical in
+/-- **M4-L6′-S3 (point by point).** Over `t₀`, the re-centred tube factor `R_j(t₀ + u, y)` splits into one local
+factor `S_η` per point `(x_A + t₀, η)` of the tube: `S_η` is monic of degree the multiplicity of `η`, reduces to
+`(y − η)^mult` at `u = 0`, and its norm of `a(x_A + t₀ + u, y)` has `u`-order `ord_P(a)`. -/
+theorem lemma6'_local (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (xA : ℤ_[p])
+    {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X]) (hmon : ∀ i, (R i).Monic)
+    (hprod : shiftT xA F = ∏ i, R i) (hcop : Pairwise fun i j => IsCoprime (redPT (R i)) (redPT (R j)))
+    (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (j : ι) (Xs Ys : ℂ_[p] → PowerSeries ℂ_[p])
+    (hpar : ∀ η ∈ (evalP t₀ (R j)).roots, ParAt F (jz xA + t₀) η (Xs η) (Ys η)) (a : Biv p) :
+    ∃ S : ℂ_[p] → (PowerSeries ℂ_[p])[X],
+      recentreP t₀ (R j) = ∏ η ∈ (evalP t₀ (R j)).roots.toFinset, S η ∧
+      ∀ η ∈ (evalP t₀ (R j)).roots.toFinset,
+        (S η).Monic ∧ (S η).natDegree = (evalP t₀ (R j)).rootMultiplicity η ∧
+        (S η).map PowerSeries.constantCoeff = (X - C η) ^ (evalP t₀ (R j)).rootMultiplicity η ∧
+        (resultant (S η) (shiftC (jz xA + t₀) a)).order = (evalSer a (Xs η) (Ys η)).order := by
+  sorry
+
+/-- **M4-L6′-S4 (point by point).** The multiplicity of `η` as a root of `R_j(t₀, ·)` is `e_P`, the order of
+`X(v) − (x_A + t₀)`. -/
+theorem rootMultiplicity_eq_ram (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (xA : ℤ_[p])
+    {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X]) (hmon : ∀ i, (R i).Monic)
+    (hprod : shiftT xA F = ∏ i, R i) (hcop : Pairwise fun i j => IsCoprime (redPT (R i)) (redPT (R j)))
+    (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (j : ι) (η : ℂ_[p]) (hη : η ∈ (evalP t₀ (R j)).roots)
+    (Xs Ys : PowerSeries ℂ_[p]) (hpar : ParAt F (jz xA + t₀) η Xs Ys) :
+    ((evalP t₀ (R j)).rootMultiplicity η : ℕ∞) = (Xs - PowerSeries.C (jz xA + t₀)).order := by
+  sorry
+
+open Classical in
+/-- **M4-L6′-S5 (Lemma 6′).** `ord_{t₀} N_j(a) = Σ_{P ∈ T_j, x(P) = x_A + t₀} ord_P(a)`, the sum over the distinct
+points of tube `j` over `t₀`, each read through its own parametrization. -/
+theorem lemma6' (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (xA : ℤ_[p])
+    {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X]) (hmon : ∀ i, (R i).Monic)
+    (hprod : shiftT xA F = ∏ i, R i) (hcop : Pairwise fun i j => IsCoprime (redPT (R i)) (redPT (R j)))
+    (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (j : ι) (Xs Ys : ℂ_[p] → PowerSeries ℂ_[p])
+    (hpar : ∀ η ∈ (evalP t₀ (R j)).roots, ParAt F (jz xA + t₀) η (Xs η) (Ys η)) (a : Biv p) :
+    orderAt t₀ (tubeNorm (R j) xA a) =
+      ∑ η ∈ (evalP t₀ (R j)).roots.toFinset, (evalSer a (Xs η) (Ys η)).order := by
+  sorry
+
+/-- **M4-L6′-S6 (Extension to `K`).** If `F` is irreducible over `ℂ_p` and does not divide `a`, then `N_j(a) ≠ 0`. -/
+theorem tubeNorm_ne_zero (F : Biv p) (hFm : F.Monic) (xA : ℤ_[p])
+    (hirr : Irreducible (F.map (mapRingHom jz)))
+    {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X]) (hmon : ∀ i, (R i).Monic)
+    (hprod : shiftT xA F = ∏ i, R i) (j : ι) (a : Biv p)
+    (ha : ¬ F.map (mapRingHom jz) ∣ a.map (mapRingHom jz)) :
+    tubeNorm (R j) xA a ≠ 0 := by
+  sorry
+
+/-- **M4-L6′-S7.** Every point of a smooth curve has a local parametrization. -/
+theorem exists_parAt (F : Biv p) (hF : SmoothCp F) (x₀ η : ℂ_[p]) (h : evalPt F x₀ η = 0) :
+    ∃ Xs Ys : PowerSeries ℂ_[p], ParAt F x₀ η Xs Ys := by
+  sorry
+
+/-- **M4-L6′-S8.** `ord_P(a)` does not depend on the parametrization. -/
+theorem order_evalSer_parAt (F : Biv p) (hF : SmoothCp F) (x₀ η : ℂ_[p]) (Xs Ys Xs' Ys' : PowerSeries ℂ_[p])
+    (h : ParAt F x₀ η Xs Ys) (h' : ParAt F x₀ η Xs' Ys') (a : Biv p) :
+    (evalSer a Xs Ys).order = (evalSer a Xs' Ys').order := by
+  sorry
+
+end Risch.AlgC.M4D
+```
+
+
+### 2.16 The checks of Appendix A (2026-12-08)
+
+All files are in `~/scratch/adr62/lean/`. Each was run as a light job (`scripts/heavy_run.sh --light`), and every
+compile went through `scripts/capped.sh 16384`.
+
+**The draft compiles.** `src/Risch/AlgC/M4D/L6Draft.lean` (= §2.15's block) is built as module
+`Risch.AlgC.M4D.L6Draft` by `build_draft.sh`, against the pinned Mathlib (v4.35.0) through `wt-adr60-s6b`'s
+packages. It compiles with no error; the only warnings are the eight `sorry`s. It imports only Mathlib. Every Mathlib
+name used was `#check`ed first (`Names.lean`, `Names2.lean`).
+
+**What is new, and needs sign-off as definitions** (CLAUDE.md, "Definitions need human sign-off"; none of them
+exists in the library: survey of 2026-12-08):
+- M4-D1 `jz`;
+- M4-D2 `Biv`;
+- M4-D3 `shiftT`, and M4-D3′ `shiftC`;
+- M4-D4 `tubeNorm` (Mathlib's `resultant`);
+- M4-D5 `recentre`;
+- M4-D6 `orderAt`;
+- M4-D7 `recentreP`, and M4-D7′ `evalP`;
+- M4-D8 `evalSer`, and M4-D8′ `evalPt`;
+- M4-D9 `ParAt`;
+- M4-D10 `SmoothCp`, and M4-D10′ `derivX`;
+- M4-D11 `redPT`.
+
+Design choices for the lead:
+- **Points' orders through a parametrization witness.** The library has no order at a point of a general plane curve
+  over `ℂ_p`. It has `Place.val` over `K` for a `Curve K`, and branch orders for superelliptic and hyperelliptic
+  curves only. The draft therefore reads `ord_P(a)` through `ParAt`: a parametrization `(X(v), Y(v))` that starts at
+  `P`, lies on the curve, and has nonzero velocity. No definition uses `Classical.choice`. S7 makes the witnesses'
+  hypothesis satisfiable, and S8 makes the order independent of the witness.
+- **Point by point.** S3 (one local factor per point, its norm's order `= ord_P(a)`), S4 (the root multiplicity `= e_P`)
+  and S5 (the sum over the distinct points over `t₀`).
+- **Lemma 5's conclusion** (the Hensel factors) is taken as hypotheses (`hmon`, `hprod`, `hcop`). Lemma 5's own
+  statement comes with the rest of §2.11's list.
+- **S1 states re-centring as a promised ring homomorphism** (`∃ φ, ⇑φ = recentre t₀`) rather than as three lemmas.
+- **`open Classical in`** for S3 and S5 (`Multiset.toFinset` on `ℂ_p`).
+
+**The statement check** (`gen_l6.py`, `L6Statements.lean`, `test_l6_statements.py`), on the pattern of
+`scripts/gen_adr60_statements.py`. The pin commands (`#same_type`, `#same_binders`, `pin_def`) are copied verbatim
+from `Test/Adr60Statements.lean`.
+- **What it does.** The generator extracts §2.15's block from this ADR and re-emits each declaration as
+  `Adr62Statements.<name>_A62`. It pins 15 definitions by `pin_def`, and 8 theorems by `#same_type` and
+  `#same_binders`, against the draft module. It passes.
+- **Negative control.** 14 of 14 cases ok: 12 perturbations of the ADR's block fail (by elaboration or pin errors,
+  none by a parse error), and the honest block and a whitespace-only change pass. The perturbations:
+  - S5 summing over the roots with multiplicity (the "factor `e_P`" error);
+  - S5 with a binder made implicit;
+  - S5 on the closed disc;
+  - S2 without `hcop`;
+  - S3's degree off by one;
+  - S4 reading `e_P` on `Y`;
+  - `ParAt` without the velocity condition;
+  - `recentre` with `t₀ⁿ`;
+  - `shiftT` with `x_A − t`;
+  - `tubeNorm`'s arguments swapped;
+  - `SmoothCp`'s "or" read as "and";
+  - S6 without `hirr`.
+
+**The T8 binder scan** (`BindersL6.lean`, `test_t8.py`).
+- **How it was run.** The scanner (`autoComp`, `autoRoot`, `mapHead`, `hasMapBinder`, the scan's body) is copied
+  verbatim from `Test/Adr57K03Binders.lean`. Only the scope (the draft's prefix `Risch.AlgC.M4D`) and the row list
+  are changed.
+- **Result.** One theorem has a map binder: S1 `recentre_ringHom` (`∃ φ : PowerSeries ℤ_[p] →+* PowerSeries ℂ_[p]`).
+  Its proposed class is **A∃**: a promised map whose agreement is stated (`⇑φ = recentre t₀`), as
+  `inf_val_baseChange`'s promised `ιF`. The class is for the lead. With that row the scan passes.
+- **Controls: 6 of 6.**
+  - The honest file and a whitespace-only change pass.
+  - Three cases fail, each with the scan's own message: a row removed, a bogus row added, and a planted unlisted
+    map-binder theorem scanned (`scanThisFile := true`).
+  - The same planted theorem outside the scope passes.
+  - My first version of the controls had two cases failing for the wrong reason, a syntax error. The script now
+    requires the scan's message.
+- **For the lead (trust base).** T8's `inScope` covers only `Risch.G5.K`, `Risch.AlgC.M2` and `Risch.AlgC.M3`. When
+  milestone 4's modules land, under `Risch.AlgC.M4` say, the real scan's scope must be extended to cover them,
+  together with `check_t8_scope.py`'s regex. That is a trust-base change. Until then they would not be scanned.
+
+**Sanity tests for the definitions** (`L6Tests.lean`, no `sorry`, compiles with no warning):
+- `parAt_line`: `ParAt` holds on the line `y = x` at `(c, c)`.
+- `not_parAt_line_sq`: it fails with zero velocity (`c + v²`).
+- `smoothCp_line`: the line is `SmoothCp`.
+- `not_smoothCp_dblLine`: the double line `y² = 0` is not.
+- `coeff_recentre_zero`: re-centring at `0` returns the coefficients.
+- `orderAt_zero_X_pow`: `orderAt 0 (X³) = 3`.
+
+**Not yet done:** the statements of the rest of §2.11's list (Lemmas 1–8, the K-form, §2.12's completeness lemmas).
+The lead asked for Lemma 6′ first and a stop for the statement text's sign-off. The rest follows, reusing M4-D1 to
+M4-D11.
