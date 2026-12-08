@@ -1241,7 +1241,10 @@ over ℚ_p / 𝔽_p."
 - `L6Defs.lean`: M4-D1 to M4-D11, verbatim from §2.15;
 - `Hensel.lean`: Hensel's lemma without monicity;
 - `ParAt.lean`: S7 and S8, **proved** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`);
-- `L6.lean`: S1–S6, still `sorry`.
+- `Recentre.lean`: S1 (re-centring is a ring homomorphism; coefficientwise, through Mathlib's norm-summable Cauchy
+  product) and S2 (coprimality through the resultant), **proved**;
+- `TubeNorm.lean`: S6 (the tube norm is nonzero; through Laurent series, `isCoprime_map` and Gauss), **proved**;
+- `L6.lean`: S3–S5 still `sorry`. About 1,040 lines so far, against the lead's 2,500-line checkpoint.
 
 §2.15's statement check, retargeted from the scratch module to these modules, passes unchanged.
 
