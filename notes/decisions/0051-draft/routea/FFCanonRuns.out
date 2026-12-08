@@ -1,0 +1,19 @@
+log 2·e^x: gen integral; reads: finder 0, ptDyn 0, rest 9
+e^(x log 2): gen integral; reads: finder 0, ptDyn 0, rest 9
+e^(x log 2)·e^(x log 3): gen integral; reads: finder 4, ptDyn 0, rest 25
+e^(x log(1+e)): gen integral; reads: finder 0, ptDyn 0, rest 83
+e^(x log 2)·e^(x log 4): gen integral; reads: finder 0, ptDyn 0, rest 15
+gE: gen notElementary; reads: finder 0, ptDyn 0, rest 2206
+gF: gen notElementary; reads: finder 0, ptDyn 0, rest 4092
+eZ: rel integral; reads: finder 0, rest 35
+e4: rel integral; reads: finder 0, rest 39
+eS: rel notElementary; reads: finder 0, rest 56
+two roots: 2 roots; reads 3
+distractor: 1 roots; reads 4
+three roots: 3 roots; reads 4
+reparametrized: 2 roots; reads 3
+rational function: 1 roots; reads 2
+log 2·e^x: fallback-only gen integral
+e^(x log 2): fallback-only gen integral
+e^(x log 2)·e^(x log 4): fallback-only gen integral
+125.66 s 4770252 KB

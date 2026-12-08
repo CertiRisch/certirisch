@@ -7035,3 +7035,54 @@ in `Risch/FF/Canon*.lean`, `Risch/S2b/CanonRun.lean` and the two test files.
 
 **Next (the design's step 4):** test plan (a)–(c) and benchmark (b). Test (c)'s fallback cases are
 already in `Test/FFCanonRun.lean`.
+
+### Test plan (a) and (c) on whole runs (2026-12-08): `Test/FFCanonRuns.lean`
+
+Every check throws when it fails (126 s). **Control:** one expected answer flipped, and one
+"the zero representative changes the roots" check negated: both fail the file. The printed counts
+are in `FFCanonRuns.out`.
+
+**(a1) `runE`, with the representative split by read site** (the finder's, `ptDyn`'s, the rest:
+the builder, `cfFQ`, `ledgerFreeB`; `example … : runSplit rep rep rep e = runR rep e := rfl`).
+
+| input | answer (`repCanon` = `repT`) | zero rep | reads: finder | `ptDyn` | rest |
+|---|---|---|---|---|---|
+| `log 2·eˣ` | gen integral | refused notFree | 0 | 0 | 9 |
+| `e^{x log 2}` | gen integral | refused notFree | 0 | 0 | 9 |
+| `e^{x log 2}·e^{x log 3}` | gen integral | refused notFree | **4** | 0 | 25 |
+| `e^{x log(1+e)}` | gen integral | refused notFree | 0 | 0 | 83 |
+| `e^{x log 2}·e^{x log 4}` | gen integral | refused notFree | 0 | 0 | 15 |
+| ADR 0055's `gE` | gen notElementary | refused notFree | 0 | 0 | 2,206 |
+| ADR 0055's `gF` | gen notElementary | refused notFree | 0 | 0 | 4,092 |
+
+**Two findings for the lead (they correct the design's test plan):**
+1. **A `runE` input does reach the root finder through `rep`.** `e^{x log 2}·e^{x log 3}` makes
+   4 finder reads, so the statement Q3 asked to record ("no runE input reaches the root finder
+   through rep") would be false, and it is not recorded. Those reads do not decide the answer:
+   with the zero representative for the finder alone, the answer is still `gen integral`. The
+   whole root-finder runs (a3) are kept as Q3 decided.
+2. **`ptDyn` reads `rep` on none of these inputs, `gE` and `gF` included.** `freeE` calls it only
+   when `ledgerFreeB` fails, and on every input tried the builder's own point search (ADR 0055
+   amendment S′) had already certified the ledger. A `runE` input taking `ptDyn`'s path has not
+   been found. As with the relation route, it may be unreachable through `runE` in scope. Open:
+   for the lead.
+
+**(a2) The relation route, `integrateE` with `relS`** (the lead's Q1):
+
+| input | answer | reads: finder | rest |
+|---|---|---|---|
+| `eZ` | rel integral | 0 | 35 |
+| `e₄` | rel integral | 0 | 39 |
+| `eS` | rel notElementary | 0 | 56 |
+
+`repT` gives the same answers, and the zero representative changes each answer.
+
+**(a3) Whole root-finder runs** (ADR 0059's inputs; the lead's Q3): two roots, the distractor,
+three roots, the reparametrized pair, a rational-function root. There are 2–4 reads each. The
+roots are equal under `repT` and `repCanon`, and the zero representative changes them.
+
+**(c) `runE` with the fallback for every read** (`canonWith (fun _ => none)`): `log 2·eˣ`,
+`e^{x log 2}` (about 0.5 s each) and `e^{x log 2}·e^{x log 4}` (about 2 s) answer `gen integral`,
+the same as with `repCanon`. Their reads are rational constants. `e^{x log 2}·e^{x log 3}` took
+24 s, so it is not a test. Together with `Test/FFCanonRun.lean`'s small values and forging
+producers, this covers (c).
