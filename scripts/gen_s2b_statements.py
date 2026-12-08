@@ -49,6 +49,8 @@ SKP1 = W + "/notes/decisions/0051-draft/v3.4/SignedP1.lean"  # stage S2b-P1 (the
 skp1 = open(SKP1).read()
 SKP2 = W + "/notes/decisions/0051-draft/v3.4/SignedP2.lean"  # stage S2b-P2 (the lead, 2026-12-07)
 skp2 = open(SKP2).read()
+SKP3 = W + "/notes/decisions/0051-draft/v3.4/SignedP3.lean"  # stage S2b-P3 (the lead, 2026-12-07)
+skp3 = open(SKP3).read()
 for f, path in [("B1K", "Risch/S2b/B1K.lean"), ("K1Spec", "Risch/S2b/K1/Spec.lean"),
                 ("K1Drv", "Risch/S2b/K1/Drv.lean"), ("QLogBasic", "Risch/QLog/Basic.lean"),
                 ("K1Total", "Risch/S2b/K1/Total.lean"), ("DynK", "Risch/S2b/DynK.lean"),
@@ -161,6 +163,7 @@ orig = lambda n: n.replace("_root_.", "") if n.startswith("_root_.") else "Risch
 out = ['''import Risch.S2b.Conservative
 import Risch.S2b.PtDyn
 import Risch.S2b.FreeRun
+import Risch.S2b.CompleteOn
 import Risch.S2b.HypReal
 import Risch.S2b.IntegrateESound
 import Risch.S2b.Conservative
@@ -550,6 +553,31 @@ for name in ["buildFQ_noW", "buildFQ_ledgerFree"]:
     sec = f"T_{name}"
     pf = f"by\n  first | (apply _root_.Risch.S2b.{name} <;> assumption) | exact _root_.Risch.S2b.{name}"
     out.append(f"\nsection {sec}\n{vline(VP2)}{s_} :=\n  {pf}\n"
+               f"#same_type S2bStatements.{name} _root_.Risch.S2b.{name}\n"
+               f"#same_binders S2bStatements.{name} Risch.S2b.{name}\nend {sec}\n")
+# stage S2b-P3 (the lead, 2026-12-07): C-D5, C-D7, C-D8, C-D13 `relDyn`, C-D15″ `zrDyn` (signed
+# placeholder bodies) and C-D3′ `runE` (amended, signed off 2026-12-07) moved to
+# Risch/S2b/CompleteOn.lean, pinned from the repository; C-S2 in its signed text (SignedP3.lean).
+src["CompleteOn"] = open(f"{W}/Risch/S2b/CompleteOn.lean").read()
+P3_DEFS = [("def", "ResultE.Decided", "rfl"), ("def", "RefuseE.Meaning", "rfl"),
+           ("structure", "ExpCompleteOn", "ind"), ("def", "relDyn", "rfl"), ("def", "zrDyn", "rfl"),
+           ("abbrev", "runE", "rfl")]
+out.append("\n/-! Stage S2b-P3: C-D5, C-D7, C-D8, C-D13, C-D15″, C-D3′ (amended), pinned from the "
+           "repository; C-S2 (signed text). -/\n")
+VP3 = VIE + "\nopen Risch.Roots"
+for kw, name, pin in P3_DEFS:
+    cname = name.replace(".", "_") + "_C"
+    b = block(src["CompleteOn"], kw, name)
+    b = b.replace(f"{kw} {name}", f"{kw} {cname}", 1)
+    sec = f"D_{cname}"
+    p = (f"#same_inductive S2bStatements.{cname} Risch.S2b.{name}" if pin == "ind"
+         else f"example : @S2bStatements.{cname} = @Risch.S2b.{name} := rfl")
+    out.append(f"\nsection {sec}\n{vline(VP3)}{b}\n{p}\nend {sec}\n")
+for name in ["integrateE_completeOn"]:
+    s_ = stmt(skp3, name)
+    sec = f"T_{name}"
+    pf = f"by\n  first | (apply _root_.Risch.S2b.{name} <;> assumption) | exact _root_.Risch.S2b.{name}"
+    out.append(f"\nsection {sec}\n{vline(VP3)}{s_} :=\n  {pf}\n"
                f"#same_type S2bStatements.{name} _root_.Risch.S2b.{name}\n"
                f"#same_binders S2bStatements.{name} Risch.S2b.{name}\nend {sec}\n")
 out.append("\nend S2bStatements\n")
