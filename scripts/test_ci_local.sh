@@ -233,6 +233,36 @@ else echo "FAIL outer-timeout: exit $rc, containers left $left (output $T/outer-
   fails=$((fails + 1)); fi
 rm -f "$T/records/$sha.md"
 
+# CPU priority (lead, 2026-12-08, signed off): by default the container runs in rischgate.slice, set
+# to CPUWeight=10000, and the record says so; with CI_LOCAL_CGROUP_PARENT empty (the control) it
+# runs in podman's default cgroup and the record says that. The cgroup is read from the host while
+# the container runs, as host_monitor.py reads it.
+workflow '      - name: wait
+        run: sleep 20'
+for cp in default empty; do
+  sha=$(mkcommit)
+  if [ "$cp" = default ]; then scripts/ci_local.sh "$sha" >"$T/cpuprio-$cp.out" 2>&1 & cpid=$!
+  else CI_LOCAL_CGROUP_PARENT= scripts/ci_local.sh "$sha" >"$T/cpuprio-$cp.out" 2>&1 & cpid=$!; fi
+  cg=""
+  for _ in $(seq 120); do
+    n=$(podman ps --format '{{.Names}}' | grep -m1 "^risch-ci-local-${sha:0:12}-")
+    [ -n "$n" ] && cg=$(podman inspect --format '{{.State.CgroupPath}}' "$n" 2>/dev/null)
+    [ -n "$cg" ] && break; sleep 1
+  done
+  wait "$cpid"; rc=$?
+  rec="$T/records/$sha.md"; w=$(cat /sys/fs/cgroup/user.slice/user-*.slice/user@*.service/rischgate.slice/cpu.weight 2>/dev/null | head -1)
+  if [ "$cp" = default ]; then
+    if [ "$rc" = 0 ] && [[ $cg == */rischgate.slice/* ]] && [ "$w" = 10000 ] \
+       && grep -q '^- CPU priority: rischgate.slice, CPUWeight=10000$' "$rec"; then echo "ok   cpu-priority-default (cgroup $cg)"
+    else echo "FAIL cpu-priority-default: exit $rc, cgroup '$cg', weight '$w' (output $T/cpuprio-$cp.out)"; fails=$((fails + 1)); fi
+  else
+    if [ "$rc" = 0 ] && [ -n "$cg" ] && [[ $cg != */rischgate.slice/* ]] \
+       && grep -q "^- CPU priority: podman's default cgroup (CI_LOCAL_CGROUP_PARENT empty)$" "$rec"; then echo "ok   cpu-priority-control (cgroup $cg)"
+    else echo "FAIL cpu-priority-control: exit $rc, cgroup '$cg' (output $T/cpuprio-$cp.out)"; fails=$((fails + 1)); fi
+  fi
+  rm -f "$rec"
+done
+
 # a cap that would leave the owner's workloads under 16 GB is refused before anything runs
 workflow '      - run: "true"'
 expect cap-too-large 2 '' CI_LOCAL_MEM=$(( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) / 1048576 ))g
@@ -280,6 +310,30 @@ else
     echo "ok   busy-detected (mean other cores $base -> $loaded; needed +$need: half of min($BURN, $idle idle))"
   else echo "FAIL busy-detected: mean other cores '$base' -> '$loaded', needed +$need ($T/records/$sha.md)"; fails=$((fails + 1)); fi
   rm -f "$T/records/$sha.md"
+fi
+
+# light jobs are not "Busy" (lead, 2026-12-08): 4 busy loops through scripts/heavy_run.sh --light
+# (rischlight.slice, 2 CPUs in all) beside the same run. The record's "Light jobs" line must show
+# them (at least 10 CPU-s of the ~30 possible; at least 1.0 core in a sample), and the mean of other
+# cores must rise by less than 1.0 over the baseline (2.0 if they were counted; busy-detected above
+# is the control: load outside the light slice is counted). Other load is not controlled, as above.
+light_line() { sed -n 's/^- Light jobs (scripts\/heavy_run.sh --light, rischlight.slice; not in Busy): //p' "$1"; }
+if [ -z "$base" ]; then
+  echo "FAIL light-not-busy: no baseline mean"; fails=$((fails + 1))
+else
+  scripts/heavy_run.sh --light sh -c 'for j in 1 2 3 4; do timeout 25 sh -c "while :; do :; done" & done; wait' &
+  lpid=$!
+  sleep 2
+  CI_LOCAL_SAMPLE_SECS=3 scripts/ci_local.sh "$sha" >"$T/light1.out" 2>&1
+  wait "$lpid"
+  rec="$T/records/$sha.md"; ll=$(light_line "$rec"); lm=$(other_mean "$rec")
+  cs=$(printf '%s' "$ll" | sed -n 's/^\([0-9]*\) CPU-s during the container.*/\1/p')
+  mx=$(printf '%s' "$ll" | sed -n 's/.*at most \([0-9.]*\) cores in a sample.*/\1/p')
+  if [ -n "$lm" ] && [ -n "$cs" ] && [ "$cs" -ge 10 ] && awk -v m="$mx" 'BEGIN { exit !(m >= 1.0) }' \
+     && awk -v a="$base" -v b="$lm" 'BEGIN { exit !(b - a < 1.0) }'; then
+    echo "ok   light-not-busy (light: $ll; mean other cores $base -> $lm)"
+  else echo "FAIL light-not-busy: light '$ll', mean other cores '$base' -> '$lm' ($rec)"; fails=$((fails + 1)); fi
+  rm -f "$rec"
 fi
 
 # the script is overwritten while a run is in progress (an edit, a checkout) by one that would
