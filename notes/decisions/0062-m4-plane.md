@@ -20,6 +20,18 @@ yet: those are the lead's, from the scoping report (§1.2).
   - the scoping report's four decisions (§1.2);
   - §2.11's x-chart option;
   - whether to run a small numerical check at `n = 5` before the review (§2.9 lists `n ≠ 4` as untested).
+- **The overnight session of 2026-12-07/08, outside this ADR** (recorded here because the lead asked for the summary in
+  the ADR). Every gate in the chain passed, and nothing was re-run:
+
+  | branch | merge | record commit on `main` |
+  |---|---|---|
+  | `adr60-timing-guard` | `fcd41bce` | `b19b6293` |
+  | `run-tests-memcap-raise` (with the `Adr60S5Tests` A/B split) | `698474c` | `d0cfacf9` |
+  | `preflight-docs-only` | `21f9c675` | `0722287b` |
+  | `heavy-batch-pause` (with the shared-lock check, `flock -n -s`) | `3dcac98d` | `28568694` |
+
+  ADR 0060 §11bf's note on the timing guard's first gate merged as documentation only (`dc608368`). The guard's native
+  build in a gate where routecheck is skipped is still unmeasured: routecheck compiled the import closure in that gate.
 
 ## 1. Context
 
