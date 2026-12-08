@@ -5836,3 +5836,21 @@ coverage instead: the runs users execute use `repT`, defined through the `opaque
 both computable and provably lawful (for example a canonical form of `FQpair`). Both changes touch
 pinned definitions (the `noncomputable` keyword is in `ptDyn`'s and `runE`'s pinned text), so they
 come with S2b-S for sign-off.
+
+**The lead (2026-12-07), verbatim:**
+
+> Noted: runE/ptDyn's noncomputable markers are removable (comes with
+> S2b-S for sign-off). For the representative, before S2b-S builds it: a
+> read-only scoping of a computable, provably lawful FQRep (FQ.mk (rep x) =
+> x). Check whether a computable multivariate gcd over ℤ[c₀..c_k] already
+> exists (ADR 0059, Fac, NumField), whether a canonical FQpair form is
+> needed or a cheaper route exists (e.g. a concrete representation of FQ k
+> avoiding the quotient), and estimate the cost. Record in the ADR, until
+> it lands, that C-S2 covers runE with a lawful representative, while the
+> executed runs use repT, which is opaque and unproved lawful.
+
+**Coverage caveat (until S2b-S lands a computable lawful representative):** C-S2
+(`integrateE_completeOn`) covers `runE` with a **lawful** representative (`FQ.mk (rep x) = x`; one
+exists, `Quot.out`, noncomputably). The runs actually executed (tests, corpus) use `repT`, defined
+through the `opaque` `repTO` (`@[implemented_by]` `Quot.unquot`): it is not proved lawful and, as
+defined, cannot be. So C-S2 does not yet cover the executed run.
