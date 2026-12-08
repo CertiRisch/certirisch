@@ -3,7 +3,11 @@ import Risch.S2b.WeakNormK
 import Risch.S2b.Ops
 
 /-!
-# ADR 0051 (S2b), stage S2b-E: tests
+# ADR 0051 (S2b), stage S2b-E: tests (2 of 2)
+
+Split from `Test/S2bE.lean` (the lead, 2026-12-07: 245–261 s against 300 s): this file has the
+exp stage's producer controls over `ℚ(c)`, the B-D10 amendment's finders and weak normalizer over
+`ℚ(c)`, and the comparison over `ℚ`; `S2bE1.lean` has the exp stage's honest inputs over `ℚ(c)`.
 
 **B-D8c, `expLogStageK`** (the exp stage over `K₀`) on the exp level `t = eˣ` (`Dt = t`) over
 `K₀ = ℚ(c)` and over `ℚ`: honest inputs whose `ok` the run's check `checkOkEK` accepts (a log
@@ -14,7 +18,7 @@ rejects, and a wrong producer gives `err`, never `ok` or `no`. At `ℚ` the stag
 `FactorProducer.ofQ` answers today's (`expLogStageK_ofQ`, proved; the guards check the computation).
 -/
 
-namespace Risch.S2b.TE
+namespace Risch.S2b.TE2
 open Risch Risch.Run Risch.S2 Risch.S2b Risch.Exp
 
 /-- The stage's answer at the exp level `T.snoc (.exp b)` (`T` at level 0), with the run's check
@@ -46,7 +50,7 @@ def badFactors (K₀ K : Type) [Field K₀] [DecidableEq K₀] [Field K] [Decida
     FactorProducer K₀ K :=
   { FactorProducer.dyn K₀ K with factors := fun _ => [CompPoly.CPolynomial.X, CompPoly.CPolynomial.X] }
 
-/-! ## Over `K₀ = ℚ(c)`: the exp level `t = eˣ` -/
+/-! The ground field `ℚ(c)` (as in `S2bE1.lean`). -/
 
 abbrev c : QT 0 := cvar 0 0
 abbrev X : LvlK (QT 0) 0 := LvlK.x 0
@@ -56,16 +60,8 @@ abbrev t : LvlK (QT 0) 1 := LvlK.t 0
 abbrev B0 : TowerK (QT 0) 0 := TowerK.base
 abbrev dynC : FactorProducer (QT 0) (LvlK (QT 0) 0) := FactorProducer.dyn (QT 0) (LvlK (QT 0) 0)
 
--- honest inputs: `∫ c·eˣ` (Laurent, support `{1}`), `∫ eˣ/(eˣ + c) = log(eˣ + c)` (residue `1`,
--- one root sum under `dyn`: no explicit roots over `K₀`), `∫ eˣ/(e²ˣ − c)` (residues `±1/(2√c)`, a
--- root sum over `ℚ(c)`), `∫ (eˣ + e⁻ˣ)`, the degenerate `f = 0`
-#guard expKind B0 dynC X (cc c * t) == "ok 0 0 1"
-#guard expKind B0 dynC X (t / (t + cc c)) == "ok 0 1 0"
-#guard expKind B0 dynC X (t / (t ^ 2 - cc c)) == "ok 0 1 0"
-#guard expKind B0 dynC X (t + 1 / t) == "ok 0 0 2"
-#guard expKind B0 dynC X 0 == "ok 0 0 0"
--- the residue exit: `∫ 1/(eˣ + x)` has a non-constant residue (`1/(1 − x)`): `no`
-#guard expKind B0 dynC X (1 / (t + x1)) == "no"
+/-! ## The exp stage over `ℚ(c)`: the producer controls (moved from `S2bE1.lean`) -/
+
 -- controls: reading nothing errs (a nonconstant resultant must be read); a forged explicit root
 -- (`2`, or the constant `c`, where the residue is `1`) errs: its log fails the run's check, on both
 -- paths; a forged factorization is replaced by `[rest]` (the honest answer). (On the cheaper input
@@ -81,6 +77,7 @@ abbrev dynC : FactorProducer (QT 0) (LvlK (QT 0) 0) := FactorProducer.dyn (QT 0)
 -- polynomial input too
 #guard expKind B0 (noRead (QT 0) (LvlK (QT 0) 0)) X (1 / (t + x1)) == "no"
 #guard expKind B0 (noRead (QT 0) (LvlK (QT 0) 0)) X (cc c * t) == "err"
+
 
 /-! ## The B-D10 amendment: `posIntRoots`, and the weak normalizer over `K₀ = ℚ(c)`
 
@@ -156,4 +153,4 @@ def todayKind (f : Lvl 1) : String :=
 -- a negative control for the comparison: different inputs are told apart
 #guard expKind TowerK.base (FactorProducer.ofQ (Lvl 0)) x0 (tq / (tq + 1)) != todayKind (tq + 1 / tq)
 
-end Risch.S2b.TE
+end Risch.S2b.TE2
