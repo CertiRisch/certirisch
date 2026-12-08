@@ -20,7 +20,7 @@ step:
 * `toS2b`: the stronger observed fact, `integrateC` answers `toS2b`.
 -/
 
-namespace Risch.S2b.TestsC3b
+namespace Risch.S2b.TestsC3b2
 
 open Risch Risch.S2 Risch.Run Risch.FF Risch.PF Risch.TB Risch.M2I Risch.S2b Risch.Roots
 
@@ -58,54 +58,7 @@ def agree {k : ℕ} (e : ExprK (FQ k)) : Bool :=
   | none => true
   | some n => (integrateE DY (fun _ _ _ => []) zrNone ptNone true (towerBuilderFQ k) repT e).kind == some n
 
--- C-expx (k = 0): spike s1 S:exp[e], viaP integral, integrateC toS2b [e] descent=true
-def e_C_expx : ExprK (FQ 0) := (.exp .x)
-#guard s1 e_C_expx && toS2b e_C_expx && agree e_C_expx
-
--- C-exp_1_over_x (k = 0): spike s1 S:exp[e], viaP notElementary, integrateC toS2b [e] descent=true
-def e_C_exp_1_over_x : ExprK (FQ 0) := (.exp (.inv .x))
-#guard s1 e_C_exp_1_over_x && toS2b e_C_exp_1_over_x && agree e_C_exp_1_over_x
-
--- C-exp_expx (k = 0): spike s1 S:exp[ee], viaP notElementary, integrateC toS2b [ee] descent=true
-def e_C_exp_expx : ExprK (FQ 0) := (.exp (.exp .x))
-#guard s1 e_C_exp_expx && toS2b e_C_exp_expx && agree e_C_exp_expx
-
--- C-exp_c0x (k = 0): spike s1 S:exp[e], viaP integral, integrateC toS2b [e] descent=true
-def e_C_exp_c0x : ExprK (FQ 0) := (.exp (.mul (p 0 0) .x))
-#guard s1 e_C_exp_c0x && toS2b e_C_exp_c0x && agree e_C_exp_c0x
-
--- C-exp_c0x_exp_c1x (k = 1): spike s1 S:exp[ee], viaP integral, integrateC toS2b [ee] descent=true
-def e_C_exp_c0x_exp_c1x : ExprK (FQ 1) := (.mul (.exp (.mul (p 1 0) .x)) (.exp (.mul (p 1 1) .x)))
-#guard s1 e_C_exp_c0x_exp_c1x && toS2b e_C_exp_c0x_exp_c1x && agree e_C_exp_c0x_exp_c1x
-
--- B-6.1.1 (k = 0): spike s1 S:exp[e], viaP notElementary, integrateC toS2b [e] descent=true
-def e_B_6_1_1 : ExprK (FQ 0) := (.mul (.exp .x) (.inv .x))
-#guard s1 e_B_6_1_1 && toS2b e_B_6_1_1 && agree e_B_6_1_1
-
--- H-exp-x-plus-logx (k = 0): spike s1 S:exp[le], viaP integral, integrateC toS2b [le] descent=true
-def e_H_exp_x_plus_logx : ExprK (FQ 0) := (.exp (.add .x (.log .x)))
-#guard s1 e_H_exp_x_plus_logx && toS2b e_H_exp_x_plus_logx && agree e_H_exp_x_plus_logx
-
--- H-log-over-exp-ne (k = 0): spike s1 S:exp[el], viaP notElementary, integrateC toS2b [el] descent=true
-def e_H_log_over_exp_ne : ExprK (FQ 0) := (.log (.add (.exp .x) (q (1) 1)))
-#guard s1 e_H_log_over_exp_ne && toS2b e_H_log_over_exp_ne && agree e_H_log_over_exp_ne
-
--- R-2.1-116 (k = 1): spike s1 S:exp[e], viaP integral, integrateC toS2b [e] descent=true
-def e_R_2_1_116 : ExprK (FQ 1) := (.mul (.zpow (.add (p 1 0) (.mul (p 1 1) .x)) (3)) (.exp (.add (.mul (q (-1) 1) (p 1 0)) (.mul (.mul (q (-1) 1) (p 1 1)) .x))))
-#guard s1 e_R_2_1_116 && toS2b e_R_2_1_116 && agree e_R_2_1_116
-
--- R-2.2-22 (k = 3): spike s1 S:exp[e], viaP integral, integrateC toS2b [e] descent=true
-def e_R_2_2_22 : ExprK (FQ 3) := (.inv (.add (p 3 0) (.mul (p 3 1) (.exp (.add (p 3 2) (.mul (p 3 3) .x))))))
-#guard s1 e_R_2_2_22 && toS2b e_R_2_2_22 && agree e_R_2_2_22
-
--- R-2.3-1197 (k = 0): spike s1 S:exp[ee], viaP integral, integrateC toS2b [ee] descent=true
-def e_R_2_3_1197 : ExprK (FQ 0) := (.exp (.add .x (.exp .x)))
-#guard s1 e_R_2_3_1197 && toS2b e_R_2_3_1197 && agree e_R_2_3_1197
-
--- R-2.3-1265 (k = 0): spike s1 S:exp[e], viaP notElementary, integrateC toS2b [e] descent=true
-def e_R_2_3_1265 : ExprK (FQ 0) := (.mul .x (.inv (.add .x (.exp .x))))
-#guard s1 e_R_2_3_1265 && toS2b e_R_2_3_1265 && agree e_R_2_3_1265
-
+-- (split from `Test/S2bC3b.lean`, the lead 2026-12-07: 296 s on a busy gate; part 2 of 2)
 -- R-3.5-299 (k = 0): spike s1 S:exp[e], viaP integral, integrateC toS2b [e] descent=true
 def e_R_3_5_299 : ExprK (FQ 0) := (.mul (.inv .x) (.inv (.log (.exp .x))))
 #guard s1 e_R_3_5_299 && toS2b e_R_3_5_299 && agree e_R_3_5_299
@@ -150,4 +103,4 @@ def e_X_gaussian : ExprK (FQ 0) := (.exp (.mul (q (-1) 1) (.zpow .x (2))))
 def e_X_expx_1x : ExprK (FQ 0) := (.mul (.add .x (q (1) 1)) (.exp .x))
 #guard s1 e_X_expx_1x && toS2b e_X_expx_1x && agree e_X_expx_1x
 
-end Risch.S2b.TestsC3b
+end Risch.S2b.TestsC3b2

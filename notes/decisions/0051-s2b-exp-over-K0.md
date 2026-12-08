@@ -5756,3 +5756,195 @@ limit in recent CI records. Now `Test/S2bE1.lean` (the exp stage over `ℚ(c)`: 
 residue exit, 6 guards) and `Test/S2bE2.lean` (the producer controls, the B-D10 finders and weak
 normalizer, the comparison over `ℚ`, 25 guards); all 31 guards kept verbatim. Run concurrently: 82 s
 and 60 s, rc 0. Negative controls (one flipped expectation in each file) fail.
+
+### S2b-P3: C-S2's assembly (2026-12-07)
+
+**Scoping:** every piece C-S2 needs is proved; C-D5, C-D7, C-D8, C-D13, C-D15″ and C-D3′ move from the
+draft. The draft's C-D3′ passed `RunParamsE.dyn (FQ m)`, stale since S2b-E1b (`dyn` takes a root
+finder).
+
+**The lead's sign-off (2026-12-07), verbatim:**
+
+> Signed off: C-D3′ runE amended to pass
+> RunParamsE.dyn (rootFinderFQ (k := m) rep) (relDyn, zrDyn and C-S2's
+> statement unchanged). Build S2b-P3 on it: move C-D5, C-D7, C-D8, C-D13
+> relDyn, C-D15″ zrDyn and the amended C-D3′, then assemble C-S2
+> integrateE_completeOn (sound via C-S7; total via the builder's
+> complete/checked, buildFQ_noW, buildFQ_ledgerFree with freeE_complete,
+> rischK₀E_total with dyn_total_FQ and dynOrc_sound; refused_meaning via
+> the interface's field and totality); checkpoint ~400, trigger 700. Then
+> the statement-check additions and S2b-P3's gate package.
+
+### S2b-P3 gate package (2026-12-07; for the lead's sign-off)
+
+**Proved** (`Risch/S2b/CompleteOn.lean`, 290 lines, under the ~400 checkpoint; axioms `propext`,
+`Classical.choice`, `Quot.sound`): C-S2 `integrateE_completeOn`, S2b is `CompleteOn S2bInR` over
+`towerBuilderFQ k` for every lawful representative.
+- `sound`: C-S7 `integrateE_sound` with `dyn_sound`.
+- `total` (`runE_total`): the symbol-free route's tower is regular (`repOfS_ok`); otherwise the
+  builder succeeds in class (`complete`), its certificate passes the check (`checked`), has no
+  witness generator (`buildFQ_noW`), and with a descent its K₀ tower is regular
+  (`repOfC_descent_regular`), without one its ledger is free (`buildFQ_ledgerFree`) so `freeE`
+  passes (`freeE_complete`) on a regular tower (`repOfC_ok_none`); on a regular tower `dyn` decides
+  (`rischDyn_decided`: `rischK₀E_total` with `dyn_total_FQ` and `dynOrc_sound`).
+- `refused_meaning`: a builder refusal is the builder's (`integrateE_builder`), so the interface's
+  `refused_meaning` applies; any other refusal of a valid in-scope input contradicts `total`.
+
+Moved verbatim from the draft: C-D5, C-D7, C-D8, C-D13 `relDyn` and C-D15″ `zrDyn` (signed placeholder
+bodies), and C-D3′ `runE` as amended (signed off 2026-12-07). The draft marks them moved.
+
+**Statement-check additions (trust base):** `SignedP3.lean` (C-S2's signed v3.4 text); the generator
+pins the six definitions from the repository (`rfl`; `#same_inductive` for `ExpCompleteOn`) and C-S2
+(`#same_type`, `#same_binders`); nine perturbations (`runE` with `ptNone`; `runE` ignoring `kummer`;
+`Decided` without `notElementary`; `RefuseE.Meaning` trivial; `ExpCompleteOn` without
+`refused_meaning`; `relDyn`, `zrDyn` with other bodies; C-S2 for any representative; C-S2 on `S2bIn`).
+`scripts/test_s2b_statements.py`: 2 positive, 146 negative controls, rc 0. Lemma-map row
+RISCH-0051-19.
+
+**Mutation run:** none new. P3's definitions are noncomputable (`runE` through `ptDyn`'s `Nat.find`
+stage) or placeholders, so no `#guard` evaluates them; their bodies are pinned and perturbed by the
+statement check. The run's executable path keeps its guards (`Test/S2bP.lean`, with `ptNone`).
+
+**Checks:** `lake build` rc 0; `check_imports.py` passed; preflight passed; `Test/` S2bStatements,
+S2bP, S2bNarrowGuards, S2bC1, S2bC2 rc 0.
+
+**The lead's sign-off of S2b-P3's package (2026-12-07), verbatim:**
+
+> Signed off: S2b-P3's package (SignedP3.lean; the generator's pins of
+> C-D5, C-D7, C-D8, relDyn, zrDyn, the amended runE, and C-S2; the nine
+> perturbations, 146 negative controls; lemma-map row RISCH-0051-19). Gate
+> s2b-p3 after P2's merge. Add as a required S2b-S item: make the
+> headline's run executable. Find exactly why runE is noncomputable
+> (ptDyn's Nat.find: is its predicate decidable/computable? the lawful
+> representative: only Quot.out is proved lawful); if it's the
+> representative, prove repT lawful so C-S2 covers the run users actually
+> execute. Then a runtime test of runE itself.
+
+**Required S2b-S items** (recorded): (1) re-target the v3.4 mutation spec to the library (the lead,
+2026-12-07, S2b-P2 sign-off); (2) make the headline's run executable: find why `runE` is
+noncomputable (`ptDyn`'s `Nat.find`, or the lawful representative), and if it is the representative,
+prove `repT` lawful so C-S2 covers the run users execute; then a runtime test of `runE` itself.
+
+**S2b-S item (2), first diagnosis (read-only, 2026-12-07).** `runE` is noncomputable only because of
+markers: `ptDyn` is declared `noncomputable def`, and `runE` `noncomputable abbrev`. Neither is
+needed. A copy of `ptDyn` without the marker compiles (it is `rfl`-equal to `ptDyn`): `Nat.find` over
+C-S9c compiles, as it does in `searchPt`, and its guard is decidable. A `def` copy of `runE` over it
+compiles too. The representative is a parameter, not the cause. The representative matters for
+coverage instead: the runs users execute use `repT`, defined through the `opaque` `repTO`
+(`@[implemented_by]` `Quot.unquot`), about which nothing can be proved, so no lawfulness proof of
+`repT` is possible as defined; C-S2 then covers the executed run only with a representative that is
+both computable and provably lawful (for example a canonical form of `FQpair`). Both changes touch
+pinned definitions (the `noncomputable` keyword is in `ptDyn`'s and `runE`'s pinned text), so they
+come with S2b-S for sign-off.
+
+**The lead (2026-12-07), verbatim:**
+
+> Noted: runE/ptDyn's noncomputable markers are removable (comes with
+> S2b-S for sign-off). For the representative, before S2b-S builds it: a
+> read-only scoping of a computable, provably lawful FQRep (FQ.mk (rep x) =
+> x). Check whether a computable multivariate gcd over ℤ[c₀..c_k] already
+> exists (ADR 0059, Fac, NumField), whether a canonical FQpair form is
+> needed or a cheaper route exists (e.g. a concrete representation of FQ k
+> avoiding the quotient), and estimate the cost. Record in the ADR, until
+> it lands, that C-S2 covers runE with a lawful representative, while the
+> executed runs use repT, which is opaque and unproved lawful.
+
+**Coverage caveat (until S2b-S lands a computable lawful representative):** C-S2
+(`integrateE_completeOn`) covers `runE` with a **lawful** representative (`FQ.mk (rep x) = x`; one
+exists, `Quot.out`, noncomputably). The runs actually executed (tests, corpus) use `repT`, defined
+through the `opaque` `repTO` (`@[implemented_by]` `Quot.unquot`): it is not proved lawful and, as
+defined, cannot be. So C-S2 does not yet cover the executed run.
+
+**Scoping: a computable, provably lawful representative (read-only, 2026-12-07).**
+
+- *What C-S2 needs.* `rep?` itself checks `FQ.mk (rep x) = x` (with `FQ`'s decidable equality,
+  `relB`), so soundness never uses lawfulness. C-S2 uses `hrep` only so that `rep?` succeeds:
+  `logRelOK_FQ` and `freeE_complete` (`rep? isSome`), and `rootFinderFQ_complete`
+  (`repsOf_lawful`). The requirement is exactly that the representative passes its own check on
+  every value.
+- *A canonical form is unavoidable while `FQ k` is a quotient.* A computable function out of
+  `Quotient (FQpair.setoid k)` must be constant on classes, so a lawful computable `rep` is a
+  canonical representative. `implemented_by` (a classical body with `Quot.unquot` underneath) is
+  excluded by `scripts/check_no_implemented_by.py` (signed 2026-11-21). A concrete `FQ k` (a
+  subtype of canonical pairs) needs the same canonical form, plus re-proving `FQ`'s field structure
+  on the new carrier: more than the quotient route.
+- *What exists.* `SP` has a fuel-based multivariate `gcd` (content plus pseudo-remainders,
+  `Risch/FF/Poly.lean`), used untrusted: `FQpair.simp`, `mul` and `add` accept its result only through
+  checked division. Nothing proves it is a greatest common divisor. Elsewhere: univariate gcds only
+  (`Fac` over `ZMod p` and `ℤ`, `NumField` over `ℚ[x]`); `Roots/FQ` has none. Mathlib has
+  `UniqueFactorizationMonoid (MvPolynomial (Fin n) ℤ)` but no `NormalizedGCDMonoid` instance. No
+  lemma says two well-formed `SP` terms with the same meaning are equal (only the zero test's
+  completeness, P-S6).
+- *Route (A), canonical reduced pairs:* (1) `SP` canonicity, equal meaning implies equal terms
+  (300–600 lines); (2) coprimality of the reduced pair: either prove the existing `gcd` correct
+  (1,500–3,000) or keep it untrusted and add a checked coprimality certificate, recursive in the
+  variables, through resultants and contents (800–1,500); (3) uniqueness of reduced pairs in a class
+  (UFD, units `±1`, a sign normalization; 300–500); (4) `rep := Quotient.lift canon`, lawfulness,
+  replacing `repT` in the run and tests (100–200). Total about 1,500–2,800 with the certificate,
+  2,200–4,300 with a gcd proof.
+- *Route (C), cheaper but weaker:* state C-S2's completeness for any representative under a
+  run-checked condition (the run refuses `unchecked` when `rep?` fails), so the executed `repT` is
+  covered whenever its checks pass at run time; about 100–200 lines and a statement change, but it
+  is a conditional claim, not a proof that the executed run never fails those checks.
+
+**The lead's decision on the representative (2026-12-07), verbatim:**
+
+> Representative: route C now as an additional theorem (C-S2 unchanged):
+> completeness for any representative whenever the run's own rep? checks
+> pass, covering the executed repT conditionally; bring its statement for
+> sign-off with S2b-S. Route A (canonical reduced pairs with a checked
+> coprimality certificate, rep := Quotient.lift canon replacing repT) as
+> its own stage after S2b-S, scoped then (estimate 1,500–2,800). Record in
+> the ADR why a canonical form is unavoidable (computable functions out of
+> a quotient; implemented_by excluded). After the P2 gate, time and commit
+> the S2bC3b/S2bM splits through heavy_run.sh with negative controls, then
+> gate s2b-p3.
+
+**Why a canonical form is unavoidable (recorded per the decision).** `FQ k` is
+`Quotient (FQpair.setoid k)`. A computable function out of a quotient is defined by `Quotient.lift`
+of a function on representatives that is constant on classes, so a computable `rep : FQ k → FQpair k`
+with `FQ.mk (rep x) = x` sends every member of a class to the same pair: a canonical representative.
+The only way to read a stored representative without one is `Quot.unquot`, which is `unsafe`, and
+can enter a safe definition only through `@[implemented_by]`; `scripts/check_no_implemented_by.py`
+(signed 2026-11-21) excludes that attribute from `Risch/`, because the compiler would then run code
+other than the definition the theorems are about. A concrete carrier for `FQ k` avoiding the quotient
+needs the same canonical form.
+
+**Plan:** route C (an additional conditional-completeness theorem, C-S2 unchanged) with S2b-S, its
+statement for sign-off; route A as its own stage after S2b-S, scoped then (estimate 1,500–2,800).
+
+### S2b-P2's gate, and the `Test/S2bC3b.lean` and `Test/S2bM.lean` splits (2026-12-08)
+
+**S2b-P2's gate:** passed. Merge `7b44d125` (tree `6a2d886`), record commit `f23d0d6c`
+(`notes/ci-runs/7b44d125f7301c11e7476ef1a81c0c6ea73775d3.md`): wall time 1h04m16s, `Busy: no`;
+`test_s2b_statements.py` 2 positive and 137 negative controls.
+
+**The splits (the lead, 2026-12-07: 296 s and 277 s on a busy gate).** Neither file changed beyond
+the split. Each part keeps the original's definitions it needs, its own namespace, and a split note.
+- `Test/S2bC3b.lean` (23 guards) became `Test/S2bC3b1.lean` (12) and `Test/S2bC3b2.lean` (11).
+- `Test/S2bM.lean` (33 guards) became `Test/S2bM1.lean` (exp paths and the tower check, 16) and
+  `Test/S2bM2.lean` (the log and mixed towers, H-1 and conservativity, 17).
+- The one negative control that uses `TE2` (`#guard !(go TE2 te == "integral")`) moved to
+  `S2bM1`, where `TE2` is defined. The first draft of the split left it in `S2bM2`, which
+  then failed with "unknown identifier": caught by the timing run below.
+- The guard counts add up (12 + 11 = 23, 16 + 17 = 33), and the originals are removed.
+- References in `notes/known-debt.md` (known debt on the C-3b guard) and `Test/S2bR.lean`'s
+  docstring now name the parts.
+
+**Timing:** each file was started through `scripts/heavy_run.sh` (gate lock free at start),
+memory-capped at 12 GB, as `lake env lean -DautoImplicit=false`. Up to 5 of this session's lean
+processes ran at once.
+- `S2bC3b1`: 78 s. `S2bC3b2`: 55 s. `S2bM1`: 23 s. `S2bM2`: 106 s.
+- All are exit 0, with no output, and all are well under the 300 s default limit.
+- Two of the first four starts were refused with exit 75: four `heavy_run.sh` checks started at
+  the same instant, and each `flock -n … true` briefly holds the lock. The re-runs' starts were
+  staggered by 3 s.
+
+**Negative controls (rule 9):** for each part, a copy with its last `#guard` negated
+(`#guard !(…)`), checked the same way. Each exits 1 at exactly the flipped line:
+- `S2bC3b1`: line 108.
+- `S2bC3b2`: line 104.
+- `S2bM1`: line 90.
+- `S2bM2`: line 102.
+
+The copies are in `~/scratch/s2bp/split/neg/`.

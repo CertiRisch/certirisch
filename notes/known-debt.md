@@ -894,7 +894,7 @@ entry.
   `repOfC`'s descent check).
 - **Listed with ADR 0061 (the generic-to-special transfer) and C-S8 (`hyp_nonvacuous`, a formal
   exp-log model) for the later strengthening milestone.**
-- **Guard:** `Test/S2bC3b.lean` checks, on 23 such inputs from the spike's families (about 125 s), that ADR
+- **Guard:** `Test/S2bC3b1.lean` and `Test/S2bC3b2.lean` (split from `Test/S2bC3b.lean`, 2026-12-07) check, on 23 such inputs from the spike's families (about 125 s), that ADR
   0044's producer succeeds with an exp step, `integrateC` answers `toS2b`, and the two runs never
   disagree in kind.
 - **Found by:** S2b-C2's scoping (finding 3) and the C-S3b spike, 2026-12-03; the lead's option (B),

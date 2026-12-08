@@ -24,7 +24,7 @@ B-S7) was done on the way: E1b-T1's log-stage siblings on all regular towers (`s
 every regular tower.
 -/
 
-namespace Risch.S2b.TestsM
+namespace Risch.S2b.TestsM1
 open Risch Risch.S2 Risch.Run Risch.FF Risch.S2b Risch.S2b.E1b Risch.Roots Risch.PF
 
 instance {n : ℕ} : Inhabited (FQpair n) := ⟨FQpair.zero⟩
@@ -48,6 +48,8 @@ def go {n : ℕ} (T : TowerK F1 n) (f : LvlK F1 n) : String := kd (rischK₀E DY
 def xK : LvlK F1 0 := LvlK.x 0
 def cK (c : F1) : LvlK F1 0 := LvlK.cst 0 c
 def up (a : LvlK F1 0) : LvlK F1 1 := Frac.C a
+
+-- (split from `Test/S2bM.lean`, the lead 2026-12-07: 277 s on a busy gate; part 1 of 2)
 
 /-! ## The exp paths (`Test/S2bF.lean`'s `PEs`/`PEn`) -/
 
@@ -83,50 +85,8 @@ def te : LvlK F1 1 := LvlK.t 0
 -- an irregular tower is refused, not answered
 #guard go (TowerK.base.snoc (.exp (cK c0)) : TowerK F1 1) te == "invalidTower"
 
-/-! ## H-1: the mixed tower `x, eˣ, log x` (`Test/S2bF.lean`'s `liStub`) -/
+/-! ## Negative control (rule 9): a wrong expectation is rejected -/
 
-def TX2 : TowerK F1 2 := TE.snoc (.log (LvlK.x 1) (LvlK.x_ne_zero 1))
-def lg : LvlK F1 2 := LvlK.t 1
-def ex : LvlK F1 2 := Frac.C te
-#guard tkind (checkTowerS TX2) == "regular"
--- with `PD`'s LI these were `unknown` (CE1, `Test/S2bF.lean`); with `liStub` decided; now with `dyn`
-#guard go TX2 lg == "integral"
-#guard go TX2 (ex + lg) == "integral"
-#guard go TX2 (1 / lg) == "notElementary"
--- `∫ eˣ·log x = eˣ·log x − ∫ eˣ/x`, not elementary (beyond `liStub`'s reach)
-#guard go TX2 (ex * lg) == "notElementary"
--- `∫ (eˣ·log x + eˣ/x) = eˣ·log x`
-def x2 : LvlK F1 2 := Frac.C (LvlK.x 1 : LvlK F1 1)
-#guard go TX2 (ex * lg + ex / x2) == "integral"
--- `∫ c₀·log x = c₀·(x log x − x)`
-def c2 : LvlK F1 2 := Frac.C (up (cK c0))
-#guard go TX2 (c2 * lg) == "integral"
-
-/-! ## Routing conservativity (checklist item 11): `dyn` keeps `PD`'s answers off exp levels -/
-
-def TL : TowerK F1 1 := TowerK.base.snoc (.log xK (by decide))
-def t1 : LvlK F1 1 := LvlK.t 0
-def x1 : LvlK F1 1 := LvlK.x 1
-def same {n : ℕ} (T : TowerK F1 n) (f : LvlK F1 n) : Bool :=
-  go T f == kd (rischK₀ (PD : RunParamsK F1) checkTowerS T f)
--- at the base: a polynomial, and a log part through `PD`'s producer (`∫ 1/(x − c₀) = log(x − c₀)`)
-#guard same TowerK.base (cK c0 * xK) && go TowerK.base (cK c0 * xK) == "integral"
-#guard same TowerK.base (1 / (xK - cK c0)) && go TowerK.base (1 / (xK - cK c0)) == "integral"
--- a log part with a root sum (`∫ 1/(x² − c₀)`)
-#guard same TowerK.base (1 / (xK * xK - cK c0))
--- on the log tower
-#guard same TL t1 && go TL t1 == "integral"
-#guard same TL (1 / t1) && go TL (1 / t1) == "notElementary"
-#guard same TL (up (cK c0 / xK) / t1) && go TL (up (cK c0 / xK) / t1) == "integral"
-#guard same TL (1 / x1) && go TL (1 / x1) == "integral"
-
-/-! ## Negative controls (rule 9): the checks above can fail -/
-
--- a wrong expectation is rejected (each line is `false`)
 #guard !(go TE2 te == "integral")
-#guard !(go TX2 (1 / lg) == "integral")
-#guard !(go TX2 lg == "notElementary")
--- `same` distinguishes: the exp level is where `dyn` and `PD` differ (`PD` cannot integrate `eˣ`)
-#guard !(same TE te)
 
-end Risch.S2b.TestsM
+end Risch.S2b.TestsM1

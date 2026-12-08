@@ -1,6 +1,7 @@
 import Risch.S2b.Conservative
 import Risch.S2b.PtDyn
 import Risch.S2b.FreeRun
+import Risch.S2b.CompleteOn
 import Risch.S2b.HypReal
 import Risch.S2b.IntegrateESound
 import Risch.S2b.Conservative
@@ -2833,5 +2834,105 @@ theorem buildFQ_ledgerFree (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk
 #same_type S2bStatements.buildFQ_ledgerFree _root_.Risch.S2b.buildFQ_ledgerFree
 #same_binders S2bStatements.buildFQ_ledgerFree Risch.S2b.buildFQ_ledgerFree
 end T_buildFQ_ledgerFree
+
+/-! Stage S2b-P3: C-D5, C-D7, C-D8, C-D13, C-D15″, C-D3′ (amended), pinned from the repository; C-S2 (signed text). -/
+
+section D_ResultE_Decided_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.Roots
+def ResultE_Decided_C {rep : FQRep} {e₀ : ExprK (FQ k)} : ResultE rep e₀ → Prop
+  | .viaP _ _ _ r | .ranAbs _ _ _ _ _ _ r | .ranGen _ _ _ _ r | .ranAbsW _ _ _ _ _ _ r
+  | .ranGenW _ _ _ _ r =>
+    match r with
+    | .integral _ _ | .notElementary => True
+    | _ => False
+  | .ranRel _ _ _ _ _ _ parts =>
+    parts.all (fun pr => match pr.2 with | .integral .. => true | _ => false) = true ∨
+    parts.any (fun pr => match pr.2 with | .notElementary => true | _ => false) = true
+  | .refused _ => False
+example : @S2bStatements.ResultE_Decided_C = @Risch.S2b.ResultE.Decided := rfl
+end D_ResultE_Decided_C
+
+section D_RefuseE_Meaning_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.Roots
+def RefuseE_Meaning_C (S : ExprK (FQ k) → Prop) (e₀ : ExprK (FQ k)) : RefuseE → Prop
+  | .builder w => w.Meaning e₀
+  | _ => ¬ (ValidC e₀ ∧ S e₀)
+example : @S2bStatements.RefuseE_Meaning_C = @Risch.S2b.RefuseE.Meaning := rfl
+end D_RefuseE_Meaning_C
+
+section D_ExpCompleteOn_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.Roots
+structure ExpCompleteOn_C {rep : FQRep} (S : ExprK (FQ k) → Prop)
+    (run : (e₀ : ExprK (FQ k)) → ResultE rep e₀) : Prop where
+  sound : ExpSound run
+  total : ∀ e₀, ValidC e₀ → S e₀ → (run e₀).Decided
+  refused_meaning : ∀ e₀ why, run e₀ = .refused why → why.Meaning S e₀
+#same_inductive S2bStatements.ExpCompleteOn_C Risch.S2b.ExpCompleteOn
+end D_ExpCompleteOn_C
+
+section D_relDyn_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.Roots
+def relDyn_C : RelProp := fun _ _ _ => []
+example : @S2bStatements.relDyn_C = @Risch.S2b.relDyn := rfl
+end D_relDyn_C
+
+section D_zrDyn_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.Roots
+def zrDyn_C : ZeroRebuild k := zrNone
+example : @S2bStatements.zrDyn_C = @Risch.S2b.zrDyn := rfl
+end D_zrDyn_C
+
+section D_runE_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.Roots
+noncomputable abbrev runE_C (B : TowerBuilderFQ k) (rep : FQRep) (kummer : Bool := true) :
+    (e₀ : ExprK (FQ k)) → ResultE rep e₀ :=
+  integrateE (fun m => E1b.RunParamsE.dyn (rootFinderFQ (k := m) rep)) relDyn zrDyn ptDyn kummer B rep
+example : @S2bStatements.runE_C = @Risch.S2b.runE := rfl
+end D_runE_C
+
+section T_integrateE_completeOn
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+universe v
+variable {k : ℕ}
+open Risch.Roots
+theorem integrateE_completeOn (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x) :
+    ExpCompleteOn S2bInR (runE (towerBuilderFQ k) rep) :=
+  by
+  first | (apply _root_.Risch.S2b.integrateE_completeOn <;> assumption) | exact _root_.Risch.S2b.integrateE_completeOn
+#same_type S2bStatements.integrateE_completeOn _root_.Risch.S2b.integrateE_completeOn
+#same_binders S2bStatements.integrateE_completeOn Risch.S2b.integrateE_completeOn
+end T_integrateE_completeOn
 
 end S2bStatements
