@@ -596,6 +596,41 @@ if (unset CI_LOCAL_DIR CI_LOCAL_RECORD_DIR CI_LOCAL_CPUS; scripts/ci_local/test_
 then echo "ok   daily-full-run ($(tail -1 "$T/daily_full.out"))"
 else echo "FAIL daily-full-run ($T/daily_full.out)"; fails=$((fails + 1)); fi
 
+# run_tests.py's DEFAULT_RSS_MB is sized against this script's container defaults (lead, 2026-12-07: 8 jobs
+# within 90 GB; moved here from test_run_tests.py, whose mention of ci_local.sh put it in
+# test_docs_only.sh's CI-script closure). container_defaults FILE: FILE's MEM/CPUS defaults are 90g/16, and
+# --jobs auto at DEFAULT_RSS_MB in such a container (fake cgroup) runs exactly 8 jobs. A copy with a 64g default
+# must fail (negative control).
+container_defaults() {
+  python3 - "$1" <<'PY'
+import re, sys, tempfile
+from pathlib import Path
+sys.path.insert(0, "scripts")
+import run_tests
+sh = Path(sys.argv[1]).read_text()
+mem = re.search(r"^MEM=\$\{CI_LOCAL_MEM:-([0-9]+)g\}", sh, re.M)
+cpus = re.search(r"^CPUS=\$\{CI_LOCAL_CPUS:-([0-9]+)\}", sh, re.M)
+if not (mem and cpus and (mem[1], cpus[1]) == ("90", "16")):
+    sys.exit(f"container defaults {mem and mem[1]}g / {cpus and cpus[1]} CPUs, not 90g / 16: re-size DEFAULT_RSS_MB")
+d = Path(tempfile.mkdtemp(dir=Path.home() / "scratch"))
+(d / "cpu.max").write_text(f"{int(cpus[1]) * 100000} 100000\n")
+(d / "memory.max").write_text(f"{int(mem[1]) * 2**30}\n")
+(d / "meminfo").write_text(f"MemTotal: {128 * 2**20} kB\n")
+jobs = run_tests.auto_jobs(run_tests.DEFAULT_RSS_MB, cgroup=str(d), meminfo=str(d / "meminfo"), cpus=32)[0]
+for f in d.iterdir():
+    f.unlink()
+d.rmdir()
+if jobs != 8:
+    sys.exit(f"--jobs auto at DEFAULT_RSS_MB {run_tests.DEFAULT_RSS_MB} in a {mem[1]}g / {cpus[1]}-CPU container: {jobs} jobs, not 8")
+PY
+}
+sed 's/^MEM=${CI_LOCAL_MEM:-90g}/MEM=${CI_LOCAL_MEM:-64g}/' scripts/ci_local.sh >"$T/ci_local_64g.sh"
+if container_defaults scripts/ci_local.sh >"$T/defaults.out" 2>&1 \
+   && ! container_defaults "$T/ci_local_64g.sh" >"$T/defaults64.out" 2>&1 \
+   && grep -q "64g / 16 CPUs, not 90g" "$T/defaults64.out"
+then echo "ok   memcap-container-defaults (90g/16 gives 8 jobs at DEFAULT_RSS_MB; a 64g copy is refused)"
+else echo "FAIL memcap-container-defaults ($T/defaults.out, $T/defaults64.out)"; fails=$((fails + 1)); fi
+
 if [ "$fails" -eq 0 ]; then
   echo "test_ci_local: all cases ok"
   rm -rf "$T"
