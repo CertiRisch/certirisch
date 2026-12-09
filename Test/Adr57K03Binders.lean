@@ -442,6 +442,7 @@ import Risch.AlgC.M4.B2
 import Risch.AlgC.M4.B5
 import Risch.AlgC.M4.C2
 import Risch.AlgC.M4.P2.Norm
+import Risch.AlgC.M4.P2.CheckI
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -559,6 +560,14 @@ def expectedBinders : List (Name × String) := [
   -- tubes, the sheets, PointCount/RationalPt), as milestone 2's σ rows
   -- (B5's five and C2's nine, 2026-12-09, after the sign-off: leftInv_of_det_unit and primeSearch_cofinite (signed
   -- statements) and their lemmas in M4/B5.lean and M4/C2.lean)
+  -- (P2's I8 seven, 2026-12-09: the residue map on σ's integral subring and check (i), M4/P2/CheckI.lean)
+  (`Risch.AlgC.M4.P2.checkIK_iff, "σ"),
+  (`Risch.AlgC.M4.P2.mem_intSub, "σ"),
+  (`Risch.AlgC.M4.P2.polyIntK_iff, "σ"),
+  (`Risch.AlgC.M4.P2.polyZeroK_iff, "σ"),
+  (`Risch.AlgC.M4.P2.resHom_apply, "σ"),
+  (`Risch.AlgC.M4.P2.resPoly_map, "σ"),
+  (`Risch.AlgC.M4.P2.res_zero, "σ"),
   (`Risch.AlgC.M4.W_dist, "σ"),
   (`Risch.AlgC.M4.asIdeal_eq_of_over, "σ"),
   (`Risch.AlgC.M4.b1_main, "σ"),
