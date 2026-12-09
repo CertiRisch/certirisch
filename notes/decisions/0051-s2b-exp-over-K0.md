@@ -7272,7 +7272,7 @@ Results (each entry alone, 300 s, interpreted `#eval` through `cert` and `integr
 ### What restoring each one requires
 
 **`xFreeExpArgHasExp` (an exp inside an x-free exp's argument).** No input is known to reach the
-fallback here: 28 probes, all free. The narrowing exists because F2's argument fails, not because
+fallback here: 29 probes, all free. The narrowing exists because F2's argument fails, not because
 the builder does:
 - F2's canonical forms need each position's constant part to be the same in every pass.
 - A nested constant is written in another entry's symbol, whose meaning changes when that entry is
