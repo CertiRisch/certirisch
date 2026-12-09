@@ -263,4 +263,138 @@ theorem visitC_mapK_back (hφ : Function.Injective φ) {fd : List (ℕ × ℕ)} 
 
 end Back
 
+/-! ## The identity map (the mirror over `K₀` is re-based by the identity) -/
+
+section Id
+
+theorem ratFuncMap_id' {A : Type} [Field A] (x : RatFunc A) : ratFuncMap (RingHom.id A) x = x := by
+  rw [← RatFunc.num_div_denom x, map_div₀, ratFuncMap_algebraMap, ratFuncMap_algebraMap,
+    Polynomial.map_id, Polynomial.map_id]
+
+theorem Frac.mapF_id' {A : Type} [Field A] [DecidableEq A] (f : Frac A) :
+    Frac.mapF (RingHom.id A) f = f :=
+  Frac.toRF_injective (by rw [Frac.toRF_mapF, ratFuncMap_id'])
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+theorem LvlK.mapF_id' : ∀ (n : ℕ) (v : LvlK K n), LvlK.mapF (RingHom.id K) n v = v
+  | 0, v => Frac.mapF_id' (A := K) v
+  | n + 1, v => by
+    have h : LvlK.mapRH (RingHom.id K) n = RingHom.id (LvlK K n) :=
+      RingHom.ext fun x => by rw [LvlK.mapRH_coe]; exact LvlK.mapF_id' n x
+    show Frac.mapF (LvlK.mapF (RingHom.id K) n) v = v
+    rw [← LvlK.mapRH_coe, h]
+    exact Frac.mapF_id' v
+
+theorem TowerK.mapF_id' : ∀ {n : ℕ} (T : TowerK K n), TowerK.mapF (RingHom.id K) T = T
+  | 0, .base => rfl
+  | _, .snoc T (.log u hu) => by
+    rw [TowerK.mapF_log, TowerK.mapF_id' T]
+    congr 2
+    exact LvlK.mapF_id' _ u
+  | _, .snoc T (.exp b) => by
+    show (TowerK.mapF (RingHom.id K) T).snoc (.exp (LvlK.mapF (RingHom.id K) _ b)) = _
+    rw [TowerK.mapF_id' T, LvlK.mapF_id']
+
+theorem StC.mapK_id' (s : StC K) : s.mapK (RingHom.id K) = s := by
+  obtain ⟨n, T, val, sh⟩ := s
+  simp only [StC.mapK, TowerK.mapF_id', LvlK.mapF_id', List.map_id']
+  simp
+
+theorem LW.mapK_id' : ∀ u : LW K, u.mapK (RingHom.id K) = u
+  | .x => rfl
+  | .t _ => rfl
+  | .cst _ => rfl
+  | .add a b => by simp only [LW.mapK, LW.mapK_id' a, LW.mapK_id' b]
+  | .mul a b => by simp only [LW.mapK, LW.mapK_id' a, LW.mapK_id' b]
+  | .inv a => by simp only [LW.mapK, LW.mapK_id' a]
+
+end Id
+
+/-! ## A builder `apply` commutes with the re-basing -/
+
+section Apply
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- The mirror ledger is re-based by the identity: its symbols are read as `0`. -/
+theorem rebaseOK_mirror (J : ℕ) (fd : List (ℕ × ℕ)) (L0 : List (LedgerE K₀))
+    (hd : ∀ i, 0 < lookD fd i 1) (hlog : ∀ i, isLogAt L0 i = true → lookD fd i 1 = 1) :
+    RebaseOK (RingHom.id K₀) (List.replicate J 0) fd L0 := by
+  intro i e he
+  refine ⟨hd i, ?_, fun i' c bb ab hab => hlog i (by simp [isLogAt, he, hab])⟩
+  have h0 : (List.replicate J (0 : K₀)).getD e.idx 0 = 0 := by
+    rw [List.getD_eq_getElem?_getD]; simp [List.getElem?_replicate]; split_ifs <;> rfl
+  rw [h0, RingHom.id_apply, zero_pow (Nat.pos_iff_ne_zero.mp (hd i))]
+
+theorem AnnC.mapRebase_id_eq (fd : List (ℕ × ℕ)) (a : AnnC K₀) :
+    AnnC.mapRebase id fd id a = AnnC.mapRebase (RingHom.id K₀) fd (LW.mapK (RingHom.id K₀)) a := by
+  cases a <;> simp [AnnC.mapRebase]
+  exact (LW.mapK_id' _).symm
+
+/-- **One `apply` commutes with the re-basing**: the re-based state, annotation, ledger, mirror
+annotation and base give the re-based result. -/
+theorem apply_mapRebase {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    (hR : RebaseCtx cf sub) {fd : List (ℕ × ℕ)} {b b1 : BSt K₀ K} {p : ℕ} {a : AnnC K}
+    {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {gen : Option Bool}
+    {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {base : List (Piece K × Bool)}
+    (hok : RebaseOK (rebaseMap cf fd) cf.σ fd L)
+    (hok0 : ∀ x ∈ a0, RebaseOK (RingHom.id K₀) (List.replicate cf.J 0) fd x.2)
+    (hfd : ∀ jd ∈ fd, jd.1 < cf.σ.length)
+    (h : b.apply cf sub sub0 p a L a0 gen ev epos base = .go b1) :
+    (b.mapRebase cf fd).apply cf sub sub0 p
+        (AnnC.mapRebase (rebaseMap cf fd) fd (LW.mapK (rebaseMap cf fd)) a)
+        (LedgerE.mapRebase (rebaseMap cf fd) fd L)
+        (a0.map fun x => (AnnC.mapRebase id fd id x.1, LedgerE.mapRebase id fd x.2)) gen ev epos
+        (base.map fun pc => (⟨pc.1.1, PolyLv.mapF (rebaseMap cf fd) pc.1.1 pc.1.2⟩, pc.2)) =
+      .go (b1.mapRebase cf fd) := by
+  obtain ⟨hl, -, hsub⟩ := hR
+  have hψ := rebaseRH_coe cf hl fd
+  have hinj : Function.Injective (rebaseRH cf hl fd) := by
+    rw [hψ]; exact rebaseMap_injective cf hl fd
+  unfold BSt.apply at h ⊢
+  cases hv : visitC cf.σ L sub b.s p a with
+  | error m => rw [hv] at h; cases h
+  | ok s' =>
+    rw [hv] at h
+    have hv' := visitC_mapK (φ := rebaseRH cf hl fd) hinj
+      (fun c hc => by obtain ⟨c₀, rfl⟩ := hsub p c hc; rw [hψ]; exact rebaseMap_ι cf hl c₀ fd hfd)
+      (by rw [hψ]; exact hok) hv
+    rw [hψ] at hv'
+    rw [mapRebase_s, hv']
+    simp only [BR.go.injEq] at h
+    subst h
+    simp only [BSt.mapRebase, BR.go.injEq, BSt.mk.injEq, List.map_append, List.map_cons,
+      List.map_nil, true_and, and_true]
+    -- the mirror
+    cases hm : b.m0 with
+    | none => simp
+    | some m =>
+      obtain ⟨s0, an0, L0'⟩ := m
+      cases ha0 : a0 with
+      | none => simp
+      | some x =>
+        obtain ⟨a0', L0⟩ := x
+        have hok0' := hok0 (a0', L0) (by rw [ha0]; rfl)
+        cases hv0 : visitC (List.replicate cf.J 0) L0 sub0 s0 p a0' with
+        | ok s0' =>
+          have h1 := visitC_mapK (φ := RingHom.id K₀) Function.injective_id (fun c _ => rfl) hok0' hv0
+          rw [StC.mapK_id', StC.mapK_id', ← AnnC.mapRebase_id_eq] at h1
+          simp only [show LedgerE.mapRebase (⇑(RingHom.id K₀)) fd L0 = LedgerE.mapRebase id fd L0 from rfl] at h1
+          simp [h1, hv0]
+        | error e =>
+          cases h1 : visitC (List.replicate cf.J 0) (LedgerE.mapRebase id fd L0) sub0 s0 p
+              (AnnC.mapRebase id fd id a0') with
+          | ok s0'' =>
+            exfalso
+            rw [AnnC.mapRebase_id_eq] at h1
+            have h2 := visitC_mapK_back (φ := RingHom.id K₀) Function.injective_id (s := s0) hok0'
+              (by rw [StC.mapK_id']; exact h1)
+            obtain ⟨_, h3⟩ := h2
+            rw [hv0] at h3; cases h3
+          | error e' => simp [h1, hv0]
+
+end Apply
+
 end Risch.TB
