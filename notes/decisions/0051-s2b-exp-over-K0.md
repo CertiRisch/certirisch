@@ -7912,3 +7912,69 @@ Any `integral` ↔ `notElementary` flip found stops the work and is reported bef
 > report the projected total. Trigger stays at 4,000.
 
 Work on branch `tb-inpass-rebase` (worktree `~/scratch/wt-step2`).
+
+### Step 2 checkpoint (2026-12-09): `bstep` compiles; about 1,000 lines
+
+Branch `tb-inpass-rebase`, last commit WIP (L17 not yet compiling; no `sorry` anywhere). Diff against
+`main` in `Risch/`: 987 lines added, 251 removed. About 70 of the added lines are moved from `L17.lean`.
+
+**Done:**
+- **The new `bstep`** (`Builder.lean`), compiling:
+  - `inpassFd`, `rebaseMap`, `scaleV`, `LW.mapK`, `AnnC/LedgerE/PolyLv.mapRebase`, `StC.mapK`,
+    `BSt.mapRebase`;
+  - removed: `rescaleE`, `ediv`, `mergeE`, `loopStep`'s arm.
+- **`Fuel.lean`**, compiling:
+  - TB-S12b/c restated (below);
+  - `GInv` kept;
+  - the `rescaleE` freshness lemmas deleted.
+- **`MapRebase.lean`** (735 lines), compiling:
+  - ψ's facts under `RebaseLawful`;
+  - `combA`/`combB`/`absEven` commute with the re-basing;
+  - **`visitC_mapK` and `walkC_mapK`**: one visit, and the walk, commute with ψ. The draft named
+    this as the largest uncertainty; it is now proved;
+  - `RebaseCtx`, `inpass_ok`, `walkC_mapRebase`.
+- **`L17.lean`**:
+  - compiling: the walk invariant, the value order and `LInv` (`LInv.mapRebase`);
+  - written, not yet compiling: regularity (`regular_mapF`), shifts, `grow`, and TB-S8′'s new step
+    (`inpass_combA`: the numerators combine the re-based exponents to ψ(Q); `inpass_visit`).
+
+**TB-S12b/c, before and after** (only the kinds change; the bound is kept):
+
+| | before | after |
+|---|---|---|
+| `charged_le`'s `hc`, non-split pairs | `kp.1 ≠ 2 → kp.1 < 2 ∧ ∃ c, e₀.subterms.getD kp.2 .x = .exp c` | `kp.1 ≠ 2 → kp.1 = 0 ∧ ∃ c, e₀.subterms.getD kp.2 .x = .exp c` |
+| `charged_le`'s conclusion | `rn.charged.length ≤ 2 * nEL e₀` | unchanged |
+| `reached_charged_kinds`' conclusion, non-split pairs | `kp.1 ≠ 2 → kp.1 < 2 ∧ ∃ c, …= .exp c` | `kp.1 ≠ 2 → kp.1 = 0 ∧ ∃ c, …= .exp c` |
+| the pairs' kinds (docstrings) | `(0, p)`, `(1, p)` at exp positions, `(2, p)` at log positions | `(0, p)` at exp positions, `(2, p)` at log positions |
+
+**Departures from the signed text** (for the lead's review):
+1. **The events `ev` are not rescaled.** Their vectors are coordinates on tower generators (from
+   `spanQS s.T.w …`), not on the ledger, and ψ fixes the generators. The draft was wrong here.
+2. **The new coordinates are the numerators** of `rr`, not a second `spanQS`. With `dⱼ = den rⱼ`,
+   `numⱼ·(ψaⱼ/dⱼ) = rⱼ·ψaⱼ`, so they are the same coordinates (`inpass_combA`).
+3. **`bstep`'s guard uses `isLogAt L j`** for "a log entry", instead of an inline `match` (the same
+   meaning: the default entry is an exp entry). This lets the lemmas name it.
+4. **`RebaseLawful` comes as `RebaseCtx cf sub`**: `RebaseLawful cf ∧ cf.J ≤ cf.σ.length ∧` the walk's
+   constants are in `ι`'s image. Every lemma that case-splits the new branch takes it, and it is
+   discharged for `cfFQ`.
+5. **`bstep_go_grow` is restated as a disjunction**: either the ledger is extended, or it is re-based
+   at an exp position. The ledger is no longer prefix-stable across a step. Its five users (`Walk0`,
+   `Support`, `Const2b`, `S6Undef`, `grow_le`) need the second case.
+6. **Not in the estimate:** the coprime base's invariants `BaseOK`/`BCov` must survive ψ (the base's
+   polynomials are mapped). They are needed by `bstep_go_base`.
+
+**Projected total** (new lines; F2's deletions not counted):
+
+| part | lines |
+|---|---|
+| so far | ~1,000 |
+| rest of `L17` (regularity, shifts, `grow`, `ne_internal`, base invariants under ψ) | 250–450 |
+| simpler TB invariants: `SF`, `Support` (ψ maps `Fₜ` into itself), `Pass`, `Const2b`, `S6Undef`, `S8` | 500–900 |
+| semantic invariants: `Walk0`'s `WInv` (a new specialization at `dⱼ`-th roots of the symbols' values), `Real3`, `ArgI`, `SatW` | 1,000–2,000 |
+| S2b (`NoWit*`, `FreeLedger`, `FreeExpF1`, `FreeLift`) and F2's replacement | 800–1,500 |
+| tests, pins, perturbations | 150–250 |
+| **total** | **3,700–6,100** |
+
+The trigger (4,000) will probably be reached during the semantic invariants. The low end assumes
+`Walk0`'s specialization transfers by an argument like `visitC_mapK`'s. The high end assumes it has
+to be rebuilt through the tower (`LocalSpec.extend`, as in `init_WInv`).
