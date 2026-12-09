@@ -112,4 +112,45 @@ theorem toPolyY_fyList (C : Curve) (hv : C.low.length = C.n) :
 
 end Q
 
+theorem getD_flatMap_pair {α : Type*} (g : ℕ → List α) (hg : ∀ i, (g i).length = 2) (d : α) :
+    ∀ N k, k < 2 * N → ((List.range N).flatMap g).getD k d = (g (k / 2)).getD (k % 2) d := by
+  have hlen : ∀ N, ((List.range N).flatMap g).length = 2 * N := by
+    intro N
+    induction N with
+    | zero => simp
+    | succ N ih => rw [List.range_succ, List.flatMap_append, List.length_append, ih]; simp [hg]; ring
+  intro N
+  induction N with
+  | zero => intro k hk; omega
+  | succ N ih =>
+    intro k hk
+    rw [List.range_succ, List.flatMap_append]
+    by_cases hk' : k < 2 * N
+    · rw [List.getD_append _ _ _ _ (by rw [hlen]; exact hk'), ih k hk']
+    · rw [List.getD_append_right _ _ _ _ (by rw [hlen]; omega), hlen]
+      simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
+      rw [show k / 2 = N by omega, show k - 2 * N = k % 2 by omega]
+
+section Q2
+
+/-- The `k`-th row of `smoothRows`. -/
+theorem smoothRows_getD (C : Curve) (k : ℕ) (hk : k < 2 * C.n) :
+    (smoothRows C).getD k [] = yreduce C.n C.low (List.replicate (k / 2) 0 ++
+      (if k % 2 = 0 then fxList C else fyList C)) := by
+  rw [smoothRows, getD_flatMap_pair _ (fun i => rfl) [] C.n k hk]
+  rcases Nat.mod_two_eq_zero_or_one k with h | h <;> simp [h]
+
+theorem toPolyY_row (C : Curve) (hv : C.low.length = C.n) (k : ℕ) (hk : k < 2 * C.n) :
+    Risch.GC.K.toPolyY ((smoothRows C).getD k []) =
+      (X ^ (k / 2) * (if k % 2 = 0 then dXL C.toPoly else derivative C.toPoly)) %ₘ C.toPoly := by
+  rw [smoothRows_getD C k hk, toPolyY_yreduce C hv, toPolyY_shift]
+  split_ifs
+  · rw [toPolyY_fxList C hv]
+  · rw [toPolyY_fyList C hv]
+
+theorem length_row (C : Curve) (k : ℕ) (hk : k < 2 * C.n) : ((smoothRows C).getD k []).length = C.n := by
+  rw [smoothRows_getD C k hk]; simp [yreduce]
+
+end Q2
+
 end Risch.AlgC.M4.PB
