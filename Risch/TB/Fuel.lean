@@ -65,6 +65,79 @@ theorem card_elPos (l : List (ExprK K₀)) : (elPos l).card = (l.filter isEL).le
       simp [List.filter, Bool.not_eq_true] at ha ⊢
       simp [ha]
 
+/-- The positions of a list where `P` holds (generalizes `elPos`). -/
+def posP (P : ExprK K₀ → Bool) (l : List (ExprK K₀)) : Finset ℕ :=
+  (Finset.range l.length).filter fun p => P (l.getD p .x) = true
+
+theorem card_posP (P : ExprK K₀ → Bool) (l : List (ExprK K₀)) : (posP P l).card = (l.filter P).length := by
+  induction l using List.reverseRecOn with
+  | nil => simp [posP]
+  | append_singleton l a ih =>
+    have hsplit : posP P (l ++ [a]) = posP P l ∪
+        (if P a = true then {l.length} else ∅) := by
+      ext p
+      simp only [posP, Finset.mem_filter, Finset.mem_range, List.length_append, List.length_singleton,
+        Finset.mem_union]
+      constructor
+      · rintro ⟨hp, hm⟩
+        rcases Nat.lt_succ_iff_lt_or_eq.mp hp with hp | rfl
+        · left; refine ⟨hp, ?_⟩
+          rwa [List.getD_append _ _ _ _ hp] at hm
+        · right; rw [List.getD_append_right _ _ _ _ le_rfl] at hm; simp at hm; simp [hm]
+      · rintro (⟨hp, hm⟩ | h)
+        · exact ⟨by omega, by rwa [List.getD_append _ _ _ _ hp]⟩
+        · split_ifs at h with ha
+          · simp at h; subst h
+            exact ⟨by omega, by rw [List.getD_append_right _ _ _ _ le_rfl]; simpa using ha⟩
+          · simp at h
+    rw [hsplit, List.filter_append, List.length_append, ← ih]
+    split_ifs with ha
+    · rw [Finset.card_union_of_disjoint]
+      · simp [List.filter, ha]
+      · simp [posP]
+    · simp only [Finset.union_empty]
+      simp [List.filter, Bool.not_eq_true] at ha ⊢
+      simp [ha]
+
+/-- An exp node. -/
+def isE : ExprK K₀ → Bool
+  | .exp _ => true
+  | _ => false
+
+theorem nE_eq (e : ExprK K₀) : nE e = (posP isE e.subterms).card := by
+  rw [card_posP]; unfold nE; congr 1
+
+/-- **(known debt 27, the restart alternative) The kind-`1` pairs are at most `nE`**: they are at
+distinct exp positions. -/
+theorem charged1_le (e₀ : ExprK K₀) (charged : List (ℕ × ℕ))
+    (hc : ∀ kp ∈ charged, kp.2 < e₀.subterms.length ∧
+      (kp.1 = 2 → ∃ c, e₀.subterms.getD kp.2 .x = .log c) ∧
+      (kp.1 ≠ 2 → kp.1 < 2 ∧ ∃ c, e₀.subterms.getD kp.2 .x = .exp c))
+    (hnd : charged.Nodup) : (charged.filter (·.1 = 1)).length ≤ nE e₀ := by
+  have hnd' := hnd.filter (fun kp : ℕ × ℕ => decide (kp.1 = 1))
+  have hinj : Set.InjOn Prod.snd {kp | kp ∈ charged.filter (fun kp => decide (kp.1 = 1))} := by
+    rintro ⟨k₁, p₁⟩ h₁ ⟨k₂, p₂⟩ h₂ heq
+    simp only [Set.mem_ofPred_eq, List.mem_filter, decide_eq_true_eq] at h₁ h₂
+    simp only at heq
+    rw [h₁.2, h₂.2, heq]
+  have himg : ((charged.filter (fun kp => decide (kp.1 = 1))).toFinset.image Prod.snd) ⊆
+      posP isE e₀.subterms := by
+    intro z hz
+    simp only [Finset.mem_image, List.mem_toFinset, List.mem_filter, decide_eq_true_eq] at hz
+    obtain ⟨⟨k, p⟩, ⟨hkp, hk⟩, rfl⟩ := hz
+    obtain ⟨hlt, -, he⟩ := hc _ hkp
+    simp only at hk
+    obtain ⟨-, c, hc'⟩ := he (by simp only; omega)
+    simp only [posP, Finset.mem_filter, Finset.mem_range]
+    exact ⟨hlt, by simp only at hc'; rw [hc']; rfl⟩
+  have h1 : (charged.filter (fun kp => decide (kp.1 = 1))).length =
+      ((charged.filter (fun kp => decide (kp.1 = 1))).toFinset.image Prod.snd).card := by
+    rw [Finset.card_image_of_injOn (by intro a ha b hb; exact hinj (List.mem_toFinset.mp ha) (List.mem_toFinset.mp hb)),
+      List.toFinset_card_of_nodup hnd']
+  have h2 := Finset.card_le_card himg
+  rw [← nE_eq] at h2
+  omega
+
 /-- **TB-S12b (v4, re-review L-1). The measure is bounded:** the charged pairs are `(0, p)`, `(1, p)`
 for exp positions `p` and `(2, p)` for log positions `p`, without repetition, so at most
 `2·nEL e₀`. -/
@@ -362,68 +435,6 @@ theorem bstep_restart {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {s
       | skip
 
 
-/-- (stage 2b, the re-basing fallback) A re-basing request never names a charged position. -/
-theorem bstep_rescaleE_fresh {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)}
-    {sub0 : List (ExprK K₀)} {b : BSt K₀ K} {p : ℕ} (hg : GInv sub b) {upd : List (ℕ × ℕ)} {p' : ℕ}
-    {b' : BSt K₀ K} (h : bstep cf rn sub sub0 b p = .rescaleE upd p' b') : (1, p') ∉ rn.charged := by
-  obtain ⟨-, h1, -⟩ := bstep_restart (rn := rn) (cf := cf) (sub0 := sub0) (p := p) hg
-  obtain ⟨rfl, -⟩ := h1 upd p' b' h
-  unfold bstep at h
-  dsimp only at h
-  repeat' (split at h)
-  all_goals first | (cases h; done) | skip
-  all_goals first
-    | (cases h
-       rename_i hc
-       simp only [Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at hc
-       intro hm
-       have h2 := hc.2
-       rw [List.contains_iff_mem.mpr hm] at h2
-       exact Bool.noConfusion h2)
-    | (simpa [BR.isGF] using apply_isGF' h)
-    | (simpa [BR.isGF] using logRw_isGF' h)
-    | (have hgf := foldl_isGF' h ?_ trivial
-       · simp [BR.isGF] at hgf
-       · intro acc u hacc
-         cases acc with
-         | go bb =>
-           dsimp only
-           split
-           · trivial
-           · split
-             · trivial
-             · split <;> trivial
-         | _ => exact hacc)
-    | skip
-
-theorem bpass_go_rescaleE_fresh (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K))
-    (sub0 : List (ExprK K₀)) :
-    ∀ (ps : List ℕ) (b : BSt K₀ K), GInv sub b → ∀ upd p' b',
-      bpass.go cf rn sub sub0 ps b = .rescaleE upd p' b' → (1, p') ∉ rn.charged
-  | [], b, _ => by intros; simp_all [bpass.go]
-  | p :: ps, b, hg => by
-    intro upd p' b' h
-    rw [bpass.go] at h
-    cases hst : bstep cf rn sub sub0 b p with
-    | go b₁ =>
-      rw [hst] at h
-      exact bpass_go_rescaleE_fresh cf rn sub sub0 ps b₁ (bstep_go_ginv hg hst) upd p' b' h
-    | rescaleE u q b₁ =>
-      rw [hst] at h
-      cases h
-      exact bstep_rescaleE_fresh hg hst
-    | _ => rw [hst] at h; cases h
-
-/-- **No re-basing repeats** (the lead's fallback, 2026-11-28): a pass's re-basing request names a
-position not yet charged. -/
-theorem bpass_rescaleE_fresh (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K))
-    (sub0 : List (ExprK K₀)) (L : List (LedgerE K)) (epos : List ℕ) (L0 : Option (List (LedgerE K₀)))
-    {upd : List (ℕ × ℕ)} {p' : ℕ} {b' : BSt K₀ K}
-    (h : bpass cf rn sub sub0 L epos L0 = .rescaleE upd p' b') : (1, p') ∉ rn.charged := by
-  unfold bpass at h
-  exact bpass_go_rescaleE_fresh cf rn sub sub0 _ _
-    ⟨rfl, rfl, fun j hj => by simp [StC.init] at hj⟩ upd p' b' h
-
 theorem nodup_eraseDups' {α : Type} [BEq α] [LawfulBEq α] : ∀ (l : List α), l.eraseDups.Nodup
   | [] => by simp
   | a :: as => by
@@ -578,8 +589,8 @@ theorem reached_chargedOK {cf : BCfg K₀ K} {sub0 : List (ExprK K₀)} {rn : BR
       simp only [Sum.inr.injEq, Prod.mk.injEq] at hstep
       obtain ⟨rfl, -, -⟩ := hstep
       intro kp hkp
-      simp only [List.mem_append, List.mem_singleton] at hkp
-      rcases hkp with hkp | rfl
+      simp only [List.mem_append, List.mem_singleton, List.mem_filter] at hkp
+      rcases hkp with ⟨hkp, -⟩ | rfl
       · exact ih kp hkp
       · obtain ⟨hl, c', hc'⟩ := hexp p c hc
         exact ⟨hl, fun h => by simp at h, fun _ => ⟨by omega, c', hc'⟩⟩
@@ -589,8 +600,8 @@ theorem reached_chargedOK {cf : BCfg K₀ K} {sub0 : List (ExprK K₀)} {rn : BR
       simp only [Sum.inr.injEq, Prod.mk.injEq] at hstep
       obtain ⟨rfl, -, -⟩ := hstep
       intro kp hkp
-      simp only [List.mem_append, List.mem_map] at hkp
-      rcases hkp with hkp | ⟨g, hg, rfl⟩
+      simp only [List.mem_append, List.mem_map, List.mem_filter] at hkp
+      rcases hkp with ⟨hkp, -⟩ | ⟨g, hg, rfl⟩
       · exact ih kp hkp
       · obtain ⟨c, hc⟩ := hps g hg
         obtain ⟨hl, c', hc'⟩ := hlog g c hc
@@ -715,7 +726,10 @@ theorem pickC_ne_oos (cf : BCfg K₀ K) (e₀ : ExprK K₀) (str : String) :
 theorem loopStep_inr {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
     {rn rn' : BRun K} {tw tw' : Bool} {b : BSt K₀ K}
     (h : loopStep cf sub sub0 rn tw = .inr (rn', tw', b)) :
-    ∃ new, new ≠ [] ∧ rn'.charged = rn.charged ++ new ∧ (∀ kp ∈ new, kp ∉ rn.charged) ∧ new.Nodup := by
+    ∃ new, new ≠ [] ∧
+      ((rn'.charged = rn.charged ++ new ∧ ∀ kp ∈ new, kp.1 = 1) ∨
+        (rn'.charged = rn.charged.filter (·.1 ≠ 1) ++ new ∧ ∀ kp ∈ new, kp.1 ≠ 1)) ∧
+      (∀ kp ∈ new, kp ∉ rn.charged) ∧ new.Nodup ∧ rn'.passes = rn.passes + 1 := by
   unfold loopStep at h
   dsimp only at h
   split at h
@@ -726,9 +740,12 @@ theorem loopStep_inr {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (Exp
     obtain ⟨rfl, -, -⟩ := h
     simp only [Bool.not_eq_true', Bool.not_eq_false, Bool.and_eq_true, Bool.not_eq_true,
       List.isEmpty_eq_false_iff, List.all_eq_true, decide_eq_true_eq, List.contains_iff_mem] at hf
-    refine ⟨_, hf.1.1, rfl, fun kp hkp hmem => ?_, hf.2⟩
-    have := hf.1.2 kp hkp
-    simp_all
+    refine ⟨_, hf.1.1, ?_, fun kp hkp hmem => ?_, hf.2, rfl⟩
+    · first
+        | exact .inl ⟨rfl, by simp⟩
+        | exact .inr ⟨rfl, by simp⟩
+    · have := hf.1.2 kp hkp
+      simp_all
 
 /-- (stage 2b) Every charged split position is in `splitAt`. -/
 theorem reached_split {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
@@ -745,12 +762,16 @@ theorem reached_split {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (Ex
       simp only [Sum.inr.injEq, Prod.mk.injEq] at hstep
       obtain ⟨rfl, -, -⟩ := hstep
       intro g hg
-      simp only [List.mem_append, List.mem_singleton, List.mem_map, Prod.mk.injEq] at hg ⊢
+      simp only [List.mem_append, List.mem_singleton, List.mem_map, Prod.mk.injEq,
+        List.mem_filter] at hg ⊢
       first
+        | (rcases hg with ⟨hg, -⟩ | ⟨h1, -⟩
+           · exact ih g hg
+           · omega)
         | (rcases hg with hg | ⟨h1, -⟩
            · exact ih g hg
            · omega)
-        | (rcases hg with hg | ⟨g', hg', h1, rfl⟩
+        | (rcases hg with ⟨hg, -⟩ | ⟨g', hg', h1, rfl⟩
            · exact Or.inl (ih g hg)
            · exact Or.inr hg')
 
@@ -775,12 +796,12 @@ theorem loopStep_rescaleS {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List
   simp only [hf, Bool.not_true, Bool.false_eq_true, if_false]
   exact ⟨_, rfl⟩
 
-/-- (stage 2b) **A re-basing never refuses `"repeat"`**: its position is fresh (the fallback). -/
+/-- (stage 2b; known debt 27, the restart alternative) **A re-basing at an uncharged position
+never refuses `"repeat"`** (within an epoch the positions strictly increase, TB-S8). -/
 theorem loopStep_rescaleE {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
     {rn : BRun K} {tw : Bool} {upd : List (ℕ × ℕ)} {p : ℕ} {b : BSt K₀ K}
-    (h : bpass cf rn sub sub0 [] [] (some []) = .rescaleE upd p b) :
+    (h : bpass cf rn sub sub0 [] [] (some []) = .rescaleE upd p b) (hf : (1, p) ∉ rn.charged) :
     ∃ x, loopStep cf sub sub0 rn tw = .inr x := by
-  have hf := bpass_rescaleE_fresh cf rn sub sub0 [] [] (some []) h
   unfold loopStep
   dsimp only
   rw [h]
@@ -807,15 +828,18 @@ theorem reached_nodup {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (Ex
   induction hr with
   | init => exact List.nodup_nil
   | step _ hstep ih =>
-    obtain ⟨new, -, he, hfresh, hnd⟩ := loopStep_inr hstep
-    rw [he, List.nodup_append]
-    exact ⟨ih, hnd, fun a ha b hb hab => hfresh b hb (hab ▸ ha)⟩
+    obtain ⟨new, -, he, hfresh, hnd, -⟩ := loopStep_inr hstep
+    rcases he with ⟨he, -⟩ | ⟨he, -⟩
+    · rw [he, List.nodup_append]
+      exact ⟨ih, hnd, fun a ha b hb hab => hfresh b hb (hab ▸ ha)⟩
+    · rw [he, List.nodup_append]
+      exact ⟨ih.filter _, hnd, fun a ha b hb hab => hfresh b hb (hab ▸ (List.mem_filter.mp ha).1)⟩
 
 /-- The fuel is never exhausted while the measure has room. -/
 theorem loopA_not_fuel {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} (M : ℕ)
-    (hM : ∀ rn, Reached cf sub sub0 rn → rn.charged.length ≤ M) :
+    (hM : ∀ rn, Reached cf sub sub0 rn → rn.passes ≤ M) :
     ∀ (f : ℕ) (rn : BRun K) (tw : Bool) (b : BSt K₀ K), Reached cf sub sub0 rn →
-      M < f + rn.charged.length → ∀ b', (loopA cf sub sub0 f rn tw b).1 ≠ .fail (.outOfScope "fuel") b'
+      M < f + rn.passes → ∀ b', (loopA cf sub sub0 f rn tw b).1 ≠ .fail (.outOfScope "fuel") b'
   | 0, rn, tw, b, hr, hlt, b' => by have := hM rn hr; omega
   | f + 1, rn, tw, b, hr, hlt, b' => by
     rw [loopA]
@@ -828,38 +852,84 @@ theorem loopA_not_fuel {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (E
         exact absurd heq.1 (by decide)
     | inr x =>
       obtain ⟨rn', tw', b2⟩ := x
-      obtain ⟨new, hne, he, -, -⟩ := loopStep_inr hs
-      have hlen : rn.charged.length + 1 ≤ rn'.charged.length := by
-        rw [he, List.length_append]; have := List.length_pos_iff.mpr hne; omega
+      obtain ⟨-, -, -, -, -, hp⟩ := loopStep_inr hs
       exact loopA_not_fuel M hM f rn' tw' b2 (.step hr hs) (by omega) b'
 
-/-- **TB-S12a (restated, the lead 2026-11-27, option 2). Each restart is charged to fresh pairs**,
-by construction: a restart that would charge an already-charged pair is refused (`"repeat"`), so
-every restart from reached choices appends a nonempty list and the whole list stays duplicate-free.
-(The signed-off text also assumed `sfIn e₀`; it is not needed.) -/
+/-- **TB-S12a (restated, the lead 2026-11-27, option 2; per epoch, known debt 27, the restart
+alternative, signed off 2026-12-09). Each restart is charged to fresh pairs**, by construction: a
+restart that would charge an already-charged pair is refused (`"repeat"`). A re-basing (kind `1`)
+appends its pair; a tower rescale or a split (kinds `0`, `2`) starts a new epoch: it clears the
+kind-`1` pairs and appends its own. The whole list stays duplicate-free. (The signed-off text also
+assumed `sfIn e₀`; it is not needed.) -/
 theorem loopStep_fresh (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
     (rn rn' : BRun (FQ (k + nEL e₀))) (tw tw' : Bool) (b : BSt (FQ k) (FQ (k + nEL e₀)))
     (hr : Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms rn)
     (hstep : loopStep (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms
       rn tw = .inr (rn', tw', b)) :
-    ∃ new, new ≠ [] ∧ rn'.charged = rn.charged ++ new ∧ rn'.charged.Nodup :=
+    ∃ new, new ≠ [] ∧
+      ((rn'.charged = rn.charged ++ new ∧ ∀ kp ∈ new, kp.1 = 1) ∨
+        (rn'.charged = rn.charged.filter (·.1 ≠ 1) ++ new ∧ ∀ kp ∈ new, kp.1 ≠ 1)) ∧
+      rn'.charged.Nodup :=
   have := reached_nodup (Reached.step hr hstep)
-  let ⟨new, hne, he, _, _⟩ := loopStep_inr hstep
+  let ⟨new, hne, he, _, _, _⟩ := loopStep_inr hstep
   ⟨new, hne, he, this⟩
 
-/-- **TB-S12 (restated, the lead 2026-11-27, option 2). The fuel suffices on every `sfIn` input**:
-under the `"repeat"` refusal at most `2·nEL e₀` restarts happen (TB-S12a with TB-S12b and TB-S12c),
-so `fuelOf e₀ = 2·nEL e₀ + 1` passes never run out. (The signed-off text assumed the class; with
-the refusal it holds without it. Completeness, TB-S8, must show the refusal never happens on
+/-- **The passes, per epoch** (known debt 27, the restart alternative): on reached choices, each
+epoch's passes are bounded by its kind-`1` pairs, so the passes are at most
+`1 + #(kinds 0, 2)·(nE + 1) + #(kind 1)` (the first pass counts as one). -/
+theorem reached_passes {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} (B : ℕ)
+    (hB : ∀ rn, Reached cf sub sub0 rn → (rn.charged.filter (·.1 = 1)).length ≤ B)
+    {rn : BRun K} (hr : Reached cf sub sub0 rn) :
+    rn.passes ≤ 1 + (rn.charged.filter (·.1 ≠ 1)).length * (B + 1) + (rn.charged.filter (·.1 = 1)).length := by
+  induction hr with
+  | init => show 1 ≤ 1 + _ * _ + _; omega
+  | @step rn rn' tw tw' b hr0 hstep ih =>
+    obtain ⟨new, hne, he, -, -, hp⟩ := loopStep_inr hstep
+    have hB0 := hB rn hr0
+    rcases he with ⟨he, h1⟩ | ⟨he, h1⟩
+    · have e1 : new.filter (·.1 ≠ 1) = [] := List.filter_eq_nil_iff.mpr (fun kp hkp => by simp [h1 kp hkp])
+      have e2 : new.filter (·.1 = 1) = new := List.filter_eq_self.mpr (fun kp hkp => by simp [h1 kp hkp])
+      have hl := List.length_pos_iff.mpr hne
+      rw [he, List.filter_append, List.filter_append, e1, e2, List.length_append, List.length_append, hp]
+      simp only [List.length_nil, add_zero]
+      omega
+    · have e1 : new.filter (·.1 ≠ 1) = new := List.filter_eq_self.mpr (fun kp hkp => by simp [h1 kp hkp])
+      have e2 : new.filter (·.1 = 1) = [] := List.filter_eq_nil_iff.mpr (fun kp hkp => by simp [h1 kp hkp])
+      have e3 : (rn.charged.filter (·.1 ≠ 1)).filter (·.1 ≠ 1) = rn.charged.filter (·.1 ≠ 1) :=
+        List.filter_eq_self.mpr (fun kp hkp => (List.mem_filter.mp hkp).2)
+      have e4 : (rn.charged.filter (·.1 ≠ 1)).filter (·.1 = 1) = [] :=
+        List.filter_eq_nil_iff.mpr (fun kp hkp => by
+          have := (List.mem_filter.mp hkp).2; simp only [ne_eq, decide_eq_true_eq] at this; simp [this])
+      have hl := List.length_pos_iff.mpr hne
+      rw [he, List.filter_append, List.filter_append, e1, e2, e3, e4, List.length_append, hp]
+      simp only [List.length_nil, List.append_nil]
+      nlinarith
+
+/-- **TB-S12 (restated, the lead 2026-11-27, option 2; known debt 27, the restart alternative). The
+fuel suffices on every `sfIn` input**: under the `"repeat"` refusal at most `2·nEL e₀` pairs of
+kinds `0`/`2` are charged (TB-S12a with TB-S12b and TB-S12c), so at most `2·nEL e₀ + 1` epochs, and
+within an epoch at most `nE e₀` re-basings (kind `1`, at distinct exp positions); so
+`fuelOf e₀ = (2·nEL e₀ + 1)·(nE e₀ + 1)` passes never run out. (The signed-off text assumed the class;
+with the refusal it holds without it. Completeness, TB-S8, must show the refusal never happens on
 in-class inputs.) -/
 theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true) :
     buildFQ rep k e₀ ≠ .error (.outOfScope "fuel") := by
   have hι : Function.Injective (cfFQ rep k (nEL e₀)).ι := (liftHom k (nEL e₀)).injective
+  have hB : ∀ rn, Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms
+      e₀.subterms rn → (rn.charged.filter (·.1 = 1)).length ≤ nE e₀ :=
+    fun rn hr => charged1_le e₀ rn.charged (reached_charged_kinds rep k e₀ rn hr) (reached_nodup hr)
   have hM : ∀ rn, Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms
-      e₀.subterms rn → rn.charged.length ≤ 2 * nEL e₀ :=
-    fun rn hr => charged_le e₀ rn (reached_charged_kinds rep k e₀ rn hr) (reached_nodup hr)
-  have hL := loopA_not_fuel (2 * nEL e₀) hM (fuelOf e₀) {} false BSt.init .init
-    (by simp [fuelOf])
+      e₀.subterms rn → rn.passes ≤ 1 + 2 * nEL e₀ * (nE e₀ + 1) + nE e₀ := by
+    intro rn hr
+    have h1 := reached_passes (nE e₀) hB hr
+    have h2 := charged_le e₀ rn (reached_charged_kinds rep k e₀ rn hr) (reached_nodup hr)
+    have h3 := hB rn hr
+    have h4 : (rn.charged.filter (·.1 ≠ 1)).length ≤ rn.charged.length := List.length_filter_le _ _
+    have h5 : (rn.charged.filter (·.1 ≠ 1)).length * (nE e₀ + 1) ≤ 2 * nEL e₀ * (nE e₀ + 1) :=
+      Nat.mul_le_mul_right _ (h4.trans h2)
+    omega
+  have hL := loopA_not_fuel (1 + 2 * nEL e₀ * (nE e₀ + 1) + nE e₀) hM (fuelOf e₀) {} false BSt.init .init
+    (by simp only [fuelOf]; show _ < _ + 1; ring_nf; omega)
   unfold buildFQ buildC buildCT
   dsimp only
   split

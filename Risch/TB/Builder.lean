@@ -185,8 +185,10 @@ structure BRun (K : Type) where
   splitAt : List ℕ := []
   /-- (v4, re-review L-1) TB-S12's measure: the (kind, position) each restart is charged to (`0` a
   tower rescale at an exp position, `1` a re-basing at an exp position, `2` a split log position).
-  Each restart appends pairs not yet listed (`loopStep_fresh`), and the list has at most
-  `2·nEL e₀` pairs (`charged_le`), so the fuel suffices. -/
+  Each restart appends pairs not yet listed (`loopStep_fresh`); (known debt 27, the restart
+  alternative) a kind-`0`/`2` restart first clears the kind-`1` pairs (a new epoch). The list has at
+  most `2·nEL e₀` pairs (`charged_le`), at most `nE e₀` of kind `1` (`charged1_le`), so the fuel
+  suffices (`reached_passes`). -/
   charged : List (ℕ × ℕ) := []
   /-- (v4, re-review L-1) The passes used (a measurement output). -/
   passes : ℕ := 1
