@@ -437,6 +437,56 @@ import Risch.AlgC.M3.PathRBLink3
 import Risch.AlgC.M3.PathRBNEA3
 import Risch.AlgC.M3.PathRBFinal3
 import Risch.AlgC.M3.CompleteM3
+import Risch.AlgC.M4.B1
+import Risch.AlgC.M4.B2
+import Risch.AlgC.M4.BranchA
+import Risch.AlgC.M4.Bridge4
+import Risch.AlgC.M4.Chart
+import Risch.AlgC.M4.ClassPB
+import Risch.AlgC.M4.ClassPBCore
+import Risch.AlgC.M4.ClassPBRows
+import Risch.AlgC.M4.FactorLift
+import Risch.AlgC.M4.GoodRed
+import Risch.AlgC.M4.Hensel
+import Risch.AlgC.M4.HenselZpT
+import Risch.AlgC.M4.InfDeg
+import Risch.AlgC.M4.L6
+import Risch.AlgC.M4.L6Defs
+import Risch.AlgC.M4.Lemma34
+import Risch.AlgC.M4.LocalDVR
+import Risch.AlgC.M4.LocalFactor
+import Risch.AlgC.M4.Normality
+import Risch.AlgC.M4.PKSteps
+import Risch.AlgC.M4.ParAt
+import Risch.AlgC.M4.PointCount
+import Risch.AlgC.M4.PointPlace
+import Risch.AlgC.M4.RationalPt
+import Risch.AlgC.M4.Recentre
+import Risch.AlgC.M4.ReducedTube
+import Risch.AlgC.M4.SmoothCpProof
+import Risch.AlgC.M4.SmoothIrr
+import Risch.AlgC.M4.Step1
+import Risch.AlgC.M4.Step234a
+import Risch.AlgC.M4.Step234b
+import Risch.AlgC.M4.Step234c
+import Risch.AlgC.M4.Step234d
+import Risch.AlgC.M4.Step234e
+import Risch.AlgC.M4.Step56a
+import Risch.AlgC.M4.Step56b
+import Risch.AlgC.M4.Step56c
+import Risch.AlgC.M4.Step56d
+import Risch.AlgC.M4.Step56e
+import Risch.AlgC.M4.Step56f
+import Risch.AlgC.M4.Step56g
+import Risch.AlgC.M4.Step56h
+import Risch.AlgC.M4.Step56i
+import Risch.AlgC.M4.Top
+import Risch.AlgC.M4.TopDefs
+import Risch.AlgC.M4.TubeAlg
+import Risch.AlgC.M4.TubeCount
+import Risch.AlgC.M4.TubeFactor
+import Risch.AlgC.M4.TubeNorm
+import Risch.AlgC.M4.Weierstrass
 -- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
 -- declarations (the reuse list below); not `import Risch`.
 
@@ -501,6 +551,152 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
+  -- ADR 0062 milestone 4 (Risch/AlgC/M4/; 2026-12-09): classes signed off by the lead by group, 2026-12-09 (σ, G, X, A∃).
+  -- σ (kind 1): the only K-map is σ : K →+* ℚ_p (the realized or reading embedding; T1's σ, steps 1–6, B1/B2, the
+  -- tubes, the sheets, PointCount/RationalPt), as milestone 2's σ rows
+  (`Risch.AlgC.M4.W_dist, "σ"),
+  (`Risch.AlgC.M4.asIdeal_eq_of_over, "σ"),
+  (`Risch.AlgC.M4.b1_main, "σ"),
+  (`Risch.AlgC.M4.b2_main, "σ"),
+  (`Risch.AlgC.M4.bivσ_C, "σ"),
+  (`Risch.AlgC.M4.bivσ_bXA, "σ"),
+  (`Risch.AlgC.M4.bivσ_map, "σ"),
+  (`Risch.AlgC.M4.bivσ_monic, "σ"),
+  (`Risch.AlgC.M4.cc_εB, "σ"),
+  (`Risch.AlgC.M4.cc_εK, "σ"),
+  (`Risch.AlgC.M4.charpolyAt_placeAt, "σ"),
+  (`Risch.AlgC.M4.charpolyAt_root, "σ"),
+  (`Risch.AlgC.M4.chart_contra, "σ"),
+  (`Risch.AlgC.M4.checkI_inDisc, "σ"),
+  (`Risch.AlgC.M4.checkI_root, "σ"),
+  (`Risch.AlgC.M4.coeff_bivσ, "σ"),
+  (`Risch.AlgC.M4.coeff_coeff_liftB, "σ"),
+  (`Risch.AlgC.M4.coeff_liftB, "σ"),
+  (`Risch.AlgC.M4.coeff_polyσ, "σ"),
+  (`Risch.AlgC.M4.coeff_redB_bivOfVec, "σ"),
+  (`Risch.AlgC.M4.coeff_redB_bivOfVec_ge, "σ"),
+  (`Risch.AlgC.M4.d_eq, "σ"),
+  (`Risch.AlgC.M4.derivX_bivσ_map, "σ"),
+  (`Risch.AlgC.M4.derivative_bivσ_map, "σ"),
+  (`Risch.AlgC.M4.embσ_eq, "σ"),
+  (`Risch.AlgC.M4.evB_eq_evK, "σ"),
+  (`Risch.AlgC.M4.evB_mk, "σ"),
+  (`Risch.AlgC.M4.evB_of_mem, "σ"),
+  (`Risch.AlgC.M4.evK_bXA, "σ"),
+  (`Risch.AlgC.M4.evK_bYA, "σ"),
+  (`Risch.AlgC.M4.evalAt_bivOfVec, "σ"),
+  (`Risch.AlgC.M4.evalAt_map_eq, "σ"),
+  (`Risch.AlgC.M4.evalSer_bivσ, "σ"),
+  (`Risch.AlgC.M4.evalSer_bivσ_eq, "σ"),
+  (`Risch.AlgC.M4.exists_over, "σ"),
+  (`Risch.AlgC.M4.exists_placeAt, "σ"),
+  (`Risch.AlgC.M4.fibre_root, "σ"),
+  (`Risch.AlgC.M4.finrank_placeAt, "σ"),
+  (`Risch.AlgC.M4.int_bConst, "σ"),
+  (`Risch.AlgC.M4.int_bXA, "σ"),
+  (`Risch.AlgC.M4.int_bivOfVec, "σ"),
+  (`Risch.AlgC.M4.int_derivative, "σ"),
+  (`Risch.AlgC.M4.int_monomial, "σ"),
+  (`Risch.AlgC.M4.irreducible_redB, "σ"),
+  (`Risch.AlgC.M4.jz_eval_bivσ, "σ"),
+  (`Risch.AlgC.M4.jz_toZp, "σ"),
+  (`Risch.AlgC.M4.liftB_map, "σ"),
+  (`Risch.AlgC.M4.liftB_unique, "σ"),
+  (`Risch.AlgC.M4.natDegree_bivσ, "σ"),
+  (`Risch.AlgC.M4.ncard_overPlC, "σ"),
+  (`Risch.AlgC.M4.normCoord_root, "σ"),
+  (`Risch.AlgC.M4.norm_embC, "σ"),
+  (`Risch.AlgC.M4.norm_embσ, "σ"),
+  (`Risch.AlgC.M4.norm_eval_coeff_le, "σ"),
+  (`Risch.AlgC.M4.orderAt_eq, "σ"),
+  (`Risch.AlgC.M4.orderAt_le, "σ"),
+  (`Risch.AlgC.M4.order_normCoord_ge, "σ"),
+  (`Risch.AlgC.M4.order_of_not_over, "σ"),
+  (`Risch.AlgC.M4.order_parAt_eq_val, "σ"),
+  (`Risch.AlgC.M4.order_tubeNorm_bXA, "σ"),
+  (`Risch.AlgC.M4.overA, "σ"),
+  (`Risch.AlgC.M4.over_unique, "σ"),
+  (`Risch.AlgC.M4.pkPrime, "σ"),
+  (`Risch.AlgC.M4.pkPrime_of_steps, "σ"),
+  (`Risch.AlgC.M4.pk_step1, "σ"),
+  (`Risch.AlgC.M4.pk_step234, "σ"),
+  (`Risch.AlgC.M4.pk_step56, "σ"),
+  (`Risch.AlgC.M4.place_facts, "σ"),
+  (`Risch.AlgC.M4.point_identity, "σ"),
+  (`Risch.AlgC.M4.polyσ_map_jz, "σ"),
+  (`Risch.AlgC.M4.polyσ_map_toZMod, "σ"),
+  (`Risch.AlgC.M4.polyσ_monic, "σ"),
+  (`Risch.AlgC.M4.pt_of_overA, "σ"),
+  (`Risch.AlgC.M4.ptsE_over, "σ"),
+  (`Risch.AlgC.M4.redB_Psi, "σ"),
+  (`Risch.AlgC.M4.redB_map_zmodK, "σ"),
+  (`Risch.AlgC.M4.redBivσ_eq, "σ"),
+  (`Risch.AlgC.M4.residue_zero, "σ"),
+  (`Risch.AlgC.M4.root_of_overPlC, "σ"),
+  (`Risch.AlgC.M4.sheet_red, "σ"),
+  (`Risch.AlgC.M4.smoothCp_of_goodRed, "σ"),
+  (`Risch.AlgC.M4.smooth_K, "σ"),
+  (`Risch.AlgC.M4.smooth_of_goodRed, "σ"),
+  (`Risch.AlgC.M4.smooth_of_goodRed', "σ"),
+  (`Risch.AlgC.M4.step1_main, "σ"),
+  (`Risch.AlgC.M4.step234_main, "σ"),
+  (`Risch.AlgC.M4.step56_main, "σ"),
+  (`Risch.AlgC.M4.step5_main, "σ"),
+  (`Risch.AlgC.M4.sum_over_le, "σ"),
+  (`Risch.AlgC.M4.sum_ptsE, "σ"),
+  (`Risch.AlgC.M4.taylorEntry_embC, "σ"),
+  (`Risch.AlgC.M4.taylorEntry_embC', "σ"),
+  (`Risch.AlgC.M4.toZMod_toZp, "σ"),
+  (`Risch.AlgC.M4.tubeNorm_bXA, "σ"),
+  (`Risch.AlgC.M4.tube_count, "σ"),
+  (`Risch.AlgC.M4.εB_mk, "σ"),
+  -- G: generic in the map (any R →+* S, L →+* L', K →+* L, k →+* AlgebraicClosure k, B →+* L, OC C →+* T, the sheet
+  -- embeddings' φ, Lemma 5's recentring map between ℤ_p- and ℂ_p-power series), or Algebra ℚ L / Algebra K Ω instances
+  -- (classPB_iff's rows over ℚ; isIntegral_snd generic in the K-algebra)
+  (`Risch.AlgC.M4.FactorLift.lift2, "G"),
+  (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
+  (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
+  (`Risch.AlgC.M4.Fst_map, "G"),
+  (`Risch.AlgC.M4.PB.fold_eval, "G"),
+  (`Risch.AlgC.M4.PB.minor_eval, "G"),
+  (`Risch.AlgC.M4.PB.rowAt_eq, "G"),
+  (`Risch.AlgC.M4.dXL_map, "G"),
+  (`Risch.AlgC.M4.dXL_map_alg, "G"),
+  (`Risch.AlgC.M4.dXR_map, "G"),
+  (`Risch.AlgC.M4.evR_map, "G"),
+  (`Risch.AlgC.M4.evalAt_map, "G"),
+  (`Risch.AlgC.M4.evalAt_map_alg, "G"),
+  (`Risch.AlgC.M4.evalAt_map_fibre, "G"),
+  (`Risch.AlgC.M4.evalAt_map_hom, "G"),
+  (`Risch.AlgC.M4.eval₂_shPoly, "G"),
+  (`Risch.AlgC.M4.hom_psiD_eq, "G"),
+  (`Risch.AlgC.M4.iota0_algebraMap, "G"),
+  (`Risch.AlgC.M4.iota0_comp, "G"),
+  (`Risch.AlgC.M4.isIntegral_snd, "G"),
+  (`Risch.AlgC.M4.map_evalSerL, "G"),
+  (`Risch.AlgC.M4.map_inv_of_cc, "G"),
+  (`Risch.AlgC.M4.recentre_ringHom, "G"),
+  (`Risch.AlgC.M4.shPoly_eq_coe, "G"),
+  (`Risch.AlgC.M4.shPoly_ne_zero, "G"),
+  (`Risch.AlgC.M4.sheetL_algebraMap, "G"),
+  (`Risch.AlgC.M4.sheetL_const, "G"),
+  (`Risch.AlgC.M4.sheetL_poly, "G"),
+  (`Risch.AlgC.M4.sheetL_toFFK, "G"),
+  (`Risch.AlgC.M4.sheetL_xF, "G"),
+  (`Risch.AlgC.M4.sheetL_yF, "G"),
+  (`Risch.AlgC.M4.smoothProjP_of_map, "G"),
+  (`Risch.AlgC.M4.subTopF_map, "G"),
+  (`Risch.AlgC.M4.topF_map, "G"),
+  (`Risch.AlgC.M4.val_eq_pow, "G"),
+  (`Risch.AlgC.M4.val_pi_eq, "G"),
+  -- X: the agreement stated: hom_eq_of_pt/overPlC_of_hom take hK (h agrees with embC σ on K); lemma4_main/_trace
+  -- take hι₀ (each ι agrees with ι₀ on RatFunc K)
+  (`Risch.AlgC.M4.hom_eq_of_pt, "X"),
+  (`Risch.AlgC.M4.lemma4_main, "X"),
+  (`Risch.AlgC.M4.lemma4_trace, "X"),
+  (`Risch.AlgC.M4.overPlC_of_hom, "X"),
+  -- A∃: the promised h is stated to agree with embC σ on K (as M3's inf_val_baseChange)
+  (`Risch.AlgC.M4.exists_hom_of_overPlC, "A∃"),
   -- ADR 0060 S6a (2026-12-06/07): the K1 texts, the run's body and its residue-free and rational paths; PROPOSED.
   -- Each row copies its milestone 1/2 counterpart's class: G = a realization's [Algebra Ck L] (as M2's listed
   -- counterparts, e.g. solveRest2_holds, ratBranchB2_holds, remTail_holds, ratPart2_sound, and as §11ap's

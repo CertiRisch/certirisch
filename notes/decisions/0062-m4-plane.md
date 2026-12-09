@@ -1,0 +1,2259 @@
+# ADR 0062: milestone 4 of the complete algebraic integrator — class P (smooth plane curves)
+
+**Status:** P0; the Lean work has started (Lemma 6′ in the repo on `adr62-m4`, S7 and S8 proved; the top-level statements drafted for sign-off, §2.17). Number reserved 2026-12-07 (`notes/decisions/RESERVED.md`, merged to `main` as `0b40dcec`). The paper argument for
+the plane Theorem K′ (§2) was reviewed on 2026-12-08 (`093288a1`) and revised per the lead's decisions (§1.2 items
+5–6; resolutions in §2.14), re-checked (`05176feb`), and revised again for the re-check's N1–N6 with a direct test
+of Lemma 6′. Awaiting the lead.
+
+## 0. Summary (status as of the latest session stop)
+
+- **Where P0 is:** §2 states and proves Theorem PK′, the single-disc Theorem K′ for smooth plane curves of any
+  degree `n ≥ 3`, over a field with a degree-one prime (§2.1a).
+  - **Reviewed** (2026-12-08, `093288a1`): "correct in substance"; three gaps, two errors, two unclear points and
+    seven minor points.
+  - **Revised** per the lead's decisions: x-chart only (H10, §1.2 item 5), with the y-chart and the coordinate
+    change as a documented, unbuilt fallback (§2.13); Lemma 6′ for G1; the K-form for G2; §2.12 for G3; E1, E2 and
+    every minor point. Resolutions are in §2.14.
+  - **Numerical support** (§2.9):
+    - `spike-g5general` at `n = 4`;
+    - the degree-5 check (618 rows, 0 FAILS), which cannot distinguish a correct proof from a flawed one;
+    - **principal controls** checking steps 1, 2, 4, 5 and 6 directly: 24 controls, 74 tube rows, 105 Lemma 6
+      pairs, 648 step-6 rows, and step 4's forgeries, with 0 FAILS.
+- **Re-checked** (2026-12-08, `05176feb`): every original finding resolved. The re-check's N1–N6 are now addressed
+  (N4 and N3 were blocking), and its direct test of Lemma 6′ is run: 158 of 158 rows, with negative controls
+  (§2.9). See §2.14.
+- **Next:** the lead's decision on sign-off (the re-check: "With N4 and N3 fixed, I have no objection to §2 going
+  forward to sign-off"). Then P0's other reviews (Trager pp. 43–48; the Mathlib audit of
+  §2.11's lemmas, now including Lemma 6′) and the corpus generator.
+- **Lean (2026-12-08):**
+  - **Lemma 6′'s statements** were signed off provisionally, as internal statements, and moved into the repo on
+    `adr62-m4` (`Risch/AlgC/M4/`). **S7 and S8 are proved.**
+  - **Milestone 4's top-level statements** (Theorem PK′ over `K`, the scope `S4`, the bridges B1–B4) are drafted in
+    §2.17, with checks in §2.18. **Stopped for their sign-off.**
+- **The overnight session of 2026-12-07/08, outside this ADR** (recorded here because the lead asked for the summary in
+  the ADR). Every gate in the chain passed, and nothing was re-run:
+
+  | branch | merge | record commit on `main` |
+  |---|---|---|
+  | `adr60-timing-guard` | `fcd41bce` | `b19b6293` |
+  | `run-tests-memcap-raise` (with the `Adr60S5Tests` A/B split) | `698474c` | `d0cfacf9` |
+  | `preflight-docs-only` | `21f9c675` | `0722287b` |
+  | `heavy-batch-pause` (with the shared-lock check, `flock -n -s`) | `3dcac98d` | `28568694` |
+
+  ADR 0060 §11bf's note on the timing guard's first gate merged as documentation only (`dc608368`). The guard's native
+  build in a gate where routecheck is skipped is still unmeasured: routecheck compiled the import closure in that gate.
+
+## 1. Context
+
+### 1.1 What milestone 4 is
+
+**ADR 0060 §11 committed** class P after K1:
+- `F ∈ ℚ[x, y]` monic in `y`, with `deg_y F = deg F = n ≥ 3`;
+- the projective closure smooth;
+- the top form `F_n` squarefree (transversal at infinity).
+
+**The scoping report** (`~/scratch/m4scope/REPORT.md`, 2026-12-07, read-only) found:
+- milestone 3's infinity contract and reduction model are parameterized by `(n, F)` for `Yⁿ = F(X)`, so they carry
+  to P only after re-parameterization;
+- the run's routing is cyclic-specific;
+- the corpus has no class P entries.
+
+It estimated 26,500–64,000 raw lines (calibrated about 38,000–54,000) in nine stages, P0–P8. It recommended:
+- (A′) full P, staged;
+- smooth cubics in Hesse form as the first test slice;
+- a review of `spike-g5general` §5 in P0, before any Lean, because the plane K′ is the milestone's research risk.
+
+### 1.2 Decisions (the lead, 2026-12-08, on the scoping report §7)
+
+1. **The class: (A′).** Full class P, staged. The R-B path refuses until P7. Smooth cubics in Hesse form come
+   first.
+2. **The model: (a).** Generalize milestone 3's `(n, F)` reduction model in place, to `F(x, y) = 0`. Every signed
+   K1 text stays verbatim, as an instance of the general one. Any text that cannot stay verbatim goes to the lead
+   individually.
+3. **The review: yes.** P0 includes an independent review of the plane Theorem K′'s paper argument (§2) before any
+   Lean. It runs as a top-level session, from the lead's brief.
+4. **The corpus: constructed.** Ground truth from gp and numerical differentiation, with FriCAS as a partial
+   oracle. Fetching FriCAS's regression inputs is approved, after a licence check.
+
+Before the review, the lead asked for a numerical check of §2 at degree 5 (§2.9), and for §2.11's x-chart option
+to be put to the reviewer as an open question, to be decided after the review.
+
+5. **The chart: x-chart only** (the lead, 2026-12-08, after the review of §2). Milestone 4 accepts a certificate
+   only when `F̄_y(Ā) ≠ 0` (H10), so A's parameter is always `s = x − x_A`. The y-chart argument and the
+   coordinate change `x = x′ + λy` (`p ≥ n + 2`) are kept in §2.13 as a documented fallback, **not implemented**.
+   They are to be built only if a measured corpus reach shows primes forced into the y-chart.
+6. **The review's other findings** (the lead, 2026-12-08). Close G1 (Lemma 6′, in §2.11's Lean list), G2 (PK′ over a
+   field with a degree-one prime) and G3 (§2.12). Fix E1 and E2 (`p ≥ n + 2` throughout). Address every minor
+   point, reusing `res_change` where it applies. Run the review's principal-divisor controls and record them in
+   §2.9, noting that the positive rows cannot distinguish a correct proof from a flawed one. Resolutions: §2.14.
+
+## 2. The plane Theorem K′ (P0; *our construction*; reviewed 2026-12-08, revised per the review: §2.14)
+
+This section states and proves the single-disc Theorem K′ for smooth plane curves, following the route of
+`spike-g5general` §5 (numerical, plane quartics, 2026-11-19) and the structure of ADR 0038's proof (steps 1–7).
+It is meant to be read on its own: the reviewer needs ADR 0038's statement of tiny Abel and Lemma L (cited below
+as **TA** and **LL**, both proved in Lean on `main`), and nothing else from the project.
+
+The spike checked the consequences of this argument numerically on plane quartics only (`n = 4`; 123 positive
+cases, every control as predicted; §2.9). The argument below is for every degree `n ≥ 3`. Where it departs from
+the spike's sketch, it says so (§2.8).
+
+### 2.1 Setting and notation
+
+- **The base field (G2 of the review).** `k` is a field algebraic over ℚ (milestone 3's `Algebra.IsAlgebraic ℚ K`
+  in `torsion_iff_red_bK3`; `k = ℚ` is the main case), with a **degree-one prime**: an embedding `σ : k → ℚ_p`
+  (milestone 3's `DegOnePrime` realized by `σ₀ : K →+* ℚ_[p]`, as in `kprime5_ofR3`). "`p`-integral" means
+  `|σ(a)| ≤ 1`, and a bar is reduction through `σ` into `𝔽_p`. For `k = ℚ`, `σ` is the inclusion.
+  §2.1a lists what changes from `ℚ` to `k`; the text below writes `ℚ` and `ℤ_(p)` for `k` and its
+  `p`-integral elements.
+- `F ∈ ℚ[x, y]` with `deg F = deg_y F = n`, monic in `y`. `F_n` is its top-degree form. `C` is the affine
+  curve `F = 0`; `C̃ ⊂ ℙ²` its projective closure; `R = ℚ[x, y]/(F)`; `K = Frac R`.
+- Since `F` is monic in `y`, `R` is free over `ℚ[x]` with basis `1, y, …, y^{n−1}`. Every `b ∈ R` is uniquely
+  `b = Σ_{k<n} b_k(x) yᵏ`. Write `coef_k(b) := b_k`.
+- **Canonical degree.** `cdeg(b) := max_k (deg b_k + k)`, and `cdeg(0) := −∞`.
+- `p` is an odd prime. `ℤ_(p) ⊂ ℚ` is the local ring and a bar denotes reduction mod `p`. `ℂ_p` is the
+  completion of an algebraic closure of `ℚ_p`, `𝔪` its maximal ideal, and `|·|` its absolute value.
+- `A = (x_A, y_A) ∈ C(ℚ)`.
+- `E ≥ 0` is a divisor on `C̃`, defined over `ℚ`, of degree `d ≥ 1`, and `X := E − d·A`.
+- **Differentials.** `ω_h := h(x, y)·dx/F_y` for the monomials `h = xⁱyʲ`, `i + j ≤ n − 3`. There are
+  `g := (n−1)(n−2)/2` of them.
+
+**Hypotheses.** The columns "needed for the statement to hold?" and "on failure" are the review's U1 assessment,
+adopted.
+
+| # | hypothesis | checked on exact data by | used where | needed for the statement to hold? | on failure |
+|---|---|---|---|---|---|
+| H1 | `F` monic in `y`, `deg_y F = deg F = n ≥ 3`, `F ∈ ℤ_(p)[x, y]` | inspection | setting; Lemma 2 (`(0:1:0) ∉ C̃`); Lemma 5 (monic) | setting | refuse |
+| H2 | `F_n(1, Y)` squarefree over ℚ (equivalently `F_n` squarefree; `C̃` meets the line at infinity transversally, in `n` distinct points over ℚ̄) | a gcd over ℚ (or a Bézout witness, ADR 0003 §6) | Lemma 2, so (1) and step 6's bound | no (the proof's); it is part of class P's definition | refuse (outside class P) |
+| H3 | `p` odd | — | TA and LL (`hp2`) | yes in general: the kernel of reduction can have torsion at `p = 2` | refuse |
+| H4 | `F̄` defines a smooth projective curve over `𝔽̄_p` (good reduction), **including at infinity** | a Nullstellensatz certificate (P1), which must cover the points at infinity | `C̄` irreducible (Lemma 6); smoothness on `x̄_A`'s fibre and at `Ā`; `C` smooth over ℚ (Lemma 1); completeness (§2.12 (a)) | the classical argument needs good reduction | refuse; another prime |
+| H5 | `x_A, y_A ∈ ℤ_(p)` | inspection | setting | setting | refuse; another prime |
+| H6 | `F(x_A, y)` squarefree in `ℚ[y]` (`x_A` is not a branch value of `x` over ℚ̄) | a gcd over ℚ (or a Bézout witness) | Lemma 4 only | **no**: a convenience of the proof (§2.8 item 5) | refuse; another base point |
+| H7 | every point of `E` is affine and reduces to `Ā` (**check (i)**) | Lemma 8 (two coordinate norms, from `E`'s witness) | step 2 at `j = 0`; `μ ≥ 1` | yes (N5 and N7: the second coordinate is needed) | refuse |
+| H8 | `E ≠ d·A` | Lemma 8's norms: `E = d·A` iff `u_x = (T − x_A)^d` and `u_y = (T − y_A)^d` in `ℚ[T]` | the contradiction | yes (`E = d·A` gives `X = 0`) | refuse (the class is 0) |
+| H9 | the `g × d` Taylor matrix `M` has rank `d` mod `p` (**check (ii)**), with `M_{h,k}` the coefficient of `s^{k−1}` in `ω_h/ds`, `s = x − x_A` | exact computation (Taylor coefficients in `ℤ_(p)`, rank mod `p`) | T6 (`kernel_core`'s `hrank`) | equivalent to `ℓ(dĀ) = 1` (§2.12 (a)); with `ℓ(dĀ) ≥ 2` the theorem is silent | refuse; another prime or base point (the completeness boundary) |
+| H10 | `F̄_y(Ā) ≠ 0` (**the x-chart**; the lead, 2026-12-08, §1.2 item 5) | a unit test on `F_y(A)` | A's parameter is `s = x − x_A` (§2.5, §2.7) | no: §2.13's y-chart argument would replace it | refuse; another prime or base point. Given H6, `F_y(A) ≠ 0`, so only the finitely many `p` dividing its numerator are lost |
+
+**A's parameter.** Under H10, `s = x − x_A`, and A's branch is `y = Y(s) ∈ ℤ_p⟦s⟧` (Hensel, since `F_y(Ā)` is a
+unit). The y-chart (`F̄_y(Ā) = 0`, `s = y − y_A`) is not part of milestone 4. Its argument, corrected per the
+review, is kept as a documented fallback in §2.13, and is not built.
+
+**Theorem PK′.** Under H1–H10, `N·X` is not principal for any `N ≥ 1`.
+
+**Theorem PK′ over `k`.** The same statement (under H1–H10), with `ℚ` replaced by `k` and `ℤ_(p)` by the `σ`-integral elements of
+`k`. See §2.1a.
+
+*Remarks.*
+- "Principal" is over `ℚ` (over `k`). Since `X` is defined over `k`, principal over `k̄` implies principal over `k`
+  (Hilbert 90 for `k̄(C)ˣ`, `k̄/k`), so the conclusion also holds over `k̄`.
+- H9 forces `d ≤ g`.
+- **Consequences of H4:**
+  - `C̃` is smooth over ℚ. A singular point over ℚ̄ reduces to a singular point of the reduced curve; its
+    coordinates are `p`-integral after choosing the chart.
+  - `C̃` is geometrically irreducible, since a smooth plane curve is: two components would meet, and every point
+    of the intersection would be singular, by Bézout.
+  - The same two facts hold for `C̄`.
+- **H4's projective part is used** (review M6, answering §2.10 question 4). Soundness uses smoothness at infinity
+  mod `p` only to get the irreducibility of `C̄`, and affine smoothness alone does not give it: for `n = 3` and
+  `p ≥ 5`, `F_n = (y − x)³ + p·x³` is squarefree over ℚ (H2) and reduces to `(y − x)³`, and `F` can reduce to
+  `(y − x)(y − x − 1)(y − x − 2)`. That is three parallel lines, smooth affinely, meeting only at infinity, and
+  reducible. Completeness needs all of H4 (§2.12 (a)). So H4 stays as stated, and P1's Nullstellensatz
+  certificate must cover the points at infinity. The degenerate-settings row "`F̄_n` not squarefree … not needed"
+  (§2.9) stands for soundness; H4 still gives a smooth projective `C̄`.
+
+#### 2.1a From ℚ to an algebraic field `k` with a degree-one prime (G2)
+
+**Which statement has which scope** (the lead, 2026-12-08, on the re-check's N3):
+- **PK′'s soundness** (Theorem PK′ over `k`, §2.1) holds for **any field `k` algebraic over ℚ with one degree-one
+  prime `σ`**. It needs only that one `σ`.
+- **§2.12 (c), the termination of the prime search,** is stated for **number fields only**. A field merely algebraic
+  over ℚ may have no degree-one prime at all (`ℚ̄`, or `ℚ(√ℓ : ℓ prime)`, since `√p ∉ ℚ_p` for every `p`), and then
+  cofiniteness gives nothing.
+- §2.12 (a), (b) and (d) are statements about one `(A, p)` and have PK′'s scope.
+
+The proof transfers essentially verbatim:
+- `ℤ_(p)` becomes `𝒪_σ := {a ∈ k : |σ(a)| ≤ 1} = σ⁻¹(ℤ_p)`. **It is a discrete valuation ring with residue field
+  `𝔽_p`, and `p` is a uniformizer** (re-check N1): its value group lies in `ℤ` (the restriction of `v_p`) and
+  contains `v(p) = 1`, and `σ` induces `𝒪_σ/(p) ↪ ℤ_p/(p) = 𝔽_p`, onto because `ℤ ⊂ 𝒪_σ`. Step 1's scaling (by a
+  power of `p`) and step 4's `c` (a unit of `𝒪_σ`) depend on this. The completions are `ℤ_p` because the prime has
+  degree one (`σ` lands in `ℚ_p`). All power series of steps 2–7 have coefficients in `ℤ_p`, through `σ`.
+- **Reducing the `k̄`-points of `E`** needs an extension `σ̄ : k̄ → ℂ_p` of `σ` (re-check N1). The checks do not
+  depend on the choice: H7 is read off `u_x, u_y ∈ k[T]` (Lemma 8), which involve only `σ`, and different `σ̄`
+  permute the points of `E` (it is defined over `k`).
+- H1, H2, H5 and H6 are read over `k`: H2's and H6's gcds (or Bézout witnesses) are over `k`.
+- Lemma 1 (normality) and Lemma 3 (Euler) hold over `k` and `k(x)` as over ℚ (characteristic 0, `F` irreducible
+  over `k̄(x)` by §2.1's geometric irreducibility).
+- Lemma 4's branches are over `k̄⟦t⟧`.
+- Lemma 8's norms `u_x`, `u_y` lie in `k[T]`, and their `p`-integrality is through `σ`.
+- The Hilbert 90 remark is for `k̄/k`.
+- TA, LL and T6 take only `ℤ_p` data, so they are unchanged, as in milestone 3's `kprime5_ofR3`.
+
+The K-form is what a plane analogue of `torsion_iff_red_bK3` consumes. Milestone 3 reaches it at `k = ℚ` and at
+`k = ℚ[x]/F` (`tora_K`, via `torsion_iff_red_a3`).
+
+### 2.2 Lemmas
+
+**Lemma 1 (normality).** `R` is integrally closed. An element of `K` with no pole at any affine point of `C`
+(over ℚ̄) lies in `R`.
+
+*Proof.*
+- `C` is smooth over ℚ (H4, §2.1), so its local rings are regular of dimension 1, hence DVRs.
+- `R` is a noetherian domain whose localizations at maximal ideals are DVRs, so `R` is normal and equals the
+  intersection of its localizations.
+
+*Source:* standard commutative algebra. **Unverified:** the citation is still to be checked against a PDF in
+`sources/`. Lean: "regular ⇒ normal" for this ring is P1's open Mathlib question; the scoping report lists it.
+
+**Lemma 2 (degree at infinity).** Assume H1 and H2. Let `b ∈ R` be nonzero. Then `−ord_P(b) ≤ cdeg(b)` at each
+of the `n` points `P` of `C̃` at infinity, with equality at one of them at least. Hence:
+- `cdeg(ab) ≤ cdeg(a) + cdeg(b)`;
+- `cdeg(h) = deg h` for a polynomial `h` with `deg_y h < n`.
+
+*Proof.*
+1. **The points at infinity.** Write `z` for the third coordinate. `F_n(0, 1) = 1`, so `(0:1:0) ∉ C̃`. The points
+   at infinity are `P_β = (1:β:0)` with `F_n(1, β) = 0`. By H2 there are `n` distinct ones, and at each the line
+   `z = 0` is transversal.
+2. **Local behaviour at `P_β`.** Transversality makes `w := z/x` a uniformizer at `P_β`. There, `1/x = w` and
+   `y/x` is regular, with value `β`.
+3. **The leading form.** Let `M = cdeg(b)` and `G(Y) := Σ_k [x^{M−k}]b_k · Yᵏ`, the coefficients of the terms
+   with `deg b_k + k = M`. `G` is a nonzero polynomial of degree `≤ n − 1`.
+4. **The bound.** A monomial `xᵃyᵏ` equals `w^{−(a+k)}·(y/x)ᵏ`. So `w^M·b` is regular at `P_β`, and its value
+   there is `G(β)`.
+5. **Equality somewhere.** `G` has degree `≤ n − 1`, so it cannot vanish at all `n` distinct `β`. At a `β` with
+   `G(β) ≠ 0`, `−ord_{P_β}(b) = M`.
+6. **The corollaries.** Poles add under products. For `h` with `deg_y h < n`, `h` is already in basis form and
+   `cdeg(h) = deg h`. ∎
+
+**Lemma 3 (Euler).** If `F` is separable in `y` over `ℚ(x)`, then `Tr_{K/ℚ(x)}(yⁱ/F_y) = 0` for `0 ≤ i ≤ n − 2`,
+and `Tr_{K/ℚ(x)}(y^{n−1}/F_y) = 1`. Hence `Tr(b/F_y) = coef_{n−1}(b)` for `b ∈ R`.
+
+*Proof.*
+- Let `y_1, …, y_n` be the roots of `F` in a splitting field over `ℚ(x)`.
+- Partial fractions give `1/F(Y) = Σ_r 1/(F_y(y_r)(Y − y_r))`.
+- Expand both sides in `1/Y`. The right side is `Σ_m Y^{−m−1} Σ_r y_rᵐ/F_y(y_r)`. The left side is
+  `Y^{−n}(1 + O(1/Y))`.
+- Comparing coefficients of `Y^{−m−1}` for `m ≤ n − 1` gives the claim.
+- `Tr` is `ℚ(x)`-linear, which gives the second sentence.
+- Separability holds here: `F` is irreducible over `ℚ(x)` (geometric irreducibility, §2.1), and the
+  characteristic is 0. ∎
+
+**Lemma 4 (trace and residues over an unramified point).** Assume H6. Let `P_1, …, P_n` be the points of `C` over
+`x = x_A` (over ℚ̄). Then for `ρ ∈ K`:
+
+`res_{x=x_A}(Tr(ρ)·dx) = Σ_i res_{P_i}(ρ·dx)`.
+
+*Proof.*
+- **Formal branches.** By H6 the roots `η_1, …, η_n` of `F(x_A, y)` are simple. Hensel's lemma (formal implicit
+  functions) gives `Y_i ∈ ℚ̄⟦t⟧`, with `F(x_A + t, Y_i) = 0` and `Y_i(0) = η_i`.
+- **Embeddings and the trace.** The `n` maps `ι_i: K → ℚ̄((t))`, `x ↦ x_A + t`, `y ↦ Y_i`, are the `n` embeddings
+  of `K` over `ℚ(x)`. So `Tr(ρ) = Σ_i ι_i(ρ)` in `ℚ̄((t))`.
+- **Residues.** `t = x − x_A` is a uniformizer at each `P_i`, since `F_y(P_i) ≠ 0`, so
+  `res_{P_i}(ρ dx) = res_t(ι_i(ρ) dt)`. Summing over `i` gives the claim. ∎
+
+**Lemma 5 (Hensel factorization).** Assume H1 and H5. Let `t` be a variable and
+`F̄(x̄_A, y) = Π_j q_j(y)^{e_j}`, with the `q_j` distinct monic irreducibles over `𝔽_p` and `f_j := deg q_j`.
+Then `F(x_A + t, y) = Π_j R_j` in `ℤ_p⟦t⟧[y]`, with:
+- each `R_j` monic of degree `r_j := e_j f_j`;
+- `R_j ≡ q_jᵉʲ mod (p, t)`.
+
+*Proof.*
+- `ℤ_p⟦t⟧` is a complete local ring with residue field `𝔽_p`.
+- A monic polynomial over a complete local ring factors according to any factorization of its reduction into
+  pairwise coprime monic factors (Hensel's lemma for factorizations). ∎
+
+*Source:* standard. **Unverified** against a PDF. Lean: not in Mathlib in this form, as far as known (to be
+checked in P0's Mathlib audit).
+
+**Lemma 6 (the reduced local rings).** Assume H4.
+- Let `Ā_j := 𝔽_p⟦t⟧[y]/(R̄_j)`, with `R̄_j` the reduction of `R_j` mod `p`.
+- `Ā_j` is the completion of `C̄`'s local ring at the closed point `Q̄_j = (x̄_A, root of q_j)`. It is a complete
+  DVR, in which `v(t) = e_j` and the residue degree is `f_j`.
+- The natural map `R̄ → Ā_j` (with `x ↦ x̄_A + t`) is injective.
+- `𝔽_p⟦t⟧[y]/(F̄(x̄_A + t, y)) ≅ Π_j Ā_j` (CRT).
+- For `a ∈ Ā_j` nonzero, `v_t(N_j(a)) = f_j·v(a)`, where `N_j` is the norm of the free `𝔽_p⟦t⟧`-module `Ā_j`.
+
+*Proof.*
+- **Completion.** `R̄` is finite over `𝔽_p[x]`. Its `(x − x̄_A)`-adic completion is
+  `𝔽_p⟦t⟧[y]/(F̄(x̄_A + t, y))`, which is the product of the completions at the maximal ideals over
+  `x − x̄_A`. The `R̄_j` are pairwise comaximal: their reductions mod `t` are pairwise coprime, and each quotient
+  is finite over `𝔽_p⟦t⟧`, so Nakayama lifts coprimality mod `t` to comaximality. This gives the CRT.
+- **Each `Ā_j` is the completion at `Q̄_j`.** `Ā_j` is local: its reduction mod `t` is `𝔽_p[y]/(q_j^{e_j})`, whose
+  only maximal ideal is `(q_j)`. So the CRT factor `Ā_j` is the completion at the one maximal ideal over `Q̄_j`.
+- **DVR.** `C̄` is smooth at `Q̄_j` (H4), so the local ring is a DVR, and so is its completion.
+- **Injectivity.** `R̄` is a domain (`C̄` irreducible, §2.1), and a noetherian local domain injects into its
+  completion (Krull).
+- **The norm.** `Ā_j` is a complete DVR, free of rank `r_j = e_j·f_j` over `𝔽_p⟦t⟧`, with residue degree `f_j`, so
+  `v(t) = e_j` by `e·f = r_j`. The module rank equals the field degree, so `N_j` is the field norm of
+  `Frac Ā_j` over `𝔽_p((t))`, and `v_t(N_j a) = f_j·v(a)` is the standard formula for a finite extension of
+  complete discretely valued fields. This holds also when `e_j > 1` (review M5, answering §2.10 question 2). ∎
+
+*Checked numerically (§2.9, "principal controls"):* `wdeg N_j(a) = f_j·v_{Q̄_j}(a)` on 105 (function, tube)
+pairs and 74 tube rows, with fibre types `(e_j, f_j)` = (1,1), (1,2), (1,3), (1,4) and (2,1). `v_{Q̄_j}` was
+computed independently, by a local expansion at `Q̄_j` over `𝔽_{p^{f_j}}`.
+
+**Lemma 6′ (the tube norm at a moving centre; the characteristic-0 twin of Lemma 6; review G1).** Assume H1, H4 and
+H5. Let `R_j` be as in Lemma 5, and let `N_j(a) := Res_y(R_j, a) ∈ ℤ_p⟦t⟧` for `a ∈ ℤ_(p)[x, y]`. Then for every
+`t₀ ∈ 𝔪` and every `a ∈ ℤ_(p)[x, y]` not divisible by `F`:
+
+`ord_{t₀} N_j(a) = Σ_{P ∈ T_j, x(P) = x_A + t₀} ord_P(a)`,
+
+where `T_j` is the set of points of `C(ℂ_p)` over `𝔪` reducing to `Q̄_j` (step 2), and `ord_{t₀}` is the order of
+vanishing of the power series `N_j(a)` at `t₀`. In particular, the number of zeros of `N_j(a)` in `𝔪`, with
+multiplicity, is `Σ_{P ∈ T_j} ord_P(a)`.
+
+*Proof.*
+1. **Re-centring.** A series in `ℤ_p⟦t⟧` converges on `𝔪`. For `t₀ ∈ 𝔪`, substituting `t = t₀ + u` gives a series
+   in `𝒪_{ℂ_p}⟦u⟧` (each coefficient is a convergent sum, since `|t₀| < 1`). Re-centring is a ring homomorphism
+   `ℤ_p⟦t⟧ → ℂ_p⟦u⟧`, and the order at `t₀` of a series is the `u`-adic order of its re-centred series.
+2. **The factorization stays coprime.** Re-centring `F(x_A + t, y) = Π_j R_j` gives a factorization over `ℂ_p⟦u⟧`.
+   For `j ≠ k`, the roots of `R_j(t₀, ·)` and `R_k(t₀, ·)` are disjoint: they reduce to roots of the different
+   `q_j`, `q_k`. So the re-centred `R_j` are pairwise coprime at `u = 0`, hence pairwise comaximal in `ℂ_p⟦u⟧[y]`
+   (Nakayama, as in Lemma 6).
+3. **The local rings over `t₀`.** `C` is smooth over `ℂ_p` (§2.1, from H4). So `ℂ_p⟦u⟧[y]/(R_j(t₀ + u, y))` is the
+   completion of `C`'s coordinate ring along the fibre's points in `T_j`, and by CRT plus Hensel in characteristic 0
+   it is `Π_{P ∈ T_j, x(P) = x_A + t₀} Ô_{C,P}`. Each `Ô_{C,P}` is a complete DVR, free over `ℂ_p⟦u⟧` of rank `e_P`,
+   with residue degree `f_P = 1` (`ℂ_p` is algebraically closed).
+4. **The norm–valuation formula.** The re-centred `N_j(a)` is the norm of the free `ℂ_p⟦u⟧`-module
+   `ℂ_p⟦u⟧[y]/(R_j)` (resultants commute with base change). By item 3 it is the product of the norms from the
+   `Ô_{C,P}`, and in each `v_u(N_P(a)) = f_P·ord_P(a) = ord_P(a)` (as in Lemma 6's last bullet). ∎
+
+*Extension to `K`.* For `c ∈ R` with `c ≠ 0`, `N_j(c) ≠ 0` (the precise line, re-check N2):
+- if `Res_y(R_j, c) = 0`, then `R_j` and `c` share a root `η` in an algebraic closure `Ω` of `Frac ℤ_p⟦t⟧`;
+- `x ↦ x_A + t` embeds `k(x)` in `Ω`, since `t` is transcendental over `σ(k) ⊂ ℚ_p`;
+- `η` is a root of `F(x_A + t, y)`, and `F` is irreducible over `k(x)`, so `y ↦ η` extends this to an embedding of
+  `K = Frac R` in `Ω`;
+- under it `c ↦ c(x_A + t, η) = 0`, so `c = 0`.
+
+So `N_j` extends multiplicatively to `K`, with values meromorphic on `𝔪`, and the formula holds for `a ∈ Kˣ` with
+zeros minus poles.
+
+*Lean:* this is the largest new piece of the proof (review G1): an analytic re-centring, plus a CRT and norm lemma
+over `ℂ_p⟦u⟧`. It is ADR 0038's P3-type bridge, which was that ADR's least certain row. Listed in §2.11.
+
+**Lemma 7 (Weierstrass).** Let `a ∈ ℤ_p⟦t⟧` be nonzero, with exactly `Z` zeros (with multiplicity) in `𝔪`. Then:
+- `a = p^b·D·u`, with `D` a distinguished polynomial of degree `Z` and `u ∈ ℤ_p⟦t⟧ˣ`;
+- `ā = 0` iff `b ≥ 1`;
+- if `b = 0`, then `ā = tᶻ·(unit of 𝔽_p⟦t⟧)`.
+
+*Source:* Weierstrass preparation. **Unverified** against a PDF. Lean: the library's tiny-Abel layer works with
+Weierstrass degrees (`wdeg`, ADR 0038). Whether it has the preparation theorem itself is to be checked in P0.
+
+**Lemma 8 (check (i) by two coordinate norms).** Assume H5. Let `E ≥ 0` be defined over ℚ with affine support.
+Let:
+- `u_x(T) := Π_{P∈E}(T − x(P))`;
+- `u_y(T) := Π_{P∈E}(T − y(P))`.
+
+Both lie in `ℚ[T]`, products taken with multiplicity over ℚ̄-points. Suppose both lie in `ℤ_(p)[T]`, with
+`ū_x = (T − x̄_A)^d` and `ū_y = (T − ȳ_A)^d`. Then every point of `E` reduces to `Ā`.
+
+*Proof.*
+- Each `x(P)` and `y(P)` is a root of a monic polynomial over `ℤ_(p)`, so it is integral at `p`, and `P`
+  reduces to an affine point.
+- Its reduced coordinates are roots of `ū_x` and `ū_y`, so they are `x̄_A` and `ȳ_A`. ∎
+
+*Remarks.*
+- **One coordinate is not enough.** Spike control N7: a divisor in a fibre-mate's disc satisfies the `x`-condition
+  alone. ADR 0038's "on `A`'s sheet" is this second condition.
+- **Computing `u_y`.** The checker computes `u_y` as a norm, `Res_x`, which needs `F` monic in `x` over `ℤ_(p)`.
+  The spike used `Y = y + κx`. **`F_n(1, −κ)` must be a `p`-unit** (review U2), so that the shifted `F` is monic in
+  `x` over `ℤ_(p)` after dividing by it; being nonzero in ℚ is not enough for Lemma 8's integrality step. The
+  statement with `Y` in place of `y` is the same.
+- **The witness of `E`, and where `u_x`, `u_y` come from (rule 9c; review U2).** Deferred to P2's certificate
+  language, with this constraint: the checker **computes** `u_x` and `u_y` from `E`'s witness and `F` (as norms or
+  resultants), and never takes them as input. For comparison, milestone 3's certificate carries `E` as `c.E`,
+  checked by `checkMults` and `discAllK` in `kprime5_ofR3`.
+- **H8 by the same norms.** `E = d·A` iff `u_x = (T − x_A)^d` and `u_y = (T − y_A)^d` in `ℚ[T]` (exactly, not mod
+  `p`): both directions by the same root argument. H8 is decided by that test.
+- **The other direction.** If every point of `E` reduces to `Ā`, then `ū_x = (T − x̄_A)^d` and
+  `ū_y = (T − ȳ_A)^d`. So the check is also complete.
+
+### 2.3 The proof: steps 1–2 (`ψ` and its Weierstrass degrees)
+
+Suppose `N·X = div φ` with `φ ∈ Kˣ`.
+
+**Step 1 (`ψ ∈ R`, and its degree).**
+- `div φ = N·E − Nd·A`. If `E(A) = m > 0` (allowed: `m < d` by H8), then `φ`'s pole at `A` has order `N(d − m)` and
+  its zeros are `N·(E − m·A)` (review M1). Nothing below changes: `ψ` is still regular at `A`, step 2 uses only
+  `deg(N·E) − Nd = 0`, and step 5's `ψ′` has order `N·m` at `A`, as `W^N` does. All of `E` is affine by H7.
+- **Define** `ψ := (x − x_A)^{Nd}·φ`. `ψ` has no affine poles, so `ψ ∈ R` by Lemma 1.
+- **Its degree.** By H2, `x − x_A` has a simple pole at each point at infinity (Lemma 2), and `φ` is regular
+  there. So `−ord_P(ψ) ≤ Nd` at every point at infinity, and `cdeg(ψ) ≤ Nd` by Lemma 2. So:
+
+  `deg coef_k(ψ) ≤ Nd − k`  for every `k`.   (1)
+- **Scaling.** Multiply `φ` (and so `ψ`) by a power of `p` so that all `coef_k(ψ) ∈ ℤ_(p)[x]` and not all
+  vanish mod `p`. This does not change `div φ`. Then `ψ̄ ≠ 0` in `R̄`.
+
+**Step 2 (norms per closed point of the reduced fibre).** Let:
+- `t := x − x_A`;
+- `R_j`, `q_j`, `e_j`, `f_j`, `r_j` as in Lemma 5;
+- `j = 0` the index with `Q̄_0 = Ā`, so that `q_0 = y − ȳ_A`, `f_0 = 1`, `r_0 = e_0`.
+
+**Tubes.** For `t₀ ∈ 𝔪`, the points of `C(ℂ_p)` over `x = x_A + t₀` are integral (H1: `F` monic in `y` over
+`ℤ_(p)`). The ones reducing to `Q̄_j` are the roots of `R_j(t₀, ·)`, counted with multiplicity. Write `T_j` for
+the set of points over `𝔪` reducing to `Q̄_j`. `T_0` is `A`'s residue disc.
+
+**Norms.** Let `N_j(a) := Res_y(R_j, a) ∈ ℤ_p⟦t⟧` for `a ∈ ℤ_(p)[x, y]`. This is the norm of the free
+`ℤ_p⟦t⟧`-module `ℤ_p⟦t⟧[y]/(R_j)`.
+- **Specialization:** `N_j(a)(t₀) = Π_{P ∈ T_j, x(P) = x_A + t₀} a(P)`.
+- **Extension to `K`:** `N_j` extends multiplicatively to `K`, with values meromorphic on `𝔪` (Lemma 6′,
+  "Extension to `K`": `N_j(c) ≠ 0` for `c ≠ 0`, since `F` is irreducible over `ℚ(x)`).
+- **Zeros and poles (Lemma 6′):** the zeros minus the poles of `N_j(a)` on `𝔪`, with multiplicity, is
+  `Σ_{P ∈ T_j} ord_P(a)`. At each `t₀`, `ord_{t₀} N_j(a) = Σ_{P ∈ T_j, x(P) = x_A + t₀} ord_P(a)`. There is no
+  factor `e_P`: the norm–valuation formula carries `f_P = 1`, not `e_P`. At a point with `e_P > 1`, `y(P)` is a
+  root of `R_j(t₀, ·)` of multiplicity `e_P`, which is consistent with "Specialization".
+
+**Counting.**
+- `N_j(t) = t^{r_j}` (`R_j` is monic of degree `r_j`, and `t` lies in the base).
+- `N_j(ψ) = t^{Nd·r_j}·N_j(φ)`.
+- In `T_0`: `φ` has its zeros `N·E` (all of `E` lies in `T_0` by H7) and its pole `Nd·A`, so
+  `Σ_{P∈T_0} ord_P(φ) = Nd − Nd = 0`.
+- In `T_j` for `j ≠ 0`: `φ` has no zeros or poles, by H7.
+
+So in every case `N_j(ψ)`, a power series in `ℤ_p⟦t⟧` (since `ψ ∈ ℤ_(p)[x, y]`), has exactly `Nd·r_j` zeros in
+`𝔪`.
+
+**Reduction.**
+- `N_j(ψ)` mod `p` is `N̄_j(ψ̄)`, the norm of `ψ̄`'s image in `Ā_j`. Norms commute with base change.
+- That image is nonzero (`ψ̄ ≠ 0` and Lemma 6's injectivity), so `N̄_j(ψ̄) ≠ 0` (`Ā_j` is a domain).
+- By Lemma 7 with `b = 0`: `v_t(N̄_j(ψ̄)) = Nd·r_j`.
+- By Lemma 6: `v_{Q̄_j}(ψ̄) = Nd·r_j/f_j = Nd·e_j = v_{Q̄_j}(t^{Nd})`.   (2)
+
+*Where check (i) enters.* Only at `j = 0`. If part of `E` lay outside `T_0`, then `T_0`'s count would be
+`Nd·r_0 − N·(that part's degree)`, and (2) would fail at `Ā`. Points of `E` in other tubes only raise those
+tubes' counts. This is ADR 0038's "E on sheet 0".
+
+### 2.4 Step 3 (Lemma S′ by CRT) and step 4 (the degree count)
+
+**Step 3.**
+- By (2), `ψ̄`'s image in each `Ā_j` is divisible by `t^{Nd}`: in a DVR, `v(a) ≥ v(b)` implies `b ∣ a`.
+- By Lemma 6's CRT, `ψ̄ = t^{Nd}·σ` in `𝔽_p⟦t⟧[y]/(F̄(x̄_A + t, y))`.
+- That ring is free over `𝔽_p⟦t⟧` on `1, …, y^{n−1}`. Comparing coordinates:
+
+  `t^{Nd} ∣ coef_k(ψ̄)(x̄_A + t)` in `𝔽_p⟦t⟧`, for every `k`.   (3)
+
+**Step 4.**
+- `coef_k(ψ̄)` is a polynomial of degree `≤ Nd − k`, by (1): reduction does not raise degrees.
+- By (3) it is divisible by `(x − x̄_A)^{Nd}`.
+- So `coef_k(ψ̄) = 0` for `k ≥ 1`, and `coef_0(ψ̄) = c̄·(x − x̄_A)^{Nd}` with `c̄ ≠ 0`, since `ψ̄ ≠ 0`.
+- Let `c ∈ ℤ_(p)` be the coefficient of `x^{Nd}` in `coef_0(ψ)`. Then `c` is a `p`-unit, and every coefficient
+  of `ψ/c − (x − x_A)^{Nd}` lies in `p·ℤ_(p)[x]`:
+
+  `ψ/c ≡ (x − x_A)^{Nd}  (mod p)`, coefficientwise in the basis.   (4)
+
+*Compared with ADR 0038.* Steps 3–4 replace its Vandermonde step (needs `p ∤ n` and the `n`-th roots of unity in
+`ℤ_p`) and its unit argument. Here no unit argument is needed: the degree bound (1) closes the step directly. The
+superelliptic step 4's "a unit of `R̄` is constant" is false for general plane curves (spike control U), and this
+route never uses it.
+
+### 2.5 Step 5 (the form tiny Abel needs, in A's disc; x-chart)
+
+Under H10, A's parameter is `s = x − x_A = t`. (§2.13 has the y-chart form, a documented fallback.)
+- **The branch at `A`.** `x = x_A + s` and `y = Y(s) ∈ ℤ_p⟦s⟧`, by Hensel, since `F_y(Ā)` is a unit (H10).
+- **The tube is the disc.** `r_0 = e_0 = 1` (H10: `Ā` is a simple root of `F̄(x̄_A, y)`), so `R_0 = y − Y(t)`,
+  `T_0 = {|s| < 1}` is A's disc, and `N_0(a) = a(x_A + s, Y(s))`.
+- **Expanding (4).** On the branch, (4) reads
+
+  `ψ′ := ψ/c = s^{Nd} + p·B(s)`, with `B ∈ ℤ_p⟦s⟧`.   (5)
+
+  So `ψ′ ∈ ℤ_p⟦s⟧` and
+
+  `ψ′ ≡ s^{Nd}  (mod p)`.   (6)
+- **`ψ′` as a unit times `W^N`.** `φ/c = ψ′/s^{Nd}`. On the disc, `ψ′`'s divisor is `N·E` (with M1's reading when
+  `A ∈ supp E`: the factor `s^{Nd}` cancels `φ`'s pole at `A`). So by Lemma 7, `ψ′ = u·W^N` with `u ∈ ℤ_p⟦s⟧ˣ` and
+  `W := Π_{P∈E}(s − s(P))`.
+- **`W`'s coefficients.** `W(s) = u_x(x_A + s)` (Lemma 8's norm, shifted). So `W ∈ ℤ_(p)[s]`: it is computed from
+  `E`'s witness, and `W ≡ s^d` by H7 (review, brief item 3).
+- **The conclusion.** With (6):
+
+  **`φ/c = u·W^N/s^{Nd}`, with `u·W^N = s^{Nd} + p·B'`, `B' ∈ ℤ_p⟦s⟧`.**
+
+  This is ADR 0038 step 4's conclusion verbatim: TA's `Disc.Hyp.spec` with `Z = W^N`, `D = s^{Nd}` (the review
+  checked it against `TinyAbel.lean`).
+
+### 2.6 Step 6 (the residue step, through Euler's formula)
+
+**What TA asks.** For each listed `ω_h` and each `k ≥ 1`:
+
+`res_A(η) = 0`, where `η := ω_h·(φ/c − 1)ᵏ`.
+
+**Rewriting `η`.** Let `Ψ_k := (ψ/c − (x − x_A)^{Nd})ᵏ ∈ R`. Then
+
+`η = h·Ψ_k / (F_y·(x − x_A)^{kNd}) · dx`.
+
+**Poles over `x_A`.** `ω_h = h·dx/F_y = −h·dy/F_x` is regular at every affine point of the smooth curve `C`, with or
+without H6 (review M4). `(φ/c − 1)ᵏ` has its only pole at `A`. So `η` has no pole at the other points over `x_A`.
+H6's only role in step 6 is Lemma 4, the trace–residue compatibility at an unramified fibre.
+
+**Lemma 4** (with `ρ := h·Ψ_k/(F_y·(x − x_A)^{kNd})`, and `x − x_A` a uniformizer at `A` by H6) gives:
+
+`res_A(η) = res_{x=x_A}(Tr(ρ)·dx)`.
+
+**Lemma 3** gives `Tr(ρ) = β(x)/(x − x_A)^{kNd}`, with `β := coef_{n−1}(h·Ψ_k)`.
+
+**The degree of `β`.** By Lemma 2:
+- `cdeg(ψ/c − (x − x_A)^{Nd}) ≤ Nd`, since both terms have pole order `≤ Nd` at infinity;
+- `cdeg(Ψ_k) ≤ kNd`;
+- `cdeg(h) = deg h ≤ n − 3`.
+
+So `cdeg(h·Ψ_k) ≤ kNd + n − 3`. Hence `deg β + (n − 1) ≤ kNd + n − 3`, that is
+
+`deg β ≤ kNd − 2`.
+
+**The residue.** The residue of `β/(x − x_A)^{kNd}·dx` at `x_A` is the coefficient of `(x − x_A)^{kNd−1}` in
+`β`, which is 0. So `res_A(η) = 0`.
+
+**The uniformizer.** TA reads the residue in `s`, and Lemma 4 computes it in `x − x_A`. Under H10 they are the same
+parameter, so nothing is needed. (In the y-chart they differ; §2.13 uses the library's `res_change`.)
+
+*Compared with ADR 0038.* There, summing over the sheets killed `yᵐ`, `n ∤ m`. Here Euler's formula reads off
+`coef_{n−1}`, which plays the same role. Neither uses a residue theorem on `C̃`. `ω_h` is used only at the points
+over `x_A` (regular at every affine point; review M4) and through `deg h ≤ n − 3`. Its global holomorphy is not used
+in step 6 (the review confirms: §2.10 question 5).
+
+### 2.7 Step 7 (tiny Abel and Lemma L, reused) and the end of the proof
+
+**Integrality of the differentials.** `ω_h` is integral on A's disc in `s`: `1/F_y(x_A + s, Y(s)) ∈ ℤ_p⟦s⟧ˣ` by
+H10. (§2.13 has the y-chart form.)
+
+**Tiny Abel.** TA, with steps 5 and 6, gives `Λ_h(X) = 0` for every `h`. Here `Λ_h` is the sum of `∫ω_h` over the
+zeros, minus the poles, inside the disc. It is linear in `N`, so `N·Λ_h(X) = 0` and `Λ_h(X) = 0`.
+
+**Lemma L and T6.** LL gives `Λ ≡ M·δ (mod p^{μ+1})`, with:
+- `δ` the elementary symmetric functions of `W`'s roots;
+- `μ ≥ 1` by H7.
+
+With rank `d` mod `p` (H9), T6's `kernel_core` gives `δ = 0`. So `W = s^d` and `E = d·A`, against H8. ∎
+
+**What is reused unchanged.** TA and LL take as input only:
+- the disc;
+- an integral parameter (`s = x − x_A`);
+- integral differentials;
+- the hypothesis `Disc.Hyp.spec` (step 5);
+- the residue condition (step 6).
+
+None of them refers to the curve's equation. This matches the spike's observation that steps 6–7 carry over
+unchanged (§5 there; 123 of 123 congruences held).
+
+### 2.8 Where this departs from the spike's sketch (`spike-g5general` §5)
+
+1. **Any degree `n ≥ 3`.** The spike was written for `n = 4`. The argument uses only H1–H10, and `ω_h` ranges
+   over `deg h ≤ n − 3`.
+2. **Step 2 is one count for every tube, including `T_0`.** The spike treated `T_0` through `W^N` and check (i),
+   and the other tubes through `Res_y(R_j, ·)`. Here all tubes use the same zero count, and check (i) enters as
+   "`Σ_{T_0} ord(φ) = 0`".
+3. **The y-chart.** The spike stated the y-chart case without step 5's division by `V^{Nd}` or step 6's change of
+   uniformizer (24 of its 123 passing cases were in the y-chart). This draft first handled them in the main
+   proof. After the review, milestone 4 is restricted to the x-chart (H10; §1.2 item 5), and the y-chart argument,
+   corrected per the review, is kept in §2.13 as a documented fallback that is not built.
+4. **Step 6 does not need the `ω_h` to be holomorphic at infinity.** The degree bound comes from `deg h ≤ n − 3`
+   directly. So the soundness proof needs neither the genus formula nor that the `ω_h` span the holomorphic
+   differentials. Those matter for **completeness** (the rank check can pass at all), not here.
+5. **H6 is stated as a hypothesis.** The spike noted it ("or a different projection"); 127 of its 133 curves
+   met it. Without it, Lemma 4 needs the general compatibility of residues with traces at a ramified fibre
+   (Tate's residues, or Puiseux), which is a larger Lean piece.
+
+### 2.9 Evidence and degenerate settings
+
+**Numerical evidence (from the spike; all at `n = 4`).**
+
+| What the spike checked | Step it bears on | Result |
+|---|---|---|
+| `v(Λ) = μ` and `v(Λ − M·δ) ≥ μ + 1` | steps 5–7, end to end | 123 of 123 |
+| `Λ = 0` on principal divisors (N1) | steps 1–6 | 8 of 8 |
+| the exact residue step N4′ | step 6 | zero for `deg h ≤ 1`, nonzero for `deg h = 2, 3` |
+| the fibre-mate forgery (N7, N7b) | Lemma 8: two coordinates needed | as predicted |
+| control U | step 4 must not use "units are constant" | as predicted |
+
+**Numerical evidence at `n = 5` (genus 6; the lead's request of 2026-12-08, before the review).** Harness:
+`~/scratch/adr62/n5/` (scratch, PARI/GP): `pqn.gp` is the spike's `pq.gp` generalized to degree `n`, `batteryn.gp`
+the spike's battery with `p`-adic series, `n5.gp`, `n5y.gp` and `n5neg.gp` the batches and controls; run 2026-12-08
+through `scripts/heavy_run.sh` (the x-chart batches and controls) and `heavy_run.sh --light` (the y-chart batches).
+
+*Construction.* Random quintics `y⁵ + Σ c_ij x^i y^j` (coefficients in `[−2, 2]`), with two coefficients solved so
+that the curve passes through `A = (0, 1)` and through a second rational point `P` in `A`'s residue disc. Then
+`k(P − A)` lies in the kernel of reduction for every `k`, with no need for `#J(F_p)`. For `k = 1..10`,
+`X_k = red_A(k(P − A)) = E_k − d_k·A`, so `d` runs through `1..g = 6` (`d = 6` for `k ≥ 6`). Ten seeds per prime,
+`p ∈ {3, 5, 7, 11, 13}`, working precision 20.
+- **x-chart batch:** `P = (p, 1 + p·b)`. This construction **cannot produce a y-chart case**. `P − A ≡ p·(1, b)`
+  gives `F̄_x(Ā) + b·F̄_y(Ā) = 0`, so `F̄_y(Ā) = 0` would force `F̄_x(Ā) = 0`, i.e. `Ā` singular (H4 fails). All 30 of
+  its curves are in the x-chart.
+- **y-chart batch:** `P = (p²·a, 1 + p)`, `a = ±1`, with `c00, c01` solved. That gives `F̄_y(Ā) = 0` and a vertical
+  tangent; H4 then needs `F̄_x(Ā) ≠ 0`. All 32 of its curves are in the y-chart, each with the x-fibre ramified at `Ā`.
+  **What these rows test (corrected per review E1).** They do **not** exercise the y-chart's proof steps (§2.13's
+  `V`-division and change of uniformizer). Those steps live inside the proof by contradiction and operate on a `φ`
+  with `N·X = div φ`, and no such `φ` exists on these rows (`P − A` is non-torsion). The rows test Lemma L's
+  congruence and `v(Λ) = μ` computed in `s = y − y_A`, the y-chart integrality of `ω_h = −h·dy/F_x`, and the
+  y-chart Taylor matrix. After §1.2 item 5 they are evidence for the fallback's checker computations only.
+
+*Predictions checked on every row*, each made independently of `Λ`:
+- check (i), `D̄ = d·Ā` (Weierstrass degree `= k`);
+- the Taylor rank equals `d` iff `ℓ(dĀ) = 1` (Riemann–Roch; `ℓ` computed from function spaces mod `p`);
+- Lemma L's congruence `v(Λ − M·δ) ≥ μ + 1`;
+- `v(Λ) = μ` whenever the rank is `d` (H9);
+- both coordinate norms accept;
+- linearity `Λ(X_k) = k·Λ(X_1)` to precision `≥ 14`.
+
+| batch | curves run | hypothesis skips | rows `(curve, k)` | H9 holds: `v(Λ) = μ` | H9 fails (`ℓ(dĀ) ≥ 2`; the theorem is silent) | `(curve, k)` skipped on a PARI error | FAILS |
+|---|---|---|---|---|---|---|---|
+| x-chart | 30 of 50 | H4 18, H2 2 | 298 | 273 of 273 | 25 (5 curves) | 2 (1 curve) | 0 |
+| y-chart | 32 of 50 | H4 14, H2 2 | 320 | 271 of 271 | 49 | 0 | 0 |
+
+- **The H9-fails rows are where `Ā` is a Weierstrass point mod `p`.** They break down as follows:
+  - flex order 3: `ℓ(6Ā) = 2`, the doubled tangent line;
+  - a total flex (flex order 5): `ℓ(4Ā) = 2` already, so H9 fails from `d = 4`;
+  - flex order 2 with `ℓ(6Ā) = 2`: presumably a conic meeting `C̄` at `Ā` with multiplicity `≥ 6` (my reading;
+    the harness reports only `ℓ` and the ranks).
+
+  On every such row the Taylor rank was `d − 1`, as Riemann–Roch predicts. Lemma L's congruence, the norms and
+  linearity still held there. These checks are unconditional; the theorem itself claims nothing on these rows.
+- **The PARI skips.** Run 1 had PARI's stack capped at 4 GB. Run 2 raised it to 8 GB (the lead: a larger stack, not
+  skips). Even so, one `factorpadic` call overflowed 8 GB: p = 7, curve 5, `k = 9` (`d = 6`). Its remaining `k` (9 and 10) were skipped. That curve is one of the five H9-failing ones (flex
+  order 3), so the skipped pairs would have exercised only the unconditional checks.
+- **Corrections from run 1 (2026-12-08, stopped and re-run):**
+  - **A wrong check in my harness.** The harness asserted "single disc ⇒ `ℓ(dĀ) = 1`". Only the converse holds:
+    `ℓ(dĀ) = 1` ⇒ single disc, because `dĀ` is then the only effective divisor in its class. With `ℓ ≥ 2`,
+    `D̄ = dĀ` is still possible. That wrong check produced 5 "FAILS" at `p = 3`. Run 2 counts such rows as
+    "H9 fails" instead of failing them.
+  - **Lost batches.** PARI's stack overflow aborted a whole batch while gp still exited 0.
+  - Harness fixes found while building it: `wpoly` dropped multiplicities; the number of series terms is now scaled
+    with `d`; the `p`-adic mode is used for the series.
+
+**What the positive rows can and cannot show (the lead, 2026-12-08, on the review).** Theorem PK′ is classically
+true (the review's sanity anchor: the kernel of reduction is torsion-free for `p` odd and `e = 1`). So the 273 + 271
+rows with `v(Λ) = μ` can fail only through a harness bug or a mis-stated hypothesis. **They cannot distinguish a
+correct proof from a flawed one.** What they test is the library's LL and T6, the integrality of the `ω_h` on the
+disc, check (i)'s and the Taylor matrix's computations, and Riemann–Roch's "rank `d` iff `ℓ(dĀ) = 1`" (§2.12 (a)).
+They also show that the hypotheses are not vacuous: H9 holds on many genuine rows. Steps 1–6 live under the
+contradiction hypothesis, so they can be checked directly only on principal divisors. That is what the principal
+controls below do.
+
+**Which primes.** The bound `p ≥ n + 2` of §2.13's coordinate change (review E2) is not used by any row. For the record,
+no §2.9 row at `n = 5` used `p = n + 1`, since 6 is not prime. The spike (`n = 4`) had rows at `p = 5 = n + 1`, none
+of which used a coordinate change.
+
+*Controls* (`n5neg.gp`, `NEG FAILS = 0`):
+- **N1** (principal `X = div(1 + p·h)`, `h ∈ L(7A)`, `k = 7 > g`), at `p = 3, 5, 7, 11`: `v(Λ) ≥ 19` (zero to
+  precision 20), and the rank is 6 of 7, so H9 rejects.
+- **N2** (`A` a flex over ℚ, so `ℓ(6Ā) = 2`), at `p = 5, 7, 11, 13`: rank 5 of 6. Only the rank check (check (ii))
+  rejects.
+- **N4′**, the exact residue step over ℚ, at `p = 5, 7`: `res_A(h·dx/F_y)·h_7^j = 0` for every `deg h ≤ n − 3 = 2`,
+  and nonzero for all three cubics. This is step 6's degree bound.
+- **N5** (`Q = (1, 1)` outside `A`'s disc, `k ≤ 3`): the x-norm rejects. The Y-norm accepts: `y(Q) = y(A)`, a
+  y-fibre-mate, as with N7 at `n = 4`. So two norms are needed (Lemma 8). The honest in-disc control on the same
+  curve is accepted.
+
+**Principal controls: steps 1, 2, 4, 5 and 6 checked directly** (review, "suggested additions" 1–3; `n5ctl.gp`,
+run 2026-12-08 with `scripts/heavy_run.sh --light`; x-chart, as milestone 4). For `p ∈ {3, 5, 7, 11, 13}` there are
+two kinds of curve with `A = (0, 1)`:
+- a **plain** curve, `F(0, y) = (y − 1)·(random quartic)`;
+- a **ramified** curve, `F(0, y) = (y − 1)·((y − 2)² + p·u)·(y² + a·y + b)`, with `y² + a·y + b` irreducible mod `p`.
+  It satisfies H6 over ℚ, and mod `p` it has a ramified tube `(e, f) = (2, 1)` at `ȳ = 2` and a tube with `f = 2`.
+
+Principal `φ = 1 + p·h` with `h ∈ L(mA)` (through `g = x^m·h ∈ R`, the line through `A` being `x = 0`), at `m = 7`
+and `m = 11` (both `> g`). The flex curve CFLEX5 was used at `m = 6 = g` (`ℓ(6A) = 2` over ℚ), for `p ≥ 5`. `ψ := x^m·φ`.
+
+| check | step | result |
+|---|---|---|
+| `ℓ(mA)` in the space of degree `≤ m` equals Riemann–Roch's `m − g + 1 + (g − rank M_m)`, with `K`'s sections the `ω_h` | 1 (Lemma 2) and §2.12 (a) | 24 of 24 |
+| (1): `cdeg(ψ) ≤ m` | 1 | 24 of 24 |
+| `wdeg N_j(ψ) = m·r_j` per tube, `N_j` through the Hensel factors `R̄_j` and resultants | 2 | 74 of 74 tube rows |
+| Lemma 6's core: `wdeg N_j(a) = f_j·v_{Q̄_j}(a)`, `v` by an independent local expansion at `Q̄_j` over `𝔽_{p^{f_j}}`; `a = g` and 7 assorted `a ∈ R` | 2 (Lemmas 6, 6′) | 74 + 105 of 74 + 105 (48 of the 105 with `v > 0`) |
+| (4): `c` a unit, `ψ/c ≡ x^m` coefficientwise | 4 | 24 of 24 |
+| (5)–(6): `ψ′ ∈ ℤ_p⟦s⟧`, `ψ′ ≡ s^m` | 5 | 24 of 24 |
+| holomorphic `h` (`deg ≤ 2`), `k = 1..3`: `deg β ≤ km − 2` and the branch residue is 0 | 6 | 432 of 432 |
+| cubic `h` (`x³, x²y, y³`), `k = 1..3`: the branch residue equals Euler's `[x^{km−1}]β` (Lemmas 3 + 4 on nonzero values) | 6 | 216 of 216 equal; 206 of them nonzero |
+| step 4's forgeries: `x^m(1 + xy)` ((3) holds, (1) fails) and `x^m + x^{m−1}y` ((1) holds, (3) fails); (4) must fail on both | 4 | 10 of 10 (2 per prime) |
+
+Fibre types over `x̄_A` in the tube rows: (1,1) 38, (1,2) 16, (1,3) 6, (1,4) 2, (2,1) 12. That covers the review's
+"ramified tube `j ≠ 0`" and "`f_j > 1`" (its additions 1–2).
+
+*What these controls can and cannot show.* For a principal `φ` whose `E` reduces to `Ā`, `φ̄` is a constant: that is
+what steps 3–4 prove. So on honest inputs the mod-`p` statements of steps 2, 4 and 5 hold almost trivially
+(`ψ̄ = x̄^m`). The informative checks are:
+- Lemma 6's core on non-principal `a`, whose zeros spread over the tubes;
+- step 6's agreement of the two residue routes on nonzero values (the cubics);
+- the forgeries, which show that (1) and (3) are each needed for (4);
+- Riemann–Roch's dimension count.
+
+The analytic part of Lemma 6′ (zeros of `N_j(a)` in `𝔪` ↔ points of `T_j`) is not tested by these controls,
+where both sides are the trivial `m·r_j`. It is tested directly in the next table (the re-check's suggested test).
+
+**Lemma 6′ tested directly** (the re-check's suggested test, `05176feb`; `n5l6.gp`, run 2026-12-08 with
+`scripts/heavy_run.sh --light`). The principal controls' plain and ramified curves were used at
+`p ∈ {3, 5, 7, 11, 13}`, 10 curves in all.
+
+The functions `a ∈ R` (none principal) are:
+- `F_y`, whose zeros are exactly the ramification points of `x`, with `ord_P(F_y) = e_P − 1`;
+- the lines `y − 2 − x`, `y − 2 + 2x`, `y − 1 − p − x`;
+- on curves with an `f = 2` tube, `q(y) + p + x` and `q(y) + p + p·x`, with `q` the lifted quadratic.
+
+For each `a` and each tube `j`, two sides are compared:
+- **Newton:** the multiset of root valuations in `𝔪` of `N_j(a) = Res_y(R_j, a(t, y))`, read off its Newton
+  polygon. `R_j` are the `p`-adic Hensel factors of `F(t, y)` over `ℤ_p⟦t⟧`, computed mod `(p^40, t^32)`, and
+  `N_j(a)` is a division-free determinant.
+- **Points:** the actual zeros of `a` on `C` with `x(P) ∈ 𝔪`, computed exactly. `Res_y(F, a)` is factored over ℚ,
+  and `y` is found over each factor's field `ℚ(α)` by a gcd. At each prime `𝔭 | p` of `ℚ(α)`, there are `e_𝔭·f_𝔭`
+  points of `C(ℂ_p)`. Each is assigned to tube `j` iff `q_j(y) ∈ 𝔭`, at valuation `v_𝔭(α)/e_𝔭`, with weight
+  `ord_P(a)`.
+
+Lemma 6′ says the two multisets agree.
+
+| check | result |
+|---|---|
+| Newton multiset = points multiset, per `(a, tube)` | 158 of 158 rows (38 of them with zeros in `𝔪`; 50 zeros) |
+| tubes with zeros: `(e, f)` = (1,1) / (1,2) / (2,1) | 14 / 20 / 16 zeros |
+| zero valuations seen | 1 (43), 2 (4), 1/3 (3: points over primes with `e_𝔭 = 3`) |
+| **a branch point of `x` inside a tube** (a zero of `F_y` with `x ∈ 𝔪`, `e_P = 2` over `ℂ_p`) | present on all 6 curves with a ramified tube; Newton matches the points (valuation 1 or 2) |
+| NC1: the branch point counted with `e_P` instead of `ord_P(F_y)` (the "factor `e_P`" error G1 warned of) | caught, 6 of 6 |
+| NC2: `N_j` from the unlifted factors `G_j(y)` (no `t`-terms) | caught on 22 `(a, tube)` rows, in every batch; not on every curve (on plain curves the counts can coincide), so it is required per batch |
+| NC3: each tube's points compared with the next tube's Newton polygon (a wrong tube assignment) | caught on 76 of 76 rows where the two tubes' multisets differ |
+
+The convention of GP's `newtonpoly` (it returns the roots' valuations) was checked independently on
+`(x − 5)(x − 25)(x − 1)` at `p = 5` (`[2, 1, 0]`).
+
+*Corrections in this run.* My first version negated `newtonpoly`'s output; the sign check above fixed it. It also
+used `q(y) + c·x`, which vanishes exactly at `x = 0` where `q` does, so it was replaced by `q(y) + p + c·x`. It
+required NC2 on every curve, which was wrong, and NC3 was added. The first run's outputs are kept in `l6_run1/`.
+
+*Corrections in the principal-controls run.* The first run required every cubic residue to be nonzero. For `h = x³`, `k = 1`,
+`m = 11`, both routes gave 0 on every curve (they agreed). The check now requires equality on every row, plus at
+least one nonzero cubic residue per `(curve, m)` (non-vacuity). The first run's outputs are kept in `ctl_run1/`.
+
+**Not checked numerically:**
+- the y-chart's proof steps (§2.13; review E1): no principal control was run in the y-chart, since it is not built;
+- `n ≥ 6`;
+- `A` at infinity, or of degree `> 1` (outside H5 anyway);
+- `p = 2` (outside H3);
+- multi-disc reductions (none occurred in either batch at `n = 5`);
+- how often the y-chart arises at `n = 5` for curves not built for one chart or the other: each batch's chart was
+  forced by its construction.
+
+**Degenerate settings (pre-sign-off checklist item 2, for the paper argument).**
+
+| Setting | What happens |
+|---|---|
+| `n = 3` (`g = 1`, only `h = 1`) | H9 forces `d = 1`: `E = P` with `P ≠ A`, `P̄ = Ā`. The theorem says `P − A` is non-torsion, i.e. the kernel of reduction of an elliptic curve over `ℚ_p` (`p` odd, unramified) is torsion-free. That is the classical fact, a **sanity check** on the statement. The `1 × 1` matrix `[1/F_y(Ā)]` (or `[−1/F_x(Ā)]`) always has rank 1, so H9 is automatic. |
+| `d > g` | H9 impossible: the theorem is vacuous, not false |
+| `E = d·A` | excluded by H8. It is principal-compatible (`N·X = 0`), so H8 is needed. |
+| `Ā` a flex or hyperflex | H9 fails at `d = g` (spike N2, N3): vacuous |
+| a point of `E` over `x_A`, other than `A` | allowed: step 2's count is unchanged. In the x-chart such a point lies in another tube, so H7 excludes it. (In §2.13's y-chart it can lie in `A`'s disc, which is what the `V`-division is for.) Not exercised numerically (review). |
+| `E` with points of degree `> 1` | allowed: `W` is the product over the ℚ̄-points; H7 reads all of them |
+| `F_y(A) = 0` over ℚ (vertical tangent at `A`) | excluded by H6 |
+| `F̄_y(Ā) = 0` but `F_y(A) ≠ 0` | excluded by H10 (milestone 4). §2.13's y-chart or coordinate change is the documented fallback |
+| `ψ̄` has a factor `p` everywhere | removed by step 1's scaling |
+| `c` | a `p`-unit by step 4 (`c̄ ≠ 0`) |
+| `F_n` not squarefree mod `p` (tangent to the line at infinity mod `p`) | not needed. Step 1's degree bound is over ℚ (H2) and only survives reduction. **H4 alone does not imply `F̄_n` squarefree, and the proof does not need it.** The scoping report listed it among the good-reduction conditions; for soundness it can go (§2.10 question 4). |
+
+### 2.10 Questions for the reviewer (answered by the review of 2026-12-08)
+
+The review (`notes/reviews/2026-12-adr62-s2-review.md`, branch `adr62-review`, `093288a1`) answered each question:
+1. **Step 2's specialization and counting.** The formula is right, including at ramified points. The bridge from
+   `N_j` to the local norms was missing (G1); it is now Lemma 6′.
+2. **Lemma 6 when `e_j > 1`.** Yes, with the Nakayama and locality lines now added (M5).
+3. **Step 5's division by `V^{Nd}`.** Complete, but it must be phrased with multiplicities, and a one-step route
+   exists (M2). It is moot for milestone 4 (H10), and §2.13 adopts the one-step route.
+4. **Is H4 more than the proof uses?** Its projective part is used, through the irreducibility of `C̄`, and
+   completeness needs all of it (M6; §2.1's remark).
+5. **Step 6 without global holomorphy.** Complete as stated.
+6. **TA and LL's interfaces.** Step 5's conclusion is exactly `Disc.Hyp.spec` with `Z = W^N`, `D = s^{Nd}`, `B = B′`,
+   and step 6's condition is exactly `tiny_abel`'s `hres` for one disc.
+
+### 2.11 New Lean pieces this argument needs (for the estimate; no Lean in P0)
+
+Milestone 4 is restricted to the x-chart (H10; §1.2 item 5), so this list is for the x-chart.
+- **Lemma 1:** normality of `k[x, y]/(F)` for smooth affine `F` (P1's open Mathlib question).
+- **Lemma 2:** the degree at infinity.
+- **Lemma 3:** Euler's trace formula.
+- **Lemma 4:** formal branches over an unramified point, and the trace as a sum of conjugates.
+- **Lemma 5:** Hensel factorization over `ℤ_p⟦t⟧`.
+- **Lemma 6:** completion of `R̄` at `x − x̄_A`, the CRT (with Nakayama), and the norm–valuation formula in a
+  complete DVR.
+- **Lemma 6′ (new, review G1): the tube norm at a moving centre.** Re-centring `ℤ_p⟦t⟧` at `t₀ ∈ 𝔪`, the CRT for the
+  re-centred factorization, the identification with `Π Ô_{C,P}`, and the norm–valuation formula there. The review
+  estimates it as **the largest new piece of the proof**. It is ADR 0038's P3-type bridge, which was that ADR's
+  least certain row.
+- **Lemma 7:** Weierstrass preparation over `ℤ_p` (check the library).
+- **Lemma 8:** two coordinate norms (small), with `κ`'s `p`-unit condition.
+- **The K-form (§2.1a):** the setting over `k` with a degree-one prime. It is mostly bookkeeping, following
+  milestone 3's `DegOnePrime`.
+- **§2.12's completeness lemmas** (for milestone 4's completeness statements, not for PK′'s soundness):
+  - (a) the `ω̄_h` basis of `H⁰(C̄, Ω¹)` and "rank `d` iff `ℓ(dĀ) = 1`";
+  - (b) the affineness of the constructed `E`;
+  - (c) the cofiniteness of the prime conditions, and infinitely many degree-one primes (every number field is
+    `ℚ[x]/(P)`; the library's `degOnePrimeNF`). **How (c) uses the service** (final check, F2):
+    - it calls `find B 1`, with `n = 1`, because class P has no roots-of-unity condition (milestone 3's
+      superelliptic `n` does not enter), so `isDegOnePrime`'s congruence is vacuous;
+    - it gets each finiteness condition of (c) from `DegOnePrimeSystem`'s `cofinite` field. For each nonzero
+      `a ∈ k` (the coefficient denominators, `det M_g`, `F_y(A)`, the smoothness certificate's constants),
+      `cofinite 1 a` gives `B₀` with `(find B 1).isInt a ∧ (find B 1).res a ≠ 0` for all `B ≥ B₀`.
+  - (d) reduction respects linear equivalence.
+- **Not needed (x-chart only):** step 5's `V`-division, the extension of `res_change` to power-series numerators,
+  the `X(s)` parametrization of the disc, "`V̄ ≠ 0`", and the checker's y-chart Taylor computation (Newton in `x`,
+  `ω_h/ds = −h/F_x`). These are §2.13's, for the fallback.
+
+### 2.12 What completeness consumes (review G3)
+
+This section is not needed for PK′'s soundness; it is the link milestone 4's completeness needs. It follows the way
+milestone 3 uses Theorem K′ in `torsion_iff_red_bK3`, in outline:
+1. Take `X` in the kernel of reduction.
+2. Riemann–Roch gives `E ≥ 0` of degree `d ≤ g` over `k` with `X + d·A ~ E`.
+3. `Ē ~ dĀ` and `ℓ(dĀ) = 1` force `Ē = dĀ`, which is check (i).
+4. Check (ii) holds because `Ā` is not a Weierstrass point mod `p`.
+
+For class P this needs four facts, (a)–(d). Each is stated here and assigned to the stage that drafts milestone
+4's completeness statements (after P2's checker). The review's estimate is followed.
+
+**Weierstrass points (definition; re-check N5).** In this ADR, `Ā` is a **Weierstrass point of `C̄`** iff
+`ℓ(gĀ) ≥ 2`. That is what the rank condition detects. In characteristic `p` a smooth plane curve can be
+non-classical: on the Hermitian curve of degree `q + 1 ≥ 4`, every point has `ℓ(gP) ≥ 2`, through the
+`(n − 3)`-th power of the tangent line, which meets `C̄` to order `n` at every point. Then H9 at `d = g` fails at
+every base point for that prime. "`A` non-Weierstrass over `k`" means in characteristic 0: `ℓ(g·A) = 1` on `C`.
+
+**(a) The `ω̄_h` basis, and H9 ⇔ `ℓ(dĀ) = 1`.** For smooth plane `C̄` of degree `n` over `𝔽_p`, the
+`ω̄_h = h·dx/F̄_y` (`deg h ≤ n − 3`) are a basis of `H⁰(C̄, Ω¹)`. This is adjunction, and it holds in characteristic
+`p` for a smooth plane curve. So the Taylor matrix's rank is `d` iff the holomorphic differentials vanishing to
+order `≥ d` at `Ā` form a space of dimension `g − d`. By Riemann–Roch, that is iff `ℓ(dĀ) = 1`. So **H9 holds at `d`
+iff `ℓ(dĀ) = 1`, and H9 for every `d ≤ g` iff `Ā` is not a Weierstrass point of `C̄`** (`det M_g ≢ 0 mod p`, which
+replaces milestone 3's `hL : ∀ d ≤ g`). **The condition actually checked is `det M_g ≢ 0 (mod p)`**, with `M_g` the
+`g × g` Taylor matrix (re-check N5). This is where H4's projective smoothness is genuinely needed. Numerical
+support: the degree-5 rows (rank `d` exactly where `ℓ(dĀ) = 1`; the H9-fails rows are `Ā` Weierstrass mod `p`), and
+the principal controls' Riemann–Roch count, 24 of 24 (§2.9).
+
+**(b) The constructed `E` is affine.** A point of `E` reducing to the affine point `Ā` is affine. `(0:1:0) ∉ C̃`, and
+a point `(1:β:0)` at infinity has `β` integral (`F_n` is monic in `y`), so it reduces to a point at infinity. So
+H7's "affine" is automatic for the `E` that step 2 of the outline constructs.
+
+**(c) The prime search terminates (for `k` a number field; re-check N3).** Given H6 and `A` non-Weierstrass over `k`
+(in characteristic 0), the conditions on a degree-one prime `σ` are cofinite. The sources of finiteness are
+(following the re-check):
+- H1's integrality and H5 fail only at the primes in the denominators of `F`'s coefficients and of `x_A, y_A`;
+- H3 excludes only `p = 2`;
+- H4 fails only at the primes where a characteristic-0 Nullstellensatz certificate of `C̃`'s smoothness (one exists,
+  since `C̃` is smooth over `k`) fails to reduce;
+- `det M_g` is a nonzero element of `k`, because `A` is non-Weierstrass in characteristic 0 and `x − x_A` is a
+  uniformizer at `A` over `k` (H6). So `det M_g ≢ 0 (mod p)` fails only at the primes over its numerator;
+- H10 fails only at the primes over the numerator of `F_y(A) ≠ 0` (H6).
+
+**Termination also needs infinitely many degree-one primes, and every number field has them** (the lead,
+2026-12-08; corrected per the final check's F1). By the primitive element theorem, every number field is
+`k = ℚ(α) ≅ ℚ[x]/(P)`, with `P` monic. The library proves that such `k` has degree-one primes past every bound:
+- **What it requires of `p`** (`Risch.GC.K.isDegOnePrime`, `Risch/NumField/Service.lean`):
+  - `p` prime;
+  - `p ≡ 1 (mod max(n, 1))`, which is vacuous for `n = 1` (see §2.11);
+  - `p` divides none of the denominators of `P`'s coefficients;
+  - `P` has a **simple root** mod `p` (`simpleRootMod`).
+
+  The embedding `σ : k → ℚ_p` sends `α` to the Hensel lift of that simple root (`realizes`, K0-R10).
+- **What it excludes.** `Risch.GC.K.exists_degOnePrimeNF` (`Risch/NumField/ServiceProofs.lean`, K0-P4) finds such
+  primes past every bound. It does so past the denominators of `P`'s coefficients and past the discriminant of `P`,
+  where every root mod `p` is simple. The root comes from `Risch.NumField.Schur.exists_prime_gt_root_mod_one`
+  (K0-P2, Schur's argument; `Risch/NumField/Schur.lean`).
+- `Risch.GC.K.degOnePrimeNF` (`Risch/NumField/ServiceNF.lean`) packages this as a `DegOnePrimeSystem` (`find`,
+  `gt : B < (find B n).p`).
+
+*The classical reading, only as such.* For `p ∤ [𝒪_k : ℤ[α]]` (with `α` integral), a root `m` of `P` mod `p` is the
+prime `(p, α − m)` of residue degree 1, by Dedekind–Kummer. The ADR relies on the library's route above, not on this.
+
+With both, the search terminates. Where no `k`-point satisfies H6 and is non-Weierstrass, completeness needs base
+points from an extension, as ADR 0038 §Completeness already says for superelliptic curves. That is the completeness
+boundary, in ADR 0038's form.
+
+**(d) Reduction respects linear equivalence (re-check N6).** Outline step 3's "`Ē ~ dĀ`" uses that specialization of
+divisors on the smooth proper model (H4) takes principal divisors to principal divisors. It is applied to `X` in
+the kernel of reduction. It is standard, and it is milestone 3's route, but it is one of the facts completeness
+consumes, so it is listed here.
+
+### 2.13 Appendix: the y-chart and the coordinate change (documented fallback; **not implemented**)
+
+The lead decided (2026-12-08, §1.2 item 5) that milestone 4 is restricted to the x-chart (H10). The y-chart argument
+below is kept, corrected per the review (E1, E2, M1–M3, M7). It is to be built only if a measured corpus reach
+(checklist item 9: through the Lean entry points) shows primes forced into the y-chart. Then it is added as an
+amendment.
+
+**The y-chart argument** (`F̄_y(Ā) = 0`, so `F̄_x(Ā) ≠ 0` by H4; `s = y − y_A`):
+- **The branch.** `y = y_A + s`, `x = X(s) ∈ ℤ_p⟦s⟧` (Hensel in `x`), and the tube `T_0` is the disc `{|s| < 1}`.
+  Write `x − x_A = s·V(s)`. `V̄ ≠ 0`, since `x̄` is not constant on `C̄`. `V(0) ≠ 0` in ℚ, because
+  `ord_A(x − x_A) = 1` by H6, although `V(0) ≡ 0 (mod p)`.
+- **Step 5 by one Weierstrass factorization (review M2; replaces the division by `V^{Nd}`).** On the disc,
+  `ord_P(ψ) = N·E(P) + Nd·ord_P(x − x_A)` holds **with equality** at every `P`, including `A`, since
+  `ψ = (x − x_A)^{Nd}·φ`. So one application of Lemma 7 to `ψ/c` gives `ψ/c = u₁·W^N·V_0^{Nd}`, with `V_0` the
+  distinguished part of `V`. Then `ψ′ := ψ/(c·V^{Nd}) = u₁·(V_0/V)^{Nd}·W^N ∈ ℤ_p⟦s⟧`, and from (4) on the branch,
+  `ψ′ ≡ s^{Nd} (mod p)` (`𝔽_p⟦s⟧` is a domain and `V̄ ≠ 0`). The zeros of `V` in the disc are exactly the points
+  `P ≠ A` of `T_0` with `x(P) = x_A`, each simple (H6). `W(s) = u_y(y_A + s)`.
+- **Step 6's change of uniformizer (review M3).** TA reads the residue in `s`, and Lemma 4 computes it in
+  `x − x_A = s·V`. The library's `Risch.JacK.res_change` (`Risch/JacK/ResChange.lean`, ADR 0027) proves residue
+  invariance under `t = s·U` with `U(0) ≠ 0`, over any field of characteristic 0, for a polynomial numerator. Here
+  `U = V`, and H6 enters through `V(0) ≠ 0` in ℚ; the residue is taken over ℚ, so `V(0) ≡ 0 (mod p)` does not
+  matter. The only new piece is the extension to a power-series numerator, by truncating at degree `m − 1`.
+- **Integrality.** `ω_h = −h·dy/F_x`, and `1/F_x(X(s), y_A + s) ∈ ℤ_p⟦s⟧ˣ`.
+- **The y-chart-only pieces (review M7).** The `V`-handling and the `res_change` extension above, plus:
+  - the parametrization of the disc by `X(s)`;
+  - the checker's y-chart Taylor computation (Newton's iteration for `X(s)`, and `ω_h/ds = −h/F_x`), which is
+    checker code, so trust base with its own soundness lemma;
+  - "`V̄ ≠ 0`".
+
+  Step 2 at `j = 0` with `e_0 ≥ 2` also occurs only here, but it saves no Lean, since ramified tubes `j ≠ 0` occur
+  in both charts.
+- **Evidence.** None executes these steps (review E1). A y-chart principal control would be needed first:
+  `φ = 1 + p·h` with `A` in the y-chart, checking `ψ′ ∈ ℤ_p⟦s⟧`, (6), and `res_s = res_{x − x_A}`.
+
+**The coordinate change instead of the y-chart (corrected per E2).** Write `x = x′ + λ·y` (this direction: the new
+top coefficient is `F_n(λ, 1)` and `F′_y = λ·F_x + F_y`). It needs:
+- `λ ∈ ℤ_(p)`;
+- `F̄_n(λ, 1) ≠ 0`, so that dividing by `F_n(λ, 1)` restores H1;
+- `λ·F̄_x(Ā) + F̄_y(Ā) ≠ 0`, which holds for every `λ ≢ 0 (mod p)` when `F̄_y(Ā) = 0`, since `F̄_x(Ā) ≠ 0` (H4);
+- H6 in the new coordinates.
+
+`F̄_n(λ, 1)` has degree `≤ n` in `λ` and value 1 at `λ = 0`, so it has at most `n` nonzero roots. **A good
+`λ mod p` is guaranteed only for `p ≥ n + 2`** (review E2). The claim "`p > n`" was false at `p = n + 1`:
+`F_n = yⁿ − xⁿ` with `n = p − 1` gives `F̄_n(λ, 1) = 1 − λ^{p−1} = 0` for every `λ ∈ 𝔽_p^×`. The unit and chart
+conditions depend only on `λ mod p`, while H6 fails for only finitely many `λ ∈ ℚ` (the tangent directions through
+`A`). So `λ = λ₀ + p·m` works for all but finitely many `m`, and `λ` need not be restricted to `{1, …, p − 1}`.
+
+The change preserves the other hypotheses:
+- it fixes the line at infinity, so H2 is preserved;
+- H4, H7 and H8 are coordinate-free;
+- H9's rank is intrinsic: rank `d` iff the `ω̄` in the span vanishing to order `≥ d` at `Ā` form a space of
+  dimension `g − d`, and the span of the `ω_h` is invariant under a linear change with Jacobian 1;
+- principality transfers along the isomorphism of the coordinate rings, which is itself a small checked step.
+
+**How often, and when it matters.** In the spike (`n = 4`), 24 of the 123 passing cases were in the y-chart;
+heuristically `F̄_y(Ā) = 0` has probability about `1/p`. The degree-5 check gives no natural count (each batch
+forced its chart). It matters only if the producer must use a particular `p`; otherwise the producer picks another
+prime or base point. That choice is the producer's, and untrusted.
+
+### 2.14 The review of 2026-12-08 and how each finding is resolved
+
+Review: `notes/reviews/2026-12-adr62-s2-review.md` (branch `adr62-review`, `093288a1`). Its verdict: "correct in
+substance … No issue requires a change of route." Decisions by the lead (2026-12-08) are marked "lead".
+
+| finding | severity | resolution |
+|---|---|---|
+| G1: step 2's per-tube zero count asserted | gap | Lemma 6′ stated and proved (re-centring, coprime factorization, CRT with `Π Ô_{C,P}`, norm–valuation), with "Extension to `K`"; cited in step 2; added to §2.11 (lead) |
+| G2: PK′ over ℚ, milestone 3's consumer over `K` | gap | Setting over an algebraic field `k` with a degree-one prime `σ` (§2.1), and §2.1a lists what changes, matching `kprime5_ofR3` (lead) |
+| G3: H9 ↔ `ℓ(dĀ) = 1` not stated | gap (completeness) | §2.12 (a)–(c): the `ω̄_h` basis and H9 ⇔ `ℓ(dĀ) = 1` ⇔ non-Weierstrass, the affineness of `E`, cofinite prime conditions; the completeness boundary in ADR 0038's form (lead) |
+| E1: y-chart rows do not exercise the y-chart pieces | error | §2.11's claim removed; §2.9's y-chart batch row says what it tests; §2.13 records that no evidence executes the y-chart steps (lead) |
+| E2: "`p > n`" false at `p = n + 1` | error | `p ≥ n + 2` (§2.13), with the counterexample, the direction of the change, and `λ ∈ ℤ_(p)`. No §2.9 row at `n = 5` used `p = n + 1` (6 is not prime); the spike's `p = 5` rows at `n = 4` used no coordinate change (lead) |
+| U1: hypothesis table lacks necessity and failure columns | unclear | Columns added to §2.1's table, as the review assessed |
+| U2: `E`'s witness format, `κ`'s unit condition, H8 | unclear | Lemma 8's remarks: `F_n(1, −κ)` a `p`-unit; `u_x`, `u_y` computed from the witness (format deferred to P2 under that constraint); H8 decided by the exact norms |
+| M1: `div φ` when `A ∈ supp E` | minor | Step 1 writes `div φ = N·E − Nd·A`, with the case `E(A) = m > 0`; step 5 says "`ψ′`'s divisor on the disc is `N·E`" |
+| M2: `V`-division with multiplicities; one-step route | minor | Moot for milestone 4 (H10); §2.13 adopts the one-step Weierstrass factorization |
+| M3: change of uniformizer is `res_change` | minor | §2.13 cites `Risch.JacK.res_change`, with H6 entering through `V(0) ≠ 0` in ℚ; the only new piece is the power-series numerator (lead: reuse `res_change`) |
+| M4: `ω_h` regular at every affine point, not by H6 | minor | §2.6 reworded; H6's role in step 6 is Lemma 4 only |
+| M5: Lemma 6 skips Nakayama and locality | minor | Both lines added; the `e_j > 1` case spelled out |
+| M6: H4's projective part is used | minor | Remark in §2.1 with the review's example; P1's certificate must cover infinity; table column |
+| M7: chart-dependent pieces missing from §2.11 | minor | §2.13's list (`X(s)` parametrization, the checker's y-chart Taylor computation, `V̄ ≠ 0`, `e_0 ≥ 2`); §2.11's "not needed" list |
+| brief item 5: restrict to the x-chart | recommendation | Adopted (lead): H10; the y-chart and the coordinate change kept in §2.13, not implemented |
+| §2.9: the evidence does not test the new steps | assessment | Principal controls run (steps 1, 2, 4, 5, 6; fibre types reported; ramified and `f > 1` tubes forced; step 4's forgeries), recorded with the note that positive rows cannot distinguish a correct proof from a flawed one (lead) |
+| **Re-check (`05176feb`)** | | Every original finding resolved; the new findings below |
+| N4: Theorem PK′ says "Under H1–H9", but the proof needs H10 | error | "Under H1–H10" in the theorem, in its K-form, and in §2.8 item 1 (lead) |
+| N3: the prime search needs infinitely many degree-one primes | gap | §2.1a states the scopes: PK′'s soundness for any algebraic `k` with one `σ`; §2.12 (c) for number fields, every one of which is `ℚ[x]/(P)` (primitive element), so the library's Schur route (`exists_degOnePrimeNF`, K0-P4, via `exists_prime_gt_root_mod_one`; `degOnePrimeNF`) gives degree-one primes past every bound, excluding the primes dividing `P`'s coefficient denominators or its discriminant (a simple root mod `p`); the index statement is only the classical reading (final check F1). §2.11 says (c) calls `find` with `n = 1` and uses `cofinite` (F2). No Chebotarev citation (lead). (c) now names its sources of finiteness (lead) |
+| N1: `𝒪_σ`'s residue field and uniformizer; the choice of `σ̄` | minor | §2.1a: `𝒪_σ` is a DVR with residue field `𝔽_p` and uniformizer `p`; the checks are independent of `σ̄` |
+| N2: "Extension to `K`" informal | minor | Lemma 6′: the precise argument (a common root in `Ω`, the embedding of `K`, so `c = 0`) |
+| N5: "Weierstrass" in characteristic `p` | minor | §2.12: defined as `ℓ(gĀ) ≥ 2`; the Hermitian curve example; "non-Weierstrass over `k`" is in characteristic 0; the checked condition is `det M_g ≢ 0 (mod p)` |
+| N6: specialization respects linear equivalence | minor | §2.12 (d) |
+| the direct test of Lemma 6′ | suggested | Run as a light job and recorded in §2.9: 158 of 158 rows, a branch point of `x` inside a tube on 6 curves, three negative controls caught (lead) |
+
+### 2.15 Appendix A: Lemma 6′ in Lean (statements for sign-off; proofs `sorry`)
+
+The lead (2026-12-08, with §2's sign-off): start the Lean work with the statements of §2.11's list, Lemma 6′ first,
+**point by point** (the numerical test checked per tube only), as a draft with `sorry`, with the statement check and
+the T8 binder scan; stop for sign-off of the statement text before proofs.
+
+The block below is the draft, verbatim (`~/scratch/adr62/lean/src/Risch/AlgC/M4D/L6Draft.lean`, module
+`Risch.AlgC.M4D.L6Draft`, compiled against the pinned Mathlib with no error; its only warnings are the eight
+`sorry`s). Every Mathlib name in it was `#check`ed on the pinned version (rule 1). The checks are in §2.16.
+
+```lean
+import Mathlib.NumberTheory.Padics.Complex
+import Mathlib.NumberTheory.Padics.RingHoms
+import Mathlib.RingTheory.Polynomial.Resultant.Basic
+import Mathlib.RingTheory.PowerSeries.Order
+
+/-!
+# ADR 0062, P0: the statements of Lemma 6′ (draft for sign-off; proofs `sorry`)
+
+Lemma 6′ (§2.2, the tube norm at a moving centre). Setting: `F ∈ ℤ_p[x][y]` monic in `y`, smooth over `ℂ_p`;
+`R_j ∈ ℤ_p⟦t⟧[y]` the Hensel factors of `F(x_A + t, y)` (Lemma 5's conclusion, taken as hypotheses here);
+`N_j(a) = Res_y(R_j, a(x_A + t, y))`. For `t₀ ∈ ℂ_p` with `‖t₀‖ < 1`, the points of the curve over
+`x = x_A + t₀` in tube `j` are `(x_A + t₀, η)` for the roots `η` of `R_j(t₀, ·)`.
+
+**Point by point** (the lead, 2026-12-08): the order of a function at a point `P` is read through a local
+parametrization of the curve at `P` (`ParAt`: it starts at `P`, lies on the curve, has nonzero velocity), and the
+statements are per point:
+* S3: the re-centred `R_j` splits into one local factor per point, and each factor's norm has `u`-order `ord_P(a)`;
+* S4: the multiplicity of `η` as a root of `R_j(t₀, ·)` is `e_P`, the order of `X(v) − x₀`;
+* S5: `ord_{t₀} N_j(a) = Σ_P ord_P(a)` over the points of tube `j` over `t₀`;
+* S7, S8: a parametrization exists at every point, and `ord_P` does not depend on which one is used.
+
+Definitions M4-D1 to M4-D9; statements M4-L6′-S1 to S8. No definition uses `Classical.choice` beyond Mathlib's.
+-/
+
+open Polynomial
+
+namespace Risch.AlgC.M4D
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- **M4-D1.** `ℤ_p → ℂ_p`. -/
+noncomputable abbrev jz : ℤ_[p] →+* ℂ_[p] := (algebraMap ℚ_[p] ℂ_[p]).comp PadicInt.Coe.ringHom
+
+/-- **M4-D2.** A bivariate polynomial `a(x, y) = Σ_k a_k(x)·yᵏ` over `ℤ_p`: the outer variable is `y`. -/
+abbrev Biv (p : ℕ) [Fact p.Prime] := Polynomial (Polynomial ℤ_[p])
+
+/-- **M4-D3.** `a(x_A + t, y)`, with coefficients in `ℤ_p⟦t⟧`. -/
+noncomputable def shiftT (xA : ℤ_[p]) (a : Biv p) : (PowerSeries ℤ_[p])[X] :=
+  a.map (coeToPowerSeries.ringHom.comp (compRingHom (X + C xA)))
+
+/-- **M4-D3′.** `a(x₀ + u, y)` over `ℂ_p`, with coefficients in `ℂ_p⟦u⟧`. -/
+noncomputable def shiftC (x₀ : ℂ_[p]) (a : Biv p) : (PowerSeries ℂ_[p])[X] :=
+  a.map (coeToPowerSeries.ringHom.comp ((compRingHom (X + C x₀)).comp (mapRingHom jz)))
+
+/-- **M4-D4.** The tube norm `N_R(a) = Res_y(R, a(x_A + t, y))` (Mathlib's `resultant`, default degrees). -/
+noncomputable def tubeNorm (R : (PowerSeries ℤ_[p])[X]) (xA : ℤ_[p]) (a : Biv p) : PowerSeries ℤ_[p] :=
+  resultant R (shiftT xA a)
+
+/-- **M4-D5.** Re-centring at `t₀`: the coefficient of `uᵏ` in `f(t₀ + u)` is `Σₙ aₙ·C(n, k)·t₀ⁿ⁻ᵏ`. -/
+noncomputable def recentre (t₀ : ℂ_[p]) (f : PowerSeries ℤ_[p]) : PowerSeries ℂ_[p] :=
+  PowerSeries.mk fun k => ∑' n, jz (PowerSeries.coeff n f) * (n.choose k : ℂ_[p]) * t₀ ^ (n - k)
+
+/-- **M4-D6.** The order of `f` at `t₀`: the `u`-adic order of `f(t₀ + u)`. -/
+noncomputable def orderAt (t₀ : ℂ_[p]) (f : PowerSeries ℤ_[p]) : ℕ∞ := (recentre t₀ f).order
+
+/-- **M4-D7.** A polynomial over `ℤ_p⟦t⟧`, re-centred at `t₀` coefficientwise, and its value at `t = t₀`. -/
+noncomputable def recentreP (t₀ : ℂ_[p]) (R : (PowerSeries ℤ_[p])[X]) : (PowerSeries ℂ_[p])[X] :=
+  ∑ i ∈ R.support, monomial i (recentre t₀ (R.coeff i))
+
+/-- **M4-D7′.** `R(t₀, ·) ∈ ℂ_p[y]`. -/
+noncomputable def evalP (t₀ : ℂ_[p]) (R : (PowerSeries ℤ_[p])[X]) : ℂ_[p][X] :=
+  ∑ i ∈ R.support, monomial i (PowerSeries.constantCoeff (recentre t₀ (R.coeff i)))
+
+/-- **M4-D8.** `a(X(v), Y(v))` for power series `X, Y` over `ℂ_p`; and `a(x₀, η)`. -/
+noncomputable def evalSer (a : Biv p) (Xs Ys : PowerSeries ℂ_[p]) : PowerSeries ℂ_[p] :=
+  (a.map (eval₂RingHom (PowerSeries.C.comp jz) Xs)).eval Ys
+
+/-- **M4-D8′.** -/
+noncomputable def evalPt (a : Biv p) (x₀ η : ℂ_[p]) : ℂ_[p] :=
+  (a.map (eval₂RingHom jz x₀)).eval η
+
+/-- **M4-D9.** A local parametrization of the curve `F = 0` at `(x₀, η)`: it starts there, lies on the curve,
+and has nonzero velocity. At a smooth point it is a local parameter's inverse, so `ord_P(a)` is the `v`-order of
+`a(X(v), Y(v))` (S8: independent of the choice). -/
+def ParAt (F : Biv p) (x₀ η : ℂ_[p]) (Xs Ys : PowerSeries ℂ_[p]) : Prop :=
+  PowerSeries.constantCoeff Xs = x₀ ∧ PowerSeries.constantCoeff Ys = η ∧ evalSer F Xs Ys = 0 ∧
+    (PowerSeries.coeff 1 Xs ≠ 0 ∨ PowerSeries.coeff 1 Ys ≠ 0)
+
+/-- **M4-D10′.** `∂a/∂x`, coefficientwise in `y`. -/
+noncomputable def derivX (a : Biv p) : Biv p := ∑ i ∈ a.support, monomial i (derivative (a.coeff i))
+
+/-- **M4-D10.** The affine curve `F = 0` is smooth over `ℂ_p` (from H4, §2.1). `derivX F` is `∂F/∂x`,
+`derivative F` is `∂F/∂y`. -/
+def SmoothCp (F : Biv p) : Prop :=
+  ∀ x₀ η : ℂ_[p], evalPt F x₀ η = 0 →
+    evalPt (derivX F) x₀ η ≠ 0 ∨ evalPt (derivative F) x₀ η ≠ 0
+
+/-- **M4-D11.** Reduction of `R ∈ ℤ_p⟦t⟧[y]` mod `(p, t)`, into `𝔽_p[y]`. -/
+noncomputable def redPT (R : (PowerSeries ℤ_[p])[X]) : (ZMod p)[X] :=
+  R.map (PadicInt.toZMod.comp PowerSeries.constantCoeff)
+
+/-- **M4-L6′-S1.** On the open unit disc, re-centring is a ring homomorphism. -/
+theorem recentre_ringHom (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) :
+    ∃ φ : PowerSeries ℤ_[p] →+* PowerSeries ℂ_[p], ⇑φ = recentre t₀ := by
+  sorry
+
+/-- **M4-L6′-S2.** The re-centred Hensel factors stay pairwise coprime (item 2 of the proof). -/
+theorem recentreP_coprime {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X])
+    (hmon : ∀ i, (R i).Monic) (hcop : Pairwise fun i j => IsCoprime (redPT (R i)) (redPT (R j)))
+    (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) {i j : ι} (hij : i ≠ j) :
+    IsCoprime (recentreP t₀ (R i)) (recentreP t₀ (R j)) := by
+  sorry
+
+open Classical in
+/-- **M4-L6′-S3 (point by point).** Over `t₀`, the re-centred tube factor `R_j(t₀ + u, y)` splits into one local
+factor `S_η` per point `(x_A + t₀, η)` of the tube: `S_η` is monic of degree the multiplicity of `η`, reduces to
+`(y − η)^mult` at `u = 0`, and its norm of `a(x_A + t₀ + u, y)` has `u`-order `ord_P(a)`. -/
+theorem lemma6'_local (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (xA : ℤ_[p])
+    {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X]) (hmon : ∀ i, (R i).Monic)
+    (hprod : shiftT xA F = ∏ i, R i) (hcop : Pairwise fun i j => IsCoprime (redPT (R i)) (redPT (R j)))
+    (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (j : ι) (Xs Ys : ℂ_[p] → PowerSeries ℂ_[p])
+    (hpar : ∀ η ∈ (evalP t₀ (R j)).roots, ParAt F (jz xA + t₀) η (Xs η) (Ys η)) (a : Biv p) :
+    ∃ S : ℂ_[p] → (PowerSeries ℂ_[p])[X],
+      recentreP t₀ (R j) = ∏ η ∈ (evalP t₀ (R j)).roots.toFinset, S η ∧
+      ∀ η ∈ (evalP t₀ (R j)).roots.toFinset,
+        (S η).Monic ∧ (S η).natDegree = (evalP t₀ (R j)).rootMultiplicity η ∧
+        (S η).map PowerSeries.constantCoeff = (X - C η) ^ (evalP t₀ (R j)).rootMultiplicity η ∧
+        (resultant (S η) (shiftC (jz xA + t₀) a)).order = (evalSer a (Xs η) (Ys η)).order := by
+  sorry
+
+/-- **M4-L6′-S4 (point by point).** The multiplicity of `η` as a root of `R_j(t₀, ·)` is `e_P`, the order of
+`X(v) − (x_A + t₀)`. -/
+theorem rootMultiplicity_eq_ram (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (xA : ℤ_[p])
+    {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X]) (hmon : ∀ i, (R i).Monic)
+    (hprod : shiftT xA F = ∏ i, R i) (hcop : Pairwise fun i j => IsCoprime (redPT (R i)) (redPT (R j)))
+    (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (j : ι) (η : ℂ_[p]) (hη : η ∈ (evalP t₀ (R j)).roots)
+    (Xs Ys : PowerSeries ℂ_[p]) (hpar : ParAt F (jz xA + t₀) η Xs Ys) :
+    ((evalP t₀ (R j)).rootMultiplicity η : ℕ∞) = (Xs - PowerSeries.C (jz xA + t₀)).order := by
+  sorry
+
+open Classical in
+/-- **M4-L6′-S5 (Lemma 6′).** `ord_{t₀} N_j(a) = Σ_{P ∈ T_j, x(P) = x_A + t₀} ord_P(a)`, the sum over the distinct
+points of tube `j` over `t₀`, each read through its own parametrization. -/
+theorem lemma6' (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (xA : ℤ_[p])
+    {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X]) (hmon : ∀ i, (R i).Monic)
+    (hprod : shiftT xA F = ∏ i, R i) (hcop : Pairwise fun i j => IsCoprime (redPT (R i)) (redPT (R j)))
+    (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (j : ι) (Xs Ys : ℂ_[p] → PowerSeries ℂ_[p])
+    (hpar : ∀ η ∈ (evalP t₀ (R j)).roots, ParAt F (jz xA + t₀) η (Xs η) (Ys η)) (a : Biv p) :
+    orderAt t₀ (tubeNorm (R j) xA a) =
+      ∑ η ∈ (evalP t₀ (R j)).roots.toFinset, (evalSer a (Xs η) (Ys η)).order := by
+  sorry
+
+/-- **M4-L6′-S6 (Extension to `K`).** If `F` is irreducible over `ℂ_p` and does not divide `a`, then `N_j(a) ≠ 0`. -/
+theorem tubeNorm_ne_zero (F : Biv p) (hFm : F.Monic) (xA : ℤ_[p])
+    (hirr : Irreducible (F.map (mapRingHom jz)))
+    {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X]) (hmon : ∀ i, (R i).Monic)
+    (hprod : shiftT xA F = ∏ i, R i) (j : ι) (a : Biv p)
+    (ha : ¬ F.map (mapRingHom jz) ∣ a.map (mapRingHom jz)) :
+    tubeNorm (R j) xA a ≠ 0 := by
+  sorry
+
+/-- **M4-L6′-S7.** Every point of a smooth curve has a local parametrization. -/
+theorem exists_parAt (F : Biv p) (hF : SmoothCp F) (x₀ η : ℂ_[p]) (h : evalPt F x₀ η = 0) :
+    ∃ Xs Ys : PowerSeries ℂ_[p], ParAt F x₀ η Xs Ys := by
+  sorry
+
+/-- **M4-L6′-S8.** `ord_P(a)` does not depend on the parametrization. -/
+theorem order_evalSer_parAt (F : Biv p) (hF : SmoothCp F) (x₀ η : ℂ_[p]) (Xs Ys Xs' Ys' : PowerSeries ℂ_[p])
+    (h : ParAt F x₀ η Xs Ys) (h' : ParAt F x₀ η Xs' Ys') (a : Biv p) :
+    (evalSer a Xs Ys).order = (evalSer a Xs' Ys').order := by
+  sorry
+
+end Risch.AlgC.M4D
+```
+
+
+### 2.16 The checks of Appendix A (2026-12-08)
+
+All files are in `~/scratch/adr62/lean/`. Each was run as a light job (`scripts/heavy_run.sh --light`), and every
+compile went through `scripts/capped.sh 16384`.
+
+**The draft compiles.** `src/Risch/AlgC/M4D/L6Draft.lean` (= §2.15's block) is built as module
+`Risch.AlgC.M4D.L6Draft` by `build_draft.sh`, against the pinned Mathlib (v4.35.0) through `wt-adr60-s6b`'s
+packages. It compiles with no error; the only warnings are the eight `sorry`s. It imports only Mathlib. Every Mathlib
+name used was `#check`ed first (`Names.lean`, `Names2.lean`).
+
+**What is new, and needs sign-off as definitions** (CLAUDE.md, "Definitions need human sign-off"; none of them
+exists in the library: survey of 2026-12-08):
+- M4-D1 `jz`;
+- M4-D2 `Biv`;
+- M4-D3 `shiftT`, and M4-D3′ `shiftC`;
+- M4-D4 `tubeNorm` (Mathlib's `resultant`);
+- M4-D5 `recentre`;
+- M4-D6 `orderAt`;
+- M4-D7 `recentreP`, and M4-D7′ `evalP`;
+- M4-D8 `evalSer`, and M4-D8′ `evalPt`;
+- M4-D9 `ParAt`;
+- M4-D10 `SmoothCp`, and M4-D10′ `derivX`;
+- M4-D11 `redPT`.
+
+Design choices for the lead:
+- **Points' orders through a parametrization witness.** The library has no order at a point of a general plane curve
+  over `ℂ_p`. It has `Place.val` over `K` for a `Curve K`, and branch orders for superelliptic and hyperelliptic
+  curves only. The draft therefore reads `ord_P(a)` through `ParAt`: a parametrization `(X(v), Y(v))` that starts at
+  `P`, lies on the curve, and has nonzero velocity. No definition uses `Classical.choice`. S7 makes the witnesses'
+  hypothesis satisfiable, and S8 makes the order independent of the witness.
+- **Point by point.** S3 (one local factor per point, its norm's order `= ord_P(a)`), S4 (the root multiplicity `= e_P`)
+  and S5 (the sum over the distinct points over `t₀`).
+- **Lemma 5's conclusion** (the Hensel factors) is taken as hypotheses (`hmon`, `hprod`, `hcop`). Lemma 5's own
+  statement comes with the rest of §2.11's list.
+- **S1 states re-centring as a promised ring homomorphism** (`∃ φ, ⇑φ = recentre t₀`) rather than as three lemmas.
+- **`open Classical in`** for S3 and S5 (`Multiset.toFinset` on `ℂ_p`).
+
+**The statement check** (`gen_l6.py`, `L6Statements.lean`, `test_l6_statements.py`), on the pattern of
+`scripts/gen_adr60_statements.py`. The pin commands (`#same_type`, `#same_binders`, `pin_def`) are copied verbatim
+from `Test/Adr60Statements.lean`.
+- **What it does.** The generator extracts §2.15's block from this ADR and re-emits each declaration as
+  `Adr62Statements.<name>_A62`. It pins 15 definitions by `pin_def`, and 8 theorems by `#same_type` and
+  `#same_binders`, against the draft module. It passes.
+- **Negative control.** 14 of 14 cases ok: 12 perturbations of the ADR's block fail (by elaboration or pin errors,
+  none by a parse error), and the honest block and a whitespace-only change pass. The perturbations:
+  - S5 summing over the roots with multiplicity (the "factor `e_P`" error);
+  - S5 with a binder made implicit;
+  - S5 on the closed disc;
+  - S2 without `hcop`;
+  - S3's degree off by one;
+  - S4 reading `e_P` on `Y`;
+  - `ParAt` without the velocity condition;
+  - `recentre` with `t₀ⁿ`;
+  - `shiftT` with `x_A − t`;
+  - `tubeNorm`'s arguments swapped;
+  - `SmoothCp`'s "or" read as "and";
+  - S6 without `hirr`.
+
+**The T8 binder scan** (`BindersL6.lean`, `test_t8.py`).
+- **How it was run.** The scanner (`autoComp`, `autoRoot`, `mapHead`, `hasMapBinder`, the scan's body) is copied
+  verbatim from `Test/Adr57K03Binders.lean`. Only the scope (the draft's prefix `Risch.AlgC.M4D`) and the row list
+  are changed.
+- **Result.** One theorem has a map binder: S1 `recentre_ringHom` (`∃ φ : PowerSeries ℤ_[p] →+* PowerSeries ℂ_[p]`).
+  Its proposed class is **A∃**: a promised map whose agreement is stated (`⇑φ = recentre t₀`), as
+  `inf_val_baseChange`'s promised `ιF`. The class is for the lead. With that row the scan passes.
+- **Controls: 6 of 6.**
+  - The honest file and a whitespace-only change pass.
+  - Three cases fail, each with the scan's own message: a row removed, a bogus row added, and a planted unlisted
+    map-binder theorem scanned (`scanThisFile := true`).
+  - The same planted theorem outside the scope passes.
+  - My first version of the controls had two cases failing for the wrong reason, a syntax error. The script now
+    requires the scan's message.
+- **For the lead (trust base).** T8's `inScope` covers only `Risch.G5.K`, `Risch.AlgC.M2` and `Risch.AlgC.M3`. When
+  milestone 4's modules land, under `Risch.AlgC.M4` say, the real scan's scope must be extended to cover them,
+  together with `check_t8_scope.py`'s regex. That is a trust-base change. Until then they would not be scanned.
+
+**Sanity tests for the definitions** (`L6Tests.lean`, no `sorry`, compiles with no warning):
+- `parAt_line`: `ParAt` holds on the line `y = x` at `(c, c)`.
+- `not_parAt_line_sq`: it fails with zero velocity (`c + v²`).
+- `smoothCp_line`: the line is `SmoothCp`.
+- `not_smoothCp_dblLine`: the double line `y² = 0` is not.
+- `coeff_recentre_zero`: re-centring at `0` returns the coefficients.
+- `orderAt_zero_X_pow`: `orderAt 0 (X³) = 3`.
+
+**Not yet done:** the statements of the rest of §2.11's list (Lemmas 1–8, the K-form, §2.12's completeness lemmas).
+The lead asked for Lemma 6′ first and a stop for the statement text's sign-off. The rest follows, reusing M4-D1 to
+M4-D11.
+
+### 2.17 Appendix B: milestone 4's top-level statements (draft for sign-off; proofs `sorry`)
+
+**The lead (2026-12-08), on Appendix A:** "Lemma 6′ statements: signed off provisionally, as internal statements
+(they're checked by composing with what uses them). State in the ADR which of M4-D1..D11, if any, can appear in a
+top-level statement; those need full sign-off, the rest may change during proofs. S1 as A∃: agreed. [...] Next: draft
+the top-level statements (Theorem PK′'s K-form and milestone 4's completeness statement) with sorry, statement check
+and T8 scan, and stop for sign-off. Show where the argument passes from ℂ_p (Lemma 6′) to what the checker computes
+over ℚ_p / 𝔽_p."
+
+**Which of M4-D1 to M4-D11 can appear in a top-level statement: none.**
+- The top-level statements below are over `K` and its places: `Place.val`, `PrincipalRel` and `Divisor` of
+  `Risch.GC.K`. Their hypotheses are what the checker computes over `K` and reads in `𝔽_p` through the degree-one
+  prime `R`. No `ℤ_p⟦t⟧` or `ℂ_p` object appears in them.
+- M4-D1 to M4-D11 (`ℤ_p⟦t⟧`, `ℂ_p`, re-centring, tube norms, `ParAt`) appear only in Lemma 6′ and in the internal
+  bridges B1–B4 below. So all eleven are internal, and they may change during the proofs.
+- S1's class A∃ is recorded as agreed.
+
+**Where the Lemma 6′ work is.** The draft is in the repo on `adr62-m4` (`Risch/AlgC/M4/`, namespace
+`Risch.AlgC.M4`), split into four modules:
+- `L6Defs.lean`: M4-D1 to M4-D11, verbatim from §2.15;
+- `Hensel.lean`: Hensel's lemma without monicity;
+- `ParAt.lean`: S7 and S8, **proved** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`);
+- `Recentre.lean`: S1 (re-centring is a ring homomorphism; coefficientwise, through Mathlib's norm-summable Cauchy
+  product) and S2 (coprimality through the resultant), **proved**;
+- `TubeNorm.lean`: S6 (the tube norm is nonzero; through Laurent series, `isCoprime_map` and Gauss), **proved**;
+- `L6.lean`: S3–S5. **Lemma 6′ is fully proved (2026-12-09): S1–S8, no `sorry`, axioms `propext`, `Classical.choice`,
+  `Quot.sound`.** §2.15's statement check, pinned to the repo modules, passes unchanged.
+- **How S3 and S4 are proved** (`LocalFactor.lean`, `TubeFactor.lean`). The lead asked for the coprime-factor
+  Hensel lifting in its own module. The local factor is instead **built from the branch**, in its own module, so
+  no general factor lifting is needed.
+  - **Normalize the branch.** At `P = (x₁, η)` with a parametrization `(X(v), Y(v))`, write
+    `X − x₁ = λᵉ`, with `λ` of order 1 (an `e`-th root of a unit series, by Hensel). Then `μ = λ⁻¹`
+    (Mathlib's `substInvOfIsUnit`) gives `X(μ(s)) = x₁ + sᵉ`.
+  - **The conjugate branches.** With `ζ` a primitive `e`-th root of unity, the series `y_k(s) = Y(μ(ζᵏ s))`
+    satisfy:
+    - they are pairwise distinct (composition with the velocity coordinate is injective);
+    - each is a root of the re-centred `R_j`, because the other tube factors are units there (S2);
+    - they are permuted by `s ↦ ζ s`.
+  - **The local factor.** So `Π (y − y_k)` descends to `S ∈ ℂ_p⟦u⟧[y]`, `u = sᵉ`. It is monic of degree `e`,
+    reduces to `(y − η)ᵉ`, and divides `R_j(t₀ + u, ·)`.
+  - **S4, `m = e`.** `e ≤ m` from `S`'s reduction. `m ≤ e` from the local count: a Taylor step in `x` gives
+    `F(x₁, Y) = −τ·(F_x + cτ)`, and `η` is a simple root when `F_x(P) = 0`.
+  - **The norm clause.** `Res(S, a)(sᵉ) = Π_k a(X, Y)(μ(ζᵏ s))`, so its `u`-order is `ord_v a(X, Y)`.
+  - **The factorization.** The local factors are pairwise coprime, and their degrees add up to `deg R_j`.
+
+  The milestone 4 modules total about 1,910 lines, against the lead's checkpoint of about 3,000 (trigger at 4,000).
+
+§2.15's statement check, retargeted from the scratch module to these modules, passes unchanged.
+
+**The statements.**
+- **T1, Theorem PK′ over `K`** (`pkPrime`, §2.1 and §2.1a), stated with H1–H10 as follows:
+
+  | # | binder | read over | how |
+  |---|---|---|---|
+  | H1 | `hC : ClassPShape C`, `hint : BivIntK R C.toPoly` | `K`; `𝔽_p` through `R.isInt` | shape; integrality at `R` |
+  | H2 | `hsq : (topF C.n C.toPoly).Separable` | `K` | a Mathlib `Prop` (P1's witness check will imply it) |
+  | H3 | `hp2 : R.p ≠ 2` | — | |
+  | H4 | `hgood : SmoothProjP C.n (redBivσ σ C.toPoly)` | `𝔽̄_p` (`𝓀[ℚ̄_p]`) | a Mathlib `Prop`, affine and at infinity (P1's Nullstellensatz certificate will imply it) |
+  | H5 | `hxA`, `hyA : pIntK R _ = true` | `𝔽_p` through `R` | |
+  | H6 | `hsep : (fibre C xA).Separable` | `K` | a Mathlib `Prop` |
+  | H7 | `hEaff`, `hix`, `hiy : CheckI R (normCoord C E _) _ d` | `K`, read in `𝔽_p` through `R.res` | Lemma 8's coordinate norms, computed from `E` (rule 9c), `≡ (T − ā)ᵈ` |
+  | H8 | `hDA : E ≠ d • single (.inl vA) 1` | `K` | |
+  | H9 | `hL : leftInvPK R L (taylorP C xA yA d) d = true` | `K`, read in `𝔽_p` through `R` | `taylorP` from A's branch over `K` (M4-D20, D21) |
+  | H10 | `hchart : pUnitK R (evalAt (derivative C.toPoly) xA yA) = true` | `𝔽_p` through `R` | |
+
+  `A`'s place `vA` is pinned by `IsPlaceAt` (M4-D24′). `R.Realizes σ` ties `R` to `σ : K →+* ℚ_p`, as in
+  `kprime5_ofR3`. The conclusion is milestone 3's: `¬ ∃ a, PrincipalRel C (N • X) 0 a`.
+- **T2, milestone 4's completeness statement** is milestone 3's form, `completeOn_M4 : CompleteOn2 S4 integrateM4`
+  (M3-S1 is `completeOn_M3 : CompleteOn2 S3 integrateM3`). `CompleteOn2` is unchanged (signed).
+  - **The scope is cumulative** (the lead, 2026-12-08, on the review's G1): `S4 inp := S3 inp ∨ (ClassP inp.C ∧
+    inp.den ≠ 0)` (M4-D27′), with `S4_of_S3` (M4-S0, as M3-S0c `S3_of_S2`). The run is one run, which hands K1
+    inputs to milestone 3's run.
+  - **Class P is decided** by `classPB` (M4-D31), with `classPB_iff : classPB C = true ↔ ClassP C` (M4-S0b, stated;
+    its proof is owed with P1). So `.outOfScope` comes from `classPB = false`. How `classPB` decides:
+    - the shape is read off `C.low`;
+    - H2 holds iff `gcd(F_n(1, Y), F_n′(1, Y)) = 1` over `ℚ`;
+    - smoothness at infinity needs no separate test, because H2 implies it: at a root `β` of a separable
+      `F_n(1, Y)`, `F_n′(1, β) ≠ 0`;
+    - **affine smoothness over `ℚ̄`:**
+      - `B = ℚ[x, y]/(F)` is free over `ℚ[x]` with basis `1, …, yⁿ⁻¹`, because `F` is monic in `y`;
+      - the ideal `(F_x, F_y)` of `B` is the `ℚ[x]`-span of the `2n` vectors `yⁱF_x`, `yⁱF_y`, reduced mod `F`;
+      - that span is all of `B` iff the monic gcd of the `n × n` minors of the `2n × n` matrix is `1` (over the PID
+        `ℚ[x]`: adjugates one way, Cauchy–Binet the other);
+      - and it is all of `B` iff `F`, `F_x`, `F_y` have no common zero over `ℚ̄` (Nullstellensatz).
+
+    The proof of `classPB_iff` follows these four steps. Laplace determinants cost `C(2n, n)` minors, which is
+    fine for small `n`. P1 may replace this with a Hermite normal form, as a signed change.
+  - **What `total` on `S4` commits the run to** (the lead, 2026-12-08, on the review's U2):
+    - `completeOn_M4` is claimed for the final run only (P8), and no interim run satisfies `total` on `S4`;
+    - the run must answer on every class P input, including curves with no `ℚ`-point that satisfies H6 and is not a
+      Weierstrass point, so **base points over extensions** are in scope (§2.12 (c)'s boundary, as milestone 3's
+      `tora_K`);
+    - it must also answer on **every residue field**, so the R-B path, which refuses until P7, is covered by P8.
+  - Its §2.12 (c) is drafted as the internal `primeSearch_cofinite` (C2): number fields only, `find B 1`, cofinite
+    (§2.11, F2). Its consumer bridge is **B5** `leftInv_of_det_unit`: `det M_g` a unit (with `F`, `A` integral and
+    `F_y(A)` a unit) gives a left inverse mod `p` for every `d ≤ g` (the lead's item 7; review M5).
+
+**From `ℂ_p` (Lemma 6′) to what the checker computes over `ℚ_p` and `𝔽_p`** (B1–B4 are internal statements in
+`Top.lean`; the rest of §2's steps, Lemmas S′, CRT and the residue step, come with the rest of §2.11's list):
+
+| step | from | to | statement |
+|---|---|---|---|
+| 0 | T1, by contradiction: `a ∈ FF C` with `(a) = N·X`, read by `Place.val` over `K` | — | T1's conclusion |
+| 1 | `Place.val` at a finite place `v` over `K` | `ord_P(a)` at each `ℂ_p`-point `P` over `v`, read through a parametrization | **B1** `order_parAt_eq_val`; S7, S8 (proved) make `ord_P` well defined |
+| 2 | check (i), computed over `K` from `E` and read in `𝔽_p` through `R.res` | every `ℂ_p`-point of `E` is in A's residue disc | **B2** `checkI_inDisc` (Lemma 8) |
+| 3 | `ord_P(a)` at the points of tube `j` over `t₀` (`ℂ_p`) | `ord_{t₀}` of the tube norm `N_j(a) ∈ ℤ_p⟦t⟧` | Lemma 6′, **S5** (S3 point by point) |
+| 4 | the zeros of `N_j(a)` in the open disc of `ℂ_p`, counted by `orderAt` | the order of `N_j(a) mod p` in `𝔽_p⟦t⟧` (the Weierstrass degree) | **B3** `weierstrass_count` (Lemma 7) |
+| 5 | H9: `taylorP` over `K`, read in `𝔽_p` through `R` | the Taylor coefficients of `ω_h/ds` along A's branch over `ℂ_p` (a `ParAt` at `A`) | **B4** `taylorEntry_embC`; `Realizes.res_eq` turns `leftInvPK` into T6's `ℤ_p` rank hypothesis, as in `kprime5_ofR3` |
+| 6 | the `ℤ_p` data of steps 4–5 | TA, LL, T6 (`kernel_core`) over `ℚ_p` | on `main` |
+
+**Decisions for the lead.**
+1. **The new definitions.**
+   - M4-D12 to M4-D27′ are marked **(top-level)**: they appear in T1 or in `S4`, so they need full sign-off.
+   - M4-D28 to M4-D30 are **(bridge)**: internal, for B1–B4 only.
+2. **H2, H4 and H6 are Mathlib `Prop`s** (`Separable` over `K`; `SmoothProjP` over `𝔽̄_p`). Their certificates are
+   P1's. P1 would prove that each passing certificate implies the `Prop`, and T1 would then be restated with the
+   certificate checks. Alternatively, T1 keeps the `Prop`s and the run's soundness composes with P1's lemmas.
+3. **Check (i) is stated on `normCoord`**, the residue-field characteristic polynomials of `x` and `y`. This is a
+   function of `E`, not a witness (rule 9c). P2's checker computes `u_x` and `u_y` from `E`'s witness and proves
+   that they equal `normCoord`.
+4. **Decision 2 (generalize milestone 3's reduction model in place).** T1 and `S4` do not use the reduction model.
+   The model is needed for the run's torsion step, the plane analogue of `torsion_iff_red_bK3`, which is P2's or
+   later. It is not drafted here. Milestone 3's affine `ordK` reads the branch `y = F^{1/n}`, and a plane model reads
+   `ParAt` (S7, S8), so making the K1 texts literal instances needs a bridge lemma at that stage.
+5. **`hK : Algebra.IsAlgebraic ℚ K`** was in the first draft, to match §2.1a's scope. T1's proof does not need it:
+   every datum maps into `ℚ_p` through `σ`. **Dropped** (the lead's answer below).
+6. **T8 classes** (PROPOSED): five theorems bind `σ : K →+* ℚ_[p]`. All five are class σ:
+   - `pkPrime` and `checkI_inDisc` (realized by `R`);
+   - `primeSearch_cofinite` (universally quantified over the realizing `σ`);
+   - `order_parAt_eq_val` and `taylorEntry_embC` (any embedding).
+
+**The independent review of §2.17 (2026-12-08; `notes/reviews/2026-12-adr62-top-review.md`, merged from
+`adr62-top-review` 4e3c2804) and the lead's decisions on it:**
+
+| finding | resolution |
+|---|---|
+| E1: B2 false without H5 | `checkI_inDisc` takes `hxA`, `hyA` (lead, item 1). The statement check's negative control has the row "B2 without H5" |
+| G1: `S4` does not contain `S3` | `S4 := S3 ∨ (ClassP ∧ den ≠ 0)` and `S4_of_S3` (lead, item 2); one run that hands K1 inputs to milestone 3's run |
+| G2: tests, non-vacuity | the review's tests that need no computed place are in `Test/` (lead, item 6; §2.18). **Owed:** a non-vacuity instance (one concrete curve satisfying all of T1's hypotheses) before P2 starts; `IsPlaceAt`'s uniqueness (it needs Lemma 1, normality at a smooth point); `charpolyAt` monic of degree `[κ(v) : K]` in general (it needs the residue field's field structure and finiteness, P2) |
+| U1: `ClassP` is a `Prop` | `classPB` and `classPB_iff` (lead, item 3), as above |
+| U2: what `total` on `S4` commits to | the sentence above (lead, item 4) |
+| M1: `hK` | dropped from T1 (lead, item 5) |
+| M2: `hd` redundant | kept, as `kprime5_ofR3` |
+| M3: `SmoothProjP` at `L`-points | docstring now says so |
+| M4: `IsPlaceAt` uniqueness | owed (G2's row) |
+| M5: C2's consumer | **B5** `leftInv_of_det_unit` (lead, item 7) |
+| M6 | no change |
+| M7: header range; `sorry` on the branch | header now says M4-D12 to M4-D31; the branch is a draft and does not merge while it has `sorry` (rule 2) |
+| H2, H4, H6 as `Prop`s | kept (lead, item 5) |
+
+Rule 10 is amended so that a review session may commit its note when the brief asks (lead, item 8; `CLAUDE.md`, a
+documentation-only change to `main`).
+
+**Signed off (the lead, 2026-12-09):** the top-level definitions M4-D12 to M4-D31; B5 as class σ. `classPB ⇔ ClassP`
+stays owed with P1: `S4` is stated with `ClassP`, so a wrong `classPB` would fail the completeness proof, not the claim.
+Also owed:
+- a non-vacuity instance, before P2;
+- `IsPlaceAt`'s uniqueness and `charpolyAt`'s degree, with Lemma 1 and P1.
+
+`run_tests.py --only` on the three new test files: `fail=0`, at most 5.9 s and 5,015 MB each, under the 6,144 MB
+parallel cap. Lemma 6′'s proofs continue with S3 and S4. The coprime-factor Hensel lifting gets its own module. The
+checkpoint is at about 3,000 lines of M4 code, and the trigger is at 4,000.
+
+**The lead's answers (2026-12-08)** on the decisions above. The T8 scope change is signed off; gate it.
+- **Q2 (H2, H4, H6):** yes. They stay plain Mathlib `Prop`s, and P1's certificates are to be proved to imply them.
+- **Q3 (check (i)):** agreed. P2 proves that the checker computes the same norms as `normCoord`.
+- **Q4 (decision 2's reduction model):** agreed. **Open item:** the plane reduction model, and the bridge that makes
+  milestone 3's K1 texts literal instances of it, are owed at the stage that drafts the run's torsion step.
+- **Q5 (`hK`):** dropped from T1. The number-field condition stays in `S4`'s use and in §2.12 (c)
+  (`primeSearch_cofinite`'s `[NumberField K]`). `S4` is over `ℚ`.
+- **Q6:** class σ for the five theorems, agreed.
+- **S1:** whichever route is shorter, with no general infrastructure.
+- **Before final sign-off of M4-D12 to D27′:** tests for the top-level definitions that do not need P1 or P2 (§2.18).
+  Then the top-level definitions go to an independent review.
+
+The definitions (`Risch/AlgC/M4/TopDefs.lean`, verbatim):
+
+```lean
+import Risch.GC.K.Place
+import Risch.G5.K.RedDefs
+import Risch.G5.K.Defs
+import Risch.AlgC.M3.Scope
+import Risch.AlgC.M2.RB.Answer
+import Risch.AlgC.M4.L6
+
+/-!
+# ADR 0062 §2.17: the definitions of milestone 4's top-level statements (draft for sign-off)
+
+M4-D12 to M4-D31. The ones marked **(top-level)** appear in Theorem PK′'s K-form or in milestone 4's scope `S4`
+(§2.17), so they need full sign-off. The ones marked **(bridge)** appear only in the internal bridge statements B1–B4,
+which show where the argument passes from `ℂ_p` (Lemma 6′) to what the checker computes over `ℚ_p` and `𝔽_p`.
+-/
+
+open Polynomial Risch.GC Risch.GC.K IsDedekindDomain
+
+namespace Risch.AlgC.M4
+
+section Generic
+
+variable {L : Type*} [Field L]
+
+/-- **M4-D12 (top-level).** `F(x, y)` at a point (`F = Σᵢ Fᵢ(x)·yⁱ`, the outer variable is `y`). -/
+noncomputable def evalAt (F : L[X][X]) (x y : L) : L := (F.map (evalRingHom x)).eval y
+
+/-- **M4-D13 (top-level).** `∂F/∂x`, coefficientwise in `y` (M4-D10′ for any field). -/
+noncomputable def dXL (F : L[X][X]) : L[X][X] := ∑ i ∈ F.support, monomial i (derivative (F.coeff i))
+
+/-- **M4-D14 (top-level).** The top form at `x = 1`: `F_n(1, Y) = Σ_{i ≤ n} [xⁿ⁻ⁱyⁱ]F · Yⁱ`. -/
+noncomputable def topF (n : ℕ) (F : L[X][X]) : L[X] :=
+  ∑ i ∈ Finset.range (n + 1), monomial i ((F.coeff i).coeff (n - i))
+
+/-- **M4-D14′ (top-level).** The form of degree `n − 1` at `x = 1`: `F_{n−1}(1, Y)`. -/
+noncomputable def subTopF (n : ℕ) (F : L[X][X]) : L[X] :=
+  ∑ i ∈ Finset.range n, monomial i ((F.coeff i).coeff (n - 1 - i))
+
+/-- **M4-D15 (top-level).** The projective closure of `F = 0` (degree `n`, monic in `y`, so `(0:1:0)` is not on it)
+is smooth at its `L`-points (every use has `L` algebraically closed and `deg F = n`; review M3): at every affine point a partial derivative is nonzero, and at every point `(1:β:0)` at infinity
+(`F_n(1, β) = 0`) the chart `X = 1` has a nonzero partial (`∂_y = F_n′(1, β)`, `∂_z = F_{n−1}(1, β)`). -/
+def SmoothProjP (n : ℕ) (F : L[X][X]) : Prop :=
+  (∀ ξ η : L, evalAt F ξ η = 0 → evalAt (dXL F) ξ η ≠ 0 ∨ evalAt (derivative F) ξ η ≠ 0) ∧
+  ∀ β : L, (topF n F).IsRoot β → (derivative (topF n F)).eval β ≠ 0 ∨ (subTopF n F).eval β ≠ 0
+
+/-- **M4-D16 (top-level).** `a(X(v), Y(v))` over any field (M4-D8 for any field). -/
+noncomputable def evalSerL (a : L[X][X]) (Xs Ys : PowerSeries L) : PowerSeries L :=
+  (a.map (eval₂RingHom PowerSeries.C Xs)).eval Ys
+
+end Generic
+
+section ClassP
+
+variable {K : Type} [Field K]
+
+/-- **M4-D17 (top-level; H1's shape).** `deg_y F = deg F = n ≥ 3`: `F` is `C.toPoly` (monic of degree `n` in `y`),
+and every monomial `xʲyⁱ` of `F` has `i + j ≤ n`. -/
+def ClassPShape (C : Curve K) : Prop :=
+  3 ≤ C.n ∧ C.low.length = C.n ∧ ∀ i j, (C.toPoly.coeff i).coeff j ≠ 0 → i + j ≤ C.n
+
+/-- **M4-D18 (top-level; H6).** `F(x_A, y) ∈ K[y]`. -/
+noncomputable def fibre (C : Curve K) (xA : K) : K[X] := C.toPoly.map (evalRingHom xA)
+
+/-- **M4-D19 (top-level; H9).** The `g` monomials `h = xⁱyʲ`, `i + j ≤ n − 3`, in this order. -/
+def holoIdxP (n : ℕ) : List (ℕ × ℕ) :=
+  (List.range (n - 2)).flatMap fun i => (List.range (n - 2 - i)).map fun j => (i, j)
+
+open Classical in
+/-- **M4-D20 (top-level; H9).** A's branch over `K`: the `Y ∈ K⟦s⟧` with `F(x_A + s, Y) = 0` and `Y(0) = y_A` (unique
+when `F_y(A) ≠ 0`, which H10 gives). -/
+noncomputable def branchA (C : Curve K) (xA yA : K) : PowerSeries K :=
+  if h : ∃ Y : PowerSeries K, evalSerL C.toPoly (PowerSeries.C xA + PowerSeries.X) Y = 0 ∧
+      PowerSeries.constantCoeff Y = yA then h.choose else 0
+
+/-- **M4-D21 (top-level; H9).** The Taylor coefficient `M_{h,k+1}`: the coefficient of `sᵏ` in
+`ω_h/ds = h(x_A + s, Y(s)) / F_y(x_A + s, Y(s))`, `h = xⁱyʲ`. -/
+noncomputable def taylorEntry (C : Curve K) (xA yA : K) (i j k : ℕ) : K :=
+  PowerSeries.coeff k
+    (evalSerL (monomial j (monomial i 1)) (PowerSeries.C xA + PowerSeries.X) (branchA C xA yA) *
+      (evalSerL (derivative C.toPoly) (PowerSeries.C xA + PowerSeries.X) (branchA C xA yA))⁻¹)
+
+/-- **M4-D21′ (top-level; H9).** The `g × d` Taylor matrix, as the rows `leftInvPK` reads. -/
+noncomputable def taylorP (C : Curve K) (xA yA : K) (d : ℕ) : List (List K) :=
+  (holoIdxP C.n).map fun ij => (List.range d).map fun k => taylorEntry C xA yA ij.1 ij.2 k
+
+/-- **M4-D22 (top-level; H1's integrality).** Every coefficient of `F` is `p`-integral at `R`. -/
+def BivIntK (R : Risch.GC.K.DegOnePrime K) (F : K[X][X]) : Prop :=
+  ∀ i j, R.isInt ((F.coeff i).coeff j) = true
+
+/-- **M4-D23 (top-level; check (i)).** Reduction of a polynomial's coefficients through `R`, into `𝔽_p[T]`. -/
+noncomputable def resPoly (R : Risch.GC.K.DegOnePrime K) (u : K[X]) : (ZMod R.p)[X] :=
+  ∑ i ∈ u.support, monomial i (R.res (u.coeff i))
+
+/-- **M4-D23′ (top-level; check (i), Lemma 8).** `u` is `p`-integral and `u ≡ (T − ā)ᵈ (mod p)`. -/
+def CheckI (R : Risch.GC.K.DegOnePrime K) (u : K[X]) (a : K) (d : ℕ) : Prop :=
+  (∀ i, R.isInt (u.coeff i) = true) ∧ resPoly R u = (X - C (R.res a)) ^ d
+
+section Places
+
+variable [DecidableEq K] [CharZero K]
+
+/-- **M4-D24 (top-level).** `x` in `OC C`. -/
+noncomputable def xOC (C : Curve K) [Fact (Irreducible C.toPolyK)] : OC C :=
+  algebraMap (Polynomial K) (OC C) X
+
+/-- **M4-D24′ (top-level).** `v` is the place of the point `A = (x_A, y_A)`: `x − x_A` and `y − y_A` lie in its prime. -/
+def IsPlaceAt (C : Curve K) [Fact (Irreducible C.toPolyK)] (v : HeightOneSpectrum (OC C)) (xA yA : K) : Prop :=
+  algebraMap (Polynomial K) (OC C) (X - Polynomial.C xA) ∈ v.asIdeal ∧
+    yOC C - algebraMap (Polynomial K) (OC C) (Polynomial.C yA) ∈ v.asIdeal
+
+/-- **M4-D25 (top-level; Lemma 8).** The characteristic polynomial over `K` of `c` on the residue field `κ(v)`:
+`minpoly^[κ(v) : K(c̄)]`. Its roots over `K̄` are `c`'s values at the `K̄`-points over `v`. -/
+noncomputable def charpolyAt (C : Curve K) [Fact (Irreducible C.toPolyK)] (v : HeightOneSpectrum (OC C))
+    (c : OC C) : K[X] :=
+  minpoly K (Ideal.Quotient.mk v.asIdeal c) ^
+    (Module.finrank K (OC C ⧸ v.asIdeal) / (minpoly K (Ideal.Quotient.mk v.asIdeal c)).natDegree)
+
+/-- **M4-D25′ (top-level; Lemma 8).** The coordinate norm of `E`'s finite part: `u_c(T) = Π_v charpoly_v(c)^{E(v)}`,
+whose roots over `K̄` are `c(P)` for the `K̄`-points `P` of `E`, with multiplicity. -/
+noncomputable def normCoord (C : Curve K) [Fact (Irreducible C.toPolyK)] (E : Divisor C) (c : OC C) : K[X] :=
+  ∏ v ∈ E.support.preimage Sum.inl Sum.inl_injective.injOn, charpolyAt C v c ^ (E (.inl v)).toNat
+
+end Places
+
+/-- **M4-D26 (top-level).** The reduction of `F ∈ K[x][y]` through `σ`, into `𝔽̄_p[x][y]` (D-D2's `redPolyσ`,
+coefficientwise in `y`). -/
+noncomputable def redBivσ {p : ℕ} [Fact p.Prime] (σ : K →+* ℚ_[p]) (F : K[X][X]) :
+    (Valued.ResidueField (PadicAlgCl p))[X][X] :=
+  ∑ i ∈ F.support, monomial i (Risch.G5.K.redPolyσ σ (F.coeff i))
+
+end ClassP
+
+/-- **M4-D27 (top-level). Class P**, on the input curve over `ℚ`: H1's shape, H2 (`F_n` squarefree: `F_n(1, Y)`
+separable), and the projective closure smooth over `ℚ̄` (§1.1). -/
+def ClassP (C : Curve) : Prop :=
+  ClassPShape C ∧ (topF C.n C.toPoly).Separable ∧
+    SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap ℚ (AlgebraicClosure ℚ))))
+
+/-- **M4-D27′ (top-level). Milestone 4's scope `S₄`**, cumulative as `S₃ ⊇ S₂` (the lead, 2026-12-08, on the review's
+G1): milestone 3's scope or class P (R1: a predicate on the input alone). Its headline is
+`completeOn_M4 : CompleteOn2 S4 integrateM4`, for one run that hands K1 inputs to milestone 3's run (§2.17). -/
+def S4 (inp : AlgInput) : Prop := Risch.AlgC.M3.S3 inp ∨ (ClassP inp.C ∧ inp.den ≠ 0)
+
+/-! ### M4-D31: class P, decided (the lead, 2026-12-08, on the review's U1)
+
+`classPB` decides `ClassP` (`classPB_iff`, `Top.lean`), as `kumIn` decides `S₃`'s class:
+* H1's shape: read off `C.low`;
+* H2: `gcd(F_n(1, Y), F_n′(1, Y)) = 1` over `ℚ`;
+* smoothness at infinity: implied by H2 (at a root `β` of a separable `F_n(1, Y)`, `F_n′(1, β) ≠ 0`);
+* affine smoothness over `ℚ̄`: in `B = ℚ[x, y]/(F)`, free over `ℚ[x]` with basis `1, y, …, yⁿ⁻¹` (`F` monic in `y`),
+  the ideal `(F_x, F_y)` is the `ℚ[x]`-span of the `2n` vectors `yⁱF_x`, `yⁱF_y` reduced mod `F`. It is all of `B`
+  iff the gcd of the `n × n` minors of that `2n × n` matrix is `1`; and it is all of `B` iff `F`, `F_x`, `F_y` have no
+  common zero over `ℚ̄` (Nullstellensatz). -/
+
+open CompPoly in
+/-- `F`'s coefficients in `y` (`yⁿ + Σᵢ lowᵢ yⁱ`). -/
+def fList (C : Curve) : List PQ := (List.range C.n).map (lget C.low) ++ [1]
+
+open CompPoly in
+/-- `∂F/∂y` and `∂F/∂x`, as coefficient lists in `y`. -/
+def fyList (C : Curve) : List PQ :=
+  (List.range C.n).map fun i => pC ((i + 1 : ℕ) : ℚ) * lget (fList C) (i + 1)
+open CompPoly in
+def fxList (C : Curve) : List PQ := (fList C).map CPolynomial.derivative
+
+/-- The `2n` vectors `yⁱF_x`, `yⁱF_y` (`i < n`), reduced mod `F`. -/
+def smoothRows (C : Curve) : Mat :=
+  (List.range C.n).flatMap fun i =>
+    [yreduce C.n C.low (List.replicate i 0 ++ fxList C), yreduce C.n C.low (List.replicate i 0 ++ fyList C)]
+
+open CompPoly in
+/-- The monic gcd of the `n × n` minors of `smoothRows` (`0` if all vanish). -/
+def minorsGcd (C : Curve) : PQ :=
+  ((List.range (2 * C.n)).sublistsLen C.n).foldl
+    (fun g S => CPolynomial.gcdMonic g (mdet (S.map fun r => (smoothRows C).getD r []) C.n)) 0
+
+open CompPoly in
+/-- `F_n(1, Y)` over `ℚ`, computable. -/
+def topB (C : Curve) : PQ :=
+  ((List.range (C.n + 1)).map fun i => pC ((lget (fList C) i).coeff (C.n - i)) * pX ^ i).sum
+
+open CompPoly in
+/-- **M4-D31 (top-level). Class P, decided.** -/
+def classPB (C : Curve) : Bool :=
+  3 ≤ C.n && C.low.length == C.n && (List.range C.n).all (fun i => (lget C.low i).natDegree + i ≤ C.n) &&
+    CPolynomial.gcdMonic (topB C) (CPolynomial.derivative (topB C)) == 1 && minorsGcd C == 1
+
+/-! ### Bridge definitions (internal; for B1–B4 only) -/
+
+section Bridge
+
+variable {K : Type} [Field K] {p : ℕ} [Fact p.Prime]
+
+/-- **M4-D28 (bridge).** `σ` into `ℂ_p`. -/
+noncomputable def embC (σ : K →+* ℚ_[p]) : K →+* ℂ_[p] := (algebraMap ℚ_[p] ℂ_[p]).comp σ
+
+/-- **M4-D29 (bridge).** A `p`-adic number in `ℤ_p` (`0` off it). -/
+noncomputable def toZp (x : ℚ_[p]) : ℤ_[p] := if h : ‖x‖ ≤ 1 then ⟨x, h⟩ else 0
+
+/-- **M4-D29′ (bridge).** `F ∈ K[x][y]` through `σ`, into `ℤ_p[x][y]` (faithful when `F` is `p`-integral, H1). -/
+noncomputable def bivσ (σ : K →+* ℚ_[p]) (F : K[X][X]) : Biv p :=
+  ∑ i ∈ F.support, monomial i (∑ j ∈ (F.coeff i).support, monomial j (toZp (σ ((F.coeff i).coeff j))))
+
+/-- **M4-D29″ (bridge).** `Σₖ bₖ(x)·yᵏ` as a bivariate polynomial. -/
+noncomputable def bivOfVec {n : ℕ} (b : Fin n → K[X]) : K[X][X] := ∑ k : Fin n, monomial k (b k)
+
+variable [DecidableEq K] [CharZero K]
+
+/-- **M4-D30 (bridge).** The `ℂ_p`-point `(ξ, η)` lies over the finite place `v` (through `σ`): it is on the curve,
+and every element of `v`'s prime vanishes there (G5-K's `OverPlσ` for a plane curve). -/
+def OverPlC (σ : K →+* ℚ_[p]) (C : Curve K) [Fact (Irreducible C.toPolyK)] (v : HeightOneSpectrum (OC C))
+    (ξ η : ℂ_[p]) : Prop :=
+  evalAt (C.toPoly.map (mapRingHom (embC σ))) ξ η = 0 ∧
+    ∀ (z : FF C) (b : Fin C.n → K[X]), Risch.G5.K.InRK C z b → Place.val C (.inl v) z < 1 →
+      Risch.G5.K.evKσ (embC σ) b ξ η = 0
+
+end Bridge
+
+end Risch.AlgC.M4
+```
+
+The statements (`Risch/AlgC/M4/Top.lean`, verbatim):
+
+```lean
+import Risch.AlgC.M4.TopDefs
+
+/-!
+# ADR 0062 §2.17: milestone 4's top-level statements (draft for sign-off; proofs `sorry`)
+
+* **T1, Theorem PK′ over `K`** (`pkPrime`): under H1–H10, no positive multiple of `X = E − d·A` is principal. Every
+  hypothesis that the checker reads `p`-adically is stated through the degree-one prime `R` (`pIntK`, `pUnitK`,
+  `leftInvPK`, `CheckI`: what is computed over `K` and read in `𝔽_p`), and `R.Realizes σ` ties it to `σ : K → ℚ_p`.
+  H2, H6 are stated over `K` (`Separable`), H4 over `𝔽̄_p` (`SmoothProjP` of `redBivσ`): their certificates are P1's.
+* **T2, milestone 4's completeness** is `completeOn_M4 : CompleteOn2 S4 integrateM4`, milestone 3's form with the
+  scope `S4` (M4-D27′); the run `integrateM4` is P2–P8's, so only `S4` is drafted here. Its §2.12 (c) is
+  `primeSearch_cofinite` (internal).
+* **B1–B4 (internal)**: where the argument passes from `ℂ_p` (Lemma 6′) to `K`, `ℚ_p` and `𝔽_p` (§2.17's table).
+-/
+
+open Polynomial Risch.GC Risch.GC.K IsDedekindDomain
+
+namespace Risch.AlgC.M4
+
+section Top
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+/-- **M4-T1 (Theorem PK′ over `K`; §2.1, §2.1a).** Under H1–H10 at the degree-one prime `R` (realized by `σ`), no
+positive multiple of `X = E − d·A` is principal. -/
+theorem pkPrime (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
+    (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ)
+    (hp2 : R.p ≠ 2) (hint : BivIntK R C.toPoly) (hgood : SmoothProjP C.n (redBivσ σ C.toPoly))
+    (xA yA : K) (hA : evalAt C.toPoly xA yA = 0) (hxA : Risch.GC.K.pIntK R xA = true)
+    (hyA : Risch.GC.K.pIntK R yA = true) (hsep : (fibre C xA).Separable)
+    (hchart : Risch.GC.K.pUnitK R (evalAt (derivative C.toPoly) xA yA) = true)
+    (vA : HeightOneSpectrum (OC C)) (hvA : IsPlaceAt C vA xA yA)
+    (E : Divisor C) (hE0 : 0 ≤ E) (hEaff : ∀ w, E (.inr w) = 0) (d : ℕ) (hd : 1 ≤ d)
+    (hix : CheckI R (normCoord C E (xOC C)) xA d) (hiy : CheckI R (normCoord C E (yOC C)) yA d)
+    (hDA : E ≠ d • Finsupp.single (.inl vA) 1)
+    (L : List (List K)) (hL : Risch.GC.K.leftInvPK R L (taylorP C xA yA d) d = true)
+    (N : ℕ) (hN : 1 ≤ N) :
+    ¬ ∃ a : FF C, PrincipalRel C (N • (E - d • Finsupp.single (.inl vA) 1)) 0 a := by
+  sorry
+
+/-- **M4-C2 (§2.12 (c), internal; number fields only).** For a class P curve over a number field `K` and a base point
+with H6 that is not a Weierstrass point in characteristic 0 (`det M_g ≠ 0`), the checks hold at every service prime
+`find B 1` past some bound (`n = 1`: class P has no roots-of-unity condition). -/
+theorem primeSearch_cofinite [NumberField K] (S : Risch.GC.K.DegOnePrimeSystem K) (C : Curve K)
+    [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (xA yA : K) (hA : evalAt C.toPoly xA yA = 0) (hsep : (fibre C xA).Separable)
+    (hW : Risch.GC.K.detK (taylorP C xA yA ((C.n - 1) * (C.n - 2) / 2)) ≠ 0) :
+    ∃ B₀, ∀ B, B₀ ≤ B →
+      letI : Fact (S.find B 1).p.Prime := ⟨S.prime B 1⟩
+      ∀ σ : K →+* ℚ_[(S.find B 1).p], (S.find B 1).Realizes σ →
+        (S.find B 1).p ≠ 2 ∧ BivIntK (S.find B 1) C.toPoly ∧ SmoothProjP C.n (redBivσ σ C.toPoly) ∧
+        Risch.GC.K.pIntK (S.find B 1) xA = true ∧ Risch.GC.K.pIntK (S.find B 1) yA = true ∧
+        Risch.GC.K.pUnitK (S.find B 1) (evalAt (derivative C.toPoly) xA yA) = true ∧
+        Risch.GC.K.pUnitK (S.find B 1) (Risch.GC.K.detK (taylorP C xA yA ((C.n - 1) * (C.n - 2) / 2))) = true := by
+  sorry
+
+end Top
+
+section Bridge
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {p : ℕ} [Fact p.Prime]
+
+/-- **M4-B1 (places over `K` → points over `ℂ_p`).** At a `ℂ_p`-point over a finite place `v`, the order of
+`z = Σ bₖ yᵏ` read through any local parametrization (Lemma 6′'s `ord_P`) is `v`'s valuation of `z` (`Place.val`, over
+`K`): `F` is smooth over `ℂ_p`, and constant field extension does not ramify. -/
+theorem order_parAt_eq_val (σ : K →+* ℚ_[p]) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1) (hsm : SmoothCp (bivσ σ C.toPoly))
+    (v : HeightOneSpectrum (OC C)) (ξ η : ℂ_[p]) (hP : OverPlC σ C v ξ η)
+    (Xs Ys : PowerSeries ℂ_[p]) (hpar : ParAt (bivσ σ C.toPoly) ξ η Xs Ys)
+    (z : FF C) (b : Fin C.n → K[X]) (hz : Risch.G5.K.InRK C z b) (hb : ∀ k j, ‖σ ((b k).coeff j)‖ ≤ 1) (m : ℕ) :
+    (evalSer (bivσ σ (bivOfVec b)) Xs Ys).order = m ↔
+      Place.val C (.inl v) z = WithZero.exp (-(m : ℤ)) := by
+  sorry
+
+/-- **M4-B2 (check (i), Lemma 8: `K`/`𝔽_p` → `ℂ_p`).** If `A` is `p`-integral (H5) and both coordinate norms of `E`
+pass check (i), every `ℂ_p`-point of `E` lies in A's residue disc (both coordinates). Without H5, `R.res` is
+unconstrained off the integers and the statement is false (review E1). -/
+theorem checkI_inDisc (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ)
+    (C : Curve K) [Fact (Irreducible C.toPolyK)] (E : Divisor C) (hE0 : 0 ≤ E) (hEaff : ∀ w, E (.inr w) = 0)
+    (xA yA : K) (hxA : Risch.GC.K.pIntK R xA = true) (hyA : Risch.GC.K.pIntK R yA = true)
+    (d : ℕ) (hix : CheckI R (normCoord C E (xOC C)) xA d) (hiy : CheckI R (normCoord C E (yOC C)) yA d)
+    (v : HeightOneSpectrum (OC C)) (hv : E (.inl v) ≠ 0) (ξ η : ℂ_[R.p]) (hP : OverPlC σ C v ξ η) :
+    ‖ξ - embC σ xA‖ < 1 ∧ ‖η - embC σ yA‖ < 1 := by
+  sorry
+
+/-- **M4-B3 (Lemma 7 with Lemma 6′'s orders: `ℂ_p` → `𝔽_p`).** The Weierstrass degree of `f ∈ ℤ_p⟦t⟧` (the order of
+`f mod p`) counts `f`'s zeros in the open unit disc of `ℂ_p`, with multiplicity (`orderAt`). -/
+theorem weierstrass_count (f : PowerSeries ℤ_[p]) (hf : PowerSeries.map PadicInt.toZMod f ≠ 0) :
+    (PowerSeries.map PadicInt.toZMod f).order = ∑ᶠ t₀ : {t : ℂ_[p] // ‖t‖ < 1}, orderAt t₀.1 f := by
+  sorry
+
+/-- **M4-B4 (check (ii): `K` → `ℂ_p`).** Through `σ`, the checker's Taylor coefficients over `K` are those of `ω_h/ds`
+along A's branch over `ℂ_p` (the parametrization `(x_A + s, Y(s))` of Lemma 6′ at A). -/
+theorem taylorEntry_embC (σ : K →+* ℚ_[p]) (C : Curve K) (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1)
+    (xA yA : K) (hA : evalAt C.toPoly xA yA = 0) (hxA : ‖σ xA‖ ≤ 1) (hyA : ‖σ yA‖ ≤ 1)
+    (hchart : ‖σ (evalAt (derivative C.toPoly) xA yA)‖ = 1)
+    (Ys : PowerSeries ℂ_[p]) (hY0 : PowerSeries.constantCoeff Ys = embC σ yA)
+    (hY : evalSer (bivσ σ C.toPoly) (PowerSeries.C (embC σ xA) + PowerSeries.X) Ys = 0) (i j k : ℕ) :
+    embC σ (taylorEntry C xA yA i j k) =
+      PowerSeries.coeff k
+        (evalSer (bivσ σ (monomial j (monomial i 1))) (PowerSeries.C (embC σ xA) + PowerSeries.X) Ys *
+          (evalSer (bivσ σ (derivative C.toPoly)) (PowerSeries.C (embC σ xA) + PowerSeries.X) Ys)⁻¹) := by
+  sorry
+
+end Bridge
+
+section Scope
+
+/-- **M4-S0 (as M3-S0c `S3_of_S2`).** `S₄` contains milestone 3's scope. -/
+theorem S4_of_S3 (inp : AlgInput) (h : Risch.AlgC.M3.S3 inp) : S4 inp := Or.inl h
+
+/-- **M4-S0b.** `classPB` decides class P (§2.17, M4-D31). -/
+theorem classPB_iff (C : Curve) : classPB C = true ↔ ClassP C := by
+  sorry
+
+end Scope
+
+section Bridge2
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+/-- **M4-B5 (§2.12 (c)'s consumer; review M5).** At a degree-one prime where `F` and `A` are integral, `F_y(A)` and
+`det M_g` are units, the Taylor matrix has a left inverse mod `p` for every `d ≤ g` (H9 at every `d`; milestone 3's
+`hL`). -/
+theorem leftInv_of_det_unit (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p])
+    (hR : R.Realizes σ) (C : Curve K) (hC : ClassPShape C) (hint : BivIntK R C.toPoly)
+    (xA yA : K) (hA : evalAt C.toPoly xA yA = 0) (hxA : Risch.GC.K.pIntK R xA = true)
+    (hyA : Risch.GC.K.pIntK R yA = true)
+    (hchart : Risch.GC.K.pUnitK R (evalAt (derivative C.toPoly) xA yA) = true)
+    (hdet : Risch.GC.K.pUnitK R (Risch.GC.K.detK (taylorP C xA yA ((C.n - 1) * (C.n - 2) / 2))) = true) :
+    ∀ d, 1 ≤ d → d ≤ (C.n - 1) * (C.n - 2) / 2 →
+      ∃ L : List (List K), Risch.GC.K.leftInvPK R L (taylorP C xA yA d) d = true := by
+  sorry
+
+end Bridge2
+
+end Risch.AlgC.M4
+```
+
+### 2.18 The checks of Appendix B (2026-12-08)
+
+The files are in the repo on `adr62-m4` (`Risch/AlgC/M4/TopDefs.lean`, `Top.lean`) and in `~/scratch/adr62/lean/`.
+Every compile ran as a light job (`scripts/heavy_run.sh --light`) under `scripts/capped.sh 16384`.
+
+**The draft compiles** against `main`'s modules (adr62-m4 merged `origin/main` for this, `be9465bf`). The only
+warnings are the six `sorry`s. Every library name it uses was `#check`ed first (`top/Inst.lean`).
+
+**The statement check** (`gen_top.py`, `TopStatements.lean`, `test_top_statements.py`) is built as §2.16's. It
+extracts §2.17's two blocks from this ADR and pins them against the repo modules: 27 definitions by `pin_def`, and
+6 theorems by `#same_type` and `#same_binders`. It passes.
+
+**After the review (2026-12-08):** the check pins 34 definitions and 9 theorems, and passes. Its negative control is
+**25 of 25**: the 20 cases below, plus five that check the review's resolutions, each of which fails:
+- `S4` not cumulative;
+- `classPB` without its affine smoothness test;
+- `classPB` without its H2 test;
+- B2 without H5;
+- B5 without `det M_g` a unit.
+
+T8 on the changed modules: seven theorems with a map binder. The new one, B5 `leftInv_of_det_unit`, is class σ, realized
+by `R` (PROPOSED). The controls pass 6 of 6.
+
+The first run's negative control was **20 of 20**:
+- The honest blocks and a whitespace-only change pass.
+- 18 perturbations fail, none by a parse error:
+  - T1 without H8, with H10 weakened to integrality, with check (i) on `x` only, without H3, and concluding for `X`
+    instead of `N·X`;
+  - `CheckI` with `(T − ā)^(d+1)`;
+  - `holoIdxP` with `i + j ≤ n − 4`;
+  - `taylorEntry` multiplying by `F_y` instead of dividing;
+  - `SmoothProjP`'s "or" at infinity read as "and";
+  - `ClassPShape` with `n ≥ 2`;
+  - `S4` without `den ≠ 0`;
+  - `ClassP` smooth over `ℚ` instead of `ℚ̄`;
+  - `normCoord` ignoring multiplicities;
+  - `IsPlaceAt` without the `y` condition;
+  - `topF` reading the form of degree `n − 1`;
+  - B2 on the closed disc;
+  - B1 with the valuation's sign flipped;
+  - C2 calling the service with `n = 2`.
+
+**The T8 binder scan** (`BindersM4.lean`, `test_t8_m4.py`):
+- **How it was run.** The scanner is copied verbatim from `Test/Adr57K03Binders.lean`, with the scope `Risch.AlgC.M4`.
+  It runs over the Lemma 6′ modules and `Top.lean`.
+- **Result.** Six theorems have a map binder: `recentre_ringHom` (A∃, agreed), and five binding `σ`, with the
+  proposed class σ (§2.17, decision 6). With those rows the scan passes.
+- **Controls: 6 of 6.** The honest file and a whitespace-only change pass. A row removed, a bogus row added, and a
+  planted unlisted theorem each fail with the scan's own message. The same planted theorem outside the scope passes.
+
+**T8 on `main`** (the lead: "extend the scan and check_t8_scope.py to milestone 4's module prefix now, as a separate
+small trust-base change with a control"). Branch `t8-scope-m4` (`831f1c73`), for sign-off; not merged. On the committed tree, all of these pass: `test_pregate_t8.sh` (11 cases, including the M4 probe 4c and its control 4d), `test_lean_caps.py`, `test_preflight.sh`, `test_docs_only.sh`, `test_gate_merge.sh`, `test_ci_local.sh`, `test_adr57k03_scans.py`, and `pregate_t8.sh`. `test_lean_caps.py`'s static check caught an uncapped `lake` call in the first version of the probe; it is now under `proclimit` (`{sys.argv[1]}`).
+
+**Sanity tests for the definitions** (`Test/Adr62TopTests.lean`, no `sorry`):
+- `holoIdxP`: 1, 3 and 6 monomials at `n = 3, 4, 5`, in the stated order.
+- `evalAt` on the Fermat cubic `y³ + x³ + 1` and on three concurrent lines `y³ − x³`.
+- `topF 3` of the Fermat cubic is `Y³ + 1`.
+- `SmoothProjP`: the Fermat cubic is smooth, affinely and at infinity (positive). Three concurrent lines are not, at
+  the origin (negative).
+- **Added at the lead's request** (`Test/Adr62NormTests.lean`, no `sorry`):
+  - `ClassPShape` on actual curves: `y³ + x³ + 1` has class P's shape (positive), and `y³ + x⁴` does not, since the
+    monomial `x⁴` has degree 4 > 3 (negative).
+  - **Lemma 8's coordinate norms, hand-computed.** The curve is `y² = x` over `ℚ`, irreducible by Eisenstein at `x`.
+    Its places at `A = (1, 1)` and `B = (1, −1)` are built from the library's evaluation ideals (`evIdealσ`), and
+    their residue fields are shown to have degree 1. For `E = 2A + B`:
+    - `normCoord E x = (T − 1)³` and `normCoord E y = (T − 1)²(T + 1)`;
+    - negative: `normCoord E x ≠ (T − 1)²(T + 1)`.
+
+    The example also shows why H7 reads both norms: `x`'s norm alone does not separate `A` from `B`.
+  - The residue-field lemmas are stated for a general `K`. At `K = ℚ` the test context finds a different ℚ-algebra
+    instance on the quotient than `charpolyAt`'s (they are equal, but not definitionally).
+- **Added after the review** (lead, item 6; all in `Test/`, no `sorry`):
+  - `ClassPShape` rejects `n = 2`;
+  - `normCoord` of the zero divisor is `1`, and `normCoord (d·A) x = (T − 1)ᵈ` on `y² = x`;
+  - `CheckI` and `resPoly` at a degree-one prime of `ℚ` at 5 (the library's `Rp 5`, by definition): `(T − 1)²` is
+    accepted at `a = 1`, `d = 2`, and `(T − 2)²` is rejected;
+  - `branchA`'s specification and uniqueness when `F(A) = 0` and `F_y(A) ≠ 0` (`Risch/AlgC/M4/BranchA.lean`,
+    proved), and `taylorEntry … 0 0 0 = 1/F_y(A)`. On the Fermat cubic at `A = (0, −1)` this gives `M_{1,1} = 1/3`;
+  - `classPB` on nine curves (`#guard`):
+    - smooth, so accepted: the Fermat cubic, the Fermat quartic, and the Hesse cubic at λ = 2;
+    - rejected: the Hesse cubic at λ = 1 (reducible and singular), three concurrent lines, the folium's node,
+      `(x + y)³ + 1` (`F_n` not squarefree), `n = 2`, and `y³ + x⁴`;
+  - Lemma 6′'s definitions' tests, moved from scratch to `Test/Adr62L6Tests.lean`.
+- **Owed:**
+  - a non-vacuity instance (one concrete curve satisfying all of T1's hypotheses) before P2 starts;
+  - `IsPlaceAt`'s uniqueness, which needs Lemma 1;
+  - `charpolyAt` monic of degree `[κ(v) : K]` in general;
+  - `classPB_iff`'s proof (P1).
+- **Not yet tested:**
+  - `IsPlaceAt` directly. The places above satisfy it by construction (`x − 1`, `y ∓ 1` are in them), but it is not
+    stated as a separate test.
+  - `CheckI` and `resPoly`: these need a `DegOnePrime` instance in a test.
+  - `branchA` and `taylorEntry`: P2's computable Taylor matrix will be compared with them by `#guard`.
+  - `CheckI` and `resPoly`: these need a `DegOnePrime` instance in a test.
+
+**Degenerate settings** (pre-sign-off checklist item 2). These are argued only, not yet machine-checked:
+- `E = 0`: `normCoord = 1`, so `CheckI` forces `d = 0`, which `hd` excludes.
+- `d = 0` is excluded by `hd`.
+- `N = 0` is excluded by `hN`: `0·X` is principal.
+- `E = d·A` is excluded by `hDA`: then `X = 0`.
+- `p = 2` is excluded by `hp2`.
+- `n < 3` is excluded by `ClassPShape`.
+
+**Rule 9c.** In T1, the curve, `A` and `N` are the statement's data. The certificate is `E`, `d`, `vA` and `L`, and
+each is a witness:
+- `vA` is pinned by `IsPlaceAt`;
+- `L` is checked by `leftInvPK`;
+- check (i) is computed from `E` (`normCoord`);
+- `taylorP` is computed from `C` and `A`.
+
+No sub-problem is supplied.
+
+### 2.19 Theorem PK′'s proof: the internal statements (2026-12-09)
+
+The lead (2026-12-09): "Draft Lemmas 1–5, 7, 8 and the steps from Lemma S′ on as internal statements (record them in
+the ADR; no sign-off needed, they're checked by composing into T1), prove them, then T1, the bridges B1–B5 and C2."
+
+**How T1 composes.** `pkPrime` is proved from `pkPrime_of_steps`, which chains:
+1. **step 1** (`pk_step1`): `ψ = (x − x_A)^{Nd}·c₀a` is `Σ_k b_k yᵏ`, with `deg b_k + k ≤ Nd`, integral, and not `≡ 0`;
+2. **steps 2–4** (`pk_step234`): mod `p`, `b_0 ≡ c̄·(T − x̄_A)^{Nd}` and `b_k ≡ 0` for `k ≥ 1`;
+3. **steps 5–6** (`pk_step56`): `g` discs for tiny Abel with the residues (step 6), the rank (H9), and `W = sᵈ ⇒ E = d·A`;
+4. **step 7:** milestone 3's `disc_kernel5`, reused unchanged, gives `W = sᵈ`, so `E = d·A`, against H8.
+
+**The lemmas behind the steps:**
+- M4-I0 `smooth_of_goodRed`: H4 implies smoothness over `K̄`.
+- Lemma 1 `lemma1_normal`.
+- Lemma 2 `lemma2_cdeg`.
+- Lemma 3 `lemma3_euler`.
+- Lemma 4 `lemma4_trace`: the trace as a sum of `n` embeddings agreeing on `k(x)`.
+- Lemma 5 `lemma5_hensel`: coprime factor lifting over `ℤ_p⟦t⟧`.
+- Lemma 6 `lemma6_reduced`: the reduced tube in characteristic `p`, in the divisibility form step 3 uses.
+- Lemma 6′ is `L6.lean` (proved); Lemma 7 is B3 `weierstrass_count`; Lemma 8 is B2 `checkI_inDisc`.
+
+**Status (2026-12-09, about 9,870 lines of M4 code): T1 (`pkPrime`) and `classPB_iff` are proved.** `#print axioms Risch.AlgC.M4.pkPrime`:
+`propext`, `Classical.choice`, `Quot.sound`. No `sorry` in `PKSteps.lean`.
+- `pkPrime_of_steps` is proved: the composition has no gap.
+- `pkPrime` is proved from it.
+- **Proved** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`):
+  - Lemma 1 (normality), by the local-DVR route (`Normality.lean`). `B = K[x][y]/(F)` embeds in `FF C` (division by
+    the monic `F`), so it is a domain with fraction field `FF C`. At a maximal ideal `𝔪` (trace `(m)` on `K[x]`,
+    `q` = its image mod `m`, `F ≡ qᵉ·T̄`), smoothness at a `K̄`-point over `𝔪` puts `F_y` or `F_x` outside `𝔪`. Then
+    the maximal ideal of `B_𝔪` is `(m)` (`F_y ∉ 𝔪` forces `e = 1`) or `(q̃)` (`F_x ∉ 𝔪`, `e ≥ 2`: the cofactor of `m`
+    in `F = q̃ᵉT̃ + m·H` is outside `𝔪`). So `B_𝔪` is a DVR, `B` is integrally closed
+    (`IsIntegrallyClosed.of_localization_maximal`), and an element of `OC C` lies in `B`. `ClassPShape` is not used.
+  - Lemma 6 (the reduced tube), by the same route over any field `k` (`ReducedTube.lean`, `reduced_tube`). In
+    `Ā = k⟦t⟧[y]/(R̄)` an element is a unit iff `q ∤` its reduction mod `t` (through the resultant), so `Ā` is local.
+    Its maximal ideal is `(t)` when `F̄_y ≠ 0` at the point (forcing `e = 1`), or `(q̃)` when `F̄_x ≠ 0` (Taylor in
+    `t`: `t·G = −q̃ᵉ·T̃` with `G`, `T̃` units). So `Ā` is a DVR, and `ord_t Res(R̄, ψ) = M·deg R̄` gives `t^M | ψ` in
+    `Ā`. **Statement change:** `R̄ ≡ qᵉ (mod t)` with `q` irreducible is now a hypothesis (`q`, `hq`, `e`, `hRq`).
+    Without it the draft was false: a factor over several closed points of the fibre has a non-local `Ā`. Step 3
+    applies it to the local factor at one closed point, which has this form.
+  - The shared fact (`LocalDVR.lean`): a Noetherian local ring whose maximal ideal is `(π)`, `π` not nilpotent, is a
+    domain (Krull intersection: every nonzero element is `πⁿ·unit`) and a DVR (`IsDiscreteValuationRing.TFAE`).
+    Mathlib has the DVR equivalence only under `IsDomain`, so the domain step is new.
+  - Lemma 3 (Euler: `Lagrange.coeff_eq_sum` over an algebraic closure);
+  - Lemma 4 (trace = sum of the `n` embeddings: `AlgHom.card`, `trace_eq_sum_embeddings`);
+  - B3 = Lemma 7 (the Weierstrass count: Mathlib's preparation over `ℤ_p`; units have no zeros in the disc;
+    distinguished roots lie in it);
+  - B4 (the Taylor coefficients over `K` read in `ℂ_p`: the `K`-branch mapped by `σ`, and Hensel uniqueness).
+  - Lemma 5 (`HenselZpT.lean`): coprime factor lifting over an `I`-adically complete ring (`FactorLift.lean`, Newton
+    on the first factor, coefficientwise limits), applied twice: `𝔽_p → ℤ_p` (Mathlib's completeness of `ℤ_p`) for
+    `F mod t`, then `ℤ_p → ℤ_p⟦t⟧` (completeness for `(t)`); the `ℤ_p`-factors stay coprime through the resultant.
+  - Lemma 2 (`InfDeg.lean`): `E = 1` under class P's shape and H2; `G(0, w) = F_n(1, w)` for `G` the curve at
+    infinity; `t` is a uniformizer at every infinite place (Lemma 1's local machinery on `K[t][w]/(G)`, H2 keeping
+    `G_w` outside every maximal ideal over `t = 0`, and a valuation dominating a DVR); `φ(z)·t^{cdeg} = Z ∈ K[t][w]/(G)`;
+    a factor `q` of `F_n(1, ·)` not dividing `Z mod t` gives, by going up, an infinite place where `Z` is a unit.
+  - Step 1 (`Step1.lean`), with I0 for the smoothness input: `ψ' ∈ OC C` (valuations at the finite places), Lemma 1,
+    `cdeg = Nd` (Lemma 2 and `v(x − x_A) = exp 1` at infinity), scaling by the inverse of a coefficient of largest
+    `σ`-norm.
+  - **Statement change (internal):** in steps 1, 2–4 and 5–6 the bound `deg b_k + k ≤ Nd` now holds only for
+    `b_k ≠ 0`. For `b_k = 0` it read `k ≤ Nd`, which is false when `Nd < n − 1` (e.g. `N = d = 1`, `n ≥ 3`).
+    `cdegB` moved from `PKSteps.lean` to `InfDeg.lean` (same name).
+  - B1 (`B1.lean`): at a finite place `v` and a `ℂ_p`-point over it, `ε : K[x][y]/(F) → ℂ_p⟦u⟧` from the
+    parametrization; every `b ≠ 0` is `πⁿ·a/s` with `a, s ∉ 𝔪 = v ∩ B` (Lemma 1's local DVR), so `v(b) = exp(−n)` and
+    `ord ε(b) = n·ord ε(π)`; `ord ε(π) = 1` because `m(x)` or the minimal polynomial of `η` over `K` lies in `𝔪` with a
+    simple root, of order `ord(Xs − ξ)` or `ord(Ys − η)`, one of which is `1`.
+  - **The reduced curve is irreducible** (`SmoothIrr.lean`, `factor_trivial_of_smooth`; §2.1's Bézout step, review
+    M6), over an algebraically closed field, for class P's shape: through weights (`x ↦ t`, `y ↦ tY`) the factors have
+    monic top forms; a common root of the top forms is a singular point at infinity; otherwise `Res_y(G, H)` either has
+    a root (a singular affine point) or is a nonzero constant, which Bézout with degree bounds and the top weights
+    exclude. No Nullstellensatz. Steps 2–4 need it (the reduced tube norms of `ψ̄` are nonzero).
+  - I0 (`GoodRed.lean`, `Chart.lean`): smoothness over `ℚ̄_p` from H4 (integral singular points reduce to affine ones;
+    others, in the chart `(1/ξ, η/ξ)` at infinity, to points at infinity of `F̄`), then over `K̄` (a `K`-embedding into
+    `ℚ̄_p`). Step 1 is now `sorry`-free.
+  - `SmoothCp` over `ℂ_p` (`SmoothCpProof.lean`; Lemma 6′ and B1 need it): a singular `ℂ_p`-point is algebraic over
+    `K` (`Res_y(F, F_y) ≠ 0`), hence lies in `ℚ̄_p`.
+  - Lemma 8's count (`PointCount.lean`): `deg charpolyAt(v, c) = [κ(v) : K]` (the owed degree) and the `ℂ_p`-points
+    over a finite place `v` number `[κ(v) : K]` (bijection with the `K`-embeddings of `κ(v)`, through `OC C ≅ B`).
+  - B2 (`B2.lean`): a point over `v` has `c(P)` a root of `charpolyAt(v, c)`, hence of the monic `p`-integral
+    `normCoord`; check (i)'s congruence puts it in A's residue disc. No normality needed.
+  - Steps 2–4, the zero count (`PointPlace.lean`, `Step234a/b/c.lean`, `TubeCount.lean`, `TubeAlg.lean`): for each tube
+    `R_q` whose reduced norm is nonzero, `ord(N_q(Ψ) mod p) = Nd·deg R_q`. The place under a point exists when some
+    nonzero element vanishes there and is unique; at each point `ord(Ψ) + Nd·[P = A] = Nd·ord(x − x_A) + N·Σ_v E(v)·[P
+    over v]`; the only point over `v_A` is `(x_A, y_A)`; A's point and `E`'s points lie in A's tube (tubes coprime to
+    `y − ȳ_A` have no roots near `y_A`); `Σ E(v)·#points(v) = d`.
+  - Steps 2–4's assembly (`Step234d/e.lean`, `step234_main`): `F̄` irreducible (`SmoothIrr` over `𝔽_p`'s closure,
+    H4), so the reduced tube norms of `Ψ̄ ≠ 0` are nonzero (resultants, `Ψ̄` of `y`-degree `< n`); the tubes from
+    Lemma 5 with A's tube `y − ȳ_A` (`exists_tubes`); Lemma 6 per tube (smoothness carried to `𝔽_p`'s closure); the
+    CRT; step 4's degree argument (`(x − x̄_A)^{Nd}` divides every reduced coefficient of degree `≤ Nd − k`).
+  - Lemmas 3 and 4's proofs moved to `Lemma34.lean` (`lemma3_main`, `lemma4_main`), so steps 5–6 can use them;
+    `PKSteps.lean` restates them unchanged.
+  - Step 5 (`Step56a–d.lean`, `step5_main`): A's branch over `ℤ_p` by Hensel (H10); `ψ′ = c⁻¹·ψ(x_A + t, Y(t))`
+    with `c` the natural-number lift of `c̄`, `≡ t^{Nd}` mod `p` (step 4); `W = u_x(x_A + t)` distinguished of degree
+    `d` (check (i)); at every `t₀` of the disc, `ord_{t₀} ψ′ = N·E(v_P) ≤ N·ord_{t₀} W` (the point identity along
+    the re-centred branch, and `u_x(x) ∈ 𝔭_v^{E(v)}`); with `ψ′`'s Weierstrass degree `Nd`, `Wᴺ` is its
+    distinguished part (roots in `ℂ_p`, degrees), so `Wᴺ ∣ ψ′`. `W = tᵈ ⇒ E = d·A`: the order of `ψ′` at `0` is
+    `≥ Nd` and equals `N·E(v_A)`, and `d = Σ E(v)·[κ(v) : K]`.
+  - Step 6 (`Step56e–h.lean`, `residue_zero`): over `ℂ_p((s))`, the `n` sheets over `x_A` (H6: `n` simple roots,
+    each with a branch; A's sheet is A's branch) give `n` embeddings of `FF C`; Lemma 4 for
+    `ρ = Z/(F_y·(x − x_A)^{kNd})`, `Z = h·(ψ/c − (x − x_A)^{Nd})ᵏ`; Lemma 3 gives `Tr ρ = β_{n−1}/(x − x_A)^{kNd}`
+    with `deg β_{n−1} ≤ kNd − 2` (Lemma 2: `Z` is integral, of pole order `≤ i + j + kNd ≤ kNd + n − 3` at
+    infinity), so its residue is `0`; at the other sheets `ψ` has order `≥ Nd` (point identity, H6), so their
+    residues are `0`. Hence A's residue, which is TA's residue condition, is `0`.
+  - Steps 5–6's assembly (`Step56i.lean`, `step56_main`): milestone 2's `unit_split`, `disc5`, `disc5_hyp`, `res5`;
+    the residue read in `ℚ_p`; the rank from H9 through B4 and `rank_of_leftInvPσ`.
+- **`classPB_iff` (M4-S0b) is proved** (`ClassPBCore.lean`, `ClassPBRows.lean`, `ClassPB.lean`; 2026-12-09):
+  - the shape is read off `C.low`;
+  - H2 is `gcdMonic(F_n(1, Y), F_n′(1, Y)) = 1` iff `F_n(1, Y)` is separable;
+  - smoothness at infinity follows from H2;
+  - affine smoothness over `ℚ̄` holds iff the monic gcd of the `n × n` minors of `smoothRows` is `1` (`affine_iff`).
+    A singular point `(ξ, η)` puts `(ηʲ)` in the kernel of every minor at `ξ`. Conversely, a common zero `ξ` of the
+    minors gives a nonzero kernel vector of the `2n × n` matrix at `ξ`, through an `n`-row subset with nonzero
+    determinant whenever the kernel is trivial (`exists_minor_ne_zero`). The functional it defines on
+    `ℚ̄[y]/F(ξ, y)` kills `F_x(ξ, y)` and `F_y(ξ, y)` times every `P`, so `F(ξ, y)`, `F_x(ξ, y)` and `F_y(ξ, y)` have a
+    common root.
+  - No Nullstellensatz is needed (one variable after fixing `ξ`). The design note's adjugate/Cauchy–Binet route is
+    replaced by this kernel argument.
+  - Axioms: `propext`, `Classical.choice`, `Quot.sound`. The statement check still passes.
+- **Unproved** (all off T1's path): B5 (`leftInv_of_det_unit`) and C2 (`primeSearch_cofinite`), both completeness. Since 2026-12-09 they are kept off `Risch/`, in `notes/decisions/0062-draft/TopB5C2.lean` (§2.21).
+- **Checks after T1 (2026-12-09, the lead's overnight list):**
+  - **Statement check** (§2.17 pinned to the repo modules, `~/scratch/adr62/lean/gen_top.py`): the generated
+    `TopStatements.lean` compiles against the branch (exit 0). Its negative-control harness
+    (`test_top_statements.py`) reports `25 of 25 cases ok`: the honest and whitespace-only texts pass, all 23
+    perturbations fail by elaboration or a pin. **Harness fix:** the perturbations now apply to §2.17's text only.
+    §2.19's restated `pkPrime_of_steps` binders made one target occur twice, so the harness's uniqueness assertion
+    stopped it before any case ran.
+  - **T8** (the binder scan on `Risch.AlgC.M4`, draft `~/scratch/adr62/lean/BindersM4.lean`; not yet in the repo
+    scan's scope): **fails as expected**. It finds 129 theorems (151 names with their auxiliary lemmas) with a map
+    binder that have no class row. They are the internal proof modules (σ through `bivσ`, `embC`, `OverPlC`;
+    generic ring homomorphisms in `FactorLift`, `sheetL`, Lemma 4). The list is in
+    `~/scratch/adr62/checks/t8_unlisted_2026-12-09.txt`. The draft's own controls (`test_t8_m4.py`) need the
+    honest file to pass, so they fail until the rows are added. As in milestones 2–3, each row needs a proposed
+    class for the lead's sign-off with the gate.
+  - **`run_tests.py`** on the four M4 test files (`Adr62TopTests`, `Adr62L6Tests`, `Adr62NormTests`, `Adr39M4`):
+    `tests fail=0`; slowest `Adr39M4.lean` 100.9 s, 4,809 MB; peak RSS 5,047 MB (3 jobs).
+- **Non-vacuity instance** (`Test/Adr62NonVacuity.lean`, `nonvacuous`): the curve `y³ = x³ − 19x²/3 − 19x/3 + 1`
+  over `ℚ`, `p = 5`, `A = (0, 1)`, `B = (5, −4)`, `E = B`, `d = 1`. Every hypothesis of `pkPrime` is discharged,
+  and its conclusion reads: no positive multiple of `B − A` is principal.
+  - Irreducibility: `x + 1` divides `f` exactly once, so `f` is not a cube in `ℚ(x)`.
+  - H4: `f mod 5 = (x + 1)(x² + x + 1)` is squarefree, by an explicit Bézout identity.
+  - H6, H10: the fibre `y³ − 1` at `x_A = 0` is separable, and `F_y(A) = 3` is a unit mod 5.
+  - The places at `A` and `B` come from `exists_placeAt`. Check (i) uses `charpolyAt(v_B, x) = X − 5` and
+    `charpolyAt(v_B, y) = X + 4` (`RationalPt.lean`).
+  - H9 is `leftInvPK` on `taylorP = [[1/3]]`, by `decide +kernel`.
+  - Axioms `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
+  - `run_tests.py --only Test/Adr62NonVacuity.lean`: `tests fail=0`, 5.0 s, peak RSS 8,227 MB (mostly the imports).
+- Lemma 1 also unblocks the owed `IsPlaceAt` uniqueness (it needs normality at a smooth point).
+
+The statements (`Risch/AlgC/M4/PKSteps.lean`):
+
+```lean
+import Risch.AlgC.M4.TopDefs
+import Risch.AlgC.M4.L6
+import Risch.G5.Base.DiscKernel
+
+/-!
+# ADR 0062 §2.19: Theorem PK′'s proof, as internal statements (the lead, 2026-12-09: no sign-off needed; checked by
+composing into T1)
+
+* Lemmas 0–5, 6 (characteristic `p`), and the step statements: step 1 (`ψ`, its basis coefficients and their degrees),
+  steps 2–4 (the coefficients mod `p`), steps 5–6 (the discs for tiny Abel, with the residues and the rank).
+* Lemma 6′ is `L6.lean`; Lemma 7 is B3 (`weierstrass_count`); Lemma 8 is B2 (`checkI_inDisc`).
+* `pkPrime_of_steps`: T1 from the steps and `disc_kernel5` (milestone 3's step 7, reused unchanged).
+-/
+
+open Polynomial Risch.GC Risch.GC.K IsDedekindDomain
+
+namespace Risch.AlgC.M4
+
+/-! ### The lemmas of §2.2 (internal) -/
+
+section Lemmas
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+/-- **M4-I0 (§2.1's remark).** Good reduction (H4) and integrality (H1) give smoothness over `K̄`. -/
+theorem smooth_of_goodRed (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C)
+    (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ)
+    (hint : BivIntK R C.toPoly) (hgood : SmoothProjP C.n (redBivσ σ C.toPoly)) :
+    SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))) := by
+  sorry
+
+/-- **M4-I1 (Lemma 1, normality).** On a smooth affine curve, every element of the integral closure `OC C` is
+`Σ_{k<n} b_k(x) yᵏ` with polynomial `b_k`. -/
+theorem lemma1_normal (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))) (z : OC C) :
+    ∃ b : Fin C.n → K[X], Risch.G5.K.InRK C (z : FF C) b := by
+  sorry
+
+/-- The canonical degree `cdeg(Σ b_k yᵏ) = max_k (deg b_k + k)` over the nonzero `b_k` (`0` if all vanish). -/
+noncomputable def cdegB {n : ℕ} (b : Fin n → K[X]) : ℕ :=
+  (Finset.univ.filter fun k => b k ≠ 0).sup fun k => (b k).natDegree + k
+
+/-- **M4-I2 (Lemma 2, the degree at infinity).** Under H1 and H2, for `z = Σ b_k yᵏ ≠ 0`, the pole order of `z` at every
+place at infinity is at most `cdeg`, with equality at one of them. -/
+theorem lemma2_cdeg (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C)
+    (hsq : (topF C.n C.toPoly).Separable) (z : FF C) (b : Fin C.n → K[X]) (hz : Risch.G5.K.InRK C z b)
+    (hz0 : z ≠ 0) :
+    (∀ w : InfPlace C, Place.val C (.inr w) z ≤ WithZero.exp (cdegB b : ℤ)) ∧
+      ∃ w : InfPlace C, Place.val C (.inr w) z = WithZero.exp (cdegB b : ℤ) := by
+  sorry
+
+/-- **M4-I3 (Lemma 3, Euler).** `Tr_{K/k(x)}(yⁱ/F_y) = 0` for `i ≤ n − 2`, and `= 1` for `i = n − 1`. -/
+theorem lemma3_euler (C : Curve K) [Fact (Irreducible C.toPolyK)] (i : ℕ) (hi : i < C.n) :
+    Algebra.trace (RatFunc K) (FF C) (yF C ^ i / (Polynomial.aeval (yF C) (derivative C.toPolyK))) =
+      if i = C.n - 1 then 1 else 0 := by
+  sorry
+
+/-- **M4-I4 (Lemma 4, the trace over an unramified fibre).** If `ι_1, …, ι_n` are ring homomorphisms `FF C → Ω` that
+agree with `ι₀` on `k(x)` and send `y` to the `n` distinct roots of `F` over `ι₀(k(x))`, then
+`ι₀(Tr ρ) = Σ_i ι_i(ρ)`. (With `Ω` the Laurent series in `x − x_A` and the branches of H6, the residues follow.) -/
+theorem lemma4_trace (C : Curve K) [Fact (Irreducible C.toPolyK)] {Ω : Type*} [Field Ω]
+    (ι₀ : RatFunc K →+* Ω) (ι : Fin C.n → (FF C →+* Ω))
+    (hι₀ : ∀ i r, ι i (algebraMap (RatFunc K) (FF C) r) = ι₀ r)
+    (hinj : Function.Injective fun i => ι i (yF C)) (ρ : FF C) :
+    ι₀ (Algebra.trace (RatFunc K) (FF C) ρ) = ∑ i, ι i ρ := by
+  sorry
+
+/-- **M4-I5 (Lemma 5, Hensel factorization over `ℤ_p⟦t⟧`).** A monic polynomial whose reduction mod `(p, t)` is a
+product of pairwise coprime monic factors is the product of monic lifts of them. -/
+theorem lemma5_hensel {p : ℕ} [Fact p.Prime] (P : (PowerSeries ℤ_[p])[X]) (hP : P.Monic)
+    {ι : Type} [Fintype ι] (g : ι → (ZMod p)[X]) (hg : ∀ i, (g i).Monic)
+    (hcop : Pairwise fun i j => IsCoprime (g i) (g j)) (hprod : redPT P = ∏ i, g i) :
+    ∃ Rf : ι → (PowerSeries ℤ_[p])[X], (∀ i, (Rf i).Monic) ∧ (∀ i, redPT (Rf i) = g i) ∧ P = ∏ i, Rf i := by
+  sorry
+
+/-- **M4-I6 (Lemma 6, the reduced tube in characteristic `p`).** Let `R̄` be a monic factor of
+`F̄(x̄_A + t, y) ∈ 𝔽_p⟦t⟧[y]`, coprime mod `t` to its cofactor, with `F̄` smooth over `𝔽̄_p`. If the norm of `ψ̄` on `R̄` has
+`t`-order `M·deg R̄` (`M` copies of `t`'s norm), then `ψ̄ ≡ t^M·σ (mod R̄)`. -/
+theorem lemma6_reduced {p : ℕ} [Fact p.Prime] (Fbar : (ZMod p)[X][X]) (n : ℕ) (hsm : SmoothProjP n
+      (Fbar.map (mapRingHom (algebraMap (ZMod p) (AlgebraicClosure (ZMod p))))))
+    (xA : ZMod p) (Rbar T : (PowerSeries (ZMod p))[X]) (hR : Rbar.Monic) (hT : T.Monic)
+    (hfac : Fbar.map (coeToPowerSeries.ringHom.comp (compRingHom (X + C xA))) = Rbar * T)
+    (hcop : IsCoprime (Rbar.map PowerSeries.constantCoeff) (T.map PowerSeries.constantCoeff))
+    (q : (ZMod p)[X]) (hq : Irreducible q) (e : ℕ) (hRq : Rbar.map PowerSeries.constantCoeff = q ^ e)
+    (ψ : (PowerSeries (ZMod p))[X]) (M : ℕ)
+    (hN : (resultant Rbar ψ).order = (M * Rbar.natDegree : ℕ)) :
+    ∃ s : (PowerSeries (ZMod p))[X], Rbar ∣ ψ - Polynomial.C (PowerSeries.X ^ M) * s := by
+  exact reduced_tube Fbar n hsm xA Rbar T hR hT hfac hcop q hq e hRq ψ M hN
+
+end Lemmas
+
+/-! ### The steps of §2.3–§2.7 (internal), under T1's hypotheses -/
+
+section Steps
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+  (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
+  (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ)
+  (hp2 : R.p ≠ 2) (hint : BivIntK R C.toPoly) (hgood : SmoothProjP C.n (redBivσ σ C.toPoly))
+  (xA yA : K) (hA : evalAt C.toPoly xA yA = 0) (hxA : Risch.GC.K.pIntK R xA = true)
+  (hyA : Risch.GC.K.pIntK R yA = true) (hsep : (fibre C xA).Separable)
+  (hchart : Risch.GC.K.pUnitK R (evalAt (derivative C.toPoly) xA yA) = true)
+  (vA : HeightOneSpectrum (OC C)) (hvA : IsPlaceAt C vA xA yA)
+  (E : Divisor C) (hE0 : 0 ≤ E) (hEaff : ∀ w, E (.inr w) = 0) (d : ℕ) (hd : 1 ≤ d)
+  (hix : CheckI R (normCoord C E (xOC C)) xA d) (hiy : CheckI R (normCoord C E (yOC C)) yA d)
+  (L : List (List K)) (hL : Risch.GC.K.leftInvPK R L (taylorP C xA yA d) d = true)
+  (N : ℕ) (hN : 1 ≤ N)
+
+include hC hsq hR hp2 hint hgood hA hxA hyA hsep hchart hvA hE0 hEaff hd hix hiy hL hN
+
+/-- **M4-I7 (step 1).** If `N·X = (a)`, then `ψ = (x − x_A)^{Nd}·c₀a` (`c₀ ≠ 0` a scaling) is `Σ_{k<n} b_k yᵏ` with
+`deg b_k + k ≤ Nd`, every coefficient `p`-integral, and some coefficient a `p`-unit. -/
+theorem pk_step1 (a : FF C) (ha : PrincipalRel C (N • (E - d • Finsupp.single (.inl vA) 1)) 0 a) :
+    ∃ (c₀ : K) (b : Fin C.n → K[X]), c₀ ≠ 0 ∧
+      Risch.G5.K.InRK C ((xF C - algebraMap K (FF C) xA) ^ (N * d) * (algebraMap K (FF C) c₀ * a)) b ∧
+      (∀ k : Fin C.n, (b k).natDegree + k ≤ N * d) ∧ (∀ k i, R.isInt ((b k).coeff i) = true) ∧
+      ∃ k i, R.res ((b k).coeff i) ≠ 0 := by
+  sorry
+
+/-- **M4-I8 (steps 2–4).** Mod `p`, `ψ ≡ c·(x − x_A)^{Nd}`: the coefficient of `y⁰` reduces to `c̄·(T − x̄_A)^{Nd}` with
+`c̄ ≠ 0`, and the others to `0`. -/
+theorem pk_step234 (a : FF C) (ha : PrincipalRel C (N • (E - d • Finsupp.single (.inl vA) 1)) 0 a)
+    (c₀ : K) (b : Fin C.n → K[X]) (hc₀ : c₀ ≠ 0)
+    (hb : Risch.G5.K.InRK C ((xF C - algebraMap K (FF C) xA) ^ (N * d) * (algebraMap K (FF C) c₀ * a)) b)
+    (hdeg : ∀ k : Fin C.n, (b k).natDegree + k ≤ N * d) (hbint : ∀ k i, R.isInt ((b k).coeff i) = true)
+    (hb1 : ∃ k i, R.res ((b k).coeff i) ≠ 0) :
+    ∃ cbar : ZMod R.p, cbar ≠ 0 ∧ ∀ k : Fin C.n,
+      resPoly R (b k) = if (k : ℕ) = 0 then Polynomial.C cbar * (X - Polynomial.C (R.res xA)) ^ (N * d) else 0 := by
+  sorry
+
+/-- **M4-I9 (steps 5–6, and the rank).** From step 4's congruence: `g` discs for tiny Abel (one per `ω_h`), with zeros
+`Wᴺ` and poles `(sᵈ)ᴺ` (`W` the shifted norm `u_x(x_A + s)`), the vanishing residues (step 6), the rank condition
+(H9 through B4 and `Realizes`), and `W = sᵈ ⇒ E = d·A`. -/
+theorem pk_step56 (a : FF C) (ha : PrincipalRel C (N • (E - d • Finsupp.single (.inl vA) 1)) 0 a)
+    (c₀ : K) (b : Fin C.n → K[X]) (hc₀ : c₀ ≠ 0)
+    (hb : Risch.G5.K.InRK C ((xF C - algebraMap K (FF C) xA) ^ (N * d) * (algebraMap K (FF C) c₀ * a)) b)
+    (hdeg : ∀ k : Fin C.n, (b k).natDegree + k ≤ N * d) (hbint : ∀ k i, R.isInt ((b k).coeff i) = true)
+    (cbar : ZMod R.p) (hcbar : cbar ≠ 0)
+    (hred : ∀ k : Fin C.n,
+      resPoly R (b k) = if (k : ℕ) = 0 then Polynomial.C cbar * (X - Polynomial.C (R.res xA)) ^ (N * d) else 0) :
+    ∃ (W : ℤ_[R.p][X]) (δ : Fin (holoIdxP C.n).length → Risch.Jac.Padic.Disc R.p),
+      Risch.Jac.Padic.Dist W ∧ W.natDegree = d ∧ (∀ j, (δ j).Hyp) ∧
+      (∀ j, (δ j).F = Risch.Jac.Padic.integ (δ j).ω) ∧ (∀ j, (δ j).Z = W ^ N) ∧ (∀ j, (δ j).D = (X ^ d) ^ N) ∧
+      (∀ j k, 1 ≤ k → Risch.Jac.Padic.res ((δ j).D ^ k) ((δ j).ω * (δ j).B ^ k) = 0) ∧
+      (∀ x : Fin d → ℚ_[R.p], (∀ k, ‖x k‖ ≤ 1) → (∃ k, ‖x k‖ = 1) →
+        ∃ j, ‖∑ k : Fin d, PowerSeries.coeff (k : ℕ) (δ j).ω * x k‖ = 1) ∧
+      (W = X ^ d → E = d • Finsupp.single (.inl vA) 1) := by
+  sorry
+
+omit hC hsq hR hp2 hint hgood hA hxA hyA hsep hchart hvA hE0 hEaff hd hix hiy hL hN in
+/-- **T1 from the steps.** -/
+theorem pkPrime_of_steps (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
+    (hR : R.Realizes σ) (hp2 : R.p ≠ 2) (hint : BivIntK R C.toPoly) (hgood : SmoothProjP C.n (redBivσ σ C.toPoly))
+    (hA : evalAt C.toPoly xA yA = 0) (hxA : Risch.GC.K.pIntK R xA = true)
+    (hyA : Risch.GC.K.pIntK R yA = true) (hsep : (fibre C xA).Separable)
+    (hchart : Risch.GC.K.pUnitK R (evalAt (derivative C.toPoly) xA yA) = true)
+    (hvA : IsPlaceAt C vA xA yA) (hE0 : 0 ≤ E) (hEaff : ∀ w, E (.inr w) = 0) (hd : 1 ≤ d)
+    (hix : CheckI R (normCoord C E (xOC C)) xA d) (hiy : CheckI R (normCoord C E (yOC C)) yA d)
+    (hDA : E ≠ d • Finsupp.single (.inl vA) 1)
+    (hL : Risch.GC.K.leftInvPK R L (taylorP C xA yA d) d = true) (hN : 1 ≤ N) :
+    ¬ ∃ a : FF C, PrincipalRel C (N • (E - d • Finsupp.single (.inl vA) 1)) 0 a := by
+  rintro ⟨a, ha⟩
+  obtain ⟨c₀, b, hc₀, hb, hdeg, hbint, hb1⟩ := pk_step1 C hC hsq R σ hR hp2 hint hgood xA yA hA hxA hyA hsep hchart
+    vA hvA E hE0 hEaff d hd hix hiy L hL N hN a ha
+  obtain ⟨cbar, hcbar, hred⟩ := pk_step234 C hC hsq R σ hR hp2 hint hgood xA yA hA hxA hyA hsep hchart vA hvA E
+    hE0 hEaff d hd hix hiy L hL N hN a ha c₀ b hc₀ hb hdeg hbint hb1
+  obtain ⟨W, δ, hW, hWd, hδ, hF, hZ, hD, hres, hrank, hEA⟩ := pk_step56 C hC hsq R σ hR hp2 hint hgood xA yA hA
+    hxA hyA hsep hchart vA hvA E hE0 hEaff d hd hix hiy L hL N hN a ha c₀ b hc₀ hb hdeg hbint cbar hcbar hred
+  exact hDA (hEA (Risch.G5.disc_kernel5 hp2 δ hδ hF hW hWd hN hZ hD hres hrank))
+
+end Steps
+
+end Risch.AlgC.M4
+```
+
+### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
+
+Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
+(v4.35.0) when written; none has been checked against Mathlib master yet.
+
+1. **A Noetherian local ring whose maximal ideal is `(π)`, `π` not nilpotent, is a domain**
+   (`LocalDVR.isDomain_of_maximalIdeal_eq_span`; every nonzero element is `πⁿ·unit` by Krull's intersection theorem).
+   With `IsDiscreteValuationRing.TFAE` it gives a DVR without assuming `IsDomain` first
+   (`isDVR_of_maximalIdeal_eq_span`). Mathlib's characterizations all assume `IsDomain`.
+2. **Hensel's lemma without monicity** in an `I`-adically complete ring (`Hensel.exists_root_of_isAdicComplete`;
+   also `GC/Places/Hensel.lean`): Mathlib's `IsAdicComplete.henselianRing` proof, minus the unused `Monic`.
+3. **Coprime factor lifting** over an `I`-adically complete ring (`FactorLift.lift2`, `FactorLift.liftMany`; proved,
+   used for Lemma 5): a monic `P ≡ ∏ ḡ_i` mod `I` with the `ḡ_i` monic and pairwise coprime is `∏ g_i` with monic lifts.
+   Mathlib's `HenselianRing` covers only simple roots. Newton's iteration on one factor, coefficientwise limits by
+   precompleteness, exactness by Hausdorffness (lead, 2026-12-08: on the list).
+4. **Units of `R[y]/(F)`, `F` monic over a local ring:** `mk g` is a unit iff `g` is coprime to `F` mod the maximal ideal
+   (`ReducedTube.isUnit_mk_iff_isCoprime`, through the resultant).
+5. **A smooth projective plane curve is irreducible** (`SmoothIrr.factor_trivial_of_smooth`; proved): over an
+   algebraically closed field, `F` monic in `y` with every monomial of total degree `≤ deg_y F`, smooth at its affine
+   points and at its points at infinity, has no nontrivial monic factorization. Bézout-free: weights through
+   `x ↦ t, y ↦ tY`, the resultant, and Bézout's identity with degree bounds (lead, 2026-12-08: on the list).
+6. **`∂/∂x` on `K[x][y]` as a derivation** (`dXL_add'`, `dXL_mul`, `dXL_C`, `dXL_pow`). Mathlib has no partial
+   derivative on iterated polynomial rings, only `MvPolynomial.pderiv`. A Mathlib version would more likely be a
+   statement about `Polynomial.map derivative`.
+
+### 2.21 T8: milestone 4's class rows (signed off by the lead by group, 2026-12-09: σ, G, X, A∃)
+
+The scope change (`Risch.AlgC.M4` in the scan's `inScope`, `check_t8_scope.py`) is on `main` as b3c98f8b, and
+adr62-m4 now has it (merge 33e20bb9). The scan file imports milestone 4's 50 modules, and `check_t8_scope.py` passes
+(470 in-scope modules). Without rows, the scan named **139 theorems** (161 names, counting `_proof_` auxiliary
+lemmas, which take their root's class). That is ten more than §2.19's draft count of 129, which predated
+`classPB_iff`'s proof (`PB.fold_eval`, `PB.minor_eval`, `PB.rowAt_eq`) and missed seven older rows. Every binder was
+read from the elaborated types (`~/scratch/adr62/t8/DumpBinders.lean`, output `dump.out`). The rows are in
+`Test/Adr57K03Binders.lean` under "ADR 0062 milestone 4". With them, the scan reports "1623 theorems with a map
+binder, 1179 listed, all classified". **After B5/C2 moved off `Risch/` (below): 137 rows (σ 96), and the scan
+reports "1621 theorems with a map binder, 1177 listed, all classified".**
+
+| class | n | the map, and why the class fits |
+|---|---|---|
+| **σ** (kind 1) | 96 | The only map binder is `σ : K →+* ℚ_[p]` (or `ℚ_[R.p]`, `ℚ_[(S.find B 1).p]`): the realized or reading embedding, as in milestone 2's σ rows. This includes T1's own `pkPrime` and `pkPrime_of_steps`, steps 1–6, B1/B2, the tubes, `bivσ`/`embC`/`OverPlC`, and `RationalPt` |
+| **G** (generic) | 36 | Generic in the map: `FactorLift` and `Chart` (`R →+* S`); `GoodRed`/`Bridge4` (`L →+* L'`); the sheet embeddings `iota0_*`, `shPoly_*`, `sheetL_*`, `eval₂_shPoly`, `evalAt_map_fibre` (any `φ : K →+* L`); `ReducedTube`'s `ι : k →+* AlgebraicClosure k`; `InfDeg`'s `f : B →+* L`; `hom_psiD_eq` (any `g : OC C →+* T`); `recentre_ringHom` (a promised `ℤ_p⟦t⟧ →+* ℂ_p⟦t⟧`, no `K`); `isIntegral_snd` (generic `[Algebra K Ω]`); classPB_iff's `PB.fold_eval`, `PB.minor_eval`, `PB.rowAt_eq` (`ℚ[X] →+* L`, `[Algebra ℚ L]`: about `ℚ`) |
+| **X** (agreement stated) | 4 | `hom_eq_of_pt` and `overPlC_of_hom` take `hK : ∀ c : K, h (mk (algebraMap K _ c)) = embC σ c` for the residue-field map `h : OC C ⧸ v →+* ℂ_p`. `lemma4_main` and `lemma4_trace` take `hι₀ : ∀ i r, ι i (algebraMap (RatFunc K) _ r) = ι₀ r` |
+| **A∃** | 1 | `exists_hom_of_overPlC`: the promised `h : OC C ⧸ v →+* ℂ_p` is stated to agree with `embC σ` on `K`, as M3's `inf_val_baseChange` |
+
+**No row fits outside the existing classes.** The per-row lists:
+
+**σ** (96, after the move): `W_dist`, `asIdeal_eq_of_over`, `b1_main`, `b2_main`, `bivσ_C`, `bivσ_bXA`, `bivσ_map`, `bivσ_monic`, `cc_εB`, `cc_εK`, `charpolyAt_placeAt`, `charpolyAt_root`, `chart_contra`, `checkI_inDisc`, `checkI_root`, `coeff_bivσ`, `coeff_coeff_liftB`, `coeff_liftB`, `coeff_polyσ`, `coeff_redB_bivOfVec`, `coeff_redB_bivOfVec_ge`, `d_eq`, `derivX_bivσ_map`, `derivative_bivσ_map`, `embσ_eq`, `evB_eq_evK`, `evB_mk`, `evB_of_mem`, `evK_bXA`, `evK_bYA`, `evalAt_bivOfVec`, `evalAt_map_eq`, `evalSer_bivσ`, `evalSer_bivσ_eq`, `exists_over`, `exists_placeAt`, `fibre_root`, `finrank_placeAt`, `int_bConst`, `int_bXA`, `int_bivOfVec`, `int_derivative`, `int_monomial`, `irreducible_redB`, `jz_eval_bivσ`, `jz_toZp`, `liftB_map`, `liftB_unique`, `natDegree_bivσ`, `ncard_overPlC`, `normCoord_root`, `norm_embC`, `norm_embσ`, `norm_eval_coeff_le`, `orderAt_eq`, `orderAt_le`, `order_normCoord_ge`, `order_of_not_over`, `order_parAt_eq_val`, `order_tubeNorm_bXA`, `overA`, `over_unique`, `pkPrime`, `pkPrime_of_steps`, `pk_step1`, `pk_step234`, `pk_step56`, `place_facts`, `point_identity`, `polyσ_map_jz`, `polyσ_map_toZMod`, `polyσ_monic`, `pt_of_overA`, `ptsE_over`, `redB_Psi`, `redB_map_zmodK`, `redBivσ_eq`, `residue_zero`, `root_of_overPlC`, `sheet_red`, `smoothCp_of_goodRed`, `smooth_K`, `smooth_of_goodRed`, `smooth_of_goodRed'`, `step1_main`, `step234_main`, `step56_main`, `step5_main`, `sum_over_le`, `sum_ptsE`, `taylorEntry_embC`, `taylorEntry_embC'`, `toZMod_toZp`, `tubeNorm_bXA`, `tube_count`, `εB_mk`
+
+**G** (36): `FactorLift.lift2`, `FactorLift.liftMany`, `FactorLift.mem_IX_one_iff`, `Fst_map`, `PB.fold_eval`, `PB.minor_eval`, `PB.rowAt_eq`, `dXL_map`, `dXL_map_alg`, `dXR_map`, `evR_map`, `evalAt_map`, `evalAt_map_alg`, `evalAt_map_fibre`, `evalAt_map_hom`, `eval₂_shPoly`, `hom_psiD_eq`, `iota0_algebraMap`, `iota0_comp`, `isIntegral_snd`, `map_evalSerL`, `map_inv_of_cc`, `recentre_ringHom`, `shPoly_eq_coe`, `shPoly_ne_zero`, `sheetL_algebraMap`, `sheetL_const`, `sheetL_poly`, `sheetL_toFFK`, `sheetL_xF`, `sheetL_yF`, `smoothProjP_of_map`, `subTopF_map`, `topF_map`, `val_eq_pow`, `val_pi_eq`
+
+**X** (4): `hom_eq_of_pt`, `lemma4_main`, `lemma4_trace`, `overPlC_of_hom`
+
+**A∃** (1): `exists_hom_of_overPlC`
+
+**B5 and C2 moved off `Risch/` (lead, 2026-12-09).** Preflight's sorry check failed on `Top.lean`'s two unproved
+statements: C2 `primeSearch_cofinite` and B5 `leftInv_of_det_unit`. T1's proof (`pkPrime`) uses neither. The lead's
+answer: move them off and gate now. Their text, unchanged, is in `notes/decisions/0062-draft/TopB5C2.lean`, which
+imports `Risch.AlgC.M4.Top`. It compiles with two `sorry` warnings and is neither built nor scanned. Each statement
+returns to `Top.lean` with its proof, together with its σ row. `Top.lean`'s module docstring now says this. Before
+the move, the T8 rows had σ = 98 and 139 in total, as listed in the group lists above.
