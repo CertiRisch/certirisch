@@ -1894,7 +1894,7 @@ the ADR; no sign-off needed, they're checked by composing into T1), prove them, 
 - Lemma 6 `lemma6_reduced`: the reduced tube in characteristic `p`, in the divisibility form step 3 uses.
 - Lemma 6′ is `L6.lean` (proved); Lemma 7 is B3 `weierstrass_count`; Lemma 8 is B2 `checkI_inDisc`.
 
-**Status (2026-12-08, about 3,370 lines of M4 code):**
+**Status (2026-12-08, about 4,380 lines of M4 code):**
 - `pkPrime_of_steps` is proved: the composition has no gap.
 - `pkPrime` is proved from it.
 - **Proved** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`):
@@ -1919,9 +1919,21 @@ the ADR; no sign-off needed, they're checked by composing into T1), prove them, 
   - B3 = Lemma 7 (the Weierstrass count: Mathlib's preparation over `ℤ_p`; units have no zeros in the disc;
     distinguished roots lie in it);
   - B4 (the Taylor coefficients over `K` read in `ℂ_p`: the `K`-branch mapped by `σ`, and Hensel uniqueness).
+  - Lemma 5 (`HenselZpT.lean`): coprime factor lifting over an `I`-adically complete ring (`FactorLift.lean`, Newton
+    on the first factor, coefficientwise limits), applied twice: `𝔽_p → ℤ_p` (Mathlib's completeness of `ℤ_p`) for
+    `F mod t`, then `ℤ_p → ℤ_p⟦t⟧` (completeness for `(t)`); the `ℤ_p`-factors stay coprime through the resultant.
+  - Lemma 2 (`InfDeg.lean`): `E = 1` under class P's shape and H2; `G(0, w) = F_n(1, w)` for `G` the curve at
+    infinity; `t` is a uniformizer at every infinite place (Lemma 1's local machinery on `K[t][w]/(G)`, H2 keeping
+    `G_w` outside every maximal ideal over `t = 0`, and a valuation dominating a DVR); `φ(z)·t^{cdeg} = Z ∈ K[t][w]/(G)`;
+    a factor `q` of `F_n(1, ·)` not dividing `Z mod t` gives, by going up, an infinite place where `Z` is a unit.
+  - Step 1 (`Step1.lean`), with I0 for the smoothness input: `ψ' ∈ OC C` (valuations at the finite places), Lemma 1,
+    `cdeg = Nd` (Lemma 2 and `v(x − x_A) = exp 1` at infinity), scaling by the inverse of a coefficient of largest
+    `σ`-norm.
+  - **Statement change (internal):** in steps 1, 2–4 and 5–6 the bound `deg b_k + k ≤ Nd` now holds only for
+    `b_k ≠ 0`. For `b_k = 0` it read `k ≤ Nd`, which is false when `Nd < n − 1` (e.g. `N = d = 1`, `n ≥ 3`).
+    `cdegB` moved from `PKSteps.lean` to `InfDeg.lean` (same name).
 - **Still `sorry`:**
-  - on T1's path: I0 (smoothness over `K̄` from H4), Lemma 2 (degree at infinity), Lemma 5 (factor lifting over
-    `ℤ_p⟦t⟧`), and steps 1, 2–4 and 5–6 (with B1 and B2 inside them);
+  - on T1's path: I0 (smoothness over `K̄` from H4), and steps 2–4 and 5–6 (with B1 and B2 inside them);
   - off T1's path: B5 and C2 (completeness), and `classPB_iff` (P1).
 - Lemma 1 also unblocks the owed `IsPlaceAt` uniqueness (it needs normality at a smooth point).
 
