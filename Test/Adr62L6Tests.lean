@@ -1,7 +1,7 @@
 import Risch.AlgC.M4.L6Defs
 
 /-! Sanity tests for Lemma 6′'s new definitions (ADR 0062 §2.15; CLAUDE.md "Definitions need human sign-off":
-tests that would fail if a definition were vacuous or trivial). No `sorry`. -/
+tests that would fail if a definition were vacuous or trivial). Fully proved. -/
 
 open Polynomial Risch.AlgC.M4
 
