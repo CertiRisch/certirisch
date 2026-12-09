@@ -218,4 +218,87 @@ theorem canonRel_unique {lg : List (ℕ × K)}
     canonRel N1 m1 = canonRel N2 m2 :=
   canonRel_eq_of_prop hN1 hN2 (rel_prop hind hl1 hl2 h1 h2)
 
+
+section RelC
+
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀] [DecidableEq K]
+  [Risch.S2.ConstSpan K]
+
+/-- `relC` in terms of `relP` and the checked property. -/
+theorem relC_eq (cf : BCfg K₀ K) (lg : List (ℕ × K)) (κ0 : K) :
+    relC cf lg κ0 = match cf.ops.logRel (lg.map (·.2)) κ0 with
+      | some (N2, m) =>
+        if 0 < N2 ∧ m.length = lg.length ∧ κ0 ^ (2 * N2) = relP lg m ^ 2 then
+          some (if 0 < (canonRel N2 m).1 ∧ (canonRel N2 m).2.length = lg.length ∧
+              κ0 ^ (2 * (canonRel N2 m).1) = relP lg (canonRel N2 m).2 ^ 2 then canonRel N2 m
+            else (N2, m))
+        else none
+      | none => none := by
+  unfold relC
+  simp only [npowB_eq, decide_eq_true_eq, relP]
+  generalize cf.ops.logRel (List.map (fun x => x.2) lg) κ0 = o
+  rcases o with _ | ⟨N2, m⟩
+  · rfl
+  · dsimp only
+    split_ifs <;> first | rfl | simp [*]
+
+/-- **`relC` commutes with an injective hom** (`logRel` sound and complete on the log entries, the
+entries nonzero and independent, roots of unity `±1`). -/
+theorem relC_map (cf : BCfg K₀ K) (ψ : K →+* K) (hψ : Function.Injective ψ)
+    (hroot : ∀ (s : K) (n : ℕ), 0 < n → s ^ n = 1 → s = 1 ∨ s = -1)
+    (hsound : ∀ (lg : List (ℕ × K)) κ N m, cf.ops.logRel (lg.map (·.2)) κ = some (N, m) →
+      0 < N ∧ m.length = lg.length ∧ κ ^ (2 * N) = relP lg m ^ 2)
+    (hcompl : ∀ (lg : List (ℕ × K)) κ, (∀ p ∈ lg, p.2 ≠ 0) → κ ≠ 0 →
+      cf.ops.logRel (lg.map (·.2)) κ = none →
+      ∀ N m, 0 < N → m.length = lg.length → κ ^ (2 * N) ≠ relP lg m ^ 2)
+    (lg : List (ℕ × K)) (hb : ∀ p ∈ lg, p.2 ≠ 0)
+    (hind : ∀ m1 m2 : List ℤ, m1.length = lg.length → m2.length = lg.length →
+      relP lg m1 ^ 2 = relP lg m2 ^ 2 → m1 = m2) (κ0 : K) :
+    relC cf (lg.map fun p => (p.1, ψ p.2)) (ψ κ0) = relC cf lg κ0 := by
+  set lg' := lg.map fun p => (p.1, ψ p.2) with hlg'
+  have hb' : ∀ p ∈ lg', p.2 ≠ 0 := by
+    intro p hp
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.1 hp
+    exact (map_ne_zero_iff ψ hψ).2 (hb q hq)
+  have hlen : lg'.length = lg.length := by simp [hlg']
+  -- the checked property, transported
+  have hok : ∀ N m, (0 < N ∧ m.length = lg'.length ∧ ψ κ0 ^ (2 * N) = relP lg' m ^ 2) ↔
+      (0 < N ∧ m.length = lg.length ∧ κ0 ^ (2 * N) = relP lg m ^ 2) := by
+    intro N m
+    rw [hlen, hlg', ← relP_map, ← map_pow, ← map_pow, hψ.eq_iff]
+  have hκ : ∀ N m, 0 < N → m.length = lg.length → κ0 ^ (2 * N) = relP lg m ^ 2 → κ0 ≠ 0 := by
+    intro N m hN _ h h0
+    rw [h0, zero_pow (by omega)] at h
+    exact pow_ne_zero 2 (relP_ne_zero lg m hb) h.symm
+  rw [relC_eq, relC_eq]
+  cases ho1 : cf.ops.logRel (lg.map (·.2)) κ0 with
+  | some r1 =>
+    obtain ⟨N1, m1⟩ := r1
+    obtain ⟨hN1, hl1, h1⟩ := hsound lg κ0 N1 m1 ho1
+    obtain ⟨hc1, hcl1, hce1⟩ := canonRel_ok hroot hb hN1 hl1 h1
+    simp only [hN1, hl1, h1, hc1, hcl1, hce1, and_self, if_true]
+    cases ho2 : cf.ops.logRel (lg'.map (·.2)) (ψ κ0) with
+    | some r2 =>
+      obtain ⟨N2, m2⟩ := r2
+      obtain ⟨hN2, hl2, h2⟩ := hsound lg' (ψ κ0) N2 m2 ho2
+      obtain ⟨hc2, hcl2, hce2⟩ := canonRel_ok hroot hb' hN2 hl2 h2
+      simp only [hN2, hl2, h2, hc2, hcl2, hce2, and_self, if_true]
+      have h2' := (hok N2 m2).1 ⟨hN2, hl2, h2⟩
+      rw [canonRel_unique hind hN2 hN1 h2'.2.1 hl1 h2'.2.2 h1]
+    | none =>
+      exfalso
+      exact hcompl lg' (ψ κ0) hb' ((map_ne_zero_iff ψ hψ).2 (hκ N1 m1 hN1 hl1 h1)) ho2 N1 m1 hN1
+        (by rw [hlen]; exact hl1) ((hok N1 m1).2 ⟨hN1, hl1, h1⟩).2.2
+  | none =>
+    cases ho2 : cf.ops.logRel (lg'.map (·.2)) (ψ κ0) with
+    | some r2 =>
+      exfalso
+      obtain ⟨N2, m2⟩ := r2
+      obtain ⟨hN2, hl2, h2⟩ := hsound lg' (ψ κ0) N2 m2 ho2
+      have h2' := (hok N2 m2).1 ⟨hN2, hl2, h2⟩
+      exact hcompl lg κ0 hb (hκ N2 m2 hN2 h2'.2.1 h2'.2.2) ho1 N2 m2 hN2 h2'.2.1 h2'.2.2
+    | none => rfl
+
+end RelC
+
 end Risch.TB
