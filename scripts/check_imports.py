@@ -1,4 +1,4 @@
-"""Check that every Lean file under Risch/ is imported from Risch.lean.
+"""Check that every Lean file under Risch/ is imported from Risch.lean, and that none imports all of Mathlib.
 
 Run: python3 scripts/check_imports.py [ROOT]
 
@@ -6,6 +6,11 @@ Follows `import` lines transitively from ROOT/Risch.lean (default ROOT: the
 repository) through modules `Risch.*` and fails, naming each file, if some
 ROOT/Risch/**/*.lean is not reached. Such a file is neither built by
 `lake build` nor seen by the axiom audit (CLAUDE.md, "Commands").
+
+Also fails, naming each file, if Risch.lean or a file under ROOT/Risch/ has a
+bare `import Mathlib` (the whole library). Through `import Risch` it reaches
+every test, and it made `Poly` ambiguous in two of them (ADR 0062, gate
+35925fd1, 2026-12-09). Import the specific Mathlib modules instead.
 Self-test with negative controls: scripts/test_check_imports.py.
 """
 
@@ -50,6 +55,12 @@ def unimported(root):
             if ".".join(f.relative_to(root).with_suffix("").parts) not in seen], len(files)
 
 
+def bare_mathlib(root):
+    """Risch.lean and the files under root/Risch/ with a bare `import Mathlib`."""
+    files = [root / "Risch.lean"] + sorted((root / "Risch").rglob("*.lean"))
+    return [f for f in files if f.is_file() and "Mathlib" in imports(f)]
+
+
 def main(argv):
     root = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parent.parent
     if not (root / "Risch.lean").is_file():
@@ -62,9 +73,14 @@ def main(argv):
     for f in missing:
         print(f"error: {f.relative_to(root)} is not imported from Risch.lean",
               file=sys.stderr)
-    if missing:
+    bare = bare_mathlib(root)
+    for f in bare:
+        print(f"error: {f.relative_to(root)} has a bare `import Mathlib`; "
+              "import the specific Mathlib modules", file=sys.stderr)
+    if missing or bare:
         return 1
-    print(f"import check passed ({total} files under Risch/, all imported)")
+    print(f"import check passed ({total} files under Risch/, all imported, "
+          "none imports all of Mathlib)")
     return 0
 
 
