@@ -1,4 +1,5 @@
 import Risch.TB.PointExists
+import Risch.TB.NatFindImpl
 
 /-!
 # ADR 0055: the run, what an answer means, the class, the configuration over `FQ k` and the interface `TowerBuilderFQ` (TB-D6–TB-D8)
