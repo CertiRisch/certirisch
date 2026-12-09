@@ -121,4 +121,79 @@ theorem decomp (qt : K[X][X]) (hqt : D.red qt = D.q) (g : K[X][X]) (hg : g ∈ �
 
 end MaxData
 
+namespace MaxData
+
+variable [CharZero K] {𝔐 : Ideal K[X][X]} (D : MaxData 𝔐) (h𝔐 : 𝔐.IsMaximal)
+include D h𝔐
+
+/-- **The maximal ideal is principal after localizing.** If `F ∈ 𝔐` is monic and `F_x ∉ 𝔐` or `F_y ∉ 𝔐`, there is
+`π ∈ 𝔐` such that every `g ∈ 𝔐` satisfies `u·g ≡ π·w (mod F)` with `u ∉ 𝔐`. -/
+theorem principal (F : K[X][X]) (hFm : F.Monic) (hF𝔐 : F ∈ 𝔐) (hsm : dXL F ∉ 𝔐 ∨ derivative F ∉ 𝔐) :
+    ∃ π ∈ 𝔐, ∀ g ∈ 𝔐, ∃ u w : K[X][X], u ∉ 𝔐 ∧ u * g - π * w ∈ Ideal.span {F} := by
+  haveI : CharZero (AdjoinRoot D.m) :=
+    charZero_of_injective_algebraMap (algebraMap K (AdjoinRoot D.m)).injective
+  have hq := D.q_irreducible h𝔐 ⟨F, hF𝔐, hFm⟩
+  have hFb0 : D.red F ≠ 0 := (hFm.map (AdjoinRoot.mk D.m)).ne_zero
+  obtain ⟨e, Tb, hTb, hFe⟩ := WfDvdMonoid.max_power_factor hFb0 hq
+  have hqF : D.q ∣ D.red F := (D.mem_iff h𝔐 F).1 hF𝔐
+  have he0 : e ≠ 0 := by
+    rintro rfl; rw [pow_zero, one_mul] at hFe; exact hTb (hFe ▸ hqF)
+  obtain ⟨qt, hqt⟩ := D.red_surjective D.q
+  obtain ⟨Tt, hTt⟩ := D.red_surjective Tb
+  have hqt𝔐 : qt ∈ 𝔐 := (D.mem_iff h𝔐 qt).2 (by rw [hqt])
+  have hTt𝔐 : Tt ∉ 𝔐 := fun h => hTb (by rw [← hTt]; exact (D.mem_iff h𝔐 Tt).1 h)
+  -- `F = q̃ᵉ·T̃ + m·H`
+  obtain ⟨H, hH⟩ := D.dvd_of_red_eq_zero (F - qt ^ e * Tt) (by rw [map_sub, map_mul, map_pow, hqt, hTt, hFe, sub_self])
+  have hFH : F = qt ^ e * Tt + Polynomial.C D.m * H := by rw [← hH]; ring
+  have hred_der : D.red (derivative F) = derivative (D.red F) := by
+    simp only [coe_mapRingHom, derivative_map]
+  by_cases hy : derivative F ∈ 𝔐
+  · -- `F_x ∉ 𝔐`, `e ≥ 2`, and `π = q̃`
+    have hx : dXL F ∉ 𝔐 := hsm.resolve_right (not_not.2 hy)
+    have he2 : 2 ≤ e := by
+      by_contra h
+      have h1 : e = 1 := by omega
+      rw [h1, pow_one] at hFe
+      have hd := (D.mem_iff h𝔐 _).1 hy
+      rw [hred_der, hFe, derivative_mul] at hd
+      have hd' : D.q ∣ derivative D.q * Tb := (dvd_add_left (dvd_mul_right _ _)).1 hd
+      rcases hq.prime.dvd_or_dvd hd' with h' | h'
+      · have hn : D.q.natDegree ≠ 0 :=
+          (natDegree_pos_iff_degree_pos.2 (degree_pos_of_irreducible hq)).ne'
+        have hd0 : derivative D.q ≠ 0 := fun h0 => hn (natDegree_eq_zero_of_derivative_eq_zero h0)
+        have h1 := natDegree_le_of_dvd h' hd0
+        have h2 := natDegree_derivative_lt hn
+        omega
+      · exact hTb h'
+    obtain ⟨e', rfl⟩ := Nat.exists_eq_add_of_le he2
+    have hH𝔐 : H ∉ 𝔐 := by
+      intro hH𝔐
+      apply hx
+      rw [hFH, dXL_add', dXL_mul, dXL_mul, dXL_C, show 2 + e' = (e' + 1) + 1 by ring, dXL_pow]
+      have hq1 : qt ^ (e' + 1) ∈ 𝔐 := by rw [pow_succ]; exact 𝔐.mul_mem_left _ hqt𝔐
+      refine 𝔐.add_mem (𝔐.add_mem ?_ ?_) (𝔐.add_mem ?_ ?_)
+      · exact 𝔐.mul_mem_right _ (𝔐.mul_mem_right _ (𝔐.mul_mem_left _ hq1))
+      · exact 𝔐.mul_mem_right _ (by rw [pow_succ]; exact 𝔐.mul_mem_right _ hq1)
+      · exact 𝔐.mul_mem_left _ hH𝔐
+      · exact 𝔐.mul_mem_right _ D.C_m_mem
+    refine ⟨qt, hqt𝔐, fun g hg => ?_⟩
+    obtain ⟨h, r, rfl⟩ := D.decomp h𝔐 qt hqt g hg
+    refine ⟨H, H * h - qt ^ (e' + 1) * Tt * r, hH𝔐, Ideal.mem_span_singleton.2 ⟨r, ?_⟩⟩
+    rw [hFH]; ring
+  · -- `F_y ∉ 𝔐`: `e = 1`, and `π = m`
+    have he1 : e = 1 := by
+      by_contra h
+      obtain ⟨e', rfl⟩ := Nat.exists_eq_add_of_le (show 2 ≤ e by omega)
+      apply hy
+      rw [D.mem_iff h𝔐, hred_der, hFe, derivative_mul, show 2 + e' = (e' + 1) + 1 by ring, derivative_pow]
+      refine dvd_add (dvd_mul_of_dvd_left ?_ _) (dvd_mul_of_dvd_left (dvd_pow_self _ (by omega)) _)
+      exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_pow_self _ (by omega)) _) _
+    subst he1
+    refine ⟨Polynomial.C D.m, D.C_m_mem, fun g hg => ?_⟩
+    obtain ⟨h, r, rfl⟩ := D.decomp h𝔐 qt hqt g hg
+    refine ⟨Tt, Tt * r - H * h, hTt𝔐, Ideal.mem_span_singleton.2 ⟨h, ?_⟩⟩
+    rw [hFH]; ring
+
+end MaxData
+
 end Risch.AlgC.M4
