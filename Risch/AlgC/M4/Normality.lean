@@ -256,4 +256,54 @@ theorem local_isDVR : IsDiscreteValuationRing (Localization.AtPrime 𝔪) := by
 
 end Local
 
+/-! ### Stage 4: every maximal ideal of `B` has its data, and smoothness holds there -/
+
+section Points
+
+variable (F : K[X][X]) (hFm : F.Monic)
+include hFm
+
+theorem exists_maxData (𝔪 : Ideal (AdjoinRoot F)) [𝔪.IsMaximal] :
+    Nonempty (MaxData (𝔪.comap (AdjoinRoot.mk F))) := by
+  haveI := (AdjoinRoot.powerBasis' hFm).finite
+  haveI : Algebra.IsIntegral K[X] (AdjoinRoot F) := Algebra.IsIntegral.of_finite _ _
+  set P := 𝔪.comap (algebraMap K[X] (AdjoinRoot F))
+  haveI hP : P.IsMaximal :=
+    Ideal.isMaximal_comap_of_isIntegral_of_isMaximal _ (fun x => Algebra.IsIntegral.isIntegral x) 𝔪
+  have hne : P ≠ ⊥ := (Ideal.bot_lt_of_maximal P (Polynomial.not_isField K)).ne'
+  have hpr := Submodule.IsPrincipal.prime_generator_of_isPrime P hne
+  refine ⟨⟨Submodule.IsPrincipal.generator P, hpr.ne_zero, hpr.irreducible, fun c => ?_⟩⟩
+  rw [← Submodule.IsPrincipal.mem_iff_generator_dvd, Ideal.mem_comap, Ideal.mem_comap, AdjoinRoot.mk_C,
+    AdjoinRoot.algebraMap_eq]
+
+theorem smooth_at (n : ℕ) (hsm : SmoothProjP n (F.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (𝔪 : Ideal (AdjoinRoot F)) [𝔪.IsMaximal] (D : MaxData (𝔪.comap (AdjoinRoot.mk F))) :
+    dXL F ∉ 𝔪.comap (AdjoinRoot.mk F) ∨ derivative F ∉ 𝔪.comap (AdjoinRoot.mk F) := by
+  set ι := algebraMap K (AlgebraicClosure K)
+  have h𝔐 : (𝔪.comap (AdjoinRoot.mk F)).IsMaximal :=
+    Ideal.comap_isMaximal_of_surjective _ AdjoinRoot.mk_surjective
+  have hF𝔐 : F ∈ 𝔪.comap (AdjoinRoot.mk F) := by
+    rw [Ideal.mem_comap, AdjoinRoot.mk_self]; exact 𝔪.zero_mem
+  have hq := D.q_irreducible h𝔐 ⟨F, hF𝔐, hFm⟩
+  obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_root (D.m.map ι)
+    (by rw [degree_map]; exact (degree_pos_of_irreducible D.hmirr).ne')
+  set φ : AdjoinRoot D.m →+* AlgebraicClosure K := AdjoinRoot.lift ι ξ (by rw [← eval_map]; exact hξ)
+  obtain ⟨η, hη⟩ := IsAlgClosed.exists_root (D.q.map φ)
+    (by rw [degree_map]; exact (degree_pos_of_irreducible hq).ne')
+  have hφ : (evalRingHom ξ).comp (mapRingHom ι) = φ.comp (AdjoinRoot.mk D.m) := by
+    refine Polynomial.ringHom_ext (fun a => ?_) ?_
+    · simp [φ, AdjoinRoot.mk_C]
+    · simp [φ, AdjoinRoot.mk_X]
+  have key : ∀ g ∈ 𝔪.comap (AdjoinRoot.mk F), evalAt (g.map (mapRingHom ι)) ξ η = 0 := by
+    intro g hg
+    obtain ⟨c, hc⟩ := (D.mem_iff h𝔐 g).1 hg
+    have : evalAt (g.map (mapRingHom ι)) ξ η = ((D.red g).map φ).eval η := by
+      rw [evalAt, Polynomial.map_map, hφ, ← Polynomial.map_map]; rfl
+    rw [this, hc, Polynomial.map_mul, eval_mul, hη.eq_zero, zero_mul]
+  rcases hsm.1 ξ η (key F hF𝔐) with hx | hy
+  · left; intro h; apply hx; rw [dXL_map_alg]; exact key _ h
+  · right; intro h; apply hy; rw [derivative_map]; exact key _ h
+
+end Points
+
 end Risch.AlgC.M4
