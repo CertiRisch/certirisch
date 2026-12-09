@@ -445,6 +445,7 @@ import Risch.AlgC.M4.P2.Norm
 import Risch.AlgC.M4.P2.CheckI
 import Risch.AlgC.M4.P2.Taylor
 import Risch.AlgC.M4.P2.Bridge
+import Risch.AlgC.M4.P2.Base
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
