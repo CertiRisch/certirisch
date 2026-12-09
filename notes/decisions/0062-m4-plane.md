@@ -2363,6 +2363,28 @@ failing without integrality. For class P the power basis is integral (`normal_ma
 **This ADR's own phase names.** "P1" is H2/H4's certificates. "P2" is T1's checker. These are pieces of the scoping
 report's P1 and P7, not its P1 and P2. From P3 on, the names follow the scoping report.
 
+#### 2.23b P3's build so far (2026-12-09): H3 and H1 proved, 904 lines
+
+| # | Lean | file | lines |
+|---|---|---|---|
+| H3a | `order_wronskian` (Trager Lemma [2] in series form: `ord X·(f·g′ − k·f′·g) = e + m` for `m ≠ ke`) | `P3/H3.lean` | — |
+| H3 core | `dvd_of_trager`: if `V` divides every `Zⱼ` then `V ∣ Bᵢ`. S1 is Lemma 1 plus Dedekind; S2–S3 are a ℂ_p-point, S7, B1; S4 is the chain rule `deriv_εK` and `Z(X,Y)·X′ = U(X)(V(X)Φ′ − kV(X)′Φ)`; S5 is the orders; S6 is `Z ∈ V·K[x][y]` | `P3/H3.lean` | 469 |
+| H3 | `dvd_of_trager_Q` (over ℚ, at a prime past every denominator, with smoothness over ℂ_p from C2's certificate, `smoothCp_of_cert`); **`det_coprime`**: `det(−kUV′·I + T·Mᵀ)` is coprime to `V` (Trager p. 48) | `P3/H3Q.lean` | 161 |
+| H1 | `exists_matId`: for `F·P + F_y·Q = R(x)` and `E` squarefree with `R ∣ Eᴺ`, the derivative matrix exists (`MatId`). `order_Fy_le`: `ord F_y ≤ ord X′ = e − 1 < ord E(X)` at ramified points; `val_EFx_le` at every place, then `OC = ℚ[x][y]` | `P3/H1.lean` | 274 |
+
+All are without `sorry`. Their axioms are `propext`, `Classical.choice` and `Quot.sound`. There are 15 new T8 rows, all
+class σ.
+
+**Two notes for the lead.**
+- **H1 holds for any nonzero `R ∈ (F, F_y) ∩ ℚ[x]`**, not only the resultant. `derivP` will compute `R` as the
+  determinant of multiplication by `F_y` on `ℚ(x)[y]/F` (the norm of `F_y`, which is the resultant up to sign). It will
+  check `F·P + F_y·Q = R` exactly, and set `E` to its squarefree part. This is the signed decision 3 as computed.
+- **The proofs go through ℂ_p points** (B1, S7), as T1's do. They choose a prime past the finitely many denominators
+  involved. This is only a proof device: the statements are over ℚ.
+
+**Next:** `derivP` and its completeness, P3-S1, through milestone 1's list/`yval` bridges (`leqN_of_yval`,
+`yval_yreduce`); the solver modulo `V` (H4); `hermP`'s iteration and P3-S2 (H5–H7).
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
