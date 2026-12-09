@@ -2221,3 +2221,32 @@ Results proved for milestone 4 that are not specific to this project. Each was c
 6. **`∂/∂x` on `K[x][y]` as a derivation** (`dXL_add'`, `dXL_mul`, `dXL_C`, `dXL_pow`). Mathlib has no partial
    derivative on iterated polynomial rings, only `MvPolynomial.pderiv`. A Mathlib version would more likely be a
    statement about `Polynomial.map derivative`.
+
+### 2.21 T8: milestone 4's class rows (PROPOSED 2026-12-09, for the lead's sign-off by group)
+
+The scope change (`Risch.AlgC.M4` in the scan's `inScope`, `check_t8_scope.py`) is on `main` as b3c98f8b, and
+adr62-m4 now has it (merge 33e20bb9). The scan file imports milestone 4's 50 modules, and `check_t8_scope.py` passes
+(470 in-scope modules). Without rows, the scan named **139 theorems** (161 names, counting `_proof_` auxiliary
+lemmas, which take their root's class). That is ten more than §2.19's draft count of 129, which predated
+`classPB_iff`'s proof (`PB.fold_eval`, `PB.minor_eval`, `PB.rowAt_eq`) and missed seven older rows. Every binder was
+read from the elaborated types (`~/scratch/adr62/t8/DumpBinders.lean`, output `dump.out`). The rows are in
+`Test/Adr57K03Binders.lean` under "ADR 0062 milestone 4". With them, the scan reports "1623 theorems with a map
+binder, 1179 listed, all classified".
+
+| class | n | the map, and why the class fits |
+|---|---|---|
+| **σ** (kind 1) | 98 | The only map binder is `σ : K →+* ℚ_[p]` (or `ℚ_[R.p]`, `ℚ_[(S.find B 1).p]`): the realized or reading embedding, as in milestone 2's σ rows. This includes T1's own `pkPrime`, `pkPrime_of_steps`, the sorry'd `leftInv_of_det_unit` and `primeSearch_cofinite` (§2.17), steps 1–6, B1/B2, the tubes, `bivσ`/`embC`/`OverPlC`, and `RationalPt` |
+| **G** (generic) | 36 | Generic in the map: `FactorLift` and `Chart` (`R →+* S`); `GoodRed`/`Bridge4` (`L →+* L'`); the sheet embeddings `iota0_*`, `shPoly_*`, `sheetL_*`, `eval₂_shPoly`, `evalAt_map_fibre` (any `φ : K →+* L`); `ReducedTube`'s `ι : k →+* AlgebraicClosure k`; `InfDeg`'s `f : B →+* L`; `hom_psiD_eq` (any `g : OC C →+* T`); `recentre_ringHom` (a promised `ℤ_p⟦t⟧ →+* ℂ_p⟦t⟧`, no `K`); `isIntegral_snd` (generic `[Algebra K Ω]`); classPB_iff's `PB.fold_eval`, `PB.minor_eval`, `PB.rowAt_eq` (`ℚ[X] →+* L`, `[Algebra ℚ L]`: about `ℚ`) |
+| **X** (agreement stated) | 4 | `hom_eq_of_pt` and `overPlC_of_hom` take `hK : ∀ c : K, h (mk (algebraMap K _ c)) = embC σ c` for the residue-field map `h : OC C ⧸ v →+* ℂ_p`. `lemma4_main` and `lemma4_trace` take `hι₀ : ∀ i r, ι i (algebraMap (RatFunc K) _ r) = ι₀ r` |
+| **A∃** | 1 | `exists_hom_of_overPlC`: the promised `h : OC C ⧸ v →+* ℂ_p` is stated to agree with `embC σ` on `K`, as M3's `inf_val_baseChange` |
+
+**No row fits outside the existing classes.** The per-row lists:
+
+**σ** (98): `W_dist`, `asIdeal_eq_of_over`, `b1_main`, `b2_main`, `bivσ_C`, `bivσ_bXA`, `bivσ_map`, `bivσ_monic`, `cc_εB`, `cc_εK`, `charpolyAt_placeAt`, `charpolyAt_root`, `chart_contra`, `checkI_inDisc`, `checkI_root`, `coeff_bivσ`, `coeff_coeff_liftB`, `coeff_liftB`, `coeff_polyσ`, `coeff_redB_bivOfVec`, `coeff_redB_bivOfVec_ge`, `d_eq`, `derivX_bivσ_map`, `derivative_bivσ_map`, `embσ_eq`, `evB_eq_evK`, `evB_mk`, `evB_of_mem`, `evK_bXA`, `evK_bYA`, `evalAt_bivOfVec`, `evalAt_map_eq`, `evalSer_bivσ`, `evalSer_bivσ_eq`, `exists_over`, `exists_placeAt`, `fibre_root`, `finrank_placeAt`, `int_bConst`, `int_bXA`, `int_bivOfVec`, `int_derivative`, `int_monomial`, `irreducible_redB`, `jz_eval_bivσ`, `jz_toZp`, `leftInv_of_det_unit`, `liftB_map`, `liftB_unique`, `natDegree_bivσ`, `ncard_overPlC`, `normCoord_root`, `norm_embC`, `norm_embσ`, `norm_eval_coeff_le`, `orderAt_eq`, `orderAt_le`, `order_normCoord_ge`, `order_of_not_over`, `order_parAt_eq_val`, `order_tubeNorm_bXA`, `overA`, `over_unique`, `pkPrime`, `pkPrime_of_steps`, `pk_step1`, `pk_step234`, `pk_step56`, `place_facts`, `point_identity`, `polyσ_map_jz`, `polyσ_map_toZMod`, `polyσ_monic`, `primeSearch_cofinite`, `pt_of_overA`, `ptsE_over`, `redB_Psi`, `redB_map_zmodK`, `redBivσ_eq`, `residue_zero`, `root_of_overPlC`, `sheet_red`, `smoothCp_of_goodRed`, `smooth_K`, `smooth_of_goodRed`, `smooth_of_goodRed'`, `step1_main`, `step234_main`, `step56_main`, `step5_main`, `sum_over_le`, `sum_ptsE`, `taylorEntry_embC`, `taylorEntry_embC'`, `toZMod_toZp`, `tubeNorm_bXA`, `tube_count`, `εB_mk`
+
+**G** (36): `FactorLift.lift2`, `FactorLift.liftMany`, `FactorLift.mem_IX_one_iff`, `Fst_map`, `PB.fold_eval`, `PB.minor_eval`, `PB.rowAt_eq`, `dXL_map`, `dXL_map_alg`, `dXR_map`, `evR_map`, `evalAt_map`, `evalAt_map_alg`, `evalAt_map_fibre`, `evalAt_map_hom`, `eval₂_shPoly`, `hom_psiD_eq`, `iota0_algebraMap`, `iota0_comp`, `isIntegral_snd`, `map_evalSerL`, `map_inv_of_cc`, `recentre_ringHom`, `shPoly_eq_coe`, `shPoly_ne_zero`, `sheetL_algebraMap`, `sheetL_const`, `sheetL_poly`, `sheetL_toFFK`, `sheetL_xF`, `sheetL_yF`, `smoothProjP_of_map`, `subTopF_map`, `topF_map`, `val_eq_pow`, `val_pi_eq`
+
+**X** (4): `hom_eq_of_pt`, `lemma4_main`, `lemma4_trace`, `overPlC_of_hom`
+
+**A∃** (1): `exists_hom_of_overPlC`
+
