@@ -3,6 +3,7 @@ import Risch.AlgC.M4.B1
 import Risch.AlgC.M4.B2
 import Risch.AlgC.M4.RationalPt
 import Risch.AlgC.M4.ClassPB
+import Risch.AlgC.M4.B5
 
 /-!
 # ADR 0062 §2.17: milestone 4's top-level statements (signed off; T1 proved)
@@ -13,8 +14,8 @@ import Risch.AlgC.M4.ClassPB
   H2, H6 are stated over `K` (`Separable`), H4 over `𝔽̄_p` (`SmoothProjP` of `redBivσ`): their certificates are P1's.
 * **T2, milestone 4's completeness** is `completeOn_M4 : CompleteOn2 S4 integrateM4`, milestone 3's form with the
   scope `S4` (M4-D27′); the run `integrateM4` is P2–P8's, so only `S4` is drafted here. Its §2.12 (c) is
-  `primeSearch_cofinite` (internal), which with B5 `leftInv_of_det_unit` is kept, unproved, in
-  `notes/decisions/0062-draft/TopB5C2.lean` until proved (lead, 2026-12-09: T1 lands first).
+  `primeSearch_cofinite` (internal), kept, unproved, in `notes/decisions/0062-draft/TopB5C2.lean` until proved
+  (lead, 2026-12-09: T1 lands first). B5 `leftInv_of_det_unit` is proved (`Risch.AlgC.M4.B5`).
 * **B1–B4 (internal)**: where the argument passes from `ℂ_p` (Lemma 6′) to `K`, `ℚ_p` and `𝔽_p` (§2.17's table).
 -/
 
@@ -105,5 +106,24 @@ theorem classPB_iff (C : Curve) : classPB C = true ↔ ClassP C := by
   exact PB.classPB_iff_main C
 
 end Scope
+
+section Bridge2
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+/-- **M4-B5 (§2.12 (c)'s consumer; review M5).** At a degree-one prime where `F` and `A` are integral, `F_y(A)` and
+`det M_g` are units, the Taylor matrix has a left inverse mod `p` for every `d ≤ g` (H9 at every `d`; milestone 3's
+`hL`). -/
+theorem leftInv_of_det_unit (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p])
+    (hR : R.Realizes σ) (C : Curve K) (hC : ClassPShape C) (hint : BivIntK R C.toPoly)
+    (xA yA : K) (hA : evalAt C.toPoly xA yA = 0) (hxA : Risch.GC.K.pIntK R xA = true)
+    (hyA : Risch.GC.K.pIntK R yA = true)
+    (hchart : Risch.GC.K.pUnitK R (evalAt (derivative C.toPoly) xA yA) = true)
+    (hdet : Risch.GC.K.pUnitK R (Risch.GC.K.detK (taylorP C xA yA ((C.n - 1) * (C.n - 2) / 2))) = true) :
+    ∀ d, 1 ≤ d → d ≤ (C.n - 1) * (C.n - 2) / 2 →
+      ∃ L : List (List K), Risch.GC.K.leftInvPK R L (taylorP C xA yA d) d = true :=
+  leftInv_of_det_unit_aux R σ hR C hint xA yA hA hxA hyA hchart hdet
+
+end Bridge2
 
 end Risch.AlgC.M4

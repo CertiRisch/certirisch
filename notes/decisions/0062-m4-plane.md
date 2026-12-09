@@ -1989,7 +1989,7 @@ the ADR; no sign-off needed, they're checked by composing into T1), prove them, 
   - No Nullstellensatz is needed (one variable after fixing `ξ`). The design note's adjugate/Cauchy–Binet route is
     replaced by this kernel argument.
   - Axioms: `propext`, `Classical.choice`, `Quot.sound`. The statement check still passes.
-- **Unproved** (all off T1's path): B5 (`leftInv_of_det_unit`) and C2 (`primeSearch_cofinite`), both completeness. Since 2026-12-09 they are kept off `Risch/`, in `notes/decisions/0062-draft/TopB5C2.lean` (§2.21).
+- **Unproved** (off T1's path): C2 (`primeSearch_cofinite`), completeness. Since 2026-12-09 it is kept off `Risch/`, in `notes/decisions/0062-draft/TopB5C2.lean` (§2.21). B5 (`leftInv_of_det_unit`) was kept there too, and is now proved and back in `Top.lean` (§2.21).
 - **Checks after T1 (2026-12-09, the lead's overnight list):**
   - **Statement check** (§2.17 pinned to the repo modules, `~/scratch/adr62/lean/gen_top.py`): the generated
     `TopStatements.lean` compiles against the branch (exit 0). Its negative-control harness
@@ -2257,3 +2257,13 @@ answer: move them off and gate now. Their text, unchanged, is in `notes/decision
 imports `Risch.AlgC.M4.Top`. It compiles with two `sorry` warnings and is neither built nor scanned. Each statement
 returns to `Top.lean` with its proof, together with its σ row. `Top.lean`'s module docstring now says this. Before
 the move, the T8 rows had σ = 98 and 139 in total, as listed in the group lists above.
+
+**B5 proved and restored (2026-12-09).** `leftInv_of_det_unit` is back in `Top.lean`, its text unchanged (the diff
+against the commit before the move touches only `:= by sorry`), proved by `leftInv_of_det_unit_aux` in the new module
+`Risch/AlgC/M4/B5.lean` (which drops the unused `hC`). The proof: the Taylor entries are `p`-integral through the
+`ℤ_p` branch at `A` (`norm_taylorEntry_le`, as step 6's `taylorEntry_embC`); `det M_g` is a `p`-unit, so the entries of
+`M_g⁻¹ = det⁻¹ · adj M_g` are `p`-integral (`norm_inv_entry_le`, the adjugate taken over a `ℤ_p` lift); `L` is the
+first `d` rows of `M_g⁻¹`, and `L · (taylorP d) = I_d` exactly, so `pZeroK` of each entry of `L·M − I` holds
+(`pZeroK_zero`). Axioms: `propext`, `Classical.choice`, `Quot.sound`. T8: five new σ rows (`leftInv_of_det_unit`,
+`leftInv_of_det_unit_aux`, `norm_inv_entry_le`, `norm_taylorEntry_le`, `pZeroK_zero`), each with `σ : K →+* ℚ_p` as
+its only map binder, as the σ group; the scan: 1626 theorems with a map binder, 1182 listed, all classified.

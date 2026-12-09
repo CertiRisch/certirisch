@@ -5,7 +5,7 @@ import Risch.AlgC.M4.Top
 
 Moved verbatim from `Risch/AlgC/M4/Top.lean` (commit before the move: 95337840). Neither is used by T1's proof
 (`pkPrime`). Each returns to `Top.lean` with its proof. Not built by `lake build`; not scanned for `sorry` (only
-`Risch/` and `Test/` are).
+`Risch/` and `Test/` are). B5 (`leftInv_of_det_unit`) is proved and back in `Top.lean` (2026-12-09); C2 remains.
 -/
 
 open Polynomial Risch.GC Risch.GC.K IsDedekindDomain
@@ -29,19 +29,6 @@ theorem primeSearch_cofinite [NumberField K] (S : Risch.GC.K.DegOnePrimeSystem K
         Risch.GC.K.pIntK (S.find B 1) xA = true ∧ Risch.GC.K.pIntK (S.find B 1) yA = true ∧
         Risch.GC.K.pUnitK (S.find B 1) (evalAt (derivative C.toPoly) xA yA) = true ∧
         Risch.GC.K.pUnitK (S.find B 1) (Risch.GC.K.detK (taylorP C xA yA ((C.n - 1) * (C.n - 2) / 2))) = true := by
-  sorry
-
-/-- **M4-B5 (§2.12 (c)'s consumer; review M5).** At a degree-one prime where `F` and `A` are integral, `F_y(A)` and
-`det M_g` are units, the Taylor matrix has a left inverse mod `p` for every `d ≤ g` (H9 at every `d`; milestone 3's
-`hL`). -/
-theorem leftInv_of_det_unit (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p])
-    (hR : R.Realizes σ) (C : Curve K) (hC : ClassPShape C) (hint : BivIntK R C.toPoly)
-    (xA yA : K) (hA : evalAt C.toPoly xA yA = 0) (hxA : Risch.GC.K.pIntK R xA = true)
-    (hyA : Risch.GC.K.pIntK R yA = true)
-    (hchart : Risch.GC.K.pUnitK R (evalAt (derivative C.toPoly) xA yA) = true)
-    (hdet : Risch.GC.K.pUnitK R (Risch.GC.K.detK (taylorP C xA yA ((C.n - 1) * (C.n - 2) / 2))) = true) :
-    ∀ d, 1 ≤ d → d ≤ (C.n - 1) * (C.n - 2) / 2 →
-      ∃ L : List (List K), Risch.GC.K.leftInvPK R L (taylorP C xA yA d) d = true := by
   sorry
 
 end Risch.AlgC.M4

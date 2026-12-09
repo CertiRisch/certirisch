@@ -439,6 +439,7 @@ import Risch.AlgC.M3.PathRBFinal3
 import Risch.AlgC.M3.CompleteM3
 import Risch.AlgC.M4.B1
 import Risch.AlgC.M4.B2
+import Risch.AlgC.M4.B5
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -554,6 +555,7 @@ def expectedBinders : List (Name × String) := [
   -- ADR 0062 milestone 4 (Risch/AlgC/M4/; 2026-12-09): classes signed off by the lead by group, 2026-12-09 (σ, G, X, A∃).
   -- σ (kind 1): the only K-map is σ : K →+* ℚ_p (the realized or reading embedding; T1's σ, steps 1–6, B1/B2, the
   -- tubes, the sheets, PointCount/RationalPt), as milestone 2's σ rows
+  -- (B5's five, 2026-12-09, after the sign-off: leftInv_of_det_unit (signed statement) and its lemmas in M4/B5.lean)
   (`Risch.AlgC.M4.W_dist, "σ"),
   (`Risch.AlgC.M4.asIdeal_eq_of_over, "σ"),
   (`Risch.AlgC.M4.b1_main, "σ"),
@@ -600,6 +602,8 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.irreducible_redB, "σ"),
   (`Risch.AlgC.M4.jz_eval_bivσ, "σ"),
   (`Risch.AlgC.M4.jz_toZp, "σ"),
+  (`Risch.AlgC.M4.leftInv_of_det_unit, "σ"),
+  (`Risch.AlgC.M4.leftInv_of_det_unit_aux, "σ"),
   (`Risch.AlgC.M4.liftB_map, "σ"),
   (`Risch.AlgC.M4.liftB_unique, "σ"),
   (`Risch.AlgC.M4.natDegree_bivσ, "σ"),
@@ -608,6 +612,8 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.norm_embC, "σ"),
   (`Risch.AlgC.M4.norm_embσ, "σ"),
   (`Risch.AlgC.M4.norm_eval_coeff_le, "σ"),
+  (`Risch.AlgC.M4.norm_inv_entry_le, "σ"),
+  (`Risch.AlgC.M4.norm_taylorEntry_le, "σ"),
   (`Risch.AlgC.M4.orderAt_eq, "σ"),
   (`Risch.AlgC.M4.orderAt_le, "σ"),
   (`Risch.AlgC.M4.order_normCoord_ge, "σ"),
@@ -616,6 +622,7 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.order_tubeNorm_bXA, "σ"),
   (`Risch.AlgC.M4.overA, "σ"),
   (`Risch.AlgC.M4.over_unique, "σ"),
+  (`Risch.AlgC.M4.pZeroK_zero, "σ"),
   (`Risch.AlgC.M4.pkPrime, "σ"),
   (`Risch.AlgC.M4.pkPrime_of_steps, "σ"),
   (`Risch.AlgC.M4.pk_step1, "σ"),
