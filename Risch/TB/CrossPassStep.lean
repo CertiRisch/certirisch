@@ -223,8 +223,12 @@ theorem isLogAt_append_lt' {X : Type} {L : List (LedgerE X)} {R : List (LedgerE 
 theorem StC.mapK_T (f : K → K) (s : StC K) : (s.mapK f).T = TowerK.mapF f s.T := rfl
 theorem StC.mapK_n (f : K → K) (s : StC K) : (s.mapK f).n = s.n := rfl
 
+/-- **The cross-pass step at an exp position**: the re-based state with the refined divisors steps to
+the re-based result. Hypotheses: a lawful re-basing (`RebaseCtx`, `ι` a ring hom), the pass-1
+invariants the step reads (a regular tower, zero shifts, unique ledger coordinates, the ledger and
+its mirror re-based lawfully), and the refined divisor at `p`. -/
 attribute [local irreducible] BSt.apply in
-theorem bstep_exp_mapRebase_probe {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (ExprK K)}
+theorem bstep_exp_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (ExprK K)}
     {sub0 : List (ExprK K₀)} {fd : List (ℕ × ℕ)} {b b1 : BSt K₀ K} {p : ℕ} {c : ExprK K}
     (hR : RebaseCtx cf sub) (ιh : K₀ →+* K) (hιh : ⇑ιh = cf.ι)
     (hfdk : ∀ jd ∈ fd, jd.1 < cf.σ.length ∧ 0 < jd.2) (hnd : (fd.map (·.1)).Nodup)
@@ -425,6 +429,130 @@ theorem bstep_exp_mapRebase_probe {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : Li
           · rw [if_neg hJ] at h; cases h
         · simp only [h1] at h
           simp only [h2]
-          sorry
+          have hlen' : ((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).length =
+              (L.map (·.a cf.σ)).length := by simp [mapRebase_length]
+          have hrr' : ∀ j' : Fin ((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).length,
+              r0' j' = r0 (Fin.cast hlen' j') * ((lookD fd j' 1 : ℕ) : ℚ) := by
+            intro j'; have := hrr (Fin.cast hlen' j'); simpa using this
+          by_cases hall : ∀ j, (r0 j).den = 1
+          · have hfr : (List.finRange (L.map (·.a cf.σ)).length).filter (fun j => (r0 j).den ≠ 1) = [] := by
+              rw [List.filter_eq_nil_iff]; intro j _; simpa using hall j
+            have hfr' : (List.finRange ((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).length).filter
+                (fun j => (r0' j).den ≠ 1) = [] := by
+              rw [List.filter_eq_nil_iff]; intro j _
+              simp only [decide_eq_true_eq, not_not]; rw [hrr']; exact den_mul_nat _ _ (hall _)
+            rw [if_pos hfr] at h
+            rw [if_pos hfr']
+            have hm' : (List.finRange ((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).length).map
+                (fun j => (r0' j).num) =
+                scaleV fd ((List.finRange (L.map (·.a cf.σ)).length).map fun j => (r0 j).num) := by
+              apply List.ext_getElem (by simp [scaleV_length, hlen'])
+              intro i h1' h2'
+              simp only [List.getElem_map, List.getElem_finRange, scaleV, List.getElem_zipIdx, zero_add]
+              rw [hrr', num_mul_nat _ _ (hall _)]
+              rfl
+            have hok0 : ∀ x ∈ (Option.map (fun x => ((AnnC.rwE (List.map (fun j => (r' j).num) (List.finRange n))
+                ((List.finRange (L.map (·.a cf.σ)).length).map fun j => (r0 j).num) : AnnC K₀), x))
+                (Option.map (fun x => x.2.2) m0)), RebaseOK (RingHom.id K₀) (List.replicate cf.J 0) fd x.2 := by
+              intro x hx
+              obtain ⟨y, hy, rfl⟩ := Option.mem_map.mp hx
+              obtain ⟨m, hm, rfl⟩ := Option.mem_map.mp hy
+              exact rebaseOK_mirror cf.J fd _ (lookD_pos fd (fun jd h' => (hfdk jd h').2))
+                (fun i hi => lookD_log_one hok (hmir m hm i hi))
+            convert apply_mapRebase (b := ⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, base⟩)
+              ⟨hl, hσJ, hsub⟩ hok hok0 hfd' h using 2
+            all_goals first | rfl | skip
+            · simp only [AnnC.mapRebase, hm']
+            · cases m0 with
+              | none => rfl
+              | some m => simp only [Option.map_some, AnnC.mapRebase, hm']
+          · push Not at hall
+            obtain ⟨j0, hj0⟩ := hall
+            have hfr : (List.finRange (L.map (·.a cf.σ)).length).filter (fun j => (r0 j).den ≠ 1) ≠ [] :=
+              List.ne_nil_of_mem (List.mem_filter.mpr ⟨List.mem_finRange j0, by simpa using hj0⟩)
+            rw [if_neg hfr] at h
+            split at h
+            · cases h
+            rename_i hlg
+            -- a fractional coordinate on a log entry: it stays fractional after the re-basing
+            have hlg2 : ∃ j, (r0 j).den ≠ 1 ∧ isLogAt L j = true := by
+              by_contra hno; push Not at hno; apply hlg
+              simp only [Bool.not_eq_true', List.any_eq_false]
+              intro i hi; simp only [List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq] at hi
+              simpa using hno i hi
+            obtain ⟨j, hj, hjl⟩ := hlg2
+            have hD := lookD_log_one hok hjl
+            have hmem : Fin.cast hlen'.symm j ∈ (List.finRange ((LedgerE.mapRebase (rebaseMap cf fd) fd L).map
+                (·.a cf.σ)).length).filter (fun j => (r0' j).den ≠ 1) := by
+              simp only [List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq]
+              rw [hrr']; simp only [Fin.cast_cast, Fin.cast_eq_self, Fin.val_cast, hD, Nat.cast_one, mul_one]
+              exact hj
+            rw [if_neg (List.ne_nil_of_mem hmem)]
+            rw [if_neg (by
+              simp only [Bool.not_eq_true', Bool.not_eq_false, List.any_eq_true]
+              exact ⟨_, hmem, by simp only [Fin.val_cast]; rw [isLogAt_mapRebase]; exact hjl⟩)]
+            by_cases hJ : L.length < cf.J
+            · rw [if_pos hJ] at h
+              rw [if_pos (show (LedgerE.mapRebase (rebaseMap cf fd) fd L).length < cf.J by
+                rw [mapRebase_length]; exact hJ)]
+              refine newE_mapRebase (b := ⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, base⟩)
+                ⟨hl, hσJ, hsub⟩ hed ?_ (hokN _) ?_ hfd' h
+              · cases m0 with
+                | none => rfl
+                | some m =>
+                  have hlen := hmirlen m rfl
+                  simp only [Option.map_some, BSt.get0, Option.bind_some, Option.map_map]
+                  split
+                  · rename_i hn'
+                    simp only [bind, Option.bind, Option.map, pure]
+                    split
+                    · rename_i hx; simp only [hx]
+                    · rename_i v0 hx
+                      simp only [hx]
+                      simp only [AnnC.mapRebase, scaleV_unitV, mapRebase_length, List.length_append,
+                        List.length_singleton, hed]
+                      cases hX : constOfK (v0 - combZ (vecOf (List.map (fun j => (r' j).num)
+                          (List.finRange n)) n) (hn' ▸ m.1.T.theta)) with
+                      | none => simp only [hX, dif_pos hn']
+                      | some q0 =>
+                        simp only [hX, dif_pos hn', mapRebase_append_single, LedgerE.reb, hlen, id]
+                        push_cast
+                        rw [div_div, scaleV_unitV]
+
+                  · rfl
+              · intro x hx
+                cases m0 with
+                | none => simp at hx
+                | some m =>
+                  have hlen := hmirlen m rfl
+                  have hlogm := hmir m rfl
+                  rw [Option.mem_def] at hx
+                  simp only [Option.map_some, bind, Option.bind, pure] at hx
+                  split at hx
+                  · cases hx
+                  · split at hx
+                    · beta_reduce at hx
+                      split at hx
+                      · cases hx
+                      · rename_i q0 _
+                        simp only [Option.mem_def, Option.some.injEq] at hx
+                        subst hx
+                        refine rebaseOK_mirror cf.J fd _ (lookD_pos fd (fun jd h' => (hfdk jd h').2)) ?_
+                        intro i hi
+                        by_cases hil : i < m.2.2.length
+                        · rw [isLogAt_append_lt' hil] at hi
+                          exact lookD_log_one hok (hlogm i hi)
+                        · exfalso
+                          simp only [isLogAt] at hi
+                          rw [List.getElem?_append_right (by omega)] at hi
+                          cases hi' : ([LedgerE.expK L.length _] : List (LedgerE K₀))[i - m.2.2.length]? with
+                          | none => rw [hi'] at hi; cases hi
+                          | some e =>
+                            rw [hi'] at hi
+                            have := List.mem_of_getElem? hi'
+                            simp at this; subst this; cases hi
+                    · cases hx
+            · rw [if_neg hJ] at h; cases h
+
 
 end Risch.TB
