@@ -72,6 +72,10 @@ structure ConstOps (K₀ K : Type) where
   logRel : List K → K → Option (ℕ × List ℤ) := fun _ _ => none
   /-- `true` only if `bs ++ [κ]` is multiplicatively independent modulo `±1`. -/
   logIndep : List K → K → Bool := fun _ _ => false
+  /-- (known debt 27 step 1, ADR 0051; for the in-pass re-basing, unused until step 2) Re-base the
+  `j`-th symbol: the map `σⱼ ↦ σⱼᵈ` on `K`. Trusted only through `RebaseLawful` (a hypothesis of
+  every lemma that uses it; proved for `FQ`, `rebaseLawful_cfFQ`). -/
+  rebase : ℕ → ℕ → K → K := fun _ _ x => x
 
 /-- **TB-D5.** The builder's configuration: the inclusion, the number of symbols, the symbols, the
 constant operations. -/

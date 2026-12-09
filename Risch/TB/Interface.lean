@@ -1,5 +1,6 @@
 import Risch.TB.PointExists
 import Risch.NatFindImpl
+import Risch.FF.Rebase
 
 /-!
 # ADR 0055: the run, what an answer means, the class, the configuration over `FQ k` and the interface `TowerBuilderFQ` (TB-D6–TB-D8)
@@ -321,6 +322,8 @@ def opsFQ (rep : FQRep) (k J : ℕ) : ConstOps (FQ k) (FQ (k + J)) where
     (searchPt rep bs κ).bind fun pt => relAt rep pt bs κ
   logIndep bs κ := points.any (fun pt => indepAt rep pt bs κ) ||
     (searchPt rep bs κ).any fun pt => indepAt rep pt bs κ
+  -- (known debt 27 step 1) the `j`-th symbol is the parameter `c_{k+1+j}`: `c_{k+1+j} ↦ c_{k+1+j}ᵈ`
+  rebase j d x := if h : k + 1 + j < k + J + 1 then FQ.rebase ⟨k + 1 + j, h⟩ d x else x
 
 
 /-- **(amendment F, R-7)** The lazy `logRel` gives `pointsFor`'s answer. -/
