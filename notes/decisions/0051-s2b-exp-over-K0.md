@@ -8037,3 +8037,192 @@ rebuilt. There are two reasons.
 | **total** | **4,650–8,250** |
 
 Before: 3,700–6,100. The semantic part grows from 1,000–2,000 to 1,900–4,100.
+
+### The lead's decision after the Walk0 finding (2026-12-09), verbatim
+
+> Stop the in-pass rebuild. Scope the restart alternative first: keep
+> the per-pass design, replace fallback (b) with repeated re-basing
+> restarts, and change only the fuel accounting. Main question: a
+> termination bound on the number of restarts. Candidate argument: each
+> re-basing makes the ledger's lattice strictly finer; if every coordinate
+> that can arise lies in one finitely generated group fixed by the input's
+> exp constants, the number of re-basings is bounded by the prime factors
+> (with multiplicity) of the index. Check whether the pass can create
+> coordinates outside such a group. Write it up in ADR 0051 with an
+> estimate, and say which of the in-pass work carries over. No proofs;
+> stop for decision. Keep tb-inpass-rebase as is.
+
+## Known debt 27: the restart alternative, scoped (2026-12-09; no proofs; for decision)
+
+Branch `tb-inpass-rebase` is kept as it is (last code commit: `rebaseCtx_cfFQ`). This section is on
+the docs branch `adr51-debt27-restart`.
+
+### The design
+
+- The per-pass design stays: `rescaleE`, `ediv`, `mergeE`, kind `1`. Each pass starts from `init`
+  with fixed choices `rn`.
+- Fallback (b), the `!rn.charged.contains (1, p)` test, is removed. A fractional coordinate on exp
+  entries only always asks for a re-basing restart.
+- Fallback (a) (a log entry among the fractional coordinates) is unchanged.
+- The fuel accounting changes so that a position may be charged kind `1` more than once.
+- The semantic invariants (Walk0, Real3, ArgI, SatW) are per pass, with one symbol-value list and one
+  realization per pass. They are untouched by a restart. This is the alternative's main advantage
+  over the in-pass design.
+
+### Can the pass create coordinates outside one fixed group? Yes, by three mechanisms
+
+The candidate argument needs every exp constant `Q_p` (at every position, in every pass) to lie in
+one finitely generated group `G`, with the ledger's lattice `Λ` only growing from pass to pass. Then
+`[G : G ∩ Λ]` drops strictly at each re-basing, because the requesting `Q_p ∈ G` is not in `Λ` (the
+entries are `ℚ`-independent, TB-S10, so its coordinates are unique). The number of re-basings is
+then at most `Ω([G : G ∩ Λ₁])`. Three mechanisms in today's builder break the premise.
+
+- **M1, the `try1`/`try2` flip (genE's dropped constant).** An exp generator drops its argument's
+  symbol constant `q` (`try1`) only if `solveZ` finds `q − shK cv` with *integer* coordinates in the
+  current ledger. Otherwise it drops `0` (`try2`). After a re-basing the lattice is finer, so `try1`
+  can succeed where it failed. The generator's value then shifts by `q/d`, and every later exp
+  constant changes by `kⱼ·q/dⱼ`. So:
+  - the `Q_p` of later positions change from pass to pass;
+  - so do the ledger entries created from them;
+  - `Λ` is not monotone across passes.
+
+  This is C′'s recorded mechanism ("`try1`'s genE constant `q` succeeds only once a later
+  `rescaleE` has refined the ledger"), the one that reaches fallback (b) today. **It is the only
+  decision in a pass that depends on the lattice and not just on `ℚ`-relations**, apart from the
+  re-basing test itself and the oracle choices under R1 below.
+- **M2, nested exp constants** (`xFreeExpArgHasExp`, `expArgHasXFreeExp`). A constant written in an
+  exp entry's symbol `σⱼ` changes value in `K` when `σⱼ` is re-based. In the next pass it is
+  `σⱼ^{dⱼ}`, not `σⱼ`. So the `Q_p` of different passes are not in one subgroup of `K`. They are in
+  one only up to ψ (`σⱼ ↦ σⱼ^{dⱼ}`), which keeps every `ℚ`-relation (ψ is an injective ring hom). So
+  M2 is harmless if the argument is stated up to ψ.
+- **M3, tower rescales and splits (kinds `0` and `2`).** These restarts change the tower: a rescale
+  changes the scales of earlier exp generators. So they change the constants of later positions. A
+  position re-based before them can ask again after them.
+
+So the candidate argument holds as stated only where `Q_p` is the same in every pass. That is the
+class the two exp narrowings define, the class where F2 already proves (b) unreachable. On the
+inputs debt 27 is about (C′), M1 breaks it.
+
+### A fix for M1, and a simpler bound
+
+**Builder change (signed text).** Make genE's choice of dropped constant depend on `ℚ`-relations
+only:
+- if `q − shK cv` has integer coordinates in the ledger: drop `q` (today's `try1`);
+- if its coordinates are fractional on exp entries only: ask for a re-basing restart at this
+  position (kind `1`, as for an exp rewrite);
+- otherwise (out of the `ℚ`-span, or fractional on a log entry): drop `0` (today's `try2`).
+
+Then the one outcome that depended on the lattice, whether `try1`'s `solveZ` succeeds, becomes a
+restart. A pass's remaining decisions depend only on:
+- `ℚ`-span membership: `spanQS` over the ledger and over the tower's `w`s;
+- `constOfK`, `v = 0`, lengths, `decompLv`/`splitIn`'s gcds;
+- the oracles (R1).
+
+ψ preserves all of these.
+
+**Claim (to be proved; the basis of the estimate).** Within an *epoch*, a run of passes with no
+kind-`0` or kind-`2` restart, passes differ only in `ediv`. With the builder change, pass `n+1`
+agrees with pass `n`, mapped by ψ, up to the position `pₙ` of pass `n`'s re-basing:
+- the created entries are divided, as in `BSt.mapRebase`;
+- `newE`'s creating vector has `ediv` at the entry, as `scaleV` gives;
+- later vectors have coordinate `j` times `dⱼ`, by uniqueness of the `ℚ`-coordinates.
+
+At `pₙ` the coordinates are now integral. So pass `n+1`'s first re-basing, if any, is at a position
+`> pₙ`.
+
+**Bound.**
+- Within an epoch, kind-`1` restarts are at strictly increasing exp positions: at most `nE` of
+  them, where `nE` is the number of exp subterms.
+- Epochs end at kind-`0`/`2` restarts, which are still charged once per pair (TB-S12a/b): at most
+  `2·nEL + 1` epochs.
+- Total passes: at most `(2·nEL + 1)·(nE + 1)`.
+
+This bound is computable from the input, so it can be `fuelOf`. The candidate's index bound would
+also hold under the claim (`G` the `ℚ`-span's lattice of an epoch's constants, up to ψ). But it is
+not computable from the input alone: it would need a fuel computed after pass 1. The positional
+bound is simpler and is the one I suggest.
+
+**The measure.** `charged` becomes per epoch for kind `1`:
+- either the kind-`1` pairs are cleared at a kind-`0`/`2` restart;
+- or they are tagged `(1, epoch·M + p)`.
+
+TB-S12a's freshness ("a restart charges new pairs") then holds by construction, as now.
+TB-S12b becomes "at most `(2·nEL + 1)·(nE + 1) − 1` restarts", and TB-S12c keeps the kinds `0`/`1`
+(exp) and `2` (log), with epochs. TB-S8's claim that a repeat never happens on in-class inputs
+becomes a claim that kind-`1` positions strictly increase within an epoch.
+
+### Risks
+
+- **R1, the oracles' choices.** The claim needs every decision a pass makes to commute with ψ.
+  - `splitSym` over `FQ` is defined by orders of vanishing (`ordV`). It scales them by `dⱼ`, which
+    matches `scaleV`, so it is consistent.
+  - `logRel` and `logIndep` evaluate at numeric points (`points`, `searchPt`). On ψ-mapped inputs
+    they may find a different checked relation or point. If `logRel` returns a different `(N, m)`,
+    the log rewrite's annotation differs, and so may its value.
+  - Mitigations:
+    - (i) show that any two checked relations give the same value when the log entries are
+      independent;
+    - (ii) show that on the scope `logRel`'s inputs contain no exp symbol, so ψ fixes them;
+    - (iii) add an equivariance field to `RebaseLawful`'s companion and prove it for `cfFQ`.
+
+  Not yet known which applies. This is the main risk.
+- **R2, uniqueness of `spanQS`'s answer.** The claim uses unique `ℚ`-coordinates:
+  - over the ledger, TB-S10 gives them (entries `ℚ`-independent);
+  - over the tower's `w`s, they need the `w`s to be `ℚ`-independent in a regular tower. I believe the
+    structure theorem gives this, but there is no lemma.
+- **R3, behaviour changes.**
+  - The genE rule changes certificates wherever `try1` failed only for integrality: the re-basing
+    now happens and `q` is dropped.
+  - C′ should become `integral`. That is not tested; no prototype was run.
+  - Rule 14 applies; no `integral` ↔ `notElementary` flip is expected, but it must be measured.
+
+### Estimate (new lines; F2's deletion not counted)
+
+| part | lines |
+|---|---|
+| `Builder`: keep `rescaleE`/`ediv` (main's code), the genE rule, `loopStep` with epochs, the new `fuelOf` | 80–150 |
+| `Fuel`/TB-S12a–c with epochs and the positional bound | 200–400 |
+| one non-re-basing `bstep` commutes with ψ: `spanQS` uniqueness (ledger; tower `w`s, R2), `constOfK`, `decompLv`/`splitIn`/base, `logConstAnn` with R1 | 700–1,400 |
+| the cross-pass prefix lemma within an epoch, and "kind-`1` positions strictly increase" | 300–600 |
+| per-pass invariants for the genE rule (`L17`, Walk0's `bstep_W`, Real3, ArgI, SatW, S6Undef, S2b `NoWit*`): one changed branch each | 200–500 |
+| S2b: F2 deleted; the free-ledger lemma on the current scope without F2 | 300–700 |
+| tests, pins, perturbations | 150–250 |
+| **total** | **1,930–4,000** |
+
+About 750 of these lines exist on `tb-inpass-rebase` (below). What remains is **1,200–3,250**,
+against **3,600–7,200** for the in-pass rebuild. R1 is not priced in: mitigation (i) or (iii) could
+add 200–600.
+
+### What carries over from `tb-inpass-rebase`
+
+**Carries over (about 750 lines).** The cross-pass prefix lemma is a `visitC_mapK`-style argument
+over passes.
+- From `MapRebase.lean`:
+  - ψ's facts under `RebaseLawful` (`rebaseRH`, `rebaseMap_injective`/`_ι`/`_sym`);
+  - `combAB_mapRebase`;
+  - `visitC_mapK`, `walkC_mapK`;
+  - `RebaseOK`, `rebaseOK_of`, `inpass_ok` (renamed);
+  - the `lookD` lemmas;
+  - `RebaseCtx` and `rebaseCtx_cfFQ`;
+  - the field lemmas.
+- From `L17.lean`: `regular_mapF`, `LInv.mapRebase`, `inpass_combA` (the arithmetic that makes
+  pass `n+1`'s coordinates the scaled ones).
+- From `Builder.lean`: `BSt.mapRebase` and its parts, as proof-only definitions. They move out of
+  the builder.
+
+**Does not carry over.**
+- The new `bstep` branch.
+- The in-pass `Fuel` restatement (kind `1` stays).
+- `L17`'s in-pass cases and `inpass_visit`.
+- `bstep_go_grow`'s disjunction (reverted).
+- The checkpoint's departures 1–6 lapse with the in-pass design, except 4: `RebaseCtx`, as a
+  hypothesis of the equivariance lemmas.
+
+### Decisions for the lead
+
+1. Whether to take the restart alternative with the genE rule change (signed text: `bstep`'s genE
+   branch, `loopStep`, `fuelOf`, TB-S12a–c).
+2. R1: which mitigation, or a short spike first (does `logRel` ever see an exp symbol on C′-like
+   inputs; can (ii) be proved).
+3. Whether to prototype the genE rule on C′ and the 28 nested probes before any proof (a measured
+   check of R3 and of the strictly-increasing claim).
