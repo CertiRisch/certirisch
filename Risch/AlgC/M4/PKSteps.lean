@@ -15,6 +15,7 @@ import Risch.AlgC.M4.SmoothCpProof
 import Risch.AlgC.M4.PointCount
 import Risch.AlgC.M4.TubeAlg
 import Risch.AlgC.M4.Step234c
+import Risch.AlgC.M4.Step234e
 
 /-!
 # ADR 0062 §2.19: Theorem PK′'s proof, as internal statements (the lead, 2026-12-09: no sign-off needed; checked by
@@ -205,7 +206,8 @@ theorem pk_step234 (a : FF C) (ha : PrincipalRel C (N • (E - d • Finsupp.sin
     (hb1 : ∃ k i, R.res ((b k).coeff i) ≠ 0) :
     ∃ cbar : ZMod R.p, cbar ≠ 0 ∧ ∀ k : Fin C.n,
       resPoly R (b k) = if (k : ℕ) = 0 then Polynomial.C cbar * (X - Polynomial.C (R.res xA)) ^ (N * d) else 0 := by
-  sorry
+  exact step234_main C hC R σ hR hint hgood xA yA hA hxA hyA vA hvA E hE0 d hd hix hiy N hN a ha c₀ b hc₀ hb hdeg
+    hbint hb1
 
 /-- **M4-I9 (steps 5–6, and the rank).** From step 4's congruence: `g` discs for tiny Abel (one per `ω_h`), with zeros
 `Wᴺ` and poles `(sᵈ)ᴺ` (`W` the shifted norm `u_x(x_A + s)`), the vanishing residues (step 6), the rank condition
