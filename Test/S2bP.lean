@@ -69,10 +69,13 @@ def eC3 : E := .mul (.mul (.mul (.exp (.mul (q 2) e0)) (.exp (.add X e0)))
 
 -- C′ is in the original scope's decidable part: `sfIn`, and no log anywhere
 #guard sfIn eC && !(eC.subterms.any fun s => match s with | .log _ => true | _ => false)
--- known debt 27: no witness generator, no descent, a 4-entry ledger that is not free
-#guard cert eC == some (false, false, 4, false)
-#guard run eC == "refused notFree"
-#guard run eC (ptFuel 64) == "refused notFree"
+-- known debt 27, fixed by the restart alternative (ADR 0051, 2026-12-09; rule 14, recorded in the
+-- ADR): before, no witness generator, no descent, a 4-entry ledger that is not free, refused
+-- `notFree`; now a free 3-entry ledger (the generator rule re-bases instead of the `newE` fallback)
+-- and the generic answer
+#guard cert eC == some (false, false, 3, true)
+#guard run eC == "gen"
+#guard run eC (ptFuel 64) == "gen"
 -- the controls: free ledgers
 #guard [eC1, eC2, eC3].all fun e => match cert e with
   | some (w, _, _, free) => !w && free

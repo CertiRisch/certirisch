@@ -8919,3 +8919,102 @@ the log entries' `b`s and `κ0`, which the re-basing maps consistently.
 
 The 6,500 trigger is likely to be reached before F2's replacement is done. I continue in this order:
 the valuation lemma first (the riskiest), then the pass relation, the claim, F2's replacement.
+
+### Option (a′): report at about 4,300 new lines (2026-12-09; branch `tb-restart-rebase`)
+
+Written into the ADR without stopping (same reporting as before).
+
+**State: the full build is green** (`lake build`, 5,760 of 5,760 targets). No `sorry` in any changed
+file. Axioms (`#print axioms`) are only `propext`, `Classical.choice`, `Quot.sound` for:
+`buildFQ_complete` (TB-S8, `main`'s proof unchanged), `buildFQ_ledgerFree`, `fuelOf_sufficient`,
+`hsplit_FQ`, `bstep_restart_noRE`, `bstep_go_LInd`, `go_charged_eq`, `bstep_mapRebase_ch`.
+
+**F2 builds again; it is repaired, not deleted.** With option (a′) the builder is `main`'s except
+for the genE rule's guarded re-basing request, the epochs, and `canonRel`. F2's proof needed two
+small changes:
+- `FreeE`'s fallback case reads `isLogAt`.
+- `FreeRun`:
+  - a genE-site re-basing charges a genE position, where the canonical constant `QStar` is `0`
+    (`QStar_zero_of`);
+  - a tower restart clears the kind-`1` pairs, so `reached_IntInv` inherits none.
+
+So `buildFQ_ledgerFree` (signed text) holds again by F2, on S2b's current scope.
+
+**The pins for your sign-off (commit `363b618f`; trust base; not to merge before sign-off):**
+- `Test/Adr55Statements.lean`:
+  - TB-S12a `loopStep_fresh` restated per epoch (signed point 4): a re-basing appends kind-`1`
+    pairs, a tower rescale or split clears them and appends its own, and the list stays
+    duplicate-free.
+  - The Builder copies refreshed: `bstep` (the two guards), `logConstAnn` (`canonRel`), `fuelOf`,
+    `loopStep`.
+  - New pins `genERebase` and `canonRel`, which decide behaviour.
+- `scripts/test_adr55_statements.py`:
+  - `RESTATED` carries TB-S12a's new text;
+  - two controls re-anchored to the new text;
+  - four new mutants: no epoch; the genE guard removed; `genERebase` on a log entry; `canonRel`
+    without the gcd.
+
+  Run: "negative control passed (2 positive controls; 80 perturbed copies rejected by Lean; 10
+  perturbed texts rejected by the text check; …)".
+- `Test/S2bStatements.lean` passes unchanged.
+
+**Tests.**
+- `Test/Debt27Restart.lean` (new): `exp(x)·exp(x/2)` takes 2 passes with charged `[(0, 4)]` (a tower
+  rescale) and builds. The control `exp(x)·exp(2x)` takes 1 pass with nothing charged. A
+  deliberately wrong guard was checked to fail.
+- **The 46 probes:** `Test/S2bFreeLedger1`–`5` pass unchanged on the branch (each file evaluates
+  the probes' answers against `main`'s expectations; 45–111 s each). So no probe's answer changed.
+- **`Test/S2bP.lean`:** only C′'s three guards changed, as the file's docstring requires when debt
+  27 is fixed. Rule-14 record below.
+
+**The claim's proof (decisions 1–2's scope): built so far, and what remains.**
+- **Built:**
+  - `bstep_restart_noRE` (the restart position);
+  - `go_charged_eq` and the charged irrelevance lemmas;
+  - ledger independence along an uncharged pass (`FreeU`);
+  - `hsplit` for `cfFQ`: `OrdVal` (`ordV` is the `x_v`-adic valuation, scaled correctly by the
+    re-basing) and `SplitFQ` (`varOf` right or `none`; the exponents read off any representative
+    are the valuations).
+- **Remaining:**
+  - (1) `hrel` (`relC`'s equivariance) for `cfFQ`. `relC` falls back to `logRel`'s raw output when
+    `canonRel`'s normal form fails the check, and that output depends on `rep`. The proof needs:
+    the normal form always passes (from `x^g = y^g` for squares in `FQ`, where the only roots of
+    unity are `±1`); and uniqueness of the relation up to scale (the log entries are
+    independent). Estimate 200–300.
+  - (2) The pass relation on S2b's scope (per-state facts by `walk_inv`, ledger and `epos` growth,
+    `RebaseOK` of prefixes, the divisor relation), 300–500.
+  - (3) The run-level induction, 150–250.
+  - (4) For F2's deletion, the shift pass.
+
+    The final certificate can come from the second walk (`shiftsOf`), which starts from the full
+    ledger. The restart-pass claim does not cover it. F2's canonical forms do, because they are
+    pass-independent. My earlier estimate for this, 100–250 lines, assumed a direct argument. It
+    needs a simulation between the last restart pass and the shift pass, so 300–600.
+
+**Projection.** Lines added against `main` (merge base `f35c207a`) in `Risch/`: 5,120. Tests and
+pins add about 100. Items (1)–(4): 950–1,650, so 6,070–6,770 against the 6,500 trigger.
+
+**A decision for the lead** (not a stop): the branch is now green and complete for its headlines.
+- debt 27 is fixed on S2b's scope: C′ is answered, see the rule-14 record below;
+- TB-S8 and TB-S12 hold;
+- F2 holds `buildFQ_ledgerFree`.
+
+The claim and F2's deletion matter only for steps 3–4, removing the two exp narrowings. Options:
+- (A) **Land now** (after the pin sign-off, the merge with `main` (118 commits ahead), and the
+  gate). The claim continues in steps 3–4, with the pieces built so far.
+- (B) **Continue to F2's deletion before landing**, as planned. The trigger is likely to be reached
+  first.
+
+I continue with (1) until you decide.
+
+**Rule-14 record (changed test expectations, `Test/S2bP.lean`, C′ =
+`exp(2e)·exp(x+e)·exp(x+e+e²)·exp(e²/2)·exp(e)`):**
+
+| guard | old (`main`) | new (this branch) | why |
+|---|---|---|---|
+| `cert eC` | `some (false, false, 4, false)` (4 entries, not free) | `some (false, false, 3, true)` (3 entries, free) | the generator rule re-bases at a fresh position instead of the `newE` fallback (signed points 1–2, option (a′)) |
+| `run eC` | `"refused notFree"` | `"gen"` | the free ledger allows the generic answer |
+| `run eC (ptFuel 64)` | `"refused notFree"` | `"gen"` | as above |
+
+This turns a refusal into an answer. It is not an `integral` ↔ `notElementary` flip. The controls
+`eC1`–`eC3` are unchanged (free 3-entry ledgers).
