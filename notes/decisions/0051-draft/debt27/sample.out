@@ -1,0 +1,42 @@
+S03.lean rc=134 #871433 _private._stdin.0._eval._closed_38 #871434 _private._stdin.0._eval 
+S04.lean rc=134 #871433 _private._stdin.0._eval._closed_38 #871434 _private._stdin.0._eval 
+S00.lean rc=0 "R-3.4-478\thasW=false desc=true len=1 free=true\tabs" 
+S01.lean rc=0 "R-3.3-692\thasW=false desc=true len=1 free=true\tabs" 
+S02.lean rc=124  
+S06.lean rc=0 "R-3.1.4-150\thasW=false desc=true len=1 free=true\tabs" 
+S08.lean rc=134 #871433 _private._stdin.0._eval._closed_37 #871434 _private._stdin.0._eval 
+S07.lean rc=0 "R-3.1.4-124\thasW=false desc=true len=1 free=true\tabs" 
+S10.lean rc=134 #871433 _private._stdin.0._eval._closed_44 #871434 _private._stdin.0._eval 
+S05.lean rc=124  
+S11.lean rc=134 #871433 _private._stdin.0._eval._closed_40 #871434 _private._stdin.0._eval 
+S09.lean rc=134 #871433 _private._stdin.0._eval._closed_43 #871434 _private._stdin.0._eval 
+S13.lean rc=134 #871433 _private._stdin.0._eval._closed_58 #871434 _private._stdin.0._eval 
+S15.lean rc=134 #871433 _private._stdin.0._eval._closed_38 #871434 _private._stdin.0._eval 
+S12.lean rc=134 #871433 _private._stdin.0._eval._closed_33 #871434 _private._stdin.0._eval 
+S17.lean rc=0 "R-3.3-765\thasW=false desc=true len=1 free=true\tabs" 
+S18.lean rc=0 "R-3.1.4-139\thasW=false desc=true len=1 free=true\tabs" 
+S14.lean rc=124  
+S20.lean rc=0 "H-exp-x-plus-logx\thasW=false desc=true len=0 free=true\tviaP" 
+S22.lean rc=0 "C-exp_x_plus_log2\thasW=false desc=true len=1 free=true\tabs" 
+S21.lean rc=0 "H-exp-x-plus-logx-ne\thasW=false desc=true len=0 free=true\tviaP" 
+S16.lean rc=124  
+S23.lean rc=0 "C-exp_x_plus_logc0\thasW=false desc=true len=1 free=true\tabs" 
+S24.lean rc=0 "C-x_pow_c0\thasW=false desc=true len=0 free=true\tviaP" 
+S26.lean rc=0 "C-xp1_pow_c0\thasW=false desc=true len=0 free=true\tviaP" 
+S25.lean rc=0 "C-x_pow_c0_logx\thasW=false desc=true len=0 free=true\tviaP" 
+S28.lean rc=0 "C-exp_logx\thasW=false desc=true len=0 free=true\tviaP" 
+S29.lean rc=0 "C-exp_2logx\thasW=false desc=true len=0 free=true\tviaP" 
+S30.lean rc=0 "C-exp_half_logx\tbuilderErr\trefused builder" 
+S27.lean rc=0 "C-x_x_pow_c0\thasW=false desc=true len=0 free=true\tviaP" 
+S33.lean rc=0 "C-exp_logx_over_x\thasW=false desc=true len=0 free=true\tviaP" 
+S31.lean rc=0 "C-exp_logx_plus_x\thasW=false desc=true len=0 free=true\tviaP" 
+S32.lean rc=0 "C-exp_c0_logx_over_x\thasW=false desc=true len=0 free=true\tviaP" 
+S35.lean rc=0 "C-exp_log_x_plus_1_times_x\thasW=false desc=true len=0 free=true\tviaP" 
+S36.lean rc=0 "C-TD_eZ\thasW=false desc=false len=2 free=false\trefused notFree" 
+S37.lean rc=0 "C-TD_eS\thasW=false desc=false len=2 free=false\trefused notFree" 
+S38.lean rc=0 "C-TD_e4\thasW=false desc=false len=2 free=false\trefused notFree" 
+S39.lean rc=0 "C-logx_plus_exp_2logx_plus_x\thasW=false desc=true len=0 free=true\tviaP" 
+S19.lean rc=0 "R-3.5-508\thasW=false desc=true len=1 free=true\tabs" 
+S40.lean rc=0 "C-x_pow_c0_times_x_pow_2c0\thasW=false desc=true len=0 free=true\tviaP" 
+S34.lean rc=124  
+rc=0
