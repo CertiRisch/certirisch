@@ -6,6 +6,7 @@ import Risch.AlgC.M4.Weierstrass
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.ReducedTube
 import Risch.AlgC.M4.Normality
+import Risch.AlgC.M4.HenselZpT
 
 /-!
 # ADR 0062 §2.19: Theorem PK′'s proof, as internal statements (the lead, 2026-12-09: no sign-off needed; checked by
@@ -143,7 +144,7 @@ theorem lemma5_hensel {p : ℕ} [Fact p.Prime] (P : (PowerSeries ℤ_[p])[X]) (h
     {ι : Type} [Fintype ι] (g : ι → (ZMod p)[X]) (hg : ∀ i, (g i).Monic)
     (hcop : Pairwise fun i j => IsCoprime (g i) (g j)) (hprod : redPT P = ∏ i, g i) :
     ∃ Rf : ι → (PowerSeries ℤ_[p])[X], (∀ i, (Rf i).Monic) ∧ (∀ i, redPT (Rf i) = g i) ∧ P = ∏ i, Rf i := by
-  sorry
+  exact hensel_zpt P hP g hg hcop hprod
 
 /-- **M4-I6 (Lemma 6, the reduced tube in characteristic `p`).** Let `R̄` be a monic factor of
 `F̄(x̄_A + t, y) ∈ 𝔽_p⟦t⟧[y]`, coprime mod `t` to its cofactor, reducing to `qᵉ` with `q` irreducible (one closed point;
