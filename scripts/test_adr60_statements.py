@@ -77,6 +77,15 @@ PERTURB = [
      "  b : ℕ\n  e : ℕ\n  R : K[X]",
      "  b : ℕ\n  R : K[X]",
      "a different structure (#same_inductive fails)"),
+    # field names (PROPOSED with #same_inductive's name check; ADR 0062 P2's pin finding: a renamed field passed)
+    ("InfDatum with two same-typed fields' names swapped",
+     "  a : ℕ\n  b : ℕ\n  e : ℕ\n  R : K[X]",
+     "  a : ℕ\n  e : ℕ\n  b : ℕ\n  R : K[X]",
+     "the same types in the same order, other names (#same_inductive's name check fails)"),
+    ("InfDatum with a field renamed",
+     "  e : ℕ\n  R : K[X]\n  br :",
+     "  e' : ℕ\n  R : K[X]\n  br :",
+     "a renamed field (#same_inductive's name check fails)"),
 ]
 # must still pass
 HONEST = [("unchanged", None, None),

@@ -117,8 +117,10 @@ elab "#same_type " a:ident b:ident : command => do
 
 open Lean Elab Command Meta in
 /-- Fail unless two inductive types (structures included) agree: the same parameters and indices,
-the same type, and the same constructors (names' last components, binders' kinds and types), the
-copy's own name read as the original's. -/
+the same type, and the same constructors (names' last components, binders' kinds, names and types),
+the copy's own name read as the original's. The names of the binders after the parameters are
+compared (a structure's field names), not the parameters' (PROPOSED, ADR 0062 P2's pin finding:
+a renamed field passed). -/
 elab "#same_inductive " a:ident b:ident : command => do
   let na ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo a
   let nb ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo b
@@ -141,12 +143,20 @@ elab "#same_inductive " a:ident b:ident : command => do
       | .forallE _ _ body bi => go body (acc ++ [bi])
       | _ => acc
     go e []
+  let argNames (e : Expr) (skip : Nat) : List Name :=
+    let rec goN (e : Expr) (i : Nat) (acc : List Name) : List Name :=
+      match e with
+      | .forallE nm _ body _ => goN body (i + 1) (if skip ≤ i then acc ++ [nm] else acc)
+      | _ => acc
+    goN e 0 []
   unless ren ia.type == ib.type do throwError "{a} and {b}: the types differ"
   for (ca, cb) in ia.ctors.zip ib.ctors do
     unless ca.getString! == cb.getString! do throwError "constructor names differ: {ca}, {cb}"
     let ta := ren (← getConstInfo ca).type
     let tb := (← getConstInfo cb).type
     unless binders ta == binders tb do throwError "{ca}, {cb}: binder kinds differ"
+    unless argNames ta ia.numParams == argNames tb ib.numParams do
+      throwError "{ca}, {cb}: argument (field) names differ: {argNames ta ia.numParams}, {argNames tb ib.numParams}"
     let ok ← liftTermElabM <| isDefEq ta tb
     unless ok do throwError "constructor types differ:\n  {ca}: {ta}\n  {cb}: {tb}"
 
