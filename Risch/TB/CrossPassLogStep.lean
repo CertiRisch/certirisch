@@ -122,4 +122,195 @@ theorem pushF_mapRebase_skip {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : L
     have := congrArg (fun x : BSt K₀ K => x.anns.length) h'
     simp at this
 
+theorem pieceMap_eq (φ : K →+* K) (pc : Piece K) :
+    BC.pieceMap φ pc = ⟨pc.1, PolyLv.mapF φ pc.1 pc.2⟩ := by
+  rcases pc with ⟨_ | j, a⟩ <;> rfl
+
+theorem rec_decompLv (f : K → K) (hf : ∃ φ : K →+* K, ⇑φ = f) (n : ℕ) (v : LvlK K n) :
+    decompLv n (LvlK.mapF f n v) =
+      ((decompLv n v).1.map (fun pe => ((⟨pe.1.1, PolyLv.mapF f pe.1.1 pe.1.2⟩ : Piece K), pe.2)),
+        f (decompLv n v).2) := by
+  obtain ⟨φ, rfl⟩ := hf
+  rw [BC.decompLv_mapF φ n v]
+  simp only [pieceMap_eq]
+
+/-- The fold of `bstep`'s split is `pushF`'s. -/
+theorem logRw_anns {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b1 : BSt K₀ K}
+    {p : ℕ} {c : ExprK K} (h : bstep.logRw cf sub sub0 b p c = .go b1) :
+    ∃ x, b1.anns = b.anns ++ [x] := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals exact ⟨_, (apply_fields' h).2.1⟩
+where
+  apply_fields' {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+      {p : ℕ} {a : AnnC K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+      {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {base : List (Piece K × Bool)}
+      (h : b.apply cf sub sub0 p a L a0 gen ev epos base = .go b') :
+      visitC cf.σ L sub b.s p a = .ok b'.s ∧ b'.anns = b.anns ++ [(p, a)] ∧ b'.L = L := by
+    unfold BSt.apply at h
+    cases hv : visitC cf.σ L sub b.s p a with
+    | error m => rw [hv] at h; cases h
+    | ok s' => rw [hv] at h; cases h; exact ⟨rfl, rfl, rfl⟩
+
+theorem anyW_append (b b1 : BSt K₀ K) (x : ℕ × AnnC K) (h : b1.anns = b.anns ++ [x])
+    (hw : anyW b1 = false) : anyW b = false := by
+  simp only [anyW, h, List.any_append, Bool.or_eq_false_iff] at hw ⊢
+  exact hw.1
+
+theorem rec_splitIn (f : K → K) (hf : ∃ φ : K →+* K, ⇑φ = f) (ps : List (Piece K × ℤ))
+    (Bs : List (Piece K × Bool)) :
+    splitIn (Bs.map fun pc => ((⟨pc.1.1, PolyLv.mapF f pc.1.1 pc.1.2⟩ : Piece K), pc.2))
+        (ps.map fun pe => ((⟨pe.1.1, PolyLv.mapF f pe.1.1 pe.1.2⟩ : Piece K), pe.2)) =
+      ((splitIn Bs ps).1.map (fun pc => ((⟨pc.1.1, PolyLv.mapF f pc.1.1 pc.1.2⟩ : Piece K), pc.2)),
+        (splitIn Bs ps).2.map (LW.mapK f)) := by
+  obtain ⟨φ, rfl⟩ := hf
+  exact splitIn_map φ ps Bs
+
+attribute [local irreducible] BSt.apply in
+/-- **The cross-pass step at a log position** (no witness generator in the result). -/
+theorem bstep_log_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (ExprK K)}
+    {sub0 : List (ExprK K₀)} {fd : List (ℕ × ℕ)} {b b1 : BSt K₀ K} {p : ℕ} {c : ExprK K}
+    (hR : RebaseCtx cf sub) (hfdk : ∀ jd ∈ fd, jd.1 < cf.σ.length ∧ 0 < jd.2)
+    (hsp : rn'.splitAt = rn.splitAt) (hsh : rn.shift = []) (hsh' : rn'.shift = [])
+    (hreg : IsRegularTowerK b.s.T)
+    (hok : RebaseOK (rebaseMap cf fd) cf.σ fd b.L) (hlogN : lookD fd b.L.length 1 = 1)
+    (hokN : ∀ y, RebaseOK (rebaseMap cf fd) cf.σ fd (b.L ++ [LedgerE.logK b.L.length 1 y false]))
+    (hmir : ∀ m ∈ b.m0, ∀ i, isLogAt m.2.2 i = true → isLogAt b.L i = true)
+    (hmirlen : ∀ m ∈ b.m0, m.2.2.length = b.L.length)
+    (hsplit : ∀ κ, cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) (rebaseMap cf fd κ) =
+      (cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) κ).map
+        (fun r => (rebaseMap cf fd r.1, scaleEx fd (exOf cf.σ b.L) r.2)))
+    (hrel : ∀ κ0, relC cf ((lgOf b.L).map fun p => (p.1, rebaseMap cf fd p.2)) (rebaseMap cf fd κ0) =
+      relC cf (lgOf b.L) κ0)
+    (hn : sub[p]? = some (.log c)) (hW1 : anyW b1 = false)
+    (h : bstep cf rn sub sub0 b p = .go b1) :
+    bstep cf rn' sub sub0 (b.mapRebase cf fd) p = .go (b1.mapRebase cf fd) := by
+  obtain ⟨hl, hσJ, hsub⟩ := hR
+  have hψ := rebaseRH_coe cf hl fd
+  have hf : ∃ φ : K →+* K, ⇑φ = rebaseMap cf fd := ⟨_, hψ⟩
+  have hfd' : ∀ jd ∈ fd, jd.1 < cf.σ.length := fun jd h' => (hfdk jd h').1
+  -- the rewrite on any state with this state's walk data
+  have hlr : ∀ (bb bb1 : BSt K₀ K), bb.s = b.s → bb.L = b.L → bb.m0 = b.m0 → bb.anns = b.anns →
+      bstep.logRw cf sub sub0 bb p c = .go bb1 → anyW bb1 = false →
+      bstep.logRw cf sub sub0 (bb.mapRebase cf fd) p c = .go (bb1.mapRebase cf fd) := by
+    intro bb bb1 hs hL hm ha hr hw
+    obtain ⟨x, hx⟩ := logRw_anns hr
+    have hnoW : anyW bb = false := anyW_append bb bb1 x hx hw
+    refine logRw_mapRebase ⟨hl, hσJ, hsub⟩ hfdk (hs ▸ hreg) hnoW (hL ▸ hok) (hL ▸ hlogN) (hL ▸ hokN)
+      (hm ▸ hL ▸ hmir) (hm ▸ hL ▸ hmirlen) (hL ▸ hsplit) (hL ▸ hrel) hr
+  have hok0 : ∀ x ∈ (Option.map (fun x => ((AnnC.genL 0 : AnnC K₀), x)) (Option.map (fun x => x.2.2) b.m0)),
+      RebaseOK (RingHom.id K₀) (List.replicate cf.J 0) fd x.2 := by
+    intro x hx
+    obtain ⟨y, hy, rfl⟩ := Option.mem_map.mp hx
+    obtain ⟨m, hm, rfl⟩ := Option.mem_map.mp hy
+    exact rebaseOK_mirror cf.J fd _ (lookD_pos fd (fun jd h' => (hfdk jd h').2))
+      (fun i hi => lookD_log_one hok (hmir m hm i hi))
+  -- the generator case: `apply` with `genL 0`, re-based
+  have hgen : ∀ (base : List (Piece K × Bool)) (bb1 : BSt K₀ K),
+      b.apply cf sub sub0 p (.genL 0) b.L (Option.map (fun x => ((AnnC.genL 0 : AnnC K₀), x))
+        (Option.map (fun x => x.2.2) b.m0)) (some false) b.ev b.epos base = .go bb1 →
+      (b.mapRebase cf fd).apply cf sub sub0 p (.genL 0) (b.mapRebase cf fd).L
+        (Option.map (fun x => ((AnnC.genL 0 : AnnC K₀), x)) (Option.map (fun x => x.2.2) (b.mapRebase cf fd).m0))
+        (some false) (b.mapRebase cf fd).ev (b.mapRebase cf fd).epos
+        (base.map fun pc => (⟨pc.1.1, PolyLv.mapF (rebaseMap cf fd) pc.1.1 pc.1.2⟩, pc.2)) =
+        .go (bb1.mapRebase cf fd) := by
+    intro base bb1 hb
+    have := apply_mapRebase ⟨hl, hσJ, hsub⟩ hok hok0 hfd' hb
+    convert this using 2
+    all_goals first | rfl | skip
+    · simp only [AnnC.mapRebase, rec_zero _ hf]
+    · cases hm : b.m0 <;> simp [BSt.mapRebase, hm, AnnC.mapRebase]
+  obtain ⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, base⟩ := b
+  rw [show BSt.mapRebase cf fd ⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, base⟩ =
+      ⟨⟨n, TowerK.mapF (rebaseMap cf fd) T,
+        val.map (fun pv => (pv.1, LvlK.mapF (rebaseMap cf fd) n pv.2)), sh.map (rebaseMap cf fd)⟩,
+        anns.map (fun pa => (pa.1, AnnC.mapRebase (rebaseMap cf fd) fd (LW.mapK (rebaseMap cf fd)) pa.2)),
+        LedgerE.mapRebase (rebaseMap cf fd) fd L, epos, isExp, gpos, ev,
+        m0.map (fun m => (m.1, m.2.1.map (fun pa => (pa.1, AnnC.mapRebase id fd id pa.2)),
+          LedgerE.mapRebase id fd m.2.2)),
+        base.map fun pc => (⟨pc.1.1, PolyLv.mapF (rebaseMap cf fd) pc.1.1 pc.1.2⟩, pc.2)⟩ from rfl]
+    at hgen ⊢
+  unfold bstep at h ⊢
+  simp only [hn] at h ⊢
+  try dsimp only at h ⊢
+  rw [rec_get (rebaseMap cf fd) n T val sh]
+  cases hv : StC.get ⟨n, T, val, sh⟩ (posOf sub c) with
+  | none => simp only [hv] at h; cases h
+  | some v =>
+    simp only [hv] at h
+    simp only [Option.map_some]
+    by_cases hv0 : v = 0
+    · rw [if_pos hv0] at h; cases h
+    rw [if_neg hv0] at h
+    have hv0' : ¬ LvlK.mapF (rebaseMap cf fd) n v = 0 := by
+      intro hc; apply hv0
+      apply LvlK.mapF_injective (rebaseRH cf hl fd) n
+      rw [hψ, hc, ← hψ, ← LvlK.mapRH_coe, map_zero]
+    rw [if_neg hv0']
+    have hspan := rec_spanQS_wlog (rebaseMap cf fd) hf T hreg v
+    split
+    · rename_i hs'
+      have hs : spanQS T.w (T.D v / v) = none := hspan.symm.trans hs'
+      simp only [hs] at h
+      rw [hsp]
+      by_cases hcs : rn.splitAt.contains p = true
+      · simp only [hcs, Bool.not_true, Bool.false_eq_true, if_false] at h ⊢
+        rw [rec_decompLv (rebaseMap cf fd) hf n v, rec_splitIn (rebaseMap cf fd) hf]
+        generalize (decompLv n v).1 = ds at h ⊢
+        generalize hsp' : splitIn base ds = sp at h ⊢
+        obtain ⟨B', ws⟩ := sp
+        simp only at h ⊢
+        split at h
+        · -- a single new piece: the argument is the generator
+          rename_i x z u
+          simp only [List.map_cons, List.map_nil]
+          simp only [hsh, hsh', lookD, List.find?_nil, Option.map_none, Option.getD_none] at h ⊢
+          exact hgen B' b1 h
+        · rename_i hnot
+          split
+          · rename_i x' u' heq1 heq2
+            exfalso
+            rcases ds with _ | ⟨⟨y1, y2⟩, _ | ⟨_, _⟩⟩
+            · cases heq1
+            · simp only [List.map_cons, List.map_nil, List.cons.injEq, Prod.mk.injEq, and_true] at heq1
+              obtain ⟨-, rfl⟩ := heq1
+              rcases ws with _ | ⟨u, _ | ⟨_, _⟩⟩
+              · cases heq2
+              · exact hnot _ u rfl rfl
+              · cases heq2
+            · cases heq1
+          · -- the witness pushes all skip (no witness generator), then the rewrite
+            split at h
+            · rename_i bb hfold
+              have hfold' : List.foldl (pushF cf sub sub0 p rn)
+                  (.go ⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, B'⟩) ws = .go bb := hfold
+              obtain ⟨x, hx⟩ := logRw_anns h
+              have hWbb := anyW_append bb b1 x hx hW1
+              obtain ⟨rfl, hskip⟩ := fold_pushF_noW ws _ bb hfold' hWbb
+              have key : List.foldl (pushF cf sub sub0 p rn')
+                  (.go (BSt.mapRebase cf fd ⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, B'⟩))
+                  (ws.map (LW.mapK (rebaseMap cf fd))) =
+                  .go (BSt.mapRebase cf fd ⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, B'⟩) :=
+                fold_pushF_skip _ _ (fun u' hu' => by
+                  obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hu'
+                  exact pushF_mapRebase_skip (b0 := ⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, B'⟩)
+                    hl hreg u (hskip u hu))
+              split
+              · rename_i bb' hfold2
+                have h2 := key.symm.trans hfold2
+                injection h2 with hbb
+                subst hbb
+                exact hlr _ b1 rfl rfl rfl rfl h hW1
+              · exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ key).elim
+            · exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+      · simp only [hcs, Bool.not_false, if_true, hsh, hsh', lookD, List.find?_nil, Option.map_none,
+          Option.getD_none] at h ⊢
+        exact hgen base b1 h
+    · rename_i r hs'
+      have hs : spanQS T.w (T.D v / v) = some r := hspan.symm.trans hs'
+      simp only [hs] at h
+      exact hlr _ b1 rfl rfl rfl rfl h hW1
+
 end Risch.TB
