@@ -2,6 +2,7 @@ import Risch.G5.K.InfBound
 import Risch.GC.K.OrderGlue
 import Risch.AlgC.M4.Normality
 import Risch.AlgC.M4.TopDefs
+import Risch.G5.K.SheetHom
 
 /-!
 # ADR 0062: Lemma 2 (the degree at infinity)
@@ -165,5 +166,147 @@ theorem val_pi_eq (hf : Function.Injective f) (hπ0 : π ≠ 0) (hlt : v (f π) 
   · rw [hk, h]
 
 end ValDVR
+
+/-! ### Part 3b: `v_w(t) = exp(−1)` at every infinite place -/
+
+section AtInf
+
+open Risch.G5.K
+
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+
+/-- `w`, the `y`-coordinate of `C.atInf`, in `OC C.atInf`. -/
+noncomputable def yOI : Risch.GC.K.OC C.atInf :=
+  ⟨yF C.atInf, ⟨C.atInf.toPoly, Risch.GC.K.toPoly_monic _, by
+    rw [← aeval_def]; exact aeval_yF_toPolyK C.atInf⟩⟩
+
+theorem yOI_eval : eval₂ (algebraMap K[X] (Risch.GC.K.OC C.atInf)) (yOI C) C.atInf.toPoly = 0 := by
+  apply IsFractionRing.injective (Risch.GC.K.OC C.atInf) (FF C.atInf)
+  rw [map_zero, hom_eval₂, ← IsScalarTower.algebraMap_eq]
+  change eval₂ _ (yF C.atInf) _ = 0
+  rw [← aeval_def]; exact aeval_yF_toPolyK C.atInf
+
+/-- `B' = K[t][w]/(G) → OC C.atInf`. -/
+noncomputable def psiI : AdjoinRoot C.atInf.toPoly →+* Risch.GC.K.OC C.atInf :=
+  AdjoinRoot.lift (algebraMap K[X] (Risch.GC.K.OC C.atInf)) (yOI C) (yOI_eval C)
+
+theorem psiI_spec (b : AdjoinRoot C.atInf.toPoly) :
+    algebraMap (Risch.GC.K.OC C.atInf) (FF C.atInf) (psiI C b) = toFFK C.atInf b := by
+  obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective b
+  rw [psiI, AdjoinRoot.lift_mk, hom_eval₂, ← IsScalarTower.algebraMap_eq, toFFK, AdjoinRoot.lift_mk]
+  rfl
+
+theorem psiI_of (a : K[X]) : psiI C (AdjoinRoot.of C.atInf.toPoly a) = algebraMap K[X] (Risch.GC.K.OC C.atInf) a := by
+  rw [psiI, AdjoinRoot.lift_of]
+
+theorem psiI_integral : (psiI C).IsIntegral := by
+  intro x
+  refine RingHom.IsIntegralElem.of_comp (f := AdjoinRoot.of C.atInf.toPoly) ?_
+  have h : (psiI C).comp (AdjoinRoot.of C.atInf.toPoly) = algebraMap K[X] (Risch.GC.K.OC C.atInf) :=
+    RingHom.ext (psiI_of C)
+  rw [h]
+  exact integralClosure.isIntegral x
+
+theorem val_const_inf (w : IsDedekindDomain.HeightOneSpectrum (Risch.GC.K.OC C.atInf)) (k : K) (hk : k ≠ 0) :
+    w.valuation (FF C.atInf) (algebraMap K (FF C.atInf) k) = 1 := by
+  have h : ∀ r : K, w.valuation (FF C.atInf) (algebraMap K (FF C.atInf) r) ≤ 1 := fun r => by
+    rw [IsScalarTower.algebraMap_apply K (Risch.GC.K.OC C.atInf) (FF C.atInf)]
+    exact w.valuation_le_one _
+  refine le_antisymm (h k) ?_
+  have h1 : w.valuation (FF C.atInf) (algebraMap K (FF C.atInf) k) *
+      w.valuation (FF C.atInf) (algebraMap K (FF C.atInf) k⁻¹) = 1 := by
+    rw [← map_mul, ← map_mul, mul_inv_cancel₀ hk, map_one, map_one]
+  calc (1 : WithZero (Multiplicative ℤ)) = _ := h1.symm
+    _ ≤ w.valuation (FF C.atInf) (algebraMap K (FF C.atInf) k) * 1 := mul_le_mul_right (h _) _
+    _ = _ := mul_one _
+
+omit [CharZero K] [Fact (Irreducible C.toPolyK)] in
+theorem xF_atInf_eq : xF C.atInf = algebraMap K[X] (FF C.atInf) X := by
+  rw [xF, IsScalarTower.algebraMap_apply K[X] (RatFunc K), RatFunc.algebraMap_X]
+
+/-- **`t` is a uniformizer at every infinite place** (class P's shape, H2). -/
+theorem val_t_inf (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable) (w : Risch.GC.K.InfPlace C) :
+    w.1.valuation (FF C.atInf) (xF C.atInf) = WithZero.exp (-1) := by
+  have hE := infExp_eq_one C hC hsq
+  set G := C.atInf.toPoly
+  have hGm : G.Monic := Risch.GC.K.toPoly_monic _
+  have hGd : 0 < G.natDegree := by
+    rw [Risch.G5.K.natDegree_toPolyK]; exact lt_of_lt_of_le (by norm_num) hC.1
+  have := w.1.isMaximal
+  set 𝔪 := w.1.asIdeal.comap (psiI C)
+  have h𝔪 : 𝔪.IsMaximal := Ideal.isMaximal_comap_of_isIntegral_of_isMaximal _ (psiI_integral C) _
+  have : IsDomain (AdjoinRoot G) := isDomain_B C.atInf
+  obtain ⟨D⟩ := exists_maxData G hGm 𝔪
+  have hmem : ∀ g : K[X][X], g ∈ 𝔪.comap (AdjoinRoot.mk G) ↔ psiI C (AdjoinRoot.mk G g) ∈ w.1.asIdeal :=
+    fun g => by rw [Ideal.mem_comap, Ideal.mem_comap]
+  have hX : Polynomial.C (X : K[X]) ∈ 𝔪.comap (AdjoinRoot.mk G) := by
+    rw [hmem, AdjoinRoot.mk_C, psiI_of]; exact w.2
+  have hG𝔐 : G ∈ 𝔪.comap (AdjoinRoot.mk G) := by
+    rw [Ideal.mem_comap, AdjoinRoot.mk_self]; exact 𝔪.zero_mem
+  have h𝔐max : (𝔪.comap (AdjoinRoot.mk G)).IsMaximal :=
+    Ideal.comap_isMaximal_of_surjective _ AdjoinRoot.mk_surjective
+  -- `G_w ∉ 𝔐`, by H2
+  have hy : derivative G ∉ 𝔪.comap (AdjoinRoot.mk G) := by
+    intro hG'
+    obtain ⟨a, b, hab⟩ := hsq
+    set E := a.map Polynomial.C * G + b.map Polynomial.C * derivative G - 1
+    have hE0 : E.map (evalRingHom 0) = 0 := by
+      have hc : (evalRingHom (0 : K)).comp (Polynomial.C : K →+* K[X]) = RingHom.id K :=
+        RingHom.ext fun r => by simp
+      simp only [E, Polynomial.map_sub, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_one,
+        Polynomial.map_map, hc, Polynomial.map_id]
+      rw [← derivative_map, atInf_eval_zero C hC hE, hab, sub_self]
+    have hEdvd : Polynomial.C (X : K[X]) ∣ E := by
+      rw [Polynomial.C_dvd_iff_dvd_coeff]
+      intro i
+      rw [X_dvd_iff, coeff_zero_eq_eval_zero]
+      have := congrArg (fun p => p.coeff i) hE0
+      simpa only [coeff_map, coe_evalRingHom, coeff_zero] using this
+    have hE𝔐 : E ∈ 𝔪.comap (AdjoinRoot.mk G) := by
+      obtain ⟨r, hr⟩ := hEdvd; rw [hr]; exact Ideal.mul_mem_right _ _ hX
+    have h1 : (1 : K[X][X]) ∈ 𝔪.comap (AdjoinRoot.mk G) := by
+      have : (1 : K[X][X]) = a.map Polynomial.C * G + b.map Polynomial.C * derivative G - E := by
+        simp only [E]; ring
+      rw [this]
+      exact Ideal.sub_mem _ (Ideal.add_mem _ (Ideal.mul_mem_left _ _ hG𝔐) (Ideal.mul_mem_left _ _ hG')) hE𝔐
+    exact h𝔐max.ne_top ((Ideal.eq_top_iff_one _).2 h1)
+  obtain ⟨π, hπ𝔐, hπF, hπm, hmax⟩ := local_maximal G hGm hGd 𝔪 D (Or.inr hy)
+  have hπ := hπm hy
+  -- `v(m) = exp(−1)`
+  set v := w.1.valuation (FF C.atInf)
+  have hv : ∀ b ∉ 𝔪, v (toFFK C.atInf b) = 1 := by
+    intro b hb
+    rw [← psiI_spec]
+    refine le_antisymm (w.1.valuation_le_one _) (not_lt.1 fun h => hb ?_)
+    exact (w.1.valuation_lt_one_iff_mem _).1 h
+  have hfrac : ∀ z : FF C.atInf, ∃ b₁ b₂ : AdjoinRoot G, b₂ ≠ 0 ∧ z * toFFK C.atInf b₂ = toFFK C.atInf b₁ := by
+    intro z
+    let _ : Algebra (AdjoinRoot G) (FF C.atInf) := (toFFK C.atInf).toAlgebra
+    have := isFractionRing_B C.atInf
+    obtain ⟨x, y, hy0, hxy⟩ := IsFractionRing.div_surjective (A := AdjoinRoot G) z
+    refine ⟨x, y, nonZeroDivisors.ne_zero hy0, ?_⟩
+    have hy' : toFFK C.atInf y ≠ 0 := fun h => nonZeroDivisors.ne_zero hy0 (toFFK_injective C.atInf (by rw [h, map_zero]))
+    rw [← hxy]; change toFFK C.atInf x / toFFK C.atInf y * toFFK C.atInf y = _
+    rw [div_mul_cancel₀ _ hy']
+  have hm := val_pi_eq 𝔪 (AdjoinRoot.mk G π) hmax (toFFK C.atInf) v hv (toFFK_injective C.atInf)
+    (fun h => hπF (AdjoinRoot.mk_eq_zero.1 h))
+    (by rw [← psiI_spec]; exact (w.1.valuation_lt_one_iff_mem _).2 hπ𝔐)
+    hfrac (w.1.valuation_exists_uniformizer (FF C.atInf))
+  rw [hπ, toFFK, AdjoinRoot.lift_mk, eval₂_C] at hm
+  -- `m = X·unit`
+  obtain ⟨c, hc⟩ := (D.hmem X).1 hX
+  have hcu : IsUnit c := (irreducible_X.isUnit_or_isUnit hc).resolve_left D.hmirr.not_isUnit
+  obtain ⟨k, hk, rfl⟩ := Polynomial.isUnit_iff.1 hcu
+  have hCk : algebraMap K[X] (FF C.atInf) (Polynomial.C k) = algebraMap K (FF C.atInf) k := by
+    rw [IsScalarTower.algebraMap_apply K K[X] (FF C.atInf), Polynomial.algebraMap_eq]
+  rw [xF_atInf_eq, hc, map_mul, map_mul, hm, hCk, val_const_inf C w.1 k hk.ne_zero, mul_one]
+
+/-- **`x` has a simple pole at every infinite place.** -/
+theorem val_xF_inf (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable) (w : Risch.GC.K.InfPlace C) :
+    Risch.GC.K.Place.val C (.inr w) (xF C) = WithZero.exp 1 := by
+  change w.1.valuation (FF C.atInf) (Risch.GC.K.phiInf C (xF C)) = _
+  rw [Risch.GC.K.phiInf_xF, map_inv₀, val_t_inf C hC hsq w, ← WithZero.exp_neg, neg_neg]
+
+end AtInf
 
 end Risch.AlgC.M4
