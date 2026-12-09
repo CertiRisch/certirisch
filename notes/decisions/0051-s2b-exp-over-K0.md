@@ -8643,3 +8643,66 @@ primitive (the log branch's `logConstAnn` and its witness pushes), the proof was
 
 The upper end is close to the 6,500 trigger. I continue with `L17` (its invariants feed the pass-level
 invariant), then the invariant itself.
+
+### The restart alternative: stop at TB-S8 (2026-12-09; branch `tb-restart-rebase`)
+
+**Why I stopped.** This is a stop condition the lead set while offline: a decision is needed that
+changes signed text. No proof failed. The plan as decided cannot prove TB-S8 as signed.
+
+**The problem.** TB-S8 (`buildFQ_complete`, pinned in `Test/Adr55Statements.lean` and used by
+`towerBuilderFQ.complete`) says that the builder builds every `sfIn` input that is defined at a real
+point and `ChainTrans`, for every `rep`.
+- **On `main`**, a re-basing could never repeat: fallback (b) read `charged` inside `bstep`
+  (`bstep_rescaleE_fresh`), so `loopStep`'s `"repeat"` refusal never fired at a re-basing, and TB-S8
+  followed (`S8.lean`, `loopStep_no_repeat`).
+- **With the signed generator rule (point 1)**, `bstep` does not read `charged`. A re-basing at an
+  already-charged position is refused `"repeat"` by `loopStep`. Signed point 7 replaced the
+  guarantee with the claim that kind-`1` positions strictly increase within an epoch. TB-S8 now
+  depends on that claim for every input in its class.
+- **The decisions at the restart checkpoint** state the claim only for runs with no fallback-(a)
+  entry (decision 1) and no witness generator (decision 2).
+- **TB-S8's class has both.**
+  - Witness generators: `buildFQ_noW` needs `expArgHasLog e₀ = false` beyond `sfIn`, and `S8.lean`
+    treats in-class passes "with or without a witness generator".
+  - Fallback (a): F1's `fallbackA_false` needs S2b's ledger hypothesis (`LedI`, constants from `K₀`),
+    which TB-S8's class does not give.
+
+  So the claim as decided does not cover TB-S8's class, and TB-S8 cannot be proved as signed. (Decision
+  1's "the epoch bound covers termination otherwise" is right for TB-S12, which is proved, see the
+  previous report. TB-S8 is about the `"repeat"` refusal, not termination.)
+
+**Options:**
+- **(a) A guard in `bstep` (recommended).** In the genE branch, re-base only at an uncharged
+  position:
+  ```
+  match genERebase cf.σ L b.epos (q - s.shK cv) with
+  | some upd => if rn.charged.contains (1, p) then <try1/try2 as now> else .rescaleE upd p b
+  | none => <try1/try2>
+  ```
+  This changes signed point 1's text (one condition). `bstep_rescaleE_fresh` comes back, and TB-S8
+  keeps its text and `main`'s proof. TB-S12 is already proved per epoch without the claim. The
+  strictly increasing claim stops being needed for any headline. It stays testable: the guard
+  firing is observable, and the prototype saw no repeat on 50 inputs. C′ is unaffected (it re-bases
+  at fresh positions only).
+  - Cost: the remaining work drops by the invariant (300–600) and the work at the restart position
+    (100–200).
+  - What happens to the cross-pass files (`CrossPass*.lean`, about 2,500 new lines, proved): they
+    would then support no headline. Either keep them as a proved property of the builder (the
+    claim, under decisions 1–2, once the invariant is done) or drop them from the branch.
+- **(b) Keep the signed design; narrow TB-S8** with hypotheses: no witness generator
+  (`expArgHasLog e₀ = false`) and constants from `K₀` (F1's condition). This changes a pinned
+  statement and `towerBuilderFQ.complete` (TB-D8/TB-S9), and it narrows the class TB-S8 promises.
+- **(c) Extend the claim.**
+  - To witness-generator runs: a canonical-representative hypothesis (decision 2's note). TB-S8
+    quantifies over every `rep`, so this also changes TB-S8's text.
+  - To fallback-(a) runs: checkpoint finding 1's option (ii) (a builder change) or (iii) (no known
+    proof).
+
+**State of the branch at the stop** (`47743d41`; no `sorry`):
+- `lake build` built 5,386 of 5,755 targets and failed at one file, `Risch/TB/S8.lean:108`
+  (`Unknown identifier bpass_rescaleE_fresh`), which is TB-S8's re-basing case above. The files that
+  import `S8` were not built.
+- `L17` and `Fuel` build. The Builder pins and TB-S12a's pinned text are not yet updated (the
+  previous report, finding 1).
+- `git diff --stat origin/main -- Risch Risch.lean`: about 3,830 lines added, about 2,990 new beyond
+  the 820 carried.
