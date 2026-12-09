@@ -165,6 +165,24 @@ theorem genE_apply_mapRebase {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : L
   rw [apply_mapRebase hR hok hok0 hfd hb']
   simp only [BSt.mapRebase, List.map_append, List.map_cons, List.map_nil, rec_polyX _ hf]
 
+theorem rec_constOfK_combZ (f : K → K) (hf : ∃ φ : K →+* K, ⇑φ = f) {n : ℕ} (T : TowerK K n)
+    (v : LvlK K n) (k : Fin n → ℤ) :
+    constOfK (LvlK.mapF f n v - combZ k (TowerK.mapF f T).theta) =
+      (constOfK (v - combZ k T.theta)).map f := by
+  obtain ⟨φ, rfl⟩ := hf
+  have hth : (TowerK.mapF φ T).theta = fun j => LvlK.mapF φ n (T.theta j) :=
+    funext fun j => theta_mapK φ T j
+  rw [hth, ← combZ_mapK, ← LvlK.mapRH_coe, ← map_sub, LvlK.mapRH_coe, constOfK_mapF]
+
+theorem rec_add (f : K → K) (hf : ∃ φ : K →+* K, ⇑φ = f) (x y : K) : f x + f y = f (x + y) := by
+  obtain ⟨φ, rfl⟩ := hf
+  rw [map_add]
+
+theorem rec_div_nat (f : K → K) (hf : ∃ φ : K →+* K, ⇑φ = f) (x : K) (d : ℕ) :
+    f (x / (d : K)) = f x / (d : K) := by
+  obtain ⟨φ, rfl⟩ := hf
+  rw [map_div₀, map_natCast]
+
 theorem StC.mapK_T (f : K → K) (s : StC K) : (s.mapK f).T = TowerK.mapF f s.T := rfl
 theorem StC.mapK_n (f : K → K) (s : StC K) : (s.mapK f).n = s.n := rfl
 
@@ -279,6 +297,33 @@ theorem bstep_exp_mapRebase_probe {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : Li
     · rename_i r' hs'
       have hs : spanQS T.w (T.D v) = some r' := hspan.symm.trans hs'
       simp only [hs] at h
-      sorry
+      simp only [hsp] at ⊢
+      split at h
+      · cases h
+      rename_i c1
+      split at h
+      · split at h <;> cases h
+      rename_i c2
+      split at h
+      · cases h
+      rename_i c3
+      rw [if_neg c1, if_neg c2, if_neg c3]
+      simp only [rec_constOfK_combZ (rebaseMap cf fd) hf T v]
+      cases hcq : constOfK (v - combZ (vecOf (List.map (fun j => (r' j).num) (List.finRange n)) n) T.theta) with
+      | none => simp only [hcq] at h; cases h
+      | some q =>
+        simp only [hcq] at h
+        simp only [Option.map_some]
+        have hsh0 := fold_sh_zero sh hsh
+        have hsh0' := fold_sh_zero (sh.map (rebaseMap cf fd)) (by
+          intro y hy; obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy; rw [hsh x hx]; exact rec_zero _ hf)
+        simp only [StC.shK, hsh0, hsh0', add_zero] at h ⊢
+        rcases ledger_coords_mapRebase (L := L) hl hok hind q with ⟨h1, h2⟩ | ⟨r0, r0', h1, h2, hrr⟩
+        · simp only [h1] at h
+          simp only [h2]
+          sorry
+        · simp only [h1] at h
+          simp only [h2]
+          sorry
 
 end Risch.TB
