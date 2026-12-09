@@ -449,6 +449,7 @@ import Risch.AlgC.M4.P2.Base
 import Risch.AlgC.M4.P2.Check
 import Risch.AlgC.M4.P2.Sound
 import Risch.AlgC.M4.P3.H3
+import Risch.AlgC.M4.P3.H3Q
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -590,6 +591,7 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P3.eval₂_eq_aeval, "σ"),
   (`Risch.AlgC.M4.P3.matId_series, "σ"),
   (`Risch.AlgC.M4.P3.order_eX_root, "σ"),
+  (`Risch.AlgC.M4.P3.smoothCp_of_cert, "σ"),
   (`Risch.AlgC.M4.P3.εK_C, "σ"),
   (`Risch.AlgC.M4.P3.εK_Fy_ne, "σ"),
   (`Risch.AlgC.M4.W_dist, "σ"),

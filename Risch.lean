@@ -1498,6 +1498,7 @@ import Risch.AlgC.M4.P2.Base
 import Risch.AlgC.M4.P2.Check
 import Risch.AlgC.M4.P2.Sound
 import Risch.AlgC.M4.P3.H3
+import Risch.AlgC.M4.P3.H3Q
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
 import Risch.S2b.Run
