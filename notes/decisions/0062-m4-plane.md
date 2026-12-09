@@ -1977,6 +1977,32 @@ the ADR; no sign-off needed, they're checked by composing into T1), prove them, 
   - Steps 5–6's assembly (`Step56i.lean`, `step56_main`): milestone 2's `unit_split`, `disc5`, `disc5_hyp`, `res5`;
     the residue read in `ℚ_p`; the rank from H9 through B4 and `rank_of_leftInvPσ`.
 - **Still `sorry`** (all off T1's path): B5 and C2 (completeness), and `classPB_iff` (P1).
+- **Checks after T1 (2026-12-09, the lead's overnight list):**
+  - **Statement check** (§2.17 pinned to the repo modules, `~/scratch/adr62/lean/gen_top.py`): the generated
+    `TopStatements.lean` compiles against the branch (exit 0). Its negative-control harness
+    (`test_top_statements.py`) reports `25 of 25 cases ok`: the honest and whitespace-only texts pass, all 23
+    perturbations fail by elaboration or a pin. **Harness fix:** the perturbations now apply to §2.17's text only.
+    §2.19's restated `pkPrime_of_steps` binders made one target occur twice, so the harness's uniqueness assertion
+    stopped it before any case ran.
+  - **T8** (the binder scan on `Risch.AlgC.M4`, draft `~/scratch/adr62/lean/BindersM4.lean`; not yet in the repo
+    scan's scope): **fails as expected**. It finds 129 theorems (151 names with their auxiliary lemmas) with a map
+    binder that have no class row. They are the internal proof modules (σ through `bivσ`, `embC`, `OverPlC`;
+    generic ring homomorphisms in `FactorLift`, `sheetL`, Lemma 4). The list is in
+    `~/scratch/adr62/checks/t8_unlisted_2026-12-09.txt`. The draft's own controls (`test_t8_m4.py`) need the
+    honest file to pass, so they fail until the rows are added. As in milestones 2–3, each row needs a proposed
+    class for the lead's sign-off with the gate.
+  - **`run_tests.py`** on the four M4 test files (`Adr62TopTests`, `Adr62L6Tests`, `Adr62NormTests`, `Adr39M4`):
+    `tests fail=0`; slowest `Adr39M4.lean` 100.9 s, 4,809 MB; peak RSS 5,047 MB (3 jobs).
+- **Non-vacuity instance** (`Test/Adr62NonVacuity.lean`, `nonvacuous`): the curve `y³ = x³ − 19x²/3 − 19x/3 + 1`
+  over `ℚ`, `p = 5`, `A = (0, 1)`, `B = (5, −4)`, `E = B`, `d = 1`. Every hypothesis of `pkPrime` is discharged,
+  and its conclusion reads: no positive multiple of `B − A` is principal.
+  - Irreducibility: `x + 1` divides `f` exactly once, so `f` is not a cube in `ℚ(x)`.
+  - H4: `f mod 5 = (x + 1)(x² + x + 1)` is squarefree, by an explicit Bézout identity.
+  - H6, H10: the fibre `y³ − 1` at `x_A = 0` is separable, and `F_y(A) = 3` is a unit mod 5.
+  - The places at `A` and `B` come from `exists_placeAt`. Check (i) uses `charpolyAt(v_B, x) = X − 5` and
+    `charpolyAt(v_B, y) = X + 4` (`RationalPt.lean`).
+  - H9 is `leftInvPK` on `taylorP = [[1/3]]`, by `decide +kernel`.
+  - Axioms `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
 - Lemma 1 also unblocks the owed `IsPlaceAt` uniqueness (it needs normality at a smooth point).
 
 The statements (`Risch/AlgC/M4/PKSteps.lean`):
