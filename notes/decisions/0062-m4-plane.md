@@ -2550,6 +2550,80 @@ P2's estimate stays 3,400–6,600.
 
 There is a checkpoint report at 2,000 new lines and a stop at 7,000.
 
+#### 2.22c P2's top-level texts, pinned (2026-12-09)
+
+P2-D1, P2-D2 (with its base-point test `basePK`) and `checkPK_sound`, as in `Risch/AlgC/M4/P2/Check.lean` and
+`Sound.lean` (docstrings and comments omitted). `~/scratch/adr62/lean/gen_p2.py` re-emits this block and pins it to the
+repo: `#same_inductive` for the structure, `pin_def` for the definitions, `#same_type`/`#same_binders` for the theorem.
+`test_p2_statements.py` is its negative control.
+
+```lean
+namespace Risch.AlgC.M4.P2
+
+open Risch.GC.K Risch.G5.K CompPoly
+open Risch.GC (Curve Mults pXK pCK PCert)
+open Risch.AlgC (IrrCertSystem)
+
+structure PKCertK (K : Type) [Zero K] (W : Type) where
+  p : ℕ
+  m : ℕ
+  ext : List (FibreWK K W)
+  rep : SRepK K W
+  A : ℕ × ℕ
+  E : Mults
+  pc : PCert K
+  sq : Poly K × Poly K
+  aff : List (Poly K) × List (Poly K) × List (Poly K)
+  inf : Poly K × Poly K × Poly K
+  sep : Poly K × Poly K
+  L : List (List K)
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W] in
+def basePK (s : WSuppK K W) (A : ℕ × ℕ) : Bool :=
+  A.1 < s.fins.length && A.2 < (s.fins.getD A.1 default).places.length &&
+  (wAt s A.1 A.2).μ.natDegree == 1 && (wAt s A.1 A.2).e == 1
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W] in
+def checkPK (S : IrrCertSystem K W) (D : DegOnePrimeSystem K) (inp : TorInput5K K W) (c : PKCertK K W) : Bool :=
+  match D.atPrime c.p 1 with
+  | none => false
+  | some R =>
+    let C := inp.C
+    let s' := extSK (repS inp.s c.rep) c.ext
+    let w := wAt s' c.A.1 c.A.2
+    let xA := (ratPtK w).1
+    let yA := (ratPtK w).2
+    let d := degEK s' c.E
+    checkRepOldK S C inp.B inp.Bi inp.s c.rep && 1 ≤ c.m &&
+    -- H1 (shape, integrality), H2, H3
+    shapeK C && curveIntK R C && bezK (topK C) c.sq && R.p != 2 &&
+    -- H4
+    affK C c.aff && listIntK R c.aff.1 && listIntK R c.aff.2.1 && listIntK R c.aff.2.2 &&
+    infK C c.inf && polyIntK R c.inf.1 && polyIntK R c.inf.2.1 && polyIntK R c.inf.2.2 &&
+    -- the base point; H5, H10, `A ∈ C`, H6
+    basePK s' c.A && pIntK R xA && pIntK R yA && evalK (csC C) xA yA == 0 &&
+    pUnitK R (evalK (csD (csC C)) xA yA) && bezK (fibK C xA) c.sep &&
+    -- `E` and `d`; H7
+    checkMults s' c.E && c.E.fin.all (·.all (0 ≤ ·)) && c.E.inf.all (· == 0) && 1 ≤ d &&
+    -- check (i), H8
+    checkIK R (normXK s' c.E) xA d.toNat && checkIK R (normYK s' c.E) yA d.toNat &&
+    (normXK s' c.E != (pXK - pCK xA) ^ d.toNat || normYK s' c.E != (pXK - pCK yA) ^ d.toNat) &&
+    -- the principal relation `m·D ~ E − d·A`
+    checkPrinK S C inp.B inp.mc inp.Bi inp.mci s' (Risch.G5.scaleM c.m (extDK inp.D c.ext))
+      (Risch.G5.xMults c.E c.A d) c.pc &&
+    -- H9
+    leftInvPK R c.L (taylorPK C xA yA d.toNat) d.toNat
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+
+theorem checkPK_sound (S : IrrCertSystem K W) (D : DegOnePrimeSystem K) (inp : TorInput5K K W)
+    [Fact (Irreducible inp.C.toPolyK)] (c : PKCertK K W) (h : checkPK S D inp c = true) :
+    PessTorsionK inp.C inp.s inp.D := by
+  sorry
+
+end Risch.AlgC.M4.P2
+```
+
 #### 2.22b P2's build (2026-12-09): soundness proved, 1,582 lines
 
 **`checkPK_sound` is proved** (`Risch/AlgC/M4/P2/Sound.lean`), with no `sorry`. Its axioms are `propext`,
@@ -2587,11 +2661,34 @@ the hand expansion `1/(3Y²) = 1/3 + 2s³/9 + …`.
 
 The scan reports 1663 theorems with a map binder, 1205 listed, all classified.
 
+**Statement pins (§2.22c).** `python3 ~/scratch/adr62/lean/gen_p2.py > P2Statements.lean` pins §2.22c's block to
+the repository and passes. Its negative control, `test_p2_statements.py`, passes 21 of 21 cases: the honest block and
+a whitespace-only change pass, and 19 perturbations fail (structure field types and order, each of `checkPK`'s main
+tests, `basePK`, and `checkPK_sound`'s conclusion and instance).
+
+One finding: a first case that renamed a field of `PKCertK` passed. `#same_inductive` compares constructor types and
+binder kinds, not field names. That is harmless here, because `checkPK`'s pinned body reads the fields by name. The
+case was replaced by a real swap of two fields, which fails.
+
+**Mutation tables (checklist item 8).** Both come from `scripts/mutate_common.py`, run with
+`--root ~/scratch/wt-adr62 --memory-max 16384`.
+
+- **`~/scratch/adr62/p2/mutants.json`**, the computable pieces. The draft is `Norm`, `CheckI`, `Taylor`, `Bridge`,
+  `Base` and `Check`; the tests are `Test/Adr62P2Tests.lean`. Exit 0: 26 caught, 1 equivalent.
+  - The mutants cover: charPolyK ×4, shapeK ×2, topK, subTopK, fibK, bezK, affK ×2, infK, csD, sBivK, branchK, sInvK,
+    taylorPK, xsK, checkIK ×2, normRdK, normYK, basePK ×3 and wAt.
+  - N26 (`basePK`'s `A.1 <` bound dropped) is equivalent. For an out-of-range `A.1`, `getD` gives the default fibre,
+    whose places list is empty, so the next test fails anyway.
+  - Three guards were added for this run, because without them those mutants survived: a curve with `F_{n−1} ≠ 0`
+    (`infK`'s third term), a non-integral `a` (`checkIK`'s integrality test), and `basePK`.
+- **`~/scratch/adr62/p2/mutants_prop.json`**, the proofs-on mode on `checkPK`'s 29 tests. Each test is replaced by
+  `true`, and a mutant is caught if `checkPK_sound`'s proof no longer compiles. Exit 0: 28 caught, 1 listed survivor.
+  - P2 (`1 ≤ m`) is redundant. With `m = 0` the principal certificate makes `E − d·v_A` principal, which T1 with
+    `N = 1` excludes. It is kept as designed.
+  - This mode is weaker evidence than a `#guard`, as the harness's rule 8 says.
+
 **Not done yet.**
-1. **Statement pins** for P2-D1, P2-D2 and `checkPK_sound`. They belong in the scratch statement check (`gen_top.py`),
-   or in a trust-base script if the lead wants one.
-2. **The mutation table** (checklist item 8), from a `mutants.json` spec for `checkPK`.
-3. **An end-to-end passing certificate.** This needs bases, maximality certificates and place witnesses for a class P
+1. **An end-to-end passing certificate.** This needs bases, maximality certificates and place witnesses for a class P
    input, which is the producer's work (P7) and §2.22a's witness generalization. Until then the honest controls cover
    each computable piece on a real curve, but not `checkPK` as a whole.
-4. **The merge gate** for P2.
+2. **The merge gate** for P2.

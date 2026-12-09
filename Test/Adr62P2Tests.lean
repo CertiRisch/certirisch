@@ -17,6 +17,8 @@ namespace Risch.AlgC.M4.P2.Tests
 def C3 : Curve ℚ := ⟨3, [pXK ^ 3 - 1, 0, 0]⟩
 /-- `y² = x³ + 1`'s monic-in-`y` cubic is not class P shape: `y³ + x⁴` has a monomial of degree 4 > 3. -/
 def C4 : Curve ℚ := ⟨3, [pXK ^ 4, 0, 0]⟩
+/-- `F = y³ + xy + x³ − 1`: `F_2(1, Y) = Y ≠ 0`. -/
+def C5 : Curve ℚ := ⟨3, [pXK ^ 3 - 1, pXK, 0]⟩
 /-- `n = 2`: refused by the shape test. -/
 def C2 : Curve ℚ := ⟨2, [pXK ^ 2 - 1, 0]⟩
 
@@ -52,6 +54,10 @@ def C2 : Curve ℚ := ⟨2, [pXK ^ 2 - 1, 0]⟩
 -- H4 at infinity: `1·F_3 + (−Y/3)·F_3′ + 0·F_2 = 1`
 #guard infK C3 (1, -pCK (1 / 3) * pXK, 0)
 #guard !infK C3 (0, 0, 0)
+-- with `F_2 ≠ 0`, the third term counts: `1·F_3 − (Y/3)·F_3′ + 1·F_2 = 1 + Y`
+#guard subTopK C5 == pXK
+#guard infK C5 (1, -pCK (1 / 3) * pXK, 0)
+#guard !infK C5 (1, -pCK (1 / 3) * pXK, 1)
 -- H6 at `x_A = 0`: `F(0, Y) = Y³ − 1`, `−1·(Y³ − 1) + (Y/3)·3Y² = 1`
 #guard fibK C3 0 == pXK ^ 3 - 1
 #guard bezK (fibK C3 0) (-1, pCK (1 / 3) * pXK)
@@ -89,6 +95,8 @@ def C2 : Curve ℚ := ⟨2, [pXK ^ 2 - 1, 0]⟩
 #guard !checkIK (Risch.K0.G5C.Rp 5) ((pXK - 1) ^ 2 + pXK) 1 2
 #guard !checkIK (Risch.K0.G5C.Rp 5) ((pXK - 1) ^ 2 + pCK (1 / 5) * pXK) 1 2
 #guard !checkIK (Risch.K0.G5C.Rp 5) ((pXK - 1) ^ 2) 1 3
+-- a non-integral `a`: `u = (T − 1/5)²` is not integral (the integrality test is not implied)
+#guard !checkIK (Risch.K0.G5C.Rp 5) ((pXK - pCK (1 / 5)) ^ 2) (1 / 5) 2
 
 /-! ### I7: the norms of a witnessed divisor (the arithmetic only: witnesses are not checked here) -/
 
@@ -110,6 +118,12 @@ def sA : WSuppK ℚ Unit := ⟨[⟨pXK, [ratW 0 0 1], []⟩, ⟨pXK ^ 2 - pCK 2,
 -- `E = A + Q` (`Q` of degree 2): `u_x = T·(T² − 2)`, `u_y = (T − 1)·(T² − 2T − 1)`
 #guard normXK sA ⟨[[1], [1]], []⟩ == pXK * (pXK ^ 2 - pCK 2)
 #guard normYK sA ⟨[[1], [1]], []⟩ == (pXK - 1) * (pXK ^ 2 - pCK 2 * pXK - 1)
+-- the base point: listed, `deg μ = 1`, `e = 1`
+#guard basePK sA (0, 0)
+#guard !basePK sA (1, 0)
+#guard !basePK sA (0, 1)
+#guard !basePK sA (2, 0)
+#guard !basePK (⟨[⟨pXK, [{ ratW 0 0 1 with e := 2 }], []⟩], ⟨pXK, [], []⟩⟩ : WSuppK ℚ Unit) (0, 0)
 -- degree from the witnesses
 #guard degEK sA ⟨[[1], [1]], []⟩ == 3
 
