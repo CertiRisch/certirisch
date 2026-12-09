@@ -86,4 +86,37 @@ theorem bpass_mapRebase_upTo {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (E
   have : q ∈ List.range sub.length := by rw [hps]; exact List.mem_append_left _ hq
   exact List.mem_range.mp this
 
+
+/-- (option (a′)) At an uncharged position both guards are open: the step is the uncharged run's. -/
+theorem bstep_uncharged_at {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)}
+    {sub0 : List (ExprK K₀)} {b : BSt K₀ K} {p : ℕ} (hp : rn.charged.contains (1, p) = false) :
+    bstep cf rn sub sub0 b p = bstep cf { rn with charged := [] } sub sub0 b p := by
+  rcases bstep_charged_or (cf := cf) (rn := rn) (sub := sub) (sub0 := sub0) (b := b) (p := p) with h | h
+  · exact h
+  · unfold bstep
+    simp only [hp, List.contains_nil]
+
+/-- (option (a′)) **A pass is the uncharged pass** when no re-basing request it reaches is at a
+charged position. -/
+theorem go_charged_eq {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)}
+    {sub0 : List (ExprK K₀)} (ps : List ℕ) (b : BSt K₀ K)
+    (hq : ∀ qs q rest bp, ps = qs ++ q :: rest →
+      bpass.go cf { rn with charged := [] } sub sub0 qs b = .go bp →
+      (bstep cf { rn with charged := [] } sub sub0 bp q).isRE = true → rn.charged.contains (1, q) = false) :
+    bpass.go cf rn sub sub0 ps b = bpass.go cf { rn with charged := [] } sub sub0 ps b := by
+  induction ps generalizing b with
+  | nil => rfl
+  | cons q ps ih =>
+    have hstep : bstep cf rn sub sub0 b q = bstep cf { rn with charged := [] } sub sub0 b q := by
+      cases hre : (bstep cf { rn with charged := [] } sub sub0 b q).isRE with
+      | false => exact bstep_charged_irrel hre
+      | true => exact bstep_uncharged_at (hq [] q ps b rfl rfl hre)
+    simp only [bpass.go]
+    rw [hstep]
+    cases hs : bstep cf { rn with charged := [] } sub sub0 b q with
+    | go b1 =>
+      exact ih b1 fun qs q' rest bp hps hgo hre =>
+        hq (q :: qs) q' rest bp (by rw [hps]; rfl) (by simp only [bpass.go, hs]; exact hgo) hre
+    | _ => rfl
+
 end Risch.TB
