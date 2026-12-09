@@ -8,6 +8,7 @@ import Risch.AlgC.M4.ReducedTube
 import Risch.AlgC.M4.Normality
 import Risch.AlgC.M4.HenselZpT
 import Risch.AlgC.M4.InfDeg
+import Risch.AlgC.M4.Step1
 
 /-!
 # ADR 0062 §2.19: Theorem PK′'s proof, as internal statements (the lead, 2026-12-09: no sign-off needed; checked by
@@ -181,20 +182,20 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 include hC hsq hR hp2 hint hgood hA hxA hyA hsep hchart hvA hE0 hEaff hd hix hiy hL hN
 
 /-- **M4-I7 (step 1).** If `N·X = (a)`, then `ψ = (x − x_A)^{Nd}·c₀a` (`c₀ ≠ 0` a scaling) is `Σ_{k<n} b_k yᵏ` with
-`deg b_k + k ≤ Nd`, every coefficient `p`-integral, and some coefficient a `p`-unit. -/
+`deg b_k + k ≤ Nd` for `b_k ≠ 0`, every coefficient `p`-integral, and some coefficient a `p`-unit. -/
 theorem pk_step1 (a : FF C) (ha : PrincipalRel C (N • (E - d • Finsupp.single (.inl vA) 1)) 0 a) :
     ∃ (c₀ : K) (b : Fin C.n → K[X]), c₀ ≠ 0 ∧
       Risch.G5.K.InRK C ((xF C - algebraMap K (FF C) xA) ^ (N * d) * (algebraMap K (FF C) c₀ * a)) b ∧
-      (∀ k : Fin C.n, (b k).natDegree + k ≤ N * d) ∧ (∀ k i, R.isInt ((b k).coeff i) = true) ∧
+      (∀ k : Fin C.n, b k ≠ 0 → (b k).natDegree + k ≤ N * d) ∧ (∀ k i, R.isInt ((b k).coeff i) = true) ∧
       ∃ k i, R.res ((b k).coeff i) ≠ 0 := by
-  sorry
+  exact step1_main C hC hsq (smooth_of_goodRed C hC R σ hR hint hgood) R σ hR xA yA vA hvA E hE0 hEaff d N a ha
 
 /-- **M4-I8 (steps 2–4).** Mod `p`, `ψ ≡ c·(x − x_A)^{Nd}`: the coefficient of `y⁰` reduces to `c̄·(T − x̄_A)^{Nd}` with
 `c̄ ≠ 0`, and the others to `0`. -/
 theorem pk_step234 (a : FF C) (ha : PrincipalRel C (N • (E - d • Finsupp.single (.inl vA) 1)) 0 a)
     (c₀ : K) (b : Fin C.n → K[X]) (hc₀ : c₀ ≠ 0)
     (hb : Risch.G5.K.InRK C ((xF C - algebraMap K (FF C) xA) ^ (N * d) * (algebraMap K (FF C) c₀ * a)) b)
-    (hdeg : ∀ k : Fin C.n, (b k).natDegree + k ≤ N * d) (hbint : ∀ k i, R.isInt ((b k).coeff i) = true)
+    (hdeg : ∀ k : Fin C.n, b k ≠ 0 → (b k).natDegree + k ≤ N * d) (hbint : ∀ k i, R.isInt ((b k).coeff i) = true)
     (hb1 : ∃ k i, R.res ((b k).coeff i) ≠ 0) :
     ∃ cbar : ZMod R.p, cbar ≠ 0 ∧ ∀ k : Fin C.n,
       resPoly R (b k) = if (k : ℕ) = 0 then Polynomial.C cbar * (X - Polynomial.C (R.res xA)) ^ (N * d) else 0 := by
@@ -206,7 +207,7 @@ theorem pk_step234 (a : FF C) (ha : PrincipalRel C (N • (E - d • Finsupp.sin
 theorem pk_step56 (a : FF C) (ha : PrincipalRel C (N • (E - d • Finsupp.single (.inl vA) 1)) 0 a)
     (c₀ : K) (b : Fin C.n → K[X]) (hc₀ : c₀ ≠ 0)
     (hb : Risch.G5.K.InRK C ((xF C - algebraMap K (FF C) xA) ^ (N * d) * (algebraMap K (FF C) c₀ * a)) b)
-    (hdeg : ∀ k : Fin C.n, (b k).natDegree + k ≤ N * d) (hbint : ∀ k i, R.isInt ((b k).coeff i) = true)
+    (hdeg : ∀ k : Fin C.n, b k ≠ 0 → (b k).natDegree + k ≤ N * d) (hbint : ∀ k i, R.isInt ((b k).coeff i) = true)
     (cbar : ZMod R.p) (hcbar : cbar ≠ 0)
     (hred : ∀ k : Fin C.n,
       resPoly R (b k) = if (k : ℕ) = 0 then Polynomial.C cbar * (X - Polynomial.C (R.res xA)) ^ (N * d) else 0) :
