@@ -448,6 +448,7 @@ import Risch.AlgC.M4.P2.Bridge
 import Risch.AlgC.M4.P2.Base
 import Risch.AlgC.M4.P2.Check
 import Risch.AlgC.M4.P2.Sound
+import Risch.AlgC.M4.P3.H3
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -579,6 +580,18 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P2.intB_mapC, "σ"),
   (`Risch.AlgC.M4.P2.intB_of_int, "σ"),
   (`Risch.AlgC.M4.P2.smoothProjP_of, "σ"),
+  -- (P3's H3, 2026-12-09: Trager's system (11) mod V through a ℂ_p-point and a parametrization, M4/P3/H3.lean)
+  (`Risch.AlgC.M4.P3.S23_point, "σ"),
+  (`Risch.AlgC.M4.P3.S4_identity, "σ"),
+  (`Risch.AlgC.M4.P3.cc_eX, "σ"),
+  (`Risch.AlgC.M4.P3.deriv_eval₂, "σ"),
+  (`Risch.AlgC.M4.P3.deriv_εK, "σ"),
+  (`Risch.AlgC.M4.P3.dvd_of_trager, "σ"),
+  (`Risch.AlgC.M4.P3.eval₂_eq_aeval, "σ"),
+  (`Risch.AlgC.M4.P3.matId_series, "σ"),
+  (`Risch.AlgC.M4.P3.order_eX_root, "σ"),
+  (`Risch.AlgC.M4.P3.εK_C, "σ"),
+  (`Risch.AlgC.M4.P3.εK_Fy_ne, "σ"),
   (`Risch.AlgC.M4.W_dist, "σ"),
   (`Risch.AlgC.M4.asIdeal_eq_of_over, "σ"),
   (`Risch.AlgC.M4.b1_main, "σ"),
