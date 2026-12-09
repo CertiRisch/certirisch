@@ -2197,6 +2197,116 @@ end Steps
 end Risch.AlgC.M4
 ```
 
+### 2.23 P3: general Hermite reduction with completeness (design draft for sign-off, 2026-12-09; no Lean)
+
+**Which stage this is.** ADR 0062 does not number the stages after P2. It points to the scoping report's nine stages
+(§1.1). There, P3 is "general Hermite with completeness", estimated at 3,000–7,000 lines, with the trigger "system (11)'s
+completeness needing more than the power basis". The scoping report's P1 and P2 (the front end; bases and places)
+do not match this ADR's P1 (H2/H4 certificates) and P2 (T1's checker). **Decision 0 below asks the lead to confirm P3's
+scope.**
+
+**Source.** Trager's thesis (`trager1984-thesis.pdf`), Chapter 2 §2, printed pp. 45–48, equations (3)–(11), and
+Lemmas [1] and [2]. I read it from the OCR text layer. Equations (6), (10) and (11) are partly garbled there, so they
+must be checked against the page images before the build.
+
+**What exists (the survey of 2026-12-09).**
+- **Generic already, for any monic `Curve`, any `OrderBasis` and any derivative matrix:** the checkers `checkDeriv`
+  and `checkHerm`, the certificate types `DerivW`, `BElt` and `HermW` (ADR 0032; `Risch/GCInt/Defs.lean`), and their
+  soundness `herm_sound` (`Risch/GCInt/Herm.lean:249`). The decision chain in `Risch/GCInt/Run.lean` assumes only
+  `checkHerm`.
+- **Cyclic only:** the producers `derivOf` (M1-D11, diagonal, `E = nT`, through `superF`) and `hermOf` (M1-D12, Trager
+  App. A: one coordinate at a time, Horowitz systems solved by `solveF`). Their completeness, `checkHerm_hermOf_of`
+  (M1-S7) and `checkHerm_hermOf3` (K1), assumes `yⁿ = T` with `T` squarefree. It rests on `herm_kernel`'s `(n, k)`
+  twist and on `hermL_surjective`.
+- **Everything is over `ℚ`.** ADR 0058 kept Hermite over `ℚ`. The number-field residue code maps `hermOf`'s output
+  into `NF(P)`.
+
+**What P3 builds** (for class P, over `ℚ`; decision 1):
+- **P3-D1 `derivP C : DerivW`**, the derivative matrix on the power basis: `E·(yⁱ)′ = Σₖ Mᵢₖ yᵏ`, from
+  `y′ = −F_x/F_y` (Trager p. 45). `E := rad(Res_y(F, F_y))`, the squarefree part of the discriminant (decision 3).
+  `M` is computed from the adjugate of multiplication by `F_y` on `ℚ(x)[y]/F`, fraction-free (Bareiss) over `ℚ[x]`.
+- **P3-D2 `hermP C g : HermW`**, Trager's reduction (decision 2):
+  - squarefree-factor the denominator `D = Π Dᵢⁱ`;
+  - while the highest power `k + 1 ≥ 2`, take `V = D_{k+1}` and `U = D/V^{k+1}`, multiplied by the factor of `E`
+    that makes `E | UV` (Trager's condition (4));
+  - solve system (11) for `Bᵢ` modulo `V`: the `n × n` matrix `−kUV′·I + T·M` over `ℚ[x]/V`, by the adjugate and an
+    inverse of its determinant modulo `V` (a Bézout pair; Cramer's rule, as Trager says);
+  - subtract `(Σ Bᵢyⁱ/V^k)′` and repeat.
+
+  The result is `h = Σ` of the steps, `r = g − h′`, and `r.d = rad(D·E)`. `hermP` is an untrusted producer.
+  `checkHerm` decides every output.
+- **Top-level statements (sign-off):**
+  - **P3-S1 `checkDeriv_derivP`**: for `ClassP C`, `checkDeriv C (powB C.n) (derivP C) = true`.
+  - **P3-S2 `checkHerm_hermP`**: for `ClassP C` and `g.d ≠ 0`,
+    `checkHerm C (powB C.n) (derivP C) g (hermP C g) = true`.
+
+  These are M1-S7's form with the cyclic hypotheses replaced by `ClassP`. P3-S2 is what completeOn_M4 consumes.
+  Soundness is `herm_sound`, unchanged.
+
+**Internal statements** (proved in P3, no sign-off):
+
+| # | statement | source | new or reused |
+|---|---|---|---|
+| H1 | `E·(yⁱ)′ ∈ ⊕ ℚ[x]·yᵏ` for `E = rad(Res_y(F, F_y))` | Trager Lemma [1]. For smooth `F`, at a ramified place `p` over `x = a` (`F_y(p) = 0`, so `F_x(p) ≠ 0`, `t = y − b`): `F_y = −F_x·dx/dt`, so `v_p(F_y) = e − 1 ≤ e = v_p(x − a)`. Then integrality, using `OC C = ℚ[x][y]` (Lemma 1, `normal_main`) | new; uses the M4 places and `normal_main` |
+| H2 | `derivP`'s `M` satisfies H1's identity (adjugate times `F_y` is `Res`, modulo `F`) | linear algebra | new; Mathlib's `mul_adjugate` and `detK`'s bridge |
+| H3 | **system (11) is uniquely solvable modulo `V` for `k ≥ 1`**. The map `B ↦ (V^{k+1}U·(Σ Bᵢyⁱ/V^k)′ mod V)` on `(ℚ[x]/V)ⁿ` is injective: a `B` with `V ∤ B` gives a pole of order `> 0` at a place over a root of `V`, and differentiating adds exactly `e` (Trager Lemma [2]). It is bijective by dimension | Trager pp. 46–48 | **new; the main risk.** Lemma [2] needs the derivation in Laurent series at places. The GCInt realizations carry it (`ld`, `NN_of_ld`, `GReal.NN_v_finite`), as `hermL_surjective`'s dimension count does for the cyclic case |
+| H4 | the solver: the adjugate and the determinant inverse modulo `V` give the unique solution | Cramer | new, small |
+| H5 | one step lowers the top power, and keeps `gcd(U, V) = 1` and `E \| UV` | Trager (4), (5) | new |
+| H6 | termination; the final `r.d = rad(D·E)` is squarefree, with the Bézout pair `checkHerm` reads | | new; as `hermOf`'s `Rd` |
+| H7 | assembly: `checkHerm` passes | | as `checkHerm_hermOf_of` |
+
+**Degenerate settings** (checklist item 2; each a `#guard` at the build):
+- `g = 0`;
+- `D` constant (no finite poles: `h = 0`, `r = g`);
+- `D` sharing factors with `E` (the coupled case);
+- `V | E` and `gcd(V, E) = 1` (Trager's two decoupled cases);
+- a single factor to a high power;
+- a polynomial part (poles at infinity, which stay in `r`: P3 is finite poles only, as `hermOf`);
+- `n = 3`;
+- a non-monic `D`;
+- `D` not squarefree with `E = 1` (no ramification).
+
+**Rule 9c.** `derivP` and `hermP` are producers. Their outputs (`DerivW`, `HermW`) are witnesses that `checkDeriv` and
+`checkHerm` check, and both checkers compute everything from `f` and `g`. No problem data is supplied.
+
+**Tests and evidence.**
+- Completeness `#guard`s: `checkHerm … (hermP C g)` on the Fermat cubic, on the non-vacuity cubic (whose `E` is
+  nontrivial: `f` has three simple roots) and on a smooth quartic, for `g` with poles of order 2–4 at ramified and
+  unramified points.
+- A numeric differentiation check of `h′ + r = g`, as ADR 0060 S6a's.
+- The mutation table from the shared harness.
+
+**Decisions for the lead.**
+0. **P3's scope:** Hermite, as in the scoping report's stage table (recommended). The alternative is the scoping
+   report's P1/P2 front-end items, if the lead counts those as not yet done.
+1. **Over `ℚ` only** (recommended, as milestones 1–3 and ADR 0058). Over `K` would need `checkHermK` and a `K`-version
+   of the decision chain.
+2. **The producer: Trager's iteration modulo `V`** (recommended). Its proof is Trager's (H3), and it is fast. The
+   alternative is a one-shot Horowitz system over `ℚ` as in `hermOf`. That reuses `solveF`, but its existence
+   argument still needs H3 plus degree bounds.
+3. **`E = rad(Res_y(F, F_y))`, with H1** (recommended). The alternative is the lcm of the computed denominators. That
+   needs the same H1 for squarefreeness, and its producer is harder to prove complete.
+4. **Out of P3:**
+   - the decision step's bound (`bound_gcertOf`, which uses the cyclic `D_k`);
+   - the `g₀ + upper` split (cyclic);
+   - poles at infinity.
+
+   These go to P4/P5, where the run body and `L(D∞)` live.
+
+**Estimate.**
+
+| piece | lines |
+|---|---|
+| H3, with Lemma [2] in the realization | 1,200–2,500 |
+| H1 | 500–1,200 |
+| `derivP` and H2 | 400–900 |
+| the solver and H4 | 300–700 |
+| H5–H7 and the producer | 600–1,200 |
+| total | 3,000–6,500 |
+
+This is inside the scoping report's 3,000–7,000. Trigger: H3 needing more than the power basis (the scoping report's
+trigger), or Lemma [2] not reachable from the GCInt realizations.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
