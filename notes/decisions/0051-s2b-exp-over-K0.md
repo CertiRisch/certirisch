@@ -8226,3 +8226,183 @@ over passes.
    inputs; can (ii) be proved).
 3. Whether to prototype the genE rule on C′ and the 28 nested probes before any proof (a measured
    check of R3 and of the strictly-increasing claim).
+
+### The lead's request (2026-12-09), verbatim
+
+> Restart alternative: promising, but no sign-off of its text yet.
+> First, a prototype (no proofs): the new generator rule on C′ and the 28
+> nested probes, logging per pass the re-basing positions (to test the
+> strictly-increasing claim) and whether logRel/logIndep choose
+> differently on ψ-mapped inputs (R1). Report answers, including whether
+> C′ becomes integral (R3). For R1's way out, prefer making the oracles'
+> output canonical (a unique normal form of the checked relation, as
+> route A's canon), so commuting with ψ follows from ψ preserving
+> ℚ-relations; if that's not among your three, say which you'd pick.
+> Add R2's unique-coordinates lemma to the estimate as its own item.
+> Then stop for sign-off of the text.
+
+### The restart alternative's prototype (2026-12-09; scratch only, no proofs)
+
+**Set-up.** `~/scratch/debt27/proto/` (not on any branch):
+- `ProtoBuilder.lean` is main's `logConstAnn` … `buildCT` copied and renamed, with three changes:
+  - the genE rule (integral → drop `q`; fractional on exp entries only → re-basing restart at `p`;
+    otherwise drop `0`);
+  - fallback (b) removed;
+  - kind-`1` charges cleared at kind-`0`/`2` restarts (epochs), with fuel `(2·nEL + 1)·(nEL + 1)`.
+
+  A repeat of `(1, p)` within an epoch is refused and logged, which tests the claim. The builder
+  record's proof fields are `sorry`, in scratch only.
+- `ProtoMain.lean` runs each input through the prototype builder (`certP`) and main's
+  (`towerBuilderFQ`), and through `integrateE` with the prototype builder for `FQ 0` inputs.
+- The inputs: C′ and its three controls (`Test/S2bP.lean`), and the 46 probes of
+  `Test/S2bFreeLedger1-5.lean`.
+- **R1 test:** at every `logConstAnn` call, for every exp entry `j` and `d ∈ {2, 3}`, the prototype
+  compares the oracles on `ψ = rebase j d` applied to the call's inputs:
+  - `splitSym` must give `ψ κ₀` and the exponent of `j` times `d`;
+  - `logRel` and `logIndep` must give the same answers.
+- Run interpreted (`lean --run`), one input per process, through `heavy_run.sh --light`, 600 s each.
+  No input timed out.
+- Main's code was built in `~/scratch/wt-restart`. Outputs are in `out/`, summary in
+  `summary-20261209.md`.
+
+**Results:**
+- **C′ (R3): `refused notFree` → `integral`.**
+  - The prototype re-bases at position 7 (the genE rule: `try1`'s constant fractional) and then at
+    15.
+  - The ledger has length 3 and is free (main's: length 4, not free).
+  - `integrateE` answers `ranGen … integral`. This is refused → answer, not a flip.
+  - The controls C′₁–C′₃ also answer `integral`, with certificates the same as main's.
+- **Probes.** The ADR's "28 nested" are 29 by `xFreeExpArgHasExp` as the prototype computes it:
+  - all 46 probes give the same `(hasW, descent, ledger length, free)` as main's builder;
+  - 25 of the 29 nested probes take at least one re-basing restart, up to 3 per run;
+  - the answers of the 32 `FQ 0` probes are 19 `integral` and 13 `notElementary`. Main's answers
+    were not run, only its certificates, so the answers are not compared;
+  - the 14 `FQ 1` probes were run through the builder only.
+- **Strictly increasing claim: no counterexample.** On every input, every kind-`1` restart within an
+  epoch is at a later position than the epoch's previous one. No repeat within an epoch occurred.
+  No input had a kind-`0` or kind-`2` restart, so epochs were not exercised.
+- **R1: no difference observed.** 294 oracle comparisons, 158 of them on inputs that ψ actually
+  changes:
+  - `splitSym` was equivariant every time;
+  - `logRel` and `logIndep` never chose differently.
+
+**The prototype's table:**
+
+| input | nested | xfe | proto cert | main cert | proto run | main run | kind-1 restarts | k0 | k2 | rc |
+|---|---|---|---|---|---|---|---|---|---|---|
+| CP.eC | true | true | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=4, free=false) | gen integral | refused notFree | p7 p15 | 0 | 0 | 0 |
+| CP.eC1 | true | true | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p5 p17 | 0 | 0 | 0 |
+| CP.eC2 | true | true | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p7 p15 | 0 | 0 | 0 |
+| CP.eC3 | true | true | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p7 | 0 | 0 | 0 |
+| F1.t_A1 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen integral | - |  | 0 | 0 | 0 |
+| F1.t_A2 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen integral | - |  | 0 | 0 | 0 |
+| F1.t_A3 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen notElementary | - |  | 0 | 0 | 0 |
+| F1.t_A4 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen integral | - |  | 0 | 0 | 0 |
+| F1.t_A5 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen notElementary | - |  | 0 | 0 | 0 |
+| F1.t_A6 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p9 | 0 | 0 | 0 |
+| F1.t_A7 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - |  | 0 | 0 | 0 |
+| F1.t_A8 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p19 p21 | 0 | 0 | 0 |
+| F1.t_B1 | true | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | gen notElementary | - |  | 0 | 0 | 0 |
+| F1.t_B2 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen notElementary | - | p17 | 0 | 0 | 0 |
+| F1.t_B3 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p21 | 0 | 0 | 0 |
+| F1.t_B4 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p5 p13 | 0 | 0 | 0 |
+| F1.t_B5 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen notElementary | - | p11 p14 | 0 | 0 | 0 |
+| F1.t_B6 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p6 p17 | 0 | 0 | 0 |
+| F1.t_B7 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen notElementary | - | p18 | 0 | 0 | 0 |
+| F1.t_B8 | true | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | gen notElementary | - |  | 0 | 0 | 0 |
+| F1.t_D1 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | - | - | p16 p18 | 0 | 0 | 0 |
+| F1.t_D2 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | - | - |  | 0 | 0 | 0 |
+| F1.t_D3 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | - | - | p6 | 0 | 0 | 0 |
+| F1.t_D4 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | - | - | p9 | 0 | 0 | 0 |
+| F1.t_D5 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | - | - | p18 | 0 | 0 | 0 |
+| F1.t_D6 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | - | - | p7 p20 | 0 | 0 | 0 |
+| F1.t_D7 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p14 | 0 | 0 | 0 |
+| F1.t_D8 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen notElementary | - | p3 | 0 | 0 | 0 |
+| F1.t_D9 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen notElementary | - | p6 | 0 | 0 | 0 |
+| F1.t_E1 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p17 | 0 | 0 | 0 |
+| F1.t_E2 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen notElementary | - | p19 | 0 | 0 | 0 |
+| F1.t_E3 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p19 | 0 | 0 | 0 |
+| F1.t_E4 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | - | - | p17 | 0 | 0 | 0 |
+| F1.t_E5 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | - | - | p16 | 0 | 0 | 0 |
+| F1.t_G1 | false | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | - | - |  | 0 | 0 | 0 |
+| F1.t_G2 | false | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | - | - |  | 0 | 0 | 0 |
+| F1.t_G3 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | - | - |  | 0 | 0 | 0 |
+| F2.t_G4 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen notElementary | - | p10 | 0 | 0 | 0 |
+| F3.t_G5 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen notElementary | - | p11 p14 | 0 | 0 | 0 |
+| F4.t_G6 | false | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | - | - | p17 p20 | 0 | 0 | 0 |
+| F5.t_G7 | false | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | - | - | p17 | 0 | 0 | 0 |
+| F5.t_G8 | false | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | - | - | p13 p15 | 0 | 0 | 0 |
+| F5.t_N1 | true | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | gen integral | - | p6 p9 | 0 | 0 | 0 |
+| F5.t_N2 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen notElementary | - | p10 p12 | 0 | 0 | 0 |
+| F5.t_N3 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p7 | 0 | 0 | 0 |
+| F5.t_N4 | true | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | gen integral | - | p4 p9 | 0 | 0 | 0 |
+| F5.t_N5 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p5 p11 p13 | 0 | 0 | 0 |
+| F5.t_N6 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p11 | 0 | 0 | 0 |
+| F5.t_N7 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p7 p15 | 0 | 0 | 0 |
+| F5.t_N8 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p10 | 0 | 0 | 0 |
+
+R1 checks: 294; inputs changed by ψ: 158; splitSym not equivariant: 0; logRel differs: 0; logIndep differs: 0
+non-increasing re-basing positions: []
+repeats within an epoch: []
+
+
+### R1's way out: a canonical relation
+
+`logConstAnn` would put `logRel`'s checked relation `κ₀^{N} = ±Π bᵢ^{mᵢ}` in normal form:
+`gcd(N, m) = 1`, `N > 0`.
+
+- **Unique.** Over `FQ` the only roots of unity are `±1`, so dividing by the gcd keeps the
+  (squared) relation. The log entries' arguments `bᵢ` are multiplicatively independent modulo `±1`:
+  each entry is added only when `logRel` finds nothing, and `logRel_none_sound` (amendment S′) makes
+  that a certificate of independence. So the relations of `κ₀` form a rank-≤1 group, and its
+  primitive generator with `N > 0` is unique.
+- **Whether a relation is found is also decided:** `logRel = none` certifies that none exists
+  (`logRel_none_sound`), so `logRel` is complete. Both "whether" and "which" are then functions of
+  the `ℚ`-relations, which ψ preserves.
+- **The other oracles:**
+  - `splitSym` (orders of vanishing) is already equivariant;
+  - `back` returns the unique preimage under `ι` or nothing, and ψ fixes `ι`'s image;
+  - `logIndep` is used only by `ledgerFreeB` after the run, not by a pass's decisions.
+
+This is the lead's preferred option. Among my three earlier mitigations it is closest to (i),
+"checked relations give the same value", made constructive by the normal form. It changes signed
+text (`logConstAnn`, part of `bstep`).
+
+### Revised estimate (new lines; F2's deletion not counted)
+
+| part | lines |
+|---|---|
+| `Builder`: main's `rescaleE`/`ediv`, the genE rule, `loopStep` with epochs, the new `fuelOf` | 80–150 |
+| R1: `logConstAnn`'s canonical relation, and its uniqueness from the log arguments' independence (`logRel_none_sound`, by induction over the ledger) | 200–400 |
+| **R2: unique coordinates** (the tower's `w`s are `ℚ`-independent in a regular tower; the ledger's exponents by TB-S10), so `spanQS` commutes with ψ | 150–350 |
+| `Fuel`/TB-S12a–c with epochs and the positional bound | 200–400 |
+| one non-re-basing `bstep` commutes with ψ, given R1 and R2: `constOfK`, `decompLv`/`splitIn`/base, `logConstAnn`, the walk (`visitC_mapK`) | 500–1,000 |
+| the cross-pass prefix lemma within an epoch, and "kind-`1` positions strictly increase" | 300–600 |
+| per-pass invariants for the genE rule and the canonical relation (`L17`, Walk0's `bstep_W`, Real3, ArgI, SatW, S6Undef, S2b `NoWit*`) | 250–600 |
+| S2b: F2 deleted; the free-ledger lemma on the current scope without F2 | 300–700 |
+| tests, pins, perturbations (C′'s guards: `integral`; the probes' new restarts) | 150–250 |
+| **total** | **2,130–4,450** |
+
+About 750 lines carry over from `tb-inpass-rebase` (the earlier list), so **1,380–3,700 remain**.
+
+### Text for sign-off (the restart alternative)
+
+1. **`bstep`'s genE branch (TB-D5):** the dropped constant `q − shK cv` is placed by `spanQS` over
+   the ledger's exponents:
+   - integral coordinates → `genE … q m`;
+   - fractional on exp entries only → `.rescaleE (fr.map (epos j, den rⱼ)) p b`;
+   - otherwise → `genE … 0 m₀`, today's `try2`.
+2. **`bstep`'s exp rewrite:** fallback (b) removed. A fractional coordinate on exp entries only
+   always gives `.rescaleE`. Fallback (a) is unchanged.
+3. **`logConstAnn`:** `logRel`'s checked relation is replaced by its normal form (`gcd = 1`,
+   `N > 0`), re-checked.
+4. **`loopStep`:** a kind-`0`/`2` restart clears the kind-`1` pairs of `charged` (a new epoch).
+   Freshness (TB-S12a) as now, per epoch.
+5. **`fuelOf e₀ := (2·nEL e₀ + 1)·(nE e₀ + 1)`**, with `nE` the number of exp subterms. The
+   prototype used `nEL` for `nE`.
+6. **TB-S12b:** `rn.passes ≤ fuelOf e₀`, with `charged`'s bound per epoch. **TB-S12c:** kinds `0`/`1`
+   at exp positions, `2` at log positions, as before.
+7. **TB-S8:** "a repeat never happens on in-class inputs" becomes "within an epoch, kind-`1`
+   positions strictly increase". This is the claim the prototype tested.
+8. **New hypothesis:** `RebaseCtx` (`rebaseCtx_cfFQ`) on the equivariance lemmas, as accepted for
+   departure 4.
