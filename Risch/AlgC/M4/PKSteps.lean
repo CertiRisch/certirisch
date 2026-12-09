@@ -144,13 +144,16 @@ theorem lemma5_hensel {p : ℕ} [Fact p.Prime] (P : (PowerSeries ℤ_[p])[X]) (h
   sorry
 
 /-- **M4-I6 (Lemma 6, the reduced tube in characteristic `p`).** Let `R̄` be a monic factor of
-`F̄(x̄_A + t, y) ∈ 𝔽_p⟦t⟧[y]`, coprime mod `t` to its cofactor, with `F̄` smooth over `𝔽̄_p`. If the norm of `ψ̄` on `R̄` has
+`F̄(x̄_A + t, y) ∈ 𝔽_p⟦t⟧[y]`, coprime mod `t` to its cofactor, reducing to `qᵉ` with `q` irreducible (one closed point;
+without this the statement is false: the norm's order would be a sum over several points), with `F̄` smooth over
+`𝔽̄_p`. If the norm of `ψ̄` on `R̄` has
 `t`-order `M·deg R̄` (`M` copies of `t`'s norm), then `ψ̄ ≡ t^M·σ (mod R̄)`. -/
 theorem lemma6_reduced {p : ℕ} [Fact p.Prime] (Fbar : (ZMod p)[X][X]) (n : ℕ) (hsm : SmoothProjP n
       (Fbar.map (mapRingHom (algebraMap (ZMod p) (AlgebraicClosure (ZMod p))))))
     (xA : ZMod p) (Rbar T : (PowerSeries (ZMod p))[X]) (hR : Rbar.Monic) (hT : T.Monic)
     (hfac : Fbar.map (coeToPowerSeries.ringHom.comp (compRingHom (X + C xA))) = Rbar * T)
     (hcop : IsCoprime (Rbar.map PowerSeries.constantCoeff) (T.map PowerSeries.constantCoeff))
+    (q : (ZMod p)[X]) (hq : Irreducible q) (e : ℕ) (hRq : Rbar.map PowerSeries.constantCoeff = q ^ e)
     (ψ : (PowerSeries (ZMod p))[X]) (M : ℕ)
     (hN : (resultant Rbar ψ).order = (M * Rbar.natDegree : ℕ)) :
     ∃ s : (PowerSeries (ZMod p))[X], Rbar ∣ ψ - Polynomial.C (PowerSeries.X ^ M) * s := by
