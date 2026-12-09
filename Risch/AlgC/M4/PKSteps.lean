@@ -7,6 +7,7 @@ import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.ReducedTube
 import Risch.AlgC.M4.Normality
 import Risch.AlgC.M4.HenselZpT
+import Risch.AlgC.M4.InfDeg
 
 /-!
 # ADR 0062 §2.19: Theorem PK′'s proof, as internal statements (the lead, 2026-12-09: no sign-off needed; checked by
