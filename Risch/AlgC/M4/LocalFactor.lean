@@ -346,4 +346,88 @@ theorem exists_branch (x₁ η : ℂ_[p]) (Xs Ys : PS) (hX : PowerSeries.constan
     rw [← hlam, PowerSeries.subst_pow (PowerSeries.HasSubst.substInvOfIsUnit lam hu),
       PowerSeries.subst_substInvOfIsUnit_right lam hl0 hu]
 
+/-! ### Stage D: the local factor -/
+
+/-- `u ↦ sᵉ`, as a ring homomorphism `ℂ_p⟦u⟧ → ℂ_p⟦s⟧`. -/
+noncomputable def psi (e : ℕ) (he : e ≠ 0) : PS →+* PS :=
+  (PowerSeries.substAlgHom (PowerSeries.HasSubst.X_pow he : PowerSeries.HasSubst (PowerSeries.X ^ e : PS))).toRingHom
+
+theorem psi_apply (e : ℕ) (he : e ≠ 0) (f : PS) : psi e he f = (f.subst (PowerSeries.X ^ e : PS) : PS) := by
+  simp [psi, PowerSeries.coe_substAlgHom]
+
+theorem psi_injective (e : ℕ) (he : e ≠ 0) : Function.Injective (psi e he (p := p)) := by
+  intro f g h; rw [psi_apply, psi_apply] at h; exact subst_X_pow_injective e he h
+
+theorem constantCoeff_psi (e : ℕ) (he : e ≠ 0) (f : PS) :
+    PowerSeries.constantCoeff (psi e he f) = PowerSeries.constantCoeff f := by
+  rw [psi_apply, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, subst_X_pow_coeff e he, if_pos (dvd_zero e),
+    Nat.zero_div, PowerSeries.coeff_zero_eq_constantCoeff_apply]
+
+theorem descend_zero (e : ℕ) : descend e (0 : PS) = 0 := by ext n; simp [descend]
+
+namespace Branch
+
+variable {x₁ η : ℂ_[p]} {Xs Ys : PowerSeries ℂ_[p]} (B : Branch x₁ η Xs Ys)
+
+/-- `Q(s, y) = Π_{k < e} (y − y_k(s))`. -/
+noncomputable def Q : PS[X] := ∏ k ∈ Finset.range B.e, (X - C (B.y k))
+
+theorem Q_monic : B.Q.Monic := monic_prod_of_monic _ _ fun k _ => monic_X_sub_C _
+
+theorem Q_natDegree : B.Q.natDegree = B.e := by
+  rw [Q, natDegree_prod_of_monic _ _ fun k _ => monic_X_sub_C _]
+  simp
+
+theorem Q_rescale : B.Q.map (PowerSeries.rescale B.ζ) = B.Q := by
+  set f : ℕ → PS[X] := fun k => X - C (B.y k)
+  have hshift : ∏ k ∈ Finset.range B.e, f (k + 1) = ∏ k ∈ Finset.range B.e, f k := by
+    have h1 := Finset.prod_range_succ' f B.e
+    have h2 := Finset.prod_range_succ f B.e
+    have hfe : f B.e = f 0 := by simp only [f]; rw [show B.e = 0 + B.e from (zero_add _).symm, B.y_add_e]
+    rw [h2, hfe] at h1
+    exact (mul_right_cancel₀ (X_sub_C_ne_zero (B.y 0)) h1).symm
+  rw [Q, Polynomial.map_prod]
+  simp only [Polynomial.map_sub, map_X, map_C, B.rescale_y]
+  exact hshift
+
+theorem Q_coeff_zero (i n : ℕ) (hn : ¬ B.e ∣ n) : PowerSeries.coeff n (B.Q.coeff i) = 0 := by
+  refine coeff_eq_zero_of_rescale B.e B.ζ B.hζ _ ?_ n hn
+  have := congrArg (fun q : PS[X] => q.coeff i) B.Q_rescale
+  simpa [coeff_map] using this
+
+/-- The local factor over `ℂ_p⟦u⟧`: `Q` with `sᵉ` read as `u`. -/
+noncomputable def S : PS[X] := ∑ i ∈ B.Q.support, monomial i (descend B.e (B.Q.coeff i))
+
+theorem S_coeff (i : ℕ) : B.S.coeff i = descend B.e (B.Q.coeff i) := by
+  classical
+  simp only [S, finsetSum_coeff, coeff_monomial]
+  rw [Finset.sum_ite_eq']
+  split_ifs with h
+  · rfl
+  · rw [notMem_support_iff.mp h, descend_zero]
+
+theorem S_map : B.S.map (psi B.e B.he.ne') = B.Q := by
+  ext1 i
+  rw [coeff_map, S_coeff, psi_apply]
+  exact subst_descend B.e B.he.ne' _ (B.Q_coeff_zero i)
+
+theorem S_natDegree : B.S.natDegree = B.e := by
+  rw [← natDegree_map_eq_of_injective (psi_injective B.e B.he.ne'), S_map, Q_natDegree]
+
+theorem S_monic : B.S.Monic := by
+  have h := congrArg leadingCoeff B.S_map
+  rw [leadingCoeff_map_of_injective (psi_injective B.e B.he.ne'), B.Q_monic.leadingCoeff,
+    ← map_one (psi B.e B.he.ne')] at h
+  exact psi_injective B.e B.he.ne' h
+
+theorem S_reduce (hY : PowerSeries.constantCoeff Ys = η) :
+    B.S.map PowerSeries.constantCoeff = (X - C η) ^ B.e := by
+  have hcc : (PowerSeries.constantCoeff : PS →+* ℂ_[p]) =
+      PowerSeries.constantCoeff.comp (psi B.e B.he.ne') :=
+    RingHom.ext fun f => (constantCoeff_psi B.e B.he.ne' f).symm
+  rw [hcc, ← Polynomial.map_map, S_map, Q, Polynomial.map_prod]
+  simp only [Polynomial.map_sub, map_X, map_C, B.y0 hY, Finset.prod_const, Finset.card_range]
+
+end Branch
+
 end Risch.AlgC.M4
