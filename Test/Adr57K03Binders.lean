@@ -444,6 +444,7 @@ import Risch.AlgC.M4.C2
 import Risch.AlgC.M4.P2.Norm
 import Risch.AlgC.M4.P2.CheckI
 import Risch.AlgC.M4.P2.Taylor
+import Risch.AlgC.M4.P2.Bridge
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -569,6 +570,12 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P2.resHom_apply, "σ"),
   (`Risch.AlgC.M4.P2.resPoly_map, "σ"),
   (`Risch.AlgC.M4.P2.res_zero, "σ"),
+  -- (P2's I1/I3 five, 2026-12-09: integrality at σ and H4's smoothness mod p, M4/P2/Bridge.lean)
+  (`Risch.AlgC.M4.P2.bivIntK_of, "σ"),
+  (`Risch.AlgC.M4.P2.intB_bivL, "σ"),
+  (`Risch.AlgC.M4.P2.intB_mapC, "σ"),
+  (`Risch.AlgC.M4.P2.intB_of_int, "σ"),
+  (`Risch.AlgC.M4.P2.smoothProjP_of, "σ"),
   (`Risch.AlgC.M4.W_dist, "σ"),
   (`Risch.AlgC.M4.asIdeal_eq_of_over, "σ"),
   (`Risch.AlgC.M4.b1_main, "σ"),
