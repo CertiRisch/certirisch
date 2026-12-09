@@ -107,4 +107,51 @@ theorem orth_of_root (f c : L[X]) (hf : f.Monic) (n : ℕ) (hn : f.natDegree = n
   rw [eval_add, eval_mul, hfη.eq_zero, zero_mul, add_zero, eval_mul, hcη.eq_zero, mul_zero] at this
   exact this
 
+/-- **(C).** A matrix whose `mulVec` has trivial kernel has an `n × n` row-submatrix, rows in increasing order,
+with nonzero determinant. -/
+theorem exists_minor_ne_zero {m n : ℕ} (M : Matrix (Fin m) (Fin n) L) (hinj : ∀ v, M.mulVec v = 0 → v = 0) :
+    ∃ o : Fin n ↪o Fin m, (M.submatrix o id).det ≠ 0 := by
+  classical
+  have hinj' : Function.Injective M.mulVecLin := by
+    intro u v h
+    have : M.mulVec (u - v) = 0 := by rw [Matrix.mulVec_sub]; exact sub_eq_zero.2 h
+    exact sub_eq_zero.1 (hinj _ this)
+  have hrank : Module.finrank L (Submodule.span L (Set.range M.row)) = n := by
+    rw [← Matrix.rank_eq_finrank_span_row, Matrix.rank, LinearMap.finrank_range_of_inj hinj',
+      Module.finrank_fin_fun]
+  obtain ⟨κ, a, ha, hsp, hli⟩ := exists_linearIndependent' L M.row
+  have : Finite κ := hli.finite
+  have : Fintype κ := Fintype.ofFinite κ
+  have hcard : Fintype.card κ = n := by rw [← finrank_span_eq_card hli, hsp, hrank]
+  set T : Finset (Fin m) := Finset.univ.map ⟨a, ha⟩
+  have hT : T.card = n := by rw [Finset.card_map, Finset.card_univ, hcard]
+  set o := T.orderEmbOfFin hT
+  have hmem : ∀ i, ∃ k, a k = o i := fun i => by
+    have := T.orderEmbOfFin_mem hT i
+    rw [Finset.mem_map] at this
+    obtain ⟨k, -, hk⟩ := this
+    exact ⟨k, hk⟩
+  choose g hg using hmem
+  have hgi : Function.Injective g := fun i j h => o.injective (by rw [← hg i, ← hg j, h])
+  refine ⟨o, fun h0 => ?_⟩
+  have hrow : (M.submatrix o id).row = (M.row ∘ a) ∘ g := by
+    funext i
+    show (fun j => M (o i) j) = fun j => M (a (g i)) j
+    rw [hg i]
+  have hli' : LinearIndependent L (M.submatrix o id).row := by rw [hrow]; exact hli.comp g hgi
+  rw [Matrix.linearIndependent_row_iff_isUnit, Matrix.isUnit_iff_isUnit_det] at hli'
+  exact hli'.ne_zero h0
+
+/-- The sorted index list of `o` is a sublist of `range m`. -/
+theorem ofFn_mem_sublistsLen {m n : ℕ} (o : Fin n ↪o Fin m) :
+    List.ofFn (fun i => (o i : ℕ)) ∈ (List.range m).sublistsLen n := by
+  rw [List.mem_sublistsLen, List.length_ofFn]
+  refine ⟨List.sublist_of_subperm_of_pairwise (r := (· ≤ ·)) ?_ ?_ ?_, rfl⟩
+  · refine List.Nodup.subperm ?_ fun x hx => ?_
+    · rw [List.nodup_ofFn]; exact fun i j h => o.injective (Fin.ext h)
+    · obtain ⟨i, rfl⟩ := List.mem_ofFn.1 hx
+      exact List.mem_range.2 (o i).2
+  · rw [List.pairwise_ofFn]; exact fun i j hij => o.monotone hij.le
+  · exact (List.pairwise_lt_range).imp le_of_lt
+
 end Risch.AlgC.M4.PB
