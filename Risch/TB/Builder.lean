@@ -185,8 +185,10 @@ structure BRun (K : Type) where
   splitAt : List ℕ := []
   /-- (v4, re-review L-1) TB-S12's measure: the (kind, position) each restart is charged to (`0` a
   tower rescale at an exp position, `1` a re-basing at an exp position, `2` a split log position).
-  Each restart appends pairs not yet listed (`loopStep_fresh`), and the list has at most
-  `2·nEL e₀` pairs (`charged_le`), so the fuel suffices. -/
+  Each restart appends pairs not yet listed (`loopStep_fresh`); (known debt 27, the restart
+  alternative) a kind-`0`/`2` restart first clears the kind-`1` pairs (a new epoch). The list has at
+  most `2·nEL e₀` pairs (`charged_le`), at most `nE e₀` of kind `1` (`charged1_le`), so the fuel
+  suffices (`reached_passes`). -/
   charged : List (ℕ × ℕ) := []
   /-- (v4, re-review L-1) The passes used (a measurement output). -/
   passes : ℕ := 1
@@ -261,6 +263,12 @@ def BSt.apply (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀
       b.gpos ++ (gen.map fun _ => [p]).getD [], ev, m0', base⟩
   | .error m => .fail (.internal m) b
 
+/-- (known debt 27, the restart alternative) A relation's normal form: divided by the gcd of `N`
+and the `mᵢ`. -/
+def canonRel (N : ℕ) (m : List ℤ) : ℕ × List ℤ :=
+  let g : ℕ := m.foldr (fun z acc => Nat.gcd z.natAbs acc) N
+  if g = 0 then (N, m) else (N / g, m.map (· / (g : ℤ)))
+
 /-- **(v2)** The log-constant step: `vᴺ = κ·Πρᵏ`. The symbol part of `κ` is split off over the
 exp entries, a relation with the log entries is used when one is checked, else a new entry
 (decision: log constants over a base of their arguments; TB-S10). (v3, decision 5, review L1)
@@ -297,11 +305,17 @@ def logConstAnn (cf : BCfg K₀ K) (b : BSt K₀ K) (N : ℕ) (k : List ℤ) (κ
       .ok (.rwL (2 * N) (k.map (2 * ·)) (place [] (nE.map (2 * ·)) L.length), L, false)
     else .error .undefined
   else
+    let relOK (N2 : ℕ) (m : List ℤ) : Bool :=
+      decide (0 < N2 ∧ m.length = lg.length ∧
+        npowB κ0 (2 * N2) = ((lg.zip m).foldr (fun bm acc => zpowB bm.1.2 bm.2 * acc) 1) ^ 2)
+    -- (known debt 27, the restart alternative) the checked relation in normal form
+    -- (`gcd(N, m) = 1`, `N > 0`), re-checked; the found one if the normal form fails the check
     let rel : Option (ℕ × List ℤ) := match cf.ops.logRel (lg.map (·.2)) κ0 with
       | some (N2, m) =>
-        if 0 < N2 ∧ m.length = lg.length ∧
-            npowB κ0 (2 * N2) = ((lg.zip m).foldr (fun bm acc => zpowB bm.1.2 bm.2 * acc) 1) ^ 2
-        then some (N2, m) else none
+        if relOK N2 m then
+          let c := canonRel N2 m
+          some (if relOK c.1 c.2 then c else (N2, m))
+        else none
       | none => none
     match rel with
     | some (N2, m) =>
@@ -321,6 +335,19 @@ def setFlags {X : Type} (L : List (LedgerE K)) (vs : List (ℕ × AnnC K)) (L' :
   L'.zipIdx.map fun ei => match ei.1 with
     | .logK j c b _ => .logK j c b (!(oddLone L vs ei.2))
     | e => e
+
+/-- (known debt 27, the restart alternative) The genE rule's re-basing request: the constant's
+coordinates on the ledger's exponents, when fractional on exp entries only (by creating position,
+with the denominators). -/
+def genERebase (σ : List K) (L : List (LedgerE K)) (epos : List ℕ) (Q : K) : Option (List (ℕ × ℕ)) :=
+  let as := L.map (·.a σ)
+  match spanQS (k := 0) (fun j : Fin as.length => LvlK.cst 0 (as.get j)) (LvlK.cst 0 Q) with
+  | some rr =>
+    let fr := (List.finRange as.length).filter fun j => (rr j).den ≠ 1
+    if fr ≠ [] ∧ !(fr.any fun j => isLogAt L j.1) then
+      some (fr.map fun j => (epos.getD j.1 0, (rr j).den))
+    else none
+  | none => none
 
 /-- **TB-D5 (v2). One step of the builder.** -/
 def bstep (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀))
@@ -353,6 +380,14 @@ def bstep (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (
         let cv : List ℤ := (List.range s.n).map fun j =>
           if b.isExp.getD j false then 0 else lookD cs (b.gpos.getD j 0) 0
         let q : K := ((ch0 c).bind fun v0 => constOfK (v - LvlK.mapF cf.ι s.n v0)).getD 0
+        -- (known debt 27, the restart alternative, signed off 2026-12-09) the dropped constant is
+        -- placed by `ℚ`-relations: integral coordinates → drop `q`; fractional on exp entries only
+        -- → a re-basing restart at `p` if `p` is uncharged (option (a), the lead 2026-12-09);
+        -- otherwise (fractional elsewhere, or `p` charged) drop `0`
+        match (if rn.charged.contains (1, p) then none
+            else genERebase cf.σ L b.epos (q - s.shK cv)) with
+        | some upd => .rescaleE upd p b
+        | none =>
         let try1 := (solveZ cf.σ L (q - s.shK cv)).map fun m => AnnC.genE d cv q m
         let try2 := (solveZ cf.σ L (0 - s.shK cv)).map fun m => AnnC.genE d cv 0 m
         match try1 <|> try2 with
@@ -416,10 +451,10 @@ def bstep (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (
               if fr = [] then
                 let m := (List.finRange as.length).map fun j => (rr j).num
                 ap (.rwE k m) (same (.rwE k m)) none
-              -- (stage 2b, the lead 2026-11-28) a second re-basing request at `p` takes `newE`
-              -- instead of restarting (the ledger is then not free; `ranGen` claims nothing)
-              else if !(fr.any (fun j => match L.getD j.1 (.expK 0 0) with
-                  | .logK .. => true | _ => false)) && !(rn.charged.contains (1, p)) then
+              -- (known debt 27, the restart alternative, option (a′)) fractional on exp entries
+              -- only: a re-basing restart at an uncharged `p`; at a charged one `newE`, fallback (b)
+              -- as on `main` (the ledger is then not free; `ranGen` claims nothing)
+              else if !(fr.any (fun j => isLogAt L j.1)) && !(rn.charged.contains (1, p)) then
                 .rescaleE (fr.map fun j => (b.epos.getD j.1 0, (rr j).den)) p b
               else
                 -- an algebraic constant (a fractional multiple of a log constant, `e^{½ log 2}`):
@@ -614,10 +649,16 @@ def BSt.init : BSt K₀ K :=
 def nEL (e : ExprK K₀) : ℕ :=
   (e.subterms.filter fun s => match s with | .exp _ | .log _ => true | _ => false).length
 
-/-- **TB-D5 (v3, H2). The fuel, computed from the input:** one pass plus one restart per exp
-position (a tower rescale), per log position (a split) and per exp position (a re-basing of the
-constants). TB-S12: sufficient on in-class SF inputs. -/
-def fuelOf (e : ExprK K₀) : ℕ := 2 * nEL e + 1
+/-- (known debt 27, the restart alternative) The number of exp subterms (each epoch re-bases at
+strictly increasing exp positions, TB-S8). -/
+def nE (e : ExprK K₀) : ℕ :=
+  (e.subterms.filter fun s => match s with | .exp _ => true | _ => false).length
+
+/-- **TB-D5 (v3, H2; known debt 27, the restart alternative). The fuel, computed from the
+input:** at most `2·nEL + 1` epochs (tower rescales and splits, each charged once), each with at
+most `nE` re-basing restarts (at strictly increasing exp positions, TB-S8) plus its last pass.
+TB-S12: sufficient on in-class SF inputs. -/
+def fuelOf (e : ExprK K₀) : ℕ := (2 * nEL e + 1) * (nE e + 1)
 
 /-- **TB-D8 (v3, R1).** The shapes of a subterm's value that the SF class tracks: `P` symbol-free;
 `S` symbol-free plus a constant; `F` a constant times symbol-free; `C` an `x`-free value with an
@@ -704,12 +745,13 @@ def loopStep (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)
     if !fresh [(0, p)] then .inl (.fail (.outOfScope "repeat") b, rn, tw) else
     let sc := mergeScale (rn.scale, rn.lc) upd
     let rn' : BRun K := { rn with scale := sc.1, lc := sc.2 }
-    let rn'' : BRun K := { rn' with charged := rn.charged ++ [(0, p)] }
+    -- (known debt 27, the restart alternative) a new epoch: the re-basing charges are cleared
+    let rn'' : BRun K := { rn' with charged := (rn.charged.filter (·.1 ≠ 1)) ++ [(0, p)] }
     .inr ({ rn'' with passes := rn.passes + 1 }, true, b)
   | .rescaleS ps b =>
     if !fresh (ps.map ((2, ·))) then .inl (.fail (.outOfScope "repeat") b, rn, tw) else
     let rn' : BRun K := { rn with splitAt := rn.splitAt ++ ps }
-    let rn'' : BRun K := { rn' with charged := rn.charged ++ ps.map ((2, ·)) }
+    let rn'' : BRun K := { rn' with charged := (rn.charged.filter (·.1 ≠ 1)) ++ ps.map ((2, ·)) }
     .inr ({ rn'' with passes := rn.passes + 1 }, tw, b)
   | .rescaleE upd p b =>
     if !fresh [(1, p)] then .inl (.fail (.outOfScope "repeat") b, rn, tw) else

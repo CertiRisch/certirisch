@@ -343,15 +343,15 @@ theorem bstep_go_IInv {cf : BCfg K₀ K} (hι : cf.ι = ⇑φ) {rn : BRun K} (hl
   repeat' (split at h)
   all_goals first | (cases h; done) | skip
   case h_1 =>
-    rename_i c hn _ v hg _ _ _ _ _ _ _ _
+    have hn := ‹sub[p]? = some (ExprK.exp _)›
+    have hg := ‹b.s.get (posOf sub _) = some _›
     cases h
     have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
     have htry := ‹(_ <|> _) = some _›
     have hmem := List.mem_of_getElem? hn
-    have hcm : c ∈ sub := by
-      subst hsub
-      exact ExprK.child_mem_subterms hmem (by simp [ExprK.children])
-    have hv : InI φ v := hI.get hg (by rw [getD_posOf hcm]; exact hexp c hmem)
+    have hcm := ExprK.child_mem_subterms (hsub ▸ hmem) (by simp only [ExprK.children, List.mem_singleton]; rfl)
+    rw [← hsub] at hcm
+    have hv := hI.get hg (by rw [getD_posOf hcm]; exact hexp _ hmem)
     have key := apply_IInv hsub hexp hcst hI hap ?g
     case g =>
       intro d c' q m ha

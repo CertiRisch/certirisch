@@ -11,8 +11,9 @@ C-S2's scope `S2bInR` (checked through its Boolean parts), with the compiled rep
 (`Quot.unquot`, outside `Risch/`; not proved lawful: C-S2 covers it only conditionally, see the
 ADR's representative records). Each answer is decided and is the mathematically right one.
 
-Controls: an out-of-scope input (known debt 27's C′, `Test/S2bP.lean`) is refused `notFree` by
-`runE` too, so the guards distinguish answers.
+Control: an out-of-scope input (known debt 27's C′, `Test/S2bP.lean`). Since the restart
+alternative (ADR 0051, 2026-12-09) `runE` answers it (`gen integral`; before, refused `notFree`), but
+it stays outside `S2bInR` until known debt 27's steps 3–4 widen the scope.
 -/
 
 namespace Risch.S2b.TestsRunE
@@ -79,13 +80,15 @@ def i5 : E := .mul (.mul e0 (ex X)) (.inv X)
 #guard inScope i5
 #guard runEKind i5 == "gen notElementary"
 
-/-! ## Control: out of scope (known debt 27's C′), refused -/
+/-! ## Control: out of scope (known debt 27's C′), answered since the restart alternative -/
 
 def ee : E := .mul e0 e0
 def eC : E := .mul (.mul (.mul (.mul (ex (.mul (q 2) e0)) (ex (.add X e0)))
   (ex (.add (.add X e0) ee))) (ex (.mul ee (q 1 2)))) (ex e0)
 #guard !inScope eC
-#guard runEKind eC == "refused notFree"
+-- rule 14 (recorded in ADR 0051): was `refused notFree`; the restart alternative's re-basing gives a
+-- free ledger, so the generic answer (C′ is `exp(2x + c)` for an x-free `c`, with `∫ C′ = C′/2`)
+#guard runEKind eC == "gen integral"
 
 -- `exp(x + e)` (an x-free exp inside an x-dependent exp's argument) is outside `S2bInR`
 #guard !inScope (ex (.add X e0))

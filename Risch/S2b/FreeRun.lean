@@ -136,6 +136,18 @@ theorem view_of_idx {L : List (LedgerE (FQ (k + J)))} {epos : List ℕ} (hl : ep
   rw [List.mem_iff_getElem]
   exact ⟨j, by simp; omega, by simp⟩
 
+/-- (known debt 27, the restart alternative) At an exp position outside the tower's span (a genE
+position), the canonical constant is `0`. -/
+theorem QStar_zero_of {sub : List (ExprK (FQ (k + J)))} {e : ℕ} {c : ExprK (FQ (k + J))}
+    (he : sub.getD e .x = .exp c)
+    (hnd : D0 (canonF c) ∉ Submodule.span ℚ (D0 '' {x | x ∈ canonGen sub e})) : QStar sub e = 0 := by
+  simp only [QStar, he]
+  rw [dif_neg]
+  rintro ⟨Q, hQ⟩
+  apply hnd
+  have := Submodule.mem_map_of_mem (f := D0) hQ
+  rwa [Submodule.map_span, map_sub, D0_apply (LvlK.cst 0 Q), Risch.StructureK.D_cst, sub_zero] at this
+
 /-- **The re-basing step**: a pass that stops for a re-basing at `m` makes `QStar m` an integer
 combination of the canonical entries with the new divisors. -/
 theorem bstep_rescaleE_int (rep : FQRep) {e₀ : ExprK (FQ k)}
@@ -159,6 +171,21 @@ theorem bstep_rescaleE_int (rep : FQRep) {e₀ : ExprK (FQ k)}
     | exact (apply_ne_rescaleE h).elim
     | exact (logRw_ne_rescaleE h).elim
     | (simp [hsp] at *; done)
+    | skip
+  -- (known debt 27, the restart alternative) the genE site: a genE position, `QStar = 0`
+  all_goals first
+    | (have hge := ‹(if _ then none else genERebase _ _ _ _) = some _›
+       injection h with hupd hp hb
+       subst hp; subst hupd
+       refine ⟨rfl, ?_, ?_⟩
+       · split at hge
+         · cases hge
+         · exact genERebase_den hge
+       · have hn := ‹_[m]? = some (ExprK.exp _)›
+         have hvA := exp_child_canon rfl hexp hC' hn ‹F.s.get _ = some _›
+         have hnd := dec_none hG (by rw [← hvA]; exact ‹spanQS F.s.T.w (F.s.T.D _) = none›)
+         rw [QStar_zero_of (getD_of_get hn) hnd]
+         exact zero_mem _)
     | skip
   rename_i rr _ _ _
   injection h with hupd hp hb
@@ -332,7 +359,7 @@ theorem reached_IntInv (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (re
       intro q hq
       simp only [List.mem_append, List.mem_map] at hq
       rcases hq with hq | ⟨_, _, hq⟩
-      · exact ih q hq
+      · exact absurd (List.mem_filter.1 hq).2 (by simp)
       · cases hq
     · rename_i upd p b hb
       split_ifs at hs

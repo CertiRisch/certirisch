@@ -223,8 +223,10 @@ theorem logConstAnn_pref {cf : BCfg K₀ K} (hok : LogRelOK cf) {b : BSt K₀ K}
       split at hrel
       · rename_i N2 m hs
         split_ifs at hrel with hc
+        -- (the restart alternative) a checked relation always gives `some` (its normal form or itself)
+        all_goals first | (cases hrel; done) | skip
         obtain ⟨h1, h2, h3⟩ := hok.1 _ _ _ _ hs
-        exact absurd ⟨h1, by simpa using h2, by rw [zip_foldr_map]; exact h3⟩ hc
+        exact absurd (decide_eq_true ⟨h1, by simpa using h2, by rw [zip_foldr_map]; exact h3⟩) hc
       · assumption
 
 
