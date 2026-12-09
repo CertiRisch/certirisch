@@ -1894,7 +1894,7 @@ the ADR; no sign-off needed, they're checked by composing into T1), prove them, 
 - Lemma 6 `lemma6_reduced`: the reduced tube in characteristic `p`, in the divisibility form step 3 uses.
 - Lemma 6′ is `L6.lean` (proved); Lemma 7 is B3 `weierstrass_count`; Lemma 8 is B2 `checkI_inDisc`.
 
-**Status (2026-12-08, about 5,800 lines of M4 code):**
+**Status (2026-12-08, about 7,180 lines of M4 code):**
 - `pkPrime_of_steps` is proved: the composition has no gap.
 - `pkPrime` is proved from it.
 - **Proved** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`):
@@ -1946,10 +1946,19 @@ the ADR; no sign-off needed, they're checked by composing into T1), prove them, 
     `ℚ̄_p`). Step 1 is now `sorry`-free.
   - `SmoothCp` over `ℂ_p` (`SmoothCpProof.lean`; Lemma 6′ and B1 need it): a singular `ℂ_p`-point is algebraic over
     `K` (`Res_y(F, F_y) ≠ 0`), hence lies in `ℚ̄_p`.
+  - Lemma 8's count (`PointCount.lean`): `deg charpolyAt(v, c) = [κ(v) : K]` (the owed degree) and the `ℂ_p`-points
+    over a finite place `v` number `[κ(v) : K]` (bijection with the `K`-embeddings of `κ(v)`, through `OC C ≅ B`).
+  - B2 (`B2.lean`): a point over `v` has `c(P)` a root of `charpolyAt(v, c)`, hence of the monic `p`-integral
+    `normCoord`; check (i)'s congruence puts it in A's residue disc. No normality needed.
+  - Steps 2–4, the zero count (`PointPlace.lean`, `Step234a/b/c.lean`, `TubeCount.lean`, `TubeAlg.lean`): for each tube
+    `R_q` whose reduced norm is nonzero, `ord(N_q(Ψ) mod p) = Nd·deg R_q`. The place under a point exists when some
+    nonzero element vanishes there and is unique; at each point `ord(Ψ) + Nd·[P = A] = Nd·ord(x − x_A) + N·Σ_v E(v)·[P
+    over v]`; the only point over `v_A` is `(x_A, y_A)`; A's point and `E`'s points lie in A's tube (tubes coprime to
+    `y − ȳ_A` have no roots near `y_A`); `Σ E(v)·#points(v) = d`.
 - **Still `sorry`:**
-  - on T1's path: steps 2–4 and 5–6 (B2 inside steps 2–4). Steps 2–4 still need: the number of `ℂ_p`-points over a
-    place `v` equals `[κ(v) : K] = deg charpolyAt(v, x)` (Lemma 8; also the owed `charpolyAt` degree), the tube
-    bookkeeping (Weierstrass count, Lemma 6′, B1 per point), Lemma 6 and the CRT, and step 4's degree argument;
+  - on T1's path: steps 2–4's remaining assembly (the reduced tube norms are nonzero, from the irreducibility of `F̄`;
+    the tube factorization through Lemma 5 with A's tube `y − ȳ_A`; Lemma 6 per tube, with smoothness carried to
+    `ZMod p`'s algebraic closure; the CRT; step 4's degree argument), and steps 5–6;
   - off T1's path: B5 and C2 (completeness), and `classPB_iff` (P1).
 - Lemma 1 also unblocks the owed `IsPlaceAt` uniqueness (it needs normality at a smooth point).
 
