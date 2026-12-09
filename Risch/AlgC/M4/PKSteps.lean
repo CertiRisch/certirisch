@@ -4,6 +4,7 @@ import Risch.G5.Base.DiscKernel
 import Risch.GC.K.Maximal
 import Risch.AlgC.M4.Weierstrass
 import Risch.AlgC.M4.Bridge4
+import Risch.AlgC.M4.ReducedTube
 
 /-!
 # ADR 0062 §2.19: Theorem PK′'s proof, as internal statements (the lead, 2026-12-09: no sign-off needed; checked by
@@ -157,7 +158,7 @@ theorem lemma6_reduced {p : ℕ} [Fact p.Prime] (Fbar : (ZMod p)[X][X]) (n : ℕ
     (ψ : (PowerSeries (ZMod p))[X]) (M : ℕ)
     (hN : (resultant Rbar ψ).order = (M * Rbar.natDegree : ℕ)) :
     ∃ s : (PowerSeries (ZMod p))[X], Rbar ∣ ψ - Polynomial.C (PowerSeries.X ^ M) * s := by
-  sorry
+  exact reduced_tube Fbar n hsm xA Rbar T hR hT hfac hcop q hq e hRq ψ M hN
 
 end Lemmas
 
