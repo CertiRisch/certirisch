@@ -1,7 +1,7 @@
 import Risch.AlgC.M4.ParAt
 import Risch.AlgC.M4.Recentre
 import Risch.AlgC.M4.TubeNorm
-import Risch.AlgC.M4.LocalFactor
+import Risch.AlgC.M4.TubeFactor
 
 /-! # ADR 0062: Lemma 6′, S1–S6 (statements signed off provisionally, 2026-12-08; proofs in progress). Definitions: `L6Defs.lean`; S7–S8: `ParAt.lean`. -/
 
@@ -50,20 +50,6 @@ theorem rootMultiplicity_eq_ram (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (x
     (Xs Ys : PowerSeries ℂ_[p]) (hpar : ParAt F (jz xA + t₀) η Xs Ys) :
     ((evalP t₀ (R j)).rootMultiplicity η : ℕ∞) = (Xs - PowerSeries.C (jz xA + t₀)).order := by
   sorry
-
-theorem shiftT_recentre (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (xA : ℤ_[p]) (a : Biv p) :
-    (shiftT xA a).map (recentreHom t₀ ht) = shiftC (jz xA + t₀) a := by
-  ext1 i
-  simp only [coeff_map, shiftT, shiftC, RingHom.coe_comp, Function.comp_apply, coeToPowerSeries.ringHom_apply,
-    coe_mapRingHom, coe_compRingHom]
-  show recentre t₀ _ = _
-  rw [recentre_coe]
-  congr 1
-  rw [Polynomial.map_comp, comp_assoc]
-  congr 1
-  simp only [Polynomial.map_add, map_X, map_C, add_comp, X_comp, C_comp, C_add]
-  show X + C t₀ + C (jz xA) = X + (C (jz xA) + C t₀)
-  ring
 
 open Classical in
 /-- **M4-L6′-S5 (Lemma 6′).** `ord_{t₀} N_j(a) = Σ_{P ∈ T_j, x(P) = x_A + t₀} ord_P(a)`, the sum over the distinct
