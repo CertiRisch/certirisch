@@ -1894,20 +1894,36 @@ the ADR; no sign-off needed, they're checked by composing into T1), prove them, 
 - Lemma 6 `lemma6_reduced`: the reduced tube in characteristic `p`, in the divisibility form step 3 uses.
 - Lemma 6′ is `L6.lean` (proved); Lemma 7 is B3 `weierstrass_count`; Lemma 8 is B2 `checkI_inDisc`.
 
-**Status (2026-12-09, about 2,440 lines of M4 code):**
+**Status (2026-12-08, about 3,370 lines of M4 code):**
 - `pkPrime_of_steps` is proved: the composition has no gap.
 - `pkPrime` is proved from it.
 - **Proved** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`):
+  - Lemma 1 (normality), by the local-DVR route (`Normality.lean`). `B = K[x][y]/(F)` embeds in `FF C` (division by
+    the monic `F`), so it is a domain with fraction field `FF C`. At a maximal ideal `𝔪` (trace `(m)` on `K[x]`,
+    `q` = its image mod `m`, `F ≡ qᵉ·T̄`), smoothness at a `K̄`-point over `𝔪` puts `F_y` or `F_x` outside `𝔪`. Then
+    the maximal ideal of `B_𝔪` is `(m)` (`F_y ∉ 𝔪` forces `e = 1`) or `(q̃)` (`F_x ∉ 𝔪`, `e ≥ 2`: the cofactor of `m`
+    in `F = q̃ᵉT̃ + m·H` is outside `𝔪`). So `B_𝔪` is a DVR, `B` is integrally closed
+    (`IsIntegrallyClosed.of_localization_maximal`), and an element of `OC C` lies in `B`. `ClassPShape` is not used.
+  - Lemma 6 (the reduced tube), by the same route over any field `k` (`ReducedTube.lean`, `reduced_tube`). In
+    `Ā = k⟦t⟧[y]/(R̄)` an element is a unit iff `q ∤` its reduction mod `t` (through the resultant), so `Ā` is local.
+    Its maximal ideal is `(t)` when `F̄_y ≠ 0` at the point (forcing `e = 1`), or `(q̃)` when `F̄_x ≠ 0` (Taylor in
+    `t`: `t·G = −q̃ᵉ·T̃` with `G`, `T̃` units). So `Ā` is a DVR, and `ord_t Res(R̄, ψ) = M·deg R̄` gives `t^M | ψ` in
+    `Ā`. **Statement change:** `R̄ ≡ qᵉ (mod t)` with `q` irreducible is now a hypothesis (`q`, `hq`, `e`, `hRq`).
+    Without it the draft was false: a factor over several closed points of the fibre has a non-local `Ā`. Step 3
+    applies it to the local factor at one closed point, which has this form.
+  - The shared fact (`LocalDVR.lean`): a Noetherian local ring whose maximal ideal is `(π)`, `π` not nilpotent, is a
+    domain (Krull intersection: every nonzero element is `πⁿ·unit`) and a DVR (`IsDiscreteValuationRing.TFAE`).
+    Mathlib has the DVR equivalence only under `IsDomain`, so the domain step is new.
   - Lemma 3 (Euler: `Lagrange.coeff_eq_sum` over an algebraic closure);
   - Lemma 4 (trace = sum of the `n` embeddings: `AlgHom.card`, `trace_eq_sum_embeddings`);
   - B3 = Lemma 7 (the Weierstrass count: Mathlib's preparation over `ℤ_p`; units have no zeros in the disc;
     distinguished roots lie in it);
   - B4 (the Taylor coefficients over `K` read in `ℂ_p`: the `K`-branch mapped by `σ`, and Hensel uniqueness).
 - **Still `sorry`:**
-  - on T1's path: I0 (smoothness over `K̄` from H4), Lemma 1 (normality), Lemma 2 (degree at infinity), Lemma 5
-    (factor lifting over `ℤ_p⟦t⟧`), Lemma 6 (the reduced tube, characteristic `p`), and steps 1, 2–4 and 5–6
-    (with B1 and B2 inside them);
+  - on T1's path: I0 (smoothness over `K̄` from H4), Lemma 2 (degree at infinity), Lemma 5 (factor lifting over
+    `ℤ_p⟦t⟧`), and steps 1, 2–4 and 5–6 (with B1 and B2 inside them);
   - off T1's path: B5 and C2 (completeness), and `classPB_iff` (P1).
+- Lemma 1 also unblocks the owed `IsPlaceAt` uniqueness (it needs normality at a smooth point).
 
 The statements (`Risch/AlgC/M4/PKSteps.lean`):
 
@@ -1995,10 +2011,11 @@ theorem lemma6_reduced {p : ℕ} [Fact p.Prime] (Fbar : (ZMod p)[X][X]) (n : ℕ
     (xA : ZMod p) (Rbar T : (PowerSeries (ZMod p))[X]) (hR : Rbar.Monic) (hT : T.Monic)
     (hfac : Fbar.map (coeToPowerSeries.ringHom.comp (compRingHom (X + C xA))) = Rbar * T)
     (hcop : IsCoprime (Rbar.map PowerSeries.constantCoeff) (T.map PowerSeries.constantCoeff))
+    (q : (ZMod p)[X]) (hq : Irreducible q) (e : ℕ) (hRq : Rbar.map PowerSeries.constantCoeff = q ^ e)
     (ψ : (PowerSeries (ZMod p))[X]) (M : ℕ)
     (hN : (resultant Rbar ψ).order = (M * Rbar.natDegree : ℕ)) :
     ∃ s : (PowerSeries (ZMod p))[X], Rbar ∣ ψ - Polynomial.C (PowerSeries.X ^ M) * s := by
-  sorry
+  exact reduced_tube Fbar n hsm xA Rbar T hR hT hfac hcop q hq e hRq ψ M hN
 
 end Lemmas
 
