@@ -135,4 +135,132 @@ theorem spanQS_rel (φ : K →+* K) {m m' : ℕ} (hmm : m' = m) {g : Fin m → L
 
 end SpanRel
 
+/-! ## A mapped visit succeeds only if the original does -/
+
+section Back
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+variable {φ : K →+* K}
+
+theorem get_mapK_some {s : StC K} {q : ℕ} {v' : LvlK K s.n} (h : (s.mapK φ).get q = some v') :
+    ∃ v, s.get q = some v ∧ v' = LvlK.mapF φ s.n v := by
+  rw [StC.get_mapK] at h
+  cases hq : s.get q with
+  | none => rw [hq] at h; cases h
+  | some v => rw [hq] at h; exact ⟨v, rfl, (Option.some.inj h).symm⟩
+
+theorem mapF_ne_zero_iff (hφ : Function.Injective φ) {n : ℕ} {v : LvlK K n} :
+    LvlK.mapF φ n v ≠ 0 ↔ v ≠ 0 := by
+  refine ⟨fun h h0 => h (by rw [h0, mapF_eq_RH, map_zero]), mapF_ne_zero φ hφ⟩
+
+/-- **The converse of `visitC_mapK`**: if the re-based visit succeeds, so does the original one. -/
+theorem visitC_mapK_back (hφ : Function.Injective φ) {fd : List (ℕ × ℕ)} {σ : List K}
+    {L : List (LedgerE K)} {sub : List (ExprK K)} {s : StC K} {p : ℕ} {a : AnnC K} {s'' : StC K}
+    (hL : RebaseOK φ σ fd L)
+    (h : visitC σ (LedgerE.mapRebase φ fd L) sub (s.mapK φ) p (AnnC.mapRebase φ fd (LW.mapK φ) a) =
+      .ok s'') :
+    ∃ s', visitC σ L sub s p a = .ok s' := by
+  have hA := fun m => (combAB_mapRebase (φ := φ) (σ := σ) (fd := fd) hL m).1
+  have hB := fun m => (combAB_mapRebase (φ := φ) (σ := σ) (fd := fd) hL m).2.1
+  have hE := fun m => (combAB_mapRebase (φ := φ) (σ := σ) (fd := fd) hL m).2.2
+  have hinj := LvlK.mapF_injective φ
+  cases a with
+  | genW u hh =>
+    simp only [AnnC.mapRebase, visitC] at h
+    have h0 : LW.eval s.n u ≠ 0 := by
+      intro h0
+      have : LW.eval (s.mapK φ).n (u.mapK φ) = 0 := by
+        show LW.eval s.n (u.mapK φ) = 0
+        rw [LW.eval_mapK, h0, mapF_eq_RH, map_zero]
+      rw [dif_pos this] at h
+      simp [throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at h
+    exact ⟨s.pushW (.log (LW.eval s.n u) h0) hh, by simp [visitC, h0, pure, Except.pure]⟩
+  | plain => ?_
+  | genL hh => ?_
+  | genE d c q m => ?_
+  | rwE k m => ?_
+  | rwL N k m => ?_
+  all_goals
+    simp only [AnnC.mapRebase] at h
+    obtain ⟨hg'', hv''⟩ := visitC_ok (fun u hh he => by cases he) h
+    have hg : s.get p = none := by
+      rw [StC.get_mapK] at hg''
+      cases hq : s.get p with
+      | none => rfl
+      | some v => rw [hq] at hg''; cases hg''
+  · cases hv'' with
+    | x hn => exact ⟨_, visitC_of_visited hg (.x hn)⟩
+    | cst c hn => exact ⟨_, visitC_of_visited hg (.cst c hn)⟩
+    | add b c vb vc hn hb hc =>
+      obtain ⟨vb0, hb0, -⟩ := get_mapK_some hb; obtain ⟨vc0, hc0, -⟩ := get_mapK_some hc
+      exact ⟨_, visitC_of_visited hg (.add b c vb0 vc0 hn hb0 hc0)⟩
+    | mul b c vb vc hn hb hc =>
+      obtain ⟨vb0, hb0, -⟩ := get_mapK_some hb; obtain ⟨vc0, hc0, -⟩ := get_mapK_some hc
+      exact ⟨_, visitC_of_visited hg (.mul b c vb0 vc0 hn hb0 hc0)⟩
+    | neg b vb hn hb =>
+      obtain ⟨vb0, hb0, -⟩ := get_mapK_some hb
+      exact ⟨_, visitC_of_visited hg (.neg b vb0 hn hb0)⟩
+    | inv b vb hn hb h0 =>
+      obtain ⟨vb0, hb0, rfl⟩ := get_mapK_some hb
+      exact ⟨_, visitC_of_visited hg (.inv b vb0 hn hb0 ((mapF_ne_zero_iff hφ).mp h0))⟩
+    | zpow b z vb hn hb h0 =>
+      obtain ⟨vb0, hb0, rfl⟩ := get_mapK_some hb
+      exact ⟨_, visitC_of_visited hg (.zpow b z vb0 hn hb0 (fun hz => (mapF_ne_zero_iff hφ).mp (h0 hz)))⟩
+  · cases hv'' with
+    | genL b vb hv0 hh' hn hb =>
+      obtain ⟨vb0, hb0, rfl⟩ := get_mapK_some hb
+      exact ⟨_, visitC_of_visited hg (.genL b vb0 ((mapF_ne_zero_iff hφ).mp hv0) hh hn hb0)⟩
+  · cases hv'' with
+    | genE b vb d' c' q' m' hn hb hd hl hq =>
+      obtain ⟨vb0, hb0, rfl⟩ := get_mapK_some hb
+      obtain ⟨h1, h2, h3⟩ := hl
+      exact ⟨_, visitC_of_visited hg (.genE b vb0 d c q m hn hb0 hd
+        ⟨h1, by rw [scaleV_length, mapRebase_length] at h2; exact h2, by rw [hE] at h3; exact h3⟩
+        (by apply φ.injective; rw [map_sub, ← StC.shK_mapK, ← hA]; exact hq))⟩
+  · cases hv'' with
+    | rwE b vb k' m' q' hn hb hl hvq hq =>
+      obtain ⟨vb0, hb0, rfl⟩ := get_mapK_some hb
+      obtain ⟨h1, h2, h3⟩ := hl
+      have hth : (s.mapK φ).T.theta = fun j => LvlK.mapF φ s.n (s.T.theta j) :=
+        funext fun j => theta_mapK φ s.T j
+      have hc : constOfK (LvlK.mapF φ s.n (vb0 - combZ (vecOf k s.n) s.T.theta)) = some q' := by
+        have e : LvlK.mapF φ s.n (vb0 - combZ (vecOf k s.n) s.T.theta) =
+            LvlK.mapF φ s.n vb0 - combZ (vecOf k s.n) (s.mapK φ).T.theta := by
+          rw [hth, ← combZ_mapK]; simp only [mapF_eq_RH, map_sub]
+        rw [e, hvq]
+        show constOfK (combZ (vecOf k s.n) (TowerK.mapF φ s.T).theta + LvlK.cst s.n q' -
+          combZ (vecOf k s.n) (TowerK.mapF φ s.T).theta) = some q'
+        rw [add_sub_cancel_left]; exact constOfK_cst _ _
+      rw [constOfK_mapF] at hc
+      cases hq0 : constOfK (vb0 - combZ (vecOf k s.n) s.T.theta) with
+      | none => rw [hq0] at hc; cases hc
+      | some q0 =>
+        rw [hq0] at hc
+        have hqq : φ q0 = q' := Option.some.inj hc
+        subst hqq
+        refine ⟨_, visitC_of_visited hg (.rwE b vb0 k m q0 hn hb0
+          ⟨h1, by rw [scaleV_length, mapRebase_length] at h2; exact h2, by rw [hE] at h3; exact h3⟩
+          (by rw [constOfK_spec hq0]; ring) ?_)⟩
+        apply φ.injective; rw [map_add, ← StC.shK_mapK, ← hA]; exact hq
+  · cases hv'' with
+    | rwL b vb N' k' m' hn hb hv0 hN hl hpow =>
+      obtain ⟨vb0, hb0, rfl⟩ := get_mapK_some hb
+      obtain ⟨h1, h2, h3⟩ := hl
+      refine ⟨_, visitC_of_visited hg (.rwL b vb0 N k m hn hb0 ((mapF_ne_zero_iff hφ).mp hv0) hN
+        ⟨h1, by rw [scaleV_length, mapRebase_length] at h2; exact h2, by rw [hE] at h3; exact h3⟩ ?_)⟩
+      apply hinj s.n
+      have e : LvlK.mapF φ s.n (LvlK.cst s.n (combB σ L m) * radProdK (vecOf k s.n) s.T.rad) =
+          LvlK.cst s.n (combB σ (LedgerE.mapRebase φ fd L) (scaleV fd m)) *
+            radProdK (vecOf k s.n) (TowerK.mapF φ s.T).rad := by
+        have hr : (TowerK.mapF φ s.T).rad = fun j => LvlK.mapF φ s.n (s.T.rad j) :=
+          funext fun j => rad_mapK φ s.T j
+        rw [hr, hB, ← radProdK_mapK, ← mapF_cst']; simp only [mapF_eq_RH, map_mul]
+      rw [e]
+      have e2 : LvlK.mapF φ s.n (vb0 ^ N) = LvlK.mapF φ s.n vb0 ^ N := by
+        simp only [mapF_eq_RH, map_pow]
+      rw [e2]
+      exact hpow
+
+end Back
+
 end Risch.TB
