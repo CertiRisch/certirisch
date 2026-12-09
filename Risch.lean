@@ -1549,6 +1549,8 @@ import Risch.S2b.FreeLedger
 import Risch.S2b.FreeExpF1
 import Risch.S2b.FreeLift
 import Risch.S2b.FreeQ
+import Risch.S2b.LedgerInd
+import Risch.S2b.FreeU
 import Risch.S2b.FreeE
 import Risch.S2b.FreeRun
 import Risch.S2b.CompleteOn
