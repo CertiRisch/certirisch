@@ -5,6 +5,7 @@ import Risch.GC.K.Maximal
 import Risch.AlgC.M4.Weierstrass
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.ReducedTube
+import Risch.AlgC.M4.Normality
 
 /-!
 # ADR 0062 §2.19: Theorem PK′'s proof, as internal statements (the lead, 2026-12-09: no sign-off needed; checked by
@@ -38,7 +39,7 @@ theorem smooth_of_goodRed (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : Cla
 theorem lemma1_normal (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C)
     (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))) (z : OC C) :
     ∃ b : Fin C.n → K[X], Risch.G5.K.InRK C (z : FF C) b := by
-  sorry
+  exact normal_main C hsm z
 
 /-- The canonical degree `cdeg(Σ b_k yᵏ) = max_k (deg b_k + k)` over the nonzero `b_k` (`0` if all vanish). -/
 noncomputable def cdegB {n : ℕ} (b : Fin n → K[X]) : ℕ :=
