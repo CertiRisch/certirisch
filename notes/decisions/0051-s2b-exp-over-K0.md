@@ -7553,3 +7553,111 @@ search is involved. Remedies would be performance work on `FQ`:
 - or modular or evaluation methods.
 
 That is not scoped here. Both inputs are outside S2b's scope (`expArgHasLog`).
+
+### Amendment S″ (option (b)): text for sign-off (2026-12-08; prototype measured, not on a branch)
+
+This is an ADR 0055 amendment: a third stage in the point search, untrusted, before `Nat.find`. The
+prototype was built in the scratch bench package. The diffs are in
+`0051-draft/debt27/optb/b-*.diff`, 103 lines with context.
+
+**Definitions** (new; `Risch/TB/Point.lean`, after `searchFuel`):
+
+```lean
+/-- The first `c` primes (a prime below `20c + 30` for every `c` used here). -/
+def nzPrimes (c : ℕ) : List ℕ := ((List.range (20 * c + 30)).filter fun n => Nat.Prime n).take c
+
+/-- The `j`-th point with every coordinate `0..k` nonzero: coordinate `i` is the
+`((k+1)·j + i)`-th prime, signed `(−1)^j`; coordinates past `k` are `0`. -/
+def nzPt (k j : ℕ) : ℕ → ℚ :=
+  let ps := nzPrimes ((k + 1) * (j + 1))
+  fun i => if i ≤ k then (if j % 2 = 0 then 1 else -1) * ((ps.getD ((k + 1) * j + i) 2 : ℕ) : ℚ)
+    else 0
+
+/-- The number of such points tried. -/
+def nzFuel : ℕ := 16
+```
+
+`Risch/TB/Interface.lean`, before `searchPt`:
+
+```lean
+/-- The point that decides `κ` against `bs`. Untrusted in its choice: the first of `nzFuel`
+points with every coordinate nonzero (`nzPt`) at which `decEntry` holds, else the first
+enumerated one (`Nat.find` over C-S9c). Every use relies only on `decPt_spec`. -/
+def decPt (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k)
+    (h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (rep? rep b).isSome) : ℕ → ℚ :=
+  match (List.range nzFuel).find? (fun j => decEntry rep (nzPt k j) bs κ) with
+  | some j => nzPt k j
+  | none => ptEnum (Nat.find (exists_decPt rep bs κ h))
+
+theorem decPt_spec (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k)
+    (h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (rep? rep b).isSome) :
+    decEntry rep (decPt rep bs κ h) bs κ = true
+```
+
+**Changed bodies:**
+- `searchPt`'s second stage: `some (ptEnum (Nat.find (exists_decPt rep bs κ h)))` becomes
+  `some (decPt rep bs κ h)`. The first stage, the fuel-64 search, is unchanged.
+- C-D17d `ptDyn`, per entry: likewise, `some (FQOps.decPt rep (bs.take i) (bs.getD i 0) h)`.
+
+**Proofs** (prototype, building):
+- `decPt_spec`: 8 lines.
+- `logRel_none_sound` (`S2b/FreeLedger.lean`) and `ptDyn`'s completeness lemma (`S2b/PtDyn.lean`):
+  `Nat.find_spec (exists_decPt …)` becomes `decPt_spec …`, about 6 lines changed.
+
+No statement changes. C-S9c, C-S9d and C-S2 keep their text.
+
+**Soundness does not rest on the new stage; liveness in practice does** (as for route A):
+- Every chosen point is re-checked: `decEntry`, then `relAt`'s or `outSpanAt`'s exact checks.
+- Every proof uses only `decPt_spec`.
+- In principle, `Nat.find` over C-S9c still guarantees termination.
+- In practice it does not finish with more than about five parameters. `ptEnum`'s iterated
+  `unpair` reaches a point with `d` nonzero coordinates only past an index growing like
+  `2^(2^d)`: about `2·10¹¹` at `d = 5`, about `10¹⁸¹` at `d = 9`.
+- So liveness for inputs with many parameters rests on `nzPt` finding a deciding point among its
+  16 tries.
+
+**Measured** (compiled, prototype, 300 s each; `optb/compiled-b.out`):
+- **Answered:** 7 of the 9 former stack overflows, `abs` with free ledgers (`FQ 5` to `FQ 11`).
+- **Still timing out: 2.**
+  - R-3.3-1191 builds its certificate, then times out in the run.
+  - R-3.2.3-108 (`FQ 15`) times out in the builder.
+
+  Sampled backtraces put both in `FQ` arithmetic (`normalizeR` / `gcdU` in `bstep` and the
+  checker's walk), not in the search (`optb/samplesb-*.txt`). This is the same cost as the two
+  traced timeouts.
+- **The three that already answered compiled** (`R-3.1.5-29`, `R-3.1.5-434`, `x^{c₀} + x^{c₁}`)
+  give the same answers.
+
+**Trust base (needs sign-off with the text):**
+- `Test/Adr55Statements.lean`: `searchPt_C` re-pinned, and new pins for `nzPrimes`, `nzPt`,
+  `nzFuel` and `decPt`.
+- `scripts/gen_s2b_statements.py`: `ptDyn` re-pinned, with `Test/S2bStatements.lean` regenerated.
+
+**Tests at implementation:**
+- **Existing tests unchanged:** `S2bFreeLedger1–5`, `S2bP`, `S2bNarrowGuards`, `FFCanonRuns`
+  (`gE`, `gF`, (a4)) and the ADR 0055 tests. The first stage is unchanged, so only inputs that
+  reach the second stage can change.
+- **A direct guard:** on one of the 7 inputs' ledger entries, `decPt` returns an `nzPt` point (its
+  index under `nzFuel`).
+- **A control:** a `#guard` on `Nat.pair`'s formula shows the first `ptEnum` index with six nonzero
+  coordinates exceeds `10¹¹`. The `Nat.find` run itself cannot be a guard: it does not finish.
+
+**Estimate:** about 60–120 lines with tests, plus the pins.
+
+### Option (a), estimated for later (the lead: no work now)
+
+A balanced enumeration: sup-norm shells over the `k+1` coordinates of `FQ k`, so the first point
+with every coordinate nonzero comes at index about `3^{k+1}`.
+
+| piece | lines |
+|---|---|
+| new `ptEnum` | 40–80 |
+| its surjectivity onto `ℤ^{k+1}` (replacing the finitely-supported form) | 150–300 |
+| `exists_decPt` (C-S9c) restated over the new enumeration; its good-point construction is in `ℤ^{k+1}` already | 100–250 |
+| `searchPt`, `ptDyn`, `FreeLedger`, `PtDyn` re-pointed | 100–200 |
+
+Total: 400–850 raw, 800–1,700 with the lead's ~2× factor. It changes signed statements: C-S9c's
+`exists_decPt`, and `ptEnum`'s pin.
+
+It would make the search terminate fast in principle, not only in practice. It would also lose
+`ptEnum`'s independence from `k` (one enumeration for every `FQ k`).

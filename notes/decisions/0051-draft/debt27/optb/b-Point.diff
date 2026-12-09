@@ -1,0 +1,23 @@
+--- /home/claude/scratch/debt27/Point.lean.orig	2026-12-08 20:10:35.415021558 -0500
++++ Risch/TB/Point.lean	2026-12-08 20:10:35.423654572 -0500
+@@ -134,6 +134,20 @@
+ /-- **(amendment S)** The search's fuel. -/
+ def searchFuel : ℕ := 64
+ 
++/-- **(amendment S″, untrusted; debt 27 step 0b)** The first `c` primes (a prime below `20c + 30`
++for every `c` used here). -/
++def nzPrimes (c : ℕ) : List ℕ := ((List.range (20 * c + 30)).filter fun n => Nat.Prime n).take c
++
++/-- **(amendment S″)** The `j`-th point with every coordinate `0..k` nonzero: coordinate `i` is the
++`((k+1)·j + i)`-th prime, signed `(−1)^j`; coordinates past `k` are `0`. -/
++def nzPt (k j : ℕ) : ℕ → ℚ :=
++  let ps := nzPrimes ((k + 1) * (j + 1))
++  fun i => if i ≤ k then (if j % 2 = 0 then 1 else -1) * ((ps.getD ((k + 1) * j + i) 2 : ℕ) : ℚ)
++    else 0
++
++/-- **(amendment S″)** The number of such points tried. -/
++def nzFuel : ℕ := 16
++
+ /-- **(amendment S′; ADR 0051 C-D17c′, v3.3 R-2) `κ` outside the span of `bs` at a point**: every
+ value defined and nonzero, the exponent vectors exist, and `κ`'s vector is outside the `ℚ`-span of
+ `bs`'s. Unlike `indepAt`, it says nothing about `bs` itself, so a dependent prefix does not block it
