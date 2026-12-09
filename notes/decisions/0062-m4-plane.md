@@ -2229,7 +2229,7 @@ must be checked against the page images before the build.
   - squarefree-factor the denominator `D = Π Dᵢⁱ`;
   - while the highest power `k + 1 ≥ 2`, take `V = D_{k+1}` and `U = D/V^{k+1}`, multiplied by the factor of `E`
     that makes `E | UV` (Trager's condition (4));
-  - solve system (11) for `Bᵢ` modulo `V`: the `n × n` matrix `−kUV′·I + T·M` over `ℚ[x]/V`, by the adjugate and an
+  - solve system (11) for `Bᵢ` modulo `V`: the `n × n` matrix `−kUV′·I + T·Mᵀ` (corrected per §2.23a) over `ℚ[x]/V`, by the adjugate and an
     inverse of its determinant modulo `V` (a Bézout pair; Cramer's rule, as Trager says);
   - subtract `(Σ Bᵢyⁱ/V^k)′` and repeat.
 
@@ -2306,6 +2306,62 @@ must be checked against the page images before the build.
 
 This is inside the scoping report's 3,000–7,000. Trigger: H3 needing more than the power basis (the scoping report's
 trigger), or Lemma [2] not reachable from the GCInt realizations.
+
+#### 2.23a Sign-off, the source check, and the stage table (2026-12-09)
+
+**The lead's decision (verbatim):**
+
+> P3 design signed off: Hermite scope, ℚ only, Trager's iteration mod V, E = squarefree part of the discriminant with
+> H1 from normal_main, deferrals to P4/P5 as listed. P3-S1 and P3-S2 signed off. Conditions: (a) add a table to ADR
+> 0062 mapping the scoping report's stages to this ADR's phases, with status for each, including poles at infinity;
+> (b) check Trager's (6), (10), (11) against the page images, and cross-check with Bronstein's tutorial §2.1, before
+> building. Then P3 proofs, riskiest first (H3). Checkpoint at 2,000 lines, trigger at 7,000; report at the
+> checkpoint without waiting.
+
+**(b) Trager pp. 44–48, read from the page images** (PDF pages 44–48 rendered at 110 dpi;
+`~/scratch/adr62/p3/tr-4*.png`). I quote the equations as printed. Here `wᵢ` is the integral basis, `D = UV^{k+1}`
+and `V = D_{k+1}`.
+- (3), p. 44: `∫ Σ Aᵢ wᵢ/(UV^{k+1}) dz = Σ Bᵢ wᵢ/V^k + ∫ Σ Cᵢ wᵢ/(UV^k) dz`. The OCR's "`U = D/V`" is
+  `U = D/V^{k+1}`, as (3)'s denominator shows.
+- (4), p. 45: `E | UV`, `gcd(U, V) = 1`, `gcd(V, V′) = 1`.
+- (5), p. 45: `Σ Aᵢwᵢ = U Σ (VBᵢ′ + Bᵢ V^{k+1}(wᵢ/V^k)′) + V Σ Cᵢwᵢ`.
+- (6), p. 46: `Σ Aᵢwᵢ ≡ Σ Bᵢ U V^{k+1}(wᵢ/V^k)′ (mod V)`.
+- (9), p. 47: `E wᵢ′ = Σⱼ Mᵢⱼ wⱼ`, `TE = UV`, `UV wᵢ′ = T Σⱼ Mᵢⱼ wⱼ`.
+- (10), p. 47: `Σ Aᵢwᵢ ≡ Σᵢ (−kUV′Bᵢ) wᵢ + Σᵢ Bᵢ T Σⱼ Mᵢⱼ wⱼ (mod V)`.
+- (11), p. 48: `Aᵢ ≡ −kUV′Bᵢ + T Σⱼ Bⱼ Mⱼᵢ (mod V)`.
+
+  **Correction to §2.23:** the coefficient matrix is `−kUV′·I + T·Mᵀ`, with `Mⱼᵢ`, not `T·M`. Also, `U` is
+  `D/V^{k+1}` before it is multiplied by the factor of `E` (the condition `E | UV`).
+- Lemma [1], p. 45 (`v_p w ≥ 0`, `v_p(z − a) > 0` ⇒ `v_p((z − a)w′) > 0`) and Lemma [2], pp. 46–47 (`v_p u ≠ 0`, `p`
+  finite ⇒ `v_p u′ = v_p u − r`) are as quoted in §2.23.
+
+**Bronstein's tutorial §2.1** (`bronstein1998-tutorial.pdf`, pp. 10–12) agrees, with `m = k + 1`:
+- `V = D_m`, `U = D/V^m`;
+- system (8) is `Σ fᵢSᵢ = Σ Aᵢwᵢ` with `Sᵢ = UV^m (wᵢ/V^{m−1})′` (his (9)). It is Trager's (6) read over `K(x)`;
+- Trager's theorem as Bronstein states it: for an **integral** basis, (8) has a unique solution when `m > 1`, with a
+  denominator coprime to `V`, and each `wᵢ′` has a squarefree denominator (our `E`).
+
+Bronstein's Example 1 (`y⁴ + (x² + x)y − x²`, with the power basis, which is not integral there) shows the method
+failing without integrality. For class P the power basis is integral (`normal_main`), which is what H3 uses.
+
+**(a) The scoping report's stages and this ADR's phases.**
+
+| scoping stage | content | this ADR | status (2026-12-09) |
+|---|---|---|---|
+| P0 | ADR; reviews of the plane K′, of Trager pp. 43–48, of Mathlib (smooth ⇒ normal, resultants); corpus generator | §2 (Theorem PK′), its review and re-check, signed off; Trager checked (above); smooth ⇒ normal proved (`normal_main`) | **done**, except **the corpus generator (open)** |
+| P1 | front end: smoothness and transversality certificates, absolute irreducibility, coordinate change, read-back | `classPB`/`classPB_iff` (the scope decision, over ℚ); H2/H4's certificates (`bezK`, `affK`, `infK`, built inside P2); the coordinate change only as the documented fallback (§2.13) | **partly done**: the scope and certificates are done; the coordinate change and read-back are open (not needed for the x-chart path) |
+| P2 | bases (power basis, local basis at ∞) as `BasisFacts`; places with ramified witnesses; `checkFibre` on the producers | the power basis is integral (`normal_main`); the witness checkers are generic (§2.22a) | **open**: `checkMax` certificates for the power basis; witness existence for plane-curve places (costed at 800–1,650, §2.22a); the end-to-end test's data came from milestone 3's producer |
+| P3 | general Hermite with completeness | **P3** (§2.23, signed off) | **building** (H3 first) |
+| P4 | residues place by place; the run body; residue-free and rational paths; R-B `refused`; partial gate | the deferrals from §2.23: the decision step's bound, the `g₀ + upper` split | open |
+| P5 | the Hess loop on P, `L(D∞)`, reduced representatives | | open |
+| P6 | P's reduction model: points, orders, D-S1, good reduction, `RedCompat` | T1's reduction pieces: `redBivσ`, the bridges B1–B5, C2's good reduction (`primeSearch_cofinite`) | **partly done**: what T1 needs is proved; `RedCompat` for P's datum and the torsion step's `ordRed`/`prinOf` are open |
+| P7 | the plane K′: Lemma S′, Euler's trace, check (i), the prime search, `ordRed`/`prinOf` | **T1** (`pkPrime`) proved; **this ADR's P2** (`checkPK`, `checkPK_sound`) proved, gating; the prime search `primeSearch_cofinite` proved | **mostly done**: the producer of K′ certificates and the completeness side (I9′, C-sep, §2.22a) are open |
+| P8 | the R-B path on P, `CompleteOn`, statement checks, corpus, timing guards | statement pins for §2.17 (Top) and §2.22c (P2) | open, except the pins |
+| — | **poles at infinity** | §2.23 defers them from P3 (Hermite handles finite poles; the polynomial part stays in `r`, as `hermOf`); Trager Ch. 2 §3 | **open, assigned to P4/P5** (with `L(D∞)`). The infinity places' witnesses are P2's (scoping), open |
+| — | mechanical restatements across P2–P8 | | open |
+
+**This ADR's own phase names.** "P1" is H2/H4's certificates. "P2" is T1's checker. These are pieces of the scoping
+report's P1 and P7, not its P1 and P2. From P3 on, the names follow the scoping report.
 
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
