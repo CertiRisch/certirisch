@@ -43,10 +43,6 @@ theorem lemma1_normal (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPS
     ∃ b : Fin C.n → K[X], Risch.G5.K.InRK C (z : FF C) b := by
   exact normal_main C hsm z
 
-/-- The canonical degree `cdeg(Σ b_k yᵏ) = max_k (deg b_k + k)` over the nonzero `b_k` (`0` if all vanish). -/
-noncomputable def cdegB {n : ℕ} (b : Fin n → K[X]) : ℕ :=
-  (Finset.univ.filter fun k => b k ≠ 0).sup fun k => (b k).natDegree + k
-
 /-- **M4-I2 (Lemma 2, the degree at infinity).** Under H1 and H2, for `z = Σ b_k yᵏ ≠ 0`, the pole order of `z` at every
 place at infinity is at most `cdeg`, with equality at one of them. -/
 theorem lemma2_cdeg (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C)

@@ -24,6 +24,10 @@ namespace Risch.AlgC.M4
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
+/-- The canonical degree `cdeg(Σ b_k yᵏ) = max_k (deg b_k + k)` over the nonzero `b_k` (`0` if all vanish). -/
+noncomputable def cdegB {n : ℕ} (b : Fin n → K[X]) : ℕ :=
+  (Finset.univ.filter fun k => b k ≠ 0).sup fun k => (b k).natDegree + k
+
 /-! ### Part 1: `E = 1` -/
 
 theorem foldl_le_of (g : ℕ → ℕ) (b : ℕ → Bool) (B : ℕ) :
@@ -308,5 +312,93 @@ theorem val_xF_inf (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable) (w
   rw [Risch.GC.K.phiInf_xF, map_inv₀, val_t_inf C hC hsq w, ← WithZero.exp_neg, neg_neg]
 
 end AtInf
+
+/-! ### Part 4a: `φ(b(x))·t^N = reflect_N(b)(t)` -/
+
+section Expand
+
+open Risch.G5.K
+
+omit [CharZero K] [DecidableEq K] in
+theorem alg_eq_eval₂ (D : Curve K) (b : K[X]) :
+    algebraMap K[X] (FF D) b = eval₂ (algebraMap K (FF D)) (xF D) b := by
+  have h : algebraMap K[X] (FF D) = eval₂RingHom (algebraMap K (FF D)) (xF D) := by
+    refine Polynomial.ringHom_ext (fun a => ?_) ?_
+    · rw [coe_eval₂RingHom, eval₂_C, ← Polynomial.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+    · rw [coe_eval₂RingHom, eval₂_X, xF, IsScalarTower.algebraMap_apply K[X] (RatFunc K), RatFunc.algebraMap_X]
+  rw [h, coe_eval₂RingHom]
+
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+
+theorem phiInf_poly (b : K[X]) (N : ℕ) (hN : b.natDegree ≤ N) :
+    Risch.GC.K.phiInf C (algebraMap K[X] (FF C) b) * xF C.atInf ^ N = algebraMap K[X] (FF C.atInf) (reflect N b) := by
+  have ht : xF C.atInf ≠ 0 := Risch.GC.K.xF_ne_zero C.atInf
+  let _ : Invertible (xF C.atInf)⁻¹ := invertibleOfNonzero (inv_ne_zero ht)
+  have hc : (Risch.GC.K.phiInf C : FF C →+* FF C.atInf).comp (algebraMap K (FF C)) = algebraMap K (FF C.atInf) :=
+    RingHom.ext (Risch.GC.K.phiInf_const C)
+  have h1 := eval₂_reflect_mul_pow (algebraMap K (FF C.atInf)) (xF C.atInf)⁻¹ N b hN
+  rw [invOf_eq_inv, inv_inv] at h1
+  rw [alg_eq_eval₂, alg_eq_eval₂]
+  change (Risch.GC.K.phiInf C : FF C →+* FF C.atInf) (eval₂ _ _ b) * _ = _
+  rw [hom_eval₂, hc]
+  rw [show (Risch.GC.K.phiInf C : FF C →+* FF C.atInf) (xF C) = (xF C.atInf)⁻¹ from Risch.GC.K.phiInf_xF C,
+    ← h1, mul_assoc, ← mul_pow, inv_mul_cancel₀ ht, one_pow, mul_one]
+
+end Expand
+
+/-! ### Part 4b: `φ(z)·t^D = Z`, `Z ∈ B'` -/
+
+section Zpoly
+
+open Risch.G5.K
+
+/-- `Z = Σ_k t^{D − k − deg b_k}·reflect(b_k)(t)·wᵏ`. -/
+noncomputable def zPoly {n : ℕ} (D : ℕ) (b : Fin n → K[X]) : K[X][X] :=
+  ∑ k : Fin n, monomial k (X ^ (D - k - (b k).natDegree) * reflect (b k).natDegree (b k))
+
+omit [CharZero K] in
+theorem le_cdegB {n : ℕ} (b : Fin n → K[X]) (k : Fin n) (hk : b k ≠ 0) : (b k).natDegree + k ≤ cdegB b :=
+  Finset.le_sup (f := fun k => (b k).natDegree + (k : ℕ)) (Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩)
+
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+
+theorem phiInf_z (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable) (z : FF C) (b : Fin C.n → K[X])
+    (hz : Risch.G5.K.InRK C z b) :
+    Risch.GC.K.phiInf C z * xF C.atInf ^ cdegB b =
+      toFFK C.atInf (AdjoinRoot.mk C.atInf.toPoly (zPoly (cdegB b) b)) := by
+  have hE := infExp_eq_one C hC hsq
+  have ht : xF C.atInf ≠ 0 := Risch.GC.K.xF_ne_zero C.atInf
+  rw [hz, toFFK, AdjoinRoot.lift_mk, zPoly, eval₂_finsetSum, map_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [eval₂_monomial, ← IsScalarTower.algebraMap_apply, map_mul, map_pow, Risch.GC.K.phiInf_yF, hE, pow_one]
+  by_cases hb : b k = 0
+  · simp [hb]
+  · have hle := le_cdegB b k hb
+    set N := (b k).natDegree
+    set e := cdegB b - k - N
+    have hD : cdegB b = N + k + e := by omega
+    rw [map_mul, map_pow, ← xF_atInf_eq, ← phiInf_poly C (b k) N le_rfl, hD, mul_pow, inv_pow]
+    field_simp
+    ring
+
+/-- `v_w(z) = exp(cdeg)·v_w(Z)`. -/
+theorem val_z (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable) (z : FF C) (b : Fin C.n → K[X])
+    (hz : Risch.G5.K.InRK C z b) (w : Risch.GC.K.InfPlace C) :
+    Risch.GC.K.Place.val C (.inr w) z = WithZero.exp (cdegB b : ℤ) *
+      w.1.valuation (FF C.atInf) (toFFK C.atInf (AdjoinRoot.mk C.atInf.toPoly (zPoly (cdegB b) b))) := by
+  have h := congrArg (w.1.valuation (FF C.atInf)) (phiInf_z C hC hsq z b hz)
+  rw [map_mul, map_pow, val_t_inf C hC hsq w, ← WithZero.exp_nsmul] at h
+  change w.1.valuation (FF C.atInf) (Risch.GC.K.phiInf C z) = _
+  rw [← h, mul_comm, mul_assoc, ← WithZero.exp_add, show cdegB b • (-1 : ℤ) + (cdegB b : ℤ) = 0 by simp,
+    WithZero.exp_zero, mul_one]
+
+theorem val_z_le (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable) (z : FF C) (b : Fin C.n → K[X])
+    (hz : Risch.G5.K.InRK C z b) (w : Risch.GC.K.InfPlace C) :
+    Risch.GC.K.Place.val C (.inr w) z ≤ WithZero.exp (cdegB b : ℤ) := by
+  rw [val_z C hC hsq z b hz w, ← psiI_spec]
+  calc _ ≤ WithZero.exp (cdegB b : ℤ) * 1 := mul_le_mul_right (w.1.valuation_le_one _) _
+    _ = _ := mul_one _
+
+end Zpoly
 
 end Risch.AlgC.M4
