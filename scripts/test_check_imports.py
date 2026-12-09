@@ -4,7 +4,10 @@ Builds small fixture trees under ~/scratch (CLAUDE.md rule 8) and checks the
 exit status and message. One positive control (every file reached, including
 through a transitive import and an `import A B` line) and three negative
 controls (an orphan file, a file only mentioned in a comment, a file reached
-only from another orphan), each of which must be rejected. The real
+only from another orphan), each of which must be rejected. Then the bare
+`import Mathlib` rule: four negative controls (in a module, in Risch.lean, as
+one name of an `import A B` line, in an orphan file) and two positive ones
+(`import Mathlib.Tactic`, and `import Mathlib` in a comment). The real
 repository must pass.
 """
 
@@ -48,6 +51,21 @@ CASES = [
     ("reached only from an orphan rejected",
      {**GOOD, "Risch/E.lean": "import Risch.F\n", "Risch/F.lean": ""},
      1, "Risch/F.lean is not imported"),
+    ("bare import Mathlib in a module rejected", {**GOOD, "Risch/B.lean": "import Mathlib\n"},
+     1, "Risch/B.lean has a bare `import Mathlib`"),
+    ("bare import Mathlib in Risch.lean rejected",
+     {**GOOD, "Risch.lean": "import Risch.A\nimport Mathlib\n"},
+     1, "Risch.lean has a bare `import Mathlib`"),
+    ("bare Mathlib on an import A B line rejected",
+     {**GOOD, "Risch/B.lean": "import Mathlib.Tactic Mathlib\n"},
+     1, "Risch/B.lean has a bare `import Mathlib`"),
+    ("bare import Mathlib in an orphan rejected",
+     {**GOOD, "Risch/G.lean": "import Mathlib\n"},
+     1, "Risch/G.lean has a bare `import Mathlib`"),
+    ("a Mathlib submodule passes", {**GOOD, "Risch/B.lean": "import Mathlib.Data.Nat.Basic\n"},
+     0, "none imports all of Mathlib"),
+    ("import Mathlib in a comment passes", {**GOOD, "Risch/B.lean": "-- import Mathlib\n"},
+     0, "none imports all of Mathlib"),
 ]
 
 
@@ -76,7 +94,8 @@ def main():
     if fail:
         print("check_imports.py self-test FAILED", file=sys.stderr)
         return 1
-    print(f"check_imports.py self-test passed (1 positive, {len(CASES) - 1} negative controls)")
+    npos = sum(1 for c in CASES if c[2] == 0)
+    print(f"check_imports.py self-test passed ({npos} positive, {len(CASES) - npos} negative controls)")
     return 0
 
 
