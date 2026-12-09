@@ -450,6 +450,7 @@ import Risch.AlgC.M4.P2.Check
 import Risch.AlgC.M4.P2.Sound
 import Risch.AlgC.M4.P3.H3
 import Risch.AlgC.M4.P3.H3Q
+import Risch.AlgC.M4.P3.H1
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -592,6 +593,10 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P3.matId_series, "σ"),
   (`Risch.AlgC.M4.P3.order_eX_root, "σ"),
   (`Risch.AlgC.M4.P3.smoothCp_of_cert, "σ"),
+  -- (P3's H1, 2026-12-09: E·(yⁱ)′ integral through a ℂ_p-point and B1, M4/P3/H1.lean)
+  (`Risch.AlgC.M4.P3.order_Fy_le, "σ"),
+  (`Risch.AlgC.M4.P3.order_εK_of_val, "σ"),
+  (`Risch.AlgC.M4.P3.val_EFx_le, "σ"),
   (`Risch.AlgC.M4.P3.εK_C, "σ"),
   (`Risch.AlgC.M4.P3.εK_Fy_ne, "σ"),
   (`Risch.AlgC.M4.W_dist, "σ"),
