@@ -7242,7 +7242,7 @@ ported for this count.
 |---|---|---|
 | `expArgHasLog` | **1,517 of 2,462** (`S2bInR` keeps 945) | 1,507 shapes `u^m` written `exp(m·log u)` with `m` a parameter `(p k i)` (Rubi's symbolic exponents), e.g. `(5+5x)^{-7}·(5 + 5·log(5·x^{c}))`; `exp(log x)·(1/x)`, `exp(2 log x)`; 5 constructed with a constant log, e.g. `exp(x + log 2)`, and the guards `eZ`, `eS = √2·e^{x²}` (`√2 = e^{½ log 2}`), `e₄` |
 | `expArgHasXFreeExp` | 0 | C′ = `exp(2e)·exp(x+e)·exp(x+e+e²)·exp(e²/2)·exp(e)` (reaches fallback (b)); `exp(x·e)` (`e^{e·x}`); C′'s three controls (free ledgers, excluded too) |
-| `xFreeExpArgHasExp` | 0 | `e^{e}`, `exp(e²/2)`, `exp(e·e/2)`; 28 of the 46 probe inputs of `Test/S2bFreeLedger1-5.lean` (all observed free, none with a witness generator); C′ (it contains `exp(e²/2)`) |
+| `xFreeExpArgHasExp` | 0 | `e^{e}`, `exp(e²/2)`, `exp(e·e/2)`; 29 of the 46 probe inputs of `Test/S2bFreeLedger1-5.lean` (all observed free, none with a witness generator); C′ (it contains `exp(e²/2)`) |
 
 Within the 1,517, 1,512 have only x-dependent logs in exp arguments, and 5 have only constant logs.
 
@@ -7350,7 +7350,7 @@ it, step 2's range doubles.
 
 | step | what | changes to signed text | estimate |
 |---|---|---|---|
-| 0 | **Measure, no proofs:** freeness, witness generators and `integrateE`'s answer on all 1,517 `expArgHasLog` entries, compiled rather than interpreted (the sample's 9 stack overflows and 5 timeouts); the 28 nested probes and C′ under the current builder for a baseline | none | (runs only; heavy-run batches) |
+| 0 | **Measure, no proofs:** freeness, witness generators and `integrateE`'s answer on all 1,517 `expArgHasLog` entries, compiled rather than interpreted (the sample's 9 stack overflows and 5 timeouts); the 29 nested probes and C′ under the current builder for a baseline | none | (runs only; heavy-run batches) |
 | 1 | **`ConstOps.rebase` for `FQ`.** `rebase j d : σⱼ ↦ σⱼᵈ` on `FQ (k+J)`, a computable map of `FQpair` that respects the setoid (`Quotient.map`, no representative needed), with lawfulness (an injective ring hom fixing `ι(FQ k)`). Standalone: nothing uses it yet | `ConstOps` gains a field (TB-D5's configuration; a definition, sign-off) | 150–300 |
 | 2 | **ADR 0055 amendment: in-pass re-basing**, with S2b's proofs re-done under the current narrowings. `bstep`'s `rescaleE` branch becomes one step mapping the whole state through ψ, then an integral `rwE`. Removed: `loopStep`'s `rescaleE` arm, `BRun.ediv`, the charged kind `(1, p)`. TB proofs that case-split `bstep`: 27 (`L17`, `Fuel`, `Walk0`, `SF`, `Support`, `SatW`, `S6Undef`, `Real3`, `ArgI`, `Pass`, the S2b `NoWit*`, `FreeLedger`, `FreeExpF1`, `FreeLift`). Each gains a case: the simple invariants 600–1,000; the semantic ones need `visitC`/`walkC` to commute with ψ (none exists yet), 800–1,500. F2 replaced by step-local exp freeness (300–600); F2 deleted (`FreeQ.lean` 730 lines, most of `FreeE.lean` 751, `reached_IntInv`'s part of `FreeRun.lean`: about 1,500–1,900 lines out) | ADR 0055: `bstep` (pinned, `bstep_C`), `loopStep`, `BRun`, TB-D5; **TB-S12b `charged_le`** and **TB-S12c `reached_charged_kinds`** (they name `(1, p)`), both pinned in `Test/Adr55Statements.lean`. ADR 0051: no statement changes; `buildFQ_ledgerFree` keeps its text, with a new proof | 2,000–3,900 new (1,700–3,300 + 300–600), net of deletions about 300–2,400 |
 | 3 | **Restore `xFreeExpArgHasExp`:** F1 and `IInv` widened to exp constants written in exp symbols; `exp_args_noEL` weakened | C-D14 `S2bInR` loses a conjunct; `buildFQ_ledgerFree` loses `hn2`; generator pins in `gen_s2b_statements.py`, the perturbation "second narrowing dropped" in `test_s2b_statements.py` (trust base); lemma-map row RISCH-0051-18 | 200–500 |
@@ -7886,7 +7886,7 @@ Any `integral` ↔ `notElementary` flip found stops the work and is reported bef
 - **Annotations recorded before the re-basing** keep their meaning only if every ledger vector
   in them is rescaled. A missed one is a soundness-irrelevant bug, since the checker rejects the
   certificate, but it is a liveness bug. A guard: re-basing inputs (C′, known debt 27's example,
-  the 28 nested probes) must still pass `repOfC`.
+  the 29 nested probes) must still pass `repOfC`.
 
 ### Decisions for the lead
 
@@ -8224,7 +8224,7 @@ over passes.
    branch, `loopStep`, `fuelOf`, TB-S12a–c).
 2. R1: which mitigation, or a short spike first (does `logRel` ever see an exp symbol on C′-like
    inputs; can (ii) be proved).
-3. Whether to prototype the genE rule on C′ and the 28 nested probes before any proof (a measured
+3. Whether to prototype the genE rule on C′ and the 29 nested probes before any proof (a measured
    check of R3 and of the strictly-increasing claim).
 
 ### The lead's request (2026-12-09), verbatim
@@ -8272,7 +8272,7 @@ over passes.
   - The ledger has length 3 and is free (main's: length 4, not free).
   - `integrateE` answers `ranGen … integral`. This is refused → answer, not a flip.
   - The controls C′₁–C′₃ also answer `integral`, with certificates the same as main's.
-- **Probes.** The ADR's "28 nested" are 29 by `xFreeExpArgHasExp` as the prototype computes it:
+- **Probes.** There are 29 nested probes by `xFreeExpArgHasExp` (the count "28" in this ADR's earlier sections was wrong; corrected here and below):
   - all 46 probes give the same `(hasW, descent, ledger length, free)` as main's builder;
   - 25 of the 29 nested probes take at least one re-basing restart, up to 3 per run;
   - the answers of the 32 `FQ 0` probes are 19 `integral` and 13 `notElementary`. Main's answers
@@ -8406,3 +8406,22 @@ About 750 lines carry over from `tb-inpass-rebase` (the earlier list), so **1,38
    positions strictly increase". This is the claim the prototype tested.
 8. **New hypothesis:** `RebaseCtx` (`rebaseCtx_cfFQ`) on the equivariance lemmas, as accepted for
    departure 4.
+
+### The lead's sign-off of the restart alternative (2026-12-09), verbatim
+
+> Restart alternative: text signed off, all eight points (generator rule,
+> fallback (b) removed, canonical logRel relation in logConstAnn, epochs
+> in loopStep, fuelOf = (2·nEL+1)·(nE+1), TB-S12b/c per epoch, TB-S8's
+> strictly-increasing claim, RebaseCtx as a hypothesis). Fix 28 → 29 in
+> the ADR.
+>
+> Start a new branch from main and carry over what applies from
+> tb-inpass-rebase (MapRebase etc.). Order: the cross-pass lemma and R2's
+> unique-coordinates lemma first; checkpoint when both are proved or at
+> 1,500 new lines, whichever first. Trigger at 4,500 new lines including
+> the carried-over work. Tests must include: an input that triggers a
+> tower rescale or split restart (none of the probes did), and main's
+> answers on the 46 probes compared with the new ones (expected changes:
+> refusals turning into answers only).
+
+The count "28 nested probes" in the earlier sections is corrected to 29 (the lead's fix).
