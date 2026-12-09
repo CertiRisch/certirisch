@@ -158,4 +158,17 @@ theorem finsum_tube_eq_zero {M : Type*} [AddCommMonoid M] (x₀ : ℂ_[p])
   refine hf _ fun hP => hS _ hP (by simpa using t₀.2) ?_
   simpa using hη
 
+/-- The support over the disc is finite when `f` vanishes off a finite set. -/
+theorem tube_support_finite {M : Type*} [AddCommMonoid M] (x₀ : ℂ_[p])
+    (Rts : {t : ℂ_[p] // ‖t‖ < 1} → Finset ℂ_[p]) (f : ℂ_[p] × ℂ_[p] → M) (S : Finset (ℂ_[p] × ℂ_[p]))
+    (hf : ∀ P, P ∉ S → f P = 0) :
+    (Function.support fun t₀ : {t : ℂ_[p] // ‖t‖ < 1} => ∑ η ∈ Rts t₀, f (x₀ + t₀.1, η)).Finite := by
+  classical
+  refine Set.Finite.subset ((S.image fun P => P.1 - x₀).subtype fun t => ‖t‖ < 1).finite_toSet fun t₀ ht => ?_
+  rw [Function.mem_support] at ht
+  obtain ⟨η, -, hη⟩ := Finset.exists_ne_zero_of_sum_ne_zero ht
+  have hP : (x₀ + t₀.1, η) ∈ S := by by_contra h; exact hη (hf _ h)
+  rw [Finset.mem_coe, Finset.mem_subtype, Finset.mem_image]
+  exact ⟨_, hP, by simp⟩
+
 end Risch.AlgC.M4
