@@ -223,11 +223,11 @@ theorem isLogAt_append_lt' {X : Type} {L : List (LedgerE X)} {R : List (LedgerE 
 theorem StC.mapK_T (f : K → K) (s : StC K) : (s.mapK f).T = TowerK.mapF f s.T := rfl
 theorem StC.mapK_n (f : K → K) (s : StC K) : (s.mapK f).n = s.n := rfl
 
+attribute [local irreducible] BSt.apply in
 /-- **The cross-pass step at an exp position**: the re-based state with the refined divisors steps to
 the re-based result. Hypotheses: a lawful re-basing (`RebaseCtx`, `ι` a ring hom), the pass-1
 invariants the step reads (a regular tower, zero shifts, unique ledger coordinates, the ledger and
 its mirror re-based lawfully), and the refined divisor at `p`. -/
-attribute [local irreducible] BSt.apply in
 theorem bstep_exp_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (ExprK K)}
     {sub0 : List (ExprK K₀)} {fd : List (ℕ × ℕ)} {b b1 : BSt K₀ K} {p : ℕ} {c : ExprK K}
     (hR : RebaseCtx cf sub) (ιh : K₀ →+* K) (hιh : ⇑ιh = cf.ι)
