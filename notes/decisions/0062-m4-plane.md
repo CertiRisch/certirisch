@@ -2549,3 +2549,49 @@ P2's estimate stays 3,400–6,600.
 5. `checkPK`, I11 and the assembly.
 
 There is a checkpoint report at 2,000 new lines and a stop at 7,000.
+
+#### 2.22b P2's build (2026-12-09): soundness proved, 1,582 lines
+
+**`checkPK_sound` is proved** (`Risch/AlgC/M4/P2/Sound.lean`), with no `sorry`. Its axioms are `propext`,
+`Classical.choice` and `Quot.sound`. P2-D1 `PKCertK` and P2-D2 `checkPK` are in `Check.lean`, as signed off.
+
+| # | Lean | file | lines |
+|---|---|---|---|
+| I7 | `toPoly_normXK`, `toPoly_normYK`; `charpoly_leftMulMatrix_eq_minpoly_pow`, `toPoly_charPolyK_eq`, `charpolyAt_of_check` | `Norm.lean` | 445 |
+| I8 | `checkIK_iff` (an iff: sound and complete) | `CheckI.lean` | 132 |
+| I10 | `taylorPK_eq`; `branchK_eq`, `ag_inv`, `ag_biv` | `Taylor.lean` | 336 |
+| I1–I5 | `shapeK_iff`, `bivIntK_of`, `separable_of_bezK`, `smoothProjP_of` (through C2's `smooth_aff_red`, `smooth_inf_red`), `evalK_eq`, `toPoly_fibK`, `toPoly_topK` | `Bridge.lean` | 328 |
+| I6, I9 | `base_facts`, `charpolyAt_rat`, `ne_dA_of_norms` | `Base.lean` | 120 |
+| P2-D1, D2 | `PKCertK`, `checkPK` | `Check.lean` | 87 |
+| I11, assembly | `checkPK_sound` | `Sound.lean` | 134 |
+
+**Where the build departed from the design.**
+- **I7 is 445 lines, not 1,500–3,000.** Milestone 3's witness machinery already gives the residue field of a
+  witnessed place: `resW`, `eq_placeW`, `placeIs_eq_of_check_of`, `wdivFun_inl_of`. The characteristic polynomial is
+  computed by interpolating `det(c·I − M_α)` at `c = 0, …, k − 1`, using CompPoly's `CLagrange.interpolate`, which is
+  proved equal to Mathlib's. Mathlib's `smulTower_leftMulMatrix_algebraMap` gives
+  `charpoly = minpoly^[L : K(a)]`; that lemma could go upstream (§2.20).
+- **The base-point test is `deg μ = 1`, `e = 1`.** H10 replaces milestone 3's `ȳ_A` unit. `e = 1` is not used by the
+  soundness proof. It is kept because the design states it and it is complete (§2.22a).
+- **H4's identities are on lists of `y`-coefficients** (`affK`, with `eqL`), not CompPoly's bivariate type.
+
+**Tests.** `Test/Adr62P2Tests.lean` runs in 3.4 s with a 4.6 GB peak. It uses the Fermat cubic at `A = (0, 1)` and
+`p = 5`. Every computable piece has an honest control and negative controls (zero, perturbed and degenerate
+witnesses, and an inseparable fibre). The harness control, a wrong expected value, fails. The Taylor values agree with
+the hand expansion `1/(3Y²) = 1/3 + 2s³/9 + …`.
+
+**T8 rows.** There are 15 new rows, all in the signed classes:
+- σ: I8's seven and Bridge's five;
+- G: `charpoly_leftMulMatrix_eq_minpoly_pow`;
+- A∃: `exists_resEquiv`, modelled on K0-H13's `exists_resFieldK`.
+
+The scan reports 1663 theorems with a map binder, 1205 listed, all classified.
+
+**Not done yet.**
+1. **Statement pins** for P2-D1, P2-D2 and `checkPK_sound`. They belong in the scratch statement check (`gen_top.py`),
+   or in a trust-base script if the lead wants one.
+2. **The mutation table** (checklist item 8), from a `mutants.json` spec for `checkPK`.
+3. **An end-to-end passing certificate.** This needs bases, maximality certificates and place witnesses for a class P
+   input, which is the producer's work (P7) and §2.22a's witness generalization. Until then the honest controls cover
+   each computable piece on a real curve, but not `checkPK` as a whole.
+4. **The merge gate** for P2.
