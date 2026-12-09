@@ -592,9 +592,11 @@ theorem bstep_go_EV (rep : FQRep) {e₀ : ExprK (FQ k)} {sub : List (ExprK KJ)}
       refine ⟨List.any_eq_false.2 fun j hj => ?_, by simpa using hn⟩
       have hden := (List.mem_filter.1 hj).2
       have hnl := frac_not_log hD hJ.2 hJ.1 hQι hrr j (by simpa using hden)
-      cases hg : b.L.getD j (.expK 0 0) with
-      | logK i c bb ab => exact absurd hg (hnl i c bb ab)
-      | expK _ _ => simp
+      unfold isLogAt
+      split
+      · rename_i e i c bb ab he
+        exact absurd (by rw [List.getD_eq_getElem?_getD, he]; rfl) (hnl i c bb ab)
+      · simp
     exact (case_fallback hEV hAI hlen hQs hQι hD hJ hInt hrr (by assumption) hch).elim
   case h_1 =>
     cases h
