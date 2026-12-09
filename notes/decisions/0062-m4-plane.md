@@ -1894,11 +1894,20 @@ the ADR; no sign-off needed, they're checked by composing into T1), prove them, 
 - Lemma 6 `lemma6_reduced`: the reduced tube in characteristic `p`, in the divisibility form step 3 uses.
 - Lemma 6′ is `L6.lean` (proved); Lemma 7 is B3 `weierstrass_count`; Lemma 8 is B2 `checkI_inDisc`.
 
-**Status:**
+**Status (2026-12-09, about 2,440 lines of M4 code):**
 - `pkPrime_of_steps` is proved: the composition has no gap.
 - `pkPrime` is proved from it.
-- The step statements, the lemmas and the bridges are `sorry`.
-- They are proved in the order recorded below.
+- **Proved** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`):
+  - Lemma 3 (Euler: `Lagrange.coeff_eq_sum` over an algebraic closure);
+  - Lemma 4 (trace = sum of the `n` embeddings: `AlgHom.card`, `trace_eq_sum_embeddings`);
+  - B3 = Lemma 7 (the Weierstrass count: Mathlib's preparation over `ℤ_p`; units have no zeros in the disc;
+    distinguished roots lie in it);
+  - B4 (the Taylor coefficients over `K` read in `ℂ_p`: the `K`-branch mapped by `σ`, and Hensel uniqueness).
+- **Still `sorry`:**
+  - on T1's path: I0 (smoothness over `K̄` from H4), Lemma 1 (normality), Lemma 2 (degree at infinity), Lemma 5
+    (factor lifting over `ℤ_p⟦t⟧`), Lemma 6 (the reduced tube, characteristic `p`), and steps 1, 2–4 and 5–6
+    (with B1 and B2 inside them);
+  - off T1's path: B5 and C2 (completeness), and `classPB_iff` (P1).
 
 The statements (`Risch/AlgC/M4/PKSteps.lean`):
 
