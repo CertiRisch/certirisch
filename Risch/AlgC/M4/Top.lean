@@ -103,7 +103,7 @@ theorem taylorEntry_embC (σ : K →+* ℚ_[p]) (C : Curve K) (hint : ∀ i j, �
       PowerSeries.coeff k
         (evalSer (bivσ σ (monomial j (monomial i 1))) (PowerSeries.C (embC σ xA) + PowerSeries.X) Ys *
           (evalSer (bivσ σ (derivative C.toPoly)) (PowerSeries.C (embC σ xA) + PowerSeries.X) Ys)⁻¹) := by
-  sorry
+  exact taylorEntry_embC' σ C hint xA yA hA hchart Ys hY0 hY i j k
 
 end Bridge
 
