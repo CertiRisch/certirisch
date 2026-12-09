@@ -2408,6 +2408,104 @@ classified.
 
 **Next:** P3's statement pins and mutation table (as for P2), then P3's gate.
 
+#### 2.23d P3's top-level texts, pinned (2026-12-09)
+
+P3-D1 (`derivP` with its helpers), P3-D2 (`hermP` with its helpers), P3-S1 and P3-S2, as in
+`Risch/AlgC/M4/P3/DerivP.lean`, `HermP.lean` and `HermProof.lean` (docstrings and comments omitted).
+`~/scratch/adr62/lean/gen_p3.py` re-emits this block and pins it to the repo: `pin_def` for the definitions
+(`hermLoop` through its equation lemma), `#same_type` and `#same_binders` for the theorems. `test_p3_statements.py` is
+its negative control. The definitions are producers, not checkers: soundness does not depend on them (`checkDeriv` and
+`checkHerm` are ADR 0032's). They are pinned because P3-S1 and P3-S2 are statements about them, and `completeOn_M4`
+will use them.
+
+**Results (2026-12-09).** `gen_p3.py` passes on this block: 15 `pin_def`, plus `#same_type` and `#same_binders` for
+each of the two theorems. `test_p3_statements.py` gives 22 of 22 cases ok, exit 0. The honest block and a
+whitespace-only change pass. All 20 perturbations fail at elaboration or at a pin, none at parsing. The perturbations:
+`fyMat` transposed, `colRepl` with `e₁`, `radP` without the gcd, `wP`'s sign, `wP` with `yⁱ`, `E = R`, `M` without `/R`,
+`V` not monic, the sign of `kV′` in (11), `M` for `Mᵀ`, Cramer without `det⁻¹`, the step without `/V`, the loop
+without the factor `V`, `N = deg g.d`, `r.d = V²`, the Bézout pair swapped, S1 on `ClassPShape`, S1 and S2 with the
+conclusion `false`, and S2 without `g.d ≠ 0`.
+
+```lean
+namespace Risch.AlgC.M4.P3
+
+open CompPoly Risch.GC Risch.GCInt
+
+def ymon (j : ℕ) : List PQ := (List.range (j + 1)).map fun k => if k = j then 1 else 0
+
+def fyMat (C : Curve) : Mat :=
+  (List.range C.n).map fun i => (List.range C.n).map fun j =>
+    lget (yreduce C.n C.low (lmul (ymon j) (ldy (fL C)))) i
+
+def resP (C : Curve) : PQ := mdet (fyMat C) C.n
+
+def colRepl (A : Mat) (n k : ℕ) : Mat :=
+  (List.range n).map fun i => (List.range n).map fun j =>
+    if j = k then (if i = 0 then 1 else 0) else mget A i j
+
+def qP (C : Curve) : List PQ := (List.range C.n).map fun k => mdet (colRepl (fyMat C) C.n k) C.n
+
+def radP (R : PQ) : PQ := R / (CPolynomial.normXgcd R (CPolynomial.derivative R)).1
+
+def wP (C : Curve) (i : ℕ) : List PQ :=
+  yreduce C.n C.low (lscale (-(pC (i : ℚ))) (lmul (ymon (i - 1)) (lmul (ldx (fL C)) (qP C))))
+
+def derivP (C : Curve) : DerivW :=
+  let R := resP C
+  let E := radP R
+  ⟨E, (List.range C.n).map fun i => (List.range C.n).map fun j => lget (wP C i) j * E / R⟩
+
+def hermV (C : Curve) (gd : PQ) : PQ :=
+  let R := radP (gd * (derivP C).E)
+  pC (R.leadingCoeff)⁻¹ * R
+
+def sysMat (n k : ℕ) (V T : PQ) (M : Mat) : Mat :=
+  (List.range n).map fun j => (List.range n).map fun i =>
+    (if i = j then -(pC (k : ℚ) * CPolynomial.derivative V) else 0) + T * mget M i j
+
+def colReplV (A : Mat) (n i : ℕ) (v : List PQ) : Mat :=
+  (List.range n).map fun r => (List.range n).map fun c => if c = i then lget v r else mget A r c
+
+def solveModV (n : ℕ) (Nm : Mat) (A : List PQ) (V : PQ) : List PQ :=
+  let dinv := (CPolynomial.normXgcd (mdet Nm n) V).2.1
+  (List.range n).map fun i => (mdet (colReplV Nm n i A) n * dinv) % V
+
+def hermStep (n : ℕ) (V T : PQ) (M : Mat) (k : ℕ) (A : List PQ) : List PQ × List PQ :=
+  let B := solveModV n (sysMat n k V T M) A V
+  let S : List PQ := (List.range n).map fun i =>
+    V * CPolynomial.derivative (lget B i) - pC (k : ℚ) * CPolynomial.derivative V * lget B i +
+      T * ((List.range n).map fun j => lget B j * mget M j i).sum
+  (B, (List.range n).map fun i => (lget A i - lget S i) / V)
+
+def hermLoop (n : ℕ) (V T : PQ) (M : Mat) : ℕ → List PQ → List PQ × List PQ
+  | 0, A => ([], A)
+  | K + 1, A =>
+    let st := hermStep n V T M (K + 1) A
+    let rest := hermLoop n V T M K st.2
+    (ladd st.1 (lscale V rest.1), rest.2)
+
+def hermP (C : Curve) (g : BElt) : HermW :=
+  let n := C.n
+  let w := derivP C
+  let V := hermV C g.d
+  let T := V / w.E
+  let N := g.d.natDegree + 1
+  let A0 := g.c.map fun c => c * (V ^ N / g.d)
+  let L := hermLoop n V T w.M (N - 1) A0
+  let bz := CPolynomial.normXgcd V (CPolynomial.derivative V)
+  ⟨⟨L.1, V ^ (N - 1)⟩, ⟨L.2, V⟩, bz.2.1, bz.2.2⟩
+
+theorem checkDeriv_derivP (C : Curve) [Fact (Irreducible C.toPolyK)] (hC : ClassP C) :
+    checkDeriv C (powB C.n) (derivP C) = true := by
+  sorry
+
+theorem checkHerm_hermP (C : Curve) [Fact (Irreducible C.toPolyK)] (hC : ClassP C) (g : BElt) (hg : g.d ≠ 0) :
+    checkHerm C (powB C.n) (derivP C) g (hermP C g) = true := by
+  sorry
+
+end Risch.AlgC.M4.P3
+```
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
