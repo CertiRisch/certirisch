@@ -133,7 +133,8 @@ include D h𝔐
 `π ∈ 𝔐` such that every `g ∈ 𝔐` satisfies `u·g ≡ π·w (mod F)` with `u ∉ 𝔐`. -/
 theorem principal (F : K[X][X]) (hFm : F.Monic) (hFdeg : 0 < F.natDegree) (hF𝔐 : F ∈ 𝔐)
     (hsm : dXL F ∉ 𝔐 ∨ derivative F ∉ 𝔐) :
-    ∃ π ∈ 𝔐, ¬ F ∣ π ∧ ∀ g ∈ 𝔐, ∃ u w : K[X][X], u ∉ 𝔐 ∧ u * g - π * w ∈ Ideal.span {F} := by
+    ∃ π ∈ 𝔐, ¬ F ∣ π ∧ (derivative F ∉ 𝔐 → π = Polynomial.C D.m) ∧
+      ∀ g ∈ 𝔐, ∃ u w : K[X][X], u ∉ 𝔐 ∧ u * g - π * w ∈ Ideal.span {F} := by
   have : CharZero (AdjoinRoot D.m) :=
     charZero_of_injective_algebraMap (algebraMap K (AdjoinRoot D.m)).injective
   have hq := D.q_irreducible h𝔐 ⟨F, hF𝔐, hFm⟩
@@ -180,7 +181,7 @@ theorem principal (F : K[X][X]) (hFm : F.Monic) (hFdeg : 0 < F.natDegree) (hF�
       · exact 𝔐.mul_mem_right _ (by rw [pow_succ]; exact 𝔐.mul_mem_right _ hq1)
       · exact 𝔐.mul_mem_left _ hH𝔐
       · exact 𝔐.mul_mem_right _ D.C_m_mem
-    refine ⟨qt, hqt𝔐, fun hdiv => ?_, fun g hg => ?_⟩
+    refine ⟨qt, hqt𝔐, fun hdiv => ?_, fun h => absurd hy h, fun g hg => ?_⟩
     · have h2 : D.q * D.q ∣ D.q := by
         refine dvd_trans ?_ (hqt ▸ map_dvd D.red hdiv)
         rw [hFe]
@@ -201,7 +202,7 @@ theorem principal (F : K[X][X]) (hFm : F.Monic) (hFdeg : 0 < F.natDegree) (hF�
       refine dvd_add (dvd_mul_of_dvd_left ?_ _) (dvd_mul_of_dvd_left (dvd_pow_self _ (by omega)) _)
       exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_pow_self _ (by omega)) _) _
     subst he1
-    refine ⟨Polynomial.C D.m, D.C_m_mem, fun hdiv => ?_, fun g hg => ?_⟩
+    refine ⟨Polynomial.C D.m, D.C_m_mem, fun hdiv => ?_, fun _ => rfl, fun g hg => ?_⟩
     · have := natDegree_le_of_dvd hdiv (Polynomial.C_ne_zero.2 D.hm0)
       rw [natDegree_C] at this; omega
     obtain ⟨h, r, rfl⟩ := D.decomp qt hqt g hg
@@ -219,36 +220,46 @@ variable [CharZero K] (F : K[X][X]) (hFm : F.Monic) (hFdeg : 0 < F.natDegree) [I
   (hsm : dXL F ∉ 𝔪.comap (AdjoinRoot.mk F) ∨ derivative F ∉ 𝔪.comap (AdjoinRoot.mk F))
 include hFm hFdeg D hsm
 
-theorem local_isDVR : IsDiscreteValuationRing (Localization.AtPrime 𝔪) := by
+omit [IsDomain (AdjoinRoot F)] in
+/-- The maximal ideal of `B_𝔪` is `(π)`, `π ∈ 𝔐`, `F ∤ π`, and `π = m` when `F_y ∉ 𝔐`. -/
+theorem local_maximal : ∃ π ∈ 𝔪.comap (AdjoinRoot.mk F), ¬ F ∣ π ∧
+    (derivative F ∉ 𝔪.comap (AdjoinRoot.mk F) → π = Polynomial.C D.m) ∧
+    IsLocalRing.maximalIdeal (Localization.AtPrime 𝔪) =
+      Ideal.span {algebraMap (AdjoinRoot F) (Localization.AtPrime 𝔪) (AdjoinRoot.mk F π)} := by
   have h𝔐 : (𝔪.comap (AdjoinRoot.mk F)).IsMaximal :=
     Ideal.comap_isMaximal_of_surjective _ AdjoinRoot.mk_surjective
   have hF𝔐 : F ∈ 𝔪.comap (AdjoinRoot.mk F) := by
     rw [Ideal.mem_comap, AdjoinRoot.mk_self]; exact 𝔪.zero_mem
-  obtain ⟨π, hπ𝔐, hπF, hπ⟩ := D.principal h𝔐 F hFm hFdeg hF𝔐 hsm
+  obtain ⟨π, hπ𝔐, hπF, hπm, hπ⟩ := D.principal h𝔐 F hFm hFdeg hF𝔐 hsm
   set R := Localization.AtPrime 𝔪
   set πR : R := algebraMap (AdjoinRoot F) R (AdjoinRoot.mk F π)
-  have hmax : IsLocalRing.maximalIdeal R = Ideal.span {πR} := by
-    rw [← IsLocalization.AtPrime.map_eq_maximalIdeal 𝔪 R]
-    apply le_antisymm
-    · rw [Ideal.map_le_iff_le_comap]
-      intro b hb
-      obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective b
-      obtain ⟨u, w, hu, huw⟩ := hπ g hb
-      have hk : AdjoinRoot.mk F u * AdjoinRoot.mk F g = AdjoinRoot.mk F π * AdjoinRoot.mk F w := by
-        rw [← map_mul, ← map_mul]
-        exact AdjoinRoot.mk_eq_mk.2 (Ideal.mem_span_singleton.1 huw)
-      have hU : IsUnit (algebraMap (AdjoinRoot F) R (AdjoinRoot.mk F u)) :=
-        IsLocalization.map_units R (⟨AdjoinRoot.mk F u, hu⟩ : 𝔪.primeCompl)
-      rw [Ideal.mem_comap, Ideal.mem_span_singleton']
-      refine ⟨↑hU.unit⁻¹ * algebraMap (AdjoinRoot F) R (AdjoinRoot.mk F w), ?_⟩
-      have hk' := congrArg (algebraMap (AdjoinRoot F) R) hk
-      rw [map_mul, map_mul] at hk'
-      calc ↑hU.unit⁻¹ * algebraMap (AdjoinRoot F) R (AdjoinRoot.mk F w) * πR
-          = ↑hU.unit⁻¹ * (algebraMap (AdjoinRoot F) R (AdjoinRoot.mk F u) *
-              algebraMap (AdjoinRoot F) R (AdjoinRoot.mk F g)) := by rw [hk']; ring
-        _ = _ := by rw [← mul_assoc, IsUnit.val_inv_mul, one_mul]
-    · rw [Ideal.span_le, Set.singleton_subset_iff]
-      exact Ideal.mem_map_of_mem _ hπ𝔐
+  refine ⟨π, hπ𝔐, hπF, hπm, ?_⟩
+  rw [← IsLocalization.AtPrime.map_eq_maximalIdeal 𝔪 R]
+  apply le_antisymm
+  · rw [Ideal.map_le_iff_le_comap]
+    intro b hb
+    obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective b
+    obtain ⟨u, w, hu, huw⟩ := hπ g hb
+    have hk : AdjoinRoot.mk F u * AdjoinRoot.mk F g = AdjoinRoot.mk F π * AdjoinRoot.mk F w := by
+      rw [← map_mul, ← map_mul]
+      exact AdjoinRoot.mk_eq_mk.2 (Ideal.mem_span_singleton.1 huw)
+    have hU : IsUnit (algebraMap (AdjoinRoot F) R (AdjoinRoot.mk F u)) :=
+      IsLocalization.map_units R (⟨AdjoinRoot.mk F u, hu⟩ : 𝔪.primeCompl)
+    rw [Ideal.mem_comap, Ideal.mem_span_singleton']
+    refine ⟨↑hU.unit⁻¹ * algebraMap (AdjoinRoot F) R (AdjoinRoot.mk F w), ?_⟩
+    have hk' := congrArg (algebraMap (AdjoinRoot F) R) hk
+    rw [map_mul, map_mul] at hk'
+    calc ↑hU.unit⁻¹ * algebraMap (AdjoinRoot F) R (AdjoinRoot.mk F w) * πR
+        = ↑hU.unit⁻¹ * (algebraMap (AdjoinRoot F) R (AdjoinRoot.mk F u) *
+            algebraMap (AdjoinRoot F) R (AdjoinRoot.mk F g)) := by rw [hk']; ring
+      _ = _ := by rw [← mul_assoc, IsUnit.val_inv_mul, one_mul]
+  · rw [Ideal.span_le, Set.singleton_subset_iff]
+    exact Ideal.mem_map_of_mem _ hπ𝔐
+
+theorem local_isDVR : IsDiscreteValuationRing (Localization.AtPrime 𝔪) := by
+  obtain ⟨π, -, hπF, -, hmax⟩ := local_maximal F hFm hFdeg 𝔪 D hsm
+  set R := Localization.AtPrime 𝔪
+  set πR : R := algebraMap (AdjoinRoot F) R (AdjoinRoot.mk F π)
   have hnil : ¬ IsNilpotent πR := by
     intro h
     have h0 : πR = 0 := h.eq_zero
