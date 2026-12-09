@@ -560,4 +560,141 @@ theorem ledger_coords_mapRebase {cf : BCfg K₀ K} (h : RebaseLawful cf) {fd : L
 
 end Pointwise
 
+/-! ## The generator rule and `solveZ` after the re-basing -/
+
+section Rule
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+theorem lookD_log_one {φ : K → K} {σ : List K} {fd : List (ℕ × ℕ)} {L : List (LedgerE K)}
+    (hok : RebaseOK φ σ fd L) {j : ℕ} (hj : isLogAt L j = true) : lookD fd j 1 = 1 := by
+  unfold isLogAt at hj
+  cases he : L[j]? with
+  | none => rw [he] at hj; cases hj
+  | some e =>
+    rw [he] at hj
+    cases e with
+    | logK i c bb ab => exact (hok j _ he).2.2 i c bb ab rfl
+    | expK _ _ => cases hj
+
+theorem den_mul_nat (r : ℚ) (d : ℕ) (hr : r.den = 1) : (r * d).den = 1 := by
+  obtain ⟨z, rfl⟩ : ∃ z : ℤ, r = z := ⟨r.num, ((Rat.den_eq_one_iff r).mp hr).symm⟩
+  rw [show ((z : ℚ) * (d : ℚ)) = ((z * d : ℤ) : ℚ) by push_cast; ring]
+  exact Rat.den_intCast _
+
+theorem num_mul_nat (r : ℚ) (d : ℕ) (hr : r.den = 1) : (r * d).num = r.num * d := by
+  obtain ⟨z, rfl⟩ : ∃ z : ℤ, r = z := ⟨r.num, ((Rat.den_eq_one_iff r).mp hr).symm⟩
+  rw [show ((z : ℚ) * (d : ℚ)) = ((z * d : ℤ) : ℚ) by push_cast; ring, Rat.num_intCast,
+    Rat.num_intCast]
+
+/-- **The generator rule keeps not re-basing after a re-basing.** -/
+theorem genERebase_mapRebase {cf : BCfg K₀ K} (h : RebaseLawful cf) {fd : List (ℕ × ℕ)}
+    {L : List (LedgerE K)} (hok : RebaseOK (rebaseMap cf fd) cf.σ fd L)
+    (hind : QIndep (fun j : Fin (L.map (·.a cf.σ)).length => LvlK.cst 0 ((L.map (·.a cf.σ)).get j)))
+    (epos : List ℕ) {Q : K} (hn : genERebase cf.σ L epos Q = none) :
+    genERebase cf.σ (LedgerE.mapRebase (rebaseMap cf fd) fd L) epos (rebaseMap cf fd Q) = none := by
+  unfold genERebase at hn ⊢
+  dsimp only at hn ⊢
+  rcases ledger_coords_mapRebase h hok hind Q with ⟨h1, h2⟩ | ⟨r, r', h1, h2, hrr⟩
+  · rw [h2]
+  · rw [h1] at hn
+    rw [h2]
+    try simp only at hn ⊢
+    split_ifs at hn with hc
+    split_ifs with hc'
+    · exfalso
+      obtain ⟨hne', hnl'⟩ := hc'
+      by_cases hall : ∀ j, (r j).den = 1
+      · apply hne'
+        rw [List.filter_eq_nil_iff]
+        intro j' _
+        have := hrr (Fin.cast (by simp [mapRebase_length]) j')
+        simp only [Fin.cast_cast, Fin.cast_eq_self] at this
+        simp only [decide_eq_true_eq, not_not]
+        rw [this]; exact den_mul_nat _ _ (hall _)
+      · push Not at hall
+        obtain ⟨j, hj⟩ := hall
+        apply hc
+        refine ⟨List.ne_nil_of_mem (List.mem_filter.mpr ⟨List.mem_finRange j, by simpa using hj⟩), ?_⟩
+        simp only [Bool.not_eq_true', List.any_eq_false] at hnl' ⊢
+        intro i hi
+        simp only [List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq] at hi
+        have hiL : (i : ℕ) < L.length := by simpa using i.2
+        by_contra hlog
+        have hlog' : isLogAt L i = true := by simpa using hlog
+        have hD := lookD_log_one hok hlog'
+        apply hnl' (Fin.cast (by simp [mapRebase_length]) i)
+        · simp only [List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq]
+          rw [hrr i, hD, Nat.cast_one, mul_one]; exact hi
+        · simp only [Fin.val_cast]; rw [isLogAt_mapRebase]; exact hlog'
+    · rfl
+
+/-- **`solveZ` after a re-basing** (where the generator rule does not re-base): the old solution,
+scaled. -/
+theorem solveZ_mapRebase {cf : BCfg K₀ K} (h : RebaseLawful cf) {fd : List (ℕ × ℕ)}
+    {L : List (LedgerE K)} (hok : RebaseOK (rebaseMap cf fd) cf.σ fd L)
+    (hind : QIndep (fun j : Fin (L.map (·.a cf.σ)).length => LvlK.cst 0 ((L.map (·.a cf.σ)).get j)))
+    (epos : List ℕ) {Q : K} (hn : genERebase cf.σ L epos Q = none) :
+    solveZ cf.σ (LedgerE.mapRebase (rebaseMap cf fd) fd L) (rebaseMap cf fd Q) =
+      (solveZ cf.σ L Q).map (scaleV fd) := by
+  unfold genERebase at hn
+  unfold solveZ
+  dsimp only at hn ⊢
+  rcases ledger_coords_mapRebase h hok hind Q with ⟨h1, h2⟩ | ⟨r, r', h1, h2, hrr⟩
+  · rw [h1, h2]; rfl
+  · rw [h1] at hn ⊢
+    rw [h2]
+    try simp only at hn ⊢
+    have hlen : ((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).length =
+        (L.map (·.a cf.σ)).length := by simp [mapRebase_length]
+    have hrr' : ∀ j' : Fin ((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).length,
+        r' j' = r (Fin.cast hlen j') * ((lookD fd j' 1 : ℕ) : ℚ) := by
+      intro j'
+      have := hrr (Fin.cast hlen j')
+      simpa using this
+    by_cases hall : (List.finRange (L.map (·.a cf.σ)).length).all (fun j => (r j).den == 1) = true
+    · have hall' : ∀ j, (r j).den = 1 := by
+        intro j; have := List.all_eq_true.mp hall j (List.mem_finRange j); simpa using this
+      have hall2 : (List.finRange ((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).length).all
+          (fun j => (r' j).den == 1) = true := by
+        rw [List.all_eq_true]; intro j' _
+        rw [hrr']; simpa using den_mul_nat _ _ (hall' _)
+      rw [if_pos hall, if_pos hall2]
+      simp only [Option.map_some, Option.some.injEq]
+      apply List.ext_getElem (by simp [scaleV_length, hlen])
+      intro i h1' h2'
+      simp only [List.getElem_map, List.getElem_finRange, scaleV, List.getElem_zipIdx, zero_add]
+      rw [hrr', num_mul_nat _ _ (hall' _)]
+      rfl
+    · rw [if_neg hall]
+      have hnot : ∃ j, (r j).den ≠ 1 := by
+        by_contra hc; push Not at hc
+        exact hall (List.all_eq_true.mpr fun j _ => by simpa using hc j)
+      -- the generator rule did not re-base: a fractional coordinate is on a log entry
+      split_ifs at hn with hc
+      have hlogj : ∃ j, (r j).den ≠ 1 ∧ isLogAt L j = true := by
+        by_contra hno
+        push Not at hno
+        apply hc
+        obtain ⟨j0, hj0⟩ := hnot
+        refine ⟨List.ne_nil_of_mem (List.mem_filter.mpr ⟨List.mem_finRange j0, by simpa using hj0⟩), ?_⟩
+        simp only [Bool.not_eq_true', List.any_eq_false]
+        intro i hi
+        simp only [List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq] at hi
+        simpa using hno i hi
+      obtain ⟨j, hj, hjl⟩ := hlogj
+      have hD := lookD_log_one hok hjl
+      have hn2 : ¬ (List.finRange ((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).length).all
+          (fun j => (r' j).den == 1) = true := by
+        intro ha
+        have := List.all_eq_true.mp ha (Fin.cast hlen.symm j) (List.mem_finRange _)
+        rw [hrr'] at this
+        simp only [Fin.cast_cast, Fin.cast_eq_self, Fin.val_cast, hD, Nat.cast_one, mul_one,
+          beq_iff_eq] at this
+        exact hj this
+      rw [if_neg hn2]; rfl
+
+end Rule
+
 end Risch.TB
