@@ -2385,6 +2385,29 @@ class σ.
 **Next:** `derivP` and its completeness, P3-S1, through milestone 1's list/`yval` bridges (`leqN_of_yval`,
 `yval_yreduce`); the solver modulo `V` (H4); `hermP`'s iteration and P3-S2 (H5–H7).
 
+#### 2.23c P3-S1 and P3-S2 proved (2026-12-09), 1,799 lines
+
+| # | Lean | file | lines |
+|---|---|---|---|
+| D1 | `derivP` (`R = det` of multiplication by `F_y`, `E = R / gcd(R, R′)`, `M` by Cramer); `derivP_eq_matId` (H1's hypotheses from `F·P + F_y·Q = R`, `exists_PQ`); **P3-S1 `checkDeriv_derivP`** | `P3/DerivP.lean` | 368 |
+| D2 | `hermV`, `sysMat`, `solveModV`, `hermStep`, `hermLoop`, `hermP` | `P3/HermP.lean` | 66 |
+| H4 | `solve_correct`: Cramer's rule modulo `V` solves system (11), by `Matrix.mulVec_cramer` in `ℚ[X]/(V)`, given `det` coprime to `V` and `V` monic | `P3/HermProof.lean` | 445 (whole file) |
+| H5 | `deriv_vval`: `(B/Vᵏ)′ = S/Vᵏ⁺¹` with `Sᵢ = V·Bᵢ′ − k·V′·Bᵢ + T·Σⱼ Bⱼ Mⱼᵢ`, from `deriv_val` and `T·E = V` | 〃 | |
+| H6 | `loop_val`: `A/V^{K+1} = h′ + A_fin/V` when every step solves (11) mod `V` | 〃 | |
+| H7 | `checkHerm_of_val` (the converse of `herm_sound` on the power basis: `g = h′ + r` in `FF C` gives the coordinate identities, by `powers_indep`); `dvd_pow_of_primes` (`g.d ∣ V^{deg g.d + 1}`); **P3-S2 `checkHerm_hermP`** | 〃 | |
+
+`checkHerm_hermP : ClassP C → g.d ≠ 0 → checkHerm C (powB C.n) (derivP C) g (hermP C g) = true`. Its axioms are
+`propext`, `Classical.choice` and `Quot.sound`. Neither file has a `sorry`.
+
+**Producer choices (within the signed-off design).** `U = 1` and `V` is the monic radical of `g.d·E` (`hermV`). `V` is
+made monic because CompPoly's `%` by a non-monic divisor carries a factor `lc⁻¹`; with a non-monic `V`, every
+`checkHerm` test failed. `E ∣ V` holds because `E` is squarefree (`dvd_sq_of_squarefree`), so `T = V/E` is exact.
+`det_coprime` (H3) is used at `U = 1`. One T8 row was added: `checkHerm_of_val`, class G, as for `resP_ne`. Its only map
+binder is the scalar tower `ℚ[X] → ℚ(x) → FF C`, in an auto-generated simp lemma. The scan reports 1683/1223, all
+classified.
+
+**Next:** P3's statement pins and mutation table (as for P2), then P3's gate.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
