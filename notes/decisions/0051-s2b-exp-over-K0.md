@@ -9018,3 +9018,20 @@ I continue with (1) until you decide.
 
 This turns a refusal into an answer. It is not an `integral` ↔ `notElementary` flip. The controls
 `eC1`–`eC3` are unchanged (free 3-entry ledgers).
+
+**Addendum (2026-12-09, about 4,700 new lines; `5,529` added in `Risch/`):**
+- `hrel` is proved for `cfFQ` (`RelFQ.lean`, `RelFQS.lean`): `FQ`'s roots of unity are `±1`;
+  `canonRel`'s normal form of a checked relation passes the check; two checked relations have the
+  same normal form; `relC_map`, `hrel_FQ`. Both representative-sensitive hypotheses of the step
+  lemma (`hsplit`, `hrel`) now hold for `cfFQ`.
+- The pass relation needs two invariants that do not exist yet: the mirror ledger's log positions
+  and length, and `epos` strictly increasing (for the divisor relation at new entries). Each is
+  80–150 lines; the pass relation stays at 300–500.
+- **For the A/B decision:** the pass relation proved now would rest on S2b's current pass invariants
+  (`FrInv`, which assume the narrowings). So under (A), steps 3–4 would re-prove it on the widened
+  scope. The pieces proved so far are scope-independent:
+  - the restart position;
+  - the charged irrelevance lemmas;
+  - `hsplit_FQ` and `hrel_FQ`;
+  - the valuation and roots-of-unity lemmas;
+  - `bstep_mapRebase(_ch)`.
