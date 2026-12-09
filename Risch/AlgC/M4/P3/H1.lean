@@ -3,7 +3,7 @@ import Risch.AlgC.M4.P3.H3Q
 /-!
 # ADR 0062 P3, H1: `E·(yⁱ)′` has polynomial coordinates (Trager Lemma [1], for smooth plane curves)
 
-For `R ≠ 0` with `F·P + F_y·Q = R(x)` and `E` squarefree with `R ∣ Eᴺ` (`E = rad R`): at every place `v`,
+For `R ≠ 0` with `F·P + F_y·Q = R(x)` and `E` squarefree divisible by every prime factor of `R` (`E = rad R`): at every place `v`,
 `v(E·F_x) ≤ v(F_y)`, through a `ℂ_p`-point and a parametrization (B1): where `F_y(P) = 0`, smoothness gives
 `F_x(P) ≠ 0`, the chain rule `F_x·X′ + F_y·Y′ = 0` gives `ord F_y ≤ ord X′ = e − 1`, and `E(ξ) = 0` gives
 `ord E(X) = e`. So `E·F_x/F_y ∈ OC = K[x][y]` (Lemma 1), which gives the derivative matrix `M` (`MatId`).
@@ -27,7 +27,7 @@ finite. -/
 theorem order_Fy_le (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1) (hsmCp : SmoothCp (bivσ σ C.toPoly))
     (ξ η : ℂ_[p]) (Xs Ys : PowerSeries ℂ_[p]) (hpar : ParAt (bivσ σ C.toPoly) ξ η Xs Ys)
     (E R : K[X]) (P Q : K[X][X]) (hPQ : C.toPoly * P + derivative C.toPoly * Q = Polynomial.C R)
-    (N : ℕ) (hRE : R ∣ E ^ N) (hE : IsCoprime E (derivative E)) (m1 m2 : ℕ)
+    (hR0 : R ≠ 0) (hRE : ∀ V : K[X], Prime V → V ∣ R → V ∣ E) (hE : IsCoprime E (derivative E)) (m1 m2 : ℕ)
     (h1 : (εK σ Xs Ys (Polynomial.C E * dXL C.toPoly)).order = m1)
     (h2 : (εK σ Xs Ys (derivative C.toPoly)).order = m2) : m2 ≤ m1 := by
   have hF : εK σ Xs Ys C.toPoly = 0 := by
@@ -58,11 +58,26 @@ theorem order_Fy_le (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1
     rw [εK_C, cc_eX σ ξ Xs hpar.1] at this
     exact this.symm
   have hEr : (E.map (embC σ)).eval ξ = 0 := by
-    obtain ⟨s, hs⟩ := hRE
+    classical
+    obtain ⟨u, hu⟩ := UniqueFactorizationMonoid.prod_normalizedFactors hR0
+    have h1 := congrArg (fun q => (q.map (embC σ)).eval ξ) hu
+    simp only [Polynomial.map_mul, Polynomial.eval_mul, hR] at h1
+    have hu0 : ((u : K[X]).map (embC σ)).eval ξ ≠ 0 := by
+      obtain ⟨c, hc, hcu⟩ := Polynomial.isUnit_iff.1 u.isUnit
+      rw [← hcu, Polynomial.map_C, Polynomial.eval_C]
+      exact (_root_.map_ne_zero _).2 hc.ne_zero
+    have h2 : (((UniqueFactorizationMonoid.normalizedFactors R).prod).map (embC σ)).eval ξ = 0 :=
+      (mul_eq_zero.1 h1).resolve_right hu0
+    rw [Polynomial.map_multiset_prod, Polynomial.eval_multiset_prod, Multiset.prod_eq_zero_iff,
+      Multiset.map_map] at h2
+    obtain ⟨V, hV, hV0⟩ := Multiset.mem_map.1 h2
+    obtain ⟨s, hs⟩ := hRE V (UniqueFactorizationMonoid.prime_of_normalized_factor V hV)
+      (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hV)
     have := congrArg (fun q => (q.map (embC σ)).eval ξ) hs
-    simp only [Polynomial.map_pow, Polynomial.eval_pow, Polynomial.map_mul, Polynomial.eval_mul, hR,
-      zero_mul] at this
-    exact eq_zero_of_pow_eq_zero this
+    simp only [Polynomial.map_mul, Polynomial.eval_mul] at this
+    rw [this]
+    simp only [Function.comp_apply] at hV0
+    rw [hV0, zero_mul]
   -- the orders
   rw [map_mul, PowerSeries.order_mul, hxo, add_zero, εK_C, order_eX_root σ E hE ξ Xs hpar.1 hEr] at h1
   have he1 : 1 ≤ m1 := by
@@ -149,7 +164,7 @@ theorem order_εK_of_val (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ 
 theorem val_EFx_le (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
     (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1) (hsmCp : SmoothCp (bivσ σ C.toPoly))
     (E R : K[X]) (P Q : K[X][X]) (hPQ : C.toPoly * P + derivative C.toPoly * Q = Polynomial.C R)
-    (N : ℕ) (hRE : R ∣ E ^ N) (hE : IsCoprime E (derivative E))
+    (hR0 : R ≠ 0) (hRE : ∀ V : K[X], Prime V → V ∣ R → V ∣ E) (hE : IsCoprime E (derivative E))
     (h1int : ∀ k j, ‖σ ((modVec C (Polynomial.C E * dXL C.toPoly) k).coeff j)‖ ≤ 1)
     (h2int : ∀ k j, ‖σ ((modVec C (derivative C.toPoly) k).coeff j)‖ ≤ 1)
     (hFy : toFFB C (derivative C.toPoly) ≠ 0) (v : HeightOneSpectrum (OC C)) :
@@ -174,7 +189,7 @@ theorem val_EFx_le (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap 
   obtain ⟨Xs, Ys, hpar⟩ := exists_parAt _ hsmCp ξ η hFpt
   have ho1 := order_εK_of_val C σ hint hsmCp v ξ η hP Xs Ys hpar _ h1int m1 hm1
   have ho2 := order_εK_of_val C σ hint hsmCp v ξ η hP Xs Ys hpar _ h2int m2 hm2
-  have hle := order_Fy_le C σ hint hsmCp ξ η Xs Ys hpar E R P Q hPQ N hRE hE m1 m2 ho1 ho2
+  have hle := order_Fy_le C σ hint hsmCp ξ η Xs Ys hpar E R P Q hPQ hR0 hRE hE m1 m2 ho1 ho2
   rw [hm1, hm2]
   exact WithZero.exp_le_exp.2 (by omega)
 
@@ -187,12 +202,13 @@ lemma sum_monomial_modVec (C : Curve) [Fact (Irreducible C.toPolyK)] (G : ℚ[X]
   rw [← bivOfVec_modVec C G, bivOfVec]
   exact Finset.sum_congr rfl fun j _ => C_mul_X_pow_eq_monomial
 
-/-- **H1 (Trager Lemma [1] for class P).** For `F·P + F_y·Q = R(x)` and `E` squarefree with `R ∣ Eᴺ`, the
+/-- **H1 (Trager Lemma [1] for class P).** For `F·P + F_y·Q = R(x) ≠ 0` and `E` squarefree divisible by every
+prime factor of `R`, the
 derivative matrix exists: `E·(yⁱ)′ = Σⱼ Mᵢⱼ yʲ` (`MatId`). -/
 theorem exists_matId (C : Curve) [Fact (Irreducible C.toPolyK)]
     (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap ℚ (AlgebraicClosure ℚ)))))
     (E R : ℚ[X]) (P Q : ℚ[X][X]) (hPQ : C.toPoly * P + derivative C.toPoly * Q = Polynomial.C R)
-    (N : ℕ) (hRE : R ∣ E ^ N) (hE : IsCoprime E (derivative E)) :
+    (hR0 : R ≠ 0) (hRE : ∀ V : ℚ[X], Prime V → V ∣ R → V ∣ E) (hE : IsCoprime E (derivative E)) :
     ∃ M : Fin C.n → Fin C.n → ℚ[X], MatId C E M := by
   classical
   have hFm : C.toPoly.Monic := Risch.GC.K.toPoly_monic C
@@ -249,7 +265,7 @@ theorem exists_matId (C : Curve) [Fact (Irreducible C.toPolyK)]
     rw [map_div₀]
     have hv0 : v.valuation (FF C) (toFFB C (derivative C.toPoly)) ≠ 0 := (_root_.map_ne_zero _).2 hFy
     exact (div_le_one₀ (zero_lt_iff.2 hv0)).2
-      (val_EFx_le C σ hsm hint hsmCp E R P Q hPQ N hRE hE h1int h2int hFy v)
+      (val_EFx_le C σ hsm hint hsmCp E R P Q hPQ hR0 hRE hE h1int h2int hFy v)
   obtain ⟨w', hw'⟩ := hw
   obtain ⟨cw, hcw⟩ := normal_main C hsm w'
   change Risch.G5.K.InRK C (algebraMap (Risch.GC.K.OC C) (FF C) w') cw at hcw
