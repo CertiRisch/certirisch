@@ -50,12 +50,12 @@ theorem logRel_none_sound (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk 
   | none =>
     rw [hfs] at hrel
     simp only [Option.orElse_none, dite_cond_eq_true (eq_true hchk), Option.bind_some] at hrel
-    have hdec := Nat.find_spec (exists_decPt rep bs κ hchk)
+    have hdec := decPt_spec rep bs κ hchk
     rcases Bool.or_eq_true_iff.1 hdec with h1 | h1
     · exact outSpanAt_sound rep k J _ bs κ h1
     · exfalso
-      have h3 : relAt rep (ptEnum (Nat.find (exists_decPt rep bs κ hchk))) bs κ = none := hrel
-      have h2 : (relAt rep (ptEnum (Nat.find (exists_decPt rep bs κ hchk))) bs κ).isSome = true := h1
+      have h3 : relAt rep (decPt rep bs κ hchk) bs κ = none := hrel
+      have h2 : (relAt rep (decPt rep bs κ hchk) bs κ).isSome = true := h1
       rw [h3] at h2
       cases h2
 

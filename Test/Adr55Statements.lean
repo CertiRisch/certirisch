@@ -2421,12 +2421,33 @@ example : @Adr55Check.Interface.FQOps.decEntry_C = @Risch.TB.FQOps.decEntry := b
 def searchFuel_C : ℕ := 64
 
 example : @Adr55Check.Interface.FQOps.searchFuel_C = @Risch.TB.FQOps.searchFuel := by pin_def Adr55Check.Interface.FQOps.searchFuel_C Risch.TB.FQOps.searchFuel
+-- amendment S″ (the lead, 2026-12-08, option (b); ADR 0051 known debt 27 step 0): an untrusted stage of
+-- points with every coordinate nonzero, before `Nat.find`; every use relies only on `decPt_spec`
+def nzPrimes_C (c : ℕ) : List ℕ := ((List.range (20 * c + 30)).filter fun n => Nat.Prime n).take c
+
+example : @Adr55Check.Interface.FQOps.nzPrimes_C = @Risch.TB.FQOps.nzPrimes := by pin_def Adr55Check.Interface.FQOps.nzPrimes_C Risch.TB.FQOps.nzPrimes
+def nzPt_C (k j : ℕ) : ℕ → ℚ :=
+  let ps := nzPrimes ((k + 1) * (j + 1))
+  fun i => if i ≤ k then (if j % 2 = 0 then 1 else -1) * ((ps.getD ((k + 1) * j + i) 2 : ℕ) : ℚ)
+    else 0
+
+example : @Adr55Check.Interface.FQOps.nzPt_C = @Risch.TB.FQOps.nzPt := by pin_def Adr55Check.Interface.FQOps.nzPt_C Risch.TB.FQOps.nzPt
+def nzFuel_C : ℕ := 16
+
+example : @Adr55Check.Interface.FQOps.nzFuel_C = @Risch.TB.FQOps.nzFuel := by pin_def Adr55Check.Interface.FQOps.nzFuel_C Risch.TB.FQOps.nzFuel
+def decPt_C (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k)
+    (h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (rep? rep b).isSome) : ℕ → ℚ :=
+  match (List.range nzFuel).find? (fun j => decEntry rep (nzPt k j) bs κ) with
+  | some j => nzPt k j
+  | none => ptEnum (Nat.find (exists_decPt rep bs κ h))
+
+example : @Adr55Check.Interface.FQOps.decPt_C = @Risch.TB.FQOps.decPt := by pin_def Adr55Check.Interface.FQOps.decPt_C Risch.TB.FQOps.decPt
 def searchPt_C (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k) : Option (ℕ → ℚ) :=
   ((List.range searchFuel).findSome? fun n =>
     if indepAt rep (ptEnum n) bs κ || (relAt rep (ptEnum n) bs κ).isSome then some (ptEnum n)
     else none).orElse fun _ =>
   if h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (rep? rep b).isSome then
-    some (ptEnum (Nat.find (exists_decPt rep bs κ h)))
+    some (decPt rep bs κ h)
   else none
 
 example : @Adr55Check.Interface.FQOps.searchPt_C = @Risch.TB.FQOps.searchPt := by pin_def Adr55Check.Interface.FQOps.searchPt_C Risch.TB.FQOps.searchPt

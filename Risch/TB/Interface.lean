@@ -256,6 +256,28 @@ namespace FQOps
 
 open Risch.FF
 
+/-- **(amendment S″, the lead 2026-12-08: option (b)) The point that decides `κ` against `bs`.**
+Untrusted in its choice: the first of `nzFuel` points with every coordinate nonzero (`nzPt`) at
+which `decEntry` holds, else the first enumerated one (`Nat.find` over C-S9c). Every use relies
+only on `decPt_spec`, so soundness does not depend on which point is chosen; liveness in practice
+rests on the first stage (`ptEnum` reaches a point with `d` nonzero coordinates only past an index
+growing like `2^(2^d)`; ADR 0051, known debt 27 step 0). -/
+def decPt (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k)
+    (h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (rep? rep b).isSome) : ℕ → ℚ :=
+  match (List.range nzFuel).find? (fun j => decEntry rep (nzPt k j) bs κ) with
+  | some j => nzPt k j
+  | none => ptEnum (Nat.find (exists_decPt rep bs κ h))
+
+/-- **(amendment S″)** `decPt` decides the entry. -/
+theorem decPt_spec (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k)
+    (h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (rep? rep b).isSome) :
+    decEntry rep (decPt rep bs κ h) bs κ = true := by
+  unfold decPt
+  split
+  · rename_i j hj
+    exact List.find?_some (p := fun j => decEntry rep (nzPt k j) bs κ) hj
+  · exact Nat.find_spec (exists_decPt rep bs κ h)
+
 /-- **(amendment S)** A searched point (untrusted: every use re-checks it): the first of
 `ptEnum 0, …, ptEnum (searchFuel − 1)` at which `κ` is certified independent of `bs` or given a
 relation that passes `relAt`'s exact check. Two fixed points can miss a relation or an independence
@@ -268,10 +290,11 @@ def searchPt (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k) : Option (�
   ((List.range searchFuel).findSome? fun n =>
     if indepAt rep (ptEnum n) bs κ || (relAt rep (ptEnum n) bs κ).isSome then some (ptEnum n)
     else none).orElse fun _ =>
-  -- (amendment S′, form (a); the lead 2026-12-01) then the first enumerated point that decides `κ`
-  -- against `bs` per entry (`Nat.find` over C-S9c), when C-S9c's hypotheses hold
+  -- (amendment S′, form (a); the lead 2026-12-01) then a point that decides `κ` against `bs` per
+  -- entry, when C-S9c's hypotheses hold: (amendment S″, 2026-12-08) `decPt`, a nonzero-coordinate
+  -- point first, else the first enumerated one (`Nat.find` over C-S9c)
   if h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (rep? rep b).isSome then
-    some (ptEnum (Nat.find (exists_decPt rep bs κ h)))
+    some (decPt rep bs κ h)
   else none
 
 /-- **(amendment S)** The points tried: the two fixed points, then the searched one. -/

@@ -2756,7 +2756,7 @@ open Risch.TB.FQOps
 def ptDyn_C : PtProp := fun rep _ bs =>
   (List.range bs.length).filterMap fun i =>
     if h : ∀ b ∈ bs.take i ++ [bs.getD i 0], b ≠ 0 ∧ (FQOps.rep? rep b).isSome then
-      some (ptEnum (Nat.find (exists_decPt rep (bs.take i) (bs.getD i 0) h)))
+      some (FQOps.decPt rep (bs.take i) (bs.getD i 0) h)
     else none
 example : @S2bStatements.ptDyn_C = @Risch.S2b.ptDyn := rfl
 end D_ptDyn_C
