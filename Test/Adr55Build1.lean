@@ -285,12 +285,20 @@ def gF : E := .mul (.mul (.mul (.log (q 2)) (.log (prodT 2))) (.log (.mul (q 2) 
 #guard ((List.range FQOps.searchFuel).map fun n => FQOps.ptEnum n 0).all fun c => decide (-4 ≤ c ∧ c ≤ 3)
 #guard [gE, gF].map kindC == ["toS2b", "toS2b"]
 #guard [gE, gF].all fun e => logCount e == 2 && freeOf e
-/-- the first stage finds nothing for `log fE` against `[2]`; the second stage's point is `c₀ = −5` -/
+/-- the first stage finds nothing for `log fE` against `[2]`. The second stage's point was `c₀ = −5`
+(amendment S′: the first enumerated point that decides the entry). Since amendment S″ (2026-12-08) it
+is `c₀ = 5`, `nzPt 0 2`: `nzPt 0 0` (`c₀ = 2`) and `nzPt 0 1` (`c₀ = −3`) give `fE = 1`, which decides
+nothing. S′'s point is kept as a check of the enumeration. -/
 def fEv : FQ 0 := ([-4, -3, -2, -1, 0, 1, 2, 3, 4, 7] : List ℚ).foldl
   (fun acc t => acc * (FQ.fvar 0 0 - (t : FQ 0))) 1 + 1
 #guard ((List.range FQOps.searchFuel).findSome? fun n =>
   if FQOps.indepAt repT (FQOps.ptEnum n) [(2 : FQ 0)] fEv then some n else none).isNone
-#guard (FQOps.searchPt repT [(2 : FQ 0)] fEv).map (· 0) == some (-5)
+#guard (FQOps.searchPt repT [(2 : FQ 0)] fEv).map (· 0) == some 5
+#guard ((List.range 3).map fun j => FQOps.decEntry repT (FQOps.nzPt 0 j) [(2 : FQ 0)] fEv) ==
+  [false, false, true]
+-- amendment S′'s point (the first enumerated one deciding the entry), as `Nat.find` would take it
+#guard ((List.range 200).find? fun n => FQOps.decEntry repT (FQOps.ptEnum n) [(2 : FQ 0)] fEv).map
+  (FQOps.ptEnum · 0) == some (-5)
 /-- **Degenerate settings**: C-S9c's hypothesis fails (a zero entry, or a representative that does
 not check), so the second stage proposes nothing (and `Nat.find` is not reached) -/
 def repZ : FQRep := fun _ => FQpair.zero
