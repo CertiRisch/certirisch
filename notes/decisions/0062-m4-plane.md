@@ -2148,6 +2148,10 @@ Results proved for milestone 4 that are not specific to this project. Each was c
    precompleteness, exactness by Hausdorffness (lead, 2026-12-08: on the list).
 4. **Units of `R[y]/(F)`, `F` monic over a local ring:** `mk g` is a unit iff `g` is coprime to `F` mod the maximal ideal
    (`ReducedTube.isUnit_mk_iff_isCoprime`, through the resultant).
-5. **`∂/∂x` on `K[x][y]` as a derivation** (`dXL_add'`, `dXL_mul`, `dXL_C`, `dXL_pow`). Mathlib has no partial
+5. **A smooth projective plane curve is irreducible** (`SmoothIrr.factor_trivial_of_smooth`; proved): over an
+   algebraically closed field, `F` monic in `y` with every monomial of total degree `≤ deg_y F`, smooth at its affine
+   points and at its points at infinity, has no nontrivial monic factorization. Bézout-free: weights through
+   `x ↦ t, y ↦ tY`, the resultant, and Bézout's identity with degree bounds (lead, 2026-12-08: on the list).
+6. **`∂/∂x` on `K[x][y]` as a derivation** (`dXL_add'`, `dXL_mul`, `dXL_C`, `dXL_pow`). Mathlib has no partial
    derivative on iterated polynomial rings, only `MvPolynomial.pderiv`. A Mathlib version would more likely be a
    statement about `Polynomial.map derivative`.
