@@ -1,5 +1,6 @@
 import Risch.AlgC.M4.PKSteps
 import Risch.AlgC.M4.B1
+import Risch.AlgC.M4.B2
 
 /-!
 # ADR 0062 §2.17: milestone 4's top-level statements (draft for sign-off; proofs `sorry`)
@@ -84,8 +85,8 @@ theorem checkI_inDisc (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K �
     (xA yA : K) (hxA : Risch.GC.K.pIntK R xA = true) (hyA : Risch.GC.K.pIntK R yA = true)
     (d : ℕ) (hix : CheckI R (normCoord C E (xOC C)) xA d) (hiy : CheckI R (normCoord C E (yOC C)) yA d)
     (v : HeightOneSpectrum (OC C)) (hv : E (.inl v) ≠ 0) (ξ η : ℂ_[R.p]) (hP : OverPlC σ C v ξ η) :
-    ‖ξ - embC σ xA‖ < 1 ∧ ‖η - embC σ yA‖ < 1 := by
-  sorry
+    ‖ξ - embC σ xA‖ < 1 ∧ ‖η - embC σ yA‖ < 1 :=
+  b2_main C R σ hR E hE0 xA yA hxA hyA d hix hiy v hv ξ η hP
 
 /-- **M4-B3 (Lemma 7 with Lemma 6′'s orders: `ℂ_p` → `𝔽_p`).** The Weierstrass degree of `f ∈ ℤ_p⟦t⟧` (the order of
 `f mod p`) counts `f`'s zeros in the open unit disc of `ℂ_p`, with multiplicity (`orderAt`). -/
