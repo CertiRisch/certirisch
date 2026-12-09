@@ -2418,3 +2418,134 @@ The adversarial forgeries (rule 9b) go into the build's mutation spec.
 **Estimate.** I7 (the norms) is 1,500–3,000 lines. I10 (the Taylor recurrence) is 800–1,500. The list bridges and
 I1–I6, I8, I9 are 600–1,200. The check, I11 and the assembly are 500–900. Total 3,400–6,600, inside the scoping
 report's 3,000–8,000 for P2. Bases for class P inputs (decision 1) are not included.
+
+#### 2.22a Sign-off, and the completeness condition (the lead, 2026-12-09)
+
+**The lead's decision (verbatim):**
+
+> P2 design signed off, with one condition: every check must be complete as well as sound, since completeOn_M4
+> will need a passing certificate for every in-scope input. In particular H8 by norms: equal x-norms don't imply
+> E = d·A (same x, different y), so check both coordinate norms or x + c·y for a separating c, and argue in the
+> ADR that a suitable choice always exists. Witness from PlaceWK/WSuppK: fine if it covers plane-curve places;
+> otherwise say what generalizing it costs.
+>
+> Then P2 proofs, riskiest first. Checkpoint at 2,000 lines, trigger at 7,000; report at the checkpoint without
+> waiting.
+
+The other three decisions (H4 exact over `K`, the base point as a support index, and decision 1's witnesses, subject
+to the coverage answer below) are taken as recommended.
+
+**"Complete" here.** For an in-scope input (class P, `D` not torsion, a base point `A` with H6 that is not a
+Weierstrass point in characteristic 0: §2.12), there is a prime `p` the search reaches and a certificate `c` with
+`checkPK S D inp c = true`. Each check below is either an `iff` with a fact that holds, or a condition on the prime
+that fails at finitely many primes. **Two of the latter are new and are needed for completeness only** (marked *new*):
+soundness does not use them, and `checkPK` does not test them. They go into the cofinite list that
+`primeSearch_cofinite` and completeness use.
+
+**H8 reads both coordinate norms, and that is complete.** The design's H8 already tests
+`u_x ≠ (T − x_A)^d ∨ u_y ≠ (T − y_A)^d`, so it refuses `E` only when **both** norms are pure powers. No separating
+`x + c·y` is needed, for the following reason.
+
+*Claim.* For `E ≥ 0` affine of degree `d`, and a class P curve (smooth over `K̄`):
+`normCoord C E x = (T − x_A)^d` and `normCoord C E y = (T − y_A)^d` imply `E = d·v_A`.
+
+*Argument.*
+1. `normCoord C E c = ∏_{v} charpolyAt v c ^ E(v)`. Every factor is monic, and `charpolyAt v c` has degree
+   `[κ(v) : K]` (`natDegree_charpolyAt`).
+2. A product of monic factors equals `(T − x_A)^d` only if every factor is a power of `T − x_A`.
+   `charpolyAt v x = minpoly(x̄)^k`, so `minpoly(x̄) = T − x_A`, i.e. `x − x_A ∈ v`. Likewise `y − y_A ∈ v`. So
+   `IsPlaceAt C v x_A y_A` for every `v` in `E`'s support.
+3. **At most one place satisfies `IsPlaceAt C v x_A y_A`.** By Lemma 1 (proved: `normal_main`, used in
+   `psiD_surjective`), `OC C ≅ K[x, y]/(F)`. There `(x − x_A, y − y_A)` is a maximal ideal, since the quotient is
+   `K`. A height-one prime containing it equals it. So `v = v_A` for every `v` in the support.
+4. `E` is supported at `v_A`, with degree `d` and `[κ(v_A) : K] = 1` (`finrank_placeAt`). So `E = d·v_A`.
+
+So H8 refuses exactly `E = d·v_A`, which T1's `hDA` excludes. The x-norm alone would not suffice, as the lead
+notes: two points with the same `x` and different `y`.
+
+*New internal statement I9′.* This is the claim above, with step 3 as a lemma: `IsPlaceAt C v x_A y_A →
+IsPlaceAt C v′ x_A y_A → v = v′`, under `hsm`. It goes beside I9.
+
+**Decision 1: what PlaceWK/WSuppK cover.**
+
+- **The checker side covers every place of a plane curve.** `checkPlaceK`, `checkFibreK`, `checkSuppK`,
+  `checkPrinK` and their soundness lemmas (`placeOf`, `PlaceIs`, `fibre_complete_of_basis`,
+  `placeIs_eq_of_check_of`) are stated for any `Curve K`. Ramified places are included: `x = α + c·tᵉ`. Nothing in
+  them uses the superelliptic form.
+- **The principal-certificate completeness is general.** `checkPrin_complete` (`Risch/GC/K/PrinComplete.lean`) and the
+  precision raise `extRep_spec_of` (`Risch/G5/K/CompExtRep.lean`) take any checked support. Neither mentions
+  `superF`.
+- **What is superelliptic-only is the existence of new witnesses.** These lemmas all take `superF C = some f`:
+  - `exists_resFieldK`;
+  - `exists_checked_of_resMapK` (the expansion `y(t)` from `yⁿ = f(x(t))`, with `y₀ ≠ 0`);
+  - `exists_placeW_of_ofK`;
+  - `exists_placeW_disc_of_ofK`;
+  - the assembly `witnessExt_holds_Fσ`.
+
+  Completeness needs new witnesses only for:
+  - the fibres `ext` adds over `E`'s places;
+  - the fibre over `x_A`, if `A` is not already in `D`'s support.
+
+  `D`'s own support is input (it is in `TorInput5K`), and the precision raise needs no new places.
+
+**Which places completeness needs.** It needs only unramified places with `F_y ≠ 0`, given one new condition on the
+prime.
+
+- **(*new*, C-sep) The fibre at `x_A` is separable mod `p`.** That is, `disc_Y F(x_A, Y)` is a `p`-adic unit. This
+  holds at all but finitely many primes, since H6 makes it nonzero in `K` and H1's integrality makes it `p`-integral.
+- **The places of `E`.** At the prime the search reaches, `Ē = dĀ` (§2.12, step 3). So every `ℂ_p`-point over a place
+  of `E` has `x ≡ x_A`. For a root `ξ` of that place's `π`, `disc_Y F(ξ, Y) ≡ disc_Y F(x_A, Y) (mod 𝔭)`, which is a
+  unit. So **every** point over `ξ` has `F_y ≠ 0`, the whole fibre over `π` is unramified, and every witness is
+  `e = 1` with `F_y` a unit at the residue point. This is milestone 3's `coprime_of_redAσ` argument, with
+  `disc_Y F` in place of `f`.
+- **The fibre over `x_A`.** H6 makes it unramified over `K` directly.
+
+**The cost of generalizing, outside P2.** These belong to completeOn_M4, not to P2's soundness:
+
+| piece | from | what changes | lines |
+|---|---|---|---|
+| residue field of a finite place, `OC → K[z]/(μ)` | `exists_resFieldK` | `superF` → class P; uses `OC ≅ K[x,y]/F` (`psiD`) | 100–250 |
+| a checked unramified witness from the residue map | `exists_checked_of_resMapK` | the expansion `y(t)` by Hensel on `F(α + c·t, Y)` with `F_y(α, y₀)` a unit in `K[z]/μ`, instead of the binomial series of `f(x(t))^{1/n}` | 400–800 |
+| the unramified witness at a place over `π` | `exists_placeW_of_ofK` | `π` coprime to `disc_Y F`, instead of to `f` | 100–200 |
+| the fibres over `E`'s places, and the base fibre | `witnessExt_holds_Fσ`, `exists_fibreW_of` | without `inDiscK`: check (i) is the norm, so there is no disc condition and no `rep` for `V`. `exists_fibreW_of`'s `hπf` is not used in its proof | 200–400 |
+| total | | | **800–1,650** |
+
+**Bases.** This is still separate from P2. By Lemma 1, `OC C = K[x][y]`, so the power basis `1, y, …, y^{n−1}` is an
+integral basis at the finite places. Whether `checkMax` has a complete certificate for it is the scoping report's
+"bases" item, and is not costed here.
+
+**Completeness of every check** (for the build's completeness stage; P2 proves only soundness):
+
+| check | an honest certificate passes because | source |
+|---|---|---|
+| `atPrime p 1 = some R` | the search takes `p = (S.find B 1).p` | `DegOnePrimeSystem` |
+| shape (H1) | an iff | I1 (`shape_iff`) |
+| H2 Bézout | `F_n(1, Y)` is separable over `K`, so the cofactors exist | class P (`hsq`) |
+| H3, H1 integrality | cofinite | `primeSearch_cofinite` |
+| H4, both identities exact over `K` | the certificates exist | C2: `one_mem_affine`, `one_mem_inf` |
+| H4 integrality at `R` | a fixed certificate has finitely many denominators: cofinite (**new**: a corollary of C2's `cofinite_listK` use, stated with the certificate, not only `SmoothProjP`) | C2 internals |
+| H5, H10, `F(A) = 0` | cofinite | `primeSearch_cofinite` |
+| H6 Bézout | `F(x_A, Y)` is separable (the base point's H6) | §2.12 (c) |
+| base point rational and unramified | A's fibre is unramified (H6), so its witness has `deg μ = 1`, `e = 1` | the generalized witness lemma above |
+| `E ≥ 0`, `E` at infinity `0`, `1 ≤ d` | the `E` constructed in §2.12, step 2, with `d = g ≥ 1`; affine by §2.12 (b) | §2.12 |
+| `checkRepOldK`, `checkMults`, `ext` | `rep` raises precision only (`extRep_spec_of`); `ext` from the generalized witness lemma, under C-sep | above |
+| check (i), both norms | `Ē = dĀ` gives `CheckI` for `x` and `y` | §2.12, step 3 |
+| H8 | `E ≠ d·v_A` gives a differing norm | I9′ |
+| the principal relation | `m·D ~ E − d·v_A` | `checkPrin_complete` |
+| H9 | `det M_g` is a `p`-unit, so the left inverse exists | B5 (`leftInv_of_det_unit`) |
+
+**Changes to the design.** `checkPK`'s tests are unchanged. The additions are:
+- I9′ (internal);
+- C-sep and the H4 integrality corollary, both on the completeness side and in the prime search's cofinite list;
+- the witness generalization above, costed at 800–1,650 lines and assigned to completeOn_M4.
+
+P2's estimate stays 3,400–6,600.
+
+**Build order (riskiest first).**
+1. I7 (the norms from witnesses);
+2. I10 (the Taylor recurrence);
+3. I9/I9′;
+4. the list bridges and I1–I6, I8;
+5. `checkPK`, I11 and the assembly.
+
+There is a checkpoint report at 2,000 new lines and a stop at 7,000.
