@@ -87,4 +87,153 @@ theorem minor_eval (ξ : L) (S : List ℕ) (hS : S.length = C.n) :
 
 end Eval
 
+/-! ### Affine smoothness -/
+
+section Affine
+
+abbrev Qb := AlgebraicClosure ℚ
+
+theorem fold_normalize {α : Type*} (m : α → PQ) : ∀ (l : List α) (g : PQ), l ≠ [] →
+    ∃ x, CPolynomial.toPoly (l.foldl (fun g S => CPolynomial.gcdMonic g (m S)) g) = normalize x := by
+  intro l
+  induction l with
+  | nil => intro g h; exact absurd rfl h
+  | cons S l ih =>
+    intro g _
+    rw [List.foldl_cons]
+    rcases eq_or_ne l [] with rfl | hl
+    · exact ⟨_, by rw [List.foldl_nil, CPolynomial.gcdMonic_toPoly_eq_normalize_gcd]⟩
+    · exact ih _ hl
+
+theorem evalAt_map_Qb (P : ℚ[X][X]) (ξ η : Qb) :
+    evalAt (P.map (mapRingHom (algebraMap ℚ Qb))) ξ η = (P.map (evξ ξ)).eval η := by
+  rw [evalAt, Polynomial.map_map]
+  congr 2
+  refine RingHom.ext fun q => ?_
+  simp [eval_map]
+
+/-- **Affine smoothness over `ℚ̄` iff the minors' gcd is `1`.** -/
+theorem affine_iff (C : Curve) (hv : C.low.length = C.n) (hn : 1 ≤ C.n) :
+    (∀ ξ η : Qb, evalAt (C.toPoly.map (mapRingHom (algebraMap ℚ Qb))) ξ η = 0 →
+      evalAt (dXL (C.toPoly.map (mapRingHom (algebraMap ℚ Qb)))) ξ η ≠ 0 ∨
+        evalAt (derivative (C.toPoly.map (mapRingHom (algebraMap ℚ Qb)))) ξ η ≠ 0) ↔ minorsGcd C = 1 := by
+  classical
+  set n := C.n
+  have hFm := Risch.GC.K.toPoly_monic C
+  have hFn : C.toPoly.natDegree = n := Risch.GC.K.natDegree_curve C hv
+  have hsing : ∀ ξ η : Qb, (evalAt (C.toPoly.map (mapRingHom (algebraMap ℚ Qb))) ξ η = 0 ∧
+      evalAt (dXL (C.toPoly.map (mapRingHom (algebraMap ℚ Qb)))) ξ η = 0 ∧
+        evalAt (derivative (C.toPoly.map (mapRingHom (algebraMap ℚ Qb)))) ξ η = 0) ↔
+      ((C.toPoly.map (evξ ξ)).IsRoot η ∧ ((dXL C.toPoly).map (evξ ξ)).IsRoot η ∧
+        ((derivative C.toPoly).map (evξ ξ)).IsRoot η) := fun ξ η => by
+    rw [dXL_map, derivative_map, evalAt_map_Qb, evalAt_map_Qb, evalAt_map_Qb]; rfl
+  have hfm : ∀ ξ : Qb, (C.toPoly.map (evξ ξ)).Monic := fun ξ => hFm.map _
+  have hfn : ∀ ξ : Qb, (C.toPoly.map (evξ ξ)).natDegree = n := fun ξ => by rw [hFm.natDegree_map, hFn]
+  set l := (List.range (2 * n)).sublistsLen n
+  set m : List ℕ → PQ := fun S => mdet (S.map fun r => (smoothRows C).getD r []) n
+  have hmg : minorsGcd C = l.foldl (fun g S => CPolynomial.gcdMonic g (m S)) 0 := rfl
+  have hSlen : ∀ S ∈ l, S.length = n := fun S hS => (List.mem_sublistsLen.1 hS).2
+  have hSlt : ∀ S ∈ l, ∀ i : Fin n, S.getD i 0 < 2 * n := fun S hS i => by
+    have hi : (i : ℕ) < S.length := by rw [hSlen S hS]; exact i.2
+    rw [List.getD_eq_getElem _ _ hi]
+    exact List.mem_range.1 ((List.mem_sublistsLen.1 hS).1.subset (List.getElem_mem hi))
+  constructor
+  · -- smooth ⇒ the gcd is `1`
+    intro hsm
+    by_contra hg
+    set g := CPolynomial.toPoly (minorsGcd C)
+    have hl : l ≠ [] := by
+      intro h0
+      have : List.range n ∈ l := List.mem_sublistsLen.2
+        ⟨(List.range_sublist).2 (by omega), List.length_range⟩
+      rw [h0] at this; exact List.not_mem_nil this
+    obtain ⟨x, hx⟩ := fold_normalize m l 0 hl
+    have hgx : g = normalize x := by rw [← hx, ← hmg]
+    have hgu : ¬ IsUnit g := by
+      intro hu
+      rw [hgx] at hu
+      have hxu : IsUnit x := by rw [normalize_apply] at hu; exact isUnit_of_mul_isUnit_left hu
+      apply hg
+      apply CPolynomial.toPoly_injective
+      rw [CPolynomial.toPoly_one]
+      change g = 1
+      rw [hgx]; exact normalize_eq_one.2 hxu
+    obtain ⟨ξ, hξ⟩ : ∃ ξ : Qb, evξ ξ g = 0 := by
+      rcases eq_or_ne g 0 with h0 | h0
+      · exact ⟨0, by rw [h0, map_zero]⟩
+      · have hdeg : (g.map (algebraMap ℚ Qb)).degree ≠ 0 := by
+          rw [degree_map]; exact fun h => hgu (isUnit_iff_degree_eq_zero.2 h)
+        obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_root _ hdeg
+        exact ⟨ξ, by rw [IsRoot, eval_map] at hξ; exact hξ⟩
+    -- every minor vanishes at `ξ`
+    have hmin : ∀ S ∈ l, evξ ξ (CPolynomial.toPoly (m S)) = 0 := fun S hS => by
+      obtain ⟨q, hq⟩ := (fold_dvd m l 0).2 S hS
+      rw [← hmg] at hq
+      change CPolynomial.toPoly (m S) = g * q at hq
+      rw [hq, map_mul, hξ, zero_mul]
+    set M : Matrix (Fin (2 * n)) (Fin n) Qb := Matrix.of fun k t => rowAt C ξ k t
+    have hker : ¬ ∀ v, M.mulVec v = 0 → v = 0 := by
+      intro hinj
+      obtain ⟨o, ho⟩ := exists_minor_ne_zero M hinj
+      have hS := ofFn_mem_sublistsLen o
+      apply ho
+      rw [← hmin _ hS, minor_eval C ξ _ (by rw [List.length_ofFn])]
+      congr 1
+      ext i j
+      simp [M, List.getD_eq_getElem?_getD, i.isLt]
+    push Not at hker
+    obtain ⟨v, hMv, hv0⟩ := hker
+    set w : ℕ → Qb := fun t => if h : t < n then v ⟨t, h⟩ else 0
+    have hrow : ∀ k (hk : k < 2 * n), ∑ t ∈ Finset.range n, rowAt C ξ k t * w t = 0 := fun k hk => by
+      have := congrFun hMv ⟨k, hk⟩
+      simp only [Matrix.mulVec, dotProduct, Pi.zero_apply, M, Matrix.of_apply] at this
+      rw [← Fin.sum_univ_eq_sum_range (fun t => rowAt C ξ k t * w t)]
+      simpa [w] using this
+    by_cases hcr : ∃ η, (C.toPoly.map (evξ ξ)).IsRoot η ∧ ((dXL C.toPoly).map (evξ ξ)).IsRoot η ∧
+        ((derivative C.toPoly).map (evξ ξ)).IsRoot η
+    · obtain ⟨η, hη⟩ := hcr
+      obtain ⟨h1, h2, h3⟩ := (hsing ξ η).2 hη
+      rcases hsm ξ η h1 with h | h
+      · exact h h2
+      · exact h h3
+    · push Not at hcr
+      have hw := orth_zero _ _ _ (hfm ξ) n (hfn ξ) hn (fun η hη => hcr η hη.1 hη.2.1 hη.2.2) w
+        (fun i hi => by
+          have := hrow (2 * i) (by omega)
+          simp only [rowAt_eq C hv ξ _ _ (show 2 * i < 2 * n by omega)] at this
+          simpa [Nat.mul_mod_right, Nat.mul_div_cancel_left i two_pos] using this)
+        (fun i hi => by
+          have := hrow (2 * i + 1) (by omega)
+          simp only [rowAt_eq C hv ξ _ _ (show 2 * i + 1 < 2 * n by omega)] at this
+          have h1 : (2 * i + 1) / 2 = i := by omega
+          have h2 : (2 * i + 1) % 2 = 1 := by omega
+          simpa [h1, h2] using this)
+      apply hv0
+      funext t
+      have := hw t t.2
+      simpa [w] using this
+  · -- the gcd is `1` ⇒ smooth
+    intro hg ξ η h0
+    by_contra hb
+    push Not at hb
+    obtain ⟨hf, ha, hb'⟩ := (hsing ξ η).1 ⟨h0, hb.1, hb.2⟩
+    have hmin : ∀ S ∈ l, evξ ξ (CPolynomial.toPoly (m S)) = 0 := fun S hS => by
+      rw [minor_eval C ξ S (hSlen S hS), ← Matrix.exists_mulVec_eq_zero_iff]
+      refine ⟨fun j => η ^ (j : ℕ), fun h => ?_, ?_⟩
+      · have := congrFun h ⟨0, hn⟩; simp at this
+      · funext i
+        have hk := hSlt S hS i
+        rw [Matrix.mulVec, dotProduct, Pi.zero_apply]
+        simp only [Matrix.of_apply]
+        rw [Fin.sum_univ_eq_sum_range (fun t => rowAt C ξ (S.getD i 0) t * η ^ t)]
+        simp only [rowAt_eq C hv ξ _ _ hk]
+        split_ifs
+        · exact orth_of_root _ _ (hfm ξ) n (hfn ξ) hn η hf ha _
+        · exact orth_of_root _ _ (hfm ξ) n (hfn ξ) hn η hf hb' _
+    have := fold_eval m (evξ ξ) l 0 (by rw [CPolynomial.toPoly_zero, map_zero]) hmin
+    rw [← hmg, hg, CPolynomial.toPoly_one, map_one] at this
+    exact one_ne_zero this
+
+end Affine
+
 end Risch.AlgC.M4.PB
