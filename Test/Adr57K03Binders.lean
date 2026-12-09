@@ -441,6 +441,15 @@ import Risch.AlgC.M4.B1
 import Risch.AlgC.M4.B2
 import Risch.AlgC.M4.B5
 import Risch.AlgC.M4.C2
+import Risch.AlgC.M4.P2.Norm
+import Risch.AlgC.M4.P2.CheckI
+import Risch.AlgC.M4.P2.Taylor
+import Risch.AlgC.M4.P2.Bridge
+import Risch.AlgC.M4.P2.Base
+import Risch.AlgC.M4.P2.Check
+import Risch.AlgC.M4.P2.Sound
+import Risch.AlgC.M4.P3.H3
+import Risch.AlgC.M4.P3.H3Q
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -558,6 +567,33 @@ def expectedBinders : List (Name × String) := [
   -- tubes, the sheets, PointCount/RationalPt), as milestone 2's σ rows
   -- (B5's five and C2's nine, 2026-12-09, after the sign-off: leftInv_of_det_unit and primeSearch_cofinite (signed
   -- statements) and their lemmas in M4/B5.lean and M4/C2.lean)
+  -- (P2's I8 seven, 2026-12-09: the residue map on σ's integral subring and check (i), M4/P2/CheckI.lean)
+  (`Risch.AlgC.M4.P2.checkIK_iff, "σ"),
+  (`Risch.AlgC.M4.P2.mem_intSub, "σ"),
+  (`Risch.AlgC.M4.P2.polyIntK_iff, "σ"),
+  (`Risch.AlgC.M4.P2.polyZeroK_iff, "σ"),
+  (`Risch.AlgC.M4.P2.resHom_apply, "σ"),
+  (`Risch.AlgC.M4.P2.resPoly_map, "σ"),
+  (`Risch.AlgC.M4.P2.res_zero, "σ"),
+  -- (P2's I1/I3 five, 2026-12-09: integrality at σ and H4's smoothness mod p, M4/P2/Bridge.lean)
+  (`Risch.AlgC.M4.P2.bivIntK_of, "σ"),
+  (`Risch.AlgC.M4.P2.intB_bivL, "σ"),
+  (`Risch.AlgC.M4.P2.intB_mapC, "σ"),
+  (`Risch.AlgC.M4.P2.intB_of_int, "σ"),
+  (`Risch.AlgC.M4.P2.smoothProjP_of, "σ"),
+  -- (P3's H3, 2026-12-09: Trager's system (11) mod V through a ℂ_p-point and a parametrization, M4/P3/H3.lean)
+  (`Risch.AlgC.M4.P3.S23_point, "σ"),
+  (`Risch.AlgC.M4.P3.S4_identity, "σ"),
+  (`Risch.AlgC.M4.P3.cc_eX, "σ"),
+  (`Risch.AlgC.M4.P3.deriv_eval₂, "σ"),
+  (`Risch.AlgC.M4.P3.deriv_εK, "σ"),
+  (`Risch.AlgC.M4.P3.dvd_of_trager, "σ"),
+  (`Risch.AlgC.M4.P3.eval₂_eq_aeval, "σ"),
+  (`Risch.AlgC.M4.P3.matId_series, "σ"),
+  (`Risch.AlgC.M4.P3.order_eX_root, "σ"),
+  (`Risch.AlgC.M4.P3.smoothCp_of_cert, "σ"),
+  (`Risch.AlgC.M4.P3.εK_C, "σ"),
+  (`Risch.AlgC.M4.P3.εK_Fy_ne, "σ"),
   (`Risch.AlgC.M4.W_dist, "σ"),
   (`Risch.AlgC.M4.asIdeal_eq_of_over, "σ"),
   (`Risch.AlgC.M4.b1_main, "σ"),
@@ -672,6 +708,8 @@ def expectedBinders : List (Name × String) := [
   -- embeddings' φ, Lemma 5's recentring map between ℤ_p- and ℂ_p-power series), or Algebra ℚ L / Algebra K Ω instances
   -- (classPB_iff's rows over ℚ; isIntegral_snd generic in the K-algebra)
   (`Risch.AlgC.M4.FactorLift.lift2, "G"),
+  -- (P2's I7, 2026-12-09: generic in the finite extension's [Algebra K L], M4/P2/Norm.lean)
+  (`Risch.AlgC.M4.P2.charpoly_leftMulMatrix_eq_minpoly_pow, "G"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),
@@ -715,6 +753,8 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.overPlC_of_hom, "X"),
   -- A∃: the promised h is stated to agree with embC σ on K (as M3's inf_val_baseChange)
   (`Risch.AlgC.M4.exists_hom_of_overPlC, "A∃"),
+  -- (P2's I7, 2026-12-09: the promised residue equivalence is a K-algebra map, as K0-H13's exists_resFieldK)
+  (`Risch.AlgC.M4.P2.exists_resEquiv, "A∃"),
   -- ADR 0060 S6a (2026-12-06/07): the K1 texts, the run's body and its residue-free and rational paths; PROPOSED.
   -- Each row copies its milestone 1/2 counterpart's class: G = a realization's [Algebra Ck L] (as M2's listed
   -- counterparts, e.g. solveRest2_holds, ratBranchB2_holds, remTail_holds, ratPart2_sound, and as §11ap's

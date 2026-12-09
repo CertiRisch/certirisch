@@ -2197,6 +2197,172 @@ end Steps
 end Risch.AlgC.M4
 ```
 
+### 2.23 P3: general Hermite reduction with completeness (design draft for sign-off, 2026-12-09; no Lean)
+
+**Which stage this is.** ADR 0062 does not number the stages after P2. It points to the scoping report's nine stages
+(§1.1). There, P3 is "general Hermite with completeness", estimated at 3,000–7,000 lines, with the trigger "system (11)'s
+completeness needing more than the power basis". The scoping report's P1 and P2 (the front end; bases and places)
+do not match this ADR's P1 (H2/H4 certificates) and P2 (T1's checker). **Decision 0 below asks the lead to confirm P3's
+scope.**
+
+**Source.** Trager's thesis (`trager1984-thesis.pdf`), Chapter 2 §2, printed pp. 45–48, equations (3)–(11), and
+Lemmas [1] and [2]. I read it from the OCR text layer. Equations (6), (10) and (11) are partly garbled there, so they
+must be checked against the page images before the build.
+
+**What exists (the survey of 2026-12-09).**
+- **Generic already, for any monic `Curve`, any `OrderBasis` and any derivative matrix:** the checkers `checkDeriv`
+  and `checkHerm`, the certificate types `DerivW`, `BElt` and `HermW` (ADR 0032; `Risch/GCInt/Defs.lean`), and their
+  soundness `herm_sound` (`Risch/GCInt/Herm.lean:249`). The decision chain in `Risch/GCInt/Run.lean` assumes only
+  `checkHerm`.
+- **Cyclic only:** the producers `derivOf` (M1-D11, diagonal, `E = nT`, through `superF`) and `hermOf` (M1-D12, Trager
+  App. A: one coordinate at a time, Horowitz systems solved by `solveF`). Their completeness, `checkHerm_hermOf_of`
+  (M1-S7) and `checkHerm_hermOf3` (K1), assumes `yⁿ = T` with `T` squarefree. It rests on `herm_kernel`'s `(n, k)`
+  twist and on `hermL_surjective`.
+- **Everything is over `ℚ`.** ADR 0058 kept Hermite over `ℚ`. The number-field residue code maps `hermOf`'s output
+  into `NF(P)`.
+
+**What P3 builds** (for class P, over `ℚ`; decision 1):
+- **P3-D1 `derivP C : DerivW`**, the derivative matrix on the power basis: `E·(yⁱ)′ = Σₖ Mᵢₖ yᵏ`, from
+  `y′ = −F_x/F_y` (Trager p. 45). `E := rad(Res_y(F, F_y))`, the squarefree part of the discriminant (decision 3).
+  `M` is computed from the adjugate of multiplication by `F_y` on `ℚ(x)[y]/F`, fraction-free (Bareiss) over `ℚ[x]`.
+- **P3-D2 `hermP C g : HermW`**, Trager's reduction (decision 2):
+  - squarefree-factor the denominator `D = Π Dᵢⁱ`;
+  - while the highest power `k + 1 ≥ 2`, take `V = D_{k+1}` and `U = D/V^{k+1}`, multiplied by the factor of `E`
+    that makes `E | UV` (Trager's condition (4));
+  - solve system (11) for `Bᵢ` modulo `V`: the `n × n` matrix `−kUV′·I + T·Mᵀ` (corrected per §2.23a) over `ℚ[x]/V`, by the adjugate and an
+    inverse of its determinant modulo `V` (a Bézout pair; Cramer's rule, as Trager says);
+  - subtract `(Σ Bᵢyⁱ/V^k)′` and repeat.
+
+  The result is `h = Σ` of the steps, `r = g − h′`, and `r.d = rad(D·E)`. `hermP` is an untrusted producer.
+  `checkHerm` decides every output.
+- **Top-level statements (sign-off):**
+  - **P3-S1 `checkDeriv_derivP`**: for `ClassP C`, `checkDeriv C (powB C.n) (derivP C) = true`.
+  - **P3-S2 `checkHerm_hermP`**: for `ClassP C` and `g.d ≠ 0`,
+    `checkHerm C (powB C.n) (derivP C) g (hermP C g) = true`.
+
+  These are M1-S7's form with the cyclic hypotheses replaced by `ClassP`. P3-S2 is what completeOn_M4 consumes.
+  Soundness is `herm_sound`, unchanged.
+
+**Internal statements** (proved in P3, no sign-off):
+
+| # | statement | source | new or reused |
+|---|---|---|---|
+| H1 | `E·(yⁱ)′ ∈ ⊕ ℚ[x]·yᵏ` for `E = rad(Res_y(F, F_y))` | Trager Lemma [1]. For smooth `F`, at a ramified place `p` over `x = a` (`F_y(p) = 0`, so `F_x(p) ≠ 0`, `t = y − b`): `F_y = −F_x·dx/dt`, so `v_p(F_y) = e − 1 ≤ e = v_p(x − a)`. Then integrality, using `OC C = ℚ[x][y]` (Lemma 1, `normal_main`) | new; uses the M4 places and `normal_main` |
+| H2 | `derivP`'s `M` satisfies H1's identity (adjugate times `F_y` is `Res`, modulo `F`) | linear algebra | new; Mathlib's `mul_adjugate` and `detK`'s bridge |
+| H3 | **system (11) is uniquely solvable modulo `V` for `k ≥ 1`**. The map `B ↦ (V^{k+1}U·(Σ Bᵢyⁱ/V^k)′ mod V)` on `(ℚ[x]/V)ⁿ` is injective: a `B` with `V ∤ B` gives a pole of order `> 0` at a place over a root of `V`, and differentiating adds exactly `e` (Trager Lemma [2]). It is bijective by dimension | Trager pp. 46–48 | **new; the main risk.** Lemma [2] needs the derivation in Laurent series at places. The GCInt realizations carry it (`ld`, `NN_of_ld`, `GReal.NN_v_finite`), as `hermL_surjective`'s dimension count does for the cyclic case |
+| H4 | the solver: the adjugate and the determinant inverse modulo `V` give the unique solution | Cramer | new, small |
+| H5 | one step lowers the top power, and keeps `gcd(U, V) = 1` and `E \| UV` | Trager (4), (5) | new |
+| H6 | termination; the final `r.d = rad(D·E)` is squarefree, with the Bézout pair `checkHerm` reads | | new; as `hermOf`'s `Rd` |
+| H7 | assembly: `checkHerm` passes | | as `checkHerm_hermOf_of` |
+
+**Degenerate settings** (checklist item 2; each a `#guard` at the build):
+- `g = 0`;
+- `D` constant (no finite poles: `h = 0`, `r = g`);
+- `D` sharing factors with `E` (the coupled case);
+- `V | E` and `gcd(V, E) = 1` (Trager's two decoupled cases);
+- a single factor to a high power;
+- a polynomial part (poles at infinity, which stay in `r`: P3 is finite poles only, as `hermOf`);
+- `n = 3`;
+- a non-monic `D`;
+- `D` not squarefree with `E = 1` (no ramification).
+
+**Rule 9c.** `derivP` and `hermP` are producers. Their outputs (`DerivW`, `HermW`) are witnesses that `checkDeriv` and
+`checkHerm` check, and both checkers compute everything from `f` and `g`. No problem data is supplied.
+
+**Tests and evidence.**
+- Completeness `#guard`s: `checkHerm … (hermP C g)` on the Fermat cubic, on the non-vacuity cubic (whose `E` is
+  nontrivial: `f` has three simple roots) and on a smooth quartic, for `g` with poles of order 2–4 at ramified and
+  unramified points.
+- A numeric differentiation check of `h′ + r = g`, as ADR 0060 S6a's.
+- The mutation table from the shared harness.
+
+**Decisions for the lead.**
+0. **P3's scope:** Hermite, as in the scoping report's stage table (recommended). The alternative is the scoping
+   report's P1/P2 front-end items, if the lead counts those as not yet done.
+1. **Over `ℚ` only** (recommended, as milestones 1–3 and ADR 0058). Over `K` would need `checkHermK` and a `K`-version
+   of the decision chain.
+2. **The producer: Trager's iteration modulo `V`** (recommended). Its proof is Trager's (H3), and it is fast. The
+   alternative is a one-shot Horowitz system over `ℚ` as in `hermOf`. That reuses `solveF`, but its existence
+   argument still needs H3 plus degree bounds.
+3. **`E = rad(Res_y(F, F_y))`, with H1** (recommended). The alternative is the lcm of the computed denominators. That
+   needs the same H1 for squarefreeness, and its producer is harder to prove complete.
+4. **Out of P3:**
+   - the decision step's bound (`bound_gcertOf`, which uses the cyclic `D_k`);
+   - the `g₀ + upper` split (cyclic);
+   - poles at infinity.
+
+   These go to P4/P5, where the run body and `L(D∞)` live.
+
+**Estimate.**
+
+| piece | lines |
+|---|---|
+| H3, with Lemma [2] in the realization | 1,200–2,500 |
+| H1 | 500–1,200 |
+| `derivP` and H2 | 400–900 |
+| the solver and H4 | 300–700 |
+| H5–H7 and the producer | 600–1,200 |
+| total | 3,000–6,500 |
+
+This is inside the scoping report's 3,000–7,000. Trigger: H3 needing more than the power basis (the scoping report's
+trigger), or Lemma [2] not reachable from the GCInt realizations.
+
+#### 2.23a Sign-off, the source check, and the stage table (2026-12-09)
+
+**The lead's decision (verbatim):**
+
+> P3 design signed off: Hermite scope, ℚ only, Trager's iteration mod V, E = squarefree part of the discriminant with
+> H1 from normal_main, deferrals to P4/P5 as listed. P3-S1 and P3-S2 signed off. Conditions: (a) add a table to ADR
+> 0062 mapping the scoping report's stages to this ADR's phases, with status for each, including poles at infinity;
+> (b) check Trager's (6), (10), (11) against the page images, and cross-check with Bronstein's tutorial §2.1, before
+> building. Then P3 proofs, riskiest first (H3). Checkpoint at 2,000 lines, trigger at 7,000; report at the
+> checkpoint without waiting.
+
+**(b) Trager pp. 44–48, read from the page images** (PDF pages 44–48 rendered at 110 dpi;
+`~/scratch/adr62/p3/tr-4*.png`). I quote the equations as printed. Here `wᵢ` is the integral basis, `D = UV^{k+1}`
+and `V = D_{k+1}`.
+- (3), p. 44: `∫ Σ Aᵢ wᵢ/(UV^{k+1}) dz = Σ Bᵢ wᵢ/V^k + ∫ Σ Cᵢ wᵢ/(UV^k) dz`. The OCR's "`U = D/V`" is
+  `U = D/V^{k+1}`, as (3)'s denominator shows.
+- (4), p. 45: `E | UV`, `gcd(U, V) = 1`, `gcd(V, V′) = 1`.
+- (5), p. 45: `Σ Aᵢwᵢ = U Σ (VBᵢ′ + Bᵢ V^{k+1}(wᵢ/V^k)′) + V Σ Cᵢwᵢ`.
+- (6), p. 46: `Σ Aᵢwᵢ ≡ Σ Bᵢ U V^{k+1}(wᵢ/V^k)′ (mod V)`.
+- (9), p. 47: `E wᵢ′ = Σⱼ Mᵢⱼ wⱼ`, `TE = UV`, `UV wᵢ′ = T Σⱼ Mᵢⱼ wⱼ`.
+- (10), p. 47: `Σ Aᵢwᵢ ≡ Σᵢ (−kUV′Bᵢ) wᵢ + Σᵢ Bᵢ T Σⱼ Mᵢⱼ wⱼ (mod V)`.
+- (11), p. 48: `Aᵢ ≡ −kUV′Bᵢ + T Σⱼ Bⱼ Mⱼᵢ (mod V)`.
+
+  **Correction to §2.23:** the coefficient matrix is `−kUV′·I + T·Mᵀ`, with `Mⱼᵢ`, not `T·M`. Also, `U` is
+  `D/V^{k+1}` before it is multiplied by the factor of `E` (the condition `E | UV`).
+- Lemma [1], p. 45 (`v_p w ≥ 0`, `v_p(z − a) > 0` ⇒ `v_p((z − a)w′) > 0`) and Lemma [2], pp. 46–47 (`v_p u ≠ 0`, `p`
+  finite ⇒ `v_p u′ = v_p u − r`) are as quoted in §2.23.
+
+**Bronstein's tutorial §2.1** (`bronstein1998-tutorial.pdf`, pp. 10–12) agrees, with `m = k + 1`:
+- `V = D_m`, `U = D/V^m`;
+- system (8) is `Σ fᵢSᵢ = Σ Aᵢwᵢ` with `Sᵢ = UV^m (wᵢ/V^{m−1})′` (his (9)). It is Trager's (6) read over `K(x)`;
+- Trager's theorem as Bronstein states it: for an **integral** basis, (8) has a unique solution when `m > 1`, with a
+  denominator coprime to `V`, and each `wᵢ′` has a squarefree denominator (our `E`).
+
+Bronstein's Example 1 (`y⁴ + (x² + x)y − x²`, with the power basis, which is not integral there) shows the method
+failing without integrality. For class P the power basis is integral (`normal_main`), which is what H3 uses.
+
+**(a) The scoping report's stages and this ADR's phases.**
+
+| scoping stage | content | this ADR | status (2026-12-09) |
+|---|---|---|---|
+| P0 | ADR; reviews of the plane K′, of Trager pp. 43–48, of Mathlib (smooth ⇒ normal, resultants); corpus generator | §2 (Theorem PK′), its review and re-check, signed off; Trager checked (above); smooth ⇒ normal proved (`normal_main`) | **done**, except **the corpus generator (open)** |
+| P1 | front end: smoothness and transversality certificates, absolute irreducibility, coordinate change, read-back | `classPB`/`classPB_iff` (the scope decision, over ℚ); H2/H4's certificates (`bezK`, `affK`, `infK`, built inside P2); the coordinate change only as the documented fallback (§2.13) | **partly done**: the scope and certificates are done; the coordinate change and read-back are open (not needed for the x-chart path) |
+| P2 | bases (power basis, local basis at ∞) as `BasisFacts`; places with ramified witnesses; `checkFibre` on the producers | the power basis is integral (`normal_main`); the witness checkers are generic (§2.22a) | **open**: `checkMax` certificates for the power basis; witness existence for plane-curve places (costed at 800–1,650, §2.22a); the end-to-end test's data came from milestone 3's producer |
+| P3 | general Hermite with completeness | **P3** (§2.23, signed off) | **building** (H3 first) |
+| P4 | residues place by place; the run body; residue-free and rational paths; R-B `refused`; partial gate | the deferrals from §2.23: the decision step's bound, the `g₀ + upper` split | open |
+| P5 | the Hess loop on P, `L(D∞)`, reduced representatives | | open |
+| P6 | P's reduction model: points, orders, D-S1, good reduction, `RedCompat` | T1's reduction pieces: `redBivσ`, the bridges B1–B5, C2's good reduction (`primeSearch_cofinite`) | **partly done**: what T1 needs is proved; `RedCompat` for P's datum and the torsion step's `ordRed`/`prinOf` are open |
+| P7 | the plane K′: Lemma S′, Euler's trace, check (i), the prime search, `ordRed`/`prinOf` | **T1** (`pkPrime`) proved; **this ADR's P2** (`checkPK`, `checkPK_sound`) proved, gating; the prime search `primeSearch_cofinite` proved | **mostly done**: the producer of K′ certificates and the completeness side (I9′, C-sep, §2.22a) are open |
+| P8 | the R-B path on P, `CompleteOn`, statement checks, corpus, timing guards | statement pins for §2.17 (Top) and §2.22c (P2) | open, except the pins |
+| — | **poles at infinity** | §2.23 defers them from P3 (Hermite handles finite poles; the polynomial part stays in `r`, as `hermOf`); Trager Ch. 2 §3 | **open, assigned to P4/P5** (with `L(D∞)`). The infinity places' witnesses are P2's (scoping), open |
+| — | mechanical restatements across P2–P8 | | open |
+
+**This ADR's own phase names.** "P1" is H2/H4's certificates. "P2" is T1's checker. These are pieces of the scoping
+report's P1 and P7, not its P1 and P2. From P3 on, the names follow the scoping report.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
@@ -2418,3 +2584,277 @@ The adversarial forgeries (rule 9b) go into the build's mutation spec.
 **Estimate.** I7 (the norms) is 1,500–3,000 lines. I10 (the Taylor recurrence) is 800–1,500. The list bridges and
 I1–I6, I8, I9 are 600–1,200. The check, I11 and the assembly are 500–900. Total 3,400–6,600, inside the scoping
 report's 3,000–8,000 for P2. Bases for class P inputs (decision 1) are not included.
+
+#### 2.22a Sign-off, and the completeness condition (the lead, 2026-12-09)
+
+**The lead's decision (verbatim):**
+
+> P2 design signed off, with one condition: every check must be complete as well as sound, since completeOn_M4
+> will need a passing certificate for every in-scope input. In particular H8 by norms: equal x-norms don't imply
+> E = d·A (same x, different y), so check both coordinate norms or x + c·y for a separating c, and argue in the
+> ADR that a suitable choice always exists. Witness from PlaceWK/WSuppK: fine if it covers plane-curve places;
+> otherwise say what generalizing it costs.
+>
+> Then P2 proofs, riskiest first. Checkpoint at 2,000 lines, trigger at 7,000; report at the checkpoint without
+> waiting.
+
+The other three decisions (H4 exact over `K`, the base point as a support index, and decision 1's witnesses, subject
+to the coverage answer below) are taken as recommended.
+
+**"Complete" here.** For an in-scope input (class P, `D` not torsion, a base point `A` with H6 that is not a
+Weierstrass point in characteristic 0: §2.12), there is a prime `p` the search reaches and a certificate `c` with
+`checkPK S D inp c = true`. Each check below is either an `iff` with a fact that holds, or a condition on the prime
+that fails at finitely many primes. **Two of the latter are new and are needed for completeness only** (marked *new*):
+soundness does not use them, and `checkPK` does not test them. They go into the cofinite list that
+`primeSearch_cofinite` and completeness use.
+
+**H8 reads both coordinate norms, and that is complete.** The design's H8 already tests
+`u_x ≠ (T − x_A)^d ∨ u_y ≠ (T − y_A)^d`, so it refuses `E` only when **both** norms are pure powers. No separating
+`x + c·y` is needed, for the following reason.
+
+*Claim.* For `E ≥ 0` affine of degree `d`, and a class P curve (smooth over `K̄`):
+`normCoord C E x = (T − x_A)^d` and `normCoord C E y = (T − y_A)^d` imply `E = d·v_A`.
+
+*Argument.*
+1. `normCoord C E c = ∏_{v} charpolyAt v c ^ E(v)`. Every factor is monic, and `charpolyAt v c` has degree
+   `[κ(v) : K]` (`natDegree_charpolyAt`).
+2. A product of monic factors equals `(T − x_A)^d` only if every factor is a power of `T − x_A`.
+   `charpolyAt v x = minpoly(x̄)^k`, so `minpoly(x̄) = T − x_A`, i.e. `x − x_A ∈ v`. Likewise `y − y_A ∈ v`. So
+   `IsPlaceAt C v x_A y_A` for every `v` in `E`'s support.
+3. **At most one place satisfies `IsPlaceAt C v x_A y_A`.** By Lemma 1 (proved: `normal_main`, used in
+   `psiD_surjective`), `OC C ≅ K[x, y]/(F)`. There `(x − x_A, y − y_A)` is a maximal ideal, since the quotient is
+   `K`. A height-one prime containing it equals it. So `v = v_A` for every `v` in the support.
+4. `E` is supported at `v_A`, with degree `d` and `[κ(v_A) : K] = 1` (`finrank_placeAt`). So `E = d·v_A`.
+
+So H8 refuses exactly `E = d·v_A`, which T1's `hDA` excludes. The x-norm alone would not suffice, as the lead
+notes: two points with the same `x` and different `y`.
+
+*New internal statement I9′.* This is the claim above, with step 3 as a lemma: `IsPlaceAt C v x_A y_A →
+IsPlaceAt C v′ x_A y_A → v = v′`, under `hsm`. It goes beside I9.
+
+**Decision 1: what PlaceWK/WSuppK cover.**
+
+- **The checker side covers every place of a plane curve.** `checkPlaceK`, `checkFibreK`, `checkSuppK`,
+  `checkPrinK` and their soundness lemmas (`placeOf`, `PlaceIs`, `fibre_complete_of_basis`,
+  `placeIs_eq_of_check_of`) are stated for any `Curve K`. Ramified places are included: `x = α + c·tᵉ`. Nothing in
+  them uses the superelliptic form.
+- **The principal-certificate completeness is general.** `checkPrin_complete` (`Risch/GC/K/PrinComplete.lean`) and the
+  precision raise `extRep_spec_of` (`Risch/G5/K/CompExtRep.lean`) take any checked support. Neither mentions
+  `superF`.
+- **What is superelliptic-only is the existence of new witnesses.** These lemmas all take `superF C = some f`:
+  - `exists_resFieldK`;
+  - `exists_checked_of_resMapK` (the expansion `y(t)` from `yⁿ = f(x(t))`, with `y₀ ≠ 0`);
+  - `exists_placeW_of_ofK`;
+  - `exists_placeW_disc_of_ofK`;
+  - the assembly `witnessExt_holds_Fσ`.
+
+  Completeness needs new witnesses only for:
+  - the fibres `ext` adds over `E`'s places;
+  - the fibre over `x_A`, if `A` is not already in `D`'s support.
+
+  `D`'s own support is input (it is in `TorInput5K`), and the precision raise needs no new places.
+
+**Which places completeness needs.** It needs only unramified places with `F_y ≠ 0`, given one new condition on the
+prime.
+
+- **(*new*, C-sep) The fibre at `x_A` is separable mod `p`.** That is, `disc_Y F(x_A, Y)` is a `p`-adic unit. This
+  holds at all but finitely many primes, since H6 makes it nonzero in `K` and H1's integrality makes it `p`-integral.
+- **The places of `E`.** At the prime the search reaches, `Ē = dĀ` (§2.12, step 3). So every `ℂ_p`-point over a place
+  of `E` has `x ≡ x_A`. For a root `ξ` of that place's `π`, `disc_Y F(ξ, Y) ≡ disc_Y F(x_A, Y) (mod 𝔭)`, which is a
+  unit. So **every** point over `ξ` has `F_y ≠ 0`, the whole fibre over `π` is unramified, and every witness is
+  `e = 1` with `F_y` a unit at the residue point. This is milestone 3's `coprime_of_redAσ` argument, with
+  `disc_Y F` in place of `f`.
+- **The fibre over `x_A`.** H6 makes it unramified over `K` directly.
+
+**The cost of generalizing, outside P2.** These belong to completeOn_M4, not to P2's soundness:
+
+| piece | from | what changes | lines |
+|---|---|---|---|
+| residue field of a finite place, `OC → K[z]/(μ)` | `exists_resFieldK` | `superF` → class P; uses `OC ≅ K[x,y]/F` (`psiD`) | 100–250 |
+| a checked unramified witness from the residue map | `exists_checked_of_resMapK` | the expansion `y(t)` by Hensel on `F(α + c·t, Y)` with `F_y(α, y₀)` a unit in `K[z]/μ`, instead of the binomial series of `f(x(t))^{1/n}` | 400–800 |
+| the unramified witness at a place over `π` | `exists_placeW_of_ofK` | `π` coprime to `disc_Y F`, instead of to `f` | 100–200 |
+| the fibres over `E`'s places, and the base fibre | `witnessExt_holds_Fσ`, `exists_fibreW_of` | without `inDiscK`: check (i) is the norm, so there is no disc condition and no `rep` for `V`. `exists_fibreW_of`'s `hπf` is not used in its proof | 200–400 |
+| total | | | **800–1,650** |
+
+**Bases.** This is still separate from P2. By Lemma 1, `OC C = K[x][y]`, so the power basis `1, y, …, y^{n−1}` is an
+integral basis at the finite places. Whether `checkMax` has a complete certificate for it is the scoping report's
+"bases" item, and is not costed here.
+
+**Completeness of every check** (for the build's completeness stage; P2 proves only soundness):
+
+| check | an honest certificate passes because | source |
+|---|---|---|
+| `atPrime p 1 = some R` | the search takes `p = (S.find B 1).p` | `DegOnePrimeSystem` |
+| shape (H1) | an iff | I1 (`shape_iff`) |
+| H2 Bézout | `F_n(1, Y)` is separable over `K`, so the cofactors exist | class P (`hsq`) |
+| H3, H1 integrality | cofinite | `primeSearch_cofinite` |
+| H4, both identities exact over `K` | the certificates exist | C2: `one_mem_affine`, `one_mem_inf` |
+| H4 integrality at `R` | a fixed certificate has finitely many denominators: cofinite (**new**: a corollary of C2's `cofinite_listK` use, stated with the certificate, not only `SmoothProjP`) | C2 internals |
+| H5, H10, `F(A) = 0` | cofinite | `primeSearch_cofinite` |
+| H6 Bézout | `F(x_A, Y)` is separable (the base point's H6) | §2.12 (c) |
+| base point rational and unramified | A's fibre is unramified (H6), so its witness has `deg μ = 1`, `e = 1` | the generalized witness lemma above |
+| `E ≥ 0`, `E` at infinity `0`, `1 ≤ d` | the `E` constructed in §2.12, step 2, with `d = g ≥ 1`; affine by §2.12 (b) | §2.12 |
+| `checkRepOldK`, `checkMults`, `ext` | `rep` raises precision only (`extRep_spec_of`); `ext` from the generalized witness lemma, under C-sep | above |
+| check (i), both norms | `Ē = dĀ` gives `CheckI` for `x` and `y` | §2.12, step 3 |
+| H8 | `E ≠ d·v_A` gives a differing norm | I9′ |
+| the principal relation | `m·D ~ E − d·v_A` | `checkPrin_complete` |
+| H9 | `det M_g` is a `p`-unit, so the left inverse exists | B5 (`leftInv_of_det_unit`) |
+
+**Changes to the design.** `checkPK`'s tests are unchanged. The additions are:
+- I9′ (internal);
+- C-sep and the H4 integrality corollary, both on the completeness side and in the prime search's cofinite list;
+- the witness generalization above, costed at 800–1,650 lines and assigned to completeOn_M4.
+
+P2's estimate stays 3,400–6,600.
+
+**Build order (riskiest first).**
+1. I7 (the norms from witnesses);
+2. I10 (the Taylor recurrence);
+3. I9/I9′;
+4. the list bridges and I1–I6, I8;
+5. `checkPK`, I11 and the assembly.
+
+There is a checkpoint report at 2,000 new lines and a stop at 7,000.
+
+#### 2.22c P2's top-level texts, pinned (2026-12-09)
+
+P2-D1, P2-D2 (with its base-point test `basePK`) and `checkPK_sound`, as in `Risch/AlgC/M4/P2/Check.lean` and
+`Sound.lean` (docstrings and comments omitted). `~/scratch/adr62/lean/gen_p2.py` re-emits this block and pins it to the
+repo: `#same_inductive` for the structure, `pin_def` for the definitions, `#same_type`/`#same_binders` for the theorem.
+`test_p2_statements.py` is its negative control.
+
+```lean
+namespace Risch.AlgC.M4.P2
+
+open Risch.GC.K Risch.G5.K CompPoly
+open Risch.GC (Curve Mults pXK pCK PCert)
+open Risch.AlgC (IrrCertSystem)
+
+structure PKCertK (K : Type) [Zero K] (W : Type) where
+  p : ℕ
+  m : ℕ
+  ext : List (FibreWK K W)
+  rep : SRepK K W
+  A : ℕ × ℕ
+  E : Mults
+  pc : PCert K
+  sq : Poly K × Poly K
+  aff : List (Poly K) × List (Poly K) × List (Poly K)
+  inf : Poly K × Poly K × Poly K
+  sep : Poly K × Poly K
+  L : List (List K)
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W] in
+def basePK (s : WSuppK K W) (A : ℕ × ℕ) : Bool :=
+  A.1 < s.fins.length && A.2 < (s.fins.getD A.1 default).places.length &&
+  (wAt s A.1 A.2).μ.natDegree == 1 && (wAt s A.1 A.2).e == 1
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W] in
+def checkPK (S : IrrCertSystem K W) (D : DegOnePrimeSystem K) (inp : TorInput5K K W) (c : PKCertK K W) : Bool :=
+  match D.atPrime c.p 1 with
+  | none => false
+  | some R =>
+    let C := inp.C
+    let s' := extSK (repS inp.s c.rep) c.ext
+    let w := wAt s' c.A.1 c.A.2
+    let xA := (ratPtK w).1
+    let yA := (ratPtK w).2
+    let d := degEK s' c.E
+    checkRepOldK S C inp.B inp.Bi inp.s c.rep && 1 ≤ c.m &&
+    -- H1 (shape, integrality), H2, H3
+    shapeK C && curveIntK R C && bezK (topK C) c.sq && R.p != 2 &&
+    -- H4
+    affK C c.aff && listIntK R c.aff.1 && listIntK R c.aff.2.1 && listIntK R c.aff.2.2 &&
+    infK C c.inf && polyIntK R c.inf.1 && polyIntK R c.inf.2.1 && polyIntK R c.inf.2.2 &&
+    -- the base point; H5, H10, `A ∈ C`, H6
+    basePK s' c.A && pIntK R xA && pIntK R yA && evalK (csC C) xA yA == 0 &&
+    pUnitK R (evalK (csD (csC C)) xA yA) && bezK (fibK C xA) c.sep &&
+    -- `E` and `d`; H7
+    checkMults s' c.E && c.E.fin.all (·.all (0 ≤ ·)) && c.E.inf.all (· == 0) && 1 ≤ d &&
+    -- check (i), H8
+    checkIK R (normXK s' c.E) xA d.toNat && checkIK R (normYK s' c.E) yA d.toNat &&
+    (normXK s' c.E != (pXK - pCK xA) ^ d.toNat || normYK s' c.E != (pXK - pCK yA) ^ d.toNat) &&
+    -- the principal relation `m·D ~ E − d·A`
+    checkPrinK S C inp.B inp.mc inp.Bi inp.mci s' (Risch.G5.scaleM c.m (extDK inp.D c.ext))
+      (Risch.G5.xMults c.E c.A d) c.pc &&
+    -- H9
+    leftInvPK R c.L (taylorPK C xA yA d.toNat) d.toNat
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+
+theorem checkPK_sound (S : IrrCertSystem K W) (D : DegOnePrimeSystem K) (inp : TorInput5K K W)
+    [Fact (Irreducible inp.C.toPolyK)] (c : PKCertK K W) (h : checkPK S D inp c = true) :
+    PessTorsionK inp.C inp.s inp.D := by
+  sorry
+
+end Risch.AlgC.M4.P2
+```
+
+#### 2.22b P2's build (2026-12-09): soundness proved, 1,582 lines
+
+**`checkPK_sound` is proved** (`Risch/AlgC/M4/P2/Sound.lean`), with no `sorry`. Its axioms are `propext`,
+`Classical.choice` and `Quot.sound`. P2-D1 `PKCertK` and P2-D2 `checkPK` are in `Check.lean`, as signed off.
+
+| # | Lean | file | lines |
+|---|---|---|---|
+| I7 | `toPoly_normXK`, `toPoly_normYK`; `charpoly_leftMulMatrix_eq_minpoly_pow`, `toPoly_charPolyK_eq`, `charpolyAt_of_check` | `Norm.lean` | 445 |
+| I8 | `checkIK_iff` (an iff: sound and complete) | `CheckI.lean` | 132 |
+| I10 | `taylorPK_eq`; `branchK_eq`, `ag_inv`, `ag_biv` | `Taylor.lean` | 336 |
+| I1–I5 | `shapeK_iff`, `bivIntK_of`, `separable_of_bezK`, `smoothProjP_of` (through C2's `smooth_aff_red`, `smooth_inf_red`), `evalK_eq`, `toPoly_fibK`, `toPoly_topK` | `Bridge.lean` | 328 |
+| I6, I9 | `base_facts`, `charpolyAt_rat`, `ne_dA_of_norms` | `Base.lean` | 120 |
+| P2-D1, D2 | `PKCertK`, `checkPK` | `Check.lean` | 87 |
+| I11, assembly | `checkPK_sound` | `Sound.lean` | 134 |
+
+**Where the build departed from the design.**
+- **I7 is 445 lines, not 1,500–3,000.** Milestone 3's witness machinery already gives the residue field of a
+  witnessed place: `resW`, `eq_placeW`, `placeIs_eq_of_check_of`, `wdivFun_inl_of`. The characteristic polynomial is
+  computed by interpolating `det(c·I − M_α)` at `c = 0, …, k − 1`, using CompPoly's `CLagrange.interpolate`, which is
+  proved equal to Mathlib's. Mathlib's `smulTower_leftMulMatrix_algebraMap` gives
+  `charpoly = minpoly^[L : K(a)]`; that lemma could go upstream (§2.20).
+- **The base-point test is `deg μ = 1`, `e = 1`.** H10 replaces milestone 3's `ȳ_A` unit. `e = 1` is not used by the
+  soundness proof. It is kept because the design states it and it is complete (§2.22a).
+- **H4's identities are on lists of `y`-coefficients** (`affK`, with `eqL`), not CompPoly's bivariate type.
+
+**Tests.** `Test/Adr62P2Tests.lean` runs in 3.4 s with a 4.6 GB peak. It uses the Fermat cubic at `A = (0, 1)` and
+`p = 5`. Every computable piece has an honest control and negative controls (zero, perturbed and degenerate
+witnesses, and an inseparable fibre). The harness control, a wrong expected value, fails. The Taylor values agree with
+the hand expansion `1/(3Y²) = 1/3 + 2s³/9 + …`.
+
+**T8 rows.** There are 15 new rows, all in the signed classes:
+- σ: I8's seven and Bridge's five;
+- G: `charpoly_leftMulMatrix_eq_minpoly_pow`;
+- A∃: `exists_resEquiv`, modelled on K0-H13's `exists_resFieldK`.
+
+The scan reports 1663 theorems with a map binder, 1205 listed, all classified.
+
+**Statement pins (§2.22c).** `python3 ~/scratch/adr62/lean/gen_p2.py > P2Statements.lean` pins §2.22c's block to
+the repository and passes. Its negative control, `test_p2_statements.py`, passes 21 of 21 cases: the honest block and
+a whitespace-only change pass, and 19 perturbations fail (structure field types and order, each of `checkPK`'s main
+tests, `basePK`, and `checkPK_sound`'s conclusion and instance).
+
+One finding: a first case that renamed a field of `PKCertK` passed. `#same_inductive` compares constructor types and
+binder kinds, not field names. That is harmless here, because `checkPK`'s pinned body reads the fields by name. The
+case was replaced by a real swap of two fields, which fails.
+
+**Mutation tables (checklist item 8).** Both come from `scripts/mutate_common.py`, run with
+`--root ~/scratch/wt-adr62 --memory-max 16384`.
+
+- **`~/scratch/adr62/p2/mutants.json`**, the computable pieces. The draft is `Norm`, `CheckI`, `Taylor`, `Bridge`,
+  `Base` and `Check`; the tests are `Test/Adr62P2Tests.lean`. Exit 0: 26 caught, 1 equivalent.
+  - The mutants cover: charPolyK ×4, shapeK ×2, topK, subTopK, fibK, bezK, affK ×2, infK, csD, sBivK, branchK, sInvK,
+    taylorPK, xsK, checkIK ×2, normRdK, normYK, basePK ×3 and wAt.
+  - N26 (`basePK`'s `A.1 <` bound dropped) is equivalent. For an out-of-range `A.1`, `getD` gives the default fibre,
+    whose places list is empty, so the next test fails anyway.
+  - Three guards were added for this run, because without them those mutants survived: a curve with `F_{n−1} ≠ 0`
+    (`infK`'s third term), a non-integral `a` (`checkIK`'s integrality test), and `basePK`.
+- **`~/scratch/adr62/p2/mutants_prop.json`**, the proofs-on mode on `checkPK`'s 29 tests. Each test is replaced by
+  `true`, and a mutant is caught if `checkPK_sound`'s proof no longer compiles. Exit 0: 28 caught, 1 listed survivor.
+  - P2 (`1 ≤ m`) is redundant. With `m = 0` the principal certificate makes `E − d·v_A` principal, which T1 with
+    `N = 1` excludes. It is kept as designed.
+  - This mode is weaker evidence than a `#guard`, as the harness's rule 8 says.
+
+**Not done yet.**
+1. **An end-to-end passing certificate.** This needs bases, maximality certificates and place witnesses for a class P
+   input, which is the producer's work (P7) and §2.22a's witness generalization. Until then the honest controls cover
+   each computable piece on a real curve, but not `checkPK` as a whole.
+2. **The merge gate** for P2.
