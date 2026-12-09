@@ -1352,6 +1352,16 @@ over ℚ_p / 𝔽_p."
 Rule 10 is amended so that a review session may commit its note when the brief asks (lead, item 8; `CLAUDE.md`, a
 documentation-only change to `main`).
 
+**Signed off (the lead, 2026-12-09):** the top-level definitions M4-D12 to M4-D31; B5 as class σ. `classPB ⇔ ClassP`
+stays owed with P1: `S4` is stated with `ClassP`, so a wrong `classPB` would fail the completeness proof, not the claim.
+Also owed:
+- a non-vacuity instance, before P2;
+- `IsPlaceAt`'s uniqueness and `charpolyAt`'s degree, with Lemma 1 and P1.
+
+`run_tests.py --only` on the three new test files: `fail=0`, at most 5.9 s and 5,015 MB each, under the 6,144 MB
+parallel cap. Lemma 6′'s proofs continue with S3 and S4. The coprime-factor Hensel lifting gets its own module. The
+checkpoint is at about 3,000 lines of M4 code, and the trigger is at 4,000.
+
 **The lead's answers (2026-12-08)** on the decisions above. The T8 scope change is signed off; gate it.
 - **Q2 (H2, H4, H6):** yes. They stay plain Mathlib `Prop`s, and P1's certificates are to be proved to imply them.
 - **Q3 (check (i)):** agreed. P2 proves that the checker computes the same norms as `normCoord`.
