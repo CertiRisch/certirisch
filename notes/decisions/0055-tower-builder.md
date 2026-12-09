@@ -7691,3 +7691,9 @@ gate's full suite checks the rest. Two observed points change:
 
   The checks that the points certify the ledger free and agree under `repT`, and that the zero
   representative changes them, all still pass.
+
+**First gate FAILED (2026-12-09, record `5b4719359d87`, `Busy: no`).** Step 8 failed: in
+`scripts/test_s2b_statements.py`, the perturbation "ptDyn proposing a point where C-S9c's hypotheses
+fail" still quoted `ptDyn`'s old body, so its pattern no longer occurred. The parallel test phase
+passed. Fixed by quoting the new body (`some (FQOps.decPt rep …)`). Re-run locally:
+`test_s2b_statements.py --jobs 4` passed (152 negative controls), rc 0.
