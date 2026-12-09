@@ -443,6 +443,7 @@ import Risch.AlgC.M4.B5
 import Risch.AlgC.M4.C2
 import Risch.AlgC.M4.P2.Norm
 import Risch.AlgC.M4.P2.CheckI
+import Risch.AlgC.M4.P2.Taylor
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart

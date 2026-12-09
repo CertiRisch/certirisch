@@ -1492,6 +1492,7 @@ import Risch.AlgC.M4.Top
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.P2.Norm
 import Risch.AlgC.M4.P2.CheckI
+import Risch.AlgC.M4.P2.Taylor
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
 import Risch.S2b.Run
