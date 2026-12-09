@@ -8778,3 +8778,72 @@ does not hold for site 1's guard alone together with TB-S8's unchanged proof.
   `(1, p)`, so a guard that fired before `p` fires again, and one that did not fire still does
   not. Estimate: 50–100 lines.
 - the remaining updates.
+
+### The lead's decision on the second guard (2026-12-09), verbatim
+
+> (a′) signed off: guard both re-basing sites; site 2 gets main's guard
+> back (a new ledger entry at an already-charged position), reversing
+> signed point 2. TB-S8 keeps its text and main's proof. Record the
+> reversal in the ADR.
+>
+> Confirm before continuing: with fallback (b) back as a guard, F2 can
+> still be deleted, because within S2b's scope neither guard fires (the
+> strictly-increasing claim) and freeness comes from the claim rather than
+> from F2. If F2 can't be deleted, stop and say why.
+>
+> Then continue: bstep_mapRebase reading the charged list, the pass
+> invariant, the claim in decisions 1–2's scope, the remaining updates.
+> TB-S12a and Builder pins to me together before any merge. Same trigger
+> and reporting.
+
+### Signed points 1 and 2 as amended (2026-12-09)
+
+- **Point 1 (amended by option (a)):** the genE branch re-bases only at an uncharged position. If
+  `(1, p)` is in `rn.charged`, it takes `try1`/`try2` as on `main`.
+- **Point 2 (reversed by option (a′)):** fallback (b) is back, as on `main`. At a charged position the
+  exp rewrite takes `newE`, a new ledger entry. The ledger is then not free, so `ranGen` claims
+  nothing. Signed point 2's "fallback (b) removed" no longer holds.
+- Both guards fire only when a kind-`1` position repeats within an epoch. TB-S8 keeps its text and
+  `main`'s proof (`bstep_rescaleE_fresh`).
+
+### Can F2 still be deleted? Yes (confirmed 2026-12-09), with one addition: the shift pass
+
+**F2's role on `main`.** `buildFQ_ledgerFree` (signed text, `Test/S2bStatements.lean`) gets the exp
+half of `ListInd` from `pass_CInv` and `reached_IntInv` (`FreeRun.lean`), using `FreeQ.lean` and
+`FreeE.lean`. Their content is that fallback (b) never fires on the scope.
+
+**Its replacement, from the claim.**
+- **Within a pass,** an exp entry is created by `newE` in three cases:
+  - (1) `spanQS` gives `none`;
+  - (2) fallback (a): a fractional coordinate on a log entry;
+  - (3) the site-2 guard: a fractional coordinate on exp entries only, at a charged position.
+
+  F1 (`fallbackA_false`) excludes (2) on S2b's scope. The strictly increasing claim excludes (3):
+  no kind-`1` position repeats within an epoch, so the guard never fires. In case (1),
+  `spanQS_none_iff` (`L17.lean`) puts `Q` outside the `ℚ`-span of the entries so far. So by
+  induction along the pass the exp entries stay independent. This is a step-local argument, like
+  the log half's `bstep_go_logfr`.
+- **Re-based entries** (`a / ediv`) are rational multiples of independent elements, so they stay
+  independent.
+- **Site 1** never adds a ledger entry, whether its guard fires or not. So freeness needs only
+  "site 2's guard never fires". That follows from the claim.
+
+**The addition: the shift pass.** `buildCT` makes a second walk after the last restart pass when
+`b1.ev ≠ []`: `bpass` with `shift := shiftsOf cf b1`, starting from `b1`'s ledger. Its result can be
+the certificate (`buildFQ_FrInv`'s second provenance case, used by `buildFQ_ledgerFree`). The
+restart-pass claim does not cover this walk, and `main`'s `pass_CInv` does. The replacement needs
+one more lemma: on S2b's scope the shift pass adds no exp entry.
+- Shifts move log generators' constants only. Under `expArgHasLog = false`, which S2b keeps (debt
+  27 does not restore it), no exp argument contains a log. So every exp position's `v`, `k` and
+  `Q` are those of `b1`'s pass.
+- In `b1`'s pass every such `Q` had integral coordinates on the ledger at that point:
+  - an `rwE` position directly;
+  - a `newE` position because its own entry is `Q / ediv`;
+  - no fallback-(a) position (F1), and no guard firing (the claim).
+- Integral coordinates stay integral against the longer ledger (`b1.L`), since the coordinates
+  are unique (`ledger_QIndep`). So site 2 takes `rwE` everywhere.
+
+Estimate: 100–250 lines, within the earlier "free-ledger lemma without F2" row (300–700).
+
+So F2 can be deleted: freeness comes from the claim (restart passes) together with the shift-pass
+lemma, not from F2's canonical forms. F1 stays: test (a) is still in `bstep`.
