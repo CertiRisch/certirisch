@@ -9,13 +9,16 @@ process with a stack overflow, compiled as well as interpreted. Amendment S′'s
 (`Risch/TB/Interface.lean`) did this on 9 of 20 sampled Rubi inputs (ADR 0051, known debt 27's
 scoping, step 0).
 
-This file changes no definition. It gives `Nat.find` a tail-recursive implementation, `findImpl`,
-with a proof that the two are equal (`@[csimp]`, as route A's `findFirst_eq_impl`; the lead,
-2026-12-08, Q6). Code compiled after this file is imported runs the loop. Proofs still see
-`Nat.find` and use its lemmas.
+This file changes no definition. It gives `Nat.find` a tail-recursive implementation,
+`natFindImpl`, with a proof that the two are equal (`@[csimp]`, as route A's `findFirst_eq_impl`;
+signed off by the lead, 2026-12-08). Code compiled in a module that imports this file runs the loop;
+proofs still see `Nat.find` and use its lemmas. **Every module whose definitions call `Nat.find` at
+run time imports it** (checked 2026-12-08): `TB/Interface` (`searchPt`; `S2b/PtDyn` and
+`Roots/FQ/Roots` through it), `NumField/ServiceNF`, `G5/K/ServiceQ`, `AlgC/M2/Defs`,
+`AlgC/M2/RB/Run2`, `AlgC/M3/Bodies`, `FF/CanonDefs` (whose `findFirst` keeps its own `@[csimp]`).
 -/
 
-namespace Risch.TB
+namespace Risch
 
 /-- The first `i ≥ j` with `p i`, as a tail-recursive loop, with its minimality. -/
 def natFindFrom {p : ℕ → Prop} [DecidablePred p] (h : ∃ i, p i) (j : ℕ) (hj : ∀ i < j, ¬ p i) :
@@ -45,4 +48,4 @@ def natFindImpl {p : ℕ → Prop} [DecidablePred p] (h : ∃ i, p i) : ℕ :=
   have r := (natFindFrom h 0 (fun _ hi => absurd hi (Nat.not_lt_zero _))).2
   exact (Nat.find_eq_iff h).2 ⟨r.1, r.2⟩
 
-end Risch.TB
+end Risch

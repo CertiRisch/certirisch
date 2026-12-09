@@ -1,4 +1,5 @@
 import Risch.FF.Field
+import Risch.NatFindImpl
 
 /-!
 # ADR 0051 route A (A2): definitions A2-D1–D6

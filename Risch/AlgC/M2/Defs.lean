@@ -2,6 +2,7 @@ import Risch.AlgC.M1.PrimeB
 import Risch.G5.K.Defs
 import Risch.GC.Generic
 import Risch.NumField.RootModFast
+import Risch.NatFindImpl
 
 /-!
 # ADR 0058 part A, S3: route (a)'s definitions (Appendix A, signed off 2026-11-28)
