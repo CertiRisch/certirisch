@@ -17,6 +17,7 @@ import Risch.AlgC.M4.TubeAlg
 import Risch.AlgC.M4.Step234c
 import Risch.AlgC.M4.Step234e
 import Risch.AlgC.M4.Lemma34
+import Risch.AlgC.M4.Step56i
 
 /-!
 # ADR 0062 §2.19: Theorem PK′'s proof, as internal statements (the lead, 2026-12-09: no sign-off needed; checked by
@@ -160,7 +161,8 @@ theorem pk_step56 (a : FF C) (ha : PrincipalRel C (N • (E - d • Finsupp.sing
       (∀ x : Fin d → ℚ_[R.p], (∀ k, ‖x k‖ ≤ 1) → (∃ k, ‖x k‖ = 1) →
         ∃ j, ‖∑ k : Fin d, PowerSeries.coeff (k : ℕ) (δ j).ω * x k‖ = 1) ∧
       (W = X ^ d → E = d • Finsupp.single (.inl vA) 1) := by
-  sorry
+  exact step56_main C hC hsq R σ hR hint hgood xA yA hA hxA hyA hsep hchart vA hvA E hE0 hEaff d hd hix L hL N hN
+    a ha c₀ b hc₀ hb hbint cbar hcbar hred
 
 omit hC hsq hR hp2 hint hgood hA hxA hyA hsep hchart hvA hE0 hEaff hd hix hiy hL hN in
 /-- **T1 from the steps.** -/
