@@ -1894,7 +1894,7 @@ the ADR; no sign-off needed, they're checked by composing into T1), prove them, 
 - Lemma 6 `lemma6_reduced`: the reduced tube in characteristic `p`, in the divisibility form step 3 uses.
 - Lemma 6′ is `L6.lean` (proved); Lemma 7 is B3 `weierstrass_count`; Lemma 8 is B2 `checkI_inDisc`.
 
-**Status (2026-12-09, about 9,140 lines of M4 code): T1 (`pkPrime`) is proved.** `#print axioms Risch.AlgC.M4.pkPrime`:
+**Status (2026-12-09, about 9,870 lines of M4 code): T1 (`pkPrime`) and `classPB_iff` are proved.** `#print axioms Risch.AlgC.M4.pkPrime`:
 `propext`, `Classical.choice`, `Quot.sound`. No `sorry` in `PKSteps.lean`.
 - `pkPrime_of_steps` is proved: the composition has no gap.
 - `pkPrime` is proved from it.
@@ -1976,7 +1976,20 @@ the ADR; no sign-off needed, they're checked by composing into T1), prove them, 
     residues are `0`. Hence A's residue, which is TA's residue condition, is `0`.
   - Steps 5–6's assembly (`Step56i.lean`, `step56_main`): milestone 2's `unit_split`, `disc5`, `disc5_hyp`, `res5`;
     the residue read in `ℚ_p`; the rank from H9 through B4 and `rank_of_leftInvPσ`.
-- **Still `sorry`** (all off T1's path): B5 and C2 (completeness), and `classPB_iff` (P1).
+- **`classPB_iff` (M4-S0b) is proved** (`ClassPBCore.lean`, `ClassPBRows.lean`, `ClassPB.lean`; 2026-12-09):
+  - the shape is read off `C.low`;
+  - H2 is `gcdMonic(F_n(1, Y), F_n′(1, Y)) = 1` iff `F_n(1, Y)` is separable;
+  - smoothness at infinity follows from H2;
+  - affine smoothness over `ℚ̄` holds iff the monic gcd of the `n × n` minors of `smoothRows` is `1` (`affine_iff`).
+    A singular point `(ξ, η)` puts `(ηʲ)` in the kernel of every minor at `ξ`. Conversely, a common zero `ξ` of the
+    minors gives a nonzero kernel vector of the `2n × n` matrix at `ξ`, through an `n`-row subset with nonzero
+    determinant whenever the kernel is trivial (`exists_minor_ne_zero`). The functional it defines on
+    `ℚ̄[y]/F(ξ, y)` kills `F_x(ξ, y)` and `F_y(ξ, y)` times every `P`, so `F(ξ, y)`, `F_x(ξ, y)` and `F_y(ξ, y)` have a
+    common root.
+  - No Nullstellensatz is needed (one variable after fixing `ξ`). The design note's adjugate/Cauchy–Binet route is
+    replaced by this kernel argument.
+  - Axioms: `propext`, `Classical.choice`, `Quot.sound`. The statement check still passes.
+- **Still `sorry`** (all off T1's path): B5 (`leftInv_of_det_unit`) and C2 (`primeSearch_cofinite`), both completeness.
 - **Checks after T1 (2026-12-09, the lead's overnight list):**
   - **Statement check** (§2.17 pinned to the repo modules, `~/scratch/adr62/lean/gen_top.py`): the generated
     `TopStatements.lean` compiles against the branch (exit 0). Its negative-control harness
