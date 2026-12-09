@@ -253,4 +253,19 @@ theorem emult_substPow_ne {v w d : ℕ} (hwv : w ≠ v) (hd : 0 < d) (q : MvPoly
   rw [Polynomial.coeff_map]
   exact map_eq_zero_iff _ (substPow_injective (⟨w, hwv⟩ : {b // b ≠ v}) hd)
 
+
+/-- **`ordV` after `x_w ↦ x_wᵈ`.** -/
+theorem ordV_powVar {v w d : ℕ} (hd : 0 < d) {x : SP} (hx : WF x) (h0 : x.isZero = false) :
+    ordV v (powVar w d x) = (if v = w then d else 1) * ordV v x := by
+  have h1 := emult_den v (wf_powVar (w := w) hd x hx) (by rw [isZero_powVar]; exact h0)
+  rw [den_powVar w d x hx] at h1
+  by_cases hvw : v = w
+  · subst hvw
+    rw [emult_substPow_self hd (emult_den v hx h0)] at h1
+    rw [if_pos rfl]
+    exact_mod_cast h1.symm
+  · rw [emult_substPow_ne (Ne.symm hvw) hd, emult_den v hx h0] at h1
+    rw [if_neg hvw, one_mul]
+    exact_mod_cast h1.symm
+
 end Risch.TB.FQOps
