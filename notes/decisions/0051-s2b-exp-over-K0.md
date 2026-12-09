@@ -8847,3 +8847,75 @@ Estimate: 100–250 lines, within the earlier "free-ledger lemma without F2" row
 
 So F2 can be deleted: freeness comes from the claim (restart passes) together with the shift-pass
 lemma, not from F2's canonical forms. F1 stays: test (a) is still in `bstep`.
+
+### Option (a′): interim report at about 3,800 new lines (2026-12-09; branch `tb-restart-rebase`)
+
+Written into the ADR without stopping (same reporting as before). This report comes before the
+1,500-line mark because the projection changed: it now reaches the 6,500 trigger.
+
+**Done since the second-guard decision** (`f7199817`, `3a4061f3`, `5b…` on `tb-restart-rebase`; no
+`sorry`):
+- **The two guards** (option (a′)). The genE guard sits inside `genERebase`'s match discriminant,
+  so the tries appear once and the downstream proofs keep their shape. `main`'s
+  `bstep_rescaleE_fresh` is back. `S8` builds with `main`'s proof unchanged.
+- **`bstep_charged_or` / `bstep_charged_irrel`:** `bstep` reads `charged` only to turn a re-basing
+  into another step. **`go_charged_eq`:** a pass is the uncharged pass when no request it reaches
+  is at a charged position. **`bstep_mapRebase_ch`:** the step lemma on charged runs when no guard
+  fires.
+- **`bstep_restart_noRE`** (`CrossPassRestart.lean`): at the restart position, after re-basing by
+  the request's own denominators, the step makes no request (both sites). This is the step of the
+  claim at the restart position itself.
+- **Ledger independence along an uncharged pass on S2b's scope** (`FreeU.lean`,
+  `bstep_go_LInd`):
+  - a new exp entry is created only outside the span;
+  - fallback (a) is excluded by F1 (`expConst_mem`, `frac_not_log`);
+  - a new log entry is a fresh symbol.
+
+  F2's general lemmas were moved to `LedgerInd.lean`.
+- **Fixed for the new builder:** `L17`, `NoWitStep`, `FreeLedger` (`canonRel`'s Bool check),
+  `FreeExpF1`, `FreeQ`. Everything builds except F2's `FreeE` (its fallback-(b) case) and its
+  importers `FreeRun` and `CompleteOn`. These wait for F2's replacement.
+
+**The claim's proof on S2b's scope (the structure, partly built).** The invariant on reached runs:
+- (i) the pass equals the uncharged pass;
+- (ii) every charged position is below the uncharged pass's restart position.
+
+The induction step:
+- the cross-pass lemma runs between the two uncharged passes;
+- `bstep_restart_noRE` handles the restart position;
+- positions after it are uncharged;
+- `go_charged_eq` then gives (i) for the next run, and (ii) follows.
+
+**Finding: `splitSym`'s equivariance needs a valuation lemma for FQ's representatives.** The step
+lemma's log case assumes `hsplit`: `splitSym` commutes with the re-basing. For `cfFQ`, `splitSym`
+reads the exponents of the exp symbols off the untrusted representative: `ordV v n − ordV v d`
+of `rep κ`, at the variable `varOf rep σⱼ`. A log constant can legitimately contain an exp symbol
+(`log(e²·x)` has `κ = σⱼ`), so `hsplit` is needed in its general form, not only for `κ` in `ι`'s
+image. It holds because these exponents are valuations: independent of the representative, scaled
+by `d` at the re-based variable, unchanged elsewhere. But no lemma about `ordV`, `varOf` or
+`splitSym` exists. The proof needs:
+- (1) `varOf rep σⱼ` is the right variable or `none`, under `hrep`;
+- (2) for a well-formed `x ≠ 0`, `ordV w x = natTrailingDegree (ψ w (den x))`, with `ψ w` from
+  `FF/CanonUnique.lean`; the case of a lower variable inside coefficients needs the
+  `x_v`-expansion's uniqueness;
+- (3) multiplicativity, by `Polynomial.natTrailingDegree_mul`, so the exponent is the valuation of
+  `κ`;
+- (4) valuations under `FQ.rebase` (`den_powVar`, `substPow`).
+
+Estimate 400–600 lines. This is part of the earlier row "`splitSym`'s and `relC`'s equivariance for
+`cfFQ`", which had no separate estimate. `relC`'s equivariance is easier: it reads only
+the log entries' `b`s and `κ0`, which the re-basing maps consistently.
+
+**Projection (lines added against `main`, carried lines included; now 4,578):**
+
+| part | lines |
+|---|---|
+| the pass relation on S2b's scope (per-state facts by `walk_inv`, ledger and `epos` growth, `RebaseOK` of prefixes, the divisor relation) | 300–500 |
+| `hsplit` (the valuation lemma, items 1–4) | 400–600 |
+| the run-level claim (the induction above) | 150–250 |
+| F2's replacement in `buildFQ_ledgerFree`, the shift-pass lemma, F2 deleted | 250–550 |
+| pins (TB-S12a, Builder), tests (a kind-`0`/`2` restart input; the 46 probes against `main`) | 150–250 |
+| **projected total** | **5,830–7,130** |
+
+The 6,500 trigger is likely to be reached before F2's replacement is done. I continue in this order:
+the valuation lemma first (the riskiest), then the pass relation, the claim, F2's replacement.
