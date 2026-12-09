@@ -82,4 +82,62 @@ theorem exists_tubes (P : (PowerSeries ℤ_[p])[X]) (hP : P.Monic) (yb : ZMod p)
   · rw [hRred, ← hqAeq]
     exact (hcopS q.1 q.2 qA (Multiset.mem_toFinset.2 hqA) (fun h => hq (Subtype.ext h))).pow_left
 
+section Bridge
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
+
+omit [DecidableEq K] [CharZero K] [Fact (Irreducible C.toPolyK)] in
+theorem toZMod_toZp (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ)
+    (c : K) (hc : ‖σ c‖ ≤ 1) : PadicInt.toZMod (toZp (σ c)) = R.res c := by
+  rw [← hR.res_eq c hc]
+  congr 1
+  exact PadicInt.ext (toZp_coe _ hc)
+
+omit [Fact (Irreducible C.toPolyK)] in
+/-- The coefficients of `Ψ̄` are the reductions `resPoly R (b k)`. -/
+theorem coeff_redB_bivOfVec (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p])
+    (hR : R.Realizes σ) (b : Fin C.n → K[X]) (hb : ∀ k j, ‖σ ((b k).coeff j)‖ ≤ 1) (k : ℕ) (hk : k < C.n) :
+    (redB (bivσ σ (bivOfVec b))).coeff k = resPoly R (b ⟨k, hk⟩) := by
+  have hres0 : R.res 0 = 0 := by
+    rw [← hR.res_eq 0 (by simp)]
+    have : (⟨σ 0, by simp⟩ : ℤ_[R.p]) = 0 := Subtype.ext (by simp)
+    rw [this]; exact map_zero _
+  ext j
+  rw [coeff_map, coe_mapRingHom, coeff_map, coeff_bivσ, coeff_bivOfVec, dif_pos hk, coeff_resPoly R hres0,
+    toZMod_toZp R σ hR _ (hb _ j)]
+
+omit [Fact (Irreducible C.toPolyK)] in
+theorem coeff_redB_bivOfVec_ge {p : ℕ} [Fact p.Prime] (σ : K →+* ℚ_[p]) (b : Fin C.n → K[X]) (k : ℕ)
+    (hk : C.n ≤ k) : (redB (bivσ σ (bivOfVec b))).coeff k = 0 := by
+  ext j
+  rw [coeff_map, coe_mapRingHom, coeff_map, coeff_bivσ, coeff_bivOfVec, dif_neg (by omega)]
+  have : toZp (0 : ℚ_[p]) = (0 : ℤ_[p]) := PadicInt.ext (by rw [toZp_coe _ (by simp)]; simp)
+  simp only [Polynomial.coeff_zero, map_zero, this]
+
+
+theorem redPT_shiftT_eval {p : ℕ} [Fact p.Prime] (xA : ℤ_[p]) (G : Biv p) (y : ZMod p) :
+    (redPT (shiftT xA G)).eval y = evalAt (redB G) (PadicInt.toZMod xA) y := by
+  rw [redPT_eq, shiftT_red, shiftZ, Polynomial.map_map, evalAt]
+  congr 2
+  refine RingHom.ext fun q => ?_
+  simp only [RingHom.coe_comp, Function.comp_apply, coe_compRingHom, coeToPowerSeries.ringHom_apply,
+    coe_evalRingHom]
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, Polynomial.coeff_coe, coeff_zero_eq_eval_zero, eval_comp]
+  simp
+
+omit [DecidableEq K] [CharZero K] in
+/-- `ȳ_A` is a root of the reduced fibre. -/
+theorem fibre_root (C : Curve K) [Fact (Irreducible C.toPolyK)] (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime]
+    (σ : K →+* ℚ_[R.p]) (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1) (xA yA : K) (hxA : ‖σ xA‖ ≤ 1)
+    (hyA : ‖σ yA‖ ≤ 1) (hA : evalAt C.toPoly xA yA = 0) :
+    (redPT (shiftT (toZp (σ xA)) (bivσ σ C.toPoly))).IsRoot (PadicInt.toZMod (toZp (σ yA))) := by
+  rw [IsRoot, redPT_shiftT_eval, redB, ← evR_eq_evalAt, ← evR_map]
+  have h0 : evR (bivσ σ C.toPoly) (toZp (σ xA)) (toZp (σ yA)) = 0 := by
+    apply jz_injective'
+    rw [map_zero, evR_map, bivσ_map σ _ hint, jz_toZp σ xA hxA, jz_toZp σ yA hyA, evR_eq_evalAt,
+      ← evalAt_map_hom, hA, map_zero]
+  rw [h0, map_zero]
+
+end Bridge
+
 end Risch.AlgC.M4
