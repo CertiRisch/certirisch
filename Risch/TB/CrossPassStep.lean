@@ -220,6 +220,17 @@ theorem isLogAt_append_lt' {X : Type} {L : List (LedgerE X)} {R : List (LedgerE 
     (hi : i < L.length) : isLogAt (L ++ R) i = isLogAt L i := by
   unfold isLogAt; rw [List.getElem?_append_left hi]
 
+theorem apply_fields_cs {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {b b' : BSt K₀ K} {p : ℕ} {a : AnnC K} {L : List (LedgerE K)}
+    {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)}
+    {epos : List ℕ} {base : List (Piece K × Bool)}
+    (h : b.apply cf sub sub0 p a L a0 gen ev epos base = .go b') :
+    visitC cf.σ L sub b.s p a = .ok b'.s ∧ b'.anns = b.anns ++ [(p, a)] ∧ b'.L = L := by
+  unfold BSt.apply at h
+  cases hv : visitC cf.σ L sub b.s p a with
+  | error m => rw [hv] at h; cases h
+  | ok s' => rw [hv] at h; cases h; exact ⟨rfl, rfl, rfl⟩
+
 theorem StC.mapK_T (f : K → K) (s : StC K) : (s.mapK f).T = TowerK.mapF f s.T := rfl
 theorem StC.mapK_n (f : K → K) (s : StC K) : (s.mapK f).n = s.n := rfl
 
@@ -238,7 +249,8 @@ theorem bstep_exp_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (Ex
     (hok : RebaseOK (rebaseMap cf fd) cf.σ fd b.L)
     (hmir : ∀ m ∈ b.m0, ∀ i, isLogAt m.2.2 i = true → isLogAt b.L i = true)
     (hmirlen : ∀ m ∈ b.m0, m.2.2.length = b.L.length)
-    (hed : lookD rn'.ediv p 1 = lookD rn.ediv p 1 * lookD fd b.L.length 1)
+    (hed : (∃ a, b1.L = b.L ++ [LedgerE.expK b.L.length a]) →
+      lookD rn'.ediv p 1 = lookD rn.ediv p 1 * lookD fd b.L.length 1)
     (hokN : ∀ a, RebaseOK (rebaseMap cf fd) cf.σ fd (b.L ++ [LedgerE.expK b.L.length a]))
     (hn : sub[p]? = some (.exp c)) (h : bstep cf rn sub sub0 b p = .go b1) :
     bstep cf rn' sub sub0 (b.mapRebase cf fd) p = .go (b1.mapRebase cf fd) := by
@@ -367,10 +379,11 @@ theorem bstep_exp_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (Ex
           simp only [h2]
           by_cases hJ : L.length < cf.J
           · rw [if_pos hJ] at h
+            have hed' := hed ⟨_, (apply_fields_cs h).2.2⟩
             rw [if_pos (show (LedgerE.mapRebase (rebaseMap cf fd) fd L).length < cf.J by
               rw [mapRebase_length]; exact hJ)]
             refine newE_mapRebase (b := ⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, base⟩)
-              ⟨hl, hσJ, hsub⟩ hed ?_ (hokN _) ?_ hfd' h
+              ⟨hl, hσJ, hsub⟩ hed' ?_ (hokN _) ?_ hfd' h
             · cases m0 with
               | none => rfl
               | some m =>
@@ -384,7 +397,7 @@ theorem bstep_exp_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (Ex
                   · rename_i v0 hx
                     simp only [hx]
                     simp only [AnnC.mapRebase, scaleV_unitV, mapRebase_length, List.length_append,
-                      List.length_singleton, hed]
+                      List.length_singleton, hed']
                     cases hX : constOfK (v0 - combZ (vecOf (List.map (fun j => (r' j).num)
                         (List.finRange n)) n) (hn' ▸ m.1.T.theta)) with
                     | none => simp only [hX, dif_pos hn']
@@ -493,10 +506,11 @@ theorem bstep_exp_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (Ex
               exact ⟨_, hmem, by simp only [Fin.val_cast]; rw [isLogAt_mapRebase]; exact hjl⟩)]
             by_cases hJ : L.length < cf.J
             · rw [if_pos hJ] at h
+              have hed' := hed ⟨_, (apply_fields_cs h).2.2⟩
               rw [if_pos (show (LedgerE.mapRebase (rebaseMap cf fd) fd L).length < cf.J by
                 rw [mapRebase_length]; exact hJ)]
               refine newE_mapRebase (b := ⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, base⟩)
-                ⟨hl, hσJ, hsub⟩ hed ?_ (hokN _) ?_ hfd' h
+                ⟨hl, hσJ, hsub⟩ hed' ?_ (hokN _) ?_ hfd' h
               · cases m0 with
                 | none => rfl
                 | some m =>
@@ -510,7 +524,7 @@ theorem bstep_exp_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (Ex
                     · rename_i v0 hx
                       simp only [hx]
                       simp only [AnnC.mapRebase, scaleV_unitV, mapRebase_length, List.length_append,
-                        List.length_singleton, hed]
+                        List.length_singleton, hed']
                       cases hX : constOfK (v0 - combZ (vecOf (List.map (fun j => (r' j).num)
                           (List.finRange n)) n) (hn' ▸ m.1.T.theta)) with
                       | none => simp only [hX, dif_pos hn']

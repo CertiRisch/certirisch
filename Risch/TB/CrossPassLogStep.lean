@@ -175,8 +175,10 @@ theorem bstep_log_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (Ex
     (hR : RebaseCtx cf sub) (hfdk : ∀ jd ∈ fd, jd.1 < cf.σ.length ∧ 0 < jd.2)
     (hsp : rn'.splitAt = rn.splitAt) (hsh : rn.shift = []) (hsh' : rn'.shift = [])
     (hreg : IsRegularTowerK b.s.T)
-    (hok : RebaseOK (rebaseMap cf fd) cf.σ fd b.L) (hlogN : lookD fd b.L.length 1 = 1)
-    (hokN : ∀ y, RebaseOK (rebaseMap cf fd) cf.σ fd (b.L ++ [LedgerE.logK b.L.length 1 y false]))
+    (hok : RebaseOK (rebaseMap cf fd) cf.σ fd b.L)
+    (hlogN : isLogAt b1.L b.L.length = true → lookD fd b.L.length 1 = 1)
+    (hokN : isLogAt b1.L b.L.length = true →
+      ∀ y, RebaseOK (rebaseMap cf fd) cf.σ fd (b.L ++ [LedgerE.logK b.L.length 1 y false]))
     (hmir : ∀ m ∈ b.m0, ∀ i, isLogAt m.2.2 i = true → isLogAt b.L i = true)
     (hmirlen : ∀ m ∈ b.m0, m.2.2.length = b.L.length)
     (hsplit : ∀ κ, cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) (rebaseMap cf fd κ) =
@@ -192,12 +194,13 @@ theorem bstep_log_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (Ex
   have hf : ∃ φ : K →+* K, ⇑φ = rebaseMap cf fd := ⟨_, hψ⟩
   have hfd' : ∀ jd ∈ fd, jd.1 < cf.σ.length := fun jd h' => (hfdk jd h').1
   -- the rewrite on any state with this state's walk data
-  have hlr : ∀ (bb bb1 : BSt K₀ K), bb.s = b.s → bb.L = b.L → bb.m0 = b.m0 → bb.anns = b.anns →
-      bstep.logRw cf sub sub0 bb p c = .go bb1 → anyW bb1 = false →
-      bstep.logRw cf sub sub0 (bb.mapRebase cf fd) p c = .go (bb1.mapRebase cf fd) := by
-    intro bb bb1 hs hL hm ha hr hw
+  have hlr : ∀ (bb : BSt K₀ K), bb.s = b.s → bb.L = b.L → bb.m0 = b.m0 → bb.anns = b.anns →
+      bstep.logRw cf sub sub0 bb p c = .go b1 →
+      bstep.logRw cf sub sub0 (bb.mapRebase cf fd) p c = .go (b1.mapRebase cf fd) := by
+    intro bb hs hL hm ha hr
+    have hw := hW1
     obtain ⟨x, hx⟩ := logRw_anns hr
-    have hnoW : anyW bb = false := anyW_append bb bb1 x hx hw
+    have hnoW : anyW bb = false := anyW_append bb b1 x hx hw
     refine logRw_mapRebase ⟨hl, hσJ, hsub⟩ hfdk (hs ▸ hreg) hnoW (hL ▸ hok) (hL ▸ hlogN) (hL ▸ hokN)
       (hm ▸ hL ▸ hmir) (hm ▸ hL ▸ hmirlen) (hL ▸ hsplit) (hL ▸ hrel) hr
   have hok0 : ∀ x ∈ (Option.map (fun x => ((AnnC.genL 0 : AnnC K₀), x)) (Option.map (fun x => x.2.2) b.m0)),
@@ -302,7 +305,7 @@ theorem bstep_log_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (Ex
                 have h2 := key.symm.trans hfold2
                 injection h2 with hbb
                 subst hbb
-                exact hlr _ b1 rfl rfl rfl rfl h hW1
+                exact hlr _ rfl rfl rfl rfl h
               · exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ key).elim
             · exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
       · simp only [hcs, Bool.not_false, if_true, hsh, hsh', lookD, List.find?_nil, Option.map_none,
@@ -311,7 +314,7 @@ theorem bstep_log_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (Ex
     · rename_i r hs'
       have hs : spanQS T.w (T.D v / v) = some r := hspan.symm.trans hs'
       simp only [hs] at h
-      exact hlr _ b1 rfl rfl rfl rfl h hW1
+      exact hlr _ rfl rfl rfl rfl h
 
 /-- The `plain` annotation's `apply`, re-based. -/
 theorem plain_apply_mapRebase {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
@@ -419,10 +422,12 @@ theorem bstep_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (ExprK 
     (hok : RebaseOK (rebaseMap cf fd) cf.σ fd b.L)
     (hmir : ∀ m ∈ b.m0, ∀ i, isLogAt m.2.2 i = true → isLogAt b.L i = true)
     (hmirlen : ∀ m ∈ b.m0, m.2.2.length = b.L.length)
-    (hed : lookD rn'.ediv p 1 = lookD rn.ediv p 1 * lookD fd b.L.length 1)
+    (hed : (∃ a, b1.L = b.L ++ [LedgerE.expK b.L.length a]) →
+      lookD rn'.ediv p 1 = lookD rn.ediv p 1 * lookD fd b.L.length 1)
     (hokE : ∀ a, RebaseOK (rebaseMap cf fd) cf.σ fd (b.L ++ [LedgerE.expK b.L.length a]))
-    (hlogN : (∃ c, sub[p]? = some (.log c)) → lookD fd b.L.length 1 = 1)
-    (hokL : ∀ y, RebaseOK (rebaseMap cf fd) cf.σ fd (b.L ++ [LedgerE.logK b.L.length 1 y false]))
+    (hlogN : isLogAt b1.L b.L.length = true → lookD fd b.L.length 1 = 1)
+    (hokL : isLogAt b1.L b.L.length = true →
+      ∀ y, RebaseOK (rebaseMap cf fd) cf.σ fd (b.L ++ [LedgerE.logK b.L.length 1 y false]))
     (hsplit : ∀ κ, cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) (rebaseMap cf fd κ) =
       (cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) κ).map
         (fun r => (rebaseMap cf fd r.1, scaleEx fd (exOf cf.σ b.L) r.2)))
@@ -439,7 +444,7 @@ theorem bstep_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (ExprK 
     | exp c =>
       exact bstep_exp_mapRebase hR ιh hιh hfdk hnd hsc hlc hsp hreg hsh hind hok hmir hmirlen hed hokE hn h
     | log c =>
-      exact bstep_log_mapRebase hR hfdk hsp hshf hshf' hreg hok (hlogN ⟨c, hn⟩) hokL hmir hmirlen hsplit
+      exact bstep_log_mapRebase hR hfdk hsp hshf hshf' hreg hok hlogN hokL hmir hmirlen hsplit
         hrel hn hW1 h
     | _ =>
       exact bstep_plain_mapRebase hR hfdk hok hmir hn (fun _ h' => by cases h') (fun _ h' => by cases h') h
