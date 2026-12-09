@@ -1894,7 +1894,7 @@ the ADR; no sign-off needed, they're checked by composing into T1), prove them, 
 - Lemma 6 `lemma6_reduced`: the reduced tube in characteristic `p`, in the divisibility form step 3 uses.
 - Lemma 6′ is `L6.lean` (proved); Lemma 7 is B3 `weierstrass_count`; Lemma 8 is B2 `checkI_inDisc`.
 
-**Status (2026-12-08, about 4,380 lines of M4 code):**
+**Status (2026-12-08, about 5,800 lines of M4 code):**
 - `pkPrime_of_steps` is proved: the composition has no gap.
 - `pkPrime` is proved from it.
 - **Proved** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`):
@@ -1932,8 +1932,24 @@ the ADR; no sign-off needed, they're checked by composing into T1), prove them, 
   - **Statement change (internal):** in steps 1, 2–4 and 5–6 the bound `deg b_k + k ≤ Nd` now holds only for
     `b_k ≠ 0`. For `b_k = 0` it read `k ≤ Nd`, which is false when `Nd < n − 1` (e.g. `N = d = 1`, `n ≥ 3`).
     `cdegB` moved from `PKSteps.lean` to `InfDeg.lean` (same name).
+  - B1 (`B1.lean`): at a finite place `v` and a `ℂ_p`-point over it, `ε : K[x][y]/(F) → ℂ_p⟦u⟧` from the
+    parametrization; every `b ≠ 0` is `πⁿ·a/s` with `a, s ∉ 𝔪 = v ∩ B` (Lemma 1's local DVR), so `v(b) = exp(−n)` and
+    `ord ε(b) = n·ord ε(π)`; `ord ε(π) = 1` because `m(x)` or the minimal polynomial of `η` over `K` lies in `𝔪` with a
+    simple root, of order `ord(Xs − ξ)` or `ord(Ys − η)`, one of which is `1`.
+  - **The reduced curve is irreducible** (`SmoothIrr.lean`, `factor_trivial_of_smooth`; §2.1's Bézout step, review
+    M6), over an algebraically closed field, for class P's shape: through weights (`x ↦ t`, `y ↦ tY`) the factors have
+    monic top forms; a common root of the top forms is a singular point at infinity; otherwise `Res_y(G, H)` either has
+    a root (a singular affine point) or is a nonzero constant, which Bézout with degree bounds and the top weights
+    exclude. No Nullstellensatz. Steps 2–4 need it (the reduced tube norms of `ψ̄` are nonzero).
+  - I0 (`GoodRed.lean`, `Chart.lean`): smoothness over `ℚ̄_p` from H4 (integral singular points reduce to affine ones;
+    others, in the chart `(1/ξ, η/ξ)` at infinity, to points at infinity of `F̄`), then over `K̄` (a `K`-embedding into
+    `ℚ̄_p`). Step 1 is now `sorry`-free.
+  - `SmoothCp` over `ℂ_p` (`SmoothCpProof.lean`; Lemma 6′ and B1 need it): a singular `ℂ_p`-point is algebraic over
+    `K` (`Res_y(F, F_y) ≠ 0`), hence lies in `ℚ̄_p`.
 - **Still `sorry`:**
-  - on T1's path: I0 (smoothness over `K̄` from H4), and steps 2–4 and 5–6 (with B1 and B2 inside them);
+  - on T1's path: steps 2–4 and 5–6 (B2 inside steps 2–4). Steps 2–4 still need: the number of `ℂ_p`-points over a
+    place `v` equals `[κ(v) : K] = deg charpolyAt(v, x)` (Lemma 8; also the owed `charpolyAt` degree), the tube
+    bookkeeping (Weierstrass count, Lemma 6′, B1 per point), Lemma 6 and the CRT, and step 4's degree argument;
   - off T1's path: B5 and C2 (completeness), and `classPB_iff` (P1).
 - Lemma 1 also unblocks the owed `IsPlaceAt` uniqueness (it needs normality at a smooth point).
 
