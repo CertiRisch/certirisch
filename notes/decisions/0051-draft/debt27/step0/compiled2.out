@@ -1,0 +1,36 @@
+== R-3.2.1-161 rc=124
+start R-3.2.1-161 size=29
+== R-3.2.1-47 rc=124
+== R-3.2.1-135 rc=124
+== R-3.3-1191 rc=124
+start R-3.2.1-135 size=29
+start R-3.2.1-47 size=30
+start R-3.3-1191 size=34
+== R-3.2.2-398 rc=124
+== R-3.2.2-233 rc=124
+start R-3.2.2-398 size=23
+start R-3.2.2-233 size=35
+== R-3.2.3-108 rc=124
+start R-3.2.3-108 size=51
+== R-3.2.1-37 rc=124
+start R-3.2.1-37 size=30
+== R-3.1.5-29 rc=0
+start R-3.1.5-29 size=18
+cert hasW=false desc=true len=1 free=true ms=0
+run abs ms=0
+== R-3.5-28 rc=124
+start R-3.5-28 size=21
+cert hasW=false desc=true len=1 free=true ms=0
+== R-3.2.1-25 rc=124
+start R-3.2.1-25 size=29
+== R-3.1.5-69 rc=124
+start R-3.1.5-69 size=24
+cert hasW=false desc=true len=1 free=true ms=0
+== C-x_pow_c0_plus_x_pow_c1 rc=0
+start C-x_pow_c0_plus_x_pow_c1 size=9
+cert hasW=false desc=true len=0 free=true ms=0
+run viaP ms=0
+== R-3.1.5-434 rc=0
+start R-3.1.5-434 size=15
+cert hasW=false desc=false len=2 free=true ms=0
+run gen ms=0

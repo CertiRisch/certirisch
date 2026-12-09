@@ -7437,3 +7437,63 @@ committing.
   - if the builder, it is fixed regardless.
 
   The full 1,517-entry measurement is dropped for now.
+
+### Debt 27 step 0 (2026-12-08): the sample's 9 stack overflows and 5 timeouts
+
+Evidence is in `notes/decisions/0051-draft/debt27/step0/`:
+- `D27.lean`, the compiled runner, built in the scratch bench package;
+- `compiled.out` (before the fix) and `compiled2.out` (after it);
+- `bt.txt`, the gdb backtrace;
+- `Neg.lean`, the control.
+
+**The 9 overflows come from the builder, not the interpreter.**
+- **Compiled, unchanged code:** all 9 abort with "Stack overflow detected" before the builder
+  returns.
+- **The backtrace:** `searchPt`'s amendment S′ stage → Mathlib's `Nat.findX` → `lean_apply_1` /
+  `lean_apply_3`, repeated, with `decEntry` → `outSpanAt` at the top. `Nat.findX` is a
+  `WellFounded.fix`, and its compiled code recurses once per candidate point. This is route A's
+  M22 defect again, in ADR 0055's builder this time. `ptDyn` calls `Nat.find` the same way.
+
+**Fixed, as the lead directed: branch `tb-natfind-csimp`, `8339b9aa`.**
+- **No definition changes.** `Risch/TB/NatFindImpl.lean` gives `Nat.find` a tail-recursive
+  compiled implementation, `natFindImpl`. `@[csimp] natFind_eq_impl : @Nat.find = @natFindImpl` is
+  proved, with the same proof as route A's `findFirst_eq_impl`. The file is imported by
+  `Risch/TB/Interface.lean`, so `searchPt` and `ptDyn` are compiled with the loop.
+- **Tests:**
+  - `Test/NatFindImpl.lean`: a search through a closure predicate reaches 20,000,000.
+  - The control, the same search without the lemma (`Neg.lean`), aborts at about 871,000 frames
+    (rc 134).
+- **Checks run:** `lake build` passed (5,745 jobs); `check_axioms.sh` and `check_imports.py`
+  passed.
+- **Not yet gated.** The `@[csimp]` attaches compiled code to a Mathlib definition used by a signed
+  amendment, so it comes to the lead first, as Q6 did.
+
+**With the fix, the 9 inputs no longer crash, but they never finish.** All 9 time out at 300 s
+(compiled), before the builder returns.
+
+The cause is the enumeration `ptEnum`, defined by iterated `Nat.unpair`. Coordinate `i` is
+nonzero only from about `n^{1/2^i}` on. The first index at which every coordinate `c_0 … c_d` is
+nonzero:
+
+| d | first such index |
+|---|---|
+| 3 | 677 |
+| 4 | 458,330 |
+| 5 | 2.1·10¹¹ |
+| 9 | about 10¹⁸¹ |
+
+These inputs are over `FQ 5` to `FQ 15`. Their values vanish or are undefined when a parameter is
+0 (e.g. `log(c₆·exp(c₉·log(…)))`). So S′'s second stage terminates (C-S9c), but not in practice.
+
+This is a liveness defect of amendment S′'s signed `ptEnum`, not of the stack:
+- **Soundness is untouched.** Every point is re-checked.
+- **C-S2's statement is untouched.** It is mathematical completeness.
+- **In-scope inputs can meet it too.** The search runs on any ledger where the two fixed points and
+  the 64 searched points fail. The parameters it must make nonzero have high indices, so with five
+  or more of them that second stage would not finish in practice.
+
+**The 5 timeouts.**
+- **Answered compiled:** `R-3.1.5-29` (`abs`), `x^{c₀} + x^{c₁}` (`viaP`), and, after the fix,
+  `R-3.1.5-434` (`gen`).
+- **Still timing out in `integrateE`:** `R-3.5-28` and `R-3.1.5-69`. Their certificates are built
+  and free; where the time goes after that was not traced.

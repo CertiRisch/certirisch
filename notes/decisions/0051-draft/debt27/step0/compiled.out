@@ -1,0 +1,63 @@
+== R-3.2.1-135 rc=134
+start R-3.2.1-135 size=29
+
+Stack overflow detected. Aborting.
+/home/claude/scratch/wt-s2bra/scripts/capped.sh: line 34: 3531494 Aborted                 (core dumped) ( echo 1000 > /proc/self/oom_score_adj 2> /dev/null; exec "$@" )
+== R-3.2.1-161 rc=134
+start R-3.2.1-161 size=29
+
+Stack overflow detected. Aborting.
+/home/claude/scratch/wt-s2bra/scripts/capped.sh: line 34: 3531493 Aborted                 (core dumped) ( echo 1000 > /proc/self/oom_score_adj 2> /dev/null; exec "$@" )
+== R-3.2.1-47 rc=134
+start R-3.2.1-47 size=30
+
+Stack overflow detected. Aborting.
+/home/claude/scratch/wt-s2bra/scripts/capped.sh: line 34: 3532016 Aborted                 (core dumped) ( echo 1000 > /proc/self/oom_score_adj 2> /dev/null; exec "$@" )
+== R-3.2.2-233 rc=134
+start R-3.2.2-233 size=35
+
+Stack overflow detected. Aborting.
+/home/claude/scratch/wt-s2bra/scripts/capped.sh: line 34: 3532483 Aborted                 (core dumped) ( echo 1000 > /proc/self/oom_score_adj 2> /dev/null; exec "$@" )
+== R-3.2.1-37 rc=134
+start R-3.2.1-37 size=30
+
+Stack overflow detected. Aborting.
+/home/claude/scratch/wt-s2bra/scripts/capped.sh: line 34: 3532787 Aborted                 (core dumped) ( echo 1000 > /proc/self/oom_score_adj 2> /dev/null; exec "$@" )
+== R-3.3-1191 rc=134
+start R-3.3-1191 size=34
+
+Stack overflow detected. Aborting.
+/home/claude/scratch/wt-s2bra/scripts/capped.sh: line 34: 3532064 Aborted                 (core dumped) ( echo 1000 > /proc/self/oom_score_adj 2> /dev/null; exec "$@" )
+== R-3.2.3-108 rc=134
+start R-3.2.3-108 size=51
+
+Stack overflow detected. Aborting.
+/home/claude/scratch/wt-s2bra/scripts/capped.sh: line 34: 3533390 Aborted                 (core dumped) ( echo 1000 > /proc/self/oom_score_adj 2> /dev/null; exec "$@" )
+== R-3.2.2-398 rc=134
+start R-3.2.2-398 size=23
+
+Stack overflow detected. Aborting.
+/home/claude/scratch/wt-s2bra/scripts/capped.sh: line 34: 3533028 Aborted                 (core dumped) ( echo 1000 > /proc/self/oom_score_adj 2> /dev/null; exec "$@" )
+== R-3.2.1-25 rc=134
+start R-3.2.1-25 size=29
+
+Stack overflow detected. Aborting.
+/home/claude/scratch/wt-s2bra/scripts/capped.sh: line 34: 3533880 Aborted                 (core dumped) ( echo 1000 > /proc/self/oom_score_adj 2> /dev/null; exec "$@" )
+== R-3.5-28 rc=124
+start R-3.5-28 size=21
+cert hasW=false desc=true len=1 free=true ms=0
+== R-3.1.5-69 rc=124
+start R-3.1.5-69 size=24
+cert hasW=false desc=true len=1 free=true ms=0
+== R-3.1.5-29 rc=0
+start R-3.1.5-29 size=18
+cert hasW=false desc=true len=1 free=true ms=0
+run abs ms=0
+== R-3.1.5-434 rc=124
+start R-3.1.5-434 size=15
+cert hasW=false desc=false len=2 free=true ms=0
+== C-x_pow_c0_plus_x_pow_c1 rc=0
+start C-x_pow_c0_plus_x_pow_c1 size=9
+cert hasW=false desc=true len=0 free=true ms=0
+run viaP ms=0
+rc=0
