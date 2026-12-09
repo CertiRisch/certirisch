@@ -14,7 +14,50 @@ open Polynomial
 
 namespace Risch.AlgC.M4
 
+/-- `F*(s, u)` (any semiring). -/
+noncomputable def Fst {R : Type*} [Semiring R] (n : ℕ) (F : R[X][X]) : R[X][X] :=
+  ∑ j ∈ Finset.range (n + 1), monomial j (reflect (n - j) (F.coeff j))
+
+/-- `∂/∂x` over any commutative ring (`dXL` over a field). -/
+noncomputable def dXR {R : Type*} [CommRing R] (Q : R[X][X]) : R[X][X] :=
+  ∑ i ∈ Q.support, monomial i (derivative (Q.coeff i))
+
+/-- Evaluation at `(a, b)` over any commutative ring (`evalAt` over a field). -/
+noncomputable def evR {R : Type*} [CommRing R] (Q : R[X][X]) (a b : R) : R := eval₂ (evalRingHom a) b Q
+
+theorem coeff_dXR {R : Type*} [CommRing R] (Q : R[X][X]) (i : ℕ) : (dXR Q).coeff i = derivative (Q.coeff i) := by
+  classical
+  rw [dXR, finsetSum_coeff]
+  simp only [coeff_monomial]
+  rw [Finset.sum_ite_eq']
+  split_ifs with h
+  · rfl
+  · rw [notMem_support_iff.mp h, derivative_zero]
+
+theorem dXR_map {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (Q : R[X][X]) :
+    (dXR Q).map (mapRingHom f) = dXR (Q.map (mapRingHom f)) := by
+  ext1 i
+  rw [coeff_map, coeff_dXR, coeff_dXR, coeff_map, coe_mapRingHom, derivative_map]
+
+theorem Fst_map {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (n : ℕ) (Q : R[X][X]) :
+    (Fst n Q).map (mapRingHom f) = Fst n (Q.map (mapRingHom f)) := by
+  rw [Fst, Fst, Polynomial.map_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Polynomial.map_monomial, coe_mapRingHom, coeff_map, coe_mapRingHom, reflect_map]
+
+theorem evR_map {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (Q : R[X][X]) (a b : R) :
+    f (evR Q a b) = evR (Q.map (mapRingHom f)) (f a) (f b) := by
+  rw [evR, evR, hom_eval₂, eval₂_map]
+  congr 1
+  exact Polynomial.ringHom_ext (fun c => by simp) (by simp)
+
 variable {L : Type} [Field L]
+
+theorem dXR_eq_dXL (Q : L[X][X]) : dXR Q = dXL Q := by
+  ext1 i; rw [coeff_dXR, coeff_dXL']
+
+theorem evR_eq_evalAt (Q : L[X][X]) (a b : L) : evR Q a b = evalAt Q a b := by
+  rw [evR, evalAt, eval_map]
 
 theorem reflect_finsetSum (N : ℕ) (s : Finset ℕ) (g : ℕ → L[X]) :
     reflect N (∑ i ∈ s, g i) = ∑ i ∈ s, reflect N (g i) := by
@@ -36,9 +79,9 @@ theorem eval_derivative_reflect (f : L[X]) (N : ℕ) (hf : f.natDegree ≤ N) (�
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hi
   rw [show i + k - i = k by omega]
   simp only [derivative_mul, derivative_C, zero_mul, zero_add, derivative_X_pow, eval_mul, eval_C, eval_pow,
-    eval_X, eval_natCast]
+    eval_X]
   rcases k with _ | k
-  · simp only [Nat.cast_zero, zero_mul, mul_zero, zero_mul, add_zero, pow_zero, mul_one]
+  · simp only [Nat.cast_zero, zero_mul, mul_zero, zero_mul, add_zero]
     rcases i with _ | i
     · simp
     · simp only [Nat.add_sub_cancel, pow_succ]; push_cast; ring
@@ -54,9 +97,6 @@ theorem eval_derivative_reflect (f : L[X]) (N : ℕ) (hf : f.natDegree ≤ N) (�
       push_cast
       ring
 
-/-- `F*(s, u)`. -/
-noncomputable def Fst (n : ℕ) (F : L[X][X]) : L[X][X] :=
-  ∑ j ∈ Finset.range (n + 1), monomial j (reflect (n - j) (F.coeff j))
 
 /-- Evaluation at `(a, b)` as a ring hom. -/
 theorem evalAt_eq_hom (P : L[X][X]) (a b : L) : evalAt P a b = eval₂ (evalRingHom a) b P := by
