@@ -7761,3 +7761,140 @@ Branch `tb-rebase`, commit `4e3686fa`, based on `main` before amendment S″. It
 
 **Checks run:** `lake build`; `FQRebase`, `Adr55Statements`, `Adr55Build1` and `S2bP` rc 0;
 `test_adr55_statements.py` rc 0; `check_axioms.sh` and `check_imports.py` rc 0.
+
+## Debt 27 step 2: the in-pass re-basing amendment (ADR 0055) — text for sign-off (2026-12-09; no proofs)
+
+**The lead's instruction (2026-12-08, overnight), verbatim:**
+
+> Overnight: after S″ is gated, go ahead with step 1 (ConstOps.rebase),
+> treating its ConstOps field as signed off. Then start step 2: draft the
+> in-pass re-basing amendment's text in the ADR and stop there for
+> sign-off; no proofs on step 2 until then. Leave a report.
+
+This section is the draft. Nothing below is built. It refines the scoping of 2026-12-07
+(`~/scratch/s2bp/debt27-fix-scoping.md`) against the code on `main` and step 1's `RebaseLawful`.
+
+### What changes in the builder (ADR 0055, TB-D5)
+
+**Today.** At an exp position `p`, `bstep`'s exp branch computes the constant `Q` of the argument's
+`ℤ`-combination and its coordinates `rr` on the ledger's exponents (`spanQS`). Where some `rr j` is
+fractional on exp entries only (the set `fr`):
+- if `(1, p)` is not yet charged, it returns `.rescaleE (fr.map (epos j, den (rr j))) p b`;
+- `loopStep` then restarts the pass with `ediv` refined (`mergeE`) and charges `(1, p)`;
+- the new pass divides the entry created at `epos j` by its `ediv`;
+- if `(1, p)` was charged already, it takes the fallback `newE` (known debt 27, test (b)).
+
+Fallback (a), a fractional coefficient on a log entry, stays unchanged.
+
+**Proposed: re-base inside the step.** Where today `bstep` returns `.rescaleE`, it instead:
+
+1. For each `j ∈ fr`, with `dⱼ := den (rr j)` and `ψ := ψ_{j₁,d₁} ∘ … ∘ ψ_{jₙ,dₙ}`, where
+   `ψ_{j,d} := cf.ops.rebase j d` (step 1; `σⱼ ↦ σⱼ^{dⱼ}`), maps the whole state `b` through `ψ`.
+   Under `RebaseLawful`, `ψ` is an injective ring hom fixing `ι`'s image and the other symbols, so
+   symbol `j` now stands for `e^{aⱼ/dⱼ}`. Componentwise:
+   - **tower, values, shifts** (`b.s`): `TowerK.mapF ψ` (exists, with `mapF_D`, `mapF_w`,
+     `mapF_log`), `LvlK.mapF ψ` on `val`, `ψ` on `sh`;
+   - **ledger** (`b.L`): entry `j ∈ fr`, `expK i a ↦ expK i (ψ a / dⱼ)`; every other entry maps its
+     `K` fields by `ψ`;
+   - **annotations** (`b.anns`): `K` fields by `ψ` (`genL h`, `genE`'s `q`); every ledger vector
+     (`genE`'s, `rwE`'s and `rwL`'s `m`) has coordinate `j` multiplied by `dⱼ`, because the old
+     `bⱼ` is the new `bⱼ^{dⱼ}`;
+   - **log-constant events** (`b.ev`): their relation vectors' coordinate `j` ×`dⱼ`;
+   - **the mirror** (`b.m0`, over `K₀`, symbols read as `0`): ledger entry `j`'s `q₀ ↦ q₀/dⱼ`, and
+     annotation vectors as above. Its values are in `K₀` and do not change;
+   - **the base** (`b.base`): coefficients by `ψ`;
+   - **unchanged:** `epos`, `isExp`, `gpos`.
+2. Recomputes `Q`'s coordinates on the re-based ledger. They are now integral, and the step
+   applies `rwE k m` with the integral `m`, as in the existing integral branch.
+
+**Removed:**
+- `BR.rescaleE`;
+- `loopStep`'s `rescaleE` arm;
+- `BRun.ediv` and `mergeE`;
+- the charged kind `(1, p)`;
+- fallback (b), the `!rn.charged.contains (1, p)` test;
+- `newE`'s `lookD rn.ediv p 1`, which becomes `1`.
+
+`fuelOf` is unchanged (now loose). There is no new loop: one in-pass re-basing makes the step's
+coordinates integral at once.
+
+**New definitions (for sign-off):**
+- `BSt.mapRebase (cf) (fr : List (ℕ × ℕ)) (b : BSt K₀ K) : BSt K₀ K`, as in (1);
+- `AnnC.mapRebase`, `LedgerE.mapRebase`, and the `ev` and mirror maps;
+- `bstep`'s exp branch as in (2).
+
+They are untrusted for soundness: the checker (`repOfC`) still re-walks the final certificate. Their
+proofs use `RebaseLawful cf`, which becomes a hypothesis of the lemmas that case-split `bstep`. It is
+discharged for `cfFQ` by `rebaseLawful_cfFQ`.
+
+### Statements that change (signed text)
+
+- **TB-D5:** `BRun` (no `ediv`), `BR` (no `rescaleE`), `bstep`'s exp branch, `loopStep`. These are
+  pinned in `Test/Adr55Statements.lean` (`bstep_C`, `loopStep`), so the pins are re-taken.
+- **TB-S12b `charged_le`:** the hypothesis naming kinds `0`/`1`
+  (`kp.1 ≠ 2 → kp.1 < 2 ∧ …`) becomes `kp.1 ≠ 2 → kp.1 = 0 ∧ …`. The bound `2·nEL e₀` still holds,
+  and could be tightened; it is kept.
+- **TB-S12c `reached_charged_kinds`:** the same change of kinds.
+- **The perturbations** in `test_adr55_statements.py` that name `rescaleE`, `ediv` or kind `1` are
+  rewritten; one new perturbation: "the in-pass re-basing without the ×dⱼ on annotation vectors"
+  (rejected by the `bstep_C` pin).
+
+**No ADR 0051 statement changes in step 2.** `buildFQ_noW` and `buildFQ_ledgerFree` keep their
+text, with new proofs. Steps 3 and 4 then change C-D14 and `buildFQ_ledgerFree`'s hypotheses.
+
+### Proofs to redo or add (for the estimate; none started)
+
+24 modules mention `bstep` (TB 14, S2b 9, `NLM/Exact` 1; the last only imports it, to be checked).
+The proofs that case-split `bstep`'s result gain the in-pass re-basing case and lose `rescaleE`.
+
+| part | what | lines |
+|---|---|---|
+| `mapRebase` and its algebra | the state map; `ψ` commutes with `TowerK.mapF`, `LvlK.mapF`, `LedgerE.a`/`b`; ledger exponents' `ℚ`-independence kept (`ψ` injective) | 250–450 |
+| simple invariants | `L17`, `Fuel` (TB-S12b/c, now simpler), `Walk0`, `SF`, `Support`, `Base`, `Const2b`, `Pass`; S2b `NoWitStep`/`NoWitPass`/`NoWitTop`, `FreeLedger`, `FreeExpF1`, `FreeLift` | 600–1,000 |
+| semantic invariants | TB-S8's chain (`S8`, `ArgI`, `Real3`, `SatW`, `S6Undef`): the walk replayed after `ψ` (`visitC`/`walkC` commute with `ψ`, new); realizations: a realization `κ` of the old state gives `κ'` with `κ'(σⱼ)` a `dⱼ`-th root of `κ(σⱼ)` and `κ = κ' ∘ ψ` (exists: a `d`-th root of an element transcendental over the others is still transcendental over them) | 800–1,500 |
+| F2 replaced | step-local exp freeness (`newE` only outside the `ℚ`-span; `ψ` keeps independence), like the log half | 300–600 |
+| F2 deleted | `FreeQ.lean` (730), most of `FreeE.lean` (751), `reached_IntInv`'s part of `FreeRun.lean` | about −1,500 to −1,900 |
+
+**Total new:** 1,950–3,550. With the deletions, the net is about 50 to 2,050. With the lead's ~2× factor for
+composition proofs, 3,900–7,100 new.
+
+**Checkpoint and trigger:**
+- the lead set a checkpoint at ~1,000 lines and a trigger at 4,000;
+- suggested checkpoint: after `mapRebase`'s algebra and the simple invariants;
+- the semantic invariants are the risk.
+
+### Changed test expectations to expect (rule 14)
+
+- **`Test/S2bP.lean`:** C′'s guards, `cert eC == some (false, false, 4, false)` and
+  `run eC == "refused notFree"`. The ledger should become free, and the answer `integral` (C′'s
+  integrand is a constant times `e^{2x}`). That is refused → answer, not a flip between `integral`
+  and `notElementary`; it will be recorded.
+- **Known debt 27's original example** (`ADR 0055` tests): its certificate changes. It is outside
+  S2b's scope.
+- **TB tests that observe `passes`, `charged` or `ediv`** (e.g. a pass count after a re-basing):
+  their values change and will be listed when built.
+
+Any `integral` ↔ `notElementary` flip found stops the work and is reported before committing.
+
+### Risks
+
+- **The walk replay under `ψ`** (`visitC`/`walkC`) has no precedent in TB. It is the largest
+  uncertainty.
+- **The realization step** needs a lemma producing `κ'` from `κ` (roots of transcendental values).
+  Mathlib has algebraic independence under adjoining roots only indirectly; an extension of
+  ADR 0039's S7 may be needed.
+- **Annotations recorded before the re-basing** keep their meaning only if every ledger vector
+  in them is rescaled. A missed one is a soundness-irrelevant bug, since the checker rejects the
+  certificate, but it is a liveness bug. A guard: re-basing inputs (C′, known debt 27's example,
+  the 28 nested probes) must still pass `repOfC`.
+
+### Decisions for the lead
+
+1. Sign-off of the text above:
+   - the state map `mapRebase` and its componentwise rules;
+   - the removals (`rescaleE`, `ediv`, kind `1`);
+   - TB-S12b/c's restated kinds.
+2. Whether `RebaseLawful cf` as a hypothesis of the TB lemmas is acceptable, or whether it should
+   become a field of `BCfg`'s well-formedness, the way the other `cfFQ` facts are carried.
+3. The checkpoint position (suggested: after `mapRebase`'s algebra and the simple invariants, about
+   1,000 lines).
