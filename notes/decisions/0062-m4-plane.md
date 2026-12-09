@@ -2016,6 +2016,7 @@ the ADR; no sign-off needed, they're checked by composing into T1), prove them, 
     `charpolyAt(v_B, y) = X + 4` (`RationalPt.lean`).
   - H9 is `leftInvPK` on `taylorP = [[1/3]]`, by `decide +kernel`.
   - Axioms `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
+  - `run_tests.py --only Test/Adr62NonVacuity.lean`: `tests fail=0`, 5.0 s, peak RSS 8,227 MB (mostly the imports).
 - Lemma 1 also unblocks the owed `IsPlaceAt` uniqueness (it needs normality at a smooth point).
 
 The statements (`Risch/AlgC/M4/PKSteps.lean`):
