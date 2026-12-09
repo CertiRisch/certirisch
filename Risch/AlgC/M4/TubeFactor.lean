@@ -67,8 +67,8 @@ theorem ENat.mul_left_cancel' {e : ℕ} (he : e ≠ 0) {a b : ℕ∞} (h : (e : 
   have he' : (e : ℕ∞) ≠ 0 := by exact_mod_cast he
   induction a using ENat.recTopCoe <;> induction b using ENat.recTopCoe
   · rfl
-  · rw [ENat.mul_top he', ← Nat.cast_mul] at h; exact absurd h (ENat.top_ne_coe _)
-  · rw [ENat.mul_top he', ← Nat.cast_mul] at h; exact absurd h (ENat.coe_ne_top _)
+  · rw [ENat.mul_top he', ← Nat.cast_mul] at h; exact absurd h (ENat.top_ne_natCast _)
+  · rw [ENat.mul_top he', ← Nat.cast_mul] at h; exact absurd h (ENat.natCast_ne_top _)
   · norm_cast at h ⊢; exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero he) h
 
 /-- **The local factor at a point of tube `j` over `t₀`.** -/

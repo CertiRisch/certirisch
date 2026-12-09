@@ -48,7 +48,7 @@ theorem smooth_of_goodRed (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : Cla
 
 /-- **M4-I1 (Lemma 1, normality).** On a smooth affine curve, every element of the integral closure `OC C` is
 `Σ_{k<n} b_k(x) yᵏ` with polynomial `b_k`. -/
-theorem lemma1_normal (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C)
+theorem lemma1_normal (C : Curve K) [Fact (Irreducible C.toPolyK)] (_hC : ClassPShape C)
     (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))) (z : OC C) :
     ∃ b : Fin C.n → K[X], Risch.G5.K.InRK C (z : FF C) b := by
   exact normal_main C hsm z
@@ -150,7 +150,7 @@ theorem pk_step234 (a : FF C) (ha : PrincipalRel C (N • (E - d • Finsupp.sin
 theorem pk_step56 (a : FF C) (ha : PrincipalRel C (N • (E - d • Finsupp.single (.inl vA) 1)) 0 a)
     (c₀ : K) (b : Fin C.n → K[X]) (hc₀ : c₀ ≠ 0)
     (hb : Risch.G5.K.InRK C ((xF C - algebraMap K (FF C) xA) ^ (N * d) * (algebraMap K (FF C) c₀ * a)) b)
-    (hdeg : ∀ k : Fin C.n, b k ≠ 0 → (b k).natDegree + k ≤ N * d) (hbint : ∀ k i, R.isInt ((b k).coeff i) = true)
+    (_hdeg : ∀ k : Fin C.n, b k ≠ 0 → (b k).natDegree + k ≤ N * d) (hbint : ∀ k i, R.isInt ((b k).coeff i) = true)
     (cbar : ZMod R.p) (hcbar : cbar ≠ 0)
     (hred : ∀ k : Fin C.n,
       resPoly R (b k) = if (k : ℕ) = 0 then Polynomial.C cbar * (X - Polynomial.C (R.res xA)) ^ (N * d) else 0) :

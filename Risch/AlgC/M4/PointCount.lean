@@ -22,7 +22,7 @@ theorem kappa_finite :
     letI := Ideal.Quotient.field v.asIdeal
     Module.Finite K (OC C ⧸ v.asIdeal) := by
   have := v.isMaximal
-  letI := Ideal.Quotient.field v.asIdeal
+  let := Ideal.Quotient.field v.asIdeal
   have : Algebra.FiniteType K (OC C) := Algebra.FiniteType.trans (S := K[X]) inferInstance inferInstance
   have : Algebra.FiniteType K (OC C ⧸ v.asIdeal) :=
     Algebra.FiniteType.trans (S := OC C) inferInstance inferInstance
@@ -32,7 +32,7 @@ theorem kappa_finite :
 theorem natDegree_charpolyAt (c : OC C) :
     (charpolyAt C v c).natDegree = Module.finrank K (OC C ⧸ v.asIdeal) := by
   have := v.isMaximal
-  letI := Ideal.Quotient.field v.asIdeal
+  let := Ideal.Quotient.field v.asIdeal
   have := kappa_finite C v
   set cb := Ideal.Quotient.mk v.asIdeal c
   have hint : IsIntegral K cb := IsIntegral.of_finite K cb
@@ -73,6 +73,7 @@ theorem hom_psiD_eq {T : Type} [CommRing T] (g : OC C →+* T) (P : K[X][X]) :
       rw [← Polynomial.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
     · simp only [RingHom.coe_comp, Function.comp_apply, coe_eval₂RingHom, eval₂_X]; rfl
 
+omit [DecidableEq K] [CharZero K] [Fact (Irreducible C.toPolyK)] in
 theorem evalAt_bivOfVec (ξ η : ℂ_[p]) (b : Fin C.n → K[X]) :
     evalAt ((bivOfVec b).map (mapRingHom (embC σ))) ξ η = Risch.G5.K.evKσ (embC σ) b ξ η := by
   rw [evalAt_map_eq, bivOfVec, eval₂_finsetSum, Risch.G5.K.evKσ]
@@ -170,9 +171,9 @@ theorem ncard_overPlC :
     {q : ℂ_[p] × ℂ_[p] | OverPlC σ C v q.1 q.2}.ncard = Module.finrank K (OC C ⧸ v.asIdeal) ∧
       {q : ℂ_[p] × ℂ_[p] | OverPlC σ C v q.1 q.2}.Finite := by
   have := v.isMaximal
-  letI := Ideal.Quotient.field v.asIdeal
+  let := Ideal.Quotient.field v.asIdeal
   have := kappa_finite C v
-  letI : Algebra K ℂ_[p] := (embC σ).toAlgebra
+  let : Algebra K ℂ_[p] := (embC σ).toAlgebra
   set φ : ((OC C ⧸ v.asIdeal) →ₐ[K] ℂ_[p]) → ℂ_[p] × ℂ_[p] := fun h =>
     (h (Ideal.Quotient.mk v.asIdeal (xOC C)), h (Ideal.Quotient.mk v.asIdeal (yOC C)))
   have hK : ∀ (h : (OC C ⧸ v.asIdeal) →ₐ[K] ℂ_[p]) (c : K),
@@ -180,7 +181,7 @@ theorem ncard_overPlC :
     fun h c => h.commutes c
   have hinj : Function.Injective φ := fun h h' e => by
     have := hom_eq_of_pt C σ v hsm h h' (hK h) (hK h') (congrArg Prod.fst e) (congrArg Prod.snd e)
-    exact AlgHom.coe_ringHom_injective this
+    exact AlgHom.toRingHom_injective this
   have hrange : Set.range φ = {q : ℂ_[p] × ℂ_[p] | OverPlC σ C v q.1 q.2} := by
     ext ⟨ξ, η⟩
     constructor

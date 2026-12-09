@@ -27,7 +27,7 @@ theorem trace_euler (hlen : C.low.length = C.n) (hn : 1 ≤ C.n) (Z : FF C) (β 
         (algebraMap K[X] (RatFunc K) (β ⟨C.n - 1, by omega⟩)) * yF C ^ (C.n - 1)) / FyF C =
         algebraMap (RatFunc K) (FF C) (r * algebraMap K[X] (RatFunc K) (β ⟨C.n - 1, by omega⟩)) *
           (yF C ^ (C.n - 1) / FyF C) by rw [map_mul]; ring]
-    rw [← Algebra.smul_def, LinearMap.map_smul, lemma3_main C hlen _ (by omega), if_pos rfl, smul_eq_mul,
+    rw [← Algebra.smul_def, LinearMap.map_smul, lemma3_main C hlen _ (by omega), ite_eq_left rfl, smul_eq_mul,
       mul_one]
   · intro m _ hm
     have hm' : (m : ℕ) ≠ C.n - 1 := fun h => hm (Fin.ext h)
@@ -48,6 +48,7 @@ theorem vInf_le_of_inRK (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separabl
   rw [WithZero.exp_le_exp, Nat.cast_le]
   exact Finset.sup_le fun k hk => hm k (Finset.mem_filter.1 hk).2
 
+omit [DecidableEq K] [CharZero K] in
 theorem xF_eq : xF C = algebraMap K[X] (FF C) X := by
   rw [xF, IsScalarTower.algebraMap_apply K[X] (RatFunc K) (FF C), RatFunc.algebraMap_X]
 
@@ -119,7 +120,7 @@ theorem beta_deg (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
         psi_val_inf C hC hsq xA vA E hEaff d N a ha w]
     have htN : vInf C w (t ^ (N * d)) ≤ WithZero.exp ((N * d : ℕ) : ℤ) := by
       rw [map_pow]
-      calc vInf C w t ^ (N * d) ≤ WithZero.exp ((1 : ℕ) : ℤ) ^ (N * d) := pow_le_pow_left₀ zero_le' ht _
+      calc vInf C w t ^ (N * d) ≤ WithZero.exp ((1 : ℕ) : ℤ) ^ (N * d) := pow_le_pow_left₀ zero_le ht _
         _ = _ := by rw [← WithZero.exp_nsmul]; congr 1; simp
     have hdiff : vInf C w (t ^ (N * d) * (algebraMap K (FF C) c₀ * a) * algebraMap K (FF C) cK⁻¹ -
         t ^ (N * d)) ≤ WithZero.exp ((N * d : ℕ) : ℤ) :=

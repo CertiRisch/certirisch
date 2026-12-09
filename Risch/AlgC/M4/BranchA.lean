@@ -66,7 +66,7 @@ theorem branchA_spec (C : Curve K) (xA yA : K) (hA : evalAt C.toPoly xA yA = 0)
   classical
   have h := exists_branchA C.toPoly xA yA hA hfy
   unfold branchA
-  rw [dif_pos h]
+  rw [dite_eq_left h]
   exact h.choose_spec
 
 /-- **`branchA`'s uniqueness.** -/

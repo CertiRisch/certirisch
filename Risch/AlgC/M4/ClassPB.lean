@@ -266,7 +266,7 @@ theorem shape_iff (C : Curve) (hv : C.low.length = C.n) :
     by_cases h0 : CPolynomial.toPoly (lget C.low i) = 0
     · rw [h0, natDegree_zero]; omega
     · have := h i (CPolynomial.toPoly (lget C.low i)).natDegree (by
-        rw [Risch.GC.K.coeff_toPoly_curve C hv, if_neg (by omega)]
+        rw [Risch.GC.K.coeff_toPoly_curve C hv, ite_eq_right (by omega)]
         exact mt leadingCoeff_eq_zero.1 h0)
       omega
 

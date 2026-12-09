@@ -62,7 +62,7 @@ theorem map_evalSerL (φ : L →+* L') (a : L[X][X]) (Xs Ys : PowerSeries L) :
     (Polynomial.mapRingHom (Polynomial.mapRingHom φ))) a
   congr 1
   refine Polynomial.ringHom_ext' (Polynomial.ringHom_ext' ?_ ?_) ?_ <;>
-    first | (ext; simp [evalHomL]) | simp [evalHomL]
+    (ext; simp [evalHomL])
 
 theorem map_inv_of_cc (φ : L →+* L') (f : PowerSeries L) (hf : PowerSeries.constantCoeff f ≠ 0) :
     PowerSeries.map φ f⁻¹ = (PowerSeries.map φ f)⁻¹ := by
@@ -92,7 +92,7 @@ theorem int_derivative (σ : K →+* ℚ_[p]) (a : K[X][X]) (ha : ∀ i j, ‖σ
   intro i j
   rw [coeff_derivative, show ((i : K[X]) + 1) = Polynomial.C ((i : K) + 1) by simp, coeff_mul_C]
   simp only [map_mul, map_add, map_natCast, map_one, norm_mul]
-  refine mul_le_one₀ (ha _ _) (norm_nonneg _) ?_
+  refine (mul_le_mul_of_nonneg_right (ha _ _) (norm_nonneg _)).trans ((one_mul _).le.trans ?_)
   exact_mod_cast IsUltrametricDist.norm_natCast_le_one ℚ_[p] (i + 1)
 
 theorem int_monomial (σ : K →+* ℚ_[p]) (i j : ℕ) :

@@ -105,7 +105,7 @@ theorem toPolyY_fyList (C : Curve) (hv : C.low.length = C.n) :
   simp only [lget, List.getD_eq_getElem?_getD, List.getElem?_map]
   by_cases h : m < C.n
   · rw [List.getElem?_range h]
-    simp [CPolynomial.toPoly_mul, Risch.NumField.toPoly_pC, lget, List.getD_eq_getElem?_getD]
+    simp [CPolynomial.toPoly_mul, Risch.NumField.toPoly_pC]
     ring
   · rw [List.getElem?_eq_none (by simp; omega), List.getElem?_eq_none (by simp [fList]; omega)]
     simp [CPolynomial.toPoly_zero]

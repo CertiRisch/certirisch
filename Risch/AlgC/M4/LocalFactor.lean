@@ -65,7 +65,7 @@ theorem subst_X_pow_injective (e : ℕ) (he : e ≠ 0) :
   intro f g h
   ext n
   have := congrArg (PowerSeries.coeff (e * n)) h
-  simp only [subst_X_pow_coeff e he, dvd_mul_right, if_true, Nat.mul_div_cancel_left n (Nat.pos_of_ne_zero he)]
+  simp only [subst_X_pow_coeff e he, dvd_mul_right, ite_true, Nat.mul_div_cancel_left n (Nat.pos_of_ne_zero he)]
     at this
   exact this
 
@@ -81,7 +81,7 @@ theorem order_subst_X_pow (e : ℕ) (he : e ≠ 0) (f : PS) :
   rw [PowerSeries.order_eq_nat]
   have hn0' := PowerSeries.order_eq_nat.1 hn0.symm
   refine ⟨?_, fun i hi => ?_⟩
-  · rw [subst_X_pow_coeff e he, if_pos (dvd_mul_right _ _), Nat.mul_div_cancel_left n0 (Nat.pos_of_ne_zero he)]
+  · rw [subst_X_pow_coeff e he, ite_eq_left (dvd_mul_right _ _), Nat.mul_div_cancel_left n0 (Nat.pos_of_ne_zero he)]
     exact hn0'.1
   · rw [subst_X_pow_coeff e he]
     split_ifs with hd
@@ -197,7 +197,7 @@ theorem local_mult_le (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (x₁ η : �
     intro hτz
     have hX1 : PowerSeries.coeff 1 Xs = 0 := by
       have : Xs = PowerSeries.C x₁ := by rw [hXs, hτz, add_zero]
-      rw [this]; simp [PowerSeries.coeff_C]
+      rw [this]; simp
     have hY1 : PowerSeries.coeff 1 Ys ≠ 0 := hvel.resolve_left (fun h' => h' hX1)
     have hYne : Ys - PowerSeries.C η ≠ 0 := fun h' => hY1 (by
       have := congrArg (PowerSeries.coeff 1) h'; simpa [PowerSeries.coeff_C] using this)
@@ -212,7 +212,7 @@ theorem local_mult_le (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (x₁ η : �
     have hFy : evalPt (derivative F) x₁ η ≠ 0 := (hF x₁ η h0).resolve_left (fun h' => h' hFx)
     have hr : r ≤ 1 := by
       by_contra hr
-      push_neg at hr
+      push Not at hr
       have := ((Polynomial.one_lt_rootMultiplicity_iff_isRoot hfne).1 hr).2
       apply hFy
       rw [evalPt_eq_fib, fib, derivative_map] at *
@@ -295,7 +295,7 @@ theorem subst_injective_of (Z : PS) (z : ℂ_[p]) (hz : PowerSeries.constantCoef
   have hW0 : PowerSeries.constantCoeff (Z - PowerSeries.C z) = 0 := by
     rw [map_sub, hz, PowerSeries.constantCoeff_C, sub_self]
   have hW1 : IsUnit (PowerSeries.coeff 1 (Z - PowerSeries.C z)) := by
-    rw [isUnit_iff_ne_zero, map_sub, PowerSeries.coeff_C, if_neg one_ne_zero, sub_zero]; exact hZ1
+    rw [isUnit_iff_ne_zero, map_sub, PowerSeries.coeff_C, ite_eq_right one_ne_zero, sub_zero]; exact hZ1
   have hν := PowerSeries.subst_substInvOfIsUnit_left _ hW0 hW1
   have hWs := PowerSeries.HasSubst.of_constantCoeff_zero' hW0
   have hsa := PowerSeries.HasSubst.of_constantCoeff_zero' ha
@@ -337,7 +337,7 @@ theorem exists_branch (x₁ η : ℂ_[p]) (Xs Ys : PS) (hX : PowerSeries.constan
     · exact h0
   obtain ⟨lam, hlam, hl0, hl1⟩ := exists_lambda τ e hepos he.symm
   have hu : IsUnit (PowerSeries.coeff 1 lam) := isUnit_iff_ne_zero.2 hl1
-  haveI : NeZero (e : ℂ_[p]) := ⟨by exact_mod_cast hepos.ne'⟩
+  have : NeZero (e : ℂ_[p]) := ⟨by exact_mod_cast hepos.ne'⟩
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot ℂ_[p] e
   refine ⟨⟨e, hepos, he.symm, lam.substInvOfIsUnit hu, PowerSeries.constantCoeff_substInvOfIsUnit lam hu, ?_, ?_,
     ζ, hζ⟩⟩
@@ -360,7 +360,7 @@ theorem psi_injective (e : ℕ) (he : e ≠ 0) : Function.Injective (psi e he (p
 
 theorem constantCoeff_psi (e : ℕ) (he : e ≠ 0) (f : PS) :
     PowerSeries.constantCoeff (psi e he f) = PowerSeries.constantCoeff f := by
-  rw [psi_apply, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, subst_X_pow_coeff e he, if_pos (dvd_zero e),
+  rw [psi_apply, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, subst_X_pow_coeff e he, ite_eq_left (dvd_zero e),
     Nat.zero_div, PowerSeries.coeff_zero_eq_constantCoeff_apply]
 
 theorem descend_zero (e : ℕ) : descend e (0 : PS) = 0 := by ext n; simp [descend]
@@ -372,7 +372,7 @@ variable {x₁ η : ℂ_[p]} {Xs Ys : PowerSeries ℂ_[p]} (B : Branch x₁ η X
 /-- `Q(s, y) = Π_{k < e} (y − y_k(s))`. -/
 noncomputable def Q : PS[X] := ∏ k ∈ Finset.range B.e, (X - C (B.y k))
 
-theorem Q_monic : B.Q.Monic := monic_prod_of_monic _ _ fun k _ => monic_X_sub_C _
+theorem Q_monic : B.Q.Monic := monic_prod_of_monic _ _ fun _ _ => monic_X_sub_C _
 
 theorem Q_natDegree : B.Q.natDegree = B.e := by
   rw [Q, natDegree_prod_of_monic _ _ fun k _ => monic_X_sub_C _]

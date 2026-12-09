@@ -94,6 +94,7 @@ theorem toZMod_toZp (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+
   exact PadicInt.ext (toZp_coe _ hc)
 
 omit [Fact (Irreducible C.toPolyK)] in
+omit [DecidableEq K] [CharZero K] in
 /-- The coefficients of `Ψ̄` are the reductions `resPoly R (b k)`. -/
 theorem coeff_redB_bivOfVec (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p])
     (hR : R.Realizes σ) (b : Fin C.n → K[X]) (hb : ∀ k j, ‖σ ((b k).coeff j)‖ ≤ 1) (k : ℕ) (hk : k < C.n) :
@@ -103,14 +104,15 @@ theorem coeff_redB_bivOfVec (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ 
     have : (⟨σ 0, by simp⟩ : ℤ_[R.p]) = 0 := Subtype.ext (by simp)
     rw [this]; exact map_zero _
   ext j
-  rw [coeff_map, coe_mapRingHom, coeff_map, coeff_bivσ, coeff_bivOfVec, dif_pos hk, coeff_resPoly R hres0,
+  rw [coeff_map, coe_mapRingHom, coeff_map, coeff_bivσ, coeff_bivOfVec, dite_eq_left hk, coeff_resPoly R hres0,
     toZMod_toZp R σ hR _ (hb _ j)]
 
 omit [Fact (Irreducible C.toPolyK)] in
+omit [DecidableEq K] [CharZero K] in
 theorem coeff_redB_bivOfVec_ge {p : ℕ} [Fact p.Prime] (σ : K →+* ℚ_[p]) (b : Fin C.n → K[X]) (k : ℕ)
     (hk : C.n ≤ k) : (redB (bivσ σ (bivOfVec b))).coeff k = 0 := by
   ext j
-  rw [coeff_map, coe_mapRingHom, coeff_map, coeff_bivσ, coeff_bivOfVec, dif_neg (by omega)]
+  rw [coeff_map, coe_mapRingHom, coeff_map, coeff_bivσ, coeff_bivOfVec, dite_eq_right (by omega)]
   have : toZp (0 : ℚ_[p]) = (0 : ℤ_[p]) := PadicInt.ext (by rw [toZp_coe _ (by simp)]; simp)
   simp only [Polynomial.coeff_zero, map_zero, this]
 
@@ -150,12 +152,14 @@ theorem X_pow_dvd_coe {k : Type*} [Field k] (q : k[X]) (M : ℕ) :
   rw [PowerSeries.X_pow_dvd_iff, Polynomial.X_pow_dvd_iff]
   simp only [Polynomial.coeff_coe]
 
+omit [DecidableEq K] [CharZero K] in
 theorem natDegree_resPoly_le (R : Risch.GC.K.DegOnePrime K) (hres0 : R.res 0 = 0) (u : K[X]) :
     (resPoly R u).natDegree ≤ u.natDegree := by
   rw [natDegree_le_iff_coeff_eq_zero]
   intro i hi
   rw [coeff_resPoly R hres0, coeff_eq_zero_of_natDegree_lt (by exact_mod_cast hi), hres0]
 
+omit [DecidableEq K] [CharZero K] in
 theorem resPoly_zero (R : Risch.GC.K.DegOnePrime K) : resPoly R 0 = 0 := by simp [resPoly]
 
 /-- **Steps 2–4.** -/
@@ -163,9 +167,9 @@ theorem step234_main (hC : ClassPShape C) (R : Risch.GC.K.DegOnePrime K) [Fact R
     (hR : R.Realizes σ) (hint : BivIntK R C.toPoly) (hgood : SmoothProjP C.n (redBivσ σ C.toPoly))
     (xA yA : K) (hA : evalAt C.toPoly xA yA = 0) (hxA : Risch.GC.K.pIntK R xA = true)
     (hyA : Risch.GC.K.pIntK R yA = true) (vA : HeightOneSpectrum (OC C)) (hvA : IsPlaceAt C vA xA yA)
-    (E : Divisor C) (hE0 : 0 ≤ E) (d : ℕ) (hd : 1 ≤ d)
+    (E : Divisor C) (hE0 : 0 ≤ E) (d : ℕ) (_hd : 1 ≤ d)
     (hix : CheckI R (normCoord C E (xOC C)) xA d) (hiy : CheckI R (normCoord C E (yOC C)) yA d)
-    (N : ℕ) (hN : 1 ≤ N) (a : FF C) (ha : PrincipalRel C (N • (E - d • Finsupp.single (.inl vA) 1)) 0 a)
+    (N : ℕ) (_hN : 1 ≤ N) (a : FF C) (ha : PrincipalRel C (N • (E - d • Finsupp.single (.inl vA) 1)) 0 a)
     (c₀ : K) (b : Fin C.n → K[X]) (hc₀ : c₀ ≠ 0)
     (hb : Risch.G5.K.InRK C ((xF C - algebraMap K (FF C) xA) ^ (N * d) * (algebraMap K (FF C) c₀ * a)) b)
     (hdeg : ∀ k : Fin C.n, b k ≠ 0 → (b k).natDegree + k ≤ N * d) (hbint : ∀ k i, R.isInt ((b k).coeff i) = true)

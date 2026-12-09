@@ -28,10 +28,12 @@ section Main
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
 
+omit [DecidableEq K] [CharZero K] in
 theorem polyσ_map_jz (σ : K →+* ℚ_[p]) (u : K[X]) (hu : ∀ j, ‖σ (u.coeff j)‖ ≤ 1) :
     (polyσ σ u).map jz = u.map (embC σ) := by
   ext j; rw [coeff_map, coeff_polyσ, jz_toZp σ _ (hu j), coeff_map]
 
+omit [DecidableEq K] [CharZero K] in
 theorem polyσ_map_toZMod (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ)
     (u : K[X]) (hu : ∀ j, ‖σ (u.coeff j)‖ ≤ 1) : (polyσ σ u).map PadicInt.toZMod = resPoly R u := by
   have hres0 : R.res 0 = 0 := by
@@ -40,6 +42,7 @@ theorem polyσ_map_toZMod (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : 
     rw [this]; exact map_zero _
   ext j; rw [coeff_map, coeff_polyσ, coeff_resPoly R hres0, toZMod_toZp R σ hR _ (hu j)]
 
+omit [DecidableEq K] [CharZero K] in
 theorem polyσ_monic (σ : K →+* ℚ_[p]) (u : K[X]) (hu : ∀ j, ‖σ (u.coeff j)‖ ≤ 1) (hm : u.Monic) :
     (polyσ σ u).Monic := by
   have hinj : Function.Injective (jz (p := p)) := jz_injective'
@@ -72,6 +75,8 @@ theorem W_dist (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ
   rw [this]
   simp only [show n ≠ d by omega, ↓reduceIte]
 
+omit [Fact (Irreducible C.toPolyK)] in
+omit [DecidableEq K] [CharZero K] in
 /-- `Ψ̄ = c̄·(x − x̄_A)^{Nd}` (step 4). -/
 theorem redB_Psi (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ)
     (xA : K) (b : Fin C.n → K[X]) (hbσ : ∀ k j, ‖σ ((b k).coeff j)‖ ≤ 1) (M : ℕ) (cbar : ZMod R.p)
@@ -86,6 +91,8 @@ theorem redB_Psi (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* �
   · rw [coeff_redB_bivOfVec_ge C σ b k (by omega)]
     simp only [show k ≠ 0 by omega, ↓reduceIte]
 
+omit [Fact (Irreducible C.toPolyK)] in
+omit [DecidableEq K] [CharZero K] in
 /-- `ψ̄ = c̄·t^{Nd}` along any branch. -/
 theorem sheet_red (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ)
     (xA : K) (hxA : ‖σ xA‖ ≤ 1) (b : Fin C.n → K[X]) (hbσ : ∀ k j, ‖σ ((b k).coeff j)‖ ≤ 1) (M : ℕ)
@@ -216,7 +223,7 @@ theorem step5_main (hC : ClassPShape C) (R : Risch.GC.K.DegOnePrime K) [Fact R.p
   have hdsum := d_eq C R σ hR E xA d hix
   set Sp := E.support.preimage Sum.inl Sum.inl_injective.injOn
   have hpos : ∀ v : HeightOneSpectrum (OC C), 0 < Module.finrank K (OC C ⧸ v.asIdeal) := fun v =>
-    finrank_pos_kappa C hsm v
+    finrank_pos_kappa C v
   have hEnn : ∀ P, (0 : ℤ) ≤ E P := fun P => hE0 P
   by_cases hd0 : d = 0
   · -- `d = 0`: `E = 0`

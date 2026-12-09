@@ -22,6 +22,7 @@ noncomputable def eqvB : AdjoinRoot C.toPoly ≃+* OC C :=
   RingEquiv.ofBijective (psiD C) ⟨psiD_injective C, psiD_surjective C hsm⟩
 
 include h0 in
+omit [DecidableEq K] [CharZero K] [Fact (Irreducible C.toPolyK)] in
 theorem evB_eq_evK (b : Fin C.n → K[X]) :
     evB σ C ξ η h0 (AdjoinRoot.mk C.toPoly (bivOfVec b)) = Risch.G5.K.evKσ (embC σ) b ξ η := by
   rw [evB_mk, ← evalAt_map_eq, evalAt_bivOfVec]

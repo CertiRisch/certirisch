@@ -48,7 +48,7 @@ theorem lemma6'_local (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (xA : ℤ_[p
       S η = (Classical.choice (hB η h)).S ∧ (Classical.choice (hB η h)).S ∣ recentreP t₀ (R j) ∧
       (evalP t₀ (R j)).rootMultiplicity η = (Classical.choice (hB η h)).e ∧
       (resultant (Classical.choice (hB η h)).S (shiftC (jz xA + t₀) a)).order = (evalSer a (Xs η) (Ys η)).order :=
-    fun η h => ⟨dif_pos h, tube_local F hFm hF xA R hmon hprod hcop t₀ ht j η (Multiset.mem_toFinset.1 h)
+    fun η h => ⟨dite_eq_left h, tube_local F hFm hF xA R hmon hprod hcop t₀ ht j η (Multiset.mem_toFinset.1 h)
       (Xs η) (Ys η) (hpar η (Multiset.mem_toFinset.1 h)) _ a⟩
   have hfacts : ∀ η ∈ (evalP t₀ (R j)).roots.toFinset,
       (S η).Monic ∧ (S η).natDegree = (evalP t₀ (R j)).rootMultiplicity η ∧
@@ -120,7 +120,7 @@ theorem lemma6' (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (xA : ℤ_[p])
 /-- **M4-L6′-S6 (Extension to `K`).** If `F` is irreducible over `ℂ_p` and does not divide `a`, then `N_j(a) ≠ 0`. -/
 theorem tubeNorm_ne_zero (F : Biv p) (hFm : F.Monic) (xA : ℤ_[p])
     (hirr : Irreducible (F.map (mapRingHom jz)))
-    {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X]) (hmon : ∀ i, (R i).Monic)
+    {ι : Type} [Fintype ι] (R : ι → (PowerSeries ℤ_[p])[X]) (_hmon : ∀ i, (R i).Monic)
     (hprod : shiftT xA F = ∏ i, R i) (j : ι) (a : Biv p)
     (ha : ¬ F.map (mapRingHom jz) ∣ a.map (mapRingHom jz)) :
     tubeNorm (R j) xA a ≠ 0 := by

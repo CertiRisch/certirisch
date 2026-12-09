@@ -46,6 +46,7 @@ theorem exists_val_eq (v : HeightOneSpectrum (OC C)) (z : OC C) (hz : z ≠ 0) :
 /-- `x − x_A` as a coordinate vector. -/
 noncomputable def bXA (xA : K) : Fin C.n → K[X] := fun k => if (k : ℕ) = 0 then X - Polynomial.C xA else 0
 
+omit [DecidableEq K] [CharZero K] in
 theorem inRK_bXA (hn : 1 ≤ C.n) (xA : K) :
     Risch.G5.K.InRK C (xF C - algebraMap K (FF C) xA) (bXA C xA) := by
   rw [Risch.G5.K.InRK, Finset.sum_eq_single ⟨0, by omega⟩]
@@ -63,6 +64,7 @@ open Classical
 
 variable {p : ℕ} [Fact p.Prime] (σ : K →+* ℚ_[p])
 
+omit [DecidableEq K] [Fact (Irreducible C.toPolyK)] in
 theorem int_bXA (xA : K) (hxA : ‖σ xA‖ ≤ 1) : ∀ k j, ‖σ ((bXA C xA k).coeff j)‖ ≤ 1 := by
   intro k j
   simp only [bXA]
@@ -147,7 +149,7 @@ theorem point_identity (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ �
       have : mΨ + N * d = N * d * kX + N * (E (Sum.inl v)).toNat := by exact_mod_cast this
       exact_mod_cast this
     · rw [divisor_apply_ne _ _ _ _ _ _ (fun h => hvA' (Sum.inl_injective h))] at hψval
-      simp only [show ¬ (vA = v) from fun h => hvA' h.symm, ↓reduceIte, mul_zero, add_zero]
+      simp only [show ¬ (vA = v) from fun h => hvA' h.symm, ↓reduceIte, add_zero]
       have : ((mΨ : ℕ) : ℤ) = (N * d : ℕ) * kX + N * (E (Sum.inl v)).toNat := by
         rw [Int.toNat_of_nonneg hEv]; push_cast at hψval ⊢; linarith
       have : mΨ = N * d * kX + N * (E (Sum.inl v)).toNat := by exact_mod_cast this

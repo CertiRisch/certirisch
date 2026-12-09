@@ -21,7 +21,7 @@ theorem lemma3_main (C : Curve K) [Fact (Irreducible C.toPolyK)] (hlen : C.low.l
   set L₀ := RatFunc K
   set Ω := AlgebraicClosure L₀
   set f := C.toPolyK
-  haveI : Algebra.IsSeparable L₀ (FF C) := Algebra.IsSeparable.of_integral _ _
+  have : Algebra.IsSeparable L₀ (FF C) := Algebra.IsSeparable.of_integral _ _
   have hf0 : f ≠ 0 := Risch.GC.K.toPolyK_ne_zero C
   have hfdeg : f.natDegree = C.n := Risch.GC.K.natDegree_toPolyK C hlen
   have hfm : f.Monic := (Risch.GC.K.toPoly_monic C).map _
@@ -57,8 +57,8 @@ theorem lemma3_main (C : Curve K) [Fact (Irreducible C.toPolyK)] (hlen : C.low.l
   simp only [eval_X, eval_pow] at this
   rw [← this, Finset.card_univ, hcard, coeff_X_pow]
   by_cases h : i = C.n - 1
-  · rw [if_pos h, if_pos h.symm, map_one]
-  · rw [if_neg h, if_neg (Ne.symm h), map_zero]
+  · rw [ite_eq_left h, ite_eq_left h.symm, map_one]
+  · rw [ite_eq_right h, ite_eq_right (Ne.symm h), map_zero]
 
 /-- **M4-I4 (Lemma 4, the trace over an unramified fibre).** If `ι_1, …, ι_n` are ring homomorphisms `FF C → Ω` that
 agree with `ι₀` on `k(x)` and send `y` to the `n` distinct roots of `F` over `ι₀(k(x))`, then
@@ -71,8 +71,8 @@ theorem lemma4_main (C : Curve K) [Fact (Irreducible C.toPolyK)] (hlen : C.low.l
   classical
   set L₀ := RatFunc K
   set Ω' := AlgebraicClosure Ω
-  letI : Algebra L₀ Ω' := ((algebraMap Ω Ω').comp ι₀).toAlgebra
-  haveI : Algebra.IsSeparable L₀ (FF C) := Algebra.IsSeparable.of_integral _ _
+  let : Algebra L₀ Ω' := ((algebraMap Ω Ω').comp ι₀).toAlgebra
+  have : Algebra.IsSeparable L₀ (FF C) := Algebra.IsSeparable.of_integral _ _
   -- the given embeddings, as `L₀`-algebra maps into `Ω̄`
   let φ : Fin C.n → (FF C →ₐ[L₀] Ω') := fun i =>
     { toRingHom := (algebraMap Ω Ω').comp (ι i)

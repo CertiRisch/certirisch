@@ -29,6 +29,7 @@ theorem parXY_spec (F : Biv p) (hF : SmoothCp F) (x₀ η : ℂ_[p]) (h : evalPt
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
   (σ : K →+* ℚ_[p])
 
+omit [DecidableEq K] [CharZero K] [Fact (Irreducible C.toPolyK)] in
 theorem bivOfVec_bXA (hn : 1 ≤ C.n) (xA : K) : bivOfVec (bXA C xA) = Polynomial.C (X - Polynomial.C xA) := by
   rw [bivOfVec, Finset.sum_eq_single (⟨0, by omega⟩ : Fin C.n)]
   · simp [bXA]
@@ -37,6 +38,7 @@ theorem bivOfVec_bXA (hn : 1 ≤ C.n) (xA : K) : bivOfVec (bXA C xA) = Polynomia
     simp [bXA, this]
   · simp
 
+omit [DecidableEq K] [Fact (Irreducible C.toPolyK)] in
 /-- `x − x_A` through `σ` is `C(X − x_A)`. -/
 theorem bivσ_bXA (hn : 1 ≤ C.n) (xA : K) (hxA : ‖σ xA‖ ≤ 1) :
     bivσ σ (bivOfVec (bXA C xA)) = Polynomial.C (X - Polynomial.C (toZp (σ xA))) := by
@@ -44,6 +46,7 @@ theorem bivσ_bXA (hn : 1 ≤ C.n) (xA : K) (hxA : ‖σ xA‖ ≤ 1) :
   rw [bivσ_map σ _ (int_bivOfVec σ _ (int_bXA C σ xA hxA)), bivOfVec_bXA C hn]
   simp [jz_toZp σ xA hxA]
 
+omit [DecidableEq K] [Fact (Irreducible C.toPolyK)] in
 /-- The tube norm of `x − x_A` is `t^{deg R}`. -/
 theorem tubeNorm_bXA (hn : 1 ≤ C.n) (xA : K) (hxA : ‖σ xA‖ ≤ 1) (R : (PowerSeries ℤ_[p])[X]) :
     tubeNorm R (toZp (σ xA)) (bivσ σ (bivOfVec (bXA C xA))) = PowerSeries.X ^ R.natDegree := by
@@ -55,6 +58,7 @@ theorem tubeNorm_bXA (hn : 1 ≤ C.n) (xA : K) (hxA : ‖σ xA‖ ≤ 1) (R : (P
   rw [this, show resultant R (Polynomial.C PowerSeries.X) = resultant R (Polynomial.C PowerSeries.X) R.natDegree 0
     by rw [natDegree_C], resultant_C_zero_right]
 
+omit [DecidableEq K] [Fact (Irreducible C.toPolyK)] in
 theorem order_tubeNorm_bXA (hn : 1 ≤ C.n) (xA : K) (hxA : ‖σ xA‖ ≤ 1) (R : (PowerSeries ℤ_[p])[X]) :
     (PowerSeries.map PadicInt.toZMod (tubeNorm R (toZp (σ xA)) (bivσ σ (bivOfVec (bXA C xA))))).order =
       R.natDegree ∧
@@ -62,6 +66,7 @@ theorem order_tubeNorm_bXA (hn : 1 ≤ C.n) (xA : K) (hxA : ‖σ xA‖ ≤ 1) (
   rw [tubeNorm_bXA C σ hn xA hxA, map_pow, PowerSeries.map_X]
   exact ⟨by rw [PowerSeries.order_X_pow], pow_ne_zero _ PowerSeries.X_ne_zero⟩
 
+omit [DecidableEq K] [CharZero K] in
 theorem bivσ_monic (F : K[X][X]) (hF : F.Monic) (hint : ∀ i j, ‖σ ((F.coeff i).coeff j)‖ ≤ 1) :
     (bivσ σ F).Monic := by
   have hinj : Function.Injective (mapRingHom (jz (p := p))) := Polynomial.map_injective _ jz_injective'
@@ -152,17 +157,17 @@ theorem tube_count (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+*
   have hfA : ∀ P, P ∉ SA → fA P = 0 := by
     intro P hP
     simp only [fA]
-    rw [if_neg]
+    rw [ite_eq_right]
     intro hov
     obtain ⟨h1, h2⟩ := pt_of_overA C σ hn xA yA vA hvA P.1 P.2 hov
     exact hP (by simp [SA, Prod.ext_iff, h1, h2])
   have hfE : ∀ P, P ∉ ptsE C σ hsm E → fE P = 0 := by
     intro P hP
     refine Finset.sum_eq_zero fun v hv => ?_
-    rw [if_neg, mul_zero]
+    rw [ite_eq_right, mul_zero]
     intro hov
     apply hP
-    simp only [ptsE, Finset.mem_biUnion, Set.Finite.mem_toFinset, Set.mem_setOf_eq]
+    simp only [ptsE, Finset.mem_biUnion, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
     exact ⟨v, hv, hov⟩
   have hfinA := tube_support_finite x₀ Rts fA SA hfA
   have hfinE := tube_support_finite x₀ Rts fE (ptsE C σ hsm E) hfE
@@ -212,7 +217,7 @@ theorem tube_count (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+*
     ← weierstrass_count' _ hred, ← weierstrass_count' _ hX.2, hX.1] at htot
   -- cancel
   obtain ⟨w, hw⟩ : ∃ w : ℕ, (PowerSeries.map PadicInt.toZMod (tubeNorm (Rf q) xAp Ψ)).order = w :=
-    ⟨_, (ENat.coe_toNat (PowerSeries.order_eq_top.not.2 hred)).symm⟩
+    ⟨_, (ENat.natCast_toNat (PowerSeries.order_eq_top.not.2 hred)).symm⟩
   rw [hw] at htot ⊢
   split_ifs at htot with hq
   · have : w + N * d * 1 = N * d * (Rf q).natDegree + N * d := by exact_mod_cast htot

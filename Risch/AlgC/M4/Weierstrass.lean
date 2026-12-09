@@ -49,7 +49,7 @@ theorem orderAt_unit (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (u : PowerSeries ℤ
 theorem norm_lt_one_of_root (D : ℤ_[p][X]) (hD : D.IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p]))
     (r : ℂ_[p]) (hr : (D.map jz).IsRoot r) : ‖r‖ < 1 := by
   by_contra h1
-  push_neg at h1
+  push Not at h1
   set m := D.natDegree
   have hm : (D.map jz).natDegree = m := natDegree_map_eq_of_injective jz_injective' D
   have hsplit : (D.map jz).eval r = r ^ m + ∑ i ∈ Finset.range m, jz (D.coeff i) * r ^ i := by
@@ -132,7 +132,7 @@ theorem weierstrass_count' (f : PowerSeries ℤ_[p]) (hf : PowerSeries.map Padic
   rw [Finset.sum_congr rfl fun t ht => (by simpa using hterm ⟨t, hins t ht⟩ :
     orderAt t f = ((D.map jz).rootMultiplicity t : ℕ∞))]
   rw [← Nat.cast_sum, sum_rootMultiplicity, natDegree_map_eq_of_injective jz_injective',
-    H.natDegree_eq_toNat_order_map, order_map_eq, ENat.coe_toNat (PowerSeries.order_eq_top.not.2 hf')]
+    H.natDegree_eq_toNat_order_map, order_map_eq, ENat.natCast_toNat (PowerSeries.order_eq_top.not.2 hf')]
 
 /-- The zeros of `f` (nonzero mod `p`) in the open unit disc are finitely many. -/
 theorem orderAt_support_finite (f : PowerSeries ℤ_[p]) (hf : PowerSeries.map PadicInt.toZMod f ≠ 0) :

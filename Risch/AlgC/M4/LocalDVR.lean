@@ -60,7 +60,7 @@ theorem isDomain_of_maximalIdeal_eq_span (π : R) (hπ : maximalIdeal R = Ideal.
 /-- **…and a discrete valuation ring.** -/
 theorem isDVR_of_maximalIdeal_eq_span (π : R) (hπ : maximalIdeal R = Ideal.span {π}) (hnil : ¬ IsNilpotent π) :
     @IsDiscreteValuationRing R _ (isDomain_of_maximalIdeal_eq_span π hπ hnil) := by
-  haveI := isDomain_of_maximalIdeal_eq_span π hπ hnil
+  have := isDomain_of_maximalIdeal_eq_span π hπ hnil
   have hnf : ¬ IsField R := by
     rw [isField_iff_maximalIdeal_eq, hπ, Ideal.span_singleton_eq_bot]
     rintro rfl; exact hnil ⟨1, by simp⟩

@@ -44,13 +44,16 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K] (C : Curve K) [Fact (
 
 local notation "ofPS" => HahnSeries.ofPowerSeries ℤ L
 
+omit [DecidableEq K] [CharZero K] in
 theorem sheetL_poly (q : K[X]) :
     sheetL ξ C φ Y hY (algebraMap K[X] (FF C) q) = ofPS (shPoly φ ξ q) := by
   rw [IsScalarTower.algebraMap_apply K[X] (RatFunc K) (FF C), sheetL_algebraMap, iota0_algebraMap]
 
+omit [DecidableEq K] [CharZero K] in
 theorem sheetL_const (c : K) : sheetL ξ C φ Y hY (algebraMap K (FF C) c) = ofPS (PowerSeries.C (φ c)) := by
   rw [IsScalarTower.algebraMap_apply K K[X] (FF C), sheetL_poly]; simp [shPoly]
 
+omit [DecidableEq K] [CharZero K] in
 theorem sheetL_xF : sheetL ξ C φ Y hY (xF C) = ofPS (PowerSeries.C ξ + PowerSeries.X) := by
   rw [xF_eq, sheetL_poly]; simp [shPoly]
 

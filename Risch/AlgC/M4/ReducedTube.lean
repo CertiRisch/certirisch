@@ -95,7 +95,7 @@ theorem nontrivial_adjoinRoot (he : 1 ≤ e) : Nontrivial (AdjoinRoot R) :=
     exact_mod_cast (natDegree_R_pos R hR q hq e he hRq).ne')
 
 theorem isLocalRing_adjoinRoot : IsLocalRing (AdjoinRoot R) := by
-  haveI := nontrivial_adjoinRoot R hR q hq e hRq he
+  have := nontrivial_adjoinRoot R hR q hq e hRq he
   refine IsLocalRing.of_nonunits_add fun a b ha hb => ?_
   obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective a
   obtain ⟨h, rfl⟩ := AdjoinRoot.mk_surjective b
@@ -130,7 +130,7 @@ omit hq he hRq in
 theorem res_mul (g h : (PowerSeries k)[X]) : resultant R (g * h) = resultant R g * resultant R h := by
   rw [← resultant_mul_right R g h R.natDegree le_rfl, res_pad R hR _ _ natDegree_mul_le]
 
-omit hq he hRq in
+omit hR hq he hRq in
 theorem res_C (a : PowerSeries k) : resultant R (Polynomial.C a) = a ^ R.natDegree := by
   rw [show resultant R (Polynomial.C a) = resultant R (Polynomial.C a) R.natDegree 0 by
     rw [natDegree_C]]
@@ -140,7 +140,7 @@ omit hq he hRq in
 theorem res_pow (g : (PowerSeries k)[X]) (m : ℕ) : resultant R (g ^ m) = resultant R g ^ m := by
   induction m with
   | zero =>
-    rw [pow_zero, pow_zero, ← C_1, res_C R hR, one_pow]
+    rw [pow_zero, pow_zero, ← C_1, res_C R, one_pow]
   | succ m ih => rw [pow_succ, res_mul R hR, ih, pow_succ]
 
 omit hq he hRq in
@@ -169,13 +169,13 @@ theorem tube_div [IsNoetherianRing (AdjoinRoot R)] (P : (PowerSeries k)[X])
       Ideal.span {AdjoinRoot.mk R P})
     (ψ : (PowerSeries k)[X]) (M : ℕ) (hN : (resultant R ψ).order = (M * R.natDegree : ℕ)) :
     ∃ s : (PowerSeries k)[X], R ∣ ψ - Polynomial.C (PowerSeries.X ^ M) * s := by
-  letI := isLocalRing_adjoinRoot R hR q hq e he hRq
+  let := isLocalRing_adjoinRoot R hR q hq e he hRq
   have hdeg := natDegree_R_pos R hR q hq e he hRq
   have hψ0 : AdjoinRoot.mk R ψ ≠ 0 := fun h => by
-    rw [res_zero_of_dvd R hR hdeg ψ h, PowerSeries.order_zero] at hN; exact ENat.top_ne_coe _ hN
+    rw [res_zero_of_dvd R hR hdeg ψ h, PowerSeries.order_zero] at hN; exact ENat.top_ne_natCast _ hN
   have hX0 : AdjoinRoot.mk R (Polynomial.C PowerSeries.X) ≠ 0 := fun h => by
     have := res_zero_of_dvd R hR hdeg _ h
-    rw [res_C R hR] at this
+    rw [res_C R] at this
     exact pow_ne_zero _ PowerSeries.X_ne_zero this
   obtain ⟨v, u, hu, hv⟩ := exists_pow_mul_unit _ hmax _ hψ0
   obtain ⟨a, w, hw, ha⟩ := exists_pow_mul_unit _ hmax _ hX0
@@ -184,7 +184,7 @@ theorem tube_div [IsNoetherianRing (AdjoinRoot R)] (P : (PowerSeries k)[X])
   have hψ : resultant R ψ = resultant R P ^ v * resultant R u' := by
     rw [res_mk_eq R hR ψ (P ^ v * u') (by rw [hv, map_mul, map_pow]), res_mul R hR, res_pow R hR]
   have hXr : PowerSeries.X ^ R.natDegree = resultant R P ^ a * resultant R w' := by
-    rw [← res_C R hR, res_mk_eq R hR _ (P ^ a * w') (by rw [ha, map_mul, map_pow]), res_mul R hR, res_pow R hR]
+    rw [← res_C R, res_mk_eq R hR _ (P ^ a * w') (by rw [ha, map_mul, map_pow]), res_mul R hR, res_pow R hR]
   have hu0 := order_res_unit R hR u' hu
   have hw0 := order_res_unit R hR w' hw
   have h1 := congrArg PowerSeries.order hXr
@@ -196,7 +196,7 @@ theorem tube_div [IsNoetherianRing (AdjoinRoot R)] (P : (PowerSeries k)[X])
     rw [ho] at h1
     rcases Nat.eq_zero_or_pos a with h0 | h0
     · rw [h0, Nat.cast_zero, zero_mul] at h1; norm_cast at h1; omega
-    · rw [ENat.mul_top (by exact_mod_cast h0.ne')] at h1; exact ENat.coe_ne_top _ h1)
+    · rw [ENat.mul_top (by exact_mod_cast h0.ne')] at h1; exact ENat.natCast_ne_top _ h1)
   rw [← ho'] at h1 h2
   norm_cast at h1 h2
   have ho0 : o' ≠ 0 := by rintro rfl; rw [mul_zero] at h1; omega
@@ -228,7 +228,7 @@ theorem mk_q_nonunit : ¬ IsUnit (AdjoinRoot.mk R (q.map (PowerSeries.C : k →+
 theorem maximalIdeal_eq_t (h1 : e = 1) :
     @IsLocalRing.maximalIdeal (AdjoinRoot R) _ (isLocalRing_adjoinRoot R hR q hq e he hRq) =
       Ideal.span {AdjoinRoot.mk R (Polynomial.C PowerSeries.X)} := by
-  letI := isLocalRing_adjoinRoot R hR q hq e he hRq
+  let := isLocalRing_adjoinRoot R hR q hq e he hRq
   ext z
   rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
   constructor
@@ -252,12 +252,12 @@ theorem maximalIdeal_eq_t (h1 : e = 1) :
 
 /-- Case `F̄_x ≠ 0`: if `t·U = −q̃ᵉ·T` in `Ā` with `U`, `T` units, the maximal ideal is `(q̃)`. -/
 theorem maximalIdeal_eq_q (U T : (PowerSeries k)[X]) (hU : IsUnit (AdjoinRoot.mk R U))
-    (hT : IsUnit (AdjoinRoot.mk R T))
+    (_hT : IsUnit (AdjoinRoot.mk R T))
     (hrel : AdjoinRoot.mk R (Polynomial.C PowerSeries.X) * AdjoinRoot.mk R U =
       -(AdjoinRoot.mk R (q.map PowerSeries.C)) ^ e * AdjoinRoot.mk R T) :
     @IsLocalRing.maximalIdeal (AdjoinRoot R) _ (isLocalRing_adjoinRoot R hR q hq e he hRq) =
       Ideal.span {AdjoinRoot.mk R (q.map PowerSeries.C)} := by
-  letI := isLocalRing_adjoinRoot R hR q hq e he hRq
+  let := isLocalRing_adjoinRoot R hR q hq e he hRq
   have ht : AdjoinRoot.mk R (Polynomial.C PowerSeries.X) =
       AdjoinRoot.mk R (q.map PowerSeries.C) * (-(AdjoinRoot.mk R (q.map PowerSeries.C)) ^ (e - 1) *
         AdjoinRoot.mk R T * (hU.unit⁻¹ : (AdjoinRoot R)ˣ).val) := by
@@ -371,7 +371,7 @@ theorem eval_derivative_of_sq_dvd {S : Type*} [CommRing S] (P : S[X]) (a : S) (h
 /-- **Lemma 6 over any field `k`.** -/
 theorem reduced_tube (Fbar : k[X][X]) (n : ℕ)
     (hsm : SmoothProjP n (Fbar.map (mapRingHom (algebraMap k (AlgebraicClosure k)))))
-    (xA : k) (Rbar T : (PowerSeries k)[X]) (hR : Rbar.Monic) (hT : T.Monic)
+    (xA : k) (Rbar T : (PowerSeries k)[X]) (hR : Rbar.Monic) (_hT : T.Monic)
     (hfac : Fbar.map (coeToPowerSeries.ringHom.comp (compRingHom (X + C xA))) = Rbar * T)
     (hcop : IsCoprime (Rbar.map PowerSeries.constantCoeff) (T.map PowerSeries.constantCoeff))
     (q : k[X]) (hq : Irreducible q) (e : ℕ) (hRq : Rbar.map PowerSeries.constantCoeff = q ^ e)
@@ -415,7 +415,7 @@ theorem reduced_tube (Fbar : k[X][X]) (n : ℕ)
   have hF0η : evalAt (Fbar.map (mapRingHom ι)) (ι xA) η = 0 := by
     rw [evalAt_map_alg, hF0, Polynomial.map_mul, eval_mul, Polynomial.map_pow, eval_pow, hqη,
       zero_pow (by omega), zero_mul]
-  haveI : IsNoetherianRing (AdjoinRoot Rbar) := inferInstance
+  have : IsNoetherianRing (AdjoinRoot Rbar) := inferInstance
   rcases hsm.1 (ι xA) η hF0η with hx | hy
   · -- `F̄_x ≠ 0`: the maximal ideal is `(q̃)`
     rw [dXL_map_alg, evalAt_map_alg] at hx

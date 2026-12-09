@@ -34,7 +34,7 @@ noncomputable abbrev polyLaurent : ℂ_[p][X] →+* LaurentSeries ℂ_[p] :=
   (HahnSeries.ofPowerSeries ℤ ℂ_[p]).comp coeToPowerSeries.ringHom
 
 theorem polyLaurent_injective : Function.Injective (polyLaurent (p := p)) :=
-  fun a b h => Polynomial.coe_injective ℂ_[p] (HahnSeries.ofPowerSeries_injective h)
+  fun _ _ h => Polynomial.coe_injective ℂ_[p] (HahnSeries.ofPowerSeries_injective h)
 
 /-- `ℂ_p(u) → ℂ_p⸨u⸩`, the lift of `polyLaurent` to the fraction field. -/
 noncomputable abbrev ratLaurent : RatFunc ℂ_[p] →+* LaurentSeries ℂ_[p] :=

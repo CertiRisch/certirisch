@@ -34,7 +34,7 @@ theorem norm_cc_recentre_sub_le (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (f : Powe
   refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (norm_nonneg _) fun n => ?_
   rcases n with _ | n
   · simp
-  · simp only [Nat.succ_ne_zero, if_false, sub_zero]
+  · simp only [Nat.succ_ne_zero, ite_false, sub_zero]
     exact (norm_rterm_le t₀ f 0 (n + 1)).trans (by simpa using pow_le_of_le_one (norm_nonneg _) ht.le (n.succ_ne_zero))
 
 /-- `evalP t₀` as a ring hom. -/
@@ -68,7 +68,8 @@ theorem norm_evalPHom_eval_le (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (w : (Power
   rw [eval_eq_sum_range]
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg zero_le_one fun k _ => ?_
   rw [norm_mul, norm_pow, evalPHom, coe_mapRingHom, coeff_map]
-  exact mul_le_one₀ (norm_cc_recentre_le t₀ ht _) (by positivity) (pow_le_one₀ (norm_nonneg _) hη)
+  exact (mul_le_mul_of_nonneg_right (norm_cc_recentre_le t₀ ht _) (by positivity)).trans
+    ((one_mul _).le.trans (pow_le_one₀ (norm_nonneg _) hη))
 
 /-- **A tube coprime to `y − ā` has no root near `a`.** -/
 theorem not_root_of_coprime (R : (PowerSeries ℤ_[p])[X]) (hR : R.Monic) (a : ℤ_[p])
@@ -132,11 +133,11 @@ theorem finsum_tube_eq {M : Type*} [AddCommMonoid M] (x₀ : ℂ_[p]) (Rts : {t 
   refine Finset.sum_nbij' (fun σ => (x₀ + σ.1.1, σ.2)) (fun P => if h : ‖P.1 - x₀‖ < 1 then ⟨⟨P.1 - x₀, h⟩, P.2⟩
     else ⟨⟨0, by simp⟩, P.2⟩) ?_ ?_ ?_ ?_ ?_
   · intro σ hσ
-    simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_filter] at hσ
+    simp only [Finset.mem_sigma, Finset.mem_filter] at hσ
     exact hσ.2.2
   · intro P hP
     obtain ⟨h, hR⟩ := hS P hP
-    simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_filter, h, ↓reduceDIte]
+    simp only [Finset.mem_sigma, Finset.mem_filter, h, ↓reduceDIte]
     refine ⟨Finset.mem_subtype.2 (Finset.mem_image.2 ⟨P, hP, rfl⟩), hR, ?_⟩
     simpa using hP
   · intro σ _

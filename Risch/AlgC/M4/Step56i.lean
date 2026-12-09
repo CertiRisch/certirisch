@@ -50,6 +50,7 @@ theorem mem_holoIdxP {n : ℕ} {ij : ℕ × ℕ} (h : ij ∈ holoIdxP n) : ij.1 
   simp only
   omega
 
+omit [DecidableEq K] [CharZero K] in
 theorem jz_eval_bivσ (σ : K →+* ℚ_[p]) (G : K[X][X]) (hG : ∀ i j, ‖σ ((G.coeff i).coeff j)‖ ≤ 1) (xA yA : K)
     (hxA : ‖σ xA‖ ≤ 1) (hyA : ‖σ yA‖ ≤ 1) :
     jz ((((bivσ σ G).map (evalRingHom (toZp (σ xA)))).eval (toZp (σ yA)))) = embC σ (evalAt G xA yA) := by

@@ -20,6 +20,7 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K] (C : Curve K) [Fact (
 noncomputable def bYA (yA : K) : Fin C.n → K[X] := fun k =>
   if (k : ℕ) = 0 then -Polynomial.C yA else if (k : ℕ) = 1 then 1 else 0
 
+omit [DecidableEq K] [CharZero K] in
 theorem inRK_bYA (hn : 2 ≤ C.n) (yA : K) : Risch.G5.K.InRK C (yF C - algebraMap K (FF C) yA) (bYA C yA) := by
   rw [Risch.G5.K.InRK, Finset.sum_eq_add (⟨0, by omega⟩ : Fin C.n) ⟨1, by omega⟩ (by simp [Fin.ext_iff])]
   · simp only [bYA, ↓reduceIte, one_ne_zero, pow_zero, mul_one, pow_one, map_neg, map_one, one_mul]
@@ -32,6 +33,7 @@ theorem inRK_bYA (hn : 2 ≤ C.n) (yA : K) : Risch.G5.K.InRK C (yF C - algebraMa
   · simp
   · simp
 
+omit [DecidableEq K] [CharZero K] [Fact (Irreducible C.toPolyK)] in
 theorem evK_bXA (xA : K) (ξ η : ℂ_[p]) (hn : 1 ≤ C.n) :
     Risch.G5.K.evKσ (embC σ) (bXA C xA) ξ η = ξ - embC σ xA := by
   rw [Risch.G5.K.evKσ, Finset.sum_eq_single (⟨0, by omega⟩ : Fin C.n)]
@@ -41,6 +43,7 @@ theorem evK_bXA (xA : K) (ξ η : ℂ_[p]) (hn : 1 ≤ C.n) :
     simp [bXA, h0]
   · simp
 
+omit [DecidableEq K] [CharZero K] [Fact (Irreducible C.toPolyK)] in
 theorem evK_bYA (yA : K) (ξ η : ℂ_[p]) (hn : 2 ≤ C.n) :
     Risch.G5.K.evKσ (embC σ) (bYA C yA) ξ η = η - embC σ yA := by
   rw [Risch.G5.K.evKσ, Finset.sum_eq_add (⟨0, by omega⟩ : Fin C.n) ⟨1, by omega⟩ (by simp [Fin.ext_iff])]
@@ -75,7 +78,6 @@ section Counts
 
 variable (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
 
-include hsm in
 theorem finrank_pos_kappa (v : HeightOneSpectrum (OC C)) : 0 < Module.finrank K (OC C ⧸ v.asIdeal) := by
   have := v.isMaximal
   let _ := Ideal.Quotient.field v.asIdeal
@@ -89,7 +91,7 @@ theorem overA (hn : 2 ≤ C.n) (xA yA : K) (vA : HeightOneSpectrum (OC C)) (hvA 
   obtain ⟨hcard, hfin⟩ := ncard_overPlC C σ vA hsm
   have hne : {q : ℂ_[p] × ℂ_[p] | OverPlC σ C vA q.1 q.2}.Nonempty := by
     refine Set.nonempty_of_ncard_ne_zero ?_
-    rw [hcard]; exact (finrank_pos_kappa C hsm vA).ne'
+    rw [hcard]; exact (finrank_pos_kappa C vA).ne'
   obtain ⟨⟨ξ, η⟩, hq⟩ := hne
   obtain ⟨rfl, rfl⟩ := pt_of_overA C σ hn xA yA vA hvA ξ η hq
   exact hq
@@ -114,13 +116,13 @@ theorem sum_ptsE (E : Divisor C) :
   rw [← hcard, Set.ncard_eq_toFinset_card _ hfin]
   apply congrArg Finset.card
   ext P
-  simp only [Finset.mem_filter, Set.Finite.mem_toFinset, Set.mem_setOf_eq, ptsE, Finset.mem_biUnion]
+  simp only [Finset.mem_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ptsE, Finset.mem_biUnion]
   exact ⟨fun h => h.2, fun h => ⟨⟨v, hv, by simpa using h⟩, h⟩⟩
 
 theorem ptsE_over (E : Divisor C) (P : ℂ_[p] × ℂ_[p]) (hP : P ∈ ptsE C σ hsm E) :
     ∃ v, E (.inl v) ≠ 0 ∧ OverPlC σ C v P.1 P.2 := by
   classical
-  simp only [ptsE, Finset.mem_biUnion, Set.Finite.mem_toFinset, Set.mem_setOf_eq, Finset.mem_preimage,
+  simp only [ptsE, Finset.mem_biUnion, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_preimage,
     Finsupp.mem_support_iff] at hP
   obtain ⟨v, hv, hPv⟩ := hP
   exact ⟨v, hv, hPv⟩

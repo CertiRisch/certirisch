@@ -65,6 +65,7 @@ theorem embσ_eq (c : K) (hc : ‖σ c‖ ≤ 1) :
   congr 1; exact (toZp_coe _ hc).symm
 
 omit [CharZero K] in
+omit [DecidableEq K] in
 /-- `F̄` over `𝓀[ℚ̄_p]` is `redBivσ σ F`. -/
 theorem redB_map_zmodK (F : K[X][X]) (hint : ∀ i j, ‖σ ((F.coeff i).coeff j)‖ ≤ 1) :
     (redB (bivσ σ F)).map (mapRingHom Risch.JacK.zmodK) = redBivσ σ F := by

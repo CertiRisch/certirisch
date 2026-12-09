@@ -22,7 +22,7 @@ def quarticC : Curve := ⟨3, [pX ^ 4, 0, 0]⟩
 
 theorem toPoly_fermatC : fermatC.toPoly = X ^ 3 + C (X ^ 3 + 1) := by
   simp [Curve.toPoly, fermatC, Finset.sum_range_succ, pX, pC, CPolynomial.toPoly_add, CPolynomial.toPoly_pow,
-    CPolynomial.X_toPoly, CPolynomial.C_toPoly, CPolynomial.toPoly_zero]
+    CPolynomial.X_toPoly, CPolynomial.toPoly_zero]
 
 theorem toPoly_quarticC : quarticC.toPoly = X ^ 3 + C (X ^ 4) := by
   simp [Curve.toPoly, quarticC, Finset.sum_range_succ, pX, CPolynomial.toPoly_pow, CPolynomial.X_toPoly,
@@ -32,13 +32,14 @@ theorem classPShape_fermatC : ClassPShape fermatC := by
   refine ⟨le_refl _, rfl, fun i j h => ?_⟩
   rw [toPoly_fermatC] at h
   change i + j ≤ 3
-  simp only [coeff_add, coeff_X_pow, coeff_C, coeff_one] at h
-  split_ifs at h <;> simp_all [coeff_X_pow, coeff_one] <;> split_ifs at h <;> simp_all <;> omega
+  simp only [coeff_add, coeff_X_pow, coeff_C] at h
+  split_ifs at h <;> simp_all [coeff_X_pow, coeff_one]
+  split_ifs at h <;> simp_all
 
 theorem not_classPShape_quarticC : ¬ ClassPShape quarticC := by
   rintro ⟨-, -, h⟩
   have := h 0 4 (by
-    rw [toPoly_quarticC, coeff_add, coeff_X_pow, coeff_C_zero, if_neg (by norm_num), zero_add, coeff_X_pow]
+    rw [toPoly_quarticC, coeff_add, coeff_X_pow, coeff_C_zero, ite_eq_right (by norm_num), zero_add, coeff_X_pow]
     simp)
   change 0 + 4 ≤ 3 at this
   omega
@@ -50,22 +51,20 @@ section Gen
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] (D : Curve K) [Fact (Irreducible D.toPolyK)]
   (v : HeightOneSpectrum (Risch.GC.K.OC D))
 
+omit [DecidableEq K] [CharZero K] in
 theorem quot_eq_gen (a : Risch.GC.K.OC D) (c : K) (h : a - algebraMap K[X] (Risch.GC.K.OC D) (C c) ∈ v.asIdeal) :
     Ideal.Quotient.mk v.asIdeal a = algebraMap K (Risch.GC.K.OC D ⧸ v.asIdeal) c := by
   have e : algebraMap K (Risch.GC.K.OC D) c = algebraMap K[X] (Risch.GC.K.OC D) (C c) := by
     refine Subtype.ext ?_
     show algebraMap K (FF D) c = algebraMap K[X] (FF D) (C c)
-    first
-      | rfl
-      | exact IsScalarTower.algebraMap_apply K K[X] (FF D) c
-      | (show AdjoinRoot.of _ (algebraMap K (RatFunc K) c) = AdjoinRoot.of _ (algebraMap K[X] (RatFunc K) (C c))
-         rw [RatFunc.algebraMap_C])
+    rfl
   rw [← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq, e]
   exact h
 
+omit [DecidableEq K] [CharZero K] in
 theorem finrank_gen (hs : ∀ a : Risch.GC.K.OC D, ∃ c : K, a - algebraMap K[X] (Risch.GC.K.OC D) (C c) ∈ v.asIdeal) :
     Module.finrank K (Risch.GC.K.OC D ⧸ v.asIdeal) = 1 := by
-  haveI : v.asIdeal.IsPrime := v.isPrime
+  have : v.asIdeal.IsPrime := v.isPrime
   have hsurj : Function.Surjective (Algebra.ofId K (Risch.GC.K.OC D ⧸ v.asIdeal)) := by
     intro q
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
@@ -74,10 +73,11 @@ theorem finrank_gen (hs : ∀ a : Risch.GC.K.OC D, ∃ c : K, a - algebraMap K[X
   have e := AlgEquiv.ofBijective _ ⟨(Algebra.ofId K _).toRingHom.injective, hsurj⟩
   rw [← e.toLinearEquiv.finrank_eq, Module.finrank_self]
 
+omit [DecidableEq K] [CharZero K] in
 theorem charpoly_gen (hs : ∀ a : Risch.GC.K.OC D, ∃ c : K, a - algebraMap K[X] (Risch.GC.K.OC D) (C c) ∈ v.asIdeal)
     (a : Risch.GC.K.OC D) (c : K) (h : a - algebraMap K[X] (Risch.GC.K.OC D) (C c) ∈ v.asIdeal) :
     charpolyAt D v a = X - C c := by
-  haveI : v.asIdeal.IsPrime := v.isPrime
+  have : v.asIdeal.IsPrime := v.isPrime
   rw [charpolyAt, quot_eq_gen D v a c h, minpoly.eq_X_sub_C, finrank_gen D v hs, natDegree_X_sub_C,
     Nat.div_self one_pos, pow_one]
 
@@ -103,7 +103,7 @@ theorem irreducible_Cq : Irreducible Cq.toPolyK := by
     rw [Ideal.mem_span_singleton]
     interval_cases n <;> simp [coeff_X_pow, coeff_C]
   · rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton, coeff_sub, coeff_X_pow, coeff_C_zero,
-      if_neg (by norm_num), zero_sub, dvd_neg]
+      ite_eq_right (by norm_num), zero_sub, dvd_neg]
     intro h
     have := natDegree_le_of_dvd h X_ne_zero
     simp at this
@@ -131,7 +131,7 @@ theorem evK_id (b : Fin Cq.n → ℚ[X]) (x y : ℚ) : evKσ σ b (σ x) (σ y) 
 theorem mem_polyB (y0 : ℚ) (hy : y0 ^ 2 = 1) (c : ℚ[X]) :
     algebraMap ℚ[X] (Risch.GC.K.OC Cq) c ∈ evIdealσ Cq hf gw hgw σ (σ 1) (σ y0) (hon y0 hy) ↔ c.eval 1 = 0 := by
   rw [mem_evIdealσ, coOC_polyK, evKσ_polyB σ (by decide)]
-  simp [toKKσ, eval_map, Polynomial.hom_eval₂]
+  simp [toKKσ, eval_map]
 
 /-- The place of `(1, y0)`. -/
 noncomputable def vAt (y0 : ℚ) (hy : y0 ^ 2 = 1) : HeightOneSpectrum (Risch.GC.K.OC Cq) :=
@@ -194,10 +194,10 @@ theorem preimage_E : E.support.preimage Sum.inl Sum.inl_injective.injOn = {vA, v
     · simp [ha, hb, Ne.symm ha, Ne.symm hb]
 
 theorem E_vA : E (Sum.inl vA) = 2 := by
-  simp [E, Finsupp.single_apply, vA_ne_vB]
+  simp [E, vA_ne_vB]
 
 theorem E_vB : E (Sum.inl vB) = 1 := by
-  simp [E, Finsupp.single_apply, Ne.symm vA_ne_vB]
+  simp [E, Ne.symm vA_ne_vB]
 
 open Classical in
 /-- **`u_x = (T − 1)³`.** -/

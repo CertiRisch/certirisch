@@ -56,7 +56,7 @@ theorem finrank_placeAt (hn : 2 ≤ C.n) (xB yB : K) (v : HeightOneSpectrum (OC 
   rw [← (ncard_overPlC C σ v hsm).1]
   have : {q : ℂ_[p] × ℂ_[p] | OverPlC σ C v q.1 q.2} = {(embC σ xB, embC σ yB)} := by
     ext ⟨ξ, η⟩
-    simp only [Set.mem_setOf_eq, Set.mem_singleton_iff, Prod.mk.injEq]
+    simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, Prod.mk.injEq]
     constructor
     · exact pt_of_overA C σ hn xB yB v hv ξ η
     · rintro ⟨rfl, rfl⟩; exact overA C σ hsm hn xB yB v hv
@@ -89,6 +89,7 @@ theorem charpolyAt_placeAt (hn : 2 ≤ C.n) (xB yB : K) (v : HeightOneSpectrum (
   · rw [charpolyAt, hx, minpoly.eq_X_sub_C, hf, natDegree_X_sub_C, Nat.div_one, pow_one]
   · rw [charpolyAt, hy, minpoly.eq_X_sub_C, hf, natDegree_X_sub_C, Nat.div_one, pow_one]
 
+omit [CharZero K] in
 /-- `normCoord` of a single place. -/
 theorem normCoord_single (v : HeightOneSpectrum (OC C)) (c : OC C) :
     normCoord C (Finsupp.single (.inl v) 1 : Divisor C) c = charpolyAt C v c := by
@@ -96,7 +97,7 @@ theorem normCoord_single (v : HeightOneSpectrum (OC C)) (c : OC C) :
   rw [normCoord]
   have : (Finsupp.single (Sum.inl v) 1 : Divisor C).support.preimage Sum.inl Sum.inl_injective.injOn = {v} := by
     ext w
-    simp [Finsupp.support_single_ne_zero _ one_ne_zero]
+    simp
   rw [this, Finset.prod_singleton, Finsupp.single_eq_same]
   simp
 

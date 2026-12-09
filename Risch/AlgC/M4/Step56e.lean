@@ -72,11 +72,13 @@ noncomputable def sheetL (Y : PowerSeries L)
   AdjoinRoot.lift (iota0 φ' ξ) (HahnSeries.ofPowerSeries ℤ L Y) (by
     rw [Curve.toPolyK, eval₂_map, iota0_comp, ← hom_eval₂, eval₂_shPoly, hY, map_zero])
 
+omit [DecidableEq K'] [CharZero K'] in
 theorem sheetL_algebraMap (Y : PowerSeries L)
     (hY : evalSerL (C.toPoly.map (mapRingHom φ')) (PowerSeries.C ξ + PowerSeries.X) Y = 0) (r : RatFunc K') :
     sheetL ξ C φ' Y hY (algebraMap (RatFunc K') (FF C) r) = iota0 φ' ξ r :=
   AdjoinRoot.lift_of _
 
+omit [DecidableEq K'] [CharZero K'] in
 theorem sheetL_yF (Y : PowerSeries L)
     (hY : evalSerL (C.toPoly.map (mapRingHom φ')) (PowerSeries.C ξ + PowerSeries.X) Y = 0) :
     sheetL ξ C φ' Y hY (yF C) = HahnSeries.ofPowerSeries ℤ L Y :=

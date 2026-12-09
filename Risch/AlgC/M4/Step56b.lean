@@ -17,6 +17,7 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K] (C : Curve K) [Fact (
 /-- A polynomial in `x` as a coordinate vector. -/
 noncomputable def bConst (u : K[X]) : Fin C.n → K[X] := fun k => if (k : ℕ) = 0 then u else 0
 
+omit [DecidableEq K] [CharZero K] in
 theorem inRK_bConst (hn : 1 ≤ C.n) (u : K[X]) :
     Risch.G5.K.InRK C (algebraMap K[X] (FF C) u) (bConst C u) := by
   rw [Risch.G5.K.InRK, Finset.sum_eq_single ⟨0, by omega⟩]
@@ -27,6 +28,7 @@ theorem inRK_bConst (hn : 1 ≤ C.n) (u : K[X]) :
     simp [bConst, h0]
   · simp
 
+omit [DecidableEq K] [CharZero K] [Fact (Irreducible C.toPolyK)] in
 theorem bivOfVec_bConst (hn : 1 ≤ C.n) (u : K[X]) : bivOfVec (bConst C u) = Polynomial.C u := by
   rw [bivOfVec, Finset.sum_eq_single (⟨0, by omega⟩ : Fin C.n)]
   · simp [bConst]
@@ -35,6 +37,7 @@ theorem bivOfVec_bConst (hn : 1 ≤ C.n) (u : K[X]) : bivOfVec (bConst C u) = Po
     simp [bConst, this]
   · simp
 
+omit [DecidableEq K] [CharZero K] [Fact (Irreducible C.toPolyK)] in
 theorem int_bConst {p : ℕ} [Fact p.Prime] (σ : K →+* ℚ_[p]) (u : K[X]) (hu : ∀ j, ‖σ (u.coeff j)‖ ≤ 1) :
     ∀ k j, ‖σ ((bConst C u k).coeff j)‖ ≤ 1 := by
   intro k j
@@ -43,6 +46,7 @@ theorem int_bConst {p : ℕ} [Fact p.Prime] (σ : K →+* ℚ_[p]) (u : K[X]) (h
   · exact hu j
   · simp
 
+omit [DecidableEq K] [CharZero K] in
 theorem algebraMap_eq_aeval (q : K[X]) :
     algebraMap K[X] (OC C) q = Polynomial.aeval (xOC C) q := by
   rw [xOC, Polynomial.aeval_algebraMap_apply, Polynomial.aeval_X_left_apply]

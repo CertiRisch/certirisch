@@ -67,7 +67,7 @@ theorem dXL_fermat : dXL fermat = C (3 * X ^ 2) := by
 theorem smoothProjP_fermat : SmoothProjP 3 fermat := by
   refine ⟨fun ξ η h => ?_, fun β hβ => ?_⟩
   · by_contra hc
-    push_neg at hc
+    push Not at hc
     obtain ⟨h1, h2⟩ := hc
     rw [dXL_fermat] at h1
     rw [fermat, derivative_add, derivative_X_pow, derivative_C] at h2
