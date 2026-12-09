@@ -401,4 +401,149 @@ theorem val_z_le (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable) (z :
 
 end Zpoly
 
+/-! ### Part 4c: a place where `Z` is a unit -/
+
+section Exists
+
+open Risch.G5.K
+
+omit [CharZero K] in
+/-- A squarefree `P` has an irreducible factor not dividing a nonzero `c` of smaller degree. -/
+theorem exists_factor_not_dvd (P c : K[X]) (hP : Squarefree P) (hP0 : P ≠ 0) (hc : c ≠ 0)
+    (hdeg : c.natDegree < P.natDegree) : ∃ q, Irreducible q ∧ q ∣ P ∧ ¬ q ∣ c := by
+  classical
+  set g := EuclideanDomain.gcd P c
+  have hg0 : g ≠ 0 := fun h => hP0 (EuclideanDomain.gcd_eq_zero_iff.1 h).1
+  have hPg : g * (P / g) = P := EuclideanDomain.mul_div_cancel' hg0 (EuclideanDomain.gcd_dvd_left P c)
+  have hPc : ¬ P ∣ c := fun h => absurd (natDegree_le_of_dvd h hc) (by omega)
+  have hh0 : P / g ≠ 0 := fun h => hP0 (by rw [← hPg, h, mul_zero])
+  have hhu : ¬ IsUnit (P / g) := fun hu => hPc (dvd_trans ((hu.dvd_mul_right).1 (by rw [hPg]))
+    (EuclideanDomain.gcd_dvd_right P c))
+  obtain ⟨q, hq, hqh⟩ := WfDvdMonoid.exists_irreducible_factor hhu hh0
+  have hqP : q ∣ P := dvd_trans hqh (Dvd.intro_left g hPg)
+  refine ⟨q, hq, hqP, fun hqc => hq.not_isUnit (hP q ?_)⟩
+  rw [← hPg]
+  exact mul_dvd_mul (EuclideanDomain.dvd_gcd hqP hqc) hqh
+
+omit [CharZero K] [DecidableEq K] in
+theorem coeff_zPoly {n : ℕ} (D : ℕ) (b : Fin n → K[X]) (k : Fin n) :
+    (zPoly D b).coeff k = X ^ (D - k - (b k).natDegree) * reflect (b k).natDegree (b k) := by
+  rw [zPoly, finsetSum_coeff, Finset.sum_eq_single k]
+  · rw [coeff_monomial_same]
+  · intro j _ hj; exact coeff_monomial_of_ne _ (fun h => hj (Fin.ext h.symm))
+  · intro h; exact absurd (Finset.mem_univ k) h
+
+omit [CharZero K] [DecidableEq K] in
+theorem natDegree_zPoly_lt {n : ℕ} (hn : 0 < n) (D : ℕ) (b : Fin n → K[X]) : (zPoly D b).natDegree < n := by
+  have : (zPoly D b).natDegree ≤ n - 1 :=
+    natDegree_sum_le_of_forall_le _ _ fun k _ => (natDegree_monomial_le _).trans (by omega)
+  omega
+
+omit [CharZero K] in
+/-- `Z mod t` is nonzero when some `b_k` is. -/
+theorem zPoly_eval0_ne {n : ℕ} (b : Fin n → K[X]) (hb : ∃ k, b k ≠ 0) :
+    (zPoly (cdegB b) b).map (evalRingHom 0) ≠ 0 := by
+  classical
+  obtain ⟨k₀, hk₀⟩ := hb
+  obtain ⟨k, hk, hkmax⟩ := Finset.exists_mem_eq_sup (Finset.univ.filter fun k => b k ≠ 0)
+    ⟨k₀, Finset.mem_filter.2 ⟨Finset.mem_univ _, hk₀⟩⟩ fun k => (b k).natDegree + (k : ℕ)
+  have hbk : b k ≠ 0 := (Finset.mem_filter.1 hk).2
+  intro h0
+  have := congrArg (fun p => p.coeff (k : ℕ)) h0
+  simp only [coeff_map, coe_evalRingHom, coeff_zero, coeff_zPoly] at this
+  have he : cdegB b - k - (b k).natDegree = 0 := by
+    have : cdegB b = (b k).natDegree + k := hkmax
+    omega
+  rw [he, pow_zero, one_mul, ← coeff_zero_eq_eval_zero, coeff_reflect, revAt_zero] at this
+  exact hbk (leadingCoeff_eq_zero.1 this)
+
+end Exists
+
+section Place
+
+open Risch.G5.K
+
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+
+/-- **An infinite place over a factor `q` of `F_n(1, ·)`** at which `Zp` is a unit, when `q ∤ Zp mod t`. -/
+theorem exists_place_unit (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable) (q : K[X]) (hq : Irreducible q)
+    (hqT : q ∣ topF C.n C.toPoly) (Zp : K[X][X]) (hZp : ¬ q ∣ Zp.map (evalRingHom 0)) :
+    ∃ w : Risch.GC.K.InfPlace C, psiI C (AdjoinRoot.mk C.atInf.toPoly Zp) ∉ w.1.asIdeal := by
+  have : Fact (Irreducible q) := ⟨hq⟩
+  have hE := infExp_eq_one C hC hsq
+  set G := C.atInf.toPoly
+  have hev : ∀ p : K[X][X], eval₂ ((AdjoinRoot.of q).comp (evalRingHom 0)) (AdjoinRoot.root q) p =
+      AdjoinRoot.mk q (p.map (evalRingHom 0)) := fun p => by
+    rw [← eval₂_map, ← AdjoinRoot.algebraMap_eq, ← aeval_def, AdjoinRoot.aeval_eq]
+  have hχ : eval₂ ((AdjoinRoot.of q).comp (evalRingHom 0)) (AdjoinRoot.root q) G = 0 := by
+    rw [hev, atInf_eval_zero C hC hE, AdjoinRoot.mk_eq_zero]; exact hqT
+  set χ : AdjoinRoot G →+* AdjoinRoot q := AdjoinRoot.lift _ _ hχ
+  have hχmk : ∀ p, χ (AdjoinRoot.mk G p) = AdjoinRoot.mk q (p.map (evalRingHom 0)) := fun p => by
+    rw [AdjoinRoot.lift_mk, hev]
+  have hsurj : Function.Surjective χ := by
+    intro y
+    obtain ⟨r, rfl⟩ := AdjoinRoot.mk_surjective y
+    refine ⟨AdjoinRoot.mk G (r.map Polynomial.C), ?_⟩
+    have hc : (evalRingHom (0 : K)).comp (Polynomial.C : K →+* K[X]) = RingHom.id K :=
+      RingHom.ext fun r => by simp
+    rw [hχmk, Polynomial.map_map, hc, Polynomial.map_id]
+  have h𝔫 : (RingHom.ker χ).IsMaximal := RingHom.ker_isMaximal_of_surjective χ hsurj
+  let _ : Algebra (AdjoinRoot G) (Risch.GC.K.OC C.atInf) := (psiI C).toAlgebra
+  have : Algebra.IsIntegral (AdjoinRoot G) (Risch.GC.K.OC C.atInf) := ⟨psiI_integral C⟩
+  have hinj : Function.Injective (psiI C) := fun a b h =>
+    toFFK_injective C.atInf (by rw [← psiI_spec, ← psiI_spec, h])
+  obtain ⟨Q, hQ, hQu⟩ := Ideal.exists_ideal_over_maximal_of_isIntegral (S := Risch.GC.K.OC C.atInf)
+    (RingHom.ker χ) (by
+      intro x hx
+      rw [RingHom.mem_ker] at hx
+      rw [hinj (hx.trans (map_zero (psiI C)).symm)]
+      exact Ideal.zero_mem _)
+  have hmemQ : ∀ b, psiI C b ∈ Q ↔ χ b = 0 := fun b => by
+    rw [← RingHom.mem_ker, ← hQu]; rfl
+  have hXQ : algebraMap K[X] (Risch.GC.K.OC C.atInf) X ∈ Q := by
+    rw [← psiI_of, ← AdjoinRoot.mk_C, hmemQ, hχmk, Polynomial.map_C, coe_evalRingHom, eval_X, map_zero,
+      AdjoinRoot.mk_eq_zero]
+    exact dvd_zero _
+  have hX0 : algebraMap K[X] (Risch.GC.K.OC C.atInf) X ≠ 0 := by
+    intro h
+    have := congrArg (algebraMap (Risch.GC.K.OC C.atInf) (FF C.atInf)) h
+    rw [map_zero, ← IsScalarTower.algebraMap_apply, ← xF_atInf_eq] at this
+    exact Risch.GC.K.xF_ne_zero C.atInf this
+  refine ⟨⟨⟨Q, hQ.isPrime, fun h => hX0 (by rw [h] at hXQ; exact (Ideal.mem_bot.1 hXQ))⟩, hXQ⟩, ?_⟩
+  change psiI C _ ∉ Q
+  rw [hmemQ, hχmk, AdjoinRoot.mk_eq_zero]
+  exact hZp
+
+/-- **M4-I2 (Lemma 2).** -/
+theorem lemma2_main (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable) (z : FF C) (b : Fin C.n → K[X])
+    (hz : Risch.G5.K.InRK C z b) (hz0 : z ≠ 0) :
+    (∀ w : Risch.GC.K.InfPlace C, Risch.GC.K.Place.val C (.inr w) z ≤ WithZero.exp (cdegB b : ℤ)) ∧
+      ∃ w : Risch.GC.K.InfPlace C, Risch.GC.K.Place.val C (.inr w) z = WithZero.exp (cdegB b : ℤ) := by
+  refine ⟨val_z_le C hC hsq z b hz, ?_⟩
+  have hb : ∃ k, b k ≠ 0 := by
+    by_contra h
+    simp only [not_exists, not_not] at h
+    apply hz0
+    rw [hz]
+    exact Finset.sum_eq_zero fun k _ => by rw [h k, map_zero, map_zero, zero_mul]
+  set c := (zPoly (cdegB b) b).map (evalRingHom 0)
+  have hc0 : c ≠ 0 := zPoly_eval0_ne b hb
+  have hn : 0 < C.n := lt_of_lt_of_le (by norm_num) hC.1
+  have hcdeg : c.natDegree < C.n := natDegree_map_le.trans_lt (natDegree_zPoly_lt hn _ b)
+  have hTn : (topF C.n C.toPoly).coeff C.n = 1 := by
+    rw [coeff_topF, coeff_toPoly_curve C hC.2.1]
+    simp
+  have hT0 : topF C.n C.toPoly ≠ 0 := fun h => by rw [h, coeff_zero] at hTn; exact zero_ne_one hTn
+  have hTdeg : C.n ≤ (topF C.n C.toPoly).natDegree := le_natDegree_of_ne_zero (by rw [hTn]; exact one_ne_zero)
+  obtain ⟨q, hq, hqT, hqc⟩ := exists_factor_not_dvd _ c hsq.squarefree hT0 hc0 (by omega)
+  obtain ⟨w, hw⟩ := exists_place_unit C hC hsq q hq hqT _ hqc
+  refine ⟨w, ?_⟩
+  rw [val_z C hC hsq z b hz w, ← psiI_spec]
+  have h1 : w.1.valuation (FF C.atInf) (algebraMap (Risch.GC.K.OC C.atInf) (FF C.atInf)
+      (psiI C (AdjoinRoot.mk C.atInf.toPoly (zPoly (cdegB b) b)))) = 1 :=
+    le_antisymm (w.1.valuation_le_one _) (not_lt.1 fun h => hw ((w.1.valuation_lt_one_iff_mem _).1 h))
+  rw [h1, mul_one]
+
+end Place
+
 end Risch.AlgC.M4

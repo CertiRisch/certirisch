@@ -50,7 +50,7 @@ theorem lemma2_cdeg (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPSha
     (hz0 : z ≠ 0) :
     (∀ w : InfPlace C, Place.val C (.inr w) z ≤ WithZero.exp (cdegB b : ℤ)) ∧
       ∃ w : InfPlace C, Place.val C (.inr w) z = WithZero.exp (cdegB b : ℤ) := by
-  sorry
+  exact lemma2_main C hC hsq z b hz hz0
 
 /-- **M4-I3 (Lemma 3, Euler).** `Tr_{K/k(x)}(yⁱ/F_y) = 0` for `i ≤ n − 2`, and `= 1` for `i = n − 1`. -/
 theorem lemma3_euler (C : Curve K) [Fact (Irreducible C.toPolyK)] (hlen : C.low.length = C.n) (i : ℕ) (hi : i < C.n) :
