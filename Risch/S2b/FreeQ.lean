@@ -574,7 +574,7 @@ theorem bstep_go_steps {cf : BCfg K₀ K} {φ : K₀ →+* K} (hιc : cf.ι = �
   repeat' (split at h)
   all_goals first | (cases h; done) | skip
   case h_1 =>
-    rename_i c hn _ v hg _ hnone _ _ _ _ _ _
+    rename_i c hn _ v hg _ hnone _ _ _ _ _ _ _ _
     cases h
     have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
     have htry := ‹(_ <|> _) = some _›

@@ -244,7 +244,8 @@ theorem bstep_exp_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (Ex
     (hR : RebaseCtx cf sub) (ιh : K₀ →+* K) (hιh : ⇑ιh = cf.ι)
     (hfdk : ∀ jd ∈ fd, jd.1 < cf.σ.length ∧ 0 < jd.2) (hnd : (fd.map (·.1)).Nodup)
     (hsc : rn'.scale = rn.scale) (hlc : rn'.lc = rn.lc)
-    (hsp : rn'.splitAt = rn.splitAt) (hreg : IsRegularTowerK b.s.T) (hsh : ∀ y ∈ b.s.sh, y = 0)
+    (hsp : rn'.splitAt = rn.splitAt)
+    (hc0 : rn.charged = []) (hc0' : rn'.charged = []) (hreg : IsRegularTowerK b.s.T) (hsh : ∀ y ∈ b.s.sh, y = 0)
     (hind : QIndep (fun j : Fin (b.L.map (·.a cf.σ)).length => LvlK.cst 0 ((b.L.map (·.a cf.σ)).get j)))
     (hok : RebaseOK (rebaseMap cf fd) cf.σ fd b.L)
     (hmir : ∀ m ∈ b.m0, ∀ i, isLogAt m.2.2 i = true → isLogAt b.L i = true)
@@ -269,6 +270,9 @@ theorem bstep_exp_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (Ex
         base.map fun pc => (⟨pc.1.1, PolyLv.mapF (rebaseMap cf fd) pc.1.1 pc.1.2⟩, pc.2)⟩ from rfl]
   unfold bstep at h ⊢
   simp only [hn] at h ⊢
+  -- (option (a′)) on uncharged runs both guards are open
+  simp only [hc0, hc0', List.contains_nil, Bool.not_false, Bool.and_true, Bool.false_eq_true,
+    ↓reduceIte] at h ⊢
   try dsimp only at h ⊢
   rw [rec_get (rebaseMap cf fd) n T val sh]
   cases hv : StC.get ⟨n, T, val, sh⟩ (posOf sub c) with

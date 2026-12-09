@@ -2265,6 +2265,11 @@ theorem bstep_restart_den {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)
          obtain ⟨j, -, rfl⟩ := hx
          exact (Rat.den_pos _).ne')
       | (cases h; exact genERebase_den ‹_›)
+      | (cases h
+         rename_i hg
+         split at hg
+         · cases hg
+         · exact genERebase_den hg)
       | skip
     all_goals done
 

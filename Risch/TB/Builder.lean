@@ -382,8 +382,10 @@ def bstep (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (
         let q : K := ((ch0 c).bind fun v0 => constOfK (v - LvlK.mapF cf.ι s.n v0)).getD 0
         -- (known debt 27, the restart alternative, signed off 2026-12-09) the dropped constant is
         -- placed by `ℚ`-relations: integral coordinates → drop `q`; fractional on exp entries only
-        -- → a re-basing restart at `p`; otherwise drop `0`
-        match genERebase cf.σ L b.epos (q - s.shK cv) with
+        -- → a re-basing restart at `p` if `p` is uncharged (option (a), the lead 2026-12-09);
+        -- otherwise (fractional elsewhere, or `p` charged) drop `0`
+        match (if rn.charged.contains (1, p) then none
+            else genERebase cf.σ L b.epos (q - s.shK cv)) with
         | some upd => .rescaleE upd p b
         | none =>
         let try1 := (solveZ cf.σ L (q - s.shK cv)).map fun m => AnnC.genE d cv q m
@@ -449,9 +451,10 @@ def bstep (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (
               if fr = [] then
                 let m := (List.finRange as.length).map fun j => (rr j).num
                 ap (.rwE k m) (same (.rwE k m)) none
-              -- (known debt 27, the restart alternative) fractional on exp entries only: always a
-              -- re-basing restart (fallback (b) removed; restarts are bounded per epoch, TB-S12)
-              else if !(fr.any (fun j => isLogAt L j.1)) then
+              -- (known debt 27, the restart alternative, option (a′)) fractional on exp entries
+              -- only: a re-basing restart at an uncharged `p`; at a charged one `newE`, fallback (b)
+              -- as on `main` (the ledger is then not free; `ranGen` claims nothing)
+              else if !(fr.any (fun j => isLogAt L j.1)) && !(rn.charged.contains (1, p)) then
                 .rescaleE (fr.map fun j => (b.epos.getD j.1 0, (rr j).den)) p b
               else
                 -- an algebraic constant (a fractional multiple of a log constant, `e^{½ log 2}`):

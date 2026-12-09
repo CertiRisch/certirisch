@@ -404,6 +404,56 @@ theorem bstep_plain_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (
       exact hplain h
   | _ => exact hplain h
 
+/-- A re-basing request (a restart's outcome kind). -/
+def BR.isRE : BR K₀ K → Bool
+  | .rescaleE .. => true
+  | _ => false
+
+/-- (option (a′)) `bstep` reads `charged` only at its two guards, which turn a re-basing request
+into another step: so the step is the uncharged one's, or that one re-bases. -/
+theorem bstep_charged_or {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)}
+    {sub0 : List (ExprK K₀)} {b : BSt K₀ K} {p : ℕ} :
+    bstep cf rn sub sub0 b p = bstep cf { rn with charged := [] } sub sub0 b p ∨
+      (bstep cf { rn with charged := [] } sub sub0 b p).isRE = true := by
+  unfold bstep
+  cases hs : sub[p]? with
+  | none => exact .inl rfl
+  | some node =>
+    cases node with
+    | exp c =>
+      dsimp only
+      cases hv : b.s.get (posOf sub c) with
+      | none => exact .inl rfl
+      | some v =>
+        dsimp only
+        cases hr : spanQS b.s.T.w (b.s.T.D v) with
+        | none =>
+          dsimp only
+          simp only [List.contains_nil, Bool.false_eq_true, ↓reduceIte]
+          by_cases hc : rn.charged.contains (1, p) = true
+          · simp only [hc, ↓reduceIte]
+            generalize genERebase (K := K) cf.σ b.L b.epos _ = G
+            cases G
+            · exact .inl rfl
+            · exact .inr rfl
+          · simp only [hc, Bool.false_eq_true, ↓reduceIte]
+            first | exact .inl trivial | exact .inl rfl
+        | some r =>
+          dsimp only
+          repeat' (first | exact .inl rfl | exact .inr rfl | split)
+          -- the uncharged guard is weaker: the charged one passing and it failing is impossible
+          all_goals
+            rename_i h2 h1 _
+            simp only [Bool.and_eq_true, List.contains_nil, Bool.not_false, and_true] at h1 h2
+            exact absurd h2.1 h1
+    | _ => exact .inl rfl
+
+theorem bstep_charged_irrel {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)}
+    {sub0 : List (ExprK K₀)} {b : BSt K₀ K} {p : ℕ}
+    (h : (bstep cf { rn with charged := [] } sub sub0 b p).isRE = false) :
+    bstep cf rn sub sub0 b p = bstep cf { rn with charged := [] } sub sub0 b p :=
+  bstep_charged_or.resolve_right (by rw [h]; decide)
+
 /-- **The cross-pass step** (known debt 27, the restart alternative): one builder step on the
 re-based state, with the refined divisors, gives the re-based result of the original step, when the
 original step continues the pass with no witness generator. Hypotheses: a lawful re-basing, `ι` a
@@ -417,6 +467,7 @@ theorem bstep_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (ExprK 
     (hfdk : ∀ jd ∈ fd, jd.1 < cf.σ.length ∧ 0 < jd.2) (hnd : (fd.map (·.1)).Nodup)
     (hsc : rn'.scale = rn.scale) (hlc : rn'.lc = rn.lc) (hsp : rn'.splitAt = rn.splitAt)
     (hshf : rn.shift = []) (hshf' : rn'.shift = [])
+    (hc0 : rn.charged = []) (hc0' : rn'.charged = [])
     (hreg : IsRegularTowerK b.s.T) (hsh : ∀ y ∈ b.s.sh, y = 0)
     (hind : QIndep (fun j : Fin (b.L.map (·.a cf.σ)).length => LvlK.cst 0 ((b.L.map (·.a cf.σ)).get j)))
     (hok : RebaseOK (rebaseMap cf fd) cf.σ fd b.L)
@@ -442,11 +493,47 @@ theorem bstep_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (ExprK 
   | some node =>
     cases node with
     | exp c =>
-      exact bstep_exp_mapRebase hR ιh hιh hfdk hnd hsc hlc hsp hreg hsh hind hok hmir hmirlen hed hokE hn h
+      exact bstep_exp_mapRebase hR ιh hιh hfdk hnd hsc hlc hsp hc0 hc0' hreg hsh hind hok hmir hmirlen hed hokE hn h
     | log c =>
       exact bstep_log_mapRebase hR hfdk hsp hshf hshf' hreg hok hlogN hokL hmir hmirlen hsplit
         hrel hn hW1 h
     | _ =>
       exact bstep_plain_mapRebase hR hfdk hok hmir hn (fun _ h' => by cases h') (fun _ h' => by cases h') h
+
+
+/-- (option (a′)) **The step lemma on charged runs:** when the uncharged step does not re-base (no
+guard fires at `p`), and `p`'s charge is the same in both runs, the re-based state steps to the
+re-based result. -/
+theorem bstep_mapRebase_ch {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (ExprK K)}
+    {sub0 : List (ExprK K₀)} {fd : List (ℕ × ℕ)} {b b1 : BSt K₀ K} {p : ℕ}
+    (hR : RebaseCtx cf sub) (ιh : K₀ →+* K) (hιh : ⇑ιh = cf.ι)
+    (hfdk : ∀ jd ∈ fd, jd.1 < cf.σ.length ∧ 0 < jd.2) (hnd : (fd.map (·.1)).Nodup)
+    (hsc : rn'.scale = rn.scale) (hlc : rn'.lc = rn.lc) (hsp : rn'.splitAt = rn.splitAt)
+    (hshf : rn.shift = []) (hshf' : rn'.shift = [])
+    (hreg : IsRegularTowerK b.s.T) (hsh : ∀ y ∈ b.s.sh, y = 0)
+    (hind : QIndep (fun j : Fin (b.L.map (·.a cf.σ)).length => LvlK.cst 0 ((b.L.map (·.a cf.σ)).get j)))
+    (hok : RebaseOK (rebaseMap cf fd) cf.σ fd b.L)
+    (hmir : ∀ m ∈ b.m0, ∀ i, isLogAt m.2.2 i = true → isLogAt b.L i = true)
+    (hmirlen : ∀ m ∈ b.m0, m.2.2.length = b.L.length)
+    (hed : (∃ a, b1.L = b.L ++ [LedgerE.expK b.L.length a]) →
+      lookD rn'.ediv p 1 = lookD rn.ediv p 1 * lookD fd b.L.length 1)
+    (hokE : ∀ a, RebaseOK (rebaseMap cf fd) cf.σ fd (b.L ++ [LedgerE.expK b.L.length a]))
+    (hlogN : isLogAt b1.L b.L.length = true → lookD fd b.L.length 1 = 1)
+    (hokL : isLogAt b1.L b.L.length = true →
+      ∀ y, RebaseOK (rebaseMap cf fd) cf.σ fd (b.L ++ [LedgerE.logK b.L.length 1 y false]))
+    (hsplit : ∀ κ, cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) (rebaseMap cf fd κ) =
+      (cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) κ).map
+        (fun r => (rebaseMap cf fd r.1, scaleEx fd (exOf cf.σ b.L) r.2)))
+    (hrel : ∀ κ0, relC cf ((lgOf b.L).map fun p => (p.1, rebaseMap cf fd p.2)) (rebaseMap cf fd κ0) =
+      relC cf (lgOf b.L) κ0)
+    (hW1 : anyW b1 = false)
+    (hgf : (bstep cf { rn with charged := [] } sub sub0 b p).isRE = false)
+    (h : bstep cf rn sub sub0 b p = .go b1) :
+    bstep cf rn' sub sub0 (b.mapRebase cf fd) p = .go (b1.mapRebase cf fd) := by
+  rw [bstep_charged_irrel hgf] at h
+  have h' := bstep_mapRebase (rn := { rn with charged := [] }) (rn' := { rn' with charged := [] })
+    hR ιh hιh hfdk hnd hsc hlc hsp hshf hshf' rfl rfl hreg hsh hind hok hmir hmirlen hed hokE hlogN
+    hokL hsplit hrel hW1 h
+  rw [bstep_charged_irrel (by rw [h']; rfl), h']
 
 end Risch.TB

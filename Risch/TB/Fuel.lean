@@ -796,6 +796,73 @@ theorem loopStep_rescaleS {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List
   simp only [hf, Bool.not_true, Bool.false_eq_true, if_false]
   exact ⟨_, rfl⟩
 
+/-- (known debt 27, option (a′), the lead 2026-12-09) **Both re-basing sites are guarded:** `bstep`
+re-bases only at an uncharged position (as on `main`). -/
+theorem bstep_rescaleE_fresh {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)}
+    {sub0 : List (ExprK K₀)} {b : BSt K₀ K} {p : ℕ} (hg : GInv sub b) {upd : List (ℕ × ℕ)} {p' : ℕ}
+    {b' : BSt K₀ K} (h : bstep cf rn sub sub0 b p = .rescaleE upd p' b') : (1, p') ∉ rn.charged := by
+  obtain ⟨-, h1, -⟩ := bstep_restart (rn := rn) (cf := cf) (sub0 := sub0) (p := p) hg
+  obtain ⟨rfl, -⟩ := h1 upd p' b' h
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals first
+    | (cases h
+       rename_i hc
+       simp only [Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at hc
+       intro hm
+       have h2 := hc.2
+       rw [List.contains_iff_mem.mpr hm] at h2
+       exact Bool.noConfusion h2)
+    | (rename_i hc
+       intro hm
+       rw [List.contains_iff_mem.mpr hm, if_pos rfl] at hc
+       cases hc)
+    | (simpa [BR.isGF] using apply_isGF' h)
+    | (simpa [BR.isGF] using logRw_isGF' h)
+    | (have hgf := foldl_isGF' h ?_ trivial
+       · simp [BR.isGF] at hgf
+       · intro acc u hacc
+         cases acc with
+         | go bb =>
+           dsimp only
+           split
+           · trivial
+           · split
+             · trivial
+             · split <;> trivial
+         | _ => exact hacc)
+    | skip
+
+theorem bpass_go_rescaleE_fresh (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K))
+    (sub0 : List (ExprK K₀)) :
+    ∀ (ps : List ℕ) (b : BSt K₀ K), GInv sub b → ∀ upd p' b',
+      bpass.go cf rn sub sub0 ps b = .rescaleE upd p' b' → (1, p') ∉ rn.charged
+  | [], b, _ => by intros; simp_all [bpass.go]
+  | p :: ps, b, hg => by
+    intro upd p' b' h
+    rw [bpass.go] at h
+    cases hst : bstep cf rn sub sub0 b p with
+    | go b₁ =>
+      rw [hst] at h
+      exact bpass_go_rescaleE_fresh cf rn sub sub0 ps b₁ (bstep_go_ginv hg hst) upd p' b' h
+    | rescaleE u q b₁ =>
+      rw [hst] at h
+      cases h
+      exact bstep_rescaleE_fresh hg hst
+    | _ => rw [hst] at h; cases h
+
+/-- **No re-basing repeats** (the lead's fallback, 2026-11-28): a pass's re-basing request names a
+position not yet charged. -/
+theorem bpass_rescaleE_fresh (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K))
+    (sub0 : List (ExprK K₀)) (L : List (LedgerE K)) (epos : List ℕ) (L0 : Option (List (LedgerE K₀)))
+    {upd : List (ℕ × ℕ)} {p' : ℕ} {b' : BSt K₀ K}
+    (h : bpass cf rn sub sub0 L epos L0 = .rescaleE upd p' b') : (1, p') ∉ rn.charged := by
+  unfold bpass at h
+  exact bpass_go_rescaleE_fresh cf rn sub sub0 _ _
+    ⟨rfl, rfl, fun j hj => by simp [StC.init] at hj⟩ upd p' b' h
+
 /-- (stage 2b; known debt 27, the restart alternative) **A re-basing at an uncharged position
 never refuses `"repeat"`** (within an epoch the positions strictly increase, TB-S8). -/
 theorem loopStep_rescaleE {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
