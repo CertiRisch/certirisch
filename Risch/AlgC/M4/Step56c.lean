@@ -97,8 +97,8 @@ theorem cc_recentre_zero (f : PowerSeries ℤ_[p]) :
   exact this
 
 open Classical in
-/-- **The pointwise bound.** At every `t₀` of the open unit disc, `ord_{t₀}(ψ along Y) ≤ N·ord_{t₀}(u_x along Y)`. -/
-theorem orderAt_le (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1)
+/-- **The point identity along A's branch.** `ord_{t₀}(ψ along Y) = N·E(v)` at the point over `t₀`. -/
+theorem orderAt_eq (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1)
     (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
     (hsmCp : SmoothCp (bivσ σ C.toPoly)) (hn : 2 ≤ C.n)
     (xA yA : K) (hxA : ‖σ xA‖ ≤ 1) (hyA : ‖σ yA‖ ≤ 1) (vA : HeightOneSpectrum (OC C))
@@ -107,11 +107,12 @@ theorem orderAt_le (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1)
     (ha : PrincipalRel C (N • (E - d • Finsupp.single (Sum.inl vA) 1)) 0 a) (c₀ : K) (hc₀ : c₀ ≠ 0)
     (b : Fin C.n → K[X])
     (hb : Risch.G5.K.InRK C ((xF C - algebraMap K (FF C) xA) ^ (N * d) * (algebraMap K (FF C) c₀ * a)) b)
-    (hbint : ∀ k j, ‖σ ((b k).coeff j)‖ ≤ 1) (hu : ∀ j, ‖σ ((normCoord C E (xOC C)).coeff j)‖ ≤ 1)
+    (hbint : ∀ k j, ‖σ ((b k).coeff j)‖ ≤ 1)
     (Y : PowerSeries ℤ_[p]) (hY : sheetZ (toZp (σ xA)) Y (bivσ σ C.toPoly) = 0)
     (hY0 : PowerSeries.constantCoeff Y = toZp (σ yA)) (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) :
-    orderAt t₀ (sheetZ (toZp (σ xA)) Y (bivσ σ (bivOfVec b))) ≤
-      N * orderAt t₀ (sheetZ (toZp (σ xA)) Y (bivσ σ (bivOfVec (bConst C (normCoord C E (xOC C)))))) := by
+    orderAt t₀ (sheetZ (toZp (σ xA)) Y (bivσ σ (bivOfVec b))) = (N : ℕ∞) * ∑ v ∈ E.support.preimage Sum.inl
+      Sum.inl_injective.injOn, (((E (.inl v)).toNat : ℕ) : ℕ∞) *
+        (if OverPlC σ C v (jz (toZp (σ xA)) + t₀) (PowerSeries.constantCoeff (recentreHom t₀ ht Y)) then 1 else 0) := by
   set x₀ := toZp (σ xA)
   have hx₀ : jz x₀ = embC σ xA := jz_toZp σ xA hxA
   set Xs : PowerSeries ℂ_[p] := PowerSeries.C (jz x₀ + t₀) + PowerSeries.X
@@ -119,7 +120,7 @@ theorem orderAt_le (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1)
   set ξ := jz x₀ + t₀
   set η := PowerSeries.constantCoeff Ys
   have hpar := parAt_sheetZ _ t₀ ht x₀ Y hY
-  rw [orderAt_sheetZ t₀ ht, orderAt_sheetZ t₀ ht]
+  rw [orderAt_sheetZ t₀ ht]
   have hpi := point_identity C σ hint hsm hsmCp (by omega) xA yA hxA vA hvA E hE0 d N a ha c₀ hc₀ b hb hbint
     ξ η Xs Ys hpar
   have hF : eval₂ (eval₂RingHom (PowerSeries.C.comp (embC σ)) Xs) Ys C.toPoly = 0 := by
@@ -134,12 +135,6 @@ theorem orderAt_le (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1)
     simp only [Polynomial.map_C, eval_C, coe_eval₂RingHom, eval₂_sub, eval₂_X, eval₂_C, RingHom.coe_comp,
       Function.comp_apply, Xs, map_add]
     ring
-  -- the sum over places
-  have hsum : ∑ v ∈ E.support.preimage Sum.inl Sum.inl_injective.injOn,
-      (((E (.inl v)).toNat : ℕ) : ℕ∞) * (if OverPlC σ C v ξ η then 1 else 0) ≤
-        (evalSer (bivσ σ (bivOfVec (bConst C (normCoord C E (xOC C))))) Xs Ys).order :=
-    sum_over_le C σ hsm ξ η h0 _ _ _ fun v hv =>
-      order_normCoord_ge C σ hint hsmCp (by omega) E hu v ξ η hv Xs Ys hpar
   have hord : (evalSer (bivσ σ (bivOfVec b)) Xs Ys).order = (N : ℕ∞) * ∑ v ∈ E.support.preimage Sum.inl
       Sum.inl_injective.injOn, (((E (.inl v)).toNat : ℕ) : ℕ∞) * (if OverPlC σ C v ξ η then 1 else 0) := by
     rw [hXs] at hpi
@@ -166,8 +161,40 @@ theorem orderAt_le (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1)
         exact ht0 (by simpa using this)
       simp only [hnA, ↓reduceIte, mul_zero, add_zero, hcc, zero_add] at hpi
       exact hpi
-  rw [hord]
+  exact hord
+
+open Classical in
+/-- **The pointwise bound.** At every `t₀` of the open unit disc, `ord_{t₀}(ψ along Y) ≤ N·ord_{t₀}(u_x along Y)`. -/
+theorem orderAt_le (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (hsmCp : SmoothCp (bivσ σ C.toPoly)) (hn : 2 ≤ C.n)
+    (xA yA : K) (hxA : ‖σ xA‖ ≤ 1) (hyA : ‖σ yA‖ ≤ 1) (vA : HeightOneSpectrum (OC C))
+    (hvA : IsPlaceAt C vA xA yA)
+    (E : Divisor C) (hE0 : 0 ≤ E) (d N : ℕ) (a : FF C)
+    (ha : PrincipalRel C (N • (E - d • Finsupp.single (Sum.inl vA) 1)) 0 a) (c₀ : K) (hc₀ : c₀ ≠ 0)
+    (b : Fin C.n → K[X])
+    (hb : Risch.G5.K.InRK C ((xF C - algebraMap K (FF C) xA) ^ (N * d) * (algebraMap K (FF C) c₀ * a)) b)
+    (hbint : ∀ k j, ‖σ ((b k).coeff j)‖ ≤ 1) (hu : ∀ j, ‖σ ((normCoord C E (xOC C)).coeff j)‖ ≤ 1)
+    (Y : PowerSeries ℤ_[p]) (hY : sheetZ (toZp (σ xA)) Y (bivσ σ C.toPoly) = 0)
+    (hY0 : PowerSeries.constantCoeff Y = toZp (σ yA)) (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) :
+    orderAt t₀ (sheetZ (toZp (σ xA)) Y (bivσ σ (bivOfVec b))) ≤
+      N * orderAt t₀ (sheetZ (toZp (σ xA)) Y (bivσ σ (bivOfVec (bConst C (normCoord C E (xOC C)))))) := by
+  rw [orderAt_eq C σ hint hsm hsmCp hn xA yA hxA hyA vA hvA E hE0 d N a ha c₀ hc₀ b hb hbint Y hY hY0 t₀ ht]
+  set Xs : PowerSeries ℂ_[p] := PowerSeries.C (jz (toZp (σ xA)) + t₀) + PowerSeries.X
+  set Ys := recentreHom t₀ ht Y
+  set ξ := jz (toZp (σ xA)) + t₀
+  set η := PowerSeries.constantCoeff Ys
+  have hpar := parAt_sheetZ _ t₀ ht (toZp (σ xA)) Y hY
+  rw [orderAt_sheetZ t₀ ht]
+  have hF : eval₂ (eval₂RingHom (PowerSeries.C.comp (embC σ)) Xs) Ys C.toPoly = 0 := by
+    have := hpar.2.2.1; rw [evalSer_bivσ σ Xs Ys C.toPoly hint] at this; exact this
+  have h0 : eval₂ (eval₂RingHom (embC σ) ξ) η C.toPoly = 0 := by
+    have := cc_εK σ ξ η Xs Ys hpar.1 hpar.2.1 C.toPoly
+    change PowerSeries.constantCoeff (eval₂ _ Ys C.toPoly) = _ at this
+    rw [hF, map_zero] at this; exact this.symm
   gcongr
+  exact sum_over_le C σ hsm ξ η h0 _ _ _ fun v hv =>
+    order_normCoord_ge C σ hint hsmCp (by omega) E hu v ξ η hv Xs Ys hpar
 
 end Point
 
