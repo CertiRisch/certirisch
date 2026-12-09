@@ -8523,3 +8523,123 @@ The 4,500 trigger (carried lines included) will probably be reached in the exist
 generators. A witness generator's mirror uses `cf.ops.back`, whose success depends on the untrusted
 representative `rep`. S2b-W will need a canonical-representative hypothesis (`back` succeeds on every
 element of `ι`'s image). Route A's `repCanon` satisfies it.
+
+### The restart alternative: report at about 3,000 new lines (2026-12-09; branch `tb-restart-rebase`)
+
+Written into the ADR without stopping, as the lead asked while offline ("at each ~1,500-line mark,
+write the report into the ADR and keep going"). Nothing here changes signed text except as noted
+under finding 1, which follows signed point 4.
+
+**Measure.** `git diff --stat origin/main -- Risch Risch.lean`: 3,800 lines added, 169 removed, over
+12 files. About 820 of the added lines are carried over (`MapRebase.lean`), so about 2,980 are new.
+No `sorry` in the new or changed files (`grep -c sorry`: 0 in each). `#print axioms` on
+`bstep_mapRebase`, `bpass_mapRebase_upTo`, `fuelOf_sufficient` and `loopStep_fresh`: `propext`,
+`Classical.choice`, `Quot.sound`. `lake build Risch.TB.CrossPassPass` and `lake build Risch.TB.Fuel`
+succeed. `L17` and the files after it do not yet build on the branch.
+
+| file | lines added |
+|---|---|
+| `MapRebase.lean` (carried) | 829 |
+| `CrossPass.lean` | 700 |
+| `CrossPassStep.lean` (exp step) | 572 |
+| `CrossPassLog.lean` (`logConstAnn`, `logRw`) | 548 |
+| `CrossPassLogStep.lean` (log and plain steps, `bstep_mapRebase`) | 452 |
+| `Fuel.lean` (TB-S12 per epoch; 100 removed) | 264 |
+| `CrossPassBase.lean` (pieces, `splitIn`) | 217 |
+| `CoordUnique.lean` (R2) | 170 |
+| `CrossPassPass.lean` (pass level) | 89 |
+| `Builder.lean`, `L17.lean`, `Risch.lean` | 128 |
+
+**The time-box (decision 3).** A structural approach (one lemma per builder primitive commuting with
+ψ, the step lemma by composition) is not clearly shorter, so I continued field by field. The
+primitives already have their lemmas: `apply_mapRebase`, `genERebase_mapRebase`,
+`solveZ_mapRebase`, `logConstAnnF_mapRebase`, `splitIn_map`, `pushF_mapRebase_skip`. What costs the
+lines is that `bstep`'s branches interleave the oracles' matches with these primitives inline. A step
+lemma by pure composition would need `bstep` rewritten as a composition of named primitives: a
+change to a pinned definition (TB-D5), for an uncertain saving. Where a branch is naturally one
+primitive (the log branch's `logConstAnn` and its witness pushes), the proof was done per primitive.
+
+**Done since the checkpoint:**
+- **The step lemma, every position (`bstep_mapRebase`, proved).** One builder step on the re-based
+  state, with the refined divisors, gives the re-based result of the original step, whenever the
+  original step continues the pass with no witness generator. Branches:
+  - exp: `bstep_exp_mapRebase` (at the checkpoint);
+  - log: `bstep_log_mapRebase`, covering the generator, the split with one piece or with skipped
+    pushes, and the rewrite (`logRw_mapRebase`: the log constant's annotation through `canonRel`, R1's
+    way out);
+  - the others: `bstep_plain_mapRebase`, covering `inv`, `zpow` (the zero tests commute) and the rest.
+
+  Two hypotheses are now conditional on the step's outcome, because along a pass they hold only
+  where an entry is created:
+  - the divisor relation (`ediv` at `p` refined by the new entry's divisor), only when the step
+    creates an exp entry;
+  - "a new log entry is not re-based", only when the step creates a log entry.
+- **The pass level (`CrossPassPass.lean`, proved).**
+  - `go_mapRebase`: the step lemma lifted over a list of positions, under any invariant that the
+    original steps preserve and that gives the step lemma's hypotheses.
+  - `go_cut`: a pass cut at its first non-continuing step.
+  - `bpass_mapRebase_upTo`: the next pass runs through the positions before the previous pass's
+    stopping position as the re-based image of the previous pass.
+
+  **The invariant is not yet discharged** (next item).
+- **`Fuel`/TB-S12 per epoch (proved; `Fuel.lean` builds).**
+  - TB-S12b `charged_le` and TB-S12c `reached_charged_kinds`: text and proof unchanged apart from the
+    epochs' filter.
+  - New measure `reached_passes`: on reached choices,
+    `passes ≤ 1 + #(kinds 0, 2)·(nE + 1) + #(kind 1)`.
+  - `charged1_le`: the kind-`1` pairs are at distinct exp positions, so there are at most `nE`.
+  - So `passes ≤ 1 + 2·nEL·(nE + 1) + nE = (2·nEL + 1)·(nE + 1) = fuelOf`, and TB-S12
+    `fuelOf_sufficient` keeps its text.
+
+**Findings (for the lead):**
+1. **TB-S12a's formal text changes, as signed point 4 implies.** A kind-`0`/`2` restart now clears
+   the kind-`1` pairs, so `rn'.charged = rn.charged ++ new` no longer holds for it.
+
+   Before (stage 2a's restated text, pinned):
+   ```
+   ∃ new, new ≠ [] ∧ rn'.charged = rn.charged ++ new ∧ rn'.charged.Nodup
+   ```
+   After (`loopStep_fresh` on the branch):
+   ```
+   ∃ new, new ≠ [] ∧
+     ((rn'.charged = rn.charged ++ new ∧ ∀ kp ∈ new, kp.1 = 1) ∨
+       (rn'.charged = rn.charged.filter (·.1 ≠ 1) ++ new ∧ ∀ kp ∈ new, kp.1 ≠ 1)) ∧
+     rn'.charged.Nodup
+   ```
+   The hypotheses are unchanged. The pin (`Test/Adr55Statements.lean`, and the frozen `RESTATED` text
+   and its controls in `scripts/test_adr55_statements.py`) must follow. That script is in the trust
+   base, so the change goes to the lead with the pins batch, before any merge. The batch also covers
+   the Builder definitions this branch changed, which that file pins.
+2. **Termination does not need TB-S8's claim.** Freshness within an epoch already bounds the
+   re-basings by `nE`. The strictly increasing claim is needed only for completeness: that the
+   `"repeat"` refusal never happens on in-class inputs.
+3. **`bstep_rescaleE_fresh` is gone.** It and its pass lemmas said that a re-basing never names a
+   charged position. On `main` fallback (b) checked `charged` inside `bstep`; the new generator rule
+   does not read `charged`. `loopStep_rescaleE` now takes freshness as a hypothesis. `S8.lean` used
+   it (TB-S8's "a re-basing never repeats"). It will be re-proved from the strictly increasing claim,
+   for runs without fallback-(a) entries and without witness generators (decisions 1, 2).
+4. **The invariant for the pass level.** These are the hypotheses still to be shown along pass 1:
+   - a regular tower (`L17`'s `rinv`) and zero shifts (`sinv`);
+   - unique ledger coordinates (with the support invariant, checkpoint finding 2, and no
+     fallback-(a) entry);
+   - `RebaseOK` for the ledger and its new entries (the re-based keys are exp entries);
+   - the mirror ledger's log positions and length;
+   - the divisor relation at the restart position;
+   - `splitSym`'s and `relC`'s equivariance for `cfFQ` (R1, through `canonRel`);
+   - no witness generators.
+
+**Projection (new lines):**
+
+| part | lines |
+|---|---|
+| done (new) | ~2,980 |
+| the invariant along pass 1 (finding 4) | 300–600 |
+| at the restart position: the next pass does not re-base there again (completes "strictly increasing") | 100–200 |
+| existing proofs for the new builder (`L17`, Walk0's `bstep_W`, Real3, ArgI, SatW, S6Undef, `S8`, S2b `NoWit*`/`FreeLedger`/`FreeExpF1`/`FreeLift`; `Fuel` done) | 400–850 |
+| S2b: F2 deleted, the free-ledger lemma without F2 | 300–700 |
+| tests (a kind-`0`/`2` restart input; the 46 probes against `main`), pins (finding 1), perturbations | 150–250 |
+| **remaining** | **1,250–2,600** |
+| **total with the 820 carried lines** | **5,050–6,400** |
+
+The upper end is close to the 6,500 trigger. I continue with `L17` (its invariants feed the pass-level
+invariant), then the invariant itself.
