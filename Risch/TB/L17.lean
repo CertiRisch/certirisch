@@ -1,4 +1,5 @@
 import Risch.TB.Fuel
+import Risch.TB.MapRebase
 import Risch.TB.Base
 
 /-!
@@ -93,59 +94,6 @@ theorem zip_append_of_le {α β : Type} : ∀ (L R : List α) (m : List β), m.l
   | a :: L, R, b :: m, h => by
     simp only [List.cons_append, List.zip_cons_cons, List.cons.injEq, true_and]
     exact zip_append_of_le L R m (by simpa using h)
-
-theorem natDegree_one' {R : Type} [Field R] [DecidableEq R] : (1 : CPolynomial R).natDegree = 0 := by
-  have := natDegree_C (R := R) 1
-  first | (rw [show (1 : CPolynomial R) = C 1 from rfl]; exact this) | (simpa using this)
-
-theorem constOfK_cst : ∀ (n : ℕ) (c : K), constOfK (LvlK.cst n c) = some c
-  | 0, c => by
-    have hn : (show Frac K from LvlK.cst 0 c).1.num = C c := rfl
-    have hd : (show Frac K from LvlK.cst 0 c).1.den = 1 := rfl
-    unfold constOfK
-    simp only [hn, hd, natDegree_C, natDegree_one', coeff_C, coeff_one, ite_true, div_one, and_self]
-  | n + 1, c => by
-    have hn : (show Frac (LvlK K n) from LvlK.cst (n + 1) c).1.num = C (LvlK.cst n c) := rfl
-    have hd : (show Frac (LvlK K n) from LvlK.cst (n + 1) c).1.den = 1 := rfl
-    unfold constOfK
-    simp only [hn, hd, natDegree_C, natDegree_one', coeff_C, coeff_one, ite_true, div_one, and_self,
-      constOfK_cst n c]
-
-theorem visitC_of_visited {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K}
-    {p : ℕ} {a : AnnC K} (hg : s.get p = none) (hv : VisitedC σ L sub s p a s') :
-    visitC σ L sub s p a = .ok s' := by
-  have hg' : (s.get p).isSome = false := by simp [hg]
-  cases hv with
-  | x hn => simp [visitC, hg', hn, pure, Except.pure]
-  | cst c hn => simp [visitC, hg', hn, pure, Except.pure]
-  | add b c vb vc hn hb hc =>
-    simp [visitC, hg', hn, StC.getE, hb, hc, bind, Except.bind, pure, Except.pure, Functor.map, Except.map]
-  | mul b c vb vc hn hb hc =>
-    simp [visitC, hg', hn, StC.getE, hb, hc, bind, Except.bind, pure, Except.pure, Functor.map, Except.map]
-  | neg b vb hn hb =>
-    simp [visitC, hg', hn, StC.getE, hb, bind, Except.bind, pure, Except.pure, Functor.map, Except.map]
-  | inv b vb hn hb h0 =>
-    simp [visitC, hg', hn, StC.getE, hb, h0, bind, Except.bind, pure, Except.pure]
-  | zpow b z vb hn hb h0 =>
-    have : ¬(z < 0 ∧ vb = 0) := fun h => h0 h.1 h.2
-    simp [visitC, hg', hn, StC.getE, hb, this, bind, Except.bind, pure, Except.pure]
-  | genL b vb hv0 h hn hb =>
-    simp [visitC, hg', hn, StC.getE, hb, hv0, bind, Except.bind, pure, Except.pure]
-  | genE b vb d c q m hn hb hd hl hq =>
-    obtain ⟨h1, h2, h3⟩ := hl
-    simp [visitC, hg', hn, StC.getE, hb, hd, h1, h2, h3, hq, bind, Except.bind, pure, Except.pure, map_mul]
-  | rwE b vb k m q hn hb hl hvq hq =>
-    obtain ⟨h1, h2, h3⟩ := hl
-    have hc : constOfK (vb - combZ (vecOf k s.n) s.T.theta) = some q := by
-      rw [hvq, add_sub_cancel_left]; exact constOfK_cst _ _
-    simp [visitC, hg', hn, StC.getE, hb, h1, h2, h3, hc, hq, bind, Except.bind, pure, Except.pure]
-  | rwL b vb N k m hn hb hv0 hN hl hpow =>
-    obtain ⟨h1, h2, h3⟩ := hl
-    have hp : npowB vb N = LvlK.cst s.n (combB σ L m) * radProdK (vecOf k s.n) s.T.rad := by
-      rw [npowB_eq]; exact hpow
-    simp [visitC, hg', hn, StC.getE, hb, hv0, hN, h1, h2, h3, hp, bind, Except.bind, pure, Except.pure,
-      map_sub, map_div₀]
-
 
 theorem VisitedC.append {σ : List K} {L : List (LedgerE K)} (R : List (LedgerE K)) {sub : List (ExprK K)}
     {s s' : StC K} {p : ℕ} {a : AnnC K} (hv : VisitedC σ L sub s p a s') :
@@ -632,10 +580,6 @@ section LedgerInv2
 
 variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
   [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
-
-/-- An entry's index. -/
-def LedgerE.idx {X : Type} : LedgerE X → ℕ
-  | .logK i .. | .expK i _ => i
 
 /-- The ledger along pass 1: within `J`, entry `i` at index `i`, log entries exact with nonzero data,
 each with a lone odd use. -/
