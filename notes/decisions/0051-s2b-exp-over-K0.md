@@ -8853,7 +8853,7 @@ lemma, not from F2's canonical forms. F1 stays: test (a) is still in `bstep`.
 Written into the ADR without stopping (same reporting as before). This report comes before the
 1,500-line mark because the projection changed: it now reaches the 6,500 trigger.
 
-**Done since the second-guard decision** (`f7199817`, `3a4061f3`, `5b…` on `tb-restart-rebase`; no
+**Done since the second-guard decision** (`f7199817`, `3a4061f3`, `8ae90068` on `tb-restart-rebase`; no
 `sorry`):
 - **The two guards** (option (a′)). The genE guard sits inside `genERebase`'s match discriminant,
   so the tries appear once and the downstream proofs keep their shape. `main`'s
