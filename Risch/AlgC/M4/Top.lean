@@ -2,6 +2,7 @@ import Risch.AlgC.M4.PKSteps
 import Risch.AlgC.M4.B1
 import Risch.AlgC.M4.B2
 import Risch.AlgC.M4.RationalPt
+import Risch.AlgC.M4.ClassPB
 
 /-!
 # ADR 0062 §2.17: milestone 4's top-level statements (draft for sign-off; proofs `sorry`)
@@ -117,7 +118,7 @@ theorem S4_of_S3 (inp : AlgInput) (h : Risch.AlgC.M3.S3 inp) : S4 inp := Or.inl 
 
 /-- **M4-S0b.** `classPB` decides class P (§2.17, M4-D31). -/
 theorem classPB_iff (C : Curve) : classPB C = true ↔ ClassP C := by
-  sorry
+  exact PB.classPB_iff_main C
 
 end Scope
 

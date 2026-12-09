@@ -1,5 +1,8 @@
 import Risch.AlgC.M4.ClassPBRows
 import Risch.AlgC.M4.GoodRed
+import Risch.AlgC.M3.CharpolyU3
+import Risch.Rational.Squarefree
+import Risch.Rational.RatFn
 
 /-!
 # ADR 0062 `classPB_iff`
@@ -235,5 +238,71 @@ theorem affine_iff (C : Curve) (hv : C.low.length = C.n) (hn : 1 ≤ C.n) :
     exact one_ne_zero this
 
 end Affine
+
+/-! ### The shape, H2 and infinity -/
+
+section Assembly
+
+theorem shape_iff (C : Curve) (hv : C.low.length = C.n) :
+    (∀ i ∈ List.range C.n, (lget C.low i).natDegree + i ≤ C.n) ↔
+      ∀ i j, (C.toPoly.coeff i).coeff j ≠ 0 → i + j ≤ C.n := by
+  constructor
+  · intro h i j hij
+    rw [Risch.GC.K.coeff_toPoly_curve C hv] at hij
+    split_ifs at hij with hi
+    · rw [coeff_one] at hij; split_ifs at hij with hj
+      · omega
+      · exact absurd rfl hij
+    · by_cases hlt : i < C.n
+      · have := h i (List.mem_range.2 hlt)
+        have hj := le_natDegree_of_ne_zero hij
+        rw [CPolynomial.natDegree_toPoly] at this
+        omega
+      · rw [Risch.GC.K.lget_eq_zero (by omega), CPolynomial.toPoly_zero, Polynomial.coeff_zero] at hij
+        exact absurd rfl hij
+  · intro h i hi
+    have hlt := List.mem_range.1 hi
+    rw [CPolynomial.natDegree_toPoly]
+    by_cases h0 : CPolynomial.toPoly (lget C.low i) = 0
+    · rw [h0, natDegree_zero]; omega
+    · have := h i (CPolynomial.toPoly (lget C.low i)).natDegree (by
+        rw [Risch.GC.K.coeff_toPoly_curve C hv, if_neg (by omega)]
+        exact mt leadingCoeff_eq_zero.1 h0)
+      omega
+
+theorem toPoly_topB (C : Curve) (hv : C.low.length = C.n) : CPolynomial.toPoly (topB C) = topF C.n C.toPoly := by
+  rw [topB, ← CPolynomial.ringEquiv_apply, map_list_sum, List.map_map, Risch.GC.list_sum_range, topF]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [Function.comp_apply, map_mul, map_pow, CPolynomial.ringEquiv_apply, Risch.NumField.toPoly_pC,
+    Risch.AlgC.M1.toPoly_pX]
+  rw [← C_mul_X_pow_eq_monomial, CPolynomial.coeff_toPoly, ← Risch.GC.K.coeff_toPolyY, toPolyY_fList C hv]
+
+theorem h2_iff (C : Curve) (hv : C.low.length = C.n) :
+    CPolynomial.gcdMonic (topB C) (CPolynomial.derivative (topB C)) = 1 ↔ (topF C.n C.toPoly).Separable := by
+  rw [Polynomial.Separable, ← toPoly_topB C hv, ← CPolynomial.derivative_toPoly]
+  exact ⟨Risch.Poly.isCoprime_of_gcdMonic_eq_one, Risch.Poly.gcdMonic_eq_one_of_isCoprime⟩
+
+/-- H2 gives smoothness at infinity. -/
+theorem smooth_inf (C : Curve) (h2 : (topF C.n C.toPoly).Separable) (β : Qb)
+    (hβ : (topF C.n (C.toPoly.map (mapRingHom (algebraMap ℚ Qb)))).IsRoot β) :
+    (derivative (topF C.n (C.toPoly.map (mapRingHom (algebraMap ℚ Qb))))).eval β ≠ 0 := by
+  rw [topF_map] at hβ ⊢
+  have hs := h2.map (f := algebraMap ℚ Qb)
+  have := hs.aeval_derivative_ne_zero (x := β) (by rw [coe_aeval_eq_eval]; exact hβ)
+  rwa [coe_aeval_eq_eval] at this
+
+/-- **M4-S0b.** -/
+theorem classPB_iff_main (C : Curve) : classPB C = true ↔ ClassP C := by
+  unfold classPB ClassP ClassPShape
+  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true]
+  constructor
+  · rintro ⟨⟨⟨⟨hn, hv⟩, hsh⟩, hgcd⟩, hmin⟩
+    have h2 := (h2_iff C hv).1 hgcd
+    refine ⟨⟨hn, hv, (shape_iff C hv).1 hsh⟩, h2, (affine_iff C hv (by omega)).2 hmin, fun β hβ => ?_⟩
+    exact Or.inl (smooth_inf C h2 β hβ)
+  · rintro ⟨⟨hn, hv, hsh⟩, h2, hsm⟩
+    exact ⟨⟨⟨⟨hn, hv⟩, (shape_iff C hv).2 hsh⟩, (h2_iff C hv).2 h2⟩, (affine_iff C hv (by omega)).1 hsm.1⟩
+
+end Assembly
 
 end Risch.AlgC.M4.PB
