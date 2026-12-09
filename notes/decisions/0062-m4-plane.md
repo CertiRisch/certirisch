@@ -2126,8 +2126,10 @@ Results proved for milestone 4 that are not specific to this project. Each was c
    (`isDVR_of_maximalIdeal_eq_span`). Mathlib's characterizations all assume `IsDomain`.
 2. **Hensel's lemma without monicity** in an `I`-adically complete ring (`Hensel.exists_root_of_isAdicComplete`;
    also `GC/Places/Hensel.lean`): Mathlib's `IsAdicComplete.henselianRing` proof, minus the unused `Monic`.
-3. **Coprime factor lifting** over an `I`-adically complete ring (`FactorLift.lean`, being written for Lemma 5):
-   Mathlib's `HenselianRing` covers only simple roots.
+3. **Coprime factor lifting** over an `I`-adically complete ring (`FactorLift.lift2`, `FactorLift.liftMany`; proved,
+   used for Lemma 5): a monic `P ≡ ∏ ḡ_i` mod `I` with the `ḡ_i` monic and pairwise coprime is `∏ g_i` with monic lifts.
+   Mathlib's `HenselianRing` covers only simple roots. Newton's iteration on one factor, coefficientwise limits by
+   precompleteness, exactness by Hausdorffness (lead, 2026-12-08: on the list).
 4. **Units of `R[y]/(F)`, `F` monic over a local ring:** `mk g` is a unit iff `g` is coprime to `F` mod the maximal ideal
    (`ReducedTube.isUnit_mk_iff_isCoprime`, through the resultant).
 5. **`∂/∂x` on `K[x][y]` as a derivation** (`dXL_add'`, `dXL_mul`, `dXL_C`, `dXL_pow`). Mathlib has no partial
