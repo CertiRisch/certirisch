@@ -1,4 +1,5 @@
 import Risch.NumField.Realizes
+import Risch.NatFindImpl
 
 /-!
 # ADR 0058 part A, S1: `NF P`'s service instance (ADR 0057 Appendix D.1, K0-R8)
