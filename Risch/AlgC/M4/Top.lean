@@ -4,6 +4,7 @@ import Risch.AlgC.M4.B2
 import Risch.AlgC.M4.RationalPt
 import Risch.AlgC.M4.ClassPB
 import Risch.AlgC.M4.B5
+import Risch.AlgC.M4.C2
 
 /-!
 # ADR 0062 §2.17: milestone 4's top-level statements (signed off; T1 proved)
@@ -14,8 +15,8 @@ import Risch.AlgC.M4.B5
   H2, H6 are stated over `K` (`Separable`), H4 over `𝔽̄_p` (`SmoothProjP` of `redBivσ`): their certificates are P1's.
 * **T2, milestone 4's completeness** is `completeOn_M4 : CompleteOn2 S4 integrateM4`, milestone 3's form with the
   scope `S4` (M4-D27′); the run `integrateM4` is P2–P8's, so only `S4` is drafted here. Its §2.12 (c) is
-  `primeSearch_cofinite` (internal), kept, unproved, in `notes/decisions/0062-draft/TopB5C2.lean` until proved
-  (lead, 2026-12-09: T1 lands first). B5 `leftInv_of_det_unit` is proved (`Risch.AlgC.M4.B5`).
+  `primeSearch_cofinite` (internal), proved in `Risch.AlgC.M4.C2`, as B5 `leftInv_of_det_unit` is in
+  `Risch.AlgC.M4.B5` (both kept off `Risch/` until proved; lead, 2026-12-09).
 * **B1–B4 (internal)**: where the argument passes from `ℂ_p` (Lemma 6′) to `K`, `ℚ_p` and `𝔽_p` (§2.17's table).
 -/
 
@@ -45,6 +46,23 @@ theorem pkPrime (C : Curve K) [Fact (Irreducible C.toPolyK)]
     ¬ ∃ a : FF C, PrincipalRel C (N • (E - d • Finsupp.single (.inl vA) 1)) 0 a := by
   exact pkPrime_of_steps C R σ xA yA vA E d L N hC hsq hR hp2 hint hgood hA hxA hyA hsep hchart hvA hE0 hEaff hd
     hix hiy hDA hL hN
+
+/-- **M4-C2 (§2.12 (c), internal; number fields only).** For a class P curve over a number field `K` and a base point
+with H6 that is not a Weierstrass point in characteristic 0 (`det M_g ≠ 0`), the checks hold at every service prime
+`find B 1` past some bound (`n = 1`: class P has no roots-of-unity condition). -/
+theorem primeSearch_cofinite [NumberField K] (S : Risch.GC.K.DegOnePrimeSystem K) (C : Curve K)
+    [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (xA yA : K) (hA : evalAt C.toPoly xA yA = 0) (hsep : (fibre C xA).Separable)
+    (hW : Risch.GC.K.detK (taylorP C xA yA ((C.n - 1) * (C.n - 2) / 2)) ≠ 0) :
+    ∃ B₀, ∀ B, B₀ ≤ B →
+      letI : Fact (S.find B 1).p.Prime := ⟨S.prime B 1⟩
+      ∀ σ : K →+* ℚ_[(S.find B 1).p], (S.find B 1).Realizes σ →
+        (S.find B 1).p ≠ 2 ∧ BivIntK (S.find B 1) C.toPoly ∧ SmoothProjP C.n (redBivσ σ C.toPoly) ∧
+        Risch.GC.K.pIntK (S.find B 1) xA = true ∧ Risch.GC.K.pIntK (S.find B 1) yA = true ∧
+        Risch.GC.K.pUnitK (S.find B 1) (evalAt (derivative C.toPoly) xA yA) = true ∧
+        Risch.GC.K.pUnitK (S.find B 1) (Risch.GC.K.detK (taylorP C xA yA ((C.n - 1) * (C.n - 2) / 2))) = true :=
+  primeSearch_cofinite_aux S C hC hsm xA yA hA hsep hW
 
 end Top
 

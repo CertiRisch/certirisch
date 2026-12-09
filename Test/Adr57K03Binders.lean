@@ -440,6 +440,7 @@ import Risch.AlgC.M3.CompleteM3
 import Risch.AlgC.M4.B1
 import Risch.AlgC.M4.B2
 import Risch.AlgC.M4.B5
+import Risch.AlgC.M4.C2
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -555,7 +556,8 @@ def expectedBinders : List (Name × String) := [
   -- ADR 0062 milestone 4 (Risch/AlgC/M4/; 2026-12-09): classes signed off by the lead by group, 2026-12-09 (σ, G, X, A∃).
   -- σ (kind 1): the only K-map is σ : K →+* ℚ_p (the realized or reading embedding; T1's σ, steps 1–6, B1/B2, the
   -- tubes, the sheets, PointCount/RationalPt), as milestone 2's σ rows
-  -- (B5's five, 2026-12-09, after the sign-off: leftInv_of_det_unit (signed statement) and its lemmas in M4/B5.lean)
+  -- (B5's five and C2's nine, 2026-12-09, after the sign-off: leftInv_of_det_unit and primeSearch_cofinite (signed
+  -- statements) and their lemmas in M4/B5.lean and M4/C2.lean)
   (`Risch.AlgC.M4.W_dist, "σ"),
   (`Risch.AlgC.M4.asIdeal_eq_of_over, "σ"),
   (`Risch.AlgC.M4.b1_main, "σ"),
@@ -573,6 +575,7 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.checkI_root, "σ"),
   (`Risch.AlgC.M4.coeff_bivσ, "σ"),
   (`Risch.AlgC.M4.coeff_coeff_liftB, "σ"),
+  (`Risch.AlgC.M4.coeff_coeff_redBivσ, "σ"),
   (`Risch.AlgC.M4.coeff_liftB, "σ"),
   (`Risch.AlgC.M4.coeff_polyσ, "σ"),
   (`Risch.AlgC.M4.coeff_redB_bivOfVec, "σ"),
@@ -594,6 +597,7 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.exists_placeAt, "σ"),
   (`Risch.AlgC.M4.fibre_root, "σ"),
   (`Risch.AlgC.M4.finrank_placeAt, "σ"),
+  (`Risch.AlgC.M4.intB_of_list, "σ"),
   (`Risch.AlgC.M4.int_bConst, "σ"),
   (`Risch.AlgC.M4.int_bXA, "σ"),
   (`Risch.AlgC.M4.int_bivOfVec, "σ"),
@@ -633,16 +637,23 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.polyσ_map_jz, "σ"),
   (`Risch.AlgC.M4.polyσ_map_toZMod, "σ"),
   (`Risch.AlgC.M4.polyσ_monic, "σ"),
+  (`Risch.AlgC.M4.primeSearch_cofinite, "σ"),
+  (`Risch.AlgC.M4.primeSearch_cofinite_aux, "σ"),
   (`Risch.AlgC.M4.pt_of_overA, "σ"),
   (`Risch.AlgC.M4.ptsE_over, "σ"),
   (`Risch.AlgC.M4.redB_Psi, "σ"),
   (`Risch.AlgC.M4.redB_map_zmodK, "σ"),
   (`Risch.AlgC.M4.redBivσ_eq, "σ"),
+  (`Risch.AlgC.M4.redBivσ_mapC, "σ"),
+  (`Risch.AlgC.M4.redBivσ_subTopF, "σ"),
+  (`Risch.AlgC.M4.redBivσ_topF, "σ"),
   (`Risch.AlgC.M4.residue_zero, "σ"),
   (`Risch.AlgC.M4.root_of_overPlC, "σ"),
   (`Risch.AlgC.M4.sheet_red, "σ"),
   (`Risch.AlgC.M4.smoothCp_of_goodRed, "σ"),
   (`Risch.AlgC.M4.smooth_K, "σ"),
+  (`Risch.AlgC.M4.smooth_aff_red, "σ"),
+  (`Risch.AlgC.M4.smooth_inf_red, "σ"),
   (`Risch.AlgC.M4.smooth_of_goodRed, "σ"),
   (`Risch.AlgC.M4.smooth_of_goodRed', "σ"),
   (`Risch.AlgC.M4.step1_main, "σ"),

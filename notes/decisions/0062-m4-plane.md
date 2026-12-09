@@ -1989,7 +1989,7 @@ the ADR; no sign-off needed, they're checked by composing into T1), prove them, 
   - No Nullstellensatz is needed (one variable after fixing `ξ`). The design note's adjugate/Cauchy–Binet route is
     replaced by this kernel argument.
   - Axioms: `propext`, `Classical.choice`, `Quot.sound`. The statement check still passes.
-- **Unproved** (off T1's path): C2 (`primeSearch_cofinite`), completeness. Since 2026-12-09 it is kept off `Risch/`, in `notes/decisions/0062-draft/TopB5C2.lean` (§2.21). B5 (`leftInv_of_det_unit`) was kept there too, and is now proved and back in `Top.lean` (§2.21).
+- **Proved, 2026-12-09:** B5 (`leftInv_of_det_unit`) and C2 (`primeSearch_cofinite`), both completeness and off T1's path. They were kept off `Risch/` in `notes/decisions/0062-draft/TopB5C2.lean` until proved; both are back in `Top.lean` with their text unchanged, and the draft file is removed (§2.21). Milestone 4's `Top.lean` has no unproved statement.
 - **Checks after T1 (2026-12-09, the lead's overnight list):**
   - **Statement check** (§2.17 pinned to the repo modules, `~/scratch/adr62/lean/gen_top.py`): the generated
     `TopStatements.lean` compiles against the branch (exit 0). Its negative-control harness
@@ -2267,3 +2267,27 @@ first `d` rows of `M_g⁻¹`, and `L · (taylorP d) = I_d` exactly, so `pZeroK` 
 (`pZeroK_zero`). Axioms: `propext`, `Classical.choice`, `Quot.sound`. T8: five new σ rows (`leftInv_of_det_unit`,
 `leftInv_of_det_unit_aux`, `norm_inv_entry_le`, `norm_taylorEntry_le`, `pZeroK_zero`), each with `σ : K →+* ℚ_p` as
 its only map binder, as the σ group; the scan: 1626 theorems with a map binder, 1182 listed, all classified.
+
+**C2 proved and restored (2026-12-09).** `primeSearch_cofinite` is back in `Top.lean`, its text unchanged (the diff
+against the commit before the move touches only `:= by sorry`), proved by `primeSearch_cofinite_aux` in the new module
+`Risch/AlgC/M4/C2.lean` (which drops the unused `[NumberField K]` and `[Fact (Irreducible C.toPolyK)]`; `hC` is used for
+`n ≥ 1`). The draft file `notes/decisions/0062-draft/TopB5C2.lean` is removed. The proof:
+* **H4 at large primes.** The hypothesis `hsm` (smooth projective over `K̄`) gives two certificates over `K`. Affine:
+  `1 ∈ (F, F_x, F_y)` in `K[x][y]` (`one_mem_affine`). Each `n × n` minor of the `2n × n` matrix over `K[x]` of the
+  rows `yⁱF_x mod F`, `yⁱF_y mod F` lies in `(F, F_x, F_y)` (`C_det_mem`: the first row of `adj N · N = det N · 1`);
+  at each `ξ ∈ K̄` some minor is nonzero (`exists_minor_eval_ne_zero`, `classPB_iff`'s argument over any field, reusing
+  `PB.orth_zero` and `PB.exists_minor_ne_zero`); and polynomials over `K` with no common zero over `K̄` generate the
+  unit ideal (`one_mem_span_of_no_common_root`, `K[x]` a PID). At infinity: `1 ∈ (F_n, F_n′, F_{n−1})` in `K[y]`
+  (`one_mem_inf`, the same lemma). Where every coefficient of `F` and of the six cofactors is `σ`-integral, the
+  identities lift to `𝒪[𝕂]` (`liftB`, by `liftB_unique`) and reduce to `𝓀` (`smooth_aff_red`, `smooth_inf_red`; the
+  one-variable identity as bivariate polynomials constant in `x`, `redBivσ_topF`, `redBivσ_subTopF`), so the
+  reduction has no singular affine point and no singular point at infinity.
+* **The rest.** `p ≠ 2` from `gt` (`B ≥ 2`); H1's integrality, `x_A`, `y_A` integral and the integrality above from
+  `cofinite` applied to one finite list (`cofinite_listK`; zero entries are integral under any realization);
+  `F_y(A)` a unit from `cofinite`, since H6 (`fibre` separable, `y_A` a root) gives `F_y(A) ≠ 0`; `det M_g` a unit
+  from `cofinite` and `hW`.
+
+Axioms: `propext`, `Classical.choice`, `Quot.sound` (`primeSearch_cofinite`, `leftInv_of_det_unit`, `pkPrime`).
+T8: nine new σ rows (`primeSearch_cofinite`, `primeSearch_cofinite_aux`, `coeff_coeff_redBivσ`, `intB_of_list`,
+`redBivσ_mapC`, `redBivσ_subTopF`, `redBivσ_topF`, `smooth_aff_red`, `smooth_inf_red`), each with `σ : K →+* ℚ_p` as
+its only map binder, as the σ group. The scan: 1639 theorems with a map binder, 1191 listed, all classified.
