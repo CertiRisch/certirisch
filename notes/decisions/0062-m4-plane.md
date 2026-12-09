@@ -2426,6 +2426,26 @@ whitespace-only change pass. All 20 perturbations fail at elaboration or at a pi
 without the factor `V`, `N = deg g.d`, `r.d = V²`, the Bézout pair swapped, S1 on `ClassPShape`, S1 and S2 with the
 conclusion `false`, and S2 without `g.d ≠ 0`.
 
+**Mutation table (checklist item 8).** The spec is `~/scratch/adr62/p3/mutants.json`: the draft is `DerivP` and
+`HermP`, the tests are `Test/Adr62P3Tests.lean`, and the 21 proofs are `sorry`'d. Command:
+`scripts/mutate_common.py … --root ~/scratch/wt-adr62 --memory-max 16384 --strict-listings`. It exits 0, with 27 caught
+and 1 equivalent. BASE takes 5.1 s, with a peak of 5,317 MB.
+
+The mutants cover:
+- `ymon`, `fyMat`, `colRepl` and `radP`;
+- `wP` ×3: the sign, `yⁱ`, and `F_y` for `F_x`;
+- `derivP` ×2: `E = R`, and `M` without `/R`;
+- `hermV` ×2: not monic, and `rad(g.d)` only;
+- `sysMat` ×2: the sign, and `Mᵀ`;
+- `solveModV` ×2, and `colReplV`;
+- `hermStep` ×4: each of the three terms of `S`, and the division by `V`;
+- `hermLoop` ×2: the factor `V`, and the step index;
+- `hermP` ×6: `N`, `A0`, `h.d`, `r.d`, the Bézout pair, and `T`.
+
+The one equivalent mutant is **Q15**, which drops the `% V` reduction in `solveModV`. Any `B` that solves (11) modulo
+`V` works. `solve_correct` needs only the congruence, and the step's subtraction and division are exact. So
+`g = h′ + r` still holds, with larger numerators. The reduction is for size only.
+
 ```lean
 namespace Risch.AlgC.M4.P3
 
