@@ -9,6 +9,7 @@ import Risch.AlgC.M4.Normality
 import Risch.AlgC.M4.HenselZpT
 import Risch.AlgC.M4.InfDeg
 import Risch.AlgC.M4.Step1
+import Risch.AlgC.M4.SmoothIrr
 
 /-!
 # ADR 0062 §2.19: Theorem PK′'s proof, as internal statements (the lead, 2026-12-09: no sign-off needed; checked by
