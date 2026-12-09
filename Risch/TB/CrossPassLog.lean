@@ -247,4 +247,78 @@ theorem splitC_mapRebase (cf : BCfg K₀ K) (f : K → K) (hf : ∃ φ : K →+*
     · rw [if_pos (hiff.mpr hc), if_pos hc]
     · rw [if_neg (fun h => hc (hiff.mp h)), if_neg hc, scaleEx_zeros]
 
+theorem anyW_mapRebase (f : K → K) (fd : List (ℕ × ℕ)) (anns : List (ℕ × AnnC K)) :
+    (anns.map fun pa => (pa.1, AnnC.mapRebase f fd (LW.mapK f) pa.2)).any
+      (fun pa => match pa.2 with | .genW .. => true | _ => false) =
+    anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) := by
+  induction anns with
+  | nil => rfl
+  | cons pa anns ih =>
+    simp only [List.map_cons, List.any_cons, ih]
+    obtain ⟨x, a⟩ := pa
+    cases a <;> rfl
+
+theorem mem_lgOf_log {L : List (LedgerE K)} {x : ℕ × K} (hx : x ∈ lgOf L) : isLogAt L x.1 = true := by
+  unfold lgOf at hx
+  obtain ⟨⟨e, j⟩, hej, hx⟩ := List.mem_filterMap.mp hx
+  cases e with
+  | expK => cases hx
+  | logK i c bb ab =>
+    simp only [Option.some.injEq] at hx
+    subst hx
+    obtain ⟨-, h2⟩ := List.mem_zipIdx hej
+    simp only [Nat.sub_zero, zero_add] at h2
+    simp [isLogAt, List.getElem?_eq_getElem (show j < L.length from h2.1), ← h2.2]
+
+theorem lenOf_mapRebase (f : K → K) (fd : List (ℕ × ℕ)) (L : List (LedgerE K)) :
+    (LedgerE.mapRebase f fd L).length = L.length := mapRebase_length f fd L
+
+/-- **`logConstAnn` after the re-basing** (no witness generator; the split and the relation
+equivariant): the re-based annotation, ledger and flag. -/
+theorem logConstAnnF_mapRebase {cf : BCfg K₀ K} (hl : RebaseLawful cf) {fd : List (ℕ × ℕ)}
+    {b : BSt K₀ K} {N : ℕ} {k : List ℤ} {κ : K} {S : K × List ℤ}
+    (hnoW : b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) = false)
+    (hok : RebaseOK (rebaseMap cf fd) cf.σ fd b.L) (hlogN : lookD fd b.L.length 1 = 1)
+    (hrel : relC cf ((lgOf b.L).map fun p => (p.1, rebaseMap cf fd p.2)) (rebaseMap cf fd S.1) =
+      relC cf (lgOf b.L) S.1) :
+    logConstAnnF cf (b.mapRebase cf fd) N k (rebaseMap cf fd κ)
+        (rebaseMap cf fd S.1, scaleEx fd (exOf cf.σ b.L) S.2) =
+      (logConstAnnF cf b N k κ S).map (fun r =>
+        (AnnC.mapRebase (rebaseMap cf fd) fd (LW.mapK (rebaseMap cf fd)) r.1,
+          LedgerE.mapRebase (rebaseMap cf fd) fd r.2.1, r.2.2)) := by
+  have hψ := rebaseRH_coe cf hl fd
+  have hinj : Function.Injective (rebaseMap cf fd) := rebaseMap_injective cf hl fd
+  have h1 : rebaseMap cf fd 1 = 1 := by rw [← hψ, map_one]
+  have hsq : ∀ x, rebaseMap cf fd x ^ 2 = 1 ↔ x ^ 2 = 1 := by
+    intro x
+    have e : rebaseMap cf fd x ^ 2 = rebaseMap cf fd (x ^ 2) := by rw [← hψ, map_pow]
+    rw [e]
+    exact ⟨fun h => hinj (h.trans h1.symm), fun h => by rw [h, h1]⟩
+  have hone : ∀ x, rebaseMap cf fd x = 1 ↔ x = 1 :=
+    fun x => ⟨fun h => hinj (h.trans h1.symm), fun h => by rw [h, h1]⟩
+  have hlog1 : ∀ p ∈ lgOf b.L, lookD fd p.1 1 = 1 := fun p hp => lookD_log_one hok (mem_lgOf_log hp)
+  obtain ⟨κ0, nE⟩ := S
+  unfold logConstAnnF
+  simp only [mapRebase_anns, anyW_mapRebase, hnoW, Bool.false_eq_true, if_false, mapRebase_L,
+    exOf_mapRebase, lgOf_mapRebase, lenOf_mapRebase, hone, hsq]
+  simp only at hrel ⊢
+  rw [hrel]
+  by_cases hk1 : κ0 = 1
+  · simp only [hk1, if_true, Except.map, AnnC.mapRebase, placeC_mapRebase fd _ _ _ _ _ _ hlog1]
+  · simp only [hk1, if_false]
+    by_cases hk2 : κ0 ^ 2 = 1
+    · simp only [hk2, if_true, Except.map]
+    · simp only [hk2, if_false]
+      cases hr : relC cf (lgOf b.L) κ0 with
+      | some rm =>
+        obtain ⟨N2, m⟩ := rm
+        simp only [Except.map, AnnC.mapRebase]
+        rw [← scaleEx_map_mul, placeC_mapRebase fd _ _ _ _ _ _ hlog1]
+      | none =>
+        by_cases hJ : b.L.length < cf.J
+        · simp only [hJ, if_true, Except.map, AnnC.mapRebase, mapRebase_append_single, LedgerE.reb, h1,
+            List.length_append, List.length_singleton]
+          rw [placeC_mapRebase fd _ _ _ _ _ _ hlog1, scaleV_set fd _ _ _ hlogN, lenOf_mapRebase]
+        · simp only [hJ, if_false, Except.map]
+
 end Risch.TB
