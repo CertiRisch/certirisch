@@ -441,6 +441,7 @@ import Risch.AlgC.M4.B1
 import Risch.AlgC.M4.B2
 import Risch.AlgC.M4.B5
 import Risch.AlgC.M4.C2
+import Risch.AlgC.M4.P2.Norm
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -672,6 +673,8 @@ def expectedBinders : List (Name × String) := [
   -- embeddings' φ, Lemma 5's recentring map between ℤ_p- and ℂ_p-power series), or Algebra ℚ L / Algebra K Ω instances
   -- (classPB_iff's rows over ℚ; isIntegral_snd generic in the K-algebra)
   (`Risch.AlgC.M4.FactorLift.lift2, "G"),
+  -- (P2's I7, 2026-12-09: generic in the finite extension's [Algebra K L], M4/P2/Norm.lean)
+  (`Risch.AlgC.M4.P2.charpoly_leftMulMatrix_eq_minpoly_pow, "G"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),
@@ -715,6 +718,8 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.overPlC_of_hom, "X"),
   -- A∃: the promised h is stated to agree with embC σ on K (as M3's inf_val_baseChange)
   (`Risch.AlgC.M4.exists_hom_of_overPlC, "A∃"),
+  -- (P2's I7, 2026-12-09: the promised residue equivalence is a K-algebra map, as K0-H13's exists_resFieldK)
+  (`Risch.AlgC.M4.P2.exists_resEquiv, "A∃"),
   -- ADR 0060 S6a (2026-12-06/07): the K1 texts, the run's body and its residue-free and rational paths; PROPOSED.
   -- Each row copies its milestone 1/2 counterpart's class: G = a realization's [Algebra Ck L] (as M2's listed
   -- counterparts, e.g. solveRest2_holds, ratBranchB2_holds, remTail_holds, ratPart2_sound, and as §11ap's

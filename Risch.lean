@@ -1490,6 +1490,7 @@ import Risch.AlgC.M3.ResRational3
 import Risch.AlgC.M4.L6
 import Risch.AlgC.M4.Top
 import Risch.AlgC.M4.BranchA
+import Risch.AlgC.M4.P2.Norm
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
 import Risch.S2b.Run
