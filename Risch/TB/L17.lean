@@ -1684,20 +1684,38 @@ theorem combB_place0 (σ : List K) (L : List (LedgerE K)) (lgm exm : List ℤ) :
   simpa using combB_place σ L 0 lgm exm
 
 /-- `logConstAnn`'s relation check. -/
+-- `logConstAnn`'s relation check (known debt 27, the restart alternative: in normal form when the
+-- normal form passes the check)
+def relOKC (κ0 : K) (lg : List (ℕ × K)) (N2 : ℕ) (m : List ℤ) : Bool :=
+  decide (0 < N2 ∧ m.length = lg.length ∧ npowB κ0 (2 * N2) = (prodX lg m) ^ 2)
+
 def relCheck (κ0 : K) (lg : List (ℕ × K)) (o : Option (ℕ × List ℤ)) : Option (ℕ × List ℤ) :=
   match o with
-  | some (N2, m) => if 0 < N2 ∧ m.length = lg.length ∧ npowB κ0 (2 * N2) = (prodX lg m) ^ 2
-      then some (N2, m) else none
+  | some (N2, m) =>
+    if relOKC κ0 lg N2 m then
+      let c := canonRel N2 m
+      some (if relOKC κ0 lg c.1 c.2 then c else (N2, m))
+    else none
   | none => none
 
 theorem relCheck_spec {κ0 : K} {lg : List (ℕ × K)} {o : Option (ℕ × List ℤ)} {N2 : ℕ} {m : List ℤ}
     (h : relCheck κ0 lg o = some (N2, m)) : 0 < N2 ∧ npowB κ0 (2 * N2) = (prodX lg m) ^ 2 := by
   unfold relCheck at h
   split at h
-  · split_ifs at h with hc
-    simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨hc.1, hc.2.2⟩
+  · rename_i N0 m0
+    by_cases hc : relOKC κ0 lg N0 m0 = true
+    · rw [if_pos hc] at h
+      simp only [Option.some.injEq] at h
+      by_cases hc' : relOKC κ0 lg (canonRel N0 m0).1 (canonRel N0 m0).2 = true
+      · rw [if_pos hc'] at h
+        rw [h] at hc'
+        simp only [relOKC, decide_eq_true_eq] at hc'
+        exact ⟨hc'.1, hc'.2.2⟩
+      · rw [if_neg hc'] at h
+        obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+        simp only [relOKC, decide_eq_true_eq] at hc
+        exact ⟨hc.1, hc.2.2⟩
+    · rw [if_neg hc] at h; cases h
   · cases h
 
 /-- `logConstAnn`, restated with the named helpers (proofs only; equal by `rfl`). -/
@@ -1917,8 +1935,10 @@ theorem bstep_ne_internal {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)
     obtain ⟨v, hv⟩ := child_val (c := c) hsub hf hn (by simp [ExprK.children])
     simp only [hv] at h
     split at h
-    · -- not in span: a new exp generator
+    · -- not in span: a re-basing restart, or a new exp generator
       rename_i hsp
+      split at h
+      · cases h
       split at h
       · rename_i a ha
         split at h
@@ -2189,6 +2209,20 @@ section Choices
 variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
   [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
 
+/-- (known debt 27, the restart alternative) A re-basing's divisors are denominators, so nonzero. -/
+theorem genERebase_den {σ : List K} {L : List (LedgerE K)} {epos : List ℕ} {Q : K}
+    {upd : List (ℕ × ℕ)} (h : genERebase σ L epos Q = some upd) : ∀ x ∈ upd, x.2 ≠ 0 := by
+  unfold genERebase at h
+  dsimp only at h
+  split at h
+  · split_ifs at h
+    simp only [Option.some.injEq] at h
+    subst h
+    intro x hx
+    obtain ⟨j, -, rfl⟩ := List.mem_map.mp hx
+    exact (Rat.den_pos _).ne'
+  · cases h
+
 /-- A restart's recorded scales and divisors are denominators, hence nonzero. -/
 theorem bstep_restart_den {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
     {b : BSt K₀ K} {p : ℕ} :
@@ -2230,6 +2264,7 @@ theorem bstep_restart_den {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)
          simp only [List.mem_map, List.mem_filter] at hx
          obtain ⟨j, -, rfl⟩ := hx
          exact (Rat.den_pos _).ne')
+      | (cases h; exact genERebase_den ‹_›)
       | skip
     all_goals done
 
