@@ -1,4 +1,5 @@
 import Risch.TB.CoordUnique
+import Risch.TB.BaseChange
 
 /-!
 # Known debt 27 (ADR 0051, the restart alternative): the cross-pass lemma's building blocks
@@ -396,5 +397,110 @@ theorem apply_mapRebase {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (
           | error e' => simp [h1, hv0]
 
 end Apply
+
+/-! ## Utilities for the step lemma -/
+
+section Util
+
+theorem CP.ratFuncMap_comp {A B D : Type*} [Field A] [Field B] [Field D] (f : A →+* B)
+    (g : B →+* D) (r : RatFunc A) : ratFuncMap g (ratFuncMap f r) = ratFuncMap (g.comp f) r := by
+  rw [← RatFunc.num_div_denom r]
+  simp only [map_div₀, ratFuncMap_algebraMap, Polynomial.map_map]
+
+theorem CP.Frac.mapF_comp {A B D : Type} [Field A] [DecidableEq A] [Field B] [DecidableEq B]
+    [Field D] [DecidableEq D] (f : A →+* B) (g : B →+* D) (x : Frac A) :
+    Frac.mapF g (Frac.mapF f x) = Frac.mapF (g.comp f) x :=
+  Frac.toRF_injective (by rw [Frac.toRF_mapF, Frac.toRF_mapF, Frac.toRF_mapF, CP.ratFuncMap_comp])
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+theorem CP.LvlK.mapRH_comp {K' K'' : Type} [Field K'] [DecidableEq K'] [CharZero K'] [Field K'']
+    [DecidableEq K''] [CharZero K''] (f : K →+* K') (g : K' →+* K'') :
+    ∀ (n : ℕ) (x : LvlK K n), LvlK.mapRH g n (LvlK.mapRH f n x) = LvlK.mapRH (g.comp f) n x
+  | 0, x => CP.Frac.mapF_comp f g x
+  | n + 1, x => by
+    have h := CP.Frac.mapF_comp (LvlK.mapRH f n) (LvlK.mapRH g n) (x : Frac (LvlK K n))
+    have he : (LvlK.mapRH g n).comp (LvlK.mapRH f n) = LvlK.mapRH (g.comp f) n :=
+      RingHom.ext fun y => CP.LvlK.mapRH_comp f g n y
+    rw [he] at h
+    exact h
+
+/-- **ψ fixes the image of `ι` on the levels.** -/
+theorem psi_iota_lvl {cf : BCfg K₀ K} (h : RebaseLawful cf) {fd : List (ℕ × ℕ)}
+    (hfd : ∀ jd ∈ fd, jd.1 < cf.σ.length) (ιh : K₀ →+* K) (hιh : ⇑ιh = cf.ι) (n : ℕ) (v0 : LvlK K₀ n) :
+    LvlK.mapF (rebaseMap cf fd) n (LvlK.mapF cf.ι n v0) = LvlK.mapF cf.ι n v0 := by
+  have he : (rebaseRH cf h fd).comp ιh = ιh :=
+    RingHom.ext fun x => by
+      rw [RingHom.comp_apply, rebaseRH_coe, hιh]; exact rebaseMap_ι cf h x fd hfd
+  rw [← rebaseRH_coe cf h fd, ← hιh, ← LvlK.mapRH_coe, ← LvlK.mapRH_coe, CP.LvlK.mapRH_comp, he]
+
+theorem mapRebase_get0 {cf : BCfg K₀ K} {fd : List (ℕ × ℕ)} {b : BSt K₀ K} (q : ℕ) :
+    (b.mapRebase cf fd).get0 q = b.get0 q := by
+  unfold BSt.get0 BSt.mapRebase
+  cases b.m0 <;> rfl
+
+theorem mapRebase_append_single {X : Type} [Field X] (φ : X → X) (fd : List (ℕ × ℕ))
+    (L : List (LedgerE X)) (e : LedgerE X) :
+    LedgerE.mapRebase φ fd (L ++ [e]) = LedgerE.mapRebase φ fd L ++ [LedgerE.reb φ fd (e, L.length)] := by
+  rw [mapRebase_eq, mapRebase_eq, List.zipIdx_append, List.map_append]
+  simp
+
+theorem scaleV_unitV (fd : List (ℕ × ℕ)) (n i : ℕ) (z : ℤ) :
+    scaleV fd (unitV n i z) = unitV n i (z * ((lookD fd i 1 : ℕ) : ℤ)) := by
+  unfold scaleV unitV
+  apply List.ext_getElem (by simp)
+  intro j h1 h2
+  simp only [List.getElem_map, List.getElem_zipIdx, List.getElem_range, zero_add]
+  split_ifs with hj
+  · subst hj; rfl
+  · simp
+
+theorem PolyLv.mapF_X (φ : K →+* K) (n : ℕ) :
+    PolyLv.mapF φ (n + 1) (CompPoly.CPolynomial.X : Poly (LvlK K n)) = CompPoly.CPolynomial.X := by
+  show polyMapF (LvlK.mapF φ n) CompPoly.CPolynomial.X = CompPoly.CPolynomial.X
+  apply CompPoly.CPolynomial.toPoly_injective
+  rw [← LvlK.mapRH_coe, polyMapF_toPoly, CompPoly.CPolynomial.X_toPoly, Polynomial.map_X]
+
+/-- **The ledger's `spanQS` after the re-basing**: the coordinates times the divisors. -/
+theorem spanQS_ledger_mapRebase {cf : BCfg K₀ K} (h : RebaseLawful cf) {fd : List (ℕ × ℕ)}
+    {L : List (LedgerE K)} (hok : RebaseOK (rebaseMap cf fd) cf.σ fd L)
+    (hind : QIndep (fun j : Fin (L.map (·.a cf.σ)).length => LvlK.cst 0 ((L.map (·.a cf.σ)).get j)))
+    (Q : K) :
+    (spanQS (k := 0) (fun j : Fin ((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).length =>
+        LvlK.cst 0 (((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).get j))
+        (LvlK.cst 0 (rebaseMap cf fd Q))).map List.ofFn =
+      (spanQS (k := 0) (fun j : Fin (L.map (·.a cf.σ)).length => LvlK.cst 0 ((L.map (·.a cf.σ)).get j))
+        (LvlK.cst 0 Q)).map (fun r => List.ofFn fun j => r j * ((lookD fd j 1 : ℕ) : ℚ)) := by
+  have hψ := rebaseRH_coe cf h fd
+  have hlen : ((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).length =
+      (L.map (·.a cf.σ)).length := by simp [mapRebase_length]
+  have e : LvlK.cst 0 (rebaseMap cf fd Q) = LvlK.mapF (rebaseRH cf h fd) 0 (LvlK.cst 0 Q) := by
+    rw [mapF_cst', hψ]
+  rw [e]
+  refine spanQS_rel (rebaseRH cf h fd) hlen hind (fun j => ((lookD fd j 1 : ℕ) : ℚ))
+    (fun j => Nat.cast_ne_zero.mpr (hok j L[j] (List.getElem?_eq_getElem (by simpa using j.2))).1.ne') ?_ _
+  intro j'
+  have hj : (j' : ℕ) < L.length := by have := j'.2; simp [mapRebase_length] at this; exact this
+  have hok' := hok j' L[j'] (List.getElem?_eq_getElem hj)
+  simp only [List.get_eq_getElem, List.getElem_map, Fin.val_cast]
+  rw [mapF_cst']
+  have hD : ((lookD fd j' 1 : ℕ) : K) ≠ 0 := Nat.cast_ne_zero.mpr hok'.1.ne'
+  rw [show ((((lookD fd j' 1 : ℕ) : ℚ)) : LvlK K 0) = LvlK.cst 0 ((lookD fd j' 1 : ℕ) : K) by
+    rw [map_natCast]; push_cast; rfl, ← map_div₀]
+  congr 1
+  simp only [mapRebase_eq, List.getElem_map, List.getElem_zipIdx, zero_add]
+  generalize hx : L[(j' : ℕ)] = x at hok' ⊢
+  cases x with
+  | expK i a =>
+    simp only [LedgerE.reb, LedgerE.a, hψ]
+  | logK i c bb ab =>
+    have h1 := hok'.2.2 i c bb ab rfl
+    obtain ⟨-, hσ, -⟩ := hok'
+    rw [h1, pow_one] at hσ
+    simp only [LedgerE.reb, LedgerE.a, LedgerE.idx, h1, Nat.cast_one, div_one] at hσ ⊢
+    rw [← hψ, map_mul, hψ, hσ]
+
+end Util
 
 end Risch.TB
