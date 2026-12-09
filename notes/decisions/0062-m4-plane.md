@@ -2291,3 +2291,130 @@ Axioms: `propext`, `Classical.choice`, `Quot.sound` (`primeSearch_cofinite`, `le
 T8: nine new σ rows (`primeSearch_cofinite`, `primeSearch_cofinite_aux`, `coeff_coeff_redBivσ`, `intB_of_list`,
 `redBivσ_mapC`, `redBivσ_subTopF`, `redBivσ_topF`, `smooth_aff_red`, `smooth_inf_red`), each with `σ : K →+* ℚ_p` as
 its only map binder, as the σ group. The scan: 1639 theorems with a map binder, 1191 listed, all classified.
+
+### 2.22 P2: T1's checker (design draft for sign-off, 2026-12-09; no Lean)
+
+**What P2 is.** P2 builds the computable check that the run evaluates on a class P non-torsion certificate, and the
+statements that a passing check gives T1's hypotheses. It is milestone 3's `checkK5K` with milestone 3's
+superelliptic tests replaced by T1's. P2 does not include the following:
+- producing certificates (the prime search and the run's torsion step: P7);
+- the run;
+- completeness (C2 and B5 are already proved);
+- the plane reduction model (Q4's open item).
+
+**The top-level statement (proposed).** It is milestone 3's `checkK5_soundK`, with the same conclusion:
+
+```lean
+theorem checkPK_sound (S : IrrCertSystem K W) (D : DegOnePrimeSystem K) (inp : TorInput5K K W)
+    [Fact (Irreducible inp.C.toPolyK)] (c : PKCertK K W) (h : checkPK S D inp c = true) :
+    PessTorsionK inp.C inp.s inp.D
+```
+
+It needs only two new top-level definitions:
+- **P2-D1 `PKCertK K W`**, the certificate;
+- **P2-D2 `checkPK`**, the check.
+
+Everything else in the statement is signed and reused unchanged. That covers `TorInput5K` (the input: the curve, its
+two certified bases and maximality certificates, the support witness `s`, the divisor `D`), `PessTorsionK`,
+`IrrCertSystem` and `DegOnePrimeSystem`. `[Fact (Irreducible …)]` stays a hypothesis, as in milestone 3; it is P1's
+certificate.
+
+**P2-D1, the certificate (every field is a witness, rule 9c).**
+
+| field | what it is |
+|---|---|
+| `p` | the claimed service prime, read through `D.atPrime p 1` (refused if it is not one), as `KCert5K.p` |
+| `m`, `ext`, `rep`, `pc` | as `KCert5K`: the multiple `m`, support extension, support representation, and the principal certificate for `m·D ~ E − d·A` |
+| `A : ℕ × ℕ` | the base point, an index into the extended support, as `KCert5K.A` |
+| `E : Mults` | `E`'s multiplicities on the extended support, as `KCert5K.E` |
+| `sq : Poly K × Poly K` | H2: Bézout cofactors for `F_n(1, Y)` and `F_n′(1, Y)` over `K` |
+| `aff : List (Poly K) × List (Poly K) × List (Poly K)` | H4, affine: `a, b, c ∈ K[x][y]` |
+| `inf : Poly K × Poly K × Poly K` | H4, infinity: `u, v, w ∈ K[y]` |
+| `sep : Poly K × Poly K` | H6: Bézout cofactors for `F(x_A, Y)` and its derivative |
+| `L : List (List K)` | H9: the left inverse, as `KCert5K.L` |
+
+There is no `gw` (milestone 3's `f` squarefree mod `p`): H4 replaces it.
+
+**P2-D2, what `checkPK` computes.** Every sub-problem is computed from `inp.C` and the witnesses:
+- `R := D.atPrime p 1`; `none` refuses.
+- `s' := extSK (repS inp.s rep) ext`, with `checkRepOldK` and `checkMults s' E`, as in milestone 3.
+- **The base point.** The place `w` at `A` must be rational and unramified (`μ` of degree 1, `e = 1`). Then
+  `(x_A, y_A) := ratPtK w`.
+- **Shape (H1).** Read off `inp.C.low`, as `classPB`'s first three tests (computable over `K`).
+- **H2.** `sq.1·F_n + sq.2·F_n′ == 1` in `K[Y]`, where `F_n := topK C` is computed from `C`.
+- **H3 and H1's integrality.** `R.p != 2`. `polyIntK` on every coefficient of `C.low`.
+- **H4.** Both exact identities over `K`: `a·F + b·F_x + c·F_y == 1` (bivariate, as lists) and
+  `u·F_n + v·F_n′ + w·F_{n−1} == 1`. Plus `polyIntK` at `R` on every coefficient of `a, b, c, u, v, w`.
+- **H5, H10 and `A` on `C`.** `pIntK x_A`, `pIntK y_A`, `F(x_A, y_A) == 0`, `pUnitK (F_y(x_A, y_A))`.
+- **H6.** `sep.1·F(x_A, Y) + sep.2·F_y(x_A, Y) == 1`, with the fibre computed from `C` and `x_A`.
+- **`E` and `d`.** Every multiplicity in `E` is `≥ 0`, and every one at infinity is `0` (H7). `d := degEK s' E`, and
+  `1 ≤ d`.
+- **Check (i).** `u_x := normXK s' E` and `u_y := normYK s' E` are computed from the place witnesses. Each is the
+  product over the listed places of the place's characteristic polynomial of `x` (resp. `y`), raised to its
+  multiplicity. For a place with residue field `K[t]/μ`, where `x ↦ α(t)` and `y ↦ ys₀(t)`, that is the characteristic
+  polynomial of multiplication by `α` (resp. `ys₀`) on `K[t]/μ`. The test: every coefficient is `p`-integral, and
+  `resPolyK R u_x == (T − res x_A)^d`, likewise for `y`.
+- **H8.** `u_x ≠ (T − x_A)^d ∨ u_y ≠ (T − y_A)^d` over `K` (see Q3).
+- **The principal relation.** `checkPrinK … s' (scaleM m D) (xMults E A d) pc`, as in milestone 3.
+- **H9.** `leftInvPK R L (taylorPK C x_A y_A d) d`. `taylorPK` is a computable Taylor matrix: the branch `Y(s)` with
+  `Y(0) = y_A`, coefficient by coefficient (`c_k = −[s^k] F(x_A + s, Y_{<k}) / F_y(A)`). Its rows are the
+  coefficients of `h(x_A + s, Y)·F_y(x_A + s, Y)^{-1}` to order `d`.
+
+**The internal statements tying the check to T1** (proved in P2; internal, no sign-off, as §2.19):
+
+| # | statement | gives T1's | new or reused |
+|---|---|---|---|
+| I1 | the shape tests `= true ↔ ClassPShape C` | `hC` | from `classPB_iff`'s `shape_iff`, over `K` |
+| I2 | Bézout `⇒ Separable` (both uses) | `hsq`, `hsep` | Mathlib (`IsCoprime`) |
+| I3 | the list identities `↔` the identities in `K[x][y]`, `K[y]`; then `SmoothProjP C.n (redBivσ σ C.toPoly)` | `hgood` | the list ring maps (new, small). **The reduction step is C2's `smooth_aff_red` and `smooth_inf_red`, already proved.** |
+| I4 | `atPrime p 1 = some R ⇒` `R` is prime and realized by some `σ` | `R`, `σ`, `hR` | milestone 3's |
+| I5 | computable evaluation `= evalAt` | `hA`, `hchart` | new, small |
+| I6 | the rational unramified witness at `A` gives `IsPlaceAt C v_A x_A y_A` for its place | `hvA` | new; uses `PlaceIs` |
+| I7 | `normXK s' E = normCoord C E' (xOC C)`, and likewise for `y`, where `E'` is the `Divisor` with `⇑E' = wdivFun s' E` | check (i)'s polynomial | **new, the largest piece** (Q3 of 2026-12-08). It needs each witnessed place's residue field as `K[t]/μ`, with `x ↦ α` and `y ↦ ys₀`, and `charpolyAt` computed there |
+| I8 | `resPolyK R u = resPoly R u` | `hix`, `hiy` | new, small |
+| I9 | the H8 test `⇒ E' ≠ d • single v_A 1` | `hDA` | via `charpolyAt_placeAt` (proved). If `E' = d·v_A`, both norms are `(T − ·)^d` |
+| I10 | `taylorPK C x_A y_A d = taylorP C x_A y_A d` when `F(A) = 0` and `F_y(A) ≠ 0` | `hL` | new: the branch is unique (`branchA`'s spec), so the recurrence computes it |
+| I11 | `checkPK … = true ⇒` `E' ≥ 0`, `E'` affine, `1 ≤ d`, and `m·D − (E' − d·v_A)` principal | `hE0`, `hEaff`, `hd`; the link to `D` | milestone 3's `checkPrinK` and `wdivFun` lemmas, as in `checkK5_sound_ofK` |
+
+The assembly is milestone 3's: `m·D ~ E' − d·v_A`, and T1 says that no positive multiple of `E' − d·v_A` is
+principal, so `D` is not torsion.
+
+**Which are top-level.**
+- **New, need sign-off:** P2-D1 `PKCertK`, P2-D2 `checkPK` (its body, as for milestone 3's `checkK5K`), and the
+  statement `checkPK_sound`.
+- **Reused unchanged:** `TorInput5K`, `PessTorsionK`, `wdivFun`, `xMults`, `checkPrinK`, `leftInvPK`.
+- **Internal:** I1–I11, and the computable helpers (`topK`, the fibre, `normXK`, `normYK`, `resPolyK`, `taylorPK`). The
+  helpers are not trusted: their meaning is fixed by I3–I10, and `checkPK_sound` holds for every witness that passes.
+
+**Degenerate settings to test at build time** (checklist item 2):
+- `d = 0` and `E = 0` are refused (`1 ≤ d`).
+- `E = d·A` is refused (H8). `A` may also appear in `E` with other places, as Lemma 8 allows.
+- `a = b = c = 0` and `sq = (0, 0)` fail the identities.
+- `L = []` fails `leftInvPK`'s length test.
+- `p` not a service prime: `atPrime` gives `none`.
+- `n < 3` fails the shape test.
+- A fibre at `x_A` with a repeated factor fails H6.
+- `F_y(A) ≡ 0 (mod p)` fails H10.
+- Non-canonical `Poly K` encodings (trailing zeros) must not change any test: CompPoly's representation is to be
+  checked.
+
+The adversarial forgeries (rule 9b) go into the build's mutation spec.
+
+**Decisions for the lead.**
+1. **`E`'s witness.** I recommend reusing milestone 3's place and support witnesses (`PlaceWK`, `WSuppK`, `Mults`,
+   checked against `TorInput5K`'s certified bases). That needs no normality proof: the maximality certificate
+   carries it. The cost is that class P inputs need those bases from a producer, the scoping report's "bases" item.
+   The alternative is a P-specific closed-point witness `(μ, α, β)`. It is smaller, but needs Lemma 1 (smooth ⇒
+   normal) to identify its places.
+2. **H4's certificate: exact over `K`, with integrality at `R`** (recommended). C2 already proves both directions
+   for this form: soundness (`smooth_aff_red`, `smooth_inf_red`) and existence at every large prime
+   (`one_mem_affine`, `one_mem_inf`). The alternative is a certificate mod `p`. It is smaller per prime, but needs a
+   new soundness bridge (`R.res` against `redBivσ`), and the search would have to produce it at each prime.
+3. **H8 by the norms** (recommended). It is sound for any encoding of `E`. Milestone 3's syntactic `notDA` relies on
+   a listed place not being listed twice.
+4. **The base point as a support index** (milestone 3's `baseOKK` form), rather than coordinates plus
+   `exists_placeAt`. Then `v_A` is the witnessed place, and I6 gives `IsPlaceAt`.
+
+**Estimate.** I7 (the norms) is 1,500–3,000 lines. I10 (the Taylor recurrence) is 800–1,500. The list bridges and
+I1–I6, I8, I9 are 600–1,200. The check, I11 and the assembly are 500–900. Total 3,400–6,600, inside the scoping
+report's 3,000–8,000 for P2. Bases for class P inputs (decision 1) are not included.
