@@ -7638,3 +7638,62 @@ Amendment S′ (form (a); signed off 2026-12-01; built on `adr55-amendSp`, where
   - `lake build` passes (5,530 jobs), and `check_imports.py` passes (1,497 files).
   - `Test/Adr55Point.lean` and `Test/Adr55Statements.lean` compile with 0 errors.
   - `test_adr55_statements.py`: "Adr55Statements negative control passed (2 positive controls; 65 perturbed copies rejected by Lean; 10 perturbed texts rejected by the text check; the refuse-everything builder rejected at complete only; 68 compiles, 2 at a time)", rc 0.
+
+## Amendment S″: a nonzero-coordinate stage before `Nat.find` (signed off by the lead, 2026-12-08)
+
+**Why.** Amendment S′'s second stage takes `Nat.find` over C-S9c along `ptEnum`, whose iterated
+`Nat.unpair` reaches a point with `d` nonzero coordinates only past an index growing like
+`2^(2^d)`: `2.1·10¹¹` at `d = 5`. Inputs whose values vanish when a parameter is `0` therefore never
+finish. This was found in ADR 0051's known debt 27 step 0: 9 of 20 sampled Rubi `u^m` entries over
+`FQ 5`–`FQ 15`. They first crashed with a stack overflow, fixed by `Risch/NatFindImpl.lean`, and
+then did not finish.
+
+**What.**
+- **`decPt`** (`Risch/TB/Interface.lean`) tries `nzFuel = 16` points `nzPt k j` with every
+  coordinate `0..k` nonzero (signed primes; `Risch/TB/Point.lean`) and takes the first at which
+  `decEntry` holds. Otherwise it takes the first enumerated point, `Nat.find` as before.
+- **Callers:** `searchPt`'s second stage and ADR 0051's `ptDyn` both call it.
+- **Proofs:** they use only `decPt_spec` (`decEntry` holds at the chosen point). No statement
+  changes.
+
+**Soundness does not rest on the new stage; liveness in practice does.** Every chosen point is
+re-checked. `Nat.find` over C-S9c still guarantees termination in principle, but it does not finish
+in practice past about five parameters.
+
+**Measured** (ADR 0051, "Amendment S″"): 7 of the 9 inputs answer. The other 2 are slow in `FQ`
+arithmetic, not in the search; that is ADR 0051's known performance item.
+
+**Statement check:**
+- `nzPrimes`, `nzPt`, `nzFuel` and `decPt` are pinned, and `searchPt_C` is re-pinned.
+- Four new perturbations, each rejected: `decPt` without its `decEntry` test; without its nonzero
+  stage; `nzPt` with a zero coordinate; `nzFuel = 0`.
+- ADR 0051's `ptDyn` is re-pinned in `Test/S2bStatements.lean`.
+
+**Tests:** `Test/Adr55NzPt.lean`. A constructed `κ ∈ FQ 5` vanishes at both fixed points, at every
+point with a zero coordinate and at `nzPt 5 0`, so `searchPt` returns `nzPt 5 1`. Its controls:
+- `ptEnum`'s first 64 points each have a zero coordinate;
+- the all-ones index is `210,066,388,901`;
+- a zero entry gets no point.
+
+**Changed test expectations (rule 14).** No answer changes in the tests run before the gate (`Adr55Build1`, `Adr55Point`, `S2bP`,
+`S2bRunE`, `S2bFreeLedger1–5`, `FFCanonRuns`): the same certificates, kinds and freeness. The
+gate's full suite checks the rest. Two observed points change:
+
+- **`Test/Adr55Build1.lean`**, `searchPt repT [2] fE`: its second stage's point was `c₀ = −5`
+  (S′'s first enumerated deciding point). It is now `c₀ = 5`, `nzPt 0 2`: `nzPt 0 0` and
+  `nzPt 0 1` give `fE = 1`, which decides nothing. S′'s `−5` is kept as a separate guard on the
+  enumeration.
+- **ADR 0051's `Test/FFCanonRuns.lean` (a4)**, `ptDyn` on `gE`/`gF`'s ledgers: the 2 proposed points
+  were `c₀ = 0` and `c₀ = −5`, with 366 `rep` reads. They are now `nzPt` points:
+  - `gE`: `[2, 3, 5, 7]` and `[−11, −13, −17, −19]`;
+  - `gF`: `[2, 3, 5, 7]` and `[−13, −17, −19, −23]`;
+  - 3 reads.
+
+  The checks that the points certify the ledger free and agree under `repT`, and that the zero
+  representative changes them, all still pass.
+
+**First gate FAILED (2026-12-09, record `5b4719359d87`, `Busy: no`).** Step 8 failed: in
+`scripts/test_s2b_statements.py`, the perturbation "ptDyn proposing a point where C-S9c's hypotheses
+fail" still quoted `ptDyn`'s old body, so its pattern no longer occurred. The parallel test phase
+passed. Fixed by quoting the new body (`some (FQOps.decPt rep …)`). Re-run locally:
+`test_s2b_statements.py --jobs 4` passed (152 negative controls), rc 0.
