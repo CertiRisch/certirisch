@@ -163,4 +163,18 @@ theorem tube_local (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (xA : ℤ_[p])
       Finset.card_range, nsmul_eq_mul] at hord
     exact ENat.mul_left_cancel' B.he.ne' hord
 
+/-- Monic polynomials over `ℂ_p⟦u⟧` whose reductions mod `u` are coprime are coprime. -/
+theorem isCoprime_of_cc {f g : PS[X]} (hf : f.Monic) (hg : g.Monic)
+    (h : IsCoprime (f.map PowerSeries.constantCoeff) (g.map PowerSeries.constantCoeff)) : IsCoprime f g := by
+  rw [← isUnit_resultant_iff_isCoprime hf]
+  rw [← isUnit_resultant_iff_isCoprime (hf.map _), hf.natDegree_map, hg.natDegree_map, resultant_map_map] at h
+  rw [PowerSeries.isUnit_iff_constantCoeff]
+  exact h
+
+open Classical in
+theorem sum_rootMultiplicity (P : ℂ_[p][X]) :
+    ∑ η ∈ P.roots.toFinset, P.rootMultiplicity η = P.natDegree := by
+  rw [← IsAlgClosed.card_roots_eq_natDegree, ← Multiset.toFinset_sum_count_eq]
+  exact Finset.sum_congr rfl fun η _ => (count_roots P).symm
+
 end Risch.AlgC.M4

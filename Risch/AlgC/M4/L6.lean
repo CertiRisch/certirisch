@@ -39,7 +39,43 @@ theorem lemma6'_local (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (xA : ℤ_[p
         (S η).Monic ∧ (S η).natDegree = (evalP t₀ (R j)).rootMultiplicity η ∧
         (S η).map PowerSeries.constantCoeff = (X - C η) ^ (evalP t₀ (R j)).rootMultiplicity η ∧
         (resultant (S η) (shiftC (jz xA + t₀) a)).order = (evalSer a (Xs η) (Ys η)).order := by
-  sorry
+  have hB : ∀ η ∈ (evalP t₀ (R j)).roots.toFinset, Nonempty (Branch (jz xA + t₀) η (Xs η) (Ys η)) :=
+    fun η hη => have hp := hpar η (Multiset.mem_toFinset.1 hη)
+      exists_branch _ η _ _ hp.1 (local_mult_le F hFm hF _ η _ _ hp).1
+  let S : ℂ_[p] → (PowerSeries ℂ_[p])[X] := fun η =>
+    if h : η ∈ (evalP t₀ (R j)).roots.toFinset then (Classical.choice (hB η h)).S else 1
+  have hloc : ∀ η (h : η ∈ (evalP t₀ (R j)).roots.toFinset),
+      S η = (Classical.choice (hB η h)).S ∧ (Classical.choice (hB η h)).S ∣ recentreP t₀ (R j) ∧
+      (evalP t₀ (R j)).rootMultiplicity η = (Classical.choice (hB η h)).e ∧
+      (resultant (Classical.choice (hB η h)).S (shiftC (jz xA + t₀) a)).order = (evalSer a (Xs η) (Ys η)).order :=
+    fun η h => ⟨dif_pos h, tube_local F hFm hF xA R hmon hprod hcop t₀ ht j η (Multiset.mem_toFinset.1 h)
+      (Xs η) (Ys η) (hpar η (Multiset.mem_toFinset.1 h)) _ a⟩
+  have hfacts : ∀ η ∈ (evalP t₀ (R j)).roots.toFinset,
+      (S η).Monic ∧ (S η).natDegree = (evalP t₀ (R j)).rootMultiplicity η ∧
+        (S η).map PowerSeries.constantCoeff = (X - C η) ^ (evalP t₀ (R j)).rootMultiplicity η ∧
+        (resultant (S η) (shiftC (jz xA + t₀) a)).order = (evalSer a (Xs η) (Ys η)).order := by
+    intro η h
+    obtain ⟨hS, -, hm, hres⟩ := hloc η h
+    rw [hS, hm]
+    exact ⟨Branch.S_monic _, Branch.S_natDegree _,
+      Branch.S_reduce _ (hpar η (Multiset.mem_toFinset.1 h)).2.1, hres⟩
+  refine ⟨S, ?_, hfacts⟩
+  -- the factorization: pairwise coprime local factors, each dividing `R_j(t₀ + u, ·)`, of total degree `deg R_j`
+  have hPm : (recentreP t₀ (R j)).Monic := by rw [recentreP_eq_map t₀ ht]; exact (hmon j).map _
+  have hcopS : ((evalP t₀ (R j)).roots.toFinset : Set ℂ_[p]).Pairwise (Function.onFun IsCoprime S) := by
+    intro η hη η' hη' hne
+    obtain ⟨h1, h2, h3, -⟩ := hfacts η hη
+    obtain ⟨h1', h2', h3', -⟩ := hfacts η' hη'
+    refine isCoprime_of_cc h1 h1' ?_
+    rw [h3, h3']
+    exact (isCoprime_X_sub_C_of_isUnit_sub (isUnit_iff_ne_zero.2 (sub_ne_zero.2 hne))).pow
+  have hdvd : (∏ η ∈ (evalP t₀ (R j)).roots.toFinset, S η) ∣ recentreP t₀ (R j) :=
+    Finset.prod_dvd_of_coprime hcopS fun η h => by rw [(hloc η h).1]; exact (hloc η h).2.1
+  have hmonS : (∏ η ∈ (evalP t₀ (R j)).roots.toFinset, S η).Monic :=
+    monic_prod_of_monic _ _ fun η h => (hfacts η h).1
+  refine (eq_of_monic_of_dvd_of_natDegree_le hmonS hPm hdvd ?_)
+  rw [natDegree_prod_of_monic _ _ fun η h => (hfacts η h).1,
+    Finset.sum_congr rfl fun η h => (hfacts η h).2.1, sum_rootMultiplicity, evalP_eq_map, hPm.natDegree_map]
 
 /-- **M4-L6′-S4 (point by point).** The multiplicity of `η` as a root of `R_j(t₀, ·)` is `e_P`, the order of
 `X(v) − (x_A + t₀)`. -/
@@ -49,7 +85,9 @@ theorem rootMultiplicity_eq_ram (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (x
     (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (j : ι) (η : ℂ_[p]) (hη : η ∈ (evalP t₀ (R j)).roots)
     (Xs Ys : PowerSeries ℂ_[p]) (hpar : ParAt F (jz xA + t₀) η Xs Ys) :
     ((evalP t₀ (R j)).rootMultiplicity η : ℕ∞) = (Xs - PowerSeries.C (jz xA + t₀)).order := by
-  sorry
+  obtain ⟨B⟩ := exists_branch (jz xA + t₀) η Xs Ys hpar.1 (local_mult_le F hFm hF _ η Xs Ys hpar).1
+  obtain ⟨-, hm, -⟩ := tube_local F hFm hF xA R hmon hprod hcop t₀ ht j η hη Xs Ys hpar B 0
+  rw [hm, B.hord]
 
 open Classical in
 /-- **M4-L6′-S5 (Lemma 6′).** `ord_{t₀} N_j(a) = Σ_{P ∈ T_j, x(P) = x_A + t₀} ord_P(a)`, the sum over the distinct

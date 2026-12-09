@@ -1244,7 +1244,27 @@ over ℚ_p / 𝔽_p."
 - `Recentre.lean`: S1 (re-centring is a ring homomorphism; coefficientwise, through Mathlib's norm-summable Cauchy
   product) and S2 (coprimality through the resultant), **proved**;
 - `TubeNorm.lean`: S6 (the tube norm is nonzero; through Laurent series, `isCoprime_map` and Gauss), **proved**;
-- `L6.lean`: S3–S5 still `sorry`. About 1,040 lines so far, against the lead's 2,500-line checkpoint.
+- `L6.lean`: S3–S5. **Lemma 6′ is fully proved (2026-12-09): S1–S8, no `sorry`, axioms `propext`, `Classical.choice`,
+  `Quot.sound`.** §2.15's statement check, pinned to the repo modules, passes unchanged.
+- **How S3 and S4 are proved** (`LocalFactor.lean`, `TubeFactor.lean`). The lead asked for the coprime-factor
+  Hensel lifting in its own module. The local factor is instead **built from the branch**, in its own module, so
+  no general factor lifting is needed.
+  - **Normalize the branch.** At `P = (x₁, η)` with a parametrization `(X(v), Y(v))`, write
+    `X − x₁ = λᵉ`, with `λ` of order 1 (an `e`-th root of a unit series, by Hensel). Then `μ = λ⁻¹`
+    (Mathlib's `substInvOfIsUnit`) gives `X(μ(s)) = x₁ + sᵉ`.
+  - **The conjugate branches.** With `ζ` a primitive `e`-th root of unity, the series `y_k(s) = Y(μ(ζᵏ s))`
+    satisfy:
+    - they are pairwise distinct (composition with the velocity coordinate is injective);
+    - each is a root of the re-centred `R_j`, because the other tube factors are units there (S2);
+    - they are permuted by `s ↦ ζ s`.
+  - **The local factor.** So `Π (y − y_k)` descends to `S ∈ ℂ_p⟦u⟧[y]`, `u = sᵉ`. It is monic of degree `e`,
+    reduces to `(y − η)ᵉ`, and divides `R_j(t₀ + u, ·)`.
+  - **S4, `m = e`.** `e ≤ m` from `S`'s reduction. `m ≤ e` from the local count: a Taylor step in `x` gives
+    `F(x₁, Y) = −τ·(F_x + cτ)`, and `η` is a simple root when `F_x(P) = 0`.
+  - **The norm clause.** `Res(S, a)(sᵉ) = Π_k a(X, Y)(μ(ζᵏ s))`, so its `u`-order is `ord_v a(X, Y)`.
+  - **The factorization.** The local factors are pairwise coprime, and their degrees add up to `deg R_j`.
+
+  The milestone 4 modules total about 1,910 lines, against the lead's checkpoint of about 3,000 (trigger at 4,000).
 
 §2.15's statement check, retargeted from the scratch module to these modules, passes unchanged.
 
