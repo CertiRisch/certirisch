@@ -503,4 +503,61 @@ theorem spanQS_ledger_mapRebase {cf : BCfg K₀ K} (h : RebaseLawful cf) {fd : L
 
 end Util
 
+/-! ## Ledger coordinates after the re-basing, pointwise -/
+
+section Pointwise
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+theorem ofFn_eq_cast {m m' : ℕ} (h : m' = m) (r' : Fin m' → ℚ) (g : Fin m → ℚ)
+    (he : List.ofFn r' = List.ofFn g) (j : Fin m) : r' (Fin.cast h.symm j) = g j := by
+  subst h
+  have := congrArg (fun l => l[(j : ℕ)]?) he
+  simp only [List.getElem?_ofFn] at this
+  simpa [List.ofFnNthVal, j.2] using this
+
+/-- **The ledger's coordinates after the re-basing, pointwise.** -/
+theorem ledger_coords_mapRebase {cf : BCfg K₀ K} (h : RebaseLawful cf) {fd : List (ℕ × ℕ)}
+    {L : List (LedgerE K)} (hok : RebaseOK (rebaseMap cf fd) cf.σ fd L)
+    (hind : QIndep (fun j : Fin (L.map (·.a cf.σ)).length => LvlK.cst 0 ((L.map (·.a cf.σ)).get j)))
+    (Q : K) :
+    (spanQS (k := 0) (fun j : Fin (L.map (·.a cf.σ)).length => LvlK.cst 0 ((L.map (·.a cf.σ)).get j))
+        (LvlK.cst 0 Q) = none ∧
+      spanQS (k := 0) (fun j : Fin ((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).length =>
+        LvlK.cst 0 (((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).get j))
+        (LvlK.cst 0 (rebaseMap cf fd Q)) = none) ∨
+    ∃ r r', spanQS (k := 0) (fun j : Fin (L.map (·.a cf.σ)).length => LvlK.cst 0 ((L.map (·.a cf.σ)).get j))
+        (LvlK.cst 0 Q) = some r ∧
+      spanQS (k := 0) (fun j : Fin ((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).length =>
+        LvlK.cst 0 (((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).get j))
+        (LvlK.cst 0 (rebaseMap cf fd Q)) = some r' ∧
+      ∀ j : Fin (L.map (·.a cf.σ)).length,
+        r' (Fin.cast (by simp [mapRebase_length]) j) = r j * ((lookD fd j 1 : ℕ) : ℚ) := by
+  have he := spanQS_ledger_mapRebase h hok hind Q
+  cases h1 : spanQS (k := 0) (fun j : Fin (L.map (·.a cf.σ)).length => LvlK.cst 0 ((L.map (·.a cf.σ)).get j))
+      (LvlK.cst 0 Q) with
+  | none =>
+    rw [h1] at he
+    left
+    refine ⟨rfl, ?_⟩
+    cases h2 : spanQS (k := 0) (fun j : Fin ((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).length =>
+        LvlK.cst 0 (((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).get j))
+        (LvlK.cst 0 (rebaseMap cf fd Q)) with
+    | none => rfl
+    | some r' => rw [h2] at he; cases he
+  | some r =>
+    rw [h1] at he
+    right
+    cases h2 : spanQS (k := 0) (fun j : Fin ((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).length =>
+        LvlK.cst 0 (((LedgerE.mapRebase (rebaseMap cf fd) fd L).map (·.a cf.σ)).get j))
+        (LvlK.cst 0 (rebaseMap cf fd Q)) with
+    | none => rw [h2] at he; cases he
+    | some r' =>
+      rw [h2] at he
+      simp only [Option.map_some, Option.some.injEq] at he
+      exact ⟨r, r', rfl, rfl, fun j => ofFn_eq_cast (by simp [mapRebase_length]) r' _ he j⟩
+
+end Pointwise
+
 end Risch.TB
