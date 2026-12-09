@@ -170,4 +170,87 @@ theorem all_X_pow_dvd (v w : ℕ) : ∀ ts : List (ℕ × SP), WFT w ts → ts �
       exact le_min_iff.symm
 end
 
+
+/-- `ordV` as the multiplicity of the prime `x_v`. -/
+theorem emult_den (v : ℕ) {x : SP} (hx : WF x) (h0 : x.isZero = false) :
+    emultiplicity (X v : MvPolynomial ℕ ℤ) (den x) = ordV v x := by
+  rw [emultiplicity_eq_coe, X_pow_dvd_den_iff v x hx h0, X_pow_dvd_den_iff v x hx h0]
+  omega
+
+/-- **The exponent read off a pair is the valuation of its value:** two well-formed pairs with the
+same value (numerators nonzero) give the same `ordV v n − ordV v d`. -/
+theorem ordV_pair_resp (v : ℕ) {n d n' d' : SP} (hn : WF n) (hd : WF d) (hn' : WF n') (hd' : WF d')
+    (hn0 : n.isZero = false) (hd0 : d.isZero = false) (hn0' : n'.isZero = false)
+    (hd0' : d'.isZero = false) (h : den n * den d' = den n' * den d) :
+    (ordV v n : ℤ) - ordV v d = (ordV v n' : ℤ) - ordV v d' := by
+  have hp : Prime (X v : MvPolynomial ℕ ℤ) := X_prime
+  have e := congrArg (emultiplicity (X v : MvPolynomial ℕ ℤ)) h
+  rw [emultiplicity_mul hp, emultiplicity_mul hp, emult_den v hn hn0, emult_den v hd' hd0',
+    emult_den v hn' hn0', emult_den v hd hd0] at e
+  have e' : ordV v n + ordV v d' = ordV v n' + ordV v d := by exact_mod_cast e
+  omega
+
+
+theorem isoW_X_self (w : ℕ) : isoW w (X w : MvPolynomial ℕ ℤ) = Polynomial.X := ψ_X_self w
+
+/-- **At the re-based variable the valuation scales by `d`.** -/
+theorem emult_substPow_self {w d : ℕ} (hd : 0 < d) {q : MvPolynomial ℕ ℤ} {a : ℕ}
+    (ha : emultiplicity (X w : MvPolynomial ℕ ℤ) q = a) :
+    emultiplicity (X w : MvPolynomial ℕ ℤ) (substPow w d q) = (d * a : ℕ) := by
+  rw [emultiplicity_eq_coe] at ha ⊢
+  obtain ⟨⟨r, hr⟩, hna⟩ := ha
+  have hX : substPow w d (X w : MvPolynomial ℕ ℤ) = X w ^ d := by simp [substPow]
+  refine ⟨⟨substPow w d r, by rw [hr, map_mul, map_pow, hX, ← pow_mul]⟩, ?_⟩
+  intro hdvd
+  apply hna
+  rw [← map_dvd_iff (isoW w), map_pow, isoW_X_self, Polynomial.X_pow_dvd_iff] at hdvd ⊢
+  rw [isoW_substPow] at hdvd
+  have hlow : ∀ i < a, (isoW w q).coeff i = 0 := by
+    have : X w ^ a ∣ q := ⟨r, hr⟩
+    rw [← map_dvd_iff (isoW w), map_pow, isoW_X_self, Polynomial.X_pow_dvd_iff] at this
+    exact this
+  intro i hi
+  rcases Nat.lt_or_ge i a with h | h
+  · exact hlow i h
+  · have hia : i = a := by omega
+    subst hia
+    have := hdvd (i * d) (by nlinarith)
+    rwa [Polynomial.coeff_expand_mul hd] at this
+
+/-- `isoW v` turns the substitution at `w ≠ v` into a map of coefficients. -/
+theorem isoW_substPow_ne {v w : ℕ} (hwv : w ≠ v) (d : ℕ) (q : MvPolynomial ℕ ℤ) :
+    isoW v (substPow w d q) =
+      Polynomial.map (substPow (⟨w, hwv⟩ : {b // b ≠ v}) d).toRingHom (isoW v q) := by
+  have h : ((isoW v).toAlgHom.comp (substPow w d)) =
+      ((Polynomial.mapAlgHom (substPow (⟨w, hwv⟩ : {b // b ≠ v}) d)).restrictScalars ℤ).comp
+        (isoW v).toAlgHom := by
+    apply MvPolynomial.algHom_ext
+    intro i
+    by_cases hi : i = v
+    · subst hi
+      have : (Equiv.optionSubtypeNe i).symm i = none := by
+        rw [Equiv.symm_apply_eq, Equiv.optionSubtypeNe_none]
+      have hiw : i ≠ w := Ne.symm hwv
+      simp [substPow, isoW, renameEquiv, this, optionEquivLeft_X_none, hiw]
+    · have : (Equiv.optionSubtypeNe v).symm i = some ⟨i, hi⟩ := by
+        rw [Equiv.symm_apply_eq, Equiv.optionSubtypeNe_some]
+      by_cases hiw : i = w
+      · subst hiw
+        simp [substPow, isoW, renameEquiv, this, optionEquivLeft_X_some]
+      · have hne : (⟨i, hi⟩ : {b // b ≠ v}) ≠ ⟨w, hwv⟩ := fun h => hiw (congrArg Subtype.val h)
+        simp [substPow, isoW, renameEquiv, this, optionEquivLeft_X_some, hiw, hne]
+  exact congrArg (fun f : MvPolynomial ℕ ℤ →ₐ[ℤ] _ => f q) h
+
+/-- **At another variable the valuation is unchanged.** -/
+theorem emult_substPow_ne {v w d : ℕ} (hwv : w ≠ v) (hd : 0 < d) (q : MvPolynomial ℕ ℤ) :
+    emultiplicity (X v : MvPolynomial ℕ ℤ) (substPow w d q) = emultiplicity (X v) q := by
+  rw [emultiplicity_eq_emultiplicity_iff]
+  intro m
+  rw [← map_dvd_iff (isoW v), map_pow, isoW_X_self, isoW_substPow_ne hwv,
+    ← map_dvd_iff (isoW v) (a := (X v : MvPolynomial ℕ ℤ) ^ m), map_pow, isoW_X_self,
+    Polynomial.X_pow_dvd_iff, Polynomial.X_pow_dvd_iff]
+  refine forall₂_congr fun i _ => ?_
+  rw [Polynomial.coeff_map]
+  exact map_eq_zero_iff _ (substPow_injective (⟨w, hwv⟩ : {b // b ≠ v}) hd)
+
 end Risch.TB.FQOps

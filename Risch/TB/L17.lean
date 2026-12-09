@@ -1,6 +1,7 @@
 import Risch.TB.Fuel
 import Risch.TB.MapRebase
 import Risch.TB.Base
+import Risch.TB.CrossPassLog
 
 /-!
 # ADR 0055, stage 2: L1 + L7 (the builder never answers `internal` on pass 1's descent-free certificate)
@@ -683,19 +684,6 @@ theorem logConstAnn_ledger {cf : BCfg K₀ K} {b : BSt K₀ K} {N : ℕ} {k : Li
        rw [h0, zero_mul] at hh
        exact hκ hh.symm)
 
-
-theorem radProdK_ne_zero {n m : ℕ} (T : TowerK K n) (k : Fin n → ℤ) : radProdK k T.rad ≠ 0 := by
-  unfold radProdK
-  exact Finset.prod_ne_zero_iff.mpr fun j _ => zpow_ne_zero _ (TowerK.rad_specS T j).1
-
-theorem kappa_ne_zero {n : ℕ} {T : TowerK K n} {v : LvlK K n} (hv : v ≠ 0) {N : ℕ} {k : Fin n → ℤ} {κ : K}
-    (h : constOfK (npowB v N / radProdK k T.rad) = some κ) : κ ≠ 0 := by
-  intro h0
-  have hc := constOfK_spec h
-  rw [h0, map_zero, eq_comm, div_eq_zero_iff, npowB_eq] at hc
-  rcases hc with hc | hc
-  · exact hv (pow_eq_zero_iff'.mp hc).1
-  · exact radProdK_ne_zero (m := 0) T k hc
 
 theorem StC.get_pushW (s : StC K) (st : StepK K s.n) (h : K) (q : ℕ) :
     (s.pushW st h).get q = (s.get q).map LvlK.up := by

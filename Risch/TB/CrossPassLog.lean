@@ -220,13 +220,26 @@ theorem prodE_scaleEx (f : K → K) (hf : ∃ φ : K →+* K, ⇑φ = f) (fd : L
     rw [map_mul, zpowB_eq, zpowB_eq, map_zpow₀, hσ e List.mem_cons_self, ← zpow_natCast, ← zpow_mul,
       mul_comm (z : ℤ)]
 
+theorem radProdK_ne_zero {n m : ℕ} (T : TowerK K n) (k : Fin n → ℤ) : radProdK k T.rad ≠ 0 := by
+  unfold radProdK
+  exact Finset.prod_ne_zero_iff.mpr fun j _ => zpow_ne_zero _ (TowerK.rad_specS T j).1
+
+theorem kappa_ne_zero {n : ℕ} {T : TowerK K n} {v : LvlK K n} (hv : v ≠ 0) {N : ℕ} {k : Fin n → ℤ} {κ : K}
+    (h : constOfK (npowB v N / radProdK k T.rad) = some κ) : κ ≠ 0 := by
+  intro h0
+  have hc := constOfK_spec h
+  rw [h0, map_zero, eq_comm, div_eq_zero_iff, npowB_eq] at hc
+  rcases hc with hc | hc
+  · exact hv (pow_eq_zero_iff'.mp hc).1
+  · exact radProdK_ne_zero (m := 0) T k hc
+
 /-- **The split after the re-basing** (given the oracle's equivariance): the re-based constant, the
 exp exponents scaled. -/
 theorem splitC_mapRebase (cf : BCfg K₀ K) (f : K → K) (hf : ∃ φ : K →+* K, ⇑φ = f)
     (hinj : Function.Injective f) (fd : List (ℕ × ℕ)) (ex : List (ℕ × K))
     (hσ : ∀ e ∈ ex, f e.2 = e.2 ^ lookD fd e.1 1)
-    (hsplit : ∀ κ, cf.ops.splitSym (ex.map (·.2)) (f κ) =
-      (cf.ops.splitSym (ex.map (·.2)) κ).map (fun r => (f r.1, scaleEx fd ex r.2))) (κ : K) :
+    (κ : K) (hsplit : cf.ops.splitSym (ex.map (·.2)) (f κ) =
+      (cf.ops.splitSym (ex.map (·.2)) κ).map (fun r => (f r.1, scaleEx fd ex r.2))) :
     splitC cf ex (f κ) = (f (splitC cf ex κ).1, scaleEx fd ex (splitC cf ex κ).2) := by
   unfold splitC
   rw [hsplit]
@@ -398,11 +411,12 @@ theorem logRw_mapRebase {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (
       ∀ y, RebaseOK (rebaseMap cf fd) cf.σ fd (b.L ++ [LedgerE.logK b.L.length 1 y false]))
     (hmir : ∀ m ∈ b.m0, ∀ i, isLogAt m.2.2 i = true → isLogAt b.L i = true)
     (hmirlen : ∀ m ∈ b.m0, m.2.2.length = b.L.length)
-    (hsplit : ∀ κ, cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) (rebaseMap cf fd κ) =
+    (hsplit : ∀ κ, κ ≠ 0 → cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) (rebaseMap cf fd κ) =
       (cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) κ).map
         (fun r => (rebaseMap cf fd r.1, scaleEx fd (exOf cf.σ b.L) r.2)))
     (hrel : ∀ κ0, relC cf ((lgOf b.L).map fun p => (p.1, rebaseMap cf fd p.2)) (rebaseMap cf fd κ0) =
       relC cf (lgOf b.L) κ0)
+    (hv0 : ∀ v, b.s.get (posOf sub c) = some v → v ≠ 0)
     (h : bstep.logRw cf sub sub0 b p c = .go b1) :
     bstep.logRw cf sub sub0 (b.mapRebase cf fd) p c = .go (b1.mapRebase cf fd) := by
   obtain ⟨hl, hσJ, hsub⟩ := hR
@@ -411,14 +425,14 @@ theorem logRw_mapRebase {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (
   have hinj : Function.Injective (rebaseMap cf fd) := rebaseMap_injective cf hl fd
   have hfd' : ∀ jd ∈ fd, jd.1 < cf.σ.length := fun jd h' => (hfdk jd h').1
   -- the log constant's annotation, re-based
-  have hlc : ∀ N k κ, (∀ r, logConstAnn cf b N k κ = .ok r → r.2.2 = true →
+  have hlc : ∀ N k κ, κ ≠ 0 → (∀ r, logConstAnn cf b N k κ = .ok r → r.2.2 = true →
       lookD fd b.L.length 1 = 1) → logConstAnn cf (b.mapRebase cf fd) N k (rebaseMap cf fd κ) =
       (logConstAnn cf b N k κ).map (fun r =>
         (AnnC.mapRebase (rebaseMap cf fd) fd (LW.mapK (rebaseMap cf fd)) r.1,
           LedgerE.mapRebase (rebaseMap cf fd) fd r.2.1, r.2.2)) := by
-    intro N k κ hp
+    intro N k κ hκ hp
     rw [logConstAnn_eqF, logConstAnn_eqF, mapRebase_L, exOf_mapRebase,
-      splitC_mapRebase cf _ hf hinj fd _ (exOf_sigma hok) hsplit]
+      splitC_mapRebase cf _ hf hinj fd _ (exOf_sigma hok) κ (hsplit κ hκ)]
     exact logConstAnnF_mapRebase hl hnoW hok
       (fun r hr hn => hp r (by rw [logConstAnn_eqF]; exact hr) hn) (hrel _)
   obtain ⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, base⟩ := b
@@ -467,7 +481,7 @@ theorem logRw_mapRebase {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (
           rcases hsh with ⟨hf', -⟩ | ⟨-, y, rfl⟩
           · rw [hn] at hf'; cases hf'
           · rw [hb1L]; simp [isLogAt]
-        rw [hlc' _ _ _ (fun r' hr' hn' => by
+        rw [hlc' _ _ _ (kappa_ne_zero (hv0 v ‹_›) hq) (fun r' hr' hn' => by
           rw [hc] at hr'; cases hr'; exact hlogN (hlogb1 hn')), hc]
         simp only [Except.map]
         have hokL' : RebaseOK (rebaseMap cf fd) cf.σ fd L' := by

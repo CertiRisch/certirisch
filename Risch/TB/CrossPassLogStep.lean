@@ -181,7 +181,7 @@ theorem bstep_log_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (Ex
       ∀ y, RebaseOK (rebaseMap cf fd) cf.σ fd (b.L ++ [LedgerE.logK b.L.length 1 y false]))
     (hmir : ∀ m ∈ b.m0, ∀ i, isLogAt m.2.2 i = true → isLogAt b.L i = true)
     (hmirlen : ∀ m ∈ b.m0, m.2.2.length = b.L.length)
-    (hsplit : ∀ κ, cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) (rebaseMap cf fd κ) =
+    (hsplit : ∀ κ, κ ≠ 0 → cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) (rebaseMap cf fd κ) =
       (cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) κ).map
         (fun r => (rebaseMap cf fd r.1, scaleEx fd (exOf cf.σ b.L) r.2)))
     (hrel : ∀ κ0, relC cf ((lgOf b.L).map fun p => (p.1, rebaseMap cf fd p.2)) (rebaseMap cf fd κ0) =
@@ -189,6 +189,15 @@ theorem bstep_log_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (Ex
     (hn : sub[p]? = some (.log c)) (hW1 : anyW b1 = false)
     (h : bstep cf rn sub sub0 b p = .go b1) :
     bstep cf rn' sub sub0 (b.mapRebase cf fd) p = .go (b1.mapRebase cf fd) := by
+  -- the log argument is nonzero (the step passed `v = 0`'s refusal)
+  have hv0 : ∀ v, b.s.get (posOf sub c) = some v → v ≠ 0 := by
+    intro v hv hv0
+    unfold bstep at h
+    simp only [hn] at h
+    try dsimp only at h
+    rw [hv] at h
+    simp only [hv0, ↓reduceIte] at h
+    cases h
   obtain ⟨hl, hσJ, hsub⟩ := hR
   have hψ := rebaseRH_coe cf hl fd
   have hf : ∃ φ : K →+* K, ⇑φ = rebaseMap cf fd := ⟨_, hψ⟩
@@ -202,7 +211,7 @@ theorem bstep_log_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (Ex
     obtain ⟨x, hx⟩ := logRw_anns hr
     have hnoW : anyW bb = false := anyW_append bb b1 x hx hw
     refine logRw_mapRebase ⟨hl, hσJ, hsub⟩ hfdk (hs ▸ hreg) hnoW (hL ▸ hok) (hL ▸ hlogN) (hL ▸ hokN)
-      (hm ▸ hL ▸ hmir) (hm ▸ hL ▸ hmirlen) (hL ▸ hsplit) (hL ▸ hrel) hr
+      (hm ▸ hL ▸ hmir) (hm ▸ hL ▸ hmirlen) (hL ▸ hsplit) (hL ▸ hrel) (hs ▸ hv0) hr
   have hok0 : ∀ x ∈ (Option.map (fun x => ((AnnC.genL 0 : AnnC K₀), x)) (Option.map (fun x => x.2.2) b.m0)),
       RebaseOK (RingHom.id K₀) (List.replicate cf.J 0) fd x.2 := by
     intro x hx
@@ -479,7 +488,7 @@ theorem bstep_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (ExprK 
     (hlogN : isLogAt b1.L b.L.length = true → lookD fd b.L.length 1 = 1)
     (hokL : isLogAt b1.L b.L.length = true →
       ∀ y, RebaseOK (rebaseMap cf fd) cf.σ fd (b.L ++ [LedgerE.logK b.L.length 1 y false]))
-    (hsplit : ∀ κ, cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) (rebaseMap cf fd κ) =
+    (hsplit : ∀ κ, κ ≠ 0 → cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) (rebaseMap cf fd κ) =
       (cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) κ).map
         (fun r => (rebaseMap cf fd r.1, scaleEx fd (exOf cf.σ b.L) r.2)))
     (hrel : ∀ κ0, relC cf ((lgOf b.L).map fun p => (p.1, rebaseMap cf fd p.2)) (rebaseMap cf fd κ0) =
@@ -521,7 +530,7 @@ theorem bstep_mapRebase_ch {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (Exp
     (hlogN : isLogAt b1.L b.L.length = true → lookD fd b.L.length 1 = 1)
     (hokL : isLogAt b1.L b.L.length = true →
       ∀ y, RebaseOK (rebaseMap cf fd) cf.σ fd (b.L ++ [LedgerE.logK b.L.length 1 y false]))
-    (hsplit : ∀ κ, cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) (rebaseMap cf fd κ) =
+    (hsplit : ∀ κ, κ ≠ 0 → cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) (rebaseMap cf fd κ) =
       (cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) κ).map
         (fun r => (rebaseMap cf fd r.1, scaleEx fd (exOf cf.σ b.L) r.2)))
     (hrel : ∀ κ0, relC cf ((lgOf b.L).map fun p => (p.1, rebaseMap cf fd p.2)) (rebaseMap cf fd κ0) =
