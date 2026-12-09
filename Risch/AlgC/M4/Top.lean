@@ -1,6 +1,7 @@
 import Risch.AlgC.M4.PKSteps
 import Risch.AlgC.M4.B1
 import Risch.AlgC.M4.B2
+import Risch.AlgC.M4.RationalPt
 
 /-!
 # ADR 0062 §2.17: milestone 4's top-level statements (draft for sign-off; proofs `sorry`)
