@@ -1,6 +1,7 @@
 import Risch.AlgC.M4.ParAt
 import Risch.AlgC.M4.Recentre
 import Risch.AlgC.M4.TubeNorm
+import Risch.AlgC.M4.LocalFactor
 
 /-! # ADR 0062: Lemma 6′, S1–S6 (statements signed off provisionally, 2026-12-08; proofs in progress). Definitions: `L6Defs.lean`; S7–S8: `ParAt.lean`. -/
 
