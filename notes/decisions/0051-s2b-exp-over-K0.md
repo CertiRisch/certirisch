@@ -7406,3 +7406,34 @@ committing.
    suggestion: after step 0's measurement).
 3. Triggers and checkpoints for step 2 (suggestion: checkpoint after the TB simple invariants,
    ~1,000; trigger 4,000).
+
+### The lead's decisions on the debt 27 scoping (2026-12-08)
+
+**Verbatim:**
+
+> Debt 27 decisions (replacing my earlier ranking by corpus counts):
+> 1. Steps 1–4 proceed, on mathematical grounds: the two exp narrowings
+>    are artificial restrictions of the class C-S2 should cover, whatever
+>    the corpus says. Step 2 checkpoint at ~1,000 lines, trigger at 4,000.
+> 2. expArgHasLog is not debt 27: u^m with symbolic m and algebraic
+>    constants like √2 belong to mixed algebraic–transcendental towers.
+>    Record it as such; its spike waits for that planning.
+> 3. Before step 1, a short step 0: find out whether the 9 stack overflows
+>    come from the interpreter or the builder (compiled run of those
+>    inputs, and the 5 timeouts). If the builder, fix it regardless.
+>    No full 1,517-entry measurement needed now.
+> Record these in the scoping section, then start.
+
+**As recorded:**
+- **Steps 1–4 go ahead on mathematical grounds**, not corpus counts:
+  - `expArgHasXFreeExp` and `xFreeExpArgHasExp` are artificial restrictions of the class C-S2
+    should cover.
+  - Step 2 has a checkpoint at ~1,000 lines and a trigger at 4,000.
+- **`expArgHasLog` is not known debt 27.** `u^m` with symbolic `m` and algebraic constants such as
+  `√2 = e^{½ log 2}` belong to mixed algebraic–transcendental towers. Step 5 and its spike wait for
+  that planning.
+- **Step 0 is narrowed** to the sample's 9 stack overflows and 5 timeouts, run compiled:
+  - is the interpreter or the builder at fault?
+  - if the builder, it is fixed regardless.
+
+  The full 1,517-entry measurement is dropped for now.
