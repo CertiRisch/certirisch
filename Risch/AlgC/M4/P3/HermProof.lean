@@ -71,7 +71,7 @@ theorem deriv_vval {w : DerivW} (hw : checkDeriv C (powB C.n) w = true) (V T : P
       CPolynomial.derivative_toPoly, toPoly_list_sum, List.map_map, Function.comp_def, pC, CPolynomial.C_toPoly,
       Polynomial.derivative_pow]
     rw [list_sum_range]
-    simp only [CPolynomial.toPoly_mul, Finset.mul_sum]
+    simp only [Finset.mul_sum]
     rw [← hTE]
     push_cast
     have hs : ∑ j ∈ Finset.range C.n, (tp T * tp w.E) ^ (k' + 1) * (tp (lget B j) * tp (mget w.M j i)) =
@@ -140,6 +140,55 @@ theorem loop_val {w : DerivW} (hw : checkDeriv C (powB C.n) w = true) (V T : PQ)
     rw [vval_ladd V hV, Derivation.map_add]
     ring
 
+lemma val_mul_d (H : BElt) (hH : H.d ≠ 0) :
+    H.val C (powB C.n) * ιA (tp H.d) = ∑ k ∈ Finset.range C.n, ιA (tp (lget H.c k)) * yF C ^ k := by
+  rw [BElt.val, mul_assoc, inv_mul_cancel₀ (ιA_ne hH), mul_one]
+  exact Finset.sum_congr rfl fun k hk => by rw [bE_powB (Finset.mem_range.1 hk)]
+
+/-- **The converse of `herm_sound` on the power basis:** `g = h′ + r` in `FF C` gives `checkHerm`'s coordinate
+identities. -/
+theorem checkHerm_of_val (hv : C.low.length = C.n) {w : DerivW} (hw : checkDeriv C (powB C.n) w = true)
+    (g : BElt) (W : HermW) (hg : g.d ≠ 0) (hH : W.h.d ≠ 0) (hR : W.r.d ≠ 0)
+    (hbz : W.s * W.r.d + W.t * CPolynomial.derivative W.r.d = 1)
+    (hval : g.val C (powB C.n) = (W.h.val C (powB C.n))′ + W.r.val C (powB C.n)) :
+    checkHerm C (powB C.n) w g W = true := by
+  have hE := checkDeriv_E hw
+  unfold checkHerm
+  simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq, List.all_eq_true, List.mem_range]
+  refine ⟨⟨⟨⟨⟨hw, hg⟩, hH⟩, hR⟩, hbz⟩, fun k hk => ?_⟩
+  set Δ : ℕ → ℚ[X] := fun k => tp (lget g.c k) * (tp W.h.d * tp W.h.d * tp w.E * tp W.r.d) -
+    (tp g.d * tp W.r.d * tp (dcoord C.n w W.h k) + tp (lget W.r.c k) * (tp g.d * tp W.h.d * tp W.h.d * tp w.E))
+    with hΔ
+  have hsum : ∑ i ∈ Finset.range C.n, ιA (Δ i) * yF C ^ i = 0 := by
+    have hd := deriv_val hw W.h hH
+    rw [Finset.sum_congr rfl fun k hk => by rw [bE_powB (C := C) (Finset.mem_range.1 hk)]] at hd
+    have hg' := val_mul_d (C := C) g hg
+    have hr' := val_mul_d (C := C) W.r hR
+    simp only [hΔ, map_sub, map_add, map_mul, sub_mul, add_mul, Finset.sum_sub_distrib, Finset.sum_add_distrib]
+    have e1 : ∑ i ∈ Finset.range C.n, ιA (tp (lget g.c i)) * (ιA (tp W.h.d) * ιA (tp W.h.d) * ιA (tp w.E) *
+        ιA (tp W.r.d)) * yF C ^ i = ιA (tp W.h.d) * ιA (tp W.h.d) * ιA (tp w.E) * ιA (tp W.r.d) *
+        (g.val C (powB C.n) * ιA (tp g.d)) := by
+      rw [hg', Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
+    have e2 : ∑ i ∈ Finset.range C.n, ιA (tp g.d) * ιA (tp W.r.d) * ιA (tp (dcoord C.n w W.h i)) * yF C ^ i =
+        ιA (tp g.d) * ιA (tp W.r.d) * (ιA (tp w.E) * ιA (tp W.h.d) ^ 2 * (W.h.val C (powB C.n))′) := by
+      rw [hd, Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
+    have e3 : ∑ i ∈ Finset.range C.n, ιA (tp (lget W.r.c i)) * (ιA (tp g.d) * ιA (tp W.h.d) * ιA (tp W.h.d) *
+        ιA (tp w.E)) * yF C ^ i = ιA (tp g.d) * ιA (tp W.h.d) * ιA (tp W.h.d) * ιA (tp w.E) *
+        (W.r.val C (powB C.n) * ιA (tp W.r.d)) := by
+      rw [hr', Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
+    rw [e1, e2, e3, hval]; ring
+  let G : ℕ → RatFunc ℚ := fun i => algebraMap ℚ[X] (RatFunc ℚ) (Δ i)
+  have hG : ∑ i ∈ Finset.range C.n, G i • yF C ^ i = 0 := by
+    rw [← hsum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [G, Algebra.smul_def, ← IsScalarTower.algebraMap_apply]
+  have h0 := powers_indep C hv G hG k hk
+  have hΔk : Δ k = 0 := IsFractionRing.injective ℚ[X] (RatFunc ℚ) (by
+    change G k = algebraMap ℚ[X] (RatFunc ℚ) 0; rw [h0, map_zero])
+  apply CPolynomial.toPoly_injective
+  simp only [CPolynomial.toPoly_mul, CPolynomial.toPoly_add]
+  exact sub_eq_zero.1 hΔk
+
 end Val
 
 /-! ### H4: Cramer's rule modulo `V` -/
@@ -189,7 +238,7 @@ lemma toMat_sysMat (n k : ℕ) (V T : PQ) (M : Mat) (i j : Fin n) :
   simp only [toMat, Matrix.of_apply, sysMat, mget, List.getD_eq_getElem?_getD, List.getElem?_map,
     List.getElem?_range i.2, List.getElem?_range j.2, Option.map_some, Option.getD_some]
   split_ifs <;> simp [CPolynomial.toPoly_add, CPolynomial.toPoly_mul, CPolynomial.toPoly_neg, pC,
-    CPolynomial.C_toPoly, CPolynomial.derivative_toPoly, mget, List.getD_eq_getElem?_getD]
+    CPolynomial.C_toPoly, CPolynomial.derivative_toPoly]
 
 /-- **H4.** Cramer's rule modulo `V` solves system (11): `V ∣ Aᵢ − Sᵢ(B)` for `B` the step's solution. -/
 theorem solve_correct (n k : ℕ) (V T : PQ) (M : Mat) (hVm : (tp V).Monic)
@@ -219,8 +268,8 @@ theorem solve_correct (n k : ℕ) (V T : PQ) (M : Mat) (hVm : (tp V).Monic)
   have hS : tp (lget (stepS n V T M k B) i) =
       tp V * derivative (tp (lget B i)) + (N *ᵥ fun j => tp (lget B j)) ⟨i, hi⟩ := by
     rw [lget_stepS _ _ _ _ _ _ hi]
-    simp only [Matrix.mulVec, dotProduct, toMat_sysMat, add_mul, Finset.sum_add_distrib, ite_mul, zero_mul,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+    simp only [Matrix.mulVec, dotProduct, 
+]
     simp only [CPolynomial.toPoly_add, CPolynomial.toPoly_sub, CPolynomial.toPoly_mul, CPolynomial.derivative_toPoly,
       pC, CPolynomial.C_toPoly, toPoly_list_sum, List.map_map, Function.comp_def]
     rw [list_sum_range, ← Fin.sum_univ_eq_sum_range (fun j => tp (lget B j) * tp (mget M j i)), Finset.mul_sum]
@@ -284,5 +333,113 @@ lemma dvd_pow_of_primes (D V : ℚ[X]) (hD : D ≠ 0) (hV : V ≠ 0)
         nsmul_le_nsmul_left (Multiset.zero_le _) (le_trans (card_normalizedFactors_le D hD) hN.le)
 
 end V
+
+/-! ### P3-S2 -/
+
+section Top
+
+local notation "tp" => CPolynomial.toPoly
+
+lemma tp_ne {p : PQ} (h : p ≠ 0) : tp p ≠ 0 := fun h0 =>
+  h (CPolynomial.toPoly_injective (by rw [h0, CPolynomial.toPoly_zero]))
+
+lemma ne_of_tp {p : PQ} (h : tp p ≠ 0) : p ≠ 0 := fun h0 => h (by rw [h0, CPolynomial.toPoly_zero])
+
+lemma lget_map_mul (c : List PQ) (q : PQ) (i : ℕ) : lget (c.map fun a => a * q) i = lget c i * q := by
+  simp only [lget, List.getD_eq_getElem?_getD, List.getElem?_map]
+  cases c[i]? with
+  | none => apply CPolynomial.toPoly_injective; simp [CPolynomial.toPoly_zero]
+  | some a => rfl
+
+/-- **P3-S2 (top-level; signed off 2026-12-09).** On class P, `hermP`'s witness passes ADR 0032's Hermite check
+(`g = h′ + r`, `r.d` squarefree) for every integrand with a nonzero denominator. -/
+theorem checkHerm_hermP (C : Curve) [Fact (Irreducible C.toPolyK)] (hC : ClassP C) (g : BElt) (hg : g.d ≠ 0) :
+    checkHerm C (powB C.n) (derivP C) g (hermP C g) = true := by
+  have hS1 := checkDeriv_derivP C hC
+  obtain ⟨hshape, -, hsm⟩ := hC
+  have hv : C.low.length = C.n := hshape.2.1
+  have hn3 : 3 ≤ C.n := hshape.1
+  obtain ⟨M, hM, hMeq⟩ := derivP_eq_matId (C := C) hv (by omega) hsm
+  set w := derivP C with hw
+  have hE0 : tp w.E ≠ 0 := tp_ne (checkDeriv_E hS1)
+  have hEsq : Squarefree (tp w.E) := by
+    change Squarefree (tp (radP (resP C))); rw [toPoly_radP]
+    exact Risch.AlgC.M1.SqfPart.squarefree_sq (resP_ne (C := C) hv (by omega))
+  have hgd := tp_ne hg
+  set F := tp g.d * tp w.E with hF
+  have hF0 : F ≠ 0 := mul_ne_zero hgd hE0
+  set R := radP (g.d * w.E) with hR
+  have hRt : tp R = Risch.AlgC.M1.SqfPart.sq F := by rw [hR, toPoly_radP, CPolynomial.toPoly_mul]
+  have hRsq : Squarefree (tp R) := hRt ▸ Risch.AlgC.M1.SqfPart.squarefree_sq hF0
+  set V := hermV C g.d with hVdef
+  have hVt : tp V = Polynomial.C (tp R).leadingCoeff⁻¹ * tp R := by
+    rw [hVdef, hermV, CPolynomial.toPoly_mul, pC, CPolynomial.C_toPoly, CPolynomial.leadingCoeff_toPoly]
+  have hlc : (tp R).leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hRsq.ne_zero
+  have hVm : (tp V).Monic := hVt ▸ monic_C_mul_of_mul_leadingCoeff_eq_one (inv_mul_cancel₀ hlc)
+  have hV0 : tp V ≠ 0 := hVm.ne_zero
+  have hVne : V ≠ 0 := ne_of_tp hV0
+  have hVsq : Squarefree (tp V) := by
+    rw [hVt, (associated_unit_mul_left _ _ (isUnit_C.2 (inv_ne_zero hlc).isUnit)).squarefree_iff]; exact hRsq
+  have hVcop : IsCoprime (tp V) (derivative (tp V)) := PerfectField.separable_iff_squarefree.2 hVsq
+  have hdvdV : ∀ p : ℚ[X], p ∣ tp R → p ∣ tp V := fun p hp => hVt ▸ dvd_mul_of_dvd_right hp _
+  -- `E ∣ V`, `T·E = V`
+  have hEV : tp w.E ∣ tp V := hdvdV _ (hRt ▸ Risch.AlgC.M1.SqfPart.dvd_sq_of_squarefree hF0 hEsq (dvd_mul_left _ _))
+  set T := V / w.E with hT
+  have hTE : tp T * tp w.E = tp V := by
+    rw [hT, Risch.Poly.toPoly_div', mul_comm]; exact EuclideanDomain.mul_div_cancel' hE0 hEV
+  -- `g.d ∣ V^N`
+  set K := g.d.natDegree with hK
+  have hgV : tp g.d ∣ tp V ^ (K + 1) := dvd_pow_of_primes _ _ hgd hV0
+    (fun p hp hpd => hdvdV p (hRt ▸ Risch.AlgC.M1.SqfPart.prime_dvd_sq hF0 hp (dvd_mul_of_dvd_left hpd _)))
+    (K + 1) (by rw [hK, CPolynomial.natDegree_toPoly]; omega)
+  set A0 := g.c.map fun c => c * (V ^ (K + 1) / g.d) with hA0
+  -- the system's determinant is coprime to `V`
+  have hsolve : ∀ (k : ℕ), 1 ≤ k → ∀ A : List PQ, ∀ i < C.n,
+      tp V ∣ tp (lget A i) - tp (lget (stepS C.n V T w.M k (hermStep C.n V T w.M k A).1) i) := by
+    intro k hk A i hi
+    refine solve_correct C.n k V T w.M hVm ?_ A i hi
+    have hmat : toMat (sysMat C.n k V T w.M) C.n = trMat 1 (tp V) (tp T) M k := by
+      refine Matrix.ext fun a b => ?_
+      rw [toMat_sysMat, trMat, hMeq b a, mul_one]
+      congr 1
+      by_cases hab : (b : ℕ) = a
+      · rw [ite_eq_left hab, ite_eq_left (Fin.ext hab)]
+      · rw [ite_eq_right hab, ite_eq_right fun h => hab (congrArg Fin.val h)]
+    rw [hmat]
+    exact det_coprime C hsm 1 (tp V) (tp T) (tp w.E) hV0 hVcop isCoprime_one_left (by rw [hTE, one_mul]) M hM k hk
+  have hloop := loop_val (C := C) hS1 V T hVne hTE hsolve K A0
+  -- `g = A0 / V^{K+1}`
+  have hgA : g.val C (powB C.n) = vval (C := C) V A0 (K + 1) := by
+    obtain ⟨q, hq⟩ := hgV
+    have hdiv : tp (V ^ (K + 1) / g.d) = q := by
+      rw [Risch.Poly.toPoly_div', CPolynomial.toPoly_pow, hq, mul_div_cancel_left₀ _ hgd]
+    have hgd0 : algebraMap ℚ[X] (FF C) (tp g.d) ≠ 0 := ιA_ne hg
+    have hV0' : algebraMap ℚ[X] (FF C) (tp V) ≠ 0 := ιA_ne hVne
+    rw [vval_eq, BElt.val]
+    simp only [hA0, lget_map_mul, CPolynomial.toPoly_mul, hdiv]
+    have hq' : algebraMap ℚ[X] (FF C) q = algebraMap ℚ[X] (FF C) (tp V) ^ (K + 1) * (algebraMap ℚ[X] (FF C) (tp g.d))⁻¹ := by
+      rw [eq_mul_inv_iff_mul_eq₀ hgd0, ← map_pow, ← map_mul, mul_comm, ← hq]
+    simp only [map_mul, hq']
+    rw [Finset.sum_mul, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    rw [bE_powB (Finset.mem_range.1 hi)]
+    field_simp
+  -- the Bézout pair
+  have hbz := normXgcd_inv (p := V) (q := CPolynomial.derivative V) (by rw [CPolynomial.derivative_toPoly]; exact hVcop)
+  refine checkHerm_of_val hv hS1 g (hermP C g) hg ?_ hVne ?_ ?_
+  · change V ^ K ≠ 0
+    exact ne_of_tp (by rw [CPolynomial.toPoly_pow]; exact pow_ne_zero _ hV0)
+  · change _ * V + _ * CPolynomial.derivative V = 1
+    apply CPolynomial.toPoly_injective
+    rw [CPolynomial.toPoly_add, CPolynomial.toPoly_mul, CPolynomial.toPoly_mul, CPolynomial.toPoly_one]; exact hbz
+  · change g.val C (powB C.n) = (BElt.val C (powB C.n) ⟨(hermLoop C.n V T w.M K A0).1, V ^ K⟩)′ +
+      BElt.val C (powB C.n) ⟨(hermLoop C.n V T w.M K A0).2, V⟩
+    rw [hgA, hloop]
+    have hr : BElt.val C (powB C.n) ⟨(hermLoop C.n V T w.M K A0).2, V⟩ =
+        vval (C := C) V (hermLoop C.n V T w.M K A0).2 1 := by
+      rw [vval, pow_one]
+    rw [hr]; rfl
+
+end Top
 
 end Risch.AlgC.M4.P3

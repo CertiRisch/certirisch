@@ -722,6 +722,8 @@ def expectedBinders : List (Name × String) := [
   -- M4/P3/DerivP.lean)
   (`Risch.AlgC.M4.P3.derivP_eq_matId, "G"),
   (`Risch.AlgC.M4.P3.resP_ne, "G"),
+  -- (P3-S2, 2026-12-09: the same scalar tower in an auto-generated simp lemma; M4/P3/HermProof.lean)
+  (`Risch.AlgC.M4.P3.checkHerm_of_val, "G"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),
