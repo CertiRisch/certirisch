@@ -8425,3 +8425,80 @@ About 750 lines carry over from `tb-inpass-rebase` (the earlier list), so **1,38
 > refusals turning into answers only).
 
 The count "28 nested probes" in the earlier sections is corrected to 29 (the lead's fix).
+
+### The restart alternative: checkpoint (2026-12-09; branch `tb-restart-rebase`)
+
+The checkpoint is at about 1,500 new lines; the cross-pass lemma is not yet fully proved. Diff
+against `main` in `Risch/`: 2,308 lines added. About 820 of them are carried over from
+`tb-inpass-rebase` (`MapRebase.lean`), so about 1,490 are new. No `sorry`. Axioms of the new results:
+`propext`, `Classical.choice`, `Quot.sound`.
+
+**Done:**
+- **The signed builder changes** (`Builder.lean`), compiling:
+  - the generator rule (`genERebase`);
+  - fallback (b) removed;
+  - `canonRel` in `logConstAnn`;
+  - epochs in `loopStep`;
+  - `fuelOf = (2·nEL + 1)·(nE + 1)`.
+
+  The downstream proofs that case-split `bstep` are not yet updated: `Fuel` and later do not build
+  on the branch.
+- **Carried over:** `MapRebase.lean`, built against `main`, not `Fuel`: ψ's facts, the ledger
+  arithmetic, `visitC_mapK`, `walkC_mapK`, `RebaseCtx`, `rebaseCtx_cfFQ`.
+- **R2, unique coordinates (`CoordUnique.lean`, proved):**
+  - `spanQS_mapF`: `spanQS` commutes with a coefficient map on a family with unique
+    `ℚ`-coordinates;
+  - `w_QIndep`: a regular tower's `w`s have unique coordinates (by the structure theorem's step
+    check);
+  - `ledger_QIndep`.
+- **The cross-pass lemma's blocks (`CrossPass.lean`, proved):**
+  - `constOfK_mapF`;
+  - `spanQS_rel` and `ledger_coords_mapRebase`: the ledger's coordinates after the re-basing are the
+    old ones times the divisors;
+  - `visitC_mapK_back` (the converse of `visitC_mapK`);
+  - `apply_mapRebase`: one `apply`, main walk and `K₀` mirror, commutes with the re-basing;
+  - `genERebase_mapRebase`: the generator rule keeps not re-basing after a re-basing;
+  - `solveZ_mapRebase`: the old solution, scaled.
+- **The step lemma at exp positions (`CrossPassStep.lean`, proved): `bstep_exp_mapRebase`.**
+  The re-based state with the refined divisors steps to the re-based result: the genE case (both
+  tries), the rewrite case, the new entry with the refined divisor (`newE_mapRebase`, mirror
+  included), and fallback (a).
+
+**Findings (for the lead):**
+1. **Fallback (a) breaks the ledger's unique coordinates.** The step lemma assumes the ledger's
+   exponents have unique `ℚ`-coordinates, so that `spanQS` commutes with ψ (R2). An entry created by
+   fallback (a) (`e^{½ log 2}`) is a `ℚ`-combination of earlier entries, so later coordinates are
+   not unique. Then the strictly increasing claim is not covered by this proof. Options:
+   - (i) state TB-S8's claim on runs with no fallback-(a) entry, which holds on S2b's scope by F1's
+     `fallbackA_false`, and keep the epoch bound for the rest;
+   - (ii) a builder change: `spanQS` over the entries not made by fallback (a) (signed text);
+   - (iii) a proof that survives dependence (not known how).
+2. **The unique coordinates of new log entries need the support invariant.** A log entry's exponent
+   is a fresh symbol, independent of the earlier exponents. Proving that uses `Support.lean`'s
+   creation-order argument, which is downstream of the files the step lemma lives in. It is
+   provable, but it adds to the invariants.
+3. **`back` (witness generators only) depends on the representative `rep`.** On ψ-mapped inputs
+   `back` may fail where it succeeded. When both succeed they agree, since `ι` is injective. So the
+   claim needs runs without witness generators (S2b's scope has none, `buildFQ_noW`) or a
+   canonical-`rep` hypothesis.
+4. **Cost of the technique.** Each step's equivariance is shown against `bstep`'s unfolded body,
+   field by field: the state as an explicit record, a split per match, small equations proved apart.
+   The exp branch took about 470 lines. The log branch (pieces, witness pushes, `logConstAnn` with
+   `canonRel`) is larger.
+
+**Projected total (new lines; the 820 carried lines counted separately):**
+
+| part | lines |
+|---|---|
+| done (new) | ~1,490 |
+| the step lemma's log branch (`genL`, the split and pieces, `logRw`/`logConstAnn` with `canonRel` and `splitSym`) | 400–700 |
+| the plain branches | 60–120 |
+| the pass-level cross-pass lemma and "kind-`1` positions strictly increase within an epoch" | 200–350 |
+| the step lemma's hypotheses as pass-1 invariants (unique ledger coordinates, with finding 1; the mirror ledger; the re-based entries being exp entries) | 300–600 |
+| existing proofs for the new builder (`L17`, `Fuel`/TB-S12 per epoch, Walk0's `bstep_W`, Real3, ArgI, SatW, S6Undef, S2b `NoWit*`/`FreeLedger`/`FreeExpF1`/`FreeLift`) | 500–1,000 |
+| S2b: F2 deleted, the free-ledger lemma without F2 | 300–700 |
+| tests (a kind-`0`/`2` restart input; the 46 probes' answers against `main`'s), pins, perturbations | 150–250 |
+| **remaining** | **1,910–3,720** |
+| **total with the 820 carried lines** | **4,220–6,030** |
+
+The 4,500 trigger (carried lines included) will probably be reached in the existing proofs' updates.
