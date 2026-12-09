@@ -2222,7 +2222,7 @@ Results proved for milestone 4 that are not specific to this project. Each was c
    derivative on iterated polynomial rings, only `MvPolynomial.pderiv`. A Mathlib version would more likely be a
    statement about `Polynomial.map derivative`.
 
-### 2.21 T8: milestone 4's class rows (PROPOSED 2026-12-09, for the lead's sign-off by group)
+### 2.21 T8: milestone 4's class rows (signed off by the lead by group, 2026-12-09: σ, G, X, A∃)
 
 The scope change (`Risch.AlgC.M4` in the scan's `inScope`, `check_t8_scope.py`) is on `main` as b3c98f8b, and
 adr62-m4 now has it (merge 33e20bb9). The scan file imports milestone 4's 50 modules, and `check_t8_scope.py` passes

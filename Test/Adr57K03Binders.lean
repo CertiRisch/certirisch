@@ -551,7 +551,7 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
-  -- ADR 0062 milestone 4 (Risch/AlgC/M4/; 2026-12-09): PROPOSED, for the lead's sign-off by group.
+  -- ADR 0062 milestone 4 (Risch/AlgC/M4/; 2026-12-09): classes signed off by the lead by group, 2026-12-09 (σ, G, X, A∃).
   -- σ (kind 1): the only K-map is σ : K →+* ℚ_p (the realized or reading embedding; T1's σ, steps 1–6, B1/B2, the
   -- tubes, the sheets, PointCount/RationalPt), as milestone 2's σ rows
   (`Risch.AlgC.M4.W_dist, "σ"),
