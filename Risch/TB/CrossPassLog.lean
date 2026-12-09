@@ -321,4 +321,201 @@ theorem logConstAnnF_mapRebase {cf : BCfg K₀ K} (hl : RebaseLawful cf) {fd : L
           rw [placeC_mapRebase fd _ _ _ _ _ _ hlog1, scaleV_set fd _ _ _ hlogN, lenOf_mapRebase]
         · simp only [hJ, if_false, Except.map]
 
+theorem exOf_sigma {f : K → K} {σ : List K} {fd : List (ℕ × ℕ)} {L : List (LedgerE K)}
+    (hok : RebaseOK f σ fd L) : ∀ e ∈ exOf σ L, f e.2 = e.2 ^ lookD fd e.1 1 := by
+  intro e he
+  unfold exOf at he
+  obtain ⟨⟨x, j⟩, hxj, he⟩ := List.mem_filterMap.mp he
+  cases x with
+  | logK => cases he
+  | expK i a =>
+    simp only [Option.some.injEq] at he
+    subst he
+    obtain ⟨-, h2⟩ := List.mem_zipIdx hxj
+    simp only [Nat.sub_zero, zero_add] at h2
+    have hg : L[j]? = some (.expK i a) := by
+      rw [List.getElem?_eq_getElem (show j < L.length from h2.1), ← h2.2]
+    exact (hok j _ hg).2.1
+
+theorem rec_npow_div (f : K → K) (hf : ∃ φ : K →+* K, ⇑φ = f) {n : ℕ} (T : TowerK K n) (v : LvlK K n)
+    (N : ℕ) (k : Fin n → ℤ) :
+    constOfK (npowB (LvlK.mapF f n v) N / radProdK k (TowerK.mapF f T).rad) =
+      (constOfK (npowB v N / radProdK k T.rad)).map f := by
+  obtain ⟨φ, rfl⟩ := hf
+  have hrd : (TowerK.mapF φ T).rad = fun j => LvlK.mapF φ n (T.rad j) :=
+    funext fun j => rad_mapK φ T j
+  rw [hrd, ← radProdK_mapK, npowB_eq, npowB_eq, ← LvlK.mapRH_coe, ← map_pow, ← map_div₀,
+    LvlK.mapRH_coe, constOfK_mapF]
+
+/-- `logConstAnn`'s outputs (no witness generator): a log rewrite, and the ledger kept or extended
+by one log entry (flagged new). -/
+theorem logConstAnn_shape {cf : BCfg K₀ K} {b : BSt K₀ K} {N : ℕ} {k : List ℤ} {κ : K}
+    {a : AnnC K} {L' : List (LedgerE K)} {isNew : Bool}
+    (hnoW : b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) = false)
+    (h : logConstAnn cf b N k κ = .ok (a, L', isNew)) :
+    (∃ N' k' m', a = .rwL N' k' m') ∧
+      ((isNew = false ∧ L' = b.L) ∨ (isNew = true ∧ ∃ y, L' = b.L ++ [LedgerE.logK b.L.length 1 y false])) := by
+  rw [logConstAnn_eqF] at h
+  unfold logConstAnnF at h
+  simp only [hnoW, Bool.false_eq_true, if_false] at h
+  generalize splitC cf (exOf cf.σ b.L) κ = S at h
+  obtain ⟨κ0, nE⟩ := S
+  simp only at h
+  repeat' split at h
+  all_goals first
+    | (cases h; done)
+    | (simp only [Except.ok.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, rfl, rfl⟩ := h
+       exact ⟨⟨_, _, _, rfl⟩, .inl ⟨rfl, rfl⟩⟩)
+    | (simp only [Except.ok.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, rfl, rfl⟩ := h
+       exact ⟨⟨_, _, _, rfl⟩, .inr ⟨rfl, _, rfl⟩⟩)
+
+attribute [local irreducible] BSt.apply in
+/-- **A log position's rewrite after the re-basing.** -/
+theorem logRw_mapRebase {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {fd : List (ℕ × ℕ)} {b b1 : BSt K₀ K} {p : ℕ} {c : ExprK K}
+    (hR : RebaseCtx cf sub) (hfdk : ∀ jd ∈ fd, jd.1 < cf.σ.length ∧ 0 < jd.2)
+    (hreg : IsRegularTowerK b.s.T)
+    (hnoW : b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) = false)
+    (hok : RebaseOK (rebaseMap cf fd) cf.σ fd b.L) (hlogN : lookD fd b.L.length 1 = 1)
+    (hokN : ∀ y, RebaseOK (rebaseMap cf fd) cf.σ fd (b.L ++ [LedgerE.logK b.L.length 1 y false]))
+    (hmir : ∀ m ∈ b.m0, ∀ i, isLogAt m.2.2 i = true → isLogAt b.L i = true)
+    (hmirlen : ∀ m ∈ b.m0, m.2.2.length = b.L.length)
+    (hsplit : ∀ κ, cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) (rebaseMap cf fd κ) =
+      (cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) κ).map
+        (fun r => (rebaseMap cf fd r.1, scaleEx fd (exOf cf.σ b.L) r.2)))
+    (hrel : ∀ κ0, relC cf ((lgOf b.L).map fun p => (p.1, rebaseMap cf fd p.2)) (rebaseMap cf fd κ0) =
+      relC cf (lgOf b.L) κ0)
+    (h : bstep.logRw cf sub sub0 b p c = .go b1) :
+    bstep.logRw cf sub sub0 (b.mapRebase cf fd) p c = .go (b1.mapRebase cf fd) := by
+  obtain ⟨hl, hσJ, hsub⟩ := hR
+  have hψ := rebaseRH_coe cf hl fd
+  have hf : ∃ φ : K →+* K, ⇑φ = rebaseMap cf fd := ⟨_, hψ⟩
+  have hinj : Function.Injective (rebaseMap cf fd) := rebaseMap_injective cf hl fd
+  have hfd' : ∀ jd ∈ fd, jd.1 < cf.σ.length := fun jd h' => (hfdk jd h').1
+  -- the log constant's annotation, re-based
+  have hlc : ∀ N k κ, logConstAnn cf (b.mapRebase cf fd) N k (rebaseMap cf fd κ) =
+      (logConstAnn cf b N k κ).map (fun r =>
+        (AnnC.mapRebase (rebaseMap cf fd) fd (LW.mapK (rebaseMap cf fd)) r.1,
+          LedgerE.mapRebase (rebaseMap cf fd) fd r.2.1, r.2.2)) := by
+    intro N k κ
+    rw [logConstAnn_eqF, logConstAnn_eqF, mapRebase_L, exOf_mapRebase,
+      splitC_mapRebase cf _ hf hinj fd _ (exOf_sigma hok) hsplit]
+    exact logConstAnnF_mapRebase hl hnoW hok hlogN (hrel _)
+  obtain ⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, base⟩ := b
+  have hlc' := hlc
+  rw [show BSt.mapRebase cf fd ⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, base⟩ =
+      ⟨⟨n, TowerK.mapF (rebaseMap cf fd) T,
+        val.map (fun pv => (pv.1, LvlK.mapF (rebaseMap cf fd) n pv.2)), sh.map (rebaseMap cf fd)⟩,
+        anns.map (fun pa => (pa.1, AnnC.mapRebase (rebaseMap cf fd) fd (LW.mapK (rebaseMap cf fd)) pa.2)),
+        LedgerE.mapRebase (rebaseMap cf fd) fd L, epos, isExp, gpos, ev,
+        m0.map (fun m => (m.1, m.2.1.map (fun pa => (pa.1, AnnC.mapRebase id fd id pa.2)),
+          LedgerE.mapRebase id fd m.2.2)),
+        base.map fun pc => (⟨pc.1.1, PolyLv.mapF (rebaseMap cf fd) pc.1.1 pc.1.2⟩, pc.2)⟩ from rfl] at hlc' ⊢
+  unfold bstep.logRw at h ⊢
+  try dsimp only at h ⊢
+  rw [rec_get (rebaseMap cf fd) n T val sh]
+  cases hv : StC.get ⟨n, T, val, sh⟩ (posOf sub c) with
+  | none => simp only [hv] at h; cases h
+  | some v =>
+    simp only [hv] at h
+    simp only [Option.map_some]
+    have hspan := rec_spanQS_wlog (rebaseMap cf fd) hf T hreg v
+    split
+    · rename_i hs'
+      have hs : spanQS T.w (T.D v / v) = none := hspan.symm.trans hs'
+      simp only [hs] at h; cases h
+    rename_i r hs'
+    have hs : spanQS T.w (T.D v / v) = some r := hspan.symm.trans hs'
+    simp only [hs] at h
+    simp only [rec_npow_div (rebaseMap cf fd) hf T v]
+    cases hq : constOfK (npowB v (denL r) / radProdK (vecOf (List.map (fun j => ((denL r : ℚ) * r j).num)
+        (List.finRange n)) n) T.rad) with
+    | none => simp only [hq] at h; cases h
+    | some κ =>
+      simp only [hq] at h
+      simp only [Option.map_some]
+      rw [hlc']
+      cases hc : logConstAnn cf ⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, base⟩ (denL r)
+          (List.map (fun j => ((denL r : ℚ) * r j).num) (List.finRange n)) κ with
+      | error w => simp only [hc] at h; cases h
+      | ok res =>
+        obtain ⟨a, L', isNew⟩ := res
+        simp only [hc] at h
+        simp only [Except.map]
+        obtain ⟨⟨N', k', m', rfl⟩, hsh⟩ := logConstAnn_shape hnoW hc
+        have hokL' : RebaseOK (rebaseMap cf fd) cf.σ fd L' := by
+          rcases hsh with ⟨-, rfl⟩ | ⟨-, y, rfl⟩
+          · exact hok
+          · exact hokN y
+        have hok0 : ∀ x ∈ (do
+            let L0 ← Option.map (fun x => x.2.2) m0
+            if isNew = true then do
+                let v0 ← BSt.get0 (⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, base⟩ : BSt K₀ K)
+                  (posOf sub c)
+                let m0_1 ← m0
+                if h : m0_1.1.n = n then do
+                    let κ0 ← constOfK (npowB v0 (denL r) / radProdK (vecOf (List.map
+                      (fun j => ((denL r : ℚ) * r j).num) (List.finRange n)) n) (h ▸ m0_1.1.T.rad))
+                    pure (AnnC.rwL N' k' m', L0 ++ [LedgerE.logK L0.length 1 κ0 false])
+                  else none
+              else pure (AnnC.rwL N' k' m', L0) : Option (AnnC K₀ × List (LedgerE K₀))),
+            RebaseOK (RingHom.id K₀) (List.replicate cf.J 0) fd x.2 := by
+          intro x hx
+          cases m0 with
+          | none => simp at hx
+          | some m =>
+            have hlen := hmirlen m rfl
+            have hlogm := hmir m rfl
+            have hd := lookD_pos fd (fun jd h' => (hfdk jd h').2)
+            rw [Option.mem_def] at hx
+            cases isNew
+            · simp only [Option.map_some, bind, Option.bind, pure, Bool.false_eq_true, if_false,
+                Option.some.injEq] at hx
+              subst hx
+              exact rebaseOK_mirror cf.J fd _ hd (fun i hi => lookD_log_one hok (hlogm i hi))
+            · simp only [Option.map_some, bind, Option.bind, pure, if_true] at hx
+              split at hx
+              · cases hx
+              · split at hx
+                · beta_reduce at hx
+                  split at hx
+                  · cases hx
+                  · simp only [Option.some.injEq] at hx
+                    subst hx
+                    refine rebaseOK_mirror cf.J fd _ hd (fun i hi => ?_)
+                    by_cases hil : i < m.2.2.length
+                    · rw [isLogAt_append_lt' hil] at hi
+                      exact lookD_log_one hok (hlogm i hi)
+                    · have : i = m.2.2.length := by
+                        by_contra hne
+                        simp only [isLogAt] at hi
+                        rw [List.getElem?_eq_none (by simp; omega)] at hi
+                        cases hi
+                      rw [this, hlen]; exact hlogN
+                · cases hx
+        convert apply_mapRebase (b := ⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, base⟩)
+          ⟨hl, hσJ, hsub⟩ hokL' hok0 hfd' h using 2
+        all_goals first | rfl | skip
+        · cases m0 with
+          | none => rfl
+          | some m =>
+            have hlen := hmirlen m rfl
+            cases isNew
+            · simp [AnnC.mapRebase, pure]
+            · simp only [Option.map_some, bind, Option.bind, BSt.get0, if_true, pure]
+              split
+              · rename_i hx; simp [hx]
+              · rename_i v0 hx
+                simp only [hx]
+                split
+                · rename_i hn'
+                  cases hX : constOfK (npowB v0 (denL r) / radProdK (vecOf (List.map
+                      (fun j => ((denL r : ℚ) * r j).num) (List.finRange n)) n) (hn' ▸ m.1.T.rad)) with
+                  | none => rfl
+                  | some κ0 =>
+                    simp only [AnnC.mapRebase, mapRebase_append_single, LedgerE.reb, mapRebase_length, id,
+                      Option.map_some]
+                · rfl
+        · rw [mapRebase_length]
+
 end Risch.TB
