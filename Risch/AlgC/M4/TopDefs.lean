@@ -8,7 +8,7 @@ import Risch.AlgC.M4.L6
 /-!
 # ADR 0062 §2.17: the definitions of milestone 4's top-level statements (draft for sign-off)
 
-M4-D12 to M4-D27. The ones marked **(top-level)** appear in Theorem PK′'s K-form or in milestone 4's scope `S4`
+M4-D12 to M4-D31. The ones marked **(top-level)** appear in Theorem PK′'s K-form or in milestone 4's scope `S4`
 (§2.17), so they need full sign-off. The ones marked **(bridge)** appear only in the internal bridge statements B1–B4,
 which show where the argument passes from `ℂ_p` (Lemma 6′) to what the checker computes over `ℚ_p` and `𝔽_p`.
 -/
@@ -36,7 +36,7 @@ noncomputable def subTopF (n : ℕ) (F : L[X][X]) : L[X] :=
   ∑ i ∈ Finset.range n, monomial i ((F.coeff i).coeff (n - 1 - i))
 
 /-- **M4-D15 (top-level).** The projective closure of `F = 0` (degree `n`, monic in `y`, so `(0:1:0)` is not on it)
-is smooth: at every affine point a partial derivative is nonzero, and at every point `(1:β:0)` at infinity
+is smooth at its `L`-points (every use has `L` algebraically closed and `deg F = n`; review M3): at every affine point a partial derivative is nonzero, and at every point `(1:β:0)` at infinity
 (`F_n(1, β) = 0`) the chart `X = 1` has a nonzero partial (`∂_y = F_n′(1, β)`, `∂_z = F_{n−1}(1, β)`). -/
 def SmoothProjP (n : ℕ) (F : L[X][X]) : Prop :=
   (∀ ξ η : L, evalAt F ξ η = 0 → evalAt (dXL F) ξ η ≠ 0 ∨ evalAt (derivative F) ξ η ≠ 0) ∧
@@ -135,9 +135,54 @@ def ClassP (C : Curve) : Prop :=
   ClassPShape C ∧ (topF C.n C.toPoly).Separable ∧
     SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap ℚ (AlgebraicClosure ℚ))))
 
-/-- **M4-D27′ (top-level). Milestone 4's scope `S₄`** (R1: a predicate on the input alone; as M3-D4's `S₃`). Its
-headline is `completeOn_M4 : CompleteOn2 S4 integrateM4`, milestone 3's form (§2.17). -/
-def S4 (inp : AlgInput) : Prop := ClassP inp.C ∧ inp.den ≠ 0
+/-- **M4-D27′ (top-level). Milestone 4's scope `S₄`**, cumulative as `S₃ ⊇ S₂` (the lead, 2026-12-08, on the review's
+G1): milestone 3's scope or class P (R1: a predicate on the input alone). Its headline is
+`completeOn_M4 : CompleteOn2 S4 integrateM4`, for one run that hands K1 inputs to milestone 3's run (§2.17). -/
+def S4 (inp : AlgInput) : Prop := Risch.AlgC.M3.S3 inp ∨ (ClassP inp.C ∧ inp.den ≠ 0)
+
+/-! ### M4-D31: class P, decided (the lead, 2026-12-08, on the review's U1)
+
+`classPB` decides `ClassP` (`classPB_iff`, `Top.lean`), as `kumIn` decides `S₃`'s class:
+* H1's shape: read off `C.low`;
+* H2: `gcd(F_n(1, Y), F_n′(1, Y)) = 1` over `ℚ`;
+* smoothness at infinity: implied by H2 (at a root `β` of a separable `F_n(1, Y)`, `F_n′(1, β) ≠ 0`);
+* affine smoothness over `ℚ̄`: in `B = ℚ[x, y]/(F)`, free over `ℚ[x]` with basis `1, y, …, yⁿ⁻¹` (`F` monic in `y`),
+  the ideal `(F_x, F_y)` is the `ℚ[x]`-span of the `2n` vectors `yⁱF_x`, `yⁱF_y` reduced mod `F`. It is all of `B`
+  iff the gcd of the `n × n` minors of that `2n × n` matrix is `1`; and it is all of `B` iff `F`, `F_x`, `F_y` have no
+  common zero over `ℚ̄` (Nullstellensatz). -/
+
+open CompPoly in
+/-- `F`'s coefficients in `y` (`yⁿ + Σᵢ lowᵢ yⁱ`). -/
+def fList (C : Curve) : List PQ := (List.range C.n).map (lget C.low) ++ [1]
+
+open CompPoly in
+/-- `∂F/∂y` and `∂F/∂x`, as coefficient lists in `y`. -/
+def fyList (C : Curve) : List PQ :=
+  (List.range C.n).map fun i => pC ((i + 1 : ℕ) : ℚ) * lget (fList C) (i + 1)
+open CompPoly in
+def fxList (C : Curve) : List PQ := (fList C).map CPolynomial.derivative
+
+/-- The `2n` vectors `yⁱF_x`, `yⁱF_y` (`i < n`), reduced mod `F`. -/
+def smoothRows (C : Curve) : Mat :=
+  (List.range C.n).flatMap fun i =>
+    [yreduce C.n C.low (List.replicate i 0 ++ fxList C), yreduce C.n C.low (List.replicate i 0 ++ fyList C)]
+
+open CompPoly in
+/-- The monic gcd of the `n × n` minors of `smoothRows` (`0` if all vanish). -/
+def minorsGcd (C : Curve) : PQ :=
+  ((List.range (2 * C.n)).sublistsLen C.n).foldl
+    (fun g S => CPolynomial.gcdMonic g (mdet (S.map fun r => (smoothRows C).getD r []) C.n)) 0
+
+open CompPoly in
+/-- `F_n(1, Y)` over `ℚ`, computable. -/
+def topB (C : Curve) : PQ :=
+  ((List.range (C.n + 1)).map fun i => pC ((lget (fList C) i).coeff (C.n - i)) * pX ^ i).sum
+
+open CompPoly in
+/-- **M4-D31 (top-level). Class P, decided.** -/
+def classPB (C : Curve) : Bool :=
+  3 ≤ C.n && C.low.length == C.n && (List.range C.n).all (fun i => (lget C.low i).natDegree + i ≤ C.n) &&
+    CPolynomial.gcdMonic (topB C) (CPolynomial.derivative (topB C)) == 1 && minorsGcd C == 1
 
 /-! ### Bridge definitions (internal; for B1–B4 only) -/
 

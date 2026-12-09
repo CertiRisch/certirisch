@@ -1267,10 +1267,34 @@ over ℚ_p / 𝔽_p."
   `A`'s place `vA` is pinned by `IsPlaceAt` (M4-D24′). `R.Realizes σ` ties `R` to `σ : K →+* ℚ_p`, as in
   `kprime5_ofR3`. The conclusion is milestone 3's: `¬ ∃ a, PrincipalRel C (N • X) 0 a`.
 - **T2, milestone 4's completeness statement** is milestone 3's form, `completeOn_M4 : CompleteOn2 S4 integrateM4`
-  (M3-S1 is `completeOn_M3 : CompleteOn2 S3 integrateM3`). `CompleteOn2` is unchanged (signed). The new part is the
-  scope `S4` (M4-D27′: `ClassP inp.C ∧ inp.den ≠ 0`, with `ClassP` M4-D27). The run `integrateM4` is P2–P8's, so the
-  theorem itself cannot be stated in Lean yet; `S4` and `ClassP` are drafted and pinned. Its §2.12 (c) is drafted as
-  the internal `primeSearch_cofinite` (C2): number fields only, `find B 1`, cofinite (§2.11, F2).
+  (M3-S1 is `completeOn_M3 : CompleteOn2 S3 integrateM3`). `CompleteOn2` is unchanged (signed).
+  - **The scope is cumulative** (the lead, 2026-12-08, on the review's G1): `S4 inp := S3 inp ∨ (ClassP inp.C ∧
+    inp.den ≠ 0)` (M4-D27′), with `S4_of_S3` (M4-S0, as M3-S0c `S3_of_S2`). The run is one run, which hands K1
+    inputs to milestone 3's run.
+  - **Class P is decided** by `classPB` (M4-D31), with `classPB_iff : classPB C = true ↔ ClassP C` (M4-S0b, stated;
+    its proof is owed with P1). So `.outOfScope` comes from `classPB = false`. How `classPB` decides:
+    - the shape is read off `C.low`;
+    - H2 holds iff `gcd(F_n(1, Y), F_n′(1, Y)) = 1` over `ℚ`;
+    - smoothness at infinity needs no separate test, because H2 implies it: at a root `β` of a separable
+      `F_n(1, Y)`, `F_n′(1, β) ≠ 0`;
+    - **affine smoothness over `ℚ̄`:**
+      - `B = ℚ[x, y]/(F)` is free over `ℚ[x]` with basis `1, …, yⁿ⁻¹`, because `F` is monic in `y`;
+      - the ideal `(F_x, F_y)` of `B` is the `ℚ[x]`-span of the `2n` vectors `yⁱF_x`, `yⁱF_y`, reduced mod `F`;
+      - that span is all of `B` iff the monic gcd of the `n × n` minors of the `2n × n` matrix is `1` (over the PID
+        `ℚ[x]`: adjugates one way, Cauchy–Binet the other);
+      - and it is all of `B` iff `F`, `F_x`, `F_y` have no common zero over `ℚ̄` (Nullstellensatz).
+
+    The proof of `classPB_iff` follows these four steps. Laplace determinants cost `C(2n, n)` minors, which is
+    fine for small `n`. P1 may replace this with a Hermite normal form, as a signed change.
+  - **What `total` on `S4` commits the run to** (the lead, 2026-12-08, on the review's U2):
+    - `completeOn_M4` is claimed for the final run only (P8), and no interim run satisfies `total` on `S4`;
+    - the run must answer on every class P input, including curves with no `ℚ`-point that satisfies H6 and is not a
+      Weierstrass point, so **base points over extensions** are in scope (§2.12 (c)'s boundary, as milestone 3's
+      `tora_K`);
+    - it must also answer on **every residue field**, so the R-B path, which refuses until P7, is covered by P8.
+  - Its §2.12 (c) is drafted as the internal `primeSearch_cofinite` (C2): number fields only, `find B 1`, cofinite
+    (§2.11, F2). Its consumer bridge is **B5** `leftInv_of_det_unit`: `det M_g` a unit (with `F`, `A` integral and
+    `F_y(A)` a unit) gives a left inverse mod `p` for every `d ≤ g` (the lead's item 7; review M5).
 
 **From `ℂ_p` (Lemma 6′) to what the checker computes over `ℚ_p` and `𝔽_p`** (B1–B4 are internal statements in
 `Top.lean`; the rest of §2's steps, Lemmas S′, CRT and the residue step, come with the rest of §2.11's list):
@@ -1306,6 +1330,28 @@ over ℚ_p / 𝔽_p."
    - `primeSearch_cofinite` (universally quantified over the realizing `σ`);
    - `order_parAt_eq_val` and `taylorEntry_embC` (any embedding).
 
+**The independent review of §2.17 (2026-12-08; `notes/reviews/2026-12-adr62-top-review.md`, merged from
+`adr62-top-review` 4e3c2804) and the lead's decisions on it:**
+
+| finding | resolution |
+|---|---|
+| E1: B2 false without H5 | `checkI_inDisc` takes `hxA`, `hyA` (lead, item 1). The statement check's negative control has the row "B2 without H5" |
+| G1: `S4` does not contain `S3` | `S4 := S3 ∨ (ClassP ∧ den ≠ 0)` and `S4_of_S3` (lead, item 2); one run that hands K1 inputs to milestone 3's run |
+| G2: tests, non-vacuity | the review's tests that need no computed place are in `Test/` (lead, item 6; §2.18). **Owed:** a non-vacuity instance (one concrete curve satisfying all of T1's hypotheses) before P2 starts; `IsPlaceAt`'s uniqueness (it needs Lemma 1, normality at a smooth point); `charpolyAt` monic of degree `[κ(v) : K]` in general (it needs the residue field's field structure and finiteness, P2) |
+| U1: `ClassP` is a `Prop` | `classPB` and `classPB_iff` (lead, item 3), as above |
+| U2: what `total` on `S4` commits to | the sentence above (lead, item 4) |
+| M1: `hK` | dropped from T1 (lead, item 5) |
+| M2: `hd` redundant | kept, as `kprime5_ofR3` |
+| M3: `SmoothProjP` at `L`-points | docstring now says so |
+| M4: `IsPlaceAt` uniqueness | owed (G2's row) |
+| M5: C2's consumer | **B5** `leftInv_of_det_unit` (lead, item 7) |
+| M6 | no change |
+| M7: header range; `sorry` on the branch | header now says M4-D12 to M4-D31; the branch is a draft and does not merge while it has `sorry` (rule 2) |
+| H2, H4, H6 as `Prop`s | kept (lead, item 5) |
+
+Rule 10 is amended so that a review session may commit its note when the brief asks (lead, item 8; `CLAUDE.md`, a
+documentation-only change to `main`).
+
 **The lead's answers (2026-12-08)** on the decisions above. The T8 scope change is signed off; gate it.
 - **Q2 (H2, H4, H6):** yes. They stay plain Mathlib `Prop`s, and P1's certificates are to be proved to imply them.
 - **Q3 (check (i)):** agreed. P2 proves that the checker computes the same norms as `normCoord`.
@@ -1331,7 +1377,7 @@ import Risch.AlgC.M4.L6
 /-!
 # ADR 0062 §2.17: the definitions of milestone 4's top-level statements (draft for sign-off)
 
-M4-D12 to M4-D27. The ones marked **(top-level)** appear in Theorem PK′'s K-form or in milestone 4's scope `S4`
+M4-D12 to M4-D31. The ones marked **(top-level)** appear in Theorem PK′'s K-form or in milestone 4's scope `S4`
 (§2.17), so they need full sign-off. The ones marked **(bridge)** appear only in the internal bridge statements B1–B4,
 which show where the argument passes from `ℂ_p` (Lemma 6′) to what the checker computes over `ℚ_p` and `𝔽_p`.
 -/
@@ -1359,7 +1405,7 @@ noncomputable def subTopF (n : ℕ) (F : L[X][X]) : L[X] :=
   ∑ i ∈ Finset.range n, monomial i ((F.coeff i).coeff (n - 1 - i))
 
 /-- **M4-D15 (top-level).** The projective closure of `F = 0` (degree `n`, monic in `y`, so `(0:1:0)` is not on it)
-is smooth: at every affine point a partial derivative is nonzero, and at every point `(1:β:0)` at infinity
+is smooth at its `L`-points (every use has `L` algebraically closed and `deg F = n`; review M3): at every affine point a partial derivative is nonzero, and at every point `(1:β:0)` at infinity
 (`F_n(1, β) = 0`) the chart `X = 1` has a nonzero partial (`∂_y = F_n′(1, β)`, `∂_z = F_{n−1}(1, β)`). -/
 def SmoothProjP (n : ℕ) (F : L[X][X]) : Prop :=
   (∀ ξ η : L, evalAt F ξ η = 0 → evalAt (dXL F) ξ η ≠ 0 ∨ evalAt (derivative F) ξ η ≠ 0) ∧
@@ -1458,9 +1504,54 @@ def ClassP (C : Curve) : Prop :=
   ClassPShape C ∧ (topF C.n C.toPoly).Separable ∧
     SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap ℚ (AlgebraicClosure ℚ))))
 
-/-- **M4-D27′ (top-level). Milestone 4's scope `S₄`** (R1: a predicate on the input alone; as M3-D4's `S₃`). Its
-headline is `completeOn_M4 : CompleteOn2 S4 integrateM4`, milestone 3's form (§2.17). -/
-def S4 (inp : AlgInput) : Prop := ClassP inp.C ∧ inp.den ≠ 0
+/-- **M4-D27′ (top-level). Milestone 4's scope `S₄`**, cumulative as `S₃ ⊇ S₂` (the lead, 2026-12-08, on the review's
+G1): milestone 3's scope or class P (R1: a predicate on the input alone). Its headline is
+`completeOn_M4 : CompleteOn2 S4 integrateM4`, for one run that hands K1 inputs to milestone 3's run (§2.17). -/
+def S4 (inp : AlgInput) : Prop := Risch.AlgC.M3.S3 inp ∨ (ClassP inp.C ∧ inp.den ≠ 0)
+
+/-! ### M4-D31: class P, decided (the lead, 2026-12-08, on the review's U1)
+
+`classPB` decides `ClassP` (`classPB_iff`, `Top.lean`), as `kumIn` decides `S₃`'s class:
+* H1's shape: read off `C.low`;
+* H2: `gcd(F_n(1, Y), F_n′(1, Y)) = 1` over `ℚ`;
+* smoothness at infinity: implied by H2 (at a root `β` of a separable `F_n(1, Y)`, `F_n′(1, β) ≠ 0`);
+* affine smoothness over `ℚ̄`: in `B = ℚ[x, y]/(F)`, free over `ℚ[x]` with basis `1, y, …, yⁿ⁻¹` (`F` monic in `y`),
+  the ideal `(F_x, F_y)` is the `ℚ[x]`-span of the `2n` vectors `yⁱF_x`, `yⁱF_y` reduced mod `F`. It is all of `B`
+  iff the gcd of the `n × n` minors of that `2n × n` matrix is `1`; and it is all of `B` iff `F`, `F_x`, `F_y` have no
+  common zero over `ℚ̄` (Nullstellensatz). -/
+
+open CompPoly in
+/-- `F`'s coefficients in `y` (`yⁿ + Σᵢ lowᵢ yⁱ`). -/
+def fList (C : Curve) : List PQ := (List.range C.n).map (lget C.low) ++ [1]
+
+open CompPoly in
+/-- `∂F/∂y` and `∂F/∂x`, as coefficient lists in `y`. -/
+def fyList (C : Curve) : List PQ :=
+  (List.range C.n).map fun i => pC ((i + 1 : ℕ) : ℚ) * lget (fList C) (i + 1)
+open CompPoly in
+def fxList (C : Curve) : List PQ := (fList C).map CPolynomial.derivative
+
+/-- The `2n` vectors `yⁱF_x`, `yⁱF_y` (`i < n`), reduced mod `F`. -/
+def smoothRows (C : Curve) : Mat :=
+  (List.range C.n).flatMap fun i =>
+    [yreduce C.n C.low (List.replicate i 0 ++ fxList C), yreduce C.n C.low (List.replicate i 0 ++ fyList C)]
+
+open CompPoly in
+/-- The monic gcd of the `n × n` minors of `smoothRows` (`0` if all vanish). -/
+def minorsGcd (C : Curve) : PQ :=
+  ((List.range (2 * C.n)).sublistsLen C.n).foldl
+    (fun g S => CPolynomial.gcdMonic g (mdet (S.map fun r => (smoothRows C).getD r []) C.n)) 0
+
+open CompPoly in
+/-- `F_n(1, Y)` over `ℚ`, computable. -/
+def topB (C : Curve) : PQ :=
+  ((List.range (C.n + 1)).map fun i => pC ((lget (fList C) i).coeff (C.n - i)) * pX ^ i).sum
+
+open CompPoly in
+/-- **M4-D31 (top-level). Class P, decided.** -/
+def classPB (C : Curve) : Bool :=
+  3 ≤ C.n && C.low.length == C.n && (List.range C.n).all (fun i => (lget C.low i).natDegree + i ≤ C.n) &&
+    CPolynomial.gcdMonic (topB C) (CPolynomial.derivative (topB C)) == 1 && minorsGcd C == 1
 
 /-! ### Bridge definitions (internal; for B1–B4 only) -/
 
@@ -1575,11 +1666,13 @@ theorem order_parAt_eq_val (σ : K →+* ℚ_[p]) (C : Curve K) [Fact (Irreducib
       Place.val C (.inl v) z = WithZero.exp (-(m : ℤ)) := by
   sorry
 
-/-- **M4-B2 (check (i), Lemma 8: `K`/`𝔽_p` → `ℂ_p`).** If both coordinate norms of `E` pass check (i), every
-`ℂ_p`-point of `E` lies in A's residue disc (both coordinates). -/
+/-- **M4-B2 (check (i), Lemma 8: `K`/`𝔽_p` → `ℂ_p`).** If `A` is `p`-integral (H5) and both coordinate norms of `E`
+pass check (i), every `ℂ_p`-point of `E` lies in A's residue disc (both coordinates). Without H5, `R.res` is
+unconstrained off the integers and the statement is false (review E1). -/
 theorem checkI_inDisc (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ)
     (C : Curve K) [Fact (Irreducible C.toPolyK)] (E : Divisor C) (hE0 : 0 ≤ E) (hEaff : ∀ w, E (.inr w) = 0)
-    (xA yA : K) (d : ℕ) (hix : CheckI R (normCoord C E (xOC C)) xA d) (hiy : CheckI R (normCoord C E (yOC C)) yA d)
+    (xA yA : K) (hxA : Risch.GC.K.pIntK R xA = true) (hyA : Risch.GC.K.pIntK R yA = true)
+    (d : ℕ) (hix : CheckI R (normCoord C E (xOC C)) xA d) (hiy : CheckI R (normCoord C E (yOC C)) yA d)
     (v : HeightOneSpectrum (OC C)) (hv : E (.inl v) ≠ 0) (ξ η : ℂ_[R.p]) (hP : OverPlC σ C v ξ η) :
     ‖ξ - embC σ xA‖ < 1 ∧ ‖η - embC σ yA‖ < 1 := by
   sorry
@@ -1605,6 +1698,36 @@ theorem taylorEntry_embC (σ : K →+* ℚ_[p]) (C : Curve K) (hint : ∀ i j, �
 
 end Bridge
 
+section Scope
+
+/-- **M4-S0 (as M3-S0c `S3_of_S2`).** `S₄` contains milestone 3's scope. -/
+theorem S4_of_S3 (inp : AlgInput) (h : Risch.AlgC.M3.S3 inp) : S4 inp := Or.inl h
+
+/-- **M4-S0b.** `classPB` decides class P (§2.17, M4-D31). -/
+theorem classPB_iff (C : Curve) : classPB C = true ↔ ClassP C := by
+  sorry
+
+end Scope
+
+section Bridge2
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+/-- **M4-B5 (§2.12 (c)'s consumer; review M5).** At a degree-one prime where `F` and `A` are integral, `F_y(A)` and
+`det M_g` are units, the Taylor matrix has a left inverse mod `p` for every `d ≤ g` (H9 at every `d`; milestone 3's
+`hL`). -/
+theorem leftInv_of_det_unit (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p])
+    (hR : R.Realizes σ) (C : Curve K) (hC : ClassPShape C) (hint : BivIntK R C.toPoly)
+    (xA yA : K) (hA : evalAt C.toPoly xA yA = 0) (hxA : Risch.GC.K.pIntK R xA = true)
+    (hyA : Risch.GC.K.pIntK R yA = true)
+    (hchart : Risch.GC.K.pUnitK R (evalAt (derivative C.toPoly) xA yA) = true)
+    (hdet : Risch.GC.K.pUnitK R (Risch.GC.K.detK (taylorP C xA yA ((C.n - 1) * (C.n - 2) / 2))) = true) :
+    ∀ d, 1 ≤ d → d ≤ (C.n - 1) * (C.n - 2) / 2 →
+      ∃ L : List (List K), Risch.GC.K.leftInvPK R L (taylorP C xA yA d) d = true := by
+  sorry
+
+end Bridge2
+
 end Risch.AlgC.M4
 ```
 
@@ -1620,7 +1743,18 @@ warnings are the six `sorry`s. Every library name it uses was `#check`ed first (
 extracts §2.17's two blocks from this ADR and pins them against the repo modules: 27 definitions by `pin_def`, and
 6 theorems by `#same_type` and `#same_binders`. It passes.
 
-Its negative control is **20 of 20**:
+**After the review (2026-12-08):** the check pins 34 definitions and 9 theorems, and passes. Its negative control is
+**25 of 25**: the 20 cases below, plus five that check the review's resolutions, each of which fails:
+- `S4` not cumulative;
+- `classPB` without its affine smoothness test;
+- `classPB` without its H2 test;
+- B2 without H5;
+- B5 without `det M_g` a unit.
+
+T8 on the changed modules: seven theorems with a map binder. The new one, B5 `leftInv_of_det_unit`, is class σ, realized
+by `R` (PROPOSED). The controls pass 6 of 6.
+
+The first run's negative control was **20 of 20**:
 - The honest blocks and a whitespace-only change pass.
 - 18 perturbations fail, none by a parse error:
   - T1 without H8, with H10 weakened to integrality, with check (i) on `x` only, without H3, and concluding for `X`
@@ -1668,6 +1802,23 @@ small trust-base change with a control"). Branch `t8-scope-m4` (`831f1c73`), for
     The example also shows why H7 reads both norms: `x`'s norm alone does not separate `A` from `B`.
   - The residue-field lemmas are stated for a general `K`. At `K = ℚ` the test context finds a different ℚ-algebra
     instance on the quotient than `charpolyAt`'s (they are equal, but not definitionally).
+- **Added after the review** (lead, item 6; all in `Test/`, no `sorry`):
+  - `ClassPShape` rejects `n = 2`;
+  - `normCoord` of the zero divisor is `1`, and `normCoord (d·A) x = (T − 1)ᵈ` on `y² = x`;
+  - `CheckI` and `resPoly` at a degree-one prime of `ℚ` at 5 (the library's `Rp 5`, by definition): `(T − 1)²` is
+    accepted at `a = 1`, `d = 2`, and `(T − 2)²` is rejected;
+  - `branchA`'s specification and uniqueness when `F(A) = 0` and `F_y(A) ≠ 0` (`Risch/AlgC/M4/BranchA.lean`,
+    proved), and `taylorEntry … 0 0 0 = 1/F_y(A)`. On the Fermat cubic at `A = (0, −1)` this gives `M_{1,1} = 1/3`;
+  - `classPB` on nine curves (`#guard`):
+    - smooth, so accepted: the Fermat cubic, the Fermat quartic, and the Hesse cubic at λ = 2;
+    - rejected: the Hesse cubic at λ = 1 (reducible and singular), three concurrent lines, the folium's node,
+      `(x + y)³ + 1` (`F_n` not squarefree), `n = 2`, and `y³ + x⁴`;
+  - Lemma 6′'s definitions' tests, moved from scratch to `Test/Adr62L6Tests.lean`.
+- **Owed:**
+  - a non-vacuity instance (one concrete curve satisfying all of T1's hypotheses) before P2 starts;
+  - `IsPlaceAt`'s uniqueness, which needs Lemma 1;
+  - `charpolyAt` monic of degree `[κ(v) : K]` in general;
+  - `classPB_iff`'s proof (P1).
 - **Not yet tested:**
   - `IsPlaceAt` directly. The places above satisfy it by construction (`x − 1`, `y ∓ 1` are in them), but it is not
     stated as a separate test.
