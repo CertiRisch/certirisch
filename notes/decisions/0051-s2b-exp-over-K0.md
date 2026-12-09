@@ -9019,6 +9019,20 @@ I continue with (1) until you decide.
 This turns a refusal into an answer. It is not an `integral` ↔ `notElementary` flip. The controls
 `eC1`–`eC3` are unchanged (free 3-entry ledgers).
 
+**Rule-14 record, second file (added 2026-12-09 after the gate of merge `cfc67061` FAILED on it):**
+`Test/S2bRunE.lean` pins C′ too (same expression, through `runE`); updating `S2bP` I missed it.
+
+| guard | old (`main`) | new (this branch) | why |
+|---|---|---|---|
+| `runEKind eC` | `"refused notFree"` | `"gen integral"` | as for `run eC` above: the free ledger allows the generic answer (C′ is `exp(2x + c)`, `c` x-free) |
+
+`#guard !inScope eC` is unchanged: C′ stays outside `S2bInR` until steps 3–4 drop the narrowings.
+Again a refusal turned answer, not an `integral` ↔ `notElementary` flip. A sweep of `Test/` for
+other copies of C′ (by name: `eC`, `C′`, `C'`; by expression: `exp(x+e)`, `exp(e²/2)`, `exp(2e)`
+and their `FQ 1` analogues) found `S2bP` (updated above), `S2bNarrowGuards` (scope predicates
+only: `expArgHasXFreeExp eC == true`, unchanged) and `S2bFreeLedger5`'s G7/G8 (the `c`-analogues,
+in scope, guards unchanged and passing); none pins C′'s answer.
+
 **Addendum (2026-12-09, about 4,700 new lines; `5,529` added in `Risch/`):**
 - `hrel` is proved for `cfFQ` (`RelFQ.lean`, `RelFQS.lean`): `FQ`'s roots of unity are `±1`;
   `canonRel`'s normal form of a checked relation passes the check; two checked relations have the
