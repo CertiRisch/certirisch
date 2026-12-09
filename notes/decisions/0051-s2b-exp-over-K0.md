@@ -7991,3 +7991,49 @@ to be rebuilt through the tower (`LocalSpec.extend`, as in `init_WInv`).
 > rest, reporting every ~1,500. If it has to be rebuilt step by step
 > through the tower, stop and report with a revised estimate before
 > going on.
+
+### Step 2: Walk0's specialization does not carry over along ψ (2026-12-09; stop and report)
+
+`rebaseCtx_cfFQ` is proved (`MapRebase.lean`): all three conditions, for `cfFQ rep k J` and
+`(e₀.mapC ι).subterms`.
+
+**Finding.** Walk0's invariant cannot be transferred by an argument like `visitC_mapK`. It has to be
+rebuilt. There are two reasons.
+
+1. **The re-based symbol is not in ψ's image.** `WInv` requires every symbol `σᵢ` to be in the
+   specialization's domain, with value `sᵢ` (`hsym`). After the re-basing, `σⱼ` must take the value
+   `E(âⱼ/dⱼ)`, a `dⱼ`-th root of its old value. A specialization pulled back along ψ is defined only
+   on ψ's image, and `σⱼ` is not in it (over `FQ`, `c_j ∉ ℚ(…, c_j^d, …)`). The domain must be
+   extended by adjoining `σⱼ`. There is no lemma for that. `RebaseLawful` does not state the
+   linear-disjointness fact it would need (`K` free over ψ(K) with basis `1, σⱼ, …, σⱼ^{d−1}`).
+2. **The symbol values are fixed for the whole pass.** `WInv cf κ'' S C evW X e₀ s b` takes one list
+   `s` of symbol values. `symbols_const` (`Const2b.lean`) proves them constant by replaying the whole
+   pass from `init` with `padTo s t`, for every `t`. With in-pass re-basing, entry `j` means `E(âⱼ)`
+   before the step and `E(âⱼ/dⱼ)` after it. No single `s` satisfies `WInv` at both. So the replay, and
+   `PushOK`/`Gsym`, must allow symbol values that change at a re-basing step.
+
+   Real3, ArgI and SatW have the same structure: one realization `κ` of `K` for the whole pass, which
+   must change at the re-basing step.
+
+**Rebuilding** means, at a re-basing step:
+- a new base specialization at the new symbol values (`hP0`, available over `FQ`);
+- a replay of the mapped walk (`walkC_mapRebase`), through the visit-level lemmas (`W_set`, `W_push`,
+  `led_visit`);
+- the shadow of the scaled annotations: the same as before, with entry `j`'s `â` divided by `dⱼ`;
+- `symbols_const`'s induction restated for symbol values that change at re-basing steps;
+- the same for Real3, ArgI and SatW's realizations.
+
+**Revised estimate** (new lines; F2's deletions not counted):
+
+| part | lines |
+|---|---|
+| done (to `rebaseCtx_cfFQ`) | ~1,050 |
+| rest of `L17` | 250–450 |
+| simpler TB invariants | 500–900 |
+| Walk0/Const2b: replay at a re-basing step, the scaled shadow, `symbols_const` with changing symbol values | 1,000–2,100 |
+| Real3, ArgI, SatW, S6Undef: the same for their realizations | 900–2,000 |
+| S2b and F2's replacement | 800–1,500 |
+| tests, pins, perturbations | 150–250 |
+| **total** | **4,650–8,250** |
+
+Before: 3,700–6,100. The semantic part grows from 1,000–2,000 to 1,900–4,100.
