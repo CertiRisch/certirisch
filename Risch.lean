@@ -1502,6 +1502,7 @@ import Risch.AlgC.M4.P3.H3Q
 import Risch.AlgC.M4.P3.H1
 import Risch.AlgC.M4.P3.DerivP
 import Risch.AlgC.M4.P3.HermP
+import Risch.AlgC.M4.P3.HermProof
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
 import Risch.S2b.Run
