@@ -8502,3 +8502,24 @@ against `main` in `Risch/`: 2,308 lines added. About 820 of them are carried ove
 | **total with the 820 carried lines** | **4,220–6,030** |
 
 The 4,500 trigger (carried lines included) will probably be reached in the existing proofs' updates.
+
+### The lead's decisions at the restart checkpoint (2026-12-09), verbatim
+
+> Decisions: (1) Fallback (a): option (i) — state TB-S8's strictly-
+> increasing claim for runs with no fallback-(a) entry (all of S2b's
+> scope, by F1); the epoch bound covers termination otherwise. (2) back:
+> restrict the claim to runs without witness generators; record in the ADR
+> that S2b-W will need a canonical-representative hypothesis, satisfiable
+> by route A's repCanon. (3) Continue; trigger raised to ~6,500 lines
+> including carried-over work.
+>
+> Before the log branch: time-box (about an hour) whether a structural
+> approach beats field-by-field matching, e.g. one lemma per builder
+> primitive saying it commutes with ψ, with the step lemma by composition.
+> Use it if it's clearly shorter; otherwise continue as now. Report every
+> ~1,500 lines.
+
+**Recorded for S2b-W (decision 2):** the strictly increasing claim is stated for runs without witness
+generators. A witness generator's mirror uses `cf.ops.back`, whose success depends on the untrusted
+representative `rep`. S2b-W will need a canonical-representative hypothesis (`back` succeeds on every
+element of `ι`'s image). Route A's `repCanon` satisfies it.
