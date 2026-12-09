@@ -7675,8 +7675,9 @@ point with a zero coordinate and at `nzPt 5 0`, so `searchPt` returns `nzPt 5 1`
 - the all-ones index is `210,066,388,901`;
 - a zero entry gets no point.
 
-**Changed test expectations (rule 14).** No answer changes: every builder and S2b test gives the
-same certificates, kinds and freeness. Two observed points change:
+**Changed test expectations (rule 14).** No answer changes in the tests run before the gate (`Adr55Build1`, `Adr55Point`, `S2bP`,
+`S2bRunE`, `S2bFreeLedger1–5`, `FFCanonRuns`): the same certificates, kinds and freeness. The
+gate's full suite checks the rest. Two observed points change:
 
 - **`Test/Adr55Build1.lean`**, `searchPt repT [2] fE`: its second stage's point was `c₀ = −5`
   (S′'s first enumerated deciding point). It is now `c₀ = 5`, `nzPt 0 2`: `nzPt 0 0` and
