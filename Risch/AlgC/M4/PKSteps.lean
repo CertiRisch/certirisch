@@ -10,6 +10,7 @@ import Risch.AlgC.M4.HenselZpT
 import Risch.AlgC.M4.InfDeg
 import Risch.AlgC.M4.Step1
 import Risch.AlgC.M4.SmoothIrr
+import Risch.AlgC.M4.GoodRed
 
 /-!
 # ADR 0062 §2.19: Theorem PK′'s proof, as internal statements (the lead, 2026-12-09: no sign-off needed; checked by
@@ -36,7 +37,7 @@ theorem smooth_of_goodRed (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : Cla
     (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ)
     (hint : BivIntK R C.toPoly) (hgood : SmoothProjP C.n (redBivσ σ C.toPoly)) :
     SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))) := by
-  sorry
+  exact smooth_of_goodRed' σ C hC (fun i j => (hR.isInt_iff _).1 (hint i j)) hgood
 
 /-- **M4-I1 (Lemma 1, normality).** On a smooth affine curve, every element of the integral closure `OC C` is
 `Σ_{k<n} b_k(x) yᵏ` with polynomial `b_k`. -/

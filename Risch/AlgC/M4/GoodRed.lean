@@ -111,6 +111,82 @@ theorem norm_eval_coeff_le (P : K[X][X]) (hP : ∀ i j, ‖σ ((P.coeff i).coeff
     (hξ : ‖ξ‖ ≤ 1) : ‖((P.coeff i).map (Risch.G5.K.embσ σ)).eval ξ‖ ≤ 1 :=
   Risch.JacK.norm_eval_le_one (fun k => by rw [coeff_map, norm_embσ]; exact hP i k) hξ
 
+/-- **The chart at infinity reduces to a point at infinity of `F̄`.** A singular point `(s, u)` of `F*` with `‖s‖ < 1`
+contradicts H4. -/
+theorem chart_contra (C : Curve K) (hC : ClassPShape C) (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1)
+    (hgood : SmoothProjP C.n (redBivσ σ C.toPoly)) (s u : 𝕂) (hs : ‖s‖ < 1)
+    (c0 : evalAt (Fst C.n (C.toPoly.map (mapRingHom (Risch.G5.K.embσ σ)))) s u = 0)
+    (cy : evalAt (derivative (Fst C.n (C.toPoly.map (mapRingHom (Risch.G5.K.embσ σ))))) s u = 0)
+    (cx : evalAt (dXL (Fst C.n (C.toPoly.map (mapRingHom (Risch.G5.K.embσ σ))))) s u = 0) : False := by
+  set F := C.toPoly
+  set n := C.n
+  set Fσ := F.map (mapRingHom (Risch.G5.K.embσ σ))
+  set Q := liftB σ F
+  have hQ : Q.map (mapRingHom ι) = Fσ := liftB_map σ F hint
+  have hFk : redBivσ σ F = Q.map (mapRingHom Risch.JacK.resK) := redBivσ_eq σ F
+  have hFm : F.Monic := Risch.GC.K.toPoly_monic C
+  have hFn : F.natDegree = n := Risch.G5.K.natDegree_toPolyK C
+  have hFσm : Fσ.Monic := hFm.map _
+  have hshF : ∀ i j, (F.coeff i).coeff j ≠ 0 → i + j ≤ n := hC.2.2
+  have hshk : ∀ i j, ((redBivσ σ F).coeff i).coeff j ≠ 0 → i + j ≤ n := fun i j h => hshF i j (by
+    intro h0'; apply h
+    rw [hFk, coeff_map, coe_mapRingHom, coeff_map, coeff_coeff_liftB, h0', map_zero, lift_zero', map_zero])
+  -- `F*` is monic in `u` with integral coefficients, so `u` is integral
+  have hcn : Fσ.coeff n = 1 := by
+    rw [← hFn, ← hFm.natDegree_map (mapRingHom (Risch.G5.K.embσ σ))]; exact hFσm.coeff_natDegree
+  have hFstm : (Fst n Fσ).Monic := by
+    refine monic_of_natDegree_le_of_coeff_eq_one n ?_ ?_
+    · rw [Fst]
+      exact natDegree_sum_le_of_forall_le _ _ fun j hj => (natDegree_monomial_le _).trans
+        (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))
+    · rw [Fst, finsetSum_coeff, Finset.sum_eq_single n]
+      · rw [coeff_monomial_same, Nat.sub_self, hcn]
+        simp
+      · intro j _ hj; exact coeff_monomial_of_ne _ hj.symm
+      · intro h; exact absurd (Finset.mem_range.2 (Nat.lt_succ_self n)) h
+  have hFstQ : (Fst n Q).map (mapRingHom ι) = Fst n Fσ := by rw [Fst_map, hQ]
+  set a := Risch.JacK.lift s
+  have ha : ι a = s := Risch.JacK.lift_coe hs.le
+  have hint1 : ∀ (R : 𝒪[𝕂][X]) (c : 𝒪[𝕂]), ‖(R.map ι).eval (ι c)‖ ≤ 1 := fun R c => by
+    rw [eval_map, eval₂_at_apply]
+    exact (Risch.JacK.mem_integer_iff' _).1 (Subtype.prop _)
+  have hu : ‖u‖ ≤ 1 := by
+    refine norm_le_one_of_root ((Fst n Fσ).map (evalRingHom s)) (hFstm.map _) (fun k => ?_) u c0
+    rw [coeff_map, coe_evalRingHom, ← hFstQ, coeff_map, coe_mapRingHom, ← ha]
+    exact hint1 _ _
+  set b := Risch.JacK.lift u
+  have hb : ι b = u := Risch.JacK.lift_coe hu
+  have e0 : evR (Fst n Q) a b = 0 := by
+    apply Subtype.val_injective
+    change ι (evR (Fst n Q) a b) = ι 0
+    rw [← evalAt_lift, hFstQ, ha, hb, c0, map_zero]
+  have ex : evR (dXR (Fst n Q)) a b = 0 := by
+    apply Subtype.val_injective
+    change ι (evR (dXR (Fst n Q)) a b) = ι 0
+    rw [← evalAt_lift, dXR_map, hFstQ, dXR_eq_dXL, ha, hb, cx, map_zero]
+  have ey : evR (derivative (Fst n Q)) a b = 0 := by
+    apply Subtype.val_injective
+    change ι (evR (derivative (Fst n Q)) a b) = ι 0
+    rw [← evalAt_lift, ← derivative_map, hFstQ, ha, hb, cy, map_zero]
+  have ha0 : Risch.JacK.resK a = 0 := (Risch.JacK.resK_eq_zero_iff a).2 (by show ‖ι a‖ < 1; rw [ha]; exact hs)
+  have hFstk : (Fst n Q).map (mapRingHom Risch.JacK.resK) = Fst n (redBivσ σ F) := by rw [Fst_map, hFk]
+  set y := Risch.JacK.resK b
+  have k0 : (topF n (redBivσ σ F)).eval y = 0 := by
+    have := evalAt_res (Q := Fst n Q) a b
+    rw [hFstk, ha0, e0, map_zero, evalAt, Fst_zero] at this
+    exact this
+  have ky : (derivative (topF n (redBivσ σ F))).eval y = 0 := by
+    have := evalAt_res (Q := derivative (Fst n Q)) a b
+    rw [← derivative_map, hFstk, ha0, ey, map_zero, evalAt, ← derivative_map, Fst_zero] at this
+    exact this
+  have kx : (subTopF n (redBivσ σ F)).eval y = 0 := by
+    have := evalAt_res (Q := dXR (Fst n Q)) a b
+    rw [dXR_map, hFstk, dXR_eq_dXL, ha0, ex, map_zero, evalAt, Fst_s_zero n _ hshk] at this
+    exact this
+  rcases hgood.2 y k0 with h | h
+  · exact h ky
+  · exact h kx
+
 /-- **Smoothness over `𝕂 = ℚ̄_p` from good reduction.** -/
 theorem smooth_K (C : Curve K) (hC : ClassPShape C) (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1)
     (hgood : SmoothProjP C.n (redBivσ σ C.toPoly)) (ξ η : 𝕂)
@@ -179,60 +255,72 @@ theorem smooth_K (C : Curve K) (hC : ClassPShape C) (hint : ∀ i j, ‖σ ((C.t
       rw [h0, hy, hx] at this
       simp only [mul_zero, sub_zero, mul_zero] at this
       exact (mul_eq_zero.1 this).resolve_right (hpow n)
-    -- `F*` is monic in `u` with integral coefficients, so `u` is integral
-    have hcn : Fσ.coeff n = 1 := by
-      rw [← hFn, ← hFm.natDegree_map (mapRingHom (Risch.G5.K.embσ σ))]; exact hFσm.coeff_natDegree
-    have hFstm : (Fst n Fσ).Monic := by
-      refine monic_of_natDegree_le_of_coeff_eq_one n ?_ ?_
-      · rw [Fst]
-        exact natDegree_sum_le_of_forall_le _ _ fun j hj => (natDegree_monomial_le _).trans
-          (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))
-      · rw [Fst, finsetSum_coeff, Finset.sum_eq_single n]
-        · rw [coeff_monomial_same, Nat.sub_self, hcn]
-          simp
-        · intro j _ hj; exact coeff_monomial_of_ne _ hj.symm
-        · intro h; exact absurd (Finset.mem_range.2 (Nat.lt_succ_self n)) h
-    have hFstQ : (Fst n Q).map (mapRingHom ι) = Fst n Fσ := by rw [Fst_map, hQ]
-    set a := Risch.JacK.lift s
-    have ha : ι a = s := Risch.JacK.lift_coe hs.le
-    have hint1 : ∀ (R : 𝒪[𝕂][X]) (c : 𝒪[𝕂]), ‖(R.map ι).eval (ι c)‖ ≤ 1 := fun R c => by
-      rw [eval_map, eval₂_at_apply]
-      exact (Risch.JacK.mem_integer_iff' _).1 (Subtype.prop _)
-    have hu : ‖u‖ ≤ 1 := by
-      refine norm_le_one_of_root ((Fst n Fσ).map (evalRingHom s)) (hFstm.map _) (fun k => ?_) u c0
-      rw [coeff_map, coe_evalRingHom, ← hFstQ, coeff_map, coe_mapRingHom, ← ha]
-      exact hint1 _ _
-    set b := Risch.JacK.lift u
-    have hb : ι b = u := Risch.JacK.lift_coe hu
-    have e0 : evR (Fst n Q) a b = 0 := by
-      apply Subtype.val_injective
-      change ι (evR (Fst n Q) a b) = ι 0
-      rw [← evalAt_lift, hFstQ, ha, hb, c0, map_zero]
-    have ex : evR (dXR (Fst n Q)) a b = 0 := by
-      apply Subtype.val_injective
-      change ι (evR (dXR (Fst n Q)) a b) = ι 0
-      rw [← evalAt_lift, dXR_map, hFstQ, dXR_eq_dXL, ha, hb, cx, map_zero]
-    have ey : evR (derivative (Fst n Q)) a b = 0 := by
-      apply Subtype.val_injective
-      change ι (evR (derivative (Fst n Q)) a b) = ι 0
-      rw [← evalAt_lift, ← derivative_map, hFstQ, ha, hb, cy, map_zero]
-    have ha0 : Risch.JacK.resK a = 0 := (Risch.JacK.resK_eq_zero_iff a).2 (by show ‖ι a‖ < 1; rw [ha]; exact hs)
-    have hFstk : (Fst n Q).map (mapRingHom Risch.JacK.resK) = Fst n (redBivσ σ F) := by rw [Fst_map, hFk]
-    set y := Risch.JacK.resK b
-    have k0 : (topF n (redBivσ σ F)).eval y = 0 := by
-      have := evalAt_res (Q := Fst n Q) a b
-      rw [hFstk, ha0, e0, map_zero, evalAt, Fst_zero] at this
-      exact this
-    have ky : (derivative (topF n (redBivσ σ F))).eval y = 0 := by
-      have := evalAt_res (Q := derivative (Fst n Q)) a b
-      rw [← derivative_map, hFstk, ha0, ey, map_zero, evalAt, ← derivative_map, Fst_zero] at this
-      exact this
-    have kx : (subTopF n (redBivσ σ F)).eval y = 0 := by
-      have := evalAt_res (Q := dXR (Fst n Q)) a b
-      rw [dXR_map, hFstk, dXR_eq_dXL, ha0, ex, map_zero, evalAt, Fst_s_zero n _ hshk] at this
-      exact this
-    rcases hgood.2 y k0 with h | h
-    · exact h ky
-    · exact h kx
+    exact chart_contra σ C hC hint hgood s u hs c0 cy cx
+
+/-! ### I0: smoothness over `K̄` -/
+
+section I0
+
+theorem topF_map {L L' : Type} [Field L] [Field L'] (f : L →+* L') (n : ℕ) (P : L[X][X]) :
+    topF n (P.map (mapRingHom f)) = (topF n P).map f := by
+  rw [topF, topF, Polynomial.map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Polynomial.map_monomial, coeff_map, coe_mapRingHom, coeff_map]
+
+theorem subTopF_map {L L' : Type} [Field L] [Field L'] (f : L →+* L') (n : ℕ) (P : L[X][X]) :
+    subTopF n (P.map (mapRingHom f)) = (subTopF n P).map f := by
+  rw [subTopF, subTopF, Polynomial.map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Polynomial.map_monomial, coeff_map, coe_mapRingHom, coeff_map]
+
+theorem dXL_map {L L' : Type} [Field L] [Field L'] (f : L →+* L') (P : L[X][X]) :
+    dXL (P.map (mapRingHom f)) = (dXL P).map (mapRingHom f) := by
+  rw [← dXR_eq_dXL, ← dXR_eq_dXL, dXR_map]
+
+theorem evalAt_map_hom {L L' : Type} [Field L] [Field L'] (f : L →+* L') (P : L[X][X]) (a b : L) :
+    f (evalAt P a b) = evalAt (P.map (mapRingHom f)) (f a) (f b) := by
+  rw [← evR_eq_evalAt, ← evR_eq_evalAt, evR_map]
+
+/-- **M4-I0.** -/
+theorem smooth_of_goodRed' (C : Curve K) (hC : ClassPShape C)
+    (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1) (hgood : SmoothProjP C.n (redBivσ σ C.toPoly)) :
+    SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))) := by
+  set F := C.toPoly
+  set n := C.n
+  let _ : Algebra K 𝕂 := (Risch.G5.K.embσ σ).toAlgebra
+  let φ : AlgebraicClosure K →ₐ[K] 𝕂 := IsAlgClosed.lift
+  set φr : AlgebraicClosure K →+* 𝕂 := φ.toRingHom
+  set Fσ := F.map (mapRingHom (Risch.G5.K.embσ σ))
+  have hφK : φr.comp (algebraMap K (AlgebraicClosure K)) = Risch.G5.K.embσ σ := φ.comp_algebraMap
+  have hmapP : ∀ P : K[X][X], (P.map (mapRingHom (algebraMap K (AlgebraicClosure K)))).map (mapRingHom φr) =
+      P.map (mapRingHom (Risch.G5.K.embσ σ)) := fun P => by
+    rw [Polynomial.map_map, mapRingHom_comp, hφK]
+  have hshF : ∀ i j, (F.coeff i).coeff j ≠ 0 → i + j ≤ n := hC.2.2
+  have hshσ : ∀ i j, (Fσ.coeff i).coeff j ≠ 0 → i + j ≤ n := fun i j h => hshF i j (by
+    intro h0'; apply h; rw [coeff_map, coe_mapRingHom, coeff_map, h0', map_zero])
+  refine ⟨fun ξ η h0 => ?_, fun β hβ => ?_⟩
+  · by_contra hsing
+    simp only [not_or, not_not] at hsing
+    obtain ⟨hx, hy⟩ := hsing
+    have e : ∀ P : (AlgebraicClosure K)[X][X], evalAt P ξ η = 0 →
+        evalAt (P.map (mapRingHom φr)) (φr ξ) (φr η) = 0 := fun P hP => by
+      rw [← evalAt_map_hom, hP, map_zero]
+    rcases smooth_K σ C hC hint hgood (φr ξ) (φr η) (by have := e _ h0; rwa [hmapP] at this) with h | h
+    · exact h (by have := e _ hx; rwa [dXL_map, hmapP, ← dXL_map] at this)
+    · exact h (by have := e _ hy; rwa [← derivative_map, hmapP] at this)
+  · by_contra hsing
+    simp only [not_or, not_not] at hsing
+    obtain ⟨hd, hs⟩ := hsing
+    set FK := F.map (mapRingHom (algebraMap K (AlgebraicClosure K)))
+    have e : ∀ q : (AlgebraicClosure K)[X], q.eval β = 0 → (q.map φr).eval (φr β) = 0 := fun q hq => by
+      rw [eval_map, eval₂_at_apply, hq, map_zero]
+    have htop : topF n Fσ = (topF n FK).map φr := by rw [show Fσ = _ from (hmapP F).symm, topF_map]
+    have hsub : subTopF n Fσ = (subTopF n FK).map φr := by rw [show Fσ = _ from (hmapP F).symm, subTopF_map]
+    refine chart_contra σ C hC hint hgood 0 (φr β) (by rw [norm_zero]; exact zero_lt_one) ?_ ?_ ?_
+    · rw [evalAt, Fst_zero, htop]; exact e _ hβ.eq_zero
+    · rw [evalAt, ← derivative_map, Fst_zero, htop, derivative_map]; exact e _ hd
+    · rw [evalAt, Fst_s_zero n Fσ hshσ, hsub]; exact e _ hs
+
+end I0
 
 end Risch.AlgC.M4
