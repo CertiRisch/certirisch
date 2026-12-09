@@ -9035,3 +9035,40 @@ This turns a refusal into an answer. It is not an `integral` ↔ `notElementary`
   - `hsplit_FQ` and `hrel_FQ`;
   - the valuation and roots-of-unity lemmas;
   - `bstep_mapRebase(_ch)`.
+
+### The lead's decision on landing (2026-12-09), verbatim
+
+> (A): land now. Pins in 363b618f signed off (TB-S12a per epoch,
+> refreshed bstep/logConstAnn/fuelOf/loopStep, new genERebase and
+> canonRel pins, four mutants). Merge main into the branch, gate, merge.
+>
+> Record in the ADR that debt 27 is not yet closed: the strictly-
+> increasing claim's pass relation and run induction, and F2's deletion
+> (including the shift pass's simulation proof, re-estimated at 300–600
+> lines), move into steps 3–4 and are written against the widened scope.
+> Then stop and report; steps 3–4 get their own budget from me.
+
+### Known debt 27: not yet closed (recorded 2026-12-09)
+
+What lands with the restart alternative (option (a′)):
+- the builder changes;
+- TB-S8 (`main`'s proof) and TB-S12 per epoch;
+- F2 repaired: `buildFQ_ledgerFree` on S2b's current scope;
+- C′ answered;
+- the signed-off pins (`363b618f`).
+
+**Moved into steps 3–4, to be written against the widened scope (without the two exp narrowings),
+with their own budget:**
+- the strictly increasing claim's **pass relation**, including the mirror-ledger and `epos`
+  invariants;
+- the claim's **run induction**;
+- **F2's deletion**, including the shift pass's simulation proof, re-estimated at 300–600 lines.
+
+**Already proved and scope-independent** (they land now and carry over):
+- `bstep_restart_noRE`;
+- `bstep_charged_or` / `bstep_charged_irrel`;
+- `go_charged_eq`;
+- `bstep_mapRebase` / `bstep_mapRebase_ch`;
+- `hsplit_FQ` (`OrdVal`, `SplitFQ`);
+- `hrel_FQ` (`RelFQ`, `RelFQS`);
+- `bstep_go_LInd` (`FreeU`, on S2b's current scope).
