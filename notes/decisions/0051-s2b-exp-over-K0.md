@@ -7497,3 +7497,59 @@ This is a liveness defect of amendment S′'s signed `ptEnum`, not of the stack:
   `R-3.1.5-434` (`gen`).
 - **Still timing out in `integrateE`:** `R-3.5-28` and `R-3.1.5-69`. Their certificates are built
   and free; where the time goes after that was not traced.
+
+### The lead's decisions on step 0 (2026-12-08), verbatim
+
+> 1. @[csimp] natFind_eq_impl: signed off. Before gating, check that
+>    every module calling Nat.find at runtime (ptDyn's especially)
+>    imports NatFindImpl, and that route A's findFirst wrapper still
+>    works alongside it. Then gate tb-natfind-csimp.
+> 2. Enumeration: option (b), before step 1. An untrusted stage of
+>    points with every coordinate nonzero, tried before Nat.find, every
+>    point re-checked. Record that liveness in practice rests on it while
+>    soundness doesn't, as for route A. Estimate option (a) for later; no
+>    work on it now.
+> 3. Trace the two integrateE timeouts (R-3.5-28, R-3.1.5-69), time-boxed
+>    to about half a day; report what you find.
+> Then stop for sign-off of (b)'s text before step 1.
+
+**(1) Done.**
+- **Imports:** the module moved to `Risch/NatFindImpl.lean`, and every module whose definitions
+  call `Nat.find` at run time now imports it:
+  - `TB/Interface` (`searchPt`), and through it `S2b/PtDyn` and `Roots/FQ/Roots`;
+  - `NumField/ServiceNF`, `G5/K/ServiceQ`, `AlgC/M2/Defs`, `AlgC/M2/RB/Run2`, `AlgC/M3/Bodies`;
+  - `FF/CanonDefs`.
+
+  The other `Nat.find` occurrences under `Risch/` are in proofs (`GC/Round2`, `JacK/MumOrder`,
+  `S2b/E2/Descent`, `Exp/Spec/BaseChange`, `G5/K/RedBridge`).
+- **Route A:** `findFirst` keeps its own `@[csimp]`. `Test/FFCanon.lean`, `Test/FFCanonRun.lean`
+  (fallback indices still `[441, 404, 5188, 5186, 5188]`) and `Test/FFCanonRuns.lean` (117 s)
+  pass.
+- **Checks:** `lake build` passed; preflight passed.
+- **Gate:** `tb-natfind-csimp` (`b7f4f3e7`) is gating.
+
+**(3) The two `integrateE` timeouts: slow, not stuck.** Compiled, with a 30-minute limit, both
+finish with `abs`. Evidence is in `0051-draft/debt27/trace/`.
+
+| input | builder | `integrateE` (with its own builder run) | where the time goes |
+|---|---|---|---|
+| R-3.5-28 (`FQ 4`) | 186 s | about 233 s | the builder: its steps (`bstep`, `bstep_logRw`) and its checker's walk (`repOfC` → `visitC`), about half each |
+| R-3.1.5-69 (`FQ 5`) | 20 s | about 437 s | the exp RDE's limited integration: `rischK₀E` → `ippLoop` → `liDyn` → `liNonLogK` → `drvsK` → `paramExpLI` → `coreG` → `solveSel` / `solveArr` |
+
+Method:
+- wall-clock timestamps per phase;
+- `perf` for leaf costs;
+- backtraces sampled every 60 s under gdb (`lane.sh`, 8 samples per input).
+
+`perf` attributes about 55% of R-3.5-28's time to allocation and freeing. The rest is `FQ`
+arithmetic: `SP.add`, `SP.divExact`, `SP.scale`, `SP.gcd`, `FQpair.mul`, `FQpair.checkedDiv`.
+Every sample, in both inputs, is inside `RatFn.normalizeR` / `gcdU` over `FQ` coefficients. Each
+coefficient operation normalizes through a multivariate `SP.gcd`.
+
+The cause is the cost of exact arithmetic in `FQ k` with 4–5 parameters: no stage loops, and no
+search is involved. Remedies would be performance work on `FQ`:
+- delayed or fraction-free normalization;
+- a cheaper `SP.gcd`;
+- or modular or evaluation methods.
+
+That is not scoped here. Both inputs are outside S2b's scope (`expArgHasLog`).
