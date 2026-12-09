@@ -313,4 +313,135 @@ theorem bstep_log_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (Ex
       simp only [hs] at h
       exact hlr _ b1 rfl rfl rfl rfl h hW1
 
+/-- The `plain` annotation's `apply`, re-based. -/
+theorem plain_apply_mapRebase {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    (hR : RebaseCtx cf sub) {fd : List (ℕ × ℕ)} (hfdk : ∀ jd ∈ fd, jd.1 < cf.σ.length ∧ 0 < jd.2)
+    {b b1 : BSt K₀ K} {p : ℕ}
+    (hok : RebaseOK (rebaseMap cf fd) cf.σ fd b.L)
+    (hmir : ∀ m ∈ b.m0, ∀ i, isLogAt m.2.2 i = true → isLogAt b.L i = true)
+    (h : b.apply cf sub sub0 p .plain b.L (Option.map (fun x => ((AnnC.plain : AnnC K₀), x))
+      (Option.map (fun x => x.2.2) b.m0)) none b.ev b.epos b.base = .go b1) :
+    (b.mapRebase cf fd).apply cf sub sub0 p .plain (b.mapRebase cf fd).L
+      (Option.map (fun x => ((AnnC.plain : AnnC K₀), x)) (Option.map (fun x => x.2.2) (b.mapRebase cf fd).m0))
+      none (b.mapRebase cf fd).ev (b.mapRebase cf fd).epos (b.mapRebase cf fd).base =
+      .go (b1.mapRebase cf fd) := by
+  have hok0 : ∀ x ∈ (Option.map (fun x => ((AnnC.plain : AnnC K₀), x)) (Option.map (fun x => x.2.2) b.m0)),
+      RebaseOK (RingHom.id K₀) (List.replicate cf.J 0) fd x.2 := by
+    intro x hx
+    obtain ⟨y, hy, rfl⟩ := Option.mem_map.mp hx
+    obtain ⟨m, hm, rfl⟩ := Option.mem_map.mp hy
+    exact rebaseOK_mirror cf.J fd _ (lookD_pos fd (fun jd h' => (hfdk jd h').2))
+      (fun i hi => lookD_log_one hok (hmir m hm i hi))
+  have := apply_mapRebase hR hok hok0 (fun jd h' => (hfdk jd h').1) h
+  convert this using 2
+  all_goals first | rfl | skip
+  cases hm : b.m0 <;> simp [BSt.mapRebase, hm, AnnC.mapRebase]
+
+attribute [local irreducible] BSt.apply in
+/-- **The cross-pass step at the other positions** (no exp, no log). -/
+theorem bstep_plain_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (ExprK K)}
+    {sub0 : List (ExprK K₀)} {fd : List (ℕ × ℕ)} {b b1 : BSt K₀ K} {p : ℕ} {node : ExprK K}
+    (hR : RebaseCtx cf sub) (hfdk : ∀ jd ∈ fd, jd.1 < cf.σ.length ∧ 0 < jd.2)
+    (hok : RebaseOK (rebaseMap cf fd) cf.σ fd b.L)
+    (hmir : ∀ m ∈ b.m0, ∀ i, isLogAt m.2.2 i = true → isLogAt b.L i = true)
+    (hn : sub[p]? = some node) (hne : ∀ c, node ≠ .exp c) (hnl : ∀ c, node ≠ .log c)
+    (h : bstep cf rn sub sub0 b p = .go b1) :
+    bstep cf rn' sub sub0 (b.mapRebase cf fd) p = .go (b1.mapRebase cf fd) := by
+  obtain ⟨hl, hσJ, hsub⟩ := hR
+  have hψ := rebaseRH_coe cf hl fd
+  have hplain := plain_apply_mapRebase (sub0 := sub0) (b := b) (b1 := b1) (p := p) ⟨hl, hσJ, hsub⟩
+    hfdk hok hmir
+  have hzero : ∀ {m : ℕ} (x : LvlK K m), LvlK.mapF (rebaseMap cf fd) m x = 0 ↔ x = 0 := by
+    intro m x
+    constructor
+    · intro hx; apply LvlK.mapF_injective (rebaseRH cf hl fd) m
+      rw [hψ, hx, ← hψ, ← LvlK.mapRH_coe, map_zero]
+    · intro hx; rw [hx, ← hψ, ← LvlK.mapRH_coe, map_zero]
+  obtain ⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, base⟩ := b
+  rw [show BSt.mapRebase cf fd ⟨⟨n, T, val, sh⟩, anns, L, epos, isExp, gpos, ev, m0, base⟩ =
+      ⟨⟨n, TowerK.mapF (rebaseMap cf fd) T,
+        val.map (fun pv => (pv.1, LvlK.mapF (rebaseMap cf fd) n pv.2)), sh.map (rebaseMap cf fd)⟩,
+        anns.map (fun pa => (pa.1, AnnC.mapRebase (rebaseMap cf fd) fd (LW.mapK (rebaseMap cf fd)) pa.2)),
+        LedgerE.mapRebase (rebaseMap cf fd) fd L, epos, isExp, gpos, ev,
+        m0.map (fun m => (m.1, m.2.1.map (fun pa => (pa.1, AnnC.mapRebase id fd id pa.2)),
+          LedgerE.mapRebase id fd m.2.2)),
+        base.map fun pc => (⟨pc.1.1, PolyLv.mapF (rebaseMap cf fd) pc.1.1 pc.1.2⟩, pc.2)⟩ from rfl]
+    at hplain ⊢
+  unfold bstep at h ⊢
+  simp only [hn] at h ⊢
+  cases node with
+  | exp c => exact absurd rfl (hne c)
+  | log c => exact absurd rfl (hnl c)
+  | inv c =>
+    try dsimp only at h ⊢
+    rw [rec_get (rebaseMap cf fd) n T val sh]
+    cases hv : StC.get ⟨n, T, val, sh⟩ (posOf sub c) with
+    | none => simp only [hv] at h; cases h
+    | some v =>
+      simp only [hv] at h
+      simp only [Option.map_some]
+      by_cases hv0 : v = 0
+      · rw [if_pos hv0] at h; cases h
+      rw [if_neg hv0] at h
+      rw [if_neg (show ¬ LvlK.mapF (rebaseMap cf fd) n v = 0 from fun hc => hv0 ((hzero v).mp hc))]
+      exact hplain h
+  | zpow c z =>
+    try dsimp only at h ⊢
+    rw [rec_get (rebaseMap cf fd) n T val sh]
+    cases hv : StC.get ⟨n, T, val, sh⟩ (posOf sub c) with
+    | none => simp only [hv] at h; cases h
+    | some v =>
+      simp only [hv] at h
+      simp only [Option.map_some]
+      by_cases hv0 : z < 0 ∧ v = 0
+      · rw [if_pos hv0] at h; cases h
+      rw [if_neg hv0] at h
+      rw [if_neg (show ¬ (z < 0 ∧ LvlK.mapF (rebaseMap cf fd) n v = 0) from
+        fun hc => hv0 ⟨hc.1, (hzero v).mp hc.2⟩)]
+      exact hplain h
+  | _ => exact hplain h
+
+/-- **The cross-pass step** (known debt 27, the restart alternative): one builder step on the
+re-based state, with the refined divisors, gives the re-based result of the original step, when the
+original step continues the pass with no witness generator. Hypotheses: a lawful re-basing, `ι` a
+ring hom, the re-based keys in range and distinct, the run's other choices unchanged (shifts empty),
+the pass-1 invariants the step reads (a regular tower, zero shifts, unique ledger coordinates, the
+ledger and its mirror re-based lawfully), the divisor at `p` refined by the new entry's, a new log
+entry not re-based, and the oracles' equivariance (`splitSym`, the canonical relation). -/
+theorem bstep_mapRebase {cf : BCfg K₀ K} {rn rn' : BRun K} {sub : List (ExprK K)}
+    {sub0 : List (ExprK K₀)} {fd : List (ℕ × ℕ)} {b b1 : BSt K₀ K} {p : ℕ}
+    (hR : RebaseCtx cf sub) (ιh : K₀ →+* K) (hιh : ⇑ιh = cf.ι)
+    (hfdk : ∀ jd ∈ fd, jd.1 < cf.σ.length ∧ 0 < jd.2) (hnd : (fd.map (·.1)).Nodup)
+    (hsc : rn'.scale = rn.scale) (hlc : rn'.lc = rn.lc) (hsp : rn'.splitAt = rn.splitAt)
+    (hshf : rn.shift = []) (hshf' : rn'.shift = [])
+    (hreg : IsRegularTowerK b.s.T) (hsh : ∀ y ∈ b.s.sh, y = 0)
+    (hind : QIndep (fun j : Fin (b.L.map (·.a cf.σ)).length => LvlK.cst 0 ((b.L.map (·.a cf.σ)).get j)))
+    (hok : RebaseOK (rebaseMap cf fd) cf.σ fd b.L)
+    (hmir : ∀ m ∈ b.m0, ∀ i, isLogAt m.2.2 i = true → isLogAt b.L i = true)
+    (hmirlen : ∀ m ∈ b.m0, m.2.2.length = b.L.length)
+    (hed : lookD rn'.ediv p 1 = lookD rn.ediv p 1 * lookD fd b.L.length 1)
+    (hokE : ∀ a, RebaseOK (rebaseMap cf fd) cf.σ fd (b.L ++ [LedgerE.expK b.L.length a]))
+    (hlogN : (∃ c, sub[p]? = some (.log c)) → lookD fd b.L.length 1 = 1)
+    (hokL : ∀ y, RebaseOK (rebaseMap cf fd) cf.σ fd (b.L ++ [LedgerE.logK b.L.length 1 y false]))
+    (hsplit : ∀ κ, cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) (rebaseMap cf fd κ) =
+      (cf.ops.splitSym ((exOf cf.σ b.L).map (·.2)) κ).map
+        (fun r => (rebaseMap cf fd r.1, scaleEx fd (exOf cf.σ b.L) r.2)))
+    (hrel : ∀ κ0, relC cf ((lgOf b.L).map fun p => (p.1, rebaseMap cf fd p.2)) (rebaseMap cf fd κ0) =
+      relC cf (lgOf b.L) κ0)
+    (hW1 : anyW b1 = false)
+    (h : bstep cf rn sub sub0 b p = .go b1) :
+    bstep cf rn' sub sub0 (b.mapRebase cf fd) p = .go (b1.mapRebase cf fd) := by
+  cases hn : sub[p]? with
+  | none =>
+    unfold bstep at h; simp only [hn] at h; cases h
+  | some node =>
+    cases node with
+    | exp c =>
+      exact bstep_exp_mapRebase hR ιh hιh hfdk hnd hsc hlc hsp hreg hsh hind hok hmir hmirlen hed hokE hn h
+    | log c =>
+      exact bstep_log_mapRebase hR hfdk hsp hshf hshf' hreg hok (hlogN ⟨c, hn⟩) hokL hmir hmirlen hsplit
+        hrel hn hW1 h
+    | _ =>
+      exact bstep_plain_mapRebase hR hfdk hok hmir hn (fun _ h' => by cases h') (fun _ h' => by cases h') h
+
 end Risch.TB
