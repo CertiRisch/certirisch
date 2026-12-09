@@ -131,4 +131,91 @@ theorem canonRel_ok (hroot : ∀ (s : K) (n : ℕ), 0 < n → s ^ n = 1 → s = 
     rcases hroot sq 4 (by norm_num) h4 with h5 | h5 <;>
     · rw [h5] at h1; norm_num at h1
 
+
+theorem gcdFold_mul (c : ℕ) : ∀ (m : List ℤ) (N : ℕ),
+    (m.map fun z => (c : ℤ) * z).foldr (fun z acc => Nat.gcd z.natAbs acc) (c * N) =
+      c * m.foldr (fun z acc => Nat.gcd z.natAbs acc) N
+  | [], N => by simp
+  | z :: m, N => by
+    simp only [List.map_cons, List.foldr_cons, gcdFold_mul c m N, Int.natAbs_mul, Int.natAbs_natCast,
+      Nat.gcd_mul_left]
+
+theorem gcdFold_pos : ∀ (m : List ℤ) {N : ℕ}, 0 < N → 0 < m.foldr (fun z acc => Nat.gcd z.natAbs acc) N
+  | [], _, h => h
+  | z :: m, _, h => Nat.gcd_pos_of_pos_right _ (gcdFold_pos m h)
+
+/-- **Proportional relations have the same normal form.** -/
+theorem canonRel_eq_of_prop {N1 N2 : ℕ} {m1 m2 : List ℤ} (h1 : 0 < N1) (h2 : 0 < N2)
+    (hp : m1.map (fun z => (N2 : ℤ) * z) = m2.map (fun z => (N1 : ℤ) * z)) :
+    canonRel N1 m1 = canonRel N2 m2 := by
+  have hl : m1.length = m2.length := by simpa using congrArg List.length hp
+  set g1 := m1.foldr (fun z acc => Nat.gcd z.natAbs acc) N1 with hg1
+  set g2 := m2.foldr (fun z acc => Nat.gcd z.natAbs acc) N2 with hg2
+  have hg : N2 * g1 = N1 * g2 := by
+    rw [hg1, hg2, ← gcdFold_mul, ← gcdFold_mul, hp, mul_comm N2 N1]
+  have hg1p := gcdFold_pos m1 h1
+  have hg2p := gcdFold_pos m2 h2
+  obtain ⟨hd1, hz1⟩ := gcdFold_dvd m1 N1
+  obtain ⟨hd2, hz2⟩ := gcdFold_dvd m2 N2
+  rw [← hg1] at hd1 hz1
+  rw [← hg2] at hd2 hz2
+  have hc1 : canonRel N1 m1 = (N1 / g1, m1.map (· / (g1 : ℤ))) := by
+    unfold canonRel; dsimp only; rw [if_neg (Nat.pos_iff_ne_zero.1 hg1p)]
+  have hc2 : canonRel N2 m2 = (N2 / g2, m2.map (· / (g2 : ℤ))) := by
+    unfold canonRel; dsimp only; rw [if_neg (Nat.pos_iff_ne_zero.1 hg2p)]
+  rw [hc1, hc2]
+  rw [← hg1] at hg1p
+  rw [← hg2] at hg2p
+  obtain ⟨a1, ha1⟩ := hd1
+  obtain ⟨a2, ha2⟩ := hd2
+  have hq1 : N1 / g1 = a1 := by rw [ha1, Nat.mul_div_cancel_left _ hg1p]
+  have hq2 : N2 / g2 = a2 := by rw [ha2, Nat.mul_div_cancel_left _ hg2p]
+  have ha : a1 = a2 := by
+    have : g1 * a2 * g2 = g1 * a1 * g2 := by
+      have := hg; rw [ha1, ha2] at this; nlinarith [this]
+    have := Nat.eq_of_mul_eq_mul_right hg2p this
+    exact (Nat.eq_of_mul_eq_mul_left hg1p this).symm
+  refine Prod.ext (by rw [hq1, hq2, ha]) ?_
+  apply List.ext_getElem (by simp [hl])
+  intro i hi1 hi2
+  simp only [List.getElem_map]
+  have hi1' : i < m1.length := by simpa using hi1
+  have hi2' : i < m2.length := by simpa using hi2
+  obtain ⟨b1, hb1⟩ := hz1 _ (List.getElem_mem hi1')
+  obtain ⟨b2, hb2⟩ := hz2 _ (List.getElem_mem hi2')
+  have he := congrArg (fun l => l[i]?) hp
+  simp only [List.getElem?_map, List.getElem?_eq_getElem hi1', List.getElem?_eq_getElem hi2',
+    Option.map_some, Option.some.injEq] at he
+  rw [hb1, hb2, Int.mul_ediv_cancel_left _ (by exact_mod_cast hg1p.ne'),
+    Int.mul_ediv_cancel_left _ (by exact_mod_cast hg2p.ne')]
+  rw [hb1, hb2] at he
+  have hg' : (N2 : ℤ) * g1 = N1 * g2 := by exact_mod_cast hg
+  have hN2g1 : (N2 : ℤ) * g1 ≠ 0 := by positivity
+  apply mul_left_cancel₀ hN2g1
+  calc (N2 : ℤ) * g1 * b1 = N2 * (g1 * b1) := by ring
+    _ = N1 * (g2 * b2) := he
+    _ = N2 * g1 * b2 := by rw [hg']; ring
+
+
+/-- **Two checked relations are proportional** (the log entries independent). -/
+theorem rel_prop {lg : List (ℕ × K)}
+    (hind : ∀ m1 m2 : List ℤ, m1.length = lg.length → m2.length = lg.length →
+      relP lg m1 ^ 2 = relP lg m2 ^ 2 → m1 = m2)
+    {κ0 : K} {N1 N2 : ℕ} {m1 m2 : List ℤ} (hl1 : m1.length = lg.length) (hl2 : m2.length = lg.length)
+    (h1 : κ0 ^ (2 * N1) = relP lg m1 ^ 2) (h2 : κ0 ^ (2 * N2) = relP lg m2 ^ 2) :
+    m1.map (fun z => (N2 : ℤ) * z) = m2.map (fun z => (N1 : ℤ) * z) := by
+  apply hind _ _ (by simp [hl1]) (by simp [hl2])
+  rw [relP_smul, relP_smul, ← pow_mul, ← pow_mul, mul_comm N2 2, mul_comm N1 2, pow_mul, pow_mul,
+    ← h1, ← h2, ← pow_mul, ← pow_mul, mul_assoc, mul_assoc, mul_comm N1 N2]
+
+/-- **Two checked relations have the same normal form.** -/
+theorem canonRel_unique {lg : List (ℕ × K)}
+    (hind : ∀ m1 m2 : List ℤ, m1.length = lg.length → m2.length = lg.length →
+      relP lg m1 ^ 2 = relP lg m2 ^ 2 → m1 = m2)
+    {κ0 : K} {N1 N2 : ℕ} {m1 m2 : List ℤ} (hN1 : 0 < N1) (hN2 : 0 < N2)
+    (hl1 : m1.length = lg.length) (hl2 : m2.length = lg.length)
+    (h1 : κ0 ^ (2 * N1) = relP lg m1 ^ 2) (h2 : κ0 ^ (2 * N2) = relP lg m2 ^ 2) :
+    canonRel N1 m1 = canonRel N2 m2 :=
+  canonRel_eq_of_prop hN1 hN2 (rel_prop hind hl1 hl2 h1 h2)
+
 end Risch.TB
