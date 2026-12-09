@@ -7978,3 +7978,16 @@ Branch `tb-inpass-rebase`, last commit WIP (L17 not yet compiling; no `sorry` an
 The trigger (4,000) will probably be reached during the semantic invariants. The low end assumes
 `Walk0`'s specialization transfers by an argument like `visitC_mapK`'s. The high end assumes it has
 to be rebuilt through the tower (`LocalSpec.extend`, as in `init_WInv`).
+
+### The lead's decisions at the step 2 checkpoint (2026-12-09), verbatim
+
+> Step 2: continue, riskiest first. Departures 1–3, 5, 6 accepted. 4
+> accepted on condition that RebaseCtx for cfFQ is a proved lemma (all
+> three conditions), not a remark.
+>
+> Next: Walk0's specialization at dⱼ-th roots, before the rest of L17 and
+> the simpler invariants. If it carries over by a visitC_mapK-style
+> argument, the trigger moves to ~6,500 lines: continue through the
+> rest, reporting every ~1,500. If it has to be rebuilt step by step
+> through the tower, stop and report with a revised estimate before
+> going on.
