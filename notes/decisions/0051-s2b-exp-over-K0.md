@@ -8706,3 +8706,75 @@ point and `ChainTrans`, for every `rep`.
   previous report, finding 1).
 - `git diff --stat origin/main -- Risch Risch.lean`: about 3,830 lines added, about 2,990 new beyond
   the 820 carried.
+
+### The lead's decision at the TB-S8 stop (2026-12-09), verbatim
+
+> Option (a): signed off. Add the uncharged-position condition to signed
+> point 1; TB-S8 keeps its text and main's proof.
+>
+> Keep the cross-pass files: they support steps 3–4, not TB-S8. Removing
+> the two narrowings needs every S2b-scope input to get a free ledger,
+> which needs the guard never to fire within S2b's scope, which is the
+> strictly-increasing claim for runs without witness generators or
+> fallback-(a) entries (decisions 1–2). Confirm this reasoning in the ADR;
+> if it's wrong, stop and say why.
+>
+> Then: the pass invariant behind bpass_mapRebase_upTo, the strictly-
+> increasing claim in that scope, and the remaining updates. Bring the
+> TB-S12a and Builder pin changes to me together before any merge. Same
+> trigger and reporting as before.
+
+### Option (a) needs a second guard, at the exp rewrite (2026-12-09; stop and report)
+
+**Why I stopped.** The option (a) I recommended at the TB-S8 stop was incomplete. As written, it
+does not give back `main`'s TB-S8 proof. Making it do so changes signed point 2 as well as point 1.
+No code was changed after the sign-off.
+
+**The gap.** `bstep` has two sites that return `.rescaleE`:
+1. the genE branch (`genERebase`, signed point 1);
+2. the exp rewrite, when `Q`'s coordinates are fractional on exp entries only (signed point 2:
+   fallback (b) removed, so this site always re-bases).
+
+`main`'s TB-S8 proof (`S8.lean`, the `rescaleE` case of `loopStep_no_repeat`, line 108) uses
+`bpass_rescaleE_fresh`: every `.rescaleE` that `bpass` returns is at an uncharged position.
+`main`'s `bstep_rescaleE_fresh` proves that from the guard at site 2,
+`!(rn.charged.contains (1, p))`, which is fallback (b). (On `main`, site 1 did not exist.) The
+guard in option (a) covers site 1 only. Site 2 stays unguarded under point 2, so a repeat there is
+excluded only by the strictly increasing claim, which decisions 1–2 do not state for all of
+TB-S8's class. My stop report said that `bstep_rescaleE_fresh` comes back with option (a). That
+holds only if both sites are guarded.
+
+**The lead's reasoning on the cross-pass files: confirmed, with both guards.**
+- Removing the two narrowings needs a free ledger on every S2b-scope input.
+- A fired guard leaves the ledger not free, or takes `try1`/`try2`'s placement, whose answers the
+  generator rule replaces. So a free ledger needs neither guard to fire within S2b's scope.
+- A guard fires exactly when a kind-`1` request repeats a position already charged in the current
+  epoch (`loopStep` clears kind-`1` pairs at an epoch, point 4). So "no guard fires" follows from
+  "kind-`1` positions strictly increase within an epoch".
+- When no guard fires, the guarded and unguarded builders take the same steps, so the claim can be
+  proved on either.
+- S2b's scope has no witness generator (`buildFQ_noW`) and no fallback-(a) entry (F1,
+  `fallbackA_false`). So the claim needed is exactly decisions 1–2's.
+
+The cross-pass files support that claim, not TB-S8. The reasoning holds for both guards, and it
+does not hold for site 1's guard alone together with TB-S8's unchanged proof.
+
+**Options:**
+- **(a′) Guard both sites (recommended).** Site 1 as signed now. Site 2 gets `main`'s guard back:
+  at a charged position, `newE`, fallback (b) as on `main`. This reverses signed point 2.
+  - TB-S8 keeps its text and `main`'s proof, including `bstep_rescaleE_fresh`, whose proof
+    script on `main` already handles a guard of this form at any site.
+  - The answers stay the same wherever the claim holds, so S2b's scope and C′ are unaffected.
+- **(a″) Guard site 1 only, and narrow TB-S8** (option (b) of the earlier stop) for site 2's
+  repeats. This changes a pinned statement.
+- **(a‴) Guard site 1 only, and prove that site 2 never repeats** on all of TB-S8's class. This
+  is the claim beyond decisions 1–2, which is option (c) and has no known proof for fallback-(a)
+  runs.
+
+**Effect on the rest:** whichever option is chosen, the work after it is as the lead listed:
+- the pass invariant;
+- the claim in decisions 1–2's scope;
+- the step lemma `bstep_mapRebase` extended to read `charged`. The next pass's `charged` adds
+  `(1, p)`, so a guard that fired before `p` fires again, and one that did not fire still does
+  not. Estimate: 50–100 lines.
+- the remaining updates.
