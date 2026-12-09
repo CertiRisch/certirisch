@@ -1894,7 +1894,8 @@ the ADR; no sign-off needed, they're checked by composing into T1), prove them, 
 - Lemma 6 `lemma6_reduced`: the reduced tube in characteristic `p`, in the divisibility form step 3 uses.
 - Lemma 6′ is `L6.lean` (proved); Lemma 7 is B3 `weierstrass_count`; Lemma 8 is B2 `checkI_inDisc`.
 
-**Status (2026-12-08, about 7,180 lines of M4 code):**
+**Status (2026-12-09, about 9,140 lines of M4 code): T1 (`pkPrime`) is proved.** `#print axioms Risch.AlgC.M4.pkPrime`:
+`propext`, `Classical.choice`, `Quot.sound`. No `sorry` in `PKSteps.lean`.
 - `pkPrime_of_steps` is proved: the composition has no gap.
 - `pkPrime` is proved from it.
 - **Proved** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`):
@@ -1955,11 +1956,27 @@ the ADR; no sign-off needed, they're checked by composing into T1), prove them, 
     nonzero element vanishes there and is unique; at each point `ord(Ψ) + Nd·[P = A] = Nd·ord(x − x_A) + N·Σ_v E(v)·[P
     over v]`; the only point over `v_A` is `(x_A, y_A)`; A's point and `E`'s points lie in A's tube (tubes coprime to
     `y − ȳ_A` have no roots near `y_A`); `Σ E(v)·#points(v) = d`.
-- **Still `sorry`:**
-  - on T1's path: steps 2–4's remaining assembly (the reduced tube norms are nonzero, from the irreducibility of `F̄`;
-    the tube factorization through Lemma 5 with A's tube `y − ȳ_A`; Lemma 6 per tube, with smoothness carried to
-    `ZMod p`'s algebraic closure; the CRT; step 4's degree argument), and steps 5–6;
-  - off T1's path: B5 and C2 (completeness), and `classPB_iff` (P1).
+  - Steps 2–4's assembly (`Step234d/e.lean`, `step234_main`): `F̄` irreducible (`SmoothIrr` over `𝔽_p`'s closure,
+    H4), so the reduced tube norms of `Ψ̄ ≠ 0` are nonzero (resultants, `Ψ̄` of `y`-degree `< n`); the tubes from
+    Lemma 5 with A's tube `y − ȳ_A` (`exists_tubes`); Lemma 6 per tube (smoothness carried to `𝔽_p`'s closure); the
+    CRT; step 4's degree argument (`(x − x̄_A)^{Nd}` divides every reduced coefficient of degree `≤ Nd − k`).
+  - Lemmas 3 and 4's proofs moved to `Lemma34.lean` (`lemma3_main`, `lemma4_main`), so steps 5–6 can use them;
+    `PKSteps.lean` restates them unchanged.
+  - Step 5 (`Step56a–d.lean`, `step5_main`): A's branch over `ℤ_p` by Hensel (H10); `ψ′ = c⁻¹·ψ(x_A + t, Y(t))`
+    with `c` the natural-number lift of `c̄`, `≡ t^{Nd}` mod `p` (step 4); `W = u_x(x_A + t)` distinguished of degree
+    `d` (check (i)); at every `t₀` of the disc, `ord_{t₀} ψ′ = N·E(v_P) ≤ N·ord_{t₀} W` (the point identity along
+    the re-centred branch, and `u_x(x) ∈ 𝔭_v^{E(v)}`); with `ψ′`'s Weierstrass degree `Nd`, `Wᴺ` is its
+    distinguished part (roots in `ℂ_p`, degrees), so `Wᴺ ∣ ψ′`. `W = tᵈ ⇒ E = d·A`: the order of `ψ′` at `0` is
+    `≥ Nd` and equals `N·E(v_A)`, and `d = Σ E(v)·[κ(v) : K]`.
+  - Step 6 (`Step56e–h.lean`, `residue_zero`): over `ℂ_p((s))`, the `n` sheets over `x_A` (H6: `n` simple roots,
+    each with a branch; A's sheet is A's branch) give `n` embeddings of `FF C`; Lemma 4 for
+    `ρ = Z/(F_y·(x − x_A)^{kNd})`, `Z = h·(ψ/c − (x − x_A)^{Nd})ᵏ`; Lemma 3 gives `Tr ρ = β_{n−1}/(x − x_A)^{kNd}`
+    with `deg β_{n−1} ≤ kNd − 2` (Lemma 2: `Z` is integral, of pole order `≤ i + j + kNd ≤ kNd + n − 3` at
+    infinity), so its residue is `0`; at the other sheets `ψ` has order `≥ Nd` (point identity, H6), so their
+    residues are `0`. Hence A's residue, which is TA's residue condition, is `0`.
+  - Steps 5–6's assembly (`Step56i.lean`, `step56_main`): milestone 2's `unit_split`, `disc5`, `disc5_hyp`, `res5`;
+    the residue read in `ℚ_p`; the rank from H9 through B4 and `rank_of_leftInvPσ`.
+- **Still `sorry`** (all off T1's path): B5 and C2 (completeness), and `classPB_iff` (P1).
 - Lemma 1 also unblocks the owed `IsPlaceAt` uniqueness (it needs normality at a smooth point).
 
 The statements (`Risch/AlgC/M4/PKSteps.lean`):
