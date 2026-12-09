@@ -14,6 +14,7 @@ import Risch.AlgC.M4.GoodRed
 import Risch.AlgC.M4.SmoothCpProof
 import Risch.AlgC.M4.PointCount
 import Risch.AlgC.M4.TubeAlg
+import Risch.AlgC.M4.Step234c
 
 /-!
 # ADR 0062 §2.19: Theorem PK′'s proof, as internal statements (the lead, 2026-12-09: no sign-off needed; checked by
