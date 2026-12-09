@@ -2,6 +2,7 @@ import Risch.AlgC.M4.TopDefs
 import Risch.AlgC.M4.L6
 import Risch.G5.Base.DiscKernel
 import Risch.GC.K.Maximal
+import Risch.AlgC.M4.Weierstrass
 
 /-!
 # ADR 0062 §2.19: Theorem PK′'s proof, as internal statements (the lead, 2026-12-09: no sign-off needed; checked by

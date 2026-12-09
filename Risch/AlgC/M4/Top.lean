@@ -89,8 +89,8 @@ theorem checkI_inDisc (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K �
 /-- **M4-B3 (Lemma 7 with Lemma 6′'s orders: `ℂ_p` → `𝔽_p`).** The Weierstrass degree of `f ∈ ℤ_p⟦t⟧` (the order of
 `f mod p`) counts `f`'s zeros in the open unit disc of `ℂ_p`, with multiplicity (`orderAt`). -/
 theorem weierstrass_count (f : PowerSeries ℤ_[p]) (hf : PowerSeries.map PadicInt.toZMod f ≠ 0) :
-    (PowerSeries.map PadicInt.toZMod f).order = ∑ᶠ t₀ : {t : ℂ_[p] // ‖t‖ < 1}, orderAt t₀.1 f := by
-  sorry
+    (PowerSeries.map PadicInt.toZMod f).order = ∑ᶠ t₀ : {t : ℂ_[p] // ‖t‖ < 1}, orderAt t₀.1 f :=
+  weierstrass_count' f hf
 
 /-- **M4-B4 (check (ii): `K` → `ℂ_p`).** Through `σ`, the checker's Taylor coefficients over `K` are those of `ω_h/ds`
 along A's branch over `ℂ_p` (the parametrization `(x_A + s, Y(s))` of Lemma 6′ at A). -/
