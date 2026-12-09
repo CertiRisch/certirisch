@@ -103,4 +103,59 @@ theorem not_root_of_coprime (R : (PowerSeries ℤ_[p])[X]) (hR : R.Monic) (a : �
   rw [h1, norm_one] at h2
   exact lt_irrefl _ h2
 
+/-! ### Sums over tube points -/
+
+/-- **Reindexing.** If `f` vanishes off a finite set `S` of points, each in the tube (`P.2 ∈ Rts (P.1 − x₀)`), then the
+sum over the disc and the tube's roots is the sum over `S`. -/
+theorem finsum_tube_eq {M : Type*} [AddCommMonoid M] (x₀ : ℂ_[p]) (Rts : {t : ℂ_[p] // ‖t‖ < 1} → Finset ℂ_[p])
+    (f : ℂ_[p] × ℂ_[p] → M) (S : Finset (ℂ_[p] × ℂ_[p])) (hf : ∀ P, P ∉ S → f P = 0)
+    (hS : ∀ P ∈ S, ∃ h : ‖P.1 - x₀‖ < 1, P.2 ∈ Rts ⟨P.1 - x₀, h⟩) :
+    ∑ᶠ t₀ : {t : ℂ_[p] // ‖t‖ < 1}, ∑ η ∈ Rts t₀, f (x₀ + t₀.1, η) = ∑ P ∈ S, f P := by
+  classical
+  -- the `t₀` that occur
+  set T : Finset {t : ℂ_[p] // ‖t‖ < 1} := (S.image fun P => P.1 - x₀).subtype fun t => ‖t‖ < 1
+  have hsupp : Function.support (fun t₀ : {t : ℂ_[p] // ‖t‖ < 1} => ∑ η ∈ Rts t₀, f (x₀ + t₀.1, η)) ⊆ T := by
+    intro t₀ ht
+    rw [Function.mem_support] at ht
+    obtain ⟨η, -, hη⟩ := Finset.exists_ne_zero_of_sum_ne_zero ht
+    have hP : (x₀ + t₀.1, η) ∈ S := by by_contra h; exact hη (hf _ h)
+    rw [Finset.mem_coe, Finset.mem_subtype, Finset.mem_image]
+    exact ⟨_, hP, by simp⟩
+  rw [finsum_eq_sum_of_support_subset _ hsupp]
+  -- restrict the inner sums to `S`
+  have hinner : ∀ t₀ ∈ T, ∑ η ∈ Rts t₀, f (x₀ + t₀.1, η) =
+      ∑ η ∈ (Rts t₀).filter fun η => (x₀ + t₀.1, η) ∈ S, f (x₀ + t₀.1, η) := by
+    intro t₀ _
+    rw [Finset.sum_filter_of_ne]
+    intro η _ hη; by_contra h; exact hη (hf _ h)
+  rw [Finset.sum_congr rfl hinner, Finset.sum_sigma']
+  refine Finset.sum_nbij' (fun σ => (x₀ + σ.1.1, σ.2)) (fun P => if h : ‖P.1 - x₀‖ < 1 then ⟨⟨P.1 - x₀, h⟩, P.2⟩
+    else ⟨⟨0, by simp⟩, P.2⟩) ?_ ?_ ?_ ?_ ?_
+  · intro σ hσ
+    simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_filter] at hσ
+    exact hσ.2.2
+  · intro P hP
+    obtain ⟨h, hR⟩ := hS P hP
+    simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_filter, h, ↓reduceDIte]
+    refine ⟨Finset.mem_subtype.2 (Finset.mem_image.2 ⟨P, hP, rfl⟩), hR, ?_⟩
+    simpa using hP
+  · intro σ _
+    have h : ‖x₀ + σ.1.1 - x₀‖ < 1 := by simpa using σ.1.2
+    simp only [h, ↓reduceDIte]
+    ext <;> simp
+  · intro P hP
+    obtain ⟨h, -⟩ := hS P hP
+    simp only [h, ↓reduceDIte]
+    ext <;> simp
+  · intro σ _; rfl
+
+/-- If no point of `S` lies in the tube, the sum vanishes. -/
+theorem finsum_tube_eq_zero {M : Type*} [AddCommMonoid M] (x₀ : ℂ_[p])
+    (Rts : {t : ℂ_[p] // ‖t‖ < 1} → Finset ℂ_[p]) (f : ℂ_[p] × ℂ_[p] → M) (S : Finset (ℂ_[p] × ℂ_[p]))
+    (hf : ∀ P, P ∉ S → f P = 0) (hS : ∀ P ∈ S, ∀ h : ‖P.1 - x₀‖ < 1, P.2 ∉ Rts ⟨P.1 - x₀, h⟩) :
+    ∑ᶠ t₀ : {t : ℂ_[p] // ‖t‖ < 1}, ∑ η ∈ Rts t₀, f (x₀ + t₀.1, η) = 0 := by
+  refine finsum_eq_zero_of_forall_eq_zero fun t₀ => Finset.sum_eq_zero fun η hη => ?_
+  refine hf _ fun hP => hS _ hP (by simpa using t₀.2) ?_
+  simpa using hη
+
 end Risch.AlgC.M4
