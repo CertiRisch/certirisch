@@ -134,4 +134,25 @@ theorem weierstrass_count' (f : PowerSeries ℤ_[p]) (hf : PowerSeries.map Padic
   rw [← Nat.cast_sum, sum_rootMultiplicity, natDegree_map_eq_of_injective jz_injective',
     H.natDegree_eq_toNat_order_map, order_map_eq, ENat.coe_toNat (PowerSeries.order_eq_top.not.2 hf')]
 
+/-- The zeros of `f` (nonzero mod `p`) in the open unit disc are finitely many. -/
+theorem orderAt_support_finite (f : PowerSeries ℤ_[p]) (hf : PowerSeries.map PadicInt.toZMod f ≠ 0) :
+    (Function.support fun t₀ : {t : ℂ_[p] // ‖t‖ < 1} => orderAt t₀.1 f).Finite := by
+  classical
+  have hf' : PowerSeries.map (IsLocalRing.residue ℤ_[p]) f ≠ 0 := by
+    intro h; apply hf
+    have := order_map_eq f
+    rw [h, PowerSeries.order_zero] at this
+    exact PowerSeries.order_eq_top.1 this
+  obtain ⟨D, h, H⟩ := PowerSeries.exists_isWeierstrassFactorization hf'
+  have hD0 : D ≠ 0 := H.isDistinguishedAt.monic.ne_zero
+  have hDm0 : D.map jz ≠ 0 := (Polynomial.map_ne_zero_iff jz_injective').2 hD0
+  have hterm : ∀ t₀ : {t : ℂ_[p] // ‖t‖ < 1}, orderAt t₀.1 f = (D.map jz).rootMultiplicity t₀.1 := by
+    intro t₀
+    rw [H.eq_mul, orderAt_mul _ t₀.2, orderAt_coe _ _ hD0, orderAt_unit _ t₀.2 _ H.isUnit, add_zero]
+  set s := (D.map jz).roots.toFinset
+  refine Set.Finite.subset (s.subtype fun t => ‖t‖ < 1 : Finset _).finite_toSet fun t₀ ht => ?_
+  rw [Function.mem_support, hterm] at ht
+  rw [Finset.mem_coe, Finset.mem_subtype, Multiset.mem_toFinset, mem_roots hDm0]
+  exact (rootMultiplicity_pos hDm0).1 (Nat.pos_of_ne_zero (by exact_mod_cast ht))
+
 end Risch.AlgC.M4
