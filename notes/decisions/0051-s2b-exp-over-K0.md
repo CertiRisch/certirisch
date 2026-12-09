@@ -7898,3 +7898,17 @@ Any `integral` ↔ `notElementary` flip found stops the work and is reported bef
    become a field of `BCfg`'s well-formedness, the way the other `cfFQ` facts are carried.
 3. The checkpoint position (suggested: after `mapRebase`'s algebra and the simple invariants, about
    1,000 lines).
+
+### The lead's decisions on step 2's text (2026-12-09), verbatim
+
+> Step 2: (1) Mapping rules and removals signed off. Conditions: show
+> TB-S12b/c before and after side by side in the ADR; regression check
+> that every input that answered before gives the same answer, with C′
+> the only expected change (refused notFree → integral); C-S2's text
+> unchanged. (2) RebaseLawful as a hypothesis on the statements that need
+> it, not a BCfg field (the default identity rebase isn't lawful). (3)
+> Checkpoint when the new bstep compiles and about a quarter of the 27
+> case-split proofs are redone, or at 1,000 lines, whichever first;
+> report the projected total. Trigger stays at 4,000.
+
+Work on branch `tb-inpass-rebase` (worktree `~/scratch/wt-step2`).
