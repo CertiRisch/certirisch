@@ -451,6 +451,7 @@ import Risch.AlgC.M4.P2.Sound
 import Risch.AlgC.M4.P3.H3
 import Risch.AlgC.M4.P3.H3Q
 import Risch.AlgC.M4.P3.H1
+import Risch.AlgC.M4.P3.DerivP
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -715,6 +716,10 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.FactorLift.lift2, "G"),
   -- (P2's I7, 2026-12-09: generic in the finite extension's [Algebra K L], M4/P2/Norm.lean)
   (`Risch.AlgC.M4.P2.charpoly_leftMulMatrix_eq_minpoly_pow, "G"),
+  -- (P3's derivP, 2026-12-09: only their auto-generated simp lemmas bind a map, the scalar tower ℚ[X] → ℚ(x) → FF C;
+  -- M4/P3/DerivP.lean)
+  (`Risch.AlgC.M4.P3.derivP_eq_matId, "G"),
+  (`Risch.AlgC.M4.P3.resP_ne, "G"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),
