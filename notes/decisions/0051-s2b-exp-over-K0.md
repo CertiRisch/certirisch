@@ -7661,3 +7661,43 @@ Total: 400–850 raw, 800–1,700 with the lead's ~2× factor. It changes signed
 
 It would make the search terminate fast in principle, not only in practice. It would also lose
 `ptEnum`'s independence from `k` (one enumeration for every `FQ k`).
+
+### The lead's decision on amendment S″ (2026-12-08), verbatim
+
+> Amendment S″: signed off, text and pins. Implement on a branch, gate,
+> then start step 1. Record in the ADR as a known performance item: FQ
+> arithmetic (a multivariate SP.gcd per coefficient operation) dominates
+> all four remaining slow inputs; list them as its benchmark. Not
+> scheduled now.
+
+Amendment S″ is implemented on branch `adr55-amendSpp`, with `Test/Adr55NzPt.lean` and four new
+perturbations in `test_adr55_statements.py`.
+
+### Known performance item: `FQ` arithmetic (recorded 2026-12-08; not scheduled)
+
+**What.** Exact arithmetic in `FQ k` normalizes every coefficient operation through a multivariate
+`SP.gcd` (`FQpair.mul`, `FQpair.checkedDiv`). Rational-function normalization over `FQ`
+(`RatFn.normalizeR`, `gcdU`) performs many such operations. With 4–15 parameters this dominates
+the builder (its steps and its checker's walk) and the exp RDE's limited integration.
+
+Evidence: `0051-draft/debt27/trace/` and `optb/samplesb-*.txt`, from compiled runs with `perf`
+and sampled backtraces. About 55% of the profiled time is allocation and freeing; every sample is
+inside `normalizeR` / `gcdU`.
+
+**Benchmark: the four remaining slow inputs** (Rubi entries, all outside S2b's scope through
+`expArgHasLog`; compiled, with amendment S″'s prototype):
+
+| input | parameters | time (compiled) | where |
+|---|---|---|---|
+| R-3.5-28 | `FQ 4` | `integrateE` about 233 s (`abs`) | builder (its steps and `repOfC`'s walk) |
+| R-3.1.5-69 | `FQ 5` | `integrateE` about 437 s (`abs`) | the exp RDE's limited integration (`liNonLogK` → `paramExpLI` → `coreG` → `solveSel`) |
+| R-3.3-1191 | `FQ 11` | over 300 s (certificate built, run not finished) | builder (`bstep_logRw`, `normalizeR`) |
+| R-3.2.3-108 | `FQ 15` | over 300 s, in the builder | builder (`visitC`, `normalizeR`) |
+
+**Possible directions** (not scoped):
+- delayed or fraction-free normalization in `FQ`;
+- a cheaper `SP.gcd` (e.g. a content/primitive-part split, or heuristic gcd);
+- modular or evaluation-and-interpolation arithmetic for `RatFn` over `FQ`.
+
+Any of them touches `FQ`'s lawful operations, used by route A's representative and by the
+checker. So any change goes through sign-off.
