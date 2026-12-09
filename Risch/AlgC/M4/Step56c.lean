@@ -149,7 +149,7 @@ theorem orderAt_eq (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1)
       simp only [hA, ↓reduceIte, mul_one, map_zero, zero_add] at hpi
       rw [PowerSeries.order_X, mul_one] at hpi
       rw [add_comm (((N * d : ℕ) : ℕ∞))] at hpi
-      exact WithTop.add_right_cancel (ENat.coe_ne_top _) hpi
+      exact WithTop.add_right_cancel (ENat.natCast_ne_top _) hpi
     · have hnA : ¬ OverPlC σ C vA ξ η := fun hov => by
         obtain ⟨h1, -⟩ := pt_of_overA C σ hn xA yA vA hvA ξ η hov
         apply ht0
