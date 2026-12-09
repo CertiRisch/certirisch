@@ -9229,3 +9229,70 @@ These are applied with the proofs, not now.
 3. F2's deletion.
 
 The checkpoint is at 1,500 new lines and the trigger at 3,000.
+
+### Steps 3–4 statement changes: signed off (the lead, 2026-12-09)
+
+> Steps 3–4 statement changes signed off: (1) S2bInR v4 = S2bIn ∧
+> expArgHasLog = false; keep the narrowing predicates, pins and
+> S2bNarrowGuards until F2's deletion, then remove them in one trust-base
+> change. (2) buildFQ_ledgerFree without hn1/hn2. (3) The two pin
+> updates. (4) The perturbation set as proposed. Tests in new files, each
+> under 120 s; probes still too slow stay as comments. Go ahead with the
+> proofs, riskiest first; checkpoint at 1,500 new lines, trigger at 3,000,
+> report at the checkpoint without waiting.
+
+### Steps 3–4: two findings before the proofs (2026-12-09)
+
+**Finding 1: F1 must be re-proved on the widened scope (not in the earlier estimates).** F1
+(`fallbackA_false`: no exp constant has a fractional coefficient on a log entry) and the ledger
+invariant `LedI` are proved through the image invariant `IInv` (`FreeExpF1.lean`). `IInv` tracks only
+the positions with no exp or log below (`noEL`), and requires every exp argument to be `noEL`
+(`hexp`, from the two narrowings). On the widened scope an exp argument can contain an `x`-free exp
+(`exp(x + e)`, `exp(e^e)`). Such an exp's value is a monomial in exp entries' symbols, which are not
+in `ι`'s image. So `IInv` (values in `ι`'s image) is false there.
+
+The fix keeps F1's argument and changes its field:
+- replace "`ι`'s image" by the subfield `FA` of `FQ (k + J)` that avoids the variables of the log
+  entries of the pass's final ledger. Exp entries' symbols are in `FA`; log entries' symbols are not;
+- replace `noEL` positions by positions with no log and no `x`-dependent exp below (`noLX`). On
+  `sfIn`, with no log in an exp's argument, every exp argument is `noLX`;
+- an `x`-free exp's value, `Π σᵢ^{mᵢ}`, is in `FA`, because its coordinates on log entries are `0`.
+  That is F1 itself at an earlier position, so it is an induction along the pass.
+
+F1's coefficient argument (`coeff_zero_of_notMem`) is unchanged. Estimate 300–500 lines.
+`bstep_go_LInd` (`FreeU.lean`, ledger independence along an uncharged pass) and `FrInv` take the new
+invariant in place of `hexp`.
+
+**Finding 2: the shift pass's simulation is harder than estimated; a one-line builder change avoids
+it (for the lead).** The planned simulation said that on S2b's scope the shift pass (`buildCT`'s
+second walk, from `b1`'s full ledger) repeats `b1`'s pass at every exp position. That is false as
+stated.
+- At a genE position, `try1` (`solveZ` against the ledger) can succeed in the shift pass where it
+  failed in `b1`'s pass, because the shift pass starts from the full ledger.
+- Example: `exp(x + e)·exp(e^e)` with a log constant elsewhere. In `b1`'s pass, `exp(x+e)`'s constant
+  `σ_e` is not yet in the ledger (`exp(e^e)`'s entry comes later), so `try2` places `0`. In the shift
+  pass the entry exists, so `try1` places `σ_e`.
+- Then the generator's argument and `θ` differ. The towers differ, and so do the later exp
+  constants, by integer combinations of the ledger.
+
+A simulation can still be proved: the two passes' `w`s agree, and the exp constants differ by
+`ℤ`-combinations of the ledger. But the relation covers every position (log and `x`-dependent exp
+values differ by constant factors), like the re-basing simulation (about 1,500 lines). Estimate
+600–1,200 lines, against the earlier 300–600.
+
+**Option (S) (recommended): run the shift pass uncharged.** In `buildCT`, pass 2's choices become
+`{ rn with shift := shiftsOf cf b1, charged := [] }`.
+- The guards read only `charged`, so in the shift pass neither guard fires. A fractional request
+  there returns `.rescaleE`. That is not `.go`, so `buildCT` falls back to `pick [c1, c1']`, as it
+  does today for any pass-2 failure.
+- So pass 2's certificate, when chosen, comes from an uncharged pass. Its ledger is free by the same
+  per-step argument as pass 1's (spanQS-`none` entries, F1), with no simulation.
+- Behaviour changes only where the shift pass would have reached a guard. A site-2 guard gives a
+  non-free ledger, which `ranGen` refuses anyway. A site-1 guard gives `try1`/`try2`'s placement; now
+  the certificate falls back to `c1`. By the probes, neither happens on S2b's scope. I will re-run
+  the 51 probes and the `S2bFreeLedger` guards with the change to check that.
+- It changes `buildCT`, a definition pinned in `Test/Adr55Statements.lean` (TB-D5, with
+  `towerBuilderFQ`). TB-S8 is unaffected: a failing pass 2 already falls back to `c1` in its proof.
+
+**Order meanwhile.** Finding 1 and the claim (the pass relation and the run induction) are needed
+under either option. I do them first, and I don't touch `buildCT` until the lead decides.
