@@ -124,11 +124,11 @@ section ValDVR
 variable {B L : Type*} [CommRing B] [IsDomain B] [IsNoetherianRing B] (𝔪 : Ideal B) [𝔪.IsMaximal] (π : B)
   (hmax : IsLocalRing.maximalIdeal (Localization.AtPrime 𝔪) =
     Ideal.span {algebraMap B (Localization.AtPrime 𝔪) π})
-  [Field L] (f : B →+* L) (v : Valuation L (WithZero (Multiplicative ℤ))) (hv : ∀ b ∉ 𝔪, v (f b) = 1)
-include hmax hv
 
 omit [CharZero K] [DecidableEq K] in
-theorem val_eq_pow (b : B) (hb : b ≠ 0) : ∃ n : ℕ, v (f b) = v (f π) ^ n := by
+include hmax in
+/-- In `B`, every `b ≠ 0` is `πⁿ·a/s` with `a, s ∉ 𝔪`. -/
+theorem exists_pow_decomp (b : B) (hb : b ≠ 0) : ∃ (n : ℕ) (a s : B), a ∉ 𝔪 ∧ s ∉ 𝔪 ∧ b * s = π ^ n * a := by
   set R := Localization.AtPrime 𝔪
   have hinj := IsLocalization.injective R 𝔪.primeCompl_le_nonZeroDivisors
   have hx : algebraMap B R b ≠ 0 := fun h => hb (hinj (by rw [h, map_zero]))
@@ -136,12 +136,19 @@ theorem val_eq_pow (b : B) (hb : b ≠ 0) : ∃ n : ℕ, v (f b) = v (f π) ^ n 
   obtain ⟨⟨a, s⟩, rfl⟩ := IsLocalization.mk'_surjective 𝔪.primeCompl u
   have ha : a ∉ 𝔪 := fun h => (IsLocalRing.notMem_maximalIdeal.2 hu)
     ((IsLocalization.AtPrime.mk'_mem_maximal_iff R 𝔪 a s).2 h)
-  have heq : b * s = π ^ n * a := by
-    apply hinj
-    rw [map_mul, map_mul, map_pow, hbu, mul_assoc, IsLocalization.mk'_spec]
+  refine ⟨n, a, s, ha, s.2, ?_⟩
+  apply hinj
+  rw [map_mul, map_mul, map_pow, hbu, mul_assoc, IsLocalization.mk'_spec]
+
+variable [Field L] (f : B →+* L) (v : Valuation L (WithZero (Multiplicative ℤ))) (hv : ∀ b ∉ 𝔪, v (f b) = 1)
+include hmax hv
+
+omit [CharZero K] [DecidableEq K] in
+theorem val_eq_pow (b : B) (hb : b ≠ 0) : ∃ n : ℕ, v (f b) = v (f π) ^ n := by
+  obtain ⟨n, a, s, ha, hs, heq⟩ := exists_pow_decomp 𝔪 π hmax b hb
   have h2 := congrArg (fun x => v (f x)) heq
   simp only [map_mul, map_pow] at h2
-  rw [hv _ s.2, hv _ ha, mul_one, mul_one] at h2
+  rw [hv _ hs, hv _ ha, mul_one, mul_one] at h2
   exact ⟨n, h2⟩
 
 omit [CharZero K] [DecidableEq K] in
