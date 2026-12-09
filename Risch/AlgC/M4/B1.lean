@@ -307,4 +307,96 @@ theorem place_facts (C : Curve K) [Fact (Irreducible C.toPolyK)]
 
 end MainB1
 
+section AssembleB1
+
+variable {p : ℕ} [Fact p.Prime] (σ : K →+* ℚ_[p])
+
+omit [DecidableEq K] [CharZero K] in
+theorem coeff_bivOfVec {n : ℕ} (b : Fin n → K[X]) (i : ℕ) :
+    (bivOfVec b).coeff i = if h : i < n then b ⟨i, h⟩ else 0 := by
+  classical
+  rw [bivOfVec, finsetSum_coeff]
+  split_ifs with h
+  · rw [Finset.sum_eq_single ⟨i, h⟩]
+    · rw [coeff_monomial_same]
+    · intro k _ hk; exact coeff_monomial_of_ne _ (fun h' => hk (Fin.ext h'.symm))
+    · intro h'; exact absurd (Finset.mem_univ _) h'
+  · exact Finset.sum_eq_zero fun k _ => coeff_monomial_of_ne _ (fun h' => h (h' ▸ k.2))
+
+omit [DecidableEq K] [CharZero K] in
+theorem int_bivOfVec {n : ℕ} (b : Fin n → K[X]) (hb : ∀ k j, ‖σ ((b k).coeff j)‖ ≤ 1) :
+    ∀ i j, ‖σ (((bivOfVec b).coeff i).coeff j)‖ ≤ 1 := by
+  intro i j
+  rw [coeff_bivOfVec]
+  split_ifs
+  · exact hb _ _
+  · simp
+
+theorem toFFK_bivOfVec (C : Curve K) [Fact (Irreducible C.toPolyK)] (z : FF C) (b : Fin C.n → K[X])
+    (hz : Risch.G5.K.InRK C z b) : toFFK C (AdjoinRoot.mk C.toPoly (bivOfVec b)) = z := by
+  rw [hz, toFFK, AdjoinRoot.lift_mk, bivOfVec, eval₂_finsetSum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [eval₂_monomial, ← IsScalarTower.algebraMap_apply]
+
+/-- **B1.** -/
+theorem b1_main (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1) (hsm : SmoothCp (bivσ σ C.toPoly))
+    (v : HeightOneSpectrum (Risch.GC.K.OC C)) (ξ η : ℂ_[p]) (hP : OverPlC σ C v ξ η)
+    (Xs Ys : PowerSeries ℂ_[p]) (hpar : ParAt (bivσ σ C.toPoly) ξ η Xs Ys)
+    (z : FF C) (b : Fin C.n → K[X]) (hz : Risch.G5.K.InRK C z b) (hb : ∀ k j, ‖σ ((b k).coeff j)‖ ≤ 1)
+    (m : ℕ) :
+    (evalSer (bivσ σ (bivOfVec b)) Xs Ys).order = m ↔ Place.val C (.inl v) z = WithZero.exp (-(m : ℤ)) := by
+  classical
+  set F := C.toPoly
+  have hF : eval₂ (eval₂RingHom (PowerSeries.C.comp (embC σ)) Xs) Ys F = 0 := by
+    have := hpar.2.2.1; rw [evalSer_bivσ σ Xs Ys F hint] at this; exact this
+  have h0 : eval₂ (eval₂RingHom (embC σ) ξ) η F = 0 := by rw [← evalAt_map_eq]; exact hP.1
+  obtain ⟨𝔪, h𝔪, π, hmem, hmax, hv1, hπv, hπ𝔪, g, hg𝔪, hg1⟩ :=
+    place_facts σ C hint hsm v ξ η hP Xs Ys hpar hF h0
+  have : IsDomain (AdjoinRoot F) := isDomain_B C
+  set ε := εB σ C Xs Ys hF
+  have hunit : ∀ b ∉ 𝔪, (ε b).order = 0 := by
+    intro b hb
+    by_contra hne
+    apply hb
+    rw [hmem, ← cc_εB σ C ξ η Xs Ys hpar.1 hpar.2.1 hF h0]
+    exact PowerSeries.order_ne_zero_iff_constCoeff_eq_zero.1 hne
+  have hdec : ∀ b ≠ 0, ∃ n : ℕ, (ε b).order = n • (ε π).order ∧
+      v.valuation (FF C) (toFFK C b) = WithZero.exp (-(n : ℤ)) := by
+    intro b hb
+    obtain ⟨n, a, s, ha, hs, heq⟩ := exists_pow_decomp 𝔪 π hmax b hb
+    refine ⟨n, ?_, ?_⟩
+    · have h := congrArg (fun x => (ε x).order) heq
+      simp only [map_mul, map_pow, PowerSeries.order_mul, PowerSeries.order_pow, hunit _ ha, hunit _ hs,
+        add_zero] at h
+      exact h
+    · have h := congrArg (fun x => v.valuation (FF C) (toFFK C x)) heq
+      simp only [map_mul, map_pow, hv1 _ ha, hv1 _ hs, mul_one, hπv] at h
+      rw [h, ← WithZero.exp_nsmul]; congr 1; simp
+  -- `ord ε(π) = 1`
+  have hg0 : g ≠ 0 := by rintro rfl; rw [map_zero, PowerSeries.order_zero] at hg1; exact ENat.top_ne_one hg1
+  have he : (ε π).order = 1 := by
+    obtain ⟨n, hn, -⟩ := hdec g hg0
+    rw [hg1] at hn
+    have h1 : (n : ℕ∞) * (ε π).order = 1 := by rw [← nsmul_eq_mul]; exact hn.symm
+    have hne : (ε π).order ≠ ⊤ := by
+      intro htop
+      rw [htop] at h1
+      have hn0 : (n : ℕ∞) ≠ 0 := by rintro h; rw [h, zero_mul] at h1; exact zero_ne_one h1
+      rw [ENat.mul_top hn0] at h1; exact ENat.top_ne_one h1
+    obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 hne
+    rw [← hk] at h1 ⊢
+    have : n * k = 1 := by exact_mod_cast h1
+    rw [Nat.eq_one_of_mul_eq_one_left this]; rfl
+  -- the element `z`
+  rw [evalSer_bivσ σ Xs Ys _ (int_bivOfVec σ b hb), ← εB_mk σ C Xs Ys hF, ← toFFK_bivOfVec C z b hz]
+  change (ε _).order = _ ↔ v.valuation (FF C) _ = _
+  by_cases hw : AdjoinRoot.mk F (bivOfVec b) = 0
+  · rw [hw, map_zero, map_zero, map_zero, PowerSeries.order_zero]
+    exact ⟨fun h => absurd h (ENat.top_ne_natCast m), fun h => absurd h.symm (WithZero.exp_ne_zero)⟩
+  · obtain ⟨n, hn, hv⟩ := hdec _ hw
+    rw [hn, he, hv, nsmul_eq_mul, mul_one, WithZero.exp_inj, neg_inj, Nat.cast_inj, Nat.cast_inj]
+
+end AssembleB1
+
 end Risch.AlgC.M4

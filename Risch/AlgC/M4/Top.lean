@@ -1,4 +1,5 @@
 import Risch.AlgC.M4.PKSteps
+import Risch.AlgC.M4.B1
 
 /-!
 # ADR 0062 §2.17: milestone 4's top-level statements (draft for sign-off; proofs `sorry`)
@@ -72,8 +73,8 @@ theorem order_parAt_eq_val (σ : K →+* ℚ_[p]) (C : Curve K) [Fact (Irreducib
     (Xs Ys : PowerSeries ℂ_[p]) (hpar : ParAt (bivσ σ C.toPoly) ξ η Xs Ys)
     (z : FF C) (b : Fin C.n → K[X]) (hz : Risch.G5.K.InRK C z b) (hb : ∀ k j, ‖σ ((b k).coeff j)‖ ≤ 1) (m : ℕ) :
     (evalSer (bivσ σ (bivOfVec b)) Xs Ys).order = m ↔
-      Place.val C (.inl v) z = WithZero.exp (-(m : ℤ)) := by
-  sorry
+      Place.val C (.inl v) z = WithZero.exp (-(m : ℤ)) :=
+  b1_main σ C hint hsm v ξ η hP Xs Ys hpar z b hz hb m
 
 /-- **M4-B2 (check (i), Lemma 8: `K`/`𝔽_p` → `ℂ_p`).** If `A` is `p`-integral (H5) and both coordinate norms of `E`
 pass check (i), every `ℂ_p`-point of `E` lies in A's residue disc (both coordinates). Without H5, `R.res` is
