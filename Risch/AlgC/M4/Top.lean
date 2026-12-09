@@ -1,4 +1,4 @@
-import Risch.AlgC.M4.TopDefs
+import Risch.AlgC.M4.PKSteps
 
 /-!
 # ADR 0062 §2.17: milestone 4's top-level statements (draft for sign-off; proofs `sorry`)
@@ -37,7 +37,8 @@ theorem pkPrime (C : Curve K) [Fact (Irreducible C.toPolyK)]
     (L : List (List K)) (hL : Risch.GC.K.leftInvPK R L (taylorP C xA yA d) d = true)
     (N : ℕ) (hN : 1 ≤ N) :
     ¬ ∃ a : FF C, PrincipalRel C (N • (E - d • Finsupp.single (.inl vA) 1)) 0 a := by
-  sorry
+  exact pkPrime_of_steps C R σ xA yA vA E d L N hC hsq hR hp2 hint hgood hA hxA hyA hsep hchart hvA hE0 hEaff hd
+    hix hiy hDA hL hN
 
 /-- **M4-C2 (§2.12 (c), internal; number fields only).** For a class P curve over a number field `K` and a base point
 with H6 that is not a Weierstrass point in characteristic 0 (`det M_g ≠ 0`), the checks hold at every service prime
