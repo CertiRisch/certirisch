@@ -233,4 +233,117 @@ theorem local_mult_le (F : Biv p) (hFm : F.Monic) (hF : SmoothCp F) (x₁ η : �
       rw [hfact]; exact Dvd.dvd.mul_right (pow_dvd_pow_of_dvd hX r) _
     exact PowerSeries.X_pow_dvd_iff.1 hdvd |> fun h' => PowerSeries.nat_le_order _ _ h'
 
+/-! ### Stage C: the conjugate branches over `x₁ + sᵉ` -/
+
+/-- The data of a point's normalized parametrization: `τ = X(v) − x₁ = λ(v)ᵉ`, `μ = λ⁻¹`, `ζ` a primitive `e`-th root of
+unity; `σ_k(s) = μ(ζᵏ s)` and `y_k(s) = Y(σ_k(s))`. -/
+structure Branch (x₁ η : ℂ_[p]) (Xs Ys : PS) where
+  e : ℕ
+  he : 0 < e
+  hord : (Xs - PowerSeries.C x₁).order = e
+  μ : PS
+  hμ0 : PowerSeries.constantCoeff μ = 0
+  hμ1 : PowerSeries.coeff 1 μ ≠ 0
+  hμ : ((Xs - PowerSeries.C x₁).subst μ : PS) = PowerSeries.X ^ e
+  ζ : ℂ_[p]
+  hζ : IsPrimitiveRoot ζ e
+
+namespace Branch
+
+variable {x₁ η : ℂ_[p]} {Xs Ys : PowerSeries ℂ_[p]} (B : Branch x₁ η Xs Ys)
+
+/-- `σ_k(s) = μ(ζᵏ s)`. -/
+noncomputable def σ (k : ℕ) : PS := PowerSeries.rescale (B.ζ ^ k) B.μ
+
+/-- `y_k(s) = Y(σ_k(s))`. -/
+noncomputable def y (k : ℕ) : PS := Ys.subst (B.σ k)
+
+theorem σ0 (k : ℕ) : PowerSeries.constantCoeff (B.σ k) = 0 := by
+  rw [σ, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_rescale, pow_zero, one_mul,
+    PowerSeries.coeff_zero_eq_constantCoeff_apply, B.hμ0]
+
+theorem σ1 (k : ℕ) : PowerSeries.coeff 1 (B.σ k) ≠ 0 := by
+  rw [σ, PowerSeries.coeff_rescale, pow_one]
+  exact mul_ne_zero (pow_ne_zero _ (B.hζ.ne_zero B.he.ne')) B.hμ1
+
+theorem hasSubst (k : ℕ) : PowerSeries.HasSubst (B.σ k) := PowerSeries.HasSubst.of_constantCoeff_zero' (B.σ0 k)
+
+theorem τ_subst (k : ℕ) : ((Xs - PowerSeries.C x₁).subst (B.σ k) : PS) = PowerSeries.X ^ B.e := by
+  rw [σ, ← rescale_subst _ _ _ B.hμ0, B.hμ, map_pow, PowerSeries.rescale_X, mul_pow, ← map_pow, ← pow_mul,
+    mul_comm k, pow_mul, B.hζ.pow_eq_one, one_pow, map_one, one_mul]
+
+theorem X_subst (k : ℕ) : (Xs.subst (B.σ k) : PS) = PowerSeries.C x₁ + PowerSeries.X ^ B.e := by
+  have h' : (Xs.subst (B.σ k) : PS) - PowerSeries.C x₁ = PowerSeries.X ^ B.e := by
+    rw [← B.τ_subst k, PowerSeries.subst_sub (B.hasSubst k), PowerSeries.subst_C]; rfl
+  rw [← h']; ring
+
+theorem y0 (hY : PowerSeries.constantCoeff Ys = η) (k : ℕ) : PowerSeries.constantCoeff (B.y k) = η := by
+  have := PowerSeries.constantCoeff_subst_of_constantCoeff_zero (B.σ0 k) Ys
+  show PowerSeries.constantCoeff (Ys.subst (B.σ k) : PS) = η
+  exact this.trans (by simpa using hY)
+
+theorem rescale_y (k : ℕ) : PowerSeries.rescale B.ζ (B.y k) = B.y (k + 1) := by
+  rw [y, rescale_subst _ _ _ (B.σ0 k), σ, PowerSeries.rescale_rescale, y, σ, pow_succ]
+
+theorem y_add_e (k : ℕ) : B.y (k + B.e) = B.y k := by
+  rw [y, y, σ, σ, pow_add, B.hζ.pow_eq_one, mul_one]
+
+/-- Composition with a series `Z` with `Z(0) = z`, `Z′(0) ≠ 0` is injective. -/
+theorem subst_injective_of (Z : PS) (z : ℂ_[p]) (hz : PowerSeries.constantCoeff Z = z)
+    (hZ1 : PowerSeries.coeff 1 Z ≠ 0) (a b : PS) (ha : PowerSeries.constantCoeff a = 0)
+    (hb : PowerSeries.constantCoeff b = 0) (h : (Z.subst a : PS) = Z.subst b) : a = b := by
+  have hW0 : PowerSeries.constantCoeff (Z - PowerSeries.C z) = 0 := by
+    rw [map_sub, hz, PowerSeries.constantCoeff_C, sub_self]
+  have hW1 : IsUnit (PowerSeries.coeff 1 (Z - PowerSeries.C z)) := by
+    rw [isUnit_iff_ne_zero, map_sub, PowerSeries.coeff_C, if_neg one_ne_zero, sub_zero]; exact hZ1
+  have hν := PowerSeries.subst_substInvOfIsUnit_left _ hW0 hW1
+  have hWs := PowerSeries.HasSubst.of_constantCoeff_zero' hW0
+  have hsa := PowerSeries.HasSubst.of_constantCoeff_zero' ha
+  have hsb := PowerSeries.HasSubst.of_constantCoeff_zero' hb
+  have hWa : ((Z - PowerSeries.C z).subst a : PS) = (Z - PowerSeries.C z).subst b := by
+    rw [PowerSeries.subst_sub hsa, PowerSeries.subst_sub hsb, h, PowerSeries.subst_C, PowerSeries.subst_C]
+  have ea := PowerSeries.subst_comp_subst_apply hWs hsa ((Z - PowerSeries.C z).substInvOfIsUnit hW1)
+  have eb := PowerSeries.subst_comp_subst_apply hWs hsb ((Z - PowerSeries.C z).substInvOfIsUnit hW1)
+  rw [hν, PowerSeries.subst_X hsa] at ea
+  rw [hν, PowerSeries.subst_X hsb] at eb
+  rw [ea, eb, hWa]
+
+/-- **The conjugate branches are distinct.** -/
+theorem y_injective (hY : PowerSeries.constantCoeff Ys = η) (hX : PowerSeries.constantCoeff Xs = x₁)
+    (hvel : PowerSeries.coeff 1 Xs ≠ 0 ∨ PowerSeries.coeff 1 Ys ≠ 0) {k l : ℕ} (hk : k < B.e) (hl : l < B.e)
+    (h : B.y k = B.y l) : k = l := by
+  have hσ : B.σ k = B.σ l := by
+    rcases hvel with hv | hv
+    · exact subst_injective_of Xs x₁ hX hv _ _ (B.σ0 k) (B.σ0 l) (by rw [B.X_subst, B.X_subst])
+    · exact subst_injective_of Ys η hY hv _ _ (B.σ0 k) (B.σ0 l) h
+  have h1 := congrArg (PowerSeries.coeff 1) hσ
+  simp only [σ, PowerSeries.coeff_rescale, pow_one] at h1
+  have := mul_right_cancel₀ B.hμ1 h1
+  exact B.hζ.pow_inj hk hl this
+
+end Branch
+
+/-- A normalized parametrization exists at every point where `τ = X(v) − x₁` is nonzero with `τ(0) = 0`. -/
+theorem exists_branch (x₁ η : ℂ_[p]) (Xs Ys : PS) (hX : PowerSeries.constantCoeff Xs = x₁)
+    (hτ : Xs - PowerSeries.C x₁ ≠ 0) : Nonempty (Branch x₁ η Xs Ys) := by
+  set τ := Xs - PowerSeries.C x₁
+  have hτ0 : PowerSeries.constantCoeff τ = 0 := by simp [τ, hX]
+  obtain ⟨e, he⟩ := ENat.ne_top_iff_exists.1 (PowerSeries.order_eq_top.not.2 hτ)
+  have hepos : 0 < e := by
+    rcases Nat.eq_zero_or_pos e with h0 | h0
+    · exfalso
+      have : τ.order = 0 := by rw [← he, h0]; rfl
+      exact PowerSeries.order_ne_zero_iff_constCoeff_eq_zero.2 hτ0 this
+    · exact h0
+  obtain ⟨lam, hlam, hl0, hl1⟩ := exists_lambda τ e hepos he.symm
+  have hu : IsUnit (PowerSeries.coeff 1 lam) := isUnit_iff_ne_zero.2 hl1
+  haveI : NeZero (e : ℂ_[p]) := ⟨by exact_mod_cast hepos.ne'⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot ℂ_[p] e
+  refine ⟨⟨e, hepos, he.symm, lam.substInvOfIsUnit hu, PowerSeries.constantCoeff_substInvOfIsUnit lam hu, ?_, ?_,
+    ζ, hζ⟩⟩
+  · rw [PowerSeries.coeff_one_substInvOfIsUnit]; exact Units.ne_zero _
+  · show (τ.subst (lam.substInvOfIsUnit hu) : PS) = PowerSeries.X ^ e
+    rw [← hlam, PowerSeries.subst_pow (PowerSeries.HasSubst.substInvOfIsUnit lam hu),
+      PowerSeries.subst_substInvOfIsUnit_right lam hl0 hu]
+
 end Risch.AlgC.M4
