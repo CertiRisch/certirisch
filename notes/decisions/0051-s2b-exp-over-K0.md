@@ -7395,7 +7395,7 @@ committing.
 - **Step 2 is the large one.** The ψ-commutation of `visitC`/`walkC` has no precedent in TB:
   `TowerK.mapF_D`, `_w` and `_log` exist, the walk lemmas do not.
 - **Steps 3–4 rest on an unproved claim:** that ψ keeps a nested constant's meaning (from the
-  earlier scoping). The 28 nested probes support it.
+  earlier scoping). The 29 nested probes support it.
 - **Step 5's partial predicate may not be input-only** in a usable form. If the `u^m` entries give
   non-free ledgers for another reason (step 0 will show), it fails.
 
