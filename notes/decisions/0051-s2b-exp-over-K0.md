@@ -7701,3 +7701,63 @@ inside `normalizeR` / `gcdU`.
 
 Any of them touches `FQ`'s lawful operations, used by route A's representative and by the
 checker. So any change goes through sign-off.
+
+### Debt 27 step 1: `ConstOps.rebase` for `FQ` (2026-12-09; text for sign-off, not gated)
+
+Branch `tb-rebase`, commit `4e3686fa`, based on `main` before amendment S″. Its size is 383 lines
+(`Risch/FF/Rebase.lean` 301, `Risch/TB/RebaseLawful.lean` 82) plus 59 lines of tests, against the
+150–300 estimate. The excess is the injectivity proof and the `toFrac` plumbing.
+
+**Definitions (for sign-off).**
+- **`ConstOps.rebase : ℕ → ℕ → K → K := fun _ _ x => x`** (TB-D5 gains a field; the default is the
+  identity). It is untrusted: every lemma that uses it assumes `RebaseLawful`. It is unused until
+  step 2.
+- **`opsFQ`'s `rebase j d x`**: `FQ.rebase ⟨k + 1 + j, _⟩ d x` when `k + 1 + j ≤ k + J`, else `x`.
+  Symbol `j` of `symsFQ k J` is the parameter `c_{k+1+j}`.
+- **`FQ.rebase w d`**: `Quotient.map` of `FQpair.rebase`, which applies `SP.powVar w (max d 1)` to
+  the numerator and denominator. It is computable. In `p v ts`:
+  - `v = w`: the exponents are multiplied by `d`;
+  - `v < w`: unchanged;
+  - `v > w`: recurse into the coefficients.
+- **`RebaseLawful cf`** (a `Prop` structure, new): for every `j`, `d`, `cf.ops.rebase j d`:
+  - is a ring hom and injective;
+  - maps `σⱼ ↦ σⱼᵈ` for `j < σ.length` and `0 < d`;
+  - fixes the other symbols and `ι`'s image.
+
+**Proved, no `sorry`:**
+- **`FF` level:**
+  - `wf_powVar`;
+  - `den_powVar` / `denK_powVar` (`den` commutes with the substitution `X_w ↦ X_wᵈ`);
+  - `substPow_injective` (under `X_w` isolated, it is `Polynomial.expand d`);
+  - `FQ.toFrac_rebase`, `FQ.rebaseHom`, `FQ.rebase_injective`, `FQ.rebase_fvar_self`,
+    `FQ.rebase_fvar_ne`;
+  - `FQpair.rebase_of_varsBelow` (pairs below `w` are fixed syntactically).
+- **`TB` level:** `rebaseLawful_cfFQ : RebaseLawful (cfFQ rep k J)`.
+
+**Trust base:**
+- **Pins** in `Test/Adr55Statements.lean`:
+  - `ConstOps` with the new field and its default;
+  - `opsFQ`'s body;
+  - the `RebaseLawful` structure;
+  - `rebaseLawful_cfFQ`'s statement.
+
+  The `FF` definitions are not pinned: they are trusted only through the lemma.
+- **Four new perturbations**, each rejected:
+  - `RebaseLawful` without `inj`;
+  - `RebaseLawful` without `fixι`;
+  - `opsFQ` re-basing `c_{k+j}`;
+  - `ConstOps`' default not the identity.
+
+  `test_adr55_statements.py`: 72 perturbed copies rejected, rc 0.
+
+**Sanity tests** (`Test/FQRebase.lean`), each failing for a trivial or misplaced map:
+- `c₁ ↦ c₁²`, `c₁ ↦ c₁³`, with `c₁² ≠ c₁` checked;
+- `c₀`, `c₂` and rationals fixed;
+- `(c₁ + 1)/(c₁ − 1) ↦ (c₁² + 1)/(c₁² − 1)`;
+- `+`, `·` and `/` respected on a sample;
+- `c₁` and `−c₁` kept apart although their squares agree;
+- `d = 0` acting as `d = 1`;
+- through `cfFQ`: symbol `j` ↦ `c_{1+j}`, `ι`'s image and out-of-range indices fixed.
+
+**Checks run:** `lake build`; `FQRebase`, `Adr55Statements`, `Adr55Build1` and `S2bP` rc 0;
+`test_adr55_statements.py` rc 0; `check_axioms.sh` and `check_imports.py` rc 0.
