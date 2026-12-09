@@ -1831,7 +1831,8 @@ elab "#k03_binder_scan" : command => do
   let inScope (n : Name) : Bool := match env.getModuleIdxFor? n with
     | some i => (`Risch.G5.K).isPrefixOf env.header.moduleNames[i.toNat]! ||
       (`Risch.AlgC.M2).isPrefixOf env.header.moduleNames[i.toNat]! ||
-      (`Risch.AlgC.M3).isPrefixOf env.header.moduleNames[i.toNat]!
+      (`Risch.AlgC.M3).isPrefixOf env.header.moduleNames[i.toNat]! ||
+      (`Risch.AlgC.M4).isPrefixOf env.header.moduleNames[i.toNat]!
     | none => scanThisFile
   let exp : NameSet := expectedBinders.foldl (fun s (n, _) => s.insert n) {}
   let mut found : NameSet := {}

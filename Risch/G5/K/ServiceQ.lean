@@ -1,6 +1,7 @@
 import Risch.G5.K.Defs
 import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.NumberTheory.PrimesCongruentOne
+import Risch.NatFindImpl
 
 /-!
 # ADR 0057 amendment D (K0-3), K0-R3: ℚ's degree-1-prime service

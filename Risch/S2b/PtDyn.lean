@@ -21,14 +21,15 @@ theorem exists_decPt_lawful (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.m
     ∃ n, decEntry rep (ptEnum n) bs κ = true :=
   exists_decPt rep bs κ fun b hb => ⟨h0 b hb, by simp [FQOps.rep?, hrep]⟩
 
-/-- **C-D17d (v3.3: per entry). The headline's proposer**: for each entry, the first enumerated
-point that decides it against the entries before it (`Nat.find` over C-S9c, defined at every
-entry with C-S9c's hypotheses; nothing elsewhere). Computable (S2b-S, 2026-12-08: the
+/-- **C-D17d (v3.3: per entry). The headline's proposer**: for each entry, a point that decides it
+against the entries before it (`FQOps.decPt`, ADR 0055 amendment S″, signed off 2026-12-08: the
+first of `nzFuel` points with every coordinate nonzero that decides it, else the first enumerated one
+by `Nat.find` over C-S9c; defined at every entry with C-S9c's hypotheses; nothing elsewhere). Computable (S2b-S, 2026-12-08: the
 `noncomputable` marker removed, signed off on condition that the unmarked copy is `rfl`-equal). -/
 def ptDyn : PtProp := fun rep _ bs =>
   (List.range bs.length).filterMap fun i =>
     if h : ∀ b ∈ bs.take i ++ [bs.getD i 0], b ≠ 0 ∧ (FQOps.rep? rep b).isSome then
-      some (ptEnum (Nat.find (exists_decPt rep (bs.take i) (bs.getD i 0) h)))
+      some (FQOps.decPt rep (bs.take i) (bs.getD i 0) h)
     else none
 
 /-! ### Helpers -/
@@ -164,8 +165,8 @@ theorem freeE_complete (rep : FQRep) (k J : ℕ) (Lg : List (LedgerE (FQ (k + J)
       · rw [List.mem_singleton.1 hb', List.getD_eq_getElem _ _ hi]; exact List.getElem_mem _
     have hi' : ∀ b ∈ bs.take i ++ [bs.getD i 0], b ≠ 0 ∧ (FQOps.rep? rep b).isSome :=
       fun b hb' => hb b (hmem b hb')
-    have hdec := Nat.find_spec (exists_decPt rep (bs.take i) (bs.getD i 0) hi')
-    set p := ptEnum (Nat.find (exists_decPt rep (bs.take i) (bs.getD i 0) hi'))
+    have hdec := FQOps.decPt_spec rep (bs.take i) (bs.getD i 0) hi'
+    set p := FQOps.decPt rep (bs.take i) (bs.getD i 0) hi'
     have hp : p ∈ ptDyn rep bs := by
       unfold ptDyn
       exact List.mem_filterMap.2 ⟨i, List.mem_range.2 hi, dif_pos hi'⟩

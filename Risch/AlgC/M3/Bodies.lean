@@ -1,6 +1,7 @@
 import Risch.AlgC.M3.Holo
 import Risch.AlgC.M2.RB.Run2Total
 import Risch.AlgC.M3.CheckNF3Defs
+import Risch.NatFindImpl
 
 /-!
 # ADR 0060 stage S1b: K1's scope forms and the K1 bodies (review H-1)

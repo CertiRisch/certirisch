@@ -11,6 +11,7 @@ import Risch.TB.S6Undef
 import Risch.TB.S6Root
 import Risch.TB.S8
 import Risch.TB.Instance
+import Risch.TB.RebaseLawful
 
 /-!
 # ADR 0055's signed-off statements and definitions (stages 1, 2a and 2b), machine-checked against the repository
@@ -1180,12 +1181,17 @@ structure ConstOps_C (K₀ K : Type) where
   logRel : List K → K → Option (ℕ × List ℤ) := fun _ _ => none
   /-- `true` only if `bs ++ [κ]` is multiplicatively independent modulo `±1`. -/
   logIndep : List K → K → Bool := fun _ _ => false
+  /-- (known debt 27 step 1, ADR 0051; for the in-pass re-basing, unused until step 2) Re-base the
+  `j`-th symbol: the map `σⱼ ↦ σⱼᵈ` on `K`. Trusted only through `RebaseLawful` (a hypothesis of
+  every lemma that uses it; proved for `FQ`, `rebaseLawful_cfFQ`). -/
+  rebase : ℕ → ℕ → K → K := fun _ _ x => x
 
 #same_inductive Adr55Check.Builder.ConstOps_C Risch.TB.ConstOps
 example : @Risch.TB.ConstOps.back._default = @Adr55Check.Builder.ConstOps_C.back._default := rfl
 example : @Risch.TB.ConstOps.splitSym._default = @Adr55Check.Builder.ConstOps_C.splitSym._default := rfl
 example : @Risch.TB.ConstOps.logRel._default = @Adr55Check.Builder.ConstOps_C.logRel._default := rfl
 example : @Risch.TB.ConstOps.logIndep._default = @Adr55Check.Builder.ConstOps_C.logIndep._default := rfl
+example : @Risch.TB.ConstOps.rebase._default = @Adr55Check.Builder.ConstOps_C.rebase._default := rfl
 /-- **TB-D5.** The builder's configuration: the inclusion, the number of symbols, the symbols, the
 constant operations. -/
 structure BCfg_C (K₀ K : Type) [Field K₀] [Field K] where
@@ -2421,12 +2427,33 @@ example : @Adr55Check.Interface.FQOps.decEntry_C = @Risch.TB.FQOps.decEntry := b
 def searchFuel_C : ℕ := 64
 
 example : @Adr55Check.Interface.FQOps.searchFuel_C = @Risch.TB.FQOps.searchFuel := by pin_def Adr55Check.Interface.FQOps.searchFuel_C Risch.TB.FQOps.searchFuel
+-- amendment S″ (the lead, 2026-12-08, option (b); ADR 0051 known debt 27 step 0): an untrusted stage of
+-- points with every coordinate nonzero, before `Nat.find`; every use relies only on `decPt_spec`
+def nzPrimes_C (c : ℕ) : List ℕ := ((List.range (20 * c + 30)).filter fun n => Nat.Prime n).take c
+
+example : @Adr55Check.Interface.FQOps.nzPrimes_C = @Risch.TB.FQOps.nzPrimes := by pin_def Adr55Check.Interface.FQOps.nzPrimes_C Risch.TB.FQOps.nzPrimes
+def nzPt_C (k j : ℕ) : ℕ → ℚ :=
+  let ps := nzPrimes ((k + 1) * (j + 1))
+  fun i => if i ≤ k then (if j % 2 = 0 then 1 else -1) * ((ps.getD ((k + 1) * j + i) 2 : ℕ) : ℚ)
+    else 0
+
+example : @Adr55Check.Interface.FQOps.nzPt_C = @Risch.TB.FQOps.nzPt := by pin_def Adr55Check.Interface.FQOps.nzPt_C Risch.TB.FQOps.nzPt
+def nzFuel_C : ℕ := 16
+
+example : @Adr55Check.Interface.FQOps.nzFuel_C = @Risch.TB.FQOps.nzFuel := by pin_def Adr55Check.Interface.FQOps.nzFuel_C Risch.TB.FQOps.nzFuel
+def decPt_C (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k)
+    (h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (rep? rep b).isSome) : ℕ → ℚ :=
+  match (List.range nzFuel).find? (fun j => decEntry rep (nzPt k j) bs κ) with
+  | some j => nzPt k j
+  | none => ptEnum (Nat.find (exists_decPt rep bs κ h))
+
+example : @Adr55Check.Interface.FQOps.decPt_C = @Risch.TB.FQOps.decPt := by pin_def Adr55Check.Interface.FQOps.decPt_C Risch.TB.FQOps.decPt
 def searchPt_C (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k) : Option (ℕ → ℚ) :=
   ((List.range searchFuel).findSome? fun n =>
     if indepAt rep (ptEnum n) bs κ || (relAt rep (ptEnum n) bs κ).isSome then some (ptEnum n)
     else none).orElse fun _ =>
   if h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (rep? rep b).isSome then
-    some (ptEnum (Nat.find (exists_decPt rep bs κ h)))
+    some (decPt rep bs κ h)
   else none
 
 example : @Adr55Check.Interface.FQOps.searchPt_C = @Risch.TB.FQOps.searchPt := by pin_def Adr55Check.Interface.FQOps.searchPt_C Risch.TB.FQOps.searchPt
@@ -2479,6 +2506,8 @@ def opsFQ_C (rep : FQRep) (k J : ℕ) : ConstOps (FQ k) (FQ (k + J)) where
     (searchPt rep bs κ).bind fun pt => relAt rep pt bs κ
   logIndep bs κ := points.any (fun pt => indepAt rep pt bs κ) ||
     (searchPt rep bs κ).any fun pt => indepAt rep pt bs κ
+  -- (known debt 27 step 1) the `j`-th symbol is the parameter `c_{k+1+j}`: `c_{k+1+j} ↦ c_{k+1+j}ᵈ`
+  rebase j d x := if h : k + 1 + j < k + J + 1 then FQ.rebase ⟨k + 1 + j, h⟩ d x else x
 
 example : @Adr55Check.Interface.FQOps.opsFQ_C = @Risch.TB.FQOps.opsFQ := by pin_def Adr55Check.Interface.FQOps.opsFQ_C Risch.TB.FQOps.opsFQ
 end FQOps
@@ -2518,3 +2547,35 @@ structure TowerBuilderFQ_C (k : ℕ) where
 
 #same_inductive Adr55Check.Interface.TowerBuilderFQ_C Risch.TB.TowerBuilderFQ
 end Adr55Check.Interface
+
+/-! ## Known debt 27 step 1 (ADR 0051; for sign-off): a lawful re-basing
+
+`ConstOps.rebase` is untrusted. Every lemma that uses it assumes `RebaseLawful`, which is pinned
+here with the statement that the configuration over `FQ` satisfies it. -/
+
+namespace Adr55Check.Rebase
+
+open Risch Risch.FF Risch.TB
+
+/-- **(known debt 27 step 1) A lawful re-basing.** -/
+structure RebaseLawful_C {K₀ K : Type} [Field K₀] [Field K] (cf : BCfg K₀ K) : Prop where
+  /-- each `rebase j d` is a ring hom -/
+  hom : ∀ j d, ∃ f : K →+* K, ⇑f = cf.ops.rebase j d
+  /-- and injective -/
+  inj : ∀ j d, Function.Injective (cf.ops.rebase j d)
+  /-- `σⱼ ↦ σⱼᵈ` -/
+  self : ∀ j d, j < cf.σ.length → 0 < d → cf.ops.rebase j d (cf.σ.getD j 0) = cf.σ.getD j 0 ^ d
+  /-- the other symbols are fixed -/
+  other : ∀ i j d, i < cf.σ.length → j < cf.σ.length → i ≠ j →
+    cf.ops.rebase j d (cf.σ.getD i 0) = cf.σ.getD i 0
+  /-- the image of `ι` is fixed -/
+  fixι : ∀ j d (x : K₀), j < cf.σ.length → cf.ops.rebase j d (cf.ι x) = cf.ι x
+
+#same_inductive Adr55Check.Rebase.RebaseLawful_C Risch.TB.RebaseLawful
+
+theorem rebaseLawful_cfFQ (rep : FQRep) (k J : ℕ) : RebaseLawful (cfFQ rep k J) := by
+  first | exact _root_.Risch.TB.rebaseLawful_cfFQ rep k J
+#same_type Adr55Check.Rebase.rebaseLawful_cfFQ _root_.Risch.TB.rebaseLawful_cfFQ
+#same_binders Adr55Check.Rebase.rebaseLawful_cfFQ _root_.Risch.TB.rebaseLawful_cfFQ
+
+end Adr55Check.Rebase

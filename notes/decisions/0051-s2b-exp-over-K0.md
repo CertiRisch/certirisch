@@ -7181,3 +7181,720 @@ and `gF`:
 - `ledgerFreeAt` certifies the ledger free at them;
 - `repT` gives the same points and verdict;
 - the zero representative changes both.
+
+## Known debt 27: scoping the fix and the three narrowings (2026-12-08; read-only, for sign-off; no proofs)
+
+**The request (the lead, 2026-12-08), verbatim:**
+
+> Next: known debt 27. Write an ADR section scoping it: which inputs the
+> three narrowings (expArgHasLog, expArgHasXFreeExp, xFreeExpArgHasExp)
+> currently exclude, with examples; what restoring each one requires;
+> whether F2 (the re-basing fallback) can then be deleted; and a
+> suggested order, smallest step first. Include rough size estimates and
+> which existing statements would change. No proofs. Stop for sign-off.
+
+**The main finding.** Debt 27 explains only two of the three narrowings.
+
+- `expArgHasXFreeExp` and `xFreeExpArgHasExp` were added because of the debt: the builder's
+  re-basing fallback, taken when a position is charged a second time.
+- `expArgHasLog` is older (v3.3, C-D14). It excludes logs in exp arguments because of two
+  mechanisms the debt 27 fix does not touch:
+  - **Fallback test (a):** a constant that is a fractional multiple of a log constant, such as
+    `e^{½ log 2} = √2`, is algebraic. Re-basing cannot make it free.
+  - **Splits:** a fractional coefficient on a log generator makes the builder split the generator,
+    which gives a witness generator (S2b-W).
+
+  So fixing debt 27 restores the two exp narrowings, not `expArgHasLog`.
+- `expArgHasLog` is also where the corpus is: it excludes 1,517 entries; the other two exclude
+  none.
+
+### The builder's fallback: two tests
+
+`bstep`'s exp branch (`Risch/TB/Builder.lean`, lines 406–425) takes `newE` when the exp constant `Q`
+has a fractional coefficient `rr j` on some ledger entry `j`, in two cases:
+
+- **(a)** some such entry is a log entry: `Q` is a fractional multiple of a log constant. The code
+  comment calls it "an algebraic constant (`e^{½ log 2}`)".
+- **(b)** the position `p` is already charged `(1, p)`: a second re-basing request. This is known
+  debt 27.
+
+Otherwise the branch asks for a re-basing restart (`rescaleE`, charged `(1, p)`).
+
+S2b-P2's free-ledger lemma excludes both:
+- **F1** (`FreeExpF1.lean`, `fallbackA_false`) shows (a) false on the scope.
+- **F2** shows (b) false on the scope. It uses canonical forms across passes: `FreeQ.lean` and
+  `FreeE.lean`, and `reached_IntInv` and `pass_CInv` in `FreeRun.lean`; about 2,200 lines.
+
+The narrowings enter those proofs in two places:
+- `expArgHasLog` enters `buildFQ_noW` (`noLogArg_of`) and F1.
+- The two exp narrowings enter only through `exp_args_noEL` ("no exp's argument contains an exp or
+  a log"). `buildFQ_FrInv`, `reached_IntInv` and `pass_CInv` consume it.
+- `buildFQ_noW` does not assume the two exp narrowings.
+
+### What each narrowing excludes
+
+Corpus counts use the 3,362 translated exp/log entries of the C-S3b spike. The script is
+`~/scratch/debt27/measure3.py`. It reuses the ported `sfIn`, `expArgHasLog` and `expArgHasXFreeExp`
+of `~/scratch/s2bp/narrow/measure.py`, which matched Lean on 985 entries. `xFreeExpArgHasExp` was
+ported for this count.
+
+| | `sfIn` entries excluded | examples |
+|---|---|---|
+| `expArgHasLog` | **1,517 of 2,462** (`S2bInR` keeps 945) | 1,507 shapes `u^m` written `exp(m·log u)` with `m` a parameter `(p k i)` (Rubi's symbolic exponents), e.g. `(5+5x)^{-7}·(5 + 5·log(5·x^{c}))`; `exp(log x)·(1/x)`, `exp(2 log x)`; 5 constructed with a constant log, e.g. `exp(x + log 2)`, and the guards `eZ`, `eS = √2·e^{x²}` (`√2 = e^{½ log 2}`), `e₄` |
+| `expArgHasXFreeExp` | 0 | C′ = `exp(2e)·exp(x+e)·exp(x+e+e²)·exp(e²/2)·exp(e)` (reaches fallback (b)); `exp(x·e)` (`e^{e·x}`); C′'s three controls (free ledgers, excluded too) |
+| `xFreeExpArgHasExp` | 0 | `e^{e}`, `exp(e²/2)`, `exp(e·e/2)`; 28 of the 46 probe inputs of `Test/S2bFreeLedger1-5.lean` (all observed free, none with a witness generator); C′ (it contains `exp(e²/2)`) |
+
+Within the 1,517, 1,512 have only x-dependent logs in exp arguments, and 5 have only constant logs.
+
+**Evidence from earlier runs on the 1,517:**
+- The S2b-P hasW corpus run (`~/scratch/s2bp/corpus/`) built 833 of them. 832 gave no witness
+  generator and 1 gave a builder error. Freeness was not measured in that run.
+- A 41-entry sample (20 random Rubi entries and the 21 non-Rubi ones) was run for this section:
+  `~/scratch/debt27/sample.out`.
+Results (each entry alone, 300 s, interpreted `#eval` through `cert` and `integrateE` with
+`repT`, as in `Test/S2bP.lean`):
+  - **Answered: 26.** Every ledger built was free with no witness generator: 7 of the 20 Rubi
+    `u^m` entries (`abs`) and 19 of the 21 others (`viaP` or `abs`). Among the 19 are
+    `exp(x + log 2)`, `exp(x + log c₀)` and `x^{c₀}`.
+  - **Refused `notFree`: 3.** `eZ`, `eS` and `e₄`: fallback (a), a ledger of length 2 that is not
+    free.
+  - **Refused `builder`: 1.** `exp(½·log x)` (`√x`).
+  - **Timed out: 5.** Four Rubi entries (`R-3.5-28`, `R-3.1.5-69`, `R-3.1.5-29`, `R-3.1.5-434`)
+    and `x^{c₀} + x^{c₁}`.
+  - **Crashed: 9 Rubi entries.** The interpreter overflowed its stack (rc 134, about 871,000
+    frames in an `#eval` closure). They gave no answer. Whether the builder or the interpreter's
+    evaluation of the large input terms is at fault is not known.
+
+  So on the `u^m` shapes the sample found no non-free ledger and no witness generator, but 13 of
+  its 20 Rubi entries gave no result at all. Step 0 below has to settle these before any claim
+  about the 1,507.
+
+### What restoring each one requires
+
+**`xFreeExpArgHasExp` (an exp inside an x-free exp's argument).** No input is known to reach the
+fallback here: 28 probes, all free. The narrowing exists because F2's argument fails, not because
+the builder does:
+- F2's canonical forms need each position's constant part to be the same in every pass.
+- A nested constant is written in another entry's symbol, whose meaning changes when that entry is
+  re-based in a later pass.
+
+Restoring it requires:
+1. The in-pass re-basing amendment (step 2 below), so no pass restarts at a re-basing and no
+   cross-pass argument is needed. The ψ step maps the nested constant together with the symbol it
+   is written in.
+2. Widening F1 and the image invariant `IInv` to exp constants `Q` written in earlier exp entries'
+   symbols. `Q` is then in `FQ (k+J)`, not in `ι(FQ k)`. F1's conclusion survives because `Q` still
+   has no log-entry coordinate.
+
+**`expArgHasXFreeExp` (an x-free exp inside an x-dependent exp's argument).** C′ reaches fallback
+(b) without a split. The mechanism:
+- `try1`'s genE constant `q` succeeds only once a later `rescaleE` has refined the ledger.
+- That changes later positions' entries in the next pass.
+
+With in-pass re-basing, (b) and the charged kind `(1, p)` are gone. Freeness then has to be kept step
+by step, and a `try1` that succeeds or fails adds no entry, so the flip is harmless. Restoring this
+narrowing also needs:
+- `IInv`'s clause for exp steps' arguments (genE's `q` and the shifts) widened to exp symbols;
+- C′'s guards in `Test/S2bP.lean` updated (below).
+
+**`expArgHasLog` (a log in an exp's argument).** The debt 27 fix does not restore it. A full
+restoration needs three things:
+- **(i)** S2b-W, the witness route (`WitExt`, the transfers down, `zrDyn`; this ADR's estimate is
+  1,300–3,200). A fractional rational coefficient on a log generator (`exp(½·log x)`) makes the
+  builder split it (`rescaleS`), which gives a witness generator.
+- **(ii)** Fallback (a) handled. `e^{q·log c}` with `q ∉ ℤ` (`√2`, `eS`) is an algebraic constant,
+  so no free ledger of exp and log entries contains it. The answer needs algebraic constants (a
+  Kummer extension of the constant field), which is outside S2b. Until then such inputs stay
+  `notFree`.
+- **(iii)** C-S2's `ranAbsW`/`ranGenW` branches, now behind the signed guard `runCert_hasW`.
+
+A **partial restoration** is plausible and is the part with corpus weight. The candidate predicate:
+inputs whose exp arguments have logs only with coefficients outside `ℚ`, which is the 1,507 `u^m`
+shapes. Expected behaviour on these:
+- they cause no split (no rational fractional coefficient on a log generator);
+- they do not reach fallback (a), since `spanQS`'s coefficients are rational;
+- the hasW run agrees on the first point: no witness generator on 832 of 832 built.
+
+It would replace `expArgHasLog` in `S2bInR` by a narrower predicate. That predicate is not on the
+input alone unless it is stated syntactically, e.g. "every log in an exp's argument occurs as
+`c·log u` with `c` a non-rational constant". It also needs:
+- `buildFQ_noW`'s `L0Inv` widened from level 0 to "level 0 plus `ℚ`-free multiples of log
+  generators";
+- F1 re-proved for such `Q`.
+
+This has not been scoped beyond this paragraph. It needs its own spike: a predicate, freeness
+measured on all 1,517, and a sketch of the `L0Inv` widening.
+
+### Can F2 be deleted?
+
+Yes, as part of step 2, not after it. F2's only job is to show fallback (b) unreachable. In-pass
+re-basing removes (b), the `rescaleE` restart, `BRun.ediv` and the charged kind `(1, p)` from
+`bstep` and `loopStep`. But F2 also gives the exp half of `ListInd` (the ledger's exp entries
+independent). That half must then come from a step-local argument:
+- `newE` is taken only when `spanQS` finds `Q` outside the ledger's `ℚ`-span (with (b) gone; (a)
+  is excluded by F1);
+- the ψ step is an injective ring hom, so it keeps independence.
+
+The argument mirrors the log half (`bstep_go_logfr`).
+
+F1 stays: test (a) is still in `bstep`.
+
+Since every S2b proof that case-splits `bstep` breaks when `bstep` changes, F2's replacement must land
+in the same merge as the amendment. `main` has no `sorry`.
+
+### Suggested order, smallest step first
+
+Estimates are raw new lines, as in the earlier scoping (`~/scratch/s2bp/debt27-fix-scoping.md`).
+The lead's ~2× factor for composition proofs at later stages (ARCHITECTURE.md) is not applied; with
+it, step 2's range doubles.
+
+| step | what | changes to signed text | estimate |
+|---|---|---|---|
+| 0 | **Measure, no proofs:** freeness, witness generators and `integrateE`'s answer on all 1,517 `expArgHasLog` entries, compiled rather than interpreted (the sample's 9 stack overflows and 5 timeouts); the 28 nested probes and C′ under the current builder for a baseline | none | (runs only; heavy-run batches) |
+| 1 | **`ConstOps.rebase` for `FQ`.** `rebase j d : σⱼ ↦ σⱼᵈ` on `FQ (k+J)`, a computable map of `FQpair` that respects the setoid (`Quotient.map`, no representative needed), with lawfulness (an injective ring hom fixing `ι(FQ k)`). Standalone: nothing uses it yet | `ConstOps` gains a field (TB-D5's configuration; a definition, sign-off) | 150–300 |
+| 2 | **ADR 0055 amendment: in-pass re-basing**, with S2b's proofs re-done under the current narrowings. `bstep`'s `rescaleE` branch becomes one step mapping the whole state through ψ, then an integral `rwE`. Removed: `loopStep`'s `rescaleE` arm, `BRun.ediv`, the charged kind `(1, p)`. TB proofs that case-split `bstep`: 27 (`L17`, `Fuel`, `Walk0`, `SF`, `Support`, `SatW`, `S6Undef`, `Real3`, `ArgI`, `Pass`, the S2b `NoWit*`, `FreeLedger`, `FreeExpF1`, `FreeLift`). Each gains a case: the simple invariants 600–1,000; the semantic ones need `visitC`/`walkC` to commute with ψ (none exists yet), 800–1,500. F2 replaced by step-local exp freeness (300–600); F2 deleted (`FreeQ.lean` 730 lines, most of `FreeE.lean` 751, `reached_IntInv`'s part of `FreeRun.lean`: about 1,500–1,900 lines out) | ADR 0055: `bstep` (pinned, `bstep_C`), `loopStep`, `BRun`, TB-D5; **TB-S12b `charged_le`** and **TB-S12c `reached_charged_kinds`** (they name `(1, p)`), both pinned in `Test/Adr55Statements.lean`. ADR 0051: no statement changes; `buildFQ_ledgerFree` keeps its text, with a new proof | 2,000–3,900 new (1,700–3,300 + 300–600), net of deletions about 300–2,400 |
+| 3 | **Restore `xFreeExpArgHasExp`:** F1 and `IInv` widened to exp constants written in exp symbols; `exp_args_noEL` weakened | C-D14 `S2bInR` loses a conjunct; `buildFQ_ledgerFree` loses `hn2`; generator pins in `gen_s2b_statements.py`, the perturbation "second narrowing dropped" in `test_s2b_statements.py` (trust base); lemma-map row RISCH-0051-18 | 200–500 |
+| 4 | **Restore `expArgHasXFreeExp`:** `IInv`'s exp-step clause widened (genE's `q` with exp symbols) | as step 3, for `hn1`; `expArgHasXFreeExp`'s sanity guards retired or kept as classification tests | 200–500 |
+| 5 | **`expArgHasLog`: not debt 27.** First a spike: the partial predicate (non-rational coefficients on logs in exp arguments, the `u^m` shapes) with step 0's measurement and an `L0Inv` sketch. The full restoration waits for S2b-W and algebraic constants | if the partial route is taken: C-D14 again, `buildFQ_noW`'s hypothesis (`hnl` replaced), `noLogArg_of`, F1 | spike only; the partial route unscoped (my rough guess 800–2,000, not an estimate); full: S2b-W 1,300–3,200 + algebraic constants (unscoped) |
+
+Steps 3 and 4 could be one stage; they share the `IInv` widening. Step 3 alone is the smaller test
+of it, since its constants live only in the ledger.
+
+**Statements that do not change at any step:**
+- the text of C-S2 (`integrateE_completeOn`) and of `integrateE_completeOn_repCanon`, whose meaning
+  widens with `S2bInR`;
+- `buildFQ_noW`, except at step 5;
+- C-S7's soundness statements.
+
+### Changed test expectations to expect (rule 14)
+
+Step 2 changes C′'s guards in `Test/S2bP.lean`:
+- `cert eC == some (false, false, 4, false)`;
+- `run eC == "refused notFree"`.
+
+The ledger should become free, and the answer would move from `refused notFree` to a generic
+answer. C′'s integrand is a constant times `e^{2x}`, so `integral` is expected: not a flip between
+`integral` and `notElementary`, but it is recorded. The same goes for known debt 27's original
+example (`exp(log(e·x²) + γ) + exp(γ/2) + exp(½·log(e·x²))`, ADR 0055's tests). That example is
+outside S2b's scope (log in an exp argument), so step 2 changes only its certificate, not an S2b
+answer.
+
+At steps 3–4 these tests change:
+- `Test/S2bNarrowGuards.lean`;
+- the scope classifications in `Test/S2bP.lean`;
+- `Test/S2bFreeLedger1-5.lean`, whose 28 out-of-scope probes become in-scope checks.
+
+`notes/decisions/0051-draft/s2bs/S2bRunENeg.lean` uses C′ as its out-of-scope control. It needs
+another out-of-scope input: one with fallback (a), e.g. `eS`.
+
+Any `integral` ↔ `notElementary` flip found at any step stops the work, and I report it before
+committing.
+
+### Risks
+
+- **Step 2 is the large one.** The ψ-commutation of `visitC`/`walkC` has no precedent in TB:
+  `TowerK.mapF_D`, `_w` and `_log` exist, the walk lemmas do not.
+- **Steps 3–4 rest on an unproved claim:** that ψ keeps a nested constant's meaning (from the
+  earlier scoping). The 28 nested probes support it.
+- **Step 5's partial predicate may not be input-only** in a usable form. If the `u^m` entries give
+  non-free ledgers for another reason (step 0 will show), it fails.
+
+### Decisions for the lead
+
+1. Whether to proceed with steps 0–4 as the debt 27 fix (an ADR 0055 amendment plus an ADR 0051 widening).
+2. Whether step 5 is part of this work, or the `u^m` partial route gets its own spike first (my
+   suggestion: after step 0's measurement).
+3. Triggers and checkpoints for step 2 (suggestion: checkpoint after the TB simple invariants,
+   ~1,000; trigger 4,000).
+
+### The lead's decisions on the debt 27 scoping (2026-12-08)
+
+**Verbatim:**
+
+> Debt 27 decisions (replacing my earlier ranking by corpus counts):
+> 1. Steps 1–4 proceed, on mathematical grounds: the two exp narrowings
+>    are artificial restrictions of the class C-S2 should cover, whatever
+>    the corpus says. Step 2 checkpoint at ~1,000 lines, trigger at 4,000.
+> 2. expArgHasLog is not debt 27: u^m with symbolic m and algebraic
+>    constants like √2 belong to mixed algebraic–transcendental towers.
+>    Record it as such; its spike waits for that planning.
+> 3. Before step 1, a short step 0: find out whether the 9 stack overflows
+>    come from the interpreter or the builder (compiled run of those
+>    inputs, and the 5 timeouts). If the builder, fix it regardless.
+>    No full 1,517-entry measurement needed now.
+> Record these in the scoping section, then start.
+
+**As recorded:**
+- **Steps 1–4 go ahead on mathematical grounds**, not corpus counts:
+  - `expArgHasXFreeExp` and `xFreeExpArgHasExp` are artificial restrictions of the class C-S2
+    should cover.
+  - Step 2 has a checkpoint at ~1,000 lines and a trigger at 4,000.
+- **`expArgHasLog` is not known debt 27.** `u^m` with symbolic `m` and algebraic constants such as
+  `√2 = e^{½ log 2}` belong to mixed algebraic–transcendental towers. Step 5 and its spike wait for
+  that planning.
+- **Step 0 is narrowed** to the sample's 9 stack overflows and 5 timeouts, run compiled:
+  - is the interpreter or the builder at fault?
+  - if the builder, it is fixed regardless.
+
+  The full 1,517-entry measurement is dropped for now.
+
+### Debt 27 step 0 (2026-12-08): the sample's 9 stack overflows and 5 timeouts
+
+Evidence is in `notes/decisions/0051-draft/debt27/step0/`:
+- `D27.lean`, the compiled runner, built in the scratch bench package;
+- `compiled.out` (before the fix) and `compiled2.out` (after it);
+- `bt.txt`, the gdb backtrace;
+- `Neg.lean`, the control.
+
+**The 9 overflows come from the builder, not the interpreter.**
+- **Compiled, unchanged code:** all 9 abort with "Stack overflow detected" before the builder
+  returns.
+- **The backtrace:** `searchPt`'s amendment S′ stage → Mathlib's `Nat.findX` → `lean_apply_1` /
+  `lean_apply_3`, repeated, with `decEntry` → `outSpanAt` at the top. `Nat.findX` is a
+  `WellFounded.fix`, and its compiled code recurses once per candidate point. This is route A's
+  M22 defect again, in ADR 0055's builder this time. `ptDyn` calls `Nat.find` the same way.
+
+**Fixed, as the lead directed: branch `tb-natfind-csimp`, `8339b9aa`.**
+- **No definition changes.** `Risch/TB/NatFindImpl.lean` gives `Nat.find` a tail-recursive
+  compiled implementation, `natFindImpl`. `@[csimp] natFind_eq_impl : @Nat.find = @natFindImpl` is
+  proved, with the same proof as route A's `findFirst_eq_impl`. The file is imported by
+  `Risch/TB/Interface.lean`, so `searchPt` and `ptDyn` are compiled with the loop.
+- **Tests:**
+  - `Test/NatFindImpl.lean`: a search through a closure predicate reaches 20,000,000.
+  - The control, the same search without the lemma (`Neg.lean`), aborts at about 871,000 frames
+    (rc 134).
+- **Checks run:** `lake build` passed (5,745 jobs); `check_axioms.sh` and `check_imports.py`
+  passed.
+- **Not yet gated.** The `@[csimp]` attaches compiled code to a Mathlib definition used by a signed
+  amendment, so it comes to the lead first, as Q6 did.
+
+**With the fix, the 9 inputs no longer crash, but they never finish.** All 9 time out at 300 s
+(compiled), before the builder returns.
+
+The cause is the enumeration `ptEnum`, defined by iterated `Nat.unpair`. Coordinate `i` is
+nonzero only from about `n^{1/2^i}` on. The first index at which every coordinate `c_0 … c_d` is
+nonzero:
+
+| d | first such index |
+|---|---|
+| 3 | 677 |
+| 4 | 458,330 |
+| 5 | 2.1·10¹¹ |
+| 9 | about 10¹⁸¹ |
+
+These inputs are over `FQ 5` to `FQ 15`. Their values vanish or are undefined when a parameter is
+0 (e.g. `log(c₆·exp(c₉·log(…)))`). So S′'s second stage terminates (C-S9c), but not in practice.
+
+This is a liveness defect of amendment S′'s signed `ptEnum`, not of the stack:
+- **Soundness is untouched.** Every point is re-checked.
+- **C-S2's statement is untouched.** It is mathematical completeness.
+- **In-scope inputs can meet it too.** The search runs on any ledger where the two fixed points and
+  the 64 searched points fail. The parameters it must make nonzero have high indices, so with five
+  or more of them that second stage would not finish in practice.
+
+**The 5 timeouts.**
+- **Answered compiled:** `R-3.1.5-29` (`abs`), `x^{c₀} + x^{c₁}` (`viaP`), and, after the fix,
+  `R-3.1.5-434` (`gen`).
+- **Still timing out in `integrateE`:** `R-3.5-28` and `R-3.1.5-69`. Their certificates are built
+  and free; where the time goes after that was not traced.
+
+### The lead's decisions on step 0 (2026-12-08), verbatim
+
+> 1. @[csimp] natFind_eq_impl: signed off. Before gating, check that
+>    every module calling Nat.find at runtime (ptDyn's especially)
+>    imports NatFindImpl, and that route A's findFirst wrapper still
+>    works alongside it. Then gate tb-natfind-csimp.
+> 2. Enumeration: option (b), before step 1. An untrusted stage of
+>    points with every coordinate nonzero, tried before Nat.find, every
+>    point re-checked. Record that liveness in practice rests on it while
+>    soundness doesn't, as for route A. Estimate option (a) for later; no
+>    work on it now.
+> 3. Trace the two integrateE timeouts (R-3.5-28, R-3.1.5-69), time-boxed
+>    to about half a day; report what you find.
+> Then stop for sign-off of (b)'s text before step 1.
+
+**(1) Done.**
+- **Imports:** the module moved to `Risch/NatFindImpl.lean`, and every module whose definitions
+  call `Nat.find` at run time now imports it:
+  - `TB/Interface` (`searchPt`), and through it `S2b/PtDyn` and `Roots/FQ/Roots`;
+  - `NumField/ServiceNF`, `G5/K/ServiceQ`, `AlgC/M2/Defs`, `AlgC/M2/RB/Run2`, `AlgC/M3/Bodies`;
+  - `FF/CanonDefs`.
+
+  The other `Nat.find` occurrences under `Risch/` are in proofs (`GC/Round2`, `JacK/MumOrder`,
+  `S2b/E2/Descent`, `Exp/Spec/BaseChange`, `G5/K/RedBridge`).
+- **Route A:** `findFirst` keeps its own `@[csimp]`. `Test/FFCanon.lean`, `Test/FFCanonRun.lean`
+  (fallback indices still `[441, 404, 5188, 5186, 5188]`) and `Test/FFCanonRuns.lean` (117 s)
+  pass.
+- **Checks:** `lake build` passed; preflight passed.
+- **Gate:** `tb-natfind-csimp` (`b7f4f3e7`) is gating.
+
+**(3) The two `integrateE` timeouts: slow, not stuck.** Compiled, with a 30-minute limit, both
+finish with `abs`. Evidence is in `0051-draft/debt27/trace/`.
+
+| input | builder | `integrateE` (with its own builder run) | where the time goes |
+|---|---|---|---|
+| R-3.5-28 (`FQ 4`) | 186 s | about 233 s | the builder: its steps (`bstep`, `bstep_logRw`) and its checker's walk (`repOfC` → `visitC`), about half each |
+| R-3.1.5-69 (`FQ 5`) | 20 s | about 437 s | the exp RDE's limited integration: `rischK₀E` → `ippLoop` → `liDyn` → `liNonLogK` → `drvsK` → `paramExpLI` → `coreG` → `solveSel` / `solveArr` |
+
+Method:
+- wall-clock timestamps per phase;
+- `perf` for leaf costs;
+- backtraces sampled every 60 s under gdb (`lane.sh`, 8 samples per input).
+
+`perf` attributes about 55% of R-3.5-28's time to allocation and freeing. The rest is `FQ`
+arithmetic: `SP.add`, `SP.divExact`, `SP.scale`, `SP.gcd`, `FQpair.mul`, `FQpair.checkedDiv`.
+Every sample, in both inputs, is inside `RatFn.normalizeR` / `gcdU` over `FQ` coefficients. Each
+coefficient operation normalizes through a multivariate `SP.gcd`.
+
+The cause is the cost of exact arithmetic in `FQ k` with 4–5 parameters: no stage loops, and no
+search is involved. Remedies would be performance work on `FQ`:
+- delayed or fraction-free normalization;
+- a cheaper `SP.gcd`;
+- or modular or evaluation methods.
+
+That is not scoped here. Both inputs are outside S2b's scope (`expArgHasLog`).
+
+### Amendment S″ (option (b)): text for sign-off (2026-12-08; prototype measured, not on a branch)
+
+This is an ADR 0055 amendment: a third stage in the point search, untrusted, before `Nat.find`. The
+prototype was built in the scratch bench package. The diffs are in
+`0051-draft/debt27/optb/b-*.diff`, 103 lines with context.
+
+**Definitions** (new; `Risch/TB/Point.lean`, after `searchFuel`):
+
+```lean
+/-- The first `c` primes (a prime below `20c + 30` for every `c` used here). -/
+def nzPrimes (c : ℕ) : List ℕ := ((List.range (20 * c + 30)).filter fun n => Nat.Prime n).take c
+
+/-- The `j`-th point with every coordinate `0..k` nonzero: coordinate `i` is the
+`((k+1)·j + i)`-th prime, signed `(−1)^j`; coordinates past `k` are `0`. -/
+def nzPt (k j : ℕ) : ℕ → ℚ :=
+  let ps := nzPrimes ((k + 1) * (j + 1))
+  fun i => if i ≤ k then (if j % 2 = 0 then 1 else -1) * ((ps.getD ((k + 1) * j + i) 2 : ℕ) : ℚ)
+    else 0
+
+/-- The number of such points tried. -/
+def nzFuel : ℕ := 16
+```
+
+`Risch/TB/Interface.lean`, before `searchPt`:
+
+```lean
+/-- The point that decides `κ` against `bs`. Untrusted in its choice: the first of `nzFuel`
+points with every coordinate nonzero (`nzPt`) at which `decEntry` holds, else the first
+enumerated one (`Nat.find` over C-S9c). Every use relies only on `decPt_spec`. -/
+def decPt (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k)
+    (h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (rep? rep b).isSome) : ℕ → ℚ :=
+  match (List.range nzFuel).find? (fun j => decEntry rep (nzPt k j) bs κ) with
+  | some j => nzPt k j
+  | none => ptEnum (Nat.find (exists_decPt rep bs κ h))
+
+theorem decPt_spec (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k)
+    (h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (rep? rep b).isSome) :
+    decEntry rep (decPt rep bs κ h) bs κ = true
+```
+
+**Changed bodies:**
+- `searchPt`'s second stage: `some (ptEnum (Nat.find (exists_decPt rep bs κ h)))` becomes
+  `some (decPt rep bs κ h)`. The first stage, the fuel-64 search, is unchanged.
+- C-D17d `ptDyn`, per entry: likewise, `some (FQOps.decPt rep (bs.take i) (bs.getD i 0) h)`.
+
+**Proofs** (prototype, building):
+- `decPt_spec`: 8 lines.
+- `logRel_none_sound` (`S2b/FreeLedger.lean`) and `ptDyn`'s completeness lemma (`S2b/PtDyn.lean`):
+  `Nat.find_spec (exists_decPt …)` becomes `decPt_spec …`, about 6 lines changed.
+
+No statement changes. C-S9c, C-S9d and C-S2 keep their text.
+
+**Soundness does not rest on the new stage; liveness in practice does** (as for route A):
+- Every chosen point is re-checked: `decEntry`, then `relAt`'s or `outSpanAt`'s exact checks.
+- Every proof uses only `decPt_spec`.
+- In principle, `Nat.find` over C-S9c still guarantees termination.
+- In practice it does not finish with more than about five parameters. `ptEnum`'s iterated
+  `unpair` reaches a point with `d` nonzero coordinates only past an index growing like
+  `2^(2^d)`: about `2·10¹¹` at `d = 5`, about `10¹⁸¹` at `d = 9`.
+- So liveness for inputs with many parameters rests on `nzPt` finding a deciding point among its
+  16 tries.
+
+**Measured** (compiled, prototype, 300 s each; `optb/compiled-b.out`):
+- **Answered:** 7 of the 9 former stack overflows, `abs` with free ledgers (`FQ 5` to `FQ 11`).
+- **Still timing out: 2.**
+  - R-3.3-1191 builds its certificate, then times out in the run.
+  - R-3.2.3-108 (`FQ 15`) times out in the builder.
+
+  Sampled backtraces put both in `FQ` arithmetic (`normalizeR` / `gcdU` in `bstep` and the
+  checker's walk), not in the search (`optb/samplesb-*.txt`). This is the same cost as the two
+  traced timeouts.
+- **The three that already answered compiled** (`R-3.1.5-29`, `R-3.1.5-434`, `x^{c₀} + x^{c₁}`)
+  give the same answers.
+
+**Trust base (needs sign-off with the text):**
+- `Test/Adr55Statements.lean`: `searchPt_C` re-pinned, and new pins for `nzPrimes`, `nzPt`,
+  `nzFuel` and `decPt`.
+- `scripts/gen_s2b_statements.py`: `ptDyn` re-pinned, with `Test/S2bStatements.lean` regenerated.
+
+**Tests at implementation:**
+- **Existing tests unchanged:** `S2bFreeLedger1–5`, `S2bP`, `S2bNarrowGuards`, `FFCanonRuns`
+  (`gE`, `gF`, (a4)) and the ADR 0055 tests. The first stage is unchanged, so only inputs that
+  reach the second stage can change.
+- **A direct guard:** on one of the 7 inputs' ledger entries, `decPt` returns an `nzPt` point (its
+  index under `nzFuel`).
+- **A control:** a `#guard` on `Nat.pair`'s formula shows the first `ptEnum` index with six nonzero
+  coordinates exceeds `10¹¹`. The `Nat.find` run itself cannot be a guard: it does not finish.
+
+**Estimate:** about 60–120 lines with tests, plus the pins.
+
+### Option (a), estimated for later (the lead: no work now)
+
+A balanced enumeration: sup-norm shells over the `k+1` coordinates of `FQ k`, so the first point
+with every coordinate nonzero comes at index about `3^{k+1}`.
+
+| piece | lines |
+|---|---|
+| new `ptEnum` | 40–80 |
+| its surjectivity onto `ℤ^{k+1}` (replacing the finitely-supported form) | 150–300 |
+| `exists_decPt` (C-S9c) restated over the new enumeration; its good-point construction is in `ℤ^{k+1}` already | 100–250 |
+| `searchPt`, `ptDyn`, `FreeLedger`, `PtDyn` re-pointed | 100–200 |
+
+Total: 400–850 raw, 800–1,700 with the lead's ~2× factor. It changes signed statements: C-S9c's
+`exists_decPt`, and `ptEnum`'s pin.
+
+It would make the search terminate fast in principle, not only in practice. It would also lose
+`ptEnum`'s independence from `k` (one enumeration for every `FQ k`).
+
+### The lead's decision on amendment S″ (2026-12-08), verbatim
+
+> Amendment S″: signed off, text and pins. Implement on a branch, gate,
+> then start step 1. Record in the ADR as a known performance item: FQ
+> arithmetic (a multivariate SP.gcd per coefficient operation) dominates
+> all four remaining slow inputs; list them as its benchmark. Not
+> scheduled now.
+
+Amendment S″ is implemented on branch `adr55-amendSpp`, with `Test/Adr55NzPt.lean` and four new
+perturbations in `test_adr55_statements.py`.
+
+### Known performance item: `FQ` arithmetic (recorded 2026-12-08; not scheduled)
+
+**What.** Exact arithmetic in `FQ k` normalizes every coefficient operation through a multivariate
+`SP.gcd` (`FQpair.mul`, `FQpair.checkedDiv`). Rational-function normalization over `FQ`
+(`RatFn.normalizeR`, `gcdU`) performs many such operations. With 4–15 parameters this dominates
+the builder (its steps and its checker's walk) and the exp RDE's limited integration.
+
+Evidence: `0051-draft/debt27/trace/` and `optb/samplesb-*.txt`, from compiled runs with `perf`
+and sampled backtraces. About 55% of the profiled time is allocation and freeing; every sample is
+inside `normalizeR` / `gcdU`.
+
+**Benchmark: the four remaining slow inputs** (Rubi entries, all outside S2b's scope through
+`expArgHasLog`; compiled, with amendment S″'s prototype):
+
+| input | parameters | time (compiled) | where |
+|---|---|---|---|
+| R-3.5-28 | `FQ 4` | `integrateE` about 233 s (`abs`) | builder (its steps and `repOfC`'s walk) |
+| R-3.1.5-69 | `FQ 5` | `integrateE` about 437 s (`abs`) | the exp RDE's limited integration (`liNonLogK` → `paramExpLI` → `coreG` → `solveSel`) |
+| R-3.3-1191 | `FQ 11` | over 300 s (certificate built, run not finished) | builder (`bstep_logRw`, `normalizeR`) |
+| R-3.2.3-108 | `FQ 15` | over 300 s, in the builder | builder (`visitC`, `normalizeR`) |
+
+**Possible directions** (not scoped):
+- delayed or fraction-free normalization in `FQ`;
+- a cheaper `SP.gcd` (e.g. a content/primitive-part split, or heuristic gcd);
+- modular or evaluation-and-interpolation arithmetic for `RatFn` over `FQ`.
+
+Any of them touches `FQ`'s lawful operations, used by route A's representative and by the
+checker. So any change goes through sign-off.
+
+### Debt 27 step 1: `ConstOps.rebase` for `FQ` (2026-12-09; text for sign-off, not gated)
+
+Branch `tb-rebase`, commit `4e3686fa`, based on `main` before amendment S″. Its size is 383 lines
+(`Risch/FF/Rebase.lean` 301, `Risch/TB/RebaseLawful.lean` 82) plus 59 lines of tests, against the
+150–300 estimate. The excess is the injectivity proof and the `toFrac` plumbing.
+
+**Definitions (for sign-off).**
+- **`ConstOps.rebase : ℕ → ℕ → K → K := fun _ _ x => x`** (TB-D5 gains a field; the default is the
+  identity). It is untrusted: every lemma that uses it assumes `RebaseLawful`. It is unused until
+  step 2.
+- **`opsFQ`'s `rebase j d x`**: `FQ.rebase ⟨k + 1 + j, _⟩ d x` when `k + 1 + j ≤ k + J`, else `x`.
+  Symbol `j` of `symsFQ k J` is the parameter `c_{k+1+j}`.
+- **`FQ.rebase w d`**: `Quotient.map` of `FQpair.rebase`, which applies `SP.powVar w (max d 1)` to
+  the numerator and denominator. It is computable. In `p v ts`:
+  - `v = w`: the exponents are multiplied by `d`;
+  - `v < w`: unchanged;
+  - `v > w`: recurse into the coefficients.
+- **`RebaseLawful cf`** (a `Prop` structure, new): for every `j`, `d`, `cf.ops.rebase j d`:
+  - is a ring hom and injective;
+  - maps `σⱼ ↦ σⱼᵈ` for `j < σ.length` and `0 < d`;
+  - fixes the other symbols and `ι`'s image.
+
+**Proved, no `sorry`:**
+- **`FF` level:**
+  - `wf_powVar`;
+  - `den_powVar` / `denK_powVar` (`den` commutes with the substitution `X_w ↦ X_wᵈ`);
+  - `substPow_injective` (under `X_w` isolated, it is `Polynomial.expand d`);
+  - `FQ.toFrac_rebase`, `FQ.rebaseHom`, `FQ.rebase_injective`, `FQ.rebase_fvar_self`,
+    `FQ.rebase_fvar_ne`;
+  - `FQpair.rebase_of_varsBelow` (pairs below `w` are fixed syntactically).
+- **`TB` level:** `rebaseLawful_cfFQ : RebaseLawful (cfFQ rep k J)`.
+
+**Trust base:**
+- **Pins** in `Test/Adr55Statements.lean`:
+  - `ConstOps` with the new field and its default;
+  - `opsFQ`'s body;
+  - the `RebaseLawful` structure;
+  - `rebaseLawful_cfFQ`'s statement.
+
+  The `FF` definitions are not pinned: they are trusted only through the lemma.
+- **Four new perturbations**, each rejected:
+  - `RebaseLawful` without `inj`;
+  - `RebaseLawful` without `fixι`;
+  - `opsFQ` re-basing `c_{k+j}`;
+  - `ConstOps`' default not the identity.
+
+  `test_adr55_statements.py`: 72 perturbed copies rejected, rc 0.
+
+**Sanity tests** (`Test/FQRebase.lean`), each failing for a trivial or misplaced map:
+- `c₁ ↦ c₁²`, `c₁ ↦ c₁³`, with `c₁² ≠ c₁` checked;
+- `c₀`, `c₂` and rationals fixed;
+- `(c₁ + 1)/(c₁ − 1) ↦ (c₁² + 1)/(c₁² − 1)`;
+- `+`, `·` and `/` respected on a sample;
+- `c₁` and `−c₁` kept apart although their squares agree;
+- `d = 0` acting as `d = 1`;
+- through `cfFQ`: symbol `j` ↦ `c_{1+j}`, `ι`'s image and out-of-range indices fixed.
+
+**Checks run:** `lake build`; `FQRebase`, `Adr55Statements`, `Adr55Build1` and `S2bP` rc 0;
+`test_adr55_statements.py` rc 0; `check_axioms.sh` and `check_imports.py` rc 0.
+
+## Debt 27 step 2: the in-pass re-basing amendment (ADR 0055) — text for sign-off (2026-12-09; no proofs)
+
+**The lead's instruction (2026-12-08, overnight), verbatim:**
+
+> Overnight: after S″ is gated, go ahead with step 1 (ConstOps.rebase),
+> treating its ConstOps field as signed off. Then start step 2: draft the
+> in-pass re-basing amendment's text in the ADR and stop there for
+> sign-off; no proofs on step 2 until then. Leave a report.
+
+This section is the draft. Nothing below is built. It refines the scoping of 2026-12-07
+(`~/scratch/s2bp/debt27-fix-scoping.md`) against the code on `main` and step 1's `RebaseLawful`.
+
+### What changes in the builder (ADR 0055, TB-D5)
+
+**Today.** At an exp position `p`, `bstep`'s exp branch computes the constant `Q` of the argument's
+`ℤ`-combination and its coordinates `rr` on the ledger's exponents (`spanQS`). Where some `rr j` is
+fractional on exp entries only (the set `fr`):
+- if `(1, p)` is not yet charged, it returns `.rescaleE (fr.map (epos j, den (rr j))) p b`;
+- `loopStep` then restarts the pass with `ediv` refined (`mergeE`) and charges `(1, p)`;
+- the new pass divides the entry created at `epos j` by its `ediv`;
+- if `(1, p)` was charged already, it takes the fallback `newE` (known debt 27, test (b)).
+
+Fallback (a), a fractional coefficient on a log entry, stays unchanged.
+
+**Proposed: re-base inside the step.** Where today `bstep` returns `.rescaleE`, it instead:
+
+1. For each `j ∈ fr`, with `dⱼ := den (rr j)` and `ψ := ψ_{j₁,d₁} ∘ … ∘ ψ_{jₙ,dₙ}`, where
+   `ψ_{j,d} := cf.ops.rebase j d` (step 1; `σⱼ ↦ σⱼ^{dⱼ}`), maps the whole state `b` through `ψ`.
+   Under `RebaseLawful`, `ψ` is an injective ring hom fixing `ι`'s image and the other symbols, so
+   symbol `j` now stands for `e^{aⱼ/dⱼ}`. Componentwise:
+   - **tower, values, shifts** (`b.s`): `TowerK.mapF ψ` (exists, with `mapF_D`, `mapF_w`,
+     `mapF_log`), `LvlK.mapF ψ` on `val`, `ψ` on `sh`;
+   - **ledger** (`b.L`): entry `j ∈ fr`, `expK i a ↦ expK i (ψ a / dⱼ)`; every other entry maps its
+     `K` fields by `ψ`;
+   - **annotations** (`b.anns`): `K` fields by `ψ` (`genL h`, `genE`'s `q`); every ledger vector
+     (`genE`'s, `rwE`'s and `rwL`'s `m`) has coordinate `j` multiplied by `dⱼ`, because the old
+     `bⱼ` is the new `bⱼ^{dⱼ}`;
+   - **log-constant events** (`b.ev`): their relation vectors' coordinate `j` ×`dⱼ`;
+   - **the mirror** (`b.m0`, over `K₀`, symbols read as `0`): ledger entry `j`'s `q₀ ↦ q₀/dⱼ`, and
+     annotation vectors as above. Its values are in `K₀` and do not change;
+   - **the base** (`b.base`): coefficients by `ψ`;
+   - **unchanged:** `epos`, `isExp`, `gpos`.
+2. Recomputes `Q`'s coordinates on the re-based ledger. They are now integral, and the step
+   applies `rwE k m` with the integral `m`, as in the existing integral branch.
+
+**Removed:**
+- `BR.rescaleE`;
+- `loopStep`'s `rescaleE` arm;
+- `BRun.ediv` and `mergeE`;
+- the charged kind `(1, p)`;
+- fallback (b), the `!rn.charged.contains (1, p)` test;
+- `newE`'s `lookD rn.ediv p 1`, which becomes `1`.
+
+`fuelOf` is unchanged (now loose). There is no new loop: one in-pass re-basing makes the step's
+coordinates integral at once.
+
+**New definitions (for sign-off):**
+- `BSt.mapRebase (cf) (fr : List (ℕ × ℕ)) (b : BSt K₀ K) : BSt K₀ K`, as in (1);
+- `AnnC.mapRebase`, `LedgerE.mapRebase`, and the `ev` and mirror maps;
+- `bstep`'s exp branch as in (2).
+
+They are untrusted for soundness: the checker (`repOfC`) still re-walks the final certificate. Their
+proofs use `RebaseLawful cf`, which becomes a hypothesis of the lemmas that case-split `bstep`. It is
+discharged for `cfFQ` by `rebaseLawful_cfFQ`.
+
+### Statements that change (signed text)
+
+- **TB-D5:** `BRun` (no `ediv`), `BR` (no `rescaleE`), `bstep`'s exp branch, `loopStep`. These are
+  pinned in `Test/Adr55Statements.lean` (`bstep_C`, `loopStep`), so the pins are re-taken.
+- **TB-S12b `charged_le`:** the hypothesis naming kinds `0`/`1`
+  (`kp.1 ≠ 2 → kp.1 < 2 ∧ …`) becomes `kp.1 ≠ 2 → kp.1 = 0 ∧ …`. The bound `2·nEL e₀` still holds,
+  and could be tightened; it is kept.
+- **TB-S12c `reached_charged_kinds`:** the same change of kinds.
+- **The perturbations** in `test_adr55_statements.py` that name `rescaleE`, `ediv` or kind `1` are
+  rewritten; one new perturbation: "the in-pass re-basing without the ×dⱼ on annotation vectors"
+  (rejected by the `bstep_C` pin).
+
+**No ADR 0051 statement changes in step 2.** `buildFQ_noW` and `buildFQ_ledgerFree` keep their
+text, with new proofs. Steps 3 and 4 then change C-D14 and `buildFQ_ledgerFree`'s hypotheses.
+
+### Proofs to redo or add (for the estimate; none started)
+
+24 modules mention `bstep` (TB 14, S2b 9, `NLM/Exact` 1; the last only imports it, to be checked).
+The proofs that case-split `bstep`'s result gain the in-pass re-basing case and lose `rescaleE`.
+
+| part | what | lines |
+|---|---|---|
+| `mapRebase` and its algebra | the state map; `ψ` commutes with `TowerK.mapF`, `LvlK.mapF`, `LedgerE.a`/`b`; ledger exponents' `ℚ`-independence kept (`ψ` injective) | 250–450 |
+| simple invariants | `L17`, `Fuel` (TB-S12b/c, now simpler), `Walk0`, `SF`, `Support`, `Base`, `Const2b`, `Pass`; S2b `NoWitStep`/`NoWitPass`/`NoWitTop`, `FreeLedger`, `FreeExpF1`, `FreeLift` | 600–1,000 |
+| semantic invariants | TB-S8's chain (`S8`, `ArgI`, `Real3`, `SatW`, `S6Undef`): the walk replayed after `ψ` (`visitC`/`walkC` commute with `ψ`, new); realizations: a realization `κ` of the old state gives `κ'` with `κ'(σⱼ)` a `dⱼ`-th root of `κ(σⱼ)` and `κ = κ' ∘ ψ` (exists: a `d`-th root of an element transcendental over the others is still transcendental over them) | 800–1,500 |
+| F2 replaced | step-local exp freeness (`newE` only outside the `ℚ`-span; `ψ` keeps independence), like the log half | 300–600 |
+| F2 deleted | `FreeQ.lean` (730), most of `FreeE.lean` (751), `reached_IntInv`'s part of `FreeRun.lean` | about −1,500 to −1,900 |
+
+**Total new:** 1,950–3,550. With the deletions, the net is about 50 to 2,050. With the lead's ~2× factor for
+composition proofs, 3,900–7,100 new.
+
+**Checkpoint and trigger:**
+- the lead set a checkpoint at ~1,000 lines and a trigger at 4,000;
+- suggested checkpoint: after `mapRebase`'s algebra and the simple invariants;
+- the semantic invariants are the risk.
+
+### Changed test expectations to expect (rule 14)
+
+- **`Test/S2bP.lean`:** C′'s guards, `cert eC == some (false, false, 4, false)` and
+  `run eC == "refused notFree"`. The ledger should become free, and the answer `integral` (C′'s
+  integrand is a constant times `e^{2x}`). That is refused → answer, not a flip between `integral`
+  and `notElementary`; it will be recorded.
+- **Known debt 27's original example** (`ADR 0055` tests): its certificate changes. It is outside
+  S2b's scope.
+- **TB tests that observe `passes`, `charged` or `ediv`** (e.g. a pass count after a re-basing):
+  their values change and will be listed when built.
+
+Any `integral` ↔ `notElementary` flip found stops the work and is reported before committing.
+
+### Risks
+
+- **The walk replay under `ψ`** (`visitC`/`walkC`) has no precedent in TB. It is the largest
+  uncertainty.
+- **The realization step** needs a lemma producing `κ'` from `κ` (roots of transcendental values).
+  Mathlib has algebraic independence under adjoining roots only indirectly; an extension of
+  ADR 0039's S7 may be needed.
+- **Annotations recorded before the re-basing** keep their meaning only if every ledger vector
+  in them is rescaled. A missed one is a soundness-irrelevant bug, since the checker rejects the
+  certificate, but it is a liveness bug. A guard: re-basing inputs (C′, known debt 27's example,
+  the 28 nested probes) must still pass `repOfC`.
+
+### Decisions for the lead
+
+1. Sign-off of the text above:
+   - the state map `mapRebase` and its componentwise rules;
+   - the removals (`rescaleE`, `ediv`, kind `1`);
+   - TB-S12b/c's restated kinds.
+2. Whether `RebaseLawful cf` as a hypothesis of the TB lemmas is acceptable, or whether it should
+   become a field of `BCfg`'s well-formedness, the way the other `cfFQ` facts are carried.
+3. The checkpoint position (suggested: after `mapRebase`'s algebra and the simple invariants, about
+   1,000 lines).

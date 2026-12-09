@@ -146,10 +146,14 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     instead of `red inp` for its residue pieces, and an unreduced copy of
     Rubi 1.3.2 #145 answered `notElementary` where the reduced input
     answers `integral` (found at B5, guard `Test/Adr58BB5Unreduced.lean`).
-10. Independent review sessions change no repo files. They work in
+10. Independent review sessions change no repo files, unless the
+    lead's brief asks the session to commit its review note (then it
+    commits only that note, on the branch the brief names; lead,
+    2026-12-08, after ADR 0062's top-level review did so). They work in
     ~/scratch/review-<topic>/ and write their final report to
     REPORT.md there, as well as printing it. The main session then
-    copies the report verbatim into notes/reviews/, adding how each
+    copies the report verbatim into notes/reviews/ (or, when the
+    reviewer committed the note, merges it), adding how each
     finding was resolved.
     - **Reviews that gate a sign-off or a release run as top-level
       sessions**, briefed by the lead, and write their own REPORT.md.
