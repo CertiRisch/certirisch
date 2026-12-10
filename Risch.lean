@@ -591,6 +591,7 @@ import Risch.AlgC.M4.P6.OrdSoundP
 import Risch.AlgC.M4.P6.OrdSoundP2
 import Risch.AlgC.M4.P6.OrdSoundMainP
 import Risch.AlgC.M4.P6.RedHyp
+import Risch.AlgC.M4.P6.DvdP
 import Risch.AlgC.M4.P6.OrdMul
 import Risch.AlgC.M4.P6.ResNZ
 import Risch.AlgC.M4.P6.PrinSub
