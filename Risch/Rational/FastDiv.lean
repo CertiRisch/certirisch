@@ -230,3 +230,98 @@ theorem normalizeR_eq (f : RatFn K) : normalizeR f = normalize f := by
   simp only [gcdU_eq, divR_eq]
 
 end Risch.RatFn
+
+/-! ## Compiled fast paths (ADR 0051 "FQ performance", fixes (A) and (A′); lead, 2026-12-10)
+
+Two `@[csimp]` lemmas, each a proved equality of functions, so compiled code runs the fast version
+and proofs still see the original definition. No definition changes.
+
+* (A′) `CPolynomial.divR p q`: when `q = 1` the quotient is `p`; when `q` is monic the scaling by
+  `lc(q)⁻¹ = 1` is skipped (`divMonicR`). Over a `Frac` level each skipped coefficient
+  multiplication by 1 was a full normalization one level down.
+* (A) `RatFn.normalizeR`: when the quotient's denominator is already monic, the final scaling by
+  `C 1` is skipped. -/
+
+namespace CompPoly.CPolynomial
+
+variable {R : Type*} [Field R] [BEq R] [LawfulBEq R]
+
+theorem Raw.divModByMonicR_fst_eq (p q : CPolynomial.Raw R) :
+    (Raw.divModByMonicR p q).1 = Raw.divByMonic p q := by
+  unfold Raw.divModByMonicR Raw.divByMonic Raw.divModByMonicAux
+  rw [Raw.divModByMonicR_go_eq]
+
+/-- The quotient by `q` with no scaling: `divByMonic` with `divModByMonicR`'s subtraction. -/
+def divMonicR (p q : CPolynomial R) : CPolynomial R :=
+  ⟨(Raw.divModByMonicR p.val q.val).1, by
+    rw [Raw.divModByMonicR_fst_eq]; exact (p.divByMonic q).property⟩
+
+theorem divMonicR_eq (p q : CPolynomial R) : divMonicR p q = p.divByMonic q :=
+  Subtype.ext (Raw.divModByMonicR_fst_eq _ _)
+
+theorem divR_eq_divMonicR (p q : CPolynomial R) (hq : q.monic = true) :
+    divR p q = divMonicR p q := by
+  have hl : q.leadingCoeff = 1 := by simpa [monic] using hq
+  have hq0 : q ≠ 0 := by
+    rintro rfl
+    exact zero_ne_one (α := R) (by rw [← hl]; rfl)
+  rw [divMonicR_eq]
+  apply toPoly_injective
+  rw [divR_eq]
+  show (p.div q).toPoly = _
+  rw [div_toPoly_eq_divByMonic p q hq0, divByMonic_toPoly_eq_divByMonic p q hq, hl, inv_one,
+    one_smul, one_smul]
+
+theorem divR_one (p : CPolynomial R) : divR p 1 = p := by
+  apply toPoly_injective
+  rw [divR_eq]
+  show (p.div 1).toPoly = _
+  rw [div_toPoly_eq_div, toPoly_one, EuclideanDomain.div_one]
+
+/-- `divR` with the fast paths: `q = 1`, then `q` monic; otherwise `divR`'s own body. -/
+def divRFast (p q : CPolynomial R) : CPolynomial R :=
+  if q == 1 then p
+  else if q.monic then divMonicR p q
+  else ⟨Raw.divR p.val q.val, by rw [Raw.divR_eq_div]; exact (p.div q).property⟩
+
+/-- (A′) Compiled code may run `divRFast` for `divR`. -/
+@[csimp] theorem divR_eq_divRFast : @divR = @divRFast := by
+  funext R _ _ _ p q
+  unfold divRFast
+  by_cases h1 : q = 1
+  · subst h1; simp [divR_one]
+  · have h1' : (q == 1) = false := by simpa using h1
+    simp only [h1', Bool.false_eq_true, ↓reduceIte]
+    by_cases hm : q.monic = true
+    · simp only [hm, ↓reduceIte, divR_eq_divMonicR p q hm]
+    · simp only [hm, Bool.false_eq_true, ↓reduceIte]; rfl
+
+end CompPoly.CPolynomial
+
+namespace Risch.RatFn
+
+open CompPoly CPolynomial
+
+variable {K : Type*} [Field K] [DecidableEq K]
+
+/-- `normalizeR` without the final scaling when the quotient's denominator is already monic. -/
+def normalizeRFast (f : RatFn K) : RatFn K :=
+  let g := gcdU f.num f.den
+  let n := divR f.num g
+  let dn := divR f.den g
+  if dn.leadingCoeff = 1 then
+    if h : dn = 0 then f else ⟨n, dn, h⟩
+  else
+    let c := C dn.leadingCoeff⁻¹
+    let d := c * dn
+    if h : d = 0 then f else ⟨c * n, d, h⟩
+
+/-- (A) Compiled code may run `normalizeRFast` for `normalizeR`. -/
+@[csimp] theorem normalizeR_eq_normalizeRFast : @normalizeR = @normalizeRFast := by
+  funext K _ _ f
+  unfold normalizeR normalizeRFast
+  simp only
+  have lc0 : (0 : CPolynomial K).leadingCoeff = 0 := rfl
+  split_ifs <;> simp_all [inv_one]
+
+end Risch.RatFn
