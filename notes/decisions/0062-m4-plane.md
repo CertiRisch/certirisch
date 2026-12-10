@@ -2766,6 +2766,56 @@ the realization's places on P (L1–L3), which the scoping assumed would come fr
    quotient-series witnesses (`readRes`), whose soundness is over `GReal`, not `AlgReal`.
 5. **The scope `S₄⁰` for the partial gate** (with item 1): residue-free class P inputs, as milestone 1's `S10`.
 
+#### 2.24.6 P4's build so far (2026-12-10): the residue layer's mathematics proved, 1,271 lines
+
+| # | Lean | file |
+|---|---|---|
+| L1 | `smoothProjP_any` (smooth over every algebraically closed `Ck`), `irreducible_Ck`, `irreducible_RatFunc` (Gauss), `deg_P` (`[L : Ck⟮x⟯] = n`), `toGP` (GI's realization) | `P4/Irr.lean` |
+| L2 | `exists_branch` (Hensel on `G(s, Z)`, `sᵉ·G(Z) = F(α + sᵉ, β + sZ)`, `G(0, Z) = F_x(P) + b₀ₑZᵉ`), `Q0_roots`, `exists_place_fin`, `embOver_fin` (`n` embeddings over `x ↦ α + tⁿ!`) | `P4/Branch.lean` |
+| L3 | `atInf_eval` (`F̃(t, Y) = tⁿ·F(1/t, Y/t)`), `exists_place_inf`, `embOver_inf` | `P4/BranchInf.lean` |
+| L4 | `p_complete` (pole-free at every place ⇒ constant, by GI's `mem_range_of_embeddings`) | 〃 |
+| **P4-S4** | **`elementary_iff_of_residueFree_P`**, proved | 〃 |
+| L7 (finite) | `irreducible_toPolyK`, `gP`, `gVal_herm` (`g = h′ + G/V` in every realization), `y_reg_P`, `res_fin_P`, **`res_g_fin`**: `res_p(g dx) = e·G(α, β)/V′(α)` if `V(α) = 0`, else `0` | `P4/ResFin.lean` |
+| L7 (∞) | `lsubst` (substitution into Laurent series), **`res_lsubst`** (the chain rule `res(g(u)·u′) = ord(u)·res(g)`), `hensel_unique`, **`res_inf`**: at a place with `ord φ(x) = −e`, `res_p = e·res_{p₀}` for the normalized place `p₀` at a root `β` of `topF` | `P4/ResInf.lean` |
+
+All are without `sorry`. Their axioms are `propext`, `Classical.choice` and `Quot.sound`. There are 30 new T8 rows, all of
+class G: generic in `[Algebra ℚ A]` or in the realization's `[Algebra Ck L]`. The scan reports 1706/1244, all classified.
+
+**Not yet built:** P4-D1–D5, the computable residue polynomials, and with them the assembly of P4-S1 and P4-S2/S3.
+`res_g_fin` and `res_inf` already give each residue as `m·z`, with `m` as §2.24.1a requires:
+- at a finite place, `m = ord(φ(x) − α)` and `z = G(α, β)/V′(α)`;
+- at a place over `∞`, `m = −ord φ(x)` and `z = res_{p₀}(g)`.
+
+What remains is to show that these values `z` are exactly the roots of the computed polynomials.
+
+**A question for the lead: how P4-D2/D4 compute `R_fin` and `R_∞` (signed decision 3).** The signed design computes
+both as characteristic polynomials of multiplication (interpolated `mdet`, as P2's `charPolyK`). Decision 3's reason was
+that Mathlib's resultants were not audited. They are now:
+- `Polynomial.resultant` is the determinant of `sylvester f g m n`;
+- `resultant_map_map` says it commutes with ring homs;
+- `resultant_eq_prod_eval` says `Res(f, g) = lc(f)^m·∏_{f(β)=0} g(β)` for `f` split over any domain.
+
+All three are `#check`ed on the pinned Mathlib.
+
+**Proposal:** compute
+- `R_fin(Z) = Res_x(V, Res_y(F, Z − a))`, with `a = G·t` from `hermP`'s Bézout pair;
+- `R_∞(Z) = Res_Y(topF, Z − ρ)`.
+
+Both are computed by interpolation in `Z` of nested Sylvester determinants over `ℚ`. Over `Ck`, `resultant_map_map` and
+`resultant_eq_prod_eval` then give `R_fin = ∏_{V(α)=0} ∏_{F(α,β)=0} (Z − a(α, β))`, with roots counted with their
+multiplicity `e`, and `R_∞ = ∏_β (Z − ρ(β))`. Both directions of P4-S2/S3 follow at once.
+
+These are the same polynomials as the signed ones, by the classical identity `det(Z − M_a) = Res(f, Z − a)` for monic
+`f`. Only the definition text and the proof route change.
+
+The alternative is to keep the characteristic polynomials. That requires proving "the norm on `K[y]/(f)`, for `f`
+split, is the product of the values", which costs an estimated 300–600 lines more, including for the non-reduced
+fibres at ramified points.
+
+**Recommended:** resultants. The definitions are new P4-D2/D4 text, so they need the lead's sign-off.
+- P4-D3 (the series at infinity, signed off as designed) does not depend on this choice, and is built next.
+- P4-S1's statement names `resFinP` and `resInfP` only through `cval z (·) = 0`, so its text is unchanged either way.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
