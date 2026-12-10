@@ -4310,6 +4310,55 @@ prime search must then establish them at cofinitely many primes.
 
 The trigger is 15,500.
 
+#### 2.27.20 P6-L1 has no consumer: a proposed amendment to P6-D4/D5 (2026-12-11; for sign-off)
+
+**The lead's question.** Does anything in P6–P8 need K1 as an instance of the plane model? `integrateM4` hands K1
+inputs to milestone 3's run.
+
+**Finding: nothing does.** Every consumer, checked:
+- **K1 inputs that are not class P** go to `integrateM3` (`S4 := S3 ∨ (ClassP ∧ den ≠ 0)`, §2.17). Their soundness
+  and completeness are milestone 3's, through `integrateM3`'s own fields, on milestone 3's model. P's model is never
+  read.
+- **Inputs in both `S3` and class P** (the Fermat cubic, for example) take the class P path, because the dispatch
+  puts class P first (§2.25.2, P5-D7). Their proofs are P's, on P's model (`ordP`, `LinEqP`, P7's plane
+  `torsion_iff_red`). Milestone 3's model is never read. If `integrateM4`'s final dispatch sent some of them to
+  `integrateM3` instead, they would use milestone 3's proofs alone. Neither route compares the two models.
+- **P6:** `ordRedP`, P6-S4/S5 and `prinOfP` are stated and proved on `onCurveP n F`/`ordP n F` only. The code agrees:
+  `ordK3`, `onCurveK3`, `LinEqK3` and `infDatumK1` appear in `Risch/AlgC/M4/` only in docstrings (`PrinP`, `DegZero`,
+  `TorsP`), which name the milestone 3 lemma each one adapts.
+- **P7:** the plane `torsion_iff_red`, the prime search and `ratBranchP` are on P's model, over class P inputs.
+- **P8:** `completeOn_M4` composes the class P path's results with `completeOn_M3`/`integrateM3`'s fields. It
+  states nothing that relates `ordK3` to `ordP`.
+
+The bridge's only purpose was decision 2's wording (§1.2 item 2, "every signed K1 text stays verbatim, as an
+instance of the general one"; Q4's open item in §2.17). That is uniformity, which no proof consumes.
+
+**What dropping it means.** In practice this is §2.27.4 decision 2's alternative (b): P's model sits beside milestone
+3's. Milestone 3's signed texts stay verbatim, as before, but they are no longer literal instances of P's. That
+reverses part of the lead's §1.2 item 2 and closes Q4's open item as "not needed". It is stated here so the sign-off
+covers it.
+
+**Proposed amendment (P6-D4/D5, fixed-datum form, as built in `P6/Model.lean`):**
+- **P6-D4′** `onCurveP (n : ℕ) (F : K[X][X]) : PtK3 K → Prop`:
+  - `.inl (ξ, η)` holds when `F(ξ, η) = 0`;
+  - `.inr u` holds when `(topF n F).IsRoot u`, where `topF n F = F_n(1, Y)` is `(infDatumP n F).R`.
+- **P6-D5′** `ordP (n : ℕ) (F : K[X][X]) (b : Fin n → K[X]) : PtK3 K → WithTop ℤ`:
+  - at `.inl (ξ, η)`, `ordAff F (bivOfVec b) ξ η`, the order of `Σ bₖ(x)yᵏ` along `parP F ξ η`. This is D-S1 on P:
+    the parameter is `x − ξ` when `F_y(ξ, η) ≠ 0`, else `y − η`, unchanged;
+  - at `.inr u`, `ordInfDatum (infDatumP n F) b u`.
+- **P6-D6, P6-S4/S5, P6-S6** read `onCurveP n F`/`ordP n F` in place of `onCurveP F D`/`ordP F D`. No other signed
+  text changes.
+- **P6-L1 is dropped.** §2.27.6's estimate loses its 150–400 lines.
+
+**Proposed known-debt entry** (`notes/known-debt.md` is the main session's file, so the text is for the lead):
+"Two reduction models: milestone 3's Kummer model (`onCurveK3`/`ordK3`) and milestone 4's plane model
+(`onCurveP`/`ordP`, ADR 0062 P6). Inputs in both classes take the plane path. Unifying them needs the affine
+comparison `ordK3 n f b P = ordP (Yⁿ − f) b P` at the smooth points of `yⁿ = f`, about 150–400 lines (ADR 0062
+§2.27.20). No proof consumes it."
+
+**The alternative**, if the lead keeps decision 2's (a): build `ordPD F D` (by `rfl` against `ordP`), and do P6-L1
+after `supportP` and D, before P6's gate, as the lead directed.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
