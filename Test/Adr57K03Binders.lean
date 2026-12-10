@@ -510,6 +510,7 @@ import Risch.AlgC.M4.P6.RedModelP
 import Risch.AlgC.M4.P6.RedCompatP
 import Risch.AlgC.M4.P6.PointsP
 import Risch.AlgC.M4.P6.WitPts
+import Risch.AlgC.M4.P6.InfLink
 import Risch.AlgC.M4.P6.OrdMul
 import Risch.AlgC.M4.P6.ResNZ
 import Risch.AlgC.M4.P6.PrinSub
@@ -911,6 +912,10 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P6.ncard_overPlσP, "σ"),
   (`Risch.AlgC.M4.P6.embAtτ_ev, "G"),
   (`Risch.AlgC.M4.P6.overPlσP_iff_root, "G"),
+  (`Risch.AlgC.M4.P6.evKσ_zero, "G"),
+  (`Risch.AlgC.M4.P6.inf_clause_iff, "G"),
+  (`Risch.AlgC.M4.P6.overPlσP_inf_iff, "G"),
+  (`Risch.AlgC.M4.P6.overPlσP_inf_iff_P, "G"),
   (`Risch.AlgC.M4.P6.dXL_mapP, "G"),
   (`Risch.AlgC.M4.P6.derivative_mapP, "G"),
   (`Risch.AlgC.M4.P6.evalAt_mapP, "G"),
