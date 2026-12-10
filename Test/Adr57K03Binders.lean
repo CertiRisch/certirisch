@@ -457,6 +457,7 @@ import Risch.AlgC.M4.P3.HermProof
 import Risch.AlgC.M4.P4.Irr
 import Risch.AlgC.M4.P4.Branch
 import Risch.AlgC.M4.P4.BranchInf
+import Risch.AlgC.M4.P4.ResFin
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -743,6 +744,13 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P4.embOver_inf, "G"),
   (`Risch.AlgC.M4.P4.p_complete, "G"),
   (`Risch.AlgC.M4.P4.elementary_iff_of_residueFree_P, "G"),
+  -- (P4's L7 finite part, 2026-12-10: the realization's [Algebra Ck L]; M4/P4/ResFin.lean)
+  (`Risch.AlgC.M4.P4.φ_curve, "G"),
+  (`Risch.AlgC.M4.P4.eVal_gP, "G"),
+  (`Risch.AlgC.M4.P4.gVal_herm, "G"),
+  (`Risch.AlgC.M4.P4.y_reg_P, "G"),
+  (`Risch.AlgC.M4.P4.res_fin_P, "G"),
+  (`Risch.AlgC.M4.P4.res_g_fin, "G"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),
