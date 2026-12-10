@@ -2832,8 +2832,8 @@ fibres at ramified points.
 - **A performance item, to measure once the run exists.** `R_fin` interpolates nested Sylvester determinants. That is
   `n·deg V + 1` sample points, each an outer determinant of size about `deg V + deg_x N` over `ℚ`, after an inner one of
   size `2n − 1` over `ℚ[x]`. It is cheap for the tests' curves, but grows quickly with `deg V`. Measure it with P5's run,
-  against a direct evaluation of the product formula if needed. It is recorded in `notes/known-debt.md`'s sense, not
-  built now.
+  against a direct evaluation of the product formula if needed. It is recorded here; `notes/known-debt.md` is the main
+  session's file.
 - P4-D3 (the series at infinity, signed off as designed) does not depend on this choice, and is built next.
 - P4-S1's statement names `resFinP` and `resInfP` only through `cval z (·) = 0`, so its text is unchanged either way.
 
