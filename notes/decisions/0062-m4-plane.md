@@ -3252,7 +3252,7 @@ Two changes from §2.25.2's text, neither a change of statement:
   without the `natDegree 0` special case.
 - **P5-S1's `r`** is `rL inp R`: `hermP`'s `r` evaluated in the realization (`gVal_herm`'s second term).
 
-**Tests** (`Test/Adr62P5Tests.lean`, 15 s): every item of §2.25.3's degenerate and largest-degree lists.
+**Tests** (`Test/Adr62P5Tests.lean`, 15 s; peak 5.4 GB under the harness): every item of §2.25.3's degenerate and largest-degree lists.
 - The largest allowed degree: `(xy)′` on the Fermat cubic gives `B = 4`, `D = 3`, `K = 2`. The solution is the
   monomial `(1, 1)`, and `antiP`'s coordinates are `(0, h_d·x, 0)`.
 - **Control:** the system on the monomials of degree `≤ K − 1` (three columns) is inconsistent.
@@ -3262,7 +3262,48 @@ Two changes from §2.25.2's text, neither a change of statement:
 - `dx/y²` gives `K = 0`, `.incons` and `notElementary`.
 - `(y²/(x − 1))′`, a pole at the ramified point that Hermite absorbs, gives `r = 0` and `integral`.
 - `den = 0` gives `zeroDenominator`.
-- Routing: `1/x` is not residue-free, and `n = 2` is not class P.
+- Routing: `1/x` is not residue-free and gets a log block from `integrateM3`; `n = 2` is not class P.
+- `colP` on `y³ + xy + x³ − 1`, whose `M` is not symmetric: the column of `(0, 1)` equals the coordinates of `E·y′`
+  computed in sympy. This checks `colP` alone, not a run, so it avoids the performance item below.
+
+**Mutation table (checklist item 8).** The spec is `~/scratch/adr62/p5/mutants.json`: the draft is the seven files of
+`Risch/AlgC/M4/P5/`, the tests are `Test/Adr62P5Tests.lean`, and 45 proofs are `sorry`'d. Command:
+`scripts/heavy_run.sh python3 scripts/mutate_common.py ~/scratch/adr62/p5/mutants.json --root ~/scratch/wt-adr62
+--strict-listings` (memory cap 16384 MB per compile). It exits 0, with 21 caught and none equivalent:
+
+```
+Q1 monP: without the +1: 12 #guard failures -> caught
+Q2 monP: drops the last y-power: 3 -> caught
+Q3 kP: without the +1: 16 -> caught
+Q4 colP: (xⁱ)′ without the power drop: 3 -> caught
+Q5 colP: M transposed: 1 -> caught
+Q6 colP: without V: 8 -> caught
+Q7 colP: Kronecker reversed: 4 -> caught
+Q8 colP: without E: 4 -> caught
+Q9 linRhsP: without E: 8 -> caught
+Q10 linP: the solution dropped: 4 -> caught
+Q11 linP: sol and incons swapped: 10 -> caught
+Q12 antiNsP: i for j: 2 -> caught
+Q13 antiNsP: without h: 1 -> caught
+Q14 antiNsP: power j for i: 1 -> caught
+Q15 antiNsP: without h_d: 2 -> caught
+Q16 antiP: denominator 1: 1 -> caught
+Q17 residueFreeP: incons refused: 1 -> caught
+Q18 residueFreeP: incons integral: 1 -> caught
+Q19 integrateM40: guard without resZeroP: 1 -> caught
+Q20 integrateM40: guard without den: 1 -> caught
+Q21 integrateM40: branches swapped: 8 -> caught
+summary: 21 caught, 0 equivalent, 0 unexplained survivors
+```
+
+The first run (exit 1) had three survivors. Each is now caught by a new guard:
+- **Q5** (`M` transposed) survived because every tested curve was `yⁿ = f(x)`, where `M` is diagonal. It is caught
+  by the `colP` guard on `y³ + xy + x³ − 1` (sympy: `E·y′ = −6x(x³ + 1) + x²(27x³ − 25)y − 9(x³ + 1)y²`).
+- **Q16** (`antiP`'s denominator `1`) survived because the guards checked only the numerators. It is caught by
+  `(antiP iRam [0]).den = h_d`, where `deg h_d ≥ 1`.
+- **Q19** (the guard without `resZeroP`) survived because `1/x` was checked only at the guard, not through the run.
+  It is caught by the honest control `∫ dx/x`: the run must answer with a log block. Under the mutant the class P
+  branch answers `notElementary`.
 
 **Performance item (as P4's nested-Sylvester note).** On `y³ + xy + x³ − 1` with the degree-6 denominators of `y′`
 and `(xy)′`, the interpreted run did not finish in 900 s (probe, 2026-12-10). The non-vacuity cubic `C0` takes 0.8 s

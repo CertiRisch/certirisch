@@ -10,8 +10,9 @@ Integrands computed in sympy (`~/scratch/adr62/p5/forms.py`) as `Σ Gₖ(x)yᵏ/
 - Degenerate settings: `g = 0`; `(x²)′` (`K = 2`, the monomial `(2, 0)`); `dx/y²` (first kind, `K = 0`,
   `notElementary`); a pole at the ramified point `(1, 0)` that Hermite absorbs (`(y²/(x − 1))′`, `r = 0`); `den = 0`
   (refused by `integrateM3`'s branch).
-- Routing: `1/x` (residues `≠ 0`) does not take the class P branch; a non-class-P input (`n = 2`) goes to
-  `integrateM3` unchanged.
+- Routing: `1/x` (residues `≠ 0`) does not take the class P branch and is answered with a log block; a
+  non-class-P input (`n = 2`) goes to `integrateM3` unchanged.
+- `colP` on `y³ + xy + x³ − 1`, whose `M` is not symmetric (mutation Q5), checked against sympy.
 -/
 
 open CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P3 Risch.AlgC.M4.P4
@@ -112,6 +113,9 @@ def iRam : AlgInput := ⟨C3, [0, 0, pXK ^ 2 - pXK - 1], (pXK ^ 3 - 1) * (pXK - 
 -- the antiderivative is `h = y²/(x − 1)`: coordinates `(0, 0, N)/h_d` with `N·(x − 1) = h_d`
 #guard antiNsP iRam [0] 2 * (pXK - 1) == (hermP iRam.C (gP iRam)).h.d
 #guard antiNsP iRam [0] 0 == 0 && antiNsP iRam [0] 1 == 0
+-- and the common denominator is `h_d` (not `1`), of positive degree
+#guard (antiP iRam [0]).den == aeltPoly (hermP iRam.C (gP iRam)).h.d
+#guard 1 ≤ (hermP iRam.C (gP iRam)).h.d.natDegree
 -- `den = 0`: refused by `integrateM3`'s branch
 def iDen0 : AlgInput := ⟨C3, [1], 0⟩
 #guard isZeroDen (integrateM40 iDen0)
@@ -122,8 +126,23 @@ def iDen0 : AlgInput := ⟨C3, [1], 0⟩
 def iInv : AlgInput := ⟨C3, [1], pXK⟩
 #guard !resZeroP iInv
 #guard !(classPB iInv.C && iInv.den != 0 && resZeroP iInv)
+-- `∫ dx/x = log x` is elementary: the run answers with a log block (the class P branch would answer `notElementary`)
+#guard match integrateM40 iInv with
+  | .integral a => !a.blocks.isEmpty
+  | _ => false
 -- `n = 2` (`y² = x³ + 1`): not class P
 def C2 : Curve := ⟨2, [-(pXK ^ 3 + 1), 0]⟩
 #guard !classPB C2
+
+/-! ### `colP` on a curve whose `M` is not symmetric
+
+`y³ + xy + x³ − 1`: `E = 27x⁶ − 50x³ + 27` and, by sympy, `E·y′ = −6x(x³ + 1) + x²(27x³ − 25)·y − 9(x³ + 1)·y²`.
+The column of the monomial `(0, 1)` (with `V = 1`) is these coordinates: row `1` of `M`, not column `1`. -/
+
+def C5 : Curve := ⟨3, [pXK ^ 3 - 1, pXK, 0]⟩
+#guard classPB C5
+#guard (derivP C5).E == 27 * pXK ^ 6 - 50 * pXK ^ 3 + 27
+#guard colP 3 1 (derivP C5) (0, 1) ==
+  [-6 * pXK - 6 * pXK ^ 4, 27 * pXK ^ 5 - 25 * pXK ^ 2, -9 - 9 * pXK ^ 3]
 
 end Risch.AlgC.M4.P5.Tests
