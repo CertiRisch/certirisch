@@ -4410,6 +4410,80 @@ infinity took 155 lines against 200–350.
 
 The trigger is 15,500.
 
+#### 2.27.23 P6-S4 proved; sign-off request: the reduction hypotheses and `ordRedP`'s body (2026-12-11, ≈ 9,250 lines)
+
+**Done since §2.27.22** (standard axioms, no `sorry`; T8 clean at 1,413 listed):
+- `OrdRedP`: **P6-D8 `ordRedP`'s body** (below), `ordSearchP_some/_isSome`, and `Test/Adr62P6OrdRed.lean`.
+- `PtPlaceP`: `exists_listed_of_ptP`. Every point over a root of `π` lies over a listed place: the kernel of
+  evaluation is a prime over `(π)`, and `fibre_complete_of_basis` lists every such prime.
+- `RedRowsP`: the run's reduced equations are `redBivσ σ₀ C.toPoly` and, at infinity, `Fst n` of it.
+- `RedClassP`: `red_fibre_pt`/`red_inf_pt`. Every point of `C̄` over a fibre, or at infinity, is a reduced witness
+  point `(ᾱ(t), ȳ(t))`.
+- `OrdSoundP`/`OrdSoundP2`: `hge_fibP`, `hge_offP`, `hge_infP` (the plane `hge_*3`), with milestone 2's `qBarK` read
+  through `SepRedK R σ₀ s 0`.
+- `OrdSoundMainP`: **`ordRedP_sound_raw`**, P6-S4 with the raw hypotheses below.
+
+**Test** (`Test/Adr62P6OrdRed.lean`, at the `ZMod 7` level). On the Fermat cubic, take `D = (0, 1) − (1, 0)`: two
+flexes, one unramified and one with `e = 3`.
+- The search answers 3, and `N·D` is solvable exactly at `N = 3, 6` among `1..6`.
+- `3D` has order 1.
+- Negative controls: a degree-1 divisor has no order (`none`); `2D` has order 3.
+
+**Request 1: P6-D8's body, as built.**
+- **Unknowns:** `unkP n M`, the coefficients of `xˡyᵏ` with `k < n` and `k + l ≤ M`.
+- **The bound `M`:** `max(n − 1, dq − N·min(0, min m_∞))`, where `dq = Σ aᵢ·deg πᵢ = deg q̄`. `natDegree_bVec_le` needs
+  `n − 1 ≤ M`, and the soundness proof needs `M ≥ dq − N·m_w` at each place at infinity.
+- **Finite rows:** `rowsFinP` at each witnessed place, `ord(b) ≥ e·a + N·m` (`condP`).
+- **Rows at infinity:** `rowsInfP` at each witnessed place at infinity. These are the finite rows on `F̄*`, with the
+  unknowns remapped to `(k, M − k − l)` and the condition `M − dq + N·m_w`.
+- **Search:** the lazy search from `N = 1`.
+- **Inputs:** `F̄` and `F̄*` are the curve's and the curve at infinity's lower coefficients mod `p` (`redListP`), so
+  every input is computed from `f`.
+
+**Request 2: the packaged reduction hypotheses of P6-S4/S5, proposed as P6-D14 `RedHypP R σ₀ C s : Prop`.**
+Soundness read exactly these:
+
+| field | content | milestone 3 analogue |
+|---|---|---|
+| `intF` | `BivIntK R C.toPoly` (`F` is `p`-integral) | `goodRed5K`'s integrality |
+| `good` | `SmoothProjP n F̄`, with `F̄ = redBivσ σ₀ C.toPoly` | `goodRed5K` |
+| `topSep` | `F̄_n(1, ·)` separable | the leading-coefficient unit |
+| `hint` | `HintK R s` (finite witnesses: `μ`, `α`, `ys₀` integral) | M2-D21, as signed |
+| `hintInf` | the same for the witnesses at infinity | `HintInfK` |
+| `piInt`, `piSep` | `πₖ` integral and `Π π̄ₖ` separable | `SepRedK`'s first two clauses |
+| `ok` | at each finite witness `w` and each root `t` of `μ̄_w` in `𝓀[𝕂]`, at `P̄ = (ᾱ(t), ȳ(t))`: `F̄(P̄) = 0`; if `e_w = 1` then `F̄_y(P̄) ≠ 0`; if `e_w ≠ 1` then `F̄_y(P̄) = 0` and `F̄_x(P̄) ≠ 0`; and `mult_{ȳ(t)} F̄(ᾱ(t), ·) ≤ e_w` | `SepRedK`'s third clause; Kummer `e` is automatic |
+| `okInf` | at each witness at infinity: `e_w = 1`, and the same point conditions on `F̄*` at `(0, ȳ(t))` | `HintInfK`'s side |
+
+- **`ok` and `okInf` are stated geometrically.** `ptOK_of` converts them to the rows' computed form (`PtOK`: the
+  computed `κ` inverts the derivative), so the rows' encoding stays out of the signed text.
+- **Completeness should need nothing more.** `rowsPlace_of_ord` also needs `μ̄_w` separable. I expect to derive that,
+  as milestone 3's `musep_redK3` does: distinct roots give distinct points (`ptsRedσP_witnessed`), and reduction is
+  injective on them (`red_inj_pt`, using `ok`'s multiplicity bound).
+- **P7's obligation:** show each field at all but finitely many primes. For `ok` that follows from `mult_eq_e`: over
+  `𝕂` the multiplicity is exactly `e_w`, so the `e_w`-th Hasse derivative is a nonzero algebraic number.
+
+**Proposed sanity tests**, on the Fermat cubic with the flex support of the test above:
+- at `p = 7` the hypotheses hold;
+- at `p = 3`, `good` fails (`F̄ = (x + y − 1)³`);
+- with the ramified flex mislabelled `e = 1`, `ok` fails (`F̄_y = 0` there);
+- with two fibres whose `π` coincide mod `p`, `piSep` fails.
+
+**Then:** P6-S4/S5 restated on `RedHypP`, by a wrapper over `ordRedP_sound_raw`.
+
+**Revised estimate.**
+
+| part | lines |
+|---|---|
+| done | ≈ 9,250 |
+| P6-S5 (completeness: `solvable_of_linEqP` from `rowsPlace_of_ord`/`rowsInf_of_ord`; `μ̄` separable) | 500–900 |
+| `RedHypP`, its tests, the S4/S5 wrappers | 200–400 |
+| `supportP` | 1,200–2,500 |
+| D | 800–2,000 |
+| **P6** | **≈ 11,950–15,050** |
+
+The upper end is within about 450 lines of the 15,500 trigger. The wide ranges are `supportP` and D, which I
+have not yet surveyed in detail. I will survey them before starting, as for C.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
