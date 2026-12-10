@@ -514,6 +514,7 @@ import Risch.AlgC.M4.P6.PrinSub
 import Risch.AlgC.M4.P6.FrobP
 import Risch.AlgC.M4.P6.ClearP
 import Risch.AlgC.M4.P6.CodesP
+import Risch.AlgC.M4.P6.TorsP
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -898,6 +899,7 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P6.rtInfP_card, "G"),
   (`Risch.AlgC.M4.P6.card_codesP, "G"),
   (`Risch.AlgC.M4.P6.mem_codesP, "G"),
+  (`Risch.AlgC.M4.P6.torsion_of_frob_countP, "G"),
   (`Risch.AlgC.M4.P6.dXL_mapP, "G"),
   (`Risch.AlgC.M4.P6.derivative_mapP, "G"),
   (`Risch.AlgC.M4.P6.evalAt_mapP, "G"),
