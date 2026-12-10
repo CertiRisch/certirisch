@@ -9754,3 +9754,87 @@ So all five are under the 120 s file limit, and (G) is not needed if (A) lands.
 
 The re-profile and the probe files wait for this decision. R-3.2.3-108's comparison is still
 running: the old code was over 3 hours at the time of writing.
+
+### FQ fixes (A), (A′): the representative audit (2026-12-10; the lead's condition for option 1)
+
+The lead's decision (2026-12-10), verbatim:
+
+> FQ (A)/(A′): option 1, on one condition. First list every place where decision-relevant code
+> reads an FQ representative via Quot.unquot rather than route A's repCanon (FQRep, rep?, evalAt,
+> anything else). If none affects an answer, land it. If some do, move them to repCanon (that's a
+> fix worth having anyway; bring it to me if it changes signed text). Optionally normalize FQ
+> coefficients when printing answers. Then the re-profile and the probe test files.
+
+**Who supplies `Quot.unquot`.**
+- No code under `Risch/` or `Scripts/` reads `Quot.unquot`.
+  - `Risch/` takes the representative as the untrusted argument `FQRep` (TB-D8,
+    `Risch/TB/Point.lean`).
+  - No definition in `Risch/` or `Scripts/` calls `runE` or `integrateE` with a concrete
+    representative: S2b is not wired into a router yet.
+  - The one concrete choice in `Risch/` is `repCanon`, in the theorem
+    `integrateE_completeOn_repCanon` (`Risch/S2b/CanonRun.lean`).
+- `Quot.unquot` is supplied only by test files (`repT`, 26 files), by `Test/Adr55Statements.lean`'s
+  pinned docstring (text only), and by scratch drivers.
+
+**Every read of the representative in `Risch/`.** All go through the `FQRep` parameter.
+
+| read | file | what it reads | invariant under |
+|---|---|---|---|
+| `rep?` (check `FQ.mk r = x`) | `TB/Point.lean` | the pair, checked | any lawful representative |
+| `evalAt` (value at a point; `none` if the denominator vanishes) | `TB/Point.lean` | `r.n`, `r.d` at `pt` | the value, when the denominator is nonzero at `pt`; the `none` case depends on common factors of `n`, `d` |
+| `indepAt`, `relAt`, `searchPt`, `decPt`, `decEntry` (via `evalAt`) | `TB/Point.lean`, `TB/Interface.lean` | as `evalAt` | as `evalAt` |
+| `opsFQ.back` (descend to `FQ k`; `wfB`/`bdB` variable bound) | `TB/Interface.lean` | the variables of `r.n`, `r.d` | the value, except a common factor in a higher variable |
+| `opsFQ.splitSym` (`varOf` of symbols; `ordV n − ordV d`) | `TB/Interface.lean` | symbols' pairs; valuations | any representative (a valuation is a value property) |
+| `opsFQ.logRel`, `logIndep` (via `relAt`, `indepAt`) | `TB/Interface.lean` | as `evalAt` | as `evalAt` |
+| `freeOfVar`, `denFreeOfVar` (`RelCert`, `SplitCert`, `towerFreeOfVar`) | `S2b/Rel.lean` | the variables of `r.n`, `r.d` | the value, except common factors |
+| `irrCheck` (via `evalAt`) | `S2b/Rel.lean` | as `evalAt` | as `evalAt` |
+| `repsOf`, `clearQ` (the root finder's cleared polynomial `S̃`) | `Roots/FQ/Code.lean` | every coefficient's `n`, `d` | sign changes (they negate `S̃`, with the same roots); not in general (common factors change `S̃` and its lucky points) |
+
+(`Risch/FF/Span.lean`'s `repsOf` is a lawful `Quotient.lift`, not a representative read.)
+
+**Does (A) affect an answer through these reads?**
+- **In principle it can.** A read that depends on common factors can see a representative that
+  (A) leaves unnormalized. The observed changes are sign units (`<-1 / -1>`), which every read
+  above ignores. But no lemma says the changes are always units: the untrusted `SP.gcd` is not
+  checked to be greatest.
+- **In the tests nothing changed.** All 25 test files that use `repT` pass on the branch with (A),
+  with `Quot.unquot` and with `repCanon` alike, in about the same time (`Adr55Build1` 25 s, the
+  largest).
+- **On the full comparison nothing changed** except the `FQ` representatives in three integrals'
+  `v` (previous section).
+
+**So, as the lead's condition says: move them to `repCanon`.** Branch commit `9a5d3ec9`.
+- The 25 test files' `repT` is now `Risch.FF.repCanon` (route A, lawful, A2-S7). Every answer the
+  tests decide is then a function of the input's values alone, whatever `FQ`'s internal
+  representatives are.
+- Left alone:
+  - `Test/FFCanonRuns.lean` compares `Quot.unquot` with `repCanon` on purpose.
+  - `Test/Adr59FQ.lean`'s derived representatives (`repHalf` and the others) still read `repTO`.
+    They test the root finder against unlawful representatives on purpose.
+- **No signed text changes.** `Test/Adr55Statements.lean` only mentions `Quot.unquot` in a pinned
+  docstring.
+
+**Printing.** No answer printer exists in `Risch/`. The scratch comparison driver now prints `FQ`
+coefficients through `repCanon` (`P29`); see the comparison below.
+
+**The full comparison with `repCanon`.** Driver `P29`: `P28` with `repCanon` as the run's
+representative and as the printer's.
+- Old code (`d6000213`) against the branch, on the eight inputs that finished before.
+- **All 16 outputs are identical** (8 inputs × certificate and run): every field, including the
+  integrals' `v`.
+- The old code's outputs under `repCanon` also have the same hashes as its outputs under
+  `Quot.unquot`.
+- So with a lawful canonical representative, (A) and (A′) change nothing observable on these
+  inputs.
+- **R-3.2.3-108:** both certificate phases were still running at the time of writing, the old code
+  for about 3 hours and the new code for about 2 h 50 min, each with a 4-hour limit. They are
+  reported when they end.
+
+**The probes as tests.**
+- `Test/S2bSlow1.lean` (`t_A8`, `t_B3`, `t_E2`) and `Test/S2bSlow2.lean` (`t_B4`, `t_B2`) take
+  46 s and 20 s interpreted, under the lock.
+- Each probe has its scope, certificate and answer guards, as observed. They are unchanged, so rule
+  14 is not touched.
+- **Negative control:** a copy with `t_B4`'s answer and `t_B2`'s ledger length changed fails at
+  both guards.
+- (G) is not needed.
