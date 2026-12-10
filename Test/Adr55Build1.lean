@@ -1,4 +1,5 @@
 import Risch.TB.Interface
+import Risch.FF.Canon
 
 /-!
 # ADR 0055, stage 1: the amendments' permanent controls and guards
@@ -22,7 +23,7 @@ open Risch Risch.TB Risch.FF Risch.M2I Risch.S2 Risch.PF
 instance {n : ℕ} : Inhabited (FQpair n) := ⟨FQpair.zero⟩
 unsafe def repTU {n : ℕ} (x : FQ n) : FQpair n := Quot.unquot x
 @[implemented_by repTU] opaque repTO {n : ℕ} (x : FQ n) : FQpair n
-def repT : FQRep := fun x => repTO x
+def repT : FQRep := fun x => Risch.FF.repCanon x
 
 abbrev K0 := FQ 0
 abbrev E := ExprK K0

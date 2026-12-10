@@ -1,4 +1,5 @@
 import Risch.TB.Point
+import Risch.FF.Canon
 
 /-!
 # ADR 0055 amendment S′: the point layer's stop condition, checked directly
@@ -16,7 +17,7 @@ open Risch Risch.TB Risch.FF
 instance {n : ℕ} : Inhabited (FQpair n) := ⟨FQpair.zero⟩
 unsafe def repTU {n : ℕ} (x : FQ n) : FQpair n := Quot.unquot x
 @[implemented_by repTU] opaque repTO {n : ℕ} (x : FQ n) : FQpair n
-def repT : FQRep := fun x => repTO x
+def repT : FQRep := fun x => Risch.FF.repCanon x
 
 -- the second stage's stop condition is per entry: after the dependent prefix `[2, 4]`, `3` is
 -- decided at `ptEnum 0` (outside the span), though the whole-list `indepAt` fails there

@@ -1,6 +1,7 @@
 import Risch.S2b.Conservative
 import Risch.S2b.E2.DynOrcSound
 import Risch.Roots.FQ.Roots
+import Risch.FF.Canon
 
 /-!
 # ADR 0051 S2b-C2: C-S3b's permanent guard (the lead's option (B), 2026-12-03)
@@ -27,7 +28,7 @@ open Risch Risch.S2 Risch.Run Risch.FF Risch.PF Risch.TB Risch.M2I Risch.S2b Ris
 instance {n : ℕ} : Inhabited (FQpair n) := ⟨FQpair.zero⟩
 unsafe def repTU {n : ℕ} (x : FQ n) : FQpair n := Quot.unquot x
 @[implemented_by repTU] opaque repTO {n : ℕ} (x : FQ n) : FQpair n
-def repT : FQRep := fun x => repTO x
+def repT : FQRep := fun x => Risch.FF.repCanon x
 
 /-- The spike's constants: `q a b = a/b`, `p k i = cᵢ` (`i mod (k+1)`). -/
 def q {k : ℕ} (a : ℤ) (b : ℕ) : ExprK (FQ k) := .cst (((a : ℚ) / b : ℚ) : FQ k)

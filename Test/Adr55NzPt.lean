@@ -1,4 +1,5 @@
 import Risch.TB.Interface
+import Risch.FF.Canon
 
 /-!
 # ADR 0055 amendment S″: the nonzero-coordinate stage of the point search
@@ -26,7 +27,7 @@ open Risch Risch.FF Risch.TB.FQOps
 instance {n : ℕ} : Inhabited (FQpair n) := ⟨FQpair.zero⟩
 unsafe def repTU {n : ℕ} (x : FQ n) : FQpair n := Quot.unquot x
 @[implemented_by repTU] opaque repTO {n : ℕ} (x : FQ n) : FQpair n
-def repT : FQRep := fun x => repTO x
+def repT : FQRep := fun x => Risch.FF.repCanon x
 
 /-- `cᵢ` in `FQ 5`. -/
 def c (i : Fin 6) : FQ 5 := FQ.fvar 5 i
