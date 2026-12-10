@@ -512,6 +512,7 @@ import Risch.AlgC.M4.P6.PointsP
 import Risch.AlgC.M4.P6.WitPts
 import Risch.AlgC.M4.P6.InfLink
 import Risch.AlgC.M4.P6.ELink
+import Risch.AlgC.M4.P6.RedInj
 import Risch.AlgC.M4.P6.OrdMul
 import Risch.AlgC.M4.P6.ResNZ
 import Risch.AlgC.M4.P6.PrinSub
