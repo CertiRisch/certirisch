@@ -4181,6 +4181,63 @@ Lemma 2 is not used.
 - **rest of C** (a, b, c, e): 2,350–4,150;
 - **P6:** ≈ **9,300–13,800**, against the trigger of 15,500.
 
+#### 2.27.17 Progress at 5,466 lines, and a sign-off request: the reduction of a divisor on P (2026-12-10)
+
+**Done since §2.27.16** (standard axioms, no `sorry`; T8 clean at 1,338 listed):
+- **(a) the rows at infinity** (`OrdInfRows.lean`, 224 lines; estimate 400–700). They are the finite rows on
+  `F̄* = Fst n F̄` at an infinity place, with each unknown `(k, l)` remapped to `(k, M − k − l)` (`bVec_remapInf`: the
+  reflection). `ordInf_of_ordAff` reads `ordInf_u(b)` as `ordAff` on `F*` at `(0, u)` minus `M`. Both directions are
+  proved: `rowsInf_ge` and `rowsInf_of_ord`. Note for the definition of `ordRedP`: the bound `M` must be at least
+  `n − 1` (`natDegree_bVec_le` needs `k ≤ M` for every `k < n`).
+- **(b) the unknowns and the degree bound** (`UnkBound.lean`, 163 lines; estimate 250–450). `unkP` with
+  `mem_unkP`/`unkP_nodup`, and `weight_le_of_ordInf` (any characteristic). If `ordInf_u(b) ≥ −M` at every point at
+  infinity, then `deg bₖ + k ≤ M`: the top form misses one of the `n` roots of `F_n(1, ·)`.
+- **(c), its curve-only core** (`PrinP.lean`, 168 lines). `PrinP` and `LinEqP` (P6-D6, as signed: M3-D29 on
+  `onCurveP`/`ordP`) and `prinP_of_ge`, the plane `prinK3_of_ge`, through `sum_ordP_zero`.
+
+**Request: P6-D11–D13, the reduction of a divisor on P.** P6-S4 states `LinEqP (N • D̄) 0`. The signed design
+(§2.27.3 B) does not define `D̄`. Milestone 3's `OverPlσ3`/`redDivσ3` (M3-D31–D32) and G5's `OverPlσ` build in the
+Kummer equation `ηⁿ = f(ξ)` and `z₀ = y^{n/g}/x^{d/g}`. Milestone 4's `OverPlC` (M4-D30) has the plane form, but is
+over `ℂ_p` and covers finite places only. Proposed, each mirroring a signed milestone 3 definition:
+- **P6-D11 `OverPlσP (σ : K →+* T) (C) : Place C → PtK3 T → Prop`:**
+  - a finite place `v`, at `.inl (ξ, η)`: `F^σ(ξ, η) = 0`, and every `z ∈ 𝒪` with `v(z) < 1` (with `InRK C z b`)
+    has `b^σ(ξ, η) = 0`. This is M4-D30's body for a general `σ`, i.e. G5's `OverPlσ` with the plane equation.
+  - a place `w` at infinity, at `.inr u`: `topF n F^σ` has root `u`, and every `P ∈ K[X]` with `w(P(y/x)) < 1` has
+    `P^σ(u) = 0`. This is M3-D32's infinity clause with `z = y/x` and `R = F_n(1, ·)`.
+  - otherwise `False`.
+- **P6-D12 `redPtP := redPt3 1 1`.** M3-D30 with `z = y/x` (`zExpK1 1 1 = (1, 1)`):
+  - an integral `(ξ, η)` goes to `(rd ξ, rd η)`;
+  - `‖ξ‖ > 1` goes to `.inr (rd (η/ξ))`;
+  - `.inr u` goes to `.inr (rd u)`.
+
+  On P, `η/ξ` is integral when `‖ξ‖ > 1`, because `F*` is monic in `w` with integral coefficients. Reusing M3-D30
+  verbatim adds no new reduction map.
+- **P6-D13 `ptsRedσP`, `redDivσP`:** M3-D32's `ptsRedσ3`/`redDivσ3` with `OverPlσP` and `redPtP`.
+
+**Proposed sanity tests** (machine-checked at the build; the Fermat cubic `y³ + x³ + 1`, `p = 7`):
+- the place over `(0, −1)` reduces to `.inl (0, 6)`, with multiplicity 1;
+- a place at infinity (`u = −1`, a root of `y³ + 1`) reduces to `.inr 6`;
+- `redDivσP 0 = 0`;
+- **negative:** `(0, 1)` is not over the place at `(0, −1)`;
+- **negative:** an affine point is never over a place at infinity.
+
+**Rule 9c:** these are definitions of the specification, not inputs. The run never supplies a reduced divisor. It
+computes the rows from `s` and the reduced curve, and P6-S4 relates them to `redDivσP` by proof.
+
+**Revised estimate:**
+
+| part | lines |
+|---|---|
+| done | 5,466 |
+| rest of (c): the definitions above, the link lemmas, the soundness assembly | 700–1,200 |
+| (e): completeness and the fuel bound | 900–1,600 |
+| `supportP` | 1,200–2,500 |
+| B's remainder (`RedCompat`, P6-L1) | 300–600 |
+| D | 800–2,000 |
+| **P6** | **≈ 9,400–13,400** |
+
+The trigger is 15,500.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
