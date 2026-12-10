@@ -594,6 +594,7 @@ import Risch.AlgC.M4.P6.RedHyp
 import Risch.AlgC.M4.P6.DvdP
 import Risch.AlgC.M4.P6.MusepP
 import Risch.AlgC.M4.P6.ResAlgP
+import Risch.AlgC.M4.P6.CompHelpP
 import Risch.AlgC.M4.P6.OrdMul
 import Risch.AlgC.M4.P6.ResNZ
 import Risch.AlgC.M4.P6.PrinSub
