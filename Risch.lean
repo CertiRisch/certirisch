@@ -1558,6 +1558,7 @@ import Risch.S2b.FreeQ
 import Risch.S2b.LedgerInd
 import Risch.S2b.FreeU
 import Risch.S2b.FreeF
+import Risch.S2b.Claim
 import Risch.S2b.RelFQS
 import Risch.S2b.FreeE
 import Risch.S2b.FreeRun
