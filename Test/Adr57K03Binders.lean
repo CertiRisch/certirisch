@@ -466,6 +466,7 @@ import Risch.AlgC.M4.P4.S1
 import Risch.AlgC.M4.P4.S23
 import Risch.AlgC.M4.P5.Coord
 import Risch.AlgC.M4.P5.Orders
+import Risch.AlgC.M4.P5.Inf
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -779,6 +780,10 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P5.coord_poly_P, "G"),
   (`Risch.AlgC.M4.P5.nn_of_deriv, "G"),
   (`Risch.AlgC.M4.P5.nn_fin_r, "G"),
+  (`Risch.AlgC.M4.P5.nn_rL_inf, "G"),
+  (`Risch.AlgC.M4.P5.nn_anti_inf, "G"),
+  (`Risch.AlgC.M4.P5.deg_step, "G"),
+  (`Risch.AlgC.M4.P5.deg_bound_P, "G"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),
