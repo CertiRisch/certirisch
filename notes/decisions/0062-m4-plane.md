@@ -3307,8 +3307,19 @@ The first run (exit 1) had three survivors. Each is now caught by a new guard:
 
 **Performance item (as P4's nested-Sylvester note).** On `y³ + xy + x³ − 1` with the degree-6 denominators of `y′`
 and `(xy)′`, the interpreted run did not finish in 900 s (probe, 2026-12-10). The non-vacuity cubic `C0` takes 0.8 s
-(`∫ y′ = y`, in the tests). The slow inputs are not in the test file. Measuring which stage is slow (most likely
-`resZeroP`'s nested resultants) is the performance item noted at P4-D2.
+(`∫ y′ = y`, in the tests). The slow inputs are not in the test file. Measuring which stage is slow is the
+performance item noted at P4-D2.
+
+**Stage timings** (2026-12-10, interpreted `#eval`, measured while a gate was running, so coarse; files
+`~/scratch/adr62/p5/perf/`). The input is `∫ y′` on `y³ + xy + x³ − 1`, with `E = 27x⁶ − 50x³ + 27`:
+
+| stage | time |
+|---|---|
+| `hermP` | 3 s (`deg r_d = 6`) |
+| `linP` | 5 s (`sol [0, 0, 1]`, the right answer) |
+| `resZeroP` | did not finish in 600 s |
+
+So the slow stage is P4's residue test (`resZeroP`'s nested resultants), not P5's system.
 
 #### 2.25.7 Pinned statements (P5-D1–D7, P5-L1, L2, S1–S3)
 
