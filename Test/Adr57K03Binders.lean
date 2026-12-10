@@ -462,6 +462,7 @@ import Risch.AlgC.M4.P4.ResInf
 import Risch.AlgC.M4.P4.InfSer
 import Risch.AlgC.M4.P4.ResPoly
 import Risch.AlgC.M4.P4.Bridge
+import Risch.AlgC.M4.P4.S1
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -759,6 +760,13 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P4.GReal_ringHom_ext, "G"),
   (`Risch.AlgC.M4.P4.isTransc_φx, "G"),
   (`Risch.AlgC.M4.P4.res_inf, "G"),
+  -- (P4's bridge and P4-S1, 2026-12-10: the realization's [Algebra Ck L]; aEvalP_eq only through an auto-generated simp
+  -- lemma; M4/P4/Bridge.lean, S1.lean)
+  (`Risch.AlgC.M4.P4.branch_of_place, "G"),
+  (`Risch.AlgC.M4.P4.rho_res, "G"),
+  (`Risch.AlgC.M4.P4.aEvalP_eq, "G"),
+  (`Risch.AlgC.M4.P4.res_root_P, "G"),
+  (`Risch.AlgC.M4.P4.res_root_P', "G"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),
