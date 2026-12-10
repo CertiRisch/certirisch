@@ -2837,6 +2837,31 @@ fibres at ramified points.
 - P4-D3 (the series at infinity, signed off as designed) does not depend on this choice, and is built next.
 - P4-S1's statement names `resFinP` and `resInfP` only through `cval z (·) = 0`, so its text is unchanged either way.
 
+#### 2.24.7 P4 at the 2,000-line checkpoint (2026-12-10): 2,020 lines
+
+Built since §2.24.6, all without `sorry`:
+
+| piece | Lean | file |
+|---|---|---|
+| P4-D3/D3′/D2/D4/D5 (decision 3′) | `infSerP`, `rhoP`, `sylL`/`resL`, `resFinP`, `resInfP`, `resZeroP`, `resRatP` | `P4/InfSer.lean`, `P4/ResPoly.lean` |
+| D2's specification | `toPoly_resL` (`resL` is Mathlib's resultant), `inner_eval`, `rFinAt_map`, `interpMonic_map`, `hermV_monic`, **`resFinP_map`**: over `Ck`, `R_fin = ∏_{V(α)=0} ∏_{F(α,β)=0} (Z − a(α, β))` | `P4/ResPoly.lean` |
+| D4's specification | **`resInfP_map`**: over `Ck`, `R_∞ = ∏_{topF(β)=0} (Z − ρ(β))` | `P4/ResPoly.lean` |
+| the bridge (part) | `Agree` (agreement below `t^K`) for products, sums, `polySer`, Horner (`agree_fEval`), powers, the inverse series; `lin_step`; **`agree_infSerP`**: the computed branch at `β` is the Hensel branch below `t^K` | `P4/Bridge.lean` |
+
+**Tests.** `Test/Adr62P4Tests.lean` has 21 `#guard`s on the Fermat cubic and on `y³ + xy + x³ − 1`. The values were
+checked by hand, and the branch coefficient `c₃` and `ρ(xy) = −c₃` also in sympy (`~/scratch/adr62/p4/ser_check.py`). A
+planted wrong guard fails.
+
+**Remaining for P4:**
+1. The last bridge step: `rhoP` at `β` is the residue at the normalized place over `β`. This is the identity
+   `φ₀(r)·w₀ = −t^{D−B−2}·H` in Laurent series, by `recip_eval`, plus the agreements above.
+2. The assembly of P4-S1 from `res_g_fin`, `res_inf` and the two specifications.
+3. P4-S2 and P4-S3: their iffs, with the places from L2/L3 for the converse direction.
+4. Pins, the mutation table, and P4-S1's `res_root_P'` corollary.
+
+Estimate for the rest: 600–1,200 lines, so P4 totals about 2,600–3,200, below §2.24.4's 5,500–10,900. Most of the saving
+came from GI's machinery (`placeOf`, `mem_range_of_embeddings`) and Mathlib's resultants.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
