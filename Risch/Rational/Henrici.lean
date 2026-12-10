@@ -156,25 +156,46 @@ namespace Risch.RatFn
 
 variable {K : Type*} [Field K] [DecidableEq K]
 
+/-- `gcdU`, answering `1` at once when either argument is `1` (equal to `gcdMonic`: `gcdT_eq`). -/
+def gcdT (p q : Poly K) : Poly K := if p == 1 || q == 1 then 1 else gcdU p q
+
+/-- `p * q`, skipping the multiplication when either factor is `1` (`mulT_eq`). -/
+def mulT (p q : Poly K) : Poly K := if p == 1 then q else if q == 1 then p else p * q
+
+theorem gcdT_eq (p q : Poly K) : gcdT p q = gcdMonic p q := by
+  unfold gcdT
+  split_ifs with h
+  · rcases Bool.or_eq_true _ _ ▸ h with h | h <;> rw [beq_iff_eq] at h <;> subst h
+    · exact (Poly.gcdMonic_eq_one_of_bezout (u := 1) (v := 0) (by simp)).symm
+    · exact (Poly.gcdMonic_eq_one_of_bezout (u := 0) (v := 1) (by simp)).symm
+  · exact gcdU_eq p q
+
+theorem mulT_eq (p q : Poly K) : mulT p q = p * q := by
+  unfold mulT
+  split_ifs with h1 h2
+  · rw [beq_iff_eq] at h1; subst h1; exact (one_mul q).symm
+  · rw [beq_iff_eq] at h2; subst h2; exact (mul_one p).symm
+  · rfl
+
 /-- Henrici's product (see the module docstring). Meant for reduced `f`, `g`; the fallback
 `f * g` is unreachable for them (`mulH_spec`). -/
 def mulH (f g : RatFn K) : RatFn K :=
   if f.num = 0 ∨ g.num = 0 then 0 else
-  let g₁ := gcdU f.num g.den
-  let g₂ := gcdU g.num f.den
-  let d := divR f.den g₂ * divR g.den g₁
-  if h : d = 0 then f * g else ⟨divR f.num g₁ * divR g.num g₂, d, h⟩
+  let g₁ := gcdT f.num g.den
+  let g₂ := gcdT g.num f.den
+  let d := mulT (divR f.den g₂) (divR g.den g₁)
+  if h : d = 0 then f * g else ⟨mulT (divR f.num g₁) (divR g.num g₂), d, h⟩
 
 /-- Henrici's sum (see the module docstring). Meant for reduced `f`, `g`; the fallback
 `f + g` is unreachable for them (`addH_spec`). -/
 def addH (f g : RatFn K) : RatFn K :=
-  let g₀ := gcdU f.den g.den
+  let g₀ := gcdT f.den g.den
   let b' := divR f.den g₀
   let d' := divR g.den g₀
-  let t := f.num * d' + g.num * b'
+  let t := mulT f.num d' + mulT g.num b'
   if t = 0 then 0 else
-  let h := gcdU t g₀
-  let d := b' * divR g.den h
+  let h := gcdT t g₀
+  let d := mulT b' (divR g.den h)
   if hd : d = 0 then f + g else ⟨divR t h, d, hd⟩
 
 private lemma toPoly_div'' (p q : Poly K) :
@@ -211,7 +232,7 @@ theorem mulH_spec {f g : RatFn K} (hf : f.IsReduced) (hg : g.IsReduced) :
   have hb := (monic_toPoly_iff _).mp hf.1
   have hd := (monic_toPoly_iff _).mp hg.1
   unfold mulH
-  simp only [gcdU_eq, divR_eq]
+  simp only [gcdT_eq, mulT_eq, divR_eq]
   split_ifs with h0 hd0
   · refine ⟨zero_isReduced, ?_⟩
     show (0 : Poly K) * (f.den * g.den) = f.num * g.num * 1
@@ -241,7 +262,7 @@ theorem addH_spec {f g : RatFn K} (hf : f.IsReduced) (hg : g.IsReduced) :
   have hd := (monic_toPoly_iff _).mp hg.1
   obtain ⟨z, nz⟩ := Henrici.add_facts _ _ _ _ hab hcd hb hd
   unfold addH
-  simp only [gcdU_eq, divR_eq]
+  simp only [gcdT_eq, mulT_eq, divR_eq]
   split_ifs with ht hd0
   · refine ⟨zero_isReduced, ?_⟩
     show (0 : Poly K) * (f.den * g.den) = (f.num * g.den + g.num * f.den) * 1
