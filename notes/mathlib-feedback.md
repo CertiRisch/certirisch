@@ -677,8 +677,8 @@ Each has the same bridge cost as above. None is on a current milestone's path.
 - Our R2 checks (`check_no_implemented_by.py` and the Lean check of record) read **only `Risch.*`
   modules**. So these would pass silently. This is the situation R2 was written against: a
   `#guard` evaluating other code than the theorems are about.
-  - Adopting hex needs the lead's decision: either an audited allow-list of dependency attributes
-    (a trust-base change), or keeping hex off the run's path.
+  - Decided (the lead, 2026-12-10; see "Decision" below): any future dependency with compiled
+    code needs an audited allow-list of its attributes in R2 first.
   - CompPoly and Mathlib were not surveyed for the same attributes here.
 - **Statements:** the bridge definitions we would rely on would need the review CompPoly had
   (ADR 0003):
@@ -705,8 +705,16 @@ Each has the same bridge cost as above. None is on a current milestone's path.
   `bareissWith_eq_det` is the Sylvester-identity proof route 1 lacked.
 - Before any dependency, three things are needed:
   1. a hex tag on our Lean and Mathlib, or our next bump landing on hex's;
-  2. the lead's decision on dependency `@[implemented_by]`/`@[extern]` under R2;
+  2. an audited allow-list in R2 for its `@[implemented_by]`/`@[extern]` attributes (decided
+     below);
   3. explicit pins for Mathlib's dependencies in `lakefile.toml`.
 - **Feedback for hex**, in the spirit of this note:
   - the bridges do not yet build on Mathlib v4.35.0 (`Discriminant`);
   - `DensePoly`'s `DecidableEq` is the one `implemented_by` on a common path.
+
+**Decision (the lead, 2026-12-10).**
+- No dependency on hex now.
+- Any future dependency (hex or another) that brings compiled code (`@[implemented_by]`,
+  `@[extern]`) onto a path our checks evaluate needs, **before** it is added, an audited
+  allow-list of those attributes in R2. That extends `check_no_implemented_by.py` and the Lean
+  check beyond `Risch.*` modules, a trust-base change that needs sign-off like any other.
