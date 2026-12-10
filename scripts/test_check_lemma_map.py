@@ -276,7 +276,7 @@ def check_1t(d, src, ex, stmts, decisions):
     fail = 0
     base = ["--text-only", "--examples-dir", str(ex), "--statements",
             str(stmts / "XStatements.lean"), "--decisions-dir", str(decisions)]
-    p = d / "gone.md"
+    p = d / "gone_map.txt"
     p.write_text(GOOD + GONE_ROW, encoding="utf-8")
     msg = "`Risch.Ns.gone_spec`: `gone_spec` occurs nowhere in the code"
     for name, extra in (("deleted", ""), ("comment forgery", GONE_COMMENTS)):
@@ -427,7 +427,8 @@ def main():
         sys.exit(1)
     print(f"check_lemma_map.py self-test passed (3 positive, {len(BAD) + len(STMT_BAD)} "
           "negative controls, "
-          f"{len(WARN)} warning controls, repository map passes)")
+          f"{len(WARN)} warning controls, check 1t: 2 negative and 2 positive controls, "
+          "repository map passes in full and --text-only)")
 
 
 if __name__ == "__main__":
