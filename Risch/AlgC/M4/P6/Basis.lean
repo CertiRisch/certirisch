@@ -94,4 +94,32 @@ theorem basisFacts_powP (hv : C.low.length = C.n) (hn : 2 ≤ C.n) : Risch.GC.K.
 
 end Facts
 
+section Span
+
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+
+/-- **The power basis spans the integral closure on P** (`normal_main`; `SuppFacts.span`). -/
+theorem span_powP (hv : C.low.length = C.n) (hn : 2 ≤ C.n)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))) :
+    OrderBasis.span C (powBK C.n) = Subalgebra.toSubmodule (integralClosure (Polynomial K) (FF C)) := by
+  apply le_antisymm
+  · rw [OrderBasis.span, Submodule.span_le]
+    rintro _ ⟨j, rfl⟩
+    rw [← Risch.GC.K.bv_eq_elem (basisFacts_powP C hv hn)]
+    show Risch.GC.K.bE C (powBK C.n) j ∈ integralClosure (Polynomial K) (FF C)
+    rw [bE_powBK C j j.2]
+    exact Subalgebra.pow_mem _ (Risch.GC.K.isIntegral_yF C) _
+  · intro z hz
+    obtain ⟨b, hb⟩ := Risch.AlgC.M4.normal_main C hsm ⟨z, hz⟩
+    rw [Risch.G5.K.InRK] at hb
+    change z = _ at hb
+    rw [hb, OrderBasis.span]
+    refine Submodule.sum_mem _ fun k _ => ?_
+    have hk : yF C ^ (k : ℕ) = OrderBasis.elem C (powBK C.n) k := by
+      rw [← Risch.GC.K.bv_eq_elem (basisFacts_powP C hv hn)]; exact (bE_powBK C k k.2).symm
+    rw [hk, ← IsScalarTower.algebraMap_apply, ← Algebra.smul_def]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
+
+end Span
+
 end Risch.AlgC.M4.P6
