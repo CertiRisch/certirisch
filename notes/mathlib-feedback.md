@@ -471,6 +471,20 @@ against master.
 5. **A smooth projective plane curve is irreducible** (`SmoothIrr.factor_trivial_of_smooth`),
    without Bézout's theorem.
 6. **`∂/∂x` on `K[x][y]` as a derivation** (`dXL_add'`, `dXL_mul`, `dXL_C`, `dXL_pow`).
+7. **Riemann's inequality for smooth plane curves**, over any perfect field and in any characteristic
+   (`Risch.AlgC.M4.P6.riemann_P`, `Risch/AlgC/M4/P6/Riemann.lean`; ADR 0062 §2.27.7; added at the lead's
+   request, 2026-12-10).
+   - **Statement:** for a smooth plane curve of degree `n` (monic in `y`, `F_n(1, ·)` separable) over a perfect
+     `k`, with `K ⊇ k` algebraically closed and algebraic over `k`, and a `k`-rational divisor `D`:
+     `ℓ(D) ≥ deg D + 1 − g`, `g = (n − 1)(n − 2)/2`. It is stated as `r` linearly independent polynomial vectors
+     `b` with `ord_P(b) ≥ ord_P(q₀) − D(P)` at every point.
+   - **Proof:** a dimension count on the monomials `xⁱyʲ`, `i + j ≤ M`. The order conditions at a smooth point are
+     read along a Hensel branch, in `y` if `F_y ≠ 0`, else in `x`; their number is `Σ ord_P q₀ = n·deg q₀`, since
+     `ord_{(ξ,η)}(x − ξ) = mult_η F(ξ, ·)` (`ordAff_xsub`). There are `n` points at infinity with `e = 1`.
+   - **Mathlib** has no Riemann–Roch for curves and no divisors on plane curves. The proof needs no normality and
+     no `OC`: it works with orders of polynomial vectors only.
+   - **Reusable pieces:** `root_unique` (uniqueness of Hensel roots in `E⟦s⟧`, by `binomExpansion`),
+     `order_shift` (`ord f(η + s) = mult_η f`), and `normalize_branch` (`τ(σ(t)) = c₀tᵉ` for `τ` of order `e`).
 
 ADR 0062 §2.22b adds `charpoly = minpoly^[L : K(a)]`, through
 `smulTower_leftMulMatrix_algebraMap`, as a candidate.

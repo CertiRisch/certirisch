@@ -3924,6 +3924,37 @@ plus uniqueness of the truncated expansion (`ys` is determined by `x(t)`, up to 
 That is the route I would take next. It keeps the producer's proof to "the computed data equals the unique data the
 existence theorem gives".
 
+#### 2.27.10 The lead's points on the checkpoint (2026-12-10), and the new prime condition
+
+**The lead (2026-12-10):** "(1) The new prime condition (F̄_n(1,·) separable mod p): add it to the prime search and to
+C2's coverage. If C2's signed text changes, bring it to me; if it's implied by an existing hypothesis, say so in the
+ADR. (2) supportP route agreed: Newton iteration, certified by checkPlaceK, proof via uniqueness. (3) Trigger raised
+to 13,500; next report every ~2,500 lines without waiting. Add riemann_P to the upstream list in
+notes/mathlib-feedback.md."
+
+**(1) The condition is not implied by an existing hypothesis.** C2's conclusion includes `SmoothProjP` of the
+reduction, whose clause at infinity is: at a root `β` of `F̄_n(1, ·)`, `F̄_n′(β) ≠ 0` **or** `F̄_{n−1}(1, β) ≠ 0`. The
+second alternative allows a double root, which is a smooth point at infinity tangent to the line at infinity.
+Separability of `F_n(1, ·)` over `K` is class P's H2, but it does not reduce mod `p` by itself.
+
+**C2's signed text is unchanged.** The coverage is a companion lemma, proved, in `Risch/AlgC/M4/P6/TopSep.lean`:
+- `topF_sep_red`: a Bézout identity `u·F_n + v·F_n′ = 1` over `K` with `σ`-integral data reduces to one over the
+  residue field, so `F̄_n(1, ·)` is separable. It is C2's `smooth_inf_red` without `F_{n−1}`.
+- `primeSearch_topSep`: for `F_n(1, ·)` separable over `K`, the reduction at `find B 1` is separable for every
+  large `B`. It uses C2's `cofinite_listK` and `intB_of_list`.
+- The run's prime search requires both C2's conditions and this one. It takes `B ≥ max(B₀^{C2}, B₀^{sep})`, so the
+  search still terminates: the conditions are cofinite.
+- T8: two σ rows, as C2's.
+
+If you prefer one statement, C2's conclusion would gain the conjunct `(topF C.n (redBivσ σ C.toPoly)).Separable`,
+with `ClassP`'s H2 as a new hypothesis. That is a change of signed text, so I have not made it.
+
+**(2)** supportP: Newton iteration, certified by `checkPlaceK`, completeness through uniqueness. Recorded; it is the
+next producer work.
+
+**(3)** The trigger is now 13,500 lines; reports come every ~2,500 lines without waiting (the next near 5,400).
+`riemann_P` is item 7 of `notes/mathlib-feedback.md` §3, with its reusable pieces.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib

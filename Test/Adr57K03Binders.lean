@@ -488,6 +488,7 @@ import Risch.AlgC.M4.P6.RamWit
 import Risch.AlgC.M4.P6.RamPlace
 import Risch.AlgC.M4.P6.UnramPlace
 import Risch.AlgC.M4.P6.RamCheck
+import Risch.AlgC.M4.P6.TopSep
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -717,6 +718,9 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.polyσ_monic, "σ"),
   (`Risch.AlgC.M4.primeSearch_cofinite, "σ"),
   (`Risch.AlgC.M4.primeSearch_cofinite_aux, "σ"),
+  -- (P6, 2026-12-10: C2's companion for F̄_n(1, ·) separable mod p, σ as C2's rows)
+  (`Risch.AlgC.M4.P6.primeSearch_topSep, "σ"),
+  (`Risch.AlgC.M4.P6.topF_sep_red, "σ"),
   (`Risch.AlgC.M4.pt_of_overA, "σ"),
   (`Risch.AlgC.M4.ptsE_over, "σ"),
   (`Risch.AlgC.M4.redB_Psi, "σ"),
