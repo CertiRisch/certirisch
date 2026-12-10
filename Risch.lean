@@ -1508,6 +1508,16 @@ import Risch.AlgC.M4.P3.H1
 import Risch.AlgC.M4.P3.DerivP
 import Risch.AlgC.M4.P3.HermP
 import Risch.AlgC.M4.P3.HermProof
+import Risch.AlgC.M4.P4.Irr
+import Risch.AlgC.M4.P4.Branch
+import Risch.AlgC.M4.P4.BranchInf
+import Risch.AlgC.M4.P4.ResFin
+import Risch.AlgC.M4.P4.ResInf
+import Risch.AlgC.M4.P4.InfSer
+import Risch.AlgC.M4.P4.ResPoly
+import Risch.AlgC.M4.P4.Bridge
+import Risch.AlgC.M4.P4.S1
+import Risch.AlgC.M4.P4.S23
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
 import Risch.S2b.Run
