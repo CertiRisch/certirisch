@@ -605,6 +605,7 @@ import Risch.AlgC.M4.P6.FrobP
 import Risch.AlgC.M4.P6.ClearP
 import Risch.AlgC.M4.P6.CodesP
 import Risch.AlgC.M4.P6.TorsP
+import Risch.AlgC.M4.P6.BranchH
 import Risch.GC.Infinity
 import Risch.GC.Places.Defs
 import Risch.NumField.Defs
