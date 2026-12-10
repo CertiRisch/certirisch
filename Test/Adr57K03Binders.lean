@@ -900,6 +900,7 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P6.card_codesP, "G"),
   (`Risch.AlgC.M4.P6.mem_codesP, "G"),
   (`Risch.AlgC.M4.P6.torsion_of_frob_countP, "G"),
+  (`Risch.AlgC.M4.P6.ordFuelP_bound, "G"),
   (`Risch.AlgC.M4.P6.dXL_mapP, "G"),
   (`Risch.AlgC.M4.P6.derivative_mapP, "G"),
   (`Risch.AlgC.M4.P6.evalAt_mapP, "G"),

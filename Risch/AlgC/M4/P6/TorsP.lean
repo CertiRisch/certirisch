@@ -274,4 +274,29 @@ theorem torsion_of_frob_countP [Algebra.IsAlgebraic (ZMod p) K] (n : ℕ) (hn : 
   · exact ⟨N - M, t * r, htr2, by omega, by omega, key N M h hf⟩
 
 
+/-- **P6-D9.** The fuel: `(p·n + n + 1)^(g + n)·(g + n + 1)^n` (decision 3; at least `|codesP d|` for every `d < g + n`). -/
+def ordFuelP (p n : ℕ) : ℕ := (p * n + n + 1) ^ (genusP n + n) * (genusP n + n + 1) ^ n
+
+/-- **The order bound on P.** A degree-0 Frobenius-stable divisor with algebraic support on `C̄` has order at most
+`ordFuelP p n` in `Pic⁰(C̄)`. -/
+theorem ordFuelP_bound [Algebra.IsAlgebraic (ZMod p) K] (n : ℕ) (hn : 1 ≤ n) (F : (ZMod p)[X][X])
+    (hsh : ∀ i j, (F.coeff i).coeff j ≠ 0 → i + j ≤ n) (hmon : F.Monic) (hdeg : F.natDegree = n)
+    (hsm : SmoothProjP n (F.map (mapRingHom (algebraMap (ZMod p) K))))
+    (hsep : (topF n (F.map (mapRingHom (algebraMap (ZMod p) K)))).Separable)
+    (D : PtK3 K →₀ ℤ) (hDc : ∀ P, D P ≠ 0 → onCurveP n (F.map (mapRingHom (algebraMap (ZMod p) K))) P)
+    (hdeg0 : degK3 D = 0) (hfrob : ∀ P, D (frobPt3 p P) = D P)
+    (halg : ∀ ξ η, D (.inl (ξ, η)) ≠ 0 → IsIntegral (ZMod p) ξ ∧ IsIntegral (ZMod p) η) :
+    ∃ N : ℕ, 1 ≤ N ∧ N ≤ ordFuelP p n ∧ LinEqP n (F.map (mapRingHom (algebraMap (ZMod p) K))) (N • D) 0 := by
+  have hmonn : F.coeff n = 1 := by rw [← hdeg]; exact hmon
+  obtain ⟨N, d, hd, h1, h2, h3⟩ := torsion_of_frob_countP p n hn F hsh hmon hdeg hsm hsep D hDc hdeg0 hfrob halg
+    (codesP (K := K) p n F) (fun d E _ hE0 hEf hEc ⟨T, hT, hs⟩ =>
+      mem_codesP p n F hmon hdeg hsep d E hE0 hEf hEc T hT hs)
+  refine ⟨N, h1, ?_, h3⟩
+  calc N ≤ _ := h2
+    _ ≤ (p * n + 1) ^ d * (d + 1) ^ n := card_codesP p n F hmonn hsep d
+    _ ≤ (p * n + n + 1) ^ (genusP n + n) * (genusP n + n + 1) ^ n :=
+        Nat.mul_le_mul ((Nat.pow_le_pow_left (by omega) _).trans (Nat.pow_le_pow_right (by omega) hd.le))
+          (Nat.pow_le_pow_left (by omega) _)
+    _ = ordFuelP p n := rfl
+
 end Risch.AlgC.M4.P6
