@@ -16,7 +16,10 @@
 #     2026-11-15; after a merge changing the hook, run the refresh step: CLAUDE.md rule 11).
 #     RISCH_HOOK_HOME and RISCH_HOOK_REF replace $HOME and origin/main's script (self-test only);
 #   - scripts/check_lemma_map.py --text-only (headlines, signed-off statements' lemmas, superseded
-#     rows; no existence or axiom checks: the gate's full check does those).
+#     rows, and check 1t: every `Risch.` name a `proved` row cites has its final component in the code
+#     under Risch/, comments stripped (signed off by the lead, 2026-12-10; the gate of
+#     81f886b3 failed on six deleted names this check passed). No full existence or axiom checks: they
+#     need the build, and the gate's full check does them).
 #   - scripts/check_t8_scope.py: every module under Risch/G5/K/ and Risch/AlgC/M2/ (the T8 binder
 #     scan's scope, read from Test/Adr57K03Binders.lean's inScope) is imported by the scan file, directly
 #     or transitively, so the gate's scan sees its theorems (P1; lead, 2026-12-02: B4/B5's 41 RB/

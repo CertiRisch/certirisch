@@ -16,8 +16,11 @@
 #   4 (negative) the rows naming the headline `Risch.risch_sound` removed;
 #   5 (negative) a `superseded` row pointing to an ID that is not a row;
 #   6 (positive) the honest copy passes;
-#   7 (positive, scope) a `proved` row naming a `Risch.` declaration that does not exist passes
-#     --text-only: the mode skips existence checks, so nobody mistakes it for the full check.
+#   7 (positive, scope) a `proved` row naming a `Risch.` declaration that does not exist, but whose
+#     final component occurs in the code, passes --text-only: the mode checks existence only through
+#     check 1t, a necessary condition, so nobody mistakes it for the full check;
+#   7b (negative) check 1t (signed off 2026-12-10): a name whose final component occurs nowhere in the
+#     code under Risch/ fails --text-only and pre-flight;
 #   8-9 (negative) the user-level hook copy stale, or not run by settings.json;
 #   10 (negative) the re-review's bypass `runIB` (ADR 0052 re-review M-1: a classical body behind
 #     `@[implemented_by fakeImpl]`, whose `#guard` tests `fakeImpl`) in a Risch/ file: the
@@ -46,7 +49,10 @@
 #     (gate of 050ce8e5): preflight finds the change since origin/main and fails on the tripwire.
 #     The replay adds a string constant, not a comment: the tripwire follows names in string constants
 #     and shell code lines only, so a comment naming ci_local.sh would not reproduce the incident.
-#   Cases 1-21 get an empty change list (RISCH_PREFLIGHT_CHANGED), so only 22-26 run the check.
+#   27 (negative, the incident; then positive) 5c42b846's RISCH-0051-18 row (six deleted declarations;
+#     the gate of 81f886b3 failed on them) in today's map: exactly those six errors, pre-flight fails;
+#     3f400d4a's fixed row passes.
+#   Cases 1-21 and 27 get an empty change list (RISCH_PREFLIGHT_CHANGED), so only 22-26 run the check.
 set -u
 cd "$(dirname "$(readlink -f "$0")")/.."
 ROOT=$PWD
@@ -144,10 +150,18 @@ expect superseded-bad-id 1 'superseded by `NOPE-99`, which is not a row' $LM
 D=$(fresh honest)
 expect honest 0 'preflight: passed' $PF
 
-# 7. --text-only does not check existence
+# 7. --text-only's existence check is only check 1t (a necessary condition): a name that does not
+#    exist, but whose final component (`mul`) occurs in the code, passes; the gate's full check
+#    rejects it
 D=$(fresh unknown-name)
+printf '| RISCH-0030-999 | x | y | `Risch.PreflightNoSuchNs.mul` | `proved` |\n' >>"$D/notes/lemma-map.md"
+expect text-only-skips-existence 0 'full existence, axioms and external names NOT checked' $LM
+
+# 7b. check 1t (signed off 2026-12-10): a name whose final component occurs nowhere in the code
+D=$(fresh unknown-final)
 printf '| RISCH-0030-999 | x | y | `Risch.preflightNoSuchDeclaration_xyz` | `proved` |\n' >>"$D/notes/lemma-map.md"
-expect text-only-skips-existence 0 'existence, axioms and external names NOT checked' $LM
+expect check1t-unknown-final 1 '`preflightNoSuchDeclaration_xyz` occurs nowhere in the code' $LM
+expect check1t-unknown-final-preflight 1 'FAIL check_lemma_map.py --text-only' $PF
 
 # 8. the user-level hook copy is stale (main's hook changed, no refresh): pre-flight fails
 D=$(fresh hook-stale)
@@ -307,6 +321,32 @@ if git -C "$ROOT" worktree add -q --detach "$WT" HEAD 2>/dev/null; then
 else
   echo "FAIL docsonly-incident-050ce8e5: setup (git worktree add)"; fails=$((fails + 1))
 fi
+
+# 27. check 1t, the incident (gate of 81f886b3, 2026-12-10): 5c42b846's RISCH-0051-18 row, citing six
+#     declarations its branch had deleted, in today's map with today's Risch/: --text-only reports
+#     exactly those six, and pre-flight fails; with 3f400d4a's fixed row it passes. 5c42b846 and
+#     3f400d4a are on main (the merge of tb-debt27-s34).
+row0051() {
+  python3 - "$D/notes/lemma-map.md" "$(git show "$1:notes/lemma-map.md" | grep '^| RISCH-0051-18 |')" <<'PY' || exit 2
+import sys
+path, row = sys.argv[1], sys.argv[2]
+lines = open(path, encoding="utf-8").read().split("\n")
+hits = [i for i, l in enumerate(lines) if l.startswith("| RISCH-0051-18 |")]
+if len(hits) != 1 or "\n" in row or not row.startswith("| RISCH-0051-18 |"):
+    sys.exit(f"row0051: expected one RISCH-0051-18 row in each map, got {len(hits)}")
+lines[hits[0]] = row
+open(path, "w", encoding="utf-8").write("\n".join(lines))
+PY
+}
+D=$(fresh d27-lemma-names)
+row0051 5c42b846
+n6=$(cd "$D" && $LM 2>&1 | grep -c '^error: line [0-9]* (RISCH-0051-18): `Risch\.S2b\.\(buildFQ_FrInv\|reached_IntInv\|bstep_go_EV\|bstep_rescaleE_int\|expConst_same\|exp_args_noEL\)`: .* occurs nowhere in the code')
+nall=$(cd "$D" && $LM 2>&1 | grep -c '^error')
+if [ "$n6" -eq 6 ] && [ "$nall" -eq 6 ]; then echo "ok   d27-lemma-names-six (6 errors, all the incident's)"
+else echo "FAIL d27-lemma-names-six: $n6 of the six names reported, $nall errors in all"; fails=$((fails + 1)); fi
+expect d27-lemma-names-preflight 1 'FAIL check_lemma_map.py --text-only' $PF
+row0051 3f400d4a
+expect d27-lemma-names-fixed 0 'text-only check passed' $LM
 
 if [ "$fails" -eq 0 ]; then
   echo "test_preflight: all cases ok"
