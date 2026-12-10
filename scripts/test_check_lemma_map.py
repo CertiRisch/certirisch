@@ -44,7 +44,7 @@ the control removes one, so no headline error masks its own):
     `Risch.Ns.«odd name»` and the escaped `«Risch».good`, and a statements file citing
     `_root_.Risch.ratOf?_spec` and `_root_.Risch.Ns.«odd name»` passes, in full and `--text-only`.
 
-36–37. check 1t (`--text-only`'s build-free existence check; PROPOSED 2026-12-09): a `proved` row
+36–37. check 1t (`--text-only`'s build-free existence check; signed off 2026-12-10): a `proved` row
     citing `Risch.Ns.gone_spec`, whose final component is in no fixture code; and an adversarial
     forgery where it occurs only in comments (a line comment, a docstring, a nested block comment, a
     trailing comment). Each must give exactly that one error. Positive controls: the same row passes

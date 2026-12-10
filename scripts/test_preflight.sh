@@ -19,7 +19,7 @@
 #   7 (positive, scope) a `proved` row naming a `Risch.` declaration that does not exist, but whose
 #     final component occurs in the code, passes --text-only: the mode checks existence only through
 #     check 1t, a necessary condition, so nobody mistakes it for the full check;
-#   7b (negative) check 1t (PROPOSED, 2026-12-09): a name whose final component occurs nowhere in the
+#   7b (negative) check 1t (signed off 2026-12-10): a name whose final component occurs nowhere in the
 #     code under Risch/ fails --text-only and pre-flight;
 #   8-9 (negative) the user-level hook copy stale, or not run by settings.json;
 #   10 (negative) the re-review's bypass `runIB` (ADR 0052 re-review M-1: a classical body behind
@@ -157,7 +157,7 @@ D=$(fresh unknown-name)
 printf '| RISCH-0030-999 | x | y | `Risch.PreflightNoSuchNs.mul` | `proved` |\n' >>"$D/notes/lemma-map.md"
 expect text-only-skips-existence 0 'full existence, axioms and external names NOT checked' $LM
 
-# 7b. check 1t (PROPOSED, 2026-12-09): a name whose final component occurs nowhere in the code
+# 7b. check 1t (signed off 2026-12-10): a name whose final component occurs nowhere in the code
 D=$(fresh unknown-final)
 printf '| RISCH-0030-999 | x | y | `Risch.preflightNoSuchDeclaration_xyz` | `proved` |\n' >>"$D/notes/lemma-map.md"
 expect check1t-unknown-final 1 '`preflightNoSuchDeclaration_xyz` occurs nowhere in the code' $LM

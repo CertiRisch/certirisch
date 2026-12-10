@@ -65,12 +65,14 @@ a `proved` row), check 4 (a superseded row names a `proved` row's ID, or some `R
 check 6 (unique IDs) and check 7 (tables only; IDs in the scheme), and check 1t: the final component
 of every backticked `Risch.` name in a `proved` row must occur in the code under Risch/ (`.lean`
 files, comments and docstrings stripped; `--source-dir DIR` replaces Risch/ for the self-test). It
-is a necessary condition for check 1 that needs no build (PROPOSED for the lead's sign-off,
-2026-12-09; the gate of 81f886b3 failed on six names its branch had deleted, which the old text-only
-check passed). It does not catch a name renamed or deleted while its final component is still used
-elsewhere in the code. Otherwise a relative name covers every name it could resolve to against the
-row's preceding `Risch.` names: checks 1, 2 and 5 (full existence, axioms, external names, relative
-names, stale `todo` rows) are skipped, so a map passing `--text-only` can still fail the full check,
+is a necessary condition for check 1 that needs no build (signed off by the lead, 2026-12-10;
+the gate of 81f886b3 failed on six names its branch had deleted, which the old text-only check
+passed). **Only the last name component is checked**: `Risch.A.foo` passes if `foo` occurs anywhere
+in the code, whatever its namespace. So it does not catch a name renamed or deleted while its final
+component is still used elsewhere in the code. The full check (check 1, run by the gate) still
+covers the rest: the whole name, its namespace and its axioms. Otherwise a relative name covers
+every name it could resolve to against the row's preceding `Risch.` names: checks 1, 2 and 5 (full
+existence, axioms, external names, relative names, stale `todo` rows) are skipped, so a map passing `--text-only` can still fail the full check,
 which the gate runs.
 
 `--audit FILE` reads saved output of `lake env lean Test/Axioms.lean` (the format

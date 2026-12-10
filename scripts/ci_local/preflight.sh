@@ -17,7 +17,7 @@
 #     RISCH_HOOK_HOME and RISCH_HOOK_REF replace $HOME and origin/main's script (self-test only);
 #   - scripts/check_lemma_map.py --text-only (headlines, signed-off statements' lemmas, superseded
 #     rows, and check 1t: every `Risch.` name a `proved` row cites has its final component in the code
-#     under Risch/, comments stripped (PROPOSED for the lead's sign-off, 2026-12-09; the gate of
+#     under Risch/, comments stripped (signed off by the lead, 2026-12-10; the gate of
 #     81f886b3 failed on six deleted names this check passed). No full existence or axiom checks: they
 #     need the build, and the gate's full check does them).
 #   - scripts/check_t8_scope.py: every module under Risch/G5/K/ and Risch/AlgC/M2/ (the T8 binder
