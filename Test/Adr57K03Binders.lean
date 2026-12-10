@@ -494,6 +494,8 @@ import Risch.AlgC.M4.P6.Fibre
 import Risch.AlgC.M4.P6.AtInf
 import Risch.AlgC.M4.P6.SpecP
 import Risch.AlgC.M4.P6.OrdRows
+import Risch.AlgC.M4.P6.OrdRowsSpec
+import Risch.AlgC.M4.P6.OrdRowsHensel
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -842,6 +844,10 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P6.aeval_eq_eval₂_map, "G"),
   (`Risch.AlgC.M4.P6.exists_unif_poly, "G"),
   (`Risch.AlgC.M4.P6.evalSerL_toPoly_map, "G"),
+  (`Risch.AlgC.M4.P6.evalSerL_bivLL, "G"),
+  (`Risch.AlgC.M4.P6.oCompX_spec, "G"),
+  (`Risch.AlgC.M4.P6.oEvalF_spec, "G"),
+  (`Risch.AlgC.M4.P6.hList_spec, "G"),
   (`Risch.AlgC.M4.P6.dXL_mapP, "G"),
   (`Risch.AlgC.M4.P6.derivative_mapP, "G"),
   (`Risch.AlgC.M4.P6.evalAt_mapP, "G"),
