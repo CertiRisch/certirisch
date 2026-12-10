@@ -66,8 +66,8 @@ lemma unif_series (C : Curve K) (π : Poly K) (hπsep : (tp π).Separable) (u : 
     (hY1 : 2 ≤ e → PowerSeries.coeff 1 Y ≠ 0) (hc1 : e = 1 → c = 1)
     (hπα : Polynomial.aeval a₀ (tp π) = 0)
     (hu1 : e = 1 → u = π :: List.replicate (C.n - 1) 0)
-    (hu2 : 2 ≤ e → (((bivL C.n u).map (mapRingHom (algebraMap K (Kμ μ)))).map (evalRingHom a₀)).eval b₀ = 0 ∧
-      (derivative (((bivL C.n u).map (mapRingHom (algebraMap K (Kμ μ)))).map (evalRingHom a₀))).eval b₀ ≠ 0) :
+    (hu2 : 2 ≤ e → (((bivCoordP C.n u).map (mapRingHom (algebraMap K (Kμ μ)))).map (evalRingHom a₀)).eval b₀ = 0 ∧
+      (derivative (((bivCoordP C.n u).map (mapRingHom (algebraMap K (Kμ μ)))).map (evalRingHom a₀))).eval b₀ ≠ 0) :
     let S := ∑ i ∈ Finset.range C.n, Polynomial.aeval (PowerSeries.C a₀ + PowerSeries.C c * PowerSeries.X ^ e)
       (tp (lget u i)) * Y ^ i
     PowerSeries.coeff 0 S = 0 ∧ PowerSeries.coeff 1 S ≠ 0 := by
@@ -98,9 +98,9 @@ lemma unif_series (C : Curve K) (π : Poly K) (hπsep : (tp π).Separable) (u : 
     exact hπsep.aeval_derivative_ne_zero hπα
   · have he2 : 2 ≤ e := by omega
     obtain ⟨hG0, hG1⟩ := hu2 he2
-    have hS : S = evalSerL ((bivL C.n u).map (mapRingHom (algebraMap K (Kμ μ))))
+    have hS : S = evalSerL ((bivCoordP C.n u).map (mapRingHom (algebraMap K (Kμ μ))))
         (PowerSeries.C a₀ + PowerSeries.C c * PowerSeries.X ^ e) (PowerSeries.C b₀ + (Y - PowerSeries.C b₀)) := by
-      rw [add_sub_cancel, evalSerL_bivL]
+      rw [add_sub_cancel, evalSerL_bivCoordP]
     have hσ0 : PowerSeries.constantCoeff (Y - PowerSeries.C b₀) = 0 := by
       rw [map_sub, hY0, PowerSeries.constantCoeff_C, sub_self]
     have hσ1 : PowerSeries.coeff 1 (Y - PowerSeries.C b₀) ≠ 0 := by
@@ -120,9 +120,9 @@ theorem checkPlaceK_placeP (S : IrrCertSystem K W) (C : Curve K) (π μ α η : 
     (hae : (taylor (ev μ η) ((Fμ C μ).map (evalRingHom (ev μ α)))).coeff e ≠ 0)
     (hx : 2 ≤ e → (derivative (gH (Fμ C μ) (ev μ η) 0)).eval (ev μ α) ≠ 0)
     (hu1 : e = 1 → u = π :: List.replicate (C.n - 1) 0)
-    (hu2 : 2 ≤ e → (((bivL C.n u).map (mapRingHom (algebraMap K (Kμ μ)))).map (evalRingHom (ev μ α))).eval
+    (hu2 : 2 ≤ e → (((bivCoordP C.n u).map (mapRingHom (algebraMap K (Kμ μ)))).map (evalRingHom (ev μ α))).eval
         (ev μ η) = 0 ∧
-      (derivative (((bivL C.n u).map (mapRingHom (algebraMap K (Kμ μ)))).map (evalRingHom (ev μ α)))).eval
+      (derivative (((bivCoordP C.n u).map (mapRingHom (algebraMap K (Kμ μ)))).map (evalRingHom (ev μ α)))).eval
         (ev μ η) ≠ 0)
     (hr : ∑ i ∈ Finset.range C.n, Polynomial.aeval (ev μ α) (tp (lget r i)) * ev μ η ^ i =
       AdjoinRoot.root (tp μ)) :

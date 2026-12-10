@@ -130,13 +130,13 @@ lemma ev_a0eP (e : ℕ) :
 end Vals
 
 /-- The bivariate polynomial with coordinates `u` (`Σ_{i<n} uᵢ(x)·yⁱ`). -/
-noncomputable def bivL (n : ℕ) (u : List (Poly K)) : K[X][X] :=
+noncomputable def bivCoordP (n : ℕ) (u : List (Poly K)) : K[X][X] :=
   ∑ i ∈ Finset.range n, Polynomial.monomial i (tp (lget u i))
 
-lemma evalSerL_bivL {L : Type} [Field L] [Algebra K L] (n : ℕ) (u : List (Poly K)) (x Y : PowerSeries L) :
-    evalSerL ((bivL n u).map (mapRingHom (algebraMap K L))) x Y =
+lemma evalSerL_bivCoordP {L : Type} [Field L] [Algebra K L] (n : ℕ) (u : List (Poly K)) (x Y : PowerSeries L) :
+    evalSerL ((bivCoordP n u).map (mapRingHom (algebraMap K L))) x Y =
       ∑ i ∈ Finset.range n, Polynomial.aeval x (tp (lget u i)) * Y ^ i := by
-  simp only [bivL, evalSerL, Polynomial.map_sum, Polynomial.map_monomial, Polynomial.eval_finsetSum,
+  simp only [bivCoordP, evalSerL, Polynomial.map_sum, Polynomial.map_monomial, Polynomial.eval_finsetSum,
     Polynomial.eval_monomial, coe_mapRingHom, coe_eval₂RingHom]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [aeval_eq_eval₂_map]
