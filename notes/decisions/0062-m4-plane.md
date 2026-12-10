@@ -4148,6 +4148,39 @@ stays at 15,500.
 case took 173. The unramified case (`π = t`, `ρ` the y-branch, no substitution) should take 100–200. P6 ≈
 **9,850–15,000**.
 
+#### 2.27.16 (d) done: `deg div f = 0` on P, in any characteristic (2026-12-10, 4,911 lines)
+
+**Lead:** "Great work. Continue!"
+
+`sum_ordP_zero` (`P6/DegZero.lean`) is the plane `sum_ordK3_zero`. Over an algebraically closed field, for `F` of class
+P's shape, monic, `SmoothProjP`, with `F_n(1, ·)` separable, and `b` with `R = Res_y(F, b) ≠ 0`, the orders of `b`
+over any finite set of points containing its support sum to 0. Standard axioms, no `sorry`; T8 clean.
+
+| file | content | lines |
+|---|---|---|
+| `Tube.lean` | `tube_order_eq` (generic), `tube_order_ram`, `tube_order_unram` | ≈ 230 |
+| `FibreSum.lean` | `fibre_sum`: the orders over `x = ξ` sum to `mult_ξ R` | ≈ 110 |
+| `InfSum.lean` | `inf_sum`: the orders at infinity sum to `−deg R` | ≈ 125 |
+| `DegZero.lean` | `sum_ordP_zero` | ≈ 135 |
+
+**What was reused:**
+- Lemma 6's ring layer (`isLocalRing_adjoinRoot`, `maximalIdeal_eq_q`/`_t`, `res_mul`, `res_pow`, `res_C`,
+  `order_res_unit`, `taylor_t`, `shift_map_cc`);
+- `LocalDVR.exists_pow_mul_unit`;
+- Lemma 5's `FactorLift.liftMany`, alone over `𝓀⟦t⟧`;
+- `order_shift` and `sum_rootMultiplicity` (P6);
+- `specP_infDatumP` (P6-S2), for the roots at infinity;
+- from Mathlib: `resultant_prod_left`, `resultant_map_map`, `resultant_X_sub_C_pow_right`,
+  `resultant_eq_prod_eval` and `PowerSeries.substAlgHom`.
+
+Lemma 2 is not used.
+
+**Size:** 548 lines, against the estimate of 850–1,400.
+
+**Revised totals:**
+- **rest of C** (a, b, c, e): 2,350–4,150;
+- **P6:** ≈ **9,300–13,800**, against the trigger of 15,500.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
