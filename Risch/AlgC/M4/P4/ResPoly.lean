@@ -277,6 +277,68 @@ theorem resFinP_map (inp : AlgInput) (hC : ClassP inp.C) [Fact (Irreducible inp.
     refine Multiset.map_congr rfl fun β _ => ?_
     simp
 
+theorem topB_monic (C : Curve) (hv : C.low.length = C.n) : (tp (topB C)).Monic := by
+  rw [Risch.AlgC.M4.PB.toPoly_topB C hv, Monic, leadingCoeff, topF_natDegree C hv, coeff_topF, if_pos (by omega),
+    Risch.GC.K.coeff_toPoly_curve _ hv, if_pos rfl, Nat.sub_self, coeff_one_zero]
+
+theorem natDegree_amod_lt (C : Curve) (hv : C.low.length = C.n) (hn : 0 < C.n) (p : PQ) :
+    (tp (amod C p)).natDegree ≤ C.n - 1 := by
+  have hm := topB_monic C hv
+  have hdeg : (tp (topB C)).natDegree = C.n := by rw [Risch.AlgC.M4.PB.toPoly_topB C hv, topF_natDegree C hv]
+  rw [amod, Risch.GC.toPoly_mod_monic hm, Polynomial.mod_def, hm.leadingCoeff, inv_one, Polynomial.C_1, mul_one]
+  by_cases h0 : tp p %ₘ tp (topB C) = 0
+  · rw [h0, natDegree_zero]; exact Nat.zero_le _
+  · have := natDegree_modByMonic_lt (tp p) hm (fun h => by rw [h, natDegree_one] at hdeg; omega)
+    omega
+
+theorem natDegree_rhoP (C : Curve) (hv : C.low.length = C.n) (hn : 0 < C.n) (r : BElt) :
+    (tp (rhoP C r)).natDegree ≤ C.n - 1 := by
+  unfold rhoP
+  dsimp only
+  split_ifs
+  · rw [CPolynomial.toPoly_zero, natDegree_zero]; exact Nat.zero_le _
+  · exact natDegree_amod_lt C hv hn _
+
+theorem resInfP_eq (inp : AlgInput) : resInfP inp = interpMonic inp.C.n (fun z =>
+    (resL (coeffL (topB inp.C)) (coeffL (pC z - rhoP inp.C (hermP inp.C (gP inp)).r)) inp.C.n (inp.C.n - 1)).coeff 0) :=
+  rfl
+
+/-- **P4-D4's specification.** Over `Ck`, `R_∞ = ∏_{topF(β)=0} (Z − ρ(β))`. -/
+theorem resInfP_map (inp : AlgInput) (hC : ClassP inp.C) :
+    (tp (resInfP inp)).map (algebraMap ℚ Ck) =
+      ((((topF inp.C.n inp.C.toPoly).map (algebraMap ℚ Ck)).roots).map fun β =>
+        X - Polynomial.C ((tp (rhoP inp.C (hermP inp.C (gP inp)).r)).eval₂ (algebraMap ℚ Ck) β)).prod := by
+  have hv : inp.C.low.length = inp.C.n := hC.1.2.1
+  have hn : 0 < inp.C.n := by have := hC.1.1; omega
+  rw [resInfP_eq]
+  have hρd0 := natDegree_rhoP inp.C hv hn (hermP inp.C (gP inp)).r
+  generalize rhoP inp.C (hermP inp.C (gP inp)).r = ρ at hρd0 ⊢
+  have hρd := hρd0
+  have hT := Risch.AlgC.M4.PB.toPoly_topB inp.C hv
+  have hTm : (topF inp.C.n inp.C.toPoly).Monic := hT ▸ topB_monic inp.C hv
+  have hTd : ((topF inp.C.n inp.C.toPoly).map (algebraMap ℚ Ck)).natDegree = inp.C.n := by
+    rw [hTm.natDegree_map, topF_natDegree inp.C hv]
+  refine interpMonic_map _ _ _ ?_ ?_ fun i _ => ?_
+  · exact monic_multiset_prod_of_monic _ _ fun β _ => monic_X_sub_C _
+  · rw [natDegree_multiset_prod_of_monic _ fun f hf => by
+      obtain ⟨β, -, rfl⟩ := Multiset.mem_map.1 hf; exact monic_X_sub_C _, Multiset.map_map]
+    simp only [Function.comp_def, natDegree_X_sub_C, Multiset.map_const', Multiset.sum_replicate, smul_eq_mul,
+      mul_one]
+    rw [IsAlgClosed.card_roots_eq_natDegree, hTd]
+  · rw [resL_coeffL, ← Polynomial.resultant_map_map, hT]
+    have hg : ((tp (pC (i : ℚ) - ρ)).map (algebraMap ℚ Ck)).natDegree ≤ inp.C.n - 1 := by
+      refine natDegree_map_le.trans ?_
+      rw [CPolynomial.toPoly_sub, pC, CPolynomial.C_toPoly]
+      exact (natDegree_sub_le _ _).trans (max_le (by rw [natDegree_C]; exact Nat.zero_le _)
+        (hρd))
+    have key := Polynomial.resultant_eq_prod_eval ((topF inp.C.n inp.C.toPoly).map (algebraMap ℚ Ck))
+      ((tp (pC (i : ℚ) - ρ)).map (algebraMap ℚ Ck)) (inp.C.n - 1) hg (IsAlgClosed.splits _)
+    rw [(hTm.map _).leadingCoeff, one_pow, one_mul, hTd] at key
+    rw [key, eval_multiset_prod, Multiset.map_map]
+    congr 1
+    refine Multiset.map_congr rfl fun β _ => ?_
+    simp [CPolynomial.toPoly_sub, pC, CPolynomial.C_toPoly, eval_map]
+
 end Spec
 
 end Risch.AlgC.M4.P4
