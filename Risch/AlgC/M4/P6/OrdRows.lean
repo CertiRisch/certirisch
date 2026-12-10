@@ -95,6 +95,16 @@ def rowsFinP (F : List (PF p)) (s : WSupp) (m : Mults) (N : ℕ) (U : List (ℕ 
       let w := fw.places.getD j default
       rowsPlaceP p F w (condP w.e a N ((m.fin.getD i []).getD j 0)) U
 
+/-- A place's rows are among all the finite rows. -/
+lemma rowsPlace_sub_fin (F : List (PF p)) (s : WSupp) (m : Mults) (N : ℕ) (U : List (ℕ × ℕ)) (i j : ℕ)
+    (hi : i < s.fins.length) (hj : j < (s.fins.getD i default).places.length) (ρ : List (ZMod p))
+    (hρ : ρ ∈ rowsPlaceP p F ((s.fins.getD i default).places.getD j default)
+      (condP ((s.fins.getD i default).places.getD j default).e ((denExp s m N).getD i 0) N
+        ((m.fin.getD i []).getD j 0)) U) :
+    ρ ∈ rowsFinP p F s m N U := by
+  rw [rowsFinP, List.mem_flatMap]
+  exact ⟨i, List.mem_range.2 hi, List.mem_flatMap.2 ⟨j, List.mem_range.2 hj, hρ⟩⟩
+
 end OrdRows
 
 end Risch.AlgC.M4.P6
