@@ -10000,3 +10000,17 @@ new = (B) with short-circuits, `new29c.out`; correctness runs, no lock, 4-hour l
   this set, not as a test.
 
 **Next:** (F), measured, as the lead scheduled. (D) is deferred and (H) declined.
+
+**The first gate of (B) failed (record `3c9b6c2b`, `Busy: no`), at step 12, array timing.**
+- The closure-based negative control, which must not finish within the bound, finished in 27.8 s,
+  under the 30 s bound. It runs over ℚ(x) = `Frac ℚ`, which (B) speeds up.
+- Measured unbounded, under the lock, one run each:
+  - `Test/ArrayTiming.lean`: 2.8 s on (A), 3.4 s on (B).
+  - `scripts/fixtures/ClosureTiming.lean`: 34.1 s on (A), 27.4 s on (B).
+- So the margin was already thin before (B), about 12%.
+- **Fix (trust base; signed off by the lead, 2026-12-10):** `scripts/array_timing.py`'s `--secs`
+  default goes from 30 to 10. Its docstring now says that the control's margin depends on the speed
+  of `Frac ℚ` arithmetic and must be re-checked after further speed-ups.
+- `scripts/test_array_timing.py` passed (2 negative controls). `array_timing.py` passed: the array
+  version took 2.7 s and the control was killed at 10.2 s.
+- After the merge, the array test's time is to be checked on the next GitHub CI run (the lead).
