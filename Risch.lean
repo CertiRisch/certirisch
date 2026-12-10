@@ -588,6 +588,7 @@ import Risch.AlgC.M4.P6.PtPlaceP
 import Risch.AlgC.M4.P6.RedRowsP
 import Risch.AlgC.M4.P6.RedClassP
 import Risch.AlgC.M4.P6.OrdSoundP
+import Risch.AlgC.M4.P6.OrdSoundP2
 import Risch.AlgC.M4.P6.OrdMul
 import Risch.AlgC.M4.P6.ResNZ
 import Risch.AlgC.M4.P6.PrinSub
