@@ -556,6 +556,7 @@ import Risch.AlgC.M4.P6.UnramPlace
 import Risch.AlgC.M4.P6.RamCheck
 import Risch.AlgC.M4.P6.TopSep
 import Risch.AlgC.M4.P6.Basis
+import Risch.AlgC.M4.P6.Fibre
 import Risch.GC.Infinity
 import Risch.GC.Places.Defs
 import Risch.NumField.Defs

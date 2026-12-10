@@ -490,6 +490,7 @@ import Risch.AlgC.M4.P6.UnramPlace
 import Risch.AlgC.M4.P6.RamCheck
 import Risch.AlgC.M4.P6.TopSep
 import Risch.AlgC.M4.P6.Basis
+import Risch.AlgC.M4.P6.Fibre
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
