@@ -964,6 +964,8 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P6.bivLL_redListP_inf, "σ"),
   (`Risch.AlgC.M4.P6.redP_fibreP, "σ"),
   (`Risch.AlgC.M4.P6.red_fibre_pt, "σ"),
+  (`Risch.AlgC.M4.P6.redP_topF, "σ"),
+  (`Risch.AlgC.M4.P6.red_inf_pt, "σ"),
   (`Risch.AlgC.M4.P6.dXL_mapP, "G"),
   (`Risch.AlgC.M4.P6.derivative_mapP, "G"),
   (`Risch.AlgC.M4.P6.evalAt_mapP, "G"),

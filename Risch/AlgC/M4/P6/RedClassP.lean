@@ -1,6 +1,7 @@
 import Risch.AlgC.M4.P6.RedRowsP
 import Risch.AlgC.M4.P6.PtPlaceP
 import Risch.AlgC.M2.RB.OrdKGeoC
+import Risch.AlgC.M4.P6.RedDegP
 
 /-!
 # ADR 0062 P6 (C, the assembly): the reduced points over a fibre are the witnessed ones
@@ -88,6 +89,74 @@ theorem red_fibre_pt (C : Curve K) [Fact (Irreducible C.toPolyK)] (hn : 1 ≤ C.
   have hθ1 := norm_le_one_of_rootσ R hR w.μ hμm hμi θ hθ
   obtain ⟨hφ, hx', hy'⟩ := oEv_rd_witnessK R hR w hμm hμi hαi hyi θ hθ hθ1
   refine ⟨j, v, ξ, η, Risch.JacK.rd θ, hv, hP, rfl, rfl, hφ, by rw [hx', ← hξθ], ?_⟩
+  rw [Risch.AlgC.M1.φ_modByMonic _ _ _ (oRedP_liftP_monic R hR _ hμm).1 hφ, hy', ← hηθ]
+
+/-- The reduction of `F_n(1, ·)^σ` is `F̄_n(1, ·)`. -/
+lemma redP_topF (n : ℕ) (F : K[X][X]) :
+    Risch.JacK.redP ((topF n F).map (embσ σ₀)) = topF n (redBivσ σ₀ F) := by
+  ext k
+  rw [Risch.JacK.coeff_redP, coeff_map, coeff_topF_le, coeff_topF_le]
+  split_ifs
+  · rw [coeff_coeff_redBivσ]
+  · rw [map_zero, rd_zero']
+
+include hR in
+/-- **A reduced point at infinity is a reduced witnessed point** (the witness on `C.atInf`, at `t = 0`). -/
+theorem red_inf_pt (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C)
+    (hsq : (topF C.n C.toPoly).Separable)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (hF : ∀ i j, ‖σ₀ ((C.toPoly.coeff i).coeff j)‖ ≤ 1)
+    (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (s : WSuppK K W)
+    (hsF : SuppFacts S C B mc Bi mci s)
+    (hintI : ∀ w ∈ s.inf.places, polyIntK R w.μ = true ∧ polyIntK R w.α = true ∧ polyIntK R (lget w.ys 0) = true)
+    (u : 𝓀[𝕂]) (hu : (topF C.n (redBivσ σ₀ C.toPoly)).IsRoot u) :
+    ∃ (j : Fin s.inf.places.length) (w : InfPlace C) (u' : 𝕂) (t : 𝓀[𝕂]),
+      PlaceIs C.atInf (s.inf.places.get j) w.1.asIdeal ∧ OverPlσP (embσ σ₀) C (.inr w) (.inr u') ∧
+      Risch.JacK.rd u' = u ∧
+      oEv t (oRedP R.p (liftP R (s.inf.places.get j).μ)) = 0 ∧
+      oEv t (CPolynomial.modByMonic (oRedP R.p (liftP R (s.inf.places.get j).α))
+        (oRedP R.p (liftP R (s.inf.places.get j).μ))) = 0 ∧
+      oEv t (CPolynomial.modByMonic (oRedP R.p (liftP R (lget (s.inf.places.get j).ys 0)))
+        (oRedP R.p (liftP R (s.inf.places.get j).μ))) = u := by
+  classical
+  have hn : 1 ≤ C.n := by have := hC.1; omega
+  set T := (topF C.n C.toPoly).map (embσ σ₀) with hTdef
+  have hTm : T.Monic := (topF_monic C hC).map _
+  have hTi : Risch.JacK.IntPoly T := fun k => by
+    rw [hTdef, coeff_map, norm_embσ, coeff_topF_le]
+    split_ifs
+    · exact hF _ _
+    · simp
+  have hTr : ∀ z ∈ T.roots, ‖z‖ ≤ 1 := fun z hz => norm_root_le_one T hTm hTi z (isRoot_of_mem_roots hz)
+  have hred0 : Risch.JacK.redP T ≠ 0 := by
+    rw [Risch.AlgC.M1.redP_prod T hTm hTi hTr]
+    exact (monic_multiset_prod_of_monic _ _ fun θ _ => monic_X_sub_C _).ne_zero
+  have hur : u ∈ (Risch.JacK.redP T).roots := by
+    rw [mem_roots hred0, hTdef, redP_topF R C.n C.toPoly]; exact hu
+  rw [Risch.AlgC.M1.roots_redP T hTm hTi hTr] at hur
+  obtain ⟨u', hu', rfl⟩ := Multiset.mem_map.1 hur
+  have hE := infExp_eq_one C hC hsq
+  have h0 : evalAt (C.atInf.toPoly.map (mapRingHom (embσ σ₀))) 0 u' = 0 := by
+    rw [atInf_toPoly C hC hE, Fst_map, evalAt_Fst_zero, topF_mapP]
+    exact (mem_roots hTm.ne_zero).1 hu'
+  have hX : CPolynomial.toPoly s.inf.π = Polynomial.X := by rw [hsF.piInf, pXK, CPolynomial.X_toPoly]
+  have hsmI := smoothProjP_atInf C hC hsq hsm
+  obtain ⟨j, v', hv', hP'⟩ := exists_listed_of_ptP C.atInf (embσ σ₀) hsmI Bi mci hsF.inf s.inf hsF.fibInf
+    (by rw [hX]; exact irreducible_X) 0 u' h0 (by rw [hX, eval₂_X])
+  have hXmem : algebraMap K[X] (OC C.atInf) Polynomial.X ∈ v'.asIdeal := by
+    obtain ⟨v0, -, -, -, huniq, -, hπv⟩ := fibre_place Bi mci hsF.inf s.inf hsF.fibInf j
+    rw [(huniq v').1 hv', ← hX]; exact hπv
+  set w : InfPlace C := ⟨v', hXmem⟩
+  have hPw : OverPlσP (embσ σ₀) C (.inr w) (.inr u') := (overPlσP_inf_iff_P (embσ σ₀) C hC hsq w u').2 hP'
+  set w' := s.inf.places.get j
+  have pc := placeCheck_of (S := S) (C := C.atInf) (B := Bi) (π := s.inf.π) (w := w')
+    ((checkFibre_spec hsF.fibInf).1 w' (List.get_mem _ _))
+  obtain ⟨hμi, hαi, hyi⟩ := hintI w' (List.get_mem _ _)
+  have hμm : (CPolynomial.toPoly w'.μ).Monic := monic_of_lc pc.μlc
+  obtain ⟨θ, hθ, hξθ, hηθ⟩ := (overPlσP_iff_root (embσ σ₀) C.atInf hsmI Bi mci hsF.inf _ w' pc v' hv' 0 u').1 hP'
+  have hθ1 := norm_le_one_of_rootσ R hR w'.μ hμm hμi θ hθ
+  obtain ⟨hφ, hx', hy'⟩ := oEv_rd_witnessK R hR w' hμm hμi hαi hyi θ hθ hθ1
+  refine ⟨j, w, u', Risch.JacK.rd θ, hv', hPw, rfl, hφ, by rw [hx', ← hξθ, rd_zero'], ?_⟩
   rw [Risch.AlgC.M1.φ_modByMonic _ _ _ (oRedP_liftP_monic R hR _ hμm).1 hφ, hy', ← hηθ]
 
 end Risch.AlgC.M4.P6
