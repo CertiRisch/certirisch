@@ -411,6 +411,32 @@ gap above costs a proof of equality as well as an implementation. Upstream `@[cs
   - **Workaround:** a scoped instance (`Risch.ratFuncIntAlgebra`).
   - Two candidate fixes are in `notes/mathlib-diamond.md`.
 
+### 2.14 A maintained Jacobian / `Pic⁰` of a smooth proper curve (the lead, 2026-12-10)
+- **Missing:** a Jacobian, or `Pic⁰`, of a smooth proper curve, maintained in Mathlib, with an API
+  to divisors and to the curve's function field.
+  - Mathlib has `WeierstrassCurve.Affine.Point` with its group law in genus 1, and nothing in
+    higher genus (ADR 0023 "Context"; ADR 0054 D5; §2.13).
+- **Where we hit it:**
+  - Our torsion decisions are stated about our own curve and divisor definitions, not about a
+    standard object. Examples: `torsion_iff_red_a`, `torsion_iff_red_b` and `torsion_iff_red_bK`
+    (`Risch/AlgC/M1/TorB.lean`, `Risch/AlgC/M2/TorA.lean`, `Risch/AlgC/M2/TorBK.lean`), and
+    `rischJac_torsion_iff` (`Risch/Jac/RunSpec.lean`).
+  - Related ADRs: 0020 (genus 1), 0023 (Jacobians of genus `g`), 0038 and 0054.
+- **Our workaround:** divisor classes as checked witnesses over our own places
+  (`Risch/GC/Div/Defs.lean`, `Risch/G5`, `Risch/Jac`, `Risch/JacK`). So a reader must trust that our
+  definitions are the standard ones.
+- **What a Mathlib Jacobian would give:** projects like ours could state their results about the
+  standard object.
+- **What we can offer in return:** concrete curve infrastructure:
+  - places and valuations (`Risch/GC/Places/*`, §2.1);
+  - orders and maximality (`Risch/GC/Maximal.lean`, `Risch/GC/Round2.lean`);
+  - normality of smooth plane curve rings (`Risch/AlgC/M4/Normality.lean`, §3 item 1);
+  - residues and their invariance (`Risch/Hyp/Laurent.lean`, `Risch/JacK/ResChange.lean`, §2.2).
+- **Outside Mathlib:** the lean-eval Jacobian challenge has external solutions, but none is in
+  Mathlib. (This is the lead's information, 2026-12-10; this note has not checked the solutions.)
+- **Cost:** not recorded. Our own route is ADRs 0020, 0023, 0038 and 0054. Bridge theorems, if
+  Mathlib gains a Jacobian, are an open question in `notes/2026-11-21-roadmap.md`.
+
 ## 3. Results we proved that could go upstream
 
 From ADR 0062 §2.20 (list started 2026-12-08). Each item was checked absent on the pin, not yet
