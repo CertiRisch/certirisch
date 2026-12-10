@@ -10014,3 +10014,61 @@ new = (B) with short-circuits, `new29c.out`; correctness runs, no lock, 4-hour l
 - `scripts/test_array_timing.py` passed (2 negative controls). `array_timing.py` passed: the array
   version took 2.7 s and the control was killed at 10.2 s.
 - After the merge, the array test's time is to be checked on the next GitHub CI run (the lead).
+
+### FQ performance: the re-profile after (B); (F) not done; the track closed (2026-12-10)
+
+(B) merged as `e9be0cd` (record `6003e7fe`). The array timing step passed with the new bound:
+the array version took 2.7 s and the control was killed at 10.2 s.
+
+The lead's rule (2026-12-10), verbatim:
+
+> Keep Sub/Neg on the fast path. After (B)'s gate: re-profile, and do
+> (F) only if division-loop allocation is still a large share on the
+> realistic inputs; otherwise record it and close the FQ performance
+> track for now.
+
+**Method.**
+- `~/scratch/fqperf/samp5.sh`, under `flock ~/scratch/ci-local/lock timeout 1800`.
+- The sampler is the same as before, on `p27` built from the code merged in (B)
+  (`~/scratch/fqperf/bench5`).
+- Phases: R-3.2.3-108's certificate and run, R-3.3-1191's run, R-3.1.5-69's run and R-3.5-28's
+  certificate. Each has 16–80 samples; the short phases end before the sampler's quota.
+- `ana5.py` measures three shares of samples:
+  - **inclusive:** a CompPoly division loop is on the stack (`divModByMonicR.go`,
+    `modByMonicRemainderOnly.go`, `divByMonic`, `modByMonic`, `divR`, `divMonicR`);
+  - **own:** walking out from the leaf, a division-loop frame comes before any coefficient
+    arithmetic (`Risch.FF`, `Frac`, `RatFn`, GMP);
+  - **own, allocation:** the same, with an allocation, free or reference-count leaf.
+- The last is what (F) can remove.
+
+| phase | samples | division loop inclusive | own | own, allocation |
+|---|---|---|---|---|
+| R-3.2.3-108 cert | 80 | 30.0% | 2.5% | 1.2% |
+| R-3.2.3-108 run | 80 | 33.8% | 5.0% | 1.2% |
+| R-3.3-1191 run | 59 | 81.4% | 0.0% | 0.0% |
+| R-3.1.5-69 run | 58 | 1.7% | 0.0% | 0.0% |
+| R-3.5-28 cert | 16 | 31.2% | 0.0% | 0.0% |
+| *before (B), for comparison (`samp3`)* | | 36–74% | 0–10% | 0–7.5% |
+
+**Decision under the lead's rule: (F) is not done.**
+- On every realistic input, the division loops' own allocation is at most 1.2% of samples, and their
+  own work at most 5%.
+- The loops' inclusive share is their coefficient arithmetic. (F) would not touch it.
+- Allocation is still 31–72% of leaves overall, but inside the `FQ`/`Frac` coefficient operations,
+  not in the loops.
+
+**Where the time is now** (inclusive, for whoever reopens the track):
+- **R-3.2.3-108** (cert 156 s, run 212 s): the builder's `spanQS` (96–98%) and `towEq` /
+  `TowerK.w` (85–98%).
+  - `normalizeRFast` 79–81%, mostly through `Frac.mk` outside `*`/`+`: `Frac.derivation` 38–40%.
+    `RatFn.mulH` is 48–49%, `addH` 15–20%. `FQ` arithmetic is 44–50%.
+  - Candidate: a Henrici-style `Frac.derivation`, by `@[csimp]` like (B). Not measured or scheduled.
+- **R-3.3-1191 run** (3.8 s): the multivariate `SP.gcd` is 88%. That is (D), deferred by the lead.
+- **R-3.1.5-69 run** (1.2 s) and **R-3.5-28** (0.2–0.3 s): no dominant bucket.
+
+**The FQ performance track is closed for now** (the lead's rule).
+- Done: (A), (A′) and (B).
+- Not done: (F) (measured too small), (D) (deferred), (H) (declined), (C) (declined), (E) (not
+  proposed for scheduling), (G) (not needed).
+- R-3.2.3-108 finishes, in 156 s and 212 s. It is too slow for `Test/` and is recorded above.
+- Open check (the lead): the array test's time on the next GitHub CI run, after the bound change.
