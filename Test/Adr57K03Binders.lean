@@ -481,6 +481,7 @@ import Risch.AlgC.M4.P6.RiemIdx
 import Risch.AlgC.M4.P6.RiemHelp
 import Risch.AlgC.M4.P6.RiemConj
 import Risch.AlgC.M4.P6.Riemann
+import Risch.AlgC.M4.P6.ResField
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -1775,6 +1776,8 @@ def expectedBinders : List (Name × String) := [
   (`Risch.G5.K.exists_ptsRed_neσ, "σ"),
   (`Risch.G5.K.exists_ratPlaceσ, "σ"),
   (`Risch.G5.K.exists_resFieldK, "A∃"),
+  -- (P6, 2026-12-10: exists_resFieldK on class P, same class)
+  (`Risch.AlgC.M4.P6.exists_resField_P, "A∃"),
   (`Risch.G5.K.exists_resMap_piK, "A∃"),
   (`Risch.G5.K.exists_simple_root_Kσ, "σ"),
   (`Risch.G5.K.exists_simple_root_redσ, "σ"),
@@ -1836,6 +1839,8 @@ def expectedBinders : List (Name × String) := [
   (`Risch.G5.K.redPt_ptBarσ, "σ"),
   (`Risch.G5.K.red_principalσ, "σ"),
   (`Risch.G5.K.ringHom_ext_OCK, "A"),
+  -- (P6, 2026-12-10: ringHom_ext_OCK on class P, same class)
+  (`Risch.AlgC.M4.P6.ringHom_ext_OC_P, "A"),
   (`Risch.G5.K.specialization_branchσ, "σ"),
   (`Risch.G5.K.specialization_casesσ, "σ"),
   (`Risch.G5.K.specialization_infσ, "σ"),

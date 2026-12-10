@@ -547,6 +547,7 @@ import Risch.AlgC.M4.P6.RiemIdx
 import Risch.AlgC.M4.P6.RiemHelp
 import Risch.AlgC.M4.P6.RiemConj
 import Risch.AlgC.M4.P6.Riemann
+import Risch.AlgC.M4.P6.ResField
 import Risch.GC.Infinity
 import Risch.GC.Places.Defs
 import Risch.NumField.Defs
