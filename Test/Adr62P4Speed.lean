@@ -1,48 +1,21 @@
 import Risch.AlgC.M4.P5.Run
-import Risch.G5.Defs
 
 /-!
 # ADR 0062 §2.26.2 (signed off 2026-12-10): `detGE` and the `csimp` lemma `rFinAt = rFinAtQ`
 
-- `detGE` against the Laplace determinant `Risch.G5.detQ` on matrices whose pivot is not in row `0` (the sign), whose
-  first column is zero, that are singular with a nonzero first column, and of sizes `0`, `1`, `3`, `4`; and over
-  `ZMod 7` (`detGE` is stated over any field).
+- `detGE`'s own guards are in `Test/Adr62DetGE.lean` (importing nothing downstream of it, for the mutation harness).
 - `resGE` against `resL`'s outer resultant on a small pair.
 - **The end-to-end path test** the performance item lacked (§2.25.6): `∫ y′` on `y³ + xy + x³ − 1`
   (`E = 27x⁶ − 50x³ + 27`, outer Sylvester size 24). Before the `csimp`, one value of `rFinAt` took more than 900 s;
   with it the whole file takes about 12 s. **Negative control:** `1/x` on the same curve is not residue-free.
-- Guards compare `detGE` with `detQ` directly: a run-time comparison of `rFinAt` with `rFinAtQ` would be vacuous, since
-  the compiler replaces one by the other.
+- A run-time comparison of `rFinAt` with `rFinAtQ` would be vacuous (the compiler replaces one by the other), so
+  `detGE` is compared with Laplace directly in `Test/Adr62DetGE.lean`.
 -/
 
 open CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P3 Risch.AlgC.M4.P4
   Risch.AlgC.M4.P5
 
 namespace Risch.AlgC.M4.P4.SpeedTests
-
-/-! ### `detGE` against the Laplace determinant -/
-
-def mPiv : List (List ℚ) := [[0, 1, 2], [3, 4, 5], [6, 7, 9]]
-#guard detGE 3 mPiv == -3
-#guard detGE 3 mPiv == Risch.G5.detQ mPiv
-def mPiv4 : List (List ℚ) := [[0, 1, 0, 2], [0, 3, 1, 0], [2, 0, 1, 1], [1, 1, 1, 1]]
-#guard detGE 4 mPiv4 == Risch.G5.detQ mPiv4
-#guard detGE 4 mPiv4 != 0
--- the first column is zero
-def mCol0 : List (List ℚ) := [[0, 1, 2], [0, 4, 5], [0, 7, 9]]
-#guard detGE 3 mCol0 == 0
--- singular, with a nonzero first column
-def mSing : List (List ℚ) := [[1, 2, 3], [2, 4, 6], [1, 0, 1]]
-#guard detGE 3 mSing == 0 && Risch.G5.detQ mSing == 0
--- a nonsingular matrix whose elimination needs a pivot below row `0` at the second step
-def mPiv2 : List (List ℚ) := [[1, 1, 2], [1, 1, 5], [2, 3, 1]]
-#guard detGE 3 mPiv2 == Risch.G5.detQ mPiv2
-#guard detGE 3 mPiv2 == -3
-#guard detGE 1 ([[5]] : List (List ℚ)) == 5
-#guard detGE 0 ([] : List (List ℚ)) == 1
--- over `ZMod 7`
-instance : Fact (Nat.Prime 7) := ⟨by norm_num⟩
-#guard detGE 3 ([[0, 1, 2], [3, 4, 5], [6, 0, 2]] : List (List (ZMod 7))) == 4
 
 /-! ### `resGE` against `resL`'s outer resultant -/
 
