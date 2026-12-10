@@ -4238,6 +4238,23 @@ computes the rows from `s` and the reduced curve, and P6-S4 relates them to `red
 
 The trigger is 15,500.
 
+#### 2.27.18 P6-D11–D13 signed off (2026-12-10)
+
+**Lead:** "P6-D11–D13 signed off as proposed, with the listed tests." Two additions were asked for: this note on
+totality, and a test with `‖ξ‖ > 1` reducing through the `.inr` case.
+
+**Why `redPt3 1 1` is total on P** (every `𝕂`-point of `C` over `σ` lands on a point of `C̄`, for `F` with
+`p`-integral coefficients and `F_n(1, ·)` monic):
+- **An integral `ξ` gives an integral `η`.** `F` is monic in `y` with integral coefficients, so `η` is a root of a
+  monic polynomial over `𝒪_𝕂`. The branch `‖ξ‖ ≤ 1` reduces both coordinates.
+- **`‖ξ‖ > 1` gives `‖η/ξ‖ ≤ 1`.** Divide `F(ξ, η) = 0` by `ξⁿ`. With `w = η/ξ` and `s = 1/ξ` (`‖s‖ < 1`), this reads
+  `F*(s, w) = sⁿ·F(1/s, w/s) = 0`. `F*` is monic in `w` (its `wⁿ` coefficient is `F_n`'s, i.e. 1) with integral
+  coefficients, so `w` is integral. At `s ≡ 0` the equation reduces to `F_n(1, w̄) = 0`. So `.inr (rd w)` is a point
+  at infinity of `C̄`, a root of `F̄_n(1, ·)`.
+- **`(0 : 1 : 0)` is never on the curve.** `F_n(1, ·)` monic of degree `n` means `yⁿ` appears in `F`, so `F`'s top
+  form does not vanish at `(x : y) = (0 : 1)`. Every point at infinity has `x ≠ 0` and is `(1 : u : 0)`. The `.inr u`
+  case therefore covers all of them, and `z = y/x` names them.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
