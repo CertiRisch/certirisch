@@ -242,7 +242,7 @@ theorem buildFQ_FrInv (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep
           [] [] (some []) = .go bb ∨
         ∃ b1, bpass (cfFQ rep k (nEL e₀)) rn (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms
             [] [] (some []) = .go b1 ∧
-          bpass (cfFQ rep k (nEL e₀)) { rn with shift := shiftsOf (cfFQ rep k (nEL e₀)) b1 }
+          bpass (cfFQ rep k (nEL e₀)) { rn with shift := shiftsOf (cfFQ rep k (nEL e₀)) b1, charged := [] }
             (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms b1.L b1.epos
             (b1.m0.map (·.2.2)) = .go bb) ∧
       FrInv (liftHom k (nEL e₀)) (e₀.mapC (liftHom k (nEL e₀))).subterms (nEL e₀) bb ∧
@@ -289,7 +289,7 @@ theorem buildFQ_FrInv (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep
         Reached cf sub e₀.subterms rn ∧ rn.scale = [] ∧ rn.lc = [] ∧ rn.splitAt = [] ∧
         (bpass cf rn sub e₀.subterms [] [] (some []) = .go bb ∨
           ∃ b1, bpass cf rn sub e₀.subterms [] [] (some []) = .go b1 ∧
-            bpass cf { rn with shift := shiftsOf cf b1 } sub e₀.subterms b1.L b1.epos
+            bpass cf { rn with shift := shiftsOf cf b1, charged := [] } sub e₀.subterms b1.L b1.epos
               (b1.m0.map (·.2.2)) = .go bb) ∧
         FrInv (liftHom k (nEL e₀)) sub (nEL e₀) bb ∧ c'.ledger = setFlags bb.L bb.anns bb.L := by
     rintro c' (rfl | rfl)
@@ -303,7 +303,7 @@ theorem buildFQ_FrInv (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep
   · split at hb
     · rename_i b2 hb2
       have hF2 : FrInv (liftHom k (nEL e₀)) sub (nEL e₀) b2 :=
-        bpass_FrInv (φ := liftHom k (nEL e₀)) (rn := { rn with shift := shiftsOf cf b1 }) hι κ
+        bpass_FrInv (φ := liftHom k (nEL e₀)) (rn := { rn with shift := shiftsOf cf b1, charged := [] }) hι κ
           (fun _ => rfl) (fun y hy => ANZ.of_Pc hy) hdef hsf hnl' hexp hιc hok hscale hlc hsp
           hF1.2.2.1 hF1.2.2.2.1 hF1.2.2.2.2.1 hb2
       split_ifs at hb

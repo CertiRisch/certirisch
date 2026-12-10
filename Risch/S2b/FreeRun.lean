@@ -418,8 +418,8 @@ theorem buildFQ_ledgerFree (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk
           (b1.m0.map (·.2.2)).map fun L0 => (StC.init, [], L0), []⟩ : BSt (FQ k) (FQ (k + nEL e₀))) :=
         CInv.start hC1.1.2.2.1 hC1.1.2.2.2.1 hC1.1.2.2.2.2.1 hC1.2.2.1.1
           (by have := hC1.2.2.1.2; rwa [max_eq_right (Nat.zero_le _)] at this) hC1.2.2.2
-      exact ((pass_CInv (rn := { rn with shift := shiftsOf (cfFQ rep k (nEL e₀)) b1 }) rep hrep κ r hdef
-        hsf hnl' hexp hscale hlc hsp hInt hed h0').1 bb hp2).2.2.2
+      exact ((pass_CInv (rn := { rn with shift := shiftsOf (cfFQ rep k (nEL e₀)) b1, charged := [] }) rep hrep κ r hdef
+        hsf hnl' hexp hscale hlc hsp (fun p hp => by simp at hp) hed h0').1 bb hp2).2.2.2
   rw [hled]
   refine ⟨⟨?_, ?_⟩, ?_⟩
   · rw [logBs_setFlags]; exact hF.2.2.2.2.1.1.indep

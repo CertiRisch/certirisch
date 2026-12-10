@@ -9384,3 +9384,13 @@ then.
 option (S), estimated at 80–150 lines, or the simulation, estimated at 600–1,200 lines. Projection:
 - with (S), about 2,300–2,600 lines in total;
 - without it, about 2,800–3,500, which likely reaches the 3,000 trigger.
+
+### Option (S): signed off (the lead, 2026-12-09), verbatim
+
+> Option (S) signed off: the shift pass in buildCT runs with charged :=
+> []; a re-basing request ends the walk and buildCT falls back to pass
+> 1's certificate. Update buildCT's pin in Adr55Statements with a mutant
+> (charged restored to the pass-1 list). Re-run the 51 probes and the
+> S2bFreeLedger tests and confirm no answer changes on S2b's scope;
+> record any change outside it under rule 14. Then the assembly, F2's
+> deletion and the tests, same trigger.

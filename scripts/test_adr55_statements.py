@@ -424,6 +424,10 @@ PERTURB = [
      "another definition (option (A′), the lead 2026-11-28)"),
     ("TB-D5 buildCT preferring pass 1's certificate",
      "pick [c2, c1, c1']", "pick [c1, c2, c1']", "another definition (the fallback's order)"),
+    ("TB-D5 buildCT with pass 2 charged (option (S) undone)",
+     "{ rn with shift := shiftsOf cf b1, charged := [] }",
+     "{ rn with shift := shiftsOf cf b1 }",
+     "another definition (option (S), the lead 2026-12-09)"),
 ]
 
 # (name, old, new): stated propositions and copies, must be rejected by the text check
