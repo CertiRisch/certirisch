@@ -538,6 +538,8 @@ import Risch.GC.Round2
 import Risch.GC.OrderGlue
 import Risch.GC.Maximal
 import Risch.GC.DetGE
+import Risch.AlgC.M4.P6.Branch
+import Risch.AlgC.M4.P6.Ord
 import Risch.GC.Infinity
 import Risch.GC.Places.Defs
 import Risch.NumField.Defs
