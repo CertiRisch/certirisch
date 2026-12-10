@@ -162,7 +162,7 @@ why we use CompPoly at all.
       `detGE`, the whole run (18 values and the rest of the integration) takes 13 s.
     - `detGE` and `resGE` with their proofs come to about 190 lines.
     - The project already had an executable resultant proved equal to Mathlib's (§1.3,
-      `Risch.Rational.Poly.resultantMN`, by the remainder sequence), which §2.26 did not use.
+      `Risch.Poly.resultantMN`, by the remainder sequence), which §2.26 did not use.
 
 ### 1.8 Kernel reduction: `decide` cannot evaluate ℚ arithmetic or CompPoly
 - **Missing:** kernel-reducible arithmetic on `ℚ`.
