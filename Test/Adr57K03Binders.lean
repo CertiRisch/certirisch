@@ -517,6 +517,7 @@ import Risch.AlgC.M4.P6.RedDivP
 import Risch.AlgC.M4.P6.RedDivInfP
 import Risch.AlgC.M4.P6.RedDegP
 import Risch.AlgC.M4.P6.RedFrobP
+import Risch.AlgC.M4.P6.OrdRedP
 import Risch.AlgC.M4.P6.OrdMul
 import Risch.AlgC.M4.P6.ResNZ
 import Risch.AlgC.M4.P6.PrinSub
