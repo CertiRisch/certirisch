@@ -14,7 +14,7 @@ import Risch.Fac.Defs
 
 namespace Risch.AlgC.M4.P4
 
-open CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M4.P3
+open CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M4 Risch.AlgC.M4.P3
 
 /-- Mathlib's `sylvester f g m n` as a list matrix: column `j < m` holds `g` shifted by `j`, column `m + j₁` holds `f`
 shifted by `j₁`. -/
@@ -85,10 +85,10 @@ theorem toMat_sylL (f g : List PQ) (m n : ℕ) :
     List.getElem?_range hj, Option.map_some, Option.getD_some]
   refine Fin.addCases (fun j₁ => ?_) (fun j₁ => ?_) j
   · rw [Fin.addCases_left]
-    simp only [Fin.coe_castAdd, j₁.2, ↓reduceIte, Set.mem_Icc]
+    simp only [Fin.val_castAdd, j₁.2, ↓reduceIte, Set.mem_Icc]
     split_ifs <;> simp [coeff_toPolyY, lget, List.getD_eq_getElem?_getD]
   · rw [Fin.addCases_right]
-    simp only [Fin.coe_natAdd, show ¬ (m + (j₁ : ℕ) < m) by omega, ↓reduceIte, Set.mem_Icc,
+    simp only [Fin.val_natAdd, show ¬ (m + (j₁ : ℕ) < m) by omega, ↓reduceIte, Set.mem_Icc,
       Nat.add_sub_cancel_left]
     split_ifs <;> simp [coeff_toPolyY, lget, List.getD_eq_getElem?_getD]
 
@@ -151,6 +151,131 @@ theorem inner_eval (C : Curve) (hv : C.low.length = C.n) (hn : 0 < C.n) (a : Lis
   rw [Finset.sum_congr rfl hterm, Finset.sum_neg_distrib]
   simp only [CPolynomial.toPoly_sub, pC, CPolynomial.C_toPoly, map_sub, φ, coe_eval₂RingHom, eval₂_C]
   ring
+
+/-- **Interpolation.** A monic `P` of degree `D` over `Ck` taking the sampled values at `0, …, D − 1` is the image of
+`interpMonic D val`. -/
+theorem interpMonic_map (D : ℕ) (val : ℚ → ℚ) (P : Ck[X]) (hP : P.Monic) (hPd : P.natDegree = D)
+    (hv : ∀ i < D, P.eval ((i : ℕ) : Ck) = algebraMap ℚ Ck (val (i : ℚ))) :
+    (tp (interpMonic D val)).map (algebraMap ℚ Ck) = P := by
+  classical
+  have hinj : Set.InjOn (fun i : ℕ => (i : ℚ)) (Finset.range D) := fun a _ b _ h => Nat.cast_injective h
+  set I := Lagrange.interpolate (Finset.range D) (fun i : ℕ => (i : ℚ)) (fun i => val (i : ℚ) - (i : ℚ) ^ D)
+  have hI : tp (interpMonic D val) = X ^ D + I := by
+    rw [interpMonic, CPolynomial.toPoly_add, CPolynomial.toPoly_pow, pX, CPolynomial.X_toPoly,
+      CompPoly.CPolynomial.CLagrange.cinterpolate_eq_interpolate]
+  have hIdeg : I.degree < D := by
+    have := Lagrange.degree_interpolate_lt (s := Finset.range D) (v := fun i : ℕ => (i : ℚ))
+      (fun i => val (i : ℚ) - (i : ℚ) ^ D) hinj
+    rwa [Finset.card_range] at this
+  set Q := (tp (interpMonic D val)).map (algebraMap ℚ Ck)
+  have hQ : Q = X ^ D + I.map (algebraMap ℚ Ck) := by
+    show (tp (interpMonic D val)).map (algebraMap ℚ Ck) = _
+    rw [hI, Polynomial.map_add, Polynomial.map_pow, map_X]
+  -- `Q − P` has degree `< D`
+  have hlt : (Q - P).degree < ((Finset.range D).image fun i : ℕ => (i : Ck)).card := by
+    rw [Finset.card_image_of_injective _ Nat.cast_injective, Finset.card_range]
+    have h1 : (Q - P) = I.map (algebraMap ℚ Ck) - (P - X ^ D) := by rw [hQ]; ring
+    rw [h1]
+    refine lt_of_le_of_lt (degree_sub_le _ _) (max_lt ?_ ?_)
+    · rw [degree_map]; exact hIdeg
+    · by_cases hD : D = 0
+      · subst hD
+        rw [Polynomial.eq_one_of_monic_natDegree_zero hP hPd, pow_zero, sub_self, degree_zero]
+        exact WithBot.bot_lt_coe _
+      · have := Polynomial.degree_sub_lt_left (p := P) (q := X ^ D)
+          (by rw [degree_X_pow, degree_eq_natDegree hP.ne_zero, hPd]) hP.ne_zero
+          (by rw [hP.leadingCoeff, leadingCoeff_X_pow])
+        rwa [degree_eq_natDegree hP.ne_zero, hPd] at this
+  refine Polynomial.eq_of_degree_sub_lt_of_eval_finset_eq _ hlt fun x hx => ?_
+  obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hx
+  rw [Finset.mem_range] at hi
+  rw [hv i hi, Polynomial.eval_natCast_map, hI, eval_add, eval_pow, eval_X]
+  rw [Lagrange.eval_interpolate_at_node _ hinj (Finset.mem_range.2 hi)]
+  ring
+
+theorem toPolyY_coeffL (p : PQ) : toPolyY (coeffL p) = (tp p).map Polynomial.C := by
+  ext1 i
+  rw [coeff_toPolyY, coeff_map, coeffL, lget, List.getD_eq_getElem?_getD, List.getElem?_map]
+  by_cases hi : i < p.natDegree + 1
+  · rw [List.getElem?_range hi, Option.map_some, Option.getD_some, pC, CPolynomial.C_toPoly,
+      CPolynomial.coeff_toPoly]
+  · rw [List.getElem?_eq_none (by simp; omega), Option.map_none, Option.getD_none, CPolynomial.toPoly_zero,
+      coeff_eq_zero_of_natDegree_lt (by rw [← CPolynomial.natDegree_toPoly]; omega), map_zero]
+
+/-- The outer resultant of constant-coefficient lists is the resultant over `ℚ`. -/
+theorem resL_coeffL (p q : PQ) (m n : ℕ) :
+    (resL (coeffL p) (coeffL q) m n).coeff 0 = Polynomial.resultant (tp p) (tp q) m n := by
+  rw [CPolynomial.coeff_toPoly, toPoly_resL, toPolyY_coeffL, toPolyY_coeffL, Polynomial.resultant_map_map, coeff_C_zero]
+
+/-- **`R_fin(z)` over `Ck`:** `∏_{V(α)=0} ∏_{F(α,β)=0} (z − a(α, β))`. -/
+theorem rFinAt_map (C : Curve) (hv : C.low.length = C.n) (hn : 0 < C.n) (V : PQ) (hVm : (tp V).Monic)
+    (a : List PQ) (z : ℚ) :
+    algebraMap ℚ Ck (rFinAt C V a z) = ((((tp V).map (algebraMap ℚ Ck)).roots).map fun α =>
+      ((((FCk Ck C).map (evalRingHom α)).roots).map fun β => (algebraMap ℚ Ck z - aEval C.n a α β)).prod).prod := by
+  set N := resL (fList C) (zMinus C.n a z) C.n (C.n - 1)
+  rw [rFinAt, resL_coeffL, ← Polynomial.resultant_map_map]
+  have hdV : V.natDegree = ((tp V).map (algebraMap ℚ Ck)).natDegree := by
+    rw [hVm.natDegree_map, CPolynomial.natDegree_toPoly]
+  have key := Polynomial.resultant_eq_prod_eval ((tp V).map (algebraMap ℚ Ck)) ((tp N).map (algebraMap ℚ Ck))
+    N.natDegree (by rw [natDegree_map, CPolynomial.natDegree_toPoly]) (IsAlgClosed.splits _)
+  rw [(hVm.map _).leadingCoeff, one_pow, one_mul] at key
+  rw [hdV, key]
+  congr 1
+  refine Multiset.map_congr rfl fun α _ => ?_
+  rw [eval_map, ← inner_eval C hv hn a z α]
+
+/-- `hermP`'s `V` is monic (`g.d ≠ 0`). -/
+theorem hermV_monic (C : Curve) (hC : ClassP C) [Fact (Irreducible C.toPolyK)] (gd : PQ) (hgd : gd ≠ 0) :
+    (tp (hermV C gd)).Monic := by
+  have hS1 := checkDeriv_derivP C hC
+  have hE0 : tp (derivP C).E ≠ 0 := tp_ne (Risch.GCInt.checkDeriv_E hS1)
+  have hF0 : tp gd * tp (derivP C).E ≠ 0 := mul_ne_zero (tp_ne hgd) hE0
+  set R := radP (gd * (derivP C).E)
+  have hRt : tp R = Risch.AlgC.M1.SqfPart.sq (tp gd * tp (derivP C).E) := by rw [toPoly_radP, CPolynomial.toPoly_mul]
+  have hR0 : tp R ≠ 0 := hRt ▸ (Risch.AlgC.M1.SqfPart.squarefree_sq hF0).ne_zero
+  have hVt : tp (hermV C gd) = Polynomial.C (tp R).leadingCoeff⁻¹ * tp R := by
+    rw [hermV, CPolynomial.toPoly_mul, pC, CPolynomial.C_toPoly, CPolynomial.leadingCoeff_toPoly]
+  rw [hVt]
+  exact monic_C_mul_of_mul_leadingCoeff_eq_one (inv_mul_cancel₀ (leadingCoeff_ne_zero.2 hR0))
+
+/-- The product `∏_{V(α)=0} ∏_{F(α,β)=0} (Z − a(α, β))` over `Ck`. -/
+noncomputable def pFin (C : Curve) (V : PQ) (a : List PQ) : Ck[X] :=
+  ((((tp V).map (algebraMap ℚ Ck)).roots).map fun α =>
+    ((((FCk Ck C).map (evalRingHom α)).roots).map fun β => X - Polynomial.C (aEval C.n a α β)).prod).prod
+
+/-- **P4-D2's specification.** Over `Ck`, `R_fin = ∏_{V(α)=0} ∏_{F(α,β)=0} (Z − a(α, β))`, each point counted with its
+multiplicity `e`. -/
+theorem resFinP_map (inp : AlgInput) (hC : ClassP inp.C) [Fact (Irreducible inp.C.toPolyK)] (hd : inp.den ≠ 0) :
+    (tp (resFinP inp)).map (algebraMap ℚ Ck) =
+      pFin inp.C (hermP inp.C (gP inp)).r.d (aCoords inp.C.n (hermP inp.C (gP inp)).r (hermP inp.C (gP inp)).t) := by
+  have hv : inp.C.low.length = inp.C.n := hC.1.2.1
+  have hn : 0 < inp.C.n := by have := hC.1.1; omega
+  set V := (hermP inp.C (gP inp)).r.d
+  set a := aCoords inp.C.n (hermP inp.C (gP inp)).r (hermP inp.C (gP inp)).t
+  have hVm : (tp V).Monic := hermV_monic inp.C hC inp.den hd
+  have hroots : ∀ α : Ck, (((FCk Ck inp.C).map (evalRingHom α)).roots).card = inp.C.n := fun α => by
+    rw [IsAlgClosed.card_roots_eq_natDegree, (FCk_monic Ck inp.C).natDegree_map, FCk_natDegree Ck inp.C hv]
+  refine interpMonic_map _ _ _ ?_ ?_ fun i _ => ?_
+  · refine monic_multiset_prod_of_monic _ _ fun α _ => monic_multiset_prod_of_monic _ _ fun β _ => monic_X_sub_C _
+  · rw [pFin, natDegree_multiset_prod_of_monic _ fun f hf => ?_]
+    · rw [Multiset.map_map]
+      have : ∀ α : Ck, (fun α => ((((FCk Ck inp.C).map (evalRingHom α)).roots).map fun β =>
+          X - Polynomial.C (aEval inp.C.n a α β)).prod.natDegree) α = inp.C.n := fun α => by
+        simp only
+        rw [natDegree_multiset_prod_of_monic _ fun f hf => by
+          obtain ⟨β, -, rfl⟩ := Multiset.mem_map.1 hf; exact monic_X_sub_C _, Multiset.map_map]
+        simp [natDegree_X_sub_C, hroots]
+      simp only [Function.comp_def, this, Multiset.map_const', Multiset.sum_replicate, smul_eq_mul]
+      rw [IsAlgClosed.card_roots_eq_natDegree, hVm.natDegree_map, ← CPolynomial.natDegree_toPoly, mul_comm]
+    · obtain ⟨α, -, rfl⟩ := Multiset.mem_map.1 hf
+      exact monic_multiset_prod_of_monic _ _ fun β _ => monic_X_sub_C _
+  · rw [pFin, eval_multiset_prod, Multiset.map_map, rFinAt_map inp.C hv hn V hVm a]
+    congr 1
+    refine Multiset.map_congr rfl fun α _ => ?_
+    simp only [Function.comp_apply, eval_multiset_prod, Multiset.map_map]
+    congr 1
+    refine Multiset.map_congr rfl fun β _ => ?_
+    simp
 
 end Spec
 
