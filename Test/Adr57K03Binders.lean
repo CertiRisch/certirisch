@@ -483,6 +483,7 @@ import Risch.AlgC.M4.P6.RiemConj
 import Risch.AlgC.M4.P6.Riemann
 import Risch.AlgC.M4.P6.ResField
 import Risch.AlgC.M4.P6.Ram
+import Risch.AlgC.M4.P6.RamOrd
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
