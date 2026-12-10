@@ -3420,6 +3420,118 @@ theorem completeOn_M40 : CompleteOn2 S40 integrateM40 := by
 end Risch.AlgC.M4.P5
 ```
 
+### 2.26 `resZeroP`'s speed: diagnosis and proposed fix (2026-12-10; for sign-off, no Lean on the branch)
+
+The lead (2026-12-10): diagnose first, time-boxed to about half a day; propose a fix as a new definition proved equal
+(`csimp`) or equivalent (iff) to the signed one, with an estimate; stop for sign-off; then P6's design.
+
+#### 2.26.1 Diagnosis
+
+The input is `∫ y′` on `C5 : y³ + xy + x³ − 1`. It has `G = (−6x(x³ + 1), x²(27x³ − 25), −9(x³ + 1))` and
+`V = E = 27x⁶ − 50x³ + 27`, so `deg V = 6`. Files: `~/scratch/adr62/p5/perf/`.
+
+| quantity | value | cost |
+|---|---|---|
+| interpolation degree `D = n·deg V` | 18 points | cheap |
+| inner `Res_y(F, z − a)`: Sylvester size `n + (n − 1)` | 5 | 120 Laplace terms over `ℚ[x]` at each point |
+| `deg a` (coordinates) | 5, 0, 4 | — |
+| `deg N = deg_x Res_y(F, z − a)` | 18 (sympy) | — |
+| **outer `Res_x(V, N)`: Sylvester size `deg V + deg N`** | **24** | **Laplace expansion (`mdet` → `detAux`): ~24! terms** |
+| coefficient growth | none that matters | sympy computes all of `R_fin = c·Z¹⁸` in 5 ms |
+
+**Measurements.** All were taken on a quiet machine (load 0.2), under the gate lock with `timeout`:
+- one value of the signed `rFinAt` (at `z = 0`) did not finish in 900 s (rc 124);
+- `hermP` takes 3 s and `linP` 5 s (§2.25.6).
+
+`detAux` expands along the first row and recurses on every entry, the zeros of the Sylvester matrix included. So its
+cost is factorial in the size: 24! ≈ 6·10²³. The interpolation degree and the inner resultant are not the problem.
+On the Fermat-cubic tests, `deg V ≤ 4` and `deg N` is small, so the outer size stays near 10.
+
+**Prototype** (unproved, scratch only: `perf/gauss.lean`). The outer determinant is replaced by Gaussian elimination
+over `ℚ`, with the first nonzero entry of column 0 as pivot. Results:
+- it agrees with `resFinP` on `iRam`, `iInv` and `iXY` (`#eval`);
+- it gives `resFinP iY5 = Z¹⁸`, as sympy does, and `resZeroP iY5 = true`;
+- the whole file runs in 5 s including the import, against more than 900 s for one point before.
+
+#### 2.26.2 Proposed fix (recommended): a Gaussian determinant for the outer resultant, by `csimp`
+
+The definitions are executable helpers. No signed definition's text changes.
+- **P4-D2a** `detQ : ℕ → List (List ℚ) → ℚ`:
+  - `detQ 0 _ = 1`;
+  - otherwise pivot on the first row `i` with a nonzero head, giving `(−1)ⁱ·p₀·detQ k red`;
+  - `red` is the other rows in order, each with its head removed by `r ↦ r.tail − (r₀/p₀)·p.tail`;
+  - if there is no pivot, the result is `0`.
+- **P4-D2b** `sylQ` (the Sylvester matrix over `ℚ`) and `rFinAtQ C V a z`: `rFinAt` with the outer
+  `(resL (coeffL V) (coeffL N) …).coeff 0` replaced by `detQ` of `sylQ`.
+- **`@[csimp] theorem rFinAt_eq_rFinAtQ : @rFinAt = @rFinAtQ`.** Compiled code, `#eval` and `#guard` then use
+  `rFinAtQ` inside `resFinP`, `resZeroP`, `resRatP`, `integrateM40` and later runs. Kernel proofs keep the signed
+  `rFinAt`. Every P4/P5 statement and pin is unchanged.
+
+**Proof plan.**
+1. `detQ_eq`: if `A` has `n` rows of length `n`, then `detQ n A = (Matrix.of fun i j : Fin n => A[i][j]).det`. By
+   induction on `n`:
+   - `Matrix.det_updateRow_add_smul_self`, applied once per row `r ≠ i`, clears column 0 except the pivot.
+   - `Matrix.det_succ_column_zero` then has one nonzero term, `(−1)ⁱ·p₀·det(submatrix i.succAbove Fin.succ)`.
+   - That submatrix is `red`, because `eraseIdx` keeps the order that `succAbove` gives.
+   - With no pivot, column 0 is zero and every term of the sum vanishes.
+   - No row swaps are needed (`Matrix.det_swap` does not exist; `det_permute` is not needed).
+2. Bridge: `(resL (coeffL V) (coeffL N) m k).coeff 0 = detQ (m + k) (sylQ …)`. This uses `toPoly_mdet` and
+   `RingHom.map_det` with `Polynomial.constantCoeff` (all `#check`ed). The entries of `sylL (coeffL V) (coeffL N)`
+   are constants.
+3. `funext` gives the `csimp` lemma.
+
+**Tests** (`Test/Adr62P4Speed.lean` or added to P5's tests):
+- `#guard resZeroP iY5` and `#guard isIntegral (integrateM40 iY5)`, the end-to-end path test the performance item
+  lacked, with a BUDGET entry;
+- a negative control on `C5`: an integrand with a nonzero residue, `resZeroP = false`;
+- `detQ` guards:
+  - a matrix whose first-column pivot is not in row 0, which tests the sign;
+  - a matrix whose first column is zero;
+  - a singular matrix with a nonzero first column;
+  - `1×1` and `0×0` matrices;
+  - each against `mdet`, at sizes where Laplace is fast.
+- Mutants for the harness: the sign `(−1)ⁱ` dropped; the pivot taken as row 0 always; `r₀/p₀` inverted; `red` built
+  from all rows. Agreement guards that compare `rFinAt` with `rFinAtQ` at run time are vacuous after `csimp`, so
+  the guards compare `detQ` with `mdet` directly. The `csimp` does not touch `mdet`.
+
+**Estimate.**
+
+| piece | lines |
+|---|---|
+| `detQ_eq` | 250–400 |
+| the bridge and `csimp` | 80–150 |
+| tests | 60–100 |
+| **total** | **400–650** |
+
+Riskiest first: `detQ_eq`'s reindexing (`eraseIdx` against `succAbove`). The trust base is unchanged.
+
+#### 2.26.3 Alternative considered: nilpotency of `a` in `A = ℚ[x, y]/(V, F)` (not recommended now)
+
+`R_fin` is the characteristic polynomial of multiplication by `a` on `A`, which has dimension `D`. So residue-free
+at finite places ⟺ `a` is nilpotent in `A` ⟺ `a^D ≡ 0 mod (V, F)`.
+- On `iY5`, `a³² ≡ 0` in 11 ms (sympy). Here `a ≢ 0`: `V`'s roots are branch points, so `A` is not reduced, and the
+  test must be nilpotency, not vanishing.
+- **Pro:** the fastest test, with no resultants.
+- **Con:** it replaces only `resZeroP`'s finite half. `resRatP` (`factorQ` of `R_fin`) still needs `resFinP`, so the
+  slow determinant stays on the rational path.
+- It is an iff, not a `csimp`, so `integrateM40`'s guard text would change, which needs sign-off.
+- Its proof needs either "resultant = norm = characteristic polynomial" with Cayley–Hamilton, or the Nullstellensatz
+  for `(V, F)` over `Ck` with the bound `a^D` from `dim A = D`. That is about 800–1,500 lines, and the bivariate
+  `MvPolynomial` bridge is a risk.
+- After §2.26.2, `resZeroP iY5` already runs in seconds. So this buys little until the rational path is fast too, and
+  §2.26.2 makes that path fast as well.
+
+#### 2.26.4 Remaining limits (recorded, not proposed)
+
+- **The inner resultant stays Laplace over `ℚ[x]`**, of size `2n − 1`:
+  - `n = 3` gives 5 (120 terms) and `n = 4` gives 7 (5,040);
+  - `n = 5` gives 9 (362,880 polynomial products per point), which would become the next bottleneck.
+  - A fix there would evaluate at `x` too (a bivariate interpolation) or use fraction-free elimination over `ℚ[x]`.
+- `resInfP`'s resultant has size `2n − 1` over constants. It is fast for `n ≤ 4` and could use `detQ` by the same
+  `csimp`, at about 30 extra lines.
+
+**Decision for the lead:** §2.26.2 (recommended), or §2.26.3, or both. Then P6's design.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
