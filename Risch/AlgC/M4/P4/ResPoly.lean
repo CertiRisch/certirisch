@@ -67,4 +67,91 @@ def resRatP (inp : AlgInput) : Bool :=
   (factorQ (resFinP inp)).all (fun fe => fe.1.natDegree == 1) &&
     (factorQ (resInfP inp)).all fun fe => fe.1.natDegree == 1
 
+/-! ### `resL` is Mathlib's resultant -/
+
+section Spec
+
+open Polynomial
+
+local notation "tp" => CPolynomial.toPoly
+
+theorem toMat_sylL (f g : List PQ) (m n : ℕ) :
+    toMat (sylL f g m n) (m + n) = Polynomial.sylvester (toPolyY f) (toPolyY g) m n := by
+  ext i j
+  rw [toMat, Matrix.of_apply, Polynomial.sylvester, Matrix.of_apply]
+  have hi : (i : ℕ) < m + n := i.2
+  have hj : (j : ℕ) < m + n := j.2
+  simp only [mget, sylL, lget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi,
+    List.getElem?_range hj, Option.map_some, Option.getD_some]
+  refine Fin.addCases (fun j₁ => ?_) (fun j₁ => ?_) j
+  · rw [Fin.addCases_left]
+    simp only [Fin.coe_castAdd, j₁.2, ↓reduceIte, Set.mem_Icc]
+    split_ifs <;> simp [coeff_toPolyY, lget, List.getD_eq_getElem?_getD]
+  · rw [Fin.addCases_right]
+    simp only [Fin.coe_natAdd, show ¬ (m + (j₁ : ℕ) < m) by omega, ↓reduceIte, Set.mem_Icc,
+      Nat.add_sub_cancel_left]
+    split_ifs <;> simp [coeff_toPolyY, lget, List.getD_eq_getElem?_getD]
+
+/-- **`resL` computes Mathlib's resultant.** -/
+theorem toPoly_resL (f g : List PQ) (m n : ℕ) :
+    tp (resL f g m n) = Polynomial.resultant (toPolyY f) (toPolyY g) m n := by
+  rw [resL, toPoly_mdet, toMat_sylL]; rfl
+
+theorem toPolyY_fList' (C : Curve) (hv : C.low.length = C.n) : toPolyY (fList C) = C.toPoly :=
+  Risch.AlgC.M4.PB.toPolyY_fList C hv
+
+theorem natDegree_toPolyY_lt (u : List PQ) (n : ℕ) (hu : u.length ≤ n) (hn : 0 < n) :
+    (toPolyY u).natDegree ≤ n - 1 := by
+  rw [natDegree_le_iff_coeff_eq_zero]
+  intro i hi
+  rw [coeff_toPolyY, lget, List.getD_eq_default _ _ (by omega)]; rfl
+
+variable {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
+
+/-- `a(α, β) = Σₖ aₖ(α)βᵏ`. -/
+noncomputable def aEval (n : ℕ) (a : List PQ) (α β : Ck) : Ck :=
+  ∑ k ∈ Finset.range n, (tp (lget a k)).eval₂ (algebraMap ℚ Ck) α * β ^ k
+
+/-- **The inner resultant at `x = α`:** `Res_y(F, z − a)(α) = ∏_{F(α, β) = 0} (z − a(α, β))`. -/
+theorem inner_eval (C : Curve) (hv : C.low.length = C.n) (hn : 0 < C.n) (a : List PQ) (z : ℚ) (α : Ck) :
+    (tp (resL (fList C) (zMinus C.n a z) C.n (C.n - 1))).eval₂ (algebraMap ℚ Ck) α =
+      ((((FCk Ck C).map (evalRingHom α)).roots).map fun β => (algebraMap ℚ Ck z - aEval C.n a α β)).prod := by
+  set φ : ℚ[X] →+* Ck := eval₂RingHom (algebraMap ℚ Ck) α
+  have hF : (toPolyY (fList C)).map φ = (FCk Ck C).map (evalRingHom α) := by
+    rw [toPolyY_fList' C hv, FCk, Polynomial.map_map]
+    congr 1
+    refine RingHom.ext fun q => ?_
+    simp [φ, eval_map]
+  have hm : ((FCk Ck C).map (evalRingHom α)).Monic := (FCk_monic Ck C).map _
+  have hdeg : ((FCk Ck C).map (evalRingHom α)).natDegree = C.n := by
+    rw [(FCk_monic Ck C).natDegree_map, FCk_natDegree Ck C hv]
+  have hlen : (zMinus C.n a z).length ≤ C.n := by simp [zMinus]
+  rw [toPoly_resL, show (Polynomial.resultant (toPolyY (fList C)) (toPolyY (zMinus C.n a z)) C.n (C.n - 1)).eval₂
+    (algebraMap ℚ Ck) α = φ (Polynomial.resultant (toPolyY (fList C)) (toPolyY (zMinus C.n a z)) C.n (C.n - 1)) from rfl,
+    ← Polynomial.resultant_map_map, hF]
+  have key := Polynomial.resultant_eq_prod_eval ((FCk Ck C).map (evalRingHom α)) ((toPolyY (zMinus C.n a z)).map φ)
+    (C.n - 1) (natDegree_map_le.trans (natDegree_toPolyY_lt _ _ hlen hn)) (IsAlgClosed.splits _)
+  rw [hdeg, hm.leadingCoeff, one_pow, one_mul] at key
+  rw [key]
+  congr 1
+  refine Multiset.map_congr rfl fun β _ => ?_
+  rw [eval_map, toPolyY, eval₂_finsetSum]
+  have hl : (zMinus C.n a z).length = C.n := by simp [zMinus]
+  rw [hl, aEval]
+  obtain ⟨n', hn'⟩ : ∃ n', C.n = n' + 1 := ⟨C.n - 1, by omega⟩
+  rw [hn', Finset.sum_range_succ', Finset.sum_range_succ']
+  simp only [eval₂_mul, eval₂_C, eval₂_X_pow, zMinus, lget, List.getD_eq_getElem?_getD]
+  rw [List.getElem?_map, List.getElem?_range (by omega)]
+  simp only [Option.map_some, Option.getD_some, ↓reduceIte, pow_zero, mul_one]
+  have hterm : ∀ i ∈ Finset.range n', φ (tp (((List.range (n' + 1)).map fun k =>
+      (if k = 0 then pC z else 0) - a[k]?.getD 0)[i + 1]?.getD 0)) * β ^ (i + 1) =
+      -(eval₂ (algebraMap ℚ Ck) α (tp (a[i + 1]?.getD 0)) * β ^ (i + 1)) := fun i hi => by
+    rw [List.getElem?_map, List.getElem?_range (by simp at hi; omega)]
+    simp [φ, CPolynomial.toPoly_sub]
+  rw [Finset.sum_congr rfl hterm, Finset.sum_neg_distrib]
+  simp only [CPolynomial.toPoly_sub, pC, CPolynomial.C_toPoly, map_sub, φ, coe_eval₂RingHom, eval₂_C]
+  ring
+
+end Spec
+
 end Risch.AlgC.M4.P4
