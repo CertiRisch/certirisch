@@ -458,6 +458,7 @@ import Risch.AlgC.M4.P4.Irr
 import Risch.AlgC.M4.P4.Branch
 import Risch.AlgC.M4.P4.BranchInf
 import Risch.AlgC.M4.P4.ResFin
+import Risch.AlgC.M4.P4.ResInf
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart

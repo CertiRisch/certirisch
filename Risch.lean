@@ -1507,6 +1507,7 @@ import Risch.AlgC.M4.P4.Irr
 import Risch.AlgC.M4.P4.Branch
 import Risch.AlgC.M4.P4.BranchInf
 import Risch.AlgC.M4.P4.ResFin
+import Risch.AlgC.M4.P4.ResInf
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
 import Risch.S2b.Run
