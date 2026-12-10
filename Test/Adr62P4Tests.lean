@@ -30,6 +30,10 @@ def C5 : Curve := ⟨3, [pXK ^ 3 - 1, pXK, 0]⟩
 #guard rhoP C3 (hermP C3 ⟨[0, 1, 0], pXK ^ 2⟩).r == -pX
 #guard rhoP C3 (hermP C3 ⟨[0, 0, 1], pXK ^ 3⟩).r == -(pX ^ 2)
 #guard rhoP C5 (hermP C5 ⟨[0, pXK, 0], 1⟩).r == pC (26/81) * pX
+-- `x²y/(x − 2)`: precision `K = 3` and `V = x⁴ − 2x³ − x + 2` not palindromic, so the reversal `Ṽ` matters (the
+-- mutation run's R15); residue `−(23/3)β` at each place over infinity (sympy, `~/scratch/adr62/p4/res_check2.py`)
+#guard rhoP C3 (hermP C3 ⟨[0, pXK ^ 2, 0], pXK - 2⟩).r == pC (-23/3) * pX
+#guard rhoP C3 (hermP C3 ⟨[0, pXK ^ 2, 0], pXK - 2⟩).r != pC (-8) * pX
 -- negative: the wrong sign / the wrong power
 #guard rhoP C3 (hermP C3 ⟨[0, 1, 0], pXK ^ 2⟩).r != pX
 #guard infSerP C5 3 != [pX, pC (1/3) * pX ^ 2, 0, pC (26/81) * pX]

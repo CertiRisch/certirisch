@@ -2872,6 +2872,25 @@ These are P4-D0 (`gP`), D2–D5 with their helpers, P4-S1 (`res_root_P`, with `r
 - The definitions are the run's routing data. Every theorem holds for them as computed from `f` and `g`, with no
   witnesses (rule 9c).
 
+**Results (2026-12-10).**
+- `gen_p4.py` passes on this block: 27 `pin_def`, plus `#same_type` and `#same_binders` for each of the five theorems.
+- `test_p4_statements.py` gives 29 of 29 cases ok, exit 0. The honest block and a whitespace-only change pass. All 27
+  perturbations fail at elaboration or at a pin, none at parsing:
+  - 21 in the definitions: each helper, the precision, the signs, the sizes, the degrees, the two routing tests;
+  - 6 in the statements: S1's `m ≥ 0`, S1's residues without `m` or `e`, S2 with `RationalResidues`, S3 without
+    `den ≠ 0`, S4's hypothesis weakened.
+
+**Mutation table (checklist item 8).** The spec is `~/scratch/adr62/p4/mutants.json`: the draft is `InfSer` and
+`ResPoly`, the tests are `Test/Adr62P4Tests.lean`, and 16 proofs are `sorry`'d. Command:
+`scripts/mutate_common.py … --root ~/scratch/wt-adr62 --memory-max 16384 --strict-listings`. It exits 0, with 26 caught
+and 2 equivalent.
+- **R15** (`Ṽ` not reversed) survived the first run, because every test had precision `K = 0`. It is now caught by a
+  new guard: `x²y/(x − 2)` on the Fermat cubic has `K = 3` and a non-palindromic `V`, and its residue at infinity is
+  `−(23/3)β`, checked in sympy (`~/scratch/adr62/p4/res_check2.py`). The guard has a wrong-value control next to it.
+- **R18** (`a = G·t` without `mod V`) is equivalent. `R_fin = Res_x(V, ·)` reads `a` only at the roots of `V`.
+- **R21** (the inner resultant at sizes `(n, n)`) is equivalent. `F` is monic, so `resultant_eq_prod_eval` gives the
+  same `∏ g(β)` for every size bound.
+
 ```lean
 namespace Risch.AlgC.M4.P4
 
