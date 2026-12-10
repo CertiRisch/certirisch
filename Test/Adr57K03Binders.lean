@@ -529,6 +529,7 @@ import Risch.AlgC.M4.P6.DvdP
 import Risch.AlgC.M4.P6.MusepP
 import Risch.AlgC.M4.P6.ResAlgP
 import Risch.AlgC.M4.P6.CompHelpP
+import Risch.AlgC.M4.P6.OrdCompP
 import Risch.AlgC.M4.P6.OrdMul
 import Risch.AlgC.M4.P6.ResNZ
 import Risch.AlgC.M4.P6.PrinSub
@@ -1000,6 +1001,7 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P6.musepInfP, "σ"),
   (`Risch.AlgC.M4.P6.qD_at_pt, "σ"),
   (`Risch.AlgC.M4.P6.domP, "σ"),
+  (`Risch.AlgC.M4.P6.exists_b_of_linEqP, "σ"),
   (`Risch.AlgC.M4.P6.dXL_mapP, "G"),
   (`Risch.AlgC.M4.P6.derivative_mapP, "G"),
   (`Risch.AlgC.M4.P6.evalAt_mapP, "G"),
