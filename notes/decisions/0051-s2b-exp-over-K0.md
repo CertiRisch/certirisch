@@ -9910,3 +9910,107 @@ at 80% and `FQpair.add` at 68%. CompPoly's division loops (`divModByMonicR.go` 6
 - So R-3.2.3-108 is not compared, and (A) does not bring it under 4 hours. The profile above
   (its first 96 s) puts it in `gcdU` under `Frac` arithmetic in the builder: (B)'s target.
 - The other eight inputs were compared in full: identical under `repCanon` (above).
+
+### FQ fix (B): Henrici's `Frac` product and sum (2026-12-10; branch `frac-henrici-csimp`)
+
+The lead's decision (2026-12-10), verbatim:
+
+> (B) scheduled, as @[csimp] lemmas proved equal; before merging, the
+> full repCanon comparison on all inputs that finish (old vs new). Use
+> R-3.2.3-108 as the benchmark, but if it still doesn't finish after (B),
+> record it as a known slow input rather than adding more fixes for it.
+> Then (F), measured. (D) deferred, (H) declined.
+
+**Implementation.** No definition changes. Compiled code only, by proved equalities.
+- `Risch/Rational/Henrici.lean` (new):
+  - `RatFn.mulH`: with `g₁ = gcd(a, d)` and `g₂ = gcd(c, b)`, `a/b · c/d` is
+    `((a/g₁)(c/g₂)) / ((b/g₂)(d/g₁))`.
+  - `RatFn.addH`: with `g = gcd(b, d)`, `t = a(d/g) + c(b/g)` and `h = gcd(t, g)`, `a/b + c/d` is
+    `(t/h) / ((b/g)(d/h))`, or `0` when `t = 0`.
+  - `mulH_spec` and `addH_spec`: for reduced inputs, each result is reduced and `Equiv` to the
+    product or sum. The algebra is in `Henrici.mul_facts` and `Henrici.add_facts`, over `F[X]`.
+  - Short-circuits `gcdT` and `mulT` (commit `e10e416c`): the gcd is `1` at once when an argument
+    is `1`, and multiplications by `1` are skipped. They are proved equal (`gcdT_eq`, `mulT_eq`).
+- `Risch/Tower/Frac.lean`: `Frac.mulH`, `addH`, `subH` (the sum with `-g`) and `negH` (no gcd,
+  since `-(a/b)` is reduced).
+  - `@[csimp]` lemmas `instMul_eq_instMulH`, `instAdd_eq_instAddH`, `instSub_eq_instSubH` and
+    `instNeg_eq_instNegH`. Each is proved through `toRF_injective`, so each is a value equality.
+  - They are placed before any code in the file that uses the instances, so `instField` and
+    `derivation` are compiled with them as well.
+  - `Sub` and `Neg` are included because `Sub` is the sum with a negation, and `Neg` needed a gcd
+    only because it went through `mk`.
+- Axioms of all four `@[csimp]` lemmas: `propext`, `Classical.choice`, `Quot.sound`.
+- The compiler's IR for a test function calls `Frac.mulH`, `addH`, `subH` and `negH`.
+- The full build is green (5845 jobs).
+
+**Tests.** `Test/FracHenrici.lean`, `#guard`s on compiled code.
+- `*`, `+`, `-` and unary `-` over `ℚ` and over `Frac ℚ` (Henrici inside Henrici) are compared
+  with `RatFn.normalize` of the unreduced result, which shares no code with Henrici's.
+- The inputs cover every branch: a zero operand, polynomials, cancellation across operands
+  (`g₁, g₂ ≠ 1`), overlapping denominators (`g ≠ 1`), `h ≠ 1`, and `t = 0`.
+- There are negative controls on the unreduced results.
+
+**Mutants.** Each is a scratch file with its own `@[csimp]`, proved by `sorry`, that overrides
+one instance. The file then runs the test file's guards.
+
+| mutant | guards failing |
+|---|---|
+| M1: the sum skips the reduction by `h` | 3 |
+| M2: the product skips the cancellation of `c` against `b` | 3 |
+| M3: `Sub` without the negation | 2 |
+| M4: `mulT` returns `p` for `1 · q` | 2 |
+
+**The first version was slower.** Without the short-circuits, unlocked times on the
+certificates were 1.3–1.9× slower than under (A).
+- A profile of R-3.5-28's certificate: `gcdU` 98%, under `RatFn.mulH` (92%) and `addH` (73%).
+  Henrici makes two gcd calls per operation where `normalizeR` made one. Each gcd call runs Euclid
+  steps whose coefficient operations are `FQ` operations, even when an argument is `1`.
+- The short-circuits removed this.
+
+**Timing, compiled `p27`, one run each, under `flock ~/scratch/ci-local/lock timeout 1500`
+(`~/scratch/fqperf/time3.sh`; ms, including process start).**
+
+| phase | (A) `6ce75cd` | (B) first version | (B) with short-circuits |
+|---|---|---|---|
+| R-3.1.5-69 cert | 506 | 1,208 | 104 |
+| R-3.1.5-69 run | 16,367 | 21,587 | 1,206 |
+| R-3.5-28 cert | 2,214 | 6,027 | 205 |
+| R-3.5-28 run | 3,015 | 7,536 | 305 |
+| R-3.3-1191 cert | 2,214 | 5,625 | 205 |
+| R-3.3-1191 run | 16,165 | 9,842 | 3,820 |
+| t_A8 cert | 405 | 705 | 105 |
+| t_A8 run | 606 | 1,007 | 204 |
+
+**The full comparison with `repCanon`** (driver `P29`; old = (A), `~/scratch/fqperf/new29.out`;
+new = (B) with short-circuits, `new29c.out`; correctness runs, no lock, 4-hour limit).
+- **All 16 outputs on the eight inputs that finish are identical**: every field of certificate and
+  run, including the integrals' `v`.
+- (A)'s outputs were already identical to those of `d6000213`, the code before (A).
+- The first version of (B) also gave 16 identical outputs (`new29b.out`).
+- Rule 14 is not touched.
+
+**R-3.2.3-108, the benchmark: it now finishes.**
+- Certificate: 156 s; run: 212 s (correctness run, unlocked, `new29c.out`). The answer is
+  `notElementary`.
+- Before (B), both (A) and the code before (A) stopped at the 4-hour limit in the certificate
+  phase. So there is no old output to compare against, and this input is outside the comparison.
+- No expectation for it was recorded before (it timed out everywhere), so rule 14 is not touched.
+  The answer is the checker's, whose soundness is proved; the builder only supplies witnesses.
+- At 212 s compiled it is still too slow for `Test/`. It is recorded here as the slowest input of
+  this set, not as a test.
+
+**Next:** (F), measured, as the lead scheduled. (D) is deferred and (H) declined.
+
+**The first gate of (B) failed (record `3c9b6c2b`, `Busy: no`), at step 12, array timing.**
+- The closure-based negative control, which must not finish within the bound, finished in 27.8 s,
+  under the 30 s bound. It runs over ℚ(x) = `Frac ℚ`, which (B) speeds up.
+- Measured unbounded, under the lock, one run each:
+  - `Test/ArrayTiming.lean`: 2.8 s on (A), 3.4 s on (B).
+  - `scripts/fixtures/ClosureTiming.lean`: 34.1 s on (A), 27.4 s on (B).
+- So the margin was already thin before (B), about 12%.
+- **Fix (trust base; signed off by the lead, 2026-12-10):** `scripts/array_timing.py`'s `--secs`
+  default goes from 30 to 10. Its docstring now says that the control's margin depends on the speed
+  of `Frac ℚ` arithmetic and must be re-checked after further speed-ups.
+- `scripts/test_array_timing.py` passed (2 negative controls). `array_timing.py` passed: the array
+  version took 2.7 s and the control was killed at 10.2 s.
+- After the merge, the array test's time is to be checked on the next GitHub CI run (the lead).

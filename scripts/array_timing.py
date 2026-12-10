@@ -10,6 +10,11 @@ Run: python3 scripts/array_timing.py [--secs S]
    passes only when killed by the time limit. Any other kill (memory) is a failure, since it
    says nothing about the bound. This shows the bound separates the two implementations.
 
+Bound: 10 s (was 30 s; lowered with the lead's sign-off, 2026-12-10). Measured unbounded, under
+the lock: the array version 2.8-3.4 s; the closure control 34.1 s before ADR 0051's FQ fix (B) and
+27.4 s after it, which is under the old 30 s bound. **The control's margin depends on the speed of
+`Frac ℚ` arithmetic**: re-check it (both files, unbounded) after any further FQ / `Frac` speed-up.
+
 System-memory limit: MemTotal minus `--sys-reserve-mb` (proclimit.default_sys_mb). Self-test:
 scripts/test_array_timing.py.
 
@@ -33,7 +38,7 @@ def run(path, secs, sys_mb, rss_mb=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--secs", type=float, default=30)
+    ap.add_argument("--secs", type=float, default=10)
     ap.add_argument("--sys-reserve-mb", type=int, default=proclimit.SYS_RESERVE_MB,
                     help="kill a run when used memory exceeds MemTotal minus this")
     ap.add_argument("--closure-rss-mb", type=int, default=None,
