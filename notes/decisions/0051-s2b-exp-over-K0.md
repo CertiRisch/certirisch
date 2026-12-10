@@ -9461,3 +9461,186 @@ deletion accounts for most of the removed lines. No `sorry`. `lake build`: succe
 
 **Known debt 27 is closed on the branch:** C-S2 holds on `S2bInR` v4, the scope without the
 two exp narrowings. Not yet merged.
+
+### FQ performance: scoping (2026-12-10; no code on any branch, scratch only)
+
+The lead's request (2026-12-09), verbatim:
+
+> Scope the FQ performance item (no code). Profile the four slow inputs from the timeout trace
+> and the five probes kept as comments (t_A8, t_B3, t_E2, t_B4, t_B2); say where the time goes
+> (the per-operation SP.gcd?), what fixes are possible (e.g. lazy normalization, gcd-free
+> representations, caching), which are untrusted-only versus which change signed definitions,
+> and rough sizes. Write it up in an ADR section and stop.
+
+**Summary.**
+- **Most of the time is not `SP.gcd`.** It is `RatFn.normalizeR` over the tower's
+  `Frac` levels. That is its univariate division `divR`, and in particular
+  `divR`'s scaling by `lc(g)⁻¹` when `g` is already monic. Each scaling is a multiplication by 1,
+  which at the level below is a full `normalizeR`, and so on down to `FQ`'s Henrici products. So
+  the waste compounds with the tower's depth (3–5 nested `normalizeR`s in a typical sample).
+  `SP.gcd` is 9–27% of samples (about 19% on average).
+- **The fix is untrusted-only: a `@[csimp]` fast path for `normalizeR`.** Results are identical:
+  a `Frac` value has exactly one reduced representative, so a faster normalization cannot change
+  any answer.
+  - A 19-line scratch prototype makes the five probes 10–17× faster and three of the four slow
+    inputs finish (results below).
+  - Size, with the proof: about 80–150 lines.
+- **The probes' 100–300 s are mostly the interpreter.** Compiled, the same probes take 3–8 s
+  before the fix and 0.3–0.7 s after it.
+
+#### Method
+
+- **Tree.** `git archive d6000213` (main after debt 27) into `~/scratch/fqperf/bench`.
+- **Driver.** One new executable, `p27` (`Scripts/P27.lean`, scratch only), with two phases per
+  input:
+  - `c`: the certificate, `buildFQ` plus `repOfC`;
+  - `r`: the run, `integrateE DY` for the Rubi inputs and `runE` for the probes.
+- **Timings.** Each phase runs under `flock ~/scratch/ci-local/lock timeout N`.
+- **Profiles.** About 1,000 sampled stacks. Each sample is a SIGINT under gdb (`thread apply all
+  bt 400`), keeping the thread running `main`. `perf` is not usable here (`ptrace_scope` = 1 and
+  no symbols).
+- **Analysis.** Inclusive buckets by function, the innermost Risch frame, and the split of the
+  innermost `normalizeR`. Scripts: `~/scratch/fqperf/{samp.py,ana.py,ana2.py,ana3.py}`, samples
+  in `samp/`.
+
+#### Where the time goes (baseline, `d6000213`, compiled)
+
+**Inclusive share of samples, per input.** A sample counts toward every bucket with a frame on its
+stack.
+
+| bucket | range over the 9 inputs |
+|---|---|
+| `RatFn.normalizeR` | 94–100% |
+| `divR` (inside `normalizeR`) | 84–97% |
+| any `Risch.FF` code (FQ) | 44–62% |
+| `FQpair.mul` / `add` (Henrici) | 38–56% |
+| `SP.gcd` (content plus primitive PRS) | 9–27% (about 19% on average) |
+| `SP.divExact` | 3–12% |
+| FQ checks (`checkCandidate`, `accept`) | 0–6% |
+| FQ equality (`relB`) | 0–10% |
+
+**Leaf frames.**
+
+| leaf | share |
+|---|---|
+| allocation, freeing, reference counting | 33–57% |
+| Risch / CompPoly code | 17–28% |
+| GMP | 3–11% |
+
+**Innermost `normalizeR`, all samples.** This is the call nearest the leaf.
+
+| part | share |
+|---|---|
+| `divR`'s monic division loop (`divModByMonicR`) | 39% |
+| `divR`'s scaling by `lc(q)⁻¹`, a multiplication by 1 because `gcdU`'s result is monic | 27% |
+| `gcdU` | 23% |
+| `normalizeR`'s own code | 5% |
+| FQ field operations reached directly | 5% |
+
+**Why the multiplication by 1 costs so much.**
+- `divR p q` is `(divModByMonicR (C lc(q)⁻¹ • p) (C lc(q)⁻¹ * q)).1`
+  (`Risch/Rational/FastDiv.lean:109,131`). It scales unconditionally.
+- `normalizeR` (`:222`) calls it twice with `q = gcdU …`, which is monic, and then multiplies
+  numerator and denominator by `C lc⁻¹` again.
+- At a `Frac` level each coefficient multiplication is a `Frac.mk`, i.e. another `normalizeR` one
+  level down. At `FQ` each is a Henrici product: two `gcdK`s and four `checkedDiv`s.
+- So `x · 1` costs a gcd per coefficient at the bottom. The common case `g = 1`, two coprime
+  inputs, still runs both divisions in full.
+
+**Answer to "the per-operation `SP.gcd`?"**
+- Partly: `SP.gcd` is about a fifth of the time.
+- It is reached mostly through work that need not happen: scalings by 1 and divisions by 1. The
+  dominant cost is allocation in the univariate division and in the nested `normalizeR`s it
+  triggers.
+
+**Where it is called from.**
+- **Builder.** `buildCT` → `bpass` → `bstep` / `bstep_logRw` / `visitC` / `repOfC`, with
+  `spanQS`, `coeffRows` and `npowBGo`.
+- **R-3.1.5-69's run.** `rischK₀E` → `ippLoop` → `liDyn` → `liNonLogK` → `paramExpLI` → `coreG`
+  → `solveSel` / `solveArr`, as recorded in "The two `integrateE` timeouts" above.
+
+#### The prototype: `normalizeR` fast paths (scratch only, `~/scratch/fqperf/bench2`)
+
+The prototype adds 19 lines in `Risch/Rational/FastDiv.lean`:
+- `divMonicP p q := (divModByMonicR p q).1`, with no scaling;
+- `normalizeRFast`, which takes three fast paths:
+  - `g = 1`: no division;
+  - `g` monic: `divMonicP`;
+  - result denominator already monic: no scaling.
+- It is attached with `@[implemented_by]`, in scratch only. The tree keeps `normalizeR`'s body,
+  so every proof still checks; the build is green, with one `sorry` in `divMonicP`'s
+  well-formedness. The ADR 0052 R2 route for the real change is `@[csimp]`; see fix (A).
+
+**Timings (compiled, ms, same machine, under the lock).** A limit is shown as `>`.
+
+| input | phase | baseline | prototype | speed-up | answer / certificate |
+|---|---|---|---|---|---|
+| t_A8 | cert / run | 6,754 / 8,303 | 485 / 664 | 14× / 13× | identical (`len=3`, `gen integral`) |
+| t_B3 | cert / run | 5,345 / 6,868 | 360 / 547 | 15× / 13× | identical (`gen integral`) |
+| t_E2 | cert / run | 4,568 / 6,189 | 287 / 533 | 16× / 12× | identical (`gen notElementary`) |
+| t_B4 | cert / run | 2,070 / 3,649 | 137 / 332 | 15× / 11× | identical (`gen integral`) |
+| t_B2 | cert / run | 2,086 / 2,934 | 141 / 263 | 15× / 11× | identical (`gen notElementary`) |
+| R-3.1.5-69 (`FQ 5`) | cert / run | 19,450 / 391,635 | 552 / 17,527 | 35× / 22× | same constructor (`abs`), certificate fields identical |
+| R-3.5-28 (`FQ 4`) | cert / run | about 186,000 (the trace) / 204,309 | 2,983 / 4,118 | about 60× / 50× | same constructor (`abs`); certificate fields not compared (the baseline's cert phase hit its 130 s limit) |
+| R-3.3-1191 (`FQ 11`) | cert / run | >130 s / >130 s | 3,037 / 16,687 | >40× / >8× | new: `gen` (the baseline never finished) |
+| R-3.2.3-108 (`FQ 15`) | cert / run | >130 s / >130 s | >300 s / >300 s | — | — |
+
+The driver prints only the outcome's constructor for `integrateE` (`abs` / `gen`), not the whole
+answer. For the probes the full answer kinds and the certificate fields printed are identical.
+Identity is also a theorem for the real fix (A) below: it is a proved equality of functions.
+
+**After the prototype: where the remaining time goes.** 80 samples each of the prototype
+(`~/scratch/fqperf/samp2/`):
+
+| bucket | R-3.2.3-108 cert (>300 s) | R-3.1.5-69 run (17.5 s) | R-3.3-1191 run (16.7 s) |
+|---|---|---|---|
+| `gcdU` (univariate Euclid over the level below) | 100% | 89% | 68% |
+| `divR` | 55% | 10% | 15% |
+| any `Risch.FF` code (FQ) | 50% | 50% | 90% |
+| `FQpair.mul` / `add` | 41% | 40% | 86% |
+| `SP.gcd` | 11% | 10% | **78%** |
+| leaf: allocation, freeing, reference counting | 54% | 59% | 39% |
+
+- With the scalings gone, `gcdU` is what remains: Euclid's remainder sequence over a `Frac` or
+  `FQ` coefficient field, where every coefficient operation normalizes.
+- At `FQ 11` (R-3.3-1191's run) the multivariate `SP.gcd` becomes the main cost, at 78%. So fix
+  (D) matters for the many-parameter inputs, and only after (A).
+- R-3.2.3-108 (`FQ 15`) stays over 300 s, in the builder (`bstep` → `spanQS` → `flatQS` →
+  `normalizeR` → `gcdU`).
+
+#### Possible fixes
+
+The "signed?" column records whether the fix changes a signed definition (statement, D-definition
+or provenance body) or only compiled code.
+
+| | fix | signed? | effect on answers | size (rough) | expected gain |
+|---|---|---|---|---|---|
+| A | `normalizeR` fast paths as a `@[csimp]` lemma `normalizeR = normalizeRFast` (the prototype's paths; proof: `gcdU` is monic and nonzero for `den ≠ 0`, `divR p q = divMonic p q` for monic `q`, `divR p 1 = p`, `C 1 * p = p`) | **no**: compiled code only, by a proved equality (ADR 0052 R2's route; precedents `findFirst_eq_impl`, `natFind_eq_impl`) | none, by the theorem | 80–150 lines | measured: 10–60× on 8 of 9 inputs |
+| A′ | the same fast path in `divR` itself (skip the scaling when `lc q = 1`), also by `@[csimp]` | no | none | 30–60 lines on top of A | small after A; helps other `divR` callers |
+| B | Henrici-style `Frac` operations (`Frac.mul`/`add` cancelling against partial gcds, as `FQpair` does), by `@[csimp]` against `mk (f.1 op g.1)` | no: reduced representatives are unique, so any correct reduced result is the same value | none | 150–300 lines | not measured; smaller operands into `gcdU`/`divR` at every level |
+| C | lazy or delayed normalization in `FQ` (skip `gcdK` in `FQpair.mul`/`add`, normalize on demand) | **effectively yes.** A `@[csimp]` on the `FQ` operations is provable (the values are equal in the quotient), but the compiled representatives change, and they are observable: `FQRep`'s compiled `Quot.unquot`, `rep?`, and `evalAt` (which answers `none` when the representative's denominator vanishes at the point). So answers can change. Needs the lead's sign-off on F-D3/F-D4's intent, a corpus re-run and a rule-14 check | possible | 100–250 lines plus a corpus re-run | not measured; FQ is 44–62% before A |
+| D | a cheaper `SP.gcd` (heuristic gcd, or modular / evaluation-interpolation) | **yes**: ADR 0047 P-D9's body (signed). Its outputs stay checked (`accept`, `checkedDiv`), so soundness is not at stake, but the signed body changes | the representatives are still canonical after `simp`, so probably none; to be shown | 150–400 lines | bounded by `SP.gcd`'s share: 9–27% before (A), so at most about 1.25×; after (A), 10–11% on two inputs but 78% on R-3.3-1191's run (`FQ 11`), so up to about 4× there |
+| E | gcd-free or lazy `Frac` representations (unreduced numerator/denominator pairs with a quotient) | **yes**: ADR 0005 D3/S11 (`Frac` is the reduced subtype; equality is structural) and the tower types | possible (`evalAt`, sizes) | thousands of lines | unknown |
+| F | allocation in `divModByMonicR` (rebuilds the quotient each step, O(n²) allocations) | no (CompPoly's `Raw`; a `@[csimp]` in `Risch/` or an upstream change, which needs the CompPoly re-audit of ADR 0003 §2) | none | 50–150 lines | part of the 39% division loop |
+| G | move the slow probes into a compiled test step (as `slowtests`, `routecheck`, `m3timeguard`) | **trust base** (CI scripts) | none | 30–80 lines | probes 100–300 s interpreted → seconds |
+| H | caching (memoizing `normalizeR` or `SP.gcd` results) | no, if by `@[csimp]` against a pure function | none | 100–200 lines | not measured; doubtful after A (the repeated work A removes is the main redundancy found) |
+
+**Recommendation.**
+1. Do (A) first, with (A′) if it is cheap. It is untrusted-only, its results are identical by
+   theorem, it is small, and it is measured.
+2. After (A) the remaining cost is `gcdU`. Its coefficient operations are the next target: (B)
+   for the `Frac` levels, and (D) once there are many parameters (78% of R-3.3-1191's run). The
+   benchmark for this is R-3.2.3-108, still over 300 s.
+3. (B) and (F) are the next untrusted-only candidates.
+4. (C), (D) and (E) change signed definitions or can change answers. They are not needed for the
+   benchmark as measured.
+5. (G) is independent. After (A) the probes may be fast enough interpreted to return to the
+   ordinary tests; that is not measured here.
+
+**Decisions for the lead.**
+1. Schedule (A) (with its `@[csimp]` proof)? It changes no definition. The precedent
+   `natFind_eq_impl` was signed off by the lead (2026-12-08, `Risch/NatFindImpl.lean`'s header),
+   so (A) is brought for the same sign-off.
+2. Whether to pursue (C) or (D) at all. Both touch signed definitions.
+3. Whether the five probes go back into `S2bFreeLedger1` after (A), measured, or into a compiled
+   step (G).
