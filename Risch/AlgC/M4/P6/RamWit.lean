@@ -127,4 +127,70 @@ theorem ram_hensel (F : E[X][X]) (x y u : PowerSeries E) (e N : ℕ) (he : 1 ≤
   · exact hF
   · rw [Polynomial.derivative_map]; exact hFy
 
+/-- `a(a₀, Y)` as a series: `G(a₀, ·)` with constant coefficients. -/
+lemma evalSerL_C_left (G : E[X][X]) (a₀ : E) (Y0 : PowerSeries E) :
+    evalSerL G (PowerSeries.C a₀) Y0 = ((G.map (evalRingHom a₀)).map PowerSeries.C).eval Y0 := by
+  rw [evalSerL, Polynomial.map_map]
+  congr 2
+  refine RingHom.ext fun q => ?_
+  simp only [RingHom.comp_apply, coe_eval₂RingHom, coe_evalRingHom]
+  exact Polynomial.eval₂_at_apply PowerSeries.C a₀
+
+/-- Moving `x` by a multiple of `x − a₀` moves `G(x, y)` by a multiple of it. -/
+lemma evalSerL_sub_dvd (G : E[X][X]) (x x' Y0 : PowerSeries E) :
+    x - x' ∣ evalSerL G x Y0 - evalSerL G x' Y0 := by
+  induction G using Polynomial.induction_on' with
+  | add p q hp hq =>
+    rw [evalSerL_add, evalSerL_add, show ∀ a b c d : PowerSeries E, a + b - (c + d) = (a - c) + (b - d) by
+      intros; ring]
+    exact dvd_add hp hq
+  | monomial i c =>
+    rw [evalSerL_monomial, evalSerL_monomial, ← sub_mul]
+    refine Dvd.dvd.mul_right ?_ _
+    rw [← Polynomial.eval_map, ← Polynomial.eval_map]
+    exact Polynomial.sub_dvd_eval_sub _ _ _
+
+/-- **The uniformizer at a ramified point.** If `G(a₀, ·) = m` has a simple root `b₀`, then along
+`x = a₀ + c₀tᵉ` (`e ≥ 2`), `y = b₀ + σ` (`σ` of order `1`), `G(x, y)` has order exactly `1`. -/
+theorem unif_order (G : E[X][X]) (a₀ b₀ c₀ : E) (e : ℕ) (he : 2 ≤ e) (σ : PowerSeries E) (hσ0 : cc σ = 0)
+    (hσ1 : PowerSeries.coeff 1 σ ≠ 0) (hm0 : (G.map (evalRingHom a₀)).eval b₀ = 0)
+    (hm1 : (derivative (G.map (evalRingHom a₀))).eval b₀ ≠ 0) :
+    (evalSerL G (PowerSeries.C a₀ + PowerSeries.C c₀ * PowerSeries.X ^ e) (PowerSeries.C b₀ + σ)).order = 1 := by
+  set m := G.map (evalRingHom a₀)
+  -- the part at `x = a₀`
+  obtain ⟨k, hk⟩ := (m.map (PowerSeries.C (R := E))).binomExpansion (PowerSeries.C b₀) σ
+  have hA : evalSerL G (PowerSeries.C a₀) (PowerSeries.C b₀ + σ) =
+      PowerSeries.C (m.eval b₀) + PowerSeries.C ((derivative m).eval b₀) * σ + k * σ ^ 2 := by
+    rw [evalSerL_C_left, hk, Polynomial.derivative_map, Polynomial.eval_map, Polynomial.eval_map,
+      Polynomial.eval₂_at_apply, Polynomial.eval₂_at_apply]
+  -- the difference is divisible by `t²`
+  obtain ⟨q, hq⟩ := evalSerL_sub_dvd G (PowerSeries.C a₀ + PowerSeries.C c₀ * PowerSeries.X ^ e)
+    (PowerSeries.C a₀) (PowerSeries.C b₀ + σ)
+  have hdiff : evalSerL G (PowerSeries.C a₀ + PowerSeries.C c₀ * PowerSeries.X ^ e) (PowerSeries.C b₀ + σ) =
+      PowerSeries.C ((derivative m).eval b₀) * σ + k * σ ^ 2 +
+        PowerSeries.X ^ 2 * (PowerSeries.C c₀ * PowerSeries.X ^ (e - 2) * q) := by
+    have h2 : PowerSeries.C a₀ + PowerSeries.C c₀ * PowerSeries.X ^ e - PowerSeries.C a₀ =
+        PowerSeries.X ^ 2 * (PowerSeries.C c₀ * PowerSeries.X ^ (e - 2)) := by
+      rw [add_sub_cancel_left, ← mul_assoc, mul_comm (PowerSeries.X ^ 2), mul_assoc, ← pow_add,
+        Nat.add_sub_cancel' he]
+    rw [h2] at hq
+    rw [show evalSerL G (PowerSeries.C a₀ + PowerSeries.C c₀ * PowerSeries.X ^ e) (PowerSeries.C b₀ + σ) =
+      evalSerL G (PowerSeries.C a₀) (PowerSeries.C b₀ + σ) + (evalSerL G (PowerSeries.C a₀ + PowerSeries.C c₀ *
+        PowerSeries.X ^ e) (PowerSeries.C b₀ + σ) - evalSerL G (PowerSeries.C a₀) (PowerSeries.C b₀ + σ)) by ring,
+      hq, hA, hm0, map_zero, zero_add]
+    ring
+  rw [hdiff, show (1 : ℕ∞) = ((1 : ℕ) : ℕ∞) from rfl, PowerSeries.order_eq_nat]
+  have hks : ∀ j < 2, PowerSeries.coeff j (k * σ ^ 2) = 0 := by
+    have : PowerSeries.X ^ 2 ∣ σ ^ 2 := pow_dvd_pow_of_dvd (PowerSeries.X_dvd_iff.2 hσ0) 2
+    exact PowerSeries.X_pow_dvd_iff.1 (dvd_mul_of_dvd_right this k)
+  have hX2 : ∀ (W : PowerSeries E), ∀ j < 2, PowerSeries.coeff j (PowerSeries.X ^ 2 * W) = 0 := fun W =>
+    PowerSeries.X_pow_dvd_iff.1 (dvd_mul_right _ _)
+  refine ⟨?_, fun i hi => ?_⟩
+  · rw [map_add, map_add, PowerSeries.coeff_C_mul, hks 1 (by norm_num), hX2 _ 1 (by norm_num), add_zero, add_zero]
+    exact mul_ne_zero hm1 hσ1
+  · obtain rfl : i = 0 := by omega
+    rw [map_add, map_add, PowerSeries.coeff_C_mul, hks 0 (by norm_num), hX2 _ 0 (by norm_num),
+      PowerSeries.coeff_zero_eq_constantCoeff_apply, hσ0]
+    simp
+
 end Risch.AlgC.M4.P6
