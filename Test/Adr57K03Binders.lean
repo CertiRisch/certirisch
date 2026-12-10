@@ -511,6 +511,7 @@ import Risch.AlgC.M4.P6.RedCompatP
 import Risch.AlgC.M4.P6.OrdMul
 import Risch.AlgC.M4.P6.ResNZ
 import Risch.AlgC.M4.P6.PrinSub
+import Risch.AlgC.M4.P6.FrobP
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -881,6 +882,11 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P6.rowsInf_ge, "G"),
   (`Risch.AlgC.M4.P6.rowsInf_of_ord, "G"),
   (`Risch.AlgC.M4.P6.redDivσP_zero, "σ"),
+  (`Risch.AlgC.M4.P6.frob_comp_algebraMap, "G"),
+  (`Risch.AlgC.M4.P6.map_frob_fixed, "G"),
+  (`Risch.AlgC.M4.P6.mapB_frob_fixed, "G"),
+  (`Risch.AlgC.M4.P6.onCurveP_frob, "G"),
+  (`Risch.AlgC.M4.P6.ordP_frob, "G"),
   (`Risch.AlgC.M4.P6.dXL_mapP, "G"),
   (`Risch.AlgC.M4.P6.derivative_mapP, "G"),
   (`Risch.AlgC.M4.P6.evalAt_mapP, "G"),
