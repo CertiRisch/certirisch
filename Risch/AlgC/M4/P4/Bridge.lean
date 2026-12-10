@@ -330,6 +330,205 @@ theorem agree_sInv1 {K : ℕ} {a : List PQ} {A : PowerSeries Ck} (ha : Agree β 
   rw [coeff_evS]
   exact (hinv K le_rfl).2 m hm
 
+/-- `Σ_{j ≤ k} a_{k−j} Xʲ` (`= X^k·a(1/X)` for `deg a ≤ k`). -/
+noncomputable def revPoly (a : ℚ[X]) (k : ℕ) : ℚ[X] :=
+  ∑ j ∈ Finset.range (k + 1), Polynomial.C (a.coeff (k - j)) * X ^ j
+
+theorem coeff_ψQ (p : ℚ[X]) (j : ℕ) : PowerSeries.coeff j (ψQ (Ck := Ck) p) = algebraMap ℚ Ck (p.coeff j) := by
+  rw [ψQ_eq, RingHom.comp_apply, Polynomial.coeToPowerSeries.ringHom_apply, Polynomial.coeff_coe, coe_mapRingHom,
+    coeff_map]
+
+theorem agree_revList (K : ℕ) (c : PQ) (m : ℕ) :
+    Agree β K ((List.range (m + 1)).map fun j => pC (c.coeff (m - j))) (ψQ (revPoly (tp c) m)) := by
+  intro j _
+  rw [coeff_evS, coeff_ψQ, revPoly, finsetSum_coeff]
+  simp only [coeff_C_mul_X_pow]
+  rw [Finset.sum_ite_eq, lget, List.getD_eq_getElem?_getD, List.getElem?_map]
+  by_cases hj : j < m + 1
+  · rw [List.getElem?_range hj, Option.map_some, Option.getD_some, evB_pC, if_pos (Finset.mem_range.2 hj),
+      CPolynomial.coeff_toPoly]
+  · rw [List.getElem?_eq_none (by simp; omega), Option.map_none, Option.getD_none, evB_zero,
+      if_neg (fun h => hj (Finset.mem_range.1 h)), map_zero]
+
 end Ev
+
+/-! ### The last step: `ρ(β)` is the residue at the normalized place -/
+
+section Rho
+
+open Risch.Hyp Risch.Hyp.Laurent Risch.AlgC.M1
+
+variable {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+  [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L)
+
+theorem ofPS_ψQ (p : ℚ[X]) :
+    HahnSeries.ofPowerSeries ℤ Ck (ψQ p) = p.eval₂ (algebraMap ℚ (LaurentSeries Ck)) T := by
+  have : (HahnSeries.ofPowerSeries ℤ Ck).comp (ψQ : ℚ[X] →+* PowerSeries Ck) =
+      eval₂RingHom (algebraMap ℚ (LaurentSeries Ck)) T := by
+    refine Polynomial.ringHom_ext (fun q => ?_) ?_
+    · exact congrArg (· q) (Subsingleton.elim (((HahnSeries.ofPowerSeries ℤ Ck).comp ψQ).comp Polynomial.C)
+        ((eval₂RingHom (algebraMap ℚ (LaurentSeries Ck)) T).comp Polynomial.C))
+    · simp [T, HahnSeries.ofPowerSeries_X]
+  exact RingHom.congr_fun this p
+
+/-- At a place with `φ(x) = t⁻¹`, `φ(y)·t` is a power-series root of `F̃(t, ·)` with constant term `[t⁻¹]φ(y)`. -/
+theorem branch_of_place (hC : ClassP inp.C) (q : DPlace Ck L) (hqx : q.φ R.x = T⁻¹) :
+    ∃ Z : PowerSeries Ck, HahnSeries.ofPowerSeries ℤ Ck Z = q.φ R.y * T ∧
+      (inp.C.atInf.toPoly.map ψQ).eval Z = 0 ∧ PowerSeries.constantCoeff Z = (q.φ R.y).coeff (-1) := by
+  obtain ⟨⟨hn, hv, hsh⟩, h2, -⟩ := id hC
+  have hE := infExp_eq_one inp.C ⟨hn, hv, hsh⟩ h2
+  have hFt : inp.C.atInf.toPoly.eval₂ (eval₂RingHom (algebraMap ℚ (LaurentSeries Ck)) T) (q.φ R.y * T) = 0 := by
+    rw [atInf_eval inp.C hv hE T _ T_ne_zero, mul_assoc, mul_inv_cancel₀ T_ne_zero, mul_one, ← hqx,
+      Risch.AlgC.M4.P4.φ_curve R q, mul_zero]
+  have hcomp : (HahnSeries.ofPowerSeries ℤ Ck).comp (ψQ : ℚ[X] →+* PowerSeries Ck) =
+      eval₂RingHom (algebraMap ℚ (LaurentSeries Ck)) T := RingHom.ext fun p => ofPS_ψQ p
+  have htop : (0 : WithTop ℤ) ≤ (q.φ R.y * T).orderTop := by
+    refine Risch.AlgC.M3.orderTop_nonneg_of_root _ (inp.C.atInf.toPoly.map ψQ) ((Risch.GC.K.toPoly_monic _).map _) ?_
+    rw [eval₂_map, show algebraMap (PowerSeries Ck) (LaurentSeries Ck) = HahnSeries.ofPowerSeries ℤ Ck from rfl,
+      hcomp]
+    exact hFt
+  obtain ⟨Z, hZ⟩ := exists_ofPS htop
+  refine ⟨Z, hZ, ?_, ?_⟩
+  · apply HahnSeries.ofPowerSeries_injective (Γ := ℤ)
+    rw [map_zero, ← hFt, ← hcomp, ← hZ, eval_map, hom_eval₂]
+  · rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, ← HahnSeries.ofPowerSeries_apply_coeff (Γ := ℤ), hZ,
+      T, show ((0 : ℕ) : ℤ) = -1 + 1 by simp, HahnSeries.coeff_mul_single_add, mul_one]
+
+theorem foldl_max_ge (f : ℕ → ℕ) : ∀ (l : List ℕ) (acc : ℕ),
+    acc ≤ l.foldl (fun a k => max a (f k)) acc ∧ ∀ k ∈ l, f k ≤ l.foldl (fun a k => max a (f k)) acc := by
+  intro l
+  induction l with
+  | nil => intro acc; simp
+  | cons a l ih =>
+    intro acc
+    rw [List.foldl_cons]
+    obtain ⟨h1, h2⟩ := ih (max acc (f a))
+    refine ⟨le_trans (le_max_left _ _) h1, fun k hk => ?_⟩
+    rcases List.mem_cons.1 hk with rfl | hk
+    · exact le_trans (le_max_right _ _) h1
+    · exact h2 k hk
+
+theorem bndG_ge (n : ℕ) (c : List PQ) (k : ℕ) (hk : k < n) : (lget c k).natDegree + k ≤ bndG n c := by
+  rw [bndG, List.foldl_map]
+  exact (foldl_max_ge (fun k => (lget c k).natDegree + k) (List.range n) 0).2 k (List.mem_range.2 hk)
+
+local notation "ι" => algebraMap Ck[X] (RatFunc Ck)
+
+/-- `c(t⁻¹)·t^{−k}·Zᵏ = t^{−B}·(rev_{B−k} c)(t)·Zᵏ` for `deg c + k ≤ B`. -/
+theorem term_inf (c : ℚ[X]) (k B : ℕ) (hc : c.natDegree + k ≤ B) (Z : LaurentSeries Ck) :
+    c.eval₂ (algebraMap ℚ (LaurentSeries Ck)) T⁻¹ * (Z * T⁻¹) ^ k =
+      (T ^ B)⁻¹ * ((revPoly c (B - k)).eval₂ (algebraMap ℚ (LaurentSeries Ck)) T * Z ^ k) := by
+  have h := recip_eval c (B - k) (by omega) (T : LaurentSeries Ck) T_ne_zero
+  rw [← revPoly] at h
+  rw [h]
+  have hBk : (T : LaurentSeries Ck) ^ B = T ^ (B - k) * T ^ k := by rw [← pow_add, Nat.sub_add_cancel (by omega)]
+  rw [hBk, mul_pow, inv_pow]
+  field_simp [T_ne_zero]
+
+/-- **The bridge.** At a place with `φ(x) = t⁻¹`, the residue of `g dx` is `ρ` evaluated at `β = [t⁻¹]φ(y)`. -/
+theorem rho_res (hC : ClassP inp.C) [Fact (Irreducible inp.C.toPolyK)] (hd : inp.den ≠ 0) (q : DPlace Ck L)
+    (hqx : q.φ R.x = T⁻¹) :
+    q.res R.gVal = evB ((q.φ R.y).coeff (-1)) (rhoP inp.C (hermP inp.C (gP inp)).r) := by
+  obtain ⟨Z, hZ, hFZ, hZ0⟩ := branch_of_place R hC q hqx
+  set β := (q.φ R.y).coeff (-1)
+  set r := (hermP inp.C (gP inp)).r
+  have hv : inp.C.low.length = inp.C.n := hC.1.2.1
+  have hy : q.φ R.y = HahnSeries.ofPowerSeries ℤ Ck Z * T⁻¹ := by
+    rw [hZ, mul_assoc, mul_inv_cancel₀ T_ne_zero, mul_one]
+  -- the residue, as a Laurent series computation
+  have hφψ : ∀ p : ℚ[X], q.φ (R.ψ (ι (p.map (algebraMap ℚ Ck)))) = p.eval₂ (algebraMap ℚ (LaurentSeries Ck)) T⁻¹ :=
+    fun p => by
+      rw [R.ψ_algebraMap, DPlace.φ_aeval, hqx, aeval_def, eval₂_map]
+      congr 1
+      exact Subsingleton.elim _ _
+  rw [gVal_herm R hC hd, DPlace.res_add, DPlace.res_deriv, zero_add, DPlace.res, map_div₀, map_sum,
+    DPlace.w_eq R q, hqx]
+  simp only [map_mul, map_pow, hφψ, hy]
+  set B := bndG inp.C.n r.c
+  set D := r.d.natDegree
+  set rev : ℕ → ℚ[X] := fun k => revPoly (tp (lget r.c k)) (B - k)
+  set Vt : PowerSeries Ck := ψQ (revPoly (tp r.d) D)
+  set S : PowerSeries Ck := ∑ k ∈ Finset.range inp.C.n, ψQ (rev k) * Z ^ k
+  have hVm : (tp r.d).Monic := hermV_monic inp.C hC inp.den hd
+  have hDd : (tp r.d).natDegree = D := (CPolynomial.natDegree_toPoly _).symm
+  have hVt0 : PowerSeries.constantCoeff Vt = 1 := by
+    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_ψQ, revPoly, finsetSum_coeff]
+    simp only [coeff_C_mul_X_pow]
+    rw [Finset.sum_ite_eq, if_pos (Finset.mem_range.2 (Nat.succ_pos _)), Nat.sub_zero, ← hDd,
+      Polynomial.coeff_natDegree, hVm.leadingCoeff, map_one]
+  -- the numerator and the denominator
+  have hnum : (∑ k ∈ Finset.range inp.C.n, eval₂ (algebraMap ℚ (LaurentSeries Ck)) T⁻¹ (tp (lget r.c k)) *
+      (HahnSeries.ofPowerSeries ℤ Ck Z * T⁻¹) ^ k) = (T ^ B)⁻¹ * HahnSeries.ofPowerSeries ℤ Ck S := by
+    rw [map_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k hk => ?_
+    rw [term_inf _ k B (by rw [← CPolynomial.natDegree_toPoly]; exact bndG_ge _ _ k (Finset.mem_range.1 hk)),
+      map_mul, map_pow, ofPS_ψQ]
+  have hden : eval₂ (algebraMap ℚ (LaurentSeries Ck)) T⁻¹ (tp r.d) = (T ^ D)⁻¹ * HahnSeries.ofPowerSeries ℤ Ck Vt := by
+    have := term_inf (Ck := Ck) (tp r.d) 0 D (by rw [hDd, add_zero]) 1
+    rw [pow_zero, mul_one, pow_zero, mul_one, Nat.sub_zero] at this
+    rw [this, ofPS_ψQ]
+  have hVne : HahnSeries.ofPowerSeries ℤ Ck Vt ≠ 0 := fun h => by
+    have := congrArg PowerSeries.constantCoeff (HahnSeries.ofPowerSeries_injective (Γ := ℤ) (h.trans (map_zero _).symm))
+    rw [hVt0, map_zero] at this; exact one_ne_zero this
+  have hinvV : HahnSeries.ofPowerSeries ℤ Ck Vt⁻¹ = (HahnSeries.ofPowerSeries ℤ Ck Vt)⁻¹ := by
+    refine eq_inv_of_mul_eq_one_left ?_
+    rw [← map_mul, mul_comm, PowerSeries.mul_inv_cancel Vt (by rw [hVt0]; exact one_ne_zero), map_one]
+  have hldT : ld (T⁻¹ : LaurentSeries Ck) = -(T ^ 2)⁻¹ := by
+    rw [ld_inv T_ne_zero, ld_T, neg_div, one_div]
+  rw [hnum, hden, hldT]
+  have hform : (T ^ B)⁻¹ * HahnSeries.ofPowerSeries ℤ Ck S / ((T ^ D)⁻¹ * HahnSeries.ofPowerSeries ℤ Ck Vt) *
+      -(T ^ 2)⁻¹ = -(HahnSeries.single ((D : ℤ) - B - 2) (1 : Ck) * HahnSeries.ofPowerSeries ℤ Ck (S * Vt⁻¹)) := by
+    rw [map_mul, hinvV, single_eq_zpow]
+    rw [show ((D : ℤ) - B - 2) = (D : ℤ) + (-(B : ℤ)) + (-2) by ring, zpow_add₀ T_ne_zero, zpow_add₀ T_ne_zero,
+      zpow_natCast, zpow_neg, zpow_neg, zpow_natCast, zpow_ofNat]
+    field_simp
+  rw [hform]
+  -- `β` is a root of `topF`
+  obtain ⟨⟨hn, -, hsh⟩, h2, -⟩ := id hC
+  have hE := infExp_eq_one inp.C ⟨hn, hv, hsh⟩ h2
+  have h0 := atInf_eval_zero inp.C ⟨hn, hv, hsh⟩ hE
+  have hcψ : PowerSeries.constantCoeff.comp (ψQ : ℚ[X] →+* PowerSeries Ck) = (algebraMap ℚ Ck).comp (evalRingHom 0) := by
+    refine Polynomial.ringHom_ext (fun q => ?_) ?_
+    · exact congrArg (· q) (Subsingleton.elim
+        ((PowerSeries.constantCoeff.comp (ψQ : ℚ[X] →+* PowerSeries Ck)).comp Polynomial.C)
+        (((algebraMap ℚ Ck).comp (evalRingHom 0)).comp Polynomial.C))
+    · simp
+  have hβ : (tp (topB inp.C)).eval₂ (algebraMap ℚ Ck) β = 0 := by
+    have := congrArg PowerSeries.constantCoeff hFZ
+    rw [eval_map, hom_eval₂, hcψ, ← eval₂_map, h0, hZ0, map_zero] at this
+    rw [Risch.AlgC.M4.PB.toPoly_topB inp.C hv]; exact this
+  have hres : ∀ (e : ℤ) (H : PowerSeries Ck), res (-(HahnSeries.single e (1 : Ck) * HahnSeries.ofPowerSeries ℤ Ck H)) =
+      -(HahnSeries.ofPowerSeries ℤ Ck H).coeff (-1 - e) := fun e H => by
+    have := HahnSeries.coeff_single_mul_add (r := (1 : Ck)) (x := HahnSeries.ofPowerSeries ℤ Ck H) (a := -1 - e) (b := e)
+    rw [sub_add_cancel, one_mul] at this
+    rw [res, HahnSeries.coeff_neg, this]
+  rw [hres]
+  unfold rhoP
+  dsimp only
+  split_ifs with hBD
+  · -- no residue
+    rw [evB_zero, neg_eq_zero]
+    have hneg : (-1 - ((D : ℤ) - B - 2)) < 0 := by omega
+    have h0' : (0 : WithTop ℤ) ≤ (HahnSeries.ofPowerSeries ℤ Ck (S * Vt⁻¹)).orderTop := by
+      by_cases h : HahnSeries.ofPowerSeries ℤ Ck (S * Vt⁻¹) = 0
+      · rw [h, HahnSeries.orderTop_zero]; exact le_top
+      · rw [← HahnSeries.order_eq_orderTop_of_ne_zero h]; exact_mod_cast Risch.Hyp.order_ofPowerSeries_nonneg _
+    exact HahnSeries.coeff_eq_zero_of_lt_orderTop (lt_of_lt_of_le (by exact_mod_cast hneg) h0')
+  · set K := B + 1 - D
+    have hK : (-1 - ((D : ℤ) - B - 2)) = (K : ℤ) := by simp only [K]; omega
+    rw [hK, HahnSeries.ofPowerSeries_apply_coeff, evB_amod hβ hv, evB_neg, neg_inj]
+    -- the agreements
+    have hY := agree_infSerP hβ hv h2 h0 Z hFZ hZ0 K
+    have hS : Agree β K (((List.range inp.C.n).map fun k => sMul inp.C K ((List.range (B - k + 1)).map fun j =>
+        pC ((lget r.c k).coeff (B - k - j))) (sPow inp.C K (infSerP inp.C K) k)).foldl (sAdd K) []) S := by
+      rw [show S = ((List.range inp.C.n).map fun k => ψQ (rev k) * Z ^ k).sum by rw [Risch.GC.list_sum_range]]
+      refine agree_foldSum _ _ (by simp) fun i hi => ?_
+      simp only [List.getElem_map, List.getElem_range]
+      exact agree_sMul hβ hv (agree_revList K _ _) (agree_sPow hβ hv hY _)
+    have hV := agree_sInv1 (agree_revList (β := β) K r.d D) hVt0
+    rw [← coeff_evS]
+    exact (agree_sMul hβ hv hS hV K le_rfl).symm
+
+end Rho
 
 end Risch.AlgC.M4.P4
