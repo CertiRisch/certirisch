@@ -493,6 +493,7 @@ import Risch.AlgC.M4.P6.Basis
 import Risch.AlgC.M4.P6.Fibre
 import Risch.AlgC.M4.P6.AtInf
 import Risch.AlgC.M4.P6.SpecP
+import Risch.AlgC.M4.P6.OrdRows
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart

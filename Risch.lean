@@ -559,6 +559,7 @@ import Risch.AlgC.M4.P6.Basis
 import Risch.AlgC.M4.P6.Fibre
 import Risch.AlgC.M4.P6.AtInf
 import Risch.AlgC.M4.P6.SpecP
+import Risch.AlgC.M4.P6.OrdRows
 import Risch.GC.Infinity
 import Risch.GC.Places.Defs
 import Risch.NumField.Defs
