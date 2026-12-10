@@ -520,6 +520,7 @@ import Risch.AlgC.M4.P6.RedFrobP
 import Risch.AlgC.M4.P6.OrdRedP
 import Risch.AlgC.M4.P6.PtPlaceP
 import Risch.AlgC.M4.P6.RedRowsP
+import Risch.AlgC.M4.P6.RedClassP
 import Risch.AlgC.M4.P6.OrdMul
 import Risch.AlgC.M4.P6.ResNZ
 import Risch.AlgC.M4.P6.PrinSub
@@ -961,6 +962,8 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P6.bivLL_redListP, "σ"),
   (`Risch.AlgC.M4.P6.redBivσ_Fst, "σ"),
   (`Risch.AlgC.M4.P6.bivLL_redListP_inf, "σ"),
+  (`Risch.AlgC.M4.P6.redP_fibreP, "σ"),
+  (`Risch.AlgC.M4.P6.red_fibre_pt, "σ"),
   (`Risch.AlgC.M4.P6.dXL_mapP, "G"),
   (`Risch.AlgC.M4.P6.derivative_mapP, "G"),
   (`Risch.AlgC.M4.P6.evalAt_mapP, "G"),
