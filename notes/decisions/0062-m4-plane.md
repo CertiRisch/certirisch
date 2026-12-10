@@ -3949,6 +3949,8 @@ Separability of `F_n(1, ·)` over `K` is class P's H2, but it does not reduce mo
 If you prefer one statement, C2's conclusion would gain the conjunct `(topF C.n (redBivσ σ C.toPoly)).Separable`,
 with `ClassP`'s H2 as a new hypothesis. That is a change of signed text, so I have not made it.
 
+**Decision** (the lead, 2026-12-10): "Keep primeSearch_topSep as a separate lemma; C2 stays as signed." 
+
 **(2)** supportP: Newton iteration, certified by `checkPlaceK`, completeness through uniqueness. Recorded; it is the
 next producer work.
 
