@@ -4369,6 +4369,47 @@ after `supportP` and D, before P6's gate, as the lead directed.
 - The `notes/known-debt.md` entry (text in §2.27.20) goes to the session that owns that file.
 - The link at infinity is done: `overPlσP_inf_iff`/`overPlσP_inf_iff_P` (`P6/InfLink.lean`, 155 lines).
 
+#### 2.27.22 The link at infinity and the reduction lemmas (2026-12-11, 8,292 lines)
+
+Standard axioms, no `sorry`; T8 scan clean at 1,398 listed. 1,399 lines since §2.27.19.
+
+| file | content | lines |
+|---|---|---|
+| `InfLink` | `overPlσP_inf_iff(_P)`: a point over a place `w` at infinity is a point over `w` as a finite place of `C.atInf` at `(0, u)` | 155 |
+| `ELink` | `mult_eq_e`: at a point over a place with `v(π(x)) = exp(−e)`, `mult_η F(ξ, ·) = e` (B1 `order_parAt_eq_val` with `parP` as a `ParAt`, and `ordAff_C`) | 160 |
+| `RedInj` | `red_inj_pt`: reduction is injective on points whose multiplicity does not grow under reduction | 100 |
+| `RedDivP` | `redDivσP_at_fin` (the plane `redDiv_at_red3`), `place_uniqueP`, `pt_factsP` | 273 |
+| `RedDivInfP` | `redDivσP_at_inf` | 134 |
+| `RedDegP` | `redDivσP_deg`: `deg D̄ = degWK s m` (`ncard_ptsP_fin/_inf`) | 212 |
+| `RedFrobP` | `redDivσP_frob`, `redDivσP_alg`, `redDivσP_onCurve` (`ptsRedσP_witnessed/_inf`) | 367 |
+
+**A new raw hypothesis, `hmult`.** At each listed finite point, the multiplicity `e_w` of `η` in `F(ξ, ·)` does not grow
+under reduction: `mult_{η̄} F̄(ξ̄, ·) ≤ e_w`. Without it two points of a ramified fibre can collide mod `p` while every
+other condition holds: `F̄_y = 0` and `F̄_x ≠ 0` at the reduced point say nothing about how many points merged there.
+The order search needs it anyway. Its rows clear denominators with `ord_{P̄}(x − ξ̄) = e_w` (`condP`), which is
+`mult_{η̄} F̄(ξ̄, ·)` when `F̄_x ≠ 0` (`ordAff_xsub`). For `e_w = 1` it is the existing condition `F̄_y ≠ 0`.
+`mult_eq_e` is what lets P7 show it at cofinitely many primes: over `𝕂` the multiplicity is `e_w`, so the `e_w`-th
+Hasse derivative of `F(ξ, ·)` at `η` is a nonzero algebraic number. It goes into the packaged hypotheses at the
+P6-S4/S5 sign-off, stated on reduced data at the roots of `μ̄`, as `PtOK` is.
+
+The other raw hypotheses read so far: `π`'s `p`-integral with `Π π̄` separable (milestone 2's `sep_fibreK`, read with
+`f = 0`, where its third clause is trivial); `HintK` and its analogue for the witnesses at infinity (`μ`, `ys₀`
+integral); `F` integral; `SmoothCp`; `F̄_n(1, ·)` separable.
+
+**Revised estimate.** The reduction lemmas took 1,244 lines against 500–900. The overrun was `mult_eq_e` and
+`red_inj_pt`, which milestone 3 did not need because there `y = f^{1/n}` fixes every multiplicity. The link at
+infinity took 155 lines against 200–350.
+
+| part | lines |
+|---|---|
+| done | 8,292 |
+| `ordRedP`, P6-S4/S5 assembly, the reduced-data form of the hypotheses | 600–1,000 |
+| `supportP` | 1,200–2,500 |
+| D | 800–2,000 |
+| **P6** | **≈ 10,900–13,800** |
+
+The trigger is 15,500.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
