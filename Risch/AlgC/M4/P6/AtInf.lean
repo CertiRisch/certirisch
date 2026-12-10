@@ -176,4 +176,57 @@ theorem exists_fibreInf_P (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : Cla
 
 end FibreInf
 
+section Supp
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {W : Type} [Inhabited W] {S : Risch.AlgC.IrrCertSystem K W}
+
+/-- **P6-S1 (`suppFacts_P`).** For any duplicate-free list of monic irreducible fibre polynomials, a witnessed
+support with exactly those fibres has `SuppFacts` on P's bases (`powBK`, `mcPowP`; at infinity the same on
+`C.atInf`): the span by `normal_main`, no Round-2 certificate (decision 1). -/
+theorem suppFacts_P (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C)
+    (hsq : (topF C.n C.toPoly).Separable)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (hZ : ∀ q : Poly K, q.leadingCoeff = 1 → Irreducible (CompPoly.CPolynomial.toPoly q) → ∃ c, S.check q c = true)
+    (πs : List (Poly K)) (hnd : πs.Nodup)
+    (hπs : ∀ π ∈ πs, π.leadingCoeff = 1 ∧ Irreducible (CompPoly.CPolynomial.toPoly π))
+    (hXm : (Risch.GC.pXK : Poly K).leadingCoeff = 1)
+    (hXirr : Irreducible (CompPoly.CPolynomial.toPoly (Risch.GC.pXK : Poly K))) :
+    ∃ s : Risch.GC.K.WSuppK K W, s.fins.map (·.π) = πs ∧
+      Risch.GC.K.SuppFacts S C (powBK C.n) (mcPowP C) (powBK C.atInf.n) (mcPowP C.atInf) s := by
+  classical
+  have hv := hC.2.1
+  have hn : 2 ≤ C.n := by have := hC.1; omega
+  have hfib : ∀ π ∈ πs, ∃ fw : Risch.GC.K.FibreWK K W, fw.π = π ∧
+      Risch.GC.K.checkFibreK S C (powBK C.n) fw = true := by
+    intro π hπ
+    obtain ⟨cπ, hcπ⟩ := hZ π (hπs π hπ).1 (hπs π hπ).2
+    exact exists_fibre_P C hsm hv hn hZ π cπ hcπ (hπs π hπ).1
+  let fsel : Poly K → Risch.GC.K.FibreWK K W := fun π => if h : π ∈ πs then (hfib π h).choose else default
+  have hfsel : ∀ π ∈ πs, (fsel π).π = π ∧ Risch.GC.K.checkFibreK S C (powBK C.n) (fsel π) = true := by
+    intro π hπ
+    simp only [fsel, dif_pos hπ]
+    exact (hfib π hπ).choose_spec
+  obtain ⟨cX, hcX⟩ := hZ _ hXm hXirr
+  obtain ⟨fi, hfiπ, hfi⟩ := exists_fibreInf_P C hC hsq hsm hZ cX hcX hXm
+  have hmap : (πs.map fsel).map (·.π) = πs := by
+    rw [List.map_map]
+    conv_rhs => rw [← List.map_id πs]
+    exact List.map_congr_left fun π hπ => (hfsel π hπ).1
+  refine ⟨⟨πs.map fsel, fi⟩, hmap, ⟨basisFacts_powP C hv hn, span_powP C hv hn hsm,
+    basisFacts_powP C.atInf (Risch.AlgC.M4.atInf_low_length C) hn, ?_, hfi, hfiπ, ?_⟩⟩
+  · intro fw hfw
+    obtain ⟨π, hπ, rfl⟩ := List.mem_map.1 hfw
+    exact (hfsel π hπ).2
+  · intro i j hi hj hij
+    have hi' : i < πs.length := by simpa using hi
+    have hj' : j < πs.length := by simpa using hj
+    have e : ∀ k (hk : k < πs.length), ((πs.map fsel)[k]?.map (·.π)).getD 0 = πs[k] := fun k hk => by
+      rw [List.getElem?_map, List.getElem?_eq_getElem hk]
+      simp [(hfsel _ (List.getElem_mem hk)).1]
+    rw [e i hi', e j hj']
+    exact fun h => hij ((List.Nodup.getElem_inj_iff hnd).1 h)
+
+end Supp
+
 end Risch.AlgC.M4.P6
