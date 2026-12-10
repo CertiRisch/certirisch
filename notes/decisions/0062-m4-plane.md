@@ -4032,6 +4032,50 @@ exactly that. Requiring order `0` would exclude `u = 0`, which on P is an ordina
 (`F` with no `xⁿ` term whose top form has `u = 0` as a simple root, e.g. top form `y³ − x²y`, roots `0, ±1`). So `= 0` would be false there, not merely
 unnecessary. No P lemma reads `ord z = 0`, and none will: it is not available.
 
+#### 2.27.13 Report after C's finite rows (2026-12-10, 4,363 lines)
+
+**Done** (standard axioms, no `sorry`, T8 scan clean at 1,335 listed): the finite rows, about 810 lines.
+- **Computation** (`OrdRows.lean`): `rowsPlaceP`/`rowsFinP`. One Hensel routine `hList` serves both branch types, as
+  `parP` chooses:
+  - `e = 1`: the y-branch, `κ = F̄_y⁻¹`, `c = a + N·m`;
+  - `e ≠ 1`: the x-branch, `κ = F̄_x⁻¹`, `c = e·a + N·m`.
+
+  Milestone 1's `oMul`/`oPow`/`oRedP` are reused unchanged. `Test/Adr62P6Rows.lean` checks the Fermat cubic mod 7:
+  both branches against the hand series `−(1 + t³)^{1/3}`, residuals zero to 7 terms, and two negative controls
+  (an off-curve `y₀`; a mislabelled `e`).
+- **Series and Hensel** (`OrdRowsSpec`, `OrdRowsHensel`): `oEvalF_spec`; `hensel_trunc` (generic: any sequence obeying
+  Hensel's linear step is the root's coefficients); `hList_spec`.
+- **Soundness at a place** (`OrdRowsLocal`, `OrdRowsConv`): `rowsPlace_ge`, `c ≤ ordAff` at the reduced point, under
+  `PtOK`.
+- **Completeness at a place:** `rowsPlace_of_ord`. Over an algebraically closed field with `μ̄` separable, order `≥ c`
+  at every root gives the rows.
+- **`PtOK` from geometry** (`OrdRowsPt`): `ptOK_of`, from these conditions at every root of `μ̄`:
+  - the point is on `F̄`;
+  - for `e = 1`, `F̄_y ≠ 0`;
+  - for `e ≠ 1`, `F̄_y = 0` and `F̄_x ≠ 0`.
+
+  These are the reduction hypotheses of P6-S4/S5. That they hold at cofinitely many primes is P7's search.
+
+**A correction to §2.27.11.** It listed `prinK3_of_ge` as carrying to P. It does not. It rests on `sum_ordK3_zero`
+(the sum of orders of a function is 0), which milestone 3 proves through G5's Kummer norm `nrmK`. P and milestone 4
+have no analogue (`sum_oq_fibre` covers only `b ∈ k[x]`). Soundness needs it: the rows give
+`div(b/q̄) + N·D̄ ≥ 0` with degree 0, and equality needs `deg div = 0` on `C̄` over `𝓀`, in characteristic `p`.
+
+**Revised estimate for the rest of C:**
+
+| item | lines |
+|---|---|
+| (a) rows at infinity (`rowsPlaceP` on `F̄*`, remapped unknowns), both directions | 400–700 |
+| (b) unknowns, degree bound at infinity (with `weight_of_span`) | 250–450 |
+| (c) the reduced model's link: `redDivP`, one place per reduced point, off-support points, assembly | 800–1,400 |
+| (d) **new:** `deg div f = 0` on P over `𝓀` (fibre sum = multiplicity in `Res_y(F, b)`, through Hensel factors at smooth points) | 900–1,600 |
+| (e) completeness assembly and the fuel bound (pigeonhole with `riemann_P`, Frobenius, codes) | 900–1,600 |
+| **rest of C** | **3,250–5,750** |
+
+C in all: ≈ 4,060–6,560. The midpoint (≈ 5,300) is the range's (5,250); the top is 60 lines above it. P6 in all:
+≈ 9,900–15,200, against the trigger of 15,500. (d) is the new risk: it was not in any earlier estimate, and it is the
+piece most likely to run long.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
