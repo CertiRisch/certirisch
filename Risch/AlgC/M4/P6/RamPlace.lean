@@ -122,4 +122,48 @@ theorem ramSeed_hensel (C : Curve K) (μ α : Poly K) [Fact (Irreducible (CPolyn
 
 end SeedHensel
 
+section UnifPoly
+
+open IntermediateField
+
+/-- **A uniformizer polynomial over `K`.** For `a₀, b₀` in a finite extension `L` of `K` (characteristic `0`):
+some `G ∈ K[x][y]` has `G(a₀, ·)` with `b₀` a simple root (the minimal polynomial of `b₀` over `K(a₀)`, its
+coefficients written as polynomials in `a₀`). -/
+theorem exists_unif_poly {L : Type} [Field L] [Algebra K L] [FiniteDimensional K L] (a₀ b₀ : L) :
+    ∃ G : K[X][X], ((G.map (mapRingHom (algebraMap K L))).map (evalRingHom a₀)).eval b₀ = 0 ∧
+      (derivative ((G.map (mapRingHom (algebraMap K L))).map (evalRingHom a₀))).eval b₀ ≠ 0 := by
+  classical
+  set A := K⟮a₀⟯
+  have hint : IsIntegral A b₀ := (IsIntegral.of_finite K b₀).tower_top
+  set m := minpoly A b₀
+  have hsep : m.Separable := (minpoly.irreducible hint).separable
+  have hcoef : ∀ i, ∃ g : K[X], aeval a₀ g = (m.coeff i : L) := by
+    intro i
+    have hmem : (m.coeff i : L) ∈ A.toSubalgebra := (m.coeff i).2
+    rw [adjoin_simple_toSubalgebra_of_isAlgebraic (IsIntegral.of_finite K a₀).isAlgebraic,
+      Algebra.adjoin_singleton_eq_range_aeval] at hmem
+    obtain ⟨g, hg⟩ := hmem
+    exact ⟨g, hg⟩
+  choose g hg using hcoef
+  set G : K[X][X] := ∑ i ∈ Finset.range (m.natDegree + 1), monomial i (g i) with hGdef
+  have hG : (G.map (mapRingHom (algebraMap K L))).map (evalRingHom a₀) = m.map (algebraMap A L) := by
+    ext i : 1
+    rw [coeff_map, coeff_map, coeff_map, hGdef, finsetSum_coeff]
+    by_cases hi : i < m.natDegree + 1
+    · rw [Finset.sum_eq_single i (fun b _ hb => by rw [coeff_monomial, if_neg hb])
+        (fun h => absurd (Finset.mem_range.2 hi) h), coeff_monomial, if_pos rfl, coe_evalRingHom, coe_mapRingHom,
+        Polynomial.eval_map, ← aeval_def, hg]
+      rfl
+    · rw [Finset.sum_eq_zero fun b hb => by
+        rw [coeff_monomial, if_neg]; rintro rfl; exact hi (Finset.mem_range.1 hb),
+        coeff_eq_zero_of_natDegree_lt (by omega)]
+      simp
+  refine ⟨G, ?_, ?_⟩
+  · rw [hG, eval_map, ← aeval_def]
+    exact minpoly.aeval A b₀
+  · rw [hG, derivative_map, eval_map, ← aeval_def]
+    exact hsep.aeval_derivative_ne_zero (minpoly.aeval A b₀)
+
+end UnifPoly
+
 end Risch.AlgC.M4.P6
