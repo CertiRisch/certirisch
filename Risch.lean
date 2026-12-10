@@ -1505,6 +1505,7 @@ import Risch.AlgC.M4.P3.HermP
 import Risch.AlgC.M4.P3.HermProof
 import Risch.AlgC.M4.P4.Irr
 import Risch.AlgC.M4.P4.Branch
+import Risch.AlgC.M4.P4.BranchInf
 import Risch.S2b.Int
 import Risch.S2b.ExecPins
 import Risch.S2b.Run

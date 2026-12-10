@@ -456,6 +456,7 @@ import Risch.AlgC.M4.P3.HermP
 import Risch.AlgC.M4.P3.HermProof
 import Risch.AlgC.M4.P4.Irr
 import Risch.AlgC.M4.P4.Branch
+import Risch.AlgC.M4.P4.BranchInf
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -732,6 +733,16 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P4.affine_of_gcd, "G"),
   (`Risch.AlgC.M4.P4.fK_irreducible_P, "G"),
   (`Risch.AlgC.M4.P4.deg_P, "G"),
+  -- (P4's L2–L4 and P4-S4, 2026-12-10: generic in [Algebra ℚ A] (series identities over any field) and in the
+  -- realization's [Algebra Ck L]; M4/P4/Branch.lean, BranchInf.lean)
+  (`Risch.AlgC.M4.P4.recip_eval, "G"),
+  (`Risch.AlgC.M4.P4.atInf_eval, "G"),
+  (`Risch.AlgC.M4.P4.exists_place_fin, "G"),
+  (`Risch.AlgC.M4.P4.exists_place_inf, "G"),
+  (`Risch.AlgC.M4.P4.embOver_fin, "G"),
+  (`Risch.AlgC.M4.P4.embOver_inf, "G"),
+  (`Risch.AlgC.M4.P4.p_complete, "G"),
+  (`Risch.AlgC.M4.P4.elementary_iff_of_residueFree_P, "G"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),

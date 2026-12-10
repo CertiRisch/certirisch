@@ -305,6 +305,88 @@ theorem exists_place_fin (α β ζ : Ck) (hf : (FCk Ck inp.C).map (evalRingHom �
   · rw [G.placeOf_y, hkm, show ((m : ℕ) : ℤ) = (m : ℤ) * ((1 : ℕ) : ℤ) by simp, Φm_coeff]
     simp [hZ0]
 
+/-- The data at one root `β` of `F(α, ·)`: its multiplicity's `e` simple roots of `G(0, Z)`. -/
+theorem root_data (hC : ClassP inp.C) (α β : Ck) (hβ : β ∈ ((FCk Ck inp.C).map (evalRingHom α)).roots) :
+    ∃ R : Finset Ck, R.card = rootMultiplicity β ((FCk Ck inp.C).map (evalRingHom α)) ∧
+      ∀ ζ ∈ R, (Q0 (FCk Ck inp.C) α β (rootMultiplicity β ((FCk Ck inp.C).map (evalRingHom α)))).eval ζ = 0 ∧
+        (derivative (Q0 (FCk Ck inp.C) α β (rootMultiplicity β ((FCk Ck inp.C).map (evalRingHom α))))).eval ζ ≠ 0 := by
+  set fα := (FCk Ck inp.C).map (evalRingHom α)
+  have hf0 : fα ≠ 0 := (Polynomial.ne_zero_of_mem_roots hβ)
+  have hr : fα.IsRoot β := (mem_roots hf0).1 hβ
+  set e := rootMultiplicity β fα
+  have he0 : 0 < e := (rootMultiplicity_pos hf0).2 hr
+  have hb := bco_zero_mult (FCk Ck inp.C) α β hf0
+  refine Q0_roots _ α β e he0 hb.2 ?_
+  by_cases h1 : e = 1
+  · exact Or.inl h1
+  · right
+    have hd : (derivative fα).IsRoot β := ((one_lt_rootMultiplicity_iff_isRoot hf0).1 (by omega)).2
+    rw [bco_one_zero]
+    have hsm := (smoothProjP_any Ck inp.C hC).1 α β (by
+      rw [Risch.AlgC.M4.evalAt]; exact hr.eq_zero)
+    refine hsm.resolve_right fun h => h ?_
+    rw [Risch.AlgC.M4.evalAt, ← derivative_map]; exact hd.eq_zero
+
+/-- **L2. `n` distinct embeddings over `x ↦ α + tⁿ!`**, pole-free at any `w` pole-free at every place. -/
+theorem embOver_fin (hC : ClassP inp.C) (α : Ck) (w : L) (hw : ∀ p : DPlace Ck L, NN (p.φ w)) :
+    G.EmbOver (G.τfin α (inp.C.n).factorial (Nat.factorial_pos _)) w := by
+  classical
+  set k := (inp.C.n).factorial
+  have hk : 0 < k := Nat.factorial_pos _
+  set fα := (FCk Ck inp.C).map (evalRingHom α)
+  have hv : inp.C.low.length = inp.C.n := hC.1.2.1
+  have hfm : fα.Monic := (FCk_monic Ck inp.C).map _
+  have hfn : fα.natDegree = inp.C.n := by rw [(FCk_monic Ck inp.C).natDegree_map, FCk_natDegree Ck inp.C hv]
+  have hf0 : fα ≠ 0 := hfm.ne_zero
+  set rts := fα.roots.toFinset
+  -- the simple roots of `G(0, Z)` at each `β`
+  have hR : ∀ β, ∃ R : Finset Ck, β ∈ rts → R.card = rootMultiplicity β fα ∧
+      ∀ ζ ∈ R, (Q0 (FCk Ck inp.C) α β (rootMultiplicity β fα)).eval ζ = 0 ∧
+        (derivative (Q0 (FCk Ck inp.C) α β (rootMultiplicity β fα))).eval ζ ≠ 0 := fun β => by
+    by_cases hβ : β ∈ rts
+    · obtain ⟨R, h1, h2⟩ := root_data hC α β (Multiset.mem_toFinset.1 hβ)
+      exact ⟨R, fun _ => ⟨h1, h2⟩⟩
+    · exact ⟨∅, fun h => absurd h hβ⟩
+  choose R hRs using hR
+  set S : Finset (Ck × Ck) := rts.biUnion fun β => (R β).map ⟨fun ζ => (β, ζ), fun a b h => (Prod.ext_iff.1 h).2⟩
+  have hSc : S.card = inp.C.n := by
+    rw [Finset.card_biUnion]
+    · simp only [Finset.card_map]
+      rw [Finset.sum_congr rfl fun β hβ => (hRs β hβ).1, ← hfn, ← IsAlgClosed.card_roots_eq_natDegree,
+        ← Multiset.toFinset_sum_count_eq]
+      exact Finset.sum_congr rfl fun β _ => (count_roots _).symm
+    · intro a _ b _ hab
+      simp only [Function.onFun]
+      rw [Finset.disjoint_left]
+      intro q hqa hqb
+      simp only [Finset.mem_map, Function.Embedding.coeFn_mk] at hqa hqb
+      obtain ⟨_, _, rfl⟩ := hqa
+      obtain ⟨_, _, h⟩ := hqb
+      exact hab (Prod.ext_iff.1 h).1.symm
+  have hmem : ∀ q ∈ S, q.1 ∈ rts ∧ q.2 ∈ R q.1 := fun q hq => by
+    simp only [S, Finset.mem_biUnion, Finset.mem_map, Function.Embedding.coeFn_mk] at hq
+    obtain ⟨β, hβ, ζ, hζ, rfl⟩ := hq
+    exact ⟨hβ, hζ⟩
+  have hP : ∀ q : S, ∃ p : DPlace Ck L, p.φ G.x = algebraMap Ck (LaurentSeries Ck) α + T ^ k ∧
+      (p.φ G.y).coeff 0 = q.1.1 ∧
+        (p.φ G.y).coeff ((k / rootMultiplicity q.1.1 fα : ℕ) : ℤ) = q.1.2 := fun q => by
+    obtain ⟨h1, h2⟩ := hmem q.1 q.2
+    have hβ := Multiset.mem_toFinset.1 h1
+    have he0 : 0 < rootMultiplicity q.1.1 fα := (rootMultiplicity_pos hf0).2 ((mem_roots hf0).1 hβ)
+    have hle : rootMultiplicity q.1.1 fα ≤ inp.C.n := by
+      rw [← count_roots, ← hfn, ← IsAlgClosed.card_roots_eq_natDegree]; exact Multiset.count_le_card _ _
+    exact exists_place_fin G α q.1.1 q.1.2 hf0 _ rfl he0 ((hRs _ h1).2 _ h2).1 ((hRs _ h1).2 _ h2).2 k hk
+      (Nat.dvd_factorial he0 hle)
+  choose P hPx hP0 hPm using hP
+  let eqv : S ≃ Fin inp.C.n := Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hSc])
+  refine ⟨fun i => (P (eqv.symm i)).φ, fun i j hij => ?_, fun i => ?_, fun i => hw _⟩
+  · have hy := RingHom.congr_fun hij G.y
+    simp only at hy
+    have h0 : (eqv.symm i).1.1 = (eqv.symm j).1.1 := by rw [← hP0, ← hP0, hy]
+    have h1 : (eqv.symm i).1.2 = (eqv.symm j).1.2 := by rw [← hPm, ← hPm, hy, h0]
+    exact eqv.symm.injective (Subtype.ext (Prod.ext h0 h1))
+  · rw [GReal.τfin, DPlace.φ_comp_Kx G _ (isTransc_shiftk α k hk) (hPx _), expand_shiftk, RingHom.comp_assoc]
+
 end Emb
 
 end Risch.AlgC.M4.P4
