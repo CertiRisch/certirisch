@@ -4359,6 +4359,16 @@ comparison `ordK3 n f b P = ordP (Yⁿ − f) b P` at the smooth points of `yⁿ
 **The alternative**, if the lead keeps decision 2's (a): build `ordPD F D` (by `rfl` against `ordP`), and do P6-L1
 after `supportP` and D, before P6's gate, as the lead directed.
 
+#### 2.27.21 P6-D4′/D5′ signed off (the lead, 2026-12-11)
+
+- **P6-D4′/D5′ are signed off** in the fixed-datum form of §2.27.20 (`onCurveP n F`, `ordP n F`), as built in
+  `P6/Model.lean`. P6-D6, P6-S4/S5 and P6-S6 read them.
+- **P6-L1 is dropped.**
+- **§1.2 decision 2 and §2.17's Q4 are closed** as recorded in §2.27.20: P's model sits beside milestone 3's, whose
+  signed texts stay verbatim.
+- The `notes/known-debt.md` entry (text in §2.27.20) goes to the session that owns that file.
+- The link at infinity is done: `overPlσP_inf_iff`/`overPlσP_inf_iff_P` (`P6/InfLink.lean`, 155 lines).
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
