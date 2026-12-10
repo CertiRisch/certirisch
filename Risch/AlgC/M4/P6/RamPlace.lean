@@ -33,4 +33,62 @@ lemma evalSerL_toPoly_map (C : Curve K) {L : Type} [Field L] [Algebra K L] (x y 
   ext c : 1
   rw [RingHom.comp_apply, PowerSeries.algebraMap_apply]
 
+section Seed
+
+variable {W : Type} [Inhabited W]
+
+/-- **The ramified seed**: `x = α + c₀tᵉ`, the first `N` coefficients of `Y`, Hensel index `N + e − 1`. -/
+noncomputable abbrev ramSeed (cπ cμ : W) (μ α : Poly K) (e N : ℕ) (c₀ ci : Kμ μ) (Y : PowerSeries (Kμ μ))
+    (z0v dinvv : Kμ μ) (u r : List (Poly K)) : PlaceWK K W :=
+  { πIrr := cπ, μ := μ, μIrr := cμ, α := α, e := e, c := liftK μ c₀, cinv := liftK μ ci,
+    ys := (List.range N).map fun i => liftK μ (PowerSeries.coeff i Y), M := N + e - 1, z0 := liftK μ z0v,
+    dinv := liftK μ dinvv, unif := u, resgen := r }
+
+variable {cπ cμ : W} {μ α : Poly K} {e N : ℕ} {c₀ ci : Kμ μ} {Y : PowerSeries (Kμ μ)} {z0v dinvv : Kμ μ}
+  {u r : List (Poly K)}
+
+lemma xPS_ramSeed : Risch.GC.K.xPS (ramSeed cπ cμ μ α e N c₀ ci Y z0v dinvv u r) =
+    PowerSeries.C (ev μ α) + PowerSeries.C c₀ * PowerSeries.X ^ e := by
+  rw [Risch.GC.K.xPS]; simp only [ev_liftK]
+
+lemma yPS_ramSeed : Risch.GC.K.yPS (ramSeed cπ cμ μ α e N c₀ ci Y z0v dinvv u r) = (PowerSeries.trunc N Y : PowerSeries (Kμ μ)) := by
+  ext k
+  rw [Risch.GC.K.yPS, PowerSeries.coeff_mk, Polynomial.coeff_coe, PowerSeries.coeff_trunc]
+  split_ifs with hk
+  · simp [lget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hk, ev_liftK]
+  · rw [lget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_none (by simp; omega)]
+    simp
+
+lemma aeval_eq_eval₂_map {L : Type} [Field L] [Algebra K L] (x : PowerSeries L) (c : K[X]) :
+    Polynomial.aeval x c = (c.map (algebraMap K L)).eval₂ PowerSeries.C x := by
+  rw [Polynomial.aeval_def, Polynomial.eval₂_map]
+  congr 1
+  ext a : 1
+  rw [RingHom.comp_apply, PowerSeries.algebraMap_apply]
+
+/-- **The seed's `fPS` is the shifted curve polynomial** (`fPS_seedW`'s form). -/
+lemma fPS_ramSeed (C : Curve K) :
+    Risch.GC.K.fPS C (ramSeed cπ cμ μ α e N c₀ ci Y z0v dinvv u r) =
+      (C.toPoly.map (Polynomial.aeval (Risch.GC.K.xPS (ramSeed cπ cμ μ α e N c₀ ci Y z0v dinvv u r))).toRingHom).comp
+        (Polynomial.C (PowerSeries.trunc N Y : PowerSeries (Kμ μ)) + Polynomial.C (PowerSeries.X ^ N) * X) := by
+  rw [Risch.GC.K.fPS, Risch.GC.K.yZ, yPS_ramSeed, Risch.GC.list_sum_range, ← Risch.G5.K.sum_coefA C,
+    Polynomial.map_sum, Polynomial.sum_comp]
+  simp only [Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_C, Polynomial.map_X, Polynomial.mul_comp,
+    Polynomial.pow_comp, Polynomial.C_comp, Polynomial.X_comp, List.length_map, List.length_range]
+  rfl
+
+/-- The two ways to plug `x` into the curve's coefficients agree. -/
+lemma map_aeval_eq (C : Curve K) (x : PowerSeries (Kμ μ)) :
+    C.toPoly.map (Polynomial.aeval x).toRingHom =
+      (C.toPoly.map (mapRingHom (algebraMap K (Kμ μ)))).map (eval₂RingHom PowerSeries.C x) := by
+  rw [Polynomial.map_map]
+  congr 1
+  refine Polynomial.ringHom_ext (fun c => ?_) ?_
+  · simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Polynomial.aeval_C, RingHom.comp_apply,
+      coe_mapRingHom, Polynomial.map_C, coe_eval₂RingHom, Polynomial.eval₂_C]
+    rw [PowerSeries.algebraMap_apply]
+  · simp
+
+end Seed
+
 end Risch.AlgC.M4.P6
