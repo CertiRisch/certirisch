@@ -9838,3 +9838,75 @@ representative and as the printer's.
 - **Negative control:** a copy with `t_B4`'s answer and `t_B2`'s ledger length changed fails at
   both guards.
 - (G) is not needed.
+
+### FQ performance: the re-profile after (A), (A′) (2026-12-10; merged code `6ce75cd`)
+
+The lead asked for this re-profile before deciding on (D), (B), (F) and (H).
+
+**Method.**
+- The same sampler as the scoping (`~/scratch/fqperf/samp.py`: gdb, a backtrace every `DT`
+  seconds), on the compiled driver `p27` built from the branch merged as `6ce75cd`
+  (`~/scratch/fqperf/bench3`).
+- Run under `flock ~/scratch/ci-local/lock timeout 300` (`samp3.sh`).
+- Six profiles: the certificates of R-3.2.3-108, R-3.5-28 and R-3.3-1191, and the runs of
+  R-3.1.5-69, R-3.3-1191 and R-3.5-28.
+- 80 samples each for the slow ones, 41–42 for the fast ones (they end sooner).
+- The buckets are inclusive, as before. `normalizeR` now reads 0% because the compiled code calls
+  `normalizeRFast` (the `@[csimp]` replacement); its row below is `normalizeRFast`.
+
+**Inclusive share of samples.**
+
+| bucket | 108 cert | 1191 cert | 28 cert | 69 run | 1191 run | 28 run | before (A), 9 inputs |
+|---|---|---|---|---|---|---|---|
+| `normalizeRFast`¹ | 99% | 95% | 86% | 86% | 79% | 86% | `normalizeR` 94–100% |
+| `gcdU` (`gcdUWithFuel`) | **98%** | **95%** | **85%** | **84%** | 64% | **85%** | 23% of innermost |
+| `divR` | 5% | 12% | 2% | 8% | 15% | 10% | 84–97% |
+| any `Risch.FF` (FQ) | 44% | 51% | 54% | 39% | 94% | 51% | 44–62% |
+| `FQpair.mul` / `add` | 35% | 49% | 39% | 35% | 94% | 39% | 38–56% |
+| `SP.gcd` | 11% | 15% | 20% | 13% | **85%** | 17% | 9–27% |
+| `SP.divExact` | 6% | 7% | 5% | 6% | 38% | 5% | 3–12% |
+| FQ equality | 6% | 2% | 15% | 4% | 0% | 12% | 0–10% |
+| leaf: allocation, freeing, refcount | 49% | 51% | 41% | 60% | 34% | 59% | 33–57% |
+| `Frac.mul`¹ | 61% | 43% | 52% | 26% | 6% | 48% | not bucketed |
+| `Frac.add`¹ | 59% | 48% | 48% | 30% | 6% | 40% | not bucketed |
+
+¹ Counted by a second script (the share of samples whose stack contains the name), not by
+`ana.py`. On the 41-sample profiles the two counts differ by one sample (about 2 points).
+
+**Inside `gcdU`, R-3.2.3-108's certificate** (the benchmark still over 300 s):
+- `modU`, the remainder step of Euclid's algorithm, is 74%.
+- Called from the builder: `buildCT` → `bpass` → `bstep` → `spanQS` (69%) → `flatQS` (34%), and
+  `towEq` / `TowerK.w` (40%) and `coeffRows` (29%).
+- `Frac.mul` is 61%, `Frac.add` 59%, `Frac.derivation` 31%, `Frac.sub` 28%. So most of the `gcdU`
+  calls come from normalizing the results of `Frac` arithmetic.
+
+**R-3.3-1191's run** (`FQ 11`, 16.6 s after (A)): the multivariate `SP.gcd` is 85%, with `SP.prs`
+at 80% and `FQpair.add` at 68%. CompPoly's division loops (`divModByMonicR.go` 63%,
+`modByMonicRemainderOnly.go` 48%) are reached from inside `SP`.
+
+**Reading.**
+- (A) did what it was for: `divR`, 84–97% before, is now 2–15%. The scalings by 1 are gone.
+- What remains is `gcdU`: Euclid over a `Frac` or `FQ` coefficient field, where every coefficient
+  operation normalizes. Its inputs are mostly the unreduced results of `Frac` arithmetic.
+- On the one input with many parameters (R-3.3-1191's run), the multivariate `SP.gcd` dominates, as
+  the scoping predicted.
+- Allocation is still about half of all leaf time.
+
+**Recommendation on the deferred fixes.**
+
+| fix | evidence after (A) | recommendation |
+|---|---|---|
+| **(B)** Henrici-style `Frac.mul` / `add` by `@[csimp]` | `Frac.mul`/`add` 59–61% inclusive on the benchmark and 43–52% on the other two certificates; they feed `gcdU` (83–98%) | **do next.** It is the only fix aimed at the dominant cost on the benchmark. Untrusted-only. Like (A) it can change `FQ` representatives (values equal), so the same full comparison with `repCanon` applies before merging; the audit above found no decision-relevant read of `Quot.unquot` |
+| **(F)** allocation in CompPoly's division loops, by `@[csimp]` in `Risch/` | `modU` 74% on the benchmark; the loops are 48–63% of R-3.3-1191's run; allocation leaves 34–60% | **after (B), measured.** Untrusted-only. The gain is the share of allocation inside those loops, not measured separately |
+| **(D)** a cheaper `SP.gcd` (signed body, ADR 0047 P-D9) | 85% of one run (R-3.3-1191, 16.6 s); 11–20% elsewhere | **defer.** Up to about 6× on that one input and at most 1.25× elsewhere, for a change to a signed body. Reconsider if many-parameter inputs become the benchmark |
+| **(H)** caching | no repeated work visible in the stacks | **decline** for now |
+
+**R-3.2.3-108, the full comparison.**
+- Old code (`d6000213`): its certificate reached the 4-hour limit (exit 124), so there is no old
+  certificate to compare against.
+- New code (`6ce75cd`): its certificate also reached the 4-hour limit (exit 124).
+- The run phases were stopped by hand after 7 minutes (old) and 36 seconds (new), exit 143.
+  `integrateE_fromBuilder` rebuilds the same certificate, so they could only time out too.
+- So R-3.2.3-108 is not compared, and (A) does not bring it under 4 hours. The profile above
+  (its first 96 s) puts it in `gcdU` under `Frac` arithmetic in the builder: (B)'s target.
+- The other eight inputs were compared in full: identical under `repCanon` (above).
