@@ -4592,6 +4592,77 @@ for `yⁿ = T`.
 
 The upper end reaches the 15,500 trigger, so I stopped here (the lead's instruction) instead of starting `supportP`.
 
+#### 2.27.26 The place producer of `supportP` (2026-12-11, ≈ 11,400 lines)
+
+The lead (2026-12-11): the trigger is raised to 17,500; the ramified part of `supportP` comes first. Before writing it,
+check whether `checkPlaceK`'s witness format can take the branch with `t = y − η` as the parameter, and if not, say what
+the conversion costs.
+
+**The format does not take it.** `PlaceWK.xs` (`Risch/GC/Generic.lean:66`) computes `x(t) = α + c·tᵉ` from `α`, `c` and
+`e` alone. The checker (K0-E6, signed) has no field for a general `x`-series. The branch with parameter `t₀ = y − η`
+(`x = α + τ(t₀)` by Hensel in `x`) would have to be converted:
+- an `e`-th root of the unit `τ/(c·t₀ᵉ)`, to get `t = t₀·(τ/(c·t₀ᵉ))^{1/e}`;
+- the reversion `t₀(t)`, to get `y(t)`.
+
+Both would be computed mod `μ`, with proofs against Mathlib's `substInvOfIsUnit`. The cost would be about 300–500
+lines on top of the producer.
+
+**A normalization avoids the conversion.** Fix `x = α + c·tᵉ` and write `y = η + t·W`.
+- Over `K[z]/(μ)⟦t⟧`, `F(α + c·tᵉ, η + t·Z) = tᵉ·H(Z)`, and `H mod t = c·F_x(α, η) + a₀ₑ·Zᵉ` (`shP_eq`). Here `a₀ₑ` is
+  the `e`-th Taylor coefficient of `F(α, ·)` at `η`.
+- With `c = −a₀ₑ/F_x(α, η)`, `W(0) = 1` is a simple root: the derivative is `e·a₀ₑ ≠ 0` in characteristic 0. Plain
+  Hensel in `Z` then gives the branch (`branchH`). The parameter `t` is `y − η` up to the unit `W`.
+- From `t²` on, each coefficient solves one linear equation: `Y_L·υ(0) = −[t^{L+e−1}] F(x, Y mod t^L)`.
+
+This is the lead's "plain Hensel" with the roles of `x` and `y` exchanged. `ram_branch` already uses this
+normalization: after rescaling, the coefficient of `t` in `σ` is 1. The signed witness format is unchanged. The same
+producer covers `e = 1`, with `c = 1` and `W(0) = −F_x/F_y`.
+
+**Built** (standard axioms, no `sorry`; T8 clean at 1,440 listed):
+- `BranchH` (236 lines): `shP_eq`, `branchH`.
+- `PlaceProdP` (194 lines):
+  - the computable `invModK`, `coefF`, `liftYs`, `a10P`, `a0eP`, `cwP`, `dinvP`, `ysP`, `placeP`. Every value is read
+    off `PlaceWK.G` of a prefix witness, the checker's own computation.
+  - `ev_coefF` and `liftYs_spec`.
+- `PlaceCheckP` (144 lines): `hensel_conj_of` (`extW_hensel`'s argument, for any witness), `fPS_eq_comp`, and the values
+  of `a10P` and `a0eP`.
+- `PlaceMainP` (299 lines), **`checkPlaceK_placeP`**. Under these hypotheses, `placeP`'s witness passes `checkPlaceK`
+  on the power basis, with at least `N` coefficients:
+  - `π(α) = 0`, with `π` separable;
+  - `η` is a root of `F(α, ·)` of multiplicity exactly `e`;
+  - `F_x(α, η) ≠ 0` when `e ≥ 2`;
+  - a uniformizer: `π` when `e = 1`, and when `e ≥ 2` a `G(x, y)` with `η` a simple root of `G(α, ·)`;
+  - a residue generator of value `z`.
+
+**Size.** The place producer is 873 lines, the unramified case included. §2.27.25 estimated 600–1,200 for the ramified
+part alone.
+
+**Left for `supportP`** (estimate 800–1,400, so `supportP` ≈ 1,700–2,300; the §2.27.25 survey said 1,500–3,000):
+- the fibre producer over a finite `π`:
+  - factoring `F(α, Y)` over `K(α)`, with multiplicities;
+  - the residue data `μ`, `α`, `η` and the generator, as milestone 1's `resNF`;
+  - the uniformizer `G`, which is the factor `g` itself: `η` is a simple root of `g(α, ·)`, because `g` is irreducible
+    over a field of characteristic 0;
+  - the separators;
+  - `checkFibreK`'s sum `Σ eᵢ·deg gᵢ = n`.
+- the fibre at infinity: the same producer on `C.atInf`, with `π = t`;
+- the assembly of `supportP`, and `SuppFacts` on it.
+
+**Sign-off.** `supportP`'s body (P6-D3) fixes which witnesses the run uses and at what precision. It is a producer, as
+`ordRedP`'s body is (P6-D8, signed off as decision 1). Its body will come for sign-off with the fibre assembly, before
+P6's gate.
+
+**Estimate.**
+
+| part | lines |
+|---|---|
+| done | ≈ 11,400 |
+| the rest of `supportP` | 800–1,400 |
+| D (`prinOfP`, P6-S6, over `K`) | 1,100–2,000 |
+| **P6** | **≈ 13,300–14,800** |
+
+This is within the 17,500 trigger.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
