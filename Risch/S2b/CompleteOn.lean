@@ -164,7 +164,7 @@ open Risch.Analytic in
 /-- **The totality half of C-S2.** -/
 theorem runE_total (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x) (e₀ : ExprK (FQ k))
     (hS : S2bInR e₀) : (runE (towerBuilderFQ k) rep true e₀).Decided := by
-  obtain ⟨⟨⟨κ, r, hκ, hdef, hch⟩, hsf⟩, hnl, hn1, hn2⟩ := hS
+  obtain ⟨⟨⟨κ, r, hκ, hdef, hch⟩, hsf⟩, hnl⟩ := hS
   have fromB : (integrateE.fromBuilder (fun m => E1b.RunParamsE.dyn (rootFinderFQ (k := m) rep)) relDyn
       zrDyn ptDyn true (towerBuilderFQ k) rep e₀).Decided := by
     unfold integrateE.fromBuilder
@@ -184,7 +184,7 @@ theorem runE_total (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x)
         exact decided_ranAbs (rischDyn_decided rep hrep k T₀ _ (repOfC_descent_regular h hd))
       · rename_i hd
         obtain ⟨s, -, -, hreg, v, -, ho⟩ := repOfC_ok_none h hd
-        obtain ⟨hfree, hnz⟩ := buildFQ_ledgerFree rep hrep k e₀ κ r hdef hch hsf hnl hn1 hn2 hc'
+        obtain ⟨hfree, hnz⟩ := buildFQ_ledgerFree rep hrep k e₀ κ r hdef hch hsf hnl hc'
         have hledger : o.ledger = c.ledger := by rw [ho]
         have hfe : freeE rep ptDyn k (nEL e₀) o.ledger = true := by
           rw [hledger]

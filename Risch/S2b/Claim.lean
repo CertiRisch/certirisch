@@ -911,7 +911,8 @@ theorem reached_final (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep
     (hr : Reached (cfFQ rep k J) (e₀.mapC (liftHom k J)).subterms e₀.subterms rn)
     {b1 : BSt (FQ k) KJ}
     (h : bpass (cfFQ rep k J) rn (e₀.mapC (liftHom k J)).subterms e₀.subterms [] [] (some []) = .go b1) :
-    PassI (e₀.mapC (liftHom k J)).subterms b1 ∧ PassF b1.L (e₀.mapC (liftHom k J)).subterms b1 := by
+    PassI (e₀.mapC (liftHom k J)).subterms b1 ∧
+      ∀ Lf, b1.L <+: Lf → PassF Lf (e₀.mapC (liftHom k J)).subterms b1 := by
   have hι : Function.Injective (liftHom k J) := (liftHom k J).injective
   have hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true := sfIn_sub hsfin
   have hnl' := noLogArg_of (J := J) hι hnl
@@ -938,7 +939,51 @@ theorem reached_final (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep
     rw [← hU]; exact h
   obtain ⟨-, -, hI, hF⟩ := pass_facts rep hrep κ r hdef hsfin hnl (rn := { rn with charged := [] })
     hscale hlc hsp hshift rfl hed _ b1 h'
-  exact ⟨hI, hF b1.L (List.prefix_refl _)⟩
+  exact ⟨hI, hF⟩
+
+/-- **Any uncharged pass from a free ledger keeps it free** (the shift pass, option (S)): the
+ledger invariants, from a starting ledger with them. -/
+theorem pass_free (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x)
+    {e₀ : ExprK (FQ k)} (κ : FQ k →+* ℂ) (r : ℝ)
+    (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hsfin : sfIn e₀ = true) (hnl : expArgHasLog e₀ = false)
+    {rn : BRun KJ} (hscale : rn.scale = []) (hlc : rn.lc = []) (hsp : rn.splitAt = [])
+    (hc0 : rn.charged = []) (hed : ∀ q, lookD rn.ediv q 1 ≠ 0)
+    {L : List (LedgerE KJ)} {epos : List ℕ} {L0 : Option (List (LedgerE (FQ k)))}
+    (hJ : LedJ J L) (hlf : PrefInd (logBs L) ∧ ∀ x ∈ logBs L, x ≠ 0)
+    (hF : ∀ Lf, L <+: Lf → LedIF Lf L ∧ ListInd (L.map (·.a (symsFQ k J))))
+    {b2 : BSt (FQ k) KJ}
+    (h : bpass (cfFQ rep k J) rn (e₀.mapC (liftHom k J)).subterms e₀.subterms L epos L0 = .go b2) :
+    LedJ J b2.L ∧ LogFr b2 ∧ ListInd (b2.L.map (·.a (symsFQ k J))) := by
+  have hι : Function.Injective (liftHom k J) := (liftHom k J).injective
+  have hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true := sfIn_sub hsfin
+  have hsf' : ∀ y ∈ (e₀.mapC (liftHom k J)).subterms, (sfShape y).2 = true := by
+    intro y hy
+    rw [subterms_mapC hι] at hy
+    obtain ⟨y₀, hy₀, rfl⟩ := List.mem_map.mp hy
+    rw [sfShape_mapC]; exact hsf y₀ hy₀
+  have hnl' := noLogArg_of (J := J) hι hnl
+  have hexpX := exp_args_noLX_mapC (J := J) hι (exp_args_noLX hsfin hnl)
+  have hcst := fun c (hc : ExprK.cst c ∈ (e₀.mapC (liftHom k J)).subterms) => cst_mem_mapC hι hc
+  have hok := logRelOK_FQ rep hrep k J
+  set sub := (e₀.mapC (liftHom k J)).subterms with hsubdef
+  let Q : BSt (FQ k) KJ → Prop := fun b =>
+    (L0Inv sub b.s ∧ LedJ J b.L ∧ LogFr b ∧ W0.hasW b = false) ∧ ∀ Lf, b.L <+: Lf → PassF Lf sub b
+  have hQ := bpass_inv hι κ (fun _ => rfl) (fun y hy => ANZ.of_Pc hy) hdef hsf hscale hlc Q
+    (fun a b b' hP hQ hs => by
+      obtain ⟨-, hS, hB, hT, -, -, -⟩ := hP
+      obtain ⟨⟨hL0, hJ, hlf, hw⟩, hF⟩ := hQ
+      refine ⟨⟨bstep_go_L0 hlc rfl hsf' hnl' hcst hS hB hL0 hs, bstep_go_LedJ hsp hJ hs,
+        bstep_go_logfr hok hsp hw hlf hs, bstep_go_noW hsp hw hs⟩, fun Lf hpre => ?_⟩
+      have hpre0 : b.L <+: Lf := (bstep_go_epos hsp hs).1.trans hpre
+      obtain ⟨hI, hD, hAI⟩ := hF Lf hpre0
+      exact ⟨bstep_go_IInvF rep rfl hexpX hlc hsp hT hS hL0 hD hJ hpre hI hs,
+        bstep_go_LedIF rep rfl hexpX hsp hT hL0 hD hI hs,
+        bstep_go_LIndF rep rfl hexpX hc0 hsp hed hT hL0 hD hJ hw hpre hI hAI hs⟩)
+    (⟨⟨⟨by simp [StC.init, ExpArgsL0], fun pv hpv => (by cases hpv)⟩, hJ, hlf, rfl⟩,
+      fun Lf hpre => ⟨⟨by simp [StC.init, ExpArgsI], fun pv hpv => (by cases hpv), ⟨rfl, fun j => j.elim0⟩⟩,
+        (hF Lf hpre).1, (hF Lf hpre).2⟩⟩) h
+  exact ⟨hQ.1.2.1, hQ.1.2.2.1, (hQ.2 b2.L (List.prefix_refl _)).2.2⟩
 
 end PassFQ
 

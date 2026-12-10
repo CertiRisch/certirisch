@@ -1,4 +1,4 @@
-import Risch.S2b.FreeQ
+import Risch.S2b.FreeLift
 
 /-!
 # S2b: ledger independence along a pass (moved from `FreeE`)
