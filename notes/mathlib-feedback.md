@@ -4,10 +4,11 @@ Started 2026-12-10 at the lead's request. The project is pinned at Mathlib v4.35
 "missing" below was checked against that pin when it was found. None has yet been checked against
 Mathlib master.
 
-The note has three sections:
+The note has four sections:
 1. computational gaps, the main interest of the maintainers;
 2. missing theory;
-3. results we proved that could go upstream.
+3. results we proved that could go upstream;
+4. a survey of `hex`, the Lean FRO's verified computer-algebra libraries, against §1.
 
 Each entry gives:
 - **what is missing**;
@@ -486,3 +487,234 @@ reviewed for upstreaming):
 - the differential-field Wronskian criterion (§2.9);
 - the field of meromorphic germs (§2.3);
 - `natFind_eq_impl`, a `@[csimp]` constant-stack `Nat.find` (§1.4).
+
+## 4. Survey: `hex` (leanprover/hex and the hex-dev monorepo) (the lead, 2026-12-10)
+
+Docs only; nothing of ours was changed.
+
+**What was read:**
+- `leanprover/hex` at `7750a15`, release `v0.12.0` (2026-12-01), synced from `hex-dev@ef203c60`;
+- `kim-em/hex-dev` at `ef203c602` (2026-12-01): `libraries.yml`, `PLAN/`, `SPEC/`, each library's
+  README and SPEC, and the source.
+
+Theorem statements below were read from hex's source, not `#check`ed. They are hex's names, not
+Mathlib's (rule 1). The GitHub account `Hex-Dev` (Montpellier) is unrelated.
+
+**Two trial builds** (scratch only, `~/scratch/hex-survey/`, under the 16G cap):
+- **(a)** `hex-resultant` and `hex-bareiss` `v0.12.0`, with their Mathlib-free dependencies, under
+  our Lean v4.35.0:
+  - the dependencies are `HexBasic`, `HexArith`, `HexPoly`, `HexMatrix` and `HexDeterminant`;
+  - it built cleanly in 65 s wall time (3 min 48 s CPU, 32 cores).
+- **(b)** `hex-resultant-theory` and `hex-bareiss-theory` `v0.12.0` against our Mathlib
+  (`56a00585`), using a copy of the shared checkout's packages. Prebuilt Mathlib was replayed, not
+  rebuilt:
+  - The theory modules built in 75 s wall time:
+    - `HexPolyTheory`;
+    - `HexMatrixTheory`;
+    - `HexDeterminantTheory`;
+    - `HexBareissTheory`;
+    - `HexResultantTheory`'s `Basic`, `Chain`, `PseudoDivMod`, `Roots`, `Specialize` and
+      `Sylvester`.
+  - **One module failed:** `HexResultantTheory.Discriminant`.
+    - On our pin, `Polynomial.derivative_ne_zero` sits in a section with `[HasUniqueDiv R]`, which
+      hex's call sites do not supply.
+    - Hex's own `#guard_msgs` axiom checks then reported `sorryAx` in `disc_mul` and
+      `disc_ne_zero_iff_separable`.
+    - The discriminant is not on our path. It does show that hex's bridges do not build unchanged
+      on our Mathlib.
+
+### 4.1 What hex is
+
+- **Authors and licence:** a Lean FRO project (Kim Morrison), Apache-2.0.
+  - Announced on Zulip, including in the "AI-authored projects" channel (the number-field
+    release).
+  - Released on a fast cadence: `v0.2.0` on 2026-09-08 to `v0.12.0` on 2026-12-01.
+- **Structure:**
+  - each computational library is **Mathlib-free**;
+  - a separate `*Theory` library proves its Mathlib correspondence (`SPEC/design-principles.md`).
+- **Speed-ups go through proved `@[csimp]`, never `@[implemented_by]`** (their design principle 11).
+  This is our ADR 0052 rule R2 (§1.12). §4.4 lists the exceptions.
+- **Maturity:** each library is at a phase 0–7 (`libraries.yml`, `done_through`).
+  - Proofs may be `sorry` until phase 5, whose exit criterion is zero `sorry`.
+  - Every released library is at phase 7.
+  - A grep finds no `sorry` in the released libraries. Two unreleased ones have some:
+    `HexMvHensel` (17) and `HexMvFactor` (1).
+
+### 4.2 The libraries
+
+Key to the table:
+- **Rel.:** R means released in `v0.12.0`; *dev* means only in hex-dev, with its phase.
+- **Mathlib bridge:** what the `*Theory` library proves. "None" means there is no theory library.
+- **Overlap with us:** which entry of §1 it touches.
+
+| Library | Computes | Rel. | Mathlib bridge | Overlap with us |
+|---|---|---|---|---|
+| HexBasic | foundations; exact-division classes (`ExactDivLaws`) | R | none | — |
+| HexArith | word and GMP-backed integer arithmetic, primality helpers | R | none | — |
+| HexModular | CRT, rational reconstruction | R | none | — |
+| HexModArith | `ZMod64` arithmetic | R | yes | — |
+| HexPrimality / HexECPP / HexIntFactor | certified primality (incl. ECPP); integer factorization | R / R / dev 7 | yes (ECPP's needs TauCeti for Hasse) | — |
+| HexPoly | dense univariate `DensePoly R`: arithmetic, division, gcd, xgcd | R | `equiv : DensePoly R ≃+* Polynomial R`; `toPolynomial_mod` (=); `toPolynomial_gcd_associated` (up to `Associated`) | CompPoly `CPolynomial`; §1.6 |
+| HexPolyFast | fast multiplication, division, half-gcd | R | none | §1.6 |
+| HexSparsePoly | sparse univariate polynomials | R | yes | — |
+| HexMvPoly | sparse multivariate polynomials | R | yes (`MvPolynomial`) | §1.5 (`Risch/FF/Poly.lean`) |
+| HexPolyZ / HexPolyFp / HexGF2 | `ℤ[x]`, `F_p[x]`, packed `GF(2)[x]` | R | yes | — |
+| HexGFqRing / HexGFqField / HexConway / HexGFq | `F_p[x]/(f)`, Conway polynomials, canonical `F_q` | R | HexGFq only | — |
+| HexBerlekamp | finite-field factorization | R | yes | `Risch/Fac` (Berlekamp) |
+| HexHensel | Hensel lifting over `ℤ` | R | yes | `Risch/Fac`, `HenselRoots` |
+| HexBerlekampZassenhaus | `ℤ[x]` factorization; van Hoeij lattice recombination for large cases | R | `factorize_normalized`, `factorize_unique`, `Irreducible_iff_polynomialIrreducible` | §1.9, `factorQ` (known debt 39: exponential recombination) |
+| HexRoots / HexRealRoots | complex / real root isolation | R | yes (`isolateComplexRoots_roots`; real roots need TauCeti) | §1.9 (rational roots) only loosely |
+| HexMatrix / HexRowReduce | dense matrices; row reduction | R | yes | — |
+| HexDeterminant | Leibniz determinant (`n!`), identities | R | `det_eq : Hex.Matrix.det M = Matrix.det (matrixEquiv M)` over any `CommRing` | §1.7 |
+| HexBareiss | Bareiss over any commutative ring with an exact quotient (`bareissWith quot`) and over `ℤ` (`bareiss`); determinant witnesses | R | `bareissWith_eq_det` (any `CommRing`, `hquot : quot (a*b) b = a` for `b ≠ 0`); `bareissDet_eq_det` (`ℤ`, to `Matrix.det`); `det_eq_of_checkRat'` (`ℚ`, by certificate) | **`detGE`**, §1.7 |
+| HexGramSchmidt / HexLLL | Gram–Schmidt; LLL | R | yes | — |
+| HexResultant | resultant and discriminant over any exact-division ring, by the Collins–Brown subresultant PRS (`O(n·m)` ring operations); subresultant chain with Bézout cofactors | R | `toPolynomial_resultant`: equals `Polynomial.resultant` at formal degrees `natDegree`; vanishing ⇔ common root. Discriminant module breaks on our pin (above) | **§1.3, `resultantMN`, `resGE`, the inner resultant** |
+| HexNumberField / HexNumberFieldTower | algebraic numbers (minimal polynomial + isolating region); towers | R | `toComplex_injective`, `p_eq_minpoly`; `Field` instance with executable data | §1.11 (`NF P`, ADR 0033); M2's residue fields |
+| HexTruncatedSeries | truncated power series | R | `quotEquiv : … ≃+* PowerSeries R ⧸ (X^n)` | §1.10 (truncations) |
+| HexPermGroup / HexGraphIso | permutation groups; graph canonical labelling | R | yes | — |
+| HexRCF | `rcf` tactic (real-closed-field decision) | R | is the tactic; needs TauCeti | — |
+| HexRationalFn | canonical `K(x)`: coprime num/den, monic den; field arithmetic, derivative | dev 4 | `toRatFunc_injective` (into `RatFunc K`) | `Risch.RatFn` |
+| HexOrderedFn | positive infinitesimals, bounds on rational functions | dev 7 | yes | — |
+| HexPolyZGcd | modular gcd for `ℤ[x]` with cofactors and a coprimality witness | dev 7 | yes (`divExact?_eq_dvd`, …) | §1.6 (over `ℚ`, via content) |
+| HexMvGcd | multivariate gcd, cofactors, content, squarefree decomposition | dev 3 | theory library planned, not present | §1.5 (our untrusted gcd + `CopCert`) |
+| HexMvHensel / HexMvFactor | multivariate Hensel, factorization (Wang) | dev 3 (17 / 1 `sorry`) | none | — |
+| HexPolyDet | polynomial-matrix determinant by fraction-free elimination, with witnesses checked by Bareiss's list checker | dev 3 | plain-check soundness | the inner resultant (§4.3) |
+| HexDet / HexCharPoly / HexMinPoly | one determinant entry point (Berkowitz / Bareiss / modular); characteristic and minimal polynomials | dev 0 | statements present (`berkowitzDet_eq_det`, …), phase 0 | §1.7; ADR 0062 §2.22b (`charpoly`) |
+| HexModularMatrix | modular integer determinants and rational solves | dev 1 | yes | §1.7 |
+| HexRank / HexGenericRank | rank with certificates; generic rank of polynomial matrices | dev 4 | yes | — |
+| HexHermite / HexSmith / HexPolySmith | Hermite and Smith normal forms (integer, polynomial) | dev 4 / 7 / 7 | yes | — |
+| HexDeterminantalIdeal, HexKronecker, HexReflect, HexLatticeEnum, HexPosDef | minors and determinantal ideals; polynomial identity checks; reflection of ring expressions; lattice enumeration; positive-definiteness certificates | dev 1–7 | yes | — |
+| HexGroebner | prime-field F4 Gröbner bases | dev 0 | statements only | the class C front end (roadmap), much later |
+| HexSturm, HexSignDet, HexRealAlgebraic, HexRealClosure, HexRealFormula, HexInterval | Sturm sequences, sign determination, real algebraic numbers, real closure, formulas, intervals | dev 0–7 | yes (some need TauCeti) | — |
+| HexDiscreteLog, HexIntervalAlgebraic | — | planned | — | — |
+
+### 4.3 Would it replace anything of ours?
+
+**`detGE` (`Risch/GC/DetGE.lean`; ADR 0062 §2.26): no.**
+- `detGE` is about 190 lines. It is proved equal to `Matrix.det` over any field with decidable `=`.
+- Hex's equivalent over a field is `bareissWith (· / ·)` with `bareissWith_eq_det` and `det_eq`.
+  Using it would mean:
+  - converting our `List (List K)` to `Hex.Matrix`, with a proof;
+  - giving our fields `Lean.Grind.CommRing` instances. Mathlib's `Field.toGrindField` exists on our
+    pin (`Mathlib/Algebra/Field/Basic.lean:170`, found by grep).
+- The saving is smaller than the bridge. Hex matters for `detGE` only when the entries are not in a
+  field (next item).
+
+**CompPoly's gcd and division (§1.6): no.**
+- Hex's field `divMod` divides each quotient coefficient by `lc(q)` and does not rescale the
+  dividend. So it avoids the defect our `divR`/`gcdU` fixed.
+- But its `gcd` is plain Euclid, and its Mathlib statement is only up to `Associated`. Our
+  replacements are proved *equal* to CompPoly's operations, so they drop in by `@[csimp]`.
+- Switching would mean converting `CPolynomial ↔ DensePoly` on every call. Both sides reach Mathlib
+  (`toPoly`; hex's `equiv`), so the proof is a composition, but the run-time copy is new.
+- No speed gain has been measured, and none is expected over our current `gcdU`.
+- The real win over `ℚ` would be the modular `ℤ[x]` gcd (HexPolyZGcd), which is **unreleased**.
+
+**CompPoly's / our resultant (§1.3): no for univariate resultants over a field.**
+- `resultantMN` and `rtResultant` are proved and fast enough.
+
+**The inner resultant at `n ≥ 5` (ADR 0062 §2.26.4): yes, possibly, by the lead's route 1.**
+- The lead's likely route 1 was Bareiss over `ℚ[x]`, blocked on proving Sylvester's identity.
+  Hex has that proof, released:
+  - `HexBareiss.bareissWith` with `quot := (· / ·)` on `DensePoly ℚ`;
+  - `ExactDivLaws (DensePoly R)` (`instExactDivLawsDensePoly`) supplies `hquot`;
+  - `bareissWith_eq_det` and `HexDeterminantTheory.det_eq` give `Matrix.det` of the Sylvester
+    matrix;
+  - from there, the Sylvester-matrix half of `resGE_eq`'s proof applies.
+- **Alternatively, `HexResultant.resultant` on `DensePoly (DensePoly ℚ)`.** It computes the
+  subresultant PRS directly over `ℚ[x]`, with no Sylvester matrix, no evaluation points and no
+  degree bound. `toPolynomial_resultant` identifies it with `Polynomial.resultant` over
+  `DensePoly ℚ`.
+- **What our side would still have to prove (estimates, not built):**
+  - **The bridge to `Polynomial (Polynomial ℚ)`:** `Polynomial.map` of hex's `equiv`, plus
+    resultant-under-ring-hom. That Mathlib lemma's name has not been `#check`ed.
+  - **The degree conventions:** hex uses formal degrees `natDegree`. `F` is monic in `y`, so the
+    two agree, but this must be checked at the call site.
+  - **The conversion from our representation of `F`.**
+- **Against this:** route 2 (evaluate in `x`, run `detGE`, interpolate) reuses only our own proved
+  lemmas, and the lead judged it the smaller proof. No speed comparison exists.
+- **Recommendation:** keep route 2 as the default. Measure hex's `resultant` on a class P `n = 5`
+  input only when one enters a corpus (the trigger §2.26.4 already sets).
+
+**Other overlaps, for the record (no proposal):**
+- **HexBerlekampZassenhaus** against `Risch/Fac`: van Hoeij recombination would remove known debt
+  39's exponential case.
+- **HexNumberField** against `NF P` (ADR 0033).
+- **HexTruncatedSeries** against our coefficient-list truncations (§1.10).
+- **HexRationalFn** against `RatFn` (unreleased).
+
+Each has the same bridge cost as above. None is on a current milestone's path.
+
+### 4.4 What depending on hex would cost
+
+**The toolchain pin.**
+- Hex `v0.12.0` pins Lean `v4.35.0-rc3` and Mathlib `6b7abb3c` (2026-09-28). This is an ancestor of
+  ours, `56a00585` (v4.35.0, 2026-10-13).
+- Hex-dev's main branch is on the same pins.
+- Lake keeps our root `mathlib` require. But in trial (b) it took Mathlib's *own* dependencies from
+  hex's manifests:
+  - `batteries` moved to `33131f4`, and so did `aesop`, `Qq`, `plausible` and others;
+  - the Mathlib cache then no longer matched.
+  - So `lakefile.toml` would have to pin every one of Mathlib's dependencies explicitly.
+- The bridges do not all build on our pin (the `Discriminant` failure above). Each bump would then
+  have to line up four pins: Mathlib, CompPoly (ADR 0003 §2), hex, and hex's view of Mathlib.
+- Hex moves fast (eleven releases in twelve weeks). Its `rev = "main"` quickstart is unsuitable for
+  us; we would pin a tag.
+
+**The trust base.**
+- **Kernel axioms:** none added.
+  - A grep of the libraries we would use finds no `axiom` and no `native_decide` on a code path.
+  - `scripts/check_axioms.sh` is transitive and would catch either.
+- **Compiled code:** three exceptions to hex's `@[csimp]` rule would run in our `#guard`s and in
+  `routecheck`:
+  1. `@[implemented_by decEqRuntime]` on `DecidableEq (DensePoly R)` (`HexPoly/Dense.lean:67`; an
+     `unsafe def` comparing arrays, pending lean4#14270). It is on the path of any `DensePoly`
+     equality test, including the zero tests inside a resultant over `DensePoly ℚ`.
+  2. `@[implemented_by]` on `iterUp` and `fuelRec` (`HexBasic/Kernel.lean`). These are not used by
+     `HexPoly` through `HexResultant` (grep).
+  3. `@[extern "lean_hex_nat_extended_gcd"]` on `Nat.extendedGcd` (`HexArith`, GMP C code).
+     `HexBareiss` depends on `HexArith`.
+- Our R2 checks (`check_no_implemented_by.py` and the Lean check of record) read **only `Risch.*`
+  modules**. So these would pass silently. This is the situation R2 was written against: a
+  `#guard` evaluating other code than the theorems are about.
+  - Decided (the lead, 2026-12-10; see "Decision" below): any future dependency with compiled
+    code needs an audited allow-list of its attributes in R2 first.
+  - CompPoly and Mathlib were not surveyed for the same attributes here.
+- **Statements:** the bridge definitions we would rely on would need the review CompPoly had
+  (ADR 0003):
+  - `toPolynomial`, `equiv`, `matrixEquiv`;
+  - the formal-degree convention of `toPolynomial_resultant`.
+- **Other dependencies:** the aggregator `hex` also pulls in TauCeti and AINTLIB (needed by
+  `HexRCF`, `HexECPPTheory` and the real-roots theory). Require individual libraries, never the
+  aggregator.
+
+**Build time.**
+- Resultant and Bareiss with their dependencies come to about 51,000 lines (Mathlib-free) and about
+  12,400 lines (theory):
+  - Mathlib-free: `HexBasic` 2.0k, `HexArith` 6.2k, `HexPoly` 14.0k, `HexMatrix` 7.0k,
+    `HexDeterminant` 10.9k, `HexBareiss` 2.6k, `HexResultant` 8.5k;
+  - theory: `HexPolyTheory` 2.3k, `HexMatrixTheory` 2.0k, `HexDeterminantTheory` 3.3k,
+    `HexBareissTheory` 3.2k, `HexResultantTheory` 1.6k.
+- From scratch, on 32 cores, with Mathlib prebuilt: 65 s + 75 s wall time.
+- That is small against our own build, and it is paid once per pin. Memory was not measured (both
+  runs were under the 16G cap, and neither hit it).
+
+**Summary.**
+- Nothing of ours should be replaced now.
+- Hex is the strongest candidate for the inner resultant at `n ≥ 5` if route 2 proves slow:
+  `bareissWith_eq_det` is the Sylvester-identity proof route 1 lacked.
+- Before any dependency, three things are needed:
+  1. a hex tag on our Lean and Mathlib, or our next bump landing on hex's;
+  2. an audited allow-list in R2 for its `@[implemented_by]`/`@[extern]` attributes (decided
+     below);
+  3. explicit pins for Mathlib's dependencies in `lakefile.toml`.
+- **Feedback for hex**, in the spirit of this note:
+  - the bridges do not yet build on Mathlib v4.35.0 (`Discriminant`);
+  - `DensePoly`'s `DecidableEq` is the one `implemented_by` on a common path.
+
+**Decision (the lead, 2026-12-10).**
+- No dependency on hex now.
+- Any future dependency (hex or another) that brings compiled code (`@[implemented_by]`,
+  `@[extern]`) onto a path our checks evaluate needs, **before** it is added, an audited
+  allow-list of those attributes in R2. That extends `check_no_implemented_by.py` and the Lean
+  check beyond `Risch.*` modules, a trust-base change that needs sign-off like any other.
