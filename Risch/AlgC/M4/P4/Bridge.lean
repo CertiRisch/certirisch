@@ -243,6 +243,93 @@ theorem agree_infSerP (h2 : (topF C.n C.toPoly).Separable) (h0 : C.atInf.toPoly.
   rw [coeff_evS]
   exact this
 
+theorem agree_one (K : ℕ) : Agree β K [1] 1 := by
+  intro m _
+  rw [coeff_evS, PowerSeries.coeff_one]
+  rcases m with _ | m
+  · rw [lget, List.getD_cons_zero, evB_one, if_pos rfl]
+  · rw [lget, List.getD_cons_succ, List.getD_nil, evB_zero, if_neg (by omega)]
+
+include hβ hv in
+theorem agree_sPow {K : ℕ} {Y : List PQ} {A : PowerSeries Ck} (hY : Agree β K Y A) (k : ℕ) :
+    Agree β K (sPow C K Y k) (A ^ k) := by
+  induction k with
+  | zero => exact agree_one K
+  | succ k ih => rw [pow_succ]; exact agree_sMul hβ hv ih hY
+
+theorem agree_foldSum {K : ℕ} (l : List (List PQ)) (L : List (PowerSeries Ck)) (hl : l.length = L.length)
+    (h : ∀ i (hi : i < l.length), Agree β K (l[i]) (L[i]'(hl ▸ hi))) :
+    Agree β K (l.foldl (sAdd K) []) L.sum := by
+  have hgen : ∀ (l : List (List PQ)) (L : List (PowerSeries Ck)) (acc : List PQ) (S : PowerSeries Ck)
+      (hlen : l.length = L.length), (∀ i (hi : i < l.length), Agree β K (l[i]) (L[i]'(hlen ▸ hi))) →
+      Agree β K acc S → Agree β K (l.foldl (sAdd K) acc) (S + L.sum) := by
+    intro l
+    induction l with
+    | nil =>
+      intro L acc S hlen _ hacc
+      obtain rfl : L = [] := List.eq_nil_of_length_eq_zero (by simp at hlen; omega)
+      simpa using hacc
+    | cons a l ih =>
+      intro L acc S hlen hel hacc
+      obtain ⟨b, L', rfl⟩ : ∃ b L', L = b :: L' := by
+        cases L with
+        | nil => simp at hlen
+        | cons b L' => exact ⟨b, L', rfl⟩
+      rw [List.foldl_cons, List.sum_cons, ← add_assoc]
+      exact ih L' _ _ (by simpa using hlen) (fun i hi => hel (i + 1) (by simp; omega))
+        (agree_sAdd hacc (hel 0 (by simp)))
+  have := hgen l L [] 0 hl h (agree_nil K)
+  rwa [zero_add] at this
+
+/-- **The inverse series.** If `a` agrees with `A` below `t^K` and `A(0) = 1`, `sInv1 K a` agrees with `A⁻¹`. -/
+theorem agree_sInv1 {K : ℕ} {a : List PQ} {A : PowerSeries Ck} (ha : Agree β K a A)
+    (hA0 : PowerSeries.constantCoeff A = 1) : Agree β K (sInv1 K a) A⁻¹ := by
+  set W := A⁻¹
+  have hAW : A * W = 1 := PowerSeries.mul_inv_cancel A (by rw [hA0]; exact one_ne_zero)
+  set step : List PQ → ℕ → List PQ := fun v m =>
+    v ++ [-(((List.range (m + 1)).map fun j => lget a (j + 1) * lget v (m - j)).sum)]
+  have hinv : ∀ j ≤ K, (((List.range j).foldl step [1]).length = j + 1 ∧
+      ∀ i ≤ j, evB β (lget ((List.range j).foldl step [1]) i) = PowerSeries.coeff i W) := by
+    intro j
+    induction j with
+    | zero =>
+      intro _
+      refine ⟨rfl, fun i hi => ?_⟩
+      obtain rfl : i = 0 := by omega
+      have h0 := congrArg PowerSeries.constantCoeff hAW
+      rw [map_mul, hA0, one_mul, map_one] at h0
+      rw [List.range_zero, List.foldl_nil, lget, List.getD_cons_zero, evB_one,
+        PowerSeries.coeff_zero_eq_constantCoeff_apply, h0]
+    | succ j ih =>
+      intro hj
+      obtain ⟨hl, hc⟩ := ih (by omega)
+      set v := (List.range j).foldl step [1]
+      rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+      refine ⟨by rw [List.length_append, hl]; rfl, fun i hi => ?_⟩
+      rcases Nat.lt_or_ge i (j + 1) with hi' | hi'
+      · rw [show lget (step v j) i = lget v i by
+          simp only [step, lget, List.getD_eq_getElem?_getD]; rw [List.getElem?_append_left (by omega)]]
+        exact hc i (by omega)
+      · obtain rfl : i = j + 1 := by omega
+        rw [show lget (step v j) (j + 1) = -(((List.range (j + 1)).map fun t => lget a (t + 1) * lget v (j - t)).sum) by
+          simp only [step, lget, List.getD_eq_getElem?_getD]
+          rw [List.getElem?_append_right (by omega), hl, Nat.sub_self]; rfl]
+        have hco := congrArg (PowerSeries.coeff (j + 1)) hAW
+        rw [PowerSeries.coeff_one, if_neg (by omega), PowerSeries.coeff_mul,
+          Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_range_succ'] at hco
+        simp only [Nat.sub_zero, PowerSeries.coeff_zero_eq_constantCoeff_apply, hA0, one_mul] at hco
+        rw [evB_neg, evB_sum, List.map_map, list_sum_range]
+        have hterm : ∀ t ∈ Finset.range (j + 1), (evB β ∘ fun t => lget a (t + 1) * lget v (j - t)) t =
+            PowerSeries.coeff (t + 1) A * PowerSeries.coeff (j + 1 - (t + 1)) W := fun t ht => by
+          rw [Finset.mem_range] at ht
+          simp only [Function.comp_apply, evB_mul]
+          rw [← coeff_evS, ha (t + 1) (by omega), hc (j - t) (by omega), show j + 1 - (t + 1) = j - t by omega]
+        rw [Finset.sum_congr rfl hterm]
+        linear_combination -hco
+  intro m hm
+  rw [coeff_evS]
+  exact (hinv K le_rfl).2 m hm
+
 end Ev
 
 end Risch.AlgC.M4.P4
