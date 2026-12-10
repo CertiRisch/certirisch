@@ -4076,6 +4076,56 @@ C in all: ≈ 4,060–6,560. The midpoint (≈ 5,300) is the range's (5,250); th
 ≈ 9,900–15,200, against the trigger of 15,500. (d) is the new risk: it was not in any earlier estimate, and it is the
 piece most likely to run long.
 
+#### 2.27.14 (d) `deg div f = 0` on P mod `p`: what milestone 4 already has, and the size (2026-12-10)
+
+**Lead:** continue with (d) first. Check Lemma 6 (`ReducedTube.lean`) and Lemma 2 (`InfDeg.lean`) and reuse them if
+they fit. Report once (d)'s size is known. The trigger stays at 15,500.
+
+**Lemma 6 (`reduced_tube`) is not the fibre sum itself.** Its statement is one-directional, for one tube:
+`ord_t Res(R̄, ψ) = M·deg R̄ ⇒ R̄ ∣ ψ − t^M·s`. The machinery under it is what (d) needs, and all of it is over any
+field:
+- `Ā = k⟦t⟧[y]/(R̄)` is local (`isLocalRing_adjoinRoot`). Its maximal ideal is `(t)` at `e = 1`
+  (`maximalIdeal_eq_t`) and `(q̃)` otherwise (`maximalIdeal_eq_q`).
+- `LocalDVR.exists_pow_mul_unit`: every nonzero element is `πᵛ·unit`.
+- The resultant facts: `res_mul`, `res_C`, `order_res_unit`.
+
+**The tube factorization over `𝓀⟦t⟧` is Lemma 5's second stage alone.** `FactorLift.liftMany` is generic (any
+`I`-adically complete ring), and Lemma 5 (`hensel_zpt`) is two applications of it over `ℤ_p⟦t⟧`. Mathlib supplies
+`resultant_prod_left`, `resultant_X_sub_C_pow_left`, `resultant_map_map`. `order_shift` (P6) and
+`sum_rootMultiplicity` (P6) finish the affine half.
+
+**Lemma 2 (`lemma2_main`) does not fit.** Its section assumes `[CharZero K]`. It is also stated for the valuations of
+`Risch.GC.K`'s Dedekind places on `FF C`, not for P's series model (`ordInfDatum` through `vStar`). The infinity half
+is short anyway, because P is transversal at infinity (`e = 1` at every point). `F*(s, w) = ∏_u (w − U_u(s))` over
+`𝓀⟦s⟧` (the `n` branches `brInf`, simple roots of `F_n(1, ·)`). So `F(1/s, y) = ∏_u (y − U_u/s)`, and
+`Res_y(F, b)(1/s) = ∏_u b(1/s, U_u/s)`. Taking orders: `Σ_u ordInf_u(b) = −deg Res_y(F, b)`.
+
+**Route.** `R := Res_y(F̄, b) ∈ 𝓀[x]`, assumed nonzero (`b` not divisible by `F̄`).
+- **Affine.** At `ξ`, `R(ξ + t) = ∏_η Res(R̄_η, b)` (`liftMany` and `resultant_prod_left`). Per tube,
+  `ord_t Res(R̄_η, b) = ordAff_{(ξ,η)}(b)`:
+  - write `b = πᵛ·unit` in `Ā`;
+  - `ord Res(R̄, π) = 1`, since `π = t` at `e = 1`, and at `e > 1` `π = y − η` with `Res = ±R̄(t, η)` of order 1 because
+    `F̄_x ≠ 0`;
+  - the branch map `Ā → 𝓀⟦s⟧` sends `π ↦ s` and units to units, so `ord_s b(branch) = v`.
+
+  So the fibre sum is `rootMultiplicity_ξ R`, and the affine total is `deg R`.
+- **Infinity:** `−deg R`, as above.
+
+**Size of (d): 1,100–1,800** (was 900–1,600):
+
+| part | lines |
+|---|---|
+| tube factorization over `𝓀⟦t⟧` (`liftMany`) | 80–150 |
+| per tube: `ord_t Res(R̄_η, b) = ordAff` (Lemma 6's ring facts; the branch map, through Mathlib's `PowerSeries.substAlgHom` for the x-branch) | 400–650 |
+| fibre sum, base change, total over the affine part | 150–250 |
+| infinity: `F* = ∏ (w − U_u)`, the `1/s` substitution, the resultant identity | 300–500 |
+| assembly in `sum_ordK3_zero`'s shape (a finite `T` of points) | 150–250 |
+
+**Risk:** the substitution `t ↦ X(s) − ξ` for the x-branch. Mathlib has `PowerSeries.subst`/`substAlgHom` but no
+`order_subst`. The proof only needs units ↦ units, and `π ↦ s` exactly, so no general order lemma is needed.
+
+**Totals:** rest of C ≈ 3,450–5,950; P6 ≈ **10,100–15,400**, against the trigger of 15,500.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
