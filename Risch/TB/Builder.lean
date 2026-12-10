@@ -39,12 +39,15 @@ inductive RefuseC where
   | undefined
   /-- An exp whose argument's derivative has a fractional coefficient on a log generator that no
   rescaled or rebased exp generator absorbs (after the coprime-base split, decision 2). (v5) Only
-  on `sfIn` inputs, where its meaning (out of the post-order transcendental class) is claimed;
-  off `sfIn` the run refuses `outOfScope "not sfIn"` instead (review of v4, L-2). -/
+  on `sfIn` inputs, (v6, ADR 0063 step 2) or on runs whose pass 1 brings no constant symbol into a
+  derivation (`noSymRunB`), where its meaning (out of the post-order transcendental class) is
+  claimed; otherwise the run refuses `outOfScope "symbol in a derivation"` instead (step 4 lifts
+  this under the independence condition). -/
   | rootOverLog
   /-- **(v3: decision 3, H2)** An honest out-of-scope refusal: claims nothing. Its reasons: the
-  restarts exceed `fuelOf e₀` (TB-S12: never on in-class `sfIn` inputs), and (v5) a would-be
-  `rootOverLog` on an input outside `sfIn` (decided on the input), and (stage 2, the lead
+  restarts exceed `fuelOf e₀` (TB-S12: never on in-class `sfIn` inputs), and (v5, v6) a would-be
+  `rootOverLog` on an input outside `sfIn` whose run brings a symbol into a derivation
+  (`noSymRunB`, decided by the run), and (stage 2, the lead
   2026-11-27) a restart that would charge an already-charged pair (`"repeat"`, decided by the run;
   TB-S8 shows it never happens on in-class inputs). `outOfClass` is removed (v3); v3's exponent
   cap is removed (v4, re-review H-A). -/
@@ -792,6 +795,37 @@ def pickC (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
     | .ok _ => (.ok c, i)
     | .error m' => pickC cf e₀ cs (i + 1) (m <|> some m')
 
+open CompPoly CPolynomial in
+/-- Every coefficient in `K` of a level element (numerators and denominators, through the levels). -/
+def coeffsF : (n : ℕ) → LvlK K n → List K
+  | 0, v => (List.range (v.1.num.natDegree + 1)).map v.1.num.coeff ++
+      (List.range (v.1.den.natDegree + 1)).map v.1.den.coeff
+  | n + 1, v => ((List.range (v.1.num.natDegree + 1)).map v.1.num.coeff ++
+      (List.range (v.1.den.natDegree + 1)).map v.1.den.coeff).flatMap (coeffsF n)
+
+/-- **(v2, measurement)** A computable reading of SF on a trace: every coefficient of every `wⱼ` has
+a checked preimage under `ι` (`back`). The reach measurement compares it with `sfIn`. -/
+def sfB (cf : BCfg K₀ K) (b : BSt K₀ K) : Bool :=
+  (List.finRange b.s.n).all fun j => (coeffsF b.s.n (b.s.T.w j)).all fun c => (cf.ops.back c).isSome
+
+/-- **ADR 0063 S2-D4. A computable sufficient check that pass 1 brings no constant symbol into a
+derivation** (untrusted helper; its spec `noSymRunB_spec` is what counts). Follows pass 1's restart
+chain from `{}` for at most `fuelOf e₀ + 1` passes, checking `sfB` on each pass's state; `false` if
+the chain does not end within that bound. -/
+def noSymRunGo (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) :
+    ℕ → BRun K → Bool → Bool
+  | 0, _, _ => false
+  | f + 1, rn, tw =>
+    sfB cf (match bpass cf rn sub sub0 [] [] (some []) with
+      | .go b | .fail _ b | .rescale _ _ b | .rescaleE _ _ b | .rescaleS _ b => b) &&
+    (match loopStep cf sub sub0 rn tw with
+      | .inl _ => true
+      | .inr (rn', tw', _) => noSymRunGo cf sub sub0 f rn' tw')
+
+/-- **ADR 0063 S2-D4 (the check).** `noSymRunGo` from `{}`, at most `fuelOf e₀ + 1` passes. -/
+def noSymRunB (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Bool :=
+  noSymRunGo cf (e₀.mapC cf.ι).subterms e₀.subterms (fuelOf e₀ + 1) {} false
+
 /-- **TB-D5 (v3). The builder with its trace.** Pass 1 with its restarts (`fuelOf e₀` passes); if
 it met log constants, pass 2 with the shifts that absorb them (pass 1's ledger kept); pass 2's
 certificate when its mirror gives a descent, else pass 1's; the result re-checked by `repOfC`, with
@@ -808,11 +842,14 @@ def buildCT (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
   let pick (cs : List (RepCertC K₀ K)) := pickC cf e₀ cs 0 none
   match loopA cf sub sub0 (fuelOf e₀) {} false BSt.init with
   | (.fail w b, _, _) =>
-    -- (v5, review of v4 L-2) `rootOverLog` is claimed only on `sfIn` inputs; off it, `outOfScope`.
+    -- (v5, review of v4 L-2) `rootOverLog` is claimed only on `sfIn` inputs; (ADR 0063 step 2, the
+    -- lead 2026-12-10) or on runs whose pass 1 brings no symbol into a derivation (`noSymRunB`);
+    -- otherwise `outOfScope` (step 4 lifts this under the independence condition).
     -- (stage 2b, the lead 2026-11-28, option (A′)) a formal-zero refusal (`undefined`) after a
     -- witness generator answers `outOfScope`, claiming nothing, on every input (decided by the run,
     -- like `"repeat"`: TB-S8 shows it never happens on in-class inputs)
-    (.error (if w = .rootOverLog ∧ sfIn e₀ = false then .outOfScope "not sfIn"
+    (.error (if w = .rootOverLog ∧ sfIn e₀ = false ∧ noSymRunB cf e₀ = false then
+        .outOfScope "symbol in a derivation"
       else if w = .undefined ∧
         b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) then
         .outOfScope "undefined after a witness generator"

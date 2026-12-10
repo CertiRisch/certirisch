@@ -258,7 +258,7 @@ theorem buildFQ_complete (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ 
     exfalso
     cases why with
     | undefined => exact buildFQ_undefined rep k e₀ hb ⟨κ, r, hκ, hdef⟩
-    | rootOverLog => exact (buildFQ_rootOverLog rep k e₀ hb).2 κ r hκ hdef hch
+    | rootOverLog => exact (buildFQ_rootOverLog rep k e₀ hb) κ r hκ hdef hch
     | internal m => exact buildFQ_ne_internal rep k e₀ m hb
     | outOfScope str =>
       have hb0 := hb
@@ -269,7 +269,7 @@ theorem buildFQ_complete (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ 
       · rename_i w b _ _ hla
         simp only [Except.error.injEq] at hb
         split_ifs at hb with h1 h2
-        · rw [hsf] at h1; exact absurd h1.2 (by decide)
+        · rw [hsf] at h1; exact absurd h1.2.1 (by decide)
         · obtain ⟨rn', hr, hp⟩ := Ex.loopA_fail _ _ _ _ .init RefuseC.undefined b
             (by intro m h'; cases h') (by rw [hla, h2.1])
           exact L5.bpass_undef_cls rep k e₀ κ r hdef hch hsf hr hp

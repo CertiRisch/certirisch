@@ -220,26 +220,14 @@ def InTransClass (e₀ : ExprK K₀) : Prop :=
     e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) ∧
     ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀
 
-open CompPoly CPolynomial in
-/-- Every coefficient in `K` of a level element (numerators and denominators, through the levels). -/
-def coeffsF : (n : ℕ) → LvlK K n → List K
-  | 0, v => (List.range (v.1.num.natDegree + 1)).map v.1.num.coeff ++
-      (List.range (v.1.den.natDegree + 1)).map v.1.den.coeff
-  | n + 1, v => ((List.range (v.1.num.natDegree + 1)).map v.1.num.coeff ++
-      (List.range (v.1.den.natDegree + 1)).map v.1.den.coeff).flatMap (coeffsF n)
-
-/-- **(v2, measurement)** A computable reading of SF on a trace: every coefficient of every `wⱼ` has
-a checked preimage under `ι` (`back`). The reach measurement compares it with `sfIn`. -/
-def sfB (cf : BCfg K₀ K) (b : BSt K₀ K) : Bool :=
-  (List.finRange b.s.n).all fun j => (coeffsF b.s.n (b.s.T.w j)).all fun c => (cf.ops.back c).isSome
-
 open Risch.Analytic in
 /-- **TB-D8 (v5). What a refusal claims.** `undefined`: `e₀` is defined in no `cS r` at real
-parameter values. `rootOverLog`: `e₀` is `sfIn` and, wherever it is defined there, its post-order
-chain is not transcendental (v5: the `sfIn` part is claimed, not assumed). `outOfScope`: nothing (the fuel). `internal`: `False`. -/
+parameter values. `rootOverLog`: wherever `e₀` is defined there, its post-order chain is not transcendental
+(v6, ADR 0063 step 2: no `sfIn` conjunct; `buildCT` refuses it only on `sfIn` inputs or runs whose
+pass 1 brings no symbol into a derivation (`noSymRunB`)). `outOfScope`: nothing (the fuel). `internal`: `False`. -/
 def RefuseC.Meaning (e₀ : ExprK K₀) : RefuseC → Prop
   | .undefined => ¬ ValidC e₀
-  | .rootOverLog => sfIn e₀ = true ∧ ∀ (κ : K₀ →+* ℂ) (r : ℝ), RealK κ →
+  | .rootOverLog => ∀ (κ : K₀ →+* ℂ) (r : ℝ), RealK κ →
       e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) →
       ¬ ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀
   | .outOfScope _ => True
