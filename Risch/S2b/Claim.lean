@@ -598,6 +598,155 @@ theorem pass_facts (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x)
   simp [StC.init] at hfst
   exact ⟨hPm.2.2.2.1, hfst, hW.1, hW.2⟩
 
+theorem inpassFd_keys_nodup {m : ℕ} (rr : Fin m → ℚ) : ((inpassFd rr).map (·.1)).Nodup := by
+  unfold inpassFd
+  rw [List.map_map]
+  exact (List.nodup_finRange _).filter _ |>.map Fin.val_injective
+
+theorem range_prefix {n : ℕ} {A B : List ℕ} (h : List.range n = A ++ B) : A = List.range A.length := by
+  have hlen : A.length ≤ n := by have := congrArg List.length h; simp at this; omega
+  calc A = (List.range n).take A.length := by rw [h]; simp
+    _ = List.range (min A.length n) := List.take_range
+    _ = List.range A.length := by rw [Nat.min_eq_left hlen]
+
+theorem idx_snoc {L : List (LedgerE KJ)} (hidx : ∀ (i : ℕ) (e : LedgerE KJ), L[i]? = some e → e.idx = i)
+    {e : LedgerE KJ} (he : e.idx = L.length) :
+    ∀ (i : ℕ) (e' : LedgerE KJ), (L ++ [e])[i]? = some e' → e'.idx = i := by
+  intro i e' h
+  by_cases hi : i < L.length
+  · rw [List.getElem?_append_left hi] at h; exact hidx i e' h
+  · rw [List.getElem?_append_right (by omega)] at h
+    by_cases h0 : i - L.length = 0
+    · rw [h0] at h; simp at h; subst h; rw [he]; omega
+    · rw [List.getElem?_eq_none (by simp; omega)] at h; cases h
+
+/-- **The step lemma's hypotheses along the pass, up to its re-basing stop.** -/
+theorem path_step (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x)
+    {e₀ : ExprK (FQ k)} (κ : FQ k →+* ℂ) (r : ℝ)
+    (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hsfin : sfIn e₀ = true) (hnl : expArgHasLog e₀ = false)
+    {rn rn' : BRun KJ} (hscale : rn.scale = []) (hlc : rn.lc = []) (hsp : rn.splitAt = [])
+    (hshift : rn.shift = []) (hc0 : rn.charged = []) (hed : ∀ q, lookD rn.ediv q 1 ≠ 0)
+    (hsc' : rn'.scale = rn.scale) (hlc' : rn'.lc = rn.lc) (hsp' : rn'.splitAt = rn.splitAt)
+    (hshift' : rn'.shift = []) (hc0' : rn'.charged = [])
+    {qs rest : List ℕ} {p : ℕ} {bp : BSt (FQ k) KJ}
+    (hcut : List.range (e₀.mapC (liftHom k J)).subterms.length = qs ++ p :: rest)
+    (hgo : bpass.go (cfFQ rep k J) rn (e₀.mapC (liftHom k J)).subterms e₀.subterms qs initB = .go bp)
+    {fd : List (ℕ × ℕ)} (hnd : (fd.map (·.1)).Nodup)
+    (hfd : ∀ jd ∈ fd, jd.1 < bp.L.length ∧ 0 < jd.2 ∧ isLogAt bp.L jd.1 = false)
+    (hediv : rn'.ediv = mergeE rn.ediv (fd.map fun jd => (bp.epos.getD jd.1 0, jd.2))) :
+    ∀ qs1 q qs2 bb bb1, qs = qs1 ++ q :: qs2 →
+      bpass.go (cfFQ rep k J) rn (e₀.mapC (liftHom k J)).subterms e₀.subterms qs1 initB = .go bb →
+      bstep (cfFQ rep k J) rn (e₀.mapC (liftHom k J)).subterms e₀.subterms bb q = .go bb1 →
+      bstep (cfFQ rep k J) rn' (e₀.mapC (liftHom k J)).subterms e₀.subterms
+        (bb.mapRebase (cfFQ rep k J) fd) q = .go (bb1.mapRebase (cfFQ rep k J) fd) := by
+  intro qs1 q qs2 bb bb1 hqs hgo1 hst
+  set cf := cfFQ rep k J with hcf
+  set sub := (e₀.mapC (liftHom k J)).subterms with hsubdef
+  have hσ : cf.σ.length = J := by simp [hcf, cfFQ, symsFQ]
+  -- the path positions
+  have hq1 : qs1 = List.range qs1.length :=
+    range_prefix (B := q :: (qs2 ++ p :: rest)) (by rw [hcut, hqs]; simp)
+  have hqq : q = qs1.length := by
+    have h3 : List.range sub.length = qs1 ++ q :: (qs2 ++ p :: rest) := by rw [hcut, hqs]; simp
+    have h4 := congrArg (fun l => l[qs1.length]?) h3
+    have hlt : qs1.length < sub.length := by have := congrArg List.length h3; simp at this; omega
+    simp only [List.getElem?_range hlt, List.getElem?_append_right (le_refl _), Nat.sub_self,
+      List.getElem?_cons_zero, Option.some.injEq] at h4
+    exact h4.symm
+  have hqs0 : qs = List.range qs.length := range_prefix hcut
+  -- facts at bb, bb1 and bp
+  obtain ⟨hreg, hpos, ⟨hL0, hJ, hlf, hw, hsh, hg, hM, hE⟩, hF⟩ :=
+    pass_facts rep hrep κ r hdef hsfin hnl hscale hlc hsp hshift hc0 hed qs1.length bb (hq1 ▸ hgo1)
+  have hgo1' : bpass.go cf rn sub e₀.subterms (qs1 ++ [q]) initB = .go bb1 := by
+    rw [go_append, hgo1]; simp only [bpass.go, hst]
+  have hrestgo : bpass.go cf rn sub e₀.subterms qs2 bb1 = .go bp := by
+    rw [hqs, show qs1 ++ q :: qs2 = (qs1 ++ [q]) ++ qs2 by simp, go_append, hgo1'] at hgo
+    exact hgo
+  have hpre1 : bb1.L <+: bp.L := (go_prefix hsp qs2 bb1 hrestgo).1
+  have hpreE1 : bb1.epos <+: bp.epos := (go_prefix hsp qs2 bb1 hrestgo).2
+  have hpre0 : bb.L <+: bb1.L := (bstep_go_epos hsp hst).1
+  obtain ⟨-, -, ⟨-, -, -, hw1, -, -, -, -⟩, -⟩ :=
+    pass_facts rep hrep κ r hdef hsfin hnl hscale hlc hsp hshift hc0 hed (qs1 ++ [q]).length bb1
+      (by rw [← range_prefix (B := qs2 ++ p :: rest) (by rw [hcut, hqs]; simp)]; exact hgo1')
+  obtain ⟨-, -, ⟨-, hJp, -, -, -, -, -, hEp⟩, -⟩ :=
+    pass_facts rep hrep κ r hdef hsfin hnl hscale hlc hsp hshift hc0 hed qs.length bp (hqs0 ▸ hgo)
+  obtain ⟨hI, hD, hAI⟩ := hF bp.L (hpre0.trans hpre1)
+  have hlogk : ∀ jd ∈ fd, ∀ L : List (LedgerE KJ), L <+: bp.L → isLogAt L jd.1 = false := by
+    intro jd hjd L hL
+    have := (hfd jd hjd).2.2
+    unfold isLogAt at this ⊢
+    by_cases hlt : jd.1 < L.length
+    · obtain ⟨t, ht⟩ := hL
+      rw [← ht, List.getElem?_append_left hlt] at this; exact this
+    · rw [List.getElem?_eq_none (by omega)]
+  have hfdk : ∀ jd ∈ fd, jd.1 < cf.σ.length ∧ 0 < jd.2 := fun jd hjd =>
+    ⟨by rw [hσ]; have := (hfd jd hjd).1; have := hJp.1; omega, (hfd jd hjd).2.1⟩
+  have hRL := rebaseLawful_cfFQ rep k J
+  have hidx := hJ.2
+  have hJl := hJ.1
+  refine bstep_mapRebase_ch (rn := rn) (rn' := rn') (rebaseCtx_cfFQ rep k J e₀) (liftHom k J) rfl hfdk hnd
+    hsc' hlc' hsp' hshift hshift' hreg hsh (qindep_of_listInd hAI)
+    (rebaseOK_gen hRL hnd hfdk (fun jd hjd => hlogk jd hjd _ (hpre0.trans hpre1)) hidx)
+    (fun m hm i hi => (hM m hm).2 i hi) (fun m hm => (hM m hm).1) ?hed ?hokE ?hlogN ?hokL ?hsplit ?hrel
+    hw1 ?hgf hst
+  case hgf =>
+    have hrn : ({ rn with charged := [] } : BRun KJ) = rn := by
+      rcases rn with ⟨sc, lc, sh, ed, sp, ch, ps⟩
+      dsimp only at hc0
+      subst hc0; rfl
+    rw [hrn]
+    show (bstep cf rn sub e₀.subterms bb q).isRE = false
+    rw [hst]; rfl
+  case hed =>
+    rintro ⟨a, hL1⟩
+    rw [hediv]
+    rcases bstep_go_epos' hsp hst with ⟨hL, -⟩ | ⟨e, -, hE1⟩
+    · rw [hL] at hL1; simpa using congrArg List.length hL1
+    · refine lookD_merge_new hnd (hEp.2.1.imp (fun h => Nat.ne_of_lt h))
+        (fun jd hjd => by rw [hEp.1]; exact (hfd jd hjd).1) rn.ediv ?_
+      obtain ⟨t, ht⟩ := hpreE1
+      rw [← ht, hE1, List.append_assoc, List.getElem?_append_right (by rw [hE.1]),
+        hE.1, Nat.sub_self]
+      rfl
+  case hokE =>
+    intro a
+    refine rebaseOK_gen hRL hnd hfdk (fun jd hjd => ?_) (idx_snoc hidx (by rfl))
+    by_cases hlt : jd.1 < bb.L.length
+    · rw [isLogAt_append_lt hlt]; exact hlogk jd hjd _ (hpre0.trans hpre1)
+    · unfold isLogAt
+      by_cases he : jd.1 = bb.L.length
+      · rw [he, List.getElem?_append_right (le_refl _), Nat.sub_self]; rfl
+      · rw [List.getElem?_eq_none (by simp; omega)]
+  case hlogN =>
+    intro hl
+    apply lookD_not_mem
+    intro hm
+    obtain ⟨jd, hjd, hjk⟩ := List.mem_map.mp hm
+    have h1 := (hfd jd hjd).2.2
+    rw [hjk, LogPre.of_prefix hpre1 _ hl] at h1
+    cases h1
+  case hokL =>
+    intro hl y
+    refine rebaseOK_gen hRL hnd hfdk (fun jd hjd => ?_) (idx_snoc hidx (by rfl))
+    by_cases hlt : jd.1 < bb.L.length
+    · rw [isLogAt_append_lt hlt]; exact hlogk jd hjd _ (hpre0.trans hpre1)
+    · unfold isLogAt
+      by_cases he : jd.1 = bb.L.length
+      · exfalso
+        have h1 := (hfd jd hjd).2.2
+        rw [he, LogPre.of_prefix hpre1 _ hl] at h1
+        cases h1
+      · rw [List.getElem?_eq_none (by simp; omega)]
+  case hsplit =>
+    intro κ' hκ'
+    exact Risch.TB.FQOps.hsplit_FQ rep hrep k J fd (fun jd hjd => ⟨by have := (hfd jd hjd).1; have := hJp.1; omega,
+      (hfd jd hjd).2.1⟩) hnd (exOf cf.σ bb.L)
+      (fun e he => ⟨by have := (exOf_mem hidx e he).1; omega, (exOf_mem hidx e he).2⟩) κ' hκ'
+  case hrel =>
+    intro κ0
+    exact hrel_FQ rep hrep k J fd bb.L hlf κ0
+
 end PassFQ
 
 end Risch.S2b
