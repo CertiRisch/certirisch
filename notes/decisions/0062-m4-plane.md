@@ -4126,6 +4126,28 @@ is short anyway, because P is transversal at infinity (`e = 1` at every point). 
 
 **Totals:** rest of C ≈ 3,450–5,950; P6 ≈ **10,100–15,400**, against the trigger of 15,500.
 
+#### 2.27.15 (d): the ramified-tube lemma works (2026-12-10, 4,536 lines)
+
+**Lead:** go ahead with (d), the ramified-tube lemma first, and report as soon as it works or doesn't. The trigger
+stays at 15,500.
+
+**It works** (`P6/Tube.lean`, 173 lines; standard axioms, no `sorry`):
+- **`tube_order_eq` (generic).** If `Ā = 𝓀⟦t⟧[y]/(R̄)` is local with maximal ideal `(π)`, `ord Res(R̄, π) = 1`, and a
+  ring hom `ρ : Ā → 𝓀⟦s⟧` has `ord ρ(π) = 1`, then `ord Res(R̄, g) = ord ρ(g)` for all `g`. The proof writes
+  `g = πᵛ·unit` (`LocalDVR.exists_pow_mul_unit`) and uses Lemma 6's `res_mul`, `res_pow` and `order_res_unit`.
+- **`tube_order_ram`.** At a point with `F_x ≠ 0 = F_y`, for the tube `R̄` over `(y − η)ᵉ`, the tube's resultant gives
+  `ordAff`:
+  - the maximal ideal is `(y − η)`, by Lemma 6's `maximalIdeal_eq_q`, with the relation from `taylor_t`;
+  - `ord Res(R̄, y − η) = ord R̄(t, η) = 1`, because `F(ξ + t, η) = t·G(η)` with `G(0, η) = F_x ≠ 0`;
+  - `ρ` is `t ↦ brX − ξ`, `y ↦ η + s`, built with Mathlib's `PowerSeries.substAlgHom`.
+
+  The risk named in §2.27.14 did not materialize. The proof needs only `subst_coe`, `substAlgHom.commutes` and
+  `constantCoeff_subst_of_constantCoeff_zero`, not a general order lemma for substitution.
+
+**Revised size of (d): 850–1,400** (was 1,100–1,800). The per-tube part was estimated at 400–650 and the ramified
+case took 173. The unramified case (`π = t`, `ρ` the y-branch, no substitution) should take 100–200. P6 ≈
+**9,850–15,000**.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
