@@ -1,4 +1,5 @@
 import Risch.S2b.FreeE
+import Risch.S2b.Claim
 
 /-!
 # ADR 0051 S2b-P2: F2 along passes and runs
@@ -14,40 +15,7 @@ open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.TB.SF R
   Risch.TB.L5 Risch.TB.Sat Risch.TB.AI Risch.Analytic CompPoly
 open scoped Differential
 
-section Merge
 
-theorem lookD_upd (l : List (ℕ × ℕ)) (k v e d : ℕ) :
-    lookD (l.filter (·.1 ≠ k) ++ [(k, v)]) e d = if e = k then v else lookD l e d := by
-  unfold lookD
-  rw [List.find?_append]
-  split_ifs with he
-  · subst he
-    have : (l.filter (·.1 ≠ e)).find? (·.1 = e) = none := by
-      rw [List.find?_eq_none]; intro x hx; simp at hx ⊢; exact hx.2
-    rw [this]; simp
-  · have : (l.filter (·.1 ≠ k)).find? (·.1 = e) = l.find? (·.1 = e) := by
-      rw [List.find?_filter]
-      congr 1; funext x
-      by_cases hx : x.1 = e
-      · simp [hx, he]
-      · simp [hx]
-    rw [this]
-    cases h : l.find? (·.1 = e) <;> simp [he, Ne.symm he]
-
-/-- **`mergeE` multiplies each divisor by the updates at its key.** -/
-theorem lookD_mergeE (e : ℕ) : ∀ (upd old : List (ℕ × ℕ)),
-    lookD (mergeE old upd) e 1 = lookD old e 1 * ((upd.filter (·.1 = e)).map (·.2)).prod
-  | [], old => by simp [mergeE]
-  | pd :: upd, old => by
-    have hstep : mergeE old (pd :: upd) =
-        mergeE ((old.filter (·.1 ≠ pd.1)) ++ [(pd.1, lookD old pd.1 1 * pd.2)]) upd := rfl
-    rw [hstep, lookD_mergeE e upd, lookD_upd]
-    by_cases he : e = pd.1
-    · subst he; simp [List.filter_cons, mul_assoc]
-    · have : ¬ pd.1 = e := Ne.symm he
-      simp [List.filter_cons, he, this]
-
-end Merge
 
 
 section Walk2

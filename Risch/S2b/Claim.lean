@@ -235,6 +235,185 @@ theorem bstep_go_MirI {cf : BCfg K₀ K} {rn : BRun K} (hsp : rn.splitAt = []) {
 end Epos
 
 
+section Merge
+
+theorem lookD_upd (l : List (ℕ × ℕ)) (k v e d : ℕ) :
+    lookD (l.filter (·.1 ≠ k) ++ [(k, v)]) e d = if e = k then v else lookD l e d := by
+  unfold lookD
+  rw [List.find?_append]
+  split_ifs with he
+  · subst he
+    have : (l.filter (·.1 ≠ e)).find? (·.1 = e) = none := by
+      rw [List.find?_eq_none]; intro x hx; simp at hx ⊢; exact hx.2
+    rw [this]; simp
+  · have : (l.filter (·.1 ≠ k)).find? (·.1 = e) = l.find? (·.1 = e) := by
+      rw [List.find?_filter]
+      congr 1; funext x
+      by_cases hx : x.1 = e
+      · simp [hx, he]
+      · simp [hx]
+    rw [this]
+    cases h : l.find? (·.1 = e) <;> simp [he, Ne.symm he]
+
+/-- **`mergeE` multiplies each divisor by the updates at its key.** -/
+theorem lookD_mergeE (e : ℕ) : ∀ (upd old : List (ℕ × ℕ)),
+    lookD (mergeE old upd) e 1 = lookD old e 1 * ((upd.filter (·.1 = e)).map (·.2)).prod
+  | [], old => by simp [mergeE]
+  | pd :: upd, old => by
+    have hstep : mergeE old (pd :: upd) =
+        mergeE ((old.filter (·.1 ≠ pd.1)) ++ [(pd.1, lookD old pd.1 1 * pd.2)]) upd := rfl
+    rw [hstep, lookD_mergeE e upd, lookD_upd]
+    by_cases he : e = pd.1
+    · subst he; simp [List.filter_cons, mul_assoc]
+    · have : ¬ pd.1 = e := Ne.symm he
+      simp [List.filter_cons, he, this]
+
+end Merge
+
+section Rebase
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- **A lawful re-basing of any ledger** whose entries are at their own index and whose re-based
+keys are symbols and not log entries. -/
+theorem rebaseOK_gen {cf : BCfg K₀ K} (h : RebaseLawful cf) {fd : List (ℕ × ℕ)} {L : List (LedgerE K)}
+    (hnd : (fd.map (·.1)).Nodup) (hfd : ∀ jd ∈ fd, jd.1 < cf.σ.length ∧ 0 < jd.2)
+    (hlog : ∀ jd ∈ fd, isLogAt L jd.1 = false)
+    (hidx : ∀ (i : ℕ) (e : LedgerE K), L[i]? = some e → e.idx = i) :
+    RebaseOK (rebaseMap cf fd) cf.σ fd L := by
+  intro i e he
+  refine ⟨lookD_pos fd (fun jd h' => (hfd jd h').2) i, ?_, ?_⟩
+  · rw [hidx i e he]
+    by_cases hi : i < cf.σ.length
+    · exact rebaseMap_sym cf h fd hnd hfd i hi
+    · have h1 : lookD fd i 1 = 1 := by
+        apply lookD_not_mem
+        intro hm
+        obtain ⟨jd, hjd, rfl⟩ := List.mem_map.mp hm
+        exact hi (hfd jd hjd).1
+      rw [h1, pow_one, List.getD_eq_default _ _ (by omega), ← rebaseRH_coe cf h fd, map_zero]
+  · intro i' c bb ab hab
+    subst hab
+    apply lookD_not_mem
+    intro hm
+    obtain ⟨jd, hjd, rfl⟩ := List.mem_map.mp hm
+    have := hlog jd hjd
+    simp [isLogAt, he] at this
+
+/-- Unique coordinates from independence. -/
+theorem qindep_of_listInd {as : List K} (h : ListInd as) :
+    QIndep (fun j : Fin as.length => LvlK.cst 0 (as.get j)) := by
+  intro r r' hr
+  rw [combQK_cst, combQK_cst] at hr
+  exact h.coeff_eq r r' (RingHom.injective (LvlK.cst (K := K) 0) hr)
+
+/-- The exp entries' symbols, by index. -/
+theorem exOf_mem {σ : List K} {L : List (LedgerE K)}
+    (hidx : ∀ (i : ℕ) (e : LedgerE K), L[i]? = some e → e.idx = i) :
+    ∀ e ∈ exOf σ L, e.1 < L.length ∧ e.2 = σ.getD e.1 0 := by
+  intro e he
+  unfold exOf at he
+  rw [List.mem_filterMap] at he
+  obtain ⟨⟨x, i⟩, hx, hxe⟩ := he
+  rw [List.mem_zipIdx_iff_getElem?] at hx
+  simp only at hx
+  cases x with
+  | logK => cases hxe
+  | expK j a =>
+    simp only [Option.some.injEq] at hxe
+    subst hxe
+    have hj := hidx i _ hx
+    simp only [LedgerE.idx] at hj
+    exact ⟨(List.getElem?_eq_some_iff.mp hx).1, by rw [hj]⟩
+
+/-- The factors of a key: with distinct keys, the product over the key's entries is its value. -/
+theorem prod_filter_key : ∀ (fd : List (ℕ × ℕ)), (fd.map (·.1)).Nodup → ∀ i,
+    ((fd.filter (·.1 = i)).map (·.2)).prod = lookD fd i 1
+  | [], _, i => by simp [lookD]
+  | (j, d) :: fd, hnd, i => by
+    simp only [List.map_cons, List.nodup_cons] at hnd
+    rw [lookD_cons]
+    by_cases hj : j = i
+    · subst hj
+      have hnil : fd.filter (·.1 = j) = [] := by
+        rw [List.filter_eq_nil_iff]
+        intro x hx hxj
+        exact hnd.1 (List.mem_map.2 ⟨x, hx, by simpa using hxj⟩)
+      simp [List.filter_cons, hnil]
+    · simp [List.filter_cons, hj, prod_filter_key fd hnd.2 i]
+
+/-- **The divisor relation at a new exp entry**: the merged divisor at its creating position is
+the old one times the entry's re-basing factor (`epos` without repeats). -/
+theorem lookD_merge_new {fd : List (ℕ × ℕ)} (hnd : (fd.map (·.1)).Nodup) {epos : List ℕ}
+    (hep : epos.Nodup) (hk : ∀ jd ∈ fd, jd.1 < epos.length) (ediv : List (ℕ × ℕ)) {i p : ℕ}
+    (hi : epos[i]? = some p) :
+    lookD (mergeE ediv (fd.map fun jd => (epos.getD jd.1 0, jd.2))) p 1 =
+      lookD ediv p 1 * lookD fd i 1 := by
+  rw [lookD_mergeE, ← prod_filter_key fd hnd i]
+  congr 2
+  rw [List.filter_map, List.map_map]
+  congr 1
+  apply List.filter_congr
+  intro jd hjd
+  have hlt := hk jd hjd
+  have hil : i < epos.length := (List.getElem?_eq_some_iff.mp hi).1
+  simp only [Function.comp, decide_eq_decide]
+  rw [List.getD_eq_getElem _ _ hlt]
+  constructor
+  · intro he
+    have := (List.getElem?_eq_some_iff.mp hi).2
+    exact (List.Nodup.getElem_inj_iff hep).1 (he.trans this.symm)
+  · rintro rfl
+    exact (List.getElem?_eq_some_iff.mp hi).2
+
+end Rebase
+
+
+section Scope
+
+/-- **On the widened scope every exp argument is `noLX`** (no log, no `x`-dependent exp or log):
+`sfIn` and no log in an exp's argument. -/
+theorem exp_args_noLX {k : ℕ} {e₀ : ExprK (FQ k)} (hsf : sfIn e₀ = true)
+    (hnl : expArgHasLog e₀ = false) : ∀ b, ExprK.exp b ∈ e₀.subterms → noLX b = true := by
+  intro b hb
+  have hlog : hasLogS b = false := by
+    by_contra hl
+    obtain ⟨t, ht, c, rfl⟩ := exists_log_of_hasLogS b (by simpa using hl)
+    have : expArgHasLog e₀ = true := by
+      unfold expArgHasLog
+      rw [List.any_eq_true]
+      exact ⟨_, hb, by simp only; rw [List.any_eq_true]; exact ⟨_, ht, rfl⟩⟩
+    rw [hnl] at this; cases this
+  simp only [noLX, hlog, Bool.not_false, Bool.and_true]
+  by_cases hx : xFreeE (ExprK.exp b) = true
+  · exact noXEL_of_xFree b (by simpa [xFreeE] using hx)
+  · simp only [Bool.not_eq_true] at hx
+    exact noXEL_of_shape b ((shape_exp hx).2 (sfIn_sub hsf _ hb)) hlog
+
+theorem noXEL_mapC' {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] [Field K]
+    [DecidableEq K] [CharZero K] [ConstSpan K] (φ : K₀ → K) : ∀ e : ExprK K₀, noXEL (e.mapC φ) = noXEL e
+  | .x | .cst _ => rfl
+  | .add a b | .mul a b => by simp [ExprK.mapC, noXEL, noXEL_mapC' φ a, noXEL_mapC' φ b]
+  | .neg a | .inv a | .zpow a _ => by simp [ExprK.mapC, noXEL, noXEL_mapC' φ a]
+  | .exp a | .log a => by simp only [ExprK.mapC, noXEL]; exact xFreeE_mapC φ _
+
+theorem exp_args_noLX_mapC {k J : ℕ} {ι : FQ k → FQ (k + J)} (hι : Function.Injective ι)
+    {e₀ : ExprK (FQ k)} (h : ∀ b, ExprK.exp b ∈ e₀.subterms → noLX b = true) :
+    ∀ b, ExprK.exp b ∈ (e₀.mapC ι).subterms → noLX b = true := by
+  intro b hb
+  rw [subterms_mapC hι] at hb
+  obtain ⟨y, hy, hyb⟩ := List.mem_map.1 hb
+  cases y <;> simp [ExprK.mapC] at hyb
+  rename_i b₀
+  subst hyb
+  have := h b₀ hy
+  simp only [noLX, Bool.and_eq_true, Bool.not_eq_true'] at this ⊢
+  rw [noXEL_mapC', hasLogS_mapC]; exact this
+
+end Scope
+
+
 section Path
 
 variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
@@ -289,5 +468,136 @@ theorem go_prefix {cf : BCfg K₀ K} {rn : BRun K} (hsp : rn.splitAt = []) {sub 
     | _ => rw [hs] at h; cases h
 
 end Path
+
+
+section PassFQ
+
+open Risch.TB.R3 Risch.TB.L5 Risch.TB.Sat Risch.TB.AI Risch.Analytic CompPoly
+open scoped Differential
+
+variable {k J : ℕ}
+
+local notation "KJ" => FQ (k + J)
+
+/-- **`epos` invariant:** one creating position per entry, strictly increasing, all visited. -/
+def EP (b : BSt (FQ k) KJ) : Prop :=
+  b.epos.length = b.L.length ∧ b.epos.Pairwise (· < ·) ∧ ∀ e ∈ b.epos, e < b.s.val.length
+
+theorem bstep_go_EP {cf : BCfg (FQ k) KJ} {rn : BRun KJ} (hsp : rn.splitAt = [])
+    {sub : List (ExprK KJ)} {sub0 : List (ExprK (FQ k))} {b b' : BSt (FQ k) KJ} {a : ℕ}
+    (hpos : b.s.val.map Prod.fst = List.range a) (hE : EP b)
+    (h : bstep cf rn sub sub0 b a = .go b') : EP b' := by
+  obtain ⟨hl, hp, hb⟩ := hE
+  have hf := bstep_go_fst h
+  have hla : b.s.val.length = a := by simpa using congrArg List.length hpos
+  have hla' : b'.s.val.length = a + 1 := by
+    have := congrArg List.length hf; simp at this; omega
+  rcases bstep_go_epos' hsp h with ⟨hL, hE⟩ | ⟨e, hL, hE⟩
+  · unfold EP; rw [hL, hE, hla']
+    exact ⟨hl, hp, fun x hx => by have := hb x hx; omega⟩
+  · unfold EP; rw [hL, hE, hla']
+    refine ⟨by simp [hl], ?_, ?_⟩
+    · rw [List.pairwise_append]
+      exact ⟨hp, List.pairwise_singleton _ _, fun x hx y hy => by
+        simp at hy; subst hy; have := hb x hx; omega⟩
+    · intro x hx
+      rcases List.mem_append.1 hx with hx | hx
+      · have := hb x hx; omega
+      · simp at hx; omega
+
+theorem go_fst {cf : BCfg (FQ k) KJ} {rn : BRun KJ} {sub : List (ExprK KJ)}
+    {sub0 : List (ExprK (FQ k))} : ∀ (ps : List ℕ) (b : BSt (FQ k) KJ) {b' : BSt (FQ k) KJ},
+    bpass.go cf rn sub sub0 ps b = .go b' → b'.s.val.map Prod.fst = b.s.val.map Prod.fst ++ ps
+  | [], b, b', h => by simp only [bpass.go] at h; cases h; simp
+  | p :: ps, b, b', h => by
+    simp only [bpass.go] at h
+    cases hs : bstep cf rn sub sub0 b p with
+    | go b1 =>
+      rw [hs] at h
+      rw [go_fst ps b1 h, bstep_go_fst hs]; simp
+    | _ => rw [hs] at h; cases h
+
+/-- The invariants along a pass that do not depend on the final ledger. -/
+def PassI (sub : List (ExprK KJ)) (b : BSt (FQ k) KJ) : Prop :=
+  L0Inv sub b.s ∧ LedJ J b.L ∧ LogFr b ∧ W0.hasW b = false ∧ (∀ y ∈ b.s.sh, y = 0) ∧
+    GInv sub b ∧ MirI b ∧ EP b
+
+/-- The invariants along a pass relative to a final ledger `Lf`. -/
+def PassF (Lf : List (LedgerE KJ)) (sub : List (ExprK KJ)) (b : BSt (FQ k) KJ) : Prop :=
+  IInvX (φ := (FA k J Lf).subtype) sub b.s ∧ LedIF Lf b.L ∧ ListInd (b.L.map (·.a (symsFQ k J)))
+
+/-- The pass's start state. -/
+abbrev initB : BSt (FQ k) KJ := ⟨StC.init, [], [], [], [], [], [], some (StC.init, [], []), []⟩
+
+/-- **Along an uncharged restart pass on the widened scope, every state reached keeps the pass
+invariants**, and those relative to any final ledger its ledger is a prefix of. -/
+theorem pass_facts (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x)
+    {e₀ : ExprK (FQ k)} (κ : FQ k →+* ℂ) (r : ℝ)
+    (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hsfin : sfIn e₀ = true) (hnl : expArgHasLog e₀ = false)
+    {rn : BRun KJ} (hscale : rn.scale = []) (hlc : rn.lc = []) (hsp : rn.splitAt = [])
+    (hshift : rn.shift = []) (hc0 : rn.charged = []) (hed : ∀ q, lookD rn.ediv q 1 ≠ 0) :
+    ∀ (a : ℕ) (bb : BSt (FQ k) KJ),
+      bpass.go (cfFQ rep k J) rn (e₀.mapC (liftHom k J)).subterms e₀.subterms (List.range a)
+        initB = .go bb →
+      IsRegularTowerK bb.s.T ∧ bb.s.val.map Prod.fst = List.range a ∧
+        PassI (e₀.mapC (liftHom k J)).subterms bb ∧
+        ∀ Lf, bb.L <+: Lf → PassF Lf (e₀.mapC (liftHom k J)).subterms bb := by
+  intro a bb hgo
+  have hι : Function.Injective (liftHom k J) := (liftHom k J).injective
+  have hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true := sfIn_sub hsfin
+  have hsf' : ∀ y ∈ (e₀.mapC (liftHom k J)).subterms, (sfShape y).2 = true := by
+    intro y hy
+    rw [subterms_mapC hι] at hy
+    obtain ⟨y₀, hy₀, rfl⟩ := List.mem_map.mp hy
+    rw [sfShape_mapC]; exact hsf y₀ hy₀
+  have hnl' := noLogArg_of (J := J) hι hnl
+  have hexpX := exp_args_noLX_mapC (J := J) hι (exp_args_noLX hsfin hnl)
+  have hcst := fun c (hc : ExprK.cst c ∈ (e₀.mapC (liftHom k J)).subterms) => cst_mem_mapC hι hc
+  have hok := logRelOK_FQ rep hrep k J
+  have hκ' : ∀ c, (((algebraMap ℂ (M (r : ℂ))).comp κ) c)′ = 0 := fun c => const_deriv _ _
+  set sub := (e₀.mapC (liftHom k J)).subterms with hsubdef
+  let Q : BSt (FQ k) KJ → Prop := fun b => PassI sub b ∧ ∀ Lf, b.L <+: Lf → PassF Lf sub b
+  have hstep : ∀ (a : ℕ) (b b' : BSt (FQ k) KJ),
+      PInv (liftHom k J) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) e₀ κ rn a b → Q b →
+      bstep (cfFQ rep k J) rn sub e₀.subterms b a = .go b' → Q b' := by
+    intro a b b' hP hQ hs
+    obtain ⟨-, hS, hB, hT, -, -, hpos⟩ := hP
+    obtain ⟨⟨hL0, hJ, hlf, hw, hsh, hg, hM, hE⟩, hF⟩ := hQ
+    refine ⟨⟨bstep_go_L0 hlc rfl hsf' hnl' hcst hS hB hL0 hs, bstep_go_LedJ hsp hJ hs,
+      bstep_go_logfr hok hsp hw hlf hs, bstep_go_noW hsp hw hs, Risch.TB.bstep_go_sinv hshift hsh hs,
+      bstep_go_ginv hg hs, bstep_go_MirI hsp hM hs, bstep_go_EP hsp hpos hE hs⟩, fun Lf hpre => ?_⟩
+    have hpre0 : b.L <+: Lf := (bstep_go_epos hsp hs).1.trans hpre
+    obtain ⟨hI, hD, hAI⟩ := hF Lf hpre0
+    exact ⟨bstep_go_IInvF rep rfl hexpX hlc hsp hT hS hL0 hD hJ hpre hI hs,
+      bstep_go_LedIF rep rfl hexpX hsp hT hL0 hD hI hs,
+      bstep_go_LIndF rep rfl hexpX hc0 hsp hed hT hL0 hD hJ hw hpre hI hAI hs⟩
+  have hP0 := pinv_start' (φ := liftHom k J) (S := cS r) (e₀ := e₀) hκ' κ rn [] []
+    (some (StC.init, [], []))
+  have hQ0 : Q initB := by
+    refine ⟨⟨⟨by simp [StC.init, ExpArgsL0], fun pv hpv => (by cases hpv)⟩,
+      ⟨Nat.zero_le _, fun i e he => by simp at he⟩,
+      ⟨fun i hi => by simp [logBs] at hi, fun x hx => by simp [logBs] at hx⟩, rfl,
+      fun y hy => by simp [StC.init] at hy, ⟨by simp [StC.init], by simp [StC.init],
+        fun j hj => by simp [StC.init] at hj⟩,
+      fun m hm => by simp at hm; subst hm; simp [isLogAt],
+      ⟨rfl, List.Pairwise.nil, fun e he => by cases he⟩⟩, fun Lf _ => ?_⟩
+    refine ⟨⟨by simp [StC.init, ExpArgsI], fun pv hpv => (by cases hpv), ⟨rfl, fun j => j.elim0⟩⟩,
+      fun e he => (by cases he), ListInd.nil⟩
+  have hW := walk_inv hι κ (fun _ => rfl) (fun y hy => ANZ.of_Pc hy) hdef hsf hcst
+    (cf := cfFQ rep k J) hscale hlc Q hstep a 0 initB hP0 hQ0
+  obtain ⟨m, hPm, -⟩ := walk_all hι κ (fun _ => rfl) (fun y hy => ANZ.of_Pc hy) hdef hsf hcst
+    (cf := cfFQ rep k J) hscale hlc a 0 initB hP0
+  have hlast : W0.lastGo (cfFQ rep k J) rn sub e₀.subterms (List.range' 0 a) initB = bb := by
+    rw [← List.range_eq_range'] at *
+    rcases W0.bpass_go_last rn sub e₀.subterms (List.range a) initB with h1 | ⟨p, h1, h2⟩
+    · rw [hgo] at h1; cases h1; rfl
+    · rw [hgo] at h1; exact absurd h1.symm (h2 _)
+  rw [hlast] at hW hPm
+  have hfst := go_fst (List.range a) initB hgo
+  simp [StC.init] at hfst
+  exact ⟨hPm.2.2.2.1, hfst, hW.1, hW.2⟩
+
+end PassFQ
 
 end Risch.S2b
