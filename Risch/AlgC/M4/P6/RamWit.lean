@@ -100,4 +100,31 @@ theorem ram_branch [CharZero E] (F : E[X][X]) (a₀ b₀ : E) (h0 : evalAt F a�
     exact (PowerSeries.order_eq_nat.1 hord).1
   · rw [← htn, PowerSeries.X_pow_order_mul_divXPowOrder]
 
+/-- `y = trunc_N y + tᴺ·(y's tail)`. -/
+lemma trunc_add_tail (y : PowerSeries E) (N : ℕ) :
+    y - (PowerSeries.trunc N y : PowerSeries E) =
+      PowerSeries.X ^ N * PowerSeries.mk fun k => PowerSeries.coeff (k + N) y := by
+  ext k
+  rw [map_sub, Polynomial.coeff_coe, PowerSeries.coeff_trunc, PowerSeries.coeff_X_pow_mul']
+  split_ifs with h1 h2 h2
+  · omega
+  · simp
+  · simp [PowerSeries.coeff_mk, Nat.sub_add_cancel h2]
+  · omega
+
+/-- **The ramified Hensel data.** With `P(Y) = F(x(t), Y)` and `N ≥ e`: `P(y_N + tᴺZ) = t^{N+e−1}·Ft(Z)`,
+`Ft(Z₀) = 0`, `Ft′(Z₀(0)) = u(0) ≠ 0`, where `y_N = trunc_N y` and `Z₀` is `y`'s tail. -/
+theorem ram_hensel (F : E[X][X]) (x y u : PowerSeries E) (e N : ℕ) (he : 1 ≤ e) (hNe : e ≤ N)
+    (hF : evalSerL F x y = 0) (hFy : evalSerL (derivative F) x y = PowerSeries.X ^ (e - 1) * u)
+    (hu : cc u ≠ 0) :
+    ∃ Ft : (PowerSeries E)[X],
+      (F.map (eval₂RingHom PowerSeries.C x)).comp
+          (Polynomial.C (PowerSeries.trunc N y : PowerSeries E) + Polynomial.C (PowerSeries.X ^ N) * X) =
+        Polynomial.C (PowerSeries.X ^ (N + e - 1)) * Ft ∧
+      Ft.eval (PowerSeries.mk fun k => PowerSeries.coeff (k + N) y) = 0 ∧
+      (Ft.map cc).derivative.eval (cc (PowerSeries.mk fun k => PowerSeries.coeff (k + N) y)) = cc u := by
+  refine taylor_shift_div _ y _ _ u N e he hNe (trunc_add_tail y N) ?_ ?_ hu
+  · exact hF
+  · rw [Polynomial.derivative_map]; exact hFy
+
 end Risch.AlgC.M4.P6
