@@ -575,6 +575,7 @@ import Risch.AlgC.M4.P6.PrinP
 import Risch.AlgC.M4.P6.RedModelP
 import Risch.AlgC.M4.P6.RedCompatP
 import Risch.AlgC.M4.P6.OrdMul
+import Risch.AlgC.M4.P6.ResNZ
 import Risch.GC.Infinity
 import Risch.GC.Places.Defs
 import Risch.NumField.Defs
