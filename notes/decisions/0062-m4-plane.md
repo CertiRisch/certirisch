@@ -2679,9 +2679,9 @@ points with that value; for a single point that is `e_P`. Each point's own resid
 | # | name | what |
 |---|---|---|
 | P4-D1 | `mulMatP (C) (V a : …)` | the matrix of multiplication by `a` on `ℚ[x, y]/(V, F)` in the basis `xᵃyᵇ` (`V` monic, `F` monic in `y`: reduction by both) |
-| P4-D2 | `resFinP (inp)` | `R_fin`: the characteristic polynomial of `mulMatP` at `a = G·t`, from `hermP`'s `r` and Bézout pair (interpolated `mdet`, as `charPolyK`) |
+| P4-D2 | `resFinP (inp)` | `R_fin(Z) = Res_x(V, Res_y(F, Z − a))`, with `a = G·t` (`hermP`'s remainder `r = G/V` on `gP` and its Bézout pair, so `t ≡ V′⁻¹ mod V`), by interpolation in `Z` of nested Sylvester determinants over `ℚ` (**as amended 2026-12-10, decision 3′**) |
 | P4-D3 | `infSerP (C) (N)` | the branch at infinity, `Y_β(t) = β + c₁t + … + c_N t^N` over `ℚ[β]/(topF)`, by Newton's iteration |
-| P4-D4 | `resInfP (inp)` | `R_∞`: `charPolyK topF ρ`, with `ρ` read from `infSerP` at the precision `r`'s pole order at ∞ needs |
+| P4-D4 | `resInfP (inp)` | `R_∞(Z) = Res_Y(topF, Z − ρ)`, with `ρ` read from `infSerP` at the precision `r`'s pole order at ∞ needs, by interpolation in `Z` of Sylvester determinants (**as amended 2026-12-10, decision 3′**) |
 | P4-D5 | `resZeroP`, `resRatP` | `isMonoZ` of both polynomials; every `factorQ` factor of both linear |
 
 | # | name | statement |
@@ -2813,6 +2813,27 @@ split, is the product of the values", which costs an estimated 300–600 lines m
 fibres at ramified points.
 
 **Recommended:** resultants. The definitions are new P4-D2/D4 text, so they need the lead's sign-off.
+
+**Decision 3′ (the lead, 2026-12-10).**
+
+> P4-D2/D4: option 1 (resultants) signed off; update their definition text and pins, P4-S1 unchanged. State in the ADR
+> that R_fin's roots are a(P) = G(P)/V′(α) while the residue is e·a(P), so the R-B path later uses residues, not roots.
+> Note the nested-Sylvester cost as a performance item to measure once the run exists. Continue; same checkpoint and
+> trigger.
+
+- The P4-D2/D4 rows of §2.24.2 now carry the resultant text. The pins are made when P4's texts are pinned, as for P2
+  and P3.
+- **Roots are not residues.** `R_fin`'s roots are the values `a(P) = G(P)/V′(α)`, one for each point `P` over a root
+  `α` of `V`, each counted with multiplicity `e_P`. The residue at the place of `P` is `e_P·a(P)` (§2.24.1a). So
+  `R_fin` decides zero and rationality only, which survive scaling by `e_P`.
+  - **The R-B path (after P7) must use residues, not roots.** Its divisor is `Σ_P e_P·a(P)·P`, built place by place,
+    with `e_P` read from the fibre.
+  - At infinity, every normalized place has `e = 1`, so there `R_∞`'s roots are the residues.
+- **A performance item, to measure once the run exists.** `R_fin` interpolates nested Sylvester determinants. That is
+  `n·deg V + 1` sample points, each an outer determinant of size about `deg V + deg_x N` over `ℚ`, after an inner one of
+  size `2n − 1` over `ℚ[x]`. It is cheap for the tests' curves, but grows quickly with `deg V`. Measure it with P5's run,
+  against a direct evaluation of the product formula if needed. It is recorded in `notes/known-debt.md`'s sense, not
+  built now.
 - P4-D3 (the series at infinity, signed off as designed) does not depend on this choice, and is built next.
 - P4-S1's statement names `resFinP` and `resInfP` only through `cval z (·) = 0`, so its text is unchanged either way.
 
