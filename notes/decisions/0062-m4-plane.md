@@ -4532,6 +4532,66 @@ For `e_w = 1` this is the `F̄_y` condition: `N_{w,1} = N_{w,y}`. Both `N_{w,e}`
 degree-one primes where it fails is contained in the finite set where a listed nonzero element of `K` is not a unit,
 or where C2's certificate does not reduce.
 
+#### 2.27.25 P6-S4/S5 proved; the survey of `supportP` and D (2026-12-11, ≈ 10,500 lines)
+
+**Done since §2.27.24** (standard axioms, no `sorry`; T8 clean at 1,439 listed):
+- **P6-D14 `RedHypP`** with the four sanity tests (`Test/Adr62P6RedHyp.lean`: holds at `p = 7`; fails `good` at
+  `p = 3`, `ok` with `e` mislabelled, `piSep` with colliding fibres). **P6-S4 `ordRedP_sound`** on `RedHypP`.
+- **P6-S5 `ordRedP_complete`**, proved. Its pieces:
+  - `DvdP`: `dvd_of_ordAff_ge`, the plane `dvd_of_ordK_ge`.
+  - `MusepP`: `μ̄` separable at every witness. It is derived from `RedHypP`, as the ADR expected; no new hypothesis.
+  - `CompHelpP`: `domP`, `qD_at_pt`, and orders at infinity under multiplication.
+  - `OrdCompP`/`OrdCompP2`: `exists_b_of_linEqP` and `solvable_of_linEqP`.
+  - `OrdCompMainP`: the theorem itself.
+- **`ResAlgP`: `isAlgebraic_residue`.** `ordFuelP_bound` needs `𝓀[ℚ̄_p]` algebraic over `ZMod p`, which was not on
+  the pin. It is proved from Mathlib's spectral norm, in about 50 lines (mathlib-feedback §2.13).
+
+**Survey: `supportP` (P6-D3, with P6-S1's completeness).** Milestone 1's fibre producer (`FibreDefs`, `FibreQ`,
+`FibreNF`, `FibreProof`, `FibreOf`: about 1,050 lines) and milestone 2's `supportNK` (about 1,030 lines) do this
+for `yⁿ = T`.
+- **Reusable unchanged:** factoring over `ℚ(α) = ℚ[x]/(π)` (F1/F2's deliverable), the residue data by primitive
+  element (`resNF`, `alphaIn`, `resAB`), the separators, and the precision handling of `supportNK`.
+- **Replaced for P:**
+  1. the factored polynomial `Yⁿ − T(α)` becomes `F(α, Y)`;
+  2. the unramified series `rootSer` (an `n`-th root) becomes P's Hensel series (`hList`'s algorithm over
+     `ℚ[z]/(μ)`);
+  3. the closed-form ramified place `ramW` (`x = z + c tⁿ`) becomes general Puiseux data at a multiple root of
+     `F(α, ·)`: the x-branch in `s = y − η`, an `e`-th root of a unit series to reach `x = α + c tᵉ`, and series
+     reversion for `y(t)`;
+  4. at infinity, the unramified producer on `C.atInf` with `π = t`.
+- **Proofs:** that each computed witness passes `checkPlaceK`, by the agreed route of uniqueness of the truncated
+  expansion against `exists_checked_ram_P`/`exists_checked_unram_P` (§2.27.8–9); and fibre completeness from the
+  factorization (`e` = the factor's multiplicity on a smooth curve).
+- **Estimate: 1,500–3,000**, against §2.27.9's 1,200–2,500. The ramified producer and its proof are the uncertain
+  part (600–1,200 of it).
+
+**Survey: D (`prinOfP`, P6-D10/S6).** Milestone 3's `prinOfK3` stack is about 1,700 lines (`PrinOfInf3`, `PrinInf3`,
+`InfCondSpec3`, `PrinCleared3`, `PrinHlen3`, `PrinKGen3`, `PrinKSpec3`, `PrinOfQ3`), on milestone 1/2's generic layer.
+- **Reusable:** `condAll`/`condVec` (the conditions at a witnessed place read `elemSeries`, which is
+  curve-generic); `combU`, `PCert`, `checkPrinRest`/`prin_sound_of`; milestone 2's generator and precision lemmas.
+- **Soundness is by construction:** the body self-checks with `checkPrinRest`, as `prinOf3` does.
+- **Replaced for P:**
+  1. the unknowns, `unkP` with P's weighted bound;
+  2. the conditions at infinity, which become `condVec` on `C.atInf`'s witnesses with reflected coordinates (as
+     `rowsInfP` does), instead of milestone 3's Kummer `condInf3`/`condInfMono`;
+  3. the inverse `invOf`, on `mcPowP`.
+- **Completeness:** the precision bound and the pole-clearing at infinity. Milestone 3's `InfCondSpec3`,
+  `PrinCleared3` and `PrinHlen3` are K1-specific, about 785 lines. P's versions should be shorter, because infinity is
+  a finite place of `C.atInf`, but that is not yet shown.
+- **The `K` version:** P8's R-B path reads it over the residue fields `Kᵢ`, as `prinOfK3`.
+- **Estimate: 1,100–2,000.**
+
+**Narrowed estimate.**
+
+| part | lines |
+|---|---|
+| done | ≈ 10,500 |
+| `supportP` and P6-S1's completeness | 1,500–3,000 |
+| D (`prinOfP`, P6-S6, over `K`) | 1,100–2,000 |
+| **P6** | **≈ 13,100–15,500** |
+
+The upper end reaches the 15,500 trigger, so I stopped here (the lead's instruction) instead of starting `supportP`.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
