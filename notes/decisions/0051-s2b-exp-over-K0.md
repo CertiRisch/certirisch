@@ -9354,3 +9354,33 @@ signed text is changed yet. The statement changes (signed off) wait for the proo
 **For the lead: option (S)** (finding 2, above) is the open decision. Steps 1, 2, 4 and 5 don't
 depend on it. I continue with them, and I will stop before step 3 if no decision has arrived by
 then.
+
+### Steps 3–4: the claim is proved; stopped before the shift pass (2026-12-09; `ce7ca852`)
+
+`git diff --shortstat <merge-base> HEAD -- Risch Risch.lean`: 1,830 added, 34 removed (moved). No
+`sorry`. `#print axioms` on `reached_claim`, `reached_final` and `bstep_go_LIndF`: `propext`,
+`Classical.choice`, `Quot.sound`.
+
+**Done since the checkpoint** (items 1–2 of the checkpoint's list):
+- `path_step`: the hypotheses of the cross-pass step lemma `bstep_mapRebase_ch` hold at every state
+  of an uncharged restart pass before its re-basing stop. They come from:
+  - `pass_facts`;
+  - the stop's data (`bstep_restart_noRE`);
+  - `hsplit_FQ` and `hrel_FQ`;
+  - the divisor relation from `epos`.
+- **`reached_claim` (the strictly increasing claim, decisions 1–2, on the widened scope).** On every
+  choice the run reaches, the uncharged pass asks for a re-basing only at a position after every
+  charged one. The induction step:
+  - before the new restart position, the next pass is the re-based image of the previous one
+    (`go_mapRebase_path`);
+  - at that position it does not re-base again (`bstep_restart_noRE`).
+- **`reached_final`.** On reached choices, a finished pass 1 is its uncharged pass
+  (`go_charged_eq`), so its ledger keeps `pass_facts`'s invariants. Its exponents are independent
+  and its log entries free, so pass 1's certificates (`c1`, `c1'`) have free ledgers on the widened
+  scope.
+
+**Stopped before item 3, the shift pass, as announced.** Option (S) (finding 2) is still undecided.
+`buildFQ_ledgerFree` without `hn1`/`hn2` also needs pass 2's certificate `c2`. That is either
+option (S), estimated at 80–150 lines, or the simulation, estimated at 600–1,200 lines. Projection:
+- with (S), about 2,300–2,600 lines in total;
+- without it, about 2,800–3,500, which likely reaches the 3,000 trigger.
