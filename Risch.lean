@@ -579,6 +579,7 @@ import Risch.AlgC.M4.P6.ResNZ
 import Risch.AlgC.M4.P6.PrinSub
 import Risch.AlgC.M4.P6.FrobP
 import Risch.AlgC.M4.P6.ClearP
+import Risch.AlgC.M4.P6.CodesP
 import Risch.GC.Infinity
 import Risch.GC.Places.Defs
 import Risch.NumField.Defs

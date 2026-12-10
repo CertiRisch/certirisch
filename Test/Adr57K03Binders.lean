@@ -513,6 +513,7 @@ import Risch.AlgC.M4.P6.ResNZ
 import Risch.AlgC.M4.P6.PrinSub
 import Risch.AlgC.M4.P6.FrobP
 import Risch.AlgC.M4.P6.ClearP
+import Risch.AlgC.M4.P6.CodesP
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -889,6 +890,14 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P6.onCurveP_frob, "G"),
   (`Risch.AlgC.M4.P6.ordP_frob, "G"),
   (`Risch.AlgC.M4.P6.exists_clear_polesP, "G"),
+  (`Risch.AlgC.M4.P6.mem_image_decodeP, "G"),
+  (`Risch.AlgC.M4.P6.mem_rtInfP, "G"),
+  (`Risch.AlgC.M4.P6.aInfP_apply, "G"),
+  (`Risch.AlgC.M4.P6.degK3_aInfP, "G"),
+  (`Risch.AlgC.M4.P6.aInfP_frob, "G"),
+  (`Risch.AlgC.M4.P6.rtInfP_card, "G"),
+  (`Risch.AlgC.M4.P6.card_codesP, "G"),
+  (`Risch.AlgC.M4.P6.mem_codesP, "G"),
   (`Risch.AlgC.M4.P6.dXL_mapP, "G"),
   (`Risch.AlgC.M4.P6.derivative_mapP, "G"),
   (`Risch.AlgC.M4.P6.evalAt_mapP, "G"),
