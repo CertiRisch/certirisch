@@ -9296,3 +9296,61 @@ values differ by constant factors), like the re-basing simulation (about 1,500 l
 
 **Order meanwhile.** Finding 1 and the claim (the pass relation and the run induction) are needed
 under either option. I do them first, and I don't touch `buildCT` until the lead decides.
+
+### Steps 3–4: checkpoint at about 1,500 new lines (2026-12-09; branch `tb-debt27-s34`)
+
+Written without stopping, as the lead asked. `git diff --shortstat origin/main -- Risch`: 1,486 lines
+added, 34 removed (moved). No `sorry` (`grep -c sorry`: 0 in `FreeF.lean` and in `Claim.lean`). No
+signed text is changed yet. The statement changes (signed off) wait for the proofs.
+
+**Done:**
+- **F1 on the widened scope (finding 1), `FreeF.lean`, about 870 lines.**
+  - `IInvX`: the image invariant over `noLX` positions, with `FA`, the subfield avoiding the final
+    ledger's log variables.
+  - `LedIF`: exp constants in `FA`.
+  - `logCoeff_zeroF` and `frac_not_logF`: F1's coefficient argument over `FA`.
+  - `sigma_notin_spanF`: a new log symbol is outside the span.
+  - Step lemmas `bstep_go_IInvF`, `bstep_go_LedIF` and `bstep_go_LIndF`. The last says that ledger
+    independence holds along an uncharged pass on the widened scope. It replaces `bstep_go_LInd`,
+    which needed `hexp`.
+  - An `x`-free exp's value is `Π σᵢ^{mᵢ}` over exp entries (`rw_val_memF`, `newE_val_memF`).
+  - At an `x`-free exp the tower coordinates are `0` (`xfree_r_zero`).
+- **The claim's pass level, `Claim.lean`, about 600 lines.**
+  - `go_mapRebase_path`: the cross-pass lemma along the pass's own path.
+  - Ledger and `epos` growth per step, and the `epos` invariant (strictly increasing).
+  - The mirror-ledger invariant `MirI`.
+  - `rebaseOK_gen`, `lookD_merge_new` (the divisor relation at a new exp entry),
+    `qindep_of_listInd` and `exOf_mem`.
+  - `exp_args_noLX`: on `S2bInR` v4 every exp argument is `noLX`.
+  - `pass_facts`: every state of an uncharged restart pass on the widened scope keeps all of the
+    above.
+
+**Remaining, in order:**
+1. **The step lemma's hypotheses at a path state.**
+   - The pieces: `bstep_mapRebase`'s hypotheses from `pass_facts`, the stop's re-basing data, and
+     `hsplit_FQ`/`hrel_FQ`.
+   - Estimate 150–250.
+2. **The run induction (the claim).**
+   - The statement: on reached choices, the uncharged pass requests a re-basing only after every
+     charged position.
+   - Then by `go_charged_eq` every pass is its uncharged pass, so the final pass 1 has a free
+     ledger.
+   - Estimate 200–300.
+3. **The shift pass:**
+   - under option (S), 80–150, including the one-line change and its tests;
+   - without it, the simulation, 600–1,200 (finding 2).
+4. **Assembly and F2's deletion:**
+   - `buildFQ_ledgerFree` without `hn1`/`hn2`;
+   - `CompleteOn`;
+   - `S2bInR` v4, with its pins and perturbations;
+   - `FreeQ` and `FreeE` deleted, with `FreeRun`'s F2 part.
+   - Estimate 150–250 new lines, and about −1,500 deleted.
+5. **Tests** in new files, each under 120 s. Estimate 100–200.
+
+**Projection:**
+- With option (S): 1,486 plus 680–1,150, so 2,170–2,640. That is under the 3,000 trigger.
+- Without it: 2,690–3,690. That likely reaches the trigger in step 3.
+
+**For the lead: option (S)** (finding 2, above) is the open decision. Steps 1, 2, 4 and 5 don't
+depend on it. I continue with them, and I will stop before step 3 if no decision has arrived by
+then.
