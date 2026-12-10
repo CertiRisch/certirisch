@@ -140,13 +140,29 @@ why we use CompPoly at all.
   - `notes/known-debt.md` entry 19.
   - Lean: `Risch/G5/Defs.lean` and `Risch/G5/Det.lean`; `Risch/G5/K/Det.lean`; `Risch/GC/Defs.lean`.
 - **Workaround:**
-  - None yet: genera are kept small.
+  - None yet for G5: genera are kept small.
   - Planned: `detQBareiss` as a `@[csimp]` replacement proved equal to `detQ` (the lead,
     2026-11-23: near-term).
+  - **Added 2026-12-10 (ADR 0062 §2.26):**
+    - `Risch.GC.detGE`, a Gaussian-elimination determinant over any field with a decidable `=`
+      (first nonzero pivot in column 0, no row swaps), with `detGE_eq` stating that it equals
+      `Matrix.det`.
+    - `Risch.GC.resGE`, with `resGE_eq` stating that it equals `Polynomial.resultant`.
+    - Both are in `Risch/GC/DetGE.lean`.
+    - The proof clears column 0 with `Matrix.det_eq_of_forall_row_eq_smul_add_const`, then uses
+      `Matrix.det_succ_column_zero`.
+    - Used as `@[csimp] rFinAt_eq_rFinAtQ` (`Risch/AlgC/M4/P4/ResPoly.lean`).
+    - It could also serve as G5's planned replacement for `detQ`.
 - **Cost:**
   - Genus 5 to 10: 2, 4, 17, 112, 966 and 9,410 ms, about ×10 per step; genus 12 is extrapolated
     at about 20 minutes (`notes/reviews/2026-11-23-adr38h.md`).
   - Bareiss's cost: not recorded.
+  - **ADR 0062 §2.26:**
+    - A 24 × 24 outer resultant: one value of the Laplace version did not finish in 900 s. With
+      `detGE`, the whole run (18 values and the rest of the integration) takes 13 s.
+    - `detGE` and `resGE` with their proofs come to about 190 lines.
+    - The project already had an executable resultant proved equal to Mathlib's (§1.3,
+      `Risch.Poly.resultantMN`, by the remainder sequence), which §2.26 did not use.
 
 ### 1.8 Kernel reduction: `decide` cannot evaluate ℚ arithmetic or CompPoly
 - **Missing:** kernel-reducible arithmetic on `ℚ`.
