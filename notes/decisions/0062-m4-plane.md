@@ -3786,6 +3786,64 @@ The scoping report's P6 row was 4,000–10,000, without `ordRed`/`prinOf`.
 
 **Decision for the lead:** decisions 1–5 in §2.27.4, and P6-D1 to D10 and S1 to S6 as drafted.
 
+#### 2.27.7 Sign-off and build so far (2026-12-10)
+
+**Sign-off** (the lead, 2026-12-10): decisions 1–5 as recommended. Proofs riskiest first: Riemann–Roch's lower bound
+mod `p`, then place witnesses at ramified points. Checkpoint at 3,000 lines (report without waiting, and say whether
+the Riemann–Roch piece went through), trigger at 12,000.
+
+**Riemann's inequality on P: proved** (`riemann_P`, `Risch/AlgC/M4/P6/Riemann.lean`, commit `0af93f63`; axioms
+`propext`, `Classical.choice`, `Quot.sound`).
+
+```lean
+theorem riemann_P {K k : Type} [Field K] [IsAlgClosed K] [DecidableEq K] [Field k] [PerfectField k]
+    [Algebra k K] [Algebra.IsAlgebraic k K]
+    (n : ℕ) (hn : 1 ≤ n) (F : k[X][X]) (hshape : ∀ i, n < i → F.coeff i = 0) (hmon : F.coeff n = 1)
+    (hsm : ∀ ξ η : K, evalAt (F.map (mapRingHom (algebraMap k K))) ξ η = 0 →
+      evalAt (dXL (F.map (mapRingHom (algebraMap k K)))) ξ η ≠ 0 ∨
+        evalAt (derivative (F.map (mapRingHom (algebraMap k K)))) ξ η ≠ 0)
+    (hsep : (topF n (F.map (mapRingHom (algebraMap k K)))).Separable)
+    (D : PtK3 K →₀ ℤ) (hD : RatK3 k D) (hDc : ∀ P, D P ≠ 0 → onCurveP n (F.map (mapRingHom (algebraMap k K))) P)
+    (q₀ : k[X]) (hq₀ : q₀ ≠ 0)
+    (hpole : ∀ ξ η : K, evalAt (F.map (mapRingHom (algebraMap k K))) ξ η = 0 →
+      ((D (.inl (ξ, η)) : ℤ) : WithTop ℤ) ≤
+        ordP n (F.map (mapRingHom (algebraMap k K))) (cstK n (q₀.map (algebraMap k K))) (.inl (ξ, η))) :
+    ∃ (r : ℕ) (v : Fin r → (Fin n → k[X])), LinearIndependent k v ∧ (∀ j, v j ∈ LKqP k n F q₀ D) ∧
+      degK3 D - (genusP n : ℤ) + 1 ≤ r
+```
+
+| module | content |
+|---|---|
+| `P6/Branch.lean` | D-S1's branches over any field: `brY` (`F_y ≠ 0`), `brX` (`F_x ≠ 0`), Hensel roots, unique (`root_unique`, by `binomExpansion`) |
+| `P6/Ord.lean` | `parP`, `ordAff` (P6-D5 affine); `order_shift`; **`ordAff_xsub`**: `ord(x − ξ) = mult_η F(ξ, ·)` at every smooth point, x-branch points included; `ordAff_C`; the fibre sum; transport along field maps (`ordAff_mapP`); the affine conditions `exists_condP` |
+| `P6/Inf.lean` | P's infinity datum `infDatumP` (P6-D7): `br u = (s⁻¹, s⁻¹·U(s))`, `U` the y-branch of `F* = Fst n F` at `(0, u)`; `evalBr_inf` by reflection; `ordInf_eq`; the conditions at infinity `exists_condInf` |
+| `P6/Model.lean` | P6-D4 `onCurveP`, P6-D5 `ordP` (on `PtK3`, milestone 3's `ordInfDatum` at infinity), P6-D6 `LKqP`; `genusP`; `ordAff_algHom`, `ordInf_mapP`, `ordInf_cstK` (`−deg q` at infinity) |
+| `P6/RiemAff.lean`, `RiemIdx.lean`, `RiemHelp.lean`, `RiemConj.lean` | the order of `q(x)` and its fibre sum `n·deg q`; the monomials of weight `≤ M` and their count; `n` points at infinity; conjugation (`oqP_conj`, `ordAff_transfer`, `vStar_order_transfer`) |
+| `P6/Riemann.lean` | stage 1 `aff_setup`; `degK3_split`; **`riemann_P`** (milestone 3's count: `class_cost`, `exists_indep_ker`) |
+
+About 1,620 lines. T8: 33 new G rows (generic in the field map and the class fields); the scan is clean (1,308 listed).
+
+**Statement choices** (none changes a signed text):
+- `riemann_P` assumes `Algebra.IsAlgebraic k K`. Milestone 3 derived the algebraicity of support points from
+  `RatK3` instead. Every use (`k = 𝔽_p`, `K = 𝔽̄_p`; `k` a number field, `K = ℚ̄`) is algebraic.
+- It assumes `F_n(1, ·)` separable over `K`, so that every point at infinity has `e = 1`. Over `ℚ` this is class P's
+  H2. **Mod `p` it is a new condition on the prime** for `ordRedP`: `F̄_n(1, ·)` separable. It fails only at the
+  primes dividing `disc F_n(1, ·)` (cofinite), and goes into the run's prime search beside C-sep. H4's smoothness at
+  infinity does not imply it: a smooth point can be tangent to the line at infinity mod `p`.
+- At infinity, P's order is milestone 3's `ordInfDatum` of `infDatumP` (decision 2), so the two models share the
+  infinity side as planned.
+
+**Next: place witnesses at ramified points** (the second risky piece). The witness checkers are generic
+(`checkPlaceK`, `checkFibreK`; `checkFibreK_of_named` assembles a fibre from checked places). What is
+Kummer-specific is the existence of new witnesses (`exists_checked_of_resMapK`, unramified, `e = 1`). P needs:
+- the residue map `OC → K[z]/(μ)` on P, through `OC = K[x, y]/F` (`normal_main`);
+- the expansion by Hensel on `F` instead of the binomial series;
+- **at ramified points**, the normalization `x = α + c·tᵉ`. P6's x-branch gives `x − α = −u(s)·sᵉ` with `u` a unit
+  (`ordAff_xsub`'s proof), so `t = s·(u(s)/u(0))^{1/e}` (an `e`-th root of a unit series, characteristic 0) and
+  inversion give `y(t)`;
+- the simple-root certificate (`z0`, `dinv`) for the next coefficient, whose equation has a nonzero linear term
+  because `ord F_y = e − 1` along the branch.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
