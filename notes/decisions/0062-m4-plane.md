@@ -3232,6 +3232,142 @@ with the run body and the partial gate moved in from P4 (decision 1 of §2.24.5)
 5. **A new, small linear system over `solveF`** (P5-D2/D3), not M1's `GCert`/`checkLinG`, whose columns are tied to
    `wElt` and the `L(D)` certificate.
 
+#### 2.25.6 Status (2026-12-10)
+
+All of P5's statements are proved on `adr62-m4`, with the standard axioms only. That is about 1,300 lines in
+`Risch/AlgC/M4/P5/`, below the 2,000-line checkpoint.
+
+| # | Lean | file | how |
+|---|---|---|---|
+| P5-L1 | `coord_poly_P` | `Coord.lean` | `integral_of_orders_P` (integral over `Ck[x]`, from the embeddings over every `α`, L2); the realization's `L` is `FF` of `inp.C.baseChange Ck` (`AdjoinRoot.lift`, onto by `R.gen`; irreducible by L1, smooth over `AlgebraicClosure Ck` by `smoothProjP_any`), so `normal_main` applies |
+| (a), (b) | `nn_fin_r`, `nn_of_deriv` | `Orders.lean` | `G(α, β) = 0` where `V(α) = 0` (zero residue, `res_g_fin`), `V` separable; `ord(ld f) = ord f − 1` |
+| (d′) | `nn_rL_inf`, `nn_anti_inf` | `Inf.lean` | `t^{B−D}·φ(r)` is a power series (`term_inf`, `Ṽ(0) = 1`); then `m ≤ max(0, ρ + 1) ≤ K` |
+| P5-L2 | `deg_bound_P` (`deg_step`) | `Inf.lean` | the top-degree polynomial `Σ lc·βᵏ` vanishes at the `n` roots of `topF`; descending induction from `K + n + Σ deg bₖ` |
+| P5-S1 | `antideriv_P` | `Anti.lean` | (a), (b), L1, (d′), L2; `c(i, j) = coeff_i(b_j)` |
+| P5-S2 | `linP_iff` | `Lin.lean`, `LinIff.lean` | `sys_iff` (the system ⟺ the coordinate identities over any field of characteristic 0), `col_identity` (from `derivP`'s check), `coord_unique_P`, `wsum_iff`; the `.incons` vector, mapped to `Ck`, excludes S1's solution |
+| P5-S3 | `completeOn_M40` | `Run.lean` | `residueFreeP_holds` (`.sol` by `eval_antiP` and `gVal_herm`; `.incons` by S2 and P4-S4), `guard_iff` (P4-S2), `valid_of_classP`, and `completeOn_M3` off the guard |
+
+Two changes from §2.25.2's text, neither a change of statement:
+- **P5-L2's conclusion** is stated by coefficients: `∀ k i, K < i + k → coeff_i(b_k) = 0`. This is `deg bₖ + k ≤ K`
+  without the `natDegree 0` special case.
+- **P5-S1's `r`** is `rL inp R`: `hermP`'s `r` evaluated in the realization (`gVal_herm`'s second term).
+
+**Tests** (`Test/Adr62P5Tests.lean`, 15 s): every item of §2.25.3's degenerate and largest-degree lists.
+- The largest allowed degree: `(xy)′` on the Fermat cubic gives `B = 4`, `D = 3`, `K = 2`. The solution is the
+  monomial `(1, 1)`, and `antiP`'s coordinates are `(0, h_d·x, 0)`.
+- **Control:** the system on the monomials of degree `≤ K − 1` (three columns) is inconsistent.
+- `y′` gives `K = 1`, the monomial `(0, 1)`.
+- `g = 0`.
+- `(x²)′` gives `K = 2`, the monomial `(2, 0)`.
+- `dx/y²` gives `K = 0`, `.incons` and `notElementary`.
+- `(y²/(x − 1))′`, a pole at the ramified point that Hermite absorbs, gives `r = 0` and `integral`.
+- `den = 0` gives `zeroDenominator`.
+- Routing: `1/x` is not residue-free, and `n = 2` is not class P.
+
+**Performance item (as P4's nested-Sylvester note).** On `y³ + xy + x³ − 1` with the degree-6 denominators of `y′`
+and `(xy)′`, the interpreted run did not finish in 900 s (probe, 2026-12-10). The non-vacuity cubic `C0` takes 0.8 s
+(`∫ y′ = y`, in the tests). The slow inputs are not in the test file. Measuring which stage is slow (most likely
+`resZeroP`'s nested resultants) is the performance item noted at P4-D2.
+
+#### 2.25.7 Pinned statements (P5-D1–D7, P5-L1, L2, S1–S3)
+
+Machine-checked against the repo by `~/scratch/adr62/lean/gen_p5.py` (each definition by `pin_def`, each theorem by
+`#same_type` and `#same_binders`); negative control `test_p5_statements.py`.
+
+```lean
+namespace Risch.AlgC.M4.P5
+
+open CompPoly Risch.GC Risch.GCInt Risch.Hyp Risch.Hyp.Laurent Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4
+  Risch.AlgC.M4.P3 Risch.AlgC.M4.P4
+open Polynomial
+open scoped Differential
+
+local notation "tp" => CompPoly.CPolynomial.toPoly
+
+def kP (inp : AlgInput) : ℕ :=
+  bndG inp.C.n (hermP inp.C (gP inp)).r.c + 1 - (hermP inp.C (gP inp)).r.d.natDegree
+
+def monP (n K : ℕ) : List (ℕ × ℕ) := (List.range n).flatMap fun j => (List.range (K + 1 - j)).map fun i => (i, j)
+
+def colP (n : ℕ) (V : PQ) (D : DerivW) (ij : ℕ × ℕ) : List PQ :=
+  (List.range n).map fun l =>
+    V * (pC (ij.1 : ℚ) * pX ^ (ij.1 - 1) * D.E * (if l = ij.2 then 1 else 0) + pX ^ ij.1 * mget D.M ij.2 l)
+
+def linColsP (inp : AlgInput) : List (List PQ) :=
+  (monP inp.C.n (kP inp)).map (colP inp.C.n (hermP inp.C (gP inp)).r.d (derivP inp.C))
+
+def linRhsP (inp : AlgInput) : List PQ :=
+  (List.range inp.C.n).map fun l => (derivP inp.C).E * lget (hermP inp.C (gP inp)).r.c l
+
+def linP (inp : AlgInput) : LinW :=
+  let n := inp.C.n
+  let cols := linColsP inp
+  let rhs := linRhsP inp
+  let M := linBound cols rhs
+  match Risch.Linear.solveF (n * M) cols.length (linMat n M cols) (linVec n M rhs) with
+  | .inl x => .sol ((List.finRange cols.length).map x)
+  | .inr y => .incons ((List.range n).map fun k => (List.range M).map fun m =>
+      if h : k < n ∧ m < M then y (finProdFinEquiv (⟨k, h.1⟩, ⟨m, h.2⟩)) else 0)
+
+def antiNsP (inp : AlgInput) (cs : List ℚ) (k : ℕ) : PQ :=
+  lget (hermP inp.C (gP inp)).h.c k + (hermP inp.C (gP inp)).h.d *
+    ((List.range (monP inp.C.n (kP inp)).length).map fun t =>
+      if ((monP inp.C.n (kP inp)).getD t (0, 0)).2 = k then
+        pC (cs.getD t 0) * pX ^ ((monP inp.C.n (kP inp)).getD t (0, 0)).1 else 0).sum
+
+def antiP (inp : AlgInput) (cs : List ℚ) : AElt :=
+  ⟨(List.range inp.C.n).map fun k => aeltPoly (antiNsP inp cs k), aeltPoly (hermP inp.C (gP inp)).h.d⟩
+
+def residueFreeP (inp : AlgInput) : AlgResult2 inp :=
+  match linP inp with
+  | .sol cs => .integral ⟨antiP inp cs, []⟩
+  | .incons _ => .notElementary
+
+def S40 (inp : AlgInput) : Prop := Risch.AlgC.M3.S3 inp ∨ (ClassP inp.C ∧ inp.den ≠ 0 ∧ ResidueFree inp)
+
+def integrateM40 (inp : AlgInput) : AlgResult2 inp :=
+  if classPB inp.C && inp.den != 0 && resZeroP inp then residueFreeP inp else Risch.AlgC.M3.integrateM3 inp
+
+section Real
+
+variable {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+  [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L)
+
+local notation "ι" => algebraMap Ck[X] (RatFunc Ck)
+
+noncomputable def rL (inp : AlgInput) (R : AlgReal inp Ck L) : L :=
+  (∑ k ∈ Finset.range inp.C.n, R.ψ (ι ((tp (lget (hermP inp.C (gP inp)).r.c k)).map (algebraMap ℚ Ck))) * R.y ^ k) /
+    R.ψ (ι ((tp (hermP inp.C (gP inp)).r.d).map (algebraMap ℚ Ck)))
+
+theorem coord_poly_P (hC : ClassP inp.C) (z : L)
+    (hz : ∀ p : DPlace Ck L, (0 : WithTop ℤ) ≤ (p.φ R.x).orderTop → NN (p.φ z)) :
+    ∃ b : Fin inp.C.n → Ck[X], z = ∑ k, aeval R.x (b k) * R.y ^ (k : ℕ) := by
+  sorry
+
+theorem deg_bound_P (hC : ClassP inp.C) (b : Fin inp.C.n → Ck[X]) (K : ℕ)
+    (hz : ∀ q : DPlace Ck L, q.φ R.x = T⁻¹ →
+      NN ((T : LaurentSeries Ck) ^ (K : ℤ) * q.φ (∑ k, aeval R.x (b k) * R.y ^ (k : ℕ)))) :
+    ∀ (k : Fin inp.C.n) (i : ℕ), K < i + (k : ℕ) → (b k).coeff i = 0 := by
+  sorry
+
+theorem antideriv_P (hC : ClassP inp.C) [Fact (Irreducible inp.C.toPolyK)] (hd : inp.den ≠ 0)
+    (hrf : ResidueFree inp) (w : L) (hw : w′ = rL inp R) :
+    ∃ (a : Ck) (c : ℕ × ℕ → Ck), w = algebraMap Ck L a +
+      ((monP inp.C.n (kP inp)).map fun ij => algebraMap Ck L (c ij) * R.x ^ ij.1 * R.y ^ ij.2).sum := by
+  sorry
+
+theorem linP_iff (hC : ClassP inp.C) (hd : inp.den ≠ 0) (hrf : ResidueFree inp) :
+    (∃ cs, linP inp = .sol cs) ↔ ∃ w : L, w′ = R.gVal := by
+  sorry
+
+end Real
+
+theorem completeOn_M40 : CompleteOn2 S40 integrateM40 := by
+  sorry
+
+end Risch.AlgC.M4.P5
+```
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
