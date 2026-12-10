@@ -826,6 +826,14 @@ any source from memory as if verified; mark a citation you have not checked
 against the PDF "unverified." Citations use the printed page numbers of the
 edition listed in SOURCES.md, never PDF page indices.
 
+**Mathlib gaps are recorded (lead, 2026-12-10).** Whenever you work around a
+gap in Mathlib, append an entry to `notes/mathlib-feedback.md`. A gap is
+something Mathlib lacks, or has but cannot compute usefully: a noncomputable
+definition, slow compiled or kernel code, missing theory. The entry gives what
+is missing, where you hit it (ADR and file), your workaround and its rough
+cost. Computational gaps matter most to the Mathlib maintainers. The note is
+feedback for them.
+
 
 ## Current state (2026-11-06)
 

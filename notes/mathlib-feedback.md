@@ -1,0 +1,488 @@
+# Mathlib gaps we have hit (feedback for Mathlib maintainers)
+
+Started 2026-12-10 at the lead's request. The project is pinned at Mathlib v4.35.0, and every
+"missing" below was checked against that pin when it was found. None has yet been checked against
+Mathlib master.
+
+The note has three sections:
+1. computational gaps, the main interest of the maintainers;
+2. missing theory;
+3. results we proved that could go upstream.
+
+Each entry gives:
+- **what is missing**;
+- **where we hit it**: ADR and section, and the Lean files;
+- **our workaround**;
+- **cost**, as recorded in the project's own text. Lines are raw lines of Lean. "Not recorded"
+  means no figure was written down; "estimate" means the work was planned but not built.
+
+**Every session appends here** whenever it works around a Mathlib gap (CLAUDE.md, "Mathematical
+sources"). Use the same format, and cite only names checked with `#check` on the pin (rule 1).
+
+Some computational gaps are in CompPoly, our executable polynomial library, rather than in
+Mathlib. They are kept here, marked "(CompPoly)", because Mathlib's noncomputable `Polynomial` is
+why we use CompPoly at all.
+
+## 1. Computational gaps
+
+### 1.1 `Polynomial` is noncomputable
+- **Missing:** `#eval` fails on `+` and `*` for Mathlib's `Polynomial`.
+- **Where:** ADR 0003 §2, "Executable representation"; `Risch/Rational/Poly.lean` (`Risch.Poly K`
+  is `CompPoly.CPolynomial K`).
+- **Workaround:** an external dependency, CompPoly, with audited bridge lemmas (`toPoly_*`) into
+  `Polynomial`. Every Mathlib bump now needs a matching, re-audited CompPoly commit (ADR 0003 §2).
+- **Cost:** ADR 0003 says adopting CompPoly saved "roughly 3–5 weeks" compared with our own
+  library. The ongoing cost is the coupled bumps.
+
+### 1.2 `RatFunc` is noncomputable, and so is a field built by `Function.Injective.field`
+- **Missing:**
+  - `RatFunc K` cannot be evaluated (ADR 0005).
+  - Building a computable field from an injective map into `RatFunc`, with
+    `Function.Injective.field`, kept noncomputable data. It also took over 5 minutes to elaborate.
+- **Where:**
+  - ADR 0003 §2 "Rational functions" (`Risch/Rational/RatFn.lean`).
+  - ADR 0005 "P1 results and the revised plan" (`Risch/Tower/Frac.lean`, `instField`).
+  - ADR 0047 F-D6 (`Risch/FF/Field.lean`, `instField`).
+- **Workaround:**
+  - Our own executable `RatFn`, and `Frac K`, reduced fractions.
+  - A hand-built `Field` instance: the data fields are our operations, and only the proof fields
+    come through the injective map into `RatFunc`.
+- **Cost:**
+  - Elaboration went from over 5 minutes to about 5 s.
+  - The library cost of `RatFn`/`Frac` is not recorded separately. It is part of Phase 1's
+    "about 4,300 lines of library code" (ADR 0004 "Estimates").
+
+### 1.3 Resultants: `Polynomial.resultant` is a specification only
+- **Missing:** an executable resultant. Mathlib's `Polynomial.resultant` is noncomputable, and
+  CompPoly only imports it.
+- **Where:**
+  - ADR 0003 §3 and task 8.
+  - ADR 0005 "P10c status 13: `FastResultant`".
+  - Lean files:
+    - `Risch/Rational/Resultant.lean`: `Poly.resultant` by the Euclidean remainder sequence,
+      proved equal to Mathlib's (`toPoly_resultant`).
+    - `Risch/Rational/RothsteinTrager.lean`: `rtResultant`, by evaluation and interpolation.
+    - `Risch/Run/FastResultant.lean`.
+- **Workaround:** our own algorithms, each proved equal to `Polynomial.resultant`.
+- **Cost:**
+  - Planned at 5–8 weeks for task 8, of which 2–3 weeks for the interpolation proof (ADR 0003;
+    estimates).
+  - Speed: one test's twelve resultants went from about 40 minutes to 0.69 s
+    (`notes/2026-11-04-followup.md`).
+- **Related:** no subresultant theory (§2.10).
+
+### 1.4 `Nat.find`'s compiled code is not tail-recursive
+- **Missing:** constant-stack compiled code for `Nat.find`. `Nat.findX` is a `WellFounded.fix`, so
+  the compiled search recurses through closures, one stack frame pair per candidate.
+- **Where:**
+  - ADR 0051, "Debt 27 step 0": 9 of 20 sampled Rubi inputs overflowed the stack in `searchPt`.
+  - Route A's mutation M22: a crash 871,356 frames deep.
+  - Lean: `Risch/NatFindImpl.lean`, `Risch/FF/CanonDefs.lean`.
+- **Workaround:**
+  - `@[csimp] theorem natFind_eq_impl : @Nat.find = @natFindImpl`, a constant-stack loop with a
+    proof.
+  - `findFirst_eq_impl` for our own wrapper.
+  - Every module that calls `Nat.find` at run time must import the file (listed in its header).
+- **Cost:**
+  - Small: `Risch/NatFindImpl.lean` is 51 lines and `Test/NatFindImpl.lean` 23. The test's search
+    reaches 20,000,000 candidates where the control aborts at about 871,000 frames.
+  - The import discipline is an ongoing cost. An upstream `@[csimp]` would remove it.
+
+### 1.5 Multivariate gcd: no `NormalizedGCDMonoid (MvPolynomial σ ℤ)`, and slow executable multivariate polynomials
+- **Missing:**
+  - Mathlib has `UniqueFactorizationMonoid (MvPolynomial (Fin n) ℤ)` but no `NormalizedGCDMonoid`
+    instance. So there is no canonical reduced form for fractions of multivariate polynomials, and
+    no executable multivariate gcd.
+  - (CompPoly) `CMvPolynomial` is 60–300× slower than a sparse recursive representation: 9
+    variables, products of `p^d·q^d`, `d = 3`: 46 ms against 14,032 ms.
+- **Where:**
+  - ADR 0047 "Benchmarks before the Lean draft" and "Decision 4". Lean: `Risch/FF/Poly.lean`
+    (`SP`, with its meaning in `MvPolynomial ℕ ℤ`) and `Risch/FF/Field.lean` (`FQ k`, the
+    field `ℚ(c₁,…,c_k)`).
+  - ADR 0051, "Route A: A2 design" and "A2 proofs" (`Risch/FF/Canon*.lean`).
+- **Workaround:**
+  - Our own sparse polynomials and field of fractions.
+  - The gcd (content plus primitive remainder sequence) is untrusted: its result is checked by
+    multiplying back.
+  - A canonical representative comes from a checked coprimality certificate (`CopCert`).
+- **Cost:**
+  - ADR 0047: 3,965 lines, of which the library is 2,614.
+  - ADR 0051's canonical form: 1,680 lines, against an estimate of 2,550–5,050.
+  - Run time: the multivariate gcd is 9–27% of the run time of our slowest inputs (ADR 0051 "FQ
+    performance: scoping").
+
+### 1.6 (CompPoly) Univariate gcd and division over a field scale at every step
+- **Missing:** CompPoly's `gcdMonic`, `mod` and `div` scale the dividend by `lc(q)⁻¹` at every step.
+  - Over `ℚ` this inflates coefficients: about 291,000 bits against about 1,600 at one remainder
+    of a degree-31/30 example.
+  - Over nested fields of fractions every scaling is itself a full normalization.
+- **Where:**
+  - ADR 0005 "P1 results and the revised plan". Lean: `Risch/Rational/FastDiv.lean` (`gcdU`,
+    `gcdU_eq`, `divR`).
+  - ADR 0051 "FQ performance: scoping", 2026-12-10: the remaining `divR` scaling by 1 was the main
+    cost of the slow inputs.
+- **Workaround:** drop-in replacements, each proved equal to CompPoly's operation. Further fast
+  paths go through `@[csimp]` (ADR 0051 fix (A)).
+- **Cost:**
+  - A degree-4 gcd over `ℚ(x)` went from 33 s to 171 ms.
+  - Fix (A)'s prototype is 10–60× faster on the slow inputs.
+- **Note:** Mathlib's `EuclideanDomain.gcd` on `Polynomial` has the same structure, but it is
+  noncomputable, so the point is moot there.
+
+### 1.7 Determinants: `Matrix.det` is computable but factorial
+- **Missing:** a polynomial-time computable determinant (Bareiss or Gaussian elimination) with a
+  proof that it equals `Matrix.det`.
+  - `Matrix.det` and `Matrix.adjugate` are computable as sums over permutations, and we do
+    evaluate them (`Risch/AlgC/M2/RB/RemDefs.lean`).
+  - Our own Laplace expansions (`detQ`, proved equal to `Matrix.det`) are also `n!`.
+- **Where:**
+  - ADR 0038 amendment H, "Tests in genus ≥ 5".
+  - `notes/known-debt.md` entry 19.
+  - Lean: `Risch/G5/Defs.lean` and `Risch/G5/Det.lean`; `Risch/G5/K/Det.lean`; `Risch/GC/Defs.lean`.
+- **Workaround:**
+  - None yet for G5: genera are kept small.
+  - Planned: `detQBareiss` as a `@[csimp]` replacement proved equal to `detQ` (the lead,
+    2026-11-23: near-term).
+  - **Added 2026-12-10 (ADR 0062 §2.26):**
+    - `Risch.GC.detGE`, a Gaussian-elimination determinant over any field with a decidable `=`
+      (first nonzero pivot in column 0, no row swaps), with `detGE_eq` stating that it equals
+      `Matrix.det`.
+    - `Risch.GC.resGE`, with `resGE_eq` stating that it equals `Polynomial.resultant`.
+    - Both are in `Risch/GC/DetGE.lean`.
+    - The proof clears column 0 with `Matrix.det_eq_of_forall_row_eq_smul_add_const`, then uses
+      `Matrix.det_succ_column_zero`.
+    - Used as `@[csimp] rFinAt_eq_rFinAtQ` (`Risch/AlgC/M4/P4/ResPoly.lean`).
+    - It could also serve as G5's planned replacement for `detQ`.
+- **Cost:**
+  - Genus 5 to 10: 2, 4, 17, 112, 966 and 9,410 ms, about ×10 per step; genus 12 is extrapolated
+    at about 20 minutes (`notes/reviews/2026-11-23-adr38h.md`).
+  - Bareiss's cost: not recorded.
+  - **ADR 0062 §2.26:**
+    - A 24 × 24 outer resultant: one value of the Laplace version did not finish in 900 s. With
+      `detGE`, the whole run (18 values and the rest of the integration) takes 13 s.
+    - `detGE` and `resGE` with their proofs come to about 190 lines.
+    - The project already had an executable resultant proved equal to Mathlib's (§1.3,
+      `Risch.Poly.resultantMN`, by the remainder sequence), which §2.26 did not use.
+
+### 1.8 Kernel reduction: `decide` cannot evaluate ℚ arithmetic or CompPoly
+- **Missing:** kernel-reducible arithmetic on `ℚ`.
+  - Plain `decide` fails even on `(1:ℚ)/2 + 1/2 = 1`: it is stuck on the `Rat`, `Int`, `Array` and
+    `Subtype` decidability instances (ADR 0003 §6).
+  - `decide +kernel` gets stuck in CompPoly's well-founded arithmetic.
+  - `by decide` on `Squarefree 29` gets stuck at `Nat.minSqFac`.
+- **Policy constraint:** `native_decide` adds an axiom, which our policy forbids (CLAUDE.md rule 3).
+- **Where:**
+  - ADR 0003 §6 "Per-example verification".
+  - ADR 0005 "P1b results: go with the Kronecker checker" (`Risch/Certificate/Kronecker.lean`).
+  - Reviews `2026-11-06-adr0006-v3`, `2026-11-12-adr23v3` and `2026-11-29-adr51v1`.
+- **Workaround:**
+  - The kernel never computes a gcd: certificates carry Bézout or inverse witnesses (CLAUDE.md,
+    "Lean conventions").
+  - The Kronecker checker evaluates at integers, so the kernel's GMP-backed `Nat` does the work.
+- **Cost:**
+  - CompPoly in the kernel: 1.5 s, 9.1 s, 29.0 s, 86.6 s and over 120 s on five examples.
+  - The Kronecker checker on the same five: 0.07–0.19 s.
+  - A 3-level tower with `decide +kernel`: 153 s and 31 GB.
+  - The library cost of the Kronecker route is not recorded separately.
+
+### 1.9 Factorization over ℚ and ℤ, and rational roots
+- **Missing:**
+  - Mathlib has no executable factorization or root finding, since its `Polynomial` is
+    noncomputable (§1.1).
+  - (CompPoly) No squarefree factorization over `ℚ` and no rational-root finding (ADR 0003, "Not in
+    CompPoly").
+- **Where:**
+  - ADR 0052, "F1 build status": `Risch/Fac/*`, with Berlekamp, Rabin, Hensel and Zassenhaus
+    (`factorQ`, `factorQ_spec`).
+  - Yun's algorithm in `Risch/Rational/Squarefree.lean`.
+  - ADR 0007, "Option 2" (`Risch/Rational/RationalRoots.lean`, `FastRoots.lean`,
+    `HenselRoots.lean`).
+- **Workaround:** our own implementations. The factorizer's output is checked, and its
+  irreducibility claims carry certificates.
+- **Cost:**
+  - About 4,070 library lines (`Risch/Fac` 3,786, `Risch/AlgC` 283; ADR 0052).
+  - Zassenhaus recombination is still exponential in the number of factors: one input took 67 s
+    (known debt 39).
+  - Root finding: not recorded.
+
+### 1.10 Power series, Puiseux series and p-adic numbers do not compute
+- **Missing:**
+  - `PowerSeries`, `LaurentSeries` and `ℚ_[p]` are noncomputable.
+  - There is no Puiseux series and no Newton polygon (`notes/research/v2-scope.md`).
+  - There is no `HenselianLocalRing` instance for power series (ADR 0059 §5.3; ADR 0051, the
+    "Family 2" spike).
+- **Where:**
+  - Truncated power series as coefficient lists (`Risch/G5/Defs.lean`: `sMul`, `shiftC`,
+    `taylorM`).
+  - Truncated Puiseux witnesses, with a hand-written Newton/Hensel step (ADR 0025 D5,
+    `Risch/GC/Places/Defs.lean`).
+  - Exact mod-p checks (`Risch/G5/Defs.lean`) and `henselSqrt` mod `pⁿ` (`Risch/JacK/Defs.lean`),
+    proved against `ℤ_[p]` (`Risch/JacK/HenselSqrt.lean`).
+  - ADR 0038 amendment D: p-adic evidence comes only as proved lemmas.
+- **Workaround:** the producer computes truncations; the checker verifies finitely many
+  coefficients; the proofs use Mathlib's noncomputable objects.
+- **Cost:** not recorded separately.
+
+### 1.11 Number fields and elliptic curves: no computable arithmetic
+- **Missing:**
+  - Computable number-field arithmetic (`notes/research/v2-scope.md`).
+  - Computable chord-and-tangent addition on `WeierstrassCurve` points over a computable field.
+- **Where:**
+  - ADR 0033 "N2, the field": `NF P`, built on CompPoly's `Ext`, which is ring-isomorphic to
+    `AdjoinRoot`, with our own inverse by `normXgcd`.
+  - ADR 0020: `toPoint_addPt` ties our addition to `WeierstrassCurve.Affine.Point`'s.
+- **Cost:** `NF` is 470 lines (ADR 0033). The elliptic-curve addition was estimated at 700–1,800
+  lines and 3 days (ADR 0020; estimate).
+- **Not a gap:** Mathlib's `QuadraticAlgebra` is computable, and we use it directly
+  (`Risch/Const/Quadratic.lean`).
+
+### 1.12 Context: why our speed-ups must be `@[csimp]`
+Our policy bans `@[implemented_by]` and `@[extern]` in `Risch/` (ADR 0052 rule R2,
+`scripts/check_no_implemented_by.py`): a speed-up must come with a proof. So every computational
+gap above costs a proof of equality as well as an implementation. Upstream `@[csimp]` lemmas
+(§1.4, §1.7) would save that work for every downstream project.
+
+## 2. Missing theory
+
+### 2.1 Places, valuations and divisors of function fields over a non-constant base
+- **Missing:**
+  - Places of a function field over a non-constant (differential) base.
+  - Weil divisors including the infinite places: fractional ideals of `ringOfIntegers` cover only
+    the finite places.
+- **Where:**
+  - ADR 0025 D5; ADR 0029 "Scope".
+  - `notes/research/algebraic-case-bronstein-1990.md`, `notes/research/v2-scope.md`.
+  - Lean: `Risch/GC/Places/*`, `Risch/GC/Div/Defs.lean`, and the `K`-generic copies in
+    `Risch/GC/K/`.
+- **Workaround:**
+  - Places are checked Puiseux/Hensel witnesses (`PlaceW`, `checkPlace`).
+  - Completeness of the fibres comes through `Ideal.sum_ramification_inertia_eq_finrank`.
+  - Divisors and `L`-spaces are our own.
+- **Cost:**
+  - ADR 0025: 2,179 lines, against an estimate of 3,200–6,700.
+  - ADR 0029: 724 + 2,450 lines.
+  - The number-field-generic stack is estimated at 6,000–15,000
+    (`notes/research/2026-11-22-adr54-tds-spike.md`).
+
+### 2.2 Residues of differentials; Laurent-series calculus
+- **Missing:**
+  - A residue on `LaurentSeries` or `HahnSeries`: both names are unknown identifiers on the pin.
+  - A Leibniz rule for the Laurent-series derivative, and its compatibility with `K(x) → K((x))`
+    (ADR 0003 §1).
+  - Invariance of the residue under a change of parameter (Stichtenoth 4.2.9).
+- **Where:**
+  - `Risch/Rational/Residue.lean`; `Risch/Hyp/Laurent.lean` (`derivative_mul`, `res`,
+    `res_deriv`).
+  - `Risch/JacK/ResChange.lean` (`res_change`).
+  - `Risch/GCInt/Family.lean`: residue-free Liouville over abstract places (ADR 0032 GI2).
+- **Workaround:** the residue is defined as `coeff (-1)`, and the Leibniz rule, `res f′ = 0`,
+  `res f′/f = ord f` and the change of parameter are proved here.
+- **Cost:**
+  - ADR 0011's S2: 1,549 lines, against an estimate of 2,500–7,000.
+  - ADR 0032's GI2: 2,050 lines, against an estimate of 2,000–4,000.
+  - Both include more than the residue work.
+
+### 2.3 Derivations on fraction fields and localizations; meromorphic germs
+- **Missing:**
+  - A derivation on `RatFunc`, `FractionRing`, or a localization.
+  - The monomial derivation on `K(t)` (Bronstein Thm 3.2.2).
+  - A field of meromorphic germs with its derivation.
+- **Where:**
+  - ADR 0001 "Decision" (named as the first library task); ADR 0004 D1; ADR 0037 "Context".
+  - Lean: `Risch/Rational/Derivation.lean`, `Risch/DifferentialAlgebra/MonomialDerivation.lean`,
+    `Risch/Analytic/Germ.lean`.
+- **Workaround:** built here.
+- **Cost:**
+  - Inside Phase 1's "about 4,300 lines of library code" (ADR 0004).
+  - The germs took about 700 lines, against an estimate of 500–1,000 (ADR 0037).
+
+### 2.4 Liouville's theorem in its classical form; elementary extensions
+- **Missing:** Mathlib has `IsLiouville`, a descent property, with `IsLiouville.trans` and
+  `isLiouville_of_finiteDimensional`. It does not state the classical theorem about elementary
+  integrals, or define elementary extensions or towers.
+- **Where:** ADR 0004 D6; `Risch/DifferentialAlgebra/Elementary.lean` (`liouville`,
+  `IsElementaryOver`, `ElementaryTower`, `HasElementaryIntegral`), built on Mathlib's `IsLiouville`.
+- **Related, also missing:**
+  - Transitivity of elementary towers (review `2026-11-12-adr22`).
+  - Amalgamation of two differential extensions (review `2026-11-14-adr28v2`; avoided through
+    algebraically closed constants).
+- **Cost:** Phase 2 was planned at 2–4 weeks (ADR 0004; estimate). The actual time is not recorded.
+
+### 2.5 The Risch structure theorems
+- **Missing:** Bronstein Lemma 9.3.1, Thm 9.3.1 and Cor. 9.3.1. Nothing on the pin combines
+  Kähler differentials with transcendence bases, or `Derivation` with `Algebra.trace`
+  (`notes/research/structure-theorems-scope.md`).
+- **Where:** ADR 0006; `Risch/Structure/*` (`exp_step_descent`, `log_step_descent`).
+- **Workaround:** a descent through the tower, for constants `ℚ`, avoiding the Kähler/trace route.
+- **Cost:** estimated at 400–1,200 lines and 2–5 weeks (ADR 0006 "Estimates"). The actual cost is
+  not recorded.
+
+### 2.6 Derivations on algebraic extensions; trace and norm commuting with the derivation
+- **Missing:**
+  - The unique extension of a derivation to an algebraic extension or algebraic closure.
+  - `Tr(z′) = Tr(z)′` and `Tr(logDeriv U) = logDeriv N(U)`.
+  - Constant control for `Differential (AdjoinRoot p)`.
+- **Where:**
+  - ADR 0055, "A second gap…" (Kolchin–Ostrowski).
+  - `notes/research/t2-algebraic-bottom-base.md`; review `2026-11-15-adr31v2`.
+- **Workaround:** avoided. ADR 0055 took a route through gcd and Yun's algorithm commuting with
+  field extension.
+- **Cost:** estimated at 1,500–3,000 lines (ADR 0055; not built).
+
+### 2.7 Hensel lifting beyond simple roots
+- **Missing:**
+  - Mathlib's Hensel results lift roots only: `hensels_lemma`, and `HenselianRing`.
+  - `HenselianLocalRing` needs a monic polynomial.
+- **Where:**
+  - ADR 0025 D5.
+  - Reviews `2026-11-19-adr38G` and `2026-11-21-adr52`.
+  - Lean: `Risch/NumField/HenselLift.lean` (multi-factor lifting mod `pᵏ`),
+    `Risch/GC/Places/Hensel.lean`, `Risch/AlgC/M4/FactorLift.lean`.
+- **Workaround:** proved here (§3).
+- **Cost:** ADR 0051's root finder, which includes Hensel uniqueness, was estimated at 2,250–4,400
+  lines and 6–10 working days. The other pieces are not recorded.
+
+### 2.8 Puiseux series, Newton polygons, power-series re-centring
+- **Missing:**
+  - Puiseux series and Newton polygons (no hits on the pin).
+  - Substitution into Laurent series. `PowerSeries.subst` exists for power series.
+  - Re-centring `f(t₀ + u)` at a non-nilpotent `t₀`.
+- **Where:**
+  - ADR 0025 D5: the producer finds the expansion and the checker verifies it, so Newton–Puiseux
+    is never needed as a theorem.
+  - ADR 0062 §2.15–§2.17 (`Risch/AlgC/M4/Recentre.lean`, `recentreHom`, through Mathlib's
+    norm-summable Cauchy product).
+  - `Risch/GCInt/Complete.lean` (`lpow` and `lsub` on `LaurentSeries`).
+- **Cost:**
+  - Newton–Puiseux over number-field towers: 9,000–25,000 lines
+    (`notes/scoping/2026-12-02-milestone3-classes.md`; estimate, not built).
+  - Laurent substitution: 450–700 lines (estimate).
+  - Re-centring: not recorded.
+
+### 2.9 Wronskians over a differential field
+- **Missing:** `Polynomial.wronskian` covers pairs only. There is no `n`-row Wronskian over a
+  differential field and no "Wronskian ≠ 0 iff linearly independent over the constants"
+  (Bronstein Lemma 3.3.5).
+- **Where:**
+  - ADR 0004 "Risks": avoided in Phase 2 by `exists_const_dependence`
+    (`Risch/Monomial/Specialize.lean`).
+  - `Risch/AlgC/M2/Wronskian.lean` (`wronskianD_ne_zero`).
+- **Cost:** estimated at 500–1,500 lines (`0058-partA-route-a.md`). The actual cost is not recorded.
+
+### 2.10 Subresultants
+- **Missing:** subresultant theory (ADR 0005 G5).
+- **Where:** ADR 0005, "P10.7 Q3 assessment". Lazard–Rioboo–Trager was avoided; Rothstein–Trager
+  uses interpolated resultants (§1.3).
+- **Cost:** the avoided route was estimated at 2,000–3,500 lines.
+
+### 2.11 Schur's theorem and Chebotarev density
+- **Missing:**
+  - Schur's theorem in general: a nonconstant integer polynomial has roots mod infinitely many
+    primes. Only the cyclotomic case is on the pin, in `Mathlib/NumberTheory/PrimesCongruentOne.lean`.
+  - Chebotarev density.
+- **Where:** ADR 0051, "2. The termination argument, corrected"; ADR 0057 §1;
+  `Risch/NumField/Schur.lean` (`exists_prime_gt_dvd_eval`, `exists_prime_gt_root_mod_one`).
+- **Cost:** about 150–300 lines (ADR 0027, "H-1"; estimate). The actual cost is not recorded.
+
+### 2.12 Transcendence: Lindemann–Weierstrass, Schanuel
+- **Missing:**
+  - Only the analytic part of Lindemann–Weierstrass is on the pin
+    (`LindemannWeierstrass.exp_polynomial_approx`).
+  - There is no statement of the theorem, no transcendence of `e` or `π`, and nothing on Schanuel
+    (ADR 0026 "Follow-ups").
+  - The transcendence of `log 2` is missing too (`notes/research/tower-construction-scope.md`).
+- **Workaround:** algebraic independence is an explicit hypothesis, so some `notElementary` answers
+  are conditional.
+- **Cost:** not recorded. The cost is in what our answers can claim.
+
+### 2.13 Other gaps (shorter)
+- **Integral bases:**
+  - **Missing:** no computable algorithm.
+  - **Workaround:** an untrusted producer plus a certificate checked against `integralClosure`
+    (ADR 0025, `Risch/GC/Maximal.lean`, 1,012 lines).
+- **Genus, Riemann–Roch, Jacobians, `Pic⁰`, formal groups of curves:**
+  - **Missing:** all of these (ADR 0023 "Context"; ADR 0054 D5; `notes/research/v2-scope.md`).
+  - **Workaround:** p-adic disc arguments and witnessed divisors instead (`Risch/G5`, `Risch/JacK`).
+- **Hilbert irreducibility:**
+  - **Missing:** the theorem (review `2026-11-21-adr52`; ADR 0057).
+  - **Workaround:** Rabin certificates, and refusal outside scope.
+  - **Cost:** estimated at 3,500–9,000 lines.
+- **Linear disjointness and regular extensions** (`Ck ⊗_ℚ FF` a domain):
+  - **Missing:** only the finite Galois case is on the pin (ADR 0032, amendment A1).
+  - **Workaround:** a degree hypothesis instead.
+  - **Cost:** estimated at 1,200–2,500 lines; not built.
+- **Capelli's theorem for even `n ≥ 4`** (irreducibility of `Xⁿ − c`):
+  - **Missing:** the theorem (ADR 0028 §4).
+  - **Workaround:** those inputs are refused.
+- **The tame upper bound on the different:**
+  - **Missing:** the bound (ADR 0032 "Context").
+  - **Workaround:** a nilpotency route (`Risch/GCInt/Nil.lean`).
+- **"Regular ⇒ normal" for affine plane curve rings:**
+  - **Missing:** Mathlib's DVR characterizations all assume `IsDomain` (ADR 0062 §2.2, §2.11).
+  - **Workaround:** proved here (`Risch/AlgC/M4/Normality.lean`; see §3).
+- **Squarefree factorization:**
+  - **Missing:** not found on the pin (`notes/lemma-map.md` INF-5).
+  - **Workaround:** Yun's algorithm, with a validated output (§1.9).
+- **An instance defect: the `Algebra ℤ (RatFunc K)` diamond:**
+  - **Workaround:** a scoped instance (`Risch.ratFuncIntAlgebra`).
+  - Two candidate fixes are in `notes/mathlib-diamond.md`.
+
+### 2.14 A maintained Jacobian / `Pic⁰` of a smooth proper curve (the lead, 2026-12-10)
+- **Missing:** a Jacobian, or `Pic⁰`, of a smooth proper curve, maintained in Mathlib, with an API
+  to divisors and to the curve's function field.
+  - Mathlib has `WeierstrassCurve.Affine.Point` with its group law in genus 1, and nothing in
+    higher genus (ADR 0023 "Context"; ADR 0054 D5; §2.13).
+- **Where we hit it:**
+  - Our torsion decisions are stated about our own curve and divisor definitions, not about a
+    standard object. Examples: `torsion_iff_red_a`, `torsion_iff_red_b` and `torsion_iff_red_bK`
+    (`Risch/AlgC/M1/TorB.lean`, `Risch/AlgC/M2/TorA.lean`, `Risch/AlgC/M2/TorBK.lean`), and
+    `rischJac_torsion_iff` (`Risch/Jac/RunSpec.lean`).
+  - Related ADRs: 0020 (genus 1), 0023 (Jacobians of genus `g`), 0038 and 0054.
+- **Our workaround:** divisor classes as checked witnesses over our own places
+  (`Risch/GC/Div/Defs.lean`, `Risch/G5`, `Risch/Jac`, `Risch/JacK`). So a reader must trust that our
+  definitions are the standard ones.
+- **What a Mathlib Jacobian would give:** projects like ours could state their results about the
+  standard object.
+- **What we can offer in return:** concrete curve infrastructure:
+  - places and valuations (`Risch/GC/Places/*`, §2.1);
+  - orders and maximality (`Risch/GC/Maximal.lean`, `Risch/GC/Round2.lean`);
+  - normality of smooth plane curve rings (`Risch/AlgC/M4/Normality.lean`, §3 item 1);
+  - residues and their invariance (`Risch/Hyp/Laurent.lean`, `Risch/JacK/ResChange.lean`, §2.2).
+- **Outside Mathlib:** the lean-eval Jacobian challenge has external solutions, but none is in
+  Mathlib. (This is the lead's information, 2026-12-10; this note has not checked the solutions.)
+- **Cost:** not recorded. Our own route is ADRs 0020, 0023, 0038 and 0054. Bridge theorems, if
+  Mathlib gains a Jacobian, are an open question in `notes/2026-11-21-roadmap.md`.
+
+## 3. Results we proved that could go upstream
+
+From ADR 0062 §2.20 (list started 2026-12-08). Each item was checked absent on the pin, not yet
+against master.
+1. **A Noetherian local ring whose maximal ideal is `(π)`, `π` not nilpotent, is a domain**
+   (`LocalDVR.isDomain_of_maximalIdeal_eq_span`). With `IsDiscreteValuationRing.TFAE` it gives a
+   DVR without assuming `IsDomain` (`isDVR_of_maximalIdeal_eq_span`).
+2. **Hensel's lemma without monicity** in an `I`-adically complete ring
+   (`Hensel.exists_root_of_isAdicComplete`; also `Risch/GC/Places/Hensel.lean`). This is Mathlib's
+   `IsAdicComplete.henselianRing` proof minus the unused `Monic`.
+3. **Coprime factor lifting** over an `I`-adically complete ring (`FactorLift.lift2`,
+   `FactorLift.liftMany`). A monic `P ≡ ∏ ḡᵢ` mod `I`, with the `ḡᵢ` monic and pairwise coprime,
+   is `∏ gᵢ` with monic lifts.
+4. **Units of `R[y]/(F)`, `F` monic over a local ring:** `mk g` is a unit iff `g` is coprime to `F`
+   mod the maximal ideal (`ReducedTube.isUnit_mk_iff_isCoprime`).
+5. **A smooth projective plane curve is irreducible** (`SmoothIrr.factor_trivial_of_smooth`),
+   without Bézout's theorem.
+6. **`∂/∂x` on `K[x][y]` as a derivation** (`dXL_add'`, `dXL_mul`, `dXL_C`, `dXL_pow`).
+
+ADR 0062 §2.22b adds `charpoly = minpoly^[L : K(a)]`, through
+`smulTower_leftMulMatrix_algebraMap`, as a candidate.
+
+**Not on that list, but proved here and recorded as absent from the pin** (candidates; not yet
+reviewed for upstreaming):
+- the derivation on `RatFunc` and the monomial derivation with its uniqueness (§2.3);
+- the classical Liouville theorem (§2.4);
+- the Laurent-series Leibniz rule and residue lemmas, and residue invariance under a change of
+  parameter (§2.2);
+- multi-factor Hensel lifting mod `pᵏ` (`Risch/NumField/HenselLift.lean`);
+- Schur's theorem (§2.11);
+- the differential-field Wronskian criterion (§2.9);
+- the field of meromorphic germs (§2.3);
+- `natFind_eq_impl`, a `@[csimp]` constant-stack `Nat.find` (§1.4).

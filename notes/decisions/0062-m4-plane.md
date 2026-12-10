@@ -3307,8 +3307,19 @@ The first run (exit 1) had three survivors. Each is now caught by a new guard:
 
 **Performance item (as P4's nested-Sylvester note).** On `y³ + xy + x³ − 1` with the degree-6 denominators of `y′`
 and `(xy)′`, the interpreted run did not finish in 900 s (probe, 2026-12-10). The non-vacuity cubic `C0` takes 0.8 s
-(`∫ y′ = y`, in the tests). The slow inputs are not in the test file. Measuring which stage is slow (most likely
-`resZeroP`'s nested resultants) is the performance item noted at P4-D2.
+(`∫ y′ = y`, in the tests). The slow inputs are not in the test file. Measuring which stage is slow is the
+performance item noted at P4-D2.
+
+**Stage timings** (2026-12-10, interpreted `#eval`, measured while a gate was running, so coarse; files
+`~/scratch/adr62/p5/perf/`). The input is `∫ y′` on `y³ + xy + x³ − 1`, with `E = 27x⁶ − 50x³ + 27`:
+
+| stage | time |
+|---|---|
+| `hermP` | 3 s (`deg r_d = 6`) |
+| `linP` | 5 s (`sol [0, 0, 1]`, the right answer) |
+| `resZeroP` | did not finish in 600 s |
+
+So the slow stage is P4's residue test (`resZeroP`'s nested resultants), not P5's system.
 
 #### 2.25.7 Pinned statements (P5-D1–D7, P5-L1, L2, S1–S3)
 
@@ -3408,6 +3419,372 @@ theorem completeOn_M40 : CompleteOn2 S40 integrateM40 := by
 
 end Risch.AlgC.M4.P5
 ```
+
+### 2.26 `resZeroP`'s speed: diagnosis and fix (2026-12-10; signed off and built 2026-12-10)
+
+The lead (2026-12-10): diagnose first, time-boxed to about half a day; propose a fix as a new definition proved equal
+(`csimp`) or equivalent (iff) to the signed one, with an estimate; stop for sign-off; then P6's design.
+
+#### 2.26.1 Diagnosis
+
+The input is `∫ y′` on `C5 : y³ + xy + x³ − 1`. It has `G = (−6x(x³ + 1), x²(27x³ − 25), −9(x³ + 1))` and
+`V = E = 27x⁶ − 50x³ + 27`, so `deg V = 6`. Files: `~/scratch/adr62/p5/perf/`.
+
+| quantity | value | cost |
+|---|---|---|
+| interpolation degree `D = n·deg V` | 18 points | cheap |
+| inner `Res_y(F, z − a)`: Sylvester size `n + (n − 1)` | 5 | 120 Laplace terms over `ℚ[x]` at each point |
+| `deg a` (coordinates) | 5, 0, 4 | — |
+| `deg N = deg_x Res_y(F, z − a)` | 18 (sympy) | — |
+| **outer `Res_x(V, N)`: Sylvester size `deg V + deg N`** | **24** | **Laplace expansion (`mdet` → `detAux`): ~24! terms** |
+| coefficient growth | none that matters | sympy computes all of `R_fin = c·Z¹⁸` in 5 ms |
+
+**Measurements.** All were taken on a quiet machine (load 0.2), under the gate lock with `timeout`:
+- one value of the signed `rFinAt` (at `z = 0`) did not finish in 900 s (rc 124);
+- `hermP` takes 3 s and `linP` 5 s (§2.25.6).
+
+`detAux` expands along the first row and recurses on every entry, the zeros of the Sylvester matrix included. So its
+cost is factorial in the size: 24! ≈ 6·10²³. The interpolation degree and the inner resultant are not the problem.
+On the Fermat-cubic tests, `deg V ≤ 4` and `deg N` is small, so the outer size stays near 10.
+
+**Prototype** (unproved, scratch only: `perf/gauss.lean`). The outer determinant is replaced by Gaussian elimination
+over `ℚ`, with the first nonzero entry of column 0 as pivot. Results:
+- it agrees with `resFinP` on `iRam`, `iInv` and `iXY` (`#eval`);
+- it gives `resFinP iY5 = Z¹⁸`, as sympy does, and `resZeroP iY5 = true`;
+- the whole file runs in 5 s including the import, against more than 900 s for one point before.
+
+#### 2.26.2 Proposed fix (recommended): a Gaussian determinant for the outer resultant, by `csimp`
+
+The definitions are executable helpers. No signed definition's text changes.
+- **P4-D2a** `detQ : ℕ → List (List ℚ) → ℚ`:
+  - `detQ 0 _ = 1`;
+  - otherwise pivot on the first row `i` with a nonzero head, giving `(−1)ⁱ·p₀·detQ k red`;
+  - `red` is the other rows in order, each with its head removed by `r ↦ r.tail − (r₀/p₀)·p.tail`;
+  - if there is no pivot, the result is `0`.
+- **P4-D2b** `sylQ` (the Sylvester matrix over `ℚ`) and `rFinAtQ C V a z`: `rFinAt` with the outer
+  `(resL (coeffL V) (coeffL N) …).coeff 0` replaced by `detQ` of `sylQ`.
+- **`@[csimp] theorem rFinAt_eq_rFinAtQ : @rFinAt = @rFinAtQ`.** Compiled code, `#eval` and `#guard` then use
+  `rFinAtQ` inside `resFinP`, `resZeroP`, `resRatP`, `integrateM40` and later runs. Kernel proofs keep the signed
+  `rFinAt`. Every P4/P5 statement and pin is unchanged.
+
+**Proof plan.**
+1. `detQ_eq`: if `A` has `n` rows of length `n`, then `detQ n A = (Matrix.of fun i j : Fin n => A[i][j]).det`. By
+   induction on `n`:
+   - `Matrix.det_updateRow_add_smul_self`, applied once per row `r ≠ i`, clears column 0 except the pivot.
+   - `Matrix.det_succ_column_zero` then has one nonzero term, `(−1)ⁱ·p₀·det(submatrix i.succAbove Fin.succ)`.
+   - That submatrix is `red`, because `eraseIdx` keeps the order that `succAbove` gives.
+   - With no pivot, column 0 is zero and every term of the sum vanishes.
+   - No row swaps are needed (`Matrix.det_swap` does not exist; `det_permute` is not needed).
+2. Bridge: `(resL (coeffL V) (coeffL N) m k).coeff 0 = detQ (m + k) (sylQ …)`. This uses `toPoly_mdet` and
+   `RingHom.map_det` with `Polynomial.constantCoeff` (all `#check`ed). The entries of `sylL (coeffL V) (coeffL N)`
+   are constants.
+3. `funext` gives the `csimp` lemma.
+
+**Tests** (`Test/Adr62P4Speed.lean` or added to P5's tests):
+- `#guard resZeroP iY5` and `#guard isIntegral (integrateM40 iY5)`, the end-to-end path test the performance item
+  lacked, with a BUDGET entry;
+- a negative control on `C5`: an integrand with a nonzero residue, `resZeroP = false`;
+- `detQ` guards:
+  - a matrix whose first-column pivot is not in row 0, which tests the sign;
+  - a matrix whose first column is zero;
+  - a singular matrix with a nonzero first column;
+  - `1×1` and `0×0` matrices;
+  - each against `mdet`, at sizes where Laplace is fast.
+- Mutants for the harness: the sign `(−1)ⁱ` dropped; the pivot taken as row 0 always; `r₀/p₀` inverted; `red` built
+  from all rows. Agreement guards that compare `rFinAt` with `rFinAtQ` at run time are vacuous after `csimp`, so
+  the guards compare `detQ` with `mdet` directly. The `csimp` does not touch `mdet`.
+
+**Estimate.**
+
+| piece | lines |
+|---|---|
+| `detQ_eq` | 250–400 |
+| the bridge and `csimp` | 80–150 |
+| tests | 60–100 |
+| **total** | **400–650** |
+
+Riskiest first: `detQ_eq`'s reindexing (`eraseIdx` against `succAbove`). The trust base is unchanged.
+
+#### 2.26.3 Alternative considered: nilpotency of `a` in `A = ℚ[x, y]/(V, F)` (declined for now, 2026-12-10)
+
+`R_fin` is the characteristic polynomial of multiplication by `a` on `A`, which has dimension `D`. So residue-free
+at finite places ⟺ `a` is nilpotent in `A` ⟺ `a^D ≡ 0 mod (V, F)`.
+- On `iY5`, `a³² ≡ 0` in 11 ms (sympy). Here `a ≢ 0`: `V`'s roots are branch points, so `A` is not reduced, and the
+  test must be nilpotency, not vanishing.
+- **Pro:** the fastest test, with no resultants.
+- **Con:** it replaces only `resZeroP`'s finite half. `resRatP` (`factorQ` of `R_fin`) still needs `resFinP`, so the
+  slow determinant stays on the rational path.
+- It is an iff, not a `csimp`, so `integrateM40`'s guard text would change, which needs sign-off.
+- Its proof needs either "resultant = norm = characteristic polynomial" with Cayley–Hamilton, or the Nullstellensatz
+  for `(V, F)` over `Ck` with the bound `a^D` from `dim A = D`. That is about 800–1,500 lines, and the bivariate
+  `MvPolynomial` bridge is a risk.
+- After §2.26.2, `resZeroP iY5` already runs in seconds. So this buys little until the rational path is fast too, and
+  §2.26.2 makes that path fast as well.
+
+#### 2.26.4 Remaining limits (recorded, not proposed)
+
+- **The inner resultant stays Laplace over `ℚ[x]`**, of size `2n − 1`:
+  - `n = 3` gives 5 (120 terms) and `n = 4` gives 7 (5,040);
+  - `n = 5` gives 9 (362,880 polynomial products per point), which would become the next bottleneck.
+  - A fix there would evaluate at `x` too (a bivariate interpolation) or use fraction-free elimination over `ℚ[x]`.
+- `resInfP`'s resultant has size `2n − 1` over constants. It is fast for `n ≤ 4` and could use `detQ` by the same
+  `csimp`, at about 30 extra lines.
+
+**Likely route for the inner resultant at `n ≥ 5`** (the lead, at sign-off). Either:
+- **Bareiss** (fraction-free elimination) over `ℚ[x]`. Exact division keeps the entries polynomial, at `O(k³)`
+  polynomial operations. Its correctness proof needs Sylvester's identity, or the `detGE` proof over `ℚ(x)` plus the
+  divisibility of the intermediate minors.
+- **Or evaluation in `x` plus interpolation.** Evaluate `Res_y(F, z − a)` at `deg_x N + 1` rational points `x = ξ`,
+  each a `detGE` over `ℚ`, then interpolate `N`. This needs a degree bound for `N` (`n·max deg aₖ` plus the degrees of
+  `F`'s coefficients), and it reuses `detGE_eq` and `interpMonic`'s Lagrange lemmas.
+- The second is the smaller proof. Both are left until a class P input with `n ≥ 5` is in a corpus.
+
+#### 2.26.5 Sign-off and build (2026-12-10)
+
+**Sign-off** (the lead, 2026-12-10): §2.26.2 is signed off, with the tests and mutants as listed. §2.26.3 is
+declined for now. `detGE` and its correctness are to be stated over any field, so they can be reused. §2.26.4 should
+note the likely route for the inner resultant at `n ≥ 5` (above). Then P6's design, and stop for sign-off.
+
+**Built** (commit `ed743214`, standard axioms only):
+
+| Lean | file | content |
+|---|---|---|
+| `detGE`, `detGE_eq` | `Risch/GC/DetGE.lean` | over any field `K` with `DecidableEq`: `detGE k L = det (toMatL k L)` for `k` rows of length `k`. Clear column `0` by `Matrix.det_eq_of_forall_row_eq_smul_add_const`, then `Matrix.det_succ_column_zero` has one term; the minor is the reduced list (`List.getElem_eraseIdx` against `Fin.succAbove`) |
+| `resGE`, `resGE_eq` | same | `resGE p.coeff q.coeff m n = p.resultant q m n` (Mathlib's `sylvester`) |
+| `rFinAtQ`, **`rFinAt_eq_rFinAtQ`** (`@[csimp]`) | `Risch/AlgC/M4/P4/ResPoly.lean` | by `resL_coeffL`, `resGE_eq` and `CPolynomial.coeff_toPoly` |
+
+**Changes from §2.26.2**, none a change of statement:
+- The name is **`detGE`**, not `detQ`, because `Risch.G5.detQ` (a Laplace determinant over `ℚ`) exists.
+- The `csimp` lemma must come before `resFinP`, because the compiler applies it only to code compiled after it. So
+  `toMat_sylL`, `toPoly_resL`, `toPolyY_coeffL` and `resL_coeffL` moved up in `ResPoly.lean`, ahead of `resFinP`. No
+  definition's text changed. P4's and P5's pins (`gen_p4.py`, `gen_p5.py`) compile unchanged.
+- **Not considered at the design (noted 2026-12-10, while adding the Mathlib-feedback entry).** The library already
+  had an executable resultant proved equal to Mathlib's, `Risch.Poly.resultantMN` (by the remainder
+  sequence, `toPoly_resultantMN`, ADR 0005). A `csimp` through it would also have served. `detGE` is kept: it is
+  built, reusable, and wanted by G5 (known debt 19).
+- **No BUDGET entry.** BUDGET lives in `scripts/run_tests.py`, which is trust-base. The default limit of 300 s per file
+  bounds `Test/Adr62P4Speed.lean`, which takes 13 s.
+
+**Tests** (`Test/Adr62P4Speed.lean`, 13 s):
+- `detGE` against `Risch.G5.detQ`: a pivot in row 1 (the sign, `det = −3`), a 4×4 with its pivot in row 2, a zero
+  first column, a singular matrix with a nonzero first column, a second-step pivot, sizes 1 and 0, and `ZMod 7`
+  (`det = 4`, checked in sympy);
+- `resGE` against `resL`'s outer resultant (`Res(x² − 1, x − 2) = 3`);
+- **end to end on `y³ + xy + x³ − 1`:** `deg r_d = 6`, `resFinP iY5 = Z¹⁸`, `resZeroP iY5`, and `integrateM40` answers
+  `integral`;
+- **negative control:** `1/x` on the same curve is not residue-free.
+
+**Timings.**
+
+| input | before | after |
+|---|---|---|
+| one point of `rFinAt` | more than 900 s | — |
+| the whole end-to-end file | — | 12–13 s, measured while another session's gate ran |
+
+T8 binder scan: clean (`detGE_eq` and `resGE_eq` have no map binder; 1275 listed). `DetGE` is imported by
+`Risch.lean` and `Test/Adr57K03Binders.lean`.
+
+**Test files.** The `detGE`/`resGE` guards are in their own file, `Test/Adr62DetGE.lean` (3 s). It adds four
+`resGE` values by sympy, covering both argument orders and unequal block sizes. The harness's first run stopped
+with a spec error (exit 2, before any compile): `Adr62P4Speed.lean` imports `P5.Run`, which imports `DetGE`, so
+inlining the draft would also import an unmutated copy (the harness's rule 10). The end-to-end test stays in
+`Test/Adr62P4Speed.lean`.
+
+**Mutation table (checklist item 8).**
+- Spec: `~/scratch/adr62/p26/mutants.json`. The draft is `Risch/GC/DetGE.lean`, and the tests are
+  `Test/Adr62DetGE.lean`.
+- Command: `scripts/heavy_run.sh python3 scripts/mutate_common.py ~/scratch/adr62/p26/mutants.json --root
+  ~/scratch/wt-adr62 --strict-listings`.
+- Result: exit 0, 6 caught, 0 equivalent.
+- The "other errors" are in `detGE_eq`'s proof, whose equations the harness keeps. Every mutant also fails
+  `#guard`s.
+
+```
+proofs sorried (rule 12): 8; kept: ['detGE_eq (equations)']
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.9 s, peak 4901 MB)
+D1 detGE: sign (-1)^i dropped: 5 #guard failures, 1 other errors -> caught
+D2 detGE: pivot always row 0: 8 #guard failures, 2 other errors -> caught
+D3 elimRow: r0/p0 inverted: 9 #guard failures, 0 other errors -> caught
+D4 detGE: red from all rows: 4 #guard failures, 1 other errors -> caught
+D5 detGE: no pivot gives 1: 2 #guard failures, 1 other errors -> caught
+D6 sylGE: g for f: 3 #guard failures, 0 other errors -> caught
+summary: 6 caught, 0 equivalent, 0 unexplained survivors
+```
+
+### 2.27 P6: the reduction model, bases and the torsion search on class P (design draft for sign-off, 2026-12-10; no Lean)
+
+The lead (2026-12-10): "Then P6's design, and stop for sign-off."
+
+#### 2.27.1 What the rational path on P needs, and what exists
+
+The rational-residue path is milestone 3's `ratBranch3`, re-sourced on P. An inventory of the library (2026-12-10,
+read-only) gives its steps and what each needs.
+
+| step | milestone 3 | on P |
+|---|---|---|
+| 1. the residue divisor `D` (support `WSupp`, `Mults`) | `resDivOf3` (Kummer places) | P4 gives the residues (`resFinP`, `resInfP`, `res_root_P`); **the support with place witnesses is new** |
+| 2. bases and their facts (`SuppFacts`) | `powB`/`mcPow` (Kummer structure constants), `biInf`/`mcInf`; `checkSuppP3` reads `kumSqf` | **new**: P's structure constants, the basis at infinity, `span` from `normal_main` |
+| 3. a prime `p` | `primeQ3` | `primeSearch_cofinite` (C2, proved) gives the conditions; the run's search is new |
+| 4. the order `N` of `D̄` in `Pic⁰(C̄)` | `ordRedK3` (`solvableN3`, `ordFuel3`); `ordRedK_sound3`/`_complete3` | **new**: P's reduced model, `ordRedP`, its soundness and completeness |
+| 5. a principal certificate for `N·D` over `K` | `prinOf3` with `prinOf_spec3` (soundness and completeness) | **new**: `prinOfP`; the checker `checkPrin`/`prin_sound_of` is generic |
+| 6. `notElementary` when step 5 fails | `torsion_iff_red_bK3` (reduction injective on torsion, through Theorem K′) | T1 `pkPrime` and P2 `checkPK_sound` are P's K′; the plane `torsion_iff_red` (§2.12 (a)–(d)) is new |
+| 7. the remainder after the log part | `ratTail3`, `solveRest3` (the Hess `L(D∞)` system) | P5's `linP` |
+
+**Generic and reusable:**
+- `checkPrin`, `prin_sound`, `prin_sound_of` (which takes `SuppFacts`), `checkPrin_complete` and `PCert`;
+- `TorInput5K`, `PessTorsionK`, `checkPK`/`checkPK_sound`/`pkPrime`;
+- `InfDatum`'s shape;
+- `scaleOf`/`divMults`, and `ratTail`'s block construction.
+
+**Kummer-specific:** everything else on milestone 3's path. That covers the reduced model (`PtK3`'s `onCurveK3`,
+`ordK3`, `LinEqK3`), `ordRedK3`, `ordFuel3` (`kumGenus`), `prinOf3`/`condInf3`, `checkSuppP3` and the torsion
+theorems. `InfDatum.RedCompat` has no consumer in `Risch/`.
+
+#### 2.27.2 Proposed split of the remaining stages
+
+| stage | content |
+|---|---|
+| **P6 (this design)** | the bases and support on P with `SuppFacts`; P's reduced model (points, orders with D-S1, `LinEqP`, P's infinity datum with its `Spec` and `RedCompat`); `ordRedP` with soundness and completeness; `prinOfP` with soundness and completeness |
+| **P7** | the plane `torsion_iff_red` (§2.12 (a)–(d), through `pkPrime`/`checkPK_sound`); the run's prime search; base points, including over extensions (§2.12 (c)'s boundary); the rational path `ratBranchP` with its `notElementary` and `ratTail` on P5's `linP`; a partial gate |
+| **P8** | the R-B path, `completeOn_M4 : CompleteOn2 S4 integrateM4`, corpus and timing guards |
+
+This moves `ordRed`/`prinOf` from the scoping report's P7 into P6, beside the model they need. P7 keeps the K′
+consumer and the run.
+
+#### 2.27.3 Definitions and statements (P6-D, P6-L, P6-S; names provisional)
+
+**A. Bases and support.**
+- **P6-D1** `mcPowP C : MaxCert`: the power basis's structure constants on a general `F`. These are the coordinates
+  of `yⁱ⁺ʲ` reduced mod `F`, with `one = e₀`. The Round-2 fields are left at their defaults (decision 1).
+- **P6-D2** `biP C`/`mciP C`: the basis at infinity. For P, `infExp = 1` and `C.atInf` is `tⁿF(1/t, w/t)`, the
+  homogenized `F` at `x = ∞`, which is monic in `w` and transversal. Its power basis in `w` is used.
+- **P6-D3** `supportP inp : WSuppK`: the fibres of `hermP`'s `V` (factors by `factorQ`) and at infinity, with place
+  witnesses (`μ`, `ys`, `cinv`, `e`) for every place over each fibre, ramified ones included. For smooth `C`, the
+  places over `x = α` are the points `(α, β)`, and `e` is the multiplicity of `β` in `F(α, ·)`.
+- **P6-S1** `suppFacts_P (hC : ClassP C) … : SuppFacts S C (powB n) (mcPowP C) (biP C) (mciP C) (supportP inp)`:
+  - `span` from `normal_main`;
+  - `BasisFacts` from the structure constants;
+  - `checkFibreK` passes on `supportP`, by completeness of the witness producer (§2.22a's open item, costed there
+    at 800–1,650).
+
+**B. The reduced model** (decision 2: §1.2 item 2's option (a), one model).
+- **P6-D4** `onCurveP (F : K[X][X]) (D : InfDatum K) : PtK3 K → Prop`:
+  - `.inl (ξ, η)` holds when `F(ξ, η) = 0`;
+  - `.inr u` holds when `D.R.IsRoot u`.
+- **P6-D5** `ordP F D b : PtK3 K → WithTop ℤ`:
+  - at an affine point, the order of `Σ bₖ(x)yᵏ` at a smooth point, with parameter `x − ξ` if `F_y(ξ, η) ≠ 0`,
+    else `y − η` (**D-S1 on P**);
+  - at `.inr u`, `ordInfDatum D b u`, as milestone 3.
+- **P6-D6** `PrinP`, `LinEqP`, `degP`: as `PrinK3`, `LinEqK3`, `degK3`, over `onCurveP`/`ordP`.
+- **P6-D7** `infDatumP n F : InfDatum K`, with `a = b = e = 1`, `R = F_n(1, Y)`, and branches `y = u·x + …`.
+  - **P6-S2** `InfDatum.SpecP`: the plane form of M3-S13. The branch satisfies `F(X, Y) = 0`, and completeness is
+    `e·deg R = n`. Proved for `infDatumP` on P.
+  - **P6-S3** `infDatumP_redCompat`: `(infDatumP n F).RedCompat (infDatumP n (redP F))` when `F` is `p`-integral
+    and `F_n` is monic.
+- **P6-L1 (K1 as an instance, decision 2):**
+  - `onCurveK3 n f = onCurveP (Yⁿ − f) (infDatumK1 n f)`;
+  - affine `ordK3 n f b P = ordP (Yⁿ − f) (infDatumK1 n f) b P` at the smooth affine points of `yⁿ = f`
+    (`kumSqf`).
+  - At infinity both read `ordInfDatum` of the same datum, so they agree by `rfl`.
+  - Milestone 3's signed texts stay verbatim.
+
+**C. The order of `D̄`.**
+- **P6-D8** `ordRedP (R : DegOnePrime K) (C : Curve K) (s : WSuppK) (m : Mults) (fuel : ℕ) : Option ℕ`: the least
+  `N ≤ fuel` such that `N·D̄` is principal on `C̄`. It decides this by a `ZMod p` kernel on the power basis mod `p`,
+  with rows at the points of `s̄` and, at infinity, rows from `infDatumP`'s `e = 1` branches. The search is lazy, as
+  `ordSearch3`.
+- **P6-D9** `ordFuelP p n := (p·n + n + 1)^(g + n) · (g + n + 1)^n`, with `g = (n − 1)(n − 2)/2`. This is milestone
+  3's pigeonhole form, with at most `p·n + n` points of `C̄` over `𝔽_p` (decision 3).
+- **P6-S4** `ordRedP_sound`: under good reduction (H4's Bézout witnesses mod `p`), `p`-integrality of the support,
+  separable reduction of the fibres, and `degWK s m = 0`, `ordRedP … = some N → 1 ≤ N ∧ LinEqP (N • D̄) 0`.
+- **P6-S5** `ordRedP_complete`: under the same hypotheses with `ordFuelP p n ≤ fuel`, `∃ N, ordRedP … = some N`.
+  This needs Riemann–Roch's lower bound `ℓ(D̄) ≥ deg D̄ + 1 − g` on `C̄`. It is proved by counting dimensions on the
+  power basis mod `p` (integral over `𝔽_p[x]` by `normal_main` over `ZMod p`, which is stated over any field), as
+  P5-L2 did over `ℚ`.
+
+**D. The principal certificate.**
+- **P6-D10** `prinOfP C s mD : Option PCert`. It solves for `a = u/δ` on the power basis, with the conditions at
+  `s`'s places and at infinity (`e = 1`), and a `kernelF` vector. It self-checks with `checkPrinRest`, using
+  `powB`/`mcPowP`/`biP`/`mciP`.
+- **P6-S6** `prinOfP_spec`:
+  - **soundness:** `prinOfP … = some pc → checkPrinRest … pc = true`, hence `PrincipalRel` by `prin_sound_of` with
+    P6-S1;
+  - **completeness:** `(∃ a, PrincipalRel C (wdiv s mD) 0 a) → (prinOfP C s mD).isSome`, with
+    `checkPrin_complete`'s precision bound.
+
+#### 2.27.4 Decisions for the lead
+
+1. **Maximality through `normal_main` (recommended), not Round-2 certificates.**
+   - On P, `SuppFacts.span` comes from `normal_main`, so the run never produces `MaxCert`'s Round-2 fields.
+   - `checkPK` (signed, P2-D2) runs `checkSuppK`, hence `checkMax`. But it is consumed only inside P7's
+     completeness proof, as `checkK5` was in milestone 3. So P7 adds an internal **`checkPK_sound_of`** taking
+     `SuppFacts`. It is factored out of `checkPK_sound`'s proof, as `prin_sound_of` is out of `prin_sound`. **No
+     signed text changes.**
+   - The alternative is a Round-2 producer for P's power basis, with completeness: that a maximal order always has
+     a passing certificate. Nothing in the library proves `checkMax` complete. It would add a Smith-form producer
+     and its proof, roughly 1,500–3,000 lines.
+2. **One reduced model, with K1 as an instance (P6-L1)** (recommended). This is §1.2 item 2's (a), made concrete:
+   `ordP` takes the infinity datum as a parameter, so the infinity sides agree by `rfl`, and only the affine bridge
+   is proved. The alternative is (b): P's model beside milestone 3's, with a known-debt entry. It saves about
+   300–600 lines.
+3. **`ordFuelP` by pigeonhole** (recommended), as milestone 3. The Hasse–Weil bound `#Pic⁰(𝔽_p) ≤ (1 + √p)^{2g}`
+   would give a far smaller fuel, but it is not in Mathlib. Fuel only bounds the search: the lazy search stops at
+   the true order, so a large bound costs nothing at run time.
+4. **Ramified support points are in scope** (recommended). Residues can sit at points where `F_y = 0` (§2.24.1a), so
+   `supportP`'s witnesses and `ordP` must handle `e > 1`. D-S1 uses `y − η` there. The scoping report's trigger "D-S1
+   needing more than smoothness" applies here.
+5. **The split in §2.27.2**, moving `ordRed`/`prinOf` into P6 and the K′ consumer and the run into P7.
+
+#### 2.27.5 Checklist items (draft)
+
+- **Rule 9c.**
+  - `ordRedP`'s inputs are all computed from `f`: `C`; the support `s` (`supportP`, from `hermP`'s `V`); `m` (P4's
+    residues, scaled); `R` (the run's search); `fuel` (`ordFuelP`).
+  - `prinOfP` returns a witness (`PCert`), which `checkPrinRest` checks.
+  - The place witnesses (`μ`, `ys`, `cinv`) are witnesses, which `checkFibreK` checks.
+  - No sub-problem is supplied.
+- **Degenerate settings**, as tests at the build:
+  - `D = 0` (`ordRedP = some 1`; `prinOfP` gives a constant);
+  - zero multiplicities on a listed place;
+  - support only at infinity;
+  - `p ≤ n` (rejected by the search's conditions);
+  - a ramified support point;
+  - a point where `F̄_y = 0` mod `p` while `F_y ≠ 0` over `ℚ` (the parameter changes under reduction);
+  - degenerate witnesses: an empty support, a zero kernel vector, and `PCert` with `u = 0`.
+- **Honest-input controls:** a torsion divisor on a smooth cubic must not reach `notElementary`. Ground truth comes
+  from gp: a smooth plane cubic with a rational point of known order, and orders of `#E(𝔽_p)`.
+- **Path coverage:** P6 has no run. P7's end-to-end tests are a rational-residue input on a smooth cubic that is
+  torsion (`integral`, a log) and one that is non-torsion (`notElementary`), each through every stage.
+- **Mutation tables** from `scripts/mutate_common.py`, as P3–P5.
+
+#### 2.27.6 Estimate
+
+Calibrated on milestone 3's corresponding code: M1's `OrdRed*` is 3,594 lines; M3's reduction model, `ordRed`,
+`prinOf`, D-S1 and torsion is 4,514; M2's `prinOf` pieces bring the total with M1's `PrinOf*` to 6,042.
+
+| piece | lines |
+|---|---|
+| A. bases, `supportP` and its completeness, `SuppFacts` on P | 1,500–3,000 |
+| B. the model, D-S1 on P, `infDatumP` with `SpecP` and `RedCompat`, K1 bridges | 1,000–2,500 |
+| C. `ordRedP` with soundness and completeness (with RR's lower bound mod `p`) | 2,000–4,000 |
+| D. `prinOfP` with soundness and completeness | 800–2,000 |
+| **total** | **5,300–11,500** |
+
+The scoping report's P6 row was 4,000–10,000, without `ordRed`/`prinOf`.
+
+**Riskiest first:**
+1. P6-S5's Riemann–Roch count mod `p`;
+2. `supportP`'s witnesses at ramified points (A);
+3. D-S1 at points where `x` ramifies mod `p` only.
+
+**Proposed checkpoint at 3,000 lines, trigger at 12,000** (the lead sets these).
+
+**Not in P6:**
+- the plane `torsion_iff_red`, with §2.12 (a)'s adjunction in characteristic `p`, which is P7's risk;
+- the run;
+- the R-B path.
+
+**Decision for the lead:** decisions 1–5 in §2.27.4, and P6-D1 to D10 and S1 to S6 as drafted.
 
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 

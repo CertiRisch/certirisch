@@ -537,6 +537,7 @@ import Risch.GC.Irreducible
 import Risch.GC.Round2
 import Risch.GC.OrderGlue
 import Risch.GC.Maximal
+import Risch.GC.DetGE
 import Risch.GC.Infinity
 import Risch.GC.Places.Defs
 import Risch.NumField.Defs
