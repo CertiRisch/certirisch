@@ -12,7 +12,8 @@ also the two exp narrowings) is checked; for an in-scope input the builder's cer
 (`ledgerFreeB`, the run's exact check), as the lemma says. The inputs that were out of scope
 before `S2bInR` v4 (an exp inside an x-free exp's argument: the second narrowing) check here only their
 classification; their certificates, observed on 2026-12-07 (all with free ledgers and no witness
-generator), are recorded in comments, and guarded in `Test/S2bWide*.lean` (known debt 27's steps 3–4)
+generator), are recorded in comments, and guarded in `Test/S2bWide*.lean` (known debt 27's steps 3–4; the five slow ones in `Test/S2bSlow1.lean`,
+`Test/S2bSlow2.lean`)
 where they run in under 120 s.
 -/
 

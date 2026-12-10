@@ -11,7 +11,8 @@ Inputs that the two exp narrowings excluded before `S2bInR` v4 (the 2026-12-07 n
 2026-12-09 with option (S) (identical to the builder before it). For an in-scope input the certificate
 has no witness generator and a free ledger, as `buildFQ_ledgerFree` says. `W17`, `W18` are degenerate
 controls (products equal to `1`) outside `sfIn`. Each file is measured at under 120 s; `t_A8`, `t_B3`,
-`t_E2`, `t_B2`, `t_B4` (each near or over 120 s alone) stay as comments in `Test/S2bFreeLedger1.lean`.
+`t_E2`, `t_B2`, `t_B4` (each near or over 120 s alone before the FQ fixes (A), (A′)) are guarded in
+`Test/S2bSlow1.lean` and `Test/S2bSlow2.lean`.
 -/
 
 namespace Risch.S2b.TestsWide1
