@@ -132,7 +132,7 @@ include G in
 /-- **L4. On class P, a `w` pole-free at every place is a constant.** -/
 theorem p_complete (hC : ClassP inp.C) (w : L) (hw : ∀ p : DPlace Ck L, NN (p.φ w)) :
     w ∈ (algebraMap Ck L).range :=
-  Risch.GCInt.GReal.mem_range_of_embeddings G w (fun α => ⟨_, _, embOver_fin G hC α w hw⟩) ⟨1, one_pos, embOver_inf G hC w hw⟩
+  Risch.GCInt.GReal.mem_range_of_embeddings G w (fun α => ⟨_, _, embOver_fin G hC α w fun p _ => hw p⟩) ⟨1, one_pos, embOver_inf G hC w hw⟩
 
 end Inf
 
