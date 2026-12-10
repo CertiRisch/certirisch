@@ -463,6 +463,7 @@ import Risch.AlgC.M4.P4.InfSer
 import Risch.AlgC.M4.P4.ResPoly
 import Risch.AlgC.M4.P4.Bridge
 import Risch.AlgC.M4.P4.S1
+import Risch.AlgC.M4.P4.S23
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -767,6 +768,10 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P4.aEvalP_eq, "G"),
   (`Risch.AlgC.M4.P4.res_root_P, "G"),
   (`Risch.AlgC.M4.P4.res_root_P', "G"),
+  -- (P4-S2/S3, 2026-12-10: the realization's [Algebra Ck L], and exists_algReal_P's ∃ over it; M4/P4/S23.lean)
+  (`Risch.AlgC.M4.P4.exists_algReal_P, "G"),
+  (`Risch.AlgC.M4.P4.fin_value, "G"),
+  (`Risch.AlgC.M4.P4.inf_value, "G"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),
