@@ -1,6 +1,7 @@
 import Risch.AlgC.M4.P4.InfSer
 import Risch.AlgC.M1.ResZero
 import Risch.Fac.Defs
+import Risch.GC.DetGE
 
 /-!
 # ADR 0062 P4-D2, P4-D4, P4-D5 (decision 3′): the residue polynomials by resultants, and the routing tests
@@ -46,30 +47,9 @@ def interpMonic (D : ℕ) (val : ℚ → ℚ) : PQ :=
   pX ^ D + CPolynomial.CLagrange.interpolate (Finset.range D) (fun i : ℕ => (i : ℚ))
     (fun i => val (i : ℚ) - (i : ℚ) ^ D)
 
-/-- **P4-D2 (decision 3′).** The finite residue polynomial. -/
-def resFinP (inp : AlgInput) : PQ :=
-  let hw := hermP inp.C (gP inp)
-  let V := hw.r.d
-  let a := aCoords inp.C.n hw.r hw.t
-  interpMonic (inp.C.n * V.natDegree) (rFinAt inp.C V a)
-
-/-- **P4-D4 (decision 3′).** The residue polynomial at infinity. -/
-def resInfP (inp : AlgInput) : PQ :=
-  let ρ := rhoP inp.C (hermP inp.C (gP inp)).r
-  interpMonic inp.C.n fun z =>
-    (resL (coeffL (topB inp.C)) (coeffL (pC z - ρ)) inp.C.n (inp.C.n - 1)).coeff 0
-
-/-- **P4-D5.** Residue-free: both polynomials are monomials. -/
-def resZeroP (inp : AlgInput) : Bool := Risch.AlgC.M1.isMonoZ (resFinP inp) && Risch.AlgC.M1.isMonoZ (resInfP inp)
-
-/-- **P4-D5.** Rational residues: every irreducible factor of both polynomials is linear. -/
-def resRatP (inp : AlgInput) : Bool :=
-  (factorQ (resFinP inp)).all (fun fe => fe.1.natDegree == 1) &&
-    (factorQ (resInfP inp)).all fun fe => fe.1.natDegree == 1
-
 /-! ### `resL` is Mathlib's resultant -/
 
-section Spec
+section Res0
 
 open Polynomial
 
@@ -96,6 +76,65 @@ theorem toMat_sylL (f g : List PQ) (m n : ℕ) :
 theorem toPoly_resL (f g : List PQ) (m n : ℕ) :
     tp (resL f g m n) = Polynomial.resultant (toPolyY f) (toPolyY g) m n := by
   rw [resL, toPoly_mdet, toMat_sylL]; rfl
+
+theorem toPolyY_coeffL (p : PQ) : toPolyY (coeffL p) = (tp p).map Polynomial.C := by
+  ext1 i
+  rw [coeff_toPolyY, coeff_map, coeffL, lget, List.getD_eq_getElem?_getD, List.getElem?_map]
+  by_cases hi : i < p.natDegree + 1
+  · rw [List.getElem?_range hi, Option.map_some, Option.getD_some, pC, CPolynomial.C_toPoly,
+      CPolynomial.coeff_toPoly]
+  · rw [List.getElem?_eq_none (by simp; omega), Option.map_none, Option.getD_none, CPolynomial.toPoly_zero,
+      coeff_eq_zero_of_natDegree_lt (by rw [← CPolynomial.natDegree_toPoly]; omega), map_zero]
+
+/-- The outer resultant of constant-coefficient lists is the resultant over `ℚ`. -/
+theorem resL_coeffL (p q : PQ) (m n : ℕ) :
+    (resL (coeffL p) (coeffL q) m n).coeff 0 = Polynomial.resultant (tp p) (tp q) m n := by
+  rw [CPolynomial.coeff_toPoly, toPoly_resL, toPolyY_coeffL, toPolyY_coeffL, Polynomial.resultant_map_map, coeff_C_zero]
+
+end Res0
+
+/-! ### §2.26.2 (signed off 2026-12-10): the outer resultant by Gaussian elimination, by `csimp` -/
+
+/-- **P4-D2b.** `rFinAt` with the outer resultant by `resGE` (Gaussian elimination, `O(k³)`) in place of `mdet`'s
+Laplace expansion (`k!`). Compiled code uses it through `rFinAt_eq_rFinAtQ`. -/
+def rFinAtQ (C : Curve) (V : PQ) (a : List PQ) (z : ℚ) : ℚ :=
+  let N := resL (fList C) (zMinus C.n a z) C.n (C.n - 1)
+  resGE V.coeff N.coeff V.natDegree N.natDegree
+
+/-- **§2.26.2.** `rFinAt = rFinAtQ`, used by the compiler (`csimp`) in `resFinP` and everything that calls it. -/
+@[csimp] theorem rFinAt_eq_rFinAtQ : @rFinAt = @rFinAtQ := by
+  funext C V a z
+  have hc : ∀ p : PQ, p.coeff = (CPolynomial.toPoly p).coeff := fun p => funext (CPolynomial.coeff_toPoly p)
+  simp only [rFinAt, rFinAtQ, resL_coeffL, hc, resGE_eq]
+
+/-- **P4-D2 (decision 3′).** The finite residue polynomial. -/
+def resFinP (inp : AlgInput) : PQ :=
+  let hw := hermP inp.C (gP inp)
+  let V := hw.r.d
+  let a := aCoords inp.C.n hw.r hw.t
+  interpMonic (inp.C.n * V.natDegree) (rFinAt inp.C V a)
+
+/-- **P4-D4 (decision 3′).** The residue polynomial at infinity. -/
+def resInfP (inp : AlgInput) : PQ :=
+  let ρ := rhoP inp.C (hermP inp.C (gP inp)).r
+  interpMonic inp.C.n fun z =>
+    (resL (coeffL (topB inp.C)) (coeffL (pC z - ρ)) inp.C.n (inp.C.n - 1)).coeff 0
+
+/-- **P4-D5.** Residue-free: both polynomials are monomials. -/
+def resZeroP (inp : AlgInput) : Bool := Risch.AlgC.M1.isMonoZ (resFinP inp) && Risch.AlgC.M1.isMonoZ (resInfP inp)
+
+/-- **P4-D5.** Rational residues: every irreducible factor of both polynomials is linear. -/
+def resRatP (inp : AlgInput) : Bool :=
+  (factorQ (resFinP inp)).all (fun fe => fe.1.natDegree == 1) &&
+    (factorQ (resInfP inp)).all fun fe => fe.1.natDegree == 1
+
+/-! ### `resL` is Mathlib's resultant (continued) -/
+
+section Spec
+
+open Polynomial
+
+local notation "tp" => CPolynomial.toPoly
 
 theorem toPolyY_fList' (C : Curve) (hv : C.low.length = C.n) : toPolyY (fList C) = C.toPoly :=
   Risch.AlgC.M4.PB.toPolyY_fList C hv
@@ -192,20 +231,6 @@ theorem interpMonic_map (D : ℕ) (val : ℚ → ℚ) (P : Ck[X]) (hP : P.Monic)
   rw [hv i hi, Polynomial.eval_natCast_map, hI, eval_add, eval_pow, eval_X]
   rw [Lagrange.eval_interpolate_at_node _ hinj (Finset.mem_range.2 hi)]
   ring
-
-theorem toPolyY_coeffL (p : PQ) : toPolyY (coeffL p) = (tp p).map Polynomial.C := by
-  ext1 i
-  rw [coeff_toPolyY, coeff_map, coeffL, lget, List.getD_eq_getElem?_getD, List.getElem?_map]
-  by_cases hi : i < p.natDegree + 1
-  · rw [List.getElem?_range hi, Option.map_some, Option.getD_some, pC, CPolynomial.C_toPoly,
-      CPolynomial.coeff_toPoly]
-  · rw [List.getElem?_eq_none (by simp; omega), Option.map_none, Option.getD_none, CPolynomial.toPoly_zero,
-      coeff_eq_zero_of_natDegree_lt (by rw [← CPolynomial.natDegree_toPoly]; omega), map_zero]
-
-/-- The outer resultant of constant-coefficient lists is the resultant over `ℚ`. -/
-theorem resL_coeffL (p q : PQ) (m n : ℕ) :
-    (resL (coeffL p) (coeffL q) m n).coeff 0 = Polynomial.resultant (tp p) (tp q) m n := by
-  rw [CPolynomial.coeff_toPoly, toPoly_resL, toPolyY_coeffL, toPolyY_coeffL, Polynomial.resultant_map_map, coeff_C_zero]
 
 /-- **`R_fin(z)` over `Ck`:** `∏_{V(α)=0} ∏_{F(α,β)=0} (z − a(α, β))`. -/
 theorem rFinAt_map (C : Curve) (hv : C.low.length = C.n) (hn : 0 < C.n) (V : PQ) (hVm : (tp V).Monic)
