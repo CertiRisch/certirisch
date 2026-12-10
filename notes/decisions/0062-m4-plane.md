@@ -3028,7 +3028,16 @@ theorem elementary_iff_of_residueFree_P {inp : AlgInput} (hC : ClassP inp.C)
 end Risch.AlgC.M4.P4
 ```
 
-### 2.25 P5: the residue-free path and the partial gate (design, 2026-12-10; for sign-off)
+### 2.25 P5: the residue-free path and the partial gate (design, 2026-12-10; signed off 2026-12-10)
+
+> P5 design signed off: decisions 1–5 as recommended; P5-S1–S3 signed off. One condition: in §2.25, derive the degree
+> bound K at infinity explicitly from r's pole orders (w's pole order is ρ + 1 where r has a pole of order ρ, since x
+> has a simple pole at each infinite place), and show the K used is at least that, so the monomial set provably
+> contains every antiderivative. Add a test whose antiderivative has the largest allowed degree. Proofs riskiest first
+> (P5-L1: the realization's L as the curve's function field over Ck, so normal_main applies). Checkpoint at 2,000
+> lines, trigger at 7,000; report at the checkpoint without waiting. (the lead, 2026-12-10)
+
+The condition is answered in (d′) below. The test is in §2.25.3.
 
 > Gate P4 on its own once P3's gate has merged (don't batch with P5). Meanwhile draft P5's design (L(D∞) bound and
 > linear system, run body and scope, residue-free path, partial gate S₄⁰) and stop for sign-off. (the lead, 2026-12-10)
@@ -3078,6 +3087,30 @@ would have order `−m − 1 ≤ −2` (characteristic 0). That contradicts (a).
   `D = deg V` as in `rhoP`. So `ord(r dx) ≥ −(B − D) − 2`.
 - If `w′ = r` and `w` has a pole of order `m ≥ 1` there, then `d w` has a pole of order `m + 1`. So
   `m ≤ K := max(0, B + 1 − D)`, the same `K` as `rhoP`'s precision.
+
+**(d′) `K` from `r`'s pole orders (the lead's condition).** Fix a normalized place at infinity, with parameter `t`,
+`x = t⁻¹` and `y = t⁻¹·Y(t)`, where `Y(0) = β` is a root of `topF`. Write `ρ` for the pole order of `r` there:
+`ord_t φ(r) = −ρ`.
+1. **`w`'s pole order is `ρ + 1`.** `x` has a simple pole, so `dx = −t⁻²dt` and `ord(r dx) = −ρ − 2`. Suppose
+   `w′ = r` and `w` has a pole of order `m ≥ 1`. Then `dw/dt` has order `−m − 1` (characteristic 0), and `dw = r dx`, so
+   `m = ρ + 1`. If `ρ + 1 ≤ 0`, then `w` has no pole there: a pole would force `m = ρ + 1 ≥ 1`. So in all cases
+   `m ≤ max(0, ρ + 1)`.
+2. **`ρ ≤ B − D`.**
+   - `r = (Σ_{k<n} Gₖ(x)yᵏ)/V(x)` with `D = deg V` and `B = max_k(deg Gₖ + k)`, which is `rhoP`'s `bndG`.
+   - At the place: `ord x = −1`, and `ord y ≥ −1` (it is `−1` when `β ≠ 0`, and `≥ 0` when `β = 0`). So
+     `ord(Gₖ(x)yᵏ) ≥ −deg Gₖ − k ≥ −B`. Hence `ord(Σ_k Gₖ yᵏ) ≥ −B` and `ord V(x) = −D`.
+   - So `ord r ≥ −B + D`, that is, `ρ ≤ B − D`.
+3. **Hence `m ≤ max(0, B − D + 1) = K`** at every place at infinity. This is exactly the `K` the run uses, read from
+   `hermP`'s `r` by `bndG` and `natDegree` as in `rhoP`. The bound is reached when the leading terms do not cancel, and
+   the test below reaches it.
+4. **With (e), every antiderivative `w` lies in `Ck + span{xⁱyʲ : j < n, i + j ≤ K}`.**
+   - (b) gives no finite poles.
+   - P5-L1 gives polynomial coordinates `bₖ`.
+   - Step 3 gives pole order `≤ K` at all `n` places at infinity.
+   - P5-L2 gives `deg bₖ + k ≤ K`.
+
+   The constants are the monomial `(0, 0)`, which is in the set because `K ≥ 0`. So the monomial set provably contains
+   every antiderivative.
 
 **(e) The degree bound, P5-L2.**
 - Suppose `w = Σ_{k<n} bₖ(x)yᵏ` has order `≥ −K` at the `n` normalized places at infinity. Then
@@ -3148,6 +3181,13 @@ its refusals keep their meaning:
   - a ramified finite pole that cancels;
   - an input in both `S₃` and the class P part (the Fermat cubic);
   - `den = 0`, which is refused by `integrateM3`'s branch.
+- **The largest allowed degree (the lead's condition).** On the Fermat cubic, `g = (xy)′ = y·(2x³ − 1)/(x³ − 1)`
+  (`y′ = x²y/(x³ − 1)`).
+  - Hermite leaves `r = g`: `V = x³ − 1`, `D = 3`, `G₁ = 2x³ − 1`, `B = 3 + 1 = 4`, so `K = B + 1 − D = 2`.
+  - The antiderivative `xy` has `i + j = 2 = K`, the largest allowed degree.
+  - A guard checks `K = 2`, the answer `integral`, and the antiderivative's coordinates.
+  - A control removes the monomials of degree `K` from the candidate space and shows that the system then becomes
+    inconsistent.
 - **Honest-input controls:**
   - `∫ y′ = y` and `∫ (x·y)′` on the Fermat cubic and on `y³ + xy + x³ − 1` give `integral`;
   - `∫ dx/y²` (`= 3·dx/F_y`, first kind) gives `notElementary`;
