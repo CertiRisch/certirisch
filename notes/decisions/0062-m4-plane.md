@@ -3874,6 +3874,56 @@ stated for general `e`, and `M = N + e − 1` works with them as written (milest
    proved. **This was not separated out in §2.27.6's piece A (1,500–3,000).** It is the larger part of the witness
    work, and I expect it to push piece A towards the top of that range.
 
+#### 2.27.9 Checkpoint report (3,000 lines; 2026-12-10)
+
+**P6 is at 2,888 lines** (`Risch/AlgC/M4/P6/`, 21 modules). Everything is on the standard axioms, with no `sorry`.
+The T8 scan is clean (1,315 listed).
+
+**Did the Riemann–Roch piece go through? Yes.** `riemann_P` is proved (§2.27.7): `ℓ(D) ≥ deg D + 1 − g` on a smooth
+plane curve over any perfect `k`, for a `k`-rational divisor on `PtK3 K`, with `K` algebraically closed and algebraic
+over `k`. This covers `𝔽_p` with `𝔽̄_p`. It takes milestone 3's count, with P's D-S1 (`ordAff_xsub` at x-branch
+points) and P's points at infinity. The trigger "D-S1 needing more than smoothness" did not fire: D-S1 needed only
+smoothness (Hensel on the nonvanishing partial derivative) and characteristic-free power-series algebra.
+
+**Place witnesses at ramified points: existence proved.**
+- **Ramified case:** `exists_checked_ram_P`, at a point with `F_y = 0`.
+- **Unramified case:** `exists_checked_unram_P`, milestone 3's K0-H6 with `F` in place of `yⁿ − f`.
+- **Residue field on P:** `exists_resField_P`.
+- **What they take:** a `K`-linear surjection `φ : OC → K[z]/μ`, as milestone 3's K0-H6 does. They give a witness
+  that passes `checkPlaceK` and names `ker φ`.
+- **How the ramified case works:** it normalizes P6's x-branch to `x = α + c₀tᵉ`, uses `M = N + e − 1` with the
+  generic `extW_hensel`, and takes the uniformizer `G(x, y)` from the minimal polynomial of `b₀` over `K(a₀)`.
+
+**Statement choices, none a signed text:**
+- `riemann_P` assumes `Algebra.IsAlgebraic k K`.
+- `F̄_n(1, ·)` separable mod `p` is a new prime condition, for `e = 1` at infinity mod `p` (§2.27.7).
+- `exists_checked_ram_P` takes `F_x(a₀, b₀) ≠ 0` as a hypothesis. The fibre assembly will derive it from `hsm` (smooth
+  over `K̄`) through an embedding `K[z]/μ → K̄`.
+- §2.27.3's claim that `normal_main` holds over `ZMod p` is corrected; it needs `CharZero`.
+
+**What remains in P6, and the revised estimate:**
+
+| piece | status | lines left |
+|---|---|---|
+| A. witness existence (finite, ramified and not) | **done** | — |
+| A. fibre assembly (`checkFibreK_of_named`, separators), `SuppFacts` on P (`span` from `normal_main`, `BasisFacts` for the power basis and the basis at infinity), the witnesses at infinity (`e = 1`) | open | 600–1,200 |
+| A. **the run's computable producer** `supportP` and its completeness (computed witnesses pass the checks) | open; larger than §2.27.6 assumed (§2.27.8) | 1,200–2,500 |
+| B. `infDatumP`'s `SpecP` and `RedCompat`; the K1 bridges (decision 2) | open | 400–900 |
+| C. `ordRedP`, its soundness, and completeness through `riemann_P` (pigeonhole) | open (Riemann–Roch input done) | 1,500–3,000 |
+| D. `prinOfP` and its specification | open | 800–2,000 |
+| **total P6** | 2,888 done | **≈ 7,400–12,500** |
+
+The upper end is at the trigger (12,000). The cause is the run's computable producer for ramified places. A ramified
+`supportP` must compute Puiseux-type data (`e`, `c`, `y`'s coefficients) modulo `μ`, and prove the computed witness is
+checked. The existence proofs above give the targets, not the computation.
+
+**Option for the lead (no decision needed now):** the computation could be avoided by certifying rather than
+computing. The producer would take `e`, `c` and the `ys` from a search the run already does: Newton iteration
+modulo `μ` up to precision `N`, checked by `checkPlaceK` itself. Completeness then rests on the existence theorems
+plus uniqueness of the truncated expansion (`ys` is determined by `x(t)`, up to the `e`-th roots of unity in `c`).
+That is the route I would take next. It keeps the producer's proof to "the computed data equals the unique data the
+existence theorem gives".
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
