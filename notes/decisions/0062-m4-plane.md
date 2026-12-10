@@ -3558,6 +3558,10 @@ note the likely route for the inner resultant at `n ≥ 5` (above). Then P6's de
 - The `csimp` lemma must come before `resFinP`, because the compiler applies it only to code compiled after it. So
   `toMat_sylL`, `toPoly_resL`, `toPolyY_coeffL` and `resL_coeffL` moved up in `ResPoly.lean`, ahead of `resFinP`. No
   definition's text changed. P4's and P5's pins (`gen_p4.py`, `gen_p5.py`) compile unchanged.
+- **Not considered at the design (noted 2026-12-10, while adding the Mathlib-feedback entry).** The library already
+  had an executable resultant proved equal to Mathlib's, `Risch.Rational.Poly.resultantMN` (by the remainder
+  sequence, `toPoly_resultantMN`, ADR 0005). A `csimp` through it would also have served. `detGE` is kept: it is
+  built, reusable, and wanted by G5 (known debt 19).
 - **No BUDGET entry.** BUDGET lives in `scripts/run_tests.py`, which is trust-base. The default limit of 300 s per file
   bounds `Test/Adr62P4Speed.lean`, which takes 13 s.
 
