@@ -57,55 +57,6 @@ theorem logRw_LInd (rep : FQRep) {sub : List (ExprK KJ)} {sub0 : List (ExprK (FQ
         | (exfalso; simp only [hnew] at *; contradiction)
 
 
-/-- **Every step of an uncharged pass on S2b's scope keeps the ledger independent.** -/
-theorem bstep_go_LInd (rep : FQRep) {e₀ : ExprK (FQ k)} {sub : List (ExprK KJ)}
-    (hsub : sub = (e₀.mapC (liftHom k J)).subterms)
-    (hexp : ∀ b, ExprK.exp b ∈ sub → noEL b = true) {rn : BRun KJ} (hc0 : rn.charged = [])
-    (hsp : rn.splitAt = []) (hed : ∀ q, lookD rn.ediv q 1 ≠ 0) {a : ℕ} {b b' : BSt (FQ k) KJ}
-    (hreg : IsRegularTowerK b.s.T) (hF : FrInv (liftHom k J) sub J b)
-    (hAI : ListInd (b.L.map (·.a (symsFQ k J))))
-    (h : bstep (cfFQ rep k J) rn sub e₀.subterms b a = .go b') :
-    ListInd (b'.L.map (·.a (symsFQ k J))) := by
-  obtain ⟨hL0, hI, hD, hJ, -, hw⟩ := hF
-  unfold bstep at h
-  simp only [hc0, List.contains_nil, Bool.not_false, Bool.and_true, Bool.false_eq_true,
-    ↓reduceIte] at h
-  try dsimp only at h
-  repeat' (split at h)
-  all_goals first | (cases h; done) | skip
-  all_goals first
-    | (simp [hsp] at *; done)
-    | exact (‹∀ (b' : BSt (FQ k) KJ), _ = BR.go b' → False› _ h).elim
-    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
-        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : KJ) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
-    | exact logRw_LInd rep hw hD hJ hAI h
-    | (rw [(apply_fields h).2.2]; exact hAI)
-    | (cases h
-       have hL := (apply_fields ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›).2.2
-       dsimp only
-       rw [hL]
-       exact hAI)
-    | (have hL := (apply_fields h).2.2
-       rw [hL, List.map_append]
-       refine hAI.snoc ?_
-       simp only [List.map_cons, List.map_nil, LedgerE.a]
-       exact div_notin_span (hed _) (spanQS_cst_none ‹spanQS _ (LvlK.cst 0 _) = none›))
-    | (exfalso
-       obtain ⟨hv, hv0⟩ := exp_child_inv hsub hexp hI hL0 ‹sub[a]? = some (ExprK.exp _)›
-         ‹b.s.get (posOf sub _) = some _›
-       have hQι := expConst_mem hI hreg hL0.1 hv hv0 ‹spanQS b.s.T.w (b.s.T.D _) = some _›
-         ‹constOfK _ = some _›
-       have hlog := ‹¬(!(List.any _ _)) = true›
-       simp only [Bool.not_eq_true', Bool.not_eq_false, List.any_eq_true] at hlog
-       obtain ⟨j, hj, hjl⟩ := hlog
-       have hden := (List.mem_filter.1 hj).2
-       have hnl := frac_not_log hD hJ.2 hJ.1 hQι ‹spanQS _ (LvlK.cst 0 _) = some _› j (by simpa using hden)
-       unfold isLogAt at hjl
-       split at hjl
-       · rename_i e i c bb ab he
-         exact hnl i c bb ab (by rw [List.getD_eq_getElem?_getD, he]; rfl)
-       · cases hjl)
-
 end Step
 
 end Risch.S2b

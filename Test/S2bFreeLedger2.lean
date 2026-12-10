@@ -6,12 +6,13 @@ import Risch.S2b.IntegrateESound
 
 The 2026-12-07 probes (`~/scratch/s2bp/logarg/`: x-free exps inside log arguments; `nested/`: exps
 inside x-free exps' arguments), as test cases of `buildFQ_ledgerFree` (the lead, 2026-12-07). Each
-input's scope classification (`sfIn`, `expArgHasLog`, `expArgHasXFreeExp`, `xFreeExpArgHasExp`) is
-checked; for an in-scope input the builder's certificate has no witness generator and a free ledger
-(`ledgerFreeB`, the run's exact check), as the lemma says. Out-of-scope inputs (an exp inside an
-x-free exp's argument: the second narrowing) check only their classification; their certificates,
-observed on 2026-12-07 (all with free ledgers and no witness generator), are recorded in comments
-(running them takes up to 150 s each).
+input's scope classification (`sfIn`, `expArgHasLog`: `S2bInR` v4, known debt 27's steps 3–4; before,
+also the two exp narrowings) is checked; for an in-scope input the builder's certificate has no witness generator and a free ledger
+(`ledgerFreeB`, the run's exact check), as the lemma says. The inputs that were out of scope
+before `S2bInR` v4 (an exp inside an x-free exp's argument: the second narrowing) check here only their
+classification; their certificates, observed on 2026-12-07 (all with free ledgers and no witness
+generator), are recorded in comments, and guarded in `Test/S2bWide*.lean` (known debt 27's steps 3–4)
+where they run in under 120 s.
 -/
 
 namespace Risch.S2b.TestsFL2
@@ -40,7 +41,7 @@ def lg : E0 → E0 := .log
 def mm : List E0 → E0 | [] => q 1 1 | a :: l => l.foldl .mul a
 /-- The headline's scope, as decided on the input. -/
 def inScope {k : ℕ} (e : ExprK (FQ k)) : Bool :=
-  sfIn e && !expArgHasLog e && !expArgHasXFreeExp e && !xFreeExpArgHasExp e
+  sfIn e && !expArgHasLog e
 /-- The builder's certificate: `(hasW, descent, ledger length, ledgerFreeB)`. -/
 def cert {k : ℕ} (e : ExprK (FQ k)) : Option (Bool × Bool × ℕ × Bool) :=
   let cf := cfFQ repT k (nEL e)

@@ -2003,7 +2003,7 @@ def buildCT_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
     let c1 := b1.cert cf sub
     let c1' : RepCertC K₀ K := { c1 with descent := none }
     let r := if b1.ev = [] then pick [c1, c1'] else
-      match bpass cf { rn with shift := shiftsOf cf b1 } sub sub0 b1.L b1.epos
+      match bpass cf { rn with shift := shiftsOf cf b1, charged := [] } sub sub0 b1.L b1.epos
           (b1.m0.map (·.2.2)) with
       | .go b2 =>
         let c2 := b2.cert cf sub
