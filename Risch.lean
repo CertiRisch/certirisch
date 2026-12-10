@@ -552,6 +552,7 @@ import Risch.AlgC.M4.P6.Ram
 import Risch.AlgC.M4.P6.RamOrd
 import Risch.AlgC.M4.P6.RamWit
 import Risch.AlgC.M4.P6.RamPlace
+import Risch.AlgC.M4.P6.UnramPlace
 import Risch.GC.Infinity
 import Risch.GC.Places.Defs
 import Risch.NumField.Defs

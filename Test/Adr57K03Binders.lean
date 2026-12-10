@@ -486,6 +486,7 @@ import Risch.AlgC.M4.P6.Ram
 import Risch.AlgC.M4.P6.RamOrd
 import Risch.AlgC.M4.P6.RamWit
 import Risch.AlgC.M4.P6.RamPlace
+import Risch.AlgC.M4.P6.UnramPlace
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -828,6 +829,9 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P6.brX_mapP, "G"),
   (`Risch.AlgC.M4.P6.brY_mapP, "G"),
   (`Risch.AlgC.M4.P6.cAff_conjK, "G"),
+  (`Risch.AlgC.M4.P6.aeval_eq_eval₂_map, "G"),
+  (`Risch.AlgC.M4.P6.exists_unif_poly, "G"),
+  (`Risch.AlgC.M4.P6.evalSerL_toPoly_map, "G"),
   (`Risch.AlgC.M4.P6.dXL_mapP, "G"),
   (`Risch.AlgC.M4.P6.derivative_mapP, "G"),
   (`Risch.AlgC.M4.P6.evalAt_mapP, "G"),
@@ -1775,6 +1779,8 @@ def expectedBinders : List (Name × String) := [
   (`Risch.G5.K.exists_branch_approxσ, "σ"),
   (`Risch.G5.K.exists_checkK5Rest, "σ"),
   (`Risch.G5.K.exists_checked_of_resMapK, "A"),
+  -- (P6, 2026-12-10: exists_checked_of_resMapK on class P, unramified, same class)
+  (`Risch.AlgC.M4.P6.exists_checked_unram_P, "A"),
   (`Risch.G5.K.exists_kmu_equivK, "A∃"),
   (`Risch.G5.K.exists_placeW_disc_of_ofK, "σ"),
   (`Risch.G5.K.exists_ptsRed_neσ, "σ"),
