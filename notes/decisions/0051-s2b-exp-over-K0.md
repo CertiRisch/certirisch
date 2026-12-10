@@ -9644,3 +9644,113 @@ or provenance body) or only compiled code.
 2. Whether to pursue (C) or (D) at all. Both touch signed definitions.
 3. Whether the five probes go back into `S2bFreeLedger1` after (A), measured, or into a compiled
    step (G).
+
+### FQ performance: fixes (A) and (A′) implemented; the full comparison finds changed `FQ` representatives (2026-12-10; stop and report, not merged)
+
+The lead's decision (2026-12-10), verbatim:
+
+> FQ: (A) signed off, plus (A′) if it falls out of the same proof, as @[csimp] lemmas proved equal.
+> Before merging, compare full certificates (not just outcome types) on all nine inputs, with time
+> limits long enough for the old code to finish. (C) declined. (D), (B), (F), (H) wait for a
+> re-profile after (A). Then measure the five probes interpreted: under the limit → back as tests in
+> new files; otherwise propose (G) as a trust-base change.
+
+**Implementation.** Branch `fq-normalize-csimp`, commits `05b73a65` (code) and `cb383488` (tests).
+It adds 95 lines to `Risch/Rational/FastDiv.lean`:
+- **(A′)** `@[csimp] theorem divR_eq_divRFast : @divR = @divRFast`. `divRFast` returns `p` when
+  `q == 1`, and uses `divMonicR` (no scaling) when `q.monic`; otherwise it runs `divR`'s own body.
+- **(A)** `@[csimp] theorem normalizeR_eq_normalizeRFast : @normalizeR = @normalizeRFast`.
+  `normalizeRFast` skips the final scaling by `C lc⁻¹` when the quotient's denominator has leading
+  coefficient `1`.
+- Both lemmas depend only on `propext`, `Classical.choice` and `Quot.sound`. No definition changes.
+  The full build is green.
+
+**Tests.** `Test/FastDiv.lean` gains `#guard`s on compiled code:
+- Every fast path is compared with CompPoly's `/` and with `RatFn.normalize`, and there are
+  negative controls.
+- **Mutants**, each a scratch copy with the `@[csimp]` proof replaced by `sorry`:
+  - M2, which skips the scaling even when the denominator is not monic, is caught by 4 guards.
+  - M1, a wrong monic quotient (`divMonicR p q + 1`), is caught by 7 guards.
+  - A first version of M1, `divMonicR (p + 1) q`, was not caught. It is an equivalent mutant on the
+    test's inputs: `X³` and `X³ − 1` have the same quotient by `X − 1`.
+
+**The full comparison.**
+- **Driver:** `~/scratch/fqperf/P28.lean`. It prints the whole builder certificate (visits,
+  ledger, descent), the checker's output (tower, values, shifts, top, ledger, descent) and the
+  answer (constructor, and for `integral` the certificate's `v`, logs and root sums).
+- **Printing:** `FQ` elements are printed through their representatives (`Quot.unquot`), which is
+  stricter than value equality.
+- **Runs:**
+  - old code: `d6000213`;
+  - new code: the branch.
+  - Both have a 4-hour limit per phase. They are correctness runs, so they take no lock.
+
+| input | cert: old / new (ms) | cert identical | run: old / new (ms) | run identical |
+|---|---|---|---|---|
+| t_A8 | 6,799 / 346 | yes | 8,386 / 526 | **no** (`integral`; representatives in `v`) |
+| t_B3 | 5,353 / 262 | yes | 6,897 / 439 | **no** (`integral`; representatives in `v`) |
+| t_E2 | 4,588 / 202 | yes | 6,217 / 424 | yes (`notElementary`) |
+| t_B4 | 2,080 / 106 | yes | 3,699 / 289 | **no** (`integral`; representatives in `v`) |
+| t_B2 | 2,079 / 109 | yes | 2,974 / 217 | yes (`notElementary`) |
+| R-3.1.5-69 | 19,401 / 478 | yes | 398,876 / 16,410 | yes |
+| R-3.5-28 | 178,815 / 2,136 | yes | 206,342 / 2,976 | yes |
+| R-3.3-1191 | 149,469 / 2,116 | yes | 176,990 / 16,566 | yes |
+| R-3.2.3-108 | running | — | running | — |
+
+**What differs.**
+- In the three `integral` answers, only the integral's `v` differs. The answer kind, the builder
+  certificates and the checker's outputs are identical.
+- Some `FQ` coefficients have a different representative of the same value. Old: `<1 / 1>` and
+  `<p3(…2; 0:7) / 4>`. New: `<-1 / -1>` and `<p3(…-2; 0:-7) / -4>`.
+- **Cause:**
+  - The old code multiplied by `C 1`, i.e. by `C lc⁻¹` with `lc = 1`, in both `divR` and
+    `normalizeR`. That passed every coefficient through `FQpair.mul`, which happened to return a
+    sign-normalized pair.
+  - The fast paths skip those multiplications. So a representative such as `<-1 / -1>` (from `neg`
+    or `inv`, which do not normalize) survives.
+  - `lc == 1` is tested by `FQ`'s equality (`relB`, cross-multiplication). So `<-1 / -1>` counts as
+    monic.
+- **Why the `@[csimp]` theorems still hold:** equality in `FQ k` is equality in the quotient. The
+  values are equal, but the compiled representatives are not, and they are observable through
+  `Quot.unquot`: `FQRep` (TB-D8), `rep?`, `evalAt`, and the representative printed here.
+
+**Correction to the scoping section above.** "a `Frac` value has exactly one reduced
+representative, so a faster normalization cannot change any answer" is wrong for `Frac` over `FQ`.
+- The reduced representative is unique only up to `FQ`'s equality.
+- The `FQ` representatives inside it can change, which is the same channel as fix (C), declined.
+- Over `ℚ`, which has canonical elements, the claim holds.
+- So (A) and (A′) are not "identical by theorem" on `FQ` inputs. They are value-identical, and
+  identical in every printed field except the `FQ` representatives of `v` in three answers.
+
+**Interpreted probes, with (A) and (A′).** Each probe is one file: the `S2bWide` header, the
+input, its certificate guard `some (false, false, 3, true)` and its answer-kind guard. Times are
+from `lake env lean`, under the lock, file load included. All guards pass.
+
+| probe | before (recorded above) | with (A), (A′) |
+|---|---|---|
+| t_A8 | 300 s | 24.5 s |
+| t_B3 | 235 s | 20.2 s |
+| t_E2 | 199 s | 18.5 s |
+| t_B4 | 111–180 s | 14.6 s |
+| t_B2 | 100–115 s | 13.6 s |
+
+So all five are under the 120 s file limit, and (G) is not needed if (A) lands.
+
+**Options for the lead.**
+1. **Land (A) and (A′) as they are.**
+   - Rule 14 is not touched: no answer kind changes; the certificates and checker outputs are
+     identical; the integrals are equal as values.
+   - But `FQ` representatives in computed integrals can change. Any later consumer of
+     representatives (`evalAt` at a point, printed output) can see it. No test reads them today.
+     The existing guards check answer kinds and certificate summaries, and the full suite would
+     show any change.
+2. **Keep the representatives, and keep part of the gain.** Keep the fast paths only where no
+   `FQ` multiplication by `1` is skipped. That means keeping (A′)'s `q == 1` path only for
+   `Frac`-over-`Frac` levels, which is not expressible in the generic `K`. Not recommended; it
+   would need a level-specific `@[csimp]`.
+3. **Normalize `FQ` representatives' signs at the source**, so that `neg`/`inv` return
+   sign-normalized pairs. This changes F-D3/F-D4 bodies, which are signed, and can itself move
+   representatives everywhere. It is the (C) channel, so it needs sign-off and a corpus re-run.
+
+The re-profile and the probe files wait for this decision. R-3.2.3-108's comparison is still
+running: the old code was over 3 hours at the time of writing.
