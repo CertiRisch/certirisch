@@ -3845,6 +3845,35 @@ Kummer-specific is the existence of new witnesses (`exists_checked_of_resMapK`, 
 - the simple-root certificate (`z0`, `dinv`) for the next coefficient, whose equation has a nonzero linear term
   because `ord F_y = e − 1` along the branch.
 
+#### 2.27.8 Place witnesses at ramified points: progress (2026-12-10)
+
+**Proved** (standard axioms, no `sorry`; `Risch/AlgC/M4/P6/`):
+
+| module | content |
+|---|---|
+| `ResField.lean` | the residue field of a finite place on P: `exists_sum_OC_P` (`OC = K[x][y]` by `normal_main`), `ringHom_ext_OC_P`, `exists_resField_P` (the image of `y` is integral over `K` through `K[x̄]`). T8 rows copy the originals' classes (A, A∃) |
+| `Ram.lean` | `normalize_branch`: a series of order `e` becomes `c₀·tᵉ` under a substitution of order 1 (`e`-th root of a unit series with constant term 1, by Hensel; Mathlib's `substInvOfIsUnit`). No algebraic closure: `c₀` is kept in the witness |
+| `RamOrd.lean` | `evalSerL_chain` (the chain rule); `order_Fy_branch` (`ord F_y(X, Y) = ord X′` when `F_x`, `Y′` are units); **`taylor_shift_div`** (the Hensel factorization: `P(y_N + tᴺZ) = t^{N+e−1}·Ft(Z)`, `Ft(Z₀) = 0`, `Ft′` a unit, for `N ≥ e`) |
+| `RamWit.lean` | **`ram_branch`** (at `F_y = 0`, `F_x ≠ 0`: `x = a₀ + c₀tᵉ`, `y = b₀ + σ`, `F_y(x, y) = t^{e−1}·u`); `ram_hensel`; **`unif_order`** (`G(a₀, ·)` with a simple root `b₀` gives an element of order exactly 1, for `e ≥ 2`) |
+| `RamPlace.lean` | the bridge to `Risch.GC.K` (`evalSerL_toPoly_map`); the ramified seed `ramSeed` (`M = N + e − 1`) with `fPS_ramSeed`; **`ramSeed_hensel`** (the seed meets the generic `extW_hensel`'s hypotheses); `exists_unif_poly` (a uniformizer polynomial over `K`: the minimal polynomial of `b₀` over `K(a₀)`, lifted) |
+
+These confirm the survey's reading of the checker: `checkPlaceK` and the `Risch.GC.K` Hensel and extension lemmas are
+stated for general `e`, and `M = N + e − 1` works with them as written (milestone 1's `ramW` does the same on `ℚ`).
+
+**Remaining for the witnesses:**
+1. the ramified witness theorem: `exists_checked_of_resMapK`'s assembly at a ramified place, with `ram_branch`,
+   `ramSeed_hensel` and `extW_hensel`, the expansion through `epsQ`, the uniformizer from `exists_unif_poly` and
+   `unif_order` (read through `sigma_zOC_mul` and `elem_approx`), the residue generator, and `PlaceIs` through
+   `ringHom_ext_OC_P`;
+2. the unramified witness on P: `exists_checked_of_resMapK` with `F` in place of `yⁿ − f`. Only the seed's root and
+   its derivative (`F(a₀, b₀) = 0`, `F_y(a₀, b₀) ≠ 0`) change;
+3. **the run's producer** (P6-D3 `supportP`): a computable producer of these witnesses over `K[z]/μ`, and its
+   completeness (that its output passes `checkFibreK`). The proved theorems above give the witnesses' existence.
+   The run needs to compute them: `e`, `c` and `ys` by Newton iteration modulo `μ`, which is implementable with
+   `Risch.GC`'s list arithmetic, together with a proof that the computed witness is one of those whose existence is
+   proved. **This was not separated out in §2.27.6's piece A (1,500–3,000).** It is the larger part of the witness
+   work, and I expect it to push piece A towards the top of that range.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
