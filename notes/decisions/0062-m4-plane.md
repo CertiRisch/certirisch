@@ -4484,6 +4484,54 @@ Soundness read exactly these:
 The upper end is within about 450 lines of the 15,500 trigger. The wide ranges are `supportP` and D, which I
 have not yet surveyed in detail. I will survey them before starting, as for C.
 
+#### 2.27.24 P6-D8 and P6-D14 signed off; how P7 establishes `RedHypP` (2026-12-11)
+
+**Sign-off** (the lead, 2026-12-11):
+- P6-D8 `ordRedP`'s body is signed off as built (§2.27.23, request 1).
+- P6-D14 `RedHypP` is signed off with the four sanity tests (§2.27.23, request 2).
+- The known-debt entry for the two reduction models is in `notes/known-debt.md` §42 (`d1b9ee60`).
+
+**Each field holds at all but finitely many primes, and is decidable from computed data.** Write `F̄` for `F`
+reduced through `R` (`σ₀`), and for a witness `w` write `ᾱ_w`, `ȳ_w` for the reductions of `α_w`, `ys₀_w`. Almost
+every field says that finitely many nonzero elements of `K`, each computed from `f` and the witnesses, are `R`-units.
+A nonzero element of a number field is a unit at all but finitely many degree-one primes. The run decides each field
+from the same computed elements (`pIntK`/`pUnitK`), or from a computed certificate reduced mod `p`. Neither needs
+`𝓀[𝕂]`.
+
+| field | why it holds at all but finitely many primes | decided from |
+|---|---|---|
+| `intF` | finitely many coefficients of `F` | `pIntK` on each coefficient (`BivIntK`) |
+| `good` | milestone 4's C2 certificate (`primeSearch_cofinite`) | C2's certificate reduced mod `p` (`smooth_aff_red` and its infinity part) |
+| `topSep` | `F_n(1, ·)` is separable over `K` (H2), so `Res(F_n(1,·), F_n′(1,·)) ∈ K` is nonzero | `pUnitK` of that resultant, or H2's Bézout pair mod `p` |
+| `hint`, `hintInf`, `piInt` | finitely many witness coefficients | `polyIntK` |
+| `piSep` | the `π_k` are distinct monic irreducibles, so `Π π_k` is separable and its discriminant is nonzero | `pUnitK` of `disc(Π π_k)`, as milestone 2's `SepRedK` |
+| `ok`, point on `F̄` | automatic from `intF`, `hint`: `F(α_w, ys₀_w) ≡ 0 mod μ_w`, and reduction is a ring map on integral elements | — |
+| `ok`, `e_w = 1`: `F̄_y ≠ 0` | `F_y(α_w, ys₀_w) ≢ 0 mod μ_w` (the point is unramified), so its norm `N_{w,y} = Res_t(μ_w, F_y(α_w(t), ys₀_w(t)))` is in `K` and nonzero; `F̄_y` is nonzero at every root of `μ̄_w` iff `N_{w,y}` is an `R`-unit (`μ_w` monic and integral) | `pUnitK N_{w,y}`, or the run's computed inverse (`oInvP`, as `PtOK`) |
+| `ok`, `e_w ≠ 1`: `F̄_y = 0`, `F̄_x ≠ 0` | `F_y(α_w, ys₀_w) ≡ 0 mod μ_w` over `K` (a ramified point), so its reduction vanishes; `F_x(α_w, ys₀_w) ≢ 0` (smoothness), so `N_{w,x} = Res_t(μ_w, F_x(α_w(t), ys₀_w(t)))` is nonzero | `pUnitK N_{w,x}` |
+| **`ok`, the multiplicity bound** | see below | `pUnitK N_{w,e}` |
+| `okInf` | `e_w = 1` at infinity on P (`F_n(1, ·)` separable makes `t` a uniformizer); a witness property, checked as data. The point conditions on `F̄*` at `(0, ū)` are `F̄_n(1, ū) = 0` (automatic) and `∂_w F̄*(0, ū) = F̄_n′(1, ū) ≠ 0`, which is `topSep` | `w.e == 1`, and `topSep` |
+
+**The discriminant-type condition behind the multiplicity bound.** Let `∂^{[k]}_y` be the `k`-th Hasse derivative in
+`y`, so `∂^{[k]}_y yʲ = C(j, k) y^{j−k}`. For a polynomial `G(y)` over a field, `mult_η G ≤ e` iff
+`(∂^{[e]}_y G)(η) ≠ 0`, given that `η` has multiplicity at least `e`. Over `𝕂`, `mult_eq_e` gives multiplicity exactly
+`e_w` at every point over `w`, so `(∂^{[e_w]}_y F)(α_w(θ), ys₀_w(θ)) ≠ 0` at every root `θ` of `μ_w`. Equivalently
+the norm
+
+  `N_{w,e} := Res_t(μ_w(t), (∂^{[e_w]}_y F)(α_w(t), ys₀_w(t))) ∈ K`
+
+is nonzero. Mod `p`, reduction cannot lower a multiplicity (`mult_le_red`). So the bound
+`mult_{ȳ_w(t)} F̄(ᾱ_w(t), ·) ≤ e_w` holds at every root `t` of `μ̄_w` iff `(∂^{[e_w]}_y F̄)(ᾱ_w(t), ȳ_w(t)) ≠ 0` at every
+root, iff `Res_t(μ̄_w, (∂^{[e_w]}_y F̄)(ᾱ_w, ȳ_w)) ≠ 0`, iff `N_{w,e}` is an `R`-unit (`μ_w` monic and integral, so
+the resultant commutes with reduction). The Hasse derivative keeps this valid when `p ≤ e_w`. That case does not
+arise here, since `p ≥ n + 2 > e_w`.
+
+For `e_w = 1` this is the `F̄_y` condition: `N_{w,1} = N_{w,y}`. Both `N_{w,e}` and `N_{w,x}` are resultants of
+`K`-polynomials built from `f` and the witness, so they are rule-9c computed data.
+
+**P7's obligation**, then, is one lemma per row, in the shape of `primeSearch_cofinite`. For each field, the set of
+degree-one primes where it fails is contained in the finite set where a listed nonzero element of `K` is not a unit,
+or where C2's certificate does not reduce.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
