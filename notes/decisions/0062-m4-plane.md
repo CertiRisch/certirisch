@@ -4255,6 +4255,61 @@ totality, and a test with `‖ξ‖ > 1` reducing through the `.inr` case.
   form does not vanish at `(x : y) = (0 : 1)`. Every point at infinity has `x ≠ 0` and is `(1 : u : 0)`. The `.inr u`
   case therefore covers all of them, and `z = y/x` names them.
 
+#### 2.27.19 Progress at 6,893 lines (2026-12-11)
+
+**Done since §2.27.18** (standard axioms, no `sorry`; T8 scan clean at 1,363 listed).
+
+- **P6-D11–D13** with their tests (`RedModelP`, `Test/Adr62P6RedModel.lean`).
+- **P6-S3** `infDatumP_redCompat`, with `redBP` (`RedCompatP`).
+- **(e), the order bound, complete:**
+  - `ordP_mulRed`: orders of products add on the curve.
+  - `irreducible_P` and `resultant_ne_zero_of_lt`: a nonzero function has a nonzero norm (Gauss's lemma).
+  - `prinP_sub`: the difference of two principal divisors is principal (Mathlib's `exists_mul_add_mul_eq_C_resultant`).
+  - `onCurveP_frob` and `ordP_frob`; `exists_clear_polesP`.
+  - The counting family: `decodeP`/`mem_image_decodeP`, `codesP`/`card_codesP`/`mem_codesP`. Milestone 1's
+    `decode` is reused, with `F̄(ξ, ·)`'s roots in place of `n`-th roots.
+  - `torsion_of_frob_countP`, milestone 3's pigeonhole on P.
+  - **P6-D9 `ordFuelP`**, as signed, and **`ordFuelP_bound`**.
+- **(c), the link, at finite places:**
+  - `PointsP`: milestone 4's `PointCount` for any `τ : K →+* T`, with `OverPlσP`.
+  - `overPlσP_iff_root`, the plane `overPl_iff_root_ofσ'`: the points over a witnessed place are `(α(θ), y₀(θ))`,
+    `θ` a root of `μ^τ`. It is proved through `resW` and the embeddings of `κ(v)`, with no Kummer evaluation.
+
+**A deviation from the signed design, to settle.** P6-D4/D5 were signed as `onCurveP F D` and `ordP F D`,
+parameterized by an infinity datum `D`. They were built with `D = infDatumP n F` fixed (`onCurveP n F`, `ordP n F`).
+P6-L1 ("K1 as an instance") needs the parameterized form.
+- **The wrapper is cheap:** `ordPD F D`, with `ordP n F = ordPD F (infDatumP n F)` by `rfl`.
+- **The affine comparison is real work:** milestone 3's `ordK3` against `ordAff` at the smooth points of `yⁿ = f`.
+  Estimate: 150–400 lines.
+
+**Coming sign-off: the reduction hypotheses of P6-S4/S5.** The signed text reads "under good reduction, `p`-integrality
+of the support, separable reduction of the fibres". Milestone 3 packaged its versions as signed definitions (`HintK`,
+`SepRedK`, `goodRed5K`). P's proofs so far take the conditions raw:
+- `μ̄` separable (`hsepμ`);
+- the point conditions `PtOK`, by `ptOK_of`:
+  - for `e = 1`: `F̄_y ≠ 0`;
+  - for `e ≠ 1`: `F̄_y = 0` and `F̄_x ≠ 0`;
+- `ᾱ ≡ 0` at the infinity places;
+- `F̄` smooth, with `F̄_n(1, ·)` separable.
+
+I will propose P's packaged definitions, with sanity tests, once the soundness assembly shows the exact list. P7's
+prime search must then establish them at cofinitely many primes.
+
+**Revised estimate:**
+
+| part | lines |
+|---|---|
+| done | 6,893 |
+| (c) at infinity: the bridge `OverPlσP (.inr w) ↔ OverPlσP` on `C.atInf` at `(0, u)` | 200–350 |
+| (c) reduction: `redDivσP` at reduced points, distinctness, Frobenius stability and algebraicity of `redDivσP`, degree | 500–900 |
+| `ordRedP`, P6-S4/S5 assembly (with `solvable_of_linEqP`) | 400–700 |
+| P6-L1 | 150–400 |
+| `supportP` | 1,200–2,500 |
+| D | 800–2,000 |
+| **P6** | **≈ 10,150–13,750** |
+
+The trigger is 15,500.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
