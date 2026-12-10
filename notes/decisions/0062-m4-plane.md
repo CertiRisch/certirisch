@@ -3699,8 +3699,9 @@ consumer and the run.
   separable reduction of the fibres, and `degWK s m = 0`, `ordRedP … = some N → 1 ≤ N ∧ LinEqP (N • D̄) 0`.
 - **P6-S5** `ordRedP_complete`: under the same hypotheses with `ordFuelP p n ≤ fuel`, `∃ N, ordRedP … = some N`.
   This needs Riemann–Roch's lower bound `ℓ(D̄) ≥ deg D̄ + 1 − g` on `C̄`. It is proved by counting dimensions on the
-  power basis mod `p` (integral over `𝔽_p[x]` by `normal_main` over `ZMod p`, which is stated over any field), as
-  P5-L2 did over `ℚ`.
+  power basis mod `p`, as P5-L2 did over `ℚ`. *(Correction, 2026-12-10: this said "integral over `𝔽_p[x]` by
+  `normal_main` over `ZMod p`, which is stated over any field". `normal_main` needs `CharZero`. The count does not
+  need normality: `riemann_P` (§2.27.7) works with the orders of the power-basis vectors directly.)*
 
 **D. The principal certificate.**
 - **P6-D10** `prinOfP C s mD : Option PCert`. It solves for `a = u/δ` on the power basis, with the conditions at
