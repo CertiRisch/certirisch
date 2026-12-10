@@ -328,7 +328,8 @@ theorem root_data (hC : ClassP inp.C) (α β : Ck) (hβ : β ∈ ((FCk Ck inp.C)
     rw [Risch.AlgC.M4.evalAt, ← derivative_map]; exact hd.eq_zero
 
 /-- **L2. `n` distinct embeddings over `x ↦ α + tⁿ!`**, pole-free at any `w` pole-free at every place. -/
-theorem embOver_fin (hC : ClassP inp.C) (α : Ck) (w : L) (hw : ∀ p : DPlace Ck L, NN (p.φ w)) :
+theorem embOver_fin (hC : ClassP inp.C) (α : Ck) (w : L)
+    (hw : ∀ p : DPlace Ck L, (0 : WithTop ℤ) ≤ (p.φ G.x).orderTop → NN (p.φ w)) :
     G.EmbOver (G.τfin α (inp.C.n).factorial (Nat.factorial_pos _)) w := by
   classical
   set k := (inp.C.n).factorial
@@ -379,7 +380,14 @@ theorem embOver_fin (hC : ClassP inp.C) (α : Ck) (w : L) (hw : ∀ p : DPlace C
       (Nat.dvd_factorial he0 hle)
   choose P hPx hP0 hPm using hP
   let eqv : S ≃ Fin inp.C.n := Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hSc])
-  refine ⟨fun i => (P (eqv.symm i)).φ, fun i j hij => ?_, fun i => ?_, fun i => hw _⟩
+  have hx0 : (0 : WithTop ℤ) ≤ (algebraMap Ck (LaurentSeries Ck) α + T ^ k).orderTop := by
+    rw [T_pow_eq, ← Risch.GCInt.C_eq_algebraMap, HahnSeries.C_apply]
+    refine le_trans (le_min ?_ ?_) HahnSeries.min_orderTop_le_orderTop_add
+    · by_cases h : α = 0
+      · simp [h]
+      · simp [HahnSeries.orderTop_single h]
+    · rw [HahnSeries.orderTop_single one_ne_zero]; exact_mod_cast Nat.zero_le k
+  refine ⟨fun i => (P (eqv.symm i)).φ, fun i j hij => ?_, fun i => ?_, fun i => hw _ (by rw [hPx]; exact hx0)⟩
   · have hy := RingHom.congr_fun hij G.y
     simp only at hy
     have h0 : (eqv.symm i).1.1 = (eqv.symm j).1.1 := by rw [← hP0, ← hP0, hy]
