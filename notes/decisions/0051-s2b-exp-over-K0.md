@@ -9744,10 +9744,10 @@ So all five are under the 120 s file limit, and (G) is not needed if (A) lands.
      representatives (`evalAt` at a point, printed output) can see it. No test reads them today.
      The existing guards check answer kinds and certificate summaries, and the full suite would
      show any change.
-2. **Keep the representatives, and keep part of the gain.** Keep the fast paths only where no
-   `FQ` multiplication by `1` is skipped. That means keeping (A′)'s `q == 1` path only for
-   `Frac`-over-`Frac` levels, which is not expressible in the generic `K`. Not recommended; it
-   would need a level-specific `@[csimp]`.
+2. **Keep the representatives and part of the gain.** Every fast path skips a multiplication by
+   `1`, and at the `FQ` coefficient level any skipped multiplication can keep a non-normalized
+   representative. So this would mean fast paths at the `Frac` levels only, which the generic `K`
+   cannot express. I found no clean version; not recommended.
 3. **Normalize `FQ` representatives' signs at the source**, so that `neg`/`inv` return
    sign-normalized pairs. This changes F-D3/F-D4 bodies, which are signed, and can itself move
    representatives everywhere. It is the (C) channel, so it needs sign-off and a corpus re-run.
