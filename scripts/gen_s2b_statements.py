@@ -49,6 +49,9 @@ SKP1 = W + "/notes/decisions/0051-draft/v3.4/SignedP1.lean"  # stage S2b-P1 (the
 skp1 = open(SKP1).read()
 SKP2 = W + "/notes/decisions/0051-draft/v3.4/SignedP2.lean"  # stage S2b-P2 (the lead, 2026-12-07)
 skp2 = open(SKP2).read()
+# known debt 27, steps 3–4 (the lead, 2026-12-09): buildFQ_ledgerFree without hn1/hn2
+SKD27 = W + "/notes/decisions/0051-draft/v3.4/SignedD27.lean"
+skd27 = open(SKD27).read()
 SKP3 = W + "/notes/decisions/0051-draft/v3.4/SignedP3.lean"  # stage S2b-P3 (the lead, 2026-12-07)
 skp3 = open(SKP3).read()
 SKS = W + "/notes/decisions/0051-draft/v3.4/SignedS.lean"  # stage S2b-S (2026-12-08)
@@ -523,14 +526,14 @@ for name, ns, vars in C2_THMS:
     out.append(f"\nsection {sec}\n{vline(vars)}{s} :=\n  {pf}\n"
                f"#same_type S2bStatements.{name} _root_.{ns}.{name}\n"
                f"#same_binders S2bStatements.{name} {ns}.{name}\nend {sec}\n")
-# stage S2b-P1 (the lead, 2026-12-07): `expArgHasLog`, `expArgHasXFreeExp` (new, signed off 2026-12-07) and
-# C-D14 `S2bInR` (narrowed, signed off 2026-12-07) moved to Risch/S2b/IntegrateE.lean, C-D17d `ptDyn` moved
+# stage S2b-P1 (the lead, 2026-12-07): `expArgHasLog` and C-D14 `S2bInR` (v4 since known debt 27's steps
+# 3–4, the lead 2026-12-09: the two exp narrowings and their predicates removed) in Risch/S2b/IntegrateE.lean, C-D17d `ptDyn` moved
 # verbatim to Risch/S2b/PtDyn.lean, pinned from the repository; C-S9c's lawful form and C-S9d in their
 # signed text (SignedP1.lean). C-S9c itself is pinned by Test/Adr55Statements.lean.
 P1_DEFS = [("IntegrateE", "def", n, n + "_C", VIE, "Risch.S2b." + n)
-           for n in ["expArgHasLog", "expArgHasXFreeExp", "xFreeExpArgHasExp", "S2bInR"]] + [
+           for n in ["expArgHasLog", "S2bInR"]] + [
           ("PtDyn", "def", "ptDyn", "ptDyn_C", VIE + "\nopen Risch.TB.FQOps", "Risch.S2b.ptDyn")]
-out.append("\n/-! Stage S2b-P1: `expArgHasLog`, `expArgHasXFreeExp`, C-D14 `S2bInR` (narrowed), C-D17d "
+out.append("\n/-! Stage S2b-P1: `expArgHasLog`, C-D14 `S2bInR` (v4, widened), C-D17d "
            "`ptDyn`, pinned from the repository. -/\n")
 for f, kw, name, cname, vars, o in P1_DEFS:
     b = block(src[f], kw, name)
@@ -550,9 +553,10 @@ for name in ["exists_decPt_lawful", "freeE_complete"]:
 # signed text (SignedP2.lean).
 VP2 = (VIE + "\nopen Risch.TB.W0 Risch.TB.L5 Risch.TB.R3 Risch.TB.AI Risch.Analytic"
        "\nopen scoped Differential")
-out.append("\n/-! Stage S2b-P2: `buildFQ_noW`, `buildFQ_ledgerFree` (signed text). -/\n")
+out.append("\n/-! Stage S2b-P2: `buildFQ_noW`, `buildFQ_ledgerFree` (signed text; the latter widened at known "
+           "debt 27's steps 3–4). -/\n")
 for name in ["buildFQ_noW", "buildFQ_ledgerFree"]:
-    s_ = stmt(skp2, name)
+    s_ = stmt(skd27 if name == "buildFQ_ledgerFree" else skp2, name)
     sec = f"T_{name}"
     pf = f"by\n  first | (apply _root_.Risch.S2b.{name} <;> assumption) | exact _root_.Risch.S2b.{name}"
     out.append(f"\nsection {sec}\n{vline(VP2)}{s_} :=\n  {pf}\n"

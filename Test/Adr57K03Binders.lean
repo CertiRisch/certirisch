@@ -454,6 +454,16 @@ import Risch.AlgC.M4.P3.H1
 import Risch.AlgC.M4.P3.DerivP
 import Risch.AlgC.M4.P3.HermP
 import Risch.AlgC.M4.P3.HermProof
+import Risch.AlgC.M4.P4.Irr
+import Risch.AlgC.M4.P4.Branch
+import Risch.AlgC.M4.P4.BranchInf
+import Risch.AlgC.M4.P4.ResFin
+import Risch.AlgC.M4.P4.ResInf
+import Risch.AlgC.M4.P4.InfSer
+import Risch.AlgC.M4.P4.ResPoly
+import Risch.AlgC.M4.P4.Bridge
+import Risch.AlgC.M4.P4.S1
+import Risch.AlgC.M4.P4.S23
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -724,6 +734,44 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P3.resP_ne, "G"),
   -- (P3-S2, 2026-12-09: the same scalar tower in an auto-generated simp lemma; M4/P3/HermProof.lean)
   (`Risch.AlgC.M4.P3.checkHerm_of_val, "G"),
+  -- (P4's L1, 2026-12-10: generic in [Algebra ℚ L] (smoothness over any field) and in the realization's
+  -- [Algebra Ck L]; M4/P4/Irr.lean)
+  (`Risch.AlgC.M4.P4.evalAt_map_any, "G"),
+  (`Risch.AlgC.M4.P4.affine_of_gcd, "G"),
+  (`Risch.AlgC.M4.P4.fK_irreducible_P, "G"),
+  (`Risch.AlgC.M4.P4.deg_P, "G"),
+  -- (P4's L2–L4 and P4-S4, 2026-12-10: generic in [Algebra ℚ A] (series identities over any field) and in the
+  -- realization's [Algebra Ck L]; M4/P4/Branch.lean, BranchInf.lean)
+  (`Risch.AlgC.M4.P4.recip_eval, "G"),
+  (`Risch.AlgC.M4.P4.atInf_eval, "G"),
+  (`Risch.AlgC.M4.P4.exists_place_fin, "G"),
+  (`Risch.AlgC.M4.P4.exists_place_inf, "G"),
+  (`Risch.AlgC.M4.P4.embOver_fin, "G"),
+  (`Risch.AlgC.M4.P4.embOver_inf, "G"),
+  (`Risch.AlgC.M4.P4.p_complete, "G"),
+  (`Risch.AlgC.M4.P4.elementary_iff_of_residueFree_P, "G"),
+  -- (P4's L7 finite part, 2026-12-10: the realization's [Algebra Ck L]; M4/P4/ResFin.lean)
+  (`Risch.AlgC.M4.P4.φ_curve, "G"),
+  (`Risch.AlgC.M4.P4.eVal_gP, "G"),
+  (`Risch.AlgC.M4.P4.gVal_herm, "G"),
+  (`Risch.AlgC.M4.P4.y_reg_P, "G"),
+  (`Risch.AlgC.M4.P4.res_fin_P, "G"),
+  (`Risch.AlgC.M4.P4.res_g_fin, "G"),
+  -- (P4's L7 at infinity, 2026-12-10: the realization's [Algebra Ck L]; M4/P4/ResInf.lean)
+  (`Risch.AlgC.M4.P4.GReal_ringHom_ext, "G"),
+  (`Risch.AlgC.M4.P4.isTransc_φx, "G"),
+  (`Risch.AlgC.M4.P4.res_inf, "G"),
+  -- (P4's bridge and P4-S1, 2026-12-10: the realization's [Algebra Ck L]; aEvalP_eq only through an auto-generated simp
+  -- lemma; M4/P4/Bridge.lean, S1.lean)
+  (`Risch.AlgC.M4.P4.branch_of_place, "G"),
+  (`Risch.AlgC.M4.P4.rho_res, "G"),
+  (`Risch.AlgC.M4.P4.aEvalP_eq, "G"),
+  (`Risch.AlgC.M4.P4.res_root_P, "G"),
+  (`Risch.AlgC.M4.P4.res_root_P', "G"),
+  -- (P4-S2/S3, 2026-12-10: the realization's [Algebra Ck L], and exists_algReal_P's ∃ over it; M4/P4/S23.lean)
+  (`Risch.AlgC.M4.P4.exists_algReal_P, "G"),
+  (`Risch.AlgC.M4.P4.fin_value, "G"),
+  (`Risch.AlgC.M4.P4.inf_value, "G"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),

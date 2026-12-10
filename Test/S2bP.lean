@@ -8,12 +8,11 @@ import Risch.Roots.FQ.Roots
 **Known debt 27's in-scope mechanism (2026-12-07; permanent guard, the lead).** C′ =
 `exp(2e)·exp(x+e)·exp(x+e+e²)·exp(e²/2)·exp(e)` over `FQ 0` (`e = exp 1`) passes `sfIn`, has no log in
 an exp argument, and is in `InTransClass` (checked by hand: every exp algebraic over the field
-generated so far lies in it). The builder re-bases position 15 twice through the genE `try1` flip,
-takes the `newE` fallback, and gives a ledger that is not free: no descent, `freeE` false, and the
-run refuses `notFree` with every proposer. So C-S2 is false on `S2bInR` as first stated; the lead
-(2026-12-07) narrows the scope to exclude an x-free exp inside an x-dependent exp's argument.
-These guards change when known debt 27 is fixed (an ADR 0055 amendment): the fix must update them
-and record the new answers in the ADR.
+generated so far lies in it). Before known debt 27's fix the builder re-based position 15 twice
+through the genE `try1` flip, took the `newE` fallback, and gave a ledger that was not free; the
+lead (2026-12-07) narrowed the scope. Since the restart alternative (2026-12-09) the ledger is free
+and C′ is answered; since steps 3–4 (2026-12-09) it is in scope (`S2bInR` v4). The guards' changes
+are recorded in ADR 0051 (rule 14).
 
 Controls: the same inputs without the fallback (`exp(e)` before `exp(x+e)`; without `exp(e)`;
 without `exp(e²/2)`) give free ledgers.
@@ -81,33 +80,23 @@ def eC3 : E := .mul (.mul (.mul (.exp (.mul (q 2) e0)) (.exp (.add X e0)))
   | some (w, _, _, free) => !w && free
   | none => false
 
-/-! ## The narrowed scope (signed off 2026-12-07): `expArgHasXFreeExp`'s sanity tests -/
+/-! ## The scope `S2bInR` v4 (known debt 27 closed, the lead 2026-12-09): no exp narrowing
 
--- C′ and `exp(x·e)` are excluded; `exp(x+1/2)·exp(1/3)`, `exp(x)·exp(e)`, `exp(e)` and
--- `exp(x + exp(x))` (the inner exp mentions `x`) are not
-#guard expArgHasXFreeExp eC == true
-#guard expArgHasXFreeExp (.exp (.mul X e0)) == true
-#guard expArgHasXFreeExp (.mul (.exp (.add X (q (1/2)))) (.exp (q (1/3)))) == false
-#guard expArgHasXFreeExp (.mul (.exp X) e0) == false
-#guard expArgHasXFreeExp e0 == false
-#guard expArgHasXFreeExp (.exp (.add X (.exp X))) == false
--- known debt 27's controls (free ledgers) contain `exp(x+e)`, so the narrowed scope excludes them too
-#guard [eC1, eC2, eC3].all fun e => expArgHasXFreeExp e == true
+The two narrowings of S2b-P (2026-12-07) and their predicates are removed. C′, its controls, an
+x-free exp inside an x-free exp's argument and `exp(x + e)` are in the scope's decidable part; a
+log in an exp's argument still is not, and `exp(x + eˣ)` is outside `sfIn`. -/
 
-/-! ## The second narrowing (S2b-P2, for sign-off): `xFreeExpArgHasExp`'s sanity tests -/
+def inScope (e : E) : Bool := sfIn e && !expArgHasLog e
 
--- `e^{e}` and `exp(e·e/2)` are excluded; `exp(1/2)`, `e·eˣ`, `exp(x + e)` (an x-dependent argument:
--- the first narrowing's case) and `log 2·e^{x²}` are not; `exp(x + eˣ)` is outside `sfIn` already
-#guard xFreeExpArgHasExp (.exp e0) == true
-#guard xFreeExpArgHasExp (.exp (.mul ee (q (1/2)))) == true
-#guard xFreeExpArgHasExp (.exp (q (1/2))) == false
-#guard xFreeExpArgHasExp (.mul e0 (.exp X)) == false
-#guard xFreeExpArgHasExp (.exp (.add X e0)) == false
-#guard expArgHasXFreeExp (.exp (.add X e0)) == true
-#guard xFreeExpArgHasExp (.mul (.log (q 2)) (.exp (.mul X X))) == false
-#guard sfIn (.exp (.add X (.exp X)) : E) == false
-#guard sfIn (.exp e0 : E) == true
--- the nested probes of 2026-12-07 (no fallback observed) are excluded by it
-#guard xFreeExpArgHasExp (.mul (.exp (.mul (q 2) e0)) (.exp (.mul ee (q (1/2))))) == true
+#guard [eC, eC1, eC2, eC3].all inScope
+#guard inScope (.exp e0)
+#guard inScope (.exp (.mul ee (q (1/2))))
+#guard inScope (.exp (.add X e0))
+#guard inScope (.mul (.log (q 2)) (.exp (.mul X X)))
+#guard inScope (.mul (.exp (.mul (q 2) e0)) (.exp (.mul ee (q (1/2)))))
+-- controls: outside
+#guard !inScope (.exp (.mul X (.log X)))
+#guard !inScope (.exp (.add X (.exp X)))
+#guard !inScope (.exp (.mul X e0))
 
 end Risch.S2b.TestsP

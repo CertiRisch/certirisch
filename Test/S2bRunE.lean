@@ -11,9 +11,8 @@ C-S2's scope `S2bInR` (checked through its Boolean parts), with the compiled rep
 (`Quot.unquot`, outside `Risch/`; not proved lawful: C-S2 covers it only conditionally, see the
 ADR's representative records). Each answer is decided and is the mathematically right one.
 
-Control: an out-of-scope input (known debt 27's C′, `Test/S2bP.lean`). Since the restart
-alternative (ADR 0051, 2026-12-09) `runE` answers it (`gen integral`; before, refused `notFree`), but
-it stays outside `S2bInR` until known debt 27's steps 3–4 widen the scope.
+Known debt 27's C′ (`Test/S2bP.lean`): since the restart alternative (ADR 0051, 2026-12-09) `runE`
+answers it (`gen integral`; before, refused `notFree`), and since steps 3–4 it is in `S2bInR` (v4).
 -/
 
 namespace Risch.S2b.TestsRunE
@@ -32,9 +31,10 @@ def e0 : E := .exp (q 1)
 def ex : E → E := .exp
 def lg : E → E := .log
 
-/-- C-S2's scope `S2bInR`, through its Boolean parts (`S2bIn`'s `sfIn` and the three narrowings). -/
+/-- C-S2's scope `S2bInR` (v4), through its Boolean parts (`S2bIn`'s `sfIn` and no log in an exp's
+argument). -/
 def inScope (e : E) : Bool :=
-  sfIn e && !expArgHasLog e && !expArgHasXFreeExp e && !xFreeExpArgHasExp e
+  sfIn e && !expArgHasLog e
 
 /-- An inner answer's kind, over any field (the absorbed route's answer is over `F`, not `FQ 0`). -/
 def kind {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
@@ -80,17 +80,17 @@ def i5 : E := .mul (.mul e0 (ex X)) (.inv X)
 #guard inScope i5
 #guard runEKind i5 == "gen notElementary"
 
-/-! ## Control: out of scope (known debt 27's C′), answered since the restart alternative -/
+/-! ## Known debt 27's C′: in scope since steps 3–4 (`S2bInR` v4), answered -/
 
 def ee : E := .mul e0 e0
 def eC : E := .mul (.mul (.mul (.mul (ex (.mul (q 2) e0)) (ex (.add X e0)))
   (ex (.add (.add X e0) ee))) (ex (.mul ee (q 1 2)))) (ex e0)
-#guard !inScope eC
+#guard inScope eC
 -- rule 14 (recorded in ADR 0051): was `refused notFree`; the restart alternative's re-basing gives a
 -- free ledger, so the generic answer (C′ is `exp(2x + c)` for an x-free `c`, with `∫ C′ = C′/2`)
 #guard runEKind eC == "gen integral"
 
--- `exp(x + e)` (an x-free exp inside an x-dependent exp's argument) is outside `S2bInR`
-#guard !inScope (ex (.add X e0))
+-- `exp(x + e)` (an x-free exp inside an x-dependent exp's argument) is in `S2bInR` v4
+#guard inScope (ex (.add X e0))
 
 end Risch.S2b.TestsRunE

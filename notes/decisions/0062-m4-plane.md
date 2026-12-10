@@ -2679,9 +2679,9 @@ points with that value; for a single point that is `e_P`. Each point's own resid
 | # | name | what |
 |---|---|---|
 | P4-D1 | `mulMatP (C) (V a : …)` | the matrix of multiplication by `a` on `ℚ[x, y]/(V, F)` in the basis `xᵃyᵇ` (`V` monic, `F` monic in `y`: reduction by both) |
-| P4-D2 | `resFinP (inp)` | `R_fin`: the characteristic polynomial of `mulMatP` at `a = G·t`, from `hermP`'s `r` and Bézout pair (interpolated `mdet`, as `charPolyK`) |
+| P4-D2 | `resFinP (inp)` | `R_fin(Z) = Res_x(V, Res_y(F, Z − a))`, with `a = G·t` (`hermP`'s remainder `r = G/V` on `gP` and its Bézout pair, so `t ≡ V′⁻¹ mod V`), by interpolation in `Z` of nested Sylvester determinants over `ℚ` (**as amended 2026-12-10, decision 3′**) |
 | P4-D3 | `infSerP (C) (N)` | the branch at infinity, `Y_β(t) = β + c₁t + … + c_N t^N` over `ℚ[β]/(topF)`, by Newton's iteration |
-| P4-D4 | `resInfP (inp)` | `R_∞`: `charPolyK topF ρ`, with `ρ` read from `infSerP` at the precision `r`'s pole order at ∞ needs |
+| P4-D4 | `resInfP (inp)` | `R_∞(Z) = Res_Y(topF, Z − ρ)`, with `ρ` read from `infSerP` at the precision `r`'s pole order at ∞ needs, by interpolation in `Z` of Sylvester determinants (**as amended 2026-12-10, decision 3′**) |
 | P4-D5 | `resZeroP`, `resRatP` | `isMonoZ` of both polynomials; every `factorQ` factor of both linear |
 
 | # | name | statement |
@@ -2765,6 +2765,472 @@ the realization's places on P (L1–L3), which the scoping assumed would come fr
 4. **Infinity by the Hensel branch over `ℚ[β]/(topF)`** (recommended; P's `e = 1`). The alternative is GI5's
    quotient-series witnesses (`readRes`), whose soundness is over `GReal`, not `AlgReal`.
 5. **The scope `S₄⁰` for the partial gate** (with item 1): residue-free class P inputs, as milestone 1's `S10`.
+
+#### 2.24.6 P4's build so far (2026-12-10): the residue layer's mathematics proved, 1,271 lines
+
+| # | Lean | file |
+|---|---|---|
+| L1 | `smoothProjP_any` (smooth over every algebraically closed `Ck`), `irreducible_Ck`, `irreducible_RatFunc` (Gauss), `deg_P` (`[L : Ck⟮x⟯] = n`), `toGP` (GI's realization) | `P4/Irr.lean` |
+| L2 | `exists_branch` (Hensel on `G(s, Z)`, `sᵉ·G(Z) = F(α + sᵉ, β + sZ)`, `G(0, Z) = F_x(P) + b₀ₑZᵉ`), `Q0_roots`, `exists_place_fin`, `embOver_fin` (`n` embeddings over `x ↦ α + tⁿ!`) | `P4/Branch.lean` |
+| L3 | `atInf_eval` (`F̃(t, Y) = tⁿ·F(1/t, Y/t)`), `exists_place_inf`, `embOver_inf` | `P4/BranchInf.lean` |
+| L4 | `p_complete` (pole-free at every place ⇒ constant, by GI's `mem_range_of_embeddings`) | 〃 |
+| **P4-S4** | **`elementary_iff_of_residueFree_P`**, proved | 〃 |
+| L7 (finite) | `irreducible_toPolyK`, `gP`, `gVal_herm` (`g = h′ + G/V` in every realization), `y_reg_P`, `res_fin_P`, **`res_g_fin`**: `res_p(g dx) = e·G(α, β)/V′(α)` if `V(α) = 0`, else `0` | `P4/ResFin.lean` |
+| L7 (∞) | `lsubst` (substitution into Laurent series), **`res_lsubst`** (the chain rule `res(g(u)·u′) = ord(u)·res(g)`), `hensel_unique`, **`res_inf`**: at a place with `ord φ(x) = −e`, `res_p = e·res_{p₀}` for the normalized place `p₀` at a root `β` of `topF` | `P4/ResInf.lean` |
+
+All are without `sorry`. Their axioms are `propext`, `Classical.choice` and `Quot.sound`. There are 30 new T8 rows, all of
+class G: generic in `[Algebra ℚ A]` or in the realization's `[Algebra Ck L]`. The scan reports 1706/1244, all classified.
+
+**Not yet built:** P4-D1–D5, the computable residue polynomials, and with them the assembly of P4-S1 and P4-S2/S3.
+`res_g_fin` and `res_inf` already give each residue as `m·z`, with `m` as §2.24.1a requires:
+- at a finite place, `m = ord(φ(x) − α)` and `z = G(α, β)/V′(α)`;
+- at a place over `∞`, `m = −ord φ(x)` and `z = res_{p₀}(g)`.
+
+What remains is to show that these values `z` are exactly the roots of the computed polynomials.
+
+**A question for the lead: how P4-D2/D4 compute `R_fin` and `R_∞` (signed decision 3).** The signed design computes
+both as characteristic polynomials of multiplication (interpolated `mdet`, as P2's `charPolyK`). Decision 3's reason was
+that Mathlib's resultants were not audited. They are now:
+- `Polynomial.resultant` is the determinant of `sylvester f g m n`;
+- `resultant_map_map` says it commutes with ring homs;
+- `resultant_eq_prod_eval` says `Res(f, g) = lc(f)^m·∏_{f(β)=0} g(β)` for `f` split over any domain.
+
+All three are `#check`ed on the pinned Mathlib.
+
+**Proposal:** compute
+- `R_fin(Z) = Res_x(V, Res_y(F, Z − a))`, with `a = G·t` from `hermP`'s Bézout pair;
+- `R_∞(Z) = Res_Y(topF, Z − ρ)`.
+
+Both are computed by interpolation in `Z` of nested Sylvester determinants over `ℚ`. Over `Ck`, `resultant_map_map` and
+`resultant_eq_prod_eval` then give `R_fin = ∏_{V(α)=0} ∏_{F(α,β)=0} (Z − a(α, β))`, with roots counted with their
+multiplicity `e`, and `R_∞ = ∏_β (Z − ρ(β))`. Both directions of P4-S2/S3 follow at once.
+
+These are the same polynomials as the signed ones, by the classical identity `det(Z − M_a) = Res(f, Z − a)` for monic
+`f`. Only the definition text and the proof route change.
+
+The alternative is to keep the characteristic polynomials. That requires proving "the norm on `K[y]/(f)`, for `f`
+split, is the product of the values", which costs an estimated 300–600 lines more, including for the non-reduced
+fibres at ramified points.
+
+**Recommended:** resultants. The definitions are new P4-D2/D4 text, so they need the lead's sign-off.
+
+**Decision 3′ (the lead, 2026-12-10).**
+
+> P4-D2/D4: option 1 (resultants) signed off; update their definition text and pins, P4-S1 unchanged. State in the ADR
+> that R_fin's roots are a(P) = G(P)/V′(α) while the residue is e·a(P), so the R-B path later uses residues, not roots.
+> Note the nested-Sylvester cost as a performance item to measure once the run exists. Continue; same checkpoint and
+> trigger.
+
+- The P4-D2/D4 rows of §2.24.2 now carry the resultant text. The pins are made when P4's texts are pinned, as for P2
+  and P3.
+- **Roots are not residues.** `R_fin`'s roots are the values `a(P) = G(P)/V′(α)`, one for each point `P` over a root
+  `α` of `V`, each counted with multiplicity `e_P`. The residue at the place of `P` is `e_P·a(P)` (§2.24.1a). So
+  `R_fin` decides zero and rationality only, which survive scaling by `e_P`.
+  - **The R-B path (after P7) must use residues, not roots.** Its divisor is `Σ_P e_P·a(P)·P`, built place by place,
+    with `e_P` read from the fibre.
+  - At infinity, every normalized place has `e = 1`, so there `R_∞`'s roots are the residues.
+- **A performance item, to measure once the run exists.** `R_fin` interpolates nested Sylvester determinants. That is
+  `n·deg V + 1` sample points, each an outer determinant of size about `deg V + deg_x N` over `ℚ`, after an inner one of
+  size `2n − 1` over `ℚ[x]`. It is cheap for the tests' curves, but grows quickly with `deg V`. Measure it with P5's run,
+  against a direct evaluation of the product formula if needed. It is recorded here; `notes/known-debt.md` is the main
+  session's file.
+- P4-D3 (the series at infinity, signed off as designed) does not depend on this choice, and is built next.
+- P4-S1's statement names `resFinP` and `resInfP` only through `cval z (·) = 0`, so its text is unchanged either way.
+
+#### 2.24.7 P4 at the 2,000-line checkpoint (2026-12-10): 2,020 lines
+
+Built since §2.24.6, all without `sorry`:
+
+| piece | Lean | file |
+|---|---|---|
+| P4-D3/D3′/D2/D4/D5 (decision 3′) | `infSerP`, `rhoP`, `sylL`/`resL`, `resFinP`, `resInfP`, `resZeroP`, `resRatP` | `P4/InfSer.lean`, `P4/ResPoly.lean` |
+| D2's specification | `toPoly_resL` (`resL` is Mathlib's resultant), `inner_eval`, `rFinAt_map`, `interpMonic_map`, `hermV_monic`, **`resFinP_map`**: over `Ck`, `R_fin = ∏_{V(α)=0} ∏_{F(α,β)=0} (Z − a(α, β))` | `P4/ResPoly.lean` |
+| D4's specification | **`resInfP_map`**: over `Ck`, `R_∞ = ∏_{topF(β)=0} (Z − ρ(β))` | `P4/ResPoly.lean` |
+| the bridge (part) | `Agree` (agreement below `t^K`) for products, sums, `polySer`, Horner (`agree_fEval`), powers, the inverse series; `lin_step`; **`agree_infSerP`**: the computed branch at `β` is the Hensel branch below `t^K` | `P4/Bridge.lean` |
+
+**Tests.** `Test/Adr62P4Tests.lean` has 21 `#guard`s on the Fermat cubic and on `y³ + xy + x³ − 1`. The values were
+checked by hand, and the branch coefficient `c₃` and `ρ(xy) = −c₃` also in sympy (`~/scratch/adr62/p4/ser_check.py`). A
+planted wrong guard fails.
+
+**Remaining for P4:**
+1. The last bridge step: `rhoP` at `β` is the residue at the normalized place over `β`. This is the identity
+   `φ₀(r)·w₀ = −t^{D−B−2}·H` in Laurent series, by `recip_eval`, plus the agreements above.
+2. The assembly of P4-S1 from `res_g_fin`, `res_inf` and the two specifications.
+3. P4-S2 and P4-S3: their iffs, with the places from L2/L3 for the converse direction.
+4. Pins, the mutation table, and P4-S1's `res_root_P'` corollary.
+
+Estimate for the rest: 600–1,200 lines, so P4 totals about 2,600–3,200, below §2.24.4's 5,500–10,900. Most of the saving
+came from GI's machinery (`placeOf`, `mem_range_of_embeddings`) and Mathlib's resultants.
+
+#### 2.24.8 P4's top-level texts, pinned (2026-12-10)
+
+These are P4-D0 (`gP`), D2–D5 with their helpers, P4-S1 (`res_root_P`, with `res_root_P'`), P4-S2, P4-S3 and P4-S4, as in
+`Risch/AlgC/M4/P4/` (docstrings omitted).
+- `~/scratch/adr62/lean/gen_p4.py` re-emits this block and pins it to the repo: `pin_def` for the definitions (`sPow`
+  through its equation lemma), and `#same_type` and `#same_binders` for the theorems.
+- `test_p4_statements.py` is its negative control.
+- The definitions are the run's routing data. Every theorem holds for them as computed from `f` and `g`, with no
+  witnesses (rule 9c).
+
+**Results (2026-12-10).**
+- `gen_p4.py` passes on this block: 27 `pin_def`, plus `#same_type` and `#same_binders` for each of the five theorems.
+- `test_p4_statements.py` gives 29 of 29 cases ok, exit 0. The honest block and a whitespace-only change pass. All 27
+  perturbations fail at elaboration or at a pin, none at parsing:
+  - 21 in the definitions: each helper, the precision, the signs, the sizes, the degrees, the two routing tests;
+  - 6 in the statements: S1's `m ≥ 0`, S1's residues without `m` or `e`, S2 with `RationalResidues`, S3 without
+    `den ≠ 0`, S4's hypothesis weakened.
+
+**Mutation table (checklist item 8).** The spec is `~/scratch/adr62/p4/mutants.json`: the draft is `InfSer` and
+`ResPoly`, the tests are `Test/Adr62P4Tests.lean`, and 16 proofs are `sorry`'d. Command:
+`scripts/mutate_common.py … --root ~/scratch/wt-adr62 --memory-max 16384 --strict-listings`. It exits 0, with 26 caught
+and 2 equivalent.
+- **R15** (`Ṽ` not reversed) survived the first run, because every test had precision `K = 0`. It is now caught by a
+  new guard: `x²y/(x − 2)` on the Fermat cubic has `K = 3` and a non-palindromic `V`, and its residue at infinity is
+  `−(23/3)β`, checked in sympy (`~/scratch/adr62/p4/res_check2.py`). The guard has a wrong-value control next to it.
+- **R18** (`a = G·t` without `mod V`) is equivalent. `R_fin = Res_x(V, ·)` reads `a` only at the roots of `V`.
+- **R21** (the inner resultant at sizes `(n, n)`) is equivalent. `F` is monic, so `resultant_eq_prod_eval` gives the
+  same `∏ g(β)` for every size bound.
+
+```lean
+namespace Risch.AlgC.M4.P4
+
+open CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M4 Risch.AlgC.M4.P3
+open scoped Differential
+
+def gP (inp : AlgInput) : BElt := ⟨yreduce inp.C.n inp.C.low inp.num, inp.den⟩
+
+def amod (C : Curve) (p : PQ) : PQ := p % topB C
+
+def sMul (C : Curve) (K : ℕ) (a b : List PQ) : List PQ :=
+  (List.range (K + 1)).map fun m => amod C (((List.range (m + 1)).map fun i => lget a i * lget b (m - i)).sum)
+
+def sAdd (K : ℕ) (a b : List PQ) : List PQ := (List.range (K + 1)).map fun m => lget a m + lget b m
+
+def polySer (p : PQ) : List PQ := (List.range (p.natDegree + 1)).map fun j => pC (p.coeff j)
+
+def ftil (C : Curve) (j : ℕ) : PQ := if j = C.n then 1 else lget C.atInf.low j
+
+def fEval (C : Curve) (K : ℕ) (Y : List PQ) : List PQ :=
+  (List.range (C.n + 1)).reverse.foldl (fun acc j => sAdd K (sMul C K acc Y) (polySer (ftil C j))) []
+
+def dInv (C : Curve) : PQ := (CPolynomial.normXgcd (topB C) (CPolynomial.derivative (topB C))).2.2
+
+def infSerP (C : Curve) (K : ℕ) : List PQ :=
+  (List.range K).foldl (fun Y m => Y ++ [amod C (-(lget (fEval C K Y) (m + 1)) * dInv C)]) [amod C pX]
+
+def sInv1 (K : ℕ) (a : List PQ) : List PQ :=
+  (List.range K).foldl (fun v m =>
+    v ++ [-(((List.range (m + 1)).map fun j => lget a (j + 1) * lget v (m - j)).sum)]) [1]
+
+def sPow (C : Curve) (K : ℕ) (Y : List PQ) : ℕ → List PQ
+  | 0 => [1]
+  | k + 1 => sMul C K (sPow C K Y k) Y
+
+def bndG (n : ℕ) (c : List PQ) : ℕ := ((List.range n).map fun k => (lget c k).natDegree + k).foldl max 0
+
+def rhoP (C : Curve) (r : BElt) : PQ :=
+  let B := bndG C.n r.c
+  let D := r.d.natDegree
+  if B + 1 < D then 0 else
+  let K := B + 1 - D
+  let Y := infSerP C K
+  let P : ℕ → List PQ := fun k => (List.range (B - k + 1)).map fun j => pC ((lget r.c k).coeff (B - k - j))
+  let Vr : List PQ := (List.range (D + 1)).map fun j => pC (r.d.coeff (D - j))
+  let S := ((List.range C.n).map fun k => sMul C K (P k) (sPow C K Y k)).foldl (sAdd K) []
+  let H := sMul C K S (sInv1 K Vr)
+  amod C (-(lget H K))
+
+def sylL (f g : List PQ) (m n : ℕ) : Mat :=
+  (List.range (m + n)).map fun i => (List.range (m + n)).map fun j =>
+    if j < m then (if j ≤ i ∧ i ≤ j + n then lget g (i - j) else 0)
+    else (if j - m ≤ i ∧ i ≤ j - m + m then lget f (i - (j - m)) else 0)
+
+def resL (f g : List PQ) (m n : ℕ) : PQ := mdet (sylL f g m n) (m + n)
+
+def coeffL (p : PQ) : List PQ := (List.range (p.natDegree + 1)).map fun j => pC (p.coeff j)
+
+def aCoords (n : ℕ) (r : BElt) (t : PQ) : List PQ := (List.range n).map fun k => (lget r.c k * t) % r.d
+
+def zMinus (n : ℕ) (a : List PQ) (z : ℚ) : List PQ :=
+  (List.range n).map fun k => (if k = 0 then pC z else 0) - lget a k
+
+def rFinAt (C : Curve) (V : PQ) (a : List PQ) (z : ℚ) : ℚ :=
+  let N := resL (fList C) (zMinus C.n a z) C.n (C.n - 1)
+  (resL (coeffL V) (coeffL N) V.natDegree N.natDegree).coeff 0
+
+def interpMonic (D : ℕ) (val : ℚ → ℚ) : PQ :=
+  pX ^ D + CPolynomial.CLagrange.interpolate (Finset.range D) (fun i : ℕ => (i : ℚ))
+    (fun i => val (i : ℚ) - (i : ℚ) ^ D)
+
+def resFinP (inp : AlgInput) : PQ :=
+  let hw := hermP inp.C (gP inp)
+  let V := hw.r.d
+  let a := aCoords inp.C.n hw.r hw.t
+  interpMonic (inp.C.n * V.natDegree) (rFinAt inp.C V a)
+
+def resInfP (inp : AlgInput) : PQ :=
+  let ρ := rhoP inp.C (hermP inp.C (gP inp)).r
+  interpMonic inp.C.n fun z =>
+    (resL (coeffL (topB inp.C)) (coeffL (pC z - ρ)) inp.C.n (inp.C.n - 1)).coeff 0
+
+def resZeroP (inp : AlgInput) : Bool := Risch.AlgC.M1.isMonoZ (resFinP inp) && Risch.AlgC.M1.isMonoZ (resInfP inp)
+
+def resRatP (inp : AlgInput) : Bool :=
+  (factorQ (resFinP inp)).all (fun fe => fe.1.natDegree == 1) &&
+    (factorQ (resInfP inp)).all fun fe => fe.1.natDegree == 1
+
+section S1
+
+variable {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+  [Algebra Ck L] [CharZero L]
+
+local notation "Cc" => HahnSeries.C (Γ := ℤ) (R := Ck)
+local notation "tp" => CompPoly.CPolynomial.toPoly
+
+noncomputable def aEvalP (inp : AlgInput) (α β : Ck) : Ck :=
+  aEval inp.C.n (aCoords inp.C.n (hermP inp.C (gP inp)).r (hermP inp.C (gP inp)).t) α β
+
+noncomputable def rhoEvP (inp : AlgInput) (β : Ck) : Ck := evB β (rhoP inp.C (hermP inp.C (gP inp)).r)
+
+theorem res_root_P (hC : ClassP inp.C) (hd : inp.den ≠ 0) (R : AlgReal inp Ck L) (p : DPlace Ck L) :
+    ((0 : WithTop ℤ) ≤ (p.φ R.x).orderTop →
+      ∃ m : ℤ, 1 ≤ m ∧ (p.φ R.x - Cc ((p.φ R.x).coeff 0)).orderTop = (m : WithTop ℤ) ∧
+        (p.res R.gVal = 0 ∨
+          (((tp (hermP inp.C (gP inp)).r.d).map (algebraMap ℚ Ck)).eval ((p.φ R.x).coeff 0) = 0 ∧
+            p.res R.gVal = (m : Ck) * aEvalP inp ((p.φ R.x).coeff 0) ((p.φ R.y).coeff 0) ∧
+            cval (aEvalP inp ((p.φ R.x).coeff 0) ((p.φ R.y).coeff 0)) (resFinP inp) = 0))) ∧
+    (∀ e : ℤ, 0 < e → (p.φ R.x).orderTop = ((-e : ℤ) : WithTop ℤ) →
+      ∃ β : Ck, ((topF inp.C.n inp.C.toPoly).map (algebraMap ℚ Ck)).IsRoot β ∧
+        p.res R.gVal = (e : Ck) * rhoEvP inp β ∧ cval (rhoEvP inp β) (resInfP inp) = 0) := by
+  sorry
+
+theorem res_root_P' (hC : ClassP inp.C) (hd : inp.den ≠ 0) (R : AlgReal inp Ck L) (p : DPlace Ck L) :
+    ∃ (m : ℤ) (z : Ck), 1 ≤ m ∧ p.res R.gVal = (m : Ck) * z ∧
+      (z = 0 ∨ cval z (resFinP inp) = 0 ∨ cval z (resInfP inp) = 0) := by
+  sorry
+
+end S1
+
+theorem resZeroP_iff (inp : AlgInput) (hC : ClassP inp.C) (hd : inp.den ≠ 0) :
+    resZeroP inp = true ↔ ResidueFree inp := by
+  sorry
+
+theorem resRatP_iff (inp : AlgInput) (hC : ClassP inp.C) (hd : inp.den ≠ 0) :
+    resRatP inp = true ↔ RationalResidues inp := by
+  sorry
+
+theorem elementary_iff_of_residueFree_P {inp : AlgInput} (hC : ClassP inp.C)
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (h0 : ∀ p : DPlace Ck L, p.res R.gVal = 0) :
+    Risch.HasElementaryIntegralAnyConstants L R.gVal ↔ ∃ v : L, v′ = R.gVal := by
+  sorry
+
+end Risch.AlgC.M4.P4
+```
+
+### 2.25 P5: the residue-free path and the partial gate (design, 2026-12-10; signed off 2026-12-10)
+
+> P5 design signed off: decisions 1–5 as recommended; P5-S1–S3 signed off. One condition: in §2.25, derive the degree
+> bound K at infinity explicitly from r's pole orders (w's pole order is ρ + 1 where r has a pole of order ρ, since x
+> has a simple pole at each infinite place), and show the K used is at least that, so the monomial set provably
+> contains every antiderivative. Add a test whose antiderivative has the largest allowed degree. Proofs riskiest first
+> (P5-L1: the realization's L as the curve's function field over Ck, so normal_main applies). Checkpoint at 2,000
+> lines, trigger at 7,000; report at the checkpoint without waiting. (the lead, 2026-12-10)
+
+The condition is answered in (d′) below. The test is in §2.25.3.
+
+> Gate P4 on its own once P3's gate has merged (don't batch with P5). Meanwhile draft P5's design (L(D∞) bound and
+> linear system, run body and scope, residue-free path, partial gate S₄⁰) and stop for sign-off. (the lead, 2026-12-10)
+
+P5 decides `∫ g dx` for residue-free class P inputs, and closes the partial gate with `CompleteOn2 S₄⁰ integrateM40`.
+`S₄⁰` is a partial-gate scope, not milestone 4's claim (§2.24, decision 3′'s note).
+
+**What P5 can reuse.** A read-only inventory (2026-12-10) found:
+- GI-S5's bound (`antideriv_bound`) needs `checkCurveG`'s full certificates, which have no producer on P (§2.24).
+- Milestones 1 and 3 avoid `checkCurveG` with their own bound (`bound_gcertOf3S`, through the Hess loop `g1Loop`,
+  whose bounds read `superF`) and their own iff (`linOf_iff₀`, `linOf_iff₀3S`).
+- No realization-level "no finite poles ⇒ polynomial coordinates" lemma exists except per class (`coord_poly`,
+  `coord_poly3`).
+- `normal_main` (`M4/Normality.lean`) holds over any field `K` of characteristic 0: on a smooth curve the power basis is
+  an integral basis.
+- `Risch.Linear.solveF` and `solve_spec` are generic.
+
+On P none of milestone 3's `L(D)` machinery is needed:
+- the power basis is integral at finite places (`normal_main`);
+- infinity is transversal, so `L(K·H)` is spanned by the monomials `xⁱyʲ`, `i + j ≤ K` (shown below, without the Hess
+  loop).
+
+#### 2.25.1 The mathematics
+
+The setting: `g = h′ + r` with `r = G/V` (`hermP` on `gP`, P3-S2), and residue-free, i.e. `resZeroP = true`, which by
+P4-S2 is `ResidueFree`. By P4-S4, `g` has an elementary integral iff `∃ w ∈ L, w′ = r`.
+
+**(a) `r dx` is regular at every finite place.**
+- At a `DPlace` with `ord φ(x) ≥ 0` and `V(α) ≠ 0`, `φ(r)` is regular.
+- If `V(α) = 0`, then `φ(r)·w = h·ld(s)/s`, with `s = φ(x) − α` and `h(0) = a(α, β)` (§2.24.1a). Residue-free makes
+  `m·a(α, β) = 0`, so `a(α, β) = 0`, so `h` has order `≥ 1`, and the product has order `≥ 0`.
+
+**(b) An antiderivative has no finite poles.** If `w′ = r` and `φ(w)` had order `−m < 0`, then `ld φ(w) = φ(r)·φ(x)′`
+would have order `−m − 1 ≤ −2` (characteristic 0). That contradicts (a).
+
+**(c) Finite integrality, P5-L1.** An element of `L` with order `≥ 0` at every finite `DPlace` is
+`Σ_{k<n} bₖ(x)·yᵏ` with `bₖ ∈ Ck[x]`.
+- It is integral over `Ck[x]`: the coefficients of its minimal polynomial over `Ck(x)` are pole-free at every
+  `α ∈ Ck`. This uses the `n` embeddings over each `α` (L2's `embOver_fin`), as in GI's `mem_range_of_embeddings`,
+  restricted to finite `α`.
+- It is in `Ck[x][y]` by `normal_main` at `K = Ck`, applied to the curve over `Ck`. Smoothness over `AlgebraicClosure Ck`
+  is `smoothProjP_any` (L1).
+- That needs the realization's `L` identified with `FF` of the base-changed curve. This is the riskiest piece of P5.
+
+**(d) The pole order at infinity.**
+- At a normalized place at infinity (`x ↦ t⁻¹`, `e = 1`), `ord φ(r) ≥ −(B − D)`, with `B = max_k(deg Gₖ + k)` and
+  `D = deg V` as in `rhoP`. So `ord(r dx) ≥ −(B − D) − 2`.
+- If `w′ = r` and `w` has a pole of order `m ≥ 1` there, then `d w` has a pole of order `m + 1`. So
+  `m ≤ K := max(0, B + 1 − D)`, the same `K` as `rhoP`'s precision.
+
+**(d′) `K` from `r`'s pole orders (the lead's condition).** Fix a normalized place at infinity, with parameter `t`,
+`x = t⁻¹` and `y = t⁻¹·Y(t)`, where `Y(0) = β` is a root of `topF`. Write `ρ` for the pole order of `r` there:
+`ord_t φ(r) = −ρ`.
+1. **`w`'s pole order is `ρ + 1`.** `x` has a simple pole, so `dx = −t⁻²dt` and `ord(r dx) = −ρ − 2`. Suppose
+   `w′ = r` and `w` has a pole of order `m ≥ 1`. Then `dw/dt` has order `−m − 1` (characteristic 0), and `dw = r dx`, so
+   `m = ρ + 1`. If `ρ + 1 ≤ 0`, then `w` has no pole there: a pole would force `m = ρ + 1 ≥ 1`. So in all cases
+   `m ≤ max(0, ρ + 1)`.
+2. **`ρ ≤ B − D`.**
+   - `r = (Σ_{k<n} Gₖ(x)yᵏ)/V(x)` with `D = deg V` and `B = max_k(deg Gₖ + k)`, which is `rhoP`'s `bndG`.
+   - At the place: `ord x = −1`, and `ord y ≥ −1` (it is `−1` when `β ≠ 0`, and `≥ 0` when `β = 0`). So
+     `ord(Gₖ(x)yᵏ) ≥ −deg Gₖ − k ≥ −B`. Hence `ord(Σ_k Gₖ yᵏ) ≥ −B` and `ord V(x) = −D`.
+   - So `ord r ≥ −B + D`, that is, `ρ ≤ B − D`.
+3. **Hence `m ≤ max(0, B − D + 1) = K`** at every place at infinity. This is exactly the `K` the run uses, read from
+   `hermP`'s `r` by `bndG` and `natDegree` as in `rhoP`. The bound is reached when the leading terms do not cancel, and
+   the test below reaches it.
+4. **With (e), every antiderivative `w` lies in `Ck + span{xⁱyʲ : j < n, i + j ≤ K}`.**
+   - (b) gives no finite poles.
+   - P5-L1 gives polynomial coordinates `bₖ`.
+   - Step 3 gives pole order `≤ K` at all `n` places at infinity.
+   - P5-L2 gives `deg bₖ + k ≤ K`.
+
+   The constants are the monomial `(0, 0)`, which is in the set because `K ≥ 0`. So the monomial set provably contains
+   every antiderivative.
+
+**(e) The degree bound, P5-L2.**
+- Suppose `w = Σ_{k<n} bₖ(x)yᵏ` has order `≥ −K` at the `n` normalized places at infinity. Then
+  `deg bₖ + k ≤ K` for every `k`.
+- Proof: let `N = max_k(deg bₖ + k)`, and suppose `N > K`. At the place over `β`, `w·x^{−N} → Σ_{k ∈ J} lc(bₖ)·βᵏ`,
+  where `J` is the set of indices attaining `N`. The bound forces this limit to be `0` for all `n` distinct roots `β` of
+  `topF` (H2). A nonzero polynomial of degree `< n` cannot vanish at `n` points, so every `lc(bₖ)` with `k ∈ J` is `0`.
+  That is a contradiction.
+- This is the classical `L(K·H) = {polynomials of degree ≤ K}` for a transversal plane curve, proved here elementarily
+  from the branches of L3.
+
+**(f) The linear system.**
+- Unknowns: `c_{ij} ∈ Ck` for `j < n`, `i + j ≤ K`.
+- Equation: `(Σ c_{ij} xⁱyʲ)′ = r`.
+- Multiplying by `E·V`, with `E` and `M` from `derivP` (P3-S1, `E·(yʲ)′ = Σₗ M_{jl} yˡ`), gives
+  `Σ c_{ij}·[E·V·(xⁱyʲ)′]ₖ = E·Gₖ` coordinatewise in `Ck[x]`. The coordinates are unique by the independence of
+  `1, …, yⁿ⁻¹` (`[L : Ck(x)] = n`, L1).
+- Comparing coefficients in `x` gives a linear system over `ℚ`.
+- A solution over `ℚ` solves it over `Ck`. If the system has a solution over `Ck`, it has one over `ℚ`: `solveF`
+  returns either a solution or an inconsistency vector over `ℚ`, and the vector excludes solutions over every `Ck`.
+
+**(g) The answer.**
+- **`.sol c`:** `integral` with `v = h + Σ c_{ij}xⁱyʲ` and no log blocks.
+- **`.incons λ`:** `notElementary`. By (b)–(e), any `w` with `w′ = r` is `a + Σ c_{ij}xⁱyʲ` with `c ∈ Ck`, and `λ`
+  excludes that. So `¬∃ w, w′ = r`, and then `¬ elementary` by P4-S4.
+
+#### 2.25.2 Definitions and statements
+
+| # | name | what |
+|---|---|---|
+| P5-D1 | `monP (n K) : List (ℕ × ℕ)` | the monomials `(i, j)`, `j < n`, `i + j ≤ K` |
+| P5-D2 | `linColsP inp`, `linRhsP inp` | the columns `[E·V·(xⁱyʲ)′]` and the right-hand side `E·G`, by coordinates (`derivP`, `hermP`, `dcoord`-style), with `K = max(0, B + 1 − D)` from `hermP`'s `r` |
+| P5-D3 | `linP inp : LinW` | `solveF` on the coefficient matrix over `ℚ` (as M1's `linOf`, generic in the columns) |
+| P5-D4 | `antiP inp cs : AElt` | `v = h + Σ cᵢⱼ xⁱyʲ` as an `AElt` (as M1's `antiderOf`) |
+| P5-D5 | `residueFreeP inp : AlgResult2 inp` | `.sol cs ↦ .integral ⟨antiP inp cs, []⟩`, `.incons _ ↦ .notElementary` |
+| P5-D6 | `S40 inp : Prop` | `S3 inp ∨ (ClassP inp.C ∧ inp.den ≠ 0 ∧ ResidueFree inp)`, a **partial-gate scope** |
+| P5-D7 | `integrateM40 inp` | `if classPB inp.C && inp.den != 0 && resZeroP inp then residueFreeP inp else integrateM3 inp` |
+
+| # | name | statement |
+|---|---|---|
+| P5-L1 | `coord_poly_P` | `ClassP inp.C →` in every realization, `z` with order `≥ 0` at every finite `DPlace` is `Σ_{k<n} aeval x (bₖ)·yᵏ`, `bₖ ∈ Ck[X]` |
+| P5-L2 | `deg_bound_P` | `ClassP inp.C →` `z = Σ aeval x (bₖ)·yᵏ` with order `≥ −K` at the `n` normalized places over `∞` `→ ∀ k, deg bₖ + k ≤ K` |
+| P5-S1 | `antideriv_P` | `ClassP inp.C → inp.den ≠ 0 → ResidueFree inp →` in every realization, `w′ = r → ∃ a (c : ℕ × ℕ → Ck), w = a + Σ_{(i,j) ∈ monP n K} c(i,j)·xⁱyʲ` |
+| P5-S2 | `linP_iff` | `ClassP inp.C → inp.den ≠ 0 → ResidueFree inp →` in every realization, `(∃ cs, linP inp = .sol cs) ↔ ∃ w : L, w′ = R.gVal` (as `linOf_iff₀`) |
+| P5-S3 | `completeOn_M40` | `CompleteOn2 S40 integrateM40` |
+| P5-S0 | `exists_algReal_P` (P4, proved) | non-vacuity on the class P part of `S₄⁰` |
+
+`integrateM40`'s dispatch puts class P first. So `integrateM3` is reached only off the class P residue-free part, and
+its refusals keep their meaning:
+- `.outOfScope` from `integrateM3` means `¬S₃`. With the guard false, it means `¬S₄⁰`.
+- `.zeroDenominator` means `den = 0`.
+- Inputs in both `S₃` and the class P residue-free part (for example the Fermat cubic) take the class P path. That path
+  is sound and total, so `completeOn_M3` is used only through `integrateM3`'s own fields.
+- Class P inputs are valid (`AlgInput.Valid`): the curve is valid, `F` is irreducible over `ℚ(x)`
+  (`irreducible_toPolyK`), and `den ≠ 0`. So `refused_of_invalid` never meets the class P path.
+
+#### 2.25.3 Checklist items
+
+- **Rule 9c.** P5 has no witnesses:
+  - the system is computed from `f`, `g` and `hermP`'s output, which `checkHerm` checks;
+  - `solveF`'s output is checked by `solve_spec` inside the proofs;
+  - `K` is computed from `r`.
+- **Degenerate settings** (each a `#guard` or a proved instance):
+  - `g = 0`;
+  - `g` an exact derivative of a polynomial (`h = 0`, `r = g`, `K ≥ 1`);
+  - `K = 0` (`r dx` regular at infinity: only constants, so `notElementary` unless `r = 0`);
+  - `n = 3` with a first-kind `r` (`dx/F_y`: `notElementary`);
+  - a ramified finite pole that cancels;
+  - an input in both `S₃` and the class P part (the Fermat cubic);
+  - `den = 0`, which is refused by `integrateM3`'s branch.
+- **The largest allowed degree (the lead's condition).** On the Fermat cubic, `g = (xy)′ = y·(2x³ − 1)/(x³ − 1)`
+  (`y′ = x²y/(x³ − 1)`).
+  - Hermite leaves `r = g`: `V = x³ − 1`, `D = 3`, `G₁ = 2x³ − 1`, `B = 3 + 1 = 4`, so `K = B + 1 − D = 2`.
+  - The antiderivative `xy` has `i + j = 2 = K`, the largest allowed degree.
+  - A guard checks `K = 2`, the answer `integral`, and the antiderivative's coordinates.
+  - A control removes the monomials of degree `K` from the candidate space and shows that the system then becomes
+    inconsistent.
+- **Honest-input controls:**
+  - `∫ y′ = y` and `∫ (x·y)′` on the Fermat cubic and on `y³ + xy + x³ − 1` give `integral`;
+  - `∫ dx/y²` (`= 3·dx/F_y`, first kind) gives `notElementary`;
+  - an `S₃` input not in class P is unchanged from milestone 3.
+- **Oracles:** numeric differentiation of each `integral` answer (as P3), and FriCAS on the cubic (§2.9: it answers
+  `∫ −3x²/(3y² + 1) = y`, and leaves `∫ dx/(3y² + 1)` unevaluated).
+- **Path coverage:** class P residue-free inputs take `classPB → resZeroP → hermP → linP`. The end-to-end test is
+  `∫ y′` on the non-vacuity cubic `C0`.
+- **Failure sites:**
+  - `linP` gives `.sol` but the antiderivative is wrong: excluded by (f)'s exact identity.
+  - `.incons` on an elementary input: excluded by P5-S1 and P5-L1/L2.
+  - A refusal on `S₄⁰`: excluded by the dispatch and P4-S2.
+
+#### 2.25.4 Estimate
+
+| piece | lines |
+|---|---|
+| (a), (b): regularity of `r dx` and of the antiderivative at finite places | 300–600 |
+| P5-L1 (finite integrality: embeddings, then `normal_main` over `Ck` with the base change) | 600–1,500 |
+| (d) and P5-L2 (the pole order and the degree bound at infinity) | 400–800 |
+| P5-D1–D4, (f) and P5-S2 (the system's soundness and completeness) | 600–1,200 |
+| P5-D5–D7, P5-S3 (`CompleteOn2`), tests, pins, mutation table | 500–1,000 |
+| **Total** | **2,400–5,100** |
+
+This is close to the scoping report's P5 row (1,000–3,000, "the Hess loop on P, `L(D∞)`, reduced representatives"),
+with the run body and the partial gate moved in from P4 (decision 1 of §2.24.5).
+
+#### 2.25.5 Decisions for the lead
+
+1. **The candidate space `{xⁱyʲ : i + j ≤ K}`** (recommended). It is the monomial basis of `L(K·H)`, proved
+   elementarily by P5-L2. There is no Hess loop and no `L(D)` certificate on P, because the power basis is integral and
+   infinity is transversal. The alternative is to re-source milestone 3's `g1Loop`. That needs new bounds in place of
+   `superF`'s, and buys nothing on P.
+2. **Finite integrality through `normal_main`** (recommended), transported to realizations over `Ck` by the base change
+   of the curve. The alternative is a direct trace and discriminant argument in the realization. It would duplicate
+   `normal_main`'s smoothness work.
+3. **The dispatch: class P residue-free first, else `integrateM3`** (recommended). The alternative is `integrateM3`
+   first. Its `.outOfScope` on an input that is both cyclic and class P residue-free would then break
+   `refused_meaning` for `S₄⁰`.
+4. **The names `S40`, `integrateM40`, `completeOn_M40`** for the partial gate. They are replaced by `S4`/`integrateM4`
+   after P7.
+5. **A new, small linear system over `solveF`** (P5-D2/D3), not M1's `GCert`/`checkLinG`, whose columns are tied to
+   `wElt` and the `L(D)` certificate.
 
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
