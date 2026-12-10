@@ -91,4 +91,35 @@ lemma map_aeval_eq (C : Curve K) (x : PowerSeries (Kμ μ)) :
 
 end Seed
 
+section SeedHensel
+
+variable {W : Type} [Inhabited W]
+
+/-- **The ramified seed satisfies `extW_hensel`'s hypotheses.** For the branch `(x, y)` of `ram_branch` over
+`Kμ = K[z]/μ` (`x = ev α + c₀tᵉ`, `F_y(x, y) = t^{e−1}·u`) and `N ≥ e`: `fPS = t^{N+e−1}·Ft`, `Ft(tail) = 0`,
+`Ft′(z0)·dinv = 1` with `z0 = tail(0)` and `dinv = u(0)⁻¹`. -/
+theorem ramSeed_hensel (C : Curve K) (μ α : Poly K) [Fact (Irreducible (CPolynomial.toPoly μ))]
+    (cπ cμ : W) (u r : List (Poly K)) (e N : ℕ) (he : 1 ≤ e) (hNe : e ≤ N) (c₀ ci : Kμ μ)
+    (y υ : PowerSeries (Kμ μ)) (hυ : PowerSeries.constantCoeff υ ≠ 0)
+    (hF : evalSerL (C.toPoly.map (mapRingHom (algebraMap K (Kμ μ))))
+      (PowerSeries.C (ev μ α) + PowerSeries.C c₀ * PowerSeries.X ^ e) y = 0)
+    (hFy : evalSerL (derivative (C.toPoly.map (mapRingHom (algebraMap K (Kμ μ)))))
+      (PowerSeries.C (ev μ α) + PowerSeries.C c₀ * PowerSeries.X ^ e) y = PowerSeries.X ^ (e - 1) * υ) :
+    let tail := PowerSeries.mk fun k => PowerSeries.coeff (k + N) y
+    let w := ramSeed cπ cμ μ α e N c₀ ci y (PowerSeries.constantCoeff tail)
+      (PowerSeries.constantCoeff υ)⁻¹ u r
+    ∃ Ft : (PowerSeries (Kμ μ))[X], Risch.GC.K.fPS C w = Polynomial.C (PowerSeries.X ^ w.M) * Ft ∧
+      Ft.eval tail = 0 ∧ PowerSeries.constantCoeff tail = ev w.μ w.z0 ∧
+      (Ft.map PowerSeries.constantCoeff).derivative.eval (ev w.μ w.z0) * ev w.μ w.dinv = 1 := by
+  intro tail w
+  obtain ⟨Ft, hFt, hFt0, hFt1⟩ := ram_hensel _ _ y υ e N he hNe hF hFy hυ
+  refine ⟨Ft, ?_, hFt0, by simp [w, ev_liftK], ?_⟩
+  · rw [fPS_ramSeed, xPS_ramSeed, map_aeval_eq]
+    exact hFt
+  · show (Ft.map PowerSeries.constantCoeff).derivative.eval (ev μ (liftK μ (PowerSeries.constantCoeff tail))) *
+      ev μ (liftK μ (PowerSeries.constantCoeff υ)⁻¹) = 1
+    rw [ev_liftK, ev_liftK, hFt1, mul_inv_cancel₀ hυ]
+
+end SeedHensel
+
 end Risch.AlgC.M4.P6
