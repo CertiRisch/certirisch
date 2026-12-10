@@ -1,5 +1,7 @@
 import Risch.TB.Fuel
+import Risch.TB.MapRebase
 import Risch.TB.Base
+import Risch.TB.CrossPassLog
 
 /-!
 # ADR 0055, stage 2: L1 + L7 (the builder never answers `internal` on pass 1's descent-free certificate)
@@ -93,59 +95,6 @@ theorem zip_append_of_le {α β : Type} : ∀ (L R : List α) (m : List β), m.l
   | a :: L, R, b :: m, h => by
     simp only [List.cons_append, List.zip_cons_cons, List.cons.injEq, true_and]
     exact zip_append_of_le L R m (by simpa using h)
-
-theorem natDegree_one' {R : Type} [Field R] [DecidableEq R] : (1 : CPolynomial R).natDegree = 0 := by
-  have := natDegree_C (R := R) 1
-  first | (rw [show (1 : CPolynomial R) = C 1 from rfl]; exact this) | (simpa using this)
-
-theorem constOfK_cst : ∀ (n : ℕ) (c : K), constOfK (LvlK.cst n c) = some c
-  | 0, c => by
-    have hn : (show Frac K from LvlK.cst 0 c).1.num = C c := rfl
-    have hd : (show Frac K from LvlK.cst 0 c).1.den = 1 := rfl
-    unfold constOfK
-    simp only [hn, hd, natDegree_C, natDegree_one', coeff_C, coeff_one, ite_true, div_one, and_self]
-  | n + 1, c => by
-    have hn : (show Frac (LvlK K n) from LvlK.cst (n + 1) c).1.num = C (LvlK.cst n c) := rfl
-    have hd : (show Frac (LvlK K n) from LvlK.cst (n + 1) c).1.den = 1 := rfl
-    unfold constOfK
-    simp only [hn, hd, natDegree_C, natDegree_one', coeff_C, coeff_one, ite_true, div_one, and_self,
-      constOfK_cst n c]
-
-theorem visitC_of_visited {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K}
-    {p : ℕ} {a : AnnC K} (hg : s.get p = none) (hv : VisitedC σ L sub s p a s') :
-    visitC σ L sub s p a = .ok s' := by
-  have hg' : (s.get p).isSome = false := by simp [hg]
-  cases hv with
-  | x hn => simp [visitC, hg', hn, pure, Except.pure]
-  | cst c hn => simp [visitC, hg', hn, pure, Except.pure]
-  | add b c vb vc hn hb hc =>
-    simp [visitC, hg', hn, StC.getE, hb, hc, bind, Except.bind, pure, Except.pure, Functor.map, Except.map]
-  | mul b c vb vc hn hb hc =>
-    simp [visitC, hg', hn, StC.getE, hb, hc, bind, Except.bind, pure, Except.pure, Functor.map, Except.map]
-  | neg b vb hn hb =>
-    simp [visitC, hg', hn, StC.getE, hb, bind, Except.bind, pure, Except.pure, Functor.map, Except.map]
-  | inv b vb hn hb h0 =>
-    simp [visitC, hg', hn, StC.getE, hb, h0, bind, Except.bind, pure, Except.pure]
-  | zpow b z vb hn hb h0 =>
-    have : ¬(z < 0 ∧ vb = 0) := fun h => h0 h.1 h.2
-    simp [visitC, hg', hn, StC.getE, hb, this, bind, Except.bind, pure, Except.pure]
-  | genL b vb hv0 h hn hb =>
-    simp [visitC, hg', hn, StC.getE, hb, hv0, bind, Except.bind, pure, Except.pure]
-  | genE b vb d c q m hn hb hd hl hq =>
-    obtain ⟨h1, h2, h3⟩ := hl
-    simp [visitC, hg', hn, StC.getE, hb, hd, h1, h2, h3, hq, bind, Except.bind, pure, Except.pure, map_mul]
-  | rwE b vb k m q hn hb hl hvq hq =>
-    obtain ⟨h1, h2, h3⟩ := hl
-    have hc : constOfK (vb - combZ (vecOf k s.n) s.T.theta) = some q := by
-      rw [hvq, add_sub_cancel_left]; exact constOfK_cst _ _
-    simp [visitC, hg', hn, StC.getE, hb, h1, h2, h3, hc, hq, bind, Except.bind, pure, Except.pure]
-  | rwL b vb N k m hn hb hv0 hN hl hpow =>
-    obtain ⟨h1, h2, h3⟩ := hl
-    have hp : npowB vb N = LvlK.cst s.n (combB σ L m) * radProdK (vecOf k s.n) s.T.rad := by
-      rw [npowB_eq]; exact hpow
-    simp [visitC, hg', hn, StC.getE, hb, hv0, hN, h1, h2, h3, hp, bind, Except.bind, pure, Except.pure,
-      map_sub, map_div₀]
-
 
 theorem VisitedC.append {σ : List K} {L : List (LedgerE K)} (R : List (LedgerE K)) {sub : List (ExprK K)}
     {s s' : StC K} {p : ℕ} {a : AnnC K} (hv : VisitedC σ L sub s p a s') :
@@ -633,10 +582,6 @@ section LedgerInv2
 variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
   [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
 
-/-- An entry's index. -/
-def LedgerE.idx {X : Type} : LedgerE X → ℕ
-  | .logK i .. | .expK i _ => i
-
 /-- The ledger along pass 1: within `J`, entry `i` at index `i`, log entries exact with nonzero data,
 each with a lone odd use. -/
 def LInv (J : ℕ) (b : BSt K₀ K) : Prop :=
@@ -739,19 +684,6 @@ theorem logConstAnn_ledger {cf : BCfg K₀ K} {b : BSt K₀ K} {N : ℕ} {k : Li
        rw [h0, zero_mul] at hh
        exact hκ hh.symm)
 
-
-theorem radProdK_ne_zero {n m : ℕ} (T : TowerK K n) (k : Fin n → ℤ) : radProdK k T.rad ≠ 0 := by
-  unfold radProdK
-  exact Finset.prod_ne_zero_iff.mpr fun j _ => zpow_ne_zero _ (TowerK.rad_specS T j).1
-
-theorem kappa_ne_zero {n : ℕ} {T : TowerK K n} {v : LvlK K n} (hv : v ≠ 0) {N : ℕ} {k : Fin n → ℤ} {κ : K}
-    (h : constOfK (npowB v N / radProdK k T.rad) = some κ) : κ ≠ 0 := by
-  intro h0
-  have hc := constOfK_spec h
-  rw [h0, map_zero, eq_comm, div_eq_zero_iff, npowB_eq] at hc
-  rcases hc with hc | hc
-  · exact hv (pow_eq_zero_iff'.mp hc).1
-  · exact radProdK_ne_zero (m := 0) T k hc
 
 theorem StC.get_pushW (s : StC K) (st : StepK K s.n) (h : K) (q : ℕ) :
     (s.pushW st h).get q = (s.get q).map LvlK.up := by
@@ -1740,20 +1672,38 @@ theorem combB_place0 (σ : List K) (L : List (LedgerE K)) (lgm exm : List ℤ) :
   simpa using combB_place σ L 0 lgm exm
 
 /-- `logConstAnn`'s relation check. -/
+-- `logConstAnn`'s relation check (known debt 27, the restart alternative: in normal form when the
+-- normal form passes the check)
+def relOKC (κ0 : K) (lg : List (ℕ × K)) (N2 : ℕ) (m : List ℤ) : Bool :=
+  decide (0 < N2 ∧ m.length = lg.length ∧ npowB κ0 (2 * N2) = (prodX lg m) ^ 2)
+
 def relCheck (κ0 : K) (lg : List (ℕ × K)) (o : Option (ℕ × List ℤ)) : Option (ℕ × List ℤ) :=
   match o with
-  | some (N2, m) => if 0 < N2 ∧ m.length = lg.length ∧ npowB κ0 (2 * N2) = (prodX lg m) ^ 2
-      then some (N2, m) else none
+  | some (N2, m) =>
+    if relOKC κ0 lg N2 m then
+      let c := canonRel N2 m
+      some (if relOKC κ0 lg c.1 c.2 then c else (N2, m))
+    else none
   | none => none
 
 theorem relCheck_spec {κ0 : K} {lg : List (ℕ × K)} {o : Option (ℕ × List ℤ)} {N2 : ℕ} {m : List ℤ}
     (h : relCheck κ0 lg o = some (N2, m)) : 0 < N2 ∧ npowB κ0 (2 * N2) = (prodX lg m) ^ 2 := by
   unfold relCheck at h
   split at h
-  · split_ifs at h with hc
-    simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨hc.1, hc.2.2⟩
+  · rename_i N0 m0
+    by_cases hc : relOKC κ0 lg N0 m0 = true
+    · rw [if_pos hc] at h
+      simp only [Option.some.injEq] at h
+      by_cases hc' : relOKC κ0 lg (canonRel N0 m0).1 (canonRel N0 m0).2 = true
+      · rw [if_pos hc'] at h
+        rw [h] at hc'
+        simp only [relOKC, decide_eq_true_eq] at hc'
+        exact ⟨hc'.1, hc'.2.2⟩
+      · rw [if_neg hc'] at h
+        obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+        simp only [relOKC, decide_eq_true_eq] at hc
+        exact ⟨hc.1, hc.2.2⟩
+    · rw [if_neg hc] at h; cases h
   · cases h
 
 /-- `logConstAnn`, restated with the named helpers (proofs only; equal by `rfl`). -/
@@ -1973,8 +1923,10 @@ theorem bstep_ne_internal {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)
     obtain ⟨v, hv⟩ := child_val (c := c) hsub hf hn (by simp [ExprK.children])
     simp only [hv] at h
     split at h
-    · -- not in span: a new exp generator
+    · -- not in span: a re-basing restart, or a new exp generator
       rename_i hsp
+      split at h
+      · cases h
       split at h
       · rename_i a ha
         split at h
@@ -2245,6 +2197,20 @@ section Choices
 variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
   [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
 
+/-- (known debt 27, the restart alternative) A re-basing's divisors are denominators, so nonzero. -/
+theorem genERebase_den {σ : List K} {L : List (LedgerE K)} {epos : List ℕ} {Q : K}
+    {upd : List (ℕ × ℕ)} (h : genERebase σ L epos Q = some upd) : ∀ x ∈ upd, x.2 ≠ 0 := by
+  unfold genERebase at h
+  dsimp only at h
+  split at h
+  · split_ifs at h
+    simp only [Option.some.injEq] at h
+    subst h
+    intro x hx
+    obtain ⟨j, -, rfl⟩ := List.mem_map.mp hx
+    exact (Rat.den_pos _).ne'
+  · cases h
+
 /-- A restart's recorded scales and divisors are denominators, hence nonzero. -/
 theorem bstep_restart_den {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
     {b : BSt K₀ K} {p : ℕ} :
@@ -2286,6 +2252,12 @@ theorem bstep_restart_den {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)
          simp only [List.mem_map, List.mem_filter] at hx
          obtain ⟨j, -, rfl⟩ := hx
          exact (Rat.den_pos _).ne')
+      | (cases h; exact genERebase_den ‹_›)
+      | (cases h
+         rename_i hg
+         split at hg
+         · cases hg
+         · exact genERebase_den hg)
       | skip
     all_goals done
 

@@ -1132,6 +1132,11 @@ import Risch.TB.Absorbed
 import Risch.TB.Fuel
 import Risch.TB.Base
 import Risch.TB.L17
+import Risch.TB.CrossPassPass
+import Risch.TB.CrossPassRestart
+import Risch.TB.OrdVal
+import Risch.TB.SplitFQ
+import Risch.TB.RelFQ
 import Risch.TB.BaseChange
 import Risch.TB.SF
 import Risch.TB.Support
@@ -1579,8 +1584,11 @@ import Risch.S2b.NoWitTop
 import Risch.S2b.FreeLedger
 import Risch.S2b.FreeExpF1
 import Risch.S2b.FreeLift
-import Risch.S2b.FreeQ
-import Risch.S2b.FreeE
+import Risch.S2b.LedgerInd
+import Risch.S2b.FreeU
+import Risch.S2b.FreeF
+import Risch.S2b.Claim
+import Risch.S2b.RelFQS
 import Risch.S2b.FreeRun
 import Risch.S2b.CompleteOn
 import Risch.S2b.CanonRun

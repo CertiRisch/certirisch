@@ -205,7 +205,7 @@ theorem buildFQ_noW (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →
       subst hm; exact (hcW b1 hw1).2
   · split at hb
     · rename_i b2 hb2
-      have hw2 : hasW b2 = false := bpass_noW (rn := { rn with shift := shiftsOf (cfFQ rep k (nEL e₀)) b1 }) hsp hb2
+      have hw2 : hasW b2 = false := bpass_noW (rn := { rn with shift := shiftsOf (cfFQ rep k (nEL e₀)) b1, charged := [] }) hsp hb2
       split_ifs at hb
       · have hm := pickC_mem _ _ _ _ hb
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hm

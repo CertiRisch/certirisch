@@ -117,8 +117,10 @@ elab "#same_type " a:ident b:ident : command => do
 
 open Lean Elab Command Meta in
 /-- Fail unless two inductive types (structures included) agree: the same parameters and indices,
-the same type, and the same constructors (names' last components, binders' kinds and types), the
-copy's own name read as the original's. -/
+the same type, and the same constructors (names' last components, binders' kinds, names and types),
+the copy's own name read as the original's. The names of the binders after the parameters are
+compared (a structure's field names), not the parameters' (PROPOSED, ADR 0062 P2's pin finding:
+a renamed field passed). -/
 elab "#same_inductive " a:ident b:ident : command => do
   let na ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo a
   let nb ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo b
@@ -141,12 +143,20 @@ elab "#same_inductive " a:ident b:ident : command => do
       | .forallE _ _ body bi => go body (acc ++ [bi])
       | _ => acc
     go e []
+  let argNames (e : Expr) (skip : Nat) : List Name :=
+    let rec goN (e : Expr) (i : Nat) (acc : List Name) : List Name :=
+      match e with
+      | .forallE nm _ body _ => goN body (i + 1) (if skip ≤ i then acc ++ [nm] else acc)
+      | _ => acc
+    goN e 0 []
   unless ren ia.type == ib.type do throwError "{a} and {b}: the types differ"
   for (ca, cb) in ia.ctors.zip ib.ctors do
     unless ca.getString! == cb.getString! do throwError "constructor names differ: {ca}, {cb}"
     let ta := ren (← getConstInfo ca).type
     let tb := (← getConstInfo cb).type
     unless binders ta == binders tb do throwError "{ca}, {cb}: binder kinds differ"
+    unless argNames ta ia.numParams == argNames tb ib.numParams do
+      throwError "{ca}, {cb}: argument (field) names differ: {argNames ta ia.numParams}, {argNames tb ib.numParams}"
     let ok ← liftTermElabM <| isDefEq ta tb
     unless ok do throwError "constructor types differ:\n  {ca}: {ta}\n  {cb}: {tb}"
 
@@ -444,7 +454,10 @@ theorem loopStep_fresh (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
     (hr : Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms rn)
     (hstep : loopStep (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms
       rn tw = .inr (rn', tw', b)) :
-    ∃ new, new ≠ [] ∧ rn'.charged = rn.charged ++ new ∧ rn'.charged.Nodup := by
+    ∃ new, new ≠ [] ∧
+      ((rn'.charged = rn.charged ++ new ∧ ∀ kp ∈ new, kp.1 = 1) ∨
+        (rn'.charged = rn.charged.filter (·.1 ≠ 1) ++ new ∧ ∀ kp ∈ new, kp.1 ≠ 1)) ∧
+      rn'.charged.Nodup := by
   first | (apply _root_.Risch.TB.loopStep_fresh <;> assumption) | exact _root_.Risch.TB.loopStep_fresh | (apply @_root_.Risch.TB.loopStep_fresh <;> assumption)
 #same_type Adr55Check.T.loopStep_fresh _root_.Risch.TB.loopStep_fresh
 #same_binders Adr55Check.T.loopStep_fresh _root_.Risch.TB.loopStep_fresh
@@ -1405,6 +1418,12 @@ def BSt.apply_C (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K�
   | .error m => .fail (.internal m) b
 
 example : @Adr55Check.Builder.BSt.apply_C = @Risch.TB.BSt.apply := by pin_def Adr55Check.Builder.BSt.apply_C Risch.TB.BSt.apply
+/-- (known debt 27, the restart alternative, PROPOSED for sign-off) -/
+def canonRel_C (N : ℕ) (m : List ℤ) : ℕ × List ℤ :=
+  let g : ℕ := m.foldr (fun z acc => Nat.gcd z.natAbs acc) N
+  if g = 0 then (N, m) else (N / g, m.map (· / (g : ℤ)))
+example : @Adr55Check.Builder.canonRel_C = @Risch.TB.canonRel := by pin_def Adr55Check.Builder.canonRel_C Risch.TB.canonRel
+
 /-- **(v2)** The log-constant step: `vᴺ = κ·Πρᵏ`. The symbol part of `κ` is split off over the
 exp entries, a relation with the log entries is used when one is checked, else a new entry
 (decision: log constants over a base of their arguments; TB-S10). (v3, decision 5, review L1)
@@ -1441,11 +1460,17 @@ def logConstAnn_C (cf : BCfg K₀ K) (b : BSt K₀ K) (N : ℕ) (k : List ℤ) (
       .ok (.rwL (2 * N) (k.map (2 * ·)) (place [] (nE.map (2 * ·)) L.length), L, false)
     else .error .undefined
   else
+    let relOK (N2 : ℕ) (m : List ℤ) : Bool :=
+      decide (0 < N2 ∧ m.length = lg.length ∧
+        npowB κ0 (2 * N2) = ((lg.zip m).foldr (fun bm acc => zpowB bm.1.2 bm.2 * acc) 1) ^ 2)
+    -- (known debt 27, the restart alternative) the checked relation in normal form
+    -- (`gcd(N, m) = 1`, `N > 0`), re-checked; the found one if the normal form fails the check
     let rel : Option (ℕ × List ℤ) := match cf.ops.logRel (lg.map (·.2)) κ0 with
       | some (N2, m) =>
-        if 0 < N2 ∧ m.length = lg.length ∧
-            npowB κ0 (2 * N2) = ((lg.zip m).foldr (fun bm acc => zpowB bm.1.2 bm.2 * acc) 1) ^ 2
-        then some (N2, m) else none
+        if relOK N2 m then
+          let c := canonRel N2 m
+          some (if relOK c.1 c.2 then c else (N2, m))
+        else none
       | none => none
     match rel with
     | some (N2, m) =>
@@ -1468,6 +1493,18 @@ def setFlags_C {X : Type} (L : List (LedgerE K)) (vs : List (ℕ × AnnC K)) (L'
     | e => e
 
 example : @Adr55Check.Builder.setFlags_C = @Risch.TB.setFlags := by pin_def Adr55Check.Builder.setFlags_C Risch.TB.setFlags
+/-- (known debt 27, the restart alternative, PROPOSED for sign-off) -/
+def genERebase_C (σ : List K) (L : List (LedgerE K)) (epos : List ℕ) (Q : K) : Option (List (ℕ × ℕ)) :=
+  let as := L.map (·.a σ)
+  match spanQS (k := 0) (fun j : Fin as.length => LvlK.cst 0 (as.get j)) (LvlK.cst 0 Q) with
+  | some rr =>
+    let fr := (List.finRange as.length).filter fun j => (rr j).den ≠ 1
+    if fr ≠ [] ∧ !(fr.any fun j => isLogAt L j.1) then
+      some (fr.map fun j => (epos.getD j.1 0, (rr j).den))
+    else none
+  | none => none
+example : @Adr55Check.Builder.genERebase_C = @Risch.TB.genERebase := by pin_def Adr55Check.Builder.genERebase_C Risch.TB.genERebase
+
 /-- **TB-D5 (v2). One step of the builder.** -/
 def bstep_C (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀))
     (b : BSt K₀ K) (p : ℕ) : BR K₀ K :=
@@ -1499,6 +1536,14 @@ def bstep_C (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List
         let cv : List ℤ := (List.range s.n).map fun j =>
           if b.isExp.getD j false then 0 else lookD cs (b.gpos.getD j 0) 0
         let q : K := ((ch0 c).bind fun v0 => constOfK (v - LvlK.mapF cf.ι s.n v0)).getD 0
+        -- (known debt 27, the restart alternative, signed off 2026-12-09) the dropped constant is
+        -- placed by `ℚ`-relations: integral coordinates → drop `q`; fractional on exp entries only
+        -- → a re-basing restart at `p` if `p` is uncharged (option (a), the lead 2026-12-09);
+        -- otherwise (fractional elsewhere, or `p` charged) drop `0`
+        match (if rn.charged.contains (1, p) then none
+            else genERebase cf.σ L b.epos (q - s.shK cv)) with
+        | some upd => .rescaleE upd p b
+        | none =>
         let try1 := (solveZ cf.σ L (q - s.shK cv)).map fun m => AnnC.genE d cv q m
         let try2 := (solveZ cf.σ L (0 - s.shK cv)).map fun m => AnnC.genE d cv 0 m
         match try1 <|> try2 with
@@ -1562,10 +1607,10 @@ def bstep_C (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List
               if fr = [] then
                 let m := (List.finRange as.length).map fun j => (rr j).num
                 ap (.rwE k m) (same (.rwE k m)) none
-              -- (stage 2b, the lead 2026-11-28) a second re-basing request at `p` takes `newE`
-              -- instead of restarting (the ledger is then not free; `ranGen` claims nothing)
-              else if !(fr.any (fun j => match L.getD j.1 (.expK 0 0) with
-                  | .logK .. => true | _ => false)) && !(rn.charged.contains (1, p)) then
+              -- (known debt 27, the restart alternative, option (a′)) fractional on exp entries
+              -- only: a re-basing restart at an uncharged `p`; at a charged one `newE`, fallback (b)
+              -- as on `main` (the ledger is then not free; `ranGen` claims nothing)
+              else if !(fr.any (fun j => isLogAt L j.1)) && !(rn.charged.contains (1, p)) then
                 .rescaleE (fr.map fun j => (b.epos.getD j.1 0, (rr j).den)) p b
               else
                 -- an algebraic constant (a fractional multiple of a log constant, `e^{½ log 2}`):
@@ -1783,7 +1828,7 @@ example : @Adr55Check.Builder.nEL_C = @Risch.TB.nEL := by pin_def Adr55Check.Bui
 /-- **TB-D5 (v3, H2). The fuel, computed from the input:** one pass plus one restart per exp
 position (a tower rescale), per log position (a split) and per exp position (a re-basing of the
 constants). TB-S12: sufficient on in-class SF inputs. -/
-def fuelOf_C (e : ExprK K₀) : ℕ := 2 * nEL e + 1
+def fuelOf_C (e : ExprK K₀) : ℕ := (2 * nEL e + 1) * (nE e + 1)
 
 example : @Adr55Check.Builder.fuelOf_C = @Risch.TB.fuelOf := by pin_def Adr55Check.Builder.fuelOf_C Risch.TB.fuelOf
 /-- **TB-D8 (v3, R1).** The shapes of a subterm's value that the SF class tracks: `P` symbol-free;
@@ -1876,12 +1921,13 @@ def loopStep_C (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K�
     if !fresh [(0, p)] then .inl (.fail (.outOfScope "repeat") b, rn, tw) else
     let sc := mergeScale (rn.scale, rn.lc) upd
     let rn' : BRun K := { rn with scale := sc.1, lc := sc.2 }
-    let rn'' : BRun K := { rn' with charged := rn.charged ++ [(0, p)] }
+    -- (known debt 27, the restart alternative) a new epoch: the re-basing charges are cleared
+    let rn'' : BRun K := { rn' with charged := (rn.charged.filter (·.1 ≠ 1)) ++ [(0, p)] }
     .inr ({ rn'' with passes := rn.passes + 1 }, true, b)
   | .rescaleS ps b =>
     if !fresh (ps.map ((2, ·))) then .inl (.fail (.outOfScope "repeat") b, rn, tw) else
     let rn' : BRun K := { rn with splitAt := rn.splitAt ++ ps }
-    let rn'' : BRun K := { rn' with charged := rn.charged ++ ps.map ((2, ·)) }
+    let rn'' : BRun K := { rn' with charged := (rn.charged.filter (·.1 ≠ 1)) ++ ps.map ((2, ·)) }
     .inr ({ rn'' with passes := rn.passes + 1 }, tw, b)
   | .rescaleE upd p b =>
     if !fresh [(1, p)] then .inl (.fail (.outOfScope "repeat") b, rn, tw) else
@@ -1957,7 +2003,7 @@ def buildCT_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
     let c1 := b1.cert cf sub
     let c1' : RepCertC K₀ K := { c1 with descent := none }
     let r := if b1.ev = [] then pick [c1, c1'] else
-      match bpass cf { rn with shift := shiftsOf cf b1 } sub sub0 b1.L b1.epos
+      match bpass cf { rn with shift := shiftsOf cf b1, charged := [] } sub sub0 b1.L b1.epos
           (b1.m0.map (·.2.2)) with
       | .go b2 =>
         let c2 := b2.cert cf sub

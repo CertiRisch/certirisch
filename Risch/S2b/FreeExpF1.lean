@@ -343,15 +343,15 @@ theorem bstep_go_IInv {cf : BCfg K₀ K} (hι : cf.ι = ⇑φ) {rn : BRun K} (hl
   repeat' (split at h)
   all_goals first | (cases h; done) | skip
   case h_1 =>
-    rename_i c hn _ v hg _ _ _ _ _ _ _ _
+    have hn := ‹sub[p]? = some (ExprK.exp _)›
+    have hg := ‹b.s.get (posOf sub _) = some _›
     cases h
     have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
     have htry := ‹(_ <|> _) = some _›
     have hmem := List.mem_of_getElem? hn
-    have hcm : c ∈ sub := by
-      subst hsub
-      exact ExprK.child_mem_subterms hmem (by simp [ExprK.children])
-    have hv : InI φ v := hI.get hg (by rw [getD_posOf hcm]; exact hexp c hmem)
+    have hcm := ExprK.child_mem_subterms (hsub ▸ hmem) (by simp only [ExprK.children, List.mem_singleton]; rfl)
+    rw [← hsub] at hcm
+    have hv := hI.get hg (by rw [getD_posOf hcm]; exact hexp _ hmem)
     have key := apply_IInv hsub hexp hcst hI hap ?g
     case g =>
       intro d c' q m ha
@@ -635,59 +635,5 @@ theorem noEL_mapC {K' : Type} [Field K'] [DecidableEq K'] [CharZero K'] (ι : K 
   | .neg b | .inv b | .zpow b _ => by simp [ExprK.mapC, noEL, noEL_mapC ι b]
 
 end Scope
-
-/-- **On the headline's scope no exp's argument contains an exp or a log** (the two narrowings,
-`sfIn` and `expArgHasLog`). -/
-theorem exp_args_noEL {k : ℕ} {e₀ : ExprK (FQ k)} (hsf : sfIn e₀ = true)
-    (hnl : expArgHasLog e₀ = false) (hn1 : expArgHasXFreeExp e₀ = false)
-    (hn2 : xFreeExpArgHasExp e₀ = false) : ∀ b, ExprK.exp b ∈ e₀.subterms → noEL b = true := by
-  intro b hb
-  have hlog : hasLogS b = false := by
-    by_contra hl
-    obtain ⟨t, ht, c, rfl⟩ := exists_log_of_hasLogS b (by simpa using hl)
-    have : expArgHasLog e₀ = true := by
-      unfold expArgHasLog
-      rw [List.any_eq_true]
-      exact ⟨_, hb, by simp only; rw [List.any_eq_true]; exact ⟨_, ht, rfl⟩⟩
-    rw [hnl] at this; cases this
-  by_cases hx : xFreeE (ExprK.exp b) = true
-  · have hxb : xFreeE b = true := by simpa [xFreeE] using hx
-    refine noEL_of b (noXEL_of_xFree b hxb) hlog fun c hc => ?_
-    exfalso
-    have : xFreeExpArgHasExp e₀ = true := by
-      unfold xFreeExpArgHasExp
-      rw [List.any_eq_true]
-      refine ⟨_, hb, ?_⟩
-      simp only [hxb, Bool.true_and]
-      rw [List.any_eq_true]
-      exact ⟨_, hc, rfl⟩
-    rw [hn2] at this; cases this
-  · simp only [Bool.not_eq_true] at hx
-    have hshape := (shape_exp hx).2 (sfIn_sub hsf _ hb)
-    refine noEL_of b (noXEL_of_shape b hshape hlog) hlog fun c hc => ?_
-    by_contra hcx
-    simp only [Bool.not_eq_false] at hcx
-    have : expArgHasXFreeExp e₀ = true := by
-      unfold expArgHasXFreeExp
-      rw [List.any_eq_true]
-      refine ⟨_, hb, ?_⟩
-      have hxb : xFreeE b = false := by simpa [xFreeE] using hx
-      simp only [hxb, Bool.not_false, Bool.true_and]
-      rw [List.any_eq_true]
-      exact ⟨_, hc, hcx⟩
-    rw [hn1] at this; cases this
-
-/-- The same, after the coefficient map. -/
-theorem exp_args_noEL_mapC {k J : ℕ} {ι : FQ k → FQ (k + J)} (hι : Function.Injective ι)
-    {e₀ : ExprK (FQ k)} (h : ∀ b, ExprK.exp b ∈ e₀.subterms → noEL b = true) :
-    ∀ b, ExprK.exp b ∈ (e₀.mapC ι).subterms → noEL b = true := by
-  intro b hb
-  rw [subterms_mapC hι] at hb
-  obtain ⟨y, hy, hyb⟩ := List.mem_map.1 hb
-  cases y <;> simp [ExprK.mapC] at hyb
-  rename_i b₀
-  subst hyb
-  rw [noEL_mapC]
-  exact h b₀ hy
 
 end Risch.S2b

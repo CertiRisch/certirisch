@@ -90,8 +90,10 @@ elab "#same_type " a:ident b:ident : command => do
 
 open Lean Elab Command Meta in
 /-- Fail unless two inductive types (structures included) agree: the same parameters and indices,
-the same type, and the same constructors (names' last components, binders' kinds and types), the
-copy's own name read as the original's. -/
+the same type, and the same constructors (names' last components, binders' kinds, names and types),
+the copy's own name read as the original's. The names of the binders after the parameters are
+compared (a structure's field names), not the parameters' (PROPOSED, ADR 0062 P2's pin finding:
+a renamed field passed). -/
 elab "#same_inductive " a:ident b:ident : command => do
   let na ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo a
   let nb ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo b
@@ -114,12 +116,20 @@ elab "#same_inductive " a:ident b:ident : command => do
       | .forallE _ _ body bi => go body (acc ++ [bi])
       | _ => acc
     go e []
+  let argNames (e : Expr) (skip : Nat) : List Name :=
+    let rec goN (e : Expr) (i : Nat) (acc : List Name) : List Name :=
+      match e with
+      | .forallE nm _ body _ => goN body (i + 1) (if skip ≤ i then acc ++ [nm] else acc)
+      | _ => acc
+    goN e 0 []
   unless ren ia.type == ib.type do throwError "{a} and {b}: the types differ"
   for (ca, cb) in ia.ctors.zip ib.ctors do
     unless ca.getString! == cb.getString! do throwError "constructor names differ: {ca}, {cb}"
     let ta := ren (← getConstInfo ca).type
     let tb := (← getConstInfo cb).type
     unless binders ta == binders tb do throwError "{ca}, {cb}: binder kinds differ"
+    unless argNames ta ia.numParams == argNames tb ib.numParams do
+      throwError "{ca}, {cb}: argument (field) names differ: {argNames ta ia.numParams}, {argNames tb ib.numParams}"
     let ok ← liftTermElabM <| isDefEq ta tb
     unless ok do throwError "constructor types differ:\n  {ca}: {ta}\n  {cb}: {tb}"
 
@@ -2690,7 +2700,7 @@ theorem integrateE_conservative_builder (P : (m : ℕ) → RunParamsE (FQ m))
 #same_binders S2bStatements.integrateE_conservative_builder Risch.S2b.integrateE_conservative_builder
 end T_integrateE_conservative_builder
 
-/-! Stage S2b-P1: `expArgHasLog`, `expArgHasXFreeExp`, C-D14 `S2bInR` (narrowed), C-D17d `ptDyn`, pinned from the repository. -/
+/-! Stage S2b-P1: `expArgHasLog`, C-D14 `S2bInR` (v4, widened), C-D17d `ptDyn`, pinned from the repository. -/
 
 section D_expArgHasLog_C
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
@@ -2705,36 +2715,6 @@ def expArgHasLog_C (e₀ : ExprK (FQ k)) : Bool :=
 example : @S2bStatements.expArgHasLog_C = @Risch.S2b.expArgHasLog := rfl
 end D_expArgHasLog_C
 
-section D_expArgHasXFreeExp_C
-open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
-open Risch.Build (ExpLog)
-open scoped Differential
-universe v
-variable {k : ℕ}
-def expArgHasXFreeExp_C (e₀ : ExprK (FQ k)) : Bool :=
-  e₀.subterms.any fun s => match s with
-    | .exp a => !xFreeE a && a.subterms.any fun t => match t with
-      | .exp _ => xFreeE t
-      | _ => false
-    | _ => false
-example : @S2bStatements.expArgHasXFreeExp_C = @Risch.S2b.expArgHasXFreeExp := rfl
-end D_expArgHasXFreeExp_C
-
-section D_xFreeExpArgHasExp_C
-open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
-open Risch.Build (ExpLog)
-open scoped Differential
-universe v
-variable {k : ℕ}
-def xFreeExpArgHasExp_C (e₀ : ExprK (FQ k)) : Bool :=
-  e₀.subterms.any fun s => match s with
-    | .exp a => xFreeE a && a.subterms.any fun t => match t with
-      | .exp _ => true
-      | _ => false
-    | _ => false
-example : @S2bStatements.xFreeExpArgHasExp_C = @Risch.S2b.xFreeExpArgHasExp := rfl
-end D_xFreeExpArgHasExp_C
-
 section D_S2bInR_C
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
@@ -2742,7 +2722,7 @@ open scoped Differential
 universe v
 variable {k : ℕ}
 def S2bInR_C (e₀ : ExprK (FQ k)) : Prop :=
-  S2bIn e₀ ∧ expArgHasLog e₀ = false ∧ expArgHasXFreeExp e₀ = false ∧ xFreeExpArgHasExp e₀ = false
+  S2bIn e₀ ∧ expArgHasLog e₀ = false
 example : @S2bStatements.S2bInR_C = @Risch.S2b.S2bInR := rfl
 end D_S2bInR_C
 
@@ -2793,7 +2773,7 @@ theorem freeE_complete (rep : FQRep) (k J : ℕ) (Lg : List (LedgerE (FQ (k + J)
 #same_binders S2bStatements.freeE_complete Risch.S2b.freeE_complete
 end T_freeE_complete
 
-/-! Stage S2b-P2: `buildFQ_noW`, `buildFQ_ledgerFree` (signed text). -/
+/-! Stage S2b-P2: `buildFQ_noW`, `buildFQ_ledgerFree` (signed text; the latter widened at known debt 27's steps 3–4). -/
 
 section T_buildFQ_noW
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
@@ -2826,8 +2806,7 @@ theorem buildFQ_ledgerFree (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk
     (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
     (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
     (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
-    (hsfin : sfIn e₀ = true) (hnl : expArgHasLog e₀ = false) (hn1 : expArgHasXFreeExp e₀ = false)
-    (hn2 : xFreeExpArgHasExp e₀ = false)
+    (hsfin : sfIn e₀ = true) (hnl : expArgHasLog e₀ = false)
     {c : RepCertC (FQ k) (FQ (k + nEL e₀))} (hb : buildFQ rep k e₀ = .ok c) :
     LedgerFree (symsFQ k (nEL e₀)) c.ledger ∧ ∀ x ∈ logBs c.ledger, x ≠ 0 :=
   by

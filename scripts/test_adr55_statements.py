@@ -110,13 +110,17 @@ RESTATED = {"ledgerFree_values": """theorem ledgerFree_values (ιh : K₀ →+* 
       ∑ i, (r i : L) * S.Lg (algebraMap C L (κ (bs₀.get i)) ^ 2) = 0 → r = 0) ∧
     (∀ as₀ : List K₀, as₀.map ιh = expAs Lg → ∀ r : Fin as₀.length → ℚ,
       ∑ i, (r i : C) * κ (as₀.get i) = 0 → r = 0)""",
-# TB-S12a and TB-S12 as restated (the lead, 2026-11-27, option 2), frozen
+# TB-S12a and TB-S12 as restated (the lead, 2026-11-27, option 2), frozen; TB-S12a restated per
+# epoch (known debt 27, the restart alternative, signed point 4; PROPOSED for sign-off 2026-12-09)
             "loopStep_fresh": """theorem loopStep_fresh (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
     (rn rn' : BRun (FQ (k + nEL e₀))) (tw tw' : Bool) (b : BSt (FQ k) (FQ (k + nEL e₀)))
     (hr : Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms rn)
     (hstep : loopStep (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms
       rn tw = .inr (rn', tw', b)) :
-    ∃ new, new ≠ [] ∧ rn'.charged = rn.charged ++ new ∧ rn'.charged.Nodup""",
+    ∃ new, new ≠ [] ∧
+      ((rn'.charged = rn.charged ++ new ∧ ∀ kp ∈ new, kp.1 = 1) ∨
+        (rn'.charged = rn.charged.filter (·.1 ≠ 1) ++ new ∧ ∀ kp ∈ new, kp.1 ≠ 1)) ∧
+      rn'.charged.Nodup""",
             "fuelOf_sufficient": """theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true) :
     buildFQ rep k e₀ ≠ .error (.outOfScope "fuel")"""}
 # new statements (stage 2a; for the trust-base sign-off), frozen
@@ -297,8 +301,12 @@ PERTURB = [
      "    LedgerDefined (cfFQ rep k (nEL e₀)).ι o.ledger κ (cS r) ∧\n      ∃ s, LedgerValues",
      "    ∃ s, LedgerValues", "a weaker statement"),
     ("TB-S12a loopStep_fresh without Nodup",
-     "rn'.charged = rn.charged ++ new ∧ rn'.charged.Nodup := by", "rn'.charged = rn.charged ++ new := by",
+     "kp.1 ≠ 1)) ∧\n      rn'.charged.Nodup := by", "kp.1 ≠ 1)) := by",
      "a weaker statement"),
+    ("TB-S12a loopStep_fresh: a tower restart keeps the kind-1 pairs (no epoch)",
+     "(rn'.charged = rn.charged.filter (·.1 ≠ 1) ++ new ∧ ∀ kp ∈ new, kp.1 ≠ 1)",
+     "(rn'.charged = rn.charged ++ new ∧ ∀ kp ∈ new, kp.1 ≠ 1)",
+     "another statement"),
     ("TB-S12a loopStep_fresh in its signed-off text (with sfIn)",
      "theorem loopStep_fresh (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))\n",
      "theorem loopStep_fresh (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)\n",
@@ -391,9 +399,21 @@ PERTURB = [
      "    | .error m' => pickC cf e₀ cs (i + 1) (m <|> some m')", "    | .error m' => (.ok c, i)",
      "another definition (an unchecked certificate)"),
     ("TB-D5 bstep re-basing again at a charged position (no fallback)",
-     "| .logK .. => true | _ => false)) && !(rn.charged.contains (1, p)) then",
-     "| .logK .. => true | _ => false)) then",
-     "another definition (the re-basing fallback, the lead 2026-11-28)"),
+     "isLogAt L j.1)) && !(rn.charged.contains (1, p)) then",
+     "isLogAt L j.1)) then",
+     "another definition (the re-basing fallback, the lead 2026-11-28; option (a') 2026-12-09)"),
+    ("TB-D5 bstep's genE rule re-basing at a charged position (no guard, option (a))",
+     "match (if rn.charged.contains (1, p) then none\n            else genERebase cf.σ L b.epos (q - s.shK cv)) with",
+     "match (genERebase cf.σ L b.epos (q - s.shK cv)) with",
+     "another definition (the generator rule's guard, option (a), the lead 2026-12-09)"),
+    ("TB-D5 genERebase re-basing on a log entry too",
+     "if fr ≠ [] ∧ !(fr.any fun j => isLogAt L j.1) then",
+     "if fr ≠ [] then",
+     "another definition (the generator rule, signed point 1)"),
+    ("TB-D5 canonRel without dividing by the gcd",
+     "if g = 0 then (N, m) else (N / g, m.map (· / (g : ℤ)))",
+     "(N, m)",
+     "another definition (the canonical relation, signed point 3)"),
     ("TB-D5 logConstAnn without the witness rule (alternative (4), extended)",
      "  if b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) then\n    if L.length < cf.J then",
      "  if false then\n    if L.length < cf.J then",
@@ -404,6 +424,10 @@ PERTURB = [
      "another definition (option (A′), the lead 2026-11-28)"),
     ("TB-D5 buildCT preferring pass 1's certificate",
      "pick [c2, c1, c1']", "pick [c1, c2, c1']", "another definition (the fallback's order)"),
+    ("TB-D5 buildCT with pass 2 charged (option (S) undone)",
+     "{ rn with shift := shiftsOf cf b1, charged := [] }",
+     "{ rn with shift := shiftsOf cf b1 }",
+     "another definition (option (S), the lead 2026-12-09)"),
 ]
 
 # (name, old, new): stated propositions and copies, must be rejected by the text check

@@ -7242,7 +7242,7 @@ ported for this count.
 |---|---|---|
 | `expArgHasLog` | **1,517 of 2,462** (`S2bInR` keeps 945) | 1,507 shapes `u^m` written `exp(m·log u)` with `m` a parameter `(p k i)` (Rubi's symbolic exponents), e.g. `(5+5x)^{-7}·(5 + 5·log(5·x^{c}))`; `exp(log x)·(1/x)`, `exp(2 log x)`; 5 constructed with a constant log, e.g. `exp(x + log 2)`, and the guards `eZ`, `eS = √2·e^{x²}` (`√2 = e^{½ log 2}`), `e₄` |
 | `expArgHasXFreeExp` | 0 | C′ = `exp(2e)·exp(x+e)·exp(x+e+e²)·exp(e²/2)·exp(e)` (reaches fallback (b)); `exp(x·e)` (`e^{e·x}`); C′'s three controls (free ledgers, excluded too) |
-| `xFreeExpArgHasExp` | 0 | `e^{e}`, `exp(e²/2)`, `exp(e·e/2)`; 28 of the 46 probe inputs of `Test/S2bFreeLedger1-5.lean` (all observed free, none with a witness generator); C′ (it contains `exp(e²/2)`) |
+| `xFreeExpArgHasExp` | 0 | `e^{e}`, `exp(e²/2)`, `exp(e·e/2)`; 29 of the 46 probe inputs of `Test/S2bFreeLedger1-5.lean` (all observed free, none with a witness generator); C′ (it contains `exp(e²/2)`) |
 
 Within the 1,517, 1,512 have only x-dependent logs in exp arguments, and 5 have only constant logs.
 
@@ -7272,7 +7272,7 @@ Results (each entry alone, 300 s, interpreted `#eval` through `cert` and `integr
 ### What restoring each one requires
 
 **`xFreeExpArgHasExp` (an exp inside an x-free exp's argument).** No input is known to reach the
-fallback here: 28 probes, all free. The narrowing exists because F2's argument fails, not because
+fallback here: 29 probes, all free. The narrowing exists because F2's argument fails, not because
 the builder does:
 - F2's canonical forms need each position's constant part to be the same in every pass.
 - A nested constant is written in another entry's symbol, whose meaning changes when that entry is
@@ -7350,7 +7350,7 @@ it, step 2's range doubles.
 
 | step | what | changes to signed text | estimate |
 |---|---|---|---|
-| 0 | **Measure, no proofs:** freeness, witness generators and `integrateE`'s answer on all 1,517 `expArgHasLog` entries, compiled rather than interpreted (the sample's 9 stack overflows and 5 timeouts); the 28 nested probes and C′ under the current builder for a baseline | none | (runs only; heavy-run batches) |
+| 0 | **Measure, no proofs:** freeness, witness generators and `integrateE`'s answer on all 1,517 `expArgHasLog` entries, compiled rather than interpreted (the sample's 9 stack overflows and 5 timeouts); the 29 nested probes and C′ under the current builder for a baseline | none | (runs only; heavy-run batches) |
 | 1 | **`ConstOps.rebase` for `FQ`.** `rebase j d : σⱼ ↦ σⱼᵈ` on `FQ (k+J)`, a computable map of `FQpair` that respects the setoid (`Quotient.map`, no representative needed), with lawfulness (an injective ring hom fixing `ι(FQ k)`). Standalone: nothing uses it yet | `ConstOps` gains a field (TB-D5's configuration; a definition, sign-off) | 150–300 |
 | 2 | **ADR 0055 amendment: in-pass re-basing**, with S2b's proofs re-done under the current narrowings. `bstep`'s `rescaleE` branch becomes one step mapping the whole state through ψ, then an integral `rwE`. Removed: `loopStep`'s `rescaleE` arm, `BRun.ediv`, the charged kind `(1, p)`. TB proofs that case-split `bstep`: 27 (`L17`, `Fuel`, `Walk0`, `SF`, `Support`, `SatW`, `S6Undef`, `Real3`, `ArgI`, `Pass`, the S2b `NoWit*`, `FreeLedger`, `FreeExpF1`, `FreeLift`). Each gains a case: the simple invariants 600–1,000; the semantic ones need `visitC`/`walkC` to commute with ψ (none exists yet), 800–1,500. F2 replaced by step-local exp freeness (300–600); F2 deleted (`FreeQ.lean` 730 lines, most of `FreeE.lean` 751, `reached_IntInv`'s part of `FreeRun.lean`: about 1,500–1,900 lines out) | ADR 0055: `bstep` (pinned, `bstep_C`), `loopStep`, `BRun`, TB-D5; **TB-S12b `charged_le`** and **TB-S12c `reached_charged_kinds`** (they name `(1, p)`), both pinned in `Test/Adr55Statements.lean`. ADR 0051: no statement changes; `buildFQ_ledgerFree` keeps its text, with a new proof | 2,000–3,900 new (1,700–3,300 + 300–600), net of deletions about 300–2,400 |
 | 3 | **Restore `xFreeExpArgHasExp`:** F1 and `IInv` widened to exp constants written in exp symbols; `exp_args_noEL` weakened | C-D14 `S2bInR` loses a conjunct; `buildFQ_ledgerFree` loses `hn2`; generator pins in `gen_s2b_statements.py`, the perturbation "second narrowing dropped" in `test_s2b_statements.py` (trust base); lemma-map row RISCH-0051-18 | 200–500 |
@@ -7395,7 +7395,7 @@ committing.
 - **Step 2 is the large one.** The ψ-commutation of `visitC`/`walkC` has no precedent in TB:
   `TowerK.mapF_D`, `_w` and `_log` exist, the walk lemmas do not.
 - **Steps 3–4 rest on an unproved claim:** that ψ keeps a nested constant's meaning (from the
-  earlier scoping). The 28 nested probes support it.
+  earlier scoping). The 29 nested probes support it.
 - **Step 5's partial predicate may not be input-only** in a usable form. If the `u^m` entries give
   non-free ledgers for another reason (step 0 will show), it fails.
 
@@ -7886,7 +7886,7 @@ Any `integral` ↔ `notElementary` flip found stops the work and is reported bef
 - **Annotations recorded before the re-basing** keep their meaning only if every ledger vector
   in them is rescaled. A missed one is a soundness-irrelevant bug, since the checker rejects the
   certificate, but it is a liveness bug. A guard: re-basing inputs (C′, known debt 27's example,
-  the 28 nested probes) must still pass `repOfC`.
+  the 29 nested probes) must still pass `repOfC`.
 
 ### Decisions for the lead
 
@@ -7898,3 +7898,1566 @@ Any `integral` ↔ `notElementary` flip found stops the work and is reported bef
    become a field of `BCfg`'s well-formedness, the way the other `cfFQ` facts are carried.
 3. The checkpoint position (suggested: after `mapRebase`'s algebra and the simple invariants, about
    1,000 lines).
+
+### The lead's decisions on step 2's text (2026-12-09), verbatim
+
+> Step 2: (1) Mapping rules and removals signed off. Conditions: show
+> TB-S12b/c before and after side by side in the ADR; regression check
+> that every input that answered before gives the same answer, with C′
+> the only expected change (refused notFree → integral); C-S2's text
+> unchanged. (2) RebaseLawful as a hypothesis on the statements that need
+> it, not a BCfg field (the default identity rebase isn't lawful). (3)
+> Checkpoint when the new bstep compiles and about a quarter of the 27
+> case-split proofs are redone, or at 1,000 lines, whichever first;
+> report the projected total. Trigger stays at 4,000.
+
+Work on branch `tb-inpass-rebase` (worktree `~/scratch/wt-step2`).
+
+### Step 2 checkpoint (2026-12-09): `bstep` compiles; about 1,000 lines
+
+Branch `tb-inpass-rebase`, last commit WIP (L17 not yet compiling; no `sorry` anywhere). Diff against
+`main` in `Risch/`: 987 lines added, 251 removed. About 70 of the added lines are moved from `L17.lean`.
+
+**Done:**
+- **The new `bstep`** (`Builder.lean`), compiling:
+  - `inpassFd`, `rebaseMap`, `scaleV`, `LW.mapK`, `AnnC/LedgerE/PolyLv.mapRebase`, `StC.mapK`,
+    `BSt.mapRebase`;
+  - removed: `rescaleE`, `ediv`, `mergeE`, `loopStep`'s arm.
+- **`Fuel.lean`**, compiling:
+  - TB-S12b/c restated (below);
+  - `GInv` kept;
+  - the `rescaleE` freshness lemmas deleted.
+- **`MapRebase.lean`** (735 lines), compiling:
+  - ψ's facts under `RebaseLawful`;
+  - `combA`/`combB`/`absEven` commute with the re-basing;
+  - **`visitC_mapK` and `walkC_mapK`**: one visit, and the walk, commute with ψ. The draft named
+    this as the largest uncertainty; it is now proved;
+  - `RebaseCtx`, `inpass_ok`, `walkC_mapRebase`.
+- **`L17.lean`**:
+  - compiling: the walk invariant, the value order and `LInv` (`LInv.mapRebase`);
+  - written, not yet compiling: regularity (`regular_mapF`), shifts, `grow`, and TB-S8′'s new step
+    (`inpass_combA`: the numerators combine the re-based exponents to ψ(Q); `inpass_visit`).
+
+**TB-S12b/c, before and after** (only the kinds change; the bound is kept):
+
+| | before | after |
+|---|---|---|
+| `charged_le`'s `hc`, non-split pairs | `kp.1 ≠ 2 → kp.1 < 2 ∧ ∃ c, e₀.subterms.getD kp.2 .x = .exp c` | `kp.1 ≠ 2 → kp.1 = 0 ∧ ∃ c, e₀.subterms.getD kp.2 .x = .exp c` |
+| `charged_le`'s conclusion | `rn.charged.length ≤ 2 * nEL e₀` | unchanged |
+| `reached_charged_kinds`' conclusion, non-split pairs | `kp.1 ≠ 2 → kp.1 < 2 ∧ ∃ c, …= .exp c` | `kp.1 ≠ 2 → kp.1 = 0 ∧ ∃ c, …= .exp c` |
+| the pairs' kinds (docstrings) | `(0, p)`, `(1, p)` at exp positions, `(2, p)` at log positions | `(0, p)` at exp positions, `(2, p)` at log positions |
+
+**Departures from the signed text** (for the lead's review):
+1. **The events `ev` are not rescaled.** Their vectors are coordinates on tower generators (from
+   `spanQS s.T.w …`), not on the ledger, and ψ fixes the generators. The draft was wrong here.
+2. **The new coordinates are the numerators** of `rr`, not a second `spanQS`. With `dⱼ = den rⱼ`,
+   `numⱼ·(ψaⱼ/dⱼ) = rⱼ·ψaⱼ`, so they are the same coordinates (`inpass_combA`).
+3. **`bstep`'s guard uses `isLogAt L j`** for "a log entry", instead of an inline `match` (the same
+   meaning: the default entry is an exp entry). This lets the lemmas name it.
+4. **`RebaseLawful` comes as `RebaseCtx cf sub`**: `RebaseLawful cf ∧ cf.J ≤ cf.σ.length ∧` the walk's
+   constants are in `ι`'s image. Every lemma that case-splits the new branch takes it, and it is
+   discharged for `cfFQ`.
+5. **`bstep_go_grow` is restated as a disjunction**: either the ledger is extended, or it is re-based
+   at an exp position. The ledger is no longer prefix-stable across a step. Its five users (`Walk0`,
+   `Support`, `Const2b`, `S6Undef`, `grow_le`) need the second case.
+6. **Not in the estimate:** the coprime base's invariants `BaseOK`/`BCov` must survive ψ (the base's
+   polynomials are mapped). They are needed by `bstep_go_base`.
+
+**Projected total** (new lines; F2's deletions not counted):
+
+| part | lines |
+|---|---|
+| so far | ~1,000 |
+| rest of `L17` (regularity, shifts, `grow`, `ne_internal`, base invariants under ψ) | 250–450 |
+| simpler TB invariants: `SF`, `Support` (ψ maps `Fₜ` into itself), `Pass`, `Const2b`, `S6Undef`, `S8` | 500–900 |
+| semantic invariants: `Walk0`'s `WInv` (a new specialization at `dⱼ`-th roots of the symbols' values), `Real3`, `ArgI`, `SatW` | 1,000–2,000 |
+| S2b (`NoWit*`, `FreeLedger`, `FreeExpF1`, `FreeLift`) and F2's replacement | 800–1,500 |
+| tests, pins, perturbations | 150–250 |
+| **total** | **3,700–6,100** |
+
+The trigger (4,000) will probably be reached during the semantic invariants. The low end assumes
+`Walk0`'s specialization transfers by an argument like `visitC_mapK`'s. The high end assumes it has
+to be rebuilt through the tower (`LocalSpec.extend`, as in `init_WInv`).
+
+### The lead's decisions at the step 2 checkpoint (2026-12-09), verbatim
+
+> Step 2: continue, riskiest first. Departures 1–3, 5, 6 accepted. 4
+> accepted on condition that RebaseCtx for cfFQ is a proved lemma (all
+> three conditions), not a remark.
+>
+> Next: Walk0's specialization at dⱼ-th roots, before the rest of L17 and
+> the simpler invariants. If it carries over by a visitC_mapK-style
+> argument, the trigger moves to ~6,500 lines: continue through the
+> rest, reporting every ~1,500. If it has to be rebuilt step by step
+> through the tower, stop and report with a revised estimate before
+> going on.
+
+### Step 2: Walk0's specialization does not carry over along ψ (2026-12-09; stop and report)
+
+`rebaseCtx_cfFQ` is proved (`MapRebase.lean`): all three conditions, for `cfFQ rep k J` and
+`(e₀.mapC ι).subterms`.
+
+**Finding.** Walk0's invariant cannot be transferred by an argument like `visitC_mapK`. It has to be
+rebuilt. There are two reasons.
+
+1. **The re-based symbol is not in ψ's image.** `WInv` requires every symbol `σᵢ` to be in the
+   specialization's domain, with value `sᵢ` (`hsym`). After the re-basing, `σⱼ` must take the value
+   `E(âⱼ/dⱼ)`, a `dⱼ`-th root of its old value. A specialization pulled back along ψ is defined only
+   on ψ's image, and `σⱼ` is not in it (over `FQ`, `c_j ∉ ℚ(…, c_j^d, …)`). The domain must be
+   extended by adjoining `σⱼ`. There is no lemma for that. `RebaseLawful` does not state the
+   linear-disjointness fact it would need (`K` free over ψ(K) with basis `1, σⱼ, …, σⱼ^{d−1}`).
+2. **The symbol values are fixed for the whole pass.** `WInv cf κ'' S C evW X e₀ s b` takes one list
+   `s` of symbol values. `symbols_const` (`Const2b.lean`) proves them constant by replaying the whole
+   pass from `init` with `padTo s t`, for every `t`. With in-pass re-basing, entry `j` means `E(âⱼ)`
+   before the step and `E(âⱼ/dⱼ)` after it. No single `s` satisfies `WInv` at both. So the replay, and
+   `PushOK`/`Gsym`, must allow symbol values that change at a re-basing step.
+
+   Real3, ArgI and SatW have the same structure: one realization `κ` of `K` for the whole pass, which
+   must change at the re-basing step.
+
+**Rebuilding** means, at a re-basing step:
+- a new base specialization at the new symbol values (`hP0`, available over `FQ`);
+- a replay of the mapped walk (`walkC_mapRebase`), through the visit-level lemmas (`W_set`, `W_push`,
+  `led_visit`);
+- the shadow of the scaled annotations: the same as before, with entry `j`'s `â` divided by `dⱼ`;
+- `symbols_const`'s induction restated for symbol values that change at re-basing steps;
+- the same for Real3, ArgI and SatW's realizations.
+
+**Revised estimate** (new lines; F2's deletions not counted):
+
+| part | lines |
+|---|---|
+| done (to `rebaseCtx_cfFQ`) | ~1,050 |
+| rest of `L17` | 250–450 |
+| simpler TB invariants | 500–900 |
+| Walk0/Const2b: replay at a re-basing step, the scaled shadow, `symbols_const` with changing symbol values | 1,000–2,100 |
+| Real3, ArgI, SatW, S6Undef: the same for their realizations | 900–2,000 |
+| S2b and F2's replacement | 800–1,500 |
+| tests, pins, perturbations | 150–250 |
+| **total** | **4,650–8,250** |
+
+Before: 3,700–6,100. The semantic part grows from 1,000–2,000 to 1,900–4,100.
+
+### The lead's decision after the Walk0 finding (2026-12-09), verbatim
+
+> Stop the in-pass rebuild. Scope the restart alternative first: keep
+> the per-pass design, replace fallback (b) with repeated re-basing
+> restarts, and change only the fuel accounting. Main question: a
+> termination bound on the number of restarts. Candidate argument: each
+> re-basing makes the ledger's lattice strictly finer; if every coordinate
+> that can arise lies in one finitely generated group fixed by the input's
+> exp constants, the number of re-basings is bounded by the prime factors
+> (with multiplicity) of the index. Check whether the pass can create
+> coordinates outside such a group. Write it up in ADR 0051 with an
+> estimate, and say which of the in-pass work carries over. No proofs;
+> stop for decision. Keep tb-inpass-rebase as is.
+
+## Known debt 27: the restart alternative, scoped (2026-12-09; no proofs; for decision)
+
+Branch `tb-inpass-rebase` is kept as it is (last code commit: `rebaseCtx_cfFQ`). This section is on
+the docs branch `adr51-debt27-restart`.
+
+### The design
+
+- The per-pass design stays: `rescaleE`, `ediv`, `mergeE`, kind `1`. Each pass starts from `init`
+  with fixed choices `rn`.
+- Fallback (b), the `!rn.charged.contains (1, p)` test, is removed. A fractional coordinate on exp
+  entries only always asks for a re-basing restart.
+- Fallback (a) (a log entry among the fractional coordinates) is unchanged.
+- The fuel accounting changes so that a position may be charged kind `1` more than once.
+- The semantic invariants (Walk0, Real3, ArgI, SatW) are per pass, with one symbol-value list and one
+  realization per pass. They are untouched by a restart. This is the alternative's main advantage
+  over the in-pass design.
+
+### Can the pass create coordinates outside one fixed group? Yes, by three mechanisms
+
+The candidate argument needs every exp constant `Q_p` (at every position, in every pass) to lie in
+one finitely generated group `G`, with the ledger's lattice `Λ` only growing from pass to pass. Then
+`[G : G ∩ Λ]` drops strictly at each re-basing, because the requesting `Q_p ∈ G` is not in `Λ` (the
+entries are `ℚ`-independent, TB-S10, so its coordinates are unique). The number of re-basings is
+then at most `Ω([G : G ∩ Λ₁])`. Three mechanisms in today's builder break the premise.
+
+- **M1, the `try1`/`try2` flip (genE's dropped constant).** An exp generator drops its argument's
+  symbol constant `q` (`try1`) only if `solveZ` finds `q − shK cv` with *integer* coordinates in the
+  current ledger. Otherwise it drops `0` (`try2`). After a re-basing the lattice is finer, so `try1`
+  can succeed where it failed. The generator's value then shifts by `q/d`, and every later exp
+  constant changes by `kⱼ·q/dⱼ`. So:
+  - the `Q_p` of later positions change from pass to pass;
+  - so do the ledger entries created from them;
+  - `Λ` is not monotone across passes.
+
+  This is C′'s recorded mechanism ("`try1`'s genE constant `q` succeeds only once a later
+  `rescaleE` has refined the ledger"), the one that reaches fallback (b) today. **It is the only
+  decision in a pass that depends on the lattice and not just on `ℚ`-relations**, apart from the
+  re-basing test itself and the oracle choices under R1 below.
+- **M2, nested exp constants** (`xFreeExpArgHasExp`, `expArgHasXFreeExp`). A constant written in an
+  exp entry's symbol `σⱼ` changes value in `K` when `σⱼ` is re-based. In the next pass it is
+  `σⱼ^{dⱼ}`, not `σⱼ`. So the `Q_p` of different passes are not in one subgroup of `K`. They are in
+  one only up to ψ (`σⱼ ↦ σⱼ^{dⱼ}`), which keeps every `ℚ`-relation (ψ is an injective ring hom). So
+  M2 is harmless if the argument is stated up to ψ.
+- **M3, tower rescales and splits (kinds `0` and `2`).** These restarts change the tower: a rescale
+  changes the scales of earlier exp generators. So they change the constants of later positions. A
+  position re-based before them can ask again after them.
+
+So the candidate argument holds as stated only where `Q_p` is the same in every pass. That is the
+class the two exp narrowings define, the class where F2 already proves (b) unreachable. On the
+inputs debt 27 is about (C′), M1 breaks it.
+
+### A fix for M1, and a simpler bound
+
+**Builder change (signed text).** Make genE's choice of dropped constant depend on `ℚ`-relations
+only:
+- if `q − shK cv` has integer coordinates in the ledger: drop `q` (today's `try1`);
+- if its coordinates are fractional on exp entries only: ask for a re-basing restart at this
+  position (kind `1`, as for an exp rewrite);
+- otherwise (out of the `ℚ`-span, or fractional on a log entry): drop `0` (today's `try2`).
+
+Then the one outcome that depended on the lattice, whether `try1`'s `solveZ` succeeds, becomes a
+restart. A pass's remaining decisions depend only on:
+- `ℚ`-span membership: `spanQS` over the ledger and over the tower's `w`s;
+- `constOfK`, `v = 0`, lengths, `decompLv`/`splitIn`'s gcds;
+- the oracles (R1).
+
+ψ preserves all of these.
+
+**Claim (to be proved; the basis of the estimate).** Within an *epoch*, a run of passes with no
+kind-`0` or kind-`2` restart, passes differ only in `ediv`. With the builder change, pass `n+1`
+agrees with pass `n`, mapped by ψ, up to the position `pₙ` of pass `n`'s re-basing:
+- the created entries are divided, as in `BSt.mapRebase`;
+- `newE`'s creating vector has `ediv` at the entry, as `scaleV` gives;
+- later vectors have coordinate `j` times `dⱼ`, by uniqueness of the `ℚ`-coordinates.
+
+At `pₙ` the coordinates are now integral. So pass `n+1`'s first re-basing, if any, is at a position
+`> pₙ`.
+
+**Bound.**
+- Within an epoch, kind-`1` restarts are at strictly increasing exp positions: at most `nE` of
+  them, where `nE` is the number of exp subterms.
+- Epochs end at kind-`0`/`2` restarts, which are still charged once per pair (TB-S12a/b): at most
+  `2·nEL + 1` epochs.
+- Total passes: at most `(2·nEL + 1)·(nE + 1)`.
+
+This bound is computable from the input, so it can be `fuelOf`. The candidate's index bound would
+also hold under the claim (`G` the `ℚ`-span's lattice of an epoch's constants, up to ψ). But it is
+not computable from the input alone: it would need a fuel computed after pass 1. The positional
+bound is simpler and is the one I suggest.
+
+**The measure.** `charged` becomes per epoch for kind `1`:
+- either the kind-`1` pairs are cleared at a kind-`0`/`2` restart;
+- or they are tagged `(1, epoch·M + p)`.
+
+TB-S12a's freshness ("a restart charges new pairs") then holds by construction, as now.
+TB-S12b becomes "at most `(2·nEL + 1)·(nE + 1) − 1` restarts", and TB-S12c keeps the kinds `0`/`1`
+(exp) and `2` (log), with epochs. TB-S8's claim that a repeat never happens on in-class inputs
+becomes a claim that kind-`1` positions strictly increase within an epoch.
+
+### Risks
+
+- **R1, the oracles' choices.** The claim needs every decision a pass makes to commute with ψ.
+  - `splitSym` over `FQ` is defined by orders of vanishing (`ordV`). It scales them by `dⱼ`, which
+    matches `scaleV`, so it is consistent.
+  - `logRel` and `logIndep` evaluate at numeric points (`points`, `searchPt`). On ψ-mapped inputs
+    they may find a different checked relation or point. If `logRel` returns a different `(N, m)`,
+    the log rewrite's annotation differs, and so may its value.
+  - Mitigations:
+    - (i) show that any two checked relations give the same value when the log entries are
+      independent;
+    - (ii) show that on the scope `logRel`'s inputs contain no exp symbol, so ψ fixes them;
+    - (iii) add an equivariance field to `RebaseLawful`'s companion and prove it for `cfFQ`.
+
+  Not yet known which applies. This is the main risk.
+- **R2, uniqueness of `spanQS`'s answer.** The claim uses unique `ℚ`-coordinates:
+  - over the ledger, TB-S10 gives them (entries `ℚ`-independent);
+  - over the tower's `w`s, they need the `w`s to be `ℚ`-independent in a regular tower. I believe the
+    structure theorem gives this, but there is no lemma.
+- **R3, behaviour changes.**
+  - The genE rule changes certificates wherever `try1` failed only for integrality: the re-basing
+    now happens and `q` is dropped.
+  - C′ should become `integral`. That is not tested; no prototype was run.
+  - Rule 14 applies; no `integral` ↔ `notElementary` flip is expected, but it must be measured.
+
+### Estimate (new lines; F2's deletion not counted)
+
+| part | lines |
+|---|---|
+| `Builder`: keep `rescaleE`/`ediv` (main's code), the genE rule, `loopStep` with epochs, the new `fuelOf` | 80–150 |
+| `Fuel`/TB-S12a–c with epochs and the positional bound | 200–400 |
+| one non-re-basing `bstep` commutes with ψ: `spanQS` uniqueness (ledger; tower `w`s, R2), `constOfK`, `decompLv`/`splitIn`/base, `logConstAnn` with R1 | 700–1,400 |
+| the cross-pass prefix lemma within an epoch, and "kind-`1` positions strictly increase" | 300–600 |
+| per-pass invariants for the genE rule (`L17`, Walk0's `bstep_W`, Real3, ArgI, SatW, S6Undef, S2b `NoWit*`): one changed branch each | 200–500 |
+| S2b: F2 deleted; the free-ledger lemma on the current scope without F2 | 300–700 |
+| tests, pins, perturbations | 150–250 |
+| **total** | **1,930–4,000** |
+
+About 750 of these lines exist on `tb-inpass-rebase` (below). What remains is **1,200–3,250**,
+against **3,600–7,200** for the in-pass rebuild. R1 is not priced in: mitigation (i) or (iii) could
+add 200–600.
+
+### What carries over from `tb-inpass-rebase`
+
+**Carries over (about 750 lines).** The cross-pass prefix lemma is a `visitC_mapK`-style argument
+over passes.
+- From `MapRebase.lean`:
+  - ψ's facts under `RebaseLawful` (`rebaseRH`, `rebaseMap_injective`/`_ι`/`_sym`);
+  - `combAB_mapRebase`;
+  - `visitC_mapK`, `walkC_mapK`;
+  - `RebaseOK`, `rebaseOK_of`, `inpass_ok` (renamed);
+  - the `lookD` lemmas;
+  - `RebaseCtx` and `rebaseCtx_cfFQ`;
+  - the field lemmas.
+- From `L17.lean`: `regular_mapF`, `LInv.mapRebase`, `inpass_combA` (the arithmetic that makes
+  pass `n+1`'s coordinates the scaled ones).
+- From `Builder.lean`: `BSt.mapRebase` and its parts, as proof-only definitions. They move out of
+  the builder.
+
+**Does not carry over.**
+- The new `bstep` branch.
+- The in-pass `Fuel` restatement (kind `1` stays).
+- `L17`'s in-pass cases and `inpass_visit`.
+- `bstep_go_grow`'s disjunction (reverted).
+- The checkpoint's departures 1–6 lapse with the in-pass design, except 4: `RebaseCtx`, as a
+  hypothesis of the equivariance lemmas.
+
+### Decisions for the lead
+
+1. Whether to take the restart alternative with the genE rule change (signed text: `bstep`'s genE
+   branch, `loopStep`, `fuelOf`, TB-S12a–c).
+2. R1: which mitigation, or a short spike first (does `logRel` ever see an exp symbol on C′-like
+   inputs; can (ii) be proved).
+3. Whether to prototype the genE rule on C′ and the 29 nested probes before any proof (a measured
+   check of R3 and of the strictly-increasing claim).
+
+### The lead's request (2026-12-09), verbatim
+
+> Restart alternative: promising, but no sign-off of its text yet.
+> First, a prototype (no proofs): the new generator rule on C′ and the 28
+> nested probes, logging per pass the re-basing positions (to test the
+> strictly-increasing claim) and whether logRel/logIndep choose
+> differently on ψ-mapped inputs (R1). Report answers, including whether
+> C′ becomes integral (R3). For R1's way out, prefer making the oracles'
+> output canonical (a unique normal form of the checked relation, as
+> route A's canon), so commuting with ψ follows from ψ preserving
+> ℚ-relations; if that's not among your three, say which you'd pick.
+> Add R2's unique-coordinates lemma to the estimate as its own item.
+> Then stop for sign-off of the text.
+
+### The restart alternative's prototype (2026-12-09; scratch only, no proofs)
+
+**Set-up.** `~/scratch/debt27/proto/` (not on any branch):
+- `ProtoBuilder.lean` is main's `logConstAnn` … `buildCT` copied and renamed, with three changes:
+  - the genE rule (integral → drop `q`; fractional on exp entries only → re-basing restart at `p`;
+    otherwise drop `0`);
+  - fallback (b) removed;
+  - kind-`1` charges cleared at kind-`0`/`2` restarts (epochs), with fuel `(2·nEL + 1)·(nEL + 1)`.
+
+  A repeat of `(1, p)` within an epoch is refused and logged, which tests the claim. The builder
+  record's proof fields are `sorry`, in scratch only.
+- `ProtoMain.lean` runs each input through the prototype builder (`certP`) and main's
+  (`towerBuilderFQ`), and through `integrateE` with the prototype builder for `FQ 0` inputs.
+- The inputs: C′ and its three controls (`Test/S2bP.lean`), and the 46 probes of
+  `Test/S2bFreeLedger1-5.lean`.
+- **R1 test:** at every `logConstAnn` call, for every exp entry `j` and `d ∈ {2, 3}`, the prototype
+  compares the oracles on `ψ = rebase j d` applied to the call's inputs:
+  - `splitSym` must give `ψ κ₀` and the exponent of `j` times `d`;
+  - `logRel` and `logIndep` must give the same answers.
+- Run interpreted (`lean --run`), one input per process, through `heavy_run.sh --light`, 600 s each.
+  No input timed out.
+- Main's code was built in `~/scratch/wt-restart`. Outputs are in `out/`, summary in
+  `summary-20261209.md`.
+
+**Results:**
+- **C′ (R3): `refused notFree` → `integral`.**
+  - The prototype re-bases at position 7 (the genE rule: `try1`'s constant fractional) and then at
+    15.
+  - The ledger has length 3 and is free (main's: length 4, not free).
+  - `integrateE` answers `ranGen … integral`. This is refused → answer, not a flip.
+  - The controls C′₁–C′₃ also answer `integral`, with certificates the same as main's.
+- **Probes.** There are 29 nested probes by `xFreeExpArgHasExp` (the count "28" in this ADR's earlier sections was wrong; corrected here and below):
+  - all 46 probes give the same `(hasW, descent, ledger length, free)` as main's builder;
+  - 25 of the 29 nested probes take at least one re-basing restart, up to 3 per run;
+  - the answers of the 32 `FQ 0` probes are 19 `integral` and 13 `notElementary`. Main's answers
+    were not run, only its certificates, so the answers are not compared;
+  - the 14 `FQ 1` probes were run through the builder only.
+- **Strictly increasing claim: no counterexample.** On every input, every kind-`1` restart within an
+  epoch is at a later position than the epoch's previous one. No repeat within an epoch occurred.
+  No input had a kind-`0` or kind-`2` restart, so epochs were not exercised.
+- **R1: no difference observed.** 294 oracle comparisons, 158 of them on inputs that ψ actually
+  changes:
+  - `splitSym` was equivariant every time;
+  - `logRel` and `logIndep` never chose differently.
+
+**The prototype's table:**
+
+| input | nested | xfe | proto cert | main cert | proto run | main run | kind-1 restarts | k0 | k2 | rc |
+|---|---|---|---|---|---|---|---|---|---|---|
+| CP.eC | true | true | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=4, free=false) | gen integral | refused notFree | p7 p15 | 0 | 0 | 0 |
+| CP.eC1 | true | true | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p5 p17 | 0 | 0 | 0 |
+| CP.eC2 | true | true | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p7 p15 | 0 | 0 | 0 |
+| CP.eC3 | true | true | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p7 | 0 | 0 | 0 |
+| F1.t_A1 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen integral | - |  | 0 | 0 | 0 |
+| F1.t_A2 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen integral | - |  | 0 | 0 | 0 |
+| F1.t_A3 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen notElementary | - |  | 0 | 0 | 0 |
+| F1.t_A4 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen integral | - |  | 0 | 0 | 0 |
+| F1.t_A5 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen notElementary | - |  | 0 | 0 | 0 |
+| F1.t_A6 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p9 | 0 | 0 | 0 |
+| F1.t_A7 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - |  | 0 | 0 | 0 |
+| F1.t_A8 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p19 p21 | 0 | 0 | 0 |
+| F1.t_B1 | true | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | gen notElementary | - |  | 0 | 0 | 0 |
+| F1.t_B2 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen notElementary | - | p17 | 0 | 0 | 0 |
+| F1.t_B3 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p21 | 0 | 0 | 0 |
+| F1.t_B4 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p5 p13 | 0 | 0 | 0 |
+| F1.t_B5 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen notElementary | - | p11 p14 | 0 | 0 | 0 |
+| F1.t_B6 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p6 p17 | 0 | 0 | 0 |
+| F1.t_B7 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen notElementary | - | p18 | 0 | 0 | 0 |
+| F1.t_B8 | true | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | gen notElementary | - |  | 0 | 0 | 0 |
+| F1.t_D1 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | - | - | p16 p18 | 0 | 0 | 0 |
+| F1.t_D2 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | - | - |  | 0 | 0 | 0 |
+| F1.t_D3 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | - | - | p6 | 0 | 0 | 0 |
+| F1.t_D4 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | - | - | p9 | 0 | 0 | 0 |
+| F1.t_D5 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | - | - | p18 | 0 | 0 | 0 |
+| F1.t_D6 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | - | - | p7 p20 | 0 | 0 | 0 |
+| F1.t_D7 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p14 | 0 | 0 | 0 |
+| F1.t_D8 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen notElementary | - | p3 | 0 | 0 | 0 |
+| F1.t_D9 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen notElementary | - | p6 | 0 | 0 | 0 |
+| F1.t_E1 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p17 | 0 | 0 | 0 |
+| F1.t_E2 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen notElementary | - | p19 | 0 | 0 | 0 |
+| F1.t_E3 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p19 | 0 | 0 | 0 |
+| F1.t_E4 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | - | - | p17 | 0 | 0 | 0 |
+| F1.t_E5 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | - | - | p16 | 0 | 0 | 0 |
+| F1.t_G1 | false | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | - | - |  | 0 | 0 | 0 |
+| F1.t_G2 | false | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | - | - |  | 0 | 0 | 0 |
+| F1.t_G3 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | - | - |  | 0 | 0 | 0 |
+| F2.t_G4 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen notElementary | - | p10 | 0 | 0 | 0 |
+| F3.t_G5 | false | false | (hasW=false, descent=false, ledger=1, free=true) | (hasW=false, descent=false, ledger=1, free=true) | gen notElementary | - | p11 p14 | 0 | 0 | 0 |
+| F4.t_G6 | false | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | - | - | p17 p20 | 0 | 0 | 0 |
+| F5.t_G7 | false | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | - | - | p17 | 0 | 0 | 0 |
+| F5.t_G8 | false | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | - | - | p13 p15 | 0 | 0 | 0 |
+| F5.t_N1 | true | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | gen integral | - | p6 p9 | 0 | 0 | 0 |
+| F5.t_N2 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen notElementary | - | p10 p12 | 0 | 0 | 0 |
+| F5.t_N3 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p7 | 0 | 0 | 0 |
+| F5.t_N4 | true | false | (hasW=false, descent=false, ledger=2, free=true) | (hasW=false, descent=false, ledger=2, free=true) | gen integral | - | p4 p9 | 0 | 0 | 0 |
+| F5.t_N5 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p5 p11 p13 | 0 | 0 | 0 |
+| F5.t_N6 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p11 | 0 | 0 | 0 |
+| F5.t_N7 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p7 p15 | 0 | 0 | 0 |
+| F5.t_N8 | true | false | (hasW=false, descent=false, ledger=3, free=true) | (hasW=false, descent=false, ledger=3, free=true) | gen integral | - | p10 | 0 | 0 | 0 |
+
+R1 checks: 294; inputs changed by ψ: 158; splitSym not equivariant: 0; logRel differs: 0; logIndep differs: 0
+non-increasing re-basing positions: []
+repeats within an epoch: []
+
+
+### R1's way out: a canonical relation
+
+`logConstAnn` would put `logRel`'s checked relation `κ₀^{N} = ±Π bᵢ^{mᵢ}` in normal form:
+`gcd(N, m) = 1`, `N > 0`.
+
+- **Unique.** Over `FQ` the only roots of unity are `±1`, so dividing by the gcd keeps the
+  (squared) relation. The log entries' arguments `bᵢ` are multiplicatively independent modulo `±1`:
+  each entry is added only when `logRel` finds nothing, and `logRel_none_sound` (amendment S′) makes
+  that a certificate of independence. So the relations of `κ₀` form a rank-≤1 group, and its
+  primitive generator with `N > 0` is unique.
+- **Whether a relation is found is also decided:** `logRel = none` certifies that none exists
+  (`logRel_none_sound`), so `logRel` is complete. Both "whether" and "which" are then functions of
+  the `ℚ`-relations, which ψ preserves.
+- **The other oracles:**
+  - `splitSym` (orders of vanishing) is already equivariant;
+  - `back` returns the unique preimage under `ι` or nothing, and ψ fixes `ι`'s image;
+  - `logIndep` is used only by `ledgerFreeB` after the run, not by a pass's decisions.
+
+This is the lead's preferred option. Among my three earlier mitigations it is closest to (i),
+"checked relations give the same value", made constructive by the normal form. It changes signed
+text (`logConstAnn`, part of `bstep`).
+
+### Revised estimate (new lines; F2's deletion not counted)
+
+| part | lines |
+|---|---|
+| `Builder`: main's `rescaleE`/`ediv`, the genE rule, `loopStep` with epochs, the new `fuelOf` | 80–150 |
+| R1: `logConstAnn`'s canonical relation, and its uniqueness from the log arguments' independence (`logRel_none_sound`, by induction over the ledger) | 200–400 |
+| **R2: unique coordinates** (the tower's `w`s are `ℚ`-independent in a regular tower; the ledger's exponents by TB-S10), so `spanQS` commutes with ψ | 150–350 |
+| `Fuel`/TB-S12a–c with epochs and the positional bound | 200–400 |
+| one non-re-basing `bstep` commutes with ψ, given R1 and R2: `constOfK`, `decompLv`/`splitIn`/base, `logConstAnn`, the walk (`visitC_mapK`) | 500–1,000 |
+| the cross-pass prefix lemma within an epoch, and "kind-`1` positions strictly increase" | 300–600 |
+| per-pass invariants for the genE rule and the canonical relation (`L17`, Walk0's `bstep_W`, Real3, ArgI, SatW, S6Undef, S2b `NoWit*`) | 250–600 |
+| S2b: F2 deleted; the free-ledger lemma on the current scope without F2 | 300–700 |
+| tests, pins, perturbations (C′'s guards: `integral`; the probes' new restarts) | 150–250 |
+| **total** | **2,130–4,450** |
+
+About 750 lines carry over from `tb-inpass-rebase` (the earlier list), so **1,380–3,700 remain**.
+
+### Text for sign-off (the restart alternative)
+
+1. **`bstep`'s genE branch (TB-D5):** the dropped constant `q − shK cv` is placed by `spanQS` over
+   the ledger's exponents:
+   - integral coordinates → `genE … q m`;
+   - fractional on exp entries only → `.rescaleE (fr.map (epos j, den rⱼ)) p b`;
+   - otherwise → `genE … 0 m₀`, today's `try2`.
+2. **`bstep`'s exp rewrite:** fallback (b) removed. A fractional coordinate on exp entries only
+   always gives `.rescaleE`. Fallback (a) is unchanged.
+3. **`logConstAnn`:** `logRel`'s checked relation is replaced by its normal form (`gcd = 1`,
+   `N > 0`), re-checked.
+4. **`loopStep`:** a kind-`0`/`2` restart clears the kind-`1` pairs of `charged` (a new epoch).
+   Freshness (TB-S12a) as now, per epoch.
+5. **`fuelOf e₀ := (2·nEL e₀ + 1)·(nE e₀ + 1)`**, with `nE` the number of exp subterms. The
+   prototype used `nEL` for `nE`.
+6. **TB-S12b:** `rn.passes ≤ fuelOf e₀`, with `charged`'s bound per epoch. **TB-S12c:** kinds `0`/`1`
+   at exp positions, `2` at log positions, as before.
+7. **TB-S8:** "a repeat never happens on in-class inputs" becomes "within an epoch, kind-`1`
+   positions strictly increase". This is the claim the prototype tested.
+8. **New hypothesis:** `RebaseCtx` (`rebaseCtx_cfFQ`) on the equivariance lemmas, as accepted for
+   departure 4.
+
+### The lead's sign-off of the restart alternative (2026-12-09), verbatim
+
+> Restart alternative: text signed off, all eight points (generator rule,
+> fallback (b) removed, canonical logRel relation in logConstAnn, epochs
+> in loopStep, fuelOf = (2·nEL+1)·(nE+1), TB-S12b/c per epoch, TB-S8's
+> strictly-increasing claim, RebaseCtx as a hypothesis). Fix 28 → 29 in
+> the ADR.
+>
+> Start a new branch from main and carry over what applies from
+> tb-inpass-rebase (MapRebase etc.). Order: the cross-pass lemma and R2's
+> unique-coordinates lemma first; checkpoint when both are proved or at
+> 1,500 new lines, whichever first. Trigger at 4,500 new lines including
+> the carried-over work. Tests must include: an input that triggers a
+> tower rescale or split restart (none of the probes did), and main's
+> answers on the 46 probes compared with the new ones (expected changes:
+> refusals turning into answers only).
+
+The count "28 nested probes" in the earlier sections is corrected to 29 (the lead's fix).
+
+### The restart alternative: checkpoint (2026-12-09; branch `tb-restart-rebase`)
+
+The checkpoint is at about 1,500 new lines; the cross-pass lemma is not yet fully proved. Diff
+against `main` in `Risch/`: 2,308 lines added. About 820 of them are carried over from
+`tb-inpass-rebase` (`MapRebase.lean`), so about 1,490 are new. No `sorry`. Axioms of the new results:
+`propext`, `Classical.choice`, `Quot.sound`.
+
+**Done:**
+- **The signed builder changes** (`Builder.lean`), compiling:
+  - the generator rule (`genERebase`);
+  - fallback (b) removed;
+  - `canonRel` in `logConstAnn`;
+  - epochs in `loopStep`;
+  - `fuelOf = (2·nEL + 1)·(nE + 1)`.
+
+  The downstream proofs that case-split `bstep` are not yet updated: `Fuel` and later do not build
+  on the branch.
+- **Carried over:** `MapRebase.lean`, built against `main`, not `Fuel`: ψ's facts, the ledger
+  arithmetic, `visitC_mapK`, `walkC_mapK`, `RebaseCtx`, `rebaseCtx_cfFQ`.
+- **R2, unique coordinates (`CoordUnique.lean`, proved):**
+  - `spanQS_mapF`: `spanQS` commutes with a coefficient map on a family with unique
+    `ℚ`-coordinates;
+  - `w_QIndep`: a regular tower's `w`s have unique coordinates (by the structure theorem's step
+    check);
+  - `ledger_QIndep`.
+- **The cross-pass lemma's blocks (`CrossPass.lean`, proved):**
+  - `constOfK_mapF`;
+  - `spanQS_rel` and `ledger_coords_mapRebase`: the ledger's coordinates after the re-basing are the
+    old ones times the divisors;
+  - `visitC_mapK_back` (the converse of `visitC_mapK`);
+  - `apply_mapRebase`: one `apply`, main walk and `K₀` mirror, commutes with the re-basing;
+  - `genERebase_mapRebase`: the generator rule keeps not re-basing after a re-basing;
+  - `solveZ_mapRebase`: the old solution, scaled.
+- **The step lemma at exp positions (`CrossPassStep.lean`, proved): `bstep_exp_mapRebase`.**
+  The re-based state with the refined divisors steps to the re-based result: the genE case (both
+  tries), the rewrite case, the new entry with the refined divisor (`newE_mapRebase`, mirror
+  included), and fallback (a).
+
+**Findings (for the lead):**
+1. **Fallback (a) breaks the ledger's unique coordinates.** The step lemma assumes the ledger's
+   exponents have unique `ℚ`-coordinates, so that `spanQS` commutes with ψ (R2). An entry created by
+   fallback (a) (`e^{½ log 2}`) is a `ℚ`-combination of earlier entries, so later coordinates are
+   not unique. Then the strictly increasing claim is not covered by this proof. Options:
+   - (i) state TB-S8's claim on runs with no fallback-(a) entry, which holds on S2b's scope by F1's
+     `fallbackA_false`, and keep the epoch bound for the rest;
+   - (ii) a builder change: `spanQS` over the entries not made by fallback (a) (signed text);
+   - (iii) a proof that survives dependence (not known how).
+2. **The unique coordinates of new log entries need the support invariant.** A log entry's exponent
+   is a fresh symbol, independent of the earlier exponents. Proving that uses `Support.lean`'s
+   creation-order argument, which is downstream of the files the step lemma lives in. It is
+   provable, but it adds to the invariants.
+3. **`back` (witness generators only) depends on the representative `rep`.** On ψ-mapped inputs
+   `back` may fail where it succeeded. When both succeed they agree, since `ι` is injective. So the
+   claim needs runs without witness generators (S2b's scope has none, `buildFQ_noW`) or a
+   canonical-`rep` hypothesis.
+4. **Cost of the technique.** Each step's equivariance is shown against `bstep`'s unfolded body,
+   field by field: the state as an explicit record, a split per match, small equations proved apart.
+   The exp branch took about 470 lines. The log branch (pieces, witness pushes, `logConstAnn` with
+   `canonRel`) is larger.
+
+**Projected total (new lines; the 820 carried lines counted separately):**
+
+| part | lines |
+|---|---|
+| done (new) | ~1,490 |
+| the step lemma's log branch (`genL`, the split and pieces, `logRw`/`logConstAnn` with `canonRel` and `splitSym`) | 400–700 |
+| the plain branches | 60–120 |
+| the pass-level cross-pass lemma and "kind-`1` positions strictly increase within an epoch" | 200–350 |
+| the step lemma's hypotheses as pass-1 invariants (unique ledger coordinates, with finding 1; the mirror ledger; the re-based entries being exp entries) | 300–600 |
+| existing proofs for the new builder (`L17`, `Fuel`/TB-S12 per epoch, Walk0's `bstep_W`, Real3, ArgI, SatW, S6Undef, S2b `NoWit*`/`FreeLedger`/`FreeExpF1`/`FreeLift`) | 500–1,000 |
+| S2b: F2 deleted, the free-ledger lemma without F2 | 300–700 |
+| tests (a kind-`0`/`2` restart input; the 46 probes' answers against `main`'s), pins, perturbations | 150–250 |
+| **remaining** | **1,910–3,720** |
+| **total with the 820 carried lines** | **4,220–6,030** |
+
+The 4,500 trigger (carried lines included) will probably be reached in the existing proofs' updates.
+
+### The lead's decisions at the restart checkpoint (2026-12-09), verbatim
+
+> Decisions: (1) Fallback (a): option (i) — state TB-S8's strictly-
+> increasing claim for runs with no fallback-(a) entry (all of S2b's
+> scope, by F1); the epoch bound covers termination otherwise. (2) back:
+> restrict the claim to runs without witness generators; record in the ADR
+> that S2b-W will need a canonical-representative hypothesis, satisfiable
+> by route A's repCanon. (3) Continue; trigger raised to ~6,500 lines
+> including carried-over work.
+>
+> Before the log branch: time-box (about an hour) whether a structural
+> approach beats field-by-field matching, e.g. one lemma per builder
+> primitive saying it commutes with ψ, with the step lemma by composition.
+> Use it if it's clearly shorter; otherwise continue as now. Report every
+> ~1,500 lines.
+
+**Recorded for S2b-W (decision 2):** the strictly increasing claim is stated for runs without witness
+generators. A witness generator's mirror uses `cf.ops.back`, whose success depends on the untrusted
+representative `rep`. S2b-W will need a canonical-representative hypothesis (`back` succeeds on every
+element of `ι`'s image). Route A's `repCanon` satisfies it.
+
+### The restart alternative: report at about 3,000 new lines (2026-12-09; branch `tb-restart-rebase`)
+
+Written into the ADR without stopping, as the lead asked while offline ("at each ~1,500-line mark,
+write the report into the ADR and keep going"). Nothing here changes signed text except as noted
+under finding 1, which follows signed point 4.
+
+**Measure.** `git diff --stat origin/main -- Risch Risch.lean`: 3,800 lines added, 169 removed, over
+12 files. About 820 of the added lines are carried over (`MapRebase.lean`), so about 2,980 are new.
+No `sorry` in the new or changed files (`grep -c sorry`: 0 in each). `#print axioms` on
+`bstep_mapRebase`, `bpass_mapRebase_upTo`, `fuelOf_sufficient` and `loopStep_fresh`: `propext`,
+`Classical.choice`, `Quot.sound`. `lake build Risch.TB.CrossPassPass` and `lake build Risch.TB.Fuel`
+succeed. `L17` and the files after it do not yet build on the branch.
+
+| file | lines added |
+|---|---|
+| `MapRebase.lean` (carried) | 829 |
+| `CrossPass.lean` | 700 |
+| `CrossPassStep.lean` (exp step) | 572 |
+| `CrossPassLog.lean` (`logConstAnn`, `logRw`) | 548 |
+| `CrossPassLogStep.lean` (log and plain steps, `bstep_mapRebase`) | 452 |
+| `Fuel.lean` (TB-S12 per epoch; 100 removed) | 264 |
+| `CrossPassBase.lean` (pieces, `splitIn`) | 217 |
+| `CoordUnique.lean` (R2) | 170 |
+| `CrossPassPass.lean` (pass level) | 89 |
+| `Builder.lean`, `L17.lean`, `Risch.lean` | 128 |
+
+**The time-box (decision 3).** A structural approach (one lemma per builder primitive commuting with
+ψ, the step lemma by composition) is not clearly shorter, so I continued field by field. The
+primitives already have their lemmas: `apply_mapRebase`, `genERebase_mapRebase`,
+`solveZ_mapRebase`, `logConstAnnF_mapRebase`, `splitIn_map`, `pushF_mapRebase_skip`. What costs the
+lines is that `bstep`'s branches interleave the oracles' matches with these primitives inline. A step
+lemma by pure composition would need `bstep` rewritten as a composition of named primitives: a
+change to a pinned definition (TB-D5), for an uncertain saving. Where a branch is naturally one
+primitive (the log branch's `logConstAnn` and its witness pushes), the proof was done per primitive.
+
+**Done since the checkpoint:**
+- **The step lemma, every position (`bstep_mapRebase`, proved).** One builder step on the re-based
+  state, with the refined divisors, gives the re-based result of the original step, whenever the
+  original step continues the pass with no witness generator. Branches:
+  - exp: `bstep_exp_mapRebase` (at the checkpoint);
+  - log: `bstep_log_mapRebase`, covering the generator, the split with one piece or with skipped
+    pushes, and the rewrite (`logRw_mapRebase`: the log constant's annotation through `canonRel`, R1's
+    way out);
+  - the others: `bstep_plain_mapRebase`, covering `inv`, `zpow` (the zero tests commute) and the rest.
+
+  Two hypotheses are now conditional on the step's outcome, because along a pass they hold only
+  where an entry is created:
+  - the divisor relation (`ediv` at `p` refined by the new entry's divisor), only when the step
+    creates an exp entry;
+  - "a new log entry is not re-based", only when the step creates a log entry.
+- **The pass level (`CrossPassPass.lean`, proved).**
+  - `go_mapRebase`: the step lemma lifted over a list of positions, under any invariant that the
+    original steps preserve and that gives the step lemma's hypotheses.
+  - `go_cut`: a pass cut at its first non-continuing step.
+  - `bpass_mapRebase_upTo`: the next pass runs through the positions before the previous pass's
+    stopping position as the re-based image of the previous pass.
+
+  **The invariant is not yet discharged** (next item).
+- **`Fuel`/TB-S12 per epoch (proved; `Fuel.lean` builds).**
+  - TB-S12b `charged_le` and TB-S12c `reached_charged_kinds`: text and proof unchanged apart from the
+    epochs' filter.
+  - New measure `reached_passes`: on reached choices,
+    `passes ≤ 1 + #(kinds 0, 2)·(nE + 1) + #(kind 1)`.
+  - `charged1_le`: the kind-`1` pairs are at distinct exp positions, so there are at most `nE`.
+  - So `passes ≤ 1 + 2·nEL·(nE + 1) + nE = (2·nEL + 1)·(nE + 1) = fuelOf`, and TB-S12
+    `fuelOf_sufficient` keeps its text.
+
+**Findings (for the lead):**
+1. **TB-S12a's formal text changes, as signed point 4 implies.** A kind-`0`/`2` restart now clears
+   the kind-`1` pairs, so `rn'.charged = rn.charged ++ new` no longer holds for it.
+
+   Before (stage 2a's restated text, pinned):
+   ```
+   ∃ new, new ≠ [] ∧ rn'.charged = rn.charged ++ new ∧ rn'.charged.Nodup
+   ```
+   After (`loopStep_fresh` on the branch):
+   ```
+   ∃ new, new ≠ [] ∧
+     ((rn'.charged = rn.charged ++ new ∧ ∀ kp ∈ new, kp.1 = 1) ∨
+       (rn'.charged = rn.charged.filter (·.1 ≠ 1) ++ new ∧ ∀ kp ∈ new, kp.1 ≠ 1)) ∧
+     rn'.charged.Nodup
+   ```
+   The hypotheses are unchanged. The pin (`Test/Adr55Statements.lean`, and the frozen `RESTATED` text
+   and its controls in `scripts/test_adr55_statements.py`) must follow. That script is in the trust
+   base, so the change goes to the lead with the pins batch, before any merge. The batch also covers
+   the Builder definitions this branch changed, which that file pins.
+2. **Termination does not need TB-S8's claim.** Freshness within an epoch already bounds the
+   re-basings by `nE`. The strictly increasing claim is needed only for completeness: that the
+   `"repeat"` refusal never happens on in-class inputs.
+3. **`bstep_rescaleE_fresh` is gone.** It and its pass lemmas said that a re-basing never names a
+   charged position. On `main` fallback (b) checked `charged` inside `bstep`; the new generator rule
+   does not read `charged`. `loopStep_rescaleE` now takes freshness as a hypothesis. `S8.lean` used
+   it (TB-S8's "a re-basing never repeats"). It will be re-proved from the strictly increasing claim,
+   for runs without fallback-(a) entries and without witness generators (decisions 1, 2).
+4. **The invariant for the pass level.** These are the hypotheses still to be shown along pass 1:
+   - a regular tower (`L17`'s `rinv`) and zero shifts (`sinv`);
+   - unique ledger coordinates (with the support invariant, checkpoint finding 2, and no
+     fallback-(a) entry);
+   - `RebaseOK` for the ledger and its new entries (the re-based keys are exp entries);
+   - the mirror ledger's log positions and length;
+   - the divisor relation at the restart position;
+   - `splitSym`'s and `relC`'s equivariance for `cfFQ` (R1, through `canonRel`);
+   - no witness generators.
+
+**Projection (new lines):**
+
+| part | lines |
+|---|---|
+| done (new) | ~2,980 |
+| the invariant along pass 1 (finding 4) | 300–600 |
+| at the restart position: the next pass does not re-base there again (completes "strictly increasing") | 100–200 |
+| existing proofs for the new builder (`L17`, Walk0's `bstep_W`, Real3, ArgI, SatW, S6Undef, `S8`, S2b `NoWit*`/`FreeLedger`/`FreeExpF1`/`FreeLift`; `Fuel` done) | 400–850 |
+| S2b: F2 deleted, the free-ledger lemma without F2 | 300–700 |
+| tests (a kind-`0`/`2` restart input; the 46 probes against `main`), pins (finding 1), perturbations | 150–250 |
+| **remaining** | **1,250–2,600** |
+| **total with the 820 carried lines** | **5,050–6,400** |
+
+The upper end is close to the 6,500 trigger. I continue with `L17` (its invariants feed the pass-level
+invariant), then the invariant itself.
+
+### The restart alternative: stop at TB-S8 (2026-12-09; branch `tb-restart-rebase`)
+
+**Why I stopped.** This is a stop condition the lead set while offline: a decision is needed that
+changes signed text. No proof failed. The plan as decided cannot prove TB-S8 as signed.
+
+**The problem.** TB-S8 (`buildFQ_complete`, pinned in `Test/Adr55Statements.lean` and used by
+`towerBuilderFQ.complete`) says that the builder builds every `sfIn` input that is defined at a real
+point and `ChainTrans`, for every `rep`.
+- **On `main`**, a re-basing could never repeat: fallback (b) read `charged` inside `bstep`
+  (`bstep_rescaleE_fresh`), so `loopStep`'s `"repeat"` refusal never fired at a re-basing, and TB-S8
+  followed (`S8.lean`, `loopStep_no_repeat`).
+- **With the signed generator rule (point 1)**, `bstep` does not read `charged`. A re-basing at an
+  already-charged position is refused `"repeat"` by `loopStep`. Signed point 7 replaced the
+  guarantee with the claim that kind-`1` positions strictly increase within an epoch. TB-S8 now
+  depends on that claim for every input in its class.
+- **The decisions at the restart checkpoint** state the claim only for runs with no fallback-(a)
+  entry (decision 1) and no witness generator (decision 2).
+- **TB-S8's class has both.**
+  - Witness generators: `buildFQ_noW` needs `expArgHasLog e₀ = false` beyond `sfIn`, and `S8.lean`
+    treats in-class passes "with or without a witness generator".
+  - Fallback (a): F1's `fallbackA_false` needs S2b's ledger hypothesis (`LedI`, constants from `K₀`),
+    which TB-S8's class does not give.
+
+  So the claim as decided does not cover TB-S8's class, and TB-S8 cannot be proved as signed. (Decision
+  1's "the epoch bound covers termination otherwise" is right for TB-S12, which is proved, see the
+  previous report. TB-S8 is about the `"repeat"` refusal, not termination.)
+
+**Options:**
+- **(a) A guard in `bstep` (recommended).** In the genE branch, re-base only at an uncharged
+  position:
+  ```
+  match genERebase cf.σ L b.epos (q - s.shK cv) with
+  | some upd => if rn.charged.contains (1, p) then <try1/try2 as now> else .rescaleE upd p b
+  | none => <try1/try2>
+  ```
+  This changes signed point 1's text (one condition). `bstep_rescaleE_fresh` comes back, and TB-S8
+  keeps its text and `main`'s proof. TB-S12 is already proved per epoch without the claim. The
+  strictly increasing claim stops being needed for any headline. It stays testable: the guard
+  firing is observable, and the prototype saw no repeat on 50 inputs. C′ is unaffected (it re-bases
+  at fresh positions only).
+  - Cost: the remaining work drops by the invariant (300–600) and the work at the restart position
+    (100–200).
+  - What happens to the cross-pass files (`CrossPass*.lean`, about 2,500 new lines, proved): they
+    would then support no headline. Either keep them as a proved property of the builder (the
+    claim, under decisions 1–2, once the invariant is done) or drop them from the branch.
+- **(b) Keep the signed design; narrow TB-S8** with hypotheses: no witness generator
+  (`expArgHasLog e₀ = false`) and constants from `K₀` (F1's condition). This changes a pinned
+  statement and `towerBuilderFQ.complete` (TB-D8/TB-S9), and it narrows the class TB-S8 promises.
+- **(c) Extend the claim.**
+  - To witness-generator runs: a canonical-representative hypothesis (decision 2's note). TB-S8
+    quantifies over every `rep`, so this also changes TB-S8's text.
+  - To fallback-(a) runs: checkpoint finding 1's option (ii) (a builder change) or (iii) (no known
+    proof).
+
+**State of the branch at the stop** (`47743d41`; no `sorry`):
+- `lake build` built 5,386 of 5,755 targets and failed at one file, `Risch/TB/S8.lean:108`
+  (`Unknown identifier bpass_rescaleE_fresh`), which is TB-S8's re-basing case above. The files that
+  import `S8` were not built.
+- `L17` and `Fuel` build. The Builder pins and TB-S12a's pinned text are not yet updated (the
+  previous report, finding 1).
+- `git diff --stat origin/main -- Risch Risch.lean`: about 3,830 lines added, about 2,990 new beyond
+  the 820 carried.
+
+### The lead's decision at the TB-S8 stop (2026-12-09), verbatim
+
+> Option (a): signed off. Add the uncharged-position condition to signed
+> point 1; TB-S8 keeps its text and main's proof.
+>
+> Keep the cross-pass files: they support steps 3–4, not TB-S8. Removing
+> the two narrowings needs every S2b-scope input to get a free ledger,
+> which needs the guard never to fire within S2b's scope, which is the
+> strictly-increasing claim for runs without witness generators or
+> fallback-(a) entries (decisions 1–2). Confirm this reasoning in the ADR;
+> if it's wrong, stop and say why.
+>
+> Then: the pass invariant behind bpass_mapRebase_upTo, the strictly-
+> increasing claim in that scope, and the remaining updates. Bring the
+> TB-S12a and Builder pin changes to me together before any merge. Same
+> trigger and reporting as before.
+
+### Option (a) needs a second guard, at the exp rewrite (2026-12-09; stop and report)
+
+**Why I stopped.** The option (a) I recommended at the TB-S8 stop was incomplete. As written, it
+does not give back `main`'s TB-S8 proof. Making it do so changes signed point 2 as well as point 1.
+No code was changed after the sign-off.
+
+**The gap.** `bstep` has two sites that return `.rescaleE`:
+1. the genE branch (`genERebase`, signed point 1);
+2. the exp rewrite, when `Q`'s coordinates are fractional on exp entries only (signed point 2:
+   fallback (b) removed, so this site always re-bases).
+
+`main`'s TB-S8 proof (`S8.lean`, the `rescaleE` case of `loopStep_no_repeat`, line 108) uses
+`bpass_rescaleE_fresh`: every `.rescaleE` that `bpass` returns is at an uncharged position.
+`main`'s `bstep_rescaleE_fresh` proves that from the guard at site 2,
+`!(rn.charged.contains (1, p))`, which is fallback (b). (On `main`, site 1 did not exist.) The
+guard in option (a) covers site 1 only. Site 2 stays unguarded under point 2, so a repeat there is
+excluded only by the strictly increasing claim, which decisions 1–2 do not state for all of
+TB-S8's class. My stop report said that `bstep_rescaleE_fresh` comes back with option (a). That
+holds only if both sites are guarded.
+
+**The lead's reasoning on the cross-pass files: confirmed, with both guards.**
+- Removing the two narrowings needs a free ledger on every S2b-scope input.
+- A fired guard leaves the ledger not free, or takes `try1`/`try2`'s placement, whose answers the
+  generator rule replaces. So a free ledger needs neither guard to fire within S2b's scope.
+- A guard fires exactly when a kind-`1` request repeats a position already charged in the current
+  epoch (`loopStep` clears kind-`1` pairs at an epoch, point 4). So "no guard fires" follows from
+  "kind-`1` positions strictly increase within an epoch".
+- When no guard fires, the guarded and unguarded builders take the same steps, so the claim can be
+  proved on either.
+- S2b's scope has no witness generator (`buildFQ_noW`) and no fallback-(a) entry (F1,
+  `fallbackA_false`). So the claim needed is exactly decisions 1–2's.
+
+The cross-pass files support that claim, not TB-S8. The reasoning holds for both guards, and it
+does not hold for site 1's guard alone together with TB-S8's unchanged proof.
+
+**Options:**
+- **(a′) Guard both sites (recommended).** Site 1 as signed now. Site 2 gets `main`'s guard back:
+  at a charged position, `newE`, fallback (b) as on `main`. This reverses signed point 2.
+  - TB-S8 keeps its text and `main`'s proof, including `bstep_rescaleE_fresh`, whose proof
+    script on `main` already handles a guard of this form at any site.
+  - The answers stay the same wherever the claim holds, so S2b's scope and C′ are unaffected.
+- **(a″) Guard site 1 only, and narrow TB-S8** (option (b) of the earlier stop) for site 2's
+  repeats. This changes a pinned statement.
+- **(a‴) Guard site 1 only, and prove that site 2 never repeats** on all of TB-S8's class. This
+  is the claim beyond decisions 1–2, which is option (c) and has no known proof for fallback-(a)
+  runs.
+
+**Effect on the rest:** whichever option is chosen, the work after it is as the lead listed:
+- the pass invariant;
+- the claim in decisions 1–2's scope;
+- the step lemma `bstep_mapRebase` extended to read `charged`. The next pass's `charged` adds
+  `(1, p)`, so a guard that fired before `p` fires again, and one that did not fire still does
+  not. Estimate: 50–100 lines.
+- the remaining updates.
+
+### The lead's decision on the second guard (2026-12-09), verbatim
+
+> (a′) signed off: guard both re-basing sites; site 2 gets main's guard
+> back (a new ledger entry at an already-charged position), reversing
+> signed point 2. TB-S8 keeps its text and main's proof. Record the
+> reversal in the ADR.
+>
+> Confirm before continuing: with fallback (b) back as a guard, F2 can
+> still be deleted, because within S2b's scope neither guard fires (the
+> strictly-increasing claim) and freeness comes from the claim rather than
+> from F2. If F2 can't be deleted, stop and say why.
+>
+> Then continue: bstep_mapRebase reading the charged list, the pass
+> invariant, the claim in decisions 1–2's scope, the remaining updates.
+> TB-S12a and Builder pins to me together before any merge. Same trigger
+> and reporting.
+
+### Signed points 1 and 2 as amended (2026-12-09)
+
+- **Point 1 (amended by option (a)):** the genE branch re-bases only at an uncharged position. If
+  `(1, p)` is in `rn.charged`, it takes `try1`/`try2` as on `main`.
+- **Point 2 (reversed by option (a′)):** fallback (b) is back, as on `main`. At a charged position the
+  exp rewrite takes `newE`, a new ledger entry. The ledger is then not free, so `ranGen` claims
+  nothing. Signed point 2's "fallback (b) removed" no longer holds.
+- Both guards fire only when a kind-`1` position repeats within an epoch. TB-S8 keeps its text and
+  `main`'s proof (`bstep_rescaleE_fresh`).
+
+### Can F2 still be deleted? Yes (confirmed 2026-12-09), with one addition: the shift pass
+
+**F2's role on `main`.** `buildFQ_ledgerFree` (signed text, `Test/S2bStatements.lean`) gets the exp
+half of `ListInd` from `pass_CInv` and `reached_IntInv` (`FreeRun.lean`), using `FreeQ.lean` and
+`FreeE.lean`. Their content is that fallback (b) never fires on the scope.
+
+**Its replacement, from the claim.**
+- **Within a pass,** an exp entry is created by `newE` in three cases:
+  - (1) `spanQS` gives `none`;
+  - (2) fallback (a): a fractional coordinate on a log entry;
+  - (3) the site-2 guard: a fractional coordinate on exp entries only, at a charged position.
+
+  F1 (`fallbackA_false`) excludes (2) on S2b's scope. The strictly increasing claim excludes (3):
+  no kind-`1` position repeats within an epoch, so the guard never fires. In case (1),
+  `spanQS_none_iff` (`L17.lean`) puts `Q` outside the `ℚ`-span of the entries so far. So by
+  induction along the pass the exp entries stay independent. This is a step-local argument, like
+  the log half's `bstep_go_logfr`.
+- **Re-based entries** (`a / ediv`) are rational multiples of independent elements, so they stay
+  independent.
+- **Site 1** never adds a ledger entry, whether its guard fires or not. So freeness needs only
+  "site 2's guard never fires". That follows from the claim.
+
+**The addition: the shift pass.** `buildCT` makes a second walk after the last restart pass when
+`b1.ev ≠ []`: `bpass` with `shift := shiftsOf cf b1`, starting from `b1`'s ledger. Its result can be
+the certificate (`buildFQ_FrInv`'s second provenance case, used by `buildFQ_ledgerFree`). The
+restart-pass claim does not cover this walk, and `main`'s `pass_CInv` does. The replacement needs
+one more lemma: on S2b's scope the shift pass adds no exp entry.
+- Shifts move log generators' constants only. Under `expArgHasLog = false`, which S2b keeps (debt
+  27 does not restore it), no exp argument contains a log. So every exp position's `v`, `k` and
+  `Q` are those of `b1`'s pass.
+- In `b1`'s pass every such `Q` had integral coordinates on the ledger at that point:
+  - an `rwE` position directly;
+  - a `newE` position because its own entry is `Q / ediv`;
+  - no fallback-(a) position (F1), and no guard firing (the claim).
+- Integral coordinates stay integral against the longer ledger (`b1.L`), since the coordinates
+  are unique (`ledger_QIndep`). So site 2 takes `rwE` everywhere.
+
+Estimate: 100–250 lines, within the earlier "free-ledger lemma without F2" row (300–700).
+
+So F2 can be deleted: freeness comes from the claim (restart passes) together with the shift-pass
+lemma, not from F2's canonical forms. F1 stays: test (a) is still in `bstep`.
+
+### Option (a′): interim report at about 3,800 new lines (2026-12-09; branch `tb-restart-rebase`)
+
+Written into the ADR without stopping (same reporting as before). This report comes before the
+1,500-line mark because the projection changed: it now reaches the 6,500 trigger.
+
+**Done since the second-guard decision** (`f7199817`, `3a4061f3`, `8ae90068` on `tb-restart-rebase`; no
+`sorry`):
+- **The two guards** (option (a′)). The genE guard sits inside `genERebase`'s match discriminant,
+  so the tries appear once and the downstream proofs keep their shape. `main`'s
+  `bstep_rescaleE_fresh` is back. `S8` builds with `main`'s proof unchanged.
+- **`bstep_charged_or` / `bstep_charged_irrel`:** `bstep` reads `charged` only to turn a re-basing
+  into another step. **`go_charged_eq`:** a pass is the uncharged pass when no request it reaches
+  is at a charged position. **`bstep_mapRebase_ch`:** the step lemma on charged runs when no guard
+  fires.
+- **`bstep_restart_noRE`** (`CrossPassRestart.lean`): at the restart position, after re-basing by
+  the request's own denominators, the step makes no request (both sites). This is the step of the
+  claim at the restart position itself.
+- **Ledger independence along an uncharged pass on S2b's scope** (`FreeU.lean`,
+  `bstep_go_LInd`):
+  - a new exp entry is created only outside the span;
+  - fallback (a) is excluded by F1 (`expConst_mem`, `frac_not_log`);
+  - a new log entry is a fresh symbol.
+
+  F2's general lemmas were moved to `LedgerInd.lean`.
+- **Fixed for the new builder:** `L17`, `NoWitStep`, `FreeLedger` (`canonRel`'s Bool check),
+  `FreeExpF1`, `FreeQ`. Everything builds except F2's `FreeE` (its fallback-(b) case) and its
+  importers `FreeRun` and `CompleteOn`. These wait for F2's replacement.
+
+**The claim's proof on S2b's scope (the structure, partly built).** The invariant on reached runs:
+- (i) the pass equals the uncharged pass;
+- (ii) every charged position is below the uncharged pass's restart position.
+
+The induction step:
+- the cross-pass lemma runs between the two uncharged passes;
+- `bstep_restart_noRE` handles the restart position;
+- positions after it are uncharged;
+- `go_charged_eq` then gives (i) for the next run, and (ii) follows.
+
+**Finding: `splitSym`'s equivariance needs a valuation lemma for FQ's representatives.** The step
+lemma's log case assumes `hsplit`: `splitSym` commutes with the re-basing. For `cfFQ`, `splitSym`
+reads the exponents of the exp symbols off the untrusted representative: `ordV v n − ordV v d`
+of `rep κ`, at the variable `varOf rep σⱼ`. A log constant can legitimately contain an exp symbol
+(`log(e²·x)` has `κ = σⱼ`), so `hsplit` is needed in its general form, not only for `κ` in `ι`'s
+image. It holds because these exponents are valuations: independent of the representative, scaled
+by `d` at the re-based variable, unchanged elsewhere. But no lemma about `ordV`, `varOf` or
+`splitSym` exists. The proof needs:
+- (1) `varOf rep σⱼ` is the right variable or `none`, under `hrep`;
+- (2) for a well-formed `x ≠ 0`, `ordV w x = natTrailingDegree (ψ w (den x))`, with `ψ w` from
+  `FF/CanonUnique.lean`; the case of a lower variable inside coefficients needs the
+  `x_v`-expansion's uniqueness;
+- (3) multiplicativity, by `Polynomial.natTrailingDegree_mul`, so the exponent is the valuation of
+  `κ`;
+- (4) valuations under `FQ.rebase` (`den_powVar`, `substPow`).
+
+Estimate 400–600 lines. This is part of the earlier row "`splitSym`'s and `relC`'s equivariance for
+`cfFQ`", which had no separate estimate. `relC`'s equivariance is easier: it reads only
+the log entries' `b`s and `κ0`, which the re-basing maps consistently.
+
+**Projection (lines added against `main`, carried lines included; now 4,578):**
+
+| part | lines |
+|---|---|
+| the pass relation on S2b's scope (per-state facts by `walk_inv`, ledger and `epos` growth, `RebaseOK` of prefixes, the divisor relation) | 300–500 |
+| `hsplit` (the valuation lemma, items 1–4) | 400–600 |
+| the run-level claim (the induction above) | 150–250 |
+| F2's replacement in `buildFQ_ledgerFree`, the shift-pass lemma, F2 deleted | 250–550 |
+| pins (TB-S12a, Builder), tests (a kind-`0`/`2` restart input; the 46 probes against `main`) | 150–250 |
+| **projected total** | **5,830–7,130** |
+
+The 6,500 trigger is likely to be reached before F2's replacement is done. I continue in this order:
+the valuation lemma first (the riskiest), then the pass relation, the claim, F2's replacement.
+
+### Option (a′): report at about 4,300 new lines (2026-12-09; branch `tb-restart-rebase`)
+
+Written into the ADR without stopping (same reporting as before).
+
+**State: the full build is green** (`lake build`, 5,760 of 5,760 targets). No `sorry` in any changed
+file. Axioms (`#print axioms`) are only `propext`, `Classical.choice`, `Quot.sound` for:
+`buildFQ_complete` (TB-S8, `main`'s proof unchanged), `buildFQ_ledgerFree`, `fuelOf_sufficient`,
+`hsplit_FQ`, `bstep_restart_noRE`, `bstep_go_LInd`, `go_charged_eq`, `bstep_mapRebase_ch`.
+
+**F2 builds again; it is repaired, not deleted.** With option (a′) the builder is `main`'s except
+for the genE rule's guarded re-basing request, the epochs, and `canonRel`. F2's proof needed two
+small changes:
+- `FreeE`'s fallback case reads `isLogAt`.
+- `FreeRun`:
+  - a genE-site re-basing charges a genE position, where the canonical constant `QStar` is `0`
+    (`QStar_zero_of`);
+  - a tower restart clears the kind-`1` pairs, so `reached_IntInv` inherits none.
+
+So `buildFQ_ledgerFree` (signed text) holds again by F2, on S2b's current scope.
+
+**The pins for your sign-off (commit `363b618f`; trust base; not to merge before sign-off):**
+- `Test/Adr55Statements.lean`:
+  - TB-S12a `loopStep_fresh` restated per epoch (signed point 4): a re-basing appends kind-`1`
+    pairs, a tower rescale or split clears them and appends its own, and the list stays
+    duplicate-free.
+  - The Builder copies refreshed: `bstep` (the two guards), `logConstAnn` (`canonRel`), `fuelOf`,
+    `loopStep`.
+  - New pins `genERebase` and `canonRel`, which decide behaviour.
+- `scripts/test_adr55_statements.py`:
+  - `RESTATED` carries TB-S12a's new text;
+  - two controls re-anchored to the new text;
+  - four new mutants: no epoch; the genE guard removed; `genERebase` on a log entry; `canonRel`
+    without the gcd.
+
+  Run: "negative control passed (2 positive controls; 80 perturbed copies rejected by Lean; 10
+  perturbed texts rejected by the text check; …)".
+- `Test/S2bStatements.lean` passes unchanged.
+
+**Tests.**
+- `Test/Debt27Restart.lean` (new): `exp(x)·exp(x/2)` takes 2 passes with charged `[(0, 4)]` (a tower
+  rescale) and builds. The control `exp(x)·exp(2x)` takes 1 pass with nothing charged. A
+  deliberately wrong guard was checked to fail.
+- **The 46 probes:** `Test/S2bFreeLedger1`–`5` pass unchanged on the branch (each file evaluates
+  the probes' answers against `main`'s expectations; 45–111 s each). So no probe's answer changed.
+- **`Test/S2bP.lean`:** only C′'s three guards changed, as the file's docstring requires when debt
+  27 is fixed. Rule-14 record below.
+
+**The claim's proof (decisions 1–2's scope): built so far, and what remains.**
+- **Built:**
+  - `bstep_restart_noRE` (the restart position);
+  - `go_charged_eq` and the charged irrelevance lemmas;
+  - ledger independence along an uncharged pass (`FreeU`);
+  - `hsplit` for `cfFQ`: `OrdVal` (`ordV` is the `x_v`-adic valuation, scaled correctly by the
+    re-basing) and `SplitFQ` (`varOf` right or `none`; the exponents read off any representative
+    are the valuations).
+- **Remaining:**
+  - (1) `hrel` (`relC`'s equivariance) for `cfFQ`. `relC` falls back to `logRel`'s raw output when
+    `canonRel`'s normal form fails the check, and that output depends on `rep`. The proof needs:
+    the normal form always passes (from `x^g = y^g` for squares in `FQ`, where the only roots of
+    unity are `±1`); and uniqueness of the relation up to scale (the log entries are
+    independent). Estimate 200–300.
+  - (2) The pass relation on S2b's scope (per-state facts by `walk_inv`, ledger and `epos` growth,
+    `RebaseOK` of prefixes, the divisor relation), 300–500.
+  - (3) The run-level induction, 150–250.
+  - (4) For F2's deletion, the shift pass.
+
+    The final certificate can come from the second walk (`shiftsOf`), which starts from the full
+    ledger. The restart-pass claim does not cover it. F2's canonical forms do, because they are
+    pass-independent. My earlier estimate for this, 100–250 lines, assumed a direct argument. It
+    needs a simulation between the last restart pass and the shift pass, so 300–600.
+
+**Projection.** Lines added against `main` (merge base `f35c207a`) in `Risch/`: 5,120. Tests and
+pins add about 100. Items (1)–(4): 950–1,650, so 6,070–6,770 against the 6,500 trigger.
+
+**A decision for the lead** (not a stop): the branch is now green and complete for its headlines.
+- debt 27 is fixed on S2b's scope: C′ is answered, see the rule-14 record below;
+- TB-S8 and TB-S12 hold;
+- F2 holds `buildFQ_ledgerFree`.
+
+The claim and F2's deletion matter only for steps 3–4, removing the two exp narrowings. Options:
+- (A) **Land now** (after the pin sign-off, the merge with `main` (118 commits ahead), and the
+  gate). The claim continues in steps 3–4, with the pieces built so far.
+- (B) **Continue to F2's deletion before landing**, as planned. The trigger is likely to be reached
+  first.
+
+I continue with (1) until you decide.
+
+**Rule-14 record (changed test expectations, `Test/S2bP.lean`, C′ =
+`exp(2e)·exp(x+e)·exp(x+e+e²)·exp(e²/2)·exp(e)`):**
+
+| guard | old (`main`) | new (this branch) | why |
+|---|---|---|---|
+| `cert eC` | `some (false, false, 4, false)` (4 entries, not free) | `some (false, false, 3, true)` (3 entries, free) | the generator rule re-bases at a fresh position instead of the `newE` fallback (signed points 1–2, option (a′)) |
+| `run eC` | `"refused notFree"` | `"gen"` | the free ledger allows the generic answer |
+| `run eC (ptFuel 64)` | `"refused notFree"` | `"gen"` | as above |
+
+This turns a refusal into an answer. It is not an `integral` ↔ `notElementary` flip. The controls
+`eC1`–`eC3` are unchanged (free 3-entry ledgers).
+
+**Rule-14 record, second file (added 2026-12-09 after the gate of merge `cfc67061` FAILED on it):**
+`Test/S2bRunE.lean` pins C′ too (same expression, through `runE`); updating `S2bP` I missed it.
+
+| guard | old (`main`) | new (this branch) | why |
+|---|---|---|---|
+| `runEKind eC` | `"refused notFree"` | `"gen integral"` | as for `run eC` above: the free ledger allows the generic answer (C′ is `exp(2x + c)`, `c` x-free) |
+
+`#guard !inScope eC` is unchanged: C′ stays outside `S2bInR` until steps 3–4 drop the narrowings.
+Again a refusal turned answer, not an `integral` ↔ `notElementary` flip. A sweep of `Test/` for
+other copies of C′ (by name: `eC`, `C′`, `C'`; by expression: `exp(x+e)`, `exp(e²/2)`, `exp(2e)`
+and their `FQ 1` analogues) found `S2bP` (updated above), `S2bNarrowGuards` (scope predicates
+only: `expArgHasXFreeExp eC == true`, unchanged) and `S2bFreeLedger5`'s G7/G8 (the `c`-analogues,
+in scope, guards unchanged and passing); none pins C′'s answer.
+
+**Addendum (2026-12-09, about 4,700 new lines; `5,529` added in `Risch/`):**
+- `hrel` is proved for `cfFQ` (`RelFQ.lean`, `RelFQS.lean`): `FQ`'s roots of unity are `±1`;
+  `canonRel`'s normal form of a checked relation passes the check; two checked relations have the
+  same normal form; `relC_map`, `hrel_FQ`. Both representative-sensitive hypotheses of the step
+  lemma (`hsplit`, `hrel`) now hold for `cfFQ`.
+- The pass relation needs two invariants that do not exist yet: the mirror ledger's log positions
+  and length, and `epos` strictly increasing (for the divisor relation at new entries). Each is
+  80–150 lines; the pass relation stays at 300–500.
+- **For the A/B decision:** the pass relation proved now would rest on S2b's current pass invariants
+  (`FrInv`, which assume the narrowings). So under (A), steps 3–4 would re-prove it on the widened
+  scope. The pieces proved so far are scope-independent:
+  - the restart position;
+  - the charged irrelevance lemmas;
+  - `hsplit_FQ` and `hrel_FQ`;
+  - the valuation and roots-of-unity lemmas;
+  - `bstep_mapRebase(_ch)`.
+
+### The lead's decision on landing (2026-12-09), verbatim
+
+> (A): land now. Pins in 363b618f signed off (TB-S12a per epoch,
+> refreshed bstep/logConstAnn/fuelOf/loopStep, new genERebase and
+> canonRel pins, four mutants). Merge main into the branch, gate, merge.
+>
+> Record in the ADR that debt 27 is not yet closed: the strictly-
+> increasing claim's pass relation and run induction, and F2's deletion
+> (including the shift pass's simulation proof, re-estimated at 300–600
+> lines), move into steps 3–4 and are written against the widened scope.
+> Then stop and report; steps 3–4 get their own budget from me.
+
+### Known debt 27: not yet closed (recorded 2026-12-09)
+
+What lands with the restart alternative (option (a′)):
+- the builder changes;
+- TB-S8 (`main`'s proof) and TB-S12 per epoch;
+- F2 repaired: `buildFQ_ledgerFree` on S2b's current scope;
+- C′ answered;
+- the signed-off pins (`363b618f`).
+
+**Moved into steps 3–4, to be written against the widened scope (without the two exp narrowings),
+with their own budget:**
+- the strictly increasing claim's **pass relation**, including the mirror-ledger and `epos`
+  invariants;
+- the claim's **run induction**;
+- **F2's deletion**, including the shift pass's simulation proof, re-estimated at 300–600 lines.
+
+**Already proved and scope-independent** (they land now and carry over):
+- `bstep_restart_noRE`;
+- `bstep_charged_or` / `bstep_charged_irrel`;
+- `go_charged_eq`;
+- `bstep_mapRebase` / `bstep_mapRebase_ch`;
+- `hsplit_FQ` (`OrdVal`, `SplitFQ`);
+- `hrel_FQ` (`RelFQ`, `RelFQS`);
+- `bstep_go_LInd` (`FreeU`, on S2b's current scope).
+
+### Known debt 27, steps 3–4: the changed statement texts (draft for sign-off, 2026-12-09)
+
+The lead (2026-12-09):
+
+> After the gate passes: steps 3–4. First draft the changed statement texts (C-D14 S2bInR without
+> the two exp narrowings, buildFQ_ledgerFree without hn1/hn2, and their pins and perturbations) and
+> stop for sign-off. Then proofs, riskiest first: the shift pass's simulation proof, then the
+> claim's pass relation and run induction on the widened scope, then F2's deletion. Checkpoint at
+> 1,500 new lines, trigger at 3,000. If the gate fails, stop and report as you said.
+
+The gate passed on the second run (merge `6d3dd0cb`, record `820369d1`). The first run FAILED on
+`Test/S2bRunE.lean:88` (see the second rule-14 table above). Steps 3–4 are on branch
+`tb-debt27-s34`, at `main`. Nothing below is applied yet: no file in `Risch/`, `Test/` or
+`scripts/` has changed.
+
+**1. C-D14 `S2bInR` (v4), in `Risch/S2b/IntegrateE.lean`.** Old body:
+
+```lean
+def S2bInR (e₀ : ExprK (FQ k)) : Prop :=
+  S2bIn e₀ ∧ expArgHasLog e₀ = false ∧ expArgHasXFreeExp e₀ = false ∧ xFreeExpArgHasExp e₀ = false
+```
+
+New body:
+
+```lean
+/-- **C-D14 (v4, known debt 27 closed: the two exp narrowings of S2b-P removed, the lead
+2026-12-09). The headline's scope** (input-only, R1): `S2bIn`, and no exp's argument mentions a
+log. Exps may occur inside exps' arguments as far as `sfIn` allows: an x-free exp anywhere in an
+x-free exp's argument (`exp(e^e)`, `exp(e²/2)`), and inside an x-dependent exp's argument only in
+an x-free summand (`exp(x + e)`; `exp(x·e)` is outside `sfIn`). -/
+def S2bInR (e₀ : ExprK (FQ k)) : Prop :=
+  S2bIn e₀ ∧ expArgHasLog e₀ = false
+```
+
+`expArgHasXFreeExp` and `xFreeExpArgHasExp` stay defined, with their pins and sanity guards
+(`Test/S2bNarrowGuards.lean`), but no signed statement uses them. **Recommendation:** keep them
+until F2's deletion lands, then delete them in one trust-base change, together with their pins,
+their two mutants and `S2bNarrowGuards`. Deleting them now would also change the tests' `inScope`
+helpers twice.
+
+The headline C-S2, `integrateE_completeOn … : ExpCompleteOn S2bInR (runE …)`, keeps its text. Its
+meaning widens with `S2bInR`.
+
+**2. `buildFQ_ledgerFree`, in `Risch/S2b/FreeRun.lean`.** The new text drops `hn1` and `hn2`:
+
+```lean
+/-- **The free-ledger lemma** (S2b-P2; widened at known debt 27's steps 3–4). On the headline's
+scope (`sfIn`, no log in an exp's argument), for a lawful representative and real parameters in
+class, every certificate the builder returns has a free ledger, with nonzero log entries. -/
+theorem buildFQ_ledgerFree (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x) (k : ℕ)
+    (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
+    (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
+    (hsfin : sfIn e₀ = true) (hnl : expArgHasLog e₀ = false)
+    {c : RepCertC (FQ k) (FQ (k + nEL e₀))} (hb : buildFQ rep k e₀ = .ok c) :
+    LedgerFree (symsFQ k (nEL e₀)) c.ledger ∧ ∀ x ∈ logBs c.ledger, x ≠ 0
+```
+
+The conclusion and the other hypotheses are unchanged. `buildFQ_noW` already has only `hsfin` and
+`hnl`, so it is unchanged.
+
+**3. Pins** (`Test/S2bStatements.lean`, generated by `scripts/gen_s2b_statements.py`):
+- `D_S2bInR_C`: the body is copied from the repository as before, so it becomes
+  `S2bIn e₀ ∧ expArgHasLog e₀ = false`. The `rfl` check is unchanged.
+- `T_buildFQ_ledgerFree`: the signed text above, with `#same_type` and `#same_binders` as before.
+- The generator's stage comments change from "(narrowed)" to "(v4, widened)". No other pin
+  changes. `D_expArgHasXFreeExp_C` and `D_xFreeExpArgHasExp_C` stay until their deletion.
+
+**4. Perturbations** (`scripts/test_s2b_statements.py`). Each mutant must be rejected.
+
+| change | mutant | expected rejection |
+|---|---|---|
+| removed | `S2bInR without the narrowing (known debt 27)` | — (the narrowing is gone) |
+| removed | `S2bInR without the second narrowing (S2b-P2)` | — |
+| removed | `buildFQ_ledgerFree without the second narrowing` | — |
+| new | `S2bInR narrowed again` (`∧ expArgHasXFreeExp e₀ = false` re-added) | `rfl` fails |
+| new | `S2bInR narrowed again (second)` (`∧ xFreeExpArgHasExp e₀ = false` re-added) | `rfl` fails |
+| new | `S2bInR without the no-log condition` (`S2bIn e₀` alone) | `rfl` fails |
+| new | `buildFQ_ledgerFree with the first narrowing back` (`(hn1 : expArgHasXFreeExp e₀ = false)` re-added) | `#same_type` fails |
+| new | `buildFQ_ledgerFree with the second narrowing back` (`hn2` re-added) | `#same_type` fails |
+| new | `buildFQ_ledgerFree without the no-log hypothesis` (`hnl` removed) | proof no longer applies |
+| kept | `buildFQ_ledgerFree for any representative`, `… without the nonzero log entries`, `C-S2 on S2bIn`, `C-S2 for any representative`, the two predicate-body mutants | as before |
+
+The "narrowed again" mutants are the forgeries for this change. They match the signed text except
+for one conjunct or hypothesis, and they would keep the debt hidden while every proof still goes
+through.
+
+**5. Measurement on the widened scope** (pre-sign-off checklist items 2 and 9). These are runs of
+`main`'s builder at `820369d1`. Outputs are in `~/scratch/debt27/wide/out/`, the generator is
+`gen.py` and the runner `run.sh`. Each probe ran in its own process, `lake env lean`, through
+`heavy_run.sh --light`, with a 600 s limit. All 51 runs gave rc 0. The runs took 1,998 s in total;
+the longest was 290 s (`t_A8`). Each probe records:
+- its classification (`sfIn`, `expArgHasLog`, `expArgHasXFreeExp`, `xFreeExpArgHasExp`);
+- the certificate (`hasW`, descent, ledger length, `ledgerFreeB`);
+- for `FQ 0` inputs, `runE`'s answer.
+
+- **The 29 probes excluded only by the second narrowing** (`S2bFreeLedger1–5`: A6–A8, B1–B8, D1,
+  D5–D7, E1–E5, G3, N1–N8):
+  - All are now in scope.
+  - All have no witness generator, no descent, and a free ledger of length 2–3.
+  - The 22 `FQ 0` probes answer 15 `gen integral` and 7 `gen notElementary`. Not compared with
+    `main` (main's answers were not run before).
+- **22 new probes (W01–W22), aimed at the first narrowing**, including two degenerate products that
+  equal 1: W17 = `exp(x·e)·exp(−x·e)` and W18 = `exp(x·e^{1/2}·e^{1/2})·exp(−x·e)`, which needs
+  the relation `(e^{1/2})² = e`.
+  - 13 are outside `sfIn`: `exp(x·c)` with a symbol `c` (W01–03, W06, W07, W10, W13, W15–20).
+    These stay out of scope. Each still gets a free 1–2-entry ledger and an answer.
+  - 9 are in the widened scope:
+    - W04 `exp(x+e)·exp(x)`, W05 `exp(x+e)·exp(e)`, W08 `log(x·e)·exp(x+e)`,
+      W09 `exp(e^e)·exp(e)·exp(x)`, W12 `exp(x+e)·exp(x+e²)·exp(e)·exp(e²)` and
+      W14 `exp(x+e^e)·exp(e^e)`: free, no descent, `gen`;
+    - W11 `exp(2x+e)·exp(x+e/2)`: descent, `abs integral`;
+    - W21 `exp(x²+e)`: descent, `abs notElementary`;
+    - W22, an `FQ 1` probe with `exp(x+c)·exp(x+e^c)·exp(e^c)`: free, certificate only.
+  - Every answer checked by hand is right: W08 `= e^e(log x + 1)eˣ` has the `Ei` term, so it is
+    `notElementary`; W21 is `e^e·∫exp(x²)`, so it is `notElementary`; the others are exponentials
+    of linear arguments, so they are `integral`.
+- **Result:** of the 51 inputs, none in the widened scope has a non-free ledger or a witness
+  generator. This is no counterexample to the widened claim. It is not a proof.
+
+**6. Test changes these texts imply** (rule 14: no answer changes, only scope classifications).
+These are applied with the proofs, not now.
+- The tests' `inScope` helpers (`S2bRunE`, `S2bP`, `S2bFreeLedger1–5`) drop the two narrowings.
+- `S2bRunE`: `#guard !inScope eC` becomes `#guard inScope eC`, and the section moves to "in
+  scope". `!inScope (ex (.add X e0))` becomes `inScope`.
+- `S2bFreeLedger1–5`: the 29 `inScope … == false` guards become `== true`, and the certificates
+  recorded in their comments become guards. All 29 recorded values match the measurement above.
+- Three probes ran past 200 s under the light quota: `t_A8` 290 s, `t_B3` 240 s and `t_E2` 200 s.
+  They would put `S2bFreeLedger1` over `run_tests.py`'s 300 s default.
+  **Recommendation:** move the new guards into new files, each measured at under 120 s. If one of
+  the three probes is still over that limit alone, keep its value as a comment, as now, and say so
+  in the file.
+- Add W04, W05, W08, W09, W11, W12, W14, W21 and W22 as guards: in scope, with their certificates
+  and answers.
+- Add W17 and W18 as degenerate controls: outside `sfIn`, with their certificates.
+
+**Stop for sign-off:** items 1–4. Items 5–6 are for information. The proofs then go riskiest first:
+1. the shift pass's simulation;
+2. the pass relation and the run induction on the widened scope;
+3. F2's deletion.
+
+The checkpoint is at 1,500 new lines and the trigger at 3,000.
+
+### Steps 3–4 statement changes: signed off (the lead, 2026-12-09)
+
+> Steps 3–4 statement changes signed off: (1) S2bInR v4 = S2bIn ∧
+> expArgHasLog = false; keep the narrowing predicates, pins and
+> S2bNarrowGuards until F2's deletion, then remove them in one trust-base
+> change. (2) buildFQ_ledgerFree without hn1/hn2. (3) The two pin
+> updates. (4) The perturbation set as proposed. Tests in new files, each
+> under 120 s; probes still too slow stay as comments. Go ahead with the
+> proofs, riskiest first; checkpoint at 1,500 new lines, trigger at 3,000,
+> report at the checkpoint without waiting.
+
+### Steps 3–4: two findings before the proofs (2026-12-09)
+
+**Finding 1: F1 must be re-proved on the widened scope (not in the earlier estimates).** F1
+(`fallbackA_false`: no exp constant has a fractional coefficient on a log entry) and the ledger
+invariant `LedI` are proved through the image invariant `IInv` (`FreeExpF1.lean`). `IInv` tracks only
+the positions with no exp or log below (`noEL`), and requires every exp argument to be `noEL`
+(`hexp`, from the two narrowings). On the widened scope an exp argument can contain an `x`-free exp
+(`exp(x + e)`, `exp(e^e)`). Such an exp's value is a monomial in exp entries' symbols, which are not
+in `ι`'s image. So `IInv` (values in `ι`'s image) is false there.
+
+The fix keeps F1's argument and changes its field:
+- replace "`ι`'s image" by the subfield `FA` of `FQ (k + J)` that avoids the variables of the log
+  entries of the pass's final ledger. Exp entries' symbols are in `FA`; log entries' symbols are not;
+- replace `noEL` positions by positions with no log and no `x`-dependent exp below (`noLX`). On
+  `sfIn`, with no log in an exp's argument, every exp argument is `noLX`;
+- an `x`-free exp's value, `Π σᵢ^{mᵢ}`, is in `FA`, because its coordinates on log entries are `0`.
+  That is F1 itself at an earlier position, so it is an induction along the pass.
+
+F1's coefficient argument (`coeff_zero_of_notMem`) is unchanged. Estimate 300–500 lines.
+`bstep_go_LInd` (`FreeU.lean`, ledger independence along an uncharged pass) and `FrInv` take the new
+invariant in place of `hexp`.
+
+**Finding 2: the shift pass's simulation is harder than estimated; a one-line builder change avoids
+it (for the lead).** The planned simulation said that on S2b's scope the shift pass (`buildCT`'s
+second walk, from `b1`'s full ledger) repeats `b1`'s pass at every exp position. That is false as
+stated.
+- At a genE position, `try1` (`solveZ` against the ledger) can succeed in the shift pass where it
+  failed in `b1`'s pass, because the shift pass starts from the full ledger.
+- Example: `exp(x + e)·exp(e^e)` with a log constant elsewhere. In `b1`'s pass, `exp(x+e)`'s constant
+  `σ_e` is not yet in the ledger (`exp(e^e)`'s entry comes later), so `try2` places `0`. In the shift
+  pass the entry exists, so `try1` places `σ_e`.
+- Then the generator's argument and `θ` differ. The towers differ, and so do the later exp
+  constants, by integer combinations of the ledger.
+
+A simulation can still be proved: the two passes' `w`s agree, and the exp constants differ by
+`ℤ`-combinations of the ledger. But the relation covers every position (log and `x`-dependent exp
+values differ by constant factors), like the re-basing simulation (about 1,500 lines). Estimate
+600–1,200 lines, against the earlier 300–600.
+
+**Option (S) (recommended): run the shift pass uncharged.** In `buildCT`, pass 2's choices become
+`{ rn with shift := shiftsOf cf b1, charged := [] }`.
+- The guards read only `charged`, so in the shift pass neither guard fires. A fractional request
+  there returns `.rescaleE`. That is not `.go`, so `buildCT` falls back to `pick [c1, c1']`, as it
+  does today for any pass-2 failure.
+- So pass 2's certificate, when chosen, comes from an uncharged pass. Its ledger is free by the same
+  per-step argument as pass 1's (spanQS-`none` entries, F1), with no simulation.
+- Behaviour changes only where the shift pass would have reached a guard. A site-2 guard gives a
+  non-free ledger, which `ranGen` refuses anyway. A site-1 guard gives `try1`/`try2`'s placement; now
+  the certificate falls back to `c1`. By the probes, neither happens on S2b's scope. I will re-run
+  the 51 probes and the `S2bFreeLedger` guards with the change to check that.
+- It changes `buildCT`, a definition pinned in `Test/Adr55Statements.lean` (TB-D5, with
+  `towerBuilderFQ`). TB-S8 is unaffected: a failing pass 2 already falls back to `c1` in its proof.
+
+**Order meanwhile.** Finding 1 and the claim (the pass relation and the run induction) are needed
+under either option. I do them first, and I don't touch `buildCT` until the lead decides.
+
+### Steps 3–4: checkpoint at about 1,500 new lines (2026-12-09; branch `tb-debt27-s34`)
+
+Written without stopping, as the lead asked. `git diff --shortstat origin/main -- Risch`: 1,486 lines
+added, 34 removed (moved). No `sorry` (`grep -c sorry`: 0 in `FreeF.lean` and in `Claim.lean`). No
+signed text is changed yet. The statement changes (signed off) wait for the proofs.
+
+**Done:**
+- **F1 on the widened scope (finding 1), `FreeF.lean`, about 870 lines.**
+  - `IInvX`: the image invariant over `noLX` positions, with `FA`, the subfield avoiding the final
+    ledger's log variables.
+  - `LedIF`: exp constants in `FA`.
+  - `logCoeff_zeroF` and `frac_not_logF`: F1's coefficient argument over `FA`.
+  - `sigma_notin_spanF`: a new log symbol is outside the span.
+  - Step lemmas `bstep_go_IInvF`, `bstep_go_LedIF` and `bstep_go_LIndF`. The last says that ledger
+    independence holds along an uncharged pass on the widened scope. It replaces `bstep_go_LInd`,
+    which needed `hexp`.
+  - An `x`-free exp's value is `Π σᵢ^{mᵢ}` over exp entries (`rw_val_memF`, `newE_val_memF`).
+  - At an `x`-free exp the tower coordinates are `0` (`xfree_r_zero`).
+- **The claim's pass level, `Claim.lean`, about 600 lines.**
+  - `go_mapRebase_path`: the cross-pass lemma along the pass's own path.
+  - Ledger and `epos` growth per step, and the `epos` invariant (strictly increasing).
+  - The mirror-ledger invariant `MirI`.
+  - `rebaseOK_gen`, `lookD_merge_new` (the divisor relation at a new exp entry),
+    `qindep_of_listInd` and `exOf_mem`.
+  - `exp_args_noLX`: on `S2bInR` v4 every exp argument is `noLX`.
+  - `pass_facts`: every state of an uncharged restart pass on the widened scope keeps all of the
+    above.
+
+**Remaining, in order:**
+1. **The step lemma's hypotheses at a path state.**
+   - The pieces: `bstep_mapRebase`'s hypotheses from `pass_facts`, the stop's re-basing data, and
+     `hsplit_FQ`/`hrel_FQ`.
+   - Estimate 150–250.
+2. **The run induction (the claim).**
+   - The statement: on reached choices, the uncharged pass requests a re-basing only after every
+     charged position.
+   - Then by `go_charged_eq` every pass is its uncharged pass, so the final pass 1 has a free
+     ledger.
+   - Estimate 200–300.
+3. **The shift pass:**
+   - under option (S), 80–150, including the one-line change and its tests;
+   - without it, the simulation, 600–1,200 (finding 2).
+4. **Assembly and F2's deletion:**
+   - `buildFQ_ledgerFree` without `hn1`/`hn2`;
+   - `CompleteOn`;
+   - `S2bInR` v4, with its pins and perturbations;
+   - `FreeQ` and `FreeE` deleted, with `FreeRun`'s F2 part.
+   - Estimate 150–250 new lines, and about −1,500 deleted.
+5. **Tests** in new files, each under 120 s. Estimate 100–200.
+
+**Projection:**
+- With option (S): 1,486 plus 680–1,150, so 2,170–2,640. That is under the 3,000 trigger.
+- Without it: 2,690–3,690. That likely reaches the trigger in step 3.
+
+**For the lead: option (S)** (finding 2, above) is the open decision. Steps 1, 2, 4 and 5 don't
+depend on it. I continue with them, and I will stop before step 3 if no decision has arrived by
+then.
+
+### Steps 3–4: the claim is proved; stopped before the shift pass (2026-12-09; `ce7ca852`)
+
+`git diff --shortstat <merge-base> HEAD -- Risch Risch.lean`: 1,830 added, 34 removed (moved). No
+`sorry`. `#print axioms` on `reached_claim`, `reached_final` and `bstep_go_LIndF`: `propext`,
+`Classical.choice`, `Quot.sound`.
+
+**Done since the checkpoint** (items 1–2 of the checkpoint's list):
+- `path_step`: the hypotheses of the cross-pass step lemma `bstep_mapRebase_ch` hold at every state
+  of an uncharged restart pass before its re-basing stop. They come from:
+  - `pass_facts`;
+  - the stop's data (`bstep_restart_noRE`);
+  - `hsplit_FQ` and `hrel_FQ`;
+  - the divisor relation from `epos`.
+- **`reached_claim` (the strictly increasing claim, decisions 1–2, on the widened scope).** On every
+  choice the run reaches, the uncharged pass asks for a re-basing only at a position after every
+  charged one. The induction step:
+  - before the new restart position, the next pass is the re-based image of the previous one
+    (`go_mapRebase_path`);
+  - at that position it does not re-base again (`bstep_restart_noRE`).
+- **`reached_final`.** On reached choices, a finished pass 1 is its uncharged pass
+  (`go_charged_eq`), so its ledger keeps `pass_facts`'s invariants. Its exponents are independent
+  and its log entries free, so pass 1's certificates (`c1`, `c1'`) have free ledgers on the widened
+  scope.
+
+**Stopped before item 3, the shift pass, as announced.** Option (S) (finding 2) is still undecided.
+`buildFQ_ledgerFree` without `hn1`/`hn2` also needs pass 2's certificate `c2`. That is either
+option (S), estimated at 80–150 lines, or the simulation, estimated at 600–1,200 lines. Projection:
+- with (S), about 2,300–2,600 lines in total;
+- without it, about 2,800–3,500, which likely reaches the 3,000 trigger.
+
+### Option (S): signed off (the lead, 2026-12-09), verbatim
+
+> Option (S) signed off: the shift pass in buildCT runs with charged :=
+> []; a re-basing request ends the walk and buildCT falls back to pass
+> 1's certificate. Update buildCT's pin in Adr55Statements with a mutant
+> (charged restored to the pass-1 list). Re-run the 51 probes and the
+> S2bFreeLedger tests and confirm no answer changes on S2b's scope;
+> record any change outside it under rule 14. Then the assembly, F2's
+> deletion and the tests, same trigger.
+
+### Steps 3–4 done: option (S), the assembly, F2's deletion, the tests (2026-12-09; branch `tb-debt27-s34`)
+
+`git diff --shortstat <merge-base> HEAD -- Risch Risch.lean`: 14 files changed, 1965 insertions(+), 1998 deletions(-). F2's
+deletion accounts for most of the removed lines. No `sorry`. `lake build`: success (5,813 jobs).
+`scripts/ci_local/preflight.sh`: passed.
+
+**Option (S)** (`f7ee04f3`): `buildCT`'s pass 2 is `bpass cf { rn with shift := shiftsOf cf b1, charged := [] } …`.
+- The pin in `Test/Adr55Statements.lean` is updated.
+- A new mutant restores the pass-1 charges ("TB-D5 buildCT with pass 2 charged (option (S) undone)").
+- `scripts/test_adr55_statements.py`: 81 perturbed copies rejected (80 before), 10 perturbed texts
+  rejected, rc 0.
+
+**Re-run of the probes with (S)**, 68 inputs, one process each, through `heavy_run.sh --light`:
+- The 51 probes of the widened-scope measurement give the same certificate and the same `runE`
+  answer as before (S).
+  - The probe files' classification line no longer compiles, because the two predicates were
+    removed while the run was in progress. That line is not part of the comparison.
+- `Test/S2bFreeLedger1–5` pass (rc 0, 48–123 s).
+- **No answer changed, on S2b's scope or outside it** (the `sfIn`-outside `W` probes included).
+  So there is nothing to record under rule 14 for (S).
+
+**The assembly** (`d2cbf6c9`):
+- **`buildFQ_ledgerFree` without `hn1`/`hn2` (signed text: `SignedD27.lean`).** It is proved from:
+  - `reached_final` (pass 1, through the claim);
+  - `pass_free` (pass 2, uncharged under (S), from pass 1's ledger).
+- **`S2bInR` v4** `= S2bIn ∧ expArgHasLog = false`. `CompleteOn` (C-S2) follows without the
+  narrowings.
+- **F2 deleted:**
+  - `FreeQ.lean` and `FreeE.lean`;
+  - `FreeRun`'s F2 part (now the new proof);
+  - `buildFQ_FrInv`, `bstep_go_LInd` and `exp_args_noEL`.
+- **The two narrowing predicates removed in one trust-base change**, as signed:
+  - `expArgHasXFreeExp` and `xFreeExpArgHasExp`;
+  - their pins (`D_expArgHasXFreeExp_C`, `D_xFreeExpArgHasExp_C`);
+  - their two mutants;
+  - `Test/S2bNarrowGuards.lean`.
+- **Pins** regenerated by `scripts/gen_s2b_statements.py` (`D_S2bInR_C` and
+  `T_buildFQ_ledgerFree`).
+- **Perturbations** (`scripts/test_s2b_statements.py`): as signed, with one adaptation. The
+  predicates no longer exist, so the "narrowed again" forgeries state the narrowing inline ("no
+  exp inside an exp argument") in `S2bInR` and as a `buildFQ_ledgerFree` hypothesis. Result:
+  151 negative controls rejected, 2 positive controls, rc 0.
+
+**Changed test expectations (rule 14): scope classifications only; no answer changed.**
+
+| file | guard | old | new |
+|---|---|---|---|
+| `Test/S2bRunE.lean` | `inScope eC` (C′) | `false` | `true` |
+| `Test/S2bRunE.lean` | `inScope (exp(x + e))` | `false` | `true` |
+| `Test/S2bFreeLedger1–5` | `inScope t_*` for the 29 nested probes | `false` | `true` |
+| `Test/S2bP.lean` | the two predicates' sanity guards | (predicates' values) | replaced by `inScope` guards for v4: C′ and its controls, `exp(e^e)`, `exp(e²/2)`, `exp(x+e)` in; a log in an exp's argument, `exp(x+eˣ)`, `exp(x·e)` out |
+
+**New tests:**
+- `Test/S2bWide1–5`. Each file was measured at 22–100 s under the light quota.
+- They contain:
+  - the certificates and answers of 24 formerly excluded nested probes (the commit message's "26"
+    is wrong);
+  - the 9 in-scope `W` probes;
+  - the degenerate controls `W17`/`W18` (outside `sfIn`).
+- **Slow probes kept as comments in `S2bFreeLedger1`:** `t_A8` (300 s), `t_B3` (235 s),
+  `t_E2` (199 s), `t_B4` (111–180 s) and `t_B2` (100–115 s).
+- **Negative control:** a copy with one certificate changed (`t_B6`'s ledger length 3 → 4) fails at
+  that guard.
+
+**Known debt 27 is closed on the branch:** C-S2 holds on `S2bInR` v4, the scope without the
+two exp narrowings. Not yet merged.
