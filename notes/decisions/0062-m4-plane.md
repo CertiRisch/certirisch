@@ -2526,7 +2526,17 @@ theorem checkHerm_hermP (C : Curve) [Fact (Irreducible C.toPolyK)] (hC : ClassP 
 end Risch.AlgC.M4.P3
 ```
 
-### 2.24 P4: residues on class P (design, 2026-12-09; for sign-off)
+### 2.24 P4: residues on class P (design, 2026-12-09; signed off 2026-12-10)
+
+> P4 design signed off as restructured (residue layer only; run body, residue-free path and partial gate at the end of
+> P5; rational and R-B paths after P7). Decisions 1–5 agreed; label S₄⁰ in the ADR as a partial-gate scope, not
+> milestone 4's claim. One check before proofs: at a finite point where x ramifies (F_y = 0, x − x₀ = tᵉ), the residue
+> of (G/V)dx is e·G(P)/V′(x₀), while the eigenvalue of G·V′⁻¹ is G(P)/V′(x₀) with multiplicity e. Make P4-S1's
+> statement exact there ("up to multiplicity m" must say what it means) and write the argument in the ADR; or show
+> that V can't vanish at such points. […] Then proofs, riskiest first. Checkpoint at 2,000 lines, trigger at 11,000.
+> (the lead, 2026-12-10)
+
+The answer to the check is in §2.24.1a. `V` can vanish at a ramified point, so P4-S1 now names `m` exactly.
 
 **What the scoping report's P4 needs, re-checked against the library.** The report's P4 row is "residues place by
 place, the joined factor list; the run body with residue-free and rational paths, R-B `refused`; partial gate". Three
@@ -2566,6 +2576,8 @@ P5's `L(D∞)`, and its rational path waits for P6/P7. A partial gate at P4 woul
 - **No run body in P4.** The run and the residue-free path come with P5's `L(D∞)`.
 - **The partial gate is at the end of P5,** with the scope
   `S₄⁰ := S₃ ∨ (ClassP C ∧ den ≠ 0 ∧ ResidueFree inp)`.
+  - **`S₄⁰` is a partial-gate scope, not milestone 4's claim.** Milestone 4's claim stays `S₄` (M4-D27′,
+    `CompleteOn2 S4 integrateM4`), proved after P7. `S₄⁰`'s `CompleteOn2` is an intermediate result.
   - This follows milestone 1's precedent, `S10` (M1-D3⁰).
   - `.outOfScope` on a class P input with residues then means `¬ S₄⁰`, so `CompleteOn2 S₄⁰ integrateM4⁰` can hold.
 - **The rational path and R-B go after P7,** where the scope becomes `S₄`.
@@ -2623,6 +2635,45 @@ order `≥ 0`.
 - It also needs `L ≅ Frac(Ck[x, y]/F)`. That uses `R.gen`, `x′ = 1` (so `x` is transcendental), and **absolute
   irreducibility**, which is `SmoothIrr.factor_trivial_of_smooth` (proved, §2.20 item 5).
 
+#### 2.24.1a Ramified finite points: what `m` is (the lead's check, 2026-12-10)
+
+**`V` can vanish at a ramified point.** `hermV` makes `V = rad(g.d·E)`. `E` is the squarefree part of `R = det(F_y)`,
+and `R` vanishes at every `x₀` over which some point has `F_y = 0`. So `E(x₀) = 0`, and hence `V(x₀) = 0`, at every
+ramified `x₀`, whatever `g` is.
+
+Such residues are nonzero in general. On the Fermat cubic `y³ + x³ − 1`, take `g = 1/(x − 1)` (test `g3`'s
+denominator). There is one point over `x = 1`: `P = (1, 0)`, with `F_y(P) = 0` and `F_x(P) = 3`, so `e = 3`.
+- In the local parameter `t = y`, `x − 1 = −t³/3 + …`.
+- So `res_P(dx/(x − 1)) = 3`.
+- But `a(P) = G(P)/V′(1) = 1`, an eigenvalue of multiplication by `a` with multiplicity 3 (`A`'s local length at `P`).
+
+**The argument at any `DPlace`.** Let `p` be a `DPlace` with `ord φ(x) ≥ 0`, and set `α = φ(x)₀`, `β = φ(y)₀`.
+- If `V(α) ≠ 0`, the residue is `0`.
+- If `V(α) = 0`, let `m := ord_t(φ(x) − α) ≥ 1`. Then
+  `φ(r)·dφ(x)/dt = h·(dφ(x)/dt)/(φ(x) − α)`, with `h = φ(G)·(φ(x) − α)/φ(V)`.
+  - `h` has order `≥ 0` and `h(0) = G(α, β)/V′(α) = a(α, β)`: here `φ(V) = (φ(x) − α)·φ(W)` with `W(α) = V′(α)`,
+    where `V = (x − α)·W`.
+  - `(dφ(x)/dt)/(φ(x) − α)` has a simple pole with residue exactly `m`.
+  - So **`res_p = m·a(α, β)`**.
+- For the normalized place at `P`, `m = e_P`:
+  - unramified: `t = x − α`, so `m = 1`;
+  - ramified: `t = y − β`, so `m = e`, the multiplicity of `β` in `F(α, Y)`.
+- For a reparametrized `DPlace` (`t ↦ tᵏ`), `m = k·e_P`.
+
+**At infinity.** `m := −ord_t φ(x) ≥ 1`, and `res_p = m·ρ(β)`, with `m = 1` at the normalized place.
+
+So P4-S1 states `m` by these formulas, not "up to multiplicity". The residue is `m` times a root, where the root is the
+value `a(P)` (finite) or `ρ(β)` (infinite). The root's multiplicity in `R_fin` is the sum of the local lengths of the
+points with that value; for a single point that is `e_P`. Each point's own residue carries its own `e_P` through `m`.
+
+**Consequences.**
+- P4-S2 and P4-S3 are unaffected: `m ≥ 1` is an integer, so zero and rationality survive.
+- **The R-B path (after P7) needs the actual residues `e_P·a(P)`.** It builds its divisor place by place, with each
+  place's `e_P` read from the fibre (the multiplicity of `β` in `F(α, Y)`), not from `R_fin`'s factorization. That
+  path's design must say so; it is recorded here as its first requirement.
+- **A permanent test:** `g = 1/(x − 1)` on the Fermat cubic. `R_fin` has the root 1 (with multiplicity 3), the
+  numerical residue at `P` is 3, and the residue theorem's sum includes it with weight 3.
+
 #### 2.24.2 Definitions (computable, over `ℚ`) and statements
 
 | # | name | what |
@@ -2635,7 +2686,7 @@ order `≥ 0`.
 
 | # | name | statement |
 |---|---|---|
-| P4-S1 | `res_root_P` | `ClassP inp.C → inp.den ≠ 0 →` in every realization `R`, at every `DPlace` `p`: `∃ m z, 1 ≤ m ∧ p.res R.gVal = m * z ∧ (z = 0 ∨ cval z (resFinP inp) = 0 ∨ cval z (resInfP inp) = 0)`. Same shape as `res_root3`. Residues of `g` and of `r` agree because `res_deriv` kills `h′` |
+| P4-S1 | `res_root_P` | `ClassP inp.C → inp.den ≠ 0 →` in every realization `R`, at every `DPlace` `p`, two cases with `m` named (§2.24.1a). **(fin)** If `0 ≤ ord φ(x)`, with `α := φ(x)₀`, `β := φ(y)₀` and `m := ord (φ(x) − α)`: either `p.res R.gVal = 0`, or `V(α) = 0`, `1 ≤ m`, `p.res R.gVal = m · aEval α β` and `cval (aEval α β) (resFinP inp) = 0`. **(inf)** If `ord φ(x) < 0`, with `m := −ord φ(x)`: `1 ≤ m`, and `∃ β`, a root of `topF`, with `p.res R.gVal = m · ρ(β)` and `cval (ρ β) (resInfP inp) = 0`. Here `aEval α β = Σ Gᵢ(α)·tV(α)·βⁱ`. It refines `res_root3`'s shape `∃ m z, …`, which follows as a corollary (`res_root_P'`). Residues of `g` and `r` agree because `res_deriv` kills `h′` |
 | P4-S2 | `resZeroP_iff` | `ClassP inp.C → inp.den ≠ 0 → (resZeroP inp = true ↔ ResidueFree inp)` |
 | P4-S3 | `resRatP_iff` | `ClassP inp.C → inp.den ≠ 0 → (resRatP inp = true ↔ RationalResidues inp)` |
 | P4-S4 | `elementary_iff_of_residueFree_P` | `ClassP inp.C →` in every realization, `(∀ p : DPlace Ck L, p.res R.gVal = 0) → (HasElementaryIntegralAnyConstants L R.gVal ↔ ∃ v : L, v′ = R.gVal)`. Same shape as M1's `elementary_iff_of_residueFree` |
