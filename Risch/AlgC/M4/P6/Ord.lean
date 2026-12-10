@@ -247,4 +247,44 @@ theorem exists_condP (F : k[X][X]) (ξ η : L) (c : ℕ) :
 
 end Cond
 
+section Const
+
+variable {E : Type*} [Field E]
+
+local notation "cc" => (PowerSeries.constantCoeff (R := E))
+
+lemma cc_parP_fst (F : E[X][X]) (ξ η : E) (h0 : evalAt F ξ η = 0)
+    (hsm : evalAt (dXL F) ξ η ≠ 0 ∨ evalAt (derivative F) ξ η ≠ 0) : cc (parP F ξ η).1 = ξ := by
+  rw [parP]
+  by_cases hy : evalAt (derivative F) ξ η ≠ 0
+  · rw [if_pos hy]; simp
+  · rw [if_neg hy]; exact (brX_spec F ξ η h0 (hsm.resolve_right hy)).2
+
+lemma cc_eval₂_C (r : E[X]) (Z : PowerSeries E) : cc (r.eval₂ PowerSeries.C Z) = r.eval (cc Z) := by
+  rw [Polynomial.hom_eval₂]
+  have : (PowerSeries.constantCoeff (R := E)).comp PowerSeries.C = RingHom.id E := by ext; simp
+  rw [this]; rfl
+
+/-- **The order of a function of `x`**: `ord_{(ξ, η)} q(x) = mult_ξ(q)·mult_η F(ξ, ·)`. -/
+theorem ordAff_C (F : E[X][X]) (q : E[X]) (ξ η : E) (h0 : evalAt F ξ η = 0)
+    (hsm : evalAt (dXL F) ξ η ≠ 0 ∨ evalAt (derivative F) ξ η ≠ 0) (hf : F.map (evalRingHom ξ) ≠ 0)
+    (hq : q ≠ 0) :
+    ordAff F (Polynomial.C q) ξ η = q.rootMultiplicity ξ * (F.map (evalRingHom ξ)).rootMultiplicity η := by
+  obtain ⟨r, hr, hnd⟩ := exists_eq_pow_rootMultiplicity_mul_and_not_dvd q hq ξ
+  have hr0 : r.eval ξ ≠ 0 := fun h => hnd (dvd_iff_isRoot.2 h)
+  have hx := ordAff_xsub F ξ η h0 hsm hf
+  rw [ordAff, evalSerL_C] at hx ⊢
+  set Xs := (parP F ξ η).1
+  have hXs : cc Xs = ξ := cc_parP_fst F ξ η h0 hsm
+  conv_lhs => rw [hr, Polynomial.eval₂_mul, Polynomial.eval₂_pow]
+  rw [order_mul_unit _ _ (by rw [cc_eval₂_C, hXs]; exact hr0), PowerSeries.order_pow, hx, nsmul_eq_mul]
+
+/-- **The fibre sum** over an algebraically closed field: `Σ_η mult_η f = n` for `f` of degree `n`. -/
+theorem sum_rootMultiplicity [IsAlgClosed E] [DecidableEq E] (f : E[X]) :
+    ∑ η ∈ f.roots.toFinset, f.rootMultiplicity η = f.natDegree := by
+  rw [← IsAlgClosed.card_roots_eq_natDegree, ← Multiset.toFinset_sum_count_eq]
+  exact Finset.sum_congr rfl fun η _ => (count_roots f).symm
+
+end Const
+
 end Risch.AlgC.M4.P6

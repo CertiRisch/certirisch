@@ -474,6 +474,7 @@ import Risch.AlgC.M4.P5.Run
 import Risch.GC.DetGE
 import Risch.AlgC.M4.P6.Branch
 import Risch.AlgC.M4.P6.Ord
+import Risch.AlgC.M4.P6.Inf
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
