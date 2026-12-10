@@ -752,6 +752,10 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P4.y_reg_P, "G"),
   (`Risch.AlgC.M4.P4.res_fin_P, "G"),
   (`Risch.AlgC.M4.P4.res_g_fin, "G"),
+  -- (P4's L7 at infinity, 2026-12-10: the realization's [Algebra Ck L]; M4/P4/ResInf.lean)
+  (`Risch.AlgC.M4.P4.GReal_ringHom_ext, "G"),
+  (`Risch.AlgC.M4.P4.isTransc_φx, "G"),
+  (`Risch.AlgC.M4.P4.res_inf, "G"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),
