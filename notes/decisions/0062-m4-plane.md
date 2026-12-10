@@ -2862,6 +2862,153 @@ planted wrong guard fails.
 Estimate for the rest: 600–1,200 lines, so P4 totals about 2,600–3,200, below §2.24.4's 5,500–10,900. Most of the saving
 came from GI's machinery (`placeOf`, `mem_range_of_embeddings`) and Mathlib's resultants.
 
+#### 2.24.8 P4's top-level texts, pinned (2026-12-10)
+
+These are P4-D0 (`gP`), D2–D5 with their helpers, P4-S1 (`res_root_P`, with `res_root_P'`), P4-S2, P4-S3 and P4-S4, as in
+`Risch/AlgC/M4/P4/` (docstrings omitted).
+- `~/scratch/adr62/lean/gen_p4.py` re-emits this block and pins it to the repo: `pin_def` for the definitions (`sPow`
+  through its equation lemma), and `#same_type` and `#same_binders` for the theorems.
+- `test_p4_statements.py` is its negative control.
+- The definitions are the run's routing data. Every theorem holds for them as computed from `f` and `g`, with no
+  witnesses (rule 9c).
+
+```lean
+namespace Risch.AlgC.M4.P4
+
+open CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M4 Risch.AlgC.M4.P3
+open scoped Differential
+
+def gP (inp : AlgInput) : BElt := ⟨yreduce inp.C.n inp.C.low inp.num, inp.den⟩
+
+def amod (C : Curve) (p : PQ) : PQ := p % topB C
+
+def sMul (C : Curve) (K : ℕ) (a b : List PQ) : List PQ :=
+  (List.range (K + 1)).map fun m => amod C (((List.range (m + 1)).map fun i => lget a i * lget b (m - i)).sum)
+
+def sAdd (K : ℕ) (a b : List PQ) : List PQ := (List.range (K + 1)).map fun m => lget a m + lget b m
+
+def polySer (p : PQ) : List PQ := (List.range (p.natDegree + 1)).map fun j => pC (p.coeff j)
+
+def ftil (C : Curve) (j : ℕ) : PQ := if j = C.n then 1 else lget C.atInf.low j
+
+def fEval (C : Curve) (K : ℕ) (Y : List PQ) : List PQ :=
+  (List.range (C.n + 1)).reverse.foldl (fun acc j => sAdd K (sMul C K acc Y) (polySer (ftil C j))) []
+
+def dInv (C : Curve) : PQ := (CPolynomial.normXgcd (topB C) (CPolynomial.derivative (topB C))).2.2
+
+def infSerP (C : Curve) (K : ℕ) : List PQ :=
+  (List.range K).foldl (fun Y m => Y ++ [amod C (-(lget (fEval C K Y) (m + 1)) * dInv C)]) [amod C pX]
+
+def sInv1 (K : ℕ) (a : List PQ) : List PQ :=
+  (List.range K).foldl (fun v m =>
+    v ++ [-(((List.range (m + 1)).map fun j => lget a (j + 1) * lget v (m - j)).sum)]) [1]
+
+def sPow (C : Curve) (K : ℕ) (Y : List PQ) : ℕ → List PQ
+  | 0 => [1]
+  | k + 1 => sMul C K (sPow C K Y k) Y
+
+def bndG (n : ℕ) (c : List PQ) : ℕ := ((List.range n).map fun k => (lget c k).natDegree + k).foldl max 0
+
+def rhoP (C : Curve) (r : BElt) : PQ :=
+  let B := bndG C.n r.c
+  let D := r.d.natDegree
+  if B + 1 < D then 0 else
+  let K := B + 1 - D
+  let Y := infSerP C K
+  let P : ℕ → List PQ := fun k => (List.range (B - k + 1)).map fun j => pC ((lget r.c k).coeff (B - k - j))
+  let Vr : List PQ := (List.range (D + 1)).map fun j => pC (r.d.coeff (D - j))
+  let S := ((List.range C.n).map fun k => sMul C K (P k) (sPow C K Y k)).foldl (sAdd K) []
+  let H := sMul C K S (sInv1 K Vr)
+  amod C (-(lget H K))
+
+def sylL (f g : List PQ) (m n : ℕ) : Mat :=
+  (List.range (m + n)).map fun i => (List.range (m + n)).map fun j =>
+    if j < m then (if j ≤ i ∧ i ≤ j + n then lget g (i - j) else 0)
+    else (if j - m ≤ i ∧ i ≤ j - m + m then lget f (i - (j - m)) else 0)
+
+def resL (f g : List PQ) (m n : ℕ) : PQ := mdet (sylL f g m n) (m + n)
+
+def coeffL (p : PQ) : List PQ := (List.range (p.natDegree + 1)).map fun j => pC (p.coeff j)
+
+def aCoords (n : ℕ) (r : BElt) (t : PQ) : List PQ := (List.range n).map fun k => (lget r.c k * t) % r.d
+
+def zMinus (n : ℕ) (a : List PQ) (z : ℚ) : List PQ :=
+  (List.range n).map fun k => (if k = 0 then pC z else 0) - lget a k
+
+def rFinAt (C : Curve) (V : PQ) (a : List PQ) (z : ℚ) : ℚ :=
+  let N := resL (fList C) (zMinus C.n a z) C.n (C.n - 1)
+  (resL (coeffL V) (coeffL N) V.natDegree N.natDegree).coeff 0
+
+def interpMonic (D : ℕ) (val : ℚ → ℚ) : PQ :=
+  pX ^ D + CPolynomial.CLagrange.interpolate (Finset.range D) (fun i : ℕ => (i : ℚ))
+    (fun i => val (i : ℚ) - (i : ℚ) ^ D)
+
+def resFinP (inp : AlgInput) : PQ :=
+  let hw := hermP inp.C (gP inp)
+  let V := hw.r.d
+  let a := aCoords inp.C.n hw.r hw.t
+  interpMonic (inp.C.n * V.natDegree) (rFinAt inp.C V a)
+
+def resInfP (inp : AlgInput) : PQ :=
+  let ρ := rhoP inp.C (hermP inp.C (gP inp)).r
+  interpMonic inp.C.n fun z =>
+    (resL (coeffL (topB inp.C)) (coeffL (pC z - ρ)) inp.C.n (inp.C.n - 1)).coeff 0
+
+def resZeroP (inp : AlgInput) : Bool := Risch.AlgC.M1.isMonoZ (resFinP inp) && Risch.AlgC.M1.isMonoZ (resInfP inp)
+
+def resRatP (inp : AlgInput) : Bool :=
+  (factorQ (resFinP inp)).all (fun fe => fe.1.natDegree == 1) &&
+    (factorQ (resInfP inp)).all fun fe => fe.1.natDegree == 1
+
+section S1
+
+variable {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+  [Algebra Ck L] [CharZero L]
+
+local notation "Cc" => HahnSeries.C (Γ := ℤ) (R := Ck)
+local notation "tp" => CompPoly.CPolynomial.toPoly
+
+noncomputable def aEvalP (inp : AlgInput) (α β : Ck) : Ck :=
+  aEval inp.C.n (aCoords inp.C.n (hermP inp.C (gP inp)).r (hermP inp.C (gP inp)).t) α β
+
+noncomputable def rhoEvP (inp : AlgInput) (β : Ck) : Ck := evB β (rhoP inp.C (hermP inp.C (gP inp)).r)
+
+theorem res_root_P (hC : ClassP inp.C) (hd : inp.den ≠ 0) (R : AlgReal inp Ck L) (p : DPlace Ck L) :
+    ((0 : WithTop ℤ) ≤ (p.φ R.x).orderTop →
+      ∃ m : ℤ, 1 ≤ m ∧ (p.φ R.x - Cc ((p.φ R.x).coeff 0)).orderTop = (m : WithTop ℤ) ∧
+        (p.res R.gVal = 0 ∨
+          (((tp (hermP inp.C (gP inp)).r.d).map (algebraMap ℚ Ck)).eval ((p.φ R.x).coeff 0) = 0 ∧
+            p.res R.gVal = (m : Ck) * aEvalP inp ((p.φ R.x).coeff 0) ((p.φ R.y).coeff 0) ∧
+            cval (aEvalP inp ((p.φ R.x).coeff 0) ((p.φ R.y).coeff 0)) (resFinP inp) = 0))) ∧
+    (∀ e : ℤ, 0 < e → (p.φ R.x).orderTop = ((-e : ℤ) : WithTop ℤ) →
+      ∃ β : Ck, ((topF inp.C.n inp.C.toPoly).map (algebraMap ℚ Ck)).IsRoot β ∧
+        p.res R.gVal = (e : Ck) * rhoEvP inp β ∧ cval (rhoEvP inp β) (resInfP inp) = 0) := by
+  sorry
+
+theorem res_root_P' (hC : ClassP inp.C) (hd : inp.den ≠ 0) (R : AlgReal inp Ck L) (p : DPlace Ck L) :
+    ∃ (m : ℤ) (z : Ck), 1 ≤ m ∧ p.res R.gVal = (m : Ck) * z ∧
+      (z = 0 ∨ cval z (resFinP inp) = 0 ∨ cval z (resInfP inp) = 0) := by
+  sorry
+
+end S1
+
+theorem resZeroP_iff (inp : AlgInput) (hC : ClassP inp.C) (hd : inp.den ≠ 0) :
+    resZeroP inp = true ↔ ResidueFree inp := by
+  sorry
+
+theorem resRatP_iff (inp : AlgInput) (hC : ClassP inp.C) (hd : inp.den ≠ 0) :
+    resRatP inp = true ↔ RationalResidues inp := by
+  sorry
+
+theorem elementary_iff_of_residueFree_P {inp : AlgInput} (hC : ClassP inp.C)
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (h0 : ∀ p : DPlace Ck L, p.res R.gVal = 0) :
+    Risch.HasElementaryIntegralAnyConstants L R.gVal ↔ ∃ v : L, v′ = R.gVal := by
+  sorry
+
+end Risch.AlgC.M4.P4
+```
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
