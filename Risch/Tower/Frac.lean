@@ -1,5 +1,6 @@
 import Risch.Rational.FastDiv
 import Risch.Rational.Squarefree
+import Risch.Rational.Henrici
 import Risch.DifferentialAlgebra.MonomialDerivation
 
 /-!
@@ -116,6 +117,64 @@ instance : NNRatCast (Frac K) := ⟨fun q => cst q⟩
 instance : RatCast (Frac K) := ⟨fun q => cst q⟩
 instance : Pow (Frac K) ℕ := ⟨fun f n => npowRec n f⟩
 instance : Pow (Frac K) ℤ := ⟨fun f n => zpowRec npowRec n f⟩
+
+/-! ### Compiled fast paths (ADR 0051, FQ fix (B))
+
+`@[csimp]` lemmas, each a proved equality, so compiled code runs Henrici's product and sum
+(`Risch/Rational/Henrici.lean`) instead of normalizing the full product or sum. The definitions
+above are unchanged and are what proofs see. They come before any code in this file that uses
+the instances, so that code is compiled with the fast versions too. -/
+
+/-- Henrici's product of reduced representatives. -/
+def mulH (f g : Frac K) : Frac K := ⟨RatFn.mulH f.1 g.1, (RatFn.mulH_spec f.2 g.2).1⟩
+
+/-- Henrici's sum of reduced representatives. -/
+def addH (f g : Frac K) : Frac K := ⟨RatFn.addH f.1 g.1, (RatFn.addH_spec f.2 g.2).1⟩
+
+/-- Negation without normalizing: `-(a/b) = (-a)/b` is reduced when `a/b` is. -/
+def negH (f : Frac K) : Frac K := ⟨-f.1, RatFn.neg_isReduced f.2⟩
+
+/-- Henrici's sum with the negation. -/
+def subH (f g : Frac K) : Frac K :=
+  ⟨RatFn.addH f.1 (-g.1), (RatFn.addH_spec f.2 (RatFn.neg_isReduced g.2)).1⟩
+
+theorem mk_mul_eq_mulH (f g : Frac K) : mk (f.1 * g.1) = mulH f g :=
+  toRF_injective (by
+    rw [toRF_mk]; exact ((RatFn.equiv_iff _ _).mp (RatFn.mulH_spec f.2 g.2).2).symm)
+
+theorem mk_add_eq_addH (f g : Frac K) : mk (f.1 + g.1) = addH f g :=
+  toRF_injective (by
+    rw [toRF_mk]; exact ((RatFn.equiv_iff _ _).mp (RatFn.addH_spec f.2 g.2).2).symm)
+
+theorem mk_neg_eq_negH (f : Frac K) : mk (-f.1) = negH f :=
+  toRF_injective (by rw [toRF_mk]; rfl)
+
+theorem mk_sub_eq_subH (f g : Frac K) : mk (f.1 - g.1) = subH f g :=
+  toRF_injective (by
+    rw [toRF_mk]
+    exact ((RatFn.equiv_iff _ _).mp
+      (RatFn.addH_spec f.2 (RatFn.neg_isReduced g.2)).2).symm)
+
+/-- `Mul` through `mulH`. -/
+@[instance_reducible] def instMulH : Mul (Frac K) := ⟨mulH⟩
+/-- `Add` through `addH`. -/
+@[instance_reducible] def instAddH : Add (Frac K) := ⟨addH⟩
+/-- `Neg` through `negH`. -/
+@[instance_reducible] def instNegH : Neg (Frac K) := ⟨negH⟩
+/-- `Sub` through `subH`. -/
+@[instance_reducible] def instSubH : Sub (Frac K) := ⟨subH⟩
+
+@[csimp] theorem instMul_eq_instMulH : @Frac.instMul = @Frac.instMulH := by
+  funext K _ _; show Mul.mk _ = Mul.mk _; congr; funext f g; exact mk_mul_eq_mulH f g
+
+@[csimp] theorem instAdd_eq_instAddH : @Frac.instAdd = @Frac.instAddH := by
+  funext K _ _; show Add.mk _ = Add.mk _; congr; funext f g; exact mk_add_eq_addH f g
+
+@[csimp] theorem instNeg_eq_instNegH : @Frac.instNeg = @Frac.instNegH := by
+  funext K _ _; show Neg.mk _ = Neg.mk _; congr; funext f; exact mk_neg_eq_negH f
+
+@[csimp] theorem instSub_eq_instSubH : @Frac.instSub = @Frac.instSubH := by
+  funext K _ _; show Sub.mk _ = Sub.mk _; congr; funext f g; exact mk_sub_eq_subH f g
 
 @[simp] lemma toRF_zero : toRF (0 : Frac K) = 0 := by
   change toRF (ofP 0) = 0; rw [ofP_eq_mk]; simp
