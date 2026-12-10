@@ -524,6 +524,7 @@ import Risch.AlgC.M4.P6.RedClassP
 import Risch.AlgC.M4.P6.OrdSoundP
 import Risch.AlgC.M4.P6.OrdSoundP2
 import Risch.AlgC.M4.P6.OrdSoundMainP
+import Risch.AlgC.M4.P6.RedHyp
 import Risch.AlgC.M4.P6.OrdMul
 import Risch.AlgC.M4.P6.ResNZ
 import Risch.AlgC.M4.P6.PrinSub
@@ -975,6 +976,20 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P6.hge_offP, "σ"),
   (`Risch.AlgC.M4.P6.hge_infP, "σ"),
   (`Risch.AlgC.M4.P6.ordRedP_sound_raw, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.intF, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.good, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.topSep, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.hint, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.hintInf, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.piInt, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.piSep, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.ok, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.okInf, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.hF, "σ"),
+  (`Risch.AlgC.M4.P6.oEv_witness, "σ"),
+  (`Risch.AlgC.M4.P6.hokP_of, "σ"),
+  (`Risch.AlgC.M4.P6.hokInfP_of, "σ"),
+  (`Risch.AlgC.M4.P6.ordRedP_sound, "σ"),
   (`Risch.AlgC.M4.P6.dXL_mapP, "G"),
   (`Risch.AlgC.M4.P6.derivative_mapP, "G"),
   (`Risch.AlgC.M4.P6.evalAt_mapP, "G"),
