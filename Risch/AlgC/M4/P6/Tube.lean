@@ -170,4 +170,50 @@ theorem tube_order_ram (hy : evalAt (derivative F) ξ η = 0) (R T : (PowerSerie
 
 end Ram
 
+section Unram
+
+local notation "cc" => (PowerSeries.constantCoeff (R := k))
+
+lemma φsh_eq (ξ : k) : φsh ξ = eval₂RingHom PowerSeries.C (PowerSeries.C ξ + PowerSeries.X) := by
+  refine Polynomial.ringHom_ext (fun a => ?_) ?_
+  · simp [φsh]
+  · simp [φsh, add_comm]
+
+lemma eval_φsh (b : k[X][X]) (ξ : k) (Y : PowerSeries k) :
+    (b.map (φsh ξ)).eval Y = evalSerL b (PowerSeries.C ξ + PowerSeries.X) Y := by
+  rw [evalSerL, φsh_eq]
+
+/-- **The unramified tube.** At a point `(ξ, η)` of `F` with `F_y ≠ 0`, for the tube `R̄` of `F(ξ + t, y)` over
+`y − η`, the resultant counts the order. -/
+theorem tube_order_unram (F : k[X][X]) (ξ η : k) (h0 : evalAt F ξ η = 0) (hy : evalAt (derivative F) ξ η ≠ 0)
+    (R T : (PowerSeries k)[X]) (hR : R.Monic) (hfac : F.map (φsh ξ) = R * T)
+    (hRq : R.map cc = (X - C η) ^ 1) (hTη : (T.map cc).eval η ≠ 0) (b : k[X][X]) :
+    (resultant R (b.map (φsh ξ))).order = ordAff F b ξ η := by
+  classical
+  have hq : Irreducible (X - C η : k[X]) := irreducible_X_sub_C η
+  haveI := isLocalRing_adjoinRoot R hR _ hq 1 le_rfl hRq
+  haveI : IsNoetherianRing (AdjoinRoot R) := inferInstance
+  have hdeg := natDegree_R_pos R hR _ hq 1 le_rfl hRq
+  have hdeg1 : R.natDegree = 1 := by
+    have := congrArg natDegree hRq
+    rwa [hR.natDegree_map, pow_one, natDegree_X_sub_C] at this
+  have hmax := maximalIdeal_eq_t R hR _ hq 1 le_rfl hRq rfl
+  have hres : (resultant R (Polynomial.C PowerSeries.X)).order = 1 := by
+    rw [res_C, hdeg1, pow_one, PowerSeries.order_X]
+  obtain ⟨hroot, hcc⟩ := brY_spec F ξ η h0 hy
+  have hRY : R.eval₂ (RingHom.id _) (brY F ξ η) = 0 := by
+    have h : (F.map (φsh ξ)).eval (brY F ξ η) = (R * T).eval (brY F ξ η) := by rw [hfac]
+    rw [eval_φsh, ← shiftX_eval, hroot.eq_zero, eval_mul] at h
+    rw [eval₂_id]
+    refine (mul_eq_zero.1 h.symm).resolve_right fun hT0 => hTη ?_
+    have := congrArg cc hT0
+    rw [map_zero, cc_eval, hcc] at this
+    exact this
+  set ρ := AdjoinRoot.lift (RingHom.id (PowerSeries k)) (brY F ξ η) hRY
+  have hρ : (ρ (AdjoinRoot.mk R (Polynomial.C PowerSeries.X))).order = 1 := by
+    rw [AdjoinRoot.lift_mk, eval₂_C, RingHom.id_apply, PowerSeries.order_X]
+  rw [tube_order_eq R hR hdeg _ hmax hres ρ hρ, AdjoinRoot.lift_mk, eval₂_id, eval_φsh, ordAff, parP, if_pos hy]
+
+end Unram
+
 end Risch.AlgC.M4.P6

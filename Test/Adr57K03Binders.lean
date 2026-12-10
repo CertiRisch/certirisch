@@ -500,6 +500,7 @@ import Risch.AlgC.M4.P6.OrdRowsLocal
 import Risch.AlgC.M4.P6.OrdRowsConv
 import Risch.AlgC.M4.P6.OrdRowsPt
 import Risch.AlgC.M4.P6.Tube
+import Risch.AlgC.M4.P6.FibreSum
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
