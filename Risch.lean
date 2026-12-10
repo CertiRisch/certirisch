@@ -564,6 +564,7 @@ import Risch.AlgC.M4.P6.OrdRowsSpec
 import Risch.AlgC.M4.P6.OrdRowsHensel
 import Risch.AlgC.M4.P6.OrdRowsLocal
 import Risch.AlgC.M4.P6.OrdRowsConv
+import Risch.AlgC.M4.P6.OrdRowsPt
 import Risch.GC.Infinity
 import Risch.GC.Places.Defs
 import Risch.NumField.Defs

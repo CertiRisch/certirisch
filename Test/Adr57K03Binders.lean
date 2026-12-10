@@ -498,6 +498,7 @@ import Risch.AlgC.M4.P6.OrdRowsSpec
 import Risch.AlgC.M4.P6.OrdRowsHensel
 import Risch.AlgC.M4.P6.OrdRowsLocal
 import Risch.AlgC.M4.P6.OrdRowsConv
+import Risch.AlgC.M4.P6.OrdRowsPt
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -859,6 +860,11 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P6.branchP_parP, "G"),
   (`Risch.AlgC.M4.P6.rowsPlace_ge, "G"),
   (`Risch.AlgC.M4.P6.rowsPlace_of_ord, "G"),
+  (`Risch.AlgC.M4.P6.oEvalPt_spec, "G"),
+  (`Risch.AlgC.M4.P6.oInvP_spec, "G"),
+  (`Risch.AlgC.M4.P6.bivLL_dY, "G"),
+  (`Risch.AlgC.M4.P6.bivLL_dX, "G"),
+  (`Risch.AlgC.M4.P6.ptOK_of, "G"),
   (`Risch.AlgC.M4.P6.dXL_mapP, "G"),
   (`Risch.AlgC.M4.P6.derivative_mapP, "G"),
   (`Risch.AlgC.M4.P6.evalAt_mapP, "G"),
