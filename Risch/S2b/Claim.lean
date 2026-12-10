@@ -747,6 +747,199 @@ theorem path_step (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) 
     intro κ0
     exact hrel_FQ rep hrep k J fd bb.L hlf κ0
 
+/-- A cut of `List.range n` is at its own index. -/
+theorem cut_range {n q : ℕ} {A B : List ℕ} (h : List.range n = A ++ q :: B) :
+    A = List.range q ∧ q < n := by
+  have hA := range_prefix h
+  have hlt : A.length < n := by have := congrArg List.length h; simp at this; omega
+  have h4 := congrArg (fun l => l[A.length]?) h
+  simp only [List.getElem?_range hlt, List.getElem?_append_right (le_refl _), Nat.sub_self,
+    List.getElem?_cons_zero, Option.some.injEq] at h4
+  subst h4
+  exact ⟨hA, hlt⟩
+
+theorem range_split {p q : ℕ} (h : q < p) :
+    List.range p = List.range q ++ q :: (List.range p).drop (q + 1) := by
+  conv_lhs => rw [← List.take_append_drop q (List.range p)]
+  rw [List.take_range, Nat.min_eq_left h.le]
+  congr 1
+  rw [List.drop_eq_getElem_cons (by simpa using h)]
+  simp
+
+
+theorem go_split {cf : BCfg (FQ k) KJ} {rn : BRun KJ} {sub : List (ExprK KJ)}
+    {sub0 : List (ExprK (FQ k))} {A B : List ℕ} {q : ℕ} {b b' : BSt (FQ k) KJ}
+    (h : bpass.go cf rn sub sub0 (A ++ q :: B) b = .go b') :
+    ∃ bq bq1, bpass.go cf rn sub sub0 A b = .go bq ∧ bstep cf rn sub sub0 bq q = .go bq1 ∧
+      bpass.go cf rn sub sub0 B bq1 = .go b' := by
+  rw [go_append] at h
+  cases hA : bpass.go cf rn sub sub0 A b with
+  | go bq =>
+    rw [hA] at h
+    simp only [bpass.go] at h
+    cases hs : bstep cf rn sub sub0 bq q with
+    | go bq1 => rw [hs] at h; exact ⟨bq, bq1, rfl, hs, h⟩
+    | _ => rw [hs] at h; cases h
+  | _ => rw [hA] at h; cases h
+
+/-- **The strictly increasing claim** (known debt 27, the restart alternative; decisions 1–2: no
+witness generator, no fallback-(a) entry, here on the widened scope). On choices the run reaches,
+the uncharged pass asks for a re-basing only after every charged position. -/
+theorem reached_claim (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x)
+    {e₀ : ExprK (FQ k)} (κ : FQ k →+* ℂ) (r : ℝ)
+    (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
+    (hsfin : sfIn e₀ = true) (hnl : expArgHasLog e₀ = false) {rn : BRun KJ}
+    (hr : Reached (cfFQ rep k J) (e₀.mapC (liftHom k J)).subterms e₀.subterms rn) :
+    ∀ qs q rest bp, List.range (e₀.mapC (liftHom k J)).subterms.length = qs ++ q :: rest →
+      bpass.go (cfFQ rep k J) { rn with charged := [] } (e₀.mapC (liftHom k J)).subterms
+        e₀.subterms qs initB = .go bp →
+      (bstep (cfFQ rep k J) { rn with charged := [] } (e₀.mapC (liftHom k J)).subterms e₀.subterms
+        bp q).isRE = true →
+      ∀ q', (1, q') ∈ rn.charged → q' < q := by
+  have hι : Function.Injective (liftHom k J) := (liftHom k J).injective
+  have hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true := sfIn_sub hsfin
+  have hnl' := noLogArg_of (J := J) hι hnl
+  set cf := cfFQ rep k J with hcf
+  set sub := (e₀.mapC (liftHom k J)).subterms with hsubdef
+  induction hr with
+  | init => intro _ _ _ _ _ _ _ q' hq'; simp at hq'
+  | @step rn rn' tw tw' b hr hs ih =>
+    have hr' : Reached cf sub e₀.subterms rn' := .step hr hs
+    obtain ⟨hscale, hlc⟩ := reached_scale (φ := liftHom k J) hι κ (fun _ => rfl)
+      (fun y hy => ANZ.of_Pc hy) hdef hsf hch hr
+    have hsp : rn.splitAt = [] := reached_noS (φ := liftHom k J) hι κ (fun _ => rfl)
+      (fun y hy => ANZ.of_Pc hy) hdef hsf hch hnl' hr
+    have hsp' : rn'.splitAt = [] := reached_noS (φ := liftHom k J) hι κ (fun _ => rfl)
+      (fun y hy => ANZ.of_Pc hy) hdef hsf hch hnl' hr'
+    have hshift := Risch.TB.Ex.reached_shift hr
+    have hed := (reached_runOK hr).2.2
+    -- the charged pass is the uncharged one (the induction hypothesis)
+    have hU : ∀ ps, ps = List.range sub.length →
+        bpass.go cf rn sub e₀.subterms ps initB = bpass.go cf { rn with charged := [] } sub e₀.subterms ps initB := by
+      intro ps hps
+      refine go_charged_eq ps initB fun qs q rest bp hcut hgo hre => ?_
+      rw [List.contains_eq_any_beq, List.any_eq_false]
+      intro kp hkp heq
+      have hk : kp = (1, q) := by simp at heq; exact heq.symm
+      subst hk
+      have := ih qs q rest bp (by rw [← hps, hcut]) hgo hre q hkp
+      omega
+    unfold loopStep at hs
+    dsimp only at hs
+    split at hs
+    · rename_i upd p b0 hb
+      exact ((bpass_nr (φ := liftHom k J) hι κ (fun _ => rfl) (fun y hy => ANZ.of_Pc hy) hdef hsf
+        hch hscale hlc).2 upd p hb).elim
+    · rename_i ps b0 hb
+      split_ifs at hs with hfr
+      cases hs
+      have : ps = [] := by simpa [hsp] using hsp'
+      subst this
+      simp at hfr
+    · rename_i upd p b0 hb
+      split_ifs at hs with hfr
+      cases hs
+      intro qs' q rest' bp' hcut' hgo' hre' q' hq'
+      set U : BRun KJ := { rn with charged := [] } with hUdef
+      let U' : BRun KJ := ⟨rn.scale, rn.lc, rn.shift, mergeE rn.ediv upd, rn.splitAt, [], rn.passes + 1⟩
+      have hb' : bpass.go cf U sub e₀.subterms (List.range sub.length) initB = .rescaleE upd p b := by
+        rw [← hU _ rfl]; exact hb
+      obtain ⟨qs, p0, rest, bp, hcut, hgo, hst⟩ := go_cut _ _ _ (fun _ h => by cases h) hb'
+      obtain ⟨hqs, -⟩ := cut_range hcut
+      obtain ⟨hqs', hqlt⟩ := cut_range hcut'
+      obtain ⟨hreg, -, ⟨-, hJ, -, -, hsh, hg, -, -⟩, hF⟩ :=
+        pass_facts rep hrep κ r hdef hsfin hnl (rn := U) hscale hlc hsp hshift rfl hed qs.length bp
+          (by rw [← range_prefix hcut]; exact hgo)
+      obtain ⟨-, -, hAI⟩ := hF bp.L (List.prefix_refl _)
+      obtain ⟨rr, hupd, hpp, hkeys, hnoRE⟩ := bstep_restart_noRE (rn := U) (rn' := U')
+        (rebaseCtx_cfFQ rep k J e₀) (liftHom k J) rfl hg rfl rfl rfl rfl rfl hreg hsh
+        (qindep_of_listInd hAI) hJ.2 hJ.1 hst
+      subst hpp
+      have hgo'U : bpass.go cf U' sub e₀.subterms qs' initB = .go bp' := hgo'
+      have hre'U : (bstep cf U' sub e₀.subterms bp' q).isRE = true := hre'
+      have hPS := path_step rep hrep κ r hdef hsfin hnl (rn := U) (rn' := U') hscale hlc hsp hshift rfl
+        hed rfl rfl rfl hshift rfl hcut hgo (inpassFd_keys_nodup rr) hkeys (by show mergeE rn.ediv upd = _; rw [hupd])
+      have hpres : ∀ A, (∃ B, qs = A ++ B) → ∀ qs1 q1 qs3 bb bb1, A = qs1 ++ q1 :: qs3 →
+          bpass.go cf U sub e₀.subterms qs1 initB = .go bb →
+          bstep cf U sub e₀.subterms bb q1 = .go bb1 →
+          bstep cf U' sub e₀.subterms (bb.mapRebase cf (inpassFd rr)) q1 =
+            .go (bb1.mapRebase cf (inpassFd rr)) := by
+        rintro A ⟨B, hAB⟩ qs1 q1 qs3 bb bb1 hA h1 h2
+        exact hPS qs1 q1 (qs3 ++ B) bb bb1 (by rw [hAB, hA]; simp) h1 h2
+      have hpq : p < q := by
+        by_contra hle
+        push_neg at hle
+        rcases lt_or_eq_of_le hle with hlt | heq
+        · have hsp2 := range_split hlt
+          rw [hqs, hsp2] at hgo
+          obtain ⟨bq, bq1, hbq, hbq1, -⟩ := go_split hgo
+          have hmap := go_mapRebase_path (fd := inpassFd rr) (List.range q) initB
+            (hpres (List.range q) ⟨q :: (List.range p).drop (q + 1), by rw [hqs]; exact hsp2⟩) hbq
+          rw [hqs'] at hgo'U
+          rw [show initB.mapRebase cf (inpassFd rr) = (initB : BSt (FQ k) KJ) from rfl, hgo'U] at hmap
+          injection hmap with hmap
+          have := hPS (List.range q) q ((List.range p).drop (q + 1)) bq bq1 (by rw [hqs]; exact hsp2) hbq hbq1
+          rw [hmap, this] at hre'U
+          cases hre'U
+        · subst heq
+          have hmap := go_mapRebase_path (fd := inpassFd rr) qs initB
+            (hpres qs ⟨[], by simp⟩) hgo
+          have hqq : qs' = qs := by rw [hqs', hqs]
+          rw [hqq] at hgo'U
+          rw [show initB.mapRebase cf (inpassFd rr) = (initB : BSt (FQ k) KJ) from rfl, hgo'U] at hmap
+          injection hmap with hmap
+          have h2 : (bstep cf U' sub e₀.subterms (bp.mapRebase cf (inpassFd rr)) q).isRE = false := hnoRE
+          subst hmap
+          rw [h2] at hre'U
+          cases hre'U
+      have hq'' : (1, q') ∈ rn.charged ∨ q' = p := by
+        simpa using hq'
+      rcases hq'' with hold | rfl
+      · have := ih qs p rest bp hcut hgo (by rw [hst]; rfl) q' hold
+        omega
+      · exact hpq
+    all_goals cases hs
+
+/-- **Pass 1's final ledger is free** on the widened scope: on reached choices the finished pass is
+its uncharged pass (the claim, `go_charged_eq`), whose states keep the ledger independent. -/
+theorem reached_final (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x)
+    {e₀ : ExprK (FQ k)} (κ : FQ k →+* ℂ) (r : ℝ)
+    (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
+    (hsfin : sfIn e₀ = true) (hnl : expArgHasLog e₀ = false) {rn : BRun KJ}
+    (hr : Reached (cfFQ rep k J) (e₀.mapC (liftHom k J)).subterms e₀.subterms rn)
+    {b1 : BSt (FQ k) KJ}
+    (h : bpass (cfFQ rep k J) rn (e₀.mapC (liftHom k J)).subterms e₀.subterms [] [] (some []) = .go b1) :
+    PassI (e₀.mapC (liftHom k J)).subterms b1 ∧ PassF b1.L (e₀.mapC (liftHom k J)).subterms b1 := by
+  have hι : Function.Injective (liftHom k J) := (liftHom k J).injective
+  have hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true := sfIn_sub hsfin
+  have hnl' := noLogArg_of (J := J) hι hnl
+  obtain ⟨hscale, hlc⟩ := reached_scale (φ := liftHom k J) hι κ (fun _ => rfl)
+    (fun y hy => ANZ.of_Pc hy) hdef hsf hch hr
+  have hsp : rn.splitAt = [] := reached_noS (φ := liftHom k J) hι κ (fun _ => rfl)
+    (fun y hy => ANZ.of_Pc hy) hdef hsf hch hnl' hr
+  have hshift := Risch.TB.Ex.reached_shift hr
+  have hed := (reached_runOK hr).2.2
+  have hclaim := reached_claim rep hrep κ r hdef hch hsfin hnl hr
+  have hU : bpass.go (cfFQ rep k J) rn (e₀.mapC (liftHom k J)).subterms e₀.subterms
+      (List.range (e₀.mapC (liftHom k J)).subterms.length) initB =
+      bpass.go (cfFQ rep k J) { rn with charged := [] } (e₀.mapC (liftHom k J)).subterms e₀.subterms
+        (List.range (e₀.mapC (liftHom k J)).subterms.length) initB := by
+    refine go_charged_eq _ initB fun qs q rest bp hcut hgo hre => ?_
+    rw [List.contains_eq_any_beq, List.any_eq_false]
+    intro kp hkp heq
+    have hk : kp = (1, q) := by simp at heq; exact heq.symm
+    subst hk
+    have := hclaim qs q rest bp hcut hgo hre q hkp
+    omega
+  have h' : bpass.go (cfFQ rep k J) { rn with charged := [] } (e₀.mapC (liftHom k J)).subterms
+      e₀.subterms (List.range (e₀.mapC (liftHom k J)).subterms.length) initB = .go b1 := by
+    rw [← hU]; exact h
+  obtain ⟨-, -, hI, hF⟩ := pass_facts rep hrep κ r hdef hsfin hnl (rn := { rn with charged := [] })
+    hscale hlc hsp hshift rfl hed _ b1 h'
+  exact ⟨hI, hF b1.L (List.prefix_refl _)⟩
+
 end PassFQ
 
 end Risch.S2b
