@@ -571,6 +571,7 @@ import Risch.AlgC.M4.P6.InfSum
 import Risch.AlgC.M4.P6.DegZero
 import Risch.AlgC.M4.P6.OrdInfRows
 import Risch.AlgC.M4.P6.UnkBound
+import Risch.AlgC.M4.P6.PrinP
 import Risch.GC.Infinity
 import Risch.GC.Places.Defs
 import Risch.NumField.Defs
