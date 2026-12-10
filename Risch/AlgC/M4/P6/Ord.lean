@@ -1,4 +1,5 @@
 import Risch.AlgC.M4.P6.Branch
+import Risch.G5.Base.RiemMap
 
 /-!
 # ADR 0062 P6 (§2.27, signed off 2026-12-10): orders at affine points of a plane curve, over any field
@@ -133,5 +134,117 @@ theorem ordAff_xsub (F : E[X][X]) (ξ η : E) (h0 : evalAt F ξ η = 0)
     rw [hS, order_mul_unit _ _ hu]
 
 end Par
+
+section Map
+
+variable {E E' : Type*} [Field E] [Field E'] (φ : E →+* E')
+
+lemma evalAt_mapP (a : E[X][X]) (x y : E) :
+    evalAt (a.map (mapRingHom φ)) (φ x) (φ y) = φ (evalAt a x y) := by
+  simp only [evalAt, Polynomial.map_map, Polynomial.eval_map]
+  rw [Polynomial.hom_eval₂]
+  congr 1
+  exact Polynomial.ringHom_ext (fun r => by simp) (by simp)
+
+lemma derivative_mapP (a : E[X][X]) : derivative (a.map (mapRingHom φ)) = (derivative a).map (mapRingHom φ) :=
+  Polynomial.derivative_map a _
+
+lemma dXL_mapP (a : E[X][X]) : dXL (a.map (mapRingHom φ)) = (dXL a).map (mapRingHom φ) := by
+  rw [dXL, dXL, Polynomial.map_sum, Polynomial.support_map_of_injective _ (Polynomial.map_injective _ φ.injective)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Polynomial.coeff_map, Polynomial.map_monomial, coe_mapRingHom, Polynomial.derivative_map]
+
+lemma evalSerL_mapP (a : E[X][X]) (Xs Ys : PowerSeries E) :
+    evalSerL (a.map (mapRingHom φ)) (PowerSeries.map φ Xs) (PowerSeries.map φ Ys) =
+      PowerSeries.map φ (evalSerL a Xs Ys) := by
+  simp only [evalSerL, Polynomial.map_map, Polynomial.eval_map]
+  rw [Polynomial.hom_eval₂]
+  congr 1
+  refine Polynomial.ringHom_ext (fun r => ?_) ?_
+  · simp only [RingHom.coe_comp, Function.comp_apply, coe_mapRingHom, coe_eval₂RingHom, Polynomial.eval₂_map]
+    rw [Polynomial.hom_eval₂]
+    congr 1
+    ext c : 1
+    simp
+  · simp
+
+lemma shiftX_mapP (F : E[X][X]) (ξ : E) (Z : PowerSeries E) :
+    (shiftX (F.map (mapRingHom φ)) (φ ξ)).eval (PowerSeries.map φ Z) = PowerSeries.map φ ((shiftX F ξ).eval Z) := by
+  rw [shiftX_eval, shiftX_eval, ← evalSerL_mapP, map_add, PowerSeries.map_C, PowerSeries.map_X]
+
+lemma shiftY_mapP (F : E[X][X]) (η : E) (Z : PowerSeries E) :
+    (shiftY (F.map (mapRingHom φ)) (φ η)).eval (PowerSeries.map φ Z) = PowerSeries.map φ ((shiftY F η).eval Z) := by
+  rw [shiftY_eval, shiftY_eval, ← evalSerL_mapP, map_add, PowerSeries.map_C, PowerSeries.map_X]
+
+theorem brY_mapP (F : E[X][X]) (ξ η : E) (h0 : evalAt F ξ η = 0) (hy : evalAt (derivative F) ξ η ≠ 0) :
+    brY (F.map (mapRingHom φ)) (φ ξ) (φ η) = PowerSeries.map φ (brY F ξ η) := by
+  obtain ⟨hr, hc⟩ := brY_spec F ξ η h0 hy
+  refine brY_unique _ _ _ ?_ _ ?_ ?_
+  · rw [derivative_mapP, evalAt_mapP]; exact (map_ne_zero φ).2 hy
+  · rw [Polynomial.IsRoot, shiftX_mapP, hr.eq_zero, map_zero]
+  · rw [Risch.G5.constantCoeff_map_field, hc]
+
+theorem brX_mapP (F : E[X][X]) (ξ η : E) (h0 : evalAt F ξ η = 0) (hx : evalAt (dXL F) ξ η ≠ 0) :
+    brX (F.map (mapRingHom φ)) (φ ξ) (φ η) = PowerSeries.map φ (brX F ξ η) := by
+  obtain ⟨hr, hc⟩ := brX_spec F ξ η h0 hx
+  refine brX_unique _ _ _ ?_ _ ?_ ?_
+  · rw [dXL_mapP, evalAt_mapP]; exact (map_ne_zero φ).2 hx
+  · rw [Polynomial.IsRoot, shiftY_mapP, hr.eq_zero, map_zero]
+  · rw [Risch.G5.constantCoeff_map_field, hc]
+
+/-- **`ordAff` is invariant under field homomorphisms** (at a smooth point of the curve). -/
+theorem ordAff_mapP (F a : E[X][X]) (ξ η : E) (h0 : evalAt F ξ η = 0)
+    (hsm : evalAt (dXL F) ξ η ≠ 0 ∨ evalAt (derivative F) ξ η ≠ 0) :
+    ordAff (F.map (mapRingHom φ)) (a.map (mapRingHom φ)) (φ ξ) (φ η) = ordAff F a ξ η := by
+  rw [ordAff, ordAff, parP, parP, derivative_mapP, evalAt_mapP]
+  by_cases hy : evalAt (derivative F) ξ η ≠ 0
+  · rw [if_pos ((map_ne_zero φ).2 hy), if_pos hy, brY_mapP φ F ξ η h0 hy,
+      show PowerSeries.C (φ ξ) + PowerSeries.X = PowerSeries.map φ (PowerSeries.C ξ + PowerSeries.X) by
+        rw [map_add, PowerSeries.map_C, PowerSeries.map_X],
+      evalSerL_mapP, Risch.G5.order_map_field]
+  · have hy' : ¬ φ (evalAt (derivative F) ξ η) ≠ 0 := by rw [not_not] at hy ⊢; rw [hy, map_zero]
+    rw [if_neg hy', if_neg hy, brX_mapP φ F ξ η h0 (hsm.resolve_right hy),
+      show PowerSeries.C (φ η) + PowerSeries.X = PowerSeries.map φ (PowerSeries.C η + PowerSeries.X) by
+        rw [map_add, PowerSeries.map_C, PowerSeries.map_X],
+      evalSerL_mapP, Risch.G5.order_map_field]
+
+end Map
+
+section Cond
+
+variable {k L : Type*} [Field k] [Field L] [Algebra k L]
+
+/-- `a ↦ a(X(s), Y(s))` is additive. -/
+lemma evalSerL_add {E : Type*} [Field E] (a b : E[X][X]) (Xs Ys : PowerSeries E) :
+    evalSerL (a + b) Xs Ys = evalSerL a Xs Ys + evalSerL b Xs Ys := by
+  simp [evalSerL]
+
+/-- Scalars over `k` pass through `a ↦ a(X(s), Y(s))` after mapping to `L`. -/
+lemma evalSerL_smul (c : k) (a : k[X][X]) (Xs Ys : PowerSeries L) :
+    evalSerL ((c • a).map (mapRingHom (algebraMap k L))) Xs Ys =
+      PowerSeries.C (algebraMap k L c) * evalSerL (a.map (mapRingHom (algebraMap k L))) Xs Ys := by
+  have h : c • a = Polynomial.C (Polynomial.C c) * a := by
+    rw [Algebra.smul_def, Polynomial.algebraMap_apply, Polynomial.algebraMap_apply, Algebra.algebraMap_self,
+      RingHom.id_apply]
+  rw [h, Polynomial.map_mul, Polynomial.map_C, evalSerL, evalSerL, Polynomial.map_mul,
+    Polynomial.eval_mul, Polynomial.map_C, Polynomial.eval_C, coe_mapRingHom, Polynomial.map_C, coe_eval₂RingHom,
+    Polynomial.eval₂_C]
+
+/-- **The conditions at an affine point** (P's `exists_cond`): a `k`-linear map with values in `L^c` whose kernel
+has order `≥ c` at `(ξ, η)`. -/
+theorem exists_condP (F : k[X][X]) (ξ η : L) (c : ℕ) :
+    ∃ Φ : k[X][X] →ₗ[k] (Fin c → L), ∀ b, Φ b = 0 →
+      (c : ℕ∞) ≤ ordAff (F.map (mapRingHom (algebraMap k L))) (b.map (mapRingHom (algebraMap k L))) ξ η := by
+  set P := parP (F.map (mapRingHom (algebraMap k L))) ξ η
+  refine ⟨{ toFun := fun b i => PowerSeries.coeff (i : ℕ) (evalSerL (b.map (mapRingHom (algebraMap k L))) P.1 P.2)
+            map_add' := fun a b => by funext i; simp [Polynomial.map_add, evalSerL_add]
+            map_smul' := fun c b => by
+              funext i
+              simp only [Pi.smul_apply, RingHom.id_apply]
+              rw [evalSerL_smul, PowerSeries.coeff_C_mul, Algebra.smul_def] }, fun b hb => ?_⟩
+  refine PowerSeries.nat_le_order _ c fun i hi => ?_
+  exact congrFun hb ⟨i, hi⟩
+
+end Cond
 
 end Risch.AlgC.M4.P6
