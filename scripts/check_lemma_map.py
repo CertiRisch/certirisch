@@ -62,11 +62,16 @@ Further checks (added for the v0.5 review):
 checks that need no audit, read from the text of the map, the statements files and `Examples/`:
 check 3 (headlines named by a `proved` row), check 3b (every signed-off statement's lemma named by
 a `proved` row), check 4 (a superseded row names a `proved` row's ID, or some `Risch.` name) and
-check 6 (unique IDs) and check 7 (tables only; IDs in the scheme).
-Every backticked `Risch.` name counts as existing, and a relative name covers every name it could
-resolve to against the row's preceding `Risch.` names: checks 1, 2 and 5 (existence, axioms, external
-names, relative names, stale `todo` rows) are skipped, so a map passing `--text-only` can still
-fail the full check, which the gate runs.
+check 6 (unique IDs) and check 7 (tables only; IDs in the scheme), and check 1t: the final component
+of every backticked `Risch.` name in a `proved` row must occur in the code under Risch/ (`.lean`
+files, comments and docstrings stripped; `--source-dir DIR` replaces Risch/ for the self-test). It
+is a necessary condition for check 1 that needs no build (PROPOSED for the lead's sign-off,
+2026-12-09; the gate of 81f886b3 failed on six names its branch had deleted, which the old text-only
+check passed). It does not catch a name renamed or deleted while its final component is still used
+elsewhere in the code. Otherwise a relative name covers every name it could resolve to against the
+row's preceding `Risch.` names: checks 1, 2 and 5 (full existence, axioms, external names, relative
+names, stale `todo` rows) are skipped, so a map passing `--text-only` can still fail the full check,
+which the gate runs.
 
 `--audit FILE` reads saved output of `lake env lean Test/Axioms.lean` (the format
 `scripts/check_axioms.sh` parses); without it the script runs that file. `--examples-dir DIR`
@@ -107,6 +112,43 @@ def load_audit(path):
     if not decls:
         sys.exit("error: no declarations in the axiom audit output")
     return decls
+
+
+def strip_lean_comments(text):
+    """`text` with Lean comments removed: `--` to end of line, and `/- … -/` blocks (docstrings
+    included), which nest. String literals are not parsed: a `--` or `/-` inside one also starts a
+    comment, which can only remove text, so a name is never found that is not in the code."""
+    out, i, depth, n = [], 0, 0, len(text)
+    while i < n:
+        if text.startswith("/-", i):
+            depth += 1
+            i += 2
+        elif depth and text.startswith("-/", i):
+            depth -= 1
+            i += 2
+            out.append(" ")
+        elif depth:
+            i += 1
+        elif text.startswith("--", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+SOURCE_TOKEN_RE = re.compile(rf"«[^»]+»|[{lean_ident.REST}]+")  # Lean's atoms, and digit runs
+
+
+def source_tokens(source_dir):
+    """Every identifier atom (`«…»` escapes removed) in the code, comments stripped, of the `.lean`
+    files under `source_dir`."""
+    toks = set()
+    for f in sorted(Path(source_dir).rglob("*.lean")):
+        for t in SOURCE_TOKEN_RE.findall(strip_lean_comments(f.read_text(encoding="utf-8"))):
+            toks.add(t[1:-1] if t.startswith("«") else t)
+    return toks
 
 
 def is_name(tok):
@@ -302,13 +344,21 @@ def main():
                     help="a signed-off statements file (repeatable; replaces the default "
                          f"{STATEMENTS_GLOB})")
     ap.add_argument("--text-only", action="store_true",
-                    help="checks 3, 3b and 4 only, from the text (no audit, no existence or axiom "
-                         "checks; pre-flight tier 0)")
+                    help="checks 1t, 3, 3b, 4, 6 and 7 only, from the text (no audit, no full existence "
+                         "or axiom checks; pre-flight tier 0)")
+    ap.add_argument("--source-dir", default=str(ROOT / "Risch"),
+                    help="--text-only's existence check reads the .lean files under this directory "
+                         "(default Risch/; self-test)")
     a = ap.parse_args()
     text_only = a.text_only
     if text_only and a.audit is not None:
         ap.error("--text-only reads no audit")
     decls = {} if text_only else load_audit(a.audit)
+    # check 1t (--text-only; lead, 2026-12-09, after the gate of 81f886b3): a necessary condition for
+    # check 1 that needs no build: the final component of every `Risch.` name a `proved` row cites
+    # occurs in the code (comments stripped) under Risch/. It catches a cited declaration that was
+    # deleted; not one renamed while its old name is still used elsewhere, which the full check does.
+    src_toks = source_tokens(a.source_dir) if text_only else set()
     errors = []
     warnings = []
     external = {}  # name -> list of (line, id)
@@ -336,6 +386,12 @@ def main():
                 continue
             tok = canon_tok(tok)
             if tok.startswith("Risch.") and text_only:
+                last = lean_ident.components(tok)[-1]
+                if last not in src_toks:
+                    errors.append(f"line {ln} ({rid}): `{tok}`: `{last}` occurs nowhere in the "
+                                  f"code under {a.source_dir} (comments stripped), so it is not a "
+                                  "declaration in Risch/")
+                    continue
                 context.append(tok)
                 covered.add(tok)
                 named = True
@@ -447,7 +503,8 @@ def main():
     if text_only:
         print(f"lemma-map text-only check passed ({nrows} proved rows, {nsup} superseded rows, "
               f"{len(headlines)} headlines, {nstmt} signed-off statements ({nexempt} exempt); "
-              "existence, axioms and external names NOT checked)")
+              "names' final components found in the code under Risch/; full existence, axioms and "
+              "external names NOT checked)")
         return
     print(f"lemma-map check passed ({nrows} proved rows, {nsup} superseded rows, "
           f"{len(headlines)} headlines checked, {nstmt} signed-off statements checked "

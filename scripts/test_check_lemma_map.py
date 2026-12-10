@@ -44,15 +44,23 @@ the control removes one, so no headline error masks its own):
     `Risch.Ns.«odd name»` and the escaped `«Risch».good`, and a statements file citing
     `_root_.Risch.ratOf?_spec` and `_root_.Risch.Ns.«odd name»` passes, in full and `--text-only`.
 
+36–37. check 1t (`--text-only`'s build-free existence check; PROPOSED 2026-12-09): a `proved` row
+    citing `Risch.Ns.gone_spec`, whose final component is in no fixture code; and an adversarial
+    forgery where it occurs only in comments (a line comment, a docstring, a nested block comment, a
+    trailing comment). Each must give exactly that one error. Positive controls: the same row passes
+    once `gone_spec` is declared after a nested comment closes, and the fixture map passes
+    `--text-only` against a fixture source declaring the audited names (generated from the audit).
+
 Warning controls (exit 0, warning printed): a `todo` row whose planned name exists; a `todo` row
 whose planned name's final component exists in another namespace. And no warning for a `todo`
 row naming a missing declaration.
 
-The real repository must pass.
+The real repository must pass, in full and `--text-only`.
 """
 
 import importlib.util
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -61,6 +69,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SCRIPT = HERE / "check_lemma_map.py"
+sys.path.insert(0, str(HERE))
+import lean_ident  # noqa: E402
 
 AUDIT = """'Risch.good' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Risch.Ns.first' depends on axioms: [propext]
@@ -236,6 +246,62 @@ GOOD7 = ("## 1. Section\n\n" + GOOD + "| RISCH-0030-1 | x | y | `Risch.Ns.first`
 BAD.update(BAD7)
 
 
+def fix_source():
+    """Lean-like text declaring the final component of every audited fixture name."""
+    out = []
+    for line in AUDIT.splitlines():
+        m = re.match(r"^'(.*)' depends on axioms", line)
+        if m:
+            last = lean_ident.components(m.group(1))[-1]
+            out.append(f"theorem {lean_ident.join([last])} : True := trivial\n")
+    return "".join(out)
+
+
+FIX_SOURCE = fix_source()
+
+
+# check 1t (--text-only's build-free existence check; lead, 2026-12-09, after the gate of 81f886b3,
+# whose lemma map cited six declarations its branch had deleted). The cited name `Risch.Ns.gone_spec`
+# is in no audit and in no fixture code; the forgery puts it everywhere a comment can.
+GONE_ROW = "| INF-G1 | x | y | `Risch.good`, `Risch.Ns.gone_spec` | `proved` |\n"
+GONE_COMMENTS = ("-- gone_spec was deleted\n"
+                 "/-- docstring: see `gone_spec` -/\n"
+                 "/- outer /- nested -/ gone_spec still in the outer comment -/\n"
+                 "theorem kept : True := trivial -- gone_spec\n")
+# an honest control for the stripper: code after a nested comment closes is code
+AFTER_NEST = "/- outer /- nested -/ still comment -/ theorem gone_spec : True := trivial\n"
+
+
+def check_1t(d, src, ex, stmts, decisions):
+    fail = 0
+    base = ["--text-only", "--examples-dir", str(ex), "--statements",
+            str(stmts / "XStatements.lean"), "--decisions-dir", str(decisions)]
+    p = d / "gone.md"
+    p.write_text(GOOD + GONE_ROW, encoding="utf-8")
+    msg = "`Risch.Ns.gone_spec`: `gone_spec` occurs nowhere in the code"
+    for name, extra in (("deleted", ""), ("comment forgery", GONE_COMMENTS)):
+        sd = d / ("Src-" + name.replace(" ", "-"))
+        sd.mkdir()
+        (sd / "Fix.lean").write_text(FIX_SOURCE + extra, encoding="utf-8")
+        code, out = run(["--map", str(p), "--source-dir", str(sd)] + base)
+        errs = [l for l in out.splitlines() if l.startswith("error")]
+        if code == 0 or msg not in out or len(errs) != 1:
+            print(f"FAIL check 1t negative control '{name}' not rejected (or other errors):\n{out}")
+            fail = 1
+    sd = d / "Src-after-nest"
+    sd.mkdir()
+    (sd / "Fix.lean").write_text(FIX_SOURCE + AFTER_NEST, encoding="utf-8")
+    code, out = run(["--map", str(p), "--source-dir", str(sd)] + base)
+    if code != 0:
+        print(f"FAIL check 1t positive control (a declaration after a nested comment) rejected:\n{out}")
+        fail = 1
+    code, out = run(["--map", str(d / "good.md"), "--source-dir", str(src)] + base)
+    if code != 0:
+        print(f"FAIL check 1t positive control (the fixture map, --text-only) rejected:\n{out}")
+        fail = 1
+    return fail
+
+
 def run(args):
     r = subprocess.run([sys.executable, "-I", str(SCRIPT)] + args, capture_output=True,
                        text=True)
@@ -250,6 +316,10 @@ def main():
     try:
         audit = d / "audit.txt"
         audit.write_text(AUDIT, encoding="utf-8")
+        # check 1t's fixture source: one declaration per audited name's final component
+        src = d / "Src"
+        src.mkdir()
+        (src / "Fix.lean").write_text(FIX_SOURCE, encoding="utf-8")
         ex = d / "Examples"
         ex.mkdir()
         for fn, text in EXAMPLES.items():
@@ -284,7 +354,7 @@ def main():
                 print(f"FAIL negative control '{name}': fixture misses a headline:\n{out}")
                 fail = 1
             if name.startswith(("duplicate ID", "check 7")):  # no audit needed: pre-flight runs it
-                code, out = run(["--map", str(p), "--text-only", "--examples-dir", str(ex),
+                code, out = run(["--map", str(p), "--text-only", "--source-dir", str(src), "--examples-dir", str(ex),
                                  "--statements", str(stmts / "XStatements.lean"),
                                  "--decisions-dir", str(decisions)])
                 if code == 0 or msg not in out:
@@ -308,7 +378,7 @@ def main():
         g7.write_text(GOOD7, encoding="utf-8")
         for mode in ([], ["--text-only"]):
             args = ["--map", str(g7)] + (common if not mode else
-                                         ["--text-only", "--examples-dir", str(ex), "--statements",
+                                         ["--text-only", "--source-dir", str(src), "--examples-dir", str(ex), "--statements",
                                           str(stmts / "XStatements.lean"), "--decisions-dir", str(decisions)])
             code, out = run(args)
             if code != 0 or "warning:" in out:
@@ -321,7 +391,7 @@ def main():
         (sq / "XStatements.lean").write_text(
             STMT_OK + "theorem ratOf?_spec : True := (_root_.Risch.ratOf?_spec)\n"
             "theorem «odd name» : True := (_root_.Risch.Ns.«odd name»)\n", encoding="utf-8")
-        for mode in (["--audit", str(audit)], ["--text-only"]):
+        for mode in (["--audit", str(audit)], ["--text-only", "--source-dir", str(src)]):
             code, out = run(["--map", str(good), "--examples-dir", str(ex), "--statements",
                              str(sq / "XStatements.lean"), "--decisions-dir", str(decisions)] + mode)
             if code != 0 or "warning:" in out:
@@ -342,9 +412,14 @@ def main():
             if code != 0 or msg not in out:
                 print(f"FAIL warning control '{name}' (exit {code}, or no warning):\n{out}")
                 fail = 1
+        fail |= check_1t(d, src, ex, stmts, decisions)
         code, out = run([])
         if code != 0:
             print("FAIL the repository's lemma map does not pass:\n" + out)
+            fail = 1
+        code, out = run(["--text-only"])
+        if code != 0 or "final components found" not in out:
+            print("FAIL the repository's lemma map does not pass --text-only:\n" + out)
             fail = 1
     finally:
         shutil.rmtree(d)
