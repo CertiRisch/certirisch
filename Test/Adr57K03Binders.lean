@@ -526,6 +526,7 @@ import Risch.AlgC.M4.P6.OrdSoundP2
 import Risch.AlgC.M4.P6.OrdSoundMainP
 import Risch.AlgC.M4.P6.RedHyp
 import Risch.AlgC.M4.P6.DvdP
+import Risch.AlgC.M4.P6.MusepP
 import Risch.AlgC.M4.P6.OrdMul
 import Risch.AlgC.M4.P6.ResNZ
 import Risch.AlgC.M4.P6.PrinSub
@@ -991,6 +992,10 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P6.hokP_of, "σ"),
   (`Risch.AlgC.M4.P6.hokInfP_of, "σ"),
   (`Risch.AlgC.M4.P6.ordRedP_sound, "σ"),
+  (`Risch.AlgC.M4.P6.pt_root_injP, "G"),
+  (`Risch.AlgC.M4.P6.sep_of_rd_inj, "σ"),
+  (`Risch.AlgC.M4.P6.musepP, "σ"),
+  (`Risch.AlgC.M4.P6.musepInfP, "σ"),
   (`Risch.AlgC.M4.P6.dXL_mapP, "G"),
   (`Risch.AlgC.M4.P6.derivative_mapP, "G"),
   (`Risch.AlgC.M4.P6.evalAt_mapP, "G"),
