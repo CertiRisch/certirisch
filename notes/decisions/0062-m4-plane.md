@@ -3957,6 +3957,58 @@ next producer work.
 **(3)** The trigger is now 13,500 lines; reports come every ~2,500 lines without waiting (the next near 5,400).
 `riemann_P` is item 7 of `notes/mathlib-feedback.md` §3, with its reusable pieces.
 
+#### 2.27.11 Progress at 3,554 lines, and a revised estimate for piece C (2026-12-10)
+
+**Done since §2.27.9** (all standard axioms, no `sorry`; the T8 scan is clean):
+- the new prime condition (§2.27.10, `TopSep.lean`);
+- `basisFacts_powP` and `span_powP`: P's power-basis facts and span (`normal_main`), with no Round-2 certificate;
+- `exists_placeW_P`, `exists_fibre_P`: a checked witness at every finite place, and a checked fibre over every monic
+  irreducible `π`;
+- `smoothProjP_atInf`: the curve at infinity is smooth; it is `Fst n F` (`atInf_toPoly`);
+- `exists_fibreInf_P`, and **P6-S1 `suppFacts_P`**: a witnessed support with `SuppFacts` for any list of fibre
+  polynomials;
+- **P6-S2** `InfDatum.SpecP` and `specP_infDatumP`. One change of shape from M3-S13: `z` has order `≥ 0` with
+  value `u`, because a root `u = 0` of `F_n(1, ·)` is allowed on P.
+
+**Piece C is larger than estimated.** A survey of milestone 3's `ordRedK3` stack (read-only, 2026-12-10) gives these
+sizes:
+- **M3's own stack:** about 7,000 lines. Soundness is about 2,100; completeness and the bound about 4,550 (of which
+  the Riemann and Frobenius files, about 2,200, are shared).
+- **Built on:** about 4,200 lines of M1 machinery and 2,700 of M2's `K`-lift layer.
+
+**What carries to P:**
+- the `ZMod p` linear algebra (`exists_kernel_rows`, `kernel_any_of`);
+- `ordSearch3`'s shape;
+- `prinK3_of_ge`;
+- the finite-row lemmas' structure.
+
+**What P must replace:**
+- **the finite rows:** M1's Newton branch for `Yⁿ = F(α + t)` becomes Hensel on `F(x, Y)`;
+- **the rows at infinity:** one piece, since `e = 1`;
+- **the reduced model's link** from the support to `PtK3` points (`redDiv_at_red3`, `inf_red_match`);
+- **the Frobenius stability** of the reduced divisor;
+- **the fuel bound:** the pigeonhole with `riemann_P` in place of `riemann_core3` (Riemann–Roch itself is done).
+
+| piece | was | now |
+|---|---|---|
+| C. `ordRedP`, soundness, completeness, bound | 1,500–3,000 | **4,000–6,500** |
+
+**Revised P6 total:**
+
+| part | lines |
+|---|---|
+| done | 3,554 |
+| the producer `supportP` | 1,200–2,500 |
+| B's remainder (`RedCompat`, the K1 bridges) | 300–600 |
+| C | 4,000–6,500 |
+| D | 800–2,000 |
+| **total** | **≈ 9,900–15,100** |
+
+The upper end passes the trigger (13,500). I am continuing, and will report at ~5,400 lines as agreed, or at once if
+the measured rate points past the trigger. To keep C near its lower end, I will reuse M1's and M2's
+curve-independent layers (the `ZMod p` linear algebra, `Mults`/`WSupp` plumbing, the row restriction lemmas)
+rather than restate them.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
