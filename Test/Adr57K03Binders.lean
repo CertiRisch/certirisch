@@ -506,6 +506,7 @@ import Risch.AlgC.M4.P6.DegZero
 import Risch.AlgC.M4.P6.OrdInfRows
 import Risch.AlgC.M4.P6.UnkBound
 import Risch.AlgC.M4.P6.PrinP
+import Risch.AlgC.M4.P6.RedModelP
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -875,6 +876,7 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P6.tube_order_eq, "G"),
   (`Risch.AlgC.M4.P6.rowsInf_ge, "G"),
   (`Risch.AlgC.M4.P6.rowsInf_of_ord, "G"),
+  (`Risch.AlgC.M4.P6.redDivσP_zero, "σ"),
   (`Risch.AlgC.M4.P6.dXL_mapP, "G"),
   (`Risch.AlgC.M4.P6.derivative_mapP, "G"),
   (`Risch.AlgC.M4.P6.evalAt_mapP, "G"),
