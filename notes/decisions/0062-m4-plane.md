@@ -4009,6 +4009,27 @@ the measured rate points past the trigger. To keep C near its lower end, I will 
 curve-independent layers (the `ZMod p` linear algebra, `Mults`/`WSupp` plumbing, the row restriction lemmas)
 rather than restate them.
 
+#### 2.27.12 The lead's reply to §2.27.11, and why `ord z ≥ 0` suffices in `SpecP` (2026-12-10)
+
+**Lead:** continue with C, reusing milestones 1–2's curve-independent layers. The trigger is raised to **15,500**.
+Report after C's finite rows with a revised estimate for the rest of C, and stop for a rethink if it is near the
+top of the range. For P7's and P8's designs, survey the reused machinery before estimating.
+
+**Where milestone 3 reads item 6 (`ord z = 0`).** Searched every consumer of M3-S13 (`InfDatum.Spec`, through
+`infDatumK1_spec`, in `NonTors3a`, `PiecesConv3`, `SumInf3`, `InfCount3`, `InfWdeg3`, `BridgeTexts3`, `DS1Aff3`,
+`RiemInf3`, `DS1Inf3`). Only three destructure item 6: `ordInfDatum_add_M` (DS1Inf3), `PiecesConv3:93` and
+`RiemInf3:468`. All three pass it to one lemma, **`w_eq_ee`** (`M3/DS1Inf3.lean:151`). There it is used once,
+through `eq_ofPS_of_orderTop_zero`, to write `w = z` as a power series. That step needs only `ord z ≥ 0`. In the
+same lemma `u ≠ 0` is derived from `lc F ≠ 0` (Kummer), not from item 6.
+
+**Why `≥ 0` suffices for P.** P's orders at infinity do not pass through `w_eq_ee` or the auxiliary-curve identity
+(`ordInfDatum_add_M`). They come from `ordInf_eq` and `vStar`, with `x = s⁻¹` and `y = s⁻¹·U(s)` directly (§2.27.7).
+In P's proofs item 6 serves only to name the point. The value `z(0) = U(0) = u` identifies which root of
+`F_n(1, ·)` the branch belongs to. Under reduction, `z` must be integral to have a residue, and order `≥ 0` is
+exactly that. Requiring order `0` would exclude `u = 0`, which on P is an ordinary point at infinity
+(`F` with no `xⁿ` term, e.g. `y³ + xy + x = 0` at `u = 0`). So `= 0` would be false there, not merely
+unnecessary. No P lemma reads `ord z = 0`, and none will: it is not available.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
