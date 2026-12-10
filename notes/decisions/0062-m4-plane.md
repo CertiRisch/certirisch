@@ -2526,6 +2526,195 @@ theorem checkHerm_hermP (C : Curve) [Fact (Irreducible C.toPolyK)] (hC : ClassP 
 end Risch.AlgC.M4.P3
 ```
 
+### 2.24 P4: residues on class P (design, 2026-12-09; for sign-off)
+
+**What the scoping report's P4 needs, re-checked against the library.** The report's P4 row is "residues place by
+place, the joined factor list; the run body with residue-free and rational paths, R-B `refused`; partial gate". Three
+read-only inventories of the library (GI, milestone 3's residues, the answer types; 2026-12-09) found:
+
+1. **Every residue polynomial on `main` needs `yⁿ = F(x)`.**
+   - `resPoly` (`M1/ResZero.lean:32`) matches on `superF`, and on a non-cyclic curve returns `1`, which reads as
+     "residue-free".
+   - `rInf` (M3-D6c) and the soundness theorems `res_root3` (M3-S5) and `rInf_spec` (M3-S4) need `kumSqf`.
+   - The only general residue reader is GI5's `readRes`, from quotient-series witnesses, stated over `GReal`.
+2. **The residue-free path needs `L(D∞)`.**
+   - After Hermite, `r` keeps its poles at infinity, so deciding `∃ v ∈ L, v′ = r` needs the bound and the linear
+     system (GI-S5, GI-S6).
+   - On `main` this comes from the Hess loop (`gcertOf3S`, `g1Loop`), whose bounds read `superF` (`bnd`, `precD`).
+     The scoping report puts it in **P5**.
+   - GI's own run (`rischGC`) needs `checkCurveG`'s full certificates. None of them has a producer proved complete,
+     and there is no `checkMax` certificate for the power basis.
+3. **The rational path's `notElementary` is a torsion statement.**
+   - `ratBranch3` finds the order mod `p` (`ordRedK3`), then a principal certificate (`prinOf3`). If none exists, the
+     divisor is not torsion, and `notElementary` rests on Theorem K′.
+   - On P that is `ordRed` over `𝔽_p` and the plane K′: **P6/P7**. Only the checker `Risch.GC.checkPrin` is general.
+4. **The `g₀ + upper` split is not available on P.**
+   - Milestones 2–3 send `g₀ = num₀/den` to `ratPart2` and route on the residues of the rest.
+   - That is justified by the cyclic Galois action: `g₀` is the trace part, so each part is elementary when `g` is.
+   - A general plane curve has no such action, so `∫ g` elementary does not make `∫ (g − g₀)` elementary.
+
+So **the scoping report's P4 cannot give a run with a working path by itself.** Its residue-free path waits for
+P5's `L(D∞)`, and its rational path waits for P6/P7. A partial gate at P4 would have every path refusing.
+
+**Proposal.**
+- **P4 is the residue layer on P.** It has:
+  - the residue polynomials at finite places and at infinity;
+  - their soundness at every place;
+  - the routing tests, with iff characterizations;
+  - residue-free Liouville on P;
+  - the places of a realization that these need.
+- **No run body in P4.** The run and the residue-free path come with P5's `L(D∞)`.
+- **The partial gate is at the end of P5,** with the scope
+  `S₄⁰ := S₃ ∨ (ClassP C ∧ den ≠ 0 ∧ ResidueFree inp)`.
+  - This follows milestone 1's precedent, `S10` (M1-D3⁰).
+  - `.outOfScope` on a class P input with residues then means `¬ S₄⁰`, so `CompleteOn2 S₄⁰ integrateM4⁰` can hold.
+- **The rational path and R-B go after P7,** where the scope becomes `S₄`.
+
+#### 2.24.1 The mathematics
+
+The setting: `r = G/V` is `hermP`'s remainder, with `V = r.d` squarefree and monic, `G = Σ Gᵢ(x)yⁱ`, and the Bézout
+pair `s·V + t·V′ = 1` that `checkHerm` reads (so `t ≡ V′⁻¹ mod V`). Write `a := G·t`.
+
+**Finite places.** Take any `DPlace` `p` (any ring hom `φ : L → Ck⸨t⸩` compatible with `′`) at which `φ(x)` has
+order `≥ 0`.
+- Write `α = φ(x)₀`. Since `F` is monic in `y`, `φ(y)` is integral, with `β = φ(y)₀` and `F(α, β) = 0`.
+- If `V(α) ≠ 0`, then `φ(r)` has order `≥ 0` and the residue is `0`.
+- If `V(α) = 0`, write `φ(x) − α = c·tᵐ + …`, with `m ≥ 1`.
+  - Then `r·dx = h·d log(φ(x) − α)`, where `h = φ(G)·(φ(x) − α)/φ(V)` has order `≥ 0` and `h(0) = G(α, β)/V′(α)`.
+  - So `res_p = m·a(α, β)`.
+- **No smoothness is used,** and `m` absorbs the factor `e` (ADR 0060 §3.3's trap).
+
+**The finite residue polynomial.**
+- Let `A = ℚ[x, y]/(V(x), F(x, y))`, a `ℚ`-algebra of dimension `n·deg V`, with basis `xᵃyᵇ`.
+- `R_fin(Z)` is the characteristic polynomial of multiplication by `a` on `A`.
+- **Soundness (every finite residue is `m` times a root):** evaluation at `(α, β)` is a `Ck`-algebra hom
+  `A ⊗ Ck → Ck`, so `a − a(α, β)` is not a unit, and `a(α, β)` is an eigenvalue.
+- **Completeness (every root is a residue):** an eigenvalue `λ` makes `a − λ` a non-unit of the finite
+  `Ck`-algebra `A ⊗ Ck`. So `a − λ` lies in a maximal ideal, which over algebraically closed `Ck` is a point
+  `(α, β)` with `V(α) = 0` and `F(α, β) = 0`. So `λ = a(α, β)`.
+- This replaces the resultant `Res_x(V, Res_y(F, Z·V′ − G))`. Mathlib's bivariate resultants are unaudited (§2.11),
+  and the characteristic polynomial reuses P2's `charPolyK` pattern (interpolated `mdet`) and
+  `charpoly_leftMulMatrix_eq_minpoly_pow`.
+
+**Places at infinity.**
+- Set `F̃(t, Y) = tⁿ·F(1/t, Y/t)`. It is monic in `Y`, and `F̃(0, Y) = topF(Y)`, which is squarefree by H2.
+- At a `DPlace` with `ord φ(x) < 0`, write `s = φ(1/x)`, of order `k ≥ 1`. Then `Y = φ(y/x)` is integral over
+  `Ck⟦s⟧`, and `Y(0)` is a root `β` of `topF`.
+- Because `β` is a simple root, Hensel's lemma gives uniqueness: `Y = Y_β(s)`. The coefficients of `Y_β` are
+  polynomials in `β`, given by Newton's iteration modulo `topF` with `topF′(β)⁻¹`.
+- So `res_p = k·ρ(β)`, where `ρ(β) = −[t¹](G(1/t, Y_β(t)/t)/V(1/t))` is computed in `ℚ[β]/(topF)` to the precision
+  that `r`'s pole order at infinity needs.
+- `R_∞(Z)` is the characteristic polynomial of multiplication by `ρ` on `ℚ[Y]/(topF)`. That is P2's `charPolyK` at
+  `K = ℚ`.
+- **Completeness:** every root of `R_∞` is `ρ(β)` for a root `β`, and each `β` has a place: the branch, with
+  `k = 1`.
+
+**Residue-free Liouville on P.**
+- Liouville gives `r = v₀′ + Σ cᵢuᵢ′/uᵢ`. Residues are zero at every `DPlace`, and `res(u′/u) = ord u`
+  (`res_logDeriv`), so over a `ℚ`-basis of the `cᵢ` each `wⱼ` has order 0 at every place. Then "order 0 everywhere
+  ⇒ constant", which is milestone 1's `sup_complete` step, here for P.
+- That step uses the characteristic polynomial of `w` over `Ck(x)`. At each `α ∈ Ck ∪ {∞}`, the `n` branches
+  (counted with `e`) make its coefficients pole-free, so the coefficients are constants, `w` is algebraic over `Ck`,
+  and `w ∈ Ck` by the realization's `constants`.
+- It needs a place at every point of `L`:
+  - at affine points, the chart `x − α` where `F_y ≠ 0` and the chart `y − β` where `F_y = 0` (then `F_x ≠ 0`, by
+    smoothness);
+  - at infinity, the `n` branches.
+- It also needs `L ≅ Frac(Ck[x, y]/F)`. That uses `R.gen`, `x′ = 1` (so `x` is transcendental), and **absolute
+  irreducibility**, which is `SmoothIrr.factor_trivial_of_smooth` (proved, §2.20 item 5).
+
+#### 2.24.2 Definitions (computable, over `ℚ`) and statements
+
+| # | name | what |
+|---|---|---|
+| P4-D1 | `mulMatP (C) (V a : …)` | the matrix of multiplication by `a` on `ℚ[x, y]/(V, F)` in the basis `xᵃyᵇ` (`V` monic, `F` monic in `y`: reduction by both) |
+| P4-D2 | `resFinP (inp)` | `R_fin`: the characteristic polynomial of `mulMatP` at `a = G·t`, from `hermP`'s `r` and Bézout pair (interpolated `mdet`, as `charPolyK`) |
+| P4-D3 | `infSerP (C) (N)` | the branch at infinity, `Y_β(t) = β + c₁t + … + c_N t^N` over `ℚ[β]/(topF)`, by Newton's iteration |
+| P4-D4 | `resInfP (inp)` | `R_∞`: `charPolyK topF ρ`, with `ρ` read from `infSerP` at the precision `r`'s pole order at ∞ needs |
+| P4-D5 | `resZeroP`, `resRatP` | `isMonoZ` of both polynomials; every `factorQ` factor of both linear |
+
+| # | name | statement |
+|---|---|---|
+| P4-S1 | `res_root_P` | `ClassP inp.C → inp.den ≠ 0 →` in every realization `R`, at every `DPlace` `p`: `∃ m z, 1 ≤ m ∧ p.res R.gVal = m * z ∧ (z = 0 ∨ cval z (resFinP inp) = 0 ∨ cval z (resInfP inp) = 0)`. Same shape as `res_root3`. Residues of `g` and of `r` agree because `res_deriv` kills `h′` |
+| P4-S2 | `resZeroP_iff` | `ClassP inp.C → inp.den ≠ 0 → (resZeroP inp = true ↔ ResidueFree inp)` |
+| P4-S3 | `resRatP_iff` | `ClassP inp.C → inp.den ≠ 0 → (resRatP inp = true ↔ RationalResidues inp)` |
+| P4-S4 | `elementary_iff_of_residueFree_P` | `ClassP inp.C →` in every realization, `(∀ p : DPlace Ck L, p.res R.gVal = 0) → (HasElementaryIntegralAnyConstants L R.gVal ↔ ∃ v : L, v′ = R.gVal)`. Same shape as M1's `elementary_iff_of_residueFree` |
+
+**Internal lemmas:**
+- L1: `L ≅ Frac(Ck[x, y]/F)` in a realization of a class P input.
+- L2: a `DPlace` at every affine point, in both charts.
+- L3: a `DPlace` at each branch at infinity.
+- L4: `p_complete`, "order 0 at every `DPlace` ⇒ `w′ = 0`", as `sup_complete`.
+- L5: eigenvalue ⇔ point, for `A ⊗ Ck`.
+- L6: `infSerP` is the Hensel branch, with uniqueness.
+- L7: the finite and infinite residue formulas.
+
+**Statement-level controls** (checklist item 2; machine-checked at the build where feasible):
+- `den ≠ 0` dropped: with `den = 0`, `gVal = 0` is residue-free, but `hermP`'s `g.d = 0` breaks the formulas.
+- `ClassP` dropped from P4-S1: on a curve with a cusp, the power basis is not integral, so `G` need not be integral at
+  the cusp and its residue escapes `R_fin` (the control comes with the build).
+- P4-S4 without `ClassP`: no control is claimed. The statement may hold more widely; P4 proves it only for P.
+
+#### 2.24.3 Checklist items
+
+- **Rule 9c.** P4 has no witnesses. `R_fin` and `R_∞` are computed by the run from `f` and `g`, through `hermP`,
+  whose output `checkHerm` checks (P3-S2). No sub-problem is chosen.
+- **Degenerate settings** (each a `#guard` or a proved instance at the build):
+  - `g = 0`;
+  - `g` an exact derivative (`r = 0`, so `R_fin = Z^{n·deg V}`);
+  - `V = 1` (no finite poles: `A = 0`, so `R_fin = 1`, which is monomial);
+  - poles only at infinity (`g = x^k`);
+  - a residue at a ramified point (the factor `m = e`; the Fermat cubic at `x = 1`);
+  - residues summing to 0 over all places (the residue theorem, a cross-check);
+  - a `y⁰`-only `g`;
+  - `deg V` large with `n = 3`.
+- **Honest-input controls:**
+  - `resZeroP` must accept residue-free inputs with finite poles. Two on the Fermat cubic `y³ = 1 − x³`:
+    - `g = x²y/(x³ − 1) = y′`, which is exact;
+    - `g = y/(1 − x³) = 1/y²`, which is `3·dx/F_y` (first kind, holomorphic) and not exact. P5's path answers it
+      `notElementary`.
+  - `resZeroP` must also accept `g = x` (a pole at infinity only, residue 0).
+  - `resRatP` must accept `1/x` on the Fermat cubic, whose residues at the places over 0 are 1.
+- **Oracles.** Residues are checked numerically and independently of Lean, by series expansion at the points, in
+  Python with exact rationals and `ℚ(β)`. Each place's residue is compared with `m·z`, and the residue theorem
+  `Σ res = 0` is checked. FriCAS is used where it answers.
+- **Path coverage.** P4 has no run branch; its statements feed P5's residue-free path (P4-S2, P4-S4) and the later
+  rational and R-B paths (P4-S1, P4-S3). The end-to-end path test is P5's.
+- **Failure sites:** P4-S1 at a place where `φ(y)` is not integral is excluded by `F` monic. At infinity with `Y(0)`
+  not a root it is excluded by `F̃` monic. Hensel non-uniqueness is excluded by H2.
+
+#### 2.24.4 Estimate
+
+| piece | lines |
+|---|---|
+| P4-D1/D2 and the eigenvalue lemmas (L5) | 800–1,500 |
+| P4-D3/D4 and Hensel uniqueness (L6) | 800–1,600 |
+| L1–L3: the realization's places on P | 1,500–3,000 |
+| P4-S1 (L7) | 800–1,500 |
+| P4-S2, P4-S3 | 400–800 |
+| P4-S4 with L4 | 1,200–2,500 |
+| **Total** | **5,500–10,900** |
+
+This is above the scoping report's 3,500–8,000 for P4, even though the run body is moved out: that row did not cost
+the realization's places on P (L1–L3), which the scoping assumed would come from P2's witnesses.
+
+#### 2.24.5 Decisions for the lead
+
+1. **Restructure (recommended):**
+   - P4 is the residue layer (this section).
+   - The run, the residue-free path and the partial gate move to the end of P5, with `S₄⁰`.
+   - The rational and R-B paths move after P7.
+
+   The alternative is the scoping report's P4 as written. Its run would refuse on every class P input until P5, so
+   its partial gate proves nothing beyond soundness.
+2. **No `g₀ + upper` split on P** (recommended): route on all of `g`'s residues. The split rests on the cyclic action
+   (item 4 above).
+3. **Residue polynomials as characteristic polynomials of multiplication** (recommended), not resultants. The
+   eigenvalue ⇔ point argument gives both directions of the iffs without Mathlib's unaudited bivariate resultants.
+4. **Infinity by the Hensel branch over `ℚ[β]/(topF)`** (recommended; P's `e = 1`). The alternative is GI5's
+   quotient-series witnesses (`readRes`), whose soundness is over `GReal`, not `AlgReal`.
+5. **The scope `S₄⁰` for the partial gate** (with item 1): residue-free class P inputs, as milestone 1's `S10`.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
