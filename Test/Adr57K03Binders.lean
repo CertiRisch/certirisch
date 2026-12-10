@@ -470,6 +470,7 @@ import Risch.AlgC.M4.P5.Inf
 import Risch.AlgC.M4.P5.Anti
 import Risch.AlgC.M4.P5.Lin
 import Risch.AlgC.M4.P5.LinIff
+import Risch.AlgC.M4.P5.Run
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -799,6 +800,9 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P5.aeval_x_ne, "G"),
   (`Risch.AlgC.M4.P5.wsum_iff, "G"),
   (`Risch.AlgC.M4.P5.linP_iff, "G"),
+  (`Risch.AlgC.M4.P5.sol_deriv, "G"),
+  (`Risch.AlgC.M4.P5.eval_antiP, "G"),
+  (`Risch.AlgC.M4.P5.residueFreeP_holds, "G"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),
