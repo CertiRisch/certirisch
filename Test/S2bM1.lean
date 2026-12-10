@@ -1,5 +1,6 @@
 import Risch.S2b.E2.DynOrcSound
 import Risch.Roots.FQ.Roots
+import Risch.FF.Canon
 
 /-!
 # ADR 0051 (S2b), stage S2b-M: the stand-ins re-run with the real components
@@ -30,7 +31,7 @@ open Risch Risch.S2 Risch.Run Risch.FF Risch.S2b Risch.S2b.E1b Risch.Roots Risch
 instance {n : ℕ} : Inhabited (FQpair n) := ⟨FQpair.zero⟩
 unsafe def repTU {n : ℕ} (x : FQ n) : FQpair n := Quot.unquot x
 @[implemented_by repTU] opaque repTO {n : ℕ} (x : FQ n) : FQpair n
-def repT : Risch.TB.FQRep := fun x => repTO x
+def repT : Risch.TB.FQRep := fun x => Risch.FF.repCanon x
 
 abbrev F1 := FQ 0
 def c0 : F1 := FQ.fvar 0 0

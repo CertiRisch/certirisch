@@ -1,5 +1,6 @@
 import Risch.TB.Interface
 import Risch.Analytic.Complex
+import Risch.FF.Canon
 
 /-!
 # ADR 0055, stage 2b-ii-b: witness pieces negative at the real point (the review's H-1 guards)
@@ -30,7 +31,7 @@ open Risch Risch.TB Risch.FF Risch.M2I Risch.S2 Risch.PF
 instance {n : ℕ} : Inhabited (FQpair n) := ⟨FQpair.zero⟩
 unsafe def repTU {n : ℕ} (x : FQ n) : FQpair n := Quot.unquot x
 @[implemented_by repTU] opaque repTO {n : ℕ} (x : FQ n) : FQpair n
-def repT : FQRep := fun x => repTO x
+def repT : FQRep := fun x => Risch.FF.repCanon x
 
 abbrev E := ExprK (FQ 0)
 def q (r : ℚ) : E := .cst (r : FQ 0)

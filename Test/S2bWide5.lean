@@ -1,5 +1,6 @@
 import Risch.S2b.FreeRun
 import Risch.S2b.CompleteOn
+import Risch.FF.Canon
 
 /-!
 # ADR 0051 known debt 27, steps 3–4: the widened scope's probes (5 of 5)
@@ -20,7 +21,7 @@ open Risch Risch.S2 Risch.Run Risch.FF Risch.PF Risch.TB Risch.M2I Risch.S2b
 instance {n : ℕ} : Inhabited (FQpair n) := ⟨FQpair.zero⟩
 unsafe def repTU {n : ℕ} (x : FQ n) : FQpair n := Quot.unquot x
 @[implemented_by repTU] opaque repTO {n : ℕ} (x : FQ n) : FQpair n
-def repT : FQRep := fun x => repTO x
+def repT : FQRep := fun x => Risch.FF.repCanon x
 abbrev E0 := ExprK (FQ 0)
 abbrev E1 := ExprK (FQ 1)
 def q {k : ℕ} (a : ℤ) (b : ℕ) : ExprK (FQ k) := .cst (((a : ℚ) / b : ℚ) : FQ k)

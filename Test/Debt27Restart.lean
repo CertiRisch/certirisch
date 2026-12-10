@@ -1,6 +1,7 @@
 import Risch.S2b.IntegrateESound
 import Risch.S2b.E2.DynOrcSound
 import Risch.Roots.FQ.Roots
+import Risch.FF.Canon
 
 /-!
 # Known debt 27, the restart alternative: a tower-rescale restart (kind `0`)
@@ -19,7 +20,7 @@ open Risch Risch.S2 Risch.Run Risch.FF Risch.PF Risch.TB Risch.M2I Risch.S2b Ris
 instance {n : ℕ} : Inhabited (FQpair n) := ⟨FQpair.zero⟩
 unsafe def repTU {n : ℕ} (x : FQ n) : FQpair n := Quot.unquot x
 @[implemented_by repTU] opaque repTO {n : ℕ} (x : FQ n) : FQpair n
-def repT : FQRep := fun x => repTO x
+def repT : FQRep := fun x => Risch.FF.repCanon x
 
 abbrev E := ExprK (FQ 0)
 def X : E := .x

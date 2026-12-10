@@ -1,6 +1,7 @@
 import Risch.Roots.FQ.Roots
 import Risch.Roots.OfFactor
 import Risch.Roots.Producer
+import Risch.FF.Canon
 
 /-!
 # ADR 0059: the root finder's tests (from the signed-off draft v2's `Tests.lean`)
@@ -17,7 +18,7 @@ open CompPoly Risch Risch.GC Risch.FF Risch.Roots Risch.NumField Risch.AlgC Risc
 instance {n : ℕ} : Inhabited (FQpair n) := ⟨FQpair.zero⟩
 unsafe def repTU {n : ℕ} (x : FQ n) : FQpair n := Quot.unquot x
 @[implemented_by repTU] opaque repTO {n : ℕ} (x : FQ n) : FQpair n
-def repT : Risch.TB.FQRep := fun x => repTO x
+def repT : Risch.TB.FQRep := fun x => Risch.FF.repCanon x
 
 /-- The same elements, as sets (both lists duplicate-free). -/
 def sameSet {K : Type} [DecidableEq K] (l m : List K) : Bool :=

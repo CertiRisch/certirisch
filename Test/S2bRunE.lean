@@ -1,4 +1,5 @@
 import Risch.S2b.CompleteOn
+import Risch.FF.Canon
 
 /-!
 # ADR 0051 S2b-S item (4): a runtime test of the headline's run `runE`
@@ -22,7 +23,7 @@ open Risch Risch.S2 Risch.Run Risch.FF Risch.PF Risch.TB Risch.M2I Risch.S2b
 instance {n : ℕ} : Inhabited (FQpair n) := ⟨FQpair.zero⟩
 unsafe def repTU {n : ℕ} (x : FQ n) : FQpair n := Quot.unquot x
 @[implemented_by repTU] opaque repTO {n : ℕ} (x : FQ n) : FQpair n
-def repT : FQRep := fun x => repTO x
+def repT : FQRep := fun x => Risch.FF.repCanon x
 
 abbrev E := ExprK (FQ 0)
 def q (a : ℤ) (b : ℕ := 1) : E := .cst (((a : ℚ) / b : ℚ) : FQ 0)
