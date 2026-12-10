@@ -567,6 +567,7 @@ import Risch.AlgC.M4.P6.OrdRowsConv
 import Risch.AlgC.M4.P6.OrdRowsPt
 import Risch.AlgC.M4.P6.Tube
 import Risch.AlgC.M4.P6.FibreSum
+import Risch.AlgC.M4.P6.InfSum
 import Risch.GC.Infinity
 import Risch.GC.Places.Defs
 import Risch.NumField.Defs
