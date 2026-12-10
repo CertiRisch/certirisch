@@ -454,6 +454,7 @@ import Risch.AlgC.M4.P3.H1
 import Risch.AlgC.M4.P3.DerivP
 import Risch.AlgC.M4.P3.HermP
 import Risch.AlgC.M4.P3.HermProof
+import Risch.AlgC.M4.P4.Irr
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -724,6 +725,12 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P3.resP_ne, "G"),
   -- (P3-S2, 2026-12-09: the same scalar tower in an auto-generated simp lemma; M4/P3/HermProof.lean)
   (`Risch.AlgC.M4.P3.checkHerm_of_val, "G"),
+  -- (P4's L1, 2026-12-10: generic in [Algebra ℚ L] (smoothness over any field) and in the realization's
+  -- [Algebra Ck L]; M4/P4/Irr.lean)
+  (`Risch.AlgC.M4.P4.evalAt_map_any, "G"),
+  (`Risch.AlgC.M4.P4.affine_of_gcd, "G"),
+  (`Risch.AlgC.M4.P4.fK_irreducible_P, "G"),
+  (`Risch.AlgC.M4.P4.deg_P, "G"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),
