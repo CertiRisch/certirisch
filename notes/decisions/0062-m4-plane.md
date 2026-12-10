@@ -4019,7 +4019,9 @@ top of the range. For P7's and P8's designs, survey the reused machinery before 
 `infDatumK1_spec`, in `NonTors3a`, `PiecesConv3`, `SumInf3`, `InfCount3`, `InfWdeg3`, `BridgeTexts3`, `DS1Aff3`,
 `RiemInf3`, `DS1Inf3`). Only three destructure item 6: `ordInfDatum_add_M` (DS1Inf3), `PiecesConv3:93` and
 `RiemInf3:468`. All three pass it to one lemma, **`w_eq_ee`** (`M3/DS1Inf3.lean:151`). There it is used once,
-through `eq_ofPS_of_orderTop_zero`, to write `w = z` as a power series. That step needs only `ord z ≥ 0`. In the
+through `eq_ofPS_of_orderTop_zero` (whose statement does need `= 0`: it writes `w = z` as the power series
+`ofPowerSeries (powerSeriesPart z)`, without a shift), to make `z` a power series. Being a power series needs only
+`ord z ≥ 0`; the exact `= 0` matters there only because Kummer's `z` is a unit (`u ≠ 0`). In the
 same lemma `u ≠ 0` is derived from `lc F ≠ 0` (Kummer), not from item 6.
 
 **Why `≥ 0` suffices for P.** P's orders at infinity do not pass through `w_eq_ee` or the auxiliary-curve identity
@@ -4027,7 +4029,7 @@ same lemma `u ≠ 0` is derived from `lc F ≠ 0` (Kummer), not from item 6.
 In P's proofs item 6 serves only to name the point. The value `z(0) = U(0) = u` identifies which root of
 `F_n(1, ·)` the branch belongs to. Under reduction, `z` must be integral to have a residue, and order `≥ 0` is
 exactly that. Requiring order `0` would exclude `u = 0`, which on P is an ordinary point at infinity
-(`F` with no `xⁿ` term, e.g. `y³ + xy + x = 0` at `u = 0`). So `= 0` would be false there, not merely
+(`F` with no `xⁿ` term whose top form has `u = 0` as a simple root, e.g. top form `y³ − x²y`, roots `0, ±1`). So `= 0` would be false there, not merely
 unnecessary. No P lemma reads `ord z = 0`, and none will: it is not available.
 
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
