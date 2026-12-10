@@ -430,6 +430,13 @@ gap above costs a proof of equality as well as an implementation. Upstream `@[cs
     `orderTop` of a finite product of Laurent series (`orderTop_prod_finset`; only `orderTop_mul` is on the pin),
     and the factorization of a monic polynomial over `k⟦t⟧` into tubes (milestone 4's `FactorLift.liftMany`;
     Mathlib's `HenselianRing` lifts only simple roots, as §3 item 3 records).
+- **The residue field of `PadicAlgCl p` is algebraic over `ZMod p`:**
+  - **Missing:** not on the pin. Mathlib has the spectral norm on `PadicAlgCl` and `spectralValue_le_one_iff`, but
+    no statement about the residue field. The project had `IsAlgClosed 𝓀[ℚ̄_p]` (`Risch/JacK/ResAlgClosed.lean`), but
+    not algebraicity.
+  - **Workaround:** `isAlgebraic_residue` (`Risch/AlgC/M4/P6/ResAlgP.lean`; ADR 0062 P6-S5). An integral `x` has
+    `‖x‖ = spectralValue (minpoly ℚ_[p] x) ≤ 1`, so its minimal polynomial is integral, and the residue of `x` is a
+    root of its reduction. About 50 lines.
 - **An instance defect: the `Algebra ℤ (RatFunc K)` diamond:**
   - **Workaround:** a scoped instance (`Risch.ratFuncIntAlgebra`).
   - Two candidate fixes are in `notes/mathlib-diamond.md`.
