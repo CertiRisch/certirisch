@@ -450,6 +450,10 @@ import Risch.AlgC.M4.P2.Check
 import Risch.AlgC.M4.P2.Sound
 import Risch.AlgC.M4.P3.H3
 import Risch.AlgC.M4.P3.H3Q
+import Risch.AlgC.M4.P3.H1
+import Risch.AlgC.M4.P3.DerivP
+import Risch.AlgC.M4.P3.HermP
+import Risch.AlgC.M4.P3.HermProof
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -592,6 +596,10 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P3.matId_series, "σ"),
   (`Risch.AlgC.M4.P3.order_eX_root, "σ"),
   (`Risch.AlgC.M4.P3.smoothCp_of_cert, "σ"),
+  -- (P3's H1, 2026-12-09: E·(yⁱ)′ integral through a ℂ_p-point and B1, M4/P3/H1.lean)
+  (`Risch.AlgC.M4.P3.order_Fy_le, "σ"),
+  (`Risch.AlgC.M4.P3.order_εK_of_val, "σ"),
+  (`Risch.AlgC.M4.P3.val_EFx_le, "σ"),
   (`Risch.AlgC.M4.P3.εK_C, "σ"),
   (`Risch.AlgC.M4.P3.εK_Fy_ne, "σ"),
   (`Risch.AlgC.M4.W_dist, "σ"),
@@ -710,6 +718,12 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.FactorLift.lift2, "G"),
   -- (P2's I7, 2026-12-09: generic in the finite extension's [Algebra K L], M4/P2/Norm.lean)
   (`Risch.AlgC.M4.P2.charpoly_leftMulMatrix_eq_minpoly_pow, "G"),
+  -- (P3's derivP, 2026-12-09: only their auto-generated simp lemmas bind a map, the scalar tower ℚ[X] → ℚ(x) → FF C;
+  -- M4/P3/DerivP.lean)
+  (`Risch.AlgC.M4.P3.derivP_eq_matId, "G"),
+  (`Risch.AlgC.M4.P3.resP_ne, "G"),
+  -- (P3-S2, 2026-12-09: the same scalar tower in an auto-generated simp lemma; M4/P3/HermProof.lean)
+  (`Risch.AlgC.M4.P3.checkHerm_of_val, "G"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),
