@@ -244,6 +244,166 @@ theorem dplace_of_emb_fin_P (hC : ClassP inp.C) (R : AlgReal inp Ck L) (v : Heig
     have := WithTop.coe_le_coe.1 this
     omega
 
+/-- `φ(x)⁻¹`-power series and their constant coefficients at a place with `φ(x) = T⁻¹`. -/
+lemma orderTop_T : (0 : WithTop ℤ) ≤ (T : LaurentSeries Ck).orderTop := by
+  rw [T, HahnSeries.orderTop_single one_ne_zero]; exact_mod_cast zero_le_one
+
+lemma coeff0_T : (T : LaurentSeries Ck).coeff 0 = 0 := by
+  rw [T, HahnSeries.coeff_single_of_ne (by norm_num)]
+
+set_option synthInstance.maxHeartbeats 200000 in
+/-- **A `DPlace` over an infinite place for each embedding of its residue field**, reading every
+`c ∈ OC(C.atInf)` (through `phiInf⁻¹`) as `σ(c̄)`. -/
+theorem dplace_of_emb_inf_P (hC : ClassP inp.C) (R : AlgReal inp Ck L) (w : Risch.GC.K.InfPlace inp.C)
+    (σ : (Risch.GC.K.OC inp.C.atInf ⧸ w.1.asIdeal) →ₐ[ℚ] Ck) :
+    ∃ (q : DPlace Ck L) (e : ℕ), DOver R q (.inr w) e ∧
+      ∀ c : Risch.GC.K.OC inp.C.atInf,
+        (0 : WithTop ℤ) ≤ (q.φ (embR R ((Risch.GC.K.phiInf inp.C).symm c))).orderTop ∧
+        (q.φ (embR R ((Risch.GC.K.phiInf inp.C).symm c))).coeff 0 = σ (Ideal.Quotient.mk w.1.asIdeal c) := by
+  classical
+  obtain ⟨hCs, hsq, hsm⟩ := id hC
+  haveI : Fact (Irreducible inp.C.atInf.toPolyK) := ⟨Risch.GC.K.irreducible_atInf inp.C⟩
+  have hE := infExp_eq_one inp.C hCs hsq
+  have hT := atInf_toPoly inp.C hCs hE
+  have hCI := classPShape_atInf inp.C hCs hsq
+  have hsmI := smoothProjP_atInf inp.C hCs hsq hsm
+  set τ := algebraMap ℚ Ck with hτ
+  set mk := Ideal.Quotient.mk w.1.asIdeal
+  set ρ : Risch.GC.K.OC inp.C.atInf →+* Ck := (σ : (Risch.GC.K.OC inp.C.atInf ⧸ w.1.asIdeal) →+* Ck).comp mk with hρ
+  set u := ρ (Risch.GC.K.yOC inp.C.atInf) with hu
+  have hρhom : ρ.comp (algebraMap ℚ[X] (Risch.GC.K.OC inp.C.atInf)) = Polynomial.eval₂RingHom τ 0 := by
+    refine Polynomial.ringHom_ext (fun c => ?_) ?_
+    · have e1 : algebraMap ℚ[X] (Risch.GC.K.OC inp.C.atInf) (Polynomial.C c) =
+          algebraMap ℚ (Risch.GC.K.OC inp.C.atInf) c := by
+        rw [IsScalarTower.algebraMap_apply ℚ ℚ[X] (Risch.GC.K.OC inp.C.atInf), Polynomial.algebraMap_eq]
+      simp only [RingHom.comp_apply, coe_eval₂RingHom, eval₂_C]
+      change (σ : _ →+* Ck) (Ideal.Quotient.mk w.1.asIdeal (algebraMap ℚ[X] (Risch.GC.K.OC inp.C.atInf)
+        (Polynomial.C c))) = τ c
+      rw [e1, Ideal.Quotient.mk_algebraMap]
+      exact σ.commutes c
+    · simp only [RingHom.comp_apply, coe_eval₂RingHom, eval₂_X]
+      change (σ : _ →+* Ck) (Ideal.Quotient.mk w.1.asIdeal _) = 0
+      rw [Ideal.Quotient.eq_zero_iff_mem.2 w.2, map_zero]
+  have hρq : ∀ b : ℚ[X], ρ (algebraMap ℚ[X] (Risch.GC.K.OC inp.C.atInf) b) = b.eval₂ τ 0 := fun b =>
+    congrArg (fun g : ℚ[X] →+* Ck => g b) hρhom
+  -- `u` is a root of `F_n(1, ·)`
+  have hroot : ((topF inp.C.n inp.C.toPoly).map τ).IsRoot u := by
+    have h0 : evalAt (inp.C.atInf.toPoly.map (mapRingHom τ)) 0 u = 0 := by
+      rw [evalAt_map_eqτ, ← hρhom, ← Polynomial.hom_eval₂, ← aeval_def, Risch.G5.K.yOC_rootK, map_zero]
+    rw [hT, Fst_map, evalAt_Fst_zero, topF_mapP] at h0
+    exact h0
+  obtain ⟨p, hpx, hpy⟩ := exists_place_inf (toGP R hC) hC u hroot
+  have hpx' : p.φ R.x = T⁻¹ := hpx
+  have hpy' : (p.φ R.y).coeff (-1) = u := hpy
+  have hxo : (p.φ R.x).orderTop = ((-(1 : ℤ) : ℤ) : WithTop ℤ) := by
+    rw [hpx', ← pow_one (T⁻¹ : LaurentSeries Ck), T_inv_pow_eq, HahnSeries.orderTop_single one_ne_zero]; rfl
+  obtain ⟨-, -, hY, -, -⟩ := res_inf R hC p (e := 1) one_pos hxo
+  rw [hpx', inv_inv] at hY
+  have hYc : (p.φ R.y * T).coeff 0 = u := by
+    rw [T, HahnSeries.coeff_mul_single, mul_one, zero_sub]; exact hpy'
+  -- the readings
+  have hval : ∀ c : Risch.GC.K.OC inp.C.atInf,
+      (0 : WithTop ℤ) ≤ (p.φ (embR R ((Risch.GC.K.phiInf inp.C).symm c))).orderTop ∧
+      (p.φ (embR R ((Risch.GC.K.phiInf inp.C).symm c))).coeff 0 = σ (mk c) := by
+    intro c
+    obtain ⟨b, hb⟩ := normal_main inp.C.atInf hsmI c
+    have hxa : Risch.GC.K.phiInf inp.C (xF inp.C)⁻¹ = xF inp.C.atInf := by
+      rw [map_inv₀, Risch.GC.K.phiInf_xF, inv_inv]
+    have hya : Risch.GC.K.phiInf inp.C (yF inp.C / xF inp.C) = yF inp.C.atInf := by
+      have hx0 : xF inp.C.atInf ≠ 0 := Risch.GC.K.xF_ne_zero inp.C.atInf
+      rw [map_div₀, Risch.GC.K.phiInf_yF, Risch.GC.K.phiInf_xF, hE, pow_one]; field_simp
+    have hxA : (algebraMap ℚ[X] (FF inp.C.atInf)) =
+        Polynomial.eval₂RingHom (algebraMap ℚ (FF inp.C.atInf)) (xF inp.C.atInf) := by
+      refine Polynomial.ringHom_ext (fun c => ?_) ?_
+      · rw [coe_eval₂RingHom, eval₂_C]
+        exact RingHom.congr_fun (RingHom.ext_rat ((algebraMap ℚ[X] (FF inp.C.atInf)).comp Polynomial.C)
+          (algebraMap ℚ (FF inp.C.atInf))) c
+      · rw [coe_eval₂RingHom, eval₂_X, xF, IsScalarTower.algebraMap_apply ℚ[X] (RatFunc ℚ) (FF inp.C.atInf),
+          RatFunc.algebraMap_X]
+    have hφq : ∀ (a : FF inp.C) (q : ℚ[X]), Risch.GC.K.phiInf inp.C (q.eval₂ (algebraMap ℚ _) a) =
+        q.eval₂ (algebraMap ℚ _) (Risch.GC.K.phiInf inp.C a) := fun a q => by
+      rw [show (Risch.GC.K.phiInf inp.C) (q.eval₂ (algebraMap ℚ _) a) =
+          ((Risch.GC.K.phiInf inp.C : FF inp.C →+* FF inp.C.atInf)) (q.eval₂ (algebraMap ℚ _) a) from rfl,
+        Polynomial.hom_eval₂]
+      congr 1
+      exact RingHom.ext_rat _ _
+    have hsymm : (Risch.GC.K.phiInf inp.C).symm c =
+        ∑ k : Fin inp.C.atInf.n, (b k).eval₂ (algebraMap ℚ _) (xF inp.C)⁻¹ * (yF inp.C / xF inp.C) ^ (k : ℕ) := by
+      rw [RingEquiv.symm_apply_eq, map_sum, hb]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [map_mul, map_pow, hφq, hxa, hya, ← IsScalarTower.algebraMap_apply, hxA, coe_eval₂RingHom]
+    have hcO : c = ∑ k : Fin inp.C.atInf.n, algebraMap ℚ[X] (Risch.GC.K.OC inp.C.atInf) (b k) *
+        Risch.GC.K.yOC inp.C.atInf ^ (k : ℕ) := by
+      apply Subtype.ext
+      rw [hb]
+      push_cast
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [← IsScalarTower.algebraMap_apply]
+      rfl
+    have hφ : p.φ (embR R ((Risch.GC.K.phiInf inp.C).symm c)) =
+        ∑ k : Fin inp.C.atInf.n, aeval (T : LaurentSeries Ck) (b k) * (p.φ R.y * T) ^ (k : ℕ) := by
+      rw [hsymm, map_sum, map_sum]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [map_mul, map_mul, map_pow, map_pow, map_div₀, map_div₀, embR_x, embR_y, hpx', div_inv_eq_mul,
+        Polynomial.hom_eval₂, Polynomial.hom_eval₂, map_inv₀, map_inv₀, embR_x, hpx', inv_inv, aeval_def]
+      congr 2
+      exact RingHom.ext_rat _ _
+    have h := coeff0_sum_aeval orderTop_T hY b
+    rw [hφ]
+    refine ⟨h.1, ?_⟩
+    rw [h.2, coeff0_T, hYc]
+    show _ = ρ c
+    conv_rhs => rw [hcO]
+    simp only [map_sum, map_mul, map_pow, hρq]
+    rfl
+  -- the `DPlace` lies over `w`
+  have hx0 : xF inp.C ≠ 0 := Risch.GC.xF_ne_zero inp.C
+  obtain ⟨P', k, hD⟩ := dplace_over_of Ck L R p ⟨_, hx0, by
+    rw [embR_x, hpx', ← pow_one (T⁻¹ : LaurentSeries Ck), T_inv_pow_eq]
+    simp⟩
+  rcases P' with v' | w'
+  · exfalso
+    have hxv : Place.val inp.C (.inl v') (xF inp.C) ≤ 1 := Risch.AlgC.M2.val_xF_le_one inp.C v'
+    have h := ord_nonneg_of_val R p hD _ hxv
+    rw [embR_x, hpx', ← pow_one (T⁻¹ : LaurentSeries Ck), T_inv_pow_eq, HahnSeries.orderTop_single one_ne_zero] at h
+    have := WithTop.coe_le_coe.1 h
+    simp at this
+  · have hww : w = w' := by
+      have hle : w.1.asIdeal ≤ w'.1.asIdeal := by
+        intro c hc
+        by_cases hc0 : (c : FF inp.C.atInf) = 0
+        · rw [show c = 0 from Subtype.ext hc0]; exact w'.1.asIdeal.zero_mem
+        have hz0 : (Risch.GC.K.phiInf inp.C).symm c ≠ 0 := by
+          rw [ne_eq, RingEquiv.symm_apply_eq, map_zero]; exact hc0
+        have hφc : p.φ (embR R ((Risch.GC.K.phiInf inp.C).symm c)) ≠ 0 :=
+          (map_ne_zero_iff _ (p.φ.comp (embR R)).injective).2 hz0
+        obtain ⟨h1, h2⟩ := hval c
+        rw [show mk c = 0 from Ideal.Quotient.eq_zero_iff_mem.2 hc, map_zero] at h2
+        have hpos := order_pos_of hφc h1 h2
+        -- the value of `phiInf⁻¹ c` at `w'` is `w'(c) ≤ 1`, and `< 1` by `DOver`
+        have hvc : Place.val inp.C (.inr w') ((Risch.GC.K.phiInf inp.C).symm c) =
+            w'.1.intValuation c := by
+          rw [← Risch.K0.Wrap.placeVal_eq]
+          show w'.1.valuation (FF inp.C.atInf) (Risch.GC.K.phiInf inp.C ((Risch.GC.K.phiInf inp.C).symm c)) = _
+          rw [RingEquiv.apply_symm_apply]
+          exact HeightOneSpectrum.valuation_of_algebraMap _ c
+        have hv0 : w'.1.intValuation c ≠ 0 := w'.1.intValuation_ne_zero _ (fun h => hc0 (by rw [h]; rfl))
+        obtain ⟨j, hj⟩ : ∃ j : ℤ, w'.1.intValuation c = WithZero.exp (-j) :=
+          ⟨-WithZero.log (w'.1.intValuation c), by rw [neg_neg, WithZero.exp_log hv0]⟩
+        have hord := hD.2 _ j hz0 (by rw [hvc, hj])
+        have hk1 := hD.1
+        have hj1 : 1 ≤ j := by
+          rw [hord] at hpos
+          by_contra hlt
+          push Not at hlt
+          have : (k : ℤ) * j ≤ 0 := by nlinarith
+          omega
+        rw [← HeightOneSpectrum.intValuation_lt_one_iff_mem, hj, ← WithZero.exp_zero, WithZero.exp_lt_exp]
+        omega
+      exact Subtype.ext (HeightOneSpectrum.ext (w.1.isMaximal.eq_of_le w'.1.isPrime.ne_top hle))
+    subst hww
+    exact ⟨p, k, hD, hval⟩
+
 set_option synthInstance.maxHeartbeats 200000 in
 /-- **The CL lemma at a finite place** (M3's `cl_finK3` on P, at `K = ℚ`). -/
 theorem cl_fin_P (hC : ClassP inp.C) (R : AlgReal inp Ck L)
