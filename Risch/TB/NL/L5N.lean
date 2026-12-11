@@ -192,6 +192,61 @@ theorem rad_desc {s : StC K} (I : RX φ κ'' S e₀ s) {rn : BRun K} {isExp : Li
   refine ⟨pc₀, d, hg, hle₀, fun h0 => hrad0 ?_, rfl, hrd⟩
   rw [hrd, h0, map_zero, zero_mul]
 
+/-- **The exp value's power in the model**: with ChainTrans, `ŷ ∈ F_p ⊆ Ev φ₀`, and its model image
+`Y` satisfies `Yᴺ = γ · Π embK(radⱼ)^{aⱼ}`. -/
+theorem l5_model_eq (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c))
+    {s : StC K} (I : RX φ κ'' S e₀ s) (hT : IsRegularTowerK s.T)
+    {p : ℕ} {b₀ : ExprK K₀} (hn₀ : e₀.subterms[p]? = some (.exp b₀))
+    {v : LvlK K s.n} (hg : s.get (posOf (e₀.mapC φ).subterms (b₀.mapC φ)) = some v) {r : Fin s.n → ℚ}
+    (hr : spanQS s.T.w (s.T.D v) = some r) (hdA : b₀.eval κ'' S (X z₀) ∈ S.A)
+    (hvis : ∀ q, q < p ↔ ∃ pv ∈ s.val, pv.1 = q)
+    (hch : ChainTrans (C := ℂ) κ'' S (X z₀) e₀) {N : ℕ} (hN : N ≠ 0)
+    {a : Fin s.n → ℤ} (ha : ∀ j, (a j : ℚ) = N * r j) :
+    ∃ γ : ℂ, γ ≠ 0 ∧ ∃ Y : MO ℂ s.n,
+      Y ^ N = algebraMap ℂ (MO ℂ s.n) γ * ∏ j, S2.embK ℂ κ s.n (I.T₀.rad j) ^ a j := by
+  obtain ⟨γ, hγ, hpow⟩ := I.pow hι hn₀ hg hr hdA hN ha
+  set y := S.E (b₀.eval κ'' S (X z₀)) with hy
+  have hFp : IntermediateField.adjoin ℂ (insert (X z₀) {y | ∃ q < p,
+      y = (e₀.subterms.getD q .x).eval κ'' S (X z₀)}) = Fv κ'' S e₀ s := by
+    unfold Fv; congr 2; ext y'
+    simp only [Set.mem_setOf_eq]
+    constructor
+    · rintro ⟨q, hq, rfl⟩; obtain ⟨pv, hpv, rfl⟩ := (hvis q).mp hq; exact ⟨pv, hpv, rfl⟩
+    · rintro ⟨pv, hpv, rfl⟩; exact ⟨pv.1, (hvis _).mpr ⟨pv, hpv, rfl⟩, rfl⟩
+  have hw : cc z₀ γ * ∏ j, I.φ₀ (I.T₀.rad j) ^ a j ∈ Fv κ'' S e₀ s :=
+    mul_mem (IntermediateField.algebraMap_mem _ γ)
+      (prod_mem fun j _ => zpow_mem (I.hrad j) _)
+  have hyF : y ∈ Fv κ'' S e₀ s := by
+    have halg := isAlgebraic_of_pow hN hw hpow
+    have hp : p < e₀.subterms.length := (List.getElem?_eq_some_iff.mp hn₀).1
+    have := hch p hp (by rw [getD_of_getElem?K hn₀]; trivial)
+    simp only at this
+    rw [getD_of_getElem?K hn₀, hFp] at this
+    exact this halg
+  have hyE := I.Fv_le_Ev hyF
+  have hκ' : ∀ c, κ'' c = cc z₀ (κ c) := hκ
+  letI := restrictDifferential (Ev I.φ₀) (Ev_deriv_mem I.hD)
+  obtain ⟨ρR, hρR⟩ := I.realizationK κ hκ'
+  have hκeq : ρR.κ = κ := by
+    ext c
+    have h1 := congrArg Subtype.val (ρR.cst c)
+    rw [hρR, I.hc, hκ] at h1
+    exact (algebraMap ℂ (M z₀)).injective h1.symm
+  have hreg := I.lift.regular hT
+  let Φ := ρR.equivModel hreg
+  refine ⟨γ, hγ, Φ.symm ⟨y, hyE⟩, ?_⟩
+  have hΦ : ∀ x, ((Φ (S2.embK ℂ κ s.n x) : Ev I.φ₀) : M z₀) = I.φ₀ x := by
+    intro x; rw [← hκeq]; exact (congrArg Subtype.val (ρR.equivModel_emb hreg x)).trans (hρR x)
+  apply Φ.injective
+  rw [map_pow, AlgEquiv.apply_symm_apply, map_mul, AlgEquiv.commutes, map_prod]
+  apply Subtype.ext
+  push_cast
+  rw [hpow]
+  congr 1
+  refine Finset.prod_congr rfl fun j _ => ?_
+  rw [← hΦ, map_zpow₀ Φ]
+  exact (map_zpow₀ (Ev I.φ₀).val (Φ (S2.embK ℂ κ s.n (I.T₀.rad j))) (a j)).symm
+
 end Assembly
 
 end Risch.TB.NL
