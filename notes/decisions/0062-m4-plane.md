@@ -6063,6 +6063,32 @@ witnesses (`FibreW`). D1 is narrowed to **800–1,800** (from 1,000–2,500).
 
 **Lines so far:** P7 1,471 (`wc -l` over `Risch/AlgC/M4/P7/`). **Estimate:** 7,750–16,150 → **7,550–15,450**.
 
+#### 2.28.11 Progress: A1 complete; A2 under way (2026-12-11, 2,013 lines)
+
+**A1 is complete.** The bridge from H9 over `K` to P7-S2's full-rank hypothesis over `𝓀[𝕂]` is proved
+(`TaylorRedP.lean`, commit `ace70467`):
+- `taylorEntry_red`: the reduction of each Taylor entry is the coefficient of `ω_h/ds` along the branch of `C̄` at
+  `Ā`. The branch is lifted to `ℤ_p⟦s⟧` by Hensel (`F_y(A)` a unit), so its image over `ℚ_p` and its reduction over
+  `𝓀` are the branches there, by uniqueness.
+- `hrank_of_leftInv`: H9 (`leftInvPK`) gives the full rank, through milestone 3's `ker_red_of_leftInvPσ`.
+
+**A2 (Riemann over `K` to `E`).** As milestone 3's `exists_reducedK3_core`, on point divisors over `𝕂`. Done so far:
+- `ordAff_val_fin` (`LiftP.lean`): at a `𝕂`-point over a finite place, the order of `z = Σ bₖyᵏ` (`b`
+  `σ`-integral) is the place's valuation. This is B1 through `𝕂 → ℂ_p`.
+- `ordInf_val` (`LiftInfP.lean`): the same at the points at infinity. On P, `t^M·φ(z)` has reflected coordinates
+  on `C.atInf` (`phiInf_mul_pow`), and `v_w(t) = exp(−1)`. P6's `ordInf_eq` converts to `ordInfDatum`.
+
+Left in A2:
+- the lift `X ↦ X_𝕂` and its degree;
+- `deg X_𝕂 ≥ 0` when `L(X) ≠ 0`. A point over no place contributes nothing negative, except where the denominator
+  vanishes. There `ξ` is algebraic, and an algebraic point lies over a finite place (the kernel of evaluation through
+  `psiD`; to be proved);
+- nonemptiness through `riemann_P` over `𝕂`;
+- milestone 3's maximal-`r` argument, which is generic.
+
+**A2 re-estimated at 1,000–1,600** (from §2.28.7's 400–900): the order bridges were not in the library on P.
+**P7 total:** 7,550–15,450 → **8,000–16,100**. The provisional trigger (12,000) still sits in D's range.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
