@@ -585,6 +585,7 @@ import Risch.AlgC.M4.P7.InfChartP
 import Risch.AlgC.M4.P7.InfOrdP
 import Risch.AlgC.M4.P7.InfSpecP
 import Risch.AlgC.M4.P7.SpecGlobP
+import Risch.AlgC.M4.P7.RedPrinP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1128,6 +1129,10 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P7.hom_eval_shS, "G"),
   (`Risch.AlgC.M4.P7.map_swap, "G"),
   (`Risch.AlgC.M4.P7.sh_map, "G"),
+  (`Risch.AlgC.M4.P7.val_prim, "σ"),
+  (`Risch.AlgC.M4.P7.bivσ_map_red, "σ"),
+  (`Risch.AlgC.M4.P7.bivσ_map_psi, "σ"),
+  (`Risch.AlgC.M4.P7.psi_toZp, "σ"),
   (`Risch.AlgC.M4.P7.bivOfVec_mapG, "G"),
   (`Risch.AlgC.M4.P7.vStar_map, "G"),
   (`Risch.AlgC.M4.P7.order_map_inj, "G"),
