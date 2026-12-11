@@ -609,6 +609,8 @@ import Risch.AlgC.M4.P6.BranchH
 import Risch.AlgC.M4.P6.PlaceMainP
 import Risch.AlgC.M4.P6.PlaceCheckP
 import Risch.AlgC.M4.P6.PlaceProdP
+import Risch.AlgC.M4.P6.PrinOfP
+import Risch.AlgC.M4.P6.InfBoundP
 import Risch.GC.Infinity
 import Risch.GC.Places.Defs
 import Risch.NumField.Defs

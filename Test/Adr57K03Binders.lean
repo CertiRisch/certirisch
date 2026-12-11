@@ -543,6 +543,8 @@ import Risch.AlgC.M4.P6.BranchH
 import Risch.AlgC.M4.P6.PlaceMainP
 import Risch.AlgC.M4.P6.PlaceCheckP
 import Risch.AlgC.M4.P6.PlaceProdP
+import Risch.AlgC.M4.P6.PrinOfP
+import Risch.AlgC.M4.P6.InfBoundP
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
