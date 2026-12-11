@@ -626,6 +626,7 @@ import Risch.AlgC.M4.P7.Wronski
 import Risch.AlgC.M4.P7.WronskiTaylor
 import Risch.AlgC.M4.P7.WronskiRes
 import Risch.AlgC.M4.P7.WronskiExists
+import Risch.AlgC.M4.P7.EulerP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
