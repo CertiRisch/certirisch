@@ -1842,3 +1842,21 @@ via `heavy_run.sh --light`. Results in `m63/results.jsonl`.
 
 So E3 changed no corpus answer's reach. It was a gap in what S4-S6 could claim, shown by the
 constructed input `x·exp(1/log 2)`.
+
+**Retroactive effect of E3 (i) on `sfIn` inputs.** C-D4's `ranGen` hypothesis is read on every input,
+not only on step 4's class: C-S7, soundness, is stated for every input. So E3 (i) changes the
+meaning of `ranGen` answers already given before step 4, including on `sfIn` inputs.
+- **Before:** on a `sfIn` input whose certificate has an exp exponent outside `ι(K₀)[σ]`, the old
+  `ranGen` hypothesis (`CertInA`) could hold only if a Schanuel-type statement failed. For
+  `x·exp(1/log 2)`, which is `sfIn`, it could hold only if `log 2` and `e^{1/log 2}` were dependent
+  over `ℚ(κ c₀)`, at real `κ` where the constants are the actual ones. The answer was sound, but its
+  claim was conditional on an open, conjecturally false statement, so in effect it claimed nothing
+  there.
+- **Now:** it reads through `κ'` (`CertInAκ`). The claim holds wherever a consistent `κ'` exists,
+  for example under `LedgerIndep` (S4-S6).
+- No answer changes, only what an answer claims. Soundness is re-proved for the weaker hypothesis
+  (`ansSound_ranGen` through `repOfC_sound_κ`).
+- `x·exp(1/log 2)` is `sfIn` but outside `S2bInR` (its exp's argument mentions a log), so C-S2's
+  pre-step-4 scope (`S2bInR`) is not shown affected. Whether an `S2bInR` input can have such an
+  exponent is not proved either way.
+- In the corpus no measured entry has such an exponent (above), so no corpus answer's claim changes.
