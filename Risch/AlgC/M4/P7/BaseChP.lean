@@ -357,4 +357,91 @@ theorem bc_e_one (D' : DegOnePrimeSystem K') (hC : ClassPShape C) (hsq : (topF C
 
 end EOne
 
+section RedEq
+
+variable {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K'] [DecidableEq K'] [CharZero K']
+  (ι : K →+* K') (C : Curve K) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (curveMap ι C).toPolyK)]
+  (hK' : Algebra.IsAlgebraic ℚ K') (D' : DegOnePrimeSystem K')
+  (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
+  (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+  (hsm' : SmoothProjP (curveMap ι C).n ((curveMap ι C).toPoly.map (mapRingHom (algebraMap K' (AlgebraicClosure K')))))
+  {p : ℕ} [Fact p.Prime] (σ : K →+* ℚ_[p]) (σ' : K' →+* ℚ_[p]) (hσ : σ'.comp ι = σ)
+
+include hσ in
+lemma bc_emb : (embσ σ').comp ι = embσ σ := by
+  unfold embσ
+  rw [RingHom.comp_assoc, hσ]
+
+include hK' hC hsq hsm hsm' hσ in
+/-- **Per place:** `Q`'s reduction is the sum of those of the places of `C'` above it. -/
+theorem bc_pts (Q : Risch.GC.K.Place C) :
+    ptsRedσP σ C Q = ∑ Q' ∈ (finite_liesOverK ι C (curveMap ι C) Q).toFinset, ptsRedσP σ' (curveMap ι C) Q' := by
+  classical
+  have hC' := classPShape_curveMap ι C hC
+  have hsq' := topSep_curveMap ι C hsq
+  have hτ := bc_emb ι σ σ' hσ
+  have hfin := finite_over C σ hC hsm Q
+  have hfin' := fun Q' => finite_over (curveMap ι C) σ' hC' hsm' Q'
+  rw [ptsRedσP, dif_pos hfin]
+  simp_rw [ptsRedσP, dif_pos (hfin' _)]
+  have hmemF : ∀ Q', Q' ∈ (finite_liesOverK ι C (curveMap ι C) Q).toFinset ↔
+      ∃ e, LiesOverK ι C (curveMap ι C) Q' Q e := fun Q' => by
+    rw [Set.Finite.mem_toFinset]; rfl
+  have hset : hfin.toFinset = (finite_liesOverK ι C (curveMap ι C) Q).toFinset.biUnion
+      fun Q' => (hfin' Q').toFinset := by
+    ext P
+    rw [Set.Finite.mem_toFinset, Finset.mem_biUnion]
+    constructor
+    · intro hP
+      obtain ⟨Q', e, hlo, hP'⟩ := bc_cover ι C hK' hC hsq hsm hsm' (embσ σ) (embσ σ') hτ Q P hP
+      exact ⟨Q', (hmemF Q').2 ⟨e, hlo⟩, (hfin' Q').mem_toFinset.2 hP'⟩
+    · rintro ⟨Q', hQ', hP'⟩
+      obtain ⟨e, hlo⟩ := (hmemF Q').1 hQ'
+      exact bc_incl ι C (embσ σ) (embσ σ') hτ hlo P ((hfin' Q').mem_toFinset.1 hP')
+  rw [hset, Finset.sum_biUnion]
+  intro Q₁ _ Q₂ _ hne
+  refine Finset.disjoint_left.2 fun P h₁ h₂ => hne ?_
+  exact place_uniqueτ (curveMap ι C) (embσ σ') hC' hsq' hsm' Q₂ Q₁ P
+    ((hfin' Q₂).mem_toFinset.1 h₂) ((hfin' Q₁).mem_toFinset.1 h₁)
+
+include hK' D' hC hsq hsm hsm' hσ in
+/-- **E1's reduction compatibility:** the base change of a divisor reduces to the same divisor on `C̄`. -/
+theorem bc_redDivσP (D : Risch.GC.K.Divisor C) :
+    redDivσP σ' (curveMap ι C) (divBCK ι C (curveMap ι C) D) = redDivσP σ C D := by
+  classical
+  have hpl := bc_pts ι C hK' hC hsq hsm hsm' σ σ' hσ
+  set F : Risch.GC.K.Place C → Finset (Risch.GC.K.Place (curveMap ι C)) :=
+    fun Q => (finite_liesOverK ι C (curveMap ι C) Q).toFinset with hF
+  have hFmem : ∀ Q Q', Q' ∈ F Q ↔ ∃ e, LiesOverK ι C (curveMap ι C) Q' Q e := fun Q Q' => by
+    rw [hF, Set.Finite.mem_toFinset]; rfl
+  have hsub : (divBCK ι C (curveMap ι C) D).support ⊆ D.support.biUnion F := by
+    intro Q' hQ'
+    rw [Finsupp.mem_support_iff, divBCK, Finsupp.onFinset_apply] at hQ'
+    by_cases hex : ∃ Q e, LiesOverK ι C (curveMap ι C) Q' Q e
+    · obtain ⟨Q, e, hlo⟩ := hex
+      rw [divBCFunK_eq ι C (curveMap ι C) D hlo] at hQ'
+      exact Finset.mem_biUnion.2 ⟨Q, Finsupp.mem_support_iff.2 (right_ne_zero_of_mul hQ'), (hFmem Q Q').2 ⟨e, hlo⟩⟩
+    · exfalso; apply hQ'
+      unfold divBCFunK
+      rw [dite_eq_right_of_eq_false (eq_false hex)]
+  have hdisj : (D.support : Set (Risch.GC.K.Place C)).PairwiseDisjoint F := by
+    intro Q₁ _ Q₂ _ hne
+    refine Finset.disjoint_left.2 fun Q' h₁ h₂ => hne ?_
+    obtain ⟨e₁, hlo₁⟩ := (hFmem Q₁ Q').1 h₁
+    obtain ⟨e₂, hlo₂⟩ := (hFmem Q₂ Q').1 h₂
+    exact (liesOverK_unique hlo₁ hlo₂).1
+  unfold redDivσP
+  rw [Finsupp.sum_of_support_subset _ hsub
+    (fun v m => m • ptsRedσP σ' (curveMap ι C) v) (fun _ _ => zero_smul _ _), Finset.sum_biUnion hdisj]
+  unfold Finsupp.sum
+  refine Finset.sum_congr rfl fun Q _ => ?_
+  show _ = D Q • ptsRedσP σ C Q
+  rw [hpl Q, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun Q' hQ' => ?_
+  obtain ⟨e, hlo⟩ := (hFmem Q Q').1 hQ'
+  rw [divBCK, Finsupp.onFinset_apply, divBCFunK_eq ι C (curveMap ι C) D hlo,
+    bc_e_one ι C D' hC hsq hsm' hlo, Nat.cast_one, one_mul]
+
+end RedEq
+
 end Risch.AlgC.M4.P7
