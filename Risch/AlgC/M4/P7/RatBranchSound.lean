@@ -1,5 +1,6 @@
 import Risch.AlgC.M4.P7.RatTailP
 import Risch.AlgC.M4.P6.PrinSpecP
+import Risch.AlgC.M4.P6.OrdCompMainP
 
 /-!
 # ADR 0062 P7-S7 `ratBranchP_holds` (signed §2.28.22, amended §2.28.25, §2.28.27)
@@ -194,5 +195,45 @@ theorem ratBranchP_holds (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp 
         have h := (ratTail_hres F S inp hC hd hrat N hN1 pc hpc R' p).2
         rw [embR_eq_toFF hC R'] at h
         exact h
+
+/-- `ratTailP` never refuses (`residueFreeP` never does). -/
+lemma ratTailP_ne_refused {inp : AlgInput} (s : Risch.GC.K.WSuppK ℚ W) (pc : PCert) (c : ℚ) (why : AlgRefuse) :
+    ratTailP inp s pc c ≠ .refused why := by
+  unfold ratTailP
+  rcases h : P5.residueFreeP (remIn inp (bReduce (remP inp s pc c))) with a | _ | w
+  · simp
+  · simp
+  · exact absurd h (P5.residueFreeP_ne_refused _ w)
+
+/-- **P7-S8 `ratBranchP_ne_refused`** (signed §2.28.22): on class P with `den ≠ 0` and rational residues,
+`ratBranchP` never refuses. -/
+theorem ratBranchP_ne_refused (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput) (hC : ClassP inp.C)
+    (hd : inp.den ≠ 0) (hrat : RationalResidues inp) (why : AlgRefuse) :
+    ratBranchP F S inp hC ≠ .refused why := by
+  haveI : Fact (Irreducible inp.C.toPolyK) := ⟨P4.irreducible_toPolyK inp.C hC⟩
+  obtain ⟨hCs, hsq, hsm⟩ := id hC
+  have hsF := suppFacts_supportP F S inp hCs hsq hsm 0
+  obtain ⟨-, hm, -⟩ := resDivP_spec F S hC hd hrat 0
+  have hm₁ := checkMults_divMults (resDivP F S inp 0).2.1 (resDivP F S inp 0).2.2
+    (scaleOf (resDivP F S inp 0).2.2) hm
+  obtain ⟨hp, hR, hRH, -⟩ := primeRatP_spec F S inp hC
+  haveI : Fact (primeRatP F S inp hC).p.Prime := ⟨hp⟩
+  unfold ratBranchP
+  dsimp only
+  split_ifs with hdeg
+  · simp
+  · push Not at hdeg
+    split
+    · rename_i hnone
+      obtain ⟨N, hN⟩ := ordRedP_complete (primeRatP F S inp hC) hR inp.C hCs hsq hsm _ _ _ _ _
+        hsF _ hm₁ hdeg hRH _ le_rfl
+      have hN' : ordRedP (primeRatP F S inp hC) inp.C (resDivP F S inp 0).2.1
+          (divMults (scaleOf (resDivP F S inp 0).2.2) (resDivP F S inp 0).2.2)
+          (ordFuelP (primeRatP F S inp hC).p inp.C.n) = some N := hN
+      rw [hnone] at hN'
+      cases hN'
+    · split
+      · simp
+      · exact ratTailP_ne_refused _ _ _ why
 
 end Risch.AlgC.M4.P7
