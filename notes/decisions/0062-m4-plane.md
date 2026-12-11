@@ -7260,6 +7260,173 @@ in sympy):
 A first attempt, `(y² − y + 1)/(3(x − 2))` (residue `1` at `(2, −1)`, `0` at its two conjugates), has non-rational
 residues at the two conjugate places at infinity (`resRatP` false). That input belongs to the R-B path (P8).
 
+### 2.29 P8: the R-B path on class P and `completeOn_M4` (design draft for sign-off, 2026-12-11; no Lean)
+
+**Scope.** These are the class P inputs with a residue that is not rational. For each irreducible factor `Rᵢ` of
+degree `≥ 2` of the residue polynomial, the path works over `Kᵢ = ℚ[z]/(Rᵢ)`:
+- the residue divisor over `Kᵢ`, split into `deg Rᵢ` ℚ-coordinate divisors;
+- the torsion order of each by reduction;
+- principal functions over `Kᵢ`;
+- log blocks, and a remainder handed to P5's `residueFreeP`.
+
+Then the final run `integrateM4` and **T2 `completeOn_M4 : CompleteOn2 S4 integrateM4`**, with
+`S4 = S3 ∨ (ClassP ∧ den ≠ 0)` (signed, §2.17).
+
+#### 2.29.1 The survey (read-only, 2026-12-11)
+
+A sub-agent swept milestone 2's `RB/` and milestone 3's R-B path, and P2–P7. I spot-checked its key claims (`b2_G` and
+`b2_H` generic, `trager_span3`'s Kummer use only through `S2K`, `DOverK` generic, `cl_infK3` cyclic-specific, the
+types of `prinOfP` and `ordRedP`).
+
+Milestone 3's R-B path: `integrateK1` calls `rbBranch3` (`RunK1.lean:155`). `rbFactor3` runs, in order: `resDivNFC3`,
+`primeRBS3`, `ordRedK3` for each coordinate, `supportNK3` at `precNK3`, `prinOfK3`, `aeltOfK`. Then `logBlocks3`, and
+`remBlocks` to `solveRest3`.
+
+| piece (milestone 3) | lines | Kummer through | class P status |
+|---|---|---|---|
+| `resPoly3`, `resFactors3`, `resField3`, `logBlocks3` | 41 | `resPoly3` only (`upper`, `rInf`) | P4's `resFinP`, `resInfP` exist; no factor list or fields |
+| `resDivNFU3'`/`resDivNFC3` (divisor over `Kᵢ`), `avgK`, `suppFacts_resDivNFU3`, `resDivNF_spec3` | ~5,000 with M2's `B2`, `ResDivK` | `resDivOf3`'s support, `hermOf`, `mcPow`, `betaInf3`, `checkEis` | **missing.** The base change of a ℚ support to `Kᵢ`-places (`b2_G`, `b2_H`, `sepFK`, `trK`, `crdK`) is generic. P7's `resDivP` is over ℚ |
+| `supportNK3`, `precNK3`, `prinOfK3` | ~1,200 | `fibreOfN`, `mcPowK`, `thetaW`, `infExp` | `prinOfP` (and its soundness and completeness) is **generic over `K`**. The support and precision are missing over `Kᵢ` |
+| `primeRBS3` (with `primeOKRBS3`, `checkNF3`) | ~250 | `basePt3`, `taylorM`, `kumGenus` | `primeTestsP`, `primeP`, `primeP_exists` are **generic over `K`** (given `SuppFacts` over `K`) |
+| `ordRedK3`, `ordFuel3` | ~150 | `superF`, `kumGenus` | `ordRedP`, `ordRedP_sound`, `ordRedP_complete`, `ordFuelP`: **generic over `K`** |
+| TD-S over `Kᵢ` (`TorK3a/b`, `RedPrinK3`), the compositum route (`PathRBNEA3`, `TdsComp3`, `RedEqK3`) | ~2,100 | `superF`, `goodRed5K`, `primeOKA3` | `torsion_iff_red_P` (P7-S1) **is over any char-0 `K`**. `torsion_iff_red_ext` takes a curve and divisor over ℚ only. `BaseChP` is generic `K → K'`. M2's `exists_compositum` is proof-only but specific to `Yⁿ − a` |
+| Trager's step: `trager_span3`, `torsion_of_elementary3` | 233 | the hypothesis `S2K` only | P7's `trager_of_any` covers rational residues only. A λ-span version is a copy |
+| descent over `K`: `principal_descentK_core3`, `coord_poly3`, `cl_finK3`, `cl_infK3`, `const_of_noPoles3`, `dplace_surjK3` | ~2,850 | `checkEis`, `kumSqf`, `cl_infK3` "cyclic-specific" | `DOverK`, `embRK`, `dplace_overK` are generic. P7's descent (`dplace_surj_P`, `cl_fin_P`, `cl_inf_P`, `coord_poly_P`, `exists_mem_L_P`, `principal_descent_P`, about 1,500 lines) is over ℚ with M1's `DOver` |
+| `remBlocks`, `ldTr`, `gVal_remBlocks_B` | ~1,600 | `T = superF`, `mulMatG`, `yDer` (`y′ = T′y/(nT)`), `SupBase` | **missing.** The z-trace layer (`trQ`, `zMat`, `zInv`) is generic. P7's `remP` (adjugates of `F_y` and `u`) is the class P y-side, over ℚ, for one ℚ coefficient |
+| the branch's soundness and totality, `completeOn_M3` | ~2,100 | `S2K` throughout | P7's `ratBranchP_holds`, `ratBranchP_ne_refused` and `completeOn_M41` give the shape |
+| `psiOf`, `logEntries`, `aeltOfK`, `scaleOf`/`divMults`, `blockVal`, `Holds`, `CompleteOn2` | — | none | reusable as is |
+
+**Summary.** Already generic and reused over `Kᵢ`:
+- the order search and the principal-function search, with their specs;
+- the prime tests and search;
+- P7-S1 (the torsion theorem);
+- the reduction model (`RedHypP`, `redDivσP`);
+- base change `K → K'`;
+- `DOverK`/`embRK`;
+- the answer format.
+
+Missing on class P: a support over `Kᵢ` with `SuppFacts`; the residue divisor over `Kᵢ` with its spec; the precision
+obligation over `Kᵢ`; the prime over `Kᵢ` without a `Kᵢ`-base point (compositum); Trager's span step; the descent over
+`K`; the remainder with traces; the branch and the run.
+
+#### 2.29.2 The mathematics (design)
+
+1. **Factors and fields** (`resFactorsP`, `resFieldP`): the joined, squarefree, irreducible factors of degree `≥ 2`
+   of P4's `resFinP · resInfP`, as `resFactors3`. Linear factors are the rational residues, handled by `ratBranchP`'s
+   machinery inside the same divisor.
+2. **The support over `Kᵢ`** (`supportPK`): the base change of P6's `supportP` to `Kᵢ`. Each ℚ-place's `μ_w` is
+   factored over `Kᵢ` (F2's factor system over `NF`). Each factor is one `Kᵢ`-place (`b2_H`, `PlaceWK.bcAt`), with
+   separators by `sepFK` and irreducibility certificates over `Kᵢ` (`(F P).toIrrCert`, as milestone 3).
+   - `SuppFacts` over `C.baseChange Kᵢ` come from P6's place checks, transported:
+     - P6's bases are generic over `K` (`basisFacts_powP`);
+     - smoothness transfers by `BaseChP`;
+     - the place checks need the expansions over `Kᵢ(α)` and the base-changed `μ`-factors.
+
+   This is the largest new piece.
+3. **The residue divisor over `Kᵢ`** (`resDivPK`), as `resDivNF3`:
+   - residues at the `Kᵢ`-places are averaged traces (`avgK`) of P7's readings (`resReadFinP`, `resReadInfP`);
+   - they are written in a ℚ-basis of `Kᵢ` (`crdK`) and scaled to integers;
+   - each coordinate `k` gives `Mults` on the one `Kᵢ`-support.
+
+   **P8-S1 `resDivPK_spec`:** `1 ≤ m`, `checkMults` for each coordinate, and the reading
+   `m·λ_k(res_p g) = e·wdivFun(s, m_k)(Q)` at every `DOverK` place.
+4. **The precision obligation over `Kᵢ`** (`precNPK`): as P7-D3, on the base-changed skeleton. **P8-S2**: `precPP`
+   holds on `supportPK` at `precNPK`.
+5. **The prime over `Kᵢ`** (`primeRBP`): the least degree-one prime of `Kᵢ` (`degOnePrimeNF`) passing `primeTestsP`
+   for `C.baseChange Kᵢ` and the support.
+   - **At a ℚ base point** (`basePtP`): the point is a `Kᵢ`-point, and P7-S1 applies over `Kᵢ` directly.
+   - **Otherwise**, at `xAP`'s `(x_A, φ)`, the tests add a simple root of `φ` mod `p`. In the proof only, a compositum
+     `K′ ⊇ Kᵢ, ℚ[Y]/(φ)` with `σ′` extending `σ` (generalizing M2-S20 from `Yⁿ − a` to any irreducible `φ` with a root
+     in `ℚ_p`) carries P7-S1 over `K′`. This uses a `Kᵢ`-curve version of `torsion_iff_red_ext`.
+   - Cofiniteness as in P7 (each row's lemma, over `Kᵢ`). **P8-S3 `primeRBP_spec`.**
+6. **Trager's span step** (`trager_span_P`, internal): `trager_span3`'s proof for `r = g`. For every ℚ-linear `λ`,
+   `u_λ` has `ord u_λ = m_λ·λ(res)`. With P8-S1 and `res_unseen_P`, each coordinate divisor `D_k` is principal up to
+   a multiple, through the descent.
+7. **The descent over `K`** (`principal_descent_PK`, internal): P7's descent with `τ : Kᵢ →+* Ck`, `DOverK` and
+   `embRK`, so `u` with `ord u = e·D(Q)` and `degP D = 0` make `D` principal over `Kᵢ`. P7's proofs are written
+   without Kummer facts; `cl_inf_P` uses P's infinity, which is not cyclic. So this is a generalization of P7's ~1,500
+   lines, not a port of milestone 3's.
+8. **The remainder** (`remBlocksP`): `g − Σ_b blockVal b`.
+   - Each block's value is a trace over `ℚ[z]/(μ_f)` of `c(z)·u′/u`.
+   - `u′/u` is P7's `ldP`, written over `ℚ[x][z]` (adjugates of `M_{F_y}` and `M_u` over `ℚ(z)`) and reduced to ℚ by
+     M2's generic `trQ`, `zMat` and `zInv`.
+   - Value theorem `gVal_remBlocksP`; then `bReduce`, `remIn`, P5's `residueFreeP`, as P7's `ratTailP`.
+9. **The branch and the run.**
+   - `rbBranchP`: `psiOf`; per factor, `rbFactorP` (steps 3–5, `ordRedP` per coordinate with `N` their lcm, `supportPK`
+     at `precNPK`, `prinOfP` per coordinate, `aeltOfK`); `logBlocks`; the remainder.
+   - The degree test of §2.28.25 applies per coordinate, as in `ratBranchP` (sound by Trager's step and P7-S1's degree
+     lemma).
+   - `integrateM4`, the final run: on class P with `den ≠ 0`, residue-free goes to P5, all-rational to P7's
+     `ratBranchP`, otherwise to `rbBranchP`; everything else goes to `integrateM3`. **P8-S4 `rbBranchP_holds`**,
+     **P8-S5 `rbBranchP_ne_refused`** (on class P, `den ≠ 0`, a non-rational residue), **T2 `completeOn_M4`**.
+10. **Corpus and timing guards:**
+    - a class P corpus (about 20 inputs: cubics and quartics, each path, including P7's four end-to-end examples and R-B
+      examples such as `∫ dx/(x³ − 2)`-type integrands on a cubic);
+    - `Test/` guards on each path's time.
+
+    A `BUDGET` entry, if one is needed, is a trust-base change and comes for sign-off separately.
+
+#### 2.29.3 Definitions and statements (P8-D, P8-S; names provisional)
+
+| name | kind | content |
+|---|---|---|
+| P8-D1 `resFactorsP`, `resFieldP` | def | factors of degree `≥ 2` of `resFinP · resInfP` (squarefree, joined), and their fields |
+| P8-D2 `supportPK` | def | `supportP` base-changed to `Kᵢ`-places, with separators and certificates over `Kᵢ` |
+| P8-D3 `resDivPK` | def | the residue divisor over `Kᵢ`: averaged traces, ℚ-coordinates, scaled |
+| P8-D4 `precNPK` | def | the precision for `supportPK` |
+| P8-D5 `primeRBP` | def | the prime of `Kᵢ` (base point over ℚ, else `xAP`'s factor's root mod `p`); termination proof inside |
+| P8-D6 `rbFactorP`, `rbBranchP` | def | §2.29.2 steps 3–9 |
+| P8-D7 `remBlocksP` | def | the remainder with traces over the blocks' factor fields |
+| P8-D8 `integrateM4` | def | the final run (dispatch above) |
+| P8-S1 `resDivPK_spec` | thm | support facts over `Kᵢ`, `checkMults`, the residue reading |
+| P8-S2 `precPP_supportPK` | thm | the precision obligation |
+| P8-S3 `primeRBP_spec` | thm | `RedHypP` over `Kᵢ` and P7-S1's transfer (directly or through the compositum) |
+| P8-S4 `rbBranchP_holds` | thm | soundness |
+| P8-S5 `rbBranchP_ne_refused` | thm | totality on class P with a non-rational residue |
+| T2 `completeOn_M4` | thm | `CompleteOn2 S4 integrateM4` (statement signed, §2.17) |
+| internal | thm | `trager_span_P`, `principal_descent_PK`, the `Kᵢ`-curve `torsion_iff_red_ext`, the compositum lemma, `gVal_remBlocksP` |
+
+#### 2.29.4 Decisions for the lead
+
+1. **The divisor over `Kᵢ` by base change of P6's ℚ support (recommended)**, as milestone 3 does. The alternative,
+   building fibres over `Kᵢ` from scratch, needs factorization over towers `Kᵢ(α)`, which the repo does not have.
+2. **No `Kᵢ`-base point: the compositum in proofs only (recommended)**, as M2-S20. The run tests a simple root of
+   `φ` mod `p`. The alternative is a computed primitive element of `Kᵢ(β)`; the repo has none for number fields, and
+   it is slower.
+3. **The descent over `K` by generalizing P7's class P descent (recommended)**, rather than porting milestone 3's
+   cyclic one.
+4. **The remainder with `u′/u` from P7's adjugate construction over `ℚ[x][z]` and M2's z-trace layer
+   (recommended).** The alternative, `ldP` generic over `K` then `trK`, needs every block's `u` over each factor field
+   `ℚ[z]/(μ_f)` as a number field, and traces of `BElt`s over `K`.
+5. **The degree test per coordinate (recommended)**, as §2.28.25 for the rational path (no residue theorem on P).
+6. **Statement pins, tests and mutation table as P7's**, with a corpus.
+
+#### 2.29.5 Estimate
+
+| part | analogue (lines) | estimate |
+|---|---|---|
+| factors and fields | `JoinDefs3` (41) | 100–250 |
+| `supportPK` and `SuppFacts` over `Kᵢ` | `B2`, `ResDivNF3Supp`, part of P6's place checks | 1,800–3,500 |
+| `resDivPK` and P8-S1 | `resDivNF3`, `ResDivNF3Deg`; P7's `resDivP` + S5 (~1,200) | 1,200–2,500 |
+| `precNPK`, P8-S2 | P7-S6 (~300) | 200–500 |
+| `primeRBP`, P8-S3, the compositum, the `Kᵢ`-curve transfer | P7's (C) + E1/E2 (~2,000); M2-S20 (130) | 1,000–2,200 |
+| Trager's span step | `trager_span3` (~120) | 150–300 |
+| the descent over `K` | P7's descent (~1,500) | 1,200–2,200 |
+| `remBlocksP` and its value theorem | P7's `RemP` (~420), M2's `RemDefs`/`RemBlocks` (~600) | 800–1,600 |
+| the branch, `integrateM4`, P8-S4/S5, `completeOn_M4` | P7's run and S7/S8/S10 (~1,000); M3's (~2,100) | 1,300–2,500 |
+| tests, corpus, pins, mutation table | P7's | 400–900 |
+| **total** | | **8,150–16,450** |
+
+Milestone 3's R-B path, measured as the files above, is about 15,000 lines, with Kummer-specific parts. P7 came in at
+the top of its range (12,432 against 10,100–12,300). So the calibrated expectation is the upper half,
+**12,000–16,000**.
+
+**Proposed trigger: 18,000.** The largest risk is step 2, the place checks over `Kᵢ` for base-changed places. The
+build order follows risk: steps 2–3 first (with a checkpoint after `SuppFacts` over `Kᵢ`), then 5, 7, 8, 9.
+
+**Requests:** decisions 1–6, P8-D1–D8 and P8-S1–S5 as drafted (names provisional; the bodies come for sign-off as
+P7's did), and the trigger.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
