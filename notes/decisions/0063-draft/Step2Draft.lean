@@ -103,16 +103,21 @@ def NoSymRun (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Prop :=
   let sub := (e₀.mapC cf.ι).subterms
   ∀ rn, Reached cf sub sub0 rn → SymFreeSt cf (Sup.BR.st (bpass cf rn sub sub0 [] [] (some [])))
 
-/-- **S2-D2c (v2: the hypothesis, the lead 2026-12-10, option (A)).** Every pass of pass 1, from
-every restart choice `Reached` from `{}`, ends with an empty ledger: no constant symbol occurs in any
-value of the run's pass 1, so every built value is the lift of a `K₀` value and its relation to the
-actual value is exact. It excludes `sfIn` inputs such as `log(2x) + exp(log x)` (probe B7: `log 2`
-enters the ledger), so `sfIn` stays a disjunct (its proof is the class walk). `NoSymRun` (S2-D2b) was
-insufficient: symbols in values (ADR 0063 §9.6). -/
+/-- **S2-D2c (v3: the hypothesis, the lead 2026-12-10, options (A) and (A′)).** Every pass of pass
+1, from every restart choice `Reached` from `{}`, ends with an empty ledger and no witness generator
+among its annotations: no constant symbol occurs in any value of the run's pass 1 (so every built
+value is the lift of a `K₀` value), and every generator is a subterm's (so its realization is that
+subterm's actual value). It excludes `sfIn` inputs such as `log(2x) + exp(log x)` (probe B7: `log 2`
+enters the ledger), so `sfIn` stays a disjunct (its proof is the class walk). `NoSymRun` (S2-D2b)
+was insufficient (symbols in values) and witness generators were moved to step 4 (ADR 0063 §9.6,
+§9.7). -/
 def NoLedgerRun (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Prop :=
   let sub0 := e₀.subterms
   let sub := (e₀.mapC cf.ι).subterms
-  ∀ rn, Reached cf sub sub0 rn → (Sup.BR.st (bpass cf rn sub sub0 [] [] (some []))).L = []
+  ∀ rn, Reached cf sub sub0 rn →
+    (Sup.BR.st (bpass cf rn sub sub0 [] [] (some []))).L = [] ∧
+    (Sup.BR.st (bpass cf rn sub sub0 [] [] (some []))).anns.all
+      (fun pa => match pa.2 with | .genW .. => false | _ => true) = true
 
 /-! ## S2-D3. `rootOverLog`'s meaning without `sfIn`; `buildCT`'s guard keyed on `noLedgerB` -/
 
@@ -168,7 +173,8 @@ theorem noLedgerRun_noSymRun (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
   sorry
 
 /-- **S2-S5b (v2). The check is sound**, for every representative: `noLedgerB` (S2-D4 v2,
-`Risch.TB.noLedgerB`, the run's pass-1 chain within `fuelOf e₀ + 1` passes) implies `NoLedgerRun`.
+`Risch.TB.noLedgerB` v3, the run's pass-1 chain within `fuelOf e₀ + 1` passes, each pass with an
+empty ledger and no witness generator) implies `NoLedgerRun`.
 Non-vacuity off `sfIn`: `noLedgerB` is true on probe B1 `log(x + log x)` and on the 96 W1 corpus
 entries (compiled, §9.6). -/
 theorem noLedgerB_spec (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
