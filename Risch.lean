@@ -1158,6 +1158,8 @@ import Risch.TB.L5
 import Risch.TB.SatW
 import Risch.TB.L5b
 import Risch.TB.Pass
+import Risch.TB.NL.Spec
+import Risch.TB.NL.LevelPure
 import Risch.TB.S6Root
 import Risch.TB.WalkW
 import Risch.TB.S8
