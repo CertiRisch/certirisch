@@ -472,6 +472,94 @@ import Risch.AlgC.M4.P5.Lin
 import Risch.AlgC.M4.P5.LinIff
 import Risch.AlgC.M4.P5.Run
 import Risch.GC.DetGE
+import Risch.AlgC.M4.P6.Branch
+import Risch.AlgC.M4.P6.Ord
+import Risch.AlgC.M4.P6.Inf
+import Risch.AlgC.M4.P6.Model
+import Risch.AlgC.M4.P6.RiemAff
+import Risch.AlgC.M4.P6.RiemIdx
+import Risch.AlgC.M4.P6.RiemHelp
+import Risch.AlgC.M4.P6.RiemConj
+import Risch.AlgC.M4.P6.Riemann
+import Risch.AlgC.M4.P6.ResField
+import Risch.AlgC.M4.P6.Ram
+import Risch.AlgC.M4.P6.RamOrd
+import Risch.AlgC.M4.P6.RamWit
+import Risch.AlgC.M4.P6.RamPlace
+import Risch.AlgC.M4.P6.UnramPlace
+import Risch.AlgC.M4.P6.RamCheck
+import Risch.AlgC.M4.P6.TopSep
+import Risch.AlgC.M4.P6.Basis
+import Risch.AlgC.M4.P6.Fibre
+import Risch.AlgC.M4.P6.AtInf
+import Risch.AlgC.M4.P6.SpecP
+import Risch.AlgC.M4.P6.OrdRows
+import Risch.AlgC.M4.P6.OrdRowsSpec
+import Risch.AlgC.M4.P6.OrdRowsHensel
+import Risch.AlgC.M4.P6.OrdRowsLocal
+import Risch.AlgC.M4.P6.OrdRowsConv
+import Risch.AlgC.M4.P6.OrdRowsPt
+import Risch.AlgC.M4.P6.Tube
+import Risch.AlgC.M4.P6.FibreSum
+import Risch.AlgC.M4.P6.InfSum
+import Risch.AlgC.M4.P6.DegZero
+import Risch.AlgC.M4.P6.OrdInfRows
+import Risch.AlgC.M4.P6.UnkBound
+import Risch.AlgC.M4.P6.PrinP
+import Risch.AlgC.M4.P6.RedModelP
+import Risch.AlgC.M4.P6.RedCompatP
+import Risch.AlgC.M4.P6.PointsP
+import Risch.AlgC.M4.P6.WitPts
+import Risch.AlgC.M4.P6.InfLink
+import Risch.AlgC.M4.P6.ELink
+import Risch.AlgC.M4.P6.RedInj
+import Risch.AlgC.M4.P6.RedDivP
+import Risch.AlgC.M4.P6.RedDivInfP
+import Risch.AlgC.M4.P6.RedDegP
+import Risch.AlgC.M4.P6.RedFrobP
+import Risch.AlgC.M4.P6.OrdRedP
+import Risch.AlgC.M4.P6.PtPlaceP
+import Risch.AlgC.M4.P6.RedRowsP
+import Risch.AlgC.M4.P6.RedClassP
+import Risch.AlgC.M4.P6.OrdSoundP
+import Risch.AlgC.M4.P6.OrdSoundP2
+import Risch.AlgC.M4.P6.OrdSoundMainP
+import Risch.AlgC.M4.P6.RedHyp
+import Risch.AlgC.M4.P6.DvdP
+import Risch.AlgC.M4.P6.MusepP
+import Risch.AlgC.M4.P6.ResAlgP
+import Risch.AlgC.M4.P6.CompHelpP
+import Risch.AlgC.M4.P6.OrdCompP
+import Risch.AlgC.M4.P6.OrdCompP2
+import Risch.AlgC.M4.P6.OrdCompMainP
+import Risch.AlgC.M4.P6.OrdMul
+import Risch.AlgC.M4.P6.ResNZ
+import Risch.AlgC.M4.P6.PrinSub
+import Risch.AlgC.M4.P6.FrobP
+import Risch.AlgC.M4.P6.ClearP
+import Risch.AlgC.M4.P6.CodesP
+import Risch.AlgC.M4.P6.TorsP
+import Risch.AlgC.M4.P6.BranchH
+import Risch.AlgC.M4.P6.PlaceMainP
+import Risch.AlgC.M4.P6.PlaceCheckP
+import Risch.AlgC.M4.P6.PlaceProdP
+import Risch.AlgC.M4.P6.PrinOfP
+import Risch.AlgC.M4.P6.PrinLinP
+import Risch.AlgC.M4.P6.PrinInfP
+import Risch.AlgC.M4.P6.PrinRepP
+import Risch.AlgC.M4.P6.PrinGenP
+import Risch.AlgC.M4.P6.PrinSpecP
+import Risch.AlgC.M4.P6.SupportP
+import Risch.AlgC.M4.P6.FibQAuxP
+import Risch.AlgC.M4.P6.FibQPlaceP
+import Risch.AlgC.M4.P6.FibQFibreP
+import Risch.AlgC.M4.P6.FibNFPlaceP
+import Risch.AlgC.M4.P6.SuppFactsP
+import Risch.AlgC.M4.P6.FibNFFibreP
+import Risch.AlgC.M4.P6.ResNFP
+import Risch.AlgC.M4.P6.SuppAuxP
+import Risch.AlgC.M4.P6.PrinKerP
+import Risch.AlgC.M4.P6.InfBoundP
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
 import Risch.AlgC.M4.Chart
@@ -701,6 +789,9 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.polyσ_monic, "σ"),
   (`Risch.AlgC.M4.primeSearch_cofinite, "σ"),
   (`Risch.AlgC.M4.primeSearch_cofinite_aux, "σ"),
+  -- (P6, 2026-12-10: C2's companion for F̄_n(1, ·) separable mod p, σ as C2's rows)
+  (`Risch.AlgC.M4.P6.primeSearch_topSep, "σ"),
+  (`Risch.AlgC.M4.P6.topF_sep_red, "σ"),
   (`Risch.AlgC.M4.pt_of_overA, "σ"),
   (`Risch.AlgC.M4.ptsE_over, "σ"),
   (`Risch.AlgC.M4.redB_Psi, "σ"),
@@ -804,6 +895,175 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P5.sol_deriv, "G"),
   (`Risch.AlgC.M4.P5.eval_antiP, "G"),
   (`Risch.AlgC.M4.P5.residueFreeP_holds, "G"),
+  -- (P6, Riemann's inequality on P, 2026-12-10: generic in the field map (φ : E →+* E', σ : L →ₐ[k] K,
+  -- algebraMap k K) and the class fields k⟮ξ, η⟯; M4/P6/Ord, Inf, Model, RiemConj, RiemHelp, Riemann)
+  (`Risch.AlgC.M4.P6.D_conjK, "G"),
+  (`Risch.AlgC.M4.P6.Dinf_conjK, "G"),
+  (`Risch.AlgC.M4.P6.aff_setup, "G"),
+  (`Risch.AlgC.M4.P6.bivOfVec_map, "G"),
+  (`Risch.AlgC.M4.P6.brInf_mapP, "G"),
+  (`Risch.AlgC.M4.P6.brX_mapP, "G"),
+  (`Risch.AlgC.M4.P6.brY_mapP, "G"),
+  (`Risch.AlgC.M4.P6.cAff_conjK, "G"),
+  (`Risch.AlgC.M4.P6.aeval_eq_eval₂_map, "G"),
+  (`Risch.AlgC.M4.P6.exists_unif_poly, "G"),
+  (`Risch.AlgC.M4.P6.evalSerL_toPoly_map, "G"),
+  (`Risch.AlgC.M4.P6.evalSerL_bivLL, "G"),
+  (`Risch.AlgC.M4.P6.oCompX_spec, "G"),
+  (`Risch.AlgC.M4.P6.oEvalF_spec, "G"),
+  (`Risch.AlgC.M4.P6.hList_spec, "G"),
+  (`Risch.AlgC.M4.P6.evalSerL_bVec, "G"),
+  (`Risch.AlgC.M4.P6.rowsPlace_coeff, "G"),
+  (`Risch.AlgC.M4.P6.oEv_lin, "G"),
+  (`Risch.AlgC.M4.P6.rowsPlace_ge_y, "G"),
+  (`Risch.AlgC.M4.P6.rowsPlace_ge_x, "G"),
+  (`Risch.AlgC.M4.P6.rowsPlace_of_coeff, "G"),
+  (`Risch.AlgC.M4.P6.branchP_parP, "G"),
+  (`Risch.AlgC.M4.P6.rowsPlace_ge, "G"),
+  (`Risch.AlgC.M4.P6.rowsPlace_of_ord, "G"),
+  (`Risch.AlgC.M4.P6.oEvalPt_spec, "G"),
+  (`Risch.AlgC.M4.P6.oInvP_spec, "G"),
+  (`Risch.AlgC.M4.P6.bivLL_dY, "G"),
+  (`Risch.AlgC.M4.P6.bivLL_dX, "G"),
+  (`Risch.AlgC.M4.P6.ptOK_of, "G"),
+  (`Risch.AlgC.M4.P6.tube_order_eq, "G"),
+  (`Risch.AlgC.M4.P6.rowsInf_ge, "G"),
+  (`Risch.AlgC.M4.P6.rowsInf_of_ord, "G"),
+  (`Risch.AlgC.M4.P6.redDivσP_zero, "σ"),
+  (`Risch.AlgC.M4.P6.frob_comp_algebraMap, "G"),
+  (`Risch.AlgC.M4.P6.map_frob_fixed, "G"),
+  (`Risch.AlgC.M4.P6.mapB_frob_fixed, "G"),
+  (`Risch.AlgC.M4.P6.onCurveP_frob, "G"),
+  (`Risch.AlgC.M4.P6.ordP_frob, "G"),
+  (`Risch.AlgC.M4.P6.exists_clear_polesP, "G"),
+  (`Risch.AlgC.M4.P6.mem_image_decodeP, "G"),
+  (`Risch.AlgC.M4.P6.mem_rtInfP, "G"),
+  (`Risch.AlgC.M4.P6.aInfP_apply, "G"),
+  (`Risch.AlgC.M4.P6.degK3_aInfP, "G"),
+  (`Risch.AlgC.M4.P6.aInfP_frob, "G"),
+  (`Risch.AlgC.M4.P6.rtInfP_card, "G"),
+  (`Risch.AlgC.M4.P6.card_codesP, "G"),
+  (`Risch.AlgC.M4.P6.mem_codesP, "G"),
+  (`Risch.AlgC.M4.P6.torsion_of_frob_countP, "G"),
+  (`Risch.AlgC.M4.P6.ordFuelP_bound, "G"),
+  (`Risch.AlgC.M4.P6.evalAt_map_eqτ, "σ"),
+  (`Risch.AlgC.M4.P6.evalAt_bivOfVecτ, "σ"),
+  (`Risch.AlgC.M4.P6.overPlσP_of_hom, "X"),
+  (`Risch.AlgC.M4.P6.exists_hom_of_overPlσP, "A∃"),
+  (`Risch.AlgC.M4.P6.hom_eq_of_ptP, "X"),
+  (`Risch.AlgC.M4.P6.ncard_overPlσP, "σ"),
+  (`Risch.AlgC.M4.P6.embAtτ_ev, "G"),
+  (`Risch.AlgC.M4.P6.overPlσP_iff_root, "G"),
+  (`Risch.AlgC.M4.P6.evKσ_zero, "G"),
+  (`Risch.AlgC.M4.P6.inf_clause_iff, "G"),
+  (`Risch.AlgC.M4.P6.overPlσP_inf_iff, "G"),
+  (`Risch.AlgC.M4.P6.overPlσP_inf_iff_P, "G"),
+  (`Risch.AlgC.M4.P6.embC_eq, "σ"),
+  (`Risch.AlgC.M4.P6.overPlC_of_overPlσP, "σ"),
+  (`Risch.AlgC.M4.P6.mult_eq_e_C, "σ"),
+  (`Risch.AlgC.M4.P6.mult_eq_e, "σ"),
+  (`Risch.AlgC.M4.P6.place_uniqueP, "G"),
+  (`Risch.AlgC.M4.P6.evKσ_vecX, "G"),
+  (`Risch.AlgC.M4.P6.norm_eval₂_le_one_of, "σ"),
+  (`Risch.AlgC.M4.P6.intPoly_fibreP, "σ"),
+  (`Risch.AlgC.M4.P6.coeff_int_of_polyInt, "σ"),
+  (`Risch.AlgC.M4.P6.pt_factsP, "σ"),
+  (`Risch.AlgC.M4.P6.ptsRedσP_apply, "σ"),
+  (`Risch.AlgC.M4.P6.ptsRedσP_eq_zero, "σ"),
+  (`Risch.AlgC.M4.P6.redDivσP_apply, "σ"),
+  (`Risch.AlgC.M4.P6.overPlσP_finite_inl, "σ"),
+  (`Risch.AlgC.M4.P6.redDivσP_at_fin, "σ"),
+  (`Risch.AlgC.M4.P6.overPlσP_finite_inr, "σ"),
+  (`Risch.AlgC.M4.P6.redDivσP_at_inf, "σ"),
+  (`Risch.AlgC.M4.P6.ncard_ptsP_fin, "G"),
+  (`Risch.AlgC.M4.P6.fst_eq_zero_of_inf, "G"),
+  (`Risch.AlgC.M4.P6.ncard_ptsP_inf, "G"),
+  (`Risch.AlgC.M4.P6.degK3_ptsRedσP, "σ"),
+  (`Risch.AlgC.M4.P6.degK3_redDivσP, "σ"),
+  (`Risch.AlgC.M4.P6.redDivσP_deg, "σ"),
+  (`Risch.AlgC.M4.P6.roots_redPolyσ, "σ"),
+  (`Risch.AlgC.M4.P6.ptsRedσP_witnessed, "σ"),
+  (`Risch.AlgC.M4.P6.ptsRedσP_witnessed_inf, "σ"),
+  (`Risch.AlgC.M4.P6.exists_ptsRedσP_ne, "σ"),
+  (`Risch.AlgC.M4.P6.redDivσP_frob, "σ"),
+  (`Risch.AlgC.M4.P6.redDivσP_alg, "σ"),
+  (`Risch.AlgC.M4.P6.rd_evalAtP, "σ"),
+  (`Risch.AlgC.M4.P6.redDivσP_onCurve, "σ"),
+  (`Risch.AlgC.M4.P6.exists_listed_of_ptP, "G"),
+  (`Risch.AlgC.M4.P6.polyIntK_of_coeff, "σ"),
+  (`Risch.AlgC.M4.P6.bivLL_redListP, "σ"),
+  (`Risch.AlgC.M4.P6.redBivσ_Fst, "σ"),
+  (`Risch.AlgC.M4.P6.bivLL_redListP_inf, "σ"),
+  (`Risch.AlgC.M4.P6.redP_fibreP, "σ"),
+  (`Risch.AlgC.M4.P6.red_fibre_pt, "σ"),
+  (`Risch.AlgC.M4.P6.redP_topF, "σ"),
+  (`Risch.AlgC.M4.P6.red_inf_pt, "σ"),
+  (`Risch.AlgC.M4.P6.hmultK_of, "σ"),
+  (`Risch.AlgC.M4.P6.hge_fibP, "σ"),
+  (`Risch.AlgC.M4.P6.redBivσ_facts, "σ"),
+  (`Risch.AlgC.M4.P6.hge_offP, "σ"),
+  (`Risch.AlgC.M4.P6.hge_infP, "σ"),
+  (`Risch.AlgC.M4.P6.ordRedP_sound_raw, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.intF, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.good, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.topSep, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.hint, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.hintInf, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.piInt, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.piSep, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.ok, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.okInf, "σ"),
+  (`Risch.AlgC.M4.P6.RedHypP.hF, "σ"),
+  (`Risch.AlgC.M4.P6.oEv_witness, "σ"),
+  (`Risch.AlgC.M4.P6.hokP_of, "σ"),
+  (`Risch.AlgC.M4.P6.hokInfP_of, "σ"),
+  (`Risch.AlgC.M4.P6.ordRedP_sound, "σ"),
+  (`Risch.AlgC.M4.P6.pt_root_injP, "G"),
+  (`Risch.AlgC.M4.P6.sep_of_rd_inj, "σ"),
+  (`Risch.AlgC.M4.P6.musepP, "σ"),
+  (`Risch.AlgC.M4.P6.musepInfP, "σ"),
+  (`Risch.AlgC.M4.P6.qD_at_pt, "σ"),
+  (`Risch.AlgC.M4.P6.domP, "σ"),
+  (`Risch.AlgC.M4.P6.exists_b_of_linEqP, "σ"),
+  (`Risch.AlgC.M4.P6.lift_witP, "σ"),
+  (`Risch.AlgC.M4.P6.lift_wit_infP, "σ"),
+  (`Risch.AlgC.M4.P6.topF_rd_root, "σ"),
+  (`Risch.AlgC.M4.P6.solvable_of_linEqP, "σ"),
+  (`Risch.AlgC.M4.P6.ordRedP_complete, "σ"),
+  (`Risch.AlgC.M4.P6.dXL_mapP, "G"),
+  (`Risch.AlgC.M4.P6.derivative_mapP, "G"),
+  (`Risch.AlgC.M4.P6.evalAt_mapP, "G"),
+  (`Risch.AlgC.M4.P6.evalSerL_mapP, "G"),
+  (`Risch.AlgC.M4.P6.evalSerL_smul, "G"),
+  (`Risch.AlgC.M4.P6.exists_condInf, "G"),
+  (`Risch.AlgC.M4.P6.exists_condP, "G"),
+  (`Risch.AlgC.M4.P6.map_algHom_biv, "G"),
+  (`Risch.AlgC.M4.P6.map_algHom_poly, "G"),
+  (`Risch.AlgC.M4.P6.onCurve_conjK, "G"),
+  (`Risch.AlgC.M4.P6.oqP_conj, "G"),
+  (`Risch.AlgC.M4.P6.ordAff_algHom, "G"),
+  (`Risch.AlgC.M4.P6.ordAff_mapP, "G"),
+  (`Risch.AlgC.M4.P6.ordAff_transfer, "G"),
+  (`Risch.AlgC.M4.P6.ordInf_mapP, "G"),
+  (`Risch.AlgC.M4.P6.riemann_P, "G"),
+  (`Risch.AlgC.M4.P6.root_conjK, "G"),
+  (`Risch.AlgC.M4.P6.root_conjK', "G"),
+  (`Risch.AlgC.M4.P6.shiftX_mapP, "G"),
+  (`Risch.AlgC.M4.P6.shiftY_mapP, "G"),
+  (`Risch.AlgC.M4.P6.smooth_of_map, "G"),
+  (`Risch.AlgC.M4.P6.topF_mapP, "G"),
+  (`Risch.AlgC.M4.P6.vStar_map, "G"),
+  (`Risch.AlgC.M4.P6.vStar_order_transfer, "G"),
+  (`Risch.AlgC.M4.P6.vStar_smul, "G"),
+  (`Risch.AlgC.M4.P6.evalSerL_bivCoordP, "G"),
+  (`Risch.AlgC.M4.P6.val_coordsQ, "G"),
+  (`Risch.AlgC.M4.P6.val_coordsNF, "G"),
+  (`Risch.AlgC.M4.P6.not_root_of_ne, "G"),
+  (`Risch.AlgC.M4.P6.mult_of_factorsσ, "G"),
+  (`Risch.AlgC.M4.P6.mult_of_factors, "G"),
+  (`Risch.AlgC.M4.P6.deriv_ne_of_sep, "G"),
+  (`Risch.AlgC.M4.P6.bivCoordP_coordsQ, "G"),
+  (`Risch.AlgC.M4.P6.bivCoordP_coordsNF, "G"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),
@@ -1726,11 +1986,17 @@ def expectedBinders : List (Name × String) := [
   (`Risch.G5.K.exists_branch_approxσ, "σ"),
   (`Risch.G5.K.exists_checkK5Rest, "σ"),
   (`Risch.G5.K.exists_checked_of_resMapK, "A"),
+  -- (P6, 2026-12-10: exists_checked_of_resMapK on class P, unramified, same class)
+  (`Risch.AlgC.M4.P6.exists_checked_unram_P, "A"),
+  -- (P6, 2026-12-10: the ramified case, same class)
+  (`Risch.AlgC.M4.P6.exists_checked_ram_P, "A"),
   (`Risch.G5.K.exists_kmu_equivK, "A∃"),
   (`Risch.G5.K.exists_placeW_disc_of_ofK, "σ"),
   (`Risch.G5.K.exists_ptsRed_neσ, "σ"),
   (`Risch.G5.K.exists_ratPlaceσ, "σ"),
   (`Risch.G5.K.exists_resFieldK, "A∃"),
+  -- (P6, 2026-12-10: exists_resFieldK on class P, same class)
+  (`Risch.AlgC.M4.P6.exists_resField_P, "A∃"),
   (`Risch.G5.K.exists_resMap_piK, "A∃"),
   (`Risch.G5.K.exists_simple_root_Kσ, "σ"),
   (`Risch.G5.K.exists_simple_root_redσ, "σ"),
@@ -1792,6 +2058,8 @@ def expectedBinders : List (Name × String) := [
   (`Risch.G5.K.redPt_ptBarσ, "σ"),
   (`Risch.G5.K.red_principalσ, "σ"),
   (`Risch.G5.K.ringHom_ext_OCK, "A"),
+  -- (P6, 2026-12-10: ringHom_ext_OCK on class P, same class)
+  (`Risch.AlgC.M4.P6.ringHom_ext_OC_P, "A"),
   (`Risch.G5.K.specialization_branchσ, "σ"),
   (`Risch.G5.K.specialization_casesσ, "σ"),
   (`Risch.G5.K.specialization_infσ, "σ"),
