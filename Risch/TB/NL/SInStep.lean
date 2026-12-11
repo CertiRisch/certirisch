@@ -19,11 +19,12 @@ set_option linter.unusedSectionVars false
 
 variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] [Field K]
   [DecidableEq K] [CharZero K] [ConstSpan K] {φ : K₀ →+* K} {κ : K₀ →+* ℂ}
+  {K₁ : Type} [Field K₁] [DecidableEq K₁] [CharZero K₁] [ConstSpan K₁]
 
 /-- A visit that pushes no generator keeps the split invariant (with a base in class). -/
-theorem apply_set_SIn {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
-    {b b' : BSt K₀ K} {p : ℕ} {a : AnnC K} {L : List (LedgerE K)}
-    {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
+theorem apply_set_SIn {cf : BCfg K₁ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₁)} {rn : BRun K}
+    {b b' : BSt K₁ K} {p : ℕ} {a : AnnC K} {L : List (LedgerE K)}
+    {a0 : Option (AnnC K₁ × List (LedgerE K₁))} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
     {base : List (Piece K × Bool)} {cls : List (Option (Piece K))}
     (h : b.apply cf sub sub0 p a L a0 none ev epos base = .go b') (hpush : a.pushes = false)
     (hS : SIn φ κ rn b.s.T b.isExp b.gpos b.base cls) (hb : ∀ ℓ, BasL φ κ base ℓ)
@@ -38,9 +39,9 @@ theorem apply_set_SIn {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (Ex
   · rw [h] at h1; cases h1
 
 /-- A visit that pushes a generator extends the split invariant, given the new record. -/
-theorem apply_push_SIn {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
-    {b b' : BSt K₀ K} {p : ℕ} {a : AnnC K} {L : List (LedgerE K)}
-    {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
+theorem apply_push_SIn {cf : BCfg K₁ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₁)} {rn : BRun K}
+    {b b' : BSt K₁ K} {p : ℕ} {a : AnnC K} {L : List (LedgerE K)}
+    {a0 : Option (AnnC K₁ × List (LedgerE K₁))} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
     {base : List (Piece K × Bool)} {cls : List (Option (Piece K))} {e : Bool} (x : Option (Piece K))
     (h : b.apply cf sub sub0 p a L a0 (some e) ev epos base = .go b')
     (hS : SIn φ κ rn b.s.T b.isExp b.gpos b.base cls)
@@ -102,9 +103,9 @@ theorem SIn.rec_le {rn : BRun K} {n : ℕ} {T : TowerK K n} {isExp : List Bool} 
 
 /-- **An exp generator** is recorded with the piece `X` at its level, which joins the base as a
 covered atom. -/
-theorem genE_SIn {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
-    {b b'' : BSt K₀ K} {p : ℕ} {d : ℕ} {cv : List ℤ} {q : K} {m : List ℤ} {L : List (LedgerE K)}
-    {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
+theorem genE_SIn {cf : BCfg K₁ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₁)} {rn : BRun K}
+    {b b'' : BSt K₁ K} {p : ℕ} {d : ℕ} {cv : List ℤ} {q : K} {m : List ℤ} {L : List (LedgerE K)}
+    {a0 : Option (AnnC K₁ × List (LedgerE K₁))} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
     {cls : List (Option (Piece K))} (hS : SIn φ κ rn b.s.T b.isExp b.gpos b.base cls)
     (h : b.apply cf sub sub0 p (.genE d cv q m) L a0 (some true) ev epos b.base = .go b'') :
     SIn φ κ rn b''.s.T b''.isExp b''.gpos (b''.base ++ [(⟨b.s.n + 1, CPolynomial.X⟩, true)])
@@ -190,9 +191,9 @@ theorem pieces_QP {n : ℕ} {v₀ : LvlK K₀ n} (hv : LvlK.mapRH φ n v₀ ≠ 
   exact qp_of_good hg (hl _ hx)
 
 /-- **An unsplit log generator** is recorded as `none`. -/
-theorem genL_uns_SIn {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
-    {b b' : BSt K₀ K} {p : ℕ} {hh : K} {L : List (LedgerE K)}
-    {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
+theorem genL_uns_SIn {cf : BCfg K₁ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₁)} {rn : BRun K}
+    {b b' : BSt K₁ K} {p : ℕ} {hh : K} {L : List (LedgerE K)}
+    {a0 : Option (AnnC K₁ × List (LedgerE K₁))} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
     {cls : List (Option (Piece K))} (hS : SIn φ κ rn b.s.T b.isExp b.gpos b.base cls)
     (hns : p ∉ rn.splitAt)
     (h : b.apply cf sub sub0 p (.genL hh) L a0 (some false) ev epos b.base = .go b') :
@@ -205,9 +206,9 @@ theorem genL_uns_SIn {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (Exp
     (fun h' => absurd h' (not_isExpAt_log _ _ _)), fun _ => ⟨rfl, hns⟩, fun _ h' => by simp at h'⟩
 
 /-- **A single-piece split's log generator** is recorded with its piece. -/
-theorem genL_split_SIn {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
-    {b b' : BSt K₀ K} {p : ℕ} {hh : K} {L : List (LedgerE K)}
-    {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
+theorem genL_split_SIn {cf : BCfg K₁ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₁)} {rn : BRun K}
+    {b b' : BSt K₁ K} {p : ℕ} {hh : K} {L : List (LedgerE K)}
+    {a0 : Option (AnnC K₁ × List (LedgerE K₁))} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
     {cls : List (Option (Piece K))} (hS : SIn φ κ rn b.s.T b.isExp b.gpos b.base cls)
     {c : ExprK K} (hn : sub[p]? = some (.log c)) {v : LvlK K b.s.n}
     (hg : b.s.get (posOf sub c) = some v) (hv0 : v ≠ 0)
@@ -264,8 +265,8 @@ theorem RX.get_lift (hι : Function.Injective φ) {s : StC K} (I : RX φ κ'' S 
   exact ⟨v₀, hv⟩
 
 /-- **A log rewrite keeps the split invariant.** -/
-theorem logRw_SIn {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
-    {bb b' : BSt K₀ K} {p : ℕ} {c : ExprK K} {cls : List (Option (Piece K))}
+theorem logRw_SIn {cf : BCfg K₁ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₁)} {rn : BRun K}
+    {bb b' : BSt K₁ K} {p : ℕ} {c : ExprK K} {cls : List (Option (Piece K))}
     (hS : SIn φ κ rn bb.s.T bb.isExp bb.gpos bb.base cls)
     (h : bstep.logRw cf sub sub0 bb p c = .go b') : SIn φ κ rn b'.s.T b'.isExp b'.gpos b'.base cls := by
   unfold bstep.logRw at h
@@ -277,8 +278,8 @@ theorem logRw_SIn {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK 
     exact apply_set_SIn h rfl hS hS.bas hS.uc hS.lev
 
 /-- **A split without witness generators, then the log rewrite, keeps the split invariant.** -/
-theorem split_SIn (hι : Function.Injective φ) {cf : BCfg K₀ K} {sub : List (ExprK K)}
-    {sub0 : List (ExprK K₀)} {rn : BRun K} {b bb b' : BSt K₀ K} {p : ℕ} {c c' : ExprK K}
+theorem split_SIn (hι : Function.Injective φ) {cf : BCfg K₁ K} {sub : List (ExprK K)}
+    {sub0 : List (ExprK K₁)} {rn : BRun K} {b bb b' : BSt K₁ K} {p : ℕ} {c c' : ExprK K}
     {cls : List (Option (Piece K))} (I : RX φ κ'' S e₀ b.s)
     (hS : SIn φ κ rn b.s.T b.isExp b.gpos b.base cls) {v : LvlK K b.s.n}
     (hg : b.s.get (posOf sub c) = some v) (hv0 : v ≠ 0) {ws : List (LW K)}
@@ -311,10 +312,10 @@ theorem split_SIn (hι : Function.Injective φ) {cf : BCfg K₀ K} {sub : List (
     (splitIn b.base (decompLv b.s.n v).1).1⟩) hS' h⟩
 
 /-- **One builder step keeps the split invariant** (witness-free). -/
-theorem bstep_SIn (hι : Function.Injective φ) {cf : BCfg K₀ K} {rn : BRun K} {b b' : BSt K₀ K}
-    {p : ℕ} {cls : List (Option (Piece K))} (I : RX φ κ'' S e₀ b.s)
+theorem bstep_SIn (hι : Function.Injective φ) {cf : BCfg K₁ K} {rn : BRun K} {b b' : BSt K₁ K}
+    {sub0 : List (ExprK K₁)} {p : ℕ} {cls : List (Option (Piece K))} (I : RX φ κ'' S e₀ b.s)
     (hS : SIn φ κ rn b.s.T b.isExp b.gpos b.base cls)
-    (h : bstep cf rn (e₀.mapC φ).subterms e₀.subterms b p = .go b') (hW : hasW b' = false) :
+    (h : bstep cf rn (e₀.mapC φ).subterms sub0 b p = .go b') (hW : hasW b' = false) :
     ∃ cls', SIn φ κ rn b'.s.T b'.isExp b'.gpos b'.base cls' := by
   unfold bstep at h
   dsimp only at h
@@ -324,7 +325,7 @@ theorem bstep_SIn (hι : Function.Injective φ) {cf : BCfg K₀ K} {rn : BRun K}
   all_goals first
     | exact ⟨cls, apply_set_SIn h rfl hS hS.bas hS.uc hS.lev⟩
     | exact ⟨cls, logRw_SIn hS h⟩
-    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | exact (‹∀ (b' : BSt K₁ K), _ = BR.go b' → False› _ h).elim
     | exact ⟨_, genL_uns_SIn hS (by simpa using ‹(!rn.splitAt.contains p) = true›) h⟩
     | (cases h
        have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›

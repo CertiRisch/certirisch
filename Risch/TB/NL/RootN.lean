@@ -21,20 +21,21 @@ set_option linter.unusedSectionVars false
 variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] [Field K] [DecidableEq K]
   [CharZero K] [ConstSpan K] {φ : K₀ →+* K} {κ : K₀ →+* ℂ} {z₀ : ℂ} {κ'' : K₀ →+* M z₀}
   {S : ExpLog (M z₀)} {e₀ : ExprK K₀}
+  {K₁ : Type} [Field K₁] [DecidableEq K₁] [CharZero K₁] [ConstSpan K₁] {sub0 : List (ExprK K₁)}
 
 /-- **One pass, in class**: no `rootOverLog`, no tower rescale. -/
 theorem bpass_nr_nl (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c))
-    (hdef : e₀.Defined κ'' S (X z₀)) (hch : ChainTrans (C := ℂ) κ'' S (X z₀) e₀) {cf : BCfg K₀ K}
+    (hdef : e₀.Defined κ'' S (X z₀)) (hch : ChainTrans (C := ℂ) κ'' S (X z₀) e₀) {cf : BCfg K₁ K}
     {rn : BRun K} (hscale : rn.scale = []) (hlc : rn.lc = []) (hshift : rn.shift = [])
-    (hL : (stOf (bpass cf rn (e₀.mapC φ).subterms e₀.subterms [] [] (some []))).L = [])
-    (hW : hasW (stOf (bpass cf rn (e₀.mapC φ).subterms e₀.subterms [] [] (some []))) = false)
-    {b' : BSt K₀ K} :
-    bpass cf rn (e₀.mapC φ).subterms e₀.subterms [] [] (some []) ≠ .fail .rootOverLog b' ∧
-      ∀ upd p, bpass cf rn (e₀.mapC φ).subterms e₀.subterms [] [] (some []) ≠ .rescale upd p b' := by
+    (hL : (stOf (bpass cf rn (e₀.mapC φ).subterms sub0 [] [] (some []))).L = [])
+    (hW : hasW (stOf (bpass cf rn (e₀.mapC φ).subterms sub0 [] [] (some []))) = false)
+    {b' : BSt K₁ K} :
+    bpass cf rn (e₀.mapC φ).subterms sub0 [] [] (some []) ≠ .fail .rootOverLog b' ∧
+      ∀ upd p, bpass cf rn (e₀.mapC φ).subterms sub0 [] [] (some []) ≠ .rescale upd p b' := by
   have hκ' : ∀ c, (κ'' c)′ = 0 := fun c => by rw [hκ]; exact const_deriv z₀ _
   have hinit : XInv φ κ κ'' S e₀ rn 0
-      (⟨StC.init, [], [], [], [], [], [], (some ([] : List (LedgerE K₀))).map
-        fun L0 => (StC.init, [], L0), []⟩ : BSt K₀ K) :=
+      (⟨StC.init, [], [], [], [], [], [], (some ([] : List (LedgerE K₁))).map
+        fun L0 => (StC.init, [], L0), []⟩ : BSt K₁ K) :=
     ⟨RX.init hκ', ⟨[], SIn.init rn⟩, fun h hh => absurd hh List.not_mem_nil, IsRegularTowerK.base, rfl⟩
   unfold bpass at hL hW ⊢
   rw [List.range_eq_range'] at hL hW ⊢
@@ -43,7 +44,7 @@ theorem bpass_nr_nl (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algebra
   · rw [h]; exact exit_nl hι hκ hdef hch hP
 
 /-- Pass 1's restarts never set the shift. -/
-theorem reached_shift {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
+theorem reached_shift {cf : BCfg K₁ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₁)} {rn : BRun K}
     (hr : Reached cf sub sub0 rn) : rn.shift = [] := by
   induction hr with
   | init => rfl
@@ -58,11 +59,11 @@ theorem reached_shift {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (Ex
 /-- **No tower rescale on the reached choices**, when every reached pass ends with an empty ledger
 and no witness generator. -/
 theorem reached_scale_nl (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c))
-    (hdef : e₀.Defined κ'' S (X z₀)) (hch : ChainTrans (C := ℂ) κ'' S (X z₀) e₀) {cf : BCfg K₀ K}
-    (hnl : ∀ rn, Reached cf (e₀.mapC φ).subterms e₀.subterms rn →
-      (stOf (bpass cf rn (e₀.mapC φ).subterms e₀.subterms [] [] (some []))).L = [] ∧
-      hasW (stOf (bpass cf rn (e₀.mapC φ).subterms e₀.subterms [] [] (some []))) = false)
-    {rn : BRun K} (hr : Reached cf (e₀.mapC φ).subterms e₀.subterms rn) : rn.scale = [] ∧ rn.lc = [] := by
+    (hdef : e₀.Defined κ'' S (X z₀)) (hch : ChainTrans (C := ℂ) κ'' S (X z₀) e₀) {cf : BCfg K₁ K}
+    (hnl : ∀ rn, Reached cf (e₀.mapC φ).subterms sub0 rn →
+      (stOf (bpass cf rn (e₀.mapC φ).subterms sub0 [] [] (some []))).L = [] ∧
+      hasW (stOf (bpass cf rn (e₀.mapC φ).subterms sub0 [] [] (some []))) = false)
+    {rn : BRun K} (hr : Reached cf (e₀.mapC φ).subterms sub0 rn) : rn.scale = [] ∧ rn.lc = [] := by
   induction hr with
   | init => exact ⟨rfl, rfl⟩
   | @step rn0 rn1 tw tw' b hr0 hs ih =>
@@ -78,12 +79,12 @@ theorem reached_scale_nl (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = al
 
 /-- **Pass 1 never refuses `rootOverLog`** in class. -/
 theorem loopA_ne_root_nl' (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c))
-    (hdef : e₀.Defined κ'' S (X z₀)) (hch : ChainTrans (C := ℂ) κ'' S (X z₀) e₀) {cf : BCfg K₀ K}
-    (hnl : ∀ rn, Reached cf (e₀.mapC φ).subterms e₀.subterms rn →
-      (stOf (bpass cf rn (e₀.mapC φ).subterms e₀.subterms [] [] (some []))).L = [] ∧
-      hasW (stOf (bpass cf rn (e₀.mapC φ).subterms e₀.subterms [] [] (some []))) = false)
-    (f : ℕ) (tw : Bool) (b0 b : BSt K₀ K) :
-    (loopA cf (e₀.mapC φ).subterms e₀.subterms f {} tw b0).1 ≠ .fail .rootOverLog b := by
+    (hdef : e₀.Defined κ'' S (X z₀)) (hch : ChainTrans (C := ℂ) κ'' S (X z₀) e₀) {cf : BCfg K₁ K}
+    (hnl : ∀ rn, Reached cf (e₀.mapC φ).subterms sub0 rn →
+      (stOf (bpass cf rn (e₀.mapC φ).subterms sub0 [] [] (some []))).L = [] ∧
+      hasW (stOf (bpass cf rn (e₀.mapC φ).subterms sub0 [] [] (some []))) = false)
+    (f : ℕ) (tw : Bool) (b0 b : BSt K₁ K) :
+    (loopA cf (e₀.mapC φ).subterms sub0 f {} tw b0).1 ≠ .fail .rootOverLog b := by
   intro h
   obtain ⟨rn', hr, hp⟩ := Ex.loopA_fail _ _ _ _ .init _ _ (by intro m h'; cases h') h
   obtain ⟨h1, h2⟩ := reached_scale_nl hι hκ hdef hch hnl hr

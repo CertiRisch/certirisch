@@ -1324,6 +1324,8 @@ import Risch.TB.NL.NoWit
 import Risch.TB.NL.Idx
 import Risch.TB.NL.IndepExt
 import Risch.TB.NL.RXL
+import Risch.TB.NL.RXLStep
+import Risch.TB.NL.WalkL
 import Risch.S2b.NoWitCert
 import Risch.TB.S6Root
 import Risch.TB.WalkW
