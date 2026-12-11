@@ -7496,6 +7496,11 @@ The same method (generic cores from milestones 2/3 with P's inputs) applies to t
 residue readings. Expected **8,500–11,500**, under the 18,000 trigger. **Next:** P8-D1 and P8-D3 (`resDivPK`)
 with P8-S1, then `precNPK`, then the prime.
 
+#### 2.29.8 Sign-off of `supportPK`'s body (the lead, 2026-12-11)
+
+> supportPK's body (§2.29.7) signed off. Continue: the residue divisor over Kᵢ (P8-D1, P8-D3, P8-S1), then the
+> precision bound, then the prime. Bring the bodies for sign-off as you go; same trigger.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
