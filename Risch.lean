@@ -1164,6 +1164,7 @@ import Risch.TB.NL.NestPure
 import Risch.TB.NL.SatG
 import Risch.TB.NL.LogExt
 import Risch.TB.NL.Prim
+import Risch.TB.NL.Tgt
 import Risch.TB.S6Root
 import Risch.TB.WalkW
 import Risch.TB.S8
