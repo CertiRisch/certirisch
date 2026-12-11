@@ -6205,6 +6205,57 @@ The new pieces of A4 (about 610 lines):
 **(A) is complete:** A1 (F-S1 in characteristic `p`), A2 (`exists_reducedP`), A3 (`linEqP_redDivσP`) and A4.
 **P7 so far: 6,121.** Remaining before the library gate: B (base points; 500–1,200) and C (the prime; 1,300–3,000).
 
+#### 2.28.16 Stop for sign-off before (C): the library gate's remaining piece needs new definitions (2026-12-11)
+
+**State.**
+- The library gate covers P7-S1 to S4 (§2.28.8). P7-S1 `torsion_iff_red_P`, P7-S2 `eq_dA_of_linEqP` and P7-S3
+  `exists_nonWeierP` are proved (§2.28.9, §2.28.10, §2.28.15).
+- B's other parts (the search over `ℚ`, the extension `ℚ[Y]/(φ)` and torsion transfer) are run code, which the
+  partial gate covers. Only P7-S3 is in the library gate.
+- Branch `adr62-m4` at the commit after `e52c7072`. **P7: 6,121 lines.**
+
+**Why stop.** P7-S4 `primeP_spec` is about `primeP`, the least prime passing **computed** tests. `primeP` and its
+tests are new definitions that P7-S10 (`completeOn_M41`) will depend on, so CLAUDE.md requires sign-off before they
+are created. The Lean texts of P7-S1 to S4 are also for sign-off (§2.28.4's table): S1 to S3 are as built (§2.28.15
+lists S1's hypotheses); S4 is proposed below.
+
+**Requests.**
+1. **P7-S1, S2 and S3 as built** (files `TorsionP.lean`, `EqDAP.lean`, `WronskiExists.lean`). Note on S1: it is stated
+   for any field `K` of characteristic 0, not only number fields.
+2. **(C)'s definitions, before I build them.** `primeTestsP R C s A data : Bool` is the conjunction of the following
+   tests. Each is a `pIntK`/`pUnitK`/`polyIntK` of an element computed from `f` and the witnesses (rule 9c), one per
+   row of §2.27.24 and of C2's list:
+
+| test | gives | element |
+|---|---|---|
+| `R.p ≠ 2`, `R.p ≥ n + 2` | T1's `hp2`; §2.27.24's Hasse-derivative remark | — |
+| `curveIntK R C` | `intF` (`BivIntK`) | `F`'s coefficients |
+| `goodK R C cert` | `good` | a smoothness certificate `a·F + b·F_x + c·F_y = 1`, and its infinity part, **computed** by a new producer `smoothCertP C` (§2.22a's open "producer of K′ certificates"), its coefficients `R`-integral |
+| `pUnitK R (Res(F_n(1,·), F_n′(1,·)))` | `topSep`, `okInf`'s point condition | resultant over `K` |
+| `polyIntK` on the witnesses | `hint`, `hintInf`, `piInt` | witness coefficients |
+| `pUnitK R (disc Π π_k)` | `piSep` | discriminant |
+| `pUnitK R N_{w,e_w}` for each listed `w` | `ok` (the multiplicity bound, and `F̄_y ≠ 0` when `e_w = 1`) | `Res_t(μ_w, (∂^{[e_w]}_y F)(α_w, ys₀_w))` |
+| `pUnitK R N_{w,x}` when `e_w ≠ 1` | `ok` (`F̄_x ≠ 0`) | `Res_t(μ_w, F_x(α_w, ys₀_w))` |
+| `w.e == 1` at infinity | `okInf` | data |
+| `pIntK` of `x_A`, `y_A`; `pUnitK` of `F_y(A)` and of `det M_g(A)` | T1's H5, H10, and H9 at every `d ≤ g` (through B5) | values at `A` |
+| `pUnitK R (disc_y F(x_A, y))` | H6 mod `p` (decision 2) | discriminant of the monic fibre |
+
+   `primeP := (S.find B (Nat.find hex))`, where `hex` is the existence of a passing index. It is proved by one
+   cofiniteness lemma per row (C2's `primeSearch_cofinite` shape), as `primeQ3` does.
+3. **P7-S4's statement**: `primeTestsP R C s A data = true → R.Realizes σ →` `RedHypP R σ C s` ∧ T1's prime
+   hypotheses at `A` (`BivIntK`, `good`, `p ≠ 2`, `pIntK x_A`, `pIntK y_A`, `pUnitK F_y(A)`, H9 for every `d ≤ g`) ∧
+   H6 mod `p`. Its second half is `primeP_passes`: `primeTestsP` holds at `primeP`.
+
+**Estimate.**
+
+| part | lines |
+|---|---|
+| (C) | 1,300–3,000 |
+| the producer `smoothCertP` (the largest unknown) | 300–800 of that |
+| P7 projected | 10,700–17,100 |
+
+D's range keeps the projection across the 12,000 trigger. The actual total is 6,121.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
