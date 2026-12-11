@@ -5648,6 +5648,766 @@ The first run (exit 1) had 10 survivors. Each is now caught by a new guard (comm
 
 The edited tests take 2.6 s, 4.1 s and 9.9 s, peak 4.7 GB each.
 
+### 2.28 P7: the plane torsion theorem, the rational path and the partial gate (design draft for sign-off, 2026-12-11; no Lean)
+
+**The lead (2026-12-11):** "While P6's gate runs: start P7's design in ADR 0062 (docs only, no Lean). P7 covers the
+plane torsion theorem, the run's rational path and the next partial gate. As agreed: survey the reused machinery
+(milestone 3's torsion theorem and rational path, P6's ordRedP/prinOfP, T1/checkPK) before estimating; include the
+obligation that the run passes supportP a precision satisfying precPP; say what the partial gate's scope would be and
+how it relates to S4. If P6's gate fails, stop and report that first. Otherwise stop with the design for sign-off."
+
+**P6's gate passed:** merge `f77a9b33`, record `8adb8238` (local CI 0 h 43 min).
+
+#### 2.28.1 The survey (read-only, 2026-12-11)
+
+**Milestone 3's rational path** (`RunK1.lean`, M3-D44 `ratBranch3`). In order:
+1. the residue divisor `resDivOf3` (support and multiplicities), scaled by `scaleOf`/`divMults`;
+2. the prime `primeQ3`: the least prime passing its tests at a base point `basePt3`, else at `x0A3` (a non-Weierstrass
+   `x`, over an extension). The search is a `Nat.find`-style search whose termination proof (`exists_primeQB3`,
+   `exists_nonWeierA3`) is part of the definition;
+3. `ordRedK3` at that prime, then the support at precision `precNK3`, then `prinOf3`;
+4. `prinOf3 = none` gives `notElementary`, and `some pc` gives `ratTail3` (the log term, then `solveRest3` on the
+   remainder).
+
+Its proofs (`PathRat3.lean`, 768 lines) are:
+- totality (`ratBranch3_ne_refused`, through `ordRedK_complete3_core`);
+- `notElementary` (`notElem_prinNone3`: Trager's step `trager_super3U`, Galois descent `principal_descent3'`, and the
+  torsion theorem);
+- the tail (`logTerm_eval3`, `remTail_holds3`, `resFree_tail3`, `remTail_notElem3`).
+
+**Milestone 3's torsion theorem** (`torsion_iff_red_bK3`, `TorTexts3.lean`). It says: with `N·D̄ ~ 0` mod `p` and
+`D` torsion over `K`, `N·D` is principal. By contradiction:
+1. `nontorsion_redσ3_core` (`NonTors3b.lean`):
+   - Riemann over `K` (`exists_reducedK3`, through `riemann_core3`) gives `E ≥ 0` affine and `d ≤ g` with
+     `N·D ~ E − d·A`;
+   - the reduction of principal divisors (`linEqK_redDivσ3_core`, `RedPrinK3.lean`) gives `Ē ~ dĀ`;
+   - **F-S1** (`eq_dA_of_linEqσ3`, `RiemDA3.lean`) gives `Ē = dĀ` from the Taylor matrix's full rank.
+2. `witnessExt_holds_Fσ` adds place witnesses for `E`'s support (Kummer place producers).
+3. `exists_cert3` assembles a `KCert5K`, and `checkK5_sound3` makes `D` non-torsion: a contradiction.
+
+The pieces total about 4,340 lines. Their Kummer-specific parts are:
+- F-S1 (M2's `eq_dA_generic`: a **character sum over the sheets** of `yⁿ = f`);
+- the Riemann count (`riemann_core3`);
+- the reduction of principal divisors;
+- the witness producers.
+
+**P6 (merged).**
+- `ordRedP` (P6-S4/S5) and `prinOfP` (P6-S6) are on P's reduced model `ordP`/`LinEqP`.
+- `supportP` with `suppFacts_supportP` (P6-S1).
+- `riemann_P` (Riemann's inequality on P, any perfect base field).
+- Tools on P's model in any characteristic: `dvd_of_ordAff_ge`, `weight_le_of_ordInf`, `sum_ordP_zero`, and the tube
+  lemmas.
+- `redDivσP`/`ptsRedσP` and `place_uniqueP`.
+- `RedHypP` (P6-D14), with the cofinite table §2.27.24.
+
+**T1 and P2.**
+- `pkPrime` (T1) is **Prop-level**. Its hypotheses are:
+  - `SmoothProjP` mod `p` as a `Prop`;
+  - check (i) as `CheckI` of the coordinate norms `normCoord C E x`, `normCoord C E y`;
+  - H8 as `E ≠ d·v_A`;
+  - H9 as a left inverse of `taylorP`.
+
+  So the consumer can apply T1 directly, with no certificate.
+- `checkPK`/`checkPK_sound` (P2) check a certificate. They are needed only to *produce* certificates, which P7's run
+  does not do (decision 1 below).
+- `primeSearch_cofinite` (C2) and `leftInv_of_det_unit` (B5) give H1–H5, H9 and H10 at cofinitely many primes, given a
+  base point with H6 and `det M_g ≠ 0`.
+
+**P4 and P5.**
+- `res_root_P` (P4-S1) says what a residue is at each `DPlace`, at finite places and at infinity.
+- `resFinP`, `resInfP` and `resZeroP` (with `resZeroP_iff`).
+- `residueFreeP`, with `elementary_iff_of_residueFree_P` (P5).
+
+**Milestone 1's Trager step** `trager_super_of` is generic except that it is stated for `gVal − g0Val`. On P there is
+no `g₀` split (§2.24, item 4), so it is restated for `gVal` (same proof).
+
+**What does not carry over.**
+- F-S1's character sum: on P there are no sheets. It is replaced by Euler's formula (Lemma 3's idea, §2.6) in
+  characteristic `p`.
+- The Kummer witness producers: `supportP` replaces them, and with T1's Prop form no witness extension is needed.
+- `checkK5`: replaced by T1.
+- `resDivOf3` (the residue divisor; about 3,050 lines with its specs): Kummer places and `resPoly`'s `superF`.
+- `ratTail3`/`bReduce`/`remBlocks`: Kummer coordinates.
+
+#### 2.28.2 The mathematics
+
+**(A) The plane torsion theorem** (`torsion_iff_red_P`, P7-S1). It is milestone 3's statement on P, over a number
+field `K` (so P8's R-B path can use it over residue fields).
+- **Hypotheses:**
+  - class P over `K` and `RedHypP` at `R`;
+  - a base point `A = (x_A, y_A) ∈ C(K)` with H5, H6, H10, `det M_g` an `R`-unit, and **H6 mod `p`** (decision 2);
+  - `D` with `degWK = 0`, `1 ≤ N`, and `LinEqP (N • D̄) 0`.
+- **Conclusion:** `(∃ a, PrincipalRel C (N • D) 0 a) ↔ ∃ k ≥ 1, ∃ a, PrincipalRel C (k • D) 0 a`.
+
+Proof of `⇐`, by contradiction: assume `k·D ~ 0` and `N·D ≁ 0`.
+1. **Riemann over `K`** (`exists_reducedP`). There are `E ≥ 0`, affine, with `E(v_A) = 0`, and `d ≤ g`, such that
+   `N·D ~ E − d·A`. This is `riemann_P` with `k := K` and `K := K̄`, transferred to `Risch.GC.K`'s divisors as
+   `exists_reducedK3_core` does. `d ≥ 1`, since `d = 0` would make `N·D` principal.
+2. **Reduction of principal divisors on P** (`linEqP_redDivσP`; §2.12 (d)). `PrincipalRel C D₁ D₂ a` over `K`
+   implies `LinEqP D̄₁ D̄₂` on `C̄`. The orders of `ā` at the points over a place come from P6's tube lemmas
+   (`tube_order_eq`), as `sum_ordP_zero` did. With step 1 and `N·D̄ ~ 0`, this gives `Ē ~ dĀ`.
+3. **F-S1 on P in characteristic `p`** (`eq_dA_of_linEqP`, P7-S2; the main new mathematics). Let `Ē − dĀ =
+   div(z)` with `z = b/q`. Then:
+   - **`w := z·tᵈ` is polynomial** (`t = x − x̄_A`). By `dvd_of_ordAff_ge`, since `z` has poles only at `Ā`.
+     Its weights satisfy `deg w_k + k ≤ d` (`weight_le_of_ordInf`; `z` is regular at infinity).
+   - **The residue sums vanish (Euler).** Take `h` with `deg h ≤ n − 3`. By H6 mod `p` the fibre of `C̄` over
+     `x̄_A` has `n` simple points, so `F̄(x̄_A + t, Y) = ∏_i (Y − Y_i(t))` over `𝓀⟦t⟧` (`FactorLift`, as in
+     P6). The sum over the branches of `h·w/F̄_y` is `coef_{n−1}(h·w mod F̄)`. That is Lemma 3's partial fractions
+     over `𝓀((t))`, where `F̄` is separable; it holds in any characteristic. By the weights it has degree `≤ d − 2`.
+     So the coefficient of `t^{d−1}` in `Σ_i (h·w/F̄_y)(Y_i)` is 0.
+   - **Only `Ā`'s branch contributes.** At the other points over `x̄_A`, `w` vanishes to order `d` (`Ē ≥ 0` and
+     `Ē` is supported at `Ā`), so `w/tᵈ` is regular there.
+   - **Full rank kills the pole.** At `Ā`, `[t^{d−1}]((h/F̄_y)(Y_A)·w(Y_A))` is the Taylor matrix row of `h`
+     applied to `z`'s principal part. Full rank (H9 at `d`) gives principal part 0, so `tᵈ ∣ w`.
+   - **So `z` is constant.** The weights give `w = c·tᵈ`, so `z = c` and `Ē = dĀ`.
+
+   This replaces the character sum with Euler's formula, as §2.6 does in characteristic 0. It needs no residue
+   theorem and no `H⁰(Ω¹)` basis. So §2.12 (a)'s adjunction in characteristic `p`, listed as P7's risk, is
+   **not needed**: H9 is used as the rank of the residue system directly, as F-S1 used it in milestone 3.
+4. **Check (i)** (`checkI_of_redDiv`). `Ē = dĀ` implies `CheckI R (normCoord C E x) x_A d`, and likewise for `y`.
+   Write `normCoord C E x = ∏_v charpolyAt v x ^ E(v)`. Reduced, each `charpolyAt v x` is `∏ (T − x̄(P̄))` over the
+   points `P̄` over `v` (P6's `ptsRedσP`, `RedDegP`). Every such `P̄` is `Ā`.
+5. **H8.** `E(v_A) = 0` and `d ≥ 1`, so `E ≠ d·v_A`.
+6. **T1** (`pkPrime`, with H9 at `d` from B5's `leftInv_of_det_unit`) gives `¬ ∃ a, PrincipalRel C (k·(E − d·A)) 0
+   a`. But `k·(E − d·A) ~ k·N·D ~ 0`: a contradiction.
+
+**(B) Base points.**
+- **Over `ℚ`:** a search for `(x_A, y_A) ∈ ℚ²` on `C` with H6 and `det M_g ≠ 0`, as `basePt3`.
+- **Otherwise, over an extension.** Take the least `x_A ∈ ℤ` (in `zOrder`, as `x0A3`) with:
+  - H6 (`F(x_A, Y)` separable);
+  - `det M_g ≠ 0` at a root `y_A` of an irreducible factor `φ` of `F(x_A, Y)`.
+
+  Set `K := ℚ[Y]/(φ)` and `A := (x_A, Y)`.
+- **Torsion transfers.** `D` is torsion over `ℚ` iff over `K`: one way by base change, the other by the norm, as
+  `tora_K3`. This needs `Irreducible (C.baseChange K).toPolyK`, which follows from absolute irreducibility
+  (`irreducible_Ck`, as `irreducible_toPolyK` uses it).
+- **Existence** (P7-S3 `exists_nonWeierP`). Some `x_A ∈ ℤ` passes. H6 fails at the roots of `disc_Y F ≠ 0` only.
+  `det M_g` vanishes at finitely many points of `C` in characteristic 0: it is, up to a unit, the Wronskian of the
+  `g` differentials `h·dx/F_y` along the branch, and in characteristic 0 a Wronskian of linearly independent
+  functions is nonzero. `exists_nonWeierA3` (250 lines) did this for Kummer curves through an explicit `taylorDetR`.
+  On P the Wronskian argument is new. **This is P7's main risk** (decision 3 has the fallback).
+
+**(C) The prime** (`primeP`). This is the least prime that the run's search reaches, passing **computed** tests that
+imply:
+- T1's hypotheses at `A` (C2's list);
+- `RedHypP`'s fields (§2.27.24's table);
+- H6 mod `p` (decision 2).
+
+Each test is a `pIntK`/`pUnitK` of an element of `K` computed from `f` and the witnesses, or a reduced certificate:
+- H4 (`good`) is read from a smoothness certificate over `ℚ` reduced mod `p`. The run computes it from `classPB`'s
+  minors (adjugate Bézout coefficients). This is the "producer of K′ certificates" left open in §2.22a, here needed
+  only for the run's test, not for a `PKCertK`.
+
+Termination is cofiniteness: C2's `primeSearch_cofinite`, plus one lemma per row of §2.27.24 and one for H6 mod `p`.
+As in `primeQ3`, the termination proof is part of the definition.
+
+**(D) The rational path** (`ratBranchP`), on class P inputs whose residues are all rational and not all zero.
+1. **The residue divisor** (`resDivP`).
+   - The support is `supportP F S inp N` (P6-D3).
+   - The multiplicity at a finite place `w` is `e_w·c_w`, where `c_w ∈ ℚ` is the constant `aEvalP(α_w, ys₀_w) mod μ_w`
+     (`res_root_P`'s value `m·aEvalP`, with `m = e_w`).
+   - At infinity it is `e_w·rhoEvP(ū_w)`.
+   - The multiplicities are scaled to integers by `scaleOf`/`divMults`.
+   - Its spec, `resDivP_spec` (P7-S5), says each multiplicity is the residue at the matching `DPlace`. The matching is
+     between `supportP`'s witnesses (`checkPlaceK`) and the realization's places, as milestone 3's `ResDivSpec3`.
+2. **The precision obligation** (`precNP`; P6 §2.27.31). The run calls `supportP` at `N := precNP inp m`. This is a
+   bound computed from `m` and the precision-independent skeleton: the fibres `πs = factorQ V`, the `e_w`, and `deg δ`
+   (from `m` and the `π`'s). **P7-S6 `precPP_supportP`:** `precPP C (supportP F S inp N) m = true` for every
+   `N ≥ precNP inp m`. It holds because `placeP`'s `ys` has length `precP e N ≥ N`, and `boundOfP`, `deltaP` and the
+   `e_w` do not depend on `N`.
+3. **The search.** `ordRedP R C s m (ordFuelP p n)` at `primeP`'s prime. `none` is impossible on scope (P6-S5); the
+   run answers `.refused .outOfScope` there, as milestone 3, and totality shows it never happens.
+4. **`prinOfP C s (N • m)`.**
+   - `none` gives `notElementary`, through:
+     - P6-S6's completeness (no principal relation);
+     - P7-S1 (so `D` is not torsion);
+     - Trager's step on P (`trager_P`: elementary with rational residues implies `D` torsion).
+   - `some pc` gives `ratTailP`, below.
+5. **`ratTailP`.**
+   - The log term is `c·log a`, with `a = u/δ` and `c = g/(scale·N)`.
+   - The remainder `g − c·a′/a` is formed as an `AlgInput` on the same curve:
+     - `a⁻¹` comes from `pc`'s `u′`, `δ′`;
+     - `y′ = −F_x/F_y`, with `F_y` inverted through its Bézout pair with `F` (H2/H4).
+   - The remainder is residue-free by construction, since the residues of `c·a′/a` are `c·ord(a) = res g`. So it goes
+     to P5's `residueFreeP`: its `integral` gives the antiderivative plus the log term, and its `notElementary` is
+     `notElementary` for `g` (the log term is elementary).
+
+#### 2.28.3 The partial gate and its scope
+
+`S₄¹ inp := S₃ inp ∨ (ClassP inp.C ∧ inp.den ≠ 0 ∧ RatResidues inp)`.
+
+`RatResidues inp` says every residue of `g dx` at every place of a realization is in `ℚ`. Zero counts as rational,
+so `ResidueFree` inputs are included.
+- **The run** `integrateM41`:
+  - if `classPB ∧ den ≠ 0 ∧ resZeroP`, then `residueFreeP` (P5);
+  - else if `classPB ∧ den ≠ 0 ∧ ratResP`, then `ratBranchP`;
+  - else `integrateM3`.
+- **`ratResP`** decides `RatResidues` on class P. It tests whether `resFinP` and `resInfP` split over `ℚ`: their
+  squarefree parts are products of linear factors (`factorQ`). Its spec is `ratResP_iff` (P7-S9), from P4-S1 in both
+  directions, as `resZeroP_iff`.
+- **The gate's claims:**
+  - `completeOn_M41 : CompleteOn2 S₄¹ integrateM41` (P7-S10);
+  - soundness of every answer on every input, as for `integrateM40`.
+
+**How it relates to `S₄`.** `S₄⁰ ⊂ S₄¹ ⊂ S₄ = S₃ ∨ (ClassP ∧ den ≠ 0)`.
+- What `S₄¹` leaves out is the class P inputs with a non-rational residue. That is the R-B path, P8.
+- `S₄¹`, like `S₄⁰`, is a **partial-gate scope, not milestone 4's claim**. `completeOn_M41` is an intermediate result.
+  P8 replaces the run by `integrateM4` and proves `completeOn_M4 : CompleteOn2 S4 integrateM4`.
+- `integrateM41` answers `.refused .outOfScope` exactly off `S₄¹`'s decided part (`classPB`, `den`, `ratResP`).
+- P7-S1 is stated over number fields with `RedHypP`, so P8's R-B path uses it over the residue fields unchanged.
+
+#### 2.28.4 Definitions and statements (P7-D, P7-S; names provisional)
+
+| name | kind | content |
+|---|---|---|
+| P7-D1 `ratResP` | def | residues rational: `resFinP`, `resInfP` split over `ℚ` |
+| P7-D2 `resDivP` | def | the residue divisor on `supportP`'s places (multiplicities `e_w·c_w`, scaled) |
+| P7-D3 `precNP` | def | the precision passed to `supportP` (the obligation) |
+| P7-D4 `basePtP`, `xAP` | def | base point over `ℚ`, else `x_A ∈ ℤ` with the extension `K = ℚ[Y]/(φ)` |
+| P7-D5 `primeP` | def | the least prime passing the computed tests; termination proof in the definition |
+| P7-D6 `ratTailP` | def | the log term and the remainder `AlgInput`, then `residueFreeP` |
+| P7-D7 `ratBranchP` | def | (D)'s steps 1–5 |
+| P7-D8 `S41`, P7-D9 `integrateM41` | def | §2.28.3 |
+| P7-S1 `torsion_iff_red_P` | thm | (A), over number fields |
+| P7-S2 `eq_dA_of_linEqP` | thm | F-S1 on P in characteristic `p` (A, step 3) |
+| P7-S3 `exists_nonWeierP` | thm | a base point exists (B) |
+| P7-S4 `primeP_spec` | thm | the prime passes the tests, hence T1's and `RedHypP`'s hypotheses |
+| P7-S5 `resDivP_spec` | thm | multiplicities are the residues |
+| P7-S6 `precPP_supportP` | thm | **the obligation**: `precPP C (supportP F S inp N) m` for `N ≥ precNP inp m` |
+| P7-S7 `ratBranchP_holds` | thm | soundness |
+| P7-S8 `ratBranchP_ne_refused` | thm | totality on `S₄¹` with non-zero rational residues |
+| P7-S9 `ratResP_iff` | thm | `ratResP = true ↔ RatResidues` on class P |
+| P7-S10 `completeOn_M41` | thm | `CompleteOn2 S₄¹ integrateM41` |
+
+Internal lemmas, not for sign-off: `exists_reducedP`, `linEqP_redDivσP`, `checkI_of_redDiv`, `trager_P`, one
+cofiniteness lemma per test, and absolute irreducibility over `K`.
+
+#### 2.28.5 Decisions for the lead
+
+1. **Consume T1 directly, not through `checkPK` (recommended).**
+   - `pkPrime` takes Prop hypotheses. P7-S1 proves them (steps 3–5) and applies T1, so no `PKCertK` is assembled and
+     no witness extension for `E`'s support is needed (milestone 3's `witnessExt_holds_Fσ`, `exists_cert3`).
+   - P6's decision 1 provided for an internal `checkPK_sound_of`. It is then not needed in P7. P8 builds it only if
+     the R-B path needs certificates.
+   - The alternative is milestone 3's route through a certificate: about 800–1,500 more lines.
+2. **H6 mod `p` as a prime condition (recommended).** F-S1's Euler step reads all `n` branches over `x̄_A` as power
+   series in `t`, which needs `F̄(x̄_A, Y)` separable.
+   - It fails at finitely many primes: H6 over `K` makes `disc_Y F(x_A, Y)` nonzero.
+   - The run tests it with `pUnitK`.
+   - The alternative handles ramified points over `x̄_A` with Puiseux branches (tame, since `p > n`): about 400–800
+     more lines.
+3. **Base points over extensions in P7 (recommended, as §2.27.2), with the Wronskian argument for P7-S3.**
+   - If the Wronskian proof turns out heavier than estimated, the fallback is to stop and report. An option then
+     would be a narrower `S₄¹` with "has a base point found by a bounded search" as a scope clause. I do not
+     recommend that as a plan: it would leave a scope clause in `S₄¹` that `S₄` does not have.
+4. **`S₄¹` as in §2.28.3** (residue-free and rational residues), with `ratResP` deciding it.
+5. **One partial gate at the end of P7** (recommended, as asked). A library-only gate after (A)–(C) is possible: it
+   changes no run, and lands the torsion theorem for P8. It is worth it only if P8 must start before (D) ends.
+
+#### 2.28.6 Checklist items (draft)
+
+- **Rule 9c.**
+  - Problem data, all computed from `f`:
+    - `C` and `inp`;
+    - `V` (`hermP`), the support (`supportP` at `precNP`), `m` (`resDivP`, from P4's residues);
+    - the prime (`primeP`), the base point (`basePtP`/`xAP`) and the fuel (`ordFuelP`).
+  - Witnesses:
+    - `supportP`'s place witnesses, checked by `checkFibreK`;
+    - `pc` (`PCert`), checked by `checkPrinRest`;
+    - the smoothness certificate, whose reduction is checked.
+  - No sub-problem is chosen.
+- **Degenerate settings**, as tests at the build:
+  - `D = 0` after scaling (all residues zero, so the input goes to P5);
+  - a single place at infinity;
+  - a ramified support point with a rational residue;
+  - `p ≤ n` (refused by the search);
+  - a curve with no `ℚ`-point satisfying H6 that is non-Weierstrass (the extension branch);
+  - a base point at which H6 mod `p` fails at the first few primes;
+  - `prinOfP` returning `u = 1` (a constant log argument);
+  - a remainder that is 0.
+- **Honest-input controls.**
+  - A torsion residue divisor on a smooth cubic must reach `integral`, not `notElementary`, with ground truth from
+    gp (`ellorder` on a cubic with a rational flex).
+  - A non-torsion divisor must reach `notElementary`.
+  - F-S1: a principal `Ē − dĀ` with `d ≤ g` must give `E = dĀ` only at full rank, with a control at a point that is
+    Weierstrass mod `p` (rank below `d`), found by search at the build. (The Hermitian quartic mod 3, where every point
+    is Weierstrass, is excluded by `p ≥ n + 2`.)
+- **Path coverage.** End-to-end tests on smooth cubics, each through every stage (residues, support, prime, `ordRedP`,
+  `prinOfP`, tail): one `integral` (a log term plus an algebraic part) and one `notElementary`. Also one input whose
+  base point needs the extension branch.
+- **Mutation tables** from `scripts/mutate_common.py`, as P3–P6.
+- **Statement pins** for P7-D1–D9 and P7-S1–S10, with a negative control, as P6's.
+
+#### 2.28.7 Estimate
+
+Calibrated on milestone 3's corresponding code:
+- the torsion pieces: 4,340 lines;
+- the residue divisor: 3,050;
+- the prime and base point: 1,080;
+- the rational path, descent and tail: 1,440.
+
+Also on P6's sizes: `sum_ordP_zero`'s tube lemmas took 548 lines against an estimate of 850–1,400.
+
+| piece | reuse | lines |
+|---|---|---|
+| A1. F-S1 on P in char `p` (P7-S2): Euler over `𝓀((t))`, branches over `x̄_A`, the rank step | P6's `dvd_of_ordAff_ge`, `weight_le_of_ordInf`, `FactorLift`; M2's F-S1 structure | 900–1,800 |
+| A2. Riemann over `K` to `E` (`exists_reducedP`) | `riemann_P`; `ReducedK3`'s transfer (387) | 400–900 |
+| A3. reduction of principal divisors on P | P6's tube lemmas, `ptsRedσP` | 400–900 |
+| A4. check (i) from `Ē = dĀ`; the assembly with T1 (P7-S1) | T1, B5 | 400–800 |
+| B. base points: the `ℚ` search, the extension, torsion transfer, irreducibility over `K`; P7-S3 (Wronskian) | `tora_K3`'s structure; `irreducible_Ck` | 1,300–3,000 |
+| C. `primeP`: the tests, their soundness, cofiniteness per row; the smoothness certificate's producer | C2, B5, §2.27.24 | 1,300–3,000 |
+| D1. `ratResP` with its iff; `resDivP` with its spec (place matching) | P4-S1, `checkPlaceK` | 1,000–2,500 |
+| D2. `precNP` and P7-S6 (the obligation) | P6's `placeP` facts | 150–300 |
+| D3. `ratTailP` and the remainder; Trager on P | P5's `residueFreeP`; `trager_super_of` | 900–1,900 |
+| D4. `ratBranchP`'s soundness and totality; the run, `completeOn_M41`; tests, pins, mutation table | `PathRat3`'s structure | 1,000–2,000 |
+| **total** | | **7,750–17,100** |
+
+**Riskiest first:**
+1. P7-S3's Wronskian (non-Weierstrass points exist);
+2. A1 (F-S1 by Euler in characteristic `p`);
+3. D1's place matching for the residue divisor.
+
+**Proposed checkpoint at 3,000 lines, trigger at 12,000** (the lead sets these). The range is wide because of B and
+D1. I will report each risk's size as soon as it is known, as for P6.
+
+**Not in P7:**
+- the R-B path;
+- `completeOn_M4` on `S₄`;
+- corpus and timing guards (P8).
+
+**Decision for the lead:** decisions 1–5 in §2.28.5, and P7-D1 to D9 and S1 to S10 as drafted (names provisional;
+the exact statements come for sign-off with the definitions, as in P6).
+
+#### 2.28.8 Sign-off (the lead, 2026-12-11)
+
+> P7 design signed off. (1) T1 directly. (2) Fibre over x̄_A separable mod p as a prime condition. (3) Base points over
+> number-field extensions in P7, Wronskian first; stop and report if it proves heavy. (4) S₄¹ as proposed. (5) Instead
+> of one gate: a library gate as soon as the torsion theorem, base points and prime condition are proved, then the
+> partial gate at the end of P7. Checkpoint at 3,000 lines or when the Wronskian succeeds or fails, whichever first,
+> with a narrowed estimate; provisional trigger 12,000 until then.
+
+So P7 has two gates:
+- **the library gate**, after (A) the torsion theorem (P7-S1, S2), (B) base points (P7-S3) and (C) the prime (P7-S4);
+- **the partial gate**, after (D) and the run (`completeOn_M41`).
+
+#### 2.28.9 Checkpoint: the Wronskian succeeded (P7-S3 proved; 2026-12-11, 753 lines)
+
+**P7-S3 `exists_nonWeierP`** (`Risch/AlgC/M4/P7/WronskiExists.lean`, commit `08ca8296`; axioms `propext`,
+`Classical.choice`, `Quot.sound`; T8: 4 new rows, all class G, 1,452 listed). For a class P curve over `ℚ` there is a
+nonzero `R ∈ ℚ[x]` such that at every `x₀ ∈ ℚ` with `R(x₀) ≠ 0`, **every** point `(x₀, y₀)` over **any** field `K ⊇ ℚ`
+has `F_y ≠ 0`, a separable fibre (H6), and `det M_g ≠ 0`. So the base-point search over `x₀ ∈ ℤ` terminates, and its
+extension branch (`K = ℚ[Y]/(φ)`) needs no further condition on the factor `φ`.
+
+| file | content | lines |
+|---|---|---|
+| `Wronski.lean` | P7-W1 `det_wmat_ne_zero`: over a field of characteristic 0, independent power series have a nonzero Wronskian (by `W(w·h) = w^g·W(h)`, factoring out `X^o` and a unit, and expanding along the row of 1's) | 185 |
+| `WronskiTaylor.lean` | the chain rule along a branch; `D^k(Φh/Φ F_y) = Φ(P_k h)/Φ(F_y)^{2k+1}`; P7-W2 `detK_taylorP_ne_zero_iff`: `det M_g(A) ≠ 0 ↔ B(A) ≠ 0` for one polynomial `B = det[P_k h_i]` | 209 |
+| `WronskiRes.lean` | along a branch, `Φ(P) = 0 ↔ F ∣ P` (resultants; Gauss over `K(x)`) | 103 |
+| `WronskiExists.lean` | the `ω_h/ds` are independent; specialization of resultants at a fibre; `B` and the resultants commute with base change; P7-S3 | 256 |
+
+**How the argument went, against §2.28.2 (B).** As designed, except that no Wronskian over the function field was
+needed: the Wronskian is taken of power series along one branch over `ℚ̄`, where independence comes from
+`Φ(H) = 0 ⇒ F ∣ H`. `B` is a polynomial computed from `F` alone (the iterated `F_y·d/dx`), so the bad `x₀` are the
+roots of `Res_y(F, F_y)·Res_y(F, B)`.
+
+**Narrowed estimate** (P7 total; the Wronskian part of B is done):
+
+| piece | §2.28.7 | now |
+|---|---|---|
+| A1. F-S1 by Euler in char `p` | 900–1,800 | 950–1,900 (Lagrange's identity over `𝓀((t))` 200–400; the `n` branches over `x̄_A` and `F̄ = ∏(Y − Y_i)` 150–300; the argument on `ordP` 400–800; the reduced Taylor matrix 200–400) |
+| A2–A4 | 1,200–2,600 | 1,200–2,600 |
+| B. base points | 1,300–3,000 | 753 done + 500–1,200 (the search, the extension, torsion transfer, irreducibility over `K`) |
+| C. the prime | 1,300–3,000 | 1,300–3,000 |
+| D. the rational path and the run | 3,050–6,700 | 3,050–6,700 |
+| **total** | 7,750–17,100 | **7,750–16,150** (753 done) |
+
+The trigger stays at 12,000 (provisional, the lead's §2.28.8). If the estimate's upper half materializes, the trigger
+falls inside D; I will report when the total passes 12,000. Next, in risk order: A1, then D1's place matching.
+
+#### 2.28.10 A1 proved (F-S1 on P in characteristic `p`); D1's place matching scoped (2026-12-11, 1,471 lines)
+
+**P7-S2's core, `eq_dA_of_linEqP`, is proved** (`EqDAP.lean`, commit `01c4e1a6`; axioms `propext`,
+`Classical.choice`, `Quot.sound`; T8 unchanged). On a smooth plane curve of class P's shape over an algebraically
+closed field of **any** characteristic, at a point `A = (ξ, η)` whose fibre over `ξ` is separable, if the `g × d`
+Taylor system of the `ω_h` has full rank, then an effective `D` linearly equivalent to `d·A` is `d·A`. As §2.28.2
+(A), step 3:
+
+| file | content | lines |
+|---|---|---|
+| `EulerP.lean` | Euler's identity `[Yⁿ⁻¹]G = Σ G(v_i)/N′(v_i)` (Lagrange's leading coefficient); weights under products and reduction mod `F` | 136 |
+| `EulerBranch.lean` | over a separable fibre, `Σ_i G(ξ+s, Y_i)/F_y(ξ+s, Y_i) = [yⁿ⁻¹]G(ξ+s)` (`F(ξ+s, Y) = ∏(Y − Y_i)` over `E((s))`) | 78 |
+| `EqDAPa.lean` | helpers: P6's weight bound entrywise (without its `n ≤ M + 1`), `ordAff` of `(x − ξ)ᵈ`, weights of `F` and of `bivOfVec` | 200 |
+| `EqDAP.lean` | `euler_A` (the Taylor system at `A` from Euler over the `n` branches) and `eq_dA_of_linEqP` | 304 |
+
+What remains of A1 is the bridge from H9 over `K` (`leftInvPK` of `taylorP`, read through `R`) to `hrank` over
+`𝓀[𝕂]`, through the reduced branch (P6's `brY_mapP`). That was costed in §2.28.9 at 200–400.
+
+**D1's place matching, scoped.** Milestone 1's `res_listed_of` (`M1/ResDivListed.lean`, 181 lines) and
+`exists_theta_of` (`M1/ResDivTheta.lean`, 151 lines) do exactly the matching D1 needs:
+- at a realization place `p` lying over the place of a witness `w` (`DOver R p P k`), the centre is
+  `(α_w(θ), ys₀_w(θ))` for a root `θ` of `μ_w`;
+- the order of `x − x(p)` is `k·e_w`.
+
+Their only Kummer-specific input is `BasisFacts` for the power basis (through `superF`), which P6 supplies on P
+(`mcPowP`). The residue formula there (`DPlace.res_fin_of`) is replaced by P4-S1's `res_root_P`. The friction is that
+`supportP` produces `GC.K` witnesses over `ℚ` (`FibreWK ℚ W`), while milestone 1's matching is stated for the `ℚ`
+witnesses (`FibreW`). D1 is narrowed to **800–1,800** (from 1,000–2,500).
+
+**Order from here.** The three risks are proved or scoped, so I am now building towards the library gate (§2.28.8):
+1. A1's bridge;
+2. A2 (Riemann over `K` to `E`);
+3. A3 (reduction of principal divisors on P);
+4. A4 (check (i) and the assembly with T1, P7-S1);
+5. B's rest (the search and the extension);
+6. C (the prime).
+
+**Lines so far:** P7 1,471 (`wc -l` over `Risch/AlgC/M4/P7/`). **Estimate:** 7,750–16,150 → **7,550–15,450**.
+
+#### 2.28.11 Progress: A1 complete; A2 under way (2026-12-11, 2,013 lines)
+
+**A1 is complete.** The bridge from H9 over `K` to P7-S2's full-rank hypothesis over `𝓀[𝕂]` is proved
+(`TaylorRedP.lean`, commit `ace70467`):
+- `taylorEntry_red`: the reduction of each Taylor entry is the coefficient of `ω_h/ds` along the branch of `C̄` at
+  `Ā`. The branch is lifted to `ℤ_p⟦s⟧` by Hensel (`F_y(A)` a unit), so its image over `ℚ_p` and its reduction over
+  `𝓀` are the branches there, by uniqueness.
+- `hrank_of_leftInv`: H9 (`leftInvPK`) gives the full rank, through milestone 3's `ker_red_of_leftInvPσ`.
+
+**A2 (Riemann over `K` to `E`).** As milestone 3's `exists_reducedK3_core`, on point divisors over `𝕂`. Done so far:
+- `ordAff_val_fin` (`LiftP.lean`): at a `𝕂`-point over a finite place, the order of `z = Σ bₖyᵏ` (`b`
+  `σ`-integral) is the place's valuation. This is B1 through `𝕂 → ℂ_p`.
+- `ordInf_val` (`LiftInfP.lean`): the same at the points at infinity. On P, `t^M·φ(z)` has reflected coordinates
+  on `C.atInf` (`phiInf_mul_pow`), and `v_w(t) = exp(−1)`. P6's `ordInf_eq` converts to `ordInfDatum`.
+
+Left in A2:
+- the lift `X ↦ X_𝕂` and its degree;
+- `deg X_𝕂 ≥ 0` when `L(X) ≠ 0`. A point over no place contributes nothing negative, except where the denominator
+  vanishes. There `ξ` is algebraic, and an algebraic point lies over a finite place (the kernel of evaluation through
+  `psiD`; to be proved);
+- nonemptiness through `riemann_P` over `𝕂`;
+- milestone 3's maximal-`r` argument, which is generic.
+
+**A2 re-estimated at 1,000–1,600** (from §2.28.7's 400–900): the order bridges were not in the library on P.
+**P7 total:** 7,550–15,450 → **8,000–16,100**. The provisional trigger (12,000) still sits in D's range.
+
+#### 2.28.12 A2 complete: reduced representatives on P over `K` (2026-12-11, 3,371 lines)
+
+**`exists_reducedP`** (`ReducedP.lean`, commit `b1390599`; axioms `propext`, `Classical.choice`, `Quot.sound`):
+for every place `A` and divisor `D` there are `E`, `r` and `a` with `E` reduced along `A` (`E ≥ 0`,
+`L(E − A) = 0`) and `D = E + r·A + (a)`. This is Hess's construction, as milestone 3's `exists_reducedK3_core`, with
+P's own inputs:
+
+| file | content | lines |
+|---|---|---|
+| `LiftP`, `LiftInfP` | orders at `𝕂`-points over finite places and over places at infinity are valuations (B1 through `𝕂 → ℂ_p`; on P, `t^M·φ(z)` in reflected coordinates on `C.atInf`) | 75 + 202 |
+| `LiftDivP` | an algebraic point lies over a finite place; the lift `X ↦ X_T` of a divisor to points | 198 |
+| `LiftDegP` | coordinates (`σ`-integral after scaling); `L(X) ≠ 0 ⇒ deg X_𝕂 ≥ 0` | 357 |
+| `LiftRatP`, `LiftRiemP` | the lift over `K̄` is rational over `K`; point counts are residue degrees, so degrees do not depend on the point field | 137 + 102 |
+| `LiftTransP` | points and orders transported along a field map (`K̄ → 𝕂`) | 114 |
+| `LiftPoleP`, `LiftMemP`, `LiftLSpaceP` | the pole-clearing `q₀`; `L(X) ≠ 0` once `deg X ≥ g` (Riemann over `K̄`, read at places through `𝕂`) | 77 + 110 + 263 |
+| `ReducedP` | the maximal-`r` argument | 163 |
+
+**How it went, against §2.28.11's plan.** `riemann_P` needs the point field algebraic over the base, so Riemann runs
+over `K̄`, while the order bridges run over `𝕂`. Points move between them by an embedding `K̄ → 𝕂` extending `σ`,
+which preserves orders and the over-a-place relation. Degrees agree because point counts are residue degrees.
+
+**A2 actual: about 1,770 lines**, against §2.28.11's re-estimate of 1,000–1,600. **P7 so far: 3,371.**
+
+**Remaining before the library gate:** A3 (reduction of principal divisors on P mod `p`), A4 (check (i) from `Ē = dĀ`,
+and the assembly with T1, P7-S1), B's search and extension, and C (the prime). **Narrowed remaining estimate:**
+A3 500–1,000, A4 400–800, B 500–1,200, C 1,300–3,000. **P7 total:** 8,800–14,500 (D unchanged at 3,050–6,700).
+The provisional trigger (12,000) is within this range. I will report when the total passes it.
+
+#### 2.28.13 A3 scoped: specialization of principal divisors on P is the remaining risk (2026-12-11)
+
+A3 needs `PrincipalRel C D₁ D₂ a` over `K` to imply `LinEqP D̄₁ D̄₂` on `C̄`. Its core is the specialization of the
+divisor of a function: `ord_{P̄}(ā) = Σ_{P ↦ P̄} ord_P(a)` over the `𝕂`-points reducing to `P̄`.
+- The supports are **arbitrary**: `E` comes from Riemann's inequality. So P6's reduction lemmas, which assume
+  `RedHypP` (places reducing to distinct points, as for `supportP`), do not apply.
+- Milestone 3 had the Kummer version (`red_principalσ3_core`, through D-S1 at every point and norms).
+- On P the tools are T1's: Lemma 6′'s tube norms (S3–S5, at a point of any ramification), Lemma 6
+  (`reduced_tube`) and B3's Weierstrass count. T1 assembled them only for `A`'s disc, over `ℤ_p` (`step234_main`).
+- A second route is fibre sums along a generic linear coordinate `x + c·y`, which separates the finitely many
+  reduced points that matter, through norms and root counting in residue discs.
+
+**Route chosen** (after surveying milestone 2's `spec_disc`, `RedDisc.lean`). For integral `b` with `b̄ ≠ 0`, let
+`δ(P̄) = ord_{P̄}(b̄) − Σ_{P ↦ P̄} ord_P(b)` at each point `P̄` of `C̄`.
+1. **`δ(P̄) ≤ 0` at every point**, by one lemma for a branch over a complete `𝒪_r` (K6's `Gen`, through
+   `exists_gen_point`): a centre `c` lifting `x̄(P̄)` and `Y ∈ 𝒪_r⟦t⟧` with `F(c + t, Y) = 0` (Hensel, Mathlib's
+   `IsAdicComplete (span {X})`). Then:
+   - write `g = b(c + t, Y)` as `Z·unit` (Weierstrass), so `ord ḡ = deg Z = ord_{P̄}(b̄)`;
+   - at each root `β` of `Z`, `ord_{P_β}(b) ≥ mult_β Z` (milestone 2's `evS` modulo `t^μ`, with a simple root
+     unique modulo `t^μ`).
+
+   The lemma is used three times:
+   - at affine points with `F̄_y ≠ 0`, directly;
+   - at affine points with `F̄_y = 0`, along `y`, since `parP` uses `brX` there;
+   - at the points at infinity, on `F* = Fst n F`, where `ordInf = ord(vStar) − M` (P6's `ordInf_eq`).
+2. **`Σ_{P̄} δ(P̄) = 0`**: both totals are 0 (`sum_ordP_zero` over `𝕂` and over `𝓀`). So `δ = 0` everywhere.
+3. **Assembly**: apply this to `b` and to `q` (the cleared denominator), then read the result through the bridges and
+   `ptsRedσP`.
+
+**A3 re-estimated at 1,500–2,500** (from 500–1,000). **P7 total:** 9,800–16,000. This is not a stop condition yet:
+no approach has failed, and the projected total passes 12,000 only within D. I will report if A3 passes its
+upper bound or if a route fails.
+
+#### 2.28.14 A3 complete: reduction of principal divisors on P (2026-12-11, 5,416 lines)
+
+**`linEqP_redDivσP`** (`RedPrinP.lean`, commit `47bb19ba`; axioms `propext`, `Classical.choice`, `Quot.sound`):
+`PrincipalRel C D₁ D₂ a` over `K` gives `LinEqP C.n (redBivσ σ C.toPoly) (redDivσP σ C D₁) (redDivσP σ C D₂)`.
+
+Hypotheses:
+- class P, `F_n(1, ·)` separable over `K`;
+- `C` smooth over `K̄` and over `𝕂`;
+- `σ`-integral coefficients, `SmoothCp` for `C` and for `C.atInf`;
+- good reduction (`SmoothProjP` of `redBivσ`), and `F̄_n(1, ·)` separable.
+
+These are the prime conditions §2.28 already lists for C.
+
+The route is §2.28.13's, as built:
+
+| step | file | content |
+|---|---|---|
+| 1–3 | `SpecBrP`, `SpecSumP`, `SpecCentreP` | along a branch over `𝒪_r`: `ord_{P̄}(ā) = deg Z ≤ Σ_β ord_{P_β}(a)` (`ordAff_ge_of_dvd`, `ord_red_le_sum`); centres and branches at a point with `F̄_y ≠ 0` (`exists_centreP`) |
+| 4–5 | `ParIndepP`, `SwapP` | orders over `𝕂` along any parametrization (through `ℂ_p`); `x ↔ y` |
+| 6 | `SpecAffP` | the bound at every smooth affine point of `C̄` |
+| 7–8 | `InfChartP`, `InfOrdP`, `InfSpecP` | the chart `Fst` at infinity: orders on it, the one point at infinity over `ū`, the bound there |
+| 9 | `SpecGlobP` | `spec_eq`: `ord_{P̄}(B̄) = Σ_{P ↦ P̄} ord_P(B)` (bounds everywhere, both totals 0) |
+| 10 | `RedPrinP` | primitive `b`, `q`; one finite set of algebraic `𝕂`-points, each over a place; the bridges; the count over places |
+
+The total is **about 2,045 lines**, against the 1,500–2,500 of §2.28.13. **P7 so far: 5,416.**
+
+**Remaining before the library gate:** A4 (400–800), B (500–1,200), C (1,300–3,000). **P7 projected:** 10,700–17,100
+with D (3,050–6,700). The projection now likely passes the 12,000 trigger within D. Per the overnight instruction I
+continue until the actual total passes it, and report then.
+
+#### 2.28.15 P7-S1 proved: the plane torsion theorem (2026-12-11, 6,121 lines)
+
+**`torsion_iff_red_P`** (`TorsionP.lean`, commit `e52c7072`; axioms `propext`, `Classical.choice`, `Quot.sound`).
+It follows §2.28.2 (A) step by step. Its Lean hypotheses, for the record (the signed text is prose):
+- class P (`ClassPShape`, `F_n(1, ·)` separable, smooth over `K̄`);
+- `R` with `R.Realizes σ`, `p ≠ 2`, and `RedHypP R σ C s`. Only its `intF`, `good` and `topSep` fields are used;
+- the base point: `evalAt F x_A y_A = 0`; `x_A`, `y_A` `p`-integral (H5); `fibre C x_A` separable (H6); `F_y(A)` a
+  `p`-unit (H10); `det M_g` a `p`-unit; and H6 mod `p` (`(F̄(x̄_A, ·))` separable);
+- `D = wdivFun s m` with `SuppFacts` and `degWK s m = 0`, `1 ≤ N`, `LinEqP (N • D̄) 0`.
+
+`K` is any field of characteristic 0, not necessarily a number field. That is more general than §2.28.2 (A)'s "over a
+number field" and changes no use of it.
+
+The new pieces of A4 (about 610 lines):
+
+| file | content |
+|---|---|
+| `GoodSmP` | smoothness over `𝕂` and `SmoothCp` at infinity, from good reduction |
+| `CheckIP` | `checkI_of_redDiv` (roots of `charpolyAt` are coordinates of points over the place, `exists_hom_of_root`) |
+| `TorsAuxP` | `degP`, degree 0 of principal divisors, linearity of `redDivσP`, the rational place |
+| `TorsionP` | the assembly |
+
+**(A) is complete:** A1 (F-S1 in characteristic `p`), A2 (`exists_reducedP`), A3 (`linEqP_redDivσP`) and A4.
+**P7 so far: 6,121.** Remaining before the library gate: B (base points; 500–1,200) and C (the prime; 1,300–3,000).
+
+#### 2.28.16 Stop for sign-off before (C): the library gate's remaining piece needs new definitions (2026-12-11)
+
+**State.**
+- The library gate covers P7-S1 to S4 (§2.28.8). P7-S1 `torsion_iff_red_P`, P7-S2 `eq_dA_of_linEqP` and P7-S3
+  `exists_nonWeierP` are proved (§2.28.9, §2.28.10, §2.28.15).
+- B's other parts (the search over `ℚ`, the extension `ℚ[Y]/(φ)` and torsion transfer) are run code, which the
+  partial gate covers. Only P7-S3 is in the library gate.
+- Branch `adr62-m4` at the commit after `e52c7072`. **P7: 6,121 lines.**
+
+**Why stop.** P7-S4 `primeP_spec` is about `primeP`, the least prime passing **computed** tests. `primeP` and its
+tests are new definitions that P7-S10 (`completeOn_M41`) will depend on, so CLAUDE.md requires sign-off before they
+are created. The Lean texts of P7-S1 to S4 are also for sign-off (§2.28.4's table): S1 to S3 are as built (§2.28.15
+lists S1's hypotheses); S4 is proposed below.
+
+**Requests.**
+1. **P7-S1, S2 and S3 as built** (files `TorsionP.lean`, `EqDAP.lean`, `WronskiExists.lean`). Note on S1: it is stated
+   for any field `K` of characteristic 0, not only number fields.
+2. **(C)'s definitions, before I build them.** `primeTestsP R C s A data : Bool` is the conjunction of the following
+   tests. Each is a `pIntK`/`pUnitK`/`polyIntK` of an element computed from `f` and the witnesses (rule 9c), one per
+   row of §2.27.24 and of C2's list:
+
+| test | gives | element |
+|---|---|---|
+| `R.p ≠ 2`, `R.p ≥ n + 2` | T1's `hp2`; §2.27.24's Hasse-derivative remark | — |
+| `curveIntK R C` | `intF` (`BivIntK`) | `F`'s coefficients |
+| `goodK R C cert` | `good` | a smoothness certificate `a·F + b·F_x + c·F_y = 1`, and its infinity part, **computed** by a new producer `smoothCertP C` (§2.22a's open "producer of K′ certificates"), its coefficients `R`-integral |
+| `pUnitK R (Res(F_n(1,·), F_n′(1,·)))` | `topSep`, `okInf`'s point condition | resultant over `K` |
+| `polyIntK` on the witnesses | `hint`, `hintInf`, `piInt` | witness coefficients |
+| `pUnitK R (disc Π π_k)` | `piSep` | discriminant |
+| `pUnitK R N_{w,e_w}` for each listed `w` | `ok` (the multiplicity bound, and `F̄_y ≠ 0` when `e_w = 1`) | `Res_t(μ_w, (∂^{[e_w]}_y F)(α_w, ys₀_w))` |
+| `pUnitK R N_{w,x}` when `e_w ≠ 1` | `ok` (`F̄_x ≠ 0`) | `Res_t(μ_w, F_x(α_w, ys₀_w))` |
+| `w.e == 1` at infinity | `okInf` | data |
+| `pIntK` of `x_A`, `y_A`; `pUnitK` of `F_y(A)` and of `det M_g(A)` | T1's H5, H10, and H9 at every `d ≤ g` (through B5) | values at `A` |
+| `pUnitK R (disc_y F(x_A, y))` | H6 mod `p` (decision 2) | discriminant of the monic fibre |
+
+   `primeP := (S.find B (Nat.find hex))`, where `hex` is the existence of a passing index. It is proved by one
+   cofiniteness lemma per row (C2's `primeSearch_cofinite` shape), as `primeQ3` does.
+3. **P7-S4's statement**: `primeTestsP R C s A data = true → R.Realizes σ →` `RedHypP R σ C s` ∧ T1's prime
+   hypotheses at `A` (`BivIntK`, `good`, `p ≠ 2`, `pIntK x_A`, `pIntK y_A`, `pUnitK F_y(A)`, H9 for every `d ≤ g`) ∧
+   H6 mod `p`. Its second half is `primeP_passes`: `primeTestsP` holds at `primeP`.
+
+**Estimate.**
+
+| part | lines |
+|---|---|
+| (C) | 1,300–3,000 |
+| the producer `smoothCertP` (the largest unknown) | 300–800 of that |
+| P7 projected | 10,700–17,100 |
+
+D's range keeps the projection across the 12,000 trigger. The actual total is 6,121.
+
+#### 2.28.17 Sign-off of P7-S1 to S4 and (C)'s definitions (the lead, 2026-12-11)
+
+> P7-S1–S3 signed off as built (S1 over any char-0 field is fine). C's definitions (§2.28.16: one test per RedHypP
+> field and T1 hypothesis, plus fibre separability; primeP via one cofiniteness lemma per test) signed off. P7-S4's
+> statement signed off. Build C, smoothCertP first; report its size when done. Library gate as soon as S4 is proved.
+> Trigger raised to 17,500.
+
+#### 2.28.18 `smoothCertP` built (2026-12-11, 588 lines)
+
+`SmoothCertP.lean` (commits `341a3055`, `52e451ee`, `b0e637ef`; axioms `propext`, `Classical.choice`, `Quot.sound`).
+- **The producer.**
+  - Rows `y^i·G mod F` (`G ∈ {F_x, F_y}`) by list division.
+  - All maximal minors of C2's `2n × n` matrix, with their first-row cofactors (list Laplace determinant over
+    `Poly K`).
+  - A Bézout chain over the minors. Then `a = −Σ c_j·cof·Q`, `b`, `c = Σ c_j·cof·y^i`.
+  - At infinity, `gcdWit(F_n(1, ·), F_n′(1, ·))`.
+- **Completeness.**
+  - `smoothAffP_ok`: on a smooth class P curve the certificate passes `affK`. The listed minors are C2's, and their
+    gcd is 1 by `exists_minor_eval_ne_zero`.
+  - `smoothInfP_ok`: when `F_n(1, ·)` is separable, the infinity certificate passes `infK`.
+- **Sanity (`#eval`).** The Fermat cubic passes both checks. The cusp `y³ = x²` fails `affK`.
+
+**P7: 6,709 lines.** The estimate for the rest of (C) is unchanged.
+
+#### 2.28.19 Stop for sign-off: (C)'s coprimality rows as Bézout pairs, not resultant units (2026-12-11)
+
+**Why stop.** §2.28.16's signed table names each coprimality row's element as a resultant or discriminant, tested
+with `pUnitK`. The tests built so far (C steps 2–3, commits `6ec9de2e`, `f058417c`, `2a16da26`) use a different
+element: a `gcdWit` Bézout pair computed over `K`, tested with `polyIntK`. They also add on-curve rows that the
+table does not list. This changes signed definitions, so I stopped before assembling `primeTestsP`. **Nothing that
+uses these tests has been built:** no `primeTestsP`, no `primeP` and no cofiniteness lemma for them.
+
+**Proposed substitution.** In each row, the "gives" column is unchanged.
+- `copTestK R a b` checks that `gcdWit a b` returns `g = 1` with `s`, `t`, `a` and `b` all `R`-integral. The identity
+  `s·a + t·b = 1` then reduces mod `p`, so `ā` and `b̄` have no common root (`copTest_sound`, `copTest_coprime`).
+  For cofiniteness, `copTest_cofinite` needs only `a` and `b` coprime over `K`.
+- `divTestK R μ H` checks `(H /ₘ μ)·μ == H` with an `R`-integral quotient. Then `μ̄ ∣ H̄`, by `divTest_sound`.
+
+| row | signed element (§2.28.16) | proposed |
+|---|---|---|
+| `topSep`, `okInf`'s point condition | `pUnitK R (Res(F_n(1,·), F_n′(1,·)))` | `copTestK R F_n(1,·) F_n′(1,·)` |
+| `piSep` | `pUnitK R (disc Π π_k)` | `copTestK R Π Π′` |
+| `ok`, the multiplicity bound (and `F̄_y ≠ 0` when `e_w = 1`) | `pUnitK R Res_t(μ_w, (∂^{[e_w]}_y F)(α_w, ys₀_w))` | `copTestK R μ_w ((∂_y)^{e_w} F)(α_w, ys₀_w)` |
+| `ok`, `F̄_x ≠ 0` when `e_w ≠ 1` | `pUnitK R Res_t(μ_w, F_x(α_w, ys₀_w))` | `copTestK R μ_w F_x(α_w, ys₀_w)` |
+| **new:** `ok`, the point lies on `C̄` | — (not in the table) | `polyIntK` of `μ_w`, `α_w`, `ys₀_w`, `F(α_w, ys₀_w)`, and `divTestK R μ_w F(α_w, ys₀_w)` |
+| **new:** `ok`, `F̄_y = 0` when `e_w ≠ 1` | — (not in the table) | `divTestK R μ_w F_y(α_w, ys₀_w)` |
+| H6 mod `p` | `pUnitK R (disc_y F(x_A, y))` | `copTestK R F(x_A, T) F_y(x_A, T)` |
+
+The other rows are unchanged:
+- `p ≠ 2` and `p ≥ n + 2`;
+- `curveIntK`;
+- `goodK` through `smoothCertP`;
+- `polyIntK` on the witnesses;
+- `w.e == 1` at infinity;
+- `pIntK` of `x_A` and `y_A`;
+- `pUnitK` of `F_y(A)` and of `det M_g(A)`.
+
+**Reasons.**
+1. **No resultant theory.** A resultant row needs `Res` computed over `K`, the fact that reduction commutes with
+   `Res` (which needs units as leading coefficients), and `Res ≠ 0 ⇔` no common root over `𝓀`. A Bézout pair needs
+   only the reduction of a ring identity, which is already proved (`redPoly_mulσ`, `addσ`, `oneσ`).
+2. **The new on-curve rows close a gap in the table.** `PtCondP` mod `p` asks that the reduced point lie on `C̄`, and
+   when `e_w ≠ 1` that `F̄_y` vanish there. Over `K`, the witnesses give `μ_w ∣ F(α_w, ys₀_w)`. Mod `p`, this needs
+   the quotient to be integral. No row of the signed table supplies that.
+3. **Ordinary `∂^e` in place of Hasse `∂^{[e]}`.** Soundness uses `isRoot_iterate_derivative_of_lt_rootMultiplicity`,
+   which holds in every characteristic. Completeness needs `e_w! ≠ 0 mod p`, which `p ≥ n + 2 > e_w` gives.
+4. **Same cofiniteness shape.** Each row is cofinite by one lemma, from `polyIntK_cofinite` and `copTest_cofinite`
+   (from coprimality over `K`). The cofiniteness for the `ok` rows still goes through P6's `overPlσP_iff_root` and
+   `mult_eq_e` at a good prime.
+
+**Built (proved, no `sorry`).**
+- `PrimeAuxP.lean` (124 lines): `evalPtK` (computable `G(α, y)`), `eval₂_evalPtK`, `copTestK`, `copTest_sound`,
+  `polyIntK_cofinite`, `copTest_cofinite`.
+- `PrimeTestsP.lean` (234 lines):
+  - `red_evalPtK`;
+  - reduction commutes with `∂_y`, `∂_x` and `∂_y^e`;
+  - `divTestK` and `divTest_sound`;
+  - the point test `ptTestP` and `ptTest_sound` (`PtCondP` mod `p` at every root of `μ̄_w`);
+  - `copTest_coprime` and `redPoly_fibre`.
+- If the substitution is refused, `ptTestP`, `copTestK` and `divTestK` are replaced by resultant tests. The
+  reduction lemmas stay.
+
+**Request.** Sign-off of the substitution table above. P7-S4's signed statement is unchanged: its conclusions do not
+name the test elements.
+
+**P7: 7,067 lines** (trigger 17,500).
+
+#### 2.28.20 Sign-off of the §2.28.19 substitution (the lead, 2026-12-11)
+
+> §2.28.19 replacement table signed off: Bézout-pair coprimality (copTestK), the p-integral divisibility test
+> (divTestK), ordinary derivatives in the multiplicity row (valid for p > e, guaranteed by p ≥ n + 2), and the two
+> new on-curve rows. Build primeTestsP, primeP, the per-row cofiniteness lemmas and P7-S4, then run the library gate.
+
+#### 2.28.21 (C) built: P7-S4 `primeP_spec` proved (2026-12-11)
+
+All of (C) is built and pushed (`1fdff038` to `b24a1789`). Axioms of `primeP_spec`, `primeTestsP_cofinite` and
+`torsion_iff_red_P`: `propext`, `Classical.choice`, `Quot.sound`. No `sorry`.
+
+| file | lines | content |
+|---|---|---|
+| `SmoothCertP.lean` | 588 | the producer `smoothCertP` (§2.28.18) |
+| `PrimeAuxP.lean` | 124 | `evalPtK`, `copTestK` with `copTest_sound` and `copTest_cofinite` |
+| `PrimeTestsP.lean` | 234 | reduction commutes with `G(α, y)` and with `∂_y`, `∂_x`, `∂_y^e`; `divTestK`; `ptTestP` with `ptTest_sound` |
+| `PrimeP.lean` | 152 | `primeTestsP` and its rows; `primeTests_sound` (P7-S4's core) |
+| `WitKP.lean` | 162 | `witK`: each witness row's facts over `K`, read at a root of `μ` in `ℂ_p` |
+| `PrimeCofP.lean` | 358 | one cofiniteness lemma per row; `primeTestsP_cofinite`; `primeP`, `primeP_passes`, `primeP_exists`, `primeP_spec` |
+
+**`primeTestsP R C s x_A y_A`** is §2.28.16's rows with §2.28.19's substitution. Each `ok` row is `ptTestP` at the
+witness, on `csC C` with `e_w`; at infinity it is `ptTestP` on `csC C.atInf` with `e = 1`, plus `w.e == 1`.
+
+**P7-S4.**
+- `primeTests_sound`: `primeTestsP R C s x_A y_A = true` and `R.Realizes σ` give
+  - `RedHypP R σ C s`;
+  - T1's prime hypotheses at `A` (`p ≠ 2`, `BivIntK`, `SmoothProjP` mod `p`, `pIntK x_A`, `pIntK y_A`,
+    `pUnitK F_y(A)`, and H9 for every `d ≤ g` through B5);
+  - H6 mod `p`: `(redPolyσ σ (fibre C x_A)).Separable`.
+- `primeP_spec` adds `primeP_passes`.
+- **Hypotheses over `K` not named in §2.28.16's prose:** `ClassPShape C` and `F_n(1, ·)` separable over `K`
+  (`okInf` reads `F*` through `C.atInf.toPoly = Fst n F`), and `A ∈ C` (B5 and `taylorPK_eq`). All three are T1's
+  own hypotheses, so P7-S10 has them. The conclusions are as signed.
+
+**Cofiniteness.** Every row is cofinite by one lemma.
+- The witness rows read their facts over `K` from `witK`, at one service prime where:
+  - `F` is integral;
+  - `F̄` is smooth;
+  - `F̄_n(1, ·)` is separable;
+  - every `π` is integral.
+- From these, `witK` gets the facts over `K` at a root of `μ` in `ℂ_p`:
+  - `overPlσP_iff_root` puts the point over `w`'s place;
+  - `mult_eq_e_C` gives its multiplicity `e_w`;
+  - `SmoothCp` gives `F_x ≠ 0` where `F_y = 0`.
+- `e_w = 1` at infinity follows because `F_n(1, ·)` is separable.
+- `primeP_exists` gives the search's existence on a smooth class P curve with C2's base-point hypotheses
+  (H6, `det M_g ≠ 0`).
+
+**Tests** (`Test/Adr62P7PrimeP.lean`; 11 s, 4.9 GB peak RSS). The curve is `y³ = x³ + 1` with `A = (0, 1)`, and the
+support is computed by `fibreQP` over `x = 0` and `x = −1` (`e = 3`) and at infinity.
+- **Honest controls.**
+  - The tests pass at `p = 5, 7, 11, 13` and fail at `p = 2, 3`.
+  - The service search finds `p = 5`.
+- **Negative controls**, all rejected:
+  1. the cusp;
+  2. a forged `e` at a finite witness;
+  3. a forged `e` at infinity;
+  4. an off-curve `y₀`;
+  5. `F_y(A)` not a unit (`p = 3`);
+  6. a square in `sepTestK`;
+  7. `μ = 0`;
+  8. the ramified witness relabelled `e = 1`.
+
+**P7: 7,739 lines** (trigger 17,500). Next: the library gate (§2.28.8), then (D) and the run.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib

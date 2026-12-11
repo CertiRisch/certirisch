@@ -555,6 +555,47 @@ import Risch.AlgC.M4.P6.FibQPlaceP
 import Risch.AlgC.M4.P6.FibQFibreP
 import Risch.AlgC.M4.P6.FibNFPlaceP
 import Risch.AlgC.M4.P6.SuppFactsP
+import Risch.AlgC.M4.P7.Wronski
+import Risch.AlgC.M4.P7.WronskiTaylor
+import Risch.AlgC.M4.P7.WronskiRes
+import Risch.AlgC.M4.P7.WronskiExists
+import Risch.AlgC.M4.P7.EulerP
+import Risch.AlgC.M4.P7.EulerBranch
+import Risch.AlgC.M4.P7.EqDAPa
+import Risch.AlgC.M4.P7.EqDAP
+import Risch.AlgC.M4.P7.TaylorRedP
+import Risch.AlgC.M4.P7.LiftP
+import Risch.AlgC.M4.P7.LiftInfP
+import Risch.AlgC.M4.P7.LiftDivP
+import Risch.AlgC.M4.P7.LiftDegP
+import Risch.AlgC.M4.P7.LiftRatP
+import Risch.AlgC.M4.P7.LiftRiemP
+import Risch.AlgC.M4.P7.LiftTransP
+import Risch.AlgC.M4.P7.LiftPoleP
+import Risch.AlgC.M4.P7.LiftMemP
+import Risch.AlgC.M4.P7.LiftLSpaceP
+import Risch.AlgC.M4.P7.ReducedP
+import Risch.AlgC.M4.P7.SpecBrP
+import Risch.AlgC.M4.P7.SpecSumP
+import Risch.AlgC.M4.P7.SpecCentreP
+import Risch.AlgC.M4.P7.ParIndepP
+import Risch.AlgC.M4.P7.SwapP
+import Risch.AlgC.M4.P7.SpecAffP
+import Risch.AlgC.M4.P7.InfChartP
+import Risch.AlgC.M4.P7.InfOrdP
+import Risch.AlgC.M4.P7.InfSpecP
+import Risch.AlgC.M4.P7.SpecGlobP
+import Risch.AlgC.M4.P7.RedPrinP
+import Risch.AlgC.M4.P7.GoodSmP
+import Risch.AlgC.M4.P7.CheckIP
+import Risch.AlgC.M4.P7.TorsAuxP
+import Risch.AlgC.M4.P7.TorsionP
+import Risch.AlgC.M4.P7.SmoothCertP
+import Risch.AlgC.M4.P7.PrimeAuxP
+import Risch.AlgC.M4.P7.PrimeTestsP
+import Risch.AlgC.M4.P7.PrimeP
+import Risch.AlgC.M4.P7.WitKP
+import Risch.AlgC.M4.P7.PrimeCofP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1064,6 +1105,121 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P6.deriv_ne_of_sep, "G"),
   (`Risch.AlgC.M4.P6.bivCoordP_coordsQ, "G"),
   (`Risch.AlgC.M4.P6.bivCoordP_coordsNF, "G"),
+  (`Risch.AlgC.M4.P7.ne_zero_of_resultant, "G"),
+  (`Risch.AlgC.M4.P7.res_ne_zero_of_map, "G"),
+  (`Risch.AlgC.M4.P7.wPk_map, "G"),
+  (`Risch.AlgC.M4.P7.hmon_map, "G"),
+  (`Risch.AlgC.M4.P7.map_shift_eval, "G"),
+  (`Risch.AlgC.M4.P7.coeff_zLiftB, "σ"),
+  (`Risch.AlgC.M4.P7.zLiftB_map_ι, "σ"),
+  (`Risch.AlgC.M4.P7.zLiftB_map_red, "σ"),
+  (`Risch.AlgC.M4.P7.taylorEntry_red, "σ"),
+  (`Risch.AlgC.M4.P7.hrank_of_leftInv, "σ"),
+  (`Risch.AlgC.M4.P7.ordAff_val_fin, "σ"),
+  (`Risch.AlgC.M4.P7.ordInf_val, "σ"),
+  (`Risch.AlgC.M4.P7.exists_pow_int, "σ"),
+  (`Risch.AlgC.M4.P7.exists_coords_int, "σ"),
+  (`Risch.AlgC.M4.P7.bivOfVec_map, "G"),
+  (`Risch.AlgC.M4.P7.exists_infPlace, "G"),
+  (`Risch.AlgC.M4.P7.untop_ordP_over, "σ"),
+  (`Risch.AlgC.M4.P7.finite_over, "σ"),
+  (`Risch.AlgC.M4.P7.place_unique, "σ"),
+  (`Risch.AlgC.M4.P7.degK3_liftDivP_nonneg, "σ"),
+  (`Risch.AlgC.M4.P7.liftDivP_apply_sum, "G"),
+  (`Risch.AlgC.M4.P7.ncard_over, "G"),
+  (`Risch.AlgC.M4.P7.degK3_liftDivP_eq, "G"),
+  (`Risch.AlgC.M4.P7.overPlσP_map_iff, "G"),
+  (`Risch.AlgC.M4.P7.root_of_over, "G"),
+  (`Risch.AlgC.M4.P7.exists_q₀, "G"),
+  (`Risch.AlgC.M4.P7.place_uniqueτ, "G"),
+  (`Risch.AlgC.M4.P7.cstK_map, "G"),
+  (`Risch.AlgC.M4.P7.onCurve_of_over, "G"),
+  (`Risch.AlgC.M4.P7.exists_mem_LSpace, "σ"),
+  (`Risch.AlgC.M4.P7.exists_reducedP, "σ"),
+  (`Risch.AlgC.M4.P7.hom_eval_shS, "G"),
+  (`Risch.AlgC.M4.P7.map_swap, "G"),
+  (`Risch.AlgC.M4.P7.sh_map, "G"),
+  (`Risch.AlgC.M4.P7.val_prim, "σ"),
+  (`Risch.AlgC.M4.P7.bivσ_map_red, "σ"),
+  (`Risch.AlgC.M4.P7.bivσ_map_psi, "σ"),
+  (`Risch.AlgC.M4.P7.psi_toZp, "σ"),
+  (`Risch.AlgC.M4.P7.primeP_spec, "σ"),
+  (`Risch.AlgC.M4.P7.coprime_of_root_ne, "G"),
+  (`Risch.AlgC.M4.P7.dvd_of_common_root, "G"),
+  (`Risch.AlgC.M4.P7.witK, "σ"),
+  (`Risch.AlgC.M4.P7.int_atInf, "σ"),
+  (`Risch.AlgC.M4.P7.int_csC, "σ"),
+  (`Risch.AlgC.M4.P7.ne_zero_of_pUnitK, "σ"),
+  (`Risch.AlgC.M4.P7.primeTests_sound, "σ"),
+  (`Risch.AlgC.M4.P7.redPolyσ_topF, "σ"),
+  (`Risch.AlgC.M4.P7.sepTest_sound, "σ"),
+  (`Risch.AlgC.M4.P7.copTest_coprime, "σ"),
+  (`Risch.AlgC.M4.P7.polyIntK_pCK, "σ"),
+  (`Risch.AlgC.M4.P7.polyIntK_pXK, "σ"),
+  (`Risch.AlgC.M4.P7.redPoly_fibre, "σ"),
+  (`Risch.AlgC.M4.P7.redPolyσ_Cσ, "σ"),
+  (`Risch.AlgC.M4.P7.divTest_sound, "σ"),
+  (`Risch.AlgC.M4.P7.int_dXL, "σ"),
+  (`Risch.AlgC.M4.P7.int_derivative, "σ"),
+  (`Risch.AlgC.M4.P7.int_iterate_derivative, "σ"),
+  (`Risch.AlgC.M4.P7.norm_natCast_add_one, "σ"),
+  (`Risch.AlgC.M4.P7.ptTest_sound, "σ"),
+  (`Risch.AlgC.M4.P7.redBivσ_dXL, "σ"),
+  (`Risch.AlgC.M4.P7.redBivσ_derivative, "σ"),
+  (`Risch.AlgC.M4.P7.redBivσ_iterate_derivative, "σ"),
+  (`Risch.AlgC.M4.P7.redPoly_eval_lift, "σ"),
+  (`Risch.AlgC.M4.P7.red_evalPtK, "σ"),
+  (`Risch.AlgC.M4.P7.copTest_sound, "σ"),
+  (`Risch.AlgC.M4.P7.eval₂_evalPtK, "G"),
+  (`Risch.AlgC.M4.P7.redDivσP_nonneg, "σ"),
+  (`Risch.AlgC.M4.P7.torsion_iff_red_P, "σ"),
+  (`Risch.AlgC.M4.P7.degK3_redDivσP_eq, "σ"),
+  (`Risch.AlgC.M4.P7.degP_principal, "σ"),
+  (`Risch.AlgC.M4.P7.redDivσP_add, "σ"),
+  (`Risch.AlgC.M4.P7.redDivσP_nsmul, "σ"),
+  (`Risch.AlgC.M4.P7.redDivσP_single_placeAt, "σ"),
+  (`Risch.AlgC.M4.P7.redDivσP_sub, "σ"),
+  (`Risch.AlgC.M4.P7.redDivσP_zsmul, "σ"),
+  (`Risch.AlgC.M4.P7.checkI_of_redDiv, "σ"),
+  (`Risch.AlgC.M4.P7.degK3_redDivσP_aff, "σ"),
+  (`Risch.AlgC.M4.P7.pt_red_of_redDiv, "σ"),
+  (`Risch.AlgC.M4.P7.checkI_of_roots, "σ"),
+  (`Risch.AlgC.M4.P7.exists_hom_of_root, "G"),
+  (`Risch.AlgC.M4.P7.zmodK_res, "σ"),
+  (`Risch.AlgC.M4.P7.redBivσ_Fst', "σ"),
+  (`Risch.AlgC.M4.P7.smoothCp_atInf, "σ"),
+  (`Risch.AlgC.M4.P7.smoothProjP_𝕂, "σ"),
+  (`Risch.AlgC.M4.P7.linEqP_redDivσP, "σ"),
+  (`Risch.AlgC.M4.P7.ptsRedσP_apply', "σ"),
+  (`Risch.AlgC.M4.P7.sum_vOf_eq_redDiv, "σ"),
+  (`Risch.AlgC.M4.P7.bivσ_sh, "σ"),
+  (`Risch.AlgC.M4.P7.redDivσP_apply', "σ"),
+  (`Risch.AlgC.M4.P7.vecOf_bivσ_C_red, "σ"),
+  (`Risch.AlgC.M4.P7.vecOf_bivσ_psi, "σ"),
+  (`Risch.AlgC.M4.P7.C_int, "σ"),
+  (`Risch.AlgC.M4.P7.toZp_ne_zero, "σ"),
+  (`Risch.AlgC.M4.P7.bivOfVec_int, "σ"),
+  (`Risch.AlgC.M4.P7.vecOf_bivσ_C_psi, "σ"),
+  (`Risch.AlgC.M4.P7.vecOf_bivσ_red, "σ"),
+  (`Risch.AlgC.M4.P7.coeff_redBivσ', "σ"),
+  (`Risch.AlgC.M4.P7.bivOfVec_mapG, "G"),
+  (`Risch.AlgC.M4.P7.vStar_map, "G"),
+  (`Risch.AlgC.M4.P7.order_map_inj, "G"),
+  (`Risch.AlgC.M4.P7.ordP_map, "G"),
+  (`Risch.AlgC.M4.P7.evKσ_map, "G"),
+  (`Risch.AlgC.M4.P7.overPlσP_algHom_iff, "G"),
+  (`Risch.AlgC.M4.P7.finite_overτ, "G"),
+  (`Risch.AlgC.M4.P7.evalAt_algHom, "G"),
+  (`Risch.AlgC.M4.P7.evKσ_algHom, "G"),
+  (`Risch.AlgC.M4.P7.exists_place_of_pt, "G"),
+  (`Risch.AlgC.M4.P7.liftDivP_apply_none, "G"),
+  (`Risch.AlgC.M4.P7.liftDivP_apply_over, "G"),
+  (`Risch.AlgC.M4.P7.ptsP_apply, "G"),
+  (`Risch.AlgC.M4.P7.degK3_ptsP, "G"),
+  (`Risch.AlgC.M4.P7.liftDivP_smul_single, "G"),
+  (`Risch.AlgC.M4.P7.liftDivP_sub, "G"),
+  (`Risch.AlgC.M4.P7.liftDivP_neg, "G"),
+  (`Risch.AlgC.M4.P7.liftDivP_add, "G"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),
