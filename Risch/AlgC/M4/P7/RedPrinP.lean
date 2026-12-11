@@ -219,6 +219,290 @@ theorem sum_vOf_eq_redDiv (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separa
       have hv : vOf P = v := place_unique C σ hC hsq hsm v (vOf P) P hover (hvOf P hPZ)
       exact ⟨⟨⟨hPZ, hred⟩, by rw [hv]; exact hfv⟩, hv⟩
 
+/-- At a point of the curve where `B` vanishes, its order is positive. -/
+lemma ordAff_ne_zero_of_eval {E : Type} [Field E] (F B : E[X][X]) (ξ η : E) (h0 : evalAt F ξ η = 0)
+    (hsm : evalAt (dXL F) ξ η ≠ 0 ∨ evalAt (derivative F) ξ η ≠ 0) (hB : evalAt B ξ η = 0) :
+    ordAff F B ξ η ≠ 0 := by
+  intro h
+  rw [ordAff] at h
+  have h1 : (1 : ℕ∞) ≤ (evalSerL B (parP F ξ η).1 (parP F ξ η).2).order := by
+    refine PowerSeries.le_order _ _ fun i hi => ?_
+    have hi0 : i = 0 := by exact_mod_cast Nat.lt_one_iff.1 (by exact_mod_cast hi)
+    subst hi0
+    rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, constantCoeff_evalSerL, cc_parP_fst F ξ η h0 hsm,
+      cc_parP_snd F ξ η h0]
+    exact hB
+  rw [h] at h1
+  exact absurd h1 (by simp)
+
+lemma rd_ne_zero_of_norm_one {x : 𝕂} (h : ‖x‖ = 1) : rd x ≠ 0 := by
+  rw [Ne, rd_eq_zero_iff h.le, h]; exact lt_irrefl _
+
+/-- **Reduction of principal divisors on P** (A3). -/
+theorem linEqP_redDivσP (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (hsm𝕂 : SmoothProjP C.n (C.toPoly.map (mapRingHom (embσ σ))))
+    (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1) (hsmC : SmoothCp (bivσ σ C.toPoly))
+    (hsmCI : SmoothCp (bivσ σ C.atInf.toPoly))
+    (hgood : SmoothProjP C.n (redBivσ σ C.toPoly)) (hsepb : (topF C.n (redBivσ σ C.toPoly)).Separable)
+    (D₁ D₂ : Divisor C) (a : FF C) (ha : PrincipalRel C D₁ D₂ a) :
+    LinEqP C.n (redBivσ σ C.toPoly) (redDivσP σ C D₁) (redDivσP σ C D₂) := by
+  classical
+  have hn : 1 ≤ C.n := by have := hC.1; omega
+  obtain ⟨b, q, hq0, hbint, hqint, hbunit, hqunit, hN0, hval⟩ := val_prim σ C hC D₁ D₂ a ha
+  set F := bivσ σ C.toPoly with hFdef
+  set B := bivσ σ (bivOfVec b) with hBdef
+  set Bq := bivσ σ (Polynomial.C q) with hBqdef
+  have hF' : F.map (mapRingHom ψ) = C.toPoly.map (mapRingHom (embσ σ)) := bivσ_map_psi σ _ hint
+  have hFb : F.map (mapRingHom (zmodK.comp red)) = redBivσ σ C.toPoly := bivσ_map_red σ _ hint
+  have hdegC : C.toPoly.natDegree = C.n := by
+    have := Risch.GC.K.natDegree_toPolyK C hC.2.1
+    rwa [Curve.toPolyK, natDegree_map_eq_of_injective (IsFractionRing.injective K[X] (RatFunc K))] at this
+  have hmonC : C.toPoly.Monic := Risch.GC.K.toPoly_monic C
+  have hinjψ : Function.Injective (mapRingHom ψ) := Polynomial.map_injective _ psi_injective
+  have hFd : F.natDegree = C.n := by
+    rw [← natDegree_map_eq_of_injective hinjψ, hF', hmonC.natDegree_map, hdegC]
+  have hFm : F.Monic := by
+    have h1 : (F.map (mapRingHom ψ)).leadingCoeff = 1 := by rw [hF']; exact (hmonC.map _).leadingCoeff
+    rw [leadingCoeff_map_of_injective hinjψ] at h1
+    exact hinjψ (by rw [h1, map_one])
+  have hsh : ∀ i j, (F.coeff i).coeff j ≠ 0 → i + j ≤ C.n := bivσ_sh σ C.n _ hC.2.2
+  -- the numerator's and denominator's shapes
+  set M := C.n + q.natDegree + ∑ k, (b k).natDegree with hMdef
+  have hbk : ∀ k : Fin C.n, (b k).natDegree ≤ ∑ k, (b k).natDegree := fun k =>
+    Finset.single_le_sum (f := fun k => (b k).natDegree) (fun _ _ => Nat.zero_le _) (Finset.mem_univ k)
+  have hBsh : ∀ i j, (B.coeff i).coeff j ≠ 0 → i + j ≤ M := bivσ_sh σ M _ fun i j h => by
+    by_cases hi : i < C.n
+    · rw [show i = ((⟨i, hi⟩ : Fin C.n) : ℕ) from rfl, coeff_bivOfVec] at h
+      have := le_natDegree_of_ne_zero h
+      have := hbk ⟨i, hi⟩
+      omega
+    · rw [coeff_bivOfVec_ge b i (by omega)] at h; simp at h
+  have hBqsh : ∀ i j, (Bq.coeff i).coeff j ≠ 0 → i + j ≤ M := bivσ_sh σ M _ fun i j h => by
+    rw [coeff_C] at h
+    split_ifs at h with hi
+    · subst hi; have := le_natDegree_of_ne_zero h; omega
+    · simp at h
+  have hnM : C.n ≤ M + 1 := by omega
+  have hBn : B.natDegree < C.n := by
+    have : B.natDegree ≤ C.n - 1 := natDegree_le_iff_coeff_eq_zero.2 fun i hi => by
+      ext j
+      rw [coeff_bivσ, coeff_bivOfVec_ge b i (by
+        have : C.n - 1 < i := by exact_mod_cast hi
+        omega)]
+      simp [toZp]
+    omega
+  have hBqn : Bq.natDegree < C.n := by
+    have : Bq.natDegree ≤ 0 := natDegree_le_iff_coeff_eq_zero.2 fun i hi => by
+      ext j
+      rw [coeff_bivσ, coeff_C, if_neg (by
+        have : 0 < i := by exact_mod_cast hi
+        omega)]
+      simp [toZp]
+    omega
+  -- smoothness and separability over `𝕂` and `𝓀`
+  have hsmK : SmoothProjP C.n (F.map (mapRingHom ψ)) := by rw [hF']; exact hsm𝕂
+  have hsepK : (topF C.n (F.map (mapRingHom ψ))).Separable := by rw [hF', topF_mapP]; exact hsq.map
+  have hsmb : SmoothProjP C.n (F.map (mapRingHom (zmodK.comp red))) := by rw [hFb]; exact hgood
+  have hsepb' : (topF C.n (F.map (mapRingHom (zmodK.comp red)))).Separable := by rw [hFb]; exact hsepb
+  -- nonzero reductions and resultants
+  have hBb0 : B.map (mapRingHom (zmodK.comp red)) ≠ 0 := by
+    obtain ⟨k, i, hu⟩ := hbunit
+    rw [hBdef, bivσ_map_red σ _ (bivOfVec_int σ b hbint)]
+    intro h0
+    have := congrArg (fun Q => (Q.coeff k).coeff i) h0
+    simp only [coeff_coeff_redBivσ, coeff_bivOfVec, coeff_zero] at this
+    exact rd_ne_zero_of_norm_one (by rw [norm_embσ]; exact hu) this
+  have hBqb0 : Bq.map (mapRingHom (zmodK.comp red)) ≠ 0 := by
+    obtain ⟨i, hu⟩ := hqunit
+    rw [hBqdef, bivσ_map_red σ _ (C_int σ q hqint)]
+    intro h0
+    have := congrArg (fun Q => (Q.coeff 0).coeff i) h0
+    simp only [coeff_coeff_redBivσ, coeff_C_zero, coeff_zero] at this
+    exact rd_ne_zero_of_norm_one (by rw [norm_embσ]; exact hu) this
+  have hb0 : b ≠ 0 := by
+    rintro rfl; apply hN0; simp [fnOf]
+  have hBK0 : B.map (mapRingHom ψ) ≠ 0 := by
+    rw [bivσ_map_psi σ _ (bivOfVec_int σ b hbint)]
+    intro h0
+    apply hb0
+    funext k
+    have := congrArg (fun Q => Q.coeff k) h0
+    simp only [coeff_map, coe_mapRingHom, coeff_bivOfVec, coeff_zero] at this
+    exact (Polynomial.map_eq_zero_iff (embσ σ).injective).1 this
+  have hBqK0 : Bq.map (mapRingHom ψ) ≠ 0 := by
+    rw [bivσ_map_psi σ _ (C_int σ q hqint), Polynomial.map_C, Ne, Polynomial.C_eq_zero, coe_mapRingHom]
+    exact (Polynomial.map_ne_zero_iff (embσ σ).injective).2 hq0
+  have hshb := sh_map (zmodK.comp red) C.n F hsh
+  have hshK := sh_map ψ C.n F hsh
+  have hFbm : (F.map (mapRingHom (zmodK.comp red))).Monic := hFm.map _
+  have hFbd : (F.map (mapRingHom (zmodK.comp red))).natDegree = C.n := by rw [hFm.natDegree_map, hFd]
+  have hFKm : (F.map (mapRingHom ψ)).Monic := hFm.map _
+  have hFKd : (F.map (mapRingHom ψ)).natDegree = C.n := by rw [hFm.natDegree_map, hFd]
+  have hresbB := resultant_ne_zero_of_lt C.n hn _ hshb hsmb hFbm hFbd _ hBb0 (lt_of_le_of_lt natDegree_map_le hBn)
+  have hresbQ := resultant_ne_zero_of_lt C.n hn _ hshb hsmb hFbm hFbd _ hBqb0 (lt_of_le_of_lt natDegree_map_le hBqn)
+  have hresKB := resultant_ne_zero_of_lt C.n hn _ hshK hsmK hFKm hFKd _ hBK0 (lt_of_le_of_lt natDegree_map_le hBn)
+  have hresKQ := resultant_ne_zero_of_lt C.n hn _ hshK hsmK hFKm hFKd _ hBqK0 (lt_of_le_of_lt natDegree_map_le hBqn)
+  -- the set `Z`
+  set F' := F.map (mapRingHom ψ) with hF'def
+  set R := resultant F' (B.map (mapRingHom ψ)) * resultant F' (Bq.map (mapRingHom ψ)) with hRdef
+  have hR0 : R ≠ 0 := mul_ne_zero hresKB hresKQ
+  have htop0 : topF C.n F' ≠ 0 := (topF_monic_int C.n F hFm hFd).1.ne_zero
+  set Z : Finset (PtK3 𝕂) := (R.roots.toFinset.biUnion fun ξ =>
+      (F'.map (evalRingHom ξ)).roots.toFinset.image fun η => (.inl (ξ, η) : PtK3 𝕂)) ∪
+    (topF C.n F').roots.toFinset.image Sum.inr with hZdef
+  have hmemA : ∀ ξ η, R.IsRoot ξ → evalAt F' ξ η = 0 → (.inl (ξ, η) : PtK3 𝕂) ∈ Z := fun ξ η hr h0 =>
+    Finset.mem_union_left _ (Finset.mem_biUnion.2 ⟨ξ, Multiset.mem_toFinset.2 ((mem_roots hR0).2 hr),
+      Finset.mem_image.2 ⟨η, Multiset.mem_toFinset.2 ((mem_roots (hFKm.map _).ne_zero).2 h0), rfl⟩⟩)
+  have hmemI : ∀ u, (topF C.n F').IsRoot u → (.inr u : PtK3 𝕂) ∈ Z := fun u hu =>
+    Finset.mem_union_right _ (Finset.mem_image.2 ⟨u, Multiset.mem_toFinset.2 ((mem_roots htop0).2 hu), rfl⟩)
+  have hZ1 : ∀ P ∈ Z, onCurveP C.n F' P := fun P hP => by
+    rcases Finset.mem_union.1 hP with hP | hP
+    · obtain ⟨ξ, -, hP⟩ := Finset.mem_biUnion.1 hP
+      obtain ⟨η, hη, rfl⟩ := Finset.mem_image.1 hP
+      exact (mem_roots (hFKm.map _).ne_zero).1 (Multiset.mem_toFinset.1 hη)
+    · obtain ⟨u, hu, rfl⟩ := Finset.mem_image.1 hP
+      exact (mem_roots htop0).1 (Multiset.mem_toFinset.1 hu)
+  have hZ2 : ∀ G : Biv p, G = B ∨ G = Bq → ∀ P, onCurveP C.n F' P →
+      (∀ ξ η, P = .inl (ξ, η) → evalAt (G.map (mapRingHom ψ)) ξ η = 0) → P ∈ Z := by
+    intro G hG P hon hvan
+    rcases P with ⟨ξ, η⟩ | u
+    · have hon' : evalAt F' ξ η = 0 := hon
+      have hne := ordAff_ne_zero_of_eval F' _ ξ η hon' (hsmK.1 ξ η hon') (hvan ξ η rfl)
+      have hr : (resultant F' (G.map (mapRingHom ψ))).IsRoot ξ := by
+        by_contra hr
+        rcases hG with rfl | rfl
+        · exact hne (ordAff_eq_zero_of_not_root C.n F' hFKm hsmK _ hresKB ξ η hon' hr)
+        · exact hne (ordAff_eq_zero_of_not_root C.n F' hFKm hsmK _ hresKQ ξ η hon' hr)
+      refine hmemA ξ η ?_ hon'
+      rcases hG with rfl | rfl
+      · rw [hRdef, IsRoot, eval_mul, hr.eq_zero, zero_mul]
+      · rw [hRdef, IsRoot, eval_mul, hr.eq_zero, mul_zero]
+    · exact hmemI u hon
+  -- every point of `Z` lies over a place
+  have hinjE : Function.Injective (mapRingHom (embσ σ)) := Polynomial.map_injective _ (embσ σ).injective
+  have hresmap : ∀ G : K[X][X], resultant (C.toPoly.map (mapRingHom (embσ σ))) (G.map (mapRingHom (embσ σ))) =
+      (resultant C.toPoly G).map (embσ σ) := fun G => by
+    show resultant _ _ (C.toPoly.map (mapRingHom (embσ σ))).natDegree (G.map (mapRingHom (embσ σ))).natDegree = _
+    rw [natDegree_map_eq_of_injective hinjE, natDegree_map_eq_of_injective hinjE, resultant_map_map]
+    rfl
+  set RK := resultant C.toPoly (bivOfVec b) * resultant C.toPoly (Polynomial.C q) with hRKdef
+  have hRmap : R = RK.map (embσ σ) := by
+    rw [hRdef, hRKdef, Polynomial.map_mul, ← hresmap, ← hresmap, hF', hBdef, hBqdef,
+      bivσ_map_psi σ _ (bivOfVec_int σ b hbint), bivσ_map_psi σ _ (C_int σ q hqint)]
+  have hRK0 : RK ≠ 0 := fun h => hR0 (by rw [hRmap, h, Polynomial.map_zero])
+  have hplace : ∀ P ∈ Z, ∃ v, OverPlσP (embσ σ) C v P := by
+    intro P hP
+    rcases Finset.mem_union.1 hP with hA | hI
+    · obtain ⟨ξ, hξ, hP⟩ := Finset.mem_biUnion.1 hA
+      obtain ⟨η, hη, rfl⟩ := Finset.mem_image.1 hP
+      have h0 : evalAt (C.toPoly.map (mapRingHom (embσ σ))) ξ η = 0 := by
+        rw [← hF']; exact (mem_roots (hFKm.map _).ne_zero).1 (Multiset.mem_toFinset.1 hη)
+      obtain ⟨v, hv, -⟩ := exists_place_of_pt C (embσ σ) hsm ξ η h0 RK hRK0 (by
+        rw [eval₂_eq_eval_map, ← hRmap]; exact (mem_roots hR0).1 (Multiset.mem_toFinset.1 hξ))
+      exact ⟨.inl v, hv⟩
+    · obtain ⟨u, hu, rfl⟩ := Finset.mem_image.1 hI
+      obtain ⟨w, hw⟩ := exists_infPlace C (embσ σ) hC hsq hsm u (by
+        rw [← hF']; exact (mem_roots htop0).1 (Multiset.mem_toFinset.1 hu))
+      exact ⟨.inr w, hw⟩
+  -- a place for each point
+  have hdegT : (topF C.n F').natDegree = C.n := by
+    refine natDegree_eq_of_le_of_coeff_ne_zero ?_ ?_
+    · refine natDegree_le_iff_coeff_eq_zero.2 fun k hk => ?_
+      rw [coeff_topF_le, if_neg (by exact_mod_cast hk.not_ge)]
+    · rw [coeff_topF_le, if_pos le_rfl, Nat.sub_self, ← hFKd, ← leadingCoeff, hFKm.leadingCoeff]; simp
+  obtain ⟨u₀, hu₀⟩ := IsAlgClosed.exists_root (topF C.n F') (by
+    rw [degree_eq_natDegree htop0, hdegT]; exact_mod_cast (show C.n ≠ 0 by omega))
+  haveI : Nonempty (Place C) := ⟨(hplace _ (hmemI u₀ hu₀)).choose⟩
+  set vOf : PtK3 𝕂 → Place C := fun P => Classical.epsilon fun v => OverPlσP (embσ σ) C v P with hvOfdef
+  have hvOf : ∀ P ∈ Z, OverPlσP (embσ σ) C (vOf P) P := fun P hP => Classical.epsilon_spec (hplace P hP)
+  -- the bridge at a point over a place
+  have hqF : algebraMap K[X] (FF C) q ≠ 0 := by
+    rw [IsScalarTower.algebraMap_apply K[X] (RatFunc K) (FF C)]
+    exact (_root_.map_ne_zero _).2 ((map_ne_zero_iff _ (IsFractionRing.injective K[X] (RatFunc K))).2 hq0)
+  have hqR : InRK C (algebraMap K[X] (FF C) q) (cstK C.n q) := by
+    have := inRK_vecX C hn q
+    rw [← IsScalarTower.algebraMap_apply] at this
+    exact this
+  have hcst : ∀ k j, ‖σ ((cstK C.n q k).coeff j)‖ ≤ 1 := fun k j => by
+    simp only [cstK]; split_ifs
+    · exact hqint j
+    · simp
+  have hbr : ∀ v P, OverPlσP (embσ σ) C v P →
+      (ordP C.n F' (vecOf C.n (B.map (mapRingHom ψ))) P).untopD 0 =
+        (ordP C.n F' (vecOf C.n (Bq.map (mapRingHom ψ))) P).untopD 0 + (D₁ v - D₂ v) := by
+    intro v P hv
+    have h1 := untop_ordP_over C σ hC hsq hint hsmC hsmCI (fnOf C b) hN0 b rfl hbint v P hv
+    have h2 := untop_ordP_over C σ hC hsq hint hsmC hsmCI _ hqF (cstK C.n q) hqR hcst v P hv
+    rw [hF', hBdef, hBqdef, vecOf_bivσ_psi σ b hbint, vecOf_bivσ_C_psi σ C.n q hqint, ← cstK_map, h1, h2,
+      hval v]
+  -- per point of `Z`
+  have hBKn : (B.map (mapRingHom ψ)).natDegree < C.n := lt_of_le_of_lt natDegree_map_le hBn
+  have hBqKn : (Bq.map (mapRingHom ψ)).natDegree < C.n := lt_of_le_of_lt natDegree_map_le hBqn
+  have hfinB : ∀ P ∈ Z, ordP C.n F' (vecOf C.n (B.map (mapRingHom ψ))) P ≠ ⊤ := fun P hP =>
+    ordP_ne_top C.n F' hshK hFKm hFKd hsmK hsepK _ (by rw [bivOfVec_vecOf _ _ hBKn]; exact hresKB) P (hZ1 P hP)
+  have hfinQ : ∀ P ∈ Z, ordP C.n F' (vecOf C.n (Bq.map (mapRingHom ψ))) P ≠ ⊤ := fun P hP =>
+    ordP_ne_top C.n F' hshK hFKm hFKd hsmK hsepK _ (by rw [bivOfVec_vecOf _ _ hBqKn]; exact hresKQ) P (hZ1 P hP)
+  have heqP : ∀ P ∈ Z, ordP C.n F' (vecOf C.n (B.map (mapRingHom ψ))) P =
+      ordP C.n F' (vecOf C.n (Bq.map (mapRingHom ψ))) P + ((D₁ (vOf P) - D₂ (vOf P) : ℤ) : WithTop ℤ) :=
+    fun P hP => by
+      rw [← coe_untopD_eq (hfinB P hP), ← coe_untopD_eq (hfinQ P hP), hbr _ P (hvOf P hP), WithTop.coe_add]
+  -- every point over a place where `D₁ − D₂ ≠ 0` is in `Z`
+  have hZc : ∀ v P, D₁ v - D₂ v ≠ 0 → OverPlσP (embσ σ) C v P → P ∈ Z := by
+    intro v P hne hv
+    have hon : onCurveP C.n F' P := by
+      rw [hF']; exact onCurve_of_over C (embσ σ) v P hv
+    rcases P with ⟨ξ, η⟩ | u
+    · by_contra hPZ
+      have hon' : evalAt F' ξ η = 0 := hon
+      have hvan : ∀ G : Biv p, (G = B ∨ G = Bq) → evalAt (G.map (mapRingHom ψ)) ξ η ≠ 0 := fun G hG h =>
+        hPZ (hZ2 G hG _ hon fun ξ' η' he => by
+          obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Sum.inl_injective he); exact h)
+      have h0 : ∀ G : Biv p, (G = B ∨ G = Bq) → (G.map (mapRingHom ψ)).natDegree < C.n →
+          ordP C.n F' (vecOf C.n (G.map (mapRingHom ψ))) (.inl (ξ, η)) = 0 := fun G hG hGn => by
+        show ofENat (ordAff F' (bivOfVec (vecOf C.n (G.map (mapRingHom ψ)))) ξ η) = 0
+        rw [bivOfVec_vecOf _ _ hGn, ordAff_eq_zero_of_ne F' _ ξ η hon' (hsmK.1 ξ η hon') (hvan G hG)]
+        rfl
+      have := hbr v _ hv
+      rw [h0 B (Or.inl rfl) hBKn, h0 Bq (Or.inr rfl) hBqKn] at this
+      simp at this
+      exact hne this.symm
+    · exact hZ2 B (Or.inl rfl) _ hon fun ξ η he => absurd he Sum.inr_ne_inl
+  -- the reduced function
+  refine ⟨vecOf C.n (B.map (mapRingHom (zmodK.comp red))), redPolyσ σ q, ?_, ?_, ?_⟩
+  · obtain ⟨i, hu⟩ := hqunit
+    intro h0
+    have := congrArg (fun r => r.coeff i) h0
+    simp only [redPolyσ, coeff_redP, toKKσ, coeff_map, coeff_zero] at this
+    exact rd_ne_zero_of_norm_one (by rw [norm_embσ]; exact hu) this
+  · intro Pb hPb
+    rw [Finsupp.coe_sub, Pi.sub_apply] at hPb
+    have hon : ∀ D : Divisor C, redDivσP σ C D Pb ≠ 0 → onCurveP C.n (redBivσ σ C.toPoly) Pb := by
+      intro D hD
+      rw [redDivσP_apply' σ C D Pb D.support subset_rfl] at hD
+      obtain ⟨v, -, hv⟩ := Finset.exists_ne_zero_of_sum_ne_zero hD
+      have hpts := (mul_ne_zero_iff.1 hv).2
+      rw [ptsRedσP_apply' σ C v (finite_over C σ hC hsm v), Nat.cast_ne_zero] at hpts
+      obtain ⟨P, hP⟩ := Finset.card_pos.1 (Nat.pos_of_ne_zero hpts)
+      obtain ⟨hPv, hred⟩ := Finset.mem_filter.1 hP
+      rw [Set.Finite.mem_toFinset] at hPv
+      rw [← hFb, ← hred]
+      exact onCurve_redPtP C.n F hsh hFm hFd P (by
+        show onCurveP C.n F' P
+        rw [hF']; exact onCurve_of_over C (embσ σ) v P hPv)
+    by_cases h1 : redDivσP σ C D₁ Pb = 0
+    · exact hon D₂ fun h2 => hPb (by rw [h1, h2, sub_zero])
+    · exact hon D₁ h1
+  · intro Pb hPb
+    rw [← hFb] at hPb ⊢
+    rw [← vecOf_bivσ_C_red σ C.n q hqint,
+      spec_eq C.n M hn hnM F B hsmC hsh hFm hFd hBsh hBn hsmK hsepK hsmb hsepb' hresbB Z hZ1
+        (hZ2 B (Or.inl rfl)) hresKB Pb hPb,
+      spec_eq C.n M hn hnM F Bq hsmC hsh hFm hFd hBqsh hBqn hsmK hsepK hsmb hsepb' hresbQ Z hZ1
+        (hZ2 Bq (Or.inr rfl)) hresKQ Pb hPb,
+      Finset.sum_congr rfl fun P hP => heqP P (Finset.mem_filter.1 hP).1, Finset.sum_add_distrib,
+      ← WithTop.coe_sum, sum_vOf_eq_redDiv σ C hC hsq hsm D₁ D₂ Z vOf hvOf hZc Pb, Finsupp.coe_sub, Pi.sub_apply]
+
 end Main
 
 end Risch.AlgC.M4.P7
