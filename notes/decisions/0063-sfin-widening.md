@@ -1507,9 +1507,10 @@ nowhere. They were already conditional exactly on `κ'`.
    - S4-D6's premise dropped;
    - S4-S4 without `c.descent = none`.
 9. **Reach** (measured through the compiled entry points, §11.2, §11.10):
-   - the class adds the 799 ledger runs;
-   - 794 build, and all answer at step 0's run;
-   - 5 time out before pass 1 ends.
+   - the class adds the 799 ledger runs, all of which build a certificate;
+   - at step 0, `integrateE` answered on all of them except those among step 0's 35
+     after-certificate timeouts (`R-2.2`–`R-3.5` symbolic-power families, the closed FQ track);
+   - the 5 entries that time out before pass 1 ends have no measured class.
 10. **Non-vacuity:** S4-S1b with step 3's `log(log x)` (decision 4). For non-empty ledgers,
     Hermite–Lindemann is known but unformalized (§11.9).
 11. **Conservativity:** S4-S1a–c. The guard change affects only I7- and I8-type inputs, none in
