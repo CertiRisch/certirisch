@@ -80,6 +80,9 @@ def ldAgrees (ℓ : BElt) : Bool :=
 #guard ldAgrees (ldP C5 [pXK, 1, 0] (pXK + 1))
 -- negative control: `a = (x + y)/(x + 2)` does not satisfy the identity for `δ = x + 1`
 #guard !ldAgrees (ldP C5 [pXK, 1, 0] (pXK + 2))
+-- coordinates past `n` are ignored (`truncP`): `u = [x, 1, 0, 5]` is read as `x + y`
+#guard (ldP C5 [pXK, 1, 0, 5] (pXK + 1)).c == (ldP C5 [pXK, 1, 0] (pXK + 1)).c &&
+  (ldP C5 [pXK, 1, 0, 5] (pXK + 1)).d == (ldP C5 [pXK, 1, 0] (pXK + 1)).d
 
 /-! ### 3. `c = 0` gives `g` -/
 
