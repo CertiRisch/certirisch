@@ -67,7 +67,7 @@ STAGE2A = ["absorbed_nonvacuous", "charged_le", "reached_charged_kinds", "loopSt
            # ADR 0063 step 4.2 (S4-S7, S4-S1a, S4-S1b; signed off 2026-12-11)
            "noWitB_spec", "noWitRun_of_noLedgerRun", "ledgerIndep_of_noLedgerRun",
            # ADR 0063 step 4.3 (S4-S5; signed off 2026-12-11)
-           "ledgerFree_of_indep"]
+           "ledgerFree_of_indep", "ledgerIndep_iff"]
 # stage 2b's, still stated propositions (TB-S8a moved to 2b by the lead, 2026-11-28)
 STAGE2 = []  # no stated propositions left (TB-S8 proved in stage 2b-ii-b)
 # TB-S9's definition, the signed-off draft's text (v5), frozen: pinned to the repository's by `rfl`
@@ -176,7 +176,10 @@ STEP4 = {"noWitB_spec": """theorem noWitB_spec {K₀ K : Type} [Field K₀] [Dec
     (hκ : RealK κ) (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
     (hw : NoWitRun (cfFQ rep k (nEL e₀)) e₀) (hi : LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r)
     {c : RepCertC (FQ k) (FQ (k + nEL e₀))} (hb : buildFQ rep k e₀ = .ok c) (hd : c.descent = none) :
-    LedgerFree (symsFQ k (nEL e₀)) c.ledger"""}
+    LedgerFree (symsFQ k (nEL e₀)) c.ledger""",
+         "ledgerIndep_iff": """theorem ledgerIndep_iff (rep : FQRep) {k : ℕ} (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ)
+    (r : ℝ) (hw : NoWitRun (cfFQ rep k (nEL e₀)) e₀) :
+    LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r ↔ IndepRun (cfFQ rep k (nEL e₀)) e₀ κ r"""}
 # new statements (stage 2a; for the trust-base sign-off), frozen
 NEW = {"buildFQ_ne_internal": """theorem buildFQ_ne_internal (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (m : String) :
     buildFQ rep k e₀ ≠ .error (.internal m)""",
@@ -488,6 +491,18 @@ PERTURB = [
     ("ADR 0063 S4-S5 ledgerFree_of_indep with hd implicit",
      "(hd : c.descent = none) :\n    LedgerFree",
      "{hd : c.descent = none} :\n    LedgerFree",
+     "a binder kind (only #same_binders catches it)"),
+    ("ADR 0063 D1(a) buildCT taking pass 2's certificate with a witness generator (the guard dropped)",
+     "        if c2.descent.isSome && !(c2.visit.any fun pa => match pa.2 with | .genW .. => true | _ => false)\n        then pick [c2, c1, c1'] else pick [c1, c1']",
+     "        if c2.descent.isSome\n        then pick [c2, c1, c1'] else pick [c1, c1']",
+     "another definition (the builder before D1(a))"),
+    ("ADR 0063 S4-S0 ledgerIndep_iff without NoWitRun (the signed text before D2(b))",
+     "    (r : ℝ) (hw : NoWitRun (cfFQ rep k (nEL e₀)) e₀) :\n    LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r ↔ IndepRun",
+     "    (r : ℝ) :\n    LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r ↔ IndepRun",
+     "a hypothesis dropped (unproved off witness-free runs)"),
+    ("ADR 0063 S4-S0 ledgerIndep_iff with hw implicit",
+     "    (r : ℝ) (hw : NoWitRun (cfFQ rep k (nEL e₀)) e₀) :\n    LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r ↔ IndepRun",
+     "    (r : ℝ) {hw : NoWitRun (cfFQ rep k (nEL e₀)) e₀} :\n    LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r ↔ IndepRun",
      "a binder kind (only #same_binders catches it)"),
     # stage 2a: the theorems
     ("TB-S7 absorbed_nonvacuous without LedgerDefined",

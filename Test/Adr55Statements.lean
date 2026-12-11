@@ -16,6 +16,7 @@ import Risch.TB.RebaseLawful
 import Risch.TB.NL.IndepExt
 import Risch.TB.NL.NoWit
 import Risch.TB.NL.FreeL
+import Risch.TB.NL.IndepConv
 
 /-!
 # ADR 0055's signed-off statements and definitions (stages 1, 2a and 2b), machine-checked against the repository
@@ -68,7 +69,9 @@ and S4-D4 `InTransClassI`, and `LedgerE.idx` (moved to `Check.lean`), are pinned
 
 **Theorems (ADR 0063 step 4.3, the same way).** S4-S2 (TB-S8 `buildFQ_complete` and the field
 `TowerBuilderFQ.complete`, with the third disjunct `NoWitRun ∧ LedgerIndep`), S4-S2b (TB-S12
-`fuelOf_sufficient` on `sfIn ∨ NoWitRun`) and S4-S5 `ledgerFree_of_indep`, in the signed-off text.
+`fuelOf_sufficient` on `sfIn ∨ NoWitRun`), S4-S5 `ledgerFree_of_indep` and S4-S0 `ledgerIndep_iff`
+(restated under `NoWitRun`, D2(b)), in the signed-off text. `buildCT` (TB-D5) takes pass 2's
+certificate only when it carries no witness generator (D1(a)).
 
 **The interface instance (TB-S9, completing ADR 0055).** `towerBuilderFQ` in the draft's text,
 pinned to the repository's by `rfl` (built from TB-S5, TB-S6, TB-S8 and TB-S10; the lead,
@@ -557,6 +560,14 @@ theorem ledgerFree_of_indep (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : 
   first | (apply _root_.Risch.TB.ledgerFree_of_indep <;> assumption) | exact _root_.Risch.TB.ledgerFree_of_indep | (apply @_root_.Risch.TB.ledgerFree_of_indep <;> assumption)
 #same_type Adr55Check.T.ledgerFree_of_indep _root_.Risch.TB.ledgerFree_of_indep
 #same_binders Adr55Check.T.ledgerFree_of_indep _root_.Risch.TB.ledgerFree_of_indep
+
+-- ledgerIndep_iff: ADR 0063 S4-S0 (signed off 2026-12-11; restated under NoWitRun, D2(b), the lead 2026-12-11)
+theorem ledgerIndep_iff (rep : FQRep) {k : ℕ} (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ)
+    (r : ℝ) (hw : NoWitRun (cfFQ rep k (nEL e₀)) e₀) :
+    LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r ↔ IndepRun (cfFQ rep k (nEL e₀)) e₀ κ r := by
+  first | (apply _root_.Risch.TB.ledgerIndep_iff <;> assumption) | exact _root_.Risch.TB.ledgerIndep_iff | (apply @_root_.Risch.TB.ledgerIndep_iff <;> assumption)
+#same_type Adr55Check.T.ledgerIndep_iff _root_.Risch.TB.ledgerIndep_iff
+#same_binders Adr55Check.T.ledgerIndep_iff _root_.Risch.TB.ledgerIndep_iff
 
 -- logIndepFQ_sound: text of ADR 0055 signed-off draft (0055-draft/signed/Draft.lean; v5, signed off 2026-11-25)
 theorem logIndepFQ_sound (rep : FQRep) (k J : ℕ) (bs : List (FQ (k + J))) (κ : FQ (k + J))
@@ -2158,7 +2169,10 @@ def buildCT_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
           (b1.m0.map (·.2.2)) with
       | .go b2 =>
         let c2 := b2.cert cf sub
-        if c2.descent.isSome then pick [c2, c1, c1'] else pick [c1, c1']
+        -- (ADR 0063 D1(a), the lead 2026-12-11) pass 2's certificate only when it carries no
+        -- witness generator, else pass 1's
+        if c2.descent.isSome && !(c2.visit.any fun pa => match pa.2 with | .genW .. => true | _ => false)
+        then pick [c2, c1, c1'] else pick [c1, c1']
       | _ => pick [c1, c1']
     (r.1, b1, r.2)
 
