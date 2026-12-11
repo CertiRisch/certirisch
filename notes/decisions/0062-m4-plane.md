@@ -6343,6 +6343,12 @@ name the test elements.
 
 **P7: 7,067 lines** (trigger 17,500).
 
+#### 2.28.20 Sign-off of the §2.28.19 substitution (the lead, 2026-12-11)
+
+> §2.28.19 replacement table signed off: Bézout-pair coprimality (copTestK), the p-integral divisibility test
+> (divTestK), ordinary derivatives in the multiplicity row (valid for p > e, guaranteed by p ≥ n + 2), and the two
+> new on-curve rows. Build primeTestsP, primeP, the per-row cofiniteness lemmas and P7-S4, then run the library gate.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
