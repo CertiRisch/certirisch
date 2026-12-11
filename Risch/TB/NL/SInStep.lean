@@ -178,4 +178,75 @@ theorem genE_SIn {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K
     · have := hlev e he; omega
     · rw [List.mem_singleton] at he; subst he; exact le_rfl
 
+/-- The pieces of a lifted nonzero value are in class. -/
+theorem pieces_QP {n : ℕ} {v₀ : LvlK K₀ n} (hv : LvlK.mapRH φ n v₀ ≠ 0) :
+    ∀ x ∈ (decompLv n (LvlK.mapRH φ n v₀)).1, QP φ x.1 := by
+  intro x hx
+  have hl := BC.decompLv_lifts φ n 1 one_ne_zero v₀
+  rw [map_one, one_mul, ← LvlK.mapRH_coe] at hl
+  have hg := ((decompLv_spec n _ hv).1 x hx).2
+  rcases x with ⟨⟨j, a⟩, e⟩
+  exact qp_of_good hg (hl _ hx)
+
+/-- **An unsplit log generator** is recorded as `none`. -/
+theorem genL_uns_SIn {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
+    {b b' : BSt K₀ K} {p : ℕ} {hh : K} {L : List (LedgerE K)}
+    {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
+    {cls : List (Option (Piece K))} (hS : SIn φ κ rn b.s.T b.isExp b.gpos b.base cls)
+    (hns : p ∉ rn.splitAt)
+    (h : b.apply cf sub sub0 p (.genL hh) L a0 (some false) ev epos b.base = .go b') :
+    SIn φ κ rn b'.s.T b'.isExp b'.gpos b'.base (cls ++ [none]) := by
+  rw [apply_base h]
+  refine apply_push_SIn none h hS (fun s' hv => ?_) (fun _ h' => by simp at h') _ hS.bas
+    (by simpa using hS.uc) (fun e he => by have := hS.lev e he; omega)
+  obtain ⟨c, vb, hv0, -, -, rfl⟩ := visit_genL_cases hv
+  exact ⟨_, hh, _, rfl, Iff.intro (fun h' => absurd h' Bool.false_ne_true)
+    (fun h' => absurd h' (not_isExpAt_log _ _ _)), fun _ => ⟨rfl, hns⟩, fun _ h' => by simp at h'⟩
+
+/-- **A single-piece split's log generator** is recorded with its piece. -/
+theorem genL_split_SIn {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
+    {b b' : BSt K₀ K} {p : ℕ} {hh : K} {L : List (LedgerE K)}
+    {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
+    {cls : List (Option (Piece K))} (hS : SIn φ κ rn b.s.T b.isExp b.gpos b.base cls)
+    {c : ExprK K} (hn : sub[p]? = some (.log c)) {v : LvlK K b.s.n}
+    (hg : b.s.get (posOf sub c) = some v) (hv0 : v ≠ 0)
+    (hq : ∀ x ∈ (decompLv b.s.n v).1, QP φ x.1) {pc : Piece K}
+    (hdc : (decompLv b.s.n v).1 = [(pc, 1)]) {w : LW K}
+    (hw : (splitIn b.base (decompLv b.s.n v).1).2 = [w])
+    (h : b.apply cf sub sub0 p (.genL hh) L a0 (some false) ev epos
+      (splitIn b.base (decompLv b.s.n v).1).1 = .go b') :
+    SIn φ κ rn b'.s.T b'.isExp b'.gpos b'.base (cls ++ [some pc]) := by
+  obtain ⟨hgood, hprod⟩ := decompLv_spec b.s.n v hv0
+  have hpc1 : pc.1 ≤ b.s.n := (hgood (pc, 1) (by rw [hdc]; exact List.mem_singleton_self _)).1
+  have hqp : QP φ pc := hq (pc, 1) (by rw [hdc]; exact List.mem_singleton_self _)
+  rw [hdc] at hprod
+  simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, zpow_one] at hprod
+  set c' := (decompLv b.s.n v).2
+  have hc' : c' ≠ 0 := fun h0 => hv0 (by rw [hprod, h0, map_zero, zero_mul])
+  rw [hdc] at hw h
+  obtain ⟨t1, t2⟩ := single_sep_lvl hS.bas hS.uc hqp (by rw [hw]; simp)
+  obtain ⟨k1, k2⟩ := splitIn_keep [(pc, 1)] b.base (cls.filterMap id) hS.bas hS.uc
+    (by simp [hqp])
+  rw [apply_base h]
+  refine apply_push_SIn (some pc) h hS (fun s' hv => ?_)
+    (fun pc' h' => by obtain rfl := Option.some_injective _ h'; exact t1) _ k1
+    (fun pc' hpc' => ?_) (fun e he => ?_)
+  · obtain ⟨c2, vb, hvb, hn2, hg2, rfl⟩ := visit_genL_cases hv
+    rw [hn] at hn2; cases hn2
+    rw [hg] at hg2; cases hg2
+    refine ⟨_, hh, _, rfl, Iff.intro (fun h' => absurd h' Bool.false_ne_true)
+      (fun h' => absurd h' (not_isExpAt_log _ _ _)), fun h' => by simp at h', fun pc' h' => ?_⟩
+    obtain rfl := Option.some_injective _ h'
+    refine ⟨by omega, hqp, c', hc', ?_⟩
+    simp only [TowerK.rad, Fin.lastCases_last]
+    conv_lhs => rw [hprod]
+    rw [map_mul, LvlK.up_cst, pv_up pc hpc1]
+  · rw [List.filterMap_append] at hpc'
+    rcases List.mem_append.mp hpc' with hpc' | hpc'
+    · exact k2 _ hpc'
+    · obtain rfl : pc' = pc := by simpa using hpc'
+      exact t2
+  · have := splitIn_lev [(pc, 1)] b.base hS.lev (by simp [hpc1]) e he
+    omega
+
 end Risch.TB.NL
