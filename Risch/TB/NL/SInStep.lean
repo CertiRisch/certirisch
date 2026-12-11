@@ -107,8 +107,9 @@ theorem genE_SIn {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K
     {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
     {cls : List (Option (Piece K))} (hS : SIn φ κ rn b.s.T b.isExp b.gpos b.base cls)
     (h : b.apply cf sub sub0 p (.genE d cv q m) L a0 (some true) ev epos b.base = .go b'') :
-    SIn φ κ rn b''.s.T b''.isExp b''.gpos (b.base ++ [(⟨b.s.n + 1, CPolynomial.X⟩, true)])
+    SIn φ κ rn b''.s.T b''.isExp b''.gpos (b''.base ++ [(⟨b.s.n + 1, CPolynomial.X⟩, true)])
       (cls ++ [some ⟨b.s.n + 1, CPolynomial.X⟩]) := by
+  rw [apply_base h]
   set n := b.s.n
   set pX : Piece K := ⟨n + 1, (CPolynomial.X : Poly (LvlK K n))⟩
   have hlev : ∀ e ∈ b.base, e.1.1 ≤ n := hS.lev
@@ -248,5 +249,100 @@ theorem genL_split_SIn {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (E
       exact t2
   · have := splitIn_lev [(pc, 1)] b.base hS.lev (by simp [hpc1]) e he
     omega
+
+section Step
+
+open Risch.Analytic
+open Risch.Build (ExpLog)
+
+variable {z₀ : ℂ} {κ'' : K₀ →+* M z₀} {S : ExpLog (M z₀)} {e₀ : ExprK K₀}
+
+/-- The values of an `RX` state are lifts. -/
+theorem RX.get_lift (hι : Function.Injective φ) {s : StC K} (I : RX φ κ'' S e₀ s) {q : ℕ}
+    {v : LvlK K s.n} (hg : s.get q = some v) : ∃ v₀, v = LvlK.mapRH φ s.n v₀ := by
+  obtain ⟨v₀, hv, -⟩ := I.hval _ (StC.mem_val_of_get hg)
+  exact ⟨v₀, hv⟩
+
+/-- **A log rewrite keeps the split invariant.** -/
+theorem logRw_SIn {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
+    {bb b' : BSt K₀ K} {p : ℕ} {c : ExprK K} {cls : List (Option (Piece K))}
+    (hS : SIn φ κ rn bb.s.T bb.isExp bb.gpos bb.base cls)
+    (h : bstep.logRw cf sub sub0 bb p c = .go b') : SIn φ κ rn b'.s.T b'.isExp b'.gpos b'.base cls := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals
+    try obtain ⟨_, _, _, rfl⟩ := logConstAnn_rwL ‹logConstAnn _ _ _ _ _ = Except.ok _›
+    exact apply_set_SIn h rfl hS hS.bas hS.uc hS.lev
+
+/-- **A split without witness generators, then the log rewrite, keeps the split invariant.** -/
+theorem split_SIn (hι : Function.Injective φ) {cf : BCfg K₀ K} {sub : List (ExprK K)}
+    {sub0 : List (ExprK K₀)} {rn : BRun K} {b bb b' : BSt K₀ K} {p : ℕ} {c c' : ExprK K}
+    {cls : List (Option (Piece K))} (I : RX φ κ'' S e₀ b.s)
+    (hS : SIn φ κ rn b.s.T b.isExp b.gpos b.base cls) {v : LvlK K b.s.n}
+    (hg : b.s.get (posOf sub c) = some v) (hv0 : v ≠ 0) {ws : List (LW K)}
+    (hfold : ws.foldl (pushF cf sub sub0 p rn) (.go ⟨b.s, b.anns, b.L, b.epos, b.isExp, b.gpos, b.ev,
+      b.m0, (splitIn b.base (decompLv b.s.n v).1).1⟩) = .go bb)
+    (h : bstep.logRw cf sub sub0 bb p c' = .go b') (hW : hasW b' = false) :
+    ∃ cls', SIn φ κ rn b'.s.T b'.isExp b'.gpos b'.base cls' := by
+  obtain ⟨-, hnoW⟩ := pushF_fold_noW _ _ _ hfold
+  have hWb : hasW bb = false := by
+    cases hb : hasW bb with
+    | false => rfl
+    | true =>
+      exfalso
+      obtain ⟨x, hx, hxW⟩ := List.any_eq_true.mp hb
+      have : hasW b' = true := List.any_eq_true.mpr ⟨x, (logRw_anns h).subset hx, hxW⟩
+      rw [hW] at this; cases this
+  have hbb := hnoW hWb
+  subst hbb
+  obtain ⟨v₀, hv₀⟩ := I.get_lift hι hg
+  have hq : ∀ x ∈ (decompLv b.s.n v).1, QP φ x.1 := by
+    intro x hx
+    rw [hv₀] at hx
+    exact pieces_QP (by rwa [← hv₀]) x hx
+  have hlev : ∀ x ∈ (decompLv b.s.n v).1, x.1.1 ≤ b.s.n :=
+    fun x hx => ((decompLv_spec b.s.n v hv0).1 x hx).1
+  obtain ⟨k1, k2⟩ := splitIn_keep (decompLv b.s.n v).1 b.base (cls.filterMap id) hS.bas hS.uc hq
+  have hS' : SIn φ κ rn b.s.T b.isExp b.gpos (splitIn b.base (decompLv b.s.n v).1).1 cls :=
+    hS.rebase k1 k2 (splitIn_lev _ _ hS.lev hlev)
+  exact ⟨cls, logRw_SIn (bb := ⟨b.s, b.anns, b.L, b.epos, b.isExp, b.gpos, b.ev, b.m0,
+    (splitIn b.base (decompLv b.s.n v).1).1⟩) hS' h⟩
+
+/-- **One builder step keeps the split invariant** (witness-free). -/
+theorem bstep_SIn (hι : Function.Injective φ) {cf : BCfg K₀ K} {rn : BRun K} {b b' : BSt K₀ K}
+    {p : ℕ} {cls : List (Option (Piece K))} (I : RX φ κ'' S e₀ b.s)
+    (hS : SIn φ κ rn b.s.T b.isExp b.gpos b.base cls)
+    (h : bstep cf rn (e₀.mapC φ).subterms e₀.subterms b p = .go b') (hW : hasW b' = false) :
+    ∃ cls', SIn φ κ rn b'.s.T b'.isExp b'.gpos b'.base cls' := by
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals try have hfold := ‹List.foldl _ _ _ = BR.go _›
+  all_goals first
+    | exact ⟨cls, apply_set_SIn h rfl hS hS.bas hS.uc hS.lev⟩
+    | exact ⟨cls, logRw_SIn hS h⟩
+    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | exact ⟨_, genL_uns_SIn hS (by simpa using ‹(!rn.splitAt.contains p) = true›) h⟩
+    | (cases h
+       have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
+       rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;> subst hm <;>
+       exact ⟨_, genE_SIn hS hap⟩)
+    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : K) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
+    | exact ⟨_, genL_split_SIn hS ‹_› ‹b.s.get (posOf _ _) = some _› ‹_›
+        (fun x hx => by
+          obtain ⟨v₀, hv₀⟩ := I.get_lift hι ‹b.s.get (posOf _ _) = some _›
+          rw [hv₀] at hx
+          exact pieces_QP (by rw [← hv₀]; assumption) x hx)
+        ‹(decompLv _ _).1 = [(_, 1)]› ‹(splitIn _ _).2 = [_]› h⟩
+    | skip
+  all_goals
+    have hf : List.foldl (pushF cf _ _ p rn) _ _ = _ := hfold
+    exact split_SIn hι I hS ‹b.s.get (posOf _ _) = some _› ‹_› hf h hW
+
+end Step
 
 end Risch.TB.NL
