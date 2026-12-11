@@ -7622,6 +7622,48 @@ Remaining estimate: as §2.29.7.
 > an infinite set (degree-one primes of K′, by Schur) meeting the cofinite set of primes passing Kᵢ's support rows.
 > Continue with P8-S3.
 
+#### 2.29.13 P8-D5 built and P8-S3 proved (2026-12-11)
+
+**`primeRBP`** (`Risch/AlgC/M4/P8/PrimeRBP.lean`, `9f649964`) is the signed body. In case (B), `primeTestsRBP` uses
+`suppTestsP`, which is P7's definition of `primeTestsP`'s support rows, verbatim.
+
+**Termination of (B)** (§2.29.12 (2)), in `primeRBB_exists`:
+- `degOne_of_root`: for each of `P` and `P_φ` there is an integer polynomial `M` such that, past a bound, a root of
+  `M` mod `p` makes `p` a service prime.
+- Schur for two polynomials (`exists_prime_gt_root2_mod_one`): the primes where both `M`s have a root mod `p` form an
+  infinite set. These are the degree-one primes of the compositum.
+- `find_pred_NF`: at such a `p`, `find (p − 1) 1 = nfAt _ p` for both fields.
+- That infinite set meets the cofinite sets `suppTests_cofinite` (Kᵢ's support rows) and `baseTest_cofinite` (NF(φ)'s
+  base rows).
+
+Evaluated: `p = 5` for `x³ + y³ = 7` (case A) and for `x³ + y³ = 3` (case B: `φ = Y³ − 3`, root `2` mod `5`), both over
+`ℚ(i)`.
+
+**P8-S3 `primeRBP_spec`** (`PrimeRBPSpec.lean`, `08e13f3b`) concludes `GoodPrimeK`:
+- `R.p` is prime;
+- `R` is realized by some `σ`;
+- at **every** realizing `σ`, `RedHypP` holds for `C_K` and `supportPK … 0`, and P7-S1's torsion transfer holds over
+  `Kᵢ` (`TorsTransferK`).
+
+It uses no axioms beyond `propext`, `Classical.choice` and `Quot.sound`, and contains no `sorry`.
+- **(A)** `primeRBA_spec`: P7's `primeTests_sound` and `torsion_iff_red_P_div` applied over `Kᵢ`. The ℚ point's facts
+  move to `Kᵢ` along `algebraMap` (`TaylorMapP`: `evalAt`, `branchA` by uniqueness, `taylorP`, `detK`, `fibre`).
+- **(B)** `good_of_primeTestsRBP`, with §2.29.12 (1) made explicit:
+  - `β` is the Hensel lift (`nf_hensel_root`) of the root `r` of `φ` mod `p` that `nfAt P_φ p` reads.
+  - `exists_compositumP` takes `h` to be the irreducible factor of `φ` over `Kᵢ` with `h^σ(β) = 0`. Then `σ'` on
+    `K' = Kᵢ[Y]/(h)` satisfies `σ' ∘ ι₁ = σ` and `σ'(ι₂ gen) = β`.
+  - `σ' ∘ ι₂ = nfSigma P_φ β` (`eq_nfSigma`), which realizes `nfAt P_φ p` (`nfSigma_realizes`). So the single prime
+    `degOneOfσ p σ'` of `K'` lies over both `R` and `NF(φ)`'s prime.
+  - The base rows read at `nfAt` therefore hold at `(x_A, ι₂ gen)` over `K'`. They move along `ι₂` through the
+    norms, together with `TaylorMapP` and the curve identity `curveMap ι₁ C_K = curveMap ι₂ C_φ`.
+  - `torsion_iff_red_extK` then applies. It is P7's `torsion_iff_red_ext` with the divisor over a number field.
+
+**Lines:** P8 is 2,808 so far. The prime part is about 670 lines (`TaylorMapP` 130, `PrimeRBP` 160, `CompositumP` 100,
+`TorsExtPK` 80, `PrimeRBPSpec` 200), against the 900–1,800 estimate.
+
+**Next:** Trager's span step, the descent over `K`, `remBlocksP` (P8-D7), `rbBranchP` (P8-D6) with P8-S4/S5,
+`integrateM4` (P8-D8), and `completeOn_M4`. Bodies come for sign-off as before.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
