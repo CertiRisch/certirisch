@@ -656,6 +656,7 @@ import Risch.AlgC.M4.P7.RedPrinP
 import Risch.AlgC.M4.P7.GoodSmP
 import Risch.AlgC.M4.P7.CheckIP
 import Risch.AlgC.M4.P7.TorsAuxP
+import Risch.AlgC.M4.P7.TorsionP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
