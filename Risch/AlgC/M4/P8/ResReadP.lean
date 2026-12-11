@@ -1,5 +1,6 @@
 import Risch.AlgC.M4.P8.ResDivPK
 import Risch.AlgC.M4.P7.ResDivFinThm
+import Risch.AlgC.M4.P7.ResDivInfThm
 import Risch.AlgC.M4.P4.S23
 
 /-!
@@ -103,5 +104,31 @@ theorem res_read_fin_P (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (hC : C
   rw [hres', hmpC, resPolyFinP, CPolynomial.toPoly_mul, eval₂_mul, pC, CPolynomial.C_toPoly, eval₂_C,
     eval_modByMonic_root _ _ (Risch.GC.K.monic_of_lc pc.μlc) θ hθ, eval_aList, ← hαθ, ← hβθ, map_natCast]
   ring
+
+/-- **The residue at a place at infinity** (P7's `resDivP_inf` without `RationalResidues`): it lies over a listed
+`w_j`, and `res_p g = k·r_j(θ)` for a root `θ` of `μ_{w_j}` (`r_j = resPolyInfP`). -/
+theorem res_read_inf_P (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (hC : ClassP inp.C) (hd : inp.den ≠ 0)
+    (N : ℕ) (R : AlgReal inp Ck L) (p : DPlace Ck L) (w : Risch.GC.K.InfPlace inp.C) (k : ℕ)
+    (hP : DOver R p (.inr w) k) (j : ℕ) (hj : j < (supportP F S inp N).inf.places.length)
+    (hpl : Risch.GC.K.PlaceIs inp.C.atInf ((supportP F S inp N).inf.places[j]) w.1.asIdeal) :
+    ∃ θ : Ck, (tp ((supportP F S inp N).inf.places[j]).μ).eval₂ (algebraMap ℚ Ck) θ = 0 ∧
+      p.res R.gVal = (k : Ck) *
+        (tp (resPolyInfP inp ((supportP F S inp N).inf.places[j]))).eval₂ (algebraMap ℚ Ck) θ := by
+  classical
+  obtain ⟨hCs, hsq, hsm⟩ := id hC
+  have hsF := suppFacts_supportP F S inp hCs hsq hsm N
+  haveI : Fact (Irreducible inp.C.atInf.toPolyK) := ⟨Risch.GC.K.irreducible_atInf inp.C⟩
+  have hsmI := smoothProjP_atInf inp.C hCs hsq hsm
+  obtain ⟨β, hover, hres⟩ := center_inf hC hd R p hP
+  have hwmem : (supportP F S inp N).inf.places[j] ∈ (supportP F S inp N).inf.places := List.getElem_mem hj
+  have pc : Risch.GC.K.PlaceCheck S inp.C.atInf (powBK inp.C.atInf.n) (supportP F S inp N).inf.π
+      ((supportP F S inp N).inf.places[j]) :=
+    Risch.GC.K.placeCheck_of (S := S) (C := inp.C.atInf) (B := powBK inp.C.atInf.n) (π := (supportP F S inp N).inf.π)
+      (w := (supportP F S inp N).inf.places[j]) ((Risch.GC.K.checkFibre_spec hsF.fibInf).1 _ hwmem)
+  have hover' := (overPlσP_inf_iff_P (algebraMap ℚ Ck) inp.C hCs hsq w β).1 hover
+  obtain ⟨θ, hθ, -, hβθ⟩ := (overPlσP_iff_root (algebraMap ℚ Ck) inp.C.atInf hsmI (powBK inp.C.atInf.n)
+    (mcPowP inp.C.atInf) hsF.inf (supportP F S inp N).inf.π _ pc w.1 hpl 0 β).1 hover'
+  refine ⟨θ, hθ, ?_⟩
+  rw [hres, resPolyInfP, eval_modByMonic_root _ _ (Risch.GC.K.monic_of_lc pc.μlc) θ hθ, eval_rhoList, ← hβθ]
 
 end Risch.AlgC.M4.P8
