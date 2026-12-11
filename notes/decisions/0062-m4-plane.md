@@ -4772,6 +4772,201 @@ The lead (2026-12-11): "precPP and the prinOf signature change (1634dfd0): signe
 Next: the `ℚ(α)` fibres, the fibre at infinity and the `SuppFacts` assembly. Then `supportP`'s, `prinOfP`'s and
 `precPP`'s bodies come together for sign-off, followed by the gate prerequisites.
 
+#### 2.27.30 For sign-off: the bodies of `supportP` (P6-D3), `prinOfP` (P6-D10) and `precPP` (2026-12-11, ≈ 14,300 lines)
+
+The lead (2026-12-11): continue with the `ℚ(α)` fibres, the fibre at infinity and the `SuppFacts` assembly, then bring
+`supportP`'s, `prinOfP`'s and `precPP`'s bodies together for sign-off, then the gate prerequisites.
+
+**Done** (standard axioms, no `sorry`; T8 clean at 1,448 listed, the 8 new rows class G):
+- **P6-S1 for `supportP`: `suppFacts_supportP`.** The computed support has `SuppFacts` on P. It needs `ClassPShape`,
+  `topF` separable, smoothness over `ℚ̄`, `F` irreducible, and any precision `N`. The proof is 1,396 lines:
+  - `checkFibre_fibreQP` covers `deg π = 1` and, on `C.atInf` over `t`, the fibre at infinity;
+  - `checkFibre_NFP_core`/`checkFibre_fibreNFP` cover `ℚ(α)`, with milestone 1's `resNF` facts extracted as
+    `resNF_facts`;
+  - each place goes through `checkPlace_placeQP`/`checkPlace_placeNFP`, from `checkPlaceK_placeP` (§2.27.26).
+- `fibreQP` and `fibreNFP` now name their places `placeQP` and `placeNFP`. This is a definitional refactor; the tests
+  are unchanged.
+- **Tests:**
+  - `Test/Adr62P6SupportP.lean` (§2.27.27).
+  - `Test/Adr62P6PrinOfP.lean` (3.9 s, 4.7 GB) on `y³ = x³ + 1`:
+    - `div x` is principal, with `u = [x, 0, 0]`;
+    - `div y` is principal, with `u = [0, 1, 0]`, at the totally ramified places over `x + 1` and over `ℚ(α)`,
+      `α² − α + 1 = 0`;
+    - the zero divisor gives a constant;
+    - `P₁ − Q₁`, `R₁ − Q₁` (genus 1) and a divisor of nonzero degree are rejected;
+    - `precPP` holds on each input.
+
+  Flipped guards fail in both files.
+
+**The bodies for sign-off** (verbatim).
+
+`supportP` (`Risch/AlgC/M4/P6/SupportP.lean`):
+
+```lean
+/-- `F(a, Y)` over `ℚ`, `a ∈ ℚ`. -/
+def fibAtQ (C : Curve ℚ) (a : ℚ) : PQ :=
+  ((List.range (C.n + 1)).map fun i => pC ((Risch.GC.K.coefA C i).eval a) * pX ^ i).sum
+
+/-- `F(α, Y)` over `ℚ(α) = NF P`. -/
+def fibAtNF {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.poly)] (C : Curve ℚ) : Poly (NF P) :=
+  ((List.range (C.n + 1)).map fun i => CPolynomial.C (NF.ofCPoly (Risch.GC.K.coefA C i)) * CPolynomial.X ^ i).sum
+
+/-- The uniformizer's coordinates: `π(x)` when `e = 1`, else the factor's. -/
+def unifP (n e : ℕ) (π : PQ) (g : List PQ) : List PQ := if e = 1 then π :: List.replicate (n - 1) 0 else g
+
+/-- **The place of a factor `(g, e)` of `F(a, Y)`** over `π = x − a`. -/
+def placeQP (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) (ge : PQ × ℕ) : Risch.GC.K.PlaceWK ℚ W :=
+  if ge.1.natDegree ≤ 1 then
+    placeP S C π π pX (pC (-ge.1.coeff 0)) ge.2 N (unifP C.n ge.2 π (coordsQ C.n ge.1))
+      ((List.range C.n).map fun i => if i = 0 then pX else 0)
+  else
+    placeP S C π ge.1 (pC (-π.coeff 0)) pX ge.2 N (unifP C.n ge.2 π (coordsQ C.n ge.1))
+      ((List.range C.n).map fun i => if i = 1 then 1 else 0)
+
+/-- **The fibre over `π = x − a`** (and, on `C.atInf` with `π = t`, the fibre at infinity). -/
+def fibreQP (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) : Risch.GC.K.FibreWK ℚ W :=
+  let gs := factorQ (fibAtQ C (-π.coeff 0))
+  ⟨π, gs.map (placeQP S C π N), sepsOf (gs.map fun ge => coordsQ C.n ge.1)⟩
+
+/-- **The place of a factor `(g, e)` of `F(α, Y)`** over `ℚ(α)`. -/
+def placeNFP {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.poly)] (S : IrrCertSystem ℚ W)
+    (C : Curve ℚ) (π : PQ) (N : ℕ) (ge : Poly (NF P) × ℕ) : Risch.GC.K.PlaceWK ℚ W :=
+  let r := resNF C.n π ge.1
+  placeP S C π r.1 r.2.1 r.2.2.1 ge.2 N (unifP C.n ge.2 π (coordsNF C.n ge.1)) r.2.2.2
+
+/-- **The fibre over `π` of degree `≥ 2`**: the factors of `F(α, Y)` over `ℚ(α)`. -/
+def fibreNFP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) :
+    Risch.GC.K.FibreWK ℚ W :=
+  if h : 2 ≤ π.natDegree ∧ checkIrrZ π (zcertOf π) = true then
+    haveI := fact_irreducible_of_checkIrrZ π h.1 (zcertOf π) h.2
+    let P := nfParams π h.1
+    let gs := (F P).factor (fibAtNF (P := P) C)
+    ⟨π, gs.map (placeNFP S C π N), sepsOf (gs.map fun ge => coordsNF C.n ge.1)⟩
+  else ⟨π, [], []⟩
+
+/-- The fibre over a monic irreducible `π`. -/
+def fibreP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) : Risch.GC.K.FibreWK ℚ W :=
+  if π.natDegree ≤ 1 then fibreQP S C π N else fibreNFP F S C π N
+
+/-- **P6-D3 `supportP`.** The fibres over the factors of `hermP`'s `V`, and at infinity, at precision `≥ N`. -/
+def supportP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput) (N : ℕ) : Risch.GC.K.WSuppK ℚ W :=
+  let V := (Risch.AlgC.M4.P3.hermP inp.C (Risch.AlgC.M4.P4.gP inp)).r.d
+  ⟨(factorQ V).map fun πe => fibreP F S inp.C πe.1 N, fibreQP S inp.C.atInf pX N⟩
+```
+
+`prinOfP` (`Risch/AlgC/M4/P6/PrinOfP.lean`). M2's `condVecK`, `condAllK`, `combUK`, `monoUK`, `clearExpK` and
+`maxDegK` are milestone 2's, unchanged:
+
+```lean
+/-- The unknowns' bound for `a` with `div a ≥ D`: `max(n − 1, deg δ − min(0, min m_∞))`. -/
+def boundPrinP (n dδ : ℕ) (m : Mults) : ℕ := max (n - 1) (((dδ : ℕ) : ℤ) - minInfP m).toNat
+
+/-- The reflected coordinates on `C.atInf`: `k ↦ t^{M−k}·uₖ(1/t)`, so that `u = t^{−M}·u*` (`x = 1/t`, `y = w/t`). -/
+def uStarP (n M : ℕ) (u : List (Poly K)) : List (Poly K) :=
+  (List.range n).map fun k => recip (lget u k) (M - k)
+
+/-- The conditions at infinity: `ord_w(u*) ≥ M − deg δ + m_w` at every witnessed place at infinity. -/
+def condInfP (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) (M dδ : ℕ) (u : List (Poly K)) : List K :=
+  (s.inf.places.zip m.inf).flatMap fun wm =>
+    M2.condVecK C.atInf wm.1 (((M : ℤ) - dδ + wm.2).toNat) (uStarP C.n M u)
+
+/-- **The inverse's coordinates** `u′` (of `δ′·a⁻¹`), solved over `K` on `mcPowP` within `unkP n M′`. -/
+def invOfP (C : Curve K) (u : List (Poly K)) (δ δ' : Poly K) (M' : ℕ) : Option (List (Poly K)) :=
+  let n := C.n
+  let us' := unkP n M'
+  let Ps : List (List (Poly K)) := us'.map fun c => prodCoords n (mcPowP C) u (M2.monoUK n c.1 c.2)
+  let rhs := lscale (δ * δ') (mcPowP C).one
+  let D2 := max (Ps.foldl (fun a P => max a (M2.maxDegK P)) 0) (M2.maxDegK rhs)
+  let rows := n * (D2 + 1)
+  let A : Matrix (Fin rows) (Fin us'.length) K := fun r c =>
+    (lget (Ps.getD c []) (r / (D2 + 1))).coeff (r % (D2 + 1))
+  let b : Fin rows → K := fun r => (lget rhs (r / (D2 + 1))).coeff (r % (D2 + 1))
+  match solveF rows us'.length A b with
+  | .inr _ => none
+  | .inl x => some (M2.combUK n us' fun c => if h : c < us'.length then x ⟨c, h⟩ else 0)
+
+/-- **P6-D10 `prinOfP`.** A principal certificate for `wdiv s m` on P, self-checked. -/
+def prinOfP (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) : Option (PCert K) :=
+  let n := C.n
+  let ps := s.fins.map (·.π)
+  let aexp := (s.fins.zip m.fin).map fun fd => M2.clearExpK fd.1 fd.2
+  let aexp' := (s.fins.zip (M1.negM m).fin).map fun fd => M2.clearExpK fd.1 fd.2
+  let δ := piPow ps aexp
+  let δ' := piPow ps aexp'
+  let M := boundPrinP n δ.natDegree m
+  let us := unkP n M
+  let col : ℕ × ℕ → List K := fun c =>
+    M2.condAllK C s m (M2.monoUK n c.1 c.2) ++ condInfP C s m M δ.natDegree (M2.monoUK n c.1 c.2)
+  let rows := (col (0, 0)).length
+  let cols : List (List K) := us.map col
+  let A : Matrix (Fin rows) (Fin us.length) K := fun r c => (cols.getD c []).getD r 0
+  match (kernelF rows us.length A).find? (fun v => decide (v ≠ 0)) with
+  | none => none
+  | some v =>
+    let u := M2.combUK n us fun c => if h : c < us.length then v ⟨c, h⟩ else 0
+    match invOfP C u δ δ' (boundPrinP n δ'.natDegree (M1.negM m)) with
+    | none => none
+    | some u' =>
+      let pc : PCert K := ⟨u, aexp, u', aexp'⟩
+      if Risch.GC.K.checkPrinRest C (powBK n) (mcPowP C) s m (M2.zeroOnK s) pc then some pc else none
+```
+
+`precPP` (`Risch/AlgC/M4/P6/PrinKerP.lean`; signed off as a hypothesis in §2.27.29, here as a body):
+
+```lean
+/-- `δ` of `prinOfP`. -/
+def deltaP (s : WSuppK K W) (m : Mults) : Poly K := piPow (s.fins.map (·.π)) (aexpOfK s m)
+
+/-- `M` of `prinOfP`. -/
+def boundOfP (C : Curve K) (s : WSuppK K W) (m : Mults) : ℕ := boundPrinP C.n (deltaP s m).natDegree m
+
+/-- **P6-S6's precision hypothesis** (decidable): milestone 2's `precPKFin`, and at every place at infinity `e = 1`
+and `M − deg δ + m_w < #ys`. -/
+def precPP (C : Curve K) (s : WSuppK K W) (m : Mults) : Bool :=
+  precPKFin s m && (s.inf.places.zip m.inf).all fun wm =>
+    wm.1.e == 1 && decide (((boundOfP C s m : ℕ) : ℤ) - (deltaP s m).natDegree + wm.2 < wm.1.ys.length)
+```
+
+**Rule 9c table.**
+
+| stage | input | kind |
+|---|---|---|
+| `supportP` | `inp` | problem data (`f`) |
+| | `V = hermP(…).r.d` | computed from `f` (P3/P4) |
+| | the fibre polynomials | `factorQ V`, computed |
+| | each fibre's places | the factors of `F(a, Y)` / `F(α, Y)`, computed |
+| | `μ`, `α`, `η`, `rg` | computed (`resNF`, or the factor itself) |
+| | `e` | the factor's multiplicity, computed |
+| | `c`, `ys`, `z0`, `dinv` | computed by `placeP` |
+| | `N` | a precision parameter; the run passes the bound `precPP` needs (as milestone 2's `supportNK`) |
+| | `F`, `S` | services (factorization, certificates); their outputs are checked |
+| `prinOfP` | `C`, `s`, `m` | problem data / computed (`s` from `supportP`, `m` from P4) |
+| | `δ`, `M`, the rows, the unknowns | computed |
+| | `u`, `u′` | computed (`kernelF`, `solveF`) and self-checked by `checkPrinRest` |
+| `precPP` | `C`, `s`, `m` | decides a computed predicate |
+
+No stage takes a supplied witness or sub-problem.
+
+**Degenerate settings.**
+- `V` constant: `factorQ V = []`, so there are no finite fibres and the support is the fibre at infinity
+  (`suppFacts_supportP` covers it).
+- `N = 0`: `precP e N = max(N, e + 1) ≥ 2`, so every witness still has `≥ 2` coefficients.
+- `e ≥ 2` with the factor's coordinates as uniformizer: `deg g < n` is proved, since `g² ∣ F(a, Y)`.
+- `F_x = 0` at an unramified point: there `w₀ = 0`, the uniformizer `π(x)` needs no `y`-coefficient, and
+  `checkPlaceK_placeP` holds.
+- `m = 0`: `prinOfP` gives a constant (tested).
+- `deg m ≠ 0`: `none` (tested).
+- `precPP` false: `prinOfP` stays sound (`prinOfP_sound` needs no precision). Only completeness reads `precPP`.
+
+**Requests.**
+1. Sign-off of `supportP`'s body (P6-D3) and its helpers `fibAtQ`, `fibAtNF`, `unifP`, `placeQP`, `fibreQP`,
+   `placeNFP`, `fibreNFP` and `fibreP`.
+2. Sign-off of `prinOfP`'s body (P6-D10) with `boundPrinP`, `uStarP`, `condInfP` and `invOfP`.
+3. Sign-off of `precPP`'s body with `deltaP` and `boundOfP`.
+
+After that come the gate prerequisites: the statement pins for P6's signed statements, and the mutation table from
+`scripts/mutate_common.py` on a spec beside the draft.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
