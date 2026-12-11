@@ -12,7 +12,9 @@ On `y³ = x³ + 1` with `supportP`'s fibres:
   uniformizer there) is principal: `prinOfP` answers `u = [0, 1, 0]`;
 - the zero divisor gives a constant.
 
-`div x³` (the bound's `−min m_∞`) and `div (1/x)` (`δ = x`) are principal.
+`div x³` (the bound's `−min m_∞`) and `div (1/x)` (`δ = x`) are principal; at precision 12, so are `(y − 1)²/x³`,
+`(y² + y + 1)/x⁶` and `x³/(y − 1)`; `precPP` fails at precision 1 for `div x³`. With unequal multiplicities at infinity, `div (y − x) = 2Q₁ − Q₂` and
+`div (y² + xy + x²) = Q₂ − 2Q₁` are principal; `2Q₂ − Q₁` (degree 3) is not.
 
 Negative controls (not principal: the curve has genus 1, so `P − Q` is principal only for `P = Q`): `P₁ − Q₁` and
 `R₁ − Q₁` give `none`; and a divisor of nonzero degree gives `none`; `−P₁` has a kernel vector (the constants) that the self-check rejects;
@@ -47,6 +49,23 @@ def mDeg : Mults := ⟨[[1, 0]], [0, 0]⟩
 #guard (prinOfP CF sX ⟨[[3, 3]], [-3, -3]⟩).map (·.u) == some [oz [0, 0, 0, 1], 0, 0]
 #guard precPP CF sX ⟨[[-1, -1]], [1, 1]⟩
 #guard (prinOfP CF sX ⟨[[-1, -1]], [1, 1]⟩).map (·.u) == some [1, 0, 0]
+
+-- at precision 12: `(y − 1)²/x³` (`δ = x³`; its inverse `(y² + y + 1)²/x³` needs the bound of `−m`), `(y² + y + 1)/x⁶`,
+-- and `x³/(y − 1)` (`= y² + y + 1`, with `δ = 1` for `m` and `δ' = x³`)
+def sX12 : WSuppK ℚ Wt := ⟨[fibreQP S CF (oz [0, 1]) 12], fibreQP S CF.atInf pX 12⟩
+#guard precPP CF sX12 ⟨[[3, -3]], [1, 1]⟩ && precPP CF sX12 ⟨[[-6, -3]], [4, 4]⟩ && precPP CF sX12 ⟨[[-3, 3]], [-1, -1]⟩
+#guard (prinOfP CF sX12 ⟨[[3, -3]], [1, 1]⟩).map (·.u) == some [1, oz [-2], 1]
+#guard (prinOfP CF sX12 ⟨[[-6, -3]], [4, 4]⟩).map (·.u) == some [1, 1, 1]
+#guard (prinOfP CF sX12 ⟨[[-3, 3]], [-1, -1]⟩).isSome
+-- `precPP` needs the finite clause: precision 1 is too low for `div x³` over `x = 0`
+def sX1 : WSuppK ℚ Wt := ⟨[fibreQP S CF (oz [0, 1]) 1], fibreQP S CF.atInf pX 12⟩
+#guard !precPP CF sX1 ⟨[[3, 3]], [-3, -3]⟩
+
+-- unequal multiplicities at infinity (the conditions at infinity are active, with `y`-terms: the reflection by `M − k`):
+-- `div (y − x) = 2Q₁ − Q₂` and `div (y² + xy + x²) = Q₂ − 2Q₁`
+#guard (prinOfP CF sX ⟨[[0, 0]], [2, -1]⟩).map (·.u) == some [oz [0, -1], 1, 0]
+#guard (prinOfP CF sX ⟨[[0, 0]], [-2, 1]⟩).map (·.u) == some [oz [0, 0, 1], oz [0, 1], 1]
+#guard (prinOfP CF sX ⟨[[0, 0]], [-1, 2]⟩).isNone
 
 -- negative controls
 -- `−P₁`: `L(P₁) = K` gives a kernel vector, and the self-check rejects it
