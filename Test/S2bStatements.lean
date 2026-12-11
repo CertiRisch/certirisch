@@ -2,6 +2,8 @@ import Risch.S2b.Conservative
 import Risch.S2b.PtDyn
 import Risch.S2b.FreeRun
 import Risch.S2b.CompleteOn
+import Risch.S2b.CanonRun
+import Risch.S2b.NoLedgerCert
 import Risch.S2b.Final
 import Risch.S2b.HypReal
 import Risch.S2b.IntegrateESound
@@ -2726,6 +2728,39 @@ def S2bInR_C (e₀ : ExprK (FQ k)) : Prop :=
 example : @S2bStatements.S2bInR_C = @Risch.S2b.S2bInR := rfl
 end D_S2bInR_C
 
+/-! ADR 0063 step 3 (signed off 2026-12-11, conditional sign-off of the lead): S3-D1 `S2bInW`, S3-S1
+`buildFQ_noLedger_cert`, S3-S2 `S2bInW_of_S2bInR`; C-S2 and A2-S8 amended to `S2bInW rep`. -/
+
+section D_S2bInW_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+variable {k : ℕ}
+def S2bInW_C (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
+  S2bInR e₀ ∨ (InTransClass e₀ ∧ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀)
+example : @S2bStatements.S2bInW_C = @Risch.S2b.S2bInW := rfl
+end D_S2bInW_C
+
+section T_buildFQ_noLedger_cert
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+theorem buildFQ_noLedger_cert (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (h : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀)
+    {c : RepCertC (FQ k) (FQ (k + nEL e₀))} (hb : buildFQ rep k e₀ = .ok c) :
+    c.hasW = false ∧ c.ledger = [] :=
+  by
+  first | (apply _root_.Risch.S2b.buildFQ_noLedger_cert <;> assumption) | exact _root_.Risch.S2b.buildFQ_noLedger_cert
+#same_type S2bStatements.buildFQ_noLedger_cert _root_.Risch.S2b.buildFQ_noLedger_cert
+#same_binders S2bStatements.buildFQ_noLedger_cert Risch.S2b.buildFQ_noLedger_cert
+end T_buildFQ_noLedger_cert
+
+section T_S2bInW_of_S2bInR
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+variable {k : ℕ}
+theorem S2bInW_of_S2bInR (rep : FQRep) (e₀ : ExprK (FQ k)) (h : S2bInR e₀) : S2bInW rep e₀ :=
+  by
+  first | (apply _root_.Risch.S2b.S2bInW_of_S2bInR <;> assumption) | exact _root_.Risch.S2b.S2bInW_of_S2bInR
+#same_type S2bStatements.S2bInW_of_S2bInR _root_.Risch.S2b.S2bInW_of_S2bInR
+#same_binders S2bStatements.S2bInW_of_S2bInR Risch.S2b.S2bInW_of_S2bInR
+end T_S2bInW_of_S2bInR
+
 section D_ptDyn_C
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
@@ -2908,12 +2943,22 @@ universe v
 variable {k : ℕ}
 open Risch.Roots
 theorem integrateE_completeOn (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x) :
-    ExpCompleteOn S2bInR (runE (towerBuilderFQ k) rep) :=
+    ExpCompleteOn (S2bInW rep) (runE (towerBuilderFQ k) rep) :=
   by
   first | (apply _root_.Risch.S2b.integrateE_completeOn <;> assumption) | exact _root_.Risch.S2b.integrateE_completeOn
 #same_type S2bStatements.integrateE_completeOn _root_.Risch.S2b.integrateE_completeOn
 #same_binders S2bStatements.integrateE_completeOn Risch.S2b.integrateE_completeOn
 end T_integrateE_completeOn
+
+section T_integrateE_completeOn_repCanon
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+theorem integrateE_completeOn_repCanon {k : ℕ} :
+    ExpCompleteOn (S2bInW repCanon) (runE (towerBuilderFQ k) repCanon) :=
+  by
+  first | exact _root_.Risch.S2b.integrateE_completeOn_repCanon | (apply @_root_.Risch.S2b.integrateE_completeOn_repCanon)
+#same_type S2bStatements.integrateE_completeOn_repCanon _root_.Risch.S2b.integrateE_completeOn_repCanon
+#same_binders S2bStatements.integrateE_completeOn_repCanon Risch.S2b.integrateE_completeOn_repCanon
+end T_integrateE_completeOn_repCanon
 
 /-! Stage S2b-S: C-S6 `expLog_eq_one`, `exists_lawfulRep`, `isK₀LogForm_logDeriv`, `isK₀LogForm_deriv` (signed text). -/
 
