@@ -546,6 +546,7 @@ import Risch.AlgC.M4.P6.PlaceProdP
 import Risch.AlgC.M4.P6.PrinOfP
 import Risch.AlgC.M4.P6.PrinLinP
 import Risch.AlgC.M4.P6.PrinInfP
+import Risch.AlgC.M4.P6.PrinRepP
 import Risch.AlgC.M4.P6.InfBoundP
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M4.Bridge4
