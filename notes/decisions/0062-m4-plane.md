@@ -6180,6 +6180,31 @@ The total is **about 2,045 lines**, against the 1,500–2,500 of §2.28.13. **P7
 with D (3,050–6,700). The projection now likely passes the 12,000 trigger within D. Per the overnight instruction I
 continue until the actual total passes it, and report then.
 
+#### 2.28.15 P7-S1 proved: the plane torsion theorem (2026-12-11, 6,121 lines)
+
+**`torsion_iff_red_P`** (`TorsionP.lean`, commit `e52c7072`; axioms `propext`, `Classical.choice`, `Quot.sound`).
+It follows §2.28.2 (A) step by step. Its Lean hypotheses, for the record (the signed text is prose):
+- class P (`ClassPShape`, `F_n(1, ·)` separable, smooth over `K̄`);
+- `R` with `R.Realizes σ`, `p ≠ 2`, and `RedHypP R σ C s`. Only its `intF`, `good` and `topSep` fields are used;
+- the base point: `evalAt F x_A y_A = 0`; `x_A`, `y_A` `p`-integral (H5); `fibre C x_A` separable (H6); `F_y(A)` a
+  `p`-unit (H10); `det M_g` a `p`-unit; and H6 mod `p` (`(F̄(x̄_A, ·))` separable);
+- `D = wdivFun s m` with `SuppFacts` and `degWK s m = 0`, `1 ≤ N`, `LinEqP (N • D̄) 0`.
+
+`K` is any field of characteristic 0, not necessarily a number field. That is more general than §2.28.2 (A)'s "over a
+number field" and changes no use of it.
+
+The new pieces of A4 (about 610 lines):
+
+| file | content |
+|---|---|
+| `GoodSmP` | smoothness over `𝕂` and `SmoothCp` at infinity, from good reduction |
+| `CheckIP` | `checkI_of_redDiv` (roots of `charpolyAt` are coordinates of points over the place, `exists_hom_of_root`) |
+| `TorsAuxP` | `degP`, degree 0 of principal divisors, linearity of `redDivσP`, the rational place |
+| `TorsionP` | the assembly |
+
+**(A) is complete:** A1 (F-S1 in characteristic `p`), A2 (`exists_reducedP`), A3 (`linEqP_redDivσP`) and A4.
+**P7 so far: 6,121.** Remaining before the library gate: B (base points; 500–1,200) and C (the prime; 1,300–3,000).
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
