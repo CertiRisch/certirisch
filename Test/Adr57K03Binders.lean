@@ -633,6 +633,8 @@ import Risch.AlgC.M4.P8.ResResFinPK
 import Risch.AlgC.M4.P8.ResResInfPK
 import Risch.AlgC.M4.P8.ResDivPKSpec
 import Risch.AlgC.M4.P8.PrecNPK
+import Risch.AlgC.M4.P8.TaylorMapP
+import Risch.AlgC.M4.P8.PrimeRBP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1192,6 +1194,15 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P8.coeff_zero_of_DOverK_any, "G"),
   (`Risch.AlgC.M4.P8.resDivPK_spec, "G"),
   (`Risch.AlgC.M4.P8.res_resDivPK_inf, "G"),
+  (`Risch.AlgC.M4.P8.branchA_map, "G"),
+  (`Risch.AlgC.M4.P8.constantCoeff_map', "G"),
+  (`Risch.AlgC.M4.P8.detK_map, "G"),
+  (`Risch.AlgC.M4.P8.evalAt_map, "G"),
+  (`Risch.AlgC.M4.P8.evalSerL_map, "G"),
+  (`Risch.AlgC.M4.P8.fibre_map, "G"),
+  (`Risch.AlgC.M4.P8.powerSeries_map_inv, "G"),
+  (`Risch.AlgC.M4.P8.taylorEntry_map, "G"),
+  (`Risch.AlgC.M4.P8.taylorP_map, "G"),
   (`Risch.AlgC.M4.P8.evalAt_bc, "G"),
   (`Risch.AlgC.M4.P8.overPlσP_down, "G"),
   (`Risch.AlgC.M4.P8.pt_root_injective_P, "G"),
