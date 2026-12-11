@@ -6001,9 +6001,9 @@ extension branch (`K = ℚ[Y]/(φ)`) needs no further condition on the factor `�
 | file | content | lines |
 |---|---|---|
 | `Wronski.lean` | P7-W1 `det_wmat_ne_zero`: over a field of characteristic 0, independent power series have a nonzero Wronskian (by `W(w·h) = w^g·W(h)`, factoring out `X^o` and a unit, and expanding along the row of 1's) | 185 |
-| `WronskiTaylor.lean` | the chain rule along a branch; `D^k(Φh/Φ F_y) = Φ(P_k h)/Φ(F_y)^{2k+1}`; P7-W2 `detK_taylorP_ne_zero_iff`: `det M_g(A) ≠ 0 ↔ B(A) ≠ 0` for one polynomial `B = det[P_k h_i]` | 215 |
+| `WronskiTaylor.lean` | the chain rule along a branch; `D^k(Φh/Φ F_y) = Φ(P_k h)/Φ(F_y)^{2k+1}`; P7-W2 `detK_taylorP_ne_zero_iff`: `det M_g(A) ≠ 0 ↔ B(A) ≠ 0` for one polynomial `B = det[P_k h_i]` | 209 |
 | `WronskiRes.lean` | along a branch, `Φ(P) = 0 ↔ F ∣ P` (resultants; Gauss over `K(x)`) | 103 |
-| `WronskiExists.lean` | the `ω_h/ds` are independent; specialization of resultants at a fibre; `B` and the resultants commute with base change; P7-S3 | 250 |
+| `WronskiExists.lean` | the `ω_h/ds` are independent; specialization of resultants at a fibre; `B` and the resultants commute with base change; P7-S3 | 256 |
 
 **How the argument went, against §2.28.2 (B).** As designed, except that no Wronskian over the function field was
 needed: the Wronskian is taken of power series along one branch over `ℚ̄`, where independence comes from
