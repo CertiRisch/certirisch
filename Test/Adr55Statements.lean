@@ -13,6 +13,8 @@ import Risch.TB.S8
 import Risch.TB.NL.TowerSF
 import Risch.TB.Instance
 import Risch.TB.RebaseLawful
+import Risch.TB.NL.IndepExt
+import Risch.TB.NL.NoWit
 
 /-!
 # ADR 0055's signed-off statements and definitions (stages 1, 2a and 2b), machine-checked against the repository
@@ -56,6 +58,12 @@ lead, 2026-11-29). No stage-2 statement remains a stated proposition.
 0051's C-S9c (every entry with nonzero entries and checked representatives is decided at some
 enumerated point), over which `searchPt`'s second stage takes `Nat.find` (the lead, 2026-12-01, form
 (a)). Its proof is ADR 0051's stage S2b-P; amendment S′ lands on `main` only with it.
+
+**Theorems (ADR 0063 step 4.2, built and checked here, the same way).** S4-S7 `noWitB_spec`, S4-S1a
+`noWitRun_of_noLedgerRun` and S4-S1b `ledgerIndep_of_noLedgerRun` in the signed-off text
+(`0063-draft/Step4Draft.lean`, signed off 2026-12-11), taken from the repository. The definitions
+S4-D1 `IndepRun`, S4-D1h `LedgerIndep` (with `usedSyms`), S4-D2 `NoWitRun`, S4-D2c `noWitGo`/`noWitB`
+and S4-D4 `InTransClassI`, and `LedgerE.idx` (moved to `Check.lean`), are pinned below with the rest.
 
 **The interface instance (TB-S9, completing ADR 0055).** `towerBuilderFQ` in the draft's text,
 pinned to the repository's by `rfl` (built from TB-S5, TB-S6, TB-S8 and TB-S10; the lead,
@@ -507,6 +515,31 @@ theorem noLedgerB_spec (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
 #same_type Adr55Check.T.noLedgerB_spec _root_.Risch.TB.noLedgerB_spec
 #same_binders Adr55Check.T.noLedgerB_spec _root_.Risch.TB.noLedgerB_spec
 
+-- noWitB_spec: ADR 0063 S4-S7 (signed off 2026-12-11)
+theorem noWitB_spec {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+    [ConstSpan K₀] [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : noWitB cf e₀ = true) : NoWitRun cf e₀ := by
+  first | (apply _root_.Risch.TB.noWitB_spec <;> assumption) | exact _root_.Risch.TB.noWitB_spec | (apply @_root_.Risch.TB.noWitB_spec <;> assumption)
+#same_type Adr55Check.T.noWitB_spec _root_.Risch.TB.noWitB_spec
+#same_binders Adr55Check.T.noWitB_spec _root_.Risch.TB.noWitB_spec
+
+-- noWitRun_of_noLedgerRun: ADR 0063 S4-S1a (signed off 2026-12-11)
+theorem noWitRun_of_noLedgerRun {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+    [ConstSpan K₀] [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : NoLedgerRun cf e₀) : NoWitRun cf e₀ := by
+  first | (apply _root_.Risch.TB.noWitRun_of_noLedgerRun <;> assumption) | exact _root_.Risch.TB.noWitRun_of_noLedgerRun | (apply @_root_.Risch.TB.noWitRun_of_noLedgerRun <;> assumption)
+#same_type Adr55Check.T.noWitRun_of_noLedgerRun _root_.Risch.TB.noWitRun_of_noLedgerRun
+#same_binders Adr55Check.T.noWitRun_of_noLedgerRun _root_.Risch.TB.noWitRun_of_noLedgerRun
+
+-- ledgerIndep_of_noLedgerRun: ADR 0063 S4-S1b (signed off 2026-12-11; non-vacuity, decision 4)
+theorem ledgerIndep_of_noLedgerRun {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+    [ConstSpan K₀] [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : NoLedgerRun cf e₀) (κ : K₀ →+* ℂ) (r : ℝ) :
+    LedgerIndep cf e₀ κ r := by
+  first | (apply _root_.Risch.TB.ledgerIndep_of_noLedgerRun <;> assumption) | exact _root_.Risch.TB.ledgerIndep_of_noLedgerRun | (apply @_root_.Risch.TB.ledgerIndep_of_noLedgerRun <;> assumption)
+#same_type Adr55Check.T.ledgerIndep_of_noLedgerRun _root_.Risch.TB.ledgerIndep_of_noLedgerRun
+#same_binders Adr55Check.T.ledgerIndep_of_noLedgerRun _root_.Risch.TB.ledgerIndep_of_noLedgerRun
+
 -- logIndepFQ_sound: text of ADR 0055 signed-off draft (0055-draft/signed/Draft.lean; v5, signed off 2026-11-25)
 theorem logIndepFQ_sound (rep : FQRep) (k J : ℕ) (bs : List (FQ (k + J))) (κ : FQ (k + J))
     (h : (FQOps.opsFQ rep k J).logIndep bs κ = true) :
@@ -754,6 +787,12 @@ def LedgerE.map_C {K₀ : Type} (φ : K₀ → K) : LedgerE K₀ → LedgerE K
   | .expK i a => .expK i (φ a)
 
 example : @Adr55Check.Check.LedgerE.map_C = @Risch.TB.LedgerE.map := by pin_def Adr55Check.Check.LedgerE.map_C Risch.TB.LedgerE.map
+
+/-- An entry's index (moved from `MapRebase.lean` for ADR 0063 S4-D1h's `usedSyms`). -/
+def LedgerE.idx_C {X : Type} : LedgerE X → ℕ
+  | .logK i .. | .expK i _ => i
+
+example : @Adr55Check.Check.LedgerE.idx_C = @Risch.TB.LedgerE.idx := by pin_def Adr55Check.Check.LedgerE.idx_C Risch.TB.LedgerE.idx
 /-- (amendment, the lead 2026-11-26) A coefficient on an **absolute** log entry must be even (the
 entry fixes only `b²`). -/
 def absOK_C (e : LedgerE K) (z : ℤ) : Bool :=
@@ -2033,6 +2072,29 @@ def noLedgerB_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Bool :=
 
 example : @Adr55Check.Builder.noLedgerB_C = @Risch.TB.noLedgerB := by pin_def Adr55Check.Builder.noLedgerB_C Risch.TB.noLedgerB
 
+/-- **ADR 0063 S4-D2c (signed off 2026-12-11). The loop of `noWitB`**: `noLedgerGo` without the
+empty-ledger test. -/
+def noWitGo_C (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) :
+    ℕ → BRun K → Bool → Bool
+  | 0, _, _ => false
+  | f + 1, rn, tw =>
+    (let b := match bpass cf rn sub sub0 [] [] (some []) with
+      | .go b | .fail _ b | .rescale _ _ b | .rescaleE _ _ b | .rescaleS _ b => b
+     !(b.anns.any fun pa => match pa.2 with | .genW .. => true | _ => false)) &&
+    (match loopStep cf sub sub0 rn tw with
+      | .inl _ => true
+      | .inr (rn', tw', _) => noWitGo cf sub sub0 f rn' tw')
+
+example : @Adr55Check.Builder.noWitGo_C = @Risch.TB.noWitGo := by pin_def Adr55Check.Builder.noWitGo_C Risch.TB.noWitGo
+
+/-- **ADR 0063 S4-D2c (signed off 2026-12-11). A computable sufficient check that pass 1 pushes no
+witness generator**, within `fuelOf e₀ + 1` passes. Untrusted helper; its spec (S4-S7) is what
+counts. -/
+def noWitB_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Bool :=
+  noWitGo cf (e₀.mapC cf.ι).subterms e₀.subterms (fuelOf e₀ + 1) {} false
+
+example : @Adr55Check.Builder.noWitB_C = @Risch.TB.noWitB := by pin_def Adr55Check.Builder.noWitB_C Risch.TB.noWitB
+
 /-- **(ADR 0063 step 2)** The state a pass outcome carries (every outcome carries one: the trace is
 total). Equal to `Sup.BR.st`; stated here so that `Interface.lean` can use it. -/
 def BR.st_C : BR K₀ K → BSt K₀ K
@@ -2652,7 +2714,68 @@ def NoSymRun_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Prop :=
 
 example : @Adr55Check.Interface.NoSymRun_C = @Risch.TB.NoSymRun := by pin_def Adr55Check.Interface.NoSymRun_C Risch.TB.NoSymRun
 
+/-- **ADR 0063 S4-D2 (signed off 2026-12-11). No witness generator in pass 1**: every pass of
+pass 1, from every restart choice `Reached` from `{}`, ends with no witness generator among its
+annotations. `NoLedgerRun` without its empty-ledger half. -/
+def NoWitRun_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Prop :=
+  let sub0 := e₀.subterms
+  let sub := (e₀.mapC cf.ι).subterms
+  ∀ rn, Reached cf sub sub0 rn →
+    (BR.st (bpass cf rn sub sub0 [] [] (some []))).anns.all
+      (fun pa => match pa.2 with | .genW .. => false | _ => true) = true
+
+example : @Adr55Check.Interface.NoWitRun_C = @Risch.TB.NoWitRun := by pin_def Adr55Check.Interface.NoWitRun_C Risch.TB.NoWitRun
+
+/-- **ADR 0063 (signed off 2026-12-11, with S4-D1h).** The symbols pass 1's ledgers use: the indices
+of the entries of every reached pass. -/
+def usedSyms_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Set ℕ :=
+  {i | ∃ rn, Reached cf (e₀.mapC cf.ι).subterms e₀.subterms rn ∧
+    ∃ ent ∈ (BR.st (bpass cf rn (e₀.mapC cf.ι).subterms e₀.subterms [] [] (some []))).L,
+      ent.idx = i}
+
+example : @Adr55Check.Interface.usedSyms_C = @Risch.TB.usedSyms := by pin_def Adr55Check.Interface.usedSyms_C Risch.TB.usedSyms
+
+/-- **ADR 0063 S4-D1 (signed off 2026-12-11; internal). The run's ledger read at the actual
+constants by one ring hom**: `κ` extends to `κ' : K →+* ℂ` (injective, since `K` is a field) under
+which every reached pass-1 ledger is consistent in `cS r` (TB-D7's `LedgerConsistent`: each entry's
+`E(a) = b`). -/
+def IndepRun_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) (κ : K₀ →+* ℂ) (r : ℝ) : Prop :=
+  ∃ κ' : K →+* ℂ, (∀ c₀, κ' (cf.ι c₀) = κ c₀) ∧
+    ∀ rn, Reached cf (e₀.mapC cf.ι).subterms e₀.subterms rn →
+      LedgerConsistent cf.σ
+        (BR.st (bpass cf rn (e₀.mapC cf.ι).subterms e₀.subterms [] [] (some []))).L κ'
+        (Risch.Analytic.cS r)
+
+example : @Adr55Check.Interface.IndepRun_C = @Risch.TB.IndepRun := by pin_def Adr55Check.Interface.IndepRun_C Risch.TB.IndepRun
+
+/-- **ADR 0063 S4-D1h (signed off 2026-12-11; the headlines' form, the lead's decision 2). The
+ledger's constants are algebraically independent over `κ(K₀)`**: there are values `s` of the used
+symbols, `AlgebraicIndependent` over the subfield `κ.fieldRange` of `ℂ`, such that every reading
+`κ'` of `K` that extends `κ` and sends each used symbol to its value reads every reached pass-1
+ledger consistently in `cS r`. (So `s` are the actual constants: `log 2`, `e`, `e^{κ c₀}`, ….) -/
+def LedgerIndep_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) (κ : K₀ →+* ℂ) (r : ℝ) : Prop :=
+  ∃ s : ℕ → ℂ, AlgebraicIndependent κ.fieldRange (fun i : usedSyms cf e₀ => s i) ∧
+    ∀ κ' : K →+* ℂ, (∀ c₀, κ' (cf.ι c₀) = κ c₀) → (∀ i ∈ usedSyms cf e₀, κ' (cf.σ.getD i 0) = s i) →
+      ∀ rn, Reached cf (e₀.mapC cf.ι).subterms e₀.subterms rn →
+        LedgerConsistent cf.σ
+          (BR.st (bpass cf rn (e₀.mapC cf.ι).subterms e₀.subterms [] [] (some []))).L κ'
+          (Risch.Analytic.cS r)
+
+example : @Adr55Check.Interface.LedgerIndep_C = @Risch.TB.LedgerIndep := by pin_def Adr55Check.Interface.LedgerIndep_C Risch.TB.LedgerIndep
+
 end NoLedger
+
+open Risch.Analytic in
+/-- **ADR 0063 S4-D4 (signed off 2026-12-11). The transcendental class with independent ledger
+constants**, for a representative `rep`: defined at real parameter values `κ`, transcendental chain
+there, and the run's ledger constants independent over `κ(FQ k)` there (the same `κ`, `r`). -/
+def InTransClassI_C {k : ℕ} (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
+  ∃ (κ : FQ k →+* ℂ) (r : ℝ), RealK κ ∧
+    e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) ∧
+    ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀ ∧
+    LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r
+
+example : @Adr55Check.Interface.InTransClassI_C = @Risch.TB.InTransClassI := by pin_def Adr55Check.Interface.InTransClassI_C Risch.TB.InTransClassI
 
 /-- **TB-D8 (v3).** The builder over `FQ k`, with as many symbols as the input has exp/log
 subterms (decision 1), for a representative `rep` (untrusted, H4). -/
