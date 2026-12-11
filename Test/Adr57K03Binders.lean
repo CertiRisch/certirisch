@@ -627,6 +627,8 @@ import Risch.AlgC.M4.P8.ResDivPK
 import Risch.AlgC.M4.P8.ResReadP
 import Risch.AlgC.M4.P8.ResReadPK
 import Risch.AlgC.M4.P8.ResDivPKStruct
+import Risch.AlgC.M4.P8.ResDivPKEntry
+import Risch.AlgC.M4.P8.ResAtBC
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1178,6 +1180,10 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P8.res_read_inf_P, "G"),
   (`Risch.AlgC.M4.P8.center_over_fin_K, "G"),
   (`Risch.AlgC.M4.P8.coeff0_sum_eval₂, "G"),
+  (`Risch.AlgC.M4.P8.avg_step, "G"),
+  (`Risch.AlgC.M4.P8.eval₂_mapP, "G"),
+  (`Risch.AlgC.M4.P8.eval₂_zero_of_dvd, "G"),
+  (`Risch.AlgC.M4.P8.res_at_bc, "G"),
   (`Risch.AlgC.M4.P8.evalAt_bc, "G"),
   (`Risch.AlgC.M4.P8.overPlσP_down, "G"),
   (`Risch.AlgC.M4.P8.pt_root_injective_P, "G"),
