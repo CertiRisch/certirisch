@@ -15,6 +15,7 @@ import Risch.TB.Instance
 import Risch.TB.RebaseLawful
 import Risch.TB.NL.IndepExt
 import Risch.TB.NL.NoWit
+import Risch.TB.NL.FreeL
 
 /-!
 # ADR 0055's signed-off statements and definitions (stages 1, 2a and 2b), machine-checked against the repository
@@ -64,6 +65,10 @@ enumerated point), over which `searchPt`'s second stage takes `Nat.find` (the le
 (`0063-draft/Step4Draft.lean`, signed off 2026-12-11), taken from the repository. The definitions
 S4-D1 `IndepRun`, S4-D1h `LedgerIndep` (with `usedSyms`), S4-D2 `NoWitRun`, S4-D2c `noWitGo`/`noWitB`
 and S4-D4 `InTransClassI`, and `LedgerE.idx` (moved to `Check.lean`), are pinned below with the rest.
+
+**Theorems (ADR 0063 step 4.3, the same way).** S4-S2 (TB-S8 `buildFQ_complete` and the field
+`TowerBuilderFQ.complete`, with the third disjunct `NoWitRun ∧ LedgerIndep`), S4-S2b (TB-S12
+`fuelOf_sufficient` on `sfIn ∨ NoWitRun`) and S4-S5 `ledgerFree_of_indep`, in the signed-off text.
 
 **The interface instance (TB-S9, completing ADR 0055).** `towerBuilderFQ` in the draft's text,
 pinned to the repository's by `rfl` (built from TB-S5, TB-S6, TB-S8 and TB-S10; the lead,
@@ -437,11 +442,13 @@ theorem absorbed_nonvacuous (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : 
 #same_binders Adr55Check.T.absorbed_nonvacuous _root_.Risch.TB.absorbed_nonvacuous
 
 open Risch.Analytic in
--- buildFQ_complete: TB-S8 (stage 2b-ii-b) as widened by ADR 0063 S2-S1 (the lead, 2026-12-10, (A′)): sfIn or NoLedgerRun
+-- buildFQ_complete: TB-S8 (stage 2b-ii-b) as widened by ADR 0063 S2-S1 (the lead, 2026-12-10, (A′)): sfIn or NoLedgerRun; and by ADR 0063 S4-S2 (signed off 2026-12-11): or NoWitRun with LedgerIndep
 theorem buildFQ_complete (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
     (hκ : RealK κ) (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
     (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
-    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : ∃ c, buildFQ rep k e₀ = .ok c := by
+    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ ∨
+      (NoWitRun (cfFQ rep k (nEL e₀)) e₀ ∧ LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r)) :
+    ∃ c, buildFQ rep k e₀ = .ok c := by
   first | (apply _root_.Risch.TB.buildFQ_complete <;> assumption) | exact _root_.Risch.TB.buildFQ_complete | (apply @_root_.Risch.TB.buildFQ_complete <;> assumption)
 #same_type Adr55Check.T.buildFQ_complete _root_.Risch.TB.buildFQ_complete
 #same_binders Adr55Check.T.buildFQ_complete _root_.Risch.TB.buildFQ_complete
@@ -493,9 +500,9 @@ theorem reached_charged_kinds (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (rn 
 #same_binders Adr55Check.T.reached_charged_kinds _root_.Risch.TB.reached_charged_kinds
 
 open Risch.Analytic in
--- fuelOf_sufficient: TB-S12 (stage 2a) as restated (the lead, 2026-11-27, option 2), widened by ADR 0063 S2-S3 (the lead, 2026-12-10, (A′))
+-- fuelOf_sufficient: TB-S12 (stage 2a) as restated (the lead, 2026-11-27, option 2), widened by ADR 0063 S2-S3 (the lead, 2026-12-10, (A′)) and S4-S2b (signed off 2026-12-11): sfIn or NoWitRun
 theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
-    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) :
+    (hsf : sfIn e₀ = true ∨ NoWitRun (cfFQ rep k (nEL e₀)) e₀) :
     buildFQ rep k e₀ ≠ .error (.outOfScope "fuel") := by
   first | (apply _root_.Risch.TB.fuelOf_sufficient <;> assumption) | exact _root_.Risch.TB.fuelOf_sufficient | (apply @_root_.Risch.TB.fuelOf_sufficient <;> assumption)
 #same_type Adr55Check.T.fuelOf_sufficient _root_.Risch.TB.fuelOf_sufficient
@@ -539,6 +546,17 @@ theorem ledgerIndep_of_noLedgerRun {K₀ K : Type} [Field K₀] [DecidableEq K�
   first | (apply _root_.Risch.TB.ledgerIndep_of_noLedgerRun <;> assumption) | exact _root_.Risch.TB.ledgerIndep_of_noLedgerRun | (apply @_root_.Risch.TB.ledgerIndep_of_noLedgerRun <;> assumption)
 #same_type Adr55Check.T.ledgerIndep_of_noLedgerRun _root_.Risch.TB.ledgerIndep_of_noLedgerRun
 #same_binders Adr55Check.T.ledgerIndep_of_noLedgerRun _root_.Risch.TB.ledgerIndep_of_noLedgerRun
+
+open Risch.Analytic in
+-- ledgerFree_of_indep: ADR 0063 S4-S5 (signed off 2026-12-11)
+theorem ledgerFree_of_indep (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
+    (hκ : RealK κ) (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hw : NoWitRun (cfFQ rep k (nEL e₀)) e₀) (hi : LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r)
+    {c : RepCertC (FQ k) (FQ (k + nEL e₀))} (hb : buildFQ rep k e₀ = .ok c) (hd : c.descent = none) :
+    LedgerFree (symsFQ k (nEL e₀)) c.ledger := by
+  first | (apply _root_.Risch.TB.ledgerFree_of_indep <;> assumption) | exact _root_.Risch.TB.ledgerFree_of_indep | (apply @_root_.Risch.TB.ledgerFree_of_indep <;> assumption)
+#same_type Adr55Check.T.ledgerFree_of_indep _root_.Risch.TB.ledgerFree_of_indep
+#same_binders Adr55Check.T.ledgerFree_of_indep _root_.Risch.TB.ledgerFree_of_indep
 
 -- logIndepFQ_sound: text of ADR 0055 signed-off draft (0055-draft/signed/Draft.lean; v5, signed off 2026-11-25)
 theorem logIndepFQ_sound (rep : FQRep) (k J : ℕ) (bs : List (FQ (k + J))) (κ : FQ (k + J))
@@ -2800,7 +2818,9 @@ structure TowerBuilderFQ_C (k : ℕ) where
   complete : ∀ rep e₀ (κ : FQ k →+* ℂ) (r : ℝ), RealK κ →
     e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) →
     ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀ →
-    (sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) → ∃ c, build rep e₀ = .ok c
+    (sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ ∨
+      (NoWitRun (cfFQ rep k (nEL e₀)) e₀ ∧ LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r)) →
+    ∃ c, build rep e₀ = .ok c
   refused_meaning : ∀ rep e₀ why, build rep e₀ = .error why → why.Meaning e₀
   ledger_free : ∀ rep e₀ c, build rep e₀ = .ok c →
     ledgerFreeB (cfFQ rep k (nEL e₀)) c.ledger = true → LedgerFree (symsFQ k (nEL e₀)) c.ledger
