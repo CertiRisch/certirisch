@@ -586,6 +586,7 @@ import Risch.AlgC.M4.P7.InfOrdP
 import Risch.AlgC.M4.P7.InfSpecP
 import Risch.AlgC.M4.P7.SpecGlobP
 import Risch.AlgC.M4.P7.RedPrinP
+import Risch.AlgC.M4.P7.GoodSmP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1133,6 +1134,9 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P7.bivσ_map_red, "σ"),
   (`Risch.AlgC.M4.P7.bivσ_map_psi, "σ"),
   (`Risch.AlgC.M4.P7.psi_toZp, "σ"),
+  (`Risch.AlgC.M4.P7.redBivσ_Fst', "σ"),
+  (`Risch.AlgC.M4.P7.smoothCp_atInf, "σ"),
+  (`Risch.AlgC.M4.P7.smoothProjP_𝕂, "σ"),
   (`Risch.AlgC.M4.P7.linEqP_redDivσP, "σ"),
   (`Risch.AlgC.M4.P7.ptsRedσP_apply', "σ"),
   (`Risch.AlgC.M4.P7.sum_vOf_eq_redDiv, "σ"),
