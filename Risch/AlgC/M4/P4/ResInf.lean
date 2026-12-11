@@ -232,6 +232,7 @@ the normalized place `p₀` at `β` (`x ↦ t⁻¹`, `y ↦ t⁻¹·Y_β(t)`) wi
 theorem res_inf (hC : ClassP inp.C) (p : DPlace Ck L) {e : ℤ} (he : 0 < e)
     (hx : (p.φ R.x).orderTop = ((-e : ℤ) : WithTop ℤ)) :
     ∃ β : Ck, ((topF inp.C.n inp.C.toPoly).map (algebraMap ℚ Ck)).IsRoot β ∧
+      (0 : WithTop ℤ) ≤ (p.φ R.y * (p.φ R.x)⁻¹).orderTop ∧ β = (p.φ R.y * (p.φ R.x)⁻¹).coeff 0 ∧
       ∃ p₀ : DPlace Ck L, p₀.φ R.x = T⁻¹ ∧ (p₀.φ R.y).coeff (-1) = β ∧
         ∀ z : L, p.res z = (e : Ck) * p₀.res z := by
   obtain ⟨⟨hn, hv, hsh⟩, h2, -⟩ := id hC
@@ -335,7 +336,10 @@ theorem res_inf (hC : ClassP inp.C) (p : DPlace Ck L) {e : ℤ} (he : 0 < e)
   set p₀ := G.placeOf _ isTransc_inv _ hy0
   have hp₀x : p₀.φ R.x = T⁻¹ := G.placeOf_x _ _ _ _
   have hp₀y : p₀.φ R.y = HahnSeries.ofPowerSeries ℤ Ck Z * T⁻¹ := G.placeOf_y _ _ _ _
-  refine ⟨β, hβ, p₀, hp₀x, ?_, ?_⟩
+  refine ⟨β, hβ, hYtop, ?_, p₀, hp₀x, ?_, ?_⟩
+  · show PowerSeries.constantCoeff Y₀ = Yh.coeff 0
+    rw [← hY₀, show (0 : ℤ) = ((0 : ℕ) : ℤ) from rfl, HahnSeries.ofPowerSeries_apply_coeff,
+      PowerSeries.coeff_zero_eq_constantCoeff_apply]
   · rw [hp₀y, ← pow_one (T⁻¹ : LaurentSeries Ck), T_inv_pow_eq, show (-1 : ℤ) = 0 + -((1 : ℕ) : ℤ) by simp,
       HahnSeries.coeff_mul_single_add, mul_one, show (0 : ℤ) = ((0 : ℕ) : ℤ) from rfl,
       HahnSeries.ofPowerSeries_apply_coeff, PowerSeries.coeff_zero_eq_constantCoeff_apply, hZ0]

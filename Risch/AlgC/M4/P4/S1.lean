@@ -111,7 +111,7 @@ theorem res_root_P (hC : ClassP inp.C) (hd : inp.den ≠ 0) (R : AlgReal inp Ck 
       rw [hx'] at hx
       have : (0 : ℤ) ≤ -e := by exact_mod_cast hx
       omega
-  · obtain ⟨β, hβ, p₀, hp₀x, hp₀y, hres⟩ := res_inf R hC p he hx
+  · obtain ⟨β, hβ, -, -, p₀, hp₀x, hp₀y, hres⟩ := res_inf R hC p he hx
     refine ⟨β, hβ, ?_, rhoEvP_root hC β hβ⟩
     rw [hres, rho_res R hC hd p₀ hp₀x, hp₀y]; rfl
 

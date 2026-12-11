@@ -47,19 +47,19 @@ lemma redDivσP_nonneg {p : ℕ} [Fact p.Prime] (σ : K →+* ℚ_[p]) (C : Curv
     exact Finset.sum_nonneg fun _ _ => by rw [Finsupp.single_apply]; split_ifs <;> omega
   · simp
 
-/-- **P7-S1. The plane torsion theorem.** -/
-theorem torsion_iff_red_P (S : Risch.AlgC.IrrCertSystem K W) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+/-- **The plane torsion theorem for any degree-0 divisor** (§2.28.22 E1): P7-S1 with the support replaced by
+`deg D = 0`, and `RedHypP` by its three fields that the proof reads. -/
+theorem torsion_iff_red_P_div (C : Curve K) [Fact (Irreducible C.toPolyK)]
     (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
     (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
     (R : DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ) (hp2 : R.p ≠ 2)
-    (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (s : WSuppK K W)
-    (hs : SuppFacts S C B mc Bi mci s) (hRH : RedHypP R σ C s)
+    (hint : BivIntK R C.toPoly) (hgood : SmoothProjP C.n (redBivσ σ C.toPoly))
+    (hsepb : (topF C.n (redBivσ σ C.toPoly)).Separable)
     (xA yA : K) (hA : evalAt C.toPoly xA yA = 0) (hxA : pIntK R xA = true) (hyA : pIntK R yA = true)
     (hsep : (fibre C xA).Separable) (hchart : pUnitK R (evalAt (derivative C.toPoly) xA yA) = true)
     (hdet : pUnitK R (detK (taylorP C xA yA ((C.n - 1) * (C.n - 2) / 2))) = true)
     (hfibp : ((redBivσ σ C.toPoly).map (evalRingHom (Risch.JacK.rd (embσ σ xA)))).Separable)
-    (m : Mults) (hm : checkMults s m = true) (hdeg : Risch.AlgC.M2.degWK s m = 0)
-    (D : Divisor C) (hD : ⇑D = wdivFun C s m) (N : ℕ) (hN : 1 ≤ N)
+    (D : Divisor C) (hdD : degP C D = 0) (N : ℕ) (hN : 1 ≤ N)
     (hred : LinEqP C.n (redBivσ σ C.toPoly) (N • redDivσP σ C D) 0) :
     (∃ a, PrincipalRel C (N • D) 0 a) ↔ ∃ k : ℕ, 1 ≤ k ∧ ∃ a, PrincipalRel C (k • D) 0 a := by
   classical
@@ -70,9 +70,6 @@ theorem torsion_iff_red_P (S : Risch.AlgC.IrrCertSystem K W) (C : Curve K) [Fact
   by_contra hNo
   push Not at hNo
   have hn3 : 3 ≤ C.n := hC.1
-  have hint : BivIntK R C.toPoly := hRH.intF
-  have hgood : SmoothProjP C.n (redBivσ σ C.toPoly) := hRH.good
-  have hsepb : (topF C.n (redBivσ σ C.toPoly)).Separable := hRH.topSep
   have hint' : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1 := fun i j => (hR.isInt_iff _).1 (hint i j)
   have hxA' : ‖σ xA‖ ≤ 1 := (hR.isInt_iff _).1 hxA
   have hyA' : ‖σ yA‖ ≤ 1 := (hR.isInt_iff _).1 hyA
@@ -85,9 +82,6 @@ theorem torsion_iff_red_P (S : Risch.AlgC.IrrCertSystem K W) (C : Curve K) [Fact
   have hE0 : 0 ≤ E := hEred.1
   -- degrees
   have hcntA : cntP C A = 1 := finrank_placeAt C σ hsm (by omega) xA yA vA hvA
-  have hdD : degP C D = 0 := by
-    rw [← degK3_redDivσP_eq C R σ hC hsq hsm D,
-      redDivσP_deg R C hC hsq hsm B mc Bi mci s m hs hm D (fun v => congrFun hD v), hdeg]
   have hEdeg : degP C E = -r := by
     have h0 := degP_principal C σ hC hsq hsm hsm𝕂 hint' hsmC hsmCI _ a (rel_sub_zero hprin)
     rw [sub_eq_add_neg, degP_add, degP_neg, degP_add, ← natCast_zsmul, degP_zsmul, degP_zsmul, degP_single,
@@ -177,5 +171,25 @@ theorem torsion_iff_red_P (S : Risch.AlgC.IrrCertSystem K W) (C : Curve K) [Fact
   rw [smul_zero] at h2
   rw [show k • (N • D) = N • (k • D) by rw [smul_smul, smul_smul, mul_comm]] at h1
   exact ⟨_, rel_trans C (rel_symm h1) h2⟩
+
+/-- **P7-S1. The plane torsion theorem.** -/
+theorem torsion_iff_red_P (S : Risch.AlgC.IrrCertSystem K W) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (R : DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ) (hp2 : R.p ≠ 2)
+    (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (s : WSuppK K W)
+    (hs : SuppFacts S C B mc Bi mci s) (hRH : RedHypP R σ C s)
+    (xA yA : K) (hA : evalAt C.toPoly xA yA = 0) (hxA : pIntK R xA = true) (hyA : pIntK R yA = true)
+    (hsep : (fibre C xA).Separable) (hchart : pUnitK R (evalAt (derivative C.toPoly) xA yA) = true)
+    (hdet : pUnitK R (detK (taylorP C xA yA ((C.n - 1) * (C.n - 2) / 2))) = true)
+    (hfibp : ((redBivσ σ C.toPoly).map (evalRingHom (Risch.JacK.rd (embσ σ xA)))).Separable)
+    (m : Mults) (hm : checkMults s m = true) (hdeg : Risch.AlgC.M2.degWK s m = 0)
+    (D : Divisor C) (hD : ⇑D = wdivFun C s m) (N : ℕ) (hN : 1 ≤ N)
+    (hred : LinEqP C.n (redBivσ σ C.toPoly) (N • redDivσP σ C D) 0) :
+    (∃ a, PrincipalRel C (N • D) 0 a) ↔ ∃ k : ℕ, 1 ≤ k ∧ ∃ a, PrincipalRel C (k • D) 0 a := by
+  refine torsion_iff_red_P_div C hC hsq hsm R σ hR hp2 hRH.intF hRH.good hRH.topSep xA yA hA hxA hyA hsep hchart
+    hdet hfibp D ?_ N hN hred
+  rw [← degK3_redDivσP_eq C R σ hC hsq hsm D,
+    redDivσP_deg R C hC hsq hsm B mc Bi mci s m hs hm D (fun v => congrFun hD v), hdeg]
 
 end Risch.AlgC.M4.P7

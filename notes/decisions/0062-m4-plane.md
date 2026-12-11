@@ -5826,8 +5826,8 @@ As in `primeQ3`, the termination proof is part of the definition.
 5. **`ratTailP`.**
    - The log term is `c·log a`, with `a = u/δ` and `c = g/(scale·N)`.
    - The remainder `g − c·a′/a` is formed as an `AlgInput` on the same curve:
-     - `a⁻¹` comes from `pc`'s `u′`, `δ′`;
-     - `y′ = −F_x/F_y`, with `F_y` inverted through its Bézout pair with `F` (H2/H4).
+     - ~~`a⁻¹` comes from `pc`'s `u′`, `δ′`~~ `1/u` is `adj(M_u)·e₀ / det M_u` (amended §2.28.27);
+     - `y′ = −F_x/F_y`, with ~~`F_y` inverted through its Bézout pair with `F` (H2/H4)~~ `1/F_y = adj(M_{F_y})·e₀ / det M_{F_y}`, the norm nonzero by separability (amended §2.28.27).
    - The remainder is residue-free by construction, since the residues of `c·a′/a` are `c·ord(a) = res g`. So it goes
      to P5's `residueFreeP`: its `integral` gives the antiderivative plus the log term, and its `notElementary` is
      `notElementary` for `g` (the log term is elementary).
@@ -6407,6 +6407,828 @@ support is computed by `fibreQP` over `x = 0` and `x = −1` (`e = 3`) and at in
   8. the ramified witness relabelled `e = 1`.
 
 **P7: 7,739 lines** (trigger 17,500). Next: the library gate (§2.28.8), then (D) and the run.
+
+#### 2.28.22 Library gate passed; stop for sign-off before (D): its definitions and P7-S5–S10 (2026-12-11)
+
+**Library gate.** `gate_merge.sh adr62-m4` passed and pushed: merge `dc940c7f`, record `603d7c75`, 43 min,
+`Busy: no`. P7-S1 to S4 are on `main`.
+
+**Survey of (D)** (read-only):
+- **Already built.**
+  - P7-D1/S9 exist as P4-D5 `resRatP` and P4-S3 `resRatP_iff` (signed off 2026-12-10): `resRatP inp = true ↔
+    RationalResidues inp` on class P. **Proposal: use them; no new `ratResP`.**
+  - Also built: `supportP` and its `SuppFacts`; `ordRedP` and its spec (P6-S4/S5); `prinOfP` and its spec (P6-S6);
+    `precPP`; `res_root_P`; `residueFreeP`; `scaleOf`/`divMults`; M2's general `divBC` (`LiesOver`).
+- **The extension branch (§2.28.2 (B)) needs a decision (E1 below).**
+  - P7-S1 needs the support over the field of `A`.
+  - But its proof uses the support only for `deg D = 0` (`redDivσP_deg`) and for `RedHypP`'s `intF`, `good` and
+    `topSep`.
+  - So a variant for **any degree-0 divisor** (`torsion_iff_red_P_div`) is a refactor of P7-S1's proof (about 50
+    lines). P7-S1 then becomes its corollary, and its signed statement is unchanged.
+
+**Decisions.**
+- **E1. The extension branch keeps the support over `ℚ` (recommended).** Let `A = (x_A, Y)` over `K = ℚ[Y]/(φ)`
+  (`nfParams φ`). The run then:
+  - computes the support, `m`, `ordRedP` and `prinOfP` over `ℚ`, as the `ℚ` branch does;
+  - applies the torsion argument over `K` to `divBC D` on `C_K = C.baseChange K`, through `torsion_iff_red_P_div`.
+
+  This needs, on class P:
+  - `deg (divBC D) = deg D`;
+  - reduction compatibility: `redDivσP σ_K C_K (divBC D) = redDivσP σ C D` when `σ_K` extends `σ`. These are M3's
+    `b3_redDivσ3_divBC` and `redEq_baseChange3`, which are for Kummer curves only;
+  - torsion transfer: `D` is torsion iff `divBC D` is, as `tora_K3`, by the norm.
+
+  The alternative, **E1′**, is a support over `K`: `supportP` over `NF`, with places over `K(α)`. That needs number
+  field towers or primitive elements, which the repo does not have. Estimate 1,500–3,000 lines. Not recommended.
+- **E2. The prime in the extension branch.** Search `R_K = degOnePrimeNF.find B 1` over `K`, with `p = R_K.p`. Test:
+  - over `ℚ`, at `Rp p`: `primeTestsP`'s rows without the base point (`suppTestsP`);
+  - over `K`, at `R_K`: `baseTestP` and `curveIntK`/`goodTestP` for `C_K`.
+
+  Each half is cofinite in `B` (`p > B`), so the existing per-row lemmas cover both. This needs one new composite
+  definition, `primeTestsExtP`, with its own soundness and cofiniteness (about 150 lines). On the `ℚ` branch
+  `primeP` is used as signed.
+
+**Definitions for sign-off (P7-D2–D9; all problem data computed from `f`, rule 9c).**
+
+| name | content |
+|---|---|
+| `resDivP F S inp N : ℕ × WSuppK ℚ W × Mults` | the scale `m = denLcm`; the support `supportP F S inp N`; at a finite witness `e_w·c_w`, with `c_w` the constant `aEvalP(α_w, ys₀_w) mod μ_w` (rational on scope); at infinity `e_w·rhoEvP(ū_w)`; all multiplied by `m` |
+| `precNP inp m : ℕ` | the precision for `supportP` (§2.28.2 step 2), from `m`, the `e_w` and `deg δ`; independent of `N` |
+| `basePtP C : Option (ℚ × ℚ)`, `xAP C : ℤ × PQ` | a `ℚ` point with H6, `F_y ≠ 0` and `det M_g ≠ 0` by a bounded search, as `basePt3`; else the least `x_A` in `zOrder` with H6 and `det M_g ≠ 0` at a root of an irreducible factor `φ` of `F(x_A, Y)`, with `φ`. Termination by P7-S3 (`Nat.find` inside the definition, as `x0A3`) |
+| `suppTestsP`, `primeTestsExtP`, `primeExtP` | E2's split tests and search (`primeTestsP = suppTestsP && baseTestP`, definitionally) |
+| `ratTailP inp s pc c` | the log block `(x, [(c, u/δ)])` and the remainder `remIn inp (bReduce (`~~`remBlocks inp bs`~~ **`remP inp pc c`**`))` (amended §2.28.27), sent to `residueFreeP`, whose `integral` gets the block added and whose `notElementary` stays |
+| `ratBranchP F S inp` | §2.28.2 steps 1–5: `resDivP`, scaled; **if `degWK s m₁ ≠ 0`, `notElementary` (amended §2.28.25)**; the prime (`primeP` or `primeExtP`); `ordRedP … (ordFuelP p n)` (`none` ↦ `.refused .outOfScope`); `supportP` at `precNP` of `N·m₁`; `prinOfP` (`none` ↦ `notElementary`, `some pc` ↦ `ratTailP` with `c = scale/(m·N)`) |
+| `S41`, `integrateM41` | §2.28.3, with `resRatP` for `ratResP` |
+
+**Statements for sign-off.**
+- **P7-S5 `resDivP_spec`**, on class P with `den ≠ 0` and `RationalResidues inp`, for every `N`, in the form of
+  `resDiv_spec3U`:
+  - `1 ≤ m`;
+  - `checkMults s mults`;
+  - ~~`degWK s mults = 0`~~ (dropped, §2.28.25);
+  - for every realization `R`, `DPlace p`, place `P` and `k` with `DOver R p P k`:
+    `(m : Ck) * p.res R.gVal = k * wdivFun inp.C s mults P`.
+- **P7-S6 `precPP_supportP`**: `checkMults (supportP F S inp N) m → N ≥ precNP inp m → precPP inp.C (supportP F S
+  inp N) m = true`.
+- **P7-S7 `ratBranchP_holds`**: `(ratBranchP F S inp).Holds R` for every realization, on `ClassP inp.C`,
+  `inp.den ≠ 0` and `resRatP inp = true`.
+- **P7-S8 `ratBranchP_ne_refused`**: on `ClassP`, `den ≠ 0` and `RationalResidues`, `ratBranchP F S inp ≠ .refused
+  why`.
+- **P7-S10 `completeOn_M41 : CompleteOn2 S41 integrateM41`**.
+- **Internal, no sign-off asked:**
+  - `torsion_iff_red_P_div` (E1), with P7-S1 its corollary;
+  - the base-change compatibilities on P;
+  - torsion transfer;
+  - `trager_P` (Trager's step on P, from `trager_super3`'s structure).
+
+**Estimate for (D) and the run, on E1 and E2.**
+
+| part | lines |
+|---|---|
+| `resDivP` and P7-S5 | 500–900 |
+| `precNP` and P7-S6 | 150–300 |
+| `ratTailP` (the log term's value, the remainder residue-free) and `trager_P` | 600–1,100 |
+| base points: `basePtP`/`xAP`, the extension, `divBC` compatibility on P, transfer | 700–1,500 |
+| the run, P7-S7/S8/S10 | 400–800 |
+| **total** | **2,350–4,600** |
+
+P7 is projected at 10,100–12,300, under the 17,500 trigger.
+
+#### 2.28.23 Sign-off of §2.28.22 (the lead, 2026-12-11)
+
+> §2.28.22 signed off: E1 as recommended (support over ℚ, divisor moved to K by divBC, torsion_iff_red_P_div with
+> P7-S1 as corollary); E2 split prime tests with primeTestsExtP; reuse P4's resRatP/resRatP_iff; P7-D2–D9 and
+> P7-S5–S8, S10. In the extension branch's termination proof, note that the K-side primes form an infinite (not
+> cofinite) set via Schur/degOnePrimeNF, and that it meets the cofinite ℚ-side set. Build, then the partial gate.
+
+#### 2.28.24 Progress on (D), and a stop: P7-S5's degree-0 conjunct needs the residue theorem on P (2026-12-11)
+
+**Built** (all pushed; no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`):
+
+| piece | file | commit |
+|---|---|---|
+| `torsion_iff_red_P_div` (P7-S1 is now its corollary; signed statement unchanged) | `TorsionP.lean` | `5104532f` |
+| E1: `curveMap ι C` is class P; `bc_incl`, `bc_cover`, `bc_e_one` (no ramification under constant field extension: `val x = exp 1` at infinity, and `mult_eq_e_C` at an auxiliary prime of `K'` at finite places), `bc_redDivσP` | `BaseChP.lean` | `f0487ffa`–`9b2d2dd3` |
+| E1: `torsion_iff_red_ext` | `TorsExtP.lean` | `ceba07d2` |
+| E2: `suppTestsP`, `primeTestsExtP`, `primeExtP`, their soundness, `primeExtP_exists` (the `K'`-side primes past every `B` meet the cofinite `ℚ`-side set, as the lead noted) | `PrimeExtP.lean` | `7feeb3bf` |
+| P7-D4: `basePtP`, `xAP`, soundness, `xAP_exists` (from P7-S3) | `BasePtP.lean` | `9de610a9`, `a7b3dd48` |
+
+**P7: 8,809 lines** (trigger 17,500).
+
+**The stop.** P7-S5 as signed concludes `degWK s mults = 0`: the residue divisor has degree 0. On class P this is the
+residue theorem (the residues of `g dx`, weighted by degree, sum to 0). The repo has no residue theorem for P:
+- M1–M3 obtain degree 0 fibre by fibre (`fibre_res_sum_of`, `fibre_V_sum`): the residues over each fibre `π` sum to
+  0 because the trace of `y^k` vanishes on superelliptic curves (power sums of `n`-th roots);
+- on a general plane curve the traces of `y^k` do not vanish, so the per-fibre sums are not 0, and only the sum over
+  all places, infinity included, is.
+
+**Where the run needs degree 0.** `ordRedP`'s spec (P6-S4/S5) and `torsion_iff_red_P_div` both assume it. A divisor
+`D` with `k·D` principal has degree 0, since principal divisors do (`degP_principal`).
+
+**Options (a decision that changes signed text).**
+- **(a) Prove the residue theorem on P** (Euler–Jacobi in `x` over the roots of `V`, the power sums of the fibres,
+  and the places at infinity, including ramified places), keeping P7-S5 as signed. Estimate 1,000–2,500 lines, with
+  the ramified places the risk.
+- **(b) Test the degree in the run (recommended).** In `ratBranchP` after step 1: if `degWK s m₁ ≠ 0`, answer
+  `notElementary`.
+  - This is sound without the residue theorem. If the integral were elementary, Trager's step makes `D` torsion, so
+    `deg D = 0` (`degP_principal`, at any good prime), contradicting `degWK s m₁ ≠ 0` (`redDivσP_deg`).
+  - Totality (P7-S8) is unaffected, since either branch answers. By the residue theorem the branch never fires, but
+    nothing depends on that.
+  - P7-S5 then drops its `degWK = 0` conjunct and keeps `1 ≤ m`, `checkMults` and the per-place identity.
+  - About 150 lines. Changes: one line in `ratBranchP`'s steps (signed in §2.28.22) and P7-S5's statement.
+
+**Next, unaffected by the choice:** `resDivP`'s per-place identity, `precNP` (P7-S6), `trager_P`, `ratTailP`.
+
+#### 2.28.25 Sign-off of option (b) (the lead, 2026-12-11)
+
+> Option (b) signed off: ratBranchP answers notElementary when degWK s m₁ ≠ 0 (sound via Trager's step plus torsion
+> ⇒ degree 0); P7-S5 drops its degree conjunct; update §2.28.22's signed texts and pins accordingly, with a mutant
+> that removes the test and a test that exercises the check on a forced nonzero-degree divisor. Add "residue theorem
+> on smooth projective curves" to notes/mathlib-feedback.md (missing theory), noting class C will face the same
+> choice. Continue.
+
+Done in this commit:
+- §2.28.22's `ratBranchP` row and P7-S5 are amended in place (marked);
+- `notes/mathlib-feedback.md` §2.2 has the entry.
+
+At the build: the mutant (the degree test removed) goes into the statement pins' mutation spec, and the test forces a
+nonzero-degree divisor through the check.
+
+#### 2.28.26 Progress on (D), and a stop: `ratTailP`'s signed row names the superelliptic remainder (2026-12-11)
+
+**Built since §2.28.25** (branch `adr62-m4`; no `sorry`; T8 rows added for each):
+
+| piece | file | commit |
+|---|---|---|
+| `cl_inf_P` (CL at an infinite place) | `DescP.lean` | `3f25b0e4` |
+| `phi_y_nonneg`, `mult_ge_of_branch` (a polynomial vanishing to order `e` on a branch has a root of multiplicity `≥ e`; `e ≥ 2` by smoothness) | `CoordP.lean` | `d57f3066` |
+| `noPole_P`, `coord_poly_P` (order `≥ 0` at every finite branch place ⇒ polynomial coordinates) | `CoordP.lean` | `f3a57a20` |
+| `principal_descent_P` (the descent core: `u` with orders `e·D(P)`, `degP D = 0` ⇒ `D` principal over `ℚ`) | `DescCoreP.lean` | `168560c3` |
+
+`principal_descent_P` takes the negative-degree step as a hypothesis `hL` (a nonzero element of `L(E)` gives
+`0 ≤ degP E`), which `degK3_liftDivP_nonneg` with `degK3_liftDivP_eq` supplies at the run's prime. P7 is at 10,915
+lines.
+
+**The stop.** §2.28.22's signed row for `ratTailP` forms the remainder as `remIn inp (bReduce (remBlocks inp bs))`.
+`remBlocks` (M2-D18) is the superelliptic remainder:
+- it reads `T := (superF J.C).getD 0` and differentiates with `y′ = T′y/(nT)` and `yⁿ = T` (`yDer`, `mulMatG`, `ldTr`);
+- its soundness (`gVal_remBlocks`, `remTail_holds3`) assumes `superM1` or `SupBase`.
+
+On a class P curve that is not superelliptic, such as `y³ + xy + x³ + 1`, `superF` is `none`, so `T = 0` and the
+value is meaningless. §2.28.2 step 5, which was signed earlier, describes a different computation: `y′ = −F_x/F_y`,
+with `F_y` inverted through a Bézout pair with `F`, and `a⁻¹` from `pc`. So the row and the design disagree. Following
+the row would make P7-S7 false.
+
+**Proposal: a new P7-D6′ `remP inp pc c : BElt`, the remainder `g − c·a′/a` on `powB` over `ℚ[x]`**, computed from
+`inp` and the witness `pc` only (rule 9c):
+- `a = u/δ`, with `u` given by `pc.u` in coordinates on `powB` and `δ = piPow ps pc.aexp`;
+- `a′/a = u′/u − δ′/δ`;
+- `u′ = Σₖ (uₖ′ yᵏ + k·uₖ yᵏ⁻¹·y′)`;
+- `y′ = −F_x/F_y`, with `1/F_y = adj(M_{F_y})·e₀ / det M_{F_y}`. Here `M_b` is multiplication by `b` on `powB`, through
+  `mcPowP`'s structure constants. The determinant is the norm of `F_y`, which is nonzero because `F` is separable in
+  `y` (characteristic 0).
+- `1/u = adj(M_u)·e₀ / det M_u` in the same way, so no inverse witness needs checking. `pc.u'` is not used.
+- The result goes through `bReduce` and then `remIn`.
+
+Then `ratTailP` sends `remIn inp (remP inp pc c)` to `residueFreeP`, as the row says, with only the remainder's name
+changed. Its soundness lemma is `gVal_remP`: the remainder's value is `g − c·a′/a` in every realization. P7-S7 is
+unchanged.
+
+**Options.**
+- **(a) `remP` by adjugates for both `F_y` and `u` (recommended).** One mechanism (M2's `ldTr` already computes
+  adjugates of `mulMatG`, so `Matrix.adjugate` is computable), and no witness check. About 500–900 lines: the
+  definition, the coordinate derivative, and `gVal_remP`.
+- **(b) `remP` using `pc.u'` for `1/u`.** This needs `prinOfP`'s certificate to carry `u·u′ = δ·δ′` checked, which
+  `invOfP`'s self-check gives. The adjugate is still needed for `F_y`. It saves little.
+
+Either way, §2.28.22's row is amended in place (`remBlocks` → `remP`), and `remP` joins P7-D6 for sign-off. Its
+sanity tests are one non-superelliptic class P curve (`remP` against a direct computation of `g − c·a′/a`) and a
+degenerate `c = 0` (the remainder is `g`).
+
+**Unaffected, and next after the decision:** `trager_P` (Trager's step plus P7-S5 into `principal_descent_P`),
+`ratBranchP`'s `notElementary` branches (degree test, `prinOfP = none`), and P7-S8's totality.
+
+#### 2.28.27 Sign-off of `remP`, option (a), and the audit for superelliptic-only helpers (the lead, 2026-12-11)
+
+> remP option (a) signed off: adjugate inverses for F_y (norm nonzero by separability) and u; amend the §2.28.22 row
+> (remBlocks → remP), add remP to P7-D6, with the two sanity tests (a non-superelliptic class P curve against a direct
+> computation; c = 0 gives g). Before building, audit all of P7's signed rows and statements for other
+> superelliptic-only helpers (superF, remBlocks, SupBase, superM1, yⁿ = T) and report any in one batch. Then remP,
+> then trager_P, ratBranchP's branches and P7-S8.
+
+**Amended in place (marked):**
+- §2.28.22's `ratTailP` row: `remBlocks inp bs` → `remP inp pc c`;
+- §2.28.2 step 5: `1/u` and `1/F_y` by adjugates, replacing "`a⁻¹` from `pc`'s `u′`, `δ′`" and "a Bézout pair".
+  Option (a) makes both phrases obsolete.
+
+**P7-D6 now has two parts:**
+- `ratTailP`, as amended;
+- **`remP inp pc c : BElt`**: `g − c·a′/a` on `powB` over `ℚ[x]`, with `a = u/δ`, `u = pc.u`, `δ = piPow ps pc.aexp`,
+  `y′ = −F_x/F_y`, and `1/F_y`, `1/u` by adjugates of the multiplication matrices (through `mcPowP`).
+
+Its sanity tests are a non-superelliptic class P curve against a direct computation of `g − c·a′/a`, and `c = 0`
+giving `g`.
+
+**The audit.** The search covered §2.28 (P7-D1–D9, P7-S1–S10, the design §2.28.2–3, the amendments) for `superF`,
+`remBlocks`, `SupBase`, `superM1`, `kumSqf`, `checkEis`/`eisOf`, `yⁿ = T`, `ratPart2`, `solveRest`, `gcLog`/`ldElt` and
+milestone 3's helpers. It also checked the helpers the rows use without naming them.
+
+| finding | where | kind | resolution |
+|---|---|---|---|
+| `remBlocks` (`y′ = T′y/(nT)`) | `ratTailP` row | signed text | replaced by `remP` (above) |
+| "`a⁻¹` from `pc`'s `u′`", "Bézout pair" | §2.28.2 step 5 | signed prose | amended to adjugates (above) |
+| `gVal_remIn`, `eVal_bReduce_E` stated through `R.toGE` (Eisenstein) | M1/M2 lemmas used by `ratTailP`'s proof | proof only | restated through `toGP` on P; the definitions `remIn`, `bReduce` are generic |
+| `logTerm_eval3` (the log block's value) assumes `kumSqf` | M3 lemma | proof only | a P version for `bAElt n ⟨pc.u, δ⟩` |
+| `resDivOf3`, `primeQ3`, `basePt3`, `x0A3`, `ordRedK3`, `prinOf3`, `ratTail3` | §2.28.1 (the survey), and "as `basePt3`", "as `x0A3`" | description, comparison | none: P7 uses `resDivP`, `primeP`/`primeExtP`, `basePtP`/`xAP`, `ordRedP`, `prinOfP` |
+| `integrateM3` | the run's last branch | by design | runs only off class P, on milestone 3's scope |
+| "trace of `y^k` vanishes on superelliptic curves" | §2.28.24 | the reason for option (b) | none |
+
+**Checked generic:**
+- the definitions `bAElt`, `remIn`, `bReduce`, `scaleOf`/`divMults`;
+- `AlgResult2.Holds`, which reads blocks through `R.eval`, `R.kx`, `blockVal`;
+- P4–P6's `resRatP`, `residueFreeP`, `supportP`, `ordRedP`, `ordFuelP` and `prinOfP`.
+
+The P7 code built so far (`Risch/AlgC/M4/P7/`) has no use of a superelliptic helper. A grep over P4–P7 finds only
+a docstring in `P4/ResFin.lean` that notes `superF` is avoided.
+
+No other finding needs a decision. Next: `remP`, then `trager_P`, `ratBranchP`'s branches and P7-S8.
+
+#### 2.28.28 P7 built: P7-S5 to S10 proved, the run, and the pinned texts (2026-12-11)
+
+(Progress note; the gate prerequisites' results are below the block.)
+
+**Pinned texts.** The block below is P7's signed definitions with their helpers, and its signed statements, verbatim
+from the repo with each file's context lines and the proofs replaced by `sorry`:
+- P7-D2 `resDivP` (with `aListP`, `rhoListP`, `resReadFinP`, `resReadInfP`); P7-D3 `precNP` (with `skelP`, `cE`);
+  P7-D4 `basePtP`, `xAP` (with `fibSepQ`, `ptTestQ`, `baseFactorP`, `extTestP`, `nonWeierP`); P7-D5 `primeP` with
+  (C)'s rows (`CK`, `compK`, `evalPtK`, `copTestK`, `sepTestK`, `goodTestP`, `finRowsP`, `infRowsP`, `baseTestP`,
+  `primeTestsP`) and E2's `suppTestsP`, `curveK`, `primeTestsExtP`, `primeExtP`; P7-D6 `ratTailP` and `remP` (with
+  `mulMatP`, `invNumP`, `invDenP`, `fyP`, `fxP`, `yDerNumP`, `truncP`, `uDerNumP`, `ldP`); P7-D7 `ratBranchP` (with
+  `xAPx`, `primeRatP`, `degGateP`); P7-D8 `S41`; P7-D9 `integrateM41` (with `guard2_iff`);
+- P7-S1 `torsion_iff_red_P`, S2 `eq_dA_of_linEqP`, S3 `exists_nonWeierP`, S4 `primeP_spec`, S5 `resDivP_spec`,
+  S6 `precPP_supportP`, S7 `ratBranchP_holds`, S8 `ratBranchP_ne_refused`, S10 `completeOn_M41` (P7-D1/S9 are P4's
+  `resRatP`/`resRatP_iff`, pinned with P4).
+
+`~/scratch/adr62/p7/make_block.py` built the block from the repo once; `~/scratch/adr62/lean/gen_p7.py` checks it.
+
+```lean
+-- P7/TorsionP.lean
+section F_TorsionP
+open Polynomial Valued Risch.GC Risch.GC.K IsDedekindDomain Risch.G5.K Risch.AlgC.M4 Risch.AlgC.M4.P6
+  Risch.AlgC.M3
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {W : Type} [Inhabited W]
+theorem torsion_iff_red_P (S : Risch.AlgC.IrrCertSystem K W) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (R : DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ) (hp2 : R.p ≠ 2)
+    (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (s : WSuppK K W)
+    (hs : SuppFacts S C B mc Bi mci s) (hRH : RedHypP R σ C s)
+    (xA yA : K) (hA : evalAt C.toPoly xA yA = 0) (hxA : pIntK R xA = true) (hyA : pIntK R yA = true)
+    (hsep : (fibre C xA).Separable) (hchart : pUnitK R (evalAt (derivative C.toPoly) xA yA) = true)
+    (hdet : pUnitK R (detK (taylorP C xA yA ((C.n - 1) * (C.n - 2) / 2))) = true)
+    (hfibp : ((redBivσ σ C.toPoly).map (evalRingHom (Risch.JacK.rd (embσ σ xA)))).Separable)
+    (m : Mults) (hm : checkMults s m = true) (hdeg : Risch.AlgC.M2.degWK s m = 0)
+    (D : Divisor C) (hD : ⇑D = wdivFun C s m) (N : ℕ) (hN : 1 ≤ N)
+    (hred : LinEqP C.n (redBivσ σ C.toPoly) (N • redDivσP σ C D) 0) :
+    (∃ a, PrincipalRel C (N • D) 0 a) ↔ ∃ k : ℕ, 1 ≤ k ∧ ∃ a, PrincipalRel C (k • D) 0 a := by
+  sorry
+
+end F_TorsionP
+
+-- P7/EqDAP.lean
+section F_EqDAP
+open Polynomial Risch.GC Risch.AlgC.M3 Risch.AlgC.M4 Risch.AlgC.M4.P6
+variable {E : Type} [Field E] [IsAlgClosed E] [DecidableEq E]
+theorem eq_dA_of_linEqP {n : ℕ} (hn3 : 3 ≤ n) (F : E[X][X]) (hsh : ∀ i j, (F.coeff i).coeff j ≠ 0 → i + j ≤ n)
+    (hFm : F.Monic) (hdeg : F.natDegree = n) (hsm : SmoothProjP n F) (hsep : (topF n F).Separable)
+    (ξ η : E) (hA : evalAt F ξ η = 0) (hfib : (F.map (evalRingHom ξ)).Separable) (d : ℕ) (hd : 1 ≤ d)
+    (hrank : ∀ v : Fin d → E,
+      (∀ ij ∈ holoIdxP n, ∑ l : Fin d, PowerSeries.coeff (l : ℕ) (fHP F ξ η ij) * v l = 0) → v = 0)
+    (D : PtK3 E →₀ ℤ) (hD0 : 0 ≤ D) (hlin : LinEqP n F D ((d : ℤ) • Finsupp.single (.inl (ξ, η)) 1)) :
+    D = (d : ℤ) • Finsupp.single (.inl (ξ, η)) 1 := by
+  sorry
+
+end F_EqDAP
+
+-- P7/WronskiExists.lean
+section F_WronskiExists
+open Polynomial Risch.GC
+open Risch.AlgC.M4
+section Spec
+variable {K : Type} [Field K]
+end Spec
+section Indep
+variable {K : Type} [Field K] [CharZero K]
+variable (C : Curve K) (xA yA : K) (hA : evalAt C.toPoly xA yA = 0)
+  (hfy : evalAt (derivative C.toPoly) xA yA ≠ 0)
+local notation "Φ" => evalHomL (PowerSeries.C xA + PowerSeries.X) (branchA C xA yA)
+include hA hfy
+end Indep
+section BaseChange
+variable {K E : Type} [Field K] [Field E]
+end BaseChange
+section Final
+theorem exists_nonWeierP (C : Curve) (hC : ClassP C) :
+    ∃ R : ℚ[X], R ≠ 0 ∧ ∀ x₀ : ℚ, R.eval x₀ ≠ 0 → ∀ (K : Type) [Field K] [DecidableEq K] [CharZero K] (y₀ : K),
+      evalAt (C.baseChange K).toPoly (x₀ : K) y₀ = 0 →
+        evalAt (derivative (C.baseChange K).toPoly) (x₀ : K) y₀ ≠ 0 ∧ (fibre (C.baseChange K) (x₀ : K)).Separable ∧
+          Risch.GC.K.detK (taylorP (C.baseChange K) (x₀ : K) y₀ ((C.n - 1) * (C.n - 2) / 2)) ≠ 0 := by
+  sorry
+
+end Final
+end F_WronskiExists
+
+-- P7/PrimeAuxP.lean
+section F_PrimeAuxP
+open Polynomial CompPoly Risch.AlgC.M4.P2
+variable {K : Type} [Field K] [DecidableEq K]
+def CK : K →+* Poly K where
+  toFun := CPolynomial.C
+  map_one' := CPolynomial.toPoly_injective (by rw [CPolynomial.C_toPoly, CPolynomial.toPoly_one, map_one])
+  map_mul' a b := CPolynomial.toPoly_injective (by
+    rw [CPolynomial.toPoly_mul, CPolynomial.C_toPoly, CPolynomial.C_toPoly, CPolynomial.C_toPoly, map_mul])
+  map_zero' := CPolynomial.toPoly_injective (by rw [CPolynomial.C_toPoly, CPolynomial.toPoly_zero, map_zero])
+  map_add' a b := CPolynomial.toPoly_injective (by
+    rw [CPolynomial.toPoly_add, CPolynomial.C_toPoly, CPolynomial.C_toPoly, CPolynomial.C_toPoly, map_add])
+
+def compK (q α : Poly K) : Poly K := CPolynomial.eval₂ CK α q
+
+def evalPtK (G : List (Poly K)) (α y : Poly K) : Poly K :=
+  ((List.range G.length).map fun j => compK (G.getD j 0) α * y ^ j).sum
+
+section Cop
+open Risch.GC.K Risch.G5.K
+variable [CharZero K]
+def copTestK (R : DegOnePrime K) (a b : Poly K) : Bool :=
+  let x := Risch.Run.gcdWit a b
+  x.g == 1 && polyIntK R x.s && polyIntK R x.t && polyIntK R a && polyIntK R b
+
+end Cop
+end F_PrimeAuxP
+
+-- P7/PrimeP.lean
+section F_PrimeP
+open Polynomial Valued CompPoly Risch.GC Risch.GC.K Risch.G5.K Risch.AlgC.M4 Risch.AlgC.M4.P2 Risch.AlgC.M2
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+section Defs
+def sepTestK (R : DegOnePrime K) (f : Poly K) : Bool := copTestK R f (CPolynomial.derivative f)
+
+def goodTestP (R : DegOnePrime K) (C : Curve K) : Bool :=
+  affK C (smoothCertP C).1 && listIntK R (smoothCertP C).1.1 && listIntK R (smoothCertP C).1.2.1 &&
+    listIntK R (smoothCertP C).1.2.2 && infK C (smoothCertP C).2 && polyIntK R (smoothCertP C).2.1 &&
+    polyIntK R (smoothCertP C).2.2.1 && polyIntK R (smoothCertP C).2.2.2
+
+def finRowsP (R : DegOnePrime K) (C : Curve K) (s : WSuppK K W) : Bool :=
+  s.fins.all fun fw => polyIntK R fw.π && fw.places.all fun w => ptTestP R (csC C) w.e w.μ w.α (lget w.ys 0)
+
+def infRowsP (R : DegOnePrime K) (C : Curve K) (s : WSuppK K W) : Bool :=
+  s.inf.places.all fun w => w.e == 1 && ptTestP R (csC C.atInf) 1 w.μ w.α (lget w.ys 0)
+
+def baseTestP (R : DegOnePrime K) (C : Curve K) (xA yA : K) : Bool :=
+  pIntK R xA && pIntK R yA && pUnitK R (evalK (csD (csC C)) xA yA) &&
+    pUnitK R (detK (taylorPK C xA yA ((C.n - 1) * (C.n - 2) / 2))) && sepTestK R (fibK C xA)
+
+def primeTestsP (R : DegOnePrime K) (C : Curve K) (s : WSuppK K W) (xA yA : K) : Bool :=
+  R.p != 2 && decide (C.n + 2 ≤ R.p) && curveIntK R C && goodTestP R C && sepTestK R (topK C) &&
+    sepTestK R (piProdK s) && finRowsP R C s && infRowsP R C s && baseTestP R C xA yA
+
+end Defs
+section Sound
+variable (R : DegOnePrime K) [Fact R.p.Prime] {σ : K →+* ℚ_[R.p]} (hR : R.Realizes σ)
+end Sound
+end F_PrimeP
+
+-- P7/PrimeCofP.lean
+section F_PrimeCofP
+open Polynomial CompPoly Risch.GC Risch.GC.K IsDedekindDomain Risch.G5.K Risch.AlgC.M4 Risch.AlgC.M4.P2
+  Risch.AlgC.M4.P6 Risch.AlgC.M2
+open Risch.AlgC (IrrCertSystem)
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {W : Type} [Inhabited W]
+section Comb
+end Comb
+section Rows
+variable (D : DegOnePrimeSystem K)
+end Rows
+section Wit
+variable {S : IrrCertSystem K W} (D : DegOnePrimeSystem K)
+end Wit
+section Prime
+def primeP (D : DegOnePrimeSystem K) (C : Curve K) (s : WSuppK K W) (xA yA : K)
+    (hex : ∃ B, primeTestsP (D.find B 1) C s xA yA = true) : DegOnePrime K :=
+  D.find (Nat.find hex) 1
+
+theorem primeP_spec (D : DegOnePrimeSystem K) (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C)
+    (hsq : (topF C.n C.toPoly).Separable) (s : WSuppK K W) (xA yA : K) (hA : evalAt C.toPoly xA yA = 0)
+    (hex : ∃ B, primeTestsP (D.find B 1) C s xA yA = true) :
+    letI : Fact (primeP D C s xA yA hex).p.Prime := ⟨D.prime _ 1⟩
+    primeTestsP (primeP D C s xA yA hex) C s xA yA = true ∧
+    ∀ σ : K →+* ℚ_[(primeP D C s xA yA hex).p], (primeP D C s xA yA hex).Realizes σ →
+      RedHypP (primeP D C s xA yA hex) σ C s ∧
+      ((primeP D C s xA yA hex).p ≠ 2 ∧ BivIntK (primeP D C s xA yA hex) C.toPoly ∧
+        SmoothProjP C.n (redBivσ σ C.toPoly) ∧ pIntK (primeP D C s xA yA hex) xA = true ∧
+        pIntK (primeP D C s xA yA hex) yA = true ∧
+        pUnitK (primeP D C s xA yA hex) (evalAt (derivative C.toPoly) xA yA) = true ∧
+        ∀ d, 1 ≤ d → d ≤ (C.n - 1) * (C.n - 2) / 2 →
+          ∃ L : List (List K), leftInvPK (primeP D C s xA yA hex) L (taylorP C xA yA d) d = true) ∧
+      (redPolyσ σ (fibre C xA)).Separable := by
+  sorry
+
+end Prime
+end F_PrimeCofP
+
+-- P7/PrimeExtP.lean
+section F_PrimeExtP
+open Polynomial Valued CompPoly Risch.GC Risch.GC.K Risch.G5.K Risch.AlgC.M4 Risch.AlgC.M4.P2 Risch.AlgC.M2
+  Risch.AlgC.M4.P6
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+def suppTestsP (R : DegOnePrime K) (C : Curve K) (s : WSuppK K W) : Bool :=
+  R.p != 2 && decide (C.n + 2 ≤ R.p) && curveIntK R C && goodTestP R C && sepTestK R (topK C) &&
+    sepTestK R (piProdK s) && finRowsP R C s && infRowsP R C s
+
+section Sound
+variable (R : DegOnePrime K) [Fact R.p.Prime] {σ : K →+* ℚ_[R.p]} (hR : R.Realizes σ)
+end Sound
+section Cof
+open Risch.AlgC (IrrCertSystem)
+end Cof
+section Ext
+open Risch.NumField CompPoly.Extension
+open Risch.AlgC (IrrCertSystem)
+variable {P : ExtensionParams ℚ} [Fact (Irreducible P.poly)]
+abbrev curveK (P : ExtensionParams ℚ) [Fact (Irreducible P.poly)] (C : Curve ℚ) : Curve (NF P) :=
+  curveMap (algebraMap ℚ (NF P)) C
+
+def primeTestsExtP (R' : DegOnePrime (NF P)) (C : Curve ℚ) (s : WSuppK ℚ W) (x₀ : ℚ) : Bool :=
+  suppTestsP (Risch.K0.G5C.Rp R'.p) C s && curveIntK R' (curveK P C) && goodTestP R' (curveK P C) &&
+    sepTestK R' (topK (curveK P C)) && baseTestP R' (curveK P C) (x₀ : NF P) NF.gen
+
+def primeExtP (C : Curve ℚ) (s : WSuppK ℚ W) (x₀ : ℚ)
+    (hex : ∃ B, primeTestsExtP ((degOnePrimeNF P).find B 1) C s x₀ = true) : DegOnePrime (NF P) :=
+  (degOnePrimeNF P).find (Nat.find hex) 1
+
+end Ext
+end F_PrimeExtP
+
+-- P7/BasePtP.lean
+section F_BasePtP
+open Polynomial CompPoly Risch.GC Risch.GC.K Risch.G5.K Risch.AlgC.M4 Risch.AlgC.M4.P2 Risch.AlgC.M2 Risch.NumField
+  Risch.AlgC
+def fibSepQ (C : Curve ℚ) (x₀ : ℚ) : Bool :=
+  (Risch.Run.gcdWit (fibK C x₀) (CPolynomial.derivative (fibK C x₀))).g == 1
+
+def ptTestQ (C : Curve ℚ) (x₀ y₀ : ℚ) : Bool :=
+  fibSepQ C x₀ && evalK (csC C) x₀ y₀ == 0 && evalK (csD (csC C)) x₀ y₀ != 0 &&
+    detK (taylorPK C x₀ y₀ ((C.n - 1) * (C.n - 2) / 2)) != 0
+
+def basePtP (C : Curve ℚ) : Option (ℚ × ℚ) :=
+  ((List.range 5).map fun k => ((zOrder k : ℤ) : ℚ)).findSome? fun x₀ =>
+    ((factorQ (fibK C x₀)).map (·.1)).findSome? fun φ =>
+      if φ.natDegree = 1 ∧ ptTestQ C x₀ (-φ.coeff 0) = true then some (x₀, -φ.coeff 0) else none
+
+def baseFactorP (C : Curve ℚ) (x₀ : ℚ) : PQ :=
+  match ((factorQ (fibK C x₀)).map (·.1)).find? (fun φ => φ.natDegree == 1) with
+  | some φ => φ
+  | none => ((factorQ (fibK C x₀)).map (·.1)).headD 1
+
+def extTestP (C : Curve ℚ) (x₀ : ℚ) (φ : PQ) : Bool :=
+  if h : 2 ≤ φ.natDegree ∧ checkIrrZ φ (zcertOf φ) = true then
+    haveI := fact_irreducible_of_checkIrrZ φ h.1 (zcertOf φ) h.2
+    evalK (csD (csC (curveK (nfParams φ h.1) C))) (x₀ : NF (nfParams φ h.1)) NF.gen != 0 &&
+      detK (taylorPK (curveK (nfParams φ h.1) C) (x₀ : NF (nfParams φ h.1)) NF.gen
+        ((C.n - 1) * (C.n - 2) / 2)) != 0
+  else false
+
+def nonWeierP (C : Curve ℚ) (x₀ : ℚ) : Bool :=
+  fibSepQ C x₀ &&
+    if (baseFactorP C x₀).natDegree = 1 then ptTestQ C x₀ (-(baseFactorP C x₀).coeff 0)
+    else extTestP C x₀ (baseFactorP C x₀)
+
+def xAP (C : Curve ℚ) (hex : ∃ k, nonWeierP C ((zOrder k : ℤ) : ℚ) = true) : ℤ × PQ :=
+  (zOrder (Nat.find hex), baseFactorP C ((zOrder (Nat.find hex) : ℤ) : ℚ))
+
+section Sound
+end Sound
+section Exists
+end Exists
+end F_BasePtP
+
+-- P7/ResDivP.lean
+section F_ResDivP
+open Polynomial CompPoly Risch.GC Risch.GC.K Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M4 Risch.AlgC.M4.P3
+  Risch.AlgC.M4.P4 Risch.AlgC.M4.P6
+variable {W : Type} [Inhabited W]
+def aListP (inp : AlgInput) : List PQ := aCoords inp.C.n (hermP inp.C (gP inp)).r (hermP inp.C (gP inp)).t
+
+def rhoListP (inp : AlgInput) : List PQ :=
+  (List.range ((rhoP inp.C (hermP inp.C (gP inp)).r).natDegree + 1)).map fun k =>
+    pC ((rhoP inp.C (hermP inp.C (gP inp)).r).coeff k)
+
+def resReadFinP (inp : AlgInput) (w : PlaceWK ℚ W) : ℚ :=
+  ((evalPtK (aListP inp) w.α (lget w.ys 0)).modByMonic w.μ).coeff 0
+
+def resReadInfP (inp : AlgInput) (w : PlaceWK ℚ W) : ℚ :=
+  ((evalPtK (rhoListP inp) w.α (lget w.ys 0)).modByMonic w.μ).coeff 0
+
+def resDivP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput) (N : ℕ) : ℕ × WSuppK ℚ W × Mults :=
+  let s := supportP F S inp N
+  let qs : List (List ℚ) := s.fins.map fun fw => fw.places.map fun w => (w.e : ℚ) * resReadFinP inp w
+  let qi : List ℚ := s.inf.places.map (resReadInfP inp)
+  let m := denLcmL (qs.flatten ++ qi)
+  (m, s, ⟨qs.map (·.map fun q : ℚ => (q * (m : ℚ)).num), qi.map fun q : ℚ => (q * (m : ℚ)).num⟩)
+
+section Basic
+variable (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput) (N : ℕ)
+end Basic
+end F_ResDivP
+
+-- P7/ResDivInfThm.lean
+section F_ResDivInfThm
+open Polynomial CompPoly Risch.GC Risch.GCInt IsDedekindDomain Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M4 Risch.AlgC.M4.P6
+  Risch.AlgC.M4.P4 Risch.AlgC.M4.P3
+local notation "tp" => CompPoly.CPolynomial.toPoly
+variable {W : Type} [Inhabited W]
+section Main
+variable {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)] {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
+  [Field L] [Differential L] [Algebra Ck L] [CharZero L]
+end Main
+theorem resDivP_spec (F : FactorDeliverable) (S : IrrCertSystem ℚ W) {inp : AlgInput}
+    [Fact (Irreducible inp.C.toPolyK)] (hC : ClassP inp.C) (hd : inp.den ≠ 0) (hrat : RationalResidues inp) (N : ℕ) :
+    1 ≤ (resDivP F S inp N).1 ∧
+    Risch.GC.K.checkMults (resDivP F S inp N).2.1 (resDivP F S inp N).2.2 = true ∧
+    ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L]
+      [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L) (P : Place inp.C) (k : ℕ), DOver R p P k →
+      ((resDivP F S inp N).1 : Ck) * p.res R.gVal =
+        (k : Ck) * (Risch.GC.K.wdivFun inp.C (resDivP F S inp N).2.1 (resDivP F S inp N).2.2 P : Ck) := by
+  sorry
+
+end F_ResDivInfThm
+
+-- P7/PrecNP.lean
+section F_PrecNP
+open Polynomial CompPoly Risch.GC Risch.GCInt IsDedekindDomain Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M4 Risch.AlgC.M4.P6
+  Risch.AlgC.M2
+variable {W : Type} [Inhabited W]
+section Skel
+variable (S : IrrCertSystem ℚ W) (C : Curve ℚ)
+def skelP (s : Risch.GC.K.WSuppK ℚ W) : List (List ℕ) := s.fins.map fun fw => fw.places.map (·.e)
+
+end Skel
+section Clear
+def cE (l : List ℕ) (ds : List ℤ) : ℕ := ((l.zip ds).map fun ed => (((ed.1 : ℤ) - 1 - ed.2) / (ed.1 : ℤ)).toNat).foldl max 0
+
+end Clear
+def precNP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput) (m : Mults) : ℕ :=
+  let s0 := supportP F S inp 0
+  let finB := (((skelP s0).zip m.fin).map fun ld =>
+    ((ld.1.zip ld.2).map fun ed => cE ld.1 ld.2 * ed.1 + ed.2.natAbs + ed.1).foldl max 0).foldl max 0
+  let infB := (((s0.inf.places.map (·.e)).zip m.inf).map fun ed =>
+    boundOfP inp.C s0 m + (deltaP s0 m).natDegree + ed.2.natAbs + ed.1).foldl max 0
+  finB + infB + 1
+
+theorem precPP_supportP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput)
+    [Fact (Irreducible inp.C.toPolyK)] (hC : ClassP inp.C) (N : ℕ) (m : Mults)
+    (hN : precNP F S inp m ≤ N) : precPP inp.C (supportP F S inp N) m = true := by
+  sorry
+
+end F_PrecNP
+
+-- P7/RemP.lean
+section F_RemP
+open Polynomial CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M4 Risch.AlgC.M4.P6 Matrix
+open scoped Differential
+open Risch.AlgC.M4.P4 (toGP gP eVal_gP)
+open Risch.AlgC.M1 (gin)
+open Risch.AlgC.M2 (bReduce)
+def mulMatP (C : Curve) (b : List PQ) : Matrix (Fin C.n) (Fin C.n) PQ :=
+  fun i j => lget (cmul (mcPowP C) C.n b (M2.monoUK C.n j 0)) i
+
+def invNumP (C : Curve) (b : List PQ) : List PQ :=
+  (List.range C.n).map fun i => if h : i < C.n ∧ 0 < C.n then (mulMatP C b).adjugate ⟨i, h.1⟩ ⟨0, h.2⟩ else 0
+
+def invDenP (C : Curve) (b : List PQ) : PQ := (mulMatP C b).det
+
+def fyP (C : Curve) : List PQ := ldy (fL C)
+
+def fxP (C : Curve) : List PQ := ldx (fL C)
+
+def yDerNumP (C : Curve) : List PQ := (cmul (mcPowP C) C.n (fxP C) (invNumP C (fyP C))).map Neg.neg
+
+def truncP (n : ℕ) (u : List PQ) : List PQ := (List.range n).map (lget u)
+
+def uDerNumP (C : Curve) (u : List PQ) : List PQ :=
+  (List.range C.n).map fun k =>
+    invDenP C (fyP C) * lget (ldx u) k + lget (cmul (mcPowP C) C.n (ldy u) (yDerNumP C)) k
+
+def ldP (C : Curve) (u : List PQ) (δ : PQ) : BElt :=
+  ⟨(List.range C.n).map fun k =>
+      δ * lget (cmul (mcPowP C) C.n (uDerNumP C (truncP C.n u)) (invNumP C (truncP C.n u))) k -
+        (if k = 0 then CPolynomial.derivative δ * invDenP C (fyP C) * invDenP C (truncP C.n u) else 0),
+    invDenP C (fyP C) * invDenP C (truncP C.n u) * δ⟩
+
+def remP {W : Type} (inp : AlgInput) (s : Risch.GC.K.WSuppK ℚ W) (pc : PCert) (c : ℚ) : BElt :=
+  bsub inp.C.n (gP inp) (ldP inp.C pc.u (piPow (s.fins.map (·.π)) pc.aexp)) c
+
+section FF
+variable {C : Curve} [Fact (Irreducible C.toPolyK)]
+local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
+end FF
+section Real
+variable {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+  [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L)
+end Real
+end F_RemP
+
+-- P7/RunP.lean
+section F_RunP
+open Polynomial CompPoly Risch.GC Risch.GC.K Risch.G5.K Risch.AlgC Risch.AlgC.M4 Risch.AlgC.M4.P2 Risch.AlgC.M2
+  Risch.NumField Risch.AlgC.M4.P6
+def xAPx (C : Curve ℚ) (hC : ClassP C) : ℚ := ((xAP C (xAP_exists C hC)).1 : ℚ)
+
+section Prime
+variable {W : Type} [Inhabited W]
+def primeRatP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput) (hC : ClassP inp.C) : DegOnePrime ℚ :=
+  match hA : basePtP inp.C with
+  | some (x₀, y₀) =>
+    primeP degOnePrimeQ inp.C (supportP F S inp 0) x₀ y₀
+      (primeRat_exists F S inp hC x₀ y₀ (basePtP_sound inp.C x₀ y₀ hA))
+  | none =>
+    if h1 : (baseFactorP inp.C (xAPx inp.C hC)).natDegree = 1 then
+      primeP degOnePrimeQ inp.C (supportP F S inp 0) (xAPx inp.C hC) (-(baseFactorP inp.C (xAPx inp.C hC)).coeff 0)
+        (primeRat_exists F S inp hC _ _ (nonWeier_lin inp.C _ (xAP_nonWeier inp.C hC) h1))
+    else
+      haveI := fact_irreducible_of_checkIrrZ _ (xAP_ext_cond inp.C hC h1).1 _ (xAP_ext_cond inp.C hC h1).2
+      Risch.K0.G5C.Rp (primeExtP inp.C (supportP F S inp 0) (xAPx inp.C hC) (primeExt_exists F S inp hC h1)).p
+
+end Prime
+def ratTailP {W : Type} (inp : AlgInput) (s : WSuppK ℚ W) (pc : PCert) (c : ℚ) : AlgResult2 inp :=
+  let bs : List (PQ × List (PQ × AElt)) :=
+    [(pX, [(pC c, M1.bAElt inp.C.n ⟨pc.u, piPow (s.fins.map (·.π)) pc.aexp⟩)])]
+  match P5.residueFreeP (M1.remIn inp (bReduce (remP inp s pc c))) with
+  | .integral a => .integral ⟨a.v, a.blocks ++ bs⟩
+  | .notElementary => .notElementary
+  | .refused why => .refused why
+
+def degGateP {W : Type} (rd : ℕ × WSuppK ℚ W × Mults) : Bool :=
+  M2.degWK rd.2.1 (divMults (scaleOf rd.2.2) rd.2.2) != 0
+
+def ratBranchP {W : Type} [Inhabited W] (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput)
+    (hC : ClassP inp.C) : AlgResult2 inp :=
+  let rd := resDivP F S inp 0
+  let g := scaleOf rd.2.2
+  let m₁ := divMults g rd.2.2
+  if degGateP rd then .notElementary
+  else
+    let R := primeRatP F S inp hC
+    match ordRedP R inp.C rd.2.1 m₁ (ordFuelP R.p inp.C.n) with
+    | none => .refused .outOfScope
+    | some N =>
+      let mN := M1.Mults.smul (N : ℤ) m₁
+      let s' := supportP F S inp (precNP F S inp mN)
+      match prinOfP inp.C s' mN with
+      | none => .notElementary
+      | some pc => ratTailP inp s' pc ((g : ℚ) / ((rd.1 : ℚ) * N))
+
+end F_RunP
+
+-- P7/RunM41.lean
+section F_RunM41
+open CompPoly Risch.GC Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4
+def S41 (inp : AlgInput) : Prop := Risch.AlgC.M3.S3 inp ∨ (ClassP inp.C ∧ inp.den ≠ 0 ∧ RationalResidues inp)
+
+theorem guard2_iff (inp : AlgInput) :
+    (classPB inp.C && inp.den != 0 && P4.resRatP inp) = true ↔
+      ClassP inp.C ∧ inp.den ≠ 0 ∧ RationalResidues inp := by
+  sorry
+
+def integrateM41 (inp : AlgInput) : AlgResult2 inp :=
+  if classPB inp.C && inp.den != 0 && P4.resZeroP inp then P5.residueFreeP inp
+  else if h : (classPB inp.C && inp.den != 0 && P4.resRatP inp) = true then
+    ratBranchP Risch.AlgC.F2.factorSystemNF Risch.GC.K.irrQZ inp ((guard2_iff inp).1 h).1
+  else Risch.AlgC.M3.integrateM3 inp
+
+end F_RunM41
+
+-- P7/RatBranchSound.lean
+section F_RatBranchSound
+open Polynomial CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M4 Risch.AlgC.M2
+  Risch.AlgC.M4.P6
+open Risch.AlgC.M4.P4 (toGP)
+open scoped Differential
+variable {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L]
+  [CharZero L] {W : Type} [Inhabited W]
+theorem ratBranchP_holds (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput) (hC : ClassP inp.C)
+    (hd : inp.den ≠ 0) (hrr : P4.resRatP inp = true) (R : AlgReal inp Ck L) :
+    (ratBranchP F S inp hC).Holds R := by
+  sorry
+
+theorem ratBranchP_ne_refused (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput) (hC : ClassP inp.C)
+    (hd : inp.den ≠ 0) (hrat : RationalResidues inp) (why : AlgRefuse) :
+    ratBranchP F S inp hC ≠ .refused why := by
+  sorry
+
+end F_RatBranchSound
+
+-- P7/CompleteM41.lean
+section F_CompleteM41
+open CompPoly Risch.GC Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4
+theorem completeOn_M41 : CompleteOn2 S41 integrateM41 := by
+  sorry
+
+end F_CompleteM41
+```
+
+**The pin check.** `python3 ~/scratch/adr62/lean/gen_p7.py > P7Statements.lean`, compiled against the branch, passes
+(rc 0, 71 checks):
+- every definition by `pin_def`;
+- every theorem by `#same_type` and `#same_binders`, and proved from the repo theorem (applied to its explicit
+  binders by name: `apply` cannot infer `R` and `C`, which `torsion_iff_red_P`'s conclusion does not mention).
+
+The negative control, `~/scratch/adr62/lean/test_p7_statements.py`, printed `test_p7_statements: 54 of 54 cases ok`
+(exit 0):
+- the honest block and a whitespace-only change pass;
+- 52 perturbations fail, by an elaboration or pin error, never a parse error.
+
+The perturbations cover every pinned definition and statement.
+
+**What was built since §2.28.27** (branch `adr62-m4`; no `sorry`; T8 rows for every theorem with a map binder):
+
+| piece | file | commit |
+|---|---|---|
+| `remP` (D6′): adjugate inverses, `valF_ldP` (`a′/a` in `FF C`), `gVal_remP` (the remainder's integrand in every realization) | `RemP.lean` | `79b0e6bf`, `46822c6e`, `44c60459` |
+| the two sanity tests of §2.28.27 (`y′` against sympy; the remainder against `F_x/(F_y·y)` by `yreduce`; `c = 0` gives `g`) | `Test/Adr62P7RemP.lean` | `136d7867` |
+| `trager_P` (Trager's step on P: `ord u = e·M·wdivFun(resDivP)`, `0` where unseen) | `TragerP.lean` | `a65fa232` |
+| `primeRatP`, `ratTailP`, `degGateP`, `ratBranchP` (D5–D7) | `RunP.lean` | `72d5335d`, `397ea4ff` |
+| `GoodPrime` for `primeRatP` in all three cases (rational base point; `xAP`'s linear factor; `NF(φ)` with `torsion_iff_red_ext`), `hL_of_good`, `degP_eq_degWK`, `redPolyσ_fibre` | `RunSpecP.lean` | `1152c2b6`, `6544f27a` |
+| `exists_mem_L_P` and `degP_eq_zero_P` (option (b)'s soundness: `u`, `u⁻¹` give `degP D = 0`) | `DescCoreP.lean` | `100be3e2` |
+| `supportP_prec` (`wdivFun`, `checkMults` independent of the precision) | `SupportPrecP.lean` | `ded90a23` |
+| `ratTailP_holds` (the remainder residue-free; P5's `residueFreeP_holds`; the log block) | `RatTailP.lean` | `241b0ec5` |
+| **P7-S7** `ratBranchP_holds`, **P7-S8** `ratBranchP_ne_refused` | `RatBranchSound.lean` | `ae2a25a0`, `216b85c0` |
+| **P7-D8** `S41`, **P7-D9** `integrateM41`, **P7-S10** `completeOn_M41` | `RunM41.lean`, `CompleteM41.lean` | `b4851f26`, `b633ee4b` |
+
+`#print axioms` for `completeOn_M41`, `ratBranchP_holds`, `ratBranchP_ne_refused`, `resDivP_spec`,
+`precPP_supportP`: `propext`, `Classical.choice`, `Quot.sound`. P7 is at about 12,400 lines.
+
+**Three changes of form, for the lead to note (no signed content changed):**
+1. **`degGateP`.** `ratBranchP`'s degree test (§2.28.25) is a separate `Bool` definition, `degGateP rd`, with the
+   same meaning as the inline `degWK s m₁ ≠ 0`. A test cannot force a divisor into `ratBranchP`, which computes it, so
+   without this seam no test could exercise the check.
+2. **`ratBranchP` takes the class P proof** (`hC : ClassP inp.C`), as milestone 3's `ratBranch3` takes `kumSqf`: the
+   primes carry their termination proofs (P7-D5). `integrateM41` passes it from its guard (`guard2_iff`).
+3. **File layout.** Imports were narrowed so that the mutation harness can compile the definitions without P7's
+   proofs, and `completeOn_M41` moved to `CompleteM41.lean`. No statement changed.
+
+**Tests** (each confirmed to fail when one of its guards is flipped):
+- `Test/Adr62P7Run.lean` (28 s CPU, peak 4.9 GB), on the Fermat cubic `y³ + x³ − 1`:
+  - `∫ (x + y)′/(x + y) dx` gives `integral` with one log block (`μ = x`, `c = 1`). Its residue divisor lies at
+    infinity (`2, −1` on places of degree `1, 2`; degree `0`). The prime is `5` at `(0, 1)`, and `ordRedP` gives
+    `N = 1`.
+  - `(1/3)·(y − 1)′/(y − 1)` gives `c = 1/3` with `m = 3`.
+  - `g + dx/y²` gives `notElementary` (`ratTailP`'s remainder).
+  - **The degree test (the lead, §2.28.25):** honest (`degGateP` false on the real divisor) and forced
+    (multiplicities `3, −1`, degree `1`: `degGateP` true).
+  - Routing: residue-free input to P5, `n = 2` to milestone 3.
+- `Test/Adr62P7RunTors.lean`: the 3-torsion divisor `(0, 1) − ∞₀` gives `c = 1/3` with `N = 3`.
+  - It takes 117 s CPU (4:06 wall at 47% of a loaded machine), under the default 300 s budget on a quiet machine but
+    not by a wide margin. If the lead prefers, it can get a `BUDGET` entry in `run_tests.py` (a trust-base change, so
+    not made here).
+- `Test/Adr62P7RemP.lean`: also a numerator with a `y³` term (`gP`, not `gFull`), and coordinates past `n`
+  (`truncP`).
+
+**Mutation table (checklist item 8).**
+- Spec: `~/scratch/adr62/p7/mutants.json`. The draft is `RemP`, `RunP`, `RunM41`, `RunSpecP`, `SupportPrecP`,
+  `RatTailP` and `RatBranchSound` (rule 12: their proofs are `sorry`'d in the executable phase). The tests are the
+  three files above.
+- Command: `scripts/heavy_run.sh python3 scripts/mutate_common.py ~/scratch/adr62/p7/mutants.json --root
+  ~/scratch/wt-adr62 --memory-max 16384 --strict-listings`.
+- Result (exit 0): 25 mutants, 21 caught, 1 equivalent, 3 required by a statement, 0 unexplained survivors. BASE
+  took 146 s at a peak of 5.6 GB.
+  - Caught: R1–R12 (`remP`'s helpers: `mulMatP`, `invNumP`, `invDenP`, `fyP`, `yDerNumP`, `truncP`, `uDerNumP`, `ldP`
+    ×3, `remP` ×2); B1 (`degGateP ↦ false`); B3, B4 (`c` without `N`, `m` and `g` swapped); B6 (`supportP` at `0`); B7
+    (`mN` without `N`); B10–B12 (`ratTailP`'s block); G1 (`integrateM41` without P5's branch).
+  - R6 (`truncP` as identity) survived the first run (exit 1, also with four orphan listings keyed by full names).
+    The guard on coordinates past `n` was then added (`db7be2c6`), and the second run is the one above.
+  - Equivalent: B5 (`resDivP` at `N = 1`). The readings use only `α`, `μ`, `e` and `ys₀`, which do not depend on the
+    precision, and `supportP_prec` gives the same divisor.
+  - Required (rule 7), each checked by applying the mutant and rebuilding through `RatBranchSound`:
+    - B2 (the degree test removed) breaks `ratBranchP_holds` (lines 135–158: the branch's `degWK = 0` is gone);
+    - B8 (`ordRedP = none ↦ notElementary`) breaks `ratBranchP_holds` (line 160);
+    - B9 (`prinOfP = none ↦ refused`) breaks `ratBranchP_ne_refused` (line 238) and `ratBranchP_holds` (line 171).
+
+    This is the lead's requested mutant (B2): no test can reach it on a real input (the residue theorem), the forced
+    test catches B1, and P7-S7's proof catches B2.
+
+**Not covered by an end-to-end test (known gaps):**
+- the extension branch's prime (`primeExtP`, no rational base point among the searched abscissae);
+- `prinOfP = none` (a non-torsion residue divisor; the Fermat cubic has rank 0).
+
+Both are proved (P7-S7, S8), and their pieces have unit tests from (C) and E2. An end-to-end example needs a curve with
+positive rank, or one with no small rational point.
+
+**Pre-flight** (`scripts/ci_local/preflight.sh`): passed. **Next:** the partial gate,
+`scripts/ci_local/gate_merge.sh adr62-m4`.
 
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 

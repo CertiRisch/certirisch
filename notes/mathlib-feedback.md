@@ -290,6 +290,15 @@ gap above costs a proof of equality as well as an implementation. Upstream `@[cs
   - ADR 0011's S2: 1,549 lines, against an estimate of 2,500–7,000.
   - ADR 0032's GI2: 2,050 lines, against an estimate of 2,000–4,000.
   - Both include more than the residue work.
+- **Also missing: the residue theorem on smooth projective curves** (the residues of a differential sum to 0; e.g.
+  Stichtenoth 4.3.2). Mathlib has no residues on function fields, and so no residue theorem.
+  - **Where it bites:** ADR 0062 P7 needs the residue divisor of `g dx` to have degree 0 on class P (smooth plane
+    curves). Milestones 1–3 got degree 0 fibre by fibre (`fibre_res_sum_of`, `fibre_V_sum`), which works only on
+    superelliptic curves, where the traces of `y^k` vanish.
+  - **Workaround (ADR 0062 §2.28.24–25, option (b)):** the run tests the degree and answers `notElementary` when
+    it is nonzero. That is sound by Trager's step (an elementary integral makes the divisor torsion, and torsion
+    divisors have degree 0), and never fires. Proving the theorem on P was estimated at 1,000–2,500 lines.
+  - **Class C will face the same choice.**
 
 ### 2.3 Derivations on fraction fields and localizations; meromorphic germs
 - **Missing:**

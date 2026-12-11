@@ -596,6 +596,28 @@ import Risch.AlgC.M4.P7.PrimeTestsP
 import Risch.AlgC.M4.P7.PrimeP
 import Risch.AlgC.M4.P7.WitKP
 import Risch.AlgC.M4.P7.PrimeCofP
+import Risch.AlgC.M4.P7.BaseChP
+import Risch.AlgC.M4.P7.TorsExtP
+import Risch.AlgC.M4.P7.PrimeExtP
+import Risch.AlgC.M4.P7.BasePtP
+import Risch.AlgC.M4.P7.ResDivP
+import Risch.AlgC.M4.P7.CenterP
+import Risch.AlgC.M4.P7.ResFinP
+import Risch.AlgC.M4.P7.ResDivFinThm
+import Risch.AlgC.M4.P7.ResDivInfThm
+import Risch.AlgC.M4.P7.PrecNP
+import Risch.AlgC.M4.P7.DescP
+import Risch.AlgC.M4.P7.CoordP
+import Risch.AlgC.M4.P7.DescCoreP
+import Risch.AlgC.M4.P7.RemP
+import Risch.AlgC.M4.P7.TragerP
+import Risch.AlgC.M4.P7.RunP
+import Risch.AlgC.M4.P7.RunSpecP
+import Risch.AlgC.M4.P7.SupportPrecP
+import Risch.AlgC.M4.P7.RatTailP
+import Risch.AlgC.M4.P7.RatBranchSound
+import Risch.AlgC.M4.P7.RunM41
+import Risch.AlgC.M4.P7.CompleteM41
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1143,6 +1165,75 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P7.bivσ_map_red, "σ"),
   (`Risch.AlgC.M4.P7.bivσ_map_psi, "σ"),
   (`Risch.AlgC.M4.P7.psi_toZp, "σ"),
+  (`Risch.AlgC.M4.P7.branch_core, "G"),
+  (`Risch.AlgC.M4.P7.ratBranchP_holds, "G"),
+  (`Risch.AlgC.M4.P7.ratTail_hres, "G"),
+  (`Risch.AlgC.M4.P7.blockVal_log, "G"),
+  (`Risch.AlgC.M4.P7.eVal_uδ, "G"),
+  (`Risch.AlgC.M4.P7.embR_eq_toFF, "G"),
+  (`Risch.AlgC.M4.P7.eval_bAElt_P, "G"),
+  (`Risch.AlgC.M4.P7.ratTailP_holds, "G"),
+  (`Risch.AlgC.M4.P7.toRem_ofRemP, "G"),
+  (`Risch.AlgC.M4.P7.redPolyσ_fibre, "σ"),
+  (`Risch.AlgC.M4.P7.degP_eq_zero_P, "G"),
+  (`Risch.AlgC.M4.P7.exists_mem_L_P, "G"),
+  (`Risch.AlgC.M4.P7.exists_embR_gVal, "G"),
+  (`Risch.AlgC.M4.P7.res_unseen_P, "G"),
+  (`Risch.AlgC.M4.P7.trager_P, "G"),
+  (`Risch.AlgC.M4.P7.trager_of_any, "G"),
+  (`Risch.AlgC.M4.P7.eVal_bReduce_P, "G"),
+  (`Risch.AlgC.M4.P7.eVal_bsub_P, "G"),
+  (`Risch.AlgC.M4.P7.eVal_ldP_P, "G"),
+  (`Risch.AlgC.M4.P7.gVal_remIn_P, "G"),
+  (`Risch.AlgC.M4.P7.gVal_remP, "G"),
+  (`Risch.AlgC.M4.P7.principal_descent_P, "G"),
+  (`Risch.AlgC.M4.P7.coord_poly_P, "G"),
+  (`Risch.AlgC.M4.P7.noPole_P, "G"),
+  (`Risch.AlgC.M4.P7.phi_psi_lsub, "G"),
+  (`Risch.AlgC.M4.P7.mult_ge_of_branch, "G"),
+  (`Risch.AlgC.M4.P7.phi_y_nonneg, "G"),
+  (`Risch.AlgC.M4.P7.cl_inf_P, "G"),
+  (`Risch.AlgC.M4.P7.dplace_of_emb_inf_P, "G"),
+  (`Risch.AlgC.M4.P7.cl_fin_P, "G"),
+  (`Risch.AlgC.M4.P7.dplace_of_emb_fin_P, "G"),
+  (`Risch.AlgC.M4.P7.center_inf_over, "G"),
+  (`Risch.AlgC.M4.P7.dplace_surj_P, "G"),
+  (`Risch.AlgC.M4.P7.ord_x_neg_inf, "G"),
+  (`Risch.AlgC.M4.P7.center_inf, "G"),
+  (`Risch.AlgC.M4.P7.phi_eval₂_any, "G"),
+  (`Risch.AlgC.M4.P7.resDivP_inf, "G"),
+  (`Risch.AlgC.M4.P7.resDivP_spec, "G"),
+  (`Risch.AlgC.M4.P7.res_inf_center, "G"),
+  (`Risch.AlgC.M4.P7.mem_of_root, "G"),
+  (`Risch.AlgC.M4.P7.phi_poly_eq, "G"),
+  (`Risch.AlgC.M4.P7.resDivP_fin, "G"),
+  (`Risch.AlgC.M4.P7.evalAt_bivL_map, "G"),
+  (`Risch.AlgC.M4.P7.phi_poly_x, "G"),
+  (`Risch.AlgC.M4.P7.center_over_fin, "G"),
+  (`Risch.AlgC.M4.P7.coeff0_of_val_lt, "G"),
+  (`Risch.AlgC.M4.P7.ord_nonneg_of_val, "G"),
+  (`Risch.AlgC.M4.P7.phi_eval_bivar, "G"),
+  (`Risch.AlgC.M4.P7.fibre_curveMap, "G"),
+  (`Risch.AlgC.M4.P7.primeTestsExt_sound, "σ"),
+  (`Risch.AlgC.M4.P7.suppTests_sound, "σ"),
+  (`Risch.AlgC.M4.P7.torsion_iff_red_ext, "σ"),
+  (`Risch.AlgC.M4.P7.bc_emb, "σ"),
+  (`Risch.AlgC.M4.P7.bc_pts, "σ"),
+  (`Risch.AlgC.M4.P7.bc_redDivσP, "σ"),
+  (`Risch.AlgC.M4.P7.bc_e_one, "G"),
+  (`Risch.AlgC.M4.P7.coeff_coeff_curveMap, "G"),
+  (`Risch.AlgC.M4.P7.bc_cover, "G"),
+  (`Risch.AlgC.M4.P7.bc_hcov, "G"),
+  (`Risch.AlgC.M4.P7.bc_incl, "G"),
+  (`Risch.AlgC.M4.P7.classPShape_curveMap, "G"),
+  (`Risch.AlgC.M4.P7.irreducible_curveMap, "G"),
+  (`Risch.AlgC.M4.P7.relMap_aeval, "G"),
+  (`Risch.AlgC.M4.P7.relMap_polyMap, "G"),
+  (`Risch.AlgC.M4.P7.smoothProjP_curveMap, "G"),
+  (`Risch.AlgC.M4.P7.toPoly_curveMapQ, "G"),
+  (`Risch.AlgC.M4.P7.topF_curveMap, "G"),
+  (`Risch.AlgC.M4.P7.topSep_curveMap, "G"),
+  (`Risch.AlgC.M4.P7.torsion_iff_red_P_div, "σ"),
   (`Risch.AlgC.M4.P7.primeP_spec, "σ"),
   (`Risch.AlgC.M4.P7.coprime_of_root_ne, "G"),
   (`Risch.AlgC.M4.P7.dvd_of_common_root, "G"),
