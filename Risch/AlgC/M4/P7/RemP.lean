@@ -1,5 +1,9 @@
 import Risch.AlgC.M4.P7.DescCoreP
 import Risch.AlgC.M4.P6.PrinRepP
+import Risch.AlgC.M4.P4.ResFin
+import Risch.AlgC.M4.P3.HermProof
+import Risch.GCInt5.Sound
+import Risch.AlgC.M2.RB.RemReduce
 
 /-!
 # ADR 0062 P7-D6 `remP` (signed off §2.28.27): the remainder `g − c·a′/a` on class P
@@ -15,6 +19,9 @@ namespace Risch.AlgC.M4.P7
 
 open Polynomial CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M4 Risch.AlgC.M4.P6 Matrix
 open scoped Differential
+open Risch.AlgC.M4.P4 (toGP gP eVal_gP)
+open Risch.AlgC.M1 (gin)
+open Risch.AlgC.M2 (bReduce)
 
 /-- `FF C` carries Mathlib's derivation on `AdjoinRoot`, which needs `F` monic (as `GCInt/Herm.lean`). -/
 local instance instFactMonicRemP (C : Curve) : Fact C.toPolyK.Monic := ⟨monic_toPolyK C⟩
@@ -59,7 +66,7 @@ def ldP (C : Curve) (u : List PQ) (δ : PQ) : BElt :=
 /-- **P7-D6′ `remP` (signed off §2.28.27). The remainder `g − c·a′/a`** on `powB`, `a = u/δ` with `u = pc.u` and
 `δ = piPow ps pc.aexp`, computed from `inp`, the support and the witness `pc` (rule 9c). -/
 def remP {W : Type} (inp : AlgInput) (s : Risch.GC.K.WSuppK ℚ W) (pc : PCert) (c : ℚ) : BElt :=
-  bsub inp.C.n (M1.gFull inp) (ldP inp.C pc.u (piPow (s.fins.map (·.π)) pc.aexp)) c
+  bsub inp.C.n (gP inp) (ldP inp.C pc.u (piPow (s.fins.map (·.π)) pc.aexp)) c
 
 /-! ## In the function field -/
 
@@ -266,5 +273,124 @@ theorem valF_ldP (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowP C)) (hv : C
   linear_combination (ιA (CPolynomial.toPoly δ) * (Risch.GC.K.vecL (powBK C.n) C (truncP C.n u))′) * hWu
 
 end FF
+
+/-! ## In a realization -/
+
+section Real
+
+variable {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+  [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L)
+
+lemma valF_eq_val {C : Curve} [Fact (Irreducible C.toPolyK)] (e : BElt) :
+    valF (C := C) e = e.val C (powB C.n) := by
+  rw [valF, BElt.val, Risch.GC.K.vecL_powB, div_eq_mul_inv]
+  congr 1
+  exact Finset.sum_congr rfl fun k hk => by rw [P3.bE_powB (Finset.mem_range.1 hk)]
+
+/-- `bReduce` keeps the denominator nonzero and the value (on P, through `toGP`). -/
+theorem eVal_bReduce_P (hC : ClassP inp.C) [Fact (Irreducible inp.C.toPolyK)] (e : BElt) (hd : e.d ≠ 0) :
+    (bReduce e).d ≠ 0 ∧ (toGP R hC).eVal (powB inp.C.n) (bReduce e) = (toGP R hC).eVal (powB inp.C.n) e := by
+  have : Fact (Irreducible (gin inp).C.toPolyK) := ‹_›
+  unfold bReduce
+  dsimp only
+  split_ifs with hc
+  swap
+  · exact ⟨hd, rfl⟩
+  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true] at hc
+  obtain ⟨⟨⟨-, hgm⟩, hdg⟩, hcg⟩ := hc
+  have hdd := M2.eq_mul_divByMonic hgm hdg
+  have hg0 : e.c.foldl (fun g c => (CPolynomial.normXgcd g c).1) e.d ≠ 0 := fun h0 => hd (by rw [hdd, h0, zero_mul])
+  have hd' : e.d.divByMonic (e.c.foldl (fun g c => (CPolynomial.normXgcd g c).1) e.d) ≠ 0 :=
+    fun h0 => hd (by rw [hdd, h0, mul_zero])
+  refine ⟨hd', ?_⟩
+  have hvg := GReal.vx_ne (toGP R hC) hg0
+  rw [GReal.eVal, GReal.eVal]
+  conv_rhs => rw [hdd]
+  rw [GReal.vx_mul, Finset.sum_div, Finset.sum_div]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  have hck : lget e.c k = e.c.foldl (fun g c => (CPolynomial.normXgcd g c).1) e.d *
+      lget (e.c.map (·.divByMonic (e.c.foldl (fun g c => (CPolynomial.normXgcd g c).1) e.d))) k := by
+    by_cases hk : k < e.c.length
+    · rw [lget, lget, List.getD_eq_getElem _ _ hk, List.getD_eq_getElem _ _ (by simpa using hk),
+        List.getElem_map]
+      exact M2.eq_mul_divByMonic hgm (hcg _ (List.getElem_mem _))
+    · rw [lget, lget, List.getD_eq_default _ _ (by omega), List.getD_eq_default _ _ (by simpa using hk),
+        mul_zero]
+  rw [hck, GReal.vx_mul]
+  field_simp
+
+/-- `remIn`'s integrand is the element's value (on P, through `toGP`). -/
+lemma gVal_remIn_P (hC : ClassP inp.C) [Fact (Irreducible inp.C.toPolyK)] (e : BElt) :
+    (R.toRem e).gVal = (toGP R hC).eVal (powB inp.C.n) e := by
+  have : Fact (Irreducible (gin inp).C.toPolyK) := ‹_›
+  rw [GReal.eVal, AlgReal.gVal]
+  simp only [M1.remIn, List.length_map, List.length_range]
+  congr 1
+  refine Finset.sum_congr rfl fun k hk => ?_
+  rw [Risch.GC.K.getD_map_range (fun k => lget e.c k) 0 (show k < inp.C.n from Finset.mem_range.1 hk)]
+  erw [(toGP R hC).bL_powB k (Finset.mem_range.1 hk)]
+  rfl
+
+/-- `gin inp` has the same curve. -/
+local instance factGinRemP {inp : AlgInput} [h : Fact (Irreducible inp.C.toPolyK)] :
+    Fact (Irreducible (gin inp).C.toPolyK) := h
+
+lemma pq_mul_ne {a b : PQ} (ha : a ≠ 0) (hb : b ≠ 0) : a * b ≠ 0 := fun h0 => by
+  have h := congrArg CPolynomial.toPoly h0
+  rw [CPolynomial.toPoly_mul, CPolynomial.toPoly_zero] at h
+  rcases mul_eq_zero.1 h with h1 | h1
+  · exact ha (CPolynomial.toPoly_injective (by rw [h1, CPolynomial.toPoly_zero]))
+  · exact hb (CPolynomial.toPoly_injective (by rw [h1, CPolynomial.toPoly_zero]))
+
+lemma eVal_bsub_P (hC : ClassP inp.C) [Fact (Irreducible inp.C.toPolyK)] (g e : BElt) (a : ℚ) (hg : g.d ≠ 0)
+    (he : e.d ≠ 0) : (toGP R hC).eVal (powB inp.C.n) (bsub inp.C.n g e a) =
+      (toGP R hC).eVal (powB inp.C.n) g - algebraMap ℚ L a * (toGP R hC).eVal (powB inp.C.n) e :=
+  GReal.eVal_bsub (toGP R hC) (powB inp.C.n) g e a hg he
+
+/-- `ldP`'s value in a realization: `a′/a`. -/
+lemma eVal_ldP_P (hC : ClassP inp.C) [Fact (Irreducible inp.C.toPolyK)] (u : List PQ) (δ : PQ)
+    (hU : Risch.GC.K.vecL (powBK inp.C.n) inp.C u ≠ 0) (hδ : δ ≠ 0) :
+    (toGP R hC).eVal (powB inp.C.n) (ldP inp.C u δ) =
+      ((toGP R hC).toFF (Risch.GC.K.vecL (powBK (gin inp).C.n) (gin inp).C u /
+          algebraMap (Polynomial ℚ) (FF (gin inp).C) (CPolynomial.toPoly δ)))′ /
+        (toGP R hC).toFF (Risch.GC.K.vecL (powBK (gin inp).C.n) (gin inp).C u /
+          algebraMap (Polynomial ℚ) (FF (gin inp).C) (CPolynomial.toPoly δ)) := by
+  have hv : inp.C.low.length = inp.C.n := hC.1.2.1
+  have hn : 2 ≤ inp.C.n := by have := hC.1.1; omega
+  have hv' : (gin inp).C.low.length = (gin inp).C.n := hv
+  have hn' : 2 ≤ (gin inp).C.n := hn
+  rw [← GReal.toFF_val]
+  show (toGP R hC).toFF (BElt.val (gin inp).C (powB (gin inp).C.n) (ldP (gin inp).C u δ)) = _
+  rw [← valF_eq_val, valF_ldP (P6.basisFacts_powP (gin inp).C hv' hn') hv' hn' _ _ hU hδ, map_div₀,
+    GReal.toFF_deriv]
+
+/-- **The remainder's integrand** (P7-D6′'s soundness): `remP`'s reduced input has integrand `g − c·a′/a` in every
+realization, with `a` the image of `u/δ`. -/
+theorem gVal_remP (hC : ClassP inp.C) [Fact (Irreducible inp.C.toPolyK)] (hd : inp.den ≠ 0) {W : Type}
+    (s : Risch.GC.K.WSuppK ℚ W) (pc : PCert) (c : ℚ)
+    (hU : Risch.GC.K.vecL (powBK inp.C.n) inp.C pc.u ≠ 0) (hδ : piPow (s.fins.map (·.π)) pc.aexp ≠ 0) :
+    (bReduce (remP inp s pc c)).d ≠ 0 ∧
+    (R.toRem (bReduce (remP inp s pc c))).gVal = R.gVal - algebraMap ℚ L c *
+      ((toGP R hC).toFF (Risch.GC.K.vecL (powBK (gin inp).C.n) (gin inp).C pc.u /
+          algebraMap (Polynomial ℚ) (FF (gin inp).C) (CPolynomial.toPoly (piPow (s.fins.map (·.π)) pc.aexp))))′ /
+        (toGP R hC).toFF (Risch.GC.K.vecL (powBK (gin inp).C.n) (gin inp).C pc.u /
+          algebraMap (Polynomial ℚ) (FF (gin inp).C) (CPolynomial.toPoly (piPow (s.fins.map (·.π)) pc.aexp))) := by
+  have : Fact (Irreducible (gin inp).C.toPolyK) := ‹_›
+  have hv : inp.C.low.length = inp.C.n := hC.1.2.1
+  have hn : 2 ≤ inp.C.n := by have := hC.1.1; omega
+  have hmax := P6.basisFacts_powP inp.C hv hn
+  have hU' : Risch.GC.K.vecL (powBK inp.C.n) inp.C (truncP inp.C.n pc.u) ≠ 0 := by rw [vecL_trunc]; exact hU
+  have hFy : Risch.GC.K.vecL (powBK inp.C.n) inp.C (fyP inp.C) ≠ 0 := by
+    rw [← yval_eq_vecL (C := inp.C) (by omega) (fyP inp.C)
+      (fun i hi => lget_ldy_ge _ _ (by rw [length_fL hv]; omega))]
+    exact yval_fy_ne hv hn
+  have hldd : (ldP inp.C pc.u (piPow (s.fins.map (·.π)) pc.aexp)).d ≠ 0 :=
+    pq_mul_ne (pq_mul_ne (invDen_ne hmax _ hFy) (invDen_ne hmax _ hU')) hδ
+  have hrd : (remP inp s pc c).d ≠ 0 := pq_mul_ne hd hldd
+  obtain ⟨hbd, hbv⟩ := eVal_bReduce_P R hC (remP inp s pc c) hrd
+  refine ⟨hbd, ?_⟩
+  rw [gVal_remIn_P R hC, hbv, remP, eVal_bsub_P R hC _ _ _ hd hldd, eVal_gP R hC, eVal_ldP_P R hC _ _ hU hδ, mul_div_assoc]
+
+end Real
 
 end Risch.AlgC.M4.P7
