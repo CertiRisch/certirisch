@@ -415,6 +415,28 @@ theorem l5_core (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c)) {s : StC 
     rw [dif_pos j.2] at hz
     rw [hz]; rfl
 
+/-- **L5 for empty-ledger witness-free runs.** At a pass state with both invariants (positions
+`[0, p)` visited), an exp node whose argument's derivative has span coordinates `r`, with its unsplit
+log coordinates integral, has every coordinate integral. -/
+theorem l5_nl (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c))
+    {rn : BRun K} {b : BSt K₀ K} (I : RX φ κ'' S e₀ b.s) (hT : IsRegularTowerK b.s.T)
+    {cls : List (Option (Piece K))} (hS : SIn φ κ rn b.s.T b.isExp b.gpos b.base cls)
+    {p : ℕ} {b₀ : ExprK K₀} (hn₀ : e₀.subterms[p]? = some (.exp b₀))
+    {v : LvlK K b.s.n} (hg : b.s.get (posOf (e₀.mapC φ).subterms (b₀.mapC φ)) = some v)
+    {r : Fin b.s.n → ℚ} (hr : spanQS b.s.T.w (b.s.T.D v) = some r)
+    (hdA : b₀.eval κ'' S (X z₀) ∈ S.A)
+    (hvis : ∀ q, q < p ↔ ∃ pv ∈ b.s.val, pv.1 = q)
+    (hch : ChainTrans (C := ℂ) κ'' S (X z₀) e₀)
+    (huns : ∀ j : Fin b.s.n, (r j).den ≠ 1 → b.isExp.getD j false = false →
+      b.gpos.getD j 0 ∈ rn.splitAt) :
+    ∀ j, (r j).den = 1 := by
+  obtain ⟨N, hN, a, ha⟩ := Risch.TB.L5.common_den r
+  obtain ⟨γ, hγ, Y, hY⟩ := l5_model_eq hι hκ I hT hn₀ hg hr hdA hvis hch hN ha
+  refine l5_core hκ I hS hN ha (fun j hj => ?_) hγ hY
+  by_contra hd
+  obtain ⟨he, hns⟩ := hS.uns j hj
+  exact hns (huns j hd he)
+
 end Assembly
 
 end Risch.TB.NL
