@@ -93,6 +93,25 @@ theorem detR_eq_det_toMatR : ∀ (k : ℕ) (L : List (List R)), L.length = k →
       rw [List.length_eraseIdx, ite_eq_left_of_eq_true _ _ (eq_true (by omega))]
       omega
 
+/-- Deleting row `r` and column `0` of a list matrix is the submatrix. -/
+lemma toMatR_erase (m : ℕ) (M : List (List R)) (hM : M.length = m + 1) (hrow : ∀ row ∈ M, row.length = m + 1)
+    (r : Fin (m + 1)) :
+    toMatR m ((M.eraseIdx r).map fun row => row.eraseIdx 0) = (toMatR (m + 1) M).submatrix r.succAbove Fin.succ := by
+  ext a b
+  simp only [toMatR, Matrix.of_apply, Matrix.submatrix_apply]
+  have ha : (a : ℕ) < (M.eraseIdx r).length := by
+    rw [List.length_eraseIdx, if_pos (by rw [hM]; exact r.2), hM]; omega
+  rw [List.getD_eq_getElem _ _ (by simpa using ha), List.getElem_map, List.getElem_eraseIdx]
+  rcases lt_or_ge (a : ℕ) r with h | h
+  · rw [dif_pos h, Fin.succAbove_of_castSucc_lt _ _ (by simpa [Fin.lt_def] using h)]
+    have hlen : (M[(a : ℕ)]'(by omega)).length = m + 1 := hrow _ (List.getElem_mem _)
+    rw [sget_eraseIdxR _ _ _ (by rw [hlen]; omega), List.getD_eq_getElem _ _ (by simp [hM])]
+    simp
+  · rw [dif_neg (by omega), Fin.succAbove_of_le_castSucc _ _ (by simpa [Fin.le_def] using h)]
+    have hlen : (M[(a : ℕ) + 1]'(by omega)).length = m + 1 := hrow _ (List.getElem_mem _)
+    rw [sget_eraseIdxR _ _ _ (by rw [hlen]; omega), List.getD_eq_getElem _ _ (by simp [hM])]
+    simp
+
 end ListDet
 
 section Div
@@ -196,5 +215,262 @@ theorem divModL_spec (n : ℕ) (F : List (Poly K)) (hFl : F.length = n + 1) (hFm
     linear_combination ih1
 
 end Div
+
+section Cert
+
+open Polynomial CompPoly Risch.AlgC.M4.P2 Risch.GC.K
+open Risch.GC (Curve)
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+/-- Row `k` of C2's `certMat`: `y^{k/2}·G mod F` with `G = F_x` (`k` even) or `F_y` (`k` odd), with its quotient. -/
+def rowQR (C : Curve K) (k : ℕ) : List (Poly K) × List (Poly K) :=
+  let G := if k % 2 = 0 then dxL (csC C) else csD (csC C)
+  let A := shiftScaleL (k / 2) 1 G
+  divModL C.n (csC C) A.length A
+
+/-- Row `k`'s coordinates (the remainder's first `n` coefficients). -/
+def rowCo (C : Curve K) (k : ℕ) : List (Poly K) := (List.range C.n).map fun t => (rowQR C k).2.getD t 0
+
+/-- The row choices of the maximal minors: the increasing `n`-subsets of the `2n` rows. -/
+def minorSets (C : Curve K) : List (List ℕ) := (List.range (2 * C.n)).sublistsLen C.n
+
+/-- A minor. -/
+def minorDet (C : Curve K) (o : List ℕ) : Poly K := detR (o.map (rowCo C))
+
+/-- The first row of the minor's adjugate (cofactors along column `0`). -/
+def minorCof (C : Curve K) (o : List ℕ) : List (Poly K) :=
+  (List.range C.n).map fun r =>
+    (if r % 2 = 0 then 1 else -1) * detR (((o.map (rowCo C)).eraseIdx r).map fun row => row.eraseIdx 0)
+
+/-- Bézout coefficients along a list: `(g, cs)` with `Σ csᵢ·mᵢ = g`, `g` associated to the gcd. -/
+def bezChain : List (Poly K) → Poly K × List (Poly K)
+  | [] => (0, [])
+  | m :: ms =>
+    let gc := bezChain ms
+    let x := Risch.Run.xgcdUFuel (gc.1.val.size + m.val.size + 1) gc.1 m 1 0 0 1
+    (x.1, x.2.2 :: gc.2.map (x.2.1 * ·))
+
+/-- The chain made monic. -/
+def bezMonic (ms : List (Poly K)) : Poly K × List (Poly K) :=
+  let gc := bezChain ms
+  let u := CPolynomial.C (gc.1.leadingCoeff)⁻¹
+  (gc.1 * u, gc.2.map (u * ·))
+
+/-- Sum of a list of bivariates. -/
+def sumL (ls : List (List (Poly K))) : List (Poly K) := ls.foldr addL []
+
+/-- One minor's share of the certificate, weighted by `e`: `Σ_r e·cof_r·(−Q, y^i or 0, 0 or y^i)`. -/
+def minorShare (C : Curve K) (o : List ℕ) (e : Poly K) :
+    List (Poly K) × List (Poly K) × List (Poly K) :=
+  let w : ℕ → Poly K := fun r => e * (minorCof C o).getD r 0
+  let rs := List.range C.n
+  (sumL (rs.map fun r => shiftScaleL 0 (-w r) (rowQR C (o.getD r 0)).1),
+    sumL (rs.map fun r => if (o.getD r 0) % 2 = 0 then shiftScaleL ((o.getD r 0) / 2) (w r) [1] else []),
+    sumL (rs.map fun r => if (o.getD r 0) % 2 = 0 then [] else shiftScaleL ((o.getD r 0) / 2) (w r) [1]))
+
+/-- **The affine smoothness certificate** `(a, b, c)`, `a·F + b·F_x + c·F_y = 1` on smooth curves. -/
+def smoothAffP (C : Curve K) : List (Poly K) × List (Poly K) × List (Poly K) :=
+  let os := minorSets C
+  let gc := bezMonic (os.map (minorDet C))
+  let sh := (os.zip gc.2).map fun oe => minorShare C oe.1 oe.2
+  (sumL (sh.map (·.1)), sumL (sh.map (·.2.1)), sumL (sh.map (·.2.2)))
+
+/-- **The certificate at infinity** `(u, v, 0)`: `u·F_n + v·F_n′ = 1` when `F_n(1, ·)` is separable. -/
+def smoothInfP (C : Curve K) : Poly K × Poly K × Poly K :=
+  let x := Risch.Run.gcdWit (topK C) (CPolynomial.derivative (topK C))
+  (x.s, x.t, 0)
+
+/-- **`smoothCertP`**: both certificates. -/
+def smoothCertP (C : Curve K) :
+    (List (Poly K) × List (Poly K) × List (Poly K)) × (Poly K × Poly K × Poly K) :=
+  (smoothAffP C, smoothInfP C)
+
+/-- A `gcdWit` of coprime inputs has `g = 1`. -/
+lemma gcdWit_g_eq_one (a b : Poly K) (hab : a ≠ 0 ∨ b ≠ 0)
+    (hcop : IsCoprime (CPolynomial.toPoly a) (CPolynomial.toPoly b)) : (Risch.Run.gcdWit a b).g = 1 := by
+  obtain ⟨-, hass⟩ := Risch.Run.gcdWit_check a b
+  have hu : IsUnit (EuclideanDomain.gcd (CPolynomial.toPoly a) (CPolynomial.toPoly b)) :=
+    EuclideanDomain.gcd_isUnit_iff.2 hcop
+  have hgu : IsUnit (CPolynomial.toPoly (Risch.Run.gcdWit a b).g) := hass.symm.isUnit hu
+  have hm : (CPolynomial.toPoly (Risch.Run.gcdWit a b).g).Monic := by
+    rw [Monic, ← CPolynomial.leadingCoeff_toPoly, Risch.Run.gcdWit_monic a b hab]
+  apply CPolynomial.toPoly_injective
+  rw [hm.eq_one_of_isUnit hgu, CPolynomial.toPoly_one]
+
+/-- **The certificate at infinity passes** when `F_n(1, ·)` is separable. -/
+theorem smoothInfP_ok (C : Curve K) (hsq : (topF C.n C.toPoly).Separable) :
+    infK C (smoothInfP C) = true := by
+  have hT : CPolynomial.toPoly (topK C) = topF C.n C.toPoly := toPoly_topK C
+  have hT0 : topK C ≠ 0 := fun h => by
+    have := hsq.ne_zero; rw [← hT, h, CPolynomial.toPoly_zero] at this; exact this rfl
+  have hcop : IsCoprime (CPolynomial.toPoly (topK C)) (CPolynomial.toPoly (CPolynomial.derivative (topK C))) := by
+    rw [CPolynomial.derivative_toPoly, hT]; exact hsq
+  have hg := gcdWit_g_eq_one _ _ (Or.inl hT0) hcop
+  obtain ⟨hchk, -⟩ := Risch.Run.gcdWit_check (topK C) (CPolynomial.derivative (topK C))
+  simp only [Risch.Run.GcdEvX.check, Bool.and_eq_true, decide_eq_true_eq] at hchk
+  rw [hg] at hchk
+  simp only [infK, smoothInfP, zero_mul, add_zero, hchk.2, beq_self_eq_true]
+
+lemma csC_length (C : Curve K) : (csC C).length = C.n + 1 := by simp [csC]
+
+lemma csC_getD_n (C : Curve K) : (csC C).getD C.n 0 = 1 := by
+  rw [csC, List.getD_append_right _ _ _ _ (by simp)]
+  simp
+
+/-- `G_k`: `F_x` for even `k`, `F_y` for odd `k`. -/
+noncomputable def Gk (C : Curve K) (k : ℕ) : K[X][X] := if k % 2 = 0 then dXL C.toPoly else derivative C.toPoly
+
+/-- **Row `k`**: `y^{k/2}·G_k = Q_k·F + R_k`, `deg_y R_k < n`. -/
+theorem rowQR_spec (C : Curve K) (k : ℕ) :
+    X ^ (k / 2) * Gk C k = bivL (rowQR C k).1 * C.toPoly + bivL (rowQR C k).2 ∧ (rowQR C k).2.length ≤ C.n := by
+  set G := if k % 2 = 0 then dxL (csC C) else csD (csC C) with hG
+  set A := shiftScaleL (k / 2) 1 G with hA
+  have h := divModL_spec C.n (csC C) (csC_length C) (csC_getD_n C) A.length A (by omega)
+  have hAb : bivL A = X ^ (k / 2) * Gk C k := by
+    rw [hA, bivL_shiftScaleL, CPolynomial.toPoly_one, map_one, one_mul, hG, Gk]
+    split_ifs
+    · rw [bivL_dxL, bivL_csC]
+    · rw [bivL_csD, bivL_csC]
+  rw [← hAb, ← bivL_csC C]
+  exact h
+
+/-- The remainder's coefficients are `rowCo`. -/
+lemma coeff_bivL_rowR (C : Curve K) (k t : ℕ) :
+    (bivL (rowQR C k).2).coeff t = if t < C.n then CPolynomial.toPoly ((rowCo C k).getD t 0) else 0 := by
+  rw [coeff_bivL]
+  split_ifs with ht
+  · rw [rowCo, List.getD_eq_getElem?_getD (l := List.map _ _), List.getElem?_map, List.getElem?_range ht]
+    simp [List.getD_eq_getElem?_getD]
+  · rw [List.getD_eq_default _ _ (by have := (rowQR_spec C k).2; omega), CPolynomial.toPoly_zero]
+
+lemma rowCo_length (C : Curve K) (k : ℕ) : (rowCo C k).length = C.n := by simp [rowCo]
+
+/-- **The minor identity**: the first-row cofactors combine the rows into the determinant. -/
+theorem minor_identity (C : Curve K) (hn : 1 ≤ C.n) (o : List ℕ) (ho : o.length = C.n) :
+    ∑ r ∈ Finset.range C.n, Polynomial.C (CPolynomial.toPoly ((minorCof C o).getD r 0)) *
+      bivL (rowQR C (o.getD r 0)).2 = Polynomial.C (CPolynomial.toPoly (minorDet C o)) := by
+  obtain ⟨m, hm⟩ : ∃ m, C.n = m + 1 := ⟨C.n - 1, by omega⟩
+  set M := o.map (rowCo C) with hMdef
+  have hML : M.length = m + 1 := by rw [hMdef, List.length_map, ho, hm]
+  have hrow : ∀ row ∈ M, row.length = m + 1 := fun row hr => by
+    obtain ⟨k, -, rfl⟩ := List.mem_map.1 hr; rw [rowCo_length, hm]
+  set N := toMatR (m + 1) M with hN
+  have hdet : minorDet C o = N.det := detR_eq_det_toMatR (m + 1) M hML hrow
+  have hent : ∀ (r t : Fin (m + 1)), N r t = (rowCo C (o.getD r 0)).getD t 0 := fun r t => by
+    have hr : (r : ℕ) < o.length := by rw [ho, hm]; exact r.2
+    rw [hN, toMatR, Matrix.of_apply, sgetR]
+    congr 1
+    rw [hMdef, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem hr,
+      List.getD_eq_getElem?_getD (l := o), List.getElem?_eq_getElem hr]
+    rfl
+  have hcof : ∀ r : Fin (m + 1), (minorCof C o).getD r 0 = N.adjugate 0 r := fun r => by
+    rw [Matrix.adjugate_fin_succ_eq_det_submatrix, Fin.succAbove_zero, ← toMatR_erase m M hML hrow r,
+      ← detR_eq_det_toMatR m _ (by rw [List.length_map, List.length_eraseIdx, if_pos (by rw [hML]; exact r.2), hML]; rfl)
+        (fun row hr => by
+          obtain ⟨row', hr', rfl⟩ := List.mem_map.1 hr
+          have := hrow row' (List.mem_of_mem_eraseIdx hr')
+          rw [List.length_eraseIdx, if_pos (by have := r.2; omega), this]; rfl),
+      minorCof, List.getD_eq_getElem _ _ (by simp only [List.length_map, List.length_range, hm]; exact r.2),
+      List.getElem_map, List.getElem_range, sign_eqR]
+    simp [hMdef]
+  rw [hdet]
+  ext1 t
+  rw [finsetSum_coeff, coeff_C]
+  simp only [coeff_C_mul, coeff_bivL_rowR]
+  rw [hm, ← Fin.sum_univ_eq_sum_range (fun r => CPolynomial.toPoly ((minorCof C o).getD r 0) *
+    if t < m + 1 then CPolynomial.toPoly ((rowCo C (o.getD r 0)).getD t 0) else 0) (m + 1)]
+  by_cases ht : t < m + 1
+  · simp only [if_pos ht]
+    have hterm : ∀ x : Fin (m + 1), CPolynomial.toPoly ((minorCof C o).getD (x : ℕ) 0) *
+        CPolynomial.toPoly ((rowCo C (o.getD (x : ℕ) 0)).getD t 0) =
+          CPolynomial.ringEquiv (N.adjugate 0 x * N x ⟨t, ht⟩) := fun x => by
+      rw [map_mul, CPolynomial.ringEquiv_apply, CPolynomial.ringEquiv_apply, ← hcof x, hent x ⟨t, ht⟩]
+    rw [Finset.sum_congr rfl fun x _ => hterm x, ← map_sum, ← Matrix.mul_apply, Matrix.adjugate_mul,
+      Matrix.smul_apply, Matrix.one_apply, CPolynomial.ringEquiv_apply]
+    by_cases h0 : t = 0
+    · subst h0
+      simp
+    · rw [if_neg (fun h => h0 (by simpa [Fin.ext_iff] using h.symm)), if_neg h0, smul_zero,
+        CPolynomial.toPoly_zero]
+  · simp only [if_neg ht, mul_zero, Finset.sum_const_zero]
+    rw [if_neg (by omega)]
+
+lemma bivL_sumL (ls : List (List (Poly K))) : bivL (sumL ls) = (ls.map bivL).sum := by
+  induction ls with
+  | nil => simp [sumL, bivL_nil]
+  | cons l ls ih => rw [sumL, List.foldr_cons, bivL_addL, List.map_cons, List.sum_cons, ← ih]; rfl
+
+lemma list_sum_range (n : ℕ) (f : ℕ → K[X][X]) : ((List.range n).map f).sum = ∑ r ∈ Finset.range n, f r := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [List.range_succ, List.map_append, List.sum_append, ih, Finset.sum_range_succ]; simp
+
+/-- **One minor's share**: `a·F + b·F_x + c·F_y = e·det`. -/
+theorem minorShare_identity (C : Curve K) (hn : 1 ≤ C.n) (o : List ℕ) (ho : o.length = C.n) (e : Poly K) :
+    bivL (minorShare C o e).1 * C.toPoly + bivL (minorShare C o e).2.1 * dXL C.toPoly +
+      bivL (minorShare C o e).2.2 * derivative C.toPoly =
+        Polynomial.C (CPolynomial.toPoly (e * minorDet C o)) := by
+  simp only [minorShare, bivL_sumL, List.map_map, list_sum_range, Finset.sum_mul, ← Finset.sum_add_distrib]
+  rw [CPolynomial.toPoly_mul, Polynomial.C_mul, ← minor_identity C hn o ho, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun r _ => ?_
+  set k := o.getD r 0
+  obtain ⟨hrow, -⟩ := rowQR_spec C k
+  have hR : bivL (rowQR C k).2 = X ^ (k / 2) * Gk C k - bivL (rowQR C k).1 * C.toPoly := by
+    rw [hrow]; ring
+  dsimp only [Function.comp_apply]
+  rw [hR, Gk]
+  split_ifs with h
+  · rw [bivL_shiftScaleL, bivL_shiftScaleL, bivL_nil, bivL_single_one, CPolynomial.toPoly_neg,
+      CPolynomial.toPoly_mul, map_neg, Polynomial.C_mul]
+    ring
+  · rw [bivL_shiftScaleL, bivL_shiftScaleL, bivL_nil, bivL_single_one, CPolynomial.toPoly_neg,
+      CPolynomial.toPoly_mul, map_neg, Polynomial.C_mul]
+    ring
+
+/-- **The Bézout chain.** -/
+theorem bezChain_spec : ∀ ms : List (Poly K),
+    (List.map (fun p : Poly K × Poly K => p.1 * p.2) ((bezChain ms).2.zip ms)).sum = (bezChain ms).1 ∧
+      (∀ m ∈ ms, CPolynomial.toPoly (bezChain ms).1 ∣ CPolynomial.toPoly m) ∧ (bezChain ms).2.length = ms.length
+  | [] => by simp [bezChain]
+  | m :: ms => by
+    obtain ⟨ih1, ih2, ih3⟩ := bezChain_spec ms
+    set gc := bezChain ms with hgc
+    obtain ⟨hb, ha⟩ := Risch.Run.xgcdUFuel_spec gc.1 m _ gc.1 m 1 0 0 1 (by ring) (by ring)
+      (Risch.Run.gcdWit_fuel gc.1 m)
+    set x := Risch.Run.xgcdUFuel (gc.1.val.size + m.val.size + 1) gc.1 m 1 0 0 1
+    have hd1 : CPolynomial.toPoly x.1 ∣ CPolynomial.toPoly gc.1 := ha.dvd.trans (EuclideanDomain.gcd_dvd_left _ _)
+    have hd2 : CPolynomial.toPoly x.1 ∣ CPolynomial.toPoly m := ha.dvd.trans (EuclideanDomain.gcd_dvd_right _ _)
+    refine ⟨?_, ?_, ?_⟩
+    · show (List.map (fun p : Poly K × Poly K => p.1 * p.2) ((x.2.2 :: gc.2.map (x.2.1 * ·)).zip (m :: ms))).sum = x.1
+      rw [List.zip_cons_cons, List.map_cons, List.sum_cons, ← hb, ← ih1]
+      have : ((gc.2.map (x.2.1 * ·)).zip ms).map (fun p => p.1 * p.2) =
+          (gc.2.zip ms).map (fun p => x.2.1 * (p.1 * p.2)) := by
+        rw [List.zip_map_left, List.map_map]
+        exact List.map_congr_left fun p _ => by simp [mul_assoc]
+      rw [this, List.sum_map_mul_left]
+      ring
+    · intro m' hm'
+      rcases List.mem_cons.1 hm' with rfl | hm'
+      · exact hd2
+      · exact hd1.trans (ih2 m' hm')
+    · show (x.2.2 :: gc.2.map (x.2.1 * ·)).length = (m :: ms).length
+      simp [ih3]
+
+/-- The monic chain. -/
+theorem bezMonic_spec (ms : List (Poly K)) :
+    (List.map (fun p : Poly K × Poly K => p.1 * p.2) ((bezMonic ms).2.zip ms)).sum = (bezMonic ms).1 ∧
+      (bezMonic ms).2.length = ms.length := by
+  obtain ⟨h1, -, h3⟩ := bezChain_spec ms
+  refine ⟨?_, by simp [bezMonic, h3]⟩
+  simp only [bezMonic]
+  rw [List.zip_map_left, List.map_map]
+  have : ((fun p : Poly K × Poly K => p.1 * p.2) ∘ Prod.map
+      (CPolynomial.C ((bezChain ms).1.leadingCoeff)⁻¹ * ·) id) =
+      fun p => CPolynomial.C ((bezChain ms).1.leadingCoeff)⁻¹ * (p.1 * p.2) := by
+    funext p; simp [mul_assoc]
+  rw [this, List.sum_map_mul_left, h1, mul_comm]
+
+end Cert
 
 end Risch.AlgC.M4.P7
