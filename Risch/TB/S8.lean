@@ -1,6 +1,7 @@
 import Risch.TB.S6Root
 import Risch.TB.WalkW
 import Risch.TB.NL.Complete
+import Risch.TB.NL.NoWit
 
 /-!
 # ADR 0055 stage 2b-ii-b: the after-witness specialization in class, and TB-S8
@@ -314,14 +315,15 @@ namespace Risch.TB
 
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.M2I Risch.TB.AI Risch.TB.SF Risch.Analytic
 
-/-- **TB-S8 (stage 2b-ii-b; widened, ADR 0063 S2-S1). The builder builds every input in class**: real
+/-- **TB-S8 on `sfIn` and `NoLedgerRun` (stage 2b-ii-b; widened, ADR 0063 S2-S1; S4-S2's first two
+disjuncts, `buildFQ_complete` in `S8L.lean` has the third). The builder builds every input in class**: real
 parameters, defined at `cS r`, a transcendental chain there, and `sfIn` or a run whose pass 1 keeps
 an empty ledger and pushes no witness generator (`NoLedgerRun`). Every refusal is excluded:
 `undefined` (TB-S6 against `ValidC`), `rootOverLog` (TB-S6 against `ChainTrans`), `internal` (never),
 and `outOfScope`: not `"symbol in pass 1"` (`sfIn`, or `noLedgerB` from `NoLedgerRun`), not the fuel
 (TB-S12), not a repeated charge (`loopA_no_repeat`, `loopA_no_repeat_nl`), not an `undefined` after a
 witness generator (`bpass_undef_cls`; none in a `NoLedgerRun` run). -/
-theorem buildFQ_complete (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
+theorem buildFQ_complete_sfnl (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
     (hκ : RealK κ) (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
     (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
     (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : ∃ c, buildFQ rep k e₀ = .ok c := by
@@ -356,7 +358,7 @@ theorem buildFQ_complete (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ 
             rw [hW] at this; cases this
         · subst hb
           rcases L5.loopA_oos _ _ _ _ _ _ (by rw [hla]) with hs | hs
-          · exact fuelOf_sufficient rep k e₀ hsf (hs ▸ hb0)
+          · exact fuelOf_sufficient rep k e₀ (hsf.imp_right (noWitRun_of_noLedgerRun _ _)) (hs ▸ hb0)
           · subst hs
             rcases hsf with hsf | hsf
             · exact L5.loopA_no_repeat (φ := liftHom k (nEL e₀)) hι κ r hdef (sfIn_sub hsf) hch

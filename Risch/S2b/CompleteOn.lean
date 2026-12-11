@@ -210,7 +210,7 @@ theorem runE_total (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x)
       refine fromBuilder_decided rep hrep e₀ c hc' hw ?_
       refine freeE_complete rep k (nEL e₀) c.ledger (fun b hb => ⟨hnz b hb, ?_⟩) hfree
       simp [FQOps.rep?, hrep]
-    · obtain ⟨c, hc⟩ := (towerBuilderFQ k).complete rep e₀ κ r hκ hdef hch (Or.inr hnr)
+    · obtain ⟨c, hc⟩ := (towerBuilderFQ k).complete rep e₀ κ r hκ hdef hch (Or.inr (Or.inl hnr))
       have hc' : buildFQ rep k e₀ = .ok c := hc
       obtain ⟨hw, hL⟩ := buildFQ_noLedger_cert rep k e₀ hnr hc'
       exact fromBuilder_decided rep hrep e₀ c hc' hw (by rw [hL]; exact freeE_nil rep k (nEL e₀))

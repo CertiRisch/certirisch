@@ -992,14 +992,15 @@ theorem passes_bound_lt (e₀ : ExprK K₀) :
   simp only [fuelOf]; ring_nf; omega
 
 /-- **TB-S12 (restated, the lead 2026-11-27, option 2; known debt 27, the restart alternative). The
-fuel suffices on every input in class** (ADR 0063 S2-S3: `sfIn` or `NoLedgerRun`): under the `"repeat"` refusal at most `2·nEL e₀` pairs of
+fuel suffices on every input in class** (ADR 0063 S2-S3, amended by S4-S2b: `sfIn` or `NoWitRun`;
+the proof does not use the class): under the `"repeat"` refusal at most `2·nEL e₀` pairs of
 kinds `0`/`2` are charged (TB-S12a with TB-S12b and TB-S12c), so at most `2·nEL e₀ + 1` epochs, and
 within an epoch at most `nE e₀` re-basings (kind `1`, at distinct exp positions); so
 `fuelOf e₀ = (2·nEL e₀ + 1)·(nE e₀ + 1)` passes never run out. (The signed-off text assumed the class;
 with the refusal it holds without it. Completeness, TB-S8, must show the refusal never happens on
 in-class inputs.) -/
 theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
-    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) :
+    (hsf : sfIn e₀ = true ∨ NoWitRun (cfFQ rep k (nEL e₀)) e₀) :
     buildFQ rep k e₀ ≠ .error (.outOfScope "fuel") := by
   have hι : Function.Injective (cfFQ rep k (nEL e₀)).ι := (liftHom k (nEL e₀)).injective
   have hB : ∀ rn, Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms
