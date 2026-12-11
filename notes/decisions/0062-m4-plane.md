@@ -6150,6 +6150,36 @@ divisor of a function: `ord_{P̄}(ā) = Σ_{P ↦ P̄} ord_P(a)` over the `𝕂`
 no approach has failed, and the projected total passes 12,000 only within D. I will report if A3 passes its
 upper bound or if a route fails.
 
+#### 2.28.14 A3 complete: reduction of principal divisors on P (2026-12-11, 5,416 lines)
+
+**`linEqP_redDivσP`** (`RedPrinP.lean`, commit `47bb19ba`; axioms `propext`, `Classical.choice`, `Quot.sound`):
+`PrincipalRel C D₁ D₂ a` over `K` gives `LinEqP C.n (redBivσ σ C.toPoly) (redDivσP σ C D₁) (redDivσP σ C D₂)`.
+
+Hypotheses:
+- class P, `F_n(1, ·)` separable over `K`;
+- `C` smooth over `K̄` and over `𝕂`;
+- `σ`-integral coefficients, `SmoothCp` for `C` and for `C.atInf`;
+- good reduction (`SmoothProjP` of `redBivσ`), and `F̄_n(1, ·)` separable.
+
+These are the prime conditions §2.28 already lists for C.
+
+The route is §2.28.13's, as built:
+
+| step | file | content |
+|---|---|---|
+| 1–3 | `SpecBrP`, `SpecSumP`, `SpecCentreP` | along a branch over `𝒪_r`: `ord_{P̄}(ā) = deg Z ≤ Σ_β ord_{P_β}(a)` (`ordAff_ge_of_dvd`, `ord_red_le_sum`); centres and branches at a point with `F̄_y ≠ 0` (`exists_centreP`) |
+| 4–5 | `ParIndepP`, `SwapP` | orders over `𝕂` along any parametrization (through `ℂ_p`); `x ↔ y` |
+| 6 | `SpecAffP` | the bound at every smooth affine point of `C̄` |
+| 7–8 | `InfChartP`, `InfOrdP`, `InfSpecP` | the chart `Fst` at infinity: orders on it, the one point at infinity over `ū`, the bound there |
+| 9 | `SpecGlobP` | `spec_eq`: `ord_{P̄}(B̄) = Σ_{P ↦ P̄} ord_P(B)` (bounds everywhere, both totals 0) |
+| 10 | `RedPrinP` | primitive `b`, `q`; one finite set of algebraic `𝕂`-points, each over a place; the bridges; the count over places |
+
+The total is **about 2,045 lines**, against the 1,500–2,500 of §2.28.13. **P7 so far: 5,416.**
+
+**Remaining before the library gate:** A4 (400–800), B (500–1,200), C (1,300–3,000). **P7 projected:** 10,700–17,100
+with D (3,050–6,700). The projection now likely passes the 12,000 trigger within D. Per the overnight instruction I
+continue until the actual total passes it, and report then.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
