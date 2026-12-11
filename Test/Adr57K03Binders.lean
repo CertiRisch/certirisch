@@ -640,6 +640,7 @@ import Risch.AlgC.M4.P8.TorsExtPK
 import Risch.AlgC.M4.P8.PrimeRBPSpec
 import Risch.AlgC.M4.P8.DescEmbKP
 import Risch.AlgC.M4.P8.ConstP
+import Risch.AlgC.M4.P8.DescKP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1220,6 +1221,10 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P8.dplace_of_embK_P, "G"),
   (`Risch.AlgC.M4.P8.dplace_of_embK_inf_P, "G"),
   (`Risch.AlgC.M4.P8.mem_of_order_pos_K, "G"),
+  (`Risch.AlgC.M4.P8.cl_finK_P, "G"),
+  (`Risch.AlgC.M4.P8.cl_infK_P, "G"),
+  (`Risch.AlgC.M4.P8.dplace_surjK_P, "G"),
+  (`Risch.AlgC.M4.P8.principal_descent_PK, "G"),
   (`Risch.AlgC.M4.P8.evalAt_bc, "G"),
   (`Risch.AlgC.M4.P8.overPlσP_down, "G"),
   (`Risch.AlgC.M4.P8.pt_root_injective_P, "G"),
