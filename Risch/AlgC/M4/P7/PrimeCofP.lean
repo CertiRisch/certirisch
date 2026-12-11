@@ -143,6 +143,49 @@ section Wit
 
 variable {S : IrrCertSystem K W} (D : DegOnePrimeSystem K)
 
+/-- **Every witness at infinity has `e = 1`** on a smooth class P curve with `F_n(1, ·)` separable (the argument of
+`rows_cofinite`, at one good service prime). -/
+theorem inf_e_one (D : DegOnePrimeSystem K) (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (hsq : (topF C.n C.toPoly).Separable) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (s : WSuppK K W) (hsF : SuppFacts S C B mc Bi mci s) : ∀ w ∈ s.inf.places, w.e = 1 := by
+  classical
+  obtain ⟨B₀, hB₀⟩ := cof_and (cof_and (curveInt_cofinite D C) (goodTest_cofinite D C hC hsm hsq))
+    (sepTest_cofinite D (topK C) (by rw [toPoly_topK]; exact hsq))
+  set R := D.find B₀ 1
+  haveI : Fact R.p.Prime := ⟨D.prime B₀ 1⟩
+  obtain ⟨σ, hR⟩ := D.realizes B₀ 1
+  obtain ⟨⟨hci, hgd⟩, htop⟩ := hB₀ B₀ le_rfl
+  have hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1 := fun i j =>
+    (hR.isInt_iff _).1 (bivIntK_of R hR C hci i j)
+  simp only [goodTestP, Bool.and_eq_true] at hgd
+  obtain ⟨⟨⟨⟨⟨⟨⟨ha, hai⟩, hbi⟩, hci'⟩, hu⟩, hui⟩, hvi⟩, hwi⟩ := hgd
+  have hgood : SmoothProjP C.n (redBivσ σ C.toPoly) := smoothProjP_of R hR C hci ha hai hbi hci' hu hui hvi hwi
+  have hsepb : (topF C.n (redBivσ σ C.toPoly)).Separable := by
+    rw [← redPolyσ_topF, ← toPoly_topK]; exact sepTest_sound R hR _ htop
+  haveI : Fact (Irreducible C.atInf.toPolyK) := ⟨Risch.GC.K.irreducible_atInf C⟩
+  have hT := atInf_toPoly C hC (infExp_eq_one C hC hsq)
+  have hnI : 1 ≤ C.atInf.n := by have := (classPShape_atInf C hC hsq).1; omega
+  have hsmI := smoothProjP_atInf C hC hsq hsm
+  have hsmCpI := smoothCp_atInf σ C hC hsq hint hgood hsepb
+  have hintI : ∀ i j, ‖σ ((C.atInf.toPoly.coeff i).coeff j)‖ ≤ 1 := by
+    have := int_atInf R hR C hC hsq hci; rwa [bivL_csC] at this
+  have hX : CPolynomial.toPoly s.inf.π = X := by rw [hsF.piInf, pXK, CPolynomial.X_toPoly]
+  have hπiI : ∀ j, ‖σ ((CPolynomial.toPoly s.inf.π).coeff j)‖ ≤ 1 := fun j => by
+    rw [hX, coeff_X]; split_ifs <;> simp
+  intro w hw
+  obtain ⟨-, -, -, -, hpt⟩ := witK σ C.atInf hnI hsmI Bi mci hsF.inf s.inf hsF.fibInf w hw hintI hsmCpI hπiI
+  by_contra hne
+  obtain ⟨ξ, η, hπξ, hc0, hc1⟩ := hpt hne
+  rw [hX, eval₂_X] at hπξ
+  subst hπξ
+  rw [hT, Fst_map, evalAt_Fst_zero, topF_mapP] at hc0
+  rw [hT, ← derivative_map, Fst_map, evalAt, ← derivative_map, Fst_map_eval_zero, topF_mapP] at hc1
+  have hs := hsq.map (f := embC σ)
+  have := hs.aeval_derivative_ne_zero (x := η) (by rw [aeval_def, Algebra.algebraMap_self, eval₂_id]; exact hc0)
+  rw [aeval_def, Algebra.algebraMap_self, eval₂_id] at this
+  exact this hc1
+
 /-- **The witness rows' cofiniteness.** One service prime at which `F` is integral, `F̄` smooth, `F̄_n(1, ·)`
 separable and every `π` integral supplies `witK`'s hypotheses; `witK` gives each row's facts over `K`, and
 `ptTest_cofinite` the row. At infinity, `e_w = 1` because `F_n(1, ·)` is separable. -/
