@@ -67,7 +67,8 @@ def GoodPrime (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput)
     (R : DegOnePrime ℚ) : Prop :=
   ∃ hp : R.p.Prime,
     letI : Fact R.p.Prime := ⟨hp⟩
-    RedHypP R (algebraMap ℚ ℚ_[R.p]) inp.C (supportP F S inp 0) ∧ TorsTransfer inp.C R
+    R.Realizes (algebraMap ℚ ℚ_[R.p]) ∧ RedHypP R (algebraMap ℚ ℚ_[R.p]) inp.C (supportP F S inp 0) ∧
+      TorsTransfer inp.C R
 
 /-- **At a rational base point.** -/
 theorem primeQpt_spec (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput)
@@ -88,7 +89,7 @@ theorem primeQpt_spec (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : A
   have hint' : ∀ i j, ‖algebraMap ℚ ℚ_[(primeP degOnePrimeQ inp.C (supportP F S inp 0) x₀ y₀ hex).p]
       ((inp.C.toPoly.coeff i).coeff j)‖ ≤ 1 := fun i j => (hR.isInt_iff _).1 (hint i j)
   have hx' := (hR.isInt_iff _).1 hxA
-  refine ⟨hRH, fun D hdD N hN hred => torsion_iff_red_P_div inp.C hCs hsq hsm _ _ hR hp2 hint hgood hRH.topSep
+  refine ⟨hR, hRH, fun D hdD N hN hred => torsion_iff_red_P_div inp.C hCs hsq hsm _ _ hR hp2 hint hgood hRH.topSep
     x₀ y₀ hA hxA hyA hsep hchart (hdet_of_tests _ inp.C _ x₀ y₀ hA hfy hpass) ?_ D hdD N hN hred⟩
   rw [← redPolyσ_fibre _ inp.C x₀ hint' hx']
   exact hfib
@@ -122,7 +123,7 @@ theorem primeExt_spec (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : A
   have hpass := primeExtP_passes inp.C (supportP F S inp 0) (xAPx inp.C hC) (primeExt_exists F S inp hC h1)
   obtain ⟨hRH, hp2, hint, hgood, hsepb, hxA, hyA, hchart, hdet, hfib⟩ :=
     primeTestsExt_sound _ hR' inp.C hC.1 hC.2.1 (supportP F S inp 0) _ hA hpass
-  refine ⟨hRH, fun D hdD N hN hred => ?_⟩
+  refine ⟨Risch.K0.G5C.realizes_alg, hRH, fun D hdD N hN hred => ?_⟩
   have hσ : σ'.comp (algebraMap ℚ (NF (nfParams _ (xAP_ext_cond inp.C hC h1).1))) =
       algebraMap ℚ ℚ_[(primeExtP inp.C (supportP F S inp 0) (xAPx inp.C hC) (primeExt_exists F S inp hC h1)).p] :=
     RingHom.ext_rat _ _
@@ -144,6 +145,36 @@ theorem primeRatP_spec (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : 
   · split_ifs with h1
     · exact primeQpt_spec F S inp hC _ _ (nonWeier_lin inp.C _ (xAP_nonWeier inp.C hC) h1) _
     · exact primeExt_spec F S inp hC h1
+
+/-- **`hL` at a good prime** (`L(E) ≠ 0 ⇒ degP E ≥ 0`, through `degK3_liftDivP_nonneg`). -/
+theorem hL_of_good (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput)
+    [Fact (Irreducible inp.C.toPolyK)] (hC : ClassP inp.C) (R : DegOnePrime ℚ) (hg : GoodPrime F S inp R) :
+    ∀ (E : Risch.GC.K.Divisor inp.C) (a : FF inp.C), a ∈ Risch.GC.K.LSpace inp.C E → a ≠ 0 → 0 ≤ degP inp.C E := by
+  obtain ⟨hp, hR, hRH, -⟩ := hg
+  haveI : Fact R.p.Prime := ⟨hp⟩
+  intro E a ha ha0
+  obtain ⟨hCs, hsq, hsm⟩ := hC
+  have hint' : ∀ i j, ‖algebraMap ℚ ℚ_[R.p] ((inp.C.toPoly.coeff i).coeff j)‖ ≤ 1 :=
+    fun i j => (hR.isInt_iff _).1 (hRH.intF i j)
+  have hsm𝕂 := smoothProjP_𝕂 _ inp.C hCs hint' hRH.good
+  have hsmC := smoothCp_of_goodRed _ inp.C hCs hint' hRH.good
+  have hsmCI := smoothCp_atInf _ inp.C hCs hsq hint' hRH.good hRH.topSep
+  have h := degK3_liftDivP_nonneg inp.C _ hCs hsq hsm hsm𝕂 hint' hsmC hsmCI E a ha ha0
+  rw [degK3_liftDivP_eq inp.C _ hCs hsq hsm] at h
+  exact h
+
+/-- **`degP` of a witnessed divisor is `degWK`** at a good prime. -/
+theorem degP_eq_degWK (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput)
+    [Fact (Irreducible inp.C.toPolyK)] (hC : ClassP inp.C) (R : DegOnePrime ℚ) (hg : GoodPrime F S inp R)
+    (N' : ℕ) (m : Mults) (hm : checkMults (supportP F S inp N') m = true) (D : Risch.GC.K.Divisor inp.C)
+    (hD : ⇑D = wdivFun inp.C (supportP F S inp N') m) :
+    degP inp.C D = M2.degWK (supportP F S inp N') m := by
+  obtain ⟨hp, -, -, -⟩ := hg
+  haveI : Fact R.p.Prime := ⟨hp⟩
+  obtain ⟨hCs, hsq, hsm⟩ := hC
+  rw [← degK3_redDivσP_eq inp.C R (algebraMap ℚ ℚ_[R.p]) hCs hsq hsm D,
+    redDivσP_deg R (σ₀ := algebraMap ℚ ℚ_[R.p]) inp.C hCs hsq hsm _ _ _ _ _ m
+      (suppFacts_supportP F S inp hCs hsq hsm N') hm D (fun v => congrFun hD v)]
 
 end Spec
 
