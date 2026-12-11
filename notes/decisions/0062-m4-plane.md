@@ -7531,6 +7531,12 @@ Built in `Risch/AlgC/M4/P8/ResDivPK.lean` (`f36bfcbc`; no `sorry`). P8-S1's proo
 
   This is the hand computation (`ρ ↦ (0, 1)`, `4/3 − ρ ↦ (4/3, −1)`, times `3`).
 
+#### 2.29.10 Sign-off: P8-D1 and P8-D3 (lead, 2026-12-11)
+
+> P8-D1 and P8-D3 (§2.29.9) signed off. Continue: the reading at infinity, the step to Kᵢ-places via the averaged
+> trace, and resDivPK_spec; then the precision bound and the prime. If the kernel OOM on resFactorsP is a different
+> case from the existing FQ entry in notes/mathlib-feedback.md §1.8, add a line for it.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
