@@ -56,4 +56,66 @@ theorem exists_coords_clear (hC : ClassPShape C) (z : FF C) :
     ← hkey]
   rfl
 
+section Int
+
+variable {p : ℕ} [Fact p.Prime] (σ : K →+* ℚ_[p])
+
+/-- Finitely many elements become `σ`-integral after multiplying by a power of `p`. -/
+theorem exists_pow_int (S : Finset K) : ∃ N : ℕ, ∀ a ∈ S, ‖σ ((p : K) ^ N * a)‖ ≤ 1 := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => exact ⟨0, by simp⟩
+  | insert a S ha ih =>
+    obtain ⟨N, hN⟩ := ih
+    have hp : ‖((p : ℚ_[p]))‖ < 1 := Padic.norm_p_lt_one
+    have hp0 : 0 < ‖((p : ℚ_[p]))‖ := norm_pos_iff.2 (by exact_mod_cast (Fact.out : p.Prime).ne_zero)
+    obtain ⟨M, hM⟩ : ∃ M : ℕ, ‖((p : ℚ_[p]))‖ ^ M * ‖σ a‖ ≤ 1 := by
+      by_cases ha0 : ‖σ a‖ = 0
+      · exact ⟨0, by rw [ha0, mul_zero]; exact zero_le_one⟩
+      · obtain ⟨M, hM⟩ := exists_pow_lt_of_lt_one (inv_pos.2 (lt_of_le_of_ne (norm_nonneg _) (Ne.symm ha0))) hp
+        refine ⟨M, ?_⟩
+        have hpos : 0 < ‖σ a‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm ha0)
+        have := mul_lt_mul_of_pos_right hM hpos
+        rw [inv_mul_cancel₀ (ne_of_gt hpos)] at this
+        exact this.le
+    refine ⟨max N M, fun b hb => ?_⟩
+    have hle : ∀ (N' : ℕ) (c : K), N' ≤ max N M → ‖((p : ℚ_[p]))‖ ^ N' * ‖σ c‖ ≤ 1 →
+        ‖σ ((p : K) ^ max N M * c)‖ ≤ 1 := fun N' c hN' h => by
+      rw [map_mul, map_pow, map_natCast, norm_mul, norm_pow]
+      exact le_trans (mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one (norm_nonneg _) hp.le hN')
+        (norm_nonneg _)) h
+    rcases Finset.mem_insert.1 hb with rfl | hb
+    · exact hle M b (le_max_right _ _) hM
+    · have := hN b hb
+      rw [map_mul, map_pow, map_natCast, norm_mul, norm_pow] at this
+      exact hle N b (le_max_left _ _) this
+
+/-- **Coordinates with `σ`-integral coefficients.** -/
+theorem exists_coords_int (hC : ClassPShape C) (z : FF C) :
+    ∃ (q : K[X]) (b : Fin C.n → K[X]), q ≠ 0 ∧ InRK C (algebraMap K[X] (FF C) q * z) b ∧
+      (∀ j, ‖σ (q.coeff j)‖ ≤ 1) ∧ ∀ k j, ‖σ ((b k).coeff j)‖ ≤ 1 := by
+  classical
+  obtain ⟨q, b, hq0, hb⟩ := exists_coords_clear C hC z
+  set S : Finset K := (Finset.univ.biUnion fun k => (b k).support.image (b k).coeff) ∪ q.support.image q.coeff
+  obtain ⟨N, hN⟩ := exists_pow_int σ S
+  set c : K := (p : K) ^ N
+  have hc0 : c ≠ 0 := pow_ne_zero _ (by exact_mod_cast (Fact.out : p.Prime).ne_zero)
+  refine ⟨Polynomial.C c * q, fun k => Polynomial.C c * b k, mul_ne_zero (Polynomial.C_ne_zero.2 hc0) hq0, ?_,
+    fun j => ?_, fun k j => ?_⟩
+  · unfold InRK at hb ⊢
+    rw [map_mul, mul_assoc, hb, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [map_mul, map_mul, ← mul_assoc]
+    congr 2
+  · rw [coeff_C_mul]
+    by_cases hj : j ∈ q.support
+    · exact hN _ (Finset.mem_union_right _ (Finset.mem_image.2 ⟨j, hj, rfl⟩))
+    · rw [Polynomial.notMem_support_iff.1 hj, mul_zero, map_zero, norm_zero]; exact zero_le_one
+  · rw [coeff_C_mul]
+    by_cases hj : j ∈ (b k).support
+    · exact hN _ (Finset.mem_union_left _ (Finset.mem_biUnion.2 ⟨k, Finset.mem_univ _, Finset.mem_image.2 ⟨j, hj, rfl⟩⟩))
+    · rw [Polynomial.notMem_support_iff.1 hj, mul_zero, map_zero, norm_zero]; exact zero_le_one
+
+end Int
+
 end Risch.AlgC.M4.P7

@@ -1089,6 +1089,8 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P7.hrank_of_leftInv, "σ"),
   (`Risch.AlgC.M4.P7.ordAff_val_fin, "σ"),
   (`Risch.AlgC.M4.P7.ordInf_val, "σ"),
+  (`Risch.AlgC.M4.P7.exists_pow_int, "σ"),
+  (`Risch.AlgC.M4.P7.exists_coords_int, "σ"),
   (`Risch.AlgC.M4.P7.exists_place_of_pt, "G"),
   (`Risch.AlgC.M4.P7.liftDivP_apply_none, "G"),
   (`Risch.AlgC.M4.P7.liftDivP_apply_over, "G"),
