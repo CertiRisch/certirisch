@@ -247,6 +247,87 @@ theorem l5_model_eq (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algebra
   rw [← hΦ, map_zpow₀ Φ]
   exact (map_zpow₀ (Ev I.φ₀).val (Φ (S2.embK ℂ κ s.n (I.T₀.rad j))) (a j)).symm
 
+/-- Per generator: a good `K₀`-piece and constant for its radical (recorded), or the unit piece with
+the radical an `N`-th power (unrecorded). -/
+theorem gen_data (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c)) {s : StC K} (I : RX φ κ'' S e₀ s)
+    {rn : BRun K} {isExp : List Bool} {gpos : List ℕ} {base : List (Piece K × Bool)}
+    {cls : List (Option (Piece K))} (hS : SIn φ κ rn s.T isExp gpos base cls) {N : ℕ}
+    {a : Fin s.n → ℤ} (hun : ∀ j : Fin s.n, cls.getD j none = none → (N : ℤ) ∣ a j) (j : Fin s.n) :
+    ∃ pc₀ : Piece K₀, ∃ c₀ : K₀, ∃ m : ℤ, Good₀ pc₀ ∧ pc₀.1 ≤ s.n ∧ c₀ ≠ 0 ∧ pv s.n pc₀ ≠ 0 ∧
+      S2.embK ℂ κ s.n (I.T₀.rad j) ^ a j =
+        (algebraMap ℂ (MO ℂ s.n) (κ c₀) * S2.embK ℂ κ s.n (pv s.n pc₀)) ^ a j *
+          (S2.embK ℂ κ s.n (I.T₀.rad j) ^ m) ^ N ∧
+      (∀ pc, cls.getD j none = some pc → pc = mapPc φ pc₀) ∧
+      (cls.getD j none = none → pc₀ = onePc) := by
+  cases hj : cls.getD j none with
+  | some pc =>
+    obtain ⟨pc₀, c₀, hg, hle, hc0, rfl, hrad⟩ := rad_desc I hS j hj
+    have hpv0 : pv s.n pc₀ ≠ 0 := by
+      intro h0; apply (TowerK.rad_specS I.T₀ j).1; rw [hrad, h0, mul_zero]
+    refine ⟨pc₀, c₀, 0, hg, hle, hc0, hpv0, ?_, fun pc h => (Option.some_injective _ h).symm, fun h => by simp at h⟩
+    rw [hrad, map_mul, S2.embK_cst, zpow_zero, one_pow, mul_one]
+  | none =>
+    obtain ⟨m, hm⟩ := hun j hj
+    refine ⟨onePc, 1, m, good_onePc, Nat.zero_le _, one_ne_zero, by rw [pv_onePc]; exact one_ne_zero,
+      ?_, fun pc h => by simp at h, fun _ => rfl⟩
+    rw [pv_onePc, map_one, map_one, map_one, mul_one, one_zpow, one_mul, hm, ← zpow_natCast,
+      ← zpow_mul, mul_comm]
+
+theorem Good₀.mp0_monic {pc₀ : Piece K₀} (h : Good₀ pc₀) : (mp0 κ pc₀).Monic := by
+  rcases pc₀ with ⟨_ | j, a₀⟩
+  · exact h.2.map κ
+  · exact Polynomial.monic_one
+
+theorem Good₀.mpS_monic {pc₀ : Piece K₀} (h : Good₀ pc₀) (ℓ : ℕ) : (mpS κ ℓ pc₀).Monic := by
+  rcases pc₀ with ⟨_ | j, a₀⟩
+  · exact Polynomial.monic_one
+  · simp only [mpS]
+    split_ifs with hj
+    · subst hj; exact h.2.map _
+    · exact Polynomial.monic_one
+
+/-- The unit piece has no points. -/
+theorem ind_onePc (α : Pt) : ind (rsP φ κ (mapPc φ (onePc : Piece K₀))) α = 0 := by
+  show ind (rs0 φ κ (polyMapF φ (1 : Poly K₀))) α = 0
+  rw [(rsAxL0 φ κ).zero _ (by rw [polyMapF_natDegree]; rfl)]
+  simp [ind]
+
+/-- A point that is not a monic irreducible lies in no piece. -/
+theorem ind_rsP_inl_out (pc₀ : Piece K₀) (hg : Good₀ pc₀) {q : ℂ[X]} (hq : ¬ (Irreducible q ∧ q.Monic)) :
+    ind (rsP φ κ (mapPc φ pc₀)) (Sum.inl q) = 0 := by
+  rcases pc₀ with ⟨_ | j, a₀⟩
+  · show ind (rs0 φ κ (polyMapF φ (show Poly K₀ from a₀))) (Sum.inl q) = 0
+    unfold rs0
+    rw [rsG_map, ind_image Sum.inl_injective]
+    unfold ind
+    rw [if_neg]
+    intro hm
+    obtain ⟨hi, hn, -⟩ := (mem_rsG₀ hg.2.ne_zero q).mp hm
+    exact hq ⟨hi, by rw [← hn]; exact monic_normalize hi.ne_zero⟩
+  · show ind (rsS φ κ j _) (Sum.inl q) = 0
+    unfold rsS
+    exact ind_image_out _ _ (fun x h => by cases h)
+
+theorem ind_rsP_inr_out (pc₀ : Piece K₀) (hg : Good₀ pc₀) (ℓ : ℕ) {q : (MO ℂ ℓ)[X]}
+    (hq : ¬ (Irreducible q ∧ q.Monic)) : ind (rsP φ κ (mapPc φ pc₀)) (Sum.inr ⟨ℓ, q⟩) = 0 := by
+  rcases pc₀ with ⟨_ | j, a₀⟩
+  · show ind (rs0 φ κ _) (Sum.inr ⟨ℓ, q⟩) = 0
+    unfold rs0
+    exact ind_image_out _ _ (fun x h => by cases h)
+  · show ind (rsS φ κ j (polyMapF (LvlK.mapRH φ j) (show Poly (LvlK K₀ j) from a₀))) (Sum.inr ⟨ℓ, q⟩) = 0
+    unfold rsS
+    rw [rsG_map]
+    by_cases hℓ : j = ℓ
+    · subst hℓ
+      rw [ind_image (inrS_inj j)]
+      unfold ind
+      rw [if_neg]
+      intro hm
+      obtain ⟨hi, hn, -⟩ := (mem_rsG₀ hg.2.ne_zero q).mp hm
+      exact hq ⟨hi, by rw [← hn]; exact monic_normalize hi.ne_zero⟩
+    · exact ind_image_out _ _ (fun x h => by
+        simp only [Sum.inr.injEq, Sigma.mk.injEq] at h; exact hℓ h.1)
+
 end Assembly
 
 end Risch.TB.NL
