@@ -6129,7 +6129,24 @@ divisor of a function: `ord_{P̄}(ā) = Σ_{P ↦ P̄} ord_P(a)` over the `𝕂`
 - A second route is fibre sums along a generic linear coordinate `x + c·y`, which separates the finitely many
   reduced points that matter, through norms and root counting in residue discs.
 
-**A3 re-estimated at 1,000–2,000** (from 500–1,000). **P7 total:** 9,300–15,500. This is not a stop condition yet:
+**Route chosen** (after surveying milestone 2's `spec_disc`, `RedDisc.lean`). For integral `b` with `b̄ ≠ 0`, let
+`δ(P̄) = ord_{P̄}(b̄) − Σ_{P ↦ P̄} ord_P(b)` at each point `P̄` of `C̄`.
+1. **`δ(P̄) ≤ 0` at every point**, by one lemma for a branch over a complete `𝒪_r` (K6's `Gen`, through
+   `exists_gen_point`): a centre `c` lifting `x̄(P̄)` and `Y ∈ 𝒪_r⟦t⟧` with `F(c + t, Y) = 0` (Hensel, Mathlib's
+   `IsAdicComplete (span {X})`). Then:
+   - write `g = b(c + t, Y)` as `Z·unit` (Weierstrass), so `ord ḡ = deg Z = ord_{P̄}(b̄)`;
+   - at each root `β` of `Z`, `ord_{P_β}(b) ≥ mult_β Z` (milestone 2's `evS` modulo `t^μ`, with a simple root
+     unique modulo `t^μ`).
+
+   The lemma is used three times:
+   - at affine points with `F̄_y ≠ 0`, directly;
+   - at affine points with `F̄_y = 0`, along `y`, since `parP` uses `brX` there;
+   - at the points at infinity, on `F* = Fst n F`, where `ordInf = ord(vStar) − M` (P6's `ordInf_eq`).
+2. **`Σ_{P̄} δ(P̄) = 0`**: both totals are 0 (`sum_ordP_zero` over `𝕂` and over `𝓀`). So `δ = 0` everywhere.
+3. **Assembly**: apply this to `b` and to `q` (the cleared denominator), then read the result through the bridges and
+   `ptsRedσP`.
+
+**A3 re-estimated at 1,500–2,500** (from 500–1,000). **P7 total:** 9,800–16,000. This is not a stop condition yet:
 no approach has failed, and the projected total passes 12,000 only within D. I will report if A3 passes its
 upper bound or if a route fails.
 
