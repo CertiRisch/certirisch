@@ -335,6 +335,20 @@ theorem repOfC_sound (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c 
 #same_type Adr55Check.T.repOfC_sound _root_.Risch.TB.repOfC_sound
 #same_binders Adr55Check.T.repOfC_sound _root_.Risch.TB.repOfC_sound
 
+-- repOfC_sound_κ: TB-S1′ (ADR 0063 E3, option (i), signed off 2026-12-11: TB-S1 with the certificate read through κ′)
+theorem repOfC_sound_κ (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC K₀ K)
+    (o : RepOutC K₀ K) (h : repOfC ι J σ e c = .ok o) (hd : o.descent = none)
+    (hW : c.hasW = false) {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L] :
+    IsRegularTowerK o.T ∧ (∀ p < e.subterms.length, ∃ v, (p, v) ∈ o.vals) ∧
+    ∀ (κ' : K →+* C), (∀ c, (algebraMap C L (κ' c))′ = 0) → ∀ (S : ExpLog L) (X : L), X′ = 1 →
+      CertInAκ σ c o κ' S →
+      LedgerConsistent σ o.ledger κ' S → e.Defined ((algebraMap C L).comp κ') S X →
+      ∃ φ : LvlK K o.n →+* L, IsRepK ((algebraMap C L).comp κ') e.subterms o.T o.vals S X φ ∧
+        φ o.top = e.eval ((algebraMap C L).comp κ') S X := by
+  first | (apply _root_.Risch.TB.repOfC_sound_κ <;> assumption) | exact _root_.Risch.TB.repOfC_sound_κ | (apply @_root_.Risch.TB.repOfC_sound_κ <;> assumption)
+#same_type Adr55Check.T.repOfC_sound_κ _root_.Risch.TB.repOfC_sound_κ
+#same_binders Adr55Check.T.repOfC_sound_κ _root_.Risch.TB.repOfC_sound_κ
+
 -- walk_specialize: text of ADR 0055 signed-off draft (0055-draft/signed/Draft.lean; v5, signed off 2026-11-25)
 theorem walk_specialize (ι : K₀ → K) (J : ℕ) (σ : List K) (e₀ : ExprK K₀) (c : RepCertC K₀ K)
     (o : RepOutC K₀ K) (h : repOfC ι J σ (e₀.mapC ι) c = .ok o) (hW : c.hasW = false)
@@ -2352,6 +2366,14 @@ def CertInA_C (ι : K₀ → K) (σ : List K) (c : RepCertC K₀ K) (o : RepOutC
     (∀ pa ∈ c.visit, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → ∀ a ∈ S.A, a / (d : L) ∈ S.A)
 
 example : @Adr55Check.Interface.CertInA_C = @Risch.TB.CertInA := by pin_def Adr55Check.Interface.CertInA_C Risch.TB.CertInA
+/-- **TB-D7′ (ADR 0063 E3, option (i), signed off 2026-12-11). What a certificate needs of `A`, read
+through `κ'`** on the whole field `K'`: `CertInA`'s clauses with `ψ` replaced by `κ'`. -/
+def CertInAκ_C (σ : List K) (c : RepCertC K₀ K) (o : RepOutC K₀ K) (κ' : K →+* C) (S : ExpLog L) :
+    Prop :=
+  (∀ y ∈ o.sh ++ o.ledger.map (·.a σ), algebraMap C L (κ' y) ∈ S.A) ∧
+    (∀ pa ∈ c.visit, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → ∀ a ∈ S.A, a / (d : L) ∈ S.A)
+
+example : @Adr55Check.Interface.CertInAκ_C = @Risch.TB.CertInAκ := by pin_def Adr55Check.Interface.CertInAκ_C Risch.TB.CertInAκ
 /-- The log entries' arguments `bᵢ` and the exp entries' exponents `aⱼ`. -/
 def logBs_C (Lg : List (LedgerE K)) : List K :=
   Lg.filterMap fun e => match e with | .logK _ _ b _ => some b | _ => none
