@@ -5990,6 +5990,40 @@ So P7 has two gates:
 - **the library gate**, after (A) the torsion theorem (P7-S1, S2), (B) base points (P7-S3) and (C) the prime (P7-S4);
 - **the partial gate**, after (D) and the run (`completeOn_M41`).
 
+#### 2.28.9 Checkpoint: the Wronskian succeeded (P7-S3 proved; 2026-12-11, 753 lines)
+
+**P7-S3 `exists_nonWeierP`** (`Risch/AlgC/M4/P7/WronskiExists.lean`, commit `08ca8296`; axioms `propext`,
+`Classical.choice`, `Quot.sound`; T8: 4 new rows, all class G, 1,452 listed). For a class P curve over `ℚ` there is a
+nonzero `R ∈ ℚ[x]` such that at every `x₀ ∈ ℚ` with `R(x₀) ≠ 0`, **every** point `(x₀, y₀)` over **any** field `K ⊇ ℚ`
+has `F_y ≠ 0`, a separable fibre (H6), and `det M_g ≠ 0`. So the base-point search over `x₀ ∈ ℤ` terminates, and its
+extension branch (`K = ℚ[Y]/(φ)`) needs no further condition on the factor `φ`.
+
+| file | content | lines |
+|---|---|---|
+| `Wronski.lean` | P7-W1 `det_wmat_ne_zero`: over a field of characteristic 0, independent power series have a nonzero Wronskian (by `W(w·h) = w^g·W(h)`, factoring out `X^o` and a unit, and expanding along the row of 1's) | 185 |
+| `WronskiTaylor.lean` | the chain rule along a branch; `D^k(Φh/Φ F_y) = Φ(P_k h)/Φ(F_y)^{2k+1}`; P7-W2 `detK_taylorP_ne_zero_iff`: `det M_g(A) ≠ 0 ↔ B(A) ≠ 0` for one polynomial `B = det[P_k h_i]` | 215 |
+| `WronskiRes.lean` | along a branch, `Φ(P) = 0 ↔ F ∣ P` (resultants; Gauss over `K(x)`) | 103 |
+| `WronskiExists.lean` | the `ω_h/ds` are independent; specialization of resultants at a fibre; `B` and the resultants commute with base change; P7-S3 | 250 |
+
+**How the argument went, against §2.28.2 (B).** As designed, except that no Wronskian over the function field was
+needed: the Wronskian is taken of power series along one branch over `ℚ̄`, where independence comes from
+`Φ(H) = 0 ⇒ F ∣ H`. `B` is a polynomial computed from `F` alone (the iterated `F_y·d/dx`), so the bad `x₀` are the
+roots of `Res_y(F, F_y)·Res_y(F, B)`.
+
+**Narrowed estimate** (P7 total; the Wronskian part of B is done):
+
+| piece | §2.28.7 | now |
+|---|---|---|
+| A1. F-S1 by Euler in char `p` | 900–1,800 | 950–1,900 (Lagrange's identity over `𝓀((t))` 200–400; the `n` branches over `x̄_A` and `F̄ = ∏(Y − Y_i)` 150–300; the argument on `ordP` 400–800; the reduced Taylor matrix 200–400) |
+| A2–A4 | 1,200–2,600 | 1,200–2,600 |
+| B. base points | 1,300–3,000 | 753 done + 500–1,200 (the search, the extension, torsion transfer, irreducibility over `K`) |
+| C. the prime | 1,300–3,000 | 1,300–3,000 |
+| D. the rational path and the run | 3,050–6,700 | 3,050–6,700 |
+| **total** | 7,750–17,100 | **7,750–16,150** (753 done) |
+
+The trigger stays at 12,000 (provisional, the lead's §2.28.8). If the estimate's upper half materializes, the trigger
+falls inside D; I will report when the total passes 12,000. Next, in risk order: A1, then D1's place matching.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
