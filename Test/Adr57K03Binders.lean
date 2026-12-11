@@ -557,6 +557,8 @@ import Risch.AlgC.M4.P6.FibNFPlaceP
 import Risch.AlgC.M4.P6.SuppFactsP
 import Risch.AlgC.M4.P7.Wronski
 import Risch.AlgC.M4.P7.WronskiTaylor
+import Risch.AlgC.M4.P7.WronskiRes
+import Risch.AlgC.M4.P7.WronskiExists
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1066,6 +1068,10 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P6.deriv_ne_of_sep, "G"),
   (`Risch.AlgC.M4.P6.bivCoordP_coordsQ, "G"),
   (`Risch.AlgC.M4.P6.bivCoordP_coordsNF, "G"),
+  (`Risch.AlgC.M4.P7.ne_zero_of_resultant, "G"),
+  (`Risch.AlgC.M4.P7.res_ne_zero_of_map, "G"),
+  (`Risch.AlgC.M4.P7.wPk_map, "G"),
+  (`Risch.AlgC.M4.P7.hmon_map, "G"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),
