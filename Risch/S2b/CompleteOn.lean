@@ -1,4 +1,5 @@
 import Risch.S2b.FreeRun
+import Risch.S2b.NoLedgerCert
 import Risch.S2b.IntegrateESound
 import Risch.S2b.E2.DynOrcSound
 import Risch.Roots.FQ.Roots
@@ -160,40 +161,59 @@ end Conv
 
 /-! ## C-S2 -/
 
+/-- The empty ledger is certified free (`freeE_complete`, both hypotheses vacuous). -/
+theorem freeE_nil (rep : FQRep) (k J : ℕ) : freeE rep ptDyn k J [] = true :=
+  freeE_complete rep k J [] (fun b hb => by simp [logBs] at hb)
+    ⟨fun m _ => funext fun i => absurd i.2 (by simp [logBs]),
+     fun r _ => funext fun i => absurd i.2 (by simp)⟩
+
 open Risch.Analytic in
-/-- **The totality half of C-S2.** -/
+/-- **The builder route decides** when the certificate is witness-free and its ledger certified free
+(the common core of C-S2's two cases). -/
+theorem fromBuilder_decided (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x)
+    (e₀ : ExprK (FQ k)) (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hc : buildFQ rep k e₀ = .ok c)
+    (hw : c.hasW = false) (hfe : freeE rep ptDyn k (nEL e₀) c.ledger = true) :
+    (integrateE.fromBuilder (fun m => E1b.RunParamsE.dyn (rootFinderFQ (k := m) rep)) relDyn
+      zrDyn ptDyn true (towerBuilderFQ k) rep e₀).Decided := by
+  unfold integrateE.fromBuilder
+  simp only [show (towerBuilderFQ k).build rep e₀ = .ok c from hc]
+  split
+  · rename_i m hm
+    obtain ⟨o, ho⟩ := (towerBuilderFQ k).checked rep e₀ c hc
+    rw [ho] at hm; cases hm
+  · rename_i o h
+    unfold integrateE.runCert
+    simp only [hw, Bool.false_eq_true, if_false]
+    split
+    · rename_i T₀ top₀ hd
+      exact decided_ranAbs (rischDyn_decided rep hrep k T₀ _ (repOfC_descent_regular h hd))
+    · rename_i hd
+      obtain ⟨s, -, -, hreg, v, -, ho⟩ := repOfC_ok_none h hd
+      have hledger : o.ledger = c.ledger := by rw [ho]
+      have hfe' : freeE rep ptDyn k (nEL e₀) o.ledger = true := by rw [hledger]; exact hfe
+      simp only [hfe', if_true, hw, Bool.false_eq_true, if_false]
+      have hT : checkTowerS o.T = .regular := by
+        subst ho; exact (checkTowerS_regular_iff _).mpr hreg
+      exact decided_ranGen (rischDyn_decided rep hrep (k + nEL e₀) o.T _ hT)
+
+open Risch.Analytic in
+/-- **The totality half of C-S2** (ADR 0063 S3-S3: on `S2bInW rep`). -/
 theorem runE_total (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x) (e₀ : ExprK (FQ k))
-    (hS : S2bInR e₀) : (runE (towerBuilderFQ k) rep true e₀).Decided := by
-  obtain ⟨⟨⟨κ, r, hκ, hdef, hch⟩, hsf⟩, hnl⟩ := hS
+    (hS : S2bInW rep e₀) : (runE (towerBuilderFQ k) rep true e₀).Decided := by
   have fromB : (integrateE.fromBuilder (fun m => E1b.RunParamsE.dyn (rootFinderFQ (k := m) rep)) relDyn
       zrDyn ptDyn true (towerBuilderFQ k) rep e₀).Decided := by
-    unfold integrateE.fromBuilder
-    obtain ⟨c, hc⟩ := (towerBuilderFQ k).complete rep e₀ κ r hκ hdef hch (Or.inl hsf)
-    have hc' : buildFQ rep k e₀ = .ok c := hc
-    simp only [show (towerBuilderFQ k).build rep e₀ = .ok c from hc]
-    split
-    · rename_i m hm
-      obtain ⟨o, ho⟩ := (towerBuilderFQ k).checked rep e₀ c hc
-      rw [ho] at hm; cases hm
-    · rename_i o h
+    rcases hS with ⟨⟨⟨κ, r, hκ, hdef, hch⟩, hsf⟩, hnl⟩ | ⟨⟨κ, r, hκ, hdef, hch⟩, hnr⟩
+    · obtain ⟨c, hc⟩ := (towerBuilderFQ k).complete rep e₀ κ r hκ hdef hch (Or.inl hsf)
+      have hc' : buildFQ rep k e₀ = .ok c := hc
       have hw := buildFQ_noW rep k e₀ κ r hdef hch hsf hnl hc'
-      unfold integrateE.runCert
-      simp only [hw, Bool.false_eq_true, if_false]
-      split
-      · rename_i T₀ top₀ hd
-        exact decided_ranAbs (rischDyn_decided rep hrep k T₀ _ (repOfC_descent_regular h hd))
-      · rename_i hd
-        obtain ⟨s, -, -, hreg, v, -, ho⟩ := repOfC_ok_none h hd
-        obtain ⟨hfree, hnz⟩ := buildFQ_ledgerFree rep hrep k e₀ κ r hdef hch hsf hnl hc'
-        have hledger : o.ledger = c.ledger := by rw [ho]
-        have hfe : freeE rep ptDyn k (nEL e₀) o.ledger = true := by
-          rw [hledger]
-          refine freeE_complete rep k (nEL e₀) c.ledger (fun b hb => ⟨hnz b hb, ?_⟩) hfree
-          simp [FQOps.rep?, hrep]
-        simp only [hfe, if_true, hw, Bool.false_eq_true, if_false]
-        have hT : checkTowerS o.T = .regular := by
-          subst ho; exact (checkTowerS_regular_iff _).mpr hreg
-        exact decided_ranGen (rischDyn_decided rep hrep (k + nEL e₀) o.T _ hT)
+      obtain ⟨hfree, hnz⟩ := buildFQ_ledgerFree rep hrep k e₀ κ r hdef hch hsf hnl hc'
+      refine fromBuilder_decided rep hrep e₀ c hc' hw ?_
+      refine freeE_complete rep k (nEL e₀) c.ledger (fun b hb => ⟨hnz b hb, ?_⟩) hfree
+      simp [FQOps.rep?, hrep]
+    · obtain ⟨c, hc⟩ := (towerBuilderFQ k).complete rep e₀ κ r hκ hdef hch (Or.inr hnr)
+      have hc' : buildFQ rep k e₀ = .ok c := hc
+      obtain ⟨hw, hL⟩ := buildFQ_noLedger_cert rep k e₀ hnr hc'
+      exact fromBuilder_decided rep hrep e₀ c hc' hw (by rw [hL]; exact freeE_nil rep k (nEL e₀))
   show (integrateE _ relDyn zrDyn ptDyn true (towerBuilderFQ k) rep e₀).Decided
   unfold integrateE
   split
@@ -261,7 +281,8 @@ theorem integrateE_builder (w : RefuseC) (h : integrateE P rel zr pp kummer B re
 
 end Ref
 
-/-- **C-S2 (goal; v3; v3.3: R-3). The headline: S2b is `CompleteOn` the re-derived scope** `S2bInR`,
+/-- **C-S2 (goal; v3; v3.3: R-3; ADR 0063 S3-S3: on `S2bInW rep`). The headline: S2b is `CompleteOn` the re-derived scope** `S2bInR`,
+widened by ADR 0063 step 3 to `S2bInW rep` (`S2bInR`, or the transcendental class with a `NoLedgerRun` run),
 over **ADR 0055's builder** `towerBuilderFQ k` (TB-S9), for every **lawful** representative (v3.3,
 re-review R-3: a representative that does not check certifies no log entry, so every in-scope
 input with a log is refused; a lawful one exists, `Quot.out`). v2 quantified over every
@@ -276,7 +297,7 @@ dependency.** Against S′ the fuel-64 gap's inputs `gE` and `gF` are answered w
 is C-S7, for every builder. The `notFree` half (`ranRel` complete on `S2bIn`) is its own ADR, built last (the
 lead's split). -/
 theorem integrateE_completeOn (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x) :
-    ExpCompleteOn S2bInR (runE (towerBuilderFQ k) rep) := by
+    ExpCompleteOn (S2bInW rep) (runE (towerBuilderFQ k) rep) := by
   refine ⟨integrateE_sound _ (fun m => E1b.RunParamsE.dyn_sound _) _ _ _ _ _ _,
     fun e₀ _ hS => runE_total rep hrep e₀ hS, fun e₀ why h => ?_⟩
   cases why with

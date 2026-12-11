@@ -244,6 +244,18 @@ an x-free summand (`exp(x + e)`; `exp(x·e)` is outside `sfIn`). -/
 def S2bInR (e₀ : ExprK (FQ k)) : Prop :=
   S2bIn e₀ ∧ expArgHasLog e₀ = false
 
+/-- **S3-D1 (C-D14′, ADR 0063 step 3). The headline's scope on step 2's class, for a representative
+`rep`:** `S2bInR` (C-D14 v4), or ADR 0055's transcendental class with a run whose pass 1 keeps an
+empty ledger and pushes no witness generator (`NoLedgerRun`, ADR 0063 S2-D2c v3). Indexed by `rep`
+because the run's configuration takes it; `S2bInR` stays input-only. -/
+def S2bInW (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
+  S2bInR e₀ ∨ (InTransClass e₀ ∧ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀)
+
+/-- **S3-S2. Conservativity: the widened scope contains the signed one**, for every
+representative. -/
+theorem S2bInW_of_S2bInR (rep : FQRep) (e₀ : ExprK (FQ k)) (h : S2bInR e₀) : S2bInW rep e₀ :=
+  .inl h
+
 open Risch.Analytic in
 /-- **C-D8a (v3, re-review N-6). Soundness of a run on every input** (ADR 0052's A-D6 `sound`): in
 every structure where `e₀` is defined, an answer's hypothesis gives its claim. -/

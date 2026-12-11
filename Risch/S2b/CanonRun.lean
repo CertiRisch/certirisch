@@ -14,9 +14,9 @@ namespace Risch.S2b
 
 open Risch Risch.S2 Risch.FF Risch.TB
 
-/-- **A2-S8.** C-S2 for `runE` with `repCanon`. -/
+/-- **A2-S8 (ADR 0063 S3-S4: on `S2bInW repCanon`).** C-S2 for `runE` with `repCanon`. -/
 theorem integrateE_completeOn_repCanon {k : ℕ} :
-    ExpCompleteOn S2bInR (runE (towerBuilderFQ k) repCanon) :=
+    ExpCompleteOn (S2bInW repCanon) (runE (towerBuilderFQ k) repCanon) :=
   integrateE_completeOn repCanon (fun x => repCanon_lawful x)
 
 end Risch.S2b
