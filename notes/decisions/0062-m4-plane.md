@@ -6359,8 +6359,8 @@ All of (C) is built and pushed (`1fdff038` to `b24a1789`). Axioms of `primeP_spe
 | `SmoothCertP.lean` | 588 | the producer `smoothCertP` (§2.28.18) |
 | `PrimeAuxP.lean` | 124 | `evalPtK`, `copTestK` with `copTest_sound` and `copTest_cofinite` |
 | `PrimeTestsP.lean` | 234 | reduction commutes with `G(α, y)` and with `∂_y`, `∂_x`, `∂_y^e`; `divTestK`; `ptTestP` with `ptTest_sound` |
-| `PrimeP.lean` | 155 | `primeTestsP` and its rows; `primeTests_sound` (P7-S4's core) |
-| `WitKP.lean` | 179 | `witK`: each witness row's facts over `K`, read at a root of `μ` in `ℂ_p` |
+| `PrimeP.lean` | 152 | `primeTestsP` and its rows; `primeTests_sound` (P7-S4's core) |
+| `WitKP.lean` | 162 | `witK`: each witness row's facts over `K`, read at a root of `μ` in `ℂ_p` |
 | `PrimeCofP.lean` | 358 | one cofiniteness lemma per row; `primeTestsP_cofinite`; `primeP`, `primeP_passes`, `primeP_exists`, `primeP_spec` |
 
 **`primeTestsP R C s x_A y_A`** is §2.28.16's rows with §2.28.19's substitution. Each `ok` row is `ptTestP` at the
