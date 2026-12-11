@@ -7427,6 +7427,17 @@ build order follows risk: steps 2–3 first (with a checkpoint after `SuppFacts`
 **Requests:** decisions 1–6, P8-D1–D8 and P8-S1–S5 as drafted (names provisional; the bodies come for sign-off as
 P7's did), and the trigger.
 
+#### 2.29.6 Sign-off (the lead, 2026-12-11)
+
+> P8 design signed off: decisions 1–6, P8-D1–D8 and P8-S1–S5 as drafted; bodies to come for sign-off as for P7.
+> Trigger 18,000; build the places of the base-changed support over Kᵢ first and report at that checkpoint with a
+> narrowed estimate. Keep the x³ + y³ = 7 integrand with non-rational residues at infinity as one of P8's end-to-end
+> tests.
+
+The end-to-end test kept for P8: on `x³ + y³ = 7`, `(y² − y + 1)/(3(x − 2))`. Its residue is `1` at `(2, −1)` and `0`
+at the two conjugates over `x = 2`, with non-rational residues at the two conjugate places at infinity (`resRatP` is
+false).
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
