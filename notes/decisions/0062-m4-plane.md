@@ -6457,7 +6457,7 @@ support is computed by `fibreQP` over `x = 0` and `x = −1` (`e = 3`) and at in
 | `basePtP C : Option (ℚ × ℚ)`, `xAP C : ℤ × PQ` | a `ℚ` point with H6, `F_y ≠ 0` and `det M_g ≠ 0` by a bounded search, as `basePt3`; else the least `x_A` in `zOrder` with H6 and `det M_g ≠ 0` at a root of an irreducible factor `φ` of `F(x_A, Y)`, with `φ`. Termination by P7-S3 (`Nat.find` inside the definition, as `x0A3`) |
 | `suppTestsP`, `primeTestsExtP`, `primeExtP` | E2's split tests and search (`primeTestsP = suppTestsP && baseTestP`, definitionally) |
 | `ratTailP inp s pc c` | the log block `(x, [(c, u/δ)])` and the remainder `remIn inp (bReduce (remBlocks inp bs))`, sent to `residueFreeP`, whose `integral` gets the block added and whose `notElementary` stays |
-| `ratBranchP F S inp` | §2.28.2 steps 1–5: `resDivP`, scaled; the prime (`primeP` or `primeExtP`); `ordRedP … (ordFuelP p n)` (`none` ↦ `.refused .outOfScope`); `supportP` at `precNP` of `N·m₁`; `prinOfP` (`none` ↦ `notElementary`, `some pc` ↦ `ratTailP` with `c = scale/(m·N)`) |
+| `ratBranchP F S inp` | §2.28.2 steps 1–5: `resDivP`, scaled; **if `degWK s m₁ ≠ 0`, `notElementary` (amended §2.28.25)**; the prime (`primeP` or `primeExtP`); `ordRedP … (ordFuelP p n)` (`none` ↦ `.refused .outOfScope`); `supportP` at `precNP` of `N·m₁`; `prinOfP` (`none` ↦ `notElementary`, `some pc` ↦ `ratTailP` with `c = scale/(m·N)`) |
 | `S41`, `integrateM41` | §2.28.3, with `resRatP` for `ratResP` |
 
 **Statements for sign-off.**
@@ -6465,7 +6465,7 @@ support is computed by `fibreQP` over `x = 0` and `x = −1` (`e = 3`) and at in
   `resDiv_spec3U`:
   - `1 ≤ m`;
   - `checkMults s mults`;
-  - `degWK s mults = 0`;
+  - ~~`degWK s mults = 0`~~ (dropped, §2.28.25);
   - for every realization `R`, `DPlace p`, place `P` and `k` with `DOver R p P k`:
     `(m : Ck) * p.res R.gVal = k * wdivFun inp.C s mults P`.
 - **P7-S6 `precPP_supportP`**: `checkMults (supportP F S inp N) m → N ≥ precNP inp m → precPP inp.C (supportP F S
@@ -6539,6 +6539,21 @@ residue theorem (the residues of `g dx`, weighted by degree, sum to 0). The repo
   - About 150 lines. Changes: one line in `ratBranchP`'s steps (signed in §2.28.22) and P7-S5's statement.
 
 **Next, unaffected by the choice:** `resDivP`'s per-place identity, `precNP` (P7-S6), `trager_P`, `ratTailP`.
+
+#### 2.28.25 Sign-off of option (b) (the lead, 2026-12-11)
+
+> Option (b) signed off: ratBranchP answers notElementary when degWK s m₁ ≠ 0 (sound via Trager's step plus torsion
+> ⇒ degree 0); P7-S5 drops its degree conjunct; update §2.28.22's signed texts and pins accordingly, with a mutant
+> that removes the test and a test that exercises the check on a forced nonzero-degree divisor. Add "residue theorem
+> on smooth projective curves" to notes/mathlib-feedback.md (missing theory), noting class C will face the same
+> choice. Continue.
+
+Done in this commit:
+- §2.28.22's `ratBranchP` row and P7-S5 are amended in place (marked);
+- `notes/mathlib-feedback.md` §2.2 has the entry.
+
+At the build: the mutant (the degree test removed) goes into the statement pins' mutation spec, and the test forces a
+nonzero-degree divisor through the check.
 
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
