@@ -6089,6 +6089,34 @@ Left in A2:
 **A2 re-estimated at 1,000–1,600** (from §2.28.7's 400–900): the order bridges were not in the library on P.
 **P7 total:** 7,550–15,450 → **8,000–16,100**. The provisional trigger (12,000) still sits in D's range.
 
+#### 2.28.12 A2 complete: reduced representatives on P over `K` (2026-12-11, 3,371 lines)
+
+**`exists_reducedP`** (`ReducedP.lean`, commit `b1390599`; axioms `propext`, `Classical.choice`, `Quot.sound`):
+for every place `A` and divisor `D` there are `E`, `r` and `a` with `E` reduced along `A` (`E ≥ 0`,
+`L(E − A) = 0`) and `D = E + r·A + (a)`. This is Hess's construction, as milestone 3's `exists_reducedK3_core`, with
+P's own inputs:
+
+| file | content | lines |
+|---|---|---|
+| `LiftP`, `LiftInfP` | orders at `𝕂`-points over finite places and over places at infinity are valuations (B1 through `𝕂 → ℂ_p`; on P, `t^M·φ(z)` in reflected coordinates on `C.atInf`) | 75 + 202 |
+| `LiftDivP` | an algebraic point lies over a finite place; the lift `X ↦ X_T` of a divisor to points | 198 |
+| `LiftDegP` | coordinates (`σ`-integral after scaling); `L(X) ≠ 0 ⇒ deg X_𝕂 ≥ 0` | 357 |
+| `LiftRatP`, `LiftRiemP` | the lift over `K̄` is rational over `K`; point counts are residue degrees, so degrees do not depend on the point field | 137 + 102 |
+| `LiftTransP` | points and orders transported along a field map (`K̄ → 𝕂`) | 114 |
+| `LiftPoleP`, `LiftMemP`, `LiftLSpaceP` | the pole-clearing `q₀`; `L(X) ≠ 0` once `deg X ≥ g` (Riemann over `K̄`, read at places through `𝕂`) | 77 + 110 + 263 |
+| `ReducedP` | the maximal-`r` argument | 163 |
+
+**How it went, against §2.28.11's plan.** `riemann_P` needs the point field algebraic over the base, so Riemann runs
+over `K̄`, while the order bridges run over `𝕂`. Points move between them by an embedding `K̄ → 𝕂` extending `σ`,
+which preserves orders and the over-a-place relation. Degrees agree because point counts are residue degrees.
+
+**A2 actual: about 1,770 lines**, against §2.28.11's re-estimate of 1,000–1,600. **P7 so far: 3,371.**
+
+**Remaining before the library gate:** A3 (reduction of principal divisors on P mod `p`), A4 (check (i) from `Ē = dĀ`,
+and the assembly with T1, P7-S1), B's search and extension, and C (the prime). **Narrowed remaining estimate:**
+A3 500–1,000, A4 400–800, B 500–1,200, C 1,300–3,000. **P7 total:** 8,800–14,500 (D unchanged at 3,050–6,700).
+The provisional trigger (12,000) is within this range. I will report when the total passes it.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
