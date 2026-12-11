@@ -1,0 +1,174 @@
+import Risch.AlgC.M4.P7.DescCoreP
+import Risch.AlgC.M4.P6.PrinRepP
+
+/-!
+# ADR 0062 P7-D6 `remP` (signed off §2.28.27): the remainder `g − c·a′/a` on class P
+
+Inverses on `powB` by adjugates: `M_b` is multiplication by `b` (column `j` holds `b·yʲ`, through `mcPowP`'s structure
+constants), and `w = adj(M_b)·e₀` satisfies `b·w = det M_b`. The determinant is nonzero when `b ≠ 0` (it is, up to
+sign, the norm of `b`).
+-/
+
+set_option linter.unusedSectionVars false
+
+namespace Risch.AlgC.M4.P7
+
+open Polynomial CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M4 Risch.AlgC.M4.P6 Matrix
+
+/-! ## Definitions -/
+
+/-- Multiplication by `b` on `powB`: column `j` holds the coordinates of `b·yʲ`. -/
+def mulMatP (C : Curve) (b : List PQ) : Matrix (Fin C.n) (Fin C.n) PQ :=
+  fun i j => lget (cmul (mcPowP C) C.n b (M2.monoUK C.n j 0)) i
+
+/-- `adj(M_b)·e₀`: the numerator of `1/b` (`b·w = det M_b`). -/
+def invNumP (C : Curve) (b : List PQ) : List PQ :=
+  (List.range C.n).map fun i => if h : i < C.n ∧ 0 < C.n then (mulMatP C b).adjugate ⟨i, h.1⟩ ⟨0, h.2⟩ else 0
+
+/-- `det M_b`: the denominator of `1/b`. -/
+def invDenP (C : Curve) (b : List PQ) : PQ := (mulMatP C b).det
+
+/-- `F_y` in coordinates. -/
+def fyP (C : Curve) : List PQ := ldy (fL C)
+
+/-- `F_x` in coordinates. -/
+def fxP (C : Curve) : List PQ := ldx (fL C)
+
+/-- `y′ = yDerNumP / det M_{F_y}`: `−F_x·adj(M_{F_y})e₀`. -/
+def yDerNumP (C : Curve) : List PQ := (cmul (mcPowP C) C.n (fxP C) (invNumP C (fyP C))).map Neg.neg
+
+/-- The first `n` coordinates. -/
+def truncP (n : ℕ) (u : List PQ) : List PQ := (List.range n).map (lget u)
+
+/-- `det M_{F_y} · u′` in coordinates. -/
+def uDerNumP (C : Curve) (u : List PQ) : List PQ :=
+  (List.range C.n).map fun k =>
+    invDenP C (fyP C) * lget (ldx u) k + lget (cmul (mcPowP C) C.n (ldy u) (yDerNumP C)) k
+
+/-- **`a′/a` for `a = u/δ`** on `powB`: `(δ·(Dy·u′)·adj(M_u)e₀ − δ′·Dy·Du) / (Dy·Du·δ)`. -/
+def ldP (C : Curve) (u : List PQ) (δ : PQ) : BElt :=
+  ⟨(List.range C.n).map fun k =>
+      δ * lget (cmul (mcPowP C) C.n (uDerNumP C (truncP C.n u)) (invNumP C (truncP C.n u))) k -
+        (if k = 0 then CPolynomial.derivative δ * invDenP C (fyP C) * invDenP C (truncP C.n u) else 0),
+    invDenP C (fyP C) * invDenP C (truncP C.n u) * δ⟩
+
+/-- **P7-D6′ `remP` (signed off §2.28.27). The remainder `g − c·a′/a`** on `powB`, `a = u/δ` with `u = pc.u` and
+`δ = piPow ps pc.aexp`, computed from `inp`, the support and the witness `pc` (rule 9c). -/
+def remP {W : Type} (inp : AlgInput) (s : Risch.GC.K.WSuppK ℚ W) (pc : PCert) (c : ℚ) : BElt :=
+  bsub inp.C.n (M1.gFull inp) (ldP inp.C pc.u (piPow (s.fins.map (·.π)) pc.aexp)) c
+
+/-! ## In the function field -/
+
+section FF
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)]
+
+local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
+
+lemma vecL_monoUK (j : ℕ) (hj : j < C.n) :
+    Risch.GC.K.vecL (powBK C.n) C (M2.monoUK C.n j 0) = yF C ^ j := by
+  rw [Risch.GC.K.vecL_powB]
+  rw [Finset.sum_eq_single j (fun k hk hkj => ?_) (fun h => absurd (Finset.mem_range.2 hj) h)]
+  · simp [M2.monoUK, lget, List.getD_eq_getElem?_getD, List.getElem?_range hj, CPolynomial.toPoly_one]
+  · have hk' := Finset.mem_range.1 hk
+    simp [M2.monoUK, lget, List.getD_eq_getElem?_getD, List.getElem?_range hk', hkj, CPolynomial.toPoly_zero]
+
+/-- `b · Σⱼ vⱼ yʲ = Σᵢ (M_b v)ᵢ yⁱ`. -/
+lemma vecL_mul_coords (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowP C)) (b : List PQ)
+    (v : Fin C.n → Polynomial ℚ) :
+    Risch.GC.K.vecL (powBK C.n) C b * ∑ j : Fin C.n, ιA (v j) * yF C ^ (j : ℕ) =
+      ∑ i : Fin C.n, ιA (∑ j : Fin C.n, CPolynomial.toPoly (mulMatP C b i j) * v j) * yF C ^ (i : ℕ) := by
+  have hcol : ∀ j : Fin C.n, Risch.GC.K.vecL (powBK C.n) C b * yF C ^ (j : ℕ) =
+      ∑ i : Fin C.n, ιA (CPolynomial.toPoly (mulMatP C b i j)) * yF C ^ (i : ℕ) := fun j => by
+    rw [← vecL_monoUK j j.2, ← Risch.GC.K.vecL_cmul hmax, Risch.GC.K.vecL_powB,
+      ← Fin.sum_univ_eq_sum_range (fun i => ιA (CPolynomial.toPoly (lget (cmul (mcPowP C) C.n b
+        (M2.monoUK C.n j 0)) i)) * yF C ^ i)]
+    rfl
+  rw [Finset.mul_sum]
+  simp_rw [mul_left_comm (Risch.GC.K.vecL (powBK C.n) C b), hcol, Finset.mul_sum, map_sum, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  rw [map_mul]; ring
+
+/-- **`b · (adj(M_b)·e₀) = det M_b`.** -/
+lemma vecL_mul_invNum (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowP C)) (hn : 0 < C.n) (b : List PQ) :
+    Risch.GC.K.vecL (powBK C.n) C b * Risch.GC.K.vecL (powBK C.n) C (invNumP C b) =
+      ιA (CPolynomial.toPoly (invDenP C b)) := by
+  have hw : Risch.GC.K.vecL (powBK C.n) C (invNumP C b) = ∑ j : Fin C.n,
+      ιA (CPolynomial.toPoly ((mulMatP C b).adjugate j ⟨0, hn⟩)) * yF C ^ (j : ℕ) := by
+    rw [Risch.GC.K.vecL_powB, ← Fin.sum_univ_eq_sum_range (fun i => ιA (CPolynomial.toPoly
+      (lget (invNumP C b) i)) * yF C ^ i)]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp [invNumP, lget, List.getD_eq_getElem?_getD, List.getElem?_range j.2, j.2, hn]
+  rw [hw, vecL_mul_coords hmax]
+  have hadj := congrFun (congrFun (Matrix.mul_adjugate (mulMatP C b)) ⟨0, hn⟩)
+  have hrow : ∀ i : Fin C.n, ∑ j : Fin C.n, CPolynomial.toPoly (mulMatP C b i j) *
+      CPolynomial.toPoly ((mulMatP C b).adjugate j ⟨0, hn⟩) =
+      CPolynomial.toPoly (if i = ⟨0, hn⟩ then invDenP C b else 0) := fun i => by
+    have h := congrArg CPolynomial.ringEquiv (congrFun (congrFun (Matrix.mul_adjugate (mulMatP C b)) i) ⟨0, hn⟩)
+    rw [Matrix.mul_apply, map_sum] at h
+    simp only [map_mul, CPolynomial.ringEquiv_apply] at h
+    rw [h, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
+    split_ifs <;> simp [invDenP]
+  simp_rw [hrow]
+  rw [Finset.sum_eq_single ⟨0, hn⟩ (fun i _ hi => by rw [if_neg hi, CPolynomial.toPoly_zero, map_zero, zero_mul])
+    (fun h => absurd (Finset.mem_univ _) h), if_pos rfl, Fin.val_mk, pow_zero, mul_one]
+
+/-- **`det M_b ≠ 0` for `b ≠ 0`.** -/
+lemma invDen_ne (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowP C)) (b : List PQ)
+    (hb : Risch.GC.K.vecL (powBK C.n) C b ≠ 0) : invDenP C b ≠ 0 := by
+  classical
+  intro h0
+  set M' : Matrix (Fin C.n) (Fin C.n) (Polynomial ℚ) := (CPolynomial.ringEquiv : PQ ≃+* Polynomial ℚ).toRingHom.mapMatrix
+    (mulMatP C b) with hM'
+  have hdet : M'.det = 0 := by
+    rw [hM', ← RingHom.map_det]; unfold invDenP at h0; rw [h0, map_zero]
+  obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 hdet
+  have hsum := vecL_mul_coords hmax b v
+  have hz : ∀ i : Fin C.n, ∑ j : Fin C.n, CPolynomial.toPoly (mulMatP C b i j) * v j = 0 := fun i => by
+    have := congrFun hv i
+    simpa [Matrix.mulVec, dotProduct, hM'] using this
+  simp_rw [hz, map_zero, zero_mul, Finset.sum_const_zero] at hsum
+  have hv' : ∑ j : Fin C.n, ιA (v j) * yF C ^ (j : ℕ) = 0 := (mul_eq_zero.1 hsum).resolve_left hb
+  apply hv0
+  funext j
+  have := coords_uniqueP hmax (fun k => if h : k < C.n then v ⟨k, h⟩ else 0) (fun _ => 0) (by
+    rw [← Fin.sum_univ_eq_sum_range (fun k => ιA (if h : k < C.n then v ⟨k, h⟩ else 0) * yF C ^ k)]
+    simp only [Fin.is_lt, dif_pos, Fin.eta, map_zero, zero_mul, Finset.sum_const_zero]
+    exact hv') j j.2
+  simpa [j.2] using this
+
+/-- The value `(Σₖ cₖ yᵏ)/d` in `FF C`. -/
+noncomputable def valF (e : BElt) : FF C :=
+  Risch.GC.K.vecL (powBK C.n) C e.c / ιA (CPolynomial.toPoly e.d)
+
+lemma vecL_range (f : ℕ → PQ) :
+    Risch.GC.K.vecL (powBK C.n) C ((List.range C.n).map f) =
+      ∑ k ∈ Finset.range C.n, ιA (CPolynomial.toPoly (f k)) * yF C ^ k := by
+  rw [Risch.GC.K.vecL_powB]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  simp [lget, List.getD_eq_getElem?_getD, List.getElem?_range (Finset.mem_range.1 hk)]
+
+lemma vecL_trunc (u : List PQ) : Risch.GC.K.vecL (powBK C.n) C (truncP C.n u) = Risch.GC.K.vecL (powBK C.n) C u := by
+  rw [truncP, vecL_range, Risch.GC.K.vecL_powB]
+
+lemma vecL_neg (u : List PQ) : Risch.GC.K.vecL (powBK C.n) C (u.map Neg.neg) = -Risch.GC.K.vecL (powBK C.n) C u := by
+  rw [Risch.GC.K.vecL_powB, Risch.GC.K.vecL_powB, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  have h := List.getD_map u 0 (n := k) Neg.neg
+  rw [neg_zero] at h
+  rw [show lget (u.map Neg.neg) k = -lget u k from h, CPolynomial.toPoly_neg, map_neg, neg_mul]
+
+lemma yval_eq_vecL (hn : 1 ≤ C.n) (u : List PQ) (hu : ∀ i, C.n ≤ i → lget u i = 0) :
+    yval C u = Risch.GC.K.vecL (powBK C.n) C u := by
+  rw [Risch.GC.K.vecL_powB, yval, Polynomial.eval₂_eq_sum_range' _ (n := C.n)]
+  · exact Finset.sum_congr rfl fun k _ => by rw [coeff_toPolyY]
+  · by_cases h0 : toPolyY u = 0
+    · rw [h0, Polynomial.natDegree_zero]; omega
+    rw [Polynomial.natDegree_lt_iff_degree_lt h0]
+    refine (Polynomial.degree_lt_iff_coeff_zero _ _).2 fun m hm => ?_
+    rw [coeff_toPolyY, hu m (by exact_mod_cast hm), CPolynomial.toPoly_zero]
+
+end FF
+
+end Risch.AlgC.M4.P7
