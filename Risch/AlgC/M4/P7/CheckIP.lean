@@ -16,7 +16,7 @@ set_option linter.unusedSectionVars false
 
 namespace Risch.AlgC.M4.P7
 
-open Polynomial Risch.GC Risch.GC.K IsDedekindDomain Risch.G5.K Risch.AlgC.M4 Risch.AlgC.M4.P6
+open Polynomial Valued Risch.GC Risch.GC.K IsDedekindDomain Risch.G5.K Risch.AlgC.M4 Risch.AlgC.M4.P6 Risch.AlgC.M3
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
 
@@ -124,6 +124,127 @@ theorem checkI_of_roots (U : K[X]) (hU : U.Monic) (a : K) (ha : ‖σ a‖ ≤ 1
     rw [(hroots r ((mem_roots hG0).1 hr)).2]
   rw [Multiset.map_congr rfl hall, Multiset.map_const', Multiset.prod_replicate,
     IsAlgClosed.card_roots_eq_natDegree, hU.natDegree_map]
+
+/-- **The points over `E`'s support reduce to `Ā` when `Ē = dĀ`.** -/
+lemma pt_red_of_redDiv (hC : ClassPShape C)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (E : Divisor C) (hE0 : 0 ≤ E) (Ab : PtK3 𝓀[𝕂]) (d : ℕ)
+    (hred : redDivσP σ C E = (d : ℤ) • Finsupp.single Ab (1 : ℤ)) (v : Place C) (hv : E v ≠ 0) (P : PtK3 𝕂)
+    (hP : OverPlσP (embσ σ) C v P) : redPtP P = Ab := by
+  classical
+  by_contra hne
+  have h1 : redDivσP σ C E (redPtP P) = 0 := by
+    rw [hred, Finsupp.smul_apply, Finsupp.single_apply, if_neg (Ne.symm hne), smul_zero]
+  rw [redDivσP_apply' σ C E _ E.support subset_rfl] at h1
+  have hpts : ∀ w, 0 ≤ ptsRedσP σ C w (redPtP P) := fun w => by
+    rw [ptsRedσP_apply' σ C w (finite_over C σ hC hsm w)]; exact Nat.cast_nonneg _
+  have hnn : ∀ w ∈ E.support, 0 ≤ E w * ptsRedσP σ C w (redPtP P) := fun w _ =>
+    mul_nonneg (by have := hE0 w; simpa using this) (hpts w)
+  have hv0 := (Finset.sum_eq_zero_iff_of_nonneg hnn).1 h1 v (Finsupp.mem_support_iff.2 hv)
+  have hfin := finite_over C σ hC hsm v
+  have hcard : 1 ≤ ptsRedσP σ C v (redPtP P) := by
+    rw [ptsRedσP_apply' σ C v hfin]
+    have : 0 < (hfin.toFinset.filter fun Q => redPtP Q = redPtP P).card :=
+      Finset.card_pos.2 ⟨P, Finset.mem_filter.2 ⟨(Set.Finite.mem_toFinset hfin).2 hP, rfl⟩⟩
+    exact_mod_cast this
+  have hEv : 0 < E v := lt_of_le_of_ne (by have := hE0 v; simpa using this) (Ne.symm hv)
+  have : 0 < E v * ptsRedσP σ C v (redPtP P) := mul_pos hEv (by omega)
+  omega
+
+/-- **The degree of the coordinate norm.** -/
+lemma natDegree_normCoord (E : Divisor C) (hE0 : 0 ≤ E) (c : OC C) :
+    ((normCoord C E c).natDegree : ℤ) = ∑ v ∈ E.support.preimage Sum.inl Sum.inl_injective.injOn,
+      E (.inl v) * (Module.finrank K (OC C ⧸ v.asIdeal) : ℤ) := by
+  rw [normCoord, natDegree_prod_of_monic _ _ fun v _ => (charpolyAt_monic C v c).pow _, Nat.cast_sum]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  rw [natDegree_pow, natDegree_charpolyAt, Nat.cast_mul, Int.toNat_of_nonneg (by have := hE0 (.inl v); simpa using this)]
+
+include hR in
+/-- **The degree of `Ē`.** -/
+lemma degK3_redDivσP_aff (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (E : Divisor C) (hEaff : ∀ w, E (.inr w) = 0) :
+    degK3 (redDivσP σ C E) = ∑ v ∈ E.support.preimage Sum.inl Sum.inl_injective.injOn,
+      E (.inl v) * (Module.finrank K (OC C ⧸ v.asIdeal) : ℤ) := by
+  classical
+  rw [degK3_redDivσP R C E, Finsupp.sum]
+  rw [← Finset.sum_preimage (s := E.support) (f := Sum.inl) (hf := Sum.inl_injective.injOn)
+    (g := fun w => E w * ({P : PtK3 𝕂 | OverPlσP (embσ σ) C w P}.ncard : ℤ)) (fun w hw hw' => by
+      rcases w with v | w
+      · exact absurd ⟨v, rfl⟩ hw'
+      · rw [hEaff w, zero_mul])]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  congr 2
+  have hset : {P : PtK3 𝕂 | OverPlσP (embσ σ) C (.inl v) P} =
+      Sum.inl '' {q : 𝕂 × 𝕂 | OverPlσP (embσ σ) C (.inl v) (.inl q)} := by
+    ext P
+    rcases P with q | u
+    · simp
+    · simp only [Set.mem_setOf_eq, Set.mem_image, reduceCtorEq, and_false, exists_false, iff_false]
+      exact fun h => h
+  rw [hset, Set.ncard_image_of_injective _ Sum.inl_injective, (ncard_overPlσP C (embσ σ) v hsm).1]
+
+include hR in
+/-- **Check (i) from `Ē = dĀ`** (`checkI_of_redDiv`, §2.28.2 (A) step 4). -/
+theorem checkI_of_redDiv (hC : ClassPShape C)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1) (E : Divisor C) (hE0 : 0 ≤ E)
+    (hEaff : ∀ w, E (.inr w) = 0) (xA yA : K) (hxA : ‖σ xA‖ ≤ 1) (hyA : ‖σ yA‖ ≤ 1) (d : ℕ)
+    (hred : redDivσP σ C E =
+      (d : ℤ) • Finsupp.single (.inl (Risch.JacK.rd (embσ σ xA), Risch.JacK.rd (embσ σ yA))) (1 : ℤ)) :
+    CheckI R (normCoord C E (xOC C)) xA d ∧ CheckI R (normCoord C E (yOC C)) yA d := by
+  classical
+  set S := E.support.preimage Sum.inl Sum.inl_injective.injOn
+  -- the points over the support
+  have hpt : ∀ v ∈ S, ∀ ξ η, OverPlσP (embσ σ) C (.inl v) (.inl (ξ, η)) →
+      ‖ξ‖ ≤ 1 ∧ ‖η‖ ≤ 1 ∧ Risch.JacK.rd ξ = Risch.JacK.rd (embσ σ xA) ∧
+        Risch.JacK.rd η = Risch.JacK.rd (embσ σ yA) := by
+    intro v hv ξ η hP
+    have hv' : E (.inl v) ≠ 0 := Finsupp.mem_support_iff.1 (Finset.mem_preimage.1 hv)
+    have h := pt_red_of_redDiv C R σ hC hsm E hE0 _ d hred (.inl v) hv' _ hP
+    by_cases hξ : ‖ξ‖ ≤ 1
+    · rw [redPtP_int ξ η hξ, Sum.inl.injEq, Prod.mk.injEq] at h
+      have hη : ‖η‖ ≤ 1 := by
+        refine Risch.JacK.norm_le_one_of_root_int (((Risch.GC.K.toPoly_monic C).map _).map _) (fun k => ?_) hP.1
+        rw [coeff_map, coe_evalRingHom, coeff_map, coe_mapRingHom]
+        refine Risch.JacK.norm_eval_le_one (fun j => ?_) hξ
+        rw [coeff_map, norm_embσ]; exact hint k j
+      exact ⟨hξ, hη, h.1, h.2⟩
+    · rw [redPtP_nonint ξ η hξ] at h
+      exact absurd h Sum.inr_ne_inl
+  -- the roots of the coordinate norms
+  have hroot_pt : ∀ (c : OC C) (r : 𝕂), ((normCoord C E c).map (embσ σ)).IsRoot r →
+      ∃ v ∈ S, ∃ h : (OC C ⧸ v.asIdeal) →+* 𝕂,
+        (∀ k : K, h (Ideal.Quotient.mk v.asIdeal (algebraMap K (OC C) k)) = embσ σ k) ∧
+          h (Ideal.Quotient.mk v.asIdeal c) = r := by
+    intro c r hr
+    rw [normCoord, Polynomial.map_prod, IsRoot, eval_prod, Finset.prod_eq_zero_iff] at hr
+    obtain ⟨v, hv, hr⟩ := hr
+    rw [Polynomial.map_pow, eval_pow, pow_eq_zero_iff'] at hr
+    obtain ⟨h, hK, hc⟩ := exists_hom_of_root C (embσ σ) v c r hr.1
+    exact ⟨v, hv, h, hK, hc⟩
+  have hdeg : ∀ c : OC C, (normCoord C E c).natDegree = d := fun c => by
+    have h1 := natDegree_normCoord C E hE0 c
+    rw [← degK3_redDivσP_aff C R σ hR hsm E hEaff, hred, degK3_zsmul] at h1
+    have h2 : degK3 (Finsupp.single (.inl (Risch.JacK.rd (embσ σ xA), Risch.JacK.rd (embσ σ yA)) :
+        PtK3 𝓀[𝕂]) (1 : ℤ)) = 1 := by
+      rw [degK3, Finsupp.sum_single_index rfl]
+    rw [h2, mul_one] at h1
+    exact_mod_cast h1
+  constructor
+  · rw [← hdeg (xOC C)]
+    refine checkI_of_roots R σ hR _ (normCoord_monic C E _) xA hxA fun r hr => ?_
+    obtain ⟨v, hv, h, hK, hc⟩ := hroot_pt _ r hr
+    have hP := overPlσP_of_hom C (embσ σ) v h hK
+    rw [hc] at hP
+    obtain ⟨h1, -, h3, -⟩ := hpt v hv _ _ hP
+    exact ⟨h1, h3⟩
+  · rw [← hdeg (yOC C)]
+    refine checkI_of_roots R σ hR _ (normCoord_monic C E _) yA hyA fun r hr => ?_
+    obtain ⟨v, hv, h, hK, hc⟩ := hroot_pt _ r hr
+    have hP := overPlσP_of_hom C (embσ σ) v h hK
+    rw [hc] at hP
+    obtain ⟨-, h2, -, h4⟩ := hpt v hv _ _ hP
+    exact ⟨h2, h4⟩
 
 end CheckI
 
