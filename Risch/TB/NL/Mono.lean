@@ -105,4 +105,28 @@ theorem bstep_mono {rn : BRun K} {b : BSt K₀ K} {p : ℕ} :
     | exact pushF_mono _ _ b (Ext.refl b)
     | exact (pushF_mono' ‹List.foldl _ _ _ = BR.go _› (Ext.refl b)).trans logRw_mono
 
+/-- **A pass from a state extends it.** -/
+theorem pass_mono {rn : BRun K} : ∀ (ps : List ℕ) (b : BSt K₀ K),
+    Ext b (stOf (bpass.go cf rn sub sub0 ps b))
+  | [], b => Ext.refl b
+  | p :: ps, b => by
+    simp only [bpass.go]
+    have h1 : Ext b (stOf (bstep cf rn sub sub0 b p)) := bstep_mono
+    cases h : bstep cf rn sub sub0 b p with
+    | go b' =>
+      rw [h] at h1
+      exact h1.trans (pass_mono ps b')
+    | _ => rw [h] at h1; exact h1
+
+theorem Ext.L_nil {b b' : BSt K₀ K} (h : Ext b b') (h0 : b'.L = []) : b.L = [] :=
+  List.eq_nil_of_prefix_nil (h0 ▸ h.1)
+
+theorem Ext.noW {b b' : BSt K₀ K} (h : Ext b b') (h0 : hasW b' = false) : hasW b = false := by
+  cases hb : hasW b with
+  | false => rfl
+  | true =>
+    obtain ⟨x, hx, hxW⟩ := List.any_eq_true.mp hb
+    have : hasW b' = true := List.any_eq_true.mpr ⟨x, h.2.subset hx, hxW⟩
+    rw [h0] at this; cases this
+
 end Risch.TB.NL
