@@ -7501,6 +7501,36 @@ with P8-S1, then `precNPK`, then the prime.
 > supportPK's body (§2.29.7) signed off. Continue: the residue divisor over Kᵢ (P8-D1, P8-D3, P8-S1), then the
 > precision bound, then the prime. Bring the bodies for sign-off as you go; same trigger.
 
+#### 2.29.9 P8-D1 and P8-D3's bodies, for sign-off (2026-12-11)
+
+Built in `Risch/AlgC/M4/P8/ResDivPK.lean` (`f36bfcbc`; no `sorry`). P8-S1's proof follows.
+
+**P8-D1**, milestone 3's `resPoly3`/`resFactors3`/`resField3` with P4's polynomials:
+- `resPolyP inp = resFinP inp · resInfP inp`;
+- `resFactorsP inp`: the monic irreducible factors over `ℚ` (`factorQ`, normalized);
+- `resFieldP inp i`: `nfParams` of the `i`-th factor when its degree is `≥ 2`, else a default field;
+- `factResFieldP`: irreducibility from `checkIrrZ`, as M2's `factResField`.
+
+**P8-D3 `resDivPK F S₀ inp i N`**, milestone 3's `resDivNFU3'` on P:
+- the support is `supportPK F (resFieldP inp i) S₀ inp N` (P8-D2, signed);
+- **the residue at a ℚ-place `w`** is P7's reading kept as a polynomial in `z`, instead of P7's constant coefficient:
+  - finite: `resPolyFinP inp w = e_w·(evalPtK (aListP inp) α_w ys₀_w mod μ_w)`;
+  - at infinity: `resPolyInfP inp w = evalPtK (rhoListP inp) α_w ys₀_w mod μ_w` (`e_w = 1` at infinity on P);
+- at each `Kᵢ`-place `(w, μₖ)` (in `b2_G`/`b2_H`'s order) the averaged trace `Tr(r_w mod μₖ)/deg μₖ` (M3's
+  generic `avgInfK`, used for the finite fibres too);
+- written in `Kᵢ`'s ℚ-basis (`crdK`) and scaled by the lcm `m` of all denominators;
+- one `Mults` per coordinate `k < deg Rᵢ`.
+
+**Check on the kept example** (`x³ + y³ = 7`, `(y² − y + 1)/(3(x − 2))`).
+- `resFactorsP` gives `z + 7/3`, `z − 1`, `z² − (4/3)z + 7/9`, `z`. The residues are `1` at `(2, −1)`, `−7/3` at `∞₀`,
+  and the conjugate roots `ρ`, `4/3 − ρ` of the quadratic at the conjugate places at infinity. They sum to `0`.
+- `resDivPK` on the quadratic's field gives `m = 3`.
+  - Coordinate 0: `3` at `(2, −1)`, `−7` at `∞₀`, `4` and `0` at the two `Kᵢ`-places at infinity.
+  - Coordinate 1: `−3` and `3` there.
+  - Both coordinate divisors have degree `0`.
+
+  This is the hand computation (`ρ ↦ (0, 1)`, `4/3 − ρ ↦ (4/3, −1)`, times `3`).
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
