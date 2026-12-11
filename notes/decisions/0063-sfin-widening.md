@@ -5,7 +5,7 @@
 - Step 0 is done (§8).
 - Step 2's statement texts are drafted, for sign-off (§9), with no proofs yet.
 - Steps 2 and 3 are proved and merged (§9.9, §10.9).
-- Step 4 is scoped (§11), for sign-off.
+- Step 4 is scoped (§11); the lead's decisions are in §11.9. Stage 4.0 (measurement) is running.
 - **Number:** reserved on `main` (`987b7c7c`, rule 14b).
 - **Branch:** `adr63-sfin-widen` (`~/scratch/wt-adr63`).
 - **Scratch:** `~/scratch/adr63/`. The corpus scripts are `notsf.py` and `widen_b.py`; the compiled
@@ -1353,3 +1353,26 @@ nowhere. They were already conditional exactly on `κ'`.
 
 **Scratch:** `~/scratch/adr63/step4/`; the probe driver and its output are copied to `notes/decisions/0063-draft/step4/` (`P36.lean`, `probe36.out`). The probe driver was built in
 `~/scratch/fqperf/bench5`, synced to step 3's code.
+
+### 11.9 The lead's decisions (2026-12-11), verbatim
+
+> Step 4 decisions: (1) option A. (2) IndepRun in κ′ form internally, but
+> the headline hypotheses stated with Mathlib's AlgebraicIndependent
+> (ledger values over κ(FQ k)), with the pinned equivalence lemma. (3)
+> Lift the rootOverLog guard. (4) No 4.6: non-vacuity via the
+> empty-ledger instance; record Hermite–Lindemann as known but
+> unformalized, and add it to notes/mathlib-feedback.md (missing
+> theory). (5) Start 4.0 now; at 4.1, re-estimate 4.3 with the
+> statements fixed and stop for sign-off.
+
+**What follows from them.**
+- **(1)** Step 4 is items 1 and 2. Item 3 (witness generators with the global constant choice)
+  moves to the `notFree` ADR, as its stage N4, with N2's shared witness realization.
+- **(2)** The headline hypotheses (TB-S8's class, `RefuseC.Meaning .rootOverLog`, C-S2's scope and
+  S4-S6) read "the values of pass 1's ledger symbols are `AlgebraicIndependent` over `κ(FQ k)`".
+  The proofs use `IndepRun` (the `κ′` form), through the pinned equivalence S4-S0.
+- **(4) Hermite–Lindemann, known but unformalized.** `e^α` is transcendental for non-zero algebraic
+  `α`, so `log 2`, `log 3` and `e` are transcendental. So the hypothesis holds for I1, I2 and I3
+  (§11.3), but it is not provable in Lean on the pinned Mathlib. Recorded in
+  `notes/mathlib-feedback.md` §2.12. Non-vacuity (checklist item 10) uses the empty-ledger instance:
+  S4-S1 with step 3's `log(log x)`.
