@@ -7230,6 +7230,36 @@ positive rank, or one with no small rational point.
 **Pre-flight** (`scripts/ci_local/preflight.sh`): passed. **Next:** the partial gate,
 `scripts/ci_local/gate_merge.sh adr62-m4`.
 
+#### 2.28.29 The two untested branches, end to end (the lead, 2026-12-11)
+
+> P7 merged; well done. Add end-to-end tests for the two untested branches, after verifying the curve facts
+> independently: x³ + y³ = 3 (no rational points, I believe; exercises primeExtP) and x³ + y³ = 7 (rank 1, integral
+> point (2, −1); a non-torsion divisor should give prinOfP = none and notElementary). Then P8's design (non-rational
+> residues, the R-B path, completeOn_M4 on S4): survey reused machinery before estimating, and stop for sign-off.
+
+**The curve facts, checked independently** (`~/scratch/adr62/p7/curves.gp`, PARI/GP; the change of variables checked
+in sympy):
+- `x³ + y³ = A` is `Y² = X³ − 432A²` by `X = 12A/(x + y)`, `Y = 36A(x − y)/(x + y)`: sympy gives
+  `Y² − X³ + 432A² = 1728A²·(x³ + y³ − A)/(x + y)³`. The rational point `[1 : −1 : 0]` at infinity goes to `O`.
+- `A = 3`: `ellrank` gives rank `[0, 0]`, `elltors` torsion `1`, conductor 243. So the only rational point is the one
+  at infinity: no affine rational point, as the lead believed.
+- `A = 7`: rank `[1, 1]`, torsion `1`, conductor 441. `(2, −1)` maps to `(84, 756)`, which is on the curve
+  (`ellisoncurve`), has height `0.298`, and `n·P ≠ O` for `n ≤ 12` (Mazur's bound). So `(2, −1) − ∞₀` is not torsion.
+
+**The tests** (`Test/Adr62P7RunExt.lean`, `32aec154`; 30 s CPU, peak RSS 5.7 GB; flipped guards confirmed to fail):
+- **`x³ + y³ = 3`, `∫ (x + y)′/(x + y) dx`.** `basePtP` is `none`; `xAP` takes `x_A = 0` with the irreducible
+  factor `Y³ − 3`, so the prime is `primeExtP`'s over `ℚ(∛3)` (`p = 5`, used over `ℚ` as `Rp 5`). The answer is
+  `integral` with one log block.
+- **`x³ + y³ = 7`, the third-kind differential `(Y + 756)/(2Y(X − 84)) dX`** pulled back
+  (`~/scratch/adr62/p7/third_kind.py`; checked numerically at random points of the curve). It is
+  `[(x³ − 7) + (−x² + 5x − 7)y + (x − 1)y²] / (3(x − 2)(x³ − 7))`.
+  - Its residues are `1` at `(2, −1)`, `−1` at `∞₀` and `0` elsewhere, and `resRatP` is true.
+  - `resDivP`'s divisor is `(2, −1) − ∞₀`: `[[1, 0], [0]]` over `π = x − 2, x³ − 7`, and `[−1, 0]` at infinity.
+  - `ordRedP` finds an `N`, and `prinOfP` on `N·D` (at `precNP`) is `none`. The answer is `notElementary`.
+
+A first attempt, `(y² − y + 1)/(3(x − 2))` (residue `1` at `(2, −1)`, `0` at its two conjugates), has non-rational
+residues at the two conjugate places at infinity (`resRatP` false). That input belongs to the R-B path (P8).
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
