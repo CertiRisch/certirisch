@@ -603,6 +603,7 @@ import Risch.AlgC.M4.P7.BasePtP
 import Risch.AlgC.M4.P7.ResDivP
 import Risch.AlgC.M4.P7.CenterP
 import Risch.AlgC.M4.P7.ResFinP
+import Risch.AlgC.M4.P7.ResDivFinThm
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1150,6 +1151,7 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P7.bivσ_map_red, "σ"),
   (`Risch.AlgC.M4.P7.bivσ_map_psi, "σ"),
   (`Risch.AlgC.M4.P7.psi_toZp, "σ"),
+  (`Risch.AlgC.M4.P7.evalAt_bivL_map, "G"),
   (`Risch.AlgC.M4.P7.phi_poly_x, "G"),
   (`Risch.AlgC.M4.P7.center_over_fin, "G"),
   (`Risch.AlgC.M4.P7.coeff0_of_val_lt, "G"),

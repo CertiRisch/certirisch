@@ -670,6 +670,7 @@ import Risch.AlgC.M4.P7.BasePtP
 import Risch.AlgC.M4.P7.ResDivP
 import Risch.AlgC.M4.P7.CenterP
 import Risch.AlgC.M4.P7.ResFinP
+import Risch.AlgC.M4.P7.ResDivFinThm
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
