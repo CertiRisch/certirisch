@@ -6,7 +6,7 @@ import Risch.TB.Exact
 `noLedgerB` follows pass 1's restart chain from `{}`; `Reached` is the set of choices that chain
 reaches (with any restart flags). `loopStep`'s restart choices do not depend on the flag
 (`loopStep_inr_tw`), so `noLedgerGo` does not either (`noLedgerGo_tw`), and every reached choice's
-pass ends with an empty ledger (`noLedgerB_reached`).
+pass ends with an empty ledger and no witness generator (`noLedgerB_reached`).
 -/
 
 namespace Risch.TB.NL
@@ -84,16 +84,21 @@ theorem noLedgerGo_reached {f : ℕ} (hf : noLedgerGo cf sub sub0 f {} false = t
       dsimp only at h2
       rwa [noLedgerGo_tw (g' + 1) rn' tw0' false] at h2
 
+/-- Whether a state has a witness generator among its annotations. -/
+def hasW (b : BSt K₀ K) : Bool := b.anns.any fun pa => match pa.2 with | .genW .. => true | _ => false
+
 /-- **S2-S5b's core.** If `noLedgerB` accepts, every reached choice's pass ends with an empty
-ledger. -/
+ledger and no witness generator. -/
 theorem noLedgerB_reached {e₀ : ExprK K₀} (h : noLedgerB cf e₀ = true) {rn : BRun K}
     (hr : Reached cf (e₀.mapC cf.ι).subterms e₀.subterms rn) :
-    (stOf (bpass cf rn (e₀.mapC cf.ι).subterms e₀.subterms [] [] (some []))).L = [] := by
+    (stOf (bpass cf rn (e₀.mapC cf.ι).subterms e₀.subterms [] [] (some []))).L = [] ∧
+      hasW (stOf (bpass cf rn (e₀.mapC cf.ι).subterms e₀.subterms [] [] (some []))) = false := by
   obtain ⟨g, hg⟩ := noLedgerGo_reached h hr
   unfold noLedgerGo at hg
   rw [Bool.and_eq_true] at hg
   have h1 := hg.1
   cases hb : bpass cf rn (e₀.mapC cf.ι).subterms e₀.subterms [] [] (some []) <;>
-    simpa [stOf, hb, List.isEmpty_iff] using h1
+    simp only [hb, Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true, List.isEmpty_iff] at h1 <;>
+    exact ⟨h1.1, h1.2⟩
 
 end Risch.TB.NL

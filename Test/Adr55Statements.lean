@@ -1161,14 +1161,14 @@ inductive RefuseC_C where
   /-- An exp whose argument's derivative has a fractional coefficient on a log generator that no
   rescaled or rebased exp generator absorbs (after the coprime-base split, decision 2). (v5) Only
   on `sfIn` inputs, (v6, ADR 0063 step 2) or on runs whose pass 1 keeps an empty ledger
-  (`noLedgerB`: no constant symbol at all), where its meaning (out of the post-order transcendental class) is
+  and pushes no witness generator (`noLedgerB`), where its meaning (out of the post-order transcendental class) is
   claimed; otherwise the run refuses `outOfScope "symbol in pass 1"` instead (step 4 lifts
   this under the independence condition). -/
   | rootOverLog
   /-- **(v3: decision 3, H2)** An honest out-of-scope refusal: claims nothing. Its reasons: the
   restarts exceed `fuelOf e₀` (TB-S12: never on in-class `sfIn` inputs), and (v5, v6) a would-be
-  `rootOverLog` on an input outside `sfIn` whose pass 1 makes a ledger entry
-  (`noLedgerB`, decided by the run), and (stage 2, the lead
+  `rootOverLog` on an input outside `sfIn` whose pass 1 makes a ledger entry or
+  pushes a witness generator (`noLedgerB`, decided by the run), and (stage 2, the lead
   2026-11-27) a restart that would charge an already-charged pair (`"repeat"`, decided by the run;
   TB-S8 shows it never happens on in-class inputs). `outOfClass` is removed (v3); v3's exponent
   cap is removed (v4, re-review H-A). -/
@@ -1990,25 +1990,27 @@ def sfB_C (cf : BCfg K₀ K) (b : BSt K₀ K) : Bool :=
   (List.finRange b.s.n).all fun j => (coeffsF b.s.n (b.s.T.w j)).all fun c => (cf.ops.back c).isSome
 
 example : @Adr55Check.Builder.sfB_C = @Risch.TB.sfB := by pin_def Adr55Check.Builder.sfB_C Risch.TB.sfB
-/-- **ADR 0063 S2-D4 (v2, the lead 2026-12-10, option (A)). The loop of `noLedgerB`**: pass 1's
-restart chain from the given choices for at most the given number of passes; every pass must end
-with an empty ledger; `false` if the chain does not end within the bound. -/
+/-- **ADR 0063 S2-D4 (v3, the lead 2026-12-10, options (A) and (A′)). The loop of `noLedgerB`**:
+pass 1's restart chain from the given choices for at most the given number of passes; every pass must
+end with an empty ledger and no witness generator among its annotations; `false` if the chain does
+not end within the bound. -/
 def noLedgerGo_C (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) :
     ℕ → BRun K → Bool → Bool
   | 0, _, _ => false
   | f + 1, rn, tw =>
-    (match bpass cf rn sub sub0 [] [] (some []) with
-      | .go b | .fail _ b | .rescale _ _ b | .rescaleE _ _ b | .rescaleS _ b => b).L.isEmpty &&
+    (let b := match bpass cf rn sub sub0 [] [] (some []) with
+      | .go b | .fail _ b | .rescale _ _ b | .rescaleE _ _ b | .rescaleS _ b => b
+     b.L.isEmpty && !(b.anns.any fun pa => match pa.2 with | .genW .. => true | _ => false)) &&
     (match loopStep cf sub sub0 rn tw with
       | .inl _ => true
       | .inr (rn', tw', _) => noLedgerGo cf sub sub0 f rn' tw')
 
 example : @Adr55Check.Builder.noLedgerGo_C = @Risch.TB.noLedgerGo := by pin_def Adr55Check.Builder.noLedgerGo_C Risch.TB.noLedgerGo
 
-/-- **ADR 0063 S2-D4 (v2). A computable sufficient check that pass 1 introduces no constant
-symbol**: every pass of pass 1, from `{}` and every restart, ends with an empty ledger (so no
-symbol occurs in any value), within `fuelOf e₀ + 1` passes. Untrusted helper; its spec is what
-counts. -/
+/-- **ADR 0063 S2-D4 (v3). A computable sufficient check that pass 1 introduces no constant symbol
+and no witness generator**: every pass of pass 1, from `{}` and every restart, ends with an empty
+ledger (so no symbol occurs in any value) and pushes no witness generator, within `fuelOf e₀ + 1`
+passes. Untrusted helper; its spec is what counts. -/
 def noLedgerB_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Bool :=
   noLedgerGo cf (e₀.mapC cf.ι).subterms e₀.subterms (fuelOf e₀ + 1) {} false
 
@@ -2031,7 +2033,7 @@ def buildCT_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
   match loopA cf sub sub0 (fuelOf e₀) {} false BSt.init with
   | (.fail w b, _, _) =>
     -- (v5, review of v4 L-2) `rootOverLog` is claimed only on `sfIn` inputs; (ADR 0063 step 2, the
-    -- lead 2026-12-10, option (A)) or on runs whose pass 1 keeps an empty ledger (`noLedgerB`);
+    -- lead 2026-12-10, option (A)) or on runs whose pass 1 keeps an empty ledger and pushes no witness generator (`noLedgerB`);
     -- otherwise `outOfScope` (step 4 lifts this under the independence condition).
     -- (stage 2b, the lead 2026-11-28, option (A′)) a formal-zero refusal (`undefined`) after a
     -- witness generator answers `outOfScope`, claiming nothing, on every input (decided by the run,
@@ -2333,7 +2335,7 @@ open Risch.Analytic in
 /-- **TB-D8 (v5). What a refusal claims.** `undefined`: `e₀` is defined in no `cS r` at real
 parameter values. `rootOverLog`: wherever `e₀` is defined there, its post-order chain is not transcendental
 (v6, ADR 0063 step 2: no `sfIn` conjunct; `buildCT` refuses it only on `sfIn` inputs or runs whose
-pass 1 keeps an empty ledger (`noLedgerB`)). `outOfScope`: nothing (the fuel). `internal`: `False`. -/
+pass 1 keeps an empty ledger and pushes no witness generator (`noLedgerB`)). `outOfScope`: nothing (the fuel). `internal`: `False`. -/
 def RefuseC.Meaning_C (e₀ : ExprK K₀) : RefuseC → Prop
   | .undefined => ¬ ValidC e₀
   | .rootOverLog => ∀ (κ : K₀ →+* ℂ) (r : ℝ), RealK κ →
