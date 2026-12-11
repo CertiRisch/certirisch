@@ -1708,3 +1708,39 @@ patterns moved to the amended texts.
 
 **Revised estimate:** D1 (a) 100–200; D2 (b) 250–400; 4.4 300–800; 4.5 400–1,000. Step 4 in all
 (4.1–4.5) about 5,000–6,500 raw lines, under the 11,000 trigger.
+
+### 11.15 The lead's decisions at the 4.3 checkpoint (2026-12-11), verbatim
+
+> D1(a) signed off: buildCT takes pass 2's certificate only when it
+> carries no witness generator, else pass 1's; pins and a mutant. D2(b)
+> signed off: ledgerIndep_iff's converse restated under NoWitRun; update
+> its signed text and pin. Pins in 47440490 signed off. Then gate 4.3,
+> then 4.4 and 4.5.
+
+### 11.16 Stages 4.4 and 4.5: two statement questions (2026-12-11)
+
+**D1(a) and D2(b) done** (branch `adr63-step43`, in its gate):
+- `buildCT` takes pass 2's certificate only when it carries no witness generator; S4-S4 in full
+  (`buildFQ_noWit_cert`).
+- S4-S0 restated under `NoWitRun` (`ledgerIndep_iff`, with `ledgerIndep_of_indepRun`).
+- Pins and mutants: `test_adr55_statements.py` 132 copies and 18 texts rejected, exit 0;
+  `test_s2b_statements.py` 170 negative controls, exit 0.
+
+**E1 (4.4): S4-D6 reaches C-D7 and C-D8.** S4-D6 makes `RefuseC.Meaning` take the run's
+configuration. S2b's `RefuseE.Meaning` (C-D7) reads a builder refusal as `w.Meaning e₀`, and has no
+`rep`. Once the guard (S4-D7) lets `rootOverLog` through on ledger runs, the old unconditional
+meaning cannot be proved there. So C-D7 gains `rep` (`.builder w => w.Meaning (cfFQ rep k (nEL e₀)) e₀`),
+and `ExpCompleteOn`'s field (C-D8) reads `why.Meaning rep S e₀`, with `ExpCompleteOn`'s existing
+implicit `rep`. Nothing else changes. These are signed definition texts, so they wait for sign-off.
+
+**E2 (4.5): S4-S6 as signed quantifies over every `P`, `rel`, `zr`, `pp`.** When `freeE` fails on
+the builder's certificate (a bad point proposer `pp` can make it fail on a free ledger), the
+zero-log hook runs `runCert` on a certificate `c'` from `zr`, which can answer `ranGen c' …` with a
+ledger that is not pass 1's. `LedgerIndep` constrains only pass 1's ledgers, so S4-S6 is not
+provable as stated. Options:
+- **(a, recommended)** State S4-S6 for the headline's run, `runE (towerBuilderFQ k) rep` (S2b's
+  `ptDyn`, `zrDyn`, `relDyn`), which is all S4-S8 uses. There, on the class, the ledger is free
+  (S4-S5), `freeE` passes, so a `ranGen` answer carries the builder's certificate and its hypothesis
+  follows from `IndepRun` with S4-S4 (`CertInA` through `ψ := κ'`; the shifts are 0, `walk_sh`).
+- **(b)** Keep the general parameters and add the hypothesis that a `ranGen` answer's certificate
+  is the builder's.

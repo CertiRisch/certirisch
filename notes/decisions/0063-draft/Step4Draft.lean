@@ -145,8 +145,11 @@ def S2bInW₂ (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
 /-- **S4-S0 (new; pinned). The headline form and the internal form agree.** `→`: extend `κ` and
 the values `s` of the used symbols to a ring hom on `FQ (k + J)` (the unused symbols sent to values
 independent of the rest; `ℂ` has infinite transcendence degree over any countable subfield).
-`←`: `s := κ' ∘ σ`; a subfamily of the injective `κ'`'s variables is independent. -/
-theorem ledgerIndep_iff (rep : FQRep) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ) :
+`←`: `s := κ' ∘ σ`; a subfamily of the injective `κ'`'s variables is independent.
+(Restated under `NoWitRun`, D2(b), the lead 2026-12-11: `←` reads the ledger's symbol order, proved
+for witness-free passes.) -/
+theorem ledgerIndep_iff (rep : FQRep) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
+    (hw : NoWitRun (cfFQ rep k (nEL e₀)) e₀) :
     LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r ↔ IndepRun (cfFQ rep k (nEL e₀)) e₀ κ r := by
   sorry
 
