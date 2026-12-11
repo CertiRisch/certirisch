@@ -732,3 +732,69 @@ against the branch build; the only output is the `sorry` warnings.
   complete only".
 - **On that branch:** `lake build` is green, with one `sorry`, `loopA_ne_root_nl` (the S2-S4 proof,
   next). The branch is not merged.
+
+### 9.7 Amendment 3, option (A′): no witness generator in pass 1 (the lead, 2026-12-10)
+
+The lead's decision, verbatim:
+
+> (A′) signed off: step 2's hypothesis and guard become "pass 1 keeps an empty ledger and pushes no
+> witness generator"; update NoLedgerRun, noLedgerGo, S2-S1–S2-S3, S2-S5, S2-S6, the guard and the
+> pins, with mutants; run the statement check. In ADR 0063, add an explicit step 4 list with the
+> reason each item moved: (1) lifting the rootOverLog guard under independence; (2) the 78
+> symbol-free-tower entries with non-empty ledgers; (3) witness generators, with the global constant
+> choice. Keep Tgt and mem_of_logDeriv_prim in the tree for step 4. Continue with S2-S4.
+
+**Why witness generators were moved.**
+- A witness generator is the log of a split piece. When the piece vanishes or has a pole at `r`, or
+  its realization involves another witness generator, it has no logarithm among the germs.
+- Its generator is then realized by a formal primitive, fixed only up to an additive constant.
+  - `Tgt.exists_prim`: in the target or in a primitive extension with no new constants.
+- A later `rwL` rewrite over such generators then holds only up to a constant: `cS`'s `Lg` is exactly
+  additive only on its domain `P`.
+- Off `sfIn`, a log value can be multiplied by a non-constant (`x·log v`). The offset then breaks
+  the exact derivative relation of every exp generator built on it.
+- The repair is a global choice of the primitives' constants over the whole pass:
+  - all `rwL` relations at once, consistent by `Lg`'s additivity on `P`;
+  - a homomorphism on the lattice they generate, extended to all pieces;
+  - then a second walk with those constants.
+  - My guess for its size: 1,500–3,000 lines.
+
+**Reach** (compiled; `~/scratch/fqperf/bench5/Scripts/P35.lean`, `~/scratch/adr63/step2/results35.jsonl`).
+- The new check is true on exactly the runs where the empty-ledger check alone was: the 96 W1
+  entries.
+- Among the probes it is true on B1, B4, `exp(eˣ)` and `exp x`.
+- No entry is lost.
+
+**Texts** (draft file v3).
+- `NoLedgerRun`: every reached pass of pass 1 ends with an empty ledger and no `genW` annotation.
+- `noLedgerGo` (`Risch/TB/Builder.lean`) checks both. The guard and the class of S2-S1–S2-S3, S2-S5
+  and S2-S6 are unchanged in form: the hypothesis is `sfIn e₀ = true ∨ NoLedgerRun …`.
+- New mutant: `noLedgerGo` accepting a witness generator.
+- **Kept in the tree for step 4:** `Risch/TB/NL/Tgt.lean` (the bundled realization target and its
+  primitive extension) and `Risch/TB/NL/Prim.lean` (`mem_of_logDeriv_prim`).
+  - `Tgt.lean` depends on `Risch/TB/NL/LogExt.lean`, which moved unchanged from the ADR 0055 draft.
+
+### 9.8 Step 4: what moved there, and why
+
+1. **Lifting the `rootOverLog` guard under the independence condition** (§9.6, amendment 1).
+   - On a run with symbols in its pieces' coefficients (`x + log 2`), "the root is not in `F`" can
+     fail under the actual constants. A piece can become a power, or two pieces can share a root.
+   - That happens only through a polynomial relation among the ledger's constants: the Schanuel
+     question.
+   - So `rootOverLog`'s meaning is claimed only on `sfIn` and on `NoLedgerRun` runs, and the guard
+     answers `outOfScope "symbol in pass 1"` elsewhere.
+2. **The 78 symbol-free-tower entries with non-empty ledgers** (§9.6, amendment 2).
+   - Their towers have no symbol in any derivation (`noSymRunB` true), but symbols occur in values,
+     e.g. `log x + exp(x·log(2x) − x·log 2)`.
+   - Relating built values to actual values then means setting the symbols to their actual
+     constants. That is a ring homomorphism only if no denominator containing symbols vanishes
+     there, which is again the independence question.
+3. **Witness generators, with the global choice of constants** (§9.7, amendment 3).
+   - The ingredients are already proved: `Tgt` for primitives outside the germs, and
+     `mem_of_logDeriv_prim` to bring `yᴺ` down to `F_p` when radicals involve witness generators.
+   - The remaining work is the lattice argument for the constants and the second walk.
+
+**Statement check after amendment 3.** Run as `python3 scripts/test_adr55_statements.py --jobs 3` on
+branch `adr63-step2` (`cdb3f977`). It passed, exit 0: "2 positive controls; 86 perturbed copies
+rejected by Lean; 10 perturbed texts rejected by the text check; the refuse-everything builder
+rejected at complete only".
