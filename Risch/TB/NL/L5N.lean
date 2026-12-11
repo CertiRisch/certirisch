@@ -53,4 +53,112 @@ theorem QP.desc {pc : Piece K} (h : QP φ pc) : ∃ pc₀ : Piece K₀, pc₀.1 
     | succ n hn ih =>
       erw [pv_up _ hn, pv_up (⟨j + 1, a₀⟩ : Piece K₀) hn, ih, mapRH_up]
 
+/-- The piece over `K` lifted from a piece over `K₀`. -/
+noncomputable def mapPc (φ : K₀ →+* K) : Piece K₀ → Piece K
+  | ⟨0, a₀⟩ => ⟨0, polyMapF φ (show Poly K₀ from a₀)⟩
+  | ⟨j + 1, a₀⟩ => ⟨j + 1, polyMapF (LvlK.mapRH φ j) (show Poly (LvlK K₀ j) from a₀)⟩
+
+theorem mapPc_fst (pc₀ : Piece K₀) : (mapPc φ pc₀).1 = pc₀.1 := by rcases pc₀ with ⟨_ | j, a⟩ <;> rfl
+
+/-- A `K₀`-piece in class: squarefree, nonzero and monic. -/
+def Good₀ : Piece K₀ → Prop
+  | ⟨0, a₀⟩ => Squarefree (tp (show Poly K₀ from a₀)) ∧ (tp (show Poly K₀ from a₀)).Monic
+  | ⟨j + 1, a₀⟩ => Squarefree (tp (show Poly (LvlK K₀ j) from a₀)) ∧
+      (tp (show Poly (LvlK K₀ j) from a₀)).Monic
+
+theorem monic_of_map {F₀ F : Type} [Field F₀] [DecidableEq F₀] [Field F] [DecidableEq F] (ψ : F₀ →+* F)
+    {a₀ : Poly F₀} (h : (tp (polyMapF ψ a₀)).Monic) : (tp a₀).Monic := by
+  rw [polyMapF_toPoly] at h
+  have := h.leadingCoeff
+  rw [Polynomial.leadingCoeff_map] at this
+  exact ψ.injective (by rw [this, map_one])
+
+/-- **A piece in class is the lift of a good `K₀`-piece.** -/
+theorem QP.desc' {pc : Piece K} (h : QP φ pc) : ∃ pc₀ : Piece K₀, pc = mapPc φ pc₀ ∧ Good₀ pc₀ := by
+  rcases pc with ⟨_ | j, a⟩
+  · obtain ⟨⟨a₀, rfl, hsq, -⟩, hm⟩ := h
+    exact ⟨⟨0, a₀⟩, rfl, hsq, monic_of_map φ hm⟩
+  · obtain ⟨⟨a₀, rfl, hsq, -⟩, hm⟩ := h
+    exact ⟨⟨j + 1, a₀⟩, rfl, hsq, monic_of_map _ hm⟩
+
+theorem pv_mapPc (pc₀ : Piece K₀) : ∀ n, pc₀.1 ≤ n → pv n (mapPc φ pc₀) = LvlK.mapRH φ n (pv n pc₀) := by
+  intro n hn
+  induction n, hn using Nat.le_induction with
+  | base =>
+    rcases pc₀ with ⟨_ | j, a₀⟩
+    · exact pv_map0 a₀
+    · exact pv_mapS j a₀
+  | succ n hn ih =>
+    rw [pv_up (mapPc φ pc₀) (by rw [mapPc_fst]; exact hn), pv_up pc₀ hn, ih, mapRH_up]
+
+section Bridge
+
+variable (κ : K₀ →+* ℂ)
+
+theorem sq_map {F₀ E : Type} [Field F₀] [DecidableEq F₀] [CharZero F₀] [Field E] (ψ : F₀ →+* E)
+    {P : F₀[X]} (h : Squarefree P) : Squarefree (P.map ψ) :=
+  ((PerfectField.separable_iff_squarefree.mpr h).map).squarefree
+
+/-- For a monic irreducible `q`, membership in a good polynomial's factor set is its multiplicity. -/
+theorem ind_rsG₀ {F₀ E : Type} [Field F₀] [DecidableEq F₀] [CharZero F₀] [Field E] [DecidableEq E]
+    [CharZero E] (ψ : F₀ →+* E) {a₀ : Poly F₀} (hsq : Squarefree (tp a₀)) (hm : (tp a₀).Monic)
+    {q : E[X]} (hq : Irreducible q) (hqm : q.Monic) :
+    ind (rsG₀ ψ a₀) q = (cnt q ((tp a₀).map ψ) : ℚ) := by
+  have h0 : tp a₀ ≠ 0 := hm.ne_zero
+  have hP0 : (tp a₀).map ψ ≠ 0 := (Polynomial.map_ne_zero_iff ψ.injective).mpr h0
+  unfold ind
+  by_cases hd : q ∣ (tp a₀).map ψ
+  · rw [if_pos ((mem_rsG₀ h0 q).mpr ⟨hq, hqm.normalize_eq_self, hd⟩),
+      cnt_sq_of_dvd hq hqm hP0 (sq_map ψ hsq) hd]; simp
+  · rw [if_neg (fun h' => hd ((mem_rsG₀ h0 q).mp h').2.2), cnt_of_not_dvd hd]; simp
+
+theorem ind_image {α β : Type*} [DecidableEq α] [DecidableEq β] {f : α → β} (hf : Function.Injective f)
+    (s : Finset α) (x : α) : ind (s.image f) (f x) = ind s x := by
+  unfold ind; simp only [hf.mem_finset_image]
+
+theorem ind_image_out {α β : Type*} [DecidableEq α] [DecidableEq β] {f : α → β} (s : Finset α) (y : β)
+    (hy : ∀ x, f x ≠ y) : ind (s.image f) y = 0 := by
+  unfold ind
+  rw [if_neg]
+  intro hm
+  obtain ⟨x, -, hx⟩ := Finset.mem_image.mp hm
+  exact hy x hx
+
+theorem inrS_inj (ℓ : ℕ) : Function.Injective (fun q : (MO ℂ ℓ)[X] => (Sum.inr ⟨ℓ, q⟩ : Pt)) :=
+  fun x y h => by simp only [Sum.inr.injEq, Sigma.mk.injEq, heq_eq_eq, true_and] at h; exact h
+
+theorem ind_rsP_inl (pc₀ : Piece K₀) (hg : Good₀ pc₀) {q : ℂ[X]} (hq : Irreducible q) (hqm : q.Monic) :
+    ind (rsP φ κ (mapPc φ pc₀)) (Sum.inl q) = (cnt q (mp0 κ pc₀) : ℚ) := by
+  rcases pc₀ with ⟨_ | j, a₀⟩
+  · show ind (rs0 φ κ (polyMapF φ (show Poly K₀ from a₀))) (Sum.inl q) = _
+    unfold rs0
+    rw [rsG_map, ind_image Sum.inl_injective]
+    exact ind_rsG₀ κ hg.1 hg.2 hq hqm
+  · show ind (rsS φ κ j (polyMapF (LvlK.mapRH φ j) (show Poly (LvlK K₀ j) from a₀))) (Sum.inl q) =
+      (cnt q 1 : ℚ)
+    unfold rsS
+    rw [cnt_one, ind_image_out _ _ (fun x h => by cases h)]; simp
+
+theorem ind_rsP_inr (pc₀ : Piece K₀) (hg : Good₀ pc₀) (ℓ : ℕ) {q : (MO ℂ ℓ)[X]} (hq : Irreducible q)
+    (hqm : q.Monic) : ind (rsP φ κ (mapPc φ pc₀)) (Sum.inr ⟨ℓ, q⟩) = (cnt q (mpS κ ℓ pc₀) : ℚ) := by
+  rcases pc₀ with ⟨_ | j, a₀⟩
+  · show ind (rs0 φ κ (polyMapF φ (show Poly K₀ from a₀))) (Sum.inr ⟨ℓ, q⟩) = (cnt q 1 : ℚ)
+    unfold rs0
+    rw [cnt_one, ind_image_out _ _ (fun x h => by cases h)]; simp
+  · show ind (rsS φ κ j (polyMapF (LvlK.mapRH φ j) (show Poly (LvlK K₀ j) from a₀))) (Sum.inr ⟨ℓ, q⟩) = _
+    unfold rsS
+    rw [rsG_map]
+    by_cases hℓ : j = ℓ
+    · subst hℓ
+      have hmS : mpS κ j (⟨j + 1, a₀⟩ : Piece K₀) =
+          (tp (show Poly (LvlK K₀ j) from a₀)).map (S2.embK ℂ κ j) := by simp [mpS]
+      rw [hmS, ind_image (inrS_inj j)]
+      exact ind_rsG₀ _ hg.1 hg.2 hq hqm
+    · rw [show mpS κ ℓ (⟨j + 1, a₀⟩ : Piece K₀) = 1 from mpS_ne κ ℓ _ (by simp [hℓ]), cnt_one,
+        ind_image_out _ _ (fun x h => by
+          simp only [Sum.inr.injEq, Sigma.mk.injEq] at h; exact hℓ h.1)]
+      simp
+
+end Bridge
+
 end Risch.TB.NL
