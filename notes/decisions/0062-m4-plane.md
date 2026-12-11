@@ -6501,6 +6501,45 @@ P7 is projected at 10,100–12,300, under the 17,500 trigger.
 > P7-S5–S8, S10. In the extension branch's termination proof, note that the K-side primes form an infinite (not
 > cofinite) set via Schur/degOnePrimeNF, and that it meets the cofinite ℚ-side set. Build, then the partial gate.
 
+#### 2.28.24 Progress on (D), and a stop: P7-S5's degree-0 conjunct needs the residue theorem on P (2026-12-11)
+
+**Built** (all pushed; no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`):
+
+| piece | file | commit |
+|---|---|---|
+| `torsion_iff_red_P_div` (P7-S1 is now its corollary; signed statement unchanged) | `TorsionP.lean` | `5104532f` |
+| E1: `curveMap ι C` is class P; `bc_incl`, `bc_cover`, `bc_e_one` (no ramification under constant field extension: `val x = exp 1` at infinity, and `mult_eq_e_C` at an auxiliary prime of `K'` at finite places), `bc_redDivσP` | `BaseChP.lean` | `f0487ffa`–`9b2d2dd3` |
+| E1: `torsion_iff_red_ext` | `TorsExtP.lean` | `ceba07d2` |
+| E2: `suppTestsP`, `primeTestsExtP`, `primeExtP`, their soundness, `primeExtP_exists` (the `K'`-side primes past every `B` meet the cofinite `ℚ`-side set, as the lead noted) | `PrimeExtP.lean` | `7feeb3bf` |
+| P7-D4: `basePtP`, `xAP`, soundness, `xAP_exists` (from P7-S3) | `BasePtP.lean` | `9de610a9`, `a7b3dd48` |
+
+**P7: 8,809 lines** (trigger 17,500).
+
+**The stop.** P7-S5 as signed concludes `degWK s mults = 0`: the residue divisor has degree 0. On class P this is the
+residue theorem (the residues of `g dx`, weighted by degree, sum to 0). The repo has no residue theorem for P:
+- M1–M3 obtain degree 0 fibre by fibre (`fibre_res_sum_of`, `fibre_V_sum`): the residues over each fibre `π` sum to
+  0 because the trace of `y^k` vanishes on superelliptic curves (power sums of `n`-th roots);
+- on a general plane curve the traces of `y^k` do not vanish, so the per-fibre sums are not 0, and only the sum over
+  all places, infinity included, is.
+
+**Where the run needs degree 0.** `ordRedP`'s spec (P6-S4/S5) and `torsion_iff_red_P_div` both assume it. A divisor
+`D` with `k·D` principal has degree 0, since principal divisors do (`degP_principal`).
+
+**Options (a decision that changes signed text).**
+- **(a) Prove the residue theorem on P** (Euler–Jacobi in `x` over the roots of `V`, the power sums of the fibres,
+  and the places at infinity, including ramified places), keeping P7-S5 as signed. Estimate 1,000–2,500 lines, with
+  the ramified places the risk.
+- **(b) Test the degree in the run (recommended).** In `ratBranchP` after step 1: if `degWK s m₁ ≠ 0`, answer
+  `notElementary`.
+  - This is sound without the residue theorem. If the integral were elementary, Trager's step makes `D` torsion, so
+    `deg D = 0` (`degP_principal`, at any good prime), contradicting `degWK s m₁ ≠ 0` (`redDivσP_deg`).
+  - Totality (P7-S8) is unaffected, since either branch answers. By the residue theorem the branch never fires, but
+    nothing depends on that.
+  - P7-S5 then drops its `degWK = 0` conjunct and keeps `1 ≤ m`, `checkMults` and the per-place identity.
+  - About 150 lines. Changes: one line in `ratBranchP`'s steps (signed in §2.28.22) and P7-S5's statement.
+
+**Next, unaffected by the choice:** `resDivP`'s per-place identity, `precNP` (P7-S6), `trager_P`, `ratTailP`.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
