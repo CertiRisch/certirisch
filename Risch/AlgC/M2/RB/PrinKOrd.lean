@@ -46,7 +46,7 @@ variable {C : Curve K} [Fact (Irreducible C.toPolyK)]
 
 /-- The conditions at a place with an expansion vanish iff the first `t` coefficients of the true
 series do (below the precision). -/
-lemma condVecK_zero_iff (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowK C))
+lemma condVecK_zero_iff {mcB : MaxCert K} (hmax : Risch.GC.K.BasisFacts C (powBK C.n) mcB)
     (w : Risch.GC.K.PlaceWK K W) [Fact (Irreducible (tp w.μ))] (hμm : (tp w.μ).Monic)
     {ε : FF C →+* LaurentSeries (Risch.GC.K.Kμ w.μ)} (hε : Risch.GC.K.IsExpansion C w (RingEquiv.refl _) ε)
     (t : ℕ) (ht : t ≤ w.ys.length) (u : List (Poly K)) :
@@ -102,7 +102,7 @@ variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : M
 
 /-- **The conditions read the valuation** at a listed place, `t ≤ N`. -/
 lemma condVecK_zero_iff_val (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
-    (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowK C)) (k : ℕ) (hk : k < s.fins.length) (i : ℕ)
+    {mcB : MaxCert K} (hmax : Risch.GC.K.BasisFacts C (powBK C.n) mcB) (k : ℕ) (hk : k < s.fins.length) (i : ℕ)
     (hi : i < s.fins[k].places.length) (t : ℕ) (ht : t ≤ (s.fins[k].places[i]).ys.length)
     (u : List (Poly K)) (v : HeightOneSpectrum (Risch.GC.K.OC C))
     (hv : Risch.GC.K.PlaceIs C (s.fins[k].places[i]) v.asIdeal) :
@@ -129,7 +129,7 @@ def tWK (s : Risch.GC.K.WSuppK K W) (mD : Mults) (k i : ℕ) : ℕ :=
 
 /-- **All the conditions read the valuations.** -/
 theorem condAllK_zero_iff (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
-    (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowK C)) (mD : Mults)
+    {mcB : MaxCert K} (hmax : Risch.GC.K.BasisFacts C (powBK C.n) mcB) (mD : Mults)
     (hm : Risch.GC.K.checkMults s mD = true) (hp : precPKFin s mD = true) (u : List (Poly K)) :
     (∀ r, (condAllK C s mD u).getD r 0 = 0) ↔
       ∀ k (hk : k < s.fins.length) i (hi : i < s.fins[k].places.length) (v : HeightOneSpectrum (Risch.GC.K.OC C)),

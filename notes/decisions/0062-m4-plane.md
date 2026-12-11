@@ -3699,8 +3699,9 @@ consumer and the run.
   separable reduction of the fibres, and `degWK s m = 0`, `ordRedP … = some N → 1 ≤ N ∧ LinEqP (N • D̄) 0`.
 - **P6-S5** `ordRedP_complete`: under the same hypotheses with `ordFuelP p n ≤ fuel`, `∃ N, ordRedP … = some N`.
   This needs Riemann–Roch's lower bound `ℓ(D̄) ≥ deg D̄ + 1 − g` on `C̄`. It is proved by counting dimensions on the
-  power basis mod `p` (integral over `𝔽_p[x]` by `normal_main` over `ZMod p`, which is stated over any field), as
-  P5-L2 did over `ℚ`.
+  power basis mod `p`, as P5-L2 did over `ℚ`. *(Correction, 2026-12-10: this said "integral over `𝔽_p[x]` by
+  `normal_main` over `ZMod p`, which is stated over any field". `normal_main` needs `CharZero`. The count does not
+  need normality: `riemann_P` (§2.27.7) works with the orders of the power-basis vectors directly.)*
 
 **D. The principal certificate.**
 - **P6-D10** `prinOfP C s mD : Option PCert`. It solves for `a = u/δ` on the power basis, with the conditions at
@@ -3785,6 +3786,1867 @@ The scoping report's P6 row was 4,000–10,000, without `ordRed`/`prinOf`.
 - the R-B path.
 
 **Decision for the lead:** decisions 1–5 in §2.27.4, and P6-D1 to D10 and S1 to S6 as drafted.
+
+#### 2.27.7 Sign-off and build so far (2026-12-10)
+
+**Sign-off** (the lead, 2026-12-10): decisions 1–5 as recommended. Proofs riskiest first: Riemann–Roch's lower bound
+mod `p`, then place witnesses at ramified points. Checkpoint at 3,000 lines (report without waiting, and say whether
+the Riemann–Roch piece went through), trigger at 12,000.
+
+**Riemann's inequality on P: proved** (`riemann_P`, `Risch/AlgC/M4/P6/Riemann.lean`, commit `0af93f63`; axioms
+`propext`, `Classical.choice`, `Quot.sound`).
+
+```lean
+theorem riemann_P {K k : Type} [Field K] [IsAlgClosed K] [DecidableEq K] [Field k] [PerfectField k]
+    [Algebra k K] [Algebra.IsAlgebraic k K]
+    (n : ℕ) (hn : 1 ≤ n) (F : k[X][X]) (hshape : ∀ i, n < i → F.coeff i = 0) (hmon : F.coeff n = 1)
+    (hsm : ∀ ξ η : K, evalAt (F.map (mapRingHom (algebraMap k K))) ξ η = 0 →
+      evalAt (dXL (F.map (mapRingHom (algebraMap k K)))) ξ η ≠ 0 ∨
+        evalAt (derivative (F.map (mapRingHom (algebraMap k K)))) ξ η ≠ 0)
+    (hsep : (topF n (F.map (mapRingHom (algebraMap k K)))).Separable)
+    (D : PtK3 K →₀ ℤ) (hD : RatK3 k D) (hDc : ∀ P, D P ≠ 0 → onCurveP n (F.map (mapRingHom (algebraMap k K))) P)
+    (q₀ : k[X]) (hq₀ : q₀ ≠ 0)
+    (hpole : ∀ ξ η : K, evalAt (F.map (mapRingHom (algebraMap k K))) ξ η = 0 →
+      ((D (.inl (ξ, η)) : ℤ) : WithTop ℤ) ≤
+        ordP n (F.map (mapRingHom (algebraMap k K))) (cstK n (q₀.map (algebraMap k K))) (.inl (ξ, η))) :
+    ∃ (r : ℕ) (v : Fin r → (Fin n → k[X])), LinearIndependent k v ∧ (∀ j, v j ∈ LKqP k n F q₀ D) ∧
+      degK3 D - (genusP n : ℤ) + 1 ≤ r
+```
+
+| module | content |
+|---|---|
+| `P6/Branch.lean` | D-S1's branches over any field: `brY` (`F_y ≠ 0`), `brX` (`F_x ≠ 0`), Hensel roots, unique (`root_unique`, by `binomExpansion`) |
+| `P6/Ord.lean` | `parP`, `ordAff` (P6-D5 affine); `order_shift`; **`ordAff_xsub`**: `ord(x − ξ) = mult_η F(ξ, ·)` at every smooth point, x-branch points included; `ordAff_C`; the fibre sum; transport along field maps (`ordAff_mapP`); the affine conditions `exists_condP` |
+| `P6/Inf.lean` | P's infinity datum `infDatumP` (P6-D7): `br u = (s⁻¹, s⁻¹·U(s))`, `U` the y-branch of `F* = Fst n F` at `(0, u)`; `evalBr_inf` by reflection; `ordInf_eq`; the conditions at infinity `exists_condInf` |
+| `P6/Model.lean` | P6-D4 `onCurveP`, P6-D5 `ordP` (on `PtK3`, milestone 3's `ordInfDatum` at infinity), P6-D6 `LKqP`; `genusP`; `ordAff_algHom`, `ordInf_mapP`, `ordInf_cstK` (`−deg q` at infinity) |
+| `P6/RiemAff.lean`, `RiemIdx.lean`, `RiemHelp.lean`, `RiemConj.lean` | the order of `q(x)` and its fibre sum `n·deg q`; the monomials of weight `≤ M` and their count; `n` points at infinity; conjugation (`oqP_conj`, `ordAff_transfer`, `vStar_order_transfer`) |
+| `P6/Riemann.lean` | stage 1 `aff_setup`; `degK3_split`; **`riemann_P`** (milestone 3's count: `class_cost`, `exists_indep_ker`) |
+
+About 1,620 lines. T8: 33 new G rows (generic in the field map and the class fields); the scan is clean (1,308 listed).
+
+**Statement choices** (none changes a signed text):
+- `riemann_P` assumes `Algebra.IsAlgebraic k K`. Milestone 3 derived the algebraicity of support points from
+  `RatK3` instead. Every use (`k = 𝔽_p`, `K = 𝔽̄_p`; `k` a number field, `K = ℚ̄`) is algebraic.
+- It assumes `F_n(1, ·)` separable over `K`, so that every point at infinity has `e = 1`. Over `ℚ` this is class P's
+  H2. **Mod `p` it is a new condition on the prime** for `ordRedP`: `F̄_n(1, ·)` separable. It fails only at the
+  primes dividing `disc F_n(1, ·)` (cofinite), and goes into the run's prime search beside C-sep. H4's smoothness at
+  infinity does not imply it: a smooth point can be tangent to the line at infinity mod `p`.
+- At infinity, P's order is milestone 3's `ordInfDatum` of `infDatumP` (decision 2), so the two models share the
+  infinity side as planned.
+
+**Next: place witnesses at ramified points** (the second risky piece). The witness checkers are generic
+(`checkPlaceK`, `checkFibreK`; `checkFibreK_of_named` assembles a fibre from checked places). What is
+Kummer-specific is the existence of new witnesses (`exists_checked_of_resMapK`, unramified, `e = 1`). P needs:
+- the residue map `OC → K[z]/(μ)` on P, through `OC = K[x, y]/F` (`normal_main`);
+- the expansion by Hensel on `F` instead of the binomial series;
+- **at ramified points**, the normalization `x = α + c·tᵉ`. P6's x-branch gives `x − α = −u(s)·sᵉ` with `u` a unit
+  (`ordAff_xsub`'s proof), so `t = s·(u(s)/u(0))^{1/e}` (an `e`-th root of a unit series, characteristic 0) and
+  inversion give `y(t)`;
+- the simple-root certificate (`z0`, `dinv`) for the next coefficient, whose equation has a nonzero linear term
+  because `ord F_y = e − 1` along the branch.
+
+#### 2.27.8 Place witnesses at ramified points: progress (2026-12-10)
+
+**Proved** (standard axioms, no `sorry`; `Risch/AlgC/M4/P6/`):
+
+| module | content |
+|---|---|
+| `ResField.lean` | the residue field of a finite place on P: `exists_sum_OC_P` (`OC = K[x][y]` by `normal_main`), `ringHom_ext_OC_P`, `exists_resField_P` (the image of `y` is integral over `K` through `K[x̄]`). T8 rows copy the originals' classes (A, A∃) |
+| `Ram.lean` | `normalize_branch`: a series of order `e` becomes `c₀·tᵉ` under a substitution of order 1 (`e`-th root of a unit series with constant term 1, by Hensel; Mathlib's `substInvOfIsUnit`). No algebraic closure: `c₀` is kept in the witness |
+| `RamOrd.lean` | `evalSerL_chain` (the chain rule); `order_Fy_branch` (`ord F_y(X, Y) = ord X′` when `F_x`, `Y′` are units); **`taylor_shift_div`** (the Hensel factorization: `P(y_N + tᴺZ) = t^{N+e−1}·Ft(Z)`, `Ft(Z₀) = 0`, `Ft′` a unit, for `N ≥ e`) |
+| `RamWit.lean` | **`ram_branch`** (at `F_y = 0`, `F_x ≠ 0`: `x = a₀ + c₀tᵉ`, `y = b₀ + σ`, `F_y(x, y) = t^{e−1}·u`); `ram_hensel`; **`unif_order`** (`G(a₀, ·)` with a simple root `b₀` gives an element of order exactly 1, for `e ≥ 2`) |
+| `RamPlace.lean` | the bridge to `Risch.GC.K` (`evalSerL_toPoly_map`); the ramified seed `ramSeed` (`M = N + e − 1`) with `fPS_ramSeed`; **`ramSeed_hensel`** (the seed meets the generic `extW_hensel`'s hypotheses); `exists_unif_poly` (a uniformizer polynomial over `K`: the minimal polynomial of `b₀` over `K(a₀)`, lifted) |
+
+These confirm the survey's reading of the checker: `checkPlaceK` and the `Risch.GC.K` Hensel and extension lemmas are
+stated for general `e`, and `M = N + e − 1` works with them as written (milestone 1's `ramW` does the same on `ℚ`).
+
+**Remaining for the witnesses:**
+1. the ramified witness theorem: `exists_checked_of_resMapK`'s assembly at a ramified place, with `ram_branch`,
+   `ramSeed_hensel` and `extW_hensel`, the expansion through `epsQ`, the uniformizer from `exists_unif_poly` and
+   `unif_order` (read through `sigma_zOC_mul` and `elem_approx`), the residue generator, and `PlaceIs` through
+   `ringHom_ext_OC_P`;
+2. the unramified witness on P: `exists_checked_of_resMapK` with `F` in place of `yⁿ − f`. Only the seed's root and
+   its derivative (`F(a₀, b₀) = 0`, `F_y(a₀, b₀) ≠ 0`) change;
+3. **the run's producer** (P6-D3 `supportP`): a computable producer of these witnesses over `K[z]/μ`, and its
+   completeness (that its output passes `checkFibreK`). The proved theorems above give the witnesses' existence.
+   The run needs to compute them: `e`, `c` and `ys` by Newton iteration modulo `μ`, which is implementable with
+   `Risch.GC`'s list arithmetic, together with a proof that the computed witness is one of those whose existence is
+   proved. **This was not separated out in §2.27.6's piece A (1,500–3,000).** It is the larger part of the witness
+   work, and I expect it to push piece A towards the top of that range.
+
+#### 2.27.9 Checkpoint report (3,000 lines; 2026-12-10)
+
+**P6 is at 2,888 lines** (`Risch/AlgC/M4/P6/`, 21 modules). Everything is on the standard axioms, with no `sorry`.
+The T8 scan is clean (1,315 listed).
+
+**Did the Riemann–Roch piece go through? Yes.** `riemann_P` is proved (§2.27.7): `ℓ(D) ≥ deg D + 1 − g` on a smooth
+plane curve over any perfect `k`, for a `k`-rational divisor on `PtK3 K`, with `K` algebraically closed and algebraic
+over `k`. This covers `𝔽_p` with `𝔽̄_p`. It takes milestone 3's count, with P's D-S1 (`ordAff_xsub` at x-branch
+points) and P's points at infinity. The trigger "D-S1 needing more than smoothness" did not fire: D-S1 needed only
+smoothness (Hensel on the nonvanishing partial derivative) and characteristic-free power-series algebra.
+
+**Place witnesses at ramified points: existence proved.**
+- **Ramified case:** `exists_checked_ram_P`, at a point with `F_y = 0`.
+- **Unramified case:** `exists_checked_unram_P`, milestone 3's K0-H6 with `F` in place of `yⁿ − f`.
+- **Residue field on P:** `exists_resField_P`.
+- **What they take:** a `K`-linear surjection `φ : OC → K[z]/μ`, as milestone 3's K0-H6 does. They give a witness
+  that passes `checkPlaceK` and names `ker φ`.
+- **How the ramified case works:** it normalizes P6's x-branch to `x = α + c₀tᵉ`, uses `M = N + e − 1` with the
+  generic `extW_hensel`, and takes the uniformizer `G(x, y)` from the minimal polynomial of `b₀` over `K(a₀)`.
+
+**Statement choices, none a signed text:**
+- `riemann_P` assumes `Algebra.IsAlgebraic k K`.
+- `F̄_n(1, ·)` separable mod `p` is a new prime condition, for `e = 1` at infinity mod `p` (§2.27.7).
+- `exists_checked_ram_P` takes `F_x(a₀, b₀) ≠ 0` as a hypothesis. The fibre assembly will derive it from `hsm` (smooth
+  over `K̄`) through an embedding `K[z]/μ → K̄`.
+- §2.27.3's claim that `normal_main` holds over `ZMod p` is corrected; it needs `CharZero`.
+
+**What remains in P6, and the revised estimate:**
+
+| piece | status | lines left |
+|---|---|---|
+| A. witness existence (finite, ramified and not) | **done** | — |
+| A. fibre assembly (`checkFibreK_of_named`, separators), `SuppFacts` on P (`span` from `normal_main`, `BasisFacts` for the power basis and the basis at infinity), the witnesses at infinity (`e = 1`) | open | 600–1,200 |
+| A. **the run's computable producer** `supportP` and its completeness (computed witnesses pass the checks) | open; larger than §2.27.6 assumed (§2.27.8) | 1,200–2,500 |
+| B. `infDatumP`'s `SpecP` and `RedCompat`; the K1 bridges (decision 2) | open | 400–900 |
+| C. `ordRedP`, its soundness, and completeness through `riemann_P` (pigeonhole) | open (Riemann–Roch input done) | 1,500–3,000 |
+| D. `prinOfP` and its specification | open | 800–2,000 |
+| **total P6** | 2,888 done | **≈ 7,400–12,500** |
+
+The upper end is at the trigger (12,000). The cause is the run's computable producer for ramified places. A ramified
+`supportP` must compute Puiseux-type data (`e`, `c`, `y`'s coefficients) modulo `μ`, and prove the computed witness is
+checked. The existence proofs above give the targets, not the computation.
+
+**Option for the lead (no decision needed now):** the computation could be avoided by certifying rather than
+computing. The producer would take `e`, `c` and the `ys` from a search the run already does: Newton iteration
+modulo `μ` up to precision `N`, checked by `checkPlaceK` itself. Completeness then rests on the existence theorems
+plus uniqueness of the truncated expansion (`ys` is determined by `x(t)`, up to the `e`-th roots of unity in `c`).
+That is the route I would take next. It keeps the producer's proof to "the computed data equals the unique data the
+existence theorem gives".
+
+#### 2.27.10 The lead's points on the checkpoint (2026-12-10), and the new prime condition
+
+**The lead (2026-12-10):** "(1) The new prime condition (F̄_n(1,·) separable mod p): add it to the prime search and to
+C2's coverage. If C2's signed text changes, bring it to me; if it's implied by an existing hypothesis, say so in the
+ADR. (2) supportP route agreed: Newton iteration, certified by checkPlaceK, proof via uniqueness. (3) Trigger raised
+to 13,500; next report every ~2,500 lines without waiting. Add riemann_P to the upstream list in
+notes/mathlib-feedback.md."
+
+**(1) The condition is not implied by an existing hypothesis.** C2's conclusion includes `SmoothProjP` of the
+reduction, whose clause at infinity is: at a root `β` of `F̄_n(1, ·)`, `F̄_n′(β) ≠ 0` **or** `F̄_{n−1}(1, β) ≠ 0`. The
+second alternative allows a double root, which is a smooth point at infinity tangent to the line at infinity.
+Separability of `F_n(1, ·)` over `K` is class P's H2, but it does not reduce mod `p` by itself.
+
+**C2's signed text is unchanged.** The coverage is a companion lemma, proved, in `Risch/AlgC/M4/P6/TopSep.lean`:
+- `topF_sep_red`: a Bézout identity `u·F_n + v·F_n′ = 1` over `K` with `σ`-integral data reduces to one over the
+  residue field, so `F̄_n(1, ·)` is separable. It is C2's `smooth_inf_red` without `F_{n−1}`.
+- `primeSearch_topSep`: for `F_n(1, ·)` separable over `K`, the reduction at `find B 1` is separable for every
+  large `B`. It uses C2's `cofinite_listK` and `intB_of_list`.
+- The run's prime search requires both C2's conditions and this one. It takes `B ≥ max(B₀^{C2}, B₀^{sep})`, so the
+  search still terminates: the conditions are cofinite.
+- T8: two σ rows, as C2's.
+
+If you prefer one statement, C2's conclusion would gain the conjunct `(topF C.n (redBivσ σ C.toPoly)).Separable`,
+with `ClassP`'s H2 as a new hypothesis. That is a change of signed text, so I have not made it.
+
+**Decision** (the lead, 2026-12-10): "Keep primeSearch_topSep as a separate lemma; C2 stays as signed." 
+
+**(2)** supportP: Newton iteration, certified by `checkPlaceK`, completeness through uniqueness. Recorded; it is the
+next producer work.
+
+**(3)** The trigger is now 13,500 lines; reports come every ~2,500 lines without waiting (the next near 5,400).
+`riemann_P` is item 7 of `notes/mathlib-feedback.md` §3, with its reusable pieces.
+
+#### 2.27.11 Progress at 3,554 lines, and a revised estimate for piece C (2026-12-10)
+
+**Done since §2.27.9** (all standard axioms, no `sorry`; the T8 scan is clean):
+- the new prime condition (§2.27.10, `TopSep.lean`);
+- `basisFacts_powP` and `span_powP`: P's power-basis facts and span (`normal_main`), with no Round-2 certificate;
+- `exists_placeW_P`, `exists_fibre_P`: a checked witness at every finite place, and a checked fibre over every monic
+  irreducible `π`;
+- `smoothProjP_atInf`: the curve at infinity is smooth; it is `Fst n F` (`atInf_toPoly`);
+- `exists_fibreInf_P`, and **P6-S1 `suppFacts_P`**: a witnessed support with `SuppFacts` for any list of fibre
+  polynomials;
+- **P6-S2** `InfDatum.SpecP` and `specP_infDatumP`. One change of shape from M3-S13: `z` has order `≥ 0` with
+  value `u`, because a root `u = 0` of `F_n(1, ·)` is allowed on P.
+
+**Piece C is larger than estimated.** A survey of milestone 3's `ordRedK3` stack (read-only, 2026-12-10) gives these
+sizes:
+- **M3's own stack:** about 7,000 lines. Soundness is about 2,100; completeness and the bound about 4,550 (of which
+  the Riemann and Frobenius files, about 2,200, are shared).
+- **Built on:** about 4,200 lines of M1 machinery and 2,700 of M2's `K`-lift layer.
+
+**What carries to P:**
+- the `ZMod p` linear algebra (`exists_kernel_rows`, `kernel_any_of`);
+- `ordSearch3`'s shape;
+- `prinK3_of_ge`;
+- the finite-row lemmas' structure.
+
+**What P must replace:**
+- **the finite rows:** M1's Newton branch for `Yⁿ = F(α + t)` becomes Hensel on `F(x, Y)`;
+- **the rows at infinity:** one piece, since `e = 1`;
+- **the reduced model's link** from the support to `PtK3` points (`redDiv_at_red3`, `inf_red_match`);
+- **the Frobenius stability** of the reduced divisor;
+- **the fuel bound:** the pigeonhole with `riemann_P` in place of `riemann_core3` (Riemann–Roch itself is done).
+
+| piece | was | now |
+|---|---|---|
+| C. `ordRedP`, soundness, completeness, bound | 1,500–3,000 | **4,000–6,500** |
+
+**Revised P6 total:**
+
+| part | lines |
+|---|---|
+| done | 3,554 |
+| the producer `supportP` | 1,200–2,500 |
+| B's remainder (`RedCompat`, the K1 bridges) | 300–600 |
+| C | 4,000–6,500 |
+| D | 800–2,000 |
+| **total** | **≈ 9,900–15,100** |
+
+The upper end passes the trigger (13,500). I am continuing, and will report at ~5,400 lines as agreed, or at once if
+the measured rate points past the trigger. To keep C near its lower end, I will reuse M1's and M2's
+curve-independent layers (the `ZMod p` linear algebra, `Mults`/`WSupp` plumbing, the row restriction lemmas)
+rather than restate them.
+
+#### 2.27.12 The lead's reply to §2.27.11, and why `ord z ≥ 0` suffices in `SpecP` (2026-12-10)
+
+**Lead:** continue with C, reusing milestones 1–2's curve-independent layers. The trigger is raised to **15,500**.
+Report after C's finite rows with a revised estimate for the rest of C, and stop for a rethink if it is near the
+top of the range. For P7's and P8's designs, survey the reused machinery before estimating.
+
+**Where milestone 3 reads item 6 (`ord z = 0`).** Searched every consumer of M3-S13 (`InfDatum.Spec`, through
+`infDatumK1_spec`, in `NonTors3a`, `PiecesConv3`, `SumInf3`, `InfCount3`, `InfWdeg3`, `BridgeTexts3`, `DS1Aff3`,
+`RiemInf3`, `DS1Inf3`). Only three destructure item 6: `ordInfDatum_add_M` (DS1Inf3), `PiecesConv3:93` and
+`RiemInf3:468`. All three pass it to one lemma, **`w_eq_ee`** (`M3/DS1Inf3.lean:151`). There it is used once,
+through `eq_ofPS_of_orderTop_zero` (whose statement does need `= 0`: it writes `w = z` as the power series
+`ofPowerSeries (powerSeriesPart z)`, without a shift), to make `z` a power series. Being a power series needs only
+`ord z ≥ 0`; the exact `= 0` matters there only because Kummer's `z` is a unit (`u ≠ 0`). In the
+same lemma `u ≠ 0` is derived from `lc F ≠ 0` (Kummer), not from item 6.
+
+**Why `≥ 0` suffices for P.** P's orders at infinity do not pass through `w_eq_ee` or the auxiliary-curve identity
+(`ordInfDatum_add_M`). They come from `ordInf_eq` and `vStar`, with `x = s⁻¹` and `y = s⁻¹·U(s)` directly (§2.27.7).
+In P's proofs item 6 serves only to name the point. The value `z(0) = U(0) = u` identifies which root of
+`F_n(1, ·)` the branch belongs to. Under reduction, `z` must be integral to have a residue, and order `≥ 0` is
+exactly that. Requiring order `0` would exclude `u = 0`, which on P is an ordinary point at infinity
+(`F` with no `xⁿ` term whose top form has `u = 0` as a simple root, e.g. top form `y³ − x²y`, roots `0, ±1`). So `= 0` would be false there, not merely
+unnecessary. No P lemma reads `ord z = 0`, and none will: it is not available.
+
+#### 2.27.13 Report after C's finite rows (2026-12-10, 4,363 lines)
+
+**Done** (standard axioms, no `sorry`, T8 scan clean at 1,335 listed): the finite rows, about 810 lines.
+- **Computation** (`OrdRows.lean`): `rowsPlaceP`/`rowsFinP`. One Hensel routine `hList` serves both branch types, as
+  `parP` chooses:
+  - `e = 1`: the y-branch, `κ = F̄_y⁻¹`, `c = a + N·m`;
+  - `e ≠ 1`: the x-branch, `κ = F̄_x⁻¹`, `c = e·a + N·m`.
+
+  Milestone 1's `oMul`/`oPow`/`oRedP` are reused unchanged. `Test/Adr62P6Rows.lean` checks the Fermat cubic mod 7:
+  both branches against the hand series `−(1 + t³)^{1/3}`, residuals zero to 7 terms, and two negative controls
+  (an off-curve `y₀`; a mislabelled `e`).
+- **Series and Hensel** (`OrdRowsSpec`, `OrdRowsHensel`): `oEvalF_spec`; `hensel_trunc` (generic: any sequence obeying
+  Hensel's linear step is the root's coefficients); `hList_spec`.
+- **Soundness at a place** (`OrdRowsLocal`, `OrdRowsConv`): `rowsPlace_ge`, `c ≤ ordAff` at the reduced point, under
+  `PtOK`.
+- **Completeness at a place:** `rowsPlace_of_ord`. Over an algebraically closed field with `μ̄` separable, order `≥ c`
+  at every root gives the rows.
+- **`PtOK` from geometry** (`OrdRowsPt`): `ptOK_of`, from these conditions at every root of `μ̄`:
+  - the point is on `F̄`;
+  - for `e = 1`, `F̄_y ≠ 0`;
+  - for `e ≠ 1`, `F̄_y = 0` and `F̄_x ≠ 0`.
+
+  These are the reduction hypotheses of P6-S4/S5. That they hold at cofinitely many primes is P7's search.
+
+**A correction to §2.27.11.** It listed `prinK3_of_ge` as carrying to P. It does not. It rests on `sum_ordK3_zero`
+(the sum of orders of a function is 0), which milestone 3 proves through G5's Kummer norm `nrmK`. P and milestone 4
+have no analogue (`sum_oq_fibre` covers only `b ∈ k[x]`). Soundness needs it: the rows give
+`div(b/q̄) + N·D̄ ≥ 0` with degree 0, and equality needs `deg div = 0` on `C̄` over `𝓀`, in characteristic `p`.
+
+**Revised estimate for the rest of C:**
+
+| item | lines |
+|---|---|
+| (a) rows at infinity (`rowsPlaceP` on `F̄*`, remapped unknowns), both directions | 400–700 |
+| (b) unknowns, degree bound at infinity (with `weight_of_span`) | 250–450 |
+| (c) the reduced model's link: `redDivP`, one place per reduced point, off-support points, assembly | 800–1,400 |
+| (d) **new:** `deg div f = 0` on P over `𝓀` (fibre sum = multiplicity in `Res_y(F, b)`, through Hensel factors at smooth points) | 900–1,600 |
+| (e) completeness assembly and the fuel bound (pigeonhole with `riemann_P`, Frobenius, codes) | 900–1,600 |
+| **rest of C** | **3,250–5,750** |
+
+C in all: ≈ 4,060–6,560. The midpoint (≈ 5,300) is the range's (5,250); the top is 60 lines above it. P6 in all:
+≈ 9,900–15,200, against the trigger of 15,500. (d) is the new risk: it was not in any earlier estimate, and it is the
+piece most likely to run long.
+
+#### 2.27.14 (d) `deg div f = 0` on P mod `p`: what milestone 4 already has, and the size (2026-12-10)
+
+**Lead:** continue with (d) first. Check Lemma 6 (`ReducedTube.lean`) and Lemma 2 (`InfDeg.lean`) and reuse them if
+they fit. Report once (d)'s size is known. The trigger stays at 15,500.
+
+**Lemma 6 (`reduced_tube`) is not the fibre sum itself.** Its statement is one-directional, for one tube:
+`ord_t Res(R̄, ψ) = M·deg R̄ ⇒ R̄ ∣ ψ − t^M·s`. The machinery under it is what (d) needs, and all of it is over any
+field:
+- `Ā = k⟦t⟧[y]/(R̄)` is local (`isLocalRing_adjoinRoot`). Its maximal ideal is `(t)` at `e = 1`
+  (`maximalIdeal_eq_t`) and `(q̃)` otherwise (`maximalIdeal_eq_q`).
+- `LocalDVR.exists_pow_mul_unit`: every nonzero element is `πᵛ·unit`.
+- The resultant facts: `res_mul`, `res_C`, `order_res_unit`.
+
+**The tube factorization over `𝓀⟦t⟧` is Lemma 5's second stage alone.** `FactorLift.liftMany` is generic (any
+`I`-adically complete ring), and Lemma 5 (`hensel_zpt`) is two applications of it over `ℤ_p⟦t⟧`. Mathlib supplies
+`resultant_prod_left`, `resultant_X_sub_C_pow_left`, `resultant_map_map`. `order_shift` (P6) and
+`sum_rootMultiplicity` (P6) finish the affine half.
+
+**Lemma 2 (`lemma2_main`) does not fit.** Its section assumes `[CharZero K]`. It is also stated for the valuations of
+`Risch.GC.K`'s Dedekind places on `FF C`, not for P's series model (`ordInfDatum` through `vStar`). The infinity half
+is short anyway, because P is transversal at infinity (`e = 1` at every point). `F*(s, w) = ∏_u (w − U_u(s))` over
+`𝓀⟦s⟧` (the `n` branches `brInf`, simple roots of `F_n(1, ·)`). So `F(1/s, y) = ∏_u (y − U_u/s)`, and
+`Res_y(F, b)(1/s) = ∏_u b(1/s, U_u/s)`. Taking orders: `Σ_u ordInf_u(b) = −deg Res_y(F, b)`.
+
+**Route.** `R := Res_y(F̄, b) ∈ 𝓀[x]`, assumed nonzero (`b` not divisible by `F̄`).
+- **Affine.** At `ξ`, `R(ξ + t) = ∏_η Res(R̄_η, b)` (`liftMany` and `resultant_prod_left`). Per tube,
+  `ord_t Res(R̄_η, b) = ordAff_{(ξ,η)}(b)`:
+  - write `b = πᵛ·unit` in `Ā`;
+  - `ord Res(R̄, π) = 1`, since `π = t` at `e = 1`, and at `e > 1` `π = y − η` with `Res = ±R̄(t, η)` of order 1 because
+    `F̄_x ≠ 0`;
+  - the branch map `Ā → 𝓀⟦s⟧` sends `π ↦ s` and units to units, so `ord_s b(branch) = v`.
+
+  So the fibre sum is `rootMultiplicity_ξ R`, and the affine total is `deg R`.
+- **Infinity:** `−deg R`, as above.
+
+**Size of (d): 1,100–1,800** (was 900–1,600):
+
+| part | lines |
+|---|---|
+| tube factorization over `𝓀⟦t⟧` (`liftMany`) | 80–150 |
+| per tube: `ord_t Res(R̄_η, b) = ordAff` (Lemma 6's ring facts; the branch map, through Mathlib's `PowerSeries.substAlgHom` for the x-branch) | 400–650 |
+| fibre sum, base change, total over the affine part | 150–250 |
+| infinity: `F* = ∏ (w − U_u)`, the `1/s` substitution, the resultant identity | 300–500 |
+| assembly in `sum_ordK3_zero`'s shape (a finite `T` of points) | 150–250 |
+
+**Risk:** the substitution `t ↦ X(s) − ξ` for the x-branch. Mathlib has `PowerSeries.subst`/`substAlgHom` but no
+`order_subst`. The proof only needs units ↦ units, and `π ↦ s` exactly, so no general order lemma is needed.
+
+**Totals:** rest of C ≈ 3,450–5,950; P6 ≈ **10,100–15,400**, against the trigger of 15,500.
+
+#### 2.27.15 (d): the ramified-tube lemma works (2026-12-10, 4,536 lines)
+
+**Lead:** go ahead with (d), the ramified-tube lemma first, and report as soon as it works or doesn't. The trigger
+stays at 15,500.
+
+**It works** (`P6/Tube.lean`, 173 lines; standard axioms, no `sorry`):
+- **`tube_order_eq` (generic).** If `Ā = 𝓀⟦t⟧[y]/(R̄)` is local with maximal ideal `(π)`, `ord Res(R̄, π) = 1`, and a
+  ring hom `ρ : Ā → 𝓀⟦s⟧` has `ord ρ(π) = 1`, then `ord Res(R̄, g) = ord ρ(g)` for all `g`. The proof writes
+  `g = πᵛ·unit` (`LocalDVR.exists_pow_mul_unit`) and uses Lemma 6's `res_mul`, `res_pow` and `order_res_unit`.
+- **`tube_order_ram`.** At a point with `F_x ≠ 0 = F_y`, for the tube `R̄` over `(y − η)ᵉ`, the tube's resultant gives
+  `ordAff`:
+  - the maximal ideal is `(y − η)`, by Lemma 6's `maximalIdeal_eq_q`, with the relation from `taylor_t`;
+  - `ord Res(R̄, y − η) = ord R̄(t, η) = 1`, because `F(ξ + t, η) = t·G(η)` with `G(0, η) = F_x ≠ 0`;
+  - `ρ` is `t ↦ brX − ξ`, `y ↦ η + s`, built with Mathlib's `PowerSeries.substAlgHom`.
+
+  The risk named in §2.27.14 did not materialize. The proof needs only `subst_coe`, `substAlgHom.commutes` and
+  `constantCoeff_subst_of_constantCoeff_zero`, not a general order lemma for substitution.
+
+**Revised size of (d): 850–1,400** (was 1,100–1,800). The per-tube part was estimated at 400–650 and the ramified
+case took 173. The unramified case (`π = t`, `ρ` the y-branch, no substitution) should take 100–200. P6 ≈
+**9,850–15,000**.
+
+#### 2.27.16 (d) done: `deg div f = 0` on P, in any characteristic (2026-12-10, 4,911 lines)
+
+**Lead:** "Great work. Continue!"
+
+`sum_ordP_zero` (`P6/DegZero.lean`) is the plane `sum_ordK3_zero`. Over an algebraically closed field, for `F` of class
+P's shape, monic, `SmoothProjP`, with `F_n(1, ·)` separable, and `b` with `R = Res_y(F, b) ≠ 0`, the orders of `b`
+over any finite set of points containing its support sum to 0. Standard axioms, no `sorry`; T8 clean.
+
+| file | content | lines |
+|---|---|---|
+| `Tube.lean` | `tube_order_eq` (generic), `tube_order_ram`, `tube_order_unram` | ≈ 230 |
+| `FibreSum.lean` | `fibre_sum`: the orders over `x = ξ` sum to `mult_ξ R` | ≈ 110 |
+| `InfSum.lean` | `inf_sum`: the orders at infinity sum to `−deg R` | ≈ 125 |
+| `DegZero.lean` | `sum_ordP_zero` | ≈ 135 |
+
+**What was reused:**
+- Lemma 6's ring layer (`isLocalRing_adjoinRoot`, `maximalIdeal_eq_q`/`_t`, `res_mul`, `res_pow`, `res_C`,
+  `order_res_unit`, `taylor_t`, `shift_map_cc`);
+- `LocalDVR.exists_pow_mul_unit`;
+- Lemma 5's `FactorLift.liftMany`, alone over `𝓀⟦t⟧`;
+- `order_shift` and `sum_rootMultiplicity` (P6);
+- `specP_infDatumP` (P6-S2), for the roots at infinity;
+- from Mathlib: `resultant_prod_left`, `resultant_map_map`, `resultant_X_sub_C_pow_right`,
+  `resultant_eq_prod_eval` and `PowerSeries.substAlgHom`.
+
+Lemma 2 is not used.
+
+**Size:** 548 lines, against the estimate of 850–1,400.
+
+**Revised totals:**
+- **rest of C** (a, b, c, e): 2,350–4,150;
+- **P6:** ≈ **9,300–13,800**, against the trigger of 15,500.
+
+#### 2.27.17 Progress at 5,466 lines, and a sign-off request: the reduction of a divisor on P (2026-12-10)
+
+**Done since §2.27.16** (standard axioms, no `sorry`; T8 clean at 1,338 listed):
+- **(a) the rows at infinity** (`OrdInfRows.lean`, 224 lines; estimate 400–700). They are the finite rows on
+  `F̄* = Fst n F̄` at an infinity place, with each unknown `(k, l)` remapped to `(k, M − k − l)` (`bVec_remapInf`: the
+  reflection). `ordInf_of_ordAff` reads `ordInf_u(b)` as `ordAff` on `F*` at `(0, u)` minus `M`. Both directions are
+  proved: `rowsInf_ge` and `rowsInf_of_ord`. Note for the definition of `ordRedP`: the bound `M` must be at least
+  `n − 1` (`natDegree_bVec_le` needs `k ≤ M` for every `k < n`).
+- **(b) the unknowns and the degree bound** (`UnkBound.lean`, 163 lines; estimate 250–450). `unkP` with
+  `mem_unkP`/`unkP_nodup`, and `weight_le_of_ordInf` (any characteristic). If `ordInf_u(b) ≥ −M` at every point at
+  infinity, then `deg bₖ + k ≤ M`: the top form misses one of the `n` roots of `F_n(1, ·)`.
+- **(c), its curve-only core** (`PrinP.lean`, 168 lines). `PrinP` and `LinEqP` (P6-D6, as signed: M3-D29 on
+  `onCurveP`/`ordP`) and `prinP_of_ge`, the plane `prinK3_of_ge`, through `sum_ordP_zero`.
+
+**Request: P6-D11–D13, the reduction of a divisor on P.** P6-S4 states `LinEqP (N • D̄) 0`. The signed design
+(§2.27.3 B) does not define `D̄`. Milestone 3's `OverPlσ3`/`redDivσ3` (M3-D31–D32) and G5's `OverPlσ` build in the
+Kummer equation `ηⁿ = f(ξ)` and `z₀ = y^{n/g}/x^{d/g}`. Milestone 4's `OverPlC` (M4-D30) has the plane form, but is
+over `ℂ_p` and covers finite places only. Proposed, each mirroring a signed milestone 3 definition:
+- **P6-D11 `OverPlσP (σ : K →+* T) (C) : Place C → PtK3 T → Prop`:**
+  - a finite place `v`, at `.inl (ξ, η)`: `F^σ(ξ, η) = 0`, and every `z ∈ 𝒪` with `v(z) < 1` (with `InRK C z b`)
+    has `b^σ(ξ, η) = 0`. This is M4-D30's body for a general `σ`, i.e. G5's `OverPlσ` with the plane equation.
+  - a place `w` at infinity, at `.inr u`: `topF n F^σ` has root `u`, and every `P ∈ K[X]` with `w(P(y/x)) < 1` has
+    `P^σ(u) = 0`. This is M3-D32's infinity clause with `z = y/x` and `R = F_n(1, ·)`.
+  - otherwise `False`.
+- **P6-D12 `redPtP := redPt3 1 1`.** M3-D30 with `z = y/x` (`zExpK1 1 1 = (1, 1)`):
+  - an integral `(ξ, η)` goes to `(rd ξ, rd η)`;
+  - `‖ξ‖ > 1` goes to `.inr (rd (η/ξ))`;
+  - `.inr u` goes to `.inr (rd u)`.
+
+  On P, `η/ξ` is integral when `‖ξ‖ > 1`, because `F*` is monic in `w` with integral coefficients. Reusing M3-D30
+  verbatim adds no new reduction map.
+- **P6-D13 `ptsRedσP`, `redDivσP`:** M3-D32's `ptsRedσ3`/`redDivσ3` with `OverPlσP` and `redPtP`.
+
+**Proposed sanity tests** (machine-checked at the build; the Fermat cubic `y³ + x³ + 1`, `p = 7`):
+- the place over `(0, −1)` reduces to `.inl (0, 6)`, with multiplicity 1;
+- a place at infinity (`u = −1`, a root of `y³ + 1`) reduces to `.inr 6`;
+- `redDivσP 0 = 0`;
+- **negative:** `(0, 1)` is not over the place at `(0, −1)`;
+- **negative:** an affine point is never over a place at infinity.
+
+**Rule 9c:** these are definitions of the specification, not inputs. The run never supplies a reduced divisor. It
+computes the rows from `s` and the reduced curve, and P6-S4 relates them to `redDivσP` by proof.
+
+**Revised estimate:**
+
+| part | lines |
+|---|---|
+| done | 5,466 |
+| rest of (c): the definitions above, the link lemmas, the soundness assembly | 700–1,200 |
+| (e): completeness and the fuel bound | 900–1,600 |
+| `supportP` | 1,200–2,500 |
+| B's remainder (`RedCompat`, P6-L1) | 300–600 |
+| D | 800–2,000 |
+| **P6** | **≈ 9,400–13,400** |
+
+The trigger is 15,500.
+
+#### 2.27.18 P6-D11–D13 signed off (2026-12-10)
+
+**Lead:** "P6-D11–D13 signed off as proposed, with the listed tests." Two additions were asked for: this note on
+totality, and a test with `‖ξ‖ > 1` reducing through the `.inr` case.
+
+**Why `redPt3 1 1` is total on P** (every `𝕂`-point of `C` over `σ` lands on a point of `C̄`, for `F` with
+`p`-integral coefficients and `F_n(1, ·)` monic):
+- **An integral `ξ` gives an integral `η`.** `F` is monic in `y` with integral coefficients, so `η` is a root of a
+  monic polynomial over `𝒪_𝕂`. The branch `‖ξ‖ ≤ 1` reduces both coordinates.
+- **`‖ξ‖ > 1` gives `‖η/ξ‖ ≤ 1`.** Divide `F(ξ, η) = 0` by `ξⁿ`. With `w = η/ξ` and `s = 1/ξ` (`‖s‖ < 1`), this reads
+  `F*(s, w) = sⁿ·F(1/s, w/s) = 0`. `F*` is monic in `w` (its `wⁿ` coefficient is `F_n`'s, i.e. 1) with integral
+  coefficients, so `w` is integral. At `s ≡ 0` the equation reduces to `F_n(1, w̄) = 0`. So `.inr (rd w)` is a point
+  at infinity of `C̄`, a root of `F̄_n(1, ·)`.
+- **`(0 : 1 : 0)` is never on the curve.** `F_n(1, ·)` monic of degree `n` means `yⁿ` appears in `F`, so `F`'s top
+  form does not vanish at `(x : y) = (0 : 1)`. Every point at infinity has `x ≠ 0` and is `(1 : u : 0)`. The `.inr u`
+  case therefore covers all of them, and `z = y/x` names them.
+
+#### 2.27.19 Progress at 6,893 lines (2026-12-11)
+
+**Done since §2.27.18** (standard axioms, no `sorry`; T8 scan clean at 1,363 listed).
+
+- **P6-D11–D13** with their tests (`RedModelP`, `Test/Adr62P6RedModel.lean`).
+- **P6-S3** `infDatumP_redCompat`, with `redBP` (`RedCompatP`).
+- **(e), the order bound, complete:**
+  - `ordP_mulRed`: orders of products add on the curve.
+  - `irreducible_P` and `resultant_ne_zero_of_lt`: a nonzero function has a nonzero norm (Gauss's lemma).
+  - `prinP_sub`: the difference of two principal divisors is principal (Mathlib's `exists_mul_add_mul_eq_C_resultant`).
+  - `onCurveP_frob` and `ordP_frob`; `exists_clear_polesP`.
+  - The counting family: `decodeP`/`mem_image_decodeP`, `codesP`/`card_codesP`/`mem_codesP`. Milestone 1's
+    `decode` is reused, with `F̄(ξ, ·)`'s roots in place of `n`-th roots.
+  - `torsion_of_frob_countP`, milestone 3's pigeonhole on P.
+  - **P6-D9 `ordFuelP`**, as signed, and **`ordFuelP_bound`**.
+- **(c), the link, at finite places:**
+  - `PointsP`: milestone 4's `PointCount` for any `τ : K →+* T`, with `OverPlσP`.
+  - `overPlσP_iff_root`, the plane `overPl_iff_root_ofσ'`: the points over a witnessed place are `(α(θ), y₀(θ))`,
+    `θ` a root of `μ^τ`. It is proved through `resW` and the embeddings of `κ(v)`, with no Kummer evaluation.
+
+**A deviation from the signed design, to settle.** P6-D4/D5 were signed as `onCurveP F D` and `ordP F D`,
+parameterized by an infinity datum `D`. They were built with `D = infDatumP n F` fixed (`onCurveP n F`, `ordP n F`).
+P6-L1 ("K1 as an instance") needs the parameterized form.
+- **The wrapper is cheap:** `ordPD F D`, with `ordP n F = ordPD F (infDatumP n F)` by `rfl`.
+- **The affine comparison is real work:** milestone 3's `ordK3` against `ordAff` at the smooth points of `yⁿ = f`.
+  Estimate: 150–400 lines.
+
+**Coming sign-off: the reduction hypotheses of P6-S4/S5.** The signed text reads "under good reduction, `p`-integrality
+of the support, separable reduction of the fibres". Milestone 3 packaged its versions as signed definitions (`HintK`,
+`SepRedK`, `goodRed5K`). P's proofs so far take the conditions raw:
+- `μ̄` separable (`hsepμ`);
+- the point conditions `PtOK`, by `ptOK_of`:
+  - for `e = 1`: `F̄_y ≠ 0`;
+  - for `e ≠ 1`: `F̄_y = 0` and `F̄_x ≠ 0`;
+- `ᾱ ≡ 0` at the infinity places;
+- `F̄` smooth, with `F̄_n(1, ·)` separable.
+
+I will propose P's packaged definitions, with sanity tests, once the soundness assembly shows the exact list. P7's
+prime search must then establish them at cofinitely many primes.
+
+**Revised estimate:**
+
+| part | lines |
+|---|---|
+| done | 6,893 |
+| (c) at infinity: the bridge `OverPlσP (.inr w) ↔ OverPlσP` on `C.atInf` at `(0, u)` | 200–350 |
+| (c) reduction: `redDivσP` at reduced points, distinctness, Frobenius stability and algebraicity of `redDivσP`, degree | 500–900 |
+| `ordRedP`, P6-S4/S5 assembly (with `solvable_of_linEqP`) | 400–700 |
+| P6-L1 | 150–400 |
+| `supportP` | 1,200–2,500 |
+| D | 800–2,000 |
+| **P6** | **≈ 10,150–13,750** |
+
+The trigger is 15,500.
+
+#### 2.27.20 P6-L1 has no consumer: a proposed amendment to P6-D4/D5 (2026-12-11; for sign-off)
+
+**The lead's question.** Does anything in P6–P8 need K1 as an instance of the plane model? `integrateM4` hands K1
+inputs to milestone 3's run.
+
+**Finding: nothing does.** Every consumer, checked:
+- **K1 inputs that are not class P** go to `integrateM3` (`S4 := S3 ∨ (ClassP ∧ den ≠ 0)`, §2.17). Their soundness
+  and completeness are milestone 3's, through `integrateM3`'s own fields, on milestone 3's model. P's model is never
+  read.
+- **Inputs in both `S3` and class P** (the Fermat cubic, for example) take the class P path, because the dispatch
+  puts class P first (§2.25.2, P5-D7). Their proofs are P's, on P's model (`ordP`, `LinEqP`, P7's plane
+  `torsion_iff_red`). Milestone 3's model is never read. If `integrateM4`'s final dispatch sent some of them to
+  `integrateM3` instead, they would use milestone 3's proofs alone. Neither route compares the two models.
+- **P6:** `ordRedP`, P6-S4/S5 and `prinOfP` are stated and proved on `onCurveP n F`/`ordP n F` only. The code agrees:
+  `ordK3`, `onCurveK3`, `LinEqK3` and `infDatumK1` appear in `Risch/AlgC/M4/` only in docstrings (`PrinP`, `DegZero`,
+  `TorsP`), which name the milestone 3 lemma each one adapts.
+- **P7:** the plane `torsion_iff_red`, the prime search and `ratBranchP` are on P's model, over class P inputs.
+- **P8:** `completeOn_M4` composes the class P path's results with `completeOn_M3`/`integrateM3`'s fields. It
+  states nothing that relates `ordK3` to `ordP`.
+
+The bridge's only purpose was decision 2's wording (§1.2 item 2, "every signed K1 text stays verbatim, as an
+instance of the general one"; Q4's open item in §2.17). That is uniformity, which no proof consumes.
+
+**What dropping it means.** In practice this is §2.27.4 decision 2's alternative (b): P's model sits beside milestone
+3's. Milestone 3's signed texts stay verbatim, as before, but they are no longer literal instances of P's. That
+reverses part of the lead's §1.2 item 2 and closes Q4's open item as "not needed". It is stated here so the sign-off
+covers it.
+
+**Proposed amendment (P6-D4/D5, fixed-datum form, as built in `P6/Model.lean`):**
+- **P6-D4′** `onCurveP (n : ℕ) (F : K[X][X]) : PtK3 K → Prop`:
+  - `.inl (ξ, η)` holds when `F(ξ, η) = 0`;
+  - `.inr u` holds when `(topF n F).IsRoot u`, where `topF n F = F_n(1, Y)` is `(infDatumP n F).R`.
+- **P6-D5′** `ordP (n : ℕ) (F : K[X][X]) (b : Fin n → K[X]) : PtK3 K → WithTop ℤ`:
+  - at `.inl (ξ, η)`, `ordAff F (bivOfVec b) ξ η`, the order of `Σ bₖ(x)yᵏ` along `parP F ξ η`. This is D-S1 on P:
+    the parameter is `x − ξ` when `F_y(ξ, η) ≠ 0`, else `y − η`, unchanged;
+  - at `.inr u`, `ordInfDatum (infDatumP n F) b u`.
+- **P6-D6, P6-S4/S5, P6-S6** read `onCurveP n F`/`ordP n F` in place of `onCurveP F D`/`ordP F D`. No other signed
+  text changes.
+- **P6-L1 is dropped.** §2.27.6's estimate loses its 150–400 lines.
+
+**Proposed known-debt entry** (`notes/known-debt.md` is the main session's file, so the text is for the lead):
+"Two reduction models: milestone 3's Kummer model (`onCurveK3`/`ordK3`) and milestone 4's plane model
+(`onCurveP`/`ordP`, ADR 0062 P6). Inputs in both classes take the plane path. Unifying them needs the affine
+comparison `ordK3 n f b P = ordP (Yⁿ − f) b P` at the smooth points of `yⁿ = f`, about 150–400 lines (ADR 0062
+§2.27.20). No proof consumes it."
+
+**The alternative**, if the lead keeps decision 2's (a): build `ordPD F D` (by `rfl` against `ordP`), and do P6-L1
+after `supportP` and D, before P6's gate, as the lead directed.
+
+#### 2.27.21 P6-D4′/D5′ signed off (the lead, 2026-12-11)
+
+- **P6-D4′/D5′ are signed off** in the fixed-datum form of §2.27.20 (`onCurveP n F`, `ordP n F`), as built in
+  `P6/Model.lean`. P6-D6, P6-S4/S5 and P6-S6 read them.
+- **P6-L1 is dropped.**
+- **§1.2 decision 2 and §2.17's Q4 are closed** as recorded in §2.27.20: P's model sits beside milestone 3's, whose
+  signed texts stay verbatim.
+- The `notes/known-debt.md` entry (text in §2.27.20) goes to the session that owns that file.
+- The link at infinity is done: `overPlσP_inf_iff`/`overPlσP_inf_iff_P` (`P6/InfLink.lean`, 155 lines).
+
+#### 2.27.22 The link at infinity and the reduction lemmas (2026-12-11, 8,292 lines)
+
+Standard axioms, no `sorry`; T8 scan clean at 1,398 listed. 1,399 lines since §2.27.19.
+
+| file | content | lines |
+|---|---|---|
+| `InfLink` | `overPlσP_inf_iff(_P)`: a point over a place `w` at infinity is a point over `w` as a finite place of `C.atInf` at `(0, u)` | 155 |
+| `ELink` | `mult_eq_e`: at a point over a place with `v(π(x)) = exp(−e)`, `mult_η F(ξ, ·) = e` (B1 `order_parAt_eq_val` with `parP` as a `ParAt`, and `ordAff_C`) | 160 |
+| `RedInj` | `red_inj_pt`: reduction is injective on points whose multiplicity does not grow under reduction | 100 |
+| `RedDivP` | `redDivσP_at_fin` (the plane `redDiv_at_red3`), `place_uniqueP`, `pt_factsP` | 273 |
+| `RedDivInfP` | `redDivσP_at_inf` | 134 |
+| `RedDegP` | `redDivσP_deg`: `deg D̄ = degWK s m` (`ncard_ptsP_fin/_inf`) | 212 |
+| `RedFrobP` | `redDivσP_frob`, `redDivσP_alg`, `redDivσP_onCurve` (`ptsRedσP_witnessed/_inf`) | 367 |
+
+**A new raw hypothesis, `hmult`.** At each listed finite point, the multiplicity `e_w` of `η` in `F(ξ, ·)` does not grow
+under reduction: `mult_{η̄} F̄(ξ̄, ·) ≤ e_w`. Without it two points of a ramified fibre can collide mod `p` while every
+other condition holds: `F̄_y = 0` and `F̄_x ≠ 0` at the reduced point say nothing about how many points merged there.
+The order search needs it anyway. Its rows clear denominators with `ord_{P̄}(x − ξ̄) = e_w` (`condP`), which is
+`mult_{η̄} F̄(ξ̄, ·)` when `F̄_x ≠ 0` (`ordAff_xsub`). For `e_w = 1` it is the existing condition `F̄_y ≠ 0`.
+`mult_eq_e` is what lets P7 show it at cofinitely many primes: over `𝕂` the multiplicity is `e_w`, so the `e_w`-th
+Hasse derivative of `F(ξ, ·)` at `η` is a nonzero algebraic number. It goes into the packaged hypotheses at the
+P6-S4/S5 sign-off, stated on reduced data at the roots of `μ̄`, as `PtOK` is.
+
+The other raw hypotheses read so far: `π`'s `p`-integral with `Π π̄` separable (milestone 2's `sep_fibreK`, read with
+`f = 0`, where its third clause is trivial); `HintK` and its analogue for the witnesses at infinity (`μ`, `ys₀`
+integral); `F` integral; `SmoothCp`; `F̄_n(1, ·)` separable.
+
+**Revised estimate.** The reduction lemmas took 1,244 lines against 500–900. The overrun was `mult_eq_e` and
+`red_inj_pt`, which milestone 3 did not need because there `y = f^{1/n}` fixes every multiplicity. The link at
+infinity took 155 lines against 200–350.
+
+| part | lines |
+|---|---|
+| done | 8,292 |
+| `ordRedP`, P6-S4/S5 assembly, the reduced-data form of the hypotheses | 600–1,000 |
+| `supportP` | 1,200–2,500 |
+| D | 800–2,000 |
+| **P6** | **≈ 10,900–13,800** |
+
+The trigger is 15,500.
+
+#### 2.27.23 P6-S4 proved; sign-off request: the reduction hypotheses and `ordRedP`'s body (2026-12-11, ≈ 9,250 lines)
+
+**Done since §2.27.22** (standard axioms, no `sorry`; T8 clean at 1,413 listed):
+- `OrdRedP`: **P6-D8 `ordRedP`'s body** (below), `ordSearchP_some/_isSome`, and `Test/Adr62P6OrdRed.lean`.
+- `PtPlaceP`: `exists_listed_of_ptP`. Every point over a root of `π` lies over a listed place: the kernel of
+  evaluation is a prime over `(π)`, and `fibre_complete_of_basis` lists every such prime.
+- `RedRowsP`: the run's reduced equations are `redBivσ σ₀ C.toPoly` and, at infinity, `Fst n` of it.
+- `RedClassP`: `red_fibre_pt`/`red_inf_pt`. Every point of `C̄` over a fibre, or at infinity, is a reduced witness
+  point `(ᾱ(t), ȳ(t))`.
+- `OrdSoundP`/`OrdSoundP2`: `hge_fibP`, `hge_offP`, `hge_infP` (the plane `hge_*3`), with milestone 2's `qBarK` read
+  through `SepRedK R σ₀ s 0`.
+- `OrdSoundMainP`: **`ordRedP_sound_raw`**, P6-S4 with the raw hypotheses below.
+
+**Test** (`Test/Adr62P6OrdRed.lean`, at the `ZMod 7` level). On the Fermat cubic, take `D = (0, 1) − (1, 0)`: two
+flexes, one unramified and one with `e = 3`.
+- The search answers 3, and `N·D` is solvable exactly at `N = 3, 6` among `1..6`.
+- `3D` has order 1.
+- Negative controls: a degree-1 divisor has no order (`none`); `2D` has order 3.
+
+**Request 1: P6-D8's body, as built.**
+- **Unknowns:** `unkP n M`, the coefficients of `xˡyᵏ` with `k < n` and `k + l ≤ M`.
+- **The bound `M`:** `max(n − 1, dq − N·min(0, min m_∞))`, where `dq = Σ aᵢ·deg πᵢ = deg q̄`. `natDegree_bVec_le` needs
+  `n − 1 ≤ M`, and the soundness proof needs `M ≥ dq − N·m_w` at each place at infinity.
+- **Finite rows:** `rowsFinP` at each witnessed place, `ord(b) ≥ e·a + N·m` (`condP`).
+- **Rows at infinity:** `rowsInfP` at each witnessed place at infinity. These are the finite rows on `F̄*`, with the
+  unknowns remapped to `(k, M − k − l)` and the condition `M − dq + N·m_w`.
+- **Search:** the lazy search from `N = 1`.
+- **Inputs:** `F̄` and `F̄*` are the curve's and the curve at infinity's lower coefficients mod `p` (`redListP`), so
+  every input is computed from `f`.
+
+**Request 2: the packaged reduction hypotheses of P6-S4/S5, proposed as P6-D14 `RedHypP R σ₀ C s : Prop`.**
+Soundness read exactly these:
+
+| field | content | milestone 3 analogue |
+|---|---|---|
+| `intF` | `BivIntK R C.toPoly` (`F` is `p`-integral) | `goodRed5K`'s integrality |
+| `good` | `SmoothProjP n F̄`, with `F̄ = redBivσ σ₀ C.toPoly` | `goodRed5K` |
+| `topSep` | `F̄_n(1, ·)` separable | the leading-coefficient unit |
+| `hint` | `HintK R s` (finite witnesses: `μ`, `α`, `ys₀` integral) | M2-D21, as signed |
+| `hintInf` | the same for the witnesses at infinity | `HintInfK` |
+| `piInt`, `piSep` | `πₖ` integral and `Π π̄ₖ` separable | `SepRedK`'s first two clauses |
+| `ok` | at each finite witness `w` and each root `t` of `μ̄_w` in `𝓀[𝕂]`, at `P̄ = (ᾱ(t), ȳ(t))`: `F̄(P̄) = 0`; if `e_w = 1` then `F̄_y(P̄) ≠ 0`; if `e_w ≠ 1` then `F̄_y(P̄) = 0` and `F̄_x(P̄) ≠ 0`; and `mult_{ȳ(t)} F̄(ᾱ(t), ·) ≤ e_w` | `SepRedK`'s third clause; Kummer `e` is automatic |
+| `okInf` | at each witness at infinity: `e_w = 1`, and the same point conditions on `F̄*` at `(0, ȳ(t))` | `HintInfK`'s side |
+
+- **`ok` and `okInf` are stated geometrically.** `ptOK_of` converts them to the rows' computed form (`PtOK`: the
+  computed `κ` inverts the derivative), so the rows' encoding stays out of the signed text.
+- **Completeness should need nothing more.** `rowsPlace_of_ord` also needs `μ̄_w` separable. I expect to derive that,
+  as milestone 3's `musep_redK3` does: distinct roots give distinct points (`ptsRedσP_witnessed`), and reduction is
+  injective on them (`red_inj_pt`, using `ok`'s multiplicity bound).
+- **P7's obligation:** show each field at all but finitely many primes. For `ok` that follows from `mult_eq_e`: over
+  `𝕂` the multiplicity is exactly `e_w`, so the `e_w`-th Hasse derivative is a nonzero algebraic number.
+
+**Proposed sanity tests**, on the Fermat cubic with the flex support of the test above:
+- at `p = 7` the hypotheses hold;
+- at `p = 3`, `good` fails (`F̄ = (x + y − 1)³`);
+- with the ramified flex mislabelled `e = 1`, `ok` fails (`F̄_y = 0` there);
+- with two fibres whose `π` coincide mod `p`, `piSep` fails.
+
+**Then:** P6-S4/S5 restated on `RedHypP`, by a wrapper over `ordRedP_sound_raw`.
+
+**Revised estimate.**
+
+| part | lines |
+|---|---|
+| done | ≈ 9,250 |
+| P6-S5 (completeness: `solvable_of_linEqP` from `rowsPlace_of_ord`/`rowsInf_of_ord`; `μ̄` separable) | 500–900 |
+| `RedHypP`, its tests, the S4/S5 wrappers | 200–400 |
+| `supportP` | 1,200–2,500 |
+| D | 800–2,000 |
+| **P6** | **≈ 11,950–15,050** |
+
+The upper end is within about 450 lines of the 15,500 trigger. The wide ranges are `supportP` and D, which I
+have not yet surveyed in detail. I will survey them before starting, as for C.
+
+#### 2.27.24 P6-D8 and P6-D14 signed off; how P7 establishes `RedHypP` (2026-12-11)
+
+**Sign-off** (the lead, 2026-12-11):
+- P6-D8 `ordRedP`'s body is signed off as built (§2.27.23, request 1).
+- P6-D14 `RedHypP` is signed off with the four sanity tests (§2.27.23, request 2).
+- The known-debt entry for the two reduction models is in `notes/known-debt.md` §42 (`d1b9ee60`).
+
+**Each field holds at all but finitely many primes, and is decidable from computed data.** Write `F̄` for `F`
+reduced through `R` (`σ₀`), and for a witness `w` write `ᾱ_w`, `ȳ_w` for the reductions of `α_w`, `ys₀_w`. Almost
+every field says that finitely many nonzero elements of `K`, each computed from `f` and the witnesses, are `R`-units.
+A nonzero element of a number field is a unit at all but finitely many degree-one primes. The run decides each field
+from the same computed elements (`pIntK`/`pUnitK`), or from a computed certificate reduced mod `p`. Neither needs
+`𝓀[𝕂]`.
+
+| field | why it holds at all but finitely many primes | decided from |
+|---|---|---|
+| `intF` | finitely many coefficients of `F` | `pIntK` on each coefficient (`BivIntK`) |
+| `good` | milestone 4's C2 certificate (`primeSearch_cofinite`) | C2's certificate reduced mod `p` (`smooth_aff_red` and its infinity part) |
+| `topSep` | `F_n(1, ·)` is separable over `K` (H2), so `Res(F_n(1,·), F_n′(1,·)) ∈ K` is nonzero | `pUnitK` of that resultant, or H2's Bézout pair mod `p` |
+| `hint`, `hintInf`, `piInt` | finitely many witness coefficients | `polyIntK` |
+| `piSep` | the `π_k` are distinct monic irreducibles, so `Π π_k` is separable and its discriminant is nonzero | `pUnitK` of `disc(Π π_k)`, as milestone 2's `SepRedK` |
+| `ok`, point on `F̄` | automatic from `intF`, `hint`: `F(α_w, ys₀_w) ≡ 0 mod μ_w`, and reduction is a ring map on integral elements | — |
+| `ok`, `e_w = 1`: `F̄_y ≠ 0` | `F_y(α_w, ys₀_w) ≢ 0 mod μ_w` (the point is unramified), so its norm `N_{w,y} = Res_t(μ_w, F_y(α_w(t), ys₀_w(t)))` is in `K` and nonzero; `F̄_y` is nonzero at every root of `μ̄_w` iff `N_{w,y}` is an `R`-unit (`μ_w` monic and integral) | `pUnitK N_{w,y}`, or the run's computed inverse (`oInvP`, as `PtOK`) |
+| `ok`, `e_w ≠ 1`: `F̄_y = 0`, `F̄_x ≠ 0` | `F_y(α_w, ys₀_w) ≡ 0 mod μ_w` over `K` (a ramified point), so its reduction vanishes; `F_x(α_w, ys₀_w) ≢ 0` (smoothness), so `N_{w,x} = Res_t(μ_w, F_x(α_w(t), ys₀_w(t)))` is nonzero | `pUnitK N_{w,x}` |
+| **`ok`, the multiplicity bound** | see below | `pUnitK N_{w,e}` |
+| `okInf` | `e_w = 1` at infinity on P (`F_n(1, ·)` separable makes `t` a uniformizer); a witness property, checked as data. The point conditions on `F̄*` at `(0, ū)` are `F̄_n(1, ū) = 0` (automatic) and `∂_w F̄*(0, ū) = F̄_n′(1, ū) ≠ 0`, which is `topSep` | `w.e == 1`, and `topSep` |
+
+**The discriminant-type condition behind the multiplicity bound.** Let `∂^{[k]}_y` be the `k`-th Hasse derivative in
+`y`, so `∂^{[k]}_y yʲ = C(j, k) y^{j−k}`. For a polynomial `G(y)` over a field, `mult_η G ≤ e` iff
+`(∂^{[e]}_y G)(η) ≠ 0`, given that `η` has multiplicity at least `e`. Over `𝕂`, `mult_eq_e` gives multiplicity exactly
+`e_w` at every point over `w`, so `(∂^{[e_w]}_y F)(α_w(θ), ys₀_w(θ)) ≠ 0` at every root `θ` of `μ_w`. Equivalently
+the norm
+
+  `N_{w,e} := Res_t(μ_w(t), (∂^{[e_w]}_y F)(α_w(t), ys₀_w(t))) ∈ K`
+
+is nonzero. Mod `p`, reduction cannot lower a multiplicity (`mult_le_red`). So the bound
+`mult_{ȳ_w(t)} F̄(ᾱ_w(t), ·) ≤ e_w` holds at every root `t` of `μ̄_w` iff `(∂^{[e_w]}_y F̄)(ᾱ_w(t), ȳ_w(t)) ≠ 0` at every
+root, iff `Res_t(μ̄_w, (∂^{[e_w]}_y F̄)(ᾱ_w, ȳ_w)) ≠ 0`, iff `N_{w,e}` is an `R`-unit (`μ_w` monic and integral, so
+the resultant commutes with reduction). The Hasse derivative keeps this valid when `p ≤ e_w`. That case does not
+arise here, since `p ≥ n + 2 > e_w`.
+
+For `e_w = 1` this is the `F̄_y` condition: `N_{w,1} = N_{w,y}`. Both `N_{w,e}` and `N_{w,x}` are resultants of
+`K`-polynomials built from `f` and the witness, so they are rule-9c computed data.
+
+**P7's obligation**, then, is one lemma per row, in the shape of `primeSearch_cofinite`. For each field, the set of
+degree-one primes where it fails is contained in the finite set where a listed nonzero element of `K` is not a unit,
+or where C2's certificate does not reduce.
+
+#### 2.27.25 P6-S4/S5 proved; the survey of `supportP` and D (2026-12-11, ≈ 10,500 lines)
+
+**Done since §2.27.24** (standard axioms, no `sorry`; T8 clean at 1,439 listed):
+- **P6-D14 `RedHypP`** with the four sanity tests (`Test/Adr62P6RedHyp.lean`: holds at `p = 7`; fails `good` at
+  `p = 3`, `ok` with `e` mislabelled, `piSep` with colliding fibres). **P6-S4 `ordRedP_sound`** on `RedHypP`.
+- **P6-S5 `ordRedP_complete`**, proved. Its pieces:
+  - `DvdP`: `dvd_of_ordAff_ge`, the plane `dvd_of_ordK_ge`.
+  - `MusepP`: `μ̄` separable at every witness. It is derived from `RedHypP`, as the ADR expected; no new hypothesis.
+  - `CompHelpP`: `domP`, `qD_at_pt`, and orders at infinity under multiplication.
+  - `OrdCompP`/`OrdCompP2`: `exists_b_of_linEqP` and `solvable_of_linEqP`.
+  - `OrdCompMainP`: the theorem itself.
+- **`ResAlgP`: `isAlgebraic_residue`.** `ordFuelP_bound` needs `𝓀[ℚ̄_p]` algebraic over `ZMod p`, which was not on
+  the pin. It is proved from Mathlib's spectral norm, in about 50 lines (mathlib-feedback §2.13).
+
+**Survey: `supportP` (P6-D3, with P6-S1's completeness).** Milestone 1's fibre producer (`FibreDefs`, `FibreQ`,
+`FibreNF`, `FibreProof`, `FibreOf`: about 1,050 lines) and milestone 2's `supportNK` (about 1,030 lines) do this
+for `yⁿ = T`.
+- **Reusable unchanged:** factoring over `ℚ(α) = ℚ[x]/(π)` (F1/F2's deliverable), the residue data by primitive
+  element (`resNF`, `alphaIn`, `resAB`), the separators, and the precision handling of `supportNK`.
+- **Replaced for P:**
+  1. the factored polynomial `Yⁿ − T(α)` becomes `F(α, Y)`;
+  2. the unramified series `rootSer` (an `n`-th root) becomes P's Hensel series (`hList`'s algorithm over
+     `ℚ[z]/(μ)`);
+  3. the closed-form ramified place `ramW` (`x = z + c tⁿ`) becomes general Puiseux data at a multiple root of
+     `F(α, ·)`: the x-branch in `s = y − η`, an `e`-th root of a unit series to reach `x = α + c tᵉ`, and series
+     reversion for `y(t)`;
+  4. at infinity, the unramified producer on `C.atInf` with `π = t`.
+- **Proofs:** that each computed witness passes `checkPlaceK`, by the agreed route of uniqueness of the truncated
+  expansion against `exists_checked_ram_P`/`exists_checked_unram_P` (§2.27.8–9); and fibre completeness from the
+  factorization (`e` = the factor's multiplicity on a smooth curve).
+- **Estimate: 1,500–3,000**, against §2.27.9's 1,200–2,500. The ramified producer and its proof are the uncertain
+  part (600–1,200 of it).
+
+**Survey: D (`prinOfP`, P6-D10/S6).** Milestone 3's `prinOfK3` stack is about 1,700 lines (`PrinOfInf3`, `PrinInf3`,
+`InfCondSpec3`, `PrinCleared3`, `PrinHlen3`, `PrinKGen3`, `PrinKSpec3`, `PrinOfQ3`), on milestone 1/2's generic layer.
+- **Reusable:** `condAll`/`condVec` (the conditions at a witnessed place read `elemSeries`, which is
+  curve-generic); `combU`, `PCert`, `checkPrinRest`/`prin_sound_of`; milestone 2's generator and precision lemmas.
+- **Soundness is by construction:** the body self-checks with `checkPrinRest`, as `prinOf3` does.
+- **Replaced for P:**
+  1. the unknowns, `unkP` with P's weighted bound;
+  2. the conditions at infinity, which become `condVec` on `C.atInf`'s witnesses with reflected coordinates (as
+     `rowsInfP` does), instead of milestone 3's Kummer `condInf3`/`condInfMono`;
+  3. the inverse `invOf`, on `mcPowP`.
+- **Completeness:** the precision bound and the pole-clearing at infinity. Milestone 3's `InfCondSpec3`,
+  `PrinCleared3` and `PrinHlen3` are K1-specific, about 785 lines. P's versions should be shorter, because infinity is
+  a finite place of `C.atInf`, but that is not yet shown.
+- **The `K` version:** P8's R-B path reads it over the residue fields `Kᵢ`, as `prinOfK3`.
+- **Estimate: 1,100–2,000.**
+
+**Narrowed estimate.**
+
+| part | lines |
+|---|---|
+| done | ≈ 10,500 |
+| `supportP` and P6-S1's completeness | 1,500–3,000 |
+| D (`prinOfP`, P6-S6, over `K`) | 1,100–2,000 |
+| **P6** | **≈ 13,100–15,500** |
+
+The upper end reaches the 15,500 trigger, so I stopped here (the lead's instruction) instead of starting `supportP`.
+
+#### 2.27.26 The place producer of `supportP` (2026-12-11, ≈ 11,400 lines)
+
+The lead (2026-12-11): the trigger is raised to 17,500; the ramified part of `supportP` comes first. Before writing it,
+check whether `checkPlaceK`'s witness format can take the branch with `t = y − η` as the parameter, and if not, say what
+the conversion costs.
+
+**The format does not take it.** `PlaceWK.xs` (`Risch/GC/Generic.lean:66`) computes `x(t) = α + c·tᵉ` from `α`, `c` and
+`e` alone. The checker (K0-E6, signed) has no field for a general `x`-series. The branch with parameter `t₀ = y − η`
+(`x = α + τ(t₀)` by Hensel in `x`) would have to be converted:
+- an `e`-th root of the unit `τ/(c·t₀ᵉ)`, to get `t = t₀·(τ/(c·t₀ᵉ))^{1/e}`;
+- the reversion `t₀(t)`, to get `y(t)`.
+
+Both would be computed mod `μ`, with proofs against Mathlib's `substInvOfIsUnit`. The cost would be about 300–500
+lines on top of the producer.
+
+**A normalization avoids the conversion.** Fix `x = α + c·tᵉ` and write `y = η + t·W`.
+- Over `K[z]/(μ)⟦t⟧`, `F(α + c·tᵉ, η + t·Z) = tᵉ·H(Z)`, and `H mod t = c·F_x(α, η) + a₀ₑ·Zᵉ` (`shP_eq`). Here `a₀ₑ` is
+  the `e`-th Taylor coefficient of `F(α, ·)` at `η`.
+- With `c = −a₀ₑ/F_x(α, η)`, `W(0) = 1` is a simple root: the derivative is `e·a₀ₑ ≠ 0` in characteristic 0. Plain
+  Hensel in `Z` then gives the branch (`branchH`). The parameter `t` is `y − η` up to the unit `W`.
+- From `t²` on, each coefficient solves one linear equation: `Y_L·υ(0) = −[t^{L+e−1}] F(x, Y mod t^L)`.
+
+This is the lead's "plain Hensel" with the roles of `x` and `y` exchanged. `ram_branch` already uses this
+normalization: after rescaling, the coefficient of `t` in `σ` is 1. The signed witness format is unchanged. The same
+producer covers `e = 1`, with `c = 1` and `W(0) = −F_x/F_y`.
+
+**Built** (standard axioms, no `sorry`; T8 clean at 1,440 listed):
+- `BranchH` (236 lines): `shP_eq`, `branchH`.
+- `PlaceProdP` (194 lines):
+  - the computable `invModK`, `coefF`, `liftYs`, `a10P`, `a0eP`, `cwP`, `dinvP`, `ysP`, `placeP`. Every value is read
+    off `PlaceWK.G` of a prefix witness, the checker's own computation.
+  - `ev_coefF` and `liftYs_spec`.
+- `PlaceCheckP` (144 lines): `hensel_conj_of` (`extW_hensel`'s argument, for any witness), `fPS_eq_comp`, and the values
+  of `a10P` and `a0eP`.
+- `PlaceMainP` (299 lines), **`checkPlaceK_placeP`**. Under these hypotheses, `placeP`'s witness passes `checkPlaceK`
+  on the power basis, with at least `N` coefficients:
+  - `π(α) = 0`, with `π` separable;
+  - `η` is a root of `F(α, ·)` of multiplicity exactly `e`;
+  - `F_x(α, η) ≠ 0` when `e ≥ 2`;
+  - a uniformizer: `π` when `e = 1`, and when `e ≥ 2` a `G(x, y)` with `η` a simple root of `G(α, ·)`;
+  - a residue generator of value `z`.
+
+**Size.** The place producer is 873 lines, the unramified case included. §2.27.25 estimated 600–1,200 for the ramified
+part alone.
+
+**Left for `supportP`** (estimate 800–1,400, so `supportP` ≈ 1,700–2,300; the §2.27.25 survey said 1,500–3,000):
+- the fibre producer over a finite `π`:
+  - factoring `F(α, Y)` over `K(α)`, with multiplicities;
+  - the residue data `μ`, `α`, `η` and the generator, as milestone 1's `resNF`;
+  - the uniformizer `G`, which is the factor `g` itself: `η` is a simple root of `g(α, ·)`, because `g` is irreducible
+    over a field of characteristic 0;
+  - the separators;
+  - `checkFibreK`'s sum `Σ eᵢ·deg gᵢ = n`.
+- the fibre at infinity: the same producer on `C.atInf`, with `π = t`;
+- the assembly of `supportP`, and `SuppFacts` on it.
+
+**Sign-off.** `supportP`'s body (P6-D3) fixes which witnesses the run uses and at what precision. It is a producer, as
+`ordRedP`'s body is (P6-D8, signed off as decision 1). Its body will come for sign-off with the fibre assembly, before
+P6's gate.
+
+**Estimate.**
+
+| part | lines |
+|---|---|
+| done | ≈ 11,400 |
+| the rest of `supportP` | 800–1,400 |
+| D (`prinOfP`, P6-S6, over `K`) | 1,100–2,000 |
+| **P6** | **≈ 13,300–14,800** |
+
+This is within the 17,500 trigger.
+
+#### 2.27.27 D done (P6-D10, P6-S6); `supportP`'s body (2026-12-11, ≈ 13,100 lines)
+
+The lead (2026-12-11): continue with D, then the rest of `supportP`; bring `supportP`'s body for sign-off with the
+fibre assembly, before P6's gate.
+
+**D is done** (1,573 lines; standard axioms, no `sorry`; T8 clean at 1,440 listed):
+- `PrinOfP`: **P6-D10 `prinOfP`** (body over `K`), with `prinOfP_check` (an answer passes its self-check). The body:
+  - `δ = Π πₖ^{Aₖ}` (`clearExpK`);
+  - unknowns `unkP n M`, `M = max(n − 1, deg δ − min(0, min m_∞))`;
+  - rows `condAllK ++ condInfP`. `condInfP` reads `ord_w(u*) ≥ M − deg δ + m_w` on `C.atInf`, with
+    `u* = t^M·u` (`uStarP`);
+  - a nonzero `kernelF` vector, the inverse `invOfP` on `mcPowP`, and the self-check `checkPrinRest` on
+    `powBK`/`mcPowP`.
+- `InfBoundP`, **the degree bound at infinity over `K`** (`weight_le_of_val`): poles of order `≤ M` at every place
+  at infinity give `deg uₖ + k ≤ M`. The proof uses the radical of `(t)` on `C.atInf` and `topF` separable
+  (`top_zero_of_mem`); it needs no algebraic closure and no points. It also gives `L(0) = K` on P
+  (`eq_const_of_noPolesP`).
+- `PrinLinP`, `PrinInfP`, `PrinRepP`, `PrinKerP`, `PrinGenP`: the remaining pieces.
+  - The rows at infinity are linear.
+  - Every place at infinity is listed.
+  - `v(p(x)) = exp(e·deg p)` at infinity.
+  - A row block vanishes iff the value bound holds.
+  - The kernel and generator lemmas.
+  - `invOfP_some`.
+- `PrinSpecP`, **P6-S6**:
+  - `prinOfP_sound`: self-check, then `prin_sound_mixed` on any `SuppFacts` support.
+  - `prinOfP_complete`: on P, under `precPP`, a principal `wdiv s m` gives an answer.
+
+**Two things for the lead:**
+1. **`precPP`** (P6-S6's precision hypothesis) is milestone 2's `precPKFin` at the finite places, plus, at each place
+   at infinity, `e = 1` and `M − deg δ + m_w < #ys`. The `e = 1` clause is checkable data. It is true on P, where
+   `topF` is separable, and `supportP` produces it by construction. Completeness needs it because the rows at
+   infinity read `ord_w(t) = 1`. P6-D10's signed text says "at infinity (`e = 1`)".
+2. **A signature-only change in milestone 2/3 files** (`1634dfd0`). `condVecK_combUK`, `linL_condAllK`,
+   `condVecK_zero_iff(_val)`, `condAllK_zero_iff`, `ordFin_exactK` and `ordInf_exact3(_S)` took
+   `hmax : BasisFacts C (powBK n) (mcPowK C)`; they now take any structure constants. The proofs used `hmax` only as
+   `BasisFacts`. No statement check pins these lemmas, and `lake build Risch` passes.
+
+**`supportP`'s body** (P6-D3; `SupportP.lean`, for sign-off with the fibre assembly):
+- `supportP F S inp N`: the fibres over the monic irreducible factors `π` of `hermP`'s `V` (`factorQ`), and the fibre
+  at infinity.
+- `deg π = 1` (`fibreQP`): the factors `(g, e)` of `F(a, Y)` over `ℚ`, each witnessed by `placeP`.
+  - A linear `g` has `μ = π`, `y(0) = −g₀`, and residue generator `x`.
+  - Any other `g` has `μ = g`, `x(0) = a`, `y(0) = z`, and residue generator `y`.
+- `deg π ≥ 2` (`fibreNFP`): the factors of `F(α, Y)` over `ℚ(α)` (F2), with milestone 1's residue data `resNF`.
+- At infinity: `fibreQP` on `C.atInf` over `t`.
+- The uniformizer is `π(x)` when `e = 1`, and `g(x, y)` when `e ≥ 2`. The separators are the factors' coordinates.
+- The precision is the parameter `N`. The run passes the precision `precPP` needs, as milestone 2's `supportNK` does.
+
+`Test/Adr62P6SupportP.lean` (7.8 s, 4.7 GB) runs on `y³ = x³ + 1`. Every fibre passes `checkFibreK`, including the
+totally ramified places over `x + 1` and over `x² − x + 1` (`e = 3`) and the two places at infinity. The negative
+controls are rejected: `e` relabelled to 1, a coefficient of `y(t)` perturbed, and the place dropped.
+
+**Left:** P6-S1's completeness for this body, i.e. that `supportP`'s fibres pass `checkFibreK`. This needs:
+- the exact multiplicity from the factorization;
+- `F_x ≠ 0` at the ramified points (smoothness, as `exists_placeW_P`);
+- the uniformizer and residue generator;
+- `Σ eᵢ·deg gᵢ = n`;
+- the separators;
+- the assembly into `SuppFacts`.
+
+Estimate 900–1,300. Then P6's gate prerequisites: mutation tables and statement pins.
+
+| part | lines |
+|---|---|
+| done | ≈ 13,100 |
+| P6-S1 for `supportP` | 900–1,300 |
+| **P6** | **≈ 14,000–14,400** |
+
+#### 2.27.28 P6-S1 for `supportP`: the fibres over `ℚ` (2026-12-11, ≈ 13,900 lines)
+
+Built since §2.27.27 (standard axioms, no `sorry`):
+- `SuppAuxP`, `FibQAuxP`, the generic pieces:
+  - the exact multiplicity of a root of one factor of a factorization (`mult_of_factors`);
+  - `F_x ≠ 0` at points with `F_y = 0` (`fx_ne_zero_of_smooth`, smoothness over `ℚ̄` through an embedding);
+  - `F(a, Y)` over the residue field (`fibAtQ_map`).
+- `FibQPlaceP`, `checkPlace_placeQP`: every place of a fibre over `π = x − a` passes `checkPlaceK`, for linear and
+  higher-degree factors and for ramified places.
+- `FibQFibreP`, `checkFibre_fibreQP`: the fibre passes `checkFibreK`. The proof covers the degree sum
+  `Σ eᵢ·deg gᵢ = n`, the separators (a factor vanishes at its own place and at no other) and the pairs.
+- `fibreQP` now names its place `placeQP` (a definitional refactor; the test is unchanged).
+
+**Left:**
+- The fibres over `π` of degree `≥ 2` (`fibreNFP`, over `ℚ(α)`). Milestone 1's `placeNF_spec` derives the residue
+  data facts of `resNF` (`μ` irreducible of degree `deg π·deg g`, the root `A` of `π` and the root `B` of `g`, the
+  generator's value). It does so inside a Kummer-specific theorem, so those facts must be extracted. The multiplicity
+  and separator arguments carry over with coprimality over `ℚ(α)` in place of minimal polynomials over `ℚ`. Estimate
+  400–600.
+- The fibre at infinity is `checkFibre_fibreQP` on `C.atInf` (smooth by `smoothProjP_atInf`), over `π = t`.
+- The `SuppFacts` assembly for `supportP` (≈ 100).
+
+#### 2.27.29 Sign-offs: `precPP`, and the `prinOf` signature change (2026-12-11)
+
+The lead (2026-12-11): "precPP and the prinOf signature change (1634dfd0): signed off; note the latter in the ADR."
+- **`precPP`** (P6-S6's precision hypothesis, §2.27.27) is signed off as built.
+- **The signature change** (`1634dfd0`) is signed off. Seven proof lemmas of milestones 2 and 3 took
+  `hmax : BasisFacts C (powBK n) (mcPowK C)` and now take `{mcB : MaxCert K} (hmax : BasisFacts C (powBK n) mcB)`:
+  `condVecK_combUK`, `linL_condAllK`, `condVecK_zero_iff`, `condVecK_zero_iff_val`, `condAllK_zero_iff`,
+  `ordFin_exactK` and `ordInf_exact3`/`ordInf_exact3_S` (with `OrdInfSome3`'s use).
+  - The proofs used `hmax` only as `BasisFacts`.
+  - No statement check pins these lemmas.
+  - Every call site still elaborates, with `mcB` inferred.
+  - `lake build Risch` passes.
+
+  P's `prinOfP` uses them with `mcPowP`.
+
+Next: the `ℚ(α)` fibres, the fibre at infinity and the `SuppFacts` assembly. Then `supportP`'s, `prinOfP`'s and
+`precPP`'s bodies come together for sign-off, followed by the gate prerequisites.
+
+#### 2.27.30 For sign-off: the bodies of `supportP` (P6-D3), `prinOfP` (P6-D10) and `precPP` (2026-12-11, ≈ 14,300 lines)
+
+The lead (2026-12-11): continue with the `ℚ(α)` fibres, the fibre at infinity and the `SuppFacts` assembly, then bring
+`supportP`'s, `prinOfP`'s and `precPP`'s bodies together for sign-off, then the gate prerequisites.
+
+**Done** (standard axioms, no `sorry`; T8 clean at 1,448 listed, the 8 new rows class G):
+- **P6-S1 for `supportP`: `suppFacts_supportP`.** The computed support has `SuppFacts` on P. It needs `ClassPShape`,
+  `topF` separable, smoothness over `ℚ̄`, `F` irreducible, and any precision `N`. The proof is 1,396 lines:
+  - `checkFibre_fibreQP` covers `deg π = 1` and, on `C.atInf` over `t`, the fibre at infinity;
+  - `checkFibre_NFP_core`/`checkFibre_fibreNFP` cover `ℚ(α)`, with milestone 1's `resNF` facts extracted as
+    `resNF_facts`;
+  - each place goes through `checkPlace_placeQP`/`checkPlace_placeNFP`, from `checkPlaceK_placeP` (§2.27.26).
+- `fibreQP` and `fibreNFP` now name their places `placeQP` and `placeNFP`. This is a definitional refactor; the tests
+  are unchanged.
+- **Tests:**
+  - `Test/Adr62P6SupportP.lean` (§2.27.27).
+  - `Test/Adr62P6PrinOfP.lean` (3.9 s, 4.7 GB) on `y³ = x³ + 1`:
+    - `div x` is principal, with `u = [x, 0, 0]`;
+    - `div y` is principal, with `u = [0, 1, 0]`, at the totally ramified places over `x + 1` and over `ℚ(α)`,
+      `α² − α + 1 = 0`;
+    - the zero divisor gives a constant;
+    - `P₁ − Q₁`, `R₁ − Q₁` (genus 1) and a divisor of nonzero degree are rejected;
+    - `precPP` holds on each input.
+
+  Flipped guards fail in both files.
+
+**The bodies for sign-off** (verbatim).
+
+`supportP` (`Risch/AlgC/M4/P6/SupportP.lean`):
+
+```lean
+/-- `F(a, Y)` over `ℚ`, `a ∈ ℚ`. -/
+def fibAtQ (C : Curve ℚ) (a : ℚ) : PQ :=
+  ((List.range (C.n + 1)).map fun i => pC ((Risch.GC.K.coefA C i).eval a) * pX ^ i).sum
+
+/-- `F(α, Y)` over `ℚ(α) = NF P`. -/
+def fibAtNF {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.poly)] (C : Curve ℚ) : Poly (NF P) :=
+  ((List.range (C.n + 1)).map fun i => CPolynomial.C (NF.ofCPoly (Risch.GC.K.coefA C i)) * CPolynomial.X ^ i).sum
+
+/-- The uniformizer's coordinates: `π(x)` when `e = 1`, else the factor's. -/
+def unifP (n e : ℕ) (π : PQ) (g : List PQ) : List PQ := if e = 1 then π :: List.replicate (n - 1) 0 else g
+
+/-- **The place of a factor `(g, e)` of `F(a, Y)`** over `π = x − a`. -/
+def placeQP (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) (ge : PQ × ℕ) : Risch.GC.K.PlaceWK ℚ W :=
+  if ge.1.natDegree ≤ 1 then
+    placeP S C π π pX (pC (-ge.1.coeff 0)) ge.2 N (unifP C.n ge.2 π (coordsQ C.n ge.1))
+      ((List.range C.n).map fun i => if i = 0 then pX else 0)
+  else
+    placeP S C π ge.1 (pC (-π.coeff 0)) pX ge.2 N (unifP C.n ge.2 π (coordsQ C.n ge.1))
+      ((List.range C.n).map fun i => if i = 1 then 1 else 0)
+
+/-- **The fibre over `π = x − a`** (and, on `C.atInf` with `π = t`, the fibre at infinity). -/
+def fibreQP (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) : Risch.GC.K.FibreWK ℚ W :=
+  let gs := factorQ (fibAtQ C (-π.coeff 0))
+  ⟨π, gs.map (placeQP S C π N), sepsOf (gs.map fun ge => coordsQ C.n ge.1)⟩
+
+/-- **The place of a factor `(g, e)` of `F(α, Y)`** over `ℚ(α)`. -/
+def placeNFP {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.poly)] (S : IrrCertSystem ℚ W)
+    (C : Curve ℚ) (π : PQ) (N : ℕ) (ge : Poly (NF P) × ℕ) : Risch.GC.K.PlaceWK ℚ W :=
+  let r := resNF C.n π ge.1
+  placeP S C π r.1 r.2.1 r.2.2.1 ge.2 N (unifP C.n ge.2 π (coordsNF C.n ge.1)) r.2.2.2
+
+/-- **The fibre over `π` of degree `≥ 2`**: the factors of `F(α, Y)` over `ℚ(α)`. -/
+def fibreNFP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) :
+    Risch.GC.K.FibreWK ℚ W :=
+  if h : 2 ≤ π.natDegree ∧ checkIrrZ π (zcertOf π) = true then
+    haveI := fact_irreducible_of_checkIrrZ π h.1 (zcertOf π) h.2
+    let P := nfParams π h.1
+    let gs := (F P).factor (fibAtNF (P := P) C)
+    ⟨π, gs.map (placeNFP S C π N), sepsOf (gs.map fun ge => coordsNF C.n ge.1)⟩
+  else ⟨π, [], []⟩
+
+/-- The fibre over a monic irreducible `π`. -/
+def fibreP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) : Risch.GC.K.FibreWK ℚ W :=
+  if π.natDegree ≤ 1 then fibreQP S C π N else fibreNFP F S C π N
+
+/-- **P6-D3 `supportP`.** The fibres over the factors of `hermP`'s `V`, and at infinity, at precision `≥ N`. -/
+def supportP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput) (N : ℕ) : Risch.GC.K.WSuppK ℚ W :=
+  let V := (Risch.AlgC.M4.P3.hermP inp.C (Risch.AlgC.M4.P4.gP inp)).r.d
+  ⟨(factorQ V).map fun πe => fibreP F S inp.C πe.1 N, fibreQP S inp.C.atInf pX N⟩
+```
+
+`prinOfP` (`Risch/AlgC/M4/P6/PrinOfP.lean`). M2's `condVecK`, `condAllK`, `combUK`, `monoUK`, `clearExpK` and
+`maxDegK` are milestone 2's, unchanged:
+
+```lean
+/-- The unknowns' bound for `a` with `div a ≥ D`: `max(n − 1, deg δ − min(0, min m_∞))`. -/
+def boundPrinP (n dδ : ℕ) (m : Mults) : ℕ := max (n - 1) (((dδ : ℕ) : ℤ) - minInfP m).toNat
+
+/-- The reflected coordinates on `C.atInf`: `k ↦ t^{M−k}·uₖ(1/t)`, so that `u = t^{−M}·u*` (`x = 1/t`, `y = w/t`). -/
+def uStarP (n M : ℕ) (u : List (Poly K)) : List (Poly K) :=
+  (List.range n).map fun k => recip (lget u k) (M - k)
+
+/-- The conditions at infinity: `ord_w(u*) ≥ M − deg δ + m_w` at every witnessed place at infinity. -/
+def condInfP (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) (M dδ : ℕ) (u : List (Poly K)) : List K :=
+  (s.inf.places.zip m.inf).flatMap fun wm =>
+    M2.condVecK C.atInf wm.1 (((M : ℤ) - dδ + wm.2).toNat) (uStarP C.n M u)
+
+/-- **The inverse's coordinates** `u′` (of `δ′·a⁻¹`), solved over `K` on `mcPowP` within `unkP n M′`. -/
+def invOfP (C : Curve K) (u : List (Poly K)) (δ δ' : Poly K) (M' : ℕ) : Option (List (Poly K)) :=
+  let n := C.n
+  let us' := unkP n M'
+  let Ps : List (List (Poly K)) := us'.map fun c => prodCoords n (mcPowP C) u (M2.monoUK n c.1 c.2)
+  let rhs := lscale (δ * δ') (mcPowP C).one
+  let D2 := max (Ps.foldl (fun a P => max a (M2.maxDegK P)) 0) (M2.maxDegK rhs)
+  let rows := n * (D2 + 1)
+  let A : Matrix (Fin rows) (Fin us'.length) K := fun r c =>
+    (lget (Ps.getD c []) (r / (D2 + 1))).coeff (r % (D2 + 1))
+  let b : Fin rows → K := fun r => (lget rhs (r / (D2 + 1))).coeff (r % (D2 + 1))
+  match solveF rows us'.length A b with
+  | .inr _ => none
+  | .inl x => some (M2.combUK n us' fun c => if h : c < us'.length then x ⟨c, h⟩ else 0)
+
+/-- **P6-D10 `prinOfP`.** A principal certificate for `wdiv s m` on P, self-checked. -/
+def prinOfP (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) : Option (PCert K) :=
+  let n := C.n
+  let ps := s.fins.map (·.π)
+  let aexp := (s.fins.zip m.fin).map fun fd => M2.clearExpK fd.1 fd.2
+  let aexp' := (s.fins.zip (M1.negM m).fin).map fun fd => M2.clearExpK fd.1 fd.2
+  let δ := piPow ps aexp
+  let δ' := piPow ps aexp'
+  let M := boundPrinP n δ.natDegree m
+  let us := unkP n M
+  let col : ℕ × ℕ → List K := fun c =>
+    M2.condAllK C s m (M2.monoUK n c.1 c.2) ++ condInfP C s m M δ.natDegree (M2.monoUK n c.1 c.2)
+  let rows := (col (0, 0)).length
+  let cols : List (List K) := us.map col
+  let A : Matrix (Fin rows) (Fin us.length) K := fun r c => (cols.getD c []).getD r 0
+  match (kernelF rows us.length A).find? (fun v => decide (v ≠ 0)) with
+  | none => none
+  | some v =>
+    let u := M2.combUK n us fun c => if h : c < us.length then v ⟨c, h⟩ else 0
+    match invOfP C u δ δ' (boundPrinP n δ'.natDegree (M1.negM m)) with
+    | none => none
+    | some u' =>
+      let pc : PCert K := ⟨u, aexp, u', aexp'⟩
+      if Risch.GC.K.checkPrinRest C (powBK n) (mcPowP C) s m (M2.zeroOnK s) pc then some pc else none
+```
+
+`precPP` (`Risch/AlgC/M4/P6/PrinKerP.lean`; signed off as a hypothesis in §2.27.29, here as a body):
+
+```lean
+/-- `δ` of `prinOfP`. -/
+def deltaP (s : WSuppK K W) (m : Mults) : Poly K := piPow (s.fins.map (·.π)) (aexpOfK s m)
+
+/-- `M` of `prinOfP`. -/
+def boundOfP (C : Curve K) (s : WSuppK K W) (m : Mults) : ℕ := boundPrinP C.n (deltaP s m).natDegree m
+
+/-- **P6-S6's precision hypothesis** (decidable): milestone 2's `precPKFin`, and at every place at infinity `e = 1`
+and `M − deg δ + m_w < #ys`. -/
+def precPP (C : Curve K) (s : WSuppK K W) (m : Mults) : Bool :=
+  precPKFin s m && (s.inf.places.zip m.inf).all fun wm =>
+    wm.1.e == 1 && decide (((boundOfP C s m : ℕ) : ℤ) - (deltaP s m).natDegree + wm.2 < wm.1.ys.length)
+```
+
+**Rule 9c table.**
+
+| stage | input | kind |
+|---|---|---|
+| `supportP` | `inp` | problem data (`f`) |
+| | `V = hermP(…).r.d` | computed from `f` (P3/P4) |
+| | the fibre polynomials | `factorQ V`, computed |
+| | each fibre's places | the factors of `F(a, Y)` / `F(α, Y)`, computed |
+| | `μ`, `α`, `η`, `rg` | computed (`resNF`, or the factor itself) |
+| | `e` | the factor's multiplicity, computed |
+| | `c`, `ys`, `z0`, `dinv` | computed by `placeP` |
+| | `N` | a precision parameter; the run passes the bound `precPP` needs (as milestone 2's `supportNK`) |
+| | `F`, `S` | services (factorization, certificates); their outputs are checked |
+| `prinOfP` | `C`, `s`, `m` | problem data / computed (`s` from `supportP`, `m` from P4) |
+| | `δ`, `M`, the rows, the unknowns | computed |
+| | `u`, `u′` | computed (`kernelF`, `solveF`) and self-checked by `checkPrinRest` |
+| `precPP` | `C`, `s`, `m` | decides a computed predicate |
+
+No stage takes a supplied witness or sub-problem.
+
+**Degenerate settings.**
+- `V` constant: `factorQ V = []`, so there are no finite fibres and the support is the fibre at infinity
+  (`suppFacts_supportP` covers it).
+- `N = 0`: `precP e N = max(N, e + 1) ≥ 2`, so every witness still has `≥ 2` coefficients.
+- `e ≥ 2` with the factor's coordinates as uniformizer: `deg g < n` is proved, since `g² ∣ F(a, Y)`.
+- `F_x = 0` at an unramified point: there `w₀ = 0`, the uniformizer `π(x)` needs no `y`-coefficient, and
+  `checkPlaceK_placeP` holds.
+- `m = 0`: `prinOfP` gives a constant (tested).
+- `deg m ≠ 0`: `none` (tested).
+- `precPP` false: `prinOfP` stays sound (`prinOfP_sound` needs no precision). Only completeness reads `precPP`.
+
+**Requests.**
+1. Sign-off of `supportP`'s body (P6-D3) and its helpers `fibAtQ`, `fibAtNF`, `unifP`, `placeQP`, `fibreQP`,
+   `placeNFP`, `fibreNFP` and `fibreP`.
+2. Sign-off of `prinOfP`'s body (P6-D10) with `boundPrinP`, `uStarP`, `condInfP` and `invOfP`.
+3. Sign-off of `precPP`'s body with `deltaP` and `boundOfP`.
+
+After that come the gate prerequisites: the statement pins for P6's signed statements, and the mutation table from
+`scripts/mutate_common.py` on a spec beside the draft.
+
+#### 2.27.31 Sign-off of the bodies; P7's obligation; P6's pinned texts (2026-12-11)
+
+The lead (2026-12-11): "supportP (P6-D3) with its helpers, prinOfP (P6-D10) with its helpers, and precPP's body:
+signed off. Record in P7's design (when drafted) the obligation that the run passes supportP a precision satisfying
+precPP. Now the gate prerequisites (statement pins for P6's signed statements, the mutation table), then gate P6 on its
+own."
+
+**Signed off:** the bodies of §2.27.30, as built.
+
+**Obligation for P7's design** (to be copied into it when drafted): the run must pass `supportP` a precision `N` such
+that `precPP C (supportP F S inp N) m = true` for the multiplicities `m` it then gives `prinOfP`. `supportP`'s witnesses
+have `#ys = max(N, e + 1)`, and `precPP` reads `#ys` at every listed place. A sufficient `N` is computable from `m` and
+`δ`. Without it, P6-S6's completeness does not apply, although `prinOfP` stays sound.
+
+**Pinned texts.** The block below is P6's signed definitions with their helpers, and its signed statements:
+- P6-D1, D3 (with `placeP` and its helpers), D4′, D5′, D6, D7, D8 (with `ordRedP`'s helpers), D9, D10, D11–D13, D14;
+- `precPP`;
+- P6-S1 (`suppFacts_P`, `suppFacts_supportP`), S2, S3, S4, S5, S6 (`prinOfP_sound`, `prinOfP_complete`), with `CtxP`,
+  the hypothesis bundle of `prinOfP_complete`.
+
+The texts are verbatim from the repo, with each file's context (`open`, `variable`, `section` lines) and the proofs
+replaced by `sorry`. `~/scratch/adr62/p6/make_block.py` built the block from the repo once.
+`~/scratch/adr62/lean/gen_p6.py` checks it against the repo:
+- every definition by `pin_def`;
+- the structures `RedHypP` and `CtxP` by `#same_inductive`;
+- every theorem by `#same_type` and `#same_binders`.
+
+It passes (rc 0, 67 checks). Recursive definitions (`ordSearchP`, `liftYs`) are pinned by equality proofs by induction,
+since `pin_def` does not apply to them.
+
+The negative control is `~/scratch/adr62/lean/test_p6_statements.py`. It regenerates the check from a modified copy of
+the ADR and expects:
+- the honest block and a whitespace-only change to pass;
+- each of 38 perturbations to fail, by an elaboration or pin error, not a parse error.
+
+The perturbations cover every definition and statement listed above. It printed `test_p6_statements: 40 of 40 cases ok`
+(exit 0).
+
+```lean
+-- P6/Basis.lean
+section F_Basis
+open Polynomial Risch.GC Risch.GC.K CompPoly
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+def mcPowP (C : Curve K) : MaxCert K :=
+  { (default : MaxCert K) with
+    one := [1]
+    m := (List.range C.n).map fun i => (List.range C.n).map fun j => yreduce C.n C.low (unitL (i + j)) }
+
+section Facts
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+local notation "ιA" => algebraMap (Polynomial K) (FF C)
+end Facts
+section Span
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+end Span
+end F_Basis
+
+-- P6/Model.lean
+section F_Model
+open Polynomial Risch.GC Risch.AlgC.M3 Risch.G5
+section Model
+variable {K : Type} [Field K]
+def onCurveP (n : ℕ) (F : K[X][X]) : PtK3 K → Prop
+  | .inl (ξ, η) => evalAt F ξ η = 0
+  | .inr u => (topF n F).IsRoot u
+
+noncomputable def ordP (n : ℕ) (F : K[X][X]) (b : Fin n → K[X]) : PtK3 K → WithTop ℤ
+  | .inl (ξ, η) => ofENat (ordAff F (bivOfVec b) ξ η)
+  | .inr u => ordInfDatum (infDatumP n F) b u
+
+end Model
+section Shape
+variable {K : Type} [Field K] (n : ℕ) (F : K[X][X])
+end Shape
+section Transfer
+variable {K L k : Type} [Field K] [Field L] [Field k] [Algebra k K] [Algebra k L]
+end Transfer
+end F_Model
+
+-- P6/PrinP.lean
+section F_PrinP
+open Polynomial Risch.GC Risch.AlgC.M3 Risch.AlgC.M4
+def PrinP {K : Type} [Field K] (n : ℕ) (F : K[X][X]) (D : PtK3 K →₀ ℤ) (b : Fin n → K[X]) (q : K[X]) : Prop :=
+  q ≠ 0 ∧ (∀ P, D P ≠ 0 → onCurveP n F P) ∧
+    ∀ P, onCurveP n F P → ordP n F b P = ordP n F (Risch.G5.cstK n q) P + ((D P : ℤ) : WithTop ℤ)
+
+def LinEqP {K : Type} [Field K] (n : ℕ) (F : K[X][X]) (D E : PtK3 K →₀ ℤ) : Prop :=
+  ∃ (b : Fin n → K[X]) (q : K[X]), PrinP n F (D - E) b q
+
+variable {L : Type} [Field L] [IsAlgClosed L] [DecidableEq L]
+section Facts
+variable (n : ℕ) (F : L[X][X]) (hsh : ∀ i j, (F.coeff i).coeff j ≠ 0 → i + j ≤ n) (hmon : F.Monic)
+  (hdeg : F.natDegree = n) (hsm : SmoothProjP n F) (hsep : (topF n F).Separable)
+end Facts
+end F_PrinP
+
+-- P6/Inf.lean
+section F_Inf
+open Polynomial Risch.GC Risch.AlgC.M3
+variable {E : Type} [Field E]
+noncomputable def infDatumP (n : ℕ) (F : E[X][X]) : InfDatum E :=
+  ⟨1, 1, 1, topF n F, fun u => (sInv, sInv * HahnSeries.ofPowerSeries ℤ E (brInf n F u))⟩
+
+section CondInf
+variable {k L : Type} [Field k] [Field L] [Algebra k L]
+end CondInf
+end F_Inf
+
+-- P6/RedModelP.lean
+section F_RedModelP
+open Polynomial Valued Risch.GC Risch.AlgC.M3 Risch.AlgC.M4
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+def OverPlσP {T : Type} [Field T] (σ : K →+* T) (C : Curve K) [Fact (Irreducible C.toPolyK)] :
+    Risch.GC.K.Place C → PtK3 T → Prop
+  | .inl v, .inl (ξ, η) =>
+      evalAt (C.toPoly.map (mapRingHom σ)) ξ η = 0 ∧
+      ∀ (z : FF C) (b : Fin C.n → Polynomial K), Risch.G5.K.InRK C z b →
+        Risch.GC.K.Place.val C (.inl v) z < 1 → Risch.G5.K.evKσ σ b ξ η = 0
+  | .inr w, .inr u =>
+      (topF C.n (C.toPoly.map (mapRingHom σ))).IsRoot u ∧
+      ∀ P : K[X], Risch.GC.K.Place.val C (.inr w) (Polynomial.aeval (yF C / xF C) P) < 1 → P.eval₂ σ u = 0
+  | _, _ => False
+
+variable {p : ℕ} [Fact p.Prime]
+local notation "𝕂" => PadicAlgCl p
+noncomputable abbrev redPtP : PtK3 𝕂 → PtK3 𝓀[𝕂] := redPt3 1 1
+
+open Classical in
+noncomputable def ptsRedσP (σ₀ : K →+* ℚ_[p]) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (v : Risch.GC.K.Place C) : PtK3 𝓀[𝕂] →₀ ℤ :=
+  if h : {P | OverPlσP (Risch.G5.K.embσ σ₀) C v P}.Finite then
+    ∑ P ∈ h.toFinset, Finsupp.single (redPtP P) 1 else 0
+
+noncomputable def redDivσP (σ₀ : K →+* ℚ_[p]) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (D : Risch.GC.K.Divisor C) : PtK3 𝓀[𝕂] →₀ ℤ :=
+  D.sum fun v m => m • ptsRedσP σ₀ C v
+
+end F_RedModelP
+
+-- P6/OrdRows.lean
+section F_OrdRows
+open CompPoly Risch.GC Risch.AlgC.M1
+section OrdRows
+variable (p : ℕ) [Fact p.Prime]
+def rowsPlaceP (F : List (PF p)) (w : PlaceW) (c : ℕ) (U : List (ℕ × ℕ)) : List (List (ZMod p)) :=
+  let μ := oRedP p w.μ
+  let cols := colsP p c μ U (branchP p c F w)
+  (List.range c).flatMap fun i => (List.range μ.natDegree).map fun r =>
+    cols.map fun S => (S.getD i 0).coeff r
+
+def condP (e a : ℕ) (N : ℕ) (m : ℤ) : ℕ := ((e : ℤ) * a + N * m).toNat
+
+def rowsFinP (F : List (PF p)) (s : WSupp) (m : Mults) (N : ℕ) (U : List (ℕ × ℕ)) :
+    List (List (ZMod p)) :=
+  (List.range s.fins.length).flatMap fun i =>
+    let fw := s.fins.getD i default
+    let a := (denExp s m N).getD i 0
+    (List.range fw.places.length).flatMap fun j =>
+      let w := fw.places.getD j default
+      rowsPlaceP p F w (condP w.e a N ((m.fin.getD i []).getD j 0)) U
+
+end OrdRows
+end F_OrdRows
+
+-- P6/OrdInfRows.lean
+section F_OrdInfRows
+open Polynomial CompPoly Risch.GC Risch.AlgC.M1 Risch.AlgC.M3 Risch.AlgC.M4
+def remapInf (M : ℕ) (U : List (ℕ × ℕ)) : List (ℕ × ℕ) := U.map fun kl => (kl.1, M - kl.1 - kl.2)
+
+section Reflect
+variable {R : Type*} [Semiring R]
+end Reflect
+variable {p : ℕ} [Fact p.Prime]
+variable {E : Type} [Field E]
+section Rows
+variable {L : Type} [Field L] [Algebra (ZMod p) L] (w : PlaceW)
+local notation "ᾱ" => CPolynomial.modByMonic (oRedP p w.α) (oRedP p w.μ)
+local notation "ȳ" => CPolynomial.modByMonic (oRedP p (lget w.ys 0)) (oRedP p w.μ)
+end Rows
+section RowsC
+variable {L : Type} [Field L] [Algebra (ZMod p) L] (w : PlaceW)
+local notation "ᾱ" => CPolynomial.modByMonic (oRedP p w.α) (oRedP p w.μ)
+local notation "ȳ" => CPolynomial.modByMonic (oRedP p (lget w.ys 0)) (oRedP p w.μ)
+end RowsC
+end F_OrdInfRows
+
+-- P6/UnkBound.lean
+section F_UnkBound
+open Polynomial Risch.GC Risch.AlgC.M3 Risch.AlgC.M4
+variable {E : Type} [Field E]
+def unkP (n M : ℕ) : List (ℕ × ℕ) :=
+  (List.range n).flatMap fun k => (List.range (M + 1 - k)).map fun l => (k, l)
+
+end F_UnkBound
+
+-- P6/OrdRedP.lean
+section F_OrdRedP
+open CompPoly Risch.GC Risch.AlgC.M1
+section Search
+variable (p : ℕ) [Fact p.Prime]
+def redListP (low : List (PF p)) : List (PF p) := low ++ [1]
+
+def dqP (s : WSupp) (m : Mults) (N : ℕ) : ℕ :=
+  ((List.range s.fins.length).map fun i => (denExp s m N).getD i 0 * (s.fins.getD i default).π.natDegree).sum
+
+def minInfP (m : Mults) : ℤ := m.inf.foldl min 0
+
+def boundP (n : ℕ) (s : WSupp) (m : Mults) (N : ℕ) : ℕ :=
+  max (n - 1) (((dqP s m N : ℕ) : ℤ) - N * minInfP m).toNat
+
+def rowsInfP (Fs : List (PF p)) (s : WSupp) (m : Mults) (N M dq : ℕ) (U : List (ℕ × ℕ)) :
+    List (List (ZMod p)) :=
+  (s.inf.places.zip m.inf).flatMap fun wm =>
+    rowsPlaceP p Fs wm.1 (((M : ℤ) - dq + N * wm.2).toNat) (remapInf M U)
+
+def rowsAllP (n : ℕ) (F Fs : List (PF p)) (s : WSupp) (m : Mults) (N : ℕ) : List (List (ZMod p)) :=
+  rowsFinP p F s m N (unkP n (boundP n s m N)) ++
+    rowsInfP p Fs s m N (boundP n s m N) (dqP s m N) (unkP n (boundP n s m N))
+
+def solvableNP (n : ℕ) (F Fs : List (PF p)) (s : WSupp) (m : Mults) (N : ℕ) : Bool :=
+  (Risch.Linear.kernelF (rowsAllP p n F Fs s m N).length (unkP n (boundP n s m N)).length
+    (fun i j => ((rowsAllP p n F Fs s m N).getD i []).getD j 0)).any fun v => decide (v ≠ 0)
+
+def ordSearchP (n : ℕ) (F Fs : List (PF p)) (s : WSupp) (m : Mults) : ℕ → ℕ → Option ℕ
+  | _, 0 => none
+  | N, k + 1 => if solvableNP p n F Fs s m N then some N else ordSearchP n F Fs s m (N + 1) k
+
+end Search
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+def ordRedP (R : Risch.GC.K.DegOnePrime K) (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults)
+    (fuel : ℕ) : Option ℕ :=
+  if h : R.p.Prime then
+    haveI : Fact R.p.Prime := ⟨h⟩
+    ordSearchP R.p C.n (redListP R.p (C.low.map fun q => oRedP R.p (Risch.AlgC.M2.liftP R q)))
+      (redListP R.p (C.atInf.low.map fun q => oRedP R.p (Risch.AlgC.M2.liftP R q)))
+      (Risch.AlgC.M2.liftS R s) m 1 fuel
+  else none
+
+end F_OrdRedP
+
+-- P6/TorsP.lean
+section F_TorsP
+open Polynomial Risch.GC Risch.G5 Risch.AlgC.M1 Risch.AlgC.M3 Risch.AlgC.M4
+variable {K : Type} [Field K] [IsAlgClosed K] [DecidableEq K] (p : ℕ) [Fact p.Prime] [Algebra (ZMod p) K]
+  [ExpChar K p]
+def ordFuelP (p n : ℕ) : ℕ := (p * n + n + 1) ^ (genusP n + n) * (genusP n + n + 1) ^ n
+
+end F_TorsP
+
+-- P6/RedHyp.lean
+section F_RedHyp
+open Polynomial CompPoly Risch.GC Risch.G5 Risch.G5.K Risch.GC.K Valued IsDedekindDomain Risch.AlgC.M2
+  Risch.AlgC.M4
+open Risch.AlgC.M1 (PF oRedP oEv)
+def PtCondP {L : Type} [Field L] (G : L[X][X]) (e : ℕ) (x y : L) : Prop :=
+  evalAt G x y = 0 ∧ (e = 1 → evalAt (derivative G) x y ≠ 0) ∧
+    (e ≠ 1 → evalAt (derivative G) x y = 0 ∧ evalAt (dXL G) x y ≠ 0) ∧
+    (G.map (evalRingHom x)).rootMultiplicity y ≤ e
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {W : Type} [Inhabited W] {S : Risch.AlgC.IrrCertSystem K W}
+structure RedHypP (R : DegOnePrime K) [Fact R.p.Prime] (σ₀ : K →+* ℚ_[R.p]) (C : Curve K)
+    (s : WSuppK K W) : Prop where
+  intF : BivIntK R C.toPoly
+  good : SmoothProjP C.n (redBivσ σ₀ C.toPoly)
+  topSep : (topF C.n (redBivσ σ₀ C.toPoly)).Separable
+  hint : HintK R s
+  hintInf : ∀ w ∈ s.inf.places,
+    polyIntK R w.μ = true ∧ polyIntK R w.α = true ∧ polyIntK R (lget w.ys 0) = true
+  piInt : ∀ fw ∈ s.fins, polyIntK R fw.π = true
+  piSep : (redPolyσ σ₀ (CPolynomial.toPoly (piProdK s))).Separable
+  ok : ∀ fw ∈ s.fins, ∀ w ∈ fw.places, ∀ t : Valued.ResidueField (PadicAlgCl R.p),
+    (redPolyσ σ₀ (CPolynomial.toPoly w.μ)).eval t = 0 →
+    PtCondP (redBivσ σ₀ C.toPoly) w.e ((redPolyσ σ₀ (CPolynomial.toPoly w.α)).eval t)
+      ((redPolyσ σ₀ (CPolynomial.toPoly (lget w.ys 0))).eval t)
+  okInf : ∀ w ∈ s.inf.places, w.e = 1 ∧ ∀ t : Valued.ResidueField (PadicAlgCl R.p),
+    (redPolyσ σ₀ (CPolynomial.toPoly w.μ)).eval t = 0 →
+    PtCondP (Fst C.n (redBivσ σ₀ C.toPoly)) 1 ((redPolyσ σ₀ (CPolynomial.toPoly w.α)).eval t)
+      ((redPolyσ σ₀ (CPolynomial.toPoly (lget w.ys 0))).eval t)
+
+variable (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* ℚ_[R.p]} (hR : R.Realizes σ₀)
+local notation "𝕂" => PadicAlgCl R.p
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] (s : WSuppK K W)
+variable (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+include hR in
+theorem ordRedP_sound (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (hsF : SuppFacts S C B mc Bi mci s) (m : Mults) (hm : checkMults s m = true)
+    (hdeg : Risch.AlgC.M2.degWK s m = 0) (h : RedHypP R σ₀ C s)
+    (fuel N : ℕ) (hN : ordRedP R C s m fuel = some N) (D : Divisor C) (hD : ⇑D = wdivFun C s m) :
+    1 ≤ N ∧ LinEqP C.n (redBivσ σ₀ C.toPoly) (N • redDivσP σ₀ C D) 0 := by
+  sorry
+
+end F_RedHyp
+
+-- P6/OrdCompMainP.lean
+section F_OrdCompMainP
+open Polynomial CompPoly Risch.GC Risch.G5 Risch.G5.K Risch.GC.K Valued IsDedekindDomain Risch.AlgC.M2
+  Risch.AlgC.M4
+open Risch.AlgC.M1 (PF oRedP)
+open Risch.AlgC.M3 (degK3)
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {W : Type} [Inhabited W] {S : Risch.AlgC.IrrCertSystem K W}
+variable (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* ℚ_[R.p]} (hR : R.Realizes σ₀)
+local notation "𝕂" => PadicAlgCl R.p
+include hR in
+theorem ordRedP_complete (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C)
+    (hsq : (topF C.n C.toPoly).Separable)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (s : WSuppK K W)
+    (hsF : SuppFacts S C B mc Bi mci s) (m : Mults) (hm : checkMults s m = true)
+    (hdeg : Risch.AlgC.M2.degWK s m = 0) (h : RedHypP R σ₀ C s)
+    (fuel : ℕ) (hfuel : ordFuelP R.p C.n ≤ fuel) :
+    ∃ N, ordRedP R C s m fuel = some N := by
+  sorry
+
+end F_OrdCompMainP
+
+-- P6/PlaceProdP.lean
+section F_PlaceProdP
+open Polynomial Risch.GC Risch.GC.K Risch.G5.K CompPoly
+open Risch.AlgC (IrrCertSystem)
+local notation "tp" => CPolynomial.toPoly
+section Defs
+variable {K : Type} [Field K] [DecidableEq K]
+def invModK (μ a : Poly K) : Poly K :=
+  let r := CPolynomial.normXgcd (a % μ) μ
+  if r.1 == 1 then r.2.1 % μ else 0
+
+def preW (μ α c : Poly K) (e : ℕ) (ys : List (Poly K)) : PlaceWK K Unit :=
+  { πIrr := (), μ := μ, μIrr := (), α := α, e := e, c := c, cinv := 0, ys := ys, M := 0, z0 := 0, dinv := 0,
+    unif := [], resgen := [] }
+
+def coefF (C : Curve K) (μ α c : Poly K) (e : ℕ) (ys : List (Poly K)) (j : ℕ) : Poly K :=
+  nred μ (lget (zget ((preW μ α c e ys).G C (j + 1)) 0) j)
+
+def liftYs (C : Curve K) (μ α c dinv : Poly K) (e : ℕ) : ℕ → List (Poly K) → List (Poly K)
+  | 0, ys => ys
+  | k + 1, ys => liftYs C μ α c dinv e k (ys ++ [nred μ (-(coefF C μ α c e ys (ys.length + e - 1)) * dinv)])
+
+def a10P (C : Curve K) (μ α η : Poly K) : Poly K := coefF C μ α 1 1 [η] 1
+
+def a0eP (C : Curve K) (μ α η : Poly K) (e : ℕ) : Poly K := coefF C μ α 0 1 [η, 1] e
+
+def cwP (C : Curve K) (μ α η : Poly K) (e : ℕ) : Poly K × Poly K :=
+  if e = 1 then (1, nred μ (-(a10P C μ α η) * invModK μ (a0eP C μ α η 1)))
+  else (nred μ (-(a0eP C μ α η e) * invModK μ (a10P C μ α η)), 1)
+
+def dinvP (C : Curve K) (μ α η : Poly K) (e : ℕ) : Poly K :=
+  invModK μ (nred μ (pCK (e : K) * a0eP C μ α η e * (cwP C μ α η e).2 ^ (e - 1)))
+
+def precP (e N : ℕ) : ℕ := max N (e + 1)
+
+def ysP (C : Curve K) (μ α η : Poly K) (e N : ℕ) : List (Poly K) :=
+  liftYs C μ α (cwP C μ α η e).1 (dinvP C μ α η e) e (precP e N - 1) [nred μ η, (cwP C μ α η e).2]
+
+def placeP {W : Type} (S : IrrCertSystem K W) (C : Curve K) (π μ α η : Poly K) (e N : ℕ) (u r : List (Poly K)) :
+    PlaceWK K W :=
+  let ys := ysP C μ α η e N
+  let L := precP e N
+  { πIrr := S.produce π, μ := μ, μIrr := S.produce μ, α := α, e := e, c := (cwP C μ α η e).1,
+    cinv := invModK μ (cwP C μ α η e).1, ys := ys.take L, M := L + e - 1, z0 := lget ys L,
+    dinv := dinvP C μ α η e, unif := u, resgen := r }
+
+end Defs
+section Values
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+end Values
+end F_PlaceProdP
+
+-- P6/SupportP.lean
+section F_SupportP
+open CompPoly Risch Risch.GC Risch.NumField Risch.AlgC Risch.AlgC.F2 Risch.AlgC.M1
+open Risch.AlgC (IrrCertSystem)
+variable {W : Type} [Inhabited W]
+def fibAtQ (C : Curve ℚ) (a : ℚ) : PQ :=
+  ((List.range (C.n + 1)).map fun i => pC ((Risch.GC.K.coefA C i).eval a) * pX ^ i).sum
+
+def fibAtNF {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.poly)] (C : Curve ℚ) : Poly (NF P) :=
+  ((List.range (C.n + 1)).map fun i => CPolynomial.C (NF.ofCPoly (Risch.GC.K.coefA C i)) * CPolynomial.X ^ i).sum
+
+def unifP (n e : ℕ) (π : PQ) (g : List PQ) : List PQ := if e = 1 then π :: List.replicate (n - 1) 0 else g
+
+def placeQP (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) (ge : PQ × ℕ) : Risch.GC.K.PlaceWK ℚ W :=
+  if ge.1.natDegree ≤ 1 then
+    placeP S C π π pX (pC (-ge.1.coeff 0)) ge.2 N (unifP C.n ge.2 π (coordsQ C.n ge.1))
+      ((List.range C.n).map fun i => if i = 0 then pX else 0)
+  else
+    placeP S C π ge.1 (pC (-π.coeff 0)) pX ge.2 N (unifP C.n ge.2 π (coordsQ C.n ge.1))
+      ((List.range C.n).map fun i => if i = 1 then 1 else 0)
+
+def fibreQP (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) : Risch.GC.K.FibreWK ℚ W :=
+  let gs := factorQ (fibAtQ C (-π.coeff 0))
+  ⟨π, gs.map (placeQP S C π N), sepsOf (gs.map fun ge => coordsQ C.n ge.1)⟩
+
+def placeNFP {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.poly)] (S : IrrCertSystem ℚ W)
+    (C : Curve ℚ) (π : PQ) (N : ℕ) (ge : Poly (NF P) × ℕ) : Risch.GC.K.PlaceWK ℚ W :=
+  let r := resNF C.n π ge.1
+  placeP S C π r.1 r.2.1 r.2.2.1 ge.2 N (unifP C.n ge.2 π (coordsNF C.n ge.1)) r.2.2.2
+
+def fibreNFP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) :
+    Risch.GC.K.FibreWK ℚ W :=
+  if h : 2 ≤ π.natDegree ∧ checkIrrZ π (zcertOf π) = true then
+    haveI := fact_irreducible_of_checkIrrZ π h.1 (zcertOf π) h.2
+    let P := nfParams π h.1
+    let gs := (F P).factor (fibAtNF (P := P) C)
+    ⟨π, gs.map (placeNFP S C π N), sepsOf (gs.map fun ge => coordsNF C.n ge.1)⟩
+  else ⟨π, [], []⟩
+
+def fibreP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) : Risch.GC.K.FibreWK ℚ W :=
+  if π.natDegree ≤ 1 then fibreQP S C π N else fibreNFP F S C π N
+
+def supportP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput) (N : ℕ) : Risch.GC.K.WSuppK ℚ W :=
+  let V := (Risch.AlgC.M4.P3.hermP inp.C (Risch.AlgC.M4.P4.gP inp)).r.d
+  ⟨(factorQ V).map fun πe => fibreP F S inp.C πe.1 N, fibreQP S inp.C.atInf pX N⟩
+
+end F_SupportP
+
+-- P6/PrinOfP.lean
+section F_PrinOfP
+open CompPoly Risch Risch.GC Risch.Linear
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+def boundPrinP (n dδ : ℕ) (m : Mults) : ℕ := max (n - 1) (((dδ : ℕ) : ℤ) - minInfP m).toNat
+
+def uStarP (n M : ℕ) (u : List (Poly K)) : List (Poly K) :=
+  (List.range n).map fun k => recip (lget u k) (M - k)
+
+def condInfP (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) (M dδ : ℕ) (u : List (Poly K)) : List K :=
+  (s.inf.places.zip m.inf).flatMap fun wm =>
+    M2.condVecK C.atInf wm.1 (((M : ℤ) - dδ + wm.2).toNat) (uStarP C.n M u)
+
+def invOfP (C : Curve K) (u : List (Poly K)) (δ δ' : Poly K) (M' : ℕ) : Option (List (Poly K)) :=
+  let n := C.n
+  let us' := unkP n M'
+  let Ps : List (List (Poly K)) := us'.map fun c => prodCoords n (mcPowP C) u (M2.monoUK n c.1 c.2)
+  let rhs := lscale (δ * δ') (mcPowP C).one
+  let D2 := max (Ps.foldl (fun a P => max a (M2.maxDegK P)) 0) (M2.maxDegK rhs)
+  let rows := n * (D2 + 1)
+  let A : Matrix (Fin rows) (Fin us'.length) K := fun r c =>
+    (lget (Ps.getD c []) (r / (D2 + 1))).coeff (r % (D2 + 1))
+  let b : Fin rows → K := fun r => (lget rhs (r / (D2 + 1))).coeff (r % (D2 + 1))
+  match solveF rows us'.length A b with
+  | .inr _ => none
+  | .inl x => some (M2.combUK n us' fun c => if h : c < us'.length then x ⟨c, h⟩ else 0)
+
+def prinOfP (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) : Option (PCert K) :=
+  let n := C.n
+  let ps := s.fins.map (·.π)
+  let aexp := (s.fins.zip m.fin).map fun fd => M2.clearExpK fd.1 fd.2
+  let aexp' := (s.fins.zip (M1.negM m).fin).map fun fd => M2.clearExpK fd.1 fd.2
+  let δ := piPow ps aexp
+  let δ' := piPow ps aexp'
+  let M := boundPrinP n δ.natDegree m
+  let us := unkP n M
+  let col : ℕ × ℕ → List K := fun c =>
+    M2.condAllK C s m (M2.monoUK n c.1 c.2) ++ condInfP C s m M δ.natDegree (M2.monoUK n c.1 c.2)
+  let rows := (col (0, 0)).length
+  let cols : List (List K) := us.map col
+  let A : Matrix (Fin rows) (Fin us.length) K := fun r c => (cols.getD c []).getD r 0
+  match (kernelF rows us.length A).find? (fun v => decide (v ≠ 0)) with
+  | none => none
+  | some v =>
+    let u := M2.combUK n us fun c => if h : c < us.length then v ⟨c, h⟩ else 0
+    match invOfP C u δ δ' (boundPrinP n δ'.natDegree (M1.negM m)) with
+    | none => none
+    | some u' =>
+      let pc : PCert K := ⟨u, aexp, u', aexp'⟩
+      if Risch.GC.K.checkPrinRest C (powBK n) (mcPowP C) s m (M2.zeroOnK s) pc then some pc else none
+
+end F_PrinOfP
+
+-- P6/PrinKerP.lean
+section F_PrinKerP
+open CompPoly Risch Risch.GC Risch.GC.K Risch.Linear Polynomial Risch.AlgC.M2 IsDedekindDomain Matrix
+open Risch.AlgC (IrrCertSystem)
+local notation "tp" => CPolynomial.toPoly
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+def deltaP (s : WSuppK K W) (m : Mults) : Poly K := piPow (s.fins.map (·.π)) (aexpOfK s m)
+
+def boundOfP (C : Curve K) (s : WSuppK K W) (m : Mults) : ℕ := boundPrinP C.n (deltaP s m).natDegree m
+
+def precPP (C : Curve K) (s : WSuppK K W) (m : Mults) : Bool :=
+  precPKFin s m && (s.inf.places.zip m.inf).all fun wm =>
+    wm.1.e == 1 && decide (((boundOfP C s m : ℕ) : ℤ) - (deltaP s m).natDegree + wm.2 < wm.1.ys.length)
+
+section Supp
+variable {S : IrrCertSystem K W} {C : Curve K} [Fact (Irreducible C.toPolyK)]
+  {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K} {mci : MaxCert K} {s : WSuppK K W}
+local notation "ιA" => algebraMap (Polynomial K) (FF C)
+end Supp
+end F_PrinKerP
+
+-- P6/PrinGenP.lean
+section F_PrinGenP
+open CompPoly Risch Risch.GC Risch.GC.K Risch.Linear Polynomial Risch.AlgC.M2 IsDedekindDomain Matrix
+open Risch.AlgC (IrrCertSystem)
+local notation "tp" => CPolynomial.toPoly
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+section Supp
+variable {S : IrrCertSystem K W} {C : Curve K} [Fact (Irreducible C.toPolyK)]
+  {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K} {mci : MaxCert K} {s : WSuppK K W}
+local notation "ιA" => algebraMap (Polynomial K) (FF C)
+structure CtxP (S : IrrCertSystem K W) (C : Curve K) [Fact (Irreducible C.toPolyK)] (B : OrderBasis K) (mc : MaxCert K)
+    (Bi : OrderBasis K) (mci : MaxCert K) (s : WSuppK K W) : Prop where
+  hs : SuppFacts S C B mc Bi mci s
+  hC : ClassPShape C
+  hsq : (topF C.n C.toPoly).Separable
+  hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))
+  hmaxP : BasisFacts C (powBK C.n) (mcPowP C)
+  hspan : OrderBasis.span C (powBK C.n) = Subalgebra.toSubmodule (integralClosure (Polynomial K) (FF C))
+  hmaxI : BasisFacts C.atInf (powBK C.atInf.n) (mcPowP C.atInf)
+
+end Supp
+end F_PrinGenP
+
+-- P6/PrinSpecP.lean
+section F_PrinSpecP
+open CompPoly Risch Risch.GC Risch.GC.K Risch.Linear Polynomial Risch.AlgC.M2 IsDedekindDomain Matrix
+open Risch.AlgC (IrrCertSystem)
+local notation "tp" => CPolynomial.toPoly
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+section Complete
+variable {S : IrrCertSystem K W} {C : Curve K} [Fact (Irreducible C.toPolyK)]
+  {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K} {mci : MaxCert K} {s : WSuppK K W}
+local notation "ιA" => algebraMap (Polynomial K) (FF C)
+set_option maxHeartbeats 1600000 in
+theorem prinOfP_complete (hc : CtxP S C B mc Bi mci s) (m : Mults) (hm : checkMults s m = true)
+    (hp : precPP C s m = true)
+    (hpr : ∃ (E : Divisor C) (a : FF C), ⇑E = wdivFun C s m ∧ PrincipalRel C E 0 a) :
+    (prinOfP C s m).isSome := by
+  sorry
+
+end Complete
+theorem prinOfP_sound {S : IrrCertSystem K W} (C : Curve K) [Fact (Irreducible C.toPolyK)] (B : OrderBasis K)
+    (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (s : WSuppK K W) (hs : SuppFacts S C B mc Bi mci s)
+    (hmaxP : BasisFacts C (powBK C.n) (mcPowP C)) (m : Mults) (pc : PCert K) (h : prinOfP C s m = some pc) :
+    checkPrinRest C (powBK C.n) (mcPowP C) s m (zeroOnK s) pc = true ∧
+      ∃ D E : Divisor C, ⇑D = wdivFun C s m ∧ ⇑E = wdivFun C s (zeroOnK s) ∧
+        PrincipalRel C D E (aElem C (powBK C.n) s pc) := by
+  sorry
+
+end F_PrinSpecP
+
+-- P6/AtInf.lean
+section F_AtInf
+open Polynomial Risch.GC Risch.AlgC.M4
+section Forms
+variable {L : Type} [Field L] (n : ℕ) (F : L[X][X]) (hsh : ∀ i j, (F.coeff i).coeff j ≠ 0 → i + j ≤ n)
+end Forms
+section Smooth
+variable {L : Type} [Field L] (n : ℕ) (F : L[X][X]) (hsh : ∀ i j, (F.coeff i).coeff j ≠ 0 → i + j ≤ n)
+end Smooth
+section Curve
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+end Curve
+section FibreInf
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {W : Type} [Inhabited W] {S : Risch.AlgC.IrrCertSystem K W}
+end FibreInf
+section Supp
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {W : Type} [Inhabited W] {S : Risch.AlgC.IrrCertSystem K W}
+theorem suppFacts_P (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C)
+    (hsq : (topF C.n C.toPoly).Separable)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (hZ : ∀ q : Poly K, q.leadingCoeff = 1 → Irreducible (CompPoly.CPolynomial.toPoly q) → ∃ c, S.check q c = true)
+    (πs : List (Poly K)) (hnd : πs.Nodup)
+    (hπs : ∀ π ∈ πs, π.leadingCoeff = 1 ∧ Irreducible (CompPoly.CPolynomial.toPoly π))
+    (hXm : (Risch.GC.pXK : Poly K).leadingCoeff = 1)
+    (hXirr : Irreducible (CompPoly.CPolynomial.toPoly (Risch.GC.pXK : Poly K))) :
+    ∃ s : Risch.GC.K.WSuppK K W, s.fins.map (·.π) = πs ∧
+      Risch.GC.K.SuppFacts S C (powBK C.n) (mcPowP C) (powBK C.atInf.n) (mcPowP C.atInf) s := by
+  sorry
+
+end Supp
+end F_AtInf
+
+-- P6/SuppFactsP.lean
+section F_SuppFactsP
+open Polynomial CompPoly Risch.GC Risch.GC.K Risch.NumField
+open Risch.AlgC (IrrCertSystem FactorDeliverable)
+local notation "tp" => CPolynomial.toPoly
+variable {W : Type} [Inhabited W]
+theorem suppFacts_supportP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : Risch.AlgC.AlgInput)
+    [Fact (Irreducible inp.C.toPolyK)] (hC : ClassPShape inp.C) (hsq : (topF inp.C.n inp.C.toPoly).Separable)
+    (hsm : SmoothProjP inp.C.n (inp.C.toPoly.map (mapRingHom (algebraMap ℚ (AlgebraicClosure ℚ))))) (N : ℕ) :
+    SuppFacts S inp.C (powBK inp.C.n) (mcPowP inp.C) (powBK inp.C.atInf.n) (mcPowP inp.C.atInf)
+      (supportP F S inp N) := by
+  sorry
+
+end F_SuppFactsP
+
+-- P6/SpecP.lean
+section F_SpecP
+open Polynomial Risch.GC Risch.AlgC.M3 Risch.AlgC.M4
+section Proof
+variable {E : Type} [Field E]
+theorem specP_infDatumP (n : ℕ) (F : E[X][X]) (hsh : ∀ i j, (F.coeff i).coeff j ≠ 0 → i + j ≤ n)
+    (hmon : F.coeff n = 1) (hsep : (topF n F).Separable) : InfDatum.SpecP n F (infDatumP n F) := by
+  sorry
+
+end Proof
+end F_SpecP
+
+-- P6/RedCompatP.lean
+section F_RedCompatP
+open Polynomial Valued Risch.JacK Risch.AlgC.M3 Risch.AlgC.M4
+variable {p : ℕ} [Fact p.Prime]
+local notation "𝕂" => PadicAlgCl p
+theorem infDatumP_redCompat (n : ℕ) (F : 𝕂[X][X]) (hint : ∀ i, IntPoly (F.coeff i)) :
+    (infDatumP n F).RedCompat (infDatumP n (redBP F)) := by
+  sorry
+
+end F_RedCompatP
+```
+
+#### 2.27.32 P6's mutation table (checklist item 8; 2026-12-11)
+
+The spec is `~/scratch/adr62/p6/mutants.json`:
+- the draft is the 19 modules from `OrdRows` to `SupportP`: the signed-off executable bodies, and every module between
+  them and the tests' imports;
+- the tests are `Test/Adr62P6Rows`, `Adr62P6OrdRed`, `Adr62P6SupportP` and `Adr62P6PrinOfP`;
+- 103 proofs are `sorry`'d (rule 12).
+
+The 32 mutants cover `placeP` and its helpers (S1–S9), `supportP`'s fibres (S10–S16), `prinOfP` and `precPP` (P1–P8),
+and `ordRedP`'s search and rows (O1–O8).
+
+Command: `scripts/heavy_run.sh python3 scripts/mutate_common.py ~/scratch/adr62/p6/mutants.json --root
+~/scratch/wt-adr62 --memory-max 16384 --strict-listings`. BASE took 13.6 s, peak 5524 MB. It exits 0:
+
+```
+S1 precP: max N e: 1 #guard failures -> caught
+S2 cwP: w₀ sign (e = 1): 2 -> caught
+S3 cwP: c sign (e ≥ 2): 6 -> caught
+S4 liftYs: index + e: 16 -> caught
+S5 placeP: M + 1: 11 -> caught
+S6 placeP: z0 off by one: 11 -> caught
+S7 dinvP: pivot without e: 6 -> caught
+S8 a10P: coefficient 0: 8 -> caught
+S9 a0eP: y = η: 16 -> caught
+S10 unifP: swapped: 11 -> caught
+S11 placeQP: residue generator y for x: 7 -> caught
+S12 placeQP: η = 0 for z: 12 -> caught
+S13 fibreQP: no separators: 5 -> caught
+S14 fibreP: threshold 2: 1 -> caught
+S15 supportP: infinity on C: 1 -> caught
+S16 supportP: fibres over the derivative's factors: 1 -> caught
+P1 boundPrinP: min dropped: 4 -> caught
+P2 condInfP: deg δ dropped: 4 -> caught
+P3 uStarP: no reflection: 2 -> caught
+P4 prinOfP: self-check dropped: 1 -> caught
+P5 prinOfP: rows at infinity dropped: 4 -> caught
+P6 prinOfP: inverse bound for m: 1 -> caught
+P7 precPP: e = 1 dropped: 1 -> caught
+P8 precPP: finite clause dropped: 1 -> caught
+O1 ordRedP: search from 0: 4 -> caught
+O2 ordSearchP: answers N + 1: 7 -> caught
+O3 boundP: N·min → min: 2 -> caught
+O4 rowsInfP: dq dropped: 6 -> caught
+O5 condP: N·m → m: 6 -> caught
+O6 remapInf: k dropped: 9 -> caught
+O7 unkP: without + 1: 10 -> caught
+O8 redListP: leading 0: 1 -> caught
+summary: 32 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors
+```
+
+The first run (exit 1) had 10 survivors. Each is now caught by a new guard (commit 0a414a11):
+
+| survivor | why it survived | new guard |
+|---|---|---|
+| S1 | every test used `N ≥ e + 1` | fibres at precision 1 |
+| S14 | over `x² − x + 1` the two fibres coincide (`y = 0` on all of `x³ + 1 = 0`) | `fibreP` over `x² − 2`, where `fibreQP` fails `checkFibreK` |
+| S15 | on `y³ = x³ + 1`, `C` over `x = 0` and `C.atInf` over `t = 0` have the same fibre | `supportP` on `y³ = x³ + 2` |
+| P3 | the conditions at infinity were never active (equal multiplicities at `Q₁`, `Q₂`) | `div (y − x) = 2Q₁ − Q₂`, `div (y² + xy + x²)` |
+| P5, P6 | as P3; and no inverse needed a larger bound than `m`'s | `(y − 1)²/x³` (inverse `(y² + y + 1)²/x³`), `(y² + y + 1)/x⁶`, `x³/(y − 1)` at precision 12 |
+| P8 | `precPP` was never false through its finite clause | `div x³` at precision 1 |
+| O1, O8 | nothing called `ordRedP` (only `ordSearchP`) | `ordRedP` over `ℚ` at `p = 7` on `y³ = x³ + 1` |
+| O3 | every tested `m_∞` was 0 | `P₁ − Q₁` and `2P₁ − Q₂` (order 3) |
+
+The edited tests take 2.6 s, 4.1 s and 9.9 s, peak 4.7 GB each.
 
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
