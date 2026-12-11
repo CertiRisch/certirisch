@@ -315,12 +315,26 @@ namespace Risch.TB
 
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.M2I Risch.TB.AI Risch.TB.SF Risch.Analytic
 
+/-- **(ADR 0063 S4-S3) Pass 1 refuses no `rootOverLog` on `sfIn` inputs or `NoLedgerRun` runs in
+class** (`L5.loopA_ne_root`, `loopA_ne_root_nl`). -/
+theorem loopA_ne_root_sfnl (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
+    (hκ : RealK κ) (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
+    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) (b : BSt (FQ k) (FQ (k + nEL e₀))) :
+    (loopA (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms
+      (fuelOf e₀) {} false BSt.init).1 ≠ .fail .rootOverLog b := by
+  rcases hsf with hs | hn
+  · exact L5.loopA_ne_root (φ := liftHom k (nEL e₀)) (liftHom k (nEL e₀)).injective κ (fun _ => rfl)
+      (fun y hy => ANZ.of_Pc hy) hdef (sfIn_sub hs) hch (cf := cfFQ rep k (nEL e₀)) (fuelOf e₀) false
+      BSt.init b
+  · exact loopA_ne_root_nl rep k e₀ (NL.noLedgerB_of_run rep k e₀ hn) κ r hκ hdef hch b
+
 /-- **TB-S8 on `sfIn` and `NoLedgerRun` (stage 2b-ii-b; widened, ADR 0063 S2-S1; S4-S2's first two
 disjuncts, `buildFQ_complete` in `S8L.lean` has the third). The builder builds every input in class**: real
 parameters, defined at `cS r`, a transcendental chain there, and `sfIn` or a run whose pass 1 keeps
 an empty ledger and pushes no witness generator (`NoLedgerRun`). Every refusal is excluded:
 `undefined` (TB-S6 against `ValidC`), `rootOverLog` (TB-S6 against `ChainTrans`), `internal` (never),
-and `outOfScope`: not `"symbol in pass 1"` (`sfIn`, or `noLedgerB` from `NoLedgerRun`), not the fuel
+and `outOfScope`: not `"witness generator in pass 1"` (pass 1 refuses no `rootOverLog`), not the fuel
 (TB-S12), not a repeated charge (`loopA_no_repeat`, `loopA_no_repeat_nl`), not an `undefined` after a
 witness generator (`bpass_undef_cls`; none in a `NoLedgerRun` run). -/
 theorem buildFQ_complete_sfnl (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
@@ -333,7 +347,9 @@ theorem buildFQ_complete_sfnl (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ 
     exfalso
     cases why with
     | undefined => exact buildFQ_undefined rep k e₀ hb ⟨κ, r, hκ, hdef⟩
-    | rootOverLog => exact (buildFQ_rootOverLog rep k e₀ hb) κ r hκ hdef hch
+    | rootOverLog =>
+      obtain ⟨b, hla⟩ := buildFQ_rootOverLog_fail rep k e₀ hb
+      exact loopA_ne_root_sfnl rep k e₀ κ r hκ hdef hch hsf b hla
     | internal m => exact buildFQ_ne_internal rep k e₀ m hb
     | outOfScope str =>
       have hb0 := hb
@@ -344,9 +360,7 @@ theorem buildFQ_complete_sfnl (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ 
       · rename_i w b _ _ hla
         simp only [Except.error.injEq] at hb
         split_ifs at hb with h1 h2
-        · rcases hsf with hsf | hsf
-          · rw [hsf] at h1; exact absurd h1.2.1 (by decide)
-          · rw [NL.noLedgerB_of_run rep k e₀ hsf] at h1; exact absurd h1.2.2 (by decide)
+        · exact loopA_ne_root_sfnl rep k e₀ κ r hκ hdef hch hsf b (by rw [hla, h1.1])
         · obtain ⟨rn', hr, hp⟩ := Ex.loopA_fail _ _ _ _ .init RefuseC.undefined b
             (by intro m h'; cases h') (by rw [hla, h2.1])
           rcases hsf with hsf | hsf

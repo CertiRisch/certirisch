@@ -220,18 +220,7 @@ def InTransClass (e₀ : ExprK K₀) : Prop :=
     e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) ∧
     ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀
 
-open Risch.Analytic in
-/-- **TB-D8 (v5). What a refusal claims.** `undefined`: `e₀` is defined in no `cS r` at real
-parameter values. `rootOverLog`: wherever `e₀` is defined there, its post-order chain is not transcendental
-(v6, ADR 0063 step 2: no `sfIn` conjunct; `buildCT` refuses it only on `sfIn` inputs or runs whose
-pass 1 keeps an empty ledger and pushes no witness generator (`noLedgerB`)). `outOfScope`: nothing (the fuel). `internal`: `False`. -/
-def RefuseC.Meaning (e₀ : ExprK K₀) : RefuseC → Prop
-  | .undefined => ¬ ValidC e₀
-  | .rootOverLog => ∀ (κ : K₀ →+* ℂ) (r : ℝ), RealK κ →
-      e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) →
-      ¬ ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀
-  | .outOfScope _ => True
-  | .internal _ => False
+-- TB-D8's `RefuseC.Meaning` (v7, ADR 0063 S4-D6) is below, after `NoWitRun` and `LedgerIndep`.
 
 end Class
 
@@ -431,6 +420,30 @@ def LedgerIndep (cf : BCfg K₀ K) (e₀ : ExprK K₀) (κ : K₀ →+* ℂ) (r 
 
 end NoLedger
 
+section Meaning4
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+open Risch.Analytic in
+/-- **TB-D8 (v7; ADR 0063 S4-D6, signed off 2026-12-11: takes the run's configuration). What a
+refusal claims.** `undefined`: `e₀` is defined in no `cS r` at real parameter values. `rootOverLog`:
+wherever `e₀` is defined there **and the run is in step 4's class there** (`sfIn`, or an empty-ledger
+witness-free pass 1, or a witness-free pass 1 whose ledger constants are independent), its post-order
+chain is not transcendental (v6 claimed it unconditionally; `buildCT` refuses it only on `sfIn` inputs
+or runs whose pass 1 pushes no witness generator, `noWitB`, S4-D7). `outOfScope`: nothing (the fuel).
+`internal`: `False`. -/
+def RefuseC.Meaning (cf : BCfg K₀ K) (e₀ : ExprK K₀) : RefuseC → Prop
+  | .undefined => ¬ ValidC e₀
+  | .rootOverLog => ∀ (κ : K₀ →+* ℂ) (r : ℝ), RealK κ →
+      e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) →
+      (sfIn e₀ = true ∨ NoLedgerRun cf e₀ ∨ (NoWitRun cf e₀ ∧ LedgerIndep cf e₀ κ r)) →
+      ¬ ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀
+  | .outOfScope _ => True
+  | .internal _ => False
+
+end Meaning4
+
 open Risch.Analytic in
 /-- **ADR 0063 S4-D4 (signed off 2026-12-11). The transcendental class with independent ledger
 constants**, for a representative `rep`: defined at real parameter values `κ`, transcendental chain
@@ -460,7 +473,7 @@ structure TowerBuilderFQ (k : ℕ) where
     (sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ ∨
       (NoWitRun (cfFQ rep k (nEL e₀)) e₀ ∧ LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r)) →
     ∃ c, build rep e₀ = .ok c
-  refused_meaning : ∀ rep e₀ why, build rep e₀ = .error why → why.Meaning e₀
+  refused_meaning : ∀ rep e₀ why, build rep e₀ = .error why → why.Meaning (cfFQ rep k (nEL e₀)) e₀
   ledger_free : ∀ rep e₀ c, build rep e₀ = .ok c →
     ledgerFreeB (cfFQ rep k (nEL e₀)) c.ledger = true → LedgerFree (symsFQ k (nEL e₀)) c.ledger
 

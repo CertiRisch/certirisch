@@ -33,18 +33,20 @@ def ResultE.Decided {rep : FQRep} {e₀ : ExprK (FQ k)} : ResultE rep e₀ → P
     parts.any (fun pr => match pr.2 with | .notElementary => true | _ => false) = true
   | .refused _ => False
 
-/-- **C-D7.** -/
-def RefuseE.Meaning (S : ExprK (FQ k) → Prop) (e₀ : ExprK (FQ k)) : RefuseE → Prop
-  | .builder w => w.Meaning e₀
+/-- **C-D7 (amended, ADR 0063 E1, signed off 2026-12-11: takes `rep`).** A builder refusal means
+what TB-D8 (v7, S4-D6) says at the run's configuration `cfFQ rep k (nEL e₀)`. -/
+def RefuseE.Meaning (rep : FQRep) (S : ExprK (FQ k) → Prop) (e₀ : ExprK (FQ k)) : RefuseE → Prop
+  | .builder w => w.Meaning (cfFQ rep k (nEL e₀)) e₀
   | _ => ¬ (ValidC e₀ ∧ S e₀)
 
-/-- **C-D8 (v3). ADR 0052's `CompleteOn` (A-D6) for exp towers over `FQ k`.** No
+/-- **C-D8 (v3; amended, ADR 0063 E1, signed off 2026-12-11: `refused_meaning` reads
+`why.Meaning rep S e₀`). ADR 0052's `CompleteOn` (A-D6) for exp towers over `FQ k`.** No
 `refused_of_invalid` field (decision 3, the lead). `sound` is on every input (`ExpSound`). -/
 structure ExpCompleteOn {rep : FQRep} (S : ExprK (FQ k) → Prop)
     (run : (e₀ : ExprK (FQ k)) → ResultE rep e₀) : Prop where
   sound : ExpSound run
   total : ∀ e₀, ValidC e₀ → S e₀ → (run e₀).Decided
-  refused_meaning : ∀ e₀ why, run e₀ = .refused why → why.Meaning S e₀
+  refused_meaning : ∀ e₀ why, run e₀ = .refused why → why.Meaning rep S e₀
 
 /-- **C-D13. The relation proposer of the headline** (untrusted, computable; body in the `notFree`
 ADR, the lead's split: the ledger's exponents' `ℚ`-relations by `spanQS`, the split by reduction

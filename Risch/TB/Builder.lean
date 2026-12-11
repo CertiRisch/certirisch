@@ -39,15 +39,15 @@ inductive RefuseC where
   | undefined
   /-- An exp whose argument's derivative has a fractional coefficient on a log generator that no
   rescaled or rebased exp generator absorbs (after the coprime-base split, decision 2). (v5) Only
-  on `sfIn` inputs, (v6, ADR 0063 step 2) or on runs whose pass 1 keeps an empty ledger
-  and pushes no witness generator (`noLedgerB`), where its meaning (out of the post-order transcendental class) is
-  claimed; otherwise the run refuses `outOfScope "symbol in pass 1"` instead (step 4 lifts
-  this under the independence condition). -/
+  on `sfIn` inputs, (v7, ADR 0063 S4-D7) or on runs whose pass 1 pushes no witness generator
+  (`noWitB`), where its meaning (S4-D6: out of the post-order transcendental class wherever the run
+  is in step 4's class) is claimed; otherwise the run refuses `outOfScope "witness generator in
+  pass 1"` instead. -/
   | rootOverLog
   /-- **(v3: decision 3, H2)** An honest out-of-scope refusal: claims nothing. Its reasons: the
   restarts exceed `fuelOf e₀` (TB-S12: never on in-class `sfIn` inputs), and (v5, v6) a would-be
-  `rootOverLog` on an input outside `sfIn` whose pass 1 makes a ledger entry or
-  pushes a witness generator (`noLedgerB`, decided by the run), and (stage 2, the lead
+  `rootOverLog` on an input outside `sfIn` whose pass 1 pushes a witness generator (v7, ADR 0063
+  S4-D7: `noWitB`, decided by the run; v6 also refused a ledger entry, `noLedgerB`), and (stage 2, the lead
   2026-11-27) a restart that would charge an already-charged pair (`"repeat"`, decided by the run;
   TB-S8 shows it never happens on in-class inputs). `outOfClass` is removed (v3); v3's exponent
   cap is removed (v4, re-review H-A). -/
@@ -870,14 +870,14 @@ def buildCT (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
   let pick (cs : List (RepCertC K₀ K)) := pickC cf e₀ cs 0 none
   match loopA cf sub sub0 (fuelOf e₀) {} false BSt.init with
   | (.fail w b, _, _) =>
-    -- (v5, review of v4 L-2) `rootOverLog` is claimed only on `sfIn` inputs; (ADR 0063 step 2, the
-    -- lead 2026-12-10, option (A)) or on runs whose pass 1 keeps an empty ledger and pushes no witness generator (`noLedgerB`);
-    -- otherwise `outOfScope` (step 4 lifts this under the independence condition).
+    -- (v5, review of v4 L-2) `rootOverLog` is claimed only on `sfIn` inputs; (ADR 0063 S4-D7, the
+    -- lead's decision 3, keyed on `noWitB`; step 2's guard was keyed on `noLedgerB`) or on runs whose
+    -- pass 1 pushes no witness generator; otherwise `outOfScope` (the `notFree` ADR's N4).
     -- (stage 2b, the lead 2026-11-28, option (A′)) a formal-zero refusal (`undefined`) after a
     -- witness generator answers `outOfScope`, claiming nothing, on every input (decided by the run,
     -- like `"repeat"`: TB-S8 shows it never happens on in-class inputs)
-    (.error (if w = .rootOverLog ∧ sfIn e₀ = false ∧ noLedgerB cf e₀ = false then
-        .outOfScope "symbol in pass 1"
+    (.error (if w = .rootOverLog ∧ sfIn e₀ = false ∧ noWitB cf e₀ = false then
+        .outOfScope "witness generator in pass 1"
       else if w = .undefined ∧
         b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) then
         .outOfScope "undefined after a witness generator"
