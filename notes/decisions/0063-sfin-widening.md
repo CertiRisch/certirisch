@@ -5,7 +5,7 @@
 - Step 0 is done (§8).
 - Step 2's statement texts are drafted, for sign-off (§9), with no proofs yet.
 - Steps 2 and 3 are proved and merged (§9.9, §10.9).
-- Step 4 is scoped (§11); the lead's decisions are in §11.9. Stage 4.0 is done (§11.10); 4.1 is signed off (§11.11); 4.2 is done on `adr63-step4`, not merged, its trust base signed off and its gate run (§11.12, §11.13); 4.3 next, then the `notFree` ADR; trigger 11,000.
+- Step 4 is scoped (§11); the lead's decisions are in §11.9. Stage 4.0 is done (§11.10); 4.1 is signed off (§11.11); 4.2 is done on `adr63-step4`, not merged, merged (`eee30180`; §11.12, §11.13). 4.3 is at its checkpoint (§11.14): two decisions open, trust-base changes for sign-off; then the `notFree` ADR; trigger 11,000.
 - **Number:** reserved on `main` (`987b7c7c`, rule 14b).
 - **Branch:** `adr63-sfin-widen` (`~/scratch/wt-adr63`).
 - **Scratch:** `~/scratch/adr63/`. The corpus scripts are `notsf.py` and `widen_b.py`; the compiled
@@ -1645,3 +1645,66 @@ a descent), 3 with a non-free ledger, 1 builder refusal. No witness certificate 
 
 So §11.12's corpus counts (799 against 3) measure each theorem's reach over existing behaviour;
 they are not the reason for the order.
+
+### 11.14 Stage 4.3 checkpoint (2026-12-11; branch `adr63-step43`, not merged)
+
+**Proved** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`; full `lake build`
+green):
+- **The realization on a realized ledger** (`NL/RXL.lean`): `RX` taken over `K` (`φ = id`, `κ''`
+  reading the symbols); `LReal` (every entry `E(κ''a) = κ''b`) and `LReal.comb`; the visits that read
+  the ledger (`RX.visit_genEq`, `RX.act_rwEq`, `RX.act_rwLq`) and `RX.visitL`.
+- **Step 2's walk generalized**: its walk files (`RXStep`, `WalkN`, `ExitN`, `RootN`, `SInStep`,
+  `L5N`'s `l5_nl`) take the builder's base field and input apart from the invariant's (proofs
+  unchanged). `NL/WalkL.lean`: `walk_allL`, `bpass_nrL`, `reached_scaleL`, `loopA_ne_rootL`.
+- **The class over `FQ`** (`NL/CompleteL.lean`): pass 1's log entries are exact (`NL/Ab.lean`), so
+  consistency is realization; definedness and the chain transfer to `e₀.mapC ι`
+  (`chainTrans_mapC`). On `NoWitRun` with `IndepRun`: `loopA_ne_root_indep`, `loopA_no_repeat_indep`.
+- **S4-S2 and S4-S2b, as signed** (`TB/S8L.lean`): `buildFQ_complete` and the field
+  `TowerBuilderFQ.complete` with the third disjunct; `fuelOf_sufficient` on `sfIn ∨ NoWitRun`.
+- **The symbol order** (`NL/Ord.lean`, `OrdStep.lean`, `OrdPass.lean`): every pass-1 state without a
+  witness generator lies over `SymF cf ℓ`, the subfield of `ι(K₀)` and the first `ℓ = L.length`
+  symbols, and entry `i`'s data lie in `SymF cf i` (`bpass_OI`).
+- **S4-S5, as signed** (`NL/FreeFQ.lean`, `NL/FreeL.lean`): `ledgerFree_of_indep`, by `rel_zero`
+  (an integer relation among a realized ledger's exponents in symbol order is trivial: by its last
+  nonzero entry) and `ledgerFree_of_ord`.
+
+**Findings.**
+1. **S4-S2b's recorded risk does not arise.** `fuelOf_sufficient`'s proof never used the class.
+2. **S4-S2 needs no guard change.** On the class, pass 1 never refuses `rootOverLog`, so the guard
+   `"symbol in pass 1"` never fires. The guard (S4-D7) and the refusal meaning (S4-D6, S4-S3) matter
+   only for 4.4's `rootOverLog` claim on ledger runs.
+3. **Shifts are zero in pass 1** (`reached_shift`), so the generator invariant needed no shift
+   generalization; the ledger enters only through dropped constants and ledger vectors.
+4. **S4-S5 needs less than signed.** Its hypotheses `RealK κ` and `Defined` are unused, and it uses
+   only `IndepRun` (through S4-S0's `→`). The log half needs no `LogRelOK`: consistency puts every
+   `κ''σᵢ` in `A`, where `E` is injective (`Lg ∘ E = id`), so §11.7's `2πi·n` risk does not arise in
+   `cS r`.
+
+**Sizes:** about 2,180 raw lines in `Risch/` for 4.3 so far; 97 in `Test/` and `scripts/`.
+
+**Trust base, for sign-off before the gate:** the pins of S4-S2 (`buildFQ_complete`, the field),
+S4-S2b and S4-S5 in `Test/Adr55Statements.lean`; `STEP4` frozen texts; 10 new mutants; 9 mutant
+patterns moved to the amended texts.
+
+**Decisions for the lead.**
+- **D1, pass 2 (S4-S4's descent half).** When pass 1 records new log constants, pass 2 runs with
+  shifts, and its certificate is taken when it has a descent; `runCert` refuses every witness
+  certificate (`runCert_hasW`), with or without a descent. Pass 2's tower is pass 1's under the shift
+  automorphism `t ↦ t − h`, which is not a coefficient map, so the base-change lemmas do not apply.
+  - **(a, recommended)** Amend `buildCT` (TB-D5; a definition, for sign-off): take pass 2's
+    certificate only when it has no witness generator, else pass 1's. Conservative: P38 found no
+    witness certificate among the 2,451 built, so no corpus answer changes. S4-S4 then holds for
+    pass-2 certificates by the guard. About 100–200 lines with pins and mutants.
+  - **(b)** Prove that pass 2 pushes a witness generator only where pass 1 does: `decompLv`,
+    `splitIn` and `spanQS` equivariant under `t ↦ t − h`. About 1,000–2,500 lines (the re-basing
+    analogue, `CrossPass*`, is about 2,400).
+- **D2, S4-S0's converse (`IndepRun → LedgerIndep`).** The headlines use only `→` (proved at 4.2).
+  The symbol order is proved for witness-free passes only, and `ledgerIndep_iff` as signed has no
+  `NoWitRun`.
+  - **(a)** Extend the order invariant to witness pushes (`decompLv_lifts`, `splitIn_lifts` exist),
+    then the converse: about 450 lines.
+  - **(b, recommended)** Restate the converse under `NoWitRun` (the class has it): about 250 lines.
+  - **(c)** Pin only `→`.
+
+**Revised estimate:** D1 (a) 100–200; D2 (b) 250–400; 4.4 300–800; 4.5 400–1,000. Step 4 in all
+(4.1–4.5) about 5,000–6,500 raw lines, under the 11,000 trigger.
