@@ -49,6 +49,16 @@ def rdA := resDivP Risch.AlgC.F2.factorSystemNF Risch.GC.K.irrQZ inpA 0
   | .integral a => a.blocks.map (fun b => (b.1, b.2.map (·.1))) == [(pX, [pC 1])]
   | _ => false
 
+/-! ### `(1/3)·(y − 1)′/(y − 1)`: `m = 3`, so `c = g/(m·N) = 1/3` -/
+
+def e1 : Risch.GCInt.BElt := ldP C3 [-1, 1, 0] 1
+def inpD : AlgInput := ⟨C3, e1.c, 3 * e1.d⟩
+def rdD := resDivP Risch.AlgC.F2.factorSystemNF Risch.GC.K.irrQZ inpD 0
+#guard rdD.1 == 3 && M2.scaleOf rdD.2.2 == 1
+#guard match integrateM41 inpD with
+  | .integral a => a.blocks.length == 1 && a.blocks.all (fun b => b.1 == pX && b.2.map (·.1) == [pC (1 / 3)])
+  | _ => false
+
 /-! ### The degree test, forced -/
 
 def rdForced : ℕ × Risch.GC.K.WSuppK ℚ (IrrCert × Option Risch.NumField.ZCert) × Mults :=

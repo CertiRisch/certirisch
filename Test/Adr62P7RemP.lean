@@ -90,6 +90,10 @@ def sameValue (r g : BElt) : Bool :=
   (List.range 3).all fun k => lget r.c k * g.d == lget g.c k * r.d
 
 #guard sameValue (remP inpG s0 pcY 0) (gP inpG)
+-- a numerator with a `y³` term (`gP` reduces it mod `F`; `y³ = 1 − x³ − xy`)
+def inpL : AlgInput := ⟨C5, [0, 0, 0, 1], 1⟩
+#guard (gP inpL).c == [1 - pXK ^ 3, -pXK, 0] && (gP inpL).d == 1
+#guard sameValue (remP inpL s0 pcY 0) (gP inpL)
 -- negative control: `c = 1` changes the value
 #guard !sameValue (remP inpG s0 pcY 1) (gP inpG)
 
