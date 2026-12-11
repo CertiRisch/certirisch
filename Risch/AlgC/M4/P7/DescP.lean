@@ -522,4 +522,132 @@ theorem cl_fin_P (hC : ClassP inp.C) (R : AlgReal inp Ck L)
     Algebra.trace_algebraMap, nsmul_eq_mul, mul_one, Nat.cast_eq_zero] at hz
   exact Module.finrank_pos.ne' hz
 
+
+set_option maxHeartbeats 800000 in
+set_option synthInstance.maxHeartbeats 200000 in
+/-- **The CL lemma at an infinite place** (through `C.atInf`). -/
+theorem cl_inf_P (hC : ClassP inp.C) (R : AlgReal inp Ck L)
+    (w : Risch.GC.K.InfPlace inp.C)
+    {r : ℕ} (β : Fin r → Ck) (hβ : ∀ c : Fin r → ℚ, ∑ j, algebraMap ℚ Ck (c j) * β j = 0 → ∀ j, c j = 0)
+    (a : Fin r → FF inp.C) (k : ℤ)
+    (hu : ∑ j, algebraMap Ck L (β j) * embR R (a j) ≠ 0)
+    (h : ∀ (q : DPlace Ck L) (e : ℕ), DOver R q (.inr w) e →
+      (e : ℤ) * k ≤ (q.φ (∑ j, algebraMap Ck L (β j) * embR R (a j))).order) :
+    ∀ j, Risch.GC.K.Place.val inp.C (.inr w) (a j) ≤ WithZero.exp (-k) := by
+  classical
+  by_contra hcon
+  push Not at hcon
+  obtain ⟨j1, hj1⟩ := hcon
+  have hne : (Finset.univ : Finset (Fin r)).Nonempty := ⟨j1, Finset.mem_univ _⟩
+  obtain ⟨j0, -, hj0⟩ := Finset.exists_max_image Finset.univ
+    (fun j => Risch.GC.K.Place.val inp.C (.inr w) (a j)) hne
+  have hlt0 : WithZero.exp (-k) < Risch.GC.K.Place.val inp.C (.inr w) (a j0) :=
+    lt_of_lt_of_le hj1 (hj0 j1 (Finset.mem_univ _))
+  have ha0 : a j0 ≠ 0 := by
+    intro h0; rw [h0] at hlt0; simp only [Risch.GC.K.Place.val, map_zero] at hlt0
+    exact absurd hlt0 (not_lt.2 zero_le)
+  have hv0 : Risch.GC.K.Place.val inp.C (.inr w) (a j0) ≠ 0 := by
+    simp only [Risch.GC.K.Place.val]
+    exact (Valuation.ne_zero_iff _).2 ((map_ne_zero_iff _ (Risch.GC.K.phiInf inp.C).injective).2 ha0)
+  set m : ℤ := -WithZero.log (Risch.GC.K.Place.val inp.C (.inr w) (a j0)) with hm
+  have hvm : Risch.GC.K.Place.val inp.C (.inr w) (a j0) = WithZero.exp (-m) := by
+    rw [hm, neg_neg, WithZero.exp_log hv0]
+  have hvm' : Place.val inp.C (.inr w) (a j0) = WithZero.exp (-m) := by
+    rw [← Risch.K0.Wrap.placeVal_eq]; exact hvm
+  have hmk : m < k := by
+    rw [hvm, WithZero.exp_lt_exp] at hlt0; omega
+  set b : Fin r → FF inp.C := fun j => a j / a j0 with hb
+  have hbv : ∀ j, w.1.valuation (FF inp.C.atInf) ((Risch.GC.K.phiInf inp.C) (b j)) ≤ 1 := fun j => by
+    have h1 := hj0 j (Finset.mem_univ _)
+    simp only [Risch.GC.K.Place.val] at h1 hv0
+    rw [hb, map_div₀, map_div₀]
+    exact div_le_one_of_le₀ h1 zero_le
+  choose n d hnd using fun j => w.1.exists_primeCompl_mul_eq_of_integer (K := FF inp.C.atInf) ((Risch.GC.K.phiInf inp.C) (b j)) (hbv j)
+  have := w.1.isMaximal
+  let _ : Field (Risch.GC.K.OC inp.C.atInf ⧸ w.1.asIdeal) := Ideal.Quotient.field w.1.asIdeal
+  have : Algebra.FiniteType ℚ (Risch.GC.K.OC inp.C.atInf) :=
+    Algebra.FiniteType.trans (S := ℚ[X]) inferInstance inferInstance
+  have : Algebra.FiniteType ℚ (Risch.GC.K.OC inp.C.atInf ⧸ w.1.asIdeal) :=
+    Algebra.FiniteType.trans (S := Risch.GC.K.OC inp.C.atInf) inferInstance inferInstance
+  have : Module.Finite ℚ (Risch.GC.K.OC inp.C.atInf ⧸ w.1.asIdeal) :=
+    finite_of_finite_type_of_isJacobsonRing ℚ (Risch.GC.K.OC inp.C.atInf ⧸ w.1.asIdeal)
+  set mk := Ideal.Quotient.mk w.1.asIdeal
+  have hd0 : ∀ j, mk (d j : Risch.GC.K.OC inp.C.atInf) ≠ 0 := fun j h0 =>
+    (d j).2 (Ideal.Quotient.eq_zero_iff_mem.1 h0)
+  set γ : Fin r → Risch.GC.K.OC inp.C.atInf ⧸ w.1.asIdeal := fun j => mk (n j) / mk (d j) with hγ
+  -- at each embedding, the residues cancel
+  have hσ : ∀ σ : (Risch.GC.K.OC inp.C.atInf ⧸ w.1.asIdeal) →ₐ[ℚ] Ck, ∑ j, β j * σ (γ j) = 0 := by
+    intro σ
+    have hστ : ∀ c : ℚ, (σ : (Risch.GC.K.OC inp.C.atInf ⧸ w.1.asIdeal) →+* Ck)
+        (mk (algebraMap ℚ[X] (Risch.GC.K.OC inp.C.atInf) (Polynomial.C c))) = algebraMap ℚ Ck c := by
+      intro c
+      have e1 : mk (algebraMap ℚ[X] (Risch.GC.K.OC inp.C.atInf) (Polynomial.C c)) =
+          algebraMap ℚ (Risch.GC.K.OC inp.C.atInf ⧸ w.1.asIdeal) c := by
+        rw [← Ideal.Quotient.mk_algebraMap, IsScalarTower.algebraMap_apply ℚ ℚ[X]
+          (Risch.GC.K.OC inp.C.atInf), Polynomial.algebraMap_eq]
+      rw [e1]
+      exact σ.commutes c
+    obtain ⟨q, e, hD, hval⟩ := dplace_of_emb_inf_P hC R w σ
+    have hbj : ∀ j, (0 : WithTop ℤ) ≤ (q.φ (embR R (b j))).orderTop ∧
+        (q.φ (embR R (b j))).coeff 0 = σ (γ j) := fun j => by
+      have hbd : b j * (Risch.GC.K.phiInf inp.C).symm (d j : Risch.GC.K.OC inp.C.atInf) = (Risch.GC.K.phiInf inp.C).symm (n j : Risch.GC.K.OC inp.C.atInf) := by
+        apply (Risch.GC.K.phiInf inp.C).injective
+        rw [map_mul, RingEquiv.apply_symm_apply, RingEquiv.apply_symm_apply]
+        exact hnd j
+      have hm' : q.φ (embR R (b j)) * q.φ (embR R ((Risch.GC.K.phiInf inp.C).symm (d j : Risch.GC.K.OC inp.C.atInf))) =
+          q.φ (embR R ((Risch.GC.K.phiInf inp.C).symm (n j : Risch.GC.K.OC inp.C.atInf))) := by
+        rw [← map_mul, ← map_mul]; exact congrArg (fun z => q.φ (embR R z)) hbd
+      obtain ⟨h1, h2⟩ := hval (d j)
+      obtain ⟨h3, h4⟩ := hval (n j)
+      have hσd : σ (mk (d j)) ≠ 0 := fun h0 => hd0 j (σ.toRingHom.injective (by
+        rw [map_zero]; exact h0))
+      obtain ⟨h5, h6⟩ := nn_div_of_mul hm' h1 (by rw [h2]; exact hσd) h3
+      exact ⟨h5, by rw [h6, h2, h4, hγ, map_div₀]⟩
+    have hU : ∑ j, algebraMap Ck L (β j) * embR R (a j) =
+        embR R (a j0) * ∑ j, algebraMap Ck L (β j) * embR R (b j) := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      have hea : embR R (a j0) ≠ 0 := (_root_.map_ne_zero _).2 ha0
+      rw [hb, map_div₀]; field_simp
+    have hU0 : ∑ j, algebraMap Ck L (β j) * embR R (b j) ≠ 0 := by
+      intro h0; exact hu (hU.trans (by rw [h0, mul_zero]))
+    have hφa : q.φ (embR R (a j0)) ≠ 0 := (_root_.map_ne_zero _).2 ((_root_.map_ne_zero _).2 ha0)
+    have hφU : q.φ (∑ j, algebraMap Ck L (β j) * embR R (b j)) ≠ 0 := (map_ne_zero_iff q.φ q.φ.injective).2 hU0
+    have hord := h q e hD
+    have hDa := hD.2 (a j0) m ha0 hvm'
+    rw [hU, map_mul, HahnSeries.order_mul hφa hφU, hDa] at hord
+    have he1 : (1 : ℤ) ≤ e := by exact_mod_cast hD.1
+    have hpos : 1 ≤ (q.φ (∑ j, algebraMap Ck L (β j) * embR R (b j))).order := by nlinarith
+    have hφsum : q.φ (∑ j, algebraMap Ck L (β j) * embR R (b j)) =
+        ∑ j, HahnSeries.C (β j) * q.φ (embR R (b j)) := by
+      rw [map_sum]; exact Finset.sum_congr rfl fun j _ => by rw [map_mul, q.φ_C]
+    have hterm : ∀ j, (0 : WithTop ℤ) ≤ (HahnSeries.C (β j) * q.φ (embR R (b j))).orderTop ∧
+        (HahnSeries.C (β j) * q.φ (embR R (b j))).coeff 0 = β j * σ (γ j) := fun j => by
+      have hC := nn_C (β j)
+      exact ⟨nonneg_mul hC.1 (hbj j).1, by rw [coeff_zero_mul hC.1 (hbj j).1, hC.2, (hbj j).2]⟩
+    have hs := nn_sum Finset.univ _ fun j _ => (hterm j).1
+    have hc0 : (q.φ (∑ j, algebraMap Ck L (β j) * embR R (b j))).coeff 0 = 0 :=
+      HahnSeries.coeff_eq_zero_of_lt_order (by omega)
+    rw [hφsum, hs.2] at hc0
+    rw [← hc0]
+    exact Finset.sum_congr rfl fun j _ => (hterm j).2.symm
+  -- sum over the embeddings: traces
+  have htr : ∑ j, algebraMap ℚ Ck (Algebra.trace ℚ (Risch.GC.K.OC inp.C.atInf ⧸ w.1.asIdeal) (γ j)) * β j = 0 := by
+    have h1 : ∑ σ : (Risch.GC.K.OC inp.C.atInf ⧸ w.1.asIdeal) →ₐ[ℚ] Ck, ∑ j, β j * σ (γ j) = 0 :=
+      Finset.sum_eq_zero fun σ _ => hσ σ
+    rw [Finset.sum_comm] at h1
+    rw [← h1]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [← Finset.mul_sum, ← trace_eq_sum_embeddings Ck (K := ℚ), mul_comm]
+  have hz := hβ _ htr j0
+  have hγ0 : γ j0 = 1 := by
+    have h1 := hnd j0
+    simp only [hb, div_self ha0, map_one, one_mul] at h1
+    have h2 : (d j0 : Risch.GC.K.OC inp.C.atInf) = n j0 :=
+      (IsFractionRing.injective (Risch.GC.K.OC inp.C.atInf) (FF inp.C.atInf)) h1
+    rw [hγ]; simp only; rw [← h2, div_self (hd0 j0)]
+  rw [hγ0, show (1 : Risch.GC.K.OC inp.C.atInf ⧸ w.1.asIdeal) = algebraMap ℚ _ 1 from (map_one _).symm,
+    Algebra.trace_algebraMap, nsmul_eq_mul, mul_one, Nat.cast_eq_zero] at hz
+  exact Module.finrank_pos.ne' hz
+
 end Risch.AlgC.M4.P7
