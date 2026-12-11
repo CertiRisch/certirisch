@@ -20,9 +20,10 @@ namespace Risch.AlgC.M4.P7
 open Polynomial CompPoly Risch.GC Risch.GC.K IsDedekindDomain Risch.G5.K Risch.AlgC.M4 Risch.AlgC.M4.P6
   Risch.AlgC.M2
 
-section Shape
+section ShapeK
 
-variable {K' : Type} [Field K'] [DecidableEq K'] [CharZero K'] (ι : ℚ →+* K') (C : Curve)
+variable {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K'] [DecidableEq K'] [CharZero K']
+  (ι : K →+* K') (C : Curve K)
 
 lemma toPoly_curveMapQ : (curveMap ι C).toPoly = C.toPoly.map (mapRingHom ι) := toPoly_curveMap ι C
 
@@ -37,6 +38,12 @@ lemma topF_curveMap : topF (curveMap ι C).n (curveMap ι C).toPoly = (topF C.n 
 lemma topSep_curveMap (hsq : (topF C.n C.toPoly).Separable) :
     (topF (curveMap ι C).n (curveMap ι C).toPoly).Separable := by
   rw [topF_curveMap]; exact hsq.map
+
+end ShapeK
+
+section Shape
+
+variable {K' : Type} [Field K'] [DecidableEq K'] [CharZero K'] (ι : ℚ →+* K') (C : Curve)
 
 lemma smoothProjP_curveMap (hC : ClassP C) :
     SmoothProjP (curveMap ι C).n ((curveMap ι C).toPoly.map (mapRingHom (algebraMap K' (AlgebraicClosure K')))) := by
@@ -147,5 +154,89 @@ lemma bc_incl {Q' : Risch.GC.K.Place (curveMap ι C)} {Q : Risch.GC.K.Place C} {
         rwa [Polynomial.eval₂_map, hτ] at this
 
 end Incl
+
+section Cover
+
+variable {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K'] [DecidableEq K'] [CharZero K']
+  (ι : K →+* K') (C : Curve K) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (curveMap ι C).toPolyK)]
+
+/-- A finite place contains a monic irreducible polynomial in `x`. -/
+lemma exists_irr_mem (v : HeightOneSpectrum (OC C)) :
+    ∃ π : K[X], π.Monic ∧ Irreducible π ∧ algebraMap K[X] (OC C) π ∈ v.asIdeal := by
+  classical
+  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot v.ne_bot
+  have hint : IsIntegral K[X] x := Algebra.IsIntegral.isIntegral x
+  have hJ := Ideal.under_ne_bot_of_integral_mem hx0 hx hint
+  set J := v.asIdeal.under K[X]
+  haveI : J.IsPrime := Ideal.IsPrime.under K[X] v.asIdeal
+  have hg := Submodule.IsPrincipal.prime_generator_of_isPrime J hJ
+  set g := Submodule.IsPrincipal.generator J
+  have hgJ : g ∈ J := Submodule.IsPrincipal.generator_mem J
+  have hg0 : g ≠ 0 := hg.ne_zero
+  refine ⟨g * Polynomial.C (g.leadingCoeff)⁻¹, monic_mul_leadingCoeff_inv hg0,
+    (associated_mul_unit_right g _ (isUnit_C.2 (isUnit_iff_ne_zero.2
+      (inv_ne_zero (leadingCoeff_ne_zero.2 hg0))))).irreducible hg.irreducible, ?_⟩
+  have : g * Polynomial.C (g.leadingCoeff)⁻¹ ∈ J := J.mul_mem_right _ hgJ
+  exact this
+
+variable (hK' : Algebra.IsAlgebraic ℚ K')
+
+include hK' in
+lemma bc_hcov (Q' : Risch.GC.K.Place (curveMap ι C)) : ∃ Q e, LiesOverK ι C (curveMap ι C) Q' Q e := by
+  obtain ⟨ιF, hx, hy, hc⟩ := exists_bcMapK ι C (curveMap ι C) ⟨rfl, rfl⟩
+  obtain ⟨Q, e, he, hv⟩ := exists_place_overK hK' ι C (curveMap ι C) ⟨rfl, rfl⟩ ιF hx hy hc Q'
+  exact ⟨Q, e, he, ιF, ⟨hx, hy, hc⟩, hv⟩
+
+variable (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
+  (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+  (hsm' : SmoothProjP (curveMap ι C).n ((curveMap ι C).toPoly.map (mapRingHom (algebraMap K' (AlgebraicClosure K')))))
+  {T : Type} [Field T] (τ : K →+* T) (τ' : K' →+* T) (hτ : τ'.comp ι = τ)
+
+include hK' hC hsq hsm hsm' hτ in
+/-- **Every point over `Q` lies over some place of `C'` above `Q`.** -/
+theorem bc_cover (Q : Risch.GC.K.Place C) (pt : Risch.AlgC.M3.PtK3 T) (h : OverPlσP τ C Q pt) :
+    ∃ Q' e, LiesOverK ι C (curveMap ι C) Q' Q e ∧ OverPlσP τ' (curveMap ι C) Q' pt := by
+  classical
+  have hn : 1 ≤ C.n := by have := hC.1; omega
+  have hC' := classPShape_curveMap ι C hC
+  have hsq' := topSep_curveMap ι C hsq
+  have hQ' : ∃ Q' : Risch.GC.K.Place (curveMap ι C), OverPlσP τ' (curveMap ι C) Q' pt := by
+    rcases Q with v | w <;> rcases pt with ⟨ξ, η⟩ | u
+    · obtain ⟨π, -, hπirr, hπv⟩ := exists_irr_mem C v
+      have ha1 : algebraMap (OC C) (FF C) (algebraMap K[X] (OC C) π) =
+          algebraMap (RatFunc K) (FF C) (algebraMap K[X] (RatFunc K) π) := by
+        rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+      have hlt : Risch.GC.K.Place.val C (.inl v)
+          (algebraMap (RatFunc K) (FF C) (algebraMap K[X] (RatFunc K) π)) < 1 := by
+        show v.valuation (FF C) _ < 1
+        rw [← ha1, HeightOneSpectrum.valuation_of_algebraMap, HeightOneSpectrum.intValuation_lt_one_iff_mem]
+        exact hπv
+      have hπξ := h.2 _ _ (inRK_vecX C hn π) hlt
+      rw [evKσ_vecX _ _ hn] at hπξ
+      have h0' : evalAt ((curveMap ι C).toPoly.map (mapRingHom τ')) ξ η = 0 := by
+        rw [toPoly_curveMapQ, Polynomial.map_map, mapRingHom_comp, hτ]; exact h.1
+      obtain ⟨v', hv', -⟩ := exists_place_of_pt (curveMap ι C) τ' hsm' ξ η h0' (π.map ι)
+        ((Polynomial.map_ne_zero_iff ι.injective).2 hπirr.ne_zero) (by rw [eval₂_map, hτ]; exact hπξ)
+      exact ⟨.inl v', hv'⟩
+    · exact (show False from h).elim
+    · exact (show False from h).elim
+    · haveI : Fact (Irreducible (curveMap ι C).atInf.toPolyK) := ⟨Risch.GC.K.irreducible_atInf _⟩
+      have hT' := atInf_toPoly (curveMap ι C) hC' (infExp_eq_one _ hC' hsq')
+      have h0 : evalAt ((curveMap ι C).atInf.toPoly.map (mapRingHom τ')) 0 u = 0 := by
+        rw [hT', Fst_map, evalAt_Fst_zero, toPoly_curveMapQ, show (curveMap ι C).n = C.n from rfl,
+          Polynomial.map_map, mapRingHom_comp, hτ]
+        exact h.1
+      obtain ⟨v, hv, hmem⟩ := exists_place_of_pt (curveMap ι C).atInf τ'
+        (smoothProjP_atInf _ hC' hsq' hsm') 0 u h0 X X_ne_zero (by simp)
+      have hX := hmem X (by simp)
+      exact ⟨.inr ⟨v, hX⟩, (overPlσP_inf_iff_P τ' _ hC' hsq' ⟨v, hX⟩ u).2 hv⟩
+  obtain ⟨Q', hQ'⟩ := hQ'
+  obtain ⟨Q'', e, hlo⟩ := bc_hcov ι C hK' Q'
+  have h2 := bc_incl ι C τ τ' hτ hlo pt hQ'
+  have hQQ := place_uniqueτ C τ hC hsq hsm Q Q'' pt h h2
+  subst hQQ
+  exact ⟨Q', e, hlo, hQ'⟩
+
+end Cover
 
 end Risch.AlgC.M4.P7
