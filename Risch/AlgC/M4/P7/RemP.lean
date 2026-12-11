@@ -14,6 +14,10 @@ set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P7
 
 open Polynomial CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M4 Risch.AlgC.M4.P6 Matrix
+open scoped Differential
+
+/-- `FF C` carries Mathlib's derivation on `AdjoinRoot`, which needs `F` monic (as `GCInt/Herm.lean`). -/
+local instance instFactMonicRemP (C : Curve) : Fact C.toPolyK.Monic := ⟨monic_toPolyK C⟩
 
 /-! ## Definitions -/
 
@@ -168,6 +172,98 @@ lemma yval_eq_vecL (hn : 1 ≤ C.n) (u : List PQ) (hu : ∀ i, C.n ≤ i → lge
     rw [Polynomial.natDegree_lt_iff_degree_lt h0]
     refine (Polynomial.degree_lt_iff_coeff_zero _ _).2 fun m hm => ?_
     rw [coeff_toPolyY, hu m (by exact_mod_cast hm), CPolynomial.toPoly_zero]
+
+lemma lget_ldx_ge (u : List PQ) (i : ℕ) (hu : u.length ≤ i) : lget (ldx u) i = 0 := by
+  rw [lget_ldx, Risch.GC.K.lget_eq_zero hu]; exact CPolynomial.derivative_zero
+
+lemma lget_ldy_ge (u : List PQ) (i : ℕ) (hu : u.length ≤ i + 1) : lget (ldy u) i = 0 := by
+  rw [lget_ldy, Risch.GC.K.lget_eq_zero hu, mul_zero]
+
+lemma length_truncP (n : ℕ) (u : List PQ) : (truncP n u).length = n := by simp [truncP]
+
+lemma length_fL (hv : C.low.length = C.n) : (fL C).length = C.n + 1 := by simp [fL, hv]
+
+lemma lget_fL_n (hv : C.low.length = C.n) : lget (fL C) C.n = 1 := by
+  simp [fL, lget, List.getD_eq_getElem?_getD, List.getElem?_append_right, hv]
+
+/-- **The value of `ldP`: `a′/a` for `a = u/δ`.** -/
+theorem valF_ldP (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowP C)) (hv : C.low.length = C.n) (hn : 2 ≤ C.n)
+    (u : List PQ) (δ : PQ) (hU : Risch.GC.K.vecL (powBK C.n) C u ≠ 0) (hδ : δ ≠ 0) :
+    valF (ldP C u δ) = (Risch.GC.K.vecL (powBK C.n) C u / ιA (CPolynomial.toPoly δ))′ /
+      (Risch.GC.K.vecL (powBK C.n) C u / ιA (CPolynomial.toPoly δ)) := by
+  have hn1 : 1 ≤ C.n := by omega
+  have hn0 : 0 < C.n := by omega
+  have hUt := vecL_trunc (C := C) u
+  have hUt0 : Risch.GC.K.vecL (powBK C.n) C (truncP C.n u) ≠ 0 := hUt ▸ hU
+  -- the `yval`s are the `vecL`s
+  have hyT : yval C (truncP C.n u) = Risch.GC.K.vecL (powBK C.n) C (truncP C.n u) :=
+    yval_eq_vecL hn1 _ fun i hi => Risch.GC.K.lget_eq_zero (by rw [length_truncP]; exact hi)
+  have hyX : yval C (ldx (truncP C.n u)) = Risch.GC.K.vecL (powBK C.n) C (ldx (truncP C.n u)) :=
+    yval_eq_vecL hn1 _ fun i hi => lget_ldx_ge _ _ (by rw [length_truncP]; exact hi)
+  have hyY : yval C (ldy (truncP C.n u)) = Risch.GC.K.vecL (powBK C.n) C (ldy (truncP C.n u)) :=
+    yval_eq_vecL hn1 _ fun i hi => lget_ldy_ge _ _ (by rw [length_truncP]; omega)
+  have hFy : yval C (fyP C) = Risch.GC.K.vecL (powBK C.n) C (fyP C) :=
+    yval_eq_vecL hn1 _ fun i hi => lget_ldy_ge _ _ (by rw [length_fL hv]; omega)
+  have hFx : yval C (fxP C) = Risch.GC.K.vecL (powBK C.n) C (fxP C) := by
+    refine yval_eq_vecL hn1 _ fun i hi => ?_
+    rcases eq_or_lt_of_le hi with h | h
+    · rw [fxP, lget_ldx, ← h, lget_fL_n hv]
+      exact CPolynomial.toPoly_injective (by rw [CPolynomial.derivative_toPoly, CPolynomial.toPoly_one,
+        Polynomial.derivative_one, CPolynomial.toPoly_zero])
+    · exact lget_ldx_ge _ _ (by rw [length_fL hv]; omega)
+  have hFy0 : Risch.GC.K.vecL (powBK C.n) C (fyP C) ≠ 0 := hFy ▸ yval_fy_ne hv hn
+  have hDu0 := ιA_ne (C := C) (invDen_ne hmax _ hUt0)
+  have hDy0 := ιA_ne (C := C) (invDen_ne hmax _ hFy0)
+  have hδ0 := ιA_ne (C := C) hδ
+  have hWu := vecL_mul_invNum hmax hn0 (truncP C.n u)
+  have hWy := vecL_mul_invNum hmax hn0 (fyP C)
+  -- `Dy·y′ = yDerNum`
+  have hy' : ιA (CPolynomial.toPoly (invDenP C (fyP C))) * (yF C)′ =
+      Risch.GC.K.vecL (powBK C.n) C (yDerNumP C) := by
+    have h := yprime (C := C) hv
+    rw [show ldy (fL C) = fyP C from rfl, show ldx (fL C) = fxP C from rfl, hFy, hFx] at h
+    rw [yDerNumP, vecL_neg, Risch.GC.K.vecL_cmul hmax]
+    apply mul_left_cancel₀ hFy0
+    rw [← hWy]
+    linear_combination (Risch.GC.K.vecL (powBK C.n) C (fyP C) * Risch.GC.K.vecL (powBK C.n) C (invNumP C (fyP C))) * h
+  -- `Dy·U′ = uDerNum`
+  have hU' : ιA (CPolynomial.toPoly (invDenP C (fyP C))) * (Risch.GC.K.vecL (powBK C.n) C (truncP C.n u))′ =
+      Risch.GC.K.vecL (powBK C.n) C (uDerNumP C (truncP C.n u)) := by
+    rw [← hyT, deriv_yval, hyX, hyY, uDerNumP, vecL_range]
+    simp only [CPolynomial.toPoly_add, CPolynomial.toPoly_mul, map_add, map_mul, add_mul, Finset.sum_add_distrib]
+    have hA : ∑ k ∈ Finset.range C.n, ιA (CPolynomial.toPoly (invDenP C (fyP C))) *
+        ιA (CPolynomial.toPoly (lget (ldx (truncP C.n u)) k)) * yF C ^ k =
+        ιA (CPolynomial.toPoly (invDenP C (fyP C))) * Risch.GC.K.vecL (powBK C.n) C (ldx (truncP C.n u)) := by
+      rw [Risch.GC.K.vecL_powB, Finset.mul_sum]; simp_rw [mul_assoc]
+    have h2 : ∑ k ∈ Finset.range C.n, ιA (CPolynomial.toPoly (lget (cmul (mcPowP C) C.n (ldy (truncP C.n u))
+        (yDerNumP C)) k)) * yF C ^ k =
+        Risch.GC.K.vecL (powBK C.n) C (ldy (truncP C.n u)) * Risch.GC.K.vecL (powBK C.n) C (yDerNumP C) := by
+      rw [← Risch.GC.K.vecL_cmul hmax, Risch.GC.K.vecL_powB]
+    rw [hA, h2, ← hy']
+    ring
+  -- the numerator
+  have hnum : Risch.GC.K.vecL (powBK C.n) C (ldP C u δ).c =
+      ιA (CPolynomial.toPoly δ) * (Risch.GC.K.vecL (powBK C.n) C (uDerNumP C (truncP C.n u)) *
+        Risch.GC.K.vecL (powBK C.n) C (invNumP C (truncP C.n u))) -
+      ιA (CPolynomial.toPoly (CPolynomial.derivative δ)) * ιA (CPolynomial.toPoly (invDenP C (fyP C))) *
+        ιA (CPolynomial.toPoly (invDenP C (truncP C.n u))) := by
+    rw [ldP, vecL_range]
+    simp only [CPolynomial.toPoly_sub, CPolynomial.toPoly_mul, map_sub, map_mul, sub_mul, Finset.sum_sub_distrib]
+    congr 1
+    · simp_rw [mul_assoc]
+      rw [← Finset.mul_sum, ← Risch.GC.K.vecL_cmul hmax, Risch.GC.K.vecL_powB]
+    · rw [Finset.sum_eq_single 0 (fun k _ hk => by rw [if_neg hk, CPolynomial.toPoly_zero, map_zero, zero_mul])
+        (fun h => absurd (Finset.mem_range.2 hn0) h), if_pos rfl, pow_zero, mul_one]
+      simp only [CPolynomial.toPoly_mul, map_mul]
+  -- the derivative of `δ`
+  have hδ' : (ιA (CPolynomial.toPoly δ))′ = ιA (CPolynomial.toPoly (CPolynomial.derivative δ)) := by
+    rw [deriv_ιA, CPolynomial.derivative_toPoly]
+  rw [valF, hnum, ← hUt]
+  simp only [ldP, CPolynomial.toPoly_mul, map_mul]
+  rw [Derivation.leibniz_div, hδ', smul_eq_mul, smul_eq_mul, smul_eq_mul]
+  rw [← hU'] 
+  field_simp
+  linear_combination (ιA (CPolynomial.toPoly δ) * (Risch.GC.K.vecL (powBK C.n) C (truncP C.n u))′) * hWu
 
 end FF
 
