@@ -4,6 +4,7 @@ import Risch.S2b.FreeRun
 import Risch.S2b.CompleteOn
 import Risch.S2b.CanonRun
 import Risch.S2b.NoLedgerCert
+import Risch.S2b.NoWitCert
 import Risch.S2b.Final
 import Risch.S2b.HypReal
 import Risch.S2b.IntegrateESound
@@ -2760,6 +2761,44 @@ theorem S2bInW_of_S2bInR (rep : FQRep) (e₀ : ExprK (FQ k)) (h : S2bInR e₀) :
 #same_type S2bStatements.S2bInW_of_S2bInR _root_.Risch.S2b.S2bInW_of_S2bInR
 #same_binders S2bStatements.S2bInW_of_S2bInR Risch.S2b.S2bInW_of_S2bInR
 end T_S2bInW_of_S2bInR
+
+/-! ADR 0063 step 4.2 (signed off 2026-12-11): S4-D5 `S2bInW₂`, S4-S1c `S2bInW₂_of_S2bInW`, and S4-S4's
+no-descent half `buildFQ_noWit_cert_nodesc` (a new pin: S4-S4 with `c.descent = none` as a hypothesis;
+S4-S4's descent half is stage 4.3's). -/
+
+section D_S2bInW₂_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+variable {k : ℕ}
+def S2bInW₂_C (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
+  S2bInW rep e₀ ∨ (InTransClassI rep e₀ ∧ NoWitRun (cfFQ rep k (nEL e₀)) e₀)
+example : @S2bStatements.S2bInW₂_C = @Risch.S2b.S2bInW₂ := rfl
+end D_S2bInW₂_C
+
+section T_S2bInW₂_of_S2bInW
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+variable {k : ℕ}
+theorem S2bInW₂_of_S2bInW (rep : FQRep) (e₀ : ExprK (FQ k)) (h : S2bInW rep e₀) :
+    S2bInW₂ rep e₀ :=
+  by
+  first | (apply _root_.Risch.S2b.S2bInW₂_of_S2bInW <;> assumption) | exact _root_.Risch.S2b.S2bInW₂_of_S2bInW
+#same_type S2bStatements.S2bInW₂_of_S2bInW _root_.Risch.S2b.S2bInW₂_of_S2bInW
+#same_binders S2bStatements.S2bInW₂_of_S2bInW Risch.S2b.S2bInW₂_of_S2bInW
+end T_S2bInW₂_of_S2bInW
+
+section T_buildFQ_noWit_cert_nodesc
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+theorem buildFQ_noWit_cert_nodesc (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (h : NoWitRun (cfFQ rep k (nEL e₀)) e₀)
+    {c : RepCertC (FQ k) (FQ (k + nEL e₀))} (hb : buildFQ rep k e₀ = .ok c) (hd : c.descent = none) :
+    c.hasW = false ∧ ∃ rn,
+      Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms rn ∧
+      c.ledger = (BR.st (bpass (cfFQ rep k (nEL e₀)) rn (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms
+        e₀.subterms [] [] (some []))).L :=
+  by
+  first | (apply _root_.Risch.S2b.buildFQ_noWit_cert_nodesc <;> assumption) | exact _root_.Risch.S2b.buildFQ_noWit_cert_nodesc
+#same_type S2bStatements.buildFQ_noWit_cert_nodesc _root_.Risch.S2b.buildFQ_noWit_cert_nodesc
+#same_binders S2bStatements.buildFQ_noWit_cert_nodesc Risch.S2b.buildFQ_noWit_cert_nodesc
+end T_buildFQ_noWit_cert_nodesc
 
 section D_ptDyn_C
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I

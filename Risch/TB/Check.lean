@@ -288,6 +288,10 @@ def LedgerE.map {K₀ : Type} (φ : K₀ → K) : LedgerE K₀ → LedgerE K
   | .logK i c b ab => .logK i (φ c) (φ b) ab
   | .expK i a => .expK i (φ a)
 
+/-- An entry's index (moved from `MapRebase.lean` for ADR 0063 S4-D1h's `usedSyms`). -/
+def LedgerE.idx {X : Type} : LedgerE X → ℕ
+  | .logK i .. | .expK i _ => i
+
 /-- (amendment, the lead 2026-11-26) A coefficient on an **absolute** log entry must be even (the
 entry fixes only `b²`). -/
 def absOK (e : LedgerE K) (z : ℤ) : Bool :=

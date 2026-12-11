@@ -835,6 +835,25 @@ passes. Untrusted helper; its spec is what counts. -/
 def noLedgerB (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Bool :=
   noLedgerGo cf (e₀.mapC cf.ι).subterms e₀.subterms (fuelOf e₀ + 1) {} false
 
+/-- **ADR 0063 S4-D2c (signed off 2026-12-11). The loop of `noWitB`**: `noLedgerGo` without the
+empty-ledger test. -/
+def noWitGo (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) :
+    ℕ → BRun K → Bool → Bool
+  | 0, _, _ => false
+  | f + 1, rn, tw =>
+    (let b := match bpass cf rn sub sub0 [] [] (some []) with
+      | .go b | .fail _ b | .rescale _ _ b | .rescaleE _ _ b | .rescaleS _ b => b
+     !(b.anns.any fun pa => match pa.2 with | .genW .. => true | _ => false)) &&
+    (match loopStep cf sub sub0 rn tw with
+      | .inl _ => true
+      | .inr (rn', tw', _) => noWitGo cf sub sub0 f rn' tw')
+
+/-- **ADR 0063 S4-D2c (signed off 2026-12-11). A computable sufficient check that pass 1 pushes no
+witness generator**, within `fuelOf e₀ + 1` passes. Untrusted helper; its spec (S4-S7) is what
+counts. -/
+def noWitB (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Bool :=
+  noWitGo cf (e₀.mapC cf.ι).subterms e₀.subterms (fuelOf e₀ + 1) {} false
+
 /-- **TB-D5 (v3). The builder with its trace.** Pass 1 with its restarts (`fuelOf e₀` passes); if
 it met log constants, pass 2 with the shifts that absorb them (pass 1's ledger kept); pass 2's
 certificate when its mirror gives a descent, else pass 1's; the result re-checked by `repOfC`, with

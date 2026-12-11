@@ -3,7 +3,8 @@
 `Test/Adr55Statements.lean` restates ADR 0055's signed-off stage-1 statements (TB-S0a, TB-S0b, TB-S1,
 TB-S2a, TB-S2, TB-S3–TB-S5, TB-S10a, TB-S10, TB-S11 as restated, the guard) and stage 2a's (TB-S7,
 TB-S12b, TB-S12c; TB-S12a and TB-S12 as restated; the new pin `buildFQ_ne_internal`), stage 2b-ii-a's
-new pin `buildFQ_undefined`, stage 2b-ii-a′'s TB-S6 and TB-S8a, and stage 2b-ii-b's TB-S8, each proved
+new pin `buildFQ_undefined`, stage 2b-ii-a′'s TB-S6 and TB-S8a, stage 2b-ii-b's TB-S8, ADR 0063 step 2's
+S2-S5a/b and step 4.2's S4-S7, S4-S1a, S4-S1b (frozen as `STEP2`, `STEP4`), each proved
 by the repository theorem of the same name with `#same_type` and `#same_binders` (no stated
 propositions remain); pins TB-S9's definition `towerBuilderFQ` in the draft's text by `rfl` against the
 repository's; and pins every definition,
@@ -62,7 +63,9 @@ STAGE2A = ["absorbed_nonvacuous", "charged_le", "reached_charged_kinds", "loopSt
            # amendment S′ (C-S9c, ADR 0051 v3.3; its proof is S2b-P; the lead, 2026-12-01)
            "exists_decPt",
            # ADR 0063 step 2 (S2-S5a, S2-S5b; signed off 2026-12-10, option (A′))
-           "noLedgerRun_noSymRun", "noLedgerB_spec"]
+           "noLedgerRun_noSymRun", "noLedgerB_spec",
+           # ADR 0063 step 4.2 (S4-S7, S4-S1a, S4-S1b; signed off 2026-12-11)
+           "noWitB_spec", "noWitRun_of_noLedgerRun", "ledgerIndep_of_noLedgerRun"]
 # stage 2b's, still stated propositions (TB-S8a moved to 2b by the lead, 2026-11-28)
 STAGE2 = []  # no stated propositions left (TB-S8 proved in stage 2b-ii-b)
 # TB-S9's definition, the signed-off draft's text (v5), frozen: pinned to the repository's by `rfl`
@@ -145,6 +148,18 @@ STEP2 = {"buildFQ_complete": """theorem buildFQ_complete (rep : FQRep) (k : ℕ)
     (h : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : NoSymRun (cfFQ rep k (nEL e₀)) e₀""",
          "noLedgerB_spec": """theorem noLedgerB_spec (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
     (h : noLedgerB (cfFQ rep k (nEL e₀)) e₀ = true) : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀"""}
+# ADR 0063 step 4's texts (signed off 2026-12-11, `0063-draft/Step4Draft.lean`), frozen: the ones
+# proved at stage 4.2 (S4-S7, S4-S1a, S4-S1b)
+STEP4 = {"noWitB_spec": """theorem noWitB_spec {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+    [ConstSpan K₀] [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : noWitB cf e₀ = true) : NoWitRun cf e₀""",
+         "noWitRun_of_noLedgerRun": """theorem noWitRun_of_noLedgerRun {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+    [ConstSpan K₀] [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : NoLedgerRun cf e₀) : NoWitRun cf e₀""",
+         "ledgerIndep_of_noLedgerRun": """theorem ledgerIndep_of_noLedgerRun {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+    [ConstSpan K₀] [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : NoLedgerRun cf e₀) (κ : K₀ →+* ℂ) (r : ℝ) :
+    LedgerIndep cf e₀ κ r"""}
 # new statements (stage 2a; for the trust-base sign-off), frozen
 NEW = {"buildFQ_ne_internal": """theorem buildFQ_ne_internal (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (m : String) :
     buildFQ rep k e₀ ≠ .error (.internal m)""",
@@ -342,6 +357,80 @@ PERTURB = [
      "  | .go b | .fail _ b | .rescale _ _ b | .rescaleE _ _ b | .rescaleS _ b => b\n\nexample : @Adr55Check.Builder.BR.st_C",
      "  | .go b | .fail _ b | .rescale _ _ b | .rescaleE _ _ b | .rescaleS _ b => { b with L := [] }\n\nexample : @Adr55Check.Builder.BR.st_C",
      "another definition (the ledger forgotten: every run would pass NoLedgerRun)"),
+    # ADR 0063 step 4.2 (signed off 2026-12-11): the definitions
+    ("ADR 0063 S4-D1h LedgerIndep without its consistency clause",
+     "  ∃ s : ℕ → ℂ, AlgebraicIndependent κ.fieldRange (fun i : usedSyms cf e₀ => s i) ∧\n",
+     "  ∃ s : ℕ → ℂ, AlgebraicIndependent κ.fieldRange (fun i : usedSyms cf e₀ => s i) ∨\n",
+     "another definition (the values need not be the ledger's constants)"),
+    ("ADR 0063 S4-D1h LedgerIndep over ⊥ instead of κ(FQ k)",
+     "  ∃ s : ℕ → ℂ, AlgebraicIndependent κ.fieldRange (fun i : usedSyms cf e₀ => s i) ∧\n",
+     "  ∃ s : ℕ → ℂ, AlgebraicIndependent (⊥ : Subfield ℂ) (fun i : usedSyms cf e₀ => s i) ∧\n",
+     "another definition (I6 at κ c₀ = log 2: independent over ℚ, not over κ(FQ k))"),
+    ("ADR 0063 S4-D1h LedgerIndep with the readings not extending κ",
+     "    ∀ κ' : K →+* ℂ, (∀ c₀, κ' (cf.ι c₀) = κ c₀) → (∀ i ∈ usedSyms cf e₀, κ' (cf.σ.getD i 0) = s i) →\n",
+     "    ∀ κ' : K →+* ℂ, (∀ i ∈ usedSyms cf e₀, κ' (cf.σ.getD i 0) = s i) →\n",
+     "another definition"),
+    ("ADR 0063 S4-D1 IndepRun with κ' not extending κ",
+     "  ∃ κ' : K →+* ℂ, (∀ c₀, κ' (cf.ι c₀) = κ c₀) ∧\n    ∀ rn, Reached cf (e₀.mapC cf.ι).subterms e₀.subterms rn →\n      LedgerConsistent cf.σ\n        (BR.st (bpass cf rn (e₀.mapC cf.ι).subterms e₀.subterms [] [] (some []))).L κ'\n        (Risch.Analytic.cS r)\n\nexample : @Adr55Check.Interface.IndepRun_C",
+     "  ∃ κ' : K →+* ℂ,\n    ∀ rn, Reached cf (e₀.mapC cf.ι).subterms e₀.subterms rn →\n      LedgerConsistent cf.σ\n        (BR.st (bpass cf rn (e₀.mapC cf.ι).subterms e₀.subterms [] [] (some []))).L κ'\n        (Risch.Analytic.cS r)\n\nexample : @Adr55Check.Interface.IndepRun_C",
+     "another definition (the ledger read at other parameter values)"),
+    ("ADR 0063 usedSyms empty",
+     "      ent.idx = i}\n\nexample : @Adr55Check.Interface.usedSyms_C",
+     "      ent.idx = i ∧ False}\n\nexample : @Adr55Check.Interface.usedSyms_C",
+     "another definition (the independence condition vacuous)"),
+    ("ADR 0063 LedgerE.idx constant",
+     "  | .logK i .. | .expK i _ => i\n\nexample : @Adr55Check.Check.LedgerE.idx_C",
+     "  | .logK i .. | .expK i _ => 0\n\nexample : @Adr55Check.Check.LedgerE.idx_C",
+     "another definition (every entry read as symbol 0)"),
+    ("ADR 0063 S4-D2 NoWitRun admitting a witness generator",
+     "      (fun pa => match pa.2 with | .genW .. => false | _ => true) = true\n\nexample : @Adr55Check.Interface.NoWitRun_C",
+     "      (fun pa => match pa.2 with | .genW .. => true | _ => true) = true\n\nexample : @Adr55Check.Interface.NoWitRun_C",
+     "another definition (witness generators admitted: the notFree ADR's)"),
+    ("ADR 0063 S4-D2 NoWitRun on the first pass only",
+     "  ∀ rn, Reached cf sub sub0 rn →\n    (BR.st (bpass cf rn sub sub0 [] [] (some []))).anns.all",
+     "  ∀ rn, rn = {} →\n    (BR.st (bpass cf rn sub sub0 [] [] (some []))).anns.all",
+     "another definition (restarted passes not covered)"),
+    ("ADR 0063 S4-D2c noWitGo true when the fuel runs out",
+     "  | 0, _, _ => false\n  | f + 1, rn, tw =>\n    (let b := match bpass cf rn sub sub0 [] [] (some []) with\n      | .go b | .fail _ b | .rescale _ _ b | .rescaleE _ _ b | .rescaleS _ b => b\n     !(b.anns",
+     "  | 0, _, _ => true\n  | f + 1, rn, tw =>\n    (let b := match bpass cf rn sub sub0 [] [] (some []) with\n      | .go b | .fail _ b | .rescale _ _ b | .rescaleE _ _ b | .rescaleS _ b => b\n     !(b.anns",
+     "another definition (an unfinished chain accepted)"),
+    ("ADR 0063 S4-D2c noWitGo accepting a witness generator",
+     "     !(b.anns.any fun pa => match pa.2 with | .genW .. => true | _ => false)) &&\n    (match loopStep cf sub sub0 rn tw with\n      | .inl _ => true\n      | .inr (rn', tw', _) => noWitGo",
+     "     !(b.anns.any fun pa => match pa.2 with | .genW .. => false | _ => false)) &&\n    (match loopStep cf sub sub0 rn tw with\n      | .inl _ => true\n      | .inr (rn', tw', _) => noWitGo",
+     "another definition (the check accepts everything that ends)"),
+    ("ADR 0063 S4-D4 InTransClassI without the independence",
+     "    ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀ ∧\n    LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r\n",
+     "    ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀\n",
+     "another definition (InTransClass: notElementary claimed at dependent constants)"),
+    ("ADR 0063 S4-D4 InTransClassI with the independence at another κ",
+     "def InTransClassI_C {k : ℕ} (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=\n  ∃ (κ : FQ k →+* ℂ) (r : ℝ), RealK κ ∧\n    e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) ∧\n    ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀ ∧\n    LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r\n",
+     "def InTransClassI_C {k : ℕ} (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=\n  ∃ (κ : FQ k →+* ℂ) (r : ℝ), RealK κ ∧\n    e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) ∧\n    ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀ ∧\n    ∃ κ₂, LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ₂ r\n",
+     "another definition (one κ, r for all four is the signed text)"),
+    # ADR 0063 step 4.2: the theorems
+    ("ADR 0063 S4-S7 noWitB_spec without its check",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : noWitB cf e₀ = true) : NoWitRun cf e₀ := by",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) : NoWitRun cf e₀ := by",
+     "a hypothesis dropped (false: W4's witness certificate)"),
+    ("ADR 0063 S4-S7 noWitB_spec concluding NoLedgerRun",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : noWitB cf e₀ = true) : NoWitRun cf e₀ := by",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : noWitB cf e₀ = true) : NoLedgerRun cf e₀ := by",
+     "another statement (false: the 799 ledger runs)"),
+    ("ADR 0063 S4-S7 noWitB_spec with h implicit",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : noWitB cf e₀ = true) : NoWitRun cf e₀ := by",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) {h : noWitB cf e₀ = true} : NoWitRun cf e₀ := by",
+     "a binder kind (only #same_binders catches it)"),
+    ("ADR 0063 S4-S1a noWitRun_of_noLedgerRun reversed",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : NoLedgerRun cf e₀) : NoWitRun cf e₀ := by",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : NoWitRun cf e₀) : NoLedgerRun cf e₀ := by",
+     "the converse (false: the ledger runs)"),
+    ("ADR 0063 S4-S1b ledgerIndep_of_noLedgerRun without NoLedgerRun",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : NoLedgerRun cf e₀) (κ : K₀ →+* ℂ) (r : ℝ) :\n    LedgerIndep cf e₀ κ r := by",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (κ : K₀ →+* ℂ) (r : ℝ) :\n    LedgerIndep cf e₀ κ r := by",
+     "a hypothesis dropped (false: I6 at κ c₀ = log 2)"),
+    ("ADR 0063 S4-S1b with κ implicit",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : NoLedgerRun cf e₀) (κ : K₀ →+* ℂ) (r : ℝ) :\n    LedgerIndep cf e₀ κ r := by",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : NoLedgerRun cf e₀) {κ : K₀ →+* ℂ} (r : ℝ) :\n    LedgerIndep cf e₀ κ r := by",
+     "a binder kind (only #same_binders catches it)"),
     # stage 2a: the theorems
     ("TB-S7 absorbed_nonvacuous without LedgerDefined",
      "    LedgerDefined (cfFQ rep k (nEL e₀)).ι o.ledger κ (cS r) ∧\n      ∃ s, LedgerValues",
@@ -521,8 +610,8 @@ PERTURB = [
      "     b.L.isEmpty) &&",
      "another definition (witness generators admitted, the lead 2026-12-10, option (A′))"),
     ("TB-D5 noLedgerGo true when the fuel runs out",
-     "  | 0, _, _ => false\n  | f + 1, rn, tw =>\n    (let b := match bpass",
-     "  | 0, _, _ => true\n  | f + 1, rn, tw =>\n    (let b := match bpass",
+     "  | 0, _, _ => false\n  | f + 1, rn, tw =>\n    (let b := match bpass cf rn sub sub0 [] [] (some []) with\n      | .go b | .fail _ b | .rescale _ _ b | .rescaleE _ _ b | .rescaleS _ b => b\n     b.L.isEmpty",
+     "  | 0, _, _ => true\n  | f + 1, rn, tw =>\n    (let b := match bpass cf rn sub sub0 [] [] (some []) with\n      | .go b | .fail _ b | .rescale _ _ b | .rescaleE _ _ b | .rescaleS _ b => b\n     b.L.isEmpty",
      "another definition (an unfinished chain accepted)"),
     ("TB-D5 buildCT preferring pass 1's certificate",
      "pick [c2, c1, c1']", "pick [c1, c2, c1']", "another definition (the fallback's order)"),
@@ -561,6 +650,15 @@ TEXT_PERTURB = [
     ("ADR 0063 S2-S5b noLedgerB_spec copy (also a compile failure) without its check",
      "    (h : noLedgerB (cfFQ rep k (nEL e₀)) e₀ = true) : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ := by",
      "    : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ := by"),
+    ("ADR 0063 S4-S7 noWitB_spec copy (also a compile failure) without its check",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : noWitB cf e₀ = true) : NoWitRun cf e₀ := by",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) : NoWitRun cf e₀ := by"),
+    ("ADR 0063 S4-S1a copy (also a compile failure) reversed",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : NoLedgerRun cf e₀) : NoWitRun cf e₀ := by",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : NoWitRun cf e₀) : NoLedgerRun cf e₀ := by"),
+    ("ADR 0063 S4-S1b copy (also a compile failure) without NoLedgerRun",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : NoLedgerRun cf e₀) (κ : K₀ →+* ℂ) (r : ℝ) :\n    LedgerIndep cf e₀ κ r := by",
+     "    (cf : BCfg K₀ K) (e₀ : ExprK K₀) (κ : K₀ →+* ℂ) (r : ℝ) :\n    LedgerIndep cf e₀ κ r := by"),
     ("buildFQ_undefined copy (also a compile failure) concluding not InTransClass",
      "(h : buildFQ rep k e₀ = .error .undefined) : ¬ ValidC e₀ := by",
      "(h : buildFQ rep k e₀ = .error .undefined) : ¬ InTransClass e₀ := by"),
@@ -653,7 +751,7 @@ def text_check(src):
     `∀ binders, conclusion`. Returns the list of failures."""
     fails = []
     for n in STAGE1 + STAGE2A:
-        want = STEP2.get(n) or RESTATED.get(n) or NEW.get(n) or SIGNED.get(n)
+        want = STEP4.get(n) or STEP2.get(n) or RESTATED.get(n) or NEW.get(n) or SIGNED.get(n)
         got = decl_text(src, "theorem", n)
         if want is None or got is None or norm(want) != norm(got):
             fails.append(f"text: theorem {n} is not the signed-off text")
