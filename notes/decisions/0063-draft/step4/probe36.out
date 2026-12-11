@@ -1,0 +1,45 @@
+CERT	I1-log2	false	hasW=false desc=true len=1 free=true	9
+RUN	I1-log2	abs notElementary	19
+rc=0 I1-log2
+CERT	I2-xlog3	false	hasW=false desc=false len=1 free=true	3
+RUN	I2-xlog3	gen integral	21
+rc=0 I2-xlog3
+CERT	I3-e	false	hasW=false desc=false len=1 free=true	16
+RUN	I3-e	gen notElementary	45
+rc=0 I3-e
+CERT	I4-log2log3	false	hasW=false desc=false len=2 free=true	26
+RUN	I4-log2log3	gen integral	158
+rc=0 I4-log2log3
+CERT	I5-eex+c	false	hasW=false desc=true len=0 free=true	4
+RUN	I5-eex+c	viaP notElementary	8
+rc=0 I5-eex+c
+CERT	I6-l2-c	false	hasW=false desc=false len=1 free=true	5
+RUN	I6-l2-c	gen notElementary	12
+rc=0 I6-l2-c
+CERT	I7-root	false	builderErr outOfScope symbol in pass 1	14
+RUN	I7-root	refused builder outOfScope symbol in pass 1	13
+rc=0 I7-root
+CERT	I8-root0	false	builderErr outOfScope symbol in pass 1	88
+RUN	I8-root0	refused builder outOfScope symbol in pass 1	16
+rc=0 I8-root0
+CERT	W1-halflogx-ex	false	hasW=false desc=true len=0 free=true	90
+RUN	W1-halflogx-ex	viaP notElementary	106
+rc=0 W1-halflogx-ex
+CERT	W2-halfloglog	false	builderErr rootOverLog	92
+RUN	W2-halfloglog	refused builder rootOverLog	88
+rc=0 W2-halfloglog
+CERT	W3-sf-halflog	true	builderErr rootOverLog	1
+RUN	W3-sf-halflog	refused builder rootOverLog	1
+rc=0 W3-sf-halflog
+CERT	W4-eW	true	hasW=true desc=false len=2 free=false	4
+RUN	W4-eW	refused notFree	3
+rc=0 W4-eW
+CERT	W5-eW-ex	false	hasW=false desc=true len=0 free=true	21
+RUN	W5-eW-ex	viaP notElementary	30
+rc=0 W5-eW-ex
+CERT	W6-eW-loglog	false	hasW=true desc=false len=2 free=false	32
+RUN	W6-eW-loglog	refused notFree	35
+rc=0 W6-eW-loglog
+CERT	W7-eW-nest	false	hasW=true desc=false len=2 free=false	30
+RUN	W7-eW-nest	refused notFree	34
+rc=0 W7-eW-nest

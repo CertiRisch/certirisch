@@ -101,7 +101,7 @@ theorem builder_builds_x (k : ℕ) (T : TowerBuilderFQ k) (rep : FQRep) :
     ∃ c, T.build rep .x = .ok c := by
   obtain ⟨κ, hκ⟩ := exists_realK k
   obtain ⟨hd, hc, hs⟩ := x_in_class k κ 0
-  exact T.complete rep .x κ 0 hκ hd hc hs
+  exact T.complete rep .x κ 0 hκ hd hc (Or.inl hs)
 
 end Guard
 

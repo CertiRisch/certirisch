@@ -171,6 +171,14 @@ why we use CompPoly at all.
     `Subtype` decidability instances (ADR 0003 §6).
   - `decide +kernel` gets stuck in CompPoly's well-founded arithmetic.
   - `by decide` on `Squarefree 29` gets stuck at `Nat.minSqFac`.
+  - Our own sparse polynomials (`Risch/FF/Poly.lean`, the arithmetic of `FQ k = ℚ(c₀, …, c_k)`;
+    not CompPoly) are defined by well-founded recursion (`termination_by sizeOf …`). So
+    `decide +kernel` cannot evaluate `(2 : FQ 0) + 1 = 3`: it gets stuck at the match on
+    `SP.sub`/`SP.mul`. Hence no run of ADR 0055's builder can be evaluated in the kernel, even on
+    `log(log x)`. ADR 0063 step 3's non-vacuity instance therefore checks its run half by evaluation
+    (`#guard noLedgerB …`, `Test/Adr63NonVacuity.lean`) plus the check's soundness lemma
+    (`noLedgerB_spec`), not by a kernel proof. The lead decided on 2026-12-10 not to schedule making
+    this arithmetic kernel-reducible.
 - **Policy constraint:** `native_decide` adds an axiom, which our policy forbids (CLAUDE.md rule 3).
 - **Where:**
   - ADR 0003 §6 "Per-example verification".

@@ -1,5 +1,6 @@
 import Risch.TB.Pass
 import Risch.TB.S6Undef
+import Risch.TB.NL.RootN
 
 /-!
 # ADR 0055 stage 2b-ii-a′: TB-S6's `rootOverLog` clause, and TB-S6
@@ -98,8 +99,22 @@ theorem pickC_ne_root {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero 
     · simp
     · exact pickC_ne_root cf e₀ cs _ _
 
-/-- **TB-S6's `rootOverLog` clause**: a `rootOverLog` refusal means the input is `sfIn` and its
-chain is transcendental nowhere it is defined at real parameter values. -/
+/-- **(ADR 0063 S2-S4, the `noLedgerB` case)** Pass 1 never refuses `rootOverLog` when its run
+keeps an empty ledger (no constant symbol) and the input is in class. -/
+theorem loopA_ne_root_nl (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (hn : noLedgerB (cfFQ rep k (nEL e₀)) e₀ = true) (κ : FQ k →+* ℂ) (r : ℝ) (hκ : RealK κ)
+    (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
+    (b : BSt (FQ k) (FQ (k + nEL e₀))) :
+    (loopA (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms
+      (fuelOf e₀) {} false BSt.init).1 ≠ .fail .rootOverLog b :=
+  NL.loopA_ne_root_nl' (φ := liftHom k (nEL e₀)) (liftHom k (nEL e₀)).injective (κ := κ)
+    (fun _ => rfl) hdef hch (fun _ hr => NL.noLedgerB_reached hn hr) (fuelOf e₀) false BSt.init b
+
+/-- **TB-S6's `rootOverLog` clause** (v6, ADR 0063 S2-S4): a `rootOverLog` refusal means the input's
+chain is transcendental nowhere it is defined at real parameter values. The refusal is claimed only
+on `sfIn` inputs (stage 2b-ii-a′'s class walk) or on runs whose pass 1 keeps an empty
+ledger (`loopA_ne_root_nl`). -/
 theorem buildFQ_rootOverLog (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
     (h : buildFQ rep k e₀ = .error .rootOverLog) : RefuseC.Meaning e₀ .rootOverLog := by
   have hι : Function.Injective (cfFQ rep k (nEL e₀)).ι := (liftHom k (nEL e₀)).injective
@@ -110,14 +125,18 @@ theorem buildFQ_rootOverLog (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
     simp only [Except.error.injEq] at h
     split_ifs at h with h1 h2
     subst h
-    have hsfIn : sfIn e₀ = true := by
-      cases hs : sfIn e₀ with
-      | true => rfl
-      | false => exact absurd ⟨rfl, hs⟩ h1
-    refine ⟨hsfIn, fun κ r _ hdef hch => ?_⟩
-    have hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true := sfIn_sub hsfIn
-    exact L5.loopA_ne_root (φ := liftHom k (nEL e₀)) hι κ (fun _ => rfl) (fun y hy => ANZ.of_Pc hy)
-      hdef hsf hch (cf := cfFQ rep k (nEL e₀)) (fuelOf e₀) false BSt.init b (congrArg Prod.fst hla)
+    intro κ r hκ hdef hch
+    cases hs : sfIn e₀ with
+    | true =>
+      have hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true := sfIn_sub hs
+      exact L5.loopA_ne_root (φ := liftHom k (nEL e₀)) hι κ (fun _ => rfl) (fun y hy => ANZ.of_Pc hy)
+        hdef hsf hch (cf := cfFQ rep k (nEL e₀)) (fuelOf e₀) false BSt.init b (congrArg Prod.fst hla)
+    | false =>
+      have hn : noLedgerB (cfFQ rep k (nEL e₀)) e₀ = true := by
+        cases hb : noLedgerB (cfFQ rep k (nEL e₀)) e₀ with
+        | true => rfl
+        | false => exact absurd ⟨rfl, hs, hb⟩ h1
+      exact loopA_ne_root_nl rep k e₀ hn κ r hκ hdef hch b (congrArg Prod.fst hla)
   all_goals
     repeat' (split at h)
     all_goals first | exact (pickC_ne_root _ _ _ _ _ h).elim | simp at h
