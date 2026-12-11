@@ -1147,6 +1147,7 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P7.bivσ_map_red, "σ"),
   (`Risch.AlgC.M4.P7.bivσ_map_psi, "σ"),
   (`Risch.AlgC.M4.P7.psi_toZp, "σ"),
+  (`Risch.AlgC.M4.P7.fibre_curveMap, "G"),
   (`Risch.AlgC.M4.P7.primeTestsExt_sound, "σ"),
   (`Risch.AlgC.M4.P7.suppTests_sound, "σ"),
   (`Risch.AlgC.M4.P7.torsion_iff_red_ext, "σ"),
