@@ -631,6 +631,7 @@ import Risch.AlgC.M4.P7.EulerBranch
 import Risch.AlgC.M4.P7.EqDAPa
 import Risch.AlgC.M4.P7.EqDAP
 import Risch.AlgC.M4.P7.TaylorRedP
+import Risch.AlgC.M4.P7.LiftP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
