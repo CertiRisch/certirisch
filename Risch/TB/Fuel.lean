@@ -972,6 +972,25 @@ theorem reached_passes {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (E
       simp only [List.length_nil, List.append_nil]
       nlinarith
 
+/-- **(ADR 0063 step 2)** The passes bound behind TB-S12, on every reached choice of every input. -/
+theorem reached_passes_le (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (rn : BRun (FQ (k + nEL e₀)))
+    (hr : Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms rn) :
+    rn.passes ≤ 1 + 2 * nEL e₀ * (nE e₀ + 1) + nE e₀ := by
+  have hB : ∀ rn, Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms
+      e₀.subterms rn → (rn.charged.filter (·.1 = 1)).length ≤ nE e₀ :=
+    fun rn hr => charged1_le e₀ rn.charged (reached_charged_kinds rep k e₀ rn hr) (reached_nodup hr)
+  have h1 := reached_passes (nE e₀) hB hr
+  have h2 := charged_le e₀ rn (reached_charged_kinds rep k e₀ rn hr) (reached_nodup hr)
+  have h3 := hB rn hr
+  have h4 : (rn.charged.filter (·.1 ≠ 1)).length ≤ rn.charged.length := List.length_filter_le _ _
+  have h5 : (rn.charged.filter (·.1 ≠ 1)).length * (nE e₀ + 1) ≤ 2 * nEL e₀ * (nE e₀ + 1) :=
+    Nat.mul_le_mul_right _ (h4.trans h2)
+  omega
+
+theorem passes_bound_lt (e₀ : ExprK K₀) :
+    1 + 2 * nEL e₀ * (nE e₀ + 1) + nE e₀ < (fuelOf e₀ + 1) + 0 := by
+  simp only [fuelOf]; ring_nf; omega
+
 /-- **TB-S12 (restated, the lead 2026-11-27, option 2; known debt 27, the restart alternative). The
 fuel suffices on every `sfIn` input**: under the `"repeat"` refusal at most `2·nEL e₀` pairs of
 kinds `0`/`2` are charged (TB-S12a with TB-S12b and TB-S12c), so at most `2·nEL e₀ + 1` epochs, and

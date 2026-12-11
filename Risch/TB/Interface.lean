@@ -362,6 +362,34 @@ def buildFQ (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) :
     Except RefuseC (RepCertC (FQ k) (FQ (k + nEL e₀))) :=
   buildC (cfFQ rep k (nEL e₀)) e₀
 
+section NoLedger
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- **ADR 0063 S2-D2c (v3: the hypothesis, the lead 2026-12-10, options (A) and (A′)).** Every pass
+of pass 1, from every restart choice `Reached` from `{}`, ends with an empty ledger and no witness
+generator among its annotations. -/
+def NoLedgerRun (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Prop :=
+  let sub0 := e₀.subterms
+  let sub := (e₀.mapC cf.ι).subterms
+  ∀ rn, Reached cf sub sub0 rn →
+    (BR.st (bpass cf rn sub sub0 [] [] (some []))).L = [] ∧
+    (BR.st (bpass cf rn sub sub0 [] [] (some []))).anns.all
+      (fun pa => match pa.2 with | .genW .. => false | _ => true) = true
+
+/-- **ADR 0063 S2-D2a.** A state's tower is symbol-free: every `wⱼ` is the image of a `K₀` element. -/
+def SymFreeSt (cf : BCfg K₀ K) (b : BSt K₀ K) : Prop :=
+  ∀ j : Fin b.s.n, ∃ w₀ : LvlK K₀ b.s.n, LvlK.mapF cf.ι b.s.n w₀ = b.s.T.w j
+
+/-- **ADR 0063 S2-D2b.** Every pass of pass 1 from every reached choice ends in a symbol-free state. -/
+def NoSymRun (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Prop :=
+  let sub0 := e₀.subterms
+  let sub := (e₀.mapC cf.ι).subterms
+  ∀ rn, Reached cf sub sub0 rn → SymFreeSt cf (BR.st (bpass cf rn sub sub0 [] [] (some [])))
+
+end NoLedger
+
 open Risch.Analytic in
 /-- **TB-D8 (v4). The interface over `FQ k`** (ADR 0052 decision 5): for every representative, the
 certificates pass the checker; on `sfIn` inputs in the class the builder returns a certificate
@@ -378,7 +406,7 @@ structure TowerBuilderFQ (k : ℕ) where
   complete : ∀ rep e₀ (κ : FQ k →+* ℂ) (r : ℝ), RealK κ →
     e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) →
     ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀ →
-    sfIn e₀ = true → ∃ c, build rep e₀ = .ok c
+    (sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) → ∃ c, build rep e₀ = .ok c
   refused_meaning : ∀ rep e₀ why, build rep e₀ = .error why → why.Meaning e₀
   ledger_free : ∀ rep e₀ c, build rep e₀ = .ok c →
     ledgerFreeB (cfFQ rep k (nEL e₀)) c.ledger = true → LedgerFree (symsFQ k (nEL e₀)) c.ledger

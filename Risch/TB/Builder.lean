@@ -784,6 +784,11 @@ inductive Reached (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK 
   | step {rn rn' : BRun K} {tw tw' : Bool} {b : BSt K₀ K} : Reached cf sub sub0 rn →
       loopStep cf sub sub0 rn tw = .inr (rn', tw', b) → Reached cf sub sub0 rn'
 
+/-- **(ADR 0063 step 2)** The state a pass outcome carries (every outcome carries one: the trace is
+total). Equal to `Sup.BR.st`; stated here so that `Interface.lean` can use it. -/
+def BR.st : BR K₀ K → BSt K₀ K
+  | .go b | .fail _ b | .rescale _ _ b | .rescaleE _ _ b | .rescaleS _ b => b
+
 /-- **(stage 2, the lead 2026-11-27) The fallback.** The first candidate that passes `repOfC`, with
 the number of candidates skipped (`i` counts from the call); `internal` only if every candidate
 fails, with the first failure's reason. -/
