@@ -7537,6 +7537,83 @@ Built in `Risch/AlgC/M4/P8/ResDivPK.lean` (`f36bfcbc`; no `sorry`). P8-S1's proo
 > trace, and resDivPK_spec; then the precision bound and the prime. If the kernel OOM on resFactorsP is a different
 > case from the existing FQ entry in notes/mathlib-feedback.md §1.8, add a line for it.
 
+#### 2.29.11 P8-S1 and P8-S2 proved; `precNPK`'s and `primeRBP`'s bodies for sign-off (2026-12-11)
+
+**P8-S1 `resDivPK_spec`** (`Risch/AlgC/M4/P8/ResDivPKSpec.lean`, `02efa1f4`). It is proved on class P, with
+axioms `propext`, `Classical.choice` and `Quot.sound`, and no `sorry`. The statement:
+- `1 ≤ m`;
+- `SuppFacts` over `Kᵢ`;
+- one coordinate per degree of `Rᵢ`, each passing `checkMults`;
+- at every `DPlace` over a `Kᵢ`-place `Q` (via `τ`, index `e`):
+  `∃ a, τ a = avgOver (τ ρ) (res_p g) ∧ m·crd_k(a) = e·wdivFun_k(Q)`.
+
+There is no degree conjunct (decision 5). Hypotheses: `ClassP`, `den ≠ 0`, the two irreducibility facts. Unlike M3,
+it needs no `i < length` and no `2 ≤ deg`.
+
+The proof reads residues at the `Kᵢ` level, with no descent to the ℚ-place:
+- **Finite places, listed** (`res_at_bc`): the `Kᵢ`-place check gives `ord φ(π(x)) = e·e_w`, so the multiplicity of
+  `x − x₀` is `e·e_w`. `center_over_fin_K` and P6's `overPlσP_iff_root` over `Kᵢ` give a root `θ` of `τ(μₖ)` at the
+  center. So `res_p g = e·r_w(θ)`. Then `avg_step` (M2's averaging) and `resDivPK_entry_fin` give the entry.
+- **Finite places, not listed**: a root of `V` at the center would put a `Kᵢ`-factor's `π` in `v`
+  (`mem_of_root_K`), so `v` would be listed (`listed_PK`). Hence the residue and the multiplicity are `0`.
+- **Infinite places** (`center_inf_K`): `val(x) = exp 1` over `Kᵢ` (class P base-changes), so `ord φ(x) = −e`. P4's
+  `res_inf_center` gives `res = e·ρ(β)`. `β` lies over the place and is `ys₀(θ)` through P6's link to `C_K^∞`.
+
+The ℚ-level readings first drafted (`res_read_fin_P`, `res_read_inf_P`) were not needed and were removed
+(`c807cd68`).
+
+**P8-D4 `precNPK` (body for sign-off) and P8-S2 `precPP_supportPK` (proved)**, `Risch/AlgC/M4/P8/PrecNPK.lean`
+(`e307b383`). The body is P7's `precNP` read off `supportPK` at `N = 0`:
+
+```lean
+def precNPK (F) (P) [Fact (Irreducible P.poly)] (S₀) (inp) (m : Mults) : ℕ :=
+  let s0 := supportPK F P S₀ inp 0
+  let finB := (((s0.fins.map fun fw => fw.places.map (·.e)).zip m.fin).map fun ld =>
+    ((ld.1.zip ld.2).map fun ed => cE ld.1 ld.2 * ed.1 + ed.2.natAbs + ed.1).foldl max 0).foldl max 0
+  let infB := (((s0.inf.places.map (·.e)).zip m.inf).map fun ed =>
+    boundOfP (inp.C.baseChange (NF P)) s0 m + (deltaP s0 m).natDegree + ed.2.natAbs + ed.1).foldl max 0
+  finB + infB + 1
+```
+
+P8-S2: `precNPK F P S₀ inp m ≤ N → precPP (C.baseChange (NF P)) (supportPK F P S₀ inp N) m = true`. Three facts
+carry it:
+- the skeleton is `N`-free: base change keeps `μ`, `α`, `e` of each ℚ-witness, and `placeP` takes them as arguments;
+- `ys = ys_w.map mapP` has length `≥ N`;
+- `e = 1` at infinity (P7's `inf_e_one` on `supportP`).
+
+On the kept example's quadratic factor: `m = 3`, and `precNPK` is `20` and `11` for the two coordinates.
+
+**`primeRBP` (P8-D5), proposed body for sign-off before building P8-S3.** It is §2.29.2 step 5 made concrete. Write
+`Pᵢ = resFieldP inp i`, `C_K = C.baseChange (NF Pᵢ)`, `s = supportPK … 0`.
+- **(A) A rational base point** `(x₀, y₀)`: `basePtP`, or `xAP` with a linear factor. Then
+  `primeP (degOnePrimeNF Pᵢ) C_K s x₀ y₀ hex`, P7's generic search over `Kᵢ`. Existence comes from P7's generic
+  `primeP_exists` (point, fibre separability and `det` transferred from ℚ).
+- **(B) No rational point**: `xAP` gives `(x_A, φ)` with `deg φ ≥ 2`; let `P_φ = nfParams φ`. The least
+  `R = (degOnePrimeNF Pᵢ).find B 1` passing:
+
+  ```lean
+  primeTestsRBP R :=
+    R.p != 2 && decide (C.n + 2 ≤ R.p) && curveIntK R C_K && goodTestP R C_K && sepTestK R (topK C_K) &&
+    sepTestK R (piProdK s) && finRowsP R C_K s && infRowsP R C_K s &&            -- primeTestsP without its base rows
+    isDegOnePrime P_φ 1 R.p &&                                                       -- φ has a simple root mod p
+    baseTestP (nfAt P_φ R.p) (curveK P_φ C) (x_A : NF P_φ) NF.gen                     -- P7's E2 base rows at that root
+  ```
+
+  The base rows are P7's E2 test, read at the degree-one prime of `NF(φ)` over the same `p` (`nfAt`, the first simple
+  root `r` of `φ` mod `p`). The run builds no compositum.
+
+  In the proof, `σ : Kᵢ → ℚ_p` realizes `R`, and the Hensel lift `β_r` of `r` is a root of one `Kᵢ`-factor `h` of
+  `φ`. Take `K' = Kᵢ[Y]/(h)` and `σ'` extending `σ` with `root h ↦ β_r`. Then `σ' ∘ ι₂` realizes `nfAt P_φ p`, so
+  the base rows hold over `K'` at `(x_A, ι₂ gen)`, and the support rows hold through `σ = σ' ∘ ι₁`. P7-S1 applies over
+  `K'` and transfers down to `Kᵢ`.
+
+  **Existence**: a degree-one prime of the compositum `NF P'` (`exists_degOnePrimeNF`) at a large `p` gives degree-one
+  primes of `Kᵢ` and `NF(φ)` at the same `p`. With `B = p − 1`, `find B 1 = p`, and P7's cofinite rows hold past a
+  bound. This generalizes M2-S20 from `Yⁿ − a` to any irreducible `φ` with a simple root mod `p`.
+
+**Lines:** P8 is 2,136 so far (`supportPK` 901, P8-S1 about 980, P8-D4/S2 about 250), under the 18,000 trigger.
+Remaining estimate: as §2.29.7.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
