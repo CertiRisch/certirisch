@@ -894,7 +894,10 @@ def buildCT (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
           (b1.m0.map (·.2.2)) with
       | .go b2 =>
         let c2 := b2.cert cf sub
-        if c2.descent.isSome then pick [c2, c1, c1'] else pick [c1, c1']
+        -- (ADR 0063 D1(a), the lead 2026-12-11) pass 2's certificate only when it carries no
+        -- witness generator, else pass 1's
+        if c2.descent.isSome && !(c2.visit.any fun pa => match pa.2 with | .genW .. => true | _ => false)
+        then pick [c2, c1, c1'] else pick [c1, c1']
       | _ => pick [c1, c1']
     (r.1, b1, r.2)
 

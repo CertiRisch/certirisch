@@ -1333,6 +1333,7 @@ import Risch.TB.NL.OrdStep
 import Risch.TB.NL.OrdPass
 import Risch.TB.NL.FreeFQ
 import Risch.TB.NL.FreeL
+import Risch.TB.NL.IndepConv
 import Risch.TB.S8L
 import Risch.S2b.NoWitCert
 import Risch.TB.S6Root
