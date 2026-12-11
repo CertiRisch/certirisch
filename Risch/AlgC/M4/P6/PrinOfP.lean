@@ -27,9 +27,6 @@ open CompPoly Risch Risch.GC Risch.Linear
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
 
-/-- `max(0, max m_∞)`. -/
-def maxInfP (m : Mults) : ℤ := m.inf.foldl max 0
-
 /-- The unknowns' bound for `a` with `div a ≥ D`: `max(n − 1, deg δ − min(0, min m_∞))`. -/
 def boundPrinP (n dδ : ℕ) (m : Mults) : ℕ := max (n - 1) (((dδ : ℕ) : ℤ) - minInfP m).toNat
 

@@ -1,0 +1,48 @@
+import Risch.AlgC.M4.P6.SupportP
+import Risch.AlgC.M4.P6.PrinKerP
+import Risch.K0.CompatPl
+
+/-!
+# ADR 0062 P6-D10 `prinOfP` with `precPP` (body checks, §2.27.30)
+
+On `y³ = x³ + 1` with `supportP`'s fibres:
+- `div x = P₁ + P₂ − Q₁ − Q₂` (`P₁ = (0, 1)`, `P₂` over `x = 0` of degree 2; `Q₁`, `Q₂` at infinity) is principal:
+  `prinOfP` answers `u = [x, 0, 0]`;
+- `div y = R₁ + R₂ − Q₁ − Q₂` (`R₁`, `R₂` the totally ramified places over `x + 1` and over `x² − x + 1`, `e = 3`; `y` is a
+  uniformizer there) is principal: `prinOfP` answers `u = [0, 1, 0]`;
+- the zero divisor gives a constant.
+
+Negative controls (not principal: the curve has genus 1, so `P − Q` is principal only for `P = Q`): `P₁ − Q₁` and
+`R₁ − Q₁` give `none`; and a divisor of nonzero degree gives `none`. `precPP` holds on each input.
+-/
+
+open Risch.GC Risch.GC.K Risch.AlgC.M4.P6 CompPoly
+
+namespace Adr62P6PrinOfP
+
+def oz (cs : List ℤ) : CPolynomial ℚ := Risch.GC.ofList (cs.map (Int.cast : ℤ → ℚ))
+def CF : Curve ℚ := ⟨3, [oz [-1, 0, 0, -1], 0, 0]⟩
+abbrev S := Risch.GC.K.irrQZ
+abbrev Wt := Risch.GC.IrrCert × Option Risch.NumField.ZCert
+
+def sX : WSuppK ℚ Wt := ⟨[fibreQP S CF (oz [0, 1]) 6], fibreQP S CF.atInf pX 6⟩
+def sY : WSuppK ℚ Wt :=
+  ⟨[fibreQP S CF (oz [1, 1]) 8, fibreNFP Risch.AlgC.F2.factorSystemNF S CF (oz [1, -1, 1]) 8], fibreQP S CF.atInf pX 8⟩
+
+def mX : Mults := ⟨[[1, 1]], [-1, -1]⟩
+def mY : Mults := ⟨[[1], [1]], [-1, -1]⟩
+def m0 : Mults := ⟨[[0, 0]], [0, 0]⟩
+def mBadX : Mults := ⟨[[1, 0]], [-1, 0]⟩
+def mBadY : Mults := ⟨[[1], [0]], [-1, 0]⟩
+def mDeg : Mults := ⟨[[1, 0]], [0, 0]⟩
+
+#guard precPP CF sX mX && precPP CF sY mY && precPP CF sX m0 && precPP CF sX mBadX && precPP CF sY mBadY
+#guard (prinOfP CF sX mX).map (·.u) == some [oz [0, 1], 0, 0]
+#guard (prinOfP CF sY mY).map (·.u) == some [0, 1, 0]
+#guard (prinOfP CF sX m0).isSome
+-- negative controls
+#guard (prinOfP CF sX mBadX).isNone
+#guard (prinOfP CF sY mBadY).isNone
+#guard (prinOfP CF sX mDeg).isNone
+
+end Adr62P6PrinOfP
