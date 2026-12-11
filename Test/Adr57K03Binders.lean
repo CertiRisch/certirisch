@@ -554,6 +554,8 @@ import Risch.AlgC.M4.P6.FibQAuxP
 import Risch.AlgC.M4.P6.FibQPlaceP
 import Risch.AlgC.M4.P6.FibQFibreP
 import Risch.AlgC.M4.P6.FibNFPlaceP
+import Risch.AlgC.M4.P6.SuppFactsP
+import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
 import Risch.AlgC.M4.P6.PrinKerP
