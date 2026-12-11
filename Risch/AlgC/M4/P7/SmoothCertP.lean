@@ -471,6 +471,118 @@ theorem bezMonic_spec (ms : List (Poly K)) :
     funext p; simp [mul_assoc]
   rw [this, List.sum_map_mul_left, h1, mul_comm]
 
+lemma mem_minorSets_length (C : Curve K) {o : List ℕ} (ho : o ∈ minorSets C) : o.length = C.n :=
+  (List.mem_sublistsLen.1 ho).2
+
+/-- **The certificate's identity**: `a·F + b·F_x + c·F_y` is the monic chain gcd of the minors. -/
+theorem smoothAffP_identity (C : Curve K) (hn : 1 ≤ C.n) :
+    bivL (smoothAffP C).1 * C.toPoly + bivL (smoothAffP C).2.1 * dXL C.toPoly +
+      bivL (smoothAffP C).2.2 * derivative C.toPoly =
+        Polynomial.C (CPolynomial.toPoly (bezMonic ((minorSets C).map (minorDet C))).1) := by
+  set os := minorSets C
+  set gc := bezMonic (os.map (minorDet C))
+  set Z := os.zip gc.2
+  have hZ : ∀ oe ∈ Z, oe.1.length = C.n := fun oe h => mem_minorSets_length C (List.of_mem_zip h).1
+  simp only [smoothAffP, bivL_sumL, List.map_map]
+  rw [← List.sum_map_mul_right, ← List.sum_map_mul_right, ← List.sum_map_mul_right, ← List.sum_map_add,
+    ← List.sum_map_add]
+  rw [List.map_congr_left (l := Z) (g := fun oe => Polynomial.C (CPolynomial.toPoly (oe.2 * minorDet C oe.1)))
+    fun oe h => by simpa [Function.comp] using minorShare_identity C hn oe.1 (hZ oe h) oe.2]
+  obtain ⟨hsum, hlen⟩ := bezMonic_spec (os.map (minorDet C))
+  rw [← hsum]
+  have hcomm : (List.map (fun p : Poly K × Poly K => p.1 * p.2) (gc.2.zip (os.map (minorDet C)))) =
+      Z.map fun oe => oe.2 * minorDet C oe.1 := by
+    rw [List.zip_map_right, List.map_map]
+    simp only [Z]
+    rw [← List.zip_swap, List.map_map]
+    exact List.map_congr_left fun p _ => by simp
+  rw [hcomm, ← CPolynomial.ringEquiv_apply, map_list_sum, map_list_sum, List.map_map, List.map_map]
+  congr 1
+
+/-- The remainder is C2's `certRow`. -/
+lemma rowR_eq_certRow (C : Curve K) (hdegC : C.toPoly.natDegree = C.n) (hmon : C.toPoly.Monic) (k : ℕ) :
+    bivL (rowQR C k).2 = certRow C.toPoly (Gk C k) (k / 2) := by
+  obtain ⟨h1, -⟩ := rowQR_spec C k
+  have hdeg : (bivL (rowQR C k).2).degree < C.toPoly.degree := by
+    rw [degree_eq_natDegree hmon.ne_zero, hdegC]
+    refine (degree_lt_iff_coeff_zero _ _).2 fun t ht => ?_
+    rw [coeff_bivL_rowR, if_neg (by exact_mod_cast not_lt.2 ht)]
+  rw [certRow, modByMonic_eq_of_dvd_sub hmon (p₂ := bivL (rowQR C k).2) ⟨bivL (rowQR C k).1, by rw [h1]; ring⟩,
+    (modByMonic_eq_self_iff hmon).2 hdeg]
+
+lemma ofFn_mem_minorSets (C : Curve K) (o : Fin C.n ↪o Fin (2 * C.n)) :
+    List.ofFn (fun i => (o i : ℕ)) ∈ minorSets C := by
+  refine List.mem_sublistsLen.2 ⟨?_, by simp⟩
+  refine List.sublist_iff_exists_fin_orderEmbedding_get_eq.2 ⟨?_, fun ix => ?_⟩
+  · exact (Fin.castOrderIso (by simp)).toOrderEmbedding.trans
+      (o.trans (Fin.castOrderIso (by simp)).toOrderEmbedding)
+  · simp
+    rfl
+
+/-- **The listed minors are C2's.** -/
+lemma toPoly_minorDet (C : Curve K) (hdegC : C.toPoly.natDegree = C.n) (hmon : C.toPoly.Monic)
+    (o : Fin C.n ↪o Fin (2 * C.n)) :
+    CPolynomial.toPoly (minorDet C (List.ofFn fun i => (o i : ℕ))) =
+      ((certMat C.toPoly C.n).submatrix o id).det := by
+  set L := (List.ofFn fun i => (o i : ℕ)).map (rowCo C)
+  have hL : L.length = C.n := by simp [L]
+  have hrow : ∀ r ∈ L, r.length = C.n := fun r hr => by
+    obtain ⟨k, -, rfl⟩ := List.mem_map.1 hr; exact rowCo_length C k
+  rw [minorDet, detR_eq_det_toMatR C.n L hL hrow, ← CPolynomial.ringEquiv_apply,
+    show CPolynomial.ringEquiv (toMatR C.n L).det = (CPolynomial.ringEquiv.toRingHom : Poly K →+* K[X]) (toMatR C.n L).det from rfl,
+    RingHom.map_det]
+  congr 1
+  refine Matrix.ext fun i t => ?_
+  show CPolynomial.ringEquiv (toMatR C.n L i t) = (certMat C.toPoly C.n) (o i) t
+  rw [CPolynomial.ringEquiv_apply, certMat, Matrix.of_apply, toMatR, Matrix.of_apply, sgetR]
+  have hgi : L.getD i [] = rowCo C (o i) := by
+    rw [List.getD_eq_getElem _ _ (by rw [hL]; exact i.2)]
+    simp [L]
+  rw [hgi, show (if ((o i : Fin (2 * C.n)) : ℕ) % 2 = 0 then dXL C.toPoly else derivative C.toPoly) =
+      Gk C (o i) from rfl, ← rowR_eq_certRow C hdegC hmon, coeff_bivL_rowR, if_pos t.2]
+
+/-- **The monic gcd of the minors is `1`** on a smooth curve. -/
+theorem bezMonic_eq_one (C : Curve K) (hdegC : C.toPoly.natDegree = C.n) (hmon : C.toPoly.Monic) (hn : 1 ≤ C.n)
+    (hsm : ∀ ξ η : AlgebraicClosure K,
+      evalAt (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))) ξ η = 0 →
+        evalAt (dXL (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))) ξ η ≠ 0 ∨
+          evalAt (derivative (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))) ξ η ≠ 0) :
+    (bezMonic ((minorSets C).map (minorDet C))).1 = 1 := by
+  set ms := (minorSets C).map (minorDet C)
+  obtain ⟨-, hdvd, -⟩ := bezChain_spec ms
+  set g := (bezChain ms).1
+  have hspan : (1 : K[X]) ∈ Ideal.span ((ms.map CPolynomial.toPoly).toFinset : Set K[X]) := by
+    refine Risch.AlgC.M4.one_mem_span_of_no_common_root _ fun ξ => ?_
+    obtain ⟨o, ho⟩ := exists_minor_eval_ne_zero C.toPoly hmon C.n hdegC hn hsm ξ
+    refine ⟨_, ?_, by rw [← toPoly_minorDet C hdegC hmon o] at ho; exact ho⟩
+    rw [List.coe_toFinset]
+    exact List.mem_map.2 ⟨_, List.mem_map.2 ⟨_, ofFn_mem_minorSets C o, rfl⟩, rfl⟩
+  have hg1 : CPolynomial.toPoly g ∣ 1 := by
+    refine (Ideal.span_le.2 fun q hq => ?_) hspan |> Ideal.mem_span_singleton.1
+    simp only [List.coe_toFinset, Set.mem_setOf_eq, List.mem_map] at hq
+    obtain ⟨m, hm, rfl⟩ := hq
+    exact Ideal.mem_span_singleton.2 (hdvd m hm)
+  have hu : IsUnit (CPolynomial.toPoly g) := isUnit_of_dvd_one hg1
+  obtain ⟨c, hc0, hc⟩ := Polynomial.isUnit_iff.1 hu
+  apply CPolynomial.toPoly_injective
+  rw [bezMonic, CPolynomial.toPoly_mul, CPolynomial.C_toPoly, ← hc, CPolynomial.leadingCoeff_toPoly, ← hc,
+    leadingCoeff_C, ← Polynomial.C_mul, mul_inv_cancel₀ (hc0.ne_zero), CPolynomial.toPoly_one, map_one]
+
+/-- **The affine certificate passes** on a smooth class P curve. -/
+theorem smoothAffP_ok (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))) :
+    affK C (smoothAffP C) = true := by
+  have hn : 1 ≤ C.n := by have := hC.1; omega
+  have hmon : C.toPoly.Monic := Risch.GC.K.toPoly_monic C
+  have hdegC : C.toPoly.natDegree = C.n := by
+    have := Risch.GC.K.natDegree_toPolyK C hC.2.1
+    rwa [Curve.toPolyK, natDegree_map_eq_of_injective (IsFractionRing.injective K[X] (RatFunc K))] at this
+  have h := smoothAffP_identity C hn
+  rw [bezMonic_eq_one C hdegC hmon hn hsm.1, CPolynomial.toPoly_one, map_one] at h
+  rw [affK, eqL_iff, bivL_addL, bivL_addL, bivL_mulL, bivL_mulL, bivL_mulL, bivL_dxL, bivL_csD, bivL_csC,
+    bivL_single_one]
+  exact h
+
 end Cert
 
 end Risch.AlgC.M4.P7
