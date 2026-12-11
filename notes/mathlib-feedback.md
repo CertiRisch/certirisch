@@ -171,6 +171,14 @@ why we use CompPoly at all.
     `Subtype` decidability instances (ADR 0003 §6).
   - `decide +kernel` gets stuck in CompPoly's well-founded arithmetic.
   - `by decide` on `Squarefree 29` gets stuck at `Nat.minSqFac`.
+  - Our own sparse polynomials (`Risch/FF/Poly.lean`, the arithmetic of `FQ k = ℚ(c₀, …, c_k)`;
+    not CompPoly) are defined by well-founded recursion (`termination_by sizeOf …`). So
+    `decide +kernel` cannot evaluate `(2 : FQ 0) + 1 = 3`: it gets stuck at the match on
+    `SP.sub`/`SP.mul`. Hence no run of ADR 0055's builder can be evaluated in the kernel, even on
+    `log(log x)`. ADR 0063 step 3's non-vacuity instance therefore checks its run half by evaluation
+    (`#guard noLedgerB …`, `Test/Adr63NonVacuity.lean`) plus the check's soundness lemma
+    (`noLedgerB_spec`), not by a kernel proof. The lead decided on 2026-12-10 not to schedule making
+    this arithmetic kernel-reducible.
 - **Policy constraint:** `native_decide` adds an axiom, which our policy forbids (CLAUDE.md rule 3).
 - **Where:**
   - ADR 0003 §6 "Per-example verification".
@@ -424,6 +432,20 @@ gap above costs a proof of equality as well as an implementation. Upstream `@[cs
 - **Squarefree factorization:**
   - **Missing:** not found on the pin (`notes/lemma-map.md` INF-5).
   - **Workaround:** Yun's algorithm, with a validated output (§1.9).
+- **The orders of a function on a curve sum to 0 (the degree of a principal divisor):**
+  - **Missing:** not on the pin, for any model of a curve.
+  - **Workaround:** proved for smooth plane curves of class P, in any characteristic (`sum_ordP_zero`,
+    `Risch/AlgC/M4/P6/DegZero.lean`; ADR 0062 §2.27.16; see §3, item 8). It needed two small gaps filled locally:
+    `orderTop` of a finite product of Laurent series (`orderTop_prod_finset`; only `orderTop_mul` is on the pin),
+    and the factorization of a monic polynomial over `k⟦t⟧` into tubes (milestone 4's `FactorLift.liftMany`;
+    Mathlib's `HenselianRing` lifts only simple roots, as §3 item 3 records).
+- **The residue field of `PadicAlgCl p` is algebraic over `ZMod p`:**
+  - **Missing:** not on the pin. Mathlib has the spectral norm on `PadicAlgCl` and `spectralValue_le_one_iff`, but
+    no statement about the residue field. The project had `IsAlgClosed 𝓀[ℚ̄_p]` (`Risch/JacK/ResAlgClosed.lean`), but
+    not algebraicity.
+  - **Workaround:** `isAlgebraic_residue` (`Risch/AlgC/M4/P6/ResAlgP.lean`; ADR 0062 P6-S5). An integral `x` has
+    `‖x‖ = spectralValue (minpoly ℚ_[p] x) ≤ 1`, so its minimal polynomial is integral, and the residue of `x` is a
+    root of its reduction. About 50 lines.
 - **An instance defect: the `Algebra ℤ (RatFunc K)` diamond:**
   - **Workaround:** a scoped instance (`Risch.ratFuncIntAlgebra`).
   - Two candidate fixes are in `notes/mathlib-diamond.md`.
@@ -472,6 +494,30 @@ against master.
 5. **A smooth projective plane curve is irreducible** (`SmoothIrr.factor_trivial_of_smooth`),
    without Bézout's theorem.
 6. **`∂/∂x` on `K[x][y]` as a derivation** (`dXL_add'`, `dXL_mul`, `dXL_C`, `dXL_pow`).
+7. **Riemann's inequality for smooth plane curves**, over any perfect field and in any characteristic
+   (`Risch.AlgC.M4.P6.riemann_P`, `Risch/AlgC/M4/P6/Riemann.lean`; ADR 0062 §2.27.7; added at the lead's
+   request, 2026-12-10).
+   - **Statement:** for a smooth plane curve of degree `n` (monic in `y`, `F_n(1, ·)` separable) over a perfect
+     `k`, with `K ⊇ k` algebraically closed and algebraic over `k`, and a `k`-rational divisor `D`:
+     `ℓ(D) ≥ deg D + 1 − g`, `g = (n − 1)(n − 2)/2`. It is stated as `r` linearly independent polynomial vectors
+     `b` with `ord_P(b) ≥ ord_P(q₀) − D(P)` at every point.
+   - **Proof:** a dimension count on the monomials `xⁱyʲ`, `i + j ≤ M`. The order conditions at a smooth point are
+     read along a Hensel branch, in `y` if `F_y ≠ 0`, else in `x`; their number is `Σ ord_P q₀ = n·deg q₀`, since
+     `ord_{(ξ,η)}(x − ξ) = mult_η F(ξ, ·)` (`ordAff_xsub`). There are `n` points at infinity with `e = 1`.
+   - **Mathlib** has no Riemann–Roch for curves and no divisors on plane curves. The proof needs no normality and
+     no `OC`: it works with orders of polynomial vectors only.
+   - **Reusable pieces:** `root_unique` (uniqueness of Hensel roots in `E⟦s⟧`, by `binomExpansion`),
+     `order_shift` (`ord f(η + s) = mult_η f`), and `normalize_branch` (`τ(σ(t)) = c₀tᵉ` for `τ` of order `e`).
+8. **The degree of a principal divisor is 0 on a smooth plane curve**, in any characteristic
+   (`Risch.AlgC.M4.P6.sum_ordP_zero`, `Risch/AlgC/M4/P6/DegZero.lean`; ADR 0062 §2.27.16).
+   - **Statement:** over an algebraically closed field, for `F` monic in `y` with every monomial `xⁱyʲ` of degree
+     `i + j ≤ n`, smooth, `F_n(1, ·)` separable, and `b` with `Res_y(F, b) ≠ 0`, the orders of `b` sum to 0.
+   - **Route:** at a fibre `x = ξ`, the orders sum to `mult_ξ Res_y(F, b)` (`fibre_sum`). Each tube of `F(ξ + t, y)`
+     over `k⟦t⟧` counts the order at its point through the resultant (`tube_order_eq`, `tube_order_ram`,
+     `tube_order_unram`). At infinity the orders sum to `−deg Res_y(F, b)` (`inf_sum`, through Mathlib's
+     `resultant_eq_prod_eval` over `k⸨s⸩`).
+   - **Generic piece worth upstreaming on its own:** `tube_order_eq`. If `A[y]/(R)` is local with maximal ideal `(π)`,
+     `ord Res(R, π) = 1`, and a ring hom `ρ` to `k⟦s⟧` has `ord ρ(π) = 1`, then `ord Res(R, g) = ord ρ(g)`.
 
 ADR 0062 §2.22b adds `charpoly = minpoly^[L : K(a)]`, through
 `smulTower_leftMulMatrix_algebraMap`, as a candidate.

@@ -103,7 +103,7 @@ lemma pi_coprimeK (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (k : ℕ) (hk : 
 
 /-- **`ordFin` is exact** at a listed finite place, under `precPK`'s bounds (mixed bases). -/
 theorem ordFin_exactK (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
-    (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowK C))
+    {mcB : MaxCert K} (hmax : Risch.GC.K.BasisFacts C (powBK C.n) mcB)
     (k : ℕ) (hk : k < s.fins.length) (i : ℕ) (hi : i < s.fins[k].places.length)
     (aexp : List ℕ) (hlen : aexp.length = s.fins.length) (z : FF C) (d : ℤ) (u : List (Poly K))
     (hu : Risch.GC.K.vecL (powBK C.n) C u =
