@@ -161,4 +161,37 @@ theorem ind_rsP_inr (pc₀ : Piece K₀) (hg : Good₀ pc₀) (ℓ : ℕ) {q : (
 
 end Bridge
 
+section Assembly
+
+variable {κ : K₀ →+* ℂ} {z₀ : ℂ} {κ'' : K₀ →+* M z₀} {S : ExpLog (M z₀)} {e₀ : ExprK K₀}
+
+theorem good_onePc : Good₀ (onePc : Piece K₀) := by
+  show Squarefree (tp (1 : Poly K₀)) ∧ (tp (1 : Poly K₀)).Monic
+  rw [CPolynomial.toPoly_one]; exact ⟨squarefree_one, Polynomial.monic_one⟩
+
+/-- **A recorded radical descends** to a constant times a good `K₀`-piece. -/
+theorem rad_desc {s : StC K} (I : RX φ κ'' S e₀ s) {rn : BRun K} {isExp : List Bool} {gpos : List ℕ}
+    {base : List (Piece K × Bool)} {cls : List (Option (Piece K))}
+    (hS : SIn φ κ rn s.T isExp gpos base cls) (j : Fin s.n) {pc : Piece K}
+    (hj : cls.getD j none = some pc) :
+    ∃ pc₀ : Piece K₀, ∃ c₀ : K₀, Good₀ pc₀ ∧ pc₀.1 ≤ s.n ∧ c₀ ≠ 0 ∧ pc = mapPc φ pc₀ ∧
+      I.T₀.rad j = LvlK.cst s.n c₀ * pv s.n pc₀ := by
+  obtain ⟨hle, hq, c, hc, hr⟩ := hS.spl j pc hj
+  obtain ⟨pc₀, rfl, hg⟩ := QP.desc' hq
+  have hle₀ : pc₀.1 ≤ s.n := by rw [← mapPc_fst (φ := φ)]; exact hle
+  have hpv := pv_mapPc (φ := φ) pc₀ s.n hle₀
+  have hrad0 : I.T₀.rad j ≠ 0 := (TowerK.rad_specS I.T₀ j).1
+  have hpv0 : pv s.n pc₀ ≠ 0 := by
+    intro h0
+    apply (TowerK.rad_specS s.T j).1
+    rw [hr, hpv, h0, map_zero, mul_zero]
+  have hq' : LvlK.mapRH φ s.n (I.T₀.rad j / pv s.n pc₀) = LvlK.cst s.n c := by
+    rw [map_div₀, ← I.hrl j, hr, hpv, mul_div_assoc, div_self ((_root_.map_ne_zero _).mpr hpv0), mul_one]
+  obtain ⟨d, hd⟩ := Risch.TB.L5.const_desc s.n _ c hq'
+  have hrd : I.T₀.rad j = LvlK.cst s.n d * pv s.n pc₀ := by rw [← hd, div_mul_cancel₀ _ hpv0]
+  refine ⟨pc₀, d, hg, hle₀, fun h0 => hrad0 ?_, rfl, hrd⟩
+  rw [hrd, h0, map_zero, zero_mul]
+
+end Assembly
+
 end Risch.TB.NL
