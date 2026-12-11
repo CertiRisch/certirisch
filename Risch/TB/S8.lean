@@ -1,5 +1,6 @@
 import Risch.TB.S6Root
 import Risch.TB.WalkW
+import Risch.TB.NL.Complete
 
 /-!
 # ADR 0055 stage 2b-ii-b: the after-witness specialization in class, and TB-S8
@@ -136,6 +137,76 @@ theorem loopA_no_repeat (hι : Function.Injective φ) (κ : K₀ →+* ℂ) (r :
       obtain ⟨rn', tw', b2⟩ := x
       exact loopA_no_repeat hι κ r hdef hsf hch f rn' tw' b2 b (.step hr hs)
 
+/-- **(ADR 0063 step 2) In the empty-ledger witness-free class, no restart repeats a charge.** -/
+theorem loopStep_no_repeat_nl (hι : Function.Injective φ) (κ : K₀ →+* ℂ) (r : ℝ)
+    (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
+    {cf : BCfg K₀ K}
+    (hnl : ∀ rn, Reached cf (e₀.mapC φ).subterms e₀.subterms rn →
+      (NL.stOf (bpass cf rn (e₀.mapC φ).subterms e₀.subterms [] [] (some []))).L = [] ∧
+      NL.hasW (NL.stOf (bpass cf rn (e₀.mapC φ).subterms e₀.subterms [] [] (some []))) = false)
+    {rn : BRun K} (hr : Reached cf (e₀.mapC φ).subterms e₀.subterms rn) {tw : Bool}
+    {b : BSt K₀ K} {rn' : BRun K} {tw' : Bool} :
+    loopStep cf (e₀.mapC φ).subterms e₀.subterms rn tw ≠ .inl (.fail (.outOfScope "repeat") b, rn', tw') := by
+  intro h
+  obtain ⟨hsc, hlc⟩ := NL.reached_scale_nl hι (κ := κ) (fun _ => rfl) hdef hch hnl hr
+  have hfr : ∀ new : List (ℕ × ℕ), new ≠ [] → (∀ kp ∈ new, kp ∉ rn.charged) → new.Nodup →
+      (!new.isEmpty && new.all (fun kp => !rn.charged.contains kp) && decide new.Nodup) = true := by
+    intro new h1 h2 h3
+    simp only [Bool.and_eq_true, List.isEmpty_eq_false_iff, decide_eq_true_eq,
+      List.all_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true, List.contains_eq_mem, decide_eq_false_iff_not]
+    exact ⟨⟨h1, fun kp hk => h2 kp hk⟩, h3⟩
+  unfold loopStep at h
+  dsimp only at h
+  split at h
+  · rename_i upd p bb hbp
+    obtain ⟨hL, hW⟩ := hnl rn hr
+    exact (NL.bpass_nr_nl hι (κ := κ) (fun _ => rfl) hdef hch hsc hlc (NL.reached_shift hr) hL hW).2
+      upd p hbp
+  · rename_i ps bb hbp
+    obtain ⟨hne, hnd, hns⟩ := bpass_rescaleS_fresh cf rn _ _ _ _ _ hbp
+    have hf := hfr _ (by simpa using hne) (fun kp hk hc => by
+      obtain ⟨g, hg, rfl⟩ := List.mem_map.mp hk
+      exact hns g hg (reached_split hr g hc)) (hnd.map fun _ _ e => by simpa using e)
+    split_ifs at h with hc
+    rw [hf] at hc; cases hc
+  · rename_i upd p bb hbp
+    have hf := hfr _ (by simp) (fun kp hk hc => by
+      rw [List.mem_singleton.mp hk] at hc
+      exact bpass_rescaleE_fresh cf rn _ _ _ _ _ hbp hc) (List.nodup_singleton _)
+    split_ifs at h with hc
+    rw [hf] at hc; cases hc
+  · simp only [Sum.inl.injEq, Prod.mk.injEq] at h
+    have := bpass_notOOS cf rn (e₀.mapC φ).subterms e₀.subterms [] [] (some [])
+    rw [h.1] at this
+    exact this
+
+theorem loopA_no_repeat_nl (hι : Function.Injective φ) (κ : K₀ →+* ℂ) (r : ℝ)
+    (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
+    {cf : BCfg K₀ K}
+    (hnl : ∀ rn, Reached cf (e₀.mapC φ).subterms e₀.subterms rn →
+      (NL.stOf (bpass cf rn (e₀.mapC φ).subterms e₀.subterms [] [] (some []))).L = [] ∧
+      NL.hasW (NL.stOf (bpass cf rn (e₀.mapC φ).subterms e₀.subterms [] [] (some []))) = false) :
+    ∀ (f : ℕ) (rn : BRun K) (tw : Bool) (b0 b : BSt K₀ K),
+      Reached cf (e₀.mapC φ).subterms e₀.subterms rn →
+      (loopA cf (e₀.mapC φ).subterms e₀.subterms f rn tw b0).1 ≠ .fail (.outOfScope "repeat") b
+  | 0, rn, tw, b0, b, _ => by
+    simp only [loopA, ne_eq, BR.fail.injEq, RefuseC.outOfScope.injEq, not_and]
+    intro h; exact absurd h (by decide)
+  | f + 1, rn, tw, b0, b, hr => by
+    rw [loopA]
+    cases hs : loopStep cf (e₀.mapC φ).subterms e₀.subterms rn tw with
+    | inl x =>
+      obtain ⟨r0, rn1, tw1⟩ := x
+      intro heq
+      simp only at heq
+      rw [heq] at hs
+      exact loopStep_no_repeat_nl hι κ r hdef hch hnl hr hs
+    | inr x =>
+      obtain ⟨rn', tw', b2⟩ := x
+      exact loopA_no_repeat_nl hι κ r hdef hch hnl f rn' tw' b2 b (.step hr hs)
+
 /-- `loopA`'s own `outOfScope` refusals are the fuel's and a repeated charge's. -/
 theorem loopA_oos {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} :
     ∀ (f : ℕ) (rn : BRun K) (tw : Bool) (b0 b : BSt K₀ K) (str : String),
@@ -243,15 +314,17 @@ namespace Risch.TB
 
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.M2I Risch.TB.AI Risch.TB.SF Risch.Analytic
 
-/-- **TB-S8 (stage 2b-ii-b). The builder builds every input in class**: real parameters, defined at
-`cS r`, a transcendental chain there, `sfIn`. Every refusal is excluded: `undefined` (TB-S6 against
-`ValidC`), `rootOverLog` (TB-S6 against `ChainTrans`), `internal` (never), and `outOfScope`: not
-`"not sfIn"`, not the fuel (TB-S12), not a repeated charge (`loopA_no_repeat`), not an `undefined`
-after a witness generator (`bpass_undef_cls`). -/
+/-- **TB-S8 (stage 2b-ii-b; widened, ADR 0063 S2-S1). The builder builds every input in class**: real
+parameters, defined at `cS r`, a transcendental chain there, and `sfIn` or a run whose pass 1 keeps
+an empty ledger and pushes no witness generator (`NoLedgerRun`). Every refusal is excluded:
+`undefined` (TB-S6 against `ValidC`), `rootOverLog` (TB-S6 against `ChainTrans`), `internal` (never),
+and `outOfScope`: not `"symbol in pass 1"` (`sfIn`, or `noLedgerB` from `NoLedgerRun`), not the fuel
+(TB-S12), not a repeated charge (`loopA_no_repeat`, `loopA_no_repeat_nl`), not an `undefined` after a
+witness generator (`bpass_undef_cls`; none in a `NoLedgerRun` run). -/
 theorem buildFQ_complete (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
     (hκ : RealK κ) (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
     (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
-    (hsf : sfIn e₀ = true) : ∃ c, buildFQ rep k e₀ = .ok c := by
+    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : ∃ c, buildFQ rep k e₀ = .ok c := by
   cases hb : buildFQ rep k e₀ with
   | ok c => exact ⟨c, rfl⟩
   | error why =>
@@ -269,16 +342,28 @@ theorem buildFQ_complete (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ 
       · rename_i w b _ _ hla
         simp only [Except.error.injEq] at hb
         split_ifs at hb with h1 h2
-        · rw [hsf] at h1; exact absurd h1.2.1 (by decide)
+        · rcases hsf with hsf | hsf
+          · rw [hsf] at h1; exact absurd h1.2.1 (by decide)
+          · rw [NL.noLedgerB_of_run rep k e₀ hsf] at h1; exact absurd h1.2.2 (by decide)
         · obtain ⟨rn', hr, hp⟩ := Ex.loopA_fail _ _ _ _ .init RefuseC.undefined b
             (by intro m h'; cases h') (by rw [hla, h2.1])
-          exact L5.bpass_undef_cls rep k e₀ κ r hdef hch hsf hr hp
+          rcases hsf with hsf | hsf
+          · exact L5.bpass_undef_cls rep k e₀ κ r hdef hch hsf hr hp
+          · obtain ⟨-, hW⟩ := NL.NoLedgerRun.reached hsf hr
+            rw [hp] at hW
+            have : NL.hasW b = true := h2.2
+            rw [show NL.stOf (BR.fail RefuseC.undefined b) = b from rfl] at hW
+            rw [hW] at this; cases this
         · subst hb
           rcases L5.loopA_oos _ _ _ _ _ _ (by rw [hla]) with hs | hs
           · exact fuelOf_sufficient rep k e₀ hsf (hs ▸ hb0)
           · subst hs
-            exact L5.loopA_no_repeat (φ := liftHom k (nEL e₀)) hι κ r hdef (sfIn_sub hsf) hch
-              (cf := cfFQ rep k (nEL e₀)) (fuelOf e₀) {} false BSt.init b .init (congrArg Prod.fst hla)
+            rcases hsf with hsf | hsf
+            · exact L5.loopA_no_repeat (φ := liftHom k (nEL e₀)) hι κ r hdef (sfIn_sub hsf) hch
+                (cf := cfFQ rep k (nEL e₀)) (fuelOf e₀) {} false BSt.init b .init (congrArg Prod.fst hla)
+            · exact L5.loopA_no_repeat_nl (φ := liftHom k (nEL e₀)) hι κ r hdef hch
+                (cf := cfFQ rep k (nEL e₀)) (fun _ hr => NL.NoLedgerRun.reached hsf hr) (fuelOf e₀) {}
+                false BSt.init b .init (congrArg Prod.fst hla)
       all_goals
         repeat' (split at hb)
         all_goals first | exact pickC_ne_oos _ _ _ _ _ _ hb | simp at hb
