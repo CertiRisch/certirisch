@@ -4663,6 +4663,75 @@ P6's gate.
 
 This is within the 17,500 trigger.
 
+#### 2.27.27 D done (P6-D10, P6-S6); `supportP`'s body (2026-12-11, ≈ 13,100 lines)
+
+The lead (2026-12-11): continue with D, then the rest of `supportP`; bring `supportP`'s body for sign-off with the
+fibre assembly, before P6's gate.
+
+**D is done** (1,573 lines; standard axioms, no `sorry`; T8 clean at 1,440 listed):
+- `PrinOfP`: **P6-D10 `prinOfP`** (body over `K`), with `prinOfP_check` (an answer passes its self-check). The body:
+  - `δ = Π πₖ^{Aₖ}` (`clearExpK`);
+  - unknowns `unkP n M`, `M = max(n − 1, deg δ − min(0, min m_∞))`;
+  - rows `condAllK ++ condInfP`. `condInfP` reads `ord_w(u*) ≥ M − deg δ + m_w` on `C.atInf`, with
+    `u* = t^M·u` (`uStarP`);
+  - a nonzero `kernelF` vector, the inverse `invOfP` on `mcPowP`, and the self-check `checkPrinRest` on
+    `powBK`/`mcPowP`.
+- `InfBoundP`, **the degree bound at infinity over `K`** (`weight_le_of_val`): poles of order `≤ M` at every place
+  at infinity give `deg uₖ + k ≤ M`. The proof uses the radical of `(t)` on `C.atInf` and `topF` separable
+  (`top_zero_of_mem`); it needs no algebraic closure and no points. It also gives `L(0) = K` on P
+  (`eq_const_of_noPolesP`).
+- `PrinLinP`, `PrinInfP`, `PrinRepP`, `PrinKerP`, `PrinGenP`: the remaining pieces.
+  - The rows at infinity are linear.
+  - Every place at infinity is listed.
+  - `v(p(x)) = exp(e·deg p)` at infinity.
+  - A row block vanishes iff the value bound holds.
+  - The kernel and generator lemmas.
+  - `invOfP_some`.
+- `PrinSpecP`, **P6-S6**:
+  - `prinOfP_sound`: self-check, then `prin_sound_mixed` on any `SuppFacts` support.
+  - `prinOfP_complete`: on P, under `precPP`, a principal `wdiv s m` gives an answer.
+
+**Two things for the lead:**
+1. **`precPP`** (P6-S6's precision hypothesis) is milestone 2's `precPKFin` at the finite places, plus, at each place
+   at infinity, `e = 1` and `M − deg δ + m_w < #ys`. The `e = 1` clause is checkable data. It is true on P, where
+   `topF` is separable, and `supportP` produces it by construction. Completeness needs it because the rows at
+   infinity read `ord_w(t) = 1`. P6-D10's signed text says "at infinity (`e = 1`)".
+2. **A signature-only change in milestone 2/3 files** (`1634dfd0`). `condVecK_combUK`, `linL_condAllK`,
+   `condVecK_zero_iff(_val)`, `condAllK_zero_iff`, `ordFin_exactK` and `ordInf_exact3(_S)` took
+   `hmax : BasisFacts C (powBK n) (mcPowK C)`; they now take any structure constants. The proofs used `hmax` only as
+   `BasisFacts`. No statement check pins these lemmas, and `lake build Risch` passes.
+
+**`supportP`'s body** (P6-D3; `SupportP.lean`, for sign-off with the fibre assembly):
+- `supportP F S inp N`: the fibres over the monic irreducible factors `π` of `hermP`'s `V` (`factorQ`), and the fibre
+  at infinity.
+- `deg π = 1` (`fibreQP`): the factors `(g, e)` of `F(a, Y)` over `ℚ`, each witnessed by `placeP`.
+  - A linear `g` has `μ = π`, `y(0) = −g₀`, and residue generator `x`.
+  - Any other `g` has `μ = g`, `x(0) = a`, `y(0) = z`, and residue generator `y`.
+- `deg π ≥ 2` (`fibreNFP`): the factors of `F(α, Y)` over `ℚ(α)` (F2), with milestone 1's residue data `resNF`.
+- At infinity: `fibreQP` on `C.atInf` over `t`.
+- The uniformizer is `π(x)` when `e = 1`, and `g(x, y)` when `e ≥ 2`. The separators are the factors' coordinates.
+- The precision is the parameter `N`. The run passes the precision `precPP` needs, as milestone 2's `supportNK` does.
+
+`Test/Adr62P6SupportP.lean` (7.8 s, 4.7 GB) runs on `y³ = x³ + 1`. Every fibre passes `checkFibreK`, including the
+totally ramified places over `x + 1` and over `x² − x + 1` (`e = 3`) and the two places at infinity. The negative
+controls are rejected: `e` relabelled to 1, a coefficient of `y(t)` perturbed, and the place dropped.
+
+**Left:** P6-S1's completeness for this body, i.e. that `supportP`'s fibres pass `checkFibreK`. This needs:
+- the exact multiplicity from the factorization;
+- `F_x ≠ 0` at the ramified points (smoothness, as `exists_placeW_P`);
+- the uniformizer and residue generator;
+- `Σ eᵢ·deg gᵢ = n`;
+- the separators;
+- the assembly into `SuppFacts`.
+
+Estimate 900–1,300. Then P6's gate prerequisites: mutation tables and statement pins.
+
+| part | lines |
+|---|---|
+| done | ≈ 13,100 |
+| P6-S1 for `supportP` | 900–1,300 |
+| **P6** | **≈ 14,000–14,400** |
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
