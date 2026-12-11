@@ -634,6 +634,7 @@ import Risch.AlgC.M4.P7.TaylorRedP
 import Risch.AlgC.M4.P7.LiftP
 import Risch.AlgC.M4.P7.LiftInfP
 import Risch.AlgC.M4.P7.LiftDivP
+import Risch.AlgC.M4.P7.LiftDegP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
