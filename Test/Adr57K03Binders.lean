@@ -569,6 +569,7 @@ import Risch.AlgC.M4.P7.LiftInfP
 import Risch.AlgC.M4.P7.LiftDivP
 import Risch.AlgC.M4.P7.LiftDegP
 import Risch.AlgC.M4.P7.LiftRatP
+import Risch.AlgC.M4.P7.LiftRiemP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1099,6 +1100,8 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P7.place_unique, "σ"),
   (`Risch.AlgC.M4.P7.degK3_liftDivP_nonneg, "σ"),
   (`Risch.AlgC.M4.P7.liftDivP_apply_sum, "G"),
+  (`Risch.AlgC.M4.P7.ncard_over, "G"),
+  (`Risch.AlgC.M4.P7.degK3_liftDivP_eq, "G"),
   (`Risch.AlgC.M4.P7.overPlσP_algHom_iff, "G"),
   (`Risch.AlgC.M4.P7.finite_overτ, "G"),
   (`Risch.AlgC.M4.P7.evalAt_algHom, "G"),
