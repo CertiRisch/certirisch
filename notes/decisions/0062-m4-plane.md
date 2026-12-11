@@ -6408,6 +6408,92 @@ support is computed by `fibreQP` over `x = 0` and `x = −1` (`e = 3`) and at in
 
 **P7: 7,739 lines** (trigger 17,500). Next: the library gate (§2.28.8), then (D) and the run.
 
+#### 2.28.22 Library gate passed; stop for sign-off before (D): its definitions and P7-S5–S10 (2026-12-11)
+
+**Library gate.** `gate_merge.sh adr62-m4` passed and pushed: merge `dc940c7f`, record `603d7c75`, 43 min,
+`Busy: no`. P7-S1 to S4 are on `main`.
+
+**Survey of (D)** (read-only):
+- **Already built.**
+  - P7-D1/S9 exist as P4-D5 `resRatP` and P4-S3 `resRatP_iff` (signed off 2026-12-10): `resRatP inp = true ↔
+    RationalResidues inp` on class P. **Proposal: use them; no new `ratResP`.**
+  - Also built: `supportP` and its `SuppFacts`; `ordRedP` and its spec (P6-S4/S5); `prinOfP` and its spec (P6-S6);
+    `precPP`; `res_root_P`; `residueFreeP`; `scaleOf`/`divMults`; M2's general `divBC` (`LiesOver`).
+- **The extension branch (§2.28.2 (B)) needs a decision (E1 below).**
+  - P7-S1 needs the support over the field of `A`.
+  - But its proof uses the support only for `deg D = 0` (`redDivσP_deg`) and for `RedHypP`'s `intF`, `good` and
+    `topSep`.
+  - So a variant for **any degree-0 divisor** (`torsion_iff_red_P_div`) is a refactor of P7-S1's proof (about 50
+    lines). P7-S1 then becomes its corollary, and its signed statement is unchanged.
+
+**Decisions.**
+- **E1. The extension branch keeps the support over `ℚ` (recommended).** Let `A = (x_A, Y)` over `K = ℚ[Y]/(φ)`
+  (`nfParams φ`). The run then:
+  - computes the support, `m`, `ordRedP` and `prinOfP` over `ℚ`, as the `ℚ` branch does;
+  - applies the torsion argument over `K` to `divBC D` on `C_K = C.baseChange K`, through `torsion_iff_red_P_div`.
+
+  This needs, on class P:
+  - `deg (divBC D) = deg D`;
+  - reduction compatibility: `redDivσP σ_K C_K (divBC D) = redDivσP σ C D` when `σ_K` extends `σ`. These are M3's
+    `b3_redDivσ3_divBC` and `redEq_baseChange3`, which are for Kummer curves only;
+  - torsion transfer: `D` is torsion iff `divBC D` is, as `tora_K3`, by the norm.
+
+  The alternative, **E1′**, is a support over `K`: `supportP` over `NF`, with places over `K(α)`. That needs number
+  field towers or primitive elements, which the repo does not have. Estimate 1,500–3,000 lines. Not recommended.
+- **E2. The prime in the extension branch.** Search `R_K = degOnePrimeNF.find B 1` over `K`, with `p = R_K.p`. Test:
+  - over `ℚ`, at `Rp p`: `primeTestsP`'s rows without the base point (`suppTestsP`);
+  - over `K`, at `R_K`: `baseTestP` and `curveIntK`/`goodTestP` for `C_K`.
+
+  Each half is cofinite in `B` (`p > B`), so the existing per-row lemmas cover both. This needs one new composite
+  definition, `primeTestsExtP`, with its own soundness and cofiniteness (about 150 lines). On the `ℚ` branch
+  `primeP` is used as signed.
+
+**Definitions for sign-off (P7-D2–D9; all problem data computed from `f`, rule 9c).**
+
+| name | content |
+|---|---|
+| `resDivP F S inp N : ℕ × WSuppK ℚ W × Mults` | the scale `m = denLcm`; the support `supportP F S inp N`; at a finite witness `e_w·c_w`, with `c_w` the constant `aEvalP(α_w, ys₀_w) mod μ_w` (rational on scope); at infinity `e_w·rhoEvP(ū_w)`; all multiplied by `m` |
+| `precNP inp m : ℕ` | the precision for `supportP` (§2.28.2 step 2), from `m`, the `e_w` and `deg δ`; independent of `N` |
+| `basePtP C : Option (ℚ × ℚ)`, `xAP C : ℤ × PQ` | a `ℚ` point with H6, `F_y ≠ 0` and `det M_g ≠ 0` by a bounded search, as `basePt3`; else the least `x_A` in `zOrder` with H6 and `det M_g ≠ 0` at a root of an irreducible factor `φ` of `F(x_A, Y)`, with `φ`. Termination by P7-S3 (`Nat.find` inside the definition, as `x0A3`) |
+| `suppTestsP`, `primeTestsExtP`, `primeExtP` | E2's split tests and search (`primeTestsP = suppTestsP && baseTestP`, definitionally) |
+| `ratTailP inp s pc c` | the log block `(x, [(c, u/δ)])` and the remainder `remIn inp (bReduce (remBlocks inp bs))`, sent to `residueFreeP`, whose `integral` gets the block added and whose `notElementary` stays |
+| `ratBranchP F S inp` | §2.28.2 steps 1–5: `resDivP`, scaled; the prime (`primeP` or `primeExtP`); `ordRedP … (ordFuelP p n)` (`none` ↦ `.refused .outOfScope`); `supportP` at `precNP` of `N·m₁`; `prinOfP` (`none` ↦ `notElementary`, `some pc` ↦ `ratTailP` with `c = scale/(m·N)`) |
+| `S41`, `integrateM41` | §2.28.3, with `resRatP` for `ratResP` |
+
+**Statements for sign-off.**
+- **P7-S5 `resDivP_spec`**, on class P with `den ≠ 0` and `RationalResidues inp`, for every `N`, in the form of
+  `resDiv_spec3U`:
+  - `1 ≤ m`;
+  - `checkMults s mults`;
+  - `degWK s mults = 0`;
+  - for every realization `R`, `DPlace p`, place `P` and `k` with `DOver R p P k`:
+    `(m : Ck) * p.res R.gVal = k * wdivFun inp.C s mults P`.
+- **P7-S6 `precPP_supportP`**: `checkMults (supportP F S inp N) m → N ≥ precNP inp m → precPP inp.C (supportP F S
+  inp N) m = true`.
+- **P7-S7 `ratBranchP_holds`**: `(ratBranchP F S inp).Holds R` for every realization, on `ClassP inp.C`,
+  `inp.den ≠ 0` and `resRatP inp = true`.
+- **P7-S8 `ratBranchP_ne_refused`**: on `ClassP`, `den ≠ 0` and `RationalResidues`, `ratBranchP F S inp ≠ .refused
+  why`.
+- **P7-S10 `completeOn_M41 : CompleteOn2 S41 integrateM41`**.
+- **Internal, no sign-off asked:**
+  - `torsion_iff_red_P_div` (E1), with P7-S1 its corollary;
+  - the base-change compatibilities on P;
+  - torsion transfer;
+  - `trager_P` (Trager's step on P, from `trager_super3`'s structure).
+
+**Estimate for (D) and the run, on E1 and E2.**
+
+| part | lines |
+|---|---|
+| `resDivP` and P7-S5 | 500–900 |
+| `precNP` and P7-S6 | 150–300 |
+| `ratTailP` (the log term's value, the remainder residue-free) and `trager_P` | 600–1,100 |
+| base points: `basePtP`/`xAP`, the extension, `divBC` compatibility on P, transfer | 700–1,500 |
+| the run, P7-S7/S8/S10 | 400–800 |
+| **total** | **2,350–4,600** |
+
+P7 is projected at 10,100–12,300, under the 17,500 trigger.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
