@@ -388,7 +388,58 @@ def NoSymRun (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Prop :=
   let sub := (e₀.mapC cf.ι).subterms
   ∀ rn, Reached cf sub sub0 rn → SymFreeSt cf (BR.st (bpass cf rn sub sub0 [] [] (some [])))
 
+/-- **ADR 0063 S4-D2 (signed off 2026-12-11). No witness generator in pass 1**: every pass of
+pass 1, from every restart choice `Reached` from `{}`, ends with no witness generator among its
+annotations. `NoLedgerRun` without its empty-ledger half. -/
+def NoWitRun (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Prop :=
+  let sub0 := e₀.subterms
+  let sub := (e₀.mapC cf.ι).subterms
+  ∀ rn, Reached cf sub sub0 rn →
+    (BR.st (bpass cf rn sub sub0 [] [] (some []))).anns.all
+      (fun pa => match pa.2 with | .genW .. => false | _ => true) = true
+
+/-- **ADR 0063 (signed off 2026-12-11, with S4-D1h).** The symbols pass 1's ledgers use: the indices
+of the entries of every reached pass. -/
+def usedSyms (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Set ℕ :=
+  {i | ∃ rn, Reached cf (e₀.mapC cf.ι).subterms e₀.subterms rn ∧
+    ∃ ent ∈ (BR.st (bpass cf rn (e₀.mapC cf.ι).subterms e₀.subterms [] [] (some []))).L,
+      ent.idx = i}
+
+/-- **ADR 0063 S4-D1 (signed off 2026-12-11; internal). The run's ledger read at the actual
+constants by one ring hom**: `κ` extends to `κ' : K →+* ℂ` (injective, since `K` is a field) under
+which every reached pass-1 ledger is consistent in `cS r` (TB-D7's `LedgerConsistent`: each entry's
+`E(a) = b`). -/
+def IndepRun (cf : BCfg K₀ K) (e₀ : ExprK K₀) (κ : K₀ →+* ℂ) (r : ℝ) : Prop :=
+  ∃ κ' : K →+* ℂ, (∀ c₀, κ' (cf.ι c₀) = κ c₀) ∧
+    ∀ rn, Reached cf (e₀.mapC cf.ι).subterms e₀.subterms rn →
+      LedgerConsistent cf.σ
+        (BR.st (bpass cf rn (e₀.mapC cf.ι).subterms e₀.subterms [] [] (some []))).L κ'
+        (Risch.Analytic.cS r)
+
+/-- **ADR 0063 S4-D1h (signed off 2026-12-11; the headlines' form, the lead's decision 2). The
+ledger's constants are algebraically independent over `κ(K₀)`**: there are values `s` of the used
+symbols, `AlgebraicIndependent` over the subfield `κ.fieldRange` of `ℂ`, such that every reading
+`κ'` of `K` that extends `κ` and sends each used symbol to its value reads every reached pass-1
+ledger consistently in `cS r`. (So `s` are the actual constants: `log 2`, `e`, `e^{κ c₀}`, ….) -/
+def LedgerIndep (cf : BCfg K₀ K) (e₀ : ExprK K₀) (κ : K₀ →+* ℂ) (r : ℝ) : Prop :=
+  ∃ s : ℕ → ℂ, AlgebraicIndependent κ.fieldRange (fun i : usedSyms cf e₀ => s i) ∧
+    ∀ κ' : K →+* ℂ, (∀ c₀, κ' (cf.ι c₀) = κ c₀) → (∀ i ∈ usedSyms cf e₀, κ' (cf.σ.getD i 0) = s i) →
+      ∀ rn, Reached cf (e₀.mapC cf.ι).subterms e₀.subterms rn →
+        LedgerConsistent cf.σ
+          (BR.st (bpass cf rn (e₀.mapC cf.ι).subterms e₀.subterms [] [] (some []))).L κ'
+          (Risch.Analytic.cS r)
+
 end NoLedger
+
+open Risch.Analytic in
+/-- **ADR 0063 S4-D4 (signed off 2026-12-11). The transcendental class with independent ledger
+constants**, for a representative `rep`: defined at real parameter values `κ`, transcendental chain
+there, and the run's ledger constants independent over `κ(FQ k)` there (the same `κ`, `r`). -/
+def InTransClassI {k : ℕ} (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
+  ∃ (κ : FQ k →+* ℂ) (r : ℝ), RealK κ ∧
+    e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) ∧
+    ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀ ∧
+    LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r
 
 open Risch.Analytic in
 /-- **TB-D8 (v4). The interface over `FQ k`** (ADR 0052 decision 5): for every representative, the

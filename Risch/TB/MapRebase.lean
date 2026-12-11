@@ -237,10 +237,6 @@ end Psi
 
 /-! ## The ledger after the re-basing -/
 
-/-- An entry's index. -/
-def LedgerE.idx {X : Type} : LedgerE X → ℕ
-  | .logK i .. | .expK i _ => i
-
 section Ledger
 
 /-- What the ledger combinations need of `ψ`, entry by entry: the multiplier `dᵢ = lookD fd i 1` is

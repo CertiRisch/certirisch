@@ -256,6 +256,16 @@ representative. -/
 theorem S2bInW_of_S2bInR (rep : FQRep) (e₀ : ExprK (FQ k)) (h : S2bInR e₀) : S2bInW rep e₀ :=
   .inl h
 
+/-- **S4-D5 (C-D14″, ADR 0063 step 4; signed off 2026-12-11). The headline's scope after step 4**:
+step 3's, or the class with independent ledger constants and no witness generator in pass 1. -/
+def S2bInW₂ (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
+  S2bInW rep e₀ ∨ (InTransClassI rep e₀ ∧ NoWitRun (cfFQ rep k (nEL e₀)) e₀)
+
+/-- **S4-S1c (ADR 0063 step 4). Conservativity of the scope.** -/
+theorem S2bInW₂_of_S2bInW (rep : FQRep) (e₀ : ExprK (FQ k)) (h : S2bInW rep e₀) :
+    S2bInW₂ rep e₀ :=
+  .inl h
+
 open Risch.Analytic in
 /-- **C-D8a (v3, re-review N-6). Soundness of a run on every input** (ADR 0052's A-D6 `sound`): in
 every structure where `e₀` is defined, an answer's hypothesis gives its claim. -/
