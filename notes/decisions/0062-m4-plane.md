@@ -6117,6 +6117,22 @@ and the assembly with T1, P7-S1), B's search and extension, and C (the prime). *
 A3 500–1,000, A4 400–800, B 500–1,200, C 1,300–3,000. **P7 total:** 8,800–14,500 (D unchanged at 3,050–6,700).
 The provisional trigger (12,000) is within this range. I will report when the total passes it.
 
+#### 2.28.13 A3 scoped: specialization of principal divisors on P is the remaining risk (2026-12-11)
+
+A3 needs `PrincipalRel C D₁ D₂ a` over `K` to imply `LinEqP D̄₁ D̄₂` on `C̄`. Its core is the specialization of the
+divisor of a function: `ord_{P̄}(ā) = Σ_{P ↦ P̄} ord_P(a)` over the `𝕂`-points reducing to `P̄`.
+- The supports are **arbitrary**: `E` comes from Riemann's inequality. So P6's reduction lemmas, which assume
+  `RedHypP` (places reducing to distinct points, as for `supportP`), do not apply.
+- Milestone 3 had the Kummer version (`red_principalσ3_core`, through D-S1 at every point and norms).
+- On P the tools are T1's: Lemma 6′'s tube norms (S3–S5, at a point of any ramification), Lemma 6
+  (`reduced_tube`) and B3's Weierstrass count. T1 assembled them only for `A`'s disc, over `ℤ_p` (`step234_main`).
+- A second route is fibre sums along a generic linear coordinate `x + c·y`, which separates the finitely many
+  reduced points that matter, through norms and root counting in residue discs.
+
+**A3 re-estimated at 1,000–2,000** (from 500–1,000). **P7 total:** 9,300–15,500. This is not a stop condition yet:
+no approach has failed, and the projected total passes 12,000 only within D. I will report if A3 passes its
+upper bound or if a route fails.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
