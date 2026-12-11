@@ -53,6 +53,12 @@ def fibreQP (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) : Risc
   let gs := factorQ (fibAtQ C (-π.coeff 0))
   ⟨π, gs.map (placeQP S C π N), sepsOf (gs.map fun ge => coordsQ C.n ge.1)⟩
 
+/-- **The place of a factor `(g, e)` of `F(α, Y)`** over `ℚ(α)`. -/
+def placeNFP {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.poly)] (S : IrrCertSystem ℚ W)
+    (C : Curve ℚ) (π : PQ) (N : ℕ) (ge : Poly (NF P) × ℕ) : Risch.GC.K.PlaceWK ℚ W :=
+  let r := resNF C.n π ge.1
+  placeP S C π r.1 r.2.1 r.2.2.1 ge.2 N (unifP C.n ge.2 π (coordsNF C.n ge.1)) r.2.2.2
+
 /-- **The fibre over `π` of degree `≥ 2`**: the factors of `F(α, Y)` over `ℚ(α)`. -/
 def fibreNFP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) :
     Risch.GC.K.FibreWK ℚ W :=
@@ -60,10 +66,7 @@ def fibreNFP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ) (
     haveI := fact_irreducible_of_checkIrrZ π h.1 (zcertOf π) h.2
     let P := nfParams π h.1
     let gs := (F P).factor (fibAtNF (P := P) C)
-    let w (ge : Poly (NF P) × ℕ) : Risch.GC.K.PlaceWK ℚ W :=
-      let r := resNF C.n π ge.1
-      placeP S C π r.1 r.2.1 r.2.2.1 ge.2 N (unifP C.n ge.2 π (coordsNF C.n ge.1)) r.2.2.2
-    ⟨π, gs.map w, sepsOf (gs.map fun ge => coordsNF C.n ge.1)⟩
+    ⟨π, gs.map (placeNFP S C π N), sepsOf (gs.map fun ge => coordsNF C.n ge.1)⟩
   else ⟨π, [], []⟩
 
 /-- The fibre over a monic irreducible `π`. -/
