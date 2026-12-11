@@ -598,6 +598,7 @@ import Risch.AlgC.M4.P7.WitKP
 import Risch.AlgC.M4.P7.PrimeCofP
 import Risch.AlgC.M4.P7.BaseChP
 import Risch.AlgC.M4.P7.TorsExtP
+import Risch.AlgC.M4.P7.PrimeExtP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1145,6 +1146,8 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P7.bivσ_map_red, "σ"),
   (`Risch.AlgC.M4.P7.bivσ_map_psi, "σ"),
   (`Risch.AlgC.M4.P7.psi_toZp, "σ"),
+  (`Risch.AlgC.M4.P7.primeTestsExt_sound, "σ"),
+  (`Risch.AlgC.M4.P7.suppTests_sound, "σ"),
   (`Risch.AlgC.M4.P7.torsion_iff_red_ext, "σ"),
   (`Risch.AlgC.M4.P7.bc_emb, "σ"),
   (`Risch.AlgC.M4.P7.bc_pts, "σ"),
