@@ -4984,16 +4984,26 @@ have `#ys = max(N, e + 1)`, and `precPP` reads `#ys` at every listed place. A su
 **Pinned texts.** The block below is P6's signed definitions with their helpers, and its signed statements:
 - P6-D1, D3 (with `placeP` and its helpers), D4′, D5′, D6, D7, D8 (with `ordRedP`'s helpers), D9, D10, D11–D13, D14;
 - `precPP`;
-- P6-S1 (`suppFacts_P`, `suppFacts_supportP`), S2, S3, S4, S5, S6 (`prinOfP_sound`, `prinOfP_complete`).
+- P6-S1 (`suppFacts_P`, `suppFacts_supportP`), S2, S3, S4, S5, S6 (`prinOfP_sound`, `prinOfP_complete`), with `CtxP`,
+  the hypothesis bundle of `prinOfP_complete`.
 
 The texts are verbatim from the repo, with each file's context (`open`, `variable`, `section` lines) and the proofs
 replaced by `sorry`. `~/scratch/adr62/p6/make_block.py` built the block from the repo once.
 `~/scratch/adr62/lean/gen_p6.py` checks it against the repo:
 - every definition by `pin_def`;
-- the structure `RedHypP` by `#same_inductive`;
+- the structures `RedHypP` and `CtxP` by `#same_inductive`;
 - every theorem by `#same_type` and `#same_binders`.
 
-The negative control is `test_p6_statements.py`.
+It passes (rc 0, 67 checks). Recursive definitions (`ordSearchP`, `liftYs`) are pinned by equality proofs by induction,
+since `pin_def` does not apply to them.
+
+The negative control is `~/scratch/adr62/lean/test_p6_statements.py`. It regenerates the check from a modified copy of
+the ADR and expects:
+- the honest block and a whitespace-only change to pass;
+- each of 38 perturbations to fail, by an elaboration or pin error, not a parse error.
+
+The perturbations cover every definition and statement listed above. It printed `test_p6_statements: 40 of 40 cases ok`
+(exit 0).
 
 ```lean
 -- P6/Basis.lean
@@ -5572,6 +5582,71 @@ theorem infDatumP_redCompat (n : ℕ) (F : 𝕂[X][X]) (hint : ∀ i, IntPoly (F
 
 end F_RedCompatP
 ```
+
+#### 2.27.32 P6's mutation table (checklist item 8; 2026-12-11)
+
+The spec is `~/scratch/adr62/p6/mutants.json`:
+- the draft is the 19 modules from `OrdRows` to `SupportP`: the signed-off executable bodies, and every module between
+  them and the tests' imports;
+- the tests are `Test/Adr62P6Rows`, `Adr62P6OrdRed`, `Adr62P6SupportP` and `Adr62P6PrinOfP`;
+- 103 proofs are `sorry`'d (rule 12).
+
+The 32 mutants cover `placeP` and its helpers (S1–S9), `supportP`'s fibres (S10–S16), `prinOfP` and `precPP` (P1–P8),
+and `ordRedP`'s search and rows (O1–O8).
+
+Command: `scripts/heavy_run.sh python3 scripts/mutate_common.py ~/scratch/adr62/p6/mutants.json --root
+~/scratch/wt-adr62 --memory-max 16384 --strict-listings`. BASE took 13.6 s, peak 5524 MB. It exits 0:
+
+```
+S1 precP: max N e: 1 #guard failures -> caught
+S2 cwP: w₀ sign (e = 1): 2 -> caught
+S3 cwP: c sign (e ≥ 2): 6 -> caught
+S4 liftYs: index + e: 16 -> caught
+S5 placeP: M + 1: 11 -> caught
+S6 placeP: z0 off by one: 11 -> caught
+S7 dinvP: pivot without e: 6 -> caught
+S8 a10P: coefficient 0: 8 -> caught
+S9 a0eP: y = η: 16 -> caught
+S10 unifP: swapped: 11 -> caught
+S11 placeQP: residue generator y for x: 7 -> caught
+S12 placeQP: η = 0 for z: 12 -> caught
+S13 fibreQP: no separators: 5 -> caught
+S14 fibreP: threshold 2: 1 -> caught
+S15 supportP: infinity on C: 1 -> caught
+S16 supportP: fibres over the derivative's factors: 1 -> caught
+P1 boundPrinP: min dropped: 4 -> caught
+P2 condInfP: deg δ dropped: 4 -> caught
+P3 uStarP: no reflection: 2 -> caught
+P4 prinOfP: self-check dropped: 1 -> caught
+P5 prinOfP: rows at infinity dropped: 4 -> caught
+P6 prinOfP: inverse bound for m: 1 -> caught
+P7 precPP: e = 1 dropped: 1 -> caught
+P8 precPP: finite clause dropped: 1 -> caught
+O1 ordRedP: search from 0: 4 -> caught
+O2 ordSearchP: answers N + 1: 7 -> caught
+O3 boundP: N·min → min: 2 -> caught
+O4 rowsInfP: dq dropped: 6 -> caught
+O5 condP: N·m → m: 6 -> caught
+O6 remapInf: k dropped: 9 -> caught
+O7 unkP: without + 1: 10 -> caught
+O8 redListP: leading 0: 1 -> caught
+summary: 32 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors
+```
+
+The first run (exit 1) had 10 survivors. Each is now caught by a new guard (commit 0a414a11):
+
+| survivor | why it survived | new guard |
+|---|---|---|
+| S1 | every test used `N ≥ e + 1` | fibres at precision 1 |
+| S14 | over `x² − x + 1` the two fibres coincide (`y = 0` on all of `x³ + 1 = 0`) | `fibreP` over `x² − 2`, where `fibreQP` fails `checkFibreK` |
+| S15 | on `y³ = x³ + 1`, `C` over `x = 0` and `C.atInf` over `t = 0` have the same fibre | `supportP` on `y³ = x³ + 2` |
+| P3 | the conditions at infinity were never active (equal multiplicities at `Q₁`, `Q₂`) | `div (y − x) = 2Q₁ − Q₂`, `div (y² + xy + x²)` |
+| P5, P6 | as P3; and no inverse needed a larger bound than `m`'s | `(y − 1)²/x³` (inverse `(y² + y + 1)²/x³`), `(y² + y + 1)/x⁶`, `x³/(y − 1)` at precision 12 |
+| P8 | `precPP` was never false through its finite clause | `div x³` at precision 1 |
+| O1, O8 | nothing called `ordRedP` (only `ordSearchP`) | `ordRedP` over `ℚ` at `p = 7` on `y³ = x³ + 1` |
+| O3 | every tested `m_∞` was 0 | `P₁ − Q₁` and `2P₁ − Q₂` (order 3) |
+
+The edited tests take 2.6 s, 4.1 s and 9.9 s, peak 4.7 GB each.
 
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
