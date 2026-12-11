@@ -7,6 +7,7 @@ import Risch.S2b.NoLedgerCert
 import Risch.S2b.NoWitCert
 import Risch.S2b.Final
 import Risch.S2b.HypReal
+import Risch.S2b.HypIndep
 import Risch.S2b.IntegrateESound
 import Risch.S2b.Conservative
 import Risch.S2b.RanRelInt
@@ -2088,6 +2089,7 @@ example : @S2bStatements.isIntegral_C = @Risch.S2b.isIntegral := rfl
 end D_isIntegral_C
 
 section D_ResultE_Hyp_C
+-- ADR 0063 E3 (option (i), signed off 2026-12-11): `ranGen`, `ranGenW` read the certificate through `κ'` (`CertInAκ`)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
@@ -2102,8 +2104,7 @@ def ResultE_Hyp_C {rep : FQRep} {e₀ : ExprK (FQ k)} (κ : FQ k →+* C) (S : E
   | .ranGen c o _ _ _ =>
       ∃ κ' : FQ (k + nEL e₀) →+* C, (∀ c₀, κ' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧
         LedgerConsistent (cfFQ rep k (nEL e₀)).σ o.ledger κ' S ∧
-        CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ
-          ((cfFQ rep k (nEL e₀)).σ.map κ') S
+        CertInAκ (cfFQ rep k (nEL e₀)).σ c o κ' S
   | .ranAbsW c o _ _ _ _ _ => WitExt S fun L' _ _ _ S' =>
       letI : Algebra C L' := ((algebraMap L L').comp (algebraMap C L)).toAlgebra
       LedgerDefined (cfFQ rep k (nEL e₀)).ι o.ledger κ S' ∧
@@ -2113,8 +2114,7 @@ def ResultE_Hyp_C {rep : FQRep} {e₀ : ExprK (FQ k)} (κ : FQ k →+* C) (S : E
       letI : Algebra C L' := ((algebraMap L L').comp (algebraMap C L)).toAlgebra
       ∃ κ' : FQ (k + nEL e₀) →+* C, (∀ c₀, κ' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧
         LedgerConsistent (cfFQ rep k (nEL e₀)).σ o.ledger κ' S' ∧
-        CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ
-          ((cfFQ rep k (nEL e₀)).σ.map κ') S'
+        CertInAκ (cfFQ rep k (nEL e₀)).σ c o κ' S'
   | .ranRel c o _ _ rc sc parts =>
       ∃ (s : List C) (ψ : SubR (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ →+* C),
         CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ s S ∧
@@ -2616,6 +2616,28 @@ theorem hyp_real (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp) (zr : Zer
 #same_binders S2bStatements.hyp_real Risch.S2b.hyp_real
 end T_hyp_real
 
+section T_hyp_real_indep
+-- ADR 0063 S4-S6 (signed off 2026-12-11; E2 option (a): for the headline's run; `ranGen`'s hypothesis per E3 option (i))
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+variable {k : ℕ}
+open Risch.Analytic
+theorem hyp_real_indep (rep : FQRep) (e₀ : ExprK (FQ k))
+    (hw : NoWitRun (cfFQ rep k (nEL e₀)) e₀)
+    (κ : FQ k →+* ℂ) (r : ℝ) (hκ : RealK κ)
+    (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hi : LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r)
+    (hcase : match runE (towerBuilderFQ k) rep true e₀ with
+      | .ranRel .. => False
+      | _ => True) :
+    (runE (towerBuilderFQ k) rep true e₀).Hyp κ (cS r) :=
+  by
+  first | (apply _root_.Risch.S2b.hyp_real_indep <;> assumption) | exact _root_.Risch.S2b.hyp_real_indep
+#same_type S2bStatements.hyp_real_indep _root_.Risch.S2b.hyp_real_indep
+#same_binders S2bStatements.hyp_real_indep Risch.S2b.hyp_real_indep
+end T_hyp_real_indep
+
 section T_integrateE_sound
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
@@ -2936,8 +2958,8 @@ open scoped Differential
 universe v
 variable {k : ℕ}
 open Risch.Roots
-def RefuseE_Meaning_C (S : ExprK (FQ k) → Prop) (e₀ : ExprK (FQ k)) : RefuseE → Prop
-  | .builder w => w.Meaning e₀
+def RefuseE_Meaning_C (rep : FQRep) (S : ExprK (FQ k) → Prop) (e₀ : ExprK (FQ k)) : RefuseE → Prop
+  | .builder w => w.Meaning (cfFQ rep k (nEL e₀)) e₀
   | _ => ¬ (ValidC e₀ ∧ S e₀)
 example : @S2bStatements.RefuseE_Meaning_C = @Risch.S2b.RefuseE.Meaning := rfl
 end D_RefuseE_Meaning_C
@@ -2953,7 +2975,7 @@ structure ExpCompleteOn_C {rep : FQRep} (S : ExprK (FQ k) → Prop)
     (run : (e₀ : ExprK (FQ k)) → ResultE rep e₀) : Prop where
   sound : ExpSound run
   total : ∀ e₀, ValidC e₀ → S e₀ → (run e₀).Decided
-  refused_meaning : ∀ e₀ why, run e₀ = .refused why → why.Meaning S e₀
+  refused_meaning : ∀ e₀ why, run e₀ = .refused why → why.Meaning rep S e₀
 #same_inductive S2bStatements.ExpCompleteOn_C Risch.S2b.ExpCompleteOn
 end D_ExpCompleteOn_C
 
@@ -2993,6 +3015,7 @@ example : @S2bStatements.runE_C = @Risch.S2b.runE := rfl
 end D_runE_C
 
 section T_integrateE_completeOn
+-- ADR 0063 S4-S8 (signed off 2026-12-11): C-S2 amended in place, `S2bInW rep` → `S2bInW₂ rep`
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
@@ -3000,7 +3023,7 @@ universe v
 variable {k : ℕ}
 open Risch.Roots
 theorem integrateE_completeOn (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x) :
-    ExpCompleteOn (S2bInW rep) (runE (towerBuilderFQ k) rep) :=
+    ExpCompleteOn (S2bInW₂ rep) (runE (towerBuilderFQ k) rep) :=
   by
   first | (apply _root_.Risch.S2b.integrateE_completeOn <;> assumption) | exact _root_.Risch.S2b.integrateE_completeOn
 #same_type S2bStatements.integrateE_completeOn _root_.Risch.S2b.integrateE_completeOn
@@ -3008,9 +3031,10 @@ theorem integrateE_completeOn (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ
 end T_integrateE_completeOn
 
 section T_integrateE_completeOn_repCanon
+-- ADR 0063 S4-S8b (signed off 2026-12-11): `S2bInW repCanon` → `S2bInW₂ repCanon`
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 theorem integrateE_completeOn_repCanon {k : ℕ} :
-    ExpCompleteOn (S2bInW repCanon) (runE (towerBuilderFQ k) repCanon) :=
+    ExpCompleteOn (S2bInW₂ repCanon) (runE (towerBuilderFQ k) repCanon) :=
   by
   first | exact _root_.Risch.S2b.integrateE_completeOn_repCanon | (apply @_root_.Risch.S2b.integrateE_completeOn_repCanon)
 #same_type S2bStatements.integrateE_completeOn_repCanon _root_.Risch.S2b.integrateE_completeOn_repCanon

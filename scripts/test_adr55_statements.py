@@ -67,7 +67,9 @@ STAGE2A = ["absorbed_nonvacuous", "charged_le", "reached_charged_kinds", "loopSt
            # ADR 0063 step 4.2 (S4-S7, S4-S1a, S4-S1b; signed off 2026-12-11)
            "noWitB_spec", "noWitRun_of_noLedgerRun", "ledgerIndep_of_noLedgerRun",
            # ADR 0063 step 4.3 (S4-S5; signed off 2026-12-11)
-           "ledgerFree_of_indep", "ledgerIndep_iff"]
+           "ledgerFree_of_indep", "ledgerIndep_iff",
+           # ADR 0063 E3 (TB-S1′; signed off 2026-12-11, option (i))
+           "repOfC_sound_κ"]
 # stage 2b's, still stated propositions (TB-S8a moved to 2b by the lead, 2026-11-28)
 STAGE2 = []  # no stated propositions left (TB-S8 proved in stage 2b-ii-b)
 # TB-S9's definition, the signed-off draft's text (v5), frozen: pinned to the repository's by `rfl`
@@ -151,8 +153,10 @@ STEP2 = {"buildFQ_complete": """theorem buildFQ_complete (rep : FQRep) (k : ℕ)
          "noLedgerB_spec": """theorem noLedgerB_spec (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
     (h : noLedgerB (cfFQ rep k (nEL e₀)) e₀ = true) : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀"""}
 # ADR 0063 step 4's texts (signed off 2026-12-11, `0063-draft/Step4Draft.lean`), frozen: the ones
-# proved at stage 4.2 (S4-S7, S4-S1a, S4-S1b)
-STEP4 = {"noWitB_spec": """theorem noWitB_spec {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+# proved at stage 4.2 (S4-S7, S4-S1a, S4-S1b), and stage 4.4's S4-S3 (TB-S6 amended: the meaning takes the run's
+# configuration; SIGNED keeps ADR 0055's v5 text)
+STEP4 = {"buildFQ_refused_meaning": "theorem buildFQ_refused_meaning (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (why : RefuseC)\n    (h : buildFQ rep k e₀ = .error why) : RefuseC.Meaning (cfFQ rep k (nEL e₀)) e₀ why",
+         "noWitB_spec": """theorem noWitB_spec {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
     [ConstSpan K₀] [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
     (cf : BCfg K₀ K) (e₀ : ExprK K₀) (h : noWitB cf e₀ = true) : NoWitRun cf e₀""",
          "noWitRun_of_noLedgerRun": """theorem noWitRun_of_noLedgerRun {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
@@ -179,7 +183,16 @@ STEP4 = {"noWitB_spec": """theorem noWitB_spec {K₀ K : Type} [Field K₀] [Dec
     LedgerFree (symsFQ k (nEL e₀)) c.ledger""",
          "ledgerIndep_iff": """theorem ledgerIndep_iff (rep : FQRep) {k : ℕ} (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ)
     (r : ℝ) (hw : NoWitRun (cfFQ rep k (nEL e₀)) e₀) :
-    LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r ↔ IndepRun (cfFQ rep k (nEL e₀)) e₀ κ r"""}
+    LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r ↔ IndepRun (cfFQ rep k (nEL e₀)) e₀ κ r""",
+         "repOfC_sound_κ": """theorem repOfC_sound_κ (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC K₀ K)
+    (o : RepOutC K₀ K) (h : repOfC ι J σ e c = .ok o) (hd : o.descent = none)
+    (hW : c.hasW = false) {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L] :
+    IsRegularTowerK o.T ∧ (∀ p < e.subterms.length, ∃ v, (p, v) ∈ o.vals) ∧
+    ∀ (κ' : K →+* C), (∀ c, (algebraMap C L (κ' c))′ = 0) → ∀ (S : ExpLog L) (X : L), X′ = 1 →
+      CertInAκ σ c o κ' S →
+      LedgerConsistent σ o.ledger κ' S → e.Defined ((algebraMap C L).comp κ') S X →
+      ∃ φ : LvlK K o.n →+* L, IsRepK ((algebraMap C L).comp κ') e.subterms o.T o.vals S X φ ∧
+        φ o.top = e.eval ((algebraMap C L).comp κ') S X"""}
 # new statements (stage 2a; for the trust-base sign-off), frozen
 NEW = {"buildFQ_ne_internal": """theorem buildFQ_ne_internal (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (m : String) :
     buildFQ rep k e₀ ≠ .error (.internal m)""",
@@ -194,12 +207,22 @@ NEW = {"buildFQ_ne_internal": """theorem buildFQ_ne_internal (rep : FQRep) (k : 
 # (name, old, new, why it must fail): compiled, must not compile
 PERTURB = [
     ("TB-S1 repOfC_sound without hd (the descent's soundness is not TB-S1's)",
-     "    (o : RepOutC K₀ K) (h : repOfC ι J σ e c = .ok o) (hd : o.descent = none)\n",
-     "    (o : RepOutC K₀ K) (h : repOfC ι J σ e c = .ok o)\n",
+     "theorem repOfC_sound (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC K₀ K)\n    (o : RepOutC K₀ K) (h : repOfC ι J σ e c = .ok o) (hd : o.descent = none)\n",
+     "theorem repOfC_sound (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC K₀ K)\n    (o : RepOutC K₀ K) (h : repOfC ι J σ e c = .ok o)\n",
+     "a hypothesis dropped"),
+    ("ADR 0063 E3 TB-S1′ repOfC_sound_κ without hd",
+     "theorem repOfC_sound_κ (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC K₀ K)\n    (o : RepOutC K₀ K) (h : repOfC ι J σ e c = .ok o) (hd : o.descent = none)\n",
+     "theorem repOfC_sound_κ (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC K₀ K)\n    (o : RepOutC K₀ K) (h : repOfC ι J σ e c = .ok o)\n",
+     "a hypothesis dropped"),
+    ("ADR 0063 E3 TB-S1′ repOfC_sound_κ without LedgerConsistent (stronger)",
+     "      CertInAκ σ c o κ' S →\n      LedgerConsistent σ o.ledger κ' S → e.Defined",
+     "      CertInAκ σ c o κ' S →\n      e.Defined",
      "a hypothesis dropped"),
     ("TB-S1 repOfC_sound with C L explicit",
+     "theorem repOfC_sound (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC K₀ K)\n    (o : RepOutC K₀ K) (h : repOfC ι J σ e c = .ok o) (hd : o.descent = none)\n"
      "    (hW : c.hasW = false) {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L] :\n"
      "    IsRegularTowerK o.T",
+     "theorem repOfC_sound (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC K₀ K)\n    (o : RepOutC K₀ K) (h : repOfC ι J σ e c = .ok o) (hd : o.descent = none)\n"
      "    (hW : c.hasW = false) (C L : Type u) [Field C] [Field L] [Differential L] [Algebra C L] :\n"
      "    IsRegularTowerK o.T",
      "a binder kind (only #same_binders catches it)"),
@@ -263,7 +286,8 @@ PERTURB = [
      "        if ab then algebraMap C L (κ c₀) * algebraMap C L (s.getD i 0) =",
      "another definition (a factor 2 lost)"),
     ("TB-D7 CertInA without the division clause (review H1)",
-     " ∧\n    (∀ pa ∈ c.visit, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → ∀ a ∈ S.A, a / (d : L) ∈ S.A)", "",
+     " ∧\n    (∀ pa ∈ c.visit, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → ∀ a ∈ S.A, a / (d : L) ∈ S.A)\n\nexample : @Adr55Check.Interface.CertInA_C",
+     "\n\nexample : @Adr55Check.Interface.CertInA_C",
      "another definition"),
     ("TB-D5 setFlags marking every entry exact",
      "    | .logK j c b _ => .logK j c b (!(oddLone L vs ei.2))", "    | .logK j c b _ => .logK j c b false",
@@ -347,8 +371,32 @@ PERTURB = [
     ("TB-D8 cfFQ with the symbols reversed",
      "  ⟨FQL.liftFn J, J, symsFQ k J, FQOps.opsFQ rep k J⟩", "  ⟨FQL.liftFn J, J, (symsFQ k J).reverse, FQOps.opsFQ rep k J⟩",
      "another definition"),
+    ("ADR 0063 E3 CertInAκ without the exponents (shifts only)",
+     "  (∀ y ∈ o.sh ++ o.ledger.map (·.a σ), algebraMap C L (κ' y) ∈ S.A) ∧\n    (∀ pa ∈ c.visit, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → ∀ a ∈ S.A, a / (d : L) ∈ S.A)\n\nexample : @Adr55Check.Interface.CertInAκ_C",
+     "  (∀ y ∈ o.sh, algebraMap C L (κ' y) ∈ S.A) ∧\n    (∀ pa ∈ c.visit, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → ∀ a ∈ S.A, a / (d : L) ∈ S.A)\n\nexample : @Adr55Check.Interface.CertInAκ_C",
+     "another definition"),
+    ("ADR 0063 E3 CertInAκ without the division clause",
+     "  (∀ y ∈ o.sh ++ o.ledger.map (·.a σ), algebraMap C L (κ' y) ∈ S.A) ∧\n    (∀ pa ∈ c.visit, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → ∀ a ∈ S.A, a / (d : L) ∈ S.A)\n\nexample : @Adr55Check.Interface.CertInAκ_C",
+     "  (∀ y ∈ o.sh ++ o.ledger.map (·.a σ), algebraMap C L (κ' y) ∈ S.A) ∧ True\n\nexample : @Adr55Check.Interface.CertInAκ_C",
+     "another definition"),
     ("TB-D8 RefuseC.Meaning: internal meaning anything",
      "  | .internal _ => False\n", "  | .internal _ => True\n", "another definition (TB-S6's internal clause)"),
+    ("ADR 0063 S4-D6 RefuseC.Meaning's rootOverLog without step 4's class (v6's unconditional claim)",
+     "      (sfIn e₀ = true ∨ NoLedgerRun cf e₀ ∨ (NoWitRun cf e₀ ∧ LedgerIndep cf e₀ κ r)) →\n      ¬ ChainTrans",
+     "      ¬ ChainTrans",
+     "another definition (stronger: false on ledger runs whose constants are dependent)"),
+    ("ADR 0063 S4-D6 RefuseC.Meaning's rootOverLog without the independence (NoWitRun alone)",
+     "      (sfIn e₀ = true ∨ NoLedgerRun cf e₀ ∨ (NoWitRun cf e₀ ∧ LedgerIndep cf e₀ κ r)) →\n      ¬ ChainTrans",
+     "      (sfIn e₀ = true ∨ NoLedgerRun cf e₀ ∨ NoWitRun cf e₀) →\n      ¬ ChainTrans",
+     "another definition (stronger)"),
+    ("ADR 0063 S4-D6 RefuseC.Meaning's rootOverLog vacuous (the class hypothesis False)",
+     "      (sfIn e₀ = true ∨ NoLedgerRun cf e₀ ∨ (NoWitRun cf e₀ ∧ LedgerIndep cf e₀ κ r)) →\n      ¬ ChainTrans",
+     "      False →\n      ¬ ChainTrans",
+     "another definition (weaker: claims nothing)"),
+    ("ADR 0063 S4-D6 RefuseC.Meaning's rootOverLog with the empty-ledger disjunct only",
+     "      (sfIn e₀ = true ∨ NoLedgerRun cf e₀ ∨ (NoWitRun cf e₀ ∧ LedgerIndep cf e₀ κ r)) →\n      ¬ ChainTrans",
+     "      (sfIn e₀ = true ∨ NoLedgerRun cf e₀) →\n      ¬ ChainTrans",
+     "another definition (weaker: step 3's class)"),
     ("TB-D8 TowerBuilderFQ with an escape in complete",
      "    (sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ ∨\n      (NoWitRun (cfFQ rep k (nEL e₀)) e₀ ∧ LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r)) →\n    ∃ c, build rep e₀ = .ok c\n  refused_meaning",
      "    (sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ ∨\n      (NoWitRun (cfFQ rep k (nEL e₀)) e₀ ∧ LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r)) →\n    (∃ c, build rep e₀ = .ok c) ∨ True\n  refused_meaning",
@@ -544,12 +592,12 @@ PERTURB = [
      "(h : buildFQ rep k e₀ = .error .undefined) : ¬ ValidC e₀ := by",
      "(why : RefuseC) (h : buildFQ rep k e₀ = .error why) : ¬ ValidC e₀ := by", "another statement"),
     ("TB-S6 buildFQ_refused_meaning excusing rootOverLog (weaker)",
-     "(h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ := by",
-     "(h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ ∨ why = .rootOverLog := by",
+     "(h : buildFQ rep k e₀ = .error why) : RefuseC.Meaning (cfFQ rep k (nEL e₀)) e₀ why := by",
+     "(h : buildFQ rep k e₀ = .error why) : RefuseC.Meaning (cfFQ rep k (nEL e₀)) e₀ why ∨ why = .rootOverLog := by",
      "a weaker statement (the clause stage 2b-ii-a′ proves)"),
     ("TB-S6 buildFQ_refused_meaning with why implicit",
-     "(e₀ : ExprK (FQ k)) (why : RefuseC)\n    (h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ := by",
-     "(e₀ : ExprK (FQ k)) {why : RefuseC}\n    (h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ := by",
+     "(e₀ : ExprK (FQ k)) (why : RefuseC)\n    (h : buildFQ rep k e₀ = .error why) : RefuseC.Meaning (cfFQ rep k (nEL e₀)) e₀ why := by",
+     "(e₀ : ExprK (FQ k)) {why : RefuseC}\n    (h : buildFQ rep k e₀ = .error why) : RefuseC.Meaning (cfFQ rep k (nEL e₀)) e₀ why := by",
      "a binder kind (only #same_binders catches it)"),
     ("TB-S8a sfIn_towerSF without hsf",
      "(e₀ : ExprK (FQ k))\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀)\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
@@ -612,8 +660,8 @@ PERTURB = [
      "example : @Adr55Check.T.towerBuilderFQ = fun k => { @_root_.Risch.TB.towerBuilderFQ k with build := fun _ _ => .error (.outOfScope \"no\") } := rfl",
      "a pin to another builder"),
     ("TB-S6 buildFQ_refused_meaning claiming the rootOverLog meaning for every refusal (false: undefined)",
-     "(h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ := by",
-     "(h : buildFQ rep k e₀ = .error why) : RefuseC.Meaning e₀ .rootOverLog := by",
+     "(h : buildFQ rep k e₀ = .error why) : RefuseC.Meaning (cfFQ rep k (nEL e₀)) e₀ why := by",
+     "(h : buildFQ rep k e₀ = .error why) : RefuseC.Meaning (cfFQ rep k (nEL e₀)) e₀ .rootOverLog := by",
      "another statement"),
     # stage 2a: the definitions
     ("TB-D4 repOfC without the positivity check",
@@ -666,14 +714,22 @@ PERTURB = [
      "      else if w = .undefined ∧\n",
      "      else if false ∧\n",
      "another definition (option (A′), the lead 2026-11-28)"),
-    ("TB-D5 buildCT without the symbol guard (rootOverLog claimed on every run)",
-     "if w = .rootOverLog ∧ sfIn e₀ = false ∧ noLedgerB cf e₀ = false then",
+    ("TB-D5 buildCT without the witness guard (rootOverLog claimed on every run)",
+     "if w = .rootOverLog ∧ sfIn e₀ = false ∧ noWitB cf e₀ = false then",
      "if false then",
-     "another definition (the guard keyed on noLedgerB, ADR 0063 step 2, option (A), the lead 2026-12-10)"),
-    ("TB-D5 buildCT's symbol guard keyed on sfIn only (v5's guard)",
-     "if w = .rootOverLog ∧ sfIn e₀ = false ∧ noLedgerB cf e₀ = false then",
+     "another definition (the guard keyed on noWitB, ADR 0063 S4-D7, the lead's decision 3)"),
+    ("TB-D5 buildCT's guard keyed on sfIn only (v5's guard)",
+     "if w = .rootOverLog ∧ sfIn e₀ = false ∧ noWitB cf e₀ = false then",
      "if w = .rootOverLog ∧ sfIn e₀ = false then",
      "another definition (rootOverLog off sfIn not claimed)"),
+    ("ADR 0063 S4-D7 buildCT's guard keyed on noLedgerB (step 2's guard)",
+     "if w = .rootOverLog ∧ sfIn e₀ = false ∧ noWitB cf e₀ = false then",
+     "if w = .rootOverLog ∧ sfIn e₀ = false ∧ noLedgerB cf e₀ = false then",
+     "another definition (the ledger half not lifted)"),
+    ("ADR 0063 S4-D7 buildCT's guard keyed on noWitB = true (inverted)",
+     "if w = .rootOverLog ∧ sfIn e₀ = false ∧ noWitB cf e₀ = false then",
+     "if w = .rootOverLog ∧ sfIn e₀ = false ∧ noWitB cf e₀ = true then",
+     "another definition"),
     ("TB-D5 noLedgerGo accepting a pass with a ledger entry",
      "     b.L.isEmpty && !(b.anns.any",
      "     b.L.length ≤ 1 && !(b.anns.any",
@@ -736,8 +792,8 @@ TEXT_PERTURB = [
      "(h : buildFQ rep k e₀ = .error .undefined) : ¬ ValidC e₀ := by",
      "(h : buildFQ rep k e₀ = .error .undefined) : ¬ InTransClass e₀ := by"),
     ("TB-S6 buildFQ_refused_meaning copy (also a compile failure) excusing rootOverLog",
-     "(h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ := by",
-     "(h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ ∨ why = .rootOverLog := by"),
+     "(h : buildFQ rep k e₀ = .error why) : RefuseC.Meaning (cfFQ rep k (nEL e₀)) e₀ why := by",
+     "(h : buildFQ rep k e₀ = .error why) : RefuseC.Meaning (cfFQ rep k (nEL e₀)) e₀ why ∨ why = .rootOverLog := by"),
     ("TB-S8 buildFQ_complete copy (also a compile failure) without hch",
      "    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ ∨\n",
      "    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ ∨\n"),

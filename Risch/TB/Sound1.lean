@@ -541,17 +541,14 @@ theorem certInA_psi {C : Type u} [Field C] {ι : K₀ → K} {σ : List K} (κ' 
     rw [show (⟨x * y, _⟩ : Subring.closure _) = ⟨x, hx⟩ * ⟨y, hy⟩ from rfl, map_mul, ihx, ihy,
       map_mul]
 
-/-- **TB-S1 (v3). The checker, generic symbols.** Without a descent and without witness generators,
-a checked certificate gives a tower regular over `K'`, a value for every subterm, and, for every
-reading `κ'` of `K'` consistent with the ledger, in every structure where `e` is defined and the
-certificate's `CertInA` holds at `κ'`, a differential embedding sending each subterm's value to its
-evaluation. -/
-theorem repOfC_sound (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC K₀ K)
+/-- **TB-S1′ (ADR 0063 E3, option (i)). TB-S1 with the certificate read through `κ'`** (`CertInAκ`,
+no subring specialization): the same proof, without `ψ`. -/
+theorem repOfC_sound_κ (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC K₀ K)
     (o : RepOutC K₀ K) (h : repOfC ι J σ e c = .ok o) (hd : o.descent = none)
     (hW : c.hasW = false) {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L] :
     IsRegularTowerK o.T ∧ (∀ p < e.subterms.length, ∃ v, (p, v) ∈ o.vals) ∧
     ∀ (κ' : K →+* C), (∀ c, (algebraMap C L (κ' c))′ = 0) → ∀ (S : ExpLog L) (X : L), X′ = 1 →
-      ∀ κ : K₀ →+* C, (∀ c₀, κ' (ι c₀) = κ c₀) → CertInA ι σ c o κ (σ.map κ') S →
+      CertInAκ σ c o κ' S →
       LedgerConsistent σ o.ledger κ' S → e.Defined ((algebraMap C L).comp κ') S X →
       ∃ φ : LvlK K o.n →+* L, IsRepK ((algebraMap C L).comp κ') e.subterms o.T o.vals S X φ ∧
         φ o.top = e.eval ((algebraMap C L).comp κ') S X := by
@@ -565,19 +562,45 @@ theorem repOfC_sound (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c 
       walkC_induction' (PosInvC e.subterms) ⟨List.nodup_nil, fun q hq => by cases hq⟩
         (fun _ _ _ _ _ hn hv h => h.visit hn hv) hW' hw
     exact hpos.covers hl
-  · intro κ' hκ' S X hX κ hκι hA hLC hdef
-    obtain ⟨ψ, h1, h2, h3, h4⟩ := hA
-    have hψ := certInA_psi κ' κ hκι ψ h1 h2
+  · intro κ' hκ' S X hX hA hLC hdef
+    obtain ⟨h3, h4⟩ := hA
     have hL : ∀ ent ∈ c.ledger, EntCons ((algebraMap C L).comp κ') S σ ent :=
       fun ent hent => hLC ent hent
-    have hsh : ∀ y ∈ s.sh, ((algebraMap C L).comp κ') y ∈ S.A := by
-      intro y hy
-      obtain ⟨hy', hA⟩ := h3 y (List.mem_append_left _ hy)
-      rw [hψ] at hA; exact hA
+    have hsh : ∀ y ∈ s.sh, ((algebraMap C L).comp κ') y ∈ S.A :=
+      fun y hy => h3 y (List.mem_append_left _ hy)
     obtain ⟨φ, hD, hx, hc, hvals, -⟩ := walkC_rep hX hκ' hdef hL hW'
       (fun pa hpa d cv q m ha => h4 pa hpa d cv q m ha) hw hreg hsh
     refine ⟨φ, ⟨hD, hx, hc, hvals⟩, ?_⟩
     rw [hvals _ (StC.mem_val_of_get hv), getD_of_getElem?K (ExprK.getElem?_subterms_last e)]
+
+/-- `CertInA` at `κ'` (its `ψ` agreeing with `κ'` on `ι(K₀)[σ]`, `certInA_psi`) gives `CertInAκ`. -/
+theorem certInAκ_of_certInA {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L]
+    {ι : K₀ → K} {σ : List K} {c : RepCertC K₀ K} {o : RepOutC K₀ K} (κ' : K →+* C)
+    (κ : K₀ →+* C) (hκι : ∀ c₀, κ' (ι c₀) = κ c₀) {S : ExpLog L}
+    (hA : CertInA ι σ c o κ (σ.map κ') S) : CertInAκ σ c o κ' S := by
+  obtain ⟨ψ, h1, h2, h3, h4⟩ := hA
+  have hψ := certInA_psi κ' κ hκι ψ h1 h2
+  refine ⟨fun y hy => ?_, h4⟩
+  obtain ⟨hy', hA⟩ := h3 y hy
+  rw [hψ] at hA; exact hA
+
+/-- **TB-S1 (v3). The checker, generic symbols.** Without a descent and without witness generators,
+a checked certificate gives a tower regular over `K'`, a value for every subterm, and, for every
+reading `κ'` of `K'` consistent with the ledger, in every structure where `e` is defined and the
+certificate's `CertInA` holds at `κ'`, a differential embedding sending each subterm's value to its
+evaluation. (ADR 0063 E3: from TB-S1′, `repOfC_sound_κ`.) -/
+theorem repOfC_sound (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC K₀ K)
+    (o : RepOutC K₀ K) (h : repOfC ι J σ e c = .ok o) (hd : o.descent = none)
+    (hW : c.hasW = false) {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L] :
+    IsRegularTowerK o.T ∧ (∀ p < e.subterms.length, ∃ v, (p, v) ∈ o.vals) ∧
+    ∀ (κ' : K →+* C), (∀ c, (algebraMap C L (κ' c))′ = 0) → ∀ (S : ExpLog L) (X : L), X′ = 1 →
+      ∀ κ : K₀ →+* C, (∀ c₀, κ' (ι c₀) = κ c₀) → CertInA ι σ c o κ (σ.map κ') S →
+      LedgerConsistent σ o.ledger κ' S → e.Defined ((algebraMap C L).comp κ') S X →
+      ∃ φ : LvlK K o.n →+* L, IsRepK ((algebraMap C L).comp κ') e.subterms o.T o.vals S X φ ∧
+        φ o.top = e.eval ((algebraMap C L).comp κ') S X := by
+  obtain ⟨hreg, hcov, hmain⟩ := repOfC_sound_κ (C := C) (L := L) ι J σ e c o h hd hW
+  exact ⟨hreg, hcov, fun κ' hκ' S X hX κ hκι hA hLC hdef =>
+    hmain κ' hκ' S X hX (certInAκ_of_certInA κ' κ hκι hA) hLC hdef⟩
 
 end S1
 

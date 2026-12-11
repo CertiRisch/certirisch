@@ -335,6 +335,20 @@ theorem repOfC_sound (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c 
 #same_type Adr55Check.T.repOfC_sound _root_.Risch.TB.repOfC_sound
 #same_binders Adr55Check.T.repOfC_sound _root_.Risch.TB.repOfC_sound
 
+-- repOfC_sound_κ: TB-S1′ (ADR 0063 E3, option (i), signed off 2026-12-11: TB-S1 with the certificate read through κ′)
+theorem repOfC_sound_κ (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC K₀ K)
+    (o : RepOutC K₀ K) (h : repOfC ι J σ e c = .ok o) (hd : o.descent = none)
+    (hW : c.hasW = false) {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L] :
+    IsRegularTowerK o.T ∧ (∀ p < e.subterms.length, ∃ v, (p, v) ∈ o.vals) ∧
+    ∀ (κ' : K →+* C), (∀ c, (algebraMap C L (κ' c))′ = 0) → ∀ (S : ExpLog L) (X : L), X′ = 1 →
+      CertInAκ σ c o κ' S →
+      LedgerConsistent σ o.ledger κ' S → e.Defined ((algebraMap C L).comp κ') S X →
+      ∃ φ : LvlK K o.n →+* L, IsRepK ((algebraMap C L).comp κ') e.subterms o.T o.vals S X φ ∧
+        φ o.top = e.eval ((algebraMap C L).comp κ') S X := by
+  first | (apply _root_.Risch.TB.repOfC_sound_κ <;> assumption) | exact _root_.Risch.TB.repOfC_sound_κ | (apply @_root_.Risch.TB.repOfC_sound_κ <;> assumption)
+#same_type Adr55Check.T.repOfC_sound_κ _root_.Risch.TB.repOfC_sound_κ
+#same_binders Adr55Check.T.repOfC_sound_κ _root_.Risch.TB.repOfC_sound_κ
+
 -- walk_specialize: text of ADR 0055 signed-off draft (0055-draft/signed/Draft.lean; v5, signed off 2026-11-25)
 theorem walk_specialize (ι : K₀ → K) (J : ℕ) (σ : List K) (e₀ : ExprK K₀) (c : RepCertC K₀ K)
     (o : RepOutC K₀ K) (h : repOfC ι J σ (e₀.mapC ι) c = .ok o) (hW : c.hasW = false)
@@ -398,9 +412,9 @@ theorem buildC_checked (cf : BCfg K₀ K) (e₀ : ExprK K₀) (c : RepCertC K₀
 #same_type Adr55Check.T.buildC_checked _root_.Risch.TB.buildC_checked
 #same_binders Adr55Check.T.buildC_checked _root_.Risch.TB.buildC_checked
 
--- buildFQ_refused_meaning: TB-S6 (stage 2b-ii-a′): text of ADR 0055 signed-off draft (0055-draft/signed/Draft.lean; v5, signed off 2026-11-25)
+-- buildFQ_refused_meaning: TB-S6 (stage 2b-ii-a′; ADR 0063 S4-S3, amended: the meaning takes the run's configuration, signed off 2026-12-11): text of ADR 0063's step-4 draft (0063-draft/Step4Draft.lean, with S4-D6 amending `RefuseC.Meaning` in place)
 theorem buildFQ_refused_meaning (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (why : RefuseC)
-    (h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ := by
+    (h : buildFQ rep k e₀ = .error why) : RefuseC.Meaning (cfFQ rep k (nEL e₀)) e₀ why := by
   first | (apply _root_.Risch.TB.buildFQ_refused_meaning <;> assumption) | exact _root_.Risch.TB.buildFQ_refused_meaning | (apply @_root_.Risch.TB.buildFQ_refused_meaning <;> assumption)
 #same_type Adr55Check.T.buildFQ_refused_meaning _root_.Risch.TB.buildFQ_refused_meaning
 #same_binders Adr55Check.T.buildFQ_refused_meaning _root_.Risch.TB.buildFQ_refused_meaning
@@ -2147,14 +2161,14 @@ def buildCT_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
   let pick (cs : List (RepCertC K₀ K)) := pickC cf e₀ cs 0 none
   match loopA cf sub sub0 (fuelOf e₀) {} false BSt.init with
   | (.fail w b, _, _) =>
-    -- (v5, review of v4 L-2) `rootOverLog` is claimed only on `sfIn` inputs; (ADR 0063 step 2, the
-    -- lead 2026-12-10, option (A)) or on runs whose pass 1 keeps an empty ledger and pushes no witness generator (`noLedgerB`);
-    -- otherwise `outOfScope` (step 4 lifts this under the independence condition).
+    -- (v5, review of v4 L-2) `rootOverLog` is claimed only on `sfIn` inputs; (ADR 0063 S4-D7, the
+    -- lead's decision 3, keyed on `noWitB`; step 2's guard was keyed on `noLedgerB`) or on runs whose
+    -- pass 1 pushes no witness generator; otherwise `outOfScope` (the `notFree` ADR's N4).
     -- (stage 2b, the lead 2026-11-28, option (A′)) a formal-zero refusal (`undefined`) after a
     -- witness generator answers `outOfScope`, claiming nothing, on every input (decided by the run,
     -- like `"repeat"`: TB-S8 shows it never happens on in-class inputs)
-    (.error (if w = .rootOverLog ∧ sfIn e₀ = false ∧ noLedgerB cf e₀ = false then
-        .outOfScope "symbol in pass 1"
+    (.error (if w = .rootOverLog ∧ sfIn e₀ = false ∧ noWitB cf e₀ = false then
+        .outOfScope "witness generator in pass 1"
       else if w = .undefined ∧
         b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) then
         .outOfScope "undefined after a witness generator"
@@ -2352,6 +2366,14 @@ def CertInA_C (ι : K₀ → K) (σ : List K) (c : RepCertC K₀ K) (o : RepOutC
     (∀ pa ∈ c.visit, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → ∀ a ∈ S.A, a / (d : L) ∈ S.A)
 
 example : @Adr55Check.Interface.CertInA_C = @Risch.TB.CertInA := by pin_def Adr55Check.Interface.CertInA_C Risch.TB.CertInA
+/-- **TB-D7′ (ADR 0063 E3, option (i), signed off 2026-12-11). What a certificate needs of `A`, read
+through `κ'`** on the whole field `K'`: `CertInA`'s clauses with `ψ` replaced by `κ'`. -/
+def CertInAκ_C (σ : List K) (c : RepCertC K₀ K) (o : RepOutC K₀ K) (κ' : K →+* C) (S : ExpLog L) :
+    Prop :=
+  (∀ y ∈ o.sh ++ o.ledger.map (·.a σ), algebraMap C L (κ' y) ∈ S.A) ∧
+    (∀ pa ∈ c.visit, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → ∀ a ∈ S.A, a / (d : L) ∈ S.A)
+
+example : @Adr55Check.Interface.CertInAκ_C = @Risch.TB.CertInAκ := by pin_def Adr55Check.Interface.CertInAκ_C Risch.TB.CertInAκ
 /-- The log entries' arguments `bᵢ` and the exp entries' exponents `aⱼ`. -/
 def logBs_C (Lg : List (LedgerE K)) : List K :=
   Lg.filterMap fun e => match e with | .logK _ _ b _ => some b | _ => none
@@ -2449,20 +2471,6 @@ def InTransClass_C (e₀ : ExprK K₀) : Prop :=
     ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀
 
 example : @Adr55Check.Interface.InTransClass_C = @Risch.TB.InTransClass := by pin_def Adr55Check.Interface.InTransClass_C Risch.TB.InTransClass
-open Risch.Analytic in
-/-- **TB-D8 (v5). What a refusal claims.** `undefined`: `e₀` is defined in no `cS r` at real
-parameter values. `rootOverLog`: wherever `e₀` is defined there, its post-order chain is not transcendental
-(v6, ADR 0063 step 2: no `sfIn` conjunct; `buildCT` refuses it only on `sfIn` inputs or runs whose
-pass 1 keeps an empty ledger and pushes no witness generator (`noLedgerB`)). `outOfScope`: nothing (the fuel). `internal`: `False`. -/
-def RefuseC.Meaning_C (e₀ : ExprK K₀) : RefuseC → Prop
-  | .undefined => ¬ ValidC e₀
-  | .rootOverLog => ∀ (κ : K₀ →+* ℂ) (r : ℝ), RealK κ →
-      e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) →
-      ¬ ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀
-  | .outOfScope _ => True
-  | .internal _ => False
-
-example : @Adr55Check.Interface.RefuseC.Meaning_C = @Risch.TB.RefuseC.Meaning := by pin_def Adr55Check.Interface.RefuseC.Meaning_C Risch.TB.RefuseC.Meaning
 end Class
 
 /-! ## The configuration over `FQ k` (v2: `J` symbols, `J` the input's exp/log count) -/
@@ -2797,6 +2805,29 @@ example : @Adr55Check.Interface.LedgerIndep_C = @Risch.TB.LedgerIndep := by pin_
 
 end NoLedger
 
+section Meaning4
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+open Risch.Analytic in
+/-- **TB-D8 (v7; ADR 0063 S4-D6, signed off 2026-12-11: takes the run's configuration). What a
+refusal claims.** `undefined`: `e₀` is defined in no `cS r` at real parameter values. `rootOverLog`:
+wherever `e₀` is defined there **and the run is in step 4's class there** (`sfIn`, or an empty-ledger
+witness-free pass 1, or a witness-free pass 1 whose ledger constants are independent), its post-order
+chain is not transcendental. `outOfScope`: nothing (the fuel). `internal`: `False`. -/
+def RefuseC.Meaning_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) : RefuseC → Prop
+  | .undefined => ¬ ValidC e₀
+  | .rootOverLog => ∀ (κ : K₀ →+* ℂ) (r : ℝ), RealK κ →
+      e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) →
+      (sfIn e₀ = true ∨ NoLedgerRun cf e₀ ∨ (NoWitRun cf e₀ ∧ LedgerIndep cf e₀ κ r)) →
+      ¬ ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀
+  | .outOfScope _ => True
+  | .internal _ => False
+
+example : @Adr55Check.Interface.RefuseC.Meaning_C = @Risch.TB.RefuseC.Meaning := by pin_def Adr55Check.Interface.RefuseC.Meaning_C Risch.TB.RefuseC.Meaning
+end Meaning4
+
 open Risch.Analytic in
 /-- **ADR 0063 S4-D4 (signed off 2026-12-11). The transcendental class with independent ledger
 constants**, for a representative `rep`: defined at real parameter values `κ`, transcendental chain
@@ -2835,7 +2866,7 @@ structure TowerBuilderFQ_C (k : ℕ) where
     (sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ ∨
       (NoWitRun (cfFQ rep k (nEL e₀)) e₀ ∧ LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r)) →
     ∃ c, build rep e₀ = .ok c
-  refused_meaning : ∀ rep e₀ why, build rep e₀ = .error why → why.Meaning e₀
+  refused_meaning : ∀ rep e₀ why, build rep e₀ = .error why → why.Meaning (cfFQ rep k (nEL e₀)) e₀
   ledger_free : ∀ rep e₀ c, build rep e₀ = .ok c →
     ledgerFreeB (cfFQ rep k (nEL e₀)) c.ledger = true → LedgerFree (symsFQ k (nEL e₀)) c.ledger
 

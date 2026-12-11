@@ -144,6 +144,9 @@ def isIntegral {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n 
   read). `integral` answers carry `κ'` too, conditional on independence like `notElementary`; a
   generic-to-special transfer making them unconditional is a follow-up ADR's.
 - `ranAbsW`, `ranGenW`: the same, in a log-closed extension `L' ⊇ L` (`WitExt`).
+- **(ADR 0063 E3, option (i), signed off 2026-12-11)** `ranGen` and `ranGenW` read the certificate
+  through `κ'` (`CertInAκ`) instead of `CertInA`'s subring specialization: `CertInA` asked the
+  ledger's exponents to lie in `ι(K₀)[σ]`, false for `x·exp(1/log 2)` (exponent `1/σ₀`).
 - `ranRel` (v3, re-review N-4: one reading throughout): values `s` and **one** specialization `ψ`
   that reads the certificate (`CertInA … s`), the ledger (`LedgerInAψ … s … ψ`) and the split's
   data (`InSpec … ψ`); also (for a `notElementary` since v3, **for every answer since S2b-C**, the
@@ -158,8 +161,7 @@ def ResultE.Hyp {rep : FQRep} {e₀ : ExprK (FQ k)} (κ : FQ k →+* C) (S : Exp
   | .ranGen c o _ _ _ =>
       ∃ κ' : FQ (k + nEL e₀) →+* C, (∀ c₀, κ' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧
         LedgerConsistent (cfFQ rep k (nEL e₀)).σ o.ledger κ' S ∧
-        CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ
-          ((cfFQ rep k (nEL e₀)).σ.map κ') S
+        CertInAκ (cfFQ rep k (nEL e₀)).σ c o κ' S
   | .ranAbsW c o _ _ _ _ _ => WitExt S fun L' _ _ _ S' =>
       letI : Algebra C L' := ((algebraMap L L').comp (algebraMap C L)).toAlgebra
       LedgerDefined (cfFQ rep k (nEL e₀)).ι o.ledger κ S' ∧
@@ -169,8 +171,7 @@ def ResultE.Hyp {rep : FQRep} {e₀ : ExprK (FQ k)} (κ : FQ k →+* C) (S : Exp
       letI : Algebra C L' := ((algebraMap L L').comp (algebraMap C L)).toAlgebra
       ∃ κ' : FQ (k + nEL e₀) →+* C, (∀ c₀, κ' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧
         LedgerConsistent (cfFQ rep k (nEL e₀)).σ o.ledger κ' S' ∧
-        CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ
-          ((cfFQ rep k (nEL e₀)).σ.map κ') S'
+        CertInAκ (cfFQ rep k (nEL e₀)).σ c o κ' S'
   | .ranRel c o _ _ rc sc parts =>
       ∃ (s : List C) (ψ : SubR (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ →+* C),
         CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ s S ∧
