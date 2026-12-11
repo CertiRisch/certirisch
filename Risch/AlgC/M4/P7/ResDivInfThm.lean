@@ -85,6 +85,35 @@ lemma phi_eval₂_any (R : AlgReal inp Ck L) (p : DPlace Ck L) (f : ℚ →+* FF
   congr 1
   exact RingHom.ext_rat _ _
 
+/-- **At an infinite place, the center `(φ(y)/φ(x))₀` lies over `w`** (no residue; any class P input). -/
+theorem center_inf_over (hC : ClassP inp.C) (R : AlgReal inp Ck L) (p : DPlace Ck L)
+    {w : Risch.GC.K.InfPlace inp.C} {k : ℕ} (hP : DOver R p (.inr w) k) :
+    (0 : WithTop ℤ) ≤ (p.φ R.y * (p.φ R.x)⁻¹).orderTop ∧
+      OverPlσP (algebraMap ℚ Ck) inp.C (.inr w) (.inr ((p.φ R.y * (p.φ R.x)⁻¹).coeff 0)) := by
+  classical
+  obtain ⟨hCs, hsq, -⟩ := id hC
+  have hk1 := hP.1
+  have hxv := val_xF_inf inp.C hCs hsq w
+  rw [Risch.K0.Wrap.placeVal_eq, show WithZero.exp (1 : ℤ) = WithZero.exp (-(-1 : ℤ)) by norm_num] at hxv
+  have hx0 : xF inp.C ≠ 0 := Risch.GC.xF_ne_zero inp.C
+  have hord := hP.2 _ _ hx0 hxv
+  rw [embR_x] at hord
+  have hX0 : p.φ R.x ≠ 0 := by
+    intro h0; rw [← embR_x] at h0
+    exact hx0 ((map_eq_zero_iff _ (p.φ.comp (embR R)).injective).1 h0)
+  have hx : (p.φ R.x).orderTop = ((-(k : ℤ) : ℤ) : WithTop ℤ) := by
+    rw [← HahnSeries.order_eq_orderTop_of_ne_zero hX0, hord]; simp
+  obtain ⟨β, hβ, hY, hc, -⟩ := res_inf R hC p (e := k) (by exact_mod_cast hk1) hx
+  rw [← hc]
+  refine ⟨hY, ?_, fun P hPv => ?_⟩
+  · rw [topF_mapP]; exact hβ
+  · rw [Risch.K0.Wrap.placeVal_eq] at hPv
+    have h0 := coeff0_of_val_lt R p hP _ hPv
+    change (p.φ (embR R (P.eval₂ _ (yF inp.C / xF inp.C)))).coeff 0 = 0 at h0
+    rw [phi_eval₂_any, map_div₀, map_div₀, embR_x, embR_y, div_eq_mul_inv, ← aeval_def,
+      (coeff0_aevalQ hY P).2, ← hc] at h0
+    exact h0
+
 /-- **At an infinite place:** `ord φ(x) = −k`, and the center `β = (φ(y)/φ(x))₀` lies over `w`, with `res = k·ρ(β)`. -/
 theorem center_inf (hC : ClassP inp.C) (hd : inp.den ≠ 0) (R : AlgReal inp Ck L) (p : DPlace Ck L)
     {w : Risch.GC.K.InfPlace inp.C} {k : ℕ} (hP : DOver R p (.inr w) k) :
