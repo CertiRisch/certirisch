@@ -615,6 +615,7 @@ import Risch.AlgC.M4.P7.RunP
 import Risch.AlgC.M4.P7.RunSpecP
 import Risch.AlgC.M4.P7.SupportPrecP
 import Risch.AlgC.M4.P7.RatTailP
+import Risch.AlgC.M4.P7.RatBranchSound
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1162,6 +1163,9 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P7.bivσ_map_red, "σ"),
   (`Risch.AlgC.M4.P7.bivσ_map_psi, "σ"),
   (`Risch.AlgC.M4.P7.psi_toZp, "σ"),
+  (`Risch.AlgC.M4.P7.branch_core, "G"),
+  (`Risch.AlgC.M4.P7.ratBranchP_holds, "G"),
+  (`Risch.AlgC.M4.P7.ratTail_hres, "G"),
   (`Risch.AlgC.M4.P7.blockVal_log, "G"),
   (`Risch.AlgC.M4.P7.eVal_uδ, "G"),
   (`Risch.AlgC.M4.P7.embR_eq_toFF, "G"),
