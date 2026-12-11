@@ -1,5 +1,7 @@
 import Risch.AlgC.M4.P7.LiftInfP
 import Risch.AlgC.M4.P6.PointsP
+import Risch.AlgC.M4.P6.RedDivP
+import Risch.AlgC.M3.ReducedK3
 
 /-!
 # ADR 0062 P7 (A2, step 3): points over places
@@ -12,6 +14,7 @@ import Risch.AlgC.M4.P6.PointsP
 set_option linter.unusedSectionVars false
 
 open Polynomial Risch.GC Risch.GC.K IsDedekindDomain Risch.G5.K Risch.AlgC.M4 Risch.AlgC.M4.P6
+open Risch.AlgC.M3 (PtK3 degK3 degK3_add degK3_zsmul)
 
 namespace Risch.AlgC.M4.P7
 
@@ -67,5 +70,73 @@ theorem exists_place_of_pt
     rw [this, he, AdjoinRoot.lift_mk, eval₂_X]
   have := overPlσP_of_hom C τ v h hK
   rwa [hx, hy] at this
+
+section Lift
+
+/-- The points of `T` over a place (`0` if infinitely many). -/
+noncomputable def ptsP (v : Place C) : PtK3 T →₀ ℤ :=
+  open Classical in
+  if h : {P | OverPlσP τ C v P}.Finite then ∑ P ∈ h.toFinset, Finsupp.single P 1 else 0
+
+/-- **The lift of a divisor to points over `T`.** -/
+noncomputable def liftDivP (X : Divisor C) : PtK3 T →₀ ℤ := X.sum fun v m => m • ptsP C τ v
+
+theorem liftDivP_add (X Y : Divisor C) : liftDivP C τ (X + Y) = liftDivP C τ X + liftDivP C τ Y :=
+  Finsupp.sum_add_index' (fun _ => zero_smul _ _) (fun _ _ _ => add_smul _ _ _)
+
+theorem liftDivP_neg (X : Divisor C) : liftDivP C τ (-X) = -liftDivP C τ X := by
+  rw [eq_neg_iff_add_eq_zero, ← liftDivP_add, neg_add_cancel]; rfl
+
+theorem liftDivP_sub (X Y : Divisor C) : liftDivP C τ (X - Y) = liftDivP C τ X - liftDivP C τ Y := by
+  rw [sub_eq_add_neg, liftDivP_add, liftDivP_neg, ← sub_eq_add_neg]
+
+theorem liftDivP_smul_single (r : ℤ) (A : Place C) :
+    liftDivP C τ (r • Finsupp.single A 1) = r • ptsP C τ A := by
+  rw [liftDivP, Finsupp.smul_single, smul_eq_mul, mul_one, Finsupp.sum_single_index]
+  exact zero_smul _ _
+
+theorem degK3_ptsP (v : Place C) (h : {P | OverPlσP τ C v P}.Finite) :
+    degK3 (ptsP C τ v) = (h.toFinset.card : ℤ) := by
+  classical
+  rw [ptsP, dif_pos h, degK3, ← Finsupp.sum_finsetSum_index (fun _ => rfl) (fun _ _ _ => rfl)]
+  simp
+
+open Classical in
+theorem ptsP_apply (v : Place C) (h : {P | OverPlσP τ C v P}.Finite) (P : PtK3 T) :
+    ptsP C τ v P = if OverPlσP τ C v P then 1 else 0 := by
+  classical
+  rw [ptsP, dif_pos h, Finsupp.finsetSum_apply]
+  by_cases hP : OverPlσP τ C v P
+  · rw [if_pos hP, Finset.sum_eq_single P (fun Q _ hQ => by rw [Finsupp.single_apply, if_neg hQ])
+      (fun hn => absurd ((Set.Finite.mem_toFinset h).2 hP) hn), Finsupp.single_apply, if_pos rfl]
+  · rw [if_neg hP]
+    refine Finset.sum_eq_zero fun Q hQ => ?_
+    rw [Finsupp.single_apply, if_neg]
+    rintro rfl
+    exact hP ((Set.Finite.mem_toFinset h).1 hQ)
+
+/-- The lift at a point over a unique place `v`. -/
+theorem liftDivP_apply_over (hfin : ∀ u, {P | OverPlσP τ C u P}.Finite) (X : Divisor C) (P : PtK3 T)
+    (v : Place C) (hv : OverPlσP τ C v P) (huniq : ∀ u, OverPlσP τ C u P → u = v) :
+    liftDivP C τ X P = X v := by
+  classical
+  rw [liftDivP, Finsupp.sum, Finsupp.finsetSum_apply]
+  simp only [Finsupp.smul_apply, smul_eq_mul, ptsP_apply C τ _ (hfin _)]
+  by_cases hvs : v ∈ X.support
+  · rw [Finset.sum_eq_single v (fun u _ hu => by rw [if_neg (fun h => hu (huniq u h)), mul_zero])
+      (fun h => absurd hvs h), if_pos hv, mul_one]
+  · rw [Finsupp.notMem_support_iff.1 hvs]
+    refine Finset.sum_eq_zero fun u hu => ?_
+    rw [if_neg (fun h => hvs (huniq u h ▸ hu)), mul_zero]
+
+/-- The lift at a point over no place. -/
+theorem liftDivP_apply_none (hfin : ∀ u, {P | OverPlσP τ C u P}.Finite) (X : Divisor C) (P : PtK3 T)
+    (h : ∀ u, ¬ OverPlσP τ C u P) : liftDivP C τ X P = 0 := by
+  classical
+  rw [liftDivP, Finsupp.sum, Finsupp.finsetSum_apply]
+  refine Finset.sum_eq_zero fun u _ => ?_
+  rw [Finsupp.smul_apply, ptsP_apply C τ _ (hfin _), if_neg (h u), smul_zero]
+
+end Lift
 
 end Risch.AlgC.M4.P7
