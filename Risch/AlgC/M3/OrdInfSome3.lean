@@ -35,7 +35,7 @@ set_option maxHeartbeats 800000 in
 /-- **A reading is exact** (any precision): if `ordInf` reads `some d` at a listed place at infinity, `d` is the
 order of `vecL u / δ` there. -/
 theorem ordInf_some_exact3 (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
-    (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowK C)) (hn0 : 0 < C.n)
+    {mcB : MaxCert K} (hmax : Risch.GC.K.BasisFacts C (powBK C.n) mcB) (hn0 : 0 < C.n)
     (i : ℕ) (hi : i < s.inf.places.length) (δ : Poly K) (hδ : tp δ ≠ 0) (u : List (Poly K))
     (hu0 : Risch.GC.K.vecL (powBK C.n) C u ≠ 0) {d : ℤ}
     (h : Risch.GC.K.ordInf C (powBK C.n) δ (s.inf.places[i]) u = some d) :

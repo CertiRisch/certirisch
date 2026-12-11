@@ -102,7 +102,7 @@ variable {C : Curve K} [Fact (Irreducible C.toPolyK)]
 
 set_option synthInstance.maxHeartbeats 200000 in
 /-- **The conditions at a place with an expansion are linear** (below the precision). -/
-lemma condVecK_combUK (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowK C))
+lemma condVecK_combUK {mcB : MaxCert K} (hmax : Risch.GC.K.BasisFacts C (powBK C.n) mcB)
     (w : Risch.GC.K.PlaceWK K W) [Fact (Irreducible (tp w.μ))] (hμm : (tp w.μ).Monic)
     {ε : FF C →+* LaurentSeries (Risch.GC.K.Kμ w.μ)} (hε : Risch.GC.K.IsExpansion C w (RingEquiv.refl _) ε)
     (t : ℕ) (ht : t ≤ w.ys.length) (us : List (ℕ × ℕ)) (v : ℕ → K) (r : ℕ) :
@@ -226,7 +226,7 @@ lemma precPKFin_of {C : Curve K} {s : Risch.GC.K.WSuppK K W} {mD : Mults} (hp : 
 lemma linL_condAllK {S : IrrCertSystem K W} {C : Curve K} [Fact (Irreducible C.toPolyK)]
     {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K} {mci : MaxCert K}
     {s : Risch.GC.K.WSuppK K W} (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
-    (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowK C)) (mD : Mults)
+    {mcB : MaxCert K} (hmax : Risch.GC.K.BasisFacts C (powBK C.n) mcB) (mD : Mults)
     (hp : precPKFin s mD = true) (us : List (ℕ × ℕ)) : LinLK C.n us (condAllK C s mD) := by
   simp only [precPKFin, List.all_eq_true, decide_eq_true_eq] at hp
   refine LinLK.flatMap _ _ fun fd hfd => LinLK.flatMap _ _ fun wd hwd => ⟨fun u u' => by

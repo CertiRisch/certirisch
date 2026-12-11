@@ -27,7 +27,7 @@ set_option maxHeartbeats 800000 in
 /-- **`ordInf` is exact** at a listed place at infinity, any `e` (K1), given the read index itself below `#ys`:
 `d + e·S < N` with `S = infCoords`'s shift (§11au: the form `exactAt3_mono` needs). -/
 theorem ordInf_exact3_S (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
-    (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowK C)) (hn0 : 0 < C.n)
+    {mcB : MaxCert K} (hmax : Risch.GC.K.BasisFacts C (powBK C.n) mcB) (hn0 : 0 < C.n)
     (i : ℕ) (hi : i < s.inf.places.length) (δ : Poly K) (hδ : tp δ ≠ 0) (u : List (Poly K)) (d : ℤ)
     (hz : ∀ w : Risch.GC.K.InfPlace C, Risch.GC.K.PlaceIs C.atInf (s.inf.places[i]) w.1.asIdeal →
       Risch.GC.K.Place.val C (.inr w) (Risch.GC.K.vecL (powBK C.n) C u / ιA (tp δ)) = WithZero.exp (-d))
@@ -114,7 +114,7 @@ theorem ordInf_exact3_S (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
 set_option maxHeartbeats 800000 in
 /-- **`ordInf` is exact** at a listed place at infinity, any `e` (K1). -/
 theorem ordInf_exact3 (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
-    (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowK C)) (hn0 : 0 < C.n)
+    {mcB : MaxCert K} (hmax : Risch.GC.K.BasisFacts C (powBK C.n) mcB) (hn0 : 0 < C.n)
     (i : ℕ) (hi : i < s.inf.places.length) (δ : Poly K) (hδ : tp δ ≠ 0) (u : List (Poly K))
     (Kb : ℕ) (hKE : C.infExp * (C.n - 1) ≤ Kb)
     (hKb : ∀ j < C.n, lget u j ≠ 0 → (lget u j).natDegree + C.infExp * j ≤ Kb) (d : ℤ)
