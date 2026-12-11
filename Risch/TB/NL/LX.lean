@@ -388,7 +388,7 @@ theorem noSymRun_of (hι : Function.Injective φ) {cf : BCfg K₀ K} (hφ : (⇑
   exact congrFun (congrArg (fun f => LvlK.mapF f _) hφ.symm) _
 
 /-- **S2-S5a (v2). A run with an empty ledger brings no constant symbol into a derivation.** -/
-theorem noLedgerRun_noSymRun (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+theorem _root_.Risch.TB.noLedgerRun_noSymRun (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
     (h : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : NoSymRun (cfFQ rep k (nEL e₀)) e₀ :=
   noSymRun_of (liftHom k (nEL e₀)).injective rfl h
 

@@ -10,6 +10,7 @@ import Risch.TB.L17
 import Risch.TB.S6Undef
 import Risch.TB.S6Root
 import Risch.TB.S8
+import Risch.TB.NL.TowerSF
 import Risch.TB.Instance
 import Risch.TB.RebaseLawful
 
@@ -428,17 +429,18 @@ theorem absorbed_nonvacuous (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : 
 #same_binders Adr55Check.T.absorbed_nonvacuous _root_.Risch.TB.absorbed_nonvacuous
 
 open Risch.Analytic in
--- buildFQ_complete: TB-S8 (stage 2b-ii-b): text of ADR 0055 signed-off draft (0055-draft/signed/Draft.lean; v5, signed off 2026-11-25)
+-- buildFQ_complete: TB-S8 (stage 2b-ii-b) as widened by ADR 0063 S2-S1 (the lead, 2026-12-10, (A′)): sfIn or NoLedgerRun
 theorem buildFQ_complete (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
     (hκ : RealK κ) (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
     (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
-    (hsf : sfIn e₀ = true) : ∃ c, buildFQ rep k e₀ = .ok c := by
+    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : ∃ c, buildFQ rep k e₀ = .ok c := by
   first | (apply _root_.Risch.TB.buildFQ_complete <;> assumption) | exact _root_.Risch.TB.buildFQ_complete | (apply @_root_.Risch.TB.buildFQ_complete <;> assumption)
 #same_type Adr55Check.T.buildFQ_complete _root_.Risch.TB.buildFQ_complete
 #same_binders Adr55Check.T.buildFQ_complete _root_.Risch.TB.buildFQ_complete
 
--- sfIn_towerSF: TB-S8a (stage 2b): text of ADR 0055 signed-off draft (0055-draft/signed/Draft.lean; v5, signed off 2026-11-25)
-theorem sfIn_towerSF (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)
+-- sfIn_towerSF: TB-S8a (stage 2b) as widened by ADR 0063 S2-S2 (the lead, 2026-12-10, (A′)): sfIn or NoLedgerRun
+theorem sfIn_towerSF (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀)
     (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)
     (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
     (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
@@ -483,12 +485,27 @@ theorem reached_charged_kinds (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (rn 
 #same_binders Adr55Check.T.reached_charged_kinds _root_.Risch.TB.reached_charged_kinds
 
 open Risch.Analytic in
--- fuelOf_sufficient: TB-S12 (stage 2a) as restated (the lead, 2026-11-27, option 2: every sfIn input)
-theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true) :
+-- fuelOf_sufficient: TB-S12 (stage 2a) as restated (the lead, 2026-11-27, option 2), widened by ADR 0063 S2-S3 (the lead, 2026-12-10, (A′))
+theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) :
     buildFQ rep k e₀ ≠ .error (.outOfScope "fuel") := by
   first | (apply _root_.Risch.TB.fuelOf_sufficient <;> assumption) | exact _root_.Risch.TB.fuelOf_sufficient | (apply @_root_.Risch.TB.fuelOf_sufficient <;> assumption)
 #same_type Adr55Check.T.fuelOf_sufficient _root_.Risch.TB.fuelOf_sufficient
 #same_binders Adr55Check.T.fuelOf_sufficient _root_.Risch.TB.fuelOf_sufficient
+
+-- noLedgerRun_noSymRun: ADR 0063 S2-S5a (v2; signed off 2026-12-10, (A′))
+theorem noLedgerRun_noSymRun (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (h : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : NoSymRun (cfFQ rep k (nEL e₀)) e₀ := by
+  first | (apply _root_.Risch.TB.noLedgerRun_noSymRun <;> assumption) | exact _root_.Risch.TB.noLedgerRun_noSymRun | (apply @_root_.Risch.TB.noLedgerRun_noSymRun <;> assumption)
+#same_type Adr55Check.T.noLedgerRun_noSymRun _root_.Risch.TB.noLedgerRun_noSymRun
+#same_binders Adr55Check.T.noLedgerRun_noSymRun _root_.Risch.TB.noLedgerRun_noSymRun
+
+-- noLedgerB_spec: ADR 0063 S2-S5b (v2; signed off 2026-12-10, (A′))
+theorem noLedgerB_spec (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (h : noLedgerB (cfFQ rep k (nEL e₀)) e₀ = true) : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ := by
+  first | (apply _root_.Risch.TB.noLedgerB_spec <;> assumption) | exact _root_.Risch.TB.noLedgerB_spec | (apply @_root_.Risch.TB.noLedgerB_spec <;> assumption)
+#same_type Adr55Check.T.noLedgerB_spec _root_.Risch.TB.noLedgerB_spec
+#same_binders Adr55Check.T.noLedgerB_spec _root_.Risch.TB.noLedgerB_spec
 
 -- logIndepFQ_sound: text of ADR 0055 signed-off draft (0055-draft/signed/Draft.lean; v5, signed off 2026-11-25)
 theorem logIndepFQ_sound (rep : FQRep) (k J : ℕ) (bs : List (FQ (k + J))) (κ : FQ (k + J))
@@ -2016,6 +2033,13 @@ def noLedgerB_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Bool :=
 
 example : @Adr55Check.Builder.noLedgerB_C = @Risch.TB.noLedgerB := by pin_def Adr55Check.Builder.noLedgerB_C Risch.TB.noLedgerB
 
+/-- **(ADR 0063 step 2)** The state a pass outcome carries (every outcome carries one: the trace is
+total). Equal to `Sup.BR.st`; stated here so that `Interface.lean` can use it. -/
+def BR.st_C : BR K₀ K → BSt K₀ K
+  | .go b | .fail _ b | .rescale _ _ b | .rescaleE _ _ b | .rescaleS _ b => b
+
+example : @Adr55Check.Builder.BR.st_C = @Risch.TB.BR.st := by pin_def Adr55Check.Builder.BR.st_C Risch.TB.BR.st
+
 /-- **TB-D5 (v3). The builder with its trace.** Pass 1 with its restarts (`fuelOf e₀` passes); if
 it met log constants, pass 2 with the shifts that absorb them (pass 1's ledger kept); pass 2's
 certificate when its mirror gives a descent, else pass 1's; the result re-checked by `repOfC`, with
@@ -2596,6 +2620,40 @@ def cfFQ_C (rep : FQRep) (k J : ℕ) : BCfg (FQ k) (FQ (k + J)) :=
   ⟨FQL.liftFn J, J, symsFQ k J, FQOps.opsFQ rep k J⟩
 
 example : @Adr55Check.Interface.cfFQ_C = @Risch.TB.cfFQ := by pin_def Adr55Check.Interface.cfFQ_C Risch.TB.cfFQ
+section NoLedger
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- **ADR 0063 S2-D2c (v3: the hypothesis, the lead 2026-12-10, options (A) and (A′)).** Every pass
+of pass 1, from every restart choice `Reached` from `{}`, ends with an empty ledger and no witness
+generator among its annotations. -/
+def NoLedgerRun_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Prop :=
+  let sub0 := e₀.subterms
+  let sub := (e₀.mapC cf.ι).subterms
+  ∀ rn, Reached cf sub sub0 rn →
+    (BR.st (bpass cf rn sub sub0 [] [] (some []))).L = [] ∧
+    (BR.st (bpass cf rn sub sub0 [] [] (some []))).anns.all
+      (fun pa => match pa.2 with | .genW .. => false | _ => true) = true
+
+example : @Adr55Check.Interface.NoLedgerRun_C = @Risch.TB.NoLedgerRun := by pin_def Adr55Check.Interface.NoLedgerRun_C Risch.TB.NoLedgerRun
+
+/-- **ADR 0063 S2-D2a.** A state's tower is symbol-free: every `wⱼ` is the image of a `K₀` element. -/
+def SymFreeSt_C (cf : BCfg K₀ K) (b : BSt K₀ K) : Prop :=
+  ∀ j : Fin b.s.n, ∃ w₀ : LvlK K₀ b.s.n, LvlK.mapF cf.ι b.s.n w₀ = b.s.T.w j
+
+example : @Adr55Check.Interface.SymFreeSt_C = @Risch.TB.SymFreeSt := by pin_def Adr55Check.Interface.SymFreeSt_C Risch.TB.SymFreeSt
+
+/-- **ADR 0063 S2-D2b.** Every pass of pass 1 from every reached choice ends in a symbol-free state. -/
+def NoSymRun_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Prop :=
+  let sub0 := e₀.subterms
+  let sub := (e₀.mapC cf.ι).subterms
+  ∀ rn, Reached cf sub sub0 rn → SymFreeSt cf (BR.st (bpass cf rn sub sub0 [] [] (some [])))
+
+example : @Adr55Check.Interface.NoSymRun_C = @Risch.TB.NoSymRun := by pin_def Adr55Check.Interface.NoSymRun_C Risch.TB.NoSymRun
+
+end NoLedger
+
 /-- **TB-D8 (v3).** The builder over `FQ k`, with as many symbols as the input has exp/log
 subterms (decision 1), for a representative `rep` (untrusted, H4). -/
 def buildFQ_C (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) :
@@ -2619,7 +2677,7 @@ structure TowerBuilderFQ_C (k : ℕ) where
   complete : ∀ rep e₀ (κ : FQ k →+* ℂ) (r : ℝ), RealK κ →
     e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) →
     ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀ →
-    sfIn e₀ = true → ∃ c, build rep e₀ = .ok c
+    (sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) → ∃ c, build rep e₀ = .ok c
   refused_meaning : ∀ rep e₀ why, build rep e₀ = .error why → why.Meaning e₀
   ledger_free : ∀ rep e₀ c, build rep e₀ = .ok c →
     ledgerFreeB (cfFQ rep k (nEL e₀)) c.ledger = true → LedgerFree (symsFQ k (nEL e₀)) c.ledger

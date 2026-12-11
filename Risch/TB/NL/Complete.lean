@@ -74,7 +74,7 @@ theorem noLedgerGo_of {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} (B : ℕ
 end Generic
 
 /-- **S2-S5b. The check is sound**, for every representative. -/
-theorem noLedgerB_spec (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+theorem _root_.Risch.TB.noLedgerB_spec (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
     (h : noLedgerB (cfFQ rep k (nEL e₀)) e₀ = true) : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ :=
   noLedgerB_run h
 

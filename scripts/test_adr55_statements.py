@@ -60,7 +60,9 @@ STAGE2A = ["absorbed_nonvacuous", "charged_le", "reached_charged_kinds", "loopSt
            # stage 2b-ii-b (TB-S8, the draft's text; the lead, 2026-11-29)
            "buildFQ_complete",
            # amendment S′ (C-S9c, ADR 0051 v3.3; its proof is S2b-P; the lead, 2026-12-01)
-           "exists_decPt"]
+           "exists_decPt",
+           # ADR 0063 step 2 (S2-S5a, S2-S5b; signed off 2026-12-10, option (A′))
+           "noLedgerRun_noSymRun", "noLedgerB_spec"]
 # stage 2b's, still stated propositions (TB-S8a moved to 2b by the lead, 2026-11-28)
 STAGE2 = []  # no stated propositions left (TB-S8 proved in stage 2b-ii-b)
 # TB-S9's definition, the signed-off draft's text (v5), frozen: pinned to the repository's by `rfl`
@@ -123,6 +125,26 @@ RESTATED = {"ledgerFree_values": """theorem ledgerFree_values (ιh : K₀ →+* 
       rn'.charged.Nodup""",
             "fuelOf_sufficient": """theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true) :
     buildFQ rep k e₀ ≠ .error (.outOfScope "fuel")"""}
+# ADR 0063 step 2's texts (signed off 2026-12-10; widened by options (A) and (A′): `sfIn` or
+# `NoLedgerRun`), frozen: S2-S1 (TB-S8), S2-S2 (TB-S8a), S2-S3 (TB-S12) amended in place, S2-S5a/b new
+STEP2 = {"buildFQ_complete": """theorem buildFQ_complete (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
+    (hκ : RealK κ) (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
+    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : ∃ c, buildFQ rep k e₀ = .ok c""",
+         "sfIn_towerSF": """theorem sfIn_towerSF (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀)
+    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)
+    (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) :
+    ∀ j : Fin o.n, ∃ w₀ : LvlK (FQ k) o.n, LvlK.mapF (cfFQ rep k (nEL e₀)).ι o.n w₀ = o.T.w j""",
+         "fuelOf_sufficient": """theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) :
+    buildFQ rep k e₀ ≠ .error (.outOfScope "fuel")""",
+         "noLedgerRun_noSymRun": """theorem noLedgerRun_noSymRun (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (h : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : NoSymRun (cfFQ rep k (nEL e₀)) e₀""",
+         "noLedgerB_spec": """theorem noLedgerB_spec (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (h : noLedgerB (cfFQ rep k (nEL e₀)) e₀ = true) : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀"""}
 # new statements (stage 2a; for the trust-base sign-off), frozen
 NEW = {"buildFQ_ne_internal": """theorem buildFQ_ne_internal (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (m : String) :
     buildFQ rep k e₀ ≠ .error (.internal m)""",
@@ -293,9 +315,33 @@ PERTURB = [
     ("TB-D8 RefuseC.Meaning: internal meaning anything",
      "  | .internal _ => False\n", "  | .internal _ => True\n", "another definition (TB-S6's internal clause)"),
     ("TB-D8 TowerBuilderFQ with an escape in complete",
-     "    sfIn e₀ = true → ∃ c, build rep e₀ = .ok c\n  refused_meaning",
-     "    sfIn e₀ = true → (∃ c, build rep e₀ = .ok c) ∨ True\n  refused_meaning",
+     "    (sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) → ∃ c, build rep e₀ = .ok c\n  refused_meaning",
+     "    (sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) → (∃ c, build rep e₀ = .ok c) ∨ True\n  refused_meaning",
      "another structure (re-review H-A's escape)"),
+    ("ADR 0063 S2-S6 TowerBuilderFQ.complete on sfIn only (the widening undone)",
+     "    (sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) → ∃ c, build rep e₀ = .ok c\n  refused_meaning",
+     "    sfIn e₀ = true → ∃ c, build rep e₀ = .ok c\n  refused_meaning",
+     "another structure (ADR 0055's field, before S2-S6)"),
+    ("ADR 0063 S2-S6 TowerBuilderFQ.complete on NoSymRun (insufficient, §9.6)",
+     "    (sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) → ∃ c, build rep e₀ = .ok c\n  refused_meaning",
+     "    (sfIn e₀ = true ∨ NoSymRun (cfFQ rep k (nEL e₀)) e₀) → ∃ c, build rep e₀ = .ok c\n  refused_meaning",
+     "another structure (the class the lead rejected, 2026-12-10)"),
+    ("ADR 0063 S2-D2c NoLedgerRun without the witness conjunct (option (A′) undone)",
+     "    (BR.st (bpass cf rn sub sub0 [] [] (some []))).L = [] ∧\n    (BR.st (bpass cf rn sub sub0 [] [] (some []))).anns.all\n      (fun pa => match pa.2 with | .genW .. => false | _ => true) = true\n\nexample : @Adr55Check.Interface.NoLedgerRun_C",
+     "    (BR.st (bpass cf rn sub sub0 [] [] (some []))).L = []\n\nexample : @Adr55Check.Interface.NoLedgerRun_C",
+     "another definition (witness generators admitted)"),
+    ("ADR 0063 S2-D2c NoLedgerRun on the first pass only",
+     "  ∀ rn, Reached cf sub sub0 rn →\n    (BR.st (bpass cf rn sub sub0 [] [] (some []))).L = [] ∧",
+     "  ∀ rn, rn = {} →\n    (BR.st (bpass cf rn sub sub0 [] [] (some []))).L = [] ∧",
+     "another definition (restarted passes not covered)"),
+    ("ADR 0063 S2-D2a SymFreeSt vacuous",
+     "  ∀ j : Fin b.s.n, ∃ w₀ : LvlK K₀ b.s.n, LvlK.mapF cf.ι b.s.n w₀ = b.s.T.w j\n",
+     "  ∀ j : Fin b.s.n, ∃ w₀ : LvlK K₀ b.s.n, True\n",
+     "another definition"),
+    ("ADR 0063 BR.st reading another state",
+     "  | .go b | .fail _ b | .rescale _ _ b | .rescaleE _ _ b | .rescaleS _ b => b\n\nexample : @Adr55Check.Builder.BR.st_C",
+     "  | .go b | .fail _ b | .rescale _ _ b | .rescaleE _ _ b | .rescaleS _ b => { b with L := [] }\n\nexample : @Adr55Check.Builder.BR.st_C",
+     "another definition (the ledger forgotten: every run would pass NoLedgerRun)"),
     # stage 2a: the theorems
     ("TB-S7 absorbed_nonvacuous without LedgerDefined",
      "    LedgerDefined (cfFQ rep k (nEL e₀)).ι o.ledger κ (cS r) ∧\n      ∃ s, LedgerValues",
@@ -312,7 +358,7 @@ PERTURB = [
      "theorem loopStep_fresh (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)\n",
      "the signed-off text the restatement replaced"),
     ("TB-S12 fuelOf_sufficient in its signed-off text (the class hypotheses)",
-     "theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true) :\n",
+     "theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) :\n",
      "theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)\n"
      "    (hκ : RealK κ) (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))\n"
      "    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)\n"
@@ -344,21 +390,57 @@ PERTURB = [
      "(e₀ : ExprK (FQ k)) {why : RefuseC}\n    (h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ := by",
      "a binder kind (only #same_binders catches it)"),
     ("TB-S8a sfIn_towerSF without hsf",
-     "(e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
+     "(e₀ : ExprK (FQ k))\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀)\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
      "(e₀ : ExprK (FQ k))\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
      "a hypothesis dropped"),
     ("TB-S8a sfIn_towerSF with hsf implicit",
-     "(e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
-     "(e₀ : ExprK (FQ k)) {hsf : sfIn e₀ = true}\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
+     "(e₀ : ExprK (FQ k))\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀)\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
+     "(e₀ : ExprK (FQ k))\n    {hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀}\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
      "a binder kind (only #same_binders catches it)"),
+    ("ADR 0063 S2-S2 sfIn_towerSF in its ADR 0055 text (sfIn only)",
+     "(e₀ : ExprK (FQ k))\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀)\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
+     "(e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
+     "the text the widening replaced"),
+    ("ADR 0063 S2-S2 sfIn_towerSF on NoSymRun",
+     "(e₀ : ExprK (FQ k))\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀)\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
+     "(e₀ : ExprK (FQ k))\n    (hsf : sfIn e₀ = true ∨ NoSymRun (cfFQ rep k (nEL e₀)) e₀)\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
+     "another statement"),
     ("TB-S8 buildFQ_complete without hsf",
-     "(X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true) : ∃ c, buildFQ rep k e₀ = .ok c := by",
+     "(X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : ∃ c, buildFQ rep k e₀ = .ok c := by",
      "(X (r : ℂ)) e₀) : ∃ c, buildFQ rep k e₀ = .ok c := by",
      "a hypothesis dropped"),
     ("TB-S8 buildFQ_complete with hch implicit",
-     "    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true) : ∃ c,",
-     "    {hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀}\n    (hsf : sfIn e₀ = true) : ∃ c,",
+     "    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun",
+     "    {hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀}\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun",
      "a binder kind (only #same_binders catches it)"),
+    ("ADR 0063 S2-S1 buildFQ_complete in its ADR 0055 text (sfIn only)",
+     "(X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : ∃ c, buildFQ rep k e₀ = .ok c := by",
+     "(X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true) : ∃ c, buildFQ rep k e₀ = .ok c := by",
+     "the text the widening replaced"),
+    ("ADR 0063 S2-S1 buildFQ_complete on NoSymRun (insufficient, §9.6)",
+     "(X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : ∃ c, buildFQ rep k e₀ = .ok c := by",
+     "(X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true ∨ NoSymRun (cfFQ rep k (nEL e₀)) e₀) : ∃ c, buildFQ rep k e₀ = .ok c := by",
+     "another statement"),
+    ("ADR 0063 S2-S3 fuelOf_sufficient in its restated text (sfIn only)",
+     "theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) :",
+     "theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true) :",
+     "the text the widening replaced"),
+    ("ADR 0063 S2-S5a noLedgerRun_noSymRun reversed",
+     "    (h : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : NoSymRun (cfFQ rep k (nEL e₀)) e₀ := by",
+     "    (h : NoSymRun (cfFQ rep k (nEL e₀)) e₀) : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ := by",
+     "the converse (false: §9.6's runs with symbol-free towers and ledgers)"),
+    ("ADR 0063 S2-S5a noLedgerRun_noSymRun with h implicit",
+     "    (h : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : NoSymRun (cfFQ rep k (nEL e₀)) e₀ := by",
+     "    {h : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀} : NoSymRun (cfFQ rep k (nEL e₀)) e₀ := by",
+     "a binder kind (only #same_binders catches it)"),
+    ("ADR 0063 S2-S5b noLedgerB_spec without its check",
+     "    (h : noLedgerB (cfFQ rep k (nEL e₀)) e₀ = true) : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ := by",
+     "    : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ := by",
+     "a hypothesis dropped (false: probe B2 has a ledger)"),
+    ("ADR 0063 S2-S5b noLedgerB_spec concluding sfIn",
+     "    (h : noLedgerB (cfFQ rep k (nEL e₀)) e₀ = true) : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ := by",
+     "    (h : noLedgerB (cfFQ rep k (nEL e₀)) e₀ = true) : sfIn e₀ = true := by",
+     "another statement (false: probe B1 is off sfIn)"),
     ("TB-S9 towerBuilderFQ refusing every input",
      "  build := fun rep => buildFQ rep k\n  checked",
      "  build := fun rep e₀ => .error (.outOfScope \"no\")\n  checked",
@@ -453,17 +535,32 @@ PERTURB = [
 # (name, old, new): stated propositions and copies, must be rejected by the text check
 TEXT_PERTURB = [
     ("TB-S8a sfIn_towerSF copy (also a compile failure) without hsf",
-     "(e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)\n    (c : RepCertC",
+     "(e₀ : ExprK (FQ k))\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀)\n    (c : RepCertC",
      "(e₀ : ExprK (FQ k))\n    (c : RepCertC"),
+    ("ADR 0063 S2-S2 sfIn_towerSF copy (also a compile failure) in its ADR 0055 text",
+     "(e₀ : ExprK (FQ k))\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀)\n    (c : RepCertC",
+     "(e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)\n    (c : RepCertC"),
     ("TB-S8 buildFQ_complete copy (also a compile failure) without hsf",
-     "(X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true) : ∃ c, buildFQ rep k e₀ = .ok c := by",
+     "(X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : ∃ c, buildFQ rep k e₀ = .ok c := by",
      "(X (r : ℂ)) e₀) : ∃ c, buildFQ rep k e₀ = .ok c := by"),
+    ("ADR 0063 S2-S1 buildFQ_complete copy (also a compile failure) in its ADR 0055 text",
+     "(X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : ∃ c, buildFQ rep k e₀ = .ok c := by",
+     "(X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true) : ∃ c, buildFQ rep k e₀ = .ok c := by"),
     ("buildFQ_ne_internal copy (also a compile failure) for one reason only",
      "(m : String) :\n    buildFQ rep k e₀ ≠ .error (.internal m) := by",
      ":\n    buildFQ rep k e₀ ≠ .error (.internal \"rescale\") := by"),
     ("TB-S12 fuelOf_sufficient copy (also a compile failure) without hsf",
-     "(e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true) :\n    buildFQ rep k e₀ ≠ .error (.outOfScope \"fuel\") := by",
+     "(e₀ : ExprK (FQ k))\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) :\n    buildFQ rep k e₀ ≠ .error (.outOfScope \"fuel\") := by",
      "(e₀ : ExprK (FQ k)) :\n    buildFQ rep k e₀ ≠ .error (.outOfScope \"fuel\") := by"),
+    ("ADR 0063 S2-S3 fuelOf_sufficient copy (also a compile failure) in its restated text",
+     "(e₀ : ExprK (FQ k))\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) :\n    buildFQ rep k e₀ ≠ .error (.outOfScope \"fuel\") := by",
+     "(e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true) :\n    buildFQ rep k e₀ ≠ .error (.outOfScope \"fuel\") := by"),
+    ("ADR 0063 S2-S5a noLedgerRun_noSymRun copy (also a compile failure) reversed",
+     "    (h : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : NoSymRun (cfFQ rep k (nEL e₀)) e₀ := by",
+     "    (h : NoSymRun (cfFQ rep k (nEL e₀)) e₀) : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ := by"),
+    ("ADR 0063 S2-S5b noLedgerB_spec copy (also a compile failure) without its check",
+     "    (h : noLedgerB (cfFQ rep k (nEL e₀)) e₀ = true) : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ := by",
+     "    : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ := by"),
     ("buildFQ_undefined copy (also a compile failure) concluding not InTransClass",
      "(h : buildFQ rep k e₀ = .error .undefined) : ¬ ValidC e₀ := by",
      "(h : buildFQ rep k e₀ = .error .undefined) : ¬ InTransClass e₀ := by"),
@@ -471,8 +568,8 @@ TEXT_PERTURB = [
      "(h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ := by",
      "(h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ ∨ why = .rootOverLog := by"),
     ("TB-S8 buildFQ_complete copy (also a compile failure) without hch",
-     "    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true) : ∃ c,",
-     "    (hsf : sfIn e₀ = true) : ∃ c,"),
+     "    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : ∃ c,",
+     "    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : ∃ c,"),
     ("TB-S9 towerBuilderFQ copy (also a compile failure) refusing every input",
      "  build := fun rep => buildFQ rep k\n  checked",
      "  build := fun rep e₀ => .error (.outOfScope \"no\")\n  checked"),
@@ -556,7 +653,7 @@ def text_check(src):
     `∀ binders, conclusion`. Returns the list of failures."""
     fails = []
     for n in STAGE1 + STAGE2A:
-        want = RESTATED.get(n) or NEW.get(n) or SIGNED.get(n)
+        want = STEP2.get(n) or RESTATED.get(n) or NEW.get(n) or SIGNED.get(n)
         got = decl_text(src, "theorem", n)
         if want is None or got is None or norm(want) != norm(got):
             fails.append(f"text: theorem {n} is not the signed-off text")
