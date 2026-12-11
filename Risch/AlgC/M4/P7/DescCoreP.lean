@@ -35,14 +35,12 @@ lemma order_shift_pow_nonneg (α : Ck) (e : ℕ) :
   rw [HahnSeries.coeff_add, ← Risch.GCInt.C_eq_algebraMap, HahnSeries.C_apply, T_pow_eq,
     HahnSeries.coeff_single_of_ne hneg.ne, HahnSeries.coeff_single_of_ne (by omega), add_zero]
 
-/-- **The descent core on class P.** -/
-theorem principal_descent_P (hC : ClassP inp.C) (R : AlgReal inp Ck L) (D : Risch.GC.K.Divisor inp.C)
-    (hL : ∀ (E : Risch.GC.K.Divisor inp.C) (a : FF inp.C), a ∈ Risch.GC.K.LSpace inp.C E → a ≠ 0 →
-      0 ≤ degP inp.C E)
-    (hdeg : degP inp.C D = 0) (u : L) (hu : u ≠ 0)
+/-- **The descent core without the degree** (internal): a nonzero `a ∈ L(−D)`. -/
+theorem exists_mem_L_P (hC : ClassP inp.C) (R : AlgReal inp Ck L) (D : Risch.GC.K.Divisor inp.C)
+    (u : L) (hu : u ≠ 0)
     (hord : ∀ (q : DPlace Ck L) (P : Place inp.C) (e : ℕ), DOver R q P e → (q.φ u).order = (e : ℤ) * D P)
     (hunseen : ∀ q : DPlace Ck L, (∀ a : FF inp.C, a ≠ 0 → (q.φ (embR R a)).order = 0) → (q.φ u).order = 0) :
-    ∃ a : FF inp.C, Risch.GC.K.PrincipalRel inp.C D 0 a := by
+    ∃ a : FF inp.C, a ≠ 0 ∧ ∀ P, Risch.GC.K.Place.val inp.C P a ≤ WithZero.exp (-D P) := by
   classical
   obtain ⟨δ, hδ0, hδ⟩ := exists_delta (C := inp.C) D
   have hδF0 : algebraMap ℚ[X] (FF inp.C) δ ≠ 0 := fun h0 => hδ0 (algebraMap_injective inp.C (h0.trans (map_zero _).symm))
@@ -129,17 +127,32 @@ theorem principal_descent_P (hC : ClassP inp.C) (R : AlgReal inp Ck L) (D : Risc
   obtain ⟨j0, ha0⟩ := hex
   have hCLK : ∀ P, Risch.GC.K.Place.val inp.C P (a j0) ≤ WithZero.exp (-D P) := fun P => by
     rw [Risch.K0.Wrap.placeVal_eq]; exact hCL P j0
-  refine ⟨a j0, ha0, fun P => ?_⟩
+  exact ⟨a j0, ha0, hCLK⟩
+
+/-- **The descent core on class P.** -/
+theorem principal_descent_P (hC : ClassP inp.C) (R : AlgReal inp Ck L) (D : Risch.GC.K.Divisor inp.C)
+    (hL : ∀ (E : Risch.GC.K.Divisor inp.C) (a : FF inp.C), a ∈ Risch.GC.K.LSpace inp.C E → a ≠ 0 →
+      0 ≤ degP inp.C E)
+    (hdeg : degP inp.C D = 0) (u : L) (hu : u ≠ 0)
+    (hord : ∀ (q : DPlace Ck L) (P : Place inp.C) (e : ℕ), DOver R q P e → (q.φ u).order = (e : ℤ) * D P)
+    (hunseen : ∀ q : DPlace Ck L, (∀ a : FF inp.C, a ≠ 0 → (q.φ (embR R a)).order = 0) → (q.φ u).order = 0) :
+    ∃ a : FF inp.C, Risch.GC.K.PrincipalRel inp.C D 0 a := by
+  classical
+  obtain ⟨a0, ha0, hCLK⟩ := exists_mem_L_P hC R D u hu hord hunseen
+  refine ⟨a0, ha0, fun P => ?_⟩
   rw [Finsupp.coe_zero, Pi.zero_apply, zero_sub]
   refine le_antisymm (hCLK P) ?_
   by_contra hlt
   push Not at hlt
-  have hvneK : Risch.GC.K.Place.val inp.C P (a j0) ≠ 0 := by rw [Risch.K0.Wrap.placeVal_eq]; exact hvne P _ ha0
-  have hlt' : Risch.GC.K.Place.val inp.C P (a j0) ≤ WithZero.exp (-D P - 1) := by
+  have hvneK : Risch.GC.K.Place.val inp.C P a0 ≠ 0 := by
+    rcases P with v | w
+    · simp only [Risch.GC.K.Place.val]; exact (Valuation.ne_zero_iff _).2 ha0
+    · simp only [Risch.GC.K.Place.val]; exact (Valuation.ne_zero_iff _).2 ((_root_.map_ne_zero _).2 ha0)
+  have hlt' : Risch.GC.K.Place.val inp.C P a0 ≤ WithZero.exp (-D P - 1) := by
     rw [← WithZero.exp_log hvneK] at hlt ⊢
     rw [WithZero.exp_lt_exp] at hlt
     rw [WithZero.exp_le_exp]; omega
-  have hmem : a j0 ∈ Risch.GC.K.LSpace inp.C (-D - Finsupp.single P 1) := by
+  have hmem : a0 ∈ Risch.GC.K.LSpace inp.C (-D - Finsupp.single P 1) := by
     intro P'
     by_cases hP : P' = P
     · subst hP; simp only [Finsupp.coe_sub, Finsupp.coe_neg, Pi.sub_apply, Pi.neg_apply,
@@ -150,6 +163,32 @@ theorem principal_descent_P (hC : ClassP inp.C) (R : AlgReal inp Ck L) (D : Risc
   have hnn := hL _ _ hmem ha0
   rw [sub_eq_add_neg, degP_add, degP_neg, degP_neg, degP_single, hdeg, one_mul] at hnn
   have := cntP_pos inp.C P
+  omega
+
+/-- **Degree `0` from Trager's `u`** (option (b), §2.28.25): `u` and `u⁻¹` give nonzero elements of `L(−D)` and
+`L(D)`, so `degP D ≤ 0 ≤ degP D`. -/
+theorem degP_eq_zero_P (hC : ClassP inp.C) (R : AlgReal inp Ck L) (D : Risch.GC.K.Divisor inp.C)
+    (hL : ∀ (E : Risch.GC.K.Divisor inp.C) (a : FF inp.C), a ∈ Risch.GC.K.LSpace inp.C E → a ≠ 0 →
+      0 ≤ degP inp.C E)
+    (u : L) (hu : u ≠ 0)
+    (hord : ∀ (q : DPlace Ck L) (P : Place inp.C) (e : ℕ), DOver R q P e → (q.φ u).order = (e : ℤ) * D P)
+    (hunseen : ∀ q : DPlace Ck L, (∀ a : FF inp.C, a ≠ 0 → (q.φ (embR R a)).order = 0) → (q.φ u).order = 0) :
+    degP inp.C D = 0 := by
+  obtain ⟨a, ha0, ha⟩ := exists_mem_L_P hC R D u hu hord hunseen
+  have hinv : ∀ q : DPlace Ck L, (q.φ u⁻¹).order = -(q.φ u).order := fun q => by
+    have h0 : q.φ u ≠ 0 := (_root_.map_ne_zero _).2 hu
+    have := HahnSeries.order_mul (inv_ne_zero h0) h0
+    rw [inv_mul_cancel₀ h0, HahnSeries.order_one, ← map_inv₀] at this
+    omega
+  obtain ⟨b, hb0, hb⟩ := exists_mem_L_P hC R (-D) u⁻¹ (inv_ne_zero hu)
+    (fun q P e he => by
+      rw [hinv, hord q P e he]
+      change -((e : ℤ) * D P) = (e : ℤ) * -(D P)
+      ring)
+    (fun q hq => by rw [hinv, hunseen q hq, neg_zero])
+  have h1 := hL (-D) a (fun P => ha P) ha0
+  have h2 := hL D b (fun P => by have := hb P; rwa [Finsupp.coe_neg, Pi.neg_apply, neg_neg] at this) hb0
+  rw [degP_neg] at h1
   omega
 
 end Risch.AlgC.M4.P7
