@@ -4967,6 +4967,612 @@ No stage takes a supplied witness or sub-problem.
 After that come the gate prerequisites: the statement pins for P6's signed statements, and the mutation table from
 `scripts/mutate_common.py` on a spec beside the draft.
 
+#### 2.27.31 Sign-off of the bodies; P7's obligation; P6's pinned texts (2026-12-11)
+
+The lead (2026-12-11): "supportP (P6-D3) with its helpers, prinOfP (P6-D10) with its helpers, and precPP's body:
+signed off. Record in P7's design (when drafted) the obligation that the run passes supportP a precision satisfying
+precPP. Now the gate prerequisites (statement pins for P6's signed statements, the mutation table), then gate P6 on its
+own."
+
+**Signed off:** the bodies of §2.27.30, as built.
+
+**Obligation for P7's design** (to be copied into it when drafted): the run must pass `supportP` a precision `N` such
+that `precPP C (supportP F S inp N) m = true` for the multiplicities `m` it then gives `prinOfP`. `supportP`'s witnesses
+have `#ys = max(N, e + 1)`, and `precPP` reads `#ys` at every listed place. A sufficient `N` is computable from `m` and
+`δ`. Without it, P6-S6's completeness does not apply, although `prinOfP` stays sound.
+
+**Pinned texts.** The block below is P6's signed definitions with their helpers, and its signed statements:
+- P6-D1, D3 (with `placeP` and its helpers), D4′, D5′, D6, D7, D8 (with `ordRedP`'s helpers), D9, D10, D11–D13, D14;
+- `precPP`;
+- P6-S1 (`suppFacts_P`, `suppFacts_supportP`), S2, S3, S4, S5, S6 (`prinOfP_sound`, `prinOfP_complete`).
+
+The texts are verbatim from the repo, with each file's context (`open`, `variable`, `section` lines) and the proofs
+replaced by `sorry`. `~/scratch/adr62/p6/make_block.py` built the block from the repo once.
+`~/scratch/adr62/lean/gen_p6.py` checks it against the repo:
+- every definition by `pin_def`;
+- the structure `RedHypP` by `#same_inductive`;
+- every theorem by `#same_type` and `#same_binders`.
+
+The negative control is `test_p6_statements.py`.
+
+```lean
+-- P6/Basis.lean
+section F_Basis
+open Polynomial Risch.GC Risch.GC.K CompPoly
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+def mcPowP (C : Curve K) : MaxCert K :=
+  { (default : MaxCert K) with
+    one := [1]
+    m := (List.range C.n).map fun i => (List.range C.n).map fun j => yreduce C.n C.low (unitL (i + j)) }
+
+section Facts
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+local notation "ιA" => algebraMap (Polynomial K) (FF C)
+end Facts
+section Span
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+end Span
+end F_Basis
+
+-- P6/Model.lean
+section F_Model
+open Polynomial Risch.GC Risch.AlgC.M3 Risch.G5
+section Model
+variable {K : Type} [Field K]
+def onCurveP (n : ℕ) (F : K[X][X]) : PtK3 K → Prop
+  | .inl (ξ, η) => evalAt F ξ η = 0
+  | .inr u => (topF n F).IsRoot u
+
+noncomputable def ordP (n : ℕ) (F : K[X][X]) (b : Fin n → K[X]) : PtK3 K → WithTop ℤ
+  | .inl (ξ, η) => ofENat (ordAff F (bivOfVec b) ξ η)
+  | .inr u => ordInfDatum (infDatumP n F) b u
+
+end Model
+section Shape
+variable {K : Type} [Field K] (n : ℕ) (F : K[X][X])
+end Shape
+section Transfer
+variable {K L k : Type} [Field K] [Field L] [Field k] [Algebra k K] [Algebra k L]
+end Transfer
+end F_Model
+
+-- P6/PrinP.lean
+section F_PrinP
+open Polynomial Risch.GC Risch.AlgC.M3 Risch.AlgC.M4
+def PrinP {K : Type} [Field K] (n : ℕ) (F : K[X][X]) (D : PtK3 K →₀ ℤ) (b : Fin n → K[X]) (q : K[X]) : Prop :=
+  q ≠ 0 ∧ (∀ P, D P ≠ 0 → onCurveP n F P) ∧
+    ∀ P, onCurveP n F P → ordP n F b P = ordP n F (Risch.G5.cstK n q) P + ((D P : ℤ) : WithTop ℤ)
+
+def LinEqP {K : Type} [Field K] (n : ℕ) (F : K[X][X]) (D E : PtK3 K →₀ ℤ) : Prop :=
+  ∃ (b : Fin n → K[X]) (q : K[X]), PrinP n F (D - E) b q
+
+variable {L : Type} [Field L] [IsAlgClosed L] [DecidableEq L]
+section Facts
+variable (n : ℕ) (F : L[X][X]) (hsh : ∀ i j, (F.coeff i).coeff j ≠ 0 → i + j ≤ n) (hmon : F.Monic)
+  (hdeg : F.natDegree = n) (hsm : SmoothProjP n F) (hsep : (topF n F).Separable)
+end Facts
+end F_PrinP
+
+-- P6/Inf.lean
+section F_Inf
+open Polynomial Risch.GC Risch.AlgC.M3
+variable {E : Type} [Field E]
+noncomputable def infDatumP (n : ℕ) (F : E[X][X]) : InfDatum E :=
+  ⟨1, 1, 1, topF n F, fun u => (sInv, sInv * HahnSeries.ofPowerSeries ℤ E (brInf n F u))⟩
+
+section CondInf
+variable {k L : Type} [Field k] [Field L] [Algebra k L]
+end CondInf
+end F_Inf
+
+-- P6/RedModelP.lean
+section F_RedModelP
+open Polynomial Valued Risch.GC Risch.AlgC.M3 Risch.AlgC.M4
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+def OverPlσP {T : Type} [Field T] (σ : K →+* T) (C : Curve K) [Fact (Irreducible C.toPolyK)] :
+    Risch.GC.K.Place C → PtK3 T → Prop
+  | .inl v, .inl (ξ, η) =>
+      evalAt (C.toPoly.map (mapRingHom σ)) ξ η = 0 ∧
+      ∀ (z : FF C) (b : Fin C.n → Polynomial K), Risch.G5.K.InRK C z b →
+        Risch.GC.K.Place.val C (.inl v) z < 1 → Risch.G5.K.evKσ σ b ξ η = 0
+  | .inr w, .inr u =>
+      (topF C.n (C.toPoly.map (mapRingHom σ))).IsRoot u ∧
+      ∀ P : K[X], Risch.GC.K.Place.val C (.inr w) (Polynomial.aeval (yF C / xF C) P) < 1 → P.eval₂ σ u = 0
+  | _, _ => False
+
+variable {p : ℕ} [Fact p.Prime]
+local notation "𝕂" => PadicAlgCl p
+noncomputable abbrev redPtP : PtK3 𝕂 → PtK3 𝓀[𝕂] := redPt3 1 1
+
+open Classical in
+noncomputable def ptsRedσP (σ₀ : K →+* ℚ_[p]) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (v : Risch.GC.K.Place C) : PtK3 𝓀[𝕂] →₀ ℤ :=
+  if h : {P | OverPlσP (Risch.G5.K.embσ σ₀) C v P}.Finite then
+    ∑ P ∈ h.toFinset, Finsupp.single (redPtP P) 1 else 0
+
+noncomputable def redDivσP (σ₀ : K →+* ℚ_[p]) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (D : Risch.GC.K.Divisor C) : PtK3 𝓀[𝕂] →₀ ℤ :=
+  D.sum fun v m => m • ptsRedσP σ₀ C v
+
+end F_RedModelP
+
+-- P6/OrdRows.lean
+section F_OrdRows
+open CompPoly Risch.GC Risch.AlgC.M1
+section OrdRows
+variable (p : ℕ) [Fact p.Prime]
+def rowsPlaceP (F : List (PF p)) (w : PlaceW) (c : ℕ) (U : List (ℕ × ℕ)) : List (List (ZMod p)) :=
+  let μ := oRedP p w.μ
+  let cols := colsP p c μ U (branchP p c F w)
+  (List.range c).flatMap fun i => (List.range μ.natDegree).map fun r =>
+    cols.map fun S => (S.getD i 0).coeff r
+
+def condP (e a : ℕ) (N : ℕ) (m : ℤ) : ℕ := ((e : ℤ) * a + N * m).toNat
+
+def rowsFinP (F : List (PF p)) (s : WSupp) (m : Mults) (N : ℕ) (U : List (ℕ × ℕ)) :
+    List (List (ZMod p)) :=
+  (List.range s.fins.length).flatMap fun i =>
+    let fw := s.fins.getD i default
+    let a := (denExp s m N).getD i 0
+    (List.range fw.places.length).flatMap fun j =>
+      let w := fw.places.getD j default
+      rowsPlaceP p F w (condP w.e a N ((m.fin.getD i []).getD j 0)) U
+
+end OrdRows
+end F_OrdRows
+
+-- P6/OrdInfRows.lean
+section F_OrdInfRows
+open Polynomial CompPoly Risch.GC Risch.AlgC.M1 Risch.AlgC.M3 Risch.AlgC.M4
+def remapInf (M : ℕ) (U : List (ℕ × ℕ)) : List (ℕ × ℕ) := U.map fun kl => (kl.1, M - kl.1 - kl.2)
+
+section Reflect
+variable {R : Type*} [Semiring R]
+end Reflect
+variable {p : ℕ} [Fact p.Prime]
+variable {E : Type} [Field E]
+section Rows
+variable {L : Type} [Field L] [Algebra (ZMod p) L] (w : PlaceW)
+local notation "ᾱ" => CPolynomial.modByMonic (oRedP p w.α) (oRedP p w.μ)
+local notation "ȳ" => CPolynomial.modByMonic (oRedP p (lget w.ys 0)) (oRedP p w.μ)
+end Rows
+section RowsC
+variable {L : Type} [Field L] [Algebra (ZMod p) L] (w : PlaceW)
+local notation "ᾱ" => CPolynomial.modByMonic (oRedP p w.α) (oRedP p w.μ)
+local notation "ȳ" => CPolynomial.modByMonic (oRedP p (lget w.ys 0)) (oRedP p w.μ)
+end RowsC
+end F_OrdInfRows
+
+-- P6/UnkBound.lean
+section F_UnkBound
+open Polynomial Risch.GC Risch.AlgC.M3 Risch.AlgC.M4
+variable {E : Type} [Field E]
+def unkP (n M : ℕ) : List (ℕ × ℕ) :=
+  (List.range n).flatMap fun k => (List.range (M + 1 - k)).map fun l => (k, l)
+
+end F_UnkBound
+
+-- P6/OrdRedP.lean
+section F_OrdRedP
+open CompPoly Risch.GC Risch.AlgC.M1
+section Search
+variable (p : ℕ) [Fact p.Prime]
+def redListP (low : List (PF p)) : List (PF p) := low ++ [1]
+
+def dqP (s : WSupp) (m : Mults) (N : ℕ) : ℕ :=
+  ((List.range s.fins.length).map fun i => (denExp s m N).getD i 0 * (s.fins.getD i default).π.natDegree).sum
+
+def minInfP (m : Mults) : ℤ := m.inf.foldl min 0
+
+def boundP (n : ℕ) (s : WSupp) (m : Mults) (N : ℕ) : ℕ :=
+  max (n - 1) (((dqP s m N : ℕ) : ℤ) - N * minInfP m).toNat
+
+def rowsInfP (Fs : List (PF p)) (s : WSupp) (m : Mults) (N M dq : ℕ) (U : List (ℕ × ℕ)) :
+    List (List (ZMod p)) :=
+  (s.inf.places.zip m.inf).flatMap fun wm =>
+    rowsPlaceP p Fs wm.1 (((M : ℤ) - dq + N * wm.2).toNat) (remapInf M U)
+
+def rowsAllP (n : ℕ) (F Fs : List (PF p)) (s : WSupp) (m : Mults) (N : ℕ) : List (List (ZMod p)) :=
+  rowsFinP p F s m N (unkP n (boundP n s m N)) ++
+    rowsInfP p Fs s m N (boundP n s m N) (dqP s m N) (unkP n (boundP n s m N))
+
+def solvableNP (n : ℕ) (F Fs : List (PF p)) (s : WSupp) (m : Mults) (N : ℕ) : Bool :=
+  (Risch.Linear.kernelF (rowsAllP p n F Fs s m N).length (unkP n (boundP n s m N)).length
+    (fun i j => ((rowsAllP p n F Fs s m N).getD i []).getD j 0)).any fun v => decide (v ≠ 0)
+
+def ordSearchP (n : ℕ) (F Fs : List (PF p)) (s : WSupp) (m : Mults) : ℕ → ℕ → Option ℕ
+  | _, 0 => none
+  | N, k + 1 => if solvableNP p n F Fs s m N then some N else ordSearchP n F Fs s m (N + 1) k
+
+end Search
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+def ordRedP (R : Risch.GC.K.DegOnePrime K) (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults)
+    (fuel : ℕ) : Option ℕ :=
+  if h : R.p.Prime then
+    haveI : Fact R.p.Prime := ⟨h⟩
+    ordSearchP R.p C.n (redListP R.p (C.low.map fun q => oRedP R.p (Risch.AlgC.M2.liftP R q)))
+      (redListP R.p (C.atInf.low.map fun q => oRedP R.p (Risch.AlgC.M2.liftP R q)))
+      (Risch.AlgC.M2.liftS R s) m 1 fuel
+  else none
+
+end F_OrdRedP
+
+-- P6/TorsP.lean
+section F_TorsP
+open Polynomial Risch.GC Risch.G5 Risch.AlgC.M1 Risch.AlgC.M3 Risch.AlgC.M4
+variable {K : Type} [Field K] [IsAlgClosed K] [DecidableEq K] (p : ℕ) [Fact p.Prime] [Algebra (ZMod p) K]
+  [ExpChar K p]
+def ordFuelP (p n : ℕ) : ℕ := (p * n + n + 1) ^ (genusP n + n) * (genusP n + n + 1) ^ n
+
+end F_TorsP
+
+-- P6/RedHyp.lean
+section F_RedHyp
+open Polynomial CompPoly Risch.GC Risch.G5 Risch.G5.K Risch.GC.K Valued IsDedekindDomain Risch.AlgC.M2
+  Risch.AlgC.M4
+open Risch.AlgC.M1 (PF oRedP oEv)
+def PtCondP {L : Type} [Field L] (G : L[X][X]) (e : ℕ) (x y : L) : Prop :=
+  evalAt G x y = 0 ∧ (e = 1 → evalAt (derivative G) x y ≠ 0) ∧
+    (e ≠ 1 → evalAt (derivative G) x y = 0 ∧ evalAt (dXL G) x y ≠ 0) ∧
+    (G.map (evalRingHom x)).rootMultiplicity y ≤ e
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {W : Type} [Inhabited W] {S : Risch.AlgC.IrrCertSystem K W}
+structure RedHypP (R : DegOnePrime K) [Fact R.p.Prime] (σ₀ : K →+* ℚ_[R.p]) (C : Curve K)
+    (s : WSuppK K W) : Prop where
+  intF : BivIntK R C.toPoly
+  good : SmoothProjP C.n (redBivσ σ₀ C.toPoly)
+  topSep : (topF C.n (redBivσ σ₀ C.toPoly)).Separable
+  hint : HintK R s
+  hintInf : ∀ w ∈ s.inf.places,
+    polyIntK R w.μ = true ∧ polyIntK R w.α = true ∧ polyIntK R (lget w.ys 0) = true
+  piInt : ∀ fw ∈ s.fins, polyIntK R fw.π = true
+  piSep : (redPolyσ σ₀ (CPolynomial.toPoly (piProdK s))).Separable
+  ok : ∀ fw ∈ s.fins, ∀ w ∈ fw.places, ∀ t : Valued.ResidueField (PadicAlgCl R.p),
+    (redPolyσ σ₀ (CPolynomial.toPoly w.μ)).eval t = 0 →
+    PtCondP (redBivσ σ₀ C.toPoly) w.e ((redPolyσ σ₀ (CPolynomial.toPoly w.α)).eval t)
+      ((redPolyσ σ₀ (CPolynomial.toPoly (lget w.ys 0))).eval t)
+  okInf : ∀ w ∈ s.inf.places, w.e = 1 ∧ ∀ t : Valued.ResidueField (PadicAlgCl R.p),
+    (redPolyσ σ₀ (CPolynomial.toPoly w.μ)).eval t = 0 →
+    PtCondP (Fst C.n (redBivσ σ₀ C.toPoly)) 1 ((redPolyσ σ₀ (CPolynomial.toPoly w.α)).eval t)
+      ((redPolyσ σ₀ (CPolynomial.toPoly (lget w.ys 0))).eval t)
+
+variable (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* ℚ_[R.p]} (hR : R.Realizes σ₀)
+local notation "𝕂" => PadicAlgCl R.p
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] (s : WSuppK K W)
+variable (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+include hR in
+theorem ordRedP_sound (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (hsF : SuppFacts S C B mc Bi mci s) (m : Mults) (hm : checkMults s m = true)
+    (hdeg : Risch.AlgC.M2.degWK s m = 0) (h : RedHypP R σ₀ C s)
+    (fuel N : ℕ) (hN : ordRedP R C s m fuel = some N) (D : Divisor C) (hD : ⇑D = wdivFun C s m) :
+    1 ≤ N ∧ LinEqP C.n (redBivσ σ₀ C.toPoly) (N • redDivσP σ₀ C D) 0 := by
+  sorry
+
+end F_RedHyp
+
+-- P6/OrdCompMainP.lean
+section F_OrdCompMainP
+open Polynomial CompPoly Risch.GC Risch.G5 Risch.G5.K Risch.GC.K Valued IsDedekindDomain Risch.AlgC.M2
+  Risch.AlgC.M4
+open Risch.AlgC.M1 (PF oRedP)
+open Risch.AlgC.M3 (degK3)
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {W : Type} [Inhabited W] {S : Risch.AlgC.IrrCertSystem K W}
+variable (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* ℚ_[R.p]} (hR : R.Realizes σ₀)
+local notation "𝕂" => PadicAlgCl R.p
+include hR in
+theorem ordRedP_complete (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C)
+    (hsq : (topF C.n C.toPoly).Separable)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (s : WSuppK K W)
+    (hsF : SuppFacts S C B mc Bi mci s) (m : Mults) (hm : checkMults s m = true)
+    (hdeg : Risch.AlgC.M2.degWK s m = 0) (h : RedHypP R σ₀ C s)
+    (fuel : ℕ) (hfuel : ordFuelP R.p C.n ≤ fuel) :
+    ∃ N, ordRedP R C s m fuel = some N := by
+  sorry
+
+end F_OrdCompMainP
+
+-- P6/PlaceProdP.lean
+section F_PlaceProdP
+open Polynomial Risch.GC Risch.GC.K Risch.G5.K CompPoly
+open Risch.AlgC (IrrCertSystem)
+local notation "tp" => CPolynomial.toPoly
+section Defs
+variable {K : Type} [Field K] [DecidableEq K]
+def invModK (μ a : Poly K) : Poly K :=
+  let r := CPolynomial.normXgcd (a % μ) μ
+  if r.1 == 1 then r.2.1 % μ else 0
+
+def preW (μ α c : Poly K) (e : ℕ) (ys : List (Poly K)) : PlaceWK K Unit :=
+  { πIrr := (), μ := μ, μIrr := (), α := α, e := e, c := c, cinv := 0, ys := ys, M := 0, z0 := 0, dinv := 0,
+    unif := [], resgen := [] }
+
+def coefF (C : Curve K) (μ α c : Poly K) (e : ℕ) (ys : List (Poly K)) (j : ℕ) : Poly K :=
+  nred μ (lget (zget ((preW μ α c e ys).G C (j + 1)) 0) j)
+
+def liftYs (C : Curve K) (μ α c dinv : Poly K) (e : ℕ) : ℕ → List (Poly K) → List (Poly K)
+  | 0, ys => ys
+  | k + 1, ys => liftYs C μ α c dinv e k (ys ++ [nred μ (-(coefF C μ α c e ys (ys.length + e - 1)) * dinv)])
+
+def a10P (C : Curve K) (μ α η : Poly K) : Poly K := coefF C μ α 1 1 [η] 1
+
+def a0eP (C : Curve K) (μ α η : Poly K) (e : ℕ) : Poly K := coefF C μ α 0 1 [η, 1] e
+
+def cwP (C : Curve K) (μ α η : Poly K) (e : ℕ) : Poly K × Poly K :=
+  if e = 1 then (1, nred μ (-(a10P C μ α η) * invModK μ (a0eP C μ α η 1)))
+  else (nred μ (-(a0eP C μ α η e) * invModK μ (a10P C μ α η)), 1)
+
+def dinvP (C : Curve K) (μ α η : Poly K) (e : ℕ) : Poly K :=
+  invModK μ (nred μ (pCK (e : K) * a0eP C μ α η e * (cwP C μ α η e).2 ^ (e - 1)))
+
+def precP (e N : ℕ) : ℕ := max N (e + 1)
+
+def ysP (C : Curve K) (μ α η : Poly K) (e N : ℕ) : List (Poly K) :=
+  liftYs C μ α (cwP C μ α η e).1 (dinvP C μ α η e) e (precP e N - 1) [nred μ η, (cwP C μ α η e).2]
+
+def placeP {W : Type} (S : IrrCertSystem K W) (C : Curve K) (π μ α η : Poly K) (e N : ℕ) (u r : List (Poly K)) :
+    PlaceWK K W :=
+  let ys := ysP C μ α η e N
+  let L := precP e N
+  { πIrr := S.produce π, μ := μ, μIrr := S.produce μ, α := α, e := e, c := (cwP C μ α η e).1,
+    cinv := invModK μ (cwP C μ α η e).1, ys := ys.take L, M := L + e - 1, z0 := lget ys L,
+    dinv := dinvP C μ α η e, unif := u, resgen := r }
+
+end Defs
+section Values
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+end Values
+end F_PlaceProdP
+
+-- P6/SupportP.lean
+section F_SupportP
+open CompPoly Risch Risch.GC Risch.NumField Risch.AlgC Risch.AlgC.F2 Risch.AlgC.M1
+open Risch.AlgC (IrrCertSystem)
+variable {W : Type} [Inhabited W]
+def fibAtQ (C : Curve ℚ) (a : ℚ) : PQ :=
+  ((List.range (C.n + 1)).map fun i => pC ((Risch.GC.K.coefA C i).eval a) * pX ^ i).sum
+
+def fibAtNF {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.poly)] (C : Curve ℚ) : Poly (NF P) :=
+  ((List.range (C.n + 1)).map fun i => CPolynomial.C (NF.ofCPoly (Risch.GC.K.coefA C i)) * CPolynomial.X ^ i).sum
+
+def unifP (n e : ℕ) (π : PQ) (g : List PQ) : List PQ := if e = 1 then π :: List.replicate (n - 1) 0 else g
+
+def placeQP (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) (ge : PQ × ℕ) : Risch.GC.K.PlaceWK ℚ W :=
+  if ge.1.natDegree ≤ 1 then
+    placeP S C π π pX (pC (-ge.1.coeff 0)) ge.2 N (unifP C.n ge.2 π (coordsQ C.n ge.1))
+      ((List.range C.n).map fun i => if i = 0 then pX else 0)
+  else
+    placeP S C π ge.1 (pC (-π.coeff 0)) pX ge.2 N (unifP C.n ge.2 π (coordsQ C.n ge.1))
+      ((List.range C.n).map fun i => if i = 1 then 1 else 0)
+
+def fibreQP (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) : Risch.GC.K.FibreWK ℚ W :=
+  let gs := factorQ (fibAtQ C (-π.coeff 0))
+  ⟨π, gs.map (placeQP S C π N), sepsOf (gs.map fun ge => coordsQ C.n ge.1)⟩
+
+def placeNFP {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.poly)] (S : IrrCertSystem ℚ W)
+    (C : Curve ℚ) (π : PQ) (N : ℕ) (ge : Poly (NF P) × ℕ) : Risch.GC.K.PlaceWK ℚ W :=
+  let r := resNF C.n π ge.1
+  placeP S C π r.1 r.2.1 r.2.2.1 ge.2 N (unifP C.n ge.2 π (coordsNF C.n ge.1)) r.2.2.2
+
+def fibreNFP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) :
+    Risch.GC.K.FibreWK ℚ W :=
+  if h : 2 ≤ π.natDegree ∧ checkIrrZ π (zcertOf π) = true then
+    haveI := fact_irreducible_of_checkIrrZ π h.1 (zcertOf π) h.2
+    let P := nfParams π h.1
+    let gs := (F P).factor (fibAtNF (P := P) C)
+    ⟨π, gs.map (placeNFP S C π N), sepsOf (gs.map fun ge => coordsNF C.n ge.1)⟩
+  else ⟨π, [], []⟩
+
+def fibreP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) : Risch.GC.K.FibreWK ℚ W :=
+  if π.natDegree ≤ 1 then fibreQP S C π N else fibreNFP F S C π N
+
+def supportP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput) (N : ℕ) : Risch.GC.K.WSuppK ℚ W :=
+  let V := (Risch.AlgC.M4.P3.hermP inp.C (Risch.AlgC.M4.P4.gP inp)).r.d
+  ⟨(factorQ V).map fun πe => fibreP F S inp.C πe.1 N, fibreQP S inp.C.atInf pX N⟩
+
+end F_SupportP
+
+-- P6/PrinOfP.lean
+section F_PrinOfP
+open CompPoly Risch Risch.GC Risch.Linear
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+def boundPrinP (n dδ : ℕ) (m : Mults) : ℕ := max (n - 1) (((dδ : ℕ) : ℤ) - minInfP m).toNat
+
+def uStarP (n M : ℕ) (u : List (Poly K)) : List (Poly K) :=
+  (List.range n).map fun k => recip (lget u k) (M - k)
+
+def condInfP (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) (M dδ : ℕ) (u : List (Poly K)) : List K :=
+  (s.inf.places.zip m.inf).flatMap fun wm =>
+    M2.condVecK C.atInf wm.1 (((M : ℤ) - dδ + wm.2).toNat) (uStarP C.n M u)
+
+def invOfP (C : Curve K) (u : List (Poly K)) (δ δ' : Poly K) (M' : ℕ) : Option (List (Poly K)) :=
+  let n := C.n
+  let us' := unkP n M'
+  let Ps : List (List (Poly K)) := us'.map fun c => prodCoords n (mcPowP C) u (M2.monoUK n c.1 c.2)
+  let rhs := lscale (δ * δ') (mcPowP C).one
+  let D2 := max (Ps.foldl (fun a P => max a (M2.maxDegK P)) 0) (M2.maxDegK rhs)
+  let rows := n * (D2 + 1)
+  let A : Matrix (Fin rows) (Fin us'.length) K := fun r c =>
+    (lget (Ps.getD c []) (r / (D2 + 1))).coeff (r % (D2 + 1))
+  let b : Fin rows → K := fun r => (lget rhs (r / (D2 + 1))).coeff (r % (D2 + 1))
+  match solveF rows us'.length A b with
+  | .inr _ => none
+  | .inl x => some (M2.combUK n us' fun c => if h : c < us'.length then x ⟨c, h⟩ else 0)
+
+def prinOfP (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) : Option (PCert K) :=
+  let n := C.n
+  let ps := s.fins.map (·.π)
+  let aexp := (s.fins.zip m.fin).map fun fd => M2.clearExpK fd.1 fd.2
+  let aexp' := (s.fins.zip (M1.negM m).fin).map fun fd => M2.clearExpK fd.1 fd.2
+  let δ := piPow ps aexp
+  let δ' := piPow ps aexp'
+  let M := boundPrinP n δ.natDegree m
+  let us := unkP n M
+  let col : ℕ × ℕ → List K := fun c =>
+    M2.condAllK C s m (M2.monoUK n c.1 c.2) ++ condInfP C s m M δ.natDegree (M2.monoUK n c.1 c.2)
+  let rows := (col (0, 0)).length
+  let cols : List (List K) := us.map col
+  let A : Matrix (Fin rows) (Fin us.length) K := fun r c => (cols.getD c []).getD r 0
+  match (kernelF rows us.length A).find? (fun v => decide (v ≠ 0)) with
+  | none => none
+  | some v =>
+    let u := M2.combUK n us fun c => if h : c < us.length then v ⟨c, h⟩ else 0
+    match invOfP C u δ δ' (boundPrinP n δ'.natDegree (M1.negM m)) with
+    | none => none
+    | some u' =>
+      let pc : PCert K := ⟨u, aexp, u', aexp'⟩
+      if Risch.GC.K.checkPrinRest C (powBK n) (mcPowP C) s m (M2.zeroOnK s) pc then some pc else none
+
+end F_PrinOfP
+
+-- P6/PrinKerP.lean
+section F_PrinKerP
+open CompPoly Risch Risch.GC Risch.GC.K Risch.Linear Polynomial Risch.AlgC.M2 IsDedekindDomain Matrix
+open Risch.AlgC (IrrCertSystem)
+local notation "tp" => CPolynomial.toPoly
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+def deltaP (s : WSuppK K W) (m : Mults) : Poly K := piPow (s.fins.map (·.π)) (aexpOfK s m)
+
+def boundOfP (C : Curve K) (s : WSuppK K W) (m : Mults) : ℕ := boundPrinP C.n (deltaP s m).natDegree m
+
+def precPP (C : Curve K) (s : WSuppK K W) (m : Mults) : Bool :=
+  precPKFin s m && (s.inf.places.zip m.inf).all fun wm =>
+    wm.1.e == 1 && decide (((boundOfP C s m : ℕ) : ℤ) - (deltaP s m).natDegree + wm.2 < wm.1.ys.length)
+
+section Supp
+variable {S : IrrCertSystem K W} {C : Curve K} [Fact (Irreducible C.toPolyK)]
+  {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K} {mci : MaxCert K} {s : WSuppK K W}
+local notation "ιA" => algebraMap (Polynomial K) (FF C)
+end Supp
+end F_PrinKerP
+
+-- P6/PrinGenP.lean
+section F_PrinGenP
+open CompPoly Risch Risch.GC Risch.GC.K Risch.Linear Polynomial Risch.AlgC.M2 IsDedekindDomain Matrix
+open Risch.AlgC (IrrCertSystem)
+local notation "tp" => CPolynomial.toPoly
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+section Supp
+variable {S : IrrCertSystem K W} {C : Curve K} [Fact (Irreducible C.toPolyK)]
+  {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K} {mci : MaxCert K} {s : WSuppK K W}
+local notation "ιA" => algebraMap (Polynomial K) (FF C)
+structure CtxP (S : IrrCertSystem K W) (C : Curve K) [Fact (Irreducible C.toPolyK)] (B : OrderBasis K) (mc : MaxCert K)
+    (Bi : OrderBasis K) (mci : MaxCert K) (s : WSuppK K W) : Prop where
+  hs : SuppFacts S C B mc Bi mci s
+  hC : ClassPShape C
+  hsq : (topF C.n C.toPoly).Separable
+  hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))
+  hmaxP : BasisFacts C (powBK C.n) (mcPowP C)
+  hspan : OrderBasis.span C (powBK C.n) = Subalgebra.toSubmodule (integralClosure (Polynomial K) (FF C))
+  hmaxI : BasisFacts C.atInf (powBK C.atInf.n) (mcPowP C.atInf)
+
+end Supp
+end F_PrinGenP
+
+-- P6/PrinSpecP.lean
+section F_PrinSpecP
+open CompPoly Risch Risch.GC Risch.GC.K Risch.Linear Polynomial Risch.AlgC.M2 IsDedekindDomain Matrix
+open Risch.AlgC (IrrCertSystem)
+local notation "tp" => CPolynomial.toPoly
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+section Complete
+variable {S : IrrCertSystem K W} {C : Curve K} [Fact (Irreducible C.toPolyK)]
+  {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K} {mci : MaxCert K} {s : WSuppK K W}
+local notation "ιA" => algebraMap (Polynomial K) (FF C)
+set_option maxHeartbeats 1600000 in
+theorem prinOfP_complete (hc : CtxP S C B mc Bi mci s) (m : Mults) (hm : checkMults s m = true)
+    (hp : precPP C s m = true)
+    (hpr : ∃ (E : Divisor C) (a : FF C), ⇑E = wdivFun C s m ∧ PrincipalRel C E 0 a) :
+    (prinOfP C s m).isSome := by
+  sorry
+
+end Complete
+theorem prinOfP_sound {S : IrrCertSystem K W} (C : Curve K) [Fact (Irreducible C.toPolyK)] (B : OrderBasis K)
+    (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (s : WSuppK K W) (hs : SuppFacts S C B mc Bi mci s)
+    (hmaxP : BasisFacts C (powBK C.n) (mcPowP C)) (m : Mults) (pc : PCert K) (h : prinOfP C s m = some pc) :
+    checkPrinRest C (powBK C.n) (mcPowP C) s m (zeroOnK s) pc = true ∧
+      ∃ D E : Divisor C, ⇑D = wdivFun C s m ∧ ⇑E = wdivFun C s (zeroOnK s) ∧
+        PrincipalRel C D E (aElem C (powBK C.n) s pc) := by
+  sorry
+
+end F_PrinSpecP
+
+-- P6/AtInf.lean
+section F_AtInf
+open Polynomial Risch.GC Risch.AlgC.M4
+section Forms
+variable {L : Type} [Field L] (n : ℕ) (F : L[X][X]) (hsh : ∀ i j, (F.coeff i).coeff j ≠ 0 → i + j ≤ n)
+end Forms
+section Smooth
+variable {L : Type} [Field L] (n : ℕ) (F : L[X][X]) (hsh : ∀ i j, (F.coeff i).coeff j ≠ 0 → i + j ≤ n)
+end Smooth
+section Curve
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+end Curve
+section FibreInf
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {W : Type} [Inhabited W] {S : Risch.AlgC.IrrCertSystem K W}
+end FibreInf
+section Supp
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {W : Type} [Inhabited W] {S : Risch.AlgC.IrrCertSystem K W}
+theorem suppFacts_P (C : Curve K) [Fact (Irreducible C.toPolyK)] (hC : ClassPShape C)
+    (hsq : (topF C.n C.toPoly).Separable)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (hZ : ∀ q : Poly K, q.leadingCoeff = 1 → Irreducible (CompPoly.CPolynomial.toPoly q) → ∃ c, S.check q c = true)
+    (πs : List (Poly K)) (hnd : πs.Nodup)
+    (hπs : ∀ π ∈ πs, π.leadingCoeff = 1 ∧ Irreducible (CompPoly.CPolynomial.toPoly π))
+    (hXm : (Risch.GC.pXK : Poly K).leadingCoeff = 1)
+    (hXirr : Irreducible (CompPoly.CPolynomial.toPoly (Risch.GC.pXK : Poly K))) :
+    ∃ s : Risch.GC.K.WSuppK K W, s.fins.map (·.π) = πs ∧
+      Risch.GC.K.SuppFacts S C (powBK C.n) (mcPowP C) (powBK C.atInf.n) (mcPowP C.atInf) s := by
+  sorry
+
+end Supp
+end F_AtInf
+
+-- P6/SuppFactsP.lean
+section F_SuppFactsP
+open Polynomial CompPoly Risch.GC Risch.GC.K Risch.NumField
+open Risch.AlgC (IrrCertSystem FactorDeliverable)
+local notation "tp" => CPolynomial.toPoly
+variable {W : Type} [Inhabited W]
+theorem suppFacts_supportP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : Risch.AlgC.AlgInput)
+    [Fact (Irreducible inp.C.toPolyK)] (hC : ClassPShape inp.C) (hsq : (topF inp.C.n inp.C.toPoly).Separable)
+    (hsm : SmoothProjP inp.C.n (inp.C.toPoly.map (mapRingHom (algebraMap ℚ (AlgebraicClosure ℚ))))) (N : ℕ) :
+    SuppFacts S inp.C (powBK inp.C.n) (mcPowP inp.C) (powBK inp.C.atInf.n) (mcPowP inp.C.atInf)
+      (supportP F S inp N) := by
+  sorry
+
+end F_SuppFactsP
+
+-- P6/SpecP.lean
+section F_SpecP
+open Polynomial Risch.GC Risch.AlgC.M3 Risch.AlgC.M4
+section Proof
+variable {E : Type} [Field E]
+theorem specP_infDatumP (n : ℕ) (F : E[X][X]) (hsh : ∀ i j, (F.coeff i).coeff j ≠ 0 → i + j ≤ n)
+    (hmon : F.coeff n = 1) (hsep : (topF n F).Separable) : InfDatum.SpecP n F (infDatumP n F) := by
+  sorry
+
+end Proof
+end F_SpecP
+
+-- P6/RedCompatP.lean
+section F_RedCompatP
+open Polynomial Valued Risch.JacK Risch.AlgC.M3 Risch.AlgC.M4
+variable {p : ℕ} [Fact p.Prime]
+local notation "𝕂" => PadicAlgCl p
+theorem infDatumP_redCompat (n : ℕ) (F : 𝕂[X][X]) (hint : ∀ i, IntPoly (F.coeff i)) :
+    (infDatumP n F).RedCompat (infDatumP n (redBP F)) := by
+  sorry
+
+end F_RedCompatP
+```
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
