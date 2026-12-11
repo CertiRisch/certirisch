@@ -692,6 +692,8 @@ import Risch.AlgC.M4.P8.SepP
 import Risch.AlgC.M4.P8.SupportPK
 import Risch.AlgC.M4.P8.ResDivPK
 import Risch.AlgC.M4.P8.ResReadP
+import Risch.AlgC.M4.P8.ResReadPK
+import Risch.AlgC.M4.P8.ResDivPKStruct
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
