@@ -1,5 +1,6 @@
 import Risch.S2b.FreeRun
 import Risch.S2b.NoLedgerCert
+import Risch.S2b.NoWitCert
 import Risch.S2b.IntegrateESound
 import Risch.S2b.E2.DynOrcSound
 import Risch.Roots.FQ.Roots
@@ -198,13 +199,114 @@ theorem fromBuilder_decided (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.m
         subst ho; exact (checkTowerS_regular_iff _).mpr hreg
       exact decided_ranGen (rischDyn_decided rep hrep (k + nEL e₀) o.T _ hT)
 
+section W2
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- (ADR 0063 S4-S8) A checked certificate's ledger is well formed. -/
+theorem repOfC_ledgerOK {ι : K₀ → K} {J : ℕ} {σ : List K} {e : ExprK K} {c : RepCertC K₀ K}
+    {o : RepOutC K₀ K} (h : repOfC ι J σ e c = .ok o) : ledgerOK J c.ledger = true := by
+  unfold repOfC at h
+  by_cases h1 : σ.length = J
+  swap; · simp [h1, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at h
+  by_cases h2 : ledgerOK J c.ledger = true
+  · exact h2
+  · simp [h1, h2, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at h
+
+/-- (ADR 0063 S4-S8) A checked output without a descent comes from a certificate without one. -/
+theorem repOfC_descent_none {ι : K₀ → K} {J : ℕ} {σ : List K} {e : ExprK K} {c : RepCertC K₀ K}
+    {o : RepOutC K₀ K} (h : repOfC ι J σ e c = .ok o) (hd : o.descent = none) : c.descent = none := by
+  obtain ⟨s, -, -, -, v, -, ho⟩ := repOfC_ok_none h hd
+  unfold repOfC at h
+  cases hc : c.descent with
+  | none => rfl
+  | some dd =>
+    exfalso
+    by_cases h1 : σ.length = J
+    swap; · simp [h1, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at h
+    by_cases h2 : ledgerOK J c.ledger = true
+    swap; · simp [h1, h2, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at h
+    by_cases h2' : exactOK c.ledger c.visit = true
+    swap; · simp [h1, h2, h2', throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at h
+    cases hw : walkC σ c.ledger e.subterms c.visit with
+    | error m => simp [h1, h2, h2', hw, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at h
+    | ok s' =>
+      by_cases h3 : s'.val.length = e.subterms.length
+      swap; · simp [h1, h2, h2', hw, h3, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at h
+      cases hv : s'.get (e.subterms.length - 1) with
+      | none => simp [h1, h2, h2', hw, h3, hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, StC.getE] at h
+      | some v' =>
+        simp [h1, h2, h2', hw, h3, hv, hc, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure,
+          Except.pure, StC.getE] at h
+        split_ifs at h <;> first | (cases h; simp at hd) | cases h
+
+/-- (ADR 0063 S4-S8) A well-formed ledger's log arguments are nonzero. -/
+theorem logBs_ne_zero {J : ℕ} {Lg : List (LedgerE K)} (h : ledgerOK J Lg = true) :
+    ∀ b ∈ logBs Lg, b ≠ 0 := by
+  intro b hb
+  unfold logBs at hb
+  obtain ⟨ent, hent, hb'⟩ := List.mem_filterMap.mp hb
+  obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hent
+  unfold ledgerOK at h
+  simp only [Bool.and_eq_true, List.all_eq_true] at h
+  have := h.2 (ent, i) (List.mem_zipIdx_iff_getElem?.mpr hi)
+  cases ent with
+  | logK j c b' ab =>
+    simp only [Option.some.injEq] at hb'
+    subst hb'
+    simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at this
+    exact this.2
+  | expK j a => simp at hb'
+
+end W2
+
+/-- **(ADR 0063 S4-S8) `fromBuilder_decided` with freeness needed only without a descent.** -/
+theorem fromBuilder_decided₂ (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x)
+    (e₀ : ExprK (FQ k)) (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hc : buildFQ rep k e₀ = .ok c)
+    (hw : c.hasW = false) (hfe : c.descent = none → freeE rep ptDyn k (nEL e₀) c.ledger = true) :
+    (integrateE.fromBuilder (fun m => E1b.RunParamsE.dyn (rootFinderFQ (k := m) rep)) relDyn
+      zrDyn ptDyn true (towerBuilderFQ k) rep e₀).Decided := by
+  unfold integrateE.fromBuilder
+  simp only [show (towerBuilderFQ k).build rep e₀ = .ok c from hc]
+  split
+  · rename_i m hm
+    obtain ⟨o, ho⟩ := (towerBuilderFQ k).checked rep e₀ c hc
+    rw [ho] at hm; cases hm
+  · rename_i o h
+    unfold integrateE.runCert
+    simp only [hw, Bool.false_eq_true, if_false]
+    split
+    · rename_i T₀ top₀ hd
+      exact decided_ranAbs (rischDyn_decided rep hrep k T₀ _ (repOfC_descent_regular h hd))
+    · rename_i hd
+      have hfe := hfe (repOfC_descent_none h hd)
+      obtain ⟨s, -, -, hreg, v, -, ho⟩ := repOfC_ok_none h hd
+      have hledger : o.ledger = c.ledger := by rw [ho]
+      have hfe' : freeE rep ptDyn k (nEL e₀) o.ledger = true := by rw [hledger]; exact hfe
+      simp only [hfe', if_true, hw, Bool.false_eq_true, if_false]
+      have hT : checkTowerS o.T = .regular := by
+        subst ho; exact (checkTowerS_regular_iff _).mpr hreg
+      exact decided_ranGen (rischDyn_decided rep hrep (k + nEL e₀) o.T _ hT)
+
 open Risch.Analytic in
-/-- **The totality half of C-S2** (ADR 0063 S3-S3: on `S2bInW rep`). -/
+/-- **The totality half of C-S2** (ADR 0063 S3-S3: on `S2bInW rep`; S4-S8: on `S2bInW₂ rep`). -/
 theorem runE_total (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x) (e₀ : ExprK (FQ k))
-    (hS : S2bInW rep e₀) : (runE (towerBuilderFQ k) rep true e₀).Decided := by
+    (hS : S2bInW₂ rep e₀) : (runE (towerBuilderFQ k) rep true e₀).Decided := by
   have fromB : (integrateE.fromBuilder (fun m => E1b.RunParamsE.dyn (rootFinderFQ (k := m) rep)) relDyn
       zrDyn ptDyn true (towerBuilderFQ k) rep e₀).Decided := by
-    rcases hS with ⟨⟨⟨κ, r, hκ, hdef, hch⟩, hsf⟩, hnl⟩ | ⟨⟨κ, r, hκ, hdef, hch⟩, hnr⟩
+    rcases hS with (⟨⟨⟨κ, r, hκ, hdef, hch⟩, hsf⟩, hnl⟩ | ⟨⟨κ, r, hκ, hdef, hch⟩, hnr⟩) |
+      ⟨⟨κ, r, hκ, hdef, hch, hi⟩, hw⟩
+    rotate_right
+    · -- (S4-S8) the class with independent ledger constants and no witness generator in pass 1
+      obtain ⟨c, hc⟩ := (towerBuilderFQ k).complete rep e₀ κ r hκ hdef hch (Or.inr (Or.inr ⟨hw, hi⟩))
+      have hc' : buildFQ rep k e₀ = .ok c := hc
+      obtain ⟨hW, -⟩ := buildFQ_noWit_cert rep k e₀ hw hc'
+      refine fromBuilder_decided₂ rep hrep e₀ c hc' hW fun hd => ?_
+      obtain ⟨o, ho⟩ := (towerBuilderFQ k).checked rep e₀ c hc
+      refine freeE_complete rep k (nEL e₀) c.ledger (fun b hb => ⟨logBs_ne_zero (repOfC_ledgerOK ho) b hb, ?_⟩)
+        (ledgerFree_of_indep rep k e₀ κ r hκ hdef hw hi hc' hd)
+      simp [FQOps.rep?, hrep]
     · obtain ⟨c, hc⟩ := (towerBuilderFQ k).complete rep e₀ κ r hκ hdef hch (Or.inl hsf)
       have hc' : buildFQ rep k e₀ = .ok c := hc
       have hw := buildFQ_noW rep k e₀ κ r hdef hch hsf hnl hc'
@@ -283,8 +385,9 @@ theorem integrateE_builder (w : RefuseC) (h : integrateE P rel zr pp kummer B re
 
 end Ref
 
-/-- **C-S2 (goal; v3; v3.3: R-3; ADR 0063 S3-S3: on `S2bInW rep`). The headline: S2b is `CompleteOn` the re-derived scope** `S2bInR`,
-widened by ADR 0063 step 3 to `S2bInW rep` (`S2bInR`, or the transcendental class with a `NoLedgerRun` run),
+/-- **C-S2 (goal; v3; v3.3: R-3; ADR 0063 S3-S3: on `S2bInW rep`; S4-S8: on `S2bInW₂ rep`). The headline: S2b is `CompleteOn` the re-derived scope** `S2bInR`,
+widened by ADR 0063 step 3 to `S2bInW rep` (`S2bInR`, or the transcendental class with a `NoLedgerRun` run), and by
+step 4 to `S2bInW₂ rep` (or the class with independent ledger constants and no witness generator in pass 1),
 over **ADR 0055's builder** `towerBuilderFQ k` (TB-S9), for every **lawful** representative (v3.3,
 re-review R-3: a representative that does not check certifies no log entry, so every in-scope
 input with a log is refused; a lawful one exists, `Quot.out`). v2 quantified over every
@@ -299,7 +402,7 @@ dependency.** Against S′ the fuel-64 gap's inputs `gE` and `gF` are answered w
 is C-S7, for every builder. The `notFree` half (`ranRel` complete on `S2bIn`) is its own ADR, built last (the
 lead's split). -/
 theorem integrateE_completeOn (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x) :
-    ExpCompleteOn (S2bInW rep) (runE (towerBuilderFQ k) rep) := by
+    ExpCompleteOn (S2bInW₂ rep) (runE (towerBuilderFQ k) rep) := by
   refine ⟨integrateE_sound _ (fun m => E1b.RunParamsE.dyn_sound _) _ _ _ _ _ _,
     fun e₀ _ hS => runE_total rep hrep e₀ hS, fun e₀ why h => ?_⟩
   cases why with
