@@ -28,10 +28,10 @@ pushed nothing. -/
 theorem pushF_fold_noW {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {p : ℕ}
     {rn : BRun K} : ∀ (ws : List (LW K)) (b0 bb : BSt K₀ K),
       ws.foldl (pushF cf sub sub0 p rn) (.go b0) = .go bb →
-      b0.anns <+: bb.anns ∧ (hasW bb = false → bb.s = b0.s ∧ bb.L = b0.L)
+      b0.anns <+: bb.anns ∧ (hasW bb = false → bb = b0)
   | [], b0, bb, h => by
     simp only [List.foldl_nil, BR.go.injEq] at h; subst h
-    exact ⟨List.prefix_refl _, fun _ => ⟨rfl, rfl⟩⟩
+    exact ⟨List.prefix_refl _, fun _ => rfl⟩
   | u :: ws, b0, bb, h => by
     rw [List.foldl_cons] at h
     cases h1 : pushF cf sub sub0 p rn (.go b0) u with
@@ -113,8 +113,9 @@ theorem split_rx (hι : Function.Injective φ) (hdef : e₀.Defined κ'' S (X z�
       obtain ⟨x, hx, hxW⟩ := List.any_eq_true.mp hb
       have : hasW b' = true := List.any_eq_true.mpr ⟨x, (logRw_anns h).subset hx, hxW⟩
       rw [hW] at this; cases this
-  obtain ⟨hs, -⟩ := hnoW hWb
-  exact logRw_rx hι hdef (hs ▸ I) (by rw [hs]; exact hsh) h hL hreg
+  have hs : bb = b0 := hnoW hWb
+  subst hs
+  exact logRw_rx hι hdef I hsh h hL hreg
 
 /-- **One builder step keeps the exact realization**, in a pass with no tower scale, no log
 combination and no shifts, when the step ends with an empty ledger and no witness generator. -/
