@@ -1179,6 +1179,7 @@ import Risch.TB.NL.SplitKeep
 import Risch.TB.NL.SInStep
 import Risch.TB.NL.WalkN
 import Risch.TB.NL.FlatPure
+import Risch.TB.NL.RXModel
 import Risch.TB.S6Root
 import Risch.TB.WalkW
 import Risch.TB.S8
