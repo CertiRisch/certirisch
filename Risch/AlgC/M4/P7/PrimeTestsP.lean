@@ -176,6 +176,59 @@ theorem ptTest_sound (G : List (Poly K)) (hG : ∀ i j, ‖σ (((bivL G).coeff i
     by_contra hlt
     exact hne (isRoot_iterate_derivative_of_lt_rootMultiplicity (not_le.1 hlt))
 
+include hR in
+/-- The coprimality test gives coprime reductions. -/
+lemma copTest_coprime (a b : Poly K) (h : copTestK R a b = true) :
+    IsCoprime (redPolyσ σ (CPolynomial.toPoly a)) (redPolyσ σ (CPolynomial.toPoly b)) := by
+  simp only [copTestK, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨hg, hs⟩, ht'⟩, ha⟩, hb⟩ := h
+  obtain ⟨hchk, -⟩ := Risch.Run.gcdWit_check a b
+  simp only [Risch.Run.GcdEvX.check, Bool.and_eq_true, decide_eq_true_eq] at hchk
+  have hid := congrArg CPolynomial.toPoly hchk.2
+  rw [hg, CPolynomial.toPoly_add, CPolynomial.toPoly_mul, CPolynomial.toPoly_mul, CPolynomial.toPoly_one] at hid
+  have qs := qInt_toPolyσ R hR _ hs
+  have qt := qInt_toPolyσ R hR _ ht'
+  have qa := qInt_toPolyσ R hR _ ha
+  have qb := qInt_toPolyσ R hR _ hb
+  have hred := congrArg (redPolyσ σ) hid
+  rw [redPoly_addσ (qInt_mulσ qs qa) (qInt_mulσ qt qb), redPoly_mulσ qs qa, redPoly_mulσ qt qb, redPoly_oneσ] at hred
+  exact ⟨_, _, hred⟩
+
+include hR in
+lemma polyIntK_pCK (x : K) (hx : pIntK R x = true) : polyIntK R (Risch.GC.pCK x) = true := by
+  rw [polyIntK_iff R hR]
+  intro i
+  rw [Risch.GC.pCK, CPolynomial.C_toPoly, coeff_C]
+  split_ifs
+  · exact hx
+  · exact (isInt_zero_res_zeroσ R hR).1
+
+include hR in
+lemma polyIntK_pXK : polyIntK R (Risch.GC.pXK : Poly K) = true := by
+  rw [polyIntK_iff R hR]
+  intro i
+  rw [Risch.GC.pXK, CPolynomial.X_toPoly, coeff_X]
+  split_ifs
+  · exact (hR.isInt_iff 1).2 (by simp)
+  · exact (isInt_zero_res_zeroσ R hR).1
+
+lemma redPolyσ_Cσ (x : K) : redPolyσ σ (Polynomial.C x) = Polynomial.C (Risch.JacK.rd (embσ σ x)) := by
+  ext k
+  rw [redPolyσ, Risch.JacK.coeff_redP, toKKσ, Polynomial.map_C, coeff_C, coeff_C]
+  split_ifs
+  · rfl
+  · rw [show (0 : PadicAlgCl R.p) = ((0 : 𝒪[PadicAlgCl R.p]) : PadicAlgCl R.p) from rfl, Risch.JacK.rd_coe, map_zero]
+
+include hR in
+/-- The reduction of a fibre `G(x, T)`. -/
+lemma redPoly_fibre (G : List (Poly K)) (hG : ∀ i j, ‖σ (((bivL G).coeff i).coeff j)‖ ≤ 1) (x : K)
+    (hx : pIntK R x = true) (hH : polyIntK R (evalPtK G (Risch.GC.pCK x) Risch.GC.pXK) = true) :
+    redPolyσ σ (CPolynomial.toPoly (evalPtK G (Risch.GC.pCK x) Risch.GC.pXK)) =
+      (redBivσ σ (bivL G)).map (evalRingHom (Risch.JacK.rd (embσ σ x))) := by
+  refine Polynomial.funext fun t => ?_
+  rw [red_evalPtK R hR G hG _ _ (polyIntK_pCK R hR x hx) (polyIntK_pXK R hR) hH, Risch.GC.pCK,
+    CPolynomial.C_toPoly, redPolyσ_Cσ, eval_C, Risch.GC.pXK, CPolynomial.X_toPoly, redPolyσ_X, eval_X, evalAt]
+
 end Pt
 
 end Risch.AlgC.M4.P7
