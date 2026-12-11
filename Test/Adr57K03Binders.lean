@@ -575,6 +575,7 @@ import Risch.AlgC.M4.P7.LiftPoleP
 import Risch.AlgC.M4.P7.LiftMemP
 import Risch.AlgC.M4.P7.LiftLSpaceP
 import Risch.AlgC.M4.P7.ReducedP
+import Risch.AlgC.M4.P7.SpecBrP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1115,6 +1116,7 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P7.onCurve_of_over, "G"),
   (`Risch.AlgC.M4.P7.exists_mem_LSpace, "σ"),
   (`Risch.AlgC.M4.P7.exists_reducedP, "σ"),
+  (`Risch.AlgC.M4.P7.hom_eval_shS, "G"),
   (`Risch.AlgC.M4.P7.bivOfVec_mapG, "G"),
   (`Risch.AlgC.M4.P7.vStar_map, "G"),
   (`Risch.AlgC.M4.P7.order_map_inj, "G"),
