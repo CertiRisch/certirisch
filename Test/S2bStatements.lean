@@ -2936,8 +2936,8 @@ open scoped Differential
 universe v
 variable {k : ℕ}
 open Risch.Roots
-def RefuseE_Meaning_C (S : ExprK (FQ k) → Prop) (e₀ : ExprK (FQ k)) : RefuseE → Prop
-  | .builder w => w.Meaning e₀
+def RefuseE_Meaning_C (rep : FQRep) (S : ExprK (FQ k) → Prop) (e₀ : ExprK (FQ k)) : RefuseE → Prop
+  | .builder w => w.Meaning (cfFQ rep k (nEL e₀)) e₀
   | _ => ¬ (ValidC e₀ ∧ S e₀)
 example : @S2bStatements.RefuseE_Meaning_C = @Risch.S2b.RefuseE.Meaning := rfl
 end D_RefuseE_Meaning_C
@@ -2953,7 +2953,7 @@ structure ExpCompleteOn_C {rep : FQRep} (S : ExprK (FQ k) → Prop)
     (run : (e₀ : ExprK (FQ k)) → ResultE rep e₀) : Prop where
   sound : ExpSound run
   total : ∀ e₀, ValidC e₀ → S e₀ → (run e₀).Decided
-  refused_meaning : ∀ e₀ why, run e₀ = .refused why → why.Meaning S e₀
+  refused_meaning : ∀ e₀ why, run e₀ = .refused why → why.Meaning rep S e₀
 #same_inductive S2bStatements.ExpCompleteOn_C Risch.S2b.ExpCompleteOn
 end D_ExpCompleteOn_C
 
@@ -2993,6 +2993,7 @@ example : @S2bStatements.runE_C = @Risch.S2b.runE := rfl
 end D_runE_C
 
 section T_integrateE_completeOn
+-- ADR 0063 S4-S8 (signed off 2026-12-11): C-S2 amended in place, `S2bInW rep` → `S2bInW₂ rep`
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
@@ -3000,7 +3001,7 @@ universe v
 variable {k : ℕ}
 open Risch.Roots
 theorem integrateE_completeOn (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x) = x) :
-    ExpCompleteOn (S2bInW rep) (runE (towerBuilderFQ k) rep) :=
+    ExpCompleteOn (S2bInW₂ rep) (runE (towerBuilderFQ k) rep) :=
   by
   first | (apply _root_.Risch.S2b.integrateE_completeOn <;> assumption) | exact _root_.Risch.S2b.integrateE_completeOn
 #same_type S2bStatements.integrateE_completeOn _root_.Risch.S2b.integrateE_completeOn
@@ -3008,9 +3009,10 @@ theorem integrateE_completeOn (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ
 end T_integrateE_completeOn
 
 section T_integrateE_completeOn_repCanon
+-- ADR 0063 S4-S8b (signed off 2026-12-11): `S2bInW repCanon` → `S2bInW₂ repCanon`
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 theorem integrateE_completeOn_repCanon {k : ℕ} :
-    ExpCompleteOn (S2bInW repCanon) (runE (towerBuilderFQ k) repCanon) :=
+    ExpCompleteOn (S2bInW₂ repCanon) (runE (towerBuilderFQ k) repCanon) :=
   by
   first | exact _root_.Risch.S2b.integrateE_completeOn_repCanon | (apply @_root_.Risch.S2b.integrateE_completeOn_repCanon)
 #same_type S2bStatements.integrateE_completeOn_repCanon _root_.Risch.S2b.integrateE_completeOn_repCanon
