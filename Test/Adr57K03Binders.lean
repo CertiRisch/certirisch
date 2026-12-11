@@ -637,6 +637,7 @@ import Risch.AlgC.M4.P8.TaylorMapP
 import Risch.AlgC.M4.P8.PrimeRBP
 import Risch.AlgC.M4.P8.CompositumP
 import Risch.AlgC.M4.P8.TorsExtPK
+import Risch.AlgC.M4.P8.PrimeRBPSpec
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1207,6 +1208,11 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P8.taylorP_map, "G"),
   (`Risch.AlgC.M4.P8.exists_compositumP, "G"),
   (`Risch.AlgC.M4.P8.torsion_iff_red_extK, "σ"),
+  (`Risch.AlgC.M4.P8.curveMap_comp, "G"),
+  (`Risch.AlgC.M4.P8.eq_nfSigma, "σ"),
+  (`Risch.AlgC.M4.P8.good_of_primeTestsRBP, "σ"),
+  (`Risch.AlgC.M4.P8.redBivσ_curveMap, "σ"),
+  (`Risch.AlgC.M4.P8.redPolyσ_map, "σ"),
   (`Risch.AlgC.M4.P8.evalAt_bc, "G"),
   (`Risch.AlgC.M4.P8.overPlσP_down, "G"),
   (`Risch.AlgC.M4.P8.pt_root_injective_P, "G"),
