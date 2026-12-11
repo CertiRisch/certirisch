@@ -1249,19 +1249,21 @@ namespace Risch.TB
 
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.M2I SF
 
-/-- **TB-S8a (v3, R1). On SF inputs the tower is symbol-free:** every `wⱼ` of a built certificate's
-tower lifts from `K₀`. Proof: a certificate with a descent passes `towEq` against the descent's
-image (`repOfC_tower`, `towEq_lift`); one without is pass 1's (the fallback's candidates), whose
-checked tower is pass 1's (`pass1_replay`), and every builder step keeps a lifting `K₀` tower
-(`bstep_go_sinv`: the `sfShape` classes of the walk's values, the split's witnesses lifted by base
-change). -/
-theorem sfIn_towerSF (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)
+/-- **TB-S8a's core (ADR 0063 step 2: factored out of TB-S8a).** If every `go` end of pass 1 from a
+reached choice has a tower lifting from `K₀`, every built certificate's checked tower does: a
+certificate with a descent passes `towEq` against the descent's image (`repOfC_tower`, `towEq_lift`);
+one without is pass 1's (the fallback's candidates), whose checked tower is pass 1's
+(`pass1_replay`). -/
+theorem towerSF_of_pass (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (hP : ∀ rn b1, Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms rn →
+      bpass (cfFQ rep k (nEL e₀)) rn (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms [] [] (some [])
+        = .go b1 →
+      ∀ j : Fin b1.s.n, ∃ w₀ : LvlK (FQ k) b1.s.n, LvlK.mapF (cfFQ rep k (nEL e₀)).ι b1.s.n w₀ = b1.s.T.w j)
     (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)
     (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
     (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
       (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) :
     ∀ j : Fin o.n, ∃ w₀ : LvlK (FQ k) o.n, LvlK.mapF (cfFQ rep k (nEL e₀)).ι o.n w₀ = o.T.w j := by
-  have hι : Function.Injective (cfFQ rep k (nEL e₀)).ι := (liftHom k (nEL e₀)).injective
   obtain ⟨s, hw, hT, hd⟩ := repOfC_tower h
   suffices hs : ∀ j : Fin s.n, ∃ w₀ : LvlK (FQ k) s.n,
       LvlK.mapF (cfFQ rep k (nEL e₀)).ι s.n w₀ = s.T.w j by
@@ -1272,16 +1274,11 @@ theorem sfIn_towerSF (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e
   rcases hd with hd | ⟨T₀, htow⟩
   swap
   · exact towEq_lift (liftHom k (nEL e₀)) htow
-  -- a descent-free certificate is pass 1's
   set sub := (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms with hsubdef
-  have hsf' : ∀ x ∈ sub, (sfShape x).2 = true :=
-    sfIn_sub (by rw [sfShape_mapC]; exact hsf)
-  have hcst : ∀ cc, ExprK.cst cc ∈ sub → ∃ c₀, cc = liftHom k (nEL e₀) c₀ :=
-    fun cc hm => cst_mem_mapC hι hm
   unfold buildFQ buildC buildCT at hb
   dsimp only at hb
   rcases loopA_spec (cf := cfFQ rep k (nEL e₀)) (sub := sub) (sub0 := e₀.subterms) (fuelOf e₀) {} false
-      BSt.init .init with ⟨bb, hf⟩ | ⟨bb, hf⟩ | ⟨-, hbp, hgf⟩
+      BSt.init .init with ⟨bb, hf⟩ | ⟨bb, hf⟩ | ⟨hrn, hbp, hgf⟩
   · split at hb
     · rename_i hla; rw [hla] at hf; cases hf; split_ifs at hb <;> simp at hb
     all_goals (rename_i hla; rw [hla] at hf; cases hf)
@@ -1294,8 +1291,7 @@ theorem sfIn_towerSF (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e
     | (rename_i hla; rw [hla] at hgf; exact hgf.elim)
     | skip
   rename_i b1 rn tw hla
-  rw [hla] at hbp
-  -- the candidate is pass 1's
+  rw [hla] at hbp hrn
   have hcand : c.visit = b1.anns ∧ c.ledger = setFlags b1.L b1.anns b1.L := by
     have hmem : c ∈ [b1.cert (cfFQ rep k (nEL e₀)) sub,
         { b1.cert (cfFQ rep k (nEL e₀)) sub with descent := none }] ∨
@@ -1321,7 +1317,24 @@ theorem sfIn_towerSF (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e
   rw [hcand.1, hcand.2, hfl] at hw
   rw [hrep] at hw
   cases hw
-  -- the invariant along pass 1
+  exact hP rn b1 hrn hbp
+
+/-- **TB-S8a on `sfIn` inputs** (the ADR 0055 statement's proof; ADR 0063 S2-S2 widens the class in
+`Risch.TB.NL.TowerSF`): every builder step keeps a lifting `K₀` tower (`bstep_go_sinv`: the `sfShape`
+classes of the walk's values, the split's witnesses lifted by base change). -/
+theorem sfIn_towerSF_sf (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)
+    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)
+    (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) :
+    ∀ j : Fin o.n, ∃ w₀ : LvlK (FQ k) o.n, LvlK.mapF (cfFQ rep k (nEL e₀)).ι o.n w₀ = o.T.w j := by
+  refine towerSF_of_pass rep k e₀ (fun rn b1 _ hbp => ?_) c hb o h
+  have hι : Function.Injective (cfFQ rep k (nEL e₀)).ι := (liftHom k (nEL e₀)).injective
+  set sub := (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms with hsubdef
+  have hsf' : ∀ x ∈ sub, (sfShape x).2 = true :=
+    sfIn_sub (by rw [sfShape_mapC]; exact hsf)
+  have hcst : ∀ cc, ExprK.cst cc ∈ sub → ∃ c₀, cc = liftHom k (nEL e₀) c₀ :=
+    fun cc hm => cst_mem_mapC hι hm
   have hinit : SInv (liftHom k (nEL e₀)) sub (StC.init : StC (FQ (k + nEL e₀))) :=
     ⟨⟨.base, .base⟩, fun pv hpv => absurd hpv (List.not_mem_nil)⟩
   unfold bpass at hbp
