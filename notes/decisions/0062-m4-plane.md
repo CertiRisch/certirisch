@@ -7438,6 +7438,64 @@ The end-to-end test kept for P8: on `x³ + y³ = 7`, `(y² − y + 1)/(3(x − 2
 at the two conjugates over `x = 2`, with non-rational residues at the two conjugate places at infinity (`resRatP` is
 false).
 
+#### 2.29.7 First checkpoint: the places of the base-changed support over `Kᵢ` (2026-12-11, 901 lines)
+
+**Built** (`Risch/AlgC/M4/P8/`, branch `adr62-m4`; no `sorry`; T8 rows added):
+
+| piece | file | lines | commit |
+|---|---|---|---|
+| the base-changed power basis is P6's over `K`; its basis facts (finite and at infinity) and its span over `K` | `BasesK.lean` | 58 | `f0b2e76c` |
+| `pt_root_injective_P`, `overPlσP_down`, **`place_complete_P`**, **`place_distinct_P`** | `LocalP.lean` | 233 | `48839fe9` |
+| `b2_local_P`, `b2_local_w_P`, `b2_fibre_ok_P` | `B2P.lean` | 303 | `1e3137f4`, `fd81cb39` |
+| `sepFK_fibre_ok_P`, `suppFacts_b2_P` | `SepP.lean` | 215 | `208170d2` |
+| **P8-D2 `supportPK`** and **`suppFacts_supportPK`** | `SupportPK.lean` | 92 | `208170d2` |
+
+**What made it cheap.** The risk was that M2's base-change proofs (`B2`, `LocalBC`, `ResDivKSuppOk`, M3's
+`ResDivNF3Supp`) were superelliptic throughout. They are not:
+- `checkPlaceK_bcAt`, `sepFK`, `b2_G`/`b2_H` and the fibre-completeness lemmas are generic.
+- The Kummer inputs (`checkC01`, `superF`, squarefree `T`) entered only through three facts: the basis facts over
+  `K`, the span over `K`, and `n ≥ 2`. On P these come from `BasesK` (P6's `basisFacts_powP`, `span_powP`, and
+  `BaseChP`'s smoothness).
+- M2's superelliptic place lemmas (`lift_eq_of_res_eqK`, `pt_place_unique`, `overPl_iff_root_ofσ'`) were replaced by
+  P6's point model (`OverPlσP`, `overPlσP_iff_root`, `place_uniqueP`, `ncard_ptsP_fin`).
+  - The one new argument is `pt_root_injective_P`: the roots of `μ_w` cover the `deg μ_w` points over the place, so
+    distinct roots give distinct points.
+
+So `b2_fibre_ok_P`, `sepFK_fibre_ok_P` and `suppFacts_b2_P` are M2/M3's proofs with the Kummer hypotheses replaced
+(generated from their texts, then compiled unchanged).
+
+**Check on an example.** `supportPK` on `x³ + y³ = 7` over `ℚ(ω)` (the field of the kept non-rational-residue
+integrand) evaluates in under 3 s of CPU: fibres with 3 and 1 places, and 3 places at infinity. The conjugate pairs
+over `x = 2` and at infinity split over `ℚ(ω)`.
+
+**P8-D2's body, for sign-off** (as P7's bodies):
+- `supportPK F P S₀ inp N` is `supportP F S₀ inp N` base-changed to `NF P`:
+  - the finite fibres by `b2_G` with `sepFK n (bc (mcPowP C))`;
+  - the fibre at infinity over `(b2_facs (mapP π∞)).headD x` with `b2_H` and `sepFK n (bc (mcPowP C.atInf))`;
+  - multiplicities `zeroOnK` carried, so that `b2_H` pairs every place;
+  - witnesses `Unit`, certificates `(F P).toIrrCert`.
+- This is milestone 3's `resDivNFU3'` support, with P6's support and bases in place of the Kummer ones.
+
+**Narrowed estimate.**
+
+| part | §2.29.5 | now |
+|---|---|---|
+| `supportPK` and `SuppFacts` over `Kᵢ` | 1,800–3,500 | **901 (done)** |
+| factors and fields | 100–250 | 100–250 |
+| `resDivPK` and P8-S1 (averaged traces of P7's readings; M3's `avgK` reads `hermOf`, so it needs a P reading) | 1,200–2,500 | 900–1,800 |
+| `precNPK`, P8-S2 | 200–500 | 200–400 |
+| `primeRBP`, P8-S3, the compositum, the `Kᵢ`-curve transfer | 1,000–2,200 | 900–1,800 |
+| Trager's span step | 150–300 | 150–300 |
+| the descent over `K` | 1,200–2,200 | 1,000–2,000 |
+| `remBlocksP` and its value theorem | 800–1,600 | 800–1,500 |
+| the branch, `integrateM4`, P8-S4/S5, `completeOn_M4` | 1,300–2,500 | 1,300–2,300 |
+| tests, corpus, pins, mutation table | 400–900 | 400–900 |
+| **total** | 8,150–16,450 | **6,650–12,150** |
+
+The same method (generic cores from milestones 2/3 with P's inputs) applies to the descent over `K` and the support's
+residue readings. Expected **8,500–11,500**, under the 18,000 trigger. **Next:** P8-D1 and P8-D3 (`resDivPK`)
+with P8-S1, then `precNPK`, then the prime.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
