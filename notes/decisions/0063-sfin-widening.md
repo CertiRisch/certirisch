@@ -5,7 +5,7 @@
 - Step 0 is done (§8).
 - Step 2's statement texts are drafted, for sign-off (§9), with no proofs yet.
 - Steps 2 and 3 are proved and merged (§9.9, §10.9).
-- Step 4 is scoped (§11); the lead's decisions are in §11.9. Stage 4.0 is done (§11.10); 4.1's statement texts are drafted, for sign-off (§11.11).
+- Step 4 is scoped (§11); the lead's decisions are in §11.9. Stage 4.0 is done (§11.10); 4.1 is signed off (§11.11); 4.2 is done on `adr63-step4`, not merged, with its trust-base changes awaiting sign-off (§11.12).
 - **Number:** reserved on `main` (`987b7c7c`, rule 14b).
 - **Branch:** `adr63-sfin-widen` (`~/scratch/wt-adr63`).
 - **Scratch:** `~/scratch/adr63/`. The corpus scripts are `notsf.py` and `widen_b.py`; the compiled
@@ -1553,3 +1553,73 @@ nowhere. They were already conditional exactly on `κ'`.
 - S4-D1–D7;
 - S4-S0–S8 as drafted;
 - the re-estimate and triggers above.
+
+### 11.12 Stage 4.2: done on `adr63-step4`, not merged (2026-12-11)
+
+**What is proved** (branch `adr63-step4`, `f5e93357`..`fa30819f`; no `sorry`; axioms `propext`,
+`Classical.choice`, `Quot.sound`):
+- the definitions S4-D1 `IndepRun`, S4-D1h `LedgerIndep` (with `usedSyms`), S4-D2 `NoWitRun`, S4-D2c
+  `noWitGo`/`noWitB`, S4-D4 `InTransClassI`, S4-D5 `S2bInW₂`; `LedgerE.idx` moved to `Check.lean`;
+- S4-S7 (`noWitB_spec`) and its converse over `FQ` (`noWitB_of_run`);
+- S4-S1a (`noWitRun_of_noLedgerRun`), S4-S1b (`ledgerIndep_of_noLedgerRun`, the non-vacuity
+  instance), S4-S1c (`S2bInW₂_of_S2bInW`);
+- S4-S0, the direction the headlines use (`indepRun_of_ledgerIndep`): `κ′` exists by
+  `fvar_algIndep`, a transcendence basis extending the used symbols' values, and countability
+  (`tb_diff_infinite`) for the unused symbols;
+- pass 1's ledger indices lie below `J` (`usedSyms_lt`);
+- S4-S4's no-descent half (`buildFQ_noWit_cert_nodesc`).
+
+**Moved to 4.3** (each needs a walk invariant):
+- S4-S5: the log half through `LogRelOK` carried along split branches; the exponent half through a
+  symbol-order invariant and the value argument (independence alone does not give the log half:
+  the `2πi·n` case);
+- S4-S0's converse (pass 1's ledgers involve only used symbols);
+- S4-S4's descent half (pass 2 pushes no witness generator).
+Estimated addition: 800–2,050 raw lines, so 4.3 becomes 3,300–7,850 and 4.1–4.5 about
+5,000–10,700. **The 9,500 trigger can fire inside 4.3.**
+
+**Sizes:** 683 lines in `Risch/` (`IndepExt` 217, `NoWit` 151, `Idx` 147, `NoWitCert` 80, the
+rest in existing files); 294 in `Test/` and `scripts/`.
+
+**Trust base, for the lead's sign-off before the gate** (`fa30819f`): pins in
+`Test/Adr55Statements.lean` and `Test/S2bStatements.lean`, 21 + 7 new mutants, 3 new text
+perturbations, the `STEP4` frozen texts, one existing mutant's pattern lengthened.
+`test_adr55_statements.py`: 119 perturbed copies and 18 texts rejected, exit 0.
+`test_s2b_statements.py`: 167 negative controls, exit 0. Preflight passed. The guard and
+`Meaning` mutants wait for S4-D6/D7 (4.4).
+
+**Measurement: the 2,462 `sfIn` entries through the headline's `runE`** (P38,
+`~/scratch/adr63/step4/nf/`; 300 s, 8 GB per entry; correctness run, no lock):
+
+| answer | entries |
+|---|---|
+| `abs notElementary` | 772 |
+| `abs integral` | 485 |
+| `viaP notElementary` | 459 |
+| `viaP integral` | 425 |
+| `gen integral` | 103 |
+| `gen notElementary` | 101 |
+| timeout (300 s; R and S families; 103 of them had a certificate) | 113 |
+| `refused notFree` | 3 |
+| `refused builder rootOverLog` | 1 |
+
+No answer disagrees with an expected one. Certificates: 2,451 built (`hasW=false` on all; 2,231 with
+a descent), 3 with a non-free ledger, 1 builder refusal. No witness certificate occurs.
+
+**Comparison with the `notFree` ADR (§11.4, option A, stages N1–N4).**
+- **Corpus reach: 3 entries** turn from refusals into answers, all through N1 (the relation route):
+  `C-TD_eS` (`e^{½·log 2}·e^{x²}`, notElementary), `C-TD_eZ` and `C-TD_e4` (integrands equal to 0,
+  through `σ² = 2` and `σ³ = 4`). The 900 entries outside `sfIn`: 0 (step 0). `C-exp_half_logx`
+  (`√x`) is algebraic and outside both ADRs.
+- **What else it covers:** constant radicals in general (`√2·e^{x²}`, `x + e^{½·log 2}`), logs with
+  fractional coefficients in exp arguments, the witness probes W6/W7, CE2, and S2b-W's
+  `ranAbsW`/`ranGenW` answers (today the signed refusal `runCert_hasW`; no corpus entry reaches
+  them).
+- **Size, given step 4:**
+  - N1: 950–2,100 (the W spike's half, less the descent already proved);
+  - N2+N3: 1,300–3,200, less about 200–400 reused from step 4 (`exists_ext`, `FQ_ringHom_ext`,
+    `fvar_algIndep`, `IndepRun`);
+  - N4: 600–1,500, after 4.3's walk invariants;
+  - total 2,000–4,900 without N4, 2,600–6,400 with it.
+- **Against 4.3:** 4.3 (3,300–7,850) is what turns step 4's 799 ledger entries into answers;
+  the `notFree` ADR turns 3.
