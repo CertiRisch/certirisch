@@ -572,6 +572,7 @@ import Risch.AlgC.M4.P7.LiftRatP
 import Risch.AlgC.M4.P7.LiftRiemP
 import Risch.AlgC.M4.P7.LiftTransP
 import Risch.AlgC.M4.P7.LiftPoleP
+import Risch.AlgC.M4.P7.LiftMemP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
