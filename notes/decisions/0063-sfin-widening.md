@@ -843,3 +843,203 @@ Every step 2 statement is proved on branch `adr63-step2`, with no `sorry`. The c
 
 Size: the branch's `Risch/` diff is +4619/−87 lines in 37 files, 4332 of them in `Risch/TB/NL/`.
 That is above the 2,500-line checkpoint (reported at about 2,400) and below the 8,000-line trigger.
+
+## 10. Step 3: C-S2 on step 2's class (statement texts, for sign-off; no proofs)
+
+Lead's request (2026-12-10), verbatim: "After step 2's gate lands and §9.9 is merged: draft step 3's
+statement texts (S2b's answer-level completeness, C-S2, on the step 2 class: sfIn or NoLedgerRun),
+with what changes in S2bInR and the pins, and stop for sign-off before proofs."
+
+Draft file: `notes/decisions/0063-draft/Step3Draft.lean`. It type-checks against step 2 as merged,
+with `sorry` for the three proofs. The lead's preview (2026-12-10) agreed `S2bInW rep`, `S2bInR`
+untouched, the conservativity lemma, and pinning the `repCanon` corollary. It asked for a
+non-vacuity instance before final sign-off (§10.6, item 10).
+
+### 10.1 The scope depends on the representative
+
+- Step 2's class is `sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀`. Its second disjunct
+  reads the run, and the run's configuration takes the representative `rep`.
+- `S2bInR` (C-D14 v4) is input-only (R1): `ExprK (FQ k) → Prop`. So `NoLedgerRun` cannot be folded
+  into it without fixing a representative.
+- C-S2 already quantifies over `rep` before its scope (`∀ rep, lawful rep → ExpCompleteOn S (runE …
+  rep)`). So a scope indexed by `rep` is well-formed, and neither C-D8 `ExpCompleteOn` nor C-D7
+  `RefuseE.Meaning` changes.
+- Whether `NoLedgerRun` is the same for every lawful representative is open. Pass 1 reads the
+  representative through `opsFQ rep`:
+  - `logConstAnn` uses `splitSym`, `logRel` and `logIndep`;
+  - the mirror uses `back`, and through the mirror pass 1 reads the dropped constant `q` of an exp
+    generator.
+
+  A proof of independence would be a simulation of pass 1 across representatives; I have not
+  estimated it.
+
+**Options.**
+
+| | scope | headline | cost |
+|---|---|---|---|
+| (1) **recommended** | `S2bInW rep` = `S2bInR ∨ (InTransClass ∧ NoLedgerRun (cfFQ rep …))` | C-S2 and A2-S8 amended in place, `S2bInR` → `S2bInW rep` | smallest (§10.4) |
+| (2) | input-only: `NoLedgerRun (cfFQ repCanon …)` fixed | C-S2 for every lawful `rep` then needs `NoLedgerRun` independent of `rep` | (1) plus the simulation, unestimated |
+| (3) | (1)'s class, as a separate theorem | C-S2 and A2-S8 unchanged; a new `integrateE_completeOn_nl` on the second disjunct only | as (1); `refused_meaning` then holds per scope, not on the union |
+
+Under (1), the executed run (`repCanon`, A2-S8) has a decidable scope:
+
+- `S2bInR` is decided by `sfIn` and `expArgHasLog`;
+- the second disjunct is decided by `noLedgerB (cfFQ repCanon …)`, which equals `NoLedgerRun` there
+  (S2-S5b and its converse `NL.noLedgerB_of_run`), together with ADR 0055's semantic
+  `InTransClass`, which `S2bInR` already contains.
+
+### 10.2 What changes in `S2bInR`
+
+- **`S2bInR` (C-D14 v4) and `S2bIn` (C-D6) are unchanged.** They stay the input-only scope of the
+  `sfIn` route. The `notFree` half is pinned on `S2bIn`.
+- **A new definition, S3-D1 `S2bInW rep`** (C-D14′), adds the second disjunct. It drops
+  `expArgHasLog` there: on `sfIn`, that condition serves only `buildFQ_noW` and
+  `buildFQ_ledgerFree`, which `NoLedgerRun` replaces by S3-S1.
+
+### 10.3 Statements
+
+| # | Lean name | text | status |
+|---|---|---|---|
+| S3-D1 | `S2bInW` | `S2bInR e₀ ∨ (InTransClass e₀ ∧ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀)` | new definition (sign-off) |
+| S3-S1 | `buildFQ_noLedger_cert` | `NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ → buildFQ rep k e₀ = .ok c → c.hasW = false ∧ c.ledger = []` | new |
+| S3-S2 | `S2bInW_of_S2bInR` | `S2bInR e₀ → S2bInW rep e₀`, conservativity | new (proved in the draft: `.inl`) |
+| S3-S3 | `integrateE_completeOn` (C-S2) | `ExpCompleteOn (S2bInW rep) (runE (towerBuilderFQ k) rep)`, for lawful `rep` | amended in place |
+| S3-S4 | `integrateE_completeOn_repCanon` (A2-S8) | `ExpCompleteOn (S2bInW repCanon) (runE (towerBuilderFQ k) repCanon)` | amended in place |
+| S3-N1 | `NL.logLog_inTransClass` | `InTransClass logLog ∧ sfIn logLog = false`; the run half by evaluation (`#guard`) | new, **proved** (non-vacuity; checklist item 10) |
+| (helper) | `NL.chainTrans_of_expFree` | a defined `e₀` without `exp` subterms has `ChainTrans` (constants of `L` in `C`, `X′ = 1`, constant parameters) | new, **proved** |
+
+**How S3-S1 is meant to be proved.**
+
+1. Pass 1 ends `.go b1` at a reached choice, so `NoLedgerRun` gives `b1.L = []` and no `genW` in
+   `b1.anns`.
+2. `b1.ev = []`, because `ev` grows only together with a new log entry (`bstep.logRw`, `isNew`).
+   So `buildCT` picks among `[c1, c1']`, which are pass 1's.
+3. `pass1_replay` gives `c.visit = b1.anns` and `c.ledger = setFlags [] … = []`.
+
+**How S3-S3 is meant to be proved.** Totality on the second disjunct follows `runE_total`, with
+S3-S1 in place of `buildFQ_noW` and `buildFQ_ledgerFree`:
+- `viaP` is decided as before;
+- the builder's certificate exists by S2-S1;
+- with a descent, `ranAbs` is decided;
+- without one, `freeE` on the empty ledger is true (`freeE_complete`, both hypotheses vacuous), and
+  `ranGen` is decided.
+
+`sound` is C-S7, unchanged. `refused_meaning` is unchanged: a builder refusal is TB-S6, and any
+other refusal contradicts totality.
+
+### 10.4 Size
+
+| piece | estimate |
+|---|---|
+| S3-S1 (`ev` and the ledger, pass 1's candidates; reuses `towerSF_of_pass`'s case split and `pass1_replay`) | 150–300 lines |
+| C-S2's totality on the disjunction (a second branch of `runE_total`) | 60–120 |
+| pins and mutants (below) | 80–150 |
+| **total** | **about 300–550**, well under ADR 0063 §5's step 3 estimate (1,500–4,000) |
+
+The estimate is small because `NoLedgerRun` removes the free-ledger lemma and F1 from step 3's
+path. ADR 0063 §5 had planned to widen them (`L0Inv`) for step 3. On `S2bInW`'s second disjunct the
+ledger is empty, and the non-empty-ledger entries are step 4's (§9.8, item 2).
+
+### 10.5 Pins (trust base: `Test/S2bStatements.lean`, `scripts/test_s2b_statements.py`)
+
+- **New:**
+  - `S2bInW_C`, pinned by `rfl`;
+  - `buildFQ_noLedger_cert` and `S2bInW_of_S2bInR`, as theorem copies with `#same_type` and
+    `#same_binders`;
+  - `integrateE_completeOn_repCanon`, which is not pinned today; I propose pinning it, since it is
+    the executed run's headline.
+- **Changed:** C-S2's copy, `S2bInR` → `S2bInW rep`. The script's frozen text and its two C-S2
+  mutants (without `hrep`; on `S2bIn`) are re-keyed to the new text.
+- **New mutants**, each of which must fail:
+  - `S2bInW` without the `S2bInR` disjunct;
+  - without `InTransClass` on the second disjunct;
+  - with `NoSymRun` for `NoLedgerRun` (§9.6: insufficient);
+  - C-S2 in its v4 text (`S2bInR`), as a copy and in the text check;
+  - S3-S1 concluding only `c.hasW = false`;
+  - S3-S1 without `NoLedgerRun`;
+  - A2-S8 at an arbitrary `rep`.
+- **Unchanged:** `S2bInR_C`, `S2bIn_C` and the `expArgHasLog` pins. ADR 0055's pins are unchanged
+  too (S3 changes no builder statement).
+- **Lemma map:** RISCH-0051-19 is amended to `S2bInW`, and a row is added for S3-S1.
+
+### 10.6 Pre-sign-off checklist (statement stage)
+
+1. **Rule 9c.** No new inputs. `e₀` and `rep` are as in C-S2. `NoLedgerRun` quantifies over the
+   run's own reached choices from `{}`; no sub-problem is supplied.
+2. **Degenerate settings.**
+   - `e₀ = x` is in `S2bInR` (`x_in_class`).
+   - Constant inputs are in `sfIn`.
+   - Representatives that are not lawful are excluded by `hrep`, as before. A lawful representative
+     whose `back` fails changes only the mirror, so the certificate may lose its descent and be
+     answered `ranGen`, which is still decided.
+   - An empty ledger makes `freeE` true vacuously; that is S3-S3's own step, to be proved.
+3. **Honest-input controls.** There is no new reject exit. The compiled run on the 96 W1 entries
+   (§10.7) answers all but one, which timed out.
+4. **No unstated signatures.** Every piece has a stated lemma (S3-S1 to S3-S4).
+5. **Path coverage.** On the second disjunct, `integrateE` takes `viaP` (92 of 96 entries) or
+   `fromBuilder` → `runCert` → `ranAbs` (3) or `ranGen` (none observed). Each lands in S3-S3's
+   proof plan.
+6. **Stand-ins.** None.
+7. **Failure-site table.** It is to be generated with `check_failure_sites.py` against the draft
+   once the lead picks an option. Rows: `builder`, `unchecked`, `notFree` (a witness or a non-free
+   ledger; excluded by S3-S1), `undecided`.
+8. **Mutation table.** Step 3 adds no executable code (a scope definition and proofs). So
+   `mutate_common.py` has no code to mutate; the pins' perturbations (§10.5) are the controls.
+9. **Corpus reach through the Lean entry points** (§10.7).
+10. **Non-vacuity of the new disjunct** (the lead, 2026-12-10, option 2). `log(log x)` is in
+    `S2bInW repCanon` and not in `S2bInR`.
+    - **Proved:** `Risch.TB.NL.logLog_inTransClass : InTransClass logLog ∧ sfIn logLog = false`
+      (`Risch/TB/NL/NonVac.lean`; axioms `propext`, `Classical.choice`, `Quot.sound`).
+      - `Defined` at `cS 3`: `x` and `log x` have germ logarithms `log z` and `log (log z)`, real
+        near `3`.
+      - `ChainTrans`: by the general lemma `chainTrans_of_expFree`, which says every defined
+        expression without `exp` has a transcendental chain. Each `F_p` is closed under `′`, and a
+        log's value has derivative in `F_p`, so the trace lemma `mem_of_isAlgebraic_deriv_mem`
+        puts an algebraic log value in `F_p`.
+      - Exps are not covered: for an exp, the trace argument gives only a power of the value in
+        `F_p`.
+    - **Checked by evaluation, not by a kernel proof:** the run half
+      `NoLedgerRun (cfFQ repCanon 0 2) logLog`, as `#guard noLedgerB … = true` in
+      `Test/Adr63NonVacuity.lean`, together with S2-S5b `noLedgerB_spec`.
+      - The kernel cannot reduce `FQ` arithmetic: `decide +kernel` is stuck even on
+        `(2 : FQ 0) + 1 = 3` (`notes/mathlib-feedback.md` §1.8).
+      - Controls: probe B2 `log(2x) + log(x + log x)` fails the check, `x` passes it, and a flipped
+        `#guard` on B2 is rejected.
+    - Size: 399 lines (the trace lemma, the exp-free lemma, the instance, the test).
+11. **Routing conservativity.** S3-S2 (`S2bInR → S2bInW rep`). No routing changes: `runE` is
+    unchanged, so every answer, including those through a producer (`viaP`), is the same.
+
+### 10.7 Reach (measured through the compiled entry points)
+
+- **Step 0's driver** (`runE`, compiled, each entry alone, 300 s), joined with step 2's compiled
+  `noLedgerB` over `repCanon`, gives 100 rows with `noLedgerB` true. Of these, 96 are corpus
+  entries, all off `sfIn`.
+- Their step-0 answers: 64 `viaP notElementary`, 28 `viaP integral`, 3 `ranAbs integral`, and 1
+  timeout (`R-3.3-434`: the certificate was built with a descent, and the run did not finish in 300
+  s). None was refused.
+- Step 0 ran on `main` before step 2. Step 2 changed only `buildCT`'s refusal guard, so these
+  answers carry over. **To be re-run on step 2's merged build before sign-off** (§10.8).
+- So the widened C-S2 adds 96 corpus entries to the scope on which `runE` is proved to decide.
+
+### 10.8 Re-run after step 2's merge, and the conditional sign-off
+
+**The lead's message (2026-12-11, overnight), verbatim:**
+
+> Overnight, conditional sign-off for step 3: after step 2's gate lands, merge §9.9 and the feedback
+> note, re-run the 96 entries, and commit the draft and §10. If the re-run shows no new refusals,
+> crashes or answer changes, and the statement texts are as drafted (S2bInW rep, S3-S1, the
+> conservativity lemma, the amended C-S2 and repCanon corollary, with pins and mutants), treat them
+> as signed off: run the statement check and start the proofs, then gate step 3. If the re-run shows
+> anything unexpected or a text has to change, stop and report. Same documentation-only gate-failure
+> rule as before.
+
+- Step 2 merged at `0dde46f3`, with record `9b2523c2`: local CI passed in 0 h 45 m.
+- §9.9 and the feedback note merged at `f9e898c7`.
+- **The re-run** (`~/scratch/adr63/step3/rerun/`):
+  - Setup: the step 0 driver (`runE` compiled, each entry alone, 300 s, 8 GB, 4 at a time, no
+    lock), on step 2's builder, over the 96 corpus entries with `noLedgerB` true.
+  - Answers: 28 `viaP integral`, 64 `viaP notElementary`, 3 `ranAbs integral`, and 1 timeout
+    (`R-3.3-434`, as at step 0).
+  - **No refusal, no crash, no answer changed against step 0.**
+- **The statement texts are as drafted.** So by the lead's conditional sign-off, S3-D1 and S3-S1 to
+  S3-S4 are **signed off (2026-12-11)**.
