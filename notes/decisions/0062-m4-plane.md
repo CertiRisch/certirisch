@@ -6349,6 +6349,65 @@ name the test elements.
 > (divTestK), ordinary derivatives in the multiplicity row (valid for p > e, guaranteed by p ≥ n + 2), and the two
 > new on-curve rows. Build primeTestsP, primeP, the per-row cofiniteness lemmas and P7-S4, then run the library gate.
 
+#### 2.28.21 (C) built: P7-S4 `primeP_spec` proved (2026-12-11)
+
+All of (C) is built and pushed (`1fdff038` to `b24a1789`). Axioms of `primeP_spec`, `primeTestsP_cofinite` and
+`torsion_iff_red_P`: `propext`, `Classical.choice`, `Quot.sound`. No `sorry`.
+
+| file | lines | content |
+|---|---|---|
+| `SmoothCertP.lean` | 588 | the producer `smoothCertP` (§2.28.18) |
+| `PrimeAuxP.lean` | 124 | `evalPtK`, `copTestK` with `copTest_sound` and `copTest_cofinite` |
+| `PrimeTestsP.lean` | 234 | reduction commutes with `G(α, y)` and with `∂_y`, `∂_x`, `∂_y^e`; `divTestK`; `ptTestP` with `ptTest_sound` |
+| `PrimeP.lean` | 155 | `primeTestsP` and its rows; `primeTests_sound` (P7-S4's core) |
+| `WitKP.lean` | 179 | `witK`: each witness row's facts over `K`, read at a root of `μ` in `ℂ_p` |
+| `PrimeCofP.lean` | 358 | one cofiniteness lemma per row; `primeTestsP_cofinite`; `primeP`, `primeP_passes`, `primeP_exists`, `primeP_spec` |
+
+**`primeTestsP R C s x_A y_A`** is §2.28.16's rows with §2.28.19's substitution. Each `ok` row is `ptTestP` at the
+witness, on `csC C` with `e_w`; at infinity it is `ptTestP` on `csC C.atInf` with `e = 1`, plus `w.e == 1`.
+
+**P7-S4.**
+- `primeTests_sound`: `primeTestsP R C s x_A y_A = true` and `R.Realizes σ` give
+  - `RedHypP R σ C s`;
+  - T1's prime hypotheses at `A` (`p ≠ 2`, `BivIntK`, `SmoothProjP` mod `p`, `pIntK x_A`, `pIntK y_A`,
+    `pUnitK F_y(A)`, and H9 for every `d ≤ g` through B5);
+  - H6 mod `p`: `(redPolyσ σ (fibre C x_A)).Separable`.
+- `primeP_spec` adds `primeP_passes`.
+- **Hypotheses over `K` not named in §2.28.16's prose:** `ClassPShape C` and `F_n(1, ·)` separable over `K`
+  (`okInf` reads `F*` through `C.atInf.toPoly = Fst n F`), and `A ∈ C` (B5 and `taylorPK_eq`). All three are T1's
+  own hypotheses, so P7-S10 has them. The conclusions are as signed.
+
+**Cofiniteness.** Every row is cofinite by one lemma.
+- The witness rows read their facts over `K` from `witK`, at one service prime where:
+  - `F` is integral;
+  - `F̄` is smooth;
+  - `F̄_n(1, ·)` is separable;
+  - every `π` is integral.
+- From these, `witK` gets the facts over `K` at a root of `μ` in `ℂ_p`:
+  - `overPlσP_iff_root` puts the point over `w`'s place;
+  - `mult_eq_e_C` gives its multiplicity `e_w`;
+  - `SmoothCp` gives `F_x ≠ 0` where `F_y = 0`.
+- `e_w = 1` at infinity follows because `F_n(1, ·)` is separable.
+- `primeP_exists` gives the search's existence on a smooth class P curve with C2's base-point hypotheses
+  (H6, `det M_g ≠ 0`).
+
+**Tests** (`Test/Adr62P7PrimeP.lean`; 11 s, 4.9 GB peak RSS). The curve is `y³ = x³ + 1` with `A = (0, 1)`, and the
+support is computed by `fibreQP` over `x = 0` and `x = −1` (`e = 3`) and at infinity.
+- **Honest controls.**
+  - The tests pass at `p = 5, 7, 11, 13` and fail at `p = 2, 3`.
+  - The service search finds `p = 5`.
+- **Negative controls**, all rejected:
+  1. the cusp;
+  2. a forged `e` at a finite witness;
+  3. a forged `e` at infinity;
+  4. an off-curve `y₀`;
+  5. `F_y(A)` not a unit (`p = 3`);
+  6. a square in `sepTestK`;
+  7. `μ = 0`;
+  8. the ramified witness relabelled `e = 1`.
+
+**P7: 7,739 lines** (trigger 17,500). Next: the library gate (§2.28.8), then (D) and the run.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
