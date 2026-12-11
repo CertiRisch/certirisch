@@ -1,5 +1,6 @@
 import Risch.TB.Pass
 import Risch.TB.S6Undef
+import Risch.TB.NL.RootN
 
 /-!
 # ADR 0055 stage 2b-ii-a′: TB-S6's `rootOverLog` clause, and TB-S6
@@ -106,8 +107,9 @@ theorem loopA_ne_root_nl (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
     (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
     (b : BSt (FQ k) (FQ (k + nEL e₀))) :
     (loopA (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms
-      (fuelOf e₀) {} false BSt.init).1 ≠ .fail .rootOverLog b := by
-  sorry
+      (fuelOf e₀) {} false BSt.init).1 ≠ .fail .rootOverLog b :=
+  NL.loopA_ne_root_nl' (φ := liftHom k (nEL e₀)) (liftHom k (nEL e₀)).injective (κ := κ)
+    (fun _ => rfl) hdef hch (fun _ hr => NL.noLedgerB_reached hn hr) (fuelOf e₀) false BSt.init b
 
 /-- **TB-S6's `rootOverLog` clause** (v6, ADR 0063 S2-S4): a `rootOverLog` refusal means the input's
 chain is transcendental nowhere it is defined at real parameter values. The refusal is claimed only
