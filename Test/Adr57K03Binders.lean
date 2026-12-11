@@ -592,6 +592,7 @@ import Risch.AlgC.M4.P7.TorsAuxP
 import Risch.AlgC.M4.P7.TorsionP
 import Risch.AlgC.M4.P7.SmoothCertP
 import Risch.AlgC.M4.P7.PrimeAuxP
+import Risch.AlgC.M4.P7.PrimeTestsP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1139,6 +1140,17 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P7.bivσ_map_red, "σ"),
   (`Risch.AlgC.M4.P7.bivσ_map_psi, "σ"),
   (`Risch.AlgC.M4.P7.psi_toZp, "σ"),
+  (`Risch.AlgC.M4.P7.divTest_sound, "σ"),
+  (`Risch.AlgC.M4.P7.int_dXL, "σ"),
+  (`Risch.AlgC.M4.P7.int_derivative, "σ"),
+  (`Risch.AlgC.M4.P7.int_iterate_derivative, "σ"),
+  (`Risch.AlgC.M4.P7.norm_natCast_add_one, "σ"),
+  (`Risch.AlgC.M4.P7.ptTest_sound, "σ"),
+  (`Risch.AlgC.M4.P7.redBivσ_dXL, "σ"),
+  (`Risch.AlgC.M4.P7.redBivσ_derivative, "σ"),
+  (`Risch.AlgC.M4.P7.redBivσ_iterate_derivative, "σ"),
+  (`Risch.AlgC.M4.P7.redPoly_eval_lift, "σ"),
+  (`Risch.AlgC.M4.P7.red_evalPtK, "σ"),
   (`Risch.AlgC.M4.P7.copTest_sound, "σ"),
   (`Risch.AlgC.M4.P7.eval₂_evalPtK, "G"),
   (`Risch.AlgC.M4.P7.redDivσP_nonneg, "σ"),
