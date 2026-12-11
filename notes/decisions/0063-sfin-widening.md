@@ -1043,3 +1043,25 @@ ledger is empty, and the non-empty-ledger entries are step 4's (§9.8, item 2).
   - **No refusal, no crash, no answer changed against step 0.**
 - **The statement texts are as drafted.** So by the lead's conditional sign-off, S3-D1 and S3-S1 to
   S3-S4 are **signed off (2026-12-11)**.
+
+### 10.9 Step 3 proved and merged (2026-12-11)
+
+- **Proved on `adr63-step3`:**
+  - S3-S1 `buildFQ_noLedger_cert`, via `NL.pass_ev`: an empty ledger records no log constant, so
+    pass 2 does not run.
+  - S3-D1 `S2bInW rep` and S3-S2 `S2bInW_of_S2bInR`.
+  - S3-S3 C-S2, `ExpCompleteOn (S2bInW rep) (runE (towerBuilderFQ k) rep)`. `runE_total` gets a
+    second case through S3-S1 and `freeE_nil`; the shared core is factored out as
+    `fromBuilder_decided`.
+  - S3-S4 A2-S8 on `S2bInW repCanon`.
+  - Non-vacuity S3-N1, `NL.logLog_inTransClass` (§10.6, item 10).
+- **Size:** about 480 new lines in `Risch/` with the non-vacuity instance, against the 300–550
+  estimate plus the instance.
+- **Checks:**
+  - `lake build`: green (5966 jobs).
+  - The `sorry`/`admit` scan: empty.
+  - `#print axioms`: `[propext, Classical.choice, Quot.sound]` for the step 3 theorems.
+  - `test_s2b_statements.py`: exit 0, 160 negative controls.
+  - `test_adr55_statements.py`: exit 0, 101 + 15.
+  - `preflight.sh`: passed.
+- **Merged** at `83573e8f`, with record `3cd4dbda`: local CI passed in 0 h 43 m.
