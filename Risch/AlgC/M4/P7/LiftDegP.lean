@@ -12,7 +12,7 @@ of `z`'s coordinates over `K(x)`).
 set_option linter.unusedSectionVars false
 
 open Polynomial Risch.GC Risch.GC.K IsDedekindDomain Risch.G5.K Risch.AlgC.M4 Risch.AlgC.M4.P6
-open Risch.AlgC.M3 (PtK3 degK3)
+open Risch.AlgC.M3 (PtK3 degK3 ordInfDatum)
 
 namespace Risch.AlgC.M4.P7
 
@@ -117,5 +117,81 @@ theorem exists_coords_int (hC : ClassPShape C) (z : FF C) :
     · rw [Polynomial.notMem_support_iff.1 hj, mul_zero, map_zero, norm_zero]; exact zero_le_one
 
 end Int
+
+section Points
+
+variable {T : Type} [Field T] (τ : K →+* T)
+
+theorem bivOfVec_map (b : Fin C.n → K[X]) :
+    (bivOfVec b).map (mapRingHom τ) = bivOfVec fun k => (b k).map τ := by
+  simp only [bivOfVec, Polynomial.map_sum, Polynomial.map_monomial, coe_mapRingHom]
+
+/-- **Every point at infinity lies over a place at infinity** (P). -/
+theorem exists_infPlace (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (u : T) (hu : (topF C.n (C.toPoly.map (mapRingHom τ))).IsRoot u) :
+    ∃ w : InfPlace C, OverPlσP τ C (.inr w) (.inr u) := by
+  have hE := Risch.AlgC.M4.infExp_eq_one C hC hsq
+  have : Fact (Irreducible C.atInf.toPolyK) := ⟨Risch.GC.K.irreducible_atInf C⟩
+  have h0 : evalAt (C.atInf.toPoly.map (mapRingHom τ)) 0 u = 0 := by
+    rw [atInf_toPoly C hC hE, Fst_map, evalAt, Fst_map_eval_zero]; exact hu
+  obtain ⟨v, hvm⟩ := exists_place_of_pt C.atInf τ (smoothProjP_atInf C hC hsq hsm) 0 u h0 X X_ne_zero
+    (by simp)
+  exact ⟨⟨v, hvm.2 X (by simp)⟩, (overPlσP_inf_iff_P τ C hC hsq _ u).2 hvm.1⟩
+
+end Points
+
+section Ord
+
+variable {p : ℕ} [Fact p.Prime] (σ : K →+* ℚ_[p])
+
+local notation "𝕂" => PadicAlgCl p
+
+theorem val_inRK_le_one (v : HeightOneSpectrum (OC C)) (w : FF C) (b : Fin C.n → K[X]) (hb : InRK C w b) :
+    Place.val C (.inl v) w ≤ 1 := by
+  rw [hb]
+  show v.valuation (FF C) _ ≤ 1
+  refine Valuation.map_sum_le _ fun k _ => ?_
+  rw [Valuation.map_mul, Valuation.map_pow, ← IsScalarTower.algebraMap_apply]
+  refine mul_le_one' (val_poly_le_one v _) (pow_le_one' ?_ _)
+  rw [show yF C = algebraMap (OC C) (FF C) (yOC C) from rfl, HeightOneSpectrum.valuation_of_algebraMap]
+  exact v.intValuation_le_one _
+
+/-- **At a point over a place, the order is the valuation.** -/
+theorem untop_ordP_over (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
+    (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1) (hsmC : SmoothCp (bivσ σ C.toPoly))
+    (hsmCI : SmoothCp (bivσ σ C.atInf.toPoly)) (w : FF C) (hw0 : w ≠ 0) (b : Fin C.n → K[X])
+    (hb : InRK C w b) (hbi : ∀ k j, ‖σ ((b k).coeff j)‖ ≤ 1) (v : Place C) (P : PtK3 𝕂)
+    (hP : OverPlσP (embσ σ) C v P) :
+    (ordP C.n (C.toPoly.map (mapRingHom (embσ σ))) (fun k => (b k).map (embσ σ)) P).untopD 0 =
+      -WithZero.log (Place.val C v w) := by
+  classical
+  have hv0 : ∀ u, Place.val C u w ≠ 0 := fun u => Place.val_ne_zero'K C u hw0
+  rcases v with v | wI <;> rcases P with ⟨ξ, η⟩ | u
+  · -- affine
+    have hle := val_inRK_le_one C v w b hb
+    have hlog : WithZero.log (Place.val C (.inl v) w) ≤ 0 := by
+      rw [← WithZero.exp_le_exp, WithZero.exp_log (hv0 _), WithZero.exp_zero]; exact hle
+    set m := (-WithZero.log (Place.val C (.inl v) w)).toNat with hm
+    have hval : Place.val C (.inl v) w = WithZero.exp (-(m : ℤ)) := by
+      rw [hm, Int.toNat_of_nonneg (by omega), neg_neg, WithZero.exp_log (hv0 _)]
+    have hord := (ordAff_val_fin σ C hint hsmC v ξ η hP w b hb hbi m).2 hval
+    show (Risch.G5.ofENat (ordAff _ (bivOfVec _) ξ η)).untopD 0 = _
+    rw [← bivOfVec_map, hord]
+    show ((m : ℤ) : WithTop ℤ).untopD 0 = _
+    rw [WithTop.untopD_coe, hm, Int.toNat_of_nonneg (by omega)]
+  · exact (show False from hP).elim
+  · exact (show False from hP).elim
+  · -- at infinity
+    set M := Finset.univ.sup fun k : Fin C.n => (b k).natDegree + k with hM
+    have hMk : ∀ k : Fin C.n, (b k).natDegree + k ≤ M := fun k =>
+      Finset.le_sup (f := fun k : Fin C.n => (b k).natDegree + k) (Finset.mem_univ k)
+    have hval : Place.val C (.inr wI) w = WithZero.exp (-(-WithZero.log (Place.val C (.inr wI) w))) := by
+      rw [neg_neg, WithZero.exp_log (hv0 _)]
+    have hord := (ordInf_val C σ hC hsq hint hsmCI wI u hP w b hb hbi M hMk _).2 hval
+    show (ordInfDatum _ _ u).untopD 0 = _
+    rw [hord, WithTop.untopD_coe]
+
+end Ord
 
 end Risch.AlgC.M4.P7

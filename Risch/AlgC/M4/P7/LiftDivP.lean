@@ -25,7 +25,8 @@ theorem exists_place_of_pt
     (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
     (ξ η : T) (h0 : evalAt (C.toPoly.map (mapRingHom τ)) ξ η = 0) (q : K[X]) (hq : q ≠ 0)
     (hqξ : q.eval₂ τ ξ = 0) :
-    ∃ v : HeightOneSpectrum (OC C), OverPlσP τ C (.inl v) (.inl (ξ, η)) := by
+    ∃ v : HeightOneSpectrum (OC C), OverPlσP τ C (.inl v) (.inl (ξ, η)) ∧
+      ∀ r : K[X], r.eval₂ τ ξ = 0 → algebraMap K[X] (OC C) r ∈ v.asIdeal := by
   classical
   have h0' : eval₂ (eval₂RingHom τ ξ) η C.toPoly = 0 := by rw [← evalAt_map_eqτ]; exact h0
   set ev : AdjoinRoot C.toPoly →+* T := AdjoinRoot.lift (eval₂RingHom τ ξ) η h0'
@@ -51,7 +52,13 @@ theorem exists_place_of_pt
     have : algebraMap K[X] (OC C) q ∈ RingHom.ker g := hgq
     rw [hb] at this; exact this)
   set v : HeightOneSpectrum (OC C) := ⟨RingHom.ker g, hprime, hne⟩
-  refine ⟨v, ?_⟩
+  have hgr : ∀ r : K[X], r.eval₂ τ ξ = 0 → algebraMap K[X] (OC C) r ∈ v.asIdeal := fun r hr => by
+    show g (algebraMap K[X] (OC C) r) = 0
+    have hrO : algebraMap K[X] (OC C) r = psiD C (AdjoinRoot.mk C.toPoly (Polynomial.C r)) := by
+      rw [psiD, AdjoinRoot.lift_mk, eval₂_C]
+    change ev (e.symm (algebraMap K[X] (OC C) r)) = 0
+    rw [hrO, he, AdjoinRoot.lift_mk, eval₂_C, coe_eval₂RingHom, hr]
+  refine ⟨v, ?_, hgr⟩
   set h : (OC C ⧸ v.asIdeal) →+* T := Ideal.Quotient.lift v.asIdeal g (fun z hz => hz)
   have hK : ∀ c : K, h (Ideal.Quotient.mk v.asIdeal (algebraMap K (OC C) c)) = τ c := fun c => by
     change ev (e.symm (algebraMap K (OC C) c)) = τ c
