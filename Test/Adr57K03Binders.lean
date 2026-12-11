@@ -580,6 +580,7 @@ import Risch.AlgC.M4.P7.SpecSumP
 import Risch.AlgC.M4.P7.SpecCentreP
 import Risch.AlgC.M4.P7.ParIndepP
 import Risch.AlgC.M4.P7.SwapP
+import Risch.AlgC.M4.P7.SpecAffP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
