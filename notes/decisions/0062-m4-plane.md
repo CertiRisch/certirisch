@@ -6263,6 +6263,23 @@ D's range keeps the projection across the 12,000 trigger. The actual total is 6,
 > statement signed off. Build C, smoothCertP first; report its size when done. Library gate as soon as S4 is proved.
 > Trigger raised to 17,500.
 
+#### 2.28.18 `smoothCertP` built (2026-12-11, 588 lines)
+
+`SmoothCertP.lean` (commits `341a3055`, `52e451ee`, `b0e637ef`; axioms `propext`, `Classical.choice`, `Quot.sound`).
+- **The producer.**
+  - Rows `y^i·G mod F` (`G ∈ {F_x, F_y}`) by list division.
+  - All maximal minors of C2's `2n × n` matrix, with their first-row cofactors (list Laplace determinant over
+    `Poly K`).
+  - A Bézout chain over the minors. Then `a = −Σ c_j·cof·Q`, `b`, `c = Σ c_j·cof·y^i`.
+  - At infinity, `gcdWit(F_n(1, ·), F_n′(1, ·))`.
+- **Completeness.**
+  - `smoothAffP_ok`: on a smooth class P curve the certificate passes `affK`. The listed minors are C2's, and their
+    gcd is 1 by `exists_minor_eval_ne_zero`.
+  - `smoothInfP_ok`: when `F_n(1, ·)` is separable, the infinity certificate passes `infK`.
+- **Sanity (`#eval`).** The Fermat cubic passes both checks. The cusp `y³ = x²` fails `affK`.
+
+**P7: 6,709 lines.** The estimate for the rest of (C) is unchanged.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
