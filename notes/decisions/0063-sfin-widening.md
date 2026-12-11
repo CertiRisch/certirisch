@@ -5,7 +5,7 @@
 - Step 0 is done (§8).
 - Step 2's statement texts are drafted, for sign-off (§9), with no proofs yet.
 - Steps 2 and 3 are proved and merged (§9.9, §10.9).
-- Step 4 is scoped (§11); the lead's decisions are in §11.9. Stage 4.0 is done (§11.10); 4.1 is signed off (§11.11); 4.2 is done on `adr63-step4`, not merged, with its trust-base changes awaiting sign-off (§11.12).
+- Step 4 is scoped (§11); the lead's decisions are in §11.9. Stage 4.0 is done (§11.10); 4.1 is signed off (§11.11); 4.2 is done on `adr63-step4`, not merged, its trust base signed off and its gate run (§11.12, §11.13); 4.3 next, then the `notFree` ADR; trigger 11,000.
 - **Number:** reserved on `main` (`987b7c7c`, rule 14b).
 - **Branch:** `adr63-sfin-widen` (`~/scratch/wt-adr63`).
 - **Scratch:** `~/scratch/adr63/`. The corpus scripts are `notsf.py` and `widen_b.py`; the compiled
@@ -1623,3 +1623,12 @@ a descent), 3 with a non-free ledger, 1 builder refusal. No witness certificate 
   - total 2,000–4,900 without N4, 2,600–6,400 with it.
 - **Against 4.3:** 4.3 (3,300–7,850) is what turns step 4's 799 ledger entries into answers;
   the `notFree` ADR turns 3.
+
+### 11.13 The lead's decisions at the 4.2 checkpoint (2026-12-11), verbatim
+
+> Trust-base changes in fa30819f signed off; gate and merge 4.2. Then
+> 4.3, before the notFree ADR (its last stage needs 4.3's walk
+> invariants, and 4.3 covers the 799 entries). Step 4 trigger raised to
+> 11,000; checkpoint at 3,000 new lines in 4.3 as planned. Separately,
+> with the next trust-base batch: fix the docs-only merge script so its
+> commit message isn't hard-coded.
