@@ -224,7 +224,7 @@ open Risch.Analytic in
 /-- **TB-D8 (v5). What a refusal claims.** `undefined`: `e₀` is defined in no `cS r` at real
 parameter values. `rootOverLog`: wherever `e₀` is defined there, its post-order chain is not transcendental
 (v6, ADR 0063 step 2: no `sfIn` conjunct; `buildCT` refuses it only on `sfIn` inputs or runs whose
-pass 1 brings no symbol into a derivation (`noSymRunB`)). `outOfScope`: nothing (the fuel). `internal`: `False`. -/
+pass 1 keeps an empty ledger (`noLedgerB`)). `outOfScope`: nothing (the fuel). `internal`: `False`. -/
 def RefuseC.Meaning (e₀ : ExprK K₀) : RefuseC → Prop
   | .undefined => ¬ ValidC e₀
   | .rootOverLog => ∀ (κ : K₀ →+* ℂ) (r : ℝ), RealK κ →

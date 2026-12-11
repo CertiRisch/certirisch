@@ -98,10 +98,10 @@ theorem pickC_ne_root {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero 
     · simp
     · exact pickC_ne_root cf e₀ cs _ _
 
-/-- **(ADR 0063 S2-S4, the `noSymRunB` case)** Pass 1 never refuses `rootOverLog` when its run
-brings no constant symbol into a derivation and the input is in class. -/
-theorem loopA_ne_root_nsr (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
-    (hn : noSymRunB (cfFQ rep k (nEL e₀)) e₀ = true) (κ : FQ k →+* ℂ) (r : ℝ) (hκ : RealK κ)
+/-- **(ADR 0063 S2-S4, the `noLedgerB` case)** Pass 1 never refuses `rootOverLog` when its run
+keeps an empty ledger (no constant symbol) and the input is in class. -/
+theorem loopA_ne_root_nl (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (hn : noLedgerB (cfFQ rep k (nEL e₀)) e₀ = true) (κ : FQ k →+* ℂ) (r : ℝ) (hκ : RealK κ)
     (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
     (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
     (b : BSt (FQ k) (FQ (k + nEL e₀))) :
@@ -111,8 +111,8 @@ theorem loopA_ne_root_nsr (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
 
 /-- **TB-S6's `rootOverLog` clause** (v6, ADR 0063 S2-S4): a `rootOverLog` refusal means the input's
 chain is transcendental nowhere it is defined at real parameter values. The refusal is claimed only
-on `sfIn` inputs (stage 2b-ii-a′'s class walk) or on runs whose pass 1 brings no symbol into a
-derivation (`loopA_ne_root_nsr`). -/
+on `sfIn` inputs (stage 2b-ii-a′'s class walk) or on runs whose pass 1 keeps an empty
+ledger (`loopA_ne_root_nl`). -/
 theorem buildFQ_rootOverLog (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
     (h : buildFQ rep k e₀ = .error .rootOverLog) : RefuseC.Meaning e₀ .rootOverLog := by
   have hι : Function.Injective (cfFQ rep k (nEL e₀)).ι := (liftHom k (nEL e₀)).injective
@@ -130,11 +130,11 @@ theorem buildFQ_rootOverLog (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
       exact L5.loopA_ne_root (φ := liftHom k (nEL e₀)) hι κ (fun _ => rfl) (fun y hy => ANZ.of_Pc hy)
         hdef hsf hch (cf := cfFQ rep k (nEL e₀)) (fuelOf e₀) false BSt.init b (congrArg Prod.fst hla)
     | false =>
-      have hn : noSymRunB (cfFQ rep k (nEL e₀)) e₀ = true := by
-        cases hb : noSymRunB (cfFQ rep k (nEL e₀)) e₀ with
+      have hn : noLedgerB (cfFQ rep k (nEL e₀)) e₀ = true := by
+        cases hb : noLedgerB (cfFQ rep k (nEL e₀)) e₀ with
         | true => rfl
         | false => exact absurd ⟨rfl, hs, hb⟩ h1
-      exact loopA_ne_root_nsr rep k e₀ hn κ r hκ hdef hch b (congrArg Prod.fst hla)
+      exact loopA_ne_root_nl rep k e₀ hn κ r hκ hdef hch b (congrArg Prod.fst hla)
   all_goals
     repeat' (split at h)
     all_goals first | exact (pickC_ne_root _ _ _ _ _ h).elim | simp at h
