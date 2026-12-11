@@ -4732,6 +4732,28 @@ Estimate 900–1,300. Then P6's gate prerequisites: mutation tables and statemen
 | P6-S1 for `supportP` | 900–1,300 |
 | **P6** | **≈ 14,000–14,400** |
 
+#### 2.27.28 P6-S1 for `supportP`: the fibres over `ℚ` (2026-12-11, ≈ 13,900 lines)
+
+Built since §2.27.27 (standard axioms, no `sorry`):
+- `SuppAuxP`, `FibQAuxP`, the generic pieces:
+  - the exact multiplicity of a root of one factor of a factorization (`mult_of_factors`);
+  - `F_x ≠ 0` at points with `F_y = 0` (`fx_ne_zero_of_smooth`, smoothness over `ℚ̄` through an embedding);
+  - `F(a, Y)` over the residue field (`fibAtQ_map`).
+- `FibQPlaceP`, `checkPlace_placeQP`: every place of a fibre over `π = x − a` passes `checkPlaceK`, for linear and
+  higher-degree factors and for ramified places.
+- `FibQFibreP`, `checkFibre_fibreQP`: the fibre passes `checkFibreK`. The proof covers the degree sum
+  `Σ eᵢ·deg gᵢ = n`, the separators (a factor vanishes at its own place and at no other) and the pairs.
+- `fibreQP` now names its place `placeQP` (a definitional refactor; the test is unchanged).
+
+**Left:**
+- The fibres over `π` of degree `≥ 2` (`fibreNFP`, over `ℚ(α)`). Milestone 1's `placeNF_spec` derives the residue
+  data facts of `resNF` (`μ` irreducible of degree `deg π·deg g`, the root `A` of `π` and the root `B` of `g`, the
+  generator's value). It does so inside a Kummer-specific theorem, so those facts must be extracted. The multiplicity
+  and separator arguments carry over with coprimality over `ℚ(α)` in place of minimal polynomials over `ℚ`. Estimate
+  400–600.
+- The fibre at infinity is `checkFibre_fibreQP` on `C.atInf` (smooth by `smoothProjP_atInf`), over `π = t`.
+- The `SuppFacts` assembly for `supportP` (≈ 100).
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
