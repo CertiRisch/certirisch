@@ -675,6 +675,7 @@ import Risch.AlgC.M4.P7.ResDivInfThm
 import Risch.AlgC.M4.P7.PrecNP
 import Risch.AlgC.M4.P7.DescP
 import Risch.AlgC.M4.P7.CoordP
+import Risch.AlgC.M4.P7.DescCoreP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
