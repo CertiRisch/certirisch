@@ -6494,6 +6494,13 @@ support is computed by `fibreQP` over `x = 0` and `x = −1` (`e = 3`) and at in
 
 P7 is projected at 10,100–12,300, under the 17,500 trigger.
 
+#### 2.28.23 Sign-off of §2.28.22 (the lead, 2026-12-11)
+
+> §2.28.22 signed off: E1 as recommended (support over ℚ, divisor moved to K by divBC, torsion_iff_red_P_div with
+> P7-S1 as corollary); E2 split prime tests with primeTestsExtP; reuse P4's resRatP/resRatP_iff; P7-D2–D9 and
+> P7-S5–S8, S10. In the extension branch's termination proof, note that the K-side primes form an infinite (not
+> cofinite) set via Schur/degOnePrimeNF, and that it meets the cofinite ℚ-side set. Build, then the partial gate.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
