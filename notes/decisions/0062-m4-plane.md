@@ -7664,6 +7664,48 @@ It uses no axioms beyond `propext`, `Classical.choice` and `Quot.sound`, and con
 **Next:** Trager's span step, the descent over `K`, `remBlocksP` (P8-D7), `rbBranchP` (P8-D6) with P8-S4/S5,
 `integrateM4` (P8-D8), and `completeOn_M4`. Bodies come for sign-off as before.
 
+#### 2.29.14 Trager's span, the descent over `Kᵢ` and the torsion of the coordinate divisors (2026-12-11)
+
+All the internal results of §2.29.2 steps 6–7 are built, with no `sorry`:
+- `torsion_of_elementary_PK`: if `g` has an elementary integral (any constants), then for every coordinate `k`, some
+  `N ≥ 1` makes `N·D_k` principal over `Kᵢ`. It is milestone 3's `torsion_of_elementary3` on class P. Axioms:
+  `propext`, `Classical.choice`, `Quot.sound`.
+
+**The descent over `Kᵢ`** (`principal_descent_PK`, `DescKP.lean`, `0eef9fde`) needs no degree hypothesis and no prime.
+- Milestone 3's descent over `K` (`cl_finK3`, `cl_infK3_gen`, `dplace_surjK3`, `principal_descentK_core3`) uses its
+  Kummer data only through three lemmas:
+  - the `DPlace` per residue-field embedding, at finite and at infinite places (`dplace_of_embK3`,
+    `dplace_of_embK_inf3`);
+  - the coordinates (`coord_poly3`);
+  - "no poles ⇒ constant" (`const_of_noPoles3`).
+- `DescKP` is that text verbatim, with the three replaced by class-P versions:
+  - `dplace_of_embK_P` and `dplace_of_embK_inf_P` (`DescEmbKP.lean`), P7's ℚ versions ported with `τ`;
+  - P7's `coord_poly_P`;
+  - the new `const_of_noPoles_P` (`ConstP.lean`). Write `t = Σ b_k(x) yᵏ` and `M = max(deg b_k + k)`. At the place
+    at infinity over each root `β` of `F_n(1, Y)`, `T^M·φ(t)` has constant coefficient
+    `P_M(β) = Σ_{deg b_k + k = M} lc(b_k)·βᵏ`. If `M ≥ 1`, `P_M` vanishes at the `n` distinct roots although
+    `deg P_M < n`, a contradiction.
+- This differs from P7's descent over ℚ, which closed with `hL` and `degP = 0`.
+
+**Trager's span** is `trager_span_any`: M2-S9's proof for any `r`; it uses nothing about the curve.
+
+**The torsion** (`TorsionPK.lean`, `a7e6d7be`):
+- `λ = coord_k ∘ τ⁻¹ ∘ π_ρ` (M2's `lamK`);
+- P8-S1;
+- `res_isAlgebraic_P`: residues are integer multiples of roots of the monic `resFinP`/`resInfP`;
+- P7's `res_unseen_P`;
+- `principal_descent_PK`.
+
+**Lines:** P8 is 3,972 so far. The descent and the torsion took about 1,160 lines, against the descent's 1,000–2,000
+estimate.
+
+**Next, for sign-off:**
+- P8-D7 `remBlocksP`: P7's adjugate `u′/u` (`ldP`) with coefficients in `ℚ[x][z]`, reduced mod `μ_f(z)` and traced by M2's
+  `trQ`/`zMat`/`zInv`, as M2's `remBlocks` (`ldTerms`) does for `yⁿ = T`.
+- P8-D6 `rbFactorP`/`rbBranchP` (milestone 3's `rbFactor3`/`rbBranch3` with `resDivPK`, `primeRBP`, `precNPK`, P6's
+  `ordRedP`/`prinOfP` per coordinate, and the per-coordinate degree test of §2.28.25).
+- P8-D8 `integrateM4`.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
