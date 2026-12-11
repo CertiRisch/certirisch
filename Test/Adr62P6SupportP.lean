@@ -8,6 +8,9 @@ The cubic `y³ = x³ + 1` over `ℚ`: the fibre over `x + 1` has one totally ram
 `F_x ≠ 0`); over `x` and `x + 2` the places are unramified; over `x² − x + 1` (`ℚ(α)`, F2's factorization) one ramified
 place (`e = 3`); at infinity two unramified places (`w − 1`, `w² + w + 1`).
 
+`fibreP` and `supportP` itself (on `∫ dx / (x(x + 1)(x² − x + 1))`, `V = x⁴ + x`): every fibre passes `checkFibreK`
+(`checkSuppK` is not used: its Round-2 `checkMax` is replaced on P by `normal_main`, decision 1).
+
 Negative controls: the ramified fibre with its place relabelled `e = 1`, with a coefficient of `y(t)` perturbed, and with
 the place dropped, are rejected.
 -/
@@ -30,6 +33,14 @@ def ramF : FibreWK ℚ (Risch.GC.IrrCert × Option Risch.NumField.ZCert) := fibr
 #guard checkFibreK S CF (powBK 3) (fibreNFP Risch.AlgC.F2.factorSystemNF S CF (oz [1, -1, 1]) 3)
 #guard checkFibreK S CF.atInf (powBK 3) (fibreQP S CF.atInf pX 3)
 #guard (fibreQP S CF.atInf pX 3).places.map (·.e) == [1, 1]
+
+-- `fibreP` routes by `deg π`; `supportP` on `∫ dx / (x (x + 1) (x² − x + 1))` has the fibres over `V`'s factors
+#guard checkFibreK S CF (powBK 3) (fibreP Risch.AlgC.F2.factorSystemNF S CF (oz [1, -1, 1]) 3)
+#guard checkFibreK S CF (powBK 3) (fibreP Risch.AlgC.F2.factorSystemNF S CF (oz [1, 1]) 3)
+def inp : Risch.AlgC.AlgInput := ⟨CF, [1, 0, 0], oz [0, 1, 0, 0, 1]⟩
+def sInp := supportP Risch.AlgC.F2.factorSystemNF S inp 3
+#guard sInp.fins.map (·.π) == [oz [0, 1], oz [1, 1], oz [1, -1, 1]]
+#guard sInp.fins.all (checkFibreK S CF (powBK 3)) && checkFibreK S CF.atInf (powBK 3) sInp.inf && sInp.inf.π == pX
 
 -- negative controls
 #guard !checkFibreK S CF (powBK 3) { ramF with places := ramF.places.map fun w => { w with e := 1 } }

@@ -12,8 +12,11 @@ On `y³ = x³ + 1` with `supportP`'s fibres:
   uniformizer there) is principal: `prinOfP` answers `u = [0, 1, 0]`;
 - the zero divisor gives a constant.
 
+`div x³` (the bound's `−min m_∞`) and `div (1/x)` (`δ = x`) are principal.
+
 Negative controls (not principal: the curve has genus 1, so `P − Q` is principal only for `P = Q`): `P₁ − Q₁` and
-`R₁ − Q₁` give `none`; and a divisor of nonzero degree gives `none`. `precPP` holds on each input.
+`R₁ − Q₁` give `none`; and a divisor of nonzero degree gives `none`; `−P₁` has a kernel vector (the constants) that the self-check rejects;
+`precPP` fails when a place at infinity has `e = 2`. `precPP` holds on each input.
 -/
 
 open Risch.GC Risch.GC.K Risch.AlgC.M4.P6 CompPoly
@@ -40,7 +43,16 @@ def mDeg : Mults := ⟨[[1, 0]], [0, 0]⟩
 #guard (prinOfP CF sX mX).map (·.u) == some [oz [0, 1], 0, 0]
 #guard (prinOfP CF sY mY).map (·.u) == some [0, 1, 0]
 #guard (prinOfP CF sX m0).isSome
+-- `div x³`: the bound needs `−min m_∞` (`M = 3`); `div (1/x)`: `δ = x`, the rows at infinity read `M − deg δ + m_w`
+#guard (prinOfP CF sX ⟨[[3, 3]], [-3, -3]⟩).map (·.u) == some [oz [0, 0, 0, 1], 0, 0]
+#guard precPP CF sX ⟨[[-1, -1]], [1, 1]⟩
+#guard (prinOfP CF sX ⟨[[-1, -1]], [1, 1]⟩).map (·.u) == some [1, 0, 0]
+
 -- negative controls
+-- `−P₁`: `L(P₁) = K` gives a kernel vector, and the self-check rejects it
+#guard (prinOfP CF sX ⟨[[-1, 0]], [0, 0]⟩).isNone
+-- `precPP` needs `e = 1` at infinity
+#guard !precPP CF { sX with inf := { sX.inf with places := sX.inf.places.map fun w => { w with e := 2 } } } mX
 #guard (prinOfP CF sX mBadX).isNone
 #guard (prinOfP CF sY mBadY).isNone
 #guard (prinOfP CF sX mDeg).isNone
