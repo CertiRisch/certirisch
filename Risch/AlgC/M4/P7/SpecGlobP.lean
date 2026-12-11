@@ -247,6 +247,139 @@ theorem spec_le (Pb : PtK3 𝓀[𝕂]) (hPb : onCurveP n (F.map (mapRingHom (zmo
       (fun P hP => ⟨hZ1 _ (Finset.mem_filter.1 hP).1, (Finset.mem_filter.1 hP).2⟩)
       (fun P hon hred hvan => Finset.mem_filter.2 ⟨hZ2 P hon hvan, hred⟩)
 
+lemma coe_untopD_eq {x : WithTop ℤ} (h : x ≠ ⊤) : ((x.untopD 0 : ℤ) : WithTop ℤ) = x := by
+  cases x with
+  | top => exact absurd rfl h
+  | coe a => rfl
+
+/-- At a point of the curve where `B ≠ 0`, the order is `0`. -/
+lemma ordAff_eq_zero_of_ne {E : Type} [Field E] (F B : E[X][X]) (ξ η : E) (h0 : evalAt F ξ η = 0)
+    (hsm : evalAt (dXL F) ξ η ≠ 0 ∨ evalAt (derivative F) ξ η ≠ 0) (hB : evalAt B ξ η ≠ 0) :
+    ordAff F B ξ η = 0 := by
+  rw [ordAff]
+  refine PowerSeries.order_zero_of_isUnit (PowerSeries.isUnit_iff_constantCoeff.2 (Ne.isUnit ?_))
+  rw [constantCoeff_evalSerL, cc_parP_fst F ξ η h0 hsm, cc_parP_snd F ξ η h0]
+  exact hB
+
+include hn hnM hF hsh hFm hFd hBsh hBn hsmK hsepK hsmb hsepb hresb hZ1 hZ2 in
+open Classical in
+/-- **Specialization of orders on P.** -/
+theorem spec_eq (hresK : resultant (F.map (mapRingHom ψ)) (B.map (mapRingHom ψ)) ≠ 0)
+    (Pb : PtK3 𝓀[𝕂]) (hPb : onCurveP n (F.map (mapRingHom (zmodK.comp red))) Pb) :
+    ordP n (F.map (mapRingHom (zmodK.comp red))) (vecOf n (B.map (mapRingHom (zmodK.comp red)))) Pb =
+      ∑ P ∈ Z.filter (fun P => redPtP P = Pb), ordP n (F.map (mapRingHom ψ)) (vecOf n (B.map (mapRingHom ψ))) P := by
+  set φb : ℤ_[p] →+* 𝓀[𝕂] := zmodK.comp red
+  set F' := F.map (mapRingHom ψ)
+  set Fb := F.map (mapRingHom φb)
+  set B' := B.map (mapRingHom ψ)
+  set Bb := B.map (mapRingHom φb)
+  have hB'n : B'.natDegree < n := lt_of_le_of_lt natDegree_map_le hBn
+  have hBbn : Bb.natDegree < n := lt_of_le_of_lt natDegree_map_le hBn
+  have hFbm : Fb.Monic := hFm.map _
+  have hFbd : Fb.natDegree = n := by rw [hFm.natDegree_map, hFd]
+  have hF'm : F'.Monic := hFm.map _
+  have hF'd : F'.natDegree = n := by rw [hFm.natDegree_map, hFd]
+  have hshb : ∀ i j, (Fb.coeff i).coeff j ≠ 0 → i + j ≤ n := sh_map φb n F hsh
+  have hsh' : ∀ i j, (F'.coeff i).coeff j ≠ 0 → i + j ≤ n := sh_map ψ n F hsh
+  have hRb : resultant Fb (bivOfVec (vecOf n Bb)) ≠ 0 := by rw [bivOfVec_vecOf n Bb hBbn]; exact hresb
+  have hRK : resultant F' (bivOfVec (vecOf n B')) ≠ 0 := by rw [bivOfVec_vecOf n B' hB'n]; exact hresK
+  -- the finite sets of points
+  set Ab : Finset (PtK3 𝓀[𝕂]) := (resultant Fb Bb).roots.toFinset.biUnion fun ξ =>
+    (Fb.map (evalRingHom ξ)).roots.toFinset.image fun η => (.inl (ξ, η) : PtK3 𝓀[𝕂])
+  set Ib : Finset (PtK3 𝓀[𝕂]) := (topF n Fb).roots.toFinset.image Sum.inr
+  set U := Z.image redPtP ∪ Ab ∪ Ib
+  have hUon : ∀ Q ∈ U, onCurveP n Fb Q := by
+    intro Q hQ
+    rcases Finset.mem_union.1 hQ with hQ | hQ
+    · rcases Finset.mem_union.1 hQ with hQ | hQ
+      · obtain ⟨P, hP, rfl⟩ := Finset.mem_image.1 hQ
+        exact onCurve_redPtP n F hsh hFm hFd P (hZ1 P hP)
+      · obtain ⟨ξ, -, hQ⟩ := Finset.mem_biUnion.1 hQ
+        obtain ⟨η, hη, rfl⟩ := Finset.mem_image.1 hQ
+        exact (mem_roots (hFbm.map _).ne_zero).1 (Multiset.mem_toFinset.1 hη)
+    · obtain ⟨u, hu, rfl⟩ := Finset.mem_image.1 hQ
+      have hne : topF n Fb ≠ 0 := by
+        intro h; rw [h] at hu; simp at hu
+      exact (mem_roots hne).1 (Multiset.mem_toFinset.1 hu)
+  have hRbne : resultant Fb Bb ≠ 0 := hresb
+  have htopb : topF n Fb ≠ 0 := (by
+    obtain ⟨hm, -⟩ := topF_monic_int n F hFm hFd
+    intro h
+    have hc := congrArg (fun q => q.coeff n) h
+    simp only [coeff_zero] at hc
+    rw [coeff_topF_le, if_pos le_rfl, Nat.sub_self] at hc
+    have : (Fb.coeff n).coeff 0 = 1 := by
+      rw [← hFbd, ← leadingCoeff, hFbm.leadingCoeff, coeff_one_zero]
+    rw [this] at hc
+    exact one_ne_zero hc)
+  have hAU : ∀ ξ η, evalAt Fb ξ η = 0 → (resultant Fb Bb).IsRoot ξ → (.inl (ξ, η) : PtK3 𝓀[𝕂]) ∈ U :=
+    fun ξ η h0 hr => Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_biUnion.2 ⟨ξ,
+      Multiset.mem_toFinset.2 ((mem_roots hRbne).2 hr), Finset.mem_image.2 ⟨η,
+        Multiset.mem_toFinset.2 ((mem_roots (hFbm.map _).ne_zero).2 h0), rfl⟩⟩))
+  have hIU : ∀ u, (topF n Fb).IsRoot u → (.inr u : PtK3 𝓀[𝕂]) ∈ U :=
+    fun u hu => Finset.mem_union_right _ (Finset.mem_image.2 ⟨u, Multiset.mem_toFinset.2 ((mem_roots htopb).2 hu), rfl⟩)
+  -- the integer orders
+  set d : PtK3 𝓀[𝕂] → ℤ := fun Q => (ordP n Fb (vecOf n Bb) Q).untopD 0
+  set e : PtK3 𝓀[𝕂] → ℤ := fun Q =>
+    ∑ P ∈ Z.filter (fun P => redPtP P = Q), (ordP n F' (vecOf n B') P).untopD 0
+  have hfinK : ∀ P ∈ Z, ordP n F' (vecOf n B') P ≠ ⊤ := fun P hP =>
+    ordP_ne_top n F' hsh' hF'm hF'd hsmK hsepK _ hRK P (hZ1 P hP)
+  have hfinb : ∀ Q, onCurveP n Fb Q → ordP n Fb (vecOf n Bb) Q ≠ ⊤ := fun Q hQ =>
+    ordP_ne_top n Fb hshb hFbm hFbd hsmb hsepb _ hRb Q hQ
+  have hsumK : ∀ Q, ∑ P ∈ Z.filter (fun P => redPtP P = Q), ordP n F' (vecOf n B') P = ((e Q : ℤ) : WithTop ℤ) := by
+    intro Q
+    rw [WithTop.coe_sum]
+    exact Finset.sum_congr rfl fun P hP => (coe_untopD_eq (hfinK P (Finset.mem_filter.1 hP).1)).symm
+  have hle : ∀ Q ∈ U, d Q ≤ e Q := fun Q hQ => by
+    have h := spec_le n M hn hnM F B hF hsh hFm hFd hBsh hBn hsmK hsepK hsmb hsepb hresb Z hZ1 hZ2 Q (hUon Q hQ)
+    rw [← coe_untopD_eq (hfinb Q (hUon Q hQ)), hsumK] at h
+    exact WithTop.coe_le_coe.1 h
+  have hd0 : ∑ Q ∈ U, d Q = 0 := by
+    have h := sum_ordP_zero n Fb hshb hFbm hFbd hsmb hsepb (vecOf n Bb) hRb U
+      (fun ξ η h0 hr => hAU ξ η h0 (by rw [bivOfVec_vecOf n Bb hBbn] at hr; exact hr)) hIU
+    rw [Finset.sum_congr rfl fun Q hQ => if_pos (hUon Q hQ)] at h
+    exact h
+  have he0 : ∑ Q ∈ U, e Q = 0 := by
+    rw [Finset.sum_fiberwise_of_maps_to (fun P hP => Finset.mem_union_left _ (Finset.mem_union_left _
+      (Finset.mem_image_of_mem _ hP)))]
+    have hRKne : resultant F' B' ≠ 0 := hresK
+    have htopK : topF n F' ≠ 0 := (topF_monic_int n F hFm hFd).1.ne_zero
+    set AK : Finset (PtK3 𝕂) := (resultant F' B').roots.toFinset.biUnion fun ξ =>
+      (F'.map (evalRingHom ξ)).roots.toFinset.image fun η => (.inl (ξ, η) : PtK3 𝕂)
+    set IK : Finset (PtK3 𝕂) := (topF n F').roots.toFinset.image Sum.inr
+    have h := sum_ordP_zero n F' hsh' hF'm hF'd hsmK hsepK (vecOf n B') hRK (Z ∪ AK ∪ IK)
+      (fun ξ η h0 hr => Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_biUnion.2 ⟨ξ,
+        Multiset.mem_toFinset.2 ((mem_roots hRKne).2 (by rw [bivOfVec_vecOf n B' hB'n] at hr; exact hr)),
+        Finset.mem_image.2 ⟨η, Multiset.mem_toFinset.2 ((mem_roots (hF'm.map _).ne_zero).2 h0), rfl⟩⟩)))
+      (fun u hu => Finset.mem_union_right _ (Finset.mem_image.2 ⟨u,
+        Multiset.mem_toFinset.2 ((mem_roots htopK).2 hu), rfl⟩))
+    rw [← Finset.sum_subset (s₁ := Z) (fun P hP => Finset.mem_union_left _ (Finset.mem_union_left _ hP))
+      (fun P _ hPZ => by
+        split_ifs with hon
+        · rcases P with ⟨ξ, η⟩ | u
+          · have hB : evalAt B' ξ η ≠ 0 := fun hB => hPZ (hZ2 _ hon fun ξ' η' he => by
+              obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Sum.inl_injective he); exact hB)
+            show (ofENat (ordAff F' (bivOfVec (vecOf n B')) ξ η)).untopD 0 = 0
+            rw [bivOfVec_vecOf n B' hB'n, ordAff_eq_zero_of_ne F' B' ξ η hon (hsmK.1 ξ η hon) hB]
+            rfl
+          · exact absurd (hZ2 _ hon fun ξ η he => absurd he Sum.inr_ne_inl) hPZ
+        · rfl)] at h
+    rw [Finset.sum_congr rfl fun P hP => if_pos (hZ1 P hP)] at h
+    exact h
+  have heq := (Finset.sum_eq_sum_iff_of_le hle).1 (by rw [hd0, he0])
+  by_cases hPbU : Pb ∈ U
+  · rw [hsumK, ← coe_untopD_eq (hfinb Pb hPb)]
+    exact congrArg _ (heq Pb hPbU)
+  · have hZe : Z.filter (fun P => redPtP P = Pb) = ∅ := Finset.filter_eq_empty_iff.2 fun P hP hred =>
+      hPbU (Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_image.2 ⟨P, hP, hred⟩)))
+    rw [hZe, Finset.sum_empty]
+    rcases Pb with ⟨ξ, η⟩ | u
+    · have hr : ¬ (resultant Fb Bb).IsRoot ξ := fun hr => hPbU (hAU ξ η hPb hr)
+      show ofENat (ordAff Fb (bivOfVec (vecOf n Bb)) ξ η) = 0
+      rw [bivOfVec_vecOf n Bb hBbn, ordAff_eq_zero_of_not_root n Fb hFbm hsmb Bb hresb ξ η hPb hr]
+      rfl
+    · exact absurd (hIU u hPb) hPbU
+
 end Spec
 
 end Risch.AlgC.M4.P7
