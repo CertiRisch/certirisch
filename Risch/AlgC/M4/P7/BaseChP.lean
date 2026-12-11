@@ -237,6 +237,124 @@ theorem bc_cover (Q : Risch.GC.K.Place C) (pt : Risch.AlgC.M3.PtK3 T) (h : OverP
   subst hQQ
   exact ⟨Q', e, hlo, hQ'⟩
 
+/-- The value of `π(x)` at a finite place containing it is `exp (−e)` with `e ≥ 1`. -/
+lemma val_mem_exp (v : HeightOneSpectrum (OC C)) (π : K[X]) (hπ0 : π ≠ 0)
+    (hπv : algebraMap K[X] (OC C) π ∈ v.asIdeal) :
+    ∃ e : ℕ, 1 ≤ e ∧ Risch.GC.K.Place.val C (.inl v)
+      (algebraMap (RatFunc K) (FF C) (algebraMap K[X] (RatFunc K) π)) = WithZero.exp (-(e : ℤ)) := by
+  have ha1 : algebraMap (OC C) (FF C) (algebraMap K[X] (OC C) π) =
+      algebraMap (RatFunc K) (FF C) (algebraMap K[X] (RatFunc K) π) := by
+    rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+  have hr0 : algebraMap K[X] (OC C) π ≠ 0 :=
+    (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective K[X] (OC C))).2 hπ0
+  show ∃ e : ℕ, 1 ≤ e ∧ v.valuation (FF C) _ = _
+  rw [← ha1, HeightOneSpectrum.valuation_of_algebraMap]
+  have ha0 := v.intValuation_ne_zero _ hr0
+  have hlt := (v.intValuation_lt_one_iff_mem _).2 hπv
+  generalize v.intValuation (algebraMap K[X] (OC C) π) = a at ha0 hlt ⊢
+  obtain ⟨k, rfl⟩ : ∃ k, a = WithZero.exp k := ⟨_, (WithZero.exp_log ha0).symm⟩
+  have hl : k < 0 := by rw [← WithZero.exp_lt_exp]; simpa using hlt
+  refine ⟨(-k).toNat, by omega, ?_⟩
+  congr 1
+  omega
+
 end Cover
+
+section EOne
+
+variable {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K'] [DecidableEq K'] [CharZero K']
+  (ι : K →+* K') (C : Curve K) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (curveMap ι C).toPolyK)]
+
+lemma coeff_coeff_curveMap (i j : ℕ) :
+    (((curveMap ι C).toPoly.coeff i).coeff j) = ι ((C.toPoly.coeff i).coeff j) := by
+  rw [toPoly_curveMapQ, coeff_map, coe_mapRingHom, coeff_map]
+
+/-- **Constant field extension does not ramify** on class P: a place of `C'` lies over its place of `C` with
+index 1. At infinity, `val(x) = exp 1` on both curves; at a finite place, the multiplicity of one point over both
+places (`mult_eq_e_C`, at an auxiliary service prime of `K'`) is `e_Q` and `e_Q·e`. -/
+theorem bc_e_one (D' : DegOnePrimeSystem K') (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
+    (hsm' : SmoothProjP (curveMap ι C).n
+      ((curveMap ι C).toPoly.map (mapRingHom (algebraMap K' (AlgebraicClosure K')))))
+    {Q' : Risch.GC.K.Place (curveMap ι C)} {Q : Risch.GC.K.Place C} {e : ℕ}
+    (hlo : LiesOverK ι C (curveMap ι C) Q' Q e) : e = 1 := by
+  classical
+  have hC' := classPShape_curveMap ι C hC
+  have hsq' := topSep_curveMap ι C hsq
+  have hn : 1 ≤ C.n := by have := hC.1; omega
+  obtain ⟨he, ιF, hF, hv⟩ := hlo
+  have hx := hv (xF C)
+  rw [hF.1] at hx
+  rcases Q' with v' | w' <;> rcases Q with v | w
+  · -- finite: an auxiliary prime
+    obtain ⟨π, -, hπirr, hπv⟩ := exists_irr_mem C v
+    obtain ⟨eQ, heQ, hval⟩ := val_mem_exp C v π hπirr.ne_zero hπv
+    obtain ⟨B₀, hB₀⟩ := cof_and (cof_and (curveInt_cofinite D' (curveMap ι C))
+      (goodTest_cofinite D' (curveMap ι C) hC' hsm' hsq'))
+      (cofinite_listK D' 1 ((List.range (π.natDegree + 1)).map fun j => ι (π.coeff j)))
+    set R' := D'.find B₀ 1
+    haveI : Fact R'.p.Prime := ⟨D'.prime B₀ 1⟩
+    obtain ⟨σ', hR'⟩ := D'.realizes B₀ 1
+    obtain ⟨⟨hci, hgd⟩, hπL⟩ := hB₀ B₀ le_rfl
+    set σ := σ'.comp ι with hσdef
+    have hint' : ∀ i j, ‖σ' (((curveMap ι C).toPoly.coeff i).coeff j)‖ ≤ 1 := fun i j =>
+      (hR'.isInt_iff _).1 (Risch.AlgC.M4.P2.bivIntK_of R' hR' _ hci i j)
+    have hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1 := fun i j => by
+      have := hint' i j; rwa [coeff_coeff_curveMap] at this
+    simp only [goodTestP, Bool.and_eq_true] at hgd
+    obtain ⟨⟨⟨⟨⟨⟨⟨ha, hai⟩, hbi⟩, hci'⟩, hu⟩, hui⟩, hvi⟩, hwi⟩ := hgd
+    have hgood' : SmoothProjP (curveMap ι C).n (redBivσ σ' (curveMap ι C).toPoly) :=
+      Risch.AlgC.M4.P2.smoothProjP_of R' hR' _ hci ha hai hbi hci' hu hui hvi hwi
+    have hredeq : redBivσ σ C.toPoly = redBivσ σ' (curveMap ι C).toPoly := by
+      ext i j
+      rw [coeff_coeff_redBivσ, coeff_coeff_redBivσ, coeff_coeff_curveMap]
+      rfl
+    have hsmCp' := smoothCp_of_goodRed σ' (curveMap ι C) hC' hint' hgood'
+    have hsmCp := smoothCp_of_goodRed σ C hC hint (by rw [hredeq]; exact hgood')
+    have hπi : ∀ j, ‖σ (π.coeff j)‖ ≤ 1 := fun j => by
+      by_cases hj : j ≤ π.natDegree
+      · by_cases h0 : ι (π.coeff j) = 0
+        · rw [show σ (π.coeff j) = σ' (ι (π.coeff j)) from rfl, h0, map_zero, norm_zero]; exact zero_le_one
+        · exact (hR'.isInt_iff _).1 (hπL _ (List.mem_map.2 ⟨j, List.mem_range.2 (by omega), rfl⟩) h0).1
+      · rw [coeff_eq_zero_of_natDegree_lt (by omega), map_zero, norm_zero]; exact zero_le_one
+    have hπi' : ∀ j, ‖σ' ((π.map ι).coeff j)‖ ≤ 1 := fun j => by rw [coeff_map]; exact hπi j
+    -- a point over `v'`
+    have hτ : (embC σ').comp ι = embC σ := by rw [embC, embC, RingHom.comp_assoc]
+    have hne : {P : Risch.AlgC.M3.PtK3 ℂ_[R'.p] | OverPlσP (embC σ') (curveMap ι C) (.inl v') P}.ncard ≠ 0 := by
+      rw [ncard_over (curveMap ι C) (embC σ') hC' hsq' hsm' (.inl v')]; exact (cntP_pos _ _).ne'
+    obtain ⟨P, hP⟩ := Set.nonempty_of_ncard_ne_zero hne
+    simp only [Set.mem_setOf_eq] at hP
+    rcases P with ⟨ξ, η⟩ | u
+    · have hP2 := bc_incl ι C (embC σ) (embC σ') hτ ⟨he, ιF, hF, hv⟩ _ hP
+      have hm := mult_eq_e_C σ C hn hint hsmCp v ξ η hP2 π hπi hπirr.separable eQ heQ hval
+      have hval' : Risch.GC.K.Place.val (curveMap ι C) (.inl v')
+          (algebraMap (RatFunc K') (FF (curveMap ι C)) (algebraMap K'[X] (RatFunc K') (π.map ι))) =
+          WithZero.exp (-((eQ * e : ℕ) : ℤ)) := by
+        rw [← relMap_polyMap ι C hF, hv, hval, ← WithZero.exp_nsmul,
+          show e • (-(eQ : ℤ)) = -((eQ * e : ℕ) : ℤ) by rw [nsmul_eq_mul]; push_cast; ring]
+      have hm' := mult_eq_e_C σ' (curveMap ι C) hn hint' hsmCp' v' ξ η hP (π.map ι) hπi'
+        hπirr.separable.map (eQ * e) (Nat.one_le_iff_ne_zero.2 (mul_ne_zero (by omega) (by omega))) hval'
+      have hpoly : (((curveMap ι C).toPoly.map (mapRingHom (embC σ'))).map (evalRingHom ξ)) =
+          ((C.toPoly.map (mapRingHom (embC σ))).map (evalRingHom ξ)) := by
+        rw [toPoly_curveMapQ, Polynomial.map_map (mapRingHom ι) (mapRingHom (embC σ')), mapRingHom_comp, hτ]
+      rw [hpoly, hm] at hm'
+      have : eQ * 1 = eQ * e := by rw [mul_one]; exact hm'
+      exact (Nat.eq_of_mul_eq_mul_left (by omega) this).symm
+    · exact (show False from hP).elim
+  · exfalso
+    have h1 := val_xF_le_oneK (curveMap ι C) v'
+    have h2 := one_lt_val_xFK C w
+    rw [hx] at h1
+    exact absurd h1 (not_le.2 (one_lt_pow₀ h2 (by omega)))
+  · exfalso
+    have h1 := one_lt_val_xFK (curveMap ι C) w'
+    have h2 := val_xF_le_oneK C v
+    rw [hx] at h1
+    exact absurd h1 (not_lt.2 (pow_le_one₀ zero_le h2))
+  · rw [val_xF_inf (curveMap ι C) hC' hsq' w', val_xF_inf C hC hsq w, ← WithZero.exp_nsmul] at hx
+    have := WithZero.exp_injective hx
+    simp at this
+    omega
+
+end EOne
 
 end Risch.AlgC.M4.P7
