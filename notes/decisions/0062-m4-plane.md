@@ -6555,6 +6555,60 @@ Done in this commit:
 At the build: the mutant (the degree test removed) goes into the statement pins' mutation spec, and the test forces a
 nonzero-degree divisor through the check.
 
+#### 2.28.26 Progress on (D), and a stop: `ratTailP`'s signed row names the superelliptic remainder (2026-12-11)
+
+**Built since §2.28.25** (branch `adr62-m4`; no `sorry`; T8 rows added for each):
+
+| piece | file | commit |
+|---|---|---|
+| `cl_inf_P` (CL at an infinite place) | `DescP.lean` | `3f25b0e4` |
+| `phi_y_nonneg`, `mult_ge_of_branch` (a polynomial vanishing to order `e` on a branch has a root of multiplicity `≥ e`; `e ≥ 2` by smoothness) | `CoordP.lean` | `d57f3066` |
+| `noPole_P`, `coord_poly_P` (order `≥ 0` at every finite branch place ⇒ polynomial coordinates) | `CoordP.lean` | `f3a57a20` |
+| `principal_descent_P` (the descent core: `u` with orders `e·D(P)`, `degP D = 0` ⇒ `D` principal over `ℚ`) | `DescCoreP.lean` | `168560c3` |
+
+`principal_descent_P` takes the negative-degree step as a hypothesis `hL` (a nonzero element of `L(E)` gives
+`0 ≤ degP E`), which `degK3_liftDivP_nonneg` with `degK3_liftDivP_eq` supplies at the run's prime. P7 is at 10,915
+lines.
+
+**The stop.** §2.28.22's signed row for `ratTailP` forms the remainder as `remIn inp (bReduce (remBlocks inp bs))`.
+`remBlocks` (M2-D18) is the superelliptic remainder:
+- it reads `T := (superF J.C).getD 0` and differentiates with `y′ = T′y/(nT)` and `yⁿ = T` (`yDer`, `mulMatG`, `ldTr`);
+- its soundness (`gVal_remBlocks`, `remTail_holds3`) assumes `superM1` or `SupBase`.
+
+On a class P curve that is not superelliptic, such as `y³ + xy + x³ + 1`, `superF` is `none`, so `T = 0` and the
+value is meaningless. §2.28.2 step 5, which was signed earlier, describes a different computation: `y′ = −F_x/F_y`,
+with `F_y` inverted through a Bézout pair with `F`, and `a⁻¹` from `pc`. So the row and the design disagree. Following
+the row would make P7-S7 false.
+
+**Proposal: a new P7-D6′ `remP inp pc c : BElt`, the remainder `g − c·a′/a` on `powB` over `ℚ[x]`**, computed from
+`inp` and the witness `pc` only (rule 9c):
+- `a = u/δ`, with `u` given by `pc.u` in coordinates on `powB` and `δ = piPow ps pc.aexp`;
+- `a′/a = u′/u − δ′/δ`;
+- `u′ = Σₖ (uₖ′ yᵏ + k·uₖ yᵏ⁻¹·y′)`;
+- `y′ = −F_x/F_y`, with `1/F_y = adj(M_{F_y})·e₀ / det M_{F_y}`. Here `M_b` is multiplication by `b` on `powB`, through
+  `mcPowP`'s structure constants. The determinant is the norm of `F_y`, which is nonzero because `F` is separable in
+  `y` (characteristic 0).
+- `1/u = adj(M_u)·e₀ / det M_u` in the same way, so no inverse witness needs checking. `pc.u'` is not used.
+- The result goes through `bReduce` and then `remIn`.
+
+Then `ratTailP` sends `remIn inp (remP inp pc c)` to `residueFreeP`, as the row says, with only the remainder's name
+changed. Its soundness lemma is `gVal_remP`: the remainder's value is `g − c·a′/a` in every realization. P7-S7 is
+unchanged.
+
+**Options.**
+- **(a) `remP` by adjugates for both `F_y` and `u` (recommended).** One mechanism (M2's `ldTr` already computes
+  adjugates of `mulMatG`, so `Matrix.adjugate` is computable), and no witness check. About 500–900 lines: the
+  definition, the coordinate derivative, and `gVal_remP`.
+- **(b) `remP` using `pc.u'` for `1/u`.** This needs `prinOfP`'s certificate to carry `u·u′ = δ·δ′` checked, which
+  `invOfP`'s self-check gives. The adjugate is still needed for `F_y`. It saves little.
+
+Either way, §2.28.22's row is amended in place (`remBlocks` → `remP`), and `remP` joins P7-D6 for sign-off. Its
+sanity tests are one non-superelliptic class P curve (`remP` against a direct computation of `g − c·a′/a`) and a
+degenerate `c = 0` (the remainder is `g`).
+
+**Unaffected, and next after the decision:** `trager_P` (Trager's step plus P7-S5 into `principal_descent_P`),
+`ratBranchP`'s `notElementary` branches (degree test, `prinOfP = none`), and P7-S8's totality.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
