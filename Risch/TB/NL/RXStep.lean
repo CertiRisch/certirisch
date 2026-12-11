@@ -22,11 +22,12 @@ set_option linter.unusedSectionVars false
 variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] [Field K] [DecidableEq K]
   [CharZero K] [ConstSpan K] {φ : K₀ →+* K} {z₀ : ℂ} {κ'' : K₀ →+* M z₀} {S : ExpLog (M z₀)}
   {e₀ : ExprK K₀}
+  {K₁ : Type} [Field K₁] [DecidableEq K₁] [CharZero K₁] [ConstSpan K₁] {sub0 : List (ExprK K₁)}
 
 /-- The fold of witness pushes extends the annotations; with no witness generator at its end it
 pushed nothing. -/
-theorem pushF_fold_noW {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {p : ℕ}
-    {rn : BRun K} : ∀ (ws : List (LW K)) (b0 bb : BSt K₀ K),
+theorem pushF_fold_noW {cf : BCfg K₁ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₁)} {p : ℕ}
+    {rn : BRun K} : ∀ (ws : List (LW K)) (b0 bb : BSt K₁ K),
       ws.foldl (pushF cf sub sub0 p rn) (.go b0) = .go bb →
       b0.anns <+: bb.anns ∧ (hasW bb = false → bb = b0)
   | [], b0, bb, h => by
@@ -58,11 +59,11 @@ theorem pushF_fold_noW {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (E
       cases h
 
 /-- A step through `apply` with an empty ledger at its end keeps `RX`. -/
-theorem apply_rx (hι : Function.Injective φ) (hdef : e₀.Defined κ'' S (X z₀)) {cf : BCfg K₀ K}
-    {b b' : BSt K₀ K} {p : ℕ} {a : AnnC K} {L : List (LedgerE K)}
-    {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)}
+theorem apply_rx (hι : Function.Injective φ) (hdef : e₀.Defined κ'' S (X z₀)) {cf : BCfg K₁ K}
+    {b b' : BSt K₁ K} {p : ℕ} {a : AnnC K} {L : List (LedgerE K)}
+    {a0 : Option (AnnC K₁ × List (LedgerE K₁))} {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)}
     {epos : List ℕ} {base : List (Piece K × Bool)} (I : RX φ κ'' S e₀ b.s) (hsh : ∀ h ∈ b.s.sh, h = 0)
-    (h : b.apply cf (e₀.mapC φ).subterms e₀.subterms p a L a0 gen ev epos base = .go b')
+    (h : b.apply cf (e₀.mapC φ).subterms sub0 p a L a0 gen ev epos base = .go b')
     (hL : b'.L = [])
     (hgenE : ∀ d c q m, a = .genE d c q m → d = 1 ∧ ∀ z ∈ c, z = 0)
     (hgenL : ∀ h, a = .genL h → h = 0) (hW : ∀ u hh, a ≠ .genW u hh)
@@ -72,7 +73,7 @@ theorem apply_rx (hι : Function.Injective φ) (hdef : e₀.Defined κ'' S (X z�
   exact I.visit hι hdef hsh hv hgenE hgenL hW hreg
 
 /-- A log rewrite's annotations extend the state's. -/
-theorem logRw_anns {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+theorem logRw_anns {cf : BCfg K₁ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₁)} {b b' : BSt K₁ K}
     {p : ℕ} {c : ExprK K} (h : bstep.logRw cf sub sub0 b p c = .go b') : b.anns <+: b'.anns := by
   unfold bstep.logRw at h
   dsimp only at h
@@ -81,9 +82,9 @@ theorem logRw_anns {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK
   all_goals rw [(apply_fields_cs h).2.1]; exact List.prefix_append _ _
 
 /-- **A log rewrite keeps the exact realization.** -/
-theorem logRw_rx (hι : Function.Injective φ) (hdef : e₀.Defined κ'' S (X z₀)) {cf : BCfg K₀ K}
-    {b b' : BSt K₀ K} {p : ℕ} {c : ExprK K} (I : RX φ κ'' S e₀ b.s) (hsh : ∀ h ∈ b.s.sh, h = 0)
-    (h : bstep.logRw cf (e₀.mapC φ).subterms e₀.subterms b p c = .go b') (hL : b'.L = [])
+theorem logRw_rx (hι : Function.Injective φ) (hdef : e₀.Defined κ'' S (X z₀)) {cf : BCfg K₁ K}
+    {b b' : BSt K₁ K} {p : ℕ} {c : ExprK K} (I : RX φ κ'' S e₀ b.s) (hsh : ∀ h ∈ b.s.sh, h = 0)
+    (h : bstep.logRw cf (e₀.mapC φ).subterms sub0 b p c = .go b') (hL : b'.L = [])
     (hreg : IsRegularTowerK b'.s.T) : Nonempty (RX φ κ'' S e₀ b'.s) ∧ ∀ h ∈ b'.s.sh, h = 0 := by
   unfold bstep.logRw at h
   dsimp only at h
@@ -97,11 +98,11 @@ theorem logRw_rx (hι : Function.Injective φ) (hdef : e₀.Defined κ'' S (X z�
     · intro _ _ ha; cases ha
 
 /-- **A split without witness generators, then the log rewrite, keeps the exact realization.** -/
-theorem split_rx (hι : Function.Injective φ) (hdef : e₀.Defined κ'' S (X z₀)) {cf : BCfg K₀ K}
-    {rn : BRun K} {p : ℕ} {c : ExprK K} {ws : List (LW K)} {b0 bb b' : BSt K₀ K}
-    (hfold : ws.foldl (pushF cf (e₀.mapC φ).subterms e₀.subterms p rn) (.go b0) = .go bb)
+theorem split_rx (hι : Function.Injective φ) (hdef : e₀.Defined κ'' S (X z₀)) {cf : BCfg K₁ K}
+    {rn : BRun K} {p : ℕ} {c : ExprK K} {ws : List (LW K)} {b0 bb b' : BSt K₁ K}
+    (hfold : ws.foldl (pushF cf (e₀.mapC φ).subterms sub0 p rn) (.go b0) = .go bb)
     (I : RX φ κ'' S e₀ b0.s) (hsh : ∀ h ∈ b0.s.sh, h = 0)
-    (h : bstep.logRw cf (e₀.mapC φ).subterms e₀.subterms bb p c = .go b') (hL : b'.L = [])
+    (h : bstep.logRw cf (e₀.mapC φ).subterms sub0 bb p c = .go b') (hL : b'.L = [])
     (hW : hasW b' = false) (hreg : IsRegularTowerK b'.s.T) :
     Nonempty (RX φ κ'' S e₀ b'.s) ∧ ∀ h ∈ b'.s.sh, h = 0 := by
   obtain ⟨-, hnoW⟩ := pushF_fold_noW ws b0 bb hfold
@@ -120,10 +121,10 @@ theorem split_rx (hι : Function.Injective φ) (hdef : e₀.Defined κ'' S (X z�
 /-- **One builder step keeps the exact realization**, in a pass with no tower scale, no log
 combination and no shifts, when the step ends with an empty ledger and no witness generator. -/
 theorem bstep_go_rx (hι : Function.Injective φ) (hdef : e₀.Defined κ'' S (X z₀))
-    {cf : BCfg K₀ K} {rn : BRun K} (hscale : rn.scale = []) (hlc : rn.lc = [])
-    (hshift : rn.shift = []) {b b' : BSt K₀ K} {p : ℕ} (I : RX φ κ'' S e₀ b.s)
+    {cf : BCfg K₁ K} {rn : BRun K} (hscale : rn.scale = []) (hlc : rn.lc = [])
+    (hshift : rn.shift = []) {b b' : BSt K₁ K} {p : ℕ} (I : RX φ κ'' S e₀ b.s)
     (hsh : ∀ h ∈ b.s.sh, h = 0) (hT : IsRegularTowerK b.s.T)
-    (h : bstep cf rn (e₀.mapC φ).subterms e₀.subterms b p = .go b')
+    (h : bstep cf rn (e₀.mapC φ).subterms sub0 b p = .go b')
     (hL : b'.L = []) (hW : hasW b' = false) :
     Nonempty (RX φ κ'' S e₀ b'.s) ∧ ∀ h ∈ b'.s.sh, h = 0 := by
   have hT' := bstep_go_rinv hT h
@@ -167,7 +168,7 @@ theorem bstep_go_rx (hι : Function.Injective φ) (hdef : e₀.Defined κ'' S (X
         (fun _ _ ha => by cases ha) hT'
       exact ⟨⟨I'⟩, hs'⟩
   all_goals first
-    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | exact (‹∀ (b' : BSt K₁ K), _ = BR.go b' → False› _ h).elim
     | skip
   -- the split's pushes (none: no witness generator), then the rewrite
   all_goals

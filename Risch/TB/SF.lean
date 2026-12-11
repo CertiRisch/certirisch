@@ -1302,7 +1302,7 @@ theorem towerSF_of_pass (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
       · exact .inl (pickC_mem _ _ _ _ hb)
       · split at hb
         · split_ifs at hb with hds
-          · exact .inr ⟨_, hds, pickC_mem _ _ _ _ hb⟩
+          · exact .inr ⟨_, (Bool.and_eq_true _ _ ▸ hds).1, pickC_mem _ _ _ _ hb⟩
           · exact .inl (pickC_mem _ _ _ _ hb)
         · exact .inl (pickC_mem _ _ _ _ hb)
     rcases hmem with hmem | ⟨c2, hc2, hmem⟩

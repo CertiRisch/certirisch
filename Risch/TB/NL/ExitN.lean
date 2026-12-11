@@ -21,35 +21,36 @@ set_option linter.unusedSectionVars false
 variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] [Field K] [DecidableEq K]
   [CharZero K] [ConstSpan K] {φ : K₀ →+* K} {κ : K₀ →+* ℂ} {z₀ : ℂ} {κ'' : K₀ →+* M z₀}
   {S : ExpLog (M z₀)} {e₀ : ExprK K₀}
+  {K₁ : Type} [Field K₁] [DecidableEq K₁] [CharZero K₁] [ConstSpan K₁] {sub0 : List (ExprK K₁)}
 
 /-- Both invariants at a pass state with positions `[0, m)` visited. -/
 def XInv (φ : K₀ →+* K) (κ : K₀ →+* ℂ) (κ'' : K₀ →+* M z₀) (S : ExpLog (M z₀)) (e₀ : ExprK K₀)
-    (rn : BRun K) (m : ℕ) (b : BSt K₀ K) : Prop :=
+    (rn : BRun K) (m : ℕ) (b : BSt K₁ K) : Prop :=
   Nonempty (RX φ κ'' S e₀ b.s) ∧ (∃ cls, SIn φ κ rn b.s.T b.isExp b.gpos b.base cls) ∧
     (∀ h ∈ b.s.sh, h = 0) ∧ IsRegularTowerK b.s.T ∧ b.s.val.map Prod.fst = List.range m
 
 /-- **The invariants to where the pass stops.** -/
 theorem walk_all_nl (hι : Function.Injective φ) (hdef : e₀.Defined κ'' S (X z₀))
-    {cf : BCfg K₀ K} {rn : BRun K} (hscale : rn.scale = []) (hlc : rn.lc = [])
+    {cf : BCfg K₁ K} {rn : BRun K} (hscale : rn.scale = []) (hlc : rn.lc = [])
     (hshift : rn.shift = []) :
-    ∀ (k a : ℕ) (b : BSt K₀ K), XInv φ κ κ'' S e₀ rn a b →
-      (stOf (bpass.go cf rn (e₀.mapC φ).subterms e₀.subterms (List.range' a k) b)).L = [] →
-      hasW (stOf (bpass.go cf rn (e₀.mapC φ).subterms e₀.subterms (List.range' a k) b)) = false →
-      ∃ m, XInv φ κ κ'' S e₀ rn m (W0.lastGo cf rn (e₀.mapC φ).subterms e₀.subterms (List.range' a k) b) ∧
-        (bpass.go cf rn (e₀.mapC φ).subterms e₀.subterms (List.range' a k) b =
-          .go (W0.lastGo cf rn (e₀.mapC φ).subterms e₀.subterms (List.range' a k) b) ∨
-         bpass.go cf rn (e₀.mapC φ).subterms e₀.subterms (List.range' a k) b =
-          bstep cf rn (e₀.mapC φ).subterms e₀.subterms
-            (W0.lastGo cf rn (e₀.mapC φ).subterms e₀.subterms (List.range' a k) b) m)
+    ∀ (k a : ℕ) (b : BSt K₁ K), XInv φ κ κ'' S e₀ rn a b →
+      (stOf (bpass.go cf rn (e₀.mapC φ).subterms sub0 (List.range' a k) b)).L = [] →
+      hasW (stOf (bpass.go cf rn (e₀.mapC φ).subterms sub0 (List.range' a k) b)) = false →
+      ∃ m, XInv φ κ κ'' S e₀ rn m (W0.lastGo cf rn (e₀.mapC φ).subterms sub0 (List.range' a k) b) ∧
+        (bpass.go cf rn (e₀.mapC φ).subterms sub0 (List.range' a k) b =
+          .go (W0.lastGo cf rn (e₀.mapC φ).subterms sub0 (List.range' a k) b) ∨
+         bpass.go cf rn (e₀.mapC φ).subterms sub0 (List.range' a k) b =
+          bstep cf rn (e₀.mapC φ).subterms sub0
+            (W0.lastGo cf rn (e₀.mapC φ).subterms sub0 (List.range' a k) b) m)
   | 0, a, b, h, _, _ => ⟨a, h, Or.inl (by simp [List.range', bpass.go, W0.lastGo])⟩
   | k + 1, a, b, ⟨⟨I⟩, ⟨cls, hS⟩, hsh, hT, hpos⟩, hL, hW => by
     rw [List.range'_succ] at hL hW ⊢
     simp only [W0.lastGo, bpass.go] at hL hW ⊢
-    cases h : bstep cf rn (e₀.mapC φ).subterms e₀.subterms b a with
+    cases h : bstep cf rn (e₀.mapC φ).subterms sub0 b a with
     | go b' =>
       rw [h] at hL hW
       dsimp only at hL hW ⊢
-      have hE := pass_mono (cf := cf) (rn := rn) (sub := (e₀.mapC φ).subterms) (sub0 := e₀.subterms)
+      have hE := pass_mono (cf := cf) (rn := rn) (sub := (e₀.mapC φ).subterms) (sub0 := sub0)
         (List.range' (a + 1) k) b'
       have hW' := hE.noW hW
       obtain ⟨⟨I'⟩, hsh'⟩ := bstep_go_rx hι hdef hscale hlc hshift I hsh hT h (hE.L_nil hL) hW'
@@ -63,7 +64,7 @@ theorem walk_all_nl (hι : Function.Injective φ) (hdef : e₀.Defined κ'' S (X
 coordinate. -/
 theorem no_bad_nl (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c))
     (hdef : e₀.Defined κ'' S (X z₀)) (hch : ChainTrans (C := ℂ) κ'' S (X z₀) e₀) {rn : BRun K}
-    {m : ℕ} {F : BSt K₀ K} (hP : XInv φ κ κ'' S e₀ rn m F) {c : ExprK K}
+    {m : ℕ} {F : BSt K₁ K} (hP : XInv φ κ κ'' S e₀ rn m F) {c : ExprK K}
     (hn : (e₀.mapC φ).subterms[m]? = some (.exp c))
     {v : LvlK K F.s.n} (hg : F.s.get (posOf (e₀.mapC φ).subterms c) = some v) {r : Fin F.s.n → ℚ}
     (hr : spanQS F.s.T.w (F.s.T.D v) = some r)
@@ -92,11 +93,11 @@ theorem no_bad_nl (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algebraMa
 
 /-- **No `rootOverLog` and no tower rescale** at the pass's stopping state. -/
 theorem exit_nl (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c))
-    (hdef : e₀.Defined κ'' S (X z₀)) (hch : ChainTrans (C := ℂ) κ'' S (X z₀) e₀) {cf : BCfg K₀ K}
-    {rn : BRun K} {m : ℕ} {F : BSt K₀ K} (hP : XInv φ κ κ'' S e₀ rn m F) {b' : BSt K₀ K} :
-    bstep cf rn (e₀.mapC φ).subterms e₀.subterms F m ≠ .fail .rootOverLog b' ∧
-      ∀ upd p, bstep cf rn (e₀.mapC φ).subterms e₀.subterms F m ≠ .rescale upd p b' := by
-  have key : ∀ (r' : BR K₀ K), bstep cf rn (e₀.mapC φ).subterms e₀.subterms F m = r' → ¬ isNR r' →
+    (hdef : e₀.Defined κ'' S (X z₀)) (hch : ChainTrans (C := ℂ) κ'' S (X z₀) e₀) {cf : BCfg K₁ K}
+    {rn : BRun K} {m : ℕ} {F : BSt K₁ K} (hP : XInv φ κ κ'' S e₀ rn m F) {b' : BSt K₁ K} :
+    bstep cf rn (e₀.mapC φ).subterms sub0 F m ≠ .fail .rootOverLog b' ∧
+      ∀ upd p, bstep cf rn (e₀.mapC φ).subterms sub0 F m ≠ .rescale upd p b' := by
+  have key : ∀ (r' : BR K₁ K), bstep cf rn (e₀.mapC φ).subterms sub0 F m = r' → ¬ isNR r' →
       False := by
     intro r' h hr'
     unfold bstep at h

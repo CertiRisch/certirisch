@@ -2800,6 +2800,24 @@ theorem buildFQ_noWit_cert_nodesc (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
 #same_binders S2bStatements.buildFQ_noWit_cert_nodesc Risch.S2b.buildFQ_noWit_cert_nodesc
 end T_buildFQ_noWit_cert_nodesc
 
+/-! ADR 0063 step 4.3 (signed off 2026-12-11; D1(a), the lead 2026-12-11): S4-S4 in full,
+`buildFQ_noWit_cert` (pass 2's certificate is taken only when it carries no witness generator). -/
+
+section T_buildFQ_noWit_cert
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+theorem buildFQ_noWit_cert (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (h : NoWitRun (cfFQ rep k (nEL e₀)) e₀)
+    {c : RepCertC (FQ k) (FQ (k + nEL e₀))} (hb : buildFQ rep k e₀ = .ok c) :
+    c.hasW = false ∧ (c.descent = none → ∃ rn,
+      Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms rn ∧
+      c.ledger = (BR.st (bpass (cfFQ rep k (nEL e₀)) rn (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms
+        e₀.subterms [] [] (some []))).L) :=
+  by
+  first | (apply _root_.Risch.S2b.buildFQ_noWit_cert <;> assumption) | exact _root_.Risch.S2b.buildFQ_noWit_cert
+#same_type S2bStatements.buildFQ_noWit_cert _root_.Risch.S2b.buildFQ_noWit_cert
+#same_binders S2bStatements.buildFQ_noWit_cert Risch.S2b.buildFQ_noWit_cert
+end T_buildFQ_noWit_cert
+
 section D_ptDyn_C
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)

@@ -23,6 +23,7 @@ local notation "tp" => CPolynomial.toPoly
 
 variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] [Field K] [DecidableEq K]
   [CharZero K] [ConstSpan K] {φ : K₀ →+* K}
+  {K₁ : Type} [Field K₁] [DecidableEq K₁] [CharZero K₁] [ConstSpan K₁]
 
 theorem pv_map0 (a₀ : Poly K₀) :
     pv 0 (⟨0, polyMapF φ a₀⟩ : Piece K) = LvlK.mapRH φ 0 (pv 0 (⟨0, a₀⟩ : Piece K₀)) := by
@@ -419,7 +420,7 @@ theorem l5_core (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c)) {s : StC 
 `[0, p)` visited), an exp node whose argument's derivative has span coordinates `r`, with its unsplit
 log coordinates integral, has every coordinate integral. -/
 theorem l5_nl (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c))
-    {rn : BRun K} {b : BSt K₀ K} (I : RX φ κ'' S e₀ b.s) (hT : IsRegularTowerK b.s.T)
+    {rn : BRun K} {b : BSt K₁ K} (I : RX φ κ'' S e₀ b.s) (hT : IsRegularTowerK b.s.T)
     {cls : List (Option (Piece K))} (hS : SIn φ κ rn b.s.T b.isExp b.gpos b.base cls)
     {p : ℕ} {b₀ : ExprK K₀} (hn₀ : e₀.subterms[p]? = some (.exp b₀))
     {v : LvlK K b.s.n} (hg : b.s.get (posOf (e₀.mapC φ).subterms (b₀.mapC φ)) = some v)
