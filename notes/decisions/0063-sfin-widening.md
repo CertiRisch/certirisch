@@ -1708,3 +1708,11 @@ patterns moved to the amended texts.
 
 **Revised estimate:** D1 (a) 100–200; D2 (b) 250–400; 4.4 300–800; 4.5 400–1,000. Step 4 in all
 (4.1–4.5) about 5,000–6,500 raw lines, under the 11,000 trigger.
+
+### 11.15 The lead's decisions at the 4.3 checkpoint (2026-12-11), verbatim
+
+> D1(a) signed off: buildCT takes pass 2's certificate only when it
+> carries no witness generator, else pass 1's; pins and a mutant. D2(b)
+> signed off: ledgerIndep_iff's converse restated under NoWitRun; update
+> its signed text and pin. Pins in 47440490 signed off. Then gate 4.3,
+> then 4.4 and 4.5.
