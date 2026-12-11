@@ -1632,3 +1632,16 @@ a descent), 3 with a non-free ledger, 1 builder refusal. No witness certificate 
 > 11,000; checkpoint at 3,000 new lines in 4.3 as planned. Separately,
 > with the next trust-base batch: fix the docs-only merge script so its
 > commit message isn't hard-coded.
+
+**The reason for the order** (the lead, 2026-12-11), verbatim:
+
+> For the ADR record of the 4.3-vs-notFree choice: the reason is
+> mathematical scope and dependency, not corpus counts. Step 4 completes
+> the pure transcendental class (conditional on independence of the
+> ledger constants); the notFree ADR mainly concerns algebraic constants,
+> at the edge of the mixed algebraic–transcendental work; and its last
+> stage needs 4.3's walk invariants. Corpus figures are a measure of the
+> theorem's reach over existing behaviour, not the reason for the order.
+
+So §11.12's corpus counts (799 against 3) measure each theorem's reach over existing behaviour;
+they are not the reason for the order.
