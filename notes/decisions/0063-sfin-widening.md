@@ -798,3 +798,48 @@ The lead's decision, verbatim:
 branch `adr63-step2` (`cdb3f977`). It passed, exit 0: "2 positive controls; 86 perturbed copies
 rejected by Lean; 10 perturbed texts rejected by the text check; the refuse-everything builder
 rejected at complete only".
+
+### 9.9 Step 2 proved (2026-12-10)
+
+Every step 2 statement is proved on branch `adr63-step2`, with no `sorry`. The class is
+`sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀` (§9.7).
+
+| Statement | Lean name | Proof |
+|---|---|---|
+| S2-S1 (TB-S8, amended in place) | `buildFQ_complete` | Each refusal is excluded. The guard is excluded by `sfIn`, or by `noLedgerB` through the converse `NL.noLedgerB_of_run`. `undefined` after a witness generator is excluded because the run has none. `"repeat"` is excluded by `loopA_no_repeat` or `loopA_no_repeat_nl`. The fuel is excluded by S2-S3. |
+| S2-S2 (TB-S8a, amended in place) | `sfIn_towerSF` (`Risch/TB/NL/TowerSF.lean`) | Factored into `towerSF_of_pass` in `SF.lean`. The `sfIn` case is ADR 0055's proof, kept as `sfIn_towerSF_sf`. The other case uses S2-S5a's pass-end lemma. |
+| S2-S3 (TB-S12, amended in place) | `fuelOf_sufficient` | The proof is unchanged: it never used the class. The passes bound is extracted as `reached_passes_le`. |
+| S2-S4 (the `rootOverLog` meaning) | `buildFQ_rootOverLog` (`S6Root.lean`) | The `noLedgerB` case is `NL.loopA_ne_root_nl'`: exact realization `RX`, split invariant `SIn`, and L5 through `flat_pure`. |
+| S2-S5a | `noLedgerRun_noSymRun` | `NL.LX` needs no realization: the tower and the visited values lift exactly from `K₀` along every `go` step, for any tower scale and log combination. A non-`go` step keeps the tower or carries a witness generator (`NL.bstep_keepT`). |
+| S2-S5b | `noLedgerB_spec` | `NL.noLedgerB_reached`. |
+| S2-S6 | `TowerBuilderFQ.complete` | The field is widened. The instance passes `buildFQ_complete` unchanged. `builder_builds_x` and S2b's `CompleteOn` pass `Or.inl`. |
+
+**Deviations from the signed texts.** None changes a statement's meaning.
+
+- `NoLedgerRun` and `NoSymRun` read the pass's state through `Risch.TB.BR.st`, a new definition in
+  `Builder.lean`. It is definitionally ADR 0055's `Sup.BR.st`. The draft's text names `Sup.BR.st`,
+  but `Interface.lean`, where `TowerBuilderFQ.complete` needs `NoLedgerRun`, does not import
+  `Support.lean`. `BR.st` is pinned by `pin_def`, and a mutant (`BR.st` forgetting the ledger) is
+  rejected.
+- `NoLedgerRun`, `SymFreeSt` and `NoSymRun` live in `Interface.lean`, in namespace `Risch.TB`. The
+  two new theorems are `Risch.TB.noLedgerRun_noSymRun` and `Risch.TB.noLedgerB_spec`; the draft had
+  namespace `Step2Draft`.
+
+**Checks run on the branch (`f6a3453e`).**
+
+- `lake build`: green (5873 jobs).
+- `#print axioms` on `sfIn_towerSF`, `buildFQ_complete`, `fuelOf_sufficient`,
+  `noLedgerRun_noSymRun`, `noLedgerB_spec`, `NL.noLedgerB_of_run` and `towerBuilderFQ`:
+  `[propext, Classical.choice, Quot.sound]` for each.
+- The `sorry`/`admit` scan over `Risch/` and `Test/` is empty.
+- `python3 scripts/test_adr55_statements.py --jobs 3`: exit 0. "2 positive controls; 101 perturbed
+  copies rejected by Lean; 15 perturbed texts rejected by the text check; the refuse-everything
+  builder rejected at complete only."
+  - The new mutants are each widened statement in its ADR 0055 text, `NoSymRun` in place of
+    `NoLedgerRun`, `NoLedgerRun` without the witness conjunct or on the first pass only, a vacuous
+    `SymFreeSt`, `BR.st` forgetting the ledger, S2-S5a reversed, and S2-S5b without its check or
+    concluding `sfIn`.
+- `scripts/ci_local/preflight.sh`: passed, after lemma-map row RISCH-0063-1.
+
+Size: the branch's `Risch/` diff is +4619/−87 lines in 37 files, 4332 of them in `Risch/TB/NL/`.
+That is above the 2,500-line checkpoint (reported at about 2,400) and below the 8,000-line trigger.
