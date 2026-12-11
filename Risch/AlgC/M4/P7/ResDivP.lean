@@ -48,4 +48,21 @@ def resDivP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput) (
   let m := denLcmL (qs.flatten ++ qi)
   (m, s, ⟨qs.map (·.map fun q : ℚ => (q * (m : ℚ)).num), qi.map fun q : ℚ => (q * (m : ℚ)).num⟩)
 
+section Basic
+
+variable (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput) (N : ℕ)
+
+lemma resDivP_m : 1 ≤ (resDivP F S inp N).1 := denLcmL_pos _
+
+lemma resDivP_s : (resDivP F S inp N).2.1 = supportP F S inp N := rfl
+
+theorem checkMults_resDivP : Risch.GC.K.checkMults (resDivP F S inp N).2.1 (resDivP F S inp N).2.2 = true := by
+  simp only [resDivP, Risch.GC.K.checkMults, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.length_map,
+    and_true, true_and]
+  intro fm hfm
+  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hfm
+  simp [List.getElem_zip]
+
+end Basic
+
 end Risch.AlgC.M4.P7
