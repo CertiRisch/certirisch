@@ -19,7 +19,7 @@ open scoped Differential
 variable {C L : Type*} [Field C] [Field L] [Differential L] [Algebra C L] [CharZero L]
 
 /-- The derivative restricted to a differential intermediate field. -/
-def dF (F : IntermediateField C L) (hF : ∀ a ∈ F, a′ ∈ F) (a : F) : F := ⟨(a : L)′, hF a a.2⟩
+def dFld (F : IntermediateField C L) (hF : ∀ a ∈ F, a′ ∈ F) (a : F) : F := ⟨(a : L)′, hF a a.2⟩
 
 theorem sum_deriv_eq {F : IntermediateField C L} (hF : ∀ a ∈ F, a′ ∈ F) (v : L) (P : F[X])
     (n : ℕ) (hn : P.natDegree = n) :
@@ -43,7 +43,7 @@ theorem mem_of_isAlgebraic_deriv_mem (hC : ∀ y : L, y′ = 0 → y ∈ (algebr
   have hn : m + 1 = P.natDegree := hn'.symm
   set b : F := ⟨v′, hv⟩
   set Q : F[X] := ∑ i ∈ Finset.range (m + 1),
-    Polynomial.C (dF F hF (P.coeff i) + ((i + 1 : ℕ) : F) * P.coeff (i + 1) * b) * X ^ i with hQ
+    Polynomial.C (dFld F hF (P.coeff i) + ((i + 1 : ℕ) : F) * P.coeff (i + 1) * b) * X ^ i with hQ
   have hlead : P.coeff (m + 1) = 1 := by
     have := hmon.coeff_natDegree; rwa [← hn] at this
   -- `Q(v) = (P(v))′ = 0`
@@ -59,7 +59,7 @@ theorem mem_of_isAlgebraic_deriv_mem (hC : ∀ y : L, y′ = 0 → y ∈ (algebr
     rw [e1, e2, ← Finset.sum_add_distrib] at h0
     rw [hQ, map_sum, ← h0]
     refine Finset.sum_congr rfl fun i _ => ?_
-    simp only [map_mul, aeval_C, aeval_X_pow, IntermediateField.algebraMap_apply, dF, b,
+    simp only [map_mul, aeval_C, aeval_X_pow, IntermediateField.algebraMap_apply, dFld, b,
       IntermediateField.coe_add, IntermediateField.coe_mul, map_natCast]
     push_cast
     ring
@@ -81,7 +81,7 @@ theorem mem_of_isAlgebraic_deriv_mem (hC : ∀ y : L, y′ = 0 → y ∈ (algebr
   have hcoef : ((P.coeff m : L))′ + ((m + 1 : ℕ) : L) * v′ = 0 := by
     have h1 : (Q.coeff m : L) = 0 := by rw [hQ0]; simp
     rw [hQ, Polynomial.finset_sum_coeff, Finset.sum_eq_single m] at h1
-    · simp only [Polynomial.coeff_C_mul_X_pow, if_true, dF, b, hlead, mul_one] at h1
+    · simp only [Polynomial.coeff_C_mul_X_pow, if_true, dFld, b, hlead, mul_one] at h1
       simpa using h1
     · intro j _ hj; rw [Polynomial.coeff_C_mul_X_pow, if_neg (Ne.symm hj)]
     · intro h; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self m)) h
