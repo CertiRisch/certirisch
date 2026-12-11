@@ -4754,6 +4754,24 @@ Built since §2.27.27 (standard axioms, no `sorry`):
 - The fibre at infinity is `checkFibre_fibreQP` on `C.atInf` (smooth by `smoothProjP_atInf`), over `π = t`.
 - The `SuppFacts` assembly for `supportP` (≈ 100).
 
+#### 2.27.29 Sign-offs: `precPP`, and the `prinOf` signature change (2026-12-11)
+
+The lead (2026-12-11): "precPP and the prinOf signature change (1634dfd0): signed off; note the latter in the ADR."
+- **`precPP`** (P6-S6's precision hypothesis, §2.27.27) is signed off as built.
+- **The signature change** (`1634dfd0`) is signed off. Seven proof lemmas of milestones 2 and 3 took
+  `hmax : BasisFacts C (powBK n) (mcPowK C)` and now take `{mcB : MaxCert K} (hmax : BasisFacts C (powBK n) mcB)`:
+  `condVecK_combUK`, `linL_condAllK`, `condVecK_zero_iff`, `condVecK_zero_iff_val`, `condAllK_zero_iff`,
+  `ordFin_exactK` and `ordInf_exact3`/`ordInf_exact3_S` (with `OrdInfSome3`'s use).
+  - The proofs used `hmax` only as `BasisFacts`.
+  - No statement check pins these lemmas.
+  - Every call site still elaborates, with `mcB` inferred.
+  - `lake build Risch` passes.
+
+  P's `prinOfP` uses them with `mcPowP`.
+
+Next: the `ℚ(α)` fibres, the fibre at infinity and the `SuppFacts` assembly. Then `supportP`'s, `prinOfP`'s and
+`precPP`'s bodies come together for sign-off, followed by the gate prerequisites.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
