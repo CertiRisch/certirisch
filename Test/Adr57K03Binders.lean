@@ -596,6 +596,7 @@ import Risch.AlgC.M4.P7.PrimeTestsP
 import Risch.AlgC.M4.P7.PrimeP
 import Risch.AlgC.M4.P7.WitKP
 import Risch.AlgC.M4.P7.PrimeCofP
+import Risch.AlgC.M4.P7.BaseChP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1143,6 +1144,15 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P7.bivσ_map_red, "σ"),
   (`Risch.AlgC.M4.P7.bivσ_map_psi, "σ"),
   (`Risch.AlgC.M4.P7.psi_toZp, "σ"),
+  (`Risch.AlgC.M4.P7.bc_incl, "G"),
+  (`Risch.AlgC.M4.P7.classPShape_curveMap, "G"),
+  (`Risch.AlgC.M4.P7.irreducible_curveMap, "G"),
+  (`Risch.AlgC.M4.P7.relMap_aeval, "G"),
+  (`Risch.AlgC.M4.P7.relMap_polyMap, "G"),
+  (`Risch.AlgC.M4.P7.smoothProjP_curveMap, "G"),
+  (`Risch.AlgC.M4.P7.toPoly_curveMapQ, "G"),
+  (`Risch.AlgC.M4.P7.topF_curveMap, "G"),
+  (`Risch.AlgC.M4.P7.topSep_curveMap, "G"),
   (`Risch.AlgC.M4.P7.torsion_iff_red_P_div, "σ"),
   (`Risch.AlgC.M4.P7.primeP_spec, "σ"),
   (`Risch.AlgC.M4.P7.coprime_of_root_ne, "G"),
