@@ -5978,6 +5978,18 @@ D1. I will report each risk's size as soon as it is known, as for P6.
 **Decision for the lead:** decisions 1–5 in §2.28.5, and P7-D1 to D9 and S1 to S10 as drafted (names provisional;
 the exact statements come for sign-off with the definitions, as in P6).
 
+#### 2.28.8 Sign-off (the lead, 2026-12-11)
+
+> P7 design signed off. (1) T1 directly. (2) Fibre over x̄_A separable mod p as a prime condition. (3) Base points over
+> number-field extensions in P7, Wronskian first; stop and report if it proves heavy. (4) S₄¹ as proposed. (5) Instead
+> of one gate: a library gate as soon as the torsion theorem, base points and prime condition are proved, then the
+> partial gate at the end of P7. Checkpoint at 3,000 lines or when the Wronskian succeeds or fails, whichever first,
+> with a narrowed estimate; provisional trigger 12,000 until then.
+
+So P7 has two gates:
+- **the library gate**, after (A) the torsion theorem (P7-S1, S2), (B) base points (P7-S3) and (C) the prime (P7-S4);
+- **the partial gate**, after (D) and the run (`completeOn_M41`).
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
