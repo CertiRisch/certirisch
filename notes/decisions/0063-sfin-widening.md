@@ -611,3 +611,124 @@ instance).
 - The fallback would keep `buildCT`'s guard with `noSymRunB` in place of `sfIn`:
   `rootOverLog ∧ noSymRunB = false → outOfScope`.
 - I will report that as soon as the proof attempt shows it, before changing anything.
+
+### 9.6 Amendments after sign-off (the lead, 2026-12-10)
+
+**Sign-off of §9's texts (verbatim):**
+
+> Step 2 statement texts signed off: NoSymRun and noSymRunB, the amended RefuseC.Meaning and
+> buildCT, the widened TB-S8/S8a/S12 and TowerBuilderFQ.complete, the two new statements, the §9.3
+> pin changes, and (b) through the run hypothesis. Proofs riskiest first (rootOverLog without sfIn);
+> if it fails, report before switching to the noSymRunB-keyed guard. Checkpoint at 2,500 lines,
+> trigger at 8,000.
+
+**Amendment 1: the guard is kept.**
+
+The lead's decision, verbatim:
+
+> Switch approved: RefuseC.Meaning .rootOverLog as signed, without the sfIn conjunct; buildCT keeps
+> the guard (rootOverLog ∧ sfIn = false ∧ noSymRunB = false → outOfScope "symbol in a derivation").
+> Update buildCT's pin and RefuseC_C's docstring accordingly, with a mutant that drops the guard;
+> record in ADR 0063 that step 4 lifts it under the independence condition. Continue with the
+> noSymRunB = true proof of S2-S4.
+
+Why the guard stays:
+- S2-S4 without any guard claims that `rootOverLog` means ¬ChainTrans on every run, including W2
+  runs.
+- At the refusal, the "algebraic" half holds on every input. Clearing denominators gives
+  `exp(d·v) = c·Π uⱼ^{nⱼ}·Π θᵢ^{nᵢ}` with integer exponents.
+- The "not in `F`" half is a Kummer argument: a split piece is not a `d`-th power. On W2 runs,
+  pieces can carry symbols in their coefficients (`x + log 2`).
+  - Under the actual constants, such a piece becomes a power, or two pieces share a root, only
+    through a polynomial relation among `e`, `log 2`, ….
+  - Ruling that out is the Schanuel question.
+- So the claim stays guarded off `sfIn`. **Step 4 lifts the guard under the independence
+  condition.**
+
+**Amendment 2, option (A): `NoSymRun` replaced by `NoLedgerRun`; the guard keyed on `noLedgerB`.**
+
+The lead's decision, verbatim:
+
+> (A) signed off: step 2's hypothesis is sfIn e₀ = true ∨ NoLedgerRun; the buildCT guard is keyed
+> on noLedgerB instead of noSymRunB. Update the signed texts of S2-S1–S2-S3, S2-S5a/b, S2-S6, the
+> guard and the pins, with mutants; run the statement-check script. In ADR 0063, record why
+> NoSymRun was insufficient (symbols in values, the log x + exp(x·log(2x) − x·log 2) example), and
+> that the 78 symbol-free-tower entries with non-empty ledgers move to step 4 with the independence
+> condition alongside the guard's lifting. Then the S2-S4 proof.
+
+**Why `NoSymRun` was insufficient: symbols in values.**
+- S2-S1 (completeness) and S2-S4 (`rootOverLog`'s meaning) rest on the same argument: L5 at an exp
+  node.
+  - A non-integral coordinate would make the actual exp value algebraic over the earlier chain
+    without being in it, so ChainTrans fails.
+  - That needs every built value related to the actual value of its subterm, node by node.
+- The `sfIn` proof uses decoupled relations, `ActOK`:
+  - `v = lift v₀ + c` with actual value `φ₀ v₀ + γ`;
+  - `c` (a symbol) is unrelated to `γ` (an actual constant).
+  - This works because `sfShape` keeps each value that reaches an exp or log in one of those
+    shapes.
+- `NoSymRun` keeps symbols out of the tower's derivations, but not out of values.
+- **The example: `log x + exp(x·log(2x) − x·log 2)`.** It is outside `sfIn`: `x·log(2x)` is
+  `P × S`, so `T`. Its run is in `NoSymRun`.
+  - `log x` becomes the generator `θ`.
+  - `log(2x)` is rewritten as `θ + σ`, with `σ = log 2` in the ledger.
+  - The exp's argument is `x·(θ + σ) − x·σ = x·θ`, which is symbol-free only because `σ` cancels.
+- To relate that argument to its actual value, `σ` must be set to the actual constant `log 2`
+  wherever it occurs.
+  - Doing so is a ring homomorphism on the values only if no denominator containing symbols
+    vanishes at the actual constants. That is again the independence question.
+  - Without it, a node whose relation is lost can feed a refusal, or an exp generator, whose
+    relation the proof cannot reach.
+- Branches are not a further problem. `cS` takes logs only of germs with rational imaginary part,
+  where `log` is exactly additive (`Lgc_E`, `Ec_injOn`). A negative-argument input such as `log x` at
+  `x < 0` is not `Defined`.
+
+**Why an empty ledger is enough.** With no ledger entry in pass 1:
+- no symbol occurs anywhere;
+- no exp drops a constant, and no log rewrite adds one;
+- every built value is the lift of a `K₀` value, and its relation to the actual value is exact.
+
+The walk invariant is therefore "actual value `= φ₀(v₀)`, `v = lift v₀`" at every node, simpler than
+`sfIn`'s four classes.
+
+**Reach (compiled; `~/scratch/fqperf/bench5/Scripts/P34.lean`, `~/scratch/adr63/step2/results34.jsonl`).**
+- `noLedgerB` is true on **exactly the 96 W1 entries** (step 0: descent, ledger 0) and on no other
+  entry.
+- The **78 entries** whose towers are symbol-free (`noSymRunB` true) but whose ledgers are not
+  empty **move to step 4**, with the independence condition, alongside the guard's lifting.
+- 4 entries timed out, as before.
+- Probes:
+
+| probe | `noSymRunB` | `noLedgerB` |
+|---|---|---|
+| B1, B4, N2 (`exp(eˣ)`), C1 (`exp x`) | true | true |
+| B3, B7 (`sfIn`) | true | false |
+| B2, B5, N8, N9 | false | false |
+
+**The texts as amended** (draft file `notes/decisions/0063-draft/Step2Draft.lean`). It type-checks
+against the branch build; the only output is the `sorry` warnings.
+- S2-S1, S2-S2, S2-S3 and S2-S6 have the hypothesis `sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀`.
+- S2-S5a becomes `noLedgerRun_noSymRun`: an empty ledger brings no symbol into a derivation. It
+  serves S2-S2's case off `sfIn`.
+  - v1's S2-S5a (`sfIn → NoSymRun`) is dropped. `sfIn` no longer implies the hypothesis (B7), so
+    the disjunction is kept, with `sfIn`'s proof being the class walk.
+- S2-S5b becomes `noLedgerB_spec`: `noLedgerB … = true → NoLedgerRun …`.
+- The guard is `w = .rootOverLog ∧ sfIn e₀ = false ∧ noLedgerB cf e₀ = false → outOfScope "symbol in pass 1"`.
+- **Implementation detail.**
+  - `pin_def` cannot compare a `let rec`, so the check's loop is a named definition, `noLedgerGo`,
+    with `noLedgerB` calling it. The behaviour is the signed text's.
+  - `sfB` and `coeffsF` moved from `Interface.lean` to `Builder.lean`. `buildCT` reads them before
+    `Interface.lean` is imported, and their names are unchanged.
+- **Pins** (`Test/Adr55Statements.lean`): the copies of `noLedgerGo`, `noLedgerB`, `buildCT`'s
+  body, `RefuseC.Meaning` and `RefuseC_C`'s docstring.
+- **Mutants** (`scripts/test_adr55_statements.py`):
+  - the guard dropped (`if false then`);
+  - the guard keyed on `sfIn` only (v5's);
+  - `noLedgerGo` accepting a pass with one ledger entry;
+  - `noLedgerGo` true when the fuel runs out.
+- **Statement check.** Run as `python3 scripts/test_adr55_statements.py --jobs 3` on branch
+  `adr63-step2` (`5e4a12cb`). It passed, exit 0: "2 positive controls; 85 perturbed copies rejected
+  by Lean; 10 perturbed texts rejected by the text check; the refuse-everything builder rejected at
+  complete only".
+- **On that branch:** `lake build` is green, with one `sorry`, `loopA_ne_root_nl` (the S2-S4 proof,
+  next). The branch is not merged.
