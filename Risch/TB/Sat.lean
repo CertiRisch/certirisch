@@ -405,7 +405,7 @@ section SplitStep2
 
 open CompPoly
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 variable {Q : Poly K → Prop} {rs : Poly K → Finset α}
 
 theorem uncov_disj {L : List (Poly K × Bool)} (hL : L.Pairwise (fun x y => Disjoint (rs x.1) (rs y.1)))
