@@ -101,4 +101,37 @@ theorem satIG_snoc {rs : Pc → Finset α} {cls : List (Option Pc)} (h : SatIG r
     rw [getD_snoc_eq'] at hjy
     exact hnew y hjy
 
+/-- A functional restricted to the points satisfying `P`. -/
+theorem chi_filter (P : α → Prop) [DecidablePred P] (L : List (α × ℤ)) (S : Finset α)
+    (hS : ∀ a ∈ S, P a) : chi (L.filter fun ac => P ac.1) S = chi L S := by
+  induction L with
+  | nil => rfl
+  | cons ac L ih =>
+    by_cases h : P ac.1
+    · simp only [List.filter_cons, h, decide_true, ↓reduceIte, chi, List.map_cons, List.sum_cons] at ih ⊢
+      rw [ih]
+    · simp only [List.filter_cons, h, decide_false, Bool.false_eq_true, ↓reduceIte, chi, List.map_cons,
+        List.sum_cons] at ih ⊢
+      rw [ih, ind, if_neg (fun hm => h (hS _ hm))]; simp
+
+theorem chi_filter_out (P : α → Prop) [DecidablePred P] (L : List (α × ℤ)) (T : Finset α)
+    (hT : ∀ a ∈ T, ¬ P a) : chi (L.filter fun ac => P ac.1) T = 0 := by
+  induction L with
+  | nil => rfl
+  | cons ac L ih =>
+    by_cases h : P ac.1
+    · simp only [List.filter_cons, h, decide_true, ↓reduceIte, chi, List.map_cons, List.sum_cons] at ih ⊢
+      rw [ih, ind, if_neg (fun hm => hT _ hm h)]; simp
+    · simp only [List.filter_cons, h, decide_false, Bool.false_eq_true, ↓reduceIte] ; exact ih
+
+/-- **A separation within one class of points extends to sets outside it.** -/
+theorem sep_extend (P : α → Prop) [DecidablePred P] {R R' : List (Finset α)} {S : Finset α}
+    (h : Sep R S) (hS : ∀ a ∈ S, P a)
+    (hR' : ∀ T ∈ R', (∀ a ∈ T, P a) ∧ T ∈ R ∨ ∀ a ∈ T, ¬ P a) : Sep R' S := by
+  obtain ⟨L, h0, h1⟩ := h
+  refine ⟨L.filter fun ac => P ac.1, fun T hT => ?_, by rw [chi_filter P L S hS, h1]⟩
+  rcases hR' T hT with ⟨hP, hm⟩ | hn
+  · rw [chi_filter P L T hP, h0 T hm]
+  · exact chi_filter_out P L T hn
+
 end Risch.TB.NL
