@@ -1744,3 +1744,101 @@ provable as stated. Options:
   follows from `IndepRun` with S4-S4 (`CertInA` through `ψ := κ'`; the shifts are 0, `walk_sh`).
 - **(b)** Keep the general parameters and add the hypothesis that a `ranGen` answer's certificate
   is the builder's.
+
+### 11.17 Stages 4.4 and 4.5 (2026-12-11; branch `adr63-step44`, not merged)
+
+**The lead's decisions (2026-12-11), verbatim:** "E1 signed off: C-D7 RefuseE.Meaning gains rep and
+passes cfFQ rep k (nEL e₀) to the builder's meaning; C-D8's refused_meaning reads why.Meaning rep S
+e₀. Update the signed texts and pins, with mutants. E2 option (a) signed off: S4-S6 stated for runE
+(towerBuilderFQ k) rep; note in the ADR why the general-proposer version is false. Continue with 4.4
+and 4.5."
+
+**4.4 done** (`a81e4292`):
+- S4-D6: `RefuseC.Meaning` amended in place; it takes `cf` and moved after `LedgerIndep`.
+- E1: C-D7 and C-D8 as signed.
+- S4-D7: the guard is keyed on `noWitB` (`outOfScope "witness generator in pass 1"`).
+- S4-S3: `buildFQ_refused_meaning`, now in `S8L.lean`.
+- One proof change: TB-S8 used to take its `rootOverLog` case from TB-S6's meaning. Under S4-D6
+  that would be circular, since S4-S3's `rootOverLog` clause now comes from TB-S8: a refusal is pass
+  1's own (`buildFQ_rootOverLog_fail`), and on the class TB-S8 builds. So TB-S8's `rootOverLog`
+  cases now use the pass-1 lemmas directly (`loopA_ne_root_sfnl`, `loopA_ne_root_indep`).
+
+**4.5, S4-S8 and S4-S8b done** (`6c0770cf`): C-S2 and A2-S8 are on `S2bInW₂`. On the step-4
+disjunct:
+- the builder builds (S4-S2);
+- the certificate has no witness generator (S4-S4);
+- a descent gives `ranAbs`;
+- without a descent the ledger is free (S4-S5) and its log arguments are nonzero (`ledgerOK`), so
+  `freeE` passes (`freeE_complete`) and `ranGen` is decided.
+
+**E2 corrected: the general-proposer S4-S6 is not known false; (a) was adopted as sufficient for
+S4-S8.** §11.16 said that when `freeE` fails, the zero-log hook can answer `ranGen` with a
+certificate from `zr`. That was wrong:
+- The hook runs only when the builder's ledger has a zero log entry (`zeroLogs`: `log` with
+  `b = 1`).
+- By S4-S4, a certificate without a descent has a reached pass-1 ledger.
+- A consistent reading gives `E(c·sᵢ) = 1` with `c·sᵢ ∈ A`. So `c·sᵢ = 0` (C-S6 `expLog_eq_one`,
+  in every exp/log structure), and `sᵢ = 0` since `c ≠ 0` (`ledgerOK`).
+- `0 ∈ κ(FQ k)` contradicts `LedgerIndep` (`not_indep_of_mem_base`).
+
+So on the class, a `ranGen` answer carries the builder's certificate whatever `P`, `rel`, `zr` and
+`pp` are (`pp` only decides whether `freeE` passes). The general-proposer text is not proved here:
+it is not known false, and option (a), the text for `runE (towerBuilderFQ k) rep`, was adopted as
+sufficient for S4-S8 (the lead, 2026-12-11).
+
+**E3: `ranGen`'s hypothesis asked for `CertInA`, whose third clause asks every ledger exponent to lie
+in the subring `Subring.closure (range ι ∪ σ)`.**
+- Pass 1's exp entries lie only in the subfield `SymF` (4.3's `LedOK`).
+- Example, measured (probes `~/scratch/adr63/step4/s44/ProbeE.lean`, `ProbeR.lean`, run with `lake
+  env lean`): `x·exp(1/log 2)` builds with no descent; its ledger is `[log σ₀ (b = 2), exp σ₁
+  (a = 1/σ₀)]`, and `noWitB = true`. `runE (towerBuilderFQ 0) repCanon` answers `ranGen` (`integral`)
+  on it, and the answer's ledger has the exp entry with `a = 1/σ₀`.
+- `1/σ₀ ∉ ℚ(c)[σ₀, σ₁]`, so `CertInA` is false for that certificate at every `κ`, `κ'`. S4-S6 as
+  signed therefore claimed there that `log 2` and `e^{1/log 2}` are dependent over `ℚ(κ c₀)`. That is
+  open, and false under Schanuel.
+- The input is also `sfIn`, so the gap was not specific to step 4's class.
+- The subring is not needed for soundness: TB-S1 `repOfC_sound` uses only the shifts' values in `A`
+  and the `genE` clause, and `ranGen`'s `Hyp` already gets the exponents' values in `A` from
+  `LedgerConsistent`. (The subring is there for `ranAbs`, TB-S7, whose reading `ψ` exists only on the
+  subring: `exists_psi`.)
+
+**The lead's decision (2026-12-11), verbatim:** "E3: option (i) signed off: ranGen's and ranGenW's
+hypothesis read the certificate through κ′ instead of CertInA; restate repOfC_sound with the same
+proof minus the subring map; then prove S4-S6. Update the signed texts and pins, with a mutant
+restoring CertInA. In the ADR, record E2's correction (the general-proposer S4-S6 is not known false;
+(a) was adopted as sufficient for S4-S8) and E3 with the x·exp(1/log 2) example. Measure how many
+corpus entries have an exp ledger entry outside the subring. Then the pin commit for sign-off as
+planned."
+
+**Done** (`a5a2ba7d`):
+- TB-D7′ `CertInAκ` (`Interface.lean`): `CertInA`'s two clauses with `ψ` replaced by `κ'`. That is,
+  the shifts and the ledger's exponents read by `κ'` lie in `A`, plus the `genE` division clause.
+- TB-S1′ `repOfC_sound_κ`: TB-S1 with `CertInAκ`, the same proof minus `ψ`. TB-S1 is unchanged and
+  is now its corollary (`certInAκ_of_certInA`). TB's own `ResultC.Holds` is unchanged.
+- S2b's `ResultE.Hyp`: `ranGen` and `ranGenW` read `CertInAκ`; `ranGen`'s soundness goes through
+  `repOfC_sound_κ`.
+- S4-S6 `hyp_real_indep`, as signed for `runE`:
+  - with `zrNone`, a `ranGen` answer carries the builder's certificate (`integrateE_genB`);
+  - without a descent it is pass 1's (`buildFQ_pass1`), with shifts 0 (`bpass_go_sh`, from
+    `bstep_go_sinv`);
+  - `IndepRun`'s `κ'` reads the exponents into `A` (`LedgerConsistent`), and `cS_div` gives the
+    division clause.
+
+**Measurement: exp ledger entries outside the subring.** Correctness run, no lock. Driver:
+`~/scratch/fqperf/bench5/Scripts/P63.lean`, a scratch copy of 4.0's driver, built against bench5's
+library. Its pass 1 is the builder's, unchanged since; its certificate choice predates D1(a). Runner:
+`~/scratch/adr63/step4/s44/m63/run.py`, the 4.0 set, each entry alone, 300 s and 8 GB, 4 at a time
+via `heavy_run.sh --light`. Results in `m63/results.jsonl`.
+- Test: an exp entry's exponent is in `ι(K₀)[σ]` exactly when the denominator of its reduced form
+  (`repCanon`, coprime) mentions no symbol (`denFreeOfVar` for every `symVar k j`). Applied to pass
+  1's last ledger and to the certificate's ledger.
+- Controls:
+  - `x·exp(1/log 2)`: 1 entry outside, no descent (positive);
+  - `x·exp(2·log 3)` and `x·exp(log 2)`: 0 outside (negative).
+- Corpus: 900 entries; 891 measured, 9 out of time (`R-3.1.2-324`, `R-3.1.5-322`, `R-3.2.2-320`,
+  `-321`, `-368`, `-369`, `R-3.5-15`, `-40`, `-66`). 28 have an exp entry in pass 1's last ledger.
+  **None has an exp entry outside the subring**, in pass 1's ledger or in the certificate's.
+- Probes I1–I8 and W1–W3: none outside.
+
+So E3 changed no corpus answer's reach. It was a gap in what S4-S6 could claim, shown by the
+constructed input `x·exp(1/log 2)`.

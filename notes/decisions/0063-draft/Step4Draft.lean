@@ -83,7 +83,10 @@ def LedgerIndep (cf : BCfg K₀ K) (e₀ : ExprK K₀) (κ : K₀ →+* ℂ) (r 
         LedgerConsistent cf.σ
           (BR.st (bpass cf rn (e₀.mapC cf.ι).subterms e₀.subterms [] [] (some []))).L κ' (cS r)
 
-/-- **S4-D6 (amends TB-D8 v5 `RefuseC.Meaning`; takes the run's configuration).** `rootOverLog`:
+/-- **S4-D6 (amends TB-D8 v5 `RefuseC.Meaning`; takes the run's configuration).** (Built in place, 4.4:
+`RefuseC.Meaning (cf : BCfg K₀ K) (e₀ : ExprK K₀)` in `Interface.lean`, after `LedgerIndep`; E1 signed
+off 2026-12-11: C-D7 `RefuseE.Meaning rep S e₀` reads a builder refusal as
+`w.Meaning (cfFQ rep k (nEL e₀)) e₀`, and C-D8's `refused_meaning` reads `why.Meaning rep S e₀`.) `rootOverLog`:
 wherever `e₀` is defined at real parameter values **and the run is in step 4's class there**
 (`sfIn`, or an empty-ledger witness-free pass 1, or a witness-free pass 1 whose ledger constants are
 independent), its chain is not transcendental. The rest as v5. -/
@@ -197,6 +200,7 @@ theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
 configuration).** -/
 theorem buildFQ_refused_meaning (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (why : RefuseC)
     (h : buildFQ rep k e₀ = .error why) : RefuseC.Meaning₄ (cfFQ rep k (nEL e₀)) e₀ why := by
+  -- built in place (4.4): `... : RefuseC.Meaning (cfFQ rep k (nEL e₀)) e₀ why`
   sorry
 
 /-- **S4-S4 (new). On a witness-free run, a built certificate has no witness generator, and if it
@@ -251,19 +255,21 @@ theorem integrateE_completeOn_repCanon {k : ℕ} :
     ExpCompleteOn (S2bInW₂ repCanon) (runE (towerBuilderFQ k) repCanon) := by
   sorry
 
-/-- **S4-S6 (new; C-S1 extended). Independence is exactly what a `ranGen` answer needs**: on a
+/-- **S4-S6 (new; C-S1 extended; restated, E2 option (a), signed off 2026-12-11: for the headline's
+run `runE (towerBuilderFQ k) rep`). Independence is exactly what a `ranGen` answer needs**: on a
 witness-free run, at real parameter values where `e₀` is defined and the ledger's constants are
-independent over `κ(FQ k)`, every answer's hypothesis holds, `ranGen` included. -/
-theorem hyp_real_indep (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp) (zr : ZeroRebuild k)
-    (pp : PtProp) (rep : FQRep) (e₀ : ExprK (FQ k))
+independent over `κ(FQ k)`, every answer's hypothesis holds, `ranGen` included. (§11.17, E3,
+option (i), signed off 2026-12-11: `ranGen`'s `Hyp` reads the certificate through `κ'`, `CertInAκ`,
+instead of `CertInA`, whose subring misses pass 1's exponent `1/σ₀` in `x·exp(1/log 2)`. Proved.) -/
+theorem hyp_real_indep (rep : FQRep) (e₀ : ExprK (FQ k))
     (hw : NoWitRun (cfFQ rep k (nEL e₀)) e₀)
     (κ : FQ k →+* ℂ) (r : ℝ) (hκ : RealK κ)
     (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
     (hi : LedgerIndep (cfFQ rep k (nEL e₀)) e₀ κ r)
-    (hcase : match integrateE P rel zr pp true (towerBuilderFQ k) rep e₀ with
+    (hcase : match runE (towerBuilderFQ k) rep true e₀ with
       | .ranRel .. => False
       | _ => True) :
-    (integrateE P rel zr pp true (towerBuilderFQ k) rep e₀).Hyp κ (cS r) := by
+    (runE (towerBuilderFQ k) rep true e₀).Hyp κ (cS r) := by
   sorry
 
 end Risch.S2b.Step4Draft
