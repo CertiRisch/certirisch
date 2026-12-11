@@ -5,7 +5,8 @@ import Risch.TB.Real4
 
 On a run whose pass 1 keeps an empty ledger and pushes no witness generator (ADR 0063 §9.7), every
 visited value is the lift of a `K₀` value whose realization is the subterm's actual value, exactly
-(`RX`): no `sfShape` classes are needed. This file: the invariant and the plain visits.
+(`RX`): no `sfShape` classes are needed. Every generator's `θ` and radical are realized in `cS`'s
+`A` and `P` with `E(θ) = radical`, so exp and log rewrites are exact identities. This file: the invariant and the plain visits.
 -/
 
 namespace Risch.TB.NL
@@ -30,12 +31,16 @@ structure RX (φ : K₀ →+* K) (κ'' : K₀ →+* M z₀) (S : ExpLog (M z₀)
   T₀ : TowerK K₀ s.n
   φ₀ : LvlK K₀ s.n →+* M z₀
   lift : TLift φ T₀ s.T
+  /-- The lift is exact on the generators' `θ` and radicals (no constant offsets). -/
+  hθl : ∀ j, s.T.theta j = LvlK.mapRH φ s.n (T₀.theta j)
+  hrl : ∀ j, s.T.rad j = LvlK.mapRH φ s.n (T₀.rad j)
   hD : ∀ a, φ₀ (T₀.D a) = (φ₀ a)′
   hx : φ₀ (LvlK.x s.n) = X z₀
   hc : ∀ c, φ₀ (LvlK.cst s.n c) = κ'' c
   hval : ∀ pv ∈ s.val, ActX φ κ'' S (e₀.subterms.getD pv.1 .x) φ₀ pv.2
   hrad : ∀ j, φ₀ (T₀.rad j) ∈ Fv κ'' S e₀ s
-  hexp : ∀ j : Fin s.n, IsExpAt T₀ j → φ₀ (T₀.rad j) ∈ S.P
+  /-- Every generator's `θ` is realized in `A`, its radical in `P`, and `E(θ) = radical`. -/
+  hthr : ∀ j, φ₀ (T₀.theta j) ∈ S.A ∧ φ₀ (T₀.rad j) ∈ S.P ∧ S.E (φ₀ (T₀.theta j)) = φ₀ (T₀.rad j)
 
 theorem ActX.mem_Ev {e : ExprK K₀} {n : ℕ} {φ₀ : LvlK K₀ n →+* M z₀} {v : LvlK K n}
     (h : ActX φ κ'' S e φ₀ v) : e.eval κ'' S (X z₀) ∈ Ev φ₀ := by
@@ -47,6 +52,8 @@ def RX.set {s : StC K} (I : RX φ κ'' S e₀ s) (p : ℕ) (v : LvlK K s.n)
   T₀ := I.T₀
   φ₀ := I.φ₀
   lift := I.lift
+  hθl := I.hθl
+  hrl := I.hrl
   hD := I.hD
   hx := I.hx
   hc := I.hc
@@ -58,7 +65,7 @@ def RX.set {s : StC K} (I : RX φ κ'' S e₀ s) (p : ℕ) (v : LvlK K s.n)
       | tail _ h => cases h
   hrad := fun j => (Fv_mono (s := s) (s' := s.set p v)
     (fun pv hpv => ⟨pv, List.mem_append_left _ hpv, rfl⟩)) (I.hrad j)
-  hexp := I.hexp
+  hthr := I.hthr
 
 /-- A visited child's exact relation and its membership in `F_p`. -/
 theorem RX.child (hι : Function.Injective φ) {s : StC K} (I : RX φ κ'' S e₀ s) {p : ℕ}
@@ -132,5 +139,50 @@ theorem RX.visit_plain (hι : Function.Injective φ) (hdef : e₀.Defined κ'' S
     obtain ⟨⟨u₀, rfl, eu⟩, -⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
     refine ⟨I.set p _ ?_⟩; rw [getD_of_getElem?K hn₀]
     exact ⟨u₀ ^ z, by rw [map_zpow₀], by simp only [ExprK.eval, eu, map_zpow₀]⟩
+
+section ExpLogAlg
+
+variable {L : Type} [Field L] [Differential L] (S' : ExpLog L)
+
+theorem E_zsmul {a : L} (ha : a ∈ S'.A) : ∀ k : ℤ, S'.E (k • a) = S'.E a ^ k := by
+  have hn : ∀ m : ℕ, S'.E ((m : ℤ) • a) = S'.E a ^ (m : ℤ) := by
+    intro m
+    induction m with
+    | zero => simp [S'.E_zero]
+    | succ m ih =>
+      rw [Nat.cast_succ, add_smul, one_smul, S'.E_add _ (S'.A.zsmul_mem ha _) _ ha, ih, zpow_add₀
+        (S'.P_ne_zero _ (S'.E_mem _ ha)), zpow_one]
+  intro k
+  rcases Int.eq_nat_or_neg k with ⟨m, rfl | rfl⟩
+  · exact hn m
+  · have h0 : S'.E ((m : ℤ) • a) * S'.E (-((m : ℤ) • a)) = 1 := by
+      rw [← S'.E_add _ (S'.A.zsmul_mem ha _) _ (S'.A.neg_mem (S'.A.zsmul_mem ha _)), add_neg_cancel,
+        S'.E_zero]
+    rw [neg_smul, zpow_neg, ← hn m]
+    exact eq_inv_of_mul_eq_one_right h0
+
+theorem E_zsum {ι : Type*} (s : Finset ι) (k : ι → ℤ) (a : ι → L) (ha : ∀ i ∈ s, a i ∈ S'.A) :
+    S'.E (∑ i ∈ s, k i • a i) = ∏ i ∈ s, S'.E (a i) ^ k i := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [S'.E_zero]
+  | insert j s hj ih =>
+    rw [Finset.sum_insert hj, Finset.prod_insert hj,
+      S'.E_add _ (S'.A.zsmul_mem (ha j (Finset.mem_insert_self _ _)) _) _
+        (S'.A.sum_mem fun i hi => S'.A.zsmul_mem (ha i (Finset.mem_insert_of_mem hi)) _),
+      E_zsmul S' (ha j (Finset.mem_insert_self _ _)), ih fun i hi => ha i (Finset.mem_insert_of_mem hi)]
+
+/-- `Lg` of a product of integer powers of `E`-values. -/
+theorem Lg_zprod {ι : Type*} (s : Finset ι) (k : ι → ℤ) (a : ι → L) (ha : ∀ i ∈ s, a i ∈ S'.A) :
+    S'.Lg (∏ i ∈ s, S'.E (a i) ^ k i) = ∑ i ∈ s, k i • a i := by
+  rw [← E_zsum S' s k a ha, S'.Lg_E _ (S'.A.sum_mem fun i hi => S'.A.zsmul_mem (ha i hi) _)]
+
+/-- `Lg (yᴺ) = N · Lg y` on `P`. -/
+theorem Lg_pow {y : L} (hy : y ∈ S'.P) (N : ℕ) : S'.Lg (y ^ N) = (N : ℤ) • S'.Lg y := by
+  have hA := S'.Lg_mem y hy
+  conv_lhs => rw [← S'.E_Lg y hy]
+  rw [← zpow_natCast, ← E_zsmul S' hA, S'.Lg_E _ (S'.A.zsmul_mem hA _)]
+
+end ExpLogAlg
 
 end Risch.TB.NL
