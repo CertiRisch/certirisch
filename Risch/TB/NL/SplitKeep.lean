@@ -229,4 +229,10 @@ theorem single_sep_lvl {B : List (Piece K × Bool)} (hB : ∀ ℓ, BasL φ κ B 
       erw [baseAt_setAt_self]
       exact t2
 
+/-- `splitIn` keeps a level bound. -/
+theorem splitIn_lev {n : ℕ} (ps : List (Piece K × ℤ)) (B : List (Piece K × Bool))
+    (hB : ∀ e ∈ B, e.1.1 ≤ n) (hps : ∀ x ∈ ps, x.1.1 ≤ n) : ∀ e ∈ (splitIn B ps).1, e.1.1 ≤ n :=
+  (BC.splitIn_closed (fun j _ => j ≤ n) (fun _ _ _ _ hp => ⟨fun _ _ => hp, fun _ _ => hp, fun _ _ => hp⟩)
+    ps B hB hps).1
+
 end Risch.TB.NL

@@ -52,6 +52,7 @@ structure SIn (rn : BRun K) {n : ℕ} (T : TowerK K n) (isExp : List Bool) (gpos
   sat : SatIG (rsP φ κ) cls
   uc : ∀ pc ∈ cls.filterMap id, UCP φ κ base pc
   bas : ∀ ℓ, BasL φ κ base ℓ
+  lev : ∀ e ∈ base, e.1.1 ≤ n
 
 variable {φ κ}
 
@@ -60,14 +61,16 @@ theorem baseAt_nil (j : ℕ) : baseAt ([] : List (Piece K × Bool)) j = [] := rf
 theorem SIn.init (rn : BRun K) : SIn φ κ rn (TowerK.base (K := K)) [] [] [] [] :=
   ⟨⟨rfl, rfl, rfl⟩, fun j => Fin.elim0 j, fun j => Fin.elim0 j, fun j => Fin.elim0 j, satIG_nil _,
     by simp, fun ℓ => by
-      cases ℓ <;> exact ⟨fun e he => (List.not_mem_nil he).elim, List.Pairwise.nil⟩⟩
+      cases ℓ <;> exact ⟨fun e he => (List.not_mem_nil he).elim, List.Pairwise.nil⟩,
+    fun e he => (List.not_mem_nil he).elim⟩
 
 /-- A new base with the same generators. -/
 theorem SIn.rebase {rn : BRun K} {n : ℕ} {T : TowerK K n} {isExp : List Bool} {gpos : List ℕ}
     {base base' : List (Piece K × Bool)} {cls : List (Option (Piece K))}
     (h : SIn φ κ rn T isExp gpos base cls) (hb : ∀ ℓ, BasL φ κ base' ℓ)
-    (hu : ∀ pc ∈ cls.filterMap id, UCP φ κ base' pc) : SIn φ κ rn T isExp gpos base' cls :=
-  ⟨h.len, h.exp, h.uns, h.spl, h.sat, hu, hb⟩
+    (hu : ∀ pc ∈ cls.filterMap id, UCP φ κ base' pc) (hl : ∀ e ∈ base', e.1.1 ≤ n) :
+    SIn φ κ rn T isExp gpos base' cls :=
+  ⟨h.len, h.exp, h.uns, h.spl, h.sat, hu, hb, hl⟩
 
 /-- **One more generator.** -/
 theorem SIn.snoc {rn : BRun K} {n : ℕ} {T : TowerK K n} {isExp : List Bool} {gpos : List ℕ}
@@ -79,9 +82,9 @@ theorem SIn.snoc {rn : BRun K} {n : ℕ} {T : TowerK K n} {isExp : List Bool} {g
       ∃ c : K, c ≠ 0 ∧ (T.snoc st).rad (Fin.last n) = LvlK.cst (n + 1) c * pv (n + 1) pc)
     (hsat : ∀ pc, x = some pc → Sep (cls.filterMap (Option.map (rsP φ κ))) (rsP φ κ pc))
     (hb : ∀ ℓ, BasL φ κ base' ℓ)
-    (huc : ∀ pc ∈ (cls ++ [x]).filterMap id, UCP φ κ base' pc) :
+    (huc : ∀ pc ∈ (cls ++ [x]).filterMap id, UCP φ κ base' pc) (hl : ∀ e ∈ base', e.1.1 ≤ n + 1) :
     SIn φ κ rn (T.snoc st) (isExp ++ [e]) (gpos ++ [p]) base' (cls ++ [x]) := by
-  obtain ⟨⟨h1, h2, h3⟩, hexp, huns, hspl, hsat', -, -⟩ := h
+  obtain ⟨⟨h1, h2, h3⟩, hexp, huns, hspl, hsat', -, -, -⟩ := h
   have q1 : (cls ++ [x]).getD n none = x := by
     have := getD_snoc_eq' (l := cls) (x := x) (d := none); rwa [h1] at this
   have q2 : (isExp ++ [e]).getD n false = e := by
@@ -89,7 +92,7 @@ theorem SIn.snoc {rn : BRun K} {n : ℕ} {T : TowerK K n} {isExp : List Bool} {g
   have q3 : (gpos ++ [p]).getD n 0 = p := by
     have := getD_snoc_eq' (l := gpos) (x := p) (d := 0); rwa [h3] at this
   refine ⟨⟨by simp [h1], by simp [h2], by simp [h3]⟩, fun j => ?_, fun j => ?_, fun j pc => ?_,
-    satIG_snoc hsat' x hsat, huc, hb⟩
+    satIG_snoc hsat' x hsat, huc, hb, hl⟩
   · refine Fin.lastCases ?_ (fun i => ?_) j
     · show (isExp ++ [e]).getD n false = true ↔ IsExpAt (T.snoc st) n
       rw [q2]; exact he
