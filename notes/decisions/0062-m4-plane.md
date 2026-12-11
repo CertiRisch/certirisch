@@ -7614,6 +7614,14 @@ On the kept example's quadratic factor: `m = 3`, and `precNPK` is `20` and `11` 
 **Lines:** P8 is 2,136 so far (`supportPK` 901, P8-S1 about 980, P8-D4/S2 about 250), under the 18,000 trigger.
 Remaining estimate: as §2.29.7.
 
+#### 2.29.12 Sign-off: P8-D4 and P8-D5 (lead, 2026-12-11)
+
+> P8-D4 precNPK and P8-D5 primeRBP (§2.29.11) signed off. In P8-S3's proof, make explicit (1) that h is the factor of
+> φ over Kᵢ whose root reduces to the root mod p that nfAt reads, so the base-point test and the torsion theorem
+> concern the same point and one degree-one prime of K′ lies over both R and the NF(φ) prime; and (2) termination as
+> an infinite set (degree-one primes of K′, by Schur) meeting the cofinite set of primes passing Kᵢ's support rows.
+> Continue with P8-S3.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
