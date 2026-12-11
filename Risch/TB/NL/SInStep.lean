@@ -87,4 +87,95 @@ theorem QG_X {F₀ F : Type} [Field F₀] [DecidableEq F₀] [Field F] [Decidabl
 theorem QP_X (n : ℕ) : QP φ (⟨n + 1, (CPolynomial.X : Poly (LvlK K n))⟩ : Piece K) :=
   ⟨QG_X _, by rw [CPolynomial.X_toPoly]; exact Polynomial.monic_X⟩
 
+theorem SIn.rec_le {rn : BRun K} {n : ℕ} {T : TowerK K n} {isExp : List Bool} {gpos : List ℕ}
+    {base : List (Piece K × Bool)} {cls : List (Option (Piece K))}
+    (hS : SIn φ κ rn T isExp gpos base cls) {pc : Piece K} (hpc : pc ∈ cls.filterMap id) : pc.1 ≤ n := by
+  obtain ⟨o, ho, he⟩ := List.mem_filterMap.mp hpc
+  cases o with
+  | none => cases he
+  | some pc' =>
+    cases he
+    obtain ⟨j, hj⟩ := List.mem_iff_getElem?.mp ho
+    have hjl : j < cls.length := (List.getElem?_eq_some_iff.mp hj).1
+    have hg : cls.getD j none = some pc := by rw [List.getD_eq_getElem?_getD, hj]; rfl
+    exact (hS.spl ⟨j, by rw [← hS.len.1]; exact hjl⟩ pc hg).1
+
+/-- **An exp generator** is recorded with the piece `X` at its level, which joins the base as a
+covered atom. -/
+theorem genE_SIn {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
+    {b b'' : BSt K₀ K} {p : ℕ} {d : ℕ} {cv : List ℤ} {q : K} {m : List ℤ} {L : List (LedgerE K)}
+    {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
+    {cls : List (Option (Piece K))} (hS : SIn φ κ rn b.s.T b.isExp b.gpos b.base cls)
+    (h : b.apply cf sub sub0 p (.genE d cv q m) L a0 (some true) ev epos b.base = .go b'') :
+    SIn φ κ rn b''.s.T b''.isExp b''.gpos (b.base ++ [(⟨b.s.n + 1, CPolynomial.X⟩, true)])
+      (cls ++ [some ⟨b.s.n + 1, CPolynomial.X⟩]) := by
+  set n := b.s.n
+  set pX : Piece K := ⟨n + 1, (CPolynomial.X : Poly (LvlK K n))⟩
+  have hlev : ∀ e ∈ b.base, e.1.1 ≤ n := hS.lev
+  have hnil : baseAt b.base (n + 1) = [] := baseAt_eq_nil fun e he => by have := hlev e he; omega
+  have hnew : baseAt ([(pX, true)] : List (Piece K × Bool)) (n + 1) =
+      [((CPolynomial.X : Poly (LvlK K n)), true)] := by simp [baseAt, pX]; rfl
+  have hnewo : ∀ ℓ, ℓ ≠ n + 1 → baseAt ([(pX, true)] : List (Piece K × Bool)) ℓ = [] := by
+    intro ℓ hℓ; simp [baseAt, pX, Ne.symm hℓ]
+  have hbn : baseAt (b.base ++ [(pX, true)]) (n + 1) = [((CPolynomial.X : Poly (LvlK K n)), true)] := by
+    rw [baseAt_append, hnil, hnew]; rfl
+  have hXq : QP φ pX := QP_X n
+  obtain ⟨α, hα⟩ := (rsAxLs φ κ n).ne CPolynomial.X hXq.1 (by
+    rw [CPolynomial.natDegree_toPoly, CPolynomial.X_toPoly, Polynomial.natDegree_X]; omega)
+  refine apply_push_SIn (some pX) h hS ?_ ?_ _ (fun ℓ => ?_) (fun pc hpc => ?_) ?_
+  · intro s' hv
+    obtain ⟨st, hh, f, rfl, hex⟩ := visit_genE_cases hv
+    refine ⟨st, hh, f, rfl, ⟨fun _ => hex, fun _ => rfl⟩, ⟨fun h' => by simp at h', fun pc hpc => ?_⟩⟩
+    cases hpc
+    refine ⟨le_rfl, hXq, 1, one_ne_zero, ?_⟩
+    cases st with
+    | log u hu => exact absurd hex (not_isExpAt_log _ _ _)
+    | exp b0 =>
+      simp only [TowerK.rad, Fin.lastCases_last]
+      rw [map_one, one_mul, pv_self_succ]; rfl
+  · intro pc hpc
+    cases hpc
+    refine ⟨[(α, 1)], fun T hT => ?_, by simp [chi, ind, rsP, pX, hα]⟩
+    obtain ⟨o, ho, hT⟩ := List.mem_filterMap.mp hT
+    cases o with
+    | none => cases hT
+    | some pc' =>
+      cases hT
+      have hle : pc'.1 ≤ n := hS.rec_le (List.mem_filterMap.mpr ⟨some pc', ho, rfl⟩)
+      have hnot := rsP_not_lv (φ := φ) (κ := κ) pc' (n + 1) (by omega) α
+      have hlv : lvP (n + 1) α := rsP_lv (φ := φ) (κ := κ) pX α (by simpa [rsP, pX] using hα)
+      simp only [chi, ind, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+      rw [if_neg (fun hm => hnot hm hlv)]; simp
+  · by_cases hℓ : ℓ = n + 1
+    · subst hℓ
+      show BasOK _ _ (baseAt (b.base ++ [(pX, true)]) (n + 1))
+      erw [hbn]
+      refine ⟨fun e he => ?_, List.pairwise_singleton _ _⟩
+      rw [List.mem_singleton] at he; subst he
+      exact ⟨hXq.1, by rw [CPolynomial.natDegree_toPoly, CPolynomial.X_toPoly, Polynomial.natDegree_X]; omega⟩
+    · have hb := hS.bas ℓ
+      rcases ℓ with _ | ℓ
+      · show BasOK _ _ (baseAt (b.base ++ [(pX, true)]) 0)
+        rw [baseAt_append, hnewo 0 hℓ, List.append_nil]; exact hb
+      · show BasOK _ _ (baseAt (b.base ++ [(pX, true)]) (ℓ + 1))
+        rw [baseAt_append, hnewo (ℓ + 1) hℓ, List.append_nil]; exact hb
+  · rw [List.filterMap_append] at hpc
+    rcases List.mem_append.mp hpc with hpc | hpc
+    · have hu := hS.uc pc hpc
+      rcases pc with ⟨_ | ℓ, a⟩
+      · show UC _ (baseAt (b.base ++ [(pX, true)]) 0) _
+        rw [baseAt_append, hnewo 0 (by omega), List.append_nil]; exact hu
+      · have hle : ℓ + 1 ≤ n := hS.rec_le hpc
+        show UC _ (baseAt (b.base ++ [(pX, true)]) (ℓ + 1)) _
+        rw [baseAt_append, hnewo (ℓ + 1) (by omega), List.append_nil]; exact hu
+    · obtain rfl : pc = pX := by simpa using hpc
+      show UC _ (baseAt (b.base ++ [(pX, true)]) (n + 1)) _
+      erw [hbn]
+      refine ⟨fun e he _ => ?_, fun a ha => ⟨_, List.mem_singleton_self _, rfl, ha⟩⟩
+      rw [List.mem_singleton] at he; subst he; exact Or.inl subset_rfl
+  · intro e he
+    rcases List.mem_append.mp he with he | he
+    · have := hlev e he; omega
+    · rw [List.mem_singleton] at he; subst he; exact le_rfl
+
 end Risch.TB.NL
