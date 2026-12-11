@@ -168,7 +168,7 @@ theorem runE_total (rep : FQRep) (hrep : ∀ {n : ℕ} (x : FQ n), FQ.mk (rep x)
   have fromB : (integrateE.fromBuilder (fun m => E1b.RunParamsE.dyn (rootFinderFQ (k := m) rep)) relDyn
       zrDyn ptDyn true (towerBuilderFQ k) rep e₀).Decided := by
     unfold integrateE.fromBuilder
-    obtain ⟨c, hc⟩ := (towerBuilderFQ k).complete rep e₀ κ r hκ hdef hch hsf
+    obtain ⟨c, hc⟩ := (towerBuilderFQ k).complete rep e₀ κ r hκ hdef hch (Or.inl hsf)
     have hc' : buildFQ rep k e₀ = .ok c := hc
     simp only [show (towerBuilderFQ k).build rep e₀ = .ok c from hc]
     split

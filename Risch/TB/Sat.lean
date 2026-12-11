@@ -6,7 +6,8 @@ import Risch.TB.ArgI
 /-!
 # ADR 0055 stage 2b-ii-a′: the saturation invariant (Sat), abstract form
 
-The split radicals are recorded by their root sets (over `ℂ`, after `κ`; level-0 squarefree pieces,
+The split radicals are recorded by their root sets (abstract points `α`: roots over `ℂ` after `κ` for
+`sfIn`; irreducible factors per level for ADR 0063; level-0 squarefree pieces,
 so a radical's order at a root is `0` or `1`). **(Sat)** for a list `R` of root sets: a rational
 vector whose point sums `Σᵢ rᵢ·[a ∈ Rᵢ]` are integral at every point is integral (`SatF`).
 
@@ -117,7 +118,7 @@ variable {F : Type} [Field F] [DecidableEq F]
 
 /-- The root-set axioms on a class `Q` of pieces (squarefree, after `κ`): gcd is intersection,
 an exact monic division is difference, nonconstant means a root, constant means none. -/
-structure RSAx (Q : Poly F → Prop) (rs : Poly F → Finset ℂ) : Prop where
+structure RSAx (Q : Poly F → Prop) (rs : Poly F → Finset α) : Prop where
   gcd : ∀ a b, Q a → Q b → (CPolynomial.gcdMonic a b).natDegree ≠ 0 →
     Q (CPolynomial.gcdMonic a b) ∧ rs (CPolynomial.gcdMonic a b) = rs a ∩ rs b
   gcd0 : ∀ a b, Q a → Q b → (CPolynomial.gcdMonic a b).natDegree = 0 → Disjoint (rs a) (rs b)
@@ -126,10 +127,10 @@ structure RSAx (Q : Poly F → Prop) (rs : Poly F → Finset ℂ) : Prop where
   ne : ∀ a, Q a → a.natDegree ≠ 0 → (rs a).Nonempty
   zero : ∀ a : Poly F, a.natDegree = 0 → rs a = ∅
 
-variable {Q : Poly F → Prop} {rs : Poly F → Finset ℂ}
+variable {Q : Poly F → Prop} {rs : Poly F → Finset α}
 
 /-- What one `insertF` does to root sets. -/
-def InsRS (rs : Poly F → Finset ℂ) (B : List (Poly F × Bool)) (p : Poly F)
+def InsRS (rs : Poly F → Finset α) (B : List (Poly F × Bool)) (p : Poly F)
     (r : List (Poly F × Bool) × List (Poly F) × List (Poly F)) : Prop :=
   r.1.Pairwise (fun x y => Disjoint (rs x.1) (rs y.1)) ∧
   (∀ e ∈ r.1, (∃ e' ∈ B, e'.2 = e.2 ∧ rs e.1 ⊆ rs e'.1) ∨
@@ -313,22 +314,22 @@ section SplitStep
 open CompPoly
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
-variable {Q : Poly K → Prop} {rs : Poly K → Finset ℂ}
+variable {Q : Poly K → Prop} {rs : Poly K → Finset α}
 
 /-- A radical's root set is a union of covered atoms of the level-0 base (review P1: one way only). -/
-def UC (rs : Poly K → Finset ℂ) (L : List (Poly K × Bool)) (R : Finset ℂ) : Prop :=
+def UC (rs : Poly K → Finset α) (L : List (Poly K × Bool)) (R : Finset α) : Prop :=
   (∀ e ∈ L, e.2 = true → rs e.1 ⊆ R ∨ Disjoint (rs e.1) R) ∧ (∀ a ∈ R, ∃ e ∈ L, e.2 = true ∧ a ∈ rs e.1)
 
 /-- The level-0 base in class: pieces in `Q`, nonconstant, pairwise disjoint root sets. -/
-def BasOK (Q : Poly K → Prop) (rs : Poly K → Finset ℂ) (L : List (Poly K × Bool)) : Prop :=
+def BasOK (Q : Poly K → Prop) (rs : Poly K → Finset α) (L : List (Poly K × Bool)) : Prop :=
   (∀ e ∈ L, Q e.1 ∧ e.1.natDegree ≠ 0) ∧ L.Pairwise (fun x y => Disjoint (rs x.1) (rs y.1))
 
 /-- A witness's separating data against the radicals `R`: a root `α` of it, outside every `T ∈ R`,
 or paired with a root `β` outside it that every `T ∈ R` contains exactly when it contains `α`. -/
-def ChiD (rs : Poly K → Finset ℂ) (R : List (Finset ℂ)) (a : Poly K) : Prop :=
+def ChiD (rs : Poly K → Finset α) (R : List (Finset α)) (a : Poly K) : Prop :=
   ∃ α ∈ rs a, (∀ T ∈ R, α ∉ T) ∨ ∃ β, β ∉ rs a ∧ ∀ T ∈ R, (α ∈ T ↔ β ∈ T)
 
-theorem ChiD.sep {R : List (Finset ℂ)} {a : Poly K} (h : ChiD rs R a) : Sep R (rs a) := by
+theorem ChiD.sep {R : List (Finset α)} {a : Poly K} (h : ChiD rs R a) : Sep R (rs a) := by
   obtain ⟨α, hα, h1 | ⟨β, hβ, h2⟩⟩ := h
   · refine ⟨[(α, 1)], fun T hT => ?_, ?_⟩
     · simp [chi, ind, h1 T hT]
@@ -340,7 +341,7 @@ theorem ChiD.sep {R : List (Finset ℂ)} {a : Poly K} (h : ChiD rs R a) : Sep R 
       · simp [hαT, show β ∉ T from fun h' => hαT ((h2 T hT).mpr h')]
     · simp [chi, ind, hα, hβ]
 
-theorem ChiD.mono {R R' : List (Finset ℂ)} (hR : ∀ T ∈ R', T ∈ R) {a : Poly K} (h : ChiD rs R a) :
+theorem ChiD.mono {R R' : List (Finset α)} (hR : ∀ T ∈ R', T ∈ R) {a : Poly K} (h : ChiD rs R a) :
     ChiD rs R' a := by
   obtain ⟨α, hα, h1 | ⟨β, hβ, h2⟩⟩ := h
   · exact ⟨α, hα, Or.inl fun T hT => h1 T (hR T hT)⟩
@@ -348,11 +349,11 @@ theorem ChiD.mono {R R' : List (Finset ℂ)} (hR : ∀ T ∈ R', T ∈ R) {a : P
 
 /-- The separating data along a list of level-0 witnesses, each against the radicals and the earlier
 witnesses. -/
-def ChiL (rs : Poly K → Finset ℂ) : List (Finset ℂ) → List (Poly K) → Prop
+def ChiL (rs : Poly K → Finset α) : List (Finset α) → List (Poly K) → Prop
   | _, [] => True
   | R, a :: t => ChiD rs R a ∧ ChiL rs (R ++ [rs a]) t
 
-theorem ChiL.mono : ∀ {R R' : List (Finset ℂ)} {ws : List (Poly K)}, (∀ T ∈ R', T ∈ R) →
+theorem ChiL.mono : ∀ {R R' : List (Finset α)} {ws : List (Poly K)}, (∀ T ∈ R', T ∈ R) →
     ChiL rs R ws → ChiL rs R' ws
   | _, _, [], _, _ => trivial
   | _, _, a :: t, hR, ⟨h1, h2⟩ =>
@@ -363,7 +364,7 @@ theorem ChiL.mono : ∀ {R R' : List (Finset ℂ)} {ws : List (Poly K)}, (∀ T 
 
 /-- Separating data for a pairwise-disjoint list of witnesses from per-witness data against `R`
 (the `β`s outside every witness). -/
-theorem chiL_of (R : List (Finset ℂ)) : ∀ (ws : List (Poly K)),
+theorem chiL_of (R : List (Finset α)) : ∀ (ws : List (Poly K)),
     ws.Pairwise (fun x y => Disjoint (rs x) (rs y)) →
     (∀ w ∈ ws, ∃ α ∈ rs w, (∀ T ∈ R, α ∉ T) ∨ ∃ β, (∀ w' ∈ ws, β ∉ rs w') ∧ ∀ T ∈ R, (α ∈ T ↔ β ∈ T)) →
     ChiL rs R ws
@@ -404,11 +405,11 @@ section SplitStep2
 
 open CompPoly
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
-variable {Q : Poly K → Prop} {rs : Poly K → Finset ℂ}
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {Q : Poly K → Prop} {rs : Poly K → Finset α}
 
 theorem uncov_disj {L : List (Poly K × Bool)} (hL : L.Pairwise (fun x y => Disjoint (rs x.1) (rs y.1)))
-    {T : Finset ℂ} (hT : UC rs L T) {e0 : Poly K × Bool} (he0 : e0 ∈ L) (hf : e0.2 = false) :
+    {T : Finset α} (hT : UC rs L T) {e0 : Poly K × Bool} (he0 : e0 ∈ L) (hf : e0.2 = false) :
     Disjoint (rs e0.1) T := by
   have : Std.Symm (fun x y : Poly K × Bool => Disjoint (rs x.1) (rs y.1)) := ⟨fun _ _ h => h.symm⟩
   refine Finset.disjoint_left.mpr fun a ha haT => ?_
@@ -416,7 +417,7 @@ theorem uncov_disj {L : List (Poly K × Bool)} (hL : L.Pairwise (fun x y => Disj
   have hne : e0 ≠ e1 := fun h' => by rw [h'] at hf; rw [hf] at hc; cases hc
   exact Finset.disjoint_left.mp (hL.forall he0 he1 hne) ha ha1
 
-theorem new_disj {L : List (Poly K × Bool)} {T X : Finset ℂ} (hT : UC rs L T)
+theorem new_disj {L : List (Poly K × Bool)} {T X : Finset α} (hT : UC rs L T)
     (hd : ∀ e ∈ L, Disjoint X (rs e.1)) : Disjoint X T := by
   refine Finset.disjoint_left.mpr fun a ha haT => ?_
   obtain ⟨e1, he1, -, ha1⟩ := hT.2 a haT
@@ -425,7 +426,7 @@ theorem new_disj {L : List (Poly K × Bool)} {T X : Finset ℂ} (hT : UC rs L T)
 /-- **One level-0 piece of `splitIn`** keeps the base in class, keeps the radicals unions of covered
 atoms, makes every witness a covered atom, and gives the witnesses separating data in order. -/
 theorem step0 (h : RSAx Q rs) (L : List (Poly K × Bool)) (hL : BasOK Q rs L) (a : Poly K) (ha : Q a)
-    (R : List (Finset ℂ)) (hR : ∀ T ∈ R, UC rs L T) :
+    (R : List (Finset α)) (hR : ∀ T ∈ R, UC rs L T) :
     BasOK Q rs ((insertF L a).1.map fun bc => if ((insertF L a).2.2.any fun q => decide (bc.1 = q)) ||
         ((insertF L a).2.1.any fun q => decide (bc.1 = q)) then (bc.1, true) else bc) ∧
       (∀ T ∈ R, UC rs ((insertF L a).1.map fun bc =>
@@ -547,7 +548,7 @@ theorem step0 (h : RSAx Q rs) (L : List (Poly K × Bool)) (hL : BasOK Q rs L) (a
 /-- **The single-piece split**: the argument's own root set is separated from the radicals (by its
 one witness's functional: `β` lies outside the whole argument) and becomes a union of covered atoms. -/
 theorem single_sep (h : RSAx Q rs) (L : List (Poly K × Bool)) (hL : BasOK Q rs L) (a : Poly K)
-    (ha : Q a) (R : List (Finset ℂ)) (hR : ∀ T ∈ R, UC rs L T)
+    (ha : Q a) (R : List (Finset α)) (hR : ∀ T ∈ R, UC rs L T)
     (hws : (insertF L a).2.1 ++ (insertF L a).2.2.filter (fun q =>
           ((insertF L a).1.find? fun bc => decide (bc.1 = q)).any (!·.2)) ≠ []) :
     Sep R (rs a) ∧ UC rs ((insertF L a).1.map fun bc =>
@@ -609,7 +610,7 @@ section SplitAll
 open CompPoly
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
-variable {Q : Poly K → Prop} {rs : Poly K → Finset ℂ}
+variable {Q : Poly K → Prop} {rs : Poly K → Finset α}
 
 /-- The level-0 pieces of a list of pieces. -/
 def lev0 : List (Piece K) → List (Poly K)
@@ -647,7 +648,7 @@ theorem lev0_mapS (j : ℕ) : ∀ l : List (PolyLv K (j + 1)), lev0 (l.map fun w
   | [] => rfl
   | x :: xs => by show lev0 _ = _; exact lev0_mapS j xs
 
-theorem chiL_append : ∀ {R : List (Finset ℂ)} {A C : List (Poly K)}, ChiL rs R A →
+theorem chiL_append : ∀ {R : List (Finset α)} {A C : List (Poly K)}, ChiL rs R A →
     ChiL rs (R ++ A.map rs) C → ChiL rs R (A ++ C)
   | _, [], _, _, h => by simpa using h
   | R, a :: A, C, ⟨h1, h2⟩, h => ⟨h1, chiL_append h2 (by simpa using h)⟩
@@ -659,7 +660,7 @@ theorem splitIn_sat (h : RSAx Q rs) (Qh : (j : ℕ) → PolyLv K (j + 1) → Pro
       (∀ e ∈ (insertLv (j + 1) L a).1, Qh j e.1) ∧ (∀ x ∈ (insertLv (j + 1) L a).2.1, Qh j x) ∧
         (∀ x ∈ (insertLv (j + 1) L a).2.2, Qh j x)) :
     ∀ (ps : List (Piece K × ℤ)) (B : List (Piece K × Bool))
-    (R : List (Finset ℂ)), BasOK Q rs (baseAt B 0) → (∀ T ∈ R, UC rs (baseAt B 0) T) →
+    (R : List (Finset α)), BasOK Q rs (baseAt B 0) → (∀ T ∈ R, UC rs (baseAt B 0) T) →
     (∀ x ∈ ps, ∀ a : Poly K, x.1 = ⟨0, a⟩ → Q a) →
     (∀ j, ∀ e ∈ baseAt B (j + 1), Qh j e.1) → (∀ x ∈ ps, ∀ j (a : PolyLv K (j + 1)), x.1 = ⟨j + 1, a⟩ → Qh j a) →
     BasOK Q rs (baseAt (splitIn B ps).1 0) ∧ (∀ T ∈ R, UC rs (baseAt (splitIn B ps).1 0) T) ∧

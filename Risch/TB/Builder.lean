@@ -39,12 +39,15 @@ inductive RefuseC where
   | undefined
   /-- An exp whose argument's derivative has a fractional coefficient on a log generator that no
   rescaled or rebased exp generator absorbs (after the coprime-base split, decision 2). (v5) Only
-  on `sfIn` inputs, where its meaning (out of the post-order transcendental class) is claimed;
-  off `sfIn` the run refuses `outOfScope "not sfIn"` instead (review of v4, L-2). -/
+  on `sfIn` inputs, (v6, ADR 0063 step 2) or on runs whose pass 1 keeps an empty ledger
+  and pushes no witness generator (`noLedgerB`), where its meaning (out of the post-order transcendental class) is
+  claimed; otherwise the run refuses `outOfScope "symbol in pass 1"` instead (step 4 lifts
+  this under the independence condition). -/
   | rootOverLog
   /-- **(v3: decision 3, H2)** An honest out-of-scope refusal: claims nothing. Its reasons: the
-  restarts exceed `fuelOf e₀` (TB-S12: never on in-class `sfIn` inputs), and (v5) a would-be
-  `rootOverLog` on an input outside `sfIn` (decided on the input), and (stage 2, the lead
+  restarts exceed `fuelOf e₀` (TB-S12: never on in-class `sfIn` inputs), and (v5, v6) a would-be
+  `rootOverLog` on an input outside `sfIn` whose pass 1 makes a ledger entry or
+  pushes a witness generator (`noLedgerB`, decided by the run), and (stage 2, the lead
   2026-11-27) a restart that would charge an already-charged pair (`"repeat"`, decided by the run;
   TB-S8 shows it never happens on in-class inputs). `outOfClass` is removed (v3); v3's exponent
   cap is removed (v4, re-review H-A). -/
@@ -781,6 +784,11 @@ inductive Reached (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK 
   | step {rn rn' : BRun K} {tw tw' : Bool} {b : BSt K₀ K} : Reached cf sub sub0 rn →
       loopStep cf sub sub0 rn tw = .inr (rn', tw', b) → Reached cf sub sub0 rn'
 
+/-- **(ADR 0063 step 2)** The state a pass outcome carries (every outcome carries one: the trace is
+total). Equal to `Sup.BR.st`; stated here so that `Interface.lean` can use it. -/
+def BR.st : BR K₀ K → BSt K₀ K
+  | .go b | .fail _ b | .rescale _ _ b | .rescaleE _ _ b | .rescaleS _ b => b
+
 /-- **(stage 2, the lead 2026-11-27) The fallback.** The first candidate that passes `repOfC`, with
 the number of candidates skipped (`i` counts from the call); `internal` only if every candidate
 fails, with the first failure's reason. -/
@@ -791,6 +799,41 @@ def pickC (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
     match repOfC cf.ι cf.J cf.σ (e₀.mapC cf.ι) c with
     | .ok _ => (.ok c, i)
     | .error m' => pickC cf e₀ cs (i + 1) (m <|> some m')
+
+open CompPoly CPolynomial in
+/-- Every coefficient in `K` of a level element (numerators and denominators, through the levels). -/
+def coeffsF : (n : ℕ) → LvlK K n → List K
+  | 0, v => (List.range (v.1.num.natDegree + 1)).map v.1.num.coeff ++
+      (List.range (v.1.den.natDegree + 1)).map v.1.den.coeff
+  | n + 1, v => ((List.range (v.1.num.natDegree + 1)).map v.1.num.coeff ++
+      (List.range (v.1.den.natDegree + 1)).map v.1.den.coeff).flatMap (coeffsF n)
+
+/-- **(v2, measurement)** A computable reading of SF on a trace: every coefficient of every `wⱼ` has
+a checked preimage under `ι` (`back`). The reach measurement compares it with `sfIn`. -/
+def sfB (cf : BCfg K₀ K) (b : BSt K₀ K) : Bool :=
+  (List.finRange b.s.n).all fun j => (coeffsF b.s.n (b.s.T.w j)).all fun c => (cf.ops.back c).isSome
+
+/-- **ADR 0063 S2-D4 (v3, the lead 2026-12-10, options (A) and (A′)). The loop of `noLedgerB`**:
+pass 1's restart chain from the given choices for at most the given number of passes; every pass must
+end with an empty ledger and no witness generator among its annotations; `false` if the chain does
+not end within the bound. -/
+def noLedgerGo (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) :
+    ℕ → BRun K → Bool → Bool
+  | 0, _, _ => false
+  | f + 1, rn, tw =>
+    (let b := match bpass cf rn sub sub0 [] [] (some []) with
+      | .go b | .fail _ b | .rescale _ _ b | .rescaleE _ _ b | .rescaleS _ b => b
+     b.L.isEmpty && !(b.anns.any fun pa => match pa.2 with | .genW .. => true | _ => false)) &&
+    (match loopStep cf sub sub0 rn tw with
+      | .inl _ => true
+      | .inr (rn', tw', _) => noLedgerGo cf sub sub0 f rn' tw')
+
+/-- **ADR 0063 S2-D4 (v3). A computable sufficient check that pass 1 introduces no constant symbol
+and no witness generator**: every pass of pass 1, from `{}` and every restart, ends with an empty
+ledger (so no symbol occurs in any value) and pushes no witness generator, within `fuelOf e₀ + 1`
+passes. Untrusted helper; its spec is what counts. -/
+def noLedgerB (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Bool :=
+  noLedgerGo cf (e₀.mapC cf.ι).subterms e₀.subterms (fuelOf e₀ + 1) {} false
 
 /-- **TB-D5 (v3). The builder with its trace.** Pass 1 with its restarts (`fuelOf e₀` passes); if
 it met log constants, pass 2 with the shifts that absorb them (pass 1's ledger kept); pass 2's
@@ -808,11 +851,14 @@ def buildCT (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
   let pick (cs : List (RepCertC K₀ K)) := pickC cf e₀ cs 0 none
   match loopA cf sub sub0 (fuelOf e₀) {} false BSt.init with
   | (.fail w b, _, _) =>
-    -- (v5, review of v4 L-2) `rootOverLog` is claimed only on `sfIn` inputs; off it, `outOfScope`.
+    -- (v5, review of v4 L-2) `rootOverLog` is claimed only on `sfIn` inputs; (ADR 0063 step 2, the
+    -- lead 2026-12-10, option (A)) or on runs whose pass 1 keeps an empty ledger and pushes no witness generator (`noLedgerB`);
+    -- otherwise `outOfScope` (step 4 lifts this under the independence condition).
     -- (stage 2b, the lead 2026-11-28, option (A′)) a formal-zero refusal (`undefined`) after a
     -- witness generator answers `outOfScope`, claiming nothing, on every input (decided by the run,
     -- like `"repeat"`: TB-S8 shows it never happens on in-class inputs)
-    (.error (if w = .rootOverLog ∧ sfIn e₀ = false then .outOfScope "not sfIn"
+    (.error (if w = .rootOverLog ∧ sfIn e₀ = false ∧ noLedgerB cf e₀ = false then
+        .outOfScope "symbol in pass 1"
       else if w = .undefined ∧
         b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) then
         .outOfScope "undefined after a witness generator"
