@@ -61,4 +61,23 @@ theorem inRK_ne_zero (hC : ClassPShape C) (z : FF C) (b : Fin C.n → K[X]) (hz 
   rw [Finset.sum_eq_single k (fun j _ hj => if_neg (fun h => hj (Fin.ext h.symm))) (by simp), if_pos rfl] at this
   exact (map_eq_zero_iff _ (IsFractionRing.injective K[X] (RatFunc K))).1 this
 
+theorem place_uniqueτ {T : Type} [Field T] (τ : K →+* T) (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))) (v v' : Place C)
+    (P : PtK3 T) (h : OverPlσP τ C v P) (h' : OverPlσP τ C v' P) : v' = v := by
+  rcases v with v | w <;> rcases v' with v' | w' <;> rcases P with ⟨ξ, η⟩ | u
+  · exact congrArg Sum.inl (place_uniqueP C τ hsm v' v ξ η h' h)
+  all_goals first | exact (show False from h).elim | exact (show False from h').elim | skip
+  · have : Fact (Irreducible C.atInf.toPolyK) := ⟨Risch.GC.K.irreducible_atInf C⟩
+    have h1 := (overPlσP_inf_iff_P τ C hC hsq w u).1 h
+    have h2 := (overPlσP_inf_iff_P τ C hC hsq w' u).1 h'
+    exact congrArg Sum.inr (Subtype.ext (place_uniqueP C.atInf τ (smoothProjP_atInf C hC hsq hsm) w'.1 w.1 0 u h2 h1))
+
+theorem onCurve_of_over {T : Type} [Field T] (τ : K →+* T) (v : Place C) (P : PtK3 T) (h : OverPlσP τ C v P) :
+    onCurveP C.n (C.toPoly.map (mapRingHom τ)) P := by
+  rcases v with v | w <;> rcases P with ⟨ξ, η⟩ | u
+  · exact h.1
+  · exact (show False from h).elim
+  · exact (show False from h).elim
+  · exact h.1
+
 end Risch.AlgC.M4.P7
