@@ -6024,6 +6024,45 @@ roots of `Res_y(F, F_y)·Res_y(F, B)`.
 The trigger stays at 12,000 (provisional, the lead's §2.28.8). If the estimate's upper half materializes, the trigger
 falls inside D; I will report when the total passes 12,000. Next, in risk order: A1, then D1's place matching.
 
+#### 2.28.10 A1 proved (F-S1 on P in characteristic `p`); D1's place matching scoped (2026-12-11, ≈ 2,150 lines)
+
+**P7-S2's core, `eq_dA_of_linEqP`, is proved** (`EqDAP.lean`, commit `01c4e1a6`; axioms `propext`,
+`Classical.choice`, `Quot.sound`; T8 unchanged). On a smooth plane curve of class P's shape over an algebraically
+closed field of **any** characteristic, at a point `A = (ξ, η)` whose fibre over `ξ` is separable, if the `g × d`
+Taylor system of the `ω_h` has full rank, then an effective `D` linearly equivalent to `d·A` is `d·A`. As §2.28.2
+(A), step 3:
+
+| file | content | lines |
+|---|---|---|
+| `EulerP.lean` | Euler's identity `[Yⁿ⁻¹]G = Σ G(v_i)/N′(v_i)` (Lagrange's leading coefficient); weights under products and reduction mod `F` | 140 |
+| `EulerBranch.lean` | over a separable fibre, `Σ_i G(ξ+s, Y_i)/F_y(ξ+s, Y_i) = [yⁿ⁻¹]G(ξ+s)` (`F(ξ+s, Y) = ∏(Y − Y_i)` over `E((s))`) | 80 |
+| `EqDAPa.lean` | helpers: P6's weight bound entrywise (without its `n ≤ M + 1`), `ordAff` of `(x − ξ)ᵈ`, weights of `F` and of `bivOfVec` | 200 |
+| `EqDAP.lean` | `euler_A` (the Taylor system at `A` from Euler over the `n` branches) and `eq_dA_of_linEqP` | 330 |
+
+What remains of A1 is the bridge from H9 over `K` (`leftInvPK` of `taylorP`, read through `R`) to `hrank` over
+`𝓀[𝕂]`, through the reduced branch (P6's `brY_mapP`). That was costed in §2.28.9 at 200–400.
+
+**D1's place matching, scoped.** Milestone 1's `res_listed_of` (`M1/ResDivListed.lean`, 181 lines) and
+`exists_theta_of` (`M1/ResDivTheta.lean`, 151 lines) do exactly the matching D1 needs:
+- at a realization place `p` lying over the place of a witness `w` (`DOver R p P k`), the centre is
+  `(α_w(θ), ys₀_w(θ))` for a root `θ` of `μ_w`;
+- the order of `x − x(p)` is `k·e_w`.
+
+Their only Kummer-specific input is `BasisFacts` for the power basis (through `superF`), which P6 supplies on P
+(`mcPowP`). The residue formula there (`DPlace.res_fin_of`) is replaced by P4-S1's `res_root_P`. The friction is that
+`supportP` produces `GC.K` witnesses over `ℚ` (`FibreWK ℚ W`), while milestone 1's matching is stated for the `ℚ`
+witnesses (`FibreW`). D1 is narrowed to **800–1,800** (from 1,000–2,500).
+
+**Order from here.** The three risks are proved or scoped, so I am now building towards the library gate (§2.28.8):
+1. A1's bridge;
+2. A2 (Riemann over `K` to `E`);
+3. A3 (reduction of principal divisors on P);
+4. A4 (check (i) and the assembly with T1, P7-S1);
+5. B's rest (the search and the extension);
+6. C (the prime).
+
+**Lines so far:** P7 ≈ 2,150. **Estimate:** 7,750–16,150 → **7,550–15,450**.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
