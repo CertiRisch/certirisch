@@ -149,11 +149,12 @@ theorem ratBranchP_holds (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp 
   split_ifs with hdeg
   · intro hel
     obtain ⟨hdeg₁, -⟩ := branch_core F S inp hC hd hrat R hel D₁ hD₁
+    simp only [degGateP, bne_iff_ne, ne_eq] at hdeg
     apply hdeg
     have h := degP_eq_degWK F S inp hC _ (primeRatP_spec F S inp hC) 0 _ hm₁ D₁ hD₁
     rw [hdeg₁] at h
     exact h.symm
-  · push Not at hdeg
+  · simp only [degGateP, bne_iff_ne, ne_eq, not_not] at hdeg
     split
     · trivial
     · rename_i N hN
@@ -222,7 +223,7 @@ theorem ratBranchP_ne_refused (F : FactorDeliverable) (S : IrrCertSystem ℚ W) 
   dsimp only
   split_ifs with hdeg
   · simp
-  · push Not at hdeg
+  · simp only [degGateP, bne_iff_ne, ne_eq, not_not] at hdeg
     split
     · rename_i hnone
       obtain ⟨N, hN⟩ := ordRedP_complete (primeRatP F S inp hC) hR inp.C hCs hsq hsm _ _ _ _ _

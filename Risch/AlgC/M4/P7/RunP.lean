@@ -115,13 +115,18 @@ def ratTailP {W : Type} (inp : AlgInput) (s : WSuppK ℚ W) (pc : PCert) (c : �
   | .notElementary => .notElementary
   | .refused why => .refused why
 
+/-- **The degree test** (§2.28.25): the scaled residue divisor has nonzero degree. By the residue theorem it never holds
+on a real input; it is a separate definition so that a test can force it. -/
+def degGateP {W : Type} (rd : ℕ × WSuppK ℚ W × Mults) : Bool :=
+  M2.degWK rd.2.1 (divMults (scaleOf rd.2.2) rd.2.2) != 0
+
 /-- **P7-D7 `ratBranchP` (amended §2.28.25).** -/
 def ratBranchP {W : Type} [Inhabited W] (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput)
     (hC : ClassP inp.C) : AlgResult2 inp :=
   let rd := resDivP F S inp 0
   let g := scaleOf rd.2.2
   let m₁ := divMults g rd.2.2
-  if M2.degWK rd.2.1 m₁ ≠ 0 then .notElementary
+  if degGateP rd then .notElementary
   else
     let R := primeRatP F S inp hC
     match ordRedP R inp.C rd.2.1 m₁ (ordFuelP R.p inp.C.n) with
