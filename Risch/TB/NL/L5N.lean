@@ -328,6 +328,93 @@ theorem ind_rsP_inr_out (pc₀ : Piece K₀) (hg : Good₀ pc₀) (ℓ : ℕ) {q
     · exact ind_image_out _ _ (fun x h => by
         simp only [Sum.inr.injEq, Sigma.mk.injEq] at h; exact hℓ h.1)
 
+/-- A point sum over generators, as a sum over the chosen `K₀`-pieces. -/
+theorem tmG_eq {cls : List (Option (Piece K))} {n : ℕ} (hlen : cls.length = n) (pcF : Fin n → Piece K₀)
+    (hrec : ∀ j : Fin n, ∀ pc, cls.getD j none = some pc → pc = mapPc φ (pcF j))
+    (hnone : ∀ j : Fin n, cls.getD j none = none → pcF j = onePc) (r : Fin n → ℚ) (α : Pt) :
+    ∑ i ∈ Finset.range cls.length, tmG (rsP φ κ) (cls.getD i none)
+        (if h : i < n then r ⟨i, h⟩ else 0) α =
+      ∑ j : Fin n, r j * ind (rsP φ κ (mapPc φ (pcF j))) α := by
+  rw [hlen, ← Fin.sum_univ_eq_sum_range]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [dif_pos j.2]
+  cases hj : cls.getD j none with
+  | some pc => rw [hrec j pc hj]; rfl
+  | none => rw [hnone j hj, ind_onePc, mul_zero]; rfl
+
+/-- **The core of L5 in the model**: from `Yᴺ = γ·Π embK(radⱼ)^{N rⱼ}`, with the unrecorded
+coordinates integral, every coordinate is integral. -/
+theorem l5_core (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c)) {s : StC K} (I : RX φ κ'' S e₀ s)
+    {rn : BRun K} {isExp : List Bool} {gpos : List ℕ} {base : List (Piece K × Bool)}
+    {cls : List (Option (Piece K))} (hS : SIn φ κ rn s.T isExp gpos base cls) {N : ℕ} (hN : N ≠ 0)
+    {r : Fin s.n → ℚ} {a : Fin s.n → ℤ} (ha : ∀ j, (a j : ℚ) = N * r j)
+    (hun : ∀ j : Fin s.n, cls.getD j none = none → (r j).den = 1) {γ : ℂ} (hγ : γ ≠ 0)
+    {Y : MO ℂ s.n} (hY : Y ^ N = algebraMap ℂ (MO ℂ s.n) γ * ∏ j, S2.embK ℂ κ s.n (I.T₀.rad j) ^ a j) :
+    ∀ j, (r j).den = 1 := by
+  classical
+  have hN0 : (N : ℚ) ≠ 0 := by exact_mod_cast hN
+  have hunN : ∀ j : Fin s.n, cls.getD j none = none → (N : ℤ) ∣ a j := by
+    intro j hj
+    refine ⟨(r j).num, ?_⟩
+    have h1 := ha j
+    rw [← Rat.num_div_den (r j), hun j hj] at h1
+    exact_mod_cast (by simpa using h1 : (a j : ℚ) = N * (r j).num)
+  choose pcF c₀ m hg hle hc0 hpv heq hrec hnone using gen_data hκ I hS hunN
+  set W : MO ℂ s.n := ∏ j, S2.embK ℂ κ s.n (I.T₀.rad j) ^ m j
+  have hW : W ≠ 0 := Finset.prod_ne_zero_iff.mpr fun j _ => zpow_ne_zero _
+    ((map_ne_zero_iff _ (S2.embK ℂ κ s.n).injective).mpr (TowerK.rad_specS I.T₀ j).1)
+  set γ' : ℂ := γ * ∏ j, κ (c₀ j) ^ a j
+  have hγ' : γ' ≠ 0 := mul_ne_zero hγ (Finset.prod_ne_zero_iff.mpr fun j _ =>
+    zpow_ne_zero _ ((map_ne_zero_iff _ κ.injective).mpr (hc0 j)))
+  have hY' : (Y / W) ^ N = algebraMap ℂ (MO ℂ s.n) γ' * ∏ j, S2.embK ℂ κ s.n (pv s.n (pcF j)) ^ a j := by
+    have e1 : Y ^ N = (algebraMap ℂ (MO ℂ s.n) γ * ∏ j, (algebraMap ℂ (MO ℂ s.n) (κ (c₀ j)) *
+        S2.embK ℂ κ s.n (pv s.n (pcF j))) ^ a j) * W ^ N := by
+      rw [hY, Finset.prod_congr rfl fun j _ => heq j, Finset.prod_mul_distrib, Finset.prod_pow]; ring
+    rw [div_pow, e1, mul_div_cancel_right₀ _ (pow_ne_zero _ hW)]
+    simp only [mul_zpow, Finset.prod_mul_distrib, γ', map_mul, map_prod, map_zpow₀]
+    ring
+  obtain ⟨C0, CS⟩ := flat_pure κ hN s.n pcF a (Y / W) γ' hγ' hle hpv
+    (fun j => (hg j).mp0_monic) (fun j ℓ => (hg j).mpS_monic ℓ) hY'
+  -- (Sat)
+  have hsums : ∀ α : Pt, ∃ z : ℤ, ∑ i ∈ Finset.range cls.length, tmG (rsP φ κ) (cls.getD i none)
+      (if h : i < s.n then r ⟨i, h⟩ else 0) α = z := by
+    intro α
+    rw [tmG_eq hS.len.1 pcF hrec hnone r α]
+    rcases α with q | ⟨ℓ, q⟩
+    · by_cases hq : Irreducible q ∧ q.Monic
+      · obtain ⟨z, hz⟩ := C0 q hq.1 hq.2
+        refine ⟨z, ?_⟩
+        have h1 : ∑ j, r j * ind (rsP φ κ (mapPc φ (pcF j))) (Sum.inl q) =
+            (∑ j, (a j : ℚ) * cnt q (mp0 κ (pcF j))) / N := by
+          rw [Finset.sum_div]
+          refine Finset.sum_congr rfl fun j _ => ?_
+          rw [ind_rsP_inl κ (pcF j) (hg j) hq.1 hq.2, ha j]; field_simp
+        rw [h1]
+        have h2 : (∑ j, (a j : ℚ) * cnt q (mp0 κ (pcF j))) = ((N : ℤ) * z : ℤ) := by
+          rw [← hz]; push_cast; rfl
+        rw [h2]; push_cast; field_simp
+      · exact ⟨0, by simp [ind_rsP_inl_out _ (hg _) hq]⟩
+    · by_cases hq : Irreducible q ∧ q.Monic
+      · obtain ⟨z, hz⟩ := CS ℓ q hq.1 hq.2
+        refine ⟨z, ?_⟩
+        have h1 : ∑ j, r j * ind (rsP φ κ (mapPc φ (pcF j))) (Sum.inr ⟨ℓ, q⟩) =
+            (∑ j, (a j : ℚ) * cnt q (mpS κ ℓ (pcF j))) / N := by
+          rw [Finset.sum_div]
+          refine Finset.sum_congr rfl fun j _ => ?_
+          rw [ind_rsP_inr κ (pcF j) (hg j) ℓ hq.1 hq.2, ha j]; field_simp
+        rw [h1]
+        have h2 : (∑ j, (a j : ℚ) * cnt q (mpS κ ℓ (pcF j))) = ((N : ℤ) * z : ℤ) := by
+          rw [← hz]; push_cast; rfl
+        rw [h2]; push_cast; field_simp
+      · exact ⟨0, by simp [ind_rsP_inr_out _ (hg _) ℓ hq]⟩
+  intro j
+  cases hj : cls.getD j none with
+  | none => exact hun j hj
+  | some pc =>
+    obtain ⟨z, hz⟩ := hS.sat _ hsums j pc hj
+    rw [dif_pos j.2] at hz
+    rw [hz]; rfl
+
 end Assembly
 
 end Risch.TB.NL
