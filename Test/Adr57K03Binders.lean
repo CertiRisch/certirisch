@@ -550,6 +550,8 @@ import Risch.AlgC.M4.P6.PrinRepP
 import Risch.AlgC.M4.P6.PrinGenP
 import Risch.AlgC.M4.P6.PrinSpecP
 import Risch.AlgC.M4.P6.SupportP
+import Risch.AlgC.M4.P6.FibQAuxP
+import Risch.AlgC.M4.P6.SuppAuxP
 import Risch.AlgC.M4.P6.PrinKerP
 import Risch.AlgC.M4.P6.InfBoundP
 import Risch.AlgC.M4.BranchA
