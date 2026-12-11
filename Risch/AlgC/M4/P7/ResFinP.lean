@@ -76,6 +76,20 @@ lemma listed_P (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput
   obtain ⟨ε, hε, hval⟩ := hP j
   exact ⟨j, j.2, ε, hε, hj ▸ hval⟩
 
+/-- **A reading is the common rational value.** If `H = G(α_w, y₀_w)` takes the rational value `q` at a root `θ`
+of the irreducible `μ_w`, then `(H mod μ_w)₀ = q`. -/
+lemma reading_eq {Ck : Type} [Field Ck] [CharZero Ck] (G : List PQ) (w : Risch.GC.K.PlaceWK ℚ W) (hμm : w.μ.leadingCoeff = 1)
+    (hμirr : Irreducible (tp w.μ)) (θ : Ck) (hθ : (tp w.μ).eval₂ (algebraMap ℚ Ck) θ = 0) (q : ℚ)
+    (hq : (tp (evalPtK G w.α (lget w.ys 0))).eval₂ (algebraMap ℚ Ck) θ = algebraMap ℚ Ck q) :
+    ((evalPtK G w.α (lget w.ys 0)).modByMonic w.μ).coeff 0 = q := by
+  have hm : (tp w.μ).Monic := Risch.GC.K.monic_of_lc hμm
+  have hd : tp w.μ ∣ tp (evalPtK G w.α (lget w.ys 0)) - Polynomial.C q :=
+    dvd_of_common_root (algebraMap ℚ Ck) hμirr θ hθ (by rw [eval₂_sub, eval₂_C, hq, sub_self])
+  have hdeg : (Polynomial.C q : ℚ[X]).degree < (tp w.μ).degree :=
+    lt_of_le_of_lt degree_C_le (degree_pos_of_irreducible hμirr)
+  rw [CPolynomial.coeff_toPoly, CPolynomial.modByMonic_toPoly_eq_modByMonic _ _ (by simp [CPolynomial.monic, hμm]),
+    modByMonic_eq_of_dvd_sub hm hd, (modByMonic_eq_self_iff hm).2 hdeg, coeff_C_zero]
+
 section Phi
 
 variable {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)] {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
@@ -90,6 +104,47 @@ lemma phi_poly_x (R : AlgReal inp Ck L) (p : DPlace Ck L) (hx : (0 : WithTop ℤ
       RingHom.ext_rat (p.φ.comp (algebraMap ℚ L)) (algebraMap ℚ (LaurentSeries Ck))]
   rw [h]
   exact coeff0_aevalQ hx q
+
+/-- `coeff0_aevalQ` over `Ck`, with `eval₂ C`. -/
+lemma coeff0_evalC {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] {f : LaurentSeries Ck}
+    (hf : (0 : WithTop ℤ) ≤ f.orderTop) (q : Ck[X]) :
+    (0 : WithTop ℤ) ≤ (q.eval₂ HahnSeries.C f).orderTop ∧ (q.eval₂ HahnSeries.C f).coeff 0 = q.eval (f.coeff 0) := by
+  classical
+  induction q using Polynomial.induction_on with
+  | C a =>
+    rw [eval₂_C, eval_C]
+    exact nn_C a
+  | add p q hp hq =>
+    rw [eval₂_add, eval_add]
+    exact ⟨le_trans (le_min hp.1 hq.1) HahnSeries.min_orderTop_le_orderTop_add,
+      by rw [HahnSeries.coeff_add, hp.2, hq.2]⟩
+  | monomial k a _ =>
+    rw [eval₂_mul, eval₂_C, eval₂_X_pow, eval_mul, eval_C, eval_pow, eval_X]
+    have hC := nn_C a
+    have hp := coeff_zero_pow hf (k + 1)
+    exact ⟨nonneg_mul hC.1 hp.1, by rw [coeff_zero_mul hC.1 hp.1, hC.2, hp.2]⟩
+
+/-- **At a simple root `α` of `π`, `ord π(f) = ord (f − α)`** (`f` of order `≥ 0` with constant coefficient `α`). -/
+lemma order_eval_simple {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] (f : LaurentSeries Ck)
+    (hf : (0 : WithTop ℤ) ≤ f.orderTop) (π : Ck[X]) (α : Ck) (hfα : f.coeff 0 = α) (hα : π.eval α = 0)
+    (hs : (derivative π).eval α ≠ 0) (hne : f - HahnSeries.C α ≠ 0) :
+    (π.eval₂ HahnSeries.C f).order = (f - HahnSeries.C α).order := by
+  obtain ⟨q, hq⟩ := (Polynomial.dvd_iff_isRoot).2 hα
+  have hqα : q.eval α ≠ 0 := by
+    intro h0; apply hs
+    rw [hq, derivative_mul, derivative_sub, derivative_X, derivative_C, sub_zero, one_mul, eval_add, eval_mul,
+      eval_sub, eval_X, eval_C, sub_self, zero_mul, add_zero, h0]
+  have hq0 := coeff0_evalC hf q
+  rw [hfα] at hq0
+  have hqne : q.eval₂ HahnSeries.C f ≠ 0 := fun h => hqα (by rw [← hq0.2, h, HahnSeries.coeff_zero])
+  have hord0 : (q.eval₂ HahnSeries.C f).order = 0 := by
+    have h1 : 0 ≤ (q.eval₂ HahnSeries.C f).order := by
+      have := hq0.1
+      rw [← HahnSeries.order_eq_orderTop_of_ne_zero hqne] at this; exact_mod_cast this
+    by_contra h
+    have h2 : 0 < (q.eval₂ HahnSeries.C f).order := lt_of_le_of_ne h1 (Ne.symm h)
+    exact hqα (by rw [← hq0.2]; exact HahnSeries.coeff_eq_zero_of_lt_order h2)
+  rw [hq, eval₂_mul, eval₂_sub, eval₂_X, eval₂_C, HahnSeries.order_mul hne hqne, hord0, add_zero]
 
 end Phi
 
