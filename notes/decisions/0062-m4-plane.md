@@ -6280,6 +6280,69 @@ D's range keeps the projection across the 12,000 trigger. The actual total is 6,
 
 **P7: 6,709 lines.** The estimate for the rest of (C) is unchanged.
 
+#### 2.28.19 Stop for sign-off: (C)'s coprimality rows as Bézout pairs, not resultant units (2026-12-11)
+
+**Why stop.** §2.28.16's signed table names each coprimality row's element as a resultant or discriminant, tested
+with `pUnitK`. The tests built so far (C steps 2–3, commits `6ec9de2e`, `f058417c`, `2a16da26`) use a different
+element: a `gcdWit` Bézout pair computed over `K`, tested with `polyIntK`. They also add on-curve rows that the
+table does not list. This changes signed definitions, so I stopped before assembling `primeTestsP`. **Nothing that
+uses these tests has been built:** no `primeTestsP`, no `primeP` and no cofiniteness lemma for them.
+
+**Proposed substitution.** In each row, the "gives" column is unchanged.
+- `copTestK R a b` checks that `gcdWit a b` returns `g = 1` with `s`, `t`, `a` and `b` all `R`-integral. The identity
+  `s·a + t·b = 1` then reduces mod `p`, so `ā` and `b̄` have no common root (`copTest_sound`, `copTest_coprime`).
+  For cofiniteness, `copTest_cofinite` needs only `a` and `b` coprime over `K`.
+- `divTestK R μ H` checks `(H /ₘ μ)·μ == H` with an `R`-integral quotient. Then `μ̄ ∣ H̄`, by `divTest_sound`.
+
+| row | signed element (§2.28.16) | proposed |
+|---|---|---|
+| `topSep`, `okInf`'s point condition | `pUnitK R (Res(F_n(1,·), F_n′(1,·)))` | `copTestK R F_n(1,·) F_n′(1,·)` |
+| `piSep` | `pUnitK R (disc Π π_k)` | `copTestK R Π Π′` |
+| `ok`, the multiplicity bound (and `F̄_y ≠ 0` when `e_w = 1`) | `pUnitK R Res_t(μ_w, (∂^{[e_w]}_y F)(α_w, ys₀_w))` | `copTestK R μ_w ((∂_y)^{e_w} F)(α_w, ys₀_w)` |
+| `ok`, `F̄_x ≠ 0` when `e_w ≠ 1` | `pUnitK R Res_t(μ_w, F_x(α_w, ys₀_w))` | `copTestK R μ_w F_x(α_w, ys₀_w)` |
+| **new:** `ok`, the point lies on `C̄` | — (not in the table) | `polyIntK` of `μ_w`, `α_w`, `ys₀_w`, `F(α_w, ys₀_w)`, and `divTestK R μ_w F(α_w, ys₀_w)` |
+| **new:** `ok`, `F̄_y = 0` when `e_w ≠ 1` | — (not in the table) | `divTestK R μ_w F_y(α_w, ys₀_w)` |
+| H6 mod `p` | `pUnitK R (disc_y F(x_A, y))` | `copTestK R F(x_A, T) F_y(x_A, T)` |
+
+The other rows are unchanged:
+- `p ≠ 2` and `p ≥ n + 2`;
+- `curveIntK`;
+- `goodK` through `smoothCertP`;
+- `polyIntK` on the witnesses;
+- `w.e == 1` at infinity;
+- `pIntK` of `x_A` and `y_A`;
+- `pUnitK` of `F_y(A)` and of `det M_g(A)`.
+
+**Reasons.**
+1. **No resultant theory.** A resultant row needs `Res` computed over `K`, the fact that reduction commutes with
+   `Res` (which needs units as leading coefficients), and `Res ≠ 0 ⇔` no common root over `𝓀`. A Bézout pair needs
+   only the reduction of a ring identity, which is already proved (`redPoly_mulσ`, `addσ`, `oneσ`).
+2. **The new on-curve rows close a gap in the table.** `PtCondP` mod `p` asks that the reduced point lie on `C̄`, and
+   when `e_w ≠ 1` that `F̄_y` vanish there. Over `K`, the witnesses give `μ_w ∣ F(α_w, ys₀_w)`. Mod `p`, this needs
+   the quotient to be integral. No row of the signed table supplies that.
+3. **Ordinary `∂^e` in place of Hasse `∂^{[e]}`.** Soundness uses `isRoot_iterate_derivative_of_lt_rootMultiplicity`,
+   which holds in every characteristic. Completeness needs `e_w! ≠ 0 mod p`, which `p ≥ n + 2 > e_w` gives.
+4. **Same cofiniteness shape.** Each row is cofinite by one lemma, from `polyIntK_cofinite` and `copTest_cofinite`
+   (from coprimality over `K`). The cofiniteness for the `ok` rows still goes through P6's `overPlσP_iff_root` and
+   `mult_eq_e` at a good prime.
+
+**Built (proved, no `sorry`).**
+- `PrimeAuxP.lean` (124 lines): `evalPtK` (computable `G(α, y)`), `eval₂_evalPtK`, `copTestK`, `copTest_sound`,
+  `polyIntK_cofinite`, `copTest_cofinite`.
+- `PrimeTestsP.lean` (234 lines):
+  - `red_evalPtK`;
+  - reduction commutes with `∂_y`, `∂_x` and `∂_y^e`;
+  - `divTestK` and `divTest_sound`;
+  - the point test `ptTestP` and `ptTest_sound` (`PtCondP` mod `p` at every root of `μ̄_w`);
+  - `copTest_coprime` and `redPoly_fibre`.
+- If the substitution is refused, `ptTestP`, `copTestK` and `divTestK` are replaced by resultant tests. The
+  reduction lemmas stay.
+
+**Request.** Sign-off of the substitution table above. P7-S4's signed statement is unchanged: its conclusions do not
+name the test elements.
+
+**P7: 7,067 lines** (trigger 17,500).
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
