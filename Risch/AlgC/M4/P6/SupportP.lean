@@ -39,18 +39,19 @@ def fibAtNF {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.po
 /-- The uniformizer's coordinates: `π(x)` when `e = 1`, else the factor's. -/
 def unifP (n e : ℕ) (π : PQ) (g : List PQ) : List PQ := if e = 1 then π :: List.replicate (n - 1) 0 else g
 
+/-- **The place of a factor `(g, e)` of `F(a, Y)`** over `π = x − a`. -/
+def placeQP (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) (ge : PQ × ℕ) : Risch.GC.K.PlaceWK ℚ W :=
+  if ge.1.natDegree ≤ 1 then
+    placeP S C π π pX (pC (-ge.1.coeff 0)) ge.2 N (unifP C.n ge.2 π (coordsQ C.n ge.1))
+      ((List.range C.n).map fun i => if i = 0 then pX else 0)
+  else
+    placeP S C π ge.1 (pC (-π.coeff 0)) pX ge.2 N (unifP C.n ge.2 π (coordsQ C.n ge.1))
+      ((List.range C.n).map fun i => if i = 1 then 1 else 0)
+
 /-- **The fibre over `π = x − a`** (and, on `C.atInf` with `π = t`, the fibre at infinity). -/
 def fibreQP (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) : Risch.GC.K.FibreWK ℚ W :=
-  let a := -π.coeff 0
-  let gs := factorQ (fibAtQ C a)
-  let w (ge : PQ × ℕ) : Risch.GC.K.PlaceWK ℚ W :=
-    if ge.1.natDegree ≤ 1 then
-      placeP S C π π pX (pC (-ge.1.coeff 0)) ge.2 N (unifP C.n ge.2 π (coordsQ C.n ge.1))
-        ((List.range C.n).map fun i => if i = 0 then pX else 0)
-    else
-      placeP S C π ge.1 (pC a) pX ge.2 N (unifP C.n ge.2 π (coordsQ C.n ge.1))
-        ((List.range C.n).map fun i => if i = 1 then 1 else 0)
-  ⟨π, gs.map w, sepsOf (gs.map fun ge => coordsQ C.n ge.1)⟩
+  let gs := factorQ (fibAtQ C (-π.coeff 0))
+  ⟨π, gs.map (placeQP S C π N), sepsOf (gs.map fun ge => coordsQ C.n ge.1)⟩
 
 /-- **The fibre over `π` of degree `≥ 2`**: the factors of `F(α, Y)` over `ℚ(α)`. -/
 def fibreNFP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ) (π : PQ) (N : ℕ) :
