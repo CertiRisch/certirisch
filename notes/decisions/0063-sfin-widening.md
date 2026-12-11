@@ -5,7 +5,7 @@
 - Step 0 is done (§8).
 - Step 2's statement texts are drafted, for sign-off (§9), with no proofs yet.
 - Steps 2 and 3 are proved and merged (§9.9, §10.9).
-- Step 4 is scoped (§11), for sign-off.
+- Step 4 is scoped (§11); the lead's decisions are in §11.9. Stage 4.0 is done (§11.10); 4.1's statement texts are drafted, for sign-off (§11.11).
 - **Number:** reserved on `main` (`987b7c7c`, rule 14b).
 - **Branch:** `adr63-sfin-widen` (`~/scratch/wt-adr63`).
 - **Scratch:** `~/scratch/adr63/`. The corpus scripts are `notsf.py` and `widen_b.py`; the compiled
@@ -1353,3 +1353,202 @@ nowhere. They were already conditional exactly on `κ'`.
 
 **Scratch:** `~/scratch/adr63/step4/`; the probe driver and its output are copied to `notes/decisions/0063-draft/step4/` (`P36.lean`, `probe36.out`). The probe driver was built in
 `~/scratch/fqperf/bench5`, synced to step 3's code.
+
+### 11.9 The lead's decisions (2026-12-11), verbatim
+
+> Step 4 decisions: (1) option A. (2) IndepRun in κ′ form internally, but
+> the headline hypotheses stated with Mathlib's AlgebraicIndependent
+> (ledger values over κ(FQ k)), with the pinned equivalence lemma. (3)
+> Lift the rootOverLog guard. (4) No 4.6: non-vacuity via the
+> empty-ledger instance; record Hermite–Lindemann as known but
+> unformalized, and add it to notes/mathlib-feedback.md (missing
+> theory). (5) Start 4.0 now; at 4.1, re-estimate 4.3 with the
+> statements fixed and stop for sign-off.
+
+**What follows from them.**
+- **(1)** Step 4 is items 1 and 2. Item 3 (witness generators with the global constant choice)
+  moves to the `notFree` ADR, as its stage N4, with N2's shared witness realization.
+- **(2)** The headline hypotheses (TB-S8's class, `RefuseC.Meaning .rootOverLog`, C-S2's scope and
+  S4-S6) read "the values of pass 1's ledger symbols are `AlgebraicIndependent` over `κ(FQ k)`".
+  The proofs use `IndepRun` (the `κ′` form), through the pinned equivalence S4-S0.
+- **(4) Hermite–Lindemann, known but unformalized.** `e^α` is transcendental for non-zero algebraic
+  `α`, so `log 2`, `log 3` and `e` are transcendental. So the hypothesis holds for I1, I2 and I3
+  (§11.3), but it is not provable in Lean on the pinned Mathlib. Recorded in
+  `notes/mathlib-feedback.md` §2.12. Non-vacuity (checklist item 10) uses the empty-ledger instance:
+  S4-S1 with step 3's `log(log x)`.
+
+### 11.10 Stage 4.0: measurement (2026-12-11; no proofs)
+
+**Setup.**
+- Driver `~/scratch/fqperf/bench5/Scripts/P37.lean`: step 0's 900 entries plus the 11 probes of
+  P36, built on step 3's code.
+- Runner `~/scratch/adr63/step4/m40/run.py`, copied to `0063-draft/step4/run40.py`. Each entry
+  runs alone under `heavy_run.sh --light timeout 300 capped.sh 8192`, four at a time, with no gate
+  lock. Results are in `m40/results.jsonl`.
+- Per entry, the driver records:
+  - **the unguarded result:** `loopA` directly, i.e. the refusal before `buildCT`'s guard, or
+    pass 1's `go` state with its ledger length, whether pass 2 runs (`ev ≠ []`) and any `genW`;
+  - the built certificate's ledger, compared with pass 1's last ledger (equal, or a prefix);
+  - `noWitB` (S4-D2c).
+
+**Results (911 rows).**
+
+| outcome | rows |
+|---|---|
+| pass 1 `go`, ledger ≥ 1, pass 2 runs, certificate ledger = pass 1's, `noWitB` true | 793 (one without `noWitB`: timed out in that phase) |
+| pass 1 `go`, ledger ≥ 1, pass 2 does not run, ledger equal, `noWitB` true | 4 |
+| pass 1 `go`, ledger ≥ 1, pass 2 runs, **certificate ledger ≠ pass 1's** (not a prefix either) | 6 (two without `noWitB`) |
+| pass 1 `go`, ledger 0 | 98 (the 96 W1 entries, `exp(eˣ + c₀)` and W1-probe `exp(½·log x + eˣ)`) |
+| **unguarded refusal** | 4, all `rootOverLog`: I7, I8 (the guard's cases), W2 `exp(½·log(log x))` (empty ledger: already claimed), W3 (`sfIn`) |
+| timeout at 300 s before pass 1 ends | 5 (the same 5 as step 0, `R-3.2.2-368/369`, `R-3.5-15/40/66`) |
+
+**Findings.**
+1. **No witness generator in pass 1 anywhere** among the 900 (`noWitB` true on all 902 rows where
+   it finished; no `genW` in any `go` state). So `NoWitRun` loses nothing on the corpus.
+2. **Lifting the guard changes no corpus answer.**
+   - Without the guard, no corpus entry refuses at all; the only refusals are the probes.
+   - With S4-D7 (the guard keyed on `noWitB`), I7 and I8 become `rootOverLog` with S4-D6's
+     conditional meaning, instead of `outOfScope "symbol in pass 1"`. That is a scope
+     classification, not a rule 14 flip.
+3. **Pass 2 changes the ledger on 6 entries**: `R-3.1.2-292`, `R-3.2.2-320/321`, `R-3.4-135/788`,
+   `R-3.5-110`.
+   - In all 6 the certificate has a descent, so it is pass 2's (`buildCT` picks pass 2's
+     certificate only when it has a descent). Its ledger has the same length as pass 1's, with
+     different entries.
+   - A certificate without a descent is pass 1's (`c1` or `c1'`), with pass 1's ledger.
+   - So S4-S4 is stated as "no descent ⇒ the ledger is a reached pass-1 ledger", and S4-S5 assumes
+     no descent. A descent answers `ranAbs`, whose hypothesis reads the certificate's own ledger
+     (`LedgerValues`) and needs no `κ′` and no freeness.
+   - This also settles S4-S6's side condition: a `ranGen` certificate is pass 1's.
+4. **Stop triggers did not fire.** No refusal other than `rootOverLog` appears with the guard off,
+   and the pass-2 ledger difference is confined to descent certificates, which S4-S4 can state.
+
+### 11.11 Stage 4.1: the statement texts (draft, for sign-off; no proofs)
+
+**Draft file:** `notes/decisions/0063-draft/Step4Draft.lean`.
+- It type-checks against step 3's build (`lake env lean -DautoImplicit=false`, in
+  `~/scratch/wt-adr63s3`). The only output is 12 `sorry` warnings, one per unproved statement.
+- Two sanity lemmas are proved in it (below).
+
+**Definitions.**
+
+| id | name | what | where it goes in the build |
+|---|---|---|---|
+| S4-D1 | `IndepRun cf e₀ κ r` | the internal form: `∃ κ' : K →+* ℂ` extending `κ`, with every reached pass-1 ledger `LedgerConsistent` in `cS r` | `TB/Interface.lean`, section NoLedger |
+| S4-D1h | `LedgerIndep cf e₀ κ r` | **the headlines' form** (decision 2): `∃ s : ℕ → ℂ, AlgebraicIndependent κ.fieldRange (s on usedSyms) ∧ ∀ κ'` extending `κ` with `κ' σᵢ = sᵢ` on the used symbols, every reached pass-1 ledger is consistent | the same |
+| — | `usedSyms cf e₀` | the indices of the entries of every reached pass-1 ledger | the same |
+| S4-D2 | `NoWitRun cf e₀` | every reached pass-1 state has no `genW` | the same |
+| S4-D2c | `noWitGo`, `noWitB` | the run check: `noLedgerGo` without the empty-ledger test | `TB/Builder.lean` |
+| S4-D4 | `InTransClassI rep e₀` | `∃ κ r, RealK κ ∧ Defined ∧ ChainTrans ∧ LedgerIndep … κ r` (one `κ`, `r` for all four) | `TB/Interface.lean` |
+| S4-D5 | `S2bInW₂ rep e₀` (C-D14″) | `S2bInW rep e₀ ∨ (InTransClassI rep e₀ ∧ NoWitRun …)` | `S2b/IntegrateE.lean` |
+| S4-D6 | `RefuseC.Meaning` (TB-D8 v6) | takes the run configuration; `rootOverLog` gets the premise `sfIn ∨ NoLedgerRun ∨ (NoWitRun ∧ LedgerIndep … κ r)` at the quantified `κ`, `r` | in place |
+| S4-D7 | `buildCT`'s guard | keyed on `noWitB` instead of `noLedgerB`; reason `"witness generator in pass 1"`. The ledger half is lifted (decision 3); a witness generator (the `notFree` ADR's N4) still answers `outOfScope`. The second clause is unchanged | in place |
+
+**Statements.**
+
+| id | name | statement | kind |
+|---|---|---|---|
+| S4-S0 | `ledgerIndep_iff` | `LedgerIndep ↔ IndepRun` over `FQ` (pinned; decision 2) | new |
+| S4-S1a | `noWitRun_of_noLedgerRun` | `NoLedgerRun → NoWitRun` | new (conservativity) |
+| S4-S1b | `ledgerIndep_of_noLedgerRun` | `NoLedgerRun → LedgerIndep` at every `κ`, `r`. **Non-vacuity** with step 3's `log(log x)` (decision 4) | new |
+| S4-S1c | `S2bInW₂_of_S2bInW` | the scope contains step 3's | new (proved: `.inl`) |
+| S4-S2 | `buildFQ_complete` (TB-S8) and the field `TowerBuilderFQ.complete` | the third disjunct `NoWitRun ∧ LedgerIndep … κ r` | amended in place |
+| S4-S2b | `fuelOf_sufficient` (TB-S12) | the hypothesis `sfIn ∨ NoWitRun`. Risk: if no-repeat on ledger runs needs independence, it takes `κ`, `r` and `LedgerIndep` as S4-S2 does | amended in place |
+| S4-S3 | `buildFQ_refused_meaning` and the field `refused_meaning` | `why.Meaning (cfFQ rep k (nEL e₀)) e₀` (S4-D6) | amended in place |
+| S4-S4 | `buildFQ_noWit_cert` | `NoWitRun`: `c.hasW = false`, and with no descent `c.ledger` is a reached pass-1 ledger (§11.10, finding 3) | new |
+| S4-S5 | `ledgerFree_of_indep` | `NoWitRun ∧ LedgerIndep` at a real `κ` where `e₀` is defined, no descent ⇒ `LedgerFree` | new |
+| S4-S6 | `hyp_real_indep` | on `NoWitRun` at a real `κ` where `e₀` is defined and `LedgerIndep` holds, every answer except `ranRel` has its `Hyp`, `ranGen` included: independence is exactly what a `ranGen` answer needs | new (C-S1 extended) |
+| S4-S7 | `noWitB_spec` | `noWitB = true → NoWitRun` | new |
+| S4-S8 | `integrateE_completeOn` (C-S2), `…_repCanon` (A2-S8) | `ExpCompleteOn (S2bInW₂ rep) (runE (towerBuilderFQ k) rep)` | amended in place |
+
+**Proved sanity lemmas (checklist item 2, degenerate rows).**
+- `not_indep_of_mem_base`: a used symbol whose value lies in `κ(FQ k)` makes the independence
+  false. This is I6 at `κ c₀ = log 2`, so nothing is claimed there.
+- `indep_empty`: with no symbol used (`J = 0`), the condition holds.
+
+**Pre-sign-off checklist (statement stage).**
+1. **Rule 9c.** Every new input is problem data computed by the run (pass 1's reached ledgers,
+   `usedSyms`, `noWitB`) or a hypothesis about actual values (`s`, `κ′`). No certificate field
+   becomes trusted, and the guard reads only the run.
+2. **Degenerate settings.**
+   - `J = 0`: `indep_empty`, proved.
+   - A value in the base field: `not_indep_of_mem_base`, proved.
+   - A symbol with no entry: unconstrained by definition (`usedSyms`).
+   - A zero ledger argument: excluded by the builder's entry invariants (`LedgerDefined`'s
+     `κ c₀ ≠ 0` and `b ≠ 0`; ADR 0051 C-S6 for `log 1`).
+   - The zero derivation and characteristic `p` do not arise (`cS r`, `ℂ`).
+3. **Honest-input controls.** For the `rootOverLog` refusal with its premise, `W2`
+   (`exp(½·log(log x))`, empty ledger) is refused `rootOverLog`, correctly (`√(log x)`). A ledger
+   input in the class must not reach the refusal: I1–I4 build.
+4. **No unstated signatures.** Every statement is in the draft.
+5. **Path coverage.** On the class, pass 1 ends `go` (S4-S2), the certificate is witness-free
+   (S4-S4), and then there are two cases:
+   - a descent: `ranAbs`;
+   - no descent: the ledger is free (S4-S5), so `freeE` passes and the answer is `ranGen`, decided
+     by `rischK₀E_total`.
+
+   End-to-end examples: I1 (`abs notElementary`) and I2–I4, I6 (`gen …`).
+6. **Stand-ins:** none.
+7. **Failure sites.**
+   - "pass 1 refuses `rootOverLog`": S4-S2 (L5 under `κ′`).
+   - "fuel runs out": S4-S2b.
+   - "a witness generator": `NoWitRun`, S4-S4.
+   - "the ledger is not free": S4-S5.
+   - "pass 2 changes the ledger": S4-S4's descent case.
+   - "no `κ′` exists": the hypothesis; `not_indep_of_mem_base` shows it can fail.
+8. **Mutants** (for the pins at 4.2, from `scripts/mutate_common.py`):
+   - `LedgerIndep` without its consistency clause;
+   - `AlgebraicIndependent` over `⊥` instead of `κ.fieldRange`;
+   - `IndepRun` with `κ′` not extending `κ`;
+   - `noWitGo` true at fuel 0;
+   - `noWitGo` accepting a `genW`;
+   - the guard keyed back on `noLedgerB`;
+   - the guard dropped;
+   - S4-D6's premise dropped;
+   - S4-S4 without `c.descent = none`.
+9. **Reach** (measured through the compiled entry points, §11.2, §11.10):
+   - the class adds the 799 ledger runs;
+   - 794 build, and all answer at step 0's run;
+   - 5 time out before pass 1 ends.
+10. **Non-vacuity:** S4-S1b with step 3's `log(log x)` (decision 4). For non-empty ledgers,
+    Hermite–Lindemann is known but unformalized (§11.9).
+11. **Conservativity:** S4-S1a–c. The guard change affects only I7- and I8-type inputs, none in
+    the corpus (§11.10, finding 2).
+
+**4.3 re-estimated with the statements fixed** (decision 5):
+
+| piece | raw lines |
+|---|---|
+| the realization invariant under `κ′` (step 2's `RX` family, about 800 lines, generalized from "lift of `K₀`" to "`κ′`-image of `K`") | 900–1,600 |
+| the ledger-creating branches: the exp's dropped constant, the log constant, `rwL` with symbols; exact by `LedgerConsistent` and `Lgc_E`/`Ec_injOn` | 400–900 |
+| `SIn`/`SInStep`/`SplitKeep` re-instantiated with `K₀ := FQ (k + J)` | 200–500 |
+| L5 and purity through `SatG` with `ψ` from `κ′` (`QP.desc` trivial) | 100–300 |
+| the exit and restarts: step 2 used "no tower scale, no log combination, no shift on pass 1's choices" (`reached_shift`, `reached_scale_nl`); ledger runs can restart with a scale (not measured; `sfIn`'s `Real3` handles it) | 300–1,000 |
+| pass 2 only for S4-S4 (the descent case); completeness needs only pass 1 and `pickC` | 200–500 |
+| no-repeat on ledger runs (TB-S12) | 200–600 |
+| the assembly: S4-S2, S4-S3 | 200–400 |
+| **4.3 total** | **2,500–5,800** (was 1,800–4,000) |
+
+- **The rise** comes from writing out the restarts-with-scale case and the ledger branches
+  separately. Step 2 could exclude both: its runs never restart with a scale, and its pass 1 adds
+  no ledger entry.
+- **Revised totals:**
+
+| stage | raw lines |
+|---|---|
+| 4.1 | 300–600 (this draft, the pins and mutants at 4.2's start) |
+| 4.2 | 600–1,300 (with S4-S0's extension to unused symbols, by countability) |
+| 4.3 | 2,500–5,800 |
+| 4.4 | 300–800 |
+| 4.5 | 400–1,000 |
+| **total** | **4,100–9,500** raw lines, before the ~2× factor (no 4.6) |
+
+- **Proposed checkpoint and triggers:**
+  - a checkpoint after 4.2 and at 3,000 new lines in 4.3;
+  - a trigger at 9,500 for 4.1–4.5;
+  - the trust-base changes (pins, scripts) go to you before 4.2's gate.
+
+**For sign-off:**
+- S4-D1–D7;
+- S4-S0–S8 as drafted;
+- the re-estimate and triggers above.

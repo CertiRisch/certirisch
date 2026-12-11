@@ -403,6 +403,16 @@ gap above costs a proof of equality as well as an implementation. Upstream `@[cs
 - **Workaround:** algebraic independence is an explicit hypothesis, so some `notElementary` answers
   are conditional.
 - **Cost:** not recorded. The cost is in what our answers can claim.
+- **Hermite–Lindemann in particular (ADR 0063 step 4; the lead, 2026-12-11).** The statement:
+  `e^α` is transcendental for every non-zero algebraic `α`, so `log a` is transcendental for every
+  algebraic `a ∉ {0, 1}`.
+  - It would make the step-4 independence hypothesis (`IndepRun`, stated as the ledger values being
+    `AlgebraicIndependent` over `κ(FQ k)`) provable for every run over `ℚ` whose ledger has one
+    entry. Examples: `x^{log 3}` (`log 3`), `log x + exp(x·log(2x) − x·log 2)` (`log 2`), and an
+    input whose ledger is `e`.
+  - Without it, ADR 0063 records it as known but unformalized. Step 4's non-vacuity uses the
+    empty-ledger instance (`log(log x)`) instead.
+  - Two or more entries (`log 2`, `log 3`) stay open in any case (Schanuel).
 
 ### 2.13 Other gaps (shorter)
 - **Integral bases:**
