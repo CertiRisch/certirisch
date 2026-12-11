@@ -584,6 +584,7 @@ import Risch.AlgC.M4.P7.SpecAffP
 import Risch.AlgC.M4.P7.InfChartP
 import Risch.AlgC.M4.P7.InfOrdP
 import Risch.AlgC.M4.P7.InfSpecP
+import Risch.AlgC.M4.P7.SpecGlobP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
