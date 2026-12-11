@@ -123,14 +123,14 @@ theorem ansSound_ranGen (rep : FQRep) (e₀ : ExprK (FQ k))
   obtain ⟨κ', hκι, hLC, hA⟩ := hyp
   set ι := (cfFQ rep k (nEL e₀)).ι
   have hιi : Function.Injective ι := (liftHom k (nEL e₀)).injective
-  obtain ⟨-, hcov, hmain⟩ := repOfC_sound (C := C) (L := L) ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+  obtain ⟨-, hcov, hmain⟩ := repOfC_sound_κ (C := C) (L := L) ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
     (e₀.mapC ι) c o h hd hW
   have hcomp : ((algebraMap C L).comp κ').comp (liftHom k (nEL e₀)) = (algebraMap C L).comp κ :=
     RingHom.ext fun c₀ => by
       simp only [RingHom.comp_apply]; rw [show liftHom k (nEL e₀) c₀ = ι c₀ from rfl, hκι]
   have hdef' : (e₀.mapC ι).Defined ((algebraMap C L).comp κ') S X := by
     rw [show ι = ⇑(liftHom k (nEL e₀)) from rfl, Risch.TB.ExprK.defined_mapC, hcomp]; exact hdef
-  obtain ⟨φ, hrep, htop⟩ := hmain κ' (fun c => hconst _) S X hX κ hκι hA hLC hdef'
+  obtain ⟨φ, hrep, htop⟩ := hmain κ' (fun c => hconst _) S X hX hA hLC hdef'
   have hevalm : ∀ s₀ : ExprK (FQ k), (s₀.mapC ι).eval ((algebraMap C L).comp κ') S X =
       s₀.eval ((algebraMap C L).comp κ) S X := by
     intro s₀; rw [show ι = ⇑(liftHom k (nEL e₀)) from rfl, Risch.TB.ExprK.eval_mapC, hcomp]

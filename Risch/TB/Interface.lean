@@ -132,6 +132,17 @@ def CertInA (ι : K₀ → K) (σ : List K) (c : RepCertC K₀ K) (o : RepOutC K
       ∃ h : y ∈ Subring.closure (Set.range ι ∪ {y | y ∈ σ}), algebraMap C L (ψ ⟨y, h⟩) ∈ S.A) ∧
     (∀ pa ∈ c.visit, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → ∀ a ∈ S.A, a / (d : L) ∈ S.A)
 
+/-- **TB-D7′ (ADR 0063 E3, option (i), signed off 2026-12-11). What a certificate needs of `A`, read
+through `κ'`** on the whole field `K'` (as `ranGen` reads it): `CertInA`'s clauses with its subring
+specialization `ψ` replaced by `κ'`. The certificate's shifts and the ledger's exponents, read by `κ'`,
+lie in `A`, and `A` is closed under division by every scale `d` of the certificate's rescaled exp
+generators. (`CertInA` asks the shifts and exponents to lie in `ι(K₀)[σ]`; pass 1 can make an exp
+entry with exponent `1/σ₀`, `x·exp(1/log 2)`, which `κ'` reads and `ψ` does not.) -/
+def CertInAκ (σ : List K) (c : RepCertC K₀ K) (o : RepOutC K₀ K) (κ' : K →+* C) (S : ExpLog L) :
+    Prop :=
+  (∀ y ∈ o.sh ++ o.ledger.map (·.a σ), algebraMap C L (κ' y) ∈ S.A) ∧
+    (∀ pa ∈ c.visit, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → ∀ a ∈ S.A, a / (d : L) ∈ S.A)
+
 /-- The log entries' arguments `bᵢ` and the exp entries' exponents `aⱼ`. -/
 def logBs (Lg : List (LedgerE K)) : List K :=
   Lg.filterMap fun e => match e with | .logK _ _ b _ => some b | _ => none
