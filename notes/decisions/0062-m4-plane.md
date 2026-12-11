@@ -5826,8 +5826,8 @@ As in `primeQ3`, the termination proof is part of the definition.
 5. **`ratTailP`.**
    - The log term is `c·log a`, with `a = u/δ` and `c = g/(scale·N)`.
    - The remainder `g − c·a′/a` is formed as an `AlgInput` on the same curve:
-     - `a⁻¹` comes from `pc`'s `u′`, `δ′`;
-     - `y′ = −F_x/F_y`, with `F_y` inverted through its Bézout pair with `F` (H2/H4).
+     - ~~`a⁻¹` comes from `pc`'s `u′`, `δ′`~~ `1/u` is `adj(M_u)·e₀ / det M_u` (amended §2.28.27);
+     - `y′ = −F_x/F_y`, with ~~`F_y` inverted through its Bézout pair with `F` (H2/H4)~~ `1/F_y = adj(M_{F_y})·e₀ / det M_{F_y}`, the norm nonzero by separability (amended §2.28.27).
    - The remainder is residue-free by construction, since the residues of `c·a′/a` are `c·ord(a) = res g`. So it goes
      to P5's `residueFreeP`: its `integral` gives the antiderivative plus the log term, and its `notElementary` is
      `notElementary` for `g` (the log term is elementary).
@@ -6456,7 +6456,7 @@ support is computed by `fibreQP` over `x = 0` and `x = −1` (`e = 3`) and at in
 | `precNP inp m : ℕ` | the precision for `supportP` (§2.28.2 step 2), from `m`, the `e_w` and `deg δ`; independent of `N` |
 | `basePtP C : Option (ℚ × ℚ)`, `xAP C : ℤ × PQ` | a `ℚ` point with H6, `F_y ≠ 0` and `det M_g ≠ 0` by a bounded search, as `basePt3`; else the least `x_A` in `zOrder` with H6 and `det M_g ≠ 0` at a root of an irreducible factor `φ` of `F(x_A, Y)`, with `φ`. Termination by P7-S3 (`Nat.find` inside the definition, as `x0A3`) |
 | `suppTestsP`, `primeTestsExtP`, `primeExtP` | E2's split tests and search (`primeTestsP = suppTestsP && baseTestP`, definitionally) |
-| `ratTailP inp s pc c` | the log block `(x, [(c, u/δ)])` and the remainder `remIn inp (bReduce (remBlocks inp bs))`, sent to `residueFreeP`, whose `integral` gets the block added and whose `notElementary` stays |
+| `ratTailP inp s pc c` | the log block `(x, [(c, u/δ)])` and the remainder `remIn inp (bReduce (`~~`remBlocks inp bs`~~ **`remP inp pc c`**`))` (amended §2.28.27), sent to `residueFreeP`, whose `integral` gets the block added and whose `notElementary` stays |
 | `ratBranchP F S inp` | §2.28.2 steps 1–5: `resDivP`, scaled; **if `degWK s m₁ ≠ 0`, `notElementary` (amended §2.28.25)**; the prime (`primeP` or `primeExtP`); `ordRedP … (ordFuelP p n)` (`none` ↦ `.refused .outOfScope`); `supportP` at `precNP` of `N·m₁`; `prinOfP` (`none` ↦ `notElementary`, `some pc` ↦ `ratTailP` with `c = scale/(m·N)`) |
 | `S41`, `integrateM41` | §2.28.3, with `resRatP` for `ratResP` |
 
@@ -6608,6 +6608,51 @@ degenerate `c = 0` (the remainder is `g`).
 
 **Unaffected, and next after the decision:** `trager_P` (Trager's step plus P7-S5 into `principal_descent_P`),
 `ratBranchP`'s `notElementary` branches (degree test, `prinOfP = none`), and P7-S8's totality.
+
+#### 2.28.27 Sign-off of `remP`, option (a), and the audit for superelliptic-only helpers (the lead, 2026-12-11)
+
+> remP option (a) signed off: adjugate inverses for F_y (norm nonzero by separability) and u; amend the §2.28.22 row
+> (remBlocks → remP), add remP to P7-D6, with the two sanity tests (a non-superelliptic class P curve against a direct
+> computation; c = 0 gives g). Before building, audit all of P7's signed rows and statements for other
+> superelliptic-only helpers (superF, remBlocks, SupBase, superM1, yⁿ = T) and report any in one batch. Then remP,
+> then trager_P, ratBranchP's branches and P7-S8.
+
+**Amended in place (marked):**
+- §2.28.22's `ratTailP` row: `remBlocks inp bs` → `remP inp pc c`;
+- §2.28.2 step 5: `1/u` and `1/F_y` by adjugates, replacing "`a⁻¹` from `pc`'s `u′`, `δ′`" and "a Bézout pair".
+  Option (a) makes both phrases obsolete.
+
+**P7-D6 now has two parts:**
+- `ratTailP`, as amended;
+- **`remP inp pc c : BElt`**: `g − c·a′/a` on `powB` over `ℚ[x]`, with `a = u/δ`, `u = pc.u`, `δ = piPow ps pc.aexp`,
+  `y′ = −F_x/F_y`, and `1/F_y`, `1/u` by adjugates of the multiplication matrices (through `mcPowP`).
+
+Its sanity tests are a non-superelliptic class P curve against a direct computation of `g − c·a′/a`, and `c = 0`
+giving `g`.
+
+**The audit.** The search covered §2.28 (P7-D1–D9, P7-S1–S10, the design §2.28.2–3, the amendments) for `superF`,
+`remBlocks`, `SupBase`, `superM1`, `kumSqf`, `checkEis`/`eisOf`, `yⁿ = T`, `ratPart2`, `solveRest`, `gcLog`/`ldElt` and
+milestone 3's helpers. It also checked the helpers the rows use without naming them.
+
+| finding | where | kind | resolution |
+|---|---|---|---|
+| `remBlocks` (`y′ = T′y/(nT)`) | `ratTailP` row | signed text | replaced by `remP` (above) |
+| "`a⁻¹` from `pc`'s `u′`", "Bézout pair" | §2.28.2 step 5 | signed prose | amended to adjugates (above) |
+| `gVal_remIn`, `eVal_bReduce_E` stated through `R.toGE` (Eisenstein) | M1/M2 lemmas used by `ratTailP`'s proof | proof only | restated through `toGP` on P; the definitions `remIn`, `bReduce` are generic |
+| `logTerm_eval3` (the log block's value) assumes `kumSqf` | M3 lemma | proof only | a P version for `bAElt n ⟨pc.u, δ⟩` |
+| `resDivOf3`, `primeQ3`, `basePt3`, `x0A3`, `ordRedK3`, `prinOf3`, `ratTail3` | §2.28.1 (the survey), and "as `basePt3`", "as `x0A3`" | description, comparison | none: P7 uses `resDivP`, `primeP`/`primeExtP`, `basePtP`/`xAP`, `ordRedP`, `prinOfP` |
+| `integrateM3` | the run's last branch | by design | runs only off class P, on milestone 3's scope |
+| "trace of `y^k` vanishes on superelliptic curves" | §2.28.24 | the reason for option (b) | none |
+
+**Checked generic:**
+- the definitions `bAElt`, `remIn`, `bReduce`, `scaleOf`/`divMults`;
+- `AlgResult2.Holds`, which reads blocks through `R.eval`, `R.kx`, `blockVal`;
+- P4–P6's `resRatP`, `residueFreeP`, `supportP`, `ordRedP`, `ordFuelP` and `prinOfP`.
+
+The P7 code built so far (`Risch/AlgC/M4/P7/`) has no use of a superelliptic helper. A grep over P4–P7 finds only
+a docstring in `P4/ResFin.lean` that notes `superF` is avoided.
+
+No other finding needs a decision. Next: `remP`, then `trager_P`, `ratBranchP`'s branches and P7-S8.
 
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
