@@ -1086,6 +1086,7 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P7.taylorEntry_red, "σ"),
   (`Risch.AlgC.M4.P7.hrank_of_leftInv, "σ"),
   (`Risch.AlgC.M4.P7.ordAff_val_fin, "σ"),
+  (`Risch.AlgC.M4.P7.ordInf_val, "σ"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),
