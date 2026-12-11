@@ -1112,6 +1112,7 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P7.place_uniqueτ, "G"),
   (`Risch.AlgC.M4.P7.cstK_map, "G"),
   (`Risch.AlgC.M4.P7.onCurve_of_over, "G"),
+  (`Risch.AlgC.M4.P7.exists_mem_LSpace, "σ"),
   (`Risch.AlgC.M4.P7.bivOfVec_mapG, "G"),
   (`Risch.AlgC.M4.P7.vStar_map, "G"),
   (`Risch.AlgC.M4.P7.order_map_inj, "G"),
