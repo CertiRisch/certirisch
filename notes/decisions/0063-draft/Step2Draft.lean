@@ -6,10 +6,11 @@ import Risch.TB.SF
 Not imported by `Risch.lean`. Primed names (`'`) stand for the signed declarations they would
 replace; at implementation the primes go and the signed text is amended in place.
 
-The class of S2-S1–S2-S3 is `sfIn e₀ = true ∨ NoSymRun cf e₀` (S2-D2). Widening (b), as first
+The class of S2-S1–S2-S3 is `sfIn e₀ = true ∨ NoLedgerRun cf e₀` (S2-D2c; v2, the lead 2026-12-10,
+option (A); v1's `NoSymRun` is kept as S2-S5a's conclusion). Widening (b), as first
 drafted (S2-D1, `sfIn'`), is **not** used: it is unsafe (probe B2, `log(2x) + log(x + log x)`, is in
 `sfIn'` and builds a tower with `log 2` in a derivation; guard below). It is kept here as the
-recorded rejected candidate. Its safe cases are inside `NoSymRun` (probes B1, B3, B4).
+recorded rejected candidate. Its safe ledger-free cases are inside `NoLedgerRun` (probes B1, B4).
 -/
 namespace Risch.TB.Step2Draft
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.M2I Risch.Analytic Risch.TB
@@ -102,20 +103,23 @@ def NoSymRun (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Prop :=
   let sub := (e₀.mapC cf.ι).subterms
   ∀ rn, Reached cf sub sub0 rn → SymFreeSt cf (Sup.BR.st (bpass cf rn sub sub0 [] [] (some [])))
 
-/-- **S2-D2c (alternative, reading (L)), for comparison only.** Every pass ends with an empty
-ledger. It excludes `sfIn` inputs such as `log(2x) + exp(log x)` (probe B7: the symbol `log 2` enters
-the ledger, not a derivation), so it would need `sfIn` kept as a disjunct, and it covers fewer runs
-than (D). -/
+/-- **S2-D2c (v2: the hypothesis, the lead 2026-12-10, option (A)).** Every pass of pass 1, from
+every restart choice `Reached` from `{}`, ends with an empty ledger: no constant symbol occurs in any
+value of the run's pass 1, so every built value is the lift of a `K₀` value and its relation to the
+actual value is exact. It excludes `sfIn` inputs such as `log(2x) + exp(log x)` (probe B7: `log 2`
+enters the ledger), so `sfIn` stays a disjunct (its proof is the class walk). `NoSymRun` (S2-D2b) was
+insufficient: symbols in values (ADR 0063 §9.6). -/
 def NoLedgerRun (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Prop :=
   let sub0 := e₀.subterms
   let sub := (e₀.mapC cf.ι).subterms
   ∀ rn, Reached cf sub sub0 rn → (Sup.BR.st (bpass cf rn sub sub0 [] [] (some []))).L = []
 
-/-! ## S2-D3. `rootOverLog`'s meaning without `sfIn`; `buildCT` without `"not sfIn"` -/
+/-! ## S2-D3. `rootOverLog`'s meaning without `sfIn`; `buildCT`'s guard keyed on `noLedgerB` -/
 
 /-- **S2-D3 (TB-D8 v6).** As v5, with the conjunct `sfIn e₀ = true` dropped from `rootOverLog`.
-`buildCT` (TB-D5) loses its first branch `w = .rootOverLog ∧ sfIn e₀ = false → outOfScope
-"not sfIn"`; nothing else in its body changes. -/
+`buildCT` (TB-D5) keeps its first branch with the guard `w = .rootOverLog ∧ sfIn e₀ = false ∧
+noLedgerB cf e₀ = false → outOfScope "symbol in pass 1"` (the lead 2026-12-10: the switch, then option
+(A)); nothing else in its body changes. Step 4 lifts the guard under the independence condition. -/
 def RefuseC.Meaning' (e₀ : ExprK K₀) : RefuseC → Prop
   | .undefined => ¬ ValidC e₀
   | .rootOverLog => ∀ (κ : K₀ →+* ℂ) (r : ℝ), RealK κ →
@@ -131,13 +135,13 @@ def RefuseC.Meaning' (e₀ : ExprK K₀) : RefuseC → Prop
 theorem buildFQ_complete' (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
     (hκ : RealK κ) (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
     (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
-    (hsf : sfIn e₀ = true ∨ NoSymRun (cfFQ rep k (nEL e₀)) e₀) :
+    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) :
     ∃ c, buildFQ rep k e₀ = .ok c := by
   sorry
 
 /-- **S2-S2 (TB-S8a widened).** On the same class the built tower is symbol-free. -/
 theorem towerSF' (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
-    (hsf : sfIn e₀ = true ∨ NoSymRun (cfFQ rep k (nEL e₀)) e₀)
+    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀)
     (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)
     (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
     (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
@@ -147,7 +151,7 @@ theorem towerSF' (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
 
 /-- **S2-S3 (TB-S12 widened).** The fuel suffices on the same class. -/
 theorem fuelOf_sufficient' (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
-    (hsf : sfIn e₀ = true ∨ NoSymRun (cfFQ rep k (nEL e₀)) e₀) :
+    (hsf : sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) :
     buildFQ rep k e₀ ≠ .error (.outOfScope "fuel") := by
   sorry
 
@@ -157,33 +161,18 @@ theorem buildFQ_rootOverLog' (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
     (h : buildFQ rep k e₀ = .error .rootOverLog) : RefuseC.Meaning' e₀ .rootOverLog := by
   sorry
 
-/-- **S2-S5a. `sfIn` inputs' runs introduce no constant symbol** (TB-S8a's invariant `SInv`, on
-every pass of pass 1, restarts included). With it the disjunction in S2-S1–S2-S3 is the single
-run-dependent class `NoSymRun`; the disjunct `sfIn` is kept so that the widened statements visibly
-contain the signed ones. -/
-theorem sfIn_noSymRun (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (h : sfIn e₀ = true) :
-    NoSymRun (cfFQ rep k (nEL e₀)) e₀ := by
+/-- **S2-S5a (v2). A run with an empty ledger brings no constant symbol into a derivation**: every
+pass-1 state's tower is symbol-free (S2-S2's case off `sfIn`, with pass 2's descended certificate). -/
+theorem noLedgerRun_noSymRun (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (h : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) : NoSymRun (cfFQ rep k (nEL e₀)) e₀ := by
   sorry
 
-/-- **S2-D4. A computable sufficient check for `NoSymRun`** (untrusted helper; its spec S2-S5b is
-what counts). Follows pass 1's restart chain from `{}` for at most `fuelOf e₀ + 1` passes, checking
-`sfB` on each pass's state; `false` if the chain does not end within that bound. It is the
-measurement of the class's corpus reach (checklist item 9) and the non-vacuity witness off `sfIn`. -/
-def noSymRunB (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Bool :=
-  let sub0 := e₀.subterms
-  let sub := (e₀.mapC cf.ι).subterms
-  let rec go : ℕ → BRun K → Bool → Bool
-    | 0, _, _ => false
-    | f + 1, rn, tw =>
-      sfB cf (Sup.BR.st (bpass cf rn sub sub0 [] [] (some []))) &&
-      (match loopStep cf sub sub0 rn tw with
-        | .inl _ => true
-        | .inr (rn', tw', _) => go f rn' tw')
-  go (fuelOf e₀ + 1) {} false
-
-/-- **S2-S5b. The check is sound**, for every representative. -/
-theorem noSymRunB_spec (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
-    (h : noSymRunB (cfFQ rep k (nEL e₀)) e₀ = true) : NoSymRun (cfFQ rep k (nEL e₀)) e₀ := by
+/-- **S2-S5b (v2). The check is sound**, for every representative: `noLedgerB` (S2-D4 v2,
+`Risch.TB.noLedgerB`, the run's pass-1 chain within `fuelOf e₀ + 1` passes) implies `NoLedgerRun`.
+Non-vacuity off `sfIn`: `noLedgerB` is true on probe B1 `log(x + log x)` and on the 96 W1 corpus
+entries (compiled, §9.6). -/
+theorem noLedgerB_spec (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (h : noLedgerB (cfFQ rep k (nEL e₀)) e₀ = true) : NoLedgerRun (cfFQ rep k (nEL e₀)) e₀ := by
   sorry
 
 /-- **S2-S6 (the interface field, widened).** `TowerBuilderFQ.complete` with `hsf` replaced by
@@ -194,7 +183,7 @@ def CompleteField' (k : ℕ)
   ∀ rep e₀ (κ : FQ k →+* ℂ) (r : ℝ), RealK κ →
     e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) →
     ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀ →
-    (sfIn e₀ = true ∨ NoSymRun (cfFQ rep k (nEL e₀)) e₀) → ∃ c, build rep e₀ = .ok c
+    (sfIn e₀ = true ∨ NoLedgerRun (cfFQ rep k (nEL e₀)) e₀) → ∃ c, build rep e₀ = .ok c
 
 example (k : ℕ) : CompleteField' k (buildFQ · k) :=
   fun rep e₀ κ r hκ hdef hch hsf => buildFQ_complete' rep k e₀ κ r hκ hdef hch hsf
