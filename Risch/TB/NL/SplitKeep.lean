@@ -127,4 +127,106 @@ theorem qp_of_good : ∀ {j : ℕ} {a : PolyLv K j}, PGood j a → BC.LiftsLv φ
 
 end Class
 
+/-- The points of one level. -/
+def lvP : ℕ → Pt → Prop
+  | 0, x => x.isLeft = true
+  | ℓ + 1, x => ∃ q, x = Sum.inr ⟨ℓ, q⟩
+
+noncomputable instance (ℓ : ℕ) : DecidablePred (lvP ℓ) := Classical.decPred _
+
+theorem rsP_lv : ∀ (pc : Piece K), ∀ x ∈ rsP φ κ pc, lvP pc.1 x
+  | ⟨0, a⟩, x, hx => by
+    obtain ⟨q, -, rfl⟩ := Finset.mem_image.mp hx; rfl
+  | ⟨ℓ + 1, a⟩, x, hx => by
+    obtain ⟨q, -, rfl⟩ := Finset.mem_image.mp hx; exact ⟨q, rfl⟩
+
+theorem rsP_not_lv : ∀ (pc : Piece K) (ℓ : ℕ), pc.1 ≠ ℓ → ∀ x ∈ rsP φ κ pc, ¬ lvP ℓ x
+  | ⟨0, a⟩, ℓ, hne, x, hx => by
+    obtain ⟨q, -, rfl⟩ := Finset.mem_image.mp hx
+    rcases ℓ with _ | ℓ
+    · exact absurd rfl hne
+    · rintro ⟨q', h⟩; cases h
+  | ⟨j + 1, a⟩, ℓ, hne, x, hx => by
+    obtain ⟨q, -, rfl⟩ := Finset.mem_image.mp hx
+    rcases ℓ with _ | ℓ
+    · simp [lvP]
+    · rintro ⟨q', h⟩
+      simp only [Sum.inr.injEq, Sigma.mk.injEq] at h
+      exact hne (by show j + 1 = ℓ + 1; rw [h.1])
+
+/-- **The single-piece split** at any level: with a witness to push, the piece is separated from
+every recorded radical and becomes a union of covered atoms of its level. -/
+theorem single_sep_lvl {B : List (Piece K × Bool)} (hB : ∀ ℓ, BasL φ κ B ℓ)
+    {cls : List (Option (Piece K))} (hR : ∀ pc ∈ cls.filterMap id, UCP φ κ B pc)
+    {pc : Piece K} (hq : QP φ pc) (hw : (splitIn B [(pc, 1)]).2 ≠ []) :
+    Sep (cls.filterMap (Option.map (rsP φ κ))) (rsP φ κ pc) ∧ UCP φ κ (splitIn B [(pc, 1)]).1 pc := by
+  rcases pc with ⟨_ | ℓ, a⟩
+  · set R0 : List (Finset Pt) := (cls.filterMap id).filterMap fun pc => match pc with
+      | ⟨0, b⟩ => some (rs0 φ κ b) | _ => none
+    have hR0 : ∀ T ∈ R0, UC (rs0 φ κ) (baseAt B 0) T := by
+      intro T hT
+      obtain ⟨pc, hpc, hT⟩ := List.mem_filterMap.mp hT
+      rcases pc with ⟨_ | ℓ, b⟩
+      · cases hT; exact hR _ hpc
+      · cases hT
+    have hws : (insertF (baseAt B 0) a).2.1 ++ (insertF (baseAt B 0) a).2.2.filter (fun q =>
+        ((insertF (baseAt B 0) a).1.find? fun bc => decide (bc.1 = q)).any (!·.2)) ≠ [] := by
+      intro h0; apply hw
+      show (_ ++ []) = []
+      rw [List.append_nil]
+      exact (List.map_eq_nil_iff).mpr h0
+    obtain ⟨t1, t2⟩ := single_sep (rsAxL0 φ κ) (baseAt B 0) (hB 0) a hq.1 R0 hR0 hws
+    refine ⟨sep_extend (lvP 0) t1 (rsP_lv (φ := φ) (κ := κ) ⟨0, a⟩) fun T hT => ?_, ?_⟩
+    · obtain ⟨o, ho, hT⟩ := List.mem_filterMap.mp hT
+      cases o with
+      | none => cases hT
+      | some pc' =>
+        cases hT
+        by_cases hl : pc'.1 = 0
+        · left
+          rcases pc' with ⟨_ | ℓ, b⟩
+          · exact ⟨rsP_lv (φ := φ) (κ := κ) ⟨0, b⟩, List.mem_filterMap.mpr
+              ⟨⟨0, b⟩, List.mem_filterMap.mpr ⟨some _, ho, rfl⟩, rfl⟩⟩
+          · cases hl
+        · right; exact rsP_not_lv pc' 0 hl
+    · show UC _ (baseAt (setAt B 0 _) 0) _
+      erw [baseAt_setAt_self]
+      exact t2
+  · set Rs : List (Finset Pt) := (cls.filterMap id).filterMap fun pc => match pc with
+      | ⟨j + 1, b⟩ => if h : j = ℓ then some (rsS φ κ ℓ (h ▸ b)) else none
+      | _ => none
+    have hRs : ∀ T ∈ Rs, UC (rsS φ κ ℓ) (baseAt B (ℓ + 1)) T := by
+      intro T hT
+      obtain ⟨pc, hpc, hT⟩ := List.mem_filterMap.mp hT
+      rcases pc with ⟨_ | j, b⟩
+      · cases hT
+      · simp only at hT
+        split_ifs at hT with hj
+        subst hj; cases hT; exact hR _ hpc
+    have hws : (insertF (baseAt B (ℓ + 1)) a).2.1 ++ (insertF (baseAt B (ℓ + 1)) a).2.2.filter (fun q =>
+        ((insertF (baseAt B (ℓ + 1)) a).1.find? fun bc => decide (bc.1 = q)).any (!·.2)) ≠ [] := by
+      intro h0; apply hw
+      show (_ ++ []) = []
+      rw [List.append_nil]
+      exact (List.map_eq_nil_iff).mpr h0
+    obtain ⟨t1, t2⟩ := single_sep (rsAxLs φ κ ℓ) (baseAt B (ℓ + 1)) (hB (ℓ + 1)) a hq.1 Rs hRs hws
+    refine ⟨sep_extend (lvP (ℓ + 1)) t1 (rsP_lv (φ := φ) (κ := κ) ⟨ℓ + 1, a⟩) fun T hT => ?_, ?_⟩
+    · obtain ⟨o, ho, hT⟩ := List.mem_filterMap.mp hT
+      cases o with
+      | none => cases hT
+      | some pc' =>
+        cases hT
+        by_cases hl : pc'.1 = ℓ + 1
+        · left
+          rcases pc' with ⟨_ | j, b⟩
+          · cases hl
+          · have hj : j = ℓ := by simpa using hl
+            subst hj
+            exact ⟨rsP_lv (φ := φ) (κ := κ) ⟨j + 1, b⟩, List.mem_filterMap.mpr
+              ⟨⟨j + 1, b⟩, List.mem_filterMap.mpr ⟨some _, ho, rfl⟩, by simp; rfl⟩⟩
+        · right; exact rsP_not_lv pc' (ℓ + 1) hl
+    · show UC _ (baseAt (setAt B (ℓ + 1) _) (ℓ + 1)) _
+      erw [baseAt_setAt_self]
+      exact t2
+
 end Risch.TB.NL
