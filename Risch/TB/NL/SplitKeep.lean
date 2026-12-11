@@ -95,4 +95,36 @@ theorem splitIn_keep : ∀ (ps : List (Piece K × ℤ)) (B : List (Piece K × Bo
             exact s2 _ (List.mem_filterMap.mpr ⟨_, hpc, by simp⟩)
           · exact UCP_of_ne (by simpa using hℓ) (hR _ hpc)
 
+section Class
+
+local notation "tp" => CPolynomial.toPoly
+
+theorem sq_of_mapG {F₀ F : Type} [Field F₀] [DecidableEq F₀] [Field F] [DecidableEq F] (ψ : F₀ →+* F)
+    {a₀ : Poly F₀} (h : Squarefree (tp (polyMapF ψ a₀))) : Squarefree (tp a₀) := by
+  rw [polyMapF_toPoly] at h
+  intro d hd
+  have := h (d.map ψ) (by rw [← Polynomial.map_mul]; exact Polynomial.map_dvd ψ hd)
+  rw [Polynomial.isUnit_iff] at this ⊢
+  obtain ⟨r, hr, hdr⟩ := this
+  have hdeg : d.natDegree = 0 := by
+    rw [← Polynomial.natDegree_map_eq_of_injective ψ.injective, ← hdr, Polynomial.natDegree_C]
+  refine ⟨d.coeff 0, ?_, (Polynomial.eq_C_of_natDegree_eq_zero hdeg).symm⟩
+  have h0 := congrArg (fun q => q.coeff 0) hdr
+  simp only [Polynomial.coeff_C_zero, Polynomial.coeff_map] at h0
+  rw [h0] at hr
+  exact isUnit_iff_ne_zero.mpr fun h0 => (isUnit_iff_ne_zero.mp hr) (by rw [h0, map_zero])
+
+theorem QG_of_good {F₀ F : Type} [Field F₀] [DecidableEq F₀] [Field F] [DecidableEq F] (ψ : F₀ →+* F)
+    {a : Poly F} (hg : GoodP a) (hl : ∃ a₀, polyMapF ψ a₀ = a) : QG ψ a := by
+  obtain ⟨a₀, rfl⟩ := hl
+  have hsq : Squarefree (tp a₀) := sq_of_mapG ψ hg.2.2
+  exact ⟨a₀, rfl, hsq, fun h0 => by rw [h0] at hsq; exact not_squarefree_zero hsq⟩
+
+/-- **A good piece that lifts is in class.** -/
+theorem qp_of_good : ∀ {j : ℕ} {a : PolyLv K j}, PGood j a → BC.LiftsLv φ j a → QP φ ⟨j, a⟩
+  | 0, _, hg, hl => ⟨QG_of_good φ hg hl, hg.1⟩
+  | _ + 1, _, hg, hl => ⟨QG_of_good _ hg hl, hg.1⟩
+
+end Class
+
 end Risch.TB.NL
