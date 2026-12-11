@@ -6256,6 +6256,13 @@ lists S1's hypotheses); S4 is proposed below.
 
 D's range keeps the projection across the 12,000 trigger. The actual total is 6,121.
 
+#### 2.28.17 Sign-off of P7-S1 to S4 and (C)'s definitions (the lead, 2026-12-11)
+
+> P7-S1–S3 signed off as built (S1 over any char-0 field is fine). C's definitions (§2.28.16: one test per RedHypP
+> field and T1 hypothesis, plus fibre separability; primeP via one cofiniteness lemma per test) signed off. P7-S4's
+> statement signed off. Build C, smoothCertP first; report its size when done. Library gate as soon as S4 is proved.
+> Trigger raised to 17,500.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
