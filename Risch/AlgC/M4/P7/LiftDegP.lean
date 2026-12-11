@@ -192,6 +192,166 @@ theorem untop_ordP_over (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separabl
     show (ordInfDatum _ _ u).untopD 0 = _
     rw [hord, WithTop.untopD_coe]
 
+theorem finite_over (hC : ClassPShape C)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))) (v : Place C) :
+    {P : PtK3 𝕂 | OverPlσP (embσ σ) C v P}.Finite := by
+  classical
+  rcases v with v | w
+  · refine ((ncard_overPlσP C (embσ σ) v hsm).2.image Sum.inl).subset fun P hP => ?_
+    rcases P with q | u
+    · exact ⟨q, hP, rfl⟩
+    · exact (show False from hP).elim
+  · have hne : topF C.n (C.toPoly.map (mapRingHom (embσ σ))) ≠ 0 := by
+      rw [topF_mapP]; exact ((topF_monic C hC).map _).ne_zero
+    refine ((topF C.n (C.toPoly.map (mapRingHom (embσ σ)))).roots.toFinset.finite_toSet.image Sum.inr).subset
+      fun P hP => ?_
+    rcases P with q | u
+    · exact (show False from hP).elim
+    · exact ⟨u, by simpa [Multiset.mem_toFinset, mem_roots hne] using hP.1, rfl⟩
+
+theorem place_unique (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))) (v v' : Place C)
+    (P : PtK3 𝕂) (h : OverPlσP (embσ σ) C v P) (h' : OverPlσP (embσ σ) C v' P) : v' = v := by
+  rcases v with v | w <;> rcases v' with v' | w' <;> rcases P with ⟨ξ, η⟩ | u
+  · exact congrArg Sum.inl (place_uniqueP C (embσ σ) hsm v' v ξ η h' h)
+  all_goals first | exact (show False from h).elim | exact (show False from h').elim | skip
+  · have : Fact (Irreducible C.atInf.toPolyK) := ⟨Risch.GC.K.irreducible_atInf C⟩
+    have h1 := (overPlσP_inf_iff_P (embσ σ) C hC hsq w u).1 h
+    have h2 := (overPlσP_inf_iff_P (embσ σ) C hC hsq w' u).1 h'
+    exact congrArg Sum.inr (Subtype.ext (place_uniqueP C.atInf (embσ σ) (smoothProjP_atInf C hC hsq hsm)
+      w'.1 w.1 0 u h2 h1))
+
+/-- **`L(X) ≠ 0 ⇒ deg X_𝕂 ≥ 0`** (P). -/
+theorem degK3_liftDivP_nonneg (hC : ClassPShape C) (hsq : (topF C.n C.toPoly).Separable)
+    (hsm : SmoothProjP C.n (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K)))))
+    (hsm𝕂 : SmoothProjP C.n (C.toPoly.map (mapRingHom (embσ σ))))
+    (hint : ∀ i j, ‖σ ((C.toPoly.coeff i).coeff j)‖ ≤ 1) (hsmC : SmoothCp (bivσ σ C.toPoly))
+    (hsmCI : SmoothCp (bivσ σ C.atInf.toPoly)) (X : Divisor C) (z : FF C) (hz : z ∈ LSpace C X)
+    (hz0 : z ≠ 0) : 0 ≤ degK3 (liftDivP C (embσ σ) X) := by
+  classical
+  have hn : 1 ≤ C.n := by have := hC.1; omega
+  set τ := embσ σ with hτ
+  set F := C.toPoly.map (mapRingHom τ) with hF
+  have hshF : ∀ i j, (F.coeff i).coeff j ≠ 0 → i + j ≤ C.n := fun i j h => hC.2.2 i j (by
+    rw [hF, coeff_map, coe_mapRingHom, coeff_map] at h; exact fun h0 => h (by rw [h0, map_zero]))
+  have hmonF : F.Monic := (Risch.GC.K.toPoly_monic C).map _
+  have hdegC : C.toPoly.natDegree = C.n := by
+    have := Risch.GC.K.natDegree_toPolyK C hC.2.1
+    rwa [Curve.toPolyK, natDegree_map_eq_of_injective (IsFractionRing.injective K[X] (RatFunc K))] at this
+  have hdegF : F.natDegree = C.n := by rw [hF, (Risch.GC.K.toPoly_monic C).natDegree_map, hdegC]
+  have hsepF : (topF C.n F).Separable := by rw [hF, topF_mapP]; exact hsq.map
+  -- coordinates
+  obtain ⟨q, b, hq0, hb, hqi, hbi⟩ := exists_coords_int C σ hC z
+  have hqF : algebraMap K[X] (FF C) q ≠ 0 := by
+    rw [IsScalarTower.algebraMap_apply K[X] (RatFunc K) (FF C)]
+    exact (_root_.map_ne_zero _).2 ((map_ne_zero_iff _ (IsFractionRing.injective K[X] (RatFunc K))).2 hq0)
+  have hw0 : algebraMap K[X] (FF C) q * z ≠ 0 := mul_ne_zero hqF hz0
+  have hbq : InRK C (algebraMap K[X] (FF C) q) (Risch.G5.cstK C.n q) := by
+    have := inRK_vecX C hn q
+    rw [← IsScalarTower.algebraMap_apply] at this
+    convert this using 1
+    funext k
+    simp [Risch.G5.cstK, vecX]
+  have hqci : ∀ k j, ‖σ ((Risch.G5.cstK C.n q k).coeff j)‖ ≤ 1 := fun k j => by
+    unfold Risch.G5.cstK; split_ifs
+    · exact hqi j
+    · simp
+  set bK : Fin C.n → 𝕂[X] := fun k => (b k).map τ with hbK
+  set qK : Fin C.n → 𝕂[X] := fun k => (Risch.G5.cstK C.n q k).map τ with hqK
+  have hqKc : qK = Risch.G5.cstK C.n (q.map τ) := by
+    funext k; simp only [hqK, Risch.G5.cstK]; split_ifs <;> simp
+  -- resultants
+  have hb0 : bivOfVec bK ≠ 0 := by
+    intro h0
+    apply hw0
+    rw [hb]
+    refine Finset.sum_eq_zero fun k _ => ?_
+    have hk : (bivOfVec bK).coeff k = (b k).map τ := coeff_bivOfVec bK k
+    rw [h0, coeff_zero] at hk
+    have : b k = 0 := (Polynomial.map_eq_zero_iff τ.injective).1 hk.symm
+    rw [this, map_zero, map_zero, zero_mul]
+  have hRb : resultant F (bivOfVec bK) ≠ 0 :=
+    resultant_ne_zero_of_lt C.n hn F hshF hsm𝕂 hmonF hdegF _ hb0 (natDegree_bivOfVec_lt C.n hn bK)
+  have hqτ : q.map τ ≠ 0 := (Polynomial.map_ne_zero_iff τ.injective).2 hq0
+  have hRq : resultant F (bivOfVec qK) ≠ 0 := by
+    rw [hqKc]; exact resultant_cstK (n := C.n) (F := F) hn _ hqτ
+  -- the finite set of points
+  set TA : Finset (PtK3 𝕂) := (resultant F (bivOfVec bK) * resultant F (bivOfVec qK)).roots.toFinset.biUnion
+    fun ξ => (F.map (evalRingHom ξ)).roots.toFinset.image fun η => (.inl (ξ, η) : PtK3 𝕂) with hTA
+  set TI : Finset (PtK3 𝕂) := (topF C.n F).roots.toFinset.image Sum.inr with hTI
+  set T := TA ∪ TI ∪ (liftDivP C τ X).support with hT
+  have hRR : resultant F (bivOfVec bK) * resultant F (bivOfVec qK) ≠ 0 := mul_ne_zero hRb hRq
+  have hmemA : ∀ ξ η, evalAt F ξ η = 0 →
+      (resultant F (bivOfVec bK) * resultant F (bivOfVec qK)).IsRoot ξ → (.inl (ξ, η) : PtK3 𝕂) ∈ T := by
+    intro ξ η h0 hr
+    refine Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_biUnion.2 ⟨ξ, ?_, ?_⟩))
+    · rw [Multiset.mem_toFinset, mem_roots hRR]; exact hr
+    · refine Finset.mem_image.2 ⟨η, ?_, rfl⟩
+      rw [Multiset.mem_toFinset, mem_roots ((hmonF.map _).ne_zero)]; exact h0
+  have hmemI : ∀ u, (topF C.n F).IsRoot u → (.inr u : PtK3 𝕂) ∈ T := fun u hu =>
+    Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_image.2 ⟨u, by
+      rw [Multiset.mem_toFinset, mem_roots hsepF.ne_zero]; exact hu, rfl⟩))
+  have hSb := sum_ordP_zero C.n F hshF hmonF hdegF hsm𝕂 hsepF bK hRb T
+    (fun ξ η h0 hr => hmemA ξ η h0 (by rw [IsRoot, eval_mul, hr.eq_zero, zero_mul])) hmemI
+  have hSq := sum_ordP_zero C.n F hshF hmonF hdegF hsm𝕂 hsepF qK hRq T
+    (fun ξ η h0 hr => hmemA ξ η h0 (by rw [IsRoot, eval_mul, hr.eq_zero, mul_zero])) hmemI
+  -- pointwise
+  have hfin := finite_over C σ hC hsm
+  have hpt : ∀ P ∈ T, (if onCurveP C.n F P then -((ordP C.n F bK P).untopD 0 - (ordP C.n F qK P).untopD 0)
+      else 0) ≤ liftDivP C τ X P := by
+    intro P _
+    by_cases hover : ∃ v, OverPlσP τ C v P
+    · obtain ⟨v, hv⟩ := hover
+      have hon : onCurveP C.n F P := by
+        rcases v with v | w <;> rcases P with ⟨ξ, η⟩ | u
+        · exact hv.1
+        · exact (show False from hv).elim
+        · exact (show False from hv).elim
+        · exact hv.1
+      rw [if_pos hon, liftDivP_apply_over C τ hfin X P v hv (fun u hu => place_unique C σ hC hsq hsm v u P hv hu),
+        untop_ordP_over C σ hC hsq hint hsmC hsmCI _ hw0 b hb hbi v P hv]
+      have hq' := untop_ordP_over C σ hC hsq hint hsmC hsmCI _ hqF _ hbq hqci v P hv
+      rw [show (fun k => (Risch.G5.cstK C.n q k).map (embσ σ)) = qK from rfl] at hq'
+      rw [hq', Place.val_mul'K, WithZero.log_mul (Place.val_ne_zero'K C v hqF) (Place.val_ne_zero'K C v hz0)]
+      have := (WithZero.log_le_iff_le_exp (Place.val_ne_zero'K C v hz0)).2 (hz v)
+      linarith
+    · push Not at hover
+      rw [liftDivP_apply_none C τ hfin X P hover]
+      split_ifs with hon
+      · rcases P with ⟨ξ, η⟩ | u
+        · by_cases hqξ : q.eval₂ τ ξ = 0
+          · obtain ⟨v, hv⟩ := exists_place_of_pt C τ hsm ξ η hon q hq0 hqξ
+            exact absurd hv.1 (hover _)
+          · have hq1 : (ordP C.n F qK (.inl (ξ, η))).untopD 0 = 0 := by
+              rw [hqKc]
+              show (Risch.G5.ofENat (ordAff F (bivOfVec (Risch.G5.cstK C.n (q.map τ))) ξ η)).untopD 0 = 0
+              rw [bivOfVec_cstK C.n hn, ordAff_C F _ ξ η hon (hsm𝕂.1 ξ η hon) ((hmonF.map _).ne_zero) hqτ,
+                rootMultiplicity_eq_zero (by rw [IsRoot, eval_map]; exact hqξ), Nat.cast_zero, zero_mul]
+              rfl
+            have hb1 : 0 ≤ (ordP C.n F bK (.inl (ξ, η))).untopD 0 := by
+              show 0 ≤ (Risch.G5.ofENat (ordAff F (bivOfVec bK) ξ η)).untopD 0
+              induction ordAff F (bivOfVec bK) ξ η using ENat.recTopCoe with
+              | top => rfl
+              | coe m => exact Int.natCast_nonneg m
+            rw [hq1]; linarith
+        · obtain ⟨w, hw⟩ := exists_infPlace C τ hC hsq hsm u hon
+          exact absurd hw (hover _)
+      · exact le_rfl
+  -- sum
+  have hdeg : degK3 (liftDivP C τ X) = ∑ P ∈ T, liftDivP C τ X P := by
+    rw [degK3, Finsupp.sum_of_support_subset _ Finset.subset_union_right (fun _ m => m) (fun _ _ => rfl)]
+  rw [hdeg]
+  calc (0 : ℤ) = ∑ P ∈ T, (if onCurveP C.n F P then -((ordP C.n F bK P).untopD 0 - (ordP C.n F qK P).untopD 0)
+        else 0) := by
+        rw [show (∑ P ∈ T, (if onCurveP C.n F P then -((ordP C.n F bK P).untopD 0 - (ordP C.n F qK P).untopD 0)
+          else 0)) = -(∑ P ∈ T, (if onCurveP C.n F P then (ordP C.n F bK P).untopD 0 else 0)) +
+            ∑ P ∈ T, (if onCurveP C.n F P then (ordP C.n F qK P).untopD 0 else 0) by
+          rw [← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
+          refine Finset.sum_congr rfl fun P _ => ?_
+          split_ifs <;> ring, hSb, hSq]
+        ring
+    _ ≤ _ := Finset.sum_le_sum hpt
+
 end Ord
 
 end Risch.AlgC.M4.P7
