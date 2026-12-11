@@ -9644,3 +9644,431 @@ or provenance body) or only compiled code.
 2. Whether to pursue (C) or (D) at all. Both touch signed definitions.
 3. Whether the five probes go back into `S2bFreeLedger1` after (A), measured, or into a compiled
    step (G).
+
+### FQ performance: fixes (A) and (A′) implemented; the full comparison finds changed `FQ` representatives (2026-12-10; stop and report, not merged)
+
+The lead's decision (2026-12-10), verbatim:
+
+> FQ: (A) signed off, plus (A′) if it falls out of the same proof, as @[csimp] lemmas proved equal.
+> Before merging, compare full certificates (not just outcome types) on all nine inputs, with time
+> limits long enough for the old code to finish. (C) declined. (D), (B), (F), (H) wait for a
+> re-profile after (A). Then measure the five probes interpreted: under the limit → back as tests in
+> new files; otherwise propose (G) as a trust-base change.
+
+**Implementation.** Branch `fq-normalize-csimp`, commits `05b73a65` (code) and `cb383488` (tests).
+It adds 95 lines to `Risch/Rational/FastDiv.lean`:
+- **(A′)** `@[csimp] theorem divR_eq_divRFast : @divR = @divRFast`. `divRFast` returns `p` when
+  `q == 1`, and uses `divMonicR` (no scaling) when `q.monic`; otherwise it runs `divR`'s own body.
+- **(A)** `@[csimp] theorem normalizeR_eq_normalizeRFast : @normalizeR = @normalizeRFast`.
+  `normalizeRFast` skips the final scaling by `C lc⁻¹` when the quotient's denominator has leading
+  coefficient `1`.
+- Both lemmas depend only on `propext`, `Classical.choice` and `Quot.sound`. No definition changes.
+  The full build is green.
+
+**Tests.** `Test/FastDiv.lean` gains `#guard`s on compiled code:
+- Every fast path is compared with CompPoly's `/` and with `RatFn.normalize`, and there are
+  negative controls.
+- **Mutants**, each a scratch copy with the `@[csimp]` proof replaced by `sorry`:
+  - M2, which skips the scaling even when the denominator is not monic, is caught by 4 guards.
+  - M1, a wrong monic quotient (`divMonicR p q + 1`), is caught by 7 guards.
+  - A first version of M1, `divMonicR (p + 1) q`, was not caught. It is an equivalent mutant on the
+    test's inputs: `X³` and `X³ − 1` have the same quotient by `X − 1`.
+
+**The full comparison.**
+- **Driver:** `~/scratch/fqperf/P28.lean`. It prints the whole builder certificate (visits,
+  ledger, descent), the checker's output (tower, values, shifts, top, ledger, descent) and the
+  answer (constructor, and for `integral` the certificate's `v`, logs and root sums).
+- **Printing:** `FQ` elements are printed through their representatives (`Quot.unquot`), which is
+  stricter than value equality.
+- **Runs:**
+  - old code: `d6000213`;
+  - new code: the branch.
+  - Both have a 4-hour limit per phase. They are correctness runs, so they take no lock.
+
+| input | cert: old / new (ms) | cert identical | run: old / new (ms) | run identical |
+|---|---|---|---|---|
+| t_A8 | 6,799 / 346 | yes | 8,386 / 526 | **no** (`integral`; representatives in `v`) |
+| t_B3 | 5,353 / 262 | yes | 6,897 / 439 | **no** (`integral`; representatives in `v`) |
+| t_E2 | 4,588 / 202 | yes | 6,217 / 424 | yes (`notElementary`) |
+| t_B4 | 2,080 / 106 | yes | 3,699 / 289 | **no** (`integral`; representatives in `v`) |
+| t_B2 | 2,079 / 109 | yes | 2,974 / 217 | yes (`notElementary`) |
+| R-3.1.5-69 | 19,401 / 478 | yes | 398,876 / 16,410 | yes |
+| R-3.5-28 | 178,815 / 2,136 | yes | 206,342 / 2,976 | yes |
+| R-3.3-1191 | 149,469 / 2,116 | yes | 176,990 / 16,566 | yes |
+| R-3.2.3-108 | running | — | running | — |
+
+**What differs.**
+- In the three `integral` answers, only the integral's `v` differs. The answer kind, the builder
+  certificates and the checker's outputs are identical.
+- Some `FQ` coefficients have a different representative of the same value. Old: `<1 / 1>` and
+  `<p3(…2; 0:7) / 4>`. New: `<-1 / -1>` and `<p3(…-2; 0:-7) / -4>`.
+- **Cause:**
+  - The old code multiplied by `C 1`, i.e. by `C lc⁻¹` with `lc = 1`, in both `divR` and
+    `normalizeR`. That passed every coefficient through `FQpair.mul`, which happened to return a
+    sign-normalized pair.
+  - The fast paths skip those multiplications. So a representative such as `<-1 / -1>` (from `neg`
+    or `inv`, which do not normalize) survives.
+  - `lc == 1` is tested by `FQ`'s equality (`relB`, cross-multiplication). So `<-1 / -1>` counts as
+    monic.
+- **Why the `@[csimp]` theorems still hold:** equality in `FQ k` is equality in the quotient. The
+  values are equal, but the compiled representatives are not, and they are observable through
+  `Quot.unquot`: `FQRep` (TB-D8), `rep?`, `evalAt`, and the representative printed here.
+
+**Correction to the scoping section above.** "a `Frac` value has exactly one reduced
+representative, so a faster normalization cannot change any answer" is wrong for `Frac` over `FQ`.
+- The reduced representative is unique only up to `FQ`'s equality.
+- The `FQ` representatives inside it can change, which is the same channel as fix (C), declined.
+- Over `ℚ`, which has canonical elements, the claim holds.
+- So (A) and (A′) are not "identical by theorem" on `FQ` inputs. They are value-identical, and
+  identical in every printed field except the `FQ` representatives of `v` in three answers.
+
+**Interpreted probes, with (A) and (A′).** Each probe is one file: the `S2bWide` header, the
+input, its certificate guard `some (false, false, 3, true)` and its answer-kind guard. Times are
+from `lake env lean`, under the lock, file load included. All guards pass.
+
+| probe | before (recorded above) | with (A), (A′) |
+|---|---|---|
+| t_A8 | 300 s | 24.5 s |
+| t_B3 | 235 s | 20.2 s |
+| t_E2 | 199 s | 18.5 s |
+| t_B4 | 111–180 s | 14.6 s |
+| t_B2 | 100–115 s | 13.6 s |
+
+So all five are under the 120 s file limit, and (G) is not needed if (A) lands.
+
+**Options for the lead.**
+1. **Land (A) and (A′) as they are.**
+   - Rule 14 is not touched: no answer kind changes; the certificates and checker outputs are
+     identical; the integrals are equal as values.
+   - But `FQ` representatives in computed integrals can change. Any later consumer of
+     representatives (`evalAt` at a point, printed output) can see it. No test reads them today.
+     The existing guards check answer kinds and certificate summaries, and the full suite would
+     show any change.
+2. **Keep the representatives and part of the gain.** Every fast path skips a multiplication by
+   `1`, and at the `FQ` coefficient level any skipped multiplication can keep a non-normalized
+   representative. So this would mean fast paths at the `Frac` levels only, which the generic `K`
+   cannot express. I found no clean version; not recommended.
+3. **Normalize `FQ` representatives' signs at the source**, so that `neg`/`inv` return
+   sign-normalized pairs. This changes F-D3/F-D4 bodies, which are signed, and can itself move
+   representatives everywhere. It is the (C) channel, so it needs sign-off and a corpus re-run.
+
+The re-profile and the probe files wait for this decision. R-3.2.3-108's comparison is still
+running: the old code was over 3 hours at the time of writing.
+
+### FQ fixes (A), (A′): the representative audit (2026-12-10; the lead's condition for option 1)
+
+The lead's decision (2026-12-10), verbatim:
+
+> FQ (A)/(A′): option 1, on one condition. First list every place where decision-relevant code
+> reads an FQ representative via Quot.unquot rather than route A's repCanon (FQRep, rep?, evalAt,
+> anything else). If none affects an answer, land it. If some do, move them to repCanon (that's a
+> fix worth having anyway; bring it to me if it changes signed text). Optionally normalize FQ
+> coefficients when printing answers. Then the re-profile and the probe test files.
+
+**Who supplies `Quot.unquot`.**
+- No code under `Risch/` or `Scripts/` reads `Quot.unquot`.
+  - `Risch/` takes the representative as the untrusted argument `FQRep` (TB-D8,
+    `Risch/TB/Point.lean`).
+  - No definition in `Risch/` or `Scripts/` calls `runE` or `integrateE` with a concrete
+    representative: S2b is not wired into a router yet.
+  - The one concrete choice in `Risch/` is `repCanon`, in the theorem
+    `integrateE_completeOn_repCanon` (`Risch/S2b/CanonRun.lean`).
+- `Quot.unquot` is supplied only by test files (`repT`, 26 files), by `Test/Adr55Statements.lean`'s
+  pinned docstring (text only), and by scratch drivers.
+
+**Every read of the representative in `Risch/`.** All go through the `FQRep` parameter.
+
+| read | file | what it reads | invariant under |
+|---|---|---|---|
+| `rep?` (check `FQ.mk r = x`) | `TB/Point.lean` | the pair, checked | any lawful representative |
+| `evalAt` (value at a point; `none` if the denominator vanishes) | `TB/Point.lean` | `r.n`, `r.d` at `pt` | the value, when the denominator is nonzero at `pt`; the `none` case depends on common factors of `n`, `d` |
+| `indepAt`, `relAt`, `searchPt`, `decPt`, `decEntry` (via `evalAt`) | `TB/Point.lean`, `TB/Interface.lean` | as `evalAt` | as `evalAt` |
+| `opsFQ.back` (descend to `FQ k`; `wfB`/`bdB` variable bound) | `TB/Interface.lean` | the variables of `r.n`, `r.d` | the value, except a common factor in a higher variable |
+| `opsFQ.splitSym` (`varOf` of symbols; `ordV n − ordV d`) | `TB/Interface.lean` | symbols' pairs; valuations | any representative (a valuation is a value property) |
+| `opsFQ.logRel`, `logIndep` (via `relAt`, `indepAt`) | `TB/Interface.lean` | as `evalAt` | as `evalAt` |
+| `freeOfVar`, `denFreeOfVar` (`RelCert`, `SplitCert`, `towerFreeOfVar`) | `S2b/Rel.lean` | the variables of `r.n`, `r.d` | the value, except common factors |
+| `irrCheck` (via `evalAt`) | `S2b/Rel.lean` | as `evalAt` | as `evalAt` |
+| `repsOf`, `clearQ` (the root finder's cleared polynomial `S̃`) | `Roots/FQ/Code.lean` | every coefficient's `n`, `d` | sign changes (they negate `S̃`, with the same roots); not in general (common factors change `S̃` and its lucky points) |
+
+(`Risch/FF/Span.lean`'s `repsOf` is a lawful `Quotient.lift`, not a representative read.)
+
+**Does (A) affect an answer through these reads?**
+- **In principle it can.** A read that depends on common factors can see a representative that
+  (A) leaves unnormalized. The observed changes are sign units (`<-1 / -1>`), which every read
+  above ignores. But no lemma says the changes are always units: the untrusted `SP.gcd` is not
+  checked to be greatest.
+- **In the tests nothing changed.** All 25 test files that use `repT` pass on the branch with (A),
+  with `Quot.unquot` and with `repCanon` alike, in about the same time (`Adr55Build1` 25 s, the
+  largest).
+- **On the full comparison nothing changed** except the `FQ` representatives in three integrals'
+  `v` (previous section).
+
+**So, as the lead's condition says: move them to `repCanon`.** Branch commit `9a5d3ec9`.
+- The 25 test files' `repT` is now `Risch.FF.repCanon` (route A, lawful, A2-S7). Every answer the
+  tests decide is then a function of the input's values alone, whatever `FQ`'s internal
+  representatives are.
+- Left alone:
+  - `Test/FFCanonRuns.lean` compares `Quot.unquot` with `repCanon` on purpose.
+  - `Test/Adr59FQ.lean`'s derived representatives (`repHalf` and the others) still read `repTO`.
+    They test the root finder against unlawful representatives on purpose.
+- **No signed text changes.** `Test/Adr55Statements.lean` only mentions `Quot.unquot` in a pinned
+  docstring.
+
+**Printing.** No answer printer exists in `Risch/`. The scratch comparison driver now prints `FQ`
+coefficients through `repCanon` (`P29`); see the comparison below.
+
+**The full comparison with `repCanon`.** Driver `P29`: `P28` with `repCanon` as the run's
+representative and as the printer's.
+- Old code (`d6000213`) against the branch, on the eight inputs that finished before.
+- **All 16 outputs are identical** (8 inputs × certificate and run): every field, including the
+  integrals' `v`.
+- The old code's outputs under `repCanon` also have the same hashes as its outputs under
+  `Quot.unquot`.
+- So with a lawful canonical representative, (A) and (A′) change nothing observable on these
+  inputs.
+- **R-3.2.3-108:** both certificate phases were still running at the time of writing, the old code
+  for about 3 hours and the new code for about 2 h 50 min, each with a 4-hour limit. They are
+  reported when they end.
+
+**The probes as tests.**
+- `Test/S2bSlow1.lean` (`t_A8`, `t_B3`, `t_E2`) and `Test/S2bSlow2.lean` (`t_B4`, `t_B2`) take
+  46 s and 20 s interpreted, under the lock.
+- Each probe has its scope, certificate and answer guards, as observed. They are unchanged, so rule
+  14 is not touched.
+- **Negative control:** a copy with `t_B4`'s answer and `t_B2`'s ledger length changed fails at
+  both guards.
+- (G) is not needed.
+
+### FQ performance: the re-profile after (A), (A′) (2026-12-10; merged code `6ce75cd`)
+
+The lead asked for this re-profile before deciding on (D), (B), (F) and (H).
+
+**Method.**
+- The same sampler as the scoping (`~/scratch/fqperf/samp.py`: gdb, a backtrace every `DT`
+  seconds), on the compiled driver `p27` built from the branch merged as `6ce75cd`
+  (`~/scratch/fqperf/bench3`).
+- Run under `flock ~/scratch/ci-local/lock timeout 300` (`samp3.sh`).
+- Six profiles: the certificates of R-3.2.3-108, R-3.5-28 and R-3.3-1191, and the runs of
+  R-3.1.5-69, R-3.3-1191 and R-3.5-28.
+- 80 samples each for the slow ones, 41–42 for the fast ones (they end sooner).
+- The buckets are inclusive, as before. `normalizeR` now reads 0% because the compiled code calls
+  `normalizeRFast` (the `@[csimp]` replacement); its row below is `normalizeRFast`.
+
+**Inclusive share of samples.**
+
+| bucket | 108 cert | 1191 cert | 28 cert | 69 run | 1191 run | 28 run | before (A), 9 inputs |
+|---|---|---|---|---|---|---|---|
+| `normalizeRFast`¹ | 99% | 95% | 86% | 86% | 79% | 86% | `normalizeR` 94–100% |
+| `gcdU` (`gcdUWithFuel`) | **98%** | **95%** | **85%** | **84%** | 64% | **85%** | 23% of innermost |
+| `divR` | 5% | 12% | 2% | 8% | 15% | 10% | 84–97% |
+| any `Risch.FF` (FQ) | 44% | 51% | 54% | 39% | 94% | 51% | 44–62% |
+| `FQpair.mul` / `add` | 35% | 49% | 39% | 35% | 94% | 39% | 38–56% |
+| `SP.gcd` | 11% | 15% | 20% | 13% | **85%** | 17% | 9–27% |
+| `SP.divExact` | 6% | 7% | 5% | 6% | 38% | 5% | 3–12% |
+| FQ equality | 6% | 2% | 15% | 4% | 0% | 12% | 0–10% |
+| leaf: allocation, freeing, refcount | 49% | 51% | 41% | 60% | 34% | 59% | 33–57% |
+| `Frac.mul`¹ | 61% | 43% | 52% | 26% | 6% | 48% | not bucketed |
+| `Frac.add`¹ | 59% | 48% | 48% | 30% | 6% | 40% | not bucketed |
+
+¹ Counted by a second script (the share of samples whose stack contains the name), not by
+`ana.py`. On the 41-sample profiles the two counts differ by one sample (about 2 points).
+
+**Inside `gcdU`, R-3.2.3-108's certificate** (the benchmark still over 300 s):
+- `modU`, the remainder step of Euclid's algorithm, is 74%.
+- Called from the builder: `buildCT` → `bpass` → `bstep` → `spanQS` (69%) → `flatQS` (34%), and
+  `towEq` / `TowerK.w` (40%) and `coeffRows` (29%).
+- `Frac.mul` is 61%, `Frac.add` 59%, `Frac.derivation` 31%, `Frac.sub` 28%. So most of the `gcdU`
+  calls come from normalizing the results of `Frac` arithmetic.
+
+**R-3.3-1191's run** (`FQ 11`, 16.6 s after (A)): the multivariate `SP.gcd` is 85%, with `SP.prs`
+at 80% and `FQpair.add` at 68%. CompPoly's division loops (`divModByMonicR.go` 63%,
+`modByMonicRemainderOnly.go` 48%) are reached from inside `SP`.
+
+**Reading.**
+- (A) did what it was for: `divR`, 84–97% before, is now 2–15%. The scalings by 1 are gone.
+- What remains is `gcdU`: Euclid over a `Frac` or `FQ` coefficient field, where every coefficient
+  operation normalizes. Its inputs are mostly the unreduced results of `Frac` arithmetic.
+- On the one input with many parameters (R-3.3-1191's run), the multivariate `SP.gcd` dominates, as
+  the scoping predicted.
+- Allocation is still about half of all leaf time.
+
+**Recommendation on the deferred fixes.**
+
+| fix | evidence after (A) | recommendation |
+|---|---|---|
+| **(B)** Henrici-style `Frac.mul` / `add` by `@[csimp]` | `Frac.mul`/`add` 59–61% inclusive on the benchmark and 43–52% on the other two certificates; they feed `gcdU` (83–98%) | **do next.** It is the only fix aimed at the dominant cost on the benchmark. Untrusted-only. Like (A) it can change `FQ` representatives (values equal), so the same full comparison with `repCanon` applies before merging; the audit above found no decision-relevant read of `Quot.unquot` |
+| **(F)** allocation in CompPoly's division loops, by `@[csimp]` in `Risch/` | `modU` 74% on the benchmark; the loops are 48–63% of R-3.3-1191's run; allocation leaves 34–60% | **after (B), measured.** Untrusted-only. The gain is the share of allocation inside those loops, not measured separately |
+| **(D)** a cheaper `SP.gcd` (signed body, ADR 0047 P-D9) | 85% of one run (R-3.3-1191, 16.6 s); 11–20% elsewhere | **defer.** Up to about 6× on that one input and at most 1.25× elsewhere, for a change to a signed body. Reconsider if many-parameter inputs become the benchmark |
+| **(H)** caching | no repeated work visible in the stacks | **decline** for now |
+
+**R-3.2.3-108, the full comparison.**
+- Old code (`d6000213`): its certificate reached the 4-hour limit (exit 124), so there is no old
+  certificate to compare against.
+- New code (`6ce75cd`): its certificate also reached the 4-hour limit (exit 124).
+- The run phases were stopped by hand after 7 minutes (old) and 36 seconds (new), exit 143.
+  `integrateE_fromBuilder` rebuilds the same certificate, so they could only time out too.
+- So R-3.2.3-108 is not compared, and (A) does not bring it under 4 hours. The profile above
+  (its first 96 s) puts it in `gcdU` under `Frac` arithmetic in the builder: (B)'s target.
+- The other eight inputs were compared in full: identical under `repCanon` (above).
+
+### FQ fix (B): Henrici's `Frac` product and sum (2026-12-10; branch `frac-henrici-csimp`)
+
+The lead's decision (2026-12-10), verbatim:
+
+> (B) scheduled, as @[csimp] lemmas proved equal; before merging, the
+> full repCanon comparison on all inputs that finish (old vs new). Use
+> R-3.2.3-108 as the benchmark, but if it still doesn't finish after (B),
+> record it as a known slow input rather than adding more fixes for it.
+> Then (F), measured. (D) deferred, (H) declined.
+
+**Implementation.** No definition changes. Compiled code only, by proved equalities.
+- `Risch/Rational/Henrici.lean` (new):
+  - `RatFn.mulH`: with `g₁ = gcd(a, d)` and `g₂ = gcd(c, b)`, `a/b · c/d` is
+    `((a/g₁)(c/g₂)) / ((b/g₂)(d/g₁))`.
+  - `RatFn.addH`: with `g = gcd(b, d)`, `t = a(d/g) + c(b/g)` and `h = gcd(t, g)`, `a/b + c/d` is
+    `(t/h) / ((b/g)(d/h))`, or `0` when `t = 0`.
+  - `mulH_spec` and `addH_spec`: for reduced inputs, each result is reduced and `Equiv` to the
+    product or sum. The algebra is in `Henrici.mul_facts` and `Henrici.add_facts`, over `F[X]`.
+  - Short-circuits `gcdT` and `mulT` (commit `e10e416c`): the gcd is `1` at once when an argument
+    is `1`, and multiplications by `1` are skipped. They are proved equal (`gcdT_eq`, `mulT_eq`).
+- `Risch/Tower/Frac.lean`: `Frac.mulH`, `addH`, `subH` (the sum with `-g`) and `negH` (no gcd,
+  since `-(a/b)` is reduced).
+  - `@[csimp]` lemmas `instMul_eq_instMulH`, `instAdd_eq_instAddH`, `instSub_eq_instSubH` and
+    `instNeg_eq_instNegH`. Each is proved through `toRF_injective`, so each is a value equality.
+  - They are placed before any code in the file that uses the instances, so `instField` and
+    `derivation` are compiled with them as well.
+  - `Sub` and `Neg` are included because `Sub` is the sum with a negation, and `Neg` needed a gcd
+    only because it went through `mk`.
+- Axioms of all four `@[csimp]` lemmas: `propext`, `Classical.choice`, `Quot.sound`.
+- The compiler's IR for a test function calls `Frac.mulH`, `addH`, `subH` and `negH`.
+- The full build is green (5845 jobs).
+
+**Tests.** `Test/FracHenrici.lean`, `#guard`s on compiled code.
+- `*`, `+`, `-` and unary `-` over `ℚ` and over `Frac ℚ` (Henrici inside Henrici) are compared
+  with `RatFn.normalize` of the unreduced result, which shares no code with Henrici's.
+- The inputs cover every branch: a zero operand, polynomials, cancellation across operands
+  (`g₁, g₂ ≠ 1`), overlapping denominators (`g ≠ 1`), `h ≠ 1`, and `t = 0`.
+- There are negative controls on the unreduced results.
+
+**Mutants.** Each is a scratch file with its own `@[csimp]`, proved by `sorry`, that overrides
+one instance. The file then runs the test file's guards.
+
+| mutant | guards failing |
+|---|---|
+| M1: the sum skips the reduction by `h` | 3 |
+| M2: the product skips the cancellation of `c` against `b` | 3 |
+| M3: `Sub` without the negation | 2 |
+| M4: `mulT` returns `p` for `1 · q` | 2 |
+
+**The first version was slower.** Without the short-circuits, unlocked times on the
+certificates were 1.3–1.9× slower than under (A).
+- A profile of R-3.5-28's certificate: `gcdU` 98%, under `RatFn.mulH` (92%) and `addH` (73%).
+  Henrici makes two gcd calls per operation where `normalizeR` made one. Each gcd call runs Euclid
+  steps whose coefficient operations are `FQ` operations, even when an argument is `1`.
+- The short-circuits removed this.
+
+**Timing, compiled `p27`, one run each, under `flock ~/scratch/ci-local/lock timeout 1500`
+(`~/scratch/fqperf/time3.sh`; ms, including process start).**
+
+| phase | (A) `6ce75cd` | (B) first version | (B) with short-circuits |
+|---|---|---|---|
+| R-3.1.5-69 cert | 506 | 1,208 | 104 |
+| R-3.1.5-69 run | 16,367 | 21,587 | 1,206 |
+| R-3.5-28 cert | 2,214 | 6,027 | 205 |
+| R-3.5-28 run | 3,015 | 7,536 | 305 |
+| R-3.3-1191 cert | 2,214 | 5,625 | 205 |
+| R-3.3-1191 run | 16,165 | 9,842 | 3,820 |
+| t_A8 cert | 405 | 705 | 105 |
+| t_A8 run | 606 | 1,007 | 204 |
+
+**The full comparison with `repCanon`** (driver `P29`; old = (A), `~/scratch/fqperf/new29.out`;
+new = (B) with short-circuits, `new29c.out`; correctness runs, no lock, 4-hour limit).
+- **All 16 outputs on the eight inputs that finish are identical**: every field of certificate and
+  run, including the integrals' `v`.
+- (A)'s outputs were already identical to those of `d6000213`, the code before (A).
+- The first version of (B) also gave 16 identical outputs (`new29b.out`).
+- Rule 14 is not touched.
+
+**R-3.2.3-108, the benchmark: it now finishes.**
+- Certificate: 156 s; run: 212 s (correctness run, unlocked, `new29c.out`). The answer is
+  `notElementary`.
+- Before (B), both (A) and the code before (A) stopped at the 4-hour limit in the certificate
+  phase. So there is no old output to compare against, and this input is outside the comparison.
+- No expectation for it was recorded before (it timed out everywhere), so rule 14 is not touched.
+  The answer is the checker's, whose soundness is proved; the builder only supplies witnesses.
+- At 212 s compiled it is still too slow for `Test/`. It is recorded here as the slowest input of
+  this set, not as a test.
+
+**Next:** (F), measured, as the lead scheduled. (D) is deferred and (H) declined.
+
+**The first gate of (B) failed (record `3c9b6c2b`, `Busy: no`), at step 12, array timing.**
+- The closure-based negative control, which must not finish within the bound, finished in 27.8 s,
+  under the 30 s bound. It runs over ℚ(x) = `Frac ℚ`, which (B) speeds up.
+- Measured unbounded, under the lock, one run each:
+  - `Test/ArrayTiming.lean`: 2.8 s on (A), 3.4 s on (B).
+  - `scripts/fixtures/ClosureTiming.lean`: 34.1 s on (A), 27.4 s on (B).
+- So the margin was already thin before (B), about 12%.
+- **Fix (trust base; signed off by the lead, 2026-12-10):** `scripts/array_timing.py`'s `--secs`
+  default goes from 30 to 10. Its docstring now says that the control's margin depends on the speed
+  of `Frac ℚ` arithmetic and must be re-checked after further speed-ups.
+- `scripts/test_array_timing.py` passed (2 negative controls). `array_timing.py` passed: the array
+  version took 2.7 s and the control was killed at 10.2 s.
+- After the merge, the array test's time is to be checked on the next GitHub CI run (the lead).
+
+### FQ performance: the re-profile after (B); (F) not done; the track closed (2026-12-10)
+
+(B) merged as `e9be0cd` (record `6003e7fe`). The array timing step passed with the new bound:
+the array version took 2.7 s and the control was killed at 10.2 s.
+
+The lead's rule (2026-12-10), verbatim:
+
+> Keep Sub/Neg on the fast path. After (B)'s gate: re-profile, and do
+> (F) only if division-loop allocation is still a large share on the
+> realistic inputs; otherwise record it and close the FQ performance
+> track for now.
+
+**Method.**
+- `~/scratch/fqperf/samp5.sh`, under `flock ~/scratch/ci-local/lock timeout 1800`.
+- The sampler is the same as before, on `p27` built from the code merged in (B)
+  (`~/scratch/fqperf/bench5`).
+- Phases: R-3.2.3-108's certificate and run, R-3.3-1191's run, R-3.1.5-69's run and R-3.5-28's
+  certificate. Each has 16–80 samples; the short phases end before the sampler's quota.
+- `ana5.py` measures three shares of samples:
+  - **inclusive:** a CompPoly division loop is on the stack (`divModByMonicR.go`,
+    `modByMonicRemainderOnly.go`, `divByMonic`, `modByMonic`, `divR`, `divMonicR`);
+  - **own:** walking out from the leaf, a division-loop frame comes before any coefficient
+    arithmetic (`Risch.FF`, `Frac`, `RatFn`, GMP);
+  - **own, allocation:** the same, with an allocation, free or reference-count leaf.
+- The last is what (F) can remove.
+
+| phase | samples | division loop inclusive | own | own, allocation |
+|---|---|---|---|---|
+| R-3.2.3-108 cert | 80 | 30.0% | 2.5% | 1.2% |
+| R-3.2.3-108 run | 80 | 33.8% | 5.0% | 1.2% |
+| R-3.3-1191 run | 59 | 81.4% | 0.0% | 0.0% |
+| R-3.1.5-69 run | 58 | 1.7% | 0.0% | 0.0% |
+| R-3.5-28 cert | 16 | 31.2% | 0.0% | 0.0% |
+| *before (B), for comparison (`samp3`)* | | 36–74% | 0–10% | 0–7.5% |
+
+**Decision under the lead's rule: (F) is not done.**
+- On every realistic input, the division loops' own allocation is at most 1.2% of samples, and their
+  own work at most 5%.
+- The loops' inclusive share is their coefficient arithmetic. (F) would not touch it.
+- Allocation is still 31–72% of leaves overall, but inside the `FQ`/`Frac` coefficient operations,
+  not in the loops.
+
+**Where the time is now** (inclusive, for whoever reopens the track):
+- **R-3.2.3-108** (cert 156 s, run 212 s): the builder's `spanQS` (96–98%) and `towEq` /
+  `TowerK.w` (85–98%).
+  - `normalizeRFast` 79–81%, mostly through `Frac.mk` outside `*`/`+`: `Frac.derivation` 38–40%.
+    `RatFn.mulH` is 48–49%, `addH` 15–20%. `FQ` arithmetic is 44–50%.
+  - Candidate: a Henrici-style `Frac.derivation`, by `@[csimp]` like (B). Not measured or scheduled.
+- **R-3.3-1191 run** (3.8 s): the multivariate `SP.gcd` is 88%. That is (D), deferred by the lead.
+- **R-3.1.5-69 run** (1.2 s) and **R-3.5-28** (0.2–0.3 s): no dominant bucket.
+
+**The FQ performance track is closed for now** (the lead's rule).
+- Done: (A), (A′) and (B).
+- Not done: (F) (measured too small), (D) (deferred), (H) (declined), (C) (declined), (E) (not
+  proposed for scheduling), (G) (not needed).
+- R-3.2.3-108 finishes, in 156 s and 212 s. It is too slow for `Test/` and is recorded above.
+- Open check (the lead): the array test's time on the next GitHub CI run, after the bound change.

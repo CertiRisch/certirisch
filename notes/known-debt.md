@@ -922,3 +922,21 @@ entry.
 - **Found by:** ADR 0060 S6a's per-file memory limits (`notes/decisions/0060-m3-k1.md` § "11av. The
   rational path, partly built…", signed off in § "11aw. The rational path finished…"), and the lead's
   request for this entry with the raise (2026-12-07).
+
+## 42. Two reduction models: milestone 4's plane model sits beside milestone 3's Kummer model
+
+- **What:** there are two reduction models.
+  - Milestone 3's Kummer model: `onCurveK3`, `ordK3`.
+  - Milestone 4's plane model: `onCurveP`, `ordP` (ADR 0062 P6).
+  - Inputs in both classes, such as the Fermat cubic, take the plane path. The plane model does not
+    generalize the Kummer one, because P6-L1 (the bridge) was dropped.
+- **Where and fix:** `Risch/AlgC/M3/RedModel3.lean` (`onCurveK3`, `ordK3`);
+  `Risch/AlgC/M4/P6/Model.lean` (`onCurveP`, `ordP`, `infDatumP`);
+  `notes/decisions/0062-m4-plane.md` § "2.27.20 P6-L1 has no consumer: …".
+  - Unifying them needs the affine comparison `ordK3 n f b P = ordP (Yⁿ − f) b P` at the smooth
+    points of `yⁿ = f`, about 150–400 lines.
+  - No proof consumes it. Milestone 3's signed texts stay verbatim, but they are no longer literal
+    instances of milestone 4's (decision 2's alternative (b), in place of §1.2 item 2's (a)).
+- **Found by:** ADR 0062 § "2.27.20 P6-L1 has no consumer: …" (commit `1f2fea4c`, branch
+  `adr62-m4`), on the lead's question whether anything in P6–P8 needs K1 as an instance of the plane
+  model. The entry was added at the lead's request (2026-12-10).

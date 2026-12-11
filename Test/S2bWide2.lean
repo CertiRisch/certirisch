@@ -1,5 +1,6 @@
 import Risch.S2b.FreeRun
 import Risch.S2b.CompleteOn
+import Risch.FF.Canon
 
 /-!
 # ADR 0051 known debt 27, steps 3–4: the widened scope's probes (2 of 5)
@@ -10,7 +11,8 @@ Inputs that the two exp narrowings excluded before `S2bInR` v4 (the 2026-12-07 n
 2026-12-09 with option (S) (identical to the builder before it). For an in-scope input the certificate
 has no witness generator and a free ledger, as `buildFQ_ledgerFree` says. `W17`, `W18` are degenerate
 controls (products equal to `1`) outside `sfIn`. Each file is measured at under 120 s; `t_A8`, `t_B3`,
-`t_E2`, `t_B2`, `t_B4` (each near or over 120 s alone) stay as comments in `Test/S2bFreeLedger1.lean`.
+`t_E2`, `t_B2`, `t_B4` (each near or over 120 s alone before the FQ fixes (A), (A′)) are guarded in
+`Test/S2bSlow1.lean` and `Test/S2bSlow2.lean`.
 -/
 
 namespace Risch.S2b.TestsWide2
@@ -20,7 +22,7 @@ open Risch Risch.S2 Risch.Run Risch.FF Risch.PF Risch.TB Risch.M2I Risch.S2b
 instance {n : ℕ} : Inhabited (FQpair n) := ⟨FQpair.zero⟩
 unsafe def repTU {n : ℕ} (x : FQ n) : FQpair n := Quot.unquot x
 @[implemented_by repTU] opaque repTO {n : ℕ} (x : FQ n) : FQpair n
-def repT : FQRep := fun x => repTO x
+def repT : FQRep := fun x => Risch.FF.repCanon x
 abbrev E0 := ExprK (FQ 0)
 abbrev E1 := ExprK (FQ 1)
 def q {k : ℕ} (a : ℤ) (b : ℕ) : ExprK (FQ k) := .cst (((a : ℚ) / b : ℚ) : FQ k)

@@ -225,6 +225,7 @@ import Risch.Structure.Switch
 import Risch.Rational.Complete
 import Risch.Rational.Derivation
 import Risch.Rational.FastDiv
+import Risch.Rational.Henrici
 import Risch.Rational.HenselRoots
 import Risch.Rational.Hermite
 import Risch.Rational.HermiteReduce

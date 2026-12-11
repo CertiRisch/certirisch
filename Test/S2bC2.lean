@@ -3,6 +3,7 @@ import Risch.S2b.HypReal
 import Risch.S2b.Conservative
 import Risch.S2b.E2.DynOrcSound
 import Risch.Roots.FQ.Roots
+import Risch.FF.Canon
 
 /-!
 # ADR 0051 S2b-C2: `integrateE` end to end, the guards, conservativity (checklist items 3, 5, 11)
@@ -27,7 +28,7 @@ open Risch Risch.S2 Risch.Run Risch.FF Risch.PF Risch.TB Risch.M2I Risch.S2b Ris
 instance {n : ℕ} : Inhabited (FQpair n) := ⟨FQpair.zero⟩
 unsafe def repTU {n : ℕ} (x : FQ n) : FQpair n := Quot.unquot x
 @[implemented_by repTU] opaque repTO {n : ℕ} (x : FQ n) : FQpair n
-def repT : FQRep := fun x => repTO x
+def repT : FQRep := fun x => Risch.FF.repCanon x
 
 abbrev K0 := FQ 0
 abbrev E := ExprK K0

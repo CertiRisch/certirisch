@@ -1,6 +1,7 @@
 import Risch.S2b.RelSound
 import Risch.S2b.Kummer
 import Risch.S2b.RelFree
+import Risch.FF.Canon
 
 /-!
 # ADR 0051 S2b-R: sanity and degenerate rows (pre-sign-off checklist items 2 and 3)
@@ -18,7 +19,7 @@ open Risch Risch.S2 Risch.FF Risch.TB Risch.S2b
 instance {n : ℕ} : Inhabited (FQpair n) := ⟨FQpair.zero⟩
 unsafe def repTU {n : ℕ} (x : FQ n) : FQpair n := Quot.unquot x
 @[implemented_by repTU] opaque repTO {n : ℕ} (x : FQ n) : FQpair n
-def repT : Risch.TB.FQRep := fun x => repTO x
+def repT : Risch.TB.FQRep := fun x => Risch.FF.repCanon x
 
 /-! ## (a) `FQ.freeSub` sanity -/
 
