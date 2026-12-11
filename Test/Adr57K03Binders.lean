@@ -563,6 +563,7 @@ import Risch.AlgC.M4.P7.EulerP
 import Risch.AlgC.M4.P7.EulerBranch
 import Risch.AlgC.M4.P7.EqDAPa
 import Risch.AlgC.M4.P7.EqDAP
+import Risch.AlgC.M4.P7.TaylorRedP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1076,6 +1077,12 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P7.res_ne_zero_of_map, "G"),
   (`Risch.AlgC.M4.P7.wPk_map, "G"),
   (`Risch.AlgC.M4.P7.hmon_map, "G"),
+  (`Risch.AlgC.M4.P7.map_shift_eval, "G"),
+  (`Risch.AlgC.M4.P7.coeff_zLiftB, "σ"),
+  (`Risch.AlgC.M4.P7.zLiftB_map_ι, "σ"),
+  (`Risch.AlgC.M4.P7.zLiftB_map_red, "σ"),
+  (`Risch.AlgC.M4.P7.taylorEntry_red, "σ"),
+  (`Risch.AlgC.M4.P7.hrank_of_leftInv, "σ"),
   (`Risch.AlgC.M4.FactorLift.liftMany, "G"),
   (`Risch.AlgC.M4.FactorLift.mem_IX_one_iff, "G"),
   (`Risch.AlgC.M4.Fst_map, "G"),
