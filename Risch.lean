@@ -660,6 +660,7 @@ import Risch.AlgC.M4.P7.TorsionP
 import Risch.AlgC.M4.P7.SmoothCertP
 import Risch.AlgC.M4.P7.PrimeAuxP
 import Risch.AlgC.M4.P7.PrimeTestsP
+import Risch.AlgC.M4.P7.PrimeP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
