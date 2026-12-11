@@ -1,4 +1,5 @@
-import Risch.AlgC.M4.P7.DescCoreP
+import Risch.GCInt.Herm
+import Risch.AlgC.M4.P6.Basis
 import Risch.AlgC.M4.P6.PrinRepP
 import Risch.AlgC.M4.P4.ResFin
 import Risch.AlgC.M4.P3.HermProof

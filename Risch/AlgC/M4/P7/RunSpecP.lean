@@ -1,4 +1,8 @@
 import Risch.AlgC.M4.P7.RunP
+import Risch.AlgC.M4.P7.DescCoreP
+import Risch.AlgC.M4.P7.TorsionP
+import Risch.AlgC.M4.P7.TorsExtP
+import Risch.AlgC.M4.P7.LiftDegP
 
 /-!
 # ADR 0062 P7: the run's prime facts (internal)

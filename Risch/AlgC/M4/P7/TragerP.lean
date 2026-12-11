@@ -1,4 +1,5 @@
-import Risch.AlgC.M4.P7.RemP
+import Risch.AlgC.M4.P7.ResDivInfThm
+import Risch.AlgC.M4.P7.DescP
 import Risch.AlgC.M1.TragerSuper
 import Risch.AlgC.M1.RunNE
 
