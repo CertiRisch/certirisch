@@ -1815,51 +1815,87 @@ example : @S2bStatements.RelProp_C = @Risch.S2b.RelProp := rfl
 end D_RelProp_C
 
 section D_RadGen_C
--- ADR 0064 N1 (signed off 2026-12-11)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
 structure RadGen_C where
-  j : ℕ
+  us : List ℕ
   n : ℕ
   ns : List ℤ
   deriving DecidableEq
 #same_inductive S2bStatements.RadGen_C Risch.S2b.RadGen
 end D_RadGen_C
 
-section D_RadGen_w_C
--- ADR 0064 N1 (signed off 2026-12-11)
+section D_RadDer_C
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
-variable {m : ℕ}
-def RadGen_w_C (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (g : RadGen) : FQ m :=
-  (Lg.zip g.ns).foldr (fun en acc => (en.1.b σ) ^ en.2 * acc) 1
-example : @S2bStatements.RadGen_w_C = @Risch.S2b.RadGen.w := rfl
-end D_RadGen_w_C
+structure RadDer_C where
+  j : ℕ
+  cs : List ℕ
+  ms : List ℤ
+  deriving DecidableEq
+#same_inductive S2bStatements.RadDer_C Risch.S2b.RadDer
+end D_RadDer_C
 
 section D_RadCert_C
--- ADR 0064 N1 (signed off 2026-12-11)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
 structure RadCert_C where
   gens : List RadGen
+  ders : List RadDer
   deriving DecidableEq
 #same_inductive S2bStatements.RadCert_C Risch.S2b.RadCert
 end D_RadCert_C
 
 section D_RadCert_dep_C
--- ADR 0064 N1 (signed off 2026-12-11)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
-def RadCert_dep_C (rc : RadCert) : List ℕ := rc.gens.map (·.j)
+def RadCert_dep_C (rc : RadCert) : List ℕ := rc.ders.map (·.j)
 example : @S2bStatements.RadCert_dep_C = @Risch.S2b.RadCert.dep := rfl
 end D_RadCert_dep_C
 
+section D_RadGen_mono_C
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+variable {m : ℕ}
+def RadGen_mono_C (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (g : RadGen) : FQ m :=
+  (Lg.zip g.us).foldr (fun eu acc => eu.1.b σ ^ eu.2 * acc) 1
+example : @S2bStatements.RadGen_mono_C = @Risch.S2b.RadGen.mono := rfl
+end D_RadGen_mono_C
+
+section D_RadGen_expo_C
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+variable {m : ℕ}
+def RadGen_expo_C (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (g : RadGen) : FQ m :=
+  (Lg.zip g.us).foldr (fun eu acc => (eu.2 : FQ m) * eu.1.a σ + acc) 0
+example : @S2bStatements.RadGen_expo_C = @Risch.S2b.RadGen.expo := rfl
+end D_RadGen_expo_C
+
+section D_freeMono_C
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+variable {m : ℕ}
+def freeMono_C (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (zs : List ℤ) : FQ m :=
+  (Lg.zip zs).foldr (fun en acc => (en.1.b σ) ^ en.2 * acc) 1
+example : @S2bStatements.freeMono_C = @Risch.S2b.freeMono := rfl
+end D_freeMono_C
+
 section D_depFree_C
--- ADR 0064 N1 (signed off 2026-12-11)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
@@ -1870,7 +1906,7 @@ example : @S2bStatements.depFree_C = @Risch.S2b.depFree := rfl
 end D_depFree_C
 
 section D_depDenFree_C
--- ADR 0064 N1 (signed off 2026-12-11)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
@@ -1880,27 +1916,56 @@ def depDenFree_C (rep : FQRep) (k : ℕ) (dep : List ℕ) (x : FQ m) : Bool :=
 example : @S2bStatements.depDenFree_C = @Risch.S2b.depDenFree := rfl
 end D_depDenFree_C
 
+section D_coeffsOK_C
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+variable {m : ℕ}
+def coeffsOK_C (dep : List ℕ) (Lg : List (LedgerE (FQ m))) (zs : List ℤ) : Bool :=
+  zs.length == Lg.length && (Lg.zip zs).all (fun en => en.2 == 0 ||
+    (!dep.contains en.1.idx && match en.1 with | .logK _ _ _ true => false | _ => true))
+example : @S2bStatements.coeffsOK_C = @Risch.S2b.coeffsOK := rfl
+end D_coeffsOK_C
+
 section D_RadGen_check_C
--- ADR 0064 N1 (signed off 2026-12-11)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
 variable {m : ℕ}
 def RadGen_check_C (rep : FQRep) (k : ℕ) (dep : List ℕ) (σ : List (FQ m))
     (Lg : List (LedgerE (FQ m))) (g : RadGen) : Bool :=
-  2 ≤ g.n && g.ns.length == Lg.length &&
-  (Lg.zip g.ns).all (fun en => en.2 == 0 ||
-    (!dep.contains en.1.idx && match en.1 with | .logK _ _ _ true => false | _ => true)) &&
-  (match Lg.find? (fun e => e.idx == g.j) with
-    | some (.expK _ aj) =>
-      decide ((g.n : FQ m) * aj = (Lg.zip g.ns).foldr (fun en acc => (en.2 : FQ m) * en.1.a σ + acc) 0)
-    | _ => false) &&
-  depFree rep k dep (g.w σ Lg)
+  2 ≤ g.n && g.us.length == Lg.length &&
+  (Lg.zip g.us).all (fun eu => eu.2 == 0 ||
+    (dep.contains eu.1.idx && match eu.1 with | .expK .. => true | _ => false)) &&
+  coeffsOK dep Lg g.ns &&
+  decide ((g.n : FQ m) * g.expo σ Lg =
+    (Lg.zip g.ns).foldr (fun en acc => (en.2 : FQ m) * en.1.a σ + acc) 0) &&
+  depFree rep k dep (freeMono σ Lg g.ns)
 example : @S2bStatements.RadGen_check_C = @Risch.S2b.RadGen.check := rfl
 end D_RadGen_check_C
 
+section D_RadDer_check_C
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+variable {m : ℕ}
+def RadDer_check_C (rep : FQRep) (k : ℕ) (dep : List ℕ) (σ : List (FQ m))
+    (Lg : List (LedgerE (FQ m))) (gens : List RadGen) (d : RadDer) : Bool :=
+  d.cs.length == gens.length && coeffsOK dep Lg d.ms &&
+  (match Lg.find? (fun e => e.idx == d.j) with
+    | some (.expK _ aj) =>
+      decide (aj = ((gens.zip d.cs).map fun gc => (gc.2 : FQ m) * gc.1.expo σ Lg).sum +
+        (Lg.zip d.ms).foldr (fun en acc => (en.2 : FQ m) * en.1.a σ + acc) 0)
+    | _ => false) &&
+  depFree rep k dep (freeMono σ Lg d.ms)
+example : @S2bStatements.RadDer_check_C = @Risch.S2b.RadDer.check := rfl
+end D_RadDer_check_C
+
 section D_RadCert_check_C
--- ADR 0064 N1 (signed off 2026-12-11)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
@@ -1908,6 +1973,7 @@ variable {m : ℕ}
 def RadCert_check_C (rep : FQRep) (k : ℕ) (σ : List (FQ m)) (Lg : List (LedgerE (FQ m)))
     (rc : RadCert) : Bool :=
   rc.dep.Nodup && rc.gens.all (RadGen.check rep k rc.dep σ Lg) &&
+  rc.ders.all (RadDer.check rep k rc.dep σ Lg rc.gens) &&
   Lg.all fun ent => depDenFree rep k rc.dep (ent.a σ) && depDenFree rep k rc.dep (ent.b σ)
 example : @S2bStatements.RadCert_check_C = @Risch.S2b.RadCert.check := rfl
 end D_RadCert_check_C
@@ -1927,34 +1993,38 @@ example : ∀ ns, S2bStatements.boxIdx_C ns = Risch.S2b.boxIdx ns := by
 end D_boxIdx_C
 
 section D_SplitCertR_C
--- ADR 0064 N1 (signed off 2026-12-11)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
 structure SplitCertR_C (m n : ℕ) where
   fs : List (LvlK (FQ m) n)
   hs : List (LvlK (FQ m) n)
+  ks : List (LvlK (FQ m) n)
 #same_inductive S2bStatements.SplitCertR_C Risch.S2b.SplitCertR
 end D_SplitCertR_C
 
 section D_SplitCertR_check_C
--- ADR 0064 N1 (signed off 2026-12-11)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
 variable {m : ℕ}
 def SplitCertR_check_C (rep : FQRep) (k : ℕ) {n : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m)))
     (rc : RadCert) (top : LvlK (FQ m) n) (sc : SplitCertR m n) : Bool :=
-  let θ := fun (g : RadGen) => LvlK.cst n (σ.getD g.j 0)
+  let θ := fun (g : RadGen) => LvlK.cst n (g.mono σ Lg)
   let mono := fun (e : List ℕ) => ((rc.gens.zip e).map fun ge => θ ge.1 ^ ge.2).prod
   let box := boxIdx (rc.gens.map (·.n))
-  sc.fs.length == box.length && sc.hs.length == rc.gens.length &&
+  let side := fun (x : LvlK (FQ m) n) => (denCoeffs n x).all (depFree rep k rc.dep) &&
+    (coeffsF n x).all (depDenFree rep k rc.dep)
+  sc.fs.length == box.length && sc.hs.length == rc.gens.length && sc.ks.length == rc.ders.length &&
   sc.fs.all (fun fi => (coeffsF n fi).all (depFree rep k rc.dep)) &&
-  sc.hs.all (fun hi => (denCoeffs n hi).all (depFree rep k rc.dep) &&
-    (coeffsF n hi).all (depDenFree rep k rc.dep)) &&
+  sc.hs.all side && sc.ks.all side &&
   decide (top = ((box.zip sc.fs).map fun ef => mono ef.1 * ef.2).sum +
     ((rc.gens.zip sc.hs).map fun gh =>
-      (θ gh.1 ^ gh.1.n - LvlK.cst n (gh.1.w σ Lg)) * gh.2).sum)
+      (θ gh.1 ^ gh.1.n - LvlK.cst n (freeMono σ Lg gh.1.ns)) * gh.2).sum +
+    ((rc.ders.zip sc.ks).map fun dk =>
+      (LvlK.cst n (σ.getD dk.1.j 0) - mono dk.1.cs * LvlK.cst n (freeMono σ Lg dk.1.ms)) * dk.2).sum)
 example : @S2bStatements.SplitCertR_check_C = @Risch.S2b.SplitCertR.check := rfl
 end D_SplitCertR_check_C
 
@@ -2259,7 +2329,7 @@ example : @S2bStatements.radRing_C = @Risch.S2b.radRing := rfl
 end D_radRing_C
 
 section D_HypRad_C
--- ADR 0064 N1 (signed off 2026-12-11)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
@@ -2268,11 +2338,9 @@ variable {C L : Type v} [Field C] [Field L] [Differential L] [Algebra C L]
 def HypRad_C (rep : FQRep) (k J : ℕ) (κ : FQ k →+* C) (S : ExpLog L)
     (Lg : List (LedgerE (FQ (k + J)))) (rc : RadCert) (sh : List (FQ (k + J)))
     (vs : List (ℕ × AnnC (FQ (k + J)))) : Prop :=
-  ∃ (κ' : FQ (k + J) →+* C) (θ : List C) (ψ : radRing rep k J rc.dep →+* C),
+  ∃ (κ' : FQ (k + J) →+* C) (ψ : radRing rep k J rc.dep →+* C),
     (∀ c₀, κ' ((cfFQ rep k J).ι c₀) = κ c₀) ∧
     (∀ y (hy : y ∈ radRing rep k J rc.dep), y ∈ freeField rep k J rc.dep → ψ ⟨y, hy⟩ = κ' y) ∧
-    (∀ gi < rc.gens.length, ∀ hy : (cfFQ rep k J).σ.getD (rc.gens.getD gi ⟨0, 0, []⟩).j 0 ∈
-        radRing rep k J rc.dep, ψ ⟨_, hy⟩ = θ.getD gi 0) ∧
     (∀ ent ∈ Lg, ∃ (ha : ent.a (cfFQ rep k J).σ ∈ radRing rep k J rc.dep)
         (hb : ent.b (cfFQ rep k J).σ ∈ radRing rep k J rc.dep),
       algebraMap C L (ψ ⟨_, ha⟩) ∈ S.A ∧ match ent with
@@ -2280,9 +2348,11 @@ def HypRad_C (rep : FQRep) (k J : ℕ) (κ : FQ k →+* C) (S : ExpLog L)
         | _ => S.E (algebraMap C L (ψ ⟨_, ha⟩)) = algebraMap C L (ψ ⟨_, hb⟩)) ∧
     (∀ y ∈ sh, ∃ hy : y ∈ radRing rep k J rc.dep, algebraMap C L (ψ ⟨y, hy⟩) ∈ S.A) ∧
     (∀ pa ∈ vs, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → ∀ a ∈ S.A, a / (d : L) ∈ S.A) ∧
-    LinearIndependent (κ'.comp (freeField rep k J rc.dep).subtype).fieldRange
-      (fun e : {e // e ∈ boxIdx (rc.gens.map (·.n))} =>
-        (((θ.zip e.1).map fun te => te.1 ^ te.2).prod : C))
+    ∃ hθ : ∀ g ∈ rc.gens, g.mono (cfFQ rep k J).σ Lg ∈ radRing rep k J rc.dep,
+      LinearIndependent (κ'.comp (freeField rep k J rc.dep).subtype).fieldRange
+        (fun e : {e // e ∈ boxIdx (rc.gens.map (·.n))} =>
+          (((rc.gens.attach.zip e.1).map fun ge =>
+            ψ ⟨ge.1.1.mono (cfFQ rep k J).σ Lg, hθ ge.1.1 ge.1.2⟩ ^ ge.2).prod : C))
 example : @S2bStatements.HypRad_C = @Risch.S2b.HypRad := rfl
 end D_HypRad_C
 
@@ -2519,7 +2589,7 @@ example : @S2bStatements.freeE_C = @Risch.S2b.freeE := rfl
 end D_freeE_C
 
 section T_radGen_sound
--- ADR 0064 N1 (signed off 2026-12-11)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
@@ -2532,13 +2602,37 @@ theorem radGen_sound (rep : FQRep) {m : ℕ} (σ : List (FQ m)) (Lg : List (Ledg
     (hE : ∀ ent (he : ent ∈ Lg), algebraMap C L (ψ ⟨_, ha ent he⟩) ∈ S.A ∧
       ((∀ i c b, ent ≠ .logK i c b true) →
         S.E (algebraMap C L (ψ ⟨_, ha ent he⟩)) = algebraMap C L (ψ ⟨_, hb ent he⟩)))
-    (hσ : σ.getD g.j 0 ∈ R) (hw : g.w σ Lg ∈ R) :
-    ψ ⟨_, hσ⟩ ^ g.n = ψ ⟨_, hw⟩ :=
+    (hθ : g.mono σ Lg ∈ R) (hw : freeMono σ Lg g.ns ∈ R) :
+    ψ ⟨_, hθ⟩ ^ g.n = ψ ⟨_, hw⟩ :=
   by
-  exact _root_.Risch.S2b.radGen_sound (k := k) rep σ Lg dep g hc S R ψ ha hb hE hσ hw
+  exact _root_.Risch.S2b.radGen_sound (k := k) rep σ Lg dep g hc S R ψ ha hb hE hθ hw
 #same_type S2bStatements.radGen_sound _root_.Risch.S2b.radGen_sound
 #same_binders S2bStatements.radGen_sound Risch.S2b.radGen_sound
 end T_radGen_sound
+
+section T_radDer_sound
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+variable {k : ℕ}
+theorem radDer_sound (rep : FQRep) {m : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m)))
+    (dep : List ℕ) (gens : List RadGen) (d : RadDer) (hd : d.check rep k dep σ Lg gens = true)
+    (hgc : ∀ g ∈ gens, g.check rep k dep σ Lg = true)
+    {C L : Type} [Field C] [Field L] [Differential L] [Algebra C L] (S : ExpLog L)
+    (R : Subring (FQ m)) (ψ : R →+* C)
+    (ha : ∀ ent ∈ Lg, ent.a σ ∈ R) (hb : ∀ ent ∈ Lg, ent.b σ ∈ R)
+    (hE : ∀ ent (he : ent ∈ Lg), algebraMap C L (ψ ⟨_, ha ent he⟩) ∈ S.A ∧
+      ((∀ i c b, ent ≠ .logK i c b true) →
+        S.E (algebraMap C L (ψ ⟨_, ha ent he⟩)) = algebraMap C L (ψ ⟨_, hb ent he⟩)))
+    (hθ : ∀ g ∈ gens, g.mono σ Lg ∈ R) (hσ : σ.getD d.j 0 ∈ R) (hw : freeMono σ Lg d.ms ∈ R) :
+    ψ ⟨_, hσ⟩ = ((gens.attach.zip d.cs).map fun gc =>
+      ψ ⟨gc.1.1.mono σ Lg, hθ gc.1.1 gc.1.2⟩ ^ gc.2).prod * ψ ⟨_, hw⟩ :=
+  by
+  exact _root_.Risch.S2b.radDer_sound (k := k) rep σ Lg dep gens d hd hgc S R ψ ha hb hE hθ hσ hw
+#same_type S2bStatements.radDer_sound _root_.Risch.S2b.radDer_sound
+#same_binders S2bStatements.radDer_sound Risch.S2b.radDer_sound
+end T_radDer_sound
 
 section T_kummer_tower_elem_iff
 -- ADR 0064 N1 (signed off 2026-12-11)
