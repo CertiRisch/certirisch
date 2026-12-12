@@ -1210,3 +1210,66 @@ free sub-levels and the dependent symbols has free canonical denominators at eve
 **Decisions needed:**
 1. Q1, Q2 or Q3.
 2. Gap (1): the Kummer scope clause, or leave it to amendment Q (N1.3).
+
+### 15.4 Known debt: radical constants inside exp and log generators (2026-12-12)
+
+**The lead's decision (2026-12-12), verbatim:** "Drop (R); keep RadFlatRun clause (i) as signed.
+Record one known-debt entry for the family "radical constants inside exp and log generators"
+(e^{x²+√2}, log(√2·x), 1/(x·log(√2x)) which is elementary), pointing at the algebraic-constants item,
+with the R-restricted (300–500) and log split (700–1,200) estimates and the Walk0 obstruction. Keep the
+WIP commit 020dab10 as reference. Proceed with (Q) alone (budget 2,500 raw, checkpoint halfway), then
+N1-S4's design pass."
+
+This entry replaces §15.1; ADR 0055 amendment QR's (R) is dropped (ADR 0055, QR.4).
+
+- **The family.** A radical constant (a dependent exp entry's symbol) inside an exp or log generator's
+  datum. Each input below is `sfIn` with no witness generator. `RadFlatRun`'s clause (i) excludes it from
+  N1-S4's scope, and the run refuses it `notFree`. Measured on `adr64-n12p` (`b279126e`) on
+  2026-12-12; clause (i) was evaluated on the trace's final pass-1 state:
+
+  | input | answer | clause (i) | note |
+  |---|---|---|---|
+  | `e^{x²+√2}` | `refused notFree` | fails | the same function as `e^{√2}·e^{x²}`, answered `rel` |
+  | `log(√2·x)·e^{x²}` | `refused notFree` | fails | |
+  | `1/(x·log(√2·x))` | `refused notFree` | fails | **elementary**: `log(log(√2·x))` |
+  | `log(√2·x)/(x − √2)` | `refused notFree` | (not measured) | |
+  | `e^{x²}/(x − √2)` (control) | `rel` | holds | |
+
+- **The cause.**
+  - Exp: the builder's `try2` keeps the constant `q` in the generator when `q` is outside the ledger
+    exponents' ℤ-span.
+  - Log: `genL` pushes the log's whole argument `v` (`Risch/TB/Check.lean`, `walkC`'s `.log`/`.genL`
+    case), so `log(√2·x)`'s generator datum is `σ·x`.
+  - `sfIn` admits both. A log argument may be a constant times an `x`-term, and an exp argument may
+    have an `x`-free summand.
+- **Where it belongs.** Roadmap item 4, algebraic constants (`notes/2026-11-21-roadmap.md`), next to
+  the nested constant radicals.
+- **Fix 1: (R) restricted, 300–500 raw** on top of the WIP. This is ADR 0055 amendment QR's (R),
+  dropped (reference: branch `adr55-qr`, commit `020dab10`).
+  - **What the WIP does.** It adds `hasDepExp` and a `tryR` branch to `bstep`'s exp case: a new exp
+    ledger entry for `q`, which is then dropped by `genE`. It repairs the proofs this broke in `Fuel`,
+    `CrossPass`, `CrossPassStep`, `L17`, `SF` and `Support`, about 340 lines with no `sorry`.
+  - **The Walk0 obstruction.** `Walk0.bstep_W`, TB-S8's realization walk, stays open. Its shadow
+    model computes every ledger exponent's realization from the input (`chAct`). The new entry's
+    exponent is `q = constOfK(v − ι(v₀))`, the difference between the run's value and the `K₀`
+    mirror's. The shadow cannot express that difference. On a generic constant field it is not
+    determined by the symbols' values either: `WInv` fixes `F` only on `ι(K₀)` and on the `σᵢ`.
+  - **The fix.** Fire only when `q` is a ℚ-combination of the ledger's symbols, which the run tests by
+    `spanQS`. The shadow's entry is then `Σ rᵢ·sᵢ`.
+  - **What it covers and what it leaves.** It covers `e^{x²+√2}` and `e^{x²+√2/3+√3}`, but not
+    non-linear constants such as `e^{x²+1/(1+√2)}`. It does nothing for logs.
+- **Fix 2: the log split, 700–1,200 raw.**
+  - **The idea.** Split `log(c·u)` into `log c` in the ledger plus a generator `log u`; this mirrors
+    (R).
+  - **Why it costs.** `log(c·u) = log c + log u` holds only up to `2πik`. TB-S8's realization runs
+    with zero log shifts, so the safe form gives `log c` a fresh log entry, as `logConstAnn` does
+    after witness generators. That entry is ℚ-dependent on `½·log 2`, which puts a relation inside
+    the ledger, and `radRoute` must then handle it.
+  - **Parts of the estimate:**
+    - a checker annotation and visit case: about 40;
+    - a new case in each proof that cases on `genL` (36 files mention it): 300–500;
+    - the builder: about 80;
+    - pins and tests: about 80;
+    - the interaction with `radRoute`: unknown.
+  - It is a certificate-language change, so it needs sign-off.
+
