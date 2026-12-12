@@ -1321,3 +1321,222 @@ to roadmap item 4 (algebraic constants).
 - **What replaces it.** N1-S4's design pass handles perfect-power radicands, rational and
   non-rational alike, with a run-side perfect-power test in `FQ` (the lead's starting preference).
 
+
+## 16. N1-S4's design pass (2026-12-12; docs only, for sign-off)
+
+**The lead's instruction (2026-12-12), verbatim:** "Next: N1-S4's design pass, with perfect-power
+radicands handled by a run-side perfect-power test in FQ (covering rational and non-rational alike)
+as the starting preference; also consider denominators carried as certificate witnesses. Stop for
+sign-off."
+
+N1-S4 (`integrateE_completeOn_N1`, scope `S2bInW₂ ∨ S2bInN1`, signed) has the two open problems of
+§15.3:
+- **(1)** perfect-power radicands with a zero-divisor denominator (`e^{x²}/(√4 + 2)`, refused today);
+- **(2)** the split check's side conditions read canonical forms at every tower level, so its
+  completeness needs a Gauss-type theory of canonical denominators.
+
+Sections 16.1–16.2 take (1); 16.3 takes (2); 16.4 gives the plan and the estimate.
+
+### 16.1 Survey (before estimating)
+
+- **What a refusal means.** `ExpCompleteOn.refused_meaning`: a refusal that is not the builder's
+  means `¬ (ValidC e₀ ∧ S e₀)`. So every input in the scope with a zero-divisor denominator must be
+  answered, or the scope must exclude it.
+- **What `Decided` needs** for `ranRel`: every part `integral`, or some part `notElementary`.
+- **Existing tests for perfect powers and roots:**
+  - `isPowQ` with `natRootExact_complete` (`S2b/Irr.lean`): complete for `p`-th powers in `ℚ`.
+  - `nthRootCK` with `nthRootCK_sound`/`nthRootCK_complete` (`S2b/K1/B1Spec.lean`): `N`-th roots in
+    `LvlK K₀ k` **up to a constant of `K₀`**, complete. It is not a test in `FQ m` itself, which is
+    the constants.
+  - `irrCheck_sound` (`S2b/Irr.lean`, ADR 0051 S2b-C1): certifies, by evaluation at a point, that
+    `β ∈ FQ m` has no `p`-th root. It has no completeness theorem.
+- **Mathlib (from §7.1):** Kummer's criteria for one radical (`X_pow_sub_C_irreducible_of_prime`,
+  `X_pow_sub_C_irreducible_iff_of_odd`, `…_of_prime_pow_of_ne_two`). There is no degree theorem for
+  several radicals at once (Kneser).
+- **What the certificate fixes and what the reading fixes.**
+  - `RadGen.check` checks exponent identities over the ledger, so a radicand `w_g` is always a ledger
+    product `Π bᵢ^{nsᵢ}`.
+  - `HypRad` reads the dependent symbols through the ledger in an arbitrary structure `S`. There a
+    radical is any root of its relation. At `cS r` with exact log entries it is the positive real
+    root.
+
+### 16.2 (1) Perfect powers: the run-side test, and what it needs
+
+**Finding 1: a certified perfect power falsifies `HypRad`'s degree clause.**
+- If `w_g = u^p` with `u ∈ F` and `p | n_g`, then `Xⁿ − u^p` has the factor `X^{n/p} − u` over `F`.
+- So `[F(θ_g) : F] < n_g`, and the box monomials are linearly dependent over `κ'(F)` at every
+  reading.
+- Then every `ranRel` answer is vacuously true there. Decision N1-b (b), "the answer is given, but
+  its hypothesis is false", is that case.
+- A perfect-power test is therefore useful only if it changes the certificate, so that the answer
+  claims something.
+
+**Finding 2: a meaningful reduced answer must pin the root.**
+- `θ_g^{n/p} = ζ·u` for some `p`-th root of unity `ζ`, and nothing in the ledger fixes `ζ`. Example:
+  `E(½·Lg 4)` may be `−2` in an abstract `ExpLog`, as found for (Q) (§15.5).
+- At real readings the radical is the positive root, so `ζ = 1` for odd `p`, and `ζ = sign(u)` for
+  `p = 2`.
+- A reduced certificate therefore needs a sign witness `s ∈ {±1}`, with a `HypRad` clause: the
+  reading takes `θ_g^{n/p} = s·u`.
+  - For `u ∈ ℚ` the run takes `s = sign(u)`. The clause then holds at every real reading.
+  - For `u` that depends on the parameters (`√((c−3)²)`), the answer holds where `s·u > 0`. That is
+    non-empty for either sign, so non-vacuity is kept.
+
+**Design PP (the starting preference).** Saturation inside N1's certificate, not in the builder.
+That avoids both QR obstructions: Walk0's model and `exactOK`.
+- **N1-D1/D2 amended.** `RadCert` gains extra free bases `(u_t, p_t, ns_t, s_t)`, all witnesses. The
+  run checks:
+  - `u_t^{p_t} = freeMono ns_t` exactly in `FQ m`;
+  - `u_t` free of the dependent symbols and nonzero;
+  - `s_t ∈ {±1}`.
+
+  The exponent identities are taken over the ledger extended by the formal exponents
+  `(1/p_t)·Σ ns_{t,i}·aᵢ`. The Smith form runs over the extended lattice.
+- **Effect.** `√4`: base `u = 2`, `p = 2`, from `w = 4`. The generator's order drops to 1, so the
+  dependent symbol is derived with free factor `s·u = 2`. Then `top = e^{x²}/4`, F4 is trivial, and
+  the answer is `rel`, not elementary. `√18/√2`: base `u = 6` from `w = 36`. `√((e+1)²)`: base `e+1`.
+- **N1-D6 amended.** `HypRad` gains the clause `S.E((1/p_t)·Σ ns_{t,i}·ãᵢ) = s_t·ψ(u_t)` for each
+  extra base, where `ãᵢ` are the ledger exponents as the reading takes them.
+- **The test (untrusted producer).** For each element `Π_g w_g^{e_g}` of the box group and each prime
+  `p | ord`, it looks for a `p`-th root in `FQ m`, and for `4 | n` it also tests `−4·u⁴`. It covers
+  rational and non-rational radicands alike.
+
+**Finding 3: PP's completeness needs a degree theorem for several radicals.**
+- N1-S4 must show the run answers every input in scope. After PP, the run's algebra
+  `F[θ]/(rels)` must be a field, or F4's solve fails as in §15.3.
+- "No perfect power in the box group (and no `−4u⁴`) ⇒ a field" is **Kneser's theorem**, with its
+  cyclotomic side conditions. It is not in Mathlib (§7.1).
+- Mathlib's one-radical criteria cover one generator of prime, odd or prime-power order. They do not
+  cover several generators: `√2·√3`, `2^{1/4}·√3`, or `√18/√2` before saturation.
+- The test's own completeness is also needed: if a `p`-th root exists in `FQ m`, the producer finds
+  it. That is multivariate root extraction over `ℚ(c₀, …, c_m)`. `nthRootCK_complete` (one variable
+  per level, up to a constant) and `natRootExact_complete` (the constant) may compose into it. That
+  composition is not checked.
+
+**Design K (the alternative): a Kummer scope clause.**
+- N1-D7 amended: `S2bInN1 := S2bIn ∧ NoWitRun ∧ RadFlatRun ∧ KummerRun`.
+- `KummerRun` says that on every pass of pass 1 (as `RadFlatRun`), the split ledger's radical
+  algebra has no zero divisors.
+- Inputs it excludes are refused `notFree`, which `refused_meaning` allows. Measured so far, those
+  are only zero-divisor denominators over perfect powers.
+- Completeness then has F4's solve from the field property directly: Gaussian elimination over a
+  field.
+- **Cost: 100–300.**
+- **What it loses:** `e^{x²}/(√4 + 2)`, `1/(√4 + 2)` and `e^{x²}/(√((e+1)²) + e + 1)` stay refused.
+  The perfect powers without such a denominator (`√4·e^{x²}`, `8^{1/3}·e^{x²}`) stay answered
+  vacuously, as today.
+
+**Estimates (raw; my guesses):**
+
+| piece | PP | K |
+|---|---|---|
+| definitions (N1-D1/D2/D6 or N1-D7) and pins | 300–600 | 50–150 |
+| N1-S1/S3 re-established for extra bases and the sign clause | 300–700 | — |
+| the test in `FQ m` and its completeness | 500–1,200 | — |
+| the degree theorem (Kneser, or Mathlib's one-radical cases plus a restriction) | 1,000–2,500 | — |
+| completeness's use (F4's solve from the field property) | 100–300 | 50–150 |
+| **total** | **2,200–5,300** | **100–300** |
+
+PP with Kneser is about the size of N1-S5 (Mordell; §7.3: 800–2,000), which it would share Kummer
+machinery with.
+
+### 16.3 (2) Denominators carried as certificate witnesses
+
+**Today.** `SplitCertR.check`'s side conditions read canonical forms:
+- `side x` reads `denCoeffs n x` (depFree) and `coeffsF n x` (depDenFree);
+- the parts' `coeffsF` must be depFree, and so must `N₀`'s.
+
+Soundness used one direction (`lvl_mem_closureS`). Completeness needs the converse at every tower
+level: an element of the ring generated by the free sub-levels and the dependent symbols has free
+canonical denominators. That is §15.3's Gauss-type fact, the bulk of its 3,500–6,000.
+
+**Design W: structured witnesses.**
+- Each of `fs`, `hs`, `ks`, `d`, `hs'`, `ks'` is given as a polynomial in the dependent symbols,
+  with coefficients in the **free tower**: `LvlK` over the constants without the dependent symbols,
+  the field `rad_setup` already descends to.
+- The run computes `x := Σ_e σ_D^e·ι(c_e)` (`ι` the inclusion, `LvlK.mapRH`) and checks the
+  identities as today.
+- **Freeness holds by type.** Every side condition and freeness clause is dropped, except `N₀ ≠ 0`
+  (`N₀` is now free by construction).
+- **Soundness gets simpler.** `ψ` reads `ι(c)` as `ρ₀(c)`, which `rad_setup` already proves. The
+  descent of the parts to `K'` disappears.
+- **Completeness.** The producer computes in the free tower with formal radicals: the box algebra
+  `K'[θ]/(θ_g^{n_g} − w_g)`. The cofactors are exact quotients there. No canonical form of a
+  big-field element is read, except one, `top`.
+- **The one remaining risk: `top` itself.** The producer must write `top`, the checker's value in
+  the big field, over the free tower.
+  - My plan is a mirrored walk: the input evaluated again in the box algebra over the free tower,
+    with a simulation lemma that the mirror maps to `top`. Step 4's and TB-S8's walks prove
+    simulations of this kind.
+  - Division by an element that mentions a radical is where (1) enters. In a field (K, or PP's
+    saturated algebra) the inverse exists, and the mirrored walk computes it.
+  - Whether the simulation avoids canonical forms entirely is not checked. If it does not, W saves
+    less.
+- **Rule 9c.** The witnesses are the coefficients. `top`, the radicands and `N₀` are still computed
+  by the run.
+- **What changes.**
+  - N1-D3 (`SplitCertR`, its check, `rels`, `n0`, `parts`) and `radRoute`'s parts. These are signed
+    texts.
+  - The pins and the 208 + 3 mutants regenerated.
+  - N1-S3's chain via `rad_setup`. Its statement is unchanged.
+
+**Estimates (raw; my guesses):**
+
+| piece | C (canonical forms, §15.3) | W |
+|---|---|---|
+| N1-D3 amended, pins, mutants, forgeries | — | 200–400 |
+| N1-S3's chain re-established | — | 200–500 |
+| the split's completeness | 2,000–3,500 | 900–2,200 (producer over the free tower, the mirrored walk, its simulation) |
+| **subtotal** | **2,000–3,500** | **1,300–3,100** |
+
+### 16.4 The plan and the estimate
+
+N1-S4's other pieces are unchanged from §15.2:
+- assembly as C-S2's third case: 300–600;
+- `RadFlatRun` carried to the run's output: 300–800;
+- `RadCert.check`'s completeness (the Smith form's invariants): 300–700;
+- `freeE` on the free entries: 200–500.
+
+Together, 1,100–2,600.
+
+| plan | (1) | (2) | N1-S4 total | against the 5,240 left under the trigger |
+|---|---|---|---|---|
+| **K + W (recommended)** | 100–300 | 1,300–3,100 | **2,500–6,000** | inside at the midpoint |
+| PP + W | 2,200–5,300 | 1,300–3,100 | 4,600–11,000 | over |
+| K + C | 100–300 | 2,000–3,500 | 3,200–6,400 | inside at the midpoint |
+| PP + C | 2,200–5,300 | 2,000–3,500 | 5,300–11,400 | over |
+
+**Recommendation: K + W.**
+- K closes (1) for completeness at 100–300.
+- PP is the right long-term fix, and stays debt. It goes under roadmap item 4 beside §15.4–§15.5,
+  with its estimate. Most of its cost is a Kneser-type degree theorem that N1-S5 (Mordell) would
+  partly share, so it fits best with N1.3.
+- W is preferred to C because it trades the tower-level canonical-form theory for a producer over
+  the free tower with a simulation lemma. That is a shape step 4 and TB-S8 have already proved, and
+  it also simplifies N1-S3. Its risk is the mirrored walk for `top` (§16.3).
+
+**Pre-sign-off checklist rows this design adds** (to be backed by `#guard`s when built):
+- **K.** An input in `S2bIn ∧ NoWitRun ∧ RadFlatRun` that fails `KummerRun`
+  (`e^{x²}/(√4 + 2)`): refused, with `refused_meaning` holding. A control just inside
+  (`e^{x²}/(√2 + 1)`): answered `rel`. A perfect power without a zero-divisor denominator
+  (`√4·e^{x²}`): still answered.
+- **W, forgeries.**
+  - A coefficient list of the wrong length.
+  - A structured `d` with `N₀ = 0`.
+  - A coefficient that makes the identity fail by a relation multiple.
+  - `σ_D` exponents beyond the box.
+
+  Each sits beside a passing sibling.
+- **W, degenerate witnesses.** All coefficients zero (`N₀ = 0`, refused); `d = 1` with zero cofactors
+  (today's stubs, ported).
+- **Conservativity (checklist item 11).** No routing change: `radRoute`'s candidate filter is
+  unchanged. The `S2bRunE`/`S2bRadDyn` answers must stay as they are, including the producer-answered
+  `rel` rows of §14.1.
+
+**Decisions needed:**
+1. **(1):** K (the Kummer scope clause; amends N1-D7 and N1-S4's scope, signed texts), or PP (amends
+   N1-D1/D2/D6; Kneser), or another split.
+2. **(2):** W (structured witnesses; amends N1-D3 and `radRoute`'s parts) or C (canonical-form
+   theory, no signed change).
+3. With K and/or W, I bring the amended texts as a draft (`0064-draft/N1S4Draft.lean`), compiled
+   against `main`, with the checklist rows above. That is before any proof work.
