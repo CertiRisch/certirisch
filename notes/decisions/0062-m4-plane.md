@@ -7779,6 +7779,13 @@ took 117 s CPU). The cost is P6's `ordRedP`/`ordSearchP` (signed P6 text), not n
 
 No P8-S4/S5 proof is built yet.
 
+#### 2.29.16 Sign-off: P8-D6, D7, D8 (lead, 2026-12-11)
+
+> P8-D6, D7, D8 bodies signed off as in §2.29.15. Order search: profile ordSearchP on the kept example (where does the
+> time go per step: building the system for N·D, solving it, or coefficient size?) and propose a fix, preferably as a
+> @[csimp] proved equal to the signed body, else an amended body for sign-off. Not option 3. Meanwhile continue with
+> P8-S4/S5 and completeOn_M4.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
