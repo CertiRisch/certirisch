@@ -396,3 +396,64 @@ def primRoot (q : ℚ) : ℚ × ℕ :=
 `κ0^{2·N2} = (Π b^{d·m})²`. TB-S8's proofs (one entry per step) are unchanged in shape. TB-S10
 (`ledgerFreeB_sound`) and the checker are untouched: the certificate's identities are re-checked
 as before.
+
+## 8. N1.1 checkpoint (2026-12-11; branch `adr64-n1`, not merged)
+
+**Done.** Code `dc53e8d0`, tests `01499dbe`, trust base `e506a80d` (for sign-off). Full `lake build`
+green (6052 jobs), no `sorry`. The axioms of `radRoute_sound`, `kummer_tower_elem_iff`,
+`radGen_sound` and `integrateE_completeOn` are `propext`, `Classical.choice` and `Quot.sound`.
+`test_s2b_statements.py`: 192 negative controls, exit 0. Preflight passed. Size: 2,261 raw lines
+added, 588 deleted, against the estimate of 1,400–3,350.
+
+**What was built:**
+- N1-D1–D4 (`Risch/S2b/Rad.lean`).
+- C-D12 `RelProp`, the radical proposer.
+- `ResultE.ranRel` re-typed.
+- N1-D5 `radRoute`, used by C-D3's `relRoute`.
+- N1-D6 `HypRad` as C-D4's `ranRel` clause.
+- **N1-S1** `radGen_sound` (`RadSound.lean`). The radicand is read through its exponents' positive and
+  negative parts, because a base such as `1 + √2` has no inverse in `F[σ_D]`.
+- **N1-S2** `kummer_tower_elem_iff` (`RadKummer.lean`):
+  - One generator of any order `n = p·m`: C-S5 at the top step `F₀(θ^p) ⊂ F`, then the induction
+    hypothesis over `F₀ ⊂ F₀(θ^p)`. The prime step's irreducibility comes from the minimal
+    polynomial's degree, which the independence of monomials fixes; no roots of unity are needed.
+  - Several generators: one at a time over `F₀(θ₁)`.
+  - Kolchin's linear disjointness (`linIndep_const_sub`) carries `HypRad`'s degree clause from `C` to
+    the level field.
+- **N1-S3** `radRoute_sound` (`RanRad.lean`):
+  - the ψ-walk over any subring (`RadWalk.lean`);
+  - the one-variable lemmas of ADR 0051's chain, for the dependent set (`RadFree.lean`);
+  - the extension `F₀(θ)` built inside `L`, with Mathlib's intermediate-field derivations;
+  - N1-S2, then the constant extension.
+- ADR 0051's one-generator theorems `ranRel_notElementary_sound` and `ranRel_integral_sound` are
+  removed, superseded.
+
+**Tests** (`Test/S2bC2.lean`, real runs with `dyn`):
+- `√2·e^{x²}`: notElementary.
+- `(√2² − 2)·e^{x²}` and `(∛4³ − 4)·e^{x²}`: integral.
+- `2^{1/4}·e^{x²}`: notElementary (a composite order; ADR 0051's prime-only certificate refused it),
+  and its zero variant integral.
+- `√2·√3·e^{x²}`: notElementary through a two-generator stub, refused by the one-generator stub.
+- Controls: a perturbed two-generator certificate is refused. `Test/S2bC1.lean`'s negative controls
+  reject a wrong order, order 1, tripled coefficients, a missing part, a changed `h`, and no generator.
+
+**Changes to the signed texts (for sign-off):**
+1. **`HypRad` gains `CertInA`'s division clause, and the certificate's visit as an argument.** The
+   draft's docstring said the scales are read into `A`, but its formal text had only the shifts. The
+   ψ-walk needs the clause for rescaled exp generators. It strengthens the hypothesis, so answers claim
+   less.
+2. **N1-S3 takes `(P m).SoundE` instead of `(P m).Sound`.** `Sound` is `RunParamsK`'s log-stage
+   soundness; the parts' exp levels need `SoundE`, as ADR 0051's `ranRel` theorems did.
+3. The pins of ADR 0051's two superseded theorems are removed (the re-typing was signed off).
+   `relDyn` has the new type; its body is still `[]` (N1.2's).
+
+**Recorded:** `scripts/gen_s2b_statements.py` is stale. `Test/S2bStatements.lean` has been edited
+directly since ADR 0063 step 4, so the generator no longer reproduces the file.
+
+**Next: N1.2**, completeness (N1-S4), on your decision. It needs:
+- `radDyn`'s body: the relations by `spanQS`, the Smith form over ℤ, the split by reduction;
+- the proof that its output passes the checks, that the free entries pass `freeE`, and that the parts
+  are decided.
+
+Amendment Q (§7.6) is still awaiting sign-off. It concerns non-vacuity (N1.3), not N1.2's
+completeness.
