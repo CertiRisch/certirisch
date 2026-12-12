@@ -15,7 +15,7 @@ is refused.
 
 namespace Risch.S2b.TestsRadDyn
 
-open Risch Risch.S2 Risch.Run Risch.FF Risch.PF Risch.TB Risch.M2I Risch.S2b Risch.S2b.RadDyn
+open Risch Risch.S2 Risch.Run Risch.FF Risch.PF Risch.TB Risch.M2I Risch.S2b Risch.S2b.RadDyn Risch.Roots
 
 def repT : FQRep := fun x => Risch.FF.repCanon x
 abbrev E0 := ExprK (FQ 0)
@@ -79,5 +79,73 @@ def e7 : E0 := .mul (.mul (.exp (.add (.mul (q 1 4) (.log (q 2))) (.mul (q 1 2) 
   some ([2], false)
 -- a dependent symbol left underived
 #guard gensChk e2 (fun rc => ⟨rc.gens, rc.ders.drop 1⟩) == some ([4], false)
+
+/-! ## `reduceTop` and the whole proposer `radDyn`, through the run
+
+`integrateE` with the headline's run parameters and `radDyn` as the proposer (the headline's `runE`
+still has `relDyn`, until C-D13's body is wired in). Each answer is the mathematically right one;
+the soundness theorem `radRoute_sound` covers any proposer. -/
+
+def kind {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
+    {f : LvlK K₀ n} : RischResultK T f → String
+  | .integral .. => "integral" | .notElementary => "notElementary" | .unknown => "unknown"
+  | .invalidTower _ => "invalidTower"
+
+/-- The run with `radDyn` as its proposer. -/
+def runR (e : E0) : String :=
+  match integrateE (fun m => E1b.RunParamsE.dyn (rootFinderFQ (k := m) repT)) radDyn zrDyn ptDyn true
+      (towerBuilderFQ 0) repT e with
+  | .viaP _ _ _ r => "viaP " ++ kind r
+  | .ranAbs _ _ _ _ _ _ r => "abs " ++ kind r
+  | .ranGen _ _ _ _ r => "gen " ++ kind r
+  | .ranRel _ _ _ _ _ _ parts => "rel " ++ toString (parts.map fun p => kind p.2)
+  | .refused .notFree => "refused notFree" | .refused _ => "refused other" | _ => "other"
+
+def X : E0 := .x
+def s2 : E0 := rt 1 2 2
+
+-- one radical, `d = 1`: `√2·e^{x²}` (the part at `θ¹` is `e^{x²}`)
+#guard runR e1 == "rel [integral, notElementary]"
+-- `∫ √2·2x·e^{x²} = √2·e^{x²}`
+#guard runR (.mul s2 (.mul (.mul (q 2) X) ex2)) == "rel [integral, integral]"
+-- §12's inputs, answered by F4's multiplier (`d` from `1/Dn`'s coordinates, `N₀ = 1`)
+#guard runR (.mul ex2 (.inv (.add X (.neg s2)))) == "rel [notElementary, notElementary]"
+#guard runR (.mul ex2 (.inv (.add (q 1) s2))) == "rel [notElementary, notElementary]"
+-- `∫ 2x·e^{x²}/(1 + √2) = e^{x²}/(1 + √2)`, and `∫ 1/(x − √2) = log(x − √2)`
+#guard runR (.mul (.mul (.mul (q 2) X) ex2) (.inv (.add (q 1) s2))) == "rel [integral, integral]"
+#guard runR (.inv (.add X (.neg s2))) == "rel [integral, integral]"
+-- §9's related radicals: the part at the right power of the generator
+#guard runR e2 == "rel [integral, integral, integral, notElementary]"
+#guard runR e4 == "rel [notElementary, integral]"
+#guard runR e5 == "rel [integral, integral, integral, notElementary, integral, integral]"
+#guard runR e6 == "rel [integral, integral, integral, notElementary]"
+
+/-! ## Negative controls on `reduceTop`'s certificate -/
+
+/-- `radDyn`'s candidate, perturbed by `g`, through the run's two checks. -/
+def splitChk (e₀ : E0) (g : ∀ {m n : ℕ}, SplitCertR m n → SplitCertR m n := id) : Option Bool :=
+  let cf := cfFQ repT 0 (nEL e₀)
+  match (towerBuilderFQ 0).build repT e₀ with
+  | .error _ => none
+  | .ok c =>
+    match repOfC cf.ι (nEL e₀) cf.σ (e₀.mapC cf.ι) c with
+    | .error _ => none
+    | .ok o =>
+      match radDyn cf.σ o.ledger o.top with
+      | [(rc, sc)] => some (rc.check repT 0 cf.σ o.ledger &&
+          (g sc).check repT 0 cf.σ o.ledger rc o.top)
+      | _ => none
+
+def eD : E0 := .mul ex2 (.inv (.add X (.neg s2)))
+#guard splitChk eD == some true
+-- the multiplier dropped (`d = 1`, `hs′ = ks′ = 0`): the identity fails
+#guard splitChk eD (fun sc => { sc with d := 1, hs' := sc.hs'.map (· * 0), ks' := sc.ks'.map (· * 0) }) ==
+  some false
+-- the multiplier's cofactors dropped (`N₀ = d` mentions the radical)
+#guard splitChk eD (fun sc => { sc with hs' := sc.hs'.map (fun _ => 0) }) == some false
+-- a part changed
+#guard splitChk eD (fun sc => { sc with fs := sc.fs.map (· + 1) }) == some false
+#guard splitChk e2 == some true
+#guard splitChk e2 (fun sc => { sc with hs := sc.hs.map (· + 1) }) == some false
 
 end Risch.S2b.TestsRadDyn
