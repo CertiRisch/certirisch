@@ -82,6 +82,54 @@ theorem kernelArr_eq : ∀ (m n : ℕ) (A : Array (Array K)),
       rw [← ih, List.map_map]
       rfl
 
+/-- `kernelArr` with the pivot inverted once per level and the row factors computed once per row. -/
+def kernelArrI : (m n : ℕ) → Array (Array K) → List (Array K)
+  | _, 0, _ => []
+  | 0, n + 1, _ => (List.finRange (n + 1)).map fun j => Array.ofFn (Pi.single j (1 : K))
+  | m + 1, n + 1, A =>
+    let M := Arr.toMatrix (m + 1) (n + 1) A
+    match findFin (fun i => M i 0 ≠ 0) with
+    | none => Array.ofFn (Pi.single (0 : Fin (n + 1)) (1 : K)) ::
+        (kernelArrI (m + 1) n (Arr.ofMatrix fun i j => M i j.succ)).map
+          fun v => Array.ofFn (Fin.cons (0 : K) (Arr.toVec n v))
+    | some p =>
+      let ip := (M p 0)⁻¹
+      let cs : Array K := Array.ofFn fun i : Fin m => M (p.succAbove i) 0 * ip
+      (kernelArrI m n (Arr.ofMatrix fun i j => M (p.succAbove i) j.succ - cs.getD i 0 * M p j.succ)).map
+        fun v => Array.ofFn (Fin.cons (-(∑ j, M p j.succ * Arr.toVec n v j) * ip) (Arr.toVec n v))
+
+theorem kernelArr_eq_I_apply : ∀ (m n : ℕ) (A : Array (Array K)), kernelArr m n A = kernelArrI m n A
+  | _, 0, _ => by simp [kernelArr, kernelArrI]
+  | 0, n + 1, A => by simp [kernelArr, kernelArrI]
+  | m + 1, n + 1, A => by
+    unfold kernelArr kernelArrI
+    simp only
+    cases findFin (fun i => Arr.toMatrix (m + 1) (n + 1) A i 0 ≠ 0) with
+    | none =>
+      simp only
+      rw [kernelArr_eq_I_apply (m + 1) n]
+    | some p =>
+      simp only
+      have hA : (Arr.ofMatrix fun (i : Fin m) (j : Fin n) => Arr.toMatrix (m + 1) (n + 1) A (p.succAbove i) j.succ -
+            Arr.toMatrix (m + 1) (n + 1) A (p.succAbove i) 0 / Arr.toMatrix (m + 1) (n + 1) A p 0 *
+              Arr.toMatrix (m + 1) (n + 1) A p j.succ) =
+          Arr.ofMatrix fun (i : Fin m) (j : Fin n) => Arr.toMatrix (m + 1) (n + 1) A (p.succAbove i) j.succ -
+            (Array.ofFn fun i : Fin m => Arr.toMatrix (m + 1) (n + 1) A (p.succAbove i) 0 *
+              (Arr.toMatrix (m + 1) (n + 1) A p 0)⁻¹).getD i 0 * Arr.toMatrix (m + 1) (n + 1) A p j.succ := by
+        congr 1; funext i j
+        rw [Array.getD_eq_getD_getElem?, Array.getElem?_ofFn]
+        simp [i.2, div_eq_mul_inv]
+      rw [hA, kernelArr_eq_I_apply m n]
+      refine List.map_congr_left fun v _ => ?_
+      rw [div_eq_mul_inv]
+
+
+/-- **`kernelArr = kernelArrI`** (ADR 0062 §2.29.19: one inverse per pivot instead of one division per entry;
+compiled code only). -/
+@[csimp] theorem kernelArr_eq_I : @kernelArr = @kernelArrI := by
+  funext K _ _ m n A
+  exact kernelArr_eq_I_apply m n A
+
 /-- **Array-based `solve`** (P10a.1). -/
 def solveArr : (m n : ℕ) → Array (Array K) → Array K → Array K ⊕ Array K
   | m, 0, _, u =>

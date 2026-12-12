@@ -1,7 +1,6 @@
 import Risch.S2b.IntegrateE
 import Risch.S2b.Sound
-import Risch.S2b.RanRel
-import Risch.S2b.RanRelInt
+import Risch.S2b.RanRad
 import Risch.TB.Sound3
 
 /-!
@@ -177,16 +176,10 @@ theorem ansSound_relRoute (rel : RelProp) (pp : PtProp) (kummer : Bool) (rep : F
     · exact ansSound_refused _
     · split
       · exact ansSound_refused _
-      · next rc sc pt hfind =>
-        have hok := List.find?_some hfind
-        simp only [Bool.and_eq_true] at hok
-        obtain ⟨⟨⟨⟨hrc, hirr⟩, hsc⟩, htf⟩, -⟩ := hok
+      · next rc sc parts hr =>
         intro C L _ _ _ _ _ _ κ hconst hC S X hX hgen hdef hyp
-        refine ⟨fun hall => ?_, fun hne => ?_⟩
-        · exact ranRel_integral_sound P hP rep e₀ c o h hd hW rc sc hrc hsc htf κ hconst hC S X
-            hX hdef hyp hall
-        · exact ranRel_notElementary_sound P hP rep e₀ c o h hd hW rc sc pt hrc hirr hsc htf κ
-            hconst hC S X hX hgen hdef hyp hne
+        exact radRoute_sound rel pp rep e₀ P hP c o h hd hW rc sc parts hr C L κ hconst hC S X hX
+          hgen hdef hyp
 
 /-- **A checked certificate, run** (`runCert`): sound whenever its `onNotFree` is. -/
 theorem ansSound_runCert (pp : PtProp) (rep : FQRep) (e₀ : ExprK (FQ k))

@@ -44,6 +44,24 @@ def oMul (c : ℕ) (μ : PF p) (a b : List (PF p)) : List (PF p) :=
   (List.range c).map fun i =>
     (((List.range (i + 1)).map fun j => a.getD j 0 * b.getD (i - j) 0).sum).modByMonic μ
 
+/-- `oMul` reading its inputs through arrays (`List.getD` is linear; `Array.getD` constant): the same values. -/
+def oMulF (c : ℕ) (μ : PF p) (a b : List (PF p)) : List (PF p) :=
+  let A := a.toArray
+  let B := b.toArray
+  (List.range c).map fun i =>
+    (((List.range (i + 1)).map fun j => A.getD j 0 * B.getD (i - j) 0).sum).modByMonic μ
+
+lemma array_getD_toArray {α : Type*} (l : List α) (j : ℕ) (d : α) : l.toArray.getD j d = l.getD j d := by
+  simp only [Array.getD, List.getD_eq_getElem?_getD, List.size_toArray]
+  split_ifs with h
+  · rw [List.getElem?_eq_getElem h, Option.getD_some]; rfl
+  · rw [List.getElem?_eq_none (by omega), Option.getD_none]
+
+/-- **`oMul = oMulF`** (ADR 0062 §2.29.17: the order search's speed; compiled code only). -/
+@[csimp] theorem oMul_eq_oMulF : @oMul = @oMulF := by
+  funext p _ c μ a b
+  simp only [oMul, oMulF, array_getD_toArray]
+
 /-- `aᵏ` truncated to `c` terms. -/
 def oPow (c : ℕ) (μ : PF p) (a : List (PF p)) : ℕ → List (PF p)
   | 0 => (List.range c).map fun i => if i = 0 then (1 : PF p).modByMonic μ else 0

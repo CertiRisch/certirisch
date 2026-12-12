@@ -117,6 +117,24 @@ theorem freeE_sound (rep : FQRep) (pp : PtProp) (k J : ℕ) (Lg : List (LedgerE 
   · exact ledgerFreeB_sound rep k J Lg h
   · exact ledgerFreeAt_sound rep k J _ Lg h
 
+/-- **ADR 0064 N1-D5 (signed off 2026-12-11). The radical route** on a checked certificate's output:
+the first candidate whose radical certificate and split pass, whose tower is free of the dependent
+symbols, and whose free entries (the ledger without the dependent ones) pass `freeE`; its parts run.
+C-D3's `relRoute` answers `ranRel` with it. -/
+def radRoute (P : (m : ℕ) → RunParamsE (FQ m)) (rad : RelProp) (pp : PtProp) (rep : FQRep)
+    (e₀ : ExprK (FQ k)) (o : RepOutC (FQ k) (FQ (k + nEL e₀))) :
+    Option (RadCert × SplitCertR (k + nEL e₀) o.n ×
+      List (Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f)) :=
+  let cf := cfFQ rep k (nEL e₀)
+  let ok := fun (cand : RadCert × SplitCertR (k + nEL e₀) o.n) =>
+    cand.1.check rep k cf.σ o.ledger && cand.2.check rep k cf.σ o.ledger cand.1 o.top &&
+      cand.1.dep.all (fun j => towerFreeOfVar rep (symVar k j) o.T) &&
+      freeE rep pp k (nEL e₀) (o.ledger.filter fun ent => !cand.1.dep.contains ent.idx)
+  match (rad cf.σ o.ledger o.top).find? ok with
+  | none => none
+  | some (rc, sc) => some (rc, sc, (sc.parts cf.σ o.ledger rc).map fun fi =>
+      ⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩)
+
 /-- **C-D3 (v3; v2 M-1, H-3; re-review N-1, N-2, the CE2 hook). S2b's run**, over its run
 parameters `P` (`RunParamsE.dyn` in the headline; stubs in the tests, M-1), a relation proposer
 `rel` and a zero-log rebuild `zr` (both untrusted), and `kummer` (route (a)'s `notFree` half;
@@ -142,27 +160,19 @@ def integrateE (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp) (zr : ZeroR
     | .error _ => fromBuilder
   | none => fromBuilder
 where
-  /-- The relation route on a checked certificate without a descent (C-D9–C-D11, C-D16). -/
+  /-- The relation route on a checked certificate without a descent (C-D9–C-D11, C-D16; **amended,
+  ADR 0064 N1-D5 (signed off 2026-12-11): the radical route**): the first candidate whose radical
+  certificate (N1-D2) and split (N1-D3) pass, whose tower is free of the dependent symbols, and whose
+  free entries (the ledger without the dependent ones) pass `freeE`; its parts are run. -/
   relRoute (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
       (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
         (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hd : o.descent = none) : ResultE rep e₀ :=
-    let cf := cfFQ rep k (nEL e₀)
     -- S2b-C1 (the lead, 2026-12-03, decision (a)): a witness certificate is refused here until S2b-W
     if !kummer || c.hasW then .refused .notFree
     else
-      let ok := fun (cand : RelCert × SplitCert (m := k + nEL e₀) o.n × (ℕ → ℚ)) =>
-        let rc := cand.1
-        let v := symVar k rc.j
-        let β := rc.beta cf.σ o.ledger
-        rc.check rep v cf.σ o.ledger && irrCheck rep cand.2.2 rc.p β &&
-          cand.2.1.check rep v rc.p (cf.σ.getD rc.j 0) β o.top &&
-          towerFreeOfVar rep v o.T &&
-          freeE rep pp k (nEL e₀) (o.ledger.filter fun ent => ent.idx ≠ rc.j)
-      match (rel cf.σ o.ledger o.top).find? ok with
+      match radRoute P rel pp rep e₀ o with
       | none => .refused .notFree
-      | some (rc, sc, _) =>
-        .ranRel c o h hd rc sc (sc.fs.map fun fi =>
-          ⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩)
+      | some (rc, sc, parts) => .ranRel c o h hd rc sc parts
   /-- A checked certificate, run; `onNotFree` is called without a descent and a free ledger.
   **(S2b-C2, the lead 2026-12-03, decision (1))** A certificate with a witness generator
   (`c.hasW`) is refused (`notFree`) until S2b-W, which realizes `WitExt`; `S2bInR` excludes every

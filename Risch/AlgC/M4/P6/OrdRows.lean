@@ -30,11 +30,46 @@ def oCompX (c : ℕ) (μ : PF p) (P : PF p) (X : List (PF p)) : List (PF p) :=
     (((List.range (P.natDegree + 1)).map fun j =>
       CPolynomial.C (P.coeff j) * (oPow p c μ X j).getD i 0).sum).modByMonic μ
 
+lemma getD_map_range {α : Type*} (n : ℕ) (f : ℕ → α) (d : α) (j : ℕ) (hj : j < n) :
+    ((List.range n).map f).getD j d = f j := by
+  rw [List.getD_eq_getElem _ _ (by simpa using hj), List.getElem_map, List.getElem_range]
+
+/-- `oCompX` with each power `Xʲ` computed once (the signed body recomputes it for every coefficient). -/
+def oCompXF (c : ℕ) (μ : PF p) (P : PF p) (X : List (PF p)) : List (PF p) :=
+  let ps := ((List.range (P.natDegree + 1)).map fun j => oPow p c μ X j).toArray
+  (List.range c).map fun i =>
+    (((List.range (P.natDegree + 1)).map fun j =>
+      CPolynomial.C (P.coeff j) * (ps.getD j []).getD i 0).sum).modByMonic μ
+
+/-- **`oCompX = oCompXF`** (ADR 0062 §2.29.17; compiled code only). -/
+@[csimp] theorem oCompX_eq_oCompXF : @oCompX = @oCompXF := by
+  funext p _ c μ P X
+  simp only [oCompX, oCompXF, array_getD_toArray]
+  refine List.map_congr_left fun i _ => ?_
+  congr 2
+  refine List.map_congr_left fun j hj => ?_
+  rw [getD_map_range _ _ _ _ (List.mem_range.1 hj)]
+
 /-- `F(X, Y) = Σ_k F_k(X)·Yᵏ`, to `c` terms, mod `μ`. -/
 def oEvalF (c : ℕ) (μ : PF p) (F : List (PF p)) (X Y : List (PF p)) : List (PF p) :=
   (List.range c).map fun i =>
     (((List.range F.length).map fun k =>
       (oMul p c μ (oCompX p c μ (F.getD k 0) X) (oPow p c μ Y k)).getD i 0).sum).modByMonic μ
+
+/-- `oEvalF` with each term `F_k(X)·Yᵏ` computed once (the signed body recomputes it for every coefficient). -/
+def oEvalFF (c : ℕ) (μ : PF p) (F : List (PF p)) (X Y : List (PF p)) : List (PF p) :=
+  let ts := ((List.range F.length).map fun k => oMul p c μ (oCompX p c μ (F.getD k 0) X) (oPow p c μ Y k)).toArray
+  (List.range c).map fun i =>
+    (((List.range F.length).map fun k => (ts.getD k []).getD i 0).sum).modByMonic μ
+
+/-- **`oEvalF = oEvalFF`** (ADR 0062 §2.29.17; compiled code only). -/
+@[csimp] theorem oEvalF_eq_oEvalFF : @oEvalF = @oEvalFF := by
+  funext p _ c μ F X Y
+  simp only [oEvalF, oEvalFF, array_getD_toArray]
+  refine List.map_congr_left fun i _ => ?_
+  congr 2
+  refine List.map_congr_left fun k hk => ?_
+  rw [getD_map_range _ _ _ _ (List.mem_range.1 hk)]
 
 /-- `∂F/∂y` as a list. -/
 def dYList (F : List (PF p)) : List (PF p) :=
@@ -74,6 +109,58 @@ def branchP (c : ℕ) (F : List (PF p)) (w : PlaceW) : List (PF p) × List (PF p
 /-- The columns: `X(t)ˡ·Y(t)ᵏ` for each unknown `(k, l)`. -/
 def colsP (c : ℕ) (μ : PF p) (U : List (ℕ × ℕ)) (XY : List (PF p) × List (PF p)) : List (List (PF p)) :=
   U.map fun kl => oMul p c μ (oPow p c μ XY.1 kl.2) (oPow p c μ XY.2 kl.1)
+
+/-- The powers `a⁰, …, a^L`, each from the previous one. -/
+def powsUpTo (c : ℕ) (μ : PF p) (a : List (PF p)) : ℕ → List (List (PF p))
+  | 0 => [oPow p c μ a 0]
+  | L + 1 => powsUpTo c μ a L ++ [oMul p c μ ((powsUpTo c μ a L).getD L []) a]
+
+lemma powsUpTo_spec (c : ℕ) (μ : PF p) (a : List (PF p)) :
+    ∀ L, (powsUpTo p c μ a L).length = L + 1 ∧ ∀ l ≤ L, (powsUpTo p c μ a L).getD l [] = oPow p c μ a l := by
+  intro L
+  induction L with
+  | zero =>
+    refine ⟨rfl, fun l hl => ?_⟩
+    obtain rfl : l = 0 := by omega
+    rfl
+  | succ L ih =>
+    obtain ⟨hlen, hget⟩ := ih
+    refine ⟨by simp [powsUpTo, hlen], fun l hl => ?_⟩
+    rcases Nat.lt_or_ge l (L + 1) with h | h
+    · rw [powsUpTo, List.getD_append _ _ _ _ (by omega), hget l (by omega)]
+    · obtain rfl : l = L + 1 := by omega
+      rw [powsUpTo, List.getD_append_right _ _ _ _ (by omega), hlen, Nat.sub_self]
+      simp only [List.getD_cons_zero]
+      rw [hget L le_rfl]
+      rfl
+
+lemma le_foldl_max' {l : List ℕ} {x : ℕ} (hx : x ∈ l) : x ≤ l.foldl max 0 := by
+  have key : ∀ (l : List ℕ) (a : ℕ), a ≤ l.foldl max a ∧ ∀ y ∈ l, y ≤ l.foldl max a := by
+    intro l
+    induction l with
+    | nil => simp
+    | cons b l ih =>
+      intro a
+      obtain ⟨h1, h2⟩ := ih (max a b)
+      refine ⟨le_trans (le_max_left a b) h1, fun y hy => ?_⟩
+      rcases List.mem_cons.1 hy with rfl | hy
+      · exact le_trans (le_max_right a y) h1
+      · exact h2 y hy
+  exact (key l 0).2 x hx
+
+/-- `colsP` with the powers of `X` and `Y` built once, each from the previous one. -/
+def colsPF (c : ℕ) (μ : PF p) (U : List (ℕ × ℕ)) (XY : List (PF p) × List (PF p)) : List (List (PF p)) :=
+  let px := (powsUpTo p c μ XY.1 ((U.map (·.2)).foldl max 0)).toArray
+  let py := (powsUpTo p c μ XY.2 ((U.map (·.1)).foldl max 0)).toArray
+  U.map fun kl => oMul p c μ (px.getD kl.2 []) (py.getD kl.1 [])
+
+/-- **`colsP = colsPF`** (ADR 0062 §2.29.17; compiled code only). -/
+@[csimp] theorem colsP_eq_colsPF : @colsP = @colsPF := by
+  funext p _ c μ U XY
+  simp only [colsP, colsPF, array_getD_toArray]
+  refine List.map_congr_left fun kl hkl => ?_
+  rw [(powsUpTo_spec p c μ XY.1 _).2 kl.2 (le_foldl_max' (List.mem_map.2 ⟨kl, hkl, rfl⟩)),
+    (powsUpTo_spec p c μ XY.2 _).2 kl.1 (le_foldl_max' (List.mem_map.2 ⟨kl, hkl, rfl⟩))]
 
 /-- The rows of a place: coordinates in `𝔽_p[θ]/(μ̄)` of the first `c` coefficients. -/
 def rowsPlaceP (F : List (PF p)) (w : PlaceW) (c : ℕ) (U : List (ℕ × ℕ)) : List (List (ZMod p)) :=

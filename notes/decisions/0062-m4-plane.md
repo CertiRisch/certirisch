@@ -7230,6 +7230,1287 @@ positive rank, or one with no small rational point.
 **Pre-flight** (`scripts/ci_local/preflight.sh`): passed. **Next:** the partial gate,
 `scripts/ci_local/gate_merge.sh adr62-m4`.
 
+#### 2.28.29 The two untested branches, end to end (the lead, 2026-12-11)
+
+> P7 merged; well done. Add end-to-end tests for the two untested branches, after verifying the curve facts
+> independently: x³ + y³ = 3 (no rational points, I believe; exercises primeExtP) and x³ + y³ = 7 (rank 1, integral
+> point (2, −1); a non-torsion divisor should give prinOfP = none and notElementary). Then P8's design (non-rational
+> residues, the R-B path, completeOn_M4 on S4): survey reused machinery before estimating, and stop for sign-off.
+
+**The curve facts, checked independently** (`~/scratch/adr62/p7/curves.gp`, PARI/GP; the change of variables checked
+in sympy):
+- `x³ + y³ = A` is `Y² = X³ − 432A²` by `X = 12A/(x + y)`, `Y = 36A(x − y)/(x + y)`: sympy gives
+  `Y² − X³ + 432A² = 1728A²·(x³ + y³ − A)/(x + y)³`. The rational point `[1 : −1 : 0]` at infinity goes to `O`.
+- `A = 3`: `ellrank` gives rank `[0, 0]`, `elltors` torsion `1`, conductor 243. So the only rational point is the one
+  at infinity: no affine rational point, as the lead believed.
+- `A = 7`: rank `[1, 1]`, torsion `1`, conductor 441. `(2, −1)` maps to `(84, 756)`, which is on the curve
+  (`ellisoncurve`), has height `0.298`, and `n·P ≠ O` for `n ≤ 12` (Mazur's bound). So `(2, −1) − ∞₀` is not torsion.
+
+**The tests** (`Test/Adr62P7RunExt.lean`, `32aec154`; 30 s CPU, peak RSS 5.7 GB; flipped guards confirmed to fail):
+- **`x³ + y³ = 3`, `∫ (x + y)′/(x + y) dx`.** `basePtP` is `none`; `xAP` takes `x_A = 0` with the irreducible
+  factor `Y³ − 3`, so the prime is `primeExtP`'s over `ℚ(∛3)` (`p = 5`, used over `ℚ` as `Rp 5`). The answer is
+  `integral` with one log block.
+- **`x³ + y³ = 7`, the third-kind differential `(Y + 756)/(2Y(X − 84)) dX`** pulled back
+  (`~/scratch/adr62/p7/third_kind.py`; checked numerically at random points of the curve). It is
+  `[(x³ − 7) + (−x² + 5x − 7)y + (x − 1)y²] / (3(x − 2)(x³ − 7))`.
+  - Its residues are `1` at `(2, −1)`, `−1` at `∞₀` and `0` elsewhere, and `resRatP` is true.
+  - `resDivP`'s divisor is `(2, −1) − ∞₀`: `[[1, 0], [0]]` over `π = x − 2, x³ − 7`, and `[−1, 0]` at infinity.
+  - `ordRedP` finds an `N`, and `prinOfP` on `N·D` (at `precNP`) is `none`. The answer is `notElementary`.
+
+A first attempt, `(y² − y + 1)/(3(x − 2))` (residue `1` at `(2, −1)`, `0` at its two conjugates), has non-rational
+residues at the two conjugate places at infinity (`resRatP` false). That input belongs to the R-B path (P8).
+
+### 2.29 P8: the R-B path on class P and `completeOn_M4` (design draft for sign-off, 2026-12-11; no Lean)
+
+**Scope.** These are the class P inputs with a residue that is not rational. For each irreducible factor `Rᵢ` of
+degree `≥ 2` of the residue polynomial, the path works over `Kᵢ = ℚ[z]/(Rᵢ)`:
+- the residue divisor over `Kᵢ`, split into `deg Rᵢ` ℚ-coordinate divisors;
+- the torsion order of each by reduction;
+- principal functions over `Kᵢ`;
+- log blocks, and a remainder handed to P5's `residueFreeP`.
+
+Then the final run `integrateM4` and **T2 `completeOn_M4 : CompleteOn2 S4 integrateM4`**, with
+`S4 = S3 ∨ (ClassP ∧ den ≠ 0)` (signed, §2.17).
+
+#### 2.29.1 The survey (read-only, 2026-12-11)
+
+A sub-agent swept milestone 2's `RB/` and milestone 3's R-B path, and P2–P7. I spot-checked its key claims (`b2_G` and
+`b2_H` generic, `trager_span3`'s Kummer use only through `S2K`, `DOverK` generic, `cl_infK3` cyclic-specific, the
+types of `prinOfP` and `ordRedP`).
+
+Milestone 3's R-B path: `integrateK1` calls `rbBranch3` (`RunK1.lean:155`). `rbFactor3` runs, in order: `resDivNFC3`,
+`primeRBS3`, `ordRedK3` for each coordinate, `supportNK3` at `precNK3`, `prinOfK3`, `aeltOfK`. Then `logBlocks3`, and
+`remBlocks` to `solveRest3`.
+
+| piece (milestone 3) | lines | Kummer through | class P status |
+|---|---|---|---|
+| `resPoly3`, `resFactors3`, `resField3`, `logBlocks3` | 41 | `resPoly3` only (`upper`, `rInf`) | P4's `resFinP`, `resInfP` exist; no factor list or fields |
+| `resDivNFU3'`/`resDivNFC3` (divisor over `Kᵢ`), `avgK`, `suppFacts_resDivNFU3`, `resDivNF_spec3` | ~5,000 with M2's `B2`, `ResDivK` | `resDivOf3`'s support, `hermOf`, `mcPow`, `betaInf3`, `checkEis` | **missing.** The base change of a ℚ support to `Kᵢ`-places (`b2_G`, `b2_H`, `sepFK`, `trK`, `crdK`) is generic. P7's `resDivP` is over ℚ |
+| `supportNK3`, `precNK3`, `prinOfK3` | ~1,200 | `fibreOfN`, `mcPowK`, `thetaW`, `infExp` | `prinOfP` (and its soundness and completeness) is **generic over `K`**. The support and precision are missing over `Kᵢ` |
+| `primeRBS3` (with `primeOKRBS3`, `checkNF3`) | ~250 | `basePt3`, `taylorM`, `kumGenus` | `primeTestsP`, `primeP`, `primeP_exists` are **generic over `K`** (given `SuppFacts` over `K`) |
+| `ordRedK3`, `ordFuel3` | ~150 | `superF`, `kumGenus` | `ordRedP`, `ordRedP_sound`, `ordRedP_complete`, `ordFuelP`: **generic over `K`** |
+| TD-S over `Kᵢ` (`TorK3a/b`, `RedPrinK3`), the compositum route (`PathRBNEA3`, `TdsComp3`, `RedEqK3`) | ~2,100 | `superF`, `goodRed5K`, `primeOKA3` | `torsion_iff_red_P` (P7-S1) **is over any char-0 `K`**. `torsion_iff_red_ext` takes a curve and divisor over ℚ only. `BaseChP` is generic `K → K'`. M2's `exists_compositum` is proof-only but specific to `Yⁿ − a` |
+| Trager's step: `trager_span3`, `torsion_of_elementary3` | 233 | the hypothesis `S2K` only | P7's `trager_of_any` covers rational residues only. A λ-span version is a copy |
+| descent over `K`: `principal_descentK_core3`, `coord_poly3`, `cl_finK3`, `cl_infK3`, `const_of_noPoles3`, `dplace_surjK3` | ~2,850 | `checkEis`, `kumSqf`, `cl_infK3` "cyclic-specific" | `DOverK`, `embRK`, `dplace_overK` are generic. P7's descent (`dplace_surj_P`, `cl_fin_P`, `cl_inf_P`, `coord_poly_P`, `exists_mem_L_P`, `principal_descent_P`, about 1,500 lines) is over ℚ with M1's `DOver` |
+| `remBlocks`, `ldTr`, `gVal_remBlocks_B` | ~1,600 | `T = superF`, `mulMatG`, `yDer` (`y′ = T′y/(nT)`), `SupBase` | **missing.** The z-trace layer (`trQ`, `zMat`, `zInv`) is generic. P7's `remP` (adjugates of `F_y` and `u`) is the class P y-side, over ℚ, for one ℚ coefficient |
+| the branch's soundness and totality, `completeOn_M3` | ~2,100 | `S2K` throughout | P7's `ratBranchP_holds`, `ratBranchP_ne_refused` and `completeOn_M41` give the shape |
+| `psiOf`, `logEntries`, `aeltOfK`, `scaleOf`/`divMults`, `blockVal`, `Holds`, `CompleteOn2` | — | none | reusable as is |
+
+**Summary.** Already generic and reused over `Kᵢ`:
+- the order search and the principal-function search, with their specs;
+- the prime tests and search;
+- P7-S1 (the torsion theorem);
+- the reduction model (`RedHypP`, `redDivσP`);
+- base change `K → K'`;
+- `DOverK`/`embRK`;
+- the answer format.
+
+Missing on class P: a support over `Kᵢ` with `SuppFacts`; the residue divisor over `Kᵢ` with its spec; the precision
+obligation over `Kᵢ`; the prime over `Kᵢ` without a `Kᵢ`-base point (compositum); Trager's span step; the descent over
+`K`; the remainder with traces; the branch and the run.
+
+#### 2.29.2 The mathematics (design)
+
+1. **Factors and fields** (`resFactorsP`, `resFieldP`): the joined, squarefree, irreducible factors of degree `≥ 2`
+   of P4's `resFinP · resInfP`, as `resFactors3`. Linear factors are the rational residues, handled by `ratBranchP`'s
+   machinery inside the same divisor.
+2. **The support over `Kᵢ`** (`supportPK`): the base change of P6's `supportP` to `Kᵢ`. Each ℚ-place's `μ_w` is
+   factored over `Kᵢ` (F2's factor system over `NF`). Each factor is one `Kᵢ`-place (`b2_H`, `PlaceWK.bcAt`), with
+   separators by `sepFK` and irreducibility certificates over `Kᵢ` (`(F P).toIrrCert`, as milestone 3).
+   - `SuppFacts` over `C.baseChange Kᵢ` come from P6's place checks, transported:
+     - P6's bases are generic over `K` (`basisFacts_powP`);
+     - smoothness transfers by `BaseChP`;
+     - the place checks need the expansions over `Kᵢ(α)` and the base-changed `μ`-factors.
+
+   This is the largest new piece.
+3. **The residue divisor over `Kᵢ`** (`resDivPK`), as `resDivNF3`:
+   - residues at the `Kᵢ`-places are averaged traces (`avgK`) of P7's readings (`resReadFinP`, `resReadInfP`);
+   - they are written in a ℚ-basis of `Kᵢ` (`crdK`) and scaled to integers;
+   - each coordinate `k` gives `Mults` on the one `Kᵢ`-support.
+
+   **P8-S1 `resDivPK_spec`:** `1 ≤ m`, `checkMults` for each coordinate, and the reading
+   `m·λ_k(res_p g) = e·wdivFun(s, m_k)(Q)` at every `DOverK` place.
+4. **The precision obligation over `Kᵢ`** (`precNPK`): as P7-D3, on the base-changed skeleton. **P8-S2**: `precPP`
+   holds on `supportPK` at `precNPK`.
+5. **The prime over `Kᵢ`** (`primeRBP`): the least degree-one prime of `Kᵢ` (`degOnePrimeNF`) passing `primeTestsP`
+   for `C.baseChange Kᵢ` and the support.
+   - **At a ℚ base point** (`basePtP`): the point is a `Kᵢ`-point, and P7-S1 applies over `Kᵢ` directly.
+   - **Otherwise**, at `xAP`'s `(x_A, φ)`, the tests add a simple root of `φ` mod `p`. In the proof only, a compositum
+     `K′ ⊇ Kᵢ, ℚ[Y]/(φ)` with `σ′` extending `σ` (generalizing M2-S20 from `Yⁿ − a` to any irreducible `φ` with a root
+     in `ℚ_p`) carries P7-S1 over `K′`. This uses a `Kᵢ`-curve version of `torsion_iff_red_ext`.
+   - Cofiniteness as in P7 (each row's lemma, over `Kᵢ`). **P8-S3 `primeRBP_spec`.**
+6. **Trager's span step** (`trager_span_P`, internal): `trager_span3`'s proof for `r = g`. For every ℚ-linear `λ`,
+   `u_λ` has `ord u_λ = m_λ·λ(res)`. With P8-S1 and `res_unseen_P`, each coordinate divisor `D_k` is principal up to
+   a multiple, through the descent.
+7. **The descent over `K`** (`principal_descent_PK`, internal): P7's descent with `τ : Kᵢ →+* Ck`, `DOverK` and
+   `embRK`, so `u` with `ord u = e·D(Q)` and `degP D = 0` make `D` principal over `Kᵢ`. P7's proofs are written
+   without Kummer facts; `cl_inf_P` uses P's infinity, which is not cyclic. So this is a generalization of P7's ~1,500
+   lines, not a port of milestone 3's.
+8. **The remainder** (`remBlocksP`): `g − Σ_b blockVal b`.
+   - Each block's value is a trace over `ℚ[z]/(μ_f)` of `c(z)·u′/u`.
+   - `u′/u` is P7's `ldP`, written over `ℚ[x][z]` (adjugates of `M_{F_y}` and `M_u` over `ℚ(z)`) and reduced to ℚ by
+     M2's generic `trQ`, `zMat` and `zInv`.
+   - Value theorem `gVal_remBlocksP`; then `bReduce`, `remIn`, P5's `residueFreeP`, as P7's `ratTailP`.
+9. **The branch and the run.**
+   - `rbBranchP`: `psiOf`; per factor, `rbFactorP` (steps 3–5, `ordRedP` per coordinate with `N` their lcm, `supportPK`
+     at `precNPK`, `prinOfP` per coordinate, `aeltOfK`); `logBlocks`; the remainder.
+   - The degree test of §2.28.25 applies per coordinate, as in `ratBranchP` (sound by Trager's step and P7-S1's degree
+     lemma).
+   - `integrateM4`, the final run: on class P with `den ≠ 0`, residue-free goes to P5, all-rational to P7's
+     `ratBranchP`, otherwise to `rbBranchP`; everything else goes to `integrateM3`. **P8-S4 `rbBranchP_holds`**,
+     **P8-S5 `rbBranchP_ne_refused`** (on class P, `den ≠ 0`, a non-rational residue), **T2 `completeOn_M4`**.
+10. **Corpus and timing guards:**
+    - a class P corpus (about 20 inputs: cubics and quartics, each path, including P7's four end-to-end examples and R-B
+      examples such as `∫ dx/(x³ − 2)`-type integrands on a cubic);
+    - `Test/` guards on each path's time.
+
+    A `BUDGET` entry, if one is needed, is a trust-base change and comes for sign-off separately.
+
+#### 2.29.3 Definitions and statements (P8-D, P8-S; names provisional)
+
+| name | kind | content |
+|---|---|---|
+| P8-D1 `resFactorsP`, `resFieldP` | def | factors of degree `≥ 2` of `resFinP · resInfP` (squarefree, joined), and their fields |
+| P8-D2 `supportPK` | def | `supportP` base-changed to `Kᵢ`-places, with separators and certificates over `Kᵢ` |
+| P8-D3 `resDivPK` | def | the residue divisor over `Kᵢ`: averaged traces, ℚ-coordinates, scaled |
+| P8-D4 `precNPK` | def | the precision for `supportPK` |
+| P8-D5 `primeRBP` | def | the prime of `Kᵢ` (base point over ℚ, else `xAP`'s factor's root mod `p`); termination proof inside |
+| P8-D6 `rbFactorP`, `rbBranchP` | def | §2.29.2 steps 3–9 |
+| P8-D7 `remBlocksP` | def | the remainder with traces over the blocks' factor fields |
+| P8-D8 `integrateM4` | def | the final run (dispatch above) |
+| P8-S1 `resDivPK_spec` | thm | support facts over `Kᵢ`, `checkMults`, the residue reading |
+| P8-S2 `precPP_supportPK` | thm | the precision obligation |
+| P8-S3 `primeRBP_spec` | thm | `RedHypP` over `Kᵢ` and P7-S1's transfer (directly or through the compositum) |
+| P8-S4 `rbBranchP_holds` | thm | soundness |
+| P8-S5 `rbBranchP_ne_refused` | thm | totality on class P with a non-rational residue |
+| T2 `completeOn_M4` | thm | `CompleteOn2 S4 integrateM4` (statement signed, §2.17) |
+| internal | thm | `trager_span_P`, `principal_descent_PK`, the `Kᵢ`-curve `torsion_iff_red_ext`, the compositum lemma, `gVal_remBlocksP` |
+
+#### 2.29.4 Decisions for the lead
+
+1. **The divisor over `Kᵢ` by base change of P6's ℚ support (recommended)**, as milestone 3 does. The alternative,
+   building fibres over `Kᵢ` from scratch, needs factorization over towers `Kᵢ(α)`, which the repo does not have.
+2. **No `Kᵢ`-base point: the compositum in proofs only (recommended)**, as M2-S20. The run tests a simple root of
+   `φ` mod `p`. The alternative is a computed primitive element of `Kᵢ(β)`; the repo has none for number fields, and
+   it is slower.
+3. **The descent over `K` by generalizing P7's class P descent (recommended)**, rather than porting milestone 3's
+   cyclic one.
+4. **The remainder with `u′/u` from P7's adjugate construction over `ℚ[x][z]` and M2's z-trace layer
+   (recommended).** The alternative, `ldP` generic over `K` then `trK`, needs every block's `u` over each factor field
+   `ℚ[z]/(μ_f)` as a number field, and traces of `BElt`s over `K`.
+5. **The degree test per coordinate (recommended)**, as §2.28.25 for the rational path (no residue theorem on P).
+6. **Statement pins, tests and mutation table as P7's**, with a corpus.
+
+#### 2.29.5 Estimate
+
+| part | analogue (lines) | estimate |
+|---|---|---|
+| factors and fields | `JoinDefs3` (41) | 100–250 |
+| `supportPK` and `SuppFacts` over `Kᵢ` | `B2`, `ResDivNF3Supp`, part of P6's place checks | 1,800–3,500 |
+| `resDivPK` and P8-S1 | `resDivNF3`, `ResDivNF3Deg`; P7's `resDivP` + S5 (~1,200) | 1,200–2,500 |
+| `precNPK`, P8-S2 | P7-S6 (~300) | 200–500 |
+| `primeRBP`, P8-S3, the compositum, the `Kᵢ`-curve transfer | P7's (C) + E1/E2 (~2,000); M2-S20 (130) | 1,000–2,200 |
+| Trager's span step | `trager_span3` (~120) | 150–300 |
+| the descent over `K` | P7's descent (~1,500) | 1,200–2,200 |
+| `remBlocksP` and its value theorem | P7's `RemP` (~420), M2's `RemDefs`/`RemBlocks` (~600) | 800–1,600 |
+| the branch, `integrateM4`, P8-S4/S5, `completeOn_M4` | P7's run and S7/S8/S10 (~1,000); M3's (~2,100) | 1,300–2,500 |
+| tests, corpus, pins, mutation table | P7's | 400–900 |
+| **total** | | **8,150–16,450** |
+
+Milestone 3's R-B path, measured as the files above, is about 15,000 lines, with Kummer-specific parts. P7 came in at
+the top of its range (12,432 against 10,100–12,300). So the calibrated expectation is the upper half,
+**12,000–16,000**.
+
+**Proposed trigger: 18,000.** The largest risk is step 2, the place checks over `Kᵢ` for base-changed places. The
+build order follows risk: steps 2–3 first (with a checkpoint after `SuppFacts` over `Kᵢ`), then 5, 7, 8, 9.
+
+**Requests:** decisions 1–6, P8-D1–D8 and P8-S1–S5 as drafted (names provisional; the bodies come for sign-off as
+P7's did), and the trigger.
+
+#### 2.29.6 Sign-off (the lead, 2026-12-11)
+
+> P8 design signed off: decisions 1–6, P8-D1–D8 and P8-S1–S5 as drafted; bodies to come for sign-off as for P7.
+> Trigger 18,000; build the places of the base-changed support over Kᵢ first and report at that checkpoint with a
+> narrowed estimate. Keep the x³ + y³ = 7 integrand with non-rational residues at infinity as one of P8's end-to-end
+> tests.
+
+The end-to-end test kept for P8: on `x³ + y³ = 7`, `(y² − y + 1)/(3(x − 2))`. Its residue is `1` at `(2, −1)` and `0`
+at the two conjugates over `x = 2`, with non-rational residues at the two conjugate places at infinity (`resRatP` is
+false).
+
+#### 2.29.7 First checkpoint: the places of the base-changed support over `Kᵢ` (2026-12-11, 901 lines)
+
+**Built** (`Risch/AlgC/M4/P8/`, branch `adr62-m4`; no `sorry`; T8 rows added):
+
+| piece | file | lines | commit |
+|---|---|---|---|
+| the base-changed power basis is P6's over `K`; its basis facts (finite and at infinity) and its span over `K` | `BasesK.lean` | 58 | `f0b2e76c` |
+| `pt_root_injective_P`, `overPlσP_down`, **`place_complete_P`**, **`place_distinct_P`** | `LocalP.lean` | 233 | `48839fe9` |
+| `b2_local_P`, `b2_local_w_P`, `b2_fibre_ok_P` | `B2P.lean` | 303 | `1e3137f4`, `fd81cb39` |
+| `sepFK_fibre_ok_P`, `suppFacts_b2_P` | `SepP.lean` | 215 | `208170d2` |
+| **P8-D2 `supportPK`** and **`suppFacts_supportPK`** | `SupportPK.lean` | 92 | `208170d2` |
+
+**What made it cheap.** The risk was that M2's base-change proofs (`B2`, `LocalBC`, `ResDivKSuppOk`, M3's
+`ResDivNF3Supp`) were superelliptic throughout. They are not:
+- `checkPlaceK_bcAt`, `sepFK`, `b2_G`/`b2_H` and the fibre-completeness lemmas are generic.
+- The Kummer inputs (`checkC01`, `superF`, squarefree `T`) entered only through three facts: the basis facts over
+  `K`, the span over `K`, and `n ≥ 2`. On P these come from `BasesK` (P6's `basisFacts_powP`, `span_powP`, and
+  `BaseChP`'s smoothness).
+- M2's superelliptic place lemmas (`lift_eq_of_res_eqK`, `pt_place_unique`, `overPl_iff_root_ofσ'`) were replaced by
+  P6's point model (`OverPlσP`, `overPlσP_iff_root`, `place_uniqueP`, `ncard_ptsP_fin`).
+  - The one new argument is `pt_root_injective_P`: the roots of `μ_w` cover the `deg μ_w` points over the place, so
+    distinct roots give distinct points.
+
+So `b2_fibre_ok_P`, `sepFK_fibre_ok_P` and `suppFacts_b2_P` are M2/M3's proofs with the Kummer hypotheses replaced
+(generated from their texts, then compiled unchanged).
+
+**Check on an example.** `supportPK` on `x³ + y³ = 7` over `ℚ(ω)` (the field of the kept non-rational-residue
+integrand) evaluates in under 3 s of CPU: fibres with 3 and 1 places, and 3 places at infinity. The conjugate pairs
+over `x = 2` and at infinity split over `ℚ(ω)`.
+
+**P8-D2's body, for sign-off** (as P7's bodies):
+- `supportPK F P S₀ inp N` is `supportP F S₀ inp N` base-changed to `NF P`:
+  - the finite fibres by `b2_G` with `sepFK n (bc (mcPowP C))`;
+  - the fibre at infinity over `(b2_facs (mapP π∞)).headD x` with `b2_H` and `sepFK n (bc (mcPowP C.atInf))`;
+  - multiplicities `zeroOnK` carried, so that `b2_H` pairs every place;
+  - witnesses `Unit`, certificates `(F P).toIrrCert`.
+- This is milestone 3's `resDivNFU3'` support, with P6's support and bases in place of the Kummer ones.
+
+**Narrowed estimate.**
+
+| part | §2.29.5 | now |
+|---|---|---|
+| `supportPK` and `SuppFacts` over `Kᵢ` | 1,800–3,500 | **901 (done)** |
+| factors and fields | 100–250 | 100–250 |
+| `resDivPK` and P8-S1 (averaged traces of P7's readings; M3's `avgK` reads `hermOf`, so it needs a P reading) | 1,200–2,500 | 900–1,800 |
+| `precNPK`, P8-S2 | 200–500 | 200–400 |
+| `primeRBP`, P8-S3, the compositum, the `Kᵢ`-curve transfer | 1,000–2,200 | 900–1,800 |
+| Trager's span step | 150–300 | 150–300 |
+| the descent over `K` | 1,200–2,200 | 1,000–2,000 |
+| `remBlocksP` and its value theorem | 800–1,600 | 800–1,500 |
+| the branch, `integrateM4`, P8-S4/S5, `completeOn_M4` | 1,300–2,500 | 1,300–2,300 |
+| tests, corpus, pins, mutation table | 400–900 | 400–900 |
+| **total** | 8,150–16,450 | **6,650–12,150** |
+
+The same method (generic cores from milestones 2/3 with P's inputs) applies to the descent over `K` and the support's
+residue readings. Expected **8,500–11,500**, under the 18,000 trigger. **Next:** P8-D1 and P8-D3 (`resDivPK`)
+with P8-S1, then `precNPK`, then the prime.
+
+#### 2.29.8 Sign-off of `supportPK`'s body (the lead, 2026-12-11)
+
+> supportPK's body (§2.29.7) signed off. Continue: the residue divisor over Kᵢ (P8-D1, P8-D3, P8-S1), then the
+> precision bound, then the prime. Bring the bodies for sign-off as you go; same trigger.
+
+#### 2.29.9 P8-D1 and P8-D3's bodies, for sign-off (2026-12-11)
+
+Built in `Risch/AlgC/M4/P8/ResDivPK.lean` (`f36bfcbc`; no `sorry`). P8-S1's proof follows.
+
+**P8-D1**, milestone 3's `resPoly3`/`resFactors3`/`resField3` with P4's polynomials:
+- `resPolyP inp = resFinP inp · resInfP inp`;
+- `resFactorsP inp`: the monic irreducible factors over `ℚ` (`factorQ`, normalized);
+- `resFieldP inp i`: `nfParams` of the `i`-th factor when its degree is `≥ 2`, else a default field;
+- `factResFieldP`: irreducibility from `checkIrrZ`, as M2's `factResField`.
+
+**P8-D3 `resDivPK F S₀ inp i N`**, milestone 3's `resDivNFU3'` on P:
+- the support is `supportPK F (resFieldP inp i) S₀ inp N` (P8-D2, signed);
+- **the residue at a ℚ-place `w`** is P7's reading kept as a polynomial in `z`, instead of P7's constant coefficient:
+  - finite: `resPolyFinP inp w = e_w·(evalPtK (aListP inp) α_w ys₀_w mod μ_w)`;
+  - at infinity: `resPolyInfP inp w = evalPtK (rhoListP inp) α_w ys₀_w mod μ_w` (`e_w = 1` at infinity on P);
+- at each `Kᵢ`-place `(w, μₖ)` (in `b2_G`/`b2_H`'s order) the averaged trace `Tr(r_w mod μₖ)/deg μₖ` (M3's
+  generic `avgInfK`, used for the finite fibres too);
+- written in `Kᵢ`'s ℚ-basis (`crdK`) and scaled by the lcm `m` of all denominators;
+- one `Mults` per coordinate `k < deg Rᵢ`.
+
+**Check on the kept example** (`x³ + y³ = 7`, `(y² − y + 1)/(3(x − 2))`).
+- `resFactorsP` gives `z + 7/3`, `z − 1`, `z² − (4/3)z + 7/9`, `z`. The residues are `1` at `(2, −1)`, `−7/3` at `∞₀`,
+  and the conjugate roots `ρ`, `4/3 − ρ` of the quadratic at the conjugate places at infinity. They sum to `0`.
+- `resDivPK` on the quadratic's field gives `m = 3`.
+  - Coordinate 0: `3` at `(2, −1)`, `−7` at `∞₀`, `4` and `0` at the two `Kᵢ`-places at infinity.
+  - Coordinate 1: `−3` and `3` there.
+  - Both coordinate divisors have degree `0`.
+
+  This is the hand computation (`ρ ↦ (0, 1)`, `4/3 − ρ ↦ (4/3, −1)`, times `3`).
+
+#### 2.29.10 Sign-off: P8-D1 and P8-D3 (lead, 2026-12-11)
+
+> P8-D1 and P8-D3 (§2.29.9) signed off. Continue: the reading at infinity, the step to Kᵢ-places via the averaged
+> trace, and resDivPK_spec; then the precision bound and the prime. If the kernel OOM on resFactorsP is a different
+> case from the existing FQ entry in notes/mathlib-feedback.md §1.8, add a line for it.
+
+#### 2.29.11 P8-S1 and P8-S2 proved; `precNPK`'s and `primeRBP`'s bodies for sign-off (2026-12-11)
+
+**P8-S1 `resDivPK_spec`** (`Risch/AlgC/M4/P8/ResDivPKSpec.lean`, `02efa1f4`). It is proved on class P, with
+axioms `propext`, `Classical.choice` and `Quot.sound`, and no `sorry`. The statement:
+- `1 ≤ m`;
+- `SuppFacts` over `Kᵢ`;
+- one coordinate per degree of `Rᵢ`, each passing `checkMults`;
+- at every `DPlace` over a `Kᵢ`-place `Q` (via `τ`, index `e`):
+  `∃ a, τ a = avgOver (τ ρ) (res_p g) ∧ m·crd_k(a) = e·wdivFun_k(Q)`.
+
+There is no degree conjunct (decision 5). Hypotheses: `ClassP`, `den ≠ 0`, the two irreducibility facts. Unlike M3,
+it needs no `i < length` and no `2 ≤ deg`.
+
+The proof reads residues at the `Kᵢ` level, with no descent to the ℚ-place:
+- **Finite places, listed** (`res_at_bc`): the `Kᵢ`-place check gives `ord φ(π(x)) = e·e_w`, so the multiplicity of
+  `x − x₀` is `e·e_w`. `center_over_fin_K` and P6's `overPlσP_iff_root` over `Kᵢ` give a root `θ` of `τ(μₖ)` at the
+  center. So `res_p g = e·r_w(θ)`. Then `avg_step` (M2's averaging) and `resDivPK_entry_fin` give the entry.
+- **Finite places, not listed**: a root of `V` at the center would put a `Kᵢ`-factor's `π` in `v`
+  (`mem_of_root_K`), so `v` would be listed (`listed_PK`). Hence the residue and the multiplicity are `0`.
+- **Infinite places** (`center_inf_K`): `val(x) = exp 1` over `Kᵢ` (class P base-changes), so `ord φ(x) = −e`. P4's
+  `res_inf_center` gives `res = e·ρ(β)`. `β` lies over the place and is `ys₀(θ)` through P6's link to `C_K^∞`.
+
+The ℚ-level readings first drafted (`res_read_fin_P`, `res_read_inf_P`) were not needed and were removed
+(`c807cd68`).
+
+**P8-D4 `precNPK` (body for sign-off) and P8-S2 `precPP_supportPK` (proved)**, `Risch/AlgC/M4/P8/PrecNPK.lean`
+(`e307b383`). The body is P7's `precNP` read off `supportPK` at `N = 0`:
+
+```lean
+def precNPK (F) (P) [Fact (Irreducible P.poly)] (S₀) (inp) (m : Mults) : ℕ :=
+  let s0 := supportPK F P S₀ inp 0
+  let finB := (((s0.fins.map fun fw => fw.places.map (·.e)).zip m.fin).map fun ld =>
+    ((ld.1.zip ld.2).map fun ed => cE ld.1 ld.2 * ed.1 + ed.2.natAbs + ed.1).foldl max 0).foldl max 0
+  let infB := (((s0.inf.places.map (·.e)).zip m.inf).map fun ed =>
+    boundOfP (inp.C.baseChange (NF P)) s0 m + (deltaP s0 m).natDegree + ed.2.natAbs + ed.1).foldl max 0
+  finB + infB + 1
+```
+
+P8-S2: `precNPK F P S₀ inp m ≤ N → precPP (C.baseChange (NF P)) (supportPK F P S₀ inp N) m = true`. Three facts
+carry it:
+- the skeleton is `N`-free: base change keeps `μ`, `α`, `e` of each ℚ-witness, and `placeP` takes them as arguments;
+- `ys = ys_w.map mapP` has length `≥ N`;
+- `e = 1` at infinity (P7's `inf_e_one` on `supportP`).
+
+On the kept example's quadratic factor: `m = 3`, and `precNPK` is `20` and `11` for the two coordinates.
+
+**`primeRBP` (P8-D5), proposed body for sign-off before building P8-S3.** It is §2.29.2 step 5 made concrete. Write
+`Pᵢ = resFieldP inp i`, `C_K = C.baseChange (NF Pᵢ)`, `s = supportPK … 0`.
+- **(A) A rational base point** `(x₀, y₀)`: `basePtP`, or `xAP` with a linear factor. Then
+  `primeP (degOnePrimeNF Pᵢ) C_K s x₀ y₀ hex`, P7's generic search over `Kᵢ`. Existence comes from P7's generic
+  `primeP_exists` (point, fibre separability and `det` transferred from ℚ).
+- **(B) No rational point**: `xAP` gives `(x_A, φ)` with `deg φ ≥ 2`; let `P_φ = nfParams φ`. The least
+  `R = (degOnePrimeNF Pᵢ).find B 1` passing:
+
+  ```lean
+  primeTestsRBP R :=
+    R.p != 2 && decide (C.n + 2 ≤ R.p) && curveIntK R C_K && goodTestP R C_K && sepTestK R (topK C_K) &&
+    sepTestK R (piProdK s) && finRowsP R C_K s && infRowsP R C_K s &&            -- primeTestsP without its base rows
+    isDegOnePrime P_φ 1 R.p &&                                                       -- φ has a simple root mod p
+    baseTestP (nfAt P_φ R.p) (curveK P_φ C) (x_A : NF P_φ) NF.gen                     -- P7's E2 base rows at that root
+  ```
+
+  The base rows are P7's E2 test, read at the degree-one prime of `NF(φ)` over the same `p` (`nfAt`, the first simple
+  root `r` of `φ` mod `p`). The run builds no compositum.
+
+  In the proof, `σ : Kᵢ → ℚ_p` realizes `R`, and the Hensel lift `β_r` of `r` is a root of one `Kᵢ`-factor `h` of
+  `φ`. Take `K' = Kᵢ[Y]/(h)` and `σ'` extending `σ` with `root h ↦ β_r`. Then `σ' ∘ ι₂` realizes `nfAt P_φ p`, so
+  the base rows hold over `K'` at `(x_A, ι₂ gen)`, and the support rows hold through `σ = σ' ∘ ι₁`. P7-S1 applies over
+  `K'` and transfers down to `Kᵢ`.
+
+  **Existence**: a degree-one prime of the compositum `NF P'` (`exists_degOnePrimeNF`) at a large `p` gives degree-one
+  primes of `Kᵢ` and `NF(φ)` at the same `p`. With `B = p − 1`, `find B 1 = p`, and P7's cofinite rows hold past a
+  bound. This generalizes M2-S20 from `Yⁿ − a` to any irreducible `φ` with a simple root mod `p`.
+
+**Lines:** P8 is 2,136 so far (`supportPK` 901, P8-S1 about 980, P8-D4/S2 about 250), under the 18,000 trigger.
+Remaining estimate: as §2.29.7.
+
+#### 2.29.12 Sign-off: P8-D4 and P8-D5 (lead, 2026-12-11)
+
+> P8-D4 precNPK and P8-D5 primeRBP (§2.29.11) signed off. In P8-S3's proof, make explicit (1) that h is the factor of
+> φ over Kᵢ whose root reduces to the root mod p that nfAt reads, so the base-point test and the torsion theorem
+> concern the same point and one degree-one prime of K′ lies over both R and the NF(φ) prime; and (2) termination as
+> an infinite set (degree-one primes of K′, by Schur) meeting the cofinite set of primes passing Kᵢ's support rows.
+> Continue with P8-S3.
+
+#### 2.29.13 P8-D5 built and P8-S3 proved (2026-12-11)
+
+**`primeRBP`** (`Risch/AlgC/M4/P8/PrimeRBP.lean`, `9f649964`) is the signed body. In case (B), `primeTestsRBP` uses
+`suppTestsP`, which is P7's definition of `primeTestsP`'s support rows, verbatim.
+
+**Termination of (B)** (§2.29.12 (2)), in `primeRBB_exists`:
+- `degOne_of_root`: for each of `P` and `P_φ` there is an integer polynomial `M` such that, past a bound, a root of
+  `M` mod `p` makes `p` a service prime.
+- Schur for two polynomials (`exists_prime_gt_root2_mod_one`): the primes where both `M`s have a root mod `p` form an
+  infinite set. These are the degree-one primes of the compositum.
+- `find_pred_NF`: at such a `p`, `find (p − 1) 1 = nfAt _ p` for both fields.
+- That infinite set meets the cofinite sets `suppTests_cofinite` (Kᵢ's support rows) and `baseTest_cofinite` (NF(φ)'s
+  base rows).
+
+Evaluated: `p = 5` for `x³ + y³ = 7` (case A) and for `x³ + y³ = 3` (case B: `φ = Y³ − 3`, root `2` mod `5`), both over
+`ℚ(i)`.
+
+**P8-S3 `primeRBP_spec`** (`PrimeRBPSpec.lean`, `08e13f3b`) concludes `GoodPrimeK`:
+- `R.p` is prime;
+- `R` is realized by some `σ`;
+- at **every** realizing `σ`, `RedHypP` holds for `C_K` and `supportPK … 0`, and P7-S1's torsion transfer holds over
+  `Kᵢ` (`TorsTransferK`).
+
+It uses no axioms beyond `propext`, `Classical.choice` and `Quot.sound`, and contains no `sorry`.
+- **(A)** `primeRBA_spec`: P7's `primeTests_sound` and `torsion_iff_red_P_div` applied over `Kᵢ`. The ℚ point's facts
+  move to `Kᵢ` along `algebraMap` (`TaylorMapP`: `evalAt`, `branchA` by uniqueness, `taylorP`, `detK`, `fibre`).
+- **(B)** `good_of_primeTestsRBP`, with §2.29.12 (1) made explicit:
+  - `β` is the Hensel lift (`nf_hensel_root`) of the root `r` of `φ` mod `p` that `nfAt P_φ p` reads.
+  - `exists_compositumP` takes `h` to be the irreducible factor of `φ` over `Kᵢ` with `h^σ(β) = 0`. Then `σ'` on
+    `K' = Kᵢ[Y]/(h)` satisfies `σ' ∘ ι₁ = σ` and `σ'(ι₂ gen) = β`.
+  - `σ' ∘ ι₂ = nfSigma P_φ β` (`eq_nfSigma`), which realizes `nfAt P_φ p` (`nfSigma_realizes`). So the single prime
+    `degOneOfσ p σ'` of `K'` lies over both `R` and `NF(φ)`'s prime.
+  - The base rows read at `nfAt` therefore hold at `(x_A, ι₂ gen)` over `K'`. They move along `ι₂` through the
+    norms, together with `TaylorMapP` and the curve identity `curveMap ι₁ C_K = curveMap ι₂ C_φ`.
+  - `torsion_iff_red_extK` then applies. It is P7's `torsion_iff_red_ext` with the divisor over a number field.
+
+**Lines:** P8 is 2,808 so far. The prime part is about 670 lines (`TaylorMapP` 130, `PrimeRBP` 160, `CompositumP` 100,
+`TorsExtPK` 80, `PrimeRBPSpec` 200), against the 900–1,800 estimate.
+
+**Next:** Trager's span step, the descent over `K`, `remBlocksP` (P8-D7), `rbBranchP` (P8-D6) with P8-S4/S5,
+`integrateM4` (P8-D8), and `completeOn_M4`. Bodies come for sign-off as before.
+
+#### 2.29.14 Trager's span, the descent over `Kᵢ` and the torsion of the coordinate divisors (2026-12-11)
+
+All the internal results of §2.29.2 steps 6–7 are built, with no `sorry`:
+- `torsion_of_elementary_PK`: if `g` has an elementary integral (any constants), then for every coordinate `k`, some
+  `N ≥ 1` makes `N·D_k` principal over `Kᵢ`. It is milestone 3's `torsion_of_elementary3` on class P. Axioms:
+  `propext`, `Classical.choice`, `Quot.sound`.
+
+**The descent over `Kᵢ`** (`principal_descent_PK`, `DescKP.lean`, `0eef9fde`) needs no degree hypothesis and no prime.
+- Milestone 3's descent over `K` (`cl_finK3`, `cl_infK3_gen`, `dplace_surjK3`, `principal_descentK_core3`) uses its
+  Kummer data only through three lemmas:
+  - the `DPlace` per residue-field embedding, at finite and at infinite places (`dplace_of_embK3`,
+    `dplace_of_embK_inf3`);
+  - the coordinates (`coord_poly3`);
+  - "no poles ⇒ constant" (`const_of_noPoles3`).
+- `DescKP` is that text verbatim, with the three replaced by class-P versions:
+  - `dplace_of_embK_P` and `dplace_of_embK_inf_P` (`DescEmbKP.lean`), P7's ℚ versions ported with `τ`;
+  - P7's `coord_poly_P`;
+  - the new `const_of_noPoles_P` (`ConstP.lean`). Write `t = Σ b_k(x) yᵏ` and `M = max(deg b_k + k)`. At the place
+    at infinity over each root `β` of `F_n(1, Y)`, `T^M·φ(t)` has constant coefficient
+    `P_M(β) = Σ_{deg b_k + k = M} lc(b_k)·βᵏ`. If `M ≥ 1`, `P_M` vanishes at the `n` distinct roots although
+    `deg P_M < n`, a contradiction.
+- This differs from P7's descent over ℚ, which closed with `hL` and `degP = 0`.
+
+**Trager's span** is `trager_span_any`: M2-S9's proof for any `r`; it uses nothing about the curve.
+
+**The torsion** (`TorsionPK.lean`, `a7e6d7be`):
+- `λ = coord_k ∘ τ⁻¹ ∘ π_ρ` (M2's `lamK`);
+- P8-S1;
+- `res_isAlgebraic_P`: residues are integer multiples of roots of the monic `resFinP`/`resInfP`;
+- P7's `res_unseen_P`;
+- `principal_descent_PK`.
+
+**Lines:** P8 is 3,972 so far. The descent and the torsion took about 1,160 lines, against the descent's 1,000–2,000
+estimate.
+
+**Next, for sign-off:**
+- P8-D7 `remBlocksP`: P7's adjugate `u′/u` (`ldP`) with coefficients in `ℚ[x][z]`, reduced mod `μ_f(z)` and traced by M2's
+  `trQ`/`zMat`/`zInv`, as M2's `remBlocks` (`ldTerms`) does for `yⁿ = T`.
+- P8-D6 `rbFactorP`/`rbBranchP` (milestone 3's `rbFactor3`/`rbBranch3` with `resDivPK`, `primeRBP`, `precNPK`, P6's
+  `ordRedP`/`prinOfP` per coordinate, and the per-coordinate degree test of §2.28.25).
+- P8-D8 `integrateM4`.
+
+#### 2.29.15 P8-D6, D7 and D8's bodies, for sign-off (2026-12-11)
+
+**How M2/M3 treat rational (degree-1) residue factors** (the lead's question). They are absorbed; they get no block of
+their own.
+- When some residue factor is nonlinear, `checkPsi` forces `ψ = 0` on every linear factor (M2-S12c,
+  `checkPsi_linear_zero`).
+- `reconE` still recovers **every** residue, rational ones included, from the nonlinear factors' `ψ`s. This is M2-S12a
+  (`checkPsi_sound`: `reconE Rs cs v = v` on the ℚ-span of the roots of all `Rᵢ`, linear ones included). The rational
+  residues show up as the `Kᵢ`-divisors' rational coordinates: in §2.29.9's example, `3` at `(2, −1)` and `−7` at
+  `∞₀`.
+- So `rbAt3` returns an empty `ok` for a linear factor, `logBlocks3` keeps degree `≥ 2` only, and `remBlocks`
+  subtracts exactly those blocks.
+- The y-free `ratPart2` is the superelliptic `g = g₀ + g₁` split. It has no analogue on P: the remainder starts from
+  P4's `gP`, as P7's `remP` does.
+
+**`remBlocksP`/`logBlocksP`/`rbAtP` treat rational residues identically:**
+- `rbAtP` returns the same empty `ok` for a linear factor;
+- `logBlocksP` is `logBlocks3` over `resFactorsP` (degree `≥ 2` only);
+- `remBlocksP` subtracts exactly `logBlocksP`'s blocks;
+- `integrateM4` sends the all-rational case to P7's `ratBranchP` before `rbBranchP`, so `rbBranchP` always has a
+  nonlinear factor.
+
+**P8-D7 `remBlocksP`** (`Risch/AlgC/M4/P8/RemBlocksP.lean`) is M2's `remBlocks` verbatim except for the log-derivative.
+`ldTrP` is P7's `ldP` over `ℚ[x][z]`:
+- `M = mulMatZ C X` is multiplication on `powB` through P6's structure constants `m3 (mcPowP C)`; `N = det M`;
+  `X̃ = adj(M)e₀`;
+- `D_y·X′ = D_y·∂ₓX + ∂_yX·yDerNumP`, with `D_y = det M_{F_y}`;
+- the z-norm and trace are M2's `zInv`/`zMat`/`trQ`;
+- the term is `(c·S·(D_y·X′)·X̃)(ρ)/(D_y·Q)`;
+- numerator rows past `n` are dropped, as P7's `truncP` does.
+
+Check: for `μ = z² + 1`, `c = z`, `u = x − z` on `x³ + y³ = 7`, `ldTermsP` gives an A-term equal to `−2/(x² + 1)`
+(sympy: `N/D = −2/(x² + 1)`, `D = 27(x² + 1)³(x³ − 7)²`), and a zero D-term. This is the expected
+`Σ_{ρ²=−1} ρ·(x − ρ)′/(x − ρ)`.
+
+**P8-D6** (`Risch/AlgC/M4/P8/RbBranchP.lean`) is milestone 3's `rbFactor3`/`rbAt3`/`rbBranch3`/`logBlocks3` on P.
+`rbFactorP` takes these steps:
+1. `resDivPK` at precision `0`.
+2. Per coordinate, the scale `g_k` and `m_k = Δ_k/g_k`.
+3. The degree test of §2.28.25 per coordinate: `degWK ≠ 0` gives `notPrin`, hence `notElementary`.
+4. `primeRBP`.
+5. `ordRedP` per coordinate. `none` gives `noOrder`; otherwise `N` is the lcm.
+6. `supportPK` at the largest `precNPK` of `N·m_k`.
+7. `prinOfP` per coordinate over `C_K` (`none` gives `notPrin`), then `aeltOfK`.
+
+`rbBranchP` is `psiOf` over `resFactorsP`, then the outcomes, then `logBlocksP`, then
+`remBlocksP`/`bReduce`/`remIn` finished by P5's `residueFreeP`, as P7's `ratTailP` does.
+
+**P8-D8 `integrateM4`**: on class P with `den ≠ 0`, residue-free inputs go to P5, all-rational to P7's `ratBranchP`,
+and the rest to `rbBranchP`. Everything else goes to `integrateM3`. On the old paths this is exactly `integrateM41`.
+
+**Performance finding (for decision).** `integrateM4` on the kept example (`x³ + y³ = 7`,
+`(y² − y + 1)/(3(x − 2))`) hit its 25-minute limit. Per step:
+- `psiOf`: 5.5 s;
+- `primeRBP`: 7.7 s, giving `p = 13`;
+- `ordRedP` per coordinate: still running after 5 minutes.
+
+`#E(F₁₃) = 21` for `x³ + y³ = 7`, so the order search may need up to 21 steps, and its step cost grows quickly: fuel 2
+takes 14.6 s, fuel 4 takes 155 s (steps 3–4 about 70 s each). P7 already showed this (`Test/Adr62P7RunTors`: `N = 3`
+took 117 s CPU). The cost is P6's `ordRedP`/`ordSearchP` (signed P6 text), not new P8 code. Options:
+1. **(recommended)** Profile `ordSearchP`'s per-step cost (the step at `N` likely rebuilds the whole linear system for
+   `N·D`), and bring any change to its body for sign-off.
+2. Test only `N | #J(F_p)` (point counts over `F_{p^k}`, `k ≤ g`): fewer steps, but the step at large `N` stays
+   expensive.
+3. Keep `ordRedP`, and keep the R-B end-to-end tests to inputs with small reduced orders. The kept example may then not
+   be testable within a guard.
+
+**Requests:**
+- the D6, D7 and D8 bodies above;
+- a decision among options 1–3.
+
+No P8-S4/S5 proof is built yet.
+
+#### 2.29.16 Sign-off: P8-D6, D7, D8 (lead, 2026-12-11)
+
+> P8-D6, D7, D8 bodies signed off as in §2.29.15. Order search: profile ordSearchP on the kept example (where does the
+> time go per step: building the system for N·D, solving it, or coefficient size?) and propose a fix, preferably as a
+> @[csimp] proved equal to the signed body, else an amended body for sign-off. Not option 3. Meanwhile continue with
+> P8-S4/S5 and completeOn_M4.
+
+#### 2.29.17 Order search fixed by `@[csimp]`; P8-S4, P8-S5 and T2 proved (2026-12-11)
+
+**Order search: where the time went.** Profile on the kept example (`x³ + y³ = 7`, factor `i = 2`, `p = 13`,
+coordinate `k = 0`), per step `N` of `ordSearchP`: building the linear system for `N·D` against solving it
+(`kernelF`). Before the fix:
+
+| `N` | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| build | 0.3 s | 5 s | 30 s | 109 s | 308 s |
+| kernel | ≤ 2.4 s | | | | |
+
+Almost all the time was building the system. Coefficient size is not the cause, since everything is over `F_p`. The
+build recomputed shared data inside per-coefficient loops:
+- `oCompX` recomputed `Xʲ` for every output coefficient;
+- `oEvalF` recomputed each `F_k(X)·Yᵏ` for every output coefficient;
+- `colsP` recomputed powers;
+- `oMul` read its inputs with `List.getD`, which is linear.
+
+**The fix** (ff03ed3b) is four `@[csimp]` theorems, each proved equal to the signed body. The signed definitions are
+unchanged, and the compiled code uses the fast versions:
+- `oMul_eq_oMulF`: inputs read through arrays (`array_getD_toArray`);
+- `oCompX_eq_oCompXF`: each `Xʲ` computed once;
+- `oEvalF_eq_oEvalFF`: each `F_k(X)·Yᵏ` computed once;
+- `colsP_eq_colsPF`: powers built incrementally (`powsUpTo`, `powsUpTo_spec`).
+
+After the fix the build takes 33 / 158 / 446 / 962 / 2006 ms for `N = 1..5`, and the rows' checksums are identical.
+The kernel now dominates, at 3.8 s for `N = 5`, growing about as `N³`. `ordRedP` at fuel 6 takes 26 s. The reduced
+order on this example is 7 or 21 (`#E(F₁₃) = 21`).
+
+P7's tests pass unchanged after the fix, with the gate of another session running alongside: `Adr62P7PrimeP` 6.3 s,
+`Adr62P7RemP` 6.3 s, `Adr62P7Run` 41 s, `Adr62P7RunExt` 45 s, `Adr62P7RunTors` 169 s (default limit 300 s); no errors.
+
+**P8-S5 `rbBranchP_ne_refused`** (6fe17f9a, `RbBranchTotP.lean`) holds on every class P input. It needs no `den` or
+residue hypothesis:
+- `resFactorsP_spec`: the factors are distinct, monic and irreducible;
+- `rbFactorP_ne_noOrder`: `ordRedP_complete` at `primeRBP`, with `GoodPrimeK`'s `RedHypP` on `resDivPK`'s support
+  `supportPK … 0`;
+- `zcertOf_complete`, `psiOf_spec`, and P5's `residueFreeP_ne_refused`.
+
+**P8-S4 `rbBranchP_holds`** (85983b8f, `RbBranchSoundP.lean`): on class P with `den ≠ 0` and a nonlinear residue
+factor, every answer holds. The pieces:
+- `remBlocksP`'s value (`RemValP`, `RemBlocksValP`): `ldTrP_val` is M2's `ldTr_val_B` on P, through P6's structure
+  constants (`y_mul_y`), the `y`-norm (`yNorm_mulP`, `yNorm_neP`) and `D_y·y′ = yDerNumP` (`yDN_val`, `derZ_val`).
+  `gVal_remBlocksP` gives `g − Σ blockVal`.
+- `supportPK_prec` (`SupportPKPrec`): only a place's `ys`/`M`/`z0` depend on the precision, and `sepFK` reads only
+  `μ`, `α`, `resgen` and the ℚ-fibre's `π`/`sep`. So `supportPK N = repS (supportPK 0) r`, and C0's
+  `wdivFun_repS_of`/`checkMults_repS_of` apply.
+- `notPrin` (`RbOutP`, `RbNotPrinP`): `torsion_of_elementary_PK` makes `D₁ = Δₖ/gₖ` torsion. Then
+  `degP_principal_redHyp` and `redDivσP_deg` give `degWK = 0`, so the degree test passes. Next, `ordRedP_sound` with
+  `TorsTransferK` makes `N·D₁` principal, and `prinOfP_complete` answers.
+- The remainder (`LogBlocksP`, `RbHuP`): `logBlocks_resP` is M2-S17 on P, its span step by `res_root_P'`.
+  `rb_hu_coreP` reads a certificate's order through P8-S1. `rb_block_neP` gives the block conditions.
+- The tail (`remTailB_integral`, `remTailB_notElem`): P7's `ratTailP_holds` over a block list.
+
+**T2 `completeOn_M4 : CompleteOn2 S4 integrateM4`** (fcf3775d, `CompleteM4.lean`):
+- soundness from P5-S2, P7-S7, P8-S4 and `completeOn_M3`;
+- P8-S4's nonlinear factor from `resRatP = false` (`exists_nonlinear_of_resRatP`: a factor of degree `≠ 1` and a
+  factor of `resFactorsP` share a root, so both are its minimal polynomial);
+- totality on `S4` from P5, P7-S8, P8-S5 and `completeOn_M3`;
+- refusals as in P7-S10.
+
+`#print axioms` on `rbBranchP_holds`, `rbBranchP_ne_refused` and `completeOn_M4` gives `[propext, Classical.choice,
+Quot.sound]`.
+
+**Tests so far.**
+- `Test/Adr62P8RemB.lean` (7.7 s, 4.8 GB): `ldTermsP` on `x³ + y³ = 7` against hand values. It checks
+  `Σ_{ρ=±i} ρ/(x − ρ) = −2/(x² + 1)`, a denominator's D-term with weight `−1`, `Σ y′/y = 2x²/(x³ − 7)` and
+  `Σ (y²)′/y² = 4x²/(x³ − 7)`.
+- `Test/Adr62P8ResDiv.lean` (22 s, 5.7 GB): §2.29.9's hand values for `resFactorsP` and `resDivPK` (scale, both
+  coordinates, degree 0, `checkMults`), `rbAtP`'s empty `ok` on the linear factors, and `primeRBP`'s `p = 13`.
+
+Both have negative controls: perturbed coefficients, weights and expected values, and another integrand.
+
+**Lines.** P8 is 5,984 lines (`Risch/AlgC/M4/P8/`), plus 105 for the `@[csimp]` change in M1/P6, under the 18,000
+trigger. T8 has 31 new rows, all G except `degP_principal_redHyp` (σ). The scan reports 2288 theorems with a map
+binder, 1706 listed, all classified.
+
+#### 2.29.18 P8's pinned texts (S4, S5 and T2's statements for sign-off) (2026-12-11)
+
+**Pinned texts.** The block below holds P8's signed definitions with their helpers, and its statements. It is verbatim
+from the repo, with each file's context lines kept and the proofs replaced by `sorry`:
+- P8-D1: `resPolyP`, `resFactorsP`, `resFieldP` (with `factResFieldP`);
+- P8-D3: `resDivPK` (with `resPolyFinP`, `resPolyInfP`), and `supportPK` (§2.29.8);
+- P8-D4: `precNPK`;
+- P8-D5: `primeRBP` (with `primeTestsRBP`, and `primeRBA_exists`/`primeRBB_exists`, which its `Nat.find`s use);
+- P8-D6: `rbFactorP`, `rbAtP`, `logBlocksP`, `rbBranchP`;
+- P8-D7: `remBlocksP` (with `mulMatZ`, `ldyZ`, `derZ`, `pCoordsZ`, `ldTrP`, `ldTermsP`);
+- P8-D8: `integrateM4`;
+- statements: P8-S1 `resDivPK_spec`, S2 `precPP_supportPK`, S3 `primeRBP_spec` (with `TorsTransferK`, `GoodPrimeK`),
+  **S4 `rbBranchP_holds`**, **S5 `rbBranchP_ne_refused`**, and **T2 `completeOn_M4`**.
+
+S4, S5 and T2 were named in §2.29.2 but their Lean text was not yet signed. Their forms:
+- S4 assumes `ClassP`, `den ≠ 0` and a nonlinear factor of `resFactorsP`, as milestone 3's `rbBranch3_notElem`
+  assumes `hnl`. `completeOn_M4` derives that factor from `resRatP = false`.
+- S5 needs only `ClassP`.
+- T2 is milestone 3's form.
+
+`~/scratch/adr62/p8/make_block.py` built the block from the repo once; `~/scratch/adr62/lean/gen_p8.py` checks it.
+
+```lean
+-- P8/ResDivPK.lean
+section F_ResDivPK
+open Polynomial CompPoly Risch.GC Risch.AlgC Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P6 Risch.AlgC.M4.P7
+  Risch.NumField
+def resPolyP (inp : AlgInput) : PQ := P4.resFinP inp * P4.resInfP inp
+
+def resFactorsP (inp : AlgInput) : List PQ :=
+  (factorQ (resPolyP inp)).map fun fe => CPolynomial.C (fe.1.leadingCoeff)⁻¹ * fe.1
+
+def resFieldP (inp : AlgInput) (i : ℕ) : CompPoly.Extension.ExtensionParams ℚ :=
+  if h : 2 ≤ ((resFactorsP inp).getD i 0).natDegree then nfParams ((resFactorsP inp).getD i 0) h
+  else nfParams (pX ^ 2 + 1) two_le_natDegree_sq_add_one
+
+lemma factResFieldP (inp : AlgInput) (i : ℕ) (h2 : 2 ≤ ((resFactorsP inp).getD i 0).natDegree)
+    (hc : checkIrrZ ((resFactorsP inp).getD i 0) (zcertOf ((resFactorsP inp).getD i 0)) = true) :
+    Fact (Irreducible (resFieldP inp i).poly) := by
+  sorry
+
+def resPolyFinP {W : Type} (inp : AlgInput) (w : Risch.GC.K.PlaceWK ℚ W) : PQ :=
+  pC (w.e : ℚ) * (evalPtK (aListP inp) w.α (lget w.ys 0)).modByMonic w.μ
+
+def resPolyInfP {W : Type} (inp : AlgInput) (w : Risch.GC.K.PlaceWK ℚ W) : PQ :=
+  (evalPtK (rhoListP inp) w.α (lget w.ys 0)).modByMonic w.μ
+
+def resDivPK (F : FactorDeliverable) {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput) (i N : ℕ)
+    [Fact (Irreducible (resFieldP inp i).poly)] :
+    ℕ × Risch.GC.K.WSuppK (NF (resFieldP inp i)) Unit × List Mults :=
+  let P := resFieldP inp i
+  let Fs := F P
+  let dR := ((resFactorsP inp).getD i 0).natDegree
+  let s' := supportP F S₀ inp N
+  let s := supportPK F P S₀ inp N
+  let πI := (b2_facs Fs (mapP s'.inf.π)).headD pXK
+  let avg : List (List (NF P)) := s'.fins.flatMap fun z =>
+    (b2_facs Fs (mapP z.π)).map fun πj => M3.avgInfK Fs z (z.places.map (resPolyFinP inp)) πj
+  let avgI : List (NF P) := M3.avgInfK Fs s'.inf (s'.inf.places.map (resPolyInfP inp)) πI
+  let m := M1.denLcmL (((avg.flatten ++ avgI).flatMap fun a => (List.range dR).map (crdK P a)))
+  (m, s, (List.range dR).map fun k =>
+    ⟨avg.map (·.map fun a => ((m : ℚ) * crdK P a k).num), avgI.map fun a => ((m : ℚ) * crdK P a k).num⟩)
+
+end F_ResDivPK
+
+-- P8/SupportPK.lean
+section F_SupportPK
+open Polynomial CompPoly Risch.GC Risch.AlgC Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P6 Risch.NumField
+open Risch.AlgC.M4.P7 (smoothProjP_curveMap baseChange_eq_curveMap)
+def supportPK (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput) (N : ℕ) :
+    Risch.GC.K.WSuppK (NF P) Unit :=
+  let Fs := F P
+  let S : IrrCertSystem (NF P) Unit := Fs.toIrrCert
+  let n := inp.C.n
+  let m0 := zeroOnK (supportP F S₀ inp N)
+  let mc : MaxCert (NF P) := MaxCert.bc (mcPowP inp.C)
+  let mci : MaxCert (NF P) := MaxCert.bc (mcPowP inp.C.atInf)
+  let πI := (b2_facs Fs (mapP (supportP F S₀ inp N).inf.π)).headD pXK
+  ⟨(b2_G S Fs (sepFK Fs n mc) ((supportP F S₀ inp N).fins.zip m0.fin)).map Prod.fst,
+    ⟨πI, (b2_H S Fs ((supportP F S₀ inp N).inf, m0.inf) πI).map Prod.fst, sepFK Fs n mci ((supportP F S₀ inp N).inf, m0.inf) πI⟩⟩
+
+end F_SupportPK
+
+-- P8/ResDivPKSpec.lean
+section F_ResDivPKSpec
+open Polynomial CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P6 Risch.NumField
+theorem resDivPK_spec (F : FactorDeliverable) {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput)
+    [Fact (Irreducible inp.C.toPolyK)] (hC : ClassP inp.C) (hd : inp.den ≠ 0) (N i : ℕ)
+    [Fact (Irreducible (resFieldP inp i).poly)] [Fact (Irreducible (inp.C.baseChange (NF (resFieldP inp i))).toPolyK)] :
+    ∃ (B : OrderBasis (NF (resFieldP inp i))) (mc : MaxCert (NF (resFieldP inp i)))
+      (Bi : OrderBasis (NF (resFieldP inp i))) (mci : MaxCert (NF (resFieldP inp i))),
+    1 ≤ (resDivPK F S₀ inp i N).1 ∧
+    Risch.GC.K.SuppFacts (F (resFieldP inp i)).toIrrCert (inp.C.baseChange (NF (resFieldP inp i))) B mc Bi mci
+      (resDivPK F S₀ inp i N).2.1 ∧
+    (resDivPK F S₀ inp i N).2.2.length = ((resFactorsP inp).getD i 0).natDegree ∧
+    ∀ k < ((resFactorsP inp).getD i 0).natDegree,
+      Risch.GC.K.checkMults (resDivPK F S₀ inp i N).2.1 ((resDivPK F S₀ inp i N).2.2.getD k default) = true ∧
+      ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+        [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (τ : NF (resFieldP inp i) →+* Ck)
+        (p : DPlace Ck L) (Q : Risch.GC.K.Place (inp.C.baseChange (NF (resFieldP inp i)))) (e : ℕ),
+        DOverK (NF (resFieldP inp i)) R τ p Q e →
+        ∃ a : NF (resFieldP inp i), τ a = avgOver (τ NF.gen) (p.res R.gVal) ∧
+          ((resDivPK F S₀ inp i N).1 : ℚ) * crdK (resFieldP inp i) a k =
+            (e : ℚ) * (Risch.GC.K.wdivFun (inp.C.baseChange (NF (resFieldP inp i))) (resDivPK F S₀ inp i N).2.1
+              ((resDivPK F S₀ inp i N).2.2.getD k default) Q : ℚ) := by
+  sorry
+
+end F_ResDivPKSpec
+
+-- P8/PrecNPK.lean
+section F_PrecNPK
+open Polynomial CompPoly Risch.GC Risch.AlgC Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P6 Risch.AlgC.M4.P7
+  Risch.NumField
+def precNPK (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput) (m : Mults) : ℕ :=
+  let s0 := supportPK F P S₀ inp 0
+  let finB := (((s0.fins.map fun fw => fw.places.map (·.e)).zip m.fin).map fun ld =>
+    ((ld.1.zip ld.2).map fun ed => cE ld.1 ld.2 * ed.1 + ed.2.natAbs + ed.1).foldl max 0).foldl max 0
+  let infB := (((s0.inf.places.map (·.e)).zip m.inf).map fun ed =>
+    boundOfP (inp.C.baseChange (NF P)) s0 m + (deltaP s0 m).natDegree + ed.2.natAbs + ed.1).foldl max 0
+  finB + infB + 1
+
+section Key
+variable {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀)
+end Key
+section SkelK
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Inhabited K] {W₀ : Type} [Inhabited W₀]
+end SkelK
+section Run
+variable (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+  {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput)
+end Run
+section Gen
+variable {K : Type} [Field K] [DecidableEq K] {W : Type}
+end Gen
+section Run2
+variable (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+  {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput)
+theorem precPP_supportPK [Fact (Irreducible inp.C.toPolyK)] (hC : ClassP inp.C) (N : ℕ) (m : Mults)
+    (hN : precNPK F P S₀ inp m ≤ N) : precPP (inp.C.baseChange (NF P)) (supportPK F P S₀ inp N) m = true := by
+  sorry
+
+end Run2
+end F_PrecNPK
+
+-- P8/PrimeRBP.lean
+section F_PrimeRBP
+open Polynomial CompPoly Risch.GC Risch.GC.K Risch.G5.K Risch.AlgC Risch.AlgC.M4 Risch.AlgC.M2 Risch.AlgC.M4.P7
+  Risch.NumField Risch.AlgC.M4.P2
+variable {W : Type} [Inhabited W]
+def primeTestsRBP {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.poly)]
+    (R : DegOnePrime (NF P)) (C : Curve ℚ) (s : WSuppK (NF P) W) (Pφ : CompPoly.Extension.ExtensionParams ℚ)
+    [Fact (Irreducible Pφ.poly)] (xA : ℚ) : Bool :=
+  suppTestsP R (C.baseChange (NF P)) s && isDegOnePrime Pφ 1 R.p &&
+    baseTestP (nfAt Pφ R.p) (curveK Pφ C) (xA : NF Pφ) NF.gen
+
+section Exists
+variable (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+  {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput)
+theorem primeRBA_exists (hC : ClassP inp.C) (x₀ y₀ : ℚ) (hpt : ptTestQ inp.C x₀ y₀ = true) :
+    ∃ B, primeTestsP ((degOnePrimeNF P).find B 1) (inp.C.baseChange (NF P)) (supportPK F P S₀ inp 0)
+      (x₀ : NF P) (y₀ : NF P) = true := by
+  sorry
+
+theorem primeRBB_exists (hC : ClassP inp.C) (h1 : ¬(baseFactorP inp.C (xAPx inp.C hC)).natDegree = 1) :
+    haveI := fact_irreducible_of_checkIrrZ _ (xAP_ext_cond inp.C hC h1).1 _ (xAP_ext_cond inp.C hC h1).2
+    ∃ B, primeTestsRBP ((degOnePrimeNF P).find B 1) inp.C (supportPK F P S₀ inp 0)
+      (nfParams _ (xAP_ext_cond inp.C hC h1).1) (xAPx inp.C hC) = true := by
+  sorry
+
+end Exists
+def primeRBP (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput) (hC : ClassP inp.C) :
+    DegOnePrime (NF P) :=
+  match hA : basePtP inp.C with
+  | some (x₀, y₀) =>
+    primeP (degOnePrimeNF P) (inp.C.baseChange (NF P)) (supportPK F P S₀ inp 0) (x₀ : NF P) (y₀ : NF P)
+      (primeRBA_exists F P S₀ inp hC x₀ y₀ (basePtP_sound inp.C x₀ y₀ hA))
+  | none =>
+    if h1 : (baseFactorP inp.C (xAPx inp.C hC)).natDegree = 1 then
+      primeP (degOnePrimeNF P) (inp.C.baseChange (NF P)) (supportPK F P S₀ inp 0) (xAPx inp.C hC : NF P)
+        ((-(baseFactorP inp.C (xAPx inp.C hC)).coeff 0 : ℚ) : NF P)
+        (primeRBA_exists F P S₀ inp hC _ _ (nonWeier_lin inp.C _ (xAP_nonWeier inp.C hC) h1))
+    else
+      haveI := fact_irreducible_of_checkIrrZ _ (xAP_ext_cond inp.C hC h1).1 _ (xAP_ext_cond inp.C hC h1).2
+      (degOnePrimeNF P).find (Nat.find (primeRBB_exists F P S₀ inp hC h1)) 1
+
+end F_PrimeRBP
+
+-- P8/PrimeRBPSpec.lean
+section F_PrimeRBPSpec
+open Polynomial CompPoly Risch.GC Risch.GC.K Risch.G5.K Risch.AlgC Risch.AlgC.M4 Risch.AlgC.M2 Risch.AlgC.M4.P7
+  Risch.AlgC.M4.P6 Risch.NumField Risch.AlgC.M4.P2
+def TorsTransferK {K : Type} [Field K] [DecidableEq K] [CharZero K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (R : DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) : Prop :=
+  ∀ D : Risch.GC.K.Divisor C, degP C D = 0 → ∀ N : ℕ, 1 ≤ N →
+    LinEqP C.n (redBivσ σ C.toPoly) (N • redDivσP σ C D) 0 →
+    ((∃ a, Risch.GC.K.PrincipalRel C (N • D) 0 a) ↔ ∃ k : ℕ, 1 ≤ k ∧ ∃ a, Risch.GC.K.PrincipalRel C (k • D) 0 a)
+
+def GoodPrimeK (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput)
+    [Fact (Irreducible (inp.C.baseChange (NF P)).toPolyK)] (R : DegOnePrime (NF P)) : Prop :=
+  ∃ hp : R.p.Prime,
+    letI : Fact R.p.Prime := ⟨hp⟩
+    (∃ σ : NF P →+* ℚ_[R.p], R.Realizes σ) ∧
+      ∀ σ : NF P →+* ℚ_[R.p], R.Realizes σ →
+        RedHypP R σ (inp.C.baseChange (NF P)) (supportPK F P S₀ inp 0) ∧
+          TorsTransferK (inp.C.baseChange (NF P)) R σ
+
+section Aux
+variable {K K' K'' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K'] [DecidableEq K'] [CharZero K'] [Field K''] [DecidableEq K''] [CharZero K'']
+end Aux
+section A
+variable (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+  {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput)
+end A
+section B
+variable (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+  {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput)
+end B
+theorem primeRBP_spec (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput) [Fact (Irreducible inp.C.toPolyK)]
+    [Fact (Irreducible (inp.C.baseChange (NF P)).toPolyK)] (hC : ClassP inp.C) :
+    GoodPrimeK F P S₀ inp (primeRBP F P S₀ inp hC) := by
+  sorry
+
+end F_PrimeRBPSpec
+
+-- P8/RemBlocksP.lean
+section F_RemBlocksP
+open CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P6
+  Risch.AlgC.M4.P7
+def mulMatZ (C : Curve) (X : Fin C.n → ZQ) : Matrix (Fin C.n) (Fin C.n) ZQ :=
+  fun s j => ∑ i : Fin C.n, X i * CPolynomial.C (m3 (mcPowP C) i j s)
+
+def ldyZ (n : ℕ) (X : Fin n → ZQ) : Fin n → ZQ :=
+  fun k => if h : k.1 + 1 < n then CPolynomial.C (pC ((k.1 + 1 : ℕ) : ℚ)) * X ⟨k.1 + 1, h⟩ else 0
+
+def derZ (C : Curve) (X : Fin C.n → ZQ) : Fin C.n → ZQ :=
+  fun k => CPolynomial.C (invDenP C (fyP C)) * dxZ (X k) +
+    (mulMatZ C (ldyZ C.n X)).mulVec (fun j => CPolynomial.C (lget (yDerNumP C) j)) k
+
+def pCoordsZ (n : ℕ) (rows : List (List PQ)) : Fin n → ZQ := fun r => zqOf (rows.getD r.1 [])
+
+def ldTrP (C : Curve) (μ c : PQ) (X : Fin C.n → ZQ) : BElt :=
+  if hn : 0 < C.n then
+    if hd : 0 < μ.natDegree then
+      let M := mulMatZ C X
+      let N := M.det
+      let w : Fin C.n → ZQ := fun i => M.adjugate i ⟨0, hn⟩
+      let P := (mulMatZ C (derZ C X)).mulVec w
+      let S := zInv μ N hd
+      ⟨(List.range C.n).map (fun k => if h : k < C.n then trQ μ (zLift c * S * P ⟨k, h⟩) else 0),
+        invDenP C (fyP C) * (zMat μ N).det⟩
+    else bZero C.n
+  else bZero C.n
+
+def ldTermsP (C : Curve) (μ : PQ) (cu : PQ × AElt) : List (BElt × ℚ) :=
+  [(ldTrP C μ cu.1 (pCoordsZ C.n cu.2.num), 1), (ldTrP C μ cu.1 (yConst C.n (zqOf cu.2.den)), -1)]
+
+def remBlocksP (inp : AlgInput) (blocks : List (PQ × List (PQ × AElt))) : BElt :=
+  blocks.foldl (fun g b =>
+    ((factorQ b.1).flatMap fun fe => b.2.flatMap fun cu => ldTermsP inp.C fe.1 cu).foldl
+      (fun g ta => bsub inp.C.n g ta.1 ta.2) g) (P4.gP inp)
+
+end F_RemBlocksP
+
+-- P8/RbBranchP.lean
+section F_RbBranchP
+open CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P6
+  Risch.AlgC.M4.P7 Risch.NumField
+def rbFactorP (inp : AlgInput) (hC : ClassP inp.C) (i : ℕ) [Fact (Irreducible (resFieldP inp i).poly)] : RBOut :=
+  let F := Risch.AlgC.F2.factorSystemNF
+  let S₀ := Risch.GC.K.irrQZ
+  let P := resFieldP inp i
+  let CK := inp.C.baseChange (NF P)
+  let r := resDivPK F S₀ inp i 0
+  let ds : List (ℕ × Mults) := r.2.2.map fun Δ => (scaleOf Δ, divMults (scaleOf Δ) Δ)
+  if ds.any (fun gd => degWK r.2.1 gd.2 != 0) then .notPrin
+  else
+    let R := primeRBP F P S₀ inp hC
+    let Nks := ds.map fun gd => ordRedP R CK r.2.1 gd.2 (ordFuelP R.p CK.n)
+    if Nks.all Option.isSome then
+      let N := (Nks.map (·.getD 1)).foldl Nat.lcm 1
+      let prec := (ds.map fun gd => precNPK F P S₀ inp (Mults.smul (N : ℤ) gd.2)).foldl max 0
+      let s' := supportPK F P S₀ inp prec
+      let us := ds.map fun gd =>
+        (prinOfP CK s' (Mults.smul (N : ℤ) gd.2)).map fun pc => aeltOfK pc.u (piPow (s'.fins.map (·.π)) pc.aexp)
+      if us.all Option.isSome then .ok r.1 N (ds.map (·.1)) (us.map (·.getD default)) else .notPrin
+    else .noOrder
+
+def rbAtP (inp : AlgInput) (hC : ClassP inp.C) (i : ℕ) : RBOut :=
+  if hc : 2 ≤ ((resFactorsP inp).getD i 0).natDegree ∧
+      checkIrrZ ((resFactorsP inp).getD i 0) (zcertOf ((resFactorsP inp).getD i 0)) = true then
+    haveI := factResFieldP inp i hc.1 hc.2
+    rbFactorP inp hC i
+  else if ((resFactorsP inp).getD i 0).natDegree ≤ 1 then .ok 1 1 [] [] else .noOrder
+
+def logBlocksP (inp : AlgInput) (cs : List (List PQ)) (ms Ns : List ℕ) (gs : List (List ℕ))
+    (us : List (List AElt)) : List (PQ × List (PQ × AElt)) :=
+  (List.range (resFactorsP inp).length).filterMap fun i =>
+    if 2 ≤ ((resFactorsP inp).getD i 0).natDegree then
+      some ((resFactorsP inp).getD i 0, logEntries ((resFactorsP inp).getD i 0).natDegree (cs.getD i [])
+        (ms.getD i 1) (Ns.getD i 1) (gs.getD i []) (us.getD i []))
+    else none
+
+def rbBranchP (inp : AlgInput) (hC : ClassP inp.C) : AlgResult2 inp :=
+  match psiOf Risch.AlgC.F2.factorSystemNF (resFactorsP inp) with
+  | none => .refused .outOfScope
+  | some cs =>
+    let outs := (List.range (resFactorsP inp).length).map (rbAtP inp hC)
+    if outs.any RBOut.isNoOrder then .refused .outOfScope
+    else if outs.any RBOut.isNotPrin then .notElementary
+    else
+      let lb := logBlocksP inp cs (outs.map RBOut.mOf) (outs.map RBOut.NOf) (outs.map RBOut.gsOf)
+        (outs.map RBOut.usOf)
+      match P5.residueFreeP (M1.remIn inp (bReduce (remBlocksP inp lb))) with
+      | .integral a => .integral ⟨a.v, a.blocks ++ lb⟩
+      | .notElementary => .notElementary
+      | .refused why => .refused why
+
+def integrateM4 (inp : AlgInput) : AlgResult2 inp :=
+  if classPB inp.C && inp.den != 0 && P4.resZeroP inp then P5.residueFreeP inp
+  else if h : (classPB inp.C && inp.den != 0 && P4.resRatP inp) = true then
+    ratBranchP Risch.AlgC.F2.factorSystemNF Risch.GC.K.irrQZ inp ((guard2_iff inp).1 h).1
+  else if h : (classPB inp.C && inp.den != 0) = true then
+    rbBranchP inp ((classPB_iff inp.C).1 (by simp only [Bool.and_eq_true] at h; exact h.1))
+  else Risch.AlgC.M3.integrateM3 inp
+
+end F_RbBranchP
+
+-- P8/RbBranchTotP.lean
+section F_RbBranchTotP
+open Polynomial CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P6
+  Risch.AlgC.M4.P7 Risch.NumField
+theorem rbBranchP_ne_refused (inp : AlgInput) (hC : ClassP inp.C) (why : AlgRefuse) : rbBranchP inp hC ≠ .refused why := by
+  sorry
+
+end F_RbBranchTotP
+
+-- P8/RbBranchSoundP.lean
+section F_RbBranchSoundP
+open Polynomial CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P6
+  Risch.AlgC.M4.P7 Risch.NumField
+open scoped Differential
+variable {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L]
+  [CharZero L]
+section Tail
+variable {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)]
+end Tail
+section Branch
+theorem rbBranchP_holds (inp : AlgInput) (hC : ClassP inp.C) (hd : inp.den ≠ 0)
+    (hnl : ∃ Ri ∈ resFactorsP inp, 2 ≤ Ri.natDegree) (R : AlgReal inp Ck L) : (rbBranchP inp hC).Holds R := by
+  sorry
+
+end Branch
+end F_RbBranchSoundP
+
+-- P8/CompleteM4.lean
+section F_CompleteM4
+open Polynomial CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P7
+local notation "tp" => CompPoly.CPolynomial.toPoly
+theorem completeOn_M4 : CompleteOn2 S4 integrateM4 := by
+  sorry
+
+end F_CompleteM4
+```
+
+**The pin check.** `python3 ~/scratch/adr62/lean/gen_p8.py > P8Statements.lean`, compiled against the branch,
+passes (rc 0, 42 checks): 24 definitions by `pin_def`, and 9 theorems by `#same_type` and `#same_binders`.
+
+The negative control, `~/scratch/adr62/lean/test_p8_statements.py`, printed `test_p8_statements: 51 of 51 cases ok`
+(exit 0):
+- the honest block and a whitespace-only change pass;
+- 49 perturbations fail, by an elaboration or pin error, never a parse error. They cover every pinned definition and
+  statement.
+
+One finding: a first perturbation, `GoodPrimeK`'s support at precision `1` for `0`, passed. It is genuinely
+equivalent. `precP e N = max N (e + 1)` and every `e ≥ 1`, so `supportPK … 0` and `supportPK … 1` are definitionally
+equal. It was replaced by dropping the realizing `σ`, which fails.
+
+**Mutation table (checklist item 8), first part.** It covers the pieces the current tests reach: D1, D3, D7, and
+`rbAtP`'s linear case.
+
+Command: `python3 scripts/mutate_common.py ~/scratch/adr62/p8/mutants.json --root ~/scratch/wt-adr62
+--memory-max 16384 --strict-listings`, exit 0. The draft is the 12 library modules from `ResDivPK` to `RbBranchP`
+(rule 10), with their 57 theorems `sorry`'d. The tests are `Adr62P8RemB` and `Adr62P8ResDiv`. BASE is clean (20 s,
+6.5 GB). The summary: 15 caught, 2 equivalent, no unexplained survivors.
+
+| mutant | result |
+|---|---|
+| M1 `resPolyP`: `R∞` dropped | caught (4) |
+| M2 `resFactorsP`: not made monic | equivalent: `factorQ`'s factors are already monic (`factorQ_spec`) |
+| M3 `resPolyFinP`: `e_w` dropped | caught (2) |
+| M4 `resPolyInfP`: `ys` index 1 | caught (1) |
+| M5 `resDivPK`: scale `+ 1` | caught (1) |
+| M6, M7 `resDivPK`: coordinate `0` at ∞ / finite | caught (1, 1) |
+| M8 `mulMatZ`: `i, j` swapped | equivalent: `mcPowP`'s entry `(i, j)` is `yreduce (y^{i+j})`, symmetric |
+| M9 `ldyZ`: factor `k + 1` dropped | caught (1) |
+| M10, M11 `derZ`: `D_y` / `y`-part dropped | caught (4, 2) |
+| M12 `pCoordsZ`: row `0` | caught (2) |
+| M13–M15 `ldTrP`: adjugate transposed, `S` dropped, `D_y` dropped | caught (2, 6, 6) |
+| M16 `ldTermsP`: D-term sign | caught (2) |
+| M17 `rbAtP`: linear factor `notPrin` | caught (2) |
+
+A first run had three survivors. M2 and M8 are the equivalent ones above. M3 was a real gap: no finite place of the
+kept example is ramified. `Adr62P8ResDiv` now checks `resPolyFinP` on a hand place with `e = 3`.
+
+`rbFactorP`'s, `rbBranchP`'s, `remBlocksP`'s and `integrateM4`'s own mutants need an end-to-end run of the R-B path,
+which waits on the kept example's speed (§2.29.17).
+
+#### 2.29.19 The kept example end to end: where the time goes, and a proposal (2026-12-12)
+
+**Stage profile of `rbFactorP`** on the kept example, factor `i = 2` (the quadratic), under the gate lock. The run hit
+its 50-minute limit while building `supportPK`.
+
+| stage | result | time |
+|---|---|---|
+| `resFactorsP` | degrees `[1, 1, 2, 1]` | 0.1 s |
+| `resDivPK … 0` | `m = 3`, 2 coordinates | 1.6 s |
+| `primeRBP` | `p = 13` | 2.0 s |
+| `ordRedP`, coordinate 0 | order **21** | **1,672 s** |
+| `ordRedP`, coordinate 1 | order 3 | 0.03 s |
+| `precNPK` | `N = 21`: precisions 360, 47, so `prec = 360` | — |
+| `supportPK 360` | not finished in the remaining ~20 min | > 1,200 s |
+
+**The order search per step** (coordinate 0, after §2.29.17's `@[csimp]`):
+
+| `N` | system | build | kernel |
+|---|---|---|---|
+| 7 | 147 × 147 | 4.6 s | 6.9 s |
+| 14 | 294 × 294 | 33 s | 54 s |
+| 21 | 441 × 441 | 104 s | 187 s |
+
+The order is 21, the largest possible (`#E(F₁₃) = 21`), so all 21 steps run.
+
+**`kernelArr`: one inverse per pivot** (`@[csimp] kernelArr_eq_I`, `Risch/Linear/Arr.lean`). The signed recursion
+divides by the pivot once per matrix entry (`c i = M (p.succAbove i) 0 / M p 0` inside the entry function), and once
+per back-substitution. `kernelArrI` inverts the pivot once per level and computes the row factors once per row. It is
+proved equal by the same recursion as `kernelArr_eq` (`div_eq_mul_inv`), and the output is identical on random
+matrices over `F₁₃`: 10.2 → 4.3 s at 150 × 160, 75 → 31 s at 300 × 310, 169 → 36 s at 441 × 441. Per the lead's
+overnight rule, this `@[csimp]` counts as signed off.
+
+Built and checked on the kept example (commit 57af522e; full `lake build` green, 6081 jobs; axioms `propext`,
+`Classical.choice`, `Quot.sound`). `ordRedP` on factor 2, under the gate lock
+(`~/scratch/adr62/p8/prof/ordfull.lean`): coordinate 0 gives `some 21` in **857 s** (was 1,672 s), and coordinate 1
+gives `some 3` in 0.03 s. These are the same answers as before. `Test/Adr62P8RemB.lean` (12 s, 4.9 GB) and
+`Test/Adr62P8ResDiv.lean` (18 s, 5.9 GB) pass unchanged. The P7 tests also pass unchanged (not under the lock): `PrimeP` 4.2 s, `RemP` 4.3 s, `Run` 27 s (was 41 s), `RunExt`
+29 s (was 45 s), `RunTors` 114 s (was 169 s), each at 4.9–5.9 GB.
+
+**The remaining cost is `ZMod p` arithmetic.** All of this is evaluated by `#eval`, interpreted. Measured on 10⁷
+iterations:
+- a `ZMod 13` multiply-add takes 6.2 µs, against 0.33 µs for the same `Nat` arithmetic with `% 13` (19×);
+- a `ZMod 13` inverse takes 7.6 µs.
+
+`ZMod`'s ring structure is defined by a `match` on the modulus, and every operation goes through it. The order
+search's rows and kernel are over `ZMod p`, so most of their remaining time is this overhead, not the algorithm.
+
+**Proposal (amended bodies, for decision).** The order search cannot reach the kept example through `@[csimp]` on the
+current bodies alone. Two changes would.
+
+1. **A fast prime field for the order search** (P6-D: `ordRedP`/`ordSearchP`'s arithmetic). Run the rows and the
+   kernel over `FP p`, a type of residues `< p` with `Nat` arithmetic and the inverse by Fermat, with a proved
+   `Field` structure and a ring isomorphism to `ZMod p`. The answer (the least `N` with a solvable system) is
+   transported along the isomorphism. Expected gain: about 19× on top of `kernelArrI`.
+
+   This could be a `@[csimp]`, but its proof needs the elimination to commute with a ring isomorphism (the pivot
+   search reads `≠ 0`, preserved by any isomorphism). That is a few hundred lines, so I bring it as a proposal rather
+   than build it overnight. An amended body (the signed `ordSearchP` stated over `FP p`) has the same cost and a
+   simpler proof.
+2. **The precision.** `precNPK` (P8-D4, signed) grows with `N·|Δ|`. At `N = 21` it asks for 360 series terms over
+   `Kᵢ` at every place, and `supportPK 360` alone exceeds 20 minutes. A tighter bound would need its own soundness
+   proof (P8-S2), so it is a signed-text change.
+
+**Growth with the precision** (factor 2 of the kept example, under the gate lock, a 50-minute limit;
+`~/scratch/adr62/p8/prof/prec.lean`):
+
+| call | result | time |
+|---|---|---|
+| `supportPK 47` | 47 terms at each of the 4 finite and 3 infinite places | 9.8 s |
+| `prinOfP`, coordinate 0, `N = 3`, precision 47 | `none` (its order is 21) | 152 s |
+| `prinOfP`, coordinate 1, `N = 3`, precision 47 | `some` (its order is 3) | 15 s |
+| `supportPK 120` | 120 terms at each place | 105 s |
+| `prinOfP`, coordinate 0, `N = 21`, precision 120 | not finished | > 40 min (stopped by the limit, rc 124) |
+
+`supportPK` grows about as precision^2.5 (47 → 120: 10.7×), which predicts about 27 minutes at precision 360.
+`prinOfP` at `N = 21` did not finish even at a third of the precision `precNPK` asks for. **So the kept example's
+R-B path stays out of reach of `#eval` even with a fast order search:** after `ordRedP`, `rbFactorP` still needs
+`supportPK 360` (about half an hour) and `prinOfP` at `N = 21` and precision 360 (hours, by the precision-120 run).
+Point 2 is therefore the larger of the two, and neither is a `@[csimp]` on the signed bodies.
+
+**Status of the proofs.** P8-S4, S5 and T2 do not depend on any of this: they are proved (§2.29.17).
+
+#### 2.29.20 End-to-end tests of the R-B path, and mutation table part 2 (2026-12-12)
+
+The kept example cannot run (§2.29.19), so the end-to-end tests (checklist item 5) use inputs found by a short search.
+Each was profiled under the gate lock first (`~/scratch/adr62/p8/cand/`, `~/scratch/adr62/p8/prof/stages2.lean`).
+
+| input | curve | path | answer | time (profile) |
+|---|---|---|---|---|
+| `dx/(x² − 2)` | `x³ + y³ = 7` | factor `z² − 1/8`; `p = 17`; `N = 1`; precision 8; `prinOfP` some | integral, one block | 17 s |
+| the same `+ dx/y²` | `x³ + y³ = 7` | as above; P5 on the remainder | notElementary | — |
+| `y dx/x` | `x³ + y³ = 8` | factor `z² + 2z + 4` (the flexes); `p = 7`; `N = 3`; precision 15 | integral, one block | 18 s |
+| `y dx/(x − 1)` | `x³ + y³ = 9` | factors `z² + z + 1`, `z² + 2z + 4`; `p = 7`; `N = 1`; `prinOfP` none | notElementary | 22 s |
+
+Rejected candidates: `y`, `x + y`, `1 + y`, `y²` and `y − 1` over `x² − 2` on `x³ + y³ = 7`. Each has a residue factor
+of degree 6 (`y` at the places over `±√2`), and none finished within 10 minutes. Their quadratic factors were all
+principal at `N = 3`.
+
+The fourth input reaches `rbFactorP`'s `prinOfP = none` exit, which P7 listed as a known gap for the rational path
+(the Fermat cubic has rank 0). `(1, 2)` has infinite order on `x³ + y³ = 9`, and the divisor `(1, 2ω) − (1, 2ω²)`
+reduces to order 1 at `p = 7` without being principal.
+
+**Tests** (be024ab8): `Test/Adr62P8Rb.lean` holds the first two inputs and the degree test forced on the computed
+support (honest degrees `[0, 0]`; with one multiplicity at infinity raised, both nonzero). It takes 72 s at 5.6 GB.
+`Test/Adr62P8RbTors.lean` holds the last two and takes 89 s at 5.6 GB. Pinned values: the factors, `rbAtP`'s
+`N`, `m` and scales, `notPrin` per factor, and the blocks' factors and coefficients. Each heavy value is computed
+once, inside one `#guard`; the first version recomputed them per guard and took 259 s.
+
+**Mutation table, part 2 (checklist item 8).** It covers D4's `precNPK` and D6: `rbFactorP`, `rbBranchP` and
+`logBlocksP`.
+
+Command: `scripts/heavy_run.sh python3 scripts/mutate_common.py ~/scratch/adr62/p8/mutants2.json --root
+~/scratch/wt-adr62 --memory-max 16384 --strict-listings`, exit 0. The tests are part 1's two plus
+`Adr62P8Rb` and `Adr62P8RbTors`.
+
+The draft is part 1's 12 modules plus the 14 proof modules from `ResDivPKSpec` to `RbBranchSoundP` (rule 10), 26 in
+all. All 147 of their theorems are `sorry`'d. The proof modules are included so that the `required` listings can
+name their statements. BASE is clean (176 s, 6.4 GB).
+
+| mutant | result |
+|---|---|
+| M18 `rbFactorP`: degree test removed | required by `rbFactorP_ne_noOrder` (S5) |
+| M19 `rbFactorP`: `N` the product, not the lcm | caught (2) |
+| M20 `rbFactorP`: precision the min | caught (4) |
+| M21 `rbFactorP`: no order gives `notPrin` | required by `rbFactorP_notPrin` (S4) |
+| M22 `rbFactorP`: `prinOfP = none` gives `noOrder` | caught (2) |
+| M23 `rbFactorP`: `prinOfP` without `N` | caught (2) |
+| M24 `rbFactorP`: scales dropped | caught (2) |
+| M25 `rbFactorP`: the `π`-power dropped from `u` | caught (2) |
+| M26 `rbBranchP`: `noOrder` check removed | required by `rbBranchP_holds` (S4) |
+| M27 `rbBranchP`: `notPrin` refused | caught (1) |
+| M28 `rbBranchP`: log blocks dropped | caught (2) |
+| M29 `rbBranchP`: remainder of no blocks | caught (2) |
+| M30 `logBlocksP`: linear factors too | caught (3) |
+| M31 `precNPK`: infinite bound dropped | required by `precPP_supportPK` (S2) |
+
+Summary: 10 caught, 4 required by a statement, no unexplained survivors.
+
+**The required listings were checked at once (rule 7's debt).** Each mutant was applied to the library and
+`lake build Risch.AlgC.M4.P8.CompleteM4` was run (`~/scratch/adr62/p8/req_check.py`).
+- M18 breaks `rbFactorP_ne_noOrder` (RbBranchTotP.lean:89, the step that derives `degWK = 0` for
+  `ordRedP_complete`).
+- M21 breaks `rbFactorP_notPrin` (RbOutP.lean:104).
+- M26 breaks `rbBranchP_holds` (RbBranchSoundP.lean:232, the step that reads `isNoOrder = false` per factor).
+- M31 breaks `precPP_supportPK` (PrecNPK.lean:248, `omega`).
+
+The first versions of M18 and M26 replaced the whole `if`. They broke `rewrite`s by shape alone, so both were
+redone keeping the shape (`… && false` inside the predicate); the breaks above are from the redone versions. The
+first M19 (`(· * ·)`, then an unannotated `fun`) did not elaborate: `N` was inferred as `ℤ`. The final one is
+`fun a b : ℕ => a * b`.
+
+No test reaches M18, M21 or M26 on a real input. The degree is zero on any honest divisor (the forced test checks the
+degree function itself). `ordRedP` always finds an order on class P (S5). And so `noOrder` never occurs.
+#### 2.29.21 The class P corpus (2026-12-12)
+
+The plan's corpus (§2.29.2 item 10): 20 inputs on the cubics `x³ + y³ = c` (c = 1, 3, 7, 8, 9) and the quartics
+`x⁴ + y⁴ = 1, 2`, on every path. One `#eval` ran under the gate lock with a 50-minute limit
+(`~/scratch/adr62/p8/corpus/corpus.lean`, rc 0). The curve `C1 : y³ + x³ − 1` is the Fermat cubic, and `Q1` is the
+Fermat quartic. The path is the branch `integrateM4` takes.
+
+| input | class P | path | answer | time |
+|---|---|---|---|---|
+| `C1 (x+y)'/(x+y)` | true | P7 | integral 1 | 2.4 s |
+| `C1 (1/3)(y-1)'/(y-1)` | true | P7 | integral 1 | 7.3 s |
+| `C1 g + dx/y^2` | true | P7 | notElementary | 4.1 s |
+| `C1 (xy)'` | true | P5 | integral 0 | 1.1 s |
+| `C1 dx/y^2` | true | P5 | notElementary | 0.3 s |
+| `C1 y dx/x` | true | P8 | integral 1 | 18.0 s |
+| `C1 dx/(x^2+x+1)` | true | P8 | integral 1 | 9.0 s |
+| `C3 (x+y)'/(x+y)` | true | P7 | integral 1 | 2.8 s |
+| `C7 dx/(x^2-2)` | true | P8 | integral 1 | 17.2 s |
+| `C7 dx/(x^2-2) + dx/y^2` | true | P8 | notElementary | 23.8 s |
+| `C7 dx/(x^2+1)` | true | P8 | integral 1 | 16.2 s |
+| `C7 x dx/(x^2-3)` | true | P7 | integral 1 | 2.3 s |
+| `C7 dx/(x^3-2)` | true | P8 | integral 1 | 441.4 s |
+| `C8 y dx/x` | true | P8 | integral 1 | 18.1 s |
+| `C9 y dx/(x-1)` | true | P8 | notElementary | 22.0 s |
+| `Q1 (x+y)'/(x+y)` | true | P7 | integral 1 | 272.6 s |
+| `Q1 y dx/x` | true | P8 | integral 1 | 425.4 s |
+| `Q1 dx/(x^2-2)` | true | P8 | integral 1 | 207.6 s |
+| `Q2 dx/(x^2+1)` | true | P8 | integral 1 | 41.7 s |
+| `N2 dx/x on y^2 = x` | false | M3 | refused | 0.0 s |
+
+**Reading.**
+- **No class P input is refused**, as S5 and T2 require. The answers agree with what is known of these integrands:
+  - integrands in `x` alone are elementary;
+  - `y dx/x` is elementary on `C1`, `C8` and `Q1`: the non-rational places over `x = 0` differ by torsion (flexes on
+    the cubics);
+  - `y dx/(x − 1)` on `C9` is not (§2.29.20);
+  - `dx/y²` is of the first kind.
+- **Time.** Fifteen entries take under 45 s. The cubic residue factor (`dx/(x³ − 2)` on `C7`, 441 s) and the
+  quartic `Q1` (208–425 s, including P7's path at 273 s) are slow. Both have places of larger degree over the residue
+  field, so `resDivPK` and `primeRBP` work over larger extensions. Profiling them is a follow-up; it does not
+  block P8.
+- **Guards in `Test/`.** The four end-to-end R-B inputs are in `Adr62P8Rb` and `Adr62P8RbTors` (72 s and 89 s),
+  which `run_tests.py`'s default 300 s limit bounds. No `BUDGET` entry is needed. The slow entries stay out of `Test/`.
+
+#### 2.29.22 Sign-off of S4, S5 and T2, and the §2.17 anchor (2026-12-12)
+
+**The lead (2026-12-12), verbatim:**
+
+> S4, S5 and T2 signed off on one condition: T2 must be exactly the
+> §2.17 text (completeOn_M4 : CompleteOn2 S4 integrateM4, S4 cumulative),
+> pinned against that original text. Then preflight and gate adr62-m4.
+> §2.29.19 deferred to a follow-up phase after the gate: scope both
+> options (fast prime field; tighter precision bound), preferring
+> @[csimp] proved-equal changes; the bound change comes with its own
+> sign-off. Also profile the five slow corpus entries then.
+
+**The condition holds, and is now pinned.** §2.29.18's pin check took T2's text from §2.29.18's block, which
+`make_block.py` extracts from the library, so it did not check against §2.17. `gen_p8.py` now also reads §2.17
+itself:
+- It collects every backticked `completeOn_M4 : …` and `S4 inp := …` in §2.17 and requires one distinct text of
+  each. §2.17 has T2 three times, all `CompleteOn2 S4 integrateM4`, and `S4` once,
+  `S3 inp ∨ (ClassP inp.C ∧ inp.den ≠ 0)`.
+- It emits `S4_217` from §2.17's `S4` text and pins it to the library's `Risch.AlgC.M4.S4` by `pin_def`.
+- It emits `completeOn_M4_217` from §2.17's T2 text over `S4_217`, proves it by the library's `completeOn_M4`, and
+  checks it by `#same_type` and `#same_binders`.
+- A `#guard` checks that §2.29.18's T2 text equals §2.17's.
+
+The check passes (rc 0, 46 checks: §2.29.18's 42 plus these 4).
+
+Negative controls (`test_p8_statements.py`): the 51 earlier cases plus 6 on §2.17's own text. Each of the
+following must fail:
+- `S4` made non-cumulative;
+- `S4` without `inp.den ≠ 0`;
+- `S4` with `∧` for `∨`;
+- one of T2's three occurrences changed to `S3`;
+- all three changed to `Risch.AlgC.M3.S3`.
+
+A whitespace-only change (rewrapping `S4`'s line) must pass. Result: **57 of 57 cases ok, exit 0** (`~/scratch/adr62/lean/test_p8_statements.log`).
+
+**Deferred (lead):** §2.29.19's two options are scoped in a follow-up phase after the gate, preferring `@[csimp]`
+changes proved equal to the signed bodies. A precision-bound change comes with its own sign-off. The five slow
+corpus entries (§2.29.21) are profiled then.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib

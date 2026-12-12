@@ -179,6 +179,11 @@ why we use CompPoly at all.
     (`#guard noLedgerB …`, `Test/Adr63NonVacuity.lean`) plus the check's soundness lemma
     (`noLedgerB_spec`), not by a kernel proof. The lead decided on 2026-12-10 not to schedule making
     this arithmetic kernel-reducible.
+  - Factorization over `ℚ` (`factorQ`, CompPoly) in the kernel runs out of memory rather than getting stuck.
+    `decide +kernel` on `2 ≤ ((resFactorsP inpB).getD 2 0).natDegree` was tried on the residue polynomial of
+    `x³ + y³ = 7` with `(y² − y + 1)/(3(x − 2))`: degree 16, factors of degrees 1, 1, 2 and 1. It was killed at the
+    16 GB cap after 2 min 29 s (peak RSS 21 GB; ADR 0062 §2.29.9, 2026-12-11). Tests therefore evaluate `resDivPK`
+    behind a checked `Option` wrapper (`factResFieldP` from `checkIrrZ`) instead of proving the degree in the kernel.
 - **Policy constraint:** `native_decide` adds an axiom, which our policy forbids (CLAUDE.md rule 3).
 - **Where:**
   - ADR 0003 §6 "Per-example verification".

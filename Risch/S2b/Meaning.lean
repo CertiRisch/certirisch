@@ -1,4 +1,4 @@
-import Risch.S2b.Rel
+import Risch.S2b.Rad
 
 /-!
 # ADR 0051 S2b-C1: the answers and their meaning (C-D1, C-D2, C-D4)
@@ -53,12 +53,13 @@ inductive ResultE (rep : FQRep) (e₀ : ExprK (FQ k)) where
       (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
         (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o)
       (hd : o.descent = none) (r : RischResultK o.T o.top)
-  /-- **(v2, H-3, route (a), the spike's W-2)** a non-free ledger with a checked radical relation
-  `σ_j^p = β` and split `top = Σ σ_jⁱ·fᵢ + (σ_j^p − β)·g`: each `fᵢ` run (C-S4, C-S5) -/
+  /-- **(v2, H-3, route (a), the spike's W-2; re-typed, ADR 0064 N1, signed off 2026-12-11)** a
+  non-free ledger with a checked radical certificate (cyclic generators `θ_g^{n_g} = w_g`) and split
+  `top = Σ_e θ^e·f_e + Σ_g (θ_g^{n_g} − w_g)·h_g`: each part run (N1-S1, N1-S2) -/
   | ranRel (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
       (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
         (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o)
-      (hd : o.descent = none) (rc : RelCert) (sc : SplitCert (m := k + nEL e₀) o.n)
+      (hd : o.descent = none) (rc : RadCert) (sc : SplitCertR (k + nEL e₀) o.n)
       (parts : List (Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f))
   | refused (why : RefuseE)
 
@@ -92,6 +93,43 @@ def LedgerInA {K₀ K : Type} [Field K₀] [Field K] (ι : K₀ → K) (σ : Lis
 with nonzero image lies in the subring (so `ψ` extends to it). -/
 def InSpec {K₀ K : Type} [Field K] (ι : K₀ → K) (σ : List K) (ψ : SubR ι σ →+* C) (x : K) : Prop :=
   ∃ (y : K) (hy : y ∈ SubR ι σ) (_ : y * x ∈ SubR ι σ), ψ ⟨y, hy⟩ ≠ 0
+
+/-- **ADR 0064 N1-D6.** The free part `F = ι(K₀)(free symbols)` as a subfield of `FQ (k + J)`. -/
+def freeField (rep : FQRep) (k J : ℕ) (dep : List ℕ) : Subfield (FQ (k + J)) :=
+  Subfield.closure (Set.range (cfFQ rep k J).ι ∪
+    {y | ∃ i < J, ¬ i ∈ dep ∧ y = (cfFQ rep k J).σ.getD i 0})
+
+/-- **ADR 0064 N1-D6.** `R_D = F[σ_D]`, the domain of the reading `ψ`. -/
+def radRing (rep : FQRep) (k J : ℕ) (dep : List ℕ) : Subring (FQ (k + J)) :=
+  Subring.closure ((freeField rep k J dep : Set (FQ (k + J))) ∪
+    {y | ∃ j ∈ dep, y = (cfFQ rep k J).σ.getD j 0})
+
+/-- **ADR 0064 N1-D6 (C-D4's `ranRel` clause, amended; signed off 2026-12-11, with `CertInA`'s
+division clause added at N1.1; amended at §10 and A1, 2026-12-12). The hypothesis of a radical
+answer**: a reading `κ'` of `FQ (k + J)` extending `κ` and an evaluation `ψ` of `R_D` agreeing with
+`κ'` on `F`, under which every ledger entry is consistent (its exponent in `A`, `E(a) = b`), the
+certificate's shifts are read into `A` and `A` is closed under its scales (`CertInA`'s clauses
+through `ψ`), and **the radical monomials `Π ψ(θ_g)^{e_g}`, `e ∈ Π [0, n_g)`, are linearly
+independent over `κ'(F)`** (the full degree `Π n_g`; decision N1-a), each generator's value read as
+`ψ` of its monomial `θ_g = Π_e b_e^{us_e}`. -/
+def HypRad (rep : FQRep) (k J : ℕ) (κ : FQ k →+* C) (S : ExpLog L)
+    (Lg : List (LedgerE (FQ (k + J)))) (rc : RadCert) (sh : List (FQ (k + J)))
+    (vs : List (ℕ × AnnC (FQ (k + J)))) : Prop :=
+  ∃ (κ' : FQ (k + J) →+* C) (ψ : radRing rep k J rc.dep →+* C),
+    (∀ c₀, κ' ((cfFQ rep k J).ι c₀) = κ c₀) ∧
+    (∀ y (hy : y ∈ radRing rep k J rc.dep), y ∈ freeField rep k J rc.dep → ψ ⟨y, hy⟩ = κ' y) ∧
+    (∀ ent ∈ Lg, ∃ (ha : ent.a (cfFQ rep k J).σ ∈ radRing rep k J rc.dep)
+        (hb : ent.b (cfFQ rep k J).σ ∈ radRing rep k J rc.dep),
+      algebraMap C L (ψ ⟨_, ha⟩) ∈ S.A ∧ match ent with
+        | .logK _ _ _ true => S.E (2 * algebraMap C L (ψ ⟨_, ha⟩)) = algebraMap C L (ψ ⟨_, hb⟩) ^ 2
+        | _ => S.E (algebraMap C L (ψ ⟨_, ha⟩)) = algebraMap C L (ψ ⟨_, hb⟩)) ∧
+    (∀ y ∈ sh, ∃ hy : y ∈ radRing rep k J rc.dep, algebraMap C L (ψ ⟨y, hy⟩) ∈ S.A) ∧
+    (∀ pa ∈ vs, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → ∀ a ∈ S.A, a / (d : L) ∈ S.A) ∧
+    ∃ hθ : ∀ g ∈ rc.gens, g.mono (cfFQ rep k J).σ Lg ∈ radRing rep k J rc.dep,
+      LinearIndependent (κ'.comp (freeField rep k J rc.dep).subtype).fieldRange
+        (fun e : {e // e ∈ boxIdx (rc.gens.map (·.n))} =>
+          (((rc.gens.attach.zip e.1).map fun ge =>
+            ψ ⟨ge.1.1.mono (cfFQ rep k J).σ Lg, hθ ge.1.1 ge.1.2⟩ ^ ge.2).prod : C))
 
 /-- **C-D4c (v2, H-3, route (a)). A log-closed extension of the structure** in which a hypothesis
 `hyp` holds (the witness generators' logs are realized there; the review of ADR 0055 v2's H3
@@ -172,16 +210,7 @@ def ResultE.Hyp {rep : FQRep} {e₀ : ExprK (FQ k)} (κ : FQ k →+* C) (S : Exp
       ∃ κ' : FQ (k + nEL e₀) →+* C, (∀ c₀, κ' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧
         LedgerConsistent (cfFQ rep k (nEL e₀)).σ o.ledger κ' S' ∧
         CertInAκ (cfFQ rep k (nEL e₀)).σ c o κ' S'
-  | .ranRel c o _ _ rc sc parts =>
-      ∃ (s : List C) (ψ : SubR (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ →+* C),
-        CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ s S ∧
-        LedgerInAψ (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ o.ledger κ s S ψ ∧
-        (∀ x ∈ (sc.fs.flatMap (coeffsF o.n)) ++ coeffsF o.n sc.g,
-          InSpec (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ ψ x) ∧
-        (∃ κ' : FQ (k + nEL e₀) →+* C, (∀ c₀, κ' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧
-            (∀ i < nEL e₀, i ≠ rc.j → κ' ((cfFQ rep k (nEL e₀)).σ.getD i 0) = s.getD i 0) ∧
-            LedgerConsistent (cfFQ rep k (nEL e₀)).σ
-              (o.ledger.filter fun ent => ent.idx ≠ rc.j) κ' S)
+  | .ranRel c o _ _ rc _ _ => HypRad rep k (nEL e₀) κ S o.ledger rc o.sh c.visit
   | _ => True
 
 end Meaning
