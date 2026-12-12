@@ -1827,3 +1827,59 @@ tests and the trust base `14ca587f` are on `main`.
 **Decision needed:** (M) or (C′). Until then I work on the pieces either option needs:
 `RadCert.check`'s completeness (the Smith form), `RadFlatRun` carried to the output, `freeE` on the
 free entries, and the assembly.
+
+### 16.10 (M): the amended texts, for sign-off (draft `0064-draft/N1S4MDraft.lean`)
+
+**The lead's decision (2026-12-12), verbatim:** "(M) signed off in principle: RelProp gains the
+input's subterms and the certificate's visits, radRoute passes them, and radDyn's producer uses the
+mirrored walk. Bring the amended RelProp, radRoute and C-D13 texts for sign-off before building on
+them. N1.2 trigger raised to 9,000 raw; stop and report if the Smith-form correctness proof or the
+real-value reading of dependent symbols runs well past its estimate. Continue the shared pieces
+meanwhile."
+
+The draft compiles against `main` (`46f21a17`). Names carry an `M` suffix.
+
+- **C-D12 `RelProp` (amended).** The proposer takes the input's subterms and the certificate's visits,
+  then the symbols, the ledger and `top`.
+  - Rule 9c: both inputs are the run's. The subterms are computed from `e₀`, and the visits come from
+    the certificate that `repOfC` checked.
+  - The proposer stays untrusted. Every candidate is re-checked by N1-D2 and N1-D3, so soundness
+    (N1-S3) holds for any proposer, unchanged.
+- **N1-D5 `radRoute` (amended).** It gains the certificate `c`, which `relRoute` has, and passes
+  `(e₀.mapC ι).subterms` and `c.visit`. The candidate filter and the parts are §16.7's.
+- **C-D13's body (amended).**
+  - `radDyn` passes the subterms and visits to `reduceTop`.
+  - `reduceTop` computes `top = A/B` by the mirrored walk (`mwalkW`), then runs `splitFrom`:
+    §16.8's reduction, box inverse and assembly, unchanged.
+  - New untrusted helpers:
+    - `wpEmb`, a pair's value;
+    - `descendLv`, a tower datum descended coefficientwise, each coefficient checked free;
+    - the mirror's state `MSt` and the visit `mvisitW`, the spike's prototype on §16.8's `WP`
+      arithmetic.
+  - `toPair` is no longer used.
+- **Why it removes the canonical-form step.**
+  - The mirror's `B` is a product of the inverted subterms' numerators.
+  - Each has a nonzero reading because the input is defined, by induction over the walk.
+  - The tower data are the run's own (free by `RadFlatRun` (i), the run's check), so `descendLv`'s
+    exactness is the existing descent lemma.
+
+**Sanity tests** (`#guard`s in the draft):
+- The mirrored producer's candidate passes `RadCert.check` and the W check on the related-radical
+  inputs: `√2·e^{x²}`, `e^{x²}/(x − √2)`, `e^{x²}/(1 + √2)`, `1/(x − √2)`, `2^{1/4}·√2·e^{x²}`
+  (order 4), `2^{1/6}·2^{1/3}·e^{x²}` (order 6) and `√2·√3·e^{x²}` (two generators).
+- `e^{x²}/(√4 + 2)`, outside `KummerRun`, gets no candidate.
+- Negative control: a flipped guard fails.
+
+**Pre-sign-off checklist rows:**
+- **Rule 9c,** as above.
+- **Conservativity (item 11).** `radRoute`'s filter is unchanged. Every `S2bRunE`, `S2bRadDyn`, `S2bC1`,
+  `S2bC2` and `FFCanonRuns` answer must stay as it is once the branch is amended. Those tests call
+  `radDyn` through `RelProp`, so they get the new arguments.
+- **Mutants for the trust base**, when the branch is amended:
+  - `radRoute` passing `[]` for the subterms or the visits;
+  - `RelProp` without the visits;
+  - `radDyn` with the split from `toPair` instead of the walk;
+  - the `relDyn` pin re-targeted.
+
+**Decision needed:** sign off the amended C-D12 `RelProp`, N1-D5 `radRoute` and C-D13's body
+(`radDyn`, `reduceTop`).
