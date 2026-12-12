@@ -8637,6 +8637,79 @@ the timing re-run).**
 
 Option 1's fast field comes last, and only if the kernel is then what remains.
 
+#### 2.29.24 Follow-up phase: the `@[csimp]` changes, built and re-measured (2026-12-12)
+
+**The lead (2026-12-12):** "Milestone 4 complete; well done. Build the @[csimp] changes in order: (f) prime search,
+(c)+(d) series code, (e) prinOfP's condition columns, (a)+(b) order-search rows; each proved equal to the signed body,
+with the usual full-output comparison before merging. Then re-measure the five slow entries and the kept example.
+Propose the P8-D4 precision change only after that, if still needed. Option 1 (fast prime field) dropped."
+
+All six are on branch `adr62-fast`, one commit each. No signed text changed: each is a `@[csimp]` lemma `@f = @fF`, so it
+replaces compiled code only. Every lemma depends only on `propext`, `Classical.choice` and `Quot.sound`, as do
+`hList_eq_Y` and the helpers (`#print axioms`).
+
+| item | commit | replaced | how | equality |
+|---|---|---|---|---|
+| (f) | `512a73ee` | `primeExtP`, `primeRatP`, `primeRBP` | `jumpFind`: from bound B, jump straight to `(D.find B 1).p` when the tests fail (`PrimeJump.lean`) | `jumpFind_eq` (`= Nat.find hex`) for every *stepwise* system: `find` constant on `B ≤ B′ < (find B).p`; `stepwise_NF`, `stepwise_Q` |
+| (c)+(d) | `6e906500` | `smul'`, `sadd` (`Risch/GC/Places/Defs.lean`) | arrays instead of `lget`; zero products skipped | `smul'_eq_F`, `sadd_eq_F` |
+| (e) | `7796ecbc` | `prinOfP` | `x(t)` and `y`'s powers computed once per place (`PlCacheP`), not per unknown; the denominator series, never read, dropped | `prinOfP_eq_F`, via `condAllK_eq_C`, `condInfP_eq_C`, `condVecCP_eq` |
+| (b) | `6e37bdc3` | `oMulF` (M1, the compiled `oMul`) | sum over `b`'s indices only (`min(i+1, b.length)` terms, reflected), zero products skipped: `x = ᾱ + t` has two terms | `oMul_eq_oMulF` re-proved |
+| (a) | `38aed1b3` | `branchP` | the y-branch (`e = 1`) by `hListY`: the powers of `Z` kept column by column, column `i` added twice (`Zᵢ = 0`, then the new `Zᵢ`): `O(c²)` per power instead of `O(c³)`; `e > 1` keeps `hList` | `branchP_eq_F` from `hList_eq_Y`, through the coefficient model `mulC`/`powC`/`compC`/`evalC` (the `i`-th coefficient depends only on coefficients `≤ i`, not on the truncation) |
+
+**Full-output comparison.** `dump_old.lean`/`dump_new.lean` print `integrateM4`'s full answer for the 20 corpus inputs
+of §2.29.21 (answer, path, complete witness). The pre-change build (main at `dc808c5`) and the branch give
+byte-identical files: after (f)+(c)+(d) (`dump_new.log`) and after all six (`dump_new2.log`); `cmp` silent both times.
+
+**Re-measured** (under `flock ~/scratch/ci-local/lock timeout N`; probes and logs in `~/scratch/adr62/p9scope/bench/`).
+
+The five slow corpus entries (`prof5.lean`; before = §2.29.23 item 5):
+
+| entry | total before → after | main change |
+|---|---|---|
+| Q1 y dx/x | 426 s → 120 s | `primeRBP` 340 s → 43 s (p = 113) |
+| Q1 dx/(x²−2) | 206 s → 71 s | `primeRBP` 147 s → 25 s (p = 23) |
+| Q2 dx/(x²+1) | 41 s → 36 s | — |
+| Q1 (x+y)′/(x+y) | 227 s → 230 s | unchanged: `resDivP` 126 → 129 s, `primeRatP` 22 s |
+| C7 dx/(x³−2) | 434 s → 437 s | unchanged: `resDivPK` 95 → 109 s, `primeRBP` 66 → 64 s, `supportPK` 62 → 63 s |
+
+So (c)+(d) did not touch `resDivP`/`resDivPK`/`supportPK`: §2.29.23's guess that they were `smul'`/`sevalQ` costs was
+wrong. Their cost is elsewhere and has not been broken down.
+
+The kept example (x³ + y³ = 7, `inpB`, factor 2):
+
+- the order search's rows (`rows.lean`), N = 21:
+
+| place | c | branch before → after | columns before → after |
+|---|---|---|---|
+| finite | 63 | 1.5 s → 0.06 s | 3.0 s → 1.8 s |
+| infinity | 231 | 52.8 s → 0.49 s | 23.6 s → 10.2 s |
+| infinity | 147 | 14.2 s → 0.20 s | 9.8 s → 4.2 s |
+
+  about 105 s → 17 s in all.
+- `supportPK` (`supAB.lean`, old and new build alternating, twice each): precision 54: 12.5/12.6 s → 11.2/11.3 s;
+  precision 78: 32.3/32.4 s → 52.1/28.9 s (load average 1–5 during the runs). No change beyond noise.
+- `prinOfP`'s columns (`prin2.lean`, N = 3, 63 unknowns): precision 34: finite 63.9 s → 47.2 s, infinity 40.6 s →
+  31.4 s; precision 54: 104.6 s → 74.2 s, 65.6 s → 50.5 s. About 1.35× faster.
+  N = 7 (precision 78, 147 unknowns; `prin7old.lean`/`prin7new.lean`, old and new build back to back): finite 648 s → 521 s,
+  infinity 390 s → 356 s, kernel 27 s both. About 1.2×. (A first N = 7 run of `prin2.lean` gave 2,158 s and 871 s, with
+  the unchanged kernel at 45 s instead of 27 s; it ran under load and is discarded.)
+
+**Where the kept example stands.** The order search is no longer the problem (17 s at N = 21). `prinOfP`'s columns are:
+each unknown xˡyᵏ still costs a Horner evaluation of xˡ in `x(t)` (l steps of a T-term product) and one dense T×T
+product with `yᵏ`, over the residue field `NF P`. At N = 21 that is 441 unknowns at precision `precNPK` = 360 (exact
+threshold 232, §2.29.23 item 2).
+
+So the six changes, as ordered, do not bring the kept example within reach. At N = 21 its columns would still take
+hours, at either precision. P8-D4's exact threshold is still worth having (≈ 1.5× shorter series, ≈ 2× on these
+products), but it is not enough alone.
+
+**What would be (not built; for the lead).** (g) A further `@[csimp]` on `prinOfP`'s columns: the numerator series of
+xˡ⁺¹yᵏ is that of xˡyᵏ times `x(t)` = α + c·tᵉ, a two-term series, so each column after the first costs one sparse
+product, `O(n·T)`, instead of a Horner evaluation and a dense product. Proving it equal needs an identity of the
+truncated arithmetic: `smul'` is associative and commutes with `sevalQ` modulo `μ` and the truncation. This is a ring
+fact about `%`-reduced, truncated lists. It is a real proof, larger than (a)'s, but it changes no signed text. Then
+P8-D4 (own sign-off) on top, if the measurements still call for it.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
