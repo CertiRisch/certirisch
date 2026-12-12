@@ -649,6 +649,7 @@ import Risch.AlgC.M4.P8.RemBlocksValP
 import Risch.AlgC.M4.P8.RbBranchTotP
 import Risch.AlgC.M4.P8.SupportPKPrec
 import Risch.AlgC.M4.P8.RbOutP
+import Risch.AlgC.M4.P8.RbNotPrinP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1235,6 +1236,8 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P8.principal_descent_PK, "G"),
   (`Risch.AlgC.M4.P8.res_isAlgebraic_P, "G"),
   (`Risch.AlgC.M4.P8.torsion_of_elementary_PK, "G"),
+  (`Risch.AlgC.M4.P8.degP_principal_redHyp, "σ"),
+  (`Risch.AlgC.M4.P8.rb_notPrinP, "G"),
   (`Risch.AlgC.M4.P8.trager_span_any, "G"),
   (`Risch.AlgC.M4.P8.derZ_val, "G"),
   (`Risch.AlgC.M4.P8.evZ_C_pC, "G"),
