@@ -3,7 +3,7 @@ Theorem copies: the signed draft's text (notes/decisions/0059-draft/v2/Draft.lea
 theorem of the same name, pinned by type_of% rfl and #same_binders. Definition copies: the repository's text
 renamed `<name>_C` (bodies referring to the repository's names, so each copy pins one body), pinned by rfl
 (`pin_def` for the recursive `searchFrom`); structures by #same_inductive. On the pattern of
-scripts/gen_s2b_statements.py; the machinery is copied from Test/Adr55Statements.lean."""
+scripts/gen_s2b_statements.py (retired 2026-12-11, ADR 0064 §8); the machinery is copied from Test/Adr55Statements.lean."""
 import re, sys
 from pathlib import Path
 W = str(Path(__file__).resolve().parent.parent)  # the repository root
