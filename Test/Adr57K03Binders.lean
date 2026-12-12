@@ -644,6 +644,7 @@ import Risch.AlgC.M4.P8.DescKP
 import Risch.AlgC.M4.P8.TorsionPK
 import Risch.AlgC.M4.P8.RemBlocksP
 import Risch.AlgC.M4.P8.RbBranchP
+import Risch.AlgC.M4.P8.RemValP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1231,6 +1232,20 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P8.res_isAlgebraic_P, "G"),
   (`Risch.AlgC.M4.P8.torsion_of_elementary_PK, "G"),
   (`Risch.AlgC.M4.P8.trager_span_any, "G"),
+  (`Risch.AlgC.M4.P8.derZ_val, "G"),
+  (`Risch.AlgC.M4.P8.evZ_C_pC, "G"),
+  (`Risch.AlgC.M4.P8.evZ_dxZ_P, "G"),
+  (`Risch.AlgC.M4.P8.evZ_mem_P, "G"),
+  (`Risch.AlgC.M4.P8.ldTrP_val, "G"),
+  (`Risch.AlgC.M4.P8.row_mulZ, "G"),
+  (`Risch.AlgC.M4.P8.vx_Dy_ne, "G"),
+  (`Risch.AlgC.M4.P8.vx_derivative_P, "G"),
+  (`Risch.AlgC.M4.P8.yDN_val, "G"),
+  (`Risch.AlgC.M4.P8.yNorm_mulP, "G"),
+  (`Risch.AlgC.M4.P8.yNorm_neP, "G"),
+  (`Risch.AlgC.M4.P8.yVal_ldyZ, "G"),
+  (`Risch.AlgC.M4.P8.yVal_mulMatZ, "G"),
+  (`Risch.AlgC.M4.P8.y_mul_y, "G"),
   (`Risch.AlgC.M4.P8.evalAt_bc, "G"),
   (`Risch.AlgC.M4.P8.overPlσP_down, "G"),
   (`Risch.AlgC.M4.P8.pt_root_injective_P, "G"),
