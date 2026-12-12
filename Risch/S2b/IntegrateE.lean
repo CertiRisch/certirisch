@@ -117,7 +117,8 @@ theorem freeE_sound (rep : FQRep) (pp : PtProp) (k J : ℕ) (Lg : List (LedgerE 
   · exact ledgerFreeB_sound rep k J Lg h
   · exact ledgerFreeAt_sound rep k J _ Lg h
 
-/-- **ADR 0064 N1-D5 (signed off 2026-12-11). The radical route** on a checked certificate's output:
+/-- **ADR 0064 N1-D5 (signed off 2026-12-11; amended, W, signed off 2026-12-12: the W check and
+parts). The radical route** on a checked certificate's output:
 the first candidate whose radical certificate and split pass, whose tower is free of the dependent
 symbols, and whose free entries (the ledger without the dependent ones) pass `freeE`; its parts run.
 C-D3's `relRoute` answers `ranRel` with it. -/
@@ -127,12 +128,12 @@ def radRoute (P : (m : ℕ) → RunParamsE (FQ m)) (rad : RelProp) (pp : PtProp)
       List (Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f)) :=
   let cf := cfFQ rep k (nEL e₀)
   let ok := fun (cand : RadCert × SplitCertR (k + nEL e₀) o.n) =>
-    cand.1.check rep k cf.σ o.ledger && cand.2.check rep k cf.σ o.ledger cand.1 o.top &&
+    cand.1.check rep k cf.σ o.ledger && cand.2.check k cf.σ o.ledger cand.1 o.top &&
       cand.1.dep.all (fun j => towerFreeOfVar rep (symVar k j) o.T) &&
       freeE rep pp k (nEL e₀) (o.ledger.filter fun ent => !cand.1.dep.contains ent.idx)
   match (rad cf.σ o.ledger o.top).find? ok with
   | none => none
-  | some (rc, sc) => some (rc, sc, (sc.parts cf.σ o.ledger rc).map fun fi =>
+  | some (rc, sc) => some (rc, sc, sc.parts.map fun fi =>
       ⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩)
 
 /-- **C-D3 (v3; v2 M-1, H-3; re-review N-1, N-2, the CE2 hook). S2b's run**, over its run

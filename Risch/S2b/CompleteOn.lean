@@ -56,6 +56,56 @@ the Smith-form generators `gensOf`, and the split `reduceTop`. Soundness holds f
 (N1-S3). -/
 def relDyn : RelProp := RadDyn.radDyn
 
+/-! ## ADR 0064 N1-D7: N1's scope -/
+
+/-- **N1-D7′ (new, (G1); signed off 2026-12-12, ADR 0064 §14.3). The radicals stay out of the tower and out of the radicands**, on every
+pass of pass 1 from every reached choice (as `NoWitRun`). The pass's ledger is split as the run
+splits it (`splitLedger`, C-D13's signed body), and then:
+- (i) the tower's generators are free of every dependent symbol (`radRoute`'s own check);
+- (ii) every log entry on which a dependent entry has a nonzero coordinate has an argument free of
+  every dependent symbol (so the radicands `w_g` and the free factors `w′_j` are free). -/
+def RadFlatRun (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
+  let cf := cfFQ rep k (nEL e₀)
+  let sub0 := e₀.subterms
+  let sub := (e₀.mapC cf.ι).subterms
+  ∀ rn, Reached cf sub sub0 rn →
+    let st := BR.st (bpass cf rn sub sub0 [] [] (some []))
+    let deps := (RadDyn.splitLedger cf.σ st.L).2
+    let dep := deps.map fun d => (st.L.getD d.1 (.expK 0 0)).idx
+    (∀ j ∈ dep, towerFreeOfVar rep (symVar k j) st.s.T = true) ∧
+    ∀ d ∈ deps, ∀ ir ∈ d.2, ir.2 ≠ 0 → ∀ j ∈ dep,
+      freeOfVar rep (symVar k j) ((st.L.getD ir.1 (.expK 0 0)).b cf.σ) = true
+
+
+/-- **N1-D7″ (new, K; signed off 2026-12-12, ADR 0064 §16.7). The radical algebra is a field**, on every pass of pass 1 from every reached
+choice (as `RadFlatRun`). The pass's ledger is split as the run splits it (`splitLedger`), with the
+run's Smith-form generators (`gensOf`, C-D13's signed body). The algebra
+`F[T_g] / (T_g^{n_g} − w_g)` over the free field `F` (N1-D6's `freeField`) is a field, where the
+`w_g` are the generators' radicands. -/
+def KummerRun (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
+  let cf := cfFQ rep k (nEL e₀)
+  let sub0 := e₀.subterms
+  let sub := (e₀.mapC cf.ι).subterms
+  ∀ rn, Reached cf sub sub0 rn →
+    let st := BR.st (bpass cf rn sub sub0 [] [] (some []))
+    let sp := RadDyn.splitLedger cf.σ st.L
+    let dep := sp.2.map fun d => (st.L.getD d.1 (.expK 0 0)).idx
+    ∀ gens ders, RadDyn.gensOf st.L sp.1 sp.2 = some (gens, ders) →
+      ∃ w : Fin gens.length → freeField rep k (nEL e₀) dep,
+        (∀ g, (w g : FQ (k + nEL e₀)) = freeMono cf.σ st.L (gens.get g).ns) ∧
+        IsField (MvPolynomial (Fin gens.length) (freeField rep k (nEL e₀) dep) ⧸
+          Ideal.span (Set.range fun g : Fin gens.length =>
+            MvPolynomial.X (R := freeField rep k (nEL e₀) dep) g ^ (gens.get g).n -
+              MvPolynomial.C (σ := Fin gens.length) (w g)))
+
+/-- **N1-D7 (C-D14‴; amended, (G1) and K; signed off 2026-12-12). N1's scope**: `S2bIn` inputs whose
+pass 1 pushes no witness generator, whose radicals stay out of the tower and the radicands
+(`RadFlatRun`), and whose radical algebra is a field (`KummerRun`).
+Perfect-power radicands with a zero-divisor denominator (`e^{x²}/(√4 + 2)`) are outside. The
+perfect-power reduction (PP, ADR 0064 §16.2) is known debt. -/
+def S2bInN1 (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
+  S2bIn e₀ ∧ NoWitRun (cfFQ rep k (nEL e₀)) e₀ ∧ RadFlatRun rep e₀ ∧ KummerRun rep e₀
+
 /-- **C-D15″ (v3). The zero-log rebuild of the headline** (untrusted; body at S2b-W: the builder
 re-run with `σᵢ ↦ 0` for the zero log entries, its certificate re-checked by the run). -/
 def zrDyn : ZeroRebuild k := zrNone

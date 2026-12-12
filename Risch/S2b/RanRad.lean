@@ -98,7 +98,7 @@ theorem rad_setup (rep : FQRep) {k : ℕ} (e₀ : ExprK (FQ k))
       (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hW : c.hasW = false)
     (rc : RadCert) (sc : SplitCertR (k + nEL e₀) o.n)
     (hrc : rc.check rep k (cfFQ rep k (nEL e₀)).σ o.ledger = true)
-    (hsc : sc.check rep k (cfFQ rep k (nEL e₀)).σ o.ledger rc o.top = true)
+    (hsc : sc.check k (cfFQ rep k (nEL e₀)).σ o.ledger rc o.top = true)
     (htf : ∀ j ∈ rc.dep, towerFreeOfVar rep (symVar k j) o.T = true)
     {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
     (κ : FQ k →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (S : ExpLog L) (X : L)
@@ -116,7 +116,7 @@ theorem rad_setup (rep : FQRep) {k : ℕ} (e₀ : ExprK (FQ k))
       IsRegularTowerK T₀ ∧ (∀ a, ρ₀ (T₀.D a) = (ρ₀ a)′) ∧ ρ₀ (LvlK.x o.n) = X ∧
       (∀ c, ρ₀ (LvlK.cst o.n c) = algebraMap C L (κ' c)) ∧
       IntermediateField.adjoin C (Set.range ρ₀) = ⊤ ∧
-      sc.parts (cfFQ rep k (nEL e₀)).σ o.ledger rc =
+      sc.parts =
         fs₀.map (LvlK.mapRH (FQ.otherSubD (k + nEL e₀) (rc.dep.map (symVar k))).subtype o.n) ∧
       θ.length = rc.gens.length ∧ w₀.length = rc.gens.length ∧
       (∀ gi < rc.gens.length,
@@ -263,67 +263,62 @@ theorem rad_setup (rep : FQRep) {k : ℕ} (e₀ : ExprK (FQ k))
     obtain ⟨h1, h2⟩ := hread _ hy
     obtain ⟨h3, h4⟩ := I.hc _ h1
     exact ⟨h3, h4.trans h2⟩
-  -- the split, unpacked
+  -- the split, unpacked (W: the witnesses are typed over the free tower)
   have hsc' := hsc
   unfold SplitCertR.check at hsc'
   simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, List.all_eq_true] at hsc'
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hlfs, hlhs⟩, hlks⟩, hlhs'⟩, hlks'⟩, hfsfree⟩, hhs⟩, hks⟩, hdside⟩, hhs'⟩,
-    hks'⟩, hn0free⟩, hn0ne⟩, hsplit⟩ := hsc'
-  -- N10: each `h_g` and `k_j` is read
-  have hsideA : ∀ hh : LvlK (FQ (k + nEL e₀)) o.n,
-      (∀ c ∈ denCoeffs o.n hh, depFree rep k dep c = true) →
-      (∀ c ∈ coeffsF o.n hh, depDenFree rep k dep c = true) → hh ∈ I.P.A := by
-    intro hh hden1 hnum1
-    have hR : hh ∈ lvlRingS ιK {y | ∃ j ∈ dep, y = σ.getD j 0} o.n := by
-      refine lvl_mem_closureS ιK _ o.n hh (fun c hc => ?_) (fun c hc => ?_)
-      · have hden := hnum1 c hc
-        unfold depDenFree at hden
-        rw [List.all_eq_true] at hden
-        have h1 := denFreeOfVar_memOtherD rep Dv (m := k + nEL e₀) (x := c) fun v hv => by
-          obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hv
-          exact hden j hj
-        refine (Subring.closure_le.mpr ?_) h1
-        rintro y (hy | ⟨w, rfl⟩)
-        · exact Subring.subset_closure (Or.inl ⟨⟨y, hy⟩, rfl⟩)
-        · by_cases hw : (w : ℕ) ∈ Dv
-          · obtain ⟨j, hj, hjw⟩ := List.mem_map.mp hw
-            have hjJ : j < nEL e₀ := by have := w.isLt; simp only [symVar] at hjw; omega
-            refine Subring.subset_closure (Or.inr ⟨j, hj, ?_⟩)
-            show _ = (symsFQ k (nEL e₀)).getD j 0
-            rw [symsFQ_getD k (nEL e₀) j hjJ]
-            congr 1; exact Fin.ext (by simp [← hjw, symVar])
-          · exact Subring.subset_closure (Or.inl
-              ⟨⟨FQ.fvar (k + nEL e₀) w, Subfield.subset_closure ⟨w, hw, rfl⟩⟩, rfl⟩)
-      · have hfr := hden1 c hc
-        unfold depFree at hfr
-        rw [List.all_eq_true] at hfr
-        exact ⟨⟨c, freeOfVar_memOtherD rep Dv fun v hv => by
-          obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hv
-          exact hfr j hj⟩, rfl⟩
-    refine (Subring.closure_le.mpr ?_) hR
-    rintro y (⟨a, rfl⟩ | ⟨_, ⟨j, hj, rfl⟩, rfl⟩)
-    · exact (hagR a).1
-    · exact (hyread _ (σ_mem_radRing rep k (nEL e₀) dep hj)).1
-  have hhA : ∀ hh ∈ sc.hs, hh ∈ I.P.A := fun hh hhm => hsideA hh (hhs hh hhm).1 (hhs hh hhm).2
-  have hkA : ∀ hh ∈ sc.ks, hh ∈ I.P.A := fun hh hhm => hsideA hh (hks hh hhm).1 (hks hh hhm).2
-  have hhA' : ∀ hh ∈ sc.hs', hh ∈ I.P.A := fun hh hhm => hsideA hh (hhs' hh hhm).1 (hhs' hh hhm).2
-  have hkA' : ∀ hh ∈ sc.ks', hh ∈ I.P.A := fun hh hhm => hsideA hh (hks' hh hhm).1 (hks' hh hhm).2
-  have hdA : sc.d ∈ I.P.A := hsideA _ hdside.1 hdside.2
-  -- the parts, as elements of `F₀`
-  have hfs : ∀ f ∈ sc.fs, ∃ f₀ : LvlK K' o.n, LvlK.mapRH ιK o.n f₀ = f := by
-    intro f hf
-    refine hcoef f fun c hc v hv => ?_
-    have hfr := hfsfree f hf c hc
-    unfold depFree at hfr
-    rw [List.all_eq_true] at hfr
-    obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hv
-    exact hfr j hj
-  choose f₀ hf₀ using hfs
-  set fs₀ : List (LvlK K' o.n) := sc.fs.attach.map (fun f => f₀ f.1 f.2) with hfs₀def
-  have hfseq : sc.fs = fs₀.map (LvlK.mapRH ιK o.n) := by
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hD, hlfs⟩, hlhs⟩, hlks⟩, hlhs'⟩, hlks'⟩, -⟩, -⟩, -⟩, -⟩, -⟩, hn0ne⟩, hdeq⟩,
+    hsplit⟩ := hsc'
+  -- the free tower of the certificate is `K'`
+  have hsubK : subD (k + nEL e₀) sc.D = K' := by rw [subD_eq, hD]
+  set eK : ↥(subD (k + nEL e₀) sc.D) →+* K' := (RingEquiv.subfieldCongr hsubK).toRingHom with heK
+  have hιe : ιK.comp eK = (subD (k + nEL e₀) sc.D).subtype := RingHom.ext fun _ => rfl
+  have hmapE : ∀ f : LvlK ↥(subD (k + nEL e₀) sc.D) o.n,
+      LvlK.mapF (subD (k + nEL e₀) sc.D).subtype o.n f = LvlK.mapRH ιK o.n (LvlK.mapRH eK o.n f) := by
+    intro f
+    rw [LvlK.mapRH_mapRH, hιe, LvlK.mapRH_coe]
+  -- N10 (W): a structured element of `R_D` is read
+  have hmonoR : ∀ e : List ℕ, LvlK.cst o.n (((sc.D.zip e).map fun ve =>
+      (if h : ve.1 < k + nEL e₀ + 1 then FQ.fvar (k + nEL e₀) ⟨ve.1, h⟩ else 0) ^ ve.2).prod) ∈ I.P.A := by
+    intro e
+    refine (hyread _ ?_).1
+    refine Subring.list_prod_mem _ fun x hx => ?_
+    obtain ⟨ve, hve, rfl⟩ := List.mem_map.mp hx
+    refine Subring.pow_mem _ ?_ _
+    split_ifs with h
+    · have hv : ve.1 ∈ Dv := by rw [hDv, ← hD]; exact (List.of_mem_zip hve).1
+      obtain ⟨j, hj, hjv⟩ := List.mem_map.mp hv
+      have hjJ : j < nEL e₀ := by simp only [symVar] at hjv; omega
+      have := σ_mem_radRing rep k (nEL e₀) dep hj
+      show FQ.fvar (k + nEL e₀) ⟨ve.1, h⟩ ∈ radRing rep k (nEL e₀) dep
+      rw [show (cfFQ rep k (nEL e₀)).σ.getD j 0 = (symsFQ k (nEL e₀)).getD j 0 from rfl,
+        symsFQ_getD k (nEL e₀) j hjJ] at this
+      convert this using 2
+      exact Fin.ext (by simp [← hjv, symVar])
+    · exact Subring.zero_mem _
+  have hembA : ∀ p : RDE (k + nEL e₀) sc.D o.n, p.emb ∈ I.P.A := by
+    intro p
+    unfold RDE.emb
+    refine (list_sum_memF _ fun x hx => ?_).1
+    obtain ⟨t, -, rfl⟩ := List.mem_map.mp hx
+    rw [hmapE]
+    exact I.P.A.mul_mem (hmonoR t.1) (hagR _).1
+  have hhA : ∀ hh ∈ sc.hs.map RDE.emb, hh ∈ I.P.A := by
+    intro hh hm; obtain ⟨p, -, rfl⟩ := List.mem_map.mp hm; exact hembA p
+  have hkA : ∀ hh ∈ sc.ks.map RDE.emb, hh ∈ I.P.A := by
+    intro hh hm; obtain ⟨p, -, rfl⟩ := List.mem_map.mp hm; exact hembA p
+  have hhA' : ∀ hh ∈ sc.hs'.map RDE.emb, hh ∈ I.P.A := by
+    intro hh hm; obtain ⟨p, -, rfl⟩ := List.mem_map.mp hm; exact hembA p
+  have hkA' : ∀ hh ∈ sc.ks'.map RDE.emb, hh ∈ I.P.A := by
+    intro hh hm; obtain ⟨p, -, rfl⟩ := List.mem_map.mp hm; exact hembA p
+  have hdA : sc.d.emb ∈ I.P.A := hembA sc.d
+  -- the parts' numerators and `N₀`, as elements of `F₀`
+  set fs₀ : List (LvlK K' o.n) := sc.fs.map (LvlK.mapRH eK o.n) with hfs₀def
+  set n0₀ : LvlK K' o.n := LvlK.mapRH eK o.n sc.n0 with hn0₀def
+  have hfseq : sc.fs.map (LvlK.mapF (subD (k + nEL e₀) sc.D).subtype o.n) =
+      fs₀.map (LvlK.mapRH ιK o.n) := by
     rw [hfs₀def, List.map_map]
-    conv_lhs => rw [← List.attach_map_subtype_val sc.fs]
-    exact List.map_congr_left fun f _ => (hf₀ f.1 f.2).symm
+    exact List.map_congr_left fun f _ => hmapE f
   -- the monomials, read
   have hzipg : ∀ e : List ℕ, rc.gens.zip e = (rc.gens.attach.zip e).map (fun p => (p.1.1, p.2)) := by
     intro e
@@ -354,14 +349,11 @@ theorem rad_setup (rep : FQRep) {k : ℕ} (e₀ : ExprK (FQ k))
       map_pow]
   -- the top value
   have hsum1 : ∀ ef ∈ (boxIdx (rc.gens.map (·.n))).zip sc.fs,
-      ((rc.gens.zip ef.1).map fun ge => LvlK.cst o.n (ge.1.mono σ o.ledger) ^ ge.2).prod * ef.2 ∈
-        I.P.A := by
-    intro ef hef
-    have hf : ef.2 ∈ sc.fs := (List.of_mem_zip hef).2
-    rw [hfseq] at hf
-    obtain ⟨f, -, hf'⟩ := List.mem_map.mp hf
-    rw [← hf']
-    exact I.P.A.mul_mem (hmono _).1 (hagR f).1
+      ((rc.gens.zip ef.1).map fun ge => LvlK.cst o.n (ge.1.mono σ o.ledger) ^ ge.2).prod *
+        LvlK.mapF (subD (k + nEL e₀) sc.D).subtype o.n ef.2 ∈ I.P.A := by
+    intro ef _
+    rw [hmapE]
+    exact I.P.A.mul_mem (hmono _).1 (hagR _).1
   -- every relation combination is read to 0 (N1-S1, N1-S1′)
   have hrels : ∀ hs ks : List (LvlK (FQ (k + nEL e₀)) o.n), (∀ hh ∈ hs, hh ∈ I.P.A) →
       (∀ hh ∈ ks, hh ∈ I.P.A) → rels σ o.ledger rc hs ks ∈ I.P.A ∧
@@ -419,43 +411,36 @@ theorem rad_setup (rep : FQRep) {k : ℕ} (e₀ : ExprK (FQ k))
       exact (hsum3 dk hdk).2)
     rw [hz2, hz3, add_zero]
   -- F4: `N₀`, read, and nonzero
-  obtain ⟨hrA', hrF'⟩ := hrels sc.hs' sc.ks' hhA' hkA'
-  have hn0A : sc.n0 σ o.ledger rc ∈ I.P.A := I.P.A.sub_mem hdA hrA'
-  have hFd : F I.P sc.d = F I.P (sc.n0 σ o.ledger rc) := by
-    have hd' : sc.d = sc.n0 σ o.ledger rc + rels σ o.ledger rc sc.hs' sc.ks' := by
-      simp [SplitCertR.n0]
-    conv_lhs => rw [hd']
-    rw [F_add hn0A hrA', hrF', add_zero]
-  obtain ⟨n0₀, hn0₀⟩ : ∃ f₀ : LvlK K' o.n, LvlK.mapRH ιK o.n f₀ = sc.n0 σ o.ledger rc := by
-    refine hcoef _ fun c hc v hv => ?_
-    have hfr := hn0free c hc
-    unfold depFree at hfr
-    rw [List.all_eq_true] at hfr
-    obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hv
-    exact hfr j hj
+  obtain ⟨hrA', hrF'⟩ := hrels _ _ hhA' hkA'
+  have hn0A : LvlK.mapF (subD (k + nEL e₀) sc.D).subtype o.n sc.n0 ∈ I.P.A := by
+    rw [hmapE]; exact (hagR _).1
+  have hFn0 : F I.P (LvlK.mapF (subD (k + nEL e₀) sc.D).subtype o.n sc.n0) = ρ₀ n0₀ := by
+    rw [hmapE]; exact (hagR _).2
+  have hFd : F I.P sc.d.emb = ρ₀ n0₀ := by
+    rw [hdeq, F_add hn0A hrA', hrF', add_zero, hFn0]
   have hρn0 : ρ₀ n0₀ ≠ 0 := by
     refine (map_ne_zero ρ₀).mpr fun h0 => hn0ne ?_
-    rw [← hn0₀, h0, map_zero]
-  have hFn0 : F I.P (sc.n0 σ o.ledger rc) = ρ₀ n0₀ := by rw [← hn0₀]; exact (hagR n0₀).2
+    have : LvlK.mapRH eK o.n sc.n0 = 0 := h0
+    exact (map_eq_zero_iff _ (LvlK.mapRH eK o.n).injective).mp this
   have htopv0 : ρ₀ n0₀ * e₀.eval ((algebraMap C L).comp κ) S X =
       (((boxIdx (rc.gens.map (·.n))).zip fs₀).map fun ef =>
         algebraMap C L (((θ'.zip ef.1).map fun te => te.1 ^ te.2).prod) * ρ₀ ef.2).sum := by
-    rw [← htopF, ← hFn0, ← hFd, ← F_mul hdA htopA, hsplit]
+    rw [← htopF, ← hFd, ← F_mul hdA htopA, hsplit]
     obtain ⟨hA1, hF1⟩ := list_sum_memF _ (fun x hx => by
       obtain ⟨ef, hef, rfl⟩ := List.mem_map.mp hx; exact hsum1 ef hef)
-    obtain ⟨hrA, hrF⟩ := hrels sc.hs sc.ks hhA hkA
-    rw [F_add hA1 hrA, hF1, hrF, add_zero, List.map_map, hfseq, List.zip_map_right, List.map_map]
+    obtain ⟨hrA, hrF⟩ := hrels _ _ hhA hkA
+    rw [F_add hA1 hrA, hF1, hrF, add_zero, List.map_map, hfs₀def, List.zip_map_right, List.map_map]
     congr 1
     refine List.map_congr_left fun ef hef => ?_
     simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id_eq]
-    rw [F_mul (hmono _).1 (hagR _).1, (hmono _).2, (hagR _).2]
+    rw [hmapE, F_mul (hmono _).1 (hagR _).1, (hmono _).2, (hagR _).2]
   -- the parts `f_e / N₀`, as elements of `F₀`
   set ps₀ : List (LvlK K' o.n) := fs₀.map (· / n0₀) with hps₀def
-  have hpseq : sc.parts σ o.ledger rc = ps₀.map (LvlK.mapRH ιK o.n) := by
-    rw [SplitCertR.parts, hfseq, ← hn0₀, hps₀def]
+  have hpseq : sc.parts = ps₀.map (LvlK.mapRH ιK o.n) := by
+    rw [SplitCertR.parts, hps₀def, hfs₀def, hn0₀def]
     simp only [List.map_map]
     refine List.map_congr_left fun f _ => ?_
-    simp only [Function.comp_apply, map_div₀]
+    simp only [Function.comp_apply, hmapE, map_div₀]
   have htopv : e₀.eval ((algebraMap C L).comp κ) S X =
       (((boxIdx (rc.gens.map (·.n))).zip ps₀).map fun ef =>
         algebraMap C L (((θ'.zip ef.1).map fun te => te.1 ^ te.2).prod) * ρ₀ ef.2).sum := by
@@ -502,12 +487,12 @@ theorem boxIdx_ne_nil : ∀ ns : List ℕ, (∀ n ∈ ns, 0 < n) → boxIdx ns �
 /-- The parts are `Π n_g ≥ 1` many: a checked certificate has a part. -/
 theorem split_parts_ne_nil (rep : FQRep) {k m n : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m)))
     (rc : RadCert) (top : LvlK (FQ m) n) (sc : SplitCertR m n)
-    (hrc : rc.check rep k σ Lg = true) (hsc : sc.check rep k σ Lg rc top = true) :
-    sc.parts σ Lg rc ≠ [] := by
+    (hrc : rc.check rep k σ Lg = true) (hsc : sc.check k σ Lg rc top = true) :
+    sc.parts ≠ [] := by
   have hsc' := hsc
   unfold SplitCertR.check at hsc'
   simp only [Bool.and_eq_true, beq_iff_eq] at hsc'
-  have hl := hsc'.1.1.1.1.1.1.1.1.1.1.1.1.1
+  have hl := hsc'.1.1.1.1.1.1.1.1.1.1.1.1.2
   have hrc' := hrc
   unfold RadCert.check at hrc'
   simp only [Bool.and_eq_true, List.all_eq_true] at hrc'
@@ -531,7 +516,7 @@ theorem radRel_integral_sound (P : (m : ℕ) → RunParamsE (FQ m))
       (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hW : c.hasW = false)
     (rc : RadCert) (sc : SplitCertR (k + nEL e₀) o.n)
     (hrc : rc.check rep k (cfFQ rep k (nEL e₀)).σ o.ledger = true)
-    (hsc : sc.check rep k (cfFQ rep k (nEL e₀)).σ o.ledger rc o.top = true)
+    (hsc : sc.check k (cfFQ rep k (nEL e₀)).σ o.ledger rc o.top = true)
     (htf : ∀ j ∈ rc.dep, towerFreeOfVar rep (symVar k j) o.T = true)
     {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
     (κ : FQ k →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
@@ -540,12 +525,12 @@ theorem radRel_integral_sound (P : (m : ℕ) → RunParamsE (FQ m))
       (insert X {y | ∃ s ∈ e₀.subterms, y = s.eval ((algebraMap C L).comp κ) S X}) = ⊤)
     (hdef : e₀.Defined ((algebraMap C L).comp κ) S X)
     (hyp : HypRad rep k (nEL e₀) κ S o.ledger rc o.sh c.visit)
-    (hall : ((sc.parts (cfFQ rep k (nEL e₀)).σ o.ledger rc).map fun fi => (⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩ :
+    (hall : ((sc.parts).map fun fi => (⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩ :
         Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f)).all
       (fun pr => match pr.2 with | .integral .. => true | _ => false) = true) :
     HasElementaryIntegral L (e₀.eval ((algebraMap C L).comp κ) S X) := by
   classical
-  have hint : ∀ f ∈ (sc.parts (cfFQ rep k (nEL e₀)).σ o.ledger rc), ∃ (ct : TowerIntegralCertK o.T f)
+  have hint : ∀ f ∈ (sc.parts), ∃ (ct : TowerIntegralCertK o.T f)
       (hct : checkTowerIntegralK o.T f ct = true),
       rischK₀E (P (k + nEL e₀)) checkTowerS o.T f = .integral ct hct := by
     intro f hf
@@ -569,7 +554,7 @@ theorem radRel_integral_sound (P : (m : ℕ) → RunParamsE (FQ m))
   have hparts : ∀ f₀ ∈ fs₀, HasElementaryIntegralAnyConstants L (ρ₀ f₀) := by
     intro f₀ hf₀
     have hf : LvlK.mapRH (FQ.otherSubD (k + nEL e₀) (rc.dep.map (symVar k))).subtype o.n f₀ ∈
-        (sc.parts (cfFQ rep k (nEL e₀)).σ o.ledger rc) := by rw [hfseq]; exact List.mem_map_of_mem hf₀
+        (sc.parts) := by rw [hfseq]; exact List.mem_map_of_mem hf₀
     obtain ⟨ct, hct, -⟩ := hint _ hf
     have := hasElementaryIntegral_of_certK ct hct κ' ψE hDψ' (fun c => hcψ c) hconst
     rw [hagψ] at this
@@ -784,7 +769,7 @@ theorem radRel_notElementary_sound (P : (m : ℕ) → RunParamsE (FQ m))
       (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hW : c.hasW = false)
     (rc : RadCert) (sc : SplitCertR (k + nEL e₀) o.n)
     (hrc : rc.check rep k (cfFQ rep k (nEL e₀)).σ o.ledger = true)
-    (hsc : sc.check rep k (cfFQ rep k (nEL e₀)).σ o.ledger rc o.top = true)
+    (hsc : sc.check k (cfFQ rep k (nEL e₀)).σ o.ledger rc o.top = true)
     (htf : ∀ j ∈ rc.dep, towerFreeOfVar rep (symVar k j) o.T = true)
     {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
     (κ : FQ k →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
@@ -793,12 +778,12 @@ theorem radRel_notElementary_sound (P : (m : ℕ) → RunParamsE (FQ m))
       (insert X {y | ∃ s ∈ e₀.subterms, y = s.eval ((algebraMap C L).comp κ) S X}) = ⊤)
     (hdef : e₀.Defined ((algebraMap C L).comp κ) S X)
     (hyp : HypRad rep k (nEL e₀) κ S o.ledger rc o.sh c.visit)
-    (hne : ((sc.parts (cfFQ rep k (nEL e₀)).σ o.ledger rc).map fun fi => (⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩ :
+    (hne : ((sc.parts).map fun fi => (⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩ :
         Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f)).any
       (fun pr => match pr.2 with | .notElementary => true | _ => false) = true) :
     ¬ HasElementaryIntegralAnyConstants L (e₀.eval ((algebraMap C L).comp κ) S X) := by
   classical
-  obtain ⟨f, hf, hfno⟩ : ∃ f ∈ (sc.parts (cfFQ rep k (nEL e₀)).σ o.ledger rc),
+  obtain ⟨f, hf, hfno⟩ : ∃ f ∈ (sc.parts),
       rischK₀E (P (k + nEL e₀)) checkTowerS o.T f = .notElementary := by
     obtain ⟨pr, hpr, hprn⟩ := List.any_eq_true.mp hne
     obtain ⟨f, hf, rfl⟩ := List.mem_map.mp hpr
@@ -812,8 +797,8 @@ theorem radRel_notElementary_sound (P : (m : ℕ) → RunParamsE (FQ m))
   have hsc' := hsc
   unfold SplitCertR.check at hsc'
   simp only [Bool.and_eq_true, beq_iff_eq] at hsc'
-  have hlfs : sc.fs.length = (boxIdx (rc.gens.map (·.n))).length := hsc'.1.1.1.1.1.1.1.1.1.1.1.1.1
-  have hlps : (sc.parts (cfFQ rep k (nEL e₀)).σ o.ledger rc).length = (boxIdx (rc.gens.map (·.n))).length := by
+  have hlfs : sc.fs.length = (boxIdx (rc.gens.map (·.n))).length := hsc'.1.1.1.1.1.1.1.1.1.1.1.1.2
+  have hlps : (sc.parts).length = (boxIdx (rc.gens.map (·.n))).length := by
     rw [SplitCertR.parts, List.length_map, hlfs]
   have hrc' := hrc
   unfold RadCert.check at hrc'
@@ -848,9 +833,9 @@ theorem radRoute_spec (P : (m : ℕ) → RunParamsE (FQ m)) (rad : RelProp) (pp 
     (parts : List (Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f))
     (hr : radRoute P rad pp rep e₀ o = some (rc, sc, parts)) :
     rc.check rep k (cfFQ rep k (nEL e₀)).σ o.ledger = true ∧
-    sc.check rep k (cfFQ rep k (nEL e₀)).σ o.ledger rc o.top = true ∧
+    sc.check k (cfFQ rep k (nEL e₀)).σ o.ledger rc o.top = true ∧
     (∀ j ∈ rc.dep, towerFreeOfVar rep (symVar k j) o.T = true) ∧
-    parts = (sc.parts (cfFQ rep k (nEL e₀)).σ o.ledger rc).map fun fi =>
+    parts = (sc.parts).map fun fi =>
       ⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩ := by
   unfold radRoute at hr
   dsimp only at hr
