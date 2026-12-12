@@ -1,4 +1,5 @@
 import Risch.S2b.Rad
+import Risch.S2b.RadFree
 import Risch.Const.CheckSpanK
 import Risch.FF.Canon
 
@@ -169,95 +170,123 @@ def gensOf (Lg : List (LedgerE (FQ m))) (free : List ℕ) (deps : List (ℕ × L
     pure (⟨(Lg.getD d.1 (.expK 0 0)).idx, cs, ms⟩ : RadDer)
   pure (gens, ders)
 
-/-! ## Substitution in `FQ` (through the canonical representative) -/
+/-! ## W (ADR 0064 §16.7): the split over the free tower
 
-mutual
-/-- An `SP` polynomial evaluated at `f` (variable `v` ↦ `f v`). -/
-def spEval {K : Type} [CommRing K] (f : ℕ → K) : SP → K
-  | .c z => (z : K)
-  | .p v ts => spEvalT f v ts
-/-- A term list in variable `v`, evaluated. -/
-def spEvalT {K : Type} [CommRing K] (f : ℕ → K) (v : ℕ) : List (ℕ × SP) → K
+Every witness is computed in polynomials over the free tower `LvlK K' n` (`K' = subD m D`, `D` the
+dependent symbols' variables), in the variables `D ++ T` (fresh `T_g`, one per generator). The
+reduction steps have closed forms: a dependent `σ_j ↦ φ_j = Π T^{cs_j}·w′_j` with cofactor
+`(σ_j^a − φ_j^a)/(σ_j − φ_j) = Σ σ_j^{a−1−l}·φ_j^l`, and `T_g^{qn+r} ↦ w_g^q·T_g^r` with cofactor
+`T_g^r·Σ_{l<q} T_g^{n(q−1−l)}·w_g^l`. `T_g ↦ θ_g` is a change of exponent vectors. -/
+
+section W
+
+variable {m : ℕ} {D : List ℕ}
+
+/-- Polynomials over the free tower, sparse (exponent vectors of one length). -/
+abbrev WP (m : ℕ) (D : List ℕ) (n : ℕ) := List (List ℕ × LvlK ↥(subD m D) n)
+
+namespace WP
+variable {n : ℕ}
+def norm (p : WP m D n) : WP m D n :=
+  (p.foldl (fun (acc : WP m D n) t =>
+    match acc.find? (·.1 = t.1) with
+    | some _ => acc.map fun u => if u.1 = t.1 then (u.1, u.2 + t.2) else u
+    | none => acc ++ [t]) []).filter (·.2 ≠ 0)
+def cst (V : ℕ) (a : LvlK ↥(subD m D) n) : WP m D n := [(List.replicate V 0, a)]
+def add (p q : WP m D n) : WP m D n := norm (p ++ q)
+def neg (p : WP m D n) : WP m D n := p.map fun t => (t.1, -t.2)
+def mul (p q : WP m D n) : WP m D n :=
+  norm (p.flatMap fun s => q.map fun t => (List.zipWith (· + ·) s.1 t.1, s.2 * t.2))
+def pow (V : ℕ) (p : WP m D n) : ℕ → WP m D n
+  | 0 => cst V 1
+  | e + 1 => mul (pow V p e) p
+/-- The monomial `X^e`. -/
+def mono (e : List ℕ) : WP m D n := [(e, 1)]
+def unit (V i a : ℕ) : List ℕ := (List.replicate V 0).set i a
+/-- `p` with variable `i` replaced by `φ`, and the cofactor `(p − p[i := φ]) / (X_i − φ)`. -/
+def subst (V i : ℕ) (φ : WP m D n) (p : WP m D n) : WP m D n × WP m D n :=
+  p.foldl (fun (acc : WP m D n × WP m D n) t =>
+    let a := t.1.getD i 0
+    let rest : WP m D n := [(t.1.set i 0, t.2)]
+    let cof := ((List.range a).map fun l =>
+      mul (mono (unit V i (a - 1 - l))) (pow V φ l)).foldl add []
+    (add acc.1 (mul rest (pow V φ a)), add acc.2 (mul rest cof))) ([], [])
+/-- `p` reduced modulo `X_i^{nn} − w` in variable `i`, and the cofactor. -/
+def reduce (V i nn : ℕ) (w : LvlK ↥(subD m D) n) (p : WP m D n) : WP m D n × WP m D n :=
+  p.foldl (fun (acc : WP m D n × WP m D n) t =>
+    let a := t.1.getD i 0
+    let q := a / nn
+    let r := a % nn
+    let rest : WP m D n := [(t.1.set i r, t.2)]
+    let cof := ((List.range q).map fun l =>
+      mul (mono (unit V i (nn * (q - 1 - l)))) (cst V (w ^ l))).foldl add []
+    (add acc.1 (mul rest (cst V (w ^ q))), add acc.2 (mul rest cof))) ([], [])
+/-- The coefficient of `X^e` (`e` on the last variables, zeros before). -/
+def coeffAt (p : WP m D n) (e : List ℕ) : LvlK ↥(subD m D) n :=
+  ((p.filter fun t => t.1 = e).map (·.2)).sum
+end WP
+
+/-- A constant of `FQ m`, in the free tower when it is free of `D` (checked). -/
+def toKF (rep : FQRep) (D : List ℕ) (y : FQ m) : Option ↥(subD m D) :=
+  if h : ∀ v ∈ D, freeOfVar rep v y = true then some ⟨y, freeOfVar_memOtherD rep D h⟩ else none
+
+/-- An `SP` evaluated in `FQ m` (variable `v ↦ fvar v`, `0` past the last). -/
+def spToFQ : SP → FQ m
+  | .c z => (z : FQ m)
+  | .p w ts => spToFQT w ts
+where spToFQT (w : ℕ) : List (ℕ × SP) → FQ m
   | [] => 0
-  | (e, a) :: ts => f v ^ e * spEval f a + spEvalT f v ts
-end
+  | (e, a) :: ts => (if h : w < m + 1 then FQ.fvar m ⟨w, h⟩ else 0) ^ e * spToFQ a + spToFQT w ts
 
-/-- The variable `v` of `FQ M` (`0` past the last). -/
-def fv (M v : ℕ) : FQ M := if h : v < M + 1 then FQ.fvar M ⟨v, h⟩ else 0
+/-- An `SP` written as a polynomial in the variables `D` with `SP` coefficients. -/
+def splitSP (D : List ℕ) : SP → List (List ℕ × SP)
+  | .c z => [(D.map fun _ => 0, .c z)]
+  | .p w ts => splitT w ts
+where splitT (w : ℕ) : List (ℕ × SP) → List (List ℕ × SP)
+  | [] => []
+  | (e, a) :: ts =>
+    (match D.idxOf? w with
+      | some i => (splitSP D a).map fun t => (t.1.modify i (· + e), t.2)
+      | none => (splitSP D a).map fun t => (t.1, SP.p w [(e, t.2)])) ++ splitT w ts
 
-/-- `x` with each variable `v` replaced by `f v` (a ring map where the denominator stays nonzero). -/
-def fqSubst {m M : ℕ} (f : ℕ → FQ M) (x : FQ m) : FQ M :=
-  let p := Risch.FF.repCanon x
-  spEval f p.n.val / spEval f p.d.val
+/-- A constant of `FQ m` as a fraction of polynomials in `D` over the free tower (level `n`), the
+exponent vectors padded by `G` zeros. -/
+def constWP (rep : FQRep) (G n : ℕ) (y : FQ m) : Option (WP m D n × WP m D n) := do
+  let r ← FQOps.rep? rep y
+  let f := fun (s : SP) => ((splitSP D s).mapM fun t =>
+    (toKF rep D (spToFQ (m := m) t.2)).map fun c => (t.1 ++ List.replicate G 0, LvlK.cst n c))
+  let a ← f r.n.val
+  let b ← f r.d.val
+  pure (WP.norm a, WP.norm b)
 
-/-- `fqSubst` on every coefficient of a level element. -/
-def lvSubst {m M : ℕ} (f : ℕ → FQ M) {n : ℕ} (x : LvlK (FQ m) n) : LvlK (FQ M) n :=
-  LvlK.mapF (fqSubst f) n x
+/-- Fractions of `WP`. -/
+def fadd {n : ℕ} (a b : WP m D n × WP m D n) : WP m D n × WP m D n :=
+  (WP.add (WP.mul a.1 b.2) (WP.mul b.1 a.2), WP.mul a.2 b.2)
 
-/-- The coefficients of `S` in the variable `vg` (`S` a polynomial in it; `none` past the fuel): the
-value at `vg = 0`, then `(S − S(0))/vg`, repeated. -/
-def coeffsT (M n vg : ℕ) : ℕ → LvlK (FQ M) n → List (LvlK (FQ M) n) → Option (List (LvlK (FQ M) n))
-  | 0, _, _ => none
-  | fuel + 1, S, acc =>
-    let c := lvSubst (fun v => if v = vg then 0 else fv M v) S
-    let S' := (S - c) / LvlK.cst n (fv M vg)
-    if S' = 0 then some (acc ++ [c]) else coeffsT M n vg fuel S' (acc ++ [c])
-
-/-- **`reduceI` (untrusted).** For `P` whose denominators are free of the dependent symbols:
-`(c_e, h_g, k_j)` with `P = Σ_e θ^e·c_e + rels(h, k)`, each `c_e` free of them. In `FQ (m + G)` with
-fresh variables `T_g` (`m + 1 + g`): each dependent `σ_j` is replaced in turn by
-`φ_j = Π T^{cs_j}·w′_j` (cofactor `k_j = (R_{j−1} − R_j)/(σ_j − φ_j)`), then each `T_g`-polynomial is
-reduced modulo `T_g^{n_g} − w_g` (cofactor `h_g`), the `c_e` read off, and `T_g ↦ θ_g` maps back. -/
-def reduceI {m n : ℕ} (k : ℕ) (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (rc : RadCert)
-    (P : LvlK (FQ m) n) (fuel : ℕ := 64) :
-    Option (List (LvlK (FQ m) n) × List (LvlK (FQ m) n) × List (LvlK (FQ m) n)) := do
-  let G := rc.gens.length
-  let M := m + G
-  let ι : ℕ → FQ M := fun v => fv M v
-  let T : ℕ → FQ M := fun g => fv M (m + 1 + g)
-  let ιF : FQ m → FQ M := fqSubst ι
-  let cM : FQ M → LvlK (FQ M) n := LvlK.cst n
-  let φ := fun (d : RadDer) =>
-    ((List.range G).zip d.cs).foldl (fun acc gc => acc * T gc.1 ^ gc.2) 1 * ιF (freeMono σ Lg d.ms)
-  let (Q, ksT) := rc.ders.foldl (fun (acc : LvlK (FQ M) n × List (LvlK (FQ M) n)) d =>
-    let vj := symVar k d.j
-    let R' := lvSubst (fun v => if v = vj then φ d else ι v) acc.1
-    (R', acc.2 ++ [(acc.1 - R') / cM (ι vj - φ d)])) (lvSubst ι P, [])
-  let (S, hsT) ← rc.gens.zipIdx.foldlM (fun (acc : LvlK (FQ M) n × List (LvlK (FQ M) n)) gi => do
-    let cs ← coeffsT M n (m + 1 + gi.2) fuel acc.1 []
-    let w := cM (ιF (freeMono σ Lg gi.1.ns))
-    let rem := cs.zipIdx.foldl (fun r ce =>
-      r + ce.1 * w ^ (ce.2 / gi.1.n) * cM (T gi.2) ^ (ce.2 % gi.1.n)) 0
-    pure (rem, acc.2 ++ [(acc.1 - rem) / (cM (T gi.2) ^ gi.1.n - w)])) (Q, [])
-  let coefAt := fun (e : List ℕ) => e.zipIdx.foldlM (fun S' ei => do
-    let cs ← coeffsT M n (m + 1 + ei.2) fuel S' []
-    pure (cs.getD ei.1 0)) S
-  let fs ← (boxIdx (rc.gens.map (·.n))).mapM coefAt
-  let β : ℕ → FQ m := fun v =>
-    if v ≤ m then fv m v else (rc.gens.getD (v - (m + 1)) ⟨[], 0, []⟩).mono σ Lg
-  let back := fun (x : LvlK (FQ M) n) => lvSubst β x
-  pure (fs.map back, hsT.map back, ksT.map back)
-
-/-! ## Denominators that mention a radical: `top = A/Dn`, both with free denominators -/
-
-/-- The element of an `FQ` denominator polynomial. -/
-def fqDen {m : ℕ} (c : FQ m) : FQ m := spEval (fv m) (Risch.FF.repCanon c).d.val
-
-/-- A level element's denominator, as an element. -/
-def denEl {K : Type} [Field K] [DecidableEq K] [CharZero K] : (n : ℕ) → LvlK K n → LvlK K n
-  | 0, v => ((List.range (v.1.den.natDegree + 1)).map fun i =>
-      LvlK.cst 0 (v.1.den.coeff i) * LvlK.x 0 ^ i).sum
-  | n + 1, v => ((List.range (v.1.den.natDegree + 1)).map fun i =>
-      LvlK.up (v.1.den.coeff i) * LvlK.t n ^ i).sum
-
-/-- **The clearing multiplier (untrusted).** `Dn` with `Dn` and `v·Dn` free of denominators that
-mention any symbol: the product of the coefficients' clearing multipliers times the denominator. -/
-def clr {m : ℕ} : (n : ℕ) → LvlK (FQ m) n → LvlK (FQ m) n
-  | 0, v => LvlK.cst 0 ((coeffsF 0 v).foldl (fun b c => b * fqDen c) 1) * denEl 0 v
-  | n + 1, v =>
-    LvlK.up ((((List.range (v.1.num.natDegree + 1)).map v.1.num.coeff) ++
-      ((List.range (v.1.den.natDegree + 1)).map v.1.den.coeff)).foldl (fun b y => b * clr n y) 1) *
-      denEl (n + 1) v
+/-- **`top` as a fraction `A/B` over the free tower** (untrusted): its representation read level by
+level, each coefficient split over `D`. -/
+def toPair (rep : FQRep) (G : ℕ) : (n : ℕ) → LvlK (FQ m) n → Option (WP m D n × WP m D n)
+  | 0, v => do
+    let V := D.length + G
+    let x : WP m D 0 := WP.cst V (LvlK.x 0)
+    let side := fun (p : CompPoly.CPolynomial (FQ m)) => do
+      let cs ← (List.range (p.natDegree + 1)).mapM fun i => constWP rep G 0 (p.coeff i)
+      pure ((cs.zipIdx.map fun ci => (WP.mul ci.1.1 (WP.pow V x ci.2), ci.1.2)).foldl fadd
+        ([], WP.cst V 1))
+    let a ← side v.1.num
+    let b ← side v.1.den
+    pure (WP.mul a.1 b.2, WP.mul a.2 b.1)
+  | n + 1, v => do
+    let V := D.length + G
+    let t : WP m D (n + 1) := WP.cst V (LvlK.t n)
+    let upP := fun (p : WP m D n) => (p.map fun u => (u.1, LvlK.up u.2) : WP m D (n + 1))
+    let side := fun (p : CompPoly.CPolynomial (LvlK (FQ m) n)) => do
+      let cs ← (List.range (p.natDegree + 1)).mapM fun i => toPair rep G n (p.coeff i)
+      pure ((cs.zipIdx.map fun ci => (WP.mul (upP ci.1.1) (WP.pow V t ci.2), upP ci.1.2)).foldl fadd
+        ([], WP.cst V 1))
+    let a ← side v.1.num
+    let b ← side v.1.den
+    pure (WP.mul a.1 b.2, WP.mul a.2 b.1)
 
 /-- Gaussian elimination on augmented rows `[a_0, …, a_{c−1}, b]` (`none` if singular). -/
 def gaussSolve {F : Type} [Field F] [DecidableEq F] : ℕ → List (List F) → Option (List F)
@@ -271,38 +300,82 @@ def gaussSolve {F : Type} [Field F] [DecidableEq F] : ℕ → List (List F) → 
     let tl := pr'.tail
     pure ((tl.getLastD 0 - (tl.dropLast.zip sub).foldl (fun acc ax => acc + ax.1 * ax.2) 0) :: sub)
 
-/-- **`reduceTop` (untrusted; signed off, §9, with F4's multiplier, §13).** If `top`'s denominators are
-free of the dependent symbols, `reduceI` with `d = 1`. Otherwise `top = A/Dn` (`Dn = clr top`), the
-coordinates `z` of `1/Dn` in the box basis (solving `Dn·Σ θ^e z_e = 1` from `reduceI`'s columns), the
-multiplier `d = Dn·Z` (`N₀ = 1`), and `reduceI` on `d·top = Z·A`. -/
+/-- **The reduction (untrusted; W).** For `P` over `D ++ T`: the box coefficients `f_e` and the
+cofactors `h_g` (over `D ++ T`) and `k_j`, with
+`P = Σ_e T^e·f_e + Σ_g (T_g^{n_g} − w_g)·h_g + Σ_j (σ_j − φ_j)·k_j` as polynomials. -/
+def reduceW {n : ℕ} (rep : FQRep) (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (rc : RadCert)
+    (P : WP m D n) :
+    Option (List (LvlK ↥(subD m D) n) × List (WP m D n) × List (WP m D n)) := do
+  let G := rc.gens.length
+  let V := D.length + G
+  let Tv := fun (g : ℕ) => D.length + g
+  -- the dependent symbols, in `D`'s order
+  let (Q, ks) ← rc.ders.zipIdx.foldlM (fun (acc : WP m D n × List (WP m D n)) di => do
+    let w' ← toKF rep D (freeMono σ Lg di.1.ms)
+    let eφ := List.replicate D.length 0 ++ (List.range G).map fun g => di.1.cs.getD g 0
+    let φ : WP m D n := [(eφ, LvlK.cst n w')]
+    let (R, k) := WP.subst V di.2 φ acc.1
+    pure (R, acc.2 ++ [k])) (P, [])
+  let (S, hs) ← rc.gens.zipIdx.foldlM (fun (acc : WP m D n × List (WP m D n)) gi => do
+    let w ← toKF rep D (freeMono σ Lg gi.1.ns)
+    let (R, h) := WP.reduce V (Tv gi.2) gi.1.n (LvlK.cst n w) acc.1
+    pure (R, acc.2 ++ [h])) (Q, [])
+  let box := boxIdx (rc.gens.map (·.n))
+  if S.all (fun t => (t.1.take D.length).all (· = 0)) then
+    pure (box.map fun e => WP.coeffAt S (List.replicate D.length 0 ++ e), hs, ks)
+  else none
+
+/-- `T_g ↦ θ_g`: the generators' monomials as exponent vectors over `D`. -/
+def thetaExp (Lg : List (LedgerE (FQ m))) (rc : RadCert) (D : List ℕ) (dep : List ℕ) (g : RadGen) :
+    List ℕ :=
+  (Lg.zip g.us).foldl (fun e eu => if eu.2 = 0 then e else
+    match dep.idxOf? eu.1.idx with
+    | some i => e.modify i (· + eu.2)
+    | none => e) (List.replicate D.length 0)
+
+/-- A `WP` over `D ++ T` mapped to `RDE` over `D` (`T_g ↦ θ_g`). -/
+def backW {n : ℕ} (Lg : List (LedgerE (FQ m))) (rc : RadCert) (dep : List ℕ) (p : WP m D n) :
+    RDE m D n :=
+  WP.norm (p.map fun t =>
+    let eD := t.1.take D.length
+    let eT := t.1.drop D.length
+    ((rc.gens.zip eT).foldl (fun e ge =>
+      List.zipWith (· + ·) e ((thetaExp Lg rc D dep ge.1).map (· * ge.2))) eD, t.2))
+
+/-- **`reduceTop` (untrusted; ported to the free tower, W, ADR 0064 §16.7).** `top = A/B` over the
+free tower (`toPair`). `B` is inverted in the box algebra `K'(T)/(T_g^{n_g} − w_g)` from the reduced
+columns of `T^e·B` (Gaussian elimination), giving `Z`. The multiplier is `d = B·Z(θ)` with `N₀` its
+box coefficient at `0`, and the parts come from reducing `Z·A`. -/
 def reduceTop {m n : ℕ} (k : ℕ) (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (rc : RadCert)
     (top : LvlK (FQ m) n) : Option (SplitCertR m n) := do
   let rep : FQRep := fun x => Risch.FF.repCanon x
-  let side := fun (x : LvlK (FQ m) n) => (denCoeffs n x).all (depFree rep k rc.dep) &&
-    (coeffsF n x).all (depDenFree rep k rc.dep)
-  let zG := rc.gens.map fun _ => (0 : LvlK (FQ m) n)
-  let zD := rc.ders.map fun _ => (0 : LvlK (FQ m) n)
-  if side top then
-    let (fs, hs, ks) ← reduceI k σ Lg rc top
-    pure ⟨fs, hs, ks, 1, zG, zD⟩
-  else
-    let Dn := clr n top
-    let box := boxIdx (rc.gens.map (·.n))
-    let mono := fun (e : List ℕ) =>
-      ((rc.gens.zip e).map fun ge => LvlK.cst n (ge.1.mono σ Lg) ^ ge.2).prod
-    let cols ← box.mapM fun e => do
-      let (c, _, _) ← reduceI k σ Lg rc (mono e * Dn)
-      pure c
-    let one := box.map fun e => if e.all (· == 0) then (1 : LvlK (FQ m) n) else 0
-    let rows := (List.range box.length).map fun i => cols.map (·.getD i 0) ++ [one.getD i 0]
-    let z ← gaussSolve box.length rows
-    let Z := ((box.zip z).map fun ez => mono ez.1 * ez.2).sum
-    let d := Dn * Z
-    let (_, hs', ks') ← reduceI k σ Lg rc d
-    let (fs, hs, ks) ← reduceI k σ Lg rc (Z * (top * Dn))
-    pure ⟨fs, hs, ks, d, hs', ks'⟩
+  let D := rc.dep.map (symVar k)
+  let G := rc.gens.length
+  let V := D.length + G
+  let (A, B) ← toPair (D := D) rep G n top
+  let box := boxIdx (rc.gens.map (·.n))
+  let Tm := fun (e : List ℕ) => (WP.mono (List.replicate D.length 0 ++ e) : WP m D n)
+  let cols ← box.mapM fun e => do
+    let (c, _, _) ← reduceW rep σ Lg rc (WP.mul (Tm e) B)
+    pure c
+  let one := box.map fun e => if e.all (· == 0) then (1 : LvlK ↥(subD m D) n) else 0
+  let rows := (List.range box.length).map fun i => cols.map (·.getD i 0) ++ [one.getD i 0]
+  let z ← gaussSolve box.length rows
+  let ZT : WP m D n := WP.norm ((box.zip z).map fun ez => (List.replicate D.length 0 ++ ez.1, ez.2))
+  let ZD : WP m D n := (backW Lg rc rc.dep ZT).map fun t => (t.1 ++ List.replicate G 0, t.2)
+  let d := WP.mul B ZD
+  let (fd, hs', ks') ← reduceW rep σ Lg rc d
+  let n0 := fd.headD 0
+  if fd.tail.any (· ≠ 0) || n0 = 0 then none else
+  let (fs, hs, ks) ← reduceW rep σ Lg rc (WP.mul ZD A)
+  let bk := fun (p : WP m D n) => backW Lg rc rc.dep p
+  let dD : RDE m D n := d.map fun t => (t.1.take D.length, t.2)
+  pure ⟨D, fs, hs.map bk, ks.map bk, dD, n0, hs'.map bk, ks'.map bk⟩
 
-/-- **C-D13's body (signed off, §9, with §10's `gensOf`). The radical proposer**: one candidate. -/
+end W
+
+/-- **C-D13's body (signed off, §9, with §10's `gensOf`; the split ported to the free tower, W). The
+radical proposer**: one candidate. -/
 def radDyn : RelProp := fun {m n} σ Lg top =>
   let k := m - σ.length
   let (free, deps) := splitLedger σ Lg

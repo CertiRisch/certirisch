@@ -116,4 +116,17 @@ def dRad2 : E := .mul (ex (.mul X X)) (.inv (.add (q 1) s2))
 #guard runEKind dRad1 == "rel"
 #guard runEKind dRad2 == "rel"
 
+/-! ADR 0064 §16.7 (K): `KummerRun`'s rows. A perfect-power radicand with a zero-divisor denominator
+(`F[θ]/(θ² − 4)` is not a field; `θ + 2` is a zero divisor) is outside N1-S4's scope and refused; the
+control just inside (`√2 + 1`) is answered; a perfect power without such a denominator is still
+answered (its `HypRad` degree clause is false there, decision N1-b). -/
+def s4 : E := ex (.mul (q 1 2) (lg (q 4)))
+def dPow : E := .mul (ex (.mul X X)) (.inv (.add (q 2) s4))
+def dPowC : E := .mul (ex (.mul X X)) (.inv (.add s2 (q 1)))
+def pPow : E := .mul s4 (ex (.mul X X))
+#guard sfIn dPow && sfIn dPowC && sfIn pPow
+#guard runEKind dPow == "refused notFree"
+#guard runEKind dPowC == "rel"
+#guard runEKind pPow == "rel"
+
 end Risch.S2b.TestsRunE

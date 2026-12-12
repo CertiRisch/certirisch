@@ -1,3 +1,4 @@
+import Risch.S2b.RadDyn
 import Risch.S2b.IntegrateESound
 import Risch.S2b.HypReal
 import Risch.S2b.Conservative
@@ -37,27 +38,11 @@ def q (r : ℚ) : E := .cst (r : K0)
 
 /-- A stub radical proposer `relS` (ADR 0064 N1: one cyclic generator of any order; it replaced ADR
 0051's relation stub, TestsD). -/
-def relS : RelProp := fun {m n} σ Lg top =>
-  (List.range Lg.length).flatMap fun jj => (List.range Lg.length).flatMap fun ii =>
-    match (Lg[jj]? : Option (LedgerE (FQ m))), (Lg[ii]? : Option (LedgerE (FQ m))) with
-    | some (LedgerE.expK j aj), some (LedgerE.logK i ci bi false) =>
-      if j = i then [] else
-      match spanToRat (aj / (LedgerE.logK i ci bi false).a σ) with
-      | some r =>
-        if 2 ≤ r.den then
-          let d := r.den
-          let g : RadGen := ⟨(List.range Lg.length).map (fun l => if l = jj then 1 else 0), d,
-            (List.range Lg.length).map fun l => if l = ii then r.num else 0⟩
-          let rc : RadCert := ⟨[g], [⟨j, [1], List.replicate Lg.length 0⟩]⟩
-          let σj := σ.getD j 0
-          let w := freeMono σ Lg g.ns
-          ((⟨List.replicate d 0, [top / LvlK.cst n (σj ^ d - w)], [0], 1, [0], [0]⟩ : SplitCertR m n) ::
-            (List.range d).map (fun i => (⟨(List.range d).map fun l =>
-              if l = i then top / LvlK.cst n (σj ^ i) else 0, [0], [0], 1, [0], [0]⟩ : SplitCertR m n)))
-          |>.map fun sp => (rc, sp)
-        else []
-      | none => []
-    | _, _ => []
+def relS : RelProp := fun σ Lg top =>
+  -- ADR 0064 §16.7 (W): the split's witnesses are typed over the free tower, so the hand-built split
+  -- (which divided `top` in the full tower) is replaced by the run's proposer `radDyn`, restricted
+  -- to one generator as the stub was
+  (RadDyn.radDyn σ Lg top).filter fun c => c.1.gens.length ≤ 1
 
 def kd {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
     {f : LvlK K₀ n} : RischResultK T f → String
@@ -127,14 +112,9 @@ def eSS : E := .mul (.mul s2 s3) ex2
 
 /-- A two-generator stub for `eSS`'s ledger `[log 2, exp(½σ₀), log 3, exp(½σ₂)]`: generators
 `σ₁² = 2`, `σ₃² = 3`, the box `[0,0], [0,1], [1,0], [1,1]`, the part `top/(σ₁σ₃)` at `[1,1]`. -/
-def relS2 : RelProp := fun {m n} σ Lg top =>
-  if Lg.length = 4 then
-    let g1 : RadGen := ⟨[0, 1, 0, 0], 2, [1, 0, 0, 0]⟩
-    let g2 : RadGen := ⟨[0, 0, 0, 1], 2, [0, 0, 1, 0]⟩
-    [(⟨[g1, g2], [⟨1, [1, 0], [0, 0, 0, 0]⟩, ⟨3, [0, 1], [0, 0, 0, 0]⟩]⟩,
-      ⟨[0, 0, 0, top / LvlK.cst n (σ.getD 1 0 * σ.getD 3 0)], [0, 0], [0, 0], 1, [0, 0],
-        [0, 0]⟩)]
-  else []
+def relS2 : RelProp := fun σ Lg top =>
+  -- ADR 0064 §16.7 (W): the run's proposer, on this four-entry ledger only, as the stub was
+  if Lg.length = 4 then RadDyn.radDyn σ Lg top else []
 
 -- a composite order (one generator, `n = 4`): answered
 #guard run eQ == "rel notElementary"
