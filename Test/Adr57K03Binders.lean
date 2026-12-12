@@ -653,6 +653,7 @@ import Risch.AlgC.M4.P8.RbNotPrinP
 import Risch.AlgC.M4.P8.LogBlocksP
 import Risch.AlgC.M4.P8.RbHuP
 import Risch.AlgC.M4.P8.RbBranchSoundP
+import Risch.AlgC.M4.P8.CompleteM4
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
