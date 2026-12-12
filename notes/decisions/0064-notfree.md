@@ -1699,3 +1699,77 @@ replace the signed ones.
 
 **Decision needed:** sign off K's texts (`KummerRun`, N1-D7) and W's texts (`subD`, `RDE`,
 `RDE.emb`, `RDE.wf`, the amended N1-D3 with its check and parts, `RelProp`, `radRoute`).
+
+### 16.8 K and W on the branch (2026-12-12; `adr64-s4`)
+
+**The lead's decision (2026-12-12), verbatim:** "K and W texts (199b1908) signed off: KummerRun,
+amended N1-D7; subD, RDE, RDE.emb, RDE.wf, amended N1-D3 (check and parts), RelProp, radRoute.
+Proceed: amend the branch, port radDyn's split producer to the free tower, then bring pins and
+mutants. Then N1-S4's proof; checkpoint as before, trigger 7,000 raw for N1.2."
+
+**Code (`Risch/`):**
+- **`Rad.lean`.** §16.7's texts: `subD`, `RDE`, `RDE.emb`, `RDE.wf`, `SplitCertR` (W),
+  `SplitCertR.parts` and `SplitCertR.check`; `SplitCertR.n0` is removed. `FQ.otherSubD`'s definition
+  moves here from `RadFree.lean` with its text unchanged, because `RadFree` imports `Rad`.
+- **`IntegrateE.lean`.** `radRoute` with the W check and parts.
+- **`CompleteOn.lean`.** `RadFlatRun` (§14.3), `KummerRun` and the amended `S2bInN1` (§16.7).
+- **`RanRad.lean`.** N1-S3's chain re-established: `rad_setup`'s split section.
+  - The cofactors are read through `RDE.emb`. A monomial in `σ_D` lies in `R_D`, and a coefficient
+    is read by `ρ₀`.
+  - The parts and `N₀` come through the ring isomorphism `subD ≃+* otherSubD` (`subD_eq` with
+    `D = dep`), with no descent and no canonical form.
+  - `split_parts_ne_nil` and `radRoute_spec` follow. `radRoute_sound`'s statement is unchanged.
+- **`RadDyn.lean`, the producer ported to the free tower.** `reduceI`, `clr` and the `FQ`
+  substitution are gone.
+  - `toPair` reads `top`'s representation into a fraction `A/B` of polynomials over the free tower,
+    each coefficient split over `D`.
+  - `reduceW` reduces modulo the relations, with every cofactor in closed form.
+  - `B` is inverted in the box algebra by Gaussian elimination on `reduceW`'s columns.
+  - `d = B·Z(θ)`, `N₀` is `d`'s box coefficient at `0`, and the parts come from reducing `Z·A`.
+
+**Tests:**
+- `S2bC1`, `S2bC2` and `FFCanonRuns` replace their hand-built stub splits by `radDyn`. Under W a
+  hand-built split cannot divide `top` in the full tower. The one-generator and four-entry
+  restrictions are kept as filters.
+- `S2bC1`'s F4 forgeries are restated over structured witnesses, each beside a passing sibling:
+  - `d` changed by the relation with `hs′` unchanged, which fails the multiplier identity;
+  - the same with `hs′` adjusted, which fails the split identity;
+  - the zero split;
+  - `N₀ = 0`;
+  - `D = []`;
+  - an exponent vector of the wrong length;
+  - wrong lengths of `hs′` and `ks′`;
+  - `d` doubled alone.
+
+  The passing sibling has `d`, `N₀`, the numerators and the cofactors all doubled. §13's forgeries
+  with a radical in `N₀` or in a denominator of `d` cannot be written under W.
+- `S2bRadDyn`'s negative controls on `reduceTop` are restated the same way.
+- `S2bRunE` gains K's rows:
+  - `e^{x²}/(√4 + 2)` is refused `notFree`; it is outside the scope by `KummerRun`;
+  - `e^{x²}/(√2 + 1)` is answered `rel`;
+  - `√4·e^{x²}` is still answered `rel`.
+
+**Trust base (`14ca587f`, for sign-off):**
+- **`Test/S2bStatements.lean`.** The pins are regenerated from the code's text:
+  - `subD`, `RDE`, `RDE.emb`, `RDE.wf`, `SplitCertR` (W), `SplitCertR.parts`, `SplitCertR.check`,
+    `radRoute`;
+  - `SplitCertR.n0`'s pin is removed;
+  - new pins `RadFlatRun`, `KummerRun`, `S2bInN1`.
+- **`scripts/test_s2b_statements.py`.** §13's F4 mutants are replaced by W/K mutants. Each is a
+  perturbation of a pin that must fail to compile:
+  - the check without `D = dep`, without `N₀ ≠ 0`, without the multiplier identity, or without
+    `RDE.wf`; the split identity without `d`;
+  - the parts undivided;
+  - `SplitCertR` without `N₀`, or with the parts over the full field;
+  - `RDE.emb` without the monomial; `RDE.wf` always true; `subD` the whole field;
+  - `radRoute` running `fs`, or without the split check;
+  - `KummerRun` without `IsField`; `S2bInN1` without `KummerRun`; `RadFlatRun` without clause (ii).
+- **Run:** "2 positive, 217 negative controls; 149 section positive controls; 368 compiles".
+
+**Size.** The branch is 671 insertions and 454 deletions under `Risch/`, `Test/` and `scripts/`
+(`Risch/`: 405 and 262). N1.2 so far is about 2,430 raw lines, against the trigger of 7,000.
+
+**Next:** N1-S4's proof, as §16.4. It has started: `Frac` written as numerator over denominator
+(`ofP_eq_sum`, `eq_sum_div`, proved), the first step of `toPair`'s exactness.
+
+**Decision needed:** sign off the trust base `14ca587f`.
