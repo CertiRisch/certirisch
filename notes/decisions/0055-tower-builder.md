@@ -7697,3 +7697,148 @@ gate's full suite checks the rest. Two observed points change:
 fail" still quoted `ptDyn`'s old body, so its pattern no longer occurred. The parallel test phase
 passed. Fixed by quoting the new body (`some (FQOps.decPt rep …)`). Re-run locally:
 `test_s2b_statements.py --jobs 4` passed (152 negative controls), rc 0.
+
+## Amendment QR: a multiplicative basis of the rational log bases, and radical constants split out of exp generators (scoping, 2026-12-12; docs only, for sign-off)
+
+**The lead (2026-12-12), verbatim:** "Q1: gate adr64-n12p as it stands (producer, wiring, tests). N1-S4
+becomes its own stage. Before its design: one ADR 0055 amendment combining amendment Q (saturating
+log bases to a multiplicative basis) and the e^{x²+√2} fix (radical constants split out of exp
+generators' arguments into the ledger). Scope it (docs only, survey before estimating), and say which
+of N1's scope clauses it would make unnecessary. Stop for sign-off. Then N1-S4's design pass,
+considering denominators carried as certificate witnesses."
+
+Background: ADR 0064 §7.6 (amendment Q, one rational base's primitive root), §14 (N1's scope gaps) and
+§15 (the known debt `e^{x²+√2}`, a third gap with perfect powers).
+
+### QR.1 Survey (before estimating)
+
+- **Where log entries come from.** `logConstAnn` (`Risch/TB/Builder.lean`) handles a log constant
+  `κ` in four steps:
+  1. it splits off `κ`'s exp-symbol part (`splitSym`);
+  2. it looks for a multiplicative relation `κ₀^N = ±Π bᵢ^{mᵢ}` with the existing log bases
+    (`logRel`, re-checked by `relOK`);
+  3. only if none exists, it appends one entry `logK i 1 κ₀`;
+  4. "ledger full" is its only internal refusal.
+
+  So relations among input bases are already found: `log 2·log 4` and `log 6·log 2·log 3` come out
+  free (measured `gen`). What is missing are bases that are not inputs. `18` and `2` need `3`; `√4`
+  alone needs `2`.
+- **Where an exp generator's constant goes.** In `bstep`'s exp case without a tower relation
+  (`spanQS … = none`), the argument's constant `q` is placed in three ways:
+  1. a re-basing restart when its coordinates are fractional on exp entries only (`genERebase`);
+  2. else dropped when `q` is in the ledger exponents' ℤ-span (`try1`, `genE … q m`);
+  3. else **kept inside the generator** (`try2`, `genE … 0 m`).
+
+  For `e^{x²+√2}`, `q` is the radical's symbol `σ` itself, a ledger *value* and not an exponent. So
+  `try2` fires and `√2` enters the tower: §14's clause (i) refusal. `e^{x²+½·log 2}` takes the
+  descent route (`abs`), and is unaffected by what follows.
+- **Restart machinery.**
+  - `BRun` holds the restart choices: `scale`, `lc`, `shift`, `ediv`, `splitAt`, and `charged`,
+    TB-S12's measure.
+  - `loopStep` and `Reached` enumerate them.
+  - Step 4's signed definitions (`NoWitRun`, `NoSymRun`, `LedgerIndep`) quantify over every
+    `Reached` choice, from `bpass`'s initial ledger `[]`.
+- **What reads these steps.** The figures are mentions of `bpass`/`bstep`/`logConstAnn`/`genE`, with
+  file sizes in lines:
+  - `Risch/TB/`:
+
+    | file | mentions | lines |
+    |---|---|---|
+    | `L17` | 112 | 2,568 |
+    | `Walk0` | 68 | 2,292 |
+    | `Fuel` | 83 | 1,036 |
+    | `CrossPassLog` | 31 | 562 |
+    | `CrossPassLogStep` | 37 | 548 |
+    | `CrossPassPass` | 36 | 122 |
+    | `SF` | 26 | 1,346 |
+    | `Support` | 24 | 909 |
+    | `S8` | 24 | 387 |
+    | `Pass` | 19 | 187 |
+    | `Real3` | 13 | 1,382 |
+    | `ArgI` | 9 | 1,484 |
+    | `SatW` | 7 | 656 |
+    | `S6Undef`, `S6Root`, `Const2b` | 8–11 each | |
+
+  - S2b's builder-reading proofs:
+
+    | file | mentions | lines |
+    |---|---|---|
+    | `Claim` | 100 | 990 |
+    | `FreeF` | 34 | 881 |
+    | `FreeExpF1` | 24 | 639 |
+    | `FreeLift` | 31 | 231 |
+    | `NoWitTop` | 25 | 229 |
+    | `NoWitPass` / `NoWitStep` / `NoWitCert` | 6–13 each | |
+    | `HypIndep` | 11 | 218 |
+    | `FreeLedger` | 11 | 282 |
+
+  - "Ledger full" is reasoned about in `L17` (TB-S8: the builder never refuses on `sfIn`),
+    `CrossPassLog` and `S2b/LedgerInd`. Each exp/log position adds at most one entry, so there are
+    at most `J = nEL e₀` entries.
+- **Measured** (`runE` as on `adr64-n12p`), all `sfIn`, no witness:
+
+  | input | run | cause |
+  |---|---|---|
+  | `e^{x²+√2}` | refused | the radical kept in the generator |
+  | `e^{x²}/(√4 + 2)` | refused | perfect power, no `log 2` |
+  | `e^{x²}/(√9 + 3)` | refused | perfect power, no `log 3` |
+  | `e^{x²}/(√18/√2 + 3)` | refused | a product of bases is a square, no `log 3` |
+  | `e^{x²}/(√((e+1)²) + e + 1)` | refused | a perfect power with a non-rational base |
+  | `√((e+1)²)·e^{x²}`, `e^{x²}/(8^{1/3} + 2)` | `rel` | no zero divisor |
+
+### QR.2 The amendment, in two parts
+
+- **(R) Radical constants out of exp generators.**
+  - In the exp case's `try2`: if the constant `q` mentions the symbol of a *radical* exp entry (one
+    whose exponent has fractional coordinates on the others, by `spanQS`, as `splitLedger`), append
+    a new entry `expK i q` and drop `q` with `m` the new unit vector (`genE d cv q m`), in place of
+    keeping it.
+  - It never fires without a radical, so `S2bInR`, `NoLedgerRun` and step 4's independent class
+    (none has a radical) are untouched. An inertness lemma carries their proofs.
+  - Its position creates a generator, so it previously created no entry: the per-position bound
+    `≤ J` still holds.
+  - The checker (`walkC`) already accepts `genE` with a ledger vector, so it needs no change.
+- **(Q) A saturated multiplicative basis of the rational log bases.**
+  - `ConstOps` gains `ratQ` (a constant's rational value; §7.6).
+  - A pass that meets a rational `κ₀` not saturated with the current rational bases restarts with a
+    new `BRun` choice, `qbase`: a basis of the saturation (Hermite form over ℤ) of the exponent
+    vectors over the primes of all rational bases seen.
+  - `logConstAnn` then writes each rational `κ₀` over `qbase`: entries for the basis elements as they
+    are needed, and a relation for the rest.
+  - The basis has rank at most the number of rational log positions, so the total stays `≤ J`. But
+    one step may now add several entries (`18` adds `2` and `3`), so TB-S8's per-step counting
+    argument becomes a total-count argument.
+  - The relations are re-checked as today (`relOK`); `ledgerFreeB` and the checker are untouched.
+  - **Not covered:** non-rational bases (`(e+1)²`, or anything in `ℚ(c) ∖ ℚ`). A basis there needs
+    multivariate factorization, with its completeness proved.
+
+### QR.3 Which of N1's scope clauses it makes unnecessary
+
+| N1 clause | after QR |
+|---|---|
+| `RadFlatRun` (i): the tower free of the dependent symbols | **unnecessary**, by (R), with a lemma in QR proving it follows from `S2bIn ∧ NoWitRun` (no other path puts a radical symbol into a generator: `sfIn` keeps symbols out of the derivations, and (R) keeps them out of the arguments) |
+| `RadFlatRun` (ii): radicands free of the dependent symbols | **still needed**: nested radicals (`√(1+√2)`) are radical towers, recorded under the algebraic-constants item |
+| §15.3's gap (1), the Kummer condition (not yet a clause) | **closed for rational radicands** by (Q): over a saturated rational basis the Smith form sees the true group (`√4 = 2`, `√18/√2 = 3`), and since `F` is purely transcendental over ℚ the Kummer degree is full. **Still open for non-rational radicands** (`√((e+1)²)`), so N1-S4 would still need a Kummer clause restricted to radicands outside ℚ, or (Q) extended to symbolic bases |
+| `NoWitRun` | unchanged: witness generators are N2–N3's |
+
+### QR.4 Estimate (raw; my guess, after the survey)
+
+| piece | raw |
+|---|---|
+| (R): the builder change | 120–250 |
+| (R): inertness on the existing scopes (`S2bInR`, `NoLedgerRun`, the independent class) | 150–400 |
+| (R): TB-S8 and the walk/checker correspondence for the new branch | 150–500 |
+| (R): clause (i) from `S2bIn ∧ NoWitRun` | 200–500 |
+| (Q): the builder change (`ratQ`, factoring, saturation, the `qbase` restart, multi-entry steps) | 250–500 |
+| (Q): TB-S8's ledger count as a total (rank ≤ rational log positions), and fuel/TB-S12 for the new restart kind | 500–1,200 |
+| (Q): C-S2's freeness proofs on `S2bInR` re-established (its log entries change: `18`, `2` → `2`, `3`) | 300–800 |
+| **QR** | **1,670–4,150** (with overlap in the shared proofs, perhaps **1,500–3,800**) |
+
+- (R) alone is 620–1,650. (Q) alone is 1,050–2,500, larger than §7.6's 600–1,500 for the full basis,
+  because the survey shows C-S2's freeness proofs read the log entries.
+- (Q) extended to non-rational bases is unscoped. My guess is a further 800–2,000 (multivariate
+  factorization and its completeness).
+
+**Decisions needed:**
+1. QR as scoped ((R) and (Q) over rational bases), only (R) first, or another split.
+2. A trigger for the amendment.
