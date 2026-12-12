@@ -8356,6 +8356,77 @@ Point 2 is therefore the larger of the two, and neither is a `@[csimp]` on the s
 
 **Status of the proofs.** P8-S4, S5 and T2 do not depend on any of this: they are proved (§2.29.17).
 
+#### 2.29.20 End-to-end tests of the R-B path, and mutation table part 2 (2026-12-12)
+
+The kept example cannot run (§2.29.19), so the end-to-end tests (checklist item 5) use inputs found by a short search.
+Each was profiled under the gate lock first (`~/scratch/adr62/p8/cand/`, `~/scratch/adr62/p8/prof/stages2.lean`).
+
+| input | curve | path | answer | time (profile) |
+|---|---|---|---|---|
+| `dx/(x² − 2)` | `x³ + y³ = 7` | factor `z² − 1/8`; `p = 17`; `N = 1`; precision 8; `prinOfP` some | integral, one block | 17 s |
+| the same `+ dx/y²` | `x³ + y³ = 7` | as above; P5 on the remainder | notElementary | — |
+| `y dx/x` | `x³ + y³ = 8` | factor `z² + 2z + 4` (the flexes); `p = 7`; `N = 3`; precision 15 | integral, one block | 18 s |
+| `y dx/(x − 1)` | `x³ + y³ = 9` | factors `z² + z + 1`, `z² + 2z + 4`; `p = 7`; `N = 1`; `prinOfP` none | notElementary | 22 s |
+
+Rejected candidates: `y`, `x + y`, `1 + y`, `y²` and `y − 1` over `x² − 2` on `x³ + y³ = 7`. Each has a residue factor
+of degree 6 (`y` at the places over `±√2`), and none finished within 10 minutes. Their quadratic factors were all
+principal at `N = 3`.
+
+The fourth input reaches `rbFactorP`'s `prinOfP = none` exit, which P7 listed as a known gap for the rational path
+(the Fermat cubic has rank 0). `(1, 2)` has infinite order on `x³ + y³ = 9`, and the divisor `(1, 2ω) − (1, 2ω²)`
+reduces to order 1 at `p = 7` without being principal.
+
+**Tests** (be024ab8): `Test/Adr62P8Rb.lean` holds the first two inputs and the degree test forced on the computed
+support (honest degrees `[0, 0]`; with one multiplicity at infinity raised, both nonzero). It takes 72 s at 5.6 GB.
+`Test/Adr62P8RbTors.lean` holds the last two and takes 89 s at 5.6 GB. Pinned values: the factors, `rbAtP`'s
+`N`, `m` and scales, `notPrin` per factor, and the blocks' factors and coefficients. Each heavy value is computed
+once, inside one `#guard`; the first version recomputed them per guard and took 259 s.
+
+**Mutation table, part 2 (checklist item 8).** It covers D4's `precNPK` and D6: `rbFactorP`, `rbBranchP` and
+`logBlocksP`.
+
+Command: `scripts/heavy_run.sh python3 scripts/mutate_common.py ~/scratch/adr62/p8/mutants2.json --root
+~/scratch/wt-adr62 --memory-max 16384 --strict-listings`, exit 0. The tests are part 1's two plus
+`Adr62P8Rb` and `Adr62P8RbTors`.
+
+The draft is part 1's 12 modules plus the 14 proof modules from `ResDivPKSpec` to `RbBranchSoundP` (rule 10), 26 in
+all. All 147 of their theorems are `sorry`'d. The proof modules are included so that the `required` listings can
+name their statements. BASE is clean (176 s, 6.4 GB).
+
+| mutant | result |
+|---|---|
+| M18 `rbFactorP`: degree test removed | required by `rbFactorP_ne_noOrder` (S5) |
+| M19 `rbFactorP`: `N` the product, not the lcm | caught (2) |
+| M20 `rbFactorP`: precision the min | caught (4) |
+| M21 `rbFactorP`: no order gives `notPrin` | required by `rbFactorP_notPrin` (S4) |
+| M22 `rbFactorP`: `prinOfP = none` gives `noOrder` | caught (2) |
+| M23 `rbFactorP`: `prinOfP` without `N` | caught (2) |
+| M24 `rbFactorP`: scales dropped | caught (2) |
+| M25 `rbFactorP`: the `π`-power dropped from `u` | caught (2) |
+| M26 `rbBranchP`: `noOrder` check removed | required by `rbBranchP_holds` (S4) |
+| M27 `rbBranchP`: `notPrin` refused | caught (1) |
+| M28 `rbBranchP`: log blocks dropped | caught (2) |
+| M29 `rbBranchP`: remainder of no blocks | caught (2) |
+| M30 `logBlocksP`: linear factors too | caught (3) |
+| M31 `precNPK`: infinite bound dropped | required by `precPP_supportPK` (S2) |
+
+Summary: 10 caught, 4 required by a statement, no unexplained survivors.
+
+**The required listings were checked at once (rule 7's debt).** Each mutant was applied to the library and
+`lake build Risch.AlgC.M4.P8.CompleteM4` was run (`~/scratch/adr62/p8/req_check.py`).
+- M18 breaks `rbFactorP_ne_noOrder` (RbBranchTotP.lean:89, the step that derives `degWK = 0` for
+  `ordRedP_complete`).
+- M21 breaks `rbFactorP_notPrin` (RbOutP.lean:104).
+- M26 breaks `rbBranchP_holds` (RbBranchSoundP.lean:232, the step that reads `isNoOrder = false` per factor).
+- M31 breaks `precPP_supportPK` (PrecNPK.lean:248, `omega`).
+
+The first versions of M18 and M26 replaced the whole `if`. They broke `rewrite`s by shape alone, so both were
+redone keeping the shape (`… && false` inside the predicate); the breaks above are from the redone versions. The
+first M19 (`(· * ·)`, then an unannotated `fun`) did not elaborate: `N` was inferred as `ℤ`. The final one is
+`fun a b : ℕ => a * b`.
+
+No test reaches M18, M21 or M26 on a real input. The degree is zero on any honest divisor (the forced test checks the
+degree function itself). `ordRedP` always finds an order on class P (S5). And so `noOrder` never occurs.
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
