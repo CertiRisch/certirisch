@@ -8428,6 +8428,50 @@ first M19 (`(· * ·)`, then an unannotated `fun`) did not elaborate: `N` was in
 
 No test reaches M18, M21 or M26 on a real input. The degree is zero on any honest divisor (the forced test checks the
 degree function itself). `ordRedP` always finds an order on class P (S5). And so `noOrder` never occurs.
+#### 2.29.21 The class P corpus (2026-12-12)
+
+The plan's corpus (§2.29.2 item 10): 20 inputs on the cubics `x³ + y³ = c` (c = 1, 3, 7, 8, 9) and the quartics
+`x⁴ + y⁴ = 1, 2`, on every path. One `#eval` ran under the gate lock with a 50-minute limit
+(`~/scratch/adr62/p8/corpus/corpus.lean`, rc 0). The curve `C1 : y³ + x³ − 1` is the Fermat cubic, and `Q1` is the
+Fermat quartic. The path is the branch `integrateM4` takes.
+
+| input | class P | path | answer | time |
+|---|---|---|---|---|
+| `C1 (x+y)'/(x+y)` | true | P7 | integral 1 | 2.4 s |
+| `C1 (1/3)(y-1)'/(y-1)` | true | P7 | integral 1 | 7.3 s |
+| `C1 g + dx/y^2` | true | P7 | notElementary | 4.1 s |
+| `C1 (xy)'` | true | P5 | integral 0 | 1.1 s |
+| `C1 dx/y^2` | true | P5 | notElementary | 0.3 s |
+| `C1 y dx/x` | true | P8 | integral 1 | 18.0 s |
+| `C1 dx/(x^2+x+1)` | true | P8 | integral 1 | 9.0 s |
+| `C3 (x+y)'/(x+y)` | true | P7 | integral 1 | 2.8 s |
+| `C7 dx/(x^2-2)` | true | P8 | integral 1 | 17.2 s |
+| `C7 dx/(x^2-2) + dx/y^2` | true | P8 | notElementary | 23.8 s |
+| `C7 dx/(x^2+1)` | true | P8 | integral 1 | 16.2 s |
+| `C7 x dx/(x^2-3)` | true | P7 | integral 1 | 2.3 s |
+| `C7 dx/(x^3-2)` | true | P8 | integral 1 | 441.4 s |
+| `C8 y dx/x` | true | P8 | integral 1 | 18.1 s |
+| `C9 y dx/(x-1)` | true | P8 | notElementary | 22.0 s |
+| `Q1 (x+y)'/(x+y)` | true | P7 | integral 1 | 272.6 s |
+| `Q1 y dx/x` | true | P8 | integral 1 | 425.4 s |
+| `Q1 dx/(x^2-2)` | true | P8 | integral 1 | 207.6 s |
+| `Q2 dx/(x^2+1)` | true | P8 | integral 1 | 41.7 s |
+| `N2 dx/x on y^2 = x` | false | M3 | refused | 0.0 s |
+
+**Reading.**
+- **No class P input is refused**, as S5 and T2 require. The answers agree with what is known of these integrands:
+  - integrands in `x` alone are elementary;
+  - `y dx/x` is elementary on `C1`, `C8` and `Q1`: the non-rational places over `x = 0` differ by torsion (flexes on
+    the cubics);
+  - `y dx/(x − 1)` on `C9` is not (§2.29.20);
+  - `dx/y²` is of the first kind.
+- **Time.** Fifteen entries take under 45 s. The cubic residue factor (`dx/(x³ − 2)` on `C7`, 441 s) and the
+  quartic `Q1` (208–425 s, including P7's path at 273 s) are slow. Both have places of larger degree over the residue
+  field, so `resDivPK` and `primeRBP` work over larger extensions. Profiling them is a follow-up; it does not
+  block P8.
+- **Guards in `Test/`.** The four end-to-end R-B inputs are in `Adr62P8Rb` and `Adr62P8RbTors` (72 s and 89 s),
+  which `run_tests.py`'s default 300 s limit bounds. No `BUDGET` entry is needed. The slow entries stay out of `Test/`.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
