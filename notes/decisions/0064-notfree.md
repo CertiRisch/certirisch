@@ -845,3 +845,55 @@ Raw lines so far: about 930 for (a), plus the F4 draft. Trigger: 7,000.
 **Decision needed:** sign off the amended N1-D3 (`SplitCertR`'s `d`, `hs'`, `ks'`; `rels`, `n0`,
 `parts`; the amended check), `radRoute`'s parts, and N1-S3's amended chain (`rad_setup`'s parts
 conjunct; `radRoute_sound` unchanged).
+
+### 13.4 F4 on the branch (2026-12-12; `adr64-n12`)
+
+**The lead's decision (2026-12-12), verbatim:** "F4 (ADR 0064 §13) signed off: amended N1-D3
+(SplitCertR with d, hs′, ks′; rels; n0 and parts from the same N₀), radRoute using sc.parts, and
+N1-S3's chain via rad_setup. Proceed as listed: amend the branch, forgery tests, regenerated pins
+and mutants (to me), gate with e4c1b60a, then splitLedger, gensOf, reduceTop, the probe tests and
+N1-S4. Overnight rules still apply."
+
+- **Code (`a2bf3c59`).**
+  - `Rad.lean`: §13's texts (`SplitCertR` with `d`, `hs'`, `ks'`; `rels`; `SplitCertR.n0`;
+    `SplitCertR.parts`; the amended check).
+  - `IntegrateE.lean`: `radRoute` runs `sc.parts`.
+  - `RanRad.lean`: in `rad_setup`, `hsum2`/`hsum3` become one lemma `hrels` (every relation
+    combination with cofactors in `A` reads to 0). Then:
+    - `ψ(d) = ψ(N₀)`;
+    - `N₀` descends to `N₀'` with `ρ₀(N₀') ≠ 0` (`map_ne_zero`);
+    - `ρ₀(N₀')·eval = Σ θ^e·ρ₀(f₀_e)`, which gives the parts `f₀_e/N₀'`.
+  - The parts conjunct reads `sc.parts`. `radRoute_spec`, `split_parts_ne_nil` and both halves
+    follow. `radRoute_sound`'s statement is unchanged.
+  - Full build green (6052 jobs).
+- **Tests (`2a434555`).**
+  - The stubs are ported with `d = 1`.
+  - `S2bC1`'s path runs `sc.parts`.
+  - Honest controls, each passing:
+    - `d = 1 + R₁` with `hs' = [1]`, which gives `N₀ = 1`, and `h` shifted by `top`;
+    - `d = 2` with doubled numerators and cofactors, which gives `N₀ = 2`;
+    - the radical-denominator forgery below with `σ_j` replaced by `2`.
+  - Forgeries, each refused, each beside a passing sibling that differs only in the clause meant to
+    refuse it:
+    - `N₀ = 1 + R₁`: the identity holds, and the freeness clause refuses;
+    - the zero split: `0·top = 0` holds, and `N₀ = 0` is refused;
+    - `d = 0` with `N₀ = −R₁`: refused by freeness;
+    - `d = 1 + R₁/σ_j` with `hs' = [1/σ_j]`: the identity holds and `N₀ = 1`, and the side
+      conditions refuse;
+    - wrong lengths of `hs'` and `ks'`;
+    - `d = 2` alone.
+  - `S2bC1`, `S2bC2`, `FFCanonRuns` and `S2bRunE` pass.
+- **Trust base, for sign-off.**
+  - `Test/S2bStatements.lean`: the `SplitCertR` and `SplitCertR.check` pins are regenerated from the
+    code's text, with new pins `rels`, `SplitCertR.n0` and `SplitCertR.parts`. `radRoute`'s pin now
+    runs `sc.parts`. The file compiles.
+  - `scripts/test_s2b_statements.py`:
+    - the derived-terms mutant moves to `rels`;
+    - `radRoute`'s two existing patterns are updated;
+    - new mutants: the check without `N₀ ≠ 0`, without `N₀`'s freeness, without `side d`, without
+      `side hs'`, without the lengths of `hs'`/`ks'`, and the identity without `d`; `n0` as `d`; the
+      parts undivided; `SplitCertR` without `d`; `radRoute` running `fs`.
+    - In all there are 208 controls, every pattern unique. The run passed: "2 positive, 208 negative
+      controls; 143 section positive controls; 353 compiles".
+- **Size:** F4 is 221 insertions and 87 deletions under `Risch/` and `Test/` (estimate 150–300).
+  (a) plus F4 come to about 1,240 raw lines, against the trigger of 7,000.
