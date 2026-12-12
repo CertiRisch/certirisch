@@ -7,6 +7,9 @@ R5 (rule 13; lead, 2026-11-15): 2 with rule 13 cited for each git checkout/switc
 commit in BLOCK_R5, 0 for the new-branch and restore forms and the alternatives in ALLOW_R5.
 R6 (rule 11's waiters; the lead, 2026-12-03): 2 with R6 cited for each loop on `pgrep -f` in BLOCK_R6,
 0 for rule 11's PID waiter and the other loops in ALLOW_R6.
+R7 (rule 18; the lead, 2026-12-12): 2 with R7 and rule 18 cited for each uncapped `lake build`,
+`lake env lean` or `lake lean` in BLOCK_R7 (including heavy_run.sh alone, which caps CPU, not
+memory), 0 for the capped forms and mentions in ALLOW_R7. `pkill -f` is R1's (BLOCK, first case).
 The refusal names the copy that ran (lead, 2026-11-15): the repository's script says
 "project-level hook" and its path; a copy under a `.claude/hooks/` directory says "user-level hook"
 and its path (for R1, R5 and the fail-closed message).
@@ -66,7 +69,6 @@ ALLOW = [
     "cat <<'EOF' > out/x.txt\nNever run pkill -f or killall; for p in $(pgrep -f x); do kill $p; done is forbidden.\nEOF",
     "echo 'pgrep then kill is forbidden'",
     "python3 scripts/test_no_pattern_kill.py",
-    "lake build",
     "scripts/ci_local/gate_merge.sh routecheck",
     'ps -eo pid,args | grep "[f]lock"',
     # rule 11's waiter: pgrep run once, then `kill -0` (no signal) on that PID
@@ -141,6 +143,64 @@ ALLOW_R6 = [
 ]
 
 
+BLOCK_R7 = [
+    "lake build",
+    "lake build Risch.Rational.Derivation",
+    "lake env lean Test/Foo.lean",
+    "lake lean Test/Foo.lean",
+    "lake -d ~/scratch/wt-x build",
+    "lake env LEAN_PATH=x lean Test/Foo.lean",
+    "cd ~/scratch/wt-x && lake build",
+    "timeout 900 lake env lean Test/Foo.lean",
+    "nice -n 19 lake build",
+    "time lake build 2>&1 | tail",
+    "flock ~/scratch/ci-local/lock timeout 900 lake build",
+    "/home/claude/.elan/bin/lake build",
+    "out=$(lake env lean Test/Foo.lean 2>&1)",
+    # heavy_run.sh sets CPU weight and nice, not memory
+    "scripts/heavy_run.sh lake build",
+    "scripts/heavy_run.sh --light lake env lean Test/Foo.lean",
+    # a systemd scope without a memory limit, and proclimit without --rss-mb
+    "systemd-run --user --scope -q lake build",
+    "python3 scripts/proclimit.py --secs 600 -- lake build",
+    # the cap wraps a different command than the compile
+    "scripts/capped.sh 16384 -- echo hi; lake build",
+    "scripts/capped.sh 16384 -- true && lake env lean Test/Foo.lean",
+    "bash -c 'cd x && lake build'",
+    "sh -c \"lake env lean T.lean\"",
+    "eval 'lake build'",
+    "bash <<'EOF'\ncd x\nlake build\nEOF",
+    "for f in a b; do lake env lean $f.lean; done",
+]
+
+ALLOW_R7 = [
+    "scripts/capped.sh 16384 -- lake build",
+    "scripts/capped.sh 16384 -- lake env lean Test/Foo.lean",
+    "/home/claude/risch/scripts/capped.sh 16384 lake lean Test/Foo.lean",
+    "cd ~/scratch/wt-x && scripts/capped.sh 16384 -- lake build 2>&1 | tail -5",
+    "systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 lake build",
+    "systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 -p OOMPolicy=continue lake env lean T.lean",
+    "python3 scripts/proclimit.py --rss-mb 16384 -- lake env lean Test/Foo.lean",
+    "scripts/heavy_run.sh --light scripts/capped.sh 16384 -- lake build",
+    "scripts/heavy_run.sh scripts/capped.sh 16384 -- lake env lean Test/Foo.lean",
+    "flock ~/scratch/ci-local/lock timeout 900 scripts/capped.sh 16384 -- lake build",
+    "podman run --rm -v x:/w risch-ci lake build",
+    "podman exec ci-box lake env lean T.lean",
+    "scripts/capped.sh 16384 -- bash -c 'cd x && lake build'",
+    "systemd-run --user --scope -q -p MemoryMax=16G bash <<'EOF'\ncd x\nlake build\nEOF",
+    # mentions, not runs
+    "grep -n 'lake build' scripts/x.sh",
+    "grep -rn lake build scripts/",
+    "echo lake build",
+    'git commit -m "run lake build under the cap" -- scripts/x.sh',
+    "cat <<'EOF' > out/x.txt\nlake build\nEOF",
+    "# lake build",
+    "lake --version",
+    "lake env printenv LEAN_PATH",
+    "lake exe cache get",
+]
+
+
 def run(payload, hook=HOOK):
     p = subprocess.run([sys.executable, str(hook)], input=payload, text=True, capture_output=True,
                        timeout=30)
@@ -184,6 +244,16 @@ def main():
         ok = rc == 0
         fails += not ok
         print(f"{'ok  ' if ok else 'FAIL'} allows  {cmd!r} (R6)" + ("" if ok else f" (exit {rc}: {err.strip()[:120]})"))
+    for cmd in BLOCK_R7:
+        rc, err = run(bash_call(cmd))
+        ok = rc == 2 and "(R7)" in err and "rule 18" in err and "rule 11" not in err
+        fails += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} blocks  {cmd!r} (R7)" + ("" if ok else f" (exit {rc})"))
+    for cmd in ALLOW_R7:
+        rc, err = run(bash_call(cmd))
+        ok = rc == 0
+        fails += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} allows  {cmd!r} (R7)" + ("" if ok else f" (exit {rc}: {err.strip()[:120]})"))
     # fails closed
     for name, payload in [("not JSON", "pkill"), ("command not a string",
                           json.dumps({"tool_input": {"command": ["pkill"]}}))]:
@@ -201,6 +271,7 @@ def main():
         source_cases = [(HOOK, "project-level hook", "user-level"), (copy, "user-level hook", "project-level")]
         for hook, want, not_want in source_cases:
             for name, payload in [("R1", bash_call("pkill -f zz")), ("R5", bash_call("git checkout origin/main")),
+                                  ("R7", bash_call("lake build")),
                                   ("fail-closed", "not json")]:
                 rc, err = run(payload, hook)
                 ok = rc == 2 and f"{want} {hook.resolve()}" in err and not_want not in err
@@ -209,7 +280,7 @@ def main():
                       + ("" if ok else f" (exit {rc}: {err.strip()[:160]})"))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    n = len(BLOCK) + len(ALLOW) + len(BLOCK_R5) + len(ALLOW_R5) + len(BLOCK_R6) + len(ALLOW_R6) + 2 + 6
+    n = len(BLOCK) + len(ALLOW) + len(BLOCK_R5) + len(ALLOW_R5) + len(BLOCK_R6) + len(ALLOW_R6) + len(BLOCK_R7) + len(ALLOW_R7) + 2 + 8
     print(f"test_no_pattern_kill: {n - fails} of {n} cases ok" if fails == 0
           else f"test_no_pattern_kill: {fails} of {n} cases FAILED")
     sys.exit(1 if fails else 0)
