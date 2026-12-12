@@ -170,27 +170,11 @@ def casePt (l : String) (e : E) : IO Unit := do
 /-! ## (a2) The relation route: `integrateE` with `relS` -/
 
 /-- S2bC1/C2's stub radical proposer `relS` (ADR 0064 N1), copied from `Test/S2bC2.lean`. -/
-def relS : RelProp := fun {m n} σ Lg top =>
-  (List.range Lg.length).flatMap fun jj => (List.range Lg.length).flatMap fun ii =>
-    match (Lg[jj]? : Option (LedgerE (FQ m))), (Lg[ii]? : Option (LedgerE (FQ m))) with
-    | some (LedgerE.expK j aj), some (LedgerE.logK i ci bi false) =>
-      if j = i then [] else
-      match spanToRat (aj / (LedgerE.logK i ci bi false).a σ) with
-      | some r =>
-        if 2 ≤ r.den then
-          let d := r.den
-          let g : RadGen := ⟨(List.range Lg.length).map (fun l => if l = jj then 1 else 0), d,
-            (List.range Lg.length).map fun l => if l = ii then r.num else 0⟩
-          let rc : RadCert := ⟨[g], [⟨j, [1], List.replicate Lg.length 0⟩]⟩
-          let σj := σ.getD j 0
-          let w := freeMono σ Lg g.ns
-          ((⟨List.replicate d 0, [top / LvlK.cst n (σj ^ d - w)], [0], 1, [0], [0]⟩ : SplitCertR m n) ::
-            (List.range d).map (fun i => (⟨(List.range d).map fun l =>
-              if l = i then top / LvlK.cst n (σj ^ i) else 0, [0], [0], 1, [0], [0]⟩ : SplitCertR m n)))
-          |>.map fun sp => (rc, sp)
-        else []
-      | none => []
-    | _, _ => []
+def relS : RelProp := fun σ Lg top =>
+  -- ADR 0064 §16.7 (W): the split's witnesses are typed over the free tower, so the hand-built split
+  -- (which divided `top` in the full tower) is replaced by the run's proposer `radDyn`, restricted
+  -- to one generator as the stub was
+  (RadDyn.radDyn σ Lg top).filter fun c => c.1.gens.length ≤ 1
 
 def runRel (rF rB : FQRep) (e : E) : String :=
   kindR (integrateE (fun m => E1b.RunParamsE.dyn (rootFinderFQ (k := m) rF)) relS zrNone ptNone

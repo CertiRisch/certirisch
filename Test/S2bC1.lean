@@ -1,3 +1,4 @@
+import Risch.S2b.RadDyn
 import Risch.S2b.RanRad
 import Risch.S2b.E2.DynOrcSound
 import Risch.Roots.FQ.Roots
@@ -118,29 +119,10 @@ def ex2 : E := .exp (.mul X X)
 /-- the review's `eS = s·e^{x²}` -/
 def eS : E := .mul s2 ex2
 
-/-- The draft's stub relation proposer `relS` (TestsD; stand-in for `relDyn`, the `notFree` ADR's),
-copied verbatim. -/
-def relS : RelProp := fun {m n} σ Lg top =>
-  (List.range Lg.length).flatMap fun jj => (List.range Lg.length).flatMap fun ii =>
-    match (Lg[jj]? : Option (LedgerE (FQ m))), (Lg[ii]? : Option (LedgerE (FQ m))) with
-    | some (LedgerE.expK j aj), some (LedgerE.logK i ci bi false) =>
-      if j = i then [] else
-      match spanToRat (aj / (LedgerE.logK i ci bi false).a σ) with
-      | some r =>
-        if 2 ≤ r.den then
-          let d := r.den
-          let g : RadGen := ⟨(List.range Lg.length).map (fun l => if l = jj then 1 else 0), d,
-            (List.range Lg.length).map fun l => if l = ii then r.num else 0⟩
-          let rc : RadCert := ⟨[g], [⟨j, [1], List.replicate Lg.length 0⟩]⟩
-          let σj := σ.getD j 0
-          let w := freeMono σ Lg g.ns
-          ((⟨List.replicate d 0, [top / LvlK.cst n (σj ^ d - w)], [0], 1, [0], [0]⟩ : SplitCertR m n) ::
-            (List.range d).map (fun i => (⟨(List.range d).map fun l =>
-              if l = i then top / LvlK.cst n (σj ^ i) else 0, [0], [0], 1, [0], [0]⟩ : SplitCertR m n)))
-          |>.map fun sp => (rc, sp)
-        else []
-      | none => []
-    | _, _ => []
+/-- The relation proposer: since ADR 0064 §16.7 (W) the split's witnesses are typed over the free
+tower, so the draft's hand-built stub (which divided `top` in the full tower) is replaced by the run's
+own proposer `radDyn` (C-D13's body). -/
+def relS : RelProp := RadDyn.radDyn
 
 def kd {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
     {f : LvlK K₀ n} : RischResultK T f → String
@@ -150,7 +132,7 @@ def kd {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {
 /-- The radical route's checks on a candidate (`radRoute`'s `ok` without `freeE`; ADR 0064 N1). -/
 def checks4 {m n : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (T : TowerK (FQ m) n)
     (top : LvlK (FQ m) n) (k : ℕ) (cand : RadCert × SplitCertR m n) : Bool :=
-  cand.1.check repT k σ Lg && cand.2.check repT k σ Lg cand.1 top &&
+  cand.1.check repT k σ Lg && cand.2.check k σ Lg cand.1 top &&
     cand.1.dep.all (fun j => towerFreeOfVar repT (symVar k j) T)
 
 /-- The path on an input over `FQ 0`: the builder's certificate, checked; its witness flag and
@@ -171,7 +153,7 @@ def path (P : (m : ℕ) → RunParamsE (FQ m)) (e₀ : E) : String :=
         match cands.find? (checks4 cf.σ o.ledger o.T o.top 0) with
         | none => w ++ "no candidate"
         | some (rc, sc) =>
-          let parts := (sc.parts cf.σ o.ledger rc).map fun fi =>
+          let parts := sc.parts.map fun fi =>
             kd (rischK₀E (P (0 + nEL e₀)) checkTowerS o.T fi)
           w ++ s!"p={(rc.gens.headD ⟨[], 0, []⟩).n} parts={parts}"
 
@@ -218,7 +200,7 @@ def pathChk (e₀ : E) (f : RadCert → RadCert) (g : ∀ {m n : ℕ}, SplitCert
 -- a split with one part fewer
 #guard pathChk eS id (fun sc => { sc with fs := sc.fs.drop 1 }) == "fail"
 -- a split whose `h` is changed: the identity fails
-#guard pathChk eS id (fun sc => { sc with hs := sc.hs.map (· + 1) }) == "fail"
+#guard pathChk eS id (fun sc => { sc with hs := sc.hs.map (· ++ [(sc.D.map (fun _ => 0), 1)]) }) == "fail"
 -- no generator at all (the ledger stays non-free; the split's identity fails)
 #guard pathChk eS (fun _ => ⟨[], []⟩) id == "fail"
 
@@ -227,53 +209,53 @@ def pathChk (e₀ : E) (f : RadCert → RadCert) (g : ∀ {m n : ℕ}, SplitCert
   "fail"
 -- a split whose derived term `k` is changed: still passes, since here `θ = σ_j` and the derived
 -- term's factor `σ_j − θ` is zero in `FQ` (any `k` reads to `0`; N1-S1′)
-#guard pathChk eS id (fun sc => { sc with ks := sc.ks.map (· + 1) }) == "pass"
+#guard pathChk eS id (fun sc => { sc with ks := sc.ks.map (· ++ [(sc.D.map (fun _ => 0), 1)]) }) == "pass"
 -- no derived symbol (the ledger's radical left unaccounted): the split's identity fails
 #guard pathChk eS (fun rc => ⟨rc.gens, []⟩) id == "fail"
 
-/-! ## (d′) ADR 0064 §13 (F4): the split's multiplier `d`, `N₀ = d − rels(hs′, ks′)`
+/-! ## (d′) ADR 0064 §13 (F4) and §16.7 (W): the multiplier `d`, `d = N₀ + rels(hs′, ks′)`
 
-`R₁ := rels σ Lg rc [1] [0]` is the generator's relation `θ² − 2`. Each forgery below satisfies as
-many of the checks as it can (rule 9b). -/
+The witnesses are structured (`RDE`, coefficients in the free tower), so §13's forgeries that put a
+radical into `N₀` or into a denominator of `d` or `hs′` can no longer be written: the free tower has
+no dependent symbol (`subD`). Each forgery below satisfies as many of the remaining checks as it can
+(rule 9b), beside a passing sibling. -/
 
-/-- The generator's relation `θ² − w`, as `rels` with cofactor `1`. -/
-def R1 {m n : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (rc : RadCert) : LvlK (FQ m) n :=
-  rels σ Lg rc [1] [0]
+/-- A structured element times a free constant. -/
+def sc2 {m n : ℕ} {D : List ℕ} (c : LvlK ↥(subD m D) n) (p : RDE m D n) : RDE m D n :=
+  p.map fun t => (t.1, c * t.2)
 
-/-- The split with `d`, every numerator and every cofactor `h`, `k` zero. -/
+/-- The generator's relation `θ² − w` as an `RDE` (`θ = σ_j`, `w` from the ledger), or `[]`. -/
+def R1W {m n : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (rc : RadCert) (D : List ℕ) :
+    RDE m D n :=
+  match rc.gens.head?, RadDyn.toKF repT D (freeMono σ Lg ((rc.gens.headD ⟨[], 0, []⟩).ns)) with
+  | some _, some w => [(D.map fun _ => 2, 1), (D.map fun _ => 0, -LvlK.cst n w)]
+  | _, _ => []
+
+/-- The split with `d`, `N₀`, every numerator and every cofactor zero. -/
 def zeroSplit {m n : ℕ} (sc : SplitCertR m n) : SplitCertR m n :=
-  ⟨sc.fs.map (fun _ => 0), sc.hs.map (fun _ => 0), sc.ks.map (fun _ => 0), 0, sc.hs', sc.ks'⟩
+  { sc with fs := sc.fs.map (fun _ => 0), hs := sc.hs.map (fun _ => []), ks := sc.ks.map (fun _ => []), d := [], n0 := 0 }
 
--- honest, a nontrivial multiplier: `d = 1 + R₁`, `hs′ = [1]` (so `N₀ = 1`), `h` shifted by `top`
--- (`(1 + R₁)·top = Σ θ^e f_e + rels(h + top, k)`): passes
-#guard pathChkT eS id (fun σ Lg rc top sc =>
-  { sc with d := 1 + R1 σ Lg rc, hs' := [1], hs := sc.hs.map (· + top) }) == "pass"
--- honest, `N₀ = 2`: `d = 2`, every numerator and cofactor doubled; the parts `2f_e/2 = f_e`
-#guard pathChkT eS id (fun _ _ _ _ sc =>
-  { sc with d := 2, fs := sc.fs.map (2 * ·), hs := sc.hs.map (2 * ·), ks := sc.ks.map (2 * ·) }) ==
-  "pass"
--- `N₀` mentions the radical: as the first, but `hs′ = [0]`, so `N₀ = 1 + R₁` (the identity holds;
--- `N₀`'s freeness clause refuses)
-#guard pathChkT eS id (fun σ Lg rc top sc =>
-  { sc with d := 1 + R1 σ Lg rc, hs' := [0], hs := sc.hs.map (· + top) }) == "fail"
--- the zero multiplier, everything zero: the identity `0·top = 0` holds; `N₀ = 0` is refused
-#guard pathChkT eS id (fun _ _ _ _ sc => zeroSplit sc) == "fail"
--- the zero multiplier with `N₀ = −R₁ ≠ 0` (`hs′ = [1]`): refused (`N₀` mentions the radical)
-#guard pathChkT eS id (fun _ _ _ _ sc => { zeroSplit sc with hs' := [1] }) == "fail"
--- a multiplier with a radical in its denominator: `d = 1 + R₁/σ_j`, `hs′ = [1/σ_j]` (`N₀ = 1`),
--- `h` shifted by `top/σ_j` (the identity holds): refused by the side conditions on `d` and `hs′`
-#guard pathChkT eS id (fun σ Lg rc top sc =>
-  let u := (LvlK.cst _ (σ.getD (rc.dep.headD 0) 0))⁻¹
-  { sc with d := 1 + R1 σ Lg rc * u, hs' := [u], hs := sc.hs.map (· + top * u) }) == "fail"
--- its control, `σ_j` replaced by the free `2`: passes
-#guard pathChkT eS id (fun σ Lg rc top sc =>
-  let u := (2 : LvlK _ _)⁻¹
-  { sc with d := 1 + R1 σ Lg rc * u, hs' := [u], hs := sc.hs.map (· + top * u) }) == "pass"
+-- honest, `N₀` doubled: `d`, `N₀`, every numerator and every cofactor doubled (the parts unchanged)
+#guard pathChk eS id (fun sc => { sc with d := sc2 2 sc.d, n0 := 2 * sc.n0, fs := sc.fs.map (2 * ·), hs := sc.hs.map (sc2 2), ks := sc.ks.map (sc2 2), hs' := sc.hs'.map (sc2 2), ks' := sc.ks'.map (sc2 2) }) == "pass"
+-- `d` changed by the relation `R₁` with `hs′` unchanged: `d = N₀ + rels(hs′, ks′)` fails
+#guard pathChkT eS id (fun σ Lg rc _ sc => { sc with d := sc.d ++ R1W σ Lg rc sc.D }) == "fail"
+-- and with `hs′` shifted by `1` (the multiplier identity holds): `d·top` changes by `R₁·top`, the
+-- split identity fails
+#guard pathChkT eS id (fun σ Lg rc _ sc => { sc with d := sc.d ++ R1W σ Lg rc sc.D, hs' := sc.hs'.map (· ++ [(sc.D.map (fun _ => 0), 1)]) }) == "fail"
+-- the zero split: `0·top = 0` holds; `N₀ = 0` is refused
+#guard pathChk eS id zeroSplit == "fail"
+-- `N₀ = 0` alone
+#guard pathChk eS id (fun sc => { sc with n0 := 0 }) == "fail"
+-- `D` not the dependent symbols (`[]`: every symbol would be "free")
+#guard pathChk eS id (fun sc => ({ D := [], fs := [], hs := [], ks := [], d := [], n0 := 1, hs' := [], ks' := [] } : SplitCertR _ _)) ==
+  "fail"
+-- an exponent vector of the wrong length in `d`
+#guard pathChk eS id (fun sc => { sc with d := sc.d.map fun t => (t.1 ++ [0], t.2) }) == "fail"
 -- wrong lengths of `hs′`, `ks′`
 #guard pathChk eS id (fun sc => { sc with hs' := [] }) == "fail"
-#guard pathChk eS id (fun sc => { sc with ks' := [0, 0] }) == "fail"
--- the identity without the multiplier: `d = 2` alone (numerators not doubled) fails
-#guard pathChk eS id (fun sc => { sc with d := 2 }) == "fail"
+#guard pathChk eS id (fun sc => { sc with ks' := [[], []] }) == "fail"
+-- the identity without the multiplier: `d` doubled alone fails
+#guard pathChk eS id (fun sc => { sc with d := sc2 2 sc.d }) == "fail"
 
 /-! ## (e) ADR 0064 §11: a generator read by list position (amendment A1)
 

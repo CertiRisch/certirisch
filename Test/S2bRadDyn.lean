@@ -133,19 +133,18 @@ def splitChk (e₀ : E0) (g : ∀ {m n : ℕ}, SplitCertR m n → SplitCertR m n
     | .ok o =>
       match radDyn cf.σ o.ledger o.top with
       | [(rc, sc)] => some (rc.check repT 0 cf.σ o.ledger &&
-          (g sc).check repT 0 cf.σ o.ledger rc o.top)
+          (g sc).check 0 cf.σ o.ledger rc o.top)
       | _ => none
 
 def eD : E0 := .mul ex2 (.inv (.add X (.neg s2)))
 #guard splitChk eD == some true
--- the multiplier dropped (`d = 1`, `hs′ = ks′ = 0`): the identity fails
-#guard splitChk eD (fun sc => { sc with d := 1, hs' := sc.hs'.map (· * 0), ks' := sc.ks'.map (· * 0) }) ==
-  some false
--- the multiplier's cofactors dropped (`N₀ = d` mentions the radical)
-#guard splitChk eD (fun sc => { sc with hs' := sc.hs'.map (fun _ => 0) }) == some false
+-- the multiplier dropped (`d = 1`, `hs′ = ks′ = 0`, `N₀ = 1`): the split identity fails
+#guard splitChk eD (fun sc => { sc with d := [(sc.D.map (fun _ => 0), 1)], n0 := 1, hs' := sc.hs'.map (fun _ => []), ks' := sc.ks'.map (fun _ => []) }) == some false
+-- the multiplier's cofactors dropped: `d = N₀ + rels(hs′, ks′)` fails
+#guard splitChk eD (fun sc => { sc with hs' := sc.hs'.map (fun _ => []) }) == some false
 -- a part changed
 #guard splitChk eD (fun sc => { sc with fs := sc.fs.map (· + 1) }) == some false
 #guard splitChk e2 == some true
-#guard splitChk e2 (fun sc => { sc with hs := sc.hs.map (· + 1) }) == some false
+#guard splitChk e2 (fun sc => { sc with hs := sc.hs.map (· ++ [(sc.D.map (fun _ => 0), 1)]) }) == some false
 
 end Risch.S2b.TestsRadDyn
