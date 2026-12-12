@@ -897,3 +897,130 @@ N1-S4. Overnight rules still apply."
       controls; 143 section positive controls; 353 compiles".
 - **Size:** F4 is 221 insertions and 87 deletions under `Risch/` and `Test/` (estimate 150–300).
   (a) plus F4 come to about 1,240 raw lines, against the trigger of 7,000.
+
+## 14. N1.2's producer in; a gap in N1-S4's signed scope (nested radicals) (2026-12-12; stop for sign-off)
+
+**The lead's decision (2026-12-12), verbatim:** "F4 trust base 581da901 signed off. Preflight and gate
+adr64-n12 (with e4c1b60a), then splitLedger, gensOf, reduceTop, the probe tests and N1-S4. Overnight
+rules still apply."
+
+### 14.1 What is in (branch `adr64-n12p`, on top of `adr64-n12`)
+
+- **The gate** of `adr64-n12` (with `e4c1b60a` and `581da901`) was started after preflight passed;
+  its result is reported separately.
+- **`splitLedger` and `gensOf` (`190b40b7`).** `Risch/S2b/RadDyn.lean`:
+  - `splitLedger` is the signed text.
+  - `gensOf` computes a Smith form over ℤ, tracking the row transform `U` and `W = U⁻¹`. Column
+    transforms are not kept, because `V` does not enter the generators.
+  - It sets `d_t = N / gcd(N, s_t)`, takes generators `us = U_t mod ord(r_j)` with `n = d_t`, and
+    derived symbols `cs = W_{j,t} mod d_t`, with `ms` integral.
+- **`reduceTop` and `radDyn` (`85018208`).**
+  - `FQ` substitution goes through `repCanon` and an `SP` evaluator (`fqSubst`, `lvSubst`).
+  - **`reduceI`:** in `FQ (m + G)` with fresh `T_g`:
+    1. Each dependent `σ_j` is replaced in turn by `φ_j = Π T^{cs}·w′_j`. The cofactor `k_j` is an
+       exact division.
+    2. Each `T_g`-polynomial is reduced modulo `T_g^{n_g} − w_g` by evaluate-and-divide. The cofactor
+       is `h_g`.
+    3. The box coefficients are read off, and `T_g ↦ θ_g` maps back.
+  - A denominator that mentions a radical:
+    1. `top = A/Dn`, with `Dn = clr top`.
+    2. The coordinates `z` of `1/Dn` come by Gaussian elimination on `reduceI`'s columns.
+    3. The multiplier is `d = Dn·Z`, so `N₀ = 1` (F4).
+- **Wiring (`6f5349f3`; trust base `b279126e`, for sign-off).** C-D13's `relDyn` now has `radDyn` as
+  its body. The full build
+  passes: no proof depended on the empty body. The `relDyn` pin is updated, and there is a new
+  `radDyn` pin. Three mutants (`relDyn` empty; `radDyn` without `reduceTop`; `radDyn` without the
+  Smith-form generators) are added, and the `relDyn` mutant is re-targeted. The harness passed: "2
+  positive, 211 negative controls; 144 section positive controls; 357 compiles".
+- **Tests (`Test/S2bRadDyn.lean`).**
+  - `gensOf` on built ledgers; `RadCert.check` accepts every result. The orders are the group's:
+
+    | input | generators' orders |
+    |---|---|
+    | `√2` | 2 |
+    | `2^{1/4}·√2` | 4 |
+    | `√2·2^{1/4}` | 4 |
+    | `√2·2^{3/2}` | 2 |
+    | `2^{1/6}·2^{1/3}` | 6 |
+    | `√2·√3` | 2, 2 |
+    | `6^{1/2}·2^{1/4}` (`ℤ/2 × ℤ/4`) | 2, 4 |
+
+  - The whole run with `radDyn`. Each answer is right. These are the three related-radical probes of
+    §9 and §10:
+
+    | input | answer |
+    |---|---|
+    | `√2·e^{x²}` | `rel [integral, notElementary]` |
+    | `√2·2x·e^{x²}` | `rel [integral, integral]` |
+    | `e^{x²}/(x − √2)` | `rel [notElementary, notElementary]` |
+    | `e^{x²}/(1 + √2)` | `rel [notElementary, notElementary]` |
+    | `2x·e^{x²}/(1 + √2)` | `rel [integral, integral]` |
+    | `1/(x − √2)` | `rel [integral, integral]` |
+    | `2^{1/4}·√2·e^{x²}` | part at `θ³` not elementary |
+    | `√2·2^{3/2}·e^{x²}` | part at `θ⁰` not elementary |
+    | `2^{1/6}·2^{1/3}·e^{x²}` | part at `θ³` not elementary |
+    | `√2·√3·e^{x²}` | part at `θ₁θ₂` not elementary |
+
+  - Negative controls, each refused:
+    - an order doubled or halved;
+    - a derived exponent or free factor changed;
+    - a symbol left underived;
+    - `reduceTop`'s multiplier dropped;
+    - the multiplier's cofactors dropped;
+    - a part or `h` changed.
+- **Answers that changed (rule 14's record).** `Test/S2bRunE.lean`: `e^{x²}/(x − √2)` and
+  `e^{x²}/(1 + √2)` were `refused notFree`; they are now `rel`, each part not elementary. No other test
+  answer changed. `FFCanonRuns`, `S2bWide1`–`5`, `S2bSlow1`–`2` and `S2bC1`/`C2` pass unchanged. No
+  `integral` ↔ `notElementary` flip.
+- **Size:** about 520 raw lines for the producer, the wiring and the tests. N1.2 so far, including
+  (a) and F4, is about 1,760, against the trigger of 7,000.
+
+### 14.2 The gap: N1-S4's scope contains nested radicals, which the design refuses
+
+N1-S4 (`integrateE_completeOn_N1`, signed 2026-12-11) states that every input in
+`S2bInN1 = S2bIn ∧ NoWitRun` is decided. I measured 41 inputs with `runE` as wired
+(`~/scratch/adr63/n12p/ProbeScope.lean`, three batches). Two are in scope and refused:
+
+| input | `sfIn` | `hasW` | descent | run |
+|---|---|---|---|---|
+| `√(1+√2)·e^{x²}` | true | false | no | refused `notFree` |
+| `(1+√2)^{1/3}·e^{x²}` | true | false | no | refused `notFree` |
+
+- **Why.** The radicand `1 + √2` mentions a dependent symbol. The generator's `w` must be free of the
+  dependent symbols (N1-D2's `depFree (freeMono ns)`), so no certificate passes, for any proposer.
+  These are radical towers: the second radicand lies in the field of the first. The signed
+  definitions cover one layer only, with every radicand in `F`.
+- **Answered in the same batches**:
+  - nested radicals that reduce to rational exponents: `√√2`, `√(2·√2)`;
+  - radicands free of the radicals: `√(e+1)`, `√(log 2)`, `√(2/9)`;
+  - `√4` and `8^{1/3}` (perfect powers; the answer claims nothing there, as decision N1-b);
+  - `√(−2)`;
+  - radicals beside other exps and logs, and in a denominator with an exp;
+  - `log(√2)`;
+  - integer relations among log-free exponents (the builder re-bases them, so the result is `gen`).
+- **Not in scope** (`sfIn` false, or the builder refuses; out of `S2bIn ∧ NoWitRun`): `e^{√2·x}`,
+  `log(x + √2)`, `2^x·√2`, `x^{1/2}`, `√(−1)`.
+
+**Options:**
+- **(G1′) An input-only restriction, recommended.**
+  - `S2bInN1 := S2bIn ∧ NoWitRun ∧ noNestedRad e₀`.
+  - `noNestedRad` says no `log` subterm's argument contains an `exp` whose argument contains a
+    `log`; that is, no radicand contains a radical.
+  - It excludes both measured failures. It also excludes `√√2`, `√(2√2)` and `log(√2)`, which do
+    work, so it is sufficient, not exact.
+  - Every measured in-scope input it keeps is answered.
+  - Changes: N1-D7's text and N1-S4's scope (signed texts). No definition the run reads changes.
+- **(G1) A run-level restriction.** Every ledger log entry's argument is free of the dependent symbols.
+  This is exact, but not input-only, like `NoWitRun`.
+- **(G2) Radical towers.**
+  - Generators come in layers, each layer's radicands in the previous layer's field.
+  - It needs N1-S2 per layer (Kummer over a field holding the earlier radicals), `HypRad`'s degree
+    clause per layer, and a layered split and reduction.
+  - It amends N1-D1/D2/D3/D6 again, and N1-S3.
+  - My guess: 2,500–5,000 raw, beyond N1.2's trigger.
+
+**Recommendation:** (G1′) for N1.2, with (G2) recorded as a later stage, as (a) was.
+
+**Decisions needed:**
+1. Sign off the wiring's trust base (`b279126e`: the `relDyn`/`radDyn` pins and the mutants).
+2. The scope gap: (G1′), (G1) or (G2). With (G1′) or (G1), bring the amended N1-D7 and N1-S4 texts.
