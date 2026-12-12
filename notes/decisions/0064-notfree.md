@@ -743,3 +743,105 @@ It was found while designing `reduceTop`.
 1. Sign off the trust-base changes in 12.1: the pins, the mutants and the lemma-map row.
 2. Sign off the N1-S1 statement as amended, and N1-S1′.
 3. The split gap: (F4) or (F5).
+
+## 13. Amendment F4: the split's multiplier, the amended texts for sign-off (2026-12-12; draft `0064-draft/N1F4Draft.lean`)
+
+**The lead's decisions (2026-12-12), verbatim:** "Signed off: (1) the trust-base changes (regenerated
+radical pins, the 198 mutants including read-by-position, the RISCH-0064-1 lemma-map row); (2) the
+amended N1-S1 and new N1-S1′. (3) Split gap: (F4), the certificate's multiplier d with d·top = Σ θ^e
+f_e + relations and d = N₀ + relations, N₀ nonzero and radical-free; parts f_e/N₀. Amend N1-D3's
+text, radRoute's parts and N1-S3's chain; bring the amended texts. Add e^{x²}/(x − √2) and
+e^{x²}/(1 + √2) as tests (refused today, answered after). reduceTop then produces d by norms."
+
+### 13.1 The amended texts
+
+The draft compiles against `adr64-n12` with no warnings. In the draft the names carry a `4` suffix;
+on the branch they replace `SplitCertR`, `SplitCertR.check` and `radRoute`'s parts.
+
+- **N1-D3 (amended, F4).**
+  - `SplitCertR` gains three witness fields: `d`, `hs'` and `ks'`. All of them are `LvlK (FQ m) n`
+    values or lists of them.
+  - `rels σ Lg rc hs ks` is the relation combination `Σ_g (θ_g^{n_g} − w_g)·h_g + Σ_j (σ_j −
+    Π θ^{cs}·w′_j)·k_j`. It is moved out of the check into its own definition, unchanged.
+  - `SplitCertR.n0 := d − rels hs′ ks′`, computed by the run.
+  - `SplitCertR.parts := fs.map (· / n0)`.
+  - The check adds the following:
+    - `hs'` and `ks'` have the lengths of `gens` and `ders`;
+    - `d`, `hs'` and `ks'` satisfy the side condition already required of `hs` and `ks`
+      (denominators free of the dependent symbols, at the tower and the coefficient level);
+    - `N₀`'s coefficients are free of the dependent symbols;
+    - `N₀ ≠ 0`;
+    - and the identity becomes `d·top = Σ_e θ^e·f_e + rels hs ks`.
+  - The check and the parts use the same `n0`, so the `N₀` that is checked is the one divided by.
+  - Rule 9c: `d`, `hs'` and `ks'` are witnesses, and `N₀` is computed by the run. Nothing is
+    supplied as problem data.
+- **`radRoute`'s parts (C-D13's body).**
+  - `sc.fs.map fun fi => ⟨fi, rischK₀E … fi⟩` becomes
+    `(sc.parts cf.σ o.ledger rc).map fun fi => ⟨fi, rischK₀E … fi⟩`.
+  - The candidate filter `ok` is unchanged; it calls the amended check.
+- **Compatibility.** `d = 1` with zero cofactors `hs'` and `ks'` gives `N₀ = 1`, and the parts are
+  §12's `f_e`. Both are proved in the draft (`n0_one`, `parts_one`). Existing proposers port by
+  adding these three fields.
+- **N1-S3's chain.**
+  - `radRoute_sound`'s statement is unchanged.
+  - `rad_setup`'s conclusion `sc.fs = fs₀.map (LvlK.mapRH ιK)` becomes
+    `sc.parts σ o.ledger rc = fs₀.map (LvlK.mapRH ιK)`. Its last conjunct is unchanged:
+    `eval = Σ θ^e·ρ₀(f₀_e)`, where the `f₀_e` are now the parts.
+  - `radRoute_spec` returns the parts as `sc.parts …`.
+  - `split_parts_ne_nil` reads `parts.length = fs.length`.
+- **The proof** (about 150–300 raw lines, as estimated in §12):
+  1. `d`, `hs'`, `ks'`, `hs`, `ks` and every `θ^e·f_e` lie in `R_D` by the side conditions, so `ψ`
+     reads them; the existing `hyread` gives this.
+  2. `ψ` sends every relation to 0 (N1-S1 and N1-S1′, as at §12). So `ψ(d) = ψ(N₀)`, and
+     `ψ(d)·(reading of top) = Σ θ^e·ψ(f_e)`.
+  3. `N₀` and the `f_e` descend to `K' = otherSubD` (the same descent as today's `fs₀`), as `N₀'`
+     and `f₀_e`, with `ψ(N₀) = ρ₀(N₀') ≠ 0`. This holds because `N₀' ≠ 0` (`mapRH` is injective),
+     and `ρ₀` is a ring hom of fields, hence injective.
+  4. Dividing gives `top`'s reading `= Σ θ^e·ρ₀(f₀_e / N₀')`, and `f_e / N₀ = mapRH (f₀_e / N₀')`.
+  5. `HypRad` is unchanged.
+
+### 13.2 Pre-sign-off checklist (the rows F4 adds)
+
+- **Degenerate witnesses.**
+  - `d = 0` with zero cofactors: `N₀ = 0`, refused by `N₀ ≠ 0`.
+  - `d = 0` with `N₀ = −rels hs′ ks′ ≠ 0` and free: no such witness exists. A nonzero
+    dependent-free element of the relation ideal would be read to 0 by `ψ`, but `ψ` agrees with the
+    injective `κ'` on `F`. The soundness proof covers every witness that passes, so this is a
+    consequence, not an assumption.
+  - `N₀` with a dependent symbol in a coefficient: refused (the `N₀` freeness clause).
+  - `d` whose denominator mentions a radical: refused (`side d`).
+  - Wrong lengths of `hs'` or `ks'`: refused.
+
+  Each of these becomes a `#guard` in `S2bC1` when the branch is amended (forgeries, rule 9b).
+- **Honest controls.**
+  - Today's stubs, ported with `d = 1`, keep every guard.
+  - The two inputs below with `d` the norm cofactor. One example: for `e^{x²}/(x − σ)`, take
+    `d = x² − σ²`. Then `d·top = x·t + σ·t`, and `N₀ = x² − 2` with `hs' = [−1]`. The parts are
+    `x·t/(x² − 2)` and `t/(x² − 2)`.
+- **Mutants for the trust base, brought with the pins when the branch is amended.**
+  - the check without `N₀ ≠ 0`;
+  - the check without `N₀`'s freeness clause;
+  - `side d` dropped;
+  - the parts as `fs`, not divided by `N₀`;
+  - `n0` as `d`, without `rels`;
+  - the identity without `d`.
+- **Tests added (commit `04cc675d` on `adr64-n12`).** `Test/S2bRunE.lean` gains
+  `e^{x²}/(x − √2)` and `e^{x²}/(1 + √2)`. Both are `sfIn`, and `runE` refuses both with `notFree`
+  today. The file passes. Negative control: expecting `rel` fails. When `reduceTop` produces `d`,
+  each flips from `refused notFree` to `rel`, with the part not elementary. This is not an
+  `integral` ↔ `notElementary` flip, and it will be recorded here when it happens.
+
+### 13.3 Next, after sign-off
+
+1. Amend the branch to F4: definitions, the parts, and N1-S3's chain.
+2. Port the stubs (`d = 1`) and add the forgeries above.
+3. Bring the pins and mutants (trust base) for sign-off, then gate N1.2's first part together
+   with `e4c1b60a`.
+4. Then `splitLedger` and `gensOf` (Smith form), and `reduceTop` (computing `d` by norms).
+5. Then the related-radical probe tests and N1-S4.
+
+Raw lines so far: about 930 for (a), plus the F4 draft. Trigger: 7,000.
+
+**Decision needed:** sign off the amended N1-D3 (`SplitCertR`'s `d`, `hs'`, `ks'`; `rels`, `n0`,
+`parts`; the amended check), `radRoute`'s parts, and N1-S3's amended chain (`rad_setup`'s parts
+conjunct; `radRoute_sound` unchanged).
