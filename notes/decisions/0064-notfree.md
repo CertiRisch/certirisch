@@ -1024,3 +1024,72 @@ N1-S4 (`integrateE_completeOn_N1`, signed 2026-12-11) states that every input in
 **Decisions needed:**
 1. Sign off the wiring's trust base (`b279126e`: the `relDyn`/`radDyn` pins and the mutants).
 2. The scope gap: (G1′), (G1) or (G2). With (G1′) or (G1), bring the amended N1-D7 and N1-S4 texts.
+
+### 14.3 The lead's decision, and the amended texts for sign-off (draft `0064-draft/N1G1Draft.lean`)
+
+**The lead's decision (2026-12-12), verbatim:** "Wiring trust base b279126e signed off. Scope gap:
+N1-S4 on (G1), the exact condition (every log entry's argument free of the radicals); if cheap
+(under ~300 lines), also prove noNestedRad ⇒ (G1)'s condition as an input-only corollary. Record
+nested radicals (√(1+√2), (1+√2)^{1/3}) under the algebraic-constants item of the transcendental map,
+not as an N1 gap. Bring the amended N1-D7 and N1-S4 texts."
+
+- **The gate of `adr64-n12` passed:** merge `99124fb`, record `531da18d`, 44 m 38 s. (a), A1, F4,
+  N1-S1/S1′/S3 re-established, and the trust bases `e4c1b60a` and `581da901` are on `main`.
+- **The nested radicals** are recorded under the roadmap's algebraic-constants item (open item 4 of
+  "Transcendental side"), not as an N1 gap.
+
+**Two findings while writing (G1)'s condition** (measured with `runE` as wired, 7 more inputs):
+- **"Every log entry's argument free of the radicals" is sufficient but not exact.**
+  `log(√2 + e)·e^{x²}` violates it and is answered `rel`. Only the log entries that a radical's
+  coordinates use enter a radicand `w_g` or a free factor `w′_j`.
+- **A second refusal, outside the radicands.** `e^{x²+√2}` is `sfIn`, with no witness and no descent.
+  It is refused because the exp generator `e^{x²+√2}` carries `√2` in the tower, so `radRoute`'s
+  check that the tower is free of the dependent symbols fails. The certificate, the split and
+  `freeE` all pass. `e^{√2}·e^{x²}`, `2^{√2}·e^{x²}` and `e^{1+√2}·e^{x²}` (a radical in a constant
+  exponent) are answered.
+
+So the exact condition has two parts. Both are proposed below.
+
+**N1-D7′ (new) `RadFlatRun rep e₀`.** On every pass of pass 1 from every reached choice (as
+`NoWitRun`), with the pass's ledger split as the run splits it (`splitLedger`):
+- (i) the tower's generators are free of every dependent symbol;
+- (ii) every log entry on which a dependent entry has a nonzero coordinate has an argument free of
+  every dependent symbol.
+
+**N1-D7 (amended)** `S2bInN1 rep e₀ := S2bIn e₀ ∧ NoWitRun (cfFQ rep k (nEL e₀)) e₀ ∧ RadFlatRun rep e₀`.
+
+**N1-S4 (amended)** `integrateE_completeOn_N1`:
+- The statement text is unchanged, with the scope through `S2bInN1`:
+  `ExpCompleteOn (fun e₀ => S2bInW₂ rep e₀ ∨ S2bInN1 rep e₀) (runE (towerBuilderFQ k) rep)` for
+  every lawful `rep`.
+- The docstring names `radDyn` as C-D13's body, now wired, and `RadFlatRun` among the proof
+  obligations.
+
+**Checks of the condition.** On the run's own ledger and tower (a proxy: `RadFlatRun` ranges over
+every reached pass):
+
+| input | (i) tower free | (ii) radicands free | run |
+|---|---|---|---|
+| `√2·e^{x²}` | yes | yes | `rel` |
+| `√(1+√2)·e^{x²}` | yes | **no** | refused |
+| `(1+√2)^{1/3}·e^{x²}` | yes | **no** | refused |
+| `e^{x²+√2}` | **no** | yes | refused |
+| `log(√2+e)·e^{x²}` | yes | yes | `rel` |
+| `√(e+1)·e^{x²}` | yes | yes | `rel` |
+| `e^{√2}·e^{x²}` | yes | yes | `rel` |
+| `√√2·e^{x²}` | yes | yes | `rel` |
+
+It separates every measured refusal from every measured answer. Whether it is exact on the whole
+class is what N1-S4's proof settles. A further refusal it misses would come back here.
+
+**The input-only corollary (`noNestedRad ⇒ RadFlatRun`): not cheap, so not built.**
+- It would have to follow every reached pass of pass 1 and show what the builder puts into the tower
+  and the ledger, from the input's syntax alone. That is the kind of builder invariant step 4's
+  `NoWitRun` proofs needed (S4-S4).
+- `noNestedRad` as in §14.2 would also need a second clause for (i): no radical in an exp argument
+  that mentions `x`, as in `e^{x²+√2}`.
+- My guess is 800–2,000 raw lines, well over the ~300 limit, so I have left it out. It can follow
+  N1-S4 if wanted.
+
+**Decision needed:** sign off N1-D7′ `RadFlatRun` (both clauses), the amended N1-D7, and N1-S4's
+amended scope. Then I prove N1-S4 against them.
