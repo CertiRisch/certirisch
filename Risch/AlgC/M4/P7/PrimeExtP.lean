@@ -2,6 +2,7 @@ import Risch.AlgC.M4.P7.PrimeCofP
 import Risch.AlgC.M4.P7.TorsExtP
 import Risch.K0.G5Compat
 import Risch.NumField.ServiceNF
+import Risch.AlgC.M4.P7.PrimeJump
 
 /-!
 # ADR 0062 P7 (D, E2): the split prime tests (§2.28.22 E2, signed off §2.28.23)
@@ -189,6 +190,16 @@ def primeTestsExtP (R' : DegOnePrime (NF P)) (C : Curve ℚ) (s : WSuppK ℚ W) 
 def primeExtP (C : Curve ℚ) (s : WSuppK ℚ W) (x₀ : ℚ)
     (hex : ∃ B, primeTestsExtP ((degOnePrimeNF P).find B 1) C s x₀ = true) : DegOnePrime (NF P) :=
   (degOnePrimeNF P).find (Nat.find hex) 1
+
+/-- `primeExtP` by the jump search (§2.29.23 (f)): each candidate prime is tested once. -/
+def primeExtPF (C : Curve ℚ) (s : WSuppK ℚ W) (x₀ : ℚ)
+    (hex : ∃ B, primeTestsExtP ((degOnePrimeNF P).find B 1) C s x₀ = true) : DegOnePrime (NF P) :=
+  (degOnePrimeNF P).find (jumpFind (degOnePrimeNF P) 1 (fun R => primeTestsExtP R C s x₀) hex (stepwise_NF P 1)) 1
+
+/-- **`primeExtP = primeExtPF`** (ADR 0062 §2.29.23 (f); compiled code only). -/
+@[csimp] theorem primeExtP_eq_F : @primeExtP = @primeExtPF := by
+  funext W P _ C s x₀ hex
+  rw [primeExtP, primeExtPF, jumpFind_eq]
 
 theorem primeExtP_passes (C : Curve ℚ) (s : WSuppK ℚ W) (x₀ : ℚ)
     (hex : ∃ B, primeTestsExtP ((degOnePrimeNF P).find B 1) C s x₀ = true) :

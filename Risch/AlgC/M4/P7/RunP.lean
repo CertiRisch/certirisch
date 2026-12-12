@@ -106,6 +106,31 @@ def primeRatP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput)
       haveI := fact_irreducible_of_checkIrrZ _ (xAP_ext_cond inp.C hC h1).1 _ (xAP_ext_cond inp.C hC h1).2
       Risch.K0.G5C.Rp (primeExtP inp.C (supportP F S inp 0) (xAPx inp.C hC) (primeExt_exists F S inp hC h1)).p
 
+/-- `primeRatP` with `primeP` by the jump search (§2.29.23 (f)). -/
+def primeRatPF (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (inp : AlgInput) (hC : ClassP inp.C) : DegOnePrime ℚ :=
+  match hA : basePtP inp.C with
+  | some (x₀, y₀) =>
+    primePJ degOnePrimeQ (stepwise_Q 1) inp.C (supportP F S inp 0) x₀ y₀
+      (primeRat_exists F S inp hC x₀ y₀ (basePtP_sound inp.C x₀ y₀ hA))
+  | none =>
+    if h1 : (baseFactorP inp.C (xAPx inp.C hC)).natDegree = 1 then
+      primePJ degOnePrimeQ (stepwise_Q 1) inp.C (supportP F S inp 0) (xAPx inp.C hC)
+        (-(baseFactorP inp.C (xAPx inp.C hC)).coeff 0)
+        (primeRat_exists F S inp hC _ _ (nonWeier_lin inp.C _ (xAP_nonWeier inp.C hC) h1))
+    else
+      haveI := fact_irreducible_of_checkIrrZ _ (xAP_ext_cond inp.C hC h1).1 _ (xAP_ext_cond inp.C hC h1).2
+      Risch.K0.G5C.Rp (primeExtP inp.C (supportP F S inp 0) (xAPx inp.C hC) (primeExt_exists F S inp hC h1)).p
+
+/-- **`primeRatP = primeRatPF`** (ADR 0062 §2.29.23 (f); compiled code only). -/
+@[csimp] theorem primeRatP_eq_F : @primeRatP = @primeRatPF := by
+  funext W _ F S inp hC
+  unfold primeRatP primeRatPF
+  split
+  · rw [primeP_eq_J _ (stepwise_Q 1)]
+  · split
+    · rw [primeP_eq_J _ (stepwise_Q 1)]
+    · rfl
+
 end Prime
 
 /-! ## The tail and the branch -/
