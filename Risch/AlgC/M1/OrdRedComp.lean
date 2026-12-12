@@ -44,12 +44,17 @@ def oMul (c : ℕ) (μ : PF p) (a b : List (PF p)) : List (PF p) :=
   (List.range c).map fun i =>
     (((List.range (i + 1)).map fun j => a.getD j 0 * b.getD (i - j) 0).sum).modByMonic μ
 
-/-- `oMul` reading its inputs through arrays (`List.getD` is linear; `Array.getD` constant): the same values. -/
+/-- `oMul` reading its inputs through arrays (`List.getD` is linear; `Array.getD` constant), summing over `b`'s
+indices only (`bₗ = 0` for `l ≥ b.length`) and skipping zero products (ADR 0062 §2.29.23 (b): `x(t) = α + t` has two
+terms, and truncated powers are mostly zero): the same values. -/
 def oMulF (c : ℕ) (μ : PF p) (a b : List (PF p)) : List (PF p) :=
   let A := a.toArray
   let B := b.toArray
   (List.range c).map fun i =>
-    (((List.range (i + 1)).map fun j => A.getD j 0 * B.getD (i - j) 0).sum).modByMonic μ
+    (((List.range (min (i + 1) B.size)).map fun l =>
+      let x := A.getD (i - l) 0
+      let y := B.getD l 0
+      if x = 0 ∨ y = 0 then 0 else x * y).sum).modByMonic μ
 
 lemma array_getD_toArray {α : Type*} (l : List α) (j : ℕ) (d : α) : l.toArray.getD j d = l.getD j d := by
   simp only [Array.getD, List.getD_eq_getElem?_getD, List.size_toArray]
@@ -57,10 +62,46 @@ lemma array_getD_toArray {α : Type*} (l : List α) (j : ℕ) (d : α) : l.toArr
   · rw [List.getElem?_eq_getElem h, Option.getD_some]; rfl
   · rw [List.getElem?_eq_none (by omega), Option.getD_none]
 
-/-- **`oMul = oMulF`** (ADR 0062 §2.29.17: the order search's speed; compiled code only). -/
+lemma listSum_range_reflect {M : Type*} [AddCommMonoid M] (n : ℕ) (f : ℕ → M) :
+    ((List.range n).map fun j => f (n - 1 - j)).sum = ((List.range n).map f).sum := by
+  have : ((List.range n).map fun j => f (n - 1 - j)) = ((List.range n).map f).reverse := by
+    refine List.ext_getElem (by simp) fun j h1 h2 => ?_
+    simp only [List.getElem_map, List.getElem_range, List.getElem_reverse, List.length_map, List.length_range]
+  rw [this, List.sum_reverse]
+
+lemma listSum_range_trunc {M : Type*} [AddCommMonoid M] (n m : ℕ) (f : ℕ → M) (h : ∀ l, m ≤ l → l < n → f l = 0) :
+    ((List.range (min n m)).map f).sum = ((List.range n).map f).sum := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rcases Nat.lt_or_ge n m with hn | hn
+    · rw [Nat.min_eq_left (by omega)]
+    · rw [Nat.min_eq_right (by omega), List.range_succ, List.map_append, List.sum_append,
+        List.map_singleton, List.sum_singleton, h n hn (by omega), add_zero, ← ih fun l h1 h2 => h l h1 (by omega),
+        Nat.min_eq_right hn]
+
+/-- **`oMul = oMulF`** (ADR 0062 §2.29.17, §2.29.23 (b): the order search's speed; compiled code only). -/
 @[csimp] theorem oMul_eq_oMulF : @oMul = @oMulF := by
   funext p _ c μ a b
   simp only [oMul, oMulF, array_getD_toArray]
+  refine List.map_congr_left fun i _ => ?_
+  congr 1
+  have h1 : ((List.range (i + 1)).map fun j => a.getD j 0 * b.getD (i - j) 0).sum =
+      ((List.range (i + 1)).map fun l => a.getD (i - l) 0 * b.getD l 0).sum := by
+    rw [← listSum_range_reflect (i + 1) (fun l => a.getD (i - l) 0 * b.getD l 0)]
+    congr 1
+    refine List.map_congr_left fun j hj => ?_
+    have := List.mem_range.1 hj
+    congr 2
+    omega
+  rw [h1, ← listSum_range_trunc (i + 1) b.length]
+  · congr 1
+    refine List.map_congr_left fun l _ => ?_
+    split_ifs with h
+    · rcases h with h | h <;> rw [h] <;> simp
+    · rfl
+  · intro l hl _
+    rw [List.getD_eq_default _ _ hl, mul_zero]
 
 /-- `aᵏ` truncated to `c` terms. -/
 def oPow (c : ℕ) (μ : PF p) (a : List (PF p)) : ℕ → List (PF p)
