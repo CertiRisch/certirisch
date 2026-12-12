@@ -171,7 +171,7 @@ of `FQ (k + J)` extending `κ`, radicals `θ_g`, and the evaluation `ψ` of `R_D
 (`CertInAκ`-style through `ψ`), and **the radical monomials `Π θ_g^{e_g}`, `e ∈ Π [0, n_g)`, are
 linearly independent over `κ'(F)`** (the full degree `Π n_g`; decision N1-a). -/
 def HypRad (rep : FQRep) (k J : ℕ) (κ : FQ k →+* C) (S : ExpLog L) (Lg : List (LedgerE (FQ (k + J))))
-    (rc : RadCert) (sh : List (FQ (k + J))) : Prop :=
+    (rc : RadCert) (sh : List (FQ (k + J))) (vs : List (ℕ × AnnC (FQ (k + J)))) : Prop :=
   ∃ (κ' : FQ (k + J) →+* C) (θ : List C) (ψ : radRing rep k J rc.dep →+* C),
     (∀ c₀, κ' ((cfFQ rep k J).ι c₀) = κ c₀) ∧
     (∀ y (hy : y ∈ radRing rep k J rc.dep), y ∈ freeField rep k J rc.dep → ψ ⟨y, hy⟩ = κ' y) ∧
@@ -183,6 +183,8 @@ def HypRad (rep : FQRep) (k J : ℕ) (κ : FQ k →+* C) (S : ExpLog L) (Lg : Li
         | .logK _ _ _ true => S.E (2 * algebraMap C L (ψ ⟨_, ha⟩)) = algebraMap C L (ψ ⟨_, hb⟩) ^ 2
         | _ => S.E (algebraMap C L (ψ ⟨_, ha⟩)) = algebraMap C L (ψ ⟨_, hb⟩)) ∧
     (∀ y ∈ sh, ∃ hy : y ∈ radRing rep k J rc.dep, algebraMap C L (ψ ⟨y, hy⟩) ∈ S.A) ∧
+    -- (N1.1, for sign-off) `CertInA`'s division clause: the ψ-walk needs it for rescaled exp generators
+    (∀ pa ∈ vs, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → ∀ a ∈ S.A, a / (d : L) ∈ S.A) ∧
     LinearIndependent (κ'.comp (freeField rep k J rc.dep).subtype).fieldRange
       (fun e : {e // e ∈ boxIdx (rc.gens.map (·.n))} =>
         (((θ.zip e.1).map fun te => te.1 ^ te.2).prod : C))
@@ -233,7 +235,7 @@ every structure where `e₀` is defined, under `HypRad`, the answer is `integral
 integrand has an elementary integral, and `notElementary` (some part not elementary) only if it has
 none, new constants allowed. -/
 theorem radRoute_sound (rad : RadProp) (pp : PtProp) (rep : FQRep) (e₀ : ExprK (FQ k))
-    (P : (m : ℕ) → RunParamsE (FQ m)) (hP : ∀ m, (P m).Sound checkTowerS)
+    (P : (m : ℕ) → RunParamsE (FQ m)) (hP : ∀ m, (P m).SoundE checkTowerS)  -- N1.1: `SoundE`
     (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
     (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
       (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hd : o.descent = none) (hW : c.hasW = false)
@@ -246,7 +248,7 @@ theorem radRoute_sound (rad : RadProp) (pp : PtProp) (rep : FQRep) (e₀ : ExprK
     (hgen : IntermediateField.adjoin C
       (insert X {y | ∃ s ∈ e₀.subterms, y = s.eval ((algebraMap C L).comp κ) S X}) = ⊤)
     (hdef : e₀.Defined ((algebraMap C L).comp κ) S X)
-    (hyp : HypRad rep k (nEL e₀) κ S o.ledger rc o.sh) :
+    (hyp : HypRad rep k (nEL e₀) κ S o.ledger rc o.sh c.visit) :
     (parts.all (fun pr => match pr.2 with | .integral .. => true | _ => false) = true →
       HasElementaryIntegral L (e₀.eval ((algebraMap C L).comp κ) S X)) ∧
     (parts.any (fun pr => match pr.2 with | .notElementary => true | _ => false) = true →
