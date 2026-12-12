@@ -44,7 +44,9 @@ lemma is not here, it is either infrastructure or it is missing.
    of the ADR it serves (an existing `notes/decisions/<ADR>-*.md`, or a number reserved in
    `notes/decisions/RESERVED.md`), `<k>` = 1, 2, … within that
    ADR, chosen by the ADR's own session (e.g. `RISCH-0030-7`). Different ADRs cannot collide, and
-   a repeated ID is an error. Existing IDs (`RISCH-1` … `RISCH-184`, the `LEGACY_MAX` in `scripts/check_lemma_map.py`; `INF-`, `DA-`, `MON-`,
+   a repeated ID is an error. When several sessions add rows for one ADR, each reserves its `<k>`
+   range first in `~/scratch/lemma-map-ids.md`, checked against `origin/main`'s map (CLAUDE.md
+   rule 1; lead, 2026-12-12). Existing IDs (`RISCH-1` … `RISCH-184`, the `LEGACY_MAX` in `scripts/check_lemma_map.py`; `INF-`, `DA-`, `MON-`,
    `TOW-`, `LIO-`, `RAT-`, `CERT-`, `EX-`) are unchanged and stay valid; a new plain `RISCH-n` is
    refused. `→ ID` references accept both forms.
 7. **The map is tables only**, merged with git's `union` driver (`.gitattributes`): two branches

@@ -13,9 +13,9 @@ decidable constants. Scope and non-goals: `README.md`, `PLAN.md` §2,
 ## Commands
 
 ```bash
-lake build                          # full build; must be green before any commit
-lake build Risch.Rational.Derivation   # build one module while iterating
-lake env lean -DautoImplicit=false path/to/File.lean   # check a single file (as the lakefile: autoImplicit off)
+scripts/capped.sh 16384 -- lake build    # full build; must be green before any commit (rule 18's cap)
+scripts/capped.sh 16384 -- lake build Risch.Rational.Derivation   # build one module while iterating
+scripts/capped.sh 16384 -- lake env lean -DautoImplicit=false path/to/File.lean   # one file (autoImplicit off, as the lakefile)
 scripts/check_axioms.sh             # axiom audit
 python3 scripts/check_imports.py    # every Risch/*.lean imported from Risch.lean
 python3 scripts/check_lemma_map.py  # every `proved` lemma-map row names audited declarations
@@ -48,6 +48,13 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
    are in `notes/lemma-map-README.md`), merged with git's `union` driver; a new
    row's ID is `RISCH-<ADR>-<k>` (e.g. `RISCH-0030-7`), numbered by the ADR's
    own session, so sessions merging at once never collide (lead, 2026-11-16).
+   When more than one session adds rows for the same ADR, each takes its `<k>`
+   from a reservation first (lead, 2026-12-12): under
+   `flock ~/scratch/lemma-map-ids.lock`, read the highest `<k>` for that ADR in
+   `origin/main`'s `notes/lemma-map.md` (after `git fetch`) and in
+   `~/scratch/lemma-map-ids.md`, then append one line there:
+   `RISCH-<ADR>-<k1>..<k2>  <branch>  <date>`. Use only reserved IDs; unused
+   ones are simply skipped (gaps are allowed, a repeated ID is not).
 2. **No `sorry` on `main`.** Scratch work with `sorry` stays on a branch and is
    never reported as done.
 3. **Axiom policy.** Declarations in `Risch/` may depend only on `propext`,
@@ -216,6 +223,10 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       (2026-11-11: three such waiters ran for up to 22 hours).
 12. **Local CI gates `main`; GitHub CI runs only by hand.** (Policy:
     `notes/ci-local.md` §5, signed off 2026-11-07.)
+    - **Before any gate** (lead, 2026-12-12): `git fetch origin && git merge
+      origin/main` on the branch first, then rebuild and run pre-flight on the
+      result, so the gate tests what you have already built and checked, and a
+      conflict or a breakage from `main` shows up on the branch, not in the gate.
     - Merges to `main` go through `scripts/ci_local/gate_merge.sh BRANCH
       [MESSAGE]` (lead, 2026-11-08). Holding the gate lock throughout, it
       fetches, merges `origin/BRANCH` into `origin/main` in a fresh detached
@@ -518,6 +529,16 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     `proclimit.py --rss-mb` in shell. `scripts/test_lean_caps.py` (a
     `fullsuite.sh` step) checks every call statically, with negative
     controls.
+    **A hook enforces this for interactive commands** (lead, 2026-12-12): the
+    Bash hook of rule 11 (R7) refuses `lake build`, `lake env lean` and
+    `lake lean` unless the same simple command has a cap wrapper before them:
+    `scripts/capped.sh MB --`, `systemd-run` with `-p MemoryMax=…` (unquoted),
+    `proclimit.py --rss-mb`, or `podman run`/`podman exec` (CI's container).
+    `scripts/heavy_run.sh` alone does not count: it sets CPU weight and nice,
+    not memory; write `scripts/heavy_run.sh --light scripts/capped.sh 16384
+    -- lake build`. A cap before `bash -c` or a heredoc fed to a shell covers
+    the code it runs. Not refused (gaps): bare `lean`, `lake exe`, and
+    compiles started from script files.
 19. **Known debt is recorded in `notes/known-debt.md`** (lead, 2026-11-23).
     Any debt found during a build or review goes there: a duplicated proof,
     a deliberate inefficiency, a deferred generalization, a lemma copied
@@ -532,6 +553,35 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
 
     An ADR may also record debt in its own text, but the file is the index:
     each debt an ADR records gets a one-line pointer there.
+20. **Shell pitfalls in check scripts** (lead, 2026-12-12).
+    - Never combine `set -o pipefail` with `grep -q` reading a pipeline
+      (`cmd | grep -q x`). `grep -q` exits at its first match, `cmd` then
+      dies of SIGPIPE, and pipefail turns that into a failure, so the check
+      reports "absent" exactly when the text is present, and only
+      sometimes (it depends on output size and timing). Count instead
+      (`n=$(cmd | grep -c x)`), or capture the output first
+      (`out=$(cmd)`, then `grep -q x <<<"$out"`).
+    - Diff a branch against its merge base, never two-dot against
+      `origin/main`: `git diff "$(git merge-base origin/main HEAD)"`
+      (equivalently `git diff origin/main...HEAD`). A two-dot diff
+      `git diff origin/main HEAD` also shows, reversed, everything merged
+      to `main` since the branch started, as if the branch had undone it.
+21. **Don't rebuild under a reader** (lead, 2026-12-12). A corpus run, a
+    timing measurement or a probe reads a worktree's `.lake/build` while it
+    runs; rebuilding that worktree under it (`lake build` after an edit, a
+    merge, a copy of `.lake/build`) changes the code mid-run, so its results
+    mix two builds, and timing results are wrong. Before rebuilding, check
+    for running jobs in that worktree: list this user's `lean`, `lake` and
+    runner processes (`ps -eo pid,args | grep -E '[l]ean|[l]ake|[r]un_|[p]robe'`)
+    and their directories (`readlink /proc/<PID>/cwd`). If one is running
+    there, wait for it (rule 11's PID waiter) or build in another worktree.
+22. **Before asking the lead to decide, search for a prior sign-off** (lead,
+    2026-12-12). Search the ADRs (`grep -rn` in `notes/decisions/`, including
+    amendments and review notes), this file, and `notes/known-debt.md` for
+    the question's key names and terms. If a decision is already
+    recorded, follow it and cite it (ADR and section) instead of asking. If
+    you still ask, say what you searched and what you found, so the lead can
+    see the question is new, or how it differs from the recorded one.
 
 ## Definitions need human sign-off
 
