@@ -1273,3 +1273,51 @@ This entry replaces §15.1; ADR 0055 amendment QR's (R) is dropped (ADR 0055, QR
     - the interaction with `radRoute`: unknown.
   - It is a certificate-language change, so it needs sign-off.
 
+### 15.5 Known debt: a saturated rational log basis (amendment QR's (Q), dropped; 2026-12-12)
+
+**The lead's decision (2026-12-12), verbatim:** "(Q) dropped. Record it as known debt together with the
+(R) entry, with the exactOK/lone-odd-use obstruction and the 300–700 estimate for (a); note in ADR
+0055 that both builder normalizations for algebraic constants hit deep invariants (Walk0's model for
+R, exactOK for Q), pointing at the algebraic-constants item. Keep 031b1054 as reference. Next: N1-S4's
+design pass, with perfect-power radicands handled by a run-side perfect-power test in FQ (covering
+rational and non-rational alike) as the starting preference; also consider denominators carried as
+certificate witnesses. Stop for sign-off."
+
+This entry sits beside §15.4. Both are builder normalizations of algebraic constants, and both belong
+to roadmap item 4 (algebraic constants).
+
+- **What (Q) was.** When a log constant `κ₀` is a positive rational outside the span of the ledger's
+  rational log bases, `logConstAnn` would add one entry `log g` and not `log κ₀`. Here
+  `κ₀ = g^c·Π bᵢ^{λᵢ}` with `c` maximal, computed from prime exponent vectors and checked exactly. The
+  entry enters its position with coefficient `c`. There is no restart, and each position still adds
+  at most one entry.
+- **The WIP.** Branch `adr55-q`, commit `031b1054` (pushed; reference only; not green), about 220
+  lines with no `sorry`.
+  - The builder helpers `satStep` and `qSat`.
+  - The re-basing equivariance in `CrossPassLog` (`ratOfK_map`, `qSat_map`, `qSat_some`).
+  - The build stops at `L17`.
+- **The obstruction: `exactOK`'s lone odd use.**
+  - The checker (`Risch/TB/Check.lean`, `exactOK`, signed) lets a log entry be exact only when some
+    visit uses it alone among the log entries with an odd coefficient.
+  - A (Q) entry created with an even `c` fails this test: `√4`, `√9` and `√18/√2` all have `c = 2`.
+    `setFlags` then makes the entry absolute.
+  - N1's certificates refuse absolute entries: `S2b/Rad.lean` excludes them as radical bases, and
+    `S2b/Rel.lean` allows only zero coefficients on them. So (Q) gives N1 nothing on the inputs it
+    was meant for.
+  - In addition, a later exp generator using the entry with an odd coefficient would fail `absOK`.
+    That would be a new refusal; no such input was constructed.
+  - The same rule is pass 1's invariant (`L17`'s `LInv`), which `pass1_cert_ok` uses.
+- **A second, internal gap.** Walk0's realization needs "positive rationals lie in `S.P`". The
+  abstract `ExpLog` axioms do not give it: `E(X/2)` may be `−2`. It holds at `cS r`, where the
+  concrete statements instantiate `S`. So an internal hypothesis would carry it, with no signed text
+  changed.
+- **Fix (a): 300–700 raw** on top of (Q)'s remainder (my guess).
+  - Amend `exactOK` so that an exact log entry whose value is a positive rational needs no odd lone
+    use. `posOK` already admits a rational factor (`a = q·bⁿ`, `n` odd), and TB-S7 can show directly
+    that such a value lies in `Pc r`.
+  - Then re-establish `L17`, `CompleteOn` and `Absorbed`, and regenerate pins and mutants.
+  - It is a certificate-language change, so it needs sign-off. Whether any soundness proof uses the
+    lone odd use was not checked.
+- **What replaces it.** N1-S4's design pass handles perfect-power radicands, rational and
+  non-rational alike, with a run-side perfect-power test in `FQ` (the lead's starting preference).
+

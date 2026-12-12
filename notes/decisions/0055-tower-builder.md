@@ -7865,3 +7865,22 @@ Background: ADR 0064 §7.6 (amendment Q, one rational base's primitive root), §
 - **Status.** (R) is dropped; its WIP is branch `adr55-qr` at `020dab10`, unmerged and kept as
   reference. (Q) proceeds alone.
 
+### QR.5 (Q) dropped too (2026-12-12)
+
+- **The lead's decision (verbatim):** "(Q) dropped. Record it as known debt together with the (R)
+  entry, with the exactOK/lone-odd-use obstruction and the 300–700 estimate for (a); note in ADR 0055
+  that both builder normalizations for algebraic constants hit deep invariants (Walk0's model for R,
+  exactOK for Q), pointing at the algebraic-constants item. Keep 031b1054 as reference."
+- **Both normalizations hit deep invariants.** Amendment QR proposed two normalizations of algebraic
+  constants in the builder, and each stopped at an invariant far from the change:
+  - **(R)**, radical constants split out of exp generators, stopped at TB-S8's realization walk
+    (`Walk0`). Its shadow model cannot express the new entry's exponent.
+  - **(Q)**, a saturated rational log basis, stopped at the checker's `exactOK`. An exact log entry
+    needs an odd lone use, so a saturated entry with an even coefficient becomes absolute, and N1's
+    certificates refuse absolute entries.
+- **Where they now stand.** Both are known debt under roadmap item 4, algebraic constants: (R) in ADR
+  0064 §15.4 (WIP `020dab10`) and (Q) in ADR 0064 §15.5 (WIP `031b1054`, about 220 lines, with fix
+  (a), an `exactOK` amendment, estimated at 300–700). Neither branch will be merged.
+- **What replaces (Q).** Perfect-power radicands go to N1-S4's design pass, starting from a run-side
+  perfect-power test in `FQ`.
+
