@@ -1119,3 +1119,31 @@ follow from the rest. No work on it now."
   - Re-establishing what reads the builder's tower and ledger invariants: TB-S8's completeness on
     `sfIn`, (Sat), and step 4's `NoWitRun` proofs (S4-S4), 500–1,250.
   - Unscoped, and it needs sign-off as a builder amendment.
+
+### 15.2 The proof plan (branch `adr64-n12p`)
+
+- **Assembly.** This is C-S2's proof (`runE_total`), plus a third case for `S2bInN1`:
+  - the builder builds (TB-S8 on `sfIn`) and gives no witness (`buildFQ_noWit_cert`, from
+    `NoWitRun`);
+  - a descent gives `ranAbs`, and a certified-free ledger gives `ranGen` (`fromBuilder_decided₂`);
+  - otherwise `relRoute` takes `radRoute`'s candidate, and its parts are decided by
+    `rischDyn_decided` on the regular tower.
+- **The new obligation: `radDyn`'s candidate passes `radRoute`'s four checks.**
+  1. **`RadCert.check`.** The Smith form's invariants: `S = U·M·V` diagonal, `U·W = 1`, with `U` and
+     `W` integral. From them come the generators' and derived symbols' exponent identities and
+     integrality. Each `w_g` and `w′_j` is free by `RadFlatRun` (ii).
+  2. **`SplitCertR.check`.**
+     - In `FQ (m+G)` the identities hold by construction: each cofactor is an exact quotient, so
+       the telescoping identities are field identities.
+     - What needs proof: `fqSubst f` is a ring map wherever the denominators survive `f`
+       (`spEval` agrees with `MvPolynomial.eval₂` on `denK`, through `toFrac` and the lawful
+       `repCanon`); `lvSubst` lifts it through `LvlK`; and the side conditions. A ring combination
+       of elements with free denominators has a free canonical denominator, by `CanonUnique`.
+     - For F4, the solve is nonsingular: `Dn` is not a zero divisor in `F[θ]/(rels)`.
+  3. **The tower is free of the dependent symbols:** `RadFlatRun` (i), carried from pass 1's
+     states to the run's output, as step 4 carried `NoWitRun` (S4-S4).
+  4. **`freeE` on the free entries:** the free sub-ledger is ℚ-independent by `splitLedger`'s
+     construction (`qindep_of_spanQS_none`; log symbols are distinct), then `freeE_complete`.
+- **Revised estimate: 2,500–4,500 raw**, up from 1,400–3,400 at §7.3/§9. The substitution theory and
+  the canonical-denominator lemma were not in the earlier count. N1.2 so far is about 1,760, so the
+  total stays under the trigger of 7,000 at the top of the range, but only just.
