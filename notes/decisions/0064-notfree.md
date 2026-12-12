@@ -1883,3 +1883,35 @@ The draft compiles against `main` (`46f21a17`). Names carry an `M` suffix.
 
 **Decision needed:** sign off the amended C-D12 `RelProp`, N1-D5 `radRoute` and C-D13's body
 (`radDyn`, `reduceTop`).
+
+### 16.11 Stop: the Smith-form correctness proof, and a cheaper route (for decision)
+
+The lead asked me to stop and report if the Smith-form correctness proof runs well past its estimate
+(300–700). After reading `smith`/`pivot`, I estimate it before starting: **600–1,200**.
+- The proof needs the elimination invariants over list matrices: `A = U·M·V` with `V` unimodular, and
+  `W·U = I`.
+- It also needs a proof that `pivot`'s fuel (`2 + Σ|entries|`) suffices for a diagonal result.
+
+**What completeness actually uses.**
+- N1-S4 needs `RadCert.check` to pass on `gensOf`'s output whenever the input is in scope.
+- If `gensOf` returns `some`, every identity the check verifies already holds by construction:
+  - each generator's `ns` is `d_t·q_t` exactly, and `n·expo = Σ ns·a` then follows from
+    `a_j = Σ_b r_{j,b}·a_b` (`splitLedger`'s `spanQS`, sound);
+  - each derived symbol's `ms` is the residual `r_j − Σ cs·q_t`, so its identity is exact;
+  - integrality is what `toInt?` tested when `gensOf` succeeded;
+  - the other clauses (zeros on dependent entries, `w` free by `RadFlatRun` (ii), `dep` distinct,
+    `R_D` data) come from the scope and the ledger.
+- So Smith-form correctness is needed only to show that `gensOf` succeeds.
+
+**Options:**
+- **(S1) Prove the Smith form correct.** 600–1,200, no signed change.
+- **(S2) Amend `KummerRun` (signed, small):** "`gensOf` succeeds and the algebra is a field", in place
+  of "if `gensOf` succeeds, the algebra is a field". Smith-form correctness leaves N1-S4. An input
+  where `gensOf` failed would be out of scope; none is known, and `gensOf` succeeds on every
+  measured input. About 30 lines, plus the pin and a mutant ("`KummerRun` without `gensOf`
+  succeeding").
+
+**Recommendation: (S2).** It is the same kind of run-level clause as `RadFlatRun` and `KummerRun`'s
+field condition. (S1) can follow as a separate stage if wanted.
+
+**Decisions needed:** §16.10's (M) texts, and (S1) or (S2).
