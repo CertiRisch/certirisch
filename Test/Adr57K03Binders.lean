@@ -642,6 +642,8 @@ import Risch.AlgC.M4.P8.DescEmbKP
 import Risch.AlgC.M4.P8.ConstP
 import Risch.AlgC.M4.P8.DescKP
 import Risch.AlgC.M4.P8.TorsionPK
+import Risch.AlgC.M4.P8.RemBlocksP
+import Risch.AlgC.M4.P8.RbBranchP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP

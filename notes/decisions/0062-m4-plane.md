@@ -7706,6 +7706,79 @@ estimate.
   `ordRedP`/`prinOfP` per coordinate, and the per-coordinate degree test of §2.28.25).
 - P8-D8 `integrateM4`.
 
+#### 2.29.15 P8-D6, D7 and D8's bodies, for sign-off (2026-12-11)
+
+**How M2/M3 treat rational (degree-1) residue factors** (the lead's question). They are absorbed; they get no block of
+their own.
+- When some residue factor is nonlinear, `checkPsi` forces `ψ = 0` on every linear factor (M2-S12c,
+  `checkPsi_linear_zero`).
+- `reconE` still recovers **every** residue, rational ones included, from the nonlinear factors' `ψ`s. This is M2-S12a
+  (`checkPsi_sound`: `reconE Rs cs v = v` on the ℚ-span of the roots of all `Rᵢ`, linear ones included). The rational
+  residues show up as the `Kᵢ`-divisors' rational coordinates: in §2.29.9's example, `3` at `(2, −1)` and `−7` at
+  `∞₀`.
+- So `rbAt3` returns an empty `ok` for a linear factor, `logBlocks3` keeps degree `≥ 2` only, and `remBlocks`
+  subtracts exactly those blocks.
+- The y-free `ratPart2` is the superelliptic `g = g₀ + g₁` split. It has no analogue on P: the remainder starts from
+  P4's `gP`, as P7's `remP` does.
+
+**`remBlocksP`/`logBlocksP`/`rbAtP` treat rational residues identically:**
+- `rbAtP` returns the same empty `ok` for a linear factor;
+- `logBlocksP` is `logBlocks3` over `resFactorsP` (degree `≥ 2` only);
+- `remBlocksP` subtracts exactly `logBlocksP`'s blocks;
+- `integrateM4` sends the all-rational case to P7's `ratBranchP` before `rbBranchP`, so `rbBranchP` always has a
+  nonlinear factor.
+
+**P8-D7 `remBlocksP`** (`Risch/AlgC/M4/P8/RemBlocksP.lean`) is M2's `remBlocks` verbatim except for the log-derivative.
+`ldTrP` is P7's `ldP` over `ℚ[x][z]`:
+- `M = mulMatZ C X` is multiplication on `powB` through P6's structure constants `m3 (mcPowP C)`; `N = det M`;
+  `X̃ = adj(M)e₀`;
+- `D_y·X′ = D_y·∂ₓX + ∂_yX·yDerNumP`, with `D_y = det M_{F_y}`;
+- the z-norm and trace are M2's `zInv`/`zMat`/`trQ`;
+- the term is `(c·S·(D_y·X′)·X̃)(ρ)/(D_y·Q)`;
+- numerator rows past `n` are dropped, as P7's `truncP` does.
+
+Check: for `μ = z² + 1`, `c = z`, `u = x − z` on `x³ + y³ = 7`, `ldTermsP` gives an A-term equal to `−2/(x² + 1)`
+(sympy: `N/D = −2/(x² + 1)`, `D = 27(x² + 1)³(x³ − 7)²`), and a zero D-term. This is the expected
+`Σ_{ρ²=−1} ρ·(x − ρ)′/(x − ρ)`.
+
+**P8-D6** (`Risch/AlgC/M4/P8/RbBranchP.lean`) is milestone 3's `rbFactor3`/`rbAt3`/`rbBranch3`/`logBlocks3` on P.
+`rbFactorP` takes these steps:
+1. `resDivPK` at precision `0`.
+2. Per coordinate, the scale `g_k` and `m_k = Δ_k/g_k`.
+3. The degree test of §2.28.25 per coordinate: `degWK ≠ 0` gives `notPrin`, hence `notElementary`.
+4. `primeRBP`.
+5. `ordRedP` per coordinate. `none` gives `noOrder`; otherwise `N` is the lcm.
+6. `supportPK` at the largest `precNPK` of `N·m_k`.
+7. `prinOfP` per coordinate over `C_K` (`none` gives `notPrin`), then `aeltOfK`.
+
+`rbBranchP` is `psiOf` over `resFactorsP`, then the outcomes, then `logBlocksP`, then
+`remBlocksP`/`bReduce`/`remIn` finished by P5's `residueFreeP`, as P7's `ratTailP` does.
+
+**P8-D8 `integrateM4`**: on class P with `den ≠ 0`, residue-free inputs go to P5, all-rational to P7's `ratBranchP`,
+and the rest to `rbBranchP`. Everything else goes to `integrateM3`. On the old paths this is exactly `integrateM41`.
+
+**Performance finding (for decision).** `integrateM4` on the kept example (`x³ + y³ = 7`,
+`(y² − y + 1)/(3(x − 2))`) hit its 25-minute limit. Per step:
+- `psiOf`: 5.5 s;
+- `primeRBP`: 7.7 s, giving `p = 13`;
+- `ordRedP` per coordinate: still running after 5 minutes.
+
+`#E(F₁₃) = 21` for `x³ + y³ = 7`, so the order search may need up to 21 steps, and its step cost grows quickly: fuel 2
+takes 14.6 s, fuel 4 takes 155 s (steps 3–4 about 70 s each). P7 already showed this (`Test/Adr62P7RunTors`: `N = 3`
+took 117 s CPU). The cost is P6's `ordRedP`/`ordSearchP` (signed P6 text), not new P8 code. Options:
+1. **(recommended)** Profile `ordSearchP`'s per-step cost (the step at `N` likely rebuilds the whole linear system for
+   `N·D`), and bring any change to its body for sign-off.
+2. Test only `N | #J(F_p)` (point counts over `F_{p^k}`, `k ≤ g`): fewer steps, but the step at large `N` stays
+   expensive.
+3. Keep `ordRedP`, and keep the R-B end-to-end tests to inputs with small reduced orders. The kept example may then not
+   be testable within a guard.
+
+**Requests:**
+- the D6, D7 and D8 bodies above;
+- a decision among options 1–3.
+
+No P8-S4/S5 proof is built yet.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
