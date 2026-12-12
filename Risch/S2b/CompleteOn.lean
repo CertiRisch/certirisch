@@ -2,6 +2,7 @@ import Risch.S2b.FreeRun
 import Risch.S2b.NoLedgerCert
 import Risch.S2b.NoWitCert
 import Risch.S2b.IntegrateESound
+import Risch.S2b.RadDyn
 import Risch.S2b.E2.DynOrcSound
 import Risch.Roots.FQ.Roots
 
@@ -49,11 +50,11 @@ structure ExpCompleteOn {rep : FQRep} (S : ExprK (FQ k) → Prop)
   total : ∀ e₀, ValidC e₀ → S e₀ → (run e₀).Decided
   refused_meaning : ∀ e₀ why, run e₀ = .refused why → why.Meaning rep S e₀
 
-/-- **C-D13. The relation proposer of the headline** (untrusted, computable; body in the `notFree`
-ADR, the lead's split: the ledger's exponents' `ℚ`-relations by `spanQS`, the split by reduction
-modulo `σ_j^p − β`). In v3 it only has to be sound (any proposer is): the headline's scope has no
-non-free ledger. -/
-def relDyn : RelProp := fun _ _ _ => []
+/-- **C-D13. The relation proposer of the headline** (untrusted, computable). **ADR 0064 N1.2: its body
+is `radDyn`** (signed off 2026-12-12, §9, with §10's `gensOf` and §13's multiplier): `splitLedger`,
+the Smith-form generators `gensOf`, and the split `reduceTop`. Soundness holds for any proposer
+(N1-S3). -/
+def relDyn : RelProp := RadDyn.radDyn
 
 /-- **C-D15″ (v3). The zero-log rebuild of the headline** (untrusted; body at S2b-W: the builder
 re-run with `σᵢ ↦ 0` for the zero log entries, its certificate re-checked by the run). -/

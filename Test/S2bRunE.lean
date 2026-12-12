@@ -96,7 +96,7 @@ def eC : E := .mul (.mul (.mul (.mul (ex (.mul (q 2) e0)) (ex (.add X e0)))
 
 /-! ## ADR 0064 §12–§13: the radical class, `top`'s denominator mentioning a radical
 
-Both inputs are `sfIn`, with no witness generator and no descent. Today they are refused `notFree`:
+Both inputs are `sfIn`, with no witness generator and no descent. Before C-D13's body they were refused `notFree`:
 under §12's N1-D3 no split exists, since the cofactors' denominators must be free of the dependent
 symbols, and `top`'s denominator mentions `√2` (in the tower, resp. in a coefficient). Under
 amendment F4 (the lead, 2026-12-12) the split takes a multiplier `d`, which `reduceTop` computes by
@@ -111,7 +111,9 @@ def dRad1 : E := .mul (ex (.mul X X)) (.inv (.add X (.neg s2)))
 -- `e^{x²}/(1 + √2)`: a coefficient's denominator mentions `√2`
 def dRad2 : E := .mul (ex (.mul X X)) (.inv (.add (q 1) s2))
 #guard sfIn dRad1 && sfIn dRad2
-#guard runEKind dRad1 == "refused notFree"
-#guard runEKind dRad2 == "refused notFree"
+-- ADR 0064 §14 (recorded there): were `refused notFree`; with C-D13's body (`radDyn`, F4's
+-- multiplier) both are answered `rel` (each part not elementary)
+#guard runEKind dRad1 == "rel"
+#guard runEKind dRad2 == "rel"
 
 end Risch.S2b.TestsRunE
