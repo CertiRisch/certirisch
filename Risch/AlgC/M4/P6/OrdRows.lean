@@ -106,6 +106,288 @@ def branchP (c : ℕ) (F : List (PF p)) (w : PlaceW) : List (PF p) × List (PF p
     (hList p c μ (oInvP p μ (oEvalPt p μ (dXList p F) α y₀)) α (fun c' Z => oEvalF p c' μ F Z [y₀, 1]),
       [y₀, 1])
 
+/-! ### Compiled form of the branch (ADR 0062 §2.29.23 (a); compiled code only)
+
+`hList` evaluates all of `F(X, Z<ᵢ)` to `i + 1` terms at every step `i`, so a branch to `c` terms costs `O(c³)`. For the
+`y`-branch (`e = 1`: `X = ᾱ + t` fixed, `Z = Y` unknown), `hListY` keeps the columns `j < i` of `Z`'s powers and adds
+column `i` at each step: twice, once with `Zᵢ = 0` (giving `[tⁱ] F(X, Z<ᵢ)`) and once with the new `Zᵢ`. `O(c²)` per
+power. `hList_eq_Y` proves it equal through the coefficient functions `mulC`, `powC`, `compC`, `evalC`: the `i`-th
+coefficient of a truncated product, power, composition and evaluation depends only on the coefficients `≤ i`, and not
+on the truncation. The `x`-branch (`e > 1`) keeps `hList`. -/
+
+/-- The `i`-th coefficient of a truncated product, on coefficient functions. -/
+def mulC (μ : PF p) (a b : ℕ → PF p) (i : ℕ) : PF p :=
+  (((List.range (i + 1)).map fun j => a j * b (i - j)).sum).modByMonic μ
+
+/-- The coefficients of `aᵏ`. -/
+def powC (μ : PF p) (a : ℕ → PF p) : ℕ → ℕ → PF p
+  | 0, i => if i = 0 then (1 : PF p).modByMonic μ else 0
+  | k + 1, i => mulC p μ (powC μ a k) a i
+
+lemma mulC_congr (μ : PF p) (a a' b b' : ℕ → PF p) (i : ℕ) (ha : ∀ j ≤ i, a j = a' j)
+    (hb : ∀ j ≤ i, b j = b' j) : mulC p μ a b i = mulC p μ a' b' i := by
+  unfold mulC
+  congr 2
+  refine List.map_congr_left fun j hj => ?_
+  have := List.mem_range.1 hj
+  rw [ha j (by omega), hb (i - j) (by omega)]
+
+lemma powC_congr (μ : PF p) (a a' : ℕ → PF p) (i : ℕ) (ha : ∀ j ≤ i, a j = a' j) (k : ℕ) :
+    ∀ i' ≤ i, powC p μ a k i' = powC p μ a' k i' := by
+  induction k with
+  | zero => intro i' _; rfl
+  | succ k ih =>
+    intro i' hi'
+    exact mulC_congr p μ _ _ _ _ i' (fun j hj => ih j (by omega)) (fun j hj => ha j (by omega))
+
+lemma oMul_getD (c : ℕ) (μ : PF p) (a b : List (PF p)) (i : ℕ) :
+    (oMul p c μ a b).getD i 0 = if i < c then mulC p μ (a.getD · 0) (b.getD · 0) i else 0 := by
+  split_ifs with h
+  · rw [oMul, getD_map_range _ _ _ _ h]; rfl
+  · rw [List.getD_eq_default _ _ (by simp [oMul]; omega)]
+
+lemma oPow_getD (c : ℕ) (μ : PF p) (a : List (PF p)) (k i : ℕ) :
+    (oPow p c μ a k).getD i 0 = if i < c then powC p μ (a.getD · 0) k i else 0 := by
+  induction k generalizing i with
+  | zero =>
+    split_ifs with h
+    · rw [oPow, getD_map_range _ _ _ _ h]; rfl
+    · rw [List.getD_eq_default _ _ (by simp [oPow]; omega)]
+  | succ k ih =>
+    rw [oPow, oMul_getD]
+    split_ifs with h
+    · exact mulC_congr p μ _ _ _ _ i (fun j hj => by rw [ih j]; simp only [show j < c by omega, ↓reduceIte]) (fun _ _ => rfl)
+    · rfl
+
+/-- The coefficients of `P(X)`. -/
+def compC (μ : PF p) (P : PF p) (X : ℕ → PF p) (j : ℕ) : PF p :=
+  (((List.range (P.natDegree + 1)).map fun l => CPolynomial.C (P.coeff l) * powC p μ X l j).sum).modByMonic μ
+
+lemma oCompX_getD (c : ℕ) (μ : PF p) (P : PF p) (X : List (PF p)) (j : ℕ) :
+    (oCompX p c μ P X).getD j 0 = if j < c then compC p μ P (X.getD · 0) j else 0 := by
+  split_ifs with h
+  · rw [oCompX, getD_map_range _ _ _ _ h, compC]
+    congr 2
+    refine List.map_congr_left fun l _ => ?_
+    rw [oPow_getD]; simp only [h, ↓reduceIte]
+  · rw [List.getD_eq_default _ _ (by simp [oCompX]; omega)]
+
+/-- The `i`-th coefficient of `F(X, Y)`. -/
+def evalC (μ : PF p) (F : List (PF p)) (X Y : ℕ → PF p) (i : ℕ) : PF p :=
+  (((List.range F.length).map fun k => mulC p μ (compC p μ (F.getD k 0) X) (powC p μ Y k) i).sum).modByMonic μ
+
+lemma oEvalF_getD (c : ℕ) (μ : PF p) (F : List (PF p)) (X Y : List (PF p)) (i : ℕ) (h : i < c) :
+    (oEvalF p c μ F X Y).getD i 0 = evalC p μ F (X.getD · 0) (Y.getD · 0) i := by
+  rw [oEvalF, getD_map_range _ _ _ _ h, evalC]
+  congr 2
+  refine List.map_congr_left fun k _ => ?_
+  rw [oMul_getD]; simp only [h, ↓reduceIte]
+  exact mulC_congr p μ _ _ _ _ i (fun j hj => by rw [oCompX_getD]; simp only [show j < c by omega, ↓reduceIte])
+    (fun j hj => by rw [oPow_getD]; simp only [show j < c by omega, ↓reduceIte])
+
+/-! ### The incremental branch (`e = 1`: `Y` unknown, `X` fixed) -/
+
+/-- The column `i` of the powers `g⁰, …, g^{L−1}`, from the columns `j < i` (`P[k][j]`). -/
+def colAt (μ : PF p) (P : Array (Array (PF p))) (g : Array (PF p)) (i L : ℕ) : Array (PF p) :=
+  (List.range L).foldl (fun acc k =>
+    if k = 0 then acc.push (if i = 0 then (1 : PF p).modByMonic μ else 0)
+    else acc.push ((((List.range (i + 1)).map fun j =>
+      (if j < i then (P.getD (k - 1) #[]).getD j 0 else acc.getD (k - 1) 0) * g.getD (i - j) 0).sum).modByMonic μ))
+    #[]
+
+lemma colAt_spec (μ : PF p) (P : Array (Array (PF p))) (g : Array (PF p)) (i L : ℕ)
+    (hP : ∀ k < L, ∀ j < i, (P.getD k #[]).getD j 0 = powC p μ (g.getD · 0) k j) :
+    (colAt p μ P g i L).size = L ∧ ∀ k < L, (colAt p μ P g i L).getD k 0 = powC p μ (g.getD · 0) k i := by
+  unfold colAt
+  induction L with
+  | zero => simp
+  | succ L ih =>
+    obtain ⟨hs, hv⟩ := ih (fun k hk j hj => hP k (by omega) j hj)
+    have hr : List.range (L + 1) = List.range L ++ [L] := by rw [List.range_succ]
+    rw [hr, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    set acc := (List.range L).foldl _ #[] with hacc
+    have key : ∀ x : PF p, (acc.push x).size = L + 1 ∧ ∀ k < L + 1, (acc.push x).getD k 0 =
+        if k < L then powC p μ (g.getD · 0) k i else x := by
+      intro x
+      refine ⟨by simp [hs], fun k hk => ?_⟩
+      rw [Array.getD_eq_getD_getElem?, Array.getElem?_push, hs]
+      by_cases h : k < L
+      · simp only [show k ≠ L by omega, ↓reduceIte, h]
+        rw [← hv k h, Array.getD_eq_getD_getElem?]
+      · obtain rfl : k = L := by omega
+        simp
+    by_cases hL : L = 0
+    · subst hL
+      simp only [↓reduceIte]
+      refine ⟨(key _).1, fun k hk => ?_⟩
+      rw [(key _).2 k hk]
+      obtain rfl : k = 0 := by omega
+      simp only [lt_irrefl, ↓reduceIte, powC]
+    · simp only [hL, ↓reduceIte]
+      refine ⟨(key _).1, fun k hk => ?_⟩
+      rw [(key _).2 k hk]
+      by_cases h : k < L
+      · simp only [h, ↓reduceIte]
+      · simp only [h, ↓reduceIte]
+        obtain rfl : k = L := by omega
+        obtain ⟨L', rfl⟩ : ∃ L', k = L' + 1 := ⟨k - 1, by omega⟩
+        simp only [powC, mulC, Nat.add_sub_cancel]
+        congr 2
+        refine List.map_congr_left fun j hj => ?_
+        have := List.mem_range.1 hj
+        by_cases hj' : j < i
+        · simp only [hj', ↓reduceIte]
+          rw [hP L' (by omega) j hj']
+        · simp only [hj', ↓reduceIte]
+          obtain rfl : j = i := by omega
+          rw [hv L' (by omega)]
+
+lemma array_getD_push (A : Array (PF p)) (x : PF p) (j : ℕ) :
+    (A.push x).getD j 0 = if j < A.size then A.getD j 0 else if j = A.size then x else 0 := by
+  rw [Array.getD_eq_getD_getElem?, Array.getElem?_push]
+  by_cases h : j < A.size
+  · simp only [show j ≠ A.size by omega, ↓reduceIte, h, Array.getD_eq_getD_getElem?]
+  · by_cases h' : j = A.size
+    · simp [h']
+    · simp only [h', ↓reduceIte, h]
+      rw [Array.getElem?_eq_none (by omega)]
+      rfl
+
+lemma array_toList_getD (Z : Array (PF p)) (j : ℕ) : Z.toList.getD j 0 = Z.getD j 0 := by
+  rw [List.getD_eq_getElem?_getD, Array.getElem?_toList, Array.getD_eq_getD_getElem?]
+
+/-- Push a column. -/
+def pushCol (P : Array (Array (PF p))) (R : Array (PF p)) (L : ℕ) : Array (Array (PF p)) :=
+  ((List.range L).map fun k => (P.getD k #[]).push (R.getD k 0)).toArray
+
+lemma pushCol_getD (P : Array (Array (PF p))) (R : Array (PF p)) (L k : ℕ) (hk : k < L) :
+    (pushCol p P R L).getD k #[] = (P.getD k #[]).push (R.getD k 0) := by
+  rw [pushCol, array_getD_toArray, getD_map_range _ _ _ _ hk]
+
+/-- One step of the incremental branch: `Z` (the branch so far) and `P` (the columns `j < i` of `Z`'s powers). -/
+def stepY (μ κ z₀ : PF p) (FX : Array (Array (PF p))) (L : ℕ) (st : Array (PF p) × Array (Array (PF p))) (i : ℕ) :
+    Array (PF p) × Array (Array (PF p)) :=
+  if i = 0 then
+    let Z' := #[z₀.modByMonic μ]
+    (Z', pushCol p st.2 (colAt p μ st.2 Z' 0 L) L)
+  else
+    let P' := pushCol p st.2 (colAt p μ st.2 st.1 i L) L
+    let G := (((List.range L).map fun k =>
+      mulC p μ (fun j => (FX.getD k #[]).getD j 0) (fun j => (P'.getD k #[]).getD j 0) i).sum).modByMonic μ
+    let Z' := st.1.push ((-(κ * G)).modByMonic μ)
+    (Z', pushCol p st.2 (colAt p μ st.2 Z' i L) L)
+
+/-- `hList` for `F(X, Z) = 0` with `X` fixed, in `O(c²)`: the powers of `Z` kept column by column. -/
+def hListY (c : ℕ) (μ κ z₀ : PF p) (F X : List (PF p)) : List (PF p) :=
+  let L := F.length
+  let FX := ((List.range L).map fun k => (oCompX p c μ (F.getD k 0) X).toArray).toArray
+  ((List.range c).foldl (stepY p μ κ z₀ FX L) (#[], ((List.range L).map fun _ => #[]).toArray)).1.toList
+
+/-- The invariant after `n` steps. -/
+def InvY (μ : PF p) (L n : ℕ) (Z : Array (PF p)) (P : Array (Array (PF p))) : Prop :=
+  Z.size = n ∧ ∀ k < L, (P.getD k #[]).size = n ∧ ∀ j < n, (P.getD k #[]).getD j 0 = powC p μ (Z.getD · 0) k j
+
+lemma invY_push (μ : PF p) (L n : ℕ) (Z : Array (PF p)) (P : Array (Array (PF p))) (h : InvY p μ L n Z P)
+    (z : PF p) : InvY p μ L (n + 1) (Z.push z) (pushCol p P (colAt p μ P (Z.push z) n L) L) := by
+  obtain ⟨hZ, hP⟩ := h
+  have hag : ∀ j < n, ∀ k, powC p μ (Z.getD · 0) k j = powC p μ ((Z.push z).getD · 0) k j := by
+    intro j hj k
+    refine powC_congr p μ _ _ j (fun j' hj' => ?_) k j le_rfl
+    rw [array_getD_push]
+    simp only [show j' < Z.size by omega, ↓reduceIte]
+  have hP' : ∀ k < L, ∀ j < n, (P.getD k #[]).getD j 0 = powC p μ ((Z.push z).getD · 0) k j :=
+    fun k hk j hj => by rw [(hP k hk).2 j hj, hag j hj]
+  obtain ⟨hs, hv⟩ := colAt_spec p μ P (Z.push z) n L hP'
+  refine ⟨by simp [hZ], fun k hk => ⟨?_, fun j hj => ?_⟩⟩
+  · rw [pushCol_getD p P _ L k hk, Array.size_push, (hP k hk).1]
+  · rw [pushCol_getD p P _ L k hk, array_getD_push, (hP k hk).1]
+    by_cases hjn : j < n
+    · simp only [hjn, ↓reduceIte]
+      rw [hP' k hk j hjn]
+    · obtain rfl : j = n := by omega
+      simp only [lt_irrefl, ↓reduceIte]
+      rw [hv k hk]
+
+lemma stepY_G (c : ℕ) (μ : PF p) (F X : List (PF p)) (FX : Array (Array (PF p))) (n : ℕ) (hn : n < c)
+    (Z : Array (PF p)) (P : Array (Array (PF p))) (h : InvY p μ F.length n Z P)
+    (hFX : ∀ k < F.length, ∀ j < c, (FX.getD k #[]).getD j 0 = compC p μ (F.getD k 0) (X.getD · 0) j) :
+    (((List.range F.length).map fun k => mulC p μ (fun j => (FX.getD k #[]).getD j 0)
+      (fun j => ((pushCol p P (colAt p μ P Z n F.length) F.length).getD k #[]).getD j 0) n).sum).modByMonic μ =
+      (oEvalF p (n + 1) μ F X Z.toList).getD n 0 := by
+  obtain ⟨hZ, hP⟩ := h
+  rw [oEvalF_getD p _ _ _ _ _ _ (Nat.lt_succ_self n), evalC]
+  refine congrArg (fun S => CPolynomial.modByMonic S μ) (congrArg List.sum (List.map_congr_left fun k hk => ?_))
+  have hk' := List.mem_range.1 hk
+  obtain ⟨_, hv⟩ := colAt_spec p μ P Z n F.length (fun k hk j hj => (hP k hk).2 j hj)
+  have hZl : (fun j => Z.toList.getD j 0) = (fun j => Z.getD j 0) := funext fun j => array_toList_getD p Z j
+  rw [hZl]
+  refine mulC_congr p μ _ _ _ _ n (fun j hj => ?_) (fun j hj => ?_)
+  · rw [hFX k hk' j (by omega)]
+  · rw [pushCol_getD p _ _ _ k hk', array_getD_push, (hP k hk').1]
+    by_cases hjn : j < n
+    · simp only [hjn, ↓reduceIte]
+      rw [(hP k hk').2 j hjn]
+    · obtain rfl : j = n := by omega
+      simp only [lt_irrefl, ↓reduceIte]
+      rw [hv k hk']
+
+theorem hList_eq_Y (c : ℕ) (μ κ z₀ : PF p) (F X : List (PF p)) :
+    hList p c μ κ z₀ (fun c' Z => oEvalF p c' μ F X Z) = hListY p c μ κ z₀ F X := by
+  unfold hList hListY
+  set L := F.length
+  set FX := ((List.range L).map fun k => (oCompX p c μ (F.getD k 0) X).toArray).toArray
+  set init : Array (PF p) × Array (Array (PF p)) := (#[], ((List.range L).map fun _ => #[]).toArray)
+  have hFX : ∀ k < L, ∀ j < c, (FX.getD k #[]).getD j 0 = compC p μ (F.getD k 0) (X.getD · 0) j := by
+    intro k hk j hj
+    simp only [FX, array_getD_toArray, getD_map_range _ _ _ _ hk, oCompX_getD, hj, ↓reduceIte]
+  have main : ∀ n ≤ c, InvY p μ L n ((List.range n).foldl (stepY p μ κ z₀ FX L) init).1
+      ((List.range n).foldl (stepY p μ κ z₀ FX L) init).2 ∧
+      ((List.range n).foldl (stepY p μ κ z₀ FX L) init).1.toList =
+        (List.range n).foldl (hStep p μ κ z₀ (fun c' Z => oEvalF p c' μ F X Z)) [] := by
+    intro n
+    induction n with
+    | zero =>
+      intro _
+      refine ⟨⟨rfl, fun k hk => ⟨?_, fun j hj => absurd hj (Nat.not_lt_zero _)⟩⟩, rfl⟩
+      simp only [List.range_zero, List.foldl_nil, init]
+      rw [array_getD_toArray, getD_map_range _ _ _ _ hk]
+      rfl
+    | succ n ih =>
+      intro hn
+      obtain ⟨⟨hZ, hP⟩, hl⟩ := ih (by omega)
+      have hr : List.range (n + 1) = List.range n ++ [n] := by rw [List.range_succ]
+      rw [hr, List.foldl_append, List.foldl_append, List.foldl_cons, List.foldl_nil, List.foldl_cons,
+        List.foldl_nil, ← hl]
+      set st := (List.range n).foldl (stepY p μ κ z₀ FX L) init
+      by_cases h0 : n = 0
+      · subst h0
+        have hZ0 : st.1 = #[] := Array.eq_empty_of_size_eq_zero hZ
+        have := invY_push p μ L 0 st.1 st.2 ⟨hZ, hP⟩ (z₀.modByMonic μ)
+        rw [hZ0] at this
+        refine ⟨this, ?_⟩
+        simp only [stepY, hStep, ↓reduceIte]
+      · simp only [stepY, h0, ↓reduceIte]
+        refine ⟨invY_push p μ L n st.1 st.2 ⟨hZ, hP⟩ _, ?_⟩
+        simp only [hStep, h0, ↓reduceIte, Array.toList_push]
+        rw [stepY_G p c μ F X FX n (by omega) st.1 st.2 ⟨hZ, hP⟩ hFX]
+  exact (main c le_rfl).2.symm
+
+/-- `branchP` with the `y`-branch through `hListY`. -/
+def branchPF (c : ℕ) (F : List (PF p)) (w : PlaceW) : List (PF p) × List (PF p) :=
+  let μ := oRedP p w.μ
+  let α := (oRedP p w.α).modByMonic μ
+  let y₀ := (oRedP p (lget w.ys 0)).modByMonic μ
+  if w.e = 1 then
+    ([α, 1], hListY p c μ (oInvP p μ (oEvalPt p μ (dYList p F) α y₀)) y₀ F [α, 1])
+  else
+    (hList p c μ (oInvP p μ (oEvalPt p μ (dXList p F) α y₀)) α (fun c' Z => oEvalF p c' μ F Z [y₀, 1]),
+      [y₀, 1])
+
+/-- **`branchP = branchPF`** (ADR 0062 §2.29.23 (a); compiled code only). -/
+@[csimp] theorem branchP_eq_F : @branchP = @branchPF := by
+  funext p _ c F w
+  simp only [branchP, branchPF, hList_eq_Y]
+
 /-- The columns: `X(t)ˡ·Y(t)ᵏ` for each unknown `(k, l)`. -/
 def colsP (c : ℕ) (μ : PF p) (U : List (ℕ × ℕ)) (XY : List (PF p) × List (PF p)) : List (List (PF p)) :=
   U.map fun kl => oMul p c μ (oPow p c μ XY.1 kl.2) (oPow p c μ XY.2 kl.1)
