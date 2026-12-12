@@ -8275,6 +8275,87 @@ kept example is ramified. `Adr62P8ResDiv` now checks `resPolyFinP` on a hand pla
 `rbFactorP`'s, `rbBranchP`'s, `remBlocksP`'s and `integrateM4`'s own mutants need an end-to-end run of the R-B path,
 which waits on the kept example's speed (§2.29.17).
 
+#### 2.29.19 The kept example end to end: where the time goes, and a proposal (2026-12-12)
+
+**Stage profile of `rbFactorP`** on the kept example, factor `i = 2` (the quadratic), under the gate lock. The run hit
+its 50-minute limit while building `supportPK`.
+
+| stage | result | time |
+|---|---|---|
+| `resFactorsP` | degrees `[1, 1, 2, 1]` | 0.1 s |
+| `resDivPK … 0` | `m = 3`, 2 coordinates | 1.6 s |
+| `primeRBP` | `p = 13` | 2.0 s |
+| `ordRedP`, coordinate 0 | order **21** | **1,672 s** |
+| `ordRedP`, coordinate 1 | order 3 | 0.03 s |
+| `precNPK` | `N = 21`: precisions 360, 47, so `prec = 360` | — |
+| `supportPK 360` | not finished in the remaining ~20 min | > 1,200 s |
+
+**The order search per step** (coordinate 0, after §2.29.17's `@[csimp]`):
+
+| `N` | system | build | kernel |
+|---|---|---|---|
+| 7 | 147 × 147 | 4.6 s | 6.9 s |
+| 14 | 294 × 294 | 33 s | 54 s |
+| 21 | 441 × 441 | 104 s | 187 s |
+
+The order is 21, the largest possible (`#E(F₁₃) = 21`), so all 21 steps run.
+
+**`kernelArr`: one inverse per pivot** (`@[csimp] kernelArr_eq_I`, `Risch/Linear/Arr.lean`). The signed recursion
+divides by the pivot once per matrix entry (`c i = M (p.succAbove i) 0 / M p 0` inside the entry function), and once
+per back-substitution. `kernelArrI` inverts the pivot once per level and computes the row factors once per row. It is
+proved equal by the same recursion as `kernelArr_eq` (`div_eq_mul_inv`), and the output is identical on random
+matrices over `F₁₃`: 10.2 → 4.3 s at 150 × 160, 75 → 31 s at 300 × 310, 169 → 36 s at 441 × 441. Per the lead's
+overnight rule, this `@[csimp]` counts as signed off.
+
+Built and checked on the kept example (commit 57af522e; full `lake build` green, 6081 jobs; axioms `propext`,
+`Classical.choice`, `Quot.sound`). `ordRedP` on factor 2, under the gate lock
+(`~/scratch/adr62/p8/prof/ordfull.lean`): coordinate 0 gives `some 21` in **857 s** (was 1,672 s), and coordinate 1
+gives `some 3` in 0.03 s. These are the same answers as before. `Test/Adr62P8RemB.lean` (12 s, 4.9 GB) and
+`Test/Adr62P8ResDiv.lean` (18 s, 5.9 GB) pass unchanged.
+
+**The remaining cost is `ZMod p` arithmetic.** All of this is evaluated by `#eval`, interpreted. Measured on 10⁷
+iterations:
+- a `ZMod 13` multiply-add takes 6.2 µs, against 0.33 µs for the same `Nat` arithmetic with `% 13` (19×);
+- a `ZMod 13` inverse takes 7.6 µs.
+
+`ZMod`'s ring structure is defined by a `match` on the modulus, and every operation goes through it. The order
+search's rows and kernel are over `ZMod p`, so most of their remaining time is this overhead, not the algorithm.
+
+**Proposal (amended bodies, for decision).** The order search cannot reach the kept example through `@[csimp]` on the
+current bodies alone. Two changes would.
+
+1. **A fast prime field for the order search** (P6-D: `ordRedP`/`ordSearchP`'s arithmetic). Run the rows and the
+   kernel over `FP p`, a type of residues `< p` with `Nat` arithmetic and the inverse by Fermat, with a proved
+   `Field` structure and a ring isomorphism to `ZMod p`. The answer (the least `N` with a solvable system) is
+   transported along the isomorphism. Expected gain: about 19× on top of `kernelArrI`.
+
+   This could be a `@[csimp]`, but its proof needs the elimination to commute with a ring isomorphism (the pivot
+   search reads `≠ 0`, preserved by any isomorphism). That is a few hundred lines, so I bring it as a proposal rather
+   than build it overnight. An amended body (the signed `ordSearchP` stated over `FP p`) has the same cost and a
+   simpler proof.
+2. **The precision.** `precNPK` (P8-D4, signed) grows with `N·|Δ|`. At `N = 21` it asks for 360 series terms over
+   `Kᵢ` at every place, and `supportPK 360` alone exceeds 20 minutes. A tighter bound would need its own soundness
+   proof (P8-S2), so it is a signed-text change.
+
+**Growth with the precision** (factor 2 of the kept example, under the gate lock, a 50-minute limit;
+`~/scratch/adr62/p8/prof/prec.lean`):
+
+| call | result | time |
+|---|---|---|
+| `supportPK 47` | 47 terms at each of the 4 finite and 3 infinite places | 9.8 s |
+| `prinOfP`, coordinate 0, `N = 3`, precision 47 | `none` (its order is 21) | 152 s |
+| `prinOfP`, coordinate 1, `N = 3`, precision 47 | `some` (its order is 3) | 15 s |
+| `supportPK 120` | 120 terms at each place | 105 s |
+| `prinOfP`, coordinate 0, `N = 21`, precision 120 | not finished | > 40 min (stopped by the limit, rc 124) |
+
+`supportPK` grows about as precision^2.5 (47 → 120: 10.7×), which predicts about 27 minutes at precision 360.
+`prinOfP` at `N = 21` did not finish even at a third of the precision `precNPK` asks for. **So the kept example's
+R-B path stays out of reach of `#eval` even with a fast order search:** after `ordRedP`, `rbFactorP` still needs
+`supportPK 360` (about half an hour) and `prinOfP` at `N = 21` and precision 360 (hours, by the precision-120 run).
+Point 2 is therefore the larger of the two, and neither is a `@[csimp]` on the signed bodies.
+
+**Status of the proofs.** P8-S4, S5 and T2 do not depend on any of this: they are proved (§2.29.17).
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
