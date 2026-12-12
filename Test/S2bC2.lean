@@ -35,7 +35,8 @@ abbrev E := ExprK K0
 def X : E := .x
 def q (r : ℚ) : E := .cst (r : K0)
 
-/-- The draft's stub relation proposer `relS` (TestsD), copied verbatim. -/
+/-- A stub radical proposer `relS` (ADR 0064 N1: one cyclic generator of any order; it replaced ADR
+0051's relation stub, TestsD). -/
 def relS : RelProp := fun {m n} σ Lg top =>
   (List.range Lg.length).flatMap fun jj => (List.range Lg.length).flatMap fun ii =>
     match (Lg[jj]? : Option (LedgerE (FQ m))), (Lg[ii]? : Option (LedgerE (FQ m))) with
@@ -43,16 +44,16 @@ def relS : RelProp := fun {m n} σ Lg top =>
       if j = i then [] else
       match spanToRat (aj / (LedgerE.logK i ci bi false).a σ) with
       | some r =>
-        if r.den.Prime then
-          let p := r.den
-          let rc : RelCert := ⟨j, p, (List.range Lg.length).map fun l => if l = ii then r.num else 0⟩
+        if 2 ≤ r.den then
+          let d := r.den
+          let g : RadGen := ⟨j, d, (List.range Lg.length).map fun l => if l = ii then r.num else 0⟩
+          let rc : RadCert := ⟨[g]⟩
           let σj := σ.getD j 0
-          let β := rc.beta σ Lg
-          let pt : ℕ → ℚ := fun i => (3 + 2 * i : ℚ)
-          (⟨List.replicate p 0, top / LvlK.cst n (σj ^ p - β)⟩, pt) ::
-            (List.range p).map (fun i => (⟨(List.range p).map fun l =>
-              if l = i then top / LvlK.cst n (σj ^ i) else 0, 0⟩, pt))
-          |>.map fun sp => (rc, sp.1, sp.2)
+          let w := g.w σ Lg
+          ((⟨List.replicate d 0, [top / LvlK.cst n (σj ^ d - w)]⟩ : SplitCertR m n) ::
+            (List.range d).map (fun i => (⟨(List.range d).map fun l =>
+              if l = i then top / LvlK.cst n (σj ^ i) else 0, [0]⟩ : SplitCertR m n)))
+          |>.map fun sp => (rc, sp)
         else []
       | none => []
     | _, _ => []
@@ -111,6 +112,36 @@ def eW : E := .add X (.exp (.mul (q (1/2)) (.log (.zpow X 2))))
 #guard run e4 == "rel integral"
 #guard run eS == "rel notElementary"
 #guard run eS (ptFuel 64) == "rel notElementary"
+
+/-! ## (a′) ADR 0064 N1: composite orders and several generators -/
+
+/-- `2^{1/4}·e^{x²}` (review N-2a: refused by ADR 0051's prime-only `RelCert`) -/
+def s14 : E := .exp (.mul (q (1/4)) (.log (q 2)))
+def eQ : E := .mul s14 ex2
+/-- `(2^{1/4})⁴·e^{x²} − 2·e^{x²}` (the value `0`) -/
+def eQ0 : E := .add (.mul (.mul (.mul s14 s14) (.mul s14 s14)) ex2) (.neg (.mul (q 2) ex2))
+/-- `√2·√3·e^{x²}` (review N-2b's shape: two radicals) -/
+def s3 : E := .exp (.mul (q (1/2)) (.log (q 3)))
+def eSS : E := .mul (.mul s2 s3) ex2
+
+/-- A two-generator stub for `eSS`'s ledger `[log 2, exp(½σ₀), log 3, exp(½σ₂)]`: generators
+`σ₁² = 2`, `σ₃² = 3`, the box `[0,0], [0,1], [1,0], [1,1]`, the part `top/(σ₁σ₃)` at `[1,1]`. -/
+def relS2 : RelProp := fun {m n} σ Lg top =>
+  if Lg.length = 4 then
+    let g1 : RadGen := ⟨1, 2, [1, 0, 0, 0]⟩
+    let g2 : RadGen := ⟨3, 2, [0, 0, 1, 0]⟩
+    [(⟨[g1, g2]⟩, ⟨[0, 0, 0, top / LvlK.cst n (σ.getD 1 0 * σ.getD 3 0)], [0, 0]⟩)]
+  else []
+
+-- a composite order (one generator, `n = 4`): answered
+#guard run eQ == "rel notElementary"
+#guard run eQ0 == "rel integral"
+-- two generators: refused by the one-generator stub, answered by the two-generator one
+#guard run eSS == "refused notFree"
+#guard run eSS (rel := relS2) == "rel notElementary"
+-- the two-generator stub's certificate with one generator's order changed: refused
+#guard run eSS (rel := fun σ Lg top => (relS2 σ Lg top).map fun c =>
+  (⟨c.1.gens.map fun g => { g with n := 3 }⟩, c.2)) == "refused notFree"
 
 /-! ## (b) The witness guards -/
 
@@ -173,7 +204,7 @@ example : ExpSound (integrateE DY relS zrNone (ptFuel 64) false (towerBuilderFQ 
 square, so the irreducibility check passes; the split `σ·t = σ·t` passes for any `β`); only the
 relation's own check refuses it. -/
 def relForge : RelProp := fun σ Lg top =>
-  (relS σ Lg top).map fun c => (⟨c.1.j, c.1.p, c.1.ns.map (3 * ·)⟩, c.2.1, c.2.2)
+  (relS σ Lg top).map fun c => (⟨c.1.gens.map fun g => { g with ns := g.ns.map (3 * ·) }⟩, c.2)
 #guard run eS ptNone true relForge == "refused notFree"
 #guard run eZ ptNone true relForge == "refused notFree"
 /-- A proposer offering nothing: the relation route refuses -/

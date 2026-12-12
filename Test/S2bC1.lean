@@ -1,4 +1,4 @@
-import Risch.S2b.RanRel
+import Risch.S2b.RanRad
 import Risch.S2b.E2.DynOrcSound
 import Risch.Roots.FQ.Roots
 import Risch.FF.Canon
@@ -11,12 +11,13 @@ of `mapRH` come from the base (theorems). (b) The irreducibility certificate (H)
 `β = 0` and `β = 1` (where `hirr` is false, theorems) and a square; it accepts honest `β` (`2`,
 `c₀`); `isPowQ`'s completeness (H′) on concrete powers (theorems), its sign rule (`#guard`s).
 (c) A concrete `ranRel` `notElementary` path (the review's `eS = √2·e^{x²}`, the draft's TestsD):
-through ADR 0055's builder `towerBuilderFQ` and checker `repOfC`, the draft's stub relation proposer
-`relS` (copied: `integrateE` itself stays in the draft, its `freeE` is ADR 0055 amendment S′'s), the
-four checks `ranRel_notElementary_sound` assumes pass, the certificate has no witness generator, and
+through ADR 0055's builder `towerBuilderFQ` and checker `repOfC`, a stub radical proposer `relS`
+(ADR 0064 N1: one cyclic generator; it replaced ADR 0051's relation stub), the radical route's checks
+(N1-D2, N1-D3, the tower free of the dependent symbols) pass, the certificate has no witness generator, and
 the part run with the **real** run parameters (`RunParamsE.dyn` with ADR 0059's finder over `FQ 3`)
 answers `notElementary`; the theorem's hypotheses (except `Hyp`, C2's C-S8) are met on a real input.
-(d) Negative controls: perturbed candidates fail the checks.
+(d) Negative controls: perturbed candidates fail the checks (wrong order, order 1, tripled
+coefficients, a missing part, a changed `h`, no generator).
 -/
 
 namespace Risch.S2b.TestsC1
@@ -126,16 +127,16 @@ def relS : RelProp := fun {m n} σ Lg top =>
       if j = i then [] else
       match spanToRat (aj / (LedgerE.logK i ci bi false).a σ) with
       | some r =>
-        if r.den.Prime then
-          let p := r.den
-          let rc : RelCert := ⟨j, p, (List.range Lg.length).map fun l => if l = ii then r.num else 0⟩
+        if 2 ≤ r.den then
+          let d := r.den
+          let g : RadGen := ⟨j, d, (List.range Lg.length).map fun l => if l = ii then r.num else 0⟩
+          let rc : RadCert := ⟨[g]⟩
           let σj := σ.getD j 0
-          let β := rc.beta σ Lg
-          let pt : ℕ → ℚ := fun i => (3 + 2 * i : ℚ)
-          (⟨List.replicate p 0, top / LvlK.cst n (σj ^ p - β)⟩, pt) ::
-            (List.range p).map (fun i => (⟨(List.range p).map fun l =>
-              if l = i then top / LvlK.cst n (σj ^ i) else 0, 0⟩, pt))
-          |>.map fun sp => (rc, sp.1, sp.2)
+          let w := g.w σ Lg
+          ((⟨List.replicate d 0, [top / LvlK.cst n (σj ^ d - w)]⟩ : SplitCertR m n) ::
+            (List.range d).map (fun i => (⟨(List.range d).map fun l =>
+              if l = i then top / LvlK.cst n (σj ^ i) else 0, [0]⟩ : SplitCertR m n)))
+          |>.map fun sp => (rc, sp)
         else []
       | none => []
     | _, _ => []
@@ -145,14 +146,11 @@ def kd {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {
   | .integral .. => "integral" | .notElementary => "notElementary" | .unknown => "unknown"
   | .invalidTower _ => "invalidTower"
 
-/-- `ranRel_notElementary_sound`'s four checks on a candidate (`relRoute`'s `ok` without `freeE`). -/
+/-- The radical route's checks on a candidate (`radRoute`'s `ok` without `freeE`; ADR 0064 N1). -/
 def checks4 {m n : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (T : TowerK (FQ m) n)
-    (top : LvlK (FQ m) n) (k : ℕ) (cand : RelCert × SplitCert (m := m) n × (ℕ → ℚ)) : Bool :=
-  let rc := cand.1
-  let v := symVar k rc.j
-  let β := rc.beta σ Lg
-  rc.check repT v σ Lg && irrCheck repT cand.2.2 rc.p β &&
-    cand.2.1.check repT v rc.p (σ.getD rc.j 0) β top && towerFreeOfVar repT v T
+    (top : LvlK (FQ m) n) (k : ℕ) (cand : RadCert × SplitCertR m n) : Bool :=
+  cand.1.check repT k σ Lg && cand.2.check repT k σ Lg cand.1 top &&
+    cand.1.dep.all (fun j => towerFreeOfVar repT (symVar k j) T)
 
 /-- The path on an input over `FQ 0`: the builder's certificate, checked; its witness flag and
 descent; the first `relS` candidate passing the four checks; its parts run with `P`. -/
@@ -168,13 +166,12 @@ def path (P : (m : ℕ) → RunParamsE (FQ m)) (e₀ : E) : String :=
       match o.descent with
       | some _ => w ++ "descent"
       | none =>
-        let cands := (relS cf.σ o.ledger o.top).map fun cand =>
-          (cand.1, cand.2.1, cand.2.2)
+        let cands := relS cf.σ o.ledger o.top
         match cands.find? (checks4 cf.σ o.ledger o.T o.top 0) with
         | none => w ++ "no candidate"
-        | some (rc, sc, _) =>
+        | some (rc, sc) =>
           let parts := sc.fs.map fun fi => kd (rischK₀E (P (0 + nEL e₀)) checkTowerS o.T fi)
-          w ++ s!"p={rc.p} parts={parts}"
+          w ++ s!"p={(rc.gens.headD ⟨0, 0, []⟩).n} parts={parts}"
 
 /-- The real run parameters: `dyn` with ADR 0059's finder over `FQ m`. -/
 def DY (m : ℕ) : RunParamsE (FQ m) := Risch.S2b.E1b.RunParamsE.dyn (rootFinderFQ (k := m) repT)
@@ -186,8 +183,8 @@ def DY (m : ℕ) : RunParamsE (FQ m) := Risch.S2b.E1b.RunParamsE.dyn (rootFinder
 /-! ## (d) Negative controls: the checks reject perturbed candidates -/
 
 /-- The same path, the four checks read on a candidate list the caller perturbs. -/
-def pathChk (e₀ : E) (f : RelCert → RelCert) (g : ∀ {m n : ℕ}, SplitCert (m := m) n →
-    SplitCert (m := m) n) (pt : Option (ℕ → ℚ)) : String :=
+def pathChk (e₀ : E) (f : RadCert → RadCert) (g : ∀ {m n : ℕ}, SplitCertR m n →
+    SplitCertR m n) : String :=
   let cf := cfFQ repT 0 (nEL e₀)
   match (towerBuilderFQ 0).build repT e₀ with
   | .error _ => "builder refused"
@@ -198,19 +195,22 @@ def pathChk (e₀ : E) (f : RelCert → RelCert) (g : ∀ {m n : ℕ}, SplitCert
       match o.descent with
       | some _ => "descent"
       | none =>
-        let cands := (relS cf.σ o.ledger o.top).map fun cand =>
-          (f cand.1, g cand.2.1, pt.getD cand.2.2)
+        let cands := (relS cf.σ o.ledger o.top).map fun cand => (f cand.1, g cand.2)
         if cands.any (checks4 cf.σ o.ledger o.T o.top 0) then "pass" else "fail"
 
 -- unperturbed: some candidate passes
-#guard pathChk eS id id none == "pass"
--- a wrong prime (`p = 3`): the exponent identity fails
-#guard pathChk eS (fun rc => { rc with p := 3 }) id none == "fail"
+#guard pathChk eS id id == "pass"
+-- a wrong order (`n = 3`): the exponent identity fails
+#guard pathChk eS (fun rc => ⟨rc.gens.map fun g => { g with n := 3 }⟩) id == "fail"
+-- order `1` (not a radical): refused by `2 ≤ n`
+#guard pathChk eS (fun rc => ⟨rc.gens.map fun g => { g with n := 1, ns := g.ns.map (2 * ·) }⟩) id == "fail"
+-- coefficients tripled (`w = 8`, the exponent identity fails)
+#guard pathChk eS (fun rc => ⟨rc.gens.map fun g => { g with ns := g.ns.map (3 * ·) }⟩) id == "fail"
 -- a split with one part fewer
-#guard pathChk eS id (fun sc => { sc with fs := sc.fs.drop 1 }) none == "fail"
--- a split whose `g` is changed: the identity fails
-#guard pathChk eS id (fun sc => { sc with g := sc.g + 1 }) none == "fail"
--- an irreducibility point where `β = 2` is not checked: every point gives `2` here, so a point
--- cannot break it; the zero-value refusal is (b)'s `β = 0` row
+#guard pathChk eS id (fun sc => { sc with fs := sc.fs.drop 1 }) == "fail"
+-- a split whose `h` is changed: the identity fails
+#guard pathChk eS id (fun sc => { sc with hs := sc.hs.map (· + 1) }) == "fail"
+-- no generator at all (the ledger stays non-free; the split's identity fails)
+#guard pathChk eS (fun _ => ⟨[]⟩) id == "fail"
 
 end Risch.S2b.TestsC1

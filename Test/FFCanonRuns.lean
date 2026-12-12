@@ -169,7 +169,7 @@ def casePt (l : String) (e : E) : IO Unit := do
 
 /-! ## (a2) The relation route: `integrateE` with `relS` -/
 
-/-- S2bC1/C2's stub relation proposer `relS` (TestsD), copied verbatim from `Test/S2bC2.lean`. -/
+/-- S2bC1/C2's stub radical proposer `relS` (ADR 0064 N1), copied from `Test/S2bC2.lean`. -/
 def relS : RelProp := fun {m n} σ Lg top =>
   (List.range Lg.length).flatMap fun jj => (List.range Lg.length).flatMap fun ii =>
     match (Lg[jj]? : Option (LedgerE (FQ m))), (Lg[ii]? : Option (LedgerE (FQ m))) with
@@ -177,16 +177,16 @@ def relS : RelProp := fun {m n} σ Lg top =>
       if j = i then [] else
       match spanToRat (aj / (LedgerE.logK i ci bi false).a σ) with
       | some r =>
-        if r.den.Prime then
-          let p := r.den
-          let rc : RelCert := ⟨j, p, (List.range Lg.length).map fun l => if l = ii then r.num else 0⟩
+        if 2 ≤ r.den then
+          let d := r.den
+          let g : RadGen := ⟨j, d, (List.range Lg.length).map fun l => if l = ii then r.num else 0⟩
+          let rc : RadCert := ⟨[g]⟩
           let σj := σ.getD j 0
-          let β := rc.beta σ Lg
-          let pt : ℕ → ℚ := fun i => (3 + 2 * i : ℚ)
-          (⟨List.replicate p 0, top / LvlK.cst n (σj ^ p - β)⟩, pt) ::
-            (List.range p).map (fun i => (⟨(List.range p).map fun l =>
-              if l = i then top / LvlK.cst n (σj ^ i) else 0, 0⟩, pt))
-          |>.map fun sp => (rc, sp.1, sp.2)
+          let w := g.w σ Lg
+          ((⟨List.replicate d 0, [top / LvlK.cst n (σj ^ d - w)]⟩ : SplitCertR m n) ::
+            (List.range d).map (fun i => (⟨(List.range d).map fun l =>
+              if l = i then top / LvlK.cst n (σj ^ i) else 0, [0]⟩ : SplitCertR m n)))
+          |>.map fun sp => (rc, sp)
         else []
       | none => []
     | _, _ => []

@@ -129,10 +129,7 @@ def irrCheck (rep : FQRep) {m : ℕ} (pt : ℕ → ℚ) (p : ℕ) (β : FQ m) : 
   | some q => q ≠ 0 && !isPowQ q p
   | none => false
 
-/-- **C-D12. The relation proposer** (untrusted): candidates, each checked by C-D9–C-D11; the run
-takes the first that passes. -/
-abbrev RelProp := ∀ {m n : ℕ}, List (FQ m) → List (LedgerE (FQ m)) → LvlK (FQ m) n →
-  List (RelCert × SplitCert (m := m) n × (ℕ → ℚ))
+-- C-D12 `RelProp` (amended, ADR 0064 N1-D4: the radical proposer) is in `Risch/S2b/Rad.lean`.
 
 end Rel
 
