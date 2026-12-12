@@ -8511,6 +8511,205 @@ A whitespace-only change (rewrapping `S4`'s line) must pass. Result: **57 of 57 
 changes proved equal to the signed bodies. A precision-bound change comes with its own sign-off. The five slow
 corpus entries (§2.29.21) are profiled then.
 
+#### 2.29.23 Follow-up phase: scoping §2.29.19's two options and the slow corpus entries (2026-12-12; measurements only, no code)
+
+**The lead (2026-12-12):** "§2.29.19 deferred to a follow-up phase after the gate: scope both options (fast prime
+field; tighter precision bound), preferring @[csimp] proved-equal changes; the bound change comes with its own
+sign-off. Also profile the five slow corpus entries then."
+
+Done after the P8 gate (merge `dc808c5`, record `e1cc4f2f`), on branch `adr62-fast` (main at that merge). Every timing
+ran under `flock ~/scratch/ci-local/lock timeout N`, through `scripts/heavy_run.sh --light scripts/capped.sh`. The probe
+files and logs are in `~/scratch/adr62/p9scope/bench/`.
+
+**Result in one line.** Field arithmetic is not where the time goes. The time goes to five computations that repeat
+work or read lists by index. Each has a `@[csimp]` replacement that can be proved equal to the signed definition. The
+precision bound is a smaller, separate gain.
+
+**1. Option 1, the fast prime field: measured, not worth doing alone.**
+
+- `zmod.lean` times 2·10⁶ steps of `a ↦ a·3 + 5` at p = 13:
+  - Nat with `%`: 0.70 s;
+  - `ZMod p` through a generic `CommRing` instance: 2.2 s;
+  - `ZMod p` used at its concrete type: 4.6 s (the instance is rebuilt per step);
+  - a field `/`: 23.9 s (one gcd inverse per division).
+- `fp.lean` times `kernelArr` (that is, `kernelArrI`, through the csimp) on full-rank n×(n+1) matrices. Its
+  comparison type is a Nat-backed prime field whose proofs are `sorry` (scratch only, run with `#eval!`):
+
+| n | `ZMod p` | Nat-backed |
+|---|---|---|
+| 100 | 0.91 s | 0.89 s |
+| 200 | 6.6 s | 5.0 s |
+
+  At 200 that is about 2 µs per entry update, spent on closures and rebuilding arrays.
+- So a fast field speeds up the order search's kernel by at most about 25%. It does nothing for the row building or
+  for `prinOfP`, where the time is (items 3 and 4).
+
+**2. Option 2, the precision bound: measured.**
+
+`prec2.lean` compares `precNPK` with `precPP`'s exact threshold on the kept example. The exact threshold is the
+least L that satisfies every finite inequality `c·e + m < L`, `c·e + e ≤ L` and every inequality at infinity
+`M − deg δ + m_w < L`, all read off the N = 0 skeleton.
+
+| N | `precNPK` (first coordinate / second) | exact (first / second) |
+|---|---|---|
+| 1 | 20 / 8 | 12 / 4 |
+| 3 | 54 / 11 | 34 / 7 |
+| 7 | 122 / 19 | 78 / 15 |
+| 21 | 360 / 47 | 232 / 43 |
+
+The overshoot has two causes: `precNPK` adds the finite and infinite bounds instead of taking their maximum, and
+its infinite term adds deg δ where `precPP` subtracts it. Measured effect:
+- `supportPK` grows faster than linearly with precision: 4.2 s at 34, 12.5 s at 54, 32.4 s at 78 (earlier
+  §2.29.19: 9.8 s at 47, 105 s at 120);
+- `prinOfP`'s columns grow about linearly here: 105 s at 34 against 170 s at 54, at N = 3.
+
+The proposal: P8-D4's body becomes the exact threshold above. Then P8-S2 (`precPP_supportPK`) holds almost by
+construction. This changes signed text, so **it needs its own sign-off**. It saves roughly 1.5× in precision, which
+is worth up to about 3× on `supportPK`. Alone, it does not bring the kept example within reach.
+
+**3. The order search's rows (`rows.lean`, kept example, by place).**
+
+At N = 21 the rows take about 105 s, nearly all of it at the two places at infinity:
+
+| place | c | branch | columns |
+|---|---|---|---|
+| finite | 63 | 1.5 s | 3.0 s |
+| infinity | 231 | 52.8 s | 23.6 s |
+| infinity | 147 | 14.2 s | 9.8 s |
+
+- (a) `hList`, the Hensel branch, re-evaluates all of `oEvalF` at every step, so it is O(c³). An incremental
+  version keeps the truncated powers Z², Z³ and updates them one coefficient at a time: O(c²).
+- (b) `colsP` multiplies dense series of length c, although X = α + t has two terms. Multiplying each column by X
+  in turn, with a product that skips zero coefficients, is O(c) per column.
+
+Both are `@[csimp]` replacements proved equal, like §2.29.17's `oCompX`/`oEvalF`/`colsP` ones.
+
+**4. `prinOfP` (`prin.lean`, kept example, by stage).** The condition columns are about 98% of its time.
+
+| N | precision | unknowns | finite columns | columns at infinity | kernel over `NF P` |
+|---|---|---|---|---|---|
+| 3 | 34 | 63 | 63.9 s | 40.6 s | 1.7 s |
+| 3 | 54 | 63 | 104.6 s | 65.6 s | 1.7 s |
+| 7 | 78 | 147 | 642 s | 387 s | 27.4 s |
+
+At N = 7 that is 4.4 s per unknown. Extrapolated to N = 21 at precision 232, the columns take hours and the
+441×441 kernel about 12 minutes. The causes, all in `Risch/GC`, which has no csimp yet:
+
+- (c) `smul'` reads its inputs with `lget` (that is, `List.getD`) inside its double loop, so a product costs O(T³)
+  instead of O(T²). Reading through arrays fixes it, as `oMulF` does for `oMul`.
+- (d) `sevalQ` evaluates by Horner with x(t) = α + c·tᵉ as a dense series. A product that skips zeros fixes it.
+- (e) `condVecK` calls `elemSeries` once per unknown, so the place's y-powers and the series of `denExcept` are
+  rebuilt for every column. The fix is a `@[csimp]` on `prinOfP`'s column list: each place's series computed once,
+  then each monomial's column. It is proved equal because `CPolynomial` is canonical, so ring identities give equal
+  values.
+
+**5. The five slow corpus entries (`prof5.lean`, `rbBranchP`/`ratBranchP` traced stage by stage).**
+
+| entry | path | total | main stages |
+|---|---|---|---|
+| Q1 y dx/x | P8 | 426 s | `primeRBP` 340 s (p = 113); `bReduce` 40 s |
+| C7 dx/(x³−2) | P8 | 434 s | `resDivPK` 95 s; `primeRBP` 66 s (p = 11); `supportPK` 62 s at precision 9 (cubic field) |
+| Q1 (x+y)′/(x+y) | P7 | 227 s | `resDivP` 126 s; `primeRatP` 22 s |
+| Q1 dx/(x²−2) | P8 | 206 s | `primeRBP` 147 s (p = 23) |
+| Q2 dx/(x²+1) | P8 | 41 s | `prinOfP` 2 × 7 s; `resDivPK` 6 s |
+
+In all five, `ordRedP` takes at most 69 ms and `prinOfP` at most 15 s per coordinate (N ≤ 4).
+
+- (f) **The prime search.** `primeP` is `D.find (Nat.find hex) 1`, and `primeRBP`'s branch (B) has the same shape.
+  So `Nat.find` runs over the bound B = 0, 1, 2, …, and tests `D.find B 1`, the least degree-one prime above B. Every B
+  between two consecutive candidates tests the same prime again: reaching p = 113 takes 113 runs of the tests, for at
+  most 29 distinct primes. For `degOnePrimeNF`, `find B'` equals `find B` whenever B ≤ B′ < `(find B).p`. So a
+  `@[csimp]` that jumps straight to the next candidate gives the same `Nat.find` value. Expected: 340 s → about
+  45–60 s on Q1 y dx/x.
+- `resDivPK`/`resDivP` (95 s and 126 s) and `supportPK` over the cubic field (62 s at precision 9) have not been
+  broken down further. They are probably the same `smul'`/`sevalQ` costs as (c) and (d) in the place witnesses, to be
+  confirmed by re-measuring after (c) and (d).
+
+**Proposed order (each a `@[csimp]` proved equal to the signed definition, no signed text changed; each followed by
+the timing re-run).**
+
+1. (f), the prime search: the corpus entries, small proof.
+2. (c) and (d), `smul'` and `sevalQ`: affects every place computation (support, residue divisor, `prinOfP`).
+3. (e), the column cache in `prinOfP`.
+4. (a) and (b), the order search's rows.
+5. Then re-measure the kept example. Item 2's precision change goes to the lead separately, with its own sign-off,
+   if the example still needs it.
+
+Option 1's fast field comes last, and only if the kernel is then what remains.
+
+#### 2.29.24 Follow-up phase: the `@[csimp]` changes, built and re-measured (2026-12-12)
+
+**The lead (2026-12-12):** "Milestone 4 complete; well done. Build the @[csimp] changes in order: (f) prime search,
+(c)+(d) series code, (e) prinOfP's condition columns, (a)+(b) order-search rows; each proved equal to the signed body,
+with the usual full-output comparison before merging. Then re-measure the five slow entries and the kept example.
+Propose the P8-D4 precision change only after that, if still needed. Option 1 (fast prime field) dropped."
+
+All six are on branch `adr62-fast`, one commit each. No signed text changed: each is a `@[csimp]` lemma `@f = @fF`, so it
+replaces compiled code only. Every lemma depends only on `propext`, `Classical.choice` and `Quot.sound`, as do
+`hList_eq_Y` and the helpers (`#print axioms`).
+
+| item | commit | replaced | how | equality |
+|---|---|---|---|---|
+| (f) | `512a73ee` | `primeExtP`, `primeRatP`, `primeRBP` | `jumpFind`: from bound B, jump straight to `(D.find B 1).p` when the tests fail (`PrimeJump.lean`) | `jumpFind_eq` (`= Nat.find hex`) for every *stepwise* system: `find` constant on `B ≤ B′ < (find B).p`; `stepwise_NF`, `stepwise_Q` |
+| (c)+(d) | `6e906500` | `smul'`, `sadd` (`Risch/GC/Places/Defs.lean`) | arrays instead of `lget`; zero products skipped | `smul'_eq_F`, `sadd_eq_F` |
+| (e) | `7796ecbc` | `prinOfP` | `x(t)` and `y`'s powers computed once per place (`PlCacheP`), not per unknown; the denominator series, never read, dropped | `prinOfP_eq_F`, via `condAllK_eq_C`, `condInfP_eq_C`, `condVecCP_eq` |
+| (b) | `6e37bdc3` | `oMulF` (M1, the compiled `oMul`) | sum over `b`'s indices only (`min(i+1, b.length)` terms, reflected), zero products skipped: `x = ᾱ + t` has two terms | `oMul_eq_oMulF` re-proved |
+| (a) | `38aed1b3` | `branchP` | the y-branch (`e = 1`) by `hListY`: the powers of `Z` kept column by column, column `i` added twice (`Zᵢ = 0`, then the new `Zᵢ`): `O(c²)` per power instead of `O(c³)`; `e > 1` keeps `hList` | `branchP_eq_F` from `hList_eq_Y`, through the coefficient model `mulC`/`powC`/`compC`/`evalC` (the `i`-th coefficient depends only on coefficients `≤ i`, not on the truncation) |
+
+**Full-output comparison.** `dump_old.lean`/`dump_new.lean` print `integrateM4`'s full answer for the 20 corpus inputs
+of §2.29.21 (answer, path, complete witness). The pre-change build (main at `dc808c5`) and the branch give
+byte-identical files: after (f)+(c)+(d) (`dump_new.log`) and after all six (`dump_new2.log`); `cmp` silent both times.
+
+**Re-measured** (under `flock ~/scratch/ci-local/lock timeout N`; probes and logs in `~/scratch/adr62/p9scope/bench/`).
+
+The five slow corpus entries (`prof5.lean`; before = §2.29.23 item 5):
+
+| entry | total before → after | main change |
+|---|---|---|
+| Q1 y dx/x | 426 s → 120 s | `primeRBP` 340 s → 43 s (p = 113) |
+| Q1 dx/(x²−2) | 206 s → 71 s | `primeRBP` 147 s → 25 s (p = 23) |
+| Q2 dx/(x²+1) | 41 s → 36 s | — |
+| Q1 (x+y)′/(x+y) | 227 s → 230 s | unchanged: `resDivP` 126 → 129 s, `primeRatP` 22 s |
+| C7 dx/(x³−2) | 434 s → 437 s | unchanged: `resDivPK` 95 → 109 s, `primeRBP` 66 → 64 s, `supportPK` 62 → 63 s |
+
+So (c)+(d) did not touch `resDivP`/`resDivPK`/`supportPK`: §2.29.23's guess that they were `smul'`/`sevalQ` costs was
+wrong. Their cost is elsewhere and has not been broken down.
+
+The kept example (x³ + y³ = 7, `inpB`, factor 2):
+
+- the order search's rows (`rows.lean`), N = 21:
+
+| place | c | branch before → after | columns before → after |
+|---|---|---|---|
+| finite | 63 | 1.5 s → 0.06 s | 3.0 s → 1.8 s |
+| infinity | 231 | 52.8 s → 0.49 s | 23.6 s → 10.2 s |
+| infinity | 147 | 14.2 s → 0.20 s | 9.8 s → 4.2 s |
+
+  about 105 s → 17 s in all.
+- `supportPK` (`supAB.lean`, old and new build alternating, twice each): precision 54: 12.5/12.6 s → 11.2/11.3 s;
+  precision 78: 32.3/32.4 s → 52.1/28.9 s (load average 1–5 during the runs). No change beyond noise.
+- `prinOfP`'s columns (`prin2.lean`, N = 3, 63 unknowns): precision 34: finite 63.9 s → 47.2 s, infinity 40.6 s →
+  31.4 s; precision 54: 104.6 s → 74.2 s, 65.6 s → 50.5 s. About 1.35× faster.
+  N = 7 (precision 78, 147 unknowns; `prin7old.lean`/`prin7new.lean`, old and new build back to back): finite 648 s → 521 s,
+  infinity 390 s → 356 s, kernel 27 s both. About 1.2×. (A first N = 7 run of `prin2.lean` gave 2,158 s and 871 s, with
+  the unchanged kernel at 45 s instead of 27 s; it ran under load and is discarded.)
+
+**Where the kept example stands.** The order search is no longer the problem (17 s at N = 21). `prinOfP`'s columns are:
+each unknown xˡyᵏ still costs a Horner evaluation of xˡ in `x(t)` (l steps of a T-term product) and one dense T×T
+product with `yᵏ`, over the residue field `NF P`. At N = 21 that is 441 unknowns at precision `precNPK` = 360 (exact
+threshold 232, §2.29.23 item 2).
+
+So the six changes, as ordered, do not bring the kept example within reach. At N = 21 its columns would still take
+hours, at either precision. P8-D4's exact threshold is still worth having (≈ 1.5× shorter series, ≈ 2× on these
+products), but it is not enough alone.
+
+**What would be (not built; for the lead).** (g) A further `@[csimp]` on `prinOfP`'s columns: the numerator series of
+xˡ⁺¹yᵏ is that of xˡyᵏ times `x(t)` = α + c·tᵉ, a two-term series, so each column after the first costs one sparse
+product, `O(n·T)`, instead of a Horner evaluation and a dense product. Proving it equal needs an identity of the
+truncated arithmetic: `smul'` is associative and commutes with `sevalQ` modulo `μ` and the truncation. This is a ring
+fact about `%`-reduced, truncated lists. It is a real proof, larger than (a)'s, but it changes no signed text. Then
+P8-D4 (own sign-off) on top, if the measurements still call for it.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib

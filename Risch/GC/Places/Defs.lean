@@ -41,6 +41,48 @@ def sevalQ (μ : (Poly K)) (T : ℕ) (a : (Poly K)) (xs : List (Poly K)) : List 
   (List.range (a.natDegree + 1)).reverse.foldl (fun acc i =>
     sadd T (smul' μ T acc xs) [pCK (a.coeff i)]) []
 
+/-! ### Compiled forms (ADR 0062 §2.29.23 (c), (d); compiled code only)
+
+`lget` is `List.getD`, linear in the index, so `smul'` cost `O(T³)` and `sadd` `O(T²)`. The forms below read through
+arrays, and `smul'F` skips the products with a zero factor (`x(t) = α + c·tᵉ` is a length-`T` list of mostly zeros). -/
+
+lemma array_getD_toArray' {α : Type*} (l : List α) (j : ℕ) (d : α) : l.toArray.getD j d = l.getD j d := by
+  simp only [Array.getD, List.getD_eq_getElem?_getD, List.size_toArray]
+  split_ifs with h
+  · rw [List.getElem?_eq_getElem h, Option.getD_some]; rfl
+  · rw [List.getElem?_eq_none (by omega), Option.getD_none]
+
+/-- `smul'` through arrays, skipping zero products. -/
+def smul'F (μ : (Poly K)) (T : ℕ) (u v : List (Poly K)) : List (Poly K) :=
+  let U := u.toArray
+  let V := v.toArray
+  (List.range T).map fun k => nred μ (((List.range (k + 1)).map fun i =>
+    let a := U.getD i 0
+    let b := V.getD (k - i) 0
+    if a = 0 ∨ b = 0 then 0 else a * b).sum)
+
+/-- **`smul' = smul'F`** (compiled code only). -/
+@[csimp] theorem smul'_eq_F : @smul' = @smul'F := by
+  funext K _ _ μ T u v
+  simp only [smul', smul'F, array_getD_toArray', lget]
+  refine List.map_congr_left fun k _ => ?_
+  congr 2
+  refine List.map_congr_left fun i _ => ?_
+  split_ifs with h
+  · rcases h with h | h <;> rw [h] <;> simp
+  · rfl
+
+/-- `sadd` through arrays. -/
+def saddF (T : ℕ) (u v : List (Poly K)) : List (Poly K) :=
+  let U := u.toArray
+  let V := v.toArray
+  (List.range T).map fun k => U.getD k 0 + V.getD k 0
+
+/-- **`sadd = saddF`** (compiled code only). -/
+@[csimp] theorem sadd_eq_F : @sadd = @saddF := by
+  funext K _ _ T u v
+  simp only [sadd, saddF, array_getD_toArray', lget]
+
 /-- Polynomials in `Z` with truncated-series coefficients. -/
 
 def zget (u : (SZ K)) (i : ℕ) : List (Poly K) := u.getD i []

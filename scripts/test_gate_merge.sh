@@ -24,6 +24,11 @@
 #     container left running;
 #   6 (negative) a pre-flight failure (a sorry on the branch) stops it before the gate: no run
 #     directory, so no container started;
+#   6b (negative; lead, 2026-12-12) a stale user-level hook (the fake install differs from the
+#     reference, as when main's hook changed and nobody refreshed): pre-flight fails with
+#     "FAIL user-level hook", no run, no push, lock released. Every other case runs against a valid
+#     fake install (RISCH_HOOK_HOME, RISCH_HOOK_REF, as test_preflight.sh), never the real
+#     ~/.claude copy, so a branch that changes the hook can be tested before the refresh;
 #   8 (positive) main does not move: the merge and its record reach origin in one push (origin's
 #     reflog gains exactly one entry); the record commit adds only the record;
 #   9 (positive) ci_local.sh under RISCH_GATE_LOCK_HELD does not wait for a held lock, while a
@@ -45,6 +50,12 @@ cd "$(dirname "$(readlink -f "$0")")/.."
 REPO=$PWD
 mkdir -p "$HOME/scratch"
 T=$(mktemp -d "$HOME/scratch/test_gate_merge.XXXXXX")
+# the user-level hook check (pre-flight): a valid fake install under $T, never the real ~/.claude
+# copy (lead, 2026-12-12); case 6b makes it stale
+export RISCH_HOOK_HOME="$T/home" RISCH_HOOK_REF="$T/hook-ref.py"
+cp scripts/hooks/no_pattern_kill.py "$RISCH_HOOK_REF"
+python3 scripts/hooks/install_user_hook.py --home "$RISCH_HOOK_HOME" --ref-file "$RISCH_HOOK_REF" >/dev/null \
+  || { echo "FAIL setup: fake user-level hook install"; exit 1; }
 export CI_LOCAL_DIR="$T/ci" CI_LOCAL_CPUS=2
 unset RISCH_GATE_LOCK_HELD CI_LOCAL_RECORD_DIR RISCH_MEMINFO RISCH_MEM_WAIT_MAX RISCH_MEM_WAIT_POLL
 # every case but 11-13 runs without the memory wait, so a busy machine cannot make it wait
@@ -227,6 +238,21 @@ n0=$(nruns)
 gm b6; rc=$?
 if [ "$rc" -ne 1 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
 elif ! out_has 'pre-flight failed'; then bad "$CASE: no 'pre-flight failed'"
+elif [ "$(nruns)" -ne "$n0" ]; then bad "$CASE: a gate run started"
+elif [ "$(origin_main)" != "$MAIN" ]; then bad "$CASE: pushed"
+elif ! lock_free; then bad "$CASE: lock still held"
+else ok; fi
+
+# --- 6b (negative): a stale user-level hook stops it at pre-flight
+CASE=hook-stale; reset_main
+branch b6b 'true'
+printf '\n# main changed the hook; the installed copy was not refreshed\n' >>"$RISCH_HOOK_REF"
+n0=$(nruns)
+gm b6b; rc=$?
+cp scripts/hooks/no_pattern_kill.py "$RISCH_HOOK_REF"  # valid again for the cases below
+if [ "$rc" -ne 1 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
+elif ! out_has 'pre-flight failed'; then bad "$CASE: no 'pre-flight failed'"
+elif ! out_has 'FAIL user-level hook'; then bad "$CASE: no 'FAIL user-level hook'"
 elif [ "$(nruns)" -ne "$n0" ]; then bad "$CASE: a gate run started"
 elif [ "$(origin_main)" != "$MAIN" ]; then bad "$CASE: pushed"
 elif ! lock_free; then bad "$CASE: lock still held"

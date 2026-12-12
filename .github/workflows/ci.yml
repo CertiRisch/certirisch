@@ -61,7 +61,8 @@ jobs:
         # each script's output is printed whole, and under local CI kept per script in the record
         # (lead, 2026-11-11). test_check_imports.py and test_check_lemma_map.py run in the steps above.
         # test_no_pattern_kill.py: the PreToolUse hook refusing pattern kills (rule 11; lead, 2026-11-11)
-        # and checkouts of other commits (R5, rule 13; lead, 2026-11-15); test_install_user_hook.py: its
+        # and checkouts of other commits (R5, rule 13; lead, 2026-11-15), loops on pgrep -f (R6) and
+        # uncapped lake build / lake env lean (R7, rule 18; lead, 2026-12-12); test_install_user_hook.py: its
         # user-level install and the pre-flight check against main's copy (lead, 2026-11-15).
         # test_lemma_map_merge.sh: the lemma map's union merge and the repeated-ID check (2026-11-16).
         # test_heavy_run.sh: heavy_run.sh refuses while the gate lock is held, runs at nice 19 when it

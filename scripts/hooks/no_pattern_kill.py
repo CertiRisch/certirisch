@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Claude Code PreToolUse hook: refuse Bash commands that kill processes by pattern (CLAUDE.md
 rule 11, R1-R4; signed off 2026-11-11), loop on `pgrep -f` (rule 11's waiters, R6; the lead,
-2026-12-03) or check out another commit in a worktree (rule 13, R5; approved by the lead 2026-11-15). Installed user-level by scripts/hooks/install_user_hook.py (a
+2026-12-03), run `lake build`/`lake env lean` without a memory cap (rule 18, R7; the lead,
+2026-12-12) or check out another commit in a worktree (rule 13, R5; approved by the lead 2026-11-15). Installed user-level by scripts/hooks/install_user_hook.py (a
 copy of main's version in ~/.claude/hooks/), as well as project-level (.claude/settings.json).
 
 Reads the hook's JSON on stdin and inspects `tool_input.command`. Exit 0 lets the command through;
@@ -27,6 +28,16 @@ A command is refused when, in **command position** (the start of the command or 
       never exits (2026-11-11: three such waiters ran for up to 22 hours; 2026-12-03: one more slip).
       `pgrep -f` run once before the loop, with the loop on `kill -0 "$pid"`, is rule 11's waiter and
       is allowed.
+  R7  `lake build`, `lake env lean` or `lake lean` run without a memory cap (CLAUDE.md rule 18;
+      lead, 2026-12-12): the simple command it is in (from the last `;`, `&`, `|`, `(`, `$(`,
+      backtick or newline) must contain a cap wrapper before it: `capped.sh`, `systemd-run` with a
+      `MemoryMax=` property, `proclimit.py` with `--rss-mb`, or `podman run`/`podman exec` (local
+      CI's container has its own limit). A cap wrapper before `bash -c`, `sh -c` or a heredoc fed
+      to a shell covers the code it runs. `heavy_run.sh` alone does not count: it sets CPU weight
+      and nice, not memory (`heavy_run.sh --light scripts/capped.sh 16384 -- lake build` is the
+      capped form). Mentions are not refused: quoted text, and simple commands starting with
+      `echo`, `printf`, `grep`, `rg`, `git`, `man`, `which`, `type` or `#`. A `MemoryMax=` inside
+      quotes is not seen (write `-p MemoryMax=16G` unquoted).
 `kill` with literal PIDs or variables (`kill 1234`, `kill -TERM "$PID"`) is allowed, and `kill -0`
 (no signal; it only tests a PID) never counts for R2 or R4, so rule 11's waiter is allowed.
 
@@ -75,6 +86,16 @@ MESSAGE_R6 = (
     "`while kill -0 \"$pid\"; do sleep 15; done`."
 )
 
+MESSAGE_R7 = (
+    "Blocked by " + SOURCE + " (R7): CLAUDE.md rule 18 requires every ad-hoc Lean compile to run "
+    "under a memory cap: `lake build`, `lake env lean` and `lake lean` must be run through "
+    "`scripts/capped.sh 16384 -- <command>`, `systemd-run --user --scope -q -p MemoryMax=16G "
+    "-p MemorySwapMax=0 <command>`, or `python3 scripts/proclimit.py --rss-mb M -- <command>` "
+    "(inside `scripts/heavy_run.sh` if it is a heavy or light job: heavy_run.sh itself caps CPU, not "
+    "memory). Why: without a cap a single runaway `lean` reached about 118 GB and triggered the "
+    "global OOM killer twice on 2026-11-21."
+)
+
 SEP = r"(?:^|[;&|(`\n]|\$\()"
 WRAP = (r"(?:(?:sudo|nohup|exec|command|builtin|time|nice(?:\s+-n\s*\S+|\s+-\d+)?|setsid|"
         r"timeout(?:\s+-\S+)*\s+\S+|env(?:\s+-\S+)*(?:\s+\w+=\S*)*|"
@@ -116,6 +137,39 @@ GIT = re.compile(CMD + r"git((?:\s+(?:-[Cc]\s+\S+|--[\w-]+(?:=\S+)?))*)\s+(check
 CREATE = {"checkout": {"-b", "-B", "--orphan"}, "switch": {"-c", "-C", "--create", "--force-create"}}
 
 
+# R7: an uncapped Lean compile through lake (rule 18)
+R7_LAKE = re.compile(r"(?:^|(?<=[\s;&|(`/]))lake(?:\s+-{1,2}[\w-]+(?:=\S+|\s+(?!build\b|env\b|lean\b)[^-\s]\S*)?)*"
+                     r"\s+(?:build\b|lean\b|env(?:\s+\w+=\S*)*\s+(?:[\w./-]*/)?lean\b)")
+R7_SEG = re.compile(r"(?:[;&|(`\n]|\$\()")
+CAP = re.compile(r"(?:^|[\s/])capped\.sh\b|\bsystemd-run\b.*\bMemoryMax=|\bproclimit\.py\b.*--rss-mb\b|"
+                 r"(?:^|[\s/])podman\s+(?:\S+\s+)*?(?:run|exec)\b")
+MENTION = re.compile(r"\s*(?:(?:do|then|else|elif|!|\{)\s+)*(?:[\w./-]*/)?"
+                     r"(?:echo|printf|grep|egrep|fgrep|rg|git|man|which|type)\b|\s*#")
+
+
+def segment_before(code, pos):
+    """The simple command's text before `pos` (from the last separator)."""
+    last = None
+    for m in R7_SEG.finditer(code, 0, pos):
+        last = m
+    return code[last.end() if last else 0:pos]
+
+
+def capped_at(code, pos):
+    """True when the simple command containing `pos` has a cap wrapper before `pos`."""
+    return bool(CAP.search(segment_before(code, pos)))
+
+
+def r7(code):
+    """True when `code` runs lake build / lake env lean / lake lean with no cap wrapper."""
+    for m in R7_LAKE.finditer(code):
+        pre = segment_before(code, m.start())
+        if CAP.search(pre) or MENTION.match(pre):
+            continue
+        return True
+    return False
+
+
 def r5(code):
     """True when `code` has a git checkout/switch to another commit (rule 13)."""
     for m in GIT.finditer(code):
@@ -142,7 +196,7 @@ def r5(code):
 
 
 def strip_heredocs(cmd):
-    """(text without heredoc bodies, bodies fed to a shell)."""
+    """(text without heredoc bodies, [(body fed to a shell, its shell line capped)])."""
     lines, out, shell_bodies, i = cmd.split("\n"), [], [], 0
     while i < len(lines):
         line = lines[i]
@@ -155,21 +209,23 @@ def strip_heredocs(cmd):
                 i += 1
             i += 1  # the terminator
             if re.search(r"(?:^|[\s;&|(])(?:[\w./-]*/)?(?:bash|sh|zsh)\b[^<]*$", line[:m.start()]):
-                shell_bodies.append("\n".join(body))
+                shell_bodies.append(("\n".join(body), capped_at(QUOTED.sub("''", line), m.start())))
     return "\n".join(out), shell_bodies
 
 
-def violations(cmd, depth=0):
-    """The rules `cmd` breaks (empty if none)."""
+def violations(cmd, depth=0, capped=False):
+    """The rules `cmd` breaks (empty if none). `capped`: `cmd` runs inside a cap wrapper (R7)."""
     if depth > 4:
         return []
     found = []
     text, bodies = strip_heredocs(cmd)
-    for b in bodies:
-        found += violations(b, depth + 1)
+    for b, cap in bodies:
+        found += violations(b, depth + 1, capped or cap)
     for rx in (SHELL_C, EVAL):
         for m in rx.finditer(text):
-            found += violations(m.group(2), depth + 1)
+            # the cap check reads the text before the match with its quotes emptied
+            outer = QUOTED.sub(lambda q: "'" + " " * (len(q.group(0)) - 2) + "'", text)
+            found += violations(m.group(2), depth + 1, capped or capped_at(outer, m.start()))
     code = QUOTED.sub("''", text)
     # R6 also reads command substitutions inside double quotes (`[ -n "$(pgrep -f x)" ]` runs them)
     code6 = QUOTED.sub(lambda m: " ".join(SUBST.findall(m.group(0))) if m.group(0).startswith('"') else "''",
@@ -186,6 +242,8 @@ def violations(cmd, depth=0):
         found.append("R5: git checkout/switch to another commit")
     if r6(code6):
         found.append("R6: a loop on pgrep -f")
+    if not capped and r7(code):
+        found.append("R7: lake build/lean without a memory cap")
     return found
 
 
@@ -201,13 +259,15 @@ def main():
               file=sys.stderr)
         sys.exit(2)
     if found:
-        kills = sorted({f for f in found if not f.startswith(("R5", "R6"))})
+        kills = sorted({f for f in found if not f.startswith(("R5", "R6", "R7"))})
         if kills:
             print(MESSAGE.format(rule="; ".join(kills)), file=sys.stderr)
         if any(f.startswith("R5") for f in found):
             print(MESSAGE_R5, file=sys.stderr)
         if any(f.startswith("R6") for f in found):
             print(MESSAGE_R6, file=sys.stderr)
+        if any(f.startswith("R7") for f in found):
+            print(MESSAGE_R7, file=sys.stderr)
         sys.exit(2)
     sys.exit(0)
 
