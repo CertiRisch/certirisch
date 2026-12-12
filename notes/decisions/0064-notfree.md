@@ -644,3 +644,102 @@ the entries, as `freeMono` already does:
 **Decision needed:** sign off A1, or keep the signed text and have N1-S1/N1-S3 carry a
 positions-equal-indices hypothesis, proved for the run's ledgers. That hypothesis would need its own
 proof, about 100–300 raw if the builder keeps index order.
+
+## 12. Checkpoint: (a) and A1 in, N1.1's proofs re-established; a gap in N1-D3's side conditions (2026-12-12; stop for sign-off)
+
+**The lead's decisions (2026-12-12), verbatim:** "Amendment A1 signed off: generators read through
+the entries (θ = Π b_e^{us_e}, exponent Σ us_e·a_e over Lg.zip us), us_e ≠ 0 only on exp entries
+with dependent index. Add the §11 counterexample as a negative test (the certificate must now fail
+its checks), and a mutant that reads by position. Continue as planned, overnight rules as before."
+
+### 12.1 The checkpoint (branch `adr64-n12`)
+
+- **Code (`bcea764a`).**
+  - `Rad.lean`: §10's definitions with A1 (`RadGen` `us/n/ns`, `RadGen.mono`/`expo` through
+    `Lg.zip us`, `RadDer`, `RadCert` with `ders`, `freeMono`, `coeffsOK`, the three checks,
+    `SplitCertR` with `ks`).
+  - `Meaning.lean`: `HypRad` with the degree clause on `ψ(θ_g)`.
+  - `RadSound.lean`: N1-S1 `radGen_sound` re-proved through a shared lemma `ledger_read`, and the new
+    N1-S1′ `radDer_sound`.
+  - `RanRad.lean`: N1-S3's chain `rad_setup` re-established. It now reads every element of `R_D`
+    through `hP0`, and the derived terms vanish by N1-S1′. `radRoute_sound` keeps its signed
+    statement.
+  - N1-S2 is unchanged. The full build is green (6052 jobs).
+- **Tests (`1d890a94`).**
+  - The stub proposers are rewritten. `S2bC1`, `S2bC2` and `FFCanonRuns` pass with every earlier
+    guard unchanged.
+  - New negative controls: a derived symbol's exponent doubled is refused; no derived symbol is
+    refused.
+  - The **§11 counterexample** fails its checks. The guard shows that the generator's check refuses
+    it while the derived symbol's check passes, and that the position reading's exponent identity
+    would have held.
+  - An honest `√2` control passes.
+  - A guard records that the derived term's `k` is free when `θ = σ_j`: the factor `σ_j − θ` is zero
+    in `FQ`, so any `k` reads to 0.
+- **Trust base (committed for sign-off with this section).**
+  - `Test/S2bStatements.lean`: the radical pins regenerated from the code's text, with new pins
+    `RadDer`, `RadGen.mono`, `RadGen.expo`, `freeMono`, `coeffsOK`, `RadDer.check` and
+    `radDer_sound`. It compiles.
+  - `scripts/test_s2b_statements.py`: the 0064 mutants updated, and new ones added: the A1 mutants
+    (`RadGen.mono` and `RadGen.expo` read by position, the monomial allowed on any entry), plus
+    `RadDer.check` without its identity, `RadCert.check` without the derived symbols, the split
+    without the derived terms, `RadDer` without `ms`, `radDer_sound` without the generator checks,
+    and `HypRad`'s degree clause at exponent 1. There are 198 controls, every pattern unique. The run
+    passed: "2 positive, 198 negative controls; 139 section positive controls; 339 compiles".
+  - `notes/lemma-map.md`: RISCH-0064-1 adds `radDer_sound`.
+- **Size:** 639 insertions and 294 deletions under `Risch/` and `Test/`, against the 650–1,450
+  estimate for (a).
+- **Statement texts changed as a consequence of the signed definitions:** N1-S1 now reads `hθ :
+  g.mono σ Lg ∈ R` and `hw : freeMono σ Lg g.ns ∈ R` in place of `σ.getD g.j 0` and `g.w`. N1-S1′ is
+  new. I bring both with the pins.
+
+### 12.2 The gap: N1-D3 has no split when `top`'s denominator mentions a radical
+
+It was found while designing `reduceTop`.
+- **The signed condition.** N1-D3 requires the `h_g` and `k_j` to have denominators free of the
+  dependent symbols, at both the tower level (`denCoeffs`) and the coefficient level (`coeffsF`'s
+  denominators).
+- **The algebra.**
+  - In `FQ m` a dependent symbol is an indeterminate.
+  - Every relation `θ_g^{n_g} − w_g` and `σ_j − Π θ^{cs}·w′_j` is a polynomial in the dependent
+    symbols, because `us, cs ≥ 0`.
+  - So `Σ rel·h + Σ rel·k` has a denominator free of them, and so does `Σ θ^e f_e`.
+  - If `top`'s reduced denominator has a factor `D` that mentions a dependent symbol, then
+    `top − Σ θ^e f_e` keeps `D` in its denominator, since `D` does not divide the numerator.
+  - So the identity cannot hold, for any choice of witnesses. Example: `e^{x²}/(x − √2)` with
+    `f₀ = x·t/(x² − 2)` and `f₁ = t/(x² − 2)` forces `h = t/((x − σ)(x² − 2))`.
+- **Measured** (`0064-draft/ProbeDen.lean`, on the current run). Both inputs are `sfIn`, have no
+  witness generator and no descent, and are refused `notFree` today:
+
+| input | `top`'s tower denominator free of the symbols | its coefficients' denominators free of them |
+|---|---|---|
+| `e^{x²}/(x − √2)` | no | yes |
+| `e^{x²}/(1 + √2)` | yes | no |
+
+- So N1-S4 cannot hold on the whole radical class under the signed N1-D3. N1.1's soundness is
+  unaffected.
+
+**Options:**
+- **(F4) A multiplier, recommended.** `SplitCertR` gains a multiplier `d` and its witnesses `h′_g`,
+  `k′_j`, with the same side conditions as `h`, `k`. The run checks two identities:
+  - `d·top = Σ θ^e f_e + Σ (θ_g^{n_g} − w_g)·h_g + Σ (σ_j − …)·k_j`;
+  - `d = N₀ + Σ (θ_g^{n_g} − w_g)·h′_g + Σ (σ_j − …)·k′_j`, with `N₀` nonzero and free of the
+    dependent symbols, computed by the run as `d` with those terms removed.
+
+  The run then decides the parts `f_e / N₀`. At the reading, `ψ(d) = ρ₀(N₀) ≠ 0`, because `ρ₀` is
+  injective, so `top = Σ θ^e ρ₀(f_e/N₀)`. The producer takes `d` to be the norm cofactor of `top`'s
+  denominator, which is what rationalizing computes anyway.
+  - Changes: N1-D3's text, `radRoute`'s parts (C-D13's body), and N1-S3's chain (about 150–300 raw
+    lines).
+  - `HypRad` is unchanged. `d = 1` gives today's format.
+- **(F5) Restrict the class.** N1-S4 holds only for `top` whose denominators are free of the dependent
+  symbols, and the two inputs above stay refused `notFree`. This needs no amendment, but the class
+  would not be input-only.
+
+**N1.2's trigger.** At 7,000 raw lines, (a) has used about 930 (639 insertions plus 294 deletions).
+`reduceTop` remains the largest item, and its design depends on this decision.
+
+**Decisions needed:**
+1. Sign off the trust-base changes in 12.1: the pins, the mutants and the lemma-map row.
+2. Sign off the N1-S1 statement as amended, and N1-S1′.
+3. The split gap: (F4) or (F5).
