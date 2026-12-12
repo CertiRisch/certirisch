@@ -93,4 +93,116 @@ theorem prinOfP_check (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) (pc 
       cases h
       exact hc
 
+/-! ### Compiled form (ADR 0062 §2.29.23 (e); compiled code only)
+
+`condVecK` calls `elemSeries` once per unknown, so each place's `x(t)` and `y`'s powers are rebuilt for every column,
+and the denominator series is computed and never read. `prinOfPF` computes each place's data once (`PlCacheP`), then
+each unknown's column from it. `prinOfP_eq_F` proves the two equal. -/
+
+/-- A place's data shared by every unknown: the place, the number of conditions `t`, the truncation `T`, `x(t)`, and
+`y⁰, …, y^{n−1}` as `elemSeries` computes them. -/
+structure PlCacheP (K : Type) [Zero K] (W : Type) where
+  w : Risch.GC.K.PlaceWK K W
+  t : ℕ
+  T : ℕ
+  xs : List (Poly K)
+  yp : Array (List (Poly K))
+
+omit [CharZero K] [Inhabited W] in
+/-- The cache of a place, as `condVecK` would compute it per unknown. -/
+def mkPlCacheP (C : Curve K) (w : Risch.GC.K.PlaceWK K W) (t : ℕ) : PlCacheP K W :=
+  let T := max (w.M + 1) (w.ys.length + 1)
+  let yser := (List.range T).map (lget w.ys)
+  ⟨w, t, T, w.xs T, ((List.range C.n).map fun i => (List.range i).foldl (fun p _ => smul' w.μ T p yser) [1]).toArray⟩
+
+omit [CharZero K] [Inhabited W] in
+/-- `condVecK` from a place's cache (the numerator only, as `condVecK` reads only the numerator). -/
+def condVecCP (C : Curve K) (pc : PlCacheP K W) (u : List (Poly K)) : List K :=
+  let n := C.n
+  let B := powBK (K := K) n
+  let numPoly : List (Poly K) := (List.range n).foldl (fun acc j =>
+    ladd acc (lscale (lget u j * denExcept B n j) (B.num.getD j []))) []
+  let num := (List.range n).foldl (fun acc i =>
+    sadd pc.T acc (smul' pc.w.μ pc.T (sevalQ pc.w.μ pc.T (lget numPoly i) pc.xs) (pc.yp.getD i []))) []
+  (List.range pc.t).flatMap fun k => resCoords pc.w.μ (lget num k)
+
+lemma foldl_congr_memP {α β : Type*} (l : List α) (f g : β → α → β) (h : ∀ b, ∀ a ∈ l, f b a = g b a) (b : β) :
+    l.foldl f b = l.foldl g b := by
+  induction l generalizing b with
+  | nil => rfl
+  | cons a l ih =>
+    simp only [List.foldl_cons]
+    rw [h b a List.mem_cons_self]
+    exact ih (fun b a ha => h b a (List.mem_cons_of_mem _ ha)) _
+
+omit [CharZero K] [Inhabited W] in
+lemma condVecCP_eq (C : Curve K) (w : Risch.GC.K.PlaceWK K W) (t : ℕ) (u : List (Poly K)) :
+    condVecCP C (mkPlCacheP C w t) u = M2.condVecK C w t u := by
+  simp only [condVecCP, mkPlCacheP, M2.condVecK, Risch.GC.K.PlaceWK.elemSeries, array_getD_toArray']
+  refine congrArg (fun L => List.flatMap (fun k => resCoords w.μ (lget L k)) (List.range t)) ?_
+  exact foldl_congr_memP _ _ _ (fun b i hi => by rw [getD_map_range _ _ _ _ (List.mem_range.1 hi)]) _
+
+omit [CharZero K] [Inhabited W] in
+/-- The finite places' caches, in `condAllK`'s order. -/
+def cachesFinP (C : Curve K) (s : Risch.GC.K.WSuppK K W) (mD : Mults) : List (PlCacheP K W) :=
+  (s.fins.zip mD.fin).flatMap fun fd =>
+    (fd.1.places.zip fd.2).map fun wd =>
+      mkPlCacheP C wd.1 ((((M2.clearExpK fd.1 fd.2 * wd.1.e : ℕ) : ℤ) + wd.2).toNat)
+
+omit [CharZero K] [Inhabited W] in
+lemma condAllK_eq_C (C : Curve K) (s : Risch.GC.K.WSuppK K W) (mD : Mults) (u : List (Poly K)) :
+    M2.condAllK C s mD u = (cachesFinP C s mD).flatMap fun pc => condVecCP C pc u := by
+  simp only [M2.condAllK, cachesFinP, List.flatMap_assoc, List.flatMap_map, condVecCP_eq]
+
+omit [CharZero K] [Inhabited W] in
+/-- The places at infinity's caches, in `condInfP`'s order. -/
+def cachesInfP (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) (M dδ : ℕ) : List (PlCacheP K W) :=
+  (s.inf.places.zip m.inf).map fun wm => mkPlCacheP C.atInf wm.1 (((M : ℤ) - dδ + wm.2).toNat)
+
+omit [CharZero K] [Inhabited W] in
+lemma condInfP_eq_C (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) (M dδ : ℕ) (u : List (Poly K)) :
+    condInfP C s m M dδ u = (cachesInfP C s m M dδ).flatMap fun pc => condVecCP C.atInf pc (uStarP C.n M u) := by
+  simp only [condInfP, cachesInfP, List.flatMap_map, condVecCP_eq]
+
+omit [CharZero K] [Inhabited W] in
+/-- `prinOfP` with each place's data computed once for all the unknowns. -/
+def prinOfPF (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) : Option (PCert K) :=
+  let n := C.n
+  let ps := s.fins.map (·.π)
+  let aexp := (s.fins.zip m.fin).map fun fd => M2.clearExpK fd.1 fd.2
+  let aexp' := (s.fins.zip (M1.negM m).fin).map fun fd => M2.clearExpK fd.1 fd.2
+  let δ := piPow ps aexp
+  let δ' := piPow ps aexp'
+  let M := boundPrinP n δ.natDegree m
+  let us := unkP n M
+  let cF := cachesFinP C s m
+  let cI := cachesInfP C s m M δ.natDegree
+  let col : ℕ × ℕ → List K := fun c =>
+    (cF.flatMap fun pc => condVecCP C pc (M2.monoUK n c.1 c.2)) ++
+      cI.flatMap fun pc => condVecCP C.atInf pc (uStarP C.n M (M2.monoUK n c.1 c.2))
+  let rows := (col (0, 0)).length
+  let cols : List (List K) := us.map col
+  let A : Matrix (Fin rows) (Fin us.length) K := fun r c => (cols.getD c []).getD r 0
+  match (kernelF rows us.length A).find? (fun v => decide (v ≠ 0)) with
+  | none => none
+  | some v =>
+    let u := M2.combUK n us fun c => if h : c < us.length then v ⟨c, h⟩ else 0
+    match invOfP C u δ δ' (boundPrinP n δ'.natDegree (M1.negM m)) with
+    | none => none
+    | some u' =>
+      let pc : PCert K := ⟨u, aexp, u', aexp'⟩
+      if Risch.GC.K.checkPrinRest C (powBK n) (mcPowP C) s m (M2.zeroOnK s) pc then some pc else none
+
+/-- **`prinOfP = prinOfPF`** (ADR 0062 §2.29.23 (e); compiled code only). -/
+@[csimp] theorem prinOfP_eq_F : @prinOfP = @prinOfPF := by
+  funext K _ _ W C s m
+  have h1 : @M2.condAllK K _ _ W = fun C s m u => (cachesFinP C s m).flatMap fun pc => condVecCP C pc u := by
+    funext C s m u; exact condAllK_eq_C C s m u
+  have h2 : @condInfP K _ _ W = fun C s m M dδ u =>
+      (cachesInfP C s m M dδ).flatMap fun pc => condVecCP C.atInf pc (uStarP C.n M u) := by
+    funext C s m M dδ u; exact condInfP_eq_C C s m M dδ u
+  unfold prinOfP
+  rw [h1, h2]
+  rfl
+
 end Risch.AlgC.M4.P6
