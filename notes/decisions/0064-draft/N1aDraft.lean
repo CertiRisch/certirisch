@@ -184,4 +184,38 @@ end Producer
 /-- `θ = σ_j`, `σ_j = θ`: one generator per symbol, as N1.1. -/
 example : (⟨[0, 1], 2, [1, 0]⟩ : RadGen).us = [0, 1] := rfl
 
+
+/-! ## Proposed amendment A1 (2026-12-12, for sign-off; §11): read a generator through the entries
+
+The signed `RadGen.mono` reads `σ` by list position and `RadGen.expo` reads `Lg` by list position,
+while `dep` (and `RadDer.check`'s `find?`) is keyed on the entries' indices. Nothing makes a ledger's
+positions equal its indices, so the monomial and its exponent can come from different entries
+(§11's forgery). A1 reads both through the entries, as `freeMono` already does. -/
+
+section A1
+
+variable {m : ℕ}
+
+/-- **N1-D1 (A1).** `θ = Π_e b_e^{us_e}`, over the entries in order. -/
+def RadGen.monoA (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (g : RadGen) : FQ m :=
+  (Lg.zip g.us).foldr (fun eu acc => eu.1.b σ ^ eu.2 * acc) 1
+
+/-- **N1-D1 (A1).** `Σ_e us_e·a_e`, over the entries in order. -/
+def RadGen.expoA (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (g : RadGen) : FQ m :=
+  (Lg.zip g.us).foldr (fun eu acc => (eu.2 : FQ m) * eu.1.a σ + acc) 0
+
+/-- **N1-D2 (A1).** As signed, with `us` nonzero only on **exp entries whose index is dependent**
+(so `b_e = σ_{idx e} ∈ R_D` and `E(a_e) = b_e`). -/
+def RadGen.checkA (rep : FQRep) (k : ℕ) (dep : List ℕ) (σ : List (FQ m))
+    (Lg : List (LedgerE (FQ m))) (g : RadGen) : Bool :=
+  2 ≤ g.n && g.us.length == Lg.length &&
+  (Lg.zip g.us).all (fun eu => eu.2 == 0 ||
+    (dep.contains eu.1.idx && match eu.1 with | .expK .. => true | _ => false)) &&
+  coeffsOK dep Lg g.ns &&
+  decide ((g.n : FQ m) * g.expoA σ Lg =
+    (Lg.zip g.ns).foldr (fun en acc => (en.2 : FQ m) * en.1.a σ + acc) 0) &&
+  depFree rep k dep (freeMono σ Lg g.ns)
+
+end A1
+
 end Risch.S2b.N1aDraft
