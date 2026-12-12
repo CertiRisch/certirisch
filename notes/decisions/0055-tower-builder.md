@@ -7842,3 +7842,26 @@ Background: ADR 0064 §7.6 (amendment Q, one rational base's primitive root), §
 **Decisions needed:**
 1. QR as scoped ((R) and (Q) over rational bases), only (R) first, or another split.
 2. A trigger for the amendment.
+
+### QR.4 The lead's decisions (2026-12-12): (R) dropped, (Q) alone
+
+- **Approval (verbatim):** "QR approved: (R) first, then (Q) over rational bases; budget 4,000 raw
+  lines, checkpoint after (R) lands. With (R), prove RadFlatRun (i) from S2bIn ∧ NoWitRun and drop the
+  clause from S2bInN1 (bring the amended text). Non-rational perfect-power radicands: leave to N1-S4's
+  design (Kummer clause for non-rational radicands, or a run-side perfect-power test in FQ, whichever
+  is cheaper)."
+- **What QR.3 got wrong.** QR.3's row for clause (i) was wrong. `sfIn` also admits a radical
+  multiplying a log's argument (`log(√2·x)`), and `genL` keeps the whole argument. So (R) alone does
+  not imply clause (i).
+- **The WIP stopped at TB-S8's realization walk** (`Walk0.bstep_W`): the new entry's exponent is
+  defined through the `K₀` mirror, which the shadow model cannot realize. ADR 0064 §15.4 has the
+  details and the estimates.
+- **Decision (verbatim):** "Drop (R); keep RadFlatRun clause (i) as signed. Record one known-debt
+  entry for the family "radical constants inside exp and log generators" (e^{x²+√2}, log(√2·x),
+  1/(x·log(√2x)) which is elementary), pointing at the algebraic-constants item, with the R-restricted
+  (300–500) and log split (700–1,200) estimates and the Walk0 obstruction. Keep the WIP commit 020dab10
+  as reference. Proceed with (Q) alone (budget 2,500 raw, checkpoint halfway), then N1-S4's design
+  pass."
+- **Status.** (R) is dropped; its WIP is branch `adr55-qr` at `020dab10`, unmerged and kept as
+  reference. (Q) proceeds alone.
+
