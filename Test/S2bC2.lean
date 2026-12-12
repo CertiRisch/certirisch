@@ -51,9 +51,9 @@ def relS : RelProp := fun {m n} σ Lg top =>
           let rc : RadCert := ⟨[g], [⟨j, [1], List.replicate Lg.length 0⟩]⟩
           let σj := σ.getD j 0
           let w := freeMono σ Lg g.ns
-          ((⟨List.replicate d 0, [top / LvlK.cst n (σj ^ d - w)], [0]⟩ : SplitCertR m n) ::
+          ((⟨List.replicate d 0, [top / LvlK.cst n (σj ^ d - w)], [0], 1, [0], [0]⟩ : SplitCertR m n) ::
             (List.range d).map (fun i => (⟨(List.range d).map fun l =>
-              if l = i then top / LvlK.cst n (σj ^ i) else 0, [0], [0]⟩ : SplitCertR m n)))
+              if l = i then top / LvlK.cst n (σj ^ i) else 0, [0], [0], 1, [0], [0]⟩ : SplitCertR m n)))
           |>.map fun sp => (rc, sp)
         else []
       | none => []
@@ -132,7 +132,8 @@ def relS2 : RelProp := fun {m n} σ Lg top =>
     let g1 : RadGen := ⟨[0, 1, 0, 0], 2, [1, 0, 0, 0]⟩
     let g2 : RadGen := ⟨[0, 0, 0, 1], 2, [0, 0, 1, 0]⟩
     [(⟨[g1, g2], [⟨1, [1, 0], [0, 0, 0, 0]⟩, ⟨3, [0, 1], [0, 0, 0, 0]⟩]⟩,
-      ⟨[0, 0, 0, top / LvlK.cst n (σ.getD 1 0 * σ.getD 3 0)], [0, 0], [0, 0]⟩)]
+      ⟨[0, 0, 0, top / LvlK.cst n (σ.getD 1 0 * σ.getD 3 0)], [0, 0], [0, 0], 1, [0, 0],
+        [0, 0]⟩)]
   else []
 
 -- a composite order (one generator, `n = 4`): answered

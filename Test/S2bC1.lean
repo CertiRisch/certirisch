@@ -134,9 +134,9 @@ def relS : RelProp := fun {m n} σ Lg top =>
           let rc : RadCert := ⟨[g], [⟨j, [1], List.replicate Lg.length 0⟩]⟩
           let σj := σ.getD j 0
           let w := freeMono σ Lg g.ns
-          ((⟨List.replicate d 0, [top / LvlK.cst n (σj ^ d - w)], [0]⟩ : SplitCertR m n) ::
+          ((⟨List.replicate d 0, [top / LvlK.cst n (σj ^ d - w)], [0], 1, [0], [0]⟩ : SplitCertR m n) ::
             (List.range d).map (fun i => (⟨(List.range d).map fun l =>
-              if l = i then top / LvlK.cst n (σj ^ i) else 0, [0], [0]⟩ : SplitCertR m n)))
+              if l = i then top / LvlK.cst n (σj ^ i) else 0, [0], [0], 1, [0], [0]⟩ : SplitCertR m n)))
           |>.map fun sp => (rc, sp)
         else []
       | none => []
@@ -171,7 +171,8 @@ def path (P : (m : ℕ) → RunParamsE (FQ m)) (e₀ : E) : String :=
         match cands.find? (checks4 cf.σ o.ledger o.T o.top 0) with
         | none => w ++ "no candidate"
         | some (rc, sc) =>
-          let parts := sc.fs.map fun fi => kd (rischK₀E (P (0 + nEL e₀)) checkTowerS o.T fi)
+          let parts := (sc.parts cf.σ o.ledger rc).map fun fi =>
+            kd (rischK₀E (P (0 + nEL e₀)) checkTowerS o.T fi)
           w ++ s!"p={(rc.gens.headD ⟨[], 0, []⟩).n} parts={parts}"
 
 /-- The real run parameters: `dyn` with ADR 0059's finder over `FQ m`. -/
@@ -183,9 +184,10 @@ def DY (m : ℕ) : RunParamsE (FQ m) := Risch.S2b.E1b.RunParamsE.dyn (rootFinder
 
 /-! ## (d) Negative controls: the checks reject perturbed candidates -/
 
-/-- The same path, the four checks read on a candidate list the caller perturbs. -/
-def pathChk (e₀ : E) (f : RadCert → RadCert) (g : ∀ {m n : ℕ}, SplitCertR m n →
-    SplitCertR m n) : String :=
+/-- The same path, the four checks read on a candidate list the caller perturbs; the split's
+perturbation sees `σ`, the ledger, the (perturbed) radical certificate and `top`. -/
+def pathChkT (e₀ : E) (f : RadCert → RadCert) (g : ∀ {m n : ℕ}, List (FQ m) →
+    List (LedgerE (FQ m)) → RadCert → LvlK (FQ m) n → SplitCertR m n → SplitCertR m n) : String :=
   let cf := cfFQ repT 0 (nEL e₀)
   match (towerBuilderFQ 0).build repT e₀ with
   | .error _ => "builder refused"
@@ -196,8 +198,14 @@ def pathChk (e₀ : E) (f : RadCert → RadCert) (g : ∀ {m n : ℕ}, SplitCert
       match o.descent with
       | some _ => "descent"
       | none =>
-        let cands := (relS cf.σ o.ledger o.top).map fun cand => (f cand.1, g cand.2)
+        let cands := (relS cf.σ o.ledger o.top).map fun cand =>
+          (f cand.1, g cf.σ o.ledger (f cand.1) o.top cand.2)
         if cands.any (checks4 cf.σ o.ledger o.T o.top 0) then "pass" else "fail"
+
+/-- `pathChkT` with a split perturbation that reads only the split. -/
+def pathChk (e₀ : E) (f : RadCert → RadCert) (g : ∀ {m n : ℕ}, SplitCertR m n →
+    SplitCertR m n) : String :=
+  pathChkT e₀ f (fun _ _ _ _ sc => g sc)
 
 -- unperturbed: some candidate passes
 #guard pathChk eS id id == "pass"
@@ -222,6 +230,50 @@ def pathChk (e₀ : E) (f : RadCert → RadCert) (g : ∀ {m n : ℕ}, SplitCert
 #guard pathChk eS id (fun sc => { sc with ks := sc.ks.map (· + 1) }) == "pass"
 -- no derived symbol (the ledger's radical left unaccounted): the split's identity fails
 #guard pathChk eS (fun rc => ⟨rc.gens, []⟩) id == "fail"
+
+/-! ## (d′) ADR 0064 §13 (F4): the split's multiplier `d`, `N₀ = d − rels(hs′, ks′)`
+
+`R₁ := rels σ Lg rc [1] [0]` is the generator's relation `θ² − 2`. Each forgery below satisfies as
+many of the checks as it can (rule 9b). -/
+
+/-- The generator's relation `θ² − w`, as `rels` with cofactor `1`. -/
+def R1 {m n : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (rc : RadCert) : LvlK (FQ m) n :=
+  rels σ Lg rc [1] [0]
+
+/-- The split with `d`, every numerator and every cofactor `h`, `k` zero. -/
+def zeroSplit {m n : ℕ} (sc : SplitCertR m n) : SplitCertR m n :=
+  ⟨sc.fs.map (fun _ => 0), sc.hs.map (fun _ => 0), sc.ks.map (fun _ => 0), 0, sc.hs', sc.ks'⟩
+
+-- honest, a nontrivial multiplier: `d = 1 + R₁`, `hs′ = [1]` (so `N₀ = 1`), `h` shifted by `top`
+-- (`(1 + R₁)·top = Σ θ^e f_e + rels(h + top, k)`): passes
+#guard pathChkT eS id (fun σ Lg rc top sc =>
+  { sc with d := 1 + R1 σ Lg rc, hs' := [1], hs := sc.hs.map (· + top) }) == "pass"
+-- honest, `N₀ = 2`: `d = 2`, every numerator and cofactor doubled; the parts `2f_e/2 = f_e`
+#guard pathChkT eS id (fun _ _ _ _ sc =>
+  { sc with d := 2, fs := sc.fs.map (2 * ·), hs := sc.hs.map (2 * ·), ks := sc.ks.map (2 * ·) }) ==
+  "pass"
+-- `N₀` mentions the radical: as the first, but `hs′ = [0]`, so `N₀ = 1 + R₁` (the identity holds;
+-- `N₀`'s freeness clause refuses)
+#guard pathChkT eS id (fun σ Lg rc top sc =>
+  { sc with d := 1 + R1 σ Lg rc, hs' := [0], hs := sc.hs.map (· + top) }) == "fail"
+-- the zero multiplier, everything zero: the identity `0·top = 0` holds; `N₀ = 0` is refused
+#guard pathChkT eS id (fun _ _ _ _ sc => zeroSplit sc) == "fail"
+-- the zero multiplier with `N₀ = −R₁ ≠ 0` (`hs′ = [1]`): refused (`N₀` mentions the radical)
+#guard pathChkT eS id (fun _ _ _ _ sc => { zeroSplit sc with hs' := [1] }) == "fail"
+-- a multiplier with a radical in its denominator: `d = 1 + R₁/σ_j`, `hs′ = [1/σ_j]` (`N₀ = 1`),
+-- `h` shifted by `top/σ_j` (the identity holds): refused by the side conditions on `d` and `hs′`
+#guard pathChkT eS id (fun σ Lg rc top sc =>
+  let u := (LvlK.cst _ (σ.getD (rc.dep.headD 0) 0))⁻¹
+  { sc with d := 1 + R1 σ Lg rc * u, hs' := [u], hs := sc.hs.map (· + top * u) }) == "fail"
+-- its control, `σ_j` replaced by the free `2`: passes
+#guard pathChkT eS id (fun σ Lg rc top sc =>
+  let u := (2 : LvlK _ _)⁻¹
+  { sc with d := 1 + R1 σ Lg rc * u, hs' := [u], hs := sc.hs.map (· + top * u) }) == "pass"
+-- wrong lengths of `hs′`, `ks′`
+#guard pathChk eS id (fun sc => { sc with hs' := [] }) == "fail"
+#guard pathChk eS id (fun sc => { sc with ks' := [0, 0] }) == "fail"
+-- the identity without the multiplier: `d = 2` alone (numerators not doubled) fails
+#guard pathChk eS id (fun sc => { sc with d := 2 }) == "fail"
 
 /-! ## (e) ADR 0064 §11: a generator read by list position (amendment A1)
 
