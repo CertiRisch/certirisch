@@ -7786,6 +7786,495 @@ No P8-S4/S5 proof is built yet.
 > @[csimp] proved equal to the signed body, else an amended body for sign-off. Not option 3. Meanwhile continue with
 > P8-S4/S5 and completeOn_M4.
 
+#### 2.29.17 Order search fixed by `@[csimp]`; P8-S4, P8-S5 and T2 proved (2026-12-11)
+
+**Order search: where the time went.** Profile on the kept example (`x³ + y³ = 7`, factor `i = 2`, `p = 13`,
+coordinate `k = 0`), per step `N` of `ordSearchP`: building the linear system for `N·D` against solving it
+(`kernelF`). Before the fix:
+
+| `N` | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| build | 0.3 s | 5 s | 30 s | 109 s | 308 s |
+| kernel | ≤ 2.4 s | | | | |
+
+Almost all the time was building the system. Coefficient size is not the cause, since everything is over `F_p`. The
+build recomputed shared data inside per-coefficient loops:
+- `oCompX` recomputed `Xʲ` for every output coefficient;
+- `oEvalF` recomputed each `F_k(X)·Yᵏ` for every output coefficient;
+- `colsP` recomputed powers;
+- `oMul` read its inputs with `List.getD`, which is linear.
+
+**The fix** (ff03ed3b) is four `@[csimp]` theorems, each proved equal to the signed body. The signed definitions are
+unchanged, and the compiled code uses the fast versions:
+- `oMul_eq_oMulF`: inputs read through arrays (`array_getD_toArray`);
+- `oCompX_eq_oCompXF`: each `Xʲ` computed once;
+- `oEvalF_eq_oEvalFF`: each `F_k(X)·Yᵏ` computed once;
+- `colsP_eq_colsPF`: powers built incrementally (`powsUpTo`, `powsUpTo_spec`).
+
+After the fix the build takes 33 / 158 / 446 / 962 / 2006 ms for `N = 1..5`, and the rows' checksums are identical.
+The kernel now dominates, at 3.8 s for `N = 5`, growing about as `N³`. `ordRedP` at fuel 6 takes 26 s. The reduced
+order on this example is 7 or 21 (`#E(F₁₃) = 21`).
+
+P7's tests pass unchanged after the fix, with the gate of another session running alongside: `Adr62P7PrimeP` 6.3 s,
+`Adr62P7RemP` 6.3 s, `Adr62P7Run` 41 s, `Adr62P7RunExt` 45 s, `Adr62P7RunTors` 169 s (default limit 300 s); no errors.
+
+**P8-S5 `rbBranchP_ne_refused`** (6fe17f9a, `RbBranchTotP.lean`) holds on every class P input. It needs no `den` or
+residue hypothesis:
+- `resFactorsP_spec`: the factors are distinct, monic and irreducible;
+- `rbFactorP_ne_noOrder`: `ordRedP_complete` at `primeRBP`, with `GoodPrimeK`'s `RedHypP` on `resDivPK`'s support
+  `supportPK … 0`;
+- `zcertOf_complete`, `psiOf_spec`, and P5's `residueFreeP_ne_refused`.
+
+**P8-S4 `rbBranchP_holds`** (85983b8f, `RbBranchSoundP.lean`): on class P with `den ≠ 0` and a nonlinear residue
+factor, every answer holds. The pieces:
+- `remBlocksP`'s value (`RemValP`, `RemBlocksValP`): `ldTrP_val` is M2's `ldTr_val_B` on P, through P6's structure
+  constants (`y_mul_y`), the `y`-norm (`yNorm_mulP`, `yNorm_neP`) and `D_y·y′ = yDerNumP` (`yDN_val`, `derZ_val`).
+  `gVal_remBlocksP` gives `g − Σ blockVal`.
+- `supportPK_prec` (`SupportPKPrec`): only a place's `ys`/`M`/`z0` depend on the precision, and `sepFK` reads only
+  `μ`, `α`, `resgen` and the ℚ-fibre's `π`/`sep`. So `supportPK N = repS (supportPK 0) r`, and C0's
+  `wdivFun_repS_of`/`checkMults_repS_of` apply.
+- `notPrin` (`RbOutP`, `RbNotPrinP`): `torsion_of_elementary_PK` makes `D₁ = Δₖ/gₖ` torsion. Then
+  `degP_principal_redHyp` and `redDivσP_deg` give `degWK = 0`, so the degree test passes. Next, `ordRedP_sound` with
+  `TorsTransferK` makes `N·D₁` principal, and `prinOfP_complete` answers.
+- The remainder (`LogBlocksP`, `RbHuP`): `logBlocks_resP` is M2-S17 on P, its span step by `res_root_P'`.
+  `rb_hu_coreP` reads a certificate's order through P8-S1. `rb_block_neP` gives the block conditions.
+- The tail (`remTailB_integral`, `remTailB_notElem`): P7's `ratTailP_holds` over a block list.
+
+**T2 `completeOn_M4 : CompleteOn2 S4 integrateM4`** (fcf3775d, `CompleteM4.lean`):
+- soundness from P5-S2, P7-S7, P8-S4 and `completeOn_M3`;
+- P8-S4's nonlinear factor from `resRatP = false` (`exists_nonlinear_of_resRatP`: a factor of degree `≠ 1` and a
+  factor of `resFactorsP` share a root, so both are its minimal polynomial);
+- totality on `S4` from P5, P7-S8, P8-S5 and `completeOn_M3`;
+- refusals as in P7-S10.
+
+`#print axioms` on `rbBranchP_holds`, `rbBranchP_ne_refused` and `completeOn_M4` gives `[propext, Classical.choice,
+Quot.sound]`.
+
+**Tests so far.**
+- `Test/Adr62P8RemB.lean` (7.7 s, 4.8 GB): `ldTermsP` on `x³ + y³ = 7` against hand values. It checks
+  `Σ_{ρ=±i} ρ/(x − ρ) = −2/(x² + 1)`, a denominator's D-term with weight `−1`, `Σ y′/y = 2x²/(x³ − 7)` and
+  `Σ (y²)′/y² = 4x²/(x³ − 7)`.
+- `Test/Adr62P8ResDiv.lean` (22 s, 5.7 GB): §2.29.9's hand values for `resFactorsP` and `resDivPK` (scale, both
+  coordinates, degree 0, `checkMults`), `rbAtP`'s empty `ok` on the linear factors, and `primeRBP`'s `p = 13`.
+
+Both have negative controls: perturbed coefficients, weights and expected values, and another integrand.
+
+**Lines.** P8 is 5,984 lines (`Risch/AlgC/M4/P8/`), plus 105 for the `@[csimp]` change in M1/P6, under the 18,000
+trigger. T8 has 31 new rows, all G except `degP_principal_redHyp` (σ). The scan reports 2288 theorems with a map
+binder, 1706 listed, all classified.
+
+#### 2.29.18 P8's pinned texts (S4, S5 and T2's statements for sign-off) (2026-12-11)
+
+**Pinned texts.** The block below holds P8's signed definitions with their helpers, and its statements. It is verbatim
+from the repo, with each file's context lines kept and the proofs replaced by `sorry`:
+- P8-D1: `resPolyP`, `resFactorsP`, `resFieldP` (with `factResFieldP`);
+- P8-D3: `resDivPK` (with `resPolyFinP`, `resPolyInfP`), and `supportPK` (§2.29.8);
+- P8-D4: `precNPK`;
+- P8-D5: `primeRBP` (with `primeTestsRBP`, and `primeRBA_exists`/`primeRBB_exists`, which its `Nat.find`s use);
+- P8-D6: `rbFactorP`, `rbAtP`, `logBlocksP`, `rbBranchP`;
+- P8-D7: `remBlocksP` (with `mulMatZ`, `ldyZ`, `derZ`, `pCoordsZ`, `ldTrP`, `ldTermsP`);
+- P8-D8: `integrateM4`;
+- statements: P8-S1 `resDivPK_spec`, S2 `precPP_supportPK`, S3 `primeRBP_spec` (with `TorsTransferK`, `GoodPrimeK`),
+  **S4 `rbBranchP_holds`**, **S5 `rbBranchP_ne_refused`**, and **T2 `completeOn_M4`**.
+
+S4, S5 and T2 were named in §2.29.2 but their Lean text was not yet signed. Their forms:
+- S4 assumes `ClassP`, `den ≠ 0` and a nonlinear factor of `resFactorsP`, as milestone 3's `rbBranch3_notElem`
+  assumes `hnl`. `completeOn_M4` derives that factor from `resRatP = false`.
+- S5 needs only `ClassP`.
+- T2 is milestone 3's form.
+
+`~/scratch/adr62/p8/make_block.py` built the block from the repo once; `~/scratch/adr62/lean/gen_p8.py` checks it.
+
+```lean
+-- P8/ResDivPK.lean
+section F_ResDivPK
+open Polynomial CompPoly Risch.GC Risch.AlgC Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P6 Risch.AlgC.M4.P7
+  Risch.NumField
+def resPolyP (inp : AlgInput) : PQ := P4.resFinP inp * P4.resInfP inp
+
+def resFactorsP (inp : AlgInput) : List PQ :=
+  (factorQ (resPolyP inp)).map fun fe => CPolynomial.C (fe.1.leadingCoeff)⁻¹ * fe.1
+
+def resFieldP (inp : AlgInput) (i : ℕ) : CompPoly.Extension.ExtensionParams ℚ :=
+  if h : 2 ≤ ((resFactorsP inp).getD i 0).natDegree then nfParams ((resFactorsP inp).getD i 0) h
+  else nfParams (pX ^ 2 + 1) two_le_natDegree_sq_add_one
+
+lemma factResFieldP (inp : AlgInput) (i : ℕ) (h2 : 2 ≤ ((resFactorsP inp).getD i 0).natDegree)
+    (hc : checkIrrZ ((resFactorsP inp).getD i 0) (zcertOf ((resFactorsP inp).getD i 0)) = true) :
+    Fact (Irreducible (resFieldP inp i).poly) := by
+  sorry
+
+def resPolyFinP {W : Type} (inp : AlgInput) (w : Risch.GC.K.PlaceWK ℚ W) : PQ :=
+  pC (w.e : ℚ) * (evalPtK (aListP inp) w.α (lget w.ys 0)).modByMonic w.μ
+
+def resPolyInfP {W : Type} (inp : AlgInput) (w : Risch.GC.K.PlaceWK ℚ W) : PQ :=
+  (evalPtK (rhoListP inp) w.α (lget w.ys 0)).modByMonic w.μ
+
+def resDivPK (F : FactorDeliverable) {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput) (i N : ℕ)
+    [Fact (Irreducible (resFieldP inp i).poly)] :
+    ℕ × Risch.GC.K.WSuppK (NF (resFieldP inp i)) Unit × List Mults :=
+  let P := resFieldP inp i
+  let Fs := F P
+  let dR := ((resFactorsP inp).getD i 0).natDegree
+  let s' := supportP F S₀ inp N
+  let s := supportPK F P S₀ inp N
+  let πI := (b2_facs Fs (mapP s'.inf.π)).headD pXK
+  let avg : List (List (NF P)) := s'.fins.flatMap fun z =>
+    (b2_facs Fs (mapP z.π)).map fun πj => M3.avgInfK Fs z (z.places.map (resPolyFinP inp)) πj
+  let avgI : List (NF P) := M3.avgInfK Fs s'.inf (s'.inf.places.map (resPolyInfP inp)) πI
+  let m := M1.denLcmL (((avg.flatten ++ avgI).flatMap fun a => (List.range dR).map (crdK P a)))
+  (m, s, (List.range dR).map fun k =>
+    ⟨avg.map (·.map fun a => ((m : ℚ) * crdK P a k).num), avgI.map fun a => ((m : ℚ) * crdK P a k).num⟩)
+
+end F_ResDivPK
+
+-- P8/SupportPK.lean
+section F_SupportPK
+open Polynomial CompPoly Risch.GC Risch.AlgC Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P6 Risch.NumField
+open Risch.AlgC.M4.P7 (smoothProjP_curveMap baseChange_eq_curveMap)
+def supportPK (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput) (N : ℕ) :
+    Risch.GC.K.WSuppK (NF P) Unit :=
+  let Fs := F P
+  let S : IrrCertSystem (NF P) Unit := Fs.toIrrCert
+  let n := inp.C.n
+  let m0 := zeroOnK (supportP F S₀ inp N)
+  let mc : MaxCert (NF P) := MaxCert.bc (mcPowP inp.C)
+  let mci : MaxCert (NF P) := MaxCert.bc (mcPowP inp.C.atInf)
+  let πI := (b2_facs Fs (mapP (supportP F S₀ inp N).inf.π)).headD pXK
+  ⟨(b2_G S Fs (sepFK Fs n mc) ((supportP F S₀ inp N).fins.zip m0.fin)).map Prod.fst,
+    ⟨πI, (b2_H S Fs ((supportP F S₀ inp N).inf, m0.inf) πI).map Prod.fst, sepFK Fs n mci ((supportP F S₀ inp N).inf, m0.inf) πI⟩⟩
+
+end F_SupportPK
+
+-- P8/ResDivPKSpec.lean
+section F_ResDivPKSpec
+open Polynomial CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P6 Risch.NumField
+theorem resDivPK_spec (F : FactorDeliverable) {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput)
+    [Fact (Irreducible inp.C.toPolyK)] (hC : ClassP inp.C) (hd : inp.den ≠ 0) (N i : ℕ)
+    [Fact (Irreducible (resFieldP inp i).poly)] [Fact (Irreducible (inp.C.baseChange (NF (resFieldP inp i))).toPolyK)] :
+    ∃ (B : OrderBasis (NF (resFieldP inp i))) (mc : MaxCert (NF (resFieldP inp i)))
+      (Bi : OrderBasis (NF (resFieldP inp i))) (mci : MaxCert (NF (resFieldP inp i))),
+    1 ≤ (resDivPK F S₀ inp i N).1 ∧
+    Risch.GC.K.SuppFacts (F (resFieldP inp i)).toIrrCert (inp.C.baseChange (NF (resFieldP inp i))) B mc Bi mci
+      (resDivPK F S₀ inp i N).2.1 ∧
+    (resDivPK F S₀ inp i N).2.2.length = ((resFactorsP inp).getD i 0).natDegree ∧
+    ∀ k < ((resFactorsP inp).getD i 0).natDegree,
+      Risch.GC.K.checkMults (resDivPK F S₀ inp i N).2.1 ((resDivPK F S₀ inp i N).2.2.getD k default) = true ∧
+      ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+        [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (τ : NF (resFieldP inp i) →+* Ck)
+        (p : DPlace Ck L) (Q : Risch.GC.K.Place (inp.C.baseChange (NF (resFieldP inp i)))) (e : ℕ),
+        DOverK (NF (resFieldP inp i)) R τ p Q e →
+        ∃ a : NF (resFieldP inp i), τ a = avgOver (τ NF.gen) (p.res R.gVal) ∧
+          ((resDivPK F S₀ inp i N).1 : ℚ) * crdK (resFieldP inp i) a k =
+            (e : ℚ) * (Risch.GC.K.wdivFun (inp.C.baseChange (NF (resFieldP inp i))) (resDivPK F S₀ inp i N).2.1
+              ((resDivPK F S₀ inp i N).2.2.getD k default) Q : ℚ) := by
+  sorry
+
+end F_ResDivPKSpec
+
+-- P8/PrecNPK.lean
+section F_PrecNPK
+open Polynomial CompPoly Risch.GC Risch.AlgC Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P6 Risch.AlgC.M4.P7
+  Risch.NumField
+def precNPK (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput) (m : Mults) : ℕ :=
+  let s0 := supportPK F P S₀ inp 0
+  let finB := (((s0.fins.map fun fw => fw.places.map (·.e)).zip m.fin).map fun ld =>
+    ((ld.1.zip ld.2).map fun ed => cE ld.1 ld.2 * ed.1 + ed.2.natAbs + ed.1).foldl max 0).foldl max 0
+  let infB := (((s0.inf.places.map (·.e)).zip m.inf).map fun ed =>
+    boundOfP (inp.C.baseChange (NF P)) s0 m + (deltaP s0 m).natDegree + ed.2.natAbs + ed.1).foldl max 0
+  finB + infB + 1
+
+section Key
+variable {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀)
+end Key
+section SkelK
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Inhabited K] {W₀ : Type} [Inhabited W₀]
+end SkelK
+section Run
+variable (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+  {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput)
+end Run
+section Gen
+variable {K : Type} [Field K] [DecidableEq K] {W : Type}
+end Gen
+section Run2
+variable (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+  {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput)
+theorem precPP_supportPK [Fact (Irreducible inp.C.toPolyK)] (hC : ClassP inp.C) (N : ℕ) (m : Mults)
+    (hN : precNPK F P S₀ inp m ≤ N) : precPP (inp.C.baseChange (NF P)) (supportPK F P S₀ inp N) m = true := by
+  sorry
+
+end Run2
+end F_PrecNPK
+
+-- P8/PrimeRBP.lean
+section F_PrimeRBP
+open Polynomial CompPoly Risch.GC Risch.GC.K Risch.G5.K Risch.AlgC Risch.AlgC.M4 Risch.AlgC.M2 Risch.AlgC.M4.P7
+  Risch.NumField Risch.AlgC.M4.P2
+variable {W : Type} [Inhabited W]
+def primeTestsRBP {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.poly)]
+    (R : DegOnePrime (NF P)) (C : Curve ℚ) (s : WSuppK (NF P) W) (Pφ : CompPoly.Extension.ExtensionParams ℚ)
+    [Fact (Irreducible Pφ.poly)] (xA : ℚ) : Bool :=
+  suppTestsP R (C.baseChange (NF P)) s && isDegOnePrime Pφ 1 R.p &&
+    baseTestP (nfAt Pφ R.p) (curveK Pφ C) (xA : NF Pφ) NF.gen
+
+section Exists
+variable (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+  {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput)
+theorem primeRBA_exists (hC : ClassP inp.C) (x₀ y₀ : ℚ) (hpt : ptTestQ inp.C x₀ y₀ = true) :
+    ∃ B, primeTestsP ((degOnePrimeNF P).find B 1) (inp.C.baseChange (NF P)) (supportPK F P S₀ inp 0)
+      (x₀ : NF P) (y₀ : NF P) = true := by
+  sorry
+
+theorem primeRBB_exists (hC : ClassP inp.C) (h1 : ¬(baseFactorP inp.C (xAPx inp.C hC)).natDegree = 1) :
+    haveI := fact_irreducible_of_checkIrrZ _ (xAP_ext_cond inp.C hC h1).1 _ (xAP_ext_cond inp.C hC h1).2
+    ∃ B, primeTestsRBP ((degOnePrimeNF P).find B 1) inp.C (supportPK F P S₀ inp 0)
+      (nfParams _ (xAP_ext_cond inp.C hC h1).1) (xAPx inp.C hC) = true := by
+  sorry
+
+end Exists
+def primeRBP (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput) (hC : ClassP inp.C) :
+    DegOnePrime (NF P) :=
+  match hA : basePtP inp.C with
+  | some (x₀, y₀) =>
+    primeP (degOnePrimeNF P) (inp.C.baseChange (NF P)) (supportPK F P S₀ inp 0) (x₀ : NF P) (y₀ : NF P)
+      (primeRBA_exists F P S₀ inp hC x₀ y₀ (basePtP_sound inp.C x₀ y₀ hA))
+  | none =>
+    if h1 : (baseFactorP inp.C (xAPx inp.C hC)).natDegree = 1 then
+      primeP (degOnePrimeNF P) (inp.C.baseChange (NF P)) (supportPK F P S₀ inp 0) (xAPx inp.C hC : NF P)
+        ((-(baseFactorP inp.C (xAPx inp.C hC)).coeff 0 : ℚ) : NF P)
+        (primeRBA_exists F P S₀ inp hC _ _ (nonWeier_lin inp.C _ (xAP_nonWeier inp.C hC) h1))
+    else
+      haveI := fact_irreducible_of_checkIrrZ _ (xAP_ext_cond inp.C hC h1).1 _ (xAP_ext_cond inp.C hC h1).2
+      (degOnePrimeNF P).find (Nat.find (primeRBB_exists F P S₀ inp hC h1)) 1
+
+end F_PrimeRBP
+
+-- P8/PrimeRBPSpec.lean
+section F_PrimeRBPSpec
+open Polynomial CompPoly Risch.GC Risch.GC.K Risch.G5.K Risch.AlgC Risch.AlgC.M4 Risch.AlgC.M2 Risch.AlgC.M4.P7
+  Risch.AlgC.M4.P6 Risch.NumField Risch.AlgC.M4.P2
+def TorsTransferK {K : Type} [Field K] [DecidableEq K] [CharZero K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (R : DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) : Prop :=
+  ∀ D : Risch.GC.K.Divisor C, degP C D = 0 → ∀ N : ℕ, 1 ≤ N →
+    LinEqP C.n (redBivσ σ C.toPoly) (N • redDivσP σ C D) 0 →
+    ((∃ a, Risch.GC.K.PrincipalRel C (N • D) 0 a) ↔ ∃ k : ℕ, 1 ≤ k ∧ ∃ a, Risch.GC.K.PrincipalRel C (k • D) 0 a)
+
+def GoodPrimeK (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput)
+    [Fact (Irreducible (inp.C.baseChange (NF P)).toPolyK)] (R : DegOnePrime (NF P)) : Prop :=
+  ∃ hp : R.p.Prime,
+    letI : Fact R.p.Prime := ⟨hp⟩
+    (∃ σ : NF P →+* ℚ_[R.p], R.Realizes σ) ∧
+      ∀ σ : NF P →+* ℚ_[R.p], R.Realizes σ →
+        RedHypP R σ (inp.C.baseChange (NF P)) (supportPK F P S₀ inp 0) ∧
+          TorsTransferK (inp.C.baseChange (NF P)) R σ
+
+section Aux
+variable {K K' K'' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K'] [DecidableEq K'] [CharZero K'] [Field K''] [DecidableEq K''] [CharZero K'']
+end Aux
+section A
+variable (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+  {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput)
+end A
+section B
+variable (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+  {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput)
+end B
+theorem primeRBP_spec (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput) [Fact (Irreducible inp.C.toPolyK)]
+    [Fact (Irreducible (inp.C.baseChange (NF P)).toPolyK)] (hC : ClassP inp.C) :
+    GoodPrimeK F P S₀ inp (primeRBP F P S₀ inp hC) := by
+  sorry
+
+end F_PrimeRBPSpec
+
+-- P8/RemBlocksP.lean
+section F_RemBlocksP
+open CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P6
+  Risch.AlgC.M4.P7
+def mulMatZ (C : Curve) (X : Fin C.n → ZQ) : Matrix (Fin C.n) (Fin C.n) ZQ :=
+  fun s j => ∑ i : Fin C.n, X i * CPolynomial.C (m3 (mcPowP C) i j s)
+
+def ldyZ (n : ℕ) (X : Fin n → ZQ) : Fin n → ZQ :=
+  fun k => if h : k.1 + 1 < n then CPolynomial.C (pC ((k.1 + 1 : ℕ) : ℚ)) * X ⟨k.1 + 1, h⟩ else 0
+
+def derZ (C : Curve) (X : Fin C.n → ZQ) : Fin C.n → ZQ :=
+  fun k => CPolynomial.C (invDenP C (fyP C)) * dxZ (X k) +
+    (mulMatZ C (ldyZ C.n X)).mulVec (fun j => CPolynomial.C (lget (yDerNumP C) j)) k
+
+def pCoordsZ (n : ℕ) (rows : List (List PQ)) : Fin n → ZQ := fun r => zqOf (rows.getD r.1 [])
+
+def ldTrP (C : Curve) (μ c : PQ) (X : Fin C.n → ZQ) : BElt :=
+  if hn : 0 < C.n then
+    if hd : 0 < μ.natDegree then
+      let M := mulMatZ C X
+      let N := M.det
+      let w : Fin C.n → ZQ := fun i => M.adjugate i ⟨0, hn⟩
+      let P := (mulMatZ C (derZ C X)).mulVec w
+      let S := zInv μ N hd
+      ⟨(List.range C.n).map (fun k => if h : k < C.n then trQ μ (zLift c * S * P ⟨k, h⟩) else 0),
+        invDenP C (fyP C) * (zMat μ N).det⟩
+    else bZero C.n
+  else bZero C.n
+
+def ldTermsP (C : Curve) (μ : PQ) (cu : PQ × AElt) : List (BElt × ℚ) :=
+  [(ldTrP C μ cu.1 (pCoordsZ C.n cu.2.num), 1), (ldTrP C μ cu.1 (yConst C.n (zqOf cu.2.den)), -1)]
+
+def remBlocksP (inp : AlgInput) (blocks : List (PQ × List (PQ × AElt))) : BElt :=
+  blocks.foldl (fun g b =>
+    ((factorQ b.1).flatMap fun fe => b.2.flatMap fun cu => ldTermsP inp.C fe.1 cu).foldl
+      (fun g ta => bsub inp.C.n g ta.1 ta.2) g) (P4.gP inp)
+
+end F_RemBlocksP
+
+-- P8/RbBranchP.lean
+section F_RbBranchP
+open CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P6
+  Risch.AlgC.M4.P7 Risch.NumField
+def rbFactorP (inp : AlgInput) (hC : ClassP inp.C) (i : ℕ) [Fact (Irreducible (resFieldP inp i).poly)] : RBOut :=
+  let F := Risch.AlgC.F2.factorSystemNF
+  let S₀ := Risch.GC.K.irrQZ
+  let P := resFieldP inp i
+  let CK := inp.C.baseChange (NF P)
+  let r := resDivPK F S₀ inp i 0
+  let ds : List (ℕ × Mults) := r.2.2.map fun Δ => (scaleOf Δ, divMults (scaleOf Δ) Δ)
+  if ds.any (fun gd => degWK r.2.1 gd.2 != 0) then .notPrin
+  else
+    let R := primeRBP F P S₀ inp hC
+    let Nks := ds.map fun gd => ordRedP R CK r.2.1 gd.2 (ordFuelP R.p CK.n)
+    if Nks.all Option.isSome then
+      let N := (Nks.map (·.getD 1)).foldl Nat.lcm 1
+      let prec := (ds.map fun gd => precNPK F P S₀ inp (Mults.smul (N : ℤ) gd.2)).foldl max 0
+      let s' := supportPK F P S₀ inp prec
+      let us := ds.map fun gd =>
+        (prinOfP CK s' (Mults.smul (N : ℤ) gd.2)).map fun pc => aeltOfK pc.u (piPow (s'.fins.map (·.π)) pc.aexp)
+      if us.all Option.isSome then .ok r.1 N (ds.map (·.1)) (us.map (·.getD default)) else .notPrin
+    else .noOrder
+
+def rbAtP (inp : AlgInput) (hC : ClassP inp.C) (i : ℕ) : RBOut :=
+  if hc : 2 ≤ ((resFactorsP inp).getD i 0).natDegree ∧
+      checkIrrZ ((resFactorsP inp).getD i 0) (zcertOf ((resFactorsP inp).getD i 0)) = true then
+    haveI := factResFieldP inp i hc.1 hc.2
+    rbFactorP inp hC i
+  else if ((resFactorsP inp).getD i 0).natDegree ≤ 1 then .ok 1 1 [] [] else .noOrder
+
+def logBlocksP (inp : AlgInput) (cs : List (List PQ)) (ms Ns : List ℕ) (gs : List (List ℕ))
+    (us : List (List AElt)) : List (PQ × List (PQ × AElt)) :=
+  (List.range (resFactorsP inp).length).filterMap fun i =>
+    if 2 ≤ ((resFactorsP inp).getD i 0).natDegree then
+      some ((resFactorsP inp).getD i 0, logEntries ((resFactorsP inp).getD i 0).natDegree (cs.getD i [])
+        (ms.getD i 1) (Ns.getD i 1) (gs.getD i []) (us.getD i []))
+    else none
+
+def rbBranchP (inp : AlgInput) (hC : ClassP inp.C) : AlgResult2 inp :=
+  match psiOf Risch.AlgC.F2.factorSystemNF (resFactorsP inp) with
+  | none => .refused .outOfScope
+  | some cs =>
+    let outs := (List.range (resFactorsP inp).length).map (rbAtP inp hC)
+    if outs.any RBOut.isNoOrder then .refused .outOfScope
+    else if outs.any RBOut.isNotPrin then .notElementary
+    else
+      let lb := logBlocksP inp cs (outs.map RBOut.mOf) (outs.map RBOut.NOf) (outs.map RBOut.gsOf)
+        (outs.map RBOut.usOf)
+      match P5.residueFreeP (M1.remIn inp (bReduce (remBlocksP inp lb))) with
+      | .integral a => .integral ⟨a.v, a.blocks ++ lb⟩
+      | .notElementary => .notElementary
+      | .refused why => .refused why
+
+def integrateM4 (inp : AlgInput) : AlgResult2 inp :=
+  if classPB inp.C && inp.den != 0 && P4.resZeroP inp then P5.residueFreeP inp
+  else if h : (classPB inp.C && inp.den != 0 && P4.resRatP inp) = true then
+    ratBranchP Risch.AlgC.F2.factorSystemNF Risch.GC.K.irrQZ inp ((guard2_iff inp).1 h).1
+  else if h : (classPB inp.C && inp.den != 0) = true then
+    rbBranchP inp ((classPB_iff inp.C).1 (by simp only [Bool.and_eq_true] at h; exact h.1))
+  else Risch.AlgC.M3.integrateM3 inp
+
+end F_RbBranchP
+
+-- P8/RbBranchTotP.lean
+section F_RbBranchTotP
+open Polynomial CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P6
+  Risch.AlgC.M4.P7 Risch.NumField
+theorem rbBranchP_ne_refused (inp : AlgInput) (hC : ClassP inp.C) (why : AlgRefuse) : rbBranchP inp hC ≠ .refused why := by
+  sorry
+
+end F_RbBranchTotP
+
+-- P8/RbBranchSoundP.lean
+section F_RbBranchSoundP
+open Polynomial CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P6
+  Risch.AlgC.M4.P7 Risch.NumField
+open scoped Differential
+variable {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L]
+  [CharZero L]
+section Tail
+variable {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)]
+end Tail
+section Branch
+theorem rbBranchP_holds (inp : AlgInput) (hC : ClassP inp.C) (hd : inp.den ≠ 0)
+    (hnl : ∃ Ri ∈ resFactorsP inp, 2 ≤ Ri.natDegree) (R : AlgReal inp Ck L) : (rbBranchP inp hC).Holds R := by
+  sorry
+
+end Branch
+end F_RbBranchSoundP
+
+-- P8/CompleteM4.lean
+section F_CompleteM4
+open Polynomial CompPoly Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P7
+local notation "tp" => CompPoly.CPolynomial.toPoly
+theorem completeOn_M4 : CompleteOn2 S4 integrateM4 := by
+  sorry
+
+end F_CompleteM4
+```
+
+**The pin check.** `python3 ~/scratch/adr62/lean/gen_p8.py > P8Statements.lean`, compiled against the branch,
+passes (rc 0, 42 checks): 24 definitions by `pin_def`, and 9 theorems by `#same_type` and `#same_binders`.
+
+The negative control, `~/scratch/adr62/lean/test_p8_statements.py`, printed `test_p8_statements: 51 of 51 cases ok`
+(exit 0):
+- the honest block and a whitespace-only change pass;
+- 49 perturbations fail, by an elaboration or pin error, never a parse error. They cover every pinned definition and
+  statement.
+
+One finding: a first perturbation, `GoodPrimeK`'s support at precision `1` for `0`, passed. It is genuinely
+equivalent. `precP e N = max N (e + 1)` and every `e ≥ 1`, so `supportPK … 0` and `supportPK … 1` are definitionally
+equal. It was replaced by dropping the realizing `σ`, which fails.
+
+**Mutation table (checklist item 8), first part.** It covers the pieces the current tests reach: D1, D3, D7, and
+`rbAtP`'s linear case.
+
+Command: `python3 scripts/mutate_common.py ~/scratch/adr62/p8/mutants.json --root ~/scratch/wt-adr62
+--memory-max 16384 --strict-listings`, exit 0. The draft is the 12 library modules from `ResDivPK` to `RbBranchP`
+(rule 10), with their 57 theorems `sorry`'d. The tests are `Adr62P8RemB` and `Adr62P8ResDiv`. BASE is clean (20 s,
+6.5 GB). The summary: 15 caught, 2 equivalent, no unexplained survivors.
+
+| mutant | result |
+|---|---|
+| M1 `resPolyP`: `R∞` dropped | caught (4) |
+| M2 `resFactorsP`: not made monic | equivalent: `factorQ`'s factors are already monic (`factorQ_spec`) |
+| M3 `resPolyFinP`: `e_w` dropped | caught (2) |
+| M4 `resPolyInfP`: `ys` index 1 | caught (1) |
+| M5 `resDivPK`: scale `+ 1` | caught (1) |
+| M6, M7 `resDivPK`: coordinate `0` at ∞ / finite | caught (1, 1) |
+| M8 `mulMatZ`: `i, j` swapped | equivalent: `mcPowP`'s entry `(i, j)` is `yreduce (y^{i+j})`, symmetric |
+| M9 `ldyZ`: factor `k + 1` dropped | caught (1) |
+| M10, M11 `derZ`: `D_y` / `y`-part dropped | caught (4, 2) |
+| M12 `pCoordsZ`: row `0` | caught (2) |
+| M13–M15 `ldTrP`: adjugate transposed, `S` dropped, `D_y` dropped | caught (2, 6, 6) |
+| M16 `ldTermsP`: D-term sign | caught (2) |
+| M17 `rbAtP`: linear factor `notPrin` | caught (2) |
+
+A first run had three survivors. M2 and M8 are the equivalent ones above. M3 was a real gap: no finite place of the
+kept example is ramified. `Adr62P8ResDiv` now checks `resPolyFinP` on a hand place with `e = 3`.
+
+`rbFactorP`'s, `rbBranchP`'s, `remBlocksP`'s and `integrateM4`'s own mutants need an end-to-end run of the R-B path,
+which waits on the kept example's speed (§2.29.17).
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
