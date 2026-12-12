@@ -1093,3 +1093,120 @@ class is what N1-S4's proof settles. A further refusal it misses would come back
 
 **Decision needed:** sign off N1-D7′ `RadFlatRun` (both clauses), the amended N1-D7, and N1-S4's
 amended scope. Then I prove N1-S4 against them.
+
+## 15. N1-S4 (2026-12-12; in progress)
+
+**The lead's decision (2026-12-12), verbatim:** "Signed off: N1-D7′ RadFlatRun (clauses (i) and (ii)),
+amended N1-D7 S2bInN1 := S2bIn ∧ NoWitRun ∧ RadFlatRun, and N1-S4's scope. Prove N1-S4. Separately,
+record e^{x²+√2} (refused under clause (i)) as known debt: the same function as e^{√2}·e^{x²}, which
+is answered; the cause is the builder keeping a radical constant inside an exp generator's argument.
+Give a rough estimate for a builder fix that splits such constants into the ledger, making clause (i)
+follow from the rest. No work on it now."
+
+### 15.1 Known debt: `e^{x²+√2}` (clause (i))
+
+- **The input.** `e^{x²+√2}` is `sfIn`, with no witness generator and no descent. It is refused
+  `notFree` under `RadFlatRun`'s clause (i), so it is outside N1-S4's scope.
+- **The same function, answered.** `e^{√2}·e^{x²}` is answered `rel`.
+- **The cause.** ADR 0055's builder keeps the radical constant `√2` inside the exp generator's
+  argument. The tower generator `e^{x²+√2}` then mentions a dependent symbol, and `radRoute`'s
+  tower-freeness check fails. The certificate, the split and `freeE` all pass (§14.3).
+- **A fix (not started).** When an exp argument has a constant summand that mentions a ledger symbol,
+  the builder splits it off: a new exp ledger entry for `e^{c}`, and the generator for the rest. A
+  radical then never enters the tower, so clause (i) follows from the rest of the scope.
+- **Rough estimate: 600–1,500 raw.**
+  - The builder change itself, in ADR 0055's signed definitions: 100–250.
+  - Re-establishing what reads the builder's tower and ledger invariants: TB-S8's completeness on
+    `sfIn`, (Sat), and step 4's `NoWitRun` proofs (S4-S4), 500–1,250.
+  - Unscoped, and it needs sign-off as a builder amendment.
+
+### 15.2 The proof plan (branch `adr64-n12p`)
+
+- **Assembly.** This is C-S2's proof (`runE_total`), plus a third case for `S2bInN1`:
+  - the builder builds (TB-S8 on `sfIn`) and gives no witness (`buildFQ_noWit_cert`, from
+    `NoWitRun`);
+  - a descent gives `ranAbs`, and a certified-free ledger gives `ranGen` (`fromBuilder_decided₂`);
+  - otherwise `relRoute` takes `radRoute`'s candidate, and its parts are decided by
+    `rischDyn_decided` on the regular tower.
+- **The new obligation: `radDyn`'s candidate passes `radRoute`'s four checks.**
+  1. **`RadCert.check`.** The Smith form's invariants: `S = U·M·V` diagonal, `U·W = 1`, with `U` and
+     `W` integral. From them come the generators' and derived symbols' exponent identities and
+     integrality. Each `w_g` and `w′_j` is free by `RadFlatRun` (ii).
+  2. **`SplitCertR.check`.**
+     - In `FQ (m+G)` the identities hold by construction: each cofactor is an exact quotient, so
+       the telescoping identities are field identities.
+     - What needs proof: `fqSubst f` is a ring map wherever the denominators survive `f`
+       (`spEval` agrees with `MvPolynomial.eval₂` on `denK`, through `toFrac` and the lawful
+       `repCanon`); `lvSubst` lifts it through `LvlK`; and the side conditions. A ring combination
+       of elements with free denominators has a free canonical denominator, by `CanonUnique`.
+     - For F4, the solve is nonsingular: `Dn` is not a zero divisor in `F[θ]/(rels)`.
+  3. **The tower is free of the dependent symbols:** `RadFlatRun` (i), carried from pass 1's
+     states to the run's output, as step 4 carried `NoWitRun` (S4-S4).
+  4. **`freeE` on the free entries:** the free sub-ledger is ℚ-independent by `splitLedger`'s
+     construction (`qindep_of_spanQS_none`; log symbols are distinct), then `freeE_complete`.
+- **Revised estimate: 2,500–4,500 raw**, up from 1,400–3,400 at §7.3/§9. The substitution theory and
+  the canonical-denominator lemma were not in the earlier count. N1.2 so far is about 1,760, so the
+  total stays under the trigger of 7,000 at the top of the range, but only just.
+
+### 15.3 Stop: a third gap in N1-S4's scope, and the proof's real size (failed approach, for decision)
+
+No N1-S4 code has been written yet. The plan above met two problems before any was.
+
+**(1) A third gap: a perfect-power radicand with the radical in a denominator.** Measured with `runE`
+as wired:
+
+| input | in `S2bInN1` | run |
+|---|---|---|
+| `e^{x²}/(√4 + 2)` | yes (`sfIn`, no witness, `RadFlatRun`: radicand 4 free, tower free) | refused `notFree` |
+| `1/(√4 + 2)` | yes | refused `notFree` |
+| `e^{x²}/(x + √4 + 2)` | yes | `rel` |
+| `e^{x²}/(8^{1/3} + 2)` | yes | `rel` |
+| `e^{x²}/(√2 + 1)` | yes | `rel` |
+
+- **Why.** With `w = 4` a square, `F[θ]/(θ² − 4)` is not a field, and `θ + 2` is a zero divisor in
+  it. F4 needs `d` with `d·top` having free denominators and `d = N₀ + relations`, `N₀` free and
+  nonzero. Such a `d` would make `θ + 2` invertible modulo the relations, so none exists, for any
+  proposer.
+- The certificate format also cannot say `√4 = 2`. The ledger has `log 4` and no `log 2`, so the
+  exponent identities cannot write `½·log 4` as an integer combination.
+- `8^{1/3} + 2` is not a zero divisor (−2 is not a cube root of 8), so it is answered.
+- **The exact condition.** The route can always succeed exactly when `F[θ]/(rels)` is a field (the
+  symbolic Kummer condition). `HypRad`'s degree clause is the same condition at the reading; where it
+  fails the answer already claims nothing (decision N1-b), but completeness still needs an answer.
+- **Fixes.**
+  - A third scope clause: the Kummer condition, a run-level Prop.
+  - Or a ledger change that writes perfect-power radicands through their roots: integer `log`
+    arguments factored, which is amendment Q's territory (N1.3).
+
+**(2) The proof is larger than §15.2 estimated.** `SplitCertR.check`'s side conditions read the
+canonical representation of each produced element, at every tower level. Completeness therefore needs
+the converse of what soundness used (`lvl_mem_closureS`): an element of the ring generated by the
+free sub-levels and the dependent symbols has free canonical denominators at every level.
+- At the coefficient level this follows from coprimality: `CopCert.check_sound` and the UFD give
+  "the canonical denominator divides every denominator". I checked this route.
+- At the tower levels, the canonical denominator is a monic factor over `FQ` of a polynomial over the
+  free subfield. That it lies over the free subfield is a Gauss-type fact: a field is algebraically
+  closed in a purely transcendental extension. It is needed at each level of `LvlK`, together with
+  the substitution `T ↦ θ` as a partial ring map through `LvlK`'s canonical forms.
+- F4's solve also needs a reading-based argument that `Dn` is not a zero divisor, which is (1) again.
+- **Revised estimate for N1-S4: 3,500–6,000 raw**, against about 5,240 left under the trigger. The
+  earlier figures (1,400–3,400 at §9, 2,500–4,500 at §15.2) did not count the tower-level canonical
+  forms.
+
+**Options:**
+- **(Q1) Land N1.2 now and make N1-S4 its own stage (recommended).**
+  - Gate `adr64-n12p` as it stands: the producer, the wiring and the tests, with the trust base
+    signed off (`b279126e`). Soundness holds for any proposer (N1-S3), so every answer is sound.
+  - The README's completeness claim stays at `S2bInW₂` (C-S2 as merged) until N1-S4 lands.
+  - N1-S4 then gets its own design pass first: the Kummer clause or Q for gap (1), and either the
+    canonical-form theory, or a certificate amendment that lets the split carry its denominators as
+    witnesses so completeness avoids the tower-level canonical forms.
+- **(Q2) Continue N1-S4 now**, with the Kummer clause added to the scope (signed text) and the
+  trigger raised for the revised estimate.
+- **(Q3) Continue, restricting N1-S4 to `top` free of radical denominators** (F4's branch out of
+  completeness). This removes gap (1) and the solve, but not the tower-level canonical forms (the
+  cofactors still have them), so it saves perhaps 500–1,000.
+
+**Decisions needed:**
+1. Q1, Q2 or Q3.
+2. Gap (1): the Kummer scope clause, or leave it to amendment Q (N1.3).
