@@ -1093,3 +1093,29 @@ class is what N1-S4's proof settles. A further refusal it misses would come back
 
 **Decision needed:** sign off N1-D7′ `RadFlatRun` (both clauses), the amended N1-D7, and N1-S4's
 amended scope. Then I prove N1-S4 against them.
+
+## 15. N1-S4 (2026-12-12; in progress)
+
+**The lead's decision (2026-12-12), verbatim:** "Signed off: N1-D7′ RadFlatRun (clauses (i) and (ii)),
+amended N1-D7 S2bInN1 := S2bIn ∧ NoWitRun ∧ RadFlatRun, and N1-S4's scope. Prove N1-S4. Separately,
+record e^{x²+√2} (refused under clause (i)) as known debt: the same function as e^{√2}·e^{x²}, which
+is answered; the cause is the builder keeping a radical constant inside an exp generator's argument.
+Give a rough estimate for a builder fix that splits such constants into the ledger, making clause (i)
+follow from the rest. No work on it now."
+
+### 15.1 Known debt: `e^{x²+√2}` (clause (i))
+
+- **The input.** `e^{x²+√2}` is `sfIn`, with no witness generator and no descent. It is refused
+  `notFree` under `RadFlatRun`'s clause (i), so it is outside N1-S4's scope.
+- **The same function, answered.** `e^{√2}·e^{x²}` is answered `rel`.
+- **The cause.** ADR 0055's builder keeps the radical constant `√2` inside the exp generator's
+  argument. The tower generator `e^{x²+√2}` then mentions a dependent symbol, and `radRoute`'s
+  tower-freeness check fails. The certificate, the split and `freeE` all pass (§14.3).
+- **A fix (not started).** When an exp argument has a constant summand that mentions a ledger symbol,
+  the builder splits it off: a new exp ledger entry for `e^{c}`, and the generator for the rest. A
+  radical then never enters the tower, so clause (i) follows from the rest of the scope.
+- **Rough estimate: 600–1,500 raw.**
+  - The builder change itself, in ADR 0055's signed definitions: 100–250.
+  - Re-establishing what reads the builder's tower and ledger invariants: TB-S8's completeness on
+    `sfIn`, (Sat), and step 4's `NoWitRun` proofs (S4-S4), 500–1,250.
+  - Unscoped, and it needs sign-off as a builder amendment.
