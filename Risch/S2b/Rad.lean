@@ -118,15 +118,40 @@ def boxIdx : List ℕ → List (List ℕ)
   | [] => [[]]
   | n :: ns => (List.range n).flatMap fun e => (boxIdx ns).map (e :: ·)
 
-/-- **N1-D3 (amended). A split certificate**:
-`f = Σ_e θ^e·f_e + Σ_g (θ_g^{n_g} − w_g)·h_g + Σ_j (σ_j − Π_g θ_g^{cs_{j,g}}·w′_j)·k_j`. -/
+/-- **N1-D3 (amended, F4; signed off 2026-12-12). A split certificate** (witnesses only): the parts'
+numerators `fs`, the relation cofactors `hs`, `ks`, the multiplier `d` and its relation cofactors
+`hs'`, `ks'`. -/
 structure SplitCertR (m n : ℕ) where
   fs : List (LvlK (FQ m) n)
   hs : List (LvlK (FQ m) n)
   ks : List (LvlK (FQ m) n)
+  d : LvlK (FQ m) n
+  hs' : List (LvlK (FQ m) n)
+  ks' : List (LvlK (FQ m) n)
 
-/-- **N1-D3 (amended, A1). The run's check of a split** (`top`, the `θ_g`, the `w_g` and the `w′_j`
-computed by the run). -/
+/-- **N1-D3 (F4). The relation combination** `Σ_g (θ_g^{n_g} − w_g)·h_g + Σ_j (σ_j − Π θ^{cs}·w′_j)·k_j`,
+with `θ_g`, `w_g`, `w′_j` computed by the run from the certificate `rc` and the ledger. -/
+def rels {n : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (rc : RadCert)
+    (hs ks : List (LvlK (FQ m) n)) : LvlK (FQ m) n :=
+  let θ := fun (g : RadGen) => LvlK.cst n (g.mono σ Lg)
+  let mono := fun (e : List ℕ) => ((rc.gens.zip e).map fun ge => θ ge.1 ^ ge.2).prod
+  ((rc.gens.zip hs).map fun gh =>
+      (θ gh.1 ^ gh.1.n - LvlK.cst n (freeMono σ Lg gh.1.ns)) * gh.2).sum +
+    ((rc.ders.zip ks).map fun dk =>
+      (LvlK.cst n (σ.getD dk.1.j 0) - mono dk.1.cs * LvlK.cst n (freeMono σ Lg dk.1.ms)) * dk.2).sum
+
+/-- **N1-D3 (F4). `N₀`, computed by the run**: the multiplier without its relation terms. -/
+def SplitCertR.n0 {n : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (rc : RadCert)
+    (sc : SplitCertR m n) : LvlK (FQ m) n :=
+  sc.d - rels σ Lg rc sc.hs' sc.ks'
+
+/-- **N1-D3 (F4). The parts the run decides**: `f_e / N₀`. -/
+def SplitCertR.parts {n : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (rc : RadCert)
+    (sc : SplitCertR m n) : List (LvlK (FQ m) n) :=
+  sc.fs.map (· / sc.n0 σ Lg rc)
+
+/-- **N1-D3 (amended, A1 and F4). The run's check of a split** (`top`, the `θ_g`, the `w_g`, the
+`w′_j` and `N₀` computed by the run). -/
 def SplitCertR.check (rep : FQRep) (k : ℕ) {n : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m)))
     (rc : RadCert) (top : LvlK (FQ m) n) (sc : SplitCertR m n) : Bool :=
   let θ := fun (g : RadGen) => LvlK.cst n (g.mono σ Lg)
@@ -134,14 +159,14 @@ def SplitCertR.check (rep : FQRep) (k : ℕ) {n : ℕ} (σ : List (FQ m)) (Lg : 
   let box := boxIdx (rc.gens.map (·.n))
   let side := fun (x : LvlK (FQ m) n) => (denCoeffs n x).all (depFree rep k rc.dep) &&
     (coeffsF n x).all (depDenFree rep k rc.dep)
+  let n0 := sc.n0 σ Lg rc
   sc.fs.length == box.length && sc.hs.length == rc.gens.length && sc.ks.length == rc.ders.length &&
+  sc.hs'.length == rc.gens.length && sc.ks'.length == rc.ders.length &&
   sc.fs.all (fun fi => (coeffsF n fi).all (depFree rep k rc.dep)) &&
-  sc.hs.all side && sc.ks.all side &&
-  decide (top = ((box.zip sc.fs).map fun ef => mono ef.1 * ef.2).sum +
-    ((rc.gens.zip sc.hs).map fun gh =>
-      (θ gh.1 ^ gh.1.n - LvlK.cst n (freeMono σ Lg gh.1.ns)) * gh.2).sum +
-    ((rc.ders.zip sc.ks).map fun dk =>
-      (LvlK.cst n (σ.getD dk.1.j 0) - mono dk.1.cs * LvlK.cst n (freeMono σ Lg dk.1.ms)) * dk.2).sum)
+  sc.hs.all side && sc.ks.all side && side sc.d && sc.hs'.all side && sc.ks'.all side &&
+  (coeffsF n n0).all (depFree rep k rc.dep) && decide (n0 ≠ 0) &&
+  decide (sc.d * top = ((box.zip sc.fs).map fun ef => mono ef.1 * ef.2).sum +
+    rels σ Lg rc sc.hs sc.ks)
 
 /-- **C-D12 (amended, ADR 0064 N1-D4: the radical proposer)** (untrusted): candidates, each
 re-checked by N1-D2 and N1-D3; the run takes the first that passes. -/
