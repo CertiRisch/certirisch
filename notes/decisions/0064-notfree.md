@@ -302,3 +302,97 @@ production, proved to pass the checks), and the several-generator re-typing of `
 - **N1-d. `ResultE.ranRel` re-typed** (it carries `RadCert`/`SplitCertR` instead of
   `RelCert`/`SplitCert`): a change to a signed inductive, beyond C-D3's body, for sign-off with the
   statement texts.
+
+### 7.5 The lead's decisions on N1 (2026-12-11), verbatim
+
+> N1 decisions: (a) the degree stays a clause of the answer's
+> hypothesis; note in the ADR that under the independence condition the
+> free part meets ℚ̄ only in ℚ, so Mordell over ℚ gives it at real
+> values. (b) Amend ADR 0055's builder to saturate log bases (a
+> multiplicative basis of the rational log bases, or state exactly what
+> is covered); bring the amended text. (c) Split into N1.1 (S1–S3), N1.2
+> (S4), N1.3 (S5′, then S5), each with its own checkpoint; stop after
+> N1.1 for my decision on N1.2. (d) ranRel re-typing and N1-S1–S5′,
+> N1-D7 statement texts signed off.
+
+**Note for (a): the free part meets `ℚ̄` only in `ℚ`.**
+- `κ : FQ k →+* ℂ` is a ring hom from a field, so it is injective, and the parameters' values
+  `κ c₀, …, κ c_k` are algebraically independent over `ℚ`. So `κ(FQ k)` is purely transcendental
+  over `ℚ`.
+- Under the independence condition, the free symbols' values are algebraically independent over
+  `κ(FQ k)`. So `κ'(F)` is purely transcendental over `ℚ`, and an element of `κ'(F)` algebraic over
+  `ℚ` lies in `ℚ`.
+- `ℚ̄` and a purely transcendental extension of `ℚ` are linearly disjoint over `ℚ`. So for
+  radicands in `ℚ` (rational log bases), the radical monomials `θ^e` (real algebraic numbers) are
+  linearly independent over `κ'(F)` iff they are over `ℚ`.
+- Mordell's theorem over `ℚ` (positive rational radicands, the case Besicovitch proved first) then
+  gives `HypRad`'s degree clause at real values. N1-S5 can therefore be stated and proved over `ℚ` for
+  rational radicands.
+- Radicands outside `ℚ` (log bases in `ℚ(c)`, or mentioning a free symbol) need Mordell over the real
+  field `κ'(F)`, which is N1-S5 as drafted. Recorded for N1.3.
+
+### 7.6 Decision (b): the ADR 0055 amendment (amendment Q, for sign-off before it is built)
+
+**What it covers, exactly.** After the amendment, **every rational log base in the ledger is not a
+perfect power in `ℚ`**: a log entry whose argument `b` is a positive rational has `b ≠ r^d` for
+every `r ∈ ℚ` and `d ≥ 2`. So `√4·e^{x²}` becomes an integer relation (`log 4 = 2·σ`, `σ = log 2`;
+`e^{½·log 4} = e^{σ} = 2`). A single radical over one rational base then always has full degree.
+
+**What it does not cover.**
+- A product of several rational bases that is a perfect power: bases 18 and 2 give
+  `√(18/2) = 3`, with no entry `log 3`. The degree clause is false there, and the answer claims
+  nothing.
+- Log bases in `ℚ(c) ∖ ℚ` or mentioning a symbol.
+
+**Why not a full multiplicative basis now.**
+- A saturated basis of the rational bases (the lattice of their exponent vectors over a coprime base,
+  saturated by Hermite form) has rank at most the number of rational log arguments. But its elements
+  are not inputs: 18 and 2 need `log 3`.
+- Creating them means several ledger entries in one step, or a pre-seeded initial ledger. Either one
+  breaks the "one entry per exp/log position" bound that TB-S8's ledger-size argument uses, and
+  pre-seeding changes `bpass`'s initial ledger `[]` inside step 4's signed definitions (`NoWitRun`,
+  `LedgerIndep`, `usedSyms`).
+- My guess is 600–1,500 raw for the full basis, against 100–250 for amendment Q.
+
+**The amended text** (TB-D5 `logConstAnn`; `ConstOps` gains `ratQ`; new untrusted helpers
+`natRootE`, `primRoot`):
+
+```lean
+/-- (amendment Q) A constant's value in `ℚ`, if it is one (untrusted; `FQ`'s: a constant
+representative, evaluated). Default `none`: no normalization. -/
+ratQ : K → Option ℚ := fun _ => none          -- new `ConstOps` field
+
+/-- (amendment Q) The exact natural `d`-th root, if any (binary search, as `natRootExact`). -/
+def natRootE (a d : ℕ) : Option ℕ := …
+
+/-- (amendment Q) A positive rational's primitive root: `q = r^d` with `d` maximal
+(`d ≤ log₂ (max num den)`), `r` not a perfect power. -/
+def primRoot (q : ℚ) : ℚ × ℕ :=
+  ((List.range (Nat.log 2 (max q.num.natAbs q.den) + 1)).reverse.findSome? fun i =>
+      let d := i + 2
+      match natRootE q.num.natAbs d, natRootE q.den d with
+      | some a, some b => some ((a : ℚ) / b, d)
+      | _, _ => none).getD (q, 1)
+
+-- in `logConstAnn`, after `κ0` and `nE` are computed and the `κ0 = 1`, `κ0² = 1` branches:
+    let (κr, d) : K × ℕ := match cf.ops.ratQ κ0 with
+      | some q => if 0 < q ∧ q ≠ 1 then let rd := primRoot q; ((rd.1 : K), rd.2) else (κ0, 1)
+      | none => (κ0, 1)
+    -- the relation and the new entry are for `κr`; `log κ0 = d·log κr`
+    let rel : Option (ℕ × List ℤ) := match cf.ops.logRel (lg.map (·.2)) κr with …   -- `κr` for `κ0`
+    match rel with
+    | some (N2, m) =>
+      .ok (.rwL (2 * N * N2) (k.map (2 * N2 * ·))
+        (place (m.map (2 * d * ·)) (nE.map (2 * N2 * ·)) L.length), L, false)
+    | none =>
+      if L.length < cf.J then
+        let i := L.length
+        let L' := L ++ [.logK i 1 κr false]
+        .ok (.rwL N k (place [] nE L'.length |>.set i d), L', true)
+      else .error (.internal "ledger full")
+```
+
+`relOK` is re-checked with `κr` and `d`: `npowB κr (2 * N2) = (Π b^m)²` gives
+`κ0^{2·N2} = (Π b^{d·m})²`. TB-S8's proofs (one entry per step) are unchanged in shape. TB-S10
+(`ledgerFreeB_sound`) and the checker are untouched: the certificate's identities are re-checked
+as before.
