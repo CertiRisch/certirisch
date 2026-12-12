@@ -651,6 +651,7 @@ import Risch.AlgC.M4.P8.SupportPKPrec
 import Risch.AlgC.M4.P8.RbOutP
 import Risch.AlgC.M4.P8.RbNotPrinP
 import Risch.AlgC.M4.P8.LogBlocksP
+import Risch.AlgC.M4.P8.RbHuP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1240,6 +1241,8 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P8.degP_principal_redHyp, "σ"),
   (`Risch.AlgC.M4.P8.rb_notPrinP, "G"),
   (`Risch.AlgC.M4.P8.logBlocks_resP, "G"),
+  (`Risch.AlgC.M4.P8.rb_block_neP, "G"),
+  (`Risch.AlgC.M4.P8.rb_hu_coreP, "G"),
   (`Risch.AlgC.M4.P8.trager_span_any, "G"),
   (`Risch.AlgC.M4.P8.derZ_val, "G"),
   (`Risch.AlgC.M4.P8.evZ_C_pC, "G"),
