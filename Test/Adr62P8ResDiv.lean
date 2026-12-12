@@ -11,6 +11,9 @@ On `x³ + y³ = 7` with `(y² − y + 1)/(3(x − 2))`:
 * `rbAtP` on a linear factor is the empty `ok`;
 * `primeRBP` on the quadratic's field gives `p = 13`.
 
+`resPolyFinP` carries the ramification index: on a hand place `w` (`μ = z − 2`, `α = z`, `ys₀ = z + 1`) with `e = 3` it is
+`3×` its value at `e = 1` (no finite place of the kept example is ramified).
+
 Negative controls: another integrand (`2y²` for `y²`) changes the residue divisor; a perturbed expected value fails.
 -/
 
@@ -59,5 +62,14 @@ def pOf (inp : AlgInput) (hC : ClassP inp.C) (i : ℕ) : Option ℕ :=
 
 #guard pOf inpB hCB 2 == some 13
 #guard pOf inpB hCB 2 != some 11
+
+/-- A hand finite place (`e = 1`). -/
+def w1 : Risch.GC.K.PlaceWK ℚ Unit :=
+  { (default : Risch.GC.K.PlaceWK ℚ Unit) with μ := pX - 2, α := pX, e := 1, ys := [pX + 1] }
+
+#guard resPolyFinP inpB w1 != 0
+#guard resPolyFinP inpB { w1 with e := 3 } == pC 3 * resPolyFinP inpB w1
+-- negative control
+#guard resPolyFinP inpB { w1 with e := 3 } != resPolyFinP inpB w1
 
 end Risch.AlgC.M4.P8.ResDivTests
