@@ -105,20 +105,19 @@ def radRing (rep : FQRep) (k J : ℕ) (dep : List ℕ) : Subring (FQ (k + J)) :=
     {y | ∃ j ∈ dep, y = (cfFQ rep k J).σ.getD j 0})
 
 /-- **ADR 0064 N1-D6 (C-D4's `ranRel` clause, amended; signed off 2026-12-11, with `CertInA`'s
-division clause added at N1.1). The hypothesis of a radical answer**: a reading `κ'` of
-`FQ (k + J)` extending `κ`, radicals `θ_g`, and the evaluation `ψ` of `R_D` agreeing with `κ'` on
-`F` and sending each dependent symbol to its radical, under which every ledger entry is consistent
-(its exponent in `A`, `E(a) = b`), the certificate's shifts are read into `A` and `A` is closed under
-its scales (`CertInA`'s clauses through `ψ`), and **the radical monomials `Π θ_g^{e_g}`,
-`e ∈ Π [0, n_g)`, are linearly independent over `κ'(F)`** (the full degree `Π n_g`; decision N1-a). -/
+division clause added at N1.1; amended at §10 and A1, 2026-12-12). The hypothesis of a radical
+answer**: a reading `κ'` of `FQ (k + J)` extending `κ` and an evaluation `ψ` of `R_D` agreeing with
+`κ'` on `F`, under which every ledger entry is consistent (its exponent in `A`, `E(a) = b`), the
+certificate's shifts are read into `A` and `A` is closed under its scales (`CertInA`'s clauses
+through `ψ`), and **the radical monomials `Π ψ(θ_g)^{e_g}`, `e ∈ Π [0, n_g)`, are linearly
+independent over `κ'(F)`** (the full degree `Π n_g`; decision N1-a), each generator's value read as
+`ψ` of its monomial `θ_g = Π_e b_e^{us_e}`. -/
 def HypRad (rep : FQRep) (k J : ℕ) (κ : FQ k →+* C) (S : ExpLog L)
     (Lg : List (LedgerE (FQ (k + J)))) (rc : RadCert) (sh : List (FQ (k + J)))
     (vs : List (ℕ × AnnC (FQ (k + J)))) : Prop :=
-  ∃ (κ' : FQ (k + J) →+* C) (θ : List C) (ψ : radRing rep k J rc.dep →+* C),
+  ∃ (κ' : FQ (k + J) →+* C) (ψ : radRing rep k J rc.dep →+* C),
     (∀ c₀, κ' ((cfFQ rep k J).ι c₀) = κ c₀) ∧
     (∀ y (hy : y ∈ radRing rep k J rc.dep), y ∈ freeField rep k J rc.dep → ψ ⟨y, hy⟩ = κ' y) ∧
-    (∀ gi < rc.gens.length, ∀ hy : (cfFQ rep k J).σ.getD (rc.gens.getD gi ⟨0, 0, []⟩).j 0 ∈
-        radRing rep k J rc.dep, ψ ⟨_, hy⟩ = θ.getD gi 0) ∧
     (∀ ent ∈ Lg, ∃ (ha : ent.a (cfFQ rep k J).σ ∈ radRing rep k J rc.dep)
         (hb : ent.b (cfFQ rep k J).σ ∈ radRing rep k J rc.dep),
       algebraMap C L (ψ ⟨_, ha⟩) ∈ S.A ∧ match ent with
@@ -126,9 +125,11 @@ def HypRad (rep : FQRep) (k J : ℕ) (κ : FQ k →+* C) (S : ExpLog L)
         | _ => S.E (algebraMap C L (ψ ⟨_, ha⟩)) = algebraMap C L (ψ ⟨_, hb⟩)) ∧
     (∀ y ∈ sh, ∃ hy : y ∈ radRing rep k J rc.dep, algebraMap C L (ψ ⟨y, hy⟩) ∈ S.A) ∧
     (∀ pa ∈ vs, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → ∀ a ∈ S.A, a / (d : L) ∈ S.A) ∧
-    LinearIndependent (κ'.comp (freeField rep k J rc.dep).subtype).fieldRange
-      (fun e : {e // e ∈ boxIdx (rc.gens.map (·.n))} =>
-        (((θ.zip e.1).map fun te => te.1 ^ te.2).prod : C))
+    ∃ hθ : ∀ g ∈ rc.gens, g.mono (cfFQ rep k J).σ Lg ∈ radRing rep k J rc.dep,
+      LinearIndependent (κ'.comp (freeField rep k J rc.dep).subtype).fieldRange
+        (fun e : {e // e ∈ boxIdx (rc.gens.map (·.n))} =>
+          (((rc.gens.attach.zip e.1).map fun ge =>
+            ψ ⟨ge.1.1.mono (cfFQ rep k J).σ Lg, hθ ge.1.1 ge.1.2⟩ ^ ge.2).prod : C))
 
 /-- **C-D4c (v2, H-3, route (a)). A log-closed extension of the structure** in which a hypothesis
 `hyp` holds (the witness generators' logs are realized there; the review of ADR 0055 v2's H3

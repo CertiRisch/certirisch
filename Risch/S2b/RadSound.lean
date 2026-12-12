@@ -2,7 +2,7 @@ import Risch.S2b.RelSound
 import Risch.S2b.Rad
 
 /-!
-# ADR 0064 N1-S1: a checked radical generator holds under every consistent reading
+# ADR 0064 N1-S1, N1-S1′: checked generators and derived symbols hold under every consistent reading
 
 `radGen_sound` (C-S4 for a generator): `ψ(θ)ⁿ = ψ(w)` for `θ = σ_j`, `n·a_j = Σ nᵢ·aᵢ` over the free
 entries, `w = Π bᵢ^{nᵢ}`, under every reading `ψ` of a subring containing the ledger's data that is
@@ -101,55 +101,34 @@ theorem map_foldr_zpow (R : Subring K) (ψ : R →+* C) {ι : Type*} (b : ι →
 
 end ZpowRead
 
-/-- **N1-S1 (C-S4 for generators; signed off 2026-12-11).** A checked generator exponentiates to
-`θⁿ = w` under any reading consistent with the ledger. -/
-theorem radGen_sound (rep : FQRep) {m : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m)))
-    (dep : List ℕ) (g : RadGen) (hc : g.check rep k dep σ Lg = true)
-    {C L : Type} [Field C] [Field L] [Differential L] [Algebra C L] (S : ExpLog L)
+section LedgerRead
+
+variable {m : ℕ} {C L : Type} [Field C] [Field L] [Differential L] [Algebra C L]
+
+/-- **Reading an integer combination of the ledger.** Under a reading `ψ` of a subring containing
+the ledger's data and consistent with its entries, an integer combination `Σ zᵢ·aᵢ` with `zᵢ = 0` on
+absolute log entries is read into `A`, and its exponential is the reading of `Π bᵢ^{zᵢ}` (when that
+lies in the subring). -/
+theorem ledger_read (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (S : ExpLog L)
     (R : Subring (FQ m)) (ψ : R →+* C)
     (ha : ∀ ent ∈ Lg, ent.a σ ∈ R) (hb : ∀ ent ∈ Lg, ent.b σ ∈ R)
     (hE : ∀ ent (he : ent ∈ Lg), algebraMap C L (ψ ⟨_, ha ent he⟩) ∈ S.A ∧
       ((∀ i c b, ent ≠ .logK i c b true) →
         S.E (algebraMap C L (ψ ⟨_, ha ent he⟩)) = algebraMap C L (ψ ⟨_, hb ent he⟩)))
-    (hσ : σ.getD g.j 0 ∈ R) (hw : g.w σ Lg ∈ R) :
-    ψ ⟨_, hσ⟩ ^ g.n = ψ ⟨_, hw⟩ := by
+    (zs : List ℤ) (hz : ∀ en ∈ Lg.zip zs, en.2 ≠ 0 → ∀ i c b, en.1 ≠ .logK i c b true)
+    (hw : freeMono σ Lg zs ∈ R) :
+    ∃ hs : (Lg.zip zs).foldr (fun en acc => (en.2 : FQ m) * en.1.a σ + acc) 0 ∈ R,
+      algebraMap C L (ψ ⟨_, hs⟩) ∈ S.A ∧
+      S.E (algebraMap C L (ψ ⟨_, hs⟩)) = algebraMap C L (ψ ⟨_, hw⟩) := by
   classical
-  unfold RadGen.check at hc
-  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true] at hc
-  obtain ⟨⟨⟨⟨_hn, hlen⟩, hzero⟩, hfind⟩, -⟩ := hc
-  -- `j`'s entry and the exponent identity
-  obtain ⟨i, aj, hmemj, hij, hrel⟩ : ∃ i aj, LedgerE.expK i aj ∈ Lg ∧ i = g.j ∧
-      (g.n : FQ m) * aj = (Lg.zip g.ns).foldr (fun en acc => (en.2 : FQ m) * en.1.a σ + acc) 0 := by
-    revert hfind
-    cases hf : Lg.find? (fun e => e.idx == g.j) with
-    | none => simp
-    | some e =>
-      rcases e with ⟨_, _, _, _⟩ | ⟨i, aj⟩
-      · simp
-      · intro h
-        simp only [decide_eq_true_eq] at h
-        refine ⟨i, aj, List.mem_of_find?_eq_some hf, ?_, h⟩
-        have := List.find?_some hf
-        simpa [LedgerE.idx] using this
   set ψL : R →+* L := (algebraMap C L).comp ψ with hψL
-  obtain ⟨hAj, hEj⟩ := hE _ hmemj
-  have haj : aj ∈ R := ha _ hmemj
-  have hAj' : ψL ⟨aj, haj⟩ ∈ S.A := hAj
-  have h1 := hEj (fun _ _ _ h => by cases h)
-  have hσj : algebraMap C L (ψ ⟨_, hσ⟩) = S.E (ψL ⟨aj, haj⟩) := by
-    calc algebraMap C L (ψ ⟨_, hσ⟩)
-        = algebraMap C L (ψ ⟨(LedgerE.expK i aj).b σ, hb _ hmemj⟩) := by
-          congr 2; exact Subtype.ext (by simp [LedgerE.b, hij])
-      _ = S.E (ψL ⟨aj, haj⟩) := h1.symm
-  -- the attached list
-  set l₀ := Lg.attach.zip g.ns with hl₀
-  have hzip : Lg.zip g.ns = l₀.map (fun en => (en.1.1, en.2)) := by
+  set l₀ := Lg.attach.zip zs with hl₀
+  have hzip : Lg.zip zs = l₀.map (fun en => (en.1.1, en.2)) := by
     conv_lhs => rw [← List.attach_map_subtype_val Lg]
     rw [List.zip_map_left]
     rfl
-  have hmem₀ : ∀ en ∈ l₀, (en.1.1, en.2) ∈ Lg.zip g.ns := fun en hen => by
+  have hmem₀ : ∀ en ∈ l₀, (en.1.1, en.2) ∈ Lg.zip zs := fun en hen => by
     rw [hzip]; exact List.mem_map_of_mem hen
-  -- the sum, in the subring
   have hsum : ∀ l : List ({x // x ∈ Lg} × ℤ), ∃ hs : l.foldr
       (fun en acc => (en.2 : FQ m) * en.1.1.a σ + acc) 0 ∈ R,
       ψL ⟨_, hs⟩ = l.foldr (fun en acc => (en.2 : L) * ψL ⟨en.1.1.a σ, ha _ en.1.2⟩ + acc) 0 := by
@@ -165,25 +144,19 @@ theorem radGen_sound (rep : FQRep) {m : ℕ} (σ : List (FQ m)) (Lg : List (Ledg
       simp only [List.foldr_cons]
       rw [this, map_add, map_mul, map_intCast, hψs]
   obtain ⟨hs, hψs⟩ := hsum l₀
-  have hpaj : (⟨_, hs⟩ : R) = (g.n : R) * ⟨aj, haj⟩ := Subtype.ext (by
-    simp only [Subring.coe_mul, Subring.coe_natCast]
-    rw [hrel, hzip, List.foldr_map])
-  -- every entry with `nᵢ ≠ 0` is read
+  have hseq : (Lg.zip zs).foldr (fun en acc => (en.2 : FQ m) * en.1.a σ + acc) 0 =
+      l₀.foldr (fun en acc => (en.2 : FQ m) * en.1.1.a σ + acc) 0 := by
+    rw [hzip, List.foldr_map]
   have hread : ∀ en ∈ l₀, en.2 ≠ 0 → ψL ⟨en.1.1.a σ, ha _ en.1.2⟩ ∈ S.A ∧
       S.E (ψL ⟨en.1.1.a σ, ha _ en.1.2⟩) = ψL ⟨en.1.1.b σ, hb _ en.1.2⟩ := by
     intro en hen h0
-    have hz := hzero _ (hmem₀ en hen)
-    have hnz : ¬ (en.2 == 0) = true := by simpa using h0
-    simp only [hnz, Bool.false_or, Bool.and_eq_true, Bool.not_eq_true'] at hz
     obtain ⟨hA, hEe⟩ := hE _ en.1.2
-    refine ⟨hA, hEe fun i' c b h => ?_⟩
-    rw [h] at hz
-    simp at hz
+    exact ⟨hA, hEe (hz _ (hmem₀ en hen) h0)⟩
   have key := ExpLog.E_foldr S (fun e : {x // x ∈ Lg} => ψL ⟨e.1.a σ, ha _ e.2⟩)
     (fun e : {x // x ∈ Lg} => ψL ⟨e.1.b σ, hb _ e.2⟩) l₀ hread
-  -- the radicand, read
-  have hwl : g.w σ Lg = l₀.foldr (fun en acc => (fun x : {x // x ∈ Lg} => x.1.b σ) en.1 ^ en.2 * acc) 1 := by
-    rw [RadGen.w, hzip, List.foldr_map]
+  have hwl : freeMono σ Lg zs =
+      l₀.foldr (fun en acc => (fun x : {x // x ∈ Lg} => x.1.b σ) en.1 ^ en.2 * acc) 1 := by
+    rw [freeMono, hzip, List.foldr_map]
   have hne : ∀ en ∈ l₀, en.2 ≠ 0 → ψ ⟨(fun x : {x // x ∈ Lg} => x.1.b σ) en.1, hb _ en.1.2⟩ ≠ 0 := by
     intro en hen h0 h1
     obtain ⟨hA, hEe⟩ := hread en hen h0
@@ -194,18 +167,213 @@ theorem radGen_sound (rep : FQRep) {m : ℕ} (σ : List (FQ m)) (Lg : List (Ledg
   have hw' : l₀.foldr (fun en acc => (fun x : {x // x ∈ Lg} => x.1.b σ) en.1 ^ en.2 * acc) 1 ∈ R :=
     hwl ▸ hw
   have hψw := map_foldr_zpow R ψ (fun x : {x // x ∈ Lg} => x.1.b σ) (fun x => hb _ x.2) l₀ hne hw'
+  have hs' : (Lg.zip zs).foldr (fun en acc => (en.2 : FQ m) * en.1.a σ + acc) 0 ∈ R := hseq ▸ hs
+  have e1 : (⟨_, hs'⟩ : R) = ⟨_, hs⟩ := Subtype.ext hseq
+  have e2 : (⟨_, hw⟩ : R) = ⟨_, hw'⟩ := Subtype.ext hwl
+  refine ⟨hs', ?_, ?_⟩
+  · show ψL _ ∈ S.A
+    rw [e1, hψs]; exact key.1
+  · show S.E (ψL _) = algebraMap C L _
+    rw [e1, hψs, key.2, e2, hψw]
+    have hmap : ∀ l : List ({x // x ∈ Lg} × ℤ),
+        l.foldr (fun en acc => ψL ⟨en.1.1.b σ, hb _ en.1.2⟩ ^ en.2 * acc) 1 =
+        algebraMap C L (l.foldr (fun en acc => ψ ⟨en.1.1.b σ, hb _ en.1.2⟩ ^ en.2 * acc) 1) := by
+      intro l
+      induction l with
+      | nil => simp
+      | cons en l ih => simp only [List.foldr_cons, map_mul, map_zpow₀, ih]; rfl
+    exact hmap l₀
+
+end LedgerRead
+
+theorem foldr_zip_natCast {α R : Type*} [CommRing R] (f : α → R) :
+    ∀ (l : List α) (us : List ℕ),
+      (l.zip us).foldr (fun eu acc => (eu.2 : R) * f eu.1 + acc) 0 =
+        (l.zip (us.map (fun u : ℕ => (u : ℤ)))).foldr (fun en acc => (en.2 : R) * f en.1 + acc) 0
+  | [], _ => by simp
+  | _ :: _, [] => by simp
+  | a :: l, u :: us => by
+    simp only [List.zip_cons_cons, List.map_cons, List.foldr_cons, Int.cast_natCast]
+    rw [foldr_zip_natCast f l us]
+
+theorem foldr_zip_pow_natCast {α R : Type*} [DivisionRing R] (f : α → R) :
+    ∀ (l : List α) (us : List ℕ),
+      (l.zip us).foldr (fun eu acc => f eu.1 ^ eu.2 * acc) 1 =
+        (l.zip (us.map (fun u : ℕ => (u : ℤ)))).foldr (fun en acc => f en.1 ^ en.2 * acc) 1
+  | [], _ => by simp
+  | _ :: _, [] => by simp
+  | a :: l, u :: us => by
+    simp only [List.zip_cons_cons, List.map_cons, List.foldr_cons, zpow_natCast]
+    rw [foldr_zip_pow_natCast f l us]
+
+/-- A generator's monomial is `freeMono` of its exponents. -/
+theorem RadGen.mono_eq {m : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (g : RadGen) :
+    g.mono σ Lg = freeMono σ Lg (g.us.map (fun u : ℕ => (u : ℤ))) :=
+  foldr_zip_pow_natCast (fun e : LedgerE (FQ m) => e.b σ) Lg g.us
+
+/-- A generator's exponent is the integer combination of its exponents. -/
+theorem RadGen.expo_eq {m : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (g : RadGen) :
+    g.expo σ Lg = (Lg.zip (g.us.map (fun u : ℕ => (u : ℤ)))).foldr
+      (fun en acc => (en.2 : FQ m) * en.1.a σ + acc) 0 :=
+  foldr_zip_natCast (fun e : LedgerE (FQ m) => e.a σ) Lg g.us
+
+/-- `coeffsOK` excludes absolute log entries. -/
+theorem coeffsOK_nonabs {m : ℕ} {dep : List ℕ} {Lg : List (LedgerE (FQ m))} {zs : List ℤ}
+    (h : coeffsOK dep Lg zs = true) :
+    ∀ en ∈ Lg.zip zs, en.2 ≠ 0 → ∀ i c b, en.1 ≠ .logK i c b true := by
+  intro en hen h0 i c b he
+  unfold coeffsOK at h
+  simp only [Bool.and_eq_true, List.all_eq_true] at h
+  have := h.2 en hen
+  rw [he] at this
+  simp [h0] at this
+
+/-- The generators' exponent lists touch only exp entries. -/
+theorem RadGen.check_us_nonabs {m k : ℕ} {rep : FQRep} {dep : List ℕ} {σ : List (FQ m)}
+    {Lg : List (LedgerE (FQ m))} {g : RadGen} (hc : g.check rep k dep σ Lg = true) :
+    ∀ en ∈ Lg.zip (g.us.map (fun u : ℕ => (u : ℤ))), en.2 ≠ 0 → ∀ i c b, en.1 ≠ .logK i c b true := by
+  intro en hen h0 i c b he
+  unfold RadGen.check at hc
+  simp only [Bool.and_eq_true, List.all_eq_true] at hc
+  have hall := hc.1.1.1.2
+  rw [List.zip_map_right] at hen
+  obtain ⟨eu, heu, rfl⟩ := List.mem_map.mp hen
+  have := hall eu heu
+  simp only [Prod.map_fst, id_eq] at he
+  rw [he] at this
+  have h0' : eu.2 ≠ 0 := by intro h; apply h0; simp [h]
+  simp [h0'] at this
+
+/-- **N1-S1 (amended at §10 and A1, 2026-12-12; C-S4 for generators).** A checked generator's
+monomial exponentiates to `θⁿ = w` under any reading consistent with the ledger. -/
+theorem radGen_sound (rep : FQRep) {m : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m)))
+    (dep : List ℕ) (g : RadGen) (hc : g.check rep k dep σ Lg = true)
+    {C L : Type} [Field C] [Field L] [Differential L] [Algebra C L] (S : ExpLog L)
+    (R : Subring (FQ m)) (ψ : R →+* C)
+    (ha : ∀ ent ∈ Lg, ent.a σ ∈ R) (hb : ∀ ent ∈ Lg, ent.b σ ∈ R)
+    (hE : ∀ ent (he : ent ∈ Lg), algebraMap C L (ψ ⟨_, ha ent he⟩) ∈ S.A ∧
+      ((∀ i c b, ent ≠ .logK i c b true) →
+        S.E (algebraMap C L (ψ ⟨_, ha ent he⟩)) = algebraMap C L (ψ ⟨_, hb ent he⟩)))
+    (hθ : g.mono σ Lg ∈ R) (hw : freeMono σ Lg g.ns ∈ R) :
+    ψ ⟨_, hθ⟩ ^ g.n = ψ ⟨_, hw⟩ := by
+  classical
+  have hc' := hc
+  unfold RadGen.check at hc'
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hc'
+  obtain ⟨⟨⟨_, hok⟩, hrel⟩, -⟩ := hc'
+  have hθ' : freeMono σ Lg (g.us.map (fun u : ℕ => (u : ℤ))) ∈ R := RadGen.mono_eq σ Lg g ▸ hθ
+  obtain ⟨hs1, hA1, hE1⟩ := ledger_read σ Lg S R ψ ha hb hE _ (RadGen.check_us_nonabs hc) hθ'
+  obtain ⟨hs2, -, hE2⟩ := ledger_read σ Lg S R ψ ha hb hE g.ns (coeffsOK_nonabs hok) hw
+  have e1 : (⟨_, hθ⟩ : R) = ⟨_, hθ'⟩ := Subtype.ext (RadGen.mono_eq σ Lg g)
+  have e2 : (⟨_, hs2⟩ : R) = (g.n : R) * ⟨_, hs1⟩ := Subtype.ext (by
+    simp only [Subring.coe_mul, Subring.coe_natCast]
+    rw [← hrel, RadGen.expo_eq])
   apply (algebraMap C L).injective
-  rw [map_pow, hσj, ← ExpLog.E_nsmul' S hAj', nsmul_eq_mul, ← map_natCast ψL, ← map_mul, ← hpaj,
-    hψs, key.2]
-  have : (⟨_, hw⟩ : R) = ⟨_, hw'⟩ := Subtype.ext hwl
-  rw [this, hψw]
-  -- both sides are products of the readings
-  have hmap : ∀ l : List ({x // x ∈ Lg} × ℤ), l.foldr (fun en acc => ψL ⟨en.1.1.b σ, hb _ en.1.2⟩ ^ en.2 * acc) 1 =
-      algebraMap C L (l.foldr (fun en acc => ψ ⟨en.1.1.b σ, hb _ en.1.2⟩ ^ en.2 * acc) 1) := by
+  rw [map_pow, e1, ← hE1, ← ExpLog.E_nsmul' S hA1, ← hE2, e2, map_mul, map_natCast, map_mul,
+    map_natCast, nsmul_eq_mul]
+
+/-- `E(Σ c_g·x_g) = Π E(x_g)^{c_g}` over a list. -/
+theorem ExpLog.E_list_nsmul {L : Type} [Field L] [Differential L] (S : ExpLog L) {ι : Type*}
+    (x : ι → L) : ∀ l : List (ι × ℕ), (∀ p ∈ l, x p.1 ∈ S.A) →
+      (l.map fun p => (p.2 : L) * x p.1).sum ∈ S.A ∧
+      S.E ((l.map fun p => (p.2 : L) * x p.1).sum) = (l.map fun p => S.E (x p.1) ^ p.2).prod
+  | [], _ => ⟨S.A.zero_mem, by simp [S.E_zero]⟩
+  | p :: l, h => by
+    obtain ⟨hA, hE⟩ := ExpLog.E_list_nsmul S x l fun q hq => h q (List.mem_cons_of_mem _ hq)
+    have hx := h p List.mem_cons_self
+    have hm : (p.2 : L) * x p.1 = p.2 • x p.1 := (nsmul_eq_mul _ _).symm
+    simp only [List.map_cons, List.sum_cons, List.prod_cons]
+    rw [hm]
+    refine ⟨S.A.add_mem (S.A.nsmul_mem hx _) hA, ?_⟩
+    rw [S.E_add _ (S.A.nsmul_mem hx _) _ hA, ExpLog.E_nsmul' S hx, hE]
+
+/-- **N1-S1′ (new at §10, 2026-12-12; C-S4 for derived symbols).** A checked derived symbol is the
+product of its generators' monomials and its free factor under any reading consistent with the
+ledger. -/
+theorem radDer_sound (rep : FQRep) {m : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m)))
+    (dep : List ℕ) (gens : List RadGen) (d : RadDer) (hd : d.check rep k dep σ Lg gens = true)
+    (hgc : ∀ g ∈ gens, g.check rep k dep σ Lg = true)
+    {C L : Type} [Field C] [Field L] [Differential L] [Algebra C L] (S : ExpLog L)
+    (R : Subring (FQ m)) (ψ : R →+* C)
+    (ha : ∀ ent ∈ Lg, ent.a σ ∈ R) (hb : ∀ ent ∈ Lg, ent.b σ ∈ R)
+    (hE : ∀ ent (he : ent ∈ Lg), algebraMap C L (ψ ⟨_, ha ent he⟩) ∈ S.A ∧
+      ((∀ i c b, ent ≠ .logK i c b true) →
+        S.E (algebraMap C L (ψ ⟨_, ha ent he⟩)) = algebraMap C L (ψ ⟨_, hb ent he⟩)))
+    (hθ : ∀ g ∈ gens, g.mono σ Lg ∈ R) (hσ : σ.getD d.j 0 ∈ R) (hw : freeMono σ Lg d.ms ∈ R) :
+    ψ ⟨_, hσ⟩ = ((gens.attach.zip d.cs).map fun gc =>
+      ψ ⟨gc.1.1.mono σ Lg, hθ gc.1.1 gc.1.2⟩ ^ gc.2).prod * ψ ⟨_, hw⟩ := by
+  classical
+  have hd' := hd
+  unfold RadDer.check at hd'
+  simp only [Bool.and_eq_true] at hd'
+  obtain ⟨⟨⟨_, hok⟩, hfind⟩, -⟩ := hd'
+  obtain ⟨i, aj, hmemj, hij, hrel⟩ : ∃ i aj, LedgerE.expK i aj ∈ Lg ∧ i = d.j ∧
+      aj = ((gens.zip d.cs).map fun gc => (gc.2 : FQ m) * gc.1.expo σ Lg).sum +
+        (Lg.zip d.ms).foldr (fun en acc => (en.2 : FQ m) * en.1.a σ + acc) 0 := by
+    revert hfind
+    cases hf : Lg.find? (fun e => e.idx == d.j) with
+    | none => simp
+    | some e =>
+      rcases e with ⟨_, _, _, _⟩ | ⟨i, aj⟩
+      · simp
+      · intro h
+        simp only [decide_eq_true_eq] at h
+        refine ⟨i, aj, List.mem_of_find?_eq_some hf, ?_, h⟩
+        have := List.find?_some hf
+        simpa [LedgerE.idx] using this
+  set ψL : R →+* L := (algebraMap C L).comp ψ with hψL
+  -- each generator's exponent, read
+  have hgr : ∀ g (hg : g ∈ gens), ∃ hs : g.expo σ Lg ∈ R, ψL ⟨_, hs⟩ ∈ S.A ∧
+      S.E (ψL ⟨_, hs⟩) = ψL ⟨_, hθ g hg⟩ := by
+    intro g hg
+    have hθ' : freeMono σ Lg (g.us.map (fun u : ℕ => (u : ℤ))) ∈ R := RadGen.mono_eq σ Lg g ▸ hθ g hg
+    obtain ⟨hs1, hA1, hE1⟩ :=
+      ledger_read σ Lg S R ψ ha hb hE _ (RadGen.check_us_nonabs (hgc g hg)) hθ'
+    have hs : g.expo σ Lg ∈ R := (RadGen.expo_eq σ Lg g).symm ▸ hs1
+    have e1 : (⟨_, hs⟩ : R) = ⟨_, hs1⟩ := Subtype.ext (RadGen.expo_eq σ Lg g)
+    have e2 : (⟨_, hθ g hg⟩ : R) = ⟨_, hθ'⟩ := Subtype.ext (RadGen.mono_eq σ Lg g)
+    exact ⟨hs, by rw [e1]; exact hA1, by rw [e1, e2]; exact hE1⟩
+  choose hsg hAg hEg using hgr
+  obtain ⟨hs2, hA2, hE2⟩ := ledger_read σ Lg S R ψ ha hb hE d.ms (coeffsOK_nonabs hok) hw
+  -- the generator sum, as a list over the attached generators
+  have hzipg : (gens.zip d.cs).map (fun gc => (gc.2 : FQ m) * gc.1.expo σ Lg) =
+      (gens.attach.zip d.cs).map (fun gc => (gc.2 : FQ m) * gc.1.1.expo σ Lg) := by
+    conv_lhs => rw [← List.attach_map_subtype_val gens]
+    rw [List.zip_map_left, List.map_map]; rfl
+  have hsumR : ∀ l : List ({g // g ∈ gens} × ℕ), ∃ h : (l.map fun gc =>
+      (gc.2 : FQ m) * gc.1.1.expo σ Lg).sum ∈ R, ψL ⟨_, h⟩ =
+        (l.map fun gc => (gc.2 : L) * ψL ⟨_, hsg gc.1.1 gc.1.2⟩).sum := by
     intro l
     induction l with
-    | nil => simp
-    | cons en l ih => simp only [List.foldr_cons, map_mul, map_zpow₀, ih]; rfl
-  exact hmap l₀
+    | nil => exact ⟨R.zero_mem, by simp only [List.map_nil, List.sum_nil]; exact map_zero ψL⟩
+    | cons gc l ih =>
+      obtain ⟨h, hψ⟩ := ih
+      have hmem : (gc.2 : FQ m) * gc.1.1.expo σ Lg ∈ R := R.mul_mem (natCast_mem R _) (hsg _ gc.1.2)
+      simp only [List.map_cons, List.sum_cons]
+      refine ⟨R.add_mem hmem h, ?_⟩
+      have : (⟨_, R.add_mem hmem h⟩ : R) = (gc.2 : R) * ⟨_, hsg _ gc.1.2⟩ + ⟨_, h⟩ :=
+        Subtype.ext (by simp)
+      rw [this, map_add, map_mul, map_natCast, hψ]
+  obtain ⟨hS, hψS⟩ := hsumR (gens.attach.zip d.cs)
+  have key := ExpLog.E_list_nsmul S (fun g : {g // g ∈ gens} => ψL ⟨_, hsg g.1 g.2⟩)
+    (gens.attach.zip d.cs) (fun p _ => hAg _ p.1.2)
+  have haj : aj ∈ R := ha _ hmemj
+  have e3 : (⟨aj, haj⟩ : R) = ⟨_, hS⟩ + ⟨_, hs2⟩ := Subtype.ext (by
+    simp only [Subring.coe_add]; rw [hrel, hzipg])
+  have hEj := ((hE _ hmemj).2 (fun _ _ _ h => by cases h))
+  have hσj : algebraMap C L (ψ ⟨_, hσ⟩) = S.E (ψL ⟨aj, haj⟩) := by
+    have : (⟨_, hσ⟩ : R) = ⟨(LedgerE.expK i aj).b σ, hb _ hmemj⟩ :=
+      Subtype.ext (by simp [LedgerE.b, hij])
+    rw [this]; exact hEj.symm
+  have hSA : ψL ⟨_, hS⟩ ∈ S.A := by rw [hψS]; exact key.1
+  have hE2' : S.E (ψL ⟨_, hs2⟩) = ψL ⟨_, hw⟩ := hE2
+  apply (algebraMap C L).injective
+  rw [hσj, e3, map_add, S.E_add (ψL ⟨_, hS⟩) hSA (ψL ⟨_, hs2⟩) hA2, hψS, key.2, hE2', map_mul,
+    map_list_prod, List.map_map]
+  congr 1
+  refine congrArg List.prod (List.map_congr_left fun p _ => ?_)
+  simp only [Function.comp_apply, map_pow]
+  rw [hEg _ p.1.2]
+  rfl
 
 end Risch.S2b
