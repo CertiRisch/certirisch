@@ -94,4 +94,24 @@ def eC : E := .mul (.mul (.mul (.mul (ex (.mul (q 2) e0)) (ex (.add X e0)))
 -- `exp(x + e)` (an x-free exp inside an x-dependent exp's argument) is in `S2bInR` v4
 #guard inScope (ex (.add X e0))
 
+/-! ## ADR 0064 §12–§13: the radical class, `top`'s denominator mentioning a radical
+
+Both inputs are `sfIn`, with no witness generator and no descent. Today they are refused `notFree`:
+under §12's N1-D3 no split exists, since the cofactors' denominators must be free of the dependent
+symbols, and `top`'s denominator mentions `√2` (in the tower, resp. in a coefficient). Under
+amendment F4 (the lead, 2026-12-12) the split takes a multiplier `d`, which `reduceTop` computes by
+norms, and both are to be answered (`rel`, with the part not elementary). This flip is from
+refused to `rel`, not between `integral` and `notElementary`, and it will be recorded in the ADR
+when it happens. -/
+
+/-- `√2 = exp(log 2 / 2)` -/
+def s2 : E := ex (.mul (q 1 2) (lg (q 2)))
+-- `e^{x²}/(x − √2)`: the tower denominator mentions `√2`
+def dRad1 : E := .mul (ex (.mul X X)) (.inv (.add X (.neg s2)))
+-- `e^{x²}/(1 + √2)`: a coefficient's denominator mentions `√2`
+def dRad2 : E := .mul (ex (.mul X X)) (.inv (.add (q 1) s2))
+#guard sfIn dRad1 && sfIn dRad2
+#guard runEKind dRad1 == "refused notFree"
+#guard runEKind dRad2 == "refused notFree"
+
 end Risch.S2b.TestsRunE

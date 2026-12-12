@@ -132,7 +132,8 @@ def radRoute (P : (m : ℕ) → RunParamsE (FQ m)) (rad : RelProp) (pp : PtProp)
       freeE rep pp k (nEL e₀) (o.ledger.filter fun ent => !cand.1.dep.contains ent.idx)
   match (rad cf.σ o.ledger o.top).find? ok with
   | none => none
-  | some (rc, sc) => some (rc, sc, sc.fs.map fun fi => ⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩)
+  | some (rc, sc) => some (rc, sc, (sc.parts cf.σ o.ledger rc).map fun fi =>
+      ⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩)
 
 /-- **C-D3 (v3; v2 M-1, H-3; re-review N-1, N-2, the CE2 hook). S2b's run**, over its run
 parameters `P` (`RunParamsE.dyn` in the headline; stubs in the tests, M-1), a relation proposer
