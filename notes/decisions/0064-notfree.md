@@ -1773,3 +1773,57 @@ mutants. Then N1-S4's proof; checkpoint as before, trigger 7,000 raw for N1.2."
 (`ofP_eq_sum`, `eq_sum_div`, proved), the first step of `toPair`'s exactness.
 
 **Decision needed:** sign off the trust base `14ca587f`.
+
+### 16.9 Checkpoint: the proposer cannot see the walk (2026-12-12; for decision)
+
+**The lead's decision (2026-12-12), verbatim:** "Trust base 14ca587f signed off. Gate adr64-s4 (K and
+W, producer port, tests) so it lands before N1-S4's proof work, then continue N1-S4; checkpoints as
+before, trigger 7,000 raw for N1.2."
+
+**The gate passed:** merge `b33ebf96`, record `f96d39ed`, 44 m 23 s. K, W, the producer port, the
+tests and the trust base `14ca587f` are on `main`.
+
+**The gap in §16.6's conclusion.**
+- §16.6 planned the split's completeness through the mirrored walk. But the proposer's interface
+  (C-D12 `RelProp`, signed) receives only `σ`, the ledger and `top`, not the input or the
+  certificate's visits. So `radDyn` cannot run the mirrored walk.
+- The ported producer reads `top`'s canonical representation instead (`toPair`). Its completeness
+  needs the denominator `B` it reads to lie outside the relation ideal, or there is nothing to invert
+  even when `KummerRun` makes the algebra a field.
+- A reading `ψ` with `ψ(B) ≠ 0` gives that. But `ψ(B) ≠ 0` for the canonical `B` amounts to "a
+  readable `top` has a readable canonical denominator". That is canonical-form reasoning again,
+  though milder than §15.3's freeness fact:
+  - at each tower level, division by a monic denominator stays in the readable subring;
+  - at the coefficient level, coprimality (`CopCert`, the UFD), the route §15.3 checked.
+- The mirrored walk avoids it. Its denominator is the product of the inverted subterms' numerators.
+  Each of those has a nonzero reading because the input is defined, by induction over the walk, with
+  no canonical form.
+- Both routes also need a reading `ψ` of `R_D` at real values: `σ ↦` the ledger's real radicals.
+  TB-S7's ledger readings (`absorbed_core`) give it.
+
+**Options:**
+- **(M) Pass the walk to the proposer (recommended).**
+  - `RelProp` gains the input's subterms and the certificate's visits. Both are already computed and
+    checked by the run, so this respects rule 9c.
+  - `radRoute` passes them (it gains the certificate `c`, which `relRoute` has).
+  - `radDyn`'s producer computes `A/B` by the mirrored walk (the spike's prototype) instead of
+    `toPair`.
+  - Completeness: the simulation lemma (started in the spike) plus readability of `B` by
+    induction.
+  - Signed texts: C-D12 `RelProp`, N1-D5 `radRoute`, C-D13's body.
+  - **Estimate: 500–1,000.**
+- **(C′) Keep the interface, and prove the canonical denominator readable.** Monic division per level
+  in the readable subring, plus coefficient coprimality. No signed change. **Estimate: 600–1,300.**
+
+**Revised N1-S4 estimate.**
+- §16.4's K + W total was 2,500–6,000.
+- (M) or (C′) replaces part of W's 900–2,200 for completeness.
+- The real-value reading `ψ` adds 200–500.
+- The Smith form's correctness (`gensOf`, for `RadCert.check`'s completeness) looks like the upper
+  end of its 300–700: the `smith` routine's invariants must be proved, and `gensOf` checks none of
+  them.
+- New range: **3,000–6,500**, against about 4,570 left under the trigger.
+
+**Decision needed:** (M) or (C′). Until then I work on the pieces either option needs:
+`RadCert.check`'s completeness (the Smith form), `RadFlatRun` carried to the output, `freeE` on the
+free entries, and the assembly.
