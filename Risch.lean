@@ -1843,6 +1843,7 @@ import Risch.S2b.RadKummer
 import Risch.S2b.RadWalk
 import Risch.S2b.RadFree
 import Risch.S2b.Rad
+import Risch.S2b.RadDyn
 import Risch.S2b.E2.WeakNormN4
 import Risch.S2b.E2.WeakNormModel
 import Risch.S2b.E2.Descent

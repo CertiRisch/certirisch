@@ -3330,15 +3330,33 @@ structure ExpCompleteOn_C {rep : FQRep} (S : ExprK (FQ k) → Prop)
 end D_ExpCompleteOn_C
 
 section D_relDyn_C
+-- ADR 0064 N1.2: C-D13's body is radDyn (signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
 universe v
 variable {k : ℕ}
 open Risch.Roots
-def relDyn_C : RelProp := fun _ _ _ => []
+def relDyn_C : RelProp := RadDyn.radDyn
 example : @S2bStatements.relDyn_C = @Risch.S2b.relDyn := rfl
 end D_relDyn_C
+
+section D_radDyn_C
+-- ADR 0064 N1.2: C-D13's body (signed off 2026-12-12, §9, with §10's gensOf)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.S2b.RadDyn
+def radDyn_C : RelProp := fun {m n} σ Lg top =>
+  let k := m - σ.length
+  let (free, deps) := splitLedger σ Lg
+  if deps = [] then [] else
+  match gensOf Lg free deps with
+  | none => []
+  | some (gens, ders) =>
+    let rc : RadCert := ⟨gens, ders⟩
+    match reduceTop k σ Lg rc top with
+    | some sc => [(rc, sc)]
+    | none => []
+example : @S2bStatements.radDyn_C = @Risch.S2b.RadDyn.radDyn := rfl
+end D_radDyn_C
 
 section D_zrDyn_C
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
