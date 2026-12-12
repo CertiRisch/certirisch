@@ -541,3 +541,57 @@ N1.2's proof structure.
 2. The related-radicals gap: (a), (b) (recommended) or (c).
 3. A trigger for N1.2 given the re-estimate.
 4. The generator script's retirement (`s2b-gen-retire`).
+
+## 10. N1, option (a): the amended definitions, for sign-off (2026-12-12; draft `0064-draft/N1aDraft.lean`)
+
+**The lead's decisions (2026-12-12), verbatim:** "Generator-script retirement (s2b-gen-retire) signed
+off; gate it. radDyn: splitLedger and reduceTop signed off. Related radicals: option (a) before N1.2's
+completeness proof, so N1-S4 is proved once against the final generators. Let directSum's Smith form
+produce the monomial generators (a basis of the group the dependent exponents generate modulo the free
+lattice). Bring amended N1-D1/D2/D3/D6 and the revised gensOf/directSum for sign-off. Checkpoint once
+(a) and N1.1's proofs are re-established; trigger 7,000 raw for N1.2 including (a)."
+
+**The group and its basis.**
+- Notation: `B` the free entries, `D` the dependent ones, `r_j ∈ ℚ^B` dependent `j`'s coordinates.
+- The group is `G = (ℤ^B + Σ ℤ r_j)/ℤ^B ≅ ℤ^D/Rel`, where `Rel = {u | Σ u_j r_j ∈ ℤ^B}`.
+- The Smith form gives a basis `v_g` of `ℤ^D` with `Rel = ⊕ d_g v_g`. The classes with `d_g ≥ 2`
+  are a basis of `G`, of orders `n_g = d_g`.
+- The draft compiles against `main` after N1.1.
+
+**The amended texts:**
+- **N1-D1 (amended) `RadGen`:** a generator is a monomial `θ_g = Π_j σ_j^{us_{g,j}}` in the dependent
+  symbols (`us ≥ 0`), of order `n ≥ 2`, with `n·Σ us_j a_j = Σ ns_i a_i` over the free entries, so
+  `θ_g^{n_g} = w_g`. Exponents are chosen nonnegative: shifting `u_{g,j}` by `r_j`'s order changes
+  `θ_g` only by a free factor. So `θ_g` lies in `R_D = F[σ_D]` and `HypRad`'s reading is unchanged.
+- **N1-D1′ (new) `RadDer`:** every dependent symbol is derived,
+  `σ_j = Π_g θ_g^{cs_{j,g}} · Π_i b_i^{ms_{j,i}}`, checked by its exponent identity: an integer
+  relation, so no root of unity arises.
+- **N1-D2 (amended):** `RadCert` holds the generators and the derived symbols; the dependent entries
+  are the derived ones. New checks: `RadGen.check` (the monomial's exponents off the dependent entries
+  are zero) and `RadDer.check`. `RadCert.check` adds the derived symbols.
+- **N1-D3 (amended):** the split gains one term `(σ_j − Π θ_g^{cs}·w′_j)·k_j` per derived symbol.
+  The `k_j` obey the same side conditions as the `h_g`.
+- **N1-D6 (amended):** `HypRad` reads each generator's value as `ψ(θ_g)`, the monomial read by `ψ`.
+  The degree clause is over these values. The explicit `θ` list and its clause are dropped: `ψ`
+  fixes the values.
+- **`gensOf`/`directSum` (revised):** from `splitLedger`'s dependents, the relation lattice, its
+  Smith form with its transforms, the generators (`us = v_g mod the r_j's orders`), and each derived
+  symbol's `cs = (V⁻¹)_{j,·} mod d`, with `ms = r_j − Σ cs·q_g`, which is integral. It returns `none`
+  if the Smith form fails.
+- N1.1's certificates (one generator per symbol) are the case `θ_g = σ_{j_g}`, `σ_{j_g} = θ_g`. The
+  table in §9 (`2^{1/4}·√2`, `√2·2^{3/2}`, `2^{1/6}·2^{1/3}`) then gets one generator each:
+  `2^{1/4}`, `√2` and `2^{1/6}`.
+
+**Re-establishing N1.1's proofs** (with (a), under the 7,000 trigger):
+- **N1-S1:** for a monomial `θ`, the exponent `Σ us_j a_j` is read as a sum. Plus **N1-S1′** for a
+  derived symbol, the same argument with `n = 1`. 150–350.
+- **N1-S2:** unchanged. It is about values `θ_g ∈ F`, whatever produced them.
+- **N1-S3's setup:** the monomials read by the walk; the new split terms vanish by N1-S1′; the degree
+  clause read through `ψ(θ_g)`. 300–700.
+- Tests, pins and mutants for the new definitions: 200–400.
+- **Option (a) in all: 650–1,450.** N1.2 with (a): 2,950–6,850, against the trigger of 7,000.
+
+**Decisions needed:**
+1. Sign off the amended N1-D1/D2/D3/D6, the new N1-D1′, and the revised `gensOf`/`directSum`.
+2. After sign-off, the order of work: (a)'s definitions, N1.1's proofs re-established, then
+   `splitLedger`/`gensOf`/`reduceTop`, then a checkpoint.
