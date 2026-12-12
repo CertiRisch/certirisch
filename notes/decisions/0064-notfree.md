@@ -1540,3 +1540,162 @@ Together, 1,100–2,600.
    theory, no signed change).
 3. With K and/or W, I bring the amended texts as a draft (`0064-draft/N1S4Draft.lean`), compiled
    against `main`, with the checklist rows above. That is before any proof work.
+
+### 16.5 The lead's decisions (2026-12-12)
+
+**Verbatim:** "Gap (1): K (scope clause: the radical algebra is a field); PP to known debt alongside
+N1.3 (both need degree theorems). Gap (2): W, after a time-boxed spike (half a day or so) on its
+risk: write the mirrored walk for 2–3 inputs and start the lemma mapping it to the checker's top; if
+it avoids canonical forms, W; otherwise the canonical-form theory. Then bring the amended texts
+(N1-D7/N1-S4 scope for K, plus N1-D3/radRoute for W if chosen) as a draft compiled against main."
+
+**Known debt: PP**, the perfect-power reduction of §16.2, at 2,200–5,300 raw. It is filed with N1.3
+(non-vacuity, Mordell), since both need a degree theorem for several radicals. Until then,
+`KummerRun` excludes perfect-power radicands with a zero-divisor denominator from N1-S4's scope.
+
+### 16.6 The W spike: the mirrored walk avoids canonical forms (draft `0064-draft/N1S4Spike.lean`)
+
+**What was built.** The file compiles against `main` (`c2a9f9bc`) with no `sorry`; it is about 440
+lines.
+- **The structured ring.** `R = LvlK K' n [σ_D]` is sparse, with exponent vectors aligned with `D`.
+  `K'` is `subD m D`: `FQ.otherSubD` with a computable structure. `FQ.otherSubD` is a
+  `Subfield.closure`, so the field instance on its subtype does not compile; `subD_eq` shows the two
+  are the same subfield.
+- **The inclusion** `ι_R` (`RP.emb`): `σ_v ↦ cst (fvar v)`, coefficients by `LvlK.mapF`.
+- **The mirrored walk** (`mvisit`, `mwalk`) repeats `visitC`'s value computations on pairs `(A, B)`.
+  - Plain nodes are field operations.
+  - Constants are split over `σ_D` from any checked representative (`constRP`, `splitSP`).
+  - Pushes lift the pairs, with the step datum descended.
+  - `genE`, `rwE` and `rwL` read the mirrored tower's `θ`/`ρ` and the ledger's constants, split
+    the same way.
+
+**Result**, `ι_R(A)/ι_R(B)` against the checker's `top`:
+
+| input | `D` | level | mirror = `top` |
+|---|---|---|---|
+| `√2·e^{x²}` | 1 symbol | 1 | yes |
+| `e^{x²}/(x − √2)` | 1 | 1 | yes |
+| `1/(x − √2)` | 1 | 0 | yes |
+| `e^{x²}/(1 + √2)` | 1 | 1 | yes |
+| `√2·√3·e^{x²}` | 2 symbols | 1 | yes |
+| negative control: the mirror of `e^{x²}/(x − √2)` doubled | 1 | 1 | **no** |
+
+**The lemma, started (proved, no `sorry`):**
+- `emb_add`, `emb_neg`, `emb_c`, `emb_mul` (on well-formed exponent vectors) and `emb_up`. So `ι_R`
+  is a ring map that commutes with the level inclusion.
+- The value invariant `Rel v (A, B)`: `ι_R A = v·ι_R B` and `ι_R B ≠ 0`. It is kept by `·`
+  (`Rel.mul`), `+` (`Rel.add`), `⁻¹` (`Rel.inv`), free constants (`Rel.c`) and `up` (`Rel.up`).
+- `split_eval` (with `mono_modify` and `split_len`): a constant's split over `σ_D` is exact,
+  `Σ σ^e·c_e = s`.
+
+**Where canonical forms remain.** None at the tower levels.
+- **Values** go through `ι_R`, a ring map from a typed ring. No canonical denominator of a level
+  element is read.
+- **Constants** are split from any checked representative (`FQOps.rep?`). Only its evaluation is
+  used, not its canonicity. What remains is linking `spToFQ` to `FQ.mk`'s value through
+  `mk_eq_evF`. That is coefficient level and routine.
+- **Tower data.** The proof's mirror takes its tower from the run's tower, descended. The descent
+  reads the tower's coefficients, which is exactly `RadFlatRun` (i) (`towerFreeOfVar`): a signed
+  scope clause, already a hypothesis of N1-S4. The descent lemma is the one `rad_setup` uses.
+
+  The prototype instead descends its own pairs by a degree-0 test. That passes on these inputs but
+  would need cancellation in general, so the proof does not use it.
+
+**Left for the lemma:**
+- the push and ledger visits (`genL`, `genE`, `rwE`, `rwL`) against the descended tower;
+- the fold over `walkC`;
+- the `spToFQ`/`FQ.mk` link.
+
+My guess is 400–800 raw. That is inside §16.3's 900–2,200 for W's completeness, which also counts
+the producer over the free tower.
+
+**Decision rule applied:** the mirrored walk avoids tower-level canonical forms, so **W**.
+
+### 16.7 The amended texts, for sign-off (draft `0064-draft/N1S4Draft.lean`)
+
+The draft compiles against `main` (`c2a9f9bc`). The names carry a `K`/`W` suffix; on the branch they
+replace the signed ones.
+
+**K:**
+- **N1-D7″ `KummerRun` (new).** On every pass of pass 1 from every reached choice (as
+  `RadFlatRun`), with the pass's ledger split by `splitLedger` and the run's Smith-form generators
+  `gensOf` (C-D13's signed body): there are radicands `w_g` in the free field `F` (N1-D6's
+  `freeField`), equal to the generators' `freeMono` values, with `F[T_g]/(T_g^{n_g} − w_g)` a field
+  (`IsField` of the quotient of `MvPolynomial`).
+  - It reads the run's own generators, as `RadFlatRun` reads `splitLedger`.
+  - A version independent of the generators is possible. It would need the algebras of two Smith
+    bases shown isomorphic, about +200–400. I recommend the run's generators.
+- **N1-D7 (amended):** `S2bInN1 := S2bIn ∧ NoWitRun ∧ RadFlatRun ∧ KummerRun`.
+- **N1-S4:** the statement text is unchanged; the scope goes through the amended `S2bInN1`.
+  `RadFlatRun` is reproduced verbatim from `N1G1Draft.lean` (signed at §14.3).
+
+**W:**
+- **N1-D3a `subD` (new):** `FQ.otherSubD` with a computable structure (`subD_eq`).
+- **N1-D3b `RDE` and `RDE.emb` (new):** a structured element of `R_D` (monomials in `D` with
+  coefficients in the free tower) and its value in the full tower. Plus `RDE.wf`: every exponent
+  vector has `D`'s length.
+- **N1-D3 `SplitCertR` (amended, W).** The witnesses become:
+  - `D`;
+  - `fs` and `n0` in the free tower;
+  - `hs`, `ks`, `d`, `hs'` and `ks'` as `RDE`.
+
+  `N₀` is now a witness, typed free, where F4 computed it as `d − rels hs' ks'`.
+- **The check (amended):**
+  - `D` is the dependent symbols' variables;
+  - the lengths as F4;
+  - every `RDE` well formed;
+  - `N₀ ≠ 0`;
+  - F4's two identities: `ι(d) = ι(N₀) + rels hs' ks'` and
+    `ι(d)·top = Σ_e θ^e·ι(f_e) + rels hs ks`.
+
+  Every freeness and side clause that read a canonical form is gone. The check no longer takes
+  `rep`.
+- **`parts`:** `ι(f_e / N₀)`.
+- **C-D12 `RelProp`:** returns `SplitCertW`.
+- **N1-D5 `radRoute` (amended):** the W check and `sc.parts`. The candidate filter has the same shape.
+
+**Pre-sign-off checklist (the rows K and W add):**
+- **Rule 9c.**
+  - Witnesses: `D`, `fs`, `n0`, `hs`, `ks`, `d`, `hs'`, `ks'`, and the proposer's candidates.
+  - Computed by the run from `f`: `top`, the ledger, the `θ_g`, `w_g`, `w′_j`, `rels` and the box.
+    `D` is checked against `rc.dep`, which `RadCert.check` checks against the ledger.
+  - Nothing is supplied as problem data.
+- **Degenerate witnesses.** Each is a `#guard` in the draft:
+  - `N₀ = 0`: refused.
+  - `D = []`, so every symbol is "free": refused, `D` ≠ the dependent symbols.
+  - A missing part: refused (length).
+  - `N₀` off by a free constant: refused (the multiplier identity).
+  - Zero cofactors with `d = ι(1)` port today's stubs; to be added when the branch is amended.
+- **Honest control.** §13.2's example for `e^{x²}/(x − √2)`, with `d = x² − σ²`, `N₀ = x² − 2`,
+  `hs' = [−1]` and parts `x·t`, `t`: accepted.
+- **Negative control of the guards.** Flipping the honest guard and the `N₀ = 0` guard makes both
+  fail.
+- **K's rows**, to be backed when the branch is amended:
+  - `e^{x²}/(√4 + 2)` fails `KummerRun` and is refused, with `refused_meaning` holding.
+  - `e^{x²}/(√2 + 1)` passes and is answered `rel`.
+  - `√4·e^{x²}` is answered, as today.
+- **Conservativity (item 11).** `radRoute`'s filter is unchanged in shape. Every
+  `S2bRunE`/`S2bRadDyn` answer must stay as it is once `radDyn` is ported to W, including §14.1's
+  producer-answered `rel` rows.
+- **Mutants, for the trust base** when the branch is amended, from `mutate_common.py`, each beside a
+  passing sibling:
+  - the check without `D = dep`;
+  - without `N₀ ≠ 0`;
+  - without either identity;
+  - without `RDE.wf`;
+  - the parts undivided;
+  - `RDE.emb` without the monomial;
+  - `radRoute` with the old check;
+  - `KummerRun` with `IsField` dropped.
+
+**What follows sign-off:**
+1. Amend the branch: the texts, and `radDyn`'s `reduceTop` ported to the free tower. The spike's
+   `RP` arithmetic is its starting point.
+2. N1-S3's chain re-established. It is shorter: the parts are `ι` of free-tower elements, so their
+   descent goes.
+3. The pins and mutants regenerated (trust base, to the lead).
+4. Then N1-S4's proof as §16.4: assembly, `RadFlatRun` carried, `RadCert.check`'s completeness, the
+   split's completeness by the mirrored walk with F4's solve from `KummerRun`, and `freeE`.
+
+**Decision needed:** sign off K's texts (`KummerRun`, N1-D7) and W's texts (`subD`, `RDE`,
+`RDE.emb`, `RDE.wf`, the amended N1-D3 with its check and parts, `RelProp`, `radRoute`).
