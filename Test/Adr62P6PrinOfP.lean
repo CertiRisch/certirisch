@@ -1,5 +1,6 @@
 import Risch.AlgC.M4.P6.SupportP
 import Risch.AlgC.M4.P6.PrinKerP
+import Risch.AlgC.M4.P6.PrinColP
 import Risch.K0.CompatPl
 
 /-!
