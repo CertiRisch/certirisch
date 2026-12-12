@@ -141,4 +141,33 @@ def primeRBP (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ
       haveI := fact_irreducible_of_checkIrrZ _ (xAP_ext_cond inp.C hC h1).1 _ (xAP_ext_cond inp.C hC h1).2
       (degOnePrimeNF P).find (Nat.find (primeRBB_exists F P S₀ inp hC h1)) 1
 
+/-- `primeRBP` by the jump search (§2.29.23 (f)): each candidate prime is tested once. -/
+def primeRBPF (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput) (hC : ClassP inp.C) :
+    DegOnePrime (NF P) :=
+  match hA : basePtP inp.C with
+  | some (x₀, y₀) =>
+    primePJ (degOnePrimeNF P) (stepwise_NF P 1) (inp.C.baseChange (NF P)) (supportPK F P S₀ inp 0) (x₀ : NF P)
+      (y₀ : NF P) (primeRBA_exists F P S₀ inp hC x₀ y₀ (basePtP_sound inp.C x₀ y₀ hA))
+  | none =>
+    if h1 : (baseFactorP inp.C (xAPx inp.C hC)).natDegree = 1 then
+      primePJ (degOnePrimeNF P) (stepwise_NF P 1) (inp.C.baseChange (NF P)) (supportPK F P S₀ inp 0)
+        (xAPx inp.C hC : NF P) ((-(baseFactorP inp.C (xAPx inp.C hC)).coeff 0 : ℚ) : NF P)
+        (primeRBA_exists F P S₀ inp hC _ _ (nonWeier_lin inp.C _ (xAP_nonWeier inp.C hC) h1))
+    else
+      haveI := fact_irreducible_of_checkIrrZ _ (xAP_ext_cond inp.C hC h1).1 _ (xAP_ext_cond inp.C hC h1).2
+      (degOnePrimeNF P).find (jumpFind (degOnePrimeNF P) 1
+        (fun R => primeTestsRBP R inp.C (supportPK F P S₀ inp 0) (nfParams _ (xAP_ext_cond inp.C hC h1).1)
+          (xAPx inp.C hC)) (primeRBB_exists F P S₀ inp hC h1) (stepwise_NF P 1)) 1
+
+/-- **`primeRBP = primeRBPF`** (ADR 0062 §2.29.23 (f); compiled code only). -/
+@[csimp] theorem primeRBP_eq_F : @primeRBP = @primeRBPF := by
+  funext F P _ W₀ _ S₀ inp hC
+  unfold primeRBP primeRBPF
+  split
+  · rw [primeP_eq_J _ (stepwise_NF P 1)]
+  · split
+    · rw [primeP_eq_J _ (stepwise_NF P 1)]
+    · rw [jumpFind_eq]
+
 end Risch.AlgC.M4.P8
