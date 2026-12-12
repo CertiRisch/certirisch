@@ -8472,6 +8472,45 @@ Fermat quartic. The path is the branch `integrateM4` takes.
 - **Guards in `Test/`.** The four end-to-end R-B inputs are in `Adr62P8Rb` and `Adr62P8RbTors` (72 s and 89 s),
   which `run_tests.py`'s default 300 s limit bounds. No `BUDGET` entry is needed. The slow entries stay out of `Test/`.
 
+#### 2.29.22 Sign-off of S4, S5 and T2, and the §2.17 anchor (2026-12-12)
+
+**The lead (2026-12-12), verbatim:**
+
+> S4, S5 and T2 signed off on one condition: T2 must be exactly the
+> §2.17 text (completeOn_M4 : CompleteOn2 S4 integrateM4, S4 cumulative),
+> pinned against that original text. Then preflight and gate adr62-m4.
+> §2.29.19 deferred to a follow-up phase after the gate: scope both
+> options (fast prime field; tighter precision bound), preferring
+> @[csimp] proved-equal changes; the bound change comes with its own
+> sign-off. Also profile the five slow corpus entries then.
+
+**The condition holds, and is now pinned.** §2.29.18's pin check took T2's text from §2.29.18's block, which
+`make_block.py` extracts from the library, so it did not check against §2.17. `gen_p8.py` now also reads §2.17
+itself:
+- It collects every backticked `completeOn_M4 : …` and `S4 inp := …` in §2.17 and requires one distinct text of
+  each. §2.17 has T2 three times, all `CompleteOn2 S4 integrateM4`, and `S4` once,
+  `S3 inp ∨ (ClassP inp.C ∧ inp.den ≠ 0)`.
+- It emits `S4_217` from §2.17's `S4` text and pins it to the library's `Risch.AlgC.M4.S4` by `pin_def`.
+- It emits `completeOn_M4_217` from §2.17's T2 text over `S4_217`, proves it by the library's `completeOn_M4`, and
+  checks it by `#same_type` and `#same_binders`.
+- A `#guard` checks that §2.29.18's T2 text equals §2.17's.
+
+The check passes (rc 0, 46 checks: §2.29.18's 42 plus these 4).
+
+Negative controls (`test_p8_statements.py`): the 51 earlier cases plus 6 on §2.17's own text. Each of the
+following must fail:
+- `S4` made non-cumulative;
+- `S4` without `inp.den ≠ 0`;
+- `S4` with `∧` for `∨`;
+- one of T2's three occurrences changed to `S3`;
+- all three changed to `Risch.AlgC.M3.S3`.
+
+A whitespace-only change (rewrapping `S4`'s line) must pass. Result: **57 of 57 cases ok, exit 0** (`~/scratch/adr62/lean/test_p8_statements.log`).
+
+**Deferred (lead):** §2.29.19's two options are scoped in a follow-up phase after the gate, preferring `@[csimp]`
+changes proved equal to the signed bodies. A precision-bound change comes with its own sign-off. The five slow
+corpus entries (§2.29.21) are profiled then.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
