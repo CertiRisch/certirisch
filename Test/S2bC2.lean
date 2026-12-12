@@ -46,13 +46,14 @@ def relS : RelProp := fun {m n} σ Lg top =>
       | some r =>
         if 2 ≤ r.den then
           let d := r.den
-          let g : RadGen := ⟨j, d, (List.range Lg.length).map fun l => if l = ii then r.num else 0⟩
-          let rc : RadCert := ⟨[g]⟩
+          let g : RadGen := ⟨(List.range Lg.length).map (fun l => if l = jj then 1 else 0), d,
+            (List.range Lg.length).map fun l => if l = ii then r.num else 0⟩
+          let rc : RadCert := ⟨[g], [⟨j, [1], List.replicate Lg.length 0⟩]⟩
           let σj := σ.getD j 0
-          let w := g.w σ Lg
-          ((⟨List.replicate d 0, [top / LvlK.cst n (σj ^ d - w)]⟩ : SplitCertR m n) ::
+          let w := freeMono σ Lg g.ns
+          ((⟨List.replicate d 0, [top / LvlK.cst n (σj ^ d - w)], [0]⟩ : SplitCertR m n) ::
             (List.range d).map (fun i => (⟨(List.range d).map fun l =>
-              if l = i then top / LvlK.cst n (σj ^ i) else 0, [0]⟩ : SplitCertR m n)))
+              if l = i then top / LvlK.cst n (σj ^ i) else 0, [0], [0]⟩ : SplitCertR m n)))
           |>.map fun sp => (rc, sp)
         else []
       | none => []
@@ -128,9 +129,10 @@ def eSS : E := .mul (.mul s2 s3) ex2
 `σ₁² = 2`, `σ₃² = 3`, the box `[0,0], [0,1], [1,0], [1,1]`, the part `top/(σ₁σ₃)` at `[1,1]`. -/
 def relS2 : RelProp := fun {m n} σ Lg top =>
   if Lg.length = 4 then
-    let g1 : RadGen := ⟨1, 2, [1, 0, 0, 0]⟩
-    let g2 : RadGen := ⟨3, 2, [0, 0, 1, 0]⟩
-    [(⟨[g1, g2]⟩, ⟨[0, 0, 0, top / LvlK.cst n (σ.getD 1 0 * σ.getD 3 0)], [0, 0]⟩)]
+    let g1 : RadGen := ⟨[0, 1, 0, 0], 2, [1, 0, 0, 0]⟩
+    let g2 : RadGen := ⟨[0, 0, 0, 1], 2, [0, 0, 1, 0]⟩
+    [(⟨[g1, g2], [⟨1, [1, 0], [0, 0, 0, 0]⟩, ⟨3, [0, 1], [0, 0, 0, 0]⟩]⟩,
+      ⟨[0, 0, 0, top / LvlK.cst n (σ.getD 1 0 * σ.getD 3 0)], [0, 0], [0, 0]⟩)]
   else []
 
 -- a composite order (one generator, `n = 4`): answered
@@ -141,7 +143,7 @@ def relS2 : RelProp := fun {m n} σ Lg top =>
 #guard run eSS (rel := relS2) == "rel notElementary"
 -- the two-generator stub's certificate with one generator's order changed: refused
 #guard run eSS (rel := fun σ Lg top => (relS2 σ Lg top).map fun c =>
-  (⟨c.1.gens.map fun g => { g with n := 3 }⟩, c.2)) == "refused notFree"
+  (⟨c.1.gens.map fun g => { g with n := 3 }, c.1.ders⟩, c.2)) == "refused notFree"
 
 /-! ## (b) The witness guards -/
 
@@ -204,7 +206,7 @@ example : ExpSound (integrateE DY relS zrNone (ptFuel 64) false (towerBuilderFQ 
 square, so the irreducibility check passes; the split `σ·t = σ·t` passes for any `β`); only the
 relation's own check refuses it. -/
 def relForge : RelProp := fun σ Lg top =>
-  (relS σ Lg top).map fun c => (⟨c.1.gens.map fun g => { g with ns := g.ns.map (3 * ·) }⟩, c.2)
+  (relS σ Lg top).map fun c => (⟨c.1.gens.map fun g => { g with ns := g.ns.map (3 * ·) }, c.1.ders⟩, c.2)
 #guard run eS ptNone true relForge == "refused notFree"
 #guard run eZ ptNone true relForge == "refused notFree"
 /-- A proposer offering nothing: the relation route refuses -/
