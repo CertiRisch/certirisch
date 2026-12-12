@@ -595,3 +595,52 @@ lattice). Bring amended N1-D1/D2/D3/D6 and the revised gensOf/directSum for sign
 1. Sign off the amended N1-D1/D2/D3/D6, the new N1-D1′, and the revised `gensOf`/`directSum`.
 2. After sign-off, the order of work: (a)'s definitions, N1.1's proofs re-established, then
    `splitLedger`/`gensOf`/`reduceTop`, then a checkpoint.
+
+## 11. A gap in §10's signed N1-D1/D2, and amendment A1 (2026-12-12; stop for sign-off)
+
+**The lead's decisions (2026-12-12), verbatim:** "Signed off: amended N1-D1/D2/D3/D6, new N1-D1′,
+revised gensOf/directSum (§10). Order as proposed: (a)'s definitions, N1.1's proofs re-established,
+checkpoint; then splitLedger, gensOf, reduceTop, then N1-S4. Add the three related-radical probes as
+tests once gensOf has a body. Trigger stays at 7,000 raw." And: "Overnight: at the checkpoint after
+(a)'s definitions and N1.1's re-established proofs, write the report into the ADR and keep going:
+splitLedger, gensOf, reduceTop (bodies already signed off), the related-radical probe tests, then
+N1-S4. Stop only for signed-text changes, the 7,000 trigger, or a failed approach. Same
+documentation-only gate-failure rule."
+
+**The gap.** It was found while starting to code §10, before any Lean was written on the branch
+(`adr64-n12`, no commits).
+- §10's `RadGen.mono` reads `σ.getD p` and `RadGen.expo` reads `Lg.getD p`, both by **list
+  position** `p`.
+- `RadGen.check` allows `us_p ≠ 0` when `dep.contains p`. But `dep` holds entry **indices**:
+  `RadDer.check` finds `d.j` with `find? (idx == d.j)`, and `coeffsOK` tests `en.1.idx`.
+- No check and no stated invariant makes a ledger's positions equal its indices. I searched `Risch/S2b`
+  for such an invariant and found none. N1.1's `RadGen` read by index throughout (`find?`,
+  `σ.getD g.j`).
+
+**A certificate that passes the signed checks and claims something false.**
+- Take `Lg = [expK 1 0, logK 0 c b false]`, with `b` free of `σ₁`.
+- The certificate: `ders = [⟨1, [0], [0, 0]⟩]` (so `dep = [1]`) and `gens = [⟨[0, 1], 2, [0, 2]⟩]`.
+- Every signed check passes:
+  - `us₁ ≠ 0` with `dep.contains 1`;
+  - `coeffsOK`: position 0 has index 1, which is dependent, and its coefficient is 0;
+  - `expo = Lg[1].a = c·σ₀` and `2·c·σ₀ = 2·c·σ₀`;
+  - the radicand is `b²`;
+  - the derived symbol: `0 = 0·expo + 0`.
+- The generator claims `σ₁² = b²`. Under any consistent reading, `σ₁ = E(0) = 1` and `b` is
+  arbitrary, so the claim is false.
+- So N1-S1 for monomial generators, stated for any `Lg` like N1.1's, is false.
+- The run's ledgers may in fact list entries in index order; I have not established whether they do.
+  If they do, N1-S3 could carry that invariant instead. A1 removes the dependence altogether.
+
+**Amendment A1** (draft `0064-draft/N1aDraft.lean`, section `A1`; compiles). Read a generator through
+the entries, as `freeMono` already does:
+- `monoA = Π_e b_e^{us_e}` and `expoA = Σ_e us_e·a_e` over `Lg.zip us`.
+- `checkA`: `us_e ≠ 0` only on **exp entries whose index is dependent**, so `b_e = σ_{idx e} ∈ R_D`
+  and `E(a_e) = b_e`.
+- Everything else as signed. `HypRad`'s `hθ` and `SplitCertR.check`'s `θ` then read `monoA σ Lg g`.
+- `gensOf`'s output changes only in where `us` is placed: by the dependents' ledger positions.
+- The estimate is unchanged.
+
+**Decision needed:** sign off A1, or keep the signed text and have N1-S1/N1-S3 carry a
+positions-equal-indices hypothesis, proved for the run's ledgers. That hypothesis would need its own
+proof, about 100–300 raw if the builder keeps index order.
