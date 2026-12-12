@@ -8311,7 +8311,8 @@ Built and checked on the kept example (commit 57af522e; full `lake build` green,
 `Classical.choice`, `Quot.sound`). `ordRedP` on factor 2, under the gate lock
 (`~/scratch/adr62/p8/prof/ordfull.lean`): coordinate 0 gives `some 21` in **857 s** (was 1,672 s), and coordinate 1
 gives `some 3` in 0.03 s. These are the same answers as before. `Test/Adr62P8RemB.lean` (12 s, 4.9 GB) and
-`Test/Adr62P8ResDiv.lean` (18 s, 5.9 GB) pass unchanged.
+`Test/Adr62P8ResDiv.lean` (18 s, 5.9 GB) pass unchanged. The P7 tests also pass unchanged (not under the lock): `PrimeP` 4.2 s, `RemP` 4.3 s, `Run` 27 s (was 41 s), `RunExt`
+29 s (was 45 s), `RunTors` 114 s (was 169 s), each at 4.9–5.9 GB.
 
 **The remaining cost is `ZMod p` arithmetic.** All of this is evaluated by `#eval`, interpreted. Measured on 10⁷
 iterations:
