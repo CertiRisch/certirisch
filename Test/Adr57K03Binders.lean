@@ -645,6 +645,7 @@ import Risch.AlgC.M4.P8.TorsionPK
 import Risch.AlgC.M4.P8.RemBlocksP
 import Risch.AlgC.M4.P8.RbBranchP
 import Risch.AlgC.M4.P8.RemValP
+import Risch.AlgC.M4.P8.RemBlocksValP
 import Risch.AlgC.M4.P6.FibNFFibreP
 import Risch.AlgC.M4.P6.ResNFP
 import Risch.AlgC.M4.P6.SuppAuxP
@@ -1246,6 +1247,12 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M4.P8.yVal_ldyZ, "G"),
   (`Risch.AlgC.M4.P8.yVal_mulMatZ, "G"),
   (`Risch.AlgC.M4.P8.y_mul_y, "G"),
+  (`Risch.AlgC.M4.P8.block_termsP, "G"),
+  (`Risch.AlgC.M4.P8.eVal_foldl_bsubP, "G"),
+  (`Risch.AlgC.M4.P8.gVal_remBlocksP, "G"),
+  (`Risch.AlgC.M4.P8.kx_nil, "G"),
+  (`Risch.AlgC.M4.P8.yVal_pCoordsZ, "G"),
+  (`Risch.AlgC.M4.P8.yVal_yConstP, "G"),
   (`Risch.AlgC.M4.P8.evalAt_bc, "G"),
   (`Risch.AlgC.M4.P8.overPlσP_down, "G"),
   (`Risch.AlgC.M4.P8.pt_root_injective_P, "G"),
