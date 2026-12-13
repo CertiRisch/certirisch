@@ -269,4 +269,137 @@ lemma gv_great (i : Fin C.n) (z : A) (hzd : z ∣ dm C B i) (hzp : z ∣ tp p) :
 end GcdData
 
 
+/-! ## The generators of the trace radical -/
+
+section Gens
+
+local notation "tp" => CPolynomial.toPoly
+local notation "A" => Polynomial K
+
+open Risch.GC.Bridge
+
+variable {C : Curve K} {B : OrderBasis K} {p : Poly K} [Nontrivial (FF C)]
+  (hF : KR.BasisFacts C B (c1Of C B p)) (hp : tp p ≠ 0)
+include hF hp
+
+local notation "Irad" => Maximal.traceRad (KR.ord hF) (tp p)
+
+/-- `G_l = Σ_r V_{rl} h_l b_r`. -/
+noncomputable def Gel (C : Curve K) (B : OrderBasis K) (p : Poly K) [Nontrivial (FF C)] (l : Fin C.n) : FF C :=
+  KR.elt B C (fun r => Vm C B r l * hv C B p l)
+
+omit hF hp in
+lemma elt_V_h (c' : Fin C.n → A) :
+    KR.elt B C (Matrix.mulVec (Vm C B) (fun i => hv C B p i * c' i)) = ∑ l, c' l • Gel C B p l := by
+  rw [elt_mulVec]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  rw [Gel, mul_comm, ← smul_eq_mul, smul_assoc]
+  congr 1
+  rw [Algebra.smul_def, ← KR.elt_smul]; congr 1; funext r; ring
+
+/-- **The trace radical is the `K[x]`-span of the `G_l`.** -/
+theorem memI_span (z : FF C) : z ∈ Irad ↔ ∃ c' : Fin C.n → A, z = ∑ l, c' l • Gel C B p l := by
+  obtain ⟨hUT, hV, Ui, hUi⟩ := dg_spec C B p
+  have key := fun x => traceRad_coords_iff hp (KR.Tm (c1Of C B p) C.n) (Um C B) Ui (Vm C B) (Vim C B)
+    (dm C B) (gv C B p) (hv C B p) (alv C B p) (bev C B p) hUT hUi hV (p_eq_gh hp) (bez_g hp) (gv_dvd_d hp) x
+  constructor
+  · intro hz
+    obtain ⟨x, rfl⟩ := (KR.mem_ord_iff hF z).1 hz.1
+    obtain ⟨c', hc'⟩ := (key x).1 ((memI_iff hF x).1 hz)
+    exact ⟨c', by rw [hc', elt_V_h]⟩
+  · rintro ⟨c', rfl⟩
+    rw [← elt_V_h]
+    exact (memI_iff hF _).2 ((key _).2 ⟨c', rfl⟩)
+
+lemma Gel_mem_I (l : Fin C.n) : Gel C B p l ∈ Irad :=
+  (memI_span hF hp _).2 ⟨fun l' => if l' = l then 1 else 0, by simp [ite_smul]⟩
+
+/-- The `G_l` are linearly independent over `K[x]`. -/
+lemma Gel_indep (c c' : Fin C.n → A) (he : ∑ l, c l • Gel C B p l = ∑ l, c' l • Gel C B p l) : c = c' := by
+  obtain ⟨_, hV, _⟩ := dg_spec C B p
+  rw [← elt_V_h, ← elt_V_h] at he
+  have h1 := KR.elt_injective hF he
+  have h2 := congrArg (Matrix.mulVec (Vim C B)) h1
+  rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hV, Matrix.one_mulVec, Matrix.one_mulVec] at h2
+  funext l
+  have := congrFun h2 l
+  exact mul_left_cancel₀ (fun h0 => hp (by rw [p_eq_gh hp l, h0, mul_zero])) this
+
+omit hp in
+/-- `p ∈ I`. -/
+lemma p_mem_I : algebraMap A (FF C) (tp p) ∈ Irad := by
+  refine ⟨(KR.ord hF).algebraMap_mem _, fun w => ?_⟩
+  rw [show (⟨algebraMap A (FF C) (tp p), (KR.ord hF).algebraMap_mem _⟩ : KR.ord hF) = algebraMap A (KR.ord hF) (tp p)
+    from rfl, ← Algebra.smul_def, map_smul, smul_eq_mul]
+  exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
+
+omit hF hp in
+lemma vecL_unit (mm : Fin C.n) :
+    KR.vecL B C ((List.range C.n).map fun t => if t = mm.1 then (1 : Poly K) else 0) = KR.bv B C mm := by
+  rw [KR.vecL]
+  rw [Finset.sum_eq_single mm]
+  · simp [lget]
+  · intro b _ hb
+    simp [lget, b.2, Fin.val_ne_of_ne hb]
+  · simp
+
+omit hF hp in
+lemma vecL_GOf (j : Fin C.n) : KR.vecL B C (GOf C B p j) = Gel C B p j := by
+  rw [KR.vecL_eq_elt, Gel]
+  congr 1; funext r
+  simp [GOf, lget, r.2, CPolynomial.toPoly_mul, Vm, toMatR, hv]
+
+omit hF hp in
+lemma ofL_toL {r c : ℕ} (M : Matrix (Fin r) (Fin c) (Poly K)) : ofL (toL M) r c = M :=
+  Matrix.ext fun i j => by simp [ofL, mget_toL _ _ _ i.2 j.2]
+
+omit hF hp in
+lemma dg_ViV : ofL (dgOf C B).2.2.1 C.n C.n * ofL (dgOf C B).2.1 C.n C.n = 1 := by
+  simp only [dgOf, diagT, ofL_toL]
+  exact (diag_spec eucPoly (ofL (TOf C B) C.n C.n)).2.1
+
+omit hF in
+lemma hOf_ne (l : Fin C.n) : lget (hOf C B p) l ≠ 0 := fun h0 => hp (by
+  rw [p_eq_gh (B := B) hp l, hv, h0, CPolynomial.toPoly_zero, mul_zero])
+
+/-- **`Cw` is the multiplication table of the `b_mm` on the `G_j`** (the producer's (c5) coordinates). -/
+theorem Cw_spec (j mm : Fin C.n) :
+    KR.bv B C mm * Gel C B p j = ∑ l : Fin C.n, tp (lget (((CwOf C B p).getD j []).getD mm []) l) • Gel C B p l := by
+  have hmem : KR.bv B C mm * Gel C B p j ∈ Irad :=
+    traceRad_ideal hF (Submodule.subset_span ⟨mm, rfl⟩) (Gel_mem_I hF hp j)
+  obtain ⟨c', hc'⟩ := (memI_span hF hp _).1 hmem
+  set v := cmul (c1Of C B p) C.n ((List.range C.n).map fun t => if t = mm.1 then (1 : Poly K) else 0) (GOf C B p j)
+    with hv_def
+  have hvL : KR.vecL B C v = KR.elt B C (Matrix.mulVec (Vm C B) (fun i => hv C B p i * c' i)) := by
+    rw [hv_def, KR.vecL_cmul hF, vecL_unit, vecL_GOf, hc', elt_V_h]
+  rw [KR.vecL_eq_elt] at hvL
+  have hcoord := KR.elt_injective hF hvL
+  let c'' : List (Poly K) := List.ofFn fun l : Fin C.n => (CPolynomial.ringEquiv (R := K)).symm (c' l)
+  have hc'' : ∀ l : Fin C.n, tp (lget c'' l) = c' l := by
+    intro l
+    simp only [c'', lget, List.getD_eq_getElem?_getD, List.getElem?_ofFn, l.2]
+    simp only [List.ofFnNthVal, dif_pos l.2, Option.getD_some, Fin.eta]
+    rw [← CPolynomial.ringEquiv_apply]; exact RingEquiv.apply_symm_apply _ _
+  have hvr : ∀ r < C.n, lget v r =
+      ∑ t ∈ Finset.range C.n, mget (dgOf C B).2.1 r t * (lget (hOf C B p) t * lget c'' t) := by
+    intro r hr
+    apply CPolynomial.toPoly_injective
+    have := congrFun hcoord ⟨r, hr⟩
+    simp only at this
+    rw [this, Matrix.mulVec, dotProduct, show tp (∑ t ∈ Finset.range C.n,
+      mget (dgOf C B).2.1 r t * (lget (hOf C B p) t * lget c'' t)) = ∑ t ∈ Finset.range C.n,
+      tp (mget (dgOf C B).2.1 r t * (lget (hOf C B p) t * lget c'' t)) from map_sum tpH _ _,
+      ← Fin.sum_univ_eq_sum_range (fun t => tp (mget (dgOf C B).2.1 r t * (lget (hOf C B p) t * lget c'' t)))]
+    refine Finset.sum_congr rfl fun t _ => ?_
+    simp only [CPolynomial.toPoly_mul, hc'' t, Vm, toMatR, Matrix.of_apply, hv]
+  have hcw := cw_coords (dgOf C B).2.1 (dgOf C B).2.2.1 C.n (hOf C B p) c'' v dg_ViV (fun l hl => hOf_ne hp ⟨l, hl⟩) hvr
+  have key : ∀ l : Fin C.n, tp (lget (((CwOf C B p).getD j []).getD mm []) l) = c' l := by
+    intro l
+    rw [← hc'' l, ← hcw l l.2]
+    simp [CwOf, lget, j.2, mm.2, l.2, hv_def]
+  rw [hc']
+  exact Finset.sum_congr rfl fun l _ => by rw [key l]
+
+end Gens
+
 end Risch.GC.R2
