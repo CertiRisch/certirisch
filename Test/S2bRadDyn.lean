@@ -131,7 +131,7 @@ def splitChk (e₀ : E0) (g : ∀ {m n : ℕ}, SplitCertR m n → SplitCertR m n
     match repOfC cf.ι (nEL e₀) cf.σ (e₀.mapC cf.ι) c with
     | .error _ => none
     | .ok o =>
-      match radDyn cf.σ o.ledger o.top with
+      match radDyn (e₀.mapC cf.ι).subterms c.visit cf.σ o.ledger o.top with
       | [(rc, sc)] => some (rc.check repT 0 cf.σ o.ledger &&
           (g sc).check 0 cf.σ o.ledger rc o.top)
       | _ => none

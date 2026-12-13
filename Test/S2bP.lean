@@ -37,7 +37,7 @@ def DY (m : ℕ) : RunParamsE (FQ m) := Risch.S2b.E1b.RunParamsE.dyn (rootFinder
 
 /-- The run's answer kind, with the placeholder relation proposer (no candidates) and `zrNone`. -/
 def run (e : E) (pp : PtProp := ptNone) : String :=
-  match integrateE DY (fun _ _ _ => []) zrNone pp true (towerBuilderFQ 0) repT e with
+  match integrateE DY (fun _ _ _ _ _ => []) zrNone pp true (towerBuilderFQ 0) repT e with
   | .viaP .. => "viaP" | .ranAbs .. => "abs" | .ranGen .. => "gen" | .ranAbsW .. => "absW"
   | .ranGenW .. => "genW" | .ranRel .. => "rel"
   | .refused (.builder _) => "refused builder" | .refused (.unchecked _) => "refused unchecked"

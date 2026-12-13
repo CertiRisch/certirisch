@@ -170,11 +170,11 @@ def casePt (l : String) (e : E) : IO Unit := do
 /-! ## (a2) The relation route: `integrateE` with `relS` -/
 
 /-- S2bC1/C2's stub radical proposer `relS` (ADR 0064 N1), copied from `Test/S2bC2.lean`. -/
-def relS : RelProp := fun σ Lg top =>
+def relS : RelProp := fun sub vs σ Lg top =>
   -- ADR 0064 §16.7 (W): the split's witnesses are typed over the free tower, so the hand-built split
   -- (which divided `top` in the full tower) is replaced by the run's proposer `radDyn`, restricted
   -- to one generator as the stub was
-  (RadDyn.radDyn σ Lg top).filter fun c => c.1.gens.length ≤ 1
+  (RadDyn.radDyn sub vs σ Lg top).filter fun c => c.1.gens.length ≤ 1
 
 def runRel (rF rB : FQRep) (e : E) : String :=
   kindR (integrateE (fun m => E1b.RunParamsE.dyn (rootFinderFQ (k := m) rF)) relS zrNone ptNone

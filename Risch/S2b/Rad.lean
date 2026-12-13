@@ -206,10 +206,11 @@ def SplitCertR.check (k : ℕ) {n : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE 
   decide (sc.d.emb * top = ((box.zip sc.fs).map fun ef => mono ef.1 * ι ef.2).sum +
     rels σ Lg rc (sc.hs.map RDE.emb) (sc.ks.map RDE.emb))
 
-/-- **C-D12 (amended, W). The radical proposer** (untrusted): candidates, each re-checked by N1-D2
-and N1-D3; the run takes the first that passes. -/
-abbrev RelProp := ∀ {m n : ℕ}, List (FQ m) → List (LedgerE (FQ m)) → LvlK (FQ m) n →
-  List (RadCert × SplitCertR m n)
+/-- **C-D12 (amended, W and M; signed off 2026-12-12). The radical proposer** (untrusted): from the input's subterms and the
+certificate's visits (both the run's), the symbols, the ledger and `top`: candidates, each re-checked
+by N1-D2 and N1-D3; the run takes the first that passes. -/
+abbrev RelProp := ∀ {m n : ℕ}, List (ExprK (FQ m)) → List (ℕ × AnnC (FQ m)) → List (FQ m) →
+  List (LedgerE (FQ m)) → LvlK (FQ m) n → List (RadCert × SplitCertR m n)
 
 end Rad
 

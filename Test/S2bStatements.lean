@@ -1808,9 +1808,8 @@ section D_RelProp_C
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
--- C-D12 amended (ADR 0064 N1-D4, signed off 2026-12-11): the radical proposer
-abbrev RelProp_C := ∀ {m n : ℕ}, List (FQ m) → List (LedgerE (FQ m)) → LvlK (FQ m) n →
-  List (RadCert × SplitCertR m n)
+abbrev RelProp_C := ∀ {m n : ℕ}, List (ExprK (FQ m)) → List (ℕ × AnnC (FQ m)) → List (FQ m) →
+  List (LedgerE (FQ m)) → LvlK (FQ m) n → List (RadCert × SplitCertR m n)
 example : @S2bStatements.RelProp_C = @Risch.S2b.RelProp := rfl
 end D_RelProp_C
 
@@ -2749,7 +2748,7 @@ theorem radRoute_sound (rad : RelProp) (pp : PtProp) (rep : FQRep) {k : ℕ} (e�
       (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hd : o.descent = none) (hW : c.hasW = false)
     (rc : RadCert) (sc : SplitCertR (k + nEL e₀) o.n)
     (parts : List (Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f))
-    (hr : radRoute P rad pp rep e₀ o = some (rc, sc, parts))
+    (hr : radRoute P rad pp rep e₀ c o = some (rc, sc, parts))
     (C L : Type) [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
     (κ : FQ k →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
@@ -2774,7 +2773,7 @@ open Risch.Build (ExpLog)
 open scoped Differential
 variable {k : ℕ}
 def radRoute_C (P : (m : ℕ) → RunParamsE (FQ m)) (rad : RelProp) (pp : PtProp) (rep : FQRep)
-    (e₀ : ExprK (FQ k)) (o : RepOutC (FQ k) (FQ (k + nEL e₀))) :
+    (e₀ : ExprK (FQ k)) (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀))) :
     Option (RadCert × SplitCertR (k + nEL e₀) o.n ×
       List (Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f)) :=
   let cf := cfFQ rep k (nEL e₀)
@@ -2782,7 +2781,7 @@ def radRoute_C (P : (m : ℕ) → RunParamsE (FQ m)) (rad : RelProp) (pp : PtPro
     cand.1.check rep k cf.σ o.ledger && cand.2.check k cf.σ o.ledger cand.1 o.top &&
       cand.1.dep.all (fun j => towerFreeOfVar rep (symVar k j) o.T) &&
       freeE rep pp k (nEL e₀) (o.ledger.filter fun ent => !cand.1.dep.contains ent.idx)
-  match (rad cf.σ o.ledger o.top).find? ok with
+  match (rad (e₀.mapC cf.ι).subterms c.visit cf.σ o.ledger o.top).find? ok with
   | none => none
   | some (rc, sc) => some (rc, sc, sc.parts.map fun fi =>
       ⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩)
@@ -2814,7 +2813,7 @@ where
     -- S2b-C1 (the lead, 2026-12-03, decision (a)): a witness certificate is refused here until S2b-W
     if !kummer || c.hasW then .refused .notFree
     else
-      match radRoute P rel pp rep e₀ o with
+      match radRoute P rel pp rep e₀ c o with
       | none => .refused .notFree
       | some (rc, sc, parts) => .ranRel c o h hd rc sc parts
   /-- A checked certificate, run; `onNotFree` is called without a descent and a free ledger.
@@ -3434,9 +3433,9 @@ example : @S2bStatements.relDyn_C = @Risch.S2b.relDyn := rfl
 end D_relDyn_C
 
 section D_radDyn_C
--- ADR 0064 N1.2: C-D13's body (signed off 2026-12-12, §9, with §10's gensOf)
+-- ADR 0064 N1.2: C-D13's body (signed off 2026-12-12, §9, with §10's gensOf; W; M, signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.S2b.RadDyn
-def radDyn_C : RelProp := fun {m n} σ Lg top =>
+def radDyn_C : RelProp := fun {m n} sub vs σ Lg _top =>
   let k := m - σ.length
   let (free, deps) := splitLedger σ Lg
   if deps = [] then [] else
@@ -3444,7 +3443,7 @@ def radDyn_C : RelProp := fun {m n} σ Lg top =>
   | none => []
   | some (gens, ders) =>
     let rc : RadCert := ⟨gens, ders⟩
-    match reduceTop k σ Lg rc top with
+    match reduceTop (n := n) k sub vs σ Lg rc with
     | some sc => [(rc, sc)]
     | none => []
 example : @S2bStatements.radDyn_C = @Risch.S2b.RadDyn.radDyn := rfl

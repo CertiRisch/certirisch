@@ -263,31 +263,6 @@ def constWP (rep : FQRep) (G n : ℕ) (y : FQ m) : Option (WP m D n × WP m D n)
 def fadd {n : ℕ} (a b : WP m D n × WP m D n) : WP m D n × WP m D n :=
   (WP.add (WP.mul a.1 b.2) (WP.mul b.1 a.2), WP.mul a.2 b.2)
 
-/-- **`top` as a fraction `A/B` over the free tower** (untrusted): its representation read level by
-level, each coefficient split over `D`. -/
-def toPair (rep : FQRep) (G : ℕ) : (n : ℕ) → LvlK (FQ m) n → Option (WP m D n × WP m D n)
-  | 0, v => do
-    let V := D.length + G
-    let x : WP m D 0 := WP.cst V (LvlK.x 0)
-    let side := fun (p : CompPoly.CPolynomial (FQ m)) => do
-      let cs ← (List.range (p.natDegree + 1)).mapM fun i => constWP rep G 0 (p.coeff i)
-      pure ((cs.zipIdx.map fun ci => (WP.mul ci.1.1 (WP.pow V x ci.2), ci.1.2)).foldl fadd
-        ([], WP.cst V 1))
-    let a ← side v.1.num
-    let b ← side v.1.den
-    pure (WP.mul a.1 b.2, WP.mul a.2 b.1)
-  | n + 1, v => do
-    let V := D.length + G
-    let t : WP m D (n + 1) := WP.cst V (LvlK.t n)
-    let upP := fun (p : WP m D n) => (p.map fun u => (u.1, LvlK.up u.2) : WP m D (n + 1))
-    let side := fun (p : CompPoly.CPolynomial (LvlK (FQ m) n)) => do
-      let cs ← (List.range (p.natDegree + 1)).mapM fun i => toPair rep G n (p.coeff i)
-      pure ((cs.zipIdx.map fun ci => (WP.mul (upP ci.1.1) (WP.pow V t ci.2), upP ci.1.2)).foldl fadd
-        ([], WP.cst V 1))
-    let a ← side v.1.num
-    let b ← side v.1.den
-    pure (WP.mul a.1 b.2, WP.mul a.2 b.1)
-
 /-- Gaussian elimination on augmented rows `[a_0, …, a_{c−1}, b]` (`none` if singular). -/
 def gaussSolve {F : Type} [Field F] [DecidableEq F] : ℕ → List (List F) → Option (List F)
   | 0, _ => some []
@@ -342,17 +317,97 @@ def backW {n : ℕ} (Lg : List (LedgerE (FQ m))) (rc : RadCert) (dep : List ℕ)
     ((rc.gens.zip eT).foldl (fun e ge =>
       List.zipWith (· + ·) e ((thetaExp Lg rc D dep ge.1).map (· * ge.2))) eD, t.2))
 
-/-- **`reduceTop` (untrusted; ported to the free tower, W, ADR 0064 §16.7).** `top = A/B` over the
-free tower (`toPair`). `B` is inverted in the box algebra `K'(T)/(T_g^{n_g} − w_g)` from the reduced
-columns of `T^e·B` (Gaussian elimination), giving `Z`. The multiplier is `d = B·Z(θ)` with `N₀` its
-box coefficient at `0`, and the parts come from reducing `Z·A`. -/
-def reduceTop {m n : ℕ} (k : ℕ) (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (rc : RadCert)
-    (top : LvlK (FQ m) n) : Option (SplitCertR m n) := do
+end W
+
+section Mirror
+
+variable {m : ℕ} {D : List ℕ}
+
+/-- A pair's value in the full tower (`σ_v ↦ fvar v`; the `T` part is zero here). -/
+def wpEmb {n : ℕ} (p : WP m D n) : LvlK (FQ m) n :=
+  (p.map fun t => LvlK.cst n (((D.zip t.1).map fun ve =>
+      (if h : ve.1 < m + 1 then FQ.fvar m ⟨ve.1, h⟩ else 0) ^ ve.2).prod) *
+    LvlK.mapF (subD m D).subtype n t.2).sum
+
+/-- A level element descended to the free tower, coefficientwise (each coefficient checked free). -/
+def descendLv (rep : FQRep) {n : ℕ} (v : LvlK (FQ m) n) : Option (LvlK ↥(subD m D) n) :=
+  if (coeffsF n v).all fun c => (toKF rep D c).isSome then
+    some (LvlK.mapF (fun c => (toKF rep D c).getD 0) n v)
+  else none
+
+/-- The mirror's state: the level, its tower over the free field, and each visited position's pair. -/
+structure MSt (m : ℕ) (D : List ℕ) where
+  n : ℕ
+  T : TowerK ↥(subD m D) n
+  val : List (ℕ × (WP m D n × WP m D n))
+
+def MSt.get (s : MSt m D) (p : ℕ) : Option (WP m D s.n × WP m D s.n) :=
+  (s.val.find? (·.1 = p)).map (·.2)
+def MSt.set (s : MSt m D) (p : ℕ) (v : WP m D s.n × WP m D s.n) : MSt m D :=
+  ⟨s.n, s.T, s.val ++ [(p, v)]⟩
+def MSt.push (s : MSt m D) (st : StepK ↥(subD m D) s.n) (p : ℕ)
+    (f : WP m D (s.n + 1) × WP m D (s.n + 1)) : MSt m D :=
+  ⟨s.n + 1, s.T.snoc st,
+    (s.val.map fun pv => (pv.1, (pv.2.1.map fun u => (u.1, LvlK.up u.2),
+      pv.2.2.map fun u => (u.1, LvlK.up u.2)))) ++ [(p, f)]⟩
+
+/-- One mirrored visit (values only; the run's checks are not repeated). `V` variables (`D ++ T`). -/
+def mvisitW (rep : FQRep) (G : ℕ) (σ : List (FQ m)) (L : List (LedgerE (FQ m)))
+    (sub : List (ExprK (FQ m))) (s : MSt m D) (p : ℕ) (a : AnnC (FQ m)) : Option (MSt m D) := do
+  let V := D.length + G
+  let node ← sub[p]?
+  let ch (c : ExprK (FQ m)) := s.get (posOf sub c)
+  let pc := fun (x : LvlK ↥(subD m D) s.n) => ((WP.cst V x, WP.cst V 1) : WP m D s.n × WP m D s.n)
+  let pmul := fun (a b : WP m D s.n × WP m D s.n) => (WP.mul a.1 b.1, WP.mul a.2 b.2)
+  let val := fun (ab : WP m D s.n × WP m D s.n) => wpEmb ab.1 / wpEmb ab.2
+  match node, a with
+  | .x, .plain => pure (s.set p (pc (LvlK.x s.n)))
+  | .cst c, .plain => pure (s.set p (← constWP rep G s.n c))
+  | .add b c, .plain => pure (s.set p (fadd (← ch b) (← ch c)))
+  | .mul b c, .plain => pure (s.set p (pmul (← ch b) (← ch c)))
+  | .neg b, .plain => do let v ← ch b; pure (s.set p (WP.neg v.1, v.2))
+  | .inv b, .plain => do let v ← ch b; pure (s.set p (v.2, v.1))
+  | .zpow b z, .plain => do
+      let v ← ch b
+      pure (s.set p (if 0 ≤ z then (WP.pow V v.1 z.toNat, WP.pow V v.2 z.toNat)
+        else (WP.pow V v.2 z.natAbs, WP.pow V v.1 z.natAbs)))
+  | .log b, .genL h => do
+      let v ← descendLv rep (val (← ch b))
+      if hv : v = 0 then none else
+      let hc ← constWP (D := D) rep G (s.n + 1) h
+      let t : WP m D (s.n + 1) × WP m D (s.n + 1) := (WP.cst V (LvlK.t s.n), WP.cst V 1)
+      pure (s.push (.log v hv) p (fadd t (WP.neg hc.1, hc.2)))
+  | .exp b, .genE d c q mm => do
+      let v ← descendLv rep (val (← ch b))
+      let qk ← toKF rep D q
+      let arg := (v - LvlK.cst s.n qk + combZ (vecOf c s.n) s.T.theta) / ((d : ℕ) : LvlK ↥(subD m D) s.n)
+      let cb ← constWP (D := D) rep G (s.n + 1) (combB σ L mm)
+      let r : LvlK ↥(subD m D) (s.n + 1) :=
+        npowB (LvlK.t s.n) d * LvlK.up (radProdK (fun j => - vecOf c s.n j) s.T.rad)
+      pure (s.push (.exp arg) p (WP.mul (WP.cst V r) cb.1, cb.2))
+  | .exp _, .rwE k mm => do
+      let cb ← constWP rep G s.n (combB σ L mm)
+      pure (s.set p (WP.mul (WP.cst V (radProdK (vecOf k s.n) s.T.rad)) cb.1, cb.2))
+  | .log _, .rwL N k mm => do
+      let lam ← constWP rep G s.n ((combA σ L mm - 0) / (N : FQ m))
+      pure (s.set p (fadd (pc (combQK (fun j => (vecOf k s.n j : ℚ) / N) s.T.theta)) lam))
+  | _, _ => none
+
+/-- **The mirrored walk** (untrusted): the visits re-run over the free tower; `top`'s pair `(A, B)` at
+the last subterm, at level `n`. -/
+def mwalkW (rep : FQRep) (G n : ℕ) (σ : List (FQ m)) (L : List (LedgerE (FQ m)))
+    (sub : List (ExprK (FQ m))) (vs : List (ℕ × AnnC (FQ m))) : Option (WP m D n × WP m D n) := do
+  let st ← vs.foldlM (fun s pa => mvisitW rep G σ L sub s pa.1 pa.2) (⟨0, .base, []⟩ : MSt m D)
+  let ab ← st.get (sub.length - 1)
+  if h : st.n = n then pure (h ▸ ab) else none
+
+/-- **The split from a fraction `A/B` over the free tower** (§16.8's `reduceTop` after its first
+step, unchanged). -/
+def splitFrom {n : ℕ} (k : ℕ) (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (rc : RadCert)
+    (A B : WP m (rc.dep.map (symVar k)) n) : Option (SplitCertR m n) := do
   let rep : FQRep := fun x => Risch.FF.repCanon x
   let D := rc.dep.map (symVar k)
   let G := rc.gens.length
-  let V := D.length + G
-  let (A, B) ← toPair (D := D) rep G n top
   let box := boxIdx (rc.gens.map (·.n))
   let Tm := fun (e : List ℕ) => (WP.mono (List.replicate D.length 0 ++ e) : WP m D n)
   let cols ← box.mapM fun e => do
@@ -372,11 +427,18 @@ def reduceTop {m n : ℕ} (k : ℕ) (σ : List (FQ m)) (Lg : List (LedgerE (FQ m
   let dD : RDE m D n := d.map fun t => (t.1.take D.length, t.2)
   pure ⟨D, fs, hs.map bk, ks.map bk, dD, n0, hs'.map bk, ks'.map bk⟩
 
-end W
+end Mirror
 
-/-- **C-D13's body (signed off, §9, with §10's `gensOf`; the split ported to the free tower, W). The
-radical proposer**: one candidate. -/
-def radDyn : RelProp := fun {m n} σ Lg top =>
+/-- **`reduceTop` (amended, M; untrusted).** `top = A/B` by the mirrored walk, then `splitFrom`. -/
+def reduceTop {m n : ℕ} (k : ℕ) (sub : List (ExprK (FQ m))) (vs : List (ℕ × AnnC (FQ m)))
+    (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (rc : RadCert) : Option (SplitCertR m n) := do
+  let rep : FQRep := fun x => Risch.FF.repCanon x
+  let (A, B) ← mwalkW (D := rc.dep.map (symVar k)) rep rc.gens.length n σ Lg sub vs
+  splitFrom k σ Lg rc A B
+
+/-- **C-D13's body (signed off, §9, with §10's `gensOf`; W; amended, M, signed off 2026-12-12). The radical proposer**: one candidate, its split from the mirrored
+walk. -/
+def radDyn : RelProp := fun {m n} sub vs σ Lg _top =>
   let k := m - σ.length
   let (free, deps) := splitLedger σ Lg
   if deps = [] then [] else
@@ -384,7 +446,7 @@ def radDyn : RelProp := fun {m n} σ Lg top =>
   | none => []
   | some (gens, ders) =>
     let rc : RadCert := ⟨gens, ders⟩
-    match reduceTop k σ Lg rc top with
+    match reduceTop (n := n) k sub vs σ Lg rc with
     | some sc => [(rc, sc)]
     | none => []
 
