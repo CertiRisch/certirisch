@@ -3380,8 +3380,10 @@ def RadFlatRun_C (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
     let deps := (RadDyn.splitLedger cf.σ st.L).2
     let dep := deps.map fun d => (st.L.getD d.1 (.expK 0 0)).idx
     (∀ j ∈ dep, towerFreeOfVar rep (symVar k j) st.s.T = true) ∧
-    ∀ d ∈ deps, ∀ ir ∈ d.2, ir.2 ≠ 0 → ∀ j ∈ dep,
-      freeOfVar rep (symVar k j) ((st.L.getD ir.1 (.expK 0 0)).b cf.σ) = true
+    (∀ d ∈ deps, ∀ ir ∈ d.2, ir.2 ≠ 0 → ∀ j ∈ dep,
+      freeOfVar rep (symVar k j) ((st.L.getD ir.1 (.expK 0 0)).b cf.σ) = true) ∧
+    ∀ ent ∈ st.L, ∀ j ∈ dep,
+      denFreeOfVar rep (symVar k j) (ent.a cf.σ) = true ∧ denFreeOfVar rep (symVar k j) (ent.b cf.σ) = true
 example : @S2bStatements.RadFlatRun_C = @Risch.S2b.RadFlatRun := rfl
 end D_RadFlatRun_C
 
