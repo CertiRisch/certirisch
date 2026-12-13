@@ -570,7 +570,7 @@ Docs only; nothing of ours was changed.
 Theorem statements below were read from hex's source, not `#check`ed. They are hex's names, not
 Mathlib's (rule 1). The GitHub account `Hex-Dev` (Montpellier) is unrelated.
 
-**Two trial builds** (scratch only, `~/scratch/hex-survey/`, under the 16G cap):
+**Two trial builds** (scratch only, `~/scratch/hex-survey/` (since removed), under the 16G cap):
 - **(a)** `hex-resultant` and `hex-bareiss` `v0.12.0`, with their Mathlib-free dependencies, under
   our Lean v4.35.0:
   - the dependencies are `HexBasic`, `HexArith`, `HexPoly`, `HexMatrix` and `HexDeterminant`;
