@@ -1219,8 +1219,8 @@ stop and report. Then A6d-1.
 **Gate:** `scripts/ci_local/gate_merge.sh adr66-a6c-build "…"`: `ci_local: passed in 0h45m14s`; merge `a0f72bea`
 with record `ff2af6de` (`notes/ci-runs/a0f72bea51c0e9c0992a76536dc4638ea9f8dc96.md`) pushed to `main`.
 
-**Actuals.** Library 1,489 lines; tests 1,072 + 257; statement check 388 lines and script about 330. A6c in all
-≈ 3,540, against §6's 1,500–2,500 (the review's additions G-2, G-4 and the lead's U-2, N-2). **Projection with
-A6d-1** (§6: 1,500–2,450): about **5,040–5,990**, under A6cd-S5 (about 6,400), with little headroom: A6d-1 must
-stay under about 2,860.
+**Actuals.** Library 1,489 lines; tests 1,072 + 257; statement check 386 lines and script 258. A6c in all
+≈ 3,460, against §6's 1,500–2,500 (the review's additions G-2, G-4 and the lead's U-2, N-2). **Projection with
+A6d-1** (§6: 1,500–2,450): about **4,960–5,910**, under A6cd-S5 (about 6,400), with little headroom: A6d-1 must
+stay under about 2,940.
 
