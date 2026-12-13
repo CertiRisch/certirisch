@@ -1808,9 +1808,8 @@ section D_RelProp_C
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
--- C-D12 amended (ADR 0064 N1-D4, signed off 2026-12-11): the radical proposer
-abbrev RelProp_C := ∀ {m n : ℕ}, List (FQ m) → List (LedgerE (FQ m)) → LvlK (FQ m) n →
-  List (RadCert × SplitCertR m n)
+abbrev RelProp_C := ∀ {m n : ℕ}, List (ExprK (FQ m)) → List (ℕ × AnnC (FQ m)) → List (FQ m) →
+  List (LedgerE (FQ m)) → LvlK (FQ m) n → List (RadCert × SplitCertR m n)
 example : @S2bStatements.RelProp_C = @Risch.S2b.RelProp := rfl
 end D_RelProp_C
 
@@ -1992,18 +1991,69 @@ example : ∀ ns, S2bStatements.boxIdx_C ns = Risch.S2b.boxIdx ns := by
   | cons n ns ih => simp only [S2bStatements.boxIdx_C, Risch.S2b.boxIdx, ih]
 end D_boxIdx_C
 
+section D_subD_C
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10, A1, §13 (F4) and §16.7 (W), signed off 2026-12-12)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+def subD_C (m : ℕ) (D : List ℕ) : Subfield (FQ m) where
+  carrier := {y | y ∈ FQ.otherSubD m D}
+  mul_mem' := fun ha hb => (FQ.otherSubD m D).mul_mem ha hb
+  one_mem' := (FQ.otherSubD m D).one_mem
+  add_mem' := fun ha hb => (FQ.otherSubD m D).add_mem ha hb
+  zero_mem' := (FQ.otherSubD m D).zero_mem
+  neg_mem' := fun ha => (FQ.otherSubD m D).neg_mem ha
+  inv_mem' := fun _ ha => (FQ.otherSubD m D).inv_mem ha
+example : @S2bStatements.subD_C = @Risch.S2b.subD := rfl
+end D_subD_C
+
+section D_RDE_C
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10, A1, §13 (F4) and §16.7 (W), signed off 2026-12-12)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+variable {m : ℕ}
+abbrev RDE_C (m : ℕ) (D : List ℕ) (n : ℕ) := List (List ℕ × LvlK ↥(subD m D) n)
+example : @S2bStatements.RDE_C = @Risch.S2b.RDE := rfl
+end D_RDE_C
+
+section D_RDE_emb_C
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10, A1, §13 (F4) and §16.7 (W), signed off 2026-12-12)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+variable {m : ℕ}
+def RDE_emb_C {D : List ℕ} {n : ℕ} (p : RDE m D n) : LvlK (FQ m) n :=
+  (p.map fun t => LvlK.cst n (((D.zip t.1).map fun ve =>
+      (if h : ve.1 < m + 1 then FQ.fvar m ⟨ve.1, h⟩ else 0) ^ ve.2).prod) *
+    LvlK.mapF (subD m D).subtype n t.2).sum
+example : @S2bStatements.RDE_emb_C = @Risch.S2b.RDE.emb := rfl
+end D_RDE_emb_C
+
+section D_RDE_wf_C
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10, A1, §13 (F4) and §16.7 (W), signed off 2026-12-12)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+variable {m : ℕ}
+def RDE_wf_C {D : List ℕ} {n : ℕ} (p : RDE m D n) : Bool := p.all fun t => t.1.length == D.length
+example : @S2bStatements.RDE_wf_C = @Risch.S2b.RDE.wf := rfl
+end D_RDE_wf_C
+
 section D_SplitCertR_C
--- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, and at §13 (F4), signed off 2026-12-12)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10, A1, §13 (F4) and §16.7 (W), signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
 structure SplitCertR_C (m n : ℕ) where
-  fs : List (LvlK (FQ m) n)
-  hs : List (LvlK (FQ m) n)
-  ks : List (LvlK (FQ m) n)
-  d : LvlK (FQ m) n
-  hs' : List (LvlK (FQ m) n)
-  ks' : List (LvlK (FQ m) n)
+  D : List ℕ
+  fs : List (LvlK ↥(subD m D) n)
+  hs : List (RDE m D n)
+  ks : List (RDE m D n)
+  d : RDE m D n
+  n0 : LvlK ↥(subD m D) n
+  hs' : List (RDE m D n)
+  ks' : List (RDE m D n)
 #same_inductive S2bStatements.SplitCertR_C Risch.S2b.SplitCertR
 end D_SplitCertR_C
 
@@ -2024,51 +2074,37 @@ def rels_C {n : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (rc : RadCe
 example : @S2bStatements.rels_C = @Risch.S2b.rels := rfl
 end D_rels_C
 
-section D_SplitCertR_n0_C
--- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, and at §13 (F4), signed off 2026-12-12)
-open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
-open Risch.Build (ExpLog)
-open scoped Differential
-variable {m : ℕ}
-def SplitCertR_n0_C {n : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (rc : RadCert)
-    (sc : SplitCertR m n) : LvlK (FQ m) n :=
-  sc.d - rels σ Lg rc sc.hs' sc.ks'
-example : @S2bStatements.SplitCertR_n0_C = @Risch.S2b.SplitCertR.n0 := rfl
-end D_SplitCertR_n0_C
-
 section D_SplitCertR_parts_C
--- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, and at §13 (F4), signed off 2026-12-12)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10, A1, §13 (F4) and §16.7 (W), signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
 variable {m : ℕ}
-def SplitCertR_parts_C {n : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (rc : RadCert)
-    (sc : SplitCertR m n) : List (LvlK (FQ m) n) :=
-  sc.fs.map (· / sc.n0 σ Lg rc)
+def SplitCertR_parts_C {n : ℕ} (sc : SplitCertR m n) : List (LvlK (FQ m) n) :=
+  sc.fs.map fun f => LvlK.mapF (subD m sc.D).subtype n (f / sc.n0)
 example : @S2bStatements.SplitCertR_parts_C = @Risch.S2b.SplitCertR.parts := rfl
 end D_SplitCertR_parts_C
 
 section D_SplitCertR_check_C
--- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, and at §13 (F4), signed off 2026-12-12)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10, A1, §13 (F4) and §16.7 (W), signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
 variable {m : ℕ}
-def SplitCertR_check_C (rep : FQRep) (k : ℕ) {n : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m)))
+def SplitCertR_check_C (k : ℕ) {n : ℕ} (σ : List (FQ m)) (Lg : List (LedgerE (FQ m)))
     (rc : RadCert) (top : LvlK (FQ m) n) (sc : SplitCertR m n) : Bool :=
   let θ := fun (g : RadGen) => LvlK.cst n (g.mono σ Lg)
   let mono := fun (e : List ℕ) => ((rc.gens.zip e).map fun ge => θ ge.1 ^ ge.2).prod
   let box := boxIdx (rc.gens.map (·.n))
-  let side := fun (x : LvlK (FQ m) n) => (denCoeffs n x).all (depFree rep k rc.dep) &&
-    (coeffsF n x).all (depDenFree rep k rc.dep)
-  let n0 := sc.n0 σ Lg rc
+  let ι := LvlK.mapF (subD m sc.D).subtype n
+  sc.D == rc.dep.map (symVar k) &&
   sc.fs.length == box.length && sc.hs.length == rc.gens.length && sc.ks.length == rc.ders.length &&
   sc.hs'.length == rc.gens.length && sc.ks'.length == rc.ders.length &&
-  sc.fs.all (fun fi => (coeffsF n fi).all (depFree rep k rc.dep)) &&
-  sc.hs.all side && sc.ks.all side && side sc.d && sc.hs'.all side && sc.ks'.all side &&
-  (coeffsF n n0).all (depFree rep k rc.dep) && decide (n0 ≠ 0) &&
-  decide (sc.d * top = ((box.zip sc.fs).map fun ef => mono ef.1 * ef.2).sum +
-    rels σ Lg rc sc.hs sc.ks)
+  sc.hs.all RDE.wf && sc.ks.all RDE.wf && sc.d.wf && sc.hs'.all RDE.wf && sc.ks'.all RDE.wf &&
+  decide (sc.n0 ≠ 0) &&
+  decide (sc.d.emb = ι sc.n0 + rels σ Lg rc (sc.hs'.map RDE.emb) (sc.ks'.map RDE.emb)) &&
+  decide (sc.d.emb * top = ((box.zip sc.fs).map fun ef => mono ef.1 * ι ef.2).sum +
+    rels σ Lg rc (sc.hs.map RDE.emb) (sc.ks.map RDE.emb))
 example : @S2bStatements.SplitCertR_check_C = @Risch.S2b.SplitCertR.check := rfl
 end D_SplitCertR_check_C
 
@@ -2712,7 +2748,7 @@ theorem radRoute_sound (rad : RelProp) (pp : PtProp) (rep : FQRep) {k : ℕ} (e�
       (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hd : o.descent = none) (hW : c.hasW = false)
     (rc : RadCert) (sc : SplitCertR (k + nEL e₀) o.n)
     (parts : List (Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f))
-    (hr : radRoute P rad pp rep e₀ o = some (rc, sc, parts))
+    (hr : radRoute P rad pp rep e₀ c o = some (rc, sc, parts))
     (C L : Type) [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
     (κ : FQ k →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
@@ -2731,23 +2767,23 @@ theorem radRoute_sound (rad : RelProp) (pp : PtProp) (rep : FQRep) {k : ℕ} (e�
 end T_radRoute_sound
 
 section D_radRoute_C
--- ADR 0064 N1 (signed off 2026-12-11; parts amended at §13 (F4), signed off 2026-12-12)
+-- ADR 0064 N1 (signed off 2026-12-11; parts amended at §13 (F4); check and parts amended at §16.7 (W), signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
 variable {k : ℕ}
 def radRoute_C (P : (m : ℕ) → RunParamsE (FQ m)) (rad : RelProp) (pp : PtProp) (rep : FQRep)
-    (e₀ : ExprK (FQ k)) (o : RepOutC (FQ k) (FQ (k + nEL e₀))) :
+    (e₀ : ExprK (FQ k)) (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀))) :
     Option (RadCert × SplitCertR (k + nEL e₀) o.n ×
       List (Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f)) :=
   let cf := cfFQ rep k (nEL e₀)
   let ok := fun (cand : RadCert × SplitCertR (k + nEL e₀) o.n) =>
-    cand.1.check rep k cf.σ o.ledger && cand.2.check rep k cf.σ o.ledger cand.1 o.top &&
+    cand.1.check rep k cf.σ o.ledger && cand.2.check k cf.σ o.ledger cand.1 o.top &&
       cand.1.dep.all (fun j => towerFreeOfVar rep (symVar k j) o.T) &&
       freeE rep pp k (nEL e₀) (o.ledger.filter fun ent => !cand.1.dep.contains ent.idx)
-  match (rad cf.σ o.ledger o.top).find? ok with
+  match (rad (e₀.mapC cf.ι).subterms c.visit cf.σ o.ledger o.top).find? ok with
   | none => none
-  | some (rc, sc) => some (rc, sc, (sc.parts cf.σ o.ledger rc).map fun fi =>
+  | some (rc, sc) => some (rc, sc, sc.parts.map fun fi =>
       ⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩)
 example : @S2bStatements.radRoute_C = @Risch.S2b.radRoute := rfl
 end D_radRoute_C
@@ -2777,7 +2813,7 @@ where
     -- S2b-C1 (the lead, 2026-12-03, decision (a)): a witness certificate is refused here until S2b-W
     if !kummer || c.hasW then .refused .notFree
     else
-      match radRoute P rel pp rep e₀ o with
+      match radRoute P rel pp rep e₀ c o with
       | none => .refused .notFree
       | some (rc, sc, parts) => .ranRel c o h hd rc sc parts
   /-- A checked certificate, run; `onNotFree` is called without a descent and a free ledger.
@@ -3329,6 +3365,61 @@ structure ExpCompleteOn_C {rep : FQRep} (S : ExprK (FQ k) → Prop)
 #same_inductive S2bStatements.ExpCompleteOn_C Risch.S2b.ExpCompleteOn
 end D_ExpCompleteOn_C
 
+section D_RadFlatRun_C
+-- ADR 0064 N1-D7′/N1-D7″/N1-D7 (signed off 2026-12-12, §14.3 and §16.7)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+variable {k : ℕ}
+def RadFlatRun_C (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
+  let cf := cfFQ rep k (nEL e₀)
+  let sub0 := e₀.subterms
+  let sub := (e₀.mapC cf.ι).subterms
+  ∀ rn, Reached cf sub sub0 rn →
+    let st := BR.st (bpass cf rn sub sub0 [] [] (some []))
+    let deps := (RadDyn.splitLedger cf.σ st.L).2
+    let dep := deps.map fun d => (st.L.getD d.1 (.expK 0 0)).idx
+    (∀ j ∈ dep, towerFreeOfVar rep (symVar k j) st.s.T = true) ∧
+    ∀ d ∈ deps, ∀ ir ∈ d.2, ir.2 ≠ 0 → ∀ j ∈ dep,
+      freeOfVar rep (symVar k j) ((st.L.getD ir.1 (.expK 0 0)).b cf.σ) = true
+example : @S2bStatements.RadFlatRun_C = @Risch.S2b.RadFlatRun := rfl
+end D_RadFlatRun_C
+
+section D_KummerRun_C
+-- ADR 0064 N1-D7′/N1-D7″/N1-D7 (signed off 2026-12-12, §14.3 and §16.7)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+variable {k : ℕ}
+def KummerRun_C (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
+  let cf := cfFQ rep k (nEL e₀)
+  let sub0 := e₀.subterms
+  let sub := (e₀.mapC cf.ι).subterms
+  ∀ rn, Reached cf sub sub0 rn →
+    let st := BR.st (bpass cf rn sub sub0 [] [] (some []))
+    let sp := RadDyn.splitLedger cf.σ st.L
+    let dep := sp.2.map fun d => (st.L.getD d.1 (.expK 0 0)).idx
+    ∀ gens ders, RadDyn.gensOf st.L sp.1 sp.2 = some (gens, ders) →
+      ∃ w : Fin gens.length → freeField rep k (nEL e₀) dep,
+        (∀ g, (w g : FQ (k + nEL e₀)) = freeMono cf.σ st.L (gens.get g).ns) ∧
+        IsField (MvPolynomial (Fin gens.length) (freeField rep k (nEL e₀) dep) ⧸
+          Ideal.span (Set.range fun g : Fin gens.length =>
+            MvPolynomial.X (R := freeField rep k (nEL e₀) dep) g ^ (gens.get g).n -
+              MvPolynomial.C (σ := Fin gens.length) (w g)))
+example : @S2bStatements.KummerRun_C = @Risch.S2b.KummerRun := rfl
+end D_KummerRun_C
+
+section D_S2bInN1_C
+-- ADR 0064 N1-D7′/N1-D7″/N1-D7 (signed off 2026-12-12, §14.3 and §16.7)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+variable {k : ℕ}
+def S2bInN1_C (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
+  S2bIn e₀ ∧ NoWitRun (cfFQ rep k (nEL e₀)) e₀ ∧ RadFlatRun rep e₀ ∧ KummerRun rep e₀
+example : @S2bStatements.S2bInN1_C = @Risch.S2b.S2bInN1 := rfl
+end D_S2bInN1_C
+
 section D_relDyn_C
 -- ADR 0064 N1.2: C-D13's body is radDyn (signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
@@ -3342,9 +3433,9 @@ example : @S2bStatements.relDyn_C = @Risch.S2b.relDyn := rfl
 end D_relDyn_C
 
 section D_radDyn_C
--- ADR 0064 N1.2: C-D13's body (signed off 2026-12-12, §9, with §10's gensOf)
+-- ADR 0064 N1.2: C-D13's body (signed off 2026-12-12, §9, with §10's gensOf; W; M, signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.S2b.RadDyn
-def radDyn_C : RelProp := fun {m n} σ Lg top =>
+def radDyn_C : RelProp := fun {m n} sub vs σ Lg _top =>
   let k := m - σ.length
   let (free, deps) := splitLedger σ Lg
   if deps = [] then [] else
@@ -3352,7 +3443,7 @@ def radDyn_C : RelProp := fun {m n} σ Lg top =>
   | none => []
   | some (gens, ders) =>
     let rc : RadCert := ⟨gens, ders⟩
-    match reduceTop k σ Lg rc top with
+    match reduceTop (n := n) k sub vs σ Lg rc with
     | some sc => [(rc, sc)]
     | none => []
 example : @S2bStatements.radDyn_C = @Risch.S2b.RadDyn.radDyn := rfl
