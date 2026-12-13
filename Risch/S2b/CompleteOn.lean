@@ -63,7 +63,9 @@ pass of pass 1 from every reached choice (as `NoWitRun`). The pass's ledger is s
 splits it (`splitLedger`, C-D13's signed body), and then:
 - (i) the tower's generators are free of every dependent symbol (`radRoute`'s own check);
 - (ii) every log entry on which a dependent entry has a nonzero coordinate has an argument free of
-  every dependent symbol (so the radicands `w_g` and the free factors `w′_j` are free). -/
+  every dependent symbol (so the radicands `w_g` and the free factors `w′_j` are free);
+- (iii) **(ADR 0064 §16.13, signed off 2026-12-13)** every ledger entry's data have denominators free of
+  every dependent symbol (`RadCert.check`'s last clause: the ledger lies in `R_D`). -/
 def RadFlatRun (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
   let cf := cfFQ rep k (nEL e₀)
   let sub0 := e₀.subterms
@@ -73,8 +75,10 @@ def RadFlatRun (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
     let deps := (RadDyn.splitLedger cf.σ st.L).2
     let dep := deps.map fun d => (st.L.getD d.1 (.expK 0 0)).idx
     (∀ j ∈ dep, towerFreeOfVar rep (symVar k j) st.s.T = true) ∧
-    ∀ d ∈ deps, ∀ ir ∈ d.2, ir.2 ≠ 0 → ∀ j ∈ dep,
-      freeOfVar rep (symVar k j) ((st.L.getD ir.1 (.expK 0 0)).b cf.σ) = true
+    (∀ d ∈ deps, ∀ ir ∈ d.2, ir.2 ≠ 0 → ∀ j ∈ dep,
+      freeOfVar rep (symVar k j) ((st.L.getD ir.1 (.expK 0 0)).b cf.σ) = true) ∧
+    ∀ ent ∈ st.L, ∀ j ∈ dep,
+      denFreeOfVar rep (symVar k j) (ent.a cf.σ) = true ∧ denFreeOfVar rep (symVar k j) (ent.b cf.σ) = true
 
 
 /-- **N1-D7″ (new, K; signed off 2026-12-12, ADR 0064 §16.7). The radical algebra is a field**, on every pass of pass 1 from every reached
