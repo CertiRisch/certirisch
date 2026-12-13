@@ -33,7 +33,7 @@ def NodeRel (σ : List (FQ m)) (L : List (LedgerE (FQ m))) (sub : List (ExprK (F
     | some (.exp _), .genE _ _ _ mm => wpEmb ab.2 = den (combB σ L mm)
     | some (.exp _), .rwE _ mm => wpEmb ab.2 = den (combB σ L mm)
     | some (.log _), .rwL N _ mm => wpEmb ab.2 = den ((combA σ L mm - 0) / (N : FQ m))
-    | _, _ => True
+    | _, _ => False
 
 theorem MSt.get_set_old {s : MSt m D} {p q : ℕ} {ab : WP m D s.n × WP m D s.n} {x : WP m D s.n × WP m D s.n}
     (h : s.get q = some x) : (s.set p ab).get q = some x := by
@@ -238,9 +238,10 @@ theorem mwalk_rel (G : ℕ) :
       (∀ v ∈ D, towerFreeOfVar canonRep v c'.T = true) → (∀ x ∈ c'.sh, x = 0) →
       ∃ s', vs.foldlM (fun s pa => mvisitW canonRep G σ L sub s pa.1 pa.2) s = some s' ∧
         embSt s' c'.sh = c' ∧ MGood (D.length + G) s' ∧
-        ∀ qa ∈ done ++ vs, NodeRel σ L sub s' qa.1 qa.2
+        (∀ qa ∈ done ++ vs, NodeRel σ L sub s' qa.1 qa.2) ∧
+        ∀ qa ∈ vs, ∀ h, qa.2 = .genL h → h = 0
   | [], done, s, c', sh, hG, hd, _, h, _, _ => by
-    cases h; exact ⟨s, rfl, rfl, hG, by simpa using hd⟩
+    cases h; exact ⟨s, rfl, rfl, hG, by simpa using hd, fun _ h => by simp at h⟩
   | pa :: vs, done, s, c', sh, hG, hd, hw, h, hT, hsh => by
     obtain ⟨c1, h1, h2⟩ := foldlM_ok_cons _ _ _ _ _ h
     obtain ⟨hnone, hV⟩ := visitC_ok (hw pa List.mem_cons_self) h1
@@ -262,8 +263,18 @@ theorem mwalk_rel (G : ℕ) :
       · rw [List.mem_singleton] at hqa; subst hqa
         exact NodeRel.step G hG hfresh hs1
     rw [← he1] at h2
-    obtain ⟨s', hs', he', hG', hr⟩ := mwalk_rel G vs (done ++ [pa]) s1 c' c1.sh hG1 hd1 hw' h2 hT hsh
-    refine ⟨s', ?_, he', hG', fun qa hqa => hr qa (by simpa using hqa)⟩
+    obtain ⟨s', hs', he', hG', hr, hz⟩ := mwalk_rel G vs (done ++ [pa]) s1 c' c1.sh hG1 hd1 hw' h2 hT hsh
+    have hzero : ∀ qa ∈ pa :: vs, ∀ h, qa.2 = .genL h → h = 0 := by
+      intro qa hqa h hq
+      rcases List.mem_cons.mp hqa with rfl | hqa
+      · rw [hq] at hV
+        cases hV with
+        | genL b vb hv0 h' hn hb =>
+          apply hsh
+          rw [e2]
+          exact List.mem_append_left _ (List.mem_append_right _ (List.mem_singleton_self _))
+      · exact hz qa hqa h hq
+    refine ⟨s', ?_, he', hG', fun qa hqa => hr qa (by simpa using hqa), hzero⟩
     rw [List.foldlM_cons, hs1]
     exact hs'
 
