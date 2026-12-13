@@ -828,9 +828,8 @@ Helpers (proved): `ord_zero_fun`, `ord_const_mul_ge`, `ord_sum_ge`, `ord_logDeri
    - the integrand not analytic at the point ✓ (`crossK_needs_analytic`); a failing condition inside `J` ✓
      (`no_antideriv_inv`); `f` discontinuous ✓ (`globalNoCont_false`); jumps outside `Λ` ✓
      (`globalNoLattice_false`);
-   - an even-order zero (`m = 2`): covered by A6c-K′'s proof (`side_factor_left` with `mπ ≡ 0`), **not tested**;
-   - a repeated root sum (`rs` twice in `c.roots`): covered by the slot keying (`rootSum_slots`), **not tested**;
-     a control is planned for the build;
+   - an even-order zero (`m = 2`) ✓ (`even_order_no_jump`, §12.7; added after v1);
+   - a repeated root sum (`rs` twice in `c.roots`) ✓ (`path_cross_pair2`, §12.7; added after v1);
    - characteristic `p` and the zero derivation do not arise (the germ field over `ℂ` with `d/dz`).
 3. **Honest-input controls.** `path_x_headline` (the run's own answer, no excluded point: no re-choice, `F = G_ℝ`)
    and `path_cross_excl` (an excluded point with log terms only: crossed with no jump).
@@ -952,6 +951,44 @@ A6cd-S3: 4.8 GB for draft and tests together (the kernel runs included); A6cd-S5
 5. **A6c-Q5, the A6c-C controls** as decision 5's "exactly where they're stronger" (§12.3): the two kinds of points,
    each with a proved control, and the statement that the conditions fail exactly at guard points.
 
-**Next:** the lead's review brief for A6c (an independent review per rule 10, if the lead wants one), then the
+**The lead's answers (2026-12-13, verbatim):**
+
+```
+ADR 0066 §12.6: (1) Z as a parameter; (2) keep preconnectedness;
+(3) module layout as proposed; (4) no general existence lemma; (5)
+the continuity controls answer decision 5. An independent review of
+§12's statements is running; wait for it before building. Meanwhile,
+add the planned repeated-root-sum control and an even-order-zero test
+to the draft if cheap.
+```
+
+Recorded: Q1–Q5 as recommended; no statement changes. The two tests are added in §12.7. The build waits for the
+review.
+
+**Next (before the answers):** the lead's review brief for A6c (an independent review per rule 10, if the lead wants one), then the
 build A6c-b (port, statement check, lemma-map rows, the repeated-root-sum control), its gate on its own (decision 2).
+
+### 12.7 Added after v1 (the lead, 2026-12-13): the repeated root sum and the even-order zero
+
+Tests only; the draft (`DraftA6c.lean`) and every statement are unchanged, so the running review's object (§12's
+statements) is unaffected. `TestsA6c.lean` grows from 690 to 841 lines (v1 kept as `TestsA6c.v1.lean`).
+
+- **`path_cross_pair2` (a repeated root sum).** The run's certificate on `x` with `rsPair` listed **twice**
+  (`ctlPair2X_ok`, kernel). D-G keys arguments by `(rs, α)`, so both entries share one argument per root; with
+  `thJ` the real form is `t²/2 − 4π` on the left (`pair2_form`). A6c-S∀ applies: between `−1` and `1`, `F − G_ℝ`
+  changes by `−4π`, which the list formula reaches with the multiplicity (each of `i`, `−i` counted twice); A6c-S∃
+  re-chooses the shared arguments. This exercises `rootSum_slots`' multiplicities end to end.
+- **`even_order_no_jump` (an even-order zero).** A6c-K′ on `U₁ = U₂ = z²` (order `2`, `ord_sq_zero`), `c = (i, −i)`,
+  `f = V = 0`, the arguments `0` on both sides: the hypotheses hold (the left side's factor is `exp(2πi) = 1`), and
+  the one-sided limits are equal: no forced jump.
+
+**Re-runs.**
+- Compile (`-DautoImplicit=false`): exit 0, no error or warning, 24 `#print axioms` lines all
+  `[propext, Classical.choice, Quot.sound]`, `16.03 s 4814380 KB` (`compile-v2.out`).
+- Mutation harness, same spec and command (`mut-v2.out`), exit 0: BASE `16.7 s, peak 5507 MB`; proofs-on
+  `8 caught`, the same eight as §12.4 (S2 now with 4 errors).
+- The failure-site table is unchanged (it cites no new test), so its check (§12.4) stands.
+
+**Actuals and projection.** Tests 841 lines. A6c ≈ 1,108 + 841 + about 30 (the port) + 450–600 (statement check) =
+**2,430–2,580**, 3% over §6's upper end. A6c + A6d-1 ≈ **3,930–5,030**, under A6cd-S5 (about 6,400).
 

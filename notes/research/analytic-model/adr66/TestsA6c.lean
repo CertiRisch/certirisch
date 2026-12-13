@@ -621,6 +621,155 @@ theorem path_cross_pair : ∃ (rc : RepCert) (o : RepOut) (_ : repOf .x rc = .ok
     linarith [Real.pi_pos]
 
 
+/-! ## A repeated root sum (review item: D-G keys arguments by value) -/
+
+/-- The run's certificate on `x` with `rsPair` added **twice**, checked. -/
+def ctlPair2X : Bool :=
+  match integrateExpr .x with
+  | .ran _ o _ (.integral c _) =>
+      checkTowerIntegral o.T o.top ⟨c.v, c.logs, rsPair o.n :: rsPair o.n :: c.roots⟩ &&
+      decide (c.v = Lvl.x o.n * Lvl.x o.n / 2) && c.logs.isEmpty && c.roots.isEmpty &&
+      decide ((rsPair o.n).R.natDegree = 2) && decide ((rsPair o.n).R.coeff 0 = 1) &&
+      decide ((rsPair o.n).R.coeff 1 = 0) && decide ((rsPair o.n).R.coeff 2 = 1) &&
+      decide ((rsPair o.n).S.natDegree = 0) && decide ((rsPair o.n).S.coeff 0 = Lvl.x o.n)
+  | _ => false
+
+theorem ctlPair2X_ok : ctlPair2X = true := by decide +kernel
+
+/-- The doubled pair's real form: the shared arguments count twice, `t²/2 − 4π` on the left. -/
+theorem pair2_form {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f)
+    (hl : c.logs = []) (hr : c.roots = [rsPair n, rsPair n])
+    (hR : rootsC (rsPair n) = {Complex.I, -Complex.I}) (t : ℝ) :
+    realForm c (fun s => (s : ℂ) * s / 2) (fun _ _ => 0) (fun _ _ s => (s : ℂ))
+      (fun _ α s => thJ α s) t = t * t / 2 - (if t < 0 then 4 * Real.pi else 0) := by
+  simp only [realForm, hl, hr, hR, List.map_nil, List.sum_nil, List.map_cons, List.sum_cons,
+    add_zero]
+  rw [Finset.sum_pair I_ne_negI]
+  have hI : thJ Complex.I t = if t < 0 then Real.pi else 0 := by simp [thJ]
+  have hnI : thJ (-Complex.I) t = if t < 0 then -Real.pi else 0 := by
+    simp [thJ, show ¬ (0 : ℝ) < -1 by norm_num]
+  simp only [hI, hnI, Complex.I_re, Complex.I_im, Complex.neg_re, Complex.neg_im, Complex.mul_re,
+    Complex.div_re, Complex.ofReal_re, Complex.ofReal_im]
+  by_cases ht : t < 0
+  · simp only [ht, ↓reduceIte]; norm_num; ring
+  · simp only [ht, ↓reduceIte]; norm_num; ring
+
+/-- **Control (a repeated root sum).** On the run's tower with `rsPair` listed twice, both entries
+share one argument per root (D-G keys `θ` by `(rs, α)`), so with `thJ` the real form jumps by `4π`
+at `0`. A6c-S∀ applies: between `−1` and `1`, `F − G_ℝ` changes by `−4π`, which the list formula
+reaches only with the multiplicity (`−2π·2·(k_i − k_{−i})`, the root `i` and `−i` each counted twice);
+and A6c-S∃ still re-chooses the shared arguments. -/
+theorem path_cross_pair2 : ∃ (rc : RepCert) (o : RepOut) (_ : repOf .x rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (_ : checkTowerIntegral o.T o.top c = true),
+    c.roots = [rsPair o.n, rsPair o.n] ∧
+    (∃ F : ℝ → ℝ, (∀ t, HasDerivAt F (realValAt t .x) t) ∧
+      (F 1 - realForm c (fun s => (s : ℂ) * s / 2) (fun _ _ => 0) (fun _ _ s => (s : ℂ))
+          (fun _ α s => thJ α s) 1) -
+        (F (-1) - realForm c (fun s => (s : ℂ) * s / 2) (fun _ _ => 0) (fun _ _ s => (s : ℂ))
+          (fun _ α s => thJ α s) (-1)) = -(4 * Real.pi)) ∧
+    (∃ θ' : RootSumX o.n → ℂ → ℝ → ℝ, ∃ F : ℝ → ℝ, (∀ t, HasDerivAt F (realValAt t .x) t) ∧
+      ∀ t ≠ 0, F t = realForm c (fun s => (s : ℂ) * s / 2) (fun _ _ => 0) (fun _ _ s => (s : ℂ))
+        θ' t) := by
+  have hok := ctlPair2X_ok
+  unfold ctlPair2X at hok
+  split at hok
+  · rename_i rc o h c0 hc0 hr0
+    simp only [Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hok
+    obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨hc, hv⟩, hl⟩, hro⟩, hd⟩, h0⟩, h1⟩, h2⟩, hSd⟩, hS0⟩ := hok
+    obtain ⟨φ, hφ, htop⟩ := run_family _ rc o h c0 hc0 hr0 Set.univ fun s _ => x_cond s
+    have hR := rootsC_quad (rsPair o.n) 1 hd h0 h1 h2 Complex.I (-Complex.I) I_ne_negI
+      (by rw [Complex.I_sq]; push_cast; ring) (by rw [neg_sq, Complex.I_sq]; push_cast; ring)
+    set c : TowerIntegralCert o.T o.top := ⟨c0.v, c0.logs, rsPair o.n :: rsPair o.n :: c0.roots⟩
+    have hcl : c.logs = [] := hl
+    have hcr : c.roots = [rsPair o.n, rsPair o.n] := by simp [c, hro]
+    have hV : RealRep Set.univ (fun s hs => φ s hs c.v) (fun s => (s : ℂ) * s / 2) := by
+      intro t ht
+      obtain ⟨hA, e⟩ := half_sq_mk t
+      refine ⟨_, hA, ?_, Eventually.of_forall fun s => rfl⟩
+      simp only [c, hv, map_div₀, map_mul, map_ofNat, (hφ t ht).2.1, e]
+    have hS : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, RealRep (Set.univ \ {0})
+        (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (fun s => (s : ℂ)) := by
+      intro rs hrs α _ t ht
+      simp only [hcr, List.mem_cons, or_self, List.not_mem_nil, or_false] at hrs
+      subst hrs
+      refine ⟨id, analyticAt_id, ?_, Eventually.of_forall fun _ => rfl⟩
+      show rootArg (t : ℂ) (φ t ht.1) (rsPair o.n) α = _
+      rw [rootArg_const _ hSd, hS0, (hφ t ht.1).2.1]
+      rfl
+    have hU : ∀ cu ∈ c.logs, RealRep (Set.univ \ {0}) (fun s hs => φ s hs.1 cu.2)
+        ((fun _ _ => 0 : Lvl o.n → ℝ → ℂ) cu.2) := by simp [hcl]
+    have hS0' : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s ∈ Set.univ \ {(0 : ℝ)}, (s : ℂ) ≠ 0 :=
+      fun _ _ _ _ s hs => by exact_mod_cast hs.2
+    have hθ : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 →
+        ContArg (Set.univ \ {0}) (fun s : ℝ => (s : ℂ)) (thJ α) :=
+      fun _ _ α _ _ => contArg_thJ α
+    refine ⟨rc, o, h, c, hc, hcr, ?_, ?_⟩
+    · obtain ⟨F, hF, -⟩ := realForm_cross_struct .x rc o h c hc Set.univ isOpen_univ
+        isPreconnected_univ (fun s _ => x_cond s) φ hφ htop {0} singleton_discrete
+        (fun s => (s : ℂ) * s / 2) (fun _ _ => 0) (fun _ _ s => (s : ℂ))
+        (fun _ α s => thJ α s) hV hU hS (by simp [hcl]) hS0' hθ
+      refine ⟨F, fun t => hF t trivial, ?_⟩
+      rw [pair2_form c hcl hcr hR, pair2_form c hcl hcr hR]
+      have := antideriv_x_sym (fun t => hF t trivial)
+      norm_num
+      linarith
+    · obtain ⟨θ', -, F, hF, hFR⟩ := realForm_cross_exists_struct .x rc o h c hc Set.univ
+        isOpen_univ isPreconnected_univ (fun s _ => x_cond s) φ hφ htop {0} singleton_discrete
+        (fun s => (s : ℂ) * s / 2) (fun _ _ => 0) (fun _ _ s => (s : ℂ))
+        (fun _ α s => thJ α s) hV hU hS (by simp [hcl]) hS0' hθ
+      exact ⟨θ', F, fun t => hF t trivial, fun t ht => hFR t ⟨trivial, ht⟩⟩
+  · simp at hok
+
+/-! ## An even-order zero (`m = 2`): no forced jump -/
+
+theorem ord_sq_zero : meromorphicOrderAt (fun z : ℂ => z ^ 2) 0 = 2 := by
+  have h := (meromorphicOrderAt_eq_int_iff (x := (0 : ℂ)) (n := 2)
+    ((MeromorphicAt.id 0).pow 2)).2 ⟨fun _ => 1, analyticAt_const, one_ne_zero,
+      Eventually.of_forall fun z => by simp⟩
+  exact_mod_cast h
+
+/-- **Test (an even-order zero).** `U₁ = U₂ = z²` (order `2` at `0`), `c = (i, −i)`, `f = 0`,
+`V = 0`: A6c-K′'s hypotheses hold with the arguments `0` on both sides (`t² > 0` off `0`; the left
+side's factor is `exp(2πi) = 1`, `side_factor_left` with `m` even), and the real form has equal
+one-sided limits: no jump, `k = 0` works. Exercises A6c-K′ with `m = 2`. -/
+theorem even_order_no_jump :
+    ∃ Lm Lp : ℝ, Tendsto (fun t : ℝ => ((0 : ℂ)).re + ∑ i : Fin 2,
+        (((![Complex.I, -Complex.I] : Fin 2 → ℂ) i).re * Real.log ‖((t : ℂ)) ^ 2‖ -
+          ((![Complex.I, -Complex.I] : Fin 2 → ℂ) i).im * (fun _ => (0 : ℝ)) t)) (𝓝[<] 0) (𝓝 Lm) ∧
+      Tendsto (fun t : ℝ => ((0 : ℂ)).re + ∑ i : Fin 2,
+        (((![Complex.I, -Complex.I] : Fin 2 → ℂ) i).re * Real.log ‖((t : ℂ)) ^ 2‖ -
+          ((![Complex.I, -Complex.I] : Fin 2 → ℂ) i).im * (fun _ => (0 : ℝ)) t)) (𝓝[>] 0) (𝓝 Lp) ∧
+      Lm = Lp := by
+  have hU : ∀ i ∈ (Finset.univ : Finset (Fin 2)),
+      MeromorphicAt ((fun _ z => z ^ 2 : Fin 2 → ℂ → ℂ) i) ((0 : ℝ) : ℂ) ∧
+        meromorphicOrderAt ((fun _ z => z ^ 2 : Fin 2 → ℂ → ℂ) i) ((0 : ℝ) : ℂ) ≠ ⊤ :=
+    fun _ _ => ⟨(MeromorphicAt.id _).pow 2, by
+      simp only [Complex.ofReal_zero]; rw [ord_sq_zero]; exact WithTop.coe_ne_top⟩
+  have hca : ∀ I : Set ℝ, (∀ s ∈ I, s ≠ 0) →
+      ContArg I (fun s : ℝ => ((s : ℂ)) ^ 2) (fun _ => 0) := fun I hI =>
+    ⟨continuousOn_const, fun s hs => by
+      show ((s : ℂ)) ^ 2 = (‖((s : ℂ)) ^ 2‖ : ℂ) * Complex.exp (((0 : ℝ) : ℂ) * Complex.I)
+      rw [← Complex.ofReal_pow, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_nonneg (sq_nonneg s)]
+      simp⟩
+  obtain ⟨Lm, Lp, hLm, hLp, -⟩ := cross_real (Finset.univ : Finset (Fin 2))
+    (![Complex.I, -Complex.I]) (f := fun _ => 0) (Vc := fun _ => 0)
+    analyticAt_const (MeromorphicAt.const 0 _) hU
+    (Eventually.of_forall fun z => by simp [Fin.sum_univ_two])
+    (fun _ => 0) (Eventually.of_forall fun _ => rfl) (fun _ t => ((t : ℂ)) ^ 2)
+    (fun _ _ => Eventually.of_forall fun _ => rfl) (fun _ => fun _ => 0)
+    (show (-1 : ℝ) < 0 by norm_num) (show (0 : ℝ) < 1 by norm_num)
+    (fun _ _ _ => hca _ fun s hs => hs.2.ne) (fun _ _ _ => hca _ fun s hs => hs.1.ne')
+  refine ⟨Lm, Lp, hLm, hLp, ?_⟩
+  -- the real form is identically `0`: `Re(±i) = 0` and the arguments are `0`
+  have h0 : ∀ t : ℝ, ((0 : ℂ)).re + ∑ i : Fin 2,
+      (((![Complex.I, -Complex.I] : Fin 2 → ℂ) i).re * Real.log ‖((t : ℂ)) ^ 2‖ -
+        ((![Complex.I, -Complex.I] : Fin 2 → ℂ) i).im * (fun _ => (0 : ℝ)) t) = 0 := fun t => by
+    simp [Fin.sum_univ_two]
+  simp only [h0] at hLm hLp
+  exact (tendsto_nhds_unique tendsto_const_nhds hLm).symm.trans
+    (tendsto_nhds_unique tendsto_const_nhds hLp)
+
 /-! ## Path test: the headline on a run's own certificate (non-vacuity of A6c-R∃) -/
 
 def isX : Bool :=
@@ -688,3 +837,5 @@ end Risch.Analytic.TestsA6c
 #print axioms Risch.Analytic.TestsA6c.crossRe_false
 #print axioms Risch.Analytic.TestsA6c.path_cross_pair
 #print axioms Risch.Analytic.TestsA6c.path_x_headline
+#print axioms Risch.Analytic.TestsA6c.path_cross_pair2
+#print axioms Risch.Analytic.TestsA6c.even_order_no_jump
