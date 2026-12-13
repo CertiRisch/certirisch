@@ -117,13 +117,10 @@ theorem freeE_sound (rep : FQRep) (pp : PtProp) (k J : ℕ) (Lg : List (LedgerE 
   · exact ledgerFreeB_sound rep k J Lg h
   · exact ledgerFreeAt_sound rep k J _ Lg h
 
-/-- **ADR 0064 N1-D5 (signed off 2026-12-11; amended, W, signed off 2026-12-12: the W check and
-parts). The radical route** on a checked certificate's output:
-the first candidate whose radical certificate and split pass, whose tower is free of the dependent
-symbols, and whose free entries (the ledger without the dependent ones) pass `freeE`; its parts run.
-C-D3's `relRoute` answers `ranRel` with it. -/
+/-- **ADR 0064 N1-D5 (signed off 2026-12-11; amended, W and M, signed off 2026-12-12). The radical route**: as signed at §16.7, the proposer given
+the input's subterms and the certificate's visits. -/
 def radRoute (P : (m : ℕ) → RunParamsE (FQ m)) (rad : RelProp) (pp : PtProp) (rep : FQRep)
-    (e₀ : ExprK (FQ k)) (o : RepOutC (FQ k) (FQ (k + nEL e₀))) :
+    (e₀ : ExprK (FQ k)) (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀))) :
     Option (RadCert × SplitCertR (k + nEL e₀) o.n ×
       List (Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f)) :=
   let cf := cfFQ rep k (nEL e₀)
@@ -131,7 +128,7 @@ def radRoute (P : (m : ℕ) → RunParamsE (FQ m)) (rad : RelProp) (pp : PtProp)
     cand.1.check rep k cf.σ o.ledger && cand.2.check k cf.σ o.ledger cand.1 o.top &&
       cand.1.dep.all (fun j => towerFreeOfVar rep (symVar k j) o.T) &&
       freeE rep pp k (nEL e₀) (o.ledger.filter fun ent => !cand.1.dep.contains ent.idx)
-  match (rad cf.σ o.ledger o.top).find? ok with
+  match (rad (e₀.mapC cf.ι).subterms c.visit cf.σ o.ledger o.top).find? ok with
   | none => none
   | some (rc, sc) => some (rc, sc, sc.parts.map fun fi =>
       ⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩)
@@ -171,7 +168,7 @@ where
     -- S2b-C1 (the lead, 2026-12-03, decision (a)): a witness certificate is refused here until S2b-W
     if !kummer || c.hasW then .refused .notFree
     else
-      match radRoute P rel pp rep e₀ o with
+      match radRoute P rel pp rep e₀ c o with
       | none => .refused .notFree
       | some (rc, sc, parts) => .ranRel c o h hd rc sc parts
   /-- A checked certificate, run; `onNotFree` is called without a descent and a free ledger.

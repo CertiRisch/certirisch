@@ -612,6 +612,8 @@ import Risch.AlgC.M4.P6.PlaceCheckP
 import Risch.AlgC.M4.P6.PlaceProdP
 import Risch.AlgC.M4.P6.PrinOfP
 import Risch.AlgC.M4.P6.PrinLinP
+import Risch.AlgC.M4.P6.PrinColP
+import Risch.AlgC.M4.P7.ResDivPG
 import Risch.AlgC.M4.P6.PrinInfP
 import Risch.AlgC.M4.P6.PrinRepP
 import Risch.AlgC.M4.P6.PrinGenP
@@ -691,6 +693,7 @@ import Risch.AlgC.M4.P8.B2P
 import Risch.AlgC.M4.P8.SepP
 import Risch.AlgC.M4.P8.SupportPK
 import Risch.AlgC.M4.P8.ResDivPK
+import Risch.AlgC.M4.P8.ShareP
 import Risch.AlgC.M4.P8.ResReadP
 import Risch.AlgC.M4.P8.ResReadPK
 import Risch.AlgC.M4.P8.ResDivPKStruct

@@ -1,3 +1,4 @@
+import Risch.AlgC.M4.P8.ShareP
 import Risch.AlgC.M4.P8.RemBlocksP
 import Risch.AlgC.M4.P8.PrimeRBP
 import Risch.AlgC.M4.P8.PrecNPK
