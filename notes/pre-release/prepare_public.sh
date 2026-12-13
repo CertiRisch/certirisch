@@ -8,6 +8,7 @@
 #   LOGO_SRC  the logo's source image (default ~/scratch/publish/logo-source.jpg,
 #             SHA-256 66ac6da0b1f667b4…; the original is ~/risch/standing-on-the-shoulders-of-giants.jpg,
 #             untracked, never committed to the private repository)
+#   SRC_GIT   a checkout of the private repository with every commit (default ~/risch), for P7b
 #   FILTER_REPO  the git-filter-repo executable (default: git-filter-repo on PATH;
 #             `python3 -m venv V && V/bin/pip install git-filter-repo`)
 #
@@ -132,13 +133,16 @@ git add -- assets/certirisch-logo.jpg
 git commit -q -m "assets/certirisch-logo.jpg: the CertiRisch logo (640x640, metadata stripped)$TRAILER" -- assets/certirisch-logo.jpg
 
 # P7b. test_preflight.sh's replayed commits under their new ids (approved by the lead, 2026-12-03).
-# Every hex id the script *executes* (git show/cat-file/…, fresh, rat6c) is looked up in the map and
-# replaced throughout that file; the files the test reads must be identical at the old and new ids.
-EXEC_RE='(git (show|cat-file|rev-parse|diff|log|archive)|fresh|rat6c) +"?[0-9a-f]{7,40}\b'
-OUTSIDE=$(git grep -n -E "$EXEC_RE" -- scripts .github ':!scripts/test_preflight.sh' || true)
-[ -z "$OUTSIDE" ] || die "other scripts execute fixed commit ids; extend this step (and get it signed off): $OUTSIDE"
-IDS=$(grep -oE "$EXEC_RE" scripts/test_preflight.sh | grep -oE '[0-9a-f]{7,40}$' | sort -u)
+# Every commit id the script *executes* is looked up in the map and replaced throughout that file; the
+# files the test reads must be identical at the old and new ids. Which ids are executed is decided by
+# notes/pre-release/exec_ids.py (the lead, 2026-12-13): an argument of any `git` command or of any shell
+# function the file defines, naming a commit of the private repository. It replaced a pattern that named
+# the helpers one by one and missed `row0051` (findings F2); self-test notes/pre-release/test_exec_ids.sh.
 SRC_GIT=${SRC_GIT:-$HOME/risch}
+OUTSIDE=$(python3 notes/pre-release/exec_ids.py --repo "$SRC_GIT" $(git ls-files scripts .github | grep -vx scripts/test_preflight.sh))
+[ -z "$OUTSIDE" ] || die "other scripts execute fixed commit ids; extend this step (and get it signed off): $OUTSIDE"
+IDS=$(python3 notes/pre-release/exec_ids.py --repo "$SRC_GIT" scripts/test_preflight.sh | cut -d: -f3 | sort -u)
+[ -n "$IDS" ] || die "exec_ids.py found no executed id in test_preflight.sh (expected at least the 2026-12-03 three)"
 for old in $IDS; do
   if git cat-file -e "$old^{commit}" 2>/dev/null; then echo "P7b $old exists after the rewrite"; continue; fi
   full=$(grep -E "^$old" "$MAP" | awk '{print $2}')
