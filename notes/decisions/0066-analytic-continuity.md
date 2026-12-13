@@ -1,7 +1,8 @@
 # ADR 0066: the analytic model, continuity on intervals (A6c: crossing excluded points; A6d: the trig route on whole intervals; Rioboo's algorithm): scoping (docs only, for sign-off)
 
-**Status:** draft v1 (2026-12-13), **for the lead's sign-off.** Scoping only: no Lean in the repository changed and
-nothing was built. Every Lean name this note cites was `#check`ed on the pin (Commands run, items 4–5).
+**Status:** **scoping signed off by the lead (2026-12-13)** with decisions 1–5 (§11). A6cd-S2's kernel check passed
+(§11.2). A6c is drafted next, as a stage of this ADR gated on its own. Scoping v1 (`ddf11a80`) changed no Lean in the
+repository and built nothing. Every Lean name this note cites was `#check`ed on the pin (Commands run, items 4–5).
 **Number:** reserved in `RESERVED.md` on `main` (rule 14b): commit `f8e64f72` on `a6cd-scope`, merged docs-only
 at `3526242d`.
 **Branch:** `a6cd-scope` (`~/scratch/wt-a6cd-scope`). **Session:** the analytic-model session.
@@ -587,7 +588,8 @@ draft. What this note already fixes for them:
 - **A4-NG:** answers with no real point where the conditions hold; off-real gluing.
 - **Removable singularities:** `e` continuous at a point where an ADR 0026 condition fails. This needs a condition
   weaker than the expression's own.
-- **`integrateK` (M2-I) trig answers have no analytic `integral` meaning yet, not even pointwise.**
+- **`integrateK` (M2-I) trig answers have no analytic `integral` meaning yet, not even pointwise.** **Recorded by the
+  lead (2026-12-13) as a candidate for the next scoping.**
   - These are about 430 answers: `TRIG_RESULTS.md` 21, `TRIG2_RESULTS.md` 350, `TRIG_BQ_RESULTS.md` 55, by their
     `| integral |` rows; counted, not re-run.
   - `grep integrateK` finds nothing in `Risch/Analytic/` or the analytic ADRs.
@@ -634,3 +636,90 @@ draft. What this note already fixes for them:
    - The routed counts are from `ROUTE_NORM_RESULTS.md`'s table: 5 + 30 + 11 + 37 = 83.
    - `grep -c '| integral |'` on the three M2-I records gives 21, 356 and 85 rows. The 356 and 85 include rows of
      the files' other tables; the headers say 350 and 55 `integral` answers, which §9 uses.
+
+## 11. The lead's decisions (2026-12-13), and A6cd-S2
+
+### 11.1 Decisions (verbatim)
+
+```
+ADR 0066 decisions: (1) skip D-Π; (2) A6c and A6d-1 as stages of this
+ADR, A6c first and gated on its own; (3) sibling lemmas for ev x = X,
+details with A6e; (4) Rioboo deferred; (5) "continuous" = ADR 0026's
+conditions, plus a stated relation to ordinary continuity of the
+integrand (proved implication, or exactly where they're stronger).
+Build A6cd-S2's kernel check first; if checkTowerIntegral rejects the
+control, stop and report. Estimate accepted (A6c + A6d-1 about
+3,000–4,950); stop if projected past ~6,400. Record the ~430
+integrateK trig answers without analytic meaning as a candidate for
+the next scoping.
+```
+
+**Recorded:**
+
+1. **D-Π:** no amendment. A6c states its jumps by explicit per-slot integers (§3.3). ADR 0049's D-Π is unchanged.
+2. **Stages:**
+   - A6c and A6d-1 are stages of this ADR, each with its own compiled Lean draft, checklist and review.
+   - A6c goes first and through the gate on its own.
+   - A6d-1 follows.
+3. **`ev x = X`:** sibling lemmas, with the signed-off bridges unchanged. Details belong to A6e's ADR.
+4. **Rioboo (A6r):** deferred.
+5. **"Continuous" means ADR 0026's conditions,** plus a stated relation to ordinary continuity of the integrand. A6c's
+   draft adds:
+   - **A6c-C, the implication, proved:** the conditions at every point of an open `J` imply that `realValAt · e` is
+     continuous on `J`, indeed analytic at each point (from `realLocal_of_conditions`).
+   - **Where the conditions are strictly stronger, said exactly.** They fail exactly at the points where some subterm
+     meets its guard: a zero divisor, a non-positive `log` argument, and the rest of ADR 0026's conditions. There
+     the integrand's Lean function may be:
+     - genuinely singular;
+     - removably singular, with a junk value;
+     - continuous only through junk values (e.g. `exp(log x)` on `x < 0`, which Lean reads as `|x|`).
+   - **The converse fails,** shown by controls proved false for each of the last two kinds. Removable singularities
+     stay out of A6c's headline (§9).
+6. **Estimate:** A6c + A6d-1 accepted at about 3,000–4,950 lines. **New stop trigger A6cd-S5:** stop and report if
+   the projection passes about 6,400.
+7. **`integrateK`'s about 430 trig `integral` answers** without an analytic meaning: recorded as a candidate for the
+   next scoping (§9).
+
+### 11.2 A6cd-S2: the kernel check (passed)
+
+**The certificate.** The run's certificate on `e = x`, plus the root sum `Σ_{α² + 1 = 0} α·log x`, with evidence:
+- `R = z² + 1`, `S = x`;
+- `u = 1`, `v = −z/2` (so `u·R + v·R′ = 1`);
+- `A = 1`, `B = x`, `Q = 0`;
+- `e = 1`, `g = z`, `H = 0`.
+
+Its contribution is `(p₀·g₀ + p₁·g₁)/(e·B) = (Σα)/x = 0`. Its argument `x` has a real zero at `0`, where the
+integrand is analytic, and its roots `±i` are non-real.
+
+**Negative controls (rule 9):**
+- **`rsSum1`:** the same shape with `R = z² − z + 1`. The roots are non-real and `Σα = 1`, with honest evidence
+  `u = 4/3`, `v = 1/3 − 2z/3`.
+  - It passes `rootSumOk`, and its contribution is `1/x`.
+  - So the run's certificate with it added fails the identity.
+  - Non-vacuous (checklist 12): it differs from the honest pair only in `R`'s linear coefficient, and fails at the
+    sum, not at the evidence.
+- **`rsForgedG`:** the honest pair claiming `g = 0`, that is, a zero contribution by fiat. It fails `rootSumOk`.
+
+**The file.** `~/scratch/a6cd-scope/lean/S2Check.lean` (`import Risch`; scratch for now). It moves to
+`Test/Kernel/` with a narrow import at A6c's build.
+
+**Run.** Compiled in a detached worktree of `origin/main` at `3526242d` (`~/scratch/a6cd-scope/wt-chk`).
+- Its `.lake/build` was copied from `~/scratch/wt-pub3`, at `3042f72c`.
+- `git diff --name-only 3042f72c origin/main` over the 496 files in the import closure of
+  `Risch.Analytic.{RealForm,TrigGerm2}` is empty.
+- Command: `/usr/bin/time -f '%e s %M KB' timeout 1800 nice -n 10 lake env lean ~/scratch/a6cd-scope/lean/S2Check.lean`.
+
+**Result.** Eight `#guard`s passed, and the three kernel theorems were proved:
+
+```
+'ctlConj_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ctlSum1_rej' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ctlForgedG_rej' depends on axioms: [propext, Classical.choice, Quot.sound]
+14.11 s 5901936 KB
+```
+
+- `ctlConj_ok : ctlWith rsPair = true` (`decide +kernel`): **the control is accepted**, so A6cd-S2 did not fire.
+- `ctlSum1_rej` and `ctlForgedG_rej` are `= false` (`decide +kernel`).
+- The run took 5.9 GB with `import Risch`, near the 6,144 MB parallel cap. The test at the build uses a narrow import,
+  or goes to the sequential phase with `TIMED`/`RSS_MB` rows.
+
