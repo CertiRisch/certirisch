@@ -295,7 +295,7 @@ stage agreed. Start C0."
 
 ## 9. Not covered
 
-- No Lean. C0 (§10) is a paper argument; its numeric evidence (§10.9) is not yet gathered.
+- No Lean. C0 (§10) is a paper argument; its numeric evidence is partial (§10.9a: one curve; §10.9: the rest).
 - Survey reports are model-written (`~/scratch/adr65/survey-*/REPORT.md`); the claims used above were spot-checked
   against the checkout (`checkMax`, `span_eq_integralClosure`, `fibre_complete`, `SuppFacts`, the cusp tests). The
   page numbers in §2.1 marked "text layer" are unverified.
@@ -592,7 +592,53 @@ Not needed for soundness. Assigned to C5.
 - Lemma C8: the separator check (small). Lemma C9: the dual-basis component on a rank-one factor (small).
 - Theorem CK′ over `k`: PK′'s §2.1a, verbatim.
 
-### 10.9 Evidence still to gather (before the review; the next C0 task)
+### 10.9a Evidence gathered (2026-12-12): one nodal quartic, `A` on the node
+
+Harness `~/scratch/adr65/c0/s1.gp`–`s4.gp` (PARI/GP, exact over ℚ and `ℚ(√−3)`, series to `O(x²⁵)`); output
+`s4.out` (`rc = 0`). Run without the lock (correctness, not timing).
+
+*The curve.* `F = y⁴ + x³y + 2x⁴ + 3y² − 3x² + x³`: irreducible over `ℚ(x)`; `disc_y F = x²·q(x)` with `q` irreducible
+of degree 10, `q(0) ≠ 0`; top form squarefree. So the plane model has exactly one singular point, an ordinary node at
+the origin with tangents `y = ±x`, and is smooth at infinity. M4 (class P) does not cover it.
+
+*The basis.* `w = (1, y, y², (y³ + 3y)/x)`, `δ = (0, 1, 2, 2)`.
+
+| check | result |
+|---|---|
+| `w₃` integral (its characteristic polynomial over `ℚ[x]`) | yes |
+| `D = det Tr(wᵢw_j) = q`, squarefree, so `O = ⊕ ℚ[x]wᵢ` is maximal | yes |
+| normal at infinity: each `z^{δᵢ}wᵢ` integral at `∞`, and `deg D = 10 = 2Σδᵢ` (unit discriminant at `∞`) | yes |
+| genus: Trager's `deg D/2 − n + 1 = 2` = Lemma C2′'s `Σ_{i≥1}(δᵢ − 1) = 2` | yes |
+| branches over `x = 0`: `A` (`y = x + …`, by the blow-up `y = x·u`, `u(0) = 1`), `B` (`u(0) = −1`), `C, D` (`y(0) = ±√−3`); residuals `O(x²⁵)` or better | yes |
+| `wᵢ(A) = (1, 0, 0, 3)` | — |
+| **Lemma C9**: `ι_A(wᵢ*) = εᵢ` (the idempotent of `A`'s factor, solved from all four branches) | equal to `O(x²⁴)`, all `i` |
+| `εᵢ` rational, and in `ℤ_p⟦s⟧` at `p = 5, 7, 11`; **not** at `p = 3`, where `±√−3 ≡ 0` collides with the node and `A`'s tube has rank `> 1` (HC10 fails, as it should) | yes |
+| **Lemma C3**: `Tr(b·wᵢ*) = coefᵢ(b)` on a test element, coordinates computed without the trace | yes |
+| `ℓ(mA)` (functions `g/xᵐ`, `cdeg g ≤ m`, vanishing to order `m` on `B, C, D`) = Riemann–Roch `m − 1` for `m = 2..7`; `ℓ(2A) = 1` (`A` not Weierstrass) | 6 of 6 |
+
+*Principal controls* (`φ = 1 + p·h`, `h ∈ L(mA)` nonconstant, `ψ = xᵐφ`; `p ∈ {5, 7, 11}`, `m ∈ {5, 7}`: 6 rows):
+
+| check | step | result |
+|---|---|---|
+| (1C): `deg bᵢ ≤ m − δᵢ` | 1 | 6 of 6 |
+| (4C): `ψ − xᵐ ≡ 0 (mod p)` coordinatewise | 4 | 6 of 6 (trivial on honest inputs, as in PK′) |
+| the branch residue `res_A(xᵃ ι_A(wᵢ*)(φ − 1)ᵏ ds)` equals the dual-basis route `[x^{km−1}] xᵃ coefᵢ((ψ − xᵐ)ᵏ)` (Lemmas C3 + C4), `k = 1..3`, all `i`, `a ≤ max(0, δᵢ − 1)` | 6 | 108 of 108 |
+| holomorphic `ω_{i,a}` (`i = 2, 3`, `a = 0`): residue `0` | 6 | 36 of 36 |
+| non-holomorphic (`a = δᵢ − 1`, and `i = 0, 1`): residue nonzero (non-vacuity) | 6 | 66 of 72 |
+
+*Negative controls.*
+- **N1, a basis not normal at infinity** (`w₃′ = w₃ + x·w₂`, same claimed `δ`): the integrality-at-infinity test rejects
+  `w₃′` (`z²w₃′` is not integral at `∞`), and the "holomorphic" forms built from its dual basis have nonzero step-6
+  residues (2 of 6). So step 6's bound genuinely depends on normality at infinity.
+- **N2, `y` as the separator at the node**: `y(A) = y(B) = 0`, so `y − y(A)` is not a unit on `B`'s tube and Lemma C8's
+  separator check rejects it; `w₃` separates (`w₃(A) − w₃(B) = 6`, `w₃(A) − w₃(C) = 3`, units for `p ≥ 5`).
+
+*What this does not test.* Lemma C6′ directly (Newton polygons of `N_j(a)` against the actual zeros, per tube), a
+cuspidal or non-plane-smooth-at-infinity curve, `n ≥ 5`, a second curve, a ramified tube `j ≠ 0`, and anything mod `p`
+beyond integrality (the reduced certificates of HC4). As in PK′, the principal controls are almost trivial on steps
+1–4; the informative rows are Lemma C9, the residue routes and the two negative controls.
+
+### 10.9 Evidence still to gather (before the review)
 
 PK′'s numerics (ADR 0062 §2.9) cannot distinguish a correct proof from a wrong one on genuine non-torsion rows; the
 informative checks are the principal controls, Lemma C6′ tested directly, and the forgeries. The plan, in PARI/GP
