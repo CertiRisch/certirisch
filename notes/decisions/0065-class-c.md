@@ -638,7 +638,7 @@ cuspidal or non-plane-smooth-at-infinity curve, `n ≥ 5`, a second curve, a ram
 beyond integrality (the reduced certificates of HC4). As in PK′, the principal controls are almost trivial on steps
 1–4; the informative rows are Lemma C9, the residue routes and the two negative controls.
 
-### 10.9 Evidence still to gather (before the review)
+### 10.9 Evidence still open (proposed; the lead decides whether before or after the review)
 
 PK′'s numerics (ADR 0062 §2.9) cannot distinguish a correct proof from a wrong one on genuine non-torsion rows; the
 informative checks are the principal controls, Lemma C6′ tested directly, and the forgeries. The plan, in PARI/GP
