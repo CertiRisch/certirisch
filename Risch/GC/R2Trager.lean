@@ -1,0 +1,169 @@
+import Risch.GC.R2AcceptStep
+import Risch.GC.R2InfRel
+import Risch.GC.R2Complete
+import Risch.GC.R2Solve
+
+/-!
+# C1 T8: Trager's normalization terminates (ADR 0065 §11.4)
+
+Semantics of the producer's elements in `RatFunc K` (`ratOf`), of `eltNorm` and `eltComb`, of the coordinates at
+infinity (`toInf`, `locCoords`), and the loop's termination within `tragerFuel`.
+-/
+
+namespace Risch.GC.R2
+
+open CompPoly Polynomial Risch.GC.K
+
+variable {K : Type} [Field K] [DecidableEq K]
+
+local notation "tp" => CPolynomial.toPoly
+
+/-! ## Elements as rational functions -/
+
+/-- The `r`-th coordinate (in `yʳ`) of the element `(num, den)` over `K(x)`. -/
+noncomputable def ratOf (e : Elt K) (r : ℕ) : RatFunc K := κ (lget e.1 r) / κ e.2
+
+lemma κ_ne_zero {a : Poly K} (ha : a ≠ 0) : κ a ≠ 0 := fun h => ha (κ_injective (by rw [h, map_zero]))
+
+lemma poly_mul_ne_zero {a b : Poly K} (ha : a ≠ 0) (hb : b ≠ 0) : a * b ≠ 0 := fun h =>
+  mul_ne_zero (κ_ne_zero ha) (κ_ne_zero hb) (by rw [← map_mul, h, map_zero])
+
+lemma tp_ne_zero {a : Poly K} (ha : a ≠ 0) : tp a ≠ 0 := fun h => ha (CPolynomial.toPoly_injective
+  (by rw [h, CPolynomial.toPoly_zero]))
+
+/-- `κ (a / g) = κ a / κ g` when `g ∣ a`. -/
+lemma κ_div_of_dvd {a g : Poly K} (hg : g ≠ 0) (h : tp g ∣ tp a) : κ (a / g) = κ a / κ g := by
+  rw [eq_div_iff (κ_ne_zero hg), ← map_mul]
+  congr 1
+  apply CPolynomial.toPoly_injective
+  rw [CPolynomial.toPoly_mul]; exact tp_div_mul_cancel (tp_ne_zero hg) h
+
+/-- The normalizing divisor of `eltNorm`, made nonzero. -/
+lemma eltNorm_g (u : List (Poly K)) (d0 : Poly K) :
+    let g0 := u.foldl (fun acc x => (gcdB acc x).1) d0
+    let g := if g0 = 0 then 1 else g0
+    g ≠ 0 ∧ tp g ∣ tp d0 ∧ ∀ r, tp g ∣ tp (lget u r) := by
+  intro g0 g
+  obtain ⟨hgd, hgu⟩ := foldl_gcd_dvd u d0
+  refine ⟨?_, ?_, fun r => ?_⟩
+  · show (if g0 = 0 then 1 else g0) ≠ 0
+    split_ifs with h0
+    · exact one_ne_zero
+    · exact h0
+  · show tp (if g0 = 0 then 1 else g0) ∣ tp d0
+    split_ifs with h0
+    · rw [CPolynomial.toPoly_one]; exact one_dvd _
+    · exact hgd
+  · show tp (if g0 = 0 then 1 else g0) ∣ tp (lget u r)
+    split_ifs with h0
+    · rw [CPolynomial.toPoly_one]; exact one_dvd _
+    · by_cases hrl : r < u.length
+      · have : lget u r = u[r] := by simp [lget, List.getD_eq_getElem?_getD, hrl]
+        rw [this]; exact hgu _ (List.getElem_mem hrl)
+      · have : lget u r = 0 := by
+          simp only [lget, List.getD_eq_getElem?_getD]; rw [List.getElem?_eq_none_iff.2 (by omega)]; rfl
+        rw [this, CPolynomial.toPoly_zero]; exact dvd_zero _
+
+/-- **`eltNorm` keeps the element** (and a nonzero denominator). -/
+theorem eltNorm_spec (e : Elt K) (hd : e.2 ≠ 0) :
+    (eltNorm e).2 ≠ 0 ∧ ∀ r, ratOf (eltNorm e) r = ratOf e r := by
+  obtain ⟨u, d0⟩ := e
+  obtain ⟨hg0, hgd, hgu⟩ := eltNorm_g u d0
+  set g0 := u.foldl (fun acc x => (gcdB acc x).1) d0 with hg0d
+  set g := if g0 = 0 then 1 else g0 with hgdef
+  have hdg : d0 / g ≠ 0 := by
+    intro h0
+    have := tp_div_mul_cancel (tp_ne_zero hg0) hgd
+    rw [h0, CPolynomial.toPoly_zero, zero_mul] at this
+    exact hd (CPolynomial.toPoly_injective (by rw [← this, CPolynomial.toPoly_zero]))
+  set c := CPolynomial.C (d0 / g).leadingCoeff⁻¹ with hc
+  have hc0 : c ≠ 0 := by
+    rw [hc]; intro h0
+    have := congrArg (fun q : Poly K => q.coeff 0) h0
+    simp only [CPolynomial.coeff_C, if_pos, CPolynomial.coeff_zero] at this
+    exact inv_ne_zero (CPolynomial.leadingCoeff_ne_zero hdg) (by simpa using this)
+  have hnorm1 : ∀ r, lget (eltNorm (u, d0)).1 r = lget u r / g * c := by
+    intro r
+    show lget ((u.map (· / g)).map (· * c)) r = _
+    simp only [lget, List.getD_eq_getElem?_getD, List.getElem?_map]
+    cases hx : u[r]? with
+    | none =>
+      simp only [Option.map_none, Option.getD_none]
+      apply CPolynomial.toPoly_injective
+      rw [CPolynomial.toPoly_zero, CPolynomial.toPoly_mul, show (0 : Poly K) / g = (0 : Poly K).div g from rfl,
+        CPolynomial.div_toPoly_eq_div, CPolynomial.toPoly_zero, EuclideanDomain.zero_div, zero_mul]
+    | some x => rfl
+  have hnorm2 : (eltNorm (u, d0)).2 = d0 / g * c := rfl
+  refine ⟨by rw [hnorm2]; exact poly_mul_ne_zero hdg hc0, fun r => ?_⟩
+  simp only [ratOf, hnorm1, hnorm2, map_mul, κ_div_of_dvd hg0 hgd, κ_div_of_dvd hg0 (hgu r)]
+  have h1 := κ_ne_zero hg0
+  have h2 := κ_ne_zero hc0
+  have h3 := κ_ne_zero hd
+  field_simp
+
+/-! ## `eltComb` -/
+
+lemma lget_foldl_comb (a : ℕ → Poly K) (L : ℕ → List (Poly K)) (init : List (Poly K)) (r : ℕ) :
+    ∀ m, lget ((List.range m).foldl (fun acc i => ladd acc (lscale (a i) (L i))) init) r =
+      lget init r + ∑ i ∈ Finset.range m, a i * lget (L i) r := by
+  intro m
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, lget_ladd, lget_lscale, ih,
+      Finset.sum_range_succ, add_assoc]
+
+lemma lget_zeros (n r : ℕ) : lget ((List.range n).map fun _ => (0 : Poly K)) r = 0 := by
+  simp only [lget, List.getD_eq_getElem?_getD, List.getElem?_map]
+  cases (List.range n)[r]? <;> rfl
+
+lemma foldl_den_prod (es : List (Elt K)) (a : Poly K) :
+    (es.foldl (fun acc e => acc * e.2) a) = a * (es.map (·.2)).prod := by
+  induction es generalizing a with
+  | nil => simp
+  | cons e es ih => rw [List.foldl_cons, ih, List.map_cons, List.prod_cons, mul_assoc]
+
+lemma prod_ne_zero_poly (l : List (Poly K)) (h : ∀ x ∈ l, x ≠ 0) : l.prod ≠ 0 := by
+  induction l with
+  | nil => exact one_ne_zero
+  | cons x l ih =>
+    rw [List.prod_cons]
+    exact poly_mul_ne_zero (h x (List.mem_cons_self ..)) (ih fun y hy => h y (List.mem_cons_of_mem _ hy))
+
+lemma dvd_prod_poly (l : List (Poly K)) {x : Poly K} (hx : x ∈ l) : tp x ∣ tp l.prod := by
+  have : tp l.prod = (l.map tp).prod := map_list_prod (CPolynomial.ringEquiv (R := K)).toRingHom l
+  rw [this]; exact List.dvd_prod (List.mem_map_of_mem hx)
+
+/-- **`eltComb` is the linear combination** (for nonzero denominators). -/
+theorem eltComb_spec (es : List (Elt K)) (coefs : List (Poly K)) (n : ℕ) (hd : ∀ e ∈ es, e.2 ≠ 0) :
+    (eltComb es coefs n).2 ≠ 0 ∧ ∀ r, ratOf (eltComb es coefs n) r =
+      ∑ i ∈ Finset.range es.length, κ (lget coefs i) * ratOf (es.getD i ([], 1)) r := by
+  set D := es.foldl (fun acc e => acc * e.2) 1 with hD
+  have hDp : D = (es.map (·.2)).prod := by rw [hD, foldl_den_prod, one_mul]
+  have hD0 : D ≠ 0 := by
+    rw [hDp]; refine prod_ne_zero_poly _ fun x hx => ?_
+    obtain ⟨e, he, rfl⟩ := List.mem_map.1 hx
+    exact hd e he
+  have hdi : ∀ i < es.length, (es.getD i ([], 1)).2 ≠ 0 := fun i hi => by
+    rw [List.getD_eq_getElem _ _ hi]; exact hd _ (List.getElem_mem hi)
+  have hdvd : ∀ i < es.length, tp (es.getD i ([], 1)).2 ∣ tp D := fun i hi => by
+    rw [hDp, List.getD_eq_getElem _ _ hi]
+    exact dvd_prod_poly _ (List.mem_map_of_mem (List.getElem_mem hi))
+  set num := (List.range es.length).foldl (fun acc i =>
+    ladd acc (lscale (lget coefs i * (D / (es.getD i ([], 1)).2)) (es.getD i ([], 1)).1))
+    ((List.range n).map fun _ => 0) with hnum
+  have hc : eltComb es coefs n = eltNorm (num, D) := rfl
+  obtain ⟨h1, h2⟩ := eltNorm_spec (num, D) hD0
+  rw [hc]
+  refine ⟨h1, fun r => ?_⟩
+  rw [h2, ratOf]
+  show κ (lget num r) / κ D = _
+  rw [hnum, lget_foldl_comb, lget_zeros, zero_add, map_sum, Finset.sum_div]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  have hi' := Finset.mem_range.1 hi
+  rw [map_mul, map_mul, κ_div_of_dvd (hdi i hi') (hdvd i hi'), ratOf]
+  have := κ_ne_zero hD0
+  have := κ_ne_zero (hdi i hi')
+  field_simp
+
+end Risch.GC.R2
