@@ -1,0 +1,52 @@
+{
+ "draft": "DraftA6c.lean",
+ "tests": [
+  "TestsA6c.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "K1 cross_local with f only meromorphic (not analytic) at x",
+   "old": "    (hf : AnalyticAt ℂ f x) (hV : MeromorphicAt V x)\n    (hU : ∀ i ∈ s, MeromorphicAt (U i) x ∧ meromorphicOrderAt (U i) x ≠ ⊤)\n    (hid : f =ᶠ[𝓝[≠] x] fun z => deriv V z + ∑ i ∈ s, c i * logDeriv (U i) z) :\n    0 ≤ meromorphicOrderAt V x ∧",
+   "new": "    (hf : MeromorphicAt f x) (hV : MeromorphicAt V x)\n    (hU : ∀ i ∈ s, MeromorphicAt (U i) x ∧ meromorphicOrderAt (U i) x ≠ ⊤)\n    (hid : f =ᶠ[𝓝[≠] x] fun z => deriv V z + ∑ i ∈ s, c i * logDeriv (U i) z) :\n    0 ≤ meromorphicOrderAt V x ∧"
+  },
+  {
+   "name": "K2 cross_local with the order sum equal to 1",
+   "old": "    0 ≤ meromorphicOrderAt V x ∧ ∑ i ∈ s, c i * (ordZ (U i) x : ℂ) = 0 := by",
+   "new": "    0 ≤ meromorphicOrderAt V x ∧ ∑ i ∈ s, c i * (ordZ (U i) x : ℂ) = 1 := by"
+  },
+  {
+   "name": "X1 cross_real with the jump lattice read with Re c (not Im c)",
+   "old": "      ∃ k : ι → ℤ, Lp - Lm = -(2 * Real.pi) * ∑ i ∈ s, (k i : ℝ) * (c i).im := by\n  intro R",
+   "new": "      ∃ k : ι → ℤ, Lp - Lm = -(2 * Real.pi) * ∑ i ∈ s, (k i : ℝ) * (c i).re := by\n  intro R"
+  },
+  {
+   "name": "G1 cross_global without f continuous on J",
+   "old": "theorem cross_global {J Z : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J) {f R : ℝ → ℝ}\n    (hf : ContinuousOn f J)",
+   "new": "theorem cross_global {J Z : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J) {f R : ℝ → ℝ}\n    (hf : True)"
+  },
+  {
+   "name": "G2 cross_global without the jumps in Λ",
+   "old": "      Tendsto R (𝓝[>] z) (𝓝 Lp) ∧ Lp - Lm ∈ Λ) :\n    ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (f t) t) ∧",
+   "new": "      Tendsto R (𝓝[>] z) (𝓝 Lp) ∧ True) :\n    ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (f t) t) ∧"
+  },
+  {
+   "name": "G3 cross_global without Z discrete in J",
+   "old": "    (hf : ContinuousOn f J) (hZd : ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ Z)\n    (hR : ∀ t ∈ J \\ Z, HasDerivAt R (f t) t) (Λ : AddSubgroup ℝ)",
+   "new": "    (hf : ContinuousOn f J) (hZd : True)\n    (hR : ∀ t ∈ J \\ Z, HasDerivAt R (f t) t) (Λ : AddSubgroup ℝ)"
+  },
+  {
+   "name": "S1 realForm_cross_struct with the jump lattice read with Re α",
+   "old": "          -(2 * Real.pi) * (c.roots.map fun rs => ∑ α ∈ rootsC rs, (k rs α : ℝ) * α.im).sum := by\n  have hJZo := open_diff hJo hZd",
+   "new": "          -(2 * Real.pi) * (c.roots.map fun rs => ∑ α ∈ rootsC rs, (k rs α : ℝ) * α.re).sum := by\n  have hJZo := open_diff hJo hZd"
+  },
+  {
+   "name": "S2 realForm_cross_exists_struct with the given θ (no re-choice)",
+   "old": "        ∀ t ∈ J \\ Z, F t = realForm c V U S θ' t := by\n  have hJZo := open_diff hJo hZd",
+   "new": "        ∀ t ∈ J \\ Z, F t = realForm c V U S θ t := by\n  have hJZo := open_diff hJo hZd"
+  }
+ ]
+}

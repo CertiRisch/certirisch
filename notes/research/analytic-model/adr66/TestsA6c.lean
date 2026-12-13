@@ -620,6 +620,50 @@ theorem path_cross_pair : ∃ (rc : RepCert) (o : RepOut) (_ : repOf .x rc = .ok
     norm_num at h1 h2
     linarith [Real.pi_pos]
 
+
+/-! ## Path test: the headline on a run's own certificate (non-vacuity of A6c-R∃) -/
+
+def isX : Bool :=
+  match integrateExpr .x with
+  | .ran _ o _ (.integral c _) =>
+      decide (c.v = Lvl.x o.n * Lvl.x o.n / 2) && c.logs.isEmpty && c.roots.isEmpty
+  | _ => false
+
+theorem isX_ok : isX = true := by decide +kernel
+
+/-- **Path test (A6c-R∃, the headline, with `hr`).** `integrateExpr x`'s own `integral` answer on
+`J = ℝ`, `Z = ∅`: every hypothesis is met, and the antiderivative is the real form `t²/2`. -/
+theorem path_x_headline : ∃ (rc : RepCert) (o : RepOut) (h : repOf .x rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true),
+    integrateExpr .x = .ran rc o h (.integral c hc) ∧
+    ∃ θ' : RootSumX o.n → ℂ → ℝ → ℝ, ∃ F : ℝ → ℝ, (∀ t, HasDerivAt F (realValAt t .x) t) ∧
+      ∀ t, F t = realForm c (fun s => (s : ℂ) * s / 2) (fun _ _ => 0) (fun _ _ _ => 0) θ' t ∧
+        F t = t * t / 2 := by
+  have hok := isX_ok
+  unfold isX at hok
+  split at hok
+  · rename_i rc o h c hc hr
+    simp only [Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hok
+    obtain ⟨⟨hv, hl⟩, hro⟩ := hok
+    obtain ⟨φ, hφ, htop⟩ := run_family _ rc o h c hc hr Set.univ fun s _ => x_cond s
+    have hV : RealRep Set.univ (fun s hs => φ s hs c.v) (fun s => (s : ℂ) * s / 2) := by
+      intro t ht
+      obtain ⟨hA, e⟩ := half_sq_mk t
+      refine ⟨_, hA, ?_, Eventually.of_forall fun s => rfl⟩
+      simp only [hv, map_div₀, map_mul, map_ofNat, (hφ t ht).2.1, e]
+    obtain ⟨θ', -, F, hF, hFR⟩ := realForm_cross_exists .x rc o h c hc hr Set.univ isOpen_univ
+      isPreconnected_univ (fun s _ => x_cond s) φ hφ htop ∅ (fun _ _ => Eventually.of_forall
+        fun _ h => h) (fun s => (s : ℂ) * s / 2) (fun _ _ => 0) (fun _ _ _ => 0)
+      (fun _ _ _ => 0) hV (by simp [hl]) (by simp [hro]) (by simp [hl]) (by simp [hro])
+      (by simp [hro])
+    refine ⟨rc, o, h, c, hc, hr, θ', F, fun t => hF t trivial, fun t => ?_⟩
+    have h1 := hFR t ⟨trivial, fun h => h⟩
+    refine ⟨h1, ?_⟩
+    rw [h1]
+    simp only [realForm, hl, hro, List.map_nil, List.sum_nil, add_zero]
+    simp [Complex.mul_re]
+  · simp at hok
+
 end Risch.Analytic.TestsA6c
 
 #print axioms Risch.Analytic.A6c.cross_local
@@ -643,3 +687,4 @@ end Risch.Analytic.TestsA6c
 #print axioms Risch.Analytic.TestsA6c.globalNoLattice_false
 #print axioms Risch.Analytic.TestsA6c.crossRe_false
 #print axioms Risch.Analytic.TestsA6c.path_cross_pair
+#print axioms Risch.Analytic.TestsA6c.path_x_headline

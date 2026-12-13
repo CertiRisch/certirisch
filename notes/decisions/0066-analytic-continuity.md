@@ -1,7 +1,8 @@
 # ADR 0066: the analytic model, continuity on intervals (A6c: crossing excluded points; A6d: the trig route on whole intervals; Rioboo's algorithm): scoping (docs only, for sign-off)
 
 **Status:** **scoping signed off by the lead (2026-12-13)** with decisions 1–5 (§11). A6cd-S2's kernel check passed
-(§11.2). A6c is drafted next, as a stage of this ADR gated on its own. Scoping v1 (`ddf11a80`) changed no Lean in the
+(§11.2). **Stage A6c: Lean draft v1 (§12), compiled with no `sorry` and standard axioms, full checklist; for the
+lead's review brief.** A6d-1 follows A6c's gate. Scoping v1 (`ddf11a80`) changed no Lean in the
 repository and built nothing. Every Lean name this note cites was `#check`ed on the pin (Commands run, items 4–5).
 **Number:** reserved in `RESERVED.md` on `main` (rule 14b): commit `f8e64f72` on `a6cd-scope`, merged docs-only
 at `3526242d`.
@@ -722,4 +723,233 @@ integrand is analytic, and its roots `±i` are non-real.
 - `ctlSum1_rej` and `ctlForgedG_rej` are `= false` (`decide +kernel`).
 - The run took 5.9 GB with `import Risch`, near the 6,144 MB parallel cap. The test at the build uses a narrow import,
   or goes to the sequential phase with `TIMED`/`RSS_MB` rows.
+
+## 12. Stage A6c: the Lean draft (v1, 2026-12-13), for review and sign-off
+
+**Files.** `~/scratch/a6cd-scope/a6c/DraftA6c.lean` (1,108 lines) and `TestsA6c.lean` (690 lines), compiled in
+that order (concatenated as `AllA6c.lean`). Copies are in `notes/research/analytic-model/adr66/`. The draft imports
+`Risch.Analytic.RealForm` (ADR 0050) and changes nothing on `main`.
+- Compiled in the detached worktree `~/scratch/a6cd-scope/wt-chk` (`origin/main` `3526242d`, build copied from
+  `~/scratch/wt-pub3`, identical on the import closure; §11.2).
+- Command: `/usr/bin/time -f '%e s %M KB' timeout 1800 nice -n 10 lake env lean ~/scratch/a6cd-scope/a6c/AllA6c.lean`.
+- **Result:** no error, no warning, **no `sorry`**; `11.03 s 4800568 KB` (under `run_tests.py`'s 6,144 MB parallel
+  cap). The 22 `#print axioms` lines all print `[propext, Classical.choice, Quot.sound]`.
+
+### 12.1 What the draft states
+
+**No new meaning definition, and no signed-off definition or statement changes.** D-V, D-θ, D-G (ADR 0050) and D-C,
+D-Π (ADR 0049) are used as they are on `main`. The one new definition in a stated lemma is `ordZ` (below); the slot
+definitions are proof devices.
+
+| id | Lean | statement (short) |
+|---|---|---|
+| D-ord (helper, for sign-off as it appears in A6c-K) | `ordZ u x := (meromorphicOrderAt u x).untop₀` | the integer order (`0` at `⊤`; A6c-K uses it only where the order is finite) |
+| **A6c-K** | `cross_local` | `f` analytic at `x`, `V` meromorphic, `Uᵢ` meromorphic of finite order, `f = V′ + Σ cᵢ·logDeriv Uᵢ` on a punctured neighbourhood (`cᵢ ∈ ℂ`) → `0 ≤ ord V` and `Σ cᵢ·ord Uᵢ = 0` |
+| A6c-K1 | `cross_v_nonneg` | the first half alone (no hypothesis on `V`) |
+| **A6c-K′** | `cross_real` | at a real `t₀`, with representatives on a punctured real neighbourhood and continuous arguments on each side for the slots with `Im cᵢ ≠ 0`: the real form `Re V + Σ (Re cᵢ·log‖Uᵢ‖ − Im cᵢ·θᵢ)` has one-sided limits `Lm`, `Lp` and `∃ k : ι → ℤ, Lp − Lm = −2π·Σ kᵢ·Im cᵢ` |
+| **A6c-G** | `cross_global` | `J` open, preconnected; `f` continuous on `J`; every point of `J` has a punctured neighbourhood free of `Z`; `R` an antiderivative of `f` on `J \ Z`; at each `z ∈ J ∩ Z` one-sided limits differing by an element of `Λ` → `∃ F`, antiderivative of `f` on `J`, with `(F − R)(t₂) − (F − R)(t₁) ∈ Λ` on `J \ Z` |
+| A6c-G∃ | `cross_exists_shift` | with `Λ = {−2π·Σ kᵢ·Im cᵢ}`: integer functions `n`, locally constant on `J \ Z`, with `F − C = R − 2π·Σ nᵢ·Im cᵢ` there |
+| **A6c-C** | `integrand_continuousOn` | ADR 0026's conditions on an open `J` → `t ↦ realValAt t e` continuous on `J` (decision 5) |
+| **A6c-S∀** | `realForm_cross_struct` | any checked `c`; `J` open, preconnected, conditions throughout; the run's maps on `J`; **any `Z` discrete in `J`**; `V` (D-V on `J`), `U`, `S` (D-V on `J \ Z`, nonzero there), `θ` (D-θ on `J \ Z`) → `∃ F`, antiderivative of the real integrand on all of `J`, and between points of `J \ Z`, `F − G_ℝ` changes by `−2π·(c.roots.map fun rs => Σ_α k rs α·Im α).sum` |
+| **A6c-R∀** | `realForm_cross` | the same for `integrateExpr e`'s `integral` answer (`hr`) |
+| **A6c-S∃** | `realForm_cross_exists_struct` | same hypotheses → `∃ θ'` (D-θ on `J \ Z`, keyed by `(rs, α)` as D-G's) and `∃ F`, antiderivative on `J`, with `F = G_ℝ(θ')` on `J \ Z` |
+| **A6c-R∃** (headline) | `realForm_cross_exists` | the same for `integrateExpr e`'s `integral` answer (`hr`) |
+
+Helpers (proved): `ord_zero_fun`, `ord_const_mul_ge`, `ord_sum_ge`, `ord_logDeriv_ge`, `logPart_ge`, `deriv_ord_nonneg`,
+`subX_mero`, `logDeriv_sub_polar`, `ord_polar`, `slot_factor`, `ev_real_punct`, `norm_sub_zpow`, `slot_log`,
+`two_pi_const_Ioo`, `slot_arg_side`, `side_factor_right`, `side_factor_left`, `const_near`, `const_Ioo`, `open_diff`,
+`list_sum_fin`, `rootSum_slots`, `realForm_slots`, `jump_slots`, `mk_sum_mero`, `logDeriv_mk`, `germ_slots`,
+`fun_identity`, `coh_at`, `rep_agree`, `RealRep.restrict`, `punct_mem_diff`. Proof devices: `Slot`, `slots`, `coef`,
+`slotFun`, `lamHom`.
+
+**How the proofs go.**
+- **A6c-K** by orders, with no residue: `meromorphicOrderAt_logDeriv_eq_neg_one`/`_nonneg` bound the log part below
+  by `−1`; `meromorphicOrderAt_deriv` rules out a pole of `V`; the polar parts `mᵢ/(z − x)` (from
+  `meromorphicOrderAt_eq_int_iff`) leave `(Σ cᵢmᵢ)/(z − x)` analytic, so the sum is `0` (`ord_polar`).
+- **A6c-K′** per slot: `Uᵢ = (z − t₀)^{mᵢ}·exp Lᵢ` (`slot_factor`, ADR 0050's `local_log`); on each side the argument
+  is `Im Lᵢ + φ + 2πk` with `φ = 0` on the right and `mᵢπ` on the left (`slot_arg_side`); the real and imaginary
+  parts of K2 cancel the `log|t − t₀|` and `mᵢπ` terms.
+- **A6c-G** without induction over `Z`: an antiderivative by the FTC; the class of `F − R` in `ℝ ⧸ Λ` (by the right
+  limit at points of `Z`) is locally constant on `J`, hence constant (`IsLocallyConstant.apply_eq_of_preconnectedSpace`).
+- **The instance**: at each `z ∈ J ∩ Z`, coherence (ADR 0049's `run_coherent`, `rootArg_coherent`) gives functions
+  whose germs are the run's at and near `z`; S14′'s identity (`checkTowerIntegral_sound_gen`) becomes a function
+  identity (`fun_identity`); representatives agree with them near `z` (`rep_agree`); A6c-K′ gives the jump, A6b-S the
+  antiderivative off `Z`, A6c-G the rest. **Slots**: one per log term (by position) and one per distinct
+  `(rs, α)` with coefficient `(multiplicity of rs)·α`, so the integers are keyed by root-sum value and root, as D-G's
+  arguments are (§3.1 "slot"); `jump_slots` turns them into the list formula of §3.3.
+- **A6c-R∃** from A6c-R∀: the integers are chosen as a function of the value of `F − G_ℝ`, which is locally constant
+  on `J \ Z`, so the shifted arguments `θ + 2πn` stay continuous there.
+
+### 12.2 Differences from §3.4's shapes
+
+1. **`Z` is a parameter**: any set discrete in `J` (every point of `J` has a punctured neighbourhood free of `Z`),
+   with the representatives nonzero on `J \ Z`. The excluded set is one such `Z` (ADR 0049's
+   `run_branches_codiscrete` gives the discreteness, A6b's `RealRep.ne_zero` the nonvanishing); a larger discrete
+   set is allowed. No definition of "the excluded set" is added.
+2. **Structure forms and headlines** (as ADR 0050's A6b-S/A6b-R): the S forms hold for any checked certificate, the
+   R forms name the run's answer (`hr`, rule 9c). The crossing path tests need the S forms, since their
+   certificates are checked controls on the run's tower, not the run's answers.
+3. **A6c-K has one family with complex coefficients**; the realness of the log coefficients enters only in the
+   instance (`coef`'s log slots are `ℚ`-valued, so `Im = 0`). A complex log coefficient would make `log|·|` jump,
+   and A6c-K′'s jump formula already accounts for it through `Im cᵢ`.
+4. **Preconnectedness is not needed for truth.** On a disconnected open `J` the conclusions hold component by
+   component (`F` is `∃`-quantified). It is kept (intervals are the target), so §3.5's "disconnected `J`" control
+   was wrong and is dropped; dropping the hypothesis instead would cost 60–120 lines (decision A6c-Q2).
+5. **`J` is open.** A closed or half-open interval's endpoints are not covered; at an endpoint inside the
+   conditions' set, a slightly larger open interval does it.
+
+### 12.3 Decision 5: the conditions against ordinary continuity
+
+- **Proved implication, A6c-C** (`integrand_continuousOn`): ADR 0026's conditions on an open `J` make the real
+  integrand continuous on `J` (it is the real part of a function analytic at each point).
+- **Where the conditions are strictly stronger**: they fail exactly at the points where a subterm meets its guard
+  (`Expr.conditions`: a zero `inv`/negative-`zpow` argument, a `log` argument `≤ 0`). Two kinds of points where they
+  fail while something continuous survives, each a proved control:
+  - `cont_not_cond`: `exp(log x)` at `−1`: the condition fails, but Lean's reading `exp(Real.log t)` is continuous
+    there (`Real.log` is `log|·|`);
+  - `removable_not_cont`: `x·x⁻¹` at `0`: the condition fails; the function extends continuously (`→ 1`), but
+    Lean's reading takes the junk value `0` and is not continuous.
+- At a genuine singularity the conditions fail and no antiderivative exists across it (`no_antideriv_inv`, `1/x` on
+  `(−1, 1)`). Removable singularities and junk-continuous points stay out of A6c (§9).
+
+### 12.4 Pre-sign-off checklist (CLAUDE.md)
+
+1. **Rule 9c.** No certificate input is added. `e`, the run (`rc`, `o`, `h`), `c` with `hc` (and `hr` in the
+   headlines) are the run's; `J`, `Z`, the maps, the representatives and the arguments are quantified: `∀` (the maps,
+   `Z`, `V`, `U`, `S`, and `θ` in the ∀ forms), or `∃` with the freedom stated (`θ'` in the ∃ forms: the given
+   arguments shifted by `2π·n`, `n` locally constant on `J \ Z`; `F` unique up to a constant on `J`, by
+   `is_const_of_deriv_eq_zero`).
+2. **Degenerate settings** (machine-checked where marked ✓):
+   - `Z = ∅` ✓ (`path_x_headline`); a log-only excluded point ✓ (`path_cross_excl`); a conjugate pair sharing a
+     zero ✓ (`path_cross_pair`, the A6cd-S2 certificate);
+   - per-side arguments that disagree ✓ (`forced_jump`, `forced_jump_hyps`, `noJump_false`);
+   - the integrand not analytic at the point ✓ (`crossK_needs_analytic`); a failing condition inside `J` ✓
+     (`no_antideriv_inv`); `f` discontinuous ✓ (`globalNoCont_false`); jumps outside `Λ` ✓
+     (`globalNoLattice_false`);
+   - an even-order zero (`m = 2`): covered by A6c-K′'s proof (`side_factor_left` with `mπ ≡ 0`), **not tested**;
+   - a repeated root sum (`rs` twice in `c.roots`): covered by the slot keying (`rootSum_slots`), **not tested**;
+     a control is planned for the build;
+   - characteristic `p` and the zero derivation do not arise (the germ field over `ℂ` with `d/dz`).
+3. **Honest-input controls.** `path_x_headline` (the run's own answer, no excluded point: no re-choice, `F = G_ℝ`)
+   and `path_cross_excl` (an excluded point with log terms only: crossed with no jump).
+4. **No unstated signatures.** Every lemma the headlines use is stated in §12.1.
+5. **Path coverage.** On `integrateExpr`'s answers, `J \ Z` is handled by A6b-S, each `z ∈ J ∩ Z` by A6c-K′ (log
+   slots and root slots), the whole of `J` by A6c-G. End-to-end: the headline on a run's own answer
+   (`path_x_headline`), and the structure forms on checked certificates of the run's tower through every stage, with
+   log slots only (`path_cross_excl`) and with root slots (`path_cross_pair`). The corpus's own answers are expected
+   to have `Z ∩ J = ∅` where the integrand is analytic (§2.3 and the A6 scoping report's F3, numeric and unverified),
+   so the crossing paths use checked controls.
+6. **Stand-ins.** None: every run in the tests is kernel-checked (`ctlExcl_ok`, `ctlPairX_ok`, `isX_ok`).
+7. **Failure-site table** (below), with the script's output.
+8. **Mutation table** (below), from the shared harness.
+9. **Corpus reach.** A6c changes no run and no answer. Its statements cover every `integrateExpr` `integral` answer
+   on every open interval where ADR 0026's conditions hold; there is no per-entry reach to measure.
+10. **Non-vacuity.** The headline's hypotheses are met on `x`'s own answer (`path_x_headline`); the crossing's on two
+    checked certificates with `Z = {0}` (`path_cross_excl`, `path_cross_pair`). A failure-site row "no realization
+    exists" cites them. On a general answer, A6b-NV's intervals with `Z = ∅` meet A6c-R's hypotheses.
+11. **Routing conservativity.** No routing change.
+12. **Negative controls are non-vacuous.** Each control's data meet every other hypothesis (`forced_jump_hyps`; the
+    `GlobalNo*` counterexamples meet the remaining hypotheses in the proof); the mutated statements are refuted on
+    instances, not on vacuous inputs; the two control certificates pass `checkTowerIntegral` (kernel).
+13. **`ImplSound`/`ImplDecides`.** Not applicable (no level questions).
+14. **Statement check in `ci.yml`.** At the build (A6c-b): `Test/Adr66Statements.lean` and
+    `scripts/test_adr66_statements.py`, added to `fullsuite.sh` and `ci.yml`'s statement step in the same merge.
+
+**Failure-site table** (`check_failure_sites.py` reads one file; it runs on `AllA6c.lean`, where the controls are
+declared theorems; rows excluded only by a control are marked "(control)").
+
+| failure site | excluded by |
+|---|---|
+| the integrand is not analytic at an excluded point | `cross_local`, `crossK_needs_analytic` |
+| `v` has a pole at an excluded point | `cross_v_nonneg`, `cross_local` |
+| the log-modulus terms leave a logarithmic singularity at the point | `cross_local`, `slot_log`, `cross_real` |
+| an argument changes across the point by other than `mπ + 2πk` | `slot_arg_side`, `two_pi_const_Ioo`, `side_factor_left`, `side_factor_right` |
+| the one-sided limits do not exist | `cross_real` |
+| the jump is not in the stated lattice | `cross_real`, `noJump_false`, `crossRe_false` |
+| arguments chosen per side make `G_ℝ` jump, and no re-choice removes it | `cross_exists_shift`, `realForm_cross_exists_struct`, `forced_jump`, `path_cross_pair` |
+| the integrand is not continuous on `J`, so no antiderivative exists | `integrand_continuousOn`, `cross_global`, `globalNoCont_false` |
+| a condition fails inside `J` (control) | `no_antideriv_inv` |
+| `Z` accumulates in `J` | `cross_global`, `open_diff` |
+| `F − G_ℝ` changes by more than the lattice across `J \ Z` | `cross_global`, `globalNoLattice_false` |
+| the coherent functions at `z` are not the representatives near `z` | `coh_at`, `rep_agree` |
+| the identity at `z` is not the certificate's | `fun_identity`, `germ_slots`, `logDeriv_mk`, `mk_sum_mero` |
+| repeated root sums or log arguments are miscounted | `rootSum_slots`, `realForm_slots`, `jump_slots` |
+| the certificate is not the run's answer | `realForm_cross`, `realForm_cross_exists` |
+| ordinary continuity against the conditions (decision 5) | `integrand_continuousOn`, `cont_not_cond`, `removable_not_cont` |
+| no realization exists (item 10) | `path_x_headline`, `path_cross_excl`, `path_cross_pair` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0066-analytic-continuity.md --section "12.4 Pre-sign-off checklist" --draft ~/scratch/a6cd-scope/a6c/AllA6c.lean`
+(from `~/scratch/wt-a6cd-scope`), exit 0; its last line:
+
+```
+failure-site check passed (17 rows, draft /home/claude/scratch/a6cd-scope/a6c/AllA6c.lean)
+```
+
+(The first run failed on one row, whose cell held `|` inside backticks and broke the table; the row was reworded.)
+
+**Mutation table.** Spec `~/scratch/a6cd-scope/a6c/mutants-a6c.json` (copy beside the draft): the draft, the tests,
+8 `prop_mutants`, no `#guard` mutants (every test is a theorem). Command (from `~/scratch/a6cd-scope/a6c`):
+`nice -n 19 python3 ~/scratch/a6cd-scope/wt-chk/scripts/mutate_common.py mutants-a6c.json --root ~/scratch/a6cd-scope/wt-chk --strict-listings`
+(the harness of `origin/main` `3526242d`). Output (`mut-v1.out`), exit 0:
+
+```
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (9.5 s, peak 5490 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (9.4 s, peak 5484 MB)
+K1 cross_local with f only meromorphic (not analytic) at x: 0 #guard failures, 4 other errors -> caught (proofs on)
+K2 cross_local with the order sum equal to 1: 0 #guard failures, 2 other errors -> caught (proofs on)
+X1 cross_real with the jump lattice read with Re c (not Im c): 0 #guard failures, 2 other errors -> caught (proofs on)
+G1 cross_global without f continuous on J: 0 #guard failures, 4 other errors -> caught (proofs on)
+G2 cross_global without the jumps in Λ: 0 #guard failures, 2 other errors -> caught (proofs on)
+G3 cross_global without Z discrete in J: 0 #guard failures, 3 other errors -> caught (proofs on)
+S1 realForm_cross_struct with the jump lattice read with Re α: 0 #guard failures, 3 other errors -> caught (proofs on)
+S2 realForm_cross_exists_struct with the given θ (no re-choice): 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 8 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+```
+
+Each catch, by meaning or by proof shape (the proofs-on caveat, ADR 0037: a compile failure is weaker evidence than a
+`#guard`):
+- **K1** by meaning: the mutated statement is false (`crossK_needs_analytic`: `f = 1/z` is meromorphic).
+- **K2** by meaning: false already for an empty family (`Σ = 0 ≠ 1`).
+- **X1** by meaning: with `c = (i, −i)` the Re-reading predicts no jump; `noJump_false` refutes it.
+- **G1** by meaning: `globalNoCont_false`. **G2** by meaning: `globalNoLattice_false`.
+- **G3** by proof shape only. The mutated statement is false by a Cantor-function counterexample (`R` the Cantor
+  function, `Z` the Cantor set, `f = 0`, `Λ = ⊥`): argued, **not machine-checked** (Mathlib's Cantor function was not
+  searched for; a countable `Z` gives no counterexample).
+- **S1** by meaning: `crossRe_false`. **S2** by meaning: `path_cross_pair`'s third conjunct (with the given `thJ`, no
+  antiderivative equals `G_ℝ` off `0`).
+
+### 12.5 Estimate and actuals
+
+| item | estimate (§6) | draft v1 | note |
+|---|---|---|---|
+| library | 550–1,000 | 1,108 | 1.1× the upper end: the instance's slot bookkeeping (list sums to finsets, multiplicities) and the germ-to-function identity cost about 250 lines that §6 did not price |
+| tests | 500–900 | 690 | 5 controls, 4 mutated statements proved false, 3 path tests (two kernel runs) |
+| statement check and script | 450–600 | — | at the build |
+
+**Projection for A6c**: 1,108 + 690 + about 100 at the build (the repeated-root-sum control, the port) + 450–600
+(statement check) ≈ **2,350–2,500**, at the upper end of §6's 1,500–2,500. **A6c + A6d-1**: about 3,850–4,950
+(A6d-1 at §6's 1,500–2,450), under the stop trigger A6cd-S5 (about 6,400).
+
+**Stop triggers:** A6cd-S1 did not fire (no signed-off definition or statement changed); A6cd-S2 passed (§11.2);
+A6cd-S3: 4.8 GB for draft and tests together (the kernel runs included); A6cd-S5: projected at most 4,950.
+
+### 12.6 Decisions for the lead (A6c)
+
+1. **A6c-Q1, `Z` as a parameter** (recommended: as drafted). Any set discrete in `J`; the excluded set qualifies.
+   Defining "the excluded set" would add a definition and change nothing in the conclusions.
+2. **A6c-Q2, preconnectedness** (recommended: keep it). It is not needed for truth (§12.2, item 4); dropping it
+   costs 60–120 lines (components of an open set in `ℝ`).
+3. **A6c-Q3, the module** (recommended): one new module, `Risch/Analytic/Cross.lean`, imported from `Risch.lean`;
+   tests `Test/Adr66.lean` (the non-kernel controls) and `Test/Kernel/Adr66Cross.lean` (the runs), with `TIMED`/`RSS_MB`
+   rows if over the parallel cap at the narrow import.
+4. **A6c-Q4, an existence lemma for representatives and arguments on `J \ Z`** (recommended: not in A6c). A6b-E
+   gives them on open convex sets; `J \ Z` is open but not convex, so a per-component version (60–120 lines) would
+   be needed for a general non-vacuity statement with `Z ≠ ∅`. Non-vacuity is shown by the path tests (item 10).
+5. **A6c-Q5, the A6c-C controls** as decision 5's "exactly where they're stronger" (§12.3): the two kinds of points,
+   each with a proved control, and the statement that the conditions fail exactly at guard points.
+
+**Next:** the lead's review brief for A6c (an independent review per rule 10, if the lead wants one), then the
+build A6c-b (port, statement check, lemma-map rows, the repeated-root-sum control), its gate on its own (decision 2).
 
