@@ -827,4 +827,36 @@ theorem mwalk_sim (G : ℕ) {σ : List (FQ m)} {L : List (LedgerE (FQ m))} {sub 
     rw [List.foldlM_cons, hs1]
     exact hs'
 
+/-! ## The mirror's pair for the run's `top` -/
+
+theorem noW_of_hasW {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {c : RepCertC K₀ (FQ m)}
+    (h : c.hasW = false) : ∀ pa ∈ c.visit, ∀ u hh, pa.2 ≠ .genW u hh := by
+  intro pa hpa u hh he
+  have := List.any_eq_false.mp h pa hpa
+  rw [he] at this
+  exact this rfl
+
+/-- **The mirror's pair for `top`.** On a checked certificate without a witness generator, whose tower
+is free of `D` and whose shifts are `0`, the mirrored walk returns a well-formed pair `(A, B)` with
+`wpEmb B ≠ 0` and `top = wpEmb A / wpEmb B`. -/
+theorem mwalk_top {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀] (G : ℕ) (ι : K₀ → FQ m)
+    (J : ℕ) (σ : List (FQ m)) (e : ExprK (FQ m)) (c : RepCertC K₀ (FQ m)) (o : RepOutC K₀ (FQ m))
+    (h : repOfC ι J σ e c = .ok o) (hw : c.hasW = false)
+    (hT : ∀ v ∈ D, towerFreeOfVar canonRep v o.T = true) (hsh : ∀ x ∈ o.sh, x = 0) :
+    ∃ A B, mwalkW (D := D) canonRep G o.n σ c.ledger e.subterms c.visit = some (A, B) ∧
+      WfV (D.length + G) A ∧ WfV (D.length + G) B ∧ wpEmb B ≠ 0 ∧ o.top = wpEmb A / wpEmb B := by
+  obtain ⟨-, -, -, s, hwk, -, v, dsc, hgv, rfl⟩ := repOfC_ok_walk h
+  have hinit : (StC.init : StC (FQ m)) = embSt (⟨0, .base, []⟩ : MSt m D) [] := rfl
+  unfold walkC at hwk
+  rw [hinit] at hwk
+  obtain ⟨s', hs', he, hG⟩ := mwalk_sim G c.visit ⟨0, .base, []⟩ s [] (fun _ h => by simp at h)
+    (noW_of_hasW hw) hwk hT hsh
+  generalize s.sh = sh0 at he
+  subst he
+  obtain ⟨ab, hab, rfl, h1, h2, h3⟩ := embSt_get_some hG hgv
+  refine ⟨ab.1, ab.2, ?_, h1, h2, h3, rfl⟩
+  unfold mwalkW
+  simp only [Option.bind_eq_bind, hs', Option.bind_some, hab, dite_true]
+  rfl
+
 end Risch.S2b.RadDyn
