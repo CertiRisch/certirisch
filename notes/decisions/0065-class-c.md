@@ -1728,3 +1728,20 @@ Then the totality proofs P1–P6, as planned."
 "c is not a constant" means c ∉ K in E's canonical representation. Continue: checkMax_map (L1), T8, refusal and
 acceptance soundness, T9 (including Δ ≠ 0 on absolutely irreducible inputs and "never stuck"), then the statement
 checks. Same ~18,200 stop."
+
+**Checkpoint 5 (2026-12-13).** After the sign-off of `checkConstants`:
+
+| item | where | status |
+|---|---|---|
+| `AbsIrr` (D-C1-2) | `Risch/GC/Defs.lean`, the signed-off text; `Test/Adr65AbsIrr.lean` proves both sanity tests | done |
+| L1 | `CheckMap.lean` (362): `checkMaxAt_map`, `checkMax_map`, `atInf_map`, `checkMaxAt_atInf_map`, for any field hom (automatically injective) | proved |
+| refusal soundness | `R2RefuseSound.lean` (548): `checkConstants_sound : checkConstants C c m = true → ¬ AbsIrr C`. **As the lead required**, `const_iff`/`notConst_iff` make explicit that the checker's "not a constant" clause means `c ∉ K` in E's canonical representation (coordinates over `1, y, …, y^{n−1}`, unique by `KR.powers_indep`) | proved |
+| `Δ ≠ 0` on `AbsIrr` inputs | `R2RefuseSound.lean`: `discOf_powBasis_ne_zero`, `discOf_atInf_powBasis_ne_zero` (irreducibility at infinity through `t ↦ 1/t` and `scaleRoots`) | proved |
+| acceptance soundness | `R2Accept.lean` (609): `checkAccept` (the acceptance check: both certificates, `mci.p = t`, the δ check, `B`'s first element `1`, `deltaRelJ`: `Biⱼ = t^{δⱼ}·φ(Bⱼ)`), `irreducible_of_checkAccept`, `accept_sound : checkAccept … = true → AbsIrr C` (base change to `K̄` by L1, L2 there, an idempotent from a factorization, the degree-at-infinity bound) | proved. **`checkAccept` is new trust-base text, for sign-off** (§11.5 named its parts, not this text) |
+| T9 | `R2Complete.lean`, `R2HOne.lean`, `R2T6.lean` (T6: Round 2 stops at once on a maximal basis), `R2InfRel.lean` (the producer's element at infinity satisfies `deltaRelJ`), `R2AcceptStep.lean`: `absIrrDecide_complete_of (hn) (hl) (hA) (hT : … TragerFacts …) : ∃ …, absIrrDecide C = .accept … ∧ checkAccept … = true` | proved modulo `TragerFacts` (T8 and its consequences: the local coordinates' semantics, the Trager loop within `tragerFuel`, `h = 1` by the dimension count, the re-run invariants); a sub-agent is on it |
+| producer changes | `absIrrDecide` split into `decideFrom`/`acceptStep`/`constantsStep`; `leftKernel` on D1; **`tragerFuel`** computes the exact gap `ord_t det M − Σkᵢ` (the fixed fuel was not provably enough) | `Test/Adr65Decide.lean` passes unchanged |
+| statement checks | `Test/Adr65Statements.lean` pins `round2_total`, `round2_total_at`, `checkConstants_sound`, `accept_sound`, `span_eq_integralClosure_red`, `discOf_powBasis_ne_zero`, `checkMax_map`, `checkMaxAt_atInf_map`; `scripts/test_adr65_statements.py`: 2 positive, 13 negative controls pass | **draft, for sign-off** (the pinned texts and the new script); `absIrrDecide_complete` to be added when proved |
+
+*Size:* about 9,700 library lines added in `Risch/` (see the commit for the exact count). The remaining
+`TragerFacts` is estimated at 500–1,200 lines: projected C1 total about 10,200–10,900 (estimate 7,500–14,000; stop
+~18,200).
