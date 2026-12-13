@@ -94,4 +94,59 @@ theorem mult_add {A L : Type*} [CommRing A] [CommRing L] [Algebra A L] (I : Subm
     (hx : ∀ i ∈ I, x * i ∈ I) (hy : ∀ i ∈ I, y * i ∈ I) : ∀ i ∈ I, (x + y) * i ∈ I :=
   fun i hi => by rw [add_mul]; exact I.add_mem (hx i hi) (hy i hi)
 
+open Risch.GC.Bridge in
+/-- **The trace radical in coordinates (T1).** With `U·T·V = diag d`, `Ui·U = 1`, `Vi·V = 1`, `p = gᵢhᵢ`,
+`gᵢ ∣ dᵢ` and the Bézout pairs: `p ∣ T·c` iff `c = V·(h ⊙ c')` for some `c'`. So `G_j = V_{·j}·h_j` is a
+basis of the trace radical (the `→` half is `Bridge.smith_traceRad`). -/
+theorem traceRad_coords_iff {A : Type*} [CommRing A] [IsDomain A] {n : ℕ} {p : A} (hp : p ≠ 0)
+    (T U Ui V Vi : Matrix (Fin n) (Fin n) A) (d g h al be : Fin n → A)
+    (hUT : U * T * V = Matrix.diagonal d) (hUi : Ui * U = 1) (hV : Vi * V = 1)
+    (hph : ∀ i, p = g i * h i) (hb : ∀ i, al i * p + be i * d i = g i) (hgd : ∀ i, g i ∣ d i)
+    (c : Fin n → A) :
+    InP p (Matrix.mulVec T c) ↔ ∃ c' : Fin n → A, c = Matrix.mulVec V (fun i => h i * c' i) := by
+  constructor
+  · exact smith_traceRad hp T U V Vi d g h al be hUT hV hph hb c
+  · rintro ⟨c', rfl⟩
+    have hTV : T * V = Ui * Matrix.diagonal d := by
+      calc T * V = Ui * U * T * V := by rw [hUi, Matrix.one_mul]
+        _ = Ui * Matrix.diagonal d := by rw [← hUT]; simp only [Matrix.mul_assoc]
+    rw [Matrix.mulVec_mulVec, hTV, ← Matrix.mulVec_mulVec]
+    refine inP_mulVec Ui fun i => ?_
+    rw [Matrix.mulVec_diagonal]
+    obtain ⟨q, hq⟩ := hgd i
+    exact ⟨q * c' i, by rw [hq, hph i]; ring⟩
+
+/-- **The cofactor divides (T1, the kernel's arithmetic).** `p` squarefree, `p = g·h`, `g` a greatest common
+divisor of `D` and `p`: `p ∣ D·y ⇒ h ∣ y`. -/
+theorem cofactor_dvd {K : Type*} [Field K] {p D y g h : K[X]} (hp : Squarefree p) (hpgh : p = g * h)
+    (hgD : g ∣ D) (hgreat : ∀ z, z ∣ D → z ∣ p → z ∣ g) (hdiv : p ∣ D * y) : h ∣ y := by
+  have hp0 : p ≠ 0 := by rintro rfl; exact not_squarefree_zero hp
+  have hh0 : h ≠ 0 := by rintro rfl; exact hp0 (by rw [hpgh, mul_zero])
+  have hcop : IsCoprime h D := by
+    refine isCoprime_of_dvd h D (fun h0 => hh0 h0.1) fun z hz hz0 hzh hzD => ?_
+    have hzp : z ∣ p := hpgh ▸ Dvd.dvd.mul_left hzh g
+    have hzg := hgreat z hzD hzp
+    exact hz (hp z (hpgh ▸ mul_dvd_mul hzg hzh))
+  exact hcop.dvd_of_dvd_mul_left (dvd_trans (hpgh ▸ Dvd.intro_left g rfl) hdiv)
+
+open Risch.GC.Bridge in
+/-- **The kernel from the stacked diagonal form (T1).** `U·S·V = D` rectangular-diagonal, `Vi·V = 1`: if `p`
+divides every entry of `S·x`, then `p ∣ D_ii · (Vi·x)_i` for every `i`. -/
+theorem kernel_coords {R : Type*} [CommRing R] {m n : ℕ} {p : R} (U : Matrix (Fin m) (Fin m) R)
+    (S : Matrix (Fin m) (Fin n) R) (V Vi : Matrix (Fin n) (Fin n) R) (D : Matrix (Fin m) (Fin n) R)
+    (hUSV : U * S * V = D) (hV : Vi * V = 1) (hD : ∀ (r : Fin m) (j : Fin n), r.1 ≠ j.1 → D r j = 0)
+    (x : Fin n → R) (hx : InP p (Matrix.mulVec S x)) (i : Fin n) (hi : i.1 < m) :
+    p ∣ D ⟨i.1, hi⟩ i * Matrix.mulVec Vi x i := by
+  have hV' : V * Vi = 1 := mul_eq_one_comm.1 hV
+  have hDy : Matrix.mulVec D (Matrix.mulVec Vi x) = Matrix.mulVec U (Matrix.mulVec S x) := by
+    rw [← hUSV, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
+    congr 1; rw [Matrix.mul_assoc (U * S), hV', Matrix.mul_one]
+  have h1 := inP_mulVec U hx ⟨i.1, hi⟩
+  rw [← hDy] at h1
+  have : Matrix.mulVec D (Matrix.mulVec Vi x) ⟨i.1, hi⟩ = D ⟨i.1, hi⟩ i * Matrix.mulVec Vi x i := by
+    rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single i]
+    · intro j _ hj; rw [hD _ j (fun h => hj (Fin.ext h.symm)), zero_mul]
+    · simp
+  rwa [this] at h1
+
 end Risch.GC.R2
