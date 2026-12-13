@@ -1915,3 +1915,59 @@ The lead asked me to stop and report if the Smith-form correctness proof runs we
 field condition. (S1) can follow as a separate stage if wanted.
 
 **Decisions needed:** §16.10's (M) texts, and (S1) or (S2).
+
+### 16.12 (M) on the branch; (S1)'s plan and a fuel amendment (2026-12-12; for sign-off)
+
+**The lead's decision (2026-12-12), verbatim:** "(M) texts (§16.10) signed off: RelProp with subterms
+and visits, radRoute passing them, and the mirrored-walk producer as C-D13's body. Smith form: (S1),
+prove smith/gensOf correct (600–1,200 lines); not (S2), since "gensOf succeeds" in the scope would
+make the completeness claim depend on our own producer. Trigger stays at 9,000 raw for N1.2."
+
+**Branch `adr64-s4m`:**
+- **Code (`8de5b109`).** §16.10's texts are installed:
+  - `RelProp`, `radRoute` (it gains `c`), and C-D13's producer by the mirrored walk;
+  - `toPair` is removed;
+  - `radRoute_spec` and `radRoute_sound` take `c`. N1-S3's hypothesis `hr` now reads
+    `radRoute … c o`; that is the statement text `radRoute`'s amendment implies.
+
+  Full build green (6,090 jobs).
+- **Tests (`9bbae2db`).** The proposer calls take the subterms and visits. Every guard is unchanged and
+  passes: `S2bRadDyn`, `S2bRunE`, `S2bC1`, `S2bC2`, `FFCanonRuns`, `S2bC3b1`, `S2bC3b2`, `S2bP`.
+- **Trust base (`4cb8bf7c`, for sign-off).**
+  - The pins for `RelProp`, `radRoute`, `radRoute_sound`'s `hr`, `integrateE`'s call and `radDyn` are
+    regenerated.
+  - New mutants: `radRoute` passing no subterms, `radRoute` passing no visits, `RelProp` without the
+    visits, and `radDyn` ignoring the visits.
+  - Run: "2 positive, 221 negative controls; 150 section positive controls; 373 compiles".
+- **Size.** 159 insertions and 83 deletions. N1.2 is at about 2,670 raw, against the trigger of 9,000.
+
+**(S1)'s plan.** These are the facts `gensOf`'s success needs:
+- (a) `W·U = I`;
+- (b) each row `t` of `U·M` is `s_t` times an integer row, with `s_t = S_tt`. This follows from the
+  invariant `∃ X, U·M = A·X` and a diagonal final `A`.
+
+From (a) and (b), each generator's `d_t·q_t` and each derived symbol's residual `ms` are integral. The
+proof has four parts:
+1. the list-matrix operations' semantics and shapes, 150–250;
+2. the invariants under each operation, 200–400;
+3. each pivot step clearing its row and column and leaving earlier ones untouched, 200–400;
+4. `gensOf`'s success and `RadCert.check` from (a) and (b), with `splitLedger`'s soundness, 200–400.
+
+Total **750–1,450**, the upper part of the 600–1,200 estimate.
+
+**A needed amendment: `smith`'s fuel (C-D13's body, signed).**
+- `smith` computes its fuel once, `2 + Σ|M|`, from the original matrix, and reuses it at every pivot
+  step.
+- Within a step, each unfinished round strictly lowers the pivot's absolute value (Euclidean
+  remainders), so the step's rounds are bounded by its first pivot, the least nonzero entry then.
+- But row operations in earlier steps can grow the entries. So the first pivot of a later step is not
+  provably below the original sum, and the fuel is not provably enough for a diagonal result.
+- Measured: 9,000 random matrices (2×2 to 4×4, entries up to ±50) all came out diagonal. No failure is
+  known; only the bound is unprovable.
+- **The fix.** Each step's fuel is `2 + Σ|A|` of the current matrix. That is one line in `smith`:
+  `(List.range (min D B)).foldl (fun s t => pivot D B t (2 + (s.1.map fun r => (r.map Int.natAbs).sum).sum) s) (M, eye D, eye D)`.
+  The bound then holds by the argument above.
+
+**Decisions needed:**
+1. Sign off the trust base `4cb8bf7c`, then the gate of `adr64-s4m`.
+2. Sign off the `smith` fuel amendment.
