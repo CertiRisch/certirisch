@@ -780,6 +780,7 @@ import Risch.GC.R2EnlargeMain
 import Risch.GC.R2Solve
 import Risch.GC.R2Spec
 import Risch.GC.R2Bridge
+import Risch.GC.R2RefuseSound
 import Risch.GC.R2Stop
 import Risch.GC.R2Total
 import Risch.GC.R2Complete
