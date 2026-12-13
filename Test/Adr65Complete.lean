@@ -1,4 +1,5 @@
 import Risch.GC.R2T6
+import Risch.GC.R2AcceptStep
 import Risch.GC.R2InfRel
 import Risch.GC.R2HOne
 import Risch.GC.R2Complete
@@ -38,3 +39,7 @@ open Risch.GC Risch.GC.R2
 #print axioms Risch.GC.R2.round2_of_max_loc
 #print axioms Risch.GC.R2.preInf_rel
 #print axioms Risch.GC.R2.infElt_rel
+#print axioms Risch.GC.R2.acceptStep_spec
+#print axioms Risch.GC.R2.find_of_hOfK
+#print axioms Risch.GC.R2.decideFrom_spec
+#print axioms Risch.GC.R2.absIrrDecide_complete_of

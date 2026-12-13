@@ -1,5 +1,6 @@
 import Risch.GC.R2InfRel
 import Risch.GC.R2T6
+import Risch.GC.R2Complete
 
 /-!
 # C1 T9 (part): `acceptStep` emits a certificate that passes `checkAccept` (ADR 0065 §11.4, §11.5)
@@ -163,5 +164,107 @@ theorem acceptStep_spec [CharZero K] {C : Curve K} {p : Poly K} {fuel fueli : �
     apply infElt_rel
     have := (h1.den j hj).1
     rwa [obOf_den _ j (by omega)] at this
+
+/-! ## `h = 1`: exactly one `δᵢ ≤ 0`, and it is `0` -/
+
+/-- The summand of `hOfK`. -/
+def hTerm (d : ℤ) : ℕ := if d ≤ 0 then (1 - d).toNat else 0
+
+lemma foldl_add_eq_sum (l : List ℕ) (a : ℕ) : l.foldl (· + ·) a = a + l.sum := by
+  induction l generalizing a with
+  | nil => simp
+  | cons b l ih => rw [List.foldl_cons, ih, List.sum_cons]; ring
+
+lemma hOfK_eq (kk : List ℤ) : hOfK kk = ((kk.map fun k => -k).map hTerm).sum := by
+  unfold hOfK hTerm; rw [foldl_add_eq_sum, zero_add]
+
+lemma sum_hTerm_one (l : List ℤ) (h : (l.map hTerm).sum = 1) :
+    ∃ i0 < l.length, l.getD i0 0 = 0 ∧ ∀ i < l.length, i ≠ i0 → 0 < l.getD i 0 := by
+  induction l with
+  | nil => simp at h
+  | cons d l ih =>
+    simp only [List.map_cons, List.sum_cons] at h
+    by_cases hd : d ≤ 0
+    · have h1 : hTerm d = (1 - d).toNat := if_pos hd
+      have hge : 1 ≤ hTerm d := by rw [h1]; omega
+      have hrest : (l.map hTerm).sum = 0 := by omega
+      have hd0 : d = 0 := by rw [h1] at h; omega
+      refine ⟨0, by simp, by simp [hd0], fun i hi hi0 => ?_⟩
+      obtain ⟨i', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi0
+      simp only [List.getD_cons_succ]
+      have hi' : i' < l.length := by simpa using hi
+      have hz : hTerm (l.getD i' 0) = 0 := by
+        have hle := List.le_sum_of_mem (xs := l.map hTerm) (List.mem_map.2 ⟨l.getD i' 0, by
+          rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi']; exact List.getElem_mem _, rfl⟩)
+        omega
+      unfold hTerm at hz; split_ifs at hz with hle <;> omega
+    · have h0 : hTerm d = 0 := if_neg hd
+      rw [h0, zero_add] at h
+      obtain ⟨i0, hi0, hz, hpos⟩ := ih h
+      refine ⟨i0 + 1, by simpa using hi0, by simpa using hz, fun i hi hne => ?_⟩
+      rcases i with _ | i
+      · simp; omega
+      · simp only [List.getD_cons_succ]
+        exact hpos i (by simpa using hi) (by omega)
+
+/-- **From `h = 1`:** the producer's `find?` succeeds and every other `δᵢ ≥ 1`. -/
+theorem find_of_hOfK {kk : List ℤ} {n : ℕ} (hl : kk.length = n) (h : hOfK kk = 1) :
+    ∃ i0, (List.range n).find? (fun i => (kk.map fun k => -k).getD i 0 == 0) = some i0 ∧
+      ∀ i < n, i ≠ i0 → 1 ≤ (kk.map fun k => -k).getD i 0 := by
+  rw [hOfK_eq] at h
+  obtain ⟨i0, hi0, hz, hpos⟩ := sum_hTerm_one _ h
+  simp only [List.length_map] at hi0 hpos
+  refine ⟨i0, ?_, fun i hi hne => hpos i (by omega) hne⟩
+  rw [List.find?_eq_some_iff_getElem]
+  refine ⟨by simpa using hz, i0, by simpa using (by omega : i0 < n), by simp, fun j hj => ?_⟩
+  simp only [List.getElem_range]
+  have := hpos j (by omega) (by omega)
+  simp only [Bool.not_eq_true', beq_eq_false_iff_ne, ne_eq]; omega
+
+/-! ## Steps 3–4 and the conditional completeness -/
+
+/-- What Trager's normalization (T8) and the maximality of the re-run bases must supply, for the finite basis `B`
+and the local basis `Bi` at infinity that the two Round-2 runs return: `trager` returns `(W, kk)` with `h = 1`
+(`kk` of length `n`), and for the producer's `δ = 0` index the normalized finite basis and the basis at infinity
+satisfy the re-runs' invariants and contain every integral element. -/
+def TragerFacts (C : Curve K) (p : Poly K) (tfuel : ℕ) (B Bi : OrderBasis K) : Prop :=
+  ∃ W kk, trager (mkSolver (numMat Bi C.n) C.n) Bi C.infExp C.n
+      (max tfuel (tragerFuel (mkSolver (numMat Bi C.n) C.n) Bi C.infExp C.n (eltsOf B C.n))) (eltsOf B C.n) =
+        some (W, kk) ∧ hOfK kk = 1 ∧ kk.length = C.n ∧
+    ∀ i0, (List.range C.n).find? (fun i => (kk.map fun k => -k).getD i 0 == 0) = some i0 →
+      R2Inv C (obOf (W1Of C.n i0 W)) p ∧
+      (∀ x : FF C, IsIntegral (Polynomial K) x → x ∈ (obOf (W1Of C.n i0 W)).spanR C) ∧
+      R2InvLoc C.atInf (obOf (WinfOf C i0 W (kk.map fun k => -k))) pXK ∧
+      (∀ x : FF C.atInf, IsIntegral (Polynomial K) x →
+        x ∈ (obOf (WinfOf C i0 W (kk.map fun k => -k))).spanR C.atInf)
+
+/-- **Steps 3–4 accept**, given `TragerFacts`. -/
+theorem decideFrom_spec [CharZero K] {C : Curve K} {p : Poly K} {fuel fueli tfuel : ℕ} {B Bi : OrderBasis K}
+    (hfuel : 1 ≤ fuel) (hfueli : 1 ≤ fueli) (hT : TragerFacts C p tfuel B Bi) :
+    ∃ B' mc Bi' mci δ', decideFrom C p fuel fueli tfuel B Bi = .accept B' mc Bi' mci δ' ∧
+      AC.checkAccept C B' mc Bi' mci δ' = true := by
+  obtain ⟨W, kk, htr, hh, hkl, hre⟩ := hT
+  obtain ⟨i0, hfind, hpos⟩ := find_of_hOfK hkl hh
+  obtain ⟨h1, hm1, h2, hm2⟩ := hre i0 hfind
+  obtain ⟨B', mc, Bi', mci, δ', hacc, hck⟩ := acceptStep_spec hfind hfuel hfueli hpos h1 hm1 h2 hm2
+  refine ⟨B', mc, Bi', mci, δ', ?_, hck⟩
+  unfold decideFrom
+  simp only [htr, hh, if_true]
+  exact hacc
+
+/-- **T9, conditional on T8:** on an absolutely irreducible input, if Trager's facts hold for the bases the two
+Round-2 runs return, `absIrrDecide` accepts with a certificate passing `checkAccept`. -/
+theorem absIrrDecide_complete_of [CharZero K] {C : Curve K} (hn : 2 ≤ C.n) (hl : C.low.length = C.n)
+    (hA : AbsIrr C)
+    (hT : ∀ B mc Bi mci,
+      round2 C (sqfree (discPow C)) ((discPow C).natDegree / 2 + 2) (powBasis C.n) = some (B, mc) →
+      round2 C.atInf pXK ((discPow C.atInf).natDegree / 2 + 2) (powBasis C.n) = some (Bi, mci) →
+      TragerFacts C (sqfree (discPow C)) (4 * C.n * ((discPow C).natDegree + (discPow C.atInf).natDegree + 4)) B Bi) :
+    ∃ B mc Bi mci δ, absIrrDecide C = .accept B mc Bi mci δ ∧ AC.checkAccept C B mc Bi mci δ = true := by
+  have hd := discOf_powBasis_ne_zero hA hn hl
+  have hdi := discOf_atInf_powBasis_ne_zero hA hn hl
+  obtain ⟨B, mc, Bi, mci, h1, -, h2, -⟩ := absIrrDecide_rounds hn hl hd hdi
+  rw [absIrrDecide_eq_decideFrom hd h1 h2]
+  exact decideFrom_spec (by omega) (by omega) (hT B mc Bi mci h1 h2)
 
 end Risch.GC.R2
