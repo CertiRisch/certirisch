@@ -328,3 +328,200 @@ made in ADR 0065 draft v2 on branch `adr65-c0rev`. The finding-by-finding map is
 - E1: ADR §10.9a.4. E2: ADR §10.9a.5. E3: done by the reviewer.
 
 The reviewer re-checks draft v2.
+
+---
+
+## Re-check of draft v2 (the reviewer, 2026-12-13)
+
+**Text re-checked:** ADR 0065 §10 on branch `adr65-c0rev` at `439b5b2f` (draft v2 and §10.9a.4–5), against
+`859ae816` (`git diff`), with §10.10's map. I read the changed and new text in full. As briefed, I read most closely
+what is new rather than corrected: U1, G1's list, G2, C6′ v2 with M5, the two-step lift, E1 and E2.
+**What I ran** (all in `~/scratch/review-adr65-c0/gp2/`, PARI/GP, no lock, `nice -n 19`; outputs saved beside the
+scripts, each `rc = 0`):
+- `e2check.gp`: E2's HC9 matrix, A's values, the Riemann–Roch dimensions, `Norm(f)`, `u_x` and `u_θ` mod 5;
+- `orders.gp`: the order of `D̄_∞ − 4Ā` at `p = 5, 7, 11`, by my own Riemann–Roch kernel test (below), without point
+  counts; `orders-neg.gp`: its negative controls;
+- `e1check.gp`: E1's discriminant, chart at infinity, orders at `∞`, genus and fibres.
+I also read `checkMaxAt`/`checkMax`, `mdet`/`detAux`, `Curve.Valid` and `denExcept` in `Risch/GC/Defs.lean` at
+`439b5b2f`, and confirmed that `IsAdicComplete.henselianRing` exists in the pinned Mathlib (`Henselian.lean:170`).
+No repository file was changed except this note.
+
+### Outcome per finding
+
+| finding | outcome | note |
+|---|---|---|
+| M1 (HC6 vs H6) | **resolved** | direction corrected, with the `disc_y F = D·(index)²` reason |
+| M2 (HC6 restricts the fibre) | **resolved** | remark reworded; §10.6 row added |
+| M3 (needs H2) | **resolved** | "on class P (H1, H2, H4)" |
+| M4 (C9 without HC6) | **resolved** | |
+| M5 (Eisenstein) | **resolved** | in C6′ v2 item 3 |
+| M6 (C5 existence only; two-step lift) | **resolved** | checked below |
+| M8 (normalization at infinity in C1; δ-count in §5) | **resolved** | one nit (R3) |
+| M9 (what soundness uses of HC4) | **resolved** | |
+| M10 (degenerate rows) | **resolved** | `g = 0` machine-checked; `deg F > n` by E1; the `w_0` correction matches the code ((c0) tests only `1 ∈ span` via `c.one`) |
+| M11 (`y ∈ O_(p)`) | **resolved** | dropped |
+| M12 (chart at infinity) | **resolved** | |
+| §10.6 conductor wording | **resolved** | |
+| U1 (HC9 over `k`; A's check) | **resolved** | checked below; one suggestion (R1) |
+| G1 (`checkMax` commutes with ring maps) | **resolved** (as a planned C5 lemma) | list checked against the code, below |
+| G2 (separator exists) | **resolved** | checked below |
+| review §3 (C8's separation from HC10) | **resolved** | |
+| review §4 (the domain route) | **resolved** | stated route; the reduced-algebra soundness is a stated C5 obligation |
+| C6′ restatement over `K ⊗ ℚ̄` | **resolved** | checked below |
+| the completion-splitting fact | **partly** (by design) | still unverified against a source, correctly marked, planned as a Lean lemma in C5; not blocking for a paper stage |
+| E1 (structure at infinity) | **resolved** for C0 | closes the gap as posed; `checkMaxAt` at infinity is still never run (R4) |
+| E2 (HC1–HC10 jointly, `E ≠ d·A`) | **resolved** | re-derived independently, below; one suggested rewording (R2) |
+| E3 | done in the first report | |
+
+### What is new, read closely
+
+**U1, HC9's matrix over `k`, and A's check. Correct.**
+- A's check (`a_0 = 1`, `aᵢa_j = Σ c_{ijk}(x_A)a_k`) makes `wᵢ ↦ aᵢ` a ring map `O/(x − x_A) → ℚ`. Under HC6 the fibre
+  is a product of fields, so such a map is exactly one rational place.
+- Agreement with C9: both `σ(ι_A)` and `ι_0` come from rank-one idempotents of `O ⊗ ℚ_p⟦t⟧`. Their reductions mod `t`
+  are rank-one idempotents of the étale fibre with the same character `wᵢ ↦ aᵢ`, so they are the same idempotent there.
+  Idempotents congruent modulo an ideal in the Jacobson radical are equal, because `1 − (e − e′)²` is a unit. So
+  `σ(ι_A) = ι_0`.
+- C5's new `Wᵢ(0) = aᵢ` argument is right: an idempotent of `𝒪_{ℂ_p}` that reduces to 1 is 1.
+- E2 confirms U1 on data. From the Taylor expansions at `A` of `w₂*` and `w₃*` over ℚ, I get
+  `M = [[1/6, 0], [1/6, 1/36]]` with `det = 1/216 = 2⁻³3⁻³`, exactly as §10.9a.5 states. So `M` has rank 2 mod 5.
+- **R1 (minor; suggestion for C5).** HC9 reduces `σ(M)` mod `p`, and `σ(M)` is `p`-integral only as a consequence of
+  C9, which assumes HC2, HC5 and HC10. A checker that reduces `M` mod `p` either runs after those checks pass and
+  cites C9, or tests the integrality itself. The test is cheap and makes the check total. Say which in C5's design.
+
+**G1, the nonvanishing list. It matches the code.** I read `checkMaxAt` and `checkMax` (`Defs.lean`, at `439b5b2f`):
+- (c0)'s `!= 0` tests are `lget B.den j` and `mdet(num)`.
+- `mdet` is `detAux`, a Laplace expansion. It uses only `+`, `·` and `−`, so no division, and it commutes with ring
+  maps.
+- `Curve.Valid` is `2 ≤ n` together with a length test, so it is structural. So are `denExcept`, `lget`, `ladd`,
+  `lmul` and `leqN`, whose lengths do not depend on the coefficient values.
+- (c4)'s `x % c.p == 0` needs `lc(c.p)` to stay nonzero, and to be a `p`-unit in the reduction case, as stated.
+- `checkMax`'s extra tests are `natDegree w = 0` (preserved) and `w != 0`.
+- So the list `den_j`, `det(num)`, `lc(c.p)`, `w` is complete for the finite certificate.
+- One point for the Lean proof, not for the text: every `==` compares `CPolynomial`s. The lemma must show that the
+  mapped data are in the same normal form, so that `==` after the map is equality of polynomials. The ADR's "to be
+  proved against the code, not against this list" covers this.
+
+**G2, the separator. Correct.**
+- Mod `p`, `θ̄` is a rank-one idempotent of `Ō/(x − x̄_A)` with value 1 at `Ā`. Its rank is preserved because
+  `θ·O_(p)/(x − x_A)` is free of rank 1 once the data are `p`-integral. So `θ̄` is `L̄_0`'s idempotent, and `θ̄ − 1 = −1`
+  on the other factors.
+- The finite set of excluded primes must also cover the coordinates of the witness `θ² − θ ∈ (x − x_A)O`. That set is
+  still finite, so the claim stands.
+
+**C6′ v2 with M5. Correct.**
+- Item 1 (transcendental `t₀`): `x_A + t₀ ∈ σ̄(ℚ̄)` iff `t₀ ∈ σ̄(ℚ̄)`, and a root of `Norm(a) ∈ ℚ[x]` is algebraic.
+- Item 2: `checkMax` is generic over a `Field K`, so over a number field `L` the existing characteristic-0 soundness
+  applies. G1's injective case gives the mapped certificate.
+- Item 3: the Eisenstein argument is right. The one unverified fact, the completion splitting over the places, is
+  marked and planned as a Lean lemma.
+
+**M6, the two-step idempotent lift. Correct.**
+- `Ô/(t)` is finite free over `ℤ_p`, so it is `p`-adically complete.
+- `Ô` is free of finite rank over `ℤ_p⟦t⟧`, so it is `t`-adically complete.
+- Each lift is `HenselianRing` applied to `T² − T`. At an idempotent `e`, `(2e − 1)² = 1`, so the derivative is a
+  unit.
+- Uniqueness is the Jacobson-radical argument above.
+- The cited instance `IsAdicComplete.henselianRing` exists in the pinned Mathlib.
+
+### E1 (§10.9a.4): closes the gap
+
+I re-derived the facts the rows depend on (`e1check.gp`):
+- `disc_Y F = −(27x¹⁴ + 54x⁷ + 4x³ + 27)`, squarefree of degree 14.
+- The chart at infinity is `V³ + u¹¹V − 1 − u²¹`. With `gcd(3, 7) = 1` this gives one place, `e = 3`.
+- The orders at `∞` of `z^{δᵢ}wᵢ` for `δ = (0, 3, 5)` are `(0, 2, 1)`, distinct mod 3.
+- `Σ(δᵢ − 1) = 6`, which equals the Riemann–Hurwitz genus. The plane exponents would give 1 (control).
+- `D(0) = −27`, `F(0, Y) = (Y − 1)(Y² + Y + 1)`, `F(−1, Y) = Y(Y − 1)(Y + 1)`, and mod 2 that is `Y(Y + 1)²`. These
+  match the `A`, `A′` and `A″` rows.
+
+E1 exercises what my E1 asked for:
+- Lemma C2 with `e = 3`;
+- step 6 with non-plane `δ`, including N1's forged bases;
+- the `deg F > n` row.
+
+It also explains the non-vacuity misses, which my first report had left open: the first `h` vanishes to high order at
+`∞`.
+
+- **R4 (carried forward, not a C0 item).** No `MaxCert`/`checkMaxAt` at infinity has yet been run on a curve ramified
+  at infinity. E1's test at infinity is a sufficient test by orders and discriminant valuation. Running
+  `checkMaxAt` on `C.atInf` for this curve should be one of C1's tests.
+- E1's C6′ rows are weak (all zeros in `A`'s tube), as the ADR says.
+
+### E2 (§10.9a.5): closes the gap; the independent check confirmed
+
+**The instance.** `e2check.gp` re-derives everything independently:
+- `dim{f ∈ L(2D_∞) : ord_A f ≥ k} = 1, 0, 0` for `k = 6, 7, 8`.
+- `Norm(f) = x⁶·(quadratic)`, and the quadratic `u_x` has coefficient valuations at 5 of `(1, 1, 0)`, so
+  `u_x ≡ T² (mod 5)`.
+- `u_θ` (with `θ = w₃`) is 5-integral, `≡ (T + 2)² = (T − 3)²`, and not a square over ℚ.
+- 5 ramifies in `ℚ(x(P))`.
+- `w(A) = (1, 0, 0, 3)`.
+- `E − 2A = div f + 2(D_∞ − 4A)`, so `E − 2A ∼ 2(D_∞ − 4A)`, as stated.
+
+So HC7 and HC8 hold non-trivially, and HC9 holds with `M` over ℚ (U1). Every hypothesis is evaluated on one instance
+with `E ≠ d·A`. That is what E2 asked for. As the ADR says, HC1 and HC4 are evaluated by the harness's sufficient
+tests, not by the certificates. For a paper stage that is acceptable, and the certificates come in C1 and C5.
+
+**The orders 89 and 99, checked without point counts.**
+- *My test.* `m·(D̄_∞ − 4Ā)` is principal iff some nonzero `f` with `cdeg f ≤ m` has `ord_Ā f ≥ 4m`. A degree count
+  then forces `div f = m·D̄_∞ − 4m·Ā`. I solved this as a kernel over `𝔽_p`, with `Ā`'s branch computed by Newton
+  iteration mod `p` (`orders.gp`).
+- *The results.*
+  - `p = 5`: `m = 1` no, `m = 2` yes, so the order is 2.
+  - `p = 7`: `m = 1` no, `m = 89` yes. 89 is prime, so the order is exactly 89.
+  - `p = 11`: `m = 99` yes, and `m = 1, 3, 9, 11, 33` no. The maximal proper divisors of 99 are 9 and 33, so the order
+    is exactly 99.
+  - Controls (`orders-neg.gp`): `m = 3` at 5, `m = 88` and `90` at 7, and `m = 98` at 11 are all not principal.
+- *Good reduction at 7 and 11.* `D̄` is squarefree of full degree 10 there. With `deg D = 2Σδᵢ`, the basis stays
+  integral at both primes and normal at infinity.
+
+This confirms the ADR's orders. It does not depend on the `#J` point counts, or on the assumption "the node is the
+only singularity mod `p`" that those counts needed.
+
+**The injectivity fact.** The ADR uses "torsion injects under good reduction at odd `p`" and marks it unverified.
+- **R2 (minor; rewording).** With orders at two primes, the argument needs only the weaker fact that **prime-to-`p`
+  torsion injects** under good reduction. Suppose `D_∞ − 4A` had finite order `m`.
+  - At 7: its prime-to-7 part reduces to a point of order 89 (89 is prime to 7). Injectivity then makes its order 89,
+    so `m = 7^a·89`.
+  - At 11: the same argument gives `m = 11^b·99`.
+  - These are incompatible, because `9 ∣ 99` and `9 ∤ 7^a·89`.
+
+  The prime-to-`p` statement is the more basic one. Its usual proof is that the kernel of reduction is pro-`p`.
+  Rewording the independent check to use it is cleaner. I have not checked a source either, so it stays unverified.
+- The independent check is corroboration, not part of the proof of CK′. The unverified fact does not affect the
+  verdict.
+
+### Other new remarks (minor)
+
+- **R3 (nit, §5's M8 text).** "If it is more, the constant field of `K` is larger than `ℚ`" assumes `K` is a field,
+  that is, `F` irreducible over `ℚ(x)`. If `F` is reducible over `ℚ(x)`, the count is also larger than 1. The refusal is
+  right either way, but the wording should not depend on `K` being a field, or it should say that `F` is irreducible
+  over `ℚ(x)` there.
+- E2's negative-control row `a₃ = 2` is filed under HC10 by the script and under HC5 by v2. The ADR records this
+  honestly. Fix the script's label when it is next run.
+- Still open, and acknowledged by the ADR: a ramified tube holding at least two zeros at a prime where HC4 is
+  certified. This was not one of my gaps, and it is not needed for C0.
+
+### Final verdict on C0
+
+**Accept C0.** Every finding of the first report is resolved in draft v2. The one partial item is the completion
+splitting fact, which is correctly marked unverified and planned as a C5 Lean lemma. The new mathematics is correct:
+- U1's matrix over `k` and the uniqueness-of-lifts identification;
+- A's check;
+- G1's nonvanishing list, which matches `checkMaxAt`/`checkMax` line by line;
+- G2's separator;
+- C6′ v2 with the Eisenstein argument;
+- the two-step lift.
+
+E1 and E2 close the two evidence gaps. I re-derived E2's instance, its HC9 matrix and its torsion orders 2, 89 and 99
+independently, with negative controls.
+
+Before sign-off, two one-line edits are suggested and neither blocks it: R2 (reword the injectivity fact to its
+prime-to-`p` form) and R3 (the §5 wording).
+
+Carried forward to the Lean stages, already listed in the ADR:
+- R1: HC9's integrality, checked or cited;
+- R4: run `checkMaxAt` at infinity on `Y³ + xY − x⁷ − 1` in C1;
+- G1's lemma;
+- the reduced-algebra soundness;
+- the completion splitting lemma.
