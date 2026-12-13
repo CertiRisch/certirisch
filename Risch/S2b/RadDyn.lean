@@ -104,10 +104,12 @@ def pivot (D B t : ℕ) : ℕ → Mat × Mat × Mat → Mat × Mat × Mat
       else pivot D B t fuel (A, U, W)
 
 /-- **The Smith form (untrusted).** `(S, U, W)` with `S = U·M·V` diagonal for some unimodular `V`
-(not kept), `U` unimodular and `W = U⁻¹`. No divisibility chain is needed. -/
+(not kept), `U` unimodular and `W = U⁻¹`. No divisibility chain is needed. **(ADR 0064 §16.12, signed
+off 2026-12-12)** Each pivot step's fuel is `2 + Σ|A|` of the current matrix: a step's unfinished
+rounds strictly lower its pivot's absolute value, which starts at most `Σ|A|`. -/
 def smith (M : Mat) (D B : ℕ) : Mat × Mat × Mat :=
-  let fuel := 2 + (M.map fun r => (r.map Int.natAbs).sum).sum
-  (List.range (min D B)).foldl (fun s t => pivot D B t fuel s) (M, eye D, eye D)
+  (List.range (min D B)).foldl (fun s t => pivot D B t (2 + (s.1.map fun r => (r.map Int.natAbs).sum).sum) s)
+    (M, eye D, eye D)
 
 /-! ## `gensOf` -/
 
