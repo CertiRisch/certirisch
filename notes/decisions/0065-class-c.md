@@ -1,6 +1,6 @@
 # ADR 0065: class C, general (possibly singular) plane curves — scoping (docs only, for sign-off)
 
-**Status:** draft v1, scoping only, no Lean (2026-12-12). For the lead's sign-off.
+**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8); stage C0 started (§10).
 **Branch:** `adr65-classC` (`~/scratch/wt-adr65`). Number reserved in `RESERVED.md`.
 **Evidence:** three read-only surveys of the repository at `928f8690` (`adr62-h`), kept in
 `~/scratch/adr65/survey-{A,B,C}/REPORT.md`: A, Mathlib and the sources on integral bases; B, milestone 4's dependence on
@@ -141,6 +141,49 @@ basis and place witnesses are supplied. **S** = uses smoothness or the power bas
 P5 1,299; P6 15,313; P7 12,623; P8 6,094). Shared layers: `Risch/GC` 16,035 (GC/K 10,157). M1 22,871, M2 31,671,
 M3 38,807.
 
+### 3.1 Milestone 3's infinity and Puiseux machinery: what generalizes to C2 (survey D; the lead's request)
+
+Survey D (`~/scratch/adr65/survey-D/REPORT.md`, read-only, at `58dd3e77`; six citations re-checked: `PlaceWK`,
+`fibre_complete_atInf`, `InfDatum.Spec`, `InfDatum.RedCompat`, `infN3`, `biInf_max3`). The general layer that C2
+feeds is in `Risch/GC`, not in M3.
+
+**Generalizes (use as is).**
+- Place and fibre witnesses and their checks: `PlaceWK`, `FibreWK`, `checkPlaceK`, `checkFibreK`, `checkSuppK`
+  (`Risch/GC/Generic.lean:27–144`), defined for any monic `Curve`.
+- Witness to place, `e`, `f`: `exists_expansion` (`GC/K/Expansion.lean:226`), `placeW_ramificationIdx`,
+  `placeW_inertiaDeg` (`GC/K/Ideal.lean:216, 255`).
+- Fibre completeness, finite and at infinity: `fibre_complete`, `fibre_complete_of_basis`, `fibre_complete_atInf`
+  (`GC/K/Fibre.lean:258, 144, 281`), through `Σ e·f = n`.
+- Infinity as one more fibre: `Curve.atInf`/`infExp` (`GC/Defs.lean:313, 302`), `irreducible_atInf`, `atInf_equiv`
+  (`GC/K/Infinity.lean:190, 201`). C2 treats `x = ∞` as the fibre `t = 0` of `C.atInf`.
+- Hensel and series: `exists_isRoot_of_isAdicComplete`, `PowerSeries.exists_root_hensel`
+  (`GC/Places/Hensel.lean:24, 118`), `exists_hensel_root` (`GC/K/Expansion.lean:88`), the `Approx` algebra
+  (`GC/K/Series.lean`), and raising precision (`checkPlace_extW`, `checkFibre_extend`, `exists_rep`,
+  `GC/K/RepExt.lean`).
+- From M3 itself (≈ 1,050 lines): `checkFibreK_of_named` (`FibreNamed.lean:26`), `place_of_hom`
+  (`BridgeInf3.lean:24`), the exact readings `ordInf_exact3`/`ordInf_some_exact3`, the Laurent utilities
+  (`ResInfSer.lean`, `lres`).
+
+**Restate (≈ 1,750 lines).**
+- `InfDatum.Spec` (`InfDatum.lean:54`) hard-codes `Yⁿ = F(X)` and one `e` at infinity. A general curve has several
+  branch types, so it becomes a per-branch list, which is what `fibre_complete_atInf` already gives.
+- `InfDatum.RedCompat` (`RedCompat3.lean:32`) compares one `(a, b, e, R)`. C2/C5 need it per place: each `eᵢ` and
+  `μᵢ` reduces. §10's reduction hypotheses replace it.
+- The unramified-place witness (`exists_checked_of_resMapK`, `G5/K/PlaceWit.lean:277`) with `F_y(α, y₀) ≠ 0` in place
+  of `superF`; the precision search pattern (`precS3`).
+
+**Kummer-specific (≈ 9,700 lines, 46 files; C2 replaces them).** The infinity producer (`infData3`, `fibreInfOf3`,
+`checkFibre_fibreInfOf3`), whose places are the factors of `Yᵍ − ℓ` with one `e = n/gcd(n, deg T)`; the precision
+bound `infN3` (`FibreInf3.lean:56`) from the K1 data; `n`-th roots of power series (`auxBranch`, `brInfK`); the
+algebra `ℚ[u]/(uᵍ − c)` and `charpolyU`; conjugate sheets `y ↦ ζⁱy`; the closed-form basis at infinity `biInf` and
+`biInf_max3` (`BiInfMax.lean:361`); M1's finite producer `fibreOfN` (total ramification at the roots of squarefree
+`T`).
+
+**So C2 is a producer plus a totality proof**, not a new place theory: a Newton–Puiseux producer emitting
+`FibreWK` at each `π ∣ disc` and at `t` on `C.atInf` (polygon edges give `eᵢ` and `μᵢ`, then Hensel at a simple
+root), and a proof that its output always passes `checkFibreK` (the analogue of `checkFibre_fibreInfOf3`), with a
+precision bound from the discriminant or the polygon in place of `infN3`. The estimate in §7 stands.
+
 ## 4. Theorem K′ for the normalization (the open mathematics)
 
 Milestone 4's T1 (`pkPrime`) needs, at the chosen prime `p`, a reduced curve over `𝔽_p` on which divisors specialise
@@ -166,9 +209,10 @@ As milestones 3 and 4 (`CompleteOn2`, `Risch/AlgC/M2/RB/Answer.lean:73`: `sound`
 
 - **The scope**, a predicate on the input alone (rule R1 of ADR 0052):
   `SC inp := inp.Valid ∧ inp.den ≠ 0 ∧ AbsIrr inp.C`, with `F` monic in `y` over `ℚ[x]` (any `F` is made monic by
-  `y ↦ y/lc`, part of the front end), and no smoothness. Absolute irreducibility is decided as today's
-  `GCInt/AbsIrr*.lean` does for its cases; for class C it needs a general certificate (a rational smooth place, or
-  the place count at infinity), to be fixed at C1.
+  `y ↦ y/lc`, part of the front end), and no smoothness. Per decision 4, `AbsIrr` is a **mathematical property** of the input (`F` irreducible over
+  `ℚ̄(x)`), not "a certificate exists". The run decides it with a certificate either way: a certificate of absolute
+  irreducibility gives the `SC` side, and a certificate of a factorization over a finite extension gives the refusal.
+  Completeness then needs the decision procedure to be total on valid inputs, which is a C1 obligation.
 - **The headline:** `completeOn_MC : CompleteOn2 SC integrateMC`, with `integrateMC` falling through to
   `integrateM4` on class P and to `integrateM3` on K1 inputs, as `integrateM4` does today. Statements are text-pinned
   and checked as milestone 4's are (`Test/*Statements.lean`), with sign-off on the definitions the headline depends
@@ -230,16 +274,24 @@ its upper estimate by 30 %.
 parallel with C5. C6 last. C7 can start after C1 (it needs only the plane model and the checks), and could run in a
 separate session.
 
-## 8. Decisions for the lead
+## 8. Decisions (the lead, 2026-12-12)
 
-1. **Producer of integral bases:** Round 2 in Lean as the reference (recommended), van Hoeij later behind the same
-   check; or van Hoeij from the start (needs Puiseux theory first).
-2. **C0 before any Lean**, with an independent review (recommended), as milestone 4's P0.
-3. **Front end scope:** radicals and `RootOf` in C7 (recommended); systems deferred to C8.
-4. **Absolute irreducibility in the scope:** require a certificate in the scope predicate (recommended: the run
-   then never refuses a valid input for lack of one), or refuse when none is found.
-5. **Performance:** milestone 4's performance track is closed (§2.29.26 of ADR 0062); class C's producers start as
-   reference finders, with `@[csimp]` speed-ups only after measurement.
+**Decided by the lead (2026-12-12), verbatim:** "ADR 0065 decisions: (1) Round 2 as reference producer, van Hoeij
+later behind checkMax. (2) C0 first: paper argument for Theorem K′ on the normalization, then an independent review,
+before any Lean. (3) Radicals and RootOf in C7; systems deferred to C8. (4) Scope states absolute irreducibility as a
+mathematical property; the run decides it with a certificate either way (not "a certificate exists" in the scope). (5)
+Reference implementations first, csimp speed-ups after measurement. Also note in the ADR which parts of milestone 3's
+infinity/Puiseux machinery generalize to C2 and which are Kummer-specific. Stop-and-report rule at 30% overrun per
+stage agreed. Start C0."
+
+1. **Integral bases:** Round 2 is the reference producer; van Hoeij may come later, behind `checkMax`.
+2. **C0 first:** the paper argument for Theorem K′ on the normalization (§10), then an independent review, before
+   any Lean.
+3. **Front end:** radicals and `RootOf` in C7; systems deferred to C8.
+4. **Absolute irreducibility:** a mathematical property in the scope; the run decides it with a certificate either
+   way (§5).
+5. **Performance:** reference implementations first; `@[csimp]` speed-ups only after measurement.
+6. **Stop rule:** stop and report when a stage exceeds its upper estimate by 30 % (§7).
 
 ## 9. Not covered
 
