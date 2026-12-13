@@ -267,4 +267,24 @@ theorem absIrrDecide_complete_of [CharZero K] {C : Curve K} (hn : 2 ≤ C.n) (hl
   rw [absIrrDecide_eq_decideFrom hd h1 h2]
   exact decideFrom_spec (by omega) (by omega) (hT B mc Bi mci h1 h2)
 
+/-- `trager` keeps the number of basis elements, and its `kk` has one entry per element. -/
+theorem trager_length (Si : Solver K) (Bi : OrderBasis K) (E n : ℕ) :
+    ∀ (f : ℕ) (W W' : List (Elt K)) (kk : List ℤ), trager Si Bi E n f W = some (W', kk) →
+      W'.length = W.length ∧ kk.length = W.length := by
+  intro f
+  induction f with
+  | zero => intro W W' kk h; simp [trager] at h
+  | succ f ih =>
+    intro W W' kk h
+    simp only [trager] at h
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      simp
+    · obtain ⟨h1, h2⟩ := ih _ _ _ h
+      simp only [List.length_set] at h1 h2
+      exact ⟨h1, h2⟩
+
+lemma eltsOf_length (B : OrderBasis K) (n : ℕ) : (eltsOf B n).length = n := by simp [eltsOf]
+
 end Risch.GC.R2

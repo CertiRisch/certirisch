@@ -43,3 +43,4 @@ open Risch.GC Risch.GC.R2
 #print axioms Risch.GC.R2.find_of_hOfK
 #print axioms Risch.GC.R2.decideFrom_spec
 #print axioms Risch.GC.R2.absIrrDecide_complete_of
+#print axioms Risch.GC.R2.trager_length
