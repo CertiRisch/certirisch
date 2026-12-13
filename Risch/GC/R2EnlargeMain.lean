@@ -132,6 +132,10 @@ lemma traceT_eq_Tlist (c : MaxCert K) (n : ℕ) : traceT c.m n = KR.Tlist c n :=
 lemma TOf_eq (C : Curve K) (B : OrderBasis K) (p : Poly K) : TOf C B = KR.Tlist (c1Of C B p) C.n :=
   traceT_eq_Tlist (c1Of C B p) C.n
 
+lemma TOf_eq' {C : Curve K} {B : OrderBasis K} {p : Poly K} :
+    traceT (tables C B).2 C.n = KR.Tlist (c1Of C B p) C.n :=
+  traceT_eq_Tlist (c1Of C B p) C.n
+
 /-- The round's diagonal data over `K[x]`. -/
 noncomputable def Um (C : Curve K) (B : OrderBasis K) : Matrix (Fin C.n) (Fin C.n) (Polynomial K) :=
   toMatR (dgOf C B).1 C.n C.n
@@ -767,7 +771,7 @@ lemma gcd_fold_dvd : ∀ (l : List (Poly K)) (a : Poly K),
     · exact h1.trans (gcdB_dvd_right a x)
     · exact h2 x hx
 
-lemma len_foldl_ladd (g : ℕ → List (Poly K)) (N : ℕ) (hg : ∀ r < N, (g r).length ≤ N') :
+lemma len_foldl_ladd {N' : ℕ} (g : ℕ → List (Poly K)) (N : ℕ) (hg : ∀ r < N, (g r).length ≤ N') :
     ((List.range N).foldl (fun acc r => ladd acc (g r)) []).length ≤ N' := by
   induction N with
   | zero => simp
@@ -848,7 +852,7 @@ theorem elemR_new (hp : tp p ≠ 0) (hS : Shape C B) (j : Fin C.n) :
   have hgj := gj_dvd (C := C) (B := B) (p := p) j
   have hlen : ((newBOf C B p).num.getD j []).length ≤ C.n := by
     rw [newB_num, List.length_map]
-    exact len_foldl_ladd _ _ fun r hr => by simp only [lscale, List.length_map]; exact (hS.den r hr).2
+    exact len_foldl_ladd (N' := C.n) _ _ fun r hr => by simp only [lscale, List.length_map]; exact (hS.den r hr).2
   rw [KR.elem_eq C _ j hlen, KR.bE, newB_num, newB_den]
   -- yval of the normalized numerator
   have hnum : Risch.GC.K.yval C (njOf C B p j) = algebraMap A (FF C) (tp gj) * Risch.GC.K.yval C ((njOf C B p j).map (· / gj)) := by
@@ -1058,7 +1062,7 @@ theorem new_sub_lam2 (hp : tp p ≠ 0) (hS : Shape C B) {x : FF C} (hx : x ∈ (
 
 lemma newB_num_len (hS : Shape C B) (j : Fin C.n) : ((newBOf C B p).num.getD j []).length ≤ C.n := by
   rw [newB_num, List.length_map]
-  exact len_foldl_ladd _ _ fun r hr => by simp only [lscale, List.length_map]; exact (hS.den r hr).2
+  exact len_foldl_ladd (N' := C.n) _ _ fun r hr => by simp only [lscale, List.length_map]; exact (hS.den r hr).2
 
 lemma newB_den_ne (hp : tp p ≠ 0) (hS : Shape C B) (j : Fin C.n) : lget (newBOf C B p).den j ≠ 0 := by
   rw [newB_den]
@@ -1217,6 +1221,90 @@ lemma nu_not_mem [Nontrivial (FF C)] (hF : KR.BasisFacts C B (c1Of C B p)) (hp :
   have hu := col_not_dvd (V2m C B p) Vi2 h3 i hdvd
   have := Polynomial.natDegree_eq_zero_of_isUnit hu
   omega
+
+/-- **The enlarge lemma (T1–T3).** One `.enlarge` round keeps the invariant and lowers the discriminant's degree
+by at least 2. `hF` and `hbr` are the bridge from the order facts to the producer's tables being the true
+structure constants (fork X), for `B` and for any basis satisfying `R2Core`. -/
+theorem enlarge_spec {B' : OrderBasis K} (h : R2Inv C B p)
+    (hbr : ∀ (B'' : OrderBasis K), R2Core C B'' →
+      @KR.BasisFacts K _ _ C (KR.nontrivial_FF C h.low (by have := h.n2; omega)) B'' (c0Of C B''))
+    (he : round C B p = .enlarge B') : R2Inv C B' p ∧ discDeg C B' + 2 ≤ discDeg C B := by
+  haveI := KR.nontrivial_FF C h.low (by have := h.n2; omega)
+  obtain ⟨hnone, rfl⟩ := round_enlarge he
+  have hp : tp p ≠ 0 := h.sqf.ne_zero
+  have hS : Shape C B := ⟨h.denLen, h.den⟩
+  have hcore : R2Core C B := ⟨h.n2, h.low, h.numLen, h.denLen, h.den, h.det, h.one, h.mul⟩
+  have hF : KR.BasisFacts C B (c1Of C B p) := basisFacts_c1 (hbr B hcore)
+  -- Λ ⊆ Λ''
+  have ord_lam2 : ∀ x ∈ B.spanR C, InLam2 C B p x := by
+    intro x hx
+    rw [← KR.ord_toSubmodule hF] at hx
+    obtain ⟨y, rfl⟩ := (KR.mem_ord_iff hF x).1 hx
+    exact lam2_of_ord y rfl
+  have hcore' : R2Core C (newBOf C B p) :=
+    ⟨h.n2, h.low, newB_numLen, newB_denLen, fun j hj => ⟨newB_den_ne hp hS ⟨j, hj⟩, newB_num_len hS ⟨j, hj⟩⟩,
+      det_new hF hp hS, lam2_sub_new hp hS (ord_lam2 _ h.one),
+      fun x hx y hy => lam2_sub_new hp hS (lam2_mul hF hp h.sqf (new_sub_lam2 hp hS hx) (new_sub_lam2 hp hS hy))⟩
+  have hF' : KR.BasisFacts C (newBOf C B p) (c1Of C (newBOf C B p) p) := basisFacts_c1 (hbr _ hcore')
+  -- the change of basis: bv_r = Σ_j P_rj · e_j
+  have hP : ∀ r : Fin C.n, ∃ P : Fin C.n → A, ∑ j, P j • (newBOf C B p).elemR C j = KR.bv B C r := fun r =>
+    (Submodule.mem_span_range_iff_exists_fun A).1 (bv_mem_new hF hp hS r)
+  choose P hPr using hP
+  set Pm : Matrix (Fin C.n) (Fin C.n) A := Matrix.of P
+  have hdisc : tp (discOf C B) = Pm.det ^ 2 * tp (discOf C (newBOf C B p)) := by
+    have hold : (KR.bK hF : Fin C.n → FF C) =
+        ((Pm.map (algebraMap A (RatFunc K))).map (algebraMap (RatFunc K) (FF C))).mulVec (KR.bK hF') := by
+      funext r
+      rw [KR.bK_apply, ← hPr r, Matrix.mulVec, dotProduct]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [KR.bK_apply, KR.bv_eq_elem hF', Matrix.map_apply, Matrix.map_apply, ← IsScalarTower.algebraMap_apply,
+        Algebra.smul_def]
+      rfl
+    have := discr_old_eq (KR.bK hF') (Pm.map (algebraMap A (RatFunc K))) (KR.bK hF) hold
+    rw [KR.discr_bK hF, KR.discr_bK hF',
+      show (Pm.map (algebraMap A (RatFunc K))).det = algebraMap A (RatFunc K) Pm.det from
+        (RingHom.map_det (algebraMap A (RatFunc K)) Pm).symm, ← map_pow, ← map_mul] at this
+    have hinj := IsFractionRing.injective A (RatFunc K)
+    rw [discOf, discOf, TOf_eq' , TOf_eq']
+    exact hinj this
+  have hD0 : tp (discOf C B) ≠ 0 := fun h0 => h.disc0 (CPolynomial.toPoly_injective (by rw [h0, CPolynomial.toPoly_zero]))
+  have hdet0 : Pm.det ≠ 0 := fun h0 => hD0 (by rw [hdisc, h0]; simp)
+  -- det P is not a unit: otherwise the new order is inside Λ, against νᵢ ∉ Λ
+  have hnu : ¬ IsUnit Pm.det := by
+    intro hu
+    obtain ⟨i0, hi0⟩ := g2_nonconst hnone
+    have hinvP : Pm⁻¹ * Pm = 1 := Matrix.nonsing_inv_mul Pm hu
+    have he_mem : ∀ j : Fin C.n, (newBOf C B p).elemR C j ∈ Submodule.span A (Set.range (KR.bv B C)) := by
+      intro j
+      have : (newBOf C B p).elemR C j = ∑ r, Pm⁻¹ j r • KR.bv B C r := by
+        simp only [← hPr, Finset.smul_sum, smul_smul]
+        rw [Finset.sum_comm]
+        have hδ : ∀ k, ∑ r, Pm⁻¹ j r * P r k = if j = k then 1 else 0 := by
+          intro k
+          have := congrFun (congrFun hinvP j) k
+          rw [Matrix.mul_apply, Matrix.one_apply] at this
+          simpa [Pm] using this
+        simp only [← Finset.sum_smul, hδ, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+      rw [this]
+      exact Submodule.sum_mem _ fun r _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨r, rfl⟩)
+    have hν : nu C B p i0 ∈ Submodule.span A (Set.range (KR.bv B C)) := by
+      have h1 := lam2_sub_new hp hS (lam2_nu (C := C) (B := B) (p := p) i0)
+      rw [OrderBasis.spanR] at h1
+      exact Submodule.span_le.2 (by rintro _ ⟨j, rfl⟩; exact he_mem j) h1
+    obtain ⟨y, hy⟩ := (Submodule.mem_span_range_iff_exists_fun A).1 hν
+    exact nu_not_mem hF hp i0 hi0 y hy.symm
+  have hdeg : 1 ≤ Pm.det.natDegree := by
+    by_contra hlt
+    push_neg at hlt
+    exact hnu (Polynomial.isUnit_iff_degree_eq_zero.2 (by
+      rw [Polynomial.degree_eq_natDegree hdet0, Nat.lt_one_iff.1 hlt]; rfl))
+  refine ⟨⟨h.n2, h.low, newB_numLen, newB_denLen, hcore'.den, hcore'.det, h.sqf, hcore'.one, hcore'.mul,
+    lam2_sub_new hp hS (ord_lam2 _ h.y), fun j => lam2_int hF hp (elemR_new_lam2 hp hS j), ?_, ?_⟩, ?_⟩
+  · intro h0; apply hD0; rw [hdisc, h0, CPolynomial.toPoly_zero, mul_zero]
+  · obtain ⟨m, hm⟩ := h.discDvd
+    exact ⟨m, (Dvd.intro_left _ hdisc.symm).trans hm⟩
+  · rw [discDeg, discDeg, CPolynomial.natDegree_toPoly, CPolynomial.natDegree_toPoly]
+    exact natDegree_drop hdisc hD0 hdeg
 
 end Final
 
