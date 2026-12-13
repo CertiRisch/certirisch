@@ -2121,3 +2121,51 @@ trigger of 9,000.
 
 So N1.2 would end at 6,250–9,150: inside the trigger at the midpoint, and over it at the top of the
 range. I continue, and stop if the running total approaches 9,000 before the proof closes.
+
+### 16.16 Stop: the freeness checks read `rep`, and N1-S4 quantifies over every lawful `rep` (for decision)
+
+**The lead's decision (2026-12-13), verbatim:** "Trust base e576d341 signed off. Continue N1-S4
+(radical certificate check on gensOf's output next); stop and report if the running total nears 9,000
+before the proof closes."
+
+**The problem.**
+- N1-S4 is signed for every lawful representative: `∀ rep, (∀ x, FQ.mk (rep x) = x) → ExpCompleteOn …`.
+- The run's freeness checks read `rep`'s representative:
+  - `depFree` and `depDenFree` (N1-D2: `RadGen.check`, `RadDer.check`, `RadCert.check`);
+  - `towerFreeOfVar rep` in `radRoute` (N1-D5);
+  - `RadFlatRun`'s clauses (N1-D7′).
+- A lawful `rep` need not return a reduced pair. For example, the canonical pair with numerator and
+  denominator both multiplied by `1 + c_v` is lawful, mentions `v`, and makes `freeOfVar` false for an
+  element that is free of `v`.
+- So a lawful `rep` that is reduced on the ledger's log arguments, but not on their products, passes
+  `RadFlatRun` (ii). The generator's check `depFree rep k dep (freeMono …)` then fails, because it reads
+  `rep` on the product. On such an input N1-S4 is false.
+- C-S2's merged completeness never reaches the radical route, so this is new to N1-S4.
+
+**What either fix needs: the converse for `repCanon`.**
+- An element of the free subfield `FQ.otherSubD m D` has a canonical representative mentioning no
+  variable of `D`.
+- The route is §15.3's coefficient-level one. The element is `P/Q` with `P, Q` in the polynomial ring
+  over the other variables, reduced there. That pair stays coprime in the full ring (Gauss).
+  `CanonExists.complete` gives its certificate, and `okCanon_unique'` makes it `repCanon`'s pair.
+- Today only the soundness direction (`freeOfVar_mem*`) exists.
+- **Estimate: 400–900.** It was not in §16.15's table. The generators' freeness clause needs it, and so
+  do the producer's `toKF` checks on the mirrored coefficients.
+
+**Options:**
+- **(R1) The checks read `repCanon` (recommended).** `depFree`, `depDenFree`, `radRoute`'s
+  `towerFreeOfVar` and `RadFlatRun`'s clauses take `Risch.FF.repCanon` in place of `rep`.
+  - Soundness is unchanged: the `freeOfVar_mem*` lemmas hold for any `rep`, `repCanon` included.
+  - The scope becomes independent of `rep`.
+  - N1-S4's statement text is unchanged. It holds for every lawful `rep`, because the checks no
+    longer read it.
+  - Signed texts: N1-D2's `depFree`/`depDenFree`, N1-D5 `radRoute`, N1-D7′ `RadFlatRun`; pins and
+    mutants.
+  - About 50 lines of text change, plus the converse lemma.
+- **(R2) Restrict N1-S4's `S2bInN1` disjunct to `rep = repCanon`.** That is a headline statement
+  change. C-S2's `S2bInW₂` disjunct keeps every lawful `rep`. It also needs the converse lemma.
+
+**Revised estimate for the rest of N1-S4: 2,700–6,100**, with the converse lemma added. N1.2 would end
+at 6,650–10,050 against the trigger of 9,000.
+
+**Decision needed:** (R1) or (R2).
