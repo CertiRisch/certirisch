@@ -786,6 +786,8 @@ import Risch.GC.R2Total
 import Risch.GC.R2Complete
 import Risch.GC.R2HOne
 import Risch.GC.R2T6
+import Risch.GC.R2InfRel
+import Risch.GC.R2AcceptStep
 import Risch.GC.ChainSpec
 import Risch.GC.CheckMap
 import Risch.GC.R2Accept

@@ -72,4 +72,23 @@ theorem round2_of_max {B : OrderBasis K} {p : Poly K} (h : R2Inv C B p)
   obtain ⟨c, hc⟩ := round_stop_of_max h hmax
   exact ⟨c, by rw [round2, hc], hc⟩
 
+/-- **T6, local form** (over `R2InvLoc`, e.g. at infinity with `p = t`). -/
+theorem round_stop_of_max_loc {B : OrderBasis K} {p : Poly K} (h : R2InvLoc C B p)
+    (hmax : ∀ x : FF C, IsIntegral (Polynomial K) x → x ∈ B.spanR C) : ∃ c, round C B p = .stop c := by
+  rcases hr : round C B p with c | B' | _
+  · exact ⟨c, rfl⟩
+  · exfalso
+    obtain ⟨h', hdrop⟩ := enlarge_loc' h hr
+    have hsub : ∀ j : Fin C.n, B'.elemR C j ∈ B.spanR C := fun j => hmax _ (h'.int j)
+    have := discDeg_mono h.toCore h'.toCore hsub h'.disc0
+    omega
+  · exact absurd hr round_ne_stuck
+
+/-- **T6 for `round2`, local form.** -/
+theorem round2_of_max_loc {B : OrderBasis K} {p : Poly K} (h : R2InvLoc C B p)
+    (hmax : ∀ x : FF C, IsIntegral (Polynomial K) x → x ∈ B.spanR C) (f : ℕ) :
+    ∃ c, round2 C p (f + 1) B = some (B, c) ∧ round C B p = .stop c := by
+  obtain ⟨c, hc⟩ := round_stop_of_max_loc h hmax
+  exact ⟨c, by rw [round2, hc], hc⟩
+
 end Risch.GC.R2
