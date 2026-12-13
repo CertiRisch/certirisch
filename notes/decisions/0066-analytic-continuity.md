@@ -1,9 +1,8 @@
 # ADR 0066: the analytic model, continuity on intervals (A6c: crossing excluded points; A6d: the trig route on whole intervals; Rioboo's algorithm): scoping (docs only, for sign-off)
 
 **Status:** **scoping signed off by the lead (2026-12-13)** with decisions 1–5 (§11). A6cd-S2's kernel check passed
-(§11.2). **Stage A6c: Lean draft v1 (§12) reviewed (`notes/reviews/2026-12-adr66-a6c-review.md`: sound, no errors,
-gaps G-1–G-4); draft v2 (§13) resolves every finding as the lead's brief directs; for the reviewer's re-check.**
-A6d-1 follows A6c's gate. Scoping v1 (`ddf11a80`) changed no Lean in the
+(§11.2). **Stage A6c: signed off (2026-12-13; §13, §14) and built (§15); merged through the gate `a0f72bea` (CI
+record `ff2af6de`).** Next: A6d-1. Scoping v1 (`ddf11a80`) changed no Lean in the
 repository and built nothing. Every Lean name this note cites was `#check`ed on the pin (Commands run, items 4–5).
 **Number:** reserved in `RESERVED.md` on `main` (rule 14b): commit `f8e64f72` on `a6cd-scope`, merged docs-only
 at `3526242d`.
@@ -1176,4 +1175,52 @@ The changes below are made in draft v3 before the port (§14.1); the build is A6
 
 Compiled (draft + tests + kernel file, `-DautoImplicit=false`): exit 0, no error or warning, 38 `#print axioms`
 lines all standard, `61.10 s 9130296 KB`. Lines: draft 1,489, tests 1,072, kernel 257 (2,818).
+
+## 15. Build log (A6c-b, 2026-12-13; branch `adr66-a6c-build`, worktree `~/scratch/wt-a6c-build`)
+
+**The lead's conditional trust-base sign-off (verbatim):**
+
+```
+jumpHom/jumpLattice signed off. Conditional trust-base sign-off for
+A6c's gate: if, on the finished build, all tests pass, the statement
+check (Test/Adr66Statements.lean, scripts/test_adr66_statements.py)
+passes with its negative controls rejecting every perturbation, the
+axiom/import/lemma-map checks pass, and the kernel file gets run_tests
+rows reflecting its measured time and ~9 GB peak (sequential phase),
+treat the statement check, script and test registrations as signed
+off and gate adr66-a6c-build. If anything fails or needs a choice,
+stop and report. Then A6d-1.
+```
+
+| step | commit | what |
+|---|---|---|
+| port | `70e5857f` | `Risch/Analytic/Cross.lean` (draft v3, §14.1), imported from `Risch.lean` |
+| tests | `77177db0` | `Test/Adr66.lean` (`import Risch.Analytic.Cross`); `Test/Kernel/Adr66Quad.lean` (narrow import, N-3; helpers copied, since test files are not modules) |
+| statement check | `242c5672` | `Test/Adr66Statements.lean` (20 theorems in the library's text, body pins of `ordZ`, `exclSet`, `jumpHom`, `jumpLattice`; generated from the library) and `scripts/test_adr66_statements.py` (15 perturbations, 2 honest, 32 path statements, 4 path controls) |
+| registrations | `a92d98df` | `run_tests.py`: `Test/Kernel/Adr66Quad.lean` 300 s / 12,000 MB (sequential); `fullsuite.sh` and `ci.yml`'s statement step |
+| lemma map | `c80a26d1` | rows RISCH-0066-1..5 |
+
+**Checks on the finished build** (all from `~/scratch/wt-a6c-build`):
+- `scripts/heavy_run.sh lake build`: `Build completed successfully (6115 jobs)`, `1224.88 s 5752644 KB`.
+- `lake env lean Test/Adr66.lean`: exit 0, no error or warning, 36 axiom lines all standard, `13.41 s 4775000 KB`.
+- `lake env lean Test/Kernel/Adr66Quad.lean`: exit 0, 2 axiom lines standard, `47.09 s 8946064 KB`.
+- `lake env lean Test/Adr66Statements.lean`: first run **failed** in its own copies: `Type*` gave each copy a fresh
+  universe variable, so `type_of% copy = type_of% repo` could not be `rfl` (4 copies: `cross_v_nonneg`,
+  `cross_local`, `cross_real`, `cross_exists_shift`). Fixed in the check file: `universe u`, `Type u` in those copies,
+  and the comparison at `.{u}`. No statement text changed. Re-run: exit 0, `2.61 s 3992224 KB`.
+- `python3 scripts/test_adr66_statements.py`: `Adr66Statements negative control passed (2 positive, 15 negative
+  controls; path-test statement check passed (32 statements and definitions), 4 negative controls)`, `44.04 s`.
+- `python3 scripts/check_imports.py`: passed (2081 files). `python3 scripts/check_lemma_map.py --text-only`: passed;
+  `--audit` on `scripts/check_axioms.sh`'s output: `lemma-map check passed (385 proved rows, … 0 warnings …)`.
+- `scripts/check_axioms.sh`: `axiom audit passed (42714 declarations, 25 CompPoly bridge declarations)`.
+- Self-tests after the `run_tests.py`/`ci.yml` changes: `test_run_tests.py`, `test_ci_local.sh`, `test_docs_only.sh`,
+  `test_gate_merge.sh`, `test_preflight.sh`: all passed. `scripts/ci_local/preflight.sh`: passed.
+
+**Gate:** `scripts/ci_local/gate_merge.sh adr66-a6c-build "…"`: `ci_local: passed in 0h45m14s`; merge `a0f72bea`
+with record `ff2af6de` (`notes/ci-runs/a0f72bea51c0e9c0992a76536dc4638ea9f8dc96.md`) pushed to `main`.
+
+**Actuals.** Library 1,489 lines; tests 1,072 + 257; statement check 388 lines and script about 330. A6c in all
+≈ 3,540, against §6's 1,500–2,500 (the review's additions G-2, G-4 and the lead's U-2, N-2). **Projection with
+A6d-1** (§6: 1,500–2,450): about **5,040–5,990**, under A6cd-S5 (about 6,400), with little headroom: A6d-1 must
+stay under about 2,860.
 
