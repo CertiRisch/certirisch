@@ -13,7 +13,8 @@ infinity (`toInf`, `locCoords`), and the loop's termination within `tragerFuel`.
 
 namespace Risch.GC.R2
 
-open CompPoly Polynomial Risch.GC.K
+open CompPoly Polynomial Risch.GC.K Risch.Diag
+open scoped Matrix
 
 variable {K : Type} [Field K] [DecidableEq K]
 
@@ -225,5 +226,94 @@ theorem rv_toInf (E n : ℕ) (e : Elt K) (hd : e.2 ≠ 0) (r : ℕ) (hr : r < n)
   have h2 : (RatFunc.X : RatFunc K) ^ e.2.natDegree ≠ 0 := pow_ne_zero _ hX
   have h3 : (RatFunc.X : RatFunc K) ^ (E * r) ≠ 0 := pow_ne_zero _ hX
   field_simp
+
+/-! ## The solver chain: `V·diag(D/d)·U·v = D·N⁻¹·v` -/
+
+/-- **The solver's list computation is `D·N⁻¹·v`** (no divisibility assumed on `v`). -/
+theorem solver_chain (N : Mat K) (n : ℕ) (hdet : (ofL N n n).det ≠ 0) (v : List (Poly K)) (k : Fin n) :
+    κ (lget (mvec (mkSolver N n).V n n ((List.range n).map fun l =>
+        lget (mvec (mkSolver N n).U n n v) l * ((mkSolver N n).D / lget (mkSolver N n).d l))) k) =
+      κ (mkSolver N n).D * ((((ofL N n n).map κ)⁻¹) *ᵥ (fun r : Fin n => κ (lget v r))) k := by
+  classical
+  set A0 := ofL N n n with hA0
+  set s := diag eucPoly A0 with hs
+  obtain ⟨h1, h2, h3⟩ := diag_spec eucPoly A0
+  obtain ⟨Ui, hUi⟩ := diag_U_inv eucPoly A0
+  rw [← hs] at h1 h2 h3 hUi
+  set d : Fin n → Poly K := fun i => s.A i i with hd
+  set D : Poly K := (List.ofFn d).foldl (· * ·) 1 with hD
+  have hDprod : D = ∏ i, d i := by rw [hD, ← List.prod_eq_foldl, List.prod_ofFn]
+  have hAdiag : s.A = Matrix.diagonal d := by
+    refine Matrix.ext fun i j => ?_
+    by_cases hij : i = j
+    · subst hij; simp [hd]
+    · rw [Matrix.diagonal_apply_ne _ hij]; exact h3 i j (fun h => hij (Fin.ext h))
+  have hU : s.U.det ≠ 0 := fun h0 => by
+    have := congrArg Matrix.det hUi
+    rw [Matrix.det_mul, h0, mul_zero, Matrix.det_one] at this; exact zero_ne_one this
+  have hV : s.V.det ≠ 0 := fun h0 => by
+    have := congrArg Matrix.det h2
+    rw [Matrix.det_mul, h0, mul_zero, Matrix.det_one] at this; exact zero_ne_one this
+  have hD0 : D ≠ 0 := by
+    rw [hDprod, ← Matrix.det_diagonal, ← hAdiag, ← h1, Matrix.det_mul, Matrix.det_mul]
+    intro h0
+    have := congrArg κ h0
+    rw [map_zero, map_mul, map_mul] at this
+    rcases mul_eq_zero.1 this with h | h
+    · rcases mul_eq_zero.1 h with h | h
+      · exact hU (κ_injective (by rw [h, map_zero]))
+      · exact hdet (κ_injective (by rw [h, map_zero]))
+    · exact hV (κ_injective (by rw [h, map_zero]))
+  have hd0 : ∀ i, d i ≠ 0 := fun i h0 => hD0 (by rw [hDprod]; exact Finset.prod_eq_zero (Finset.mem_univ i) h0)
+  have hdD : ∀ i, d i * (D / d i) = D := fun i =>
+    mul_div_of_dvd (hd0 i) (by
+      obtain ⟨q, hq⟩ : d i ∣ D := by rw [hDprod]; exact Finset.dvd_prod_of_mem _ (Finset.mem_univ i)
+      exact ⟨q.toPoly, by rw [hq, CPolynomial.toPoly_mul]⟩)
+  have hVVi : s.V * s.Vi = 1 := mul_eq_one_comm.1 h2
+  have hVViκ : s.V.map κ * s.Vi.map κ = 1 := by
+    rw [← Matrix.map_mul, hVVi, Matrix.map_one _ (map_zero κ) (map_one κ)]
+  -- `(V·diag(d)⁻¹·U)·N = 1` over `K(x)`
+  set Dinv : Matrix (Fin n) (Fin n) (RatFunc K) := Matrix.diagonal fun i => (κ (d i))⁻¹ with hDinv
+  have hDiA : Dinv * s.A.map κ = 1 := by
+    rw [hAdiag, hDinv, Matrix.diagonal_map (map_zero κ), Matrix.diagonal_mul_diagonal]
+    rw [← Matrix.diagonal_one]; congr 1; funext i
+    exact inv_mul_cancel₀ (κ_ne_zero (hd0 i))
+  have hUN : s.U.map κ * A0.map κ = s.A.map κ * s.Vi.map κ := by
+    have := congrArg (fun M => M.map κ * s.Vi.map κ) h1
+    simp only [Matrix.map_mul] at this
+    rw [← this, Matrix.mul_assoc, hVViκ, Matrix.mul_one]
+  have hleft : (s.V.map κ * Dinv * s.U.map κ) * A0.map κ = 1 := by
+    rw [Matrix.mul_assoc, hUN]
+    calc s.V.map κ * Dinv * (s.A.map κ * s.Vi.map κ) = s.V.map κ * (Dinv * s.A.map κ) * s.Vi.map κ := by
+          simp only [Matrix.mul_assoc]
+      _ = 1 := by rw [hDiA, Matrix.mul_one, hVViκ]
+  have hinv : (A0.map κ)⁻¹ = s.V.map κ * Dinv * s.U.map κ := Matrix.inv_eq_left_inv hleft
+  -- the list computation
+  set vv : Fin n → Poly K := fun j => lget v j with hvv
+  have hUvL : ∀ j : Fin n, lget (mvec (toL s.U) n n v) j = (s.U *ᵥ vv) j := by
+    intro j
+    rw [mvec_get _ _ _ _ j.2, Finset.sum_range]
+    simp only [Matrix.mulVec, dotProduct]
+    exact Finset.sum_congr rfl fun t _ => by rw [mget_toL _ _ _ j.2 t.2]
+  have hdL : ∀ j : Fin n, lget (List.ofFn d) j = d j := by intro j; simp [lget]
+  set w : Fin n → Poly K := fun l => (s.U *ᵥ vv) l * (D / d l) with hw
+  simp only [mkSolver, ← hA0, ← hs]
+  have hxL : lget (mvec (toL s.V) n n ((List.range n).map fun l =>
+      lget (mvec (toL s.U) n n v) l * ((List.ofFn d).foldl (· * ·) 1 / lget (List.ofFn d) l))) k =
+      (s.V *ᵥ w) k := by
+    rw [mvec_get _ _ _ _ k.2, Finset.sum_range]
+    simp only [Matrix.mulVec, dotProduct]
+    refine Finset.sum_congr rfl fun t _ => ?_
+    rw [mget_toL _ _ _ k.2 t.2, lget_map_range _ t.2, hUvL t, hdL t]
+  rw [show (List.ofFn fun i : Fin n => s.A i i) = List.ofFn d from rfl, hxL, ← hD, hinv]
+  have hwκ : (κ ∘ w) = κ D • (Dinv *ᵥ (s.U.map κ *ᵥ (κ ∘ vv))) := by
+    funext l
+    have e := congrArg κ (hdD l); rw [map_mul] at e
+    simp only [Function.comp_apply, hw, map_mul, Pi.smul_apply, smul_eq_mul, hDinv, Matrix.mulVec_diagonal,
+      ← RingHom.map_mulVec]
+    rw [← e]; field_simp [κ_ne_zero (hd0 l)]
+  rw [RingHom.map_mulVec, hwκ, Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul]
+  simp only [Matrix.mulVec_mulVec, Matrix.mul_assoc]
+  rfl
 
 end Risch.GC.R2
