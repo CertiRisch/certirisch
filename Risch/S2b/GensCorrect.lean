@@ -30,6 +30,7 @@ structure SplitSpec (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (n : ℕ)
   dep_exp : ∀ d ∈ r.2, ∃ j a, Lg[d.1]? = some (.expK j a) ∧
     a = (d.2.map fun bq => (bq.2 : FQ m) * (Lg.getD bq.1 (.expK 0 0)).a σ).sum
   dep_free : ∀ d ∈ r.2, ∀ bq ∈ d.2, bq.1 ∈ r.1
+  dep_nodup : ∀ d ∈ r.2, (d.2.map (·.1)).Nodup
 
 theorem spanQS_cst {n : ℕ} (fa : Fin n → FQ m) (a : FQ m) (r : Fin n → ℚ)
     (h : spanQS (k := 0) (fun i => LvlK.cst 0 (fa i)) (LvlK.cst 0 a) = some r) :
@@ -61,14 +62,14 @@ theorem splitStep_spec (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) {n : ℕ}
     (he : Lg[n]? = some e) {acc : List ℕ × List (ℕ × List (ℕ × ℚ))} (h : SplitSpec σ Lg n acc) :
     SplitSpec σ Lg (n + 1) (splitStep σ Lg acc (e, n)) := by
   obtain ⟨free, deps⟩ := acc
-  obtain ⟨h1, h2, h3, h4, h5⟩ := h
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
   have hn_free : n ∉ free := fun hm => by have := h1 n hm; omega
   have hn_deps : n ∉ deps.map (·.1) := fun hm => by
     obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hm; have := h2 d hd; omega
   unfold splitStep
   cases e with
   | logK i c b ab =>
-    refine ⟨fun p hp => ?_, fun d hd => by have := h2 d hd; omega, ?_, h4, fun d hd bq hbq => ?_⟩
+    refine ⟨fun p hp => ?_, fun d hd => by have := h2 d hd; omega, ?_, h4, fun d hd bq hbq => ?_, ?_⟩
     · simp only [List.mem_append, List.mem_singleton] at hp
       rcases hp with hp | rfl
       · have := h1 p hp; omega
@@ -76,12 +77,13 @@ theorem splitStep_spec (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) {n : ℕ}
     · rw [List.append_assoc, List.singleton_append, List.nodup_middle, List.nodup_cons]
       exact ⟨fun hm => (List.mem_append.mp hm).elim hn_free hn_deps, h3⟩
     · exact List.mem_append_left _ (h5 d hd bq hbq)
+    · exact h6
   | expK j a =>
     simp only
     split
     · rename_i r hr
       refine ⟨fun p hp => by have := h1 p hp; omega, fun d hd => ?_, ?_, fun d hd => ?_,
-        fun d hd bq hbq => ?_⟩
+        fun d hd bq hbq => ?_, fun d hd => ?_⟩
       · simp only [List.mem_append, List.mem_singleton] at hd
         rcases hd with hd | rfl
         · have := h2 d hd; omega
@@ -109,8 +111,18 @@ theorem splitStep_spec (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) {n : ℕ}
           have hi : (i : ℕ) < free.length := by simpa using i.isLt
           simp only [List.getD_eq_getElem _ _ hi]
           exact List.getElem_mem hi
+      · simp only [List.mem_append, List.mem_singleton] at hd
+        rcases hd with hd | rfl
+        · exact h6 d hd
+        · have hfn : free.Nodup := (List.nodup_append.mp h3).1
+          have : ((List.finRange (List.map (fun i => LedgerE.a σ (Lg.getD i (LedgerE.expK 0 0))) free).length).map
+              fun i => (free.getD i.1 0, r i)).map (·.1) = free := by
+            apply List.ext_getElem (by simp)
+            intro i h1' h2'
+            simp [List.getElem?_eq_getElem h2']
+          simpa only [this] using hfn
     · refine ⟨fun p hp => ?_, fun d hd => by have := h2 d hd; omega, ?_, h4,
-        fun d hd bq hbq => List.mem_append_left _ (h5 d hd bq hbq)⟩
+        fun d hd bq hbq => List.mem_append_left _ (h5 d hd bq hbq), h6⟩
       · simp only [List.mem_append, List.mem_singleton] at hp
         rcases hp with hp | rfl
         · have := h1 p hp; omega
@@ -136,7 +148,7 @@ theorem splitLedger_spec (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) :
     SplitSpec σ Lg Lg.length (splitLedger σ Lg) := by
   rw [splitLedger_eq]
   have := splitFold_spec σ Lg Lg 0 ([], []) (fun i hi => by simp [List.getElem?_eq_getElem hi])
-    ⟨by simp, by simp, by simp, by simp, by simp⟩
+    ⟨by simp, by simp, by simp, by simp, by simp, by simp⟩
   simpa using this
 
 /-! ## `gensOf`: rational helpers -/
