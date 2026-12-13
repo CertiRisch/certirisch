@@ -2074,5 +2074,6 @@ Each clause of `S2bInN1` excludes one kind of input, with an example:
   such a denominator a perfect power is still answered, vacuously (`√4·e^{x²}`; decision N1-b). The
   fix is the perfect-power reduction PP (§16.2), known debt with N1.3.
 
-Every excluded input listed here is refused `notFree`, which `refused_meaning` allows outside the
-scope.
+The run refuses every excluded input listed here: `notFree` for all but `e^{√2·x}`, which is outside
+`sfIn` and may be refused by the builder instead (§14.2). Outside the scope, `refused_meaning` allows
+either refusal.
