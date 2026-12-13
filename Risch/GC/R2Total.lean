@@ -218,4 +218,83 @@ theorem stop_sound' [CharZero K] (h : R2InvLoc C B p) {c : MaxCert K} (hr : roun
 
 end Stop'
 
+
+section Loop
+
+variable {C : Curve K} {p : Poly K}
+
+lemma round_ne_stuck {B : OrderBasis K} : round C B p ≠ .stuck := by
+  unfold round; simp only; split <;> simp
+
+/-- **The loop (local).** With enough fuel the run stops at a basis whose certificate passes `checkMaxAt`. -/
+theorem round2_loc [CharZero K] : ∀ (fuel : ℕ) (B : OrderBasis K), R2InvLoc C B p → discDeg C B / 2 + 1 ≤ fuel →
+    ∃ B' c, round2 C p fuel B = some (B', c) ∧ R2InvLoc C B' p ∧ round C B' p = .stop c ∧ checkMaxAt C B' c = true
+  | 0, _, _, hf => absurd hf (by omega)
+  | f + 1, B, h, hf => by
+    cases hr : round C B p with
+    | stop c => exact ⟨B, c, by simp only [round2, hr], h, hr, stop_sound' h hr⟩
+    | enlarge B' =>
+      obtain ⟨h', hd⟩ := enlarge_loc' h hr
+      obtain ⟨B'', c, h1, h2⟩ := round2_loc f B' h' (by omega)
+      exact ⟨B'', c, by simp only [round2, hr]; exact h1, h2⟩
+    | stuck => exact absurd hr round_ne_stuck
+
+/-- **The loop (global).** The same, keeping the global invariant (the discriminant divides a power of `p`). -/
+theorem round2_glob [CharZero K] : ∀ (fuel : ℕ) (B : OrderBasis K), R2Inv C B p → discDeg C B / 2 + 1 ≤ fuel →
+    ∃ B' c, round2 C p fuel B = some (B', c) ∧ R2Inv C B' p ∧ round C B' p = .stop c
+  | 0, _, _, hf => absurd hf (by omega)
+  | f + 1, B, h, hf => by
+    cases hr : round C B p with
+    | stop c => exact ⟨B, c, by simp only [round2, hr], h, hr⟩
+    | enlarge B' =>
+      obtain ⟨h', hd⟩ := enlarge_spec' h hr
+      obtain ⟨B'', c, h1, h2⟩ := round2_glob f B' h' (by omega)
+      exact ⟨B'', c, by simp only [round2, hr]; exact h1, h2⟩
+    | stuck => exact absurd hr round_ne_stuck
+
+/-- At a stop under the global invariant, `checkMax`'s cofactor `w` is a nonzero constant: it is coprime to `p`
+and divides the discriminant, which divides a power of `p`. -/
+theorem stop_w_const {B : OrderBasis K} {c : MaxCert K} (h : R2Inv C B p) (hr : round C B p = .stop c) :
+    c.w.natDegree = 0 ∧ c.w ≠ 0 := by
+  obtain ⟨Psi, R, -, rfl⟩ := round_stop C B p hr
+  obtain ⟨k, ch, chW, hc⟩ := withChain_fields (preCert C B p Psi R) C.n
+  rw [hc]
+  have hp : p ≠ 0 := fun h0 => h.sqf.ne_zero (by rw [h0, CPolynomial.toPoly_zero])
+  have hd : discOf C B ≠ 0 := h.disc0
+  have haw : (preCert C B p Psi R).w = (splitAW p ((discOf C B).natDegree + 1) 1 (discOf C B)).2 := rfl
+  show (preCert C B p Psi R).w.natDegree = 0 ∧ (preCert C B p Psi R).w ≠ 0
+  rw [haw]
+  obtain ⟨e1, e2, -, -⟩ := splitAW_spec (dT := discOf C B) hp hd
+  have hb := gcdB_bezout_one e2 (Or.inr hp)
+  generalize (splitAW p ((discOf C B).natDegree + 1) 1 (discOf C B)) = aw at e1 e2 hb ⊢
+  have hcop : IsCoprime aw.2.toPoly p.toPoly :=
+    ⟨(gcdB aw.2 p).2.1.toPoly, (gcdB aw.2 p).2.2.toPoly, by
+      have := congrArg CPolynomial.toPoly hb
+      simpa [CPolynomial.toPoly_mul, CPolynomial.toPoly_add, CPolynomial.toPoly_one] using this⟩
+  obtain ⟨m, hm⟩ := h.discDvd
+  have hwd : aw.2.toPoly ∣ p.toPoly ^ m := by
+    refine dvd_trans ⟨aw.1.toPoly, ?_⟩ hm
+    rw [← CPolynomial.toPoly_mul, mul_comm, e1]
+  have hu : IsUnit aw.2.toPoly := (hcop.pow_right (n := m)).isUnit_of_dvd' (dvd_refl _) hwd
+  have hw0 : aw.2 ≠ 0 := fun h0 => by rw [h0, CPolynomial.toPoly_zero] at hu; exact not_isUnit_zero hu
+  refine ⟨?_, hw0⟩
+  rw [CPolynomial.natDegree_toPoly]
+  exact Polynomial.natDegree_eq_zero_of_isUnit hu
+
+end Loop
+
+section PowBasis
+
+variable {C : Curve K}
+
+lemma elemR_powBasis (j : Fin C.n) : (powBasis C.n : OrderBasis K).elemR C j = yF C ^ (j : ℕ) := by
+  simp only [OrderBasis.elemR, powBasis]
+  rw [Finset.sum_eq_single (j : ℕ)]
+  · simp [lget, j.2]
+  · intro i hi hij
+    simp [lget, Finset.mem_range.1 hi, hij]
+  · intro h; exact absurd (Finset.mem_range.2 j.2) h
+
+end PowBasis
+
 end Risch.GC.R2
