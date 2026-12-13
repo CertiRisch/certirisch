@@ -99,7 +99,7 @@ theorem rad_setup (rep : FQRep) {k : ℕ} (e₀ : ExprK (FQ k))
     (rc : RadCert) (sc : SplitCertR (k + nEL e₀) o.n)
     (hrc : rc.check rep k (cfFQ rep k (nEL e₀)).σ o.ledger = true)
     (hsc : sc.check k (cfFQ rep k (nEL e₀)).σ o.ledger rc o.top = true)
-    (htf : ∀ j ∈ rc.dep, towerFreeOfVar rep (symVar k j) o.T = true)
+    (htf : ∀ j ∈ rc.dep, towerFreeOfVar canonRep (symVar k j) o.T = true)
     {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
     (κ : FQ k →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (S : ExpLog L) (X : L)
     (hX : X′ = 1)
@@ -146,11 +146,11 @@ theorem rad_setup (rep : FQRep) {k : ℕ} (e₀ : ExprK (FQ k))
       refine ⟨ha, hb, hA, ?_⟩
       rcases ent with ⟨_, _, _, _ | _⟩ | ⟨_, _⟩ <;> exact hE) hψsh hdiv hdef
   -- N2′: C-D16's sibling for the dependent symbols
-  have htfD : ∀ v ∈ Dv, towerFreeOfVar rep v o.T = true := by
+  have htfD : ∀ v ∈ Dv, towerFreeOfVar canonRep v o.T = true := by
     intro v hv
     obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hv
     exact htf j hj
-  obtain ⟨T₀, hT₀, -, hcoef⟩ := towerFreeOfVar_subOtherD rep Dv o.T htfD
+  obtain ⟨T₀, hT₀, -, hcoef⟩ := towerFreeOfVar_subOtherD canonRep Dv o.T htfD
   have hreg₀ : IsRegularTowerK T₀ := isRegular_descendTo K' T₀ o.T hT₀ hreg
   have hKF : K' ≤ freeField rep k (nEL e₀) dep := otherSubD_le_freeField rep k (nEL e₀) dep
   -- N7: the free part, read at `κ'`
@@ -213,7 +213,7 @@ theorem rad_setup (rep : FQRep) {k : ℕ} (e₀ : ExprK (FQ k))
     intro zs hfree
     unfold depFree at hfree
     rw [List.all_eq_true] at hfree
-    refine freeOfVar_memOtherD rep Dv fun v hv => ?_
+    refine freeOfVar_memOtherD canonRep Dv fun v hv => ?_
     obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hv
     exact hfree j hj
   have hwK' : ∀ g ∈ rc.gens, freeMono σ o.ledger g.ns ∈ K' := by
@@ -517,7 +517,7 @@ theorem radRel_integral_sound (P : (m : ℕ) → RunParamsE (FQ m))
     (rc : RadCert) (sc : SplitCertR (k + nEL e₀) o.n)
     (hrc : rc.check rep k (cfFQ rep k (nEL e₀)).σ o.ledger = true)
     (hsc : sc.check k (cfFQ rep k (nEL e₀)).σ o.ledger rc o.top = true)
-    (htf : ∀ j ∈ rc.dep, towerFreeOfVar rep (symVar k j) o.T = true)
+    (htf : ∀ j ∈ rc.dep, towerFreeOfVar canonRep (symVar k j) o.T = true)
     {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
     (κ : FQ k →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
@@ -770,7 +770,7 @@ theorem radRel_notElementary_sound (P : (m : ℕ) → RunParamsE (FQ m))
     (rc : RadCert) (sc : SplitCertR (k + nEL e₀) o.n)
     (hrc : rc.check rep k (cfFQ rep k (nEL e₀)).σ o.ledger = true)
     (hsc : sc.check k (cfFQ rep k (nEL e₀)).σ o.ledger rc o.top = true)
-    (htf : ∀ j ∈ rc.dep, towerFreeOfVar rep (symVar k j) o.T = true)
+    (htf : ∀ j ∈ rc.dep, towerFreeOfVar canonRep (symVar k j) o.T = true)
     {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
     (κ : FQ k →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
@@ -835,7 +835,7 @@ theorem radRoute_spec (P : (m : ℕ) → RunParamsE (FQ m)) (rad : RelProp) (pp 
     (hr : radRoute P rad pp rep e₀ c o = some (rc, sc, parts)) :
     rc.check rep k (cfFQ rep k (nEL e₀)).σ o.ledger = true ∧
     sc.check k (cfFQ rep k (nEL e₀)).σ o.ledger rc o.top = true ∧
-    (∀ j ∈ rc.dep, towerFreeOfVar rep (symVar k j) o.T = true) ∧
+    (∀ j ∈ rc.dep, towerFreeOfVar canonRep (symVar k j) o.T = true) ∧
     parts = (sc.parts).map fun fi =>
       ⟨fi, rischK₀E (P (k + nEL e₀)) checkTowerS o.T fi⟩ := by
   unfold radRoute at hr
