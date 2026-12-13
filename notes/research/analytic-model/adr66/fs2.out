@@ -1,0 +1,24 @@
+ok   row the integrand is not analytic at an excluded point: integrand_continuousOn, realForm_cross_struct, crossK_needs_analytic
+ok   row `v` has a pole at an excluded point: cross_v_nonneg, cross_local
+ok   row the log-modulus terms leave a logarithmic singularity at the point: cross_local, slot_log, cross_real
+ok   row an argument changes across the point by other than `mπ + 2πk`: slot_arg_side, two_pi_const_Ioo, side_factor_left, side_factor_right
+ok   row the one-sided limits do not exist: cross_real
+ok   row the jump is not in the stated lattice: cross_real, noJump_false, crossRe_false
+ok   row arguments chosen per side make `G_ℝ` jump, and no re-choice removes it: cross_exists_shift, realForm_cross_exists_struct, forced_jump, path_cross_pair
+ok   row a root slot with a nonzero analytic part crosses wrongly: cross_real, path_cross_quad
+ok   row repeated root sums or log arguments are miscounted: rootSum_slots, realForm_slots, jump_slots, path_cross_pair2
+ok   row an even-order zero is treated as a sign change: side_factor_left, even_order_no_jump
+ok   row the integrand is not continuous on `J`, so no antiderivative exists: integrand_continuousOn, cross_global, globalNoCont_false
+ok   row a condition fails inside `J` (control): no_antideriv_inv
+ok   row `Z` accumulates in `J`: cross_global, open_diff
+ok   row jumps occur away from `Z`: realForm_cross_struct, const_near
+ok   row `F − G_ℝ` changes by more than the lattice across `J \ Z`: cross_global, globalNoLattice_false
+ok   row the coherent functions at `z` are not the representatives near `z`: coh_at, rep_agree
+ok   row the identity at `z` is not the certificate's: fun_identity, germ_slots, logDeriv_mk, mk_sum_mero
+ok   row the certificate is not the run's answer: realForm_cross, realForm_cross_exists
+ok   row ordinary continuity against the conditions (decision 5): integrand_continuousOn, cont_not_cond, cont_not_cond_interval, removable_not_cont
+ok   row the hypotheses cannot be met for a general answer with `Z ∩ J ≠ ∅`: exclSet_discrete, contArg_exists_open, cross_reps_exist, realForm_cross_unconditional
+ok   row `F` is not determined: antideriv_unique
+ok   row definite integrals are not read off the certificate: cross_integral
+ok   row no realization exists (item 10): realForm_cross_unconditional, path_x_headline, path_cross_excl, path_cross_pair, path_cross_quad
+failure-site check passed (23 rows, draft /home/claude/scratch/a6cd-scope/a6c/AllK.lean)
