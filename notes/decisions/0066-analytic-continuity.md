@@ -1224,3 +1224,26 @@ with record `ff2af6de` (`notes/ci-runs/a0f72bea51c0e9c0992a76536dc4638ea9f8dc96.
 A6d-1** (§6: 1,500–2,450): about **4,960–5,910**, under A6cd-S5 (about 6,400), with little headroom: A6d-1 must
 stay under about 2,940.
 
+## 16. A6d-1 split (the lead, 2026-12-13)
+
+**The projection** after A6c-b (§15): A6c ≈ 3,460 lines; A6d-1 re-estimated at 2,300–3,300 (the `tan` germ and
+coherence 230–330, the real pullback 150–300, crossing and assembly 350–450, the floor-and-period formula 250–400,
+the kernel path test and controls 600–900, statement check and script about 600), so A6c + A6d-1 ≈ 5,760–6,760 against
+A6cd-S5 (about 6,400). Reported with three options (narrow, split, proceed).
+
+**The lead's decision (verbatim):**
+
+```
+Option 2: split A6d-1. Stage A6d-1a: the tan(qx/2) germ and coherence,
+the real pullback identity, crossing at the chart points and assembly
+in x, stated as A6c's ∃ form and lattice in x; keep
+(2/√3)·arctan(tan(x/2)/√3) as a path test. Statement check, review
+and gate as for A6c; stop if A6c + A6d-1a projects past ~6,400. Stage
+A6d-1b (the explicit floor-and-period formula, including the
+substitution integral over one period) gets its own scoping and
+sign-off after A6d-1a lands.
+```
+
+**Recorded:** A6d-1a is drafted next (§17), with A6cd-S5 applied to A6c + A6d-1a. A6d-1b (§4.3's floor-and-period
+formula `F = H∘tan + P·⌊(qx + π)/(2π)⌋` with `P = ∫_{−π/q}^{π/q} e`) is scoped separately after A6d-1a lands.
+
