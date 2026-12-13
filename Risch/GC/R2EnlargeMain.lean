@@ -538,4 +538,72 @@ theorem g2_dvd_PhiV (i : Fin C.n) (jl : Fin (C.n * C.n)) :
 
 end Stack
 
+/-! ## The multiplier ring `(I : I)` -/
+
+section Colon
+
+local notation "tp" => CPolynomial.toPoly
+local notation "A" => Polynomial K
+
+open Risch.GC.Bridge
+
+variable {C : Curve K} {B : OrderBasis K} {p : Poly K} [Nontrivial (FF C)]
+  (hF : KR.BasisFacts C B (c1Of C B p)) (hp : tp p ≠ 0)
+
+/-- The trace radical as a `K[x]`-submodule: the span of the `G_l`. -/
+noncomputable def Isub (C : Curve K) (B : OrderBasis K) (p : Poly K) [Nontrivial (FF C)] : Submodule A (FF C) :=
+  Submodule.span A (Set.range (Gel C B p))
+
+include hF hp in
+lemma memI_iff_sub (z : FF C) : z ∈ Maximal.traceRad (KR.ord hF) (tp p) ↔ z ∈ Isub C B p := by
+  rw [memI_span hF hp, Isub, Submodule.mem_span_range_iff_exists_fun]
+  constructor
+  · rintro ⟨c, rfl⟩; exact ⟨c, rfl⟩
+  · rintro ⟨c, rfl⟩; exact ⟨c, rfl⟩
+
+include hF hp in
+lemma ord_mul_sub {x z : FF C} (hx : x ∈ KR.ord hF) (hz : z ∈ Isub C B p) : x * z ∈ Isub C B p :=
+  (memI_iff_sub hF hp _).1 (traceRad_ideal hF hx ((memI_iff_sub hF hp _).2 hz))
+
+lemma mul_sub_of_Gel {x : FF C} (h : ∀ j, x * Gel C B p j ∈ Isub C B p) : ∀ z ∈ Isub C B p, x * z ∈ Isub C B p := by
+  intro z hz
+  obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun A).1 hz
+  rw [Finset.mul_sum]
+  exact Submodule.sum_mem _ fun l _ => by rw [mul_smul_comm]; exact Submodule.smul_mem _ _ (h l)
+
+/-- `V2_{·i} mod g2ᵢ` and `V2_{·i} div g2ᵢ`. -/
+noncomputable def zcol (C : Curve K) (B : OrderBasis K) (p : Poly K) (i : Fin C.n) : Fin C.n → A :=
+  fun r => V2m C B p r i % g2v C B p i
+noncomputable def qcol (C : Curve K) (B : OrderBasis K) (p : Poly K) (i : Fin C.n) : Fin C.n → A :=
+  fun r => V2m C B p r i / g2v C B p i
+
+/-- `νᵢ = (V2_{·i} mod g2ᵢ)/g2ᵢ`, as an element of `FF C`. -/
+noncomputable def nu (C : Curve K) (B : OrderBasis K) (p : Poly K) [Nontrivial (FF C)] (i : Fin C.n) : FF C :=
+  KR.invA C (g2v C B p i) * KR.elt B C (zcol C B p i)
+
+lemma V2_split (i : Fin C.n) (r : Fin C.n) : V2m C B p r i = g2v C B p i * qcol C B p i r + zcol C B p i r :=
+  (EuclideanDomain.div_add_mod _ _).symm
+
+include hF hp in
+/-- **`νᵢ` multiplies the trace radical into itself.** -/
+theorem nu_mul (i : Fin C.n) : ∀ z ∈ Isub C B p, nu C B p i * z ∈ Isub C B p := by
+  refine mul_sub_of_Gel fun j => ?_
+  set g := g2v C B p i
+  have hdiv : ∀ l : Fin C.n, g ∣ Matrix.mulVec (Phim C B p) (zcol C B p i) ⟨j.1 * C.n + l.1, jl_lt j l⟩ := by
+    intro l
+    have h1 := g2_dvd_PhiV (C := C) (B := B) (p := p) i ⟨j.1 * C.n + l.1, jl_lt j l⟩
+    have hz : zcol C B p i = (fun r => V2m C B p r i) - g • qcol C B p i := by
+      funext r; simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, V2_split i r, g]; ring
+    rw [hz, Matrix.mulVec_sub, Matrix.mulVec_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    exact dvd_sub h1 (dvd_mul_right _ _)
+  choose a ha using hdiv
+  have hz : KR.elt B C (zcol C B p i) * Gel C B p j = algebraMap A (FF C) g * ∑ l, a l • Gel C B p l := by
+    rw [mul_Gel hF hp, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    rw [ha l, mul_smul_comm, mul_comm g, ← smul_smul, Algebra.smul_def g]
+  rw [nu, mul_assoc, hz, ← mul_assoc, mul_comm (KR.invA C g), KR.mul_invA C (g2v_ne hp i), one_mul]
+  exact Submodule.sum_mem _ fun l _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨l, rfl⟩)
+
+end Colon
+
 end Risch.GC.R2
