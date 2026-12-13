@@ -1,6 +1,6 @@
 # ADR 0065: class C, general (possibly singular) plane curves — scoping (docs only, for sign-off)
 
-**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11.
+**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11. **C1's design, draft v2** (§11, 2026-12-13): decisions D-C1-1 to D-C1-4 with exact texts and evidence (§11.6a) and the prototype (§11.10a), for sign-off.
 **Branch:** `adr65-classC` (`~/scratch/wt-adr65`). Number reserved in `RESERVED.md`.
 **Evidence:** three read-only surveys of the repository at `928f8690` (`adr62-h`), kept in
 `~/scratch/adr65/survey-{A,B,C}/REPORT.md`: A, Mathlib and the sources on integral bases; B, milestone 4's dependence on
@@ -1112,7 +1112,7 @@ R2 is applied in §10.9a.5, R3 in §5. The obligations, by stage (also in §7's 
 | O4 | **reduced-`checkMax` soundness for a non-field algebra:** `span_eq_integralClosure` for a reduced algebra not known to be a field (the domain route, §10.7 (c)), together with §10.9a.2's characteristic-free change | C5, shared with C1's L2 | review §4 |
 | O5 | **completion splitting:** the completion of a Dedekind domain finite over `L[x]` at a point is the product of the completions at the places above it (Lemma C6′ item 3; unverified on paper, planned as a Lean lemma) | C5 | review §5, re-check |
 
-## 11. C1: the integral-basis producer and the absolute-irreducibility decision (design, draft v1, 2026-12-13; for sign-off)
+## 11. C1: the integral-basis producer and the absolute-irreducibility decision (design; draft v1 2026-12-13; v2 2026-12-13 with §11.6a and §11.10a; for sign-off)
 
 ### 11.0 The request (the lead, 2026-12-13), verbatim
 
@@ -1174,7 +1174,8 @@ refuse with reason `notSquarefree`; the refusal carries no witness (§11.5).
    `U·T·V = diag(d)`, with `V` invertible (`Vi·V = 1`). A full Smith form is not needed: no divisibility chain.
    Then `gᵢ := gcd(p, dᵢ)`, `hᵢ := p/gᵢ`, and the generators are `G_j := V_{·j}·h_j`. This is (c3)'s witness set
    exactly. `{G_j}` is the trace radical `I`, which contains `pΛ`.
-2. **The multiplier test.** `Φ` is the matrix of `Λ → End_{ℚ[x]}(I/pI)`, `b_m ↦ (G_j ↦ b_m G_j)`, in the coordinates the
+2. **The multiplier test** (v2: the producer diagonalizes `[Φ mod p ; p·I]` instead of `Φ`, §11.10a; the
+   dichotomy and the checker's fields are unchanged). `Φ` is the matrix of `Λ → End_{ℚ[x]}(I/pI)`, `b_m ↦ (G_j ↦ b_m G_j)`, in the coordinates the
    checker's (c5) uses (`Cw`). Diagonalize: `U′·Φ·V′ = D`. It has `n` nonzero diagonal entries, because `Λ` acts
    faithfully. Let `g′ᵢ := gcd(Dᵢᵢ, p)`.
    - **If every `g′ᵢ = 1`:** `Ψ := V′·diag(Dᵢᵢ⁻¹ mod p)·U′_{top}` satisfies `Ψ·Φ = 1 + p·R`. With `k` and the (c4)
@@ -1200,7 +1201,8 @@ local check `checkMaxAt` is wanted, so the cofactor `w` need not be constant.
 - Express the finite basis `wᵢ` in the local basis `v` at infinity, mapped through `atInf_equiv`. Let `k(wᵢ)` be the
   representation orders and `N` the matrix of values at infinity.
 - **While `det N = 0`:** take `c` with `Σ cᵢNᵢ = 0`, let `i₀` be the index with `cᵢ ≠ 0` and the least `k(wᵢ)`, and
-  replace `w_{i₀}` by `Σ cᵢ x^{k(w_{i₀}) − k(wᵢ)}wᵢ`.
+  replace `w_{i₀}` by `Σ cᵢ x^{k(wᵢ) − k(w_{i₀})}wᵢ` (v2: v1 had the exponent reversed, a negative power; found by
+  the prototype, §11.10a).
 - This keeps the finite basis property, a unimodular change over `ℚ[x]`. It strictly raises `Σ k(wᵢ)`, which is
   bounded by `ord_∞ det M`, so it terminates (Trager, p. 28).
 - Output: `δᵢ := −k(wᵢ)` (Trager scales by `x^{−k}`), and the local basis `z^{δᵢ}wᵢ` at infinity. Its certificate comes
@@ -1261,7 +1263,7 @@ over `ℚ̄(x)`. This is §5's mathematical property, independent of any certifi
 | outcome | certificate | checked by | soundness (paper proof) | totality |
 |---|---|---|---|---|
 | **refuse, `Δ = 0`** | none (`Δ` is computed) | evaluation | `AbsIrr ⇒ F` irreducible over `ℚ̄(x)` ⇒ separable (characteristic 0) ⇒ `Res_y(F, F_y) ≠ 0` (Mathlib's `Polynomial.resultant_eq_zero_iff`) | — |
-| **refuse, `h ≥ 2`** | `c ∈ K` (coordinates in the basis) and `m ∈ ℚ[T]`, `m ≠ 0` | `m(c) = 0` in `E` (arithmetic mod `F`), and `c ∉ ℚ` (a coordinate test) | Suppose `AbsIrr`. Then `L := ℚ̄(x)[y]/(F)` is a field containing `E`. `m(c) = 0` makes `c` algebraic over `ℚ`, so its image is a root of `m` in `L`. `m` splits in `ℚ̄`, so that image is some `α ∈ ℚ̄`. Reduced forms in `L` are unique, so `c`'s coordinates are `(α, 0, …, 0)`, `α ∈ ℚ(x) ∩ ℚ̄ = ℚ`. So `c ∈ ℚ`, a contradiction. **Needs no Round 2 and no maximality.** | `h ≥ 2` gives `c ∈ H⁰ ∖ ℚ·1` (`1 ∈ H⁰`), and `m := charpoly` of `·c` on `H⁰` satisfies `m(c) = 0` (Mathlib's Cayley–Hamilton, `Matrix.aeval_self_charpoly`) |
+| **refuse, `h ≥ 2`** | `c ∈ K` (coordinates in the basis) and `m ∈ ℚ[T]`, `m ≠ 0` | `m(c) = 0` in `E` (arithmetic mod `F`), `c ∉ ℚ` (a coordinate test), and `m ∈ ℚ[T]` (the type; v2: the prototype's forgery `c = y`, `m = T² − x` on `y² − x` passes the other two) | Suppose `AbsIrr`. Then `L := ℚ̄(x)[y]/(F)` is a field containing `E`. `m(c) = 0` makes `c` algebraic over `ℚ`, so its image is a root of `m` in `L`. `m` splits in `ℚ̄`, so that image is some `α ∈ ℚ̄`. Reduced forms in `L` are unique, so `c`'s coordinates are `(α, 0, …, 0)`, `α ∈ ℚ(x) ∩ ℚ̄ = ℚ`. So `c ∈ ℚ`, a contradiction. **Needs no Round 2 and no maximality.** | `h ≥ 2` gives `c ∈ H⁰ ∖ ℚ·1` (`1 ∈ H⁰`), and `m := charpoly` of `·c` on `H⁰` satisfies `m(c) = 0` (Mathlib's Cayley–Hamilton, `Matrix.aeval_self_charpoly`) |
 | **accept, `h = 1`** | the two Round-2 certificates and `δ` | `checkMax`, `checkMaxAt C.atInf`, the δ check, exactly one `δᵢ ≤ 0` and it is `0` | Suppose `F = G·H` over `ℚ̄(x)`, nontrivially. Then `E_ℚ̄ := ℚ̄(x)[y]/(F)` has an idempotent `ε ≠ 0, 1` (CRT; `G`, `H` coprime since `Δ ≠ 0`). `ε` is integral over `ℚ̄[x]` and at infinity. Map both certificates to `ℚ̄`: they still pass (L1 below), so by **S3/S4 over `ℚ̄` for a reduced algebra** (L2) `ε` lies in the `ℚ̄[x]`-span of `wᵢ` and in the local span of `z^{δᵢ}wᵢ`, so in `H⁰ ⊗ ℚ̄ = ℚ̄` (`h = 1`, Lemma C2). An idempotent in a field is `0` or `1`: contradiction. So `F` is irreducible over `ℚ̄(x)`, and over `ℚ(x)` too | T9: on `AbsIrr` inputs `h = 1` by Lemma C2′ item 1 (it rests only on S4) |
 
 Lemmas the acceptance row needs:
@@ -1523,9 +1525,73 @@ about 53,000–106,000.
 
 ### 11.10 Evidence
 
-A PARI/GP prototype of exactly this design was running when this draft was written: `~/scratch/adr65/c1/proto/`, on
-§10's three curves, `Test/GCChecks.lean`'s curves, a high-multiplicity singularity, and six inputs that must be refused,
-with negative controls for the refusal certificate. Its results will be recorded in §11.10a before sign-off.
+The prototype's results are §11.10a (v2); the Lean evidence for the decisions is §11.6a.
 
 Not done: any Lean in `Risch/`. The two open checks are settled (§11.6a): `Round2`'s core uses no domain hypothesis,
 and `checkMaxAt` accepts `p = 1`.
+
+### 11.10a The prototype (2026-12-13)
+
+`~/scratch/adr65/c1/proto/`: `prod.gp` (the producer, untrusted), `check.gp` (an independent transcription of
+`checkMaxAt`/`checkMax`, `Defs.lean` lines 249–297, plus (c4′) and the refusal check; ring arithmetic, `%` by `F` and
+by `c.p`, equality tests, and a check that every witness is a polynomial), `run.gp`, `proto.gp`, output `proto.out`
+(rc = 0). Written by a sub-agent of this session, capped at 8 GB, `nice 19`, no lock; the sub-agent read the output
+line by line, and I checked the totals line. **186 checks, 0 failures.** Every certificate below was checked by
+`check.gp`, not by the producer.
+
+*Accepted inputs (12 of 12).* Each ends with both certificates passing and the δ check (`w₀ = 1`, `δ₀ = 0`,
+`δᵢ ≥ 1`); the re-run on the normalized basis stops at once (T6). Rounds: `deg disc` per round, index in brackets.
+
+| input | n | deg Δ / deg p | finite rounds | rounds at ∞ | Trager steps | δ | h | g | D against |
+|---|---|---|---|---|---|---|---|---|---|
+| nodal quartic (§10.9a) | 4 | 12 / 11 | 12→10 [x] | stops | 1 | {0,1,2,2} | 1 | 2 | `q` ✓ |
+| cuspidal quartic | 4 | 12 / 10 | 12→10 [x] | stops | 1 | {0,1,2,2} | 1 | 2 | §10.9a.1 ✓ |
+| n = 5 nodal | 5 | 20 / 19 | 20→18 [x] | stops | 2 | {0,1,2,3,3} | 1 | 5 | §10.9a.1 ✓ |
+| E1 `Y³ + xY − x⁷ − 1` | 3 | 14 / 14 | stops | 18→16 [t] | 0 | (0,3,5) | 1 | 6 | `Δ` ✓ |
+| `C_cusp` (`Test/GCChecks.lean`) | 2 | 3 / 1 | 3→1 | stops | 0 | (0,1) | 1 | 0 | Lean basis ✓ |
+| `C_tri` | 3 | 18 / 5 | 18→14→10 [x²−x, x²] | stops | 0 | {0,2,3} | 1 | 3 | Lean basis ✓ |
+| `C_quart` | 4 | 12 / 4 | stops | stops | 0 | (0,1,2,3) | 1 | 3 | ✓ |
+| `C_cuspInf` | 2 | 1 / 1 | stops | stops | 0 | (0,1) | 1 | 0 | ✓ |
+| `C_cub` | 3 | 2 / 2 | stops | 6→4 | 0 | (0,1,1) | 1 | 0 | ✓ |
+| `C_six` | 6 | 6 / 6 | stops | 30→28→24→18→10 | 0 | (0,1⁵) | 1 | 0 | none on file |
+| `(y² − x³)² − x⁷` (high multiplicity) | 4 | 21 / 2 | 21→19→15→9→7→5→3 | stops | 0 | {0,1,1,1} | 1 | 0 | none on file |
+| ordinary triple point | 4 | 12 / 5 | 12→10→6 | stops | 3 | {0,1,1,1} | 1 | 0 | none on file |
+
+Every enlarging round had a nonconstant index and lowered `deg disc` by `2·deg(index)` (T2). On every input
+`Σ_{i≥1}(δᵢ − 1) = (deg D_fin + v_t(D_∞))/2 − n + 1`, a consistency check between the normalization and the two
+Round-2 discriminants (the only check for the three rows marked "none on file"). `p = 1` arose on no accepted input
+(§11.6a).
+
+*Refusals (6 of 6).* `(y − x)²(y + 1)`: `Δ = 0`. `y² − 2x²`: `h = 2`, `c = y/x`, `m = T² − 2`. `y³ − 2`: `p = 1`,
+`h = 3`, `c = y`, `m = T³ − 2`. `(y² − x)(y − 1)` (reducible over `ℚ(x)`): `h = 2`, `c = 72(y² − 1)/(x − 1)`,
+`m = T² − 72T`. `y⁴ − 2x⁴`: `h = 4`, `c = y³/x³`, `m = T⁴ − 8`. `y⁴ − 2x²`: `h = 2`, `c = y²/x`, `m = T² − 2`. Each
+`(c, m)` passes the refusal check.
+
+*(c4) cost, for D-C1-1.* All 24 certificates have `k ≤ n` (T5). Measured: `C_six` at `∞` (`n = 6`, `k = 5`):
+7,776 products and 9,438 ms today, 144 products and 228 ms with the chain; `C_quart` (`n = 4`, `k = 4`): 256 vs 48
+products, 51 vs 2 ms; `(y² − x³)² − x⁷` at `∞`: 256 vs 48, 54 vs 3 ms; at `k = 2` the costs are equal. With `k = n`:
+`nⁿ` vs `(n − 1)n²` is 256 vs 48 (`n = 4`), 3,125 vs 100, 46,656 vs 180, 823,543 vs 294, 16,777,216 vs 448 (`n = 8`).
+Chain forgeries on the nodal quartic, all rejected: a chain one level short; `k = 1`; level 2 as `p·I` with witnesses
+solved over `ℚ(x)` (not polynomial); a generator zeroed; `L₁ ≠ G`.
+
+*Negative controls of the checker* (all rejected; the honest certificate accepted): `Ψ` perturbed; `Ψ = R = 0`;
+`k = 0`; `w = 0`; `d = 0`; `p = 1` with the original witnesses; a non-polynomial entry of `R`; basis rows permuted;
+`num` padded with trailing zeros past length `n`; a zero denominator; the non-maximal power basis with a forced-stop
+certificate; the power basis with the honest final certificate; the high-multiplicity order one round early with a
+forced-stop certificate. Refusal controls: `c ∈ ℚ`, `m = 0`, `m(c) ≠ 0`, `m ∉ ℚ[T]`.
+
+*What the prototype changed in the design* (all applied above):
+1. Step 3's exponent sign (§11.3).
+2. **Diagonalizing the exact `Φ` blows up** (on the `n = 5` curve, `Φ` is 25×5 with `deg p = 19`: over 15 minutes,
+   stopped). The producer diagonalizes `[Φ mod p ; p·I]`: every `Dᵢᵢ` divides `p`; in the stop case `Ψ` is the first
+   `n²` columns of the transform and `R = Ψ₁Q − Ψ₂` with `Q = (Φ − Φ mod p)/p`; when enlarging, `V′_{·i}` is reduced
+   mod `g′ᵢ` first. The `n = 5` curve's Round 2 then takes about 28 s. PARI's own `matsnf` did not finish a 5×5
+   polynomial matrix in about 4 minutes, so D1 (§11.9) is a real library item, at its estimate's upper end.
+3. At `p = 1`, "inverse mod `p`" is 0 and breaks (c5); in the stop case the `Dᵢᵢ` are constants and `1/Dᵢᵢ` is used.
+4. The refusal check must require `m ∈ ℚ[T]` (in Lean, the type does it; §11.5 now says so).
+
+*Caveats.* The checker is a PARI transcription, not Lean's `checkMaxAt` (`%` by `F` where Lean uses `yreduce`); Lean
+evidence is §11.6a's. Three discriminants have only the genus consistency check. The per-input timings in
+`proto.out`'s decision lines are not meaningful (`gettime` reset inside); only the (c4) columns are. C0 obligation O2
+(a real `checkMaxAt` at infinity on E1's curve) remains a build test: the prototype's certificate at infinity for it
+passed `check.gp`, not Lean.
