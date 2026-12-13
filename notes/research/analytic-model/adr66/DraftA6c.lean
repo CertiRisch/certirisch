@@ -520,8 +520,8 @@ differ by an element of the subgroup `Λ`, then `f` has an antiderivative `F` on
 theorem cross_global {J Z : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J) {f R : ℝ → ℝ}
     (hf : ContinuousOn f J) (hZd : ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ Z)
     (hR : ∀ t ∈ J \ Z, HasDerivAt R (f t) t) (Λ : AddSubgroup ℝ)
-    (hjump : ∀ z ∈ Z, ∃ Lm Lp : ℝ, Tendsto R (𝓝[<] z) (𝓝 Lm) ∧ Tendsto R (𝓝[>] z) (𝓝 Lp) ∧
-      Lp - Lm ∈ Λ) :
+    (hjump : ∀ z ∈ J, z ∈ Z → ∃ Lm Lp : ℝ, Tendsto R (𝓝[<] z) (𝓝 Lm) ∧
+      Tendsto R (𝓝[>] z) (𝓝 Lp) ∧ Lp - Lm ∈ Λ) :
     ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (f t) t) ∧
       ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z, (F t₂ - R t₂) - (F t₁ - R t₁) ∈ Λ := by
   classical
@@ -572,7 +572,7 @@ theorem cross_global {J Z : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J) {
       have hGl : ∀ y ∈ Set.Ioo (t - ε) t, G y = F t - Lm t := by
         intro y hy
         have h1 : Tendsto G (𝓝[<] t) (𝓝 (F t - Lm t)) :=
-          (hFc.tendsto.mono_left nhdsWithin_le_nhds).sub (hLm t htZ)
+          (hFc.tendsto.mono_left nhdsWithin_le_nhds).sub (hLm t htJ htZ)
         have h2 : Tendsto G (𝓝[<] t) (𝓝 (G y)) := by
           refine tendsto_const_nhds.congr' ?_
           filter_upwards [Ioo_mem_nhdsLT (show t - ε < t by linarith)] with w hw
@@ -581,7 +581,7 @@ theorem cross_global {J Z : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J) {
       have hGr : ∀ y ∈ Set.Ioo t (t + ε), G y = F t - Lp t := by
         intro y hy
         have h1 : Tendsto G (𝓝[>] t) (𝓝 (F t - Lp t)) :=
-          (hFc.tendsto.mono_left nhdsWithin_le_nhds).sub (hLp t htZ)
+          (hFc.tendsto.mono_left nhdsWithin_le_nhds).sub (hLp t htJ htZ)
         have h2 : Tendsto G (𝓝[>] t) (𝓝 (G y)) := by
           refine tendsto_const_nhds.congr' ?_
           filter_upwards [Ioo_mem_nhdsGT (show t < t + ε by linarith)] with w hw
@@ -595,7 +595,7 @@ theorem cross_global {J Z : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J) {
         have hyI : y ∈ Set.Ioo (t - ε) t := ⟨by rw [Real.dist_eq, abs_lt] at hd; linarith [hd.1], hlt⟩
         simp only [hyZ, ↓reduceIte, hGl y hyI]
         rw [QuotientAddGroup.eq]
-        have := Λ.neg_mem (hΛ t htZ)
+        have := Λ.neg_mem (hΛ t htJ htZ)
         convert this using 1
         ring
       · subst heq; simp [htZ]
@@ -639,5 +639,470 @@ theorem cross_exists_shift {ι : Type*} (s : Finset ι) (c : ι → ℂ) {J Z : 
       simp only [κ, hex, ↓reduceDIte]
       exact hex.choose_spec
     linarith
+
+
+/-! ## Helpers for the instance -/
+
+/-- Where every point of `J` has a punctured neighbourhood free of `Z`, `J \ Z` is open. -/
+theorem open_diff {J Z : Set ℝ} (hJo : IsOpen J) (hZd : ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ Z) :
+    IsOpen (J \ Z) := by
+  rw [isOpen_iff_mem_nhds]
+  intro t ht
+  have h1 : ∀ᶠ y in 𝓝 t, y ∉ Z := by
+    filter_upwards [eventually_nhdsWithin_iff.1 (hZd t ht.1)] with y hy
+    by_cases hyt : y = t
+    · rw [hyt]; exact ht.2
+    · exact hy hyt
+  filter_upwards [h1, hJo.mem_nhds ht.1] with y h1 h2 using ⟨h2, h1⟩
+
+theorem list_sum_fin {α M : Type*} [AddCommMonoid M] (l : List α) (f : α → M) :
+    (l.map f).sum = ∑ i : Fin l.length, f (l.get i) := by
+  conv_lhs => rw [← List.ofFn_get l]
+  rw [List.map_ofFn, List.sum_ofFn]
+  rfl
+
+/-- **A6c-C (the conditions imply continuity).** Where ADR 0026's conditions hold on an open `J`,
+the real integrand `t ↦ realValAt t e` is continuous on `J` (indeed the real part of a function
+analytic at each point). -/
+theorem integrand_continuousOn (e : Risch.Build.Expr) {J : Set ℝ} (hJo : IsOpen J)
+    (hcond : ∀ s ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt s) :
+    ContinuousOn (fun t => Risch.Interval.realValAt t e) J := by
+  intro t ht
+  obtain ⟨hF, -, -⟩ := Risch.Analytic.A6b.integrand_real e (hcond t ht)
+  have hc : ContinuousAt (fun s : ℝ => (Risch.Analytic.cval (Risch.Analytic.toK e) s).re) t :=
+    Complex.continuous_re.continuousAt.comp
+      (hF.continuousAt.comp Complex.continuous_ofReal.continuousAt)
+  refine (hc.congr ?_).continuousWithinAt
+  filter_upwards [hJo.mem_nhds ht] with s hs
+  obtain ⟨-, -, hv⟩ := Risch.Analytic.A6b.integrand_real e (hcond s hs)
+  simp [hv]
+
+
+/-! ## Slots: the certificate's terms as one finite family -/
+
+section Slots
+
+open Risch Risch.Analytic Risch.Analytic.A6 Risch.Analytic.A6b Risch.Build Risch.Interval
+open scoped Differential
+open Classical
+
+variable {n : ℕ} {T : Tower n} {f₀ : Lvl n}
+
+/-- One slot per log term (by position) and one per distinct root-sum value and root. -/
+abbrev Slot (c : TowerIntegralCert T f₀) := Fin c.logs.length ⊕ (Σ _ : RootSumX n, ℂ)
+
+noncomputable def slots (c : TowerIntegralCert T f₀) : Finset (Slot c) :=
+  Finset.univ.disjSum (c.roots.toFinset.sigma fun rs => rootsC rs)
+
+/-- A log term's coefficient; a root-sum slot's is `(multiplicity of rs)·α`. -/
+noncomputable def coef (c : TowerIntegralCert T f₀) : Slot c → ℂ :=
+  Sum.elim (fun i => (((c.logs.get i).1 : ℚ) : ℂ)) (fun x => (c.roots.count x.1 : ℂ) * x.2)
+
+def slotFun {β : Type*} (c : TowerIntegralCert T f₀) (U : Lvl n → β) (S : RootSumX n → ℂ → β) :
+    Slot c → β :=
+  Sum.elim (fun i => U (c.logs.get i).2) (fun x => S x.1 x.2)
+
+theorem rootSum_slots {M : Type*} [AddCommMonoid M] (c : TowerIntegralCert T f₀)
+    (g : RootSumX n → ℂ → M) :
+    (c.roots.map fun rs => ∑ α ∈ rootsC rs, g rs α).sum =
+      ∑ x ∈ c.roots.toFinset.sigma (fun rs => rootsC rs), c.roots.count x.1 • g x.1 x.2 := by
+  rw [Finset.sum_list_map_count, Finset.sum_sigma]
+  exact Finset.sum_congr rfl fun rs _ => Finset.smul_sum
+
+/-- D-G in slot form. -/
+theorem realForm_slots (c : TowerIntegralCert T f₀) (V : ℝ → ℂ) (U : Lvl n → ℝ → ℂ)
+    (S : RootSumX n → ℂ → ℝ → ℂ) (θ : RootSumX n → ℂ → ℝ → ℝ) (t : ℝ) :
+    realForm c V U S θ t = (V t).re + ∑ i ∈ slots c, ((coef c i).re *
+      Real.log ‖slotFun c U S i t‖ - (coef c i).im * slotFun c (fun _ => fun _ => 0) θ i t) := by
+  simp only [realForm, slots, Finset.sum_disjSum, add_assoc]
+  congr 1
+  congr 1
+  · rw [list_sum_fin]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp [coef, slotFun]
+  · rw [rootSum_slots]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    simp only [coef, slotFun, Sum.elim_inr, nsmul_eq_mul, Complex.mul_re, Complex.mul_im,
+      Complex.natCast_re, Complex.natCast_im, zero_mul, sub_zero, add_zero]
+    ring
+
+/-- The jump lattice in slot form: only root-sum slots contribute, with their multiplicity. -/
+theorem jump_slots (c : TowerIntegralCert T f₀) (k : Slot c → ℤ) :
+    ∑ i ∈ slots c, (k i : ℝ) * (coef c i).im =
+      (c.roots.map fun rs => ∑ α ∈ rootsC rs, (k (Sum.inr ⟨rs, α⟩) : ℝ) * α.im).sum := by
+  rw [rootSum_slots, slots, Finset.sum_disjSum]
+  simp only [coef, Sum.elim_inl, Sum.elim_inr, Complex.ratCast_im, mul_zero, Finset.sum_const_zero,
+    zero_add, Complex.mul_im, Complex.natCast_re, Complex.natCast_im, zero_mul, add_zero,
+    nsmul_eq_mul]
+  exact Finset.sum_congr rfl fun x _ => by ring
+
+
+theorem mk_sum_mero {ι : Type*} (z : ℂ) (s : Finset ι) (F : ι → ℂ → ℂ)
+    (hF : ∀ i, MeromorphicAt (F i) z) :
+    ∑ i ∈ s, mk z (F i) (hF i) =
+      mk z (fun w => ∑ i ∈ s, F i w) (MeromorphicAt.fun_sum fun i _ => hF i) := by
+  induction s using Finset.induction_on with
+  | empty => rfl
+  | @insert a s ha ih =>
+    rw [Finset.sum_insert ha, ih, mk_add, mk_eq_mk]
+    exact Filter.Eventually.of_forall fun w => by simp [Finset.sum_insert ha]
+
+theorem logDeriv_mk {z : ℂ} {A : ℂ → ℂ} (hA : MeromorphicAt A z) :
+    Differential.logDeriv (mk z A hA) = mk z (logDeriv A) hA.logDeriv := by
+  rw [Differential.logDeriv, div_eq_mul_inv, deriv_mk, mk_inv', mk_mul, mk_eq_mk]
+  exact Filter.Eventually.of_forall fun w => by simp [logDeriv_apply, div_eq_mul_inv]
+
+/-- S14′'s identity in slot form, at any differential map into `M z`. -/
+theorem germ_slots (c : TowerIntegralCert T f₀) (z : ℂ) (φ : Lvl n →+* M z) :
+    (c.logs.map fun cu => ((cu.1 : ℚ) : M z) * Differential.logDeriv (φ cu.2)).sum +
+      (c.roots.map fun rs => ∑ α ∈ rootsC rs,
+        algebraMap ℂ (M z) α * Differential.logDeriv (rootArg z φ rs α)).sum =
+    ∑ i ∈ slots c, algebraMap ℂ (M z) (coef c i) *
+      Differential.logDeriv (slotFun c (fun u => φ u) (rootArg z φ) i) := by
+  rw [slots, Finset.sum_disjSum, list_sum_fin, rootSum_slots]
+  congr 1
+  · refine Finset.sum_congr rfl fun i _ => ?_
+    simp [coef, slotFun, map_ratCast]
+  · refine Finset.sum_congr rfl fun x _ => ?_
+    simp only [coef, slotFun, Sum.elim_inr, nsmul_eq_mul, map_mul, map_natCast]
+    ring
+
+/-- The germ identity at `z` as a function identity on a punctured neighbourhood. -/
+theorem fun_identity (c : TowerIntegralCert T f₀) {z : ℂ} (φ : Lvl n →+* M z)
+    (hid : φ f₀ = (φ c.v)′ +
+      (c.logs.map fun cu => ((cu.1 : ℚ) : M z) * Differential.logDeriv (φ cu.2)).sum +
+      (c.roots.map fun rs => ∑ α ∈ rootsC rs,
+        algebraMap ℂ (M z) α * Differential.logDeriv (rootArg z φ rs α)).sum)
+    {Fe Av : ℂ → ℂ} (hFe : MeromorphicAt Fe z) (hAv : MeromorphicAt Av z)
+    (A : Slot c → ℂ → ℂ) (hA : ∀ i, MeromorphicAt (A i) z)
+    (eFe : mk z Fe hFe = φ f₀) (eAv : mk z Av hAv = φ c.v)
+    (eA : ∀ i, mk z (A i) (hA i) = slotFun c (fun u => φ u) (rootArg z φ) i) :
+    Fe =ᶠ[𝓝[≠] z] fun w => deriv Av w + ∑ i ∈ slots c, coef c i * logDeriv (A i) w := by
+  rw [add_assoc, germ_slots] at hid
+  have hterm : ∀ i, algebraMap ℂ (M z) (coef c i) *
+      Differential.logDeriv (slotFun c (fun u => φ u) (rootArg z φ) i) =
+      mk z (fun w => coef c i * logDeriv (A i) w) ((MeromorphicAt.const _ z).mul (hA i).logDeriv) := by
+    intro i
+    rw [← eA i, logDeriv_mk]
+    rfl
+  simp only [hterm] at hid
+  rw [mk_sum_mero z (slots c) (fun i w => coef c i * logDeriv (A i) w)
+    (fun i => (MeromorphicAt.const _ z).mul (hA i).logDeriv), ← eAv, deriv_mk, mk_add, ← eFe,
+    mk_eq_mk] at hid
+  exact hid
+
+
+/-- Coherence at a point: one function `A`, meromorphic at `z`, whose germs are the family's at
+`z` and near it. -/
+theorem coh_at {I : Set ℝ} {p : ∀ s : ℝ, s ∈ I → M (s : ℂ)} (hp : CohF I p) {z : ℝ} (hz : z ∈ I) :
+    ∃ A : ℂ → ℂ, ∃ hA : MeromorphicAt A (z : ℂ), p z hz = mk (z : ℂ) A hA ∧
+      ∀ᶠ s in 𝓝 z, ∀ hs : s ∈ I, ∃ h : MeromorphicAt A (s : ℂ), p s hs = mk (s : ℂ) A h := by
+  obtain ⟨A, hA⟩ := hp z hz
+  obtain ⟨hAz, e⟩ := hA.self_of_nhds hz
+  exact ⟨A, hAz, e, hA⟩
+
+/-- A representative agrees with the coherent function near `z` (punctured), on `K`. -/
+theorem rep_agree {I K : Set ℝ} (hKI : K ⊆ I) {p : ∀ s : ℝ, s ∈ I → M (s : ℂ)} {z : ℝ}
+    {A : ℂ → ℂ} (hAz : MeromorphicAt A (z : ℂ))
+    (hnear : ∀ᶠ s in 𝓝 z, ∀ hs : s ∈ I, ∃ h : MeromorphicAt A (s : ℂ), p s hs = mk (s : ℂ) A h)
+    {V : ℝ → ℂ} (hV : RealRep K (fun s hs => p s (hKI hs)) V) :
+    ∀ᶠ t : ℝ in 𝓝[≠] z, t ∈ K → V t = A t := by
+  filter_upwards [nhdsWithin_le_nhds hnear, ev_real_punct hAz.eventually_analyticAt]
+    with t ht hAt htK
+  obtain ⟨g, hg, eg, hVg⟩ := hV t htK
+  obtain ⟨hAm, eA⟩ := ht (hKI htK)
+  rw [hVg.self_of_nhds]
+  have : mk (t : ℂ) g hg.meromorphicAt = mk (t : ℂ) A hAt.meromorphicAt := by
+    rw [← eg]; exact eA
+  exact (eq_nhds_of_mk hg hAt this).self_of_nhds
+
+theorem RealRep.restrict {J Z : Set ℝ} {p : ∀ s : ℝ, s ∈ J → M (s : ℂ)} {V : ℝ → ℂ}
+    (hV : RealRep J p V) : RealRep (J \ Z) (fun s hs => p s hs.1) V := fun t ht => hV t ht.1
+
+/-- The lattice of real-form jumps, `{−2π·Σ kᵢ·Im coefᵢ}`, as the range of a hom. -/
+noncomputable def lamHom (c : TowerIntegralCert T f₀) : (Slot c → ℤ) →+ ℝ where
+  toFun k := -(2 * Real.pi) * ∑ i ∈ slots c, (k i : ℝ) * (coef c i).im
+  map_zero' := by simp
+  map_add' k k' := by
+    simp only [Pi.add_apply, Int.cast_add, add_mul, Finset.sum_add_distrib]
+    ring
+
+theorem punct_mem_diff {J Z : Set ℝ} (hJo : IsOpen J) (hZd : ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ Z)
+    {z : ℝ} (hz : z ∈ J) : ∀ᶠ t in 𝓝[≠] z, t ∈ J \ Z := by
+  filter_upwards [hZd z hz, nhdsWithin_le_nhds (hJo.mem_nhds hz)] with t h1 h2 using ⟨h2, h1⟩
+
+end Slots
+
+/-! ## A6c-R: the instance for `integrateExpr` -/
+
+section Instance
+
+open Risch Risch.Analytic Risch.Analytic.A6 Risch.Analytic.A6b Risch.Build Risch.Interval
+open scoped Differential
+open Classical
+
+/-- **A6c-S∀ (the ∀ form, structure form).** For any certificate `c` that `checkTowerIntegral`
+accepts on the run's tower and top value: on
+any open preconnected `J` where ADR 0026's conditions hold, for any family of the run's maps on
+`J`, any set `Z` discrete in `J` (every point of `J` has a punctured neighbourhood free of `Z`;
+for instance the excluded points, ADR 0049's A6-ZR), any representatives of `v` on `J` and of the
+log arguments and root-sum terms on `J \ Z`, nonzero there, and any continuous arguments on
+`J \ Z` of the terms at non-real roots: the real integrand has an antiderivative `F` on all of
+`J`, and between any two points of `J \ Z`, `F − G_ℝ` changes by `−2π·Σ_rs Σ_α k_{rs,α}·Im α`
+with integers `k` (keyed by the root-sum value and root; the list sum carries multiplicities). -/
+theorem realForm_cross_struct (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hcond : ∀ s ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt s)
+    (φ : ∀ s : ℝ, s ∈ J → (Lvl o.n →+* M (s : ℂ)))
+    (hφ : ∀ s (hs : s ∈ J), IsRep e.subterms o.T o.vals (cSDom s).toExpLog (X (s : ℂ)) (φ s hs))
+    (htop : ∀ s (hs : s ∈ J), φ s hs o.top = e.eval (cSDom s).toExpLog (X (s : ℂ)))
+    (Z : Set ℝ) (hZd : ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ Z)
+    (V : ℝ → ℂ) (U : Lvl o.n → ℝ → ℂ) (S : RootSumX o.n → ℂ → ℝ → ℂ)
+    (θ : RootSumX o.n → ℂ → ℝ → ℝ)
+    (hV : RealRep J (fun s hs => φ s hs c.v) V)
+    (hU : ∀ cu ∈ c.logs, RealRep (J \ Z) (fun s hs => φ s hs.1 cu.2) (U cu.2))
+    (hS : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
+      RealRep (J \ Z) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (S rs α))
+    (hU0 : ∀ cu ∈ c.logs, ∀ s ∈ J \ Z, U cu.2 s ≠ 0)
+    (hS0 : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s ∈ J \ Z, S rs α s ≠ 0)
+    (hθ : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → ContArg (J \ Z) (S rs α) (θ rs α)) :
+    ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (realValAt t e) t) ∧
+      ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z, ∃ k : RootSumX o.n → ℂ → ℤ,
+        (F t₂ - realForm c V U S θ t₂) - (F t₁ - realForm c V U S θ t₁) =
+          -(2 * Real.pi) * (c.roots.map fun rs => ∑ α ∈ rootsC rs, (k rs α : ℝ) * α.im).sum := by
+  have hJZo := open_diff hJo hZd
+  -- off `Z`: A6b-S on the open set `J \ Z`
+  have hR : ∀ t ∈ J \ Z, HasDerivAt (realForm c V U S θ) (realValAt t e) t :=
+    realForm_hasDerivAt_struct e o c hc (J \ Z) hJZo (fun s hs => hcond s hs.1)
+      (fun s hs => φ s hs.1) (fun s hs => hφ s hs.1) (fun s hs => htop s hs.1) V U S θ
+      (Risch.Analytic.A6c.RealRep.restrict hV) hU hS hU0 hS0 hθ
+  -- the jumps at the points of `Z` in `J`
+  have hcoh := run_coherent e rc o h J hcond φ hφ
+  have hjump : ∀ z ∈ J, z ∈ Z → ∃ Lm Lp : ℝ, Tendsto (realForm c V U S θ) (𝓝[<] z) (𝓝 Lm) ∧
+      Tendsto (realForm c V U S θ) (𝓝[>] z) (𝓝 Lp) ∧ Lp - Lm ∈ (lamHom c).range := by
+    intro z hzJ _
+    -- the coherent functions at `z`
+    obtain ⟨Av, hAvm, eAv, hAvn⟩ := coh_at (hcoh c.v) hzJ
+    have hslot : ∀ i : Slot c, CohF J fun s hs =>
+        slotFun c (fun u => φ s hs u) (rootArg (s : ℂ) (φ s hs)) i := by
+      rintro (i | x)
+      · exact hcoh _
+      · exact rootArg_coherent J φ hcoh x.1 x.2
+    choose A hAm eA hAn using fun i => coh_at (hslot i) hzJ
+    obtain ⟨hFe, eFe, -⟩ := integrand_real e (hcond z hzJ)
+    -- the germ identity at `z`, then as functions
+    have hid0 : φ z hzJ o.top = (φ z hzJ c.v)′ +
+        (c.logs.map fun cu => ((cu.1 : ℚ) : M (z : ℂ)) *
+          Differential.logDeriv (φ z hzJ cu.2)).sum +
+        (c.roots.map fun rs => ∑ α ∈ rootsC rs, algebraMap ℂ (M (z : ℂ)) α *
+          Differential.logDeriv (rootArg (z : ℂ) (φ z hzJ) rs α)).sum := by
+      have := checkTowerIntegral_sound_gen o.T c hc (φ z hzJ) (hφ z hzJ).1 (C := ℂ)
+        (const_deriv (z : ℂ))
+      rw [this]
+      rfl
+    have hid := fun_identity c (φ z hzJ) hid0 hFe.meromorphicAt hAvm A hAm
+      (by rw [htop, eFe]) eAv.symm (fun i => (eA i).symm)
+    -- finite orders
+    have hord : ∀ i ∈ slots c, MeromorphicAt (A i) z ∧ meromorphicOrderAt (A i) z ≠ ⊤ := by
+      intro i hi
+      refine ⟨hAm i, fun htop' => ?_⟩
+      have h0 : mk (z : ℂ) (A i) (hAm i) = 0 :=
+        (mk_eq_mk (z : ℂ) (hAm i) (MeromorphicAt.const 0 _)).2 (meromorphicOrderAt_eq_top_iff.1 htop')
+      rw [← eA i] at h0
+      rcases i with i | x
+      · exact logArg_ne_zero c hc (φ z hzJ) _ (List.get_mem _ _) h0
+      · rcases Finset.mem_disjSum.1 hi with ⟨a, -, ha⟩ | ⟨x', hx', hxx⟩
+        · cases ha
+        · obtain rfl := Sum.inr_injective hxx
+          obtain ⟨h1, h2⟩ := Finset.mem_sigma.1 hx'
+          exact rootArg_ne_zero (z : ℂ) c hc (φ z hzJ) x'.1 (List.mem_toFinset.1 h1) x'.2 h2 h0
+    -- a punctured interval around `z` inside `J \ Z`
+    have hpd := punct_mem_diff hJo hZd hzJ
+    obtain ⟨ε, hε, hεP⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hpd)
+    have hIl : Set.Ioo (z - ε) z ⊆ J \ Z := fun t ht =>
+      hεP (by rw [Real.dist_eq, abs_lt]; constructor <;> linarith [ht.1, ht.2]) ht.2.ne
+    have hIr : Set.Ioo z (z + ε) ⊆ J \ Z := fun t ht =>
+      hεP (by rw [Real.dist_eq, abs_lt]; constructor <;> linarith [ht.1, ht.2]) ht.1.ne'
+    -- the real representatives agree with the coherent functions near `z`
+    have hVr : ∀ᶠ t : ℝ in 𝓝[≠] z, V t = Av t := by
+      filter_upwards [rep_agree subset_rfl hAvm hAvn hV, hpd] with t h1 h2 using h1 h2.1
+    have hUr : ∀ i ∈ slots c, ∀ᶠ t : ℝ in 𝓝[≠] z, slotFun c U S i t = A i t := by
+      rintro (i | x) hi
+      · filter_upwards [rep_agree Set.sdiff_subset (hAm (Sum.inl i)) (hAn (Sum.inl i))
+          (hU (c.logs.get i) (List.get_mem _ _)), hpd] with t h1 h2 using h1 h2
+      · rcases Finset.mem_disjSum.1 hi with ⟨a, -, ha⟩ | ⟨x', hx', hxx⟩
+        · cases ha
+        · obtain rfl := Sum.inr_injective hxx
+          obtain ⟨h1, h2⟩ := Finset.mem_sigma.1 hx'
+          filter_upwards [rep_agree Set.sdiff_subset (hAm (Sum.inr x')) (hAn (Sum.inr x'))
+            (hS x'.1 (List.mem_toFinset.1 h1) x'.2 h2), hpd] with t h1 h2 using h1 h2
+    -- continuous arguments on each side
+    have hθs : ∀ I ⊆ J \ Z, ∀ i ∈ slots c, (coef c i).im ≠ 0 →
+        ContArg I (slotFun c U S i) (slotFun c (fun _ _ => 0) θ i) := by
+      rintro I hI (i | x) hi him
+      · exact absurd (by simp [coef]) him
+      · rcases Finset.mem_disjSum.1 hi with ⟨a, -, ha⟩ | ⟨x', hx', hxx⟩
+        · cases ha
+        · obtain rfl := Sum.inr_injective hxx
+          obtain ⟨h1, h2⟩ := Finset.mem_sigma.1 hx'
+          have hα : x'.2.im ≠ 0 := by
+            intro h0; apply him; simp [coef, Complex.mul_im, h0]
+          have := hθ x'.1 (List.mem_toFinset.1 h1) x'.2 h2 hα
+          exact ⟨this.1.mono hI, fun t ht => this.2 t (hI ht)⟩
+    obtain ⟨Lm, Lp, hLm, hLp, k, hk⟩ := cross_real (slots c) (coef c) hFe hAvm hord hid V hVr
+      (slotFun c U S) hUr (slotFun c (fun _ _ => 0) θ) (show z - ε < z by linarith)
+      (show z < z + ε by linarith) (hθs _ hIl) (hθs _ hIr)
+    have hRe : realForm c V U S θ = fun t => (V t).re + ∑ i ∈ slots c, ((coef c i).re *
+        Real.log ‖slotFun c U S i t‖ - (coef c i).im * slotFun c (fun _ _ => 0) θ i t) :=
+      funext (realForm_slots c V U S θ)
+    exact ⟨Lm, Lp, hRe ▸ hLm, hRe ▸ hLp, k, hk.symm⟩
+  obtain ⟨F, hF, hFΛ⟩ := cross_global hJo hJc (integrand_continuousOn e hJo hcond) hZd hR
+    (lamHom c).range hjump
+  refine ⟨F, hF, fun t₁ ht₁ t₂ ht₂ => ?_⟩
+  obtain ⟨k, hk⟩ := hFΛ t₁ ht₁ t₂ ht₂
+  refine ⟨fun rs α => k (Sum.inr ⟨rs, α⟩), ?_⟩
+  rw [← hk]
+  show -(2 * Real.pi) * ∑ i ∈ slots c, (k i : ℝ) * (coef c i).im = _
+  rw [jump_slots]
+
+
+/-- **A6c-R∀ (the ∀ form).** If `integrateExpr e` answers `integral` with certificate `c`, then on
+any open preconnected `J` where ADR 0026's conditions hold, for any family of the run's maps on
+`J`, any set `Z` discrete in `J` (every point of `J` has a punctured neighbourhood free of `Z`;
+for instance the excluded points, ADR 0049's A6-ZR), any representatives of `v` on `J` and of the
+log arguments and root-sum terms on `J \ Z`, nonzero there, and any continuous arguments on
+`J \ Z` of the terms at non-real roots: the real integrand has an antiderivative `F` on all of
+`J`, and between any two points of `J \ Z`, `F − G_ℝ` changes by `−2π·Σ_rs Σ_α k_{rs,α}·Im α`
+with integers `k` (keyed by the root-sum value and root; the list sum carries multiplicities). -/
+theorem realForm_cross (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc))
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hcond : ∀ s ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt s)
+    (φ : ∀ s : ℝ, s ∈ J → (Lvl o.n →+* M (s : ℂ)))
+    (hφ : ∀ s (hs : s ∈ J), IsRep e.subterms o.T o.vals (cSDom s).toExpLog (X (s : ℂ)) (φ s hs))
+    (htop : ∀ s (hs : s ∈ J), φ s hs o.top = e.eval (cSDom s).toExpLog (X (s : ℂ)))
+    (Z : Set ℝ) (hZd : ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ Z)
+    (V : ℝ → ℂ) (U : Lvl o.n → ℝ → ℂ) (S : RootSumX o.n → ℂ → ℝ → ℂ)
+    (θ : RootSumX o.n → ℂ → ℝ → ℝ)
+    (hV : RealRep J (fun s hs => φ s hs c.v) V)
+    (hU : ∀ cu ∈ c.logs, RealRep (J \ Z) (fun s hs => φ s hs.1 cu.2) (U cu.2))
+    (hS : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
+      RealRep (J \ Z) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (S rs α))
+    (hU0 : ∀ cu ∈ c.logs, ∀ s ∈ J \ Z, U cu.2 s ≠ 0)
+    (hS0 : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s ∈ J \ Z, S rs α s ≠ 0)
+    (hθ : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → ContArg (J \ Z) (S rs α) (θ rs α)) :
+    ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (realValAt t e) t) ∧
+      ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z, ∃ k : RootSumX o.n → ℂ → ℤ,
+        (F t₂ - realForm c V U S θ t₂) - (F t₁ - realForm c V U S θ t₁) =
+          -(2 * Real.pi) * (c.roots.map fun rs => ∑ α ∈ rootsC rs, (k rs α : ℝ) * α.im).sum := by
+  -- `hr` ties `c` to the run's answer (rule 9c); the proof needs only `hc` (A6c-S∀).
+  have _ := hr
+  exact realForm_cross_struct e rc o h c hc J hJo hJc hcond φ hφ htop Z hZd V U S θ hV hU hS hU0
+    hS0 hθ
+
+/-- **A6c-S∃ (the ∃ form, structure form).** With the hypotheses of `realForm_cross_struct`: some
+continuous arguments `θ'` on `J \ Z` (the given ones shifted by `2π·(integer step functions)`,
+keyed by root-sum value and root as D-G's) make the certificate's real form `G_ℝ` the restriction
+to `J \ Z` of one antiderivative of the real integrand on the whole interval `J`. -/
+theorem realForm_cross_exists_struct (e : Expr) (rc : RepCert) (o : RepOut)
+    (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hcond : ∀ s ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt s)
+    (φ : ∀ s : ℝ, s ∈ J → (Lvl o.n →+* M (s : ℂ)))
+    (hφ : ∀ s (hs : s ∈ J), IsRep e.subterms o.T o.vals (cSDom s).toExpLog (X (s : ℂ)) (φ s hs))
+    (htop : ∀ s (hs : s ∈ J), φ s hs o.top = e.eval (cSDom s).toExpLog (X (s : ℂ)))
+    (Z : Set ℝ) (hZd : ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ Z)
+    (V : ℝ → ℂ) (U : Lvl o.n → ℝ → ℂ) (S : RootSumX o.n → ℂ → ℝ → ℂ)
+    (θ : RootSumX o.n → ℂ → ℝ → ℝ)
+    (hV : RealRep J (fun s hs => φ s hs c.v) V)
+    (hU : ∀ cu ∈ c.logs, RealRep (J \ Z) (fun s hs => φ s hs.1 cu.2) (U cu.2))
+    (hS : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
+      RealRep (J \ Z) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (S rs α))
+    (hU0 : ∀ cu ∈ c.logs, ∀ s ∈ J \ Z, U cu.2 s ≠ 0)
+    (hS0 : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s ∈ J \ Z, S rs α s ≠ 0)
+    (hθ : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → ContArg (J \ Z) (S rs α) (θ rs α)) :
+    ∃ θ' : RootSumX o.n → ℂ → ℝ → ℝ,
+      (∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → ContArg (J \ Z) (S rs α) (θ' rs α)) ∧
+      ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (realValAt t e) t) ∧
+        ∀ t ∈ J \ Z, F t = realForm c V U S θ' t := by
+  have hJZo := open_diff hJo hZd
+  obtain ⟨F, hF, hΛ⟩ := realForm_cross_struct e rc o h c hc J hJo hJc hcond φ hφ htop Z hZd V U S θ
+    hV hU hS hU0 hS0 hθ
+  set R := realForm c V U S θ
+  have hR : ∀ t ∈ J \ Z, HasDerivAt R (realValAt t e) t :=
+    realForm_hasDerivAt_struct e o c hc (J \ Z) hJZo (fun s hs => hcond s hs.1)
+      (fun s hs => φ s hs.1) (fun s hs => hφ s hs.1) (fun s hs => htop s hs.1) V U S θ
+      (Risch.Analytic.A6c.RealRep.restrict hV) hU hS hU0 hS0 hθ
+  have hFR : ∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t, F y - R y = F t - R t := fun t ht =>
+    const_near hJZo (fun y hy => by
+      have := (hF y hy.1).sub (hR y hy); rwa [sub_self] at this) ht
+  obtain ⟨n, C, hn, hnF⟩ := cross_exists_shift (slots c) (coef c) hFR fun t₁ ht₁ t₂ ht₂ => by
+    obtain ⟨k, hk⟩ := hΛ t₁ ht₁ t₂ ht₂
+    exact ⟨Sum.elim (fun _ => 0) (fun x => k x.1 x.2), by rw [hk, jump_slots]; rfl⟩
+  set θ' : RootSumX o.n → ℂ → ℝ → ℝ := fun rs α t => θ rs α t + 2 * Real.pi * n t (Sum.inr ⟨rs, α⟩)
+  refine ⟨θ', fun rs hrs α hα him => ?_, fun t => F t - C, fun t ht => (hF t ht).sub_const C,
+    fun t ht => ?_⟩
+  · obtain ⟨hc1, hc2⟩ := hθ rs hrs α hα him
+    refine ⟨hc1.add (continuousOn_const.mul ?_), fun t ht => ?_⟩
+    · intro t ht
+      refine ((continuousAt_const (y := ((n t (Sum.inr ⟨rs, α⟩) : ℤ) : ℝ))).congr ?_).continuousWithinAt
+      filter_upwards [hn t ht] with y hy
+      rw [hy]
+    · have h1 : Complex.exp (2 * Real.pi * (n t (Sum.inr ⟨rs, α⟩) : ℂ) * Complex.I) = 1 := by
+        rw [show 2 * (Real.pi : ℂ) * (n t (Sum.inr ⟨rs, α⟩) : ℂ) * Complex.I =
+          (n t (Sum.inr ⟨rs, α⟩) : ℂ) * (2 * Real.pi * Complex.I) by ring]
+        exact Complex.exp_int_mul_two_pi_mul_I _
+      have hE : Complex.exp ((θ' rs α t : ℂ) * Complex.I) =
+          Complex.exp ((θ rs α t : ℂ) * Complex.I) := by
+        show Complex.exp (((θ rs α t + 2 * Real.pi * n t (Sum.inr ⟨rs, α⟩) : ℝ) : ℂ) *
+          Complex.I) = _
+        push_cast
+        rw [add_mul, Complex.exp_add, h1, mul_one]
+      rw [hE]
+      exact hc2 t ht
+  · show F t - C = _
+    rw [hnF t ht, realForm_slots, show R t = _ from realForm_slots c V U S θ t, add_sub_assoc]
+    congr 1
+    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rcases i with i | x
+    · simp [coef, slotFun]
+    · simp only [slotFun, Sum.elim_inr, θ']
+      ring
+
+/-- **A6c-R∃ (the ∃ form; the headline).** With the hypotheses of `realForm_cross`: some
+continuous arguments `θ'` on `J \ Z` (the given ones shifted by `2π·(integer step functions)`,
+keyed by root-sum value and root as D-G's) make the certificate's real form `G_ℝ` the restriction
+to `J \ Z` of one antiderivative of the real integrand on the whole interval `J`. -/
+theorem realForm_cross_exists (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc))
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hcond : ∀ s ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt s)
+    (φ : ∀ s : ℝ, s ∈ J → (Lvl o.n →+* M (s : ℂ)))
+    (hφ : ∀ s (hs : s ∈ J), IsRep e.subterms o.T o.vals (cSDom s).toExpLog (X (s : ℂ)) (φ s hs))
+    (htop : ∀ s (hs : s ∈ J), φ s hs o.top = e.eval (cSDom s).toExpLog (X (s : ℂ)))
+    (Z : Set ℝ) (hZd : ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ Z)
+    (V : ℝ → ℂ) (U : Lvl o.n → ℝ → ℂ) (S : RootSumX o.n → ℂ → ℝ → ℂ)
+    (θ : RootSumX o.n → ℂ → ℝ → ℝ)
+    (hV : RealRep J (fun s hs => φ s hs c.v) V)
+    (hU : ∀ cu ∈ c.logs, RealRep (J \ Z) (fun s hs => φ s hs.1 cu.2) (U cu.2))
+    (hS : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
+      RealRep (J \ Z) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (S rs α))
+    (hU0 : ∀ cu ∈ c.logs, ∀ s ∈ J \ Z, U cu.2 s ≠ 0)
+    (hS0 : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s ∈ J \ Z, S rs α s ≠ 0)
+    (hθ : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → ContArg (J \ Z) (S rs α) (θ rs α)) :
+    ∃ θ' : RootSumX o.n → ℂ → ℝ → ℝ,
+      (∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → ContArg (J \ Z) (S rs α) (θ' rs α)) ∧
+      ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (realValAt t e) t) ∧
+        ∀ t ∈ J \ Z, F t = realForm c V U S θ' t := by
+  have _ := hr
+  exact realForm_cross_exists_struct e rc o h c hc J hJo hJc hcond φ hφ htop Z hZd V U S θ hV hU
+    hS hU0 hS0 hθ
+
+end Instance
 
 end Risch.Analytic.A6c
