@@ -1,6 +1,6 @@
 # ADR 0065: class C, general (possibly singular) plane curves — scoping (docs only, for sign-off)
 
-**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5). It stops here for the reviewer's re-check.
+**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). It stops here for the reviewer's re-check.
 **Branch:** `adr65-classC` (`~/scratch/wt-adr65`). Number reserved in `RESERVED.md`.
 **Evidence:** three read-only surveys of the repository at `928f8690` (`adr62-h`), kept in
 `~/scratch/adr65/survey-{A,B,C}/REPORT.md`: A, Mathlib and the sources on integral bases; B, milestone 4's dependence on
@@ -992,6 +992,53 @@ rises from 2/9 to 6/9, while the holomorphic residues stay 0 and the routes stil
 curves of §10.9a–§10.9a.1 cover it). HC4 is tested by a sufficient test, not by the reduced `checkMax`. The first
 run had `gp` syntax errors and a mis-designed `p = 2` control; every figure above is from the second full run.
 
+#### 10.9a.5 E2: one instance passing all of HC1–HC10 with `E ≠ d·A` (2026-12-13; review E2)
+
+On the nodal quartic of §10.9a, with `A` on the node (`x_A = 0`, `a = (1, 0, 0, 3)`), by ADR 0062 §2.12's route (a
+class in the kernel of reduction, then Riemann–Roch), not chosen by hand. Scripts `~/scratch/adr65/c0/e2/e2.gp`
+(output `e2.out`, rc = 0), `ord.gp`, `ordrun.gp`, written by a sub-agent of this session, without the lock, capped at
+8 GB. The sub-agent read every line of `e2.out`; I re-read the HC rows, the controls and the totals line. **25
+checks, 0 failures.**
+
+*The route.*
+1. The class `X := N·(D_∞ − 4A)`, `D_∞` the fibre over `x = ∞` (four places), defined over ℚ, degree 0.
+2. `#J(𝔽_p)` from point counts over `𝔽_p`, `𝔽_{p²}` (assuming the node is the only singularity mod `p`; checked only
+   indirectly), then the order of `D̄_∞ − 4Ā` by kernel tests on `L(N·D̄_∞)` with `ord_Ā ≥ 4N`. At `p = 5`
+   (`#J = 46`) the order is 2: `X = 2(D_∞ − 4A)` is principal mod 5, and `D_∞ − 4A` is not. **`p = 5`, `N = 2`.**
+3. Riemann–Roch over ℚ: `dim {f ∈ L(2D_∞) : ord_A f ≥ k} = 1, 0, 0` for `k = 6, 7, 8`, so `f` is unique up to scalar
+   and `X` is not principal over ℚ. `E := div f + 2D_∞ − 6A`, **`d = 2`**: one ℚ-irreducible pair of conjugate affine
+   places (`Norm(f) = x⁶·(quadratic)`, `deg 8`; so `ord_A f = 6` and `E` avoids `x = 0`). `θ = w₃` (`θ(A) = 3`).
+   Independently, 5 ramifies in `ℚ(x(P))` and at that prime `v(wᵢ(P) − aᵢ) = (∞, 1, 2, 1)`: `E`'s points reduce to `Ā`.
+
+| HC | at `(E, p = 5)` | exercised |
+|---|---|---|
+| HC1 | pass | the harness's tests (integrality, normal at infinity, `D` squarefree of degree `10 = 2Σδ`, genus, `w_0 = 1`, `δ`-count = 1), not `checkMax` |
+| HC2 | pass | 5-integral tables (finite and at `∞`); evaluated, not constraining here |
+| HC3 | pass | trivial |
+| HC4 | pass | the harness's second form (`D̄` has `(x² + 4x + 2)²`, over which the reduced model is smooth; agrees with the review's E3); sufficient test, not the reduced certificate |
+| HC5 | pass | integers; A's check (`a_0 = 1`, `aᵢa_j = Σ c_{ijk}(0)a_k`) passes |
+| HC6 | pass | `D(0) = −3888` |
+| HC7 | pass, **non-trivially** | `ū_x = T²`, `ū_θ = (T − 3)²` with `u_x, u_θ ∈ ℤ_(5)[T]` not `d`-th powers over ℚ; separator witness checked on both other reduced tubes (ranks 1 and 2) |
+| HC8 | pass, non-trivially | `u_x ≠ T²` over ℚ |
+| HC9 | pass | `M` over ℚ from the Taylor expansions at `A` of `w₂*, w₃*` (U1), then mod 5: `M = [[1/6, 0], [1/6, 1/36]]`, `det = 1/216`, rank 2 (fails only at 2, 3) |
+| HC10 | pass | `ε̄ = (3, 0, 1, 1)` mod 5, checked by multiplication |
+
+*Conclusion, and an independent check.* CK′ gives: `N·(E − 2A)` is not principal for any `N ≥ 1`. Independently (not
+via CK′): `D̄_∞ − 4Ā` has order 89 at `p = 7` and 99 at `p = 11` (also 178 at 13, 251 at 17), so `D_∞ − 4A` is not
+torsion, and neither is `E − 2A ∼ 2(D_∞ − 4A)`. This uses "torsion injects under good reduction at odd `p`", standard
+and **unverified** against a source.
+
+*Negative controls* (each fails exactly the stated HCs; all as expected): `E = 2A` → HC8; separator `y` → HC7 (fails
+on `B`'s tube); `θ = 1` → HC7; `u_θ` forged to `B`'s value `(T + 3)²` with honest `u_x` (adversarial) → HC7; `ε̄ = 0`
+→ HC10; `ε̄` = `B`'s idempotent → HC10; `a₃ = 2` → A's check (the script files it under HC10; in v2 A's check is part
+of HC5, so this row should read HC5); same `E` at `p = 7` (not in the kernel there) → HC7; `p = 3` → HC4, HC7, HC9,
+HC10.
+
+*Caveats.* HC1's and HC4's tests are the harness's sufficient tests, not the certificates. HC3 and HC5's integrality
+are never made to fail. A ramified tube holding ≥ 2 zeros is still not covered (`E` is in `A`'s unramified tube). The
+`p ≤ 19` order table came from `ordrun.gp`, printed in-session and not saved; `e2.gp` re-derives what it relies on
+(the `p = 5` kernel and the orders at 7, 11, 13, 17).
+
 ### 10.9 Evidence still open (proposed; the lead decides whether before or after the review)
 
 *Update, 2026-12-13.* The lead decided "before the review". Items 1–5 below are done; §10.9a.1 has the results, and the
@@ -1036,5 +1083,5 @@ The lead's list (2026-12-13) of what to change, and where each change is. Review
 | review §3 (separation from HC10, not HC6) | Lemma C8's last paragraph corrected (not on the lead's list; a one-line correction the review states) | Lemma C8 |
 | review §4 (the domain route) | adopted as the stated route; the reduced-algebra soundness is a C5 obligation shared with C1's L2 | §10.7 (c), §10.6 last row |
 | E1 | done: `Y³ + xY − x⁷ − 1`, structure at infinity confirmed first (`e = 3`), 77 checks, 0 failures | §10.9a.4 |
-| E2 | see §10.9a.5 | §10.9a.5 |
+| E2 | done: `(E, p = 5)`, `d = 2`, `N = 2`, on the nodal quartic with `A` on the node, by §2.12's route; all of HC1–HC10 evaluated; 9 negative controls; 25 checks, 0 failures | §10.9a.5 |
 | E3 | done by the reviewer; no change | — |
