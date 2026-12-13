@@ -32,3 +32,8 @@ open Risch.GC Risch.GC.R2
 #print axioms Risch.GC.R2.discDeg_mono
 #print axioms Risch.GC.R2.round_stop_of_max
 #print axioms Risch.GC.R2.round2_of_max
+
+#print axioms Risch.GC.R2.round_stop_of_max_loc
+#print axioms Risch.GC.R2.round2_of_max_loc
+#print axioms Risch.GC.R2.preInf_rel
+#print axioms Risch.GC.R2.infElt_rel
