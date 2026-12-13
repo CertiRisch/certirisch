@@ -2,6 +2,7 @@ import Risch.GC.R2AcceptStep
 import Risch.GC.R2InfRel
 import Risch.GC.R2Complete
 import Risch.GC.R2Solve
+import Mathlib.RingTheory.LaurentSeries
 
 /-!
 # C1 T8: Trager's normalization terminates (ADR 0065 §11.4)
@@ -164,6 +165,65 @@ theorem eltComb_spec (es : List (Elt K)) (coefs : List (Poly K)) (n : ℕ) (hd :
   rw [map_mul, map_mul, κ_div_of_dvd (hdi i hi') (hdvd i hi'), ratOf]
   have := κ_ne_zero hD0
   have := κ_ne_zero (hdi i hi')
+  field_simp
+
+/-! ## Coordinates at infinity as rational functions -/
+
+/-- The rational function `P/Q·tˢ` of a `TF`. -/
+noncomputable def rv (f : TF K) : RatFunc K := κ f.P / κ f.Q * (RatFunc.X : RatFunc K) ^ f.s
+
+section LSsec
+open scoped _root_.RatFunc
+
+/-- The embedding `K(t) → K((t))`. -/
+noncomputable abbrev LS : RatFunc K →+* LaurentSeries K := algebraMap (RatFunc K) (LaurentSeries K)
+
+lemma single_one_zpow (s : ℤ) : (HahnSeries.single (1 : ℤ) (1 : K)) ^ s = HahnSeries.single s 1 := by
+  rcases Int.eq_nat_or_neg s with ⟨m, rfl | rfl⟩
+  · rw [zpow_natCast, HahnSeries.single_pow]; simp
+  · rw [zpow_neg, zpow_natCast, HahnSeries.single_pow, one_pow, nsmul_eq_mul, mul_one]
+    apply inv_eq_of_mul_eq_one_right
+    rw [HahnSeries.single_mul_single, one_mul, add_neg_cancel]; rfl
+
+lemma lsP_eq (P : Polynomial K) : lsP P = LS (algebraMap (Polynomial K) (RatFunc K) P) := RatFunc.coe_coe P
+
+lemma LS_X : LS (RatFunc.X : RatFunc K) = HahnSeries.single 1 1 := RatFunc.coe_X
+
+/-- **`TF.ls` is the Laurent expansion of `rv`.** -/
+theorem TF.ls_eq_rv (f : TF K) : TF.ls f = LS (rv f) := by
+  rw [TF.ls, rv, map_mul, map_div₀, map_zpow₀, LS_X, single_one_zpow, lsP_eq, lsP_eq, div_eq_mul_inv]
+  rfl
+
+end LSsec
+
+variable [CharZero K]
+
+lemma κ_recip (a : Poly K) (k : ℕ) (hk : a.natDegree ≤ k) :
+    κ (recip a k) = (RatFunc.X : RatFunc K) ^ k * sigK (κ a) := by
+  rw [κ_apply, κ_apply]; exact ι_recip a k (by rw [CPolynomial.toPoly_natDegree]; exact hk)
+
+/-- The coordinate `r` (in `wʳ`) at infinity of the element `e`: `σ(numᵣ/den)·t^{−E r}`. -/
+noncomputable def uv (E : ℕ) (e : Elt K) (r : ℕ) : RatFunc K :=
+  sigK (ratOf e r) * (RatFunc.X : RatFunc K) ^ (-((E * r : ℕ) : ℤ))
+
+/-- **`toInf` computes `uv`.** -/
+theorem rv_toInf (E n : ℕ) (e : Elt K) (hd : e.2 ≠ 0) (r : ℕ) (hr : r < n) :
+    rv ((toInf E n e.1 e.2).getD r ⟨0, 1, 0⟩) = uv E e r := by
+  rw [toInf_getD E n e.1 e.2 r hr, rv, uv, ratOf]
+  dsimp only
+  rw [κ_recip _ _ le_rfl, κ_recip _ _ le_rfl, map_div₀]
+  have hX : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.X_ne_zero
+  have hs : sigK (κ e.2) ≠ 0 := by
+    intro h0; apply κ_ne_zero hd
+    have := congrArg sigK h0; rwa [sigK_sigK, map_zero] at this
+  have he : (RatFunc.X : RatFunc K) ^ (-((lget e.1 r).natDegree : ℤ) + (e.2.natDegree : ℤ) - ((E * r : ℕ) : ℤ)) =
+      ((RatFunc.X : RatFunc K) ^ (lget e.1 r).natDegree)⁻¹ * (RatFunc.X : RatFunc K) ^ e.2.natDegree *
+        ((RatFunc.X : RatFunc K) ^ (E * r))⁻¹ := by
+    rw [sub_eq_add_neg, zpow_add₀ hX, zpow_add₀ hX, zpow_neg, zpow_neg, zpow_natCast, zpow_natCast, zpow_natCast]
+  rw [he, zpow_neg, zpow_natCast]
+  have h1 : (RatFunc.X : RatFunc K) ^ (lget e.1 r).natDegree ≠ 0 := pow_ne_zero _ hX
+  have h2 : (RatFunc.X : RatFunc K) ^ e.2.natDegree ≠ 0 := pow_ne_zero _ hX
+  have h3 : (RatFunc.X : RatFunc K) ^ (E * r) ≠ 0 := pow_ne_zero _ hX
   field_simp
 
 end Risch.GC.R2
