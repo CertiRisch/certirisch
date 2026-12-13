@@ -2778,3 +2778,14 @@ recorded when it finishes.
 - **R2 itself** is specific to the constants ledger.
 
 **Gate 2 passed** (45 min): merge `e4a97da`, record `16c5b53f`. R1, R3 and `integrateE_completeOn_N1_of_R2` are on main.
+
+### 16.25 N1-S4 closed with known debt; radical constants paused (2026-12-13)
+
+**Decision (the lead, 2026-12-13):**
+- Leave `integrateE_completeOn_N1` as known debt.
+- R2 is recorded precisely in `notes/known-debt.md` § "43. N1-S4's headline
+  `integrateE_completeOn_N1` holds only modulo R2…": its statement, why step 4's injectivity
+  argument fails here, and that the exponents' half is likely from `splitLedger`.
+- `integrateE_completeOn_N1_of_R2` is on main (gate 2, merge `e4a97da`, record `16c5b53f`).
+- **Radical constants are now paused.** Next is publication preparation, per
+  `notes/pre-release-plan.md`.
