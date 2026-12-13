@@ -278,4 +278,164 @@ theorem mwalk_rel (G : ℕ) :
     rw [List.foldlM_cons, hs1]
     exact hs'
 
+/-! ## (F2): the denominators read as nonzero -/
+
+theorem walk_val_visited {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {vs : List (ℕ × AnnC K)} {s : StC K}
+    (hW : ∀ pa ∈ vs, ∀ u h, pa.2 ≠ .genW u h) (h : walkC σ L sub vs = .ok s) :
+    ∀ q ∈ s.val.map Prod.fst, ∃ a, (q, a) ∈ vs := by
+  refine walkC_induction' (fun s : StC K => ∀ q ∈ s.val.map Prod.fst, ∃ a, (q, a) ∈ vs)
+    (fun q hq => by cases hq) ?_ hW h
+  intro s p a s' hpa _ hV hQ q hq
+  rw [hV.fst_eq.1] at hq
+  rcases List.mem_append.mp hq with hq | hq
+  · exact hQ q hq
+  · rw [List.mem_singleton.mp hq]; exact ⟨a, hpa⟩
+
+section Core
+variable {m : ℕ} {D : List ℕ} {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  {L' : Type} [Field L']
+
+/-- **(F2), the combinatorial core.** For a reading `Φ` of the final level that is multiplicative on a
+set containing every mirror value, reads each visited value as its subterm's value, and is nonzero on
+the relevant constants' canonical denominators: every visited denominator reads as nonzero. -/
+theorem den_read_ne_zero (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (ι : K₀ → FQ m)
+    (hι : Function.Injective ι) (e₀ : ExprK K₀) (vs : List (ℕ × AnnC (FQ m))) (s : MSt m D) (V : ℕ)
+    (hG : MGood V s) (hrel : ∀ qa ∈ vs, NodeRel σ Lg (e₀.mapC ι).subterms s qa.1 qa.2)
+    (hz : ∀ qa ∈ vs, ∀ h, qa.2 = .genL h → h = 0)
+    (hcov : ∀ t ∈ e₀.subterms, ∃ a, (posOf (e₀.mapC ι).subterms (t.mapC ι), a) ∈ vs)
+    (ev : ExprK K₀ → L') (A : Set (LvlK (FQ m) s.n)) (Φ : LvlK (FQ m) s.n → L')
+    (hA : ∀ P : WP m D s.n, wpEmb P ∈ A) (hAv : ∀ q ab, s.get q = some ab → wpEmb ab.1 / wpEmb ab.2 ∈ A)
+    (hAmul : ∀ a ∈ A, ∀ b ∈ A, a * b ∈ A) (hΦmul : ∀ a ∈ A, ∀ b ∈ A, Φ (a * b) = Φ a * Φ b)
+    (hΦ1 : Φ 1 = 1)
+    (hΦv : ∀ q ab, s.get q = some ab → Φ (wpEmb ab.1 / wpEmb ab.2) = ev (e₀.subterms.getD q .x))
+    (hinv : ∀ b, ExprK.inv b ∈ e₀.subterms → ev b ≠ 0)
+    (hzpow : ∀ b z, ExprK.zpow b z ∈ e₀.subterms → z < 0 → ev b ≠ 0)
+    (hcst : ∀ y, (∃ c₀, y = ι c₀) ∨ y = 0 ∨ (∃ mm, y = combB σ Lg mm) ∨
+      (∃ (mm : List ℤ) (N : ℕ), y = (combA σ Lg mm - 0) / (N : FQ m)) →
+      Φ (LvlK.cst s.n (spToFQ (m := m) (repCanon y).d.val)) ≠ 0) :
+    ∀ t ∈ e₀.subterms, ∀ ab, s.get (posOf (e₀.mapC ι).subterms (t.mapC ι)) = some ab →
+      Φ (wpEmb ab.2) ≠ 0 := by
+  have hsub : (e₀.mapC ι).subterms = e₀.subterms.map (ExprK.mapC ι) := subterms_mapC hι e₀
+  have hpos : ∀ t, posOf (e₀.mapC ι).subterms (t.mapC ι) = posOf e₀.subterms t := fun t => by
+    rw [hsub]; exact posOf_map hι _ t
+  have hnode : ∀ t ∈ e₀.subterms, (e₀.mapC ι).subterms[posOf (e₀.mapC ι).subterms (t.mapC ι)]? =
+      some (t.mapC ι) := fun t ht =>
+    getElem?_posOf (by rw [hsub]; exact List.mem_map_of_mem ht)
+  have hev : ∀ t ∈ e₀.subterms, e₀.subterms.getD (posOf (e₀.mapC ι).subterms (t.mapC ι)) .x = t :=
+    fun t ht => by rw [hpos]; exact SF.getD_posOf ht
+  -- a child's numerator reads as its value times its denominator
+  have hnum : ∀ q ab, s.get q = some ab → Φ (wpEmb ab.1) = ev (e₀.subterms.getD q .x) * Φ (wpEmb ab.2) := by
+    intro q ab hq
+    have hne := (hG.get hq).2.2
+    have he : wpEmb ab.1 = (wpEmb ab.1 / wpEmb ab.2) * wpEmb ab.2 := (div_mul_cancel₀ _ hne).symm
+    rw [he, hΦmul _ (hAv q ab hq) _ (hA _), hΦv q ab hq]
+  have hpow : ∀ a ∈ A, ∀ k : ℕ, a ^ k ∈ A ∧ Φ (a ^ k) = Φ a ^ k := by
+    intro a ha k
+    induction k with
+    | zero =>
+      have h1 := hA (WP.cst 0 1 : WP m D s.n)
+      rw [wpEmb_cst, mapF_one'] at h1
+      exact ⟨by simpa using h1, by simp [hΦ1]⟩
+    | succ k ih => exact ⟨by rw [pow_succ]; exact hAmul _ ih.1 _ ha, by rw [pow_succ, hΦmul _ ih.1 _ ha, ih.2, pow_succ]⟩
+  intro t ht
+  induction t with
+  | x =>
+    intro ab hab
+    obtain ⟨a, ha⟩ := hcov _ ht
+    obtain ⟨ab', hab', hr⟩ := hrel _ ha
+    rw [hab] at hab'; cases hab'
+    simp only [hnode _ ht] at hr
+    cases a <;> simp only [ExprK.mapC] at hr
+    rw [hr, hΦ1]; exact one_ne_zero
+  | cst c₀ =>
+    intro ab hab
+    obtain ⟨a, ha⟩ := hcov _ ht
+    obtain ⟨ab', hab', hr⟩ := hrel _ ha
+    rw [hab] at hab'; cases hab'
+    simp only [hnode _ ht] at hr
+    cases a <;> simp only [ExprK.mapC] at hr
+    rw [hr]; exact hcst _ (Or.inl ⟨c₀, rfl⟩)
+  | add b c ihb ihc =>
+    intro ab hab
+    obtain ⟨a, ha⟩ := hcov _ ht
+    obtain ⟨ab', hab', hr⟩ := hrel _ ha
+    rw [hab] at hab'; cases hab'
+    simp only [hnode _ ht] at hr
+    cases a <;> simp only [ExprK.mapC] at hr
+    obtain ⟨x, y, hx, hy, he⟩ := hr
+    have hb := ExprK.child_mem_subterms (c := b) ht (by simp [ExprK.children])
+    have hc := ExprK.child_mem_subterms (c := c) ht (by simp [ExprK.children])
+    rw [he, hΦmul _ (hA _) _ (hA _)]
+    exact mul_ne_zero (ihb hb x hx) (ihc hc y hy)
+  | mul b c ihb ihc =>
+    intro ab hab
+    obtain ⟨a, ha⟩ := hcov _ ht
+    obtain ⟨ab', hab', hr⟩ := hrel _ ha
+    rw [hab] at hab'; cases hab'
+    simp only [hnode _ ht] at hr
+    cases a <;> simp only [ExprK.mapC] at hr
+    obtain ⟨x, y, hx, hy, he⟩ := hr
+    have hb := ExprK.child_mem_subterms (c := b) ht (by simp [ExprK.children])
+    have hc := ExprK.child_mem_subterms (c := c) ht (by simp [ExprK.children])
+    rw [he, hΦmul _ (hA _) _ (hA _)]
+    exact mul_ne_zero (ihb hb x hx) (ihc hc y hy)
+  | neg b ihb =>
+    intro ab hab
+    obtain ⟨a, ha⟩ := hcov _ ht
+    obtain ⟨ab', hab', hr⟩ := hrel _ ha
+    rw [hab] at hab'; cases hab'
+    simp only [hnode _ ht] at hr
+    cases a <;> simp only [ExprK.mapC] at hr
+    obtain ⟨x, hx, he⟩ := hr
+    have hb := ExprK.child_mem_subterms (c := b) ht (by simp [ExprK.children])
+    rw [he]; exact ihb hb x hx
+  | inv b ihb =>
+    intro ab hab
+    obtain ⟨a, ha⟩ := hcov _ ht
+    obtain ⟨ab', hab', hr⟩ := hrel _ ha
+    rw [hab] at hab'; cases hab'
+    simp only [hnode _ ht] at hr
+    cases a <;> simp only [ExprK.mapC] at hr
+    obtain ⟨x, hx, he⟩ := hr
+    have hb := ExprK.child_mem_subterms (c := b) ht (by simp [ExprK.children])
+    rw [he, hnum _ x hx, hev b hb]
+    exact mul_ne_zero (hinv b ht) (ihb hb x hx)
+  | zpow b z ihb =>
+    intro ab hab
+    obtain ⟨a, ha⟩ := hcov _ ht
+    obtain ⟨ab', hab', hr⟩ := hrel _ ha
+    rw [hab] at hab'; cases hab'
+    simp only [hnode _ ht] at hr
+    cases a <;> simp only [ExprK.mapC] at hr
+    obtain ⟨x, hx, he⟩ := hr
+    have hb := ExprK.child_mem_subterms (c := b) ht (by simp [ExprK.children])
+    rw [he]
+    split_ifs with hz0
+    · rw [(hpow _ (hA _) _).2]; exact pow_ne_zero _ (ihb hb x hx)
+    · rw [(hpow _ (hA _) _).2, hnum _ x hx, hev b hb]
+      exact pow_ne_zero _ (mul_ne_zero (hzpow b z ht (by omega)) (ihb hb x hx))
+  | exp b _ =>
+    intro ab hab
+    obtain ⟨a, ha⟩ := hcov _ ht
+    obtain ⟨ab', hab', hr⟩ := hrel _ ha
+    rw [hab] at hab'; cases hab'
+    simp only [hnode _ ht] at hr
+    cases a <;> simp only [ExprK.mapC] at hr
+    · rw [hr]; exact hcst _ (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))
+    · rw [hr]; exact hcst _ (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))
+  | log b _ =>
+    intro ab hab
+    obtain ⟨a, ha⟩ := hcov _ ht
+    obtain ⟨ab', hab', hr⟩ := hrel _ ha
+    rw [hab] at hab'; cases hab'
+    simp only [hnode _ ht] at hr
+    cases a <;> simp only [ExprK.mapC] at hr
+    · rename_i h
+      rw [hr, hz _ ha h rfl]; exact hcst _ (Or.inr (Or.inl rfl))
+    · rw [hr]; exact hcst _ (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))
+
+end Core
+
+
 end Risch.S2b.RadDyn
