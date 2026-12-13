@@ -2686,3 +2686,93 @@ is above the 10,500 trigger, so I have stopped. The measured overrun on this sta
   text changed since §16.22), then continue.
 - (iii) Narrow N1-S4's claim. For example, state the split's success as a hypothesis now, and leave
   (F1)/(F2) to a follow-up. This changes signed text.
+
+### 16.24 N1-S4: (R1) and (R3) proved, R2 left as known debt; stop under the 11,500 trigger (2026-12-13)
+
+**Decision (the lead, after §16.23):** (ii), then (i).
+- Gate the proved pieces now.
+- Finish (R1)–(R3) under a firm 11,500 trigger.
+- If the trigger is crossed, stop with the proved pieces on main and the headline recorded as known
+  debt. Not (iii).
+- After N1-S4 lands, pause radical constants and write a short inventory of what carries over to
+  mixed towers.
+
+**Gate 1 passed.** `adr64-s1` (§16.22's change, pins, mutants, tests, `MirrorSim`, `SplitOK`,
+`SplitCheck`) is merged to main: merge `61dde1e`, record `bada8a1b`. It passed in 44 minutes.
+
+**Proved since** (`adr64-s1`, 2,149 new lines; each commit with a green full build and the allowed
+axioms only):
+
+| module | lines | what it proves |
+|---|---|---|
+| `RadPsi` | 237 | `psi_exists`: `R_D` is a localization of `ℤ[X]` at the non-dependent polynomials, so ψ exists, extends κ′ on `F` and sends `σ_j ↦ s_j`. |
+| `RadHyp` | 118 | `hypRad_of_N1`: `HypRad` at a reached pass, from `InTransClassN1` and `KummerRun`. |
+| `RadReal` | 338 | `rad_setup0`: `rad_setup` without a split. `F_wpEmb`: the walk's reading of a mirror pair is its evaluation. `canonDen_dvd` and `GoodC`: the canonical denominator divides every denominator. |
+| `RadDen` | 441 | `NodeRel` and `mwalk_rel`: the mirror's denominators. `den_read_ne_zero`: the (F2) core. |
+| `RadF2` | 221 | `mwalk_top_F`: (F2), `top`'s denominator reads as nonzero. `F1_inj`: (F1), via Kolchin. |
+| `SplitSucc` | 321 | `splitFrom_succeeds`: at a suitable evaluation, the split succeeds (Gauss and the multiplier's tail). `F_evalW`. |
+| `RadOK` | 283 | **`reduceTop_ok`, which completes (R1)**: the radical proposer's split succeeds and passes the run's check. |
+| `RadComplete` | 190 | **(R3)**: `relRoute_decided_N1`, `fromBuilder_decided_N1`, `runE_total_N1`, and **`integrateE_completeOn_N1_of_R2`**: N1-S4's statement, with R2 as a hypothesis. |
+
+N1.2 is now at about **10,990 raw lines**.
+
+**Known debt: R2 (freeE on the free entries).** The signed headline `integrateE_completeOn_N1` is not
+proved. What is proved is `integrateE_completeOn_N1_of_R2`, whose only extra hypothesis is R2:
+
+- **The statement.** For each N1 input's certificate without a descent, and the run's `gensOf`
+  certificate, `freeE rep ptDyn k J (c.ledger.filter (· ∉ dep)) = true`.
+- **Why it does not fit.** It needs `LedgerFree` of the free sub-ledger:
+  - **The exponents' half.** This plausibly follows from `splitLedger`'s greedy basis (an exp
+    entry is free only if `spanQS` fails) together with the log symbols being fresh.
+  - **The log bases' half.** This needs a structure-theorem argument like step 4's
+    (`FreeL`/`OrdPass`/`OrdStep`, about 960 lines). That argument rests on an injective field
+    realization, and ψ on `R_D` is not one (it sends the dependent symbols to algebraic values).
+  - **Estimate.** 400–700 lines, against the roughly 510 left under 11,500. So I stopped before
+    the trigger rather than cross it partway through.
+
+The signed statement and definitions are unchanged.
+
+**Gate 2** (R1, R3, the conditional headline) is running at the time of writing. Its result will be
+recorded when it finishes.
+
+**Inventory: what carries over to mixed towers.** The lead asked for this at the pause.
+
+*Carries over:*
+- **The certificate split with witnesses.**
+  - `SplitCertR` and its run-computed check (θ, w, `rels`).
+  - `reduceW` and `backW`.
+  - `splitFrom_check`: every successful split passes the check.
+  - `splitFrom_succeeds`: success at any evaluation that kills the relations, reads `backW`, is
+    injective on box-reduced polynomials and does not kill `B`.
+
+  These are stated over an abstract evaluation, so they apply to any extension by radicals whose
+  relations are monomial.
+- **The mirror pattern.**
+  - Replaying the checker's walk over a sub-tower: `mvisit_sim`, `mwalk_sim`.
+  - Recording each visit's denominator: `NodeRel`.
+  - Reading it at a realization: `den_read_ne_zero`, with an abstract reading Φ.
+- **The realization machinery.**
+  - `rad_setup0`, `F_wpEmb` and `F_evalW`.
+  - `psi_exists`: a localization reading of a polynomial ring over a free field.
+  - `canonDen_dvd` and `GoodC`: canonical denominators read as nonzero.
+- **The Kummer step.** `BoxRed`, `degClause_of_kummer`, and Kolchin's `linIndep_const_sub` /
+  `F1_inj`. These carry over for radicals of **constants** over any differential field whose new
+  constants are controlled.
+- **The form of the independence conditions.** `LedgerIndepN1`'s shape: free used symbols
+  algebraically independent, plus a reading ψ of the dependent part that is consistent with the
+  ledger.
+
+*Does not carry over:*
+- **Kolchin's lemma at the Kummer step needs the radicals to be constants** (θ′ = 0).
+  - In a mixed tower an algebraic element over a non-constant field (`√x`, `√(1+eˣ)`) is not a
+    constant, so `F1_inj` fails.
+  - Linear disjointness needs Kummer theory over the differential field itself, in the style of
+    Rosenlicht and Bronstein, ch. 9 (unverified citation).
+- **`splitLedger` and `gensOf`** compute a Smith form over the exponents of constant symbols.
+  Mixed towers need algebraic relations among non-constant generators, which is a different
+  generator calculus.
+- **The mirror's descent assumes the dependent symbols stay out of the tower** (`RadFlatRun`;
+  `descendLv`, and `genE`'s `v − q`). In mixed towers the algebraic elements sit inside the tower.
+- **The (d) realization reads constants.** κ′ and ψ are evaluations of constant fields. Algebraic
+  functions need branch-aware realizations.
+- **R2 itself** is specific to the constants ledger.
