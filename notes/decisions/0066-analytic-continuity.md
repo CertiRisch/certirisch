@@ -734,6 +734,8 @@ that order (concatenated as `AllA6c.lean`). Copies are in `notes/research/analyt
 - Command: `/usr/bin/time -f '%e s %M KB' timeout 1800 nice -n 10 lake env lean ~/scratch/a6cd-scope/a6c/AllA6c.lean`.
 - **Result:** no error, no warning, **no `sorry`**; `11.03 s 4800568 KB` (under `run_tests.py`'s 6,144 MB parallel
   cap). The 22 `#print axioms` lines all print `[propext, Classical.choice, Quot.sound]`.
+- Re-run with `-DautoImplicit=false` (no auto-bound names): exit 0, no error or warning, the same 22 axiom lines,
+  `10.71 s 4787168 KB` (`compile-v1-noauto.out`).
 
 ### 12.1 What the draft states
 
