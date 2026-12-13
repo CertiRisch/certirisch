@@ -221,4 +221,11 @@ def finite (C : Curve K) : Option (OrderBasis K × MaxCert K) :=
   let Δ := mdet (traceT (tables C B₀).2 C.n) C.n
   round2 C (sqfree Δ) (Δ.natDegree / 2 + 2) B₀
 
+/-- The run at infinity: Round 2 on `C.atInf` at `p = t` (a local check), from the power basis, with fuel from
+`C.atInf`'s power-basis discriminant (§11.3 Step 2). -/
+def atInfinity (C : Curve K) : Option (OrderBasis K × MaxCert K) :=
+  let B₀ : OrderBasis K := powBasis C.n
+  let Δ := mdet (traceT (tables C.atInf B₀).2 C.n) C.n
+  round2 C.atInf pXK (Δ.natDegree / 2 + 2) B₀
+
 end Risch.GC.R2

@@ -295,6 +295,107 @@ lemma elemR_powBasis (j : Fin C.n) : (powBasis C.n : OrderBasis K).elemR C j = y
     simp [lget, Finset.mem_range.1 hi, hij]
   · intro h; exact absurd (Finset.mem_range.2 j.2) h
 
+/-- `yⁿ` in the span of `1, …, yⁿ⁻¹`, from `F(y) = 0`. -/
+lemma yF_pow_n : yF C ^ C.n = -∑ i ∈ Finset.range C.n,
+    algebraMap (Polynomial K) (FF C) (CPolynomial.toPoly (C.low.getD i 0)) * yF C ^ i := by
+  have h := Risch.GC.K.eval₂_curve_yF C
+  rw [Curve.toPoly, Polynomial.eval₂_add, Polynomial.eval₂_X_pow, Polynomial.eval₂_finset_sum] at h
+  simp only [Polynomial.eval₂_mul, Polynomial.eval₂_C, Polynomial.eval₂_X_pow] at h
+  exact eq_neg_of_add_eq_zero_left h
+
+lemma pow_mem_spanR (hl : C.low.length = C.n) (hn : 1 ≤ C.n) :
+    ∀ k, yF C ^ k ∈ (powBasis C.n : OrderBasis K).spanR C := by
+  have hgen : ∀ j < C.n, yF C ^ j ∈ (powBasis C.n : OrderBasis K).spanR C := fun j hj => by
+    rw [← elemR_powBasis ⟨j, hj⟩]; exact Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩
+  -- closure under multiplication by y
+  have hy : ∀ x ∈ (powBasis C.n : OrderBasis K).spanR C, yF C * x ∈ (powBasis C.n : OrderBasis K).spanR C := by
+    intro x hx
+    induction hx using Submodule.span_induction with
+    | mem z hz =>
+      obtain ⟨j, rfl⟩ := hz
+      rw [elemR_powBasis, ← pow_succ']
+      by_cases hj : (j : ℕ) + 1 < C.n
+      · exact hgen _ hj
+      · have : (j : ℕ) + 1 = C.n := by have := j.2; omega
+        rw [this, yF_pow_n]
+        refine Submodule.neg_mem _ (Submodule.sum_mem _ fun i hi => ?_)
+        rw [← Algebra.smul_def]
+        exact Submodule.smul_mem _ _ (hgen i (Finset.mem_range.1 hi))
+    | zero => simp
+    | add a b _ _ ha hb => rw [mul_add]; exact Submodule.add_mem _ ha hb
+    | smul a z _ hz => rw [mul_smul_comm]; exact Submodule.smul_mem _ _ hz
+  intro k
+  induction k with
+  | zero => simpa using hgen 0 (by omega)
+  | succ k ih => rw [pow_succ']; exact hy _ ih
+
+/-- **The power basis satisfies the local invariant** (for any curve and squarefree `p`). -/
+theorem powBasis_inv (hn : 2 ≤ C.n) (hl : C.low.length = C.n) {p : Poly K} (hsq : Squarefree p.toPoly)
+    (hd : discOf C (powBasis C.n) ≠ 0) : R2InvLoc C (powBasis C.n) p := by
+  have hM := pow_mem_spanR hl (by omega)
+  refine ⟨hn, hl, by simp [powBasis], by simp [powBasis], fun j hj => ⟨?_, ?_⟩, ?_, hsq, ?_, ?_, ?_, ?_, hd⟩
+  · simp [powBasis, lget, hj]
+  · simp [powBasis, hj]
+  · have : ofL (numMat (powBasis C.n : OrderBasis K) C.n) C.n C.n = 1 := by
+      refine Matrix.ext fun i j => ?_
+      by_cases hij : i = j
+      · subst hij; simp [ofL, numMat, mget, lget, powBasis]
+      · have hv : (i : ℕ) ≠ j := fun h => hij (Fin.ext h)
+        simp [ofL, numMat, mget, lget, powBasis, Matrix.one_apply, hij, Ne.symm hv, hv]
+    rw [this, Matrix.det_one]; exact one_ne_zero
+  · simpa using hM 0
+  · intro x hx z hz
+    induction hz using Submodule.span_induction with
+    | mem w hw =>
+      obtain ⟨j, rfl⟩ := hw
+      rw [elemR_powBasis, mul_comm]
+      induction hx using Submodule.span_induction with
+      | mem u hu =>
+        obtain ⟨i, rfl⟩ := hu
+        rw [elemR_powBasis, ← pow_add]; exact hM _
+      | zero => simp
+      | add a b _ _ ha hb => rw [mul_add]; exact Submodule.add_mem _ ha hb
+      | smul a u _ hu => rw [mul_smul_comm]; exact Submodule.smul_mem _ _ hu
+    | zero => simp
+    | add a b _ _ ha hb => rw [mul_add]; exact Submodule.add_mem _ ha hb
+    | smul a w _ hw => rw [mul_smul_comm]; exact Submodule.smul_mem _ _ hw
+  · simpa using hM 1
+  · intro j
+    rw [elemR_powBasis]
+    exact IsIntegral.pow ⟨C.toPoly, Risch.GC.K.toPoly_monic C, Risch.GC.K.eval₂_curve_yF C⟩ _
+
 end PowBasis
+
+
+section Total
+
+/-- **`round2_total` (T9, the finite part).** On a valid curve with a nonzero discriminant, the finite run
+returns a basis and a certificate that `checkMax` accepts. -/
+theorem round2_total [CharZero K] {C : Curve K} (hn : 2 ≤ C.n) (hl : C.low.length = C.n)
+    (hd : discOf C (powBasis C.n) ≠ 0) : ∃ B c, finite C = some (B, c) ∧ checkMax C B c = true := by
+  obtain ⟨hsq, -, hdv, -⟩ := sqfree_spec hd
+  have h0 : R2Inv C (powBasis C.n) (sqfree (discOf C (powBasis C.n))) := (powBasis_inv hn hl hsq hd).toInv hdv
+  obtain ⟨B, c, h1, h2, h3⟩ := round2_glob _ _ h0 (show discDeg C (powBasis C.n) / 2 + 1 ≤
+    (discOf C (powBasis C.n)).natDegree / 2 + 2 by unfold discDeg; omega)
+  refine ⟨B, c, h1, ?_⟩
+  obtain ⟨hw1, hw2⟩ := stop_w_const h2 h3
+  simp only [checkMax, stop_sound' h2.toLoc h3, hw1, hw2, Bool.true_and, beq_self_eq_true, bne_iff_ne, ne_eq,
+    not_false_eq_true, decide_true, Bool.and_self]
+
+/-- **`round2_total_at` (T7, the run at infinity).** On a valid curve whose curve at infinity has a nonzero
+discriminant, the run at `t` returns a basis and a certificate that `checkMaxAt` accepts on `C.atInf`. -/
+theorem round2_total_at [CharZero K] {C : Curve K} (hn : 2 ≤ C.n) (hl : C.low.length = C.n)
+    (hd : discOf C.atInf (powBasis C.n) ≠ 0) :
+    ∃ B c, atInfinity C = some (B, c) ∧ checkMaxAt C.atInf B c = true := by
+  have hl' : C.atInf.low.length = C.atInf.n := by simp [Curve.atInf]
+  have hsq : Squarefree (CPolynomial.toPoly (pXK : Poly K)) := by
+    rw [show CPolynomial.toPoly (pXK : Poly K) = Polynomial.X from CPolynomial.X_toPoly]
+    exact Polynomial.irreducible_X.squarefree
+  have h0 : R2InvLoc C.atInf (powBasis C.n) pXK := powBasis_inv (C := C.atInf) hn hl' hsq hd
+  obtain ⟨B, c, h1, -, -, h4⟩ := round2_loc _ _ h0 (show discDeg C.atInf (powBasis C.n) / 2 + 1 ≤
+    (discOf C.atInf (powBasis C.n)).natDegree / 2 + 2 by unfold discDeg; omega)
+  exact ⟨B, c, h1, h4⟩
+
+end Total
 
 end Risch.GC.R2
