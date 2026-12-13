@@ -400,6 +400,45 @@ theorem Cw_spec (j mm : Fin C.n) :
   rw [hc']
   exact Finset.sum_congr rfl fun l _ => by rw [key l]
 
+/-- `Φ` over `K[x]`. -/
+noncomputable def Phim (C : Curve K) (B : OrderBasis K) (p : Poly K) : Matrix (Fin (C.n * C.n)) (Fin C.n) A :=
+  toMatR (PhiOf C B p) (C.n * C.n) C.n
+
+omit hF hp in
+lemma jl_lt (j l : Fin C.n) : j.1 * C.n + l.1 < C.n * C.n := by
+  have := j.2; have := l.2; nlinarith
+
+omit hF hp in
+lemma Phim_apply (j l mm : Fin C.n) :
+    Phim C B p ⟨j.1 * C.n + l.1, jl_lt j l⟩ mm = tp (lget (((CwOf C B p).getD j []).getD mm []) l) := by
+  have hn : 0 < C.n := Nat.pos_of_ne_zero (fun h => by have := j.2; omega)
+  have hdiv : (j.1 * C.n + l.1) / C.n = j.1 := by
+    rw [Nat.add_comm, Nat.add_mul_div_right _ _ hn, Nat.div_eq_of_lt l.2, zero_add]
+  have hmod : (j.1 * C.n + l.1) % C.n = l.1 := by
+    rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt l.2]
+  simp only [Phim, toMatR, Matrix.of_apply, PhiOf, mget, List.getD_eq_getElem?_getD, List.getElem?_map,
+    List.getElem?_range (jl_lt j l), List.getElem?_range mm.2, Option.map_some, Option.getD_some, hdiv, hmod]
+
+/-- **`Φ` represents multiplication on the `G`**: `elt y · G_j = Σ_l (Φ y)_{(j,l)} G_l`. -/
+theorem mul_Gel (y : Fin C.n → A) (j : Fin C.n) :
+    KR.elt B C y * Gel C B p j =
+      ∑ l : Fin C.n, Matrix.mulVec (Phim C B p) y ⟨j.1 * C.n + l.1, jl_lt j l⟩ • Gel C B p l := by
+  set cw : Fin C.n → Fin C.n → A := fun mm l => tp (lget (((CwOf C B p).getD j []).getD mm []) l) with hcw
+  have h1 : KR.elt B C y * Gel C B p j = ∑ mm : Fin C.n, y mm • ∑ l : Fin C.n, cw mm l • Gel C B p l := by
+    rw [KR.elt, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun mm _ => ?_
+    rw [smul_mul_assoc, Cw_spec hF hp j mm]
+  have h2 : ∀ l : Fin C.n, Matrix.mulVec (Phim C B p) y ⟨j.1 * C.n + l.1, jl_lt j l⟩ = ∑ mm, y mm * cw mm l := by
+    intro l
+    rw [Matrix.mulVec, dotProduct]
+    refine Finset.sum_congr rfl fun mm _ => ?_
+    rw [Phim_apply, mul_comm]
+  rw [h1]
+  simp only [Finset.smul_sum, smul_smul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  rw [h2 l, Finset.sum_smul]
+
 end Gens
 
 end Risch.GC.R2
