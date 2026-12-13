@@ -7,7 +7,7 @@ then `PLAN.md`. This file holds the rules; `PLAN.md` holds the roadmap.
 
 A Lean 4 / Mathlib formalization of the Risch algorithm, starting with
 rational integration and then transcendental exp/log towers over a field with
-decidable constants. Scope and non-goals: `README.md`, `PLAN.md` §2,
+decidable constants. Scope and non-goals: `README.md` (the v2.0 README is `notes/README-v2.0.md`), `PLAN.md` §2,
 `notes/feasibility.md`.
 
 ## Commands
