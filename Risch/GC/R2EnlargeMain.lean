@@ -800,6 +800,105 @@ lemma newB_den (j : Fin C.n) :
     lget (newBOf C B p).den j = (LcOf C B p * B.den.foldl (· * ·) 1) / gjOf C B p j := by
   simp [newBOf, gjOf, LcOf, njOf, MVL, lget, j.2]
 
+variable [Nontrivial (FF C)]
+
+/-- The shape facts of the old basis the identification needs. -/
+structure Shape (C : Curve K) (B : OrderBasis K) : Prop where
+  denLen : B.den.length = C.n
+  den : ∀ j < C.n, lget B.den j ≠ 0 ∧ (B.num.getD j []).length ≤ C.n
+
+lemma den_mem (hS : Shape C B) (r : Fin C.n) : lget B.den r ∈ B.den := by
+  simp only [lget, List.getD_eq_getElem?_getD]
+  rw [List.getElem?_eq_getElem (by rw [hS.denLen]; exact r.2)]
+  exact List.getElem_mem _
+
+lemma dall_ne (hS : Shape C B) : B.den.foldl (· * ·) 1 ≠ 0 := by
+  refine foldl_mul_ne fun x hx => ?_
+  obtain ⟨r, hr, rfl⟩ := List.getElem_of_mem hx
+  have := (hS.den r (hS.denLen ▸ hr)).1
+  simpa [lget, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hr] using this
+
+lemma Lc_ne (hp : tp p ≠ 0) : LcOf C B p ≠ 0 := by
+  refine foldl_mul_ne fun x hx => ?_
+  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx
+  have hl : (stackDiag (PhiOf C B p) p C.n).2.length = C.n := by simp [stackDiag]
+  have := g2v_ne (B := B) hp ⟨i, hl ▸ hi⟩
+  intro h0; apply this
+  simp only [g2v, lget, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some, h0,
+    CPolynomial.toPoly_zero]
+
+lemma gj_dvd (j : Fin C.n) :
+    tp (gjOf C B p j) ∣ tp (LcOf C B p * B.den.foldl (· * ·) 1) ∧ ∀ x ∈ njOf C B p j, tp (gjOf C B p j) ∣ tp x := by
+  unfold gjOf; dsimp only
+  split_ifs with h0
+  · exact ⟨by simp, fun x _ => by simp⟩
+  · exact gcd_fold_dvd _ _
+
+lemma gj_ne (j : Fin C.n) : gjOf C B p j ≠ 0 := by
+  unfold gjOf; dsimp only; split_ifs with h0
+  · exact one_ne_zero
+  · exact h0
+
+/-- **The new basis element:** `b'_j = (Σ_r MV_{rj}·b_r)/Lc`. -/
+theorem elemR_new (hp : tp p ≠ 0) (hS : Shape C B) (j : Fin C.n) :
+    (newBOf C B p).elemR C j =
+      KR.invA C (tp (LcOf C B p)) * KR.elt B C (fun r => tp (mget (MVL C B p) r j)) := by
+  set dall := B.den.foldl (· * ·) 1 with hdall
+  set gj := gjOf C B p j
+  have hgj := gj_dvd (C := C) (B := B) (p := p) j
+  have hlen : ((newBOf C B p).num.getD j []).length ≤ C.n := by
+    rw [newB_num, List.length_map]
+    exact len_foldl_ladd _ _ fun r hr => by simp only [lscale, List.length_map]; exact (hS.den r hr).2
+  rw [KR.elem_eq C _ j hlen, KR.bE, newB_num, newB_den]
+  -- yval of the normalized numerator
+  have hnum : Risch.GC.K.yval C (njOf C B p j) = algebraMap A (FF C) (tp gj) * Risch.GC.K.yval C ((njOf C B p j).map (· / gj)) := by
+    rw [← Risch.GC.K.yval_lscale]
+    congr 1
+    simp only [lscale, List.map_map]
+    conv_lhs => rw [← List.map_id (njOf C B p j)]
+    refine List.map_congr_left fun x hx => ?_
+    simp only [Function.comp_apply, id]
+    exact (mul_div_of_dvd (gj_ne j) (hgj.2 x hx)).symm
+  have hval : Risch.GC.K.yval C (njOf C B p j) =
+      ∑ r ∈ Finset.range C.n, algebraMap A (FF C) (tp (mget (MVL C B p) r j * (dall / lget B.den r))) *
+        Risch.GC.K.yval C (B.num.getD r []) := by
+    unfold njOf; rw [KR.yval_foldl_ladd]
+    simp only [Risch.GC.K.yval_lscale]
+    rfl
+  have hq0 : tp (LcOf C B p * dall) ≠ 0 := by
+    rw [CPolynomial.toPoly_mul]
+    exact mul_ne_zero (fun h => Lc_ne hp (CPolynomial.toPoly_injective (by rw [h, CPolynomial.toPoly_zero])))
+      (fun h => dall_ne hS (CPolynomial.toPoly_injective (by rw [h, CPolynomial.toPoly_zero])))
+  have hgj0 : tp gj ≠ 0 := fun h => gj_ne (C := C) (B := B) (p := p) j
+    (CPolynomial.toPoly_injective (by rw [h, CPolynomial.toPoly_zero]))
+  have e_den : KR.invA C (tp ((LcOf C B p * dall) / gj)) =
+      algebraMap A (FF C) (tp gj) * KR.invA C (tp (LcOf C B p * dall)) := by
+    obtain ⟨t, ht⟩ := hgj.1
+    have ht0 : t ≠ 0 := by rintro rfl; rw [mul_zero] at ht; exact hq0 ht
+    rw [div_poly_eq, ht, mul_div_cancel_left₀ t hgj0, KR.invA_mul, ← mul_assoc, KR.mul_invA C hgj0, one_mul]
+  have e_num : Risch.GC.K.yval C ((njOf C B p j).map (· / gj)) =
+      KR.invA C (tp gj) * Risch.GC.K.yval C (njOf C B p j) := by
+    rw [hnum, ← mul_assoc, mul_comm (KR.invA C _), KR.mul_invA C hgj0, one_mul]
+  have e_r : ∀ r : Fin C.n, algebraMap A (FF C) (tp (dall / lget B.den r)) * KR.invA C (tp dall) =
+      KR.invA C (tp (lget B.den r)) := by
+    intro r
+    have hr0 : tp (lget B.den r) ≠ 0 := fun h => (hS.den r r.2).1
+      (CPolynomial.toPoly_injective (by rw [h, CPolynomial.toPoly_zero]))
+    rw [div_poly_eq, mul_comm]
+    exact invA_div hr0 (fun h => dall_ne hS (CPolynomial.toPoly_injective (by rw [h, CPolynomial.toPoly_zero])))
+      (dvd_foldl_mul (den_mem hS r))
+  rw [e_num, e_den, hval, CPolynomial.toPoly_mul, KR.invA_mul]
+  have hcancel : KR.invA C (tp gj) * algebraMap A (FF C) (tp gj) = 1 := by
+    rw [mul_comm]; exact KR.mul_invA C hgj0
+  rw [KR.elt, ← Fin.sum_univ_eq_sum_range (fun r => algebraMap A (FF C)
+    (tp (mget (MVL C B p) r j * (dall / lget B.den r))) * Risch.GC.K.yval C (B.num.getD r []))]
+  rw [Finset.mul_sum, Finset.mul_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun r _ => ?_
+  rw [CPolynomial.toPoly_mul, map_mul, KR.bv, KR.bE, Algebra.smul_def, ← e_r r]
+  linear_combination (algebraMap A (FF C) (tp (mget (MVL C B p) r j)) *
+    algebraMap A (FF C) (tp (dall / lget B.den r)) * Risch.GC.K.yval C (B.num.getD r []) *
+    KR.invA C (tp (LcOf C B p)) * KR.invA C (tp dall)) * hcancel
+
 end NewBasis
 
 end Risch.GC.R2
