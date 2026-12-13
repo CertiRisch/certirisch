@@ -275,7 +275,7 @@ definitions and statements, as milestones 3 and 4 did.
 | **C7** | front end: radicals and `RootOf` to one plane model with the checked birational map, the transfer theorem, routing; reach measurement | G0-F 360 + producer, ADR 0045's route 1,251, `Route/Norm` 521 | 5,000–10,000 |
 | **C8** (later) | systems: elimination and the one-curve certificate | — (no analogue) | 8,000–15,000 |
 
-**Total through C7:** 46,300–91,500 (v2: C1's row raised by M8; v1 45,500–90,000), rounded to **50,000–100,000** for the risk in C0/C5. C8 adds 8,000–15,000.
+**Total through C7:** 49,000–96,000 (C1's row signed off at 7,500–14,000, §11.6b; C0 v2 46,300–91,500; v1 45,500–90,000), rounded to **50,000–100,000** for the risk in C0/C5. C8 adds 8,000–15,000.
 Stop triggers as in ADRs 0060/0062: report at each stage's end with the measured size, and stop if a stage exceeds
 its upper estimate by 30 %.
 
@@ -1607,3 +1607,27 @@ evidence is §11.6a's. Three discriminants have only the genus consistency check
 `proto.out`'s decision lines are not meaningful (`gettime` reset inside); only the (c4) columns are. C0 obligation O2
 (a real `checkMaxAt` at infinity on E1's curve) remains a build test: the prototype's certificate at infinity for it
 passed `check.gp`, not Lean.
+
+### 11.11 Build log (branch `adr65-c1b`)
+
+**Checkpoint 1 (2026-12-13): the two riskiest items, and O2.** As the lead asked (§11.6b): stop and report after
+both.
+
+| item | where | lines | estimate it falls under | status |
+|---|---|---|---|---|
+| L2's trace-integrality lemma, D-C1-3 (ii) | `Risch/GC/K/TraceIntegral.lean`: `isIntegral_trace_of_free` (finite free `K`-algebra, not necessarily a field), `trace_mem_range_of_free`; `Test/Adr65TraceIntegral.lean` (on `ℚ × ℚ`, which has zero divisors) | 95 + 20 test | L2, 1,000–2,000 | proved; axioms clean; not yet used (L2 itself is next) |
+| D1, the diagonalization library over `K[x]` | `Risch/GC/Diag.lean` (generic over a commutative ring with Euclidean data: elementary operations as matrix products, least-size pivot, stages by well-founded recursion, `diag_spec`: `U·A₀·V = A`, `Vi·V = 1`, `A` rectangular-diagonal, total); `Risch/GC/DiagPoly.lean` (`eucPoly` with the remainder `a − (a/b)·b`, since CompPoly's `%` is scaled by `lc⁻¹`; the checker's list format; `diagT_spec`: (c3)'s identities as `meq … = true`); `Test/Adr65Diag.lean` | 470 + 117 + 53 test | D1, 1,200–2,000 | proved; axioms clean; the stacked `[Φ mod p ; p·I]` uses the same rectangular `diag`; the gcd/Bézout fields of (c3) belong to the Round-2 round |
+| O2 (re-check R4) | `Test/Adr65O2.lean`: the real `checkMaxAt` on `C.atInf` for `Y³ + xY − x⁷ − 1` with the prototype's certificate for `z^δ w`; the emitted curve equals the library's `C_E1.atInf`; 5 negative controls | 30 test | — | passes |
+
+*Found on the way.* Function-valued matrices in executable code are recomputed at every entry (the compiler
+eta-expands function-valued definitions): a 2×2 diagonalization took 45 s until the state was stored as row arrays,
+after which a 25×5 runs in about 2 s. The rest of C1 keeps matrices in arrays or lists on executable paths.
+
+*Measured.* Tests: `Adr65TraceIntegral` and `Adr65O2` about 3 s each, `Adr65Diag` 2.2 s; peak about 3 GB each.
+D1 was built by a sub-agent of this session on `adr65-c1-d1` (merged into `adr65-c1b`); I re-ran its test file and
+`#print axioms` for `diag_spec` and `diagT_spec` (`propext, Classical.choice, Quot.sound`).
+
+*Projection.* 682 library lines so far against the two items' combined lower estimates (L2's part and D1:
+2,200–4,000 together; the trace lemma is a fraction of L2). Both risky items came in under their estimates. Nothing
+projects C1 past its 14,000 upper estimate, let alone the ~18,200 stop. Next: L2 (`elemR`,
+`span_eq_integralClosure_red`, with the separability patch, D-C1-4), then the Round-2 round.
