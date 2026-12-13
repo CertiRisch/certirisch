@@ -1,3 +1,4 @@
+import Risch.GC.R2T6
 import Risch.GC.R2HOne
 import Risch.GC.R2Complete
 
@@ -28,3 +29,6 @@ open Risch.GC Risch.GC.R2
 #print axioms Risch.GC.R2.finrank_subalgebra_eq_one
 #print axioms Risch.GC.R2.exists_cElt
 #print axioms Risch.GC.R2.evalAtCoords_zero_of_aeval
+#print axioms Risch.GC.R2.discDeg_mono
+#print axioms Risch.GC.R2.round_stop_of_max
+#print axioms Risch.GC.R2.round2_of_max
