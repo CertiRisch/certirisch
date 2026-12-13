@@ -543,6 +543,18 @@ against master.
    - **Generic piece worth upstreaming on its own:** `tube_order_eq`. If `A[y]/(R)` is local with maximal ideal `(π)`,
      `ord Res(R, π) = 1`, and a ring hom `ρ` to `k⟦s⟧` has `ord ρ(π) = 1`, then `ord Res(R, g) = ord ρ(g)`.
 
+9. **Trace integrality for a finite free algebra that need not be a field** (`isIntegral_trace_of_free`,
+   `Risch/GC/K/TraceIntegral.lean`; ADR 0065 §11.11, C1; added at the lead's request, 2026-12-13).
+   - **Statement:** for `A → K → L` with `K` a field and `L` a commutative `K`-algebra, free and finite over `K`,
+     if `x ∈ L` is integral over `A` then `Algebra.trace K L x` is integral over `A` (and lies in `A` when `A` is
+     integrally closed with fraction field `K`: `trace_mem_range_of_free`).
+   - **Mathlib** has this only for a field: `Algebra.isIntegral_trace` assumes `[Field L]` (checked on the pin,
+     ADR 0065 §11.6a). Étale algebras such as `K[y]/(F)` with `F` squarefree but reducible are not covered.
+   - **Proof:** the matrix of multiplication by `x` is annihilated by `x`'s integral equation, so over a splitting
+     field of its characteristic polynomial every eigenvalue is integral; `Polynomial.isIntegral_coeff_of_factors`
+     then makes every coefficient integral, and `trace = −coeff_{n−1}`. About 95 lines, `Test/Adr65TraceIntegral.lean`
+     applies it to `ℚ × ℚ`.
+
 ADR 0062 §2.22b adds `charpoly = minpoly^[L : K(a)]`, through
 `smulTower_leftMulMatrix_algebraMap`, as a candidate.
 
