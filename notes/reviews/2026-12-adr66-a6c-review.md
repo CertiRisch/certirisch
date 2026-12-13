@@ -240,3 +240,28 @@ and the draft compiles cleanly (re-run here).
     unconditional corollary, about 90–180 lines, or a plain statement that the headline is conditional.
 - **At the build:** G-4 (the nondegenerate root-slot test if the checker accepts it, a repeated-root-sum
   doubling test, an even-order case), U-2, M-1 – M-5.
+
+## Resolutions (the main session, 2026-12-13; draft v2, ADR 0066 §13)
+
+The lead's brief is quoted in ADR 0066 §13. Each finding:
+
+| finding | resolution |
+|---|---|
+| G-1 | Done as the reviewer proposed: `hV` on `J \ Z` in the four S/R statements; the tests pass `RealRep.restrict hV`. |
+| G-2 | Done (the lead reversed decision 4). New: `exclSet` (D-Z), `exclSet_discrete`, `contArg_exists_open` (per connected component), `cross_reps_exist`, `run_maps_exist`, `realForm_cross_unconditional` (A6c-U, for the run's own answers). |
+| G-3 | The countable remark is corrected (dense `Λ`, `{0} ∪ {1/n}`), and the prose says "closed and discrete in `J`". G3 stays caught by proof shape, its meaning argued. |
+| U-1 | `removable_not_cont` is relabelled; "the definition plus examples", with the two non-trivial clauses; new `cont_not_cond_interval`. |
+| U-2 | "Exact" is dropped from §3.3, not stated in Lean. The consequence for multiplicity mutants is recorded in §13.1. |
+| G-4 | `path_cross_quad` (kernel run on `2/(x² + 1)`); `path_cross_pair2` (doubling, realized `4π`); `even_order_no_jump`. |
+| M-1 | `ContArg θ'` is kept in the ∃ conjuncts of `path_cross_pair` and `path_cross_pair2`. |
+| M-2 | Restored: `antideriv_unique`, `cross_integral`. |
+| M-3 | Row 1 now cites `integrand_continuousOn` and `realForm_cross_struct`. |
+| M-4 | The prose says "has an analytic extension (`0 ≤ ord v`)". |
+| M-5 | The ∀ forms gain the local-constancy conjunct on `J \ Z`. |
+
+Checks of v2:
+- compile: exit 0, no error or warning, 33 axiom lines all standard;
+- failure sites: 23 of 23 rows pass;
+- mutation: 11 of 11 caught (proofs on).
+
+The reviewer re-checks next.

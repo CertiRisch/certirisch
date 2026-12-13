@@ -1,7 +1,8 @@
 {
  "draft": "DraftA6c.lean",
  "tests": [
-  "TestsA6c.lean"
+  "TestsA6c.lean",
+  "KernelA6c.lean"
  ],
  "helpers": [],
  "equivalent": {},
@@ -47,6 +48,21 @@
    "name": "S2 realForm_cross_exists_struct with the given θ (no re-choice)",
    "old": "        ∀ t ∈ J \\ Z, F t = realForm c V U S θ' t := by\n  have hJZo := open_diff hJo hZd",
    "new": "        ∀ t ∈ J \\ Z, F t = realForm c V U S θ t := by\n  have hJZo := open_diff hJo hZd"
+  },
+  {
+   "name": "Z1 exclSet without the root-sum terms",
+   "old": "    (∃ cu ∈ c.logs, ¬ ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = φ s hs cu.2) ∨\n    (∃ rs ∈ c.roots, ∃ α ∈ rootsC rs,\n      ¬ ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = rootArg (s : ℂ) (φ s hs) rs α)}",
+   "new": "    (∃ cu ∈ c.logs, ¬ ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = φ s hs cu.2) ∨ False}"
+  },
+  {
+   "name": "E2 contArg_exists_open without S continuous on J",
+   "old": "theorem contArg_exists_open (J : Set ℝ) (hJ : IsOpen J) (S : ℝ → ℂ) (hS : ContinuousOn S J)",
+   "new": "theorem contArg_exists_open (J : Set ℝ) (hJ : IsOpen J) (S : ℝ → ℂ) (hS : True)"
+  },
+  {
+   "name": "L1 realForm_cross_struct: F − G_ℝ locally constant on all of J (not J \\ Z)",
+   "old": "      (∀ t ∈ J \\ Z, ∀ᶠ y in 𝓝 t,\n        F y - realForm c V U S θ y = F t - realForm c V U S θ t) ∧\n      ∀ t₁ ∈ J \\ Z, ∀ t₂ ∈ J \\ Z, ∃ k : RootSumX o.n → ℂ → ℤ,\n        (F t₂ - realForm c V U S θ t₂) - (F t₁ - realForm c V U S θ t₁) =\n          -(2 * Real.pi) * (c.roots.map fun rs => ∑ α ∈ rootsC rs, (k rs α : ℝ) * α.im).sum := by\n  have hJZo",
+   "new": "      (∀ t ∈ J, ∀ᶠ y in 𝓝 t,\n        F y - realForm c V U S θ y = F t - realForm c V U S θ t) ∧\n      ∀ t₁ ∈ J \\ Z, ∀ t₂ ∈ J \\ Z, ∃ k : RootSumX o.n → ℂ → ℤ,\n        (F t₂ - realForm c V U S θ t₂) - (F t₁ - realForm c V U S θ t₁) =\n          -(2 * Real.pi) * (c.roots.map fun rs => ∑ α ∈ rootsC rs, (k rs α : ℝ) * α.im).sum := by\n  have hJZo"
   }
  ]
 }

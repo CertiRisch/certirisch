@@ -141,9 +141,31 @@ theorem cont_not_cond :
     simp [Expr.Cond.RealHoldsAt, realValAt] at this
     linarith
 
-/-- **Control (the converse of A6c-C fails, removable kind).** `x·x⁻¹` at `0`: the condition
-`x ≠ 0` fails; the mathematical function extends continuously (`→ 1`), but Lean's reading has the
-junk value `0` there and is not continuous. Removable singularities stay out of A6c (§9). -/
+/-- **Control (the converse of A6c-C fails on a whole interval; review U-1).** `exp(log x)` on
+`(−2, −1)`: the `log` argument's condition fails at every point, yet Lean's reading is `−t` there, with
+the antiderivative `−t²/2`. -/
+theorem cont_not_cond_interval :
+    (∀ t ∈ Set.Ioo (-2 : ℝ) (-1),
+      HasDerivAt (fun s : ℝ => -(s * s) / 2) (realValAt t (.exp (.log .x))) t) ∧
+    ∀ t ∈ Set.Ioo (-2 : ℝ) (-1), ¬ ∀ cd ∈ (Expr.exp (.log .x)).conditions, cd.RealHoldsAt t := by
+  refine ⟨fun t ht => ?_, fun t ht h => ?_⟩
+  · have ht0 : t < 0 := by linarith [ht.2]
+    have hv : realValAt t (.exp (.log .x)) = -t := by
+      show Real.exp (Real.log t) = -t
+      rw [← Real.log_abs, Real.exp_log (abs_pos.2 ht0.ne), abs_of_neg ht0]
+    rw [hv]
+    have h2 : HasDerivAt (fun s : ℝ => -(s * s) / 2) (-(1 * t + t * 1) / 2) t :=
+      ((hasDerivAt_id' t).mul (hasDerivAt_id' t)).neg.div_const 2
+    convert h2 using 1
+    ring
+  · have := h (.logArg .x) (by simp [Expr.conditions, Expr.subterms, Expr.post, Expr.ins])
+    simp [Expr.Cond.RealHoldsAt, realValAt] at this
+    linarith [ht.2]
+
+/-- **Control (removable singularities; review U-1: not a counterexample to A6c-C's converse).**
+`x·x⁻¹` at `0`: neither the conditions hold nor is Lean's reading continuous there (junk value `0`),
+though the mathematical function extends continuously (`→ 1`). So "continuous" read as "the
+function extends continuously" is not covered by A6c; removable singularities stay out (§9). -/
 theorem removable_not_cont :
     Tendsto (fun t => realValAt t (.mul .x (.inv .x))) (𝓝[≠] 0) (𝓝 1) ∧
       ¬ ContinuousAt (fun t => realValAt t (.mul .x (.inv .x))) 0 ∧
@@ -247,7 +269,7 @@ theorem path_cross_excl : ∃ (rc : RepCert) (o : RepOut) (_ : repOf .x rc = .ok
           exact ht
         · filter_upwards [nhdsWithin_le_nhds (eventually_ne_nhds hy)] with t ht
           exact ht)
-      (fun s => (s : ℂ) * s / 2) ctlU (fun _ _ _ => 0) (fun _ _ _ => 0) hV hU
+      (fun s => (s : ℂ) * s / 2) ctlU (fun _ _ _ => 0) (fun _ _ _ => 0) (Risch.Analytic.A6c.RealRep.restrict hV) hU
       (by simp [c]) hU0 (by simp [c]) (by simp [c])
     refine ⟨rc, o, h, c, hc, F, fun t => hF t trivial, fun t ht => ?_⟩
     rw [hFR t ⟨trivial, ht⟩]
@@ -584,7 +606,10 @@ theorem path_cross_pair : ∃ (rc : RepCert) (o : RepOut) (_ : repOf .x rc = .ok
           (fun _ α s => thJ α s) 1) -
         (F (-1) - realForm c (fun s => (s : ℂ) * s / 2) (fun _ _ => 0) (fun _ _ s => (s : ℂ))
           (fun _ α s => thJ α s) (-1)) = -(2 * Real.pi)) ∧
-    (∃ θ' : RootSumX o.n → ℂ → ℝ → ℝ, ∃ F : ℝ → ℝ, (∀ t, HasDerivAt F (realValAt t .x) t) ∧
+    (∃ θ' : RootSumX o.n → ℂ → ℝ → ℝ,
+      (∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 →
+        ContArg (Set.univ \ {0}) (fun s : ℝ => (s : ℂ)) (θ' rs α)) ∧
+      ∃ F : ℝ → ℝ, (∀ t, HasDerivAt F (realValAt t .x) t) ∧
       ∀ t ≠ 0, F t = realForm c (fun s => (s : ℂ) * s / 2) (fun _ _ => 0) (fun _ _ s => (s : ℂ))
         θ' t) ∧
     ¬ ∃ F : ℝ → ℝ, (∀ t, HasDerivAt F (realValAt t .x) t) ∧
@@ -598,20 +623,20 @@ theorem path_cross_pair : ∃ (rc : RepCert) (o : RepOut) (_ : repOf .x rc = .ok
   have hθ : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 →
       ContArg (Set.univ \ {0}) (fun s : ℝ => (s : ℂ)) (thJ α) := fun _ _ α _ _ => contArg_thJ α
   refine ⟨rc, o, h, c, hc, ?_, ?_, ?_⟩
-  · obtain ⟨F, hF, -⟩ := realForm_cross_struct .x rc o h c hc Set.univ isOpen_univ
+  · obtain ⟨F, hF, -, -⟩ := realForm_cross_struct .x rc o h c hc Set.univ isOpen_univ
       isPreconnected_univ (fun s _ => x_cond s) φ hφ htop {0} singleton_discrete
       (fun s => (s : ℂ) * s / 2) (fun _ _ => 0) (fun _ _ s => (s : ℂ))
-      (fun _ α s => thJ α s) hV hU hS (by simp [hl]) hS0 hθ
+      (fun _ α s => thJ α s) (Risch.Analytic.A6c.RealRep.restrict hV) hU hS (by simp [hl]) hS0 hθ
     refine ⟨F, fun t => hF t trivial, ?_⟩
     rw [pair_form c hl hr hR, pair_form c hl hr hR]
     have := antideriv_x_sym (fun t => hF t trivial)
     norm_num
     linarith
-  · obtain ⟨θ', -, F, hF, hFR⟩ := realForm_cross_exists_struct .x rc o h c hc Set.univ isOpen_univ
+  · obtain ⟨θ', hθ', F, hF, hFR⟩ := realForm_cross_exists_struct .x rc o h c hc Set.univ isOpen_univ
       isPreconnected_univ (fun s _ => x_cond s) φ hφ htop {0} singleton_discrete
       (fun s => (s : ℂ) * s / 2) (fun _ _ => 0) (fun _ _ s => (s : ℂ))
-      (fun _ α s => thJ α s) hV hU hS (by simp [hl]) hS0 hθ
-    exact ⟨θ', F, fun t => hF t trivial, fun t ht => hFR t ⟨trivial, ht⟩⟩
+      (fun _ α s => thJ α s) (Risch.Analytic.A6c.RealRep.restrict hV) hU hS (by simp [hl]) hS0 hθ
+    exact ⟨θ', hθ', F, fun t => hF t trivial, fun t ht => hFR t ⟨trivial, ht⟩⟩
   · rintro ⟨F, hF, hFR⟩
     have h1 := hFR 1 one_ne_zero
     have h2 := hFR (-1) (by norm_num)
@@ -667,7 +692,10 @@ theorem path_cross_pair2 : ∃ (rc : RepCert) (o : RepOut) (_ : repOf .x rc = .o
           (fun _ α s => thJ α s) 1) -
         (F (-1) - realForm c (fun s => (s : ℂ) * s / 2) (fun _ _ => 0) (fun _ _ s => (s : ℂ))
           (fun _ α s => thJ α s) (-1)) = -(4 * Real.pi)) ∧
-    (∃ θ' : RootSumX o.n → ℂ → ℝ → ℝ, ∃ F : ℝ → ℝ, (∀ t, HasDerivAt F (realValAt t .x) t) ∧
+    (∃ θ' : RootSumX o.n → ℂ → ℝ → ℝ,
+      (∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 →
+        ContArg (Set.univ \ {0}) (fun s : ℝ => (s : ℂ)) (θ' rs α)) ∧
+      ∃ F : ℝ → ℝ, (∀ t, HasDerivAt F (realValAt t .x) t) ∧
       ∀ t ≠ 0, F t = realForm c (fun s => (s : ℂ) * s / 2) (fun _ _ => 0) (fun _ _ s => (s : ℂ))
         θ' t) := by
   have hok := ctlPair2X_ok
@@ -704,20 +732,20 @@ theorem path_cross_pair2 : ∃ (rc : RepCert) (o : RepOut) (_ : repOf .x rc = .o
         ContArg (Set.univ \ {0}) (fun s : ℝ => (s : ℂ)) (thJ α) :=
       fun _ _ α _ _ => contArg_thJ α
     refine ⟨rc, o, h, c, hc, hcr, ?_, ?_⟩
-    · obtain ⟨F, hF, -⟩ := realForm_cross_struct .x rc o h c hc Set.univ isOpen_univ
+    · obtain ⟨F, hF, -, -⟩ := realForm_cross_struct .x rc o h c hc Set.univ isOpen_univ
         isPreconnected_univ (fun s _ => x_cond s) φ hφ htop {0} singleton_discrete
         (fun s => (s : ℂ) * s / 2) (fun _ _ => 0) (fun _ _ s => (s : ℂ))
-        (fun _ α s => thJ α s) hV hU hS (by simp [hcl]) hS0' hθ
+        (fun _ α s => thJ α s) (Risch.Analytic.A6c.RealRep.restrict hV) hU hS (by simp [hcl]) hS0' hθ
       refine ⟨F, fun t => hF t trivial, ?_⟩
       rw [pair2_form c hcl hcr hR, pair2_form c hcl hcr hR]
       have := antideriv_x_sym (fun t => hF t trivial)
       norm_num
       linarith
-    · obtain ⟨θ', -, F, hF, hFR⟩ := realForm_cross_exists_struct .x rc o h c hc Set.univ
+    · obtain ⟨θ', hθ', F, hF, hFR⟩ := realForm_cross_exists_struct .x rc o h c hc Set.univ
         isOpen_univ isPreconnected_univ (fun s _ => x_cond s) φ hφ htop {0} singleton_discrete
         (fun s => (s : ℂ) * s / 2) (fun _ _ => 0) (fun _ _ s => (s : ℂ))
-        (fun _ α s => thJ α s) hV hU hS (by simp [hcl]) hS0' hθ
-      exact ⟨θ', F, fun t => hF t trivial, fun t ht => hFR t ⟨trivial, ht⟩⟩
+        (fun _ α s => thJ α s) (Risch.Analytic.A6c.RealRep.restrict hV) hU hS (by simp [hcl]) hS0' hθ
+      exact ⟨θ', hθ', F, fun t => hF t trivial, fun t ht => hFR t ⟨trivial, ht⟩⟩
   · simp at hok
 
 /-! ## An even-order zero (`m = 2`): no forced jump -/
@@ -803,7 +831,7 @@ theorem path_x_headline : ∃ (rc : RepCert) (o : RepOut) (h : repOf .x rc = .ok
     obtain ⟨θ', -, F, hF, hFR⟩ := realForm_cross_exists .x rc o h c hc hr Set.univ isOpen_univ
       isPreconnected_univ (fun s _ => x_cond s) φ hφ htop ∅ (fun _ _ => Eventually.of_forall
         fun _ h => h) (fun s => (s : ℂ) * s / 2) (fun _ _ => 0) (fun _ _ _ => 0)
-      (fun _ _ _ => 0) hV (by simp [hl]) (by simp [hro]) (by simp [hl]) (by simp [hro])
+      (fun _ _ _ => 0) (Risch.Analytic.A6c.RealRep.restrict hV) (by simp [hl]) (by simp [hro]) (by simp [hl]) (by simp [hro])
       (by simp [hro])
     refine ⟨rc, o, h, c, hc, hr, θ', F, fun t => hF t trivial, fun t => ?_⟩
     have h1 := hFR t ⟨trivial, fun h => h⟩
@@ -824,12 +852,19 @@ end Risch.Analytic.TestsA6c
 #print axioms Risch.Analytic.A6c.realForm_cross
 #print axioms Risch.Analytic.A6c.realForm_cross_exists_struct
 #print axioms Risch.Analytic.A6c.realForm_cross_exists
+#print axioms Risch.Analytic.A6c.contArg_exists_open
+#print axioms Risch.Analytic.A6c.exclSet_discrete
+#print axioms Risch.Analytic.A6c.cross_reps_exist
+#print axioms Risch.Analytic.A6c.realForm_cross_unconditional
+#print axioms Risch.Analytic.A6c.antideriv_unique
+#print axioms Risch.Analytic.A6c.cross_integral
 #print axioms Risch.Analytic.TestsA6c.crossK_needs_analytic
 #print axioms Risch.Analytic.TestsA6c.forced_jump
 #print axioms Risch.Analytic.TestsA6c.forced_jump_hyps
 #print axioms Risch.Analytic.TestsA6c.no_antideriv_inv
 #print axioms Risch.Analytic.TestsA6c.cont_not_cond
 #print axioms Risch.Analytic.TestsA6c.removable_not_cont
+#print axioms Risch.Analytic.TestsA6c.cont_not_cond_interval
 #print axioms Risch.Analytic.TestsA6c.path_cross_excl
 #print axioms Risch.Analytic.TestsA6c.noJump_false
 #print axioms Risch.Analytic.TestsA6c.globalNoCont_false

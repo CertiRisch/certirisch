@@ -513,8 +513,8 @@ theorem const_Ioo {G : ℝ → ℝ} {a b : ℝ} (hG : ∀ y ∈ Set.Ioo a b, Has
     (fun u hu => (hG u hu).deriv) hy hw
 
 /-- **A6c-G (global assembly).** On an open preconnected `J` where `f` is continuous, if `R` is
-an antiderivative of `f` off a set `Z` that is discrete in `J` (every point of `J` has a
-punctured neighbourhood free of `Z`), and at every `z ∈ Z` the one-sided limits of `R` exist and
+an antiderivative of `f` off a set `Z` that is closed and discrete in `J` (every point of `J`, points of
+`Z` included, has a punctured neighbourhood free of `Z`), and at every `z ∈ Z` the one-sided limits of `R` exist and
 differ by an element of the subgroup `Λ`, then `f` has an antiderivative `F` on all of `J`, and
 `F − R` takes values in one coset of `Λ` on `J \ Z`. -/
 theorem cross_global {J Z : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J) {f R : ℝ → ℝ}
@@ -844,9 +844,9 @@ open Classical
 /-- **A6c-S∀ (the ∀ form, structure form).** For any certificate `c` that `checkTowerIntegral`
 accepts on the run's tower and top value: on
 any open preconnected `J` where ADR 0026's conditions hold, for any family of the run's maps on
-`J`, any set `Z` discrete in `J` (every point of `J` has a punctured neighbourhood free of `Z`;
-for instance the excluded points, ADR 0049's A6-ZR), any representatives of `v` on `J` and of the
-log arguments and root-sum terms on `J \ Z`, nonzero there, and any continuous arguments on
+`J`, any set `Z` closed and discrete in `J` (every point of `J`, points of `Z` included, has a punctured
+neighbourhood free of `Z`; for instance the excluded points, `exclSet_discrete`), any representatives
+of `v`, the log arguments and the root-sum terms on `J \ Z`, nonzero there, and any continuous arguments on
 `J \ Z` of the terms at non-real roots: the real integrand has an antiderivative `F` on all of
 `J`, and between any two points of `J \ Z`, `F − G_ℝ` changes by `−2π·Σ_rs Σ_α k_{rs,α}·Im α`
 with integers `k` (keyed by the root-sum value and root; the list sum carries multiplicities). -/
@@ -860,7 +860,7 @@ theorem realForm_cross_struct (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf 
     (Z : Set ℝ) (hZd : ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ Z)
     (V : ℝ → ℂ) (U : Lvl o.n → ℝ → ℂ) (S : RootSumX o.n → ℂ → ℝ → ℂ)
     (θ : RootSumX o.n → ℂ → ℝ → ℝ)
-    (hV : RealRep J (fun s hs => φ s hs c.v) V)
+    (hV : RealRep (J \ Z) (fun s hs => φ s hs.1 c.v) V)
     (hU : ∀ cu ∈ c.logs, RealRep (J \ Z) (fun s hs => φ s hs.1 cu.2) (U cu.2))
     (hS : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
       RealRep (J \ Z) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (S rs α))
@@ -868,6 +868,8 @@ theorem realForm_cross_struct (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf 
     (hS0 : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s ∈ J \ Z, S rs α s ≠ 0)
     (hθ : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → ContArg (J \ Z) (S rs α) (θ rs α)) :
     ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (realValAt t e) t) ∧
+      (∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t,
+        F y - realForm c V U S θ y = F t - realForm c V U S θ t) ∧
       ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z, ∃ k : RootSumX o.n → ℂ → ℤ,
         (F t₂ - realForm c V U S θ t₂) - (F t₁ - realForm c V U S θ t₁) =
           -(2 * Real.pi) * (c.roots.map fun rs => ∑ α ∈ rootsC rs, (k rs α : ℝ) * α.im).sum := by
@@ -876,7 +878,7 @@ theorem realForm_cross_struct (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf 
   have hR : ∀ t ∈ J \ Z, HasDerivAt (realForm c V U S θ) (realValAt t e) t :=
     realForm_hasDerivAt_struct e o c hc (J \ Z) hJZo (fun s hs => hcond s hs.1)
       (fun s hs => φ s hs.1) (fun s hs => hφ s hs.1) (fun s hs => htop s hs.1) V U S θ
-      (Risch.Analytic.A6c.RealRep.restrict hV) hU hS hU0 hS0 hθ
+      hV hU hS hU0 hS0 hθ
   -- the jumps at the points of `Z` in `J`
   have hcoh := run_coherent e rc o h J hcond φ hφ
   have hjump : ∀ z ∈ J, z ∈ Z → ∃ Lm Lp : ℝ, Tendsto (realForm c V U S θ) (𝓝[<] z) (𝓝 Lm) ∧
@@ -926,7 +928,7 @@ theorem realForm_cross_struct (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf 
       hεP (by rw [Real.dist_eq, abs_lt]; constructor <;> linarith [ht.1, ht.2]) ht.1.ne'
     -- the real representatives agree with the coherent functions near `z`
     have hVr : ∀ᶠ t : ℝ in 𝓝[≠] z, V t = Av t := by
-      filter_upwards [rep_agree subset_rfl hAvm hAvn hV, hpd] with t h1 h2 using h1 h2.1
+      filter_upwards [rep_agree Set.sdiff_subset hAvm hAvn hV, hpd] with t h1 h2 using h1 h2
     have hUr : ∀ i ∈ slots c, ∀ᶠ t : ℝ in 𝓝[≠] z, slotFun c U S i t = A i t := by
       rintro (i | x) hi
       · filter_upwards [rep_agree Set.sdiff_subset (hAm (Sum.inl i)) (hAn (Sum.inl i))
@@ -959,7 +961,8 @@ theorem realForm_cross_struct (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf 
     exact ⟨Lm, Lp, hRe ▸ hLm, hRe ▸ hLp, k, hk.symm⟩
   obtain ⟨F, hF, hFΛ⟩ := cross_global hJo hJc (integrand_continuousOn e hJo hcond) hZd hR
     (lamHom c).range hjump
-  refine ⟨F, hF, fun t₁ ht₁ t₂ ht₂ => ?_⟩
+  refine ⟨F, hF, fun t ht => const_near hJZo (fun y hy => by
+    have := (hF y hy.1).sub (hR y hy); rwa [sub_self] at this) ht, fun t₁ ht₁ t₂ ht₂ => ?_⟩
   obtain ⟨k, hk⟩ := hFΛ t₁ ht₁ t₂ ht₂
   refine ⟨fun rs α => k (Sum.inr ⟨rs, α⟩), ?_⟩
   rw [← hk]
@@ -969,9 +972,9 @@ theorem realForm_cross_struct (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf 
 
 /-- **A6c-R∀ (the ∀ form).** If `integrateExpr e` answers `integral` with certificate `c`, then on
 any open preconnected `J` where ADR 0026's conditions hold, for any family of the run's maps on
-`J`, any set `Z` discrete in `J` (every point of `J` has a punctured neighbourhood free of `Z`;
-for instance the excluded points, ADR 0049's A6-ZR), any representatives of `v` on `J` and of the
-log arguments and root-sum terms on `J \ Z`, nonzero there, and any continuous arguments on
+`J`, any set `Z` closed and discrete in `J` (every point of `J`, points of `Z` included, has a punctured
+neighbourhood free of `Z`; for instance the excluded points, `exclSet_discrete`), any representatives
+of `v`, the log arguments and the root-sum terms on `J \ Z`, nonzero there, and any continuous arguments on
 `J \ Z` of the terms at non-real roots: the real integrand has an antiderivative `F` on all of
 `J`, and between any two points of `J \ Z`, `F − G_ℝ` changes by `−2π·Σ_rs Σ_α k_{rs,α}·Im α`
 with integers `k` (keyed by the root-sum value and root; the list sum carries multiplicities). -/
@@ -986,7 +989,7 @@ theorem realForm_cross (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = 
     (Z : Set ℝ) (hZd : ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ Z)
     (V : ℝ → ℂ) (U : Lvl o.n → ℝ → ℂ) (S : RootSumX o.n → ℂ → ℝ → ℂ)
     (θ : RootSumX o.n → ℂ → ℝ → ℝ)
-    (hV : RealRep J (fun s hs => φ s hs c.v) V)
+    (hV : RealRep (J \ Z) (fun s hs => φ s hs.1 c.v) V)
     (hU : ∀ cu ∈ c.logs, RealRep (J \ Z) (fun s hs => φ s hs.1 cu.2) (U cu.2))
     (hS : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
       RealRep (J \ Z) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (S rs α))
@@ -994,6 +997,8 @@ theorem realForm_cross (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = 
     (hS0 : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s ∈ J \ Z, S rs α s ≠ 0)
     (hθ : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → ContArg (J \ Z) (S rs α) (θ rs α)) :
     ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (realValAt t e) t) ∧
+      (∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t,
+        F y - realForm c V U S θ y = F t - realForm c V U S θ t) ∧
       ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z, ∃ k : RootSumX o.n → ℂ → ℤ,
         (F t₂ - realForm c V U S θ t₂) - (F t₁ - realForm c V U S θ t₁) =
           -(2 * Real.pi) * (c.roots.map fun rs => ∑ α ∈ rootsC rs, (k rs α : ℝ) * α.im).sum := by
@@ -1017,7 +1022,7 @@ theorem realForm_cross_exists_struct (e : Expr) (rc : RepCert) (o : RepOut)
     (Z : Set ℝ) (hZd : ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ Z)
     (V : ℝ → ℂ) (U : Lvl o.n → ℝ → ℂ) (S : RootSumX o.n → ℂ → ℝ → ℂ)
     (θ : RootSumX o.n → ℂ → ℝ → ℝ)
-    (hV : RealRep J (fun s hs => φ s hs c.v) V)
+    (hV : RealRep (J \ Z) (fun s hs => φ s hs.1 c.v) V)
     (hU : ∀ cu ∈ c.logs, RealRep (J \ Z) (fun s hs => φ s hs.1 cu.2) (U cu.2))
     (hS : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
       RealRep (J \ Z) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (S rs α))
@@ -1029,13 +1034,13 @@ theorem realForm_cross_exists_struct (e : Expr) (rc : RepCert) (o : RepOut)
       ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (realValAt t e) t) ∧
         ∀ t ∈ J \ Z, F t = realForm c V U S θ' t := by
   have hJZo := open_diff hJo hZd
-  obtain ⟨F, hF, hΛ⟩ := realForm_cross_struct e rc o h c hc J hJo hJc hcond φ hφ htop Z hZd V U S θ
+  obtain ⟨F, hF, -, hΛ⟩ := realForm_cross_struct e rc o h c hc J hJo hJc hcond φ hφ htop Z hZd V U S θ
     hV hU hS hU0 hS0 hθ
   set R := realForm c V U S θ
   have hR : ∀ t ∈ J \ Z, HasDerivAt R (realValAt t e) t :=
     realForm_hasDerivAt_struct e o c hc (J \ Z) hJZo (fun s hs => hcond s hs.1)
       (fun s hs => φ s hs.1) (fun s hs => hφ s hs.1) (fun s hs => htop s hs.1) V U S θ
-      (Risch.Analytic.A6c.RealRep.restrict hV) hU hS hU0 hS0 hθ
+      hV hU hS hU0 hS0 hθ
   have hFR : ∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t, F y - R y = F t - R t := fun t ht =>
     const_near hJZo (fun y hy => by
       have := (hF y hy.1).sub (hR y hy); rwa [sub_self] at this) ht
@@ -1088,7 +1093,7 @@ theorem realForm_cross_exists (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf 
     (Z : Set ℝ) (hZd : ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ Z)
     (V : ℝ → ℂ) (U : Lvl o.n → ℝ → ℂ) (S : RootSumX o.n → ℂ → ℝ → ℂ)
     (θ : RootSumX o.n → ℂ → ℝ → ℝ)
-    (hV : RealRep J (fun s hs => φ s hs c.v) V)
+    (hV : RealRep (J \ Z) (fun s hs => φ s hs.1 c.v) V)
     (hU : ∀ cu ∈ c.logs, RealRep (J \ Z) (fun s hs => φ s hs.1 cu.2) (U cu.2))
     (hS : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
       RealRep (J \ Z) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (S rs α))
@@ -1102,6 +1107,233 @@ theorem realForm_cross_exists (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf 
   have _ := hr
   exact realForm_cross_exists_struct e rc o h c hc J hJo hJc hcond φ hφ htop Z hZd V U S θ hV hU
     hS hU0 hS0 hθ
+
+
+/-! ## A6c-E: the hypotheses can be met (review G-2) -/
+
+/-- Continuous arguments on any open `J ⊆ ℝ`: on each connected component (an open interval) by
+A6b-E, glued (review G-2; ADR 0050 Q3's per-component version). -/
+theorem contArg_exists_open (J : Set ℝ) (hJ : IsOpen J) (S : ℝ → ℂ) (hS : ContinuousOn S J)
+    (hS0 : ∀ t ∈ J, S t ≠ 0) : ∃ θ : ℝ → ℝ, ContArg J S θ := by
+  classical
+  let Θ : Set ℝ → ℝ → ℝ := fun K => if h : ∃ θ', ContArg K S θ' then h.choose else fun _ => 0
+  have hΘ : ∀ t ∈ J, ContArg (connectedComponentIn J t) S (Θ (connectedComponentIn J t)) := by
+    intro t _
+    have hK := hJ.connectedComponentIn (x := t)
+    have h : ∃ θ', ContArg (connectedComponentIn J t) S θ' :=
+      contArg_exists _ hK isPreconnected_connectedComponentIn.ordConnected.convex S
+        (hS.mono (connectedComponentIn_subset J t))
+        (fun y hy => hS0 y (connectedComponentIn_subset J t hy))
+    simp only [Θ, h, ↓reduceDIte]; exact h.choose_spec
+  refine ⟨fun t => if t ∈ J then Θ (connectedComponentIn J t) t else 0, fun t ht => ?_,
+    fun t ht => ?_⟩
+  · have hK := hJ.connectedComponentIn (x := t)
+    have hc : ContinuousAt (Θ (connectedComponentIn J t)) t :=
+      (hΘ t ht).1.continuousAt (hK.mem_nhds (mem_connectedComponentIn ht))
+    refine (hc.congr ?_).continuousWithinAt
+    filter_upwards [hK.mem_nhds (mem_connectedComponentIn ht)] with y hy
+    have hyJ : y ∈ J := connectedComponentIn_subset J t hy
+    simp only [hyJ, ↓reduceIte, ← connectedComponentIn_eq hy]
+  · simp only [ht, ↓reduceIte]
+    exact (hΘ t ht).2 t (mem_connectedComponentIn ht)
+
+/-- **D-Z (the excluded set; for sign-off as it appears in A6c-E).** The points of `J` where some log
+argument or root-sum term has no local logarithm for the given map. -/
+def exclSet {n : ℕ} {T : Tower n} {f₀ : Lvl n} (J : Set ℝ)
+    (φ : ∀ s : ℝ, s ∈ J → (Lvl n →+* M (s : ℂ))) (c : TowerIntegralCert T f₀) : Set ℝ :=
+  {s | ∃ hs : s ∈ J,
+    (∃ cu ∈ c.logs, ¬ ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = φ s hs cu.2) ∨
+    (∃ rs ∈ c.roots, ∃ α ∈ rootsC rs,
+      ¬ ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = rootArg (s : ℂ) (φ s hs) rs α)}
+
+/-- **A6c-E1.** For a checked certificate, an open `J` with ADR 0026's conditions and any family of
+the run's maps, the excluded set is closed and discrete in `J`: every point of `J` has a punctured
+neighbourhood free of it (from ADR 0049's A6-ZR). -/
+theorem exclSet_discrete (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (J : Set ℝ) (hJo : IsOpen J) (hcond : ∀ s ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt s)
+    (φ : ∀ s : ℝ, s ∈ J → (Lvl o.n →+* M (s : ℂ)))
+    (hφ : ∀ s (hs : s ∈ J), IsRep e.subterms o.T o.vals (cSDom s).toExpLog (X (s : ℂ)) (φ s hs)) :
+    ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ exclSet J φ c := by
+  obtain ⟨hlog, hroot⟩ := run_branches_codiscrete e rc o h c hc J hJo hcond φ hφ
+  intro x hx
+  have hl : ∀ᶠ t in 𝓝[≠] x, ∀ cu ∈ c.logs.toFinset, t ∈ J →
+      ∀ hs : t ∈ J, ∃ b ∈ AnG (t : ℂ), expAn (t : ℂ) b = φ t hs cu.2 := by
+    refine (Filter.eventually_all_finset _).2 fun cu hcu => ?_
+    have := (mem_codiscreteWithin.1 (hlog cu (List.mem_toFinset.1 hcu)) x hx)
+    filter_upwards [Filter.disjoint_principal_right.1 this] with t ht htJ
+    by_contra hne
+    exact ht ⟨htJ, hne⟩
+  have hr : ∀ᶠ t in 𝓝[≠] x, ∀ rs ∈ c.roots.toFinset, ∀ α ∈ rootsC rs, t ∈ J →
+      ∀ hs : t ∈ J, ∃ b ∈ AnG (t : ℂ), expAn (t : ℂ) b = rootArg (t : ℂ) (φ t hs) rs α := by
+    refine (Filter.eventually_all_finset _).2 fun rs hrs => ?_
+    refine (Filter.eventually_all_finset _).2 fun α hα => ?_
+    have := (mem_codiscreteWithin.1 (hroot rs (List.mem_toFinset.1 hrs) α hα) x hx)
+    filter_upwards [Filter.disjoint_principal_right.1 this] with t ht htJ
+    by_contra hne
+    exact ht ⟨htJ, hne⟩
+  filter_upwards [hl, hr] with t hl hr
+  rintro ⟨htJ, (⟨cu, hcu, hne⟩ | ⟨rs, hrs, α, hα, hne⟩)⟩
+  · exact hne (hl cu (List.mem_toFinset.2 hcu) htJ htJ)
+  · exact hne (hr rs (List.mem_toFinset.2 hrs) α hα htJ htJ)
+
+theorem CohF.restrict {J Z : Set ℝ} {p : ∀ s : ℝ, s ∈ J → M (s : ℂ)} (hp : CohF J p) :
+    CohF (J \ Z) (fun s hs => p s hs.1) := fun r hr => by
+  obtain ⟨A, hA⟩ := hp r hr.1
+  exact ⟨A, hA.mono fun s hs hsJ => hs hsJ.1⟩
+
+/-- **A6c-E (the hypotheses of A6c-S/R can be met).** For a checked certificate, an open `J` with
+ADR 0026's conditions and any family of the run's maps, with `Z` the excluded set: representatives of
+`v`, the log arguments and the root-sum terms on `J \ Z` exist, nonzero there, and continuous
+arguments of every root-sum term on `J \ Z`. -/
+theorem cross_reps_exist (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (J : Set ℝ) (hJo : IsOpen J) (hcond : ∀ s ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt s)
+    (φ : ∀ s : ℝ, s ∈ J → (Lvl o.n →+* M (s : ℂ)))
+    (hφ : ∀ s (hs : s ∈ J), IsRep e.subterms o.T o.vals (cSDom s).toExpLog (X (s : ℂ)) (φ s hs))
+    (htop : ∀ s (hs : s ∈ J), φ s hs o.top = e.eval (cSDom s).toExpLog (X (s : ℂ))) :
+    ∃ (V : ℝ → ℂ) (U : Lvl o.n → ℝ → ℂ) (S : RootSumX o.n → ℂ → ℝ → ℂ)
+      (θ : RootSumX o.n → ℂ → ℝ → ℝ),
+      RealRep (J \ exclSet J φ c) (fun s hs => φ s hs.1 c.v) V ∧
+      (∀ cu ∈ c.logs, RealRep (J \ exclSet J φ c) (fun s hs => φ s hs.1 cu.2) (U cu.2)) ∧
+      (∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, RealRep (J \ exclSet J φ c)
+        (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (S rs α)) ∧
+      (∀ cu ∈ c.logs, ∀ s ∈ J \ exclSet J φ c, U cu.2 s ≠ 0) ∧
+      (∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s ∈ J \ exclSet J φ c, S rs α s ≠ 0) ∧
+      (∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ContArg (J \ exclSet J φ c) (S rs α) (θ rs α)) := by
+  classical
+  set Z := exclSet J φ c
+  have hJZ : IsOpen (J \ Z) := open_diff hJo (exclSet_discrete e rc o h c hc J hJo hcond φ hφ)
+  have hcoh := run_coherent e rc o h J hcond φ hφ
+  -- off `Z` every term has a branch
+  have hlb : ∀ s (hs : s ∈ J \ Z), ∀ cu ∈ c.logs,
+      ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = φ s hs.1 cu.2 := fun s hs cu hcu => by
+    by_contra hne; exact hs.2 ⟨hs.1, .inl ⟨cu, hcu, hne⟩⟩
+  have hrb : ∀ s (hs : s ∈ J \ Z), ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
+      ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = rootArg (s : ℂ) (φ s hs.1) rs α :=
+    fun s hs rs hrs α hα => by
+      by_contra hne; exact hs.2 ⟨hs.1, .inr ⟨rs, hrs, α, hα, hne⟩⟩
+  have hfree : ∀ s (hs : s ∈ J \ Z), ∃ (ℓ : Lvl o.n → M (s : ℂ)) (ρ : RootSumX o.n → ℂ → M (s : ℂ)),
+      LogBranches (s : ℂ) (φ s hs.1) c ℓ ∧ RootBranches (s : ℂ) (φ s hs.1) c ρ := fun s hs => by
+    refine ⟨fun a => if h : ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = φ s hs.1 a then h.choose else 0,
+      fun rs α => if h : ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = rootArg (s : ℂ) (φ s hs.1) rs α
+        then h.choose else 0, fun cu hcu => ?_, fun rs hrs α hα => ?_⟩
+    · have h := hlb s hs cu hcu
+      simp only [h, ↓reduceDIte]; exact h.choose_spec
+    · have h := hrb s hs rs hrs α hα
+      simp only [h, ↓reduceDIte]; exact h.choose_spec
+  have hvA : ∀ s (hs : s ∈ J \ Z), φ s hs.1 c.v ∈ AnG (s : ℂ) := fun s hs => by
+    obtain ⟨ℓ, ρ, hℓ, hρ⟩ := hfree s hs
+    obtain ⟨hF, hev, -⟩ := integrand_real e (hcond s hs.1)
+    have hd := integral_germ_struct e o c hc (s : ℂ) _ (φ s hs.1) (hφ s hs.1) (htop s hs.1) ℓ ρ
+      hℓ hρ
+    rw [hev] at hd
+    exact v_mem_AnG c (φ s hs.1) ℓ ρ hℓ hρ (anG_of_deriv _ hF hd)
+  have hlogA : ∀ cu ∈ c.logs, ∀ s (hs : s ∈ J \ Z), φ s hs.1 cu.2 ∈ AnG (s : ℂ) :=
+    fun cu hcu s hs => by
+      obtain ⟨g, hg, -, he⟩ := (branch_exists_iff (s : ℂ) _).1 (hlb s hs cu hcu)
+      exact ⟨g, hg, he⟩
+  have hrootA : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s (hs : s ∈ J \ Z),
+      rootArg (s : ℂ) (φ s hs.1) rs α ∈ AnG (s : ℂ) := fun rs hrs α hα s hs => by
+    obtain ⟨g, hg, -, he⟩ := (branch_exists_iff (s : ℂ) _).1 (hrb s hs rs hrs α hα)
+    exact ⟨g, hg, he⟩
+  obtain ⟨V, hV⟩ := realRep_exists (J \ Z) hJZ _ (CohF.restrict (hcoh c.v)) hvA
+  let U : Lvl o.n → ℝ → ℂ := fun a =>
+    if h : ∃ U', RealRep (J \ Z) (fun s hs => φ s hs.1 a) U' then h.choose else fun _ => 0
+  have hU : ∀ cu ∈ c.logs, RealRep (J \ Z) (fun s hs => φ s hs.1 cu.2) (U cu.2) := fun cu hcu => by
+    have h : ∃ U', RealRep (J \ Z) (fun s hs => φ s hs.1 cu.2) U' :=
+      realRep_exists (J \ Z) hJZ _ (CohF.restrict (hcoh cu.2)) (hlogA cu hcu)
+    simp only [U, h, ↓reduceDIte]; exact h.choose_spec
+  let S : RootSumX o.n → ℂ → ℝ → ℂ := fun rs α =>
+    if h : ∃ S', RealRep (J \ Z) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) S' then h.choose
+    else fun _ => 0
+  have hS : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
+      RealRep (J \ Z) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (S rs α) := fun rs hrs α hα => by
+    have h : ∃ S', RealRep (J \ Z) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) S' :=
+      realRep_exists (J \ Z) hJZ _ (CohF.restrict (rootArg_coherent J φ hcoh rs α))
+        (hrootA rs hrs α hα)
+    simp only [S, h, ↓reduceDIte]; exact h.choose_spec
+  have hU0 : ∀ cu ∈ c.logs, ∀ s ∈ J \ Z, U cu.2 s ≠ 0 := fun cu hcu s hs =>
+    (hU cu hcu).ne_zero hs (hlb s hs cu hcu)
+  have hS0 : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s ∈ J \ Z, S rs α s ≠ 0 := fun rs hrs α hα s hs =>
+    (hS rs hrs α hα).ne_zero hs (hrb s hs rs hrs α hα)
+  let θ : RootSumX o.n → ℂ → ℝ → ℝ := fun rs α =>
+    if h : ∃ θ', ContArg (J \ Z) (S rs α) θ' then h.choose else fun _ => 0
+  have hθ : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ContArg (J \ Z) (S rs α) (θ rs α) :=
+    fun rs hrs α hα => by
+      have h : ∃ θ', ContArg (J \ Z) (S rs α) θ' :=
+        contArg_exists_open _ hJZ _ (hS rs hrs α hα).continuousOn (hS0 rs hrs α hα)
+      simp only [θ, h, ↓reduceDIte]; exact h.choose_spec
+  exact ⟨V, U, S, θ, hV, hU, hS, hU0, hS0, hθ⟩
+
+/-- The run's maps exist on any `J` where ADR 0026's conditions hold (A5a-R). -/
+theorem run_maps_exist (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (J : Set ℝ)
+    (hJ : ∀ s ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt s) :
+    ∃ φ : ∀ s : ℝ, s ∈ J → (Lvl o.n →+* M (s : ℂ)),
+      (∀ s (hs : s ∈ J), IsRep e.subterms o.T o.vals (cSDom s).toExpLog (X (s : ℂ)) (φ s hs)) ∧
+      (∀ s (hs : s ∈ J), φ s hs o.top = e.eval (cSDom s).toExpLog (X (s : ℂ))) := by
+  choose φ hφ using fun s (hs : s ∈ J) => (integral_germ_real e rc o h c hc hr s (hJ s hs)).2.1
+  exact ⟨φ, fun s hs => (hφ s hs).1, fun s hs => (hφ s hs).2⟩
+
+/-- **A6c-U (the unconditional corollary; review G-2).** If `integrateExpr e` answers `integral`,
+then on any open interval `J` where ADR 0026's conditions hold there are the run's maps on `J`, the
+excluded set `Z` (closed and discrete in `J`), representatives on `J \ Z` and continuous arguments
+on `J \ Z` such that the certificate's real form is the restriction to `J \ Z` of one
+antiderivative of the real integrand on all of `J`. -/
+theorem realForm_cross_unconditional (e : Expr) (rc : RepCert) (o : RepOut)
+    (h : repOf e rc = .ok o) (c : TowerIntegralCert o.T o.top)
+    (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc))
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hcond : ∀ s ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt s) :
+    ∃ φ : ∀ s : ℝ, s ∈ J → (Lvl o.n →+* M (s : ℂ)),
+      (∀ s (hs : s ∈ J), IsRep e.subterms o.T o.vals (cSDom s).toExpLog (X (s : ℂ)) (φ s hs)) ∧
+      (∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ exclSet J φ c) ∧
+      ∃ (V : ℝ → ℂ) (U : Lvl o.n → ℝ → ℂ) (S : RootSumX o.n → ℂ → ℝ → ℂ)
+        (θ : RootSumX o.n → ℂ → ℝ → ℝ),
+        RealRep (J \ exclSet J φ c) (fun s hs => φ s hs.1 c.v) V ∧
+        (∀ cu ∈ c.logs, RealRep (J \ exclSet J φ c) (fun s hs => φ s hs.1 cu.2) (U cu.2)) ∧
+        (∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, RealRep (J \ exclSet J φ c)
+          (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (S rs α)) ∧
+        (∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 →
+          ContArg (J \ exclSet J φ c) (S rs α) (θ rs α)) ∧
+        ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (realValAt t e) t) ∧
+          ∀ t ∈ J \ exclSet J φ c, F t = realForm c V U S θ t := by
+  obtain ⟨φ, hφ, htop⟩ := run_maps_exist e rc o h c hc hr J hcond
+  have hZd := exclSet_discrete e rc o h c hc J hJo hcond φ hφ
+  obtain ⟨V, U, S, θ, hV, hU, hS, hU0, hS0, hθ⟩ :=
+    cross_reps_exist e rc o h c hc J hJo hcond φ hφ htop
+  obtain ⟨θ', hθ', F, hF, hFR⟩ := realForm_cross_exists e rc o h c hc hr J hJo hJc hcond φ hφ htop
+    _ hZd V U S θ hV hU hS hU0 hS0 fun rs hrs α hα _ => hθ rs hrs α hα
+  exact ⟨φ, hφ, hZd, V, U, S, θ', hV, hU, hS, hθ', F, hF, hFR⟩
+
+/-! ## Uniqueness and the definite integral (review M-2) -/
+
+/-- **A6c-Uq.** On an open preconnected `J`, two antiderivatives of `f` differ by a constant. -/
+theorem antideriv_unique {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J) {f F G : ℝ → ℝ}
+    (hF : ∀ t ∈ J, HasDerivAt F (f t) t) (hG : ∀ t ∈ J, HasDerivAt G (f t) t) :
+    ∃ C : ℝ, ∀ t ∈ J, F t = G t + C := by
+  rcases J.eq_empty_or_nonempty with he | ⟨t₀, ht₀⟩
+  · exact ⟨0, fun t ht => by simp [he] at ht⟩
+  refine ⟨F t₀ - G t₀, fun t ht => ?_⟩
+  have hd : ∀ y ∈ J, HasDerivAt (fun s => F s - G s) 0 y := fun y hy => by
+    have := (hF y hy).sub (hG y hy); rwa [sub_self] at this
+  have := IsOpen.is_const_of_deriv_eq_zero hJo hJc
+    (fun y hy => (hd y hy).differentiableAt.differentiableWithinAt) (fun y hy => (hd y hy).deriv)
+    ht ht₀
+  linarith
+
+/-- **A6c-DI (the definite integral).** With an antiderivative `F` of a function continuous on an
+open preconnected `J`: `∫_a^b f = F b − F a` for `a, b ∈ J`. With A6c-R∃'s `F`, for `a, b ∈ J \ Z`
+this is `G_ℝ(θ')(b) − G_ℝ(θ')(a)`, read off the certificate. -/
+theorem cross_integral {J : Set ℝ} (hJc : IsPreconnected J) {f F : ℝ → ℝ}
+    (hf : ContinuousOn f J) (hF : ∀ t ∈ J, HasDerivAt F (f t) t) {a b : ℝ} (ha : a ∈ J)
+    (hb : b ∈ J) : ∫ x in a..b, f x = F b - F a := by
+  have hsub : Set.uIcc a b ⊆ J := hJc.ordConnected.uIcc_subset ha hb
+  exact intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x hx => hF x (hsub hx))
+    ((hf.mono hsub).intervalIntegrable)
 
 end Instance
 

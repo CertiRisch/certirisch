@@ -1,8 +1,9 @@
 # ADR 0066: the analytic model, continuity on intervals (A6c: crossing excluded points; A6d: the trig route on whole intervals; Rioboo's algorithm): scoping (docs only, for sign-off)
 
 **Status:** **scoping signed off by the lead (2026-12-13)** with decisions 1–5 (§11). A6cd-S2's kernel check passed
-(§11.2). **Stage A6c: Lean draft v1 (§12), compiled with no `sorry` and standard axioms, full checklist; for the
-lead's review brief.** A6d-1 follows A6c's gate. Scoping v1 (`ddf11a80`) changed no Lean in the
+(§11.2). **Stage A6c: Lean draft v1 (§12) reviewed (`notes/reviews/2026-12-adr66-a6c-review.md`: sound, no errors,
+gaps G-1–G-4); draft v2 (§13) resolves every finding as the lead's brief directs; for the reviewer's re-check.**
+A6d-1 follows A6c's gate. Scoping v1 (`ddf11a80`) changed no Lean in the
 repository and built nothing. Every Lean name this note cites was `#check`ed on the pin (Commands run, items 4–5).
 **Number:** reserved in `RESERVED.md` on `main` (rule 14b): commit `f8e64f72` on `a6cd-scope`, merged docs-only
 at `3526242d`.
@@ -57,7 +58,7 @@ page images: Lemma 2.8.1, Theorem 2.8.1, `LogToAtan`). D. J. Jeffrey's papers (B
    - Tightening D-Π is still possible, as an optional cleanup that makes ADR 0049's A6-B exact. Decision 1.
 2. **A6c's core is one generic local lemma about germ identities, independent of the run** (§3.1, A6c-K).
    - **Hypothesis:** near a real `t₀` where `f` is analytic, `f = v′ + Σ cᵢ·uᵢ′/uᵢ + Σ βⱼ·sⱼ′/sⱼ`, with `cᵢ` real.
-   - **Conclusion:** `v` is analytic at `t₀`, and `Σ cᵢ·ord uᵢ + Σ βⱼ·ord sⱼ = 0`.
+   - **Conclusion:** `v` has an analytic extension at `t₀` (a removable singularity: `0 ≤ ord v`; review M-4), and `Σ cᵢ·ord uᵢ + Σ βⱼ·ord sⱼ = 0`.
    - **Proof:** Mathlib's `meromorphicOrderAt_deriv` and `meromorphicOrderAt_eq_int_iff`. Mathlib has no residue
      API, and this proof does not need one.
    - **Its real corollary** gives the one-sided limits and the per-slot jump integers.
@@ -158,7 +159,7 @@ page images: Lemma 2.8.1, Theorem 2.8.1, `LogToAtan`). D. J. Jeffrey's papers (B
 
       f = v′ + Σᵢ cᵢ·uᵢ′/uᵢ + Σ_j βⱼ·sⱼ′/sⱼ,   cᵢ ∈ ℚ,  βⱼ = α ∈ rootsC rs.
 
-**(K1) `v` is analytic at `t₀`.**
+**(K1) `v` has an analytic extension at `t₀`** (`0 ≤ ord v`: `v` agrees near `t₀`, punctured, with an analytic function; review M-4).
 - Each log-derivative has at worst a simple pole. If `ord v = k < 0`, then `ord v′ = k − 1 ≤ −2`
   (`meromorphicOrderAt_deriv`), which the other terms cannot cancel.
 - This is a new lemma. A6b's `anG_of_deriv` needs branches.
@@ -223,7 +224,7 @@ complex `cᵢ` would let `log|·|` terms jump too.
   - The **∀ form** (A6c-R∀) can name the jump as **explicit per-slot integers**,
     `∃ k : RootSumX n → ℂ → ℤ, jump = −2π Σ_{rs ∈ c.roots} Σ_{α ∈ rootsC rs} k rs α · Im α`.
     - The sum over the list carries the multiplicities.
-    - This is exact: every such `k` is reached, by shifting `θ`.
+    - (v2, review U-2) The word "exact" is dropped: that every such `k` is reached as a jump is not stated in Lean.
     - It needs no new definition.
   - Log terms never contribute, since `Re(2πi·cᵢ) = 0`.
 - **The consequence.** Neither headline cites `periods`. A6c is not blocked, and needs no change to a signed-off
@@ -668,8 +669,9 @@ the next scoping.
    draft adds:
    - **A6c-C, the implication, proved:** the conditions at every point of an open `J` imply that `realValAt · e` is
      continuous on `J`, indeed analytic at each point (from `realLocal_of_conditions`).
-   - **Where the conditions are strictly stronger, said exactly.** They fail exactly at the points where some subterm
-     meets its guard: a zero divisor, a non-positive `log` argument, and the rest of ADR 0026's conditions. There
+   - **Where the conditions are strictly stronger** (v2, review U-1: the definition plus examples, not more). They
+     fail exactly at the points where some subterm meets its guard; `RealHoldsAt` has only two non-trivial clauses,
+     `nonzero a` (an `inv` or negative-`zpow` argument `≠ 0`) and `logArg a` (`0 <` the argument); `expArg` is `True`. There
      the integrand's Lean function may be:
      - genuinely singular;
      - removably singular, with a junk value;
@@ -752,7 +754,7 @@ definitions are proof devices.
 | **A6c-G** | `cross_global` | `J` open, preconnected; `f` continuous on `J`; every point of `J` has a punctured neighbourhood free of `Z`; `R` an antiderivative of `f` on `J \ Z`; at each `z ∈ J ∩ Z` one-sided limits differing by an element of `Λ` → `∃ F`, antiderivative of `f` on `J`, with `(F − R)(t₂) − (F − R)(t₁) ∈ Λ` on `J \ Z` |
 | A6c-G∃ | `cross_exists_shift` | with `Λ = {−2π·Σ kᵢ·Im cᵢ}`: integer functions `n`, locally constant on `J \ Z`, with `F − C = R − 2π·Σ nᵢ·Im cᵢ` there |
 | **A6c-C** | `integrand_continuousOn` | ADR 0026's conditions on an open `J` → `t ↦ realValAt t e` continuous on `J` (decision 5) |
-| **A6c-S∀** | `realForm_cross_struct` | any checked `c`; `J` open, preconnected, conditions throughout; the run's maps on `J`; **any `Z` discrete in `J`**; `V` (D-V on `J`), `U`, `S` (D-V on `J \ Z`, nonzero there), `θ` (D-θ on `J \ Z`) → `∃ F`, antiderivative of the real integrand on all of `J`, and between points of `J \ Z`, `F − G_ℝ` changes by `−2π·(c.roots.map fun rs => Σ_α k rs α·Im α).sum` |
+| **A6c-S∀** | `realForm_cross_struct` | any checked `c`; `J` open, preconnected, conditions throughout; the run's maps on `J`; **any `Z` closed and discrete in `J`**; `V` (D-V on `J \ Z`, v2: review G-1), `U`, `S` (D-V on `J \ Z`, nonzero there), `θ` (D-θ on `J \ Z`) → `∃ F`, antiderivative of the real integrand on all of `J`, and between points of `J \ Z`, `F − G_ℝ` changes by `−2π·(c.roots.map fun rs => Σ_α k rs α·Im α).sum` |
 | **A6c-R∀** | `realForm_cross` | the same for `integrateExpr e`'s `integral` answer (`hr`) |
 | **A6c-S∃** | `realForm_cross_exists_struct` | same hypotheses → `∃ θ'` (D-θ on `J \ Z`, keyed by `(rs, α)` as D-G's) and `∃ F`, antiderivative on `J`, with `F = G_ℝ(θ')` on `J \ Z` |
 | **A6c-R∃** (headline) | `realForm_cross_exists` | the same for `integrateExpr e`'s `integral` answer (`hr`) |
@@ -784,7 +786,8 @@ Helpers (proved): `ord_zero_fun`, `ord_const_mul_ge`, `ord_sum_ge`, `ord_logDeri
 
 ### 12.2 Differences from §3.4's shapes
 
-1. **`Z` is a parameter**: any set discrete in `J` (every point of `J` has a punctured neighbourhood free of `Z`),
+1. **`Z` is a parameter**: any set closed and discrete in `J` (every point of `J`, points of `Z` included, has a
+   punctured neighbourhood free of `Z`),
    with the representatives nonzero on `J \ Z`. The excluded set is one such `Z` (ADR 0049's
    `run_branches_codiscrete` gives the discreteness, A6b's `RealRep.ne_zero` the nonvanishing); a larger discrete
    set is allowed. No definition of "the excluded set" is added.
@@ -805,12 +808,15 @@ Helpers (proved): `ord_zero_fun`, `ord_const_mul_ge`, `ord_sum_ge`, `ord_logDeri
 - **Proved implication, A6c-C** (`integrand_continuousOn`): ADR 0026's conditions on an open `J` make the real
   integrand continuous on `J` (it is the real part of a function analytic at each point).
 - **Where the conditions are strictly stronger**: they fail exactly at the points where a subterm meets its guard
-  (`Expr.conditions`: a zero `inv`/negative-`zpow` argument, a `log` argument `≤ 0`). Two kinds of points where they
-  fail while something continuous survives, each a proved control:
+  (`Expr.conditions`: a zero `inv`/negative-`zpow` argument, a `log` argument `≤ 0`). This is the definition plus
+  examples (v2, review U-1), each a proved control:
   - `cont_not_cond`: `exp(log x)` at `−1`: the condition fails, but Lean's reading `exp(Real.log t)` is continuous
-    there (`Real.log` is `log|·|`);
-  - `removable_not_cont`: `x·x⁻¹` at `0`: the condition fails; the function extends continuously (`→ 1`), but
-    Lean's reading takes the junk value `0` and is not continuous.
+    there (`Real.log` is `log|·|`): a counterexample to A6c-C's converse;
+  - (v2) `cont_not_cond_interval`: the same on all of `(−2, −1)`, where Lean's reading is `−t` with the
+    antiderivative `−t²/2` while the condition fails everywhere: the restriction loses whole intervals;
+  - `removable_not_cont` (relabelled in v2: **not** a counterexample to the converse): `x·x⁻¹` at `0`: neither does
+    the condition hold nor is Lean's reading continuous (junk value `0`), though the function extends
+    continuously (`→ 1`). So "continuous" in the sense "extends continuously" is not covered by A6c.
 - At a genuine singularity the conditions fail and no antiderivative exists across it (`no_antideriv_inv`, `1/x` on
   `(−1, 1)`). Removable singularities and junk-continuous points stay out of A6c (§9).
 
@@ -917,7 +923,10 @@ Each catch, by meaning or by proof shape (the proofs-on caveat, ADR 0037: a comp
 - **G1** by meaning: `globalNoCont_false`. **G2** by meaning: `globalNoLattice_false`.
 - **G3** by proof shape only. The mutated statement is false by a Cantor-function counterexample (`R` the Cantor
   function, `Z` the Cantor set, `f = 0`, `Λ = ⊥`): argued, **not machine-checked** (Mathlib's Cantor function was not
-  searched for; a countable `Z` gives no counterexample).
+  searched for). (v2, review G-3) The v1 remark "a countable `Z` gives no counterexample" was **false**: with a
+  dense `Λ` (e.g. `Λ = ℚ`, or the instance's `2π(ℤ + √2ℤ)` for `R = (z² + 1)(z² + 2)`), `Z = {0} ∪ {1/n}` and a step
+  function `R = −Σ_{1/n < t} λₙ` (rational `λₙ`, irrational sum) meet every hypothesis but `hZd`. The same example shows
+  why `hZd` asks for every point of `J`, points of `Z` included: `Z` must be **closed and discrete in `J`**.
 - **S1** by meaning: `crossRe_false`. **S2** by meaning: `path_cross_pair`'s third conjunct (with the given `thJ`, no
   antiderivative equals `G_ℝ` off `0`).
 
@@ -938,7 +947,8 @@ A6cd-S3: 4.8 GB for draft and tests together (the kernel runs included); A6cd-S5
 
 ### 12.6 Decisions for the lead (A6c)
 
-1. **A6c-Q1, `Z` as a parameter** (recommended: as drafted). Any set discrete in `J`; the excluded set qualifies.
+1. **A6c-Q1, `Z` as a parameter** (recommended: as drafted). Any set closed and discrete in `J`; the excluded set
+   qualifies (v2: `exclSet_discrete`).
    Defining "the excluded set" would add a definition and change nothing in the conclusions.
 2. **A6c-Q2, preconnectedness** (recommended: keep it). It is not needed for truth (§12.2, item 4); dropping it
    costs 60–120 lines (components of an open set in `ℝ`).
@@ -991,4 +1001,146 @@ statements) is unaffected. `TestsA6c.lean` grows from 690 to 841 lines (v1 kept 
 
 **Actuals and projection.** Tests 841 lines. A6c ≈ 1,108 + 841 + about 30 (the port) + 450–600 (statement check) =
 **2,430–2,580**, 3% over §6's upper end. A6c + A6d-1 ≈ **3,930–5,030**, under A6cd-S5 (about 6,400).
+
+## 13. Draft v2 (the review `notes/reviews/2026-12-adr66-a6c-review.md`, `6ef5e053`; the lead, 2026-12-13)
+
+**The lead's brief (verbatim):**
+
+```
+A6c review (adr66-a6c-review, 6ef5e053): merge the note into
+a6cd-scope. Before sign-off:
+- G-1: ask for v's representative on J \ Z, not J (the reviewer's three
+  edits).
+- G-2: reversing my decision 4: add the existence lemma (continuous
+  arguments on J \ Z; the actual excluded set is closed and discrete in
+  J) and an unconditional corollary of the headline for the run's own
+  answers.
+- G-3: correct the countable-Z remark (dense lattices break it; the
+  {0} ∪ {1/n} example) and say "closed and discrete in J" in prose.
+- Relabel removable_not_cont (not a counterexample to A6c-C's converse;
+  cont_not_cond is); either state §3.3's "exact" in Lean or drop the
+  word.
+- G-4: add the crossing test Σ_{α²=−1} α·log(x² + αx) (kernel run), and
+  tests for multiplicities and even-order zeros.
+- Minor: fix M-1 (θ′ continuous in path_cross_pair), record or restore
+  the dropped corollary and uniqueness (M-2), fix M-3–M-5.
+Then stop; the reviewer re-checks.
+```
+
+The note was merged into `a6cd-scope` at `ea3afeae`. **Files (v2):** `~/scratch/a6cd-scope/a6c/DraftA6c.lean`
+(1,340 lines), `TestsA6c.lean` (876), `KernelA6c.lean` (257, new: the G-4 run); v1 kept as `DraftA6c.v1.lean`,
+`TestsA6c.v1.lean`; copies in `notes/research/analytic-model/adr66/`.
+
+### 13.1 Resolutions
+
+| finding | resolution |
+|---|---|
+| **G-1** (`hV` on all of `J` presupposes K1) | `hV : RealRep (J \ Z) (fun s hs => φ s hs.1 c.v) V` in all four S/R statements (the reviewer's three edits: the type, `RealRep.restrict hV` → `hV` twice, `rep_agree Set.sdiff_subset … h1 h2`). K1 (`cross_v_nonneg`) now carries its own content. Tests pass `RealRep.restrict hV`. |
+| **G-2** (no existence for a general answer with `Z ∩ J ≠ ∅`; the lead reverses decision 4) | New: **D-Z `exclSet`** (the excluded set, for sign-off: it appears in A6c-E and A6c-U); **A6c-E1 `exclSet_discrete`** (closed and discrete in `J`, from A6-ZR through `mem_codiscreteWithin`); **`contArg_exists_open`** (continuous arguments on any open `J ⊆ ℝ`, per connected component, glued); **A6c-E `cross_reps_exist`** (representatives on `J \ Z`, nonzero, and continuous arguments); **A6c-U `realForm_cross_unconditional`**: for the run's own `integral` answer on any open interval with the conditions, the maps, the excluded set (closed and discrete), representatives, arguments and `F` exist with `F = G_ℝ` on `J \ Z`. `run_maps_exist` (A5a-R's maps, as `run_family`) is moved into the draft. |
+| **G-3** (the countable remark; "discrete") | §12.4's G3 note corrected (the dense-`Λ` counterexample on `{0} ∪ {1/n}`); "closed and discrete in `J`" in §12.1, §12.2 item 1, §12.6 Q1 and the docstrings of `cross_global` and the S/R statements. G3 stays caught by proof shape, its meaning argued (Cantor, or the countable dense-`Λ` example), not machine-checked. |
+| **U-1** (`removable_not_cont` mislabelled; "said exactly") | Relabelled (docstring, §12.3): not a counterexample to A6c-C's converse. §11.1/§12.3 now say "the definition plus examples", naming `RealHoldsAt`'s two non-trivial clauses. New control `cont_not_cond_interval` (`exp(log x)` on `(−2, −1)`: an antiderivative exists, the condition fails everywhere). |
+| **U-2** (§3.3's "exact") | The word is dropped (§3.3), not stated in Lean. Consequence, recorded: a mutant coarsening the lattice (or dropping multiplicities) leaves the ∀ statement true, so it survives by meaning; `path_cross_pair2` shows the doubled jump is realized, which is what the multiplicity is for. |
+| **G-4** (degenerate root slot only; multiplicity, even order) | `path_cross_quad` (`KernelA6c.lean`): `Σ_{α²=−1} α·log(x² + αx)` on `2/(x² + 1)`'s run, kernel-checked (`ctlQX_ok`); `Z = {0}`; the real form with `θQ α = arg(t + α) + π·[t < 0]` is `2·arctan t − π` off `0`; S∀'s `F` changes as `G_ℝ` does (no jump: the two slots' `π`s cancel); S∃ with `ContArg θ'`. Multiplicity: `path_cross_pair2` (§12.7, realized jump `4π`); even order: `even_order_no_jump` (§12.7). The kernel run costs about 9.2 GB with the draft and tests (§13.3): the sequential phase at the build. |
+| **M-1** (`θ'` unconstrained in `path_cross_pair`) | The ∃ conjuncts of `path_cross_pair` and `path_cross_pair2` now carry `ContArg (ℝ \ {0}) … (θ' rs α)` for non-real `α`. |
+| **M-2** (A6c-DI and uniqueness dropped silently) | Restored: **A6c-Uq `antideriv_unique`** (two antiderivatives on an open preconnected `J` differ by a constant) and **A6c-DI `cross_integral`** (`∫_a^b f = F b − F a` on `J`; with A6c-R∃'s `F`, `G_ℝ(θ')(b) − G_ℝ(θ')(a)` for `a, b ∈ J \ Z`). |
+| **M-3** (failure-site row 1) | The row now cites `integrand_continuousOn` and `realForm_cross_struct` (which takes analyticity from `hcond` through `integrand_real`), with `crossK_needs_analytic` as the control (§13.2). |
+| **M-4** ("`v` is analytic") | §1 item 2 and §3.1 (K1) say "has an analytic extension (`0 ≤ ord v`)". |
+| **M-5** (where the jumps are) | The ∀ forms gain the conjunct `∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t, F y − G_ℝ y = F t − G_ℝ t` (`const_near` with A6b-S). |
+
+**Every statement change in v2:** the four S/R statements' `hV` (G-1); the ∀ forms' new conjunct (M-5). New
+statements: `exclSet` (definition), `exclSet_discrete`, `contArg_exists_open`, `CohF.restrict`, `cross_reps_exist`,
+`run_maps_exist`, `realForm_cross_unconditional`, `antideriv_unique`, `cross_integral`. No signed-off definition or
+statement elsewhere changes.
+
+### 13.2 Failure-site table (v2)
+
+| failure site | excluded by |
+|---|---|
+| the integrand is not analytic at an excluded point | `integrand_continuousOn`, `realForm_cross_struct`, `crossK_needs_analytic` |
+| `v` has a pole at an excluded point | `cross_v_nonneg`, `cross_local` |
+| the log-modulus terms leave a logarithmic singularity at the point | `cross_local`, `slot_log`, `cross_real` |
+| an argument changes across the point by other than `mπ + 2πk` | `slot_arg_side`, `two_pi_const_Ioo`, `side_factor_left`, `side_factor_right` |
+| the one-sided limits do not exist | `cross_real` |
+| the jump is not in the stated lattice | `cross_real`, `noJump_false`, `crossRe_false` |
+| arguments chosen per side make `G_ℝ` jump, and no re-choice removes it | `cross_exists_shift`, `realForm_cross_exists_struct`, `forced_jump`, `path_cross_pair` |
+| a root slot with a nonzero analytic part crosses wrongly | `cross_real`, `path_cross_quad` |
+| repeated root sums or log arguments are miscounted | `rootSum_slots`, `realForm_slots`, `jump_slots`, `path_cross_pair2` |
+| an even-order zero is treated as a sign change | `side_factor_left`, `even_order_no_jump` |
+| the integrand is not continuous on `J`, so no antiderivative exists | `integrand_continuousOn`, `cross_global`, `globalNoCont_false` |
+| a condition fails inside `J` (control) | `no_antideriv_inv` |
+| `Z` accumulates in `J` | `cross_global`, `open_diff` |
+| jumps occur away from `Z` | `realForm_cross_struct`, `const_near` |
+| `F − G_ℝ` changes by more than the lattice across `J \ Z` | `cross_global`, `globalNoLattice_false` |
+| the coherent functions at `z` are not the representatives near `z` | `coh_at`, `rep_agree` |
+| the identity at `z` is not the certificate's | `fun_identity`, `germ_slots`, `logDeriv_mk`, `mk_sum_mero` |
+| the certificate is not the run's answer | `realForm_cross`, `realForm_cross_exists` |
+| ordinary continuity against the conditions (decision 5) | `integrand_continuousOn`, `cont_not_cond`, `cont_not_cond_interval`, `removable_not_cont` |
+| the hypotheses cannot be met for a general answer with `Z ∩ J ≠ ∅` | `exclSet_discrete`, `contArg_exists_open`, `cross_reps_exist`, `realForm_cross_unconditional` |
+| `F` is not determined | `antideriv_unique` |
+| definite integrals are not read off the certificate | `cross_integral` |
+| no realization exists (item 10) | `realForm_cross_unconditional`, `path_x_headline`, `path_cross_excl`, `path_cross_pair`, `path_cross_quad` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0066-analytic-continuity.md --section "13.2 Failure-site table" --draft ~/scratch/a6cd-scope/a6c/AllK.lean`
+(`AllK.lean` = draft + tests + kernel file), exit 0:
+
+```
+failure-site check passed (23 rows, draft /home/claude/scratch/a6cd-scope/a6c/AllK.lean)
+```
+
+### 13.3 Compile, axioms, mutation
+
+All from `~/scratch/a6cd-scope/wt-chk` (`origin/main` `3526242d`), with `-DautoImplicit=false`:
+- draft alone: exit 0, no output;
+- draft + tests (`AllA6c.lean`): exit 0, no error or warning, 31 `#print axioms` lines all
+  `[propext, Classical.choice, Quot.sound]`, `24.55 s 4822460 KB` (under the 6,144 MB parallel cap);
+- draft + tests + kernel file (`AllK.lean`): exit 0, no error or warning, 33 `#print axioms` lines all
+  `[propext, Classical.choice, Quot.sound]`, `68.05 s 9155760 KB` (`compile-v2k.out`). The kernel file needs the
+  sequential phase at the build (`Test/Kernel/Adr66Cross.lean` with `TIMED`/`RSS_MB` rows, decision Q3).
+
+**Mutation table (v3 spec).** `mutants-a6c.json` now lists the kernel file as a test, and three more
+`prop_mutants`: Z1 (`exclSet` without the root-sum terms), E2 (`contArg_exists_open` without continuity), L1 (the
+M-5 conjunct on all of `J`). Same command as §12.4 (`mut-v3.out`), exit 0, `867.32 s`:
+
+```
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (68.9 s, peak 9759 MB)
+WARNING: BASE's peak 9759 MB is over half the 16384 MB memory cap
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (67.9 s, peak 9746 MB)
+WARNING: BASE (proofs on)'s peak 9746 MB is over half the 16384 MB memory cap
+K1 cross_local with f only meromorphic (not analytic) at x: 0 #guard failures, 4 other errors -> caught (proofs on)
+K2 cross_local with the order sum equal to 1: 0 #guard failures, 2 other errors -> caught (proofs on)
+X1 cross_real with the jump lattice read with Re c (not Im c): 0 #guard failures, 2 other errors -> caught (proofs on)
+G1 cross_global without f continuous on J: 0 #guard failures, 4 other errors -> caught (proofs on)
+G2 cross_global without the jumps in Λ: 0 #guard failures, 2 other errors -> caught (proofs on)
+G3 cross_global without Z discrete in J: 0 #guard failures, 3 other errors -> caught (proofs on)
+S1 realForm_cross_struct with the jump lattice read with Re α: 0 #guard failures, 3 other errors -> caught (proofs on)
+S2 realForm_cross_exists_struct with the given θ (no re-choice): 0 #guard failures, 5 other errors -> caught (proofs on)
+Z1 exclSet without the root-sum terms: 0 #guard failures, 2 other errors -> caught (proofs on)
+E2 contArg_exists_open without S continuous on J: 0 #guard failures, 2 other errors -> caught (proofs on)
+L1 realForm_cross_struct: F − G_ℝ locally constant on all of J (not J \ Z): 0 #guard failures, 2 other errors -> caught (proofs on)
+proofs-on summary: 11 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+```
+
+New catches, classified:
+- **Z1** by proof shape (`cross_reps_exist`'s nonvanishing of the root-sum representatives). Its meaning is argued:
+  on `path_cross_quad`'s certificate the root-sum terms vanish at `0`, so a set without them misses `0`.
+- **E2** by proof shape. The mutated statement is false (a discontinuous `S` with no continuous argument), argued.
+- **L1** by proof shape. Its meaning: at a point of `Z` the real form takes a junk value (`Real.log 0 = 0`, an
+  arbitrary `θ`), so local constancy across `Z` is false in general, argued.
+- BASE's 9.8 GB peak is over half the harness's 16,384 MB cap (a warning; the kernel file's run).
+
+### 13.4 Actuals and projection
+
+| item | v1 | v2 |
+|---|---|---|
+| library | 1,108 | 1,340 (+232: G-2's lemmas 190, M-2 35, G-1/M-5 7) |
+| tests | 690 (841 with §12.7) | 876 + 257 (kernel file) = 1,133 |
+| total so far | 1,798 | 2,473 |
+
+**Projection for A6c**: 2,473 + about 30 (the port) + 450–600 (statement check) ≈ **2,950–3,100**, 20–25% over §6's
+1,500–2,500 (the review's additions: G-2 and G-4, about 450 lines). **A6c + A6d-1** ≈ **4,450–5,550**, under A6cd-S5
+(about 6,400).
+
+**Stopped here for the reviewer's re-check** (the lead's brief).
 
