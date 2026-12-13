@@ -128,9 +128,10 @@ def maxcert_lean(C, B, cert):
               llist([lpoly(e) for e in g]), llist([lpoly(e) for e in h]),
               llist([lpoly(e) for e in al]), llist([lpoly(e) for e in be]), str(cert["k"]), Cw,
               mat_lean(cert["Psi"]), mat_lean(cert["R"])]
-    return "{ " + ", ".join(f"{k} := {v}" for k, v in zip(
+    # ADR 0065 D-C1-1: (c4′) chain witnesses are filled in Lean by the untrusted `MaxCert.withChain`
+    return "MaxCert.withChain { " + ", ".join(f"{k} := {v}" for k, v in zip(
         ["one", "m", "p", "e", "a", "a₂", "w", "al'", "be'", "s", "t", "U", "V", "Vi", "d", "g", "h",
-         "al", "be", "k", "Cw", "Psi", "R"], fields)) + " }"
+         "al", "be", "k", "Cw", "Psi", "R"], fields)) + f" }} {n}"
 
 
 def emit_curve(tag, fexpr_str):
