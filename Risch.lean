@@ -770,6 +770,7 @@ import Risch.GC.K.OrderGlue
 import Risch.GC.K.Maximal
 import Risch.GC.K.TraceIntegral
 import Risch.GC.K.MaximalRed
+import Risch.GC.R2Prod
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.K.Infinity
