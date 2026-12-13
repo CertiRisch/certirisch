@@ -162,61 +162,73 @@ def infElt (E n : ℕ) (e : Elt K) (δ : ℤ) : Elt K :=
   let Qall := tg.foldl (fun acc f => acc * f.Q) 1
   eltNorm (tg.map (fun f => f.P * (Qall / f.Q) * pXK ^ (f.s - smin).toNat), Qall * pXK ^ (-smin).toNat)
 
+/-- `h = Σ_{δᵢ≤0}(1 − δᵢ)` from the `k`'s (`δᵢ = −kᵢ`). -/
+def hOfK (kk : List ℤ) : ℕ :=
+  ((kk.map (fun k => -k)).map fun d => if d ≤ 0 then (1 - d).toNat else 0).foldl (· + ·) 0
+
+/-- Step 4, `h = 1`: put `1` in place of the `δ = 0` element, re-run Round 2 on the normalized basis and on
+`z^δ·w` at infinity, emit both certificates. -/
+def acceptStep (C : Curve K) (p : Poly K) (fuel fueli : ℕ) (W : List (Elt K)) (δ : List ℤ) : AbsIrrResult K :=
+  let n := C.n
+  match (List.range n).find? (fun i => δ.getD i 0 == 0) with
+  | none => .stuck
+  | some i0 =>
+    let order := i0 :: (List.range n).filter (· ≠ i0)
+    let W1 : List (Elt K) := order.map fun i =>
+      if i = i0 then ((List.range n).map fun r => if r = 0 then (1 : Poly K) else 0, 1) else W.getD i ([], 1)
+    let δ1 := order.map fun i => δ.getD i 0
+    match round2 C p fuel (obOf W1) with
+    | none => .stuck
+    | some (B1, mc) =>
+      let Winf := (List.range n).map fun j => infElt C.infExp n (W1.getD j ([], 1)) (δ1.getD j 0)
+      match round2 C.atInf pXK fueli (obOf Winf) with
+      | none => .stuck
+      | some (Bi1, mci) => .accept B1 mc Bi1 mci δ1
+
+/-- Step 4, `h ≥ 2`: a nonconstant `c ∈ H⁰ = span{x^a w_i : δ_i ≤ 0, a ≤ −δ_i}` and `m` = the characteristic
+polynomial of multiplication by `c` on `H⁰`. -/
+def constantsStep (C : Curve K) (W : List (Elt K)) (δ : List ℤ) : AbsIrrResult K :=
+  let n := C.n
+  let H : List (ℕ × ℕ) := (List.range n).flatMap fun i =>
+    if δ.getD i 0 ≤ 0 then (List.range ((-(δ.getD i 0)).toNat + 1)).map fun a => (i, a) else []
+  let hEl := H.map fun ia => eltXPow (W.getD ia.1 ([], 1)) ia.2
+  match hEl.find? (fun e => !eltConst e) with
+  | none => .stuck
+  | some c =>
+    let S := mkSolver (numMat (obOf W) n) n
+    let Wd := W.map (·.2)
+    let Mc : Mat K := (List.range H.length).map fun r => (List.range H.length).map fun j =>
+      let pr := eltMul C c (hEl.getD j ([], 1))
+      let co := S.solve Wd pr.1 pr.2
+      let ia := H.getD r (0, 0)
+      CPolynomial.C ((lget co ia.1).coeff ia.2)
+    let hd := H.length
+    let XI : Mat K := (List.range hd).map fun i => (List.range hd).map fun j =>
+      (if i = j then pXK else 0) - mget Mc i j
+    .constants (c.1 ++ [c.2]) (mdet XI hd)
+
+/-- Steps 3–4, after the two Round-2 runs returned `B` (finite) and `Bi` (at infinity). -/
+def decideFrom (C : Curve K) (p : Poly K) (fuel fueli tfuel : ℕ) (B Bi : OrderBasis K) : AbsIrrResult K :=
+  let n := C.n
+  match trager (mkSolver (numMat Bi n) n) Bi C.infExp n tfuel (eltsOf B n) with
+  | none => .stuck
+  | some (W, kk) =>
+    if hOfK kk = 1 then acceptStep C p fuel fueli W (kk.map fun k => -k)
+    else constantsStep C W (kk.map fun k => -k)
+
 /-- **Steps 0–4** (§11.3). -/
 def absIrrDecide (C : Curve K) : AbsIrrResult K :=
-  let n := C.n
   let Δ := discPow C
   if Δ = 0 then .notSquarefree else
-  let p := sqfree Δ
-  match round2 C p (Δ.natDegree / 2 + 2) (powBasis n) with
+  let Δi := discPow C.atInf
+  let fuel := Δ.natDegree / 2 + 2
+  let fueli := Δi.natDegree / 2 + 2
+  match round2 C (sqfree Δ) fuel (powBasis C.n) with
   | none => .stuck
   | some (B, _) =>
-    let Ci := C.atInf
-    let Δi := discPow Ci
-    match round2 Ci pXK (Δi.natDegree / 2 + 2) (powBasis n) with
+    match round2 C.atInf pXK fueli (powBasis C.n) with
     | none => .stuck
-    | some (Bi, _) =>
-      let E := C.infExp
-      let Si := mkSolver (numMat Bi n) n
-      match trager Si Bi E n (4 * n * (Δ.natDegree + Δi.natDegree + 4)) (eltsOf B n) with
-      | none => .stuck
-      | some (W, kk) =>
-        let δ := kk.map (fun k => -k)
-        let h := (δ.map fun d => if d ≤ 0 then (1 - d).toNat else 0).foldl (· + ·) 0
-        if h = 1 then
-          match (List.range n).find? (fun i => δ.getD i 0 == 0) with
-          | none => .stuck
-          | some i0 =>
-            let order := i0 :: (List.range n).filter (· ≠ i0)
-            let W1 : List (Elt K) := order.map fun i =>
-              if i = i0 then ((List.range n).map fun r => if r = 0 then (1 : Poly K) else 0, 1) else W.getD i ([], 1)
-            let δ1 := order.map fun i => δ.getD i 0
-            match round2 C p (Δ.natDegree / 2 + 2) (obOf W1) with
-            | none => .stuck
-            | some (B1, mc) =>
-              let Winf := (List.range n).map fun j => infElt E n (W1.getD j ([], 1)) (δ1.getD j 0)
-              match round2 Ci pXK (Δi.natDegree / 2 + 2) (obOf Winf) with
-              | none => .stuck
-              | some (Bi1, mci) => .accept B1 mc Bi1 mci δ1
-        else
-          -- H⁰ = span{x^a w_i : δ_i ≤ 0, a ≤ −δ_i}
-          let H : List (ℕ × ℕ) := (List.range n).flatMap fun i =>
-            if δ.getD i 0 ≤ 0 then (List.range ((-(δ.getD i 0)).toNat + 1)).map fun a => (i, a) else []
-          let hEl := H.map fun ia => eltXPow (W.getD ia.1 ([], 1)) ia.2
-          match hEl.find? (fun e => !eltConst e) with
-          | none => .stuck
-          | some c =>
-            let S := mkSolver (numMat (obOf W) n) n
-            let Wd := W.map (·.2)
-            let Mc : Mat K := (List.range H.length).map fun r => (List.range H.length).map fun j =>
-              let pr := eltMul C c (hEl.getD j ([], 1))
-              let co := S.solve Wd pr.1 pr.2
-              let ia := H.getD r (0, 0)
-              CPolynomial.C ((lget co ia.1).coeff ia.2)
-            let hd := H.length
-            let XI : Mat K := (List.range hd).map fun i => (List.range hd).map fun j =>
-              (if i = j then pXK else 0) - mget Mc i j
-            .constants (c.1 ++ [c.2]) (mdet XI hd)
+    | some (Bi, _) => decideFrom C (sqfree Δ) fuel fueli (4 * C.n * (Δ.natDegree + Δi.natDegree + 4)) B Bi
 
 /-- `h = Σ_{δᵢ≤0}(1 − δᵢ)` and the `δᵢ` (Steps 1–3 only), or `none`. -/
 def hdim (C : Curve K) : Option (ℕ × List ℤ) :=
