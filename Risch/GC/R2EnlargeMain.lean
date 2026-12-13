@@ -1166,18 +1166,6 @@ section Final
 local notation "tp" => CPolynomial.toPoly
 local notation "A" => Polynomial K
 
-/-- The fields of `R2Inv` that the bridge to `KR.BasisFacts` consumes (the order facts without the
-discriminant): the hypothesis `hbr` of `enlarge_spec` is stated over it. -/
-structure R2Core (C : Curve K) (B : OrderBasis K) : Prop where
-  n2 : 2 ≤ C.n
-  low : C.low.length = C.n
-  numLen : B.num.length = C.n
-  denLen : B.den.length = C.n
-  den : ∀ j < C.n, lget B.den j ≠ 0 ∧ (B.num.getD j []).length ≤ C.n
-  det : (ofL (numMat B C.n) C.n C.n).det ≠ 0
-  one : (1 : FF C) ∈ B.spanR C
-  mul : ∀ x ∈ B.spanR C, ∀ y ∈ B.spanR C, x * y ∈ B.spanR C
-
 variable {C : Curve K} {B : OrderBasis K} {p : Poly K}
 
 lemma basisFacts_c1 [Nontrivial (FF C)] (h : KR.BasisFacts C B (c0Of C B)) : KR.BasisFacts C B (c1Of C B p) :=

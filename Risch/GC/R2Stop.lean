@@ -187,7 +187,7 @@ variable {C : Curve K} {B : OrderBasis K} {p : Poly K}
 Two hypotheses are still explicit (see the ADR): `hI`, that each `b_mm · G_j` lies in the `K[x]`-span of the
 trace-radical generators `G` (the trace radical is an ideal with basis `G`), and `hH`, T5's product bound for the
 chain producer (`withChain_checkChain`'s (H) at `N = n(n−1)`). -/
-theorem stop_sound [CharZero K] (h : R2Inv C B p) {c : MaxCert K} (hr : round C B p = .stop c)
+theorem stop_sound [CharZero K] (h : R2InvLoc C B p) {c : MaxCert K} (hr : round C B p = .stop c)
     (hI : ∀ j < C.n, ∀ mm < C.n, ∃ c' : List (Poly K), ∀ r < C.n,
       lget (cmul (cpOf C B p) C.n ((List.range C.n).map fun t => if t = mm then 1 else 0) (GOf C B p j)) r =
         ∑ t ∈ Finset.range C.n, mget (dgOf C B).2.1 r t * (lget (hOf C B p) t * lget c' t))
@@ -227,7 +227,7 @@ theorem stop_sound [CharZero K] (h : R2Inv C B p) {c : MaxCert K} (hr : round C 
   have fR : c'.R = R := by rw [hc', hc]; rfl
   have hm3 : m3 c' = m3 (c0Of C B) := m3_eq_of fm
   have hcm : cmul c' = cmul (cpOf C B p) := cmul_eq_of (by rw [fm]; rfl)
-  have hbf := bridge' h
+  have hbf := bridge' h.toCore
   have hp0 : p ≠ 0 := fun h0 => by
     have := h.sqf; rw [h0, CPolynomial.toPoly_zero] at this; exact not_squarefree_zero this
   have hdT : mdet (TOf C B) C.n ≠ 0 := h.disc0
