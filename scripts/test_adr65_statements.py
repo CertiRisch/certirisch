@@ -1,0 +1,124 @@
+"""Negative control for Test/Adr65Statements.lean (run: python3 scripts/test_adr65_statements.py).
+
+`Test/Adr65Statements.lean` restates ADR 0065 C1's statements (proposed for sign-off) verbatim, each proved by the
+repository lemma of the same name, with `type_of%` `rfl` and `#same_binders` comparisons. This script shows the
+check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must **fail** to compile, and the unmodified copy
+(and a whitespace-only change) must pass. A copy of `scripts/test_adr25_statements.py`'s driver. Copies are compiled
+from the repo root in a fresh per-run directory ~/scratch/test_adr65_statements-XXXXXXXX/ (rule 8), removed when the
+run passes and kept for inspection when it fails.
+"""
+
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "Test" / "Adr65Statements.lean"
+SCRATCH = Path(os.path.expanduser("~/scratch"))
+
+# (name, old, new, why it must fail)
+PERTURB = [
+    ("round2_total without the discriminant hypothesis",
+     "    (hd : discOf C (powBasis C.n) ≠ 0) : ∃ B c, finite C = some (B, c) ∧ checkMax C B c = true := by",
+     "    : ∃ B c, finite C = some (B, c) ∧ checkMax C B c = true := by",
+     "a stronger, false statement (Δ = 0: (y − x)²(y + 1))"),
+    ("round2_total with a weaker conclusion (checkMaxAt instead of checkMax)",
+     "∃ B c, finite C = some (B, c) ∧ checkMax C B c = true := by",
+     "∃ B c, finite C = some (B, c) ∧ checkMaxAt C B c = true := by",
+     "a weaker statement than proposed"),
+    ("round2_total with C explicit",
+     "theorem round2_total [CharZero K] {C : Curve K}",
+     "theorem round2_total [CharZero K] (C : Curve K)",
+     "a binder kind (only #same_binders catches it)"),
+    ("round2_total_at at the finite curve",
+     "    ∃ B c, atInfinity C = some (B, c) ∧ checkMaxAt C.atInf B c = true := by",
+     "    ∃ B c, atInfinity C = some (B, c) ∧ checkMaxAt C B c = true := by",
+     "a different, false statement"),
+    ("checkConstants_sound concluding AbsIrr",
+     "theorem checkConstants_sound (C : Curve K) (c : List (CPolynomial K)) (m : CPolynomial K) (h : checkConstants C c m = true) :\n    ¬ AbsIrr C := by",
+     "theorem checkConstants_sound (C : Curve K) (c : List (CPolynomial K)) (m : CPolynomial K) (h : checkConstants C c m = true) :\n    AbsIrr C := by",
+     "the opposite, false statement"),
+    ("checkConstants_sound without its certificate",
+     "(m : CPolynomial K) (h : checkConstants C c m = true) :",
+     "(m : CPolynomial K) :",
+     "a stronger, false statement"),
+    ("accept_sound without its certificate",
+     "(mci : MaxCert K) (δ : List ℤ) (h : AC.checkAccept C B mc Bi mci δ = true) : AbsIrr C := by",
+     "(mci : MaxCert K) (δ : List ℤ) : AbsIrr C := by",
+     "a stronger, false statement (y² − 2x²)"),
+    ("accept_sound without CharZero",
+     "theorem accept_sound [CharZero K] (C : Curve K)",
+     "theorem accept_sound (C : Curve K)",
+     "a stronger statement than proposed"),
+    ("span_eq_integralClosure_red with checkMaxAt",
+     "    (h : checkMax C B c = true) :\n    B.spanR C = (integralClosure",
+     "    (h : checkMaxAt C B c = true) :\n    B.spanR C = (integralClosure",
+     "a stronger, false statement (local only)"),
+    ("span_eq_integralClosure_red as an inclusion",
+     "    B.spanR C = (integralClosure (Polynomial K) (FF C)).toSubmodule := by",
+     "    B.spanR C ≤ (integralClosure (Polynomial K) (FF C)).toSubmodule := by",
+     "a weaker statement than proposed"),
+    ("discOf_powBasis_ne_zero without AbsIrr",
+     "theorem discOf_powBasis_ne_zero {C : Curve K} [CharZero K] (hA : AbsIrr C) (hn : 2 ≤ C.n)",
+     "theorem discOf_powBasis_ne_zero {C : Curve K} [CharZero K] (hn : 2 ≤ C.n)",
+     "a stronger, false statement"),
+    ("checkMax_map as one implication",
+     "    checkMax (CM.mapC φ C) (CM.mapB φ B) (CM.mapMC φ c) = checkMax C B c := by",
+     "    (checkMax C B c = true → checkMax (CM.mapC φ C) (CM.mapB φ B) (CM.mapMC φ c) = true) := by",
+     "a weaker statement than proposed"),
+    ("checkMaxAt_atInf_map without atInf on the left",
+     "    checkMaxAt (CM.mapC φ C).atInf (CM.mapB φ B) (CM.mapMC φ c) = checkMaxAt C.atInf B c := by",
+     "    checkMaxAt (CM.mapC φ C) (CM.mapB φ B) (CM.mapMC φ c) = checkMaxAt C.atInf B c := by",
+     "a different, false statement"),
+]
+
+HONEST = [('unchanged', None, None),
+          ('whitespace only', 'theorem round2_total [CharZero K] {C', 'theorem  round2_total [CharZero K] {C')]
+
+
+def compile_copy(work, name, text):
+    d = work / name.replace(" ", "_").replace("/", "_").replace("·", "")
+    d.mkdir(parents=True, exist_ok=True)
+    f = d / "Adr65Statements.lean"
+    f.write_text(text, encoding="utf-8")
+    r = proclimit.run_lean(["lake", "env", "lean", str(f)], cwd=ROOT, timeout=900)
+    return r.returncode, r.stdout + r.stderr
+
+
+def main():
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="test_adr65_statements-", dir=SCRATCH))
+    src = SRC.read_text(encoding="utf-8")
+    fails = []
+    for name, old, new in HONEST:
+        text = src if old is None else src.replace(old, new)
+        if old is not None and src.count(old) != 1:
+            fails.append(f"{name}: pattern occurs {src.count(old)} times")
+            continue
+        rc, out = compile_copy(work, name, text)
+        if rc != 0 or "error" in out:
+            fails.append(f"{name}: expected to compile, got rc={rc}: {out[:300]}")
+    for name, old, new, why in PERTURB:
+        if src.count(old) != 1:
+            fails.append(f"{name}: pattern occurs {src.count(old)} times (the file changed?)")
+            continue
+        rc, out = compile_copy(work, name, src.replace(old, new))
+        if rc == 0 and "error" not in out:
+            fails.append(f"{name}: perturbed copy compiled ({why})")
+    if fails:
+        print("Adr65Statements negative control FAILED:")
+        print("\n".join("  " + f for f in fails))
+        print(f"copies kept in {work}")
+        return 1
+    shutil.rmtree(work, ignore_errors=True)
+    print(f"Adr65Statements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
+          f"negative controls)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
