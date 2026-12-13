@@ -48,9 +48,9 @@ def mkChain (c : MaxCert K) (n : ℕ) (G : List (List (Poly K))) :
           bc.2 (cmul c n (G.getD a []) (L.getD b []))
         mkChain c n G f bc.1 (bc.1 :: acc) (W :: accW)
 
-/-- The certificate with its (c4′) chain filled in (unchanged if no chain is found within `4n + 4` levels). -/
+/-- The certificate with its (c4′) chain filled in (unchanged if no chain is found within `n² + 2` levels: by T5, `prod_mem_of_traceRadP`, a product of more than `n(n − 1)` generators is in `pO`). -/
 def MaxCert.withChain (c : MaxCert K) (n : ℕ) : MaxCert K :=
-  match mkChain c n (chainGens c n) (4 * n + 4) (chainGens c n) [] [] with
+  match mkChain c n (chainGens c n) (n * n + 2) (chainGens c n) [] [] with
   | some (k, ch, chW) => { c with k := k, ch := ch, chW := chW }
   | none => c
 
