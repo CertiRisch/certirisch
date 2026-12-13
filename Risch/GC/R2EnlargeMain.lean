@@ -946,6 +946,72 @@ lemma Mgm_right (r i : Fin C.n) :
     Matrix.of_apply, EuclideanDomain.mod_eq_sub_mul_div]
   ring
 
+lemma elt_rect {m : ℕ} (M : Matrix (Fin C.n) (Fin m) A) (v : Fin m → A) :
+    KR.elt B C (fun r => ∑ k, M r k * v k) = ∑ k, v k • KR.elt B C (fun r => M r k) := by
+  simp only [KR.elt, Finset.sum_smul, Finset.smul_sum, smul_smul]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun i _ => by rw [mul_comm]
+
+/-- The columns of the generator matrix, divided by `Lc`. -/
+noncomputable def colElt (C : Curve K) (B : OrderBasis K) (p : Poly K) [Nontrivial (FF C)] (k : Fin (C.n + C.n)) :
+    FF C :=
+  KR.invA C (tp (LcOf C B p)) * KR.elt B C (fun r => Mgm C B p r k)
+
+lemma colElt_left (hp : tp p ≠ 0) (k : Fin C.n) : colElt C B p (Fin.castAdd C.n k) = KR.bv B C k := by
+  have hL : tp (LcOf C B p) ≠ 0 := fun h => Lc_ne hp (CPolynomial.toPoly_injective (by rw [h, CPolynomial.toPoly_zero]))
+  have : (fun r => Mgm C B p r (Fin.castAdd C.n k)) = fun r => tp (LcOf C B p) * (if r = k then 1 else 0) := by
+    funext r; rw [Mgm_left]; split_ifs <;> simp
+  rw [colElt, this, KR.elt_smul, ← mul_assoc, mul_comm (KR.invA C _), KR.mul_invA C hL, one_mul]
+  simp [KR.elt, ite_smul]
+
+lemma colElt_right (hp : tp p ≠ 0) (i : Fin C.n) : colElt C B p (Fin.natAdd C.n i) = nu C B p i := by
+  have hL : tp (LcOf C B p) ≠ 0 := fun h => Lc_ne hp (CPolynomial.toPoly_injective (by rw [h, CPolynomial.toPoly_zero]))
+  have hg : g2v C B p i ∣ tp (LcOf C B p) := by
+    have hl : (stackDiag (PhiOf C B p) p C.n).2.length = C.n := by simp [stackDiag]
+    rw [g2v, LcOf]
+    refine dvd_foldl_mul ?_
+    have hi : i.1 < (stackDiag (PhiOf C B p) p C.n).2.length := by rw [hl]; exact i.2
+    simp only [lget, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
+    exact List.getElem_mem _
+  have : (fun r => Mgm C B p r (Fin.natAdd C.n i)) = fun r => (tp (LcOf C B p) / g2v C B p i) * zcol C B p i r := by
+    funext r; rw [Mgm_right, mul_comm]
+  rw [colElt, this, KR.elt_smul, ← mul_assoc, invA_div (g2v_ne hp i) hL hg, nu]
+
+/-- `V3` of the generator matrix's diagonalization. -/
+noncomputable def V3m (C : Curve K) (B : OrderBasis K) (p : Poly K) :
+    Matrix (Fin (C.n + C.n)) (Fin (C.n + C.n)) A :=
+  toMatR (toL (diag eucPoly (ofL (ofCols (gensOf C.n (stackDiag (PhiOf C B p) p C.n).1
+    (stackDiag (PhiOf C B p) p C.n).2) C.n) C.n (C.n + C.n))).V) (C.n + C.n) (C.n + C.n)
+
+omit [Nontrivial (FF C)] in
+lemma MV_eq : toMatR (MVL C B p) C.n (C.n + C.n) = Mgm C B p * V3m C B p := by
+  rw [MVL, MVOf, toMatR_mmul]; rfl
+
+lemma lam2_zero : InLam2 C B p 0 := ⟨0, 0, by simp [KR.elt]⟩
+
+lemma lam2_sum {ι : Type*} (s : Finset ι) (f : ι → FF C) (h : ∀ i ∈ s, InLam2 C B p (f i)) :
+    InLam2 C B p (∑ i ∈ s, f i) :=
+  Finset.sum_induction f (InLam2 C B p) (fun _ _ => lam2_add) lam2_zero h
+
+lemma colElt_lam2 (hp : tp p ≠ 0) (k : Fin (C.n + C.n)) : InLam2 C B p (colElt C B p k) := by
+  refine Fin.addCases (fun k' => ?_) (fun i => ?_) k
+  · rw [colElt_left hp]; exact lam2_of_ord (fun r => if r = k' then 1 else 0) (by simp [KR.elt, ite_smul])
+  · rw [colElt_right hp]; exact lam2_nu i
+
+/-- **The new basis lies in `Λ''`.** -/
+theorem elemR_new_lam2 (hp : tp p ≠ 0) (hS : Shape C B) (j : Fin C.n) :
+    InLam2 C B p ((newBOf C B p).elemR C j) := by
+  rw [elemR_new hp hS j]
+  have : (fun r : Fin C.n => tp (mget (MVL C B p) r j)) =
+      fun r => ∑ k, Mgm C B p r k * V3m C B p k (Fin.castAdd C.n j) := by
+    funext r
+    have := congrFun (congrFun (MV_eq (C := C) (B := B) (p := p)) r) (Fin.castAdd C.n j)
+    simpa [toMatR, Matrix.mul_apply] using this
+  rw [this, elt_rect, Finset.mul_sum]
+  refine lam2_sum _ _ fun k _ => ?_
+  rw [mul_smul_comm]
+  exact lam2_smul _ (colElt_lam2 hp k)
+
 end NewBasis
 
 end Risch.GC.R2
