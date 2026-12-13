@@ -17,7 +17,7 @@ set_option linter.unusedSectionVars false
 
 namespace Risch.GC.K
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K]
 
 section Field
 
@@ -1004,7 +1004,16 @@ theorem span_eq_integralClosure (B : OrderBasis K) (c : MaxCert K) (h : checkMax
     rw [← ord_toSubmodule (checkMaxAt_basis h), Subalgebra.mem_toSubmodule]
     have hBint : ∀ i, IsIntegral A (bK (checkMaxAt_basis h) i) := fun i => by
       rw [bK_apply]; exact hOint _ (bv_mem C h i)
-    have hmem := DiscBound.discr_smul_mem_span (bK (checkMaxAt_basis h)) hBint hz'
+    -- the discriminant is `a·w ≠ 0` (ADR 0065 C1, D-C1-4: no separability or characteristic assumption)
+    have hd : Algebra.discr (RatFunc K) (bK (checkMaxAt_basis h)) ≠ 0 := by
+      rw [discr_bK (checkMaxAt_basis h), cf.disc, CPolynomial.toPoly_mul]
+      refine (map_ne_zero_iff _ (IsFractionRing.injective A (RatFunc K))).mpr (mul_ne_zero ?_ ?_)
+      · intro ha
+        have := congrArg CPolynomial.toPoly cf.aa
+        rw [CPolynomial.toPoly_mul, ha, zero_mul, CPolynomial.toPoly_pow] at this
+        exact p_ne_zero h (pow_eq_zero_iff'.mp this.symm).1
+      · intro h0; apply hw; exact CPolynomial.toPoly_injective (by rw [h0, CPolynomial.toPoly_zero])
+    have hmem := DiscBound.discr_smul_mem_span (bK (checkMaxAt_basis h)) hd hBint hz'
     have hspan : Submodule.span A (Set.range (bK (checkMaxAt_basis h))) ≤ Subalgebra.toSubmodule (ord (checkMaxAt_basis h)) := by
       rw [Submodule.span_le]; rintro _ ⟨i, rfl⟩; rw [bK_apply]; exact bv_mem C h i
     have h1 : algebraMap A (FF C) (tp c.a * tp c.w) * z ∈ ord (checkMaxAt_basis h) := by

@@ -2,6 +2,7 @@ import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.Discriminant
 import Mathlib.RingTheory.Trace.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Risch.GC.K.TraceIntegral
 
 /-!
 # General curves: the abstract Round-2 maximality theory (ADR 0025, stage G1b)
@@ -144,15 +145,19 @@ open Algebra Matrix Module
 
 namespace Risch.GC.DiscBound
 
-variable {K L ι : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
+-- ADR 0065 C1 (D-C1-3): `L` is any commutative `K`-algebra with a basis (not necessarily a field); the
+-- discriminant's nonvanishing is a hypothesis (the certificate gives it), not separability of a field.
+variable {K L ι : Type*} [Field K] [CommRing L] [Algebra K L]
   [Fintype ι] [DecidableEq ι]
 variable {R : Type*} [CommRing R] [Algebra R K] [Algebra R L] [IsScalarTower R K L]
 
-theorem discr_smul_mem_span [Algebra.IsSeparable K L] [IsIntegrallyClosed R] [IsFractionRing R K]
-    (B : Basis ι K L) (hint : ∀ i, IsIntegral R (B i)) {z : L} (hz : IsIntegral R z) :
+theorem discr_smul_mem_span [IsIntegrallyClosed R] [IsFractionRing R K]
+    (B : Basis ι K L) (hd : discr K B ≠ 0) (hint : ∀ i, IsIntegral R (B i)) {z : L} (hz : IsIntegral R z) :
     discr K B • z ∈ Submodule.span R (Set.range B) := by
+  haveI : Module.Free K L := Module.Free.of_basis B
+  haveI : Module.Finite K L := Module.Finite.of_basis B
   have hinv : IsUnit (traceMatrix K B).det := by
-    simpa [← discr_def] using discr_isUnit_of_basis _ B
+    rw [← discr_def]; exact isUnit_iff_ne_zero.2 hd
   have H :
     (traceMatrix K B).det • (traceMatrix K B) *ᵥ (B.equivFun z) =
       (traceMatrix K B).det • fun i => trace K L (z * B i) := by
@@ -177,10 +182,10 @@ theorem discr_smul_mem_span [Algebra.IsSeparable K L] [IsIntegrallyClosed R] [Is
     Subalgebra.sum_mem _ fun σ _ => Subalgebra.zsmul_mem _ (Subalgebra.prod_mem _ fun j _ => ?_) _
   by_cases hji : j = i
   · simp only [updateCol_apply, hji]
-    exact mem_bot.2 (IsIntegrallyClosed.isIntegral_iff.1 <| isIntegral_trace (hz.mul (hint _)))
+    exact mem_bot.2 (IsIntegrallyClosed.isIntegral_iff.1 <| isIntegral_trace_of_free (hz.mul (hint _)))
   · simp only [updateCol_apply, hji]
     exact mem_bot.2
-      (IsIntegrallyClosed.isIntegral_iff.1 <| isIntegral_trace <| (hint _).mul (hint _))
+      (IsIntegrallyClosed.isIntegral_iff.1 <| isIntegral_trace_of_free <| (hint _).mul (hint _))
 
 end Risch.GC.DiscBound
 
@@ -356,9 +361,10 @@ namespace Risch.GC.Maximal
 
 open Algebra Module
 
-variable {A K L ι : Type*} [CommRing A] [Field K] [Field L] [Algebra A K]
-  [IsFractionRing A K] [Algebra K L] [Algebra A L] [IsScalarTower A K L] [FiniteDimensional K L]
-  [Algebra.IsSeparable K L] [IsIntegrallyClosed A] [Fintype ι] [DecidableEq ι]
+-- ADR 0065 C1 (D-C1-3): `L` any nontrivial commutative `K`-algebra (was: a separable field extension).
+variable {A K L ι : Type*} [CommRing A] [Field K] [CommRing L] [Nontrivial L] [Algebra A K]
+  [IsFractionRing A K] [Algebra K L] [Algebra A L] [IsScalarTower A K L]
+  [IsIntegrallyClosed A] [Fintype ι] [DecidableEq ι]
 
 /-- The trace radical of `pO`, as a subset of `L` (traces taken in `O` over `A`). -/
 def traceRad (O : Subalgebra A L) (p : A) : Set L :=
@@ -402,9 +408,10 @@ theorem mem_of_local (O : Subalgebra A L) (bO : Basis ι A O) (B : Basis ι K L)
   have hOint : ∀ x ∈ O, IsIntegral A x := fun x hx =>
     (Algebra.IsIntegral.isIntegral (R := A) (⟨x, hx⟩ : O)).map O.val
   set p' := algebraMap A L p with hp'
-  have hp'0 : p' ≠ 0 := by
+  have hpK : algebraMap A K p ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective A K)).2 hp0
+  have hpu : IsUnit p' := by
     rw [hp', IsScalarTower.algebraMap_apply A K L]
-    exact (map_ne_zero _).2 ((map_ne_zero_iff _ (IsFractionRing.injective A K)).2 hp0)
+    exact (isUnit_iff_ne_zero.2 hpK).map _
   have hpO : p' ∈ O := O.algebraMap_mem p
   have hOS : O.toSubring ≤ Sp O p := fun x hx => ⟨hOint x hx, 0, by simpa using hx⟩
   have hI : Risch.GC.Round2.Hyp O.toSubring (Sp O p) p' (traceRad O p) k :=
@@ -434,13 +441,27 @@ theorem mem_of_local (O : Subalgebra A L) (bO : Basis ι A O) (B : Basis ι K L)
         have hyp : y * p' ∈ traceRad O p := hyI _ hpI
         obtain ⟨o', ho', he⟩ := hinj (p' * y) (by rw [mul_comm]; exact hyp.1) (fun i hi =>
           ⟨y * i, hyI i hi, by ring⟩)
-        have : y = o' := mul_left_cancel₀ hp'0 he
+        have : y = o' := hpu.mul_left_cancel he
         exact this ▸ ho' }
   -- the uniform bound: p^e S_p ⊆ O
+  -- if `w = 0` then `p` is a unit (`be'·p = 1`) and the claim is immediate
+  by_cases hw : algebraMap A K w = 0
+  · have hw0 : w = 0 := (map_eq_zero_iff _ (IsFractionRing.injective A K)).1 hw
+    rw [hw0, mul_zero, zero_add] at hcop
+    obtain ⟨m, hm⟩ := hm
+    have : z = algebraMap A L (be' ^ m) * (p' ^ m * z) := by
+      rw [← mul_assoc, hp', ← map_pow, ← map_mul, ← mul_pow, hcop, one_pow, map_one, one_mul]
+    rw [this]; exact O.mul_mem (O.algebraMap_mem _) hm
+  have hd : discr K B ≠ 0 := by
+    rw [← hdisc, map_mul]
+    refine mul_ne_zero (fun ha0 => ?_) hw
+    have := congrArg (algebraMap A K) ha
+    rw [map_mul, ha0, zero_mul, map_pow] at this
+    exact pow_ne_zero e hpK this.symm
   have hc : ∀ y ∈ Sp O p, p' ^ e * y ∈ O.toSubring := by
     rintro y ⟨hy, m, hmy⟩
     have hBint : ∀ i, IsIntegral A (B i) := fun i => by rw [hB]; exact hOint _ (bO i).2
-    have hmem := Risch.GC.DiscBound.discr_smul_mem_span B hBint (R := A) hy
+    have hmem := Risch.GC.DiscBound.discr_smul_mem_span B hd hBint (R := A) hy
     have hspan : Submodule.span A (Set.range B) ≤ Subalgebra.toSubmodule O := by
       rw [Submodule.span_le]; rintro _ ⟨i, rfl⟩; rw [hB]; exact (bO i).2
     have h1 : algebraMap A L (a * w) * y ∈ O := by
