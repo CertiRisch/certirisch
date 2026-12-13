@@ -733,4 +733,73 @@ lemma lam2_smul (a : A) {x : FF C} (hx : InLam2 C B p x) : InLam2 C B p (a • x
 
 end Colon
 
+/-! ## The new basis -/
+
+section NewBasis
+
+local notation "tp" => CPolynomial.toPoly
+local notation "A" => Polynomial K
+
+lemma foldl_mul_prod (l : List (Poly K)) : l.foldl (· * ·) 1 = l.prod := by
+  rw [List.prod_eq_foldl]
+
+lemma dvd_foldl_mul {l : List (Poly K)} {x : Poly K} (hx : x ∈ l) : tp x ∣ tp (l.foldl (· * ·) 1) := by
+  rw [foldl_mul_prod]
+  exact (map_dvd tpH (List.dvd_prod hx))
+
+lemma foldl_mul_ne {l : List (Poly K)} (hl : ∀ x ∈ l, x ≠ 0) : l.foldl (· * ·) 1 ≠ 0 := by
+  rw [foldl_mul_prod]
+  intro h
+  have := congrArg tpH h
+  rw [map_list_prod, map_zero, List.prod_eq_zero_iff] at this
+  obtain ⟨y, hy, hy0⟩ := List.mem_map.1 this
+  exact hl y hy (CPolynomial.toPoly_injective (by rw [← tpH_apply, hy0, CPolynomial.toPoly_zero]))
+
+/-- The gcd fold divides its start and every element. -/
+lemma gcd_fold_dvd : ∀ (l : List (Poly K)) (a : Poly K),
+    tp (l.foldl (fun acc x => (gcdB acc x).1) a) ∣ tp a ∧
+      ∀ x ∈ l, tp (l.foldl (fun acc x => (gcdB acc x).1) a) ∣ tp x
+  | [], a => ⟨dvd_refl _, fun x hx => by simp at hx⟩
+  | b :: l, a => by
+    obtain ⟨h1, h2⟩ := gcd_fold_dvd l (gcdB a b).1
+    refine ⟨h1.trans (gcdB_dvd_left a b), fun x hx => ?_⟩
+    rcases List.mem_cons.1 hx with rfl | hx
+    · exact h1.trans (gcdB_dvd_right a x)
+    · exact h2 x hx
+
+lemma len_foldl_ladd (g : ℕ → List (Poly K)) (N : ℕ) (hg : ∀ r < N, (g r).length ≤ N') :
+    ((List.range N).foldl (fun acc r => ladd acc (g r)) []).length ≤ N' := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    simp only [ladd, List.length_map, List.length_range]
+    exact max_le (ih fun r hr => hg r (by omega)) (hg N (by omega))
+
+variable {C : Curve K} {B : OrderBasis K} {p : Poly K}
+
+/-- Names for the enlarge branch's pieces. -/
+noncomputable def LcOf (C : Curve K) (B : OrderBasis K) (p : Poly K) : Poly K :=
+  (stackDiag (PhiOf C B p) p C.n).2.foldl (· * ·) 1
+def MVL (C : Curve K) (B : OrderBasis K) (p : Poly K) : Mat K :=
+  MVOf C.n (stackDiag (PhiOf C B p) p C.n).1 (stackDiag (PhiOf C B p) p C.n).2
+def njOf (C : Curve K) (B : OrderBasis K) (p : Poly K) (j : ℕ) : List (Poly K) :=
+  (List.range C.n).foldl (fun acc r => ladd acc (lscale (mget (MVL C B p) r j *
+    (B.den.foldl (· * ·) 1 / lget B.den r)) (B.num.getD r []))) []
+noncomputable def gjOf (C : Curve K) (B : OrderBasis K) (p : Poly K) (j : ℕ) : Poly K :=
+  let g0 := (njOf C B p j).foldl (fun acc x => (gcdB acc x).1) (LcOf C B p * B.den.foldl (· * ·) 1)
+  if g0 = 0 then 1 else g0
+
+lemma lget_replicate (n : ℕ) (x : Poly K) {j : ℕ} (hj : j < n) : lget (List.replicate n x) j = x := by
+  simp [lget, List.getD_eq_getElem?_getD, List.getElem?_replicate, hj]
+
+lemma newB_num (j : Fin C.n) : (newBOf C B p).num.getD j [] = (njOf C B p j).map (· / gjOf C B p j) := by
+  simp [newBOf, njOf, gjOf, LcOf, MVL, j.2, lget_replicate _ _ j.2]
+
+lemma newB_den (j : Fin C.n) :
+    lget (newBOf C B p).den j = (LcOf C B p * B.den.foldl (· * ·) 1) / gjOf C B p j := by
+  simp [newBOf, gjOf, LcOf, njOf, MVL, lget, j.2]
+
+end NewBasis
+
 end Risch.GC.R2
