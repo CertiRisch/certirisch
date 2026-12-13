@@ -2223,3 +2223,16 @@ that, stop and report rather than expect another raise."
 4,700 raw, counting the uncommitted scratch, against the trigger of 10,500.
 
 **Decision needed:** sign off the trust base `f1a1762d`.
+
+**Known friction (the lead, 2026-12-13: record, no refactor now): `FQ`'s `Add`/`Zero` instance diamond.**
+- `Risch/FF/Field.lean` declares `FQ k`'s operations as standalone instances (`instance : Add (FQ k)`,
+  `Zero`, `Mul`, …) and then builds `instField : Field (FQ k)` from them.
+- A `List.sum` (or `List.foldr` with `+`) over `FQ m` elaborates with the standalone `Add`/`Zero`.
+  Mathlib's generic list lemmas (`List.sum_toFinset`, `List.sum_map_mul_left`, `Finset` conversions…)
+  reach the same operations through `Field`'s structure. The two are definitionally equal but not
+  syntactically, so `rw` and `simp` fail without saying why.
+- Today's workaround: the list helpers in N1-S4's proofs are stated for `FQ m` itself, and the one
+  conversion to `Finset` sums uses `erw`.
+- **Likely fix:** make the standalone instances agree with `Field`'s structure, by deriving `Add`, `Zero`
+  etc. from `instField` instead of declaring them separately. Mathlib's lemmas would then apply
+  directly. That touches the `FQ` construction, so it is a refactor for later.
