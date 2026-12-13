@@ -8730,7 +8730,7 @@ all its helpers depend only on `propext`, `Classical.choice`, `Quot.sound`.
 - **Proof.** Both sides are `prinCoreP` with a different column map; `col_eq_G` proves the maps equal through the
   series model (`Approx μ T u S` in `AdjoinRoot μ`): `approx_mulXP`, `approx_iter`, `condOfS_tab`. The
   `Risch.GC.K` series lemmas carry an unused `[CharZero K]` (a section variable) while `prinOfP` is stated over any
-  field, so the file re-proves the 25 it needs without it (the `cf…` lemmas, section `CF`).
+  field, so the file re-proves the 27 it needs without it (the `cf…` lemmas, section `CF`).
 - **Checks.** `lake build` green (6091 jobs). `Test/Adr62P6PrinOfP.lean` rc = 0. Full-output comparison: §2.29.24's
   `dump` of `integrateM4` on the 20 corpus inputs, on this branch (`~/scratch/adr62/p9scope/g/dumpG.log`), is
   identical to `bench/dump_old.log` (`cmp` silent).
