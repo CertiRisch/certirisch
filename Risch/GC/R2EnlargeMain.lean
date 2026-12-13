@@ -1155,4 +1155,69 @@ theorem det_new : (ofL (numMat (newBOf C B p) C.n) C.n C.n).det ≠ 0 := by
 
 end Det
 
+/-! ## The enlarge lemma -/
+
+section Final
+
+local notation "tp" => CPolynomial.toPoly
+local notation "A" => Polynomial K
+
+/-- The fields of `R2Inv` that the bridge to `KR.BasisFacts` consumes (the order facts without the
+discriminant): the hypothesis `hbr` of `enlarge_spec` is stated over it. -/
+structure R2Core (C : Curve K) (B : OrderBasis K) : Prop where
+  n2 : 2 ≤ C.n
+  low : C.low.length = C.n
+  numLen : B.num.length = C.n
+  denLen : B.den.length = C.n
+  den : ∀ j < C.n, lget B.den j ≠ 0 ∧ (B.num.getD j []).length ≤ C.n
+  det : (ofL (numMat B C.n) C.n C.n).det ≠ 0
+  one : (1 : FF C) ∈ B.spanR C
+  mul : ∀ x ∈ B.spanR C, ∀ y ∈ B.spanR C, x * y ∈ B.spanR C
+
+variable {C : Curve K} {B : OrderBasis K} {p : Poly K}
+
+lemma basisFacts_c1 [Nontrivial (FF C)] (h : KR.BasisFacts C B (c0Of C B)) : KR.BasisFacts C B (c1Of C B p) :=
+  ⟨⟨h.1.1, h.1.2, h.1.3, h.1.4, h.1.5⟩, h.2⟩
+
+lemma g2_nonconst (hnone : stopPR (PhiOf C B p) p C.n = none) : ∃ i : Fin C.n, 1 ≤ (g2v C B p i).natDegree := by
+  unfold stopPR at hnone
+  dsimp only at hnone
+  split_ifs at hnone with hall
+  rw [List.all_eq_true] at hall
+  push_neg at hall
+  obtain ⟨x, hx, hdeg⟩ := hall
+  obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
+  obtain ⟨i, rfl⟩ := List.mem_ofFn.1 hy
+  refine ⟨i, ?_⟩
+  rw [g2v_eq, ← CPolynomial.natDegree_toPoly]
+  by_contra hlt
+  push_neg at hlt
+  apply hdeg
+  have h0 := Nat.lt_one_iff.1 hlt
+  exact beq_iff_eq.2 h0
+
+lemma nu_not_mem [Nontrivial (FF C)] (hF : KR.BasisFacts C B (c1Of C B p)) (hp : tp p ≠ 0) (i : Fin C.n)
+    (hdeg : 1 ≤ (g2v C B p i).natDegree) (y : Fin C.n → A) : nu C B p i ≠ KR.elt B C y := by
+  intro hy
+  set g := g2v C B p i
+  have hg0 := g2v_ne (B := B) hp i
+  have h1 : KR.elt B C (zcol C B p i) = KR.elt B C (fun r => g * y r) := by
+    rw [KR.elt_smul, ← hy, nu, ← mul_assoc, KR.mul_invA C hg0, one_mul]
+  have hz := KR.elt_injective hF h1
+  have hdvd : ∀ r, g ∣ V2m C B p r i := by
+    intro r
+    have hzr := congrFun hz r
+    have : V2m C B p r i % g = 0 := by
+      have h2 : g ∣ V2m C B p r i % g := ⟨y r, hzr⟩
+      rw [EuclideanDomain.mod_eq_zero]
+      have := V2_split (C := C) (B := B) (p := p) i r
+      rw [this]; exact dvd_add (dvd_mul_right _ _) h2
+    exact EuclideanDomain.mod_eq_zero.1 this
+  obtain ⟨_, _, Vi2, _, _, h3, _⟩ := s2_spec (C := C) (B := B) (p := p)
+  have hu := col_not_dvd (V2m C B p) Vi2 h3 i hdvd
+  have := Polynomial.natDegree_eq_zero_of_isUnit hu
+  omega
+
+end Final
+
 end Risch.GC.R2
