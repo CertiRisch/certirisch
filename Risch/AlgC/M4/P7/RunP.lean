@@ -3,6 +3,7 @@ import Risch.AlgC.M4.P7.ResDivP
 import Risch.AlgC.M4.P7.PrecNP
 import Risch.AlgC.M4.P7.PrimeExtP
 import Risch.AlgC.M4.P6.PrinOfP
+import Risch.AlgC.M4.P6.PrinColP
 import Risch.AlgC.M4.P6.OrdRedP
 import Risch.AlgC.M4.P7.BasePtP
 import Risch.AlgC.M4.P5.Run

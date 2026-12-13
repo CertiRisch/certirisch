@@ -612,6 +612,7 @@ import Risch.AlgC.M4.P6.PlaceCheckP
 import Risch.AlgC.M4.P6.PlaceProdP
 import Risch.AlgC.M4.P6.PrinOfP
 import Risch.AlgC.M4.P6.PrinLinP
+import Risch.AlgC.M4.P6.PrinColP
 import Risch.AlgC.M4.P6.PrinInfP
 import Risch.AlgC.M4.P6.PrinRepP
 import Risch.AlgC.M4.P6.PrinGenP
