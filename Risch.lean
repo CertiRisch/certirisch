@@ -784,6 +784,7 @@ import Risch.GC.R2RefuseSound
 import Risch.GC.R2Stop
 import Risch.GC.R2Total
 import Risch.GC.R2Complete
+import Risch.GC.R2HOne
 import Risch.GC.ChainSpec
 import Risch.GC.CheckMap
 import Risch.GC.R2Accept

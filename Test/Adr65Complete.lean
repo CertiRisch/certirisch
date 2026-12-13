@@ -1,3 +1,4 @@
+import Risch.GC.R2HOne
 import Risch.GC.R2Complete
 
 /-! ADR 0065 C1, T8/T9 (partial): the proved pieces, their axioms, and an instance check of `leftKernel`. -/
@@ -22,3 +23,8 @@ open Risch.GC Risch.GC.R2
 #print axioms TF.ls_order
 #print axioms kRow_spec
 #print axioms finrank_eq_one_of_const
+
+#print axioms Risch.GC.R2.const_of_integral
+#print axioms Risch.GC.R2.finrank_subalgebra_eq_one
+#print axioms Risch.GC.R2.exists_cElt
+#print axioms Risch.GC.R2.evalAtCoords_zero_of_aeval
