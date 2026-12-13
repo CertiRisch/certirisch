@@ -772,6 +772,8 @@ import Risch.GC.K.TraceIntegral
 import Risch.GC.TraceNil
 import Risch.GC.K.MaximalRed
 import Risch.GC.R2Prod
+import Risch.GC.R2Decide
+import Risch.GC.R2Refuse
 import Risch.GC.R2Inv
 import Risch.GC.R2Enlarge
 import Risch.GC.R2EnlargeMain
