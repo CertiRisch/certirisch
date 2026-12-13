@@ -56,9 +56,10 @@ def St.A (s : St R m n) : Matrix (Fin m) (Fin n) R := toM s.aA
 def St.V (s : St R m n) : Matrix (Fin n) (Fin n) R := toM s.aV
 def St.Vi (s : St R m n) : Matrix (Fin n) (Fin n) R := toM s.aVi
 
-/-- The invariant: `U·A₀·V = A` and `Vi·V = 1`. -/
+/-- The invariant: `U·A₀·V = A`, `Vi·V = 1`, and `U` has a left inverse (ADR 0065 C1, P2: the division by
+`∏ dᵢ` in the solver needs `U` unimodular). -/
 def St.Inv (A₀ : Matrix (Fin m) (Fin n) R) (s : St R m n) : Prop :=
-  s.U * A₀ * s.V = s.A ∧ s.Vi * s.V = 1
+  s.U * A₀ * s.V = s.A ∧ s.Vi * s.V = 1 ∧ ∃ Ui : Matrix (Fin m) (Fin m) R, Ui * s.U = 1
 
 /-! ## Elementary operations -/
 
@@ -97,6 +98,36 @@ def rowElim {p q : ℕ} (B : Matrix (Fin p) (Fin q) R) (k : Fin p) (c : Fin p �
 /-- The matrix of `rowElim`. -/
 def rowElimM {p : ℕ} (k : Fin p) (c : Fin p → R) : Matrix (Fin p) (Fin p) R :=
   Matrix.of fun r s => (if r = s then 1 else 0) - (if k < r ∧ s = k then c r else 0)
+
+lemma rowElimM_inv {p : ℕ} (k : Fin p) (c : Fin p → R) :
+    rowElimM k (fun r => -c r) * rowElimM k c = 1 := by
+  ext r t
+  simp only [rowElimM, Matrix.mul_apply, of_apply, Matrix.one_apply]
+  have key : ∀ x : Fin p, ((if r = x then (1 : R) else 0) - (if k < r ∧ x = k then -c r else 0)) *
+      ((if x = t then 1 else 0) - (if k < x ∧ t = k then c x else 0)) =
+      (if r = x then 1 else 0) * (if x = t then 1 else 0) - (if r = x then 1 else 0) * (if k < x ∧ t = k then c x else 0)
+        + (if k < r ∧ x = k then c r else 0) * (if x = t then 1 else 0)
+        - (if k < r ∧ x = k then c r else 0) * (if k < x ∧ t = k then c x else 0) := by
+    intro x; split_ifs <;> ring
+  rw [Finset.sum_congr rfl fun x _ => key x]
+  simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib]
+  have h4 : ∑ x : Fin p, (if k < r ∧ x = k then c r else 0) * (if k < x ∧ t = k then c x else 0) = 0 :=
+    Finset.sum_eq_zero fun x _ => by split_ifs with h1 h2 <;> simp_all [lt_irrefl]
+  rw [h4]
+  simp only [ite_mul, one_mul, zero_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.sum_ite_eq',
+    Finset.mem_univ, if_true]
+  have h5 : (∑ x : Fin p, if k < x then (if k = x then c x else 0) else 0) = 0 :=
+    Finset.sum_eq_zero fun x _ => by split_ifs with h1 h2 <;> simp_all [lt_irrefl]
+  have h6 : k < r → (∑ x : Fin p, if k < x then (if r = x then c x else 0) else 0) = c r := fun hkr => by
+    rw [Finset.sum_eq_single r (fun x _ hx => by simp [Ne.symm hx]) (by simp)]; simp [hkr]
+  have h7 : ¬ k < r → (∑ x : Fin p, if k < x then (if r = x then c x else 0) else 0) = 0 := fun hkr =>
+    Finset.sum_eq_zero fun x _ => by split_ifs with h1 h2 <;> [exact absurd (h2 ▸ h1) hkr; rfl; rfl]
+  by_cases hrt : r = t <;> by_cases hk : k < r <;> by_cases htk : t = k <;> simp_all
+
+lemma leftinv_aux {q : ℕ} (Ui U S N1 N2 : Matrix (Fin q) (Fin q) R) (h : Ui * U = 1) (hS : S * S = 1)
+    (hN : N2 * N1 = 1) : (Ui * S * N2) * (N1 * (S * U)) = 1 := by
+  calc (Ui * S * N2) * (N1 * (S * U)) = Ui * S * (N2 * N1) * S * U := by simp only [Matrix.mul_assoc]
+    _ = 1 := by rw [hN, Matrix.mul_one, Matrix.mul_assoc Ui, hS, Matrix.mul_one, h]
 
 lemma rowElim_eq {p q : ℕ} (B : Matrix (Fin p) (Fin q) R) (k : Fin p) (c : Fin p → R) :
     rowElim B k c = rowElimM k c * B := by
@@ -260,11 +291,12 @@ lemma step_inv {A₀ : Matrix (Fin m) (Fin n) R} {s : St R m n} (hs : s.Inv A₀
   obtain ⟨h1, h2⟩ := hs
   simp only [St.U, St.A, St.V, St.Vi] at h1 h2
   simp only [St.Inv, step, St.U, St.A, St.V, St.Vi, toM_matA, rowElim_eq, colElim_eq, rowSwap_eq, colSwap_eq, rowAddN_eq]
-  constructor
+  refine ⟨?_, ?_, ?_⟩
   · rw [← h1]; simp only [Matrix.mul_assoc]
-  · exact inv_aux _ _ _ _ h2 (swapM_sq _ _) (colN_inv _ _)
+  · exact inv_aux _ _ _ _ h2.1 (swapM_sq _ _) (colN_inv _ _)
+  · obtain ⟨Ui, hUi⟩ := h2.2
+    exact ⟨_, leftinv_aux Ui _ _ _ _ hUi (swapM_sq _ _) (rowElimM_inv _ _)⟩
 
-/-- Row and column `k` are clear beyond `k`. -/
 def Done (A : Matrix (Fin m) (Fin n) R) (k : ℕ) (hm : k < m) (hn : k < n) : Prop :=
   (∀ r : Fin m, k < r.1 → A r ⟨k, hn⟩ = 0) ∧ (∀ c : Fin n, k < c.1 → A ⟨k, hm⟩ c = 0)
 
@@ -459,10 +491,20 @@ theorem diag_spec (A₀ : Matrix (Fin m) (Fin n) R) :
     (diag E A₀).U * A₀ * (diag E A₀).V = (diag E A₀).A ∧ (diag E A₀).Vi * (diag E A₀).V = 1 ∧
       ∀ (i : Fin m) (j : Fin n), i.1 ≠ j.1 → (diag E A₀).A i j = 0 := by
   have h0 : (⟨matA (1 : Matrix (Fin m) (Fin m) R), matA A₀, matA (1 : Matrix (Fin n) (Fin n) R),
-    matA (1 : Matrix (Fin n) (Fin n) R)⟩ : St R m n).Inv A₀ := by simp [St.Inv, St.U, St.A, St.V, St.Vi]
-  obtain ⟨⟨h1, h2⟩, h3⟩ := run_spec E 0 (⟨matA (1 : Matrix (Fin m) (Fin m) R), matA A₀, matA (1 : Matrix (Fin n) (Fin n) R),
+    matA (1 : Matrix (Fin n) (Fin n) R)⟩ : St R m n).Inv A₀ := by
+    simp only [St.Inv, St.U, St.A, St.V, St.Vi, toM_matA, Matrix.one_mul, Matrix.mul_one, true_and]
+    exact ⟨1, rfl⟩
+  obtain ⟨⟨h1, h2, -⟩, h3⟩ := run_spec E 0 (⟨matA (1 : Matrix (Fin m) (Fin m) R), matA A₀, matA (1 : Matrix (Fin n) (Fin n) R),
     matA (1 : Matrix (Fin n) (Fin n) R)⟩ : St R m n) h0 (fun _ _ _ h => by omega)
   exact ⟨h1, h2, h3⟩
+
+/-- `U` is unimodular: it has a left inverse (ADR 0065 C1, P2). -/
+theorem diag_U_inv (A₀ : Matrix (Fin m) (Fin n) R) : ∃ Ui : Matrix (Fin m) (Fin m) R, Ui * (diag E A₀).U = 1 := by
+  have h0 : (⟨matA (1 : Matrix (Fin m) (Fin m) R), matA A₀, matA (1 : Matrix (Fin n) (Fin n) R),
+    matA (1 : Matrix (Fin n) (Fin n) R)⟩ : St R m n).Inv A₀ := by
+    simp only [St.Inv, St.U, St.A, St.V, St.Vi, toM_matA, Matrix.one_mul, Matrix.mul_one, true_and]
+    exact ⟨1, rfl⟩
+  exact (run_spec E 0 _ h0 (fun _ _ _ h => by omega)).1.2.2
 
 end Alg
 
