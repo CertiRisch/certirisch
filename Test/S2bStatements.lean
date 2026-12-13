@@ -3421,14 +3421,59 @@ def KummerRun_C (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
 example : @S2bStatements.KummerRun_C = @Risch.S2b.KummerRun := rfl
 end D_KummerRun_C
 
+section D_LedgerIndepN1_C
+-- ADR 0064 N1-D7‴/N1-D7⁗ ((d), signed off 2026-12-13, §16.19)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.Analytic
+open Risch.Build (ExpLog)
+open scoped Differential
+variable {k : ℕ}
+def LedgerIndepN1_C (rep : FQRep) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ) : Prop :=
+  let cf := cfFQ rep k (nEL e₀)
+  let sub0 := e₀.subterms
+  let sub := (e₀.mapC cf.ι).subterms
+  ∃ s : ℕ → ℂ, ∀ rn, Reached cf sub sub0 rn →
+    let st := BR.st (bpass cf rn sub sub0 [] [] (some []))
+    let dep := (RadDyn.splitLedger cf.σ st.L).2.map fun d => (st.L.getD d.1 (.expK 0 0)).idx
+    let U : Set ℕ := {i | (∃ ent ∈ st.L, ent.idx = i) ∧ i ∉ dep}
+    AlgebraicIndependent κ.fieldRange (fun i : U => s i) ∧
+    ∀ (κ' : FQ (k + nEL e₀) →+* ℂ) (ψ : radRing rep k (nEL e₀) dep →+* ℂ),
+      (∀ c₀, κ' (cf.ι c₀) = κ c₀) → (∀ i ∈ U, κ' (cf.σ.getD i 0) = s i) →
+      (∀ y (hy : y ∈ radRing rep k (nEL e₀) dep), y ∈ freeField rep k (nEL e₀) dep →
+        ψ ⟨y, hy⟩ = κ' y) →
+      (∀ j ∈ dep, ∀ hj : cf.σ.getD j 0 ∈ radRing rep k (nEL e₀) dep, ψ ⟨_, hj⟩ = s j) →
+      ∀ ent ∈ st.L, ∃ (ha : ent.a cf.σ ∈ radRing rep k (nEL e₀) dep)
+          (hb : ent.b cf.σ ∈ radRing rep k (nEL e₀) dep),
+        algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, ha⟩) ∈ (cS r).A ∧ match ent with
+          | .logK _ _ _ true =>
+              (cS r).E (2 * algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, ha⟩)) =
+                algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, hb⟩) ^ 2
+          | _ => (cS r).E (algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, ha⟩)) = algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, hb⟩)
+example : @S2bStatements.LedgerIndepN1_C = @Risch.S2b.LedgerIndepN1 := rfl
+end D_LedgerIndepN1_C
+
+section D_InTransClassN1_C
+-- ADR 0064 N1-D7‴/N1-D7⁗ ((d), signed off 2026-12-13, §16.19)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.Analytic
+open Risch.Build (ExpLog)
+open scoped Differential
+variable {k : ℕ}
+def InTransClassN1_C (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
+  ∃ (κ : FQ k →+* ℂ) (r : ℝ), RealK κ ∧
+    e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) ∧
+    ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀ ∧
+    LedgerIndepN1 rep e₀ κ r
+example : @S2bStatements.InTransClassN1_C = @Risch.S2b.InTransClassN1 := rfl
+end D_InTransClassN1_C
+
 section D_S2bInN1_C
--- ADR 0064 N1-D7′/N1-D7″/N1-D7 (signed off 2026-12-12, §14.3 and §16.7)
+-- ADR 0064 N1-D7′/N1-D7″/N1-D7 (signed off 2026-12-12, §14.3 and §16.7; (d) 2026-12-13, §16.19)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
 variable {k : ℕ}
 def S2bInN1_C (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
-  S2bIn e₀ ∧ NoWitRun (cfFQ rep k (nEL e₀)) e₀ ∧ RadFlatRun rep e₀ ∧ KummerRun rep e₀
+  S2bIn e₀ ∧ NoWitRun (cfFQ rep k (nEL e₀)) e₀ ∧ RadFlatRun rep e₀ ∧ KummerRun rep e₀ ∧
+    InTransClassN1 rep e₀
 example : @S2bStatements.S2bInN1_C = @Risch.S2b.S2bInN1 := rfl
 end D_S2bInN1_C
 
