@@ -1,4 +1,4 @@
-<!-- BEFORE PUBLISHING: update the Status table to milestone 3's results (notes/pre-release-plan.md §4, step P8), then delete this line. -->
+<!-- BEFORE PUBLISHING: the licence (to be decided), the lead's review of every claim below, then delete this line (notes/pre-release-plan.md §4, step P8). -->
 <p align="center">
   <img src="assets/certirisch-logo.jpg" alt="Standing on the shoulders of giants" width="320">
 </p>
@@ -7,74 +7,227 @@
 
 **A verified Risch integration algorithm in Lean 4 and Mathlib.**
 
-Given an integrand, CertiRisch either returns an elementary antiderivative together with a proof
-that it is one, or a proof that no elementary antiderivative exists. Where it cannot decide, it
-refuses, and the refusal is itself a theorem: every refusal states a reason, and the reason is
-proved true. Every answer carries its proof; nothing is trusted on the procedure's word.
+Given an integrand in one of the classes below, CertiRisch answers in one of three ways:
 
-The decision procedures are ordinary computable Lean functions (`Risch.risch`, `integrateM1`,
-`integrateM2`, …), and their headline theorems are stated about those functions, so an answer
-computed by running them is covered by the theorem. Untrusted producers (fast heuristics, Python
-prototypes) only supply witnesses, which checkers inside the procedure verify.
+- `integral`: it returns an elementary antiderivative, with a proof that it is one;
+- `notElementary`: it returns a proof that no elementary antiderivative exists;
+- `refused`: it gives a reason, and the reason is itself proved.
 
-Integrability is not decidable for every elementary expression (Richardson's theorem), so each
-result below states its exact class of inputs.
+The procedures are ordinary computable Lean functions. The theorems are stated about those
+functions, so any answer computed by running them is covered.
 
-## Status (2026-12-03)
+Untrusted producers (heuristics, Python prototypes, search) supply only witnesses. Checkers inside
+the procedures verify every witness, and each soundness theorem holds for any witness that passes.
 
-Every headline below is proved in Lean with no axioms beyond `propext`, `Classical.choice` and
-`Quot.sound` (checked by `scripts/check_axioms.sh` on every merge).
+Integrability of elementary expressions is undecidable in general (Richardson). So every result
+below states its exact class of inputs, and some answers hold only under stated hypotheses (see
+[Conditional answers](#conditional-answers)).
 
-| Area | Headline | Exact scope | State |
-|---|---|---|---|
-| Rational functions | `integrateRational_sound` | `f ∈ ℚ(x)` | done (tag `v0.2`) |
-| Transcendental: exp/log towers | `risch_sound`, `risch_ne_unknown`, `risch_ne_internal`, `rischW_invalidTower_iff` | constants `ℚ`, base `ℚ(x)`; `f` in a tower of log steps (`t′ = u′/u`) and exp steps (`t′ = b′·t`), no algebraic steps; answers hold in every realization over an algebraically closed `C` of characteristic 0. `risch` is a decision procedure here: it answers `integral` (with a checked certificate), `notElementary`, or `invalidTower` (with a witness, exactly when the tower is irregular), and never `unknown` | done (tags `v1.0`–`v2.0`) |
-| From expressions | `integrateExpr_sound`, `integrateExpr_ne_failed` | exp/log expressions in `x`: the tower is built and checked from the expression; otherwise a checked report (undefined, or a relation the builder does not handle) | done (`v2.0`) |
-| **Algebraic, milestone 1** | `completeOn_M1 : CompleteOn S1b integrateM1` | curves `yⁿ = T(x)` over `ℚ`, `T` squarefree, `n ≥ 2`, `gcd(n, deg T) = 1` (one place at infinity), any genus `≥ 1`; integrands `(Σ numᵢ(x)·yⁱ)/den(x)`, `den ≠ 0`; **every residue rational**; a rational base point found by `basePt`. On this class it never refuses, and every `integral` and `notElementary` answer holds in every realization | done (2026-11-23) |
-| **Algebraic, milestone 2** | `completeOn_M2 : CompleteOn2 S2 integrateM2` | the same curves (`S2`: `superM1 ∧ den ≠ 0`), with **residues algebraic over `ℚ`** (the log part over the residues' number field) and curves **with or without** a rational base point; inputs over `ℚ`. Nothing in `S2` is refused | done (2026-12-02) |
-| Tower builder (ADR 0055) | `buildFQ_complete`, `buildFQ_refused_meaning`, `towerBuilderFQ` | exp/log expressions over parametric constants `FQ k`: builds and checks the tower for every expression that is defined at a real specialization, has a transcendental chain and is in the builder's class; every refusal means what it says | done (2026-11-29) |
-| S2b: exp towers over parametric constants (ADR 0051) | headline C-S2 (not yet proved) | `risch`'s exp path over a constant field `K₀` (first `FQ k`), with the tower builder as front end | in progress: stages F, A, E, M, R merged (2026-12-01–03); W, C, P and the statement check remain |
-| Algebraic, milestone 3 (ADR 0060) | — | class K1: `yⁿ = T`, `T` squarefree, any `n` and `deg T` (several places at infinity) | design signed off 2026-12-02; first stage merged 2026-12-03 |
+## What is proved
 
-The detailed record of each result (exact statements, what each depends on, the corpus runs) is in
-`notes/decisions/` (the ADRs) and `PLAN.md`. The statements of every headline are pinned
-verbatim in `Test/*Statements.lean`.
+Every theorem named below is proved on `main`:
 
-## How it is built
+- there is no `sorry` in `Risch/` or `Test/`;
+- every declaration in `Risch/` depends only on the axioms `propext`, `Classical.choice` and
+  `Quot.sound` (`scripts/check_axioms.sh`, run on every merge).
 
-The code and proofs were written by Claude Code sessions (Anthropic's Claude) under my
-direction. I set the scope, made the design decisions and signed off every definition and every
-headline statement; the compiler checks the proofs, but a wrong *definition* would make a true
-theorem mean the wrong thing, so the definitions and statements are where human review goes.
-The process:
+The statements marked *pinned* are restated verbatim in `Test/*Statements.lean`. Those files check
+each statement against the library's own (`rfl` on the type, plus a binder check). Negative-control
+scripts show that a weakened statement is rejected.
 
-- **Design records (ADRs)** for every stage, with a pre-sign-off checklist: degenerate inputs,
-  honest-input controls, path coverage, failure-site tables, non-vacuity.
-- **Independent review sessions**: separate sessions, briefed only with the design, review each
-  ADR before sign-off; their reports are copied verbatim into `notes/reviews/`, with how each
-  finding was resolved.
-- **Signed-off statement checks**: each signed statement is pinned in a `Test/*Statements.lean`
-  file, with negative-control scripts showing that a weakened statement is rejected.
-- **Mutation testing** (`scripts/mutate_common.py`): each stage's tests must catch deliberate bugs
-  in the definitions; survivors are argued equivalent or fixed.
-- **Local CI** gates every merge to `main`: the full build, the axiom audit, the lemma map, every
-  test file, the kernel-checked examples and the statement checks. Its records are in
-  `notes/ci-runs/`.
+### How answers are read
+
+An `integral` or `notElementary` answer is a claim about a **realization** of the input: a
+differential field `L` over an algebraically closed constant field `C` of characteristic 0, in
+which the input is interpreted.
+
+- `integral` means `HasElementaryIntegral L f`.
+- `notElementary` means `¬ HasElementaryIntegralAnyConstants L f`: no elementary antiderivative
+  exists, even after adjoining new constants.
+
+Unless a section says otherwise, the claim holds in **every** realization. Analytic corollaries
+transfer `notElementary` to germs of meromorphic functions (below).
+
+### The transcendental side
+
+**Rational functions.** `integrateRational_sound` applies to every `f ∈ ℚ(x)`:
+- an `integral` answer is a checked Liouville-form identity in `ℚ(x)`;
+- otherwise the run reports that an algebraic extension is needed, giving a polynomial with no
+  rational root that divides the log resultant;
+- this is a soundness theorem, not a decision procedure.
+
+**Exp/log towers over `ℚ(x)`** (tags `v1.0`–`v2.0`; ADR 0005, ADR 0006).
+
+- **Input.** `f` in a tower of log steps (`t′ = u′/u`) and exp steps (`t′ = b′·t`), constants
+  `ℚ`, no algebraic steps.
+- `risch_sound` (*pinned*): every answer of `risch T f` holds in every realization `ρ`. A
+  realization is a differential ring map into `L` whose constants are `C` and which generates `L`
+  over `C`.
+- `risch_ne_unknown` and `risch_ne_internal` (*pinned*): `risch` never answers `unknown`. So it is
+  a decision procedure: it answers `integral` (with a checked certificate), `notElementary`, or
+  `invalidTower`.
+- `rischW_invalidTower_iff`: the answer is `invalidTower` exactly when the tower is irregular, that
+  is, when it has a new constant.
+- `risch_correct` (*pinned*): on a regular tower, realizations exist and every answer holds in each
+  one.
+- **Analytic reading.** `risch_notElementary_germ`: after a `notElementary` answer, no elementary
+  germ is an antiderivative, for any differential ring map into the field of meromorphic germs at
+  any point.
+
+**From expressions** (ADR 0008).
+
+- `integrateExpr_sound` and `integrateExpr_ne_failed` (*pinned*) apply to every exp/log expression
+  in `x` with rational constants.
+- The tower is built from the expression and checked.
+- Otherwise the run gives a checked report: the expression is undefined, or it has a relation the
+  builder does not handle.
+- The claim is made in every exp/log structure in which the expression is defined.
+- **Analytic reading.** `integrateExpr_notElementary_real`: at every real point where the
+  expression is defined, no elementary germ there is an antiderivative.
+
+**Exp towers over parametric constants: S2b** (ADR 0051, 0063, 0064).
+
+The input is an exp/log expression over `FQ k = ℚ(c₀, …, c_k)`, run by `runE`. Its tower is built
+and checked by the tower builder (ADR 0055: `buildFQ_complete` and `buildFQ_refused_meaning`, both
+*pinned*).
+
+- `integrateE_completeOn` (*pinned*): `runE` is complete on `S2bInW₂ rep` for every lawful
+  representative `rep`. The structure `ExpCompleteOn` has three parts:
+  - every answer is sound;
+  - every valid input in the scope is decided;
+  - every refusal means what it says.
+- `integrateE_completeOn_repCanon` (*pinned*): the same, with no hypotheses, for the canonical
+  representative.
+- **The scope `S2bInW₂`** is the union of these:
+  - the decidable shape class `sfIn` without logs inside exp arguments;
+  - inputs whose builder run has an empty ledger;
+  - inputs with no witness generator whose ledger constants are algebraically independent
+    (`InTransClassI`; see [Conditional answers](#conditional-answers)).
+
+  Every member is also required to be defined, with a transcendental chain, at some real point `r`
+  and real parameter values (`InTransClass`).
+- **Radical constants (N1) are not covered by a proved headline.** The signed statement
+  `integrateE_completeOn_N1` (scope `S2bInW₂ ∨ S2bInN1`) is **known debt** (below). Proved instead
+  is `integrateE_completeOn_N1_of_R2`: the same statement, plus one hypothesis (R2).
+
+### The algebraic side
+
+Each milestone is a `CompleteOn` theorem with the same three parts: sound on every input, total on
+its scope, and refusals that mean what they say. The answers hold in every realization of the curve
+(`AlgReal`: a differential field generated over an algebraically closed `C` by `x` and `y` with
+`x′ = 1` on the curve). There are no conditional hypotheses on this side.
+
+| Milestone | Headline | Scope: curve `yⁿ = T(x)` over `ℚ`, integrand `(Σ numᵢ(x)·yⁱ)/den(x)`, `den ≠ 0` |
+|---|---|---|
+| 1 (ADR 0054) | `completeOn_M1` (*pinned*) | `T` squarefree, `gcd(n, deg T) = 1`, genus ≥ 1; every residue rational; a rational base point found |
+| 2 (ADR 0058) | `completeOn_M2` (*pinned*) | the same curves; residues algebraic over `ℚ`; with or without a rational base point |
+| 3 (ADR 0060) | `completeOn_M3` (*pinned*) | Kummer curves: `T = S·Qⁿ` with `S` squarefree, any `n` and `deg T` (several places at infinity), genus ≥ 1 |
+| 4 (ADR 0062) | `completeOn_M4` (not yet pinned) | milestone 3's class, or smooth plane curves of class P (`n ≥ 3`, the shape and separability conditions of `ClassP`) |
+
+## Conditional answers
+
+Some answers on the transcendental side over parametric constants hold only under stated
+hypotheses. The hypotheses are part of the theorems.
+
+- **Algebraic independence of constants (the Schanuel boundary).**
+  - Answers produced through a ledger of new constants (`ranGen`, `ranAbs`, and the radical route
+    `ranRel`) assert their claim given `ResultE.Hyp`.
+  - `ResultE.Hyp` asks for a reading of the ledger's constants that is consistent with exp and log:
+    `LedgerConsistent` and `CertInA` for `ranGen` and `ranAbs`, `HypRad` for `ranRel`.
+  - The scopes `InTransClassI` and `InTransClassN1` require the ledger's constants (such as `log 2`
+    and `e^{√2}`) to be algebraically independent over the input's constants, at a real point.
+  - These hypotheses are discharged only at the analytic readings below (`hyp_real`,
+    `hyp_real_indep`). Answers that bypass the ledger (`viaP`) are unconditional.
+- **Lawful representatives.** The parametric runs read constants through a representative
+  `rep : FQ k → FQpair k`. The theorems assume it is lawful. `repCanon` is proved lawful, and
+  `integrateE_completeOn_repCanon` has no hypothesis.
+
+## Analytic readings
+
+On the parametric side, completeness and the discharge of `Hyp` are stated at **analytic
+readings**:
+
+- `X r` is the identity germ at a real point `r`;
+- `M (r : ℂ)` is the field of meromorphic germs at `r`;
+- `cS r` is the exp/log structure of `M (r : ℂ)`;
+- the parameters `c₀, …, c_k` take real values (`RealK κ`).
+
+An input is in scope only if it is defined, with a transcendental chain, at some such reading.
+`notElementary` answers transfer to the statement that no elementary germ at `r` is an
+antiderivative.
+
+## Known debt
+
+The repository records its known debt in `notes/known-debt.md` (43 entries). Most are about cost or
+duplicated code, not correctness. The items that affect what is claimed:
+
+- **N1-S4 (entry 43).** For radical constants such as `√2` and `e^{√2}·e^{x²+√2}`, the signed
+  completeness theorem `integrateE_completeOn_N1` is not proved.
+  - `integrateE_completeOn_N1_of_R2` proves it given **R2**: the free entries of the run's ledger
+    pass the run's freeness certificate (`freeE`).
+  - Radical constants are paused.
+- **Unpinned headlines.** Four headlines have no verbatim pin in `Test/*Statements.lean`:
+  `completeOn_M4`, `integrateE_completeOn_N1_of_R2`, `rischW_invalidTower_iff` and
+  `integrateRational_sound`.
+- **Release tags.** No release tag after `v2.0` covers milestones 1–4, the tower builder or S2b.
+
+## Trust model
+
+What must be trusted:
+
+- the Lean 4 kernel and the pinned toolchain (`lean-toolchain`: Lean 4.35.0);
+- Mathlib `v4.35.0` and CompPoly, pinned in `lake-manifest.json`;
+- **the definitions and theorem statements.** The compiler checks proofs, not whether a definition
+  means what it should.
+
+What is not trusted:
+
+- No `implemented_by` or `extern` occurs in `Risch/`.
+- No `native_decide` is used in a proof the headlines depend on (the axiom audit would show its
+  auxiliary axiom).
+- Untrusted producers, heuristics and the Python prototypes in `scripts/` only supply witnesses,
+  which the procedures check.
+
+How the definitions and statements were reviewed:
+
+- Every definition that a headline depends on, and every headline statement, was signed off by
+  the project lead after a design record (`notes/decisions/`, the ADRs).
+- Each was then checked by independent review sessions (`notes/reviews/`, copied verbatim with how
+  each finding was resolved).
+- The signed statements are pinned by the statement checks.
+
+The code and proofs were written by Claude Code sessions (Anthropic's Claude) under the lead's
+direction. Definitions and statements are where the human review went.
+
+## Continuous integration
+
+- Every merge to `main` passes **local CI** (`scripts/ci_local.sh`, in a Podman container). It
+  runs: the full build, the `sorry` scan, the import check, the axiom audit, the lemma map, the
+  trust-base self-tests and statement checks, every test file, mutation self-tests and the
+  kernel-checked examples.
+- Each run's record is in `notes/ci-runs/<commit>.md`, naming the tree it covers.
+- GitHub Actions (`ci.yml`) runs only by hand. GitHub's hosted runner cannot build the project
+  within its limits, so the local records are the merge gate.
+- The array-timing check is deferred to a dedicated machine.
 
 ## A note on `notes/` and `CLAUDE.md`
 
-`notes/` and `CLAUDE.md` are a **candid working log, not documentation**. `CLAUDE.md` holds the
-working rules the sessions follow, many of them written after something went wrong, and `notes/`
-holds design drafts, reviews (findings included), measurements, incident notes and status notes,
-as they were written. They are published as they are because they show how the results were
-reached. For what is proved, read the theorem statements and the ADRs' headline sections.
+`notes/` and `CLAUDE.md` are a **candid working log, not documentation**.
+
+- `CLAUDE.md` holds the working rules the sessions follow, many written after something went
+  wrong.
+- `notes/` holds design drafts, reviews (findings included), measurements and incident notes, as
+  they were written.
+
+They are published unedited because they show how the results were reached. For what is proved,
+read the theorem statements, the ADRs' headline sections and this README.
 
 ## Building and checking
 
 Requirements: [elan](https://github.com/leanprover/elan) (the toolchain is pinned in
-`lean-toolchain`: Lean 4.35.0); Mathlib `v4.35.0` and CompPoly are pinned in `lakefile.toml` and
-`lake-manifest.json`. A full build of the project (Mathlib prebuilt) peaks at about 7–8 GB of
-memory.
+`lean-toolchain`), with Mathlib and CompPoly pinned in `lakefile.toml` and `lake-manifest.json`. The
+kernel-checked examples need about 13 GB of memory. `scripts/capped.sh` caps a single compile, and
+local CI runs every compile under a 16 GB cap.
 
 ```bash
 lake exe cache get                  # prebuilt Mathlib
@@ -85,18 +238,24 @@ python3 scripts/check_imports.py    # every Risch/*.lean is imported from Risch.
 python3 scripts/run_tests.py        # the Test/*.lean files
 ```
 
-`scripts/ci_local.sh <commit>` runs the full local CI in a Podman container.
+`scripts/ci_local.sh <commit>` runs the full local CI.
 
 ## History
 
-This repository's history was rewritten before publication to remove 16 copyrighted papers that
-were once committed under `sources/`; nothing else changed. Commit ids cited in the notes and CI
-records are the pre-rewrite ones: `notes/history-rewrite-map.txt` maps each to its new id.
-Copyrighted sources are cited bibliographically in `sources/SOURCES.md` and never redistributed.
+This repository's history was rewritten before publication. The only change was to remove 16
+copyrighted papers once committed under `sources/`.
+
+- Commit ids cited in the notes and CI records are the pre-rewrite ones.
+  `notes/history-rewrite-map.txt` maps each to its new id.
+- Copyrighted sources are cited bibliographically in `sources/SOURCES.md` and are not
+  redistributed.
 
 ## Licence
 
-Apache License 2.0 (`LICENSE`), as Mathlib. Third-party material keeps its own licence: Rubi's
-integration test suite (MIT, `sources/rubi-*/LICENSE`, `corpus/LICENSE-rubi-testsuite.txt`), SymPy
-test integrands (3-clause BSD, `sources/sympy-1.14.0-LICENSE.txt`,
-`corpus/LICENSE-sympy-test_risch.txt`), and three arXiv papers under CC BY 4.0 (`sources/SOURCES.md`).
+**To be decided.** Third-party material keeps its own licence:
+
+- Rubi's integration test suite: MIT (`sources/rubi-*/LICENSE`,
+  `corpus/LICENSE-rubi-testsuite.txt`).
+- SymPy test integrands: 3-clause BSD (`sources/sympy-1.14.0-LICENSE.txt`,
+  `corpus/LICENSE-sympy-test_risch.txt`).
+- Three arXiv papers: CC BY 4.0 (`sources/SOURCES.md`).
