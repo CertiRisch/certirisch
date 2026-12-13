@@ -1,4 +1,4 @@
-import Risch.GC.R2Enlarge
+import Risch.GC.R2EnlargeMain
 
 /-! ADR 0065 C1, P5: one `.enlarge` step of the Round-2 producer lowers the discriminant's degree by at least 2
 (T2), on the cusp `y² = x³` and `C_tri`; and the P5 lemmas' axioms. -/
@@ -29,3 +29,9 @@ def dropOk (C : Curve) : Bool :=
 #print axioms colspan_first
 #print axioms natDegree_drop
 #print axioms Risch.GC.R2.cw_coords
+
+-- fork Y: the assembled enlarge lemma (bridge hypothesis `hbr` from fork X)
+#print axioms Risch.GC.R2.enlarge_spec
+#print axioms Risch.GC.R2.colon_sub
+#print axioms Risch.GC.R2.elemR_new
+#print axioms Risch.GC.R2.det_new

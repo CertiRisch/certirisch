@@ -774,6 +774,7 @@ import Risch.GC.K.MaximalRed
 import Risch.GC.R2Prod
 import Risch.GC.R2Inv
 import Risch.GC.R2Enlarge
+import Risch.GC.R2EnlargeMain
 import Risch.GC.R2Solve
 import Risch.GC.R2Spec
 import Risch.GC.R2Bridge
