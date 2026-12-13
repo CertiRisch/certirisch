@@ -1078,4 +1078,81 @@ lemma newB_denLen : (newBOf C B p).den.length = C.n := by simp [newBOf]
 
 end NewBasis
 
+/-! ## The new basis is a basis: `det ≠ 0` -/
+
+section Det
+
+local notation "tp" => CPolynomial.toPoly
+local notation "A" => Polynomial K
+
+lemma det_κ {m : ℕ} (M : Matrix (Fin m) (Fin m) (Poly K)) : κ M.det = (M.map κ).det := by
+  rw [Matrix.det_apply, Matrix.det_apply, map_sum]
+  refine Finset.sum_congr rfl fun σ _ => ?_
+  rw [Units.smul_def, Units.smul_def, map_zsmul, map_prod]
+  rfl
+
+variable {C : Curve K} {B : OrderBasis K} {p : Poly K} [Nontrivial (FF C)]
+  (hF : KR.BasisFacts C B (c1Of C B p)) (hp : tp p ≠ 0) (hS : Shape C B)
+include hF hp hS
+
+lemma bv_mem_new (r : Fin C.n) : KR.bv B C r ∈ (newBOf C B p).spanR C :=
+  lam2_sub_new hp hS (lam2_of_ord (fun r' => if r' = r then 1 else 0) (by simp [KR.elt, ite_smul]))
+
+/-- The new basis is linearly independent over `RatFunc K`. -/
+lemma new_indep : LinearIndependent (RatFunc K) ((newBOf C B p).elemR C) := by
+  haveI : Nonempty (Fin C.n) := ⟨⟨0, by have := hF.order.valid.2; omega⟩⟩
+  refine linearIndependent_of_top_le_span_of_card_eq_finrank ?_
+    (by rw [Fintype.card_fin, KR.finrank_FF C hF.order.valid.1])
+  rw [← (KR.bK hF).span_eq, Submodule.span_le]
+  rintro _ ⟨r, rfl⟩
+  rw [KR.bK_apply]
+  have h := bv_mem_new hF hp hS r
+  rw [OrderBasis.spanR] at h
+  exact Submodule.span_le_restrictScalars A (RatFunc K) _ h
+
+/-- **`det ≠ 0` for the new numerator matrix.** -/
+theorem det_new : (ofL (numMat (newBOf C B p) C.n) C.n C.n).det ≠ 0 := by
+  intro h0
+  set B' := newBOf C B p
+  set N : Matrix (Fin C.n) (Fin C.n) (RatFunc K) := (ofL (numMat B' C.n) C.n C.n).map κ with hN
+  have hdet : N.det = 0 := by rw [hN, ← det_κ, h0, map_zero]
+  obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 hdet
+  have hli := new_indep hF hp hS
+  rw [Fintype.linearIndependent_iff] at hli
+  have hcoef := hli (fun j => v j * κ (lget B'.den j)) (by
+    -- κ(den'_j) • e_j = yval(num'_j) = Σ_i κ(num'_ji) • yⁱ
+    have he : ∀ j : Fin C.n, κ (lget B'.den j) • B'.elemR C j =
+        ∑ i : Fin C.n, κ (mget (numMat B' C.n) i j) • yF C ^ (i : ℕ) := by
+      intro j
+      rw [KR.elem_eq C B' j (newB_num_len hS j), KR.bE, KR.yval_eq_sum C _ C.n (newB_num_len hS j),
+        Algebra.smul_def, KR.invA, ← Fin.sum_univ_eq_sum_range (fun i => algebraMap A (FF C)
+          (tp (lget (B'.num.getD j []) i)) * yF C ^ i)]
+      have hd0 : algebraMap A (RatFunc K) (tp (lget B'.den j)) ≠ 0 :=
+        (map_ne_zero_iff _ (IsFractionRing.injective A (RatFunc K))).2 (fun h =>
+          newB_den_ne hp hS j (CPolynomial.toPoly_injective (by rw [h, CPolynomial.toPoly_zero])))
+      rw [mul_comm, mul_assoc, ← map_mul, κ_apply, inv_mul_cancel₀ hd0, map_one, mul_one]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [show mget (numMat B' C.n) i j = lget (B'.num.getD j []) i from KR.mget_numMat B' C.n i j i.2 j.2,
+        Algebra.smul_def, κ_apply, ← IsScalarTower.algebraMap_apply]
+    have e2 : ∀ j : Fin C.n, (v j * κ (lget B'.den j)) • B'.elemR C j =
+        ∑ i : Fin C.n, (v j * κ (mget (numMat B' C.n) i j)) • yF C ^ (i : ℕ) := by
+      intro j
+      rw [Algebra.smul_def, map_mul, mul_assoc, ← Algebra.smul_def (κ (lget B'.den j)), he j, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Algebra.smul_def, Algebra.smul_def, ← mul_assoc, ← map_mul]
+    rw [Finset.sum_congr rfl fun j _ => e2 j, Finset.sum_comm]
+    refine Finset.sum_eq_zero fun i _ => ?_
+    rw [← Finset.sum_smul]
+    have := congrFun hv i
+    simp only [Matrix.mulVec, dotProduct, hN, Matrix.map_apply, ofL, Matrix.of_apply, Pi.zero_apply] at this
+    rw [show ∑ j, v j * κ (mget (numMat B' C.n) i j) = 0 by rw [← this]; exact Finset.sum_congr rfl fun j _ => mul_comm _ _,
+      zero_smul])
+  apply hv0
+  funext j
+  have h1 := hcoef j
+  have hd : κ (lget B'.den j) ≠ 0 := fun h => newB_den_ne hp hS j (κ_injective (by rw [h, map_zero]))
+  exact (mul_eq_zero.1 h1).resolve_right hd
+
+end Det
+
 end Risch.GC.R2
