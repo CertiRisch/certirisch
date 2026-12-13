@@ -316,4 +316,114 @@ theorem solver_chain (N : Mat K) (n : ℕ) (hdet : (ofL N n n).det ≠ 0) (v : L
   simp only [Matrix.mulVec_mulVec, Matrix.mul_assoc]
   rfl
 
+lemma solver_D_ne_zero (N : Mat K) (n : ℕ) (hdet : (ofL N n n).det ≠ 0) : (mkSolver N n).D ≠ 0 := by
+  classical
+  set A0 := ofL N n n with hA0
+  set s := diag eucPoly A0 with hs
+  obtain ⟨h1, h2, h3⟩ := diag_spec eucPoly A0
+  obtain ⟨Ui, hUi⟩ := diag_U_inv eucPoly A0
+  rw [← hs] at h1 h2 h3 hUi
+  set d : Fin n → Poly K := fun i => s.A i i with hd
+  have hAdiag : s.A = Matrix.diagonal d := by
+    refine Matrix.ext fun i j => ?_
+    by_cases hij : i = j
+    · subst hij; simp [hd]
+    · rw [Matrix.diagonal_apply_ne _ hij]; exact h3 i j (fun h => hij (Fin.ext h))
+  have hU : s.U.det ≠ 0 := fun h0 => by
+    have := congrArg Matrix.det hUi
+    rw [Matrix.det_mul, h0, mul_zero, Matrix.det_one] at this; exact zero_ne_one this
+  have hV : s.V.det ≠ 0 := fun h0 => by
+    have := congrArg Matrix.det h2
+    rw [Matrix.det_mul, h0, mul_zero, Matrix.det_one] at this; exact zero_ne_one this
+  show (List.ofFn d).foldl (· * ·) 1 ≠ 0
+  rw [← List.prod_eq_foldl, List.prod_ofFn, ← Matrix.det_diagonal, ← hAdiag, ← h1, Matrix.det_mul, Matrix.det_mul]
+  intro h0
+  have := congrArg κ h0
+  rw [map_zero, map_mul, map_mul] at this
+  rcases mul_eq_zero.1 this with h | h
+  · rcases mul_eq_zero.1 h with h | h
+    · exact hU (κ_injective (by rw [h, map_zero]))
+    · exact hdet (κ_injective (by rw [h, map_zero]))
+  · exact hV (κ_injective (by rw [h, map_zero]))
+
+lemma getD_map_range {α : Type*} (f : ℕ → α) {n j : ℕ} (hj : j < n) (d : α) :
+    ((List.range n).map f).getD j d = f j := by
+  rw [List.getD_eq_getElem _ _ (by simpa using hj)]; simp
+
+lemma recip_ne_zero {a : Poly K} (ha : a ≠ 0) : recip a a.natDegree ≠ 0 := by
+  intro h0
+  have := κ_recip a a.natDegree le_rfl
+  rw [h0, map_zero] at this
+  have hs : sigK (κ a) ≠ 0 := by
+    intro h1; apply κ_ne_zero ha
+    have := congrArg sigK h1; rwa [sigK_sigK, map_zero] at this
+  exact mul_ne_zero (pow_ne_zero _ RatFunc.X_ne_zero) hs this.symm
+
+/-- **`locCoords` computes the coordinates at infinity in the local basis `Bi`:** `diag(den)·N⁻¹·uv`. -/
+theorem rv_locCoords (Bi : OrderBasis K) (E n : ℕ) (e : Elt K) (hdet : (ofL (numMat Bi n) n n).det ≠ 0)
+    (he : e.2 ≠ 0) (j : Fin n) :
+    rv ((locCoords (mkSolver (numMat Bi n) n) Bi E n e).getD j ⟨0, 1, 0⟩) =
+      κ (lget Bi.den j) * ((((ofL (numMat Bi n) n n).map κ)⁻¹) *ᵥ (fun r : Fin n => uv E e r)) j := by
+  set Si := mkSolver (numMat Bi n) n with hSi
+  set tg := toInf E n e.1 e.2 with htg
+  set smin := (tg.map (·.s)).foldl min 0 with hsmin
+  set Qall := tg.foldl (fun acc f => acc * f.Q) 1 with hQall
+  set T := tg.map fun f => f.P * (Qall / f.Q) * pXK ^ (f.s - smin).toNat with hT
+  set Q0 := recip e.2 e.2.natDegree with hQ0
+  have hQ0ne : Q0 ≠ 0 := recip_ne_zero he
+  have hQ : ∀ f ∈ tg, f.Q = Q0 := toInf_Q E n e.1 e.2
+  have hQallp : Qall = Q0 ^ n := by
+    rw [hQall, foldl_Q_const tg Q0 1 hQ, one_mul, htg, toInf_length]
+  have hn : 0 < n := lt_of_le_of_lt (Nat.zero_le _) j.2
+  have hQall0 : Qall ≠ 0 := by
+    rw [hQallp]; intro h0; apply κ_ne_zero hQ0ne
+    have := congrArg κ h0; rw [map_pow, map_zero] at this; exact pow_eq_zero_iff (by omega) |>.1 this
+  have hX : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.X_ne_zero
+  have hsle : ∀ r < n, smin ≤ (tg.getD r ⟨0, 1, 0⟩).s := by
+    intro r hr
+    refine (foldl_min_le _ 0).2 _ (List.mem_map.2 ⟨tg.getD r ⟨0, 1, 0⟩, ?_, rfl⟩)
+    rw [List.getD_eq_getElem _ _ (by rw [htg, toInf_length]; exact hr)]; exact List.getElem_mem _
+  -- `κ Tᵣ = uvᵣ · κ Qall · X^{−smin}`
+  have hTr : ∀ r : Fin n, κ (lget T r) = uv E e r * κ Qall * (RatFunc.X : RatFunc K) ^ (-smin) := by
+    intro r
+    have hr := r.2
+    have hlen : (r : ℕ) < tg.length := by rw [htg, toInf_length]; exact hr
+    have hgr : tg.getD r ⟨0, 1, 0⟩ = tg[(r : ℕ)] := List.getD_eq_getElem _ _ hlen
+    have hmem : tg.getD r ⟨0, 1, 0⟩ ∈ tg := by rw [hgr]; exact List.getElem_mem _
+    have hTget : lget T r = (tg.getD r ⟨0, 1, 0⟩).P * (Qall / Q0) *
+        pXK ^ ((tg.getD r ⟨0, 1, 0⟩).s - smin).toNat := by
+      have hlenT : (r : ℕ) < T.length := by rw [hT, List.length_map]; exact hlen
+      rw [show lget T r = T[(r : ℕ)] from List.getD_eq_getElem _ _ hlenT, hgr]
+      simp only [hT, List.getElem_map]
+      rw [hQ _ (List.getElem_mem hlen)]
+    have hrv := rv_toInf E n e he r hr
+    rw [← htg, rv, hQ _ hmem] at hrv
+    have hdvd : tp Q0 ∣ tp Qall := by
+      rw [hQallp, CPolynomial.toPoly_pow]; exact dvd_pow_self _ (by omega)
+    rw [hTget, map_mul, map_mul, κ_div_of_dvd hQ0ne hdvd, map_pow, show κ pXK = (RatFunc.X : RatFunc K) by
+      rw [κ_apply, pXK, CPolynomial.X_toPoly, RatFunc.algebraMap_X], ← hrv]
+    have hnn : (0 : ℤ) ≤ (tg.getD r ⟨0, 1, 0⟩).s - smin := by have := hsle r hr; omega
+    rw [← zpow_natCast, Int.toNat_of_nonneg hnn, zpow_sub₀ hX, zpow_neg]
+    have := κ_ne_zero hQ0ne
+    have hXs : (RatFunc.X : RatFunc K) ^ smin ≠ 0 := zpow_ne_zero _ hX
+    field_simp
+  -- the solver chain
+  have hX' := solver_chain (numMat Bi n) n hdet T j
+  have hgd : (locCoords Si Bi E n e).getD j ⟨0, 1, 0⟩ =
+      ⟨lget Bi.den j * lget (mvec Si.V n n ((List.range n).map fun l =>
+        lget (mvec Si.U n n T) l * (Si.D / lget Si.d l))) j, Si.D * Qall, smin⟩ := by
+    simp only [locCoords]; rw [getD_map_range _ j.2]
+  rw [hgd, rv]
+  dsimp only
+  rw [map_mul, hX', map_mul]
+  have hκT : (fun r : Fin n => κ (lget T r)) = (κ Qall * (RatFunc.X : RatFunc K) ^ (-smin)) •
+      (fun r : Fin n => uv E e r) := by
+    funext r; rw [hTr, Pi.smul_apply, smul_eq_mul]; ring
+  rw [hκT, Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul]
+  have hD : κ Si.D ≠ 0 := κ_ne_zero (solver_D_ne_zero (numMat Bi n) n hdet)
+  have hQa := κ_ne_zero hQall0
+  rw [show (mkSolver (numMat Bi n) n).D = Si.D from rfl, zpow_neg]
+  have hXs : (RatFunc.X : RatFunc K) ^ smin ≠ 0 := zpow_ne_zero _ hX
+  field_simp
+
 end Risch.GC.R2
