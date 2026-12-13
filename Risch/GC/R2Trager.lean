@@ -426,4 +426,56 @@ theorem rv_locCoords (Bi : OrderBasis K) (E n : ℕ) (e : Elt K) (hdet : (ofL (n
   have hXs : (RatFunc.X : RatFunc K) ^ smin ≠ 0 := zpow_ne_zero _ hX
   field_simp
 
+/-! ## Linearity of the coordinates at infinity; the row matrix -/
+
+theorem uv_eltComb (E : ℕ) (es : List (Elt K)) (coefs : List (Poly K)) (n : ℕ) (hd : ∀ e ∈ es, e.2 ≠ 0) (r : ℕ) :
+    uv E (eltComb es coefs n) r =
+      ∑ i ∈ Finset.range es.length, sigK (κ (lget coefs i)) * uv E (es.getD i ([], 1)) r := by
+  rw [uv, (eltComb_spec es coefs n hd).2 r, map_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [map_mul, uv, mul_assoc]
+
+/-- The matrix of the coordinates at infinity (in `wʳ`) of a list of elements. -/
+noncomputable def UM (E n : ℕ) (W : List (Elt K)) : Matrix (Fin n) (Fin n) (RatFunc K) :=
+  fun i r => uv E (W.getD i ([], 1)) r
+
+lemma getD_set_self {α : Type*} (l : List α) {i : ℕ} (hi : i < l.length) (a d : α) : (l.set i a).getD i d = a := by
+  rw [List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_set_self]
+
+lemma getD_set_ne {α : Type*} (l : List α) {i j : ℕ} (hij : j ≠ i) (a d : α) : (l.set i a).getD j d = l.getD j d := by
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_set_ne (Ne.symm hij)]
+
+theorem UM_set (E n : ℕ) (W : List (Elt K)) (hW : W.length = n) (hd : ∀ e ∈ W, e.2 ≠ 0) (i0 : Fin n)
+    (coefs : List (Poly K)) :
+    UM E n (W.set i0 (eltComb W coefs n)) =
+      (UM E n W).updateRow i0 (∑ i : Fin n, sigK (κ (lget coefs i)) • UM E n W i) := by
+  funext i r
+  by_cases hi : i = i0
+  · subst hi
+    rw [Matrix.updateRow_self, UM, getD_set_self _ (by rw [hW]; exact i.2), uv_eltComb E W coefs n hd, hW,
+      ← Fin.sum_univ_eq_sum_range (fun k => sigK (κ (lget coefs k)) * uv E (W.getD k ([], 1)) r) n]
+    simp [UM, Finset.sum_apply]
+  · rw [Matrix.updateRow_ne hi, UM, UM, getD_set_ne _ (fun h => hi (Fin.ext h))]
+
+/-- **A Trager step keeps the determinant** when the coefficient at `i₀` is `1`. -/
+theorem det_UM_set (E n : ℕ) (W : List (Elt K)) (hW : W.length = n) (hd : ∀ e ∈ W, e.2 ≠ 0) (i0 : Fin n)
+    (coefs : List (Poly K)) (h1 : lget coefs i0 = 1) :
+    (UM E n (W.set i0 (eltComb W coefs n))).det = (UM E n W).det := by
+  rw [UM_set E n W hW hd i0 coefs, Matrix.det_updateRow_sum, h1, map_one, map_one, one_smul]
+
+/-! ## Elements in the function field -/
+
+/-- The element `Σ_r (numᵣ/den)·yʳ` of `FF C`. -/
+noncomputable def eltVal (C : Curve K) (e : Elt K) : FF C :=
+  ∑ r ∈ Finset.range C.n, algebraMap (RatFunc K) (FF C) (ratOf e r) * yF C ^ r
+
+theorem eltVal_eltComb (C : Curve K) (es : List (Elt K)) (coefs : List (Poly K)) (n : ℕ)
+    (hd : ∀ e ∈ es, e.2 ≠ 0) :
+    eltVal C (eltComb es coefs n) =
+      ∑ i ∈ Finset.range es.length, algebraMap (Polynomial K) (FF C) (tp (lget coefs i)) * eltVal C (es.getD i ([], 1)) := by
+  simp only [eltVal, (eltComb_spec es coefs n hd).2, map_sum, Finset.sum_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun r _ => ?_
+  rw [map_mul, IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C), ← κ_apply]; ring
+
 end Risch.GC.R2
