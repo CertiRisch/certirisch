@@ -117,11 +117,11 @@ def round (C : Curve K) (B : OrderBasis K) (p : Poly K) : Out K :=
   let g := d.map fun di => (gcdB p di).1
   let h := g.map fun gi => p / gi
   let G (j : ℕ) : List (Poly K) := (List.range n).map fun r => mget V r j * lget h j
-  -- Cw[j][mm]: coordinates of b_mm · G_j over the G_l
-  let SG := mkSolver (ofCols ((List.range n).map G) n) n
-  let ones := (List.range n).map fun _ => (1 : Poly K)
+  -- Cw[j][mm]: coordinates of b_mm · G_j over the G_l. `G = V·diag(h)`, so `G⁻¹ = diag(1/h)·Vi`: exact division
+  -- by `h_l` (§11.11: solving through a fresh diagonalization took most of a round at `n = 5`).
   let Cw := (List.range n).map fun j => (List.range n).map fun mm =>
-    SG.solve ones (cmul c0 n ((List.range n).map fun t => if t = mm then 1 else 0) (G j)) 1
+    let v := mvec Vi n n (cmul c0 n ((List.range n).map fun t => if t = mm then 1 else 0) (G j))
+    (List.range n).map fun l => lget v l / lget h l
   let Phi : Mat K := (List.range (n * n)).map fun jl =>
     (List.range n).map fun mm => lget ((Cw.getD (jl / n) []).getD mm []) (jl % n)
   let Phir : Mat K := Phi.map fun row => row.map fun x => x - (x / p) * p
