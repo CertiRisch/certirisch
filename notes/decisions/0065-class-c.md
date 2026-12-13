@@ -1676,3 +1676,50 @@ is a reference producer (decision 5: speed-ups after measurement); candidates ar
 proofs ~230, chain producer 57, Round-2 producer ~200) plus tests. Next: the totality proofs (P1–P6: gcd/split specs
 and (c2)/(c3); the solver's correctness and (c0), (c1), (c5)'s `Cw`; the stop-case `Ψ`/`R` algebra; T5; the enlarge
 case's invariant and discriminant drop; `round2_total`).
+
+**Checkpoint 4 (2026-12-13): Round 2's totality proved.** Lead (2026-12-13): "Test/K0Compat.lean: option (a) … Compact-chain
+migration accepted. Record the Round-2 producer's speed (including the n = 5 total) as measured debt under decision 5.
+Then the totality proofs P1–P6, as planned."
+
+- **`Test/K0Compat.lean`** re-frozen to the signed-off §11.6a text (8a244ef5); `scripts/test_k0_compat.py`: all 5
+  controls behave.
+- **Speed recorded** as known-debt 44 (a5b6c0f5): the `n = 5` total exceeded 60 min interpreted (not measured to
+  completion); the cuspidal quartic ≈ 29 s without the chain, > 15 min with `withChain`. Known-debt 38 marked resolved
+  by D-C1-1.
+- **The headline theorems** (`Risch/GC/R2Total.lean`; no hypotheses beyond the stated ones; axioms clean):
+  - `round2_total [CharZero K] (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (hd : discOf C (powBasis C.n) ≠ 0) :
+    ∃ B c, finite C = some (B, c) ∧ checkMax C B c = true`;
+  - `round2_total_at [CharZero K] (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (hd : discOf C.atInf (powBasis C.n) ≠ 0) :
+    ∃ B c, atInfinity C = some (B, c) ∧ checkMaxAt C.atInf B c = true`.
+- **The pieces** (built by sub-agents of this session on their own branches, each merged and re-built here):
+
+| piece | file(s) | content |
+|---|---|---|
+| P1 | `R2Spec.lean` (489) | `gcdB_spec` (Bézout, associated to the gcd, monic), `gcdB_bezout_one`, `sqfree_spec` (char 0), `splitAW_spec`, `expOf_spec` |
+| P2 | `R2Solve.lean` (205) | `solve_spec`: the solver returns the true coordinates when they are polynomial; `tables_one_spec`, `tables_m_spec` |
+| P3 | `R2Spec.lean` | `stopPR_spec`/`stopPR_meq`: `ΨΦ = 1 + pR` (needs `Phi.length = n²`, true by construction) |
+| P4 (T5) | `TraceNil.lean` (245) | `pow_eq_zero_of_trace_pow` (char 0, by an idempotent and `IsIdempotentElem.eq_zero_of_trace_eq_zero`, no Newton identities), `dvd_pow_of_dvd_trace_pow` (mod a squarefree `p` over `K[x]`), `prod_mem_of_traceRadP` (products of more than `n(n − 1)` trace-radical elements lie in `pL`, by pigeonhole). The ideal bound `Iⁿ ⊆ pL` was not proved; `withChain`'s fuel was raised to `n² + 2` instead (0eaf69e4) |
+| P4b | `ChainSpec.lean` (474) | `withChain_checkChain`: the chain producer's certificate passes `checkChain` given the products' divisibility; `withChain` changes only `k`, `ch`, `chW` |
+| invariant | `R2Inv.lean` (90) | `R2Inv`, `R2InvLoc` (without `discDvd`, for infinity), `R2Core`; `discOf` (the producer's `det T`), `discDeg` |
+| bridge | `R2Bridge.lean` (148) | `bridgeCore`: `R2Core` ⇒ the producer's tables are the true structure constants (`KR.BasisFacts`) |
+| P5 | `R2Enlarge.lean` (211), `R2EnlargeMain.lean` (1,299) | `enlarge_spec'`: an enlargement keeps `R2Inv` and drops `discDeg` by ≥ 2; `Λ′ = (I : I)` (the multiplier ring) from the stacked diagonal form; integrality by a domain-free determinant trick (`isIntegral_of_mul_mem_fg`) |
+| P6 | `R2Stop.lean` (334), `R2Total.lean` (401) | `stop_sound'`: a stop passes `checkMaxAt` (every clause); `round_ne_stuck`; the fuel loops; `stop_w_const` (the global cofactor is a nonzero constant); the two headline theorems |
+
+- **Found and fixed on the way:** (i) the producer's stop branch inverted `D2ᵢᵢ` as a constant, but D1's form is
+  diagonal, not Smith, so `D2ᵢᵢ` coprime to `p` need not be constant: Ψ now uses the Bézout inverse mod `p` and
+  `R = (ΨΦ − 1)/p` exactly (94107bf6); (ii) D1's invariant now carries a left inverse of `U` (`diag_U_inv`,
+  28ad6dd9), needed by the solver; (iii) duplicate definitions between `R2Stop` and `R2EnlargeMain` (57050587).
+- **Steps 3–4, executable** (`R2Decide.lean` 236, untrusted; `R2Refuse.lean` 41): Trager's normalization (v2 sign),
+  `hdim`, `absIrrDecide` (`accept`/`notSquarefree`/`constants`, plus `stuck` for fuel exhaustion, to be shown
+  impossible), and the refusal checker `checkConstants`. `Test/Adr65Decide.lean`: accepts (cusp, E1 with
+  `δ = (0, 3, 5)`, `C_tri`) with both certificates passing; refusals (`(y − x)²(y + 1)`, `y² − 2x²`, `y³ − 2`,
+  `(y² − x)(y − 1)`) with `checkConstants` passing; 9 negative controls. **`checkConstants` is new trust-base text
+  (the refusal certificate's checker): §11.5 signed off its design, not this Lean text — for sign-off.**
+- **Checks:** full `lake build` green (6,113 jobs); all 16 C1-related test files pass (`Test/Adr65*.lean`,
+  `GCChecks`, `K0Compat`; each ≤ 16 s, ≤ 4.2 GB).
+- **Size:** 6,505 library lines added in `Risch/` since the design branch (largest: `R2EnlargeMain` 1,299,
+  `MaximalRed` 1,152, `Diag` 512, `R2Spec` 489, `ChainSpec` 474), plus tests. **Remaining for C1:** `checkMax_map`
+  (L1), the proofs of Steps 3–4 (Trager's normalization terminates and gives a basis normal at infinity, T8; the
+  refusal soundness of `checkConstants`; the acceptance soundness via L1 + L2; completeness, T9, including
+  `Δ ≠ 0` on absolutely irreducible inputs and that `absIrrDecide` is never `stuck`), and the statement checks:
+  about 2,400–4,600 lines, for a projected C1 total of about 8,900–11,100 (estimate 7,500–14,000; stop at ~18,200).
