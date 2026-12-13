@@ -2776,3 +2776,5 @@ recorded when it finishes.
 - **The (d) realization reads constants.** κ′ and ψ are evaluations of constant fields. Algebraic
   functions need branch-aware realizations.
 - **R2 itself** is specific to the constants ledger.
+
+**Gate 2 passed** (45 min): merge `e4a97da`, record `16c5b53f`. R1, R3 and `integrateE_completeOn_N1_of_R2` are on main.
