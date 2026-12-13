@@ -28,3 +28,4 @@ def dropOk (C : Curve) : Bool :=
 #print axioms cofactor_dvd
 #print axioms colspan_first
 #print axioms natDegree_drop
+#print axioms Risch.GC.R2.cw_coords

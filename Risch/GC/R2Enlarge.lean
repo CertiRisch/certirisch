@@ -1,6 +1,7 @@
 import Risch.GC.R2Inv
 import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.RingTheory.Discriminant
+import Risch.GC.R2Solve
 
 /-!
 # C1, P5: the enlarge case of a Round-2 round (ADR 0065 §11.4, T1–T3), pieces
@@ -172,5 +173,39 @@ theorem colspan_first {R : Type*} [CommRing R] {n : ℕ} (M : Matrix (Fin n) (Fi
     rw [Matrix.mulVec_mulVec, Matrix.mul_assoc, hV', Matrix.mul_one]
   rw [this, Matrix.mulVec, dotProduct, Fin.sum_univ_add]
   simp only [hzero, zero_mul, Finset.sum_const_zero, add_zero]
+
+section Cw
+
+variable {K : Type} [Field K] [DecidableEq K]
+
+/-- **`Cw`'s coordinates are exact (T1, (c5)).** If `v = V·(h ⊙ c')` (the product `b_mm·G_j` in the span of the
+`G`), then `round`'s `Cw` entry `(Vi·v)_l / h_l` is `c'_l`. -/
+theorem cw_coords (V Vi : Mat K) (n : ℕ) (h c' v : List (Poly K))
+    (hVi : ofL Vi n n * ofL V n n = 1) (hh : ∀ l < n, lget h l ≠ 0)
+    (hv : ∀ r < n, lget v r = ∑ t ∈ Finset.range n, mget V r t * (lget h t * lget c' t)) :
+    ∀ l < n, lget (mvec Vi n n v) l / lget h l = lget c' l := by
+  intro l hl
+  apply div_eq_of_mul (hh l hl)
+  rw [mvec_get _ _ _ _ hl]
+  have hδ : ∀ t < n, ∑ r ∈ Finset.range n, mget Vi l r * mget V r t = if l = t then 1 else 0 := by
+    intro t ht
+    have := congrFun (congrFun hVi ⟨l, hl⟩) ⟨t, ht⟩
+    rw [Matrix.mul_apply, Matrix.one_apply] at this
+    simp only [ofL, Matrix.of_apply] at this
+    rw [← Fin.sum_univ_eq_sum_range (fun r => mget Vi l r * mget V r t), this]
+    simp [Fin.ext_iff]
+  calc ∑ r ∈ Finset.range n, mget Vi l r * lget v r
+      = ∑ r ∈ Finset.range n, ∑ t ∈ Finset.range n, mget Vi l r * mget V r t * (lget h t * lget c' t) := by
+        refine Finset.sum_congr rfl fun r hr => ?_
+        rw [hv r (Finset.mem_range.1 hr), Finset.mul_sum]
+        exact Finset.sum_congr rfl fun t _ => by ring
+    _ = ∑ t ∈ Finset.range n, (∑ r ∈ Finset.range n, mget Vi l r * mget V r t) * (lget h t * lget c' t) := by
+        rw [Finset.sum_comm]
+        exact Finset.sum_congr rfl fun t _ => by rw [Finset.sum_mul]
+    _ = lget h l * lget c' l := by
+        rw [Finset.sum_congr rfl fun t ht => by rw [hδ t (Finset.mem_range.1 ht)]]
+        simp [Finset.mem_range.2 hl]
+
+end Cw
 
 end Risch.GC.R2
