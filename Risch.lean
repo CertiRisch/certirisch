@@ -769,6 +769,8 @@ import Risch.GC.K.Defs
 import Risch.GC.K.OrderGlue
 import Risch.GC.K.Maximal
 import Risch.GC.K.TraceIntegral
+import Risch.GC.Diag
+import Risch.GC.DiagPoly
 import Risch.GC.K.Infinity
 import Risch.GC.K.Series
 import Risch.GC.K.Expansion
