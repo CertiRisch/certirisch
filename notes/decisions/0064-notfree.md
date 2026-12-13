@@ -2027,3 +2027,52 @@ long compile holds the lock. Its result is reported separately.
 **Decisions needed:**
 1. Sign off the trust base `73a9a491` (the `smith` pin and mutant).
 2. (iii) or (R′) for the fourth gap.
+
+### 16.14 Clause (iii), the known debt, and N1-S4's scope in plain language (2026-12-13)
+
+**The lead's decision (2026-12-13), verbatim:** "Trust base 73a9a491 signed off. Fourth gap: (iii),
+RadFlatRun clause (iii) (every ledger entry's data has a denominator free of the dependent symbols),
+with a pin and a mutant. Record log(1/(1+√2))·e^{x²} in the radical-constants known-debt family (note
+it equals −log(1+√2)·e^{x²}, which is answered). Add a plain-language paragraph to ADR 0064 summarizing
+N1-S4's scope: what it covers, what each clause excludes, with one example per exclusion. Then finish
+(S1) and the rest of N1-S4."
+
+**Known debt, added to §15.4's family (radical constants inside exp and log generators).**
+- `log(1/(1+√2))·e^{x²}` is refused `notFree`. A log entry's argument has a radical in its
+  denominator, so the ledger is not in `R_D`, and `RadFlatRun` (iii) now excludes it.
+- It is the same function as `−log(1+√2)·e^{x²}`, which is answered `rel`.
+- So is `log((3+√2)/(1+√2))·e^{x²}`.
+- A fix would normalize log arguments with radical denominators (multiplying by the conjugate, a norm)
+  or widen `R_D` (§16.13's (R′), 400–900). It belongs with the algebraic-constants item (roadmap
+  item 4).
+
+**N1-S4's scope in plain language.** N1-S4 promises an answer (an elementary integral, or a proof that
+none exists) for every input in `S2bInW₂ ∨ S2bInN1`.
+- `S2bInW₂` is the scope C-S2 already had: inputs whose ledger of constants is free, with no radical
+  relations.
+- `S2bInN1` adds inputs whose constants include radicals of one layer. These are roots of products of
+  the input's log bases and exp constants, such as `√2`, `2^{1/3}`, `√2·√3` or `6^{1/2}·2^{1/4}`, wherever
+  they appear in the integrand: as factors, in sums, in denominators, beside other exps and logs.
+  - Covered examples: `√2·e^{x²}`, `e^{x²}/(x − √2)`, `e^{x²}/(1 + √2)`, `2^{1/4}·√2·e^{x²}`,
+    `√2·√3·e^{x²}`, `log(1 + √2)·e^{x²}`, `√(e+1)·e^{x²}`.
+
+Each clause of `S2bInN1` excludes one kind of input, with an example:
+- **`S2bIn`** (`sfIn`, the input in ADR 0055's class, defined at some real parameter values) excludes
+  integrands outside the transcendental class this route handles. Example: `e^{√2·x}`, a radical
+  multiplying `x` inside an exp.
+- **`NoWitRun`** (pass 1 pushes no witness generator) excludes inputs that need a complex logarithm
+  to build their tower. Example: `exp(½·log x²)`, which is `|x|` (§1's `CE2`). Witness generators are
+  N2–N3's.
+- **`RadFlatRun` (i)** (the tower's generators free of the radicals) excludes a radical inside a
+  generator. Example: `e^{x²+√2}`, the same function as `e^{√2}·e^{x²}`, which is answered (§15.4).
+- **`RadFlatRun` (ii)** (the radicands free of the radicals) excludes nested radicals. Example:
+  `√(1+√2)·e^{x²}`, a radical tower (§14.2; algebraic-constants item).
+- **`RadFlatRun` (iii)** (every ledger datum's denominator free of the radicals) excludes a radical in
+  a log argument's denominator. Example: `log(1/(1+√2))·e^{x²}` (above).
+- **`KummerRun`** (the radicals' algebra is a field) excludes perfect-power radicands that make a
+  denominator a zero divisor. Example: `e^{x²}/(√4 + 2)`, where `√4 = 2` and so `√4 + 2 = 4`. Without
+  such a denominator a perfect power is still answered, vacuously (`√4·e^{x²}`; decision N1-b). The
+  fix is the perfect-power reduction PP (§16.2), known debt with N1.3.
+
+Every excluded input listed here is refused `notFree`, which `refused_meaning` allows outside the
+scope.
