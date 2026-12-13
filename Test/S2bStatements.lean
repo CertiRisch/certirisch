@@ -1893,25 +1893,34 @@ def freeMono_C (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (zs : List ℤ) :
 example : @S2bStatements.freeMono_C = @Risch.S2b.freeMono := rfl
 end D_freeMono_C
 
+section D_canonRep_C
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, 2026-12-12; reads repCanon, §16.16 (R1), signed off 2026-12-13)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+def canonRep_C : FQRep := fun x => Risch.FF.repCanon x
+example : @S2bStatements.canonRep_C = @Risch.S2b.canonRep := rfl
+end D_canonRep_C
+
 section D_depFree_C
--- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, 2026-12-12; reads repCanon, §16.16 (R1), signed off 2026-12-13)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
 variable {m : ℕ}
 def depFree_C (rep : FQRep) (k : ℕ) (dep : List ℕ) (x : FQ m) : Bool :=
-  dep.all fun j => freeOfVar rep (symVar k j) x
+  dep.all fun j => freeOfVar canonRep (symVar k j) x
 example : @S2bStatements.depFree_C = @Risch.S2b.depFree := rfl
 end D_depFree_C
 
 section D_depDenFree_C
--- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, 2026-12-12; reads repCanon, §16.16 (R1), signed off 2026-12-13)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
 variable {m : ℕ}
 def depDenFree_C (rep : FQRep) (k : ℕ) (dep : List ℕ) (x : FQ m) : Bool :=
-  dep.all fun j => denFreeOfVar rep (symVar k j) x
+  dep.all fun j => denFreeOfVar canonRep (symVar k j) x
 example : @S2bStatements.depDenFree_C = @Risch.S2b.depDenFree := rfl
 end D_depDenFree_C
 
@@ -2779,7 +2788,7 @@ def radRoute_C (P : (m : ℕ) → RunParamsE (FQ m)) (rad : RelProp) (pp : PtPro
   let cf := cfFQ rep k (nEL e₀)
   let ok := fun (cand : RadCert × SplitCertR (k + nEL e₀) o.n) =>
     cand.1.check rep k cf.σ o.ledger && cand.2.check k cf.σ o.ledger cand.1 o.top &&
-      cand.1.dep.all (fun j => towerFreeOfVar rep (symVar k j) o.T) &&
+      cand.1.dep.all (fun j => towerFreeOfVar canonRep (symVar k j) o.T) &&
       freeE rep pp k (nEL e₀) (o.ledger.filter fun ent => !cand.1.dep.contains ent.idx)
   match (rad (e₀.mapC cf.ι).subterms c.visit cf.σ o.ledger o.top).find? ok with
   | none => none
@@ -3379,9 +3388,12 @@ def RadFlatRun_C (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
     let st := BR.st (bpass cf rn sub sub0 [] [] (some []))
     let deps := (RadDyn.splitLedger cf.σ st.L).2
     let dep := deps.map fun d => (st.L.getD d.1 (.expK 0 0)).idx
-    (∀ j ∈ dep, towerFreeOfVar rep (symVar k j) st.s.T = true) ∧
-    ∀ d ∈ deps, ∀ ir ∈ d.2, ir.2 ≠ 0 → ∀ j ∈ dep,
-      freeOfVar rep (symVar k j) ((st.L.getD ir.1 (.expK 0 0)).b cf.σ) = true
+    (∀ j ∈ dep, towerFreeOfVar canonRep (symVar k j) st.s.T = true) ∧
+    (∀ d ∈ deps, ∀ ir ∈ d.2, ir.2 ≠ 0 → ∀ j ∈ dep,
+      freeOfVar canonRep (symVar k j) ((st.L.getD ir.1 (.expK 0 0)).b cf.σ) = true) ∧
+    ∀ ent ∈ st.L, ∀ j ∈ dep,
+      denFreeOfVar canonRep (symVar k j) (ent.a cf.σ) = true ∧
+        denFreeOfVar canonRep (symVar k j) (ent.b cf.σ) = true
 example : @S2bStatements.RadFlatRun_C = @Risch.S2b.RadFlatRun := rfl
 end D_RadFlatRun_C
 
@@ -3409,14 +3421,59 @@ def KummerRun_C (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
 example : @S2bStatements.KummerRun_C = @Risch.S2b.KummerRun := rfl
 end D_KummerRun_C
 
+section D_LedgerIndepN1_C
+-- ADR 0064 N1-D7‴/N1-D7⁗ ((d), signed off 2026-12-13, §16.19)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.Analytic
+open Risch.Build (ExpLog)
+open scoped Differential
+variable {k : ℕ}
+def LedgerIndepN1_C (rep : FQRep) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ) : Prop :=
+  let cf := cfFQ rep k (nEL e₀)
+  let sub0 := e₀.subterms
+  let sub := (e₀.mapC cf.ι).subterms
+  ∃ s : ℕ → ℂ, ∀ rn, Reached cf sub sub0 rn →
+    let st := BR.st (bpass cf rn sub sub0 [] [] (some []))
+    let dep := (RadDyn.splitLedger cf.σ st.L).2.map fun d => (st.L.getD d.1 (.expK 0 0)).idx
+    let U : Set ℕ := {i | (∃ ent ∈ st.L, ent.idx = i) ∧ i ∉ dep}
+    AlgebraicIndependent κ.fieldRange (fun i : U => s i) ∧
+    ∀ (κ' : FQ (k + nEL e₀) →+* ℂ) (ψ : radRing rep k (nEL e₀) dep →+* ℂ),
+      (∀ c₀, κ' (cf.ι c₀) = κ c₀) → (∀ i ∈ U, κ' (cf.σ.getD i 0) = s i) →
+      (∀ y (hy : y ∈ radRing rep k (nEL e₀) dep), y ∈ freeField rep k (nEL e₀) dep →
+        ψ ⟨y, hy⟩ = κ' y) →
+      (∀ j ∈ dep, ∀ hj : cf.σ.getD j 0 ∈ radRing rep k (nEL e₀) dep, ψ ⟨_, hj⟩ = s j) →
+      ∀ ent ∈ st.L, ∃ (ha : ent.a cf.σ ∈ radRing rep k (nEL e₀) dep)
+          (hb : ent.b cf.σ ∈ radRing rep k (nEL e₀) dep),
+        algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, ha⟩) ∈ (cS r).A ∧ match ent with
+          | .logK _ _ _ true =>
+              (cS r).E (2 * algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, ha⟩)) =
+                algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, hb⟩) ^ 2
+          | _ => (cS r).E (algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, ha⟩)) = algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, hb⟩)
+example : @S2bStatements.LedgerIndepN1_C = @Risch.S2b.LedgerIndepN1 := rfl
+end D_LedgerIndepN1_C
+
+section D_InTransClassN1_C
+-- ADR 0064 N1-D7‴/N1-D7⁗ ((d), signed off 2026-12-13, §16.19)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.Analytic
+open Risch.Build (ExpLog)
+open scoped Differential
+variable {k : ℕ}
+def InTransClassN1_C (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
+  ∃ (κ : FQ k →+* ℂ) (r : ℝ), RealK κ ∧
+    e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) ∧
+    ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀ ∧
+    LedgerIndepN1 rep e₀ κ r
+example : @S2bStatements.InTransClassN1_C = @Risch.S2b.InTransClassN1 := rfl
+end D_InTransClassN1_C
+
 section D_S2bInN1_C
--- ADR 0064 N1-D7′/N1-D7″/N1-D7 (signed off 2026-12-12, §14.3 and §16.7)
+-- ADR 0064 N1-D7′/N1-D7″/N1-D7 (signed off 2026-12-12, §14.3 and §16.7; (d) 2026-12-13, §16.19)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
 variable {k : ℕ}
 def S2bInN1_C (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
-  S2bIn e₀ ∧ NoWitRun (cfFQ rep k (nEL e₀)) e₀ ∧ RadFlatRun rep e₀ ∧ KummerRun rep e₀
+  S2bIn e₀ ∧ NoWitRun (cfFQ rep k (nEL e₀)) e₀ ∧ RadFlatRun rep e₀ ∧ KummerRun rep e₀ ∧
+    InTransClassN1 rep e₀
 example : @S2bStatements.S2bInN1_C = @Risch.S2b.S2bInN1 := rfl
 end D_S2bInN1_C
 
@@ -3448,6 +3505,83 @@ def radDyn_C : RelProp := fun {m n} sub vs σ Lg _top =>
     | none => []
 example : @S2bStatements.radDyn_C = @Risch.S2b.RadDyn.radDyn := rfl
 end D_radDyn_C
+
+section D_mvisitW_C
+-- ADR 0064 N1.2: the mirrored visit, reduceTop's walk (§16.8, M; genE amended to descend `v − q`,
+-- option (a), the lead 2026-12-13, §16.22). radDyn's pin names reduceTop, so the mirror is pinned here.
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.S2b.RadDyn
+variable {m : ℕ} {D : List ℕ}
+def mvisitW_C (rep : FQRep) (G : ℕ) (σ : List (FQ m)) (L : List (LedgerE (FQ m)))
+    (sub : List (ExprK (FQ m))) (s : MSt m D) (p : ℕ) (a : AnnC (FQ m)) : Option (MSt m D) := do
+  let V := D.length + G
+  let node ← sub[p]?
+  let ch (c : ExprK (FQ m)) := s.get (posOf sub c)
+  let pc := fun (x : LvlK ↥(subD m D) s.n) => ((WP.cst V x, WP.cst V 1) : WP m D s.n × WP m D s.n)
+  let pmul := fun (a b : WP m D s.n × WP m D s.n) => (WP.mul a.1 b.1, WP.mul a.2 b.2)
+  let val := fun (ab : WP m D s.n × WP m D s.n) => wpEmb ab.1 / wpEmb ab.2
+  match node, a with
+  | .x, .plain => pure (s.set p (pc (LvlK.x s.n)))
+  | .cst c, .plain => pure (s.set p (← constWP rep G s.n c))
+  | .add b c, .plain => pure (s.set p (fadd (← ch b) (← ch c)))
+  | .mul b c, .plain => pure (s.set p (pmul (← ch b) (← ch c)))
+  | .neg b, .plain => do let v ← ch b; pure (s.set p (WP.neg v.1, v.2))
+  | .inv b, .plain => do let v ← ch b; pure (s.set p (v.2, v.1))
+  | .zpow b z, .plain => do
+      let v ← ch b
+      pure (s.set p (if 0 ≤ z then (WP.pow V v.1 z.toNat, WP.pow V v.2 z.toNat)
+        else (WP.pow V v.2 z.natAbs, WP.pow V v.1 z.natAbs)))
+  | .log b, .genL h => do
+      let v ← descendLv rep (val (← ch b))
+      if hv : v = 0 then none else
+      let hc ← constWP (D := D) rep G (s.n + 1) h
+      let t : WP m D (s.n + 1) × WP m D (s.n + 1) := (WP.cst V (LvlK.t s.n), WP.cst V 1)
+      pure (s.push (.log v hv) p (fadd t (WP.neg hc.1, hc.2)))
+  | .exp b, .genE d c q mm => do
+      let w ← descendLv rep (val (← ch b) - LvlK.cst s.n q)
+      let arg := (w + combZ (vecOf c s.n) s.T.theta) / ((d : ℕ) : LvlK ↥(subD m D) s.n)
+      let cb ← constWP (D := D) rep G (s.n + 1) (combB σ L mm)
+      let r : LvlK ↥(subD m D) (s.n + 1) :=
+        npowB (LvlK.t s.n) d * LvlK.up (radProdK (fun j => - vecOf c s.n j) s.T.rad)
+      pure (s.push (.exp arg) p (WP.mul (WP.cst V r) cb.1, cb.2))
+  | .exp _, .rwE k mm => do
+      let cb ← constWP rep G s.n (combB σ L mm)
+      pure (s.set p (WP.mul (WP.cst V (radProdK (vecOf k s.n) s.T.rad)) cb.1, cb.2))
+  | .log _, .rwL N k mm => do
+      let lam ← constWP rep G s.n ((combA σ L mm - 0) / (N : FQ m))
+      pure (s.set p (fadd (pc (combQK (fun j => (vecOf k s.n j : ℚ) / N) s.T.theta)) lam))
+  | _, _ => none
+example : @S2bStatements.mvisitW_C = @Risch.S2b.RadDyn.mvisitW := rfl
+end D_mvisitW_C
+
+section D_mwalkW_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.S2b.RadDyn
+variable {m : ℕ} {D : List ℕ}
+def mwalkW_C (rep : FQRep) (G n : ℕ) (σ : List (FQ m)) (L : List (LedgerE (FQ m)))
+    (sub : List (ExprK (FQ m))) (vs : List (ℕ × AnnC (FQ m))) : Option (WP m D n × WP m D n) := do
+  let st ← vs.foldlM (fun s pa => mvisitW rep G σ L sub s pa.1 pa.2) (⟨0, .base, []⟩ : MSt m D)
+  let ab ← st.get (sub.length - 1)
+  if h : st.n = n then pure (h ▸ ab) else none
+example : @S2bStatements.mwalkW_C = @Risch.S2b.RadDyn.mwalkW := rfl
+end D_mwalkW_C
+
+section D_reduceTop_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.S2b.RadDyn
+def reduceTop_C {m n : ℕ} (k : ℕ) (sub : List (ExprK (FQ m))) (vs : List (ℕ × AnnC (FQ m)))
+    (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (rc : RadCert) : Option (SplitCertR m n) := do
+  let rep : FQRep := fun x => Risch.FF.repCanon x
+  let (A, B) ← mwalkW (D := rc.dep.map (symVar k)) rep rc.gens.length n σ Lg sub vs
+  splitFrom k σ Lg rc A B
+example : @S2bStatements.reduceTop_C = @Risch.S2b.RadDyn.reduceTop := rfl
+end D_reduceTop_C
+
+section D_smith_C
+-- ADR 0064 N1.2: C-D13's body, the Smith form (signed off §10; fuel per step, §16.12, signed off 2026-12-12)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.S2b.RadDyn
+def smith_C (M : Mat) (D B : ℕ) : Mat × Mat × Mat :=
+  (List.range (min D B)).foldl (fun s t => pivot D B t (2 + (s.1.map fun r => (r.map Int.natAbs).sum).sum) s)
+    (M, eye D, eye D)
+example : @S2bStatements.smith_C = @Risch.S2b.RadDyn.smith := rfl
+end D_smith_C
 
 section D_zrDyn_C
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
