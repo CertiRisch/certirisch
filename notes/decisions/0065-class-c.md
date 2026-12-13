@@ -1,6 +1,6 @@
 # ADR 0065: class C, general (possibly singular) plane curves — scoping (docs only, for sign-off)
 
-**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8); stage C0 started (§10).
+**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument, draft v1, is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13); it awaits the lead's review brief.
 **Branch:** `adr65-classC` (`~/scratch/wt-adr65`). Number reserved in `RESERVED.md`.
 **Evidence:** three read-only surveys of the repository at `928f8690` (`adr62-h`), kept in
 `~/scratch/adr65/survey-{A,B,C}/REPORT.md`: A, Mathlib and the sources on integral bases; B, milestone 4's dependence on
@@ -645,7 +645,76 @@ beyond integrality (the reduced certificates of HC4). As in PK′, the principal
 
 #### 10.9a.1 The rest of §10.9's numerics (2026-12-13)
 
-(Pending: the numerics run is in progress.)
+**Harness.** PARI/GP, in `~/scratch/adr65/c0/`:
+- helpers: `lib.gp`;
+- drivers: `c6nodal.gp`, `cusp.gp`, `quint.gp`, `ramtube.gp`, `forge5.gp`, each with a matching `.out` file.
+
+Every output line reads `PASS`, `FAIL` or `INFO`. All five runs exit with rc = 0, and the five totals lines read 52/0,
+71/0, 69/0, 55/0 and 11/0: **258 checks pass and none fail**. These counts were re-read from the `.out` files. The runs
+used no lock (correctness, not timing). The scripts were written and run by a sub-agent of this session; the counts
+below were checked against its output files, but not every script line was re-read.
+
+**How Lemma C6′ is tested.**
+1. Decompose `Ō/(x − x̄_A)` into local factors. Each factor's locality is checked on random elements.
+2. Lift the idempotents by `e ← 3e² − 2e³` over `(ℤ/p⁴⁰)⟦t⟧/(t³⁰)`, and check `e² = e`, `e_l e_m = 0` and `Σ e = 1`.
+3. Compute `N_j(a) = det(M_a e_j + 1 − e_j)`, and check that `Π_j N_j` is the full norm.
+4. Read the Newton polygon of each `N_j` up to its Weierstrass degree, as a multiset of (valuation, count).
+5. Find the actual zeros independently:
+   - factor `Norm(a)` over ℚ;
+   - for each factor, build a number field and keep the primes `𝔓` with `v_𝔓(x₀ − x_A) > 0`;
+   - compute `wᵢ(P)` from `θ = λ`;
+   - put `P` in tube `j` iff `Σ ē_{j,i}·wᵢ(P) ≡ 1 (mod 𝔓)`.
+6. Compare the two multisets, tube by tube.
+
+**The curves.**
+
+| curve | singularity | basis, `δ` | `g` | `A` |
+|---|---|---|---|---|
+| nodal quartic of §10.9a | node at 0 | as above | 2 | `x_A = 0` (on the node) |
+| **cuspidal quartic** `Y⁴ + x³Y + x⁴ + Y² − x³`, non-cyclic | ordinary cusp at 0 (lowest terms `Y² − x³`), the only singular point | `(1, y, y², (y³ + y)/x)`, `δ = (0,1,2,2)`; `D = x·q₉` squarefree (maximal); normal at infinity (`deg D = 10 = 2Σδ`) | 2 both ways | `(1, 0)`, `D(1) = −31` |
+| **`n = 5`** `Y⁵ + x⁴Y + 2x⁵ + (Y² − x²)(3 + Y) − 4x³` | node at 0 | `(1, y, y², y³, y(y³ + y + 3)/x)`, `δ = (0,1,2,3,3)`; `D` squarefree, degree 18 | 5 both ways | `(1, 1)` |
+
+**Results.**
+
+| check | result |
+|---|---|
+| **Lemma C6′, per tube** (honest) | **78 of 78 match**: nodal quartic 23 (p = 5, 7, 11, `A` and `B` tubes over the reduced node; `a = y − 2` at p = 7 gives two zeros of valuation 1/2 in C's tube); cusp 20 (`x_A = 1`, and over the cusp itself, a ramified rank-2 tube; slopes 1/3, 1/2, 2/3, 4/3); quintic 20 (over the node and at `x_A = 1`); ramified tubes 15 (below) |
+| cusp: Lemma C9 (to `O(s²⁵)`), C3, `ℓ(mA)` = Riemann–Roch for `m = 2..7`, HC10 witness, `εᵢ ∈ ℤ_p⟦s⟧` at p = 5, 7, 11 | all pass |
+| cusp principal controls (p = 5, 7, 11; m = 5, 7) | (1C) and (4C) 6/6; residue routes agree 108/108; holomorphic residues 0 in 36/36; non-holomorphic residues nonzero in 63/72 |
+| quintic: Lemma C9 (to `O(s⁴⁰)`), C3; `ℓ(mA) = 1,1,1,1,2,3,4,5,6` for `m = 2..10` (`A` not Weierstrass); HC10 at p = 5, 11 | all pass |
+| quintic principal controls (p = 5, 7; m = 7, 9) | residue routes agree 120/120; holomorphic residues 0 in 60/60; non-holomorphic residues nonzero in 56/60 |
+| **ramified tube `j ≠ 0`** | cusp, p = 31 (`31 ∥ D(1)`): HC4 holds with `D̄` squarefree; tubes `[e, f] = [1,1], [2,1], [1,1]`; `A` has rank 1; `εᵢ ∈ ℤ₃₁⟦s⟧`; C6′ 3/3. The test element puts only one zero in the ramified tube. Quintic: p = 67, an `e = 2` tube, C6′ 4/4; p = 5, C6′ 5/5; p = 13, C6′ 3/3, two zeros of slope 1/2 in the ramified tube. HC4 is **not** certified at p = 13, so that row tests C6′ only |
+
+**Negative controls.**
+
+| control | outcome |
+|---|---|
+| (a) the **equation order** `ℤ[x, y]/(F)` at the node, p = 5 | its tubes have ranks `[2, 2]`, so `A` has no rank-one tube and the HC10 witness fails; the tube containing `A` counts `A`'s zero and `B`'s zero together (`[1, 2]` against the normal order's `[1,1]`, `[1,1]`). Its own Newton polygons still match its coarser tubes (2/2): what normality buys is the rank-one tube at `A` |
+| (b) forged idempotents, permuted between tubes | rejected 68/68 (cases where every tube has the same count are skipped as uninformative) |
+| (b′) the unlifted reduction `ē` (no Newton step) | caught only 19/76: `N_j mod p` depends only on `ē_j`. Recorded as INFO, **not** counted as a control |
+| `A` at the cusp | refused by HC6 (`D(0) = 0`) |
+| N1, a basis not normal at infinity (`w₃ + x·w₂`), cusp and quintic | rejected by the test at infinity; the forged "holomorphic" residues are nonzero (2/6 and 2/15) |
+| quintic at p = 7 (`7² ∣ D(1)`, `A`'s tube has rank 2, `e = 2`) | the `ε̄` check rejects it, and `εᵢ` is not 7-integral |
+| F1, `p·w₃` in place of `w₃` (same ℚ[x]-span, so every characteristic-0 check passes) | rejected mod p (`D̄ = 0`), p = 5, 7 |
+| F2, `w₃ + y/p` | rejected: the table is not p-integral (HC2), p = 5, 7 |
+| F3, an honest change `w₃ + (x² + 1)y` | accepted, p = 5, 7 (the honest-input control) |
+| natural bad primes of the quintic (`D̄` not squarefree of full degree: 3, 5, 19, 43, 47, 401, 433, 2671, 26731) | 3, 43, 47, 2671 and 26731 rejected; 5, 19, 401 and 433 accepted by the second HC4 form (below) |
+
+**Two caveats.**
+- **HC4 in this harness is a sufficient test, not the reduced certificate.** It has two forms:
+  - `D̄` squarefree of full degree;
+  - or (the sub-agent's own form) the reduced plane model is smooth over each repeated factor of `D̄`, away from the
+    index denominator.
+
+  Neither form is the reduced `checkMax`/`checkMaxAt`. The second does not check infinity beyond the degree. The real
+  reduced certificate, with Smith/Round-2 witnesses over `𝔽_p`, is a C5 item; §10.9a.2 makes its soundness available.
+- **§10.9a's p = 5 rows for the nodal quartic.** `D̄ = q mod 5` has the factor `(x² − x + 2)²` (re-checked with
+  `factormod`). So the simple "`D̄` squarefree" test does not certify HC4 at p = 5. Over those `x` the reduced curve has
+  a triple root in `Y` with `F̄_x ≠ 0`: the plane model is smooth there, with `e = 3`. So the reduced basis is still
+  maximal and HC4 holds by the second form. The p = 7 and 11 rows have `D̄` squarefree.
+
+Still not tested: the reduced certificates themselves (above), and a ramified tube with two zeros at a prime where HC4
+is certified. The quintic at p = 13 has such a tube, but HC4 is not certified there.
 
 #### 10.9a.2 `checkMax` over `𝔽_p`: what `[CharZero K]` is used for (2026-12-13; the open point of §10.7 (c))
 
@@ -754,6 +823,10 @@ field extensions are algebraic only, and `ℂ_p` is transcendental over `ℚ`. T
 What remains unverified is the completion splitting in (c) and the elementary `e`-th root.
 
 ### 10.9 Evidence still open (proposed; the lead decides whether before or after the review)
+
+*Update, 2026-12-13.* The lead decided "before the review". Items 1–5 below are done; §10.9a.1 has the results, and the
+two citations and the `CharZero` point are in §10.9a.2–3. What is left is listed at the end of §10.9a.1. The plan is
+kept as written.
 
 PK′'s numerics (ADR 0062 §2.9) cannot distinguish a correct proof from a wrong one on genuine non-torsion rows; the
 informative checks are the principal controls, Lemma C6′ tested directly, and the forgeries. The plan, in PARI/GP
