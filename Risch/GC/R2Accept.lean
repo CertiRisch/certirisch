@@ -225,4 +225,65 @@ lemma phiInf_y : phiInf C (yF C) = tInvE C * yF C.atInf := by
 
 end Phi
 
+/-! ## Local maximality at `t`: `w·z` lies in the local span for `z` integral over `K[t]` -/
+
+section Local
+
+open Risch.GC.KR
+
+variable {C : Curve K} [Nontrivial (FF C)]
+
+local notation "tp" => CPolynomial.toPoly
+local notation "A" => Polynomial K
+
+/-- With a local certificate at `p = t`, an integral `z` has `w·z` in the span, `w(0) ≠ 0`. -/
+lemma local_mem {B : OrderBasis K} {c : MaxCert K} (h : checkMaxAt C B c = true) (hp : c.p = pXK) (z : FF C)
+    (hz : IsIntegral A z) :
+    algebraMap A (FF C) (tp c.w) * z ∈ B.spanR C ∧ (tp c.w).coeff 0 ≠ 0 := by
+  have cf := checkMaxAt_cert h
+  have hpX : tp c.p = Polynomial.X := by rw [hp, pXK, CPolynomial.X_toPoly]
+  have hcop : tp c.al' * tp c.w + tp c.be' * Polynomial.X = 1 := by
+    rw [← hpX, ← CPolynomial.toPoly_mul, ← CPolynomial.toPoly_mul, ← CPolynomial.toPoly_add, cf.cop,
+      CPolynomial.toPoly_one]
+  have hw0 : (tp c.w).coeff 0 ≠ 0 := by
+    intro h0
+    have := congrArg (Polynomial.coeff · 0) hcop
+    simp only [Polynomial.coeff_add, Polynomial.mul_coeff_zero, h0, mul_zero, Polynomial.coeff_X_zero, zero_add,
+      Polynomial.coeff_one_zero] at this
+    exact zero_ne_one this
+  refine ⟨?_, hw0⟩
+  have hw : tp c.w ≠ 0 := fun h0 => hw0 (by rw [h0, Polynomial.coeff_zero])
+  have : Module.Finite A (ord (checkMaxAt_basis h)) := Module.Finite.of_basis (bO (checkMaxAt_basis h))
+  have hOint : ∀ x ∈ ord (checkMaxAt_basis h), IsIntegral A x := fun x hx =>
+    (Algebra.IsIntegral.isIntegral (R := A) (⟨x, hx⟩ : ord (checkMaxAt_basis h))).map (ord (checkMaxAt_basis h)).val
+  have hwz : IsIntegral A (algebraMap A (FF C) (tp c.w) * z) := (isIntegral_algebraMap).mul hz
+  refine mem_span_of_checkMaxAt C B c h _ hwz ⟨c.e, ?_⟩
+  rw [← ord_toSubmodule (checkMaxAt_basis h), Subalgebra.mem_toSubmodule]
+  have hBint : ∀ i, IsIntegral A (bK (checkMaxAt_basis h) i) := fun i => by
+    rw [bK_apply]; exact hOint _ (bv_mem C h i)
+  have hd : Algebra.discr (RatFunc K) (bK (checkMaxAt_basis h)) ≠ 0 := by
+    rw [discr_bK (checkMaxAt_basis h), cf.disc, CPolynomial.toPoly_mul]
+    refine (map_ne_zero_iff _ (IsFractionRing.injective A (RatFunc K))).mpr (mul_ne_zero ?_ hw)
+    intro ha
+    have := congrArg CPolynomial.toPoly cf.aa
+    rw [CPolynomial.toPoly_mul, ha, zero_mul, CPolynomial.toPoly_pow] at this
+    exact p_ne_zero h (pow_eq_zero_iff'.mp this.symm).1
+  have hmem := DiscBound.discr_smul_mem_span (bK (checkMaxAt_basis h)) hd hBint hz
+  have hspan : Submodule.span A (Set.range (bK (checkMaxAt_basis h))) ≤
+      Subalgebra.toSubmodule (ord (checkMaxAt_basis h)) := by
+    rw [Submodule.span_le]; rintro _ ⟨i, rfl⟩; rw [bK_apply]; exact bv_mem C h i
+  have h1 : algebraMap A (FF C) (tp c.a * tp c.w) * z ∈ ord (checkMaxAt_basis h) := by
+    have := hspan hmem
+    rwa [discr_bK (checkMaxAt_basis h), cf.disc, Algebra.smul_def, ← IsScalarTower.algebraMap_apply,
+      CPolynomial.toPoly_mul, Subalgebra.mem_toSubmodule] at this
+  have : tp c.p ^ c.e • (algebraMap A (FF C) (tp c.w) * z) =
+      algebraMap A (FF C) (tp c.a₂) * (algebraMap A (FF C) (tp c.a * tp c.w) * z) := by
+    rw [Algebra.smul_def, ← mul_assoc, ← mul_assoc, ← map_mul, ← map_mul]
+    congr 2
+    rw [← CPolynomial.toPoly_pow, ← cf.aa, CPolynomial.toPoly_mul]; ring
+  rw [this]
+  exact (ord (checkMaxAt_basis h)).mul_mem ((ord (checkMaxAt_basis h)).algebraMap_mem _) h1
+
+end Local
+
 end Risch.GC.AC
