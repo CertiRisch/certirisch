@@ -266,7 +266,7 @@ definitions and statements, as milestones 3 and 4 did.
 | stage | content | analogue (lines) | estimate |
 |---|---|---|---|
 | **C0** | paper argument: Theorem K′ for the normalization (§4), the genus from places, residues at singular places; numeric spike on 3–5 singular curves (nodal and cuspidal quartics, `y³ = x⁷`-type non-cyclic models); independent review | ADR 0062 P0 (docs) | docs only |
-| **C1** | normalization producer: Round 2 in Lean (reference finder) emitting `OrderBasis` + `MaxCert` for finite and infinite parts; the converse of (5.53) for completeness; absolute irreducibility certificate. C0 obligations O2 (and O3's injective case, O4 for L2), §10.11. v2 (C0 review M8): **Trager's normalization at infinity** (thesis §2.3, p. 28) producing a basis normal at infinity with its `δᵢ`, and the proof that such a basis exists and the procedure terminates (HC1 needs both); the absolute-irreducibility decision as the `δ`-count (§5) | `Round2.lean` 470, `M1/P2.lean` 835, `maxcert.py` 570 | 4,800–9,500 (v1 4,000–8,000, plus 800–1,500 for the normalization at infinity, from C1's draft §11.9; that draft's full estimate, 7,500–14,000, awaits its sign-off) |
+| **C1** | normalization producer: Round 2 in Lean (reference finder) emitting `OrderBasis` + `MaxCert` for finite and infinite parts; the converse of (5.53) for completeness; absolute irreducibility certificate. C0 obligations O2 (and O3's injective case, O4 for L2), §10.11. v2 (C0 review M8): **Trager's normalization at infinity** (thesis §2.3, p. 28) producing a basis normal at infinity with its `δᵢ`, and the proof that such a basis exists and the procedure terminates (HC1 needs both); the absolute-irreducibility decision as the `δ`-count (§5) | `Round2.lean` 470, `M1/P2.lean` 835, `maxcert.py` 570 | 7,500–14,000 (signed off 2026-12-13, §11.6b; v1 4,000–8,000; v2 of C0 4,800–9,500) |
 | **C2** | places from the normalization: Newton–Puiseux producer of place witnesses (`PlaceWK`) at every fibre over the discriminant and at infinity, completeness via `fibre_complete` and an existence argument for the expansions | P6's place pieces (Branch, Ram, RamWit, Fibre, AtInf ≈ 5,000), P4's branches | 6,000–12,000 |
 | **C3** | Hermite on the integral basis: the basis's derivation matrix, Trager's H1/H3 for a general maximal basis, `checkHerm` reused | P3 1,799, M1's Hermite | 2,500–5,000 |
 | **C4** | residues at every place from its expansion (finite and infinite), the residue polynomial and divisors; the residue-free path (P5's analogue) | P4 2,613, P5 1,299, P7 residue part | 4,000–8,000 |
@@ -1453,6 +1453,18 @@ discriminant directly, so the lemma above is needed only for the field case `FF 
 local conditions are vacuous, and maximality comes from (c1)–(c2) with `det T` a constant. It never arises on a valid
 input: if `Δ = disc_y F` is a nonzero constant, `F` defines an étale cover of `𝔸¹` over `ℚ̄`, which is trivial (char.
 0), so `F` splits over `ℚ̄(x)` and is not absolutely irreducible. The §11.8 row is updated accordingly.
+
+### 11.6b Sign-off (the lead, 2026-12-13)
+
+**Decided by the lead (2026-12-13), verbatim:** "C1 decisions signed off: D-C1-1 (c4′ chain witnesses: checkChain and
+the two certificate fields, trust base), D-C1-2 (AbsIrr as F irreducible in K̄[x][y], decided in C1), D-C1-3 (L2 via
+elemR and span_eq_integralClosure_red), D-C1-4 (separability lemma in C1). Estimate 7,500–14,000 accepted. Riskiest
+first: L2's trace-integrality lemma for a finite non-field algebra, and the diagonalization library over ℚ[x];
+checkpoint after both. Stop rule: report if C1 projects past ~18,200 (30% over). Also include O2 (checkMaxAt at
+infinity on Y³ + xY − x⁷ − 1) early."
+
+So §7's C1 row is 7,500–14,000, with the stop at about 18,200. Build order: (1) the trace-integrality lemma (D-C1-3
+(ii)); (2) the diagonalization library D1; checkpoint; O2 early.
 
 ### 11.7 Statements to be signed off at the end of C1's design (Lean shapes; names provisional)
 
