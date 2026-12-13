@@ -149,7 +149,7 @@ def path (P : (m : ℕ) → RunParamsE (FQ m)) (e₀ : E) : String :=
       match o.descent with
       | some _ => w ++ "descent"
       | none =>
-        let cands := relS cf.σ o.ledger o.top
+        let cands := relS (e₀.mapC cf.ι).subterms c.visit cf.σ o.ledger o.top
         match cands.find? (checks4 cf.σ o.ledger o.T o.top 0) with
         | none => w ++ "no candidate"
         | some (rc, sc) =>
@@ -180,7 +180,7 @@ def pathChkT (e₀ : E) (f : RadCert → RadCert) (g : ∀ {m n : ℕ}, List (FQ
       match o.descent with
       | some _ => "descent"
       | none =>
-        let cands := (relS cf.σ o.ledger o.top).map fun cand =>
+        let cands := (relS (e₀.mapC cf.ι).subterms c.visit cf.σ o.ledger o.top).map fun cand =>
           (f cand.1, g cf.σ o.ledger (f cand.1) o.top cand.2)
         if cands.any (checks4 cf.σ o.ledger o.T o.top 0) then "pass" else "fail"
 

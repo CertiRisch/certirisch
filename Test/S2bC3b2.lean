@@ -57,7 +57,7 @@ answers with the same kind. -/
 def agree {k : ℕ} (e : ExprK (FQ k)) : Bool :=
   match kindC (integrateC (⟨cfFQ repT k (nEL e)⟩ : RunC (FQ k) (FQ (k + nEL e))) e) with
   | none => true
-  | some n => (integrateE DY (fun _ _ _ => []) zrNone ptNone true (towerBuilderFQ k) repT e).kind == some n
+  | some n => (integrateE DY (fun _ _ _ _ _ => []) zrNone ptNone true (towerBuilderFQ k) repT e).kind == some n
 
 -- (split from `Test/S2bC3b.lean`, the lead 2026-12-07: 296 s on a busy gate; part 2 of 2)
 -- R-3.5-299 (k = 0): spike s1 S:exp[e], viaP integral, integrateC toS2b [e] descent=true

@@ -38,11 +38,11 @@ def q (r : ℚ) : E := .cst (r : K0)
 
 /-- A stub radical proposer `relS` (ADR 0064 N1: one cyclic generator of any order; it replaced ADR
 0051's relation stub, TestsD). -/
-def relS : RelProp := fun σ Lg top =>
+def relS : RelProp := fun sub vs σ Lg top =>
   -- ADR 0064 §16.7 (W): the split's witnesses are typed over the free tower, so the hand-built split
   -- (which divided `top` in the full tower) is replaced by the run's proposer `radDyn`, restricted
   -- to one generator as the stub was
-  (RadDyn.radDyn σ Lg top).filter fun c => c.1.gens.length ≤ 1
+  (RadDyn.radDyn sub vs σ Lg top).filter fun c => c.1.gens.length ≤ 1
 
 def kd {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
     {f : LvlK K₀ n} : RischResultK T f → String
@@ -112,9 +112,9 @@ def eSS : E := .mul (.mul s2 s3) ex2
 
 /-- A two-generator stub for `eSS`'s ledger `[log 2, exp(½σ₀), log 3, exp(½σ₂)]`: generators
 `σ₁² = 2`, `σ₃² = 3`, the box `[0,0], [0,1], [1,0], [1,1]`, the part `top/(σ₁σ₃)` at `[1,1]`. -/
-def relS2 : RelProp := fun σ Lg top =>
+def relS2 : RelProp := fun sub vs σ Lg top =>
   -- ADR 0064 §16.7 (W): the run's proposer, on this four-entry ledger only, as the stub was
-  if Lg.length = 4 then RadDyn.radDyn σ Lg top else []
+  if Lg.length = 4 then RadDyn.radDyn sub vs σ Lg top else []
 
 -- a composite order (one generator, `n = 4`): answered
 #guard run eQ == "rel notElementary"
@@ -123,7 +123,7 @@ def relS2 : RelProp := fun σ Lg top =>
 #guard run eSS == "refused notFree"
 #guard run eSS (rel := relS2) == "rel notElementary"
 -- the two-generator stub's certificate with one generator's order changed: refused
-#guard run eSS (rel := fun σ Lg top => (relS2 σ Lg top).map fun c =>
+#guard run eSS (rel := fun sub vs σ Lg top => (relS2 sub vs σ Lg top).map fun c =>
   (⟨c.1.gens.map fun g => { g with n := 3 }, c.1.ders⟩, c.2)) == "refused notFree"
 
 /-! ## (b) The witness guards -/
@@ -186,12 +186,12 @@ example : ExpSound (integrateE DY relS zrNone (ptFuel 64) false (towerBuilderFQ 
 /-- A forging proposer (rule 9b): `relS`'s candidates with every exponent tripled (`β = 8`, no
 square, so the irreducibility check passes; the split `σ·t = σ·t` passes for any `β`); only the
 relation's own check refuses it. -/
-def relForge : RelProp := fun σ Lg top =>
-  (relS σ Lg top).map fun c => (⟨c.1.gens.map fun g => { g with ns := g.ns.map (3 * ·) }, c.1.ders⟩, c.2)
+def relForge : RelProp := fun sub vs σ Lg top =>
+  (relS sub vs σ Lg top).map fun c => (⟨c.1.gens.map fun g => { g with ns := g.ns.map (3 * ·) }, c.1.ders⟩, c.2)
 #guard run eS ptNone true relForge == "refused notFree"
 #guard run eZ ptNone true relForge == "refused notFree"
 /-- A proposer offering nothing: the relation route refuses -/
-def relNone : RelProp := fun _ _ _ => []
+def relNone : RelProp := fun _ _ _ _ _ => []
 #guard run eS ptNone true relNone == "refused notFree"
 -- honest-input controls: the free ledger is not routed to the relation route by any proposer
 #guard run (.mul (.log (q 2)) ex2) ptNone true relForge == "gen notElementary"
