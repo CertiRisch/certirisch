@@ -1,5 +1,6 @@
 import Risch.GC.R2Decide
 import Risch.GC.R2Total
+import Mathlib.RingTheory.LaurentSeries
 
 /-!
 # C1 completeness of the decision (ADR 0065 §11.4 T8, T9), partial
@@ -13,6 +14,8 @@ namespace Risch.GC.R2
 open CompPoly
 
 variable {K : Type} [Field K] [DecidableEq K]
+
+set_option linter.unusedSectionVars false
 
 lemma discPow_eq (C : Curve K) : discPow C = discOf C (powBasis C.n) := rfl
 
@@ -147,5 +150,98 @@ theorem leftKernel_some {N : List (List K)} {n : ℕ} {c : List K} (h : leftKern
     simpa only [hget] using this
 
 end LeftKernel
+
+/-! ## Trager's step (T8's core), over Laurent series
+
+Rows `r i` are the coordinates (in the local basis at infinity, in `t = 1/x`) of the finite basis elements `wᵢ`;
+`k i` is a lower bound for the `t`-orders of row `i`, and the leading-coefficient matrix is `N i j = coeff (k i)` of
+`r i j`. If `c ≠ 0` is a left-kernel vector of `N` and `i₀` has the least `k` among the support of `c`, the new row
+`Σᵢ (cᵢ/c_{i₀})·t^{k(i₀) − k(i)}·rᵢ` (which is `Σᵢ (cᵢ/c_{i₀})·x^{k(i) − k(i₀)}·wᵢ`, a polynomial combination since
+`k(i) ≥ k(i₀)`) has every coefficient at orders `≤ k(i₀)` zero: replacing `w_{i₀}` by it raises `k(i₀)`. -/
+
+section TragerStep
+
+open HahnSeries
+
+theorem trager_step {n : ℕ} (r : Fin n → Fin n → LaurentSeries K) (k : Fin n → ℤ)
+    (hk : ∀ i j m, m < k i → (r i j).coeff m = 0)
+    (c : Fin n → K) (hc : ∀ j, ∑ i, c i * (r i j).coeff (k i) = 0)
+    (i0 : Fin n) (hi0 : c i0 ≠ 0) (hmin : ∀ i, c i ≠ 0 → k i0 ≤ k i) :
+    ∀ j m, m ≤ k i0 → (∑ i, single (k i0 - k i) (c i / c i0) * r i j).coeff m = 0 := by
+  intro j m hm
+  rw [coeff_sum]
+  simp only [coeff_single_mul]
+  rcases lt_or_eq_of_le hm with hlt | heq
+  · refine Finset.sum_eq_zero fun i _ => ?_
+    by_cases hci : c i = 0
+    · simp [hci]
+    · rw [hk i j _ (by have := hmin i hci; omega), mul_zero]
+  · subst heq
+    have : ∀ i, c i / c i0 * (r i j).coeff (k i0 - (k i0 - k i)) = (c i0)⁻¹ * (c i * (r i j).coeff (k i)) := by
+      intro i; rw [sub_sub_cancel]; field_simp
+    simp only [this, ← Finset.mul_sum, hc j, mul_zero]
+
+/-- The leading coefficient of the new row at `i₀` (`c_{i₀}/c_{i₀} = 1`): the change of basis is unimodular. -/
+lemma trager_step_coef (c : Fin n → K) (i0 : Fin n) (hi0 : c i0 ≠ 0) : c i0 / c i0 = 1 := div_self hi0
+
+/-- `x` has no coefficients below order `a` (`x = 0` or `a ≤ ord x`). -/
+def LB (a : ℤ) (x : LaurentSeries K) : Prop := ∀ m < a, x.coeff m = 0
+
+lemma LB_iff {a : ℤ} {x : LaurentSeries K} : LB a x ↔ x = 0 ∨ a ≤ x.order := by
+  constructor
+  · intro h
+    by_cases hx : x = 0
+    · exact Or.inl hx
+    · refine Or.inr (not_lt.1 fun hlt => ?_)
+      exact hx (coeff_order_eq_zero.1 (h _ hlt))
+  · rintro (rfl | h) m hm
+    · rfl
+    · exact coeff_eq_zero_of_lt_order (lt_of_lt_of_le hm h)
+
+lemma LB_zero (a : ℤ) : LB a (0 : LaurentSeries K) := fun _ _ => rfl
+
+lemma LB_add {a : ℤ} {x y : LaurentSeries K} (hx : LB a x) (hy : LB a y) : LB a (x + y) := fun m hm => by
+  rw [coeff_add, hx m hm, hy m hm, add_zero]
+
+lemma LB_mul {a b : ℤ} {x y : LaurentSeries K} (hx : LB a x) (hy : LB b y) : LB (a + b) (x * y) := by
+  rcases LB_iff.1 hx with rfl | hx'
+  · rw [zero_mul]; exact LB_zero _
+  rcases LB_iff.1 hy with rfl | hy'
+  · rw [mul_zero]; exact LB_zero _
+  by_cases hx0 : x = 0
+  · rw [hx0, zero_mul]; exact LB_zero _
+  by_cases hy0 : y = 0
+  · rw [hy0, mul_zero]; exact LB_zero _
+  exact LB_iff.2 (Or.inr (by rw [order_mul hx0 hy0]; exact add_le_add hx' hy'))
+
+lemma LB_mono {a b : ℤ} {x : LaurentSeries K} (hab : b ≤ a) (hx : LB a x) : LB b x := fun m hm => hx m (by omega)
+
+lemma LB_sum {ι : Type*} (s : Finset ι) {a : ℤ} (f : ι → LaurentSeries K) (h : ∀ i ∈ s, LB a (f i)) :
+    LB a (∑ i ∈ s, f i) := fun m hm => by
+  rw [coeff_sum]; exact Finset.sum_eq_zero fun i hi => h i hi m hm
+
+lemma LB_zsmul {a : ℤ} (u : ℤˣ) {x : LaurentSeries K} (hx : LB a x) : LB a (u • x) := fun m hm => by
+  rw [Units.smul_def, coeff_smul, hx m hm, smul_zero]
+
+lemma LB_prod {ι : Type*} (s : Finset ι) (k : ι → ℤ) (f : ι → LaurentSeries K) (h : ∀ i ∈ s, LB (k i) (f i)) :
+    LB (∑ i ∈ s, k i) (∏ i ∈ s, f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => intro m hm; simp only [Finset.sum_empty] at hm; simp [coeff_one, show m ≠ 0 by omega]
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.prod_insert ha]
+    exact LB_mul (h a (Finset.mem_insert_self a s)) (ih fun i hi => h i (Finset.mem_insert_of_mem hi))
+
+/-- **The bound behind T8's termination:** if row `i` of `M` has no coefficients below `k i`, neither has `det M`
+below `Σ k i`. With `det M ≠ 0` this bounds `Σ k i ≤ ord det M`; a Trager step adds multiples of other rows to row
+`i₀` (`det` unchanged) and raises `k i₀`, so the steps are at most `ord det M − Σ k i`. -/
+theorem LB_det {n : ℕ} (M : Matrix (Fin n) (Fin n) (LaurentSeries K)) (k : Fin n → ℤ)
+    (h : ∀ i j, LB (k i) (M i j)) : LB (∑ i, k i) M.det := by
+  rw [Matrix.det_apply]
+  refine LB_sum _ _ fun σ _ => LB_zsmul _ ?_
+  have := LB_prod Finset.univ (fun i => k (σ i)) (fun i => M (σ i) i) (fun i _ => h (σ i) i)
+  rwa [Equiv.sum_comp σ k] at this
+
+end TragerStep
 
 end Risch.GC.R2
