@@ -208,10 +208,24 @@ def constantsStep (C : Curve K) (W : List (Elt K)) (δ : List ℤ) : AbsIrrResul
       (if i = j then pXK else 0) - mget Mc i j
     .constants (c.1 ++ [c.2]) (mdet XI hd)
 
-/-- Steps 3–4, after the two Round-2 runs returned `B` (finite) and `Bi` (at infinity). -/
+/-- Trager's fuel, exactly: each step raises `Σ kᵢ` by at least 1 and `Σ kᵢ ≤ ord_t det M` (the matrix of the
+basis's coordinates at infinity, unchanged by the unimodular steps), so `ord_t det M − Σ kᵢ + 2` steps suffice.
+The rows of `locCoords` share one denominator `Q` and one shift `s` each, so
+`ord_t det M = lowIdx (det P) + Σ (s − lowIdx Q)` with `P` the numerator matrix. -/
+def tragerFuel (Si : Solver K) (Bi : OrderBasis K) (E n : ℕ) (W : List (Elt K)) : ℕ :=
+  let rows := W.map fun e => locCoords Si Bi E n e
+  let P : Mat K := rows.map fun r => r.map (·.P)
+  let ordDet : ℤ := (lowIdx (mdet P n) : ℤ) +
+    (rows.map fun r => (r.headD ⟨0, 1, 0⟩).s - (lowIdx (r.headD ⟨0, 1, 0⟩).Q : ℤ)).sum
+  let ks : ℤ := (rows.map fun r => (kRow r).1).sum
+  (ordDet - ks).toNat + 2
+
+/-- Steps 3–4, after the two Round-2 runs returned `B` (finite) and `Bi` (at infinity). Trager's fuel is the larger
+of `tfuel` and the exact gap `tragerFuel`. -/
 def decideFrom (C : Curve K) (p : Poly K) (fuel fueli tfuel : ℕ) (B Bi : OrderBasis K) : AbsIrrResult K :=
   let n := C.n
-  match trager (mkSolver (numMat Bi n) n) Bi C.infExp n tfuel (eltsOf B n) with
+  let Si := mkSolver (numMat Bi n) n
+  match trager Si Bi C.infExp n (max tfuel (tragerFuel Si Bi C.infExp n (eltsOf B n))) (eltsOf B n) with
   | none => .stuck
   | some (W, kk) =>
     if hOfK kk = 1 then acceptStep C p fuel fueli W (kk.map fun k => -k)
