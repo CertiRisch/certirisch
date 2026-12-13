@@ -330,6 +330,58 @@ theorem TF.ls_order {f : TF K} (hP : f.P ≠ 0) (hQ : f.Q ≠ 0) :
   · rw [TF.ls, leadingCoeff_mul, leadingCoeff_mul, hlP, hlQi, leadingCoeff_of_single, mul_one, TF.lead, hcP, hcQ,
       div_eq_mul_inv]
 
+lemma TF.ls_P_zero {f : TF K} (hP : f.P = 0) : TF.ls f = 0 := by
+  simp [TF.ls, hP, lsP]
+
+/-- **`kRow` matches `trager_step`'s hypotheses:** for a row of `TF`s with nonzero denominators, `kRow`'s `k` bounds
+every entry's order from below and its row is the coefficients at order `k`. -/
+theorem kRow_spec (cs : List (TF K)) (hQ : ∀ f ∈ cs, f.Q ≠ 0) :
+    (∀ f ∈ cs, LB (kRow cs).1 (TF.ls f)) ∧
+      ∀ j < cs.length, (TF.ls (cs.getD j ⟨0, 1, 0⟩)).coeff (kRow cs).1 = ((kRow cs).2).getD j 0 := by
+  set nz := cs.filter fun f => f.P != 0 with hnz
+  have hk : ∀ f ∈ nz, (kRow cs).1 ≤ f.val := by
+    intro f hf
+    simp only [kRow]
+    rw [← hnz]
+    have : ∀ (l : List ℤ) (a : ℤ), ∀ x ∈ l, l.foldl min a ≤ x := by
+      intro l; induction l with
+      | nil => intro a x hx; cases hx
+      | cons b l ih =>
+        intro a x hx
+        rcases List.mem_cons.1 hx with rfl | hx
+        · simp only [List.foldl_cons]
+          have : ∀ (l : List ℤ) (c : ℤ), l.foldl min c ≤ c := by
+            intro l; induction l with
+            | nil => intro c; exact le_rfl
+            | cons d l ih2 => intro c; simp only [List.foldl_cons]; exact (ih2 _).trans (min_le_left _ _)
+          exact (this l _).trans (min_le_right _ _)
+        · exact ih _ x hx
+    exact this _ _ _ (List.mem_map.2 ⟨f, hf, rfl⟩)
+  constructor
+  · intro f hf
+    by_cases hP : f.P = 0
+    · rw [TF.ls_P_zero hP]; exact LB_zero _
+    · have hfnz : f ∈ nz := List.mem_filter.2 ⟨hf, by simpa using hP⟩
+      obtain ⟨ho, -⟩ := TF.ls_order hP (hQ f hf)
+      exact LB_iff.2 (Or.inr (by rw [ho]; exact hk f hfnz))
+  · intro j hj
+    have hmem : cs.getD j ⟨0, 1, 0⟩ ∈ cs := by rw [List.getD_eq_getElem _ _ hj]; exact List.getElem_mem hj
+    set f := cs.getD j ⟨0, 1, 0⟩ with hf
+    have hrow : ((kRow cs).2).getD j 0 = if f.P != 0 ∧ f.val == (kRow cs).1 then f.lead else 0 := by
+      simp only [kRow, List.getD_eq_getElem?_getD, List.getElem?_map, hf, List.getD_eq_getElem?_getD,
+        List.getElem?_eq_getElem hj, Option.map_some, Option.getD_some]
+    rw [hrow]
+    by_cases hP : f.P = 0
+    · simp [hP, TF.ls_P_zero hP]
+    · obtain ⟨ho, hl⟩ := TF.ls_order hP (hQ f hmem)
+      have hfnz : f ∈ nz := List.mem_filter.2 ⟨hmem, by simpa using hP⟩
+      by_cases hv : f.val = (kRow cs).1
+      · simp only [hP, hv, bne_iff_ne, ne_eq, not_false_eq_true, beq_self_eq_true, and_self, if_true]
+        rw [← hl, leadingCoeff_eq, ho, hv]
+      · have hlt : (kRow cs).1 < (TF.ls f).order := by rw [ho]; exact lt_of_le_of_ne (hk f hfnz) (Ne.symm hv)
+        rw [coeff_eq_zero_of_lt_order hlt]
+        simp [hv]
+
 end TFSem
 
 end Risch.GC.R2
