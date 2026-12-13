@@ -2525,3 +2525,92 @@ mutants, then continue N1-S4 at (F2). Trigger 10,500."
   
   `boxReduced_mem_boxI` is also (F1)'s first step. Together the two files are 352 lines. Full build
   green (6,099 jobs); `#print axioms` gives only `propext`, `Classical.choice`, `Quot.sound`.
+
+### 16.21 (d) trust base signed off; stop: the mirror's `genE` case fails on in-scope inputs (2026-12-13; for decision)
+
+**The lead's instruction (2026-12-13, overnight), verbatim:** "Overnight, conditional sign-off on the
+(d) pins and mutants: if each of LedgerIndepN1 and InTransClassN1 is pinned, S2bInN1's pin is
+regenerated, there is a mutant dropping each new conjunct, and the harness rejects all of them, treat
+them as signed off and continue N1-S4 at (F2), proving the degree-clause lemma along the way. Stop for
+anything else that changes signed text, a failed approach, or the 10,500 trigger. Same
+documentation-only gate-failure rule."
+
+**The conditions are met, so the (d) pins and mutants are signed off.**
+- Both new definitions are pinned, and `S2bInN1_C` is regenerated (`7f6558b2`).
+- A mutant drops each new conjunct (`8b9d5ce4`):
+  - from `S2bInN1`: `InTransClassN1`;
+  - from `InTransClassN1`: `RealK`, `Defined`, `ChainTrans`, `LedgerIndepN1`;
+  - from `LedgerIndepN1`: the independence conjunct and the reading clause.
+- §16.20's six other perturbations stay.
+- Run: `python3 scripts/test_s2b_statements.py --jobs 3`, exit 0: "S2bStatements negative control
+  passed (2 positive, 240 negative controls; 240 perturbations per section, 0 whole file; 156 section
+  positive controls; 398 compiles, 3 at a time)".
+
+**Progress.**
+- The degree-clause lemma is proved (`bef4b631`, §16.20).
+- `ca37b209`, `Risch/S2b/ConstWP.lean` (282 lines): the mirror's constants. These are
+  `toFrac_spToFQ`, `mk_eq_spToFQ`, `splitSP_spec`, `wpEmb_eq_evalW` (`wpEmb` is an `evalW`, so
+  `WPEval`'s arithmetic applies to it) and `constWP_spec` (a `constWP` pair is the canonical
+  representative's numerator and denominator, with the denominator nonzero).
+- Full build green (6,100 jobs); `#print axioms` gives only the allowed three.
+- N1.2 is at about 7,040 raw lines.
+
+**The stop: the mirror's `genE` case (`mvisitW`, part of `reduceTop` (M), signed off 2026-12-12) fails
+on inputs the checker accepts.**
+- **What differs.**
+  - The checker's exp-generator visit pushes the generator `arg = (v − q + Σ c_j θ_j)/d`. Only `arg`
+    has to be free, since it is the tower's data (`RadFlatRun` (i)), and the dropped constant `q`
+    is matched against the ledger (`q − shK c = combA σ L m`).
+  - The mirror instead descends the whole argument `v` to the free tower (`descendLv (val (ch b))`),
+    and also asks `q` to be free (`toKF q`).
+  - When the dropped constant involves a dependent symbol, `v` and `q` are not free, so the mirror
+    returns `none`. Then `radDyn` proposes nothing, and the run refuses `notFree`.
+- **Inputs** (`~/scratch/adr64s4/MirrorGenE.lean`, run through the builder, `repOfC`, `splitLedger`,
+  `gensOf`, under `capped.sh`):
+
+| input | ledger | tower free | `RadCert.check` | `mwalkW` | `runE` |
+|---|---|---|---|---|---|
+| `e^{√2}·e^{x²+√2}` | `log₀ (log 2), exp₁ (√2), exp₂ (e^{√2})` | yes | true | `none` | refused `notFree` |
+| `e^{√2}·√2·e^{x²+√2}` | same | yes | true | `none` | refused `notFree` |
+| `e^{√2}·e^{x²}·e^{x+√2}` | same | yes | true | `none` | refused `notFree` |
+| `√2·e^{x²}·eˣ` (control) | `log₀, exp₁` | yes | true | some | `rel` |
+
+  Without the `e^{√2}` factor (`e^{x²+√2}` alone), the generator is `exp(x² + √2)`, and the input is
+  outside N1 by `RadFlatRun` (i). That case is correct.
+- **These inputs are in `S2bInN1`, provided `log 2` and `e^{√2}` are algebraically independent over `ℚ`**
+  (`LedgerIndepN1`'s free used symbols; Schanuel's conjecture predicts it, and no proof is known).
+  - `sfIn` is true, there is no witness generator, and the tower is free.
+  - The only dependent entry, `√2`, has its coordinate on `log 2`, whose argument `2` is free.
+  - Every entry's denominators are free: `e^{√2}`'s exponent is the dependent symbol, but in a
+    numerator.
+  - `ℚ(log 2, e^{√2})[T]/(T² − 2)` is a field.
+
+  So `integrateE_completeOn_N1` cannot be proved as signed. It is false for these inputs, unless
+  `log 2` and `e^{√2}` turn out to be algebraically dependent.
+- **A fix, prototyped in scratch.** In the mirror's `genE` case, descend `v − q` (the checker's own free
+  part) instead of `v`, and drop `toKF q`. The rest of the case stays as it is:
+
+  ```lean
+  | .exp b, .genE d c q mm => do
+      let w ← descendLv rep (val (← ch b) - LvlK.cst s.n q)
+      let arg := (w + combZ (vecOf c s.n) s.T.theta) / ((d : ℕ) : LvlK ↥(subD m D) s.n)
+      … (cb, r and the push unchanged)
+  ```
+
+  On the three inputs, the prototype's candidate passes all four of the run's own checks:
+  `RadCert.check`, `SplitCertR.check` against `o.top`, the tower's freeness, and `freeE` on the free
+  entries. On the control it gives a candidate that passes as before. The fix is in the untrusted
+  proposer: soundness (N1-S3) holds for any proposer, so no soundness statement changes.
+- **Options (for decision):**
+  - **(a) Amend `mvisitW`'s `genE` case as above** (signed body). Recommended.
+    - It needs a test on the three inputs and a routing-conservativity guard (checklist item 11: the
+      control's `rel` is unchanged).
+    - It also means a review of the other cases for the same pattern. I checked: `genL` descends
+      the log's argument, which is the tower's data itself. `rwE` and `rwL` read only `constWP` of
+      ledger combinations.
+    - It adds about 20 code lines, and makes the mirror's simulation of `genE` simpler (it mirrors
+      the checker's `arg` directly).
+  - **(b) Narrow the scope:** a `RadFlatRun` clause (iv), every exp generator's dropped constant free
+    of the dependent symbols. This changes signed text, and excludes `e^{√2}·e^{x²+√2}`.
+
+**Estimate.** Unchanged, at 8,810–11,170 under (a). The simulation's `genE` case gets simpler, not harder.
