@@ -29,21 +29,32 @@ structure Euc (R : Type*) [CommRing R] where
 
 variable {R : Type*} [CommRing R] {m n : ℕ}
 
-/-- Copy a matrix into arrays, so that later updates do not nest closures. -/
-def mat (A : Matrix (Fin m) (Fin n) R) : Matrix (Fin m) (Fin n) R :=
-  let a := Array.ofFn fun i => Array.ofFn fun j => A i j
-  Matrix.of fun i j => (a[i.1]'(by simp [a]))[j.1]'(by simp [a])
+/-- Read an entry from row arrays. -/
+def getA (a : Array (Array R)) (i : Fin m) (j : Fin n) : R := (a.getD i.1 #[]).getD j.1 0
 
-omit [CommRing R] in
-@[simp] lemma mat_eq (A : Matrix (Fin m) (Fin n) R) : mat A = A := by
-  ext i j; simp [mat]
+/-- The row arrays of a matrix (an `Array`, not a function, so the compiler cannot eta-expand it). -/
+@[noinline] def matA (A : Matrix (Fin m) (Fin n) R) : Array (Array R) :=
+  Array.ofFn fun i => Array.ofFn fun j => A i j
 
-/-- The state of the elimination. -/
+/-- The matrix read from row arrays. -/
+@[noinline] def toM (a : Array (Array R)) : Matrix (Fin m) (Fin n) R := Matrix.of (getA a)
+
+@[simp] lemma toM_matA (A : Matrix (Fin m) (Fin n) R) : toM (matA A) = A := by
+  ext i j; simp [toM, matA, getA, Array.getD_eq_getD_getElem?]
+
+/-- The state of the elimination, stored as row arrays. Matrices are never stored as functions: the
+compiler eta-expands function-valued definitions, which would recompute every earlier update at each
+entry (measured: exponential in the number of updates). -/
 structure St (R : Type*) (m n : ℕ) where
-  U : Matrix (Fin m) (Fin m) R
-  A : Matrix (Fin m) (Fin n) R
-  V : Matrix (Fin n) (Fin n) R
-  Vi : Matrix (Fin n) (Fin n) R
+  aU : Array (Array R)
+  aA : Array (Array R)
+  aV : Array (Array R)
+  aVi : Array (Array R)
+
+def St.U (s : St R m n) : Matrix (Fin m) (Fin m) R := toM s.aU
+def St.A (s : St R m n) : Matrix (Fin m) (Fin n) R := toM s.aA
+def St.V (s : St R m n) : Matrix (Fin n) (Fin n) R := toM s.aV
+def St.Vi (s : St R m n) : Matrix (Fin n) (Fin n) R := toM s.aVi
 
 /-- The invariant: `U·A₀·V = A` and `Vi·V = 1`. -/
 def St.Inv (A₀ : Matrix (Fin m) (Fin n) R) (s : St R m n) : Prop :=
@@ -223,15 +234,19 @@ lemma rowAddN_eq {q p : ℕ} (B : Matrix (Fin q) (Fin p) R) (k : Fin q) (c : Fin
 def step (s : St R m n) (k : ℕ) (hm : k < m) (hn : k < n) (p : Fin m × Fin n) : St R m n :=
   let kr : Fin m := ⟨k, hm⟩
   let kc : Fin n := ⟨k, hn⟩
-  let U1 := mat (rowSwap s.U kr p.1)
-  let A1 := mat (colSwap (rowSwap s.A kr p.1) kc p.2)
-  let V1 := mat (colSwap s.V kc p.2)
-  let Vi1 := mat (rowSwap s.Vi kc p.2)
-  let piv := A1 kr kc
-  let cr : Fin m → R := fun r => E.dv (A1 r kc) piv
-  let A2 := mat (rowElim A1 kr cr)
-  let cc : Fin n → R := fun c => E.dv (A2 kr c) piv
-  ⟨mat (rowElim U1 kr cr), mat (colElim A2 kc cc), mat (colElim V1 kc cc), mat (rowAddN Vi1 kc cc)⟩
+  let U1 := matA (rowSwap s.U kr p.1)
+  let A1 := matA (colSwap (rowSwap s.A kr p.1) kc p.2)
+  let V1 := matA (colSwap s.V kc p.2)
+  let Vi1 := matA (rowSwap s.Vi kc p.2)
+  let A1m : Matrix (Fin m) (Fin n) R := toM A1
+  let piv := A1m kr kc
+  let cr : Fin m → R := fun r => E.dv (A1m r kc) piv
+  let A2 := matA (rowElim A1m kr cr)
+  let A2m : Matrix (Fin m) (Fin n) R := toM A2
+  let cc : Fin n → R := fun c => E.dv (A2m kr c) piv
+  ⟨matA (rowElim (toM U1 : Matrix (Fin m) (Fin m) R) kr cr), matA (colElim A2m kc cc),
+    matA (colElim (toM V1 : Matrix (Fin n) (Fin n) R) kc cc),
+    matA (rowAddN (toM Vi1 : Matrix (Fin n) (Fin n) R) kc cc)⟩
 
 omit [DecidableEq R] in
 lemma inv_aux {q : ℕ} (Vi V S N : Matrix (Fin q) (Fin q) R) (h : Vi * V = 1) (hS : S * S = 1)
@@ -243,7 +258,8 @@ lemma inv_aux {q : ℕ} (Vi V S N : Matrix (Fin q) (Fin q) R) (h : Vi * V = 1) (
 lemma step_inv {A₀ : Matrix (Fin m) (Fin n) R} {s : St R m n} (hs : s.Inv A₀) (k : ℕ) (hm : k < m)
     (hn : k < n) (p : Fin m × Fin n) : (step E s k hm hn p).Inv A₀ := by
   obtain ⟨h1, h2⟩ := hs
-  simp only [St.Inv, step, mat_eq, rowElim_eq, colElim_eq, rowSwap_eq, colSwap_eq, rowAddN_eq]
+  simp only [St.U, St.A, St.V, St.Vi] at h1 h2
+  simp only [St.Inv, step, St.U, St.A, St.V, St.Vi, toM_matA, rowElim_eq, colElim_eq, rowSwap_eq, colSwap_eq, rowAddN_eq]
   constructor
   · rw [← h1]; simp only [Matrix.mul_assoc]
   · exact inv_aux _ _ _ _ h2 (swapM_sq _ _) (colN_inv _ _)
@@ -272,13 +288,13 @@ lemma step_entries (s : St R m n) (k : ℕ) (hm : k < m) (hn : k < n) (p : Fin m
     simp [colSwap, rowSwap, piv]
   refine ⟨fun r hr => ?_, fun c hc => ?_⟩
   · have hr' : (⟨k, hm⟩ : Fin m) < r := hr
-    simp only [step, mat_eq, colElim, rowElim, of_apply, lt_irrefl, if_false, hr', if_true, hpiv]
-    simp [colSwap, rowSwap, Equiv.swap_apply_left]
+    simp only [step, St.U, St.A, St.V, St.Vi, toM_matA, colElim, rowElim, of_apply, lt_irrefl, if_false, hr', if_true, hpiv]
+    simp [colSwap, rowSwap, Equiv.swap_apply_left, piv, St.A]
   · have hc' : (⟨k, hn⟩ : Fin n) < c := hc
     refine ⟨(rowElim (colSwap (rowSwap s.A ⟨k, hm⟩ p.1) ⟨k, hn⟩ p.2) ⟨k, hm⟩ fun r =>
       E.dv ((colSwap (rowSwap s.A ⟨k, hm⟩ p.1) ⟨k, hn⟩ p.2) r ⟨k, hn⟩) piv) ⟨k, hm⟩ c, ?_⟩
-    simp only [step, mat_eq, colElim, of_apply, hc', if_true, hpiv]
-    simp [rowElim, hpiv]
+    simp only [step, St.U, St.A, St.V, St.Vi, toM_matA, colElim, of_apply, hc', if_true, hpiv]
+    simp [rowElim, hpiv, piv, St.A, colSwap, rowSwap, Equiv.swap_apply_left]
 
 lemma step_dec {s : St R m n} {k : ℕ} {hm : k < m} {hn : k < n} {p : Fin m × Fin n}
     (h : pivot E s.A k = some p) (hd : ¬ Done (step E s k hm hn p).A k hm hn) :
@@ -380,7 +396,7 @@ lemma cleared_colElim {A : Matrix (Fin m) (Fin n) R} {k : ℕ} (hA : Cleared A k
 
 lemma cleared_step {s : St R m n} {k : ℕ} (hA : Cleared s.A k) (hm : k < m) (hn : k < n)
     {p : Fin m × Fin n} (hp1 : k ≤ p.1.1) (hp2 : k ≤ p.2.1) : Cleared (step E s k hm hn p).A k := by
-  simp only [step, mat_eq]
+  simp only [step, St.A, toM_matA]
   exact cleared_colElim (cleared_rowElim (cleared_colSwap (cleared_rowSwap hA le_rfl hp1) le_rfl hp2) rfl _) rfl _
 
 omit [DecidableEq R] in
@@ -436,13 +452,16 @@ lemma run_spec {A₀ : Matrix (Fin m) (Fin n) R} (k : ℕ) (s : St R m n) (hs : 
     by_contra hk; push_neg at hk; apply h; constructor <;> omega
 
 /-- **D1.** Diagonalize `A₀`: `(U, A, V, Vi)` with `U * A₀ * V = A`, `Vi * V = 1`, `A` diagonal. -/
-def diag (A₀ : Matrix (Fin m) (Fin n) R) : St R m n := run E 0 ⟨1, A₀, 1, 1⟩
+def diag (A₀ : Matrix (Fin m) (Fin n) R) : St R m n := run E 0 ⟨matA (1 : Matrix (Fin m) (Fin m) R), matA A₀, matA (1 : Matrix (Fin n) (Fin n) R),
+    matA (1 : Matrix (Fin n) (Fin n) R)⟩
 
 theorem diag_spec (A₀ : Matrix (Fin m) (Fin n) R) :
     (diag E A₀).U * A₀ * (diag E A₀).V = (diag E A₀).A ∧ (diag E A₀).Vi * (diag E A₀).V = 1 ∧
       ∀ (i : Fin m) (j : Fin n), i.1 ≠ j.1 → (diag E A₀).A i j = 0 := by
-  have h0 : (⟨1, A₀, 1, 1⟩ : St R m n).Inv A₀ := by simp [St.Inv]
-  obtain ⟨⟨h1, h2⟩, h3⟩ := run_spec E 0 (⟨1, A₀, 1, 1⟩ : St R m n) h0 (fun _ _ _ h => by omega)
+  have h0 : (⟨matA (1 : Matrix (Fin m) (Fin m) R), matA A₀, matA (1 : Matrix (Fin n) (Fin n) R),
+    matA (1 : Matrix (Fin n) (Fin n) R)⟩ : St R m n).Inv A₀ := by simp [St.Inv, St.U, St.A, St.V, St.Vi]
+  obtain ⟨⟨h1, h2⟩, h3⟩ := run_spec E 0 (⟨matA (1 : Matrix (Fin m) (Fin m) R), matA A₀, matA (1 : Matrix (Fin n) (Fin n) R),
+    matA (1 : Matrix (Fin n) (Fin n) R)⟩ : St R m n) h0 (fun _ _ _ h => by omega)
   exact ⟨h1, h2, h3⟩
 
 end Alg
