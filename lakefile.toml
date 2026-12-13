@@ -1,4 +1,4 @@
-name = "risch"
+name = "CertiRisch"
 version = "0.1.0"
 defaultTargets = ["Risch"]
 

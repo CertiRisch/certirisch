@@ -182,6 +182,7 @@ jobs:
             scripts/test_s2b_statements.py \
             scripts/test_adr59_statements.py \
             scripts/test_adr60_statements.py \
+            scripts/test_release_statements.py \
             scripts/test_k0_compat.py scripts/test_k0_iface.py scripts/test_k0_wrappers.py scripts/test_k0g5_wrappers.py \
             scripts/test_t1_watch.py scripts/test_run_selftests.py \
             scripts/check_no_implemented_by.py \

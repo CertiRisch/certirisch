@@ -1,6 +1,10 @@
 # ADR 0062: milestone 4 of the complete algebraic integrator — class P (smooth plane curves)
 
-**Status:** P0; the Lean work has started (Lemma 6′ in the repo on `adr62-m4`, S7 and S8 proved; the top-level statements drafted for sign-off, §2.17). Number reserved 2026-12-07 (`notes/decisions/RESERVED.md`, merged to `main` as `0b40dcec`). The paper argument for
+**Status (2026-12-13): milestone 4 is built.** `completeOn_M4 : CompleteOn2 S4 integrateM4` (T2, §2.17) was merged on
+2026-12-12 (`dc808c58`), and is pinned verbatim in `Test/ReleaseStatements.lean` since 2026-12-13. §0's summary and
+the status below are historical.
+
+**Earlier status (P0, 2026-12-08):** P0; the Lean work has started (Lemma 6′ in the repo on `adr62-m4`, S7 and S8 proved; the top-level statements drafted for sign-off, §2.17). Number reserved 2026-12-07 (`notes/decisions/RESERVED.md`, merged to `main` as `0b40dcec`). The paper argument for
 the plane Theorem K′ (§2) was reviewed on 2026-12-08 (`093288a1`) and revised per the lead's decisions (§1.2 items
 5–6; resolutions in §2.14), re-checked (`05176feb`), and revised again for the re-check's N1–N6 with a direct test
 of Lemma 6′. Awaiting the lead.
