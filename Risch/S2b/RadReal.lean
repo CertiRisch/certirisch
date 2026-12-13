@@ -194,4 +194,145 @@ theorem F_wpEmb {n : ℕ} {C L : Type} [Field C] [Field L] [Differential L] [Alg
 end FRead2
 
 
+/-! ## Canonical denominators read as nonzero -/
+
+section Den
+open MvPolynomial
+variable {m : ℕ}
+
+theorem spToFQ_eq_evF (s : SP) : RadDyn.spToFQ (m := m) s = evF m (denK m s) := by
+  apply FQ.toFrac_injective
+  rw [RadDyn.toFrac_spToFQ]
+  exact (toFrac_evF _).symm
+
+/-- **The canonical denominator divides every denominator**: if `x = P/Q`, then `Q = c·d` with `d`
+the canonical representative's denominator. -/
+theorem canonDen_dvd {x : FQ m} {P Q : MvPolynomial (Fin (m + 1)) ℤ} (hQ0 : Q ≠ 0)
+    (hx : evF m P / evF m Q = x) : ∃ c, Q = c * denK m (repCanon x).d.val := by
+  classical
+  obtain ⟨N, Dn, c', hrel, hN, hD⟩ := UniqueFactorizationMonoid.exists_reduced_factors' P Q hQ0
+  have hc0 : c' ≠ 0 := by rintro rfl; rw [zero_mul] at hD; exact hQ0 hD.symm
+  have hD0 : Dn ≠ 0 := by rintro rfl; rw [mul_zero] at hD; exact hQ0 hD.symm
+  have hxND : evF m N / evF m Dn = x := by
+    rw [← hx, ← hN, ← hD, map_mul, map_mul, mul_div_mul_left _ _ (evF_ne_zero hc0)]
+  obtain ⟨n1, hn1, bn1, en1, -⟩ := exists_rep_free (m + 1) [] N (fun w _ h => by simp at h)
+  obtain ⟨d1, hd1, bd1, ed1, -⟩ := exists_rep_free (m + 1) [] Dn (fun w _ h => by simp at h)
+  have hd1z : d1.isZero = false := by
+    cases h : d1.isZero
+    · rfl
+    · exfalso
+      have := SP.den_isZero h
+      rw [ed1] at this
+      exact hD0 (rename_injective _ Fin.val_injective (by rw [this, map_zero]))
+  obtain ⟨n, d, N', D', u, hn, bn, en, hd, bd, ed, hdz, hl, hrel', hxND', hu⟩ :
+      ∃ (n d : SP) (N' D' u : MvPolynomial (Fin (m + 1)) ℤ), SP.WF n ∧ SP.varsBelow (m + 1) n ∧
+        SP.den n = rename (fun i : Fin (m + 1) => (i : ℕ)) N' ∧ SP.WF d ∧ SP.varsBelow (m + 1) d ∧
+        SP.den d = rename (fun i : Fin (m + 1) => (i : ℕ)) D' ∧
+        d.isZero = false ∧ 0 < SP.lint d ∧ IsRelPrime N' D' ∧ evF m N' / evF m D' = x ∧ Dn = u * D' := by
+    rcases lt_or_gt_of_ne (CanonProof.lint_ne_zero d1 hd1 hd1z) with hneg | hpos
+    · refine ⟨SP.neg n1, SP.neg d1, -N, -Dn, -1, (SP.wf_neg hn1 bn1).1, (SP.wf_neg hn1 bn1).2,
+        by rw [SP.den_neg, en1, map_neg], (SP.wf_neg hd1 bd1).1, (SP.wf_neg hd1 bd1).2,
+        by rw [SP.den_neg, ed1, map_neg], by rw [SP.isZero_neg]; exact hd1z,
+        by rw [CanonProof.lint_neg]; omega, hrel.neg_left.neg_right, ?_, by ring⟩
+      rw [map_neg, map_neg, neg_div_neg_eq]; exact hxND
+    · exact ⟨n1, d1, N, Dn, 1, hn1, bn1, en1, hd1, bd1, ed1, hd1z, hpos, hrel, hxND, by ring⟩
+  obtain ⟨a, rfl⟩ := Quotient.exists_rep x
+  obtain ⟨n0, d0, c0, h0, e0⟩ := canonWith_spec canonFast a
+  have dn : denK m n = N' := CanonProof.denK_of_rep hn bn en
+  have dd : denK m d = D' := CanonProof.denK_of_rep hd bd ed
+  have hD'0 : D' ≠ 0 := by
+    rw [← dd]; intro h0'
+    have := (denK_eq_zero_iff hd bd).mp h0'
+    rw [hdz] at this; cases this
+  have hAd : denK m a.d.val ≠ 0 := a.d.denK_ne_zero a.hd
+  have hcls : denK m n * denK m a.d.val = denK m a.n.val * denK m d := by
+    rw [dn, dd]
+    apply evF_injective
+    have hk : FQ.mk a = evF m (denK m a.n.val) / evF m (denK m a.d.val) := mk_eq_evF a
+    have hx' : evF m N' / evF m D' = FQ.mk a := hxND'
+    rw [hk, div_eq_div_iff (evF_ne_zero hD'0) (evF_ne_zero hAd)] at hx'
+    rw [map_mul, map_mul, hx']
+  obtain ⟨cert, hok⟩ := CanonProof.okCanon_of a hn bn hd bd hdz hl hcls (by rw [dn, dd]; exact hrel')
+  obtain ⟨-, rd⟩ := okCanon_unique hok h0
+  refine ⟨c' * u, ?_⟩
+  show Q = c' * u * denK m (canon a).d.val
+  unfold canon
+  rw [e0]
+  show Q = c' * u * denK m d0
+  rw [← rd, dd, ← hD, hu]; ring
+
+section Good
+variable (rep : FQRep) (k J : ℕ) (dep : List ℕ) {C : Type} [Field C]
+
+/-- A constant written over a denominator that `ψ` reads as nonzero. -/
+def GoodC (ψ : radRing rep k J dep →+* C) (x : FQ (k + J)) : Prop :=
+  ∃ P Q, Q ≠ 0 ∧ evF (k + J) P / evF (k + J) Q = x ∧ ψ ⟨_, evF_mem_radRing rep k J dep Q⟩ ≠ 0
+
+variable {rep k J dep}
+
+/-- **The canonical denominator of a good constant is read as nonzero.** -/
+theorem GoodC.den_ne_zero {ψ : radRing rep k J dep →+* C} {x : FQ (k + J)} (h : GoodC rep k J dep ψ x) :
+    ψ ⟨_, evF_mem_radRing rep k J dep (denK (k + J) (repCanon x).d.val)⟩ ≠ 0 := by
+  obtain ⟨P, Q, hQ0, hx, hψ⟩ := h
+  obtain ⟨c, hc⟩ := canonDen_dvd hQ0 hx
+  intro h0
+  apply hψ
+  have : (⟨_, evF_mem_radRing rep k J dep Q⟩ : radRing rep k J dep) =
+      ⟨_, evF_mem_radRing rep k J dep c⟩ * ⟨_, evF_mem_radRing rep k J dep (denK (k + J) (repCanon x).d.val)⟩ :=
+    Subtype.ext (by simp only [hc, Subring.coe_mul]; exact map_mul _ _ _)
+  rw [this, map_mul, h0, mul_zero]
+
+theorem GoodC.mul {ψ : radRing rep k J dep →+* C} {x y : FQ (k + J)} (hx : GoodC rep k J dep ψ x)
+    (hy : GoodC rep k J dep ψ y) : GoodC rep k J dep ψ (x * y) := by
+  obtain ⟨P, Q, hQ0, rfl, hψ⟩ := hx
+  obtain ⟨P', Q', hQ0', rfl, hψ'⟩ := hy
+  refine ⟨P * P', Q * Q', mul_ne_zero hQ0 hQ0', by rw [map_mul, map_mul, div_mul_div_comm], ?_⟩
+  have : (⟨_, evF_mem_radRing rep k J dep (Q * Q')⟩ : radRing rep k J dep) =
+      ⟨_, evF_mem_radRing rep k J dep Q⟩ * ⟨_, evF_mem_radRing rep k J dep Q'⟩ :=
+    Subtype.ext (by simp only [Subring.coe_mul]; exact map_mul _ _ _)
+  rw [this, map_mul]; exact mul_ne_zero hψ hψ'
+
+theorem GoodC.one {ψ : radRing rep k J dep →+* C} : GoodC rep k J dep ψ 1 :=
+  ⟨1, 1, one_ne_zero, by simp, by
+    have : (⟨_, evF_mem_radRing rep k J dep 1⟩ : radRing rep k J dep) = 1 := Subtype.ext (by simp)
+    rw [this, map_one]; exact one_ne_zero⟩
+
+/-- An element of `R_D` with nonzero reading is good, and so is its inverse. -/
+theorem goodC_of_radRing {ψ : radRing rep k J dep →+* C} (κ' : FQ (k + J) →+* C)
+    (hψF : ∀ y (hy : y ∈ radRing rep k J dep), y ∈ freeField rep k J dep → ψ ⟨y, hy⟩ = κ' y)
+    {x : FQ (k + J)} (hx : x ∈ radRing rep k J dep) :
+    GoodC rep k J dep ψ x ∧ (ψ ⟨x, hx⟩ ≠ 0 → GoodC rep k J dep ψ x⁻¹) := by
+  obtain ⟨a, b, hb, hb0, rfl⟩ := radRing_rep rep k J dep hx
+  have hbF := evF_mem_freeField rep k J dep hb
+  have hψb : ψ ⟨_, evF_mem_radRing rep k J dep b⟩ ≠ 0 := by
+    rw [hψF _ _ hbF]; exact (map_ne_zero κ').mpr (evF_ne_zero hb0)
+  refine ⟨⟨a, b, hb0, rfl, hψb⟩, fun hne => ?_⟩
+  have hmul : (⟨_, hx⟩ : radRing rep k J dep) * ⟨_, evF_mem_radRing rep k J dep b⟩ =
+      ⟨_, evF_mem_radRing rep k J dep a⟩ :=
+    Subtype.ext (by show _ * evF (k + J) b = evF (k + J) a; exact div_mul_cancel₀ _ (evF_ne_zero hb0))
+  have hψa : ψ ⟨_, evF_mem_radRing rep k J dep a⟩ ≠ 0 := by
+    rw [← hmul, map_mul]; exact mul_ne_zero hne hψb
+  have ha0 : a ≠ 0 := by rintro rfl; apply hψa; rw [show (⟨_, evF_mem_radRing rep k J dep 0⟩ :
+    radRing rep k J dep) = 0 from Subtype.ext (by simp), map_zero]
+  exact ⟨b, a, ha0, by rw [inv_div], hψa⟩
+
+theorem GoodC.zpow {ψ : radRing rep k J dep →+* C} (κ' : FQ (k + J) →+* C)
+    (hψF : ∀ y (hy : y ∈ radRing rep k J dep), y ∈ freeField rep k J dep → ψ ⟨y, hy⟩ = κ' y)
+    {x : FQ (k + J)} (hx : x ∈ radRing rep k J dep) (hne : ψ ⟨x, hx⟩ ≠ 0) :
+    ∀ z : ℤ, GoodC rep k J dep ψ (x ^ z) := by
+  obtain ⟨hg, hgi⟩ := goodC_of_radRing κ' hψF hx
+  have hp : ∀ (y : FQ (k + J)), GoodC rep k J dep ψ y → ∀ n : ℕ, GoodC rep k J dep ψ (y ^ n) := by
+    intro y hy n
+    induction n with
+    | zero => rw [pow_zero]; exact GoodC.one
+    | succ n ih => rw [pow_succ]; exact ih.mul hy
+  intro z
+  rcases Int.eq_nat_or_neg z with ⟨n, rfl | rfl⟩
+  · rw [zpow_natCast]; exact hp x hg n
+  · rw [zpow_neg, zpow_natCast, ← inv_pow]; exact hp _ (hgi hne) n
+
+end Good
+
+end Den
+
 end Risch.S2b
