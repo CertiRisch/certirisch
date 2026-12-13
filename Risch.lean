@@ -781,6 +781,7 @@ import Risch.GC.R2Solve
 import Risch.GC.R2Spec
 import Risch.GC.R2Bridge
 import Risch.GC.R2Stop
+import Risch.GC.R2Total
 import Risch.GC.ChainSpec
 import Risch.GC.Diag
 import Risch.GC.DiagPoly

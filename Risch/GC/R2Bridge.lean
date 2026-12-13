@@ -94,7 +94,7 @@ lemma yreduce_length (n : ℕ) (low u : List (Poly K)) : (yreduce n low u).lengt
 
 /-- **The bridge.** Under the round invariant, the producer's `tables` are the true coordinates of `1` and of the
 products `bᵢ bⱼ`: the order facts for `c0Of C B`. -/
-theorem bridge' {p : Poly K} (h : R2Inv C B p) : KR.BasisFacts C B (c0Of C B) := by
+theorem bridge' (h : R2Core C B) : KR.BasisFacts C B (c0Of C B) := by
   have hv := h.low
   have hlen : ∀ k < C.n, (B.num.getD k []).length ≤ C.n := fun k hk => (h.den k hk).2
   have hden : ∀ k < C.n, lget B.den k ≠ 0 := fun k hk => (h.den k hk).1
@@ -136,8 +136,13 @@ theorem bridge' {p : Poly K} (h : R2Inv C B p) : KR.BasisFacts C B (c0Of C B) :=
 end Bridge
 
 /-- **The bridge** (with the nontriviality instance derived from the invariant). -/
+theorem bridgeCore {C : Curve K} {B : OrderBasis K} (h : R2Core C B) :
+    @KR.BasisFacts K _ _ C (KR.nontrivial_FF C h.low (by have := h.n2; omega)) B (c0Of C B) :=
+  @bridge' K _ _ C (KR.nontrivial_FF C h.low (by have := h.n2; omega)) B h
+
+/-- **The bridge** under the round invariant. -/
 theorem bridge {C : Curve K} {B : OrderBasis K} {p : Poly K} (h : R2Inv C B p) :
     @KR.BasisFacts K _ _ C (KR.nontrivial_FF C h.low (by have := h.n2; omega)) B (c0Of C B) :=
-  @bridge' K _ _ C (KR.nontrivial_FF C h.low (by have := h.n2; omega)) B p h
+  bridgeCore h.toCore
 
 end Risch.GC.R2

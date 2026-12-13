@@ -44,4 +44,47 @@ structure R2Inv (C : Curve K) (B : OrderBasis K) (p : Poly K) : Prop where
   disc0 : discOf C B ≠ 0
   discDvd : ∃ m : ℕ, CPolynomial.toPoly (discOf C B) ∣ CPolynomial.toPoly p ^ m
 
+/-- The fields of `R2Inv` that the bridge to `KR.BasisFacts` consumes (the order facts without the
+discriminant): the bridge and the hypothesis of `enlarge_spec` are stated over it. -/
+structure R2Core (C : Curve K) (B : OrderBasis K) : Prop where
+  n2 : 2 ≤ C.n
+  low : C.low.length = C.n
+  numLen : B.num.length = C.n
+  denLen : B.den.length = C.n
+  den : ∀ j < C.n, lget B.den j ≠ 0 ∧ (B.num.getD j []).length ≤ C.n
+  det : (ofL (numMat B C.n) C.n C.n).det ≠ 0
+  one : (1 : FF C) ∈ B.spanR C
+  mul : ∀ x ∈ B.spanR C, ∀ y ∈ B.spanR C, x * y ∈ B.spanR C
+
+/-- **The local Round-2 invariant**: `R2Inv` without `discDvd` (the prime factors of the discriminant need not
+divide `p`). This is the invariant of the run at infinity (`p = t`, a local check), where the discriminant of
+`C.atInf` has other factors. -/
+structure R2InvLoc (C : Curve K) (B : OrderBasis K) (p : Poly K) : Prop where
+  n2 : 2 ≤ C.n
+  low : C.low.length = C.n
+  numLen : B.num.length = C.n
+  denLen : B.den.length = C.n
+  den : ∀ j < C.n, lget B.den j ≠ 0 ∧ (B.num.getD j []).length ≤ C.n
+  det : (ofL (numMat B C.n) C.n C.n).det ≠ 0
+  sqf : Squarefree (CPolynomial.toPoly p)
+  one : (1 : FF C) ∈ B.spanR C
+  mul : ∀ x ∈ B.spanR C, ∀ y ∈ B.spanR C, x * y ∈ B.spanR C
+  y : yF C ∈ B.spanR C
+  int : ∀ j, IsIntegral (Polynomial K) (B.elemR C j)
+  disc0 : discOf C B ≠ 0
+
+variable {C : Curve K} {B : OrderBasis K} {p : Poly K}
+
+lemma R2Inv.toLoc (h : R2Inv C B p) : R2InvLoc C B p :=
+  ⟨h.n2, h.low, h.numLen, h.denLen, h.den, h.det, h.sqf, h.one, h.mul, h.y, h.int, h.disc0⟩
+
+lemma R2InvLoc.toCore (h : R2InvLoc C B p) : R2Core C B :=
+  ⟨h.n2, h.low, h.numLen, h.denLen, h.den, h.det, h.one, h.mul⟩
+
+lemma R2Inv.toCore (h : R2Inv C B p) : R2Core C B := h.toLoc.toCore
+
+lemma R2InvLoc.toInv (h : R2InvLoc C B p) (hd : ∃ m : ℕ, CPolynomial.toPoly (discOf C B) ∣ CPolynomial.toPoly p ^ m) :
+    R2Inv C B p :=
+  ⟨h.n2, h.low, h.numLen, h.denLen, h.den, h.det, h.sqf, h.one, h.mul, h.y, h.int, h.disc0, hd⟩
+
 end Risch.GC.R2
