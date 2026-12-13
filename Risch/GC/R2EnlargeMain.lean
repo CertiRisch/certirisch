@@ -604,6 +604,92 @@ theorem nu_mul (i : Fin C.n) : ∀ z ∈ Isub C B p, nu C B p i * z ∈ Isub C B
   rw [nu, mul_assoc, hz, ← mul_assoc, mul_comm (KR.invA C g), KR.mul_invA C (g2v_ne hp i), one_mul]
   exact Submodule.sum_mem _ fun l _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨l, rfl⟩)
 
+include hF in
+lemma Isub_le_ord : Isub C B p ≤ Subalgebra.toSubmodule (KR.ord hF) :=
+  Submodule.span_le.2 (by rintro _ ⟨l, rfl⟩; exact KR.elt_mem hF _)
+
+lemma jl_decomp (jl : Fin (C.n * C.n)) :
+    ∃ j l : Fin C.n, jl = ⟨j.1 * C.n + l.1, jl_lt j l⟩ := by
+  have hn : 0 < C.n := Nat.pos_of_ne_zero fun h => absurd jl.2 (by simp [h])
+  refine ⟨⟨jl.1 / C.n, Nat.div_lt_of_lt_mul jl.2⟩, ⟨jl.1 % C.n, Nat.mod_lt _ hn⟩, Fin.ext ?_⟩
+  simp only; rw [Nat.div_add_mod']
+
+lemma invA_div {g q : A} (hg : g ≠ 0) (hq : q ≠ 0) (hgq : g ∣ q) :
+    KR.invA C q * algebraMap A (FF C) (q / g) = KR.invA C g := by
+  obtain ⟨t, rfl⟩ := hgq
+  have ht : t ≠ 0 := by rintro rfl; simp at hq
+  rw [mul_div_cancel_left₀ t hg, KR.invA_mul, mul_assoc, mul_comm (KR.invA C t), KR.mul_invA C ht,
+    mul_one]
+
+include hF hp in
+/-- **The multiplier ring lies in `Λ + Σ K[x]·νᵢ`.** -/
+theorem colon_sub (hsq : Squarefree (tp p)) {x : FF C} (hx : ∀ z ∈ Isub C B p, x * z ∈ Isub C B p) :
+    ∃ y w : Fin C.n → A, x = KR.elt B C y + ∑ i, w i • nu C B p i := by
+  have hpI : algebraMap A (FF C) (tp p) ∈ Isub C B p := (memI_iff_sub hF hp _).1 (p_mem_I hF)
+  have hxp := hx _ hpI
+  obtain ⟨y0, hy0⟩ := (KR.mem_ord_iff hF _).1 (Isub_le_ord hF hxp)
+  -- coordinates of x·G_j
+  have hxG : ∀ j, ∃ c : Fin C.n → A, x * Gel C B p j = ∑ l, c l • Gel C B p l := by
+    intro j
+    obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun A).1 (hx _ (Submodule.subset_span ⟨j, rfl⟩))
+    exact ⟨c, hc.symm⟩
+  choose c hc using hxG
+  have hPhi : ∀ j l : Fin C.n, Matrix.mulVec (Phim C B p) y0 ⟨j.1 * C.n + l.1, jl_lt j l⟩ = tp p * c j l := by
+    intro j
+    have e1 : KR.elt B C y0 * Gel C B p j = ∑ l, (tp p * c j l) • Gel C B p l := by
+      rw [hy0, mul_comm x, mul_assoc, hc j, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun l _ => ?_
+      simp only [Algebra.smul_def, map_mul]; ring
+    rw [mul_Gel hF hp] at e1
+    exact congrFun (Gel_indep hF hp _ _ e1)
+  -- p divides S·y0
+  have hS : InP (tp p) (Matrix.mulVec (Sm C B p) y0) := by
+    intro r
+    refine Fin.addCases (fun jl => ?_) (fun i => ?_) r
+    · obtain ⟨j, l, rfl⟩ := jl_decomp jl
+      have : Matrix.mulVec (Sm C B p) y0 (Fin.castAdd C.n ⟨j.1 * C.n + l.1, jl_lt j l⟩) =
+          tp p * c j l - tp p * ∑ mm : Fin C.n, tp (mget (PhiOf C B p) (j.1 * C.n + l.1) mm / p) * y0 mm := by
+        rw [← hPhi j l]
+        simp only [Matrix.mulVec, dotProduct, Sm_top, sub_mul, Finset.sum_sub_distrib, Finset.mul_sum, mul_assoc]
+      rw [this]; exact dvd_sub (dvd_mul_right _ _) (dvd_mul_right _ _)
+    · rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single i]
+      · rw [Sm_bot, if_pos rfl]; exact dvd_mul_right _ _
+      · intro b _ hb; rw [Sm_bot, if_neg (Ne.symm hb), zero_mul]
+      · simp
+  obtain ⟨U2, Ui2, Vi2, h1, h2, h3, h4⟩ := s2_spec (C := C) (B := B) (p := p)
+  have hw : ∀ i : Fin C.n, ∃ w : A, Matrix.mulVec Vi2 y0 i = (tp p / g2v C B p i) * w := by
+    intro i
+    have hk := kernel_coords U2 (Sm C B p) (V2m C B p) Vi2 _ h1 h3 h4 y0 hS i (ilt i)
+    have hpg : tp p = g2v C B p i * (tp p / g2v C B p i) :=
+      (EuclideanDomain.mul_div_cancel' (g2v_ne hp i) (g2v_dvd_p i)).symm
+    exact cofactor_dvd hsq hpg (g2v_dvd_D i) (g2v_great i) hk
+  choose w hw using hw
+  refine ⟨fun r => ∑ i, w i * qcol C B p i r, w, ?_⟩
+  -- x = invA p · (x p) and x p = elt y0 = Σ_i (Vi2 y0)_i elt(V2_{·i})
+  have hV' : V2m C B p * Vi2 = 1 := mul_eq_one_comm.1 h3
+  have hy0' : y0 = Matrix.mulVec (V2m C B p) (Matrix.mulVec Vi2 y0) := by
+    rw [Matrix.mulVec_mulVec, hV', Matrix.one_mulVec]
+  have hxinv : x = KR.invA C (tp p) * KR.elt B C y0 := by
+    rw [hy0, mul_comm, mul_assoc, KR.mul_invA C hp, mul_one]
+  rw [hxinv, hy0', elt_mulVec, Finset.mul_sum]
+  have hcol : ∀ i : Fin C.n, KR.elt B C (fun r => V2m C B p r i) =
+      algebraMap A (FF C) (g2v C B p i) * KR.elt B C (qcol C B p i) + KR.elt B C (zcol C B p i) := by
+    intro i
+    rw [← KR.elt_smul, ← elt_add]
+    congr 1; funext r; simp [V2_split i r]
+  have hrhs : KR.elt B C (fun r => ∑ i, w i * qcol C B p i r) = ∑ i, w i • KR.elt B C (qcol C B p i) := by
+    simp only [KR.elt, Finset.sum_smul, Finset.smul_sum, smul_smul]
+    rw [Finset.sum_comm]
+  rw [hrhs, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have e1 := invA_div (C := C) (g2v_ne hp i) hp (g2v_dvd_p (B := B) (p := p) i)
+  have e2 : KR.invA C (g2v C B p i) * algebraMap A (FF C) (g2v C B p i) = 1 := by
+    rw [mul_comm]; exact KR.mul_invA C (g2v_ne hp i)
+  rw [hw i, hcol i, nu]
+  simp only [Algebra.smul_def, map_mul]
+  linear_combination (algebraMap A (FF C) (w i) * (algebraMap A (FF C) (g2v C B p i) * KR.elt B C (qcol C B p i) +
+    KR.elt B C (zcol C B p i))) * e1 + (algebraMap A (FF C) (w i) * KR.elt B C (qcol C B p i)) * e2
+
 end Colon
 
 end Risch.GC.R2
