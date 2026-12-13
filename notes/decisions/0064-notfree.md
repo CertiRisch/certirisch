@@ -2614,3 +2614,31 @@ on inputs the checker accepts.**
     of the dependent symbols. This changes signed text, and excludes `e^{√2}·e^{x²+√2}`.
 
 **Estimate.** Unchanged, at 8,810–11,170 under (a). The simulation's `genE` case gets simpler, not harder.
+
+### 16.22 Option (a) signed off and done (2026-12-13)
+
+**Decision (the lead, 2026-12-13).** Option (a): the mirror's `genE` case descends `v − q` (the
+checker's own free part) and drops the freeness test on `q`. Pin `reduceTop` with a mutant restoring
+the old behaviour; test the three inputs and guard the control. Continue N1-S4; trigger 10,500.
+
+**Done** (`adr64-s1`, commit `2390590e`):
+- `mvisitW`'s `genE` case, as in §16.21's text (signed body changed with sign-off).
+- **Pins.** `radDyn`'s pin names `reduceTop`, so a change inside the mirror was not caught. New pins
+  by `rfl`: `mvisitW_C`, `mwalkW_C`, `reduceTop_C`.
+- **Mutants.** `mvisitW` with the old `genE` case (descends `v`, requires `q` free); `mwalkW` ignoring
+  the visits; `reduceTop` with an empty walk. `python3 scripts/test_s2b_statements.py`: 243 negative
+  controls, all rejected, 159 section positive controls, exit 0.
+- **Tests** (`Test/S2bRunE.lean`), recorded answer changes (rule 14; refused → `rel`, not an
+  `integral` ↔ `notElementary` flip):
+
+  | input | before | after |
+  |---|---|---|
+  | `e^{√2}·e^{x²+√2}` | refused `notFree` | `rel` |
+  | `e^{√2}·√2·e^{x²+√2}` | refused `notFree` | `rel` |
+  | `e^{√2}·e^{x²}·e^{x+√2}` | refused `notFree` | `rel` |
+  | control `√2·e^{x²}·eˣ` (checklist item 11) | `rel` | `rel` |
+  | `e^{x²+√2}` (outside N1) | refused `notFree` | refused `notFree` |
+
+  The "before" column is §16.21's diagnostic run on the signed body.
+- Full build green (6,100 jobs). Related test files re-run, all pass: `S2bRadDyn`, `S2bP`, `S2bC1`,
+  `S2bC2`, `FFCanonRuns`, `Adr55Build1`, `S2bWide1`–`5` (the slow files are left to the gate).
