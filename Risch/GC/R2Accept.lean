@@ -375,6 +375,27 @@ lemma delta_coord (num : List (Poly K)) (den : Poly K) (numi : List (Poly K)) (d
     rw [ha, zpow_sub₀ hX, zpow_natCast, inv_pow, ← pow_mul]; ring
   rw [e]; exact key
 
+/-- **The δ relation** in `FF C.atInf`: `Bi_j = t^δ·φ(B_j)`. -/
+lemma delta_elem (B Bi : OrderBasis K) (j : Fin C.n) (δ : ℤ)
+    (hrel : deltaRelJ C.infExp C.n (B.num.getD j []) (lget B.den j) (Bi.num.getD j []) (lget Bi.den j) δ = true)
+    (hden : lget B.den j ≠ 0) (hdeni : lget Bi.den j ≠ 0) :
+    Bi.elemR C.atInf j =
+      algebraMap (RatFunc K) (FF C.atInf) ((RatFunc.X : RatFunc K) ^ δ) * phiInf C (B.elemR C j) := by
+  unfold OrderBasis.elemR
+  rw [map_mul, map_sum, Finset.sum_mul, Finset.sum_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  have hc := delta_coord C (B.num.getD j []) (lget B.den j) (Bi.num.getD j []) (lget Bi.den j) δ C.n hrel hden
+    hdeni i (Finset.mem_range.1 hi)
+  rw [map_mul, map_pow, phiInf_of, phiInf_of, phiInf_y, tInvE, ← AdjoinRoot.algebraMap_eq]
+  calc algebraMap (RatFunc K) (FF C.atInf) (κ (tp (lget (Bi.num.getD j []) i))) * yF C.atInf ^ i *
+        algebraMap (RatFunc K) (FF C.atInf) (κ (tp (lget Bi.den j)))⁻¹
+      = algebraMap (RatFunc K) (FF C.atInf) (κ (tp (lget (Bi.num.getD j []) i)) / κ (tp (lget Bi.den j))) *
+          yF C.atInf ^ i := by rw [div_eq_mul_inv, map_mul]; ring
+    _ = algebraMap (RatFunc K) (FF C.atInf) ((RatFunc.X : RatFunc K) ^ δ * sigK (κ (tp (lget (B.num.getD j []) i))) *
+          (((RatFunc.X : RatFunc K) ^ C.infExp)⁻¹) ^ i * (sigK (κ (tp (lget B.den j))))⁻¹) * yF C.atInf ^ i := by
+          rw [hc]
+    _ = _ := by simp only [map_mul, map_pow, map_inv₀]; ring
+
 end Delta
 
 end Risch.GC.AC
