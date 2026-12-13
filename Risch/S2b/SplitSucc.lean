@@ -263,3 +263,59 @@ theorem splitFrom_succeeds (Lg : List (LedgerE (FQ (k + J)))) (rc : RadCert)
 end Suc
 
 end Risch.S2b.RadDyn
+
+namespace Risch.S2b
+open Risch Risch.S2 Risch.Run Risch.FF Risch.PF Risch.TB Risch.M2I Risch.S2b.RadDyn
+open scoped Differential
+open LocalSpecF
+
+section Inst
+variable (rep : FQRep) (k J : ℕ) (Lg : List (LedgerE (FQ (k + J)))) (rc : RadCert)
+
+/-- **The walk's reading of a symbolic evaluation** (`T_g ↦ θ_g`): coefficients through `ρ₀`, the
+variables through their readings. -/
+theorem F_evalW {n : ℕ} {C L : Type} [Field C] [Field L] [Differential L] [Algebra C L]
+    {Dd : Derivation ℤ (LvlK (FQ (k + J)) n) (LvlK (FQ (k + J)) n)} (P : Const.LocalSpec Dd L)
+    (ψ : radRing rep k J rc.dep →+* C)
+    (ρ₀ : LvlK ↥(FQ.otherSubD (k + J) (rc.dep.map (symVar k))) n →+* L)
+    (hagR : ∀ a, LvlK.mapRH (FQ.otherSubD (k + J) (rc.dep.map (symVar k))).subtype n a ∈ P.A ∧
+      F P (LvlK.mapRH (FQ.otherSubD (k + J) (rc.dep.map (symVar k))).subtype n a) = ρ₀ a)
+    (vals' : ℕ → L) (hv : ∀ i, thVals k J Lg rc n i ∈ P.A ∧ F P (thVals k J Lg rc n i) = vals' i)
+    (p : WP (k + J) (rc.dep.map (symVar k)) n) :
+    evalW (LvlK.mapRH (subD (k + J) (rc.dep.map (symVar k))).subtype n) (thVals k J Lg rc n) p ∈ P.A ∧
+    F P (evalW (LvlK.mapRH (subD (k + J) (rc.dep.map (symVar k))).subtype n) (thVals k J Lg rc n) p) =
+      evalW (ρ₀.comp (LvlK.mapRH (eKD k J rc.dep) n)) vals' p := by
+  have hmon : ∀ (e : List ℕ) (i : ℕ), monE (thVals k J Lg rc n) i e ∈ P.A ∧
+      F P (monE (thVals k J Lg rc n) i e) = monE vals' i e := by
+    intro e
+    induction e with
+    | nil => intro i; exact ⟨P.A.one_mem, by simp [monE, F_one]⟩
+    | cons a e ih =>
+      intro i
+      obtain ⟨h1, h2⟩ := LocalSpecF.pow_mem (hv i).1 a
+      obtain ⟨h3, h4⟩ := ih (i + 1)
+      refine ⟨P.A.mul_mem h1 h3, ?_⟩
+      simp only [monE]
+      rw [F_mul h1 h3, h2, h4, (hv i).2]
+  unfold evalW
+  have hterm : ∀ t : List ℕ × LvlK ↥(subD (k + J) (rc.dep.map (symVar k))) n,
+      LvlK.mapRH (subD (k + J) (rc.dep.map (symVar k))).subtype n t.2 * monE (thVals k J Lg rc n) 0 t.1 ∈ P.A ∧
+      F P (LvlK.mapRH (subD (k + J) (rc.dep.map (symVar k))).subtype n t.2 * monE (thVals k J Lg rc n) 0 t.1) =
+        ρ₀ (LvlK.mapRH (eKD k J rc.dep) n t.2) * monE vals' 0 t.1 := by
+    intro t
+    have hc := hagR (LvlK.mapRH (eKD k J rc.dep) n t.2)
+    rw [← mapF_subD_eq, ← LvlK.mapRH_coe] at hc
+    obtain ⟨h1, h2⟩ := hmon t.1 0
+    exact ⟨P.A.mul_mem hc.1 h1, by rw [F_mul hc.1 h1, hc.2, h2]⟩
+  obtain ⟨hs1, hs2⟩ := list_sum_memF _ fun x hx => by
+    obtain ⟨t, -, rfl⟩ := List.mem_map.mp hx; exact (hterm t).1
+  refine ⟨hs1, ?_⟩
+  rw [hs2, List.map_map]
+  congr 1
+  refine List.map_congr_left fun t _ => ?_
+  simp only [Function.comp_apply, RingHom.comp_apply]
+  exact (hterm t).2
+
+end Inst
+
+end Risch.S2b
