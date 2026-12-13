@@ -2642,3 +2642,47 @@ the old behaviour; test the three inputs and guard the control. Continue N1-S4; 
   The "before" column is §16.21's diagnostic run on the signed body.
 - Full build green (6,100 jobs). Related test files re-run, all pass: `S2bRadDyn`, `S2bP`, `S2bC1`,
   `S2bC2`, `FFCanonRuns`, `Adr55Build1`, `S2bWide1`–`5` (the slow files are left to the gate).
+
+### 16.23 N1-S4 progress, and a stop on the 10,500 trigger (2026-12-13)
+
+**Done since §16.22** (`adr64-s1`, all pushed; each commit with a green full build and the allowed
+axioms only):
+
+| commit | module | what is proved |
+|---|---|---|
+| `c3f59cec` | `MirrorSim` | `mvisit_sim`, `mwalk_sim`: the mirror simulates the checker, given the final tower free of `D` (on `canonRep`) and the shifts `0`. Tools: `descendLv_spec`/`descendLv_isSome`, `constWP_isSome`, `wpEmb`'s arithmetic. |
+| `4573b953` | `MirrorSim` | `mwalk_top`: on a checked certificate with no witness generator, the mirror's pair for `top` is well formed, `wpEmb B ≠ 0`, and `top = wpEmb A / wpEmb B`. |
+| `453bb190` | `SplitOK` | `reduceW_isSome`: the split's reductions succeed. |
+| `89153639` | `SplitOK` | `mwalkW_TZ`: the mirror's pairs have no `T` exponent. |
+| `00b2fed2`, `09b829d4` | `SplitCheck` | `backW_emb`, `thetaExp_mono`; **`splitFrom_check`: if the split succeeds, `SplitCertR.check` passes** (both F4 identities). |
+
+Size: 1,747 new lines (912 + 323 + 512), plus about 110 for §16.22's change, pins and tests.
+N1.2 is now at about **8,830 raw lines**.
+
+**What remains for N1-S4:**
+
+- **(R1) The split succeeds.** This needs Gauss's homogeneous condition and the multiplier's zero
+  tail. Both follow from one evaluation `ev` (κ′ on the free tower via `descend`, `T_g ↦` realized
+  θ_g), which kills the relations:
+  - **(F1)** `ev` is injective on box-reduced polynomials: Kolchin's `linIndep_const_sub` plus
+    `degClause_of_kummer`.
+  - **(F2)** `ev(B) ≠ 0`: a second invariant over the walk, with `ev(B_p) ≠ 0` and
+    `ev(A_p) = val_p·ev(B_p)`. For the constants, the canonical denominator divides `c·Q` by
+    `bezout_const`. So the risk noted in F2PLAN is resolvable, and this is not a failed approach.
+  - The realization setup (κ′, ψ, ρ₀) must be rebuilt without `rad_setup`'s `hsc`.
+  - Estimate: 1,150–1,450 lines.
+- **(R2) `freeE` on the free entries.** `LedgerFree` of the free sub-ledger from `LedgerIndepN1`,
+  adapting `ledgerFree_of_indep`/`ledgerFree_of_ord` to the filtered ledger. Estimate: 300–500 lines.
+- **(R3) Assembly** into `integrateE_completeOn_N1`: the radical route finds the candidate, then
+  combine with C-S2's other cases. Estimate: 300–500 lines.
+
+**Re-estimate.** 1,750–2,450 lines remain, so the projected total is **10,580–11,280**. The low end
+is above the 10,500 trigger, so I have stopped. The measured overrun on this stage so far is about
+1.3× the per-piece estimates.
+
+**For decision:**
+- (i) Raise the trigger to about 11,500 and continue (R1)–(R3) as planned.
+- (ii) Land the proved pieces now through a code gate (they are untrusted-proposer proofs; no signed
+  text changed since §16.22), then continue.
+- (iii) Narrow N1-S4's claim. For example, state the split's success as a hypothesis now, and leave
+  (F1)/(F2) to a follow-up. This changes signed text.
