@@ -14,6 +14,7 @@ open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
 open LocalSpecF
+open Risch.S2b.RadDyn
 
 set_option maxHeartbeats 1600000 in
 /-- **The radical route's realization, without a split** (`rad_setup`'s first half, for completeness):
@@ -94,5 +95,103 @@ theorem rad_setup0 (rep : FQRep) {k : ℕ} (e₀ : ExprK (FQ k))
   · obtain ⟨h1, h2⟩ := hP0 _ hy
     obtain ⟨h3, h4⟩ := I.hc _ h1
     exact ⟨h3, h4.trans h2⟩
+
+/-! ## The reading of a mirror pair -/
+
+section FRead
+variable {m : ℕ} {D : List ℕ}
+
+theorem monE_zipD {R : Type} [CommRing R] (g : ℕ → R) : ∀ (e : List ℕ) (i : ℕ),
+    monE (fun i => if h : i < D.length then g D[i] else 1) i e =
+      (((D.drop i).zip e).map fun ve => g ve.1 ^ ve.2).prod
+  | [], i => by simp [monE]
+  | a :: e, i => by
+    rw [monE, monE_zipD g e (i + 1)]
+    by_cases hi : i < D.length
+    · simp only [hi, ↓reduceDIte]
+      rw [List.drop_eq_getElem_cons hi, List.zip_cons_cons, List.map_cons, List.prod_cons]
+    · have h1 : D.drop i = [] := List.drop_eq_nil_of_le (by omega)
+      have h2 : D.drop (i + 1) = [] := List.drop_eq_nil_of_le (by omega)
+      simp [hi, h1, h2]
+
+end FRead
+section FRead2
+variable (rep : FQRep) (k J : ℕ) (dep : List ℕ)
+
+/-- The free tower's coefficient change (`subD` and `FQ.otherSubD` have the same carrier). -/
+noncomputable def eKD : ↥(subD (k + J) (dep.map (symVar k))) →+* ↥(FQ.otherSubD (k + J) (dep.map (symVar k))) :=
+  (RingEquiv.subfieldCongr (subD_eq (k + J) (dep.map (symVar k)))).toRingHom
+
+theorem mapF_subD_eq {n : ℕ} (f : LvlK ↥(subD (k + J) (dep.map (symVar k))) n) :
+    LvlK.mapF (subD (k + J) (dep.map (symVar k))).subtype n f =
+      LvlK.mapRH (FQ.otherSubD (k + J) (dep.map (symVar k))).subtype n (LvlK.mapRH (eKD k J dep) n f) := by
+  rw [LvlK.mapRH_mapRH]
+  have : (FQ.otherSubD (k + J) (dep.map (symVar k))).subtype.comp (eKD k J dep) =
+      (subD (k + J) (dep.map (symVar k))).subtype := RingHom.ext fun _ => rfl
+  rw [this, LvlK.mapRH_coe]
+
+/-- **The walk's reading of a mirror pair is its evaluation**: coefficients through `ρ₀`, the
+dependent symbols through `ψ` (the `T` part read as `1`, as `wpEmb` does). -/
+theorem F_wpEmb {n : ℕ} {C L : Type} [Field C] [Field L] [Differential L] [Algebra C L]
+    {Dd : Derivation ℤ (LvlK (FQ (k + J)) n) (LvlK (FQ (k + J)) n)} (P : Const.LocalSpec Dd L)
+    (ψ : radRing rep k J dep →+* C)
+    (ρ₀ : LvlK ↥(FQ.otherSubD (k + J) (dep.map (symVar k))) n →+* L)
+    (hagR : ∀ a, LvlK.mapRH (FQ.otherSubD (k + J) (dep.map (symVar k))).subtype n a ∈ P.A ∧
+      F P (LvlK.mapRH (FQ.otherSubD (k + J) (dep.map (symVar k))).subtype n a) = ρ₀ a)
+    (hyread : ∀ y (hy : y ∈ radRing rep k J dep), LvlK.cst n y ∈ P.A ∧
+      F P (LvlK.cst n y) = algebraMap C L (ψ ⟨y, hy⟩))
+    (g : ℕ → L) (hg : ∀ j ∈ dep, ∀ hj : fv (m := k + J) (symVar k j) ∈ radRing rep k J dep,
+      g (symVar k j) = algebraMap C L (ψ ⟨_, hj⟩))
+    (p : WP (k + J) (dep.map (symVar k)) n) :
+    wpEmb p ∈ P.A ∧ F P (wpEmb p) = evalW ((ρ₀.comp (LvlK.mapRH (eKD k J dep) n)))
+      (fun i => if h : i < (dep.map (symVar k)).length then g (dep.map (symVar k))[i] else 1) p := by
+  have hfvR : ∀ v ∈ dep.map (symVar k), fv (m := k + J) v ∈ radRing rep k J dep := by
+    intro v hv
+    obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hv
+    rw [← RadDyn.symsFQ_getD k J j]
+    exact σ_mem_radRing rep k J dep hj
+  have hterm : ∀ t : List ℕ × LvlK ↥(subD (k + J) (dep.map (symVar k))) n,
+      LvlK.cst n (((dep.map (symVar k)).zip t.1).map fun ve =>
+        (if h : ve.1 < k + J + 1 then FQ.fvar (k + J) ⟨ve.1, h⟩ else 0) ^ ve.2).prod *
+        LvlK.mapF (subD (k + J) (dep.map (symVar k))).subtype n t.2 ∈ P.A ∧
+      F P (LvlK.cst n (((dep.map (symVar k)).zip t.1).map fun ve =>
+        (if h : ve.1 < k + J + 1 then FQ.fvar (k + J) ⟨ve.1, h⟩ else 0) ^ ve.2).prod *
+        LvlK.mapF (subD (k + J) (dep.map (symVar k))).subtype n t.2) =
+      ρ₀ (LvlK.mapRH (eKD k J dep) n t.2) *
+        monE (fun i => if h : i < (dep.map (symVar k)).length then g (dep.map (symVar k))[i] else 1) 0 t.1 := by
+    intro t
+    rw [cst_prod_map, mapF_subD_eq]
+    have hfac : ∀ x ∈ (((dep.map (symVar k)).zip t.1).map fun ve =>
+        LvlK.cst n ((if h : ve.1 < k + J + 1 then FQ.fvar (k + J) ⟨ve.1, h⟩ else 0) ^ ve.2)), x ∈ P.A := by
+      intro x hx
+      obtain ⟨ve, hve, rfl⟩ := List.mem_map.mp hx
+      rw [map_pow]
+      exact (LocalSpecF.pow_mem (hyread _ (hfvR _ (List.of_mem_zip hve).1)).1 _).1
+    obtain ⟨hp1, hp2⟩ := list_prod_memF _ hfac
+    obtain ⟨hc1, hc2⟩ := hagR (LvlK.mapRH (eKD k J dep) n t.2)
+    refine ⟨P.A.mul_mem hp1 hc1, ?_⟩
+    rw [F_mul hp1 hc1, hp2, hc2, mul_comm, monE_zipD, List.drop_zero, List.map_map]
+    congr 1
+    refine congrArg List.prod (List.map_congr_left fun ve hve => ?_)
+    obtain ⟨v, a⟩ := ve
+    have hv := (List.of_mem_zip hve).1
+    obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hv
+    simp only [Function.comp_apply, map_pow]
+    show F P ((LvlK.cst n) (fv (m := k + J) (symVar k j)) ^ a) = _
+    rw [(LocalSpecF.pow_mem (hyread _ (hfvR _ hv)).1 _).2, (hyread _ (hfvR _ hv)).2,
+      hg j hj (hfvR _ hv)]
+  unfold wpEmb evalW
+  obtain ⟨hs1, hs2⟩ := list_sum_memF _ fun x hx => by
+    obtain ⟨t, -, rfl⟩ := List.mem_map.mp hx; exact (hterm t).1
+  refine ⟨hs1, ?_⟩
+  rw [hs2, List.map_map]
+  congr 1
+  refine List.map_congr_left fun t _ => ?_
+  simp only [Function.comp_apply]
+  rw [(hterm t).2]
+  rfl
+
+end FRead2
+
 
 end Risch.S2b
