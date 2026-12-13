@@ -1646,3 +1646,33 @@ natural checkpoint without waiting."
 `Test/GCChecks.lean` re-run after the change: passes (6.7 s). *Running total:* about 1,800 library lines (trace lemma
 95, D1 587, L2 1,072, core changes ~46), 135 test lines. L2 came in at the low end of its 1,000–2,000. Nothing projects
 past 14,000. Next: the Round-2 round.
+
+**Checkpoint 3 (2026-12-13): D-C1-1 in the checker; the Round-2 producer runs.**
+
+| item | where | status |
+|---|---|---|
+| D-C1-1, (c4′) | `Risch/GC/Defs.lean` (+26/−6): `MaxCert.ch`, `MaxCert.chW` (default `[]`), `chLevel`, `checkChain` verbatim from §11.6a; (c4)'s enumeration replaced by the `checkChain` call. Soundness: `prod_G` re-proved from the chain in `K/Maximal.lean`, `K/MaximalRed.lean`, `GC/Maximal.lean` (statements unchanged). Built by a sub-agent on `adr65-c1-c4` (12afd805, 8d720b95, 02612c4c, 92d8ea13), merged; I checked the `Defs.lean` diff against §11.6a | full build green (6,099 jobs); every test that mentions `MaxCert`/`checkMax` passes **except `Test/K0Compat.lean`** (below) |
+| migration | `Risch/GC/ChainProd.lean` (57 lines, untrusted): `MaxCert.withChain` computes a compact chain (a `K[x]`-basis of `n` generators per level through D1, witnesses by exact division). Deviation from the brief's `withEnumChain`: enumerated levels would make the checker's witness sums quadratic in `nʲ` (≈ 6·10⁷ list operations for `C_six` at ∞). Certificates in 18 test files wrapped; the two kernel tests carry literal chains; `scripts/gc/emit.py`, `prod.py` emit the wrapper | forgeries: "k one too small" now also drops the last level, so it is rejected as "last level not in `pO`"; the Smith/`a`/`k` forgeries (M15, M18, M20, M21, M25) re-wrapped so their chains are honest and the intended check rejects them; `k := 0` rejected by `1 ≤ k` |
+| (c4′) tests | `Test/Adr65Chain.lean`: the honest compact cusp chain passes, the 8 forgeries of §11.6a are rejected | passes, 3.5 s |
+| speed | the four slowest check files: `Adr45Checks` 169 → 134 s, `Adr43Checks` 191 → 104 s, `Adr35Checks` 163 → 96 s, `Adr38Tests` 93 → 70 s (old → new checker; peak 4.5–5.6 GB unchanged) | — |
+| the producer | `Risch/GC/R2Prod.lean` (≈ 200 lines, untrusted): structure constants by solving against the numerator matrix through D1; (c2)/(c3) fields; `Cw` by exact division through `G⁻¹ = diag(1/h)·Vi`; the stacked `[Φ mod p ; p·I]` diagonalization and the dichotomy; `round2` with fuel; certificates with compact chains | `Test/Adr65R2Prod.lean`: its certificates pass the real `checkMax` (cusp, `C_tri`, E1, high multiplicity) and `checkMaxAt` at ∞ (cusp, E1, high multiplicity), 6 s. By hand: nodal quartic finite and at ∞ (≈ 40 s), cuspidal quartic (≈ 29 s), all pass |
+
+**Open: `Test/K0Compat.lean` (needs the lead's decision; a check's logic).** It freezes the pre-K0 `checkMaxAt` in
+`Risch.GC.Old` and proves it equal to the generic one at `K = ℚ` (`checkMaxAt_eq`, `checkMax_eq`); under D-C1-1 that
+equation is false by design, and `Old.MaxCert`'s conversion lists the old 23 fields. It fails with 4 errors, which
+blocks the gate. Options: **(a, recommended)** re-freeze `Old.MaxCert`/`Old.checkMaxAt` to the new text (so the file
+keeps checking K0's genericization, now of the D-C1-1 checker); `scripts/test_k0_compat.py`'s one checker control
+(R4, `checkMax`'s `w`-degree line) is untouched by the change, so all its controls stay meaningful; (b) drop the two
+checker equations (K0 is long done).
+
+**Measured debt: the producer's speed on `n = 5`.** Interpreted (`#eval`), one round on the `n = 5` curve took 190 s
+before the `Cw` fix (88 s of it the solve through a fresh diagonalization of `G`, now gone); the stacked
+diagonalization alone is ≈ 100 s (D1's Euclidean pivoting on `30 × 5` entries of degree ≤ 18, rational
+coefficients). The full finite part on `n = 5` did not finish in 30 min interpreted (the PARI prototype: 28 s). This
+is a reference producer (decision 5: speed-ups after measurement); candidates are reducing the stacked block mod
+`p` during elimination and a compiled run.
+
+*Running total:* about 2,250 library lines (trace lemma 95, D1 587, L2 1,072, core changes ~46, (c4′) checker and
+proofs ~230, chain producer 57, Round-2 producer ~200) plus tests. Next: the totality proofs (P1–P6: gcd/split specs
+and (c2)/(c3); the solver's correctness and (c0), (c1), (c5)'s `Cw`; the stop-case `Ψ`/`R` algebra; T5; the enlarge
+case's invariant and discriminant drop; `round2_total`).
