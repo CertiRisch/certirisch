@@ -441,4 +441,101 @@ theorem mul_Gel (y : Fin C.n → A) (j : Fin C.n) :
 
 end Gens
 
+/-! ## The stacked diagonal form -/
+
+section Stack
+
+local notation "tp" => CPolynomial.toPoly
+local notation "A" => Polynomial K
+
+open Risch.GC.Bridge
+
+/-- `[Φ mod p ; p·I]`. -/
+def SstOf (Phi : Mat K) (p : Poly K) (n : ℕ) : Mat K :=
+  (Phi.map fun row => row.map fun x => x - (x / p) * p) ++
+    (List.range n).map fun i => (List.range n).map fun j => if i = j then p else 0
+
+def s2Of (C : Curve K) (B : OrderBasis K) (p : Poly K) : St (Poly K) (C.n * C.n + C.n) C.n :=
+  diag eucPoly (ofL (SstOf (PhiOf C B p) p C.n) (C.n * C.n + C.n) C.n)
+
+variable {C : Curve K} {B : OrderBasis K} {p : Poly K}
+
+lemma stackDiag_fst : (stackDiag (PhiOf C B p) p C.n).1 = toL (s2Of C B p).V := rfl
+
+lemma ilt (i : Fin C.n) : i.1 < C.n * C.n + C.n := by have := i.2; omega
+
+lemma stackDiag_snd (i : Fin C.n) :
+    lget (stackDiag (PhiOf C B p) p C.n).2 i = (gcdB ((s2Of C B p).A ⟨i.1, ilt i⟩ i) p).1 := by
+  simp [stackDiag, s2Of, SstOf, lget, i.2]
+
+/-- `g2ᵢ = gcd(D2ᵢᵢ, p)` and the stacked matrices over `K[x]`. -/
+noncomputable def g2v (C : Curve K) (B : OrderBasis K) (p : Poly K) (i : Fin C.n) : A :=
+  tp (lget (stackDiag (PhiOf C B p) p C.n).2 i)
+noncomputable def V2m (C : Curve K) (B : OrderBasis K) (p : Poly K) : Matrix (Fin C.n) (Fin C.n) A :=
+  toMatR (stackDiag (PhiOf C B p) p C.n).1 C.n C.n
+noncomputable def Sm (C : Curve K) (B : OrderBasis K) (p : Poly K) : Matrix (Fin (C.n * C.n + C.n)) (Fin C.n) A :=
+  toMatR (SstOf (PhiOf C B p) p C.n) (C.n * C.n + C.n) C.n
+
+lemma PhiOf_length : (PhiOf C B p).length = C.n * C.n := by simp [PhiOf]
+
+lemma getD2_map {α : Type*} (l : List (List α)) (f : α → α) (r j : ℕ) (d : α) (hr : r < l.length)
+    (hj : j < (l.getD r []).length) : ((l.map (·.map f)).getD r []).getD j d = f ((l.getD r []).getD j d) := by
+  rw [show ([] : List α) = ([] : List α).map f from rfl, List.getD_map]
+  rw [List.getD_eq_getElem _ _ (by simpa using hj), List.getElem_map]
+  show f (l.getD r [])[j] = f ((l.getD r []).getD j d)
+  rw [List.getD_eq_getElem _ _ hj]
+
+lemma Sm_top (r : Fin (C.n * C.n)) (mm : Fin C.n) :
+    Sm C B p (Fin.castAdd C.n r) mm = Phim C B p r mm - tp p * tp (mget (PhiOf C B p) r mm / p) := by
+  have hrow : ((PhiOf C B p).getD r.1 []).length = C.n := by
+    simp [PhiOf, r.2]
+  simp only [Sm, Phim, toMatR, Matrix.of_apply, SstOf, mget, Fin.val_castAdd]
+  rw [List.getD_append _ _ _ _ (by rw [List.length_map, PhiOf_length]; exact r.2)]
+  rw [getD2_map _ _ _ _ _ (by rw [PhiOf_length]; exact r.2) (by rw [hrow]; exact mm.2)]
+  simp [CPolynomial.toPoly_sub, CPolynomial.toPoly_mul, mul_comm]
+
+lemma Sm_bot (i mm : Fin C.n) :
+    Sm C B p (Fin.natAdd (C.n * C.n) i) mm = if i = mm then tp p else 0 := by
+  simp only [Sm, toMatR, Matrix.of_apply, SstOf, mget, Fin.val_natAdd]
+  rw [List.getD_append_right _ _ _ _ (by rw [List.length_map, PhiOf_length]; omega)]
+  simp [List.length_map, PhiOf_length, i.2, mm.2, lget, Fin.ext_iff]
+  split_ifs <;> simp
+
+theorem s2_spec : ∃ (U2 Ui2 : Matrix (Fin (C.n * C.n + C.n)) (Fin (C.n * C.n + C.n)) A)
+    (Vi2 : Matrix (Fin C.n) (Fin C.n) A),
+    U2 * Sm C B p * V2m C B p = (s2Of C B p).A.map tpH ∧ Ui2 * U2 = 1 ∧ Vi2 * V2m C B p = 1 ∧
+      ∀ (r : Fin (C.n * C.n + C.n)) (j : Fin C.n), r.1 ≠ j.1 → (s2Of C B p).A.map tpH r j = 0 := by
+  obtain ⟨h1, h2, ⟨Ui, hUi⟩, h4⟩ := diag_map (SstOf (PhiOf C B p) p C.n) (C.n * C.n + C.n) C.n
+  exact ⟨_, Ui, _, h1, hUi, h2, h4⟩
+
+lemma g2v_eq (i : Fin C.n) : g2v C B p i = tp (gcdB ((s2Of C B p).A ⟨i.1, ilt i⟩ i) p).1 := by
+  rw [g2v, stackDiag_snd]
+
+lemma g2v_dvd_D (i : Fin C.n) : g2v C B p i ∣ (s2Of C B p).A.map tpH ⟨i.1, ilt i⟩ i := by
+  rw [g2v_eq, Matrix.map_apply, tpH_apply]; exact gcdB_dvd_left _ _
+
+lemma g2v_dvd_p (i : Fin C.n) : g2v C B p i ∣ tp p := by rw [g2v_eq]; exact gcdB_dvd_right _ _
+
+lemma g2v_great (i : Fin C.n) (z : A) (hzD : z ∣ (s2Of C B p).A.map tpH ⟨i.1, ilt i⟩ i) (hzp : z ∣ tp p) :
+    z ∣ g2v C B p i := by
+  rw [g2v_eq]; exact dvd_gcdB (by simpa [Matrix.map_apply, tpH_apply] using hzD) hzp
+
+lemma g2v_ne (hp : tp p ≠ 0) (i : Fin C.n) : g2v C B p i ≠ 0 := fun h0 => hp (by
+  have := g2v_dvd_p (B := B) (p := p) i; rw [h0] at this; exact zero_dvd_iff.1 this)
+
+/-- **`g2ᵢ` divides `Φ·V2_{·i}`.** -/
+theorem g2_dvd_PhiV (i : Fin C.n) (jl : Fin (C.n * C.n)) :
+    g2v C B p i ∣ Matrix.mulVec (Phim C B p) (fun r => V2m C B p r i) jl := by
+  obtain ⟨U2, Ui2, Vi2, h1, h2, _, h4⟩ := s2_spec (C := C) (B := B) (p := p)
+  have hd := dvd_mulVec_col U2 Ui2 (Sm C B p) (V2m C B p) _ h1 h2 h4 i (ilt i) (g2v_dvd_D i) (Fin.castAdd C.n jl)
+  have hS : Matrix.mulVec (Sm C B p) (fun t => V2m C B p t i) (Fin.castAdd C.n jl) =
+      Matrix.mulVec (Phim C B p) (fun r => V2m C B p r i) jl -
+        tp p * ∑ mm : Fin C.n, tp (mget (PhiOf C B p) jl mm / p) * V2m C B p mm i := by
+    simp only [Matrix.mulVec, dotProduct, Sm_top, sub_mul, Finset.sum_sub_distrib, Finset.mul_sum, mul_assoc]
+  rw [hS] at hd
+  have := dvd_add hd (Dvd.dvd.mul_right (g2v_dvd_p (B := B) (p := p) i) (∑ mm : Fin C.n, tp (mget (PhiOf C B p) jl mm / p) * V2m C B p mm i))
+  simpa using this
+
+end Stack
+
 end Risch.GC.R2
