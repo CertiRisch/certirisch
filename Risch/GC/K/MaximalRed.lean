@@ -586,8 +586,7 @@ structure CertFacts (n : ℕ) (c : MaxCert K) : Prop where
   vi : meq (mmul c.Vi c.V n n n) (mid n) n n = true
   gh : ∀ i < n, c.p = lget c.g i * lget c.h i ∧
     lget c.al i * c.p + lget c.be i * lget c.d i = lget c.g i
-  c4 : ∀ code < n ^ c.k, ∀ x ∈ ((List.range c.k).map fun t => code / n ^ t % n).foldl
-      (fun acc j => cmul c n acc (Glist c n j)) c.one, x % c.p = 0
+  c4 : checkChain c c.k c.ch c.chW n ((List.range n).map fun j => Glist c n j) = true
   cw : ∀ j < n, ∀ mm < n, leqN n (cmul c n ((List.range n).map fun t => if t = mm then (1 : (Poly K)) else 0)
       (Glist c n j)) ((List.range n).map fun r => ((List.range n).map fun l =>
         mget c.V r l * lget c.h l * lget ((c.Cw.getD j []).getD mm []) l).sum) = true
@@ -830,18 +829,99 @@ lemma vecL_foldl (l : List ℕ) (acc : List (Poly K)) :
   | nil => simp
   | cons a l ih => rw [List.foldl_cons, ih, vecL_cmul (checkMaxAt_basis h), List.map_cons, List.prod_cons, mul_assoc]; rfl
 
-/-- (c4): every `k`-fold product of generators is in `p O`. -/
+omit h in
+lemma vecL_nilC4 : vecL B C [] = 0 := by simp [vecL, lget]
+
+omit h in
+lemma vecL_eq_of_leqN' {u v : List (Poly K)} (he : leqN C.n u v = true) : vecL B C u = vecL B C v := by
+  simp only [leqN, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq,
+    decide_eq_true_eq] at he
+  simp only [vecL]
+  exact Finset.sum_congr rfl fun i _ => by rw [he.1.1 i i.2]
+
+omit h in
+lemma getD_mem' {α : Type*} {L : List α} {i : ℕ} (hi : i < L.length) (d : α) : L.getD i d ∈ L := by
+  rw [List.getD_eq_getElem _ _ hi]; exact List.getElem_mem hi
+
+omit h in
+lemma vecL_laddC4 (u v : List (Poly K)) : vecL B C (ladd u v) = vecL B C u + vecL B C v := by
+  simp only [vecL, lget_ladd, CPolynomial.toPoly_add, add_smul, Finset.sum_add_distrib]
+
+omit h in
+lemma vecL_lscaleC4 (a : Poly K) (u : List (Poly K)) : vecL B C (lscale a u) = tp a • vecL B C u := by
+  simp only [vecL, lget_lscale, CPolynomial.toPoly_mul, mul_smul, Finset.smul_sum]
+
+omit h in
+lemma vecL_foldl_sumC4 (L' : List (List (Poly K))) (wt : List (Poly K)) (m : ℕ) :
+    vecL B C ((List.range m).foldl (fun acc t => ladd acc (lscale (lget wt t) (L'.getD t []))) []) =
+      ∑ t ∈ Finset.range m, tp (lget wt t) • vecL B C (L'.getD t []) := by
+  induction m with
+  | zero => simp [vecL_nilC4]
+  | succ m ih => rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, vecL_laddC4,
+      vecL_lscaleC4, ih, Finset.sum_range_succ]
+
+/-- The `A`-span of the elements of a chain level. -/
+noncomputable def lvlSpan (L : List (List (Poly K))) : Submodule A (FF C) :=
+  Submodule.span A {z | ∃ v ∈ L, z = vecL B C v}
+
+/-- (c4′), first part: a product of `j + 1` generators lies in the span of level `j + 1`. -/
+lemma prod_G_lvl : ∀ j < c.k, ∀ σ : Fin (j + 1) → Fin C.n,
+    ∏ t, Gel B C c (σ t) ∈
+      lvlSpan (B := B) (C := C) (chLevel c.ch ((List.range C.n).map fun j => Glist c C.n j) j) := by
+  have hch := (checkMaxAt_cert h).c4
+  simp only [checkChain, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true,
+    List.mem_range] at hch
+  obtain ⟨⟨⟨⟨-, -⟩, -⟩, hstep⟩, -⟩ := hch
+  set Gs := (List.range C.n).map fun j => Glist c C.n j with hGs
+  have hGa : ∀ a : Fin C.n, Gs.getD a [] = Glist c C.n a := fun a => by
+    simp [hGs, List.getD_eq_getElem?_getD, a.2]
+  intro j
+  induction j with
+  | zero =>
+    intro _ σ
+    rw [Fin.prod_univ_one]
+    refine Submodule.subset_span ⟨Gs.getD (σ 0) [], ?_, ?_⟩
+    · simp only [chLevel]
+      exact getD_mem' (by simp [hGs, (σ 0).2]) _
+    · rw [hGa]; rfl
+  | succ j ih =>
+    intro hj σ
+    rw [Fin.prod_univ_succ]
+    have htail := ih (by omega) (fun t => σ t.succ)
+    -- multiplication by `Gel a` maps level `j + 1` into level `j + 2`
+    have key : ∀ z ∈ lvlSpan (B := B) (C := C) (chLevel c.ch Gs j),
+        Gel B C c (σ 0) * z ∈ lvlSpan (B := B) (C := C) (chLevel c.ch Gs (j + 1)) := by
+      intro z hz
+      induction hz using Submodule.span_induction with
+      | mem z hz =>
+        obtain ⟨v, hv, rfl⟩ := hz
+        obtain ⟨b, hb, rfl⟩ := List.getElem_of_mem hv
+        have hs := hstep j (by omega) (σ 0) (σ 0).2 b hb
+        have hv' : (chLevel c.ch Gs j)[b] = (chLevel c.ch Gs j).getD b [] := by
+          simp [List.getD_eq_getElem?_getD, hb]
+        rw [hv', show Gel B C c (σ 0) = vecL B C (Gs.getD (σ 0) []) by rw [hGa]; rfl,
+          ← vecL_cmul (checkMaxAt_basis h), vecL_eq_of_leqN' hs.2, vecL_foldl_sumC4]
+        refine Submodule.sum_mem _ fun t ht => Submodule.smul_mem _ _ (Submodule.subset_span ?_)
+        refine ⟨(chLevel c.ch Gs (j + 1)).getD t [], ?_, rfl⟩
+        exact getD_mem' (Finset.mem_range.1 ht) _
+      | zero => rw [mul_zero]; exact Submodule.zero_mem _
+      | add x y _ _ hx hy => rw [mul_add]; exact Submodule.add_mem _ hx hy
+      | smul a x _ hx => rw [mul_smul_comm]; exact Submodule.smul_mem _ _ hx
+    exact key _ htail
+
+/-- (c4′): every `k`-fold product of generators is in `p O`. -/
 lemma prod_G (σ : Fin c.k → Fin C.n) : ∏ j, Gel B C c (σ j) ∈ pO h := by
-  have hn : 0 < C.n := by have := (checkMaxAt_order h).valid.2; omega
-  set code := codeOf C.n fun t => (σ t : ℕ)
-  have hlt := codeOf_lt (n := C.n) (fun t => (σ t : ℕ)) fun t => (σ t).2
-  obtain ⟨o, ho, he⟩ := vecL_dvd h _ ((checkMaxAt_cert h).c4 code hlt)
-  refine ⟨o, ho, ?_⟩
-  rw [← he, vecL_foldl h, vecL_one (checkMaxAt_basis h), one_mul, List.map_map, list_prod_range,
-    ← Fin.prod_univ_eq_prod_range]
-  refine Finset.prod_congr rfl fun t _ => ?_
-  simp only [Function.comp_apply]
-  rw [codeOf_digit hn (fun t => (σ t : ℕ)) (fun t => (σ t).2) t]
+  have hch := (checkMaxAt_cert h).c4
+  simp only [checkChain, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true,
+    List.mem_range] at hch
+  obtain ⟨⟨⟨⟨hk1, -⟩, -⟩, -⟩, hlast⟩ := hch
+  have hk : c.k - 1 + 1 = c.k := by omega
+  have := prod_G_lvl h (c.k - 1) (by omega) (fun t => σ (Fin.cast hk t))
+  rw [Fin.prod_congr' (fun j => Gel B C c (σ j)) hk] at this
+  refine (Submodule.span_le.2 ?_) this
+  rintro _ ⟨v, hv, rfl⟩
+  have hv' := hlast v hv
+  exact vecL_dvd h v fun x hx => hv'.2 x hx
 
 lemma Gel_mem (l : ℕ) : Gel B C c l ∈ ord (checkMaxAt_basis h) := vecL_mem (checkMaxAt_basis h) _
 
