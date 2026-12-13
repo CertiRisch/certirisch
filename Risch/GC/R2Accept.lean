@@ -286,4 +286,95 @@ lemma local_mem {B : OrderBasis K} {c : MaxCert K} (h : checkMaxAt C B c = true)
 
 end Local
 
+/-! ## The δ relation: `Bi_j = t^{δ_j}·φ(B_j)` -/
+
+section Delta
+
+open Risch.GC.K
+
+variable [CharZero K] (C : Curve K)
+
+local notation "κ" => algebraMap (Polynomial K) (RatFunc K)
+local notation "tp" => CPolynomial.toPoly
+
+lemma le_foldl_max (l : List ℕ) (b : ℕ) : b ≤ l.foldl max b ∧ ∀ x ∈ l, x ≤ l.foldl max b := by
+  induction l generalizing b with
+  | nil => simp
+  | cons a l ih =>
+    obtain ⟨h1, h2⟩ := ih (max b a)
+    refine ⟨le_trans (le_max_left _ _) h1, ?_⟩
+    intro x hx
+    rcases List.mem_cons.1 hx with rfl | hx
+    · exact le_trans (le_max_right _ _) h1
+    · exact h2 x hx
+
+/-- The scalar identity behind one coordinate. -/
+lemma coord_eq {S D ni di : RatFunc K} (N : ℕ) (a : ℤ) (hD : D ≠ 0) (hdi : di ≠ 0)
+    (h : RatFunc.X ^ N * S * di * RatFunc.X ^ a.toNat = ni * (RatFunc.X ^ N * D) * RatFunc.X ^ (-a).toNat) :
+    RatFunc.X ^ a * S * D⁻¹ = ni / di := by
+  have hX : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.X_ne_zero
+  have hXN : (RatFunc.X : RatFunc K) ^ N ≠ 0 := pow_ne_zero _ hX
+  have h' : S * di * RatFunc.X ^ a.toNat = ni * D * RatFunc.X ^ (-a).toNat :=
+    mul_left_cancel₀ hXN (by linear_combination h)
+  rw [eq_div_iff hdi]
+  rcases le_or_gt 0 a with ha | ha
+  · have h1 : (-a).toNat = 0 := by omega
+    rw [h1, pow_zero, mul_one] at h'
+    have h2 : (RatFunc.X : RatFunc K) ^ a = RatFunc.X ^ a.toNat := by
+      rw [← zpow_natCast, Int.toNat_of_nonneg ha]
+    rw [h2]
+    field_simp
+    linear_combination h'
+  · have h1 : a.toNat = 0 := by omega
+    rw [h1, pow_zero, mul_one] at h'
+    have h2 : (RatFunc.X : RatFunc K) ^ a = (RatFunc.X ^ (-a).toNat)⁻¹ := by
+      rw [← zpow_natCast, Int.toNat_of_nonneg (by omega : (0:ℤ) ≤ -a), zpow_neg, inv_inv]
+    rw [h2]
+    field_simp
+    linear_combination h'
+
+/-- One coordinate of the δ relation, from `deltaRelJ`'s identity. -/
+lemma delta_coord (num : List (Poly K)) (den : Poly K) (numi : List (Poly K)) (deni : Poly K) (δ : ℤ) (n : ℕ)
+    (hrel : deltaRelJ C.infExp n num den numi deni δ = true) (hden : den ≠ 0) (hdeni : deni ≠ 0) (r : ℕ)
+    (hr : r < n) :
+    (RatFunc.X : RatFunc K) ^ δ * sigK (κ (tp (lget num r))) * (((RatFunc.X : RatFunc K) ^ C.infExp)⁻¹) ^ r *
+        (sigK (κ (tp den)))⁻¹ = κ (tp (lget numi r)) / κ (tp deni) := by
+  set N := (num.map (·.natDegree)).foldl max den.natDegree
+  have hN := le_foldl_max (num.map (·.natDegree)) den.natDegree
+  have hdegd : (tp den).natDegree ≤ N := by rw [CPolynomial.toPoly_natDegree]; exact hN.1
+  have hdegn : (tp (lget num r)).natDegree ≤ N := by
+    by_cases hl : r < num.length
+    · rw [CPolynomial.toPoly_natDegree]
+      have hm : lget num r ∈ num := by rw [lget, List.getD_eq_getElem _ _ hl]; exact List.getElem_mem hl
+      exact hN.2 _ (List.mem_map.2 ⟨_, hm, rfl⟩)
+    · rw [lget, List.getD_eq_default _ _ (by omega), CPolynomial.toPoly_zero, Polynomial.natDegree_zero]
+      exact Nat.zero_le _
+  set a : ℤ := δ - ((C.infExp * r : ℕ) : ℤ) with ha
+  have he : recip (lget num r) N * deni * pXK ^ a.toNat = lget numi r * recip den N * pXK ^ (-a).toNat := by
+    unfold deltaRelJ at hrel
+    rw [List.all_eq_true] at hrel
+    have h1 := hrel r (List.mem_range.2 hr)
+    dsimp only at h1
+    exact beq_iff_eq.1 h1
+  have he' := congrArg (fun q => κ (tp q)) he
+  simp only [CPolynomial.toPoly_mul, CPolynomial.toPoly_pow, pXK, CPolynomial.X_toPoly, map_mul, map_pow,
+    RatFunc.algebraMap_X] at he'
+  rw [ι_recip _ _ hdegn, ι_recip _ _ hdegd] at he'
+  have hD : sigK (κ (tp den)) ≠ 0 := by
+    rw [_root_.map_ne_zero]
+    exact (map_ne_zero_iff _ (IsFractionRing.injective _ _)).2
+      (fun h0 => hden (CPolynomial.toPoly_injective (by rw [h0, CPolynomial.toPoly_zero])))
+  have hdi : κ (tp deni) ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective _ _)).2
+      (fun h0 => hdeni (CPolynomial.toPoly_injective (by rw [h0, CPolynomial.toPoly_zero])))
+  have key := coord_eq (S := sigK (κ (tp (lget num r)))) (D := sigK (κ (tp den)))
+    (ni := κ (tp (lget numi r))) (di := κ (tp deni)) N a hD hdi (by linear_combination he')
+  have hX : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.X_ne_zero
+  have e : (RatFunc.X : RatFunc K) ^ δ * sigK (κ (tp (lget num r))) * (((RatFunc.X : RatFunc K) ^ C.infExp)⁻¹) ^ r *
+      (sigK (κ (tp den)))⁻¹ = RatFunc.X ^ a * sigK (κ (tp (lget num r))) * (sigK (κ (tp den)))⁻¹ := by
+    rw [ha, zpow_sub₀ hX, zpow_natCast, inv_pow, ← pow_mul]; ring
+  rw [e]; exact key
+
+end Delta
+
 end Risch.GC.AC
