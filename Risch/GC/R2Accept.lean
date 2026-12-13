@@ -144,4 +144,85 @@ lemma exists_idem (hred : ∀ z : FF C, IsNilpotent z → z = 0) {G H : Polynomi
 
 end Idem
 
+/-! ## The certificate makes `FF C` reduced -/
+
+section Reduced
+
+open Risch.GC.KR
+
+variable {C : Curve K} [Nontrivial (FF C)]
+
+/-- The trace of a nilpotent element is `0`. -/
+lemma trace_nil {z : FF C} (hz : IsNilpotent z) : Algebra.trace (RatFunc K) (FF C) z = 0 := by
+  rw [Algebra.trace_apply]
+  exact (LinearMap.isNilpotent_trace_of_isNilpotent (hz.map (Algebra.lmul (RatFunc K) (FF C)))).eq_zero
+
+/-- A basis with nonzero discriminant leaves no nonzero nilpotent. -/
+lemma reduced_of_discr {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι (RatFunc K) (FF C))
+    (hd : Algebra.discr (RatFunc K) b ≠ 0) (z : FF C) (hz : IsNilpotent z) : z = 0 := by
+  by_contra hz0
+  apply hd
+  rw [Algebra.discr_def, ← Matrix.exists_mulVec_eq_zero_iff]
+  refine ⟨b.repr z, fun h0 => hz0 ?_, ?_⟩
+  · rw [← b.sum_repr z]; simp [show ⇑(b.repr z) = 0 from h0]
+  · funext i
+    simp only [Matrix.mulVec, dotProduct, Algebra.traceMatrix_apply, Algebra.traceForm_apply, Pi.zero_apply]
+    rw [show ∑ j, Algebra.trace (RatFunc K) (FF C) (b i * b j) * b.repr z j =
+        Algebra.trace (RatFunc K) (FF C) (b i * ∑ j, b.repr z j • b j) by
+      rw [Finset.mul_sum, map_sum]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [mul_smul_comm, map_smul, smul_eq_mul, mul_comm]]
+    rw [b.sum_repr z]
+    exact trace_nil (by simpa [mul_comm] using (Commute.all z (b i)).isNilpotent_mul_right hz)
+
+/-- **`checkMax` makes `FF C` reduced** (its discriminant `a·w` is nonzero). -/
+lemma reduced_of_checkMax {B : OrderBasis K} {c : MaxCert K} (h : checkMax C B c = true) (z : FF C)
+    (hz : IsNilpotent z) : z = 0 := by
+  simp only [checkMax, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq] at h
+  obtain ⟨⟨h, -⟩, hw⟩ := h
+  have cf := checkMaxAt_cert h
+  have hd : Algebra.discr (RatFunc K) (bK (checkMaxAt_basis h)) ≠ 0 := by
+    rw [discr_bK (checkMaxAt_basis h), cf.disc, CPolynomial.toPoly_mul]
+    refine (map_ne_zero_iff _ (IsFractionRing.injective (Polynomial K) (RatFunc K))).mpr (mul_ne_zero ?_ ?_)
+    · intro ha
+      have := congrArg CPolynomial.toPoly cf.aa
+      rw [CPolynomial.toPoly_mul, ha, zero_mul, CPolynomial.toPoly_pow] at this
+      exact p_ne_zero h (pow_eq_zero_iff'.mp this.symm).1
+    · intro h0; apply hw; exact CPolynomial.toPoly_injective (by rw [h0, CPolynomial.toPoly_zero])
+  exact reduced_of_discr _ hd z hz
+
+end Reduced
+
+/-! ## `φ : FF C → FF C.atInf`, `x ↦ 1/t`, `y ↦ w/t^E` (no irreducibility) -/
+
+section Phi
+
+open Risch.GC.K
+
+variable [CharZero K] (C : Curve K)
+
+/-- `t^{−E}` in `FF C.atInf`. -/
+noncomputable def tInvE : FF C.atInf := AdjoinRoot.of C.atInf.toPolyK (((RatFunc.X : RatFunc K) ^ C.infExp)⁻¹)
+
+lemma phi_root : eval₂ ((AdjoinRoot.of C.atInf.toPolyK).comp sigK) (tInvE C * yF C.atInf) C.toPolyK = 0 := by
+  have hX : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.X_ne_zero
+  have h0 := (congrArg (eval₂ (AdjoinRoot.of C.atInf.toPolyK) (yF C.atInf))
+    (toPolyK_atInf C)).symm.trans (AdjoinRoot.eval₂_root _)
+  rw [eval₂_mul, eval₂_C, eval₂_comp, eval₂_mul, eval₂_C, eval₂_X, eval₂_map] at h0
+  have hu : IsUnit (AdjoinRoot.of C.atInf.toPolyK ((RatFunc.X : RatFunc K) ^ (C.n * C.infExp))) :=
+    (isUnit_iff_ne_zero.2 (pow_ne_zero _ hX)).map _
+  exact (hu.mul_right_eq_zero).1 h0
+
+/-- **φ**: the ring map `FF C → FF C.atInf` with `x ↦ 1/t` (via `σ`) and `y ↦ t^{−E}·w`. -/
+noncomputable def phiInf : FF C →+* FF C.atInf := AdjoinRoot.lift _ _ (phi_root C)
+
+lemma phiInf_of (r : RatFunc K) :
+    phiInf C (algebraMap (RatFunc K) (FF C) r) = algebraMap (RatFunc K) (FF C.atInf) (sigK r) := by
+  rw [AdjoinRoot.algebraMap_eq, phiInf, AdjoinRoot.lift_of, AdjoinRoot.algebraMap_eq]; rfl
+
+lemma phiInf_y : phiInf C (yF C) = tInvE C * yF C.atInf := by
+  exact AdjoinRoot.lift_root (phi_root C)
+
+end Phi
+
 end Risch.GC.AC
