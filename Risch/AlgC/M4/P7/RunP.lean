@@ -1,5 +1,6 @@
 import Risch.AlgC.M4.P7.RemP
 import Risch.AlgC.M4.P7.ResDivP
+import Risch.AlgC.M4.P7.ResDivPG
 import Risch.AlgC.M4.P7.PrecNP
 import Risch.AlgC.M4.P7.PrimeExtP
 import Risch.AlgC.M4.P6.PrinOfP
