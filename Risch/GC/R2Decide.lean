@@ -54,24 +54,25 @@ def toInf (E n : ℕ) (num : List (Poly K)) (den : Poly K) : List (TF K) :=
 
 /-! ## Linear algebra over `K` -/
 
-/-- A nonzero `c` with `Σᵢ cᵢ·rowᵢ = 0`, if the `n × n` matrix (rows as lists) is singular. Row reduction with
-the identity appended. -/
+/-- Euclidean data for a field (every nonzero element is a unit): D1's diagonalization over `K`. -/
+def eucField : Risch.Diag.Euc K where
+  sz a := if a = 0 then 0 else 1
+  dv a b := a / b
+  sz_eq_zero a := by split_ifs with h <;> simp [h]
+  md_lt a b hb := by
+    rw [div_mul_cancel₀ a hb, sub_self, if_pos rfl, if_neg hb]; exact Nat.zero_lt_one
+
+/-- The `n × n` matrix of a list of rows. -/
+def kMat (N : List (List K)) (n : ℕ) : Matrix (Fin n) (Fin n) K := Matrix.of fun i j => (N.getD i []).getD j 0
+
+/-- A nonzero `c` with `Σᵢ cᵢ·rowᵢ = 0`, if the `n × n` matrix (rows as lists) is singular; `none` if it is
+nonsingular. Through D1 (`U·N·V = D` diagonal, `U` unimodular, `V` invertible): a zero `Dᵢᵢ` makes row `i` of `U`
+a left-kernel vector. -/
 def leftKernel (N : List (List K)) (n : ℕ) : Option (List K) :=
-  let rows0 : List (List K × List K) := (List.range n).map fun i =>
-    ((List.range n).map fun j => (N.getD i []).getD j 0, (List.range n).map fun j => if i = j then 1 else 0)
-  let step : List (List K × List K) → ℕ → List (List K × List K) := fun rows col =>
-    match (List.range rows.length).find? (fun i => (rows.getD i ([], [])).1.getD col 0 != 0 ∧
-        ((List.range col).all fun c => (rows.getD i ([], [])).1.getD c 0 == 0)) with
-    | none => rows
-    | some piv =>
-      let pr := rows.getD piv ([], [])
-      let a := pr.1.getD col 0
-      rows.mapIdx fun i r =>
-        if i = piv then r else
-          let f := r.1.getD col 0 / a
-          (List.zipWith (fun x y => x - f * y) r.1 pr.1, List.zipWith (fun x y => x - f * y) r.2 pr.2)
-  let red := (List.range n).foldl step rows0
-  (red.find? fun r => r.1.all (· == 0)).map (·.2)
+  let s := Risch.Diag.diag eucField (kMat N n)
+  match (List.finRange n).find? (fun i => s.A i i == 0) with
+  | none => none
+  | some i => some (List.ofFn fun j => s.U i j)
 
 /-! ## Trager's normalization -/
 
