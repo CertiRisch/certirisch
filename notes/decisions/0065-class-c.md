@@ -1,6 +1,6 @@
 # ADR 0065: class C, general (possibly singular) plane curves — scoping (docs only, for sign-off)
 
-**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). It stops here for the reviewer's re-check.
+**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11.
 **Branch:** `adr65-classC` (`~/scratch/wt-adr65`). Number reserved in `RESERVED.md`.
 **Evidence:** three read-only surveys of the repository at `928f8690` (`adr62-h`), kept in
 `~/scratch/adr65/survey-{A,B,C}/REPORT.md`: A, Mathlib and the sources on integral bases; B, milestone 4's dependence on
@@ -216,7 +216,10 @@ As milestones 3 and 4 (`CompleteOn2`, `Risch/AlgC/M2/RB/Answer.lean:73`: `sound`
   **The decision procedure** (v2, C0 review M8): Lemma C2′ item 1 (Trager, thesis p. 33) reads absolute
   irreducibility from the certificates. With a certified basis normal at infinity, `Σ_{δᵢ≤0}(1 − δᵢ)` is the dimension
   of the functions without poles. If it is 1 (one `δᵢ ≤ 0`, equal to 0), `F` is absolutely irreducible: the scope
-  side. If it is more, the constant field of `K` is larger than `ℚ` and `F` factors over it: the refusal side. C1's
+  side. If it is more, `F` is not absolutely irreducible: the refusal side. (Re-check R3: this does not assume `K` is a
+  field. If `F` is irreducible over `ℚ(x)`, the count is the degree of `K`'s constant field over `ℚ`, which is then
+  larger than `ℚ`, and `F` factors over it; if `F` is reducible over `ℚ(x)`, the count is again larger than 1, being
+  the sum over the factors.) C1's
   design draft (§11 on branch `adr65-c1`, commit 1928f6bc, not merged, awaiting sign-off) builds both certificates on
   this count.
 - **The headline:** `completeOn_MC : CompleteOn2 SC integrateMC`, with `integrateMC` falling through to
@@ -263,11 +266,11 @@ definitions and statements, as milestones 3 and 4 did.
 | stage | content | analogue (lines) | estimate |
 |---|---|---|---|
 | **C0** | paper argument: Theorem K′ for the normalization (§4), the genus from places, residues at singular places; numeric spike on 3–5 singular curves (nodal and cuspidal quartics, `y³ = x⁷`-type non-cyclic models); independent review | ADR 0062 P0 (docs) | docs only |
-| **C1** | normalization producer: Round 2 in Lean (reference finder) emitting `OrderBasis` + `MaxCert` for finite and infinite parts; the converse of (5.53) for completeness; absolute irreducibility certificate. v2 (C0 review M8): **Trager's normalization at infinity** (thesis §2.3, p. 28) producing a basis normal at infinity with its `δᵢ`, and the proof that such a basis exists and the procedure terminates (HC1 needs both); the absolute-irreducibility decision as the `δ`-count (§5) | `Round2.lean` 470, `M1/P2.lean` 835, `maxcert.py` 570 | 4,800–9,500 (v1 4,000–8,000, plus 800–1,500 for the normalization at infinity, from C1's draft §11.9; that draft's full estimate, 7,500–14,000, awaits its sign-off) |
+| **C1** | normalization producer: Round 2 in Lean (reference finder) emitting `OrderBasis` + `MaxCert` for finite and infinite parts; the converse of (5.53) for completeness; absolute irreducibility certificate. C0 obligations O2 (and O3's injective case, O4 for L2), §10.11. v2 (C0 review M8): **Trager's normalization at infinity** (thesis §2.3, p. 28) producing a basis normal at infinity with its `δᵢ`, and the proof that such a basis exists and the procedure terminates (HC1 needs both); the absolute-irreducibility decision as the `δ`-count (§5) | `Round2.lean` 470, `M1/P2.lean` 835, `maxcert.py` 570 | 4,800–9,500 (v1 4,000–8,000, plus 800–1,500 for the normalization at infinity, from C1's draft §11.9; that draft's full estimate, 7,500–14,000, awaits its sign-off) |
 | **C2** | places from the normalization: Newton–Puiseux producer of place witnesses (`PlaceWK`) at every fibre over the discriminant and at infinity, completeness via `fibre_complete` and an existence argument for the expansions | P6's place pieces (Branch, Ram, RamWit, Fibre, AtInf ≈ 5,000), P4's branches | 6,000–12,000 |
 | **C3** | Hermite on the integral basis: the basis's derivation matrix, Trager's H1/H3 for a general maximal basis, `checkHerm` reused | P3 1,799, M1's Hermite | 2,500–5,000 |
 | **C4** | residues at every place from its expansion (finite and infinite), the residue polynomial and divisors; the residue-free path (P5's analogue) | P4 2,613, P5 1,299, P7 residue part | 4,000–8,000 |
-| **C5** | Theorem K′ for the normalization in Lean (C0's argument): reduced bases and certificates, the prime search, the reduction model with several places per point, the genus and Riemann's inequality | M4 top level 10,598, P2 1,582, M3's reduction model | 12,000–25,000 |
+| **C5** | Theorem K′ for the normalization in Lean (C0's argument): reduced bases and certificates, the prime search, the reduction model with several places per point, the genus and Riemann's inequality; C0 obligations O1, O3, O4, O5 (§10.11) | M4 top level 10,598, P2 1,582, M3's reduction model | 12,000–25,000 |
 | **C6** | support, order search, `prinOfP` and the R-B path on the basis's coordinates (the soundness halves already take `SuppFacts`), over `ℚ` and `Kᵢ`; `completeOn_MC` | P6's order/prin parts, P7, P8 ≈ 25,000 | 12,000–22,000 |
 | **C7** | front end: radicals and `RootOf` to one plane model with the checked birational map, the transfer theorem, routing; reach measurement | G0-F 360 + producer, ADR 0045's route 1,251, `Route/Norm` 521 | 5,000–10,000 |
 | **C8** (later) | systems: elimination and the one-curve certificate | — (no analogue) | 8,000–15,000 |
@@ -1024,9 +1027,12 @@ checks, 0 failures.**
 | HC10 | pass | `ε̄ = (3, 0, 1, 1)` mod 5, checked by multiplication |
 
 *Conclusion, and an independent check.* CK′ gives: `N·(E − 2A)` is not principal for any `N ≥ 1`. Independently (not
-via CK′): `D̄_∞ − 4Ā` has order 89 at `p = 7` and 99 at `p = 11` (also 178 at 13, 251 at 17), so `D_∞ − 4A` is not
-torsion, and neither is `E − 2A ∼ 2(D_∞ − 4A)`. This uses "torsion injects under good reduction at odd `p`", standard
-and **unverified** against a source.
+via CK′; corroboration, not part of the proof): `D̄_∞ − 4Ā` has order 89 at `p = 7` and 99 at `p = 11` (also 178 at
+13, 251 at 17). This uses only that **torsion of order prime to `p` injects under good reduction** (re-check R2; the
+kernel of reduction is pro-`p`), standard and **unverified** against a source. If `D_∞ − 4A` had finite order `m`, then
+at 7 its prime-to-7 part would reduce to a point of order 89, so `m = 7^a·89`; at 11 likewise `m = 11^b·99`. These are
+incompatible (`9 ∣ 99`, `9 ∤ 7^a·89`). So `D_∞ − 4A` is not torsion, and neither is `E − 2A ∼ 2(D_∞ − 4A)`. (v2 used
+the stronger "torsion injects at odd `p`".)
 
 *Negative controls* (each fails exactly the stated HCs; all as expected): `E = 2A` → HC8; separator `y` → HC7 (fails
 on `B`'s tube); `θ = 1` → HC7; `u_θ` forged to `B`'s value `(T + 3)²` with honest `u_x` (adversarial) → HC7; `ε̄ = 0`
@@ -1085,3 +1091,23 @@ The lead's list (2026-12-13) of what to change, and where each change is. Review
 | E1 | done: `Y³ + xY − x⁷ − 1`, structure at infinity confirmed first (`e = 3`), 77 checks, 0 failures | §10.9a.4 |
 | E2 | done: `(E, p = 5)`, `d = 2`, `N = 2`, on the nodal quartic with `A` on the node, by §2.12's route; all of HC1–HC10 evaluated; 9 negative controls; 25 checks, 0 failures | §10.9a.5 |
 | E3 | done by the reviewer; no change | — |
+
+### 10.11 Sign-off, and the obligations C0 carries forward (2026-12-13)
+
+**Decided by the lead (2026-12-13), verbatim:** "C0 is signed off (re-check 1ea2c6f0 on adr65-c0-review: accept).
+Apply the two optional items now since they're cheap: R2 (reword E2's corroboration to "torsion of order prime to p
+injects under good reduction") and R3 (§5's wording not to assume K is a field). Record R1 (HC9's p-integrality,
+checked or cited from C9), R4 (run checkMaxAt at infinity on Y³ + xY − x⁷ − 1 in C1), G1's lemma, reduced-checkMax
+soundness for a non-field algebra, and the completion-splitting lemma as obligations in C1/C5's lists. Merge
+adr65-c0rev and the review note to main (docs only). Then resume the C1 prototype and bring D-C1-1..4 with exact texts
+and evidence for sign-off."
+
+R2 is applied in §10.9a.5, R3 in §5. The obligations, by stage (also in §7's rows for C1 and C5):
+
+| # | obligation | stage | source |
+|---|---|---|---|
+| O1 | **R1:** HC9 reduces `σ(M)` mod `p`; `σ(M)` is `p`-integral only by Lemma C9 (under HC2, HC5, HC10). The checker either runs HC9 after those checks and cites C9, or tests the integrality itself (cheap, and makes the check total). C5's design says which | C5 | re-check R1 |
+| O2 | **R4:** run `checkMaxAt` on `C.atInf` (a real `MaxCert` at infinity) on `Y³ + xY − x⁷ − 1` (ramified at `∞`, `e = 3`, `δ = (0, 3, 5)`), as one of C1's tests; E1's test at infinity was a sufficient test by orders and discriminant valuation | C1 | re-check R4 |
+| O3 | **G1's lemma:** `checkMax`/`checkMaxAt` commute with the reduction `ℤ_(p) → 𝔽_p` (on `p`-integral data) and with injective field maps, given `den_j`, `det(num)`, `lc(c.p)`, `w` nonzero after the map (§10.7 (c)); proved against the code | C5 (the injective case also serves C1's L1) | review G1 |
+| O4 | **reduced-`checkMax` soundness for a non-field algebra:** `span_eq_integralClosure` for a reduced algebra not known to be a field (the domain route, §10.7 (c)), together with §10.9a.2's characteristic-free change | C5, shared with C1's L2 | review §4 |
+| O5 | **completion splitting:** the completion of a Dedekind domain finite over `L[x]` at a point is the product of the completions at the places above it (Lemma C6′ item 3; unverified on paper, planned as a Lean lemma) | C5 | review §5, re-check |

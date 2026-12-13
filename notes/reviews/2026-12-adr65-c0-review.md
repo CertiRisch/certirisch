@@ -525,3 +525,11 @@ Carried forward to the Lean stages, already listed in the ADR:
 - G1's lemma;
 - the reduced-algebra soundness;
 - the completion splitting lemma.
+
+### Resolution of the re-check (main session, 2026-12-13)
+
+The lead signed off C0 on the re-check's verdict (2026-12-13). R2 applied (ADR §10.9a.5: the corroboration now uses
+"torsion of order prime to `p` injects under good reduction", still unverified against a source). R3 applied (ADR §5:
+the δ-count wording no longer assumes `K` is a field). R1, R4, G1's lemma, the reduced-algebra soundness and the
+completion splitting are recorded as obligations O1–O5 in ADR §10.11 and in §7's C1 and C5 rows. The `a₃ = 2` label
+in `e2.gp` is to be fixed when the script is next run.
