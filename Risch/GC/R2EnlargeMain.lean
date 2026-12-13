@@ -1056,6 +1056,26 @@ theorem new_sub_lam2 (hp : tp p ≠ 0) (hS : Shape C B) {x : FF C} (hx : x ∈ (
   | add x y _ _ hx hy => exact lam2_add hx hy
   | smul a x _ hx => exact lam2_smul a hx
 
+lemma newB_num_len (hS : Shape C B) (j : Fin C.n) : ((newBOf C B p).num.getD j []).length ≤ C.n := by
+  rw [newB_num, List.length_map]
+  exact len_foldl_ladd _ _ fun r hr => by simp only [lscale, List.length_map]; exact (hS.den r hr).2
+
+lemma newB_den_ne (hp : tp p ≠ 0) (hS : Shape C B) (j : Fin C.n) : lget (newBOf C B p).den j ≠ 0 := by
+  rw [newB_den]
+  intro h0
+  have hq : LcOf C B p * B.den.foldl (· * ·) 1 ≠ 0 := by
+    intro h
+    have := congrArg tpH h
+    rw [map_mul, map_zero, mul_eq_zero] at this
+    rcases this with h1 | h1
+    · exact Lc_ne hp (CPolynomial.toPoly_injective (by rw [← tpH_apply, h1, CPolynomial.toPoly_zero]))
+    · exact dall_ne hS (CPolynomial.toPoly_injective (by rw [← tpH_apply, h1, CPolynomial.toPoly_zero]))
+  apply hq
+  rw [← mul_div_of_dvd (gj_ne j) (gj_dvd j).1, h0, mul_zero]
+
+lemma newB_numLen : (newBOf C B p).num.length = C.n := by simp [newBOf]
+lemma newB_denLen : (newBOf C B p).den.length = C.n := by simp [newBOf]
+
 end NewBasis
 
 end Risch.GC.R2
