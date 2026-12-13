@@ -1893,25 +1893,34 @@ def freeMono_C (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (zs : List ℤ) :
 example : @S2bStatements.freeMono_C = @Risch.S2b.freeMono := rfl
 end D_freeMono_C
 
+section D_canonRep_C
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, 2026-12-12; reads repCanon, §16.16 (R1), signed off 2026-12-13)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+def canonRep_C : FQRep := fun x => Risch.FF.repCanon x
+example : @S2bStatements.canonRep_C = @Risch.S2b.canonRep := rfl
+end D_canonRep_C
+
 section D_depFree_C
--- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, 2026-12-12; reads repCanon, §16.16 (R1), signed off 2026-12-13)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
 variable {m : ℕ}
 def depFree_C (rep : FQRep) (k : ℕ) (dep : List ℕ) (x : FQ m) : Bool :=
-  dep.all fun j => freeOfVar rep (symVar k j) x
+  dep.all fun j => freeOfVar canonRep (symVar k j) x
 example : @S2bStatements.depFree_C = @Risch.S2b.depFree := rfl
 end D_depFree_C
 
 section D_depDenFree_C
--- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, signed off 2026-12-12)
+-- ADR 0064 N1 (signed off 2026-12-11; amended at §10 and A1, 2026-12-12; reads repCanon, §16.16 (R1), signed off 2026-12-13)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
 open scoped Differential
 variable {m : ℕ}
 def depDenFree_C (rep : FQRep) (k : ℕ) (dep : List ℕ) (x : FQ m) : Bool :=
-  dep.all fun j => denFreeOfVar rep (symVar k j) x
+  dep.all fun j => denFreeOfVar canonRep (symVar k j) x
 example : @S2bStatements.depDenFree_C = @Risch.S2b.depDenFree := rfl
 end D_depDenFree_C
 
@@ -2779,7 +2788,7 @@ def radRoute_C (P : (m : ℕ) → RunParamsE (FQ m)) (rad : RelProp) (pp : PtPro
   let cf := cfFQ rep k (nEL e₀)
   let ok := fun (cand : RadCert × SplitCertR (k + nEL e₀) o.n) =>
     cand.1.check rep k cf.σ o.ledger && cand.2.check k cf.σ o.ledger cand.1 o.top &&
-      cand.1.dep.all (fun j => towerFreeOfVar rep (symVar k j) o.T) &&
+      cand.1.dep.all (fun j => towerFreeOfVar canonRep (symVar k j) o.T) &&
       freeE rep pp k (nEL e₀) (o.ledger.filter fun ent => !cand.1.dep.contains ent.idx)
   match (rad (e₀.mapC cf.ι).subterms c.visit cf.σ o.ledger o.top).find? ok with
   | none => none
@@ -3379,11 +3388,12 @@ def RadFlatRun_C (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
     let st := BR.st (bpass cf rn sub sub0 [] [] (some []))
     let deps := (RadDyn.splitLedger cf.σ st.L).2
     let dep := deps.map fun d => (st.L.getD d.1 (.expK 0 0)).idx
-    (∀ j ∈ dep, towerFreeOfVar rep (symVar k j) st.s.T = true) ∧
+    (∀ j ∈ dep, towerFreeOfVar canonRep (symVar k j) st.s.T = true) ∧
     (∀ d ∈ deps, ∀ ir ∈ d.2, ir.2 ≠ 0 → ∀ j ∈ dep,
-      freeOfVar rep (symVar k j) ((st.L.getD ir.1 (.expK 0 0)).b cf.σ) = true) ∧
+      freeOfVar canonRep (symVar k j) ((st.L.getD ir.1 (.expK 0 0)).b cf.σ) = true) ∧
     ∀ ent ∈ st.L, ∀ j ∈ dep,
-      denFreeOfVar rep (symVar k j) (ent.a cf.σ) = true ∧ denFreeOfVar rep (symVar k j) (ent.b cf.σ) = true
+      denFreeOfVar canonRep (symVar k j) (ent.a cf.σ) = true ∧
+        denFreeOfVar canonRep (symVar k j) (ent.b cf.σ) = true
 example : @S2bStatements.RadFlatRun_C = @Risch.S2b.RadFlatRun := rfl
 end D_RadFlatRun_C
 
