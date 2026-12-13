@@ -2169,3 +2169,57 @@ before the proof closes."
 at 6,650–10,050 against the trigger of 9,000.
 
 **Decision needed:** (R1) or (R2).
+
+### 16.17 (R1) in, the converse proved (2026-12-13; trust base for sign-off)
+
+**The lead's decision (2026-12-13), verbatim:** "(R1) signed off: depFree/depDenFree (N1-D2), radRoute's
+tower check and RadFlatRun's clauses read repCanon instead of rep; N1-S4's statement unchanged. Bring
+the amended texts with pins and mutants. Prove the converse lemma (free-subfield elements have a
+dependent-variable-free canonical representative). N1.2 trigger raised to 10,500 raw; if it passes
+that, stop and report rather than expect another raise."
+
+**Branch `adr64-s1`:**
+- **(R1) code (`aeec3df8`).**
+  - `canonRep := repCanon` (in `Rad.lean`, which now imports `Risch.FF.Canon`).
+  - `depFree` and `depDenFree` read `canonRep`; their `rep` parameter stays, so call sites are
+    unchanged.
+  - `radRoute`'s tower check and `RadFlatRun`'s three clauses read `canonRep`.
+  - `rad_setup` reads `canonRep` through the same soundness lemmas (`freeOfVar_memOtherD` etc., which
+    hold for any representative).
+  - N1-S4's statement is unchanged. Build green (6,092 jobs).
+- **Trust base (`f1a1762d`, for sign-off).**
+  - Pins: `depFree`, `depDenFree`, `radRoute` and `RadFlatRun` regenerated; a new pin `canonRep`.
+  - Mutants: `depFree` reading `rep`; `depDenFree` reading `rep`; `radRoute`'s tower check reading
+    `rep`; `RadFlatRun`'s clause (i) reading `rep`; `canonRep` as another representative.
+  - Run: "2 positive, 228 negative controls; 154 section positive controls; 384 compiles".
+- **The converse (`0c9195ff`, `Risch/S2b/CanonFree.lean`, about 360 lines, no `sorry`; axioms
+  `propext`, `Classical.choice`, `Quot.sound`).**
+  - `repCanon_free_of_mem`: an element of `FQ.otherSubD m D` has a canonical representative mentioning
+    no variable of `D`. `freeOfVar_canonRep_of_mem` gives it in the checks' form.
+  - The route is §16.16's. The element is `P/Q` with `P, Q` free of `D`. It is reduced in the full
+    ring, where a factor of a `D`-free polynomial is `D`-free by degrees. It is represented by `SP`s
+    built from the `D`-free polynomials: `exists_rep_free`, with the `SP` operations mentioning no new
+    variable (`SPFree`). The sign is fixed by `lint`, the pair is accepted (`okCanon_of`), and it is
+    `canon`'s pair by uniqueness.
+  - It came in at the low end of §16.16's 400–900.
+
+**N1-S4 progress since §16.15.**
+- **Radical certificate's completeness, in progress** (a scratch file on the branch's worktree, about
+  300 lines so far, no `sorry`).
+  - Proved:
+    - reindexing over ledger positions;
+    - coordinates;
+    - each dependent's exponent over the free entries (`dep_a`);
+    - `gensOf`'s body named (`gensOf_eq`, by `rfl`);
+    - **a generator's exponent identity** (`gen_identity`).
+  - Left: the derived symbols' identity, and the check's assembly (lengths, `coeffsOK`, the
+    freeness clauses through the converse, `dep` distinct, (iii)).
+  - A Lean-level snag cost time here and may recur. `FQ` declares its own `Add`/`Zero` instances, so
+    `List.sum` over `FQ` does not match Mathlib's generic list lemmas syntactically. The helpers are
+    stated for `FQ m`, with `erw` at the one `Finset` conversion.
+- **Also added:** `SplitSpec` records each dependent's coordinate positions as distinct.
+
+**Size.** The branch is 1,711 insertions under `Risch/`, `Test/` and `scripts/`. N1.2 so far is about
+4,700 raw, counting the uncommitted scratch, against the trigger of 10,500.
+
+**Decision needed:** sign off the trust base `f1a1762d`.
