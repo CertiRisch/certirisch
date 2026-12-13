@@ -1144,3 +1144,36 @@ New catches, classified:
 
 **Stopped here for the reviewer's re-check** (the lead's brief).
 
+## 14. Sign-off of A6c (the lead, 2026-12-13), and the changes before the build
+
+**The lead's brief (verbatim):**
+
+```
+A6c signed off. Definitions exclSet and ordZ signed off. Before/while
+building: U-2: state exactness in Lean (local statement: shifting
+arguments by 2πk on one side of a point of Z reaches every lattice
+element; one shared lattice definition), and correct §13.1 and the
+repeated-root-sums row. N-1: the unconditional corollary takes the maps
+as hypotheses. N-2: add an even-order-zero test with a nonzero real
+form. N-3: narrow import for the kernel file; state the read-off
+definite integral or remove that docstring claim. Then build A6c and
+gate it on its own; stop if A6c + A6d-1 projects past ~6,400.
+```
+
+**Recorded:** A6c signed off as draft v2 (§13). The definitions `exclSet` (D-Z) and `ordZ` (D-ord) are signed off.
+The changes below are made in draft v3 before the port (§14.1); the build is A6c-b (§15).
+
+### 14.1 Draft v3: the changes (before the port)
+
+| item | change |
+|---|---|
+| **U-2** | **D-Λ** `jumpHom`/`jumpLattice` (new definitions, for the lead's sign-off with the build): `jumpHom c k = −2π·(c.roots.map fun rs => Σ_{α ∈ rootsC rs} k rs α·Im α).sum`, `jumpLattice c = (jumpHom c).range`. **One shared definition:** the ∀ forms now conclude `(F − G_ℝ)(t₂) − (F − G_ℝ)(t₁) ∈ jumpLattice c` (the same content as v2's explicit `∃ k`). **A6c-X `jump_exact`**: at a point `z` of `Z` in `J`, every `λ ∈ jumpLattice c` is reached by arguments `θ'` (continuous on `J \ Z` where `θ` is) equal to `θ` on the left of `z` and to `θ + 2π·k` on the right (on the connected component of `J \ Z` just right of `z`); the real form is unchanged on `(z − ε, z)` and moved by `λ` on `(z, z + ε)`. Helper `realForm_shift`. |
+| U-2: §13.1 and the repeated-root-sums row | §13.1's U-2 row said the word "exact" was dropped and that a mutant coarsening the lattice or dropping multiplicities survives by meaning. **Corrected:** exactness is now stated (`jump_exact`), and with the shared definition a lattice without multiplicities would make `jump_exact` false. The new test `lattice_multiplicity` shows it: `2π ∈ jumpLattice` for the pair listed once, `2π ∉` and `4π ∈` for it listed twice. The failure-site row "repeated root sums are miscounted" now cites `jump_exact` and `lattice_multiplicity` (§15); v2 cited `path_cross_pair2`, which shows a realized `4π` jump but is equally consistent with a lattice without multiplicities. |
+| U-2: test | `exact_removes_jump`: on `path_cross_pair`'s data, `jump_exact` with `λ = −2π` makes the real form `t²/2 − 2π` on both sides of `0`. |
+| **N-1** | `realForm_cross_unconditional` takes the run's maps `φ`, `hφ`, `htop` as hypotheses (they exist: `run_maps_exist`); its conclusion no longer quantifies `∃ φ`. |
+| **N-2** | `even_order_nonzero`: `U₁ = z²`, `U₂ = z²(z + i)` (both of order 2), `c = (i, −i)`, `f = −i/(z + i)`; the real form is `arg(t + i) = π/2 − arctan t`, nonzero, with both one-sided limits `π/2`. |
+| **N-3** | The read-off definite integral is stated: **A6c-DIR `realForm_cross_integral`**, `∫_a^b realValAt · e = G_ℝ(θ')(b) − G_ℝ(θ')(a)` for `a, b ∈ J \ Z`, with A6c-R∃'s arguments; `cross_integral`'s docstring points to it. The kernel file imports `Risch.Analytic.Cross` only (§15). |
+
+Compiled (draft + tests + kernel file, `-DautoImplicit=false`): exit 0, no error or warning, 38 `#print axioms`
+lines all standard, `61.10 s 9130296 KB`. Lines: draft 1,489, tests 1,072, kernel 257 (2,818).
+
