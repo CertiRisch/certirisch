@@ -1854,6 +1854,7 @@ import Risch.S2b.GaussCorrect
 import Risch.S2b.BoxRed
 import Risch.S2b.RadDeg
 import Risch.S2b.ConstWP
+import Risch.S2b.MirrorSim
 import Risch.S2b.E2.WeakNormN4
 import Risch.S2b.E2.WeakNormModel
 import Risch.S2b.E2.Descent
