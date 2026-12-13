@@ -2077,3 +2077,47 @@ Each clause of `S2bInN1` excludes one kind of input, with an example:
 The run refuses every excluded input listed here: `notFree` for all but `e^{√2·x}`, which is outside
 `sfIn` and may be refused by the builder instead (§14.2). Outside the scope, `refused_meaning` allows
 either refusal.
+
+### 16.15 Checkpoint: (S1) done, clause (iii) in (2026-12-13)
+
+**The gate of `adr64-s4m` passed:** merge `f99389ed`, record `b0f2165b`, 44 m 26 s. (M) is on `main`.
+
+**Branch `adr64-s1`:**
+- **Fuel amendment** (`9124b129`) and the **`smith` pin and mutant** (`73a9a491`, signed off).
+- **(S1), proved, no `sorry`, axioms `propext`, `Classical.choice`, `Quot.sound`:**
+  - `Risch/S2b/SmithCorrect.lean` (`bf1366c9`, about 700 lines): `smith_inv` (`W·U = 1`, `U·M = S·X`)
+    and `smith_diag` (`S` diagonal), as §16.13 described.
+  - `Risch/S2b/GensCorrect.lean` (`1955ba4a`, about 540 lines):
+    - `splitLedger_spec`: each dependent entry's exponent is the rational combination of the free
+      exponents its coordinates give; positions are in range; free and dependent positions are
+      distinct.
+    - **`gensOf_some`: `gensOf` succeeds on every input**, with no hypothesis. Each row of `U·M` is
+      `s_t` times an integer row (`smith_rows`). So `d_t·(U·R)_t` is integral (`dq_URq_int`). The
+      reduced exponents give `q_t ≡ (U·R)_t` modulo integers (`qq_sub_URq_int`). With `W·U = 1`, the
+      residuals are integral (`residual_int`). The rest bridges `gensOf`'s folds to these sums.
+  - Size: about 1,240, inside the 750–1,450 estimate.
+- **Clause (iii)** (`2104c1ed`): in `RadFlatRun`, as signed. Build green (6,091 jobs).
+- **Trust base for (iii) (`e576d341`), for sign-off.** The `RadFlatRun` pin is regenerated, with a new mutant
+  "`RadFlatRun` without clause (iii)". The "without clause (ii)" mutant is re-targeted at the new
+  text.
+  - While editing, I deleted the mutant "`S2bInN1` without `KummerRun`" by mistake. The harness still
+    passed, at 222 negative controls, the same count as before. The unchanged count is how I caught
+    it. The mutant is restored, and the harness re-run gives: "2 positive, 223 negative controls; 151 section positive controls; 376 compiles".
+
+**Size.** The branch is 1,272 insertions and 10 deletions. N1.2 so far is about 3,950 raw, against the
+trigger of 9,000.
+
+**The rest of N1-S4 (my guesses):**
+
+| piece | raw |
+|---|---|
+| `RadCert.check` passes on `gensOf`'s output: the identities from `splitLedger_spec`, the scope's clauses (ii) and (iii) at the output, `dep` distinct, every log entry exact in a witness-free pass 1 | 300–600 |
+| `RadFlatRun` and `KummerRun` carried from pass 1's reached state to the run's output (as S4-S4 carried `NoWitRun`) | 300–800 |
+| the split's completeness: the mirrored walk's simulation lemma (started in the spike), `reduceW`'s identities, the box inverse from `KummerRun`, and `descendLv` | 1,000–2,200 |
+| the real-value reading of the dependent symbols (for `B` outside the relation ideal) | 200–500 |
+| `freeE` on the free entries | 200–500 |
+| assembly as C-S2's third case | 300–600 |
+| **total** | **2,300–5,200** |
+
+So N1.2 would end at 6,250–9,150: inside the trigger at the midpoint, and over it at the top of the
+range. I continue, and stop if the running total approaches 9,000 before the proof closes.
