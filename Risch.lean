@@ -773,6 +773,7 @@ import Risch.GC.TraceNil
 import Risch.GC.K.MaximalRed
 import Risch.GC.R2Prod
 import Risch.GC.R2Inv
+import Risch.GC.R2Enlarge
 import Risch.GC.R2Solve
 import Risch.GC.Diag
 import Risch.GC.DiagPoly

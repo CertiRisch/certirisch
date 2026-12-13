@@ -1,0 +1,97 @@
+import Risch.GC.R2Inv
+import Mathlib.LinearAlgebra.Charpoly.Basic
+import Mathlib.RingTheory.Discriminant
+
+/-!
+# C1, P5: the enlarge case of a Round-2 round (ADR 0065 §11.4, T1–T3), pieces
+
+* `isIntegral_of_mul_mem_fg`: an element multiplying a finitely generated submodule containing a unit into
+  itself is integral — the Cayley–Hamilton core of Mathlib's `isIntegral_of_smul_mem_submodule` without its
+  `IsDomain` (here `FF C` has zero divisors; the unit is `p·1`, a unit of the `RatFunc K`-algebra).
+-/
+
+namespace Risch.GC.R2
+
+open Polynomial
+
+/-- **The determinant trick without a domain.** -/
+theorem isIntegral_of_mul_mem_fg {A L : Type*} [CommRing A] [CommRing L] [Algebra A L] (I : Submodule A L)
+    (hI : I.FG) (x : L) (hx : ∀ i ∈ I, x * i ∈ I) {u : L} (hu : u ∈ I) (hunit : IsUnit u) :
+    IsIntegral A x := by
+  haveI : Module.Finite A I := Module.Finite.iff_fg.2 hI
+  let φ : Module.End A I := (LinearMap.mulLeft A x).restrict (fun i hi => hx i hi)
+  have hφ : ∀ i : I, ((φ i : I) : L) = x * i := fun i => rfl
+  have hpow : ∀ (k : ℕ) (i : I), (((φ ^ k) i : I) : L) = x ^ k * i := by
+    intro k
+    induction k with
+    | zero => intro i; simp
+    | succ k ih => intro i; rw [pow_succ, Module.End.mul_apply, ih, hφ, pow_succ, mul_assoc]
+  have key : ∀ (g : A[X]) (i : I), (((aeval φ g) i : I) : L) = aeval x g * i := by
+    intro g
+    induction g using Polynomial.induction_on' with
+    | add p q hp hq => intro i; simp only [map_add, LinearMap.add_apply, Submodule.coe_add, hp, hq, add_mul]
+    | monomial k a =>
+      intro i
+      rw [aeval_monomial, aeval_monomial, Module.End.mul_apply, Module.algebraMap_end_apply,
+        Submodule.coe_smul, hpow, Algebra.smul_def, mul_assoc]
+  obtain ⟨f, hm, hf⟩ := LinearMap.exists_monic_and_aeval_eq_zero A φ
+  have h0 := key f ⟨u, hu⟩
+  rw [hf, LinearMap.zero_apply, Submodule.coe_zero] at h0
+  have : aeval x f = 0 := by
+    have := congrArg (· * hunit.unit⁻¹.1) h0.symm
+    simpa [mul_assoc] using this
+  exact ⟨f, hm, by rwa [← aeval_def]⟩
+
+/-- **The discriminant under a change of basis (T2).** If the old basis is `P` times the new one (old order
+inside the new), `discr old = det P ² · discr new`. -/
+theorem discr_old_eq {A B ι : Type*} [DecidableEq ι] [CommRing A] [CommRing B] [Algebra A B] [Fintype ι]
+    (bnew : ι → B) (P : Matrix ι ι A) (bold : ι → B) (h : bold = (P.map (algebraMap A B)).mulVec bnew) :
+    Algebra.discr A bold = P.det ^ 2 * Algebra.discr A bnew := by
+  rw [h, Algebra.discr_of_matrix_mulVec]
+
+/-- **The degree drop (T2).** `a = d²·a'`, `a ≠ 0`, `d` nonconstant ⇒ `deg a' + 2 ≤ deg a`. -/
+theorem natDegree_drop {K : Type*} [Field K] {a a' d : K[X]} (h : a = d ^ 2 * a') (ha : a ≠ 0)
+    (hd : 1 ≤ d.natDegree) : a'.natDegree + 2 ≤ a.natDegree := by
+  have hd0 : d ≠ 0 := by rintro rfl; simp at hd
+  have ha' : a' ≠ 0 := by rintro rfl; simp at h; exact ha h
+  rw [h, natDegree_mul (pow_ne_zero 2 hd0) ha', natDegree_pow]
+  omega
+
+/-- **Columns of a unimodular matrix are primitive (T2).** If `Vi·V = 1`, no nonunit divides a whole column of
+`V`. -/
+theorem col_not_dvd {R : Type*} [CommRing R] {n : ℕ} (V Vi : Matrix (Fin n) (Fin n) R) (h : Vi * V = 1)
+    (i : Fin n) {g : R} (hg : ∀ r, g ∣ V r i) : IsUnit g := by
+  have : (Vi * V) i i = 1 := by rw [h, Matrix.one_apply_eq]
+  rw [Matrix.mul_apply] at this
+  exact isUnit_of_dvd_one (this ▸ Finset.dvd_sum fun r _ => Dvd.dvd.mul_left (hg r) _)
+
+/-- **The kernel from a diagonal form (T1).** If `U·S·V = D` with `D` rectangular-diagonal and `U` has a left
+inverse, then `S·(column i of V) = D_ii · (column i of U⁻¹)`; so every divisor of `D_ii` divides every entry of
+`S·V_{·i}`. -/
+theorem dvd_mulVec_col {R : Type*} [CommRing R] {m n : ℕ} (U Ui : Matrix (Fin m) (Fin m) R)
+    (S : Matrix (Fin m) (Fin n) R) (V : Matrix (Fin n) (Fin n) R) (D : Matrix (Fin m) (Fin n) R)
+    (hUSV : U * S * V = D) (hUi : Ui * U = 1) (hD : ∀ (r : Fin m) (j : Fin n), r.1 ≠ j.1 → D r j = 0)
+    (i : Fin n) (hi : i.1 < m) {g : R} (hg : g ∣ D ⟨i.1, hi⟩ i) (r : Fin m) :
+    g ∣ Matrix.mulVec S (fun t => V t i) r := by
+  have hSV : S * V = Ui * D := by
+    calc S * V = Ui * U * S * V := by rw [hUi, Matrix.one_mul]
+      _ = Ui * D := by rw [← hUSV]; simp only [Matrix.mul_assoc]
+  have : Matrix.mulVec S (fun t => V t i) r = (S * V) r i := by
+    simp [Matrix.mul_apply, Matrix.mulVec, dotProduct]
+  rw [this, hSV, Matrix.mul_apply]
+  refine Finset.dvd_sum fun t _ => ?_
+  by_cases ht : t.1 = i.1
+  · have : t = ⟨i.1, hi⟩ := Fin.ext ht
+    subst this; exact Dvd.dvd.mul_left hg _
+  · rw [hD t i ht, mul_zero]; exact dvd_zero g
+
+/-- The multiplier set of a submodule is closed under `+` and `·` and contains `1` (it is a subring). -/
+theorem mult_mul {A L : Type*} [CommRing A] [CommRing L] [Algebra A L] (I : Submodule A L) {x y : L}
+    (hx : ∀ i ∈ I, x * i ∈ I) (hy : ∀ i ∈ I, y * i ∈ I) : ∀ i ∈ I, (x * y) * i ∈ I :=
+  fun i hi => by rw [mul_assoc]; exact hx _ (hy i hi)
+
+theorem mult_add {A L : Type*} [CommRing A] [CommRing L] [Algebra A L] (I : Submodule A L) {x y : L}
+    (hx : ∀ i ∈ I, x * i ∈ I) (hy : ∀ i ∈ I, y * i ∈ I) : ∀ i ∈ I, (x + y) * i ∈ I :=
+  fun i hi => by rw [add_mul]; exact I.add_mem (hx i hi) (hy i hi)
+
+end Risch.GC.R2
