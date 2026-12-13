@@ -1,4 +1,4 @@
-import Risch.GC.DiagPoly
+import Risch.GC.ChainProd
 
 /-!
 # C1: the Round-2 producer (ADR 0065 §11.3, signed off 2026-12-13), executable part
@@ -154,10 +154,10 @@ def round (C : Curve K) (B : OrderBasis K) (p : Poly K) : Out K :=
     let bw := gcdB w p
     let bp := gcdB p (CPolynomial.derivative p)
     let albe := (List.range n).map fun i => let x := gcdB p (lget d i); (x.2.1, x.2.2)
-    .stop
+    .stop <| MaxCert.withChain
       { one := one, m := m, p := p, e := e, a := a, a₂ := (p ^ e) / a, w := w,
         al' := bw.2.1, be' := bw.2.2, s := bp.2.1, t := bp.2.2, U := U, V := V, Vi := Vi, d := d, g := g,
-        h := h, al := albe.map (·.1), be := albe.map (·.2), k := n, Cw := Cw, Psi := Psi, R := R }
+        h := h, al := albe.map (·.1), be := albe.map (·.2), k := n, Cw := Cw, Psi := Psi, R := R } n
   else
     -- enlarge: Λ' = Λ + span{(V2_{·i} mod g2_i)/g2_i}; basis = first n columns of [Lc·I | gens]·V
     let Lc := g2.foldl (· * ·) 1
@@ -183,8 +183,8 @@ def round (C : Curve K) (B : OrderBasis K) (p : Poly K) : Out K :=
       (nj.map (· / gj), lget newDen j / gj)
     .enlarge ⟨norm.map (·.1), norm.map (·.2)⟩
 
-/-- Round 2 at `p` from `B₀`, with fuel. Returns the final basis and certificate (`k := n`; the chain is added by
-the caller once (c4′) is in the checker). -/
+/-- Round 2 at `p` from `B₀`, with fuel. Returns the final basis and certificate, with its (c4′) chain
+(`MaxCert.withChain`). -/
 def round2 (C : Curve K) (p : Poly K) : ℕ → OrderBasis K → Option (OrderBasis K × MaxCert K)
   | 0, _ => none
   | f + 1, B =>
