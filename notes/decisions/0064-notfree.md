@@ -1827,3 +1827,203 @@ tests and the trust base `14ca587f` are on `main`.
 **Decision needed:** (M) or (C′). Until then I work on the pieces either option needs:
 `RadCert.check`'s completeness (the Smith form), `RadFlatRun` carried to the output, `freeE` on the
 free entries, and the assembly.
+
+### 16.10 (M): the amended texts, for sign-off (draft `0064-draft/N1S4MDraft.lean`)
+
+**The lead's decision (2026-12-12), verbatim:** "(M) signed off in principle: RelProp gains the
+input's subterms and the certificate's visits, radRoute passes them, and radDyn's producer uses the
+mirrored walk. Bring the amended RelProp, radRoute and C-D13 texts for sign-off before building on
+them. N1.2 trigger raised to 9,000 raw; stop and report if the Smith-form correctness proof or the
+real-value reading of dependent symbols runs well past its estimate. Continue the shared pieces
+meanwhile."
+
+The draft compiles against `main` (`46f21a17`). Names carry an `M` suffix.
+
+- **C-D12 `RelProp` (amended).** The proposer takes the input's subterms and the certificate's visits,
+  then the symbols, the ledger and `top`.
+  - Rule 9c: both inputs are the run's. The subterms are computed from `e₀`, and the visits come from
+    the certificate that `repOfC` checked.
+  - The proposer stays untrusted. Every candidate is re-checked by N1-D2 and N1-D3, so soundness
+    (N1-S3) holds for any proposer, unchanged.
+- **N1-D5 `radRoute` (amended).** It gains the certificate `c`, which `relRoute` has, and passes
+  `(e₀.mapC ι).subterms` and `c.visit`. The candidate filter and the parts are §16.7's.
+- **C-D13's body (amended).**
+  - `radDyn` passes the subterms and visits to `reduceTop`.
+  - `reduceTop` computes `top = A/B` by the mirrored walk (`mwalkW`), then runs `splitFrom`:
+    §16.8's reduction, box inverse and assembly, unchanged.
+  - New untrusted helpers:
+    - `wpEmb`, a pair's value;
+    - `descendLv`, a tower datum descended coefficientwise, each coefficient checked free;
+    - the mirror's state `MSt` and the visit `mvisitW`, the spike's prototype on §16.8's `WP`
+      arithmetic.
+  - `toPair` is no longer used.
+- **Why it removes the canonical-form step.**
+  - The mirror's `B` is a product of the inverted subterms' numerators.
+  - Each has a nonzero reading because the input is defined, by induction over the walk.
+  - The tower data are the run's own (free by `RadFlatRun` (i), the run's check), so `descendLv`'s
+    exactness is the existing descent lemma.
+
+**Sanity tests** (`#guard`s in the draft):
+- The mirrored producer's candidate passes `RadCert.check` and the W check on the related-radical
+  inputs: `√2·e^{x²}`, `e^{x²}/(x − √2)`, `e^{x²}/(1 + √2)`, `1/(x − √2)`, `2^{1/4}·√2·e^{x²}`
+  (order 4), `2^{1/6}·2^{1/3}·e^{x²}` (order 6) and `√2·√3·e^{x²}` (two generators).
+- `e^{x²}/(√4 + 2)`, outside `KummerRun`, gets no candidate.
+- Negative control: a flipped guard fails.
+
+**Pre-sign-off checklist rows:**
+- **Rule 9c,** as above.
+- **Conservativity (item 11).** `radRoute`'s filter is unchanged. Every `S2bRunE`, `S2bRadDyn`, `S2bC1`,
+  `S2bC2` and `FFCanonRuns` answer must stay as it is once the branch is amended. Those tests call
+  `radDyn` through `RelProp`, so they get the new arguments.
+- **Mutants for the trust base**, when the branch is amended:
+  - `radRoute` passing `[]` for the subterms or the visits;
+  - `RelProp` without the visits;
+  - `radDyn` with the split from `toPair` instead of the walk;
+  - the `relDyn` pin re-targeted.
+
+**Decision needed:** sign off the amended C-D12 `RelProp`, N1-D5 `radRoute` and C-D13's body
+(`radDyn`, `reduceTop`).
+
+### 16.11 Stop: the Smith-form correctness proof, and a cheaper route (for decision)
+
+The lead asked me to stop and report if the Smith-form correctness proof runs well past its estimate
+(300–700). After reading `smith`/`pivot`, I estimate it before starting: **600–1,200**.
+- The proof needs the elimination invariants over list matrices: `A = U·M·V` with `V` unimodular, and
+  `W·U = I`.
+- It also needs a proof that `pivot`'s fuel (`2 + Σ|entries|`) suffices for a diagonal result.
+
+**What completeness actually uses.**
+- N1-S4 needs `RadCert.check` to pass on `gensOf`'s output whenever the input is in scope.
+- If `gensOf` returns `some`, every identity the check verifies already holds by construction:
+  - each generator's `ns` is `d_t·q_t` exactly, and `n·expo = Σ ns·a` then follows from
+    `a_j = Σ_b r_{j,b}·a_b` (`splitLedger`'s `spanQS`, sound);
+  - each derived symbol's `ms` is the residual `r_j − Σ cs·q_t`, so its identity is exact;
+  - integrality is what `toInt?` tested when `gensOf` succeeded;
+  - the other clauses (zeros on dependent entries, `w` free by `RadFlatRun` (ii), `dep` distinct,
+    `R_D` data) come from the scope and the ledger.
+- So Smith-form correctness is needed only to show that `gensOf` succeeds.
+
+**Options:**
+- **(S1) Prove the Smith form correct.** 600–1,200, no signed change.
+- **(S2) Amend `KummerRun` (signed, small):** "`gensOf` succeeds and the algebra is a field", in place
+  of "if `gensOf` succeeds, the algebra is a field". Smith-form correctness leaves N1-S4. An input
+  where `gensOf` failed would be out of scope; none is known, and `gensOf` succeeds on every
+  measured input. About 30 lines, plus the pin and a mutant ("`KummerRun` without `gensOf`
+  succeeding").
+
+**Recommendation: (S2).** It is the same kind of run-level clause as `RadFlatRun` and `KummerRun`'s
+field condition. (S1) can follow as a separate stage if wanted.
+
+**Decisions needed:** §16.10's (M) texts, and (S1) or (S2).
+
+### 16.12 (M) on the branch; (S1)'s plan and a fuel amendment (2026-12-12; for sign-off)
+
+**The lead's decision (2026-12-12), verbatim:** "(M) texts (§16.10) signed off: RelProp with subterms
+and visits, radRoute passing them, and the mirrored-walk producer as C-D13's body. Smith form: (S1),
+prove smith/gensOf correct (600–1,200 lines); not (S2), since "gensOf succeeds" in the scope would
+make the completeness claim depend on our own producer. Trigger stays at 9,000 raw for N1.2."
+
+**Branch `adr64-s4m`:**
+- **Code (`8de5b109`).** §16.10's texts are installed:
+  - `RelProp`, `radRoute` (it gains `c`), and C-D13's producer by the mirrored walk;
+  - `toPair` is removed;
+  - `radRoute_spec` and `radRoute_sound` take `c`. N1-S3's hypothesis `hr` now reads
+    `radRoute … c o`; that is the statement text `radRoute`'s amendment implies.
+
+  Full build green (6,090 jobs).
+- **Tests (`9bbae2db`).** The proposer calls take the subterms and visits. Every guard is unchanged and
+  passes: `S2bRadDyn`, `S2bRunE`, `S2bC1`, `S2bC2`, `FFCanonRuns`, `S2bC3b1`, `S2bC3b2`, `S2bP`.
+- **Trust base (`4cb8bf7c`, for sign-off).**
+  - The pins for `RelProp`, `radRoute`, `radRoute_sound`'s `hr`, `integrateE`'s call and `radDyn` are
+    regenerated.
+  - New mutants: `radRoute` passing no subterms, `radRoute` passing no visits, `RelProp` without the
+    visits, and `radDyn` ignoring the visits.
+  - Run: "2 positive, 221 negative controls; 150 section positive controls; 373 compiles".
+- **Size.** 159 insertions and 83 deletions. N1.2 is at about 2,670 raw, against the trigger of 9,000.
+
+**(S1)'s plan.** These are the facts `gensOf`'s success needs:
+- (a) `W·U = I`;
+- (b) each row `t` of `U·M` is `s_t` times an integer row, with `s_t = S_tt`. This follows from the
+  invariant `∃ X, U·M = A·X` and a diagonal final `A`.
+
+From (a) and (b), each generator's `d_t·q_t` and each derived symbol's residual `ms` are integral. The
+proof has four parts:
+1. the list-matrix operations' semantics and shapes, 150–250;
+2. the invariants under each operation, 200–400;
+3. each pivot step clearing its row and column and leaving earlier ones untouched, 200–400;
+4. `gensOf`'s success and `RadCert.check` from (a) and (b), with `splitLedger`'s soundness, 200–400.
+
+Total **750–1,450**, the upper part of the 600–1,200 estimate.
+
+**A needed amendment: `smith`'s fuel (C-D13's body, signed).**
+- `smith` computes its fuel once, `2 + Σ|M|`, from the original matrix, and reuses it at every pivot
+  step.
+- Within a step, each unfinished round strictly lowers the pivot's absolute value (Euclidean
+  remainders), so the step's rounds are bounded by its first pivot, the least nonzero entry then.
+- But row operations in earlier steps can grow the entries. So the first pivot of a later step is not
+  provably below the original sum, and the fuel is not provably enough for a diagonal result.
+- Measured: 9,000 random matrices (2×2 to 4×4, entries up to ±50) all came out diagonal. No failure is
+  known; only the bound is unprovable.
+- **The fix.** Each step's fuel is `2 + Σ|A|` of the current matrix. That is one line in `smith`:
+  `(List.range (min D B)).foldl (fun s t => pivot D B t (2 + (s.1.map fun r => (r.map Int.natAbs).sum).sum) s) (M, eye D, eye D)`.
+  The bound then holds by the argument above.
+
+**Decisions needed:**
+1. Sign off the trust base `4cb8bf7c`, then the gate of `adr64-s4m`.
+2. Sign off the `smith` fuel amendment.
+
+### 16.13 (S1) progress, and a fourth gap in N1-S4's scope (2026-12-12; stop for sign-off)
+
+**The lead's decision (2026-12-12), verbatim:** "Trust base 4cb8bf7c signed off; gate adr64-s4m. smith
+fuel amendment (fuel computed per step from the current matrix) signed off; update C-D13's pin with a
+mutant restoring the fixed fuel. Then (S1). Trigger stays 9,000 raw."
+
+**The gate of `adr64-s4m`** has been queued behind the gate lock since it started. Another session's
+long compile holds the lock. Its result is reported separately.
+
+**Branch `adr64-s1`, on `adr64-s4m`:**
+- **The fuel amendment (`smith`, C-D13's body).** Each pivot step's fuel is `2 + Σ|A|` of the current
+  matrix. Full build green; `smith` is still diagonal on the 9,000 random matrices.
+- **Trust base (`73a9a491`, for sign-off).** A new pin `smith`, and the mutant restoring the fixed
+  fuel. Run: "2 positive, 222 negative controls; 151 section positive controls; 375 compiles".
+- **(S1), `smith`'s correctness (`bf1366c9`).** New file `Risch/S2b/SmithCorrect.lean`, 700 lines with
+  no `sorry`; its axioms are `propext`, `Classical.choice` and `Quot.sound`.
+  - `smith_inv`: `W·U = 1` and `U·M = S·X` for an integer `X`. Each swap, row operation and column
+    operation is a product with an elementary matrix: a permutation submatrix or a transvection.
+  - `smith_diag`: `S` is diagonal. `pivot_cleared` proves a pivot step clears its row and column:
+    an unfinished round leaves a Euclidean remainder below the pivot, so the rounds are bounded by
+    the step's first pivot, at most `Σ|A|`.
+
+  The 750–1,450 estimate stands: about 700 lines for the Smith form, with `gensOf`'s success still to
+  come.
+
+**The fourth gap.** Measured with `runE` as on `adr64-s4m`:
+
+| input | `hasW` | descent | `RadFlatRun` (i) | (ii) | ledger data in `R_D` | `gensOf` | run |
+|---|---|---|---|---|---|---|---|
+| `log(1/(1+√2))·e^{x²}` | false | no | true | true | **false** | `[2]` | refused `notFree` |
+| `log(1+√2)·e^{x²}` (control) | false | no | true | true | true | `[2]` | `rel` |
+| `log((3+√2)/(1+√2))·e^{x²}` | | | | | | | refused `notFree` |
+
+- **Why.** `RadCert.check` (N1-D2) requires every ledger datum to lie in `R_D`: `depDenFree` on each
+  entry's `a` and `b`, for the reading `ψ`. `RadFlatRun` (ii) constrains only the log entries that a
+  radical's coordinates use.
+- So a log entry whose argument has a radical in a denominator is in `S2bInN1`, and no candidate
+  passes, for any proposer.
+- N1-S4 as signed is therefore false on `log(1/(1+√2))·e^{x²}`. That holds unless `S2b`'s other
+  clauses exclude it, and I see none that do.
+
+**Options:**
+- **(iii) A scope clause (recommended).** Add to `RadFlatRun` a clause (iii): every ledger entry's `a`
+  and `b` have denominators free of the dependent symbols. It is `RadCert.check`'s own clause, read on
+  the pass's ledger, as (i) is `radRoute`'s tower check.
+  - Signed texts: N1-D7′ `RadFlatRun`, its pin, and a mutant.
+  - Estimate: about 50, plus carrying it to the output (part of `RadFlatRun`'s carry, already planned).
+  - The excluded inputs are radicals in a log argument's denominator, which belong with the
+    algebraic-constants item.
+- **(R′) Widen `R_D`.** Read the ledger in the localization at elements whose reading is nonzero.
+  That amends N1-D6 `HypRad` and N1-S3's chain. My guess is 400–900.
+
+**Decisions needed:**
+1. Sign off the trust base `73a9a491` (the `smith` pin and mutant).
+2. (iii) or (R′) for the fourth gap.
