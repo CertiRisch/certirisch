@@ -353,7 +353,9 @@ def MSt.push (s : MSt m D) (st : StepK ↥(subD m D) s.n) (p : ℕ)
     (s.val.map fun pv => (pv.1, (pv.2.1.map fun u => (u.1, LvlK.up u.2),
       pv.2.2.map fun u => (u.1, LvlK.up u.2)))) ++ [(p, f)]⟩
 
-/-- One mirrored visit (values only; the run's checks are not repeated). `V` variables (`D ++ T`). -/
+/-- One mirrored visit (values only; the run's checks are not repeated). `V` variables (`D ++ T`).
+An exp generator's argument descends `v − q`, the checker's own free part (ADR 0064 §16.22, option (a),
+signed off 2026-12-13); `q` itself may contain dependent symbols. -/
 def mvisitW (rep : FQRep) (G : ℕ) (σ : List (FQ m)) (L : List (LedgerE (FQ m)))
     (sub : List (ExprK (FQ m))) (s : MSt m D) (p : ℕ) (a : AnnC (FQ m)) : Option (MSt m D) := do
   let V := D.length + G
@@ -380,9 +382,8 @@ def mvisitW (rep : FQRep) (G : ℕ) (σ : List (FQ m)) (L : List (LedgerE (FQ m)
       let t : WP m D (s.n + 1) × WP m D (s.n + 1) := (WP.cst V (LvlK.t s.n), WP.cst V 1)
       pure (s.push (.log v hv) p (fadd t (WP.neg hc.1, hc.2)))
   | .exp b, .genE d c q mm => do
-      let v ← descendLv rep (val (← ch b))
-      let qk ← toKF rep D q
-      let arg := (v - LvlK.cst s.n qk + combZ (vecOf c s.n) s.T.theta) / ((d : ℕ) : LvlK ↥(subD m D) s.n)
+      let w ← descendLv rep (val (← ch b) - LvlK.cst s.n q)
+      let arg := (w + combZ (vecOf c s.n) s.T.theta) / ((d : ℕ) : LvlK ↥(subD m D) s.n)
       let cb ← constWP (D := D) rep G (s.n + 1) (combB σ L mm)
       let r : LvlK ↥(subD m D) (s.n + 1) :=
         npowB (LvlK.t s.n) d * LvlK.up (radProdK (fun j => - vecOf c s.n j) s.T.rad)

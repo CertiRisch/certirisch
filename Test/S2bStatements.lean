@@ -3506,6 +3506,74 @@ def radDyn_C : RelProp := fun {m n} sub vs σ Lg _top =>
 example : @S2bStatements.radDyn_C = @Risch.S2b.RadDyn.radDyn := rfl
 end D_radDyn_C
 
+section D_mvisitW_C
+-- ADR 0064 N1.2: the mirrored visit, reduceTop's walk (§16.8, M; genE amended to descend `v − q`,
+-- option (a), the lead 2026-12-13, §16.22). radDyn's pin names reduceTop, so the mirror is pinned here.
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.S2b.RadDyn
+variable {m : ℕ} {D : List ℕ}
+def mvisitW_C (rep : FQRep) (G : ℕ) (σ : List (FQ m)) (L : List (LedgerE (FQ m)))
+    (sub : List (ExprK (FQ m))) (s : MSt m D) (p : ℕ) (a : AnnC (FQ m)) : Option (MSt m D) := do
+  let V := D.length + G
+  let node ← sub[p]?
+  let ch (c : ExprK (FQ m)) := s.get (posOf sub c)
+  let pc := fun (x : LvlK ↥(subD m D) s.n) => ((WP.cst V x, WP.cst V 1) : WP m D s.n × WP m D s.n)
+  let pmul := fun (a b : WP m D s.n × WP m D s.n) => (WP.mul a.1 b.1, WP.mul a.2 b.2)
+  let val := fun (ab : WP m D s.n × WP m D s.n) => wpEmb ab.1 / wpEmb ab.2
+  match node, a with
+  | .x, .plain => pure (s.set p (pc (LvlK.x s.n)))
+  | .cst c, .plain => pure (s.set p (← constWP rep G s.n c))
+  | .add b c, .plain => pure (s.set p (fadd (← ch b) (← ch c)))
+  | .mul b c, .plain => pure (s.set p (pmul (← ch b) (← ch c)))
+  | .neg b, .plain => do let v ← ch b; pure (s.set p (WP.neg v.1, v.2))
+  | .inv b, .plain => do let v ← ch b; pure (s.set p (v.2, v.1))
+  | .zpow b z, .plain => do
+      let v ← ch b
+      pure (s.set p (if 0 ≤ z then (WP.pow V v.1 z.toNat, WP.pow V v.2 z.toNat)
+        else (WP.pow V v.2 z.natAbs, WP.pow V v.1 z.natAbs)))
+  | .log b, .genL h => do
+      let v ← descendLv rep (val (← ch b))
+      if hv : v = 0 then none else
+      let hc ← constWP (D := D) rep G (s.n + 1) h
+      let t : WP m D (s.n + 1) × WP m D (s.n + 1) := (WP.cst V (LvlK.t s.n), WP.cst V 1)
+      pure (s.push (.log v hv) p (fadd t (WP.neg hc.1, hc.2)))
+  | .exp b, .genE d c q mm => do
+      let w ← descendLv rep (val (← ch b) - LvlK.cst s.n q)
+      let arg := (w + combZ (vecOf c s.n) s.T.theta) / ((d : ℕ) : LvlK ↥(subD m D) s.n)
+      let cb ← constWP (D := D) rep G (s.n + 1) (combB σ L mm)
+      let r : LvlK ↥(subD m D) (s.n + 1) :=
+        npowB (LvlK.t s.n) d * LvlK.up (radProdK (fun j => - vecOf c s.n j) s.T.rad)
+      pure (s.push (.exp arg) p (WP.mul (WP.cst V r) cb.1, cb.2))
+  | .exp _, .rwE k mm => do
+      let cb ← constWP rep G s.n (combB σ L mm)
+      pure (s.set p (WP.mul (WP.cst V (radProdK (vecOf k s.n) s.T.rad)) cb.1, cb.2))
+  | .log _, .rwL N k mm => do
+      let lam ← constWP rep G s.n ((combA σ L mm - 0) / (N : FQ m))
+      pure (s.set p (fadd (pc (combQK (fun j => (vecOf k s.n j : ℚ) / N) s.T.theta)) lam))
+  | _, _ => none
+example : @S2bStatements.mvisitW_C = @Risch.S2b.RadDyn.mvisitW := rfl
+end D_mvisitW_C
+
+section D_mwalkW_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.S2b.RadDyn
+variable {m : ℕ} {D : List ℕ}
+def mwalkW_C (rep : FQRep) (G n : ℕ) (σ : List (FQ m)) (L : List (LedgerE (FQ m)))
+    (sub : List (ExprK (FQ m))) (vs : List (ℕ × AnnC (FQ m))) : Option (WP m D n × WP m D n) := do
+  let st ← vs.foldlM (fun s pa => mvisitW rep G σ L sub s pa.1 pa.2) (⟨0, .base, []⟩ : MSt m D)
+  let ab ← st.get (sub.length - 1)
+  if h : st.n = n then pure (h ▸ ab) else none
+example : @S2bStatements.mwalkW_C = @Risch.S2b.RadDyn.mwalkW := rfl
+end D_mwalkW_C
+
+section D_reduceTop_C
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.S2b.RadDyn
+def reduceTop_C {m n : ℕ} (k : ℕ) (sub : List (ExprK (FQ m))) (vs : List (ℕ × AnnC (FQ m)))
+    (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (rc : RadCert) : Option (SplitCertR m n) := do
+  let rep : FQRep := fun x => Risch.FF.repCanon x
+  let (A, B) ← mwalkW (D := rc.dep.map (symVar k)) rep rc.gens.length n σ Lg sub vs
+  splitFrom k σ Lg rc A B
+example : @S2bStatements.reduceTop_C = @Risch.S2b.RadDyn.reduceTop := rfl
+end D_reduceTop_C
+
 section D_smith_C
 -- ADR 0064 N1.2: C-D13's body, the Smith form (signed off §10; fuel per step, §16.12, signed off 2026-12-12)
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.S2b.RadDyn

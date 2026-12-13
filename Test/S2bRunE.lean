@@ -129,4 +129,30 @@ def pPow : E := .mul s4 (ex (.mul X X))
 #guard runEKind dPowC == "rel"
 #guard runEKind pPow == "rel"
 
+/-! ADR 0064 §16.21–§16.22: an exp generator whose dropped constant `q` mentions a dependent symbol.
+The tower is free and `RadCert.check` holds, but the signed mirror descended the whole argument `v`
+and required `q` free, so it proposed nothing and the run refused `notFree`. Option (a) (the lead,
+2026-12-13): the mirror descends `v − q`, the checker's own free part. All three are `sfIn` and are
+now answered `rel` (refused `notFree` → `rel`, recorded in §16.22; not an `integral` ↔
+`notElementary` flip). -/
+def es2 : E := ex s2
+-- `e^{√2}·e^{x²+√2}`
+def gE1 : E := .mul es2 (ex (.add (.mul X X) s2))
+-- `e^{√2}·√2·e^{x²+√2}`
+def gE2 : E := .mul (.mul es2 s2) (ex (.add (.mul X X) s2))
+-- `e^{√2}·e^{x²}·e^{x+√2}`
+def gE3 : E := .mul es2 (.mul (ex (.mul X X)) (ex (.add X s2)))
+#guard sfIn gE1 && sfIn gE2 && sfIn gE3
+#guard runEKind gE1 == "rel"
+#guard runEKind gE2 == "rel"
+#guard runEKind gE3 == "rel"
+-- control (rule 9 item 11, a producer answer kept): `√2·e^{x²}·eˣ`, answered `rel` through the
+-- mirror before the change, unchanged
+def gEc : E := .mul (.mul s2 (ex (.mul X X))) (ex X)
+#guard sfIn gEc
+#guard runEKind gEc == "rel"
+-- `e^{x²+√2}` alone stays outside (its generator's argument mentions `√2`): refused, as before
+def gEo : E := ex (.add (.mul X X) s2)
+#guard runEKind gEo == "refused notFree"
+
 end Risch.S2b.TestsRunE
