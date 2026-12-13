@@ -1848,6 +1848,8 @@ import Risch.S2b.SmithCorrect
 import Risch.S2b.GensCorrect
 import Risch.S2b.CanonFree
 import Risch.S2b.RadCertCorrect
+import Risch.S2b.RadRun
+import Risch.S2b.WPEval
 import Risch.S2b.E2.WeakNormN4
 import Risch.S2b.E2.WeakNormModel
 import Risch.S2b.E2.Descent
