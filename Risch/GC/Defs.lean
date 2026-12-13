@@ -3,6 +3,7 @@ import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Data.Nat.Factors
 import Risch.Rational.Poly
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 /-!
 # General curves: the G1 definitions (ADR 0025, stage G1a)
@@ -105,6 +106,11 @@ noncomputable def Curve.toPoly {K : Type} [Field K] (C : Curve K) : Polynomial (
 /-- **G1-E1.** `f` over `ℚ(x)`. -/
 noncomputable def Curve.toPolyK {K : Type} [Field K] (C : Curve K) : Polynomial (RatFunc K) :=
   C.toPoly.map (algebraMap (Polynomial K) (RatFunc K))
+
+/-- `F` is absolutely irreducible: irreducible in `K̄[x][y]` (ADR 0065 D-C1-2, signed off 2026-12-13; equivalent to
+irreducibility over `K̄(x)` by Gauss's lemma, `F` being monic in `y`). -/
+def AbsIrr {K : Type} [Field K] (C : Curve K) : Prop :=
+  Irreducible (C.toPoly.map (Polynomial.mapRingHom (algebraMap K (AlgebraicClosure K))))
 
 /-- **G1-E1.** The function field `ℚ(x)[y]/(f)` (a field under `Fact (Irreducible C.toPolyK)`). -/
 abbrev FF {K : Type} [Field K] (C : Curve K) := AdjoinRoot C.toPolyK
