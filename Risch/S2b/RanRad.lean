@@ -828,10 +828,11 @@ section Signed
 
 /-- The radical route's choice passes its checks, and its parts are run. -/
 theorem radRoute_spec (P : (m : ℕ) → RunParamsE (FQ m)) (rad : RelProp) (pp : PtProp)
-    (rep : FQRep) {k : ℕ} (e₀ : ExprK (FQ k)) (o : RepOutC (FQ k) (FQ (k + nEL e₀))) (rc : RadCert)
+    (rep : FQRep) {k : ℕ} (e₀ : ExprK (FQ k)) (c : RepCertC (FQ k) (FQ (k + nEL e₀)))
+    (o : RepOutC (FQ k) (FQ (k + nEL e₀))) (rc : RadCert)
     (sc : SplitCertR (k + nEL e₀) o.n)
     (parts : List (Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f))
-    (hr : radRoute P rad pp rep e₀ o = some (rc, sc, parts)) :
+    (hr : radRoute P rad pp rep e₀ c o = some (rc, sc, parts)) :
     rc.check rep k (cfFQ rep k (nEL e₀)).σ o.ledger = true ∧
     sc.check k (cfFQ rep k (nEL e₀)).σ o.ledger rc o.top = true ∧
     (∀ j ∈ rc.dep, towerFreeOfVar rep (symVar k j) o.T = true) ∧
@@ -860,7 +861,7 @@ theorem radRoute_sound (rad : RelProp) (pp : PtProp) (rep : FQRep) {k : ℕ} (e�
       (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hd : o.descent = none) (hW : c.hasW = false)
     (rc : RadCert) (sc : SplitCertR (k + nEL e₀) o.n)
     (parts : List (Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f))
-    (hr : radRoute P rad pp rep e₀ o = some (rc, sc, parts))
+    (hr : radRoute P rad pp rep e₀ c o = some (rc, sc, parts))
     (C L : Type) [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
     (κ : FQ k →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
@@ -872,7 +873,7 @@ theorem radRoute_sound (rad : RelProp) (pp : PtProp) (rep : FQRep) {k : ℕ} (e�
       HasElementaryIntegral L (e₀.eval ((algebraMap C L).comp κ) S X)) ∧
     (parts.any (fun pr => match pr.2 with | .notElementary => true | _ => false) = true →
       ¬ HasElementaryIntegralAnyConstants L (e₀.eval ((algebraMap C L).comp κ) S X)) := by
-  obtain ⟨hrc, hsc, htf, rfl⟩ := radRoute_spec P rad pp rep e₀ o rc sc parts hr
+  obtain ⟨hrc, hsc, htf, rfl⟩ := radRoute_spec P rad pp rep e₀ c o rc sc parts hr
   exact ⟨fun hall => radRel_integral_sound P hP rep e₀ c o h hW rc sc hrc hsc htf κ hconst hC S X
       hX hgen hdef hyp hall,
     fun hne => radRel_notElementary_sound P hP rep e₀ c o h hW rc sc hrc hsc htf κ hconst hC S X
