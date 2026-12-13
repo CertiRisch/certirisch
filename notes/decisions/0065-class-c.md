@@ -1745,3 +1745,7 @@ checks. Same ~18,200 stop."
 *Size:* 9,309 library lines added in `Risch/` since the design branch (`git diff --numstat origin/adr65-c1...HEAD -- Risch`). The remaining
 `TragerFacts` is estimated at 500–1,200 lines: projected C1 total about 9,800–10,500 (estimate 7,500–14,000; stop
 ~18,200).
+
+**Sign-off (the lead, 2026-12-13), verbatim:** "checkAccept and the statement checks (Test/Adr65Statements.lean,
+scripts/test_adr65_statements.py) signed off; condition: pin absIrrDecide_complete in the same file before C1's
+gate. Continue with TragerFacts; when T9 is unconditional, finish the statement checks and gate C1."
