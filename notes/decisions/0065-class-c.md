@@ -1301,6 +1301,157 @@ The decision is total: Step 0 and Steps 1–4 always end in one of the three row
   irreducibility-over-`ℚ(x)` certificate.
 - **D-C1-4.** The separability patch (§10.9a.2) lands in C1 (L2 rewrites the same file), not C5.
 
+### 11.6a The four decisions: exact texts and evidence (2026-12-13; for sign-off)
+
+The lead (2026-12-13): "resume the C1 prototype and bring D-C1-1..4 with exact texts and evidence for sign-off". Every
+Lean file below was compiled with `scripts/heavy_run.sh --light scripts/capped.sh 16384 -- lake env lean` against the
+build in `~/scratch/wt-adr62h`, whose `Risch/GC`, `lakefile.toml` and `lake-manifest.json` are identical to `main`'s
+(`git diff --stat` empty). The PARI prototype is in §11.10a.
+
+**D-C1-1: (c4′) chain witnesses replace (c4)'s enumeration (a change to the trust base, `Risch/GC/Defs.lean`).**
+
+*Exact text.* Two new `MaxCert` fields, and `checkMaxAt`'s (c4) clause replaced by `checkChain c c.k c.ch c.chW n
+((List.range n).map G)`:
+
+```lean
+  /-- (c4′) levels `I₂, …, I_k` of the chain, each a list of generators in coordinates -/
+  ch : List (List (List (Poly K)))
+  /-- (c4′) `chW[j][a][b]`: coordinates, over the generators of level `j + 2`, of `G_a · (generator b of level j + 1)` -/
+  chW : List (List (List (List (Poly K))))
+
+/-- Level `j + 1` (`j = 0`: the trace-radical generators `G`). -/
+def chLevel (ch : List (List (List (Poly K)))) (G : List (List (Poly K))) (j : ℕ) : List (List (Poly K)) :=
+  if j = 0 then G else ch.getD (j - 1) []
+
+/-- **(c4′)** `G_a · I_j ⊆ I_{j+1}` for `1 ≤ j < k` (coordinate witnesses), and `I_k ⊆ p·O`. -/
+def checkChain (c : MaxCert K) (k : ℕ) (ch : List (List (List (Poly K)))) (chW : List (List (List (List (Poly K)))))
+    (n : ℕ) (G : List (List (Poly K))) : Bool :=
+  1 ≤ k && ch.length + 1 == k && G.length == n &&
+  (List.range (k - 1)).all (fun j =>
+    let L := chLevel ch G j
+    let L' := chLevel ch G (j + 1)
+    (List.range n).all fun a => (List.range L.length).all fun b =>
+      let wt := ((chW.getD j []).getD a []).getD b []
+      wt.length == L'.length &&
+      leqN n (cmul c n (G.getD a []) (L.getD b []))
+        ((List.range L'.length).foldl (fun acc t => ladd acc (lscale (lget wt t) (L'.getD t []))) [])) &&
+  (chLevel ch G (k - 1)).all (fun v => v.length ≤ n && v.all fun x => x % c.p == 0)
+```
+
+*Soundness (paper; the Lean proof replaces `hk` in `Maximal.lean`).* By induction on `j`, every product of `j`
+generators of `I` lies in the `ℚ[x]`-span of level `j`: level 1 is `G`, and `G_a·Σ q_b L_j[b] = Σ q_b G_a L_j[b]`,
+each term in the span of level `j + 1` by its witness. Elements of `I` are `ℚ[x]`-combinations of the `G_a`, so by
+multilinearity every product of `k` elements of `I` lies in the span of level `k`, whose generators are `p·(elements of
+O)`. That is `Hyp.pow_sub` (`Round2.lean`), which is all (c4) feeds. Cost: `k·n·r` products (`r` generators per level,
+`r ≤ n` suffices since `p^j·O ⊆ Iʲ`), against today's `nᵏ`.
+
+*Evidence.* `~/scratch/adr65/c1/c4chain/C4.lean` (rc = 0): the exact text above, as a stand-alone function (the
+`MaxCert` fields passed as arguments, since the probe does not change `Defs.lean`), on the cusp `y² = x³` with
+`Test/GCChecks.lean`'s basis and table (`k = 2`). The honest chain is accepted, and today's (c4) agrees on the same
+data. **Eight forgeries rejected**: last level not in `pO`; the same with witnesses matched to the bad level; a wrong
+witness for `b₁·b₁`; `k = 1` with no chain (`I ⊄ pO`); a level-count mismatch; `k = 0`; a missing generator; a level
+too small to hold the products. These become permanent tests. The cost table (`nᵏ` against the chain) is in §11.10a.
+
+*What changes besides `Defs.lean`.* `Maximal.lean`'s `hk` (its proof only); `Test/GCChecks.lean`'s certificates
+re-emitted with chains (one-time producer); the statement checks that pin `MaxCert`/`checkMaxAt` text updated. The
+trust base gets smaller in cost, not in what it checks: (c4′) proves the same `Hyp.pow_sub`.
+
+**D-C1-2: the definition `AbsIrr`, and the decision placed in C1.**
+
+*Exact text* (in `Risch/GC/Defs.lean`, beside `Curve.toPoly`):
+
+```lean
+/-- `F` is absolutely irreducible: irreducible in `K̄[x][y]`. -/
+def AbsIrr {K : Type} [Field K] (C : Curve K) : Prop :=
+  Irreducible (C.toPoly.map (Polynomial.mapRingHom (algebraMap K (AlgebraicClosure K))))
+```
+
+This replaces §11.5's draft text (irreducibility over `ℚ̄(x)` through `RatFunc.map`). The two agree because `F` is
+monic in `y` and `K̄[x]` is integrally closed: Gauss's lemma, `Polynomial.Monic.irreducible_iff_irreducible_map_fraction_map`
+(`#check`ed on the pin, `~/scratch/adr65/c1/absirr/A1.log`). The new form is generic in `K` (milestone 4's `Kᵢ`),
+elaborates directly, and makes the sanity tests short.
+
+*Sanity tests, proved* (`~/scratch/adr65/c1/absirr/A2.lean`, rc = 0; axioms of both `propext, Classical.choice,
+Quot.sound`):
+- `absIrr_Cpos : AbsIrr ⟨2, [pC (-1) * pX, 0]⟩` (`y² − x`; Eisenstein at `x` over `ℚ̄[x]`, Mathlib's
+  `Polynomial.irreducible_of_eisenstein_criterion`);
+- `not_absIrr_Cneg : ¬ AbsIrr ⟨2, [pC (-2) * pX ^ 2, 0]⟩` (`y² − 2x²`, irreducible over `ℚ(x)` but
+  `(y − √2·x)(y + √2·x)` over `ℚ̄`, with `√2` from `IsAlgClosed.isSquare`).
+
+The second is the case that a check of irreducibility over `ℚ(x)` alone gets wrong. So the definition is neither
+vacuous nor equal to irreducibility over `ℚ(x)`. *Placement:* the decision (`absIrrDecide`, §11.5) is in C1, as §5
+assigned.
+
+**D-C1-3: L2 (the reduced-algebra S3/S4) as the route to the acceptance certificate.**
+
+*Exact texts.* A new semantic definition (it does not change the signed-off `OrderBasis.elem`):
+
+```lean
+/-- `E C := AdjoinRoot C.toPolyK`, with no irreducibility assumed. -/
+abbrev E {K : Type} [Field K] (C : Curve K) := AdjoinRoot C.toPolyK
+
+/-- `b_j` in `E C`: as `OrderBasis.elem`, with the denominator inverted in `RatFunc K` before mapping. -/
+noncomputable def OrderBasis.elemR (C : Curve K) (B : OrderBasis K) (j : Fin C.n) : E C :=
+  (∑ i ∈ Finset.range C.n, algebraMap (RatFunc K) (E C) (algebraMap (Polynomial K) (RatFunc K)
+      (CPolynomial.toPoly (lget (B.num.getD j []) i))) * AdjoinRoot.root C.toPolyK ^ i) *
+    algebraMap (RatFunc K) (E C) (algebraMap (Polynomial K) (RatFunc K) (CPolynomial.toPoly (lget B.den j)))⁻¹
+
+theorem span_eq_integralClosure_red (B : OrderBasis K) (c : MaxCert K) (h : checkMax C B c = true) :
+    Submodule.span (Polynomial K) (Set.range (B.elemR C)) = (integralClosure (Polynomial K) (E C)).toSubmodule
+
+theorem elemR_eq_elem [Fact (Irreducible C.toPolyK)] : B.elemR C = B.elem C   -- (`E C` and `FF C` are the same type)
+```
+
+*Evidence: where irreducibility is used today.* `~/scratch/adr65/c1/l2probe/` (`NoFact.lean`, `NoFact.log`): the
+characteristic-free `OrderGlue.lean` + `Maximal.lean` of §10.9a.2 (`NoCZ2.lean`) with every
+`[Fact (Irreducible C.toPolyK)]` deleted (18 occurrences). The result is rc = 1, and the failures fall in four
+groups:
+
+| failing instance or lemma | count | cause | L2's replacement |
+|---|---|---|---|
+| `Inv (FF C)` | 8 | inverses of denominators taken in the field `FF C` (`OrderBasis.elem`, the `bv`/`Dall` algebra, lines 141–191) | invert in `RatFunc K`, then map (`elemR`); denominators are nonzero there |
+| `Fact (Irreducible …)` | 7 | `OrderBasis.elem`/`OrderBasis.span` (`Defs.lean:324`) and their uses | `elemR`, and `span` over it |
+| `Field (FF C)` | 8 | `Round2.lean`'s section variables `[Field L] [Algebra.IsSeparable K L]` in `discr_smul_mem_span`, `traceRad`, `mem_of_local`. Mathlib's `Algebra.discr_isUnit_of_basis` and `Algebra.isIntegral_trace` both need `[Field L]` (signatures `#check`ed, `~/scratch/adr65/c1/names/L2N*.log`) | (i) the discriminant is a unit **from the certificate** (`det T = a·w`, `a ∣ pᵉ`, `w ≠ 0`), not from separability of a field; (ii) a new lemma: for a finite free `K`-algebra and `A` integrally closed, the trace of an element integral over `A` is in `A` (minpoly over `K` divides the integral equation; the charpoly's roots are among its roots) |
+| `Nontrivial (FF C)` | 2 | `AdjoinRoot` of a monic polynomial of degree `≥ 2` | one lemma |
+
+**The abstract Round-2 core needs no domain**: `Hyp`, `mem_of_rad`, `exists_step`, `mem_of_p_mul` and `le_of_hyp`
+are stated over `[CommRing L]` (`Round2.lean:38–130`). `smith_traceRad`'s `[IsDomain A]` is about `A = K[x]`, a
+domain. This answers §11.10's open check: "no zero divisors" is used nowhere in the core. L2's risk is the four rows
+above, chiefly (ii). Estimate unchanged at 1,000–2,000 lines; the risk is lower than v1 feared. *Alternative,
+rejected:* certify irreducibility over `ℚ(x)` first (§11.5).
+
+**D-C1-4: the separability patch lands in C1** (L2 rewrites the same file), not C5.
+
+*Exact text:* §10.9a.2's three changes. The new lemma, verbatim from the probe:
+
+```lean
+theorem isSeparable_of_discr_ne_zero {F L ι : Type*} [Field F] [Field L] [Algebra F L] [Fintype ι]
+    [DecidableEq ι] (b : Module.Basis ι F L) (h : Algebra.discr F b ≠ 0) : Algebra.IsSeparable F L := by
+  by_contra H
+  haveI := b.index_nonempty
+  apply h
+  rw [Algebra.discr_def]
+  have : Algebra.traceMatrix F b = 0 := by
+    ext i j
+    rw [Algebra.traceMatrix_apply, Algebra.traceForm_apply, Algebra.trace_eq_zero_of_not_isSeparable H]
+    rfl
+  rw [this, Matrix.det_zero]
+```
+
+`mem_span_of_checkMaxAt` takes `[Algebra.IsSeparable (RatFunc K) (FF C)]` as an instance argument, and
+`span_eq_integralClosure` derives it from `w ≠ 0` and `a ≠ 0`. `[CharZero K]` is deleted from the two `variable`
+lines. *Evidence:* `~/scratch/adr65/c0/cz/NoCZ3.lean`, rc = 0, no `sorry`, axioms clean, an `example` at `K = ZMod 5`
+(§10.9a.2). For L2 the separability argument moves into the reduced setting: item (i) of D-C1-3 uses the certificate's
+discriminant directly, so the lemma above is needed only for the field case `FF C` (C5's reduced certificates over
+`𝔽_p`, C0 obligation O3).
+
+**`checkMaxAt` and `p = 1` (§11.10's second open check).** Accepted. `~/scratch/adr65/c1/p1/P1.lean` (rc = 0):
+`y² − 2` (`Δ = 8`) with the power basis and a certificate with `c.p = 1`, `e = 0`, `k = 1`, `Ψ = 0`, `R = −1` passes
+`checkMaxAt` and `checkMax`. Controls: a wrong table entry, and `w = 0`, are rejected. This is sound: at `p = 1` the
+local conditions are vacuous, and maximality comes from (c1)–(c2) with `det T` a constant. It never arises on a valid
+input: if `Δ = disc_y F` is a nonzero constant, `F` defines an étale cover of `𝔸¹` over `ℚ̄`, which is trivial (char.
+0), so `F` splits over `ℚ̄(x)` and is not absolutely irreducible. The §11.8 row is updated accordingly.
+
 ### 11.7 Statements to be signed off at the end of C1's design (Lean shapes; names provisional)
 
 - **D1 `diagQX`** (untrusted helper, with a spec): `diagQX M = (U, Ui, V, Vi, d)` with `U·M·V = diag d`, `U·Ui = 1`,
@@ -1331,7 +1482,7 @@ The decision is total: Step 0 and Steps 1–4 always end in one of the three row
 | setting | what happens |
 |---|---|
 | `Δ = 0` | refused, no witness |
-| `Δ` constant (`p = 1`) | no round; `Λ₀` is maximal, and the certificate has `p = 1`. Whether `checkMaxAt` accepts `p = 1` is to be checked at the build; if not, add the case |
+| `Δ` constant (`p = 1`) | never on a valid input (§11.6a: an étale cover of `𝔸¹_ℚ̄` is trivial, so `F` is not absolutely irreducible); `checkMaxAt` accepts `p = 1` (§11.6a, `P1.lean`), so the producer needs no special case |
 | `n = 1` | excluded by `Valid` (`2 ≤ n`) |
 | `F` reducible over `ℚ(x)` | refused: `E` has an idempotent `e ≠ 0, 1` in `H⁰`, so `h ≥ 2` and `c := e` (needs L2 for the totality of this row) |
 | `F` irreducible over `ℚ(x)` but not over `ℚ̄(x)` (`y² − 2x²`, `y³ − 2`) | `h = [ℚ̃ : ℚ] ≥ 2` (the field of constants); refused with `(c, m)` |
@@ -1376,5 +1527,5 @@ A PARI/GP prototype of exactly this design was running when this draft was writt
 §10's three curves, `Test/GCChecks.lean`'s curves, a high-multiplicity singularity, and six inputs that must be refused,
 with negative controls for the refusal certificate. Its results will be recorded in §11.10a before sign-off.
 
-Not done: any Lean. Not checked: where `Round2.le_of_hyp` uses "no zero divisors" (L2's risk), and whether
-`checkMaxAt` accepts `p = 1`. Both are first steps of the build.
+Not done: any Lean in `Risch/`. The two open checks are settled (§11.6a): `Round2`'s core uses no domain hypothesis,
+and `checkMaxAt` accepts `p = 1`.
