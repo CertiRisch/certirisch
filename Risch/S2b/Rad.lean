@@ -1,4 +1,5 @@
 import Risch.S2b.Rel
+import Risch.FF.Canon
 
 /-!
 # ADR 0064 N1-D1–D4: radical certificates (signed off 2026-12-11; amended at §10 and A1, 2026-12-12)
@@ -76,13 +77,19 @@ by the run). -/
 def freeMono (σ : List (FQ m)) (Lg : List (LedgerE (FQ m))) (zs : List ℤ) : FQ m :=
   (Lg.zip zs).foldr (fun en acc => (en.1.b σ) ^ en.2 * acc) 1
 
-/-- `x` mentions none of the dependent symbols. -/
-def depFree (rep : FQRep) (k : ℕ) (dep : List ℕ) (x : FQ m) : Bool :=
-  dep.all fun j => freeOfVar rep (symVar k j) x
+/-- **(ADR 0064 §16.16 (R1), signed off 2026-12-13)** The canonical representative (`repCanon`): the
+run's freeness checks read it, whatever representative the run was given, so they are complete for
+every lawful one. -/
+def canonRep : FQRep := fun x => Risch.FF.repCanon x
 
-/-- `x`'s denominator mentions none of the dependent symbols (so `x ∈ R_D`). -/
+/-- `x` mentions none of the dependent symbols (read on the canonical representative, (R1)). -/
+def depFree (rep : FQRep) (k : ℕ) (dep : List ℕ) (x : FQ m) : Bool :=
+  dep.all fun j => freeOfVar canonRep (symVar k j) x
+
+/-- `x`'s denominator mentions none of the dependent symbols (so `x ∈ R_D`; read on the canonical
+representative, (R1)). -/
 def depDenFree (rep : FQRep) (k : ℕ) (dep : List ℕ) (x : FQ m) : Bool :=
-  dep.all fun j => denFreeOfVar rep (symVar k j) x
+  dep.all fun j => denFreeOfVar canonRep (symVar k j) x
 
 /-- The coefficient list is one per entry, zero on the dependent entries and on absolute log
 entries. -/

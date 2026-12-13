@@ -943,6 +943,52 @@ entry.
   `adr62-m4`), on the lead's question whether anything in P6–P8 needs K1 as an instance of the plane
   model. The entry was added at the lead's request (2026-12-10).
 
+## 43. N1-S4's headline `integrateE_completeOn_N1` holds only modulo R2 (`freeE` on the free entries)
+
+- **What:** the signed headline (ADR 0064 N1-S4,
+  `ExpCompleteOn (fun e₀ => S2bInW₂ rep e₀ ∨ S2bInN1 rep e₀) (runE (towerBuilderFQ k) rep)` for
+  every lawful `rep`) is **not proved**. On main is `integrateE_completeOn_N1_of_R2`. It has the
+  signed statement, plus one hypothesis, R2.
+- **R2, exactly.** For every `e₀` with `S2bInN1 rep e₀`, every certificate `c` with
+  `buildFQ rep k e₀ = .ok c` and `c.descent = none`, and the run's Smith-form certificate
+  (`gensOf c.ledger (splitLedger σ c.ledger).1 (splitLedger σ c.ledger).2 = some (gens, ders)`):
+  `freeE rep ptDyn k (nEL e₀) (c.ledger.filter fun ent => !(RadCert.mk gens ders).dep.contains ent.idx) = true`.
+  So the free entries, meaning the ledger without the dependent ones, are certified free. This is
+  the fourth of the radical route's checks (`radRoute`'s `ok`). The other three are proved
+  (`reduceTop_ok`, `radCert_check_ok`, `RadFlatRun` (i)).
+- **Where:** `Risch/S2b/RadComplete.lean` (`integrateE_completeOn_N1_of_R2`, `runE_total_N1`,
+  `fromBuilder_decided_N1`, `relRoute_decided_N1`: R2 is the hypothesis `hR2`). Also
+  `notes/decisions/0064-notfree.md` § "16.24 N1-S4: (R1) and (R3) proved, R2 left as known debt…".
+- **Why it is debt:** R2 follows from `freeE_complete` once the free sub-ledger is `LedgerFree`.
+  That has two halves:
+  - **The exponents' half (Q-independence of the free entries' `a`).** This is likely from
+    `splitLedger` itself, but not yet proved. `splitLedger` keeps an exp entry free only when
+    `spanQS` finds no coordinates over the earlier free exponents, and every log entry is free with
+    `a = c·σ_i` for a fresh symbol `σ_i`. So the free exponents are built greedily as a basis.
+    Needed: `spanQS`'s completeness (no coordinates means not in the span), and the freshness of a
+    log entry's symbol with respect to the earlier entries' data (the ordering facts of
+    `bpass_OI` / `Risch/TB/NL/OrdPass.lean`, linear part only).
+  - **The log bases' half (the free log entries' `b` multiplicatively independent up to sign).**
+    Step 4 proves `LedgerFree` of the whole ledger through `ledgerFree_of_ord`
+    (`Risch/TB/NL/FreeL.lean`, with `OrdPass`/`OrdStep`, about 960 lines). That argument realizes
+    the ledger by a **field** homomorphism `κ'' : FQ (k+J) → M(r)`, which is injective. It then
+    uses injectivity at every step, for example `rel_zero` and the "`σ_ℓ^z ∉ SymF`" facts read
+    through `κ''`.
+    - Here no such map exists. N1's readings send the dependent symbols to algebraic values
+      (`σ_√2 ↦ √2`), and a field homomorphism must send the independent variables of `FQ` to
+      algebraically independent values.
+    - So the ledger is read only through `ψ : R_D →+* ℂ` on the subring `R_D = F[σ_D]`, which is
+      not injective. Step 4's argument does not transfer as it stands.
+    - A proof has to run the structure argument on the free sub-ledger through ψ. It needs ψ's
+      readings of the free entries (`LedgerIndepN1`'s consistency), the algebraic independence of
+      the free used symbols' values, and the kernel of `E` on `cS r`.
+- **Suggested fix:** prove the exponents' half from `splitLedger`, and the log bases' half by a
+  ψ-based variant of `ledgerFree_of_ord` restricted to the free entries. Then discharge `hR2` in
+  `integrateE_completeOn_N1_of_R2` to obtain the signed `integrateE_completeOn_N1`. Estimate:
+  400–700 raw lines (ADR 0064 §16.24). Radical constants are paused (the lead, 2026-12-13), so this
+  is not scheduled.
+- **Found by:** ADR 0064 N1-S4, §16.23–§16.24.
+
 ## 44. C1's Round-2 producer is slow on the §10 test curves (decision 5: speed-ups after measurement)
 
 - **What:** the reference producer `Risch/GC/R2Prod.lean` (with the chain producer `Risch/GC/ChainProd.lean`) is

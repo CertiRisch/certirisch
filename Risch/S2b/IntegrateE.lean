@@ -126,7 +126,7 @@ def radRoute (P : (m : ℕ) → RunParamsE (FQ m)) (rad : RelProp) (pp : PtProp)
   let cf := cfFQ rep k (nEL e₀)
   let ok := fun (cand : RadCert × SplitCertR (k + nEL e₀) o.n) =>
     cand.1.check rep k cf.σ o.ledger && cand.2.check k cf.σ o.ledger cand.1 o.top &&
-      cand.1.dep.all (fun j => towerFreeOfVar rep (symVar k j) o.T) &&
+      cand.1.dep.all (fun j => towerFreeOfVar canonRep (symVar k j) o.T) &&
       freeE rep pp k (nEL e₀) (o.ledger.filter fun ent => !cand.1.dep.contains ent.idx)
   match (rad (e₀.mapC cf.ι).subterms c.visit cf.σ o.ledger o.top).find? ok with
   | none => none

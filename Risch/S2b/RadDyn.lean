@@ -104,10 +104,12 @@ def pivot (D B t : ℕ) : ℕ → Mat × Mat × Mat → Mat × Mat × Mat
       else pivot D B t fuel (A, U, W)
 
 /-- **The Smith form (untrusted).** `(S, U, W)` with `S = U·M·V` diagonal for some unimodular `V`
-(not kept), `U` unimodular and `W = U⁻¹`. No divisibility chain is needed. -/
+(not kept), `U` unimodular and `W = U⁻¹`. No divisibility chain is needed. **(ADR 0064 §16.12, signed
+off 2026-12-12)** Each pivot step's fuel is `2 + Σ|A|` of the current matrix: a step's unfinished
+rounds strictly lower its pivot's absolute value, which starts at most `Σ|A|`. -/
 def smith (M : Mat) (D B : ℕ) : Mat × Mat × Mat :=
-  let fuel := 2 + (M.map fun r => (r.map Int.natAbs).sum).sum
-  (List.range (min D B)).foldl (fun s t => pivot D B t fuel s) (M, eye D, eye D)
+  (List.range (min D B)).foldl (fun s t => pivot D B t (2 + (s.1.map fun r => (r.map Int.natAbs).sum).sum) s)
+    (M, eye D, eye D)
 
 /-! ## `gensOf` -/
 
@@ -351,7 +353,9 @@ def MSt.push (s : MSt m D) (st : StepK ↥(subD m D) s.n) (p : ℕ)
     (s.val.map fun pv => (pv.1, (pv.2.1.map fun u => (u.1, LvlK.up u.2),
       pv.2.2.map fun u => (u.1, LvlK.up u.2)))) ++ [(p, f)]⟩
 
-/-- One mirrored visit (values only; the run's checks are not repeated). `V` variables (`D ++ T`). -/
+/-- One mirrored visit (values only; the run's checks are not repeated). `V` variables (`D ++ T`).
+An exp generator's argument descends `v − q`, the checker's own free part (ADR 0064 §16.22, option (a),
+signed off 2026-12-13); `q` itself may contain dependent symbols. -/
 def mvisitW (rep : FQRep) (G : ℕ) (σ : List (FQ m)) (L : List (LedgerE (FQ m)))
     (sub : List (ExprK (FQ m))) (s : MSt m D) (p : ℕ) (a : AnnC (FQ m)) : Option (MSt m D) := do
   let V := D.length + G
@@ -378,9 +382,8 @@ def mvisitW (rep : FQRep) (G : ℕ) (σ : List (FQ m)) (L : List (LedgerE (FQ m)
       let t : WP m D (s.n + 1) × WP m D (s.n + 1) := (WP.cst V (LvlK.t s.n), WP.cst V 1)
       pure (s.push (.log v hv) p (fadd t (WP.neg hc.1, hc.2)))
   | .exp b, .genE d c q mm => do
-      let v ← descendLv rep (val (← ch b))
-      let qk ← toKF rep D q
-      let arg := (v - LvlK.cst s.n qk + combZ (vecOf c s.n) s.T.theta) / ((d : ℕ) : LvlK ↥(subD m D) s.n)
+      let w ← descendLv rep (val (← ch b) - LvlK.cst s.n q)
+      let arg := (w + combZ (vecOf c s.n) s.T.theta) / ((d : ℕ) : LvlK ↥(subD m D) s.n)
       let cb ← constWP (D := D) rep G (s.n + 1) (combB σ L mm)
       let r : LvlK ↥(subD m D) (s.n + 1) :=
         npowB (LvlK.t s.n) d * LvlK.up (radProdK (fun j => - vecOf c s.n j) s.T.rad)

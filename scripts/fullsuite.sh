@@ -148,6 +148,8 @@ case "${FULLSUITE_STEPS:-real}" in
     step "s2b statements negative control" 1 python3 scripts/test_s2b_statements.py
     step "adr59 statements negative control" 1 python3 scripts/test_adr59_statements.py
     step "adr60 statements negative control" 1 python3 scripts/test_adr60_statements.py
+    step "adr66 statements negative control" 1 python3 scripts/test_adr66_statements.py
+    step "release statements negative control" 1 python3 scripts/test_release_statements.py
     step "adr57 K0-3 scans negative controls" 1 python3 scripts/test_adr57k03_scans.py
     step "t1 interleave selftest" 1 scripts/test_t1_interleave.sh
     step "k0 compatibility negative control" 1 python3 scripts/test_k0_compat.py

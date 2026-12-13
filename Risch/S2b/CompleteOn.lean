@@ -63,7 +63,10 @@ pass of pass 1 from every reached choice (as `NoWitRun`). The pass's ledger is s
 splits it (`splitLedger`, C-D13's signed body), and then:
 - (i) the tower's generators are free of every dependent symbol (`radRoute`'s own check);
 - (ii) every log entry on which a dependent entry has a nonzero coordinate has an argument free of
-  every dependent symbol (so the radicands `w_g` and the free factors `w′_j` are free). -/
+  every dependent symbol (so the radicands `w_g` and the free factors `w′_j` are free);
+- (iii) **(ADR 0064 §16.13, signed off 2026-12-13)** every ledger entry's data have denominators free of
+  every dependent symbol (`RadCert.check`'s last clause: the ledger lies in `R_D`).
+**(R1, signed off 2026-12-13)** The clauses read the canonical representative (`canonRep`). -/
 def RadFlatRun (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
   let cf := cfFQ rep k (nEL e₀)
   let sub0 := e₀.subterms
@@ -72,9 +75,12 @@ def RadFlatRun (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
     let st := BR.st (bpass cf rn sub sub0 [] [] (some []))
     let deps := (RadDyn.splitLedger cf.σ st.L).2
     let dep := deps.map fun d => (st.L.getD d.1 (.expK 0 0)).idx
-    (∀ j ∈ dep, towerFreeOfVar rep (symVar k j) st.s.T = true) ∧
-    ∀ d ∈ deps, ∀ ir ∈ d.2, ir.2 ≠ 0 → ∀ j ∈ dep,
-      freeOfVar rep (symVar k j) ((st.L.getD ir.1 (.expK 0 0)).b cf.σ) = true
+    (∀ j ∈ dep, towerFreeOfVar canonRep (symVar k j) st.s.T = true) ∧
+    (∀ d ∈ deps, ∀ ir ∈ d.2, ir.2 ≠ 0 → ∀ j ∈ dep,
+      freeOfVar canonRep (symVar k j) ((st.L.getD ir.1 (.expK 0 0)).b cf.σ) = true) ∧
+    ∀ ent ∈ st.L, ∀ j ∈ dep,
+      denFreeOfVar canonRep (symVar k j) (ent.a cf.σ) = true ∧
+        denFreeOfVar canonRep (symVar k j) (ent.b cf.σ) = true
 
 
 /-- **N1-D7″ (new, K; signed off 2026-12-12, ADR 0064 §16.7). The radical algebra is a field**, on every pass of pass 1 from every reached
@@ -98,13 +104,58 @@ def KummerRun (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
             MvPolynomial.X (R := freeField rep k (nEL e₀) dep) g ^ (gens.get g).n -
               MvPolynomial.C (σ := Fin gens.length) (w g)))
 
-/-- **N1-D7 (C-D14‴; amended, (G1) and K; signed off 2026-12-12). N1's scope**: `S2bIn` inputs whose
-pass 1 pushes no witness generator, whose radicals stay out of the tower and the radicands
-(`RadFlatRun`), and whose radical algebra is a field (`KummerRun`).
+open Risch.Analytic in
+/-- **N1-D7‴ (new, (d); signed off 2026-12-13, ADR 0064 §16.19). The free constants are independent, and with the dependent
+symbols read by `ψ` they read the ledger**, on every pass of pass 1 from every reached choice (as
+`RadFlatRun`). The pass's ledger is split as the run splits it (`splitLedger`). There are values `s`
+of the symbols such that the pass's free used symbols (`U`: entries' symbols outside `dep`) have
+values algebraically independent over `κ(FQ k)`, and every reading `κ'` of `FQ (k + J)` extending `κ`
+with the free used symbols at `s`, together with every evaluation `ψ` of `R_D` agreeing with `κ'` on
+`F` with the dependent symbols at `s`, reads every ledger entry consistently in `cS r` (`HypRad`'s
+ledger clause). `LedgerIndep` with the dependent symbols read by `ψ` instead of `κ'`
+(`LedgerIndep` itself is false on every pass with a dependent entry: `σ_d² = 2` at the values). -/
+def LedgerIndepN1 (rep : FQRep) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ) : Prop :=
+  let cf := cfFQ rep k (nEL e₀)
+  let sub0 := e₀.subterms
+  let sub := (e₀.mapC cf.ι).subterms
+  ∃ s : ℕ → ℂ, ∀ rn, Reached cf sub sub0 rn →
+    let st := BR.st (bpass cf rn sub sub0 [] [] (some []))
+    let dep := (RadDyn.splitLedger cf.σ st.L).2.map fun d => (st.L.getD d.1 (.expK 0 0)).idx
+    let U : Set ℕ := {i | (∃ ent ∈ st.L, ent.idx = i) ∧ i ∉ dep}
+    AlgebraicIndependent κ.fieldRange (fun i : U => s i) ∧
+    ∀ (κ' : FQ (k + nEL e₀) →+* ℂ) (ψ : radRing rep k (nEL e₀) dep →+* ℂ),
+      (∀ c₀, κ' (cf.ι c₀) = κ c₀) → (∀ i ∈ U, κ' (cf.σ.getD i 0) = s i) →
+      (∀ y (hy : y ∈ radRing rep k (nEL e₀) dep), y ∈ freeField rep k (nEL e₀) dep →
+        ψ ⟨y, hy⟩ = κ' y) →
+      (∀ j ∈ dep, ∀ hj : cf.σ.getD j 0 ∈ radRing rep k (nEL e₀) dep, ψ ⟨_, hj⟩ = s j) →
+      ∀ ent ∈ st.L, ∃ (ha : ent.a cf.σ ∈ radRing rep k (nEL e₀) dep)
+          (hb : ent.b cf.σ ∈ radRing rep k (nEL e₀) dep),
+        algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, ha⟩) ∈ (cS r).A ∧ match ent with
+          | .logK _ _ _ true =>
+              (cS r).E (2 * algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, ha⟩)) =
+                algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, hb⟩) ^ 2
+          | _ => (cS r).E (algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, ha⟩)) = algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, hb⟩)
+
+open Risch.Analytic in
+/-- **N1-D7⁗ (new, (d); signed off 2026-12-13, ADR 0064 §16.19). N1's class with independent free constants** (as step 4's
+`InTransClassI`, at the same `κ`, `r`): defined at real parameter values, transcendental chain there,
+and `LedgerIndepN1` there. -/
+def InTransClassN1 (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
+  ∃ (κ : FQ k →+* ℂ) (r : ℝ), RealK κ ∧
+    e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) ∧
+    ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀ ∧
+    LedgerIndepN1 rep e₀ κ r
+
+/-- **N1-D7 (C-D14‴; amended, (G1), K and (d); signed off 2026-12-12, (d) 2026-12-13). N1's scope**:
+`S2bIn` inputs whose pass 1 pushes no witness generator, whose radicals stay out of the tower and the
+radicands (`RadFlatRun`), whose radical algebra is a field (`KummerRun`), and whose free constants are
+independent at the values where the input is defined (`InTransClassN1`). `HypRad`'s degree clause is
+not stated: it follows from `KummerRun` and `LedgerIndepN1`.
 Perfect-power radicands with a zero-divisor denominator (`e^{x²}/(√4 + 2)`) are outside. The
 perfect-power reduction (PP, ADR 0064 §16.2) is known debt. -/
 def S2bInN1 (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
-  S2bIn e₀ ∧ NoWitRun (cfFQ rep k (nEL e₀)) e₀ ∧ RadFlatRun rep e₀ ∧ KummerRun rep e₀
+  S2bIn e₀ ∧ NoWitRun (cfFQ rep k (nEL e₀)) e₀ ∧ RadFlatRun rep e₀ ∧ KummerRun rep e₀ ∧
+    InTransClassN1 rep e₀
 
 /-- **C-D15″ (v3). The zero-log rebuild of the headline** (untrusted; body at S2b-W: the builder
 re-run with `σᵢ ↦ 0` for the zero log entries, its certificate re-checked by the run). -/
