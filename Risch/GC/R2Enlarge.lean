@@ -149,4 +149,28 @@ theorem kernel_coords {R : Type*} [CommRing R] {m n : ℕ} {p : R} (U : Matrix (
     · simp
   rwa [this] at h1
 
+/-- **The enlarged basis spans the generators (T1).** For an `n × 2n` generator matrix `M` with
+`U·M·V = D` rectangular-diagonal, `Ui·U = 1`, `Vi·V = 1`: the last `n` columns of `M·V` are zero, so every
+`M·y` is a combination of the first `n` columns of `M·V` (the `.enlarge` branch's new basis). -/
+theorem colspan_first {R : Type*} [CommRing R] {n : ℕ} (M : Matrix (Fin n) (Fin (n + n)) R)
+    (U Ui : Matrix (Fin n) (Fin n) R) (V Vi : Matrix (Fin (n + n)) (Fin (n + n)) R)
+    (D : Matrix (Fin n) (Fin (n + n)) R) (hUMV : U * M * V = D) (hUi : Ui * U = 1) (hV : Vi * V = 1)
+    (hD : ∀ (r : Fin n) (j : Fin (n + n)), r.1 ≠ j.1 → D r j = 0) (y : Fin (n + n) → R) :
+    ∃ z : Fin n → R, Matrix.mulVec M y = fun r => ∑ j : Fin n, (M * V) r (Fin.castAdd n j) * z j := by
+  have hV' : V * Vi = 1 := mul_eq_one_comm.1 hV
+  have hMV : M * V = Ui * D := by
+    calc M * V = Ui * U * M * V := by rw [hUi, Matrix.one_mul]
+      _ = Ui * D := by rw [← hUMV]; simp only [Matrix.mul_assoc]
+  have hzero : ∀ (r : Fin n) (j : Fin n), (M * V) r (Fin.natAdd n j) = 0 := by
+    intro r j
+    rw [hMV, Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun t _ => ?_
+    rw [hD t _ (by simp [Fin.natAdd]; omega), mul_zero]
+  refine ⟨fun j => Matrix.mulVec Vi y (Fin.castAdd n j), ?_⟩
+  funext r
+  have : Matrix.mulVec M y = Matrix.mulVec (M * V) (Matrix.mulVec Vi y) := by
+    rw [Matrix.mulVec_mulVec, Matrix.mul_assoc, hV', Matrix.mul_one]
+  rw [this, Matrix.mulVec, dotProduct, Fin.sum_univ_add]
+  simp only [hzero, zero_mul, Finset.sum_const_zero, add_zero]
+
 end Risch.GC.R2
