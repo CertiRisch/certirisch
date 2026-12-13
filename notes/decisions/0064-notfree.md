@@ -2269,6 +2269,9 @@ Here `B̃` is the mirrored walk's denominator `B`, read in `K[T]/I`. `K` is the 
   `σ₁ − σ₂` makes `B̃ = 0`, where `σ₁ = e^{log 2/2}` and `σ₂ = e^{log 8/6}` are both `√2`. The run computes
   with the `σ` symbolic, so `σ₁ − σ₂ ≠ 0` there. Only the input's definedness excludes this input: the
   realized value is `0`. So (F2) needs the real-value reading.
+  **(Corrected at §16.19: this example cannot arise.** The builder relates the two log bases, and the
+  Smith form derives `σ₂` from the same generator as `σ₁`, so `σ₁ − σ₂` is `0` in `K[T]/I`. (F2) still
+  needs an assumption, but the reason is a different one.)
 
 **Why the reading is not 200–500 (my estimate at §16.15).** That estimate assumed the dependent symbols
 could be read through a ring map defined on the free constants. No such map is available. The free
@@ -2311,3 +2314,164 @@ The midpoint is above the 10,500 trigger, and (F2) alone is 3 to 6 times §16.15
 
 I recommend (b) if a run-state clause on inverted values is acceptable, otherwise (a) with a new
 trigger. (F1) and the rest are needed under every option.
+
+### 16.19 (F2) under option (d): the amended `S2bInN1`, the √2 example, re-estimate (2026-12-13; for sign-off)
+
+**The lead's decision (2026-12-13), verbatim:** "(F2): option (d): add to S2bInN1 (N1-S4's class) the
+same independence condition N1's answers assume: LedgerIndep for the free constants plus the radical
+degree clause, as step 4's InTransClassI does. Then the evaluation κ′ is a ring map and (F2) follows
+from definedness. Bring the amended S2bInN1 text. Also check whether the σ₁ = e^{log2/2},
+σ₂ = e^{log8/6} example can actually arise given how the builder relates log bases. Re-estimate with
+(d); trigger stays 10,500."
+
+**1. The √2 example cannot arise.** I ran it through the run's builder and `repOfC`, with
+`splitLedger` and `gensOf` (`~/scratch/adr64s4/F2Ex.lean`, under `capped.sh`):
+
+| input | ledger | free | deps | generators |
+|---|---|---|---|---|
+| `2^{1/2}·8^{1/6}·e^{x²}` | `log₀, exp₁, exp₂` | 1 | 2 | one, order 2 |
+| `8^{1/6}·2^{1/2}·e^{x²}` | `log₀, exp₁, exp₂` | 1 | 2 | one, order 6 |
+| `6^{1/2}·2^{1/2}·3^{1/2}·e^{x²}` (control) | `log₀, exp₁, log₂, exp₃, exp₄` | 2 | 3 | two, orders 2, 2 |
+| `2^{1/2}·e^{x²}` (control) | `log₀, exp₁` | 1 | 1 | one, order 2 |
+
+- **The log step relates the bases.** `logConstAnn` asks `opsFQ.logRel` for a multiplicative relation
+  between the new argument and the ledger's log arguments: `relAt` compares prime exponent vectors at
+  evaluation points, and the relation is re-checked symbolically. So `log 8` is rewritten as `3·σ₀`
+  (`σ₀ = log 2`), with no new entry, and in the control `log 3` is rewritten as `log 6 − log 2`.
+- **Both radicals stay as separate dependent entries.** But they have the same coordinate (½ on
+  `σ₀`), so `gensOf` gives one generator `θ` with `θ² = 2` and derives both symbols from it. In `K[T]/I`
+  both are `T`, so `σ₁ − σ₂` is `0`. The run never inverts it, and an input that does is undefined.
+  §16.18's example is wrong (corrected there).
+- **A side finding: the scope depends on visit order.** Visited the other way round (third row's
+  order reversed), `log 8` comes first, so the generator is `θ⁶ = 8`. Then `F[T]/(T⁶ − 8)` is not a
+  field (`T⁶ − 8 = (T² − 2)(T⁴ + 2T² + 4)`), `KummerRun` fails, and the input is outside N1. This is
+  the perfect-power debt (PP, §16.2), reached through an order rather than a written `√4`. It adds no
+  new debt, but the debt entry should name this route.
+- **Where (F2) can really fail.** The builder detects the ℚ-linear relations between exponents and
+  the multiplicative relations between log arguments, and the Smith form turns them into the
+  generators' relations. A failure of (F2) without (d) needs an algebraic relation between the *free*
+  symbols' values (`log 2`, `log 3`, `e`, `e^{e}`, …) that the builder does not detect. I know of no
+  such input, and none can be ruled out without a transcendence theorem, so an assumption is still
+  needed. (d) is that assumption.
+
+**2. The amended text (for sign-off).** It type-checks against `adr64-s1` (`2e5fcbac`), in
+`~/scratch/adr64s4/N1D7d.lean` under `capped.sh`. Two new definitions are added to
+`Risch/S2b/CompleteOn.lean`, and `S2bInN1` gets one more conjunct.
+
+```lean
+open Risch.Analytic in
+/-- **N1-D7‴ (new, (d)). The free constants are independent, and with the dependent symbols read by
+`ψ` they read the ledger**, on every pass of pass 1 from every reached choice (as `RadFlatRun`). The
+pass's ledger is split as the run splits it (`splitLedger`). There are values `s` of the symbols such
+that the pass's free used symbols (`U`: entries' symbols outside `dep`) have values algebraically
+independent over `κ(FQ k)`, and every reading `κ'` of `FQ (k + J)` extending `κ` with the free used
+symbols at `s`, together with every evaluation `ψ` of `R_D` agreeing with `κ'` on `F` with the
+dependent symbols at `s`, reads every ledger entry consistently in `cS r` (`HypRad`'s ledger clause).
+`LedgerIndep` with the dependent symbols read by `ψ` instead of `κ'` (`LedgerIndep` itself is false on
+every pass with a dependent entry: `σ_d² = 2` at the values). -/
+def LedgerIndepN1 (rep : FQRep) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ) : Prop :=
+  let cf := cfFQ rep k (nEL e₀)
+  let sub0 := e₀.subterms
+  let sub := (e₀.mapC cf.ι).subterms
+  ∃ s : ℕ → ℂ, ∀ rn, Reached cf sub sub0 rn →
+    let st := BR.st (bpass cf rn sub sub0 [] [] (some []))
+    let dep := (RadDyn.splitLedger cf.σ st.L).2.map fun d => (st.L.getD d.1 (.expK 0 0)).idx
+    let U : Set ℕ := {i | (∃ ent ∈ st.L, ent.idx = i) ∧ i ∉ dep}
+    AlgebraicIndependent κ.fieldRange (fun i : U => s i) ∧
+    ∀ (κ' : FQ (k + nEL e₀) →+* ℂ) (ψ : radRing rep k (nEL e₀) dep →+* ℂ),
+      (∀ c₀, κ' (cf.ι c₀) = κ c₀) → (∀ i ∈ U, κ' (cf.σ.getD i 0) = s i) →
+      (∀ y (hy : y ∈ radRing rep k (nEL e₀) dep), y ∈ freeField rep k (nEL e₀) dep →
+        ψ ⟨y, hy⟩ = κ' y) →
+      (∀ j ∈ dep, ∀ hj : cf.σ.getD j 0 ∈ radRing rep k (nEL e₀) dep, ψ ⟨_, hj⟩ = s j) →
+      ∀ ent ∈ st.L, ∃ (ha : ent.a cf.σ ∈ radRing rep k (nEL e₀) dep)
+          (hb : ent.b cf.σ ∈ radRing rep k (nEL e₀) dep),
+        algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, ha⟩) ∈ (cS r).A ∧ match ent with
+          | .logK _ _ _ true =>
+              (cS r).E (2 * algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, ha⟩)) =
+                algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, hb⟩) ^ 2
+          | _ => (cS r).E (algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, ha⟩)) = algebraMap ℂ (M (r : ℂ)) (ψ ⟨_, hb⟩)
+
+open Risch.Analytic in
+/-- **N1-D7⁗ (new, (d)). N1's class with independent free constants** (as step 4's `InTransClassI`,
+at the same `κ`, `r`): defined at real parameter values, transcendental chain there, and
+`LedgerIndepN1` there. -/
+def InTransClassN1 (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
+  ∃ (κ : FQ k →+* ℂ) (r : ℝ), RealK κ ∧
+    e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) ∧
+    ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀ ∧
+    LedgerIndepN1 rep e₀ κ r
+
+/-- **N1-D7 (C-D14‴; amended, (G1), K and (d)). N1's scope**: `S2bIn` inputs whose pass 1 pushes no
+witness generator, whose radicals stay out of the tower and the radicands (`RadFlatRun`), whose
+radical algebra is a field (`KummerRun`), and whose free constants are independent at the values where
+the input is defined (`InTransClassN1`). … (rest of the docstring unchanged) -/
+def S2bInN1 (rep : FQRep) (e₀ : ExprK (FQ k)) : Prop :=
+  S2bIn e₀ ∧ NoWitRun (cfFQ rep k (nEL e₀)) e₀ ∧ RadFlatRun rep e₀ ∧ KummerRun rep e₀ ∧
+    InTransClassN1 rep e₀
+```
+
+Notes on the text:
+- **Why not `LedgerIndep` itself.** It asks all used symbols, dependent ones included, to be
+  independent, which is false whenever a dependent entry exists. `LedgerIndepN1` restricts independence
+  to the free used symbols, and reads the dependent ones through `ψ` on `R_D`. That is the shape of
+  `HypRad`'s first three clauses (`κ'` on all of `FQ (k + J)`, `ψ` on `R_D` agreeing with it on `F`), so
+  the same `κ'`, `ψ` serve both.
+- **The radical degree clause is not added: it follows.** `KummerRun` makes `F[T]/I` a field. The map
+  `F[T] → ℂ`, `f ↦ κ'(f)`, `T_g ↦ ψ(θ_g)`, kills `T_g^{n_g} − w_g`, because `ψ(θ_g)^{n_g} = κ'(w_g)` by the
+  ledger clause and the generators' exponent identity (`gens_expo`, proved). A ring map out of a field
+  is injective, so the box monomials `Π ψ(θ_g)^{e_g}` are linearly independent over `κ'(F)`. That is
+  `HypRad`'s degree clause, from `KummerRun` and the new clause. Stated as well, it would be a redundant
+  pin; I recommend leaving it out. **If you want it stated anyway**, it is one more conjunct inside the
+  `∀ κ' ψ`: `∀ gens ders, gensOf st.L sp.1 sp.2 = some (gens, ders) → ∃ hθ, LinearIndependent …`
+  (`HypRad`'s last clause, verbatim).
+- **One `κ`, `r`.** `InTransClassN1` bundles definedness, the chain and independence at the same
+  values, as `InTransClassI` does. `S2bIn`'s own `InTransClass` stays (for `sfIn`), and is now implied.
+- **`κ'` exists.** Step 4's `NL.exists_ext` builds a `κ'` on all of `FQ (k + J)` from independence over
+  any symbol set `U` (unused and dependent symbols go to fresh transcendentals). `ψ` exists on
+  `R_D = F[σ_D]` for any values of `σ_D`, because the `σ_D` are independent variables over `F` in `FQ`.
+  So the `∀ κ' ψ` is not vacuous.
+- **Trust base.** `S2bInN1`'s pin in `Test/S2bStatements.lean` changes, the two new definitions get
+  pins, and `scripts/test_s2b_statements.py` gets mutants for them: dropping the independence conjunct,
+  `U` widened to all used symbols (which makes the class empty on N1 inputs), `ψ` replaced by `κ'` on
+  dependent symbols, and the `κ`/`r` split from `Defined`. They come for sign-off before the gate.
+- **Sanity tests** (`Test/`):
+  - on `2^{1/2}·e^{x²}`, `LedgerIndep` (step 4's) is false: `s₁² = 2` contradicts independence. This is
+    a `Prop` proof from the ledger, with the ledger read by `#guard`;
+  - `LedgerIndepN1` fails when one ledger entry is misread: a positive control for the clause;
+  - **non-vacuity** (checklist item 10) needs a defined input with a nonempty ledger whose free
+    values are independent. With `k = 0` that needs Hermite–Lindemann (`log 2` transcendental), which
+    Mathlib lacks (`Mathlib/NumberTheory/Transcendental/Lindemann/` has only the analytic part). With
+    `k = 1`, `c₀^{1/2}·e^{x²}` at a real `κ c₀ = t` with `t`, `log t` algebraically independent needs
+    step 4's planned countability argument (ADR 0063 stage 4.6, 400–900, not done there). I propose
+    stating it with a failure-site row "no realization exists" and leaving the proof out of the
+    trigger, as step 4 did.
+
+**How (F2) goes under (d).** Take `κ'` (by `exists_ext`) and `ψ` from the clause, and `ρ₀`, the
+realization of the free tower `LvlK (subD) n`, built by `descend` as in N1-S3 (`RanRad.lean`).
+`ev : K[T] → M(r)` sends `T_g ↦ ψ(θ_g)`. It kills `I`: the relations `T_g^{n_g} − w_g` as above, and
+`σ_j − φ_j(T)` by `der_identity` at the values. The mirror's `B` is a product of the run's realized
+denominators, and each of those is the realized value of an input subterm the input divides by, so
+`ev(B̃) ≠ 0` by `Defined`. So `B̃ ≠ 0`. No partial evaluation is needed, and the lowest-terms risk is gone.
+(F1) stays algebraic, as at §16.18.
+
+**3. Re-estimate with (d)** (raw `Risch/` lines; trigger 10,500):
+
+| piece | §16.18 | with (d) |
+|---|---|---|
+| done (N1.2 so far) | ~6,350 | ~6,350 |
+| the clause: `LedgerIndepN1`, `InTransClassN1`, the amended `S2bInN1` | — | 60–120 |
+| (F1): box monomials independent modulo `I`, lifted to `K` | 500–900 | 500–900 |
+| (F2): `κ'`, `ψ`, `ev` on `K[T]/I`, `ev(B̃) ≠ 0` from `Defined` | 1,500–3,000 | 500–1,000 |
+| the mirror's symbolic simulation | 600–1,200 | 600–1,200 |
+| `SplitCertR.check`'s identities | 300–500 | 300–500 |
+| `freeE` on the free entries | 200–500 | 200–500 |
+| assembly as C-S2's third case | 300–600 | 300–600 |
+| **projected total** | 9,750–13,050 | **8,810–11,170** (midpoint about 9,990) |
+
+The midpoint is under 10,500 and the top of the range is above it. The largest remaining uncertainty is
+the mirror's simulation, now combined with (F2)'s `ev`. The optional non-vacuity proof (400–900) is
+outside these figures. Tests and trust-base lines are not counted, as before.
+
+**Asked for sign-off:** the three definitions above (the radical degree clause left out, as derived),
+and the non-vacuity treatment (stated with a failure-site row, proof optional). On sign-off I add them
+on `adr64-s1`, bring the pins and mutants, and continue N1-S4 at (F2).
