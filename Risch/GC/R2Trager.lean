@@ -478,4 +478,74 @@ theorem eltVal_eltComb (C : Curve K) (es : List (Elt K)) (coefs : List (Poly K))
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun r _ => ?_
   rw [map_mul, IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C), ← κ_apply]; ring
 
+/-! ## The Laurent row matrix of the producer's coordinates -/
+
+section Rows
+
+variable (Bi : OrderBasis K) (E n : ℕ)
+
+/-- The producer's coordinates at infinity as Laurent series. -/
+noncomputable def RM (W : List (Elt K)) : Matrix (Fin n) (Fin n) (LaurentSeries K) :=
+  fun i j => TF.ls ((locCoords (mkSolver (numMat Bi n) n) Bi E n (W.getD i ([], 1))).getD j ⟨0, 1, 0⟩)
+
+/-- `diag(den)·N⁻¹`, transposed for right multiplication. -/
+noncomputable def GM : Matrix (Fin n) (Fin n) (RatFunc K) :=
+  fun r j => (((ofL (numMat Bi n) n n).map κ)⁻¹) j r * κ (lget Bi.den j)
+
+variable {Bi E n}
+
+theorem RM_eq (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (W : List (Elt K))
+    (hd : ∀ i : Fin n, (W.getD i ([], 1)).2 ≠ 0) : RM Bi E n W = ((UM E n W) * GM Bi n).map LS := by
+  funext i j
+  rw [RM, TF.ls_eq_rv, rv_locCoords Bi E n _ hdet (hd i) j, Matrix.map_apply, Matrix.mul_apply]
+  congr 1
+  simp only [Matrix.mulVec, dotProduct, GM, UM, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun r _ => by ring
+
+theorem det_RM (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (W : List (Elt K))
+    (hd : ∀ i : Fin n, (W.getD i ([], 1)).2 ≠ 0) :
+    (RM Bi E n W).det = LS ((UM E n W).det * (GM Bi n).det) := by
+  rw [RM_eq hdet W hd, show ((UM E n W * GM Bi n).map LS) = LS.mapMatrix (UM E n W * GM Bi n) from rfl,
+    ← RingHom.map_det, Matrix.det_mul]
+
+lemma locCoords_length (e : Elt K) : (locCoords (mkSolver (numMat Bi n) n) Bi E n e).length = n := by
+  simp [locCoords]
+
+lemma locCoords_Q (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (e : Elt K) (he : e.2 ≠ 0) :
+    ∀ f ∈ locCoords (mkSolver (numMat Bi n) n) Bi E n e, f.Q ≠ 0 := by
+  intro f hf
+  simp only [locCoords, List.mem_map, List.mem_range] at hf
+  obtain ⟨j, hj, rfl⟩ := hf
+  dsimp only
+  refine poly_mul_ne_zero (solver_D_ne_zero _ _ hdet) ?_
+  rw [foldl_Q_const _ (recip e.2 e.2.natDegree) 1 (toInf_Q E n e.1 e.2), one_mul]
+  intro h0; apply κ_ne_zero (recip_ne_zero he)
+  have := congrArg κ h0; rw [map_pow, map_zero] at this
+  exact pow_eq_zero_iff (by rw [toInf_length]; omega) |>.1 this
+
+/-- The producer's `k` of row `i`. -/
+noncomputable def kv (W : List (Elt K)) (i : ℕ) : ℤ :=
+  (kRow (locCoords (mkSolver (numMat Bi n) n) Bi E n (W.getD i ([], 1)))).1
+
+theorem RM_LB (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (W : List (Elt K))
+    (hd : ∀ i : Fin n, (W.getD i ([], 1)).2 ≠ 0) (i j : Fin n) : LB (kv (Bi := Bi) (E := E) (n := n) W i) (RM Bi E n W i j) := by
+  have hQ := locCoords_Q (Bi := Bi) (E := E) (n := n) hdet _ (hd i)
+  refine (kRow_spec _ hQ).1 _ ?_
+  have hj : (j : ℕ) < (locCoords (mkSolver (numMat Bi n) n) Bi E n (W.getD i ([], 1))).length := by
+    rw [locCoords_length]; exact j.2
+  rw [List.getD_eq_getElem _ _ hj]; exact List.getElem_mem _
+
+theorem RM_lead (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (W : List (Elt K))
+    (hd : ∀ i : Fin n, (W.getD i ([], 1)).2 ≠ 0) (hW : W.length = n) (i j : Fin n) :
+    kMat ((W.map fun e => kRow (locCoords (mkSolver (numMat Bi n) n) Bi E n e)).map (·.2)) n i j =
+      (RM Bi E n W i j).coeff (kv (Bi := Bi) (E := E) (n := n) W i) := by
+  have hQ := locCoords_Q (Bi := Bi) (E := E) (n := n) hdet _ (hd i)
+  have := (kRow_spec _ hQ).2 j (by rw [locCoords_length]; exact j.2)
+  rw [RM, kv, this, kMat, Matrix.of_apply]
+  congr 1
+  rw [List.map_map, List.getD_eq_getElem _ _ (by simp [hW]), List.getD_eq_getElem _ _ (by rw [hW]; exact i.2)]
+  simp
+
+end Rows
+
 end Risch.GC.R2
