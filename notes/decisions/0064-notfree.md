@@ -2523,5 +2523,5 @@ mutants, then continue N1-S4 at (F2). Trigger 10,500."
   - so when `F[T]/I` is a field, an evaluation at roots of the radicands is injective on them
     (`eval_inj_of_isField`, `linIndep_box_of_isField`).
   
-  `boxReduced_mem_boxI` is also (F1)'s first step. Together the two files are 362 lines. Full build
+  `boxReduced_mem_boxI` is also (F1)'s first step. Together the two files are 352 lines. Full build
   green (6,099 jobs); `#print axioms` gives only `propext`, `Classical.choice`, `Quot.sound`.
