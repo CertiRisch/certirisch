@@ -3449,6 +3449,15 @@ def radDyn_C : RelProp := fun {m n} sub vs σ Lg _top =>
 example : @S2bStatements.radDyn_C = @Risch.S2b.RadDyn.radDyn := rfl
 end D_radDyn_C
 
+section D_smith_C
+-- ADR 0064 N1.2: C-D13's body, the Smith form (signed off §10; fuel per step, §16.12, signed off 2026-12-12)
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I Risch.S2b.RadDyn
+def smith_C (M : Mat) (D B : ℕ) : Mat × Mat × Mat :=
+  (List.range (min D B)).foldl (fun s t => pivot D B t (2 + (s.1.map fun r => (r.map Int.natAbs).sum).sum) s)
+    (M, eye D, eye D)
+example : @S2bStatements.smith_C = @Risch.S2b.RadDyn.smith := rfl
+end D_smith_C
+
 section D_zrDyn_C
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.TB Risch.M2I
 open Risch.Build (ExpLog)
