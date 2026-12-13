@@ -1,0 +1,636 @@
+# ADR 0066: the analytic model, continuity on intervals (A6c: crossing excluded points; A6d: the trig route on whole intervals; Rioboo's algorithm): scoping (docs only, for sign-off)
+
+**Status:** draft v1 (2026-12-13), **for the lead's sign-off.** Scoping only: no Lean in the repository changed and
+nothing was built. Every Lean name this note cites was `#check`ed on the pin (Commands run, items 4–5).
+**Number:** reserved in `RESERVED.md` on `main` (rule 14b): commit `f8e64f72` on `a6cd-scope`, merged docs-only
+at `3526242d`.
+**Branch:** `a6cd-scope` (`~/scratch/wt-a6cd-scope`). **Session:** the analytic-model session.
+**From:** ADR 0049 (A6a), ADR 0050 (A6b), the A6 status note `notes/2026-11-22-a6-status.md`, the A6 scoping report
+`~/scratch/a6-scope/REPORT.md` (2026-11-21, not in the repo), ADR 0048 (A5b) and Bronstein, *Symbolic Integration I*
+(2nd ed.), §2.8, pp. 59–70, and Exercise 2.8, p. 73.
+
+## 0. The request (the lead, 2026-12-13), verbatim
+
+```
+You're joining an existing project (read CLAUDE.md first, including
+the rules on sign-offs, memory caps and gates). Your area is the
+analytic layer: what the integrator's answers mean as functions.
+
+Read: ADR 0026 (real integration on intervals), 0037 and 0040 (germ
+model, cS r), 0042 and 0046 (germ antiderivatives), 0049 (branches and
+periods), 0050 (real forms), and notes/2026-11-22-a6-status.md.
+
+Task, docs only: scope the analytic continuity work. Cover A6c
+(crossing excluded points inside an interval; the D-Π amendment to
+ADR 0049's periods it's blocked on) and A6d (the trig route on whole
+intervals, including jump formulas like arctan(tan(x/2)/√3) at
+x = π; the ev x = X clause). Read Bronstein §2.8 (Rioboo's algorithm)
+and say whether it fits the real-form layer. Give theorem shapes (e.g.
+a continuous real antiderivative on any interval where the integrand
+is continuous), what's needed, what exists, and a staged estimate,
+surveying before estimating. Write it as a new ADR draft (reserve the
+number per RESERVED.md) and stop for sign-off.
+```
+
+**What was read.** ADRs 0049 and 0050 in full (bodies, decisions, scope, statements, the A6b-b build log); ADR 0048's
+Summary, decisions, Draft v2 and the L-2 record; ADRs 0037, 0040, 0042 and 0046 through their A6 items (as the
+A6 scoping report collected them; not re-read in full); the A6 status note, the A6a handover note, the 2026-11-21
+analytic status note; reviews 49 (L-3) and 48 (L-2); the A6 scoping report; the sources
+`Risch/Analytic/{Glue,RealForm,Antideriv,TrigGerm2}.lean` and `Risch/Route/{Bridge,BridgeHyp,Run3}.lean` where cited;
+the corpus records `corpus/TRIG26_RESULTS.md`, `corpus/ROUTE_NORM_RESULTS.md`, `corpus/TRIG2_RESULTS.md`,
+`corpus/TRIG_BQ_RESULTS.md`; Bronstein pp. 59–70 and 73 (text layer, with pp. 60, 62 and 63 checked against the
+page images: Lemma 2.8.1, Theorem 2.8.1, `LogToAtan`). D. J. Jeffrey's papers (Bronstein's [46], [47], [49]) are not in
+`sources/`; what this note says of them is Bronstein's description, **unverified** against the originals.
+
+## 1. Summary
+
+1. **A6c is not blocked on the D-Π amendment** (§3.3). This corrects the status note.
+   - The forced jump of the real form at an excluded point, where the integrand is analytic, decomposes as
+     **explicit integers per argument slot of D-G**: `jump = −2π·Σ_slots k_slot·Im α`. The proof is the local
+     analysis of §3.1.
+   - So A6c's two headlines can be stated with no lattice at all:
+     - the **∃ form**: some continuous arguments make `G_ℝ` extend to an antiderivative on the whole interval;
+     - the **∀ form**: with any continuous arguments, the jumps are those integer combinations.
+   - D-Π (`periods`) is used by neither and stays as signed off: an upper bound, exact for distinct arguments.
+   - Tightening D-Π is still possible, as an optional cleanup that makes ADR 0049's A6-B exact. Decision 1.
+2. **A6c's core is one generic local lemma about germ identities, independent of the run** (§3.1, A6c-K).
+   - **Hypothesis:** near a real `t₀` where `f` is analytic, `f = v′ + Σ cᵢ·uᵢ′/uᵢ + Σ βⱼ·sⱼ′/sⱼ`, with `cᵢ` real.
+   - **Conclusion:** `v` is analytic at `t₀`, and `Σ cᵢ·ord uᵢ + Σ βⱼ·ord sⱼ = 0`.
+   - **Proof:** Mathlib's `meromorphicOrderAt_deriv` and `meromorphicOrderAt_eq_int_iff`. Mathlib has no residue
+     API, and this proof does not need one.
+   - **Its real corollary** gives the one-sided limits and the per-slot jump integers.
+   - **Three users:** the same lemma serves `integrateExpr` (A6c), the trig chart points (A6d) and, later, the
+     algebraic routes (A6e).
+3. **A6d splits in two, and only the second half needs `ev x = X`** (§4.1).
+   - **A6d-1, the `direct` answers.** The corpus has 26 (`TRIG26`), all with `n = 0`.
+     - ADR 0048's `TrigDirectReads` already states `ι (ψ x) = tGerm D q` **exactly**
+       (`Risch/Analytic/TrigGerm2.lean:506`).
+     - So A6d-1, the jump formula included, needs **no** change to a signed-off bridge.
+   - **A6d-2, the routed answers.** There are 83 (5 G0, 30 Hyp, 11 HypB, 37 HypK; `ROUTE_NORM_RESULTS.md`).
+     They need two things:
+     - the clause;
+     - A6e's algebraic layer on intervals: the real branch of `√P(t(x))` and real forms of A7's certificates.
+   - So A6d-2 comes after A6e.
+4. **The jump formula** (§4.3).
+   - **The trig chart points are excluded points in `x`.** At `cos(qx₀/2) = 0` the composites `S_α(tan(qx/2))` have
+     poles while `e` is analytic. So A6c-K crosses them in the `x` variable, and no second chart is needed.
+   - **Where `e` is defined on all of `ℝ`:**
+
+         F(x) = H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋,
+
+     where `H` is the real form in `t`, and `P = H(+∞) − H(−∞) = ∫_{−π/q}^{π/q} e` is an integer combination as in
+     item 1.
+   - **For `∫ dx/(2 + cos x)`:** `F(x) = (2/√3)·arctan(tan(x/2)/√3) + (2π/√3)·⌊(x + π)/(2π)⌋ − π/√3`.
+5. **Rioboo fits the real-form layer, as a witness and not as a meaning** (§5).
+   - **What it is.** Bronstein's Theorem 2.8.1 (p. 62) turns a non-real pair's `i·log((A + iB)/(A − iB))` into
+     arctangents of **polynomials**. Read analytically, it is an explicit continuous argument (ADR 0050's D-θ) of
+     `A + iB`, valid wherever `gcd(A, B)` has no real zero.
+   - **How it plugs in.** It enters A6b-S's `∀ θ` unchanged. No signed-off definition changes.
+   - **Neither A6c nor A6d needs it.**
+     - A6c's crossings are exactly where Rioboo's gcd condition fails.
+     - Bronstein p. 70 says Rioboo plus `u = tan(x/2)` creates new singularities when the substitution is
+       reversed. That is A6d's step term, which Jeffrey's "rectifying transformations" remove in another way.
+   - **Recommended:** keep it an optional later stage (A6r), with a cheap first step: the analytic lemma alone.
+     The costly parts are:
+     - number-field values of `(a, b)`: 10 of the 19 non-real-pair `integrateExpr` answers need `√3`;
+     - a checker, which is trust base and certificate language.
+   - Decision 4.
+6. **Estimates** (§6), calibrated on A6a/A6b's actuals (A6b came to about 2,950 lines against 1,000–1,600):
+   - **A6c:** 1,500–2,500.
+   - **A6d-1:** 1,500–2,450.
+   - **Together:** about 3,000–4,950, with no change to a signed-off definition or statement (if decision 1 is
+     (a)).
+   - **Then:** A6e 1,650–3,300 (with `ev x = X`), A6d-2 700–1,300; A6r optional, 1,650–3,500 in full.
+
+## 2. What exists (survey; every name `#check`ed on the pin)
+
+### 2.1 The library on `main`
+
+| layer | declarations (file:line) | what it gives A6c/A6d |
+|---|---|---|
+| germs (ADR 0037) | `M`, `mk`, `constants`, `eq_of_punctured` (`Germ.lean`) | the germ field and its constants `ℂ` |
+| branches (ADRs 0040–0042) | `AnG`, `expAn`, `branch_exists_iff` (`Antideriv.lean:236`), `antiGerm` (`:127`), `LogBranches`, `RootBranches`, `integral_germ_struct` (`:180`), `integral_germ_real` (`:451`) | excluded points = some argument has nonzero order; the structure form (logDerivs, **no branches needed**) |
+| A6a (ADR 0049) | `CohF` (`Glue.lean:79`), `coherent_of_gens` (`:173`), `rootArg_coherent` (`:184`), `branch_codiscrete` (`:246`), `run_gens` (`:278`), `run_coherent` (`:308`), `run_branches_codiscrete` (`:319`), `run_branches_exist` (`:340`), `conditions_eventually` (`:404`), `integral_germ_real_nonvacuous` (`:431`), `periods` (`:477`), `antiGerm_sub_mem_periods` (`:495`), `integrateC_hasDerivAt_all` (`:569`) | coherent families on `J`; the excluded set `Z` is in `codiscreteWithin J` (discrete, closed in `J`) |
+| A6b (ADR 0050) | `RealRep` (`RealForm.lean:62`), `ContArg` (`:68`), `realForm` (`:78`), `anG_of_deriv` (`:152`), `v_mem_AnG` (`:178`), `realForm_hasDerivAt_at` (`:304`), `realForm_hasDerivAt_struct` (`:437`), `realForm_hasDerivAt` (`:468`), `realRep_exists` (`:519`), `contArg_exists` (`:554`), `realForm_reps_exist` (`:583`), `realForm_nonvacuous` (`:657`), `isRep_unique` (`:732`), `realRep_family_indep` (`:747`), `realRep_real` (`:811`) | `G_ℝ` is an antiderivative on **any open** `J` with no excluded point; representatives unique and real; continuous arguments exist on open **convex** `J` |
+| A5b (ADR 0048) | `tGerm` (`TrigGerm2.lean:332`), `ev_x_offset` (`:337`), `coe_wOf` (`:352`), `TrigG0Reads` (`:387`), `TrigHypReads` (`:403`), `TrigDirectReads` (`:506`), `trig_g0_germ` (`:556`), `trig_hyp_germ` (`:581`), `trig_direct_germ` (`:923`), `integral_germ_struct_w` (`:291`) | the trig answers as germs at every `z₀`, chart points included; `x ↦ tGerm` exact for `direct`, `tGerm + c` for routed |
+| routed bridges | `g0_bridge` (`Route/Bridge.lean:258`), `hyp_bridge` (`Route/BridgeHyp.lean:161`), `hyp_bridge_norm` (`Route/Run3.lean:126`), `hypK_bridge_norm` (`:152`) | build their realization with `X` but do not state `ev x = X` (ADR 0048 L-2) |
+
+### 2.2 Mathlib (pin v4.35.0; Commands run, items 4–5)
+
+- **Orders:** `meromorphicOrderAt`, `meromorphicOrderAt_eq_int_iff` (the factorization `f = (z − x)^n • g`),
+  `meromorphicOrderAt_deriv` (`ord f = n + 1 ≠ 0 → ord f′ = n`), `meromorphicOrderAt_add`, `meromorphicOrderAt_mul`,
+  `meromorphicOrderAt_inv`, `MeromorphicAt.eventually_analyticAt`. **No residue API was found**, and A6c-K's proof
+  avoids residues (§3.1).
+- **Divisors:** `MeromorphicOn.divisor`, `Function.locallyFinsuppWithin` (locally finite `ℤ`-valued functions). These
+  are candidates for the step functions of A6c-G when `Z` is infinite (the trig case).
+- **One-point removal:** `hasDerivAt_of_hasDerivAt_of_ne` (`f` continuous at `x`, `HasDerivAt f (g y) y` for `y ≠ x`,
+  `g` continuous at `x` give `HasDerivAt f (g x) x`). This is the step from "continuous across `t₀`" to
+  "antiderivative at `t₀`".
+- **Arctangent and tangent:** `Real.hasDerivAt_arctan`, `HasDerivAt.arctan`, `Real.continuous_arctan`,
+  `Real.tendsto_arctan_atTop`, `Real.tendsto_arctan_atBot`, `Real.arctan_tan`, `Real.hasDerivAt_tan`,
+  `Real.tendsto_tan_pi_div_two`, `Real.tendsto_tan_neg_pi_div_two`.
+- **Arguments:** `Complex.arg_conj`, `Complex.arg_ofReal_of_neg`, `Complex.arg_ofReal_of_nonneg`,
+  `Complex.isCoveringMap_exp`, `IsCoveringMap.existsUnique_continuousMap_lifts`.
+- **Gluing and the FTC:** `intervalIntegral.integral_hasDerivAt_right`,
+  `intervalIntegral.integral_eq_sub_of_hasDerivAt`, `IsOpen.is_const_of_deriv_eq_zero`, `is_const_of_deriv_eq_zero`,
+  `IsLocallyConstant.apply_eq_of_isPreconnected`, `isPreconnected_Ioo`, `Int.floor_eq_iff`, `HasDerivAt.comp`,
+  `HasDerivAt.real_of_complex`, `AnalyticAt.restrictScalars`, `Polynomial.card_roots'`, `Filter.codiscreteWithin`,
+  `mem_codiscreteWithin`.
+
+### 2.3 The corpus classes concerned
+
+| class | answers | record | covered today |
+|---|---|---|---|
+| `integrateExpr` `integral` | 120 (56 `v` only, 42 logs, 3 real roots, 19 non-real pairs) | A6 scoping report §4 | A6b on intervals free of excluded points |
+| `routeTrig3` `direct` `integral` | 26, all `n = 0` | `TRIG26_RESULTS.md` (26 of 26 "direct ran: risch integral (n = 0)") | A5b-TD pointwise |
+| `routeTrig3` routed `integral` | 83: G0 5, Hyp 30, HypB 11, HypK 37 | `ROUTE_NORM_RESULTS.md` | A5b pointwise |
+
+## 3. A6c: crossing excluded points inside an interval
+
+### 3.1 The mathematics (the local analysis)
+
+**Setting.**
+- `J` is an open interval on which ADR 0026's conditions hold, and `t₀ ∈ J` is an excluded point. Some log argument
+  or root-sum term has nonzero order there, while the integrand is analytic there (`realLocal_of_conditions`).
+- At `t₀` the run's map gives the structure-form identity in `M t₀`, which needs no branches:
+
+      f = v′ + Σᵢ cᵢ·uᵢ′/uᵢ + Σ_j βⱼ·sⱼ′/sⱼ,   cᵢ ∈ ℚ,  βⱼ = α ∈ rootsC rs.
+
+**(K1) `v` is analytic at `t₀`.**
+- Each log-derivative has at worst a simple pole. If `ord v = k < 0`, then `ord v′ = k − 1 ≤ −2`
+  (`meromorphicOrderAt_deriv`), which the other terms cannot cancel.
+- This is a new lemma. A6b's `anG_of_deriv` needs branches.
+
+**(K2) The order identity.**
+- Write `uᵢ = (z − t₀)^{mᵢ}·hᵢ` and `sⱼ = (z − t₀)^{nⱼ}·kⱼ`, with `hᵢ, kⱼ` analytic and nonzero at `t₀`
+  (`meromorphicOrderAt_eq_int_iff`).
+- Then `uᵢ′/uᵢ = mᵢ/(z − t₀) + hᵢ′/hᵢ`, so `(Σ cᵢmᵢ + Σ βⱼnⱼ)/(z − t₀)` is analytic at `t₀`, and
+
+      Σ cᵢ·mᵢ + Σ βⱼ·nⱼ = 0.
+
+- Its real part, using `cᵢ ∈ ℝ`, is `Σ cᵢmᵢ + Σ Re βⱼ·nⱼ = 0`. Its imaginary part is `Σ Im βⱼ·nⱼ = 0`.
+
+**(K3) The real form near `t₀`.** For real `t ≠ t₀` near `t₀`:
+- `log|uᵢ(t)| = mᵢ·log|t − t₀| + log|hᵢ(t)|`.
+- A continuous argument of `sⱼ` on the left is `θⱼ = nⱼπ + ϑⱼ + 2πkⱼ⁻`, and on the right `θⱼ = ϑⱼ + 2πkⱼ⁺`. Here
+  `ϑⱼ` is a continuous argument of `kⱼ` **through** `t₀`, and `kⱼ^±` are integers. This holds because
+  `arg (t − t₀)^{nⱼ}` is `nⱼπ` on the left and `0` on the right, modulo `2π`.
+- So
+
+      G_ℝ(t) = [Re V + Σ cᵢ log|hᵢ| + Σ (Re βⱼ log|kⱼ| − Im βⱼ ϑⱼ)]
+               + (Σ cᵢmᵢ + Σ Re βⱼ nⱼ)·log|t − t₀|
+               − π·[t < t₀]·Σ Im βⱼ nⱼ − 2π Σ Im βⱼ kⱼ^±.
+
+  - The bracket is continuous at `t₀`: it is the real part of a local analytic primitive, as in A6b-L.
+  - The second and third terms vanish by (K2).
+- Hence the one-sided limits exist, and
+
+      G_ℝ(t₀+) − G_ℝ(t₀−) = −2π·Σⱼ Im βⱼ·(kⱼ⁺ − kⱼ⁻),
+
+  an integer combination, **slot by slot**.
+- Re-choosing `θⱼ` on the right by `−2π(kⱼ⁺ − kⱼ⁻)` removes the jump. Then `G_ℝ` is continuous at `t₀`, and
+  `hasDerivAt_of_hasDerivAt_of_ne` makes it an antiderivative there.
+
+**What this needs of the certificate:** `cᵢ ∈ ℝ`, which is true for `TowerIntegralCert.logs : List (ℚ × Lvl n)`. A
+complex `cᵢ` would let `log|·|` terms jump too.
+
+**A "slot"** is an argument of D-G: a `(rs, α)` pair, keyed by the root-sum **value** `rs` as D-G's
+`θ : RootSumX n → ℂ → ℝ → ℝ` is. A root sum repeated in `c.roots` shares one `θ`. Its contribution is
+`(multiplicity)·Im α` per unit of `k`, and the jump still decomposes per slot, since (K2) sums over the list.
+
+### 3.2 Global assembly on an interval
+
+- **The setting.** `Z ⊆ J` is discrete and closed in `J` (A6a's `run_branches_codiscrete`). It is finite on compact
+  subintervals, and may be infinite on `J`; the trig case has `Z = π/q + (2π/q)ℤ`.
+- **An antiderivative exists for free.** The integrand is continuous on `J`, so the FTC gives `F` with `F′ = f` on
+  `J` (`intervalIntegral.integral_hasDerivAt_right`; the A6 scoping report's F2).
+- **The content is the relation to the certificate:**
+  - `F − G_ℝ` is constant on each component of `J \ Z` (`is_const_of_deriv_eq_zero` per component).
+  - It changes across `z ∈ Z` by minus the jump of (K3).
+- **The ∃ form** re-chooses each `θ_slot` by a step function: a locally finite sum of the per-point integers,
+  counted from a base point. The step functions are the divisor-like objects of §2.2.
+- **Continuous arguments on `J \ Z`**, which is open but not convex, need `contArg_exists` per component. ADR 0050's
+  Q3 deferred this ("could be dropped by working per component"); it is a new lemma of 60–120 lines.
+
+### 3.3 The D-Π question
+
+- **What the status note says.** The jump statements "need one generator per distinct argument, with the
+  coefficients summed".
+- **What §3.1 shows:**
+  - The **∃ form** (A6c-R∃ below) uses no lattice.
+  - The **∀ form** (A6c-R∀) can name the jump as **explicit per-slot integers**,
+    `∃ k : RootSumX n → ℂ → ℤ, jump = −2π Σ_{rs ∈ c.roots} Σ_{α ∈ rootsC rs} k rs α · Im α`.
+    - The sum over the list carries the multiplicities.
+    - This is exact: every such `k` is reached, by shifting `θ`.
+    - It needs no new definition.
+  - Log terms never contribute, since `Re(2πi·cᵢ) = 0`.
+- **The consequence.** Neither headline cites `periods`. A6c is not blocked, and needs no change to a signed-off
+  definition.
+- **What the amendment would still buy.** An exact A6-B at the germ level: "the set of reachable differences is
+  `periods c`". It is an independent cleanup.
+- **Its text, if chosen (option (b) of decision 1).** The generators per distinct argument:
+  - `2πi·Σ_{cu ∈ c.logs, cu.2 = u} cu.1` for each argument `u`;
+  - `2πi·(count rs c.roots)·α` for each distinct `rs` and each `α ∈ rootsC rs`.
+  - With it comes a new exactness lemma: every element is reached by some pair of branch choices.
+  - It changes a signed-off definition (ADR 0049 D-Π) and `Test/Adr49Statements.lean`, so it needs sign-off
+    (trust base).
+
+### 3.4 Theorem shapes (statement shapes, not compiled; the stage ADR gives compiled Lean)
+
+**A6c-K (generic, the reusable core).**
+
+    theorem cross_local {ι κ : Type} [Fintype ι] [Fintype κ] (t₀ : ℝ) (f V : ℂ → ℂ)
+        (U : ι → ℂ → ℂ) (c : ι → ℝ) (S : κ → ℂ → ℂ) (β : κ → ℂ)
+        (hf : AnalyticAt ℂ f t₀) (hV : MeromorphicAt V t₀)
+        (hU : ∀ i, MeromorphicAt (U i) t₀ ∧ ¬ (U i =ᶠ[𝓝[≠] (t₀:ℂ)] 0)) (hS : ∀ j, (same for S j))
+        (hid : ∀ᶠ z in 𝓝[≠] (t₀:ℂ), f z = deriv V z + Σ i, c i * logDeriv (U i) z
+                                                    + Σ j, β j * logDeriv (S j) z) :
+        AnalyticAt ℂ V t₀ ∧
+        Σ i, c i * ord (U i) t₀ + Σ j, β j * ord (S j) t₀ = 0
+
+Here `ord` is the integer `meromorphicOrderAt`. The real corollary, **A6c-K′**:
+- **Hypotheses:** representatives on a punctured real neighbourhood, and continuous arguments `θⱼ` on each side.
+- **Conclusion:** the real form has one-sided limits at `t₀`, and
+  `∃ k : κ → ℤ, G(t₀+) − G(t₀−) = −2π Σ j, k j * (β j).im`.
+
+**A6c-R∀ (the ∀ form, on `integrateExpr`).** For `hr : integrateExpr e = .ran rc o h (.integral c hc)`:
+- **Hypotheses:**
+  - an open **preconnected** `J ⊆ ℝ` with ADR 0026's conditions at every point;
+  - a family of the run's maps on `J` (`IsRep` in `cSDom s`);
+  - `Z :=` the points of `J` without `LogBranches`/`RootBranches`;
+  - any `V` with D-V on `J`, and any `U, S` with D-V on `J \ Z`;
+  - any `θ` with D-θ on `J \ Z` for non-real `α`.
+- **Conclusion:**
+
+      ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (realValAt t e) t) ∧
+        ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z, ∃ k : RootSumX o.n → ℂ → ℤ,
+          (F t₂ - realForm c V U S θ t₂) - (F t₁ - realForm c V U S θ t₁)
+            = -2 * π * (c.roots.map fun rs => ∑ α ∈ rootsC rs, k rs α * α.im).sum
+
+**A6c-R∃ (the ∃ form; the headline "a continuous real antiderivative on any interval where the integrand is
+defined").** Same hypotheses, without `θ`:
+
+    ∃ θ, (∀ rs α, α.im ≠ 0 → ContArg (J \ Z) (S rs α) (θ rs α)) ∧
+      ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (realValAt t e) t) ∧ ∀ t ∈ J \ Z, F t = realForm c V U S θ t
+
+In words: the certificate's real form, read with suitable continuous arguments, extends across every excluded point
+to one antiderivative on the whole interval.
+
+- **"Continuous" means ADR 0026's conditions** hold on `J`. Removable singularities of the expression, where the
+  function extends but a condition fails (for example a `0/0` in the expression), stay out (§9).
+- **The freedom is in the statement (rule 9c):**
+  - `θ` is `∃`-quantified in A6c-R∃ and `∀`-quantified in A6c-R∀.
+  - The maps and representatives are `∀`-quantified, as in A6b.
+  - `F` is unique up to an additive constant. A uniqueness conjunct is cheap (`is_const_of_deriv_eq_zero`) and is
+    proposed.
+
+**A6c-DI (corollary; Bronstein's motivating example, p. 60).** For `a < b` in `J \ Z`,
+`∫_a^b f = G_ℝ(b) − G_ℝ(a) − Σ_{z ∈ Z ∩ (a, b)} jump(z)`. The sum is finite. The proof is
+`intervalIntegral.integral_eq_sub_of_hasDerivAt` on `F`.
+
+**A6c-NV.**
+- From A6b-NV: intervals with the hypotheses met exist.
+- A non-vacuity row with `Z ≠ ∅`: ADR 0050's checked certificate `x²/2 + log x − log 2x` on `x`'s tower, whose
+  excluded point `0 ∈ ℝ` A6c crosses.
+
+### 3.5 Controls to write first (rule 9, 9b)
+
+- **Forced θ-jump (adversarial; the control that separates the ∀ and ∃ forms).**
+  - A checked certificate with a vacuous root-sum term sharing one argument across a conjugate pair:
+    `Σ_{α² = −1} α·log x`. It contributes `(Σα)/x = 0`, which S14′ admits; whether `checkTowerIntegral` accepts
+    this exact shape is to be confirmed in the kernel at drafting.
+  - The integrand is analytic at `0`, but `G_ℝ` with per-side arguments jumps by `±2π` there.
+  - Shows that A6c-R∃ with "every `θ`" in place of "some `θ`" is false, and that the ∀ form's integers can be
+    nonzero.
+- **Repeated root sum:** `rs` twice in `c.roots`. The shared `θ`'s contribution doubles (D-G keys by value).
+- **Even-order real zero** (`n = 2`): no sign change, but still excluded. No jump is forced.
+- **Disconnected `J`:** two components separated by a point where a condition fails. The ∀ form's "integer
+  combination" fails between components, so preconnectedness is needed.
+- **A condition fails inside `J`** (`1/x` on `(−1, 1)`): no `F` exists, so the hypothesis is needed.
+- **Mutated statements proved false:**
+  - the log terms' lattice (`2π Σ ℤ cᵢ`) in place of the roots';
+  - A6c-K without `c` real, with a complex-coefficient control where `log|·|` jumps.
+- **Honest controls (checklist 3):** `1/(x² + 1)` on `ℝ` and `1/x` on `(0, ∞)` have `Z = ∅`. The ∃ form holds with
+  A6b's arguments and no re-choice.
+
+## 4. A6d: the trig route on whole intervals
+
+### 4.1 Two classes, and where `ev x = X` is needed
+
+- **Why the routed realizations break gluing.** A5b's existence halves (D-TG0, D-TH, D-TB, D-TK) give
+  `ι (R.ev x) = tGerm D q + c` with `c ∈ ℂ` **not pinned** (ADR 0048, L-2, the lead's decision recorded there).
+  With a point-dependent `c(z₀)`, the generator `x` is read as `tan(qz/2) + c(z₀)`, and gluing (D-C) fails (A6
+  scoping report F4). `c` cannot be derived from the source value: `sec² z` gives `e_t = 1` for every translate
+  (ADR 0048 build log).
+- **The `direct` answers are not affected.** D-TD's existence half states `ι (ψ (Lvl.x o.n)) = tGerm D q` exactly
+  (`TrigGerm2.lean:506`, `:923`; `repOf_sound` reads `x` as `t`). So A6d-1 needs **no** `ev x = X` clause.
+- **The routed answers need the clause and more.**
+  - **The clause.** Their antiderivatives live on the curve `Y² = a_t(t)` (or its HypK form), so they need the
+    clause.
+  - **The real branch of `Y`** along `x`: `√(a_t(tan(qx/2)))` where `a_t > 0`, with sign changes where `a_t`
+    crosses zero.
+  - **Real forms of A7's certificates.** For Hyp, `Re(∫A + (h + b)·Y)`. For HypB/HypK, the pair and ratio terms,
+    with `ℚ(√d)`'s two embeddings. These are new definitions, like D-G for A7's certificate shapes.
+  - That is A6e's content (the status note's A6e row) composed with A6d-1's trig gluing. So A6d-2 = A6e ∘ A6d-1.
+- **Two ways to expose `ev x = X` for A6e/A6d-2** (decision 3; the earlier decision approved (a) "in principle"):
+  - **(a) An added conjunct in the signed-off statements** (`hyp_bridge`, `hyp_bridge_norm`, `hypK_bridge_norm`,
+    `g0_bridge`, and the reads' existence halves with `c = 0`).
+    - It changes signed-off statements.
+    - It changes their statement checks: `Test/Adr14Statements.lean`, `Test/Adr24Statements.lean` and
+      `Test/Adr48Statements.lean` name these declarations (grep, Commands run, item 6); if they pin the texts, as
+      the statement checks' pattern is, these are trust-base edits. To confirm at A6e's ADR.
+    - It touches `Risch/Route/`, which brings in `routecheck` and the full `run_route5_corpus.py` run before the merge
+      (rule 12).
+  - **(b) Sibling statements.**
+    - New lemmas (`hyp_bridge_evX`, …) state the stronger existence, and the signed-off ones are re-derived from
+      them: a proof change only.
+    - New reads `Trig*ReadsX` carry `c = 0`.
+    - The signed-off statements and their checks are unchanged, and the new statements are signed off with A6e.
+    - If the stronger lemmas are proved in `Risch/Analytic/` by restating the bridges' constructions, `Route/` is
+      untouched, at the cost of about 100–200 duplicated lines. If they are proved in `Route/` by refactoring, the
+      Route triggers apply.
+  - **Recommended: (b)**, decided with A6e's ADR. Nothing in A6c or A6d-1 needs either option.
+
+### 4.2 A6d-1: the `direct` answers
+
+What is needed, beyond A6c:
+
+1. **`tGerm` is the germ of `tan`.**
+   - At real `z₀`, with the standard domain (ADR 0040's `cS r`), `tGerm D q = mk z₀ (fun z => tan(q·z/2))`.
+   - It is meromorphic at chart points, with a simple pole.
+   - 50–100 lines.
+2. **Scaled coherence for `n = 0`.**
+   - The family `z₀ ↦ ι ∘ ψ_{z₀}` reads `x` as `tan(qz/2)`, so every element `a ∈ ℚ(x)` as `a(tan(qz/2))`.
+   - This is `coherent_of_gens` with a **meromorphic** generator function; Glue's version assumes analytic.
+   - With it comes the openness of the integrand's conditions on `ExprK ℚ(i)` at real points (the analogue of
+     `conditions_eventually` for `KHypsK` with principal branches).
+   - 150–250 lines. `n > 0` would need the generators' functions too (A6a's `run_gens` pattern in the scaled
+     structure); no corpus entry needs it.
+3. **The real pullback.**
+   - For real `x` with `cos(qx/2) ≠ 0` and `t = tan(qx/2)`:
+     `e_t(t)·(q/2)(1 + t²) = e(x)`.
+   - Hence `e(x)` is real, `e_t` being a real rational function, and at chart points real by continuity. A6c-R's
+     realness need comes for free.
+   - Read off D-TD's existence half at real points (`scaled_setup`'s `ι srcVal = w · e`).
+   - 100–200 lines.
+4. **A6c-G in `x`.**
+   - `Z_x` = the chart points `π/q + (2π/q)ℤ` together with the preimages of `e_t`'s excluded points.
+   - At a chart point, the composites `S_α ∘ tan` have order `−deg S_α`, and A6c-K applies, its identity coming from
+     the structure form behind A5b-TD (`integral_germ_struct_w`), which needs no branches.
+   - 100–150 lines.
+5. **The jump formula** (§4.3). 150–250 lines.
+
+### 4.3 The jump formula
+
+Take `q > 0`; `q < 0` is symmetric with `⌊·⌋` reversed, a degenerate row. Suppose `e`'s conditions hold on all of
+`ℝ`. Then:
+- **`e_t` is continuous on `ℝ_t`.** Let `H` be A6c's continuous real antiderivative of `e_t` on `ℝ_t`; it is `G_ℝ`
+  in `t` with suitable arguments.
+- **`H(±∞)` exist.**
+  - `e_t = O(t⁻²)`, since `e` is bounded near the chart points and `dx/dt = 2/(q(1 + t²))`.
+  - So `e_t` has no residue at `∞`, the `log|t|` terms cancel, `v(t)` has a finite limit, and each continuous
+    argument has a limit.
+  - Equivalently, A6c-K at the chart point in `x`.
+- **The jump.** `P := H(+∞) − H(−∞) = ∫_ℝ e_t = ∫_{−π/q}^{π/q} e`, an integer combination
+  `−2π Σ k·Im α` (§3.1).
+  - For a polynomial `S_α(t)`, the winding along `ℝ` is `π·(#roots in the upper half plane − #roots in the lower)`,
+    so `P` is computable from the certificate.
+  - Witnessing that count is a later option (A6r gives it from leading-coefficient signs).
+- **A6d-J (statement shape):**
+
+      ∃ P : ℝ, (∃ k, P = -2π Σ k·Im α) ∧ P = ∫ x in -π/q..π/q, e x ∧
+        let F x := H (tan (q x / 2)) + P * ⌊(q x + π) / (2π)⌋     -- at chart points: the limit
+        ∀ x, HasDerivAt F (e x) x
+
+  On an interval `J_x` where `e` is defined but not on all of `ℝ`, the same holds with A6c-R's `F` and the per-point
+  jumps.
+- **Path test:** `∫ dx/(2 + cos x)`.
+  - `e_t = 2/(t² + 3)`. Its roots are `α = ±i/√3` (`R = 3z² + 1`), with `S_α(t) = t + 3α`.
+  - For a certificate of this shape (the run's own is read at drafting), the real form is
+    `H(t) = −(1/√3)·arg(t + i√3) + (1/√3)·arg(t − i√3) = (2/√3)·arctan(t/√3) − π/√3`.
+  - `P = 2π/√3`, and
+
+        F(x) = (2/√3)·arctan(tan(x/2)/√3) + (2π/√3)·⌊(x + π)/(2π)⌋ − π/√3.
+
+  - **Controls:**
+    - `H ∘ tan` alone jumps by `−2π/√3` at `π`, so it is not differentiable there (the classical wrong answer).
+    - `∫_0^{2π} e = 2π/√3`, while the naive `H(tan(π)) − H(tan 0) = 0`.
+  - The run on `e_t` is a kernel run of the size of ADR 0050's `1/(x² + 1)` (`Test/Kernel/Adr50*.lean`, about
+    7.8 GB, sequential phase). The router's data enter as hypotheses pinned by `#guard`, as in A5b's path tests:
+    recorded stand-ins (checklist 6).
+- **Corpus path test (optional):** one `TRIG26` entry with `e` continuous on `ℝ` (e.g. `1/(1 + Cos[x]^4)`).
+- **Relation to Jeffrey's rectifying transformations** (Bronstein p. 70, Exercise 2.8 p. 73;
+  unverified against [47]):
+  - They rewrite `arctan(a·tan(x/2) + b)` into `x/2 + arctan(trigonometric expression)`, which is continuous.
+  - A6d-J keeps the certificate's own formula and adds the step term instead. That needs no new certificate.
+  - A rectified closed form would be a presentation stage, like A6r.
+
+### 4.4 A6d-2 (after A6e)
+
+The same assembly, applied to A6e's real forms composed with `tan(qx/2)`:
+- the bridge clause (§4.1, (b));
+- the real branch of `Y` through chart points: how `Y` behaves at `t = ∞`, where `a_t(t)` has a pole or a zero of
+  some order, is for A6e to state;
+- the ratio form's real counterpart: A5b's D-PR is the form that survives `t = ∞`.
+
+It is not shaped further here. Its statement shapes belong to A6e's ADR.
+
+## 5. Bronstein §2.8: Rioboo's algorithm, and whether it fits
+
+### 5.1 What §2.8 says (pages checked)
+
+- **The problem** (pp. 59–60). Rational integration over `K ⊆ ℝ` returns `Σ_{R(α)=0} α·log S(α, x)` with complex
+  `α`. Read with complex logarithms, it can be discontinuous on `ℝ` where the integrand is continuous. So the FTC
+  gives wrong definite integrals: (2.14) gives `≈ −3.46` for a positive integrand.
+- **Lemma 2.8.1** (p. 60, eq. 2.17). `i·d/dx log((u + i)/(u − i)) = 2·d/dx arctan(u)` for `u ∈ K(x)` with
+  `u² ≠ −1`. Used directly, it introduces poles at the poles of `u`: Figure 2.1, the jumps at `±√2`.
+- **Theorem 2.8.1** (p. 62, Rioboo [72]). For `A, B ∈ K[x] ∖ {0}` with `A² + B² ≠ 0`, and `C, D` with
+  `BD − AC = gcd(A, B)`, `C ≠ 0`, `C² + D² ≠ 0`:
+
+      i·d/dx log((A + iB)/(A − iB)) = 2·d/dx arctan((AD + BC)/gcd(A, B)) + i·d/dx log((D + iC)/(D − iC)).
+
+- **`LogToAtan`** (p. 63). The recursion on `(D, C)`, terminating since `max(deg C, deg D) < max(deg A, deg B)`,
+  gives a sum of arctangents of **polynomials**.
+- **The real-field setting** (pp. 65–67). Definition 2.8.1 (real fields); Theorems 2.8.2–2.8.3 (real closures);
+  the split `R(u + iv) = P + iQ`, `S(u + iv, x) = A + iB` (2.23)–(2.24); conjugate pairs; (2.26).
+- **Theorem 2.8.4** (p. 67). If `R, S` come from Rothstein–Trager or Lazard–Rioboo–Trager on `C/D`, with `D`
+  squarefree, then `gcd(A(a, b, x), B(a, b, x)) = 1` at every real solution with `b ≠ 0`. So the conversion can be
+  done **generically** in `u, v`, with no division by zero on specialization.
+- **`LogToReal` and `IntegrateRealRationalFunction`** (pp. 69–70). Conversion of the whole answer.
+- **The trig remark** (p. 70). With `u = tan(x/2)`, Rioboo's terms "can have new singularities when that change of
+  variable is reversed". Rectifying transformations [47, 49] remove them (Exercise 2.8, p. 73:
+  `3/(5 − 4 cos x)`).
+
+### 5.2 How it maps onto ADR 0050's layer
+
+- **The pair term is a continuous argument.** For a non-real root `α = a + ib`, `b > 0`, and its conjugate (also a
+  root, since `R ∈ ℚ[z]`), D-G's two slots give `2a·log|S_α| − 2b·θ_α`.
+  - This uses `S_ᾱ = conj S_α` on `ℝ`: the pair grouping that ADR 0050 Q2 deferred, now provable from A6b-b's
+    `realRep_real`.
+  - With `S_α = A + iB`, Theorem 2.8.1's real identity `(A + iB)(D − iC) = G·(P + i)` (`G = gcd`,
+    `P = (AD + BC)/G`) gives `arg(A + iB) = arg(P + i) + arg(D + iC) + const` wherever `G ≠ 0`.
+  - And `arg(P + i) = π/2 − arctan P` is continuous for real `P`.
+  - So `LogToAtan`'s output **is** a D-θ witness, explicit and continuous on every interval free of `G`'s real
+    zeros, up to an additive constant.
+- **It is a witness, not a new meaning.** It plugs into A6b-S's `∀ θ` and A6c's `∃ θ`. No D-V, D-θ or D-G change.
+  The checker would verify, per recursion step, `BD − AC = G` and `G·P = AD + BC`: multiplication and comparison
+  only, kernel-friendly (CLAUDE.md, no gcds in the kernel), witness-only (rule 9c).
+- **Theorem 2.8.4 is not needed for soundness.** A checked chain is sound on intervals free of `G`'s real zeros. If
+  `G` has a real zero, `S_α` has one too, and that point is an excluded point: A6c's case.
+  - Checked certificates need not come from Rothstein–Trager (S14′ admits vacuous terms; `excluded_meets_I`), so
+    Theorem 2.8.4's hypothesis is not available in general.
+  - It only explains why the producer seldom meets `G ≠ const`.
+- **What it does not do:**
+  - **A6c's crossings:** where `S_α` has a real zero (`G` non-constant), Rioboo's form has a jump too.
+  - **A6d's chart crossings:** Bronstein p. 70.
+  - So Rioboo is a **presentation** layer, explicit `arctan` closed forms. It is not on the path to A6c or A6d.
+- **Where it helps A6d.** With `θ` given by `arctan` of polynomials, the limits `H(±∞)`, and so the jump constant
+  `P`, follow from the leading coefficients' signs (`Real.tendsto_arctan_atTop`/`atBot`), with no winding count.
+
+### 5.3 What a Rioboo stage (A6r) would need
+
+| piece | what | status |
+|---|---|---|
+| A6r-0 | the analytic lemma: a checked `LogToAtan` chain over `ℝ[x]` gives a continuous argument of `A + iB` (up to a constant) on intervals free of `G`'s zeros; `arctan` of polynomials (Mathlib: `HasDerivAt.arctan`, `Real.continuous_arctan`) | new; no trust base; gives closed forms in path tests |
+| A6r-1 | the chain as a certificate, `(a, b)` rational (the 9 non-real-pair answers with roots in `ℚ(i)`, A6 scoping report §4); its checker; an untrusted producer (sympy) | **trust base and certificate language: sign-off** |
+| A6r-2 | `(a, b)` algebraic: 10 of the 19 non-real-pair answers need `√3` (`ℚ(√3)` for `b`). Either the chain over a number field (ADR 0033's `NF P`), or Bronstein's generic form over `ℚ(u, v)`, with the non-vanishing of `G` at the real solutions witnessed by a Nullstellensatz identity `G·H + λ·P + μ·Q = 1` | new mathematics in Lean; the costliest piece |
+| pair grouping | `S_ᾱ = conj S_α` on `ℝ` (ADR 0050 Q2) | new, small; from `realRep_real` |
+
+**Recommendation (decision 4):** not now. If the lead wants explicit closed forms early, A6r-0 alone (250–500 lines)
+is cheap and gives `arctan` forms in path tests without the trust base.
+
+## 6. Staged plan and estimates
+
+**Calibration.** Actuals on `main` (Commands run, item 7):
+- **A6a (ADR 0049):** library 580; tests 380 + 177 + 54 = 611; statement check 225 + script 232. About 1,650 in
+  all.
+- **A6b (ADR 0050):** library 833; tests 688 + 277 + 570 = 1,535; check 254 + 330. About 2,950 in all, against an
+  estimate of 1,000–1,600: 1.8× the upper end.
+- **Where A6b's overrun came from:** the closed-form kernel path tests, and the controls proved false as statements
+  (ADR 0050's own analysis).
+- **Rules applied below:** tests at 1–1.7× the library, kernel path tests priced separately, and 450–600 per
+  statement check.
+
+| stage | content | prerequisites | library | tests | statement check | total |
+|---|---|---|---|---|---|---|
+| **A6c** | A6c-K/K′ (250–450); global assembly A6c-G, continuous arguments per component, locally finite step functions (200–400); the `integrateExpr` instance A6c-R∀/∃, A6c-DI, A6c-NV (100–150) | A6b (built) | 550–1,000 | 500–900 (§3.5 controls; one kernel path test reusing ADR 0050's run) | 450–600 | **1,500–2,500** |
+| **A6d-1** | `tGerm` as `tan`; scaled coherence (`n = 0`) and openness of the conditions; the real pullback and realness; A6c-G in `x`; the jump formula A6d-J | A6c; A5b (built); **no bridge change** | 550–950 | 500–900 (`1/(2 + cos x)` kernel run and closed form; the `H ∘ tan` control; the `[0, 2π]` integral; optional `TRIG26` entry) | 450–600 | **1,500–2,450** |
+| D-Π′ (optional; decision 1 (b)) | per-distinct-argument generators; exactness lemma | — | 80–150 | 50–100 | update of `Adr49Statements` (50–100) | **180–350** |
+| A6e | A7's routes on intervals: real branch of `Y`, real forms of A7's certificates (new definitions), `ev x = X` (decision 3 (b): 150–400) | A6c; decision 3 | — | — | — | **1,650–3,300** (the A6 report's 800–1,600 at A6b's factor, plus the clause) |
+| A6d-2 | A6e composed with A6d-1's trig gluing (83 answers) | A6e, A6d-1 | — | — | — | **700–1,300** |
+| A6r (optional; decision 4) | A6r-0 / -1 / -2 (§5.3) | A6b | — | — | — | A6r-0 **250–500**; A6r-1 **600–1,200**; A6r-2 **800–1,800** |
+
+- **A6c + A6d-1:** about **3,000–4,950** lines, with no signed-off definition or statement changed (decision 1
+  (a), and decision 3 not needed yet).
+- **Through A6d-2:** about **5,350–9,550**.
+- **Order:** A6c → A6d-1 → (decision 3) → A6e → A6d-2. A6r at any point after A6b, independent of the rest.
+- **Timeboxes:** 1 day for each stage ADR's draft (as A6a, A6b), and 1 day per build. Past either, stop and report.
+- **Memory (rule 8; `run_tests.py`'s caps):**
+  - Narrow-import test files must stay under the 6,144 MB parallel cap. ADR 0050's ran at 4.38 GB.
+  - Kernel path tests go to `Test/Kernel/` with `TIMED`/`RSS_MB` rows (sequential phase). ADR 0050's ran at
+    7.84 GB.
+  - This scoping's `#check` files peaked at 4.19 GB.
+
+**Stop triggers (proposed for the stage ADRs).**
+- **A6cd-S1.** A signed-off definition or statement must change: ADR 0049's D-C or D-Π, ADR 0050's D-V/D-θ/D-G or
+  A6b-S/R, ADR 0048's reads. Decision 1 (b) and decision 3 (a) are the expected instances, raised as decisions,
+  not discovered.
+- **A6cd-S2.** `checkTowerIntegral` refuses the vacuous-pair control of §3.5. Then the forced θ-jump is unreachable
+  by checked certificates, and the ∀ form's nonzero integers need another witness, or an argument that they cannot
+  occur.
+- **A6cd-S3.** A test file is over `run_tests.py`'s limits.
+- **A6cd-S4.** A6d-1's real pullback (item 3 of §4.2) cannot be read from D-TD's existence half without the trig
+  route's internals: a change to `Risch/Route/` or `Risch/Trig/`, with the Route triggers of rule 12.
+
+## 7. Decisions for the lead
+
+1. **The D-Π amendment.**
+   - **(a) Recommended.** Not now. A6c states its jumps by explicit per-slot integers (§3.3), D-Π stays as signed
+     off (an upper bound), and the status note's "blocked on D-Π" is corrected by this ADR.
+   - **(b)** Amend D-Π first (§3.3's text, 180–350 lines, trust base), then also state A6c-R∀ as "the jumps lie in
+     `Re(periods′ c)`, every element reached".
+2. **Where crossing goes.** The lead's earlier decision 4 folded crossing into A6d.
+   - **Recommended:** A6c as its own ADR and build: the generic A6c-K plus the `integrateExpr` instance. A6d-1
+     consumes it, and the `integrateExpr` instance costs only 100–150 more.
+   - **Alternative:** one ADR for A6c + A6d-1, with two builds.
+3. **`ev x = X` for the routed answers** (needed by A6e and A6d-2 only).
+   - **Recommended:** (b), sibling statements, decided with A6e's ADR.
+   - (a), the added conjunct, was approved in principle. It changes three statement checks (trust base) and touches
+     `Risch/Route/`.
+4. **Rioboo (A6r).**
+   - **Recommended:** optional and later.
+   - A6r-0 (the analytic lemma, no trust base) may be added to A6d-1 if the lead wants `arctan` closed forms
+     derived rather than hand-proved.
+5. **A6c-R∃'s domain.** Recommended: ADR 0026's conditions on `J`, matching A6a/A6b. "Continuous" in the brief's
+   sense, with removable singularities of the expression included, is a separate extension (§9).
+
+## 8. Pre-sign-off checklist
+
+This is a scoping ADR, and the CLAUDE.md checklist applies to the stage ADRs (A6c, A6d-1), each with a compiled
+draft. What this note already fixes for them:
+- **Rule 9c.** A6c and A6d-1 add no certificate inputs. Maps, representatives and arguments are quantified (`∀`,
+  or `∃` with the freedom stated). A6r would add witnesses only (Euclid chains), checked by multiplication.
+- **Degenerate rows to test:** repeated arguments (`log x − log x`); repeated `rs`; an even-order zero; the vacuous
+  conjugate pair; `Z = ∅`; infinite `Z` (trig); disconnected `J`; a condition failing inside `J`; `q < 0`; `e` with
+  a pole at a chart point (then `e_t` has a residue at `∞`, the conditions fail and the point is outside `J`); a
+  complex coefficient (control only).
+- **Non-vacuity (checklist 10):** A6c-NV with `Z ≠ ∅`; A6d-1 on `1/(2 + cos x)` on `ℝ`.
+- **Corpus reach (checklist 9):**
+  - A6c changes no run. Its reach is the 120 `integrateExpr` answers on any interval with the conditions; A6b
+    already covers those intervals free of excluded points.
+  - A6d-1's reach is the 26 `TRIG26` answers, all `n = 0` (`TRIG26_RESULTS.md`).
+  - Measured through the Lean entry points at the stage ADR, by tagging which of them have `e` defined on all of
+    `ℝ`.
+
+## 9. Not covered, and noticed (rule 6: listed, not acted on)
+
+- **A4-NG:** answers with no real point where the conditions hold; off-real gluing.
+- **Removable singularities:** `e` continuous at a point where an ADR 0026 condition fails. This needs a condition
+  weaker than the expression's own.
+- **`integrateK` (M2-I) trig answers have no analytic `integral` meaning yet, not even pointwise.**
+  - These are about 430 answers: `TRIG_RESULTS.md` 21, `TRIG2_RESULTS.md` 350, `TRIG_BQ_RESULTS.md` 55, by their
+    `| integral |` rows; counted, not re-run.
+  - `grep integrateK` finds nothing in `Risch/Analytic/` or the analytic ADRs.
+  - Their towers use `e^{iqx}`, which is entire, so whole-interval gluing would have no chart points. A pointwise
+    stage (an A5a analogue for `ExprK ℚ(i)` towers) would come first. A candidate for its own scoping.
+- **`corpus/CONST_RESULTS.md`** still says "e = G′ wherever G's conditions hold". A6a's A6-C gave that its real
+  meaning, and the file is unchanged by decision (ADR 0049 Q4).
+- **The old spike worktree `~/scratch/wt-analytic`** (branch `spike/analytic-model`, `27605c40`) predates ADRs
+  0040–0050. This session did not use it; this ADR was written in a new worktree from `origin/main`.
+
+## 10. Commands run (2026-12-13)
+
+1. `git worktree add ~/scratch/wt-a6cd-scope -b a6cd-scope origin/main` (at `284617cf`).
+2. Reservation: one row in `RESERVED.md`, committed on `a6cd-scope`; `scripts/ci_local/docs_only.sh origin/main
+   HEAD` printed `docs-only`. Then
+   `flock ~/scratch/ci-local/lock timeout 900 ~/scratch/a6cd-scope/docmerge.sh "reserve ADR 0066 …"` printed
+   `docs_only: docs-only` and `3526242d Merge a6cd-scope: reserve ADR 0066 (analytic continuity, A6c/A6d scoping)
+   (docs only)`. The script is a copy of `~/scratch/fqperf/docmerge-adr63.sh` with the branch name changed.
+3. `pdftotext -layout` of Bronstein, read pp. 59–70 and 73; `pdftoppm` of PDF pages 72, 74 and 75 (printed 60, 62,
+   63), checked against the page images.
+4. A detached check worktree `~/scratch/a6cd-scope/wt-chk` at `fff5ebe4` (`adr50-a6b-build`, whose
+   `Risch/Analytic/*.lean` are byte-identical to `main`'s: a `cmp` loop printed nothing), with `.lake/build` copied from
+   `~/scratch/wt-a6b-build`.
+   `lake env lean ~/scratch/a6cd-scope/lean/Chk.lean` checked 31 Mathlib and 41 project names.
+   - The first run failed: 7 errors, "Unknown identifier", for the `meromorphicOrderAt*` names and
+     `codiscreteWithin`, because the module was not imported and `Filter` was not opened.
+   - After adding `Mathlib.Analysis.Meromorphic.Order` and `open Filter`, it ran with no errors: 2.31 s, 4,191,812 KB.
+5. `lake env lean ~/scratch/a6cd-scope/lean/Chk2.lean`: `intervalIntegral.integral_eq_sub_of_hasDerivAt`,
+   `MeromorphicOn.divisor`, `Function.locallyFinsuppWithin`, `Real.hasDerivAt_tan`, `HasDerivAt.comp`,
+   `IsLocallyConstant.apply_eq_of_isPreconnected`, `isPreconnected_Ioo`, `AnalyticAt.restrictScalars`,
+   `Risch.Analytic.A6b.realForm`. No errors.
+   Then `Chk3.lean`: the project names `realLocal_of_conditions`, `repOf_sound`, `Risch.Trig.scaled_setup`,
+   `checkTowerIntegral`, `TowerIntegralCert.logs`, `integral_germ_struct_w`, `integral_germ_struct`, `KHypsK`, `cSDom`,
+   `IsRep`, `expAn`, `AnG`, `mk`, `M`, `constants`, `eq_of_punctured`, `rootsC`, `RootSumX`, `logDeriv`, `Lvl.x`,
+   `kbridge`, `cval_toK_real`.
+   - The first run gave one error, "Unknown identifier `scaled_setup`": it is in `Risch.Trig`, which was not open.
+   - With the full name, it ran with no errors.
+6. `grep -ln 'hyp_bridge\|g0_bridge\|hypK_bridge_norm\|TrigG0Reads\|TrigHypReads' Test/*.lean scripts/*.py`:
+   `Test/Adr14Statements.lean`, `Test/Adr24Statements.lean`, `Test/Adr46Path.lean`, `Test/Adr48.lean`,
+   `Test/Adr48Statements.lean`, `scripts/test_adr14_statements.py`, `scripts/test_adr48_statements.py`.
+7. `wc -l` of the A6a/A6b library, test and statement-check files (numbers in §6).
+8. Corpus counts:
+   - `grep -c 'direct ran: risch integral (n = 0)' corpus/TRIG26_RESULTS.md` gives 26 (of 26 rows).
+   - The routed counts are from `ROUTE_NORM_RESULTS.md`'s table: 5 + 30 + 11 + 37 = 83.
+   - `grep -c '| integral |'` on the three M2-I records gives 21, 356 and 85 rows. The 356 and 85 include rows of
+     the files' other tables; the headers say 350 and 55 `integral` answers, which §9 uses.
