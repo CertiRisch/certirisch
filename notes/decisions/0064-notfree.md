@@ -1971,3 +1971,59 @@ Total **750–1,450**, the upper part of the 600–1,200 estimate.
 **Decisions needed:**
 1. Sign off the trust base `4cb8bf7c`, then the gate of `adr64-s4m`.
 2. Sign off the `smith` fuel amendment.
+
+### 16.13 (S1) progress, and a fourth gap in N1-S4's scope (2026-12-12; stop for sign-off)
+
+**The lead's decision (2026-12-12), verbatim:** "Trust base 4cb8bf7c signed off; gate adr64-s4m. smith
+fuel amendment (fuel computed per step from the current matrix) signed off; update C-D13's pin with a
+mutant restoring the fixed fuel. Then (S1). Trigger stays 9,000 raw."
+
+**The gate of `adr64-s4m`** has been queued behind the gate lock since it started. Another session's
+long compile holds the lock. Its result is reported separately.
+
+**Branch `adr64-s1`, on `adr64-s4m`:**
+- **The fuel amendment (`smith`, C-D13's body).** Each pivot step's fuel is `2 + Σ|A|` of the current
+  matrix. Full build green; `smith` is still diagonal on the 9,000 random matrices.
+- **Trust base (`7c7d1c2e`, for sign-off).** A new pin `smith`, and the mutant restoring the fixed
+  fuel. Run: "2 positive, 222 negative controls; 151 section positive controls; 375 compiles".
+- **(S1), `smith`'s correctness (`bf1366c9`).** New file `Risch/S2b/SmithCorrect.lean`, 700 lines with
+  no `sorry`; its axioms are `propext`, `Classical.choice` and `Quot.sound`.
+  - `smith_inv`: `W·U = 1` and `U·M = S·X` for an integer `X`. Each swap, row operation and column
+    operation is a product with an elementary matrix: a permutation submatrix or a transvection.
+  - `smith_diag`: `S` is diagonal. `pivot_cleared` proves a pivot step clears its row and column:
+    an unfinished round leaves a Euclidean remainder below the pivot, so the rounds are bounded by
+    the step's first pivot, at most `Σ|A|`.
+
+  The 750–1,450 estimate stands: about 700 lines for the Smith form, with `gensOf`'s success still to
+  come.
+
+**The fourth gap.** Measured with `runE` as on `adr64-s4m`:
+
+| input | `hasW` | descent | `RadFlatRun` (i) | (ii) | ledger data in `R_D` | `gensOf` | run |
+|---|---|---|---|---|---|---|---|
+| `log(1/(1+√2))·e^{x²}` | false | no | true | true | **false** | `[2]` | refused `notFree` |
+| `log(1+√2)·e^{x²}` (control) | false | no | true | true | true | `[2]` | `rel` |
+| `log((3+√2)/(1+√2))·e^{x²}` | | | | | | | refused `notFree` |
+
+- **Why.** `RadCert.check` (N1-D2) requires every ledger datum to lie in `R_D`: `depDenFree` on each
+  entry's `a` and `b`, for the reading `ψ`. `RadFlatRun` (ii) constrains only the log entries that a
+  radical's coordinates use.
+- So a log entry whose argument has a radical in a denominator is in `S2bInN1`, and no candidate
+  passes, for any proposer.
+- N1-S4 as signed is therefore false on `log(1/(1+√2))·e^{x²}`. That holds unless `S2b`'s other
+  clauses exclude it, and I see none that do.
+
+**Options:**
+- **(iii) A scope clause (recommended).** Add to `RadFlatRun` a clause (iii): every ledger entry's `a`
+  and `b` have denominators free of the dependent symbols. It is `RadCert.check`'s own clause, read on
+  the pass's ledger, as (i) is `radRoute`'s tower check.
+  - Signed texts: N1-D7′ `RadFlatRun`, its pin, and a mutant.
+  - Estimate: about 50, plus carrying it to the output (part of `RadFlatRun`'s carry, already planned).
+  - The excluded inputs are radicals in a log argument's denominator, which belong with the
+    algebraic-constants item.
+- **(R′) Widen `R_D`.** Read the ledger in the localization at elements whose reading is nonzero.
+  That amends N1-D6 `HypRad` and N1-S3's chain. My guess is 400–900.
+
+**Decisions needed:**
+1. Sign off the trust base `7c7d1c2e` (the `smith` pin and mutant).
+2. (iii) or (R′) for the fourth gap.
