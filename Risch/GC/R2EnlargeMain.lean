@@ -1012,6 +1012,50 @@ theorem elemR_new_lam2 (hp : tp p ≠ 0) (hS : Shape C B) (j : Fin C.n) :
   rw [mul_smul_comm]
   exact lam2_smul _ (colElt_lam2 hp k)
 
+lemma colElt_span (hp : tp p ≠ 0) (hS : Shape C B) (k : Fin (C.n + C.n)) :
+    colElt C B p k ∈ (newBOf C B p).spanR C := by
+  obtain ⟨h1, h2, ⟨Ui, hUi⟩, h4⟩ := diag_map (ofCols (gensOf C.n (stackDiag (PhiOf C B p) p C.n).1
+    (stackDiag (PhiOf C B p) p C.n).2) C.n) C.n (C.n + C.n)
+  obtain ⟨z, hz⟩ := colspan_first (Mgm C B p) _ Ui (V3m C B p) _ _ h1 hUi h2 h4 (fun k' => if k' = k then 1 else 0)
+  have hcol : (fun r : Fin C.n => Mgm C B p r k) = fun r : Fin C.n => ∑ j : Fin C.n, tp (mget (MVL C B p) r j) * z j := by
+    funext r
+    have := congrFun hz r
+    simp only [Matrix.mulVec, dotProduct, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
+      if_true] at this
+    rw [this]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    congr 1
+    have := congrFun (congrFun (MV_eq (C := C) (B := B) (p := p)) r) (Fin.castAdd C.n j)
+    simpa [toMatR] using this.symm
+  rw [colElt, hcol]
+  have : KR.elt B C (fun r : Fin C.n => ∑ j : Fin C.n, tp (mget (MVL C B p) r j) * z j) =
+      ∑ j : Fin C.n, z j • KR.elt B C (fun r : Fin C.n => tp (mget (MVL C B p) r j)) :=
+    elt_rect (Matrix.of fun r (j : Fin C.n) => tp (mget (MVL C B p) r j)) z
+  rw [this, Finset.mul_sum]
+  refine Submodule.sum_mem _ fun j _ => ?_
+  rw [mul_smul_comm, ← elemR_new hp hS j]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
+
+/-- **`Λ''` lies in the new span.** -/
+theorem lam2_sub_new (hp : tp p ≠ 0) (hS : Shape C B) {x : FF C} (hx : InLam2 C B p x) :
+    x ∈ (newBOf C B p).spanR C := by
+  obtain ⟨y, w, rfl⟩ := hx
+  refine Submodule.add_mem _ ?_ (Submodule.sum_mem _ fun i _ => ?_)
+  · rw [KR.elt]
+    refine Submodule.sum_mem _ fun r _ => Submodule.smul_mem _ _ ?_
+    rw [← colElt_left hp r]; exact colElt_span hp hS _
+  · refine Submodule.smul_mem _ _ ?_
+    rw [← colElt_right hp i]; exact colElt_span hp hS _
+
+/-- **The new span lies in `Λ''`.** -/
+theorem new_sub_lam2 (hp : tp p ≠ 0) (hS : Shape C B) {x : FF C} (hx : x ∈ (newBOf C B p).spanR C) :
+    InLam2 C B p x := by
+  induction hx using Submodule.span_induction with
+  | mem x hx => obtain ⟨j, rfl⟩ := hx; exact elemR_new_lam2 hp hS j
+  | zero => exact lam2_zero
+  | add x y _ _ hx hy => exact lam2_add hx hy
+  | smul a x _ hx => exact lam2_smul a hx
+
 end NewBasis
 
 end Risch.GC.R2
