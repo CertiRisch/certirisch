@@ -101,6 +101,43 @@ def traceT (m : List (List (List (Poly K)))) (n : ℕ) : Mat K :=
   (List.range n).map fun i => (List.range n).map fun j =>
     lsum ((List.range n).map fun k => m3 c i j k * lget trb k)
 
+/-- `disc = a·w`: move the factors shared with `p` from `w` into `a` (fuel: `deg disc + 1`). -/
+def splitAW (p : Poly K) : ℕ → Poly K → Poly K → Poly K × Poly K
+  | 0, a, w => (a, w)
+  | f + 1, a, w =>
+    let q := (gcdB w p).1
+    if q.natDegree == 0 then (a, w) else splitAW p f (a * q) (w / q)
+
+/-- The least `e ≤ deg a` with `a ∣ pᵉ` (by exact division), else `deg a`. -/
+def expOf (p a : Poly K) : ℕ :=
+  ((List.range (a.natDegree + 1)).find? fun e => (p ^ e) - ((p ^ e) / a) * a == 0).getD a.natDegree
+
+/-- The stacked diagonalization `U2·[Φ mod p ; p·I]·V2 = D2` (§11.10a finding 2), with `g2ᵢ = gcd(D2ᵢᵢ, p)`. -/
+def stackDiag (Phi : Mat K) (p : Poly K) (n : ℕ) : Mat K × List (Poly K) :=
+  let Phir : Mat K := Phi.map fun row => row.map fun x => x - (x / p) * p
+  let Sst : Mat K := Phir ++ (List.range n).map fun i => (List.range n).map fun j => if i = j then p else 0
+  let s2 := diag eucPoly (ofL Sst (n * n + n) n)
+  let D2 := List.ofFn fun i : Fin n => s2.A ⟨i, by omega⟩ i
+  (toL s2.V, D2.map fun x => (gcdB x p).1)
+
+/-- The stop case of the dichotomy: if every `D2ᵢᵢ` is coprime to `p` (a diagonal form, not a Smith form, so
+`D2ᵢᵢ` need not be constant), `Ψ = V2·diag(u)·(U2's top n rows, first n² columns)` with `uᵢ·D2ᵢᵢ ≡ 1 (mod p)`,
+and `R = (ΨΦ − 1)/p` by exact division. `none` if some `gcd(D2ᵢᵢ, p)` is nonconstant (then enlarge). -/
+def stopPR (Phi : Mat K) (p : Poly K) (n : ℕ) : Option (Mat K × Mat K) :=
+  let Phir : Mat K := Phi.map fun row => row.map fun x => x - (x / p) * p
+  let Sst : Mat K := Phir ++ (List.range n).map fun i => (List.range n).map fun j => if i = j then p else 0
+  let s2 := diag eucPoly (ofL Sst (n * n + n) n)
+  let U2 := toL s2.U
+  let V2 := toL s2.V
+  let D2 := List.ofFn fun i : Fin n => s2.A ⟨i, by omega⟩ i
+  if (D2.map fun x => (gcdB x p).1).all (fun x => x.natDegree == 0) then
+    let inv := D2.map fun x => (gcdB x p).2.1
+    let Psi : Mat K := (List.range n).map fun i => (List.range (n * n)).map fun j =>
+      lsum ((List.range n).map fun l => mget V2 i l * lget inv l * mget U2 l j)
+    let PP := mmul Psi Phi n (n * n) n
+    some (Psi, (List.range n).map fun i => (List.range n).map fun j => (mget PP i j - (if i = j then 1 else 0)) / p)
+  else none
+
 /-- The outcome of a round. -/
 inductive Out (K : Type) [Field K]
   | stop (c : MaxCert K)
@@ -124,33 +161,12 @@ def round (C : Curve K) (B : OrderBasis K) (p : Poly K) : Out K :=
     (List.range n).map fun l => lget v l / lget h l
   let Phi : Mat K := (List.range (n * n)).map fun jl =>
     (List.range n).map fun mm => lget ((Cw.getD (jl / n) []).getD mm []) (jl % n)
-  let Phir : Mat K := Phi.map fun row => row.map fun x => x - (x / p) * p
-  let Q : Mat K := (List.range (n * n)).map fun i => (List.range n).map fun j =>
-    (mget Phi i j - mget Phir i j) / p
-  let Sst : Mat K := Phir ++ (List.range n).map fun i => (List.range n).map fun j => if i = j then p else 0
-  let s2 := diag eucPoly (ofL Sst (n * n + n) n)
-  let U2 := toL s2.U
-  let V2 := toL s2.V
-  let D2 := List.ofFn fun i : Fin n => s2.A ⟨i, by omega⟩ i
-  let g2 := D2.map fun x => (gcdB x p).1
-  if g2.all (fun x => x.natDegree == 0) then
-    -- stop: M = V2·diag(1/D2)·U2_top = [Ψ₁ | Ψ₂]
-    let inv := D2.map fun x => CPolynomial.C (x.coeff 0)⁻¹
-    let M : Mat K := (List.range n).map fun i => (List.range (n * n + n)).map fun j =>
-      lsum ((List.range n).map fun l => mget V2 i l * lget inv l * mget U2 l j)
-    let Psi : Mat K := M.map fun row => row.take (n * n)
-    let Psi2 : Mat K := M.map fun row => row.drop (n * n)
-    let R : Mat K := (List.range n).map fun i => (List.range n).map fun j =>
-      mget (mmul Psi Q n (n * n) n) i j - mget Psi2 i j
+  match stopPR Phi p n with
+  | some (Psi, R) =>
     -- (c2): disc = a·w, a | p^e, w coprime to p
     let dT := mdet T n
-    let split : ℕ → Poly K → Poly K → Poly K × Poly K := fun fuel a w =>
-      Nat.rec (motive := fun _ => Poly K → Poly K → Poly K × Poly K) (fun a w => (a, w))
-        (fun _ ih a w =>
-          let q := (gcdB w p).1
-          if q.natDegree == 0 then (a, w) else ih (a * q) (w / q)) fuel a w
-    let (a, w) := split (dT.natDegree + 1) 1 dT
-    let e := ((List.range (a.natDegree + 1)).find? fun e => (p ^ e) - ((p ^ e) / a) * a == 0).getD a.natDegree
+    let (a, w) := splitAW p (dT.natDegree + 1) 1 dT
+    let e := expOf p a
     let bw := gcdB w p
     let bp := gcdB p (CPolynomial.derivative p)
     let albe := (List.range n).map fun i => let x := gcdB p (lget d i); (x.2.1, x.2.2)
@@ -158,8 +174,9 @@ def round (C : Curve K) (B : OrderBasis K) (p : Poly K) : Out K :=
       { one := one, m := m, p := p, e := e, a := a, a₂ := (p ^ e) / a, w := w,
         al' := bw.2.1, be' := bw.2.2, s := bp.2.1, t := bp.2.2, U := U, V := V, Vi := Vi, d := d, g := g,
         h := h, al := albe.map (·.1), be := albe.map (·.2), k := n, Cw := Cw, Psi := Psi, R := R } n
-  else
+  | none =>
     -- enlarge: Λ' = Λ + span{(V2_{·i} mod g2_i)/g2_i}; basis = first n columns of [Lc·I | gens]·V
+    let (V2, g2) := stackDiag Phi p n
     let Lc := g2.foldl (· * ·) 1
     let gens : List (List (Poly K)) :=
       ((List.range n).map fun i => (List.range n).map fun r => if r = i then Lc else 0) ++
