@@ -690,6 +690,47 @@ theorem colon_sub (hsq : Squarefree (tp p)) {x : FF C} (hx : ∀ z ∈ Isub C B 
   linear_combination (algebraMap A (FF C) (w i) * (algebraMap A (FF C) (g2v C B p i) * KR.elt B C (qcol C B p i) +
     KR.elt B C (zcol C B p i))) * e1 + (algebraMap A (FF C) (w i) * KR.elt B C (qcol C B p i)) * e2
 
+/-- `Λ'' = Λ + Σ K[x]·νᵢ`. -/
+def InLam2 (C : Curve K) (B : OrderBasis K) (p : Poly K) [Nontrivial (FF C)] (x : FF C) : Prop :=
+  ∃ y w : Fin C.n → A, x = KR.elt B C y + ∑ i, w i • nu C B p i
+
+include hF hp in
+lemma lam2_colon {x : FF C} (hx : InLam2 C B p x) : ∀ z ∈ Isub C B p, x * z ∈ Isub C B p := by
+  obtain ⟨y, w, rfl⟩ := hx
+  intro z hz
+  rw [add_mul, Finset.sum_mul]
+  refine Submodule.add_mem _ (ord_mul_sub hF hp (KR.elt_mem hF y) hz) (Submodule.sum_mem _ fun i _ => ?_)
+  rw [smul_mul_assoc]
+  exact Submodule.smul_mem _ _ (nu_mul hF hp i z hz)
+
+include hF hp in
+lemma lam2_mul (hsq : Squarefree (tp p)) {x x' : FF C} (hx : InLam2 C B p x) (hx' : InLam2 C B p x') :
+    InLam2 C B p (x * x') :=
+  colon_sub hF hp hsq (mult_mul _ (lam2_colon hF hp hx) (lam2_colon hF hp hx'))
+
+include hF hp in
+lemma lam2_int {x : FF C} (hx : InLam2 C B p x) : IsIntegral A x := by
+  have hpI : algebraMap A (FF C) (tp p) ∈ Isub C B p := (memI_iff_sub hF hp _).1 (p_mem_I hF)
+  have hu : IsUnit (algebraMap A (FF C) (tp p)) := IsUnit.of_mul_eq_one _ (KR.mul_invA C hp)
+  exact isIntegral_of_mul_mem_fg (Isub C B p) (Submodule.fg_span (Set.finite_range _)) x (lam2_colon hF hp hx) hpI hu
+
+lemma lam2_of_ord {x : FF C} (y : Fin C.n → A) (hx : x = KR.elt B C y) : InLam2 C B p x :=
+  ⟨y, 0, by simp [hx]⟩
+
+lemma lam2_nu (i : Fin C.n) : InLam2 C B p (nu C B p i) :=
+  ⟨0, fun i' => if i' = i then 1 else 0, by simp [KR.elt, ite_smul]⟩
+
+lemma lam2_add {x x' : FF C} (hx : InLam2 C B p x) (hx' : InLam2 C B p x') : InLam2 C B p (x + x') := by
+  obtain ⟨y, w, rfl⟩ := hx; obtain ⟨y', w', rfl⟩ := hx'
+  refine ⟨y + y', w + w', ?_⟩
+  rw [elt_add]; simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]; abel
+
+lemma lam2_smul (a : A) {x : FF C} (hx : InLam2 C B p x) : InLam2 C B p (a • x) := by
+  obtain ⟨y, w, rfl⟩ := hx
+  refine ⟨fun r => a * y r, fun i => a * w i, ?_⟩
+  rw [smul_add, Finset.smul_sum, Algebra.smul_def a (KR.elt B C y), ← KR.elt_smul]
+  simp only [smul_smul]
+
 end Colon
 
 end Risch.GC.R2
