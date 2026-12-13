@@ -1631,3 +1631,18 @@ D1 was built by a sub-agent of this session on `adr65-c1-d1` (merged into `adr65
 2,200–4,000 together; the trace lemma is a fraction of L2). Both risky items came in under their estimates. Nothing
 projects C1 past its 14,000 upper estimate, let alone the ~18,200 stop. Next: L2 (`elemR`,
 `span_eq_integralClosure_red`, with the separability patch, D-C1-4), then the Round-2 round.
+
+**Checkpoint 2 (2026-12-13): L2.** Lead (2026-12-13): "Checkpoint 1 accepted. … Continue: L2 (elemR,
+span_eq_integralClosure_red, separability patch), then the Round-2 round. Same stop rule (~18,200); report at the next
+natural checkpoint without waiting."
+
+| item | where | lines | status |
+|---|---|---|---|
+| Round 2's abstract core generalized | `Round2.lean`: `discr_smul_mem_span` (any commutative `K`-algebra with a basis; the discriminant's nonvanishing a hypothesis; trace integrality by `isIntegral_trace_of_free`) and `Maximal.mem_of_local` (any nontrivial commutative `K`-algebra; `p` cancelled as a unit; `w = 0` handled: then `p` is a unit) | +46 / −16 net in `Round2.lean`, `K/Maximal.lean`, `K/OrderGlue.lean` | full `lake build` green (6,096 jobs) |
+| the separability patch (D-C1-4) | `[CharZero K]` deleted from `K/Maximal.lean` and `K/OrderGlue.lean`; `span_eq_integralClosure` derives the discriminant's nonvanishing from `w ≠ 0` and `a·a₂ = pᵉ` | in the row above | **deviation from the signed-off text:** `isSeparable_of_discr_ne_zero` is not needed and was not added, because the generalized core no longer asks for separability at all. Same outcome (`checkMax` sound over any field), less code |
+| L2 | `K/MaximalRed.lean`: `OrderBasis.elemR` (the signed-off body), `OrderBasis.spanR`, `span_eq_integralClosure_red` (no irreducibility; nontriviality derived from `checkMax`'s `Valid`), `elemR_eq_elem`, `spanR_eq_span`. A copy of `K/Maximal.lean`'s chain: `Fact` binders replaced by `Nontrivial (FF C)`, denominators inverted through `RatFunc` (`invA`), the order-facts proof rewritten with `linear_combination` against the unit equations. The signed-off text's `abbrev E C` was not added: `FF C` is already `AdjoinRoot C.toPolyK` with no irreducibility, so it is used directly | 1,072 | proved, axioms clean |
+| L2 test | `Test/Adr65L2.lean`: `checkMax` on `(y² − x)(y − 1)`, reducible over `ℚ(x)` (prototype certificate), passes; `span_eq_integralClosure_red` applies with no irreducibility instance; 4 negative controls | 32 test | passes, 2.7 s, peak 4.1 GB |
+
+`Test/GCChecks.lean` re-run after the change: passes (6.7 s). *Running total:* about 1,800 library lines (trace lemma
+95, D1 587, L2 1,072, core changes ~46), 135 test lines. L2 came in at the low end of its 1,000–2,000. Nothing projects
+past 14,000. Next: the Round-2 round.
