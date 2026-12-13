@@ -1984,7 +1984,7 @@ long compile holds the lock. Its result is reported separately.
 **Branch `adr64-s1`, on `adr64-s4m`:**
 - **The fuel amendment (`smith`, C-D13's body).** Each pivot step's fuel is `2 + Σ|A|` of the current
   matrix. Full build green; `smith` is still diagonal on the 9,000 random matrices.
-- **Trust base (`7c7d1c2e`, for sign-off).** A new pin `smith`, and the mutant restoring the fixed
+- **Trust base (`73a9a491`, for sign-off).** A new pin `smith`, and the mutant restoring the fixed
   fuel. Run: "2 positive, 222 negative controls; 151 section positive controls; 375 compiles".
 - **(S1), `smith`'s correctness (`bf1366c9`).** New file `Risch/S2b/SmithCorrect.lean`, 700 lines with
   no `sorry`; its axioms are `propext`, `Classical.choice` and `Quot.sound`.
@@ -2025,5 +2025,5 @@ long compile holds the lock. Its result is reported separately.
   That amends N1-D6 `HypRad` and N1-S3's chain. My guess is 400–900.
 
 **Decisions needed:**
-1. Sign off the trust base `7c7d1c2e` (the `smith` pin and mutant).
+1. Sign off the trust base `73a9a491` (the `smith` pin and mutant).
 2. (iii) or (R′) for the fourth gap.
