@@ -899,6 +899,53 @@ theorem elemR_new (hp : tp p ≠ 0) (hS : Shape C B) (j : Fin C.n) :
     algebraMap A (FF C) (tp (dall / lget B.den r)) * Risch.GC.K.yval C (B.num.getD r []) *
     KR.invA C (tp (LcOf C B p)) * KR.invA C (tp dall)) * hcancel
 
+/-- The generator matrix over `K[x]`. -/
+noncomputable def Mgm (C : Curve K) (B : OrderBasis K) (p : Poly K) : Matrix (Fin C.n) (Fin (C.n + C.n)) A :=
+  toMatR (ofCols (gensOf C.n (stackDiag (PhiOf C B p) p C.n).1 (stackDiag (PhiOf C B p) p C.n).2) C.n) C.n (C.n + C.n)
+
+omit [Nontrivial (FF C)] in
+lemma gensOf_length (V2 : Mat K) (g2 : List (Poly K)) : (gensOf C.n V2 g2).length = C.n + C.n := by
+  simp [gensOf]
+
+omit [Nontrivial (FF C)] in
+lemma mget_ofCols (cs : List (List (Poly K))) {r i : ℕ} (k : ℕ) (hi : i < r) :
+    mget (ofCols cs r) i k = lget (cs.getD k []) i := by
+  simp only [ofCols, mget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi,
+    Option.map_some, Option.getD_some, lget]
+  by_cases hk : k < cs.length
+  · rw [List.getElem?_eq_getElem (by simpa using hk)]; simp [List.getElem?_eq_getElem hk]
+  · rw [List.getElem?_eq_none (by simpa using hk)]; simp [List.getElem?_eq_none (show cs.length ≤ k by omega)]
+
+omit [Nontrivial (FF C)] in
+lemma gens_left (V2 : Mat K) (g2 : List (Poly K)) {k : ℕ} (hk : k < C.n) :
+    (gensOf C.n V2 g2).getD k [] = (List.range C.n).map fun r => if r = k then g2.foldl (· * ·) 1 else 0 := by
+  rw [gensOf, List.getD_append _ _ _ _ (by simpa using hk)]
+  simp [List.getD_eq_getElem?_getD, hk]
+
+omit [Nontrivial (FF C)] in
+lemma gens_right (V2 : Mat K) (g2 : List (Poly K)) {i : ℕ} (hi : i < C.n) :
+    (gensOf C.n V2 g2).getD (C.n + i) [] = (List.range C.n).map fun r =>
+      (mget V2 r i - (mget V2 r i / lget g2 i) * lget g2 i) * (g2.foldl (· * ·) 1 / lget g2 i) := by
+  rw [gensOf, List.getD_append_right _ _ _ _ (by simp)]
+  simp [List.getD_eq_getElem?_getD, hi]
+
+omit [Nontrivial (FF C)] in
+lemma Mgm_left (r k : Fin C.n) : Mgm C B p r (Fin.castAdd C.n k) = if r = k then tp (LcOf C B p) else 0 := by
+  simp only [Mgm, toMatR, Matrix.of_apply, Fin.val_castAdd]
+  rw [mget_ofCols _ _ r.2, gens_left _ _ k.2, lget_map_range _ r.2]
+  by_cases h : r = k
+  · simp [h, LcOf]
+  · simp [h, Fin.val_ne_of_ne h]
+
+omit [Nontrivial (FF C)] in
+lemma Mgm_right (r i : Fin C.n) :
+    Mgm C B p r (Fin.natAdd C.n i) = zcol C B p i r * (tp (LcOf C B p) / g2v C B p i) := by
+  simp only [Mgm, toMatR, Matrix.of_apply, Fin.val_natAdd]
+  rw [mget_ofCols _ _ r.2, gens_right _ _ i.2, lget_map_range _ r.2]
+  simp only [CPolynomial.toPoly_mul, CPolynomial.toPoly_sub, div_poly_eq, zcol, V2m, g2v, LcOf, toMatR,
+    Matrix.of_apply, EuclideanDomain.mod_eq_sub_mul_div]
+  ring
+
 end NewBasis
 
 end Risch.GC.R2
