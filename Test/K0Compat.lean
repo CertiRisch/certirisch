@@ -4,7 +4,8 @@ import Risch.K0.Compat
 # ADR 0057 K0-2a: main's definitions against the generic ones at `K = ℚ` (review M-5)
 
 `main`'s definitions (at `148c9977`, before K0) of every helper, structure and checker that K0-2a
-made generic, frozen **verbatim** in `Risch.GC.Old`, and an equation with the generic definition at
+made generic, frozen **verbatim** in `Risch.GC.Old` (`MaxCert` and `checkMaxAt` re-frozen 2026-12-13 to the
+signed-off ADR 0065 D-C1-1 text, §11.6a: the fields `ch`, `chW`, `chLevel`, `checkChain`; the lead's option (a)), and an equation with the generic definition at
 `K = ℚ` for each: `rfl` for the list, matrix and series helpers, `detAux_eq` by induction (the
 structurally recursive `detAux`), and the checkers through `mdet_eq`. Structures are compared through
 field-by-field conversions. The statement checks (`Test/*Statements.lean`) re-elaborate the
@@ -110,6 +111,10 @@ structure MaxCert where
   be : List PQ
   /-- `Iᵏ ⊆ pO` -/
   k : ℕ
+  /-- (c4′) levels `I₂, …, I_k` of the chain, each a list of generators in coordinates (ADR 0065 D-C1-1) -/
+  ch : List (List (List PQ)) := []
+  /-- (c4′) `chW[j][a][b]`: coordinates, over the generators of level `j + 2`, of `G_a · (generator b of level j + 1)` -/
+  chW : List (List (List (List PQ))) := []
   /-- `G·Cw[j][m] = b_m·G_j` (coordinates); `Ψ Φ = 1 + p R` -/
   Cw : List (List (List PQ))
   Psi : Mat
@@ -127,8 +132,27 @@ def cmul (c : MaxCert) (n : ℕ) (u v : List PQ) : List PQ :=
   (List.range n).map fun s => ((List.range n).flatMap fun i => (List.range n).map fun j =>
     lget u i * lget v j * m3 c i j s).sum
 
+/-- Level `j + 1` (`j = 0`: the trace-radical generators `G`). -/
+def chLevel (ch : List (List (List PQ))) (G : List (List PQ)) (j : ℕ) : List (List PQ) :=
+  if j = 0 then G else ch.getD (j - 1) []
+
+/-- **(c4′)** `G_a · I_j ⊆ I_{j+1}` for `1 ≤ j < k` (coordinate witnesses), and `I_k ⊆ p·O`
+(ADR 0065 D-C1-1, signed off 2026-12-13; replaces the enumeration of the `nᵏ` products). -/
+def checkChain (c : MaxCert) (k : ℕ) (ch : List (List (List PQ))) (chW : List (List (List (List PQ))))
+    (n : ℕ) (G : List (List PQ)) : Bool :=
+  1 ≤ k && ch.length + 1 == k && G.length == n &&
+  (List.range (k - 1)).all (fun j =>
+    let L := chLevel ch G j
+    let L' := chLevel ch G (j + 1)
+    (List.range n).all fun a => (List.range L.length).all fun b =>
+      let wt := ((chW.getD j []).getD a []).getD b []
+      wt.length == L'.length &&
+      leqN n (cmul c n (G.getD a []) (L.getD b []))
+        ((List.range L'.length).foldl (fun acc t => ladd acc (lscale (lget wt t) (L'.getD t []))) [])) &&
+  (chLevel ch G (k - 1)).all (fun v => v.length ≤ n && v.all fun x => x % c.p == 0)
+
 /-- **G1-E4.** The local maximality check at `c.p` (no gcd, no factoring: multiplications,
-comparisons, and remainders by `p` in (c4)). -/
+comparisons, and remainders by `p` in (c4′)). -/
 def checkMaxAt (C : Curve) (B : OrderBasis) (c : MaxCert) : Bool :=
   let n := C.n
   let num (j : ℕ) : List PQ := B.num.getD j []
@@ -158,11 +182,8 @@ def checkMaxAt (C : Curve) (B : OrderBasis) (c : MaxCert) : Bool :=
      lget c.al i * c.p + lget c.be i * lget c.d i == lget c.g i)) &&
   -- generators G_j = (column j of V)·h_j
   (let G (j : ℕ) : List PQ := (List.range n).map fun r => mget c.V r j * lget c.h j
-   -- (c4) every product of k generators lies in pO
-   (List.range (n ^ c.k)).all (fun code =>
-     let idx := (List.range c.k).map fun t => code / n ^ t % n
-     let prod := idx.foldl (fun acc j => cmul c n acc (G j)) c.one
-     prod.all fun x => x % c.p == 0) &&
+   -- (c4′) the chain: G_a · I_j ⊆ I_{j+1}, I_k ⊆ pO (ADR 0065 D-C1-1)
+   checkChain c c.k c.ch c.chW n ((List.range n).map G) &&
    -- (c5) Φ via Cw, and Ψ Φ = 1 + p R
    (List.range n).all (fun j => (List.range n).all fun mm =>
      let unit_mm := (List.range n).map fun t => if t = mm then (1 : PQ) else 0
@@ -284,7 +305,7 @@ end Old
 def cC (C : Old.Curve) : Curve := ⟨C.n, C.low⟩
 def cB (B : Old.OrderBasis) : OrderBasis := ⟨B.num, B.den⟩
 def cM (c : Old.MaxCert) : MaxCert := ⟨c.one, c.m, c.p, c.e, c.a, c.a₂, c.w, c.al', c.be', c.s, c.t,
-  c.U, c.V, c.Vi, c.d, c.g, c.h, c.al, c.be, c.k, c.Cw, c.Psi, c.R⟩
+  c.U, c.V, c.Vi, c.d, c.g, c.h, c.al, c.be, c.k, c.ch, c.chW, c.Cw, c.Psi, c.R⟩
 def cL (c : Old.LCert) : LCert := ⟨c.N, c.d, c.S, c.dexp, c.hexp, c.gexp, c.L, c.Linf⟩
 def cP (c : Old.PCert) : PCert := ⟨c.u, c.aexp, c.u', c.aexp'⟩
 
@@ -333,6 +354,9 @@ example (B : Old.OrderBasis) (n : ℕ) (u : List PQ) : Old.numPolyL B n u = numP
 example (n : ℕ) (c : Old.MaxCert) (u v : List PQ) : Old.prodCoords n c u v = prodCoords n (cM c) u v := rfl
 example (n : ℕ) : cB (Old.powB n) = powBK n := rfl
 example (n : ℕ) : cB (Old.powB n) = powB n := rfl
+example (ch : List (List (List PQ))) (G : List (List PQ)) (j : ℕ) : Old.chLevel ch G j = chLevel ch G j := rfl
+example (c : Old.MaxCert) (k : ℕ) ch chW (n : ℕ) (G : List (List PQ)) :
+    Old.checkChain c k ch chW n G = checkChain (cM c) k ch chW n G := rfl
 theorem checkMaxAt_eq (C : Old.Curve) (B : Old.OrderBasis) (c : Old.MaxCert) :
     Old.checkMaxAt C B c = checkMaxAt (cC C) (cB B) (cM c) := by
   simp only [Old.checkMaxAt, checkMaxAt, mdet_eq]; rfl
