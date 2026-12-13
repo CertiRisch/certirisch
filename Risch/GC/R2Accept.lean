@@ -398,4 +398,71 @@ lemma delta_elem (B Bi : OrderBasis K) (j : Fin C.n) (δ : ℤ)
 
 end Delta
 
+/-! ## The degree argument and the assembly -/
+
+section Final
+
+open Risch.GC.K Risch.GC.KR
+
+local notation "κ" => algebraMap (Polynomial K) (RatFunc K)
+local notation "tp" => CPolynomial.toPoly
+
+/-- An idempotent is integral. -/
+lemma isIntegral_of_idem {R S : Type*} [CommRing R] [Nontrivial R] [CommRing S] [Algebra R S] {e : S}
+    (he : IsIdempotentElem e) :
+    IsIntegral R e :=
+  ⟨Polynomial.X ^ 2 - Polynomial.X, Polynomial.monic_X_pow_sub (by rw [Polynomial.degree_X]; norm_num), by
+    rw [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_X, pow_two, he.eq, sub_self]⟩
+
+variable [CharZero K]
+
+/-- **The degree bound at infinity.** If `w(0) ≠ 0` and `w·e(1/t)·t^{−d}` is a polynomial in `t`, then
+`deg e + d ≤ 0` (for `e ≠ 0`). -/
+lemma deg_bound {e w c : Polynomial K} {d : ℤ} (he : e ≠ 0) (hw : w.coeff 0 ≠ 0)
+    (h : κ c = κ w * sigK (κ e) * (RatFunc.X : RatFunc K) ^ (-d)) : (e.natDegree : ℤ) + d ≤ 0 := by
+  obtain ⟨e', he'⟩ : ∃ e' : Poly K, tp e' = e := ⟨CPolynomial.ringEquiv.symm e, by
+    have := CPolynomial.ringEquiv_apply (R := K) (CPolynomial.ringEquiv.symm e)
+    rw [RingEquiv.apply_symm_apply] at this
+    exact this.symm⟩
+  set N := e.natDegree
+  have hR := ι_recip e' N (by rw [he'])
+  set R := tp (recip e' N)
+  have hR0 : R.coeff 0 ≠ 0 := by
+    show (tp (recip e' N)).coeff 0 ≠ 0
+    rw [toPoly_recip, Polynomial.finset_sum_coeff]
+    rw [Finset.sum_eq_single 0 (fun j _ hj => by simp [Polynomial.coeff_X_pow, Ne.symm hj]) (by simp)]
+    simp only [pow_zero, mul_one, Polynomial.coeff_C_zero, Nat.sub_zero, he']
+    exact Polynomial.leadingCoeff_ne_zero.2 he
+  by_contra hlt
+  push Not at hlt
+  set m := ((N : ℤ) + d).toNat with hm
+  have hm1 : 1 ≤ m := by omega
+  have hX : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.X_ne_zero
+  have hsig : sigK (κ e) = κ R * ((RatFunc.X : RatFunc K) ^ N)⁻¹ := by
+    rw [hR, he']; field_simp
+  have key : κ (c * Polynomial.X ^ m) = κ (w * R) := by
+    rw [map_mul, map_mul, map_pow, RatFunc.algebraMap_X, h, hsig]
+    have : (RatFunc.X : RatFunc K) ^ (-d) * (RatFunc.X : RatFunc K) ^ m = (RatFunc.X : RatFunc K) ^ N := by
+      rw [← zpow_natCast, ← zpow_natCast, ← zpow_add₀ hX, hm, Int.toNat_of_nonneg (by omega)]; congr 1; ring
+    calc κ w * (κ R * ((RatFunc.X : RatFunc K) ^ N)⁻¹) * (RatFunc.X : RatFunc K) ^ (-d) * (RatFunc.X : RatFunc K) ^ m
+        = κ w * κ R * ((RatFunc.X : RatFunc K) ^ N)⁻¹ * ((RatFunc.X : RatFunc K) ^ (-d) * RatFunc.X ^ m) := by ring
+      _ = κ w * κ R := by rw [this, mul_assoc (κ w * κ R), inv_mul_cancel₀ (pow_ne_zero _ hX), mul_one]
+  have key' := IsFractionRing.injective (Polynomial K) (RatFunc K) key
+  have := congrArg (Polynomial.coeff · 0) key'
+  simp only [Polynomial.mul_coeff_zero, Polynomial.coeff_X_pow, show (0 : ℕ) ≠ m by omega, if_false,
+    mul_zero] at this
+  exact mul_ne_zero hw hR0 this.symm
+
+/-- `B`'s first element is `1` when its numerators are `(den₀, 0, …, 0)`. -/
+lemma elemR_zero (C : Curve K) (B : OrderBasis K) (hn : 0 < C.n) (h0 : lget (B.num.getD 0 []) 0 = lget B.den 0)
+    (hr : ∀ r < C.n, r ≠ 0 → lget (B.num.getD 0 []) r = 0) (hd : lget B.den 0 ≠ 0) :
+    B.elemR C ⟨0, hn⟩ = 1 := by
+  unfold OrderBasis.elemR
+  rw [Finset.sum_eq_single 0 (fun r hr' hr0 => by rw [hr r (Finset.mem_range.1 hr') hr0]; simp)
+    (by simp [hn]), pow_zero, mul_one, h0, ← map_mul, mul_inv_cancel₀, map_one]
+  exact (map_ne_zero_iff _ (IsFractionRing.injective _ _)).2
+    (fun h' => hd (CPolynomial.toPoly_injective (by rw [h', CPolynomial.toPoly_zero])))
+
+end Final
+
 end Risch.GC.AC
