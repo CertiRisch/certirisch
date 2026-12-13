@@ -1723,3 +1723,8 @@ Then the totality proofs P1–P6, as planned."
   refusal soundness of `checkConstants`; the acceptance soundness via L1 + L2; completeness, T9, including
   `Δ ≠ 0` on absolutely irreducible inputs and that `absIrrDecide` is never `stuck`), and the statement checks:
   about 2,400–4,600 lines, for a projected C1 total of about 8,900–11,100 (estimate 7,500–14,000; stop at ~18,200).
+
+**Sign-off (the lead, 2026-12-13), verbatim:** "checkConstants signed off; in its soundness proof, make explicit that
+"c is not a constant" means c ∉ K in E's canonical representation. Continue: checkMax_map (L1), T8, refusal and
+acceptance soundness, T9 (including Δ ≠ 0 on absolutely irreducible inputs and "never stuck"), then the statement
+checks. Same ~18,200 stop."
