@@ -1552,6 +1552,10 @@ it avoids canonical forms, W; otherwise the canonical-form theory. Then bring th
 **Known debt: PP**, the perfect-power reduction of §16.2, at 2,200–5,300 raw. It is filed with N1.3
 (non-vacuity, Mordell), since both need a degree theorem for several radicals. Until then,
 `KummerRun` excludes perfect-power radicands with a zero-divisor denominator from N1-S4's scope.
+**(Added at §16.20, the lead 2026-12-13.)** Visit order alone can push an input outside N1: in
+`8^{1/6}·2^{1/2}·e^{x²}` the ledger's log entry is `log 8`, so the generator is `θ⁶ = 8`, `T⁶ − 8` is
+reducible and `KummerRun` fails. In `2^{1/2}·8^{1/6}·e^{x²}` the entry is `log 2` and the generator
+`θ² = 2`, inside N1 (§16.19's table, run through the builder). PP closes both routes.
 
 ### 16.6 The W spike: the mirrored walk avoids canonical forms (draft `0064-draft/N1S4Spike.lean`)
 
@@ -2475,3 +2479,49 @@ outside these figures. Tests and trust-base lines are not counted, as before.
 **Asked for sign-off:** the three definitions above (the radical degree clause left out, as derived),
 and the non-vacuity treatment (stated with a failure-site row, proof optional). On sign-off I add them
 on `adr64-s1`, bring the pins and mutants, and continue N1-S4 at (F2).
+
+### 16.20 (d) signed off; the definitions added, pins and mutants (2026-12-13)
+
+**The lead's decision (2026-12-13), verbatim:** "Signed off: LedgerIndepN1, InTransClassN1, amended
+S2bInN1 (degree clause left out, provided its derivation from KummerRun is a proved lemma);
+non-vacuity via a failure-site row, proof optional, as in step 4. Add to the perfect-power debt entry
+that visit order can push an input outside N1 (8^{1/6}·2^{1/2} vs 2^{1/2}·8^{1/6}). Bring pins and
+mutants, then continue N1-S4 at (F2). Trigger 10,500."
+
+- **The definitions** are added to `Risch/S2b/CompleteOn.lean` on `adr64-s1`, verbatim as §16.19.
+- **The perfect-power debt entry** (§16.5, "Known debt: PP") now names the visit-order route.
+- **The degree clause's derivation** becomes a proved lemma, a condition of the sign-off. It is
+  `HypRad`'s last clause from `KummerRun` and `LedgerIndepN1`, and is added with (F2), which builds
+  the same `κ'`, `ψ`.
+- **Failure-site row (non-vacuity, checklist item 10):**
+
+| failure site | excluded by | status |
+|---|---|---|
+| no realization exists: `InTransClassN1` is empty on every N1 input (no defined input whose free ledger values are independent) | not excluded by a proof. Given independent values, `NL.exists_ext` builds `κ'` and `ψ` exists on `R_D`, so only the instance is missing: with `k = 0` it needs Hermite–Lindemann (not in Mathlib); with `k = 1`, step 4's countability argument (ADR 0063 stage 4.6) | stated, proof optional (the lead, 2026-12-13, as step 4) |
+
+- **Pins and mutants (trust base; for sign-off before the gate)**, commit `7f6558b2` on `adr64-s1`:
+  - `Test/S2bStatements.lean`: new pins `LedgerIndepN1_C` and `InTransClassN1_C` (`rfl`), and
+    `S2bInN1_C` updated with the new conjunct.
+  - `scripts/test_s2b_statements.py`: 8 new perturbations:
+    1. `S2bInN1` without `InTransClassN1`;
+    2. `LedgerIndepN1` without the independence conjunct;
+    3. `U` widened to every used symbol;
+    4. dependent symbols read by `κ'` instead of `s`;
+    5. `ψ` not tied to `κ'` on `F`;
+    6. the absolute log entries' branch dropped;
+    7. `InTransClassN1` with independence at other values (`∃ κ₁ r₁`);
+    8. `InTransClassN1` without the chain.
+  - The existing "S2bInN1 without KummerRun" pattern was adapted to the five-conjunct body.
+  - Run: `python3 scripts/test_s2b_statements.py --jobs 3`, exit 0: "S2bStatements negative control
+    passed (2 positive, 236 negative controls; 236 perturbations per section, 0 whole file; 156
+    section positive controls; 394 compiles, 3 at a time)".
+- **The degree clause, proved** (commit `bef4b631`): `Risch/S2b/RadDeg.lean` `degClause_of_kummer`
+  gives `HypRad`'s last clause, in its own form, from `KummerRun`'s body for a checked certificate and
+  `LedgerIndepN1`'s reading. Its core is `Risch/S2b/BoxRed.lean`:
+  - box-reduced polynomials meet the Kummer ideal only in `0` (`boxReduced_mem_boxI`, by the
+    `F`-linear box reduction);
+  - so when `F[T]/I` is a field, an evaluation at roots of the radicands is injective on them
+    (`eval_inj_of_isField`, `linIndep_box_of_isField`).
+  
+  `boxReduced_mem_boxI` is also (F1)'s first step. Together the two files are 362 lines. Full build
+  green (6,099 jobs); `#print axioms` gives only `propext`, `Classical.choice`, `Quot.sound`.
