@@ -177,4 +177,45 @@ theorem mwalk_top_F (rep : FQRep) {k : ℕ} (e₀ : ExprK (FQ k)) (c : RepCertC 
   simp only [Option.bind_eq_bind, hs', Option.bind_some, hab, dite_true]
   rfl
 
+/-- **(F1): evaluation is injective on box-reduced polynomials.** At a differential realization `ρ₀` of
+a regular free tower with constants read by `κ'`, the radical monomials, independent over `κ'(F)`
+(the degree clause), stay independent over `ρ₀`'s image (Kolchin's `linIndep_const_sub`). -/
+theorem F1_inj {m n : ℕ} {Kp Fr : Subfield (FQ m)} (hKF : Kp ≤ Fr) {C L : Type} [Field C] [Field L]
+    [Differential L] [Algebra C L] (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (T₀ : TowerK Kp n) (hreg₀ : IsRegularTowerK T₀) (ρ₀ : LvlK Kp n →+* L)
+    (hDρ : ∀ a, ρ₀ (T₀.D a) = (ρ₀ a)′) (κ' : FQ m →+* C)
+    (hcρ : ∀ c, ρ₀ (LvlK.cst n c) = algebraMap C L (κ' c)) (box : List (List ℕ)) (y : {e // e ∈ box} → C)
+    (hli : LinearIndependent (κ'.comp Fr.subtype).fieldRange y) :
+    ∀ c : {e // e ∈ box} → LvlK Kp n, ∑ e, ρ₀ (c e) * algebraMap C L (y e) = 0 → ∀ e, c e = 0 := by
+  classical
+  set M : Subfield L := ρ₀.fieldRange with hMdef
+  have hM : ∀ x ∈ M, x′ ∈ M := by
+    rintro _ ⟨a, rfl⟩; exact ⟨T₀.D a, hDρ a⟩
+  set Kc : Subfield L := ((algebraMap C L).comp (κ'.comp Fr.subtype)).fieldRange with hKcdef
+  have hKc : ∀ x ∈ M, x′ = 0 → x ∈ Kc := by
+    rintro _ ⟨a, rfl⟩ h0
+    have hD0 : T₀.D a = 0 := ρ₀.injective (by rw [hDρ, h0, map_zero])
+    obtain ⟨c, rfl⟩ := hreg₀ a hD0
+    exact ⟨⟨c, hKF c.2⟩, by rw [hcρ]; rfl⟩
+  set yv : {e // e ∈ box} → L := fun e => algebraMap C L (y e) with hyv
+  have hy : ∀ e, (yv e)′ = 0 := fun e => hconst _
+  have hliK : ∀ c : {e // e ∈ box} → L, (∀ i, c i ∈ Kc) → ∑ i, c i * yv i = 0 → ∀ i, c i = 0 := by
+    intro c hc hs i
+    choose d hd using hc
+    have hz := Fintype.linearIndependent_iff.mp hli
+      (fun e => (⟨κ' (d e : FQ m), ⟨d e, rfl⟩⟩ : (κ'.comp Fr.subtype).fieldRange)) (by
+        apply (algebraMap C L).injective
+        rw [map_zero, ← hs, map_sum]
+        refine Finset.sum_congr rfl fun e _ => ?_
+        rw [Subfield.smul_def, smul_eq_mul, map_mul, ← hd e]
+        rfl) i
+    rw [← hd i]
+    have : κ' (d i : FQ m) = 0 := congrArg Subtype.val hz
+    simp [this]
+  have hkol := linIndep_const_sub M hM Kc hKc yv hy hliK
+  intro c hs e
+  have := hkol (fun e => ρ₀ (c e)) (fun e => ⟨c e, rfl⟩) hs e
+  exact ρ₀.injective (by rw [this, map_zero])
+
+
 end Risch.S2b
