@@ -1,4 +1,5 @@
 import Risch.GC.R2Bridge
+import Risch.GC.R2EnlargeMain
 import Risch.GC.R2Spec
 import Risch.GC.R2Enlarge
 import Risch.GC.ChainSpec
@@ -112,18 +113,9 @@ section Names
 
 variable (C : Curve K) (B : OrderBasis K) (p : Poly K)
 
-def TOf : Mat K := traceT (tables C B).2 C.n
-def dgOf : Mat K × Mat K × Mat K × List (Poly K) := diagT (TOf C B) C.n
-def gOf : List (Poly K) := (dgOf C B).2.2.2.map fun di => (gcdB p di).1
-def hOf : List (Poly K) := (gOf C B p).map fun gi => p / gi
-def GOf (j : ℕ) : List (Poly K) := (List.range C.n).map fun r => mget (dgOf C B).2.1 r j * lget (hOf C B p) j
-def cpOf : MaxCert K := { (default : MaxCert K) with one := (tables C B).1, m := (tables C B).2, p := p }
-def CwOf : List (List (List (Poly K))) := (List.range C.n).map fun j => (List.range C.n).map fun mm =>
-  let v := mvec (dgOf C B).2.2.1 C.n C.n (cmul (cpOf C B p) C.n ((List.range C.n).map fun t => if t = mm then 1 else 0)
-    (GOf C B p j))
-  (List.range C.n).map fun l => lget v l / lget (hOf C B p) l
-def PhiOf : Mat K := (List.range (C.n * C.n)).map fun jl =>
-  (List.range C.n).map fun mm => lget (((CwOf C B p).getD (jl / C.n) []).getD mm []) (jl % C.n)
+-- `TOf`, `dgOf`, `gOf`, `hOf`, `GOf`, `CwOf`, `PhiOf` are `R2EnlargeMain`'s (identical definitions; one copy, so
+-- that both files can be imported together); `cpOf` is its `c1Of`.
+abbrev cpOf : MaxCert K := c1Of C B p
 def awOf : Poly K × Poly K := splitAW p ((mdet (TOf C B) C.n).natDegree + 1) 1 (mdet (TOf C B) C.n)
 def preCert (Psi R : Mat K) : MaxCert K :=
   { one := (tables C B).1, m := (tables C B).2, p := p, e := expOf p (awOf C B p).1, a := (awOf C B p).1,
@@ -167,11 +159,6 @@ lemma traceT_eq (c : MaxCert K) (n : ℕ) :
   rw [m3_eq_of (c := { (default : MaxCert K) with m := c.m }) (c' := c) rfl]
 
 lemma length_diagT_d (T : Mat K) (n : ℕ) : (diagT T n).2.2.2.length = n := by simp [diagT]
-
-lemma ofL_toL {r c : ℕ} (M : Matrix (Fin r) (Fin c) (Poly K)) : ofL (toL M) r c = M := by
-  refine Matrix.ext fun i j => ?_
-  simp only [ofL, Matrix.of_apply]
-  exact mget_toL _ _ _ i.2 j.2
 
 lemma diagT_Vi_V (T : Mat K) (n : ℕ) : ofL (diagT T n).2.2.1 n n * ofL (diagT T n).2.1 n n = 1 := by
   simp only [diagT, ofL_toL]; exact (Risch.Diag.diag_spec eucPoly (ofL T n n)).2.1
