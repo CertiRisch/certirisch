@@ -8796,6 +8796,76 @@ another proved-equal `@[csimp]`. Not proposed further here (measure only).
 **Merge.** `adr62-g` has not been through the gate (preflight not run); it waits for the lead's decision or the next
 milestone.
 
+#### 2.29.26 Follow-up phase: shared work in `resDivP`, `resDivPK` and `supportPK`; performance track closed (2026-12-12)
+
+**The lead (2026-12-12):** "Gate adr62-g. Then one last performance item: compute hermP once and share it across
+supportP/aListP/rhoListP, and the factorization of mapP μ once across b2_H/sepFK/avgInfK and supportPK, as @[csimp]
+proved equal, with the full-output comparison. Re-time the five slow entries, gate, and close the performance track."
+
+**(g) gated.** `scripts/ci_local/gate_merge.sh adr62-g` passed (merge `9eda994c`, record `250124b3`, `Busy: no`,
+45 min) and is on `main`.
+
+**Built.** Branch `adr62-h`, commit `928f8690`. No signed text changed; compiled code only.
+- `Risch/AlgC/M4/P7/ResDivPG.lean`: `resDivPG` computes `hermP inp.C (gP inp)` once and passes it to the ℚ support
+  (`supportPV`, the body of `supportP` with the Hermite denominator given), to the residue lists `aListOf` and
+  `rhoListOf` (`aCoords` and `rhoP` of the shared result). `@[csimp] theorem resDivP_eq_G : @resDivP = @resDivPG`, by
+  `funext …; rfl`.
+- `Risch/AlgC/M4/P8/ShareP.lean`: `supportPKCore` is `supportPK`'s body with the factor system and the ℚ support
+  given. `supportPKC` computes the ℚ support once and factors every `mapP` of a fibre polynomial, of `π∞` and of each
+  place's `μ` once, through `FactorSystem.cached` (looked up by `find?`; `cached_eq : Fs.cached gs = Fs`, as M3's
+  `resDivNFC3`). `resDivPKC` does the same and also shares `hermP` between the support and the residue lists, and the
+  cached system with `avgInfK`. `@[csimp] supportPK_eq_C`, `@[csimp] resDivPK_eq_C`, by `simp only [… ,
+  FactorSystem.cached_eq]` (and `rfl`).
+- A `@[csimp]` acts only on code compiled after it is imported, so the compiled callers import the new files:
+  `RunP.lean` (`ratBranchP`), `PrimeRBP.lean`, `PrecNPK.lean`, `RbBranchP.lean`; and `Risch.lean`.
+
+**Checks** (`~/scratch/adr62/p9scope/h/`).
+- `lake build` green (6093 jobs). `#print axioms` of the three `@[csimp]` lemmas: `propext`, `Classical.choice`,
+  `Quot.sound`.
+- Tests, rc = 0 each: `Adr62P8ResDiv`, `Adr62P8Rb`, `Adr62P7Run`, `Adr62P7RunExt`, `Adr62P7RunTors`,
+  `Adr62P8RbTors`, `Adr62P5Tests`, `Adr62P4Speed`, `Adr62P6PrinOfP`.
+- Full-output comparison: §2.29.24's dump of `integrateM4` on the 20 corpus inputs (`dumpH.log`) is identical to
+  `bench/dump_old.log` (`cmp` silent).
+
+**The five slow entries, re-timed** (`prof5.lean`, `flock … timeout 3600`, two runs, `prof5.run1.log`,
+`prof5.run2.log`; before = §2.29.24's "after" column, on `adr62-fast`'s code; seconds):
+
+| entry | before | run 1 | run 2 |
+|---|---|---|---|
+| Q2 dx/(x²+1) | 35.8 | 30.2 | 39.0 |
+| Q1 dx/(x²−2) | 71.1 | 53.3 | 73.8 |
+| Q1 (x+y)′/(x+y) | 230.2 | 173.0 | 200.2 |
+| Q1 y dx/x | 119.7 | 177.8 | 98.7 |
+| C7 dx/(x³−2) | 437.2 | 211.3 | 109.6 |
+
+The stages this change targets:
+
+| stage | before | run 1 | run 2 |
+|---|---|---|---|
+| Q1 (x+y)′, `resDivP` | 128.8 | 28.9 | 26.2 |
+| C7, `resDivPK` | 108.9 | 29.7 | 16.5 |
+| C7, `primeRBP` | 64.5 | 31.7 | 17.5 |
+| C7, `supportPK` at 9 | 63.3 | 33.5 | 16.1 |
+| Q1 dx/(x²−2), `resDivPK` | 10.5 | 4.4 | 5.3 |
+| Q2, `resDivPK` | 6.0 | 2.7 | 3.3 |
+
+- The targeted stages are 4–7× faster in both runs. C7, the slowest entry, goes from 437 s to 110–211 s.
+- Totals vary by up to ±30 % between the two runs, and that variation includes stages this change does not touch. In
+  run 1, all of Q1 y dx/x was slower, including `remBlocksP` (72 s against 40 s in run 2). The gate lock keeps gates
+  out, but not other sessions' correctness runs. So the totals are indicative only.
+- **Not explained:** in both runs, Q1 (x+y)′'s `primeRatP` (38 s against 22 s) and `supportP` at 10 (27 s against
+  16 s) are slower than §2.29.24's numbers. This change does not alter either function: `supportP` has no `@[csimp]`
+  here, and `resDivP_eq_G` replaces only `resDivP`. The before column was measured on different code, `adr62-fast`
+  before (g). The cause was not investigated, and the entry is still faster overall (173–200 s against 230 s).
+
+**Repetition that remains (measured fact, not built).** The sharing is within one call. Across calls, `supportP F S
+inp 0` is still computed in `resDivP`, `primeRatP` and `precNP`, plus `supportP` at the chosen precision in
+`ratBranchP`. Likewise `supportPK … 0` is computed in `resDivPK`, `primeRBP` and `precNPK` (per coordinate), plus
+`supportPK` at precision in `rbFactorP`. Sharing these would mean threading the support through the branch drivers.
+
+**Performance track closed.** This was the last performance item. The known slow input (§2.29.25, the kept C37
+example) stays recorded as such, and P8-D4 stays deferred.
+
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
 Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib

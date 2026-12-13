@@ -1,3 +1,4 @@
+import Risch.AlgC.M4.P8.ShareP
 import Risch.AlgC.M4.P8.ResDivPKStruct
 import Risch.AlgC.M4.P7.PrecNP
 import Risch.AlgC.M4.P7.PrimeCofP
