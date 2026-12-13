@@ -2342,8 +2342,8 @@ from definedness. Bring the amended S2bInN1 text. Also check whether the σ₁ =
   `σ₀`), so `gensOf` gives one generator `θ` with `θ² = 2` and derives both symbols from it. In `K[T]/I`
   both are `T`, so `σ₁ − σ₂` is `0`. The run never inverts it, and an input that does is undefined.
   §16.18's example is wrong (corrected there).
-- **A side finding: the scope depends on visit order.** Visited the other way round (third row's
-  order reversed), `log 8` comes first, so the generator is `θ⁶ = 8`. Then `F[T]/(T⁶ − 8)` is not a
+- **A side finding: the scope depends on visit order.** Visited the other way round (the second
+  row), `log 8` comes first, so the generator is `θ⁶ = 8`. Then `F[T]/(T⁶ − 8)` is not a
   field (`T⁶ − 8 = (T² − 2)(T⁴ + 2T² + 4)`), `KummerRun` fails, and the input is outside N1. This is
   the perfect-power debt (PP, §16.2), reached through an order rather than a written `√4`. It adds no
   new debt, but the debt entry should name this route.
