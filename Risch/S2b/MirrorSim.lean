@@ -358,6 +358,56 @@ theorem wpEmb_up (p : WP m D n) : wpEmb (WP.up p) = LvlK.up (wpEmb p) := by
 
 end EmbArith
 
+/-! ## Zero exponents -/
+
+section ZeroAt
+variable {n : ℕ}
+
+/-- Every key is zero at the positions `Z`. -/
+def ZeroAt (Z : ℕ → Prop) (p : WP m D n) : Prop := ∀ t ∈ p, ∀ j, Z j → t.1.getD j 0 = 0
+
+theorem zeroAt_norm {Z : ℕ → Prop} {p : WP m D n} (h : ZeroAt Z p) : ZeroAt Z (WP.norm p) := by
+  intro u hu j hj
+  obtain ⟨v, hv, hvu⟩ := keys_norm hu
+  rw [← hvu]; exact h v hv j hj
+
+theorem zeroAt_add {Z : ℕ → Prop} {p q : WP m D n} (hp : ZeroAt Z p) (hq : ZeroAt Z q) :
+    ZeroAt Z (WP.add p q) := by
+  intro u hu j hj
+  rcases keys_add hu with ⟨v, hv, hvu⟩ | ⟨v, hv, hvu⟩
+  · rw [← hvu]; exact hp v hv j hj
+  · rw [← hvu]; exact hq v hv j hj
+
+theorem getD_zipWith_add : ∀ (a b : List ℕ) (j : ℕ), a.getD j 0 = 0 → b.getD j 0 = 0 →
+    (List.zipWith (· + ·) a b).getD j 0 = 0
+  | [], _, _, _, _ => by simp
+  | _ :: _, [], _, _, _ => by simp
+  | x :: a, y :: b, 0, ha, hb => by simp_all
+  | x :: a, y :: b, j + 1, ha, hb => by
+    simp only [List.zipWith_cons_cons, List.getD_cons_succ] at ha hb ⊢
+    exact getD_zipWith_add a b j ha hb
+
+theorem zeroAt_mul {Z : ℕ → Prop} {p q : WP m D n} (hp : ZeroAt Z p) (hq : ZeroAt Z q) :
+    ZeroAt Z (WP.mul p q) := by
+  intro u hu j hj
+  obtain ⟨s, hs, t, ht, he⟩ := keys_mul hu
+  rw [he]; exact getD_zipWith_add _ _ j (hp s hs j hj) (hq t ht j hj)
+
+theorem zeroAt_cst (Z : ℕ → Prop) (V : ℕ) (a : LvlK ↥(subD m D) n) : ZeroAt Z (WP.cst V a : WP m D n) := by
+  intro t ht j _
+  simp only [WP.cst, List.mem_singleton] at ht
+  subst ht; simp
+
+theorem zeroAt_pow {Z : ℕ → Prop} {V : ℕ} {p : WP m D n} (hp : ZeroAt Z p) :
+    ∀ e, ZeroAt Z (WP.pow V p e)
+  | 0 => zeroAt_cst Z V 1
+  | e + 1 => zeroAt_mul (zeroAt_pow hp e) hp
+
+theorem zeroAt_mono {Z Z' : ℕ → Prop} {p : WP m D n} (h : ZeroAt Z p) (hZ : ∀ j, Z' j → Z j) :
+    ZeroAt Z' p := fun t ht j hj => h t ht j (hZ j hj)
+
+end ZeroAt
+
 /-! ## The simulation invariant -/
 
 section Sim

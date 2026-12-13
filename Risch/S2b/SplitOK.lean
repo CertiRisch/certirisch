@@ -13,49 +13,6 @@ namespace Risch.S2b.RadDyn
 open Risch Risch.S2 Risch.Run Risch.FF Risch.PF Risch.TB Risch.M2I
 variable {m : ℕ} {D : List ℕ} {n : ℕ}
 
-/-- Every key is zero at the positions `Z`. -/
-def ZeroAt (Z : ℕ → Prop) (p : WP m D n) : Prop := ∀ t ∈ p, ∀ j, Z j → t.1.getD j 0 = 0
-
-theorem zeroAt_norm {Z : ℕ → Prop} {p : WP m D n} (h : ZeroAt Z p) : ZeroAt Z (WP.norm p) := by
-  intro u hu j hj
-  obtain ⟨v, hv, hvu⟩ := keys_norm hu
-  rw [← hvu]; exact h v hv j hj
-
-theorem zeroAt_add {Z : ℕ → Prop} {p q : WP m D n} (hp : ZeroAt Z p) (hq : ZeroAt Z q) :
-    ZeroAt Z (WP.add p q) := by
-  intro u hu j hj
-  rcases keys_add hu with ⟨v, hv, hvu⟩ | ⟨v, hv, hvu⟩
-  · rw [← hvu]; exact hp v hv j hj
-  · rw [← hvu]; exact hq v hv j hj
-
-theorem getD_zipWith_add : ∀ (a b : List ℕ) (j : ℕ), a.getD j 0 = 0 → b.getD j 0 = 0 →
-    (List.zipWith (· + ·) a b).getD j 0 = 0
-  | [], _, _, _, _ => by simp
-  | _ :: _, [], _, _, _ => by simp
-  | x :: a, y :: b, 0, ha, hb => by simp_all
-  | x :: a, y :: b, j + 1, ha, hb => by
-    simp only [List.zipWith_cons_cons, List.getD_cons_succ] at ha hb ⊢
-    exact getD_zipWith_add a b j ha hb
-
-theorem zeroAt_mul {Z : ℕ → Prop} {p q : WP m D n} (hp : ZeroAt Z p) (hq : ZeroAt Z q) :
-    ZeroAt Z (WP.mul p q) := by
-  intro u hu j hj
-  obtain ⟨s, hs, t, ht, he⟩ := keys_mul hu
-  rw [he]; exact getD_zipWith_add _ _ j (hp s hs j hj) (hq t ht j hj)
-
-theorem zeroAt_cst (Z : ℕ → Prop) (V : ℕ) (a : LvlK ↥(subD m D) n) : ZeroAt Z (WP.cst V a : WP m D n) := by
-  intro t ht j _
-  simp only [WP.cst, List.mem_singleton] at ht
-  subst ht; simp
-
-theorem zeroAt_pow {Z : ℕ → Prop} {V : ℕ} {p : WP m D n} (hp : ZeroAt Z p) :
-    ∀ e, ZeroAt Z (WP.pow V p e)
-  | 0 => zeroAt_cst Z V 1
-  | e + 1 => zeroAt_mul (zeroAt_pow hp e) hp
-
-theorem zeroAt_mono {Z Z' : ℕ → Prop} {p : WP m D n} (h : ZeroAt Z p) (hZ : ∀ j, Z' j → Z j) :
-    ZeroAt Z' p := fun t ht j hj => h t ht j (hZ j hj)
-
 /-- `subst` at `i` adds `i` to the zero positions, when `φ` is zero at all of them. -/
 theorem zeroAt_subst {Z : ℕ → Prop} {V i : ℕ} {φ p : WP m D n} (hφ : ZeroAt (fun j => Z j ∨ j = i) φ)
     (hp : ZeroAt Z p) : ZeroAt (fun j => Z j ∨ j = i) (WP.subst V i φ p).1 := by
@@ -228,5 +185,139 @@ theorem reduceW_isSome (rep : FQRep) (σ : List (FQ m)) (Lg : List (LedgerE (FQ 
   erw [hSf]
   simp only [Option.bind_some, hall, ↓reduceIte]
   rfl
+
+/-! ## The mirror's pairs have no `T` exponent -/
+
+/-- No `T` exponent. -/
+abbrev TZ {n : ℕ} (p : WP m D n) : Prop := ZeroAt (fun j => D.length ≤ j) p
+
+theorem tz_neg {n : ℕ} {p : WP m D n} (h : TZ p) : TZ (WP.neg p) := by
+  intro t ht j hj
+  obtain ⟨u, hu, rfl⟩ := List.mem_map.mp ht
+  exact h u hu j hj
+
+theorem tz_up {n : ℕ} {p : WP m D n} (h : TZ p) : TZ (WP.up p) := by
+  intro t ht j hj
+  obtain ⟨u, hu, rfl⟩ := List.mem_map.mp ht
+  exact h u hu j hj
+
+theorem tz_fadd {n : ℕ} {a b : WP m D n × WP m D n} (h1 : TZ a.1) (h2 : TZ a.2) (h3 : TZ b.1)
+    (h4 : TZ b.2) : TZ (fadd a b).1 ∧ TZ (fadd a b).2 :=
+  ⟨zeroAt_add (zeroAt_mul h1 h4) (zeroAt_mul h3 h2), zeroAt_mul h2 h4⟩
+
+theorem tz_constWP (rep : FQRep) (G n : ℕ) (y : FQ m) {a b : WP m D n}
+    (h : constWP rep G n y = some (a, b)) : TZ a ∧ TZ b := by
+  unfold constWP at h
+  simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
+    Prod.mk.injEq] at h
+  obtain ⟨r, -, a', ha', b', hb', rfl, rfl⟩ := h
+  have key : ∀ (s : SP) (l : WP m D n), (splitSP D s).mapM (fun t =>
+      (toKF rep D (spToFQ (m := m) t.2)).map fun c => (t.1 ++ List.replicate G 0, LvlK.cst n c)) =
+        some l → TZ l := by
+    intro s l hl u hu j hj
+    obtain ⟨t, ht, hut⟩ := List.mem_of_mapM_eq_some _ _ l hl u hu
+    obtain ⟨c, -, rfl⟩ := Option.map_eq_some_iff.mp hut
+    have hlen := (splitSP_spec (m := m) D s).1 t ht
+    show (t.1 ++ List.replicate G 0).getD j 0 = 0
+    rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega)]
+    simp only [List.getElem?_replicate]; split_ifs <;> rfl
+  exact ⟨zeroAt_norm (key _ _ ha'), zeroAt_norm (key _ _ hb')⟩
+
+/-- Every pair of the mirror's state has no `T` exponent. -/
+def MTZ (s : MSt m D) : Prop := ∀ pv ∈ s.val, TZ pv.2.1 ∧ TZ pv.2.2
+
+theorem MTZ.get {s : MSt m D} (h : MTZ s) {p : ℕ} {ab : WP m D s.n × WP m D s.n}
+    (hg : s.get p = some ab) : TZ ab.1 ∧ TZ ab.2 := by
+  unfold MSt.get at hg
+  cases hf : s.val.find? (·.1 = p) with
+  | none => rw [hf] at hg; cases hg
+  | some pv =>
+    rw [hf] at hg
+    simp only [Option.map_some, Option.some.injEq] at hg
+    subst hg
+    exact h pv (List.mem_of_find?_eq_some hf)
+
+theorem MTZ.set {s : MSt m D} (h : MTZ s) {p : ℕ} {ab : WP m D s.n × WP m D s.n}
+    (h1 : TZ ab.1) (h2 : TZ ab.2) : MTZ (s.set p ab) := by
+  show ∀ pv ∈ (s.val ++ [(p, ab)] : List (ℕ × WP m D s.n × WP m D s.n)), TZ pv.2.1 ∧ TZ pv.2.2
+  intro pv hpv
+  rw [List.mem_append, List.mem_singleton] at hpv
+  rcases hpv with hpv | rfl
+  · exact h pv hpv
+  · exact ⟨h1, h2⟩
+
+theorem MTZ.push {s : MSt m D} (h : MTZ s) {st : StepK ↥(subD m D) s.n} {p : ℕ}
+    {f : WP m D (s.n + 1) × WP m D (s.n + 1)} (h1 : TZ f.1) (h2 : TZ f.2) :
+    MTZ (s.push st p f) := by
+  show ∀ pv ∈ ((s.val.map fun pv => (pv.1, (WP.up pv.2.1, WP.up pv.2.2))) ++ [(p, f)] :
+      List (ℕ × WP m D (s.n + 1) × WP m D (s.n + 1))), TZ pv.2.1 ∧ TZ pv.2.2
+  intro pv hpv
+  rw [List.mem_append, List.mem_singleton, List.mem_map] at hpv
+  rcases hpv with ⟨pv0, hpv0, rfl⟩ | rfl
+  · exact ⟨tz_up (h pv0 hpv0).1, tz_up (h pv0 hpv0).2⟩
+  · exact ⟨h1, h2⟩
+
+theorem tz_cst {n : ℕ} (V : ℕ) (a : LvlK ↥(subD m D) n) : TZ (WP.cst V a : WP m D n) := zeroAt_cst _ V a
+
+/-- **The mirror's pairs have no `T` exponent.** -/
+theorem mvisitW_TZ (rep : FQRep) (G : ℕ) (σ : List (FQ m)) (L : List (LedgerE (FQ m)))
+    (sub : List (ExprK (FQ m))) {s s' : MSt m D} {p : ℕ} {a : AnnC (FQ m)} (h : MTZ s)
+    (hv : mvisitW rep G σ L sub s p a = some s') : MTZ s' := by
+  unfold mvisitW at hv
+  simp only [Option.bind_eq_bind] at hv
+  cases hn : sub[p]? with
+  | none => rw [hn] at hv; cases hv
+  | some node =>
+    rw [hn, Option.bind_some] at hv
+    split at hv
+    all_goals try simp only [Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at hv
+    · subst hv; exact h.set (tz_cst _ _) (tz_cst _ _)
+    · obtain ⟨ab, hab, rfl⟩ := hv
+      exact h.set (tz_constWP rep G _ _ hab).1 (tz_constWP rep G _ _ hab).2
+    · obtain ⟨x, hx, y, hy, rfl⟩ := hv
+      obtain ⟨f1, f2⟩ := tz_fadd (h.get hx).1 (h.get hx).2 (h.get hy).1 (h.get hy).2
+      exact h.set f1 f2
+    · obtain ⟨x, hx, y, hy, rfl⟩ := hv
+      exact h.set (zeroAt_mul (h.get hx).1 (h.get hy).1) (zeroAt_mul (h.get hx).2 (h.get hy).2)
+    · obtain ⟨x, hx, rfl⟩ := hv
+      exact h.set (tz_neg (h.get hx).1) (h.get hx).2
+    · obtain ⟨x, hx, rfl⟩ := hv
+      exact h.set (h.get hx).2 (h.get hx).1
+    · obtain ⟨x, hx, rfl⟩ := hv
+      split_ifs
+      · exact h.set (zeroAt_pow (h.get hx).1 _) (zeroAt_pow (h.get hx).2 _)
+      · exact h.set (zeroAt_pow (h.get hx).2 _) (zeroAt_pow (h.get hx).1 _)
+    · obtain ⟨x, -, w, -, hv⟩ := hv
+      split_ifs at hv
+      simp only [Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at hv
+      obtain ⟨hc, hhc, rfl⟩ := hv
+      obtain ⟨c1, c2⟩ := tz_constWP rep G _ _ hhc
+      obtain ⟨f1, f2⟩ := tz_fadd (a := ((WP.cst _ (LvlK.t _), WP.cst _ 1) : WP m D _ × WP m D _))
+        (b := (WP.neg hc.1, hc.2)) (tz_cst _ _) (tz_cst _ _) (tz_neg c1) c2
+      exact h.push f1 f2
+    · obtain ⟨x, -, w, -, cb, hcb, rfl⟩ := hv
+      obtain ⟨c1, c2⟩ := tz_constWP rep G _ _ hcb
+      exact h.push (zeroAt_mul (tz_cst _ _) c1) c2
+    · obtain ⟨cb, hcb, rfl⟩ := hv
+      obtain ⟨c1, c2⟩ := tz_constWP rep G _ _ hcb
+      exact h.set (zeroAt_mul (tz_cst _ _) c1) c2
+    · obtain ⟨lam, hlam, rfl⟩ := hv
+      obtain ⟨c1, c2⟩ := tz_constWP rep G _ _ hlam
+      obtain ⟨f1, f2⟩ := tz_fadd (a := (WP.cst _ _, WP.cst _ 1)) (b := lam) (tz_cst _ _) (tz_cst _ _) c1 c2
+      exact h.set f1 f2
+    · cases hv
+
+theorem mwalkW_TZ (rep : FQRep) (G : ℕ) (σ : List (FQ m)) (L : List (LedgerE (FQ m)))
+    (sub : List (ExprK (FQ m))) : ∀ (vs : List (ℕ × AnnC (FQ m))) (s s' : MSt m D), MTZ s →
+      vs.foldlM (fun s pa => mvisitW rep G σ L sub s pa.1 pa.2) s = some s' → MTZ s'
+  | [], s, s', h, hv => by cases hv; exact h
+  | pa :: vs, s, s', h, hv => by
+    rw [List.foldlM_cons] at hv
+    cases h1 : mvisitW rep G σ L sub s pa.1 pa.2 with
+    | none => rw [h1] at hv; cases hv
+    | some s1 =>
+      rw [h1] at hv
+      exact mwalkW_TZ rep G σ L sub vs s1 s' (mvisitW_TZ rep G σ L sub h h1) hv
+
 
 end Risch.S2b.RadDyn
