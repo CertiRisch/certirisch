@@ -244,4 +244,92 @@ theorem LB_det {n : ℕ} (M : Matrix (Fin n) (Fin n) (LaurentSeries K)) (k : Fin
 
 end TragerStep
 
+/-! ## The producer's `TF = P/Q·tˢ` as Laurent series: `TF.val` is the order, `TF.lead` the leading coefficient -/
+
+section TFSem
+
+open HahnSeries
+
+lemma order_lead_of_LB {x : LaurentSeries K} {a : ℤ} (h1 : LB a x) (h2 : x.coeff a ≠ 0) :
+    x.order = a ∧ x.leadingCoeff = x.coeff a := by
+  have hx : x ≠ 0 := ne_zero_of_coeff_ne_zero h2
+  have hle : x.order ≤ a := order_le_of_coeff_ne_zero h2
+  have hge : a ≤ x.order := (LB_iff.1 h1).resolve_left hx
+  have ho : x.order = a := le_antisymm hle hge
+  exact ⟨ho, by rw [leadingCoeff_eq, ho]⟩
+
+/-- A polynomial in `t` as a Laurent series. -/
+noncomputable def lsP (P : Polynomial K) : LaurentSeries K := ofPowerSeries ℤ K (P : PowerSeries K)
+
+lemma lsP_coeff (P : Polynomial K) (i : ℤ) : (lsP P).coeff i = if i < 0 then 0 else P.coeff i.natAbs := by
+  rw [lsP, PowerSeries.coeff_coe, Polynomial.coeff_coe]
+
+lemma lsP_order {P : Polynomial K} (hP : P ≠ 0) :
+    (lsP P).order = P.natTrailingDegree ∧ (lsP P).leadingCoeff = P.trailingCoeff := by
+  have h1 : LB (P.natTrailingDegree : ℤ) (lsP P) := fun m hm => by
+    rw [lsP_coeff]; split_ifs with h
+    · rfl
+    · exact Polynomial.coeff_eq_zero_of_lt_natTrailingDegree (by omega)
+  have hc : (lsP P).coeff (P.natTrailingDegree : ℤ) = P.trailingCoeff := by
+    rw [lsP_coeff, if_neg (by omega)]; simp [Polynomial.trailingCoeff]
+  have h2 : (lsP P).coeff (P.natTrailingDegree : ℤ) ≠ 0 := by
+    rw [hc]; exact Polynomial.trailingCoeff_nonzero_iff_nonzero.2 hP
+  obtain ⟨ho, hl⟩ := order_lead_of_LB h1 h2
+  exact ⟨ho, by rw [hl, hc]⟩
+
+lemma lsP_ne_zero {P : Polynomial K} (hP : P ≠ 0) : lsP P ≠ 0 := by
+  intro h; have := (lsP_order hP).2; rw [h, leadingCoeff_zero] at this
+  exact Polynomial.trailingCoeff_nonzero_iff_nonzero.2 hP this.symm
+
+/-- `lowIdx` is the trailing degree, and its coefficient the trailing coefficient. -/
+lemma lowIdx_eq {a : Poly K} (ha : a ≠ 0) :
+    lowIdx a = a.toPoly.natTrailingDegree ∧ a.coeff (lowIdx a) = a.toPoly.trailingCoeff := by
+  have hA : a.toPoly ≠ 0 := fun h => ha ((CPolynomial.toPoly_eq_zero_iff a).1 h)
+  have hcoeff : ∀ i, a.coeff i = a.toPoly.coeff i := fun i => by rw [CPolynomial.coeff_toPoly]
+  set t := a.toPoly.natTrailingDegree
+  have ht : a.coeff t ≠ 0 := by
+    rw [hcoeff]; exact Polynomial.trailingCoeff_nonzero_iff_nonzero.2 hA
+  have htle : t ≤ a.natDegree := by
+    have := Polynomial.natTrailingDegree_le_natDegree (p := a.toPoly)
+    simpa [CPolynomial.natDegree_toPoly] using this
+  have hfind : (List.range (a.natDegree + 1)).find? (fun i => a.coeff i != 0) = some t := by
+    rw [List.find?_range_eq_some]
+    refine ⟨by simpa using ht, List.mem_range.2 (by omega), fun j hj => ?_⟩
+    simp [hcoeff, Polynomial.coeff_eq_zero_of_lt_natTrailingDegree hj]
+  have hl : lowIdx a = t := by rw [lowIdx, hfind]; rfl
+  refine ⟨hl, ?_⟩
+  rw [hl, hcoeff]; rfl
+
+/-- The Laurent series of `P/Q·tˢ`. -/
+noncomputable def TF.ls (f : TF K) : LaurentSeries K :=
+  lsP f.P.toPoly * (lsP f.Q.toPoly)⁻¹ * single f.s 1
+
+/-- **`TF.val` is the order and `TF.lead` the leading coefficient** (for `P, Q ≠ 0`). -/
+theorem TF.ls_order {f : TF K} (hP : f.P ≠ 0) (hQ : f.Q ≠ 0) :
+    (TF.ls f).order = f.val ∧ (TF.ls f).leadingCoeff = f.lead := by
+  have hP' : f.P.toPoly ≠ 0 := fun h => hP ((CPolynomial.toPoly_eq_zero_iff _).1 h)
+  have hQ' : f.Q.toPoly ≠ 0 := fun h => hQ ((CPolynomial.toPoly_eq_zero_iff _).1 h)
+  obtain ⟨hoP, hlP⟩ := lsP_order hP'
+  obtain ⟨hoQ, hlQ⟩ := lsP_order hQ'
+  have hP0 := lsP_ne_zero hP'
+  have hQ0 := lsP_ne_zero hQ'
+  have hQi0 : (lsP f.Q.toPoly)⁻¹ ≠ 0 := inv_ne_zero hQ0
+  have hS0 : (single f.s (1 : K)) ≠ 0 := single_ne_zero one_ne_zero
+  have hoQi : ((lsP f.Q.toPoly)⁻¹).order = -(f.Q.toPoly.natTrailingDegree : ℤ) := by
+    have := order_mul hQ0 hQi0
+    rw [mul_inv_cancel₀ hQ0, order_one, hoQ] at this; omega
+  have hlQi : ((lsP f.Q.toPoly)⁻¹).leadingCoeff = (f.Q.toPoly.trailingCoeff)⁻¹ := by
+    have := leadingCoeff_mul (lsP f.Q.toPoly) (lsP f.Q.toPoly)⁻¹
+    rw [mul_inv_cancel₀ hQ0, leadingCoeff_one, hlQ] at this
+    exact (eq_inv_of_mul_eq_one_right this.symm)
+  obtain ⟨hlP1, hcP⟩ := lowIdx_eq hP
+  obtain ⟨hlQ1, hcQ⟩ := lowIdx_eq hQ
+  constructor
+  · rw [TF.ls, order_mul (mul_ne_zero hP0 hQi0) hS0, order_mul hP0 hQi0, hoP, hoQi, order_single one_ne_zero,
+      TF.val, hlP1, hlQ1]; ring
+  · rw [TF.ls, leadingCoeff_mul, leadingCoeff_mul, hlP, hlQi, leadingCoeff_of_single, mul_one, TF.lead, hcP, hcQ,
+      div_eq_mul_inv]
+
+end TFSem
+
 end Risch.GC.R2
