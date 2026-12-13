@@ -1,0 +1,655 @@
+# ADR 0065: class C, general (possibly singular) plane curves — scoping (docs only, for sign-off)
+
+**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8); stage C0 started (§10).
+**Branch:** `adr65-classC` (`~/scratch/wt-adr65`). Number reserved in `RESERVED.md`.
+**Evidence:** three read-only surveys of the repository at `928f8690` (`adr62-h`), kept in
+`~/scratch/adr65/survey-{A,B,C}/REPORT.md`: A, Mathlib and the sources on integral bases; B, milestone 4's dependence on
+smoothness; C, the algebraic front end. Every claim below that names a file or a declaration was re-checked against
+the checkout where marked "(checked)".
+
+## 0. The request (the lead, 2026-12-12), verbatim
+
+```
+Then: a scoping ADR for class C (singular plane curves), docs only.
+Cover: certified normalization (Round 2 / van Hoeij integral bases):
+how to certify an integral basis and what Mathlib has; which of
+milestone 4's pieces carry over once places come from the normalization
+(Lemma 1 and the DVR facts, PK′, residues, Hermite, the R-B path) and
+which assume smoothness; the front end (radicals, RootOf, systems to a
+plane model); the theorem shapes; a staged plan with estimates,
+surveying before estimating. Stop for sign-off.
+```
+
+## 1. Summary
+
+1. **Certifying the normalization is already solved in the repository.** ADR 0025 G1's Round-2 certificate
+   (`MaxCert`, `checkMaxAt`, `checkMax`, `Risch/GC/Defs.lean:249,296`) is gcd-free, works for any curve monic in `y`
+   over `K[x]` (singular ones included), and is proved sound over a general field `K`:
+   `span_eq_integralClosure : checkMax C B c = true → B.span C = integralClosure K[x] (FF C)`
+   (`Risch/GC/K/Maximal.lean:989`, checked). `Test/GCChecks.lean` runs it on the cusp `y² = x³`, a cusp at infinity,
+   a trigonal and a quartic curve, with forgeries (checked). Milestones 1–4 bypassed it with closed-form bases
+   (`mcPow`, `mcPowP`). What class C still needs here is a **Lean producer with a completeness proof** (the run must
+   not refuse a valid input), i.e. Round 2 in Lean plus the converse of the Round-2 theorem.
+2. **Places from the normalization are also already certifiable.** ADR 0025 G2's place witnesses and
+   `fibre_complete` (`Risch/GC/K/Fibre.lean:258`, checked) list every place over `(π)` exactly once for **any**
+   maximal basis, by `Σ eᵢfᵢ = n` and Mathlib's `Ideal.sum_ramification_inertia_eq_finrank`. `SuppFacts`
+   (`Risch/GC/K/G3a.lean:134`) is basis-generic. What is missing is a **producer** of the witnesses at singular
+   points (Newton–Puiseux), with completeness.
+3. **Milestone 4's top half is smoothness-specific, its bottom half generic** (§3). Every M4 theorem that
+   *produces* bases, places or primes uses smoothness (`SmoothProjP`, `ClassP`, `normal_main`: the power basis is
+   integral; one place per point; `e = 1` at infinity; the plane genus `(n−1)(n−2)/2` and the plane adjoints
+   `xⁱyʲ, i+j ≤ n−3`). What carries over unchanged is the GC/K layer (`PlaceIs`, `BasisFacts`, `SuppFacts`,
+   `wdivFun`, `checkPrinK`), `checkHerm`, `LocalDVR`, `ValDVR`, P4's `res_fin_P`, and the orchestration of the R-B
+   path.
+4. **The mathematical risk is Theorem K′ for the normalization** (PK′'s analogue). Milestone 4's P0 argument reduces
+   a smooth plane model mod p. A singular plane model has no such argument: class C needs a paper argument that the
+   normalization has good reduction at almost all p, certified through the integral basis (its Round-2 certificate
+   reduced mod p, plus genus preservation). This comes first, as P0 did, for review before any Lean (stage C0).
+5. **The front end does not exist** beyond one-radicand recognition. Nothing routes an expression to milestone 3's or
+   4's run today (ADR 0060 §9.11; ADR 0045's answer 2). No `RootOf`, systems, elimination, Gröbner bases, function-field
+   primitive elements or birational maps exist in Lean (survey C).
+6. **Estimate:** 50,000–100,000 new lines for class C through the R-B path with radicals and `RootOf` in the front
+   end; systems another 8,000–15,000 (§6). The roadmap's earlier 60,000–150,000 (`notes/scoping/2026-12-02-milestone3-classes.md`)
+   predates the finding in item 1.
+
+## 2. Certified normalization
+
+### 2.1 What a certificate is
+
+The integral closure `O` of `ℚ[x]` in `ℚ(x)[y]/(F)` (and of `ℚ[1/x]`, via `C.atInf`) is given by an `OrderBasis`
+`bⱼ = (Σᵢ numⱼᵢ yⁱ)/denⱼ` and a `MaxCert` (ADR 0025 G1):
+
+- **(c0)–(c1)** shape, nonzero denominators, `det ≠ 0`, `1` in the span, and the structure constants `m`: the span is
+  closed under multiplication, so it is an order containing `ℚ[x][y]` (`BasisFacts`, `Risch/GC/K/Maximal.lean:117`).
+- **(c2)–(c5)** Round 2 at a squarefree `p` (`s·p + t·p′ = 1`), the discriminant split `disc = a·w` with
+  `a·a₂ = pᵉ` and `al′·w + be′·p = 1`, the trace radical `I` through Smith witnesses (`U T V = diag d`, `Vi V = 1`,
+  `gᵢ = alᵢ p + beᵢ dᵢ`, `p = gᵢ hᵢ`), `Iᵏ ⊆ pO`, and `O/pO ↪ End(I/pI)` via `Ψ Φ = 1 + p R`.
+  `checkMax` adds "the cofactor `w` is a nonzero constant", which makes the check global.
+- At infinity, the same check for `C.atInf` at `p = t` (`Risch/GC/Div/Defs.lean:110`).
+
+The checker multiplies, compares and reduces by `p`; it computes no gcd (the project rule for kernel-side checks).
+
+**Theorem behind it.** An order `Λ` over a Dedekind ring with nonzero discriminant is maximal iff it equals the
+multiplier ring of its arithmetic radical: Pohst–Zassenhaus, *Algorithmic Algebraic Number Theory*, Lemma (5.53),
+p. 294 (verified on the page image by survey A; ADR 0025 row 171 still marks it unverified and can be upgraded).
+Trager's thesis, Ch. 2: Theorem [1] and Lemma [1] p. 18, Corollary [2] (idealizer of the radical of the discriminant)
+p. 20, Lemma [6] (p-radical ⊆ p-trace-radical; equality when `char(R/p) > n`) p. 22 (pages 20 and 22 verified on the
+image; 18–19 from the text layer, unverified). Only the direction "certificate ⇒ maximal" is proved in the repository
+(`Risch/GC/Round2.lean`, 470 lines). That is all soundness needs.
+
+### 2.2 What Mathlib has (pin v4.35.0; names `#check`ed by survey A, probe files in `~/scratch/adr65/survey-A/`)
+
+- **Integral closure, Dedekind domains, DVRs.** `integralClosure`, `IsIntegralClosure`, `IsIntegrallyClosed`,
+  `IsIntegrallyClosed.of_localization_maximal`; `IsIntegralClosure.isDedekindDomain` (A Dedekind, finite, separable;
+  separability is free in characteristic 0 via `Algebra.IsSeparable.of_integral`); `IsIntegralClosure.module_free`
+  (A a PID); `IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain`;
+  `IsDedekindDomain.HeightOneSpectrum.valuation`; `FunctionField.ringOfIntegers`.
+- **Discriminants and duals.** `Algebra.discr`, `Algebra.discr_of_matrix_mulVec` (the index formula
+  `disc(P·b) = det(P)²·disc(b)`), `Algebra.discr_powerBasis_eq_norm`, `Algebra.discr_mul_isIntegral_mem_adjoin`
+  (power bases only), `Algebra.traceForm`, `Submodule.traceDual`, `FractionalIdeal.dual`,
+  `IsIntegralClosure.range_le_span_dualBasis` (the general discriminant bound), `differentIdeal`, `conductor`,
+  `conductor_mul_differentIdeal`.
+- **Kummer–Dedekind** (`KummerDedekind.normalizedFactorsMapEquivNormalizedFactorsMinPolyMk`) assumes the target is
+  Dedekind and the conductor condition, so it cannot *certify* maximality.
+- **Absent:** idealizers of ideals as rings (`Ideal.idealizer`: not on this pin; only the Lie-algebra one), Round 2,
+  p-maximality, the Dedekind criterion, Puiseux expansions or Newton polygons for bivariate polynomials.
+
+### 2.3 Producers: Round 2 or van Hoeij
+
+The certificate is the same whichever algorithm finds the basis, so the choice is about speed and about the
+completeness proof the run needs (`CompleteOn2.total`: no refusal on a valid input).
+
+| | Round 2 (Trager Ch. 2; P–Z §4.6) | van Hoeij 1994 |
+|---|---|---|
+| idea | enlarge `O` to the idealizer of the p-trace-radical until stable | build the basis degree by degree from Puiseux expansions at the singular fibres |
+| exists | Python producer `scripts/gc/maxcert.py` (570 lines, SymPy) | nowhere |
+| completeness proof | the converse of (5.53)/Trager Thm [1]: a non-maximal order has a strictly larger idealizer (Trager Lemma [4]); termination by the discriminant's degree | correctness of the Puiseux bounds (§3, pp. 357–359) and Thm 5.1 (p. 361; text layer); needs Puiseux theory first |
+| Lean cost | converse ≈ 400–700 lines (survey A's guess, Mathlib's `FractionalIdeal` inverse) plus the algorithm and its loop invariant | Puiseux theory (absent from Mathlib) plus the algorithm |
+| speed | slower on high-multiplicity singularities | fast |
+
+**Recommendation:** Round 2 as the Lean reference producer (its correctness argument is mostly already in the
+repository and Mathlib), with the existing certificate as the interface. A fast van Hoeij producer can be added later
+behind the same check (a `@[csimp]` or an untrusted producer), as for every witness.
+
+## 3. What carries over from milestone 4 (survey B; files under `Risch/AlgC/M4` unless noted)
+
+**G** = generic: stated for any `OrderBasis`/`MaxCert`/`SuppFacts`/`PlaceIs` data, carries over once a maximal
+basis and place witnesses are supplied. **S** = uses smoothness or the power basis. **N** = needs new mathematics.
+
+| piece | declarations | class | what replaces the smooth part |
+|---|---|---|---|
+| **Lemma 1** (`O_C = K[x][y]`) | `normal_main`, `local_isDVR`, `isIntegrallyClosed_B` (`Normality.lean`) | S | not needed: `span_eq_integralClosure` gives `O_C` as the basis span directly |
+| **DVR facts** | `isDVR_of_maximalIdeal_eq_span` (`LocalDVR.lean`), `ValDVR` (`InfDeg.lean`) | G | used as is; for singular points the local ring of `O_C` (not of `K[x,y]`) is the DVR, via Mathlib's Dedekind results |
+| places | `PlaceIs`, `wdivFun`, `Place.val`, `SuppFacts`, `fibre_complete` (GC/K) | G | — |
+| place producers | `supportP`, `fibreQP`, `placeQP`, `unifP`, Hensel branches (`P6/Branch`, `Ram*`, `P4/Branch*`) | S | Newton–Puiseux producer, with completeness (new) |
+| `IsPlaceAt`, `ordP` (a place named by its point) | `TopDefs.lean:106`, `P6/Model.lean` | S | places named by witnesses only; several places over one singular point |
+| **PK′** (Theorem K′, T1) | `pkPrime`, `pkPrime_of_steps` (`Top.lean`, `PKSteps.lean`), `smooth_aff_red`, `smooth_inf_red` (`C2.lean`), `PKCertK`/`checkPK` (`P2`) | S, **N** | the reduction of the *normalization*: §4 |
+| genus, adjoints | `holoIdxP` (`xⁱyʲ`, `i+j ≤ n−3`), `riemann_P`, `sum_ordP_zero` (`P6`) | S | genus from the places (Riemann–Hurwitz: `2g − 2 = −2n + Σ(eᵢ − 1)·fᵢ` over all fibres), holomorphic differentials from the basis (Trager's adjoint-free description); Riemann's inequality as milestone 3's `riemann_core3` |
+| prime search | `primeTestsP`, `goodTestP`, `infRowsP` (`e == 1`), `primeP_spec`, `RedHypP` (`P7`) | S | good-reduction tests read from §4's certificate |
+| **residues** | `res_fin_P` (`P4/ResFin.lean:151`) | G | — (any `DPlace` with `D` separable; ADR 0062 §2.24.1: "No smoothness is used") |
+| | `res_inf`, `resInfP`, `exists_place_inf` (`P4/ResInf.lean`, `BranchInf.lean`) | S | residue at infinity read through `C.atInf`'s maximal basis and witnesses, as at finite places (milestone 3's general-first rule, ADR 0060 §11) |
+| | `resDivP`, `resReadFinP`, `resDivPK` (`P7`, `P8`) | S | the reading `a(α_w, y₀_w)` assumes the integrand is regular at the point; at a singular point it must be read from the place's expansion (`ys` beyond the constant term) |
+| **Hermite** | `checkHerm` (`Risch/GCInt/Defs.lean:101`) | G | — |
+| | `hermP`, `derivP` (`E = rad det F_y`), H1 `exists_matId`, H3 `dvd_of_trager_Q`, `det_coprime`, `checkHerm_hermP` (`P3`) | S | Trager's Hermite on the integral basis: the derivation matrix of the basis and its denominator `E` (Trager's thesis, chapter on Hermite reduction; chapter and page not checked: unverified), with H1/H3 restated for a general maximal basis |
+| P5 (residue-free path) | `residueFreeP_holds`, `integral_of_orders_P`, `deg_bound_P` | S | integrality from `span_eq_integralClosure` instead of `normal_main`; the infinity bound without `e = 1` |
+| **R-B path** | `rbFactorP`, `rbAtP`, `rbBranchP`, `logBlocksP` (`P8`) | S (thin) | orchestration only; they carry `hC : ClassP` to the pieces below |
+| | `ordRedP`, `ordRedP_sound`/`_complete`, `prinOfP`, `prinOfP_sound`/`_complete`, `precPP` (`P6`) | mixed | the soundness proofs already take generic `SuppFacts`; the computations use power-basis coordinates mod p and `e = 1` at infinity; restate on the basis's coordinates |
+| | `remBlocksP`, `gVal_remBlocksP`, `suppFacts_supportPK`, `basisFacts_bcP` (`P8`) | S | the same over `Kᵢ`, with `OrderBasis.bc` of the class C basis |
+| top level | `completeOn_M4 : CompleteOn2 S4 integrateM4` (`P8/CompleteM4.lean`) | — | §5 |
+
+**Sizes** (survey B, `wc -l`): `Risch/AlgC/M4` 51,921 lines (top level P0/P1 10,598; P2 1,582; P3 1,799; P4 2,613;
+P5 1,299; P6 15,313; P7 12,623; P8 6,094). Shared layers: `Risch/GC` 16,035 (GC/K 10,157). M1 22,871, M2 31,671,
+M3 38,807.
+
+### 3.1 Milestone 3's infinity and Puiseux machinery: what generalizes to C2 (survey D; the lead's request)
+
+Survey D (`~/scratch/adr65/survey-D/REPORT.md`, read-only, at `58dd3e77`; six citations re-checked: `PlaceWK`,
+`fibre_complete_atInf`, `InfDatum.Spec`, `InfDatum.RedCompat`, `infN3`, `biInf_max3`). The general layer that C2
+feeds is in `Risch/GC`, not in M3.
+
+**Generalizes (use as is).**
+- Place and fibre witnesses and their checks: `PlaceWK`, `FibreWK`, `checkPlaceK`, `checkFibreK`, `checkSuppK`
+  (`Risch/GC/Generic.lean:27–144`), defined for any monic `Curve`.
+- Witness to place, `e`, `f`: `exists_expansion` (`GC/K/Expansion.lean:226`), `placeW_ramificationIdx`,
+  `placeW_inertiaDeg` (`GC/K/Ideal.lean:216, 255`).
+- Fibre completeness, finite and at infinity: `fibre_complete`, `fibre_complete_of_basis`, `fibre_complete_atInf`
+  (`GC/K/Fibre.lean:258, 144, 281`), through `Σ e·f = n`.
+- Infinity as one more fibre: `Curve.atInf`/`infExp` (`GC/Defs.lean:313, 302`), `irreducible_atInf`, `atInf_equiv`
+  (`GC/K/Infinity.lean:190, 201`). C2 treats `x = ∞` as the fibre `t = 0` of `C.atInf`.
+- Hensel and series: `exists_isRoot_of_isAdicComplete`, `PowerSeries.exists_root_hensel`
+  (`GC/Places/Hensel.lean:24, 118`), `exists_hensel_root` (`GC/K/Expansion.lean:88`), the `Approx` algebra
+  (`GC/K/Series.lean`), and raising precision (`checkPlace_extW`, `checkFibre_extend`, `exists_rep`,
+  `GC/K/RepExt.lean`).
+- From M3 itself (≈ 1,050 lines): `checkFibreK_of_named` (`FibreNamed.lean:26`), `place_of_hom`
+  (`BridgeInf3.lean:24`), the exact readings `ordInf_exact3`/`ordInf_some_exact3`, the Laurent utilities
+  (`ResInfSer.lean`, `lres`).
+
+**Restate (≈ 1,750 lines).**
+- `InfDatum.Spec` (`InfDatum.lean:54`) hard-codes `Yⁿ = F(X)` and one `e` at infinity. A general curve has several
+  branch types, so it becomes a per-branch list, which is what `fibre_complete_atInf` already gives.
+- `InfDatum.RedCompat` (`RedCompat3.lean:32`) compares one `(a, b, e, R)`. C2/C5 need it per place: each `eᵢ` and
+  `μᵢ` reduces. §10's reduction hypotheses replace it.
+- The unramified-place witness (`exists_checked_of_resMapK`, `G5/K/PlaceWit.lean:277`) with `F_y(α, y₀) ≠ 0` in place
+  of `superF`; the precision search pattern (`precS3`).
+
+**Kummer-specific (≈ 9,700 lines, 46 files; C2 replaces them).** The infinity producer (`infData3`, `fibreInfOf3`,
+`checkFibre_fibreInfOf3`), whose places are the factors of `Yᵍ − ℓ` with one `e = n/gcd(n, deg T)`; the precision
+bound `infN3` (`FibreInf3.lean:56`) from the K1 data; `n`-th roots of power series (`auxBranch`, `brInfK`); the
+algebra `ℚ[u]/(uᵍ − c)` and `charpolyU`; conjugate sheets `y ↦ ζⁱy`; the closed-form basis at infinity `biInf` and
+`biInf_max3` (`BiInfMax.lean:361`); M1's finite producer `fibreOfN` (total ramification at the roots of squarefree
+`T`).
+
+**So C2 is a producer plus a totality proof**, not a new place theory: a Newton–Puiseux producer emitting
+`FibreWK` at each `π ∣ disc` and at `t` on `C.atInf` (polygon edges give `eᵢ` and `μᵢ`, then Hensel at a simple
+root), and a proof that its output always passes `checkFibreK` (the analogue of `checkFibre_fibreInfOf3`), with a
+precision bound from the discriminant or the polygon in place of `infN3`. The estimate in §7 stands.
+
+## 4. Theorem K′ for the normalization (the open mathematics)
+
+Milestone 4's T1 (`pkPrime`) needs, at the chosen prime `p`, a reduced curve over `𝔽_p` on which divisors specialise
+(ADR 0062 §2.12 (a)–(d)): good reduction, the genus preserved, and principal divisors mapping to principal divisors.
+For a smooth plane model, this is "the reduced plane curve is smooth" (H4's certificates reduced mod p).
+
+For a singular plane model, the plane model mod p is singular, and its singularities may change. The natural
+statement: **for almost all p, the integral basis `B` and its Round-2 certificate reduce to a basis and certificate of
+the reduced curve's normalization, and the genus (computed from the places, §3) is preserved.** Then the reduced
+normalization is the reduction of the normalization, and milestone 4's argument runs on it. What the certificate must
+add over ADR 0025's: the reduced `MaxCert`'s checks at `p` (the denominators and the Smith witnesses invertible mod
+p), and the reduction of every place witness at the singular fibres (that the places over a singular point stay
+distinct, with the same `e` and `f`).
+
+This is a paper argument first, as ADR 0062 P0 was: **stage C0**, for an independent review before any Lean. It is
+the main risk: if the reduction of a singular normalization cannot be certified through the basis, the fallback is a
+*smooth model* in higher dimension, which the plane-curve machinery does not cover.
+
+## 5. Theorem shapes
+
+As milestones 3 and 4 (`CompleteOn2`, `Risch/AlgC/M2/RB/Answer.lean:73`: `sound`, `total`, `refused_of_invalid`,
+`refused_meaning`):
+
+- **The scope**, a predicate on the input alone (rule R1 of ADR 0052):
+  `SC inp := inp.Valid ∧ inp.den ≠ 0 ∧ AbsIrr inp.C`, with `F` monic in `y` over `ℚ[x]` (any `F` is made monic by
+  `y ↦ y/lc`, part of the front end), and no smoothness. Per decision 4, `AbsIrr` is a **mathematical property** of the input (`F` irreducible over
+  `ℚ̄(x)`), not "a certificate exists". The run decides it with a certificate either way: a certificate of absolute
+  irreducibility gives the `SC` side, and a certificate of a factorization over a finite extension gives the refusal.
+  Completeness then needs the decision procedure to be total on valid inputs, which is a C1 obligation.
+- **The headline:** `completeOn_MC : CompleteOn2 SC integrateMC`, with `integrateMC` falling through to
+  `integrateM4` on class P and to `integrateM3` on K1 inputs, as `integrateM4` does today. Statements are text-pinned
+  and checked as milestone 4's are (`Test/*Statements.lean`), with sign-off on the definitions the headline depends
+  on (CLAUDE.md, "Definitions need human sign-off").
+- **The front end's theorem** (separate, §6 stage C7): for an expression `e` whose front end returns a plane model
+  and a translation certificate that checks, `integrateMC`'s answer on the model, read back through the checked
+  birational map, is an answer about `e` (`integral`: an antiderivative of `e`; `notElementary`: `e` has none), in
+  ADR 0045's style (`checkSrcGC`, the reading against the stored source).
+
+## 6. The front end (survey C)
+
+**Today.** Expressions (ADR 0008's `Expr`, `Risch/Build/Expr.lean`) have no radical constructor: a radical is
+`exp(c·log a)`, recognised by `radNode?` (`Risch/Route/XY.lean`). `toXY` reads **one** radicand (`yⁿ = a`); radicand
+normalization (ADR 0024) covers `n = 2`; ADR 0045's gc route rewrites to `wⁿ − T` and checks the reading
+(`checkSrcGC`). G0-F (ADR 0031, `Risch/G0F/Defs.lean`) checks that a nested-radical integrand is a root of a plane
+curve (`checkG0F`), the nearest existing "tower to one plane equation" certificate, with no inverse map and no
+irreducibility. Expressions become `AlgInput` only through Python (`conv.py`, scratch, ADR 0060 line 7404).
+
+**What class C needs** (the roadmap's plan, `notes/2026-11-21-roadmap.md` lines 53–92):
+- **Radicals** (several, nested): a primitive element `Y = Σ cᵢ yᵢ`, its minimal polynomial by iterated resultants
+  (`scripts/g0f_producer.py` does this in Python), and a **checked birational map both ways**: each `yᵢ` as a
+  rational function of `(X, Y)`, `Y` as a polynomial in the `yᵢ`, each composite checked to be the identity on the
+  curve; the integrand rewritten in `X, Y`, checked equal on the curve; irreducibility of `F` over `ℚ(x)` (existing
+  `checkIrrQ`/`IrrCert`) and absolute irreducibility (§5).
+- **`RootOf(F)`**: the input is already a plane model; only monicity (`y ↦ y/lc`) and the irreducibility checks.
+- **Systems** `F₁ = … = F_m = 0`: elimination to one plane equation needs Gröbner bases or resultants and a
+  certificate that the system is one irreducible curve (dimension one, one component). Nothing exists in Lean or
+  Mathlib; the Hex libraries' `HexGroebner` is at "dev 0, statements only" (`notes/mathlib-feedback.md:657`, which
+  already names the class C front end as its consumer). Recommended last, as its own stage.
+- **Trust split:** finding the map is untrusted (Python first, then a Lean reference finder, as for every witness);
+  checking it is trusted.
+- **Reach:** no corpus count of class C (singular, non-cyclic) entries exists. The triage in
+  `notes/research/v2-stage2b-scope.md` §9 counts 5,309 parameter-free algebraic Rubi entries, 1,226 with several
+  radical fields and 74 with nested radicals; all 194 one-radicand curves are cyclic (milestone 3 scoping). A reach
+  measurement on those 1,300 entries (how many give a singular non-cyclic plane model) belongs in C7's design.
+
+## 7. Staged plan and estimates
+
+Estimates are new Lean lines, from the analogous built pieces (sizes in §3). Each stage stops for sign-off of its
+definitions and statements, as milestones 3 and 4 did.
+
+| stage | content | analogue (lines) | estimate |
+|---|---|---|---|
+| **C0** | paper argument: Theorem K′ for the normalization (§4), the genus from places, residues at singular places; numeric spike on 3–5 singular curves (nodal and cuspidal quartics, `y³ = x⁷`-type non-cyclic models); independent review | ADR 0062 P0 (docs) | docs only |
+| **C1** | normalization producer: Round 2 in Lean (reference finder) emitting `OrderBasis` + `MaxCert` for finite and infinite parts; the converse of (5.53) for completeness; absolute irreducibility certificate | `Round2.lean` 470, `M1/P2.lean` 835, `maxcert.py` 570 | 4,000–8,000 |
+| **C2** | places from the normalization: Newton–Puiseux producer of place witnesses (`PlaceWK`) at every fibre over the discriminant and at infinity, completeness via `fibre_complete` and an existence argument for the expansions | P6's place pieces (Branch, Ram, RamWit, Fibre, AtInf ≈ 5,000), P4's branches | 6,000–12,000 |
+| **C3** | Hermite on the integral basis: the basis's derivation matrix, Trager's H1/H3 for a general maximal basis, `checkHerm` reused | P3 1,799, M1's Hermite | 2,500–5,000 |
+| **C4** | residues at every place from its expansion (finite and infinite), the residue polynomial and divisors; the residue-free path (P5's analogue) | P4 2,613, P5 1,299, P7 residue part | 4,000–8,000 |
+| **C5** | Theorem K′ for the normalization in Lean (C0's argument): reduced bases and certificates, the prime search, the reduction model with several places per point, the genus and Riemann's inequality | M4 top level 10,598, P2 1,582, M3's reduction model | 12,000–25,000 |
+| **C6** | support, order search, `prinOfP` and the R-B path on the basis's coordinates (the soundness halves already take `SuppFacts`), over `ℚ` and `Kᵢ`; `completeOn_MC` | P6's order/prin parts, P7, P8 ≈ 25,000 | 12,000–22,000 |
+| **C7** | front end: radicals and `RootOf` to one plane model with the checked birational map, the transfer theorem, routing; reach measurement | G0-F 360 + producer, ADR 0045's route 1,251, `Route/Norm` 521 | 5,000–10,000 |
+| **C8** (later) | systems: elimination and the one-curve certificate | — (no analogue) | 8,000–15,000 |
+
+**Total through C7:** 45,500–90,000, rounded to **50,000–100,000** for the risk in C0/C5. C8 adds 8,000–15,000.
+Stop triggers as in ADRs 0060/0062: report at each stage's end with the measured size, and stop if a stage exceeds
+its upper estimate by 30 %.
+
+**Order.** C0 first (risk). Then C1 and C2 (they are independent of K′ and needed by everything). C3, C4 in
+parallel with C5. C6 last. C7 can start after C1 (it needs only the plane model and the checks), and could run in a
+separate session.
+
+## 8. Decisions (the lead, 2026-12-12)
+
+**Decided by the lead (2026-12-12), verbatim:** "ADR 0065 decisions: (1) Round 2 as reference producer, van Hoeij
+later behind checkMax. (2) C0 first: paper argument for Theorem K′ on the normalization, then an independent review,
+before any Lean. (3) Radicals and RootOf in C7; systems deferred to C8. (4) Scope states absolute irreducibility as a
+mathematical property; the run decides it with a certificate either way (not "a certificate exists" in the scope). (5)
+Reference implementations first, csimp speed-ups after measurement. Also note in the ADR which parts of milestone 3's
+infinity/Puiseux machinery generalize to C2 and which are Kummer-specific. Stop-and-report rule at 30% overrun per
+stage agreed. Start C0."
+
+1. **Integral bases:** Round 2 is the reference producer; van Hoeij may come later, behind `checkMax`.
+2. **C0 first:** the paper argument for Theorem K′ on the normalization (§10), then an independent review, before
+   any Lean.
+3. **Front end:** radicals and `RootOf` in C7; systems deferred to C8.
+4. **Absolute irreducibility:** a mathematical property in the scope; the run decides it with a certificate either
+   way (§5).
+5. **Performance:** reference implementations first; `@[csimp]` speed-ups only after measurement.
+6. **Stop rule:** stop and report when a stage exceeds its upper estimate by 30 % (§7).
+
+## 9. Not covered
+
+- No Lean. C0 (§10) is a paper argument; its numeric evidence is partial (§10.9a: one curve; §10.9: the rest).
+- Survey reports are model-written (`~/scratch/adr65/survey-*/REPORT.md`); the claims used above were spot-checked
+  against the checkout (`checkMax`, `span_eq_integralClosure`, `fibre_complete`, `SuppFacts`, the cusp tests). The
+  page numbers in §2.1 marked "text layer" are unverified.
+- The pre-sign-off checklist (CLAUDE.md) applies to the stages' design drafts, not to this scoping note.
+
+## 10. C0: Theorem CK′, the single-disc Theorem K′ for the normalization (paper argument, draft v1, 2026-12-12; for an independent review)
+
+This section states and proves the class C analogue of ADR 0062's Theorem PK′ (ADR 0062 §2, reviewed 2026-12-08). It
+follows PK′'s steps 1–7 and changes only what uses smoothness. The reader needs ADR 0062 §2.1–§2.7 (PK′), and, as there,
+the library's tiny Abel and Lemma L (**TA**, **LL**, ADR 0038, proved in Lean). Everything here is a paper argument: no
+Lean, and no numeric evidence yet (§10.9 plans it).
+
+**The idea in one paragraph.** PK′ used smoothness in four places: normality of `k[x, y]/(F)` (its Lemma 1), the power
+basis `yᵏ` and its degree at infinity (Lemma 2, with `F_n` squarefree), Euler's trace formula for `1/F_y` (Lemma 3),
+and the Hensel factorization of `F(x_A + t, y)` with smooth reduced local rings (Lemmas 5, 6, 6′). Each has a
+replacement that reads only the integral basis: the basis itself (normality by `checkMax`), a basis **normal at
+infinity** (Trager) with exponents `δᵢ` in place of `k`, the **trace-dual basis** in place of `yᵏ/F_y`, and the
+**idempotents** of the finite algebra `O ⊗ ℤ_p⟦t⟧` in place of Hensel factors of `F`. Good reduction becomes good
+reduction of the normalization, which Trager already tests through the integral basis (thesis p. 68: "We merely need
+verify that our original integral basis for our function field is still an integral basis, and that there are no
+non-constant functions with no poles"; read on the page image). The steps then go through word for word.
+
+### 10.1 Setting and notation
+
+- `k`, `σ`, `p`, `ℤ_(p)`, `ℂ_p`, `𝔪`, bars: as in ADR 0062 §2.1 and §2.1a (a field algebraic over ℚ with a degree-one
+  prime; `k = ℚ` the main case). The text writes `ℚ` and `ℤ_(p)`.
+- `F ∈ ℚ[x][y]` monic in `y` of degree `n ≥ 2`, **absolutely irreducible** (irreducible over `ℚ̄(x)`). `K = ℚ(x)[y]/(F)`.
+  No condition on singularities, and no condition on `deg F` versus `n`.
+- `O` is the integral closure of `ℚ[x]` in `K`, and `O_∞` that of `ℚ[z]_{(z)}`, `z = 1/x`. Places of `K` are the
+  points of the smooth projective model `X` (the normalization of `F = 0`); "affine" means not over `x = ∞`.
+- **The integral basis.** `w_0, …, w_{n−1} ∈ K` with `O = ⊕ ℚ[x]·wᵢ`, given as `(numᵢ(x, y), denᵢ(x))` and certified by
+  `checkMax` (`span_eq_integralClosure`, `Risch/GC/K/Maximal.lean:989`). For `b ∈ K`, `coefᵢ(b) ∈ ℚ(x)` are its
+  coordinates. `c_{ijk} ∈ ℚ[x]` is the multiplication table: `wᵢw_j = Σ_k c_{ijk} w_k`.
+- **Normal at infinity** (Trager, thesis §2.3, p. 27): integers `δ_0, …, δ_{n−1}` such that `z^{δᵢ}·wᵢ` is a
+  `ℚ[z]_{(z)}`-basis of `O_∞`. It is certified by a local `checkMaxAt` at `t` on `C.atInf` (§3.1) for the basis
+  `z^{δᵢ}wᵢ` rewritten in `C.atInf`'s coordinates.
+- **Canonical degree.** For `b = Σ bᵢ(x)wᵢ ∈ O`: `cdeg(b) := maxᵢ (deg bᵢ + δᵢ)`, `cdeg(0) = −∞`.
+- **The trace-dual basis.** `wᵢ*` with `Tr_{K/ℚ(x)}(wᵢ*·w_j) = [i = j]` (`K/ℚ(x)` is separable, characteristic 0).
+  `D := det(Tr(wᵢw_j)) ∈ ℚ[x]`, the discriminant of `O`; `wᵢ* ∈ D⁻¹·O`.
+- **The differentials.** `ω_{i,a} := xᵃ·wᵢ*·dx` for `1 ≤ i ≤ n − 1` and `0 ≤ a ≤ δᵢ − 2`.
+- `A` is a `ℚ`-rational affine place; `x_A := x(A)`, `a_i := wᵢ(A)`. `E ≥ 0` is a divisor on `X` over `ℚ` of degree
+  `d ≥ 1`, and `X_E := E − d·A`.
+- **The integral model at `p`.** `O_(p) := ⊕ ℤ_(p)[x]·wᵢ` and `Ō := O_(p)/p = ⊕ 𝔽_p[x]·w̄ᵢ`, with the reduced table
+  `c̄_{ijk}`.
+
+### 10.2 Hypotheses
+
+The last column compares with PK′'s H1–H10 (ADR 0062 §2.1).
+
+| # | hypothesis | checked on exact data by | used where | PK′'s |
+|---|---|---|---|---|
+| HC1 | `F` monic, absolutely irreducible (§5, decision 4); `checkMax` passes for `w`; `w_0 = 1`, `δ_0 = 0`, `δᵢ ≥ 1` for `i ≥ 1`; the local check at infinity passes for `z^{δᵢ}wᵢ` | the certificates; inspection | Lemmas C1, C2; step 4 | H1, H2 |
+| HC2 | `p`-integrality of the model: `c_{ijk} ∈ ℤ_(p)[x]`, `y ∈ O_(p)` (its coordinates are in `ℤ_(p)[x]`), and the table at infinity likewise | inspection | `O_(p)` is a ring containing `ℤ_(p)[x, y]`; Lemma C5 | H1 |
+| HC3 | `p` odd | — | TA, LL | H3 |
+| HC4 | **good reduction of the normalization**: the reductions of both certificates check over `𝔽_p` (so `Ō` is the integral closure of `𝔽_p[x]` in its fraction ring, and `z^{δᵢ}w̄ᵢ` is a local integral basis at infinity), and `Ō` is a domain | the reduced certificates (§10.7 (c)) | Lemma C6 (normality and domain at the fibre over `x̄_A`); completeness (§10.7) | H4 |
+| HC5 | `x_A` and every `a_i` in `ℤ_(p)` | inspection | `Ā` is defined: `w̄ᵢ ↦ ā_i` | H5 |
+| HC6 | `D(x_A) ≠ 0` (the fibre of `x` over `x_A` is unramified over ℚ̄) | an evaluation | Lemma C4; `e_A = 1`, so `s = x − x_A` is a uniformizer at `A`; step 6's poles | H6 |
+| HC7 | every point of `E` is affine and lies in `A`'s tube (**check (i)**) | Lemma C8, two norms with a separating `θ` | step 2 at `j = 0` | H7 |
+| HC8 | `E ≠ d·A` | Lemma C8's norms over ℚ | the contradiction | H8 |
+| HC9 | the Taylor matrix `M` has rank `d` mod `p` (**check (ii)**); its rows are the `ω_{i,a}`, `M_{(i,a),k}` = the coefficient of `s^{k−1}` in `(x_A + s)ᵃ·εᵢ(s)` (Lemma C9) | exact computation | T6 (`kernel_core`) | H9 |
+| HC10 | `Ā` has a **rank-one tube**: an idempotent `ε̄ ≠ 0` of `Ō/(x − x̄_A)` with `w̄ᵢ·ε̄ = ā_i·ε̄` for all `i` (`Ā` is unramified over `x̄_A` with residue degree 1) | a witness `ε̄`, checked by multiplication | Lemmas C5, C9; steps 5, 7 | H10 |
+
+**Theorem CK′.** Under HC1–HC10, `N·X_E` is not principal for any `N ≥ 1`. The same holds over `k` (ADR 0062 §2.1a,
+verbatim).
+
+*Remarks.*
+- **A singular point of the plane model is allowed everywhere**, including under `A` (a node of `F = 0` at `A`'s image:
+  `A` is one of its branches, unramified over `x_A`) and in `E`. Only HC6 and HC10 restrict `A`: `A` must be unramified
+  over `x_A` and stay so mod `p`, as in PK′.
+- **On smooth plane curves CK′ is PK′.** There `wᵢ = yⁱ`, `δᵢ = i` (PK′'s Lemma 2), and by Euler (PK′'s Lemma 3)
+  `w_{n−1}* = 1/F_y` and the `wᵢ*` are a triangular change of `y^{n−1−i}/F_y`. The `ω_{i,a}` span exactly
+  `h·dx/F_y`, `deg h ≤ n − 3` (both have dimension `g = (n − 1)(n − 2)/2`, and each `ω_{i,a}` is such an `h·dx/F_y`). HC10
+  becomes `F̄_y(Ā) ≠ 0`. HC6 is stronger than H6 (all of the fibre unramified, not only `F(x_A, y)` squarefree); for a
+  smooth `F` they coincide.
+- **HC4 is Trager's good reduction** (thesis p. 66, the definition: "the resulting polynomial remains absolutely
+  irreducible and the genus of the reduced function field is unchanged"; p. 68, the test above). Lemma C2 below shows
+  why the test works: the reduced `δᵢ` are the same, so the reduced genus is `Σ_{i≥1}(δᵢ − 1) = g`, and the constant
+  field stays `𝔽_p`.
+
+### 10.3 Lemmas
+
+**Lemma C1 (normality; replaces PK′'s Lemma 1).** An element of `K` with no pole at any affine place lies in `O`.
+
+*Proof.* `O` is a Dedekind domain (the integral closure of a Dedekind domain in a finite separable extension), so it is
+the intersection of its localizations at maximal ideals, which are the valuation rings of the affine places. By HC1,
+`O = ⊕ ℚ[x]wᵢ`. ∎ No smoothness: the certificate replaces "regular ⇒ normal".
+
+**Lemma C2 (degree at infinity; replaces PK′'s Lemma 2 and H2).** For `b ∈ O` and `M ∈ ℤ`:
+`ord_P(b) ≥ −M·e_P` at every place `P` over `∞` iff `cdeg(b) ≤ M`. Hence `cdeg(ab) ≤ cdeg(a) + cdeg(b)`, and
+`cdeg(h(x)) = deg h` (`w_0 = 1`, `δ_0 = 0`).
+
+*Proof.* `ord_P(x) = −e_P`, so the left side says `zᴹ·b ∈ O_∞` (`O_∞` is the intersection of the valuation rings over
+`∞`). `zᴹb = Σ (bᵢ·z^{M−δᵢ})·(z^{δᵢ}wᵢ)`, and `z^{δᵢ}wᵢ` is a basis of `O_∞` (HC1), so this holds iff every
+`bᵢ·z^{M−δᵢ} ∈ ℚ[z]_{(z)}`, i.e. `deg bᵢ ≤ M − δᵢ`. Products: poles add. ∎
+
+**Lemma C2′ (constants, genus, differentials; for completeness and for the shape of HC1).** Assume HC1 without the
+normalization `w_0 = 1`.
+1. `{b ∈ O : cdeg(b) ≤ 0}` is `H⁰(X, 𝒪) = ℚ` (absolute irreducibility). By Lemma C2 it is `⊕_{δᵢ ≤ 0} {deg bᵢ ≤ −δᵢ}·wᵢ`,
+   of dimension `Σ_{δᵢ≤0}(1 − δᵢ)`. So exactly one `δᵢ` is `≤ 0`, it is `0`, and that `wᵢ` is a constant. Replacing it
+   by `1` gives HC1's normalization. (This is Trager's absolute irreducibility test, p. 33: "test how many of our basis
+   elements have no poles at infinity. If the answer is one, … our defining polynomial is absolutely irreducible"; read
+   on the page image.)
+2. **Genus.** `ℓ(M·(x)_∞) = Σᵢ max(0, M − δᵢ + 1)` by Lemma C2. For `M` large this is `nM + n − Σδᵢ`, and Riemann–Roch
+   gives `nM + 1 − g`. So `g = Σᵢ δᵢ − n + 1 = Σ_{i≥1}(δᵢ − 1)`. (Trager computes `g` from the discriminant degree,
+   p. 29; this form is the one the proof uses.)
+3. **Holomorphic differentials.** `h·dx` is regular at the affine places iff `h ∈ O* := ⊕ ℚ[x]wᵢ*` (the complementary
+   module is the inverse different, and `div(dx)` at the affine places is the different; Dedekind). At infinity the
+   dual exponents give regularity iff `deg hᵢ ≤ δᵢ − 2` (`h = Σ hᵢwᵢ*`). So the `ω_{i,a}` are a basis of `H⁰(X, Ω¹)`;
+   their number is `Σ_{i≥1}(δᵢ − 1) = g`, consistent with item 2. **Unverified:** the dual-basis form at infinity
+   (it is the trace-dual statement for `O_∞`, with `z⁻²` from `dx = −dz/z²`); to be checked in the review and in
+   §10.9's numerics. The soundness proof uses only `a ≤ δᵢ − 2` (step 6) and the regularity of `wᵢ*` over `x_A` (HC6),
+   not this item.
+
+**Lemma C3 (the dual basis; replaces Euler's formula).** For `b ∈ K`, `Tr(b·wᵢ*) = coefᵢ(b)`. ∎ (Linear algebra.)
+
+**Lemma C4 (trace and residues over an unramified fibre; PK′'s Lemma 4).** Assume HC6. For `ρ ∈ K`,
+`res_{x=x_A}(Tr(ρ)dx) = Σ_{P over x_A} res_P(ρ dx)`.
+
+*Proof.* `D(x_A) ≠ 0` makes `O ⊗ ℚ̄⟦t⟧` (with `x = x_A + t`) étale over `ℚ̄⟦t⟧`, so it is `ℚ̄⟦t⟧ⁿ` (Hensel for the
+idempotents of `O/(x − x_A) ⊗ ℚ̄ = ℚ̄ⁿ`). Its `n` projections are the `n` embeddings `ι_P` of `K` into `ℚ̄((t))` over
+`x ↦ x_A + t`, one per place over `x_A`, each with `t` a uniformizer. `Tr = Σ ι_P`, and residues sum. ∎ (This replaces
+PK′'s branches of `F(x_A, y)`, which need not be simple at a singular point of the plane model.)
+
+**Lemma C5 (tubes by idempotents; replaces the Hensel factorization, PK′'s Lemma 5).** Assume HC2 and HC5. Let
+`Ô := O_(p) ⊗_{ℤ_(p)[x]} ℤ_p⟦t⟧` (`x ↦ x_A + t`), a finite free `ℤ_p⟦t⟧`-algebra with basis `wᵢ`. Write
+`Ō/(x − x̄_A) = Π_j L̄_j` with `L̄_j` local Artinian, one per maximal ideal `Q̄_j` of `Ō` over `x̄_A`. Then:
+- `Ô = Π_j Ô_j`, with `Ô_j` free of rank `r_j := dim_{𝔽_p} L̄_j` and `Ô_j ⊗ 𝔽_p⟦t⟧/(t) = L̄_j`;
+- `j = 0` is `Ā`'s factor; by HC10, `r_0 = 1` and `Ô_0 = ℤ_p⟦t⟧`. Its projection `ι_0 : O_(p) → ℤ_p⟦s⟧` (`s = t`)
+  sends `wᵢ ↦ Wᵢ(s)` with `Wᵢ(0) ≡ a_i`. Over `ℚ_p`, `ι_0` is the branch of `A` (Lemma C6′: the tube of `Ā` holds one
+  place over each `t₀`, and `A` is in it).
+
+*Proof.* `Ô` is finite over the complete local ring `ℤ_p⟦t⟧`, so idempotents of `Ô/(p, t) = Ō/(x − x̄_A)` lift
+uniquely (Hensel's lemma for idempotents of finite algebras over complete local rings). HC10's `ε̄` is the idempotent
+of `L̄_0 = 𝔽_p`. ∎ *Source:* standard commutative algebra. **Unverified** against a PDF. Lean: the GC/K layer has idempotent separators for places (`checkFibreK`'s separators, §3.1); whether a
+lifting lemma exists is a C5 question.
+
+**Lemma C6 (the reduced local rings; PK′'s Lemma 6).** Assume HC4. `Ā_j := Ō ⊗_{𝔽_p[x]} 𝔽_p⟦t⟧` restricted to factor
+`j` is the completion of `Ō` at `Q̄_j`, a complete DVR (HC4: `Ō` is normal, so its localization at `Q̄_j` is a DVR),
+free of rank `r_j = e_j f_j` over `𝔽_p⟦t⟧`; `Ō → Ā_j` is injective (`Ō` a domain, HC4; Krull); and
+`v_t(N_j(a)) = f_j·v_{Q̄_j}(a)` for the module norm. *Proof:* PK′'s Lemma 6, with "smooth" replaced by "normal" and the
+CRT by the idempotents of Lemma C5. ∎
+
+**Lemma C6′ (the tube norm at a moving centre; PK′'s Lemma 6′).** For `a ∈ O_(p)` let `N_j(a) := det(a | Ô_j) ∈ ℤ_p⟦t⟧`.
+For `t₀ ∈ 𝔪`: `ord_{t₀} N_j(a) = Σ ord_P(a)` over the places `P` of `X_{ℂ_p}` with `x(P) = x_A + t₀` in tube `j`. A
+place `P` with `x(P) − x_A ∈ 𝔪` is **in tube `j`** if the homomorphism `O_(p) → 𝒪_{ℂ_p} → 𝔽̄_p`, `b ↦ b(P) mod 𝔪`,
+factors through `L̄_j` (each `wᵢ` is integral over `ℤ_(p)[x]` by HC2, so `wᵢ(P) ∈ 𝒪_{ℂ_p}`; and the map kills `p` and
+`x − x̄_A`, so it factors through exactly one `L̄_j`).
+
+*Proof.* As PK′'s Lemma 6′ (re-centring `t = t₀ + u`), with one change in its item 3: `Ô ⊗ ℂ_p⟦u⟧ = O ⊗_{ℚ[x]} ℂ_p⟦u⟧`
+is the completion of `O ⊗_ℚ ℂ_p` along `x = x_A + t₀`, and `O ⊗_ℚ ℂ_p` is the integral closure of `ℂ_p[x]` in
+`K ⊗ ℂ_p` (normality is preserved by base change along a separable field extension; **unverified**, to be cited), so
+the completion is `Π_P Ô_P` over the places over `x_A + t₀`, each a complete DVR free of rank `e_P`. The re-centred
+idempotent of `Ô_j` is 1 exactly on the `P` in tube `j` (it is integral and congruent to the indicator of `L̄_j`). The
+norm formula is then PK′'s. ∎ No smoothness: PK′ used it only to identify the completion with `Π Ô_P`.
+
+*Extension to `K`* (PK′'s re-check N2): for `c ∈ O` nonzero, `N_j(c) ≠ 0`, since `Ô_j ⊗ Frac ℤ_p⟦t⟧` is a product of
+fields into which `K` embeds over `x ↦ x_A + t` (`t` is transcendental over `σ(k)`; `K` is a field). So `N_j` extends to
+`Kˣ`, and the formula holds with zeros minus poles.
+
+**Lemma C7 (Weierstrass).** PK′'s Lemma 7, unchanged.
+
+**Lemma C8 (check (i) by two norms; PK′'s Lemma 8).** Let `θ ∈ O_(p)` be a **separator** for `Ā`: `θ̄ − θ̄(Ā)` is a unit
+on `Π_{j≠0} L̄_j` (witness: its inverse there). Let `u_x(T) := Π_{P∈E}(T − x(P))` and `u_θ(T) := Π_{P∈E}(T − θ(P))`.
+If both are in `ℤ_(p)[T]` with `ū_x = (T − x̄_A)^d` and `ū_θ = (T − θ̄(Ā))^d`, then every point of `E` is affine and in
+`A`'s tube. *Proof:* `x(P)` is integral, so `P` is affine and reduces into the fibre over `x̄_A`, into some tube `j`. If
+`j ≠ 0`, `θ − θ(A)` is a unit there, so `θ(P) − θ(A)` is a unit of `𝒪_{ℂ_p}`, against `ū_θ`. ∎ In PK′, `θ = y` (Lemma 8);
+at a singular point of the plane model `y` does not separate the branches, so `θ` is a witness. The converse and H8's
+reading (`E = d·A` iff both norms are exact `d`-th powers over ℚ) hold as in PK′, with `θ` separating `A` from the
+other places over `x_A` in characteristic 0 too (which HC6 and the witness give).
+
+**Lemma C9 (the differentials on `A`'s disc).** Let `e_0 = Σ εᵢ·wᵢ` be the idempotent of `Ô_0` (Lemma C5),
+`εᵢ ∈ ℤ_p⟦t⟧`. Then `ι_0(wᵢ*) = εᵢ(s)`. In particular every `ω_{i,a}` is integral on `A`'s disc:
+`ω_{i,a} = (x_A + s)ᵃ·εᵢ(s)·ds`.
+
+*Proof.* `D(x_A + t) ≠ 0` in `ℤ_p⟦t⟧` (HC6), so `wᵢ* ∈ D⁻¹O` maps into `Ô ⊗ Frac ℤ_p⟦t⟧ = Π_j (Ô_j ⊗ Frac)`, and
+the trace of `Ô` is the sum of the traces of the `Ô_j` (it is the base change of `Tr_{K/ℚ(x)}`). So
+`Tr(wᵢ*·e_0) = Tr_{Ô_0}(π_0(wᵢ*)) = π_0(wᵢ*)` (rank 1), and `Tr(wᵢ*·e_0) = Σ_k ε_k Tr(wᵢ* w_k) = εᵢ`. ∎ This replaces
+PK′'s "`1/F_y(A)` is a `p`-unit" (H10) and needs no condition on `D` at `p`.
+
+### 10.4 The proof (PK′'s steps 1–7, with the replacements)
+
+Suppose `N·X_E = div φ`, `φ ∈ Kˣ`.
+
+**Step 1.** `ψ := (x − x_A)^{Nd}·φ` has no affine pole (all of `E` and `A` are affine), so `ψ ∈ O` (Lemma C1). At each
+`P` over `∞`, `ord_P((x − x_A)^{Nd}) = −Nd·e_P` and `φ` is regular, so `cdeg(ψ) ≤ Nd` (Lemma C2):
+
+`deg bᵢ ≤ Nd − δᵢ` for `ψ = Σ bᵢwᵢ`.   (1C)
+
+Scale `φ` by a power of `p` so that every `bᵢ ∈ ℤ_(p)[x]` and not all vanish mod `p`. Then `ψ̄ ≠ 0` in `Ō`.
+
+**Step 2.** For each tube `j` (Lemma C5): `N_j(ψ) = t^{Nd·r_j}·N_j(φ)` (`N_j(t) = t^{r_j}`). By HC7 and Lemma C6′, the
+zeros minus poles of `N_j(φ)` on `𝔪` count `Σ_{P ∈ T_j} ord_P(φ)`: in `T_0` this is `Nd − Nd = 0` (the zeros `N·E` and
+the pole `Nd·A`); in `T_j`, `j ≠ 0`, `φ` has no zeros or poles. So `N_j(ψ) ∈ ℤ_p⟦t⟧` has exactly `Nd·r_j` zeros in `𝔪`.
+Reducing (norms commute with base change; `ψ̄`'s image in `Ā_j` is nonzero by Lemma C6's injectivity), Lemma C7 gives
+`v_t(N̄_j(ψ̄)) = Nd·r_j`, and Lemma C6 gives `v_{Q̄_j}(ψ̄) = Nd·e_j = v_{Q̄_j}(t^{Nd})`.   (2C)
+
+**Step 3.** By (2C), `t^{Nd}` divides `ψ̄` in every `Ā_j`, hence in `Ō ⊗ 𝔽_p⟦t⟧ = Π_j Ā_j`, which is free on the `w̄ᵢ`.
+Comparing coordinates: `t^{Nd} ∣ b̄ᵢ(x̄_A + t)` for every `i`.   (3C)
+
+**Step 4.** By (1C), `deg b̄ᵢ ≤ Nd − δᵢ < Nd` for `i ≥ 1` (HC1: `δᵢ ≥ 1`), so (3C) forces `b̄ᵢ = 0`; and
+`b̄_0 = c̄·(x − x̄_A)^{Nd}` with `c̄ ≠ 0`. With `c ∈ ℤ_(p)` the coefficient of `x^{Nd}` in `b_0`:
+
+`ψ/c ≡ (x − x_A)^{Nd}·w_0 = (x − x_A)^{Nd} (mod p)`, coordinatewise in the basis `w`.   (4C)
+
+This is where `δᵢ ≥ 1` for `i ≥ 1` is used: it is exactly "the only functions without poles are the constants"
+(Lemma C2′ item 1), and it is the class C form of PK′'s `deg coef_k(ψ) ≤ Nd − k`.
+
+**Step 5.** On `A`'s branch `ι_0` (Lemma C5; `x = x_A + s`): every `ι_0(wᵢ) ∈ ℤ_p⟦s⟧`, so (4C) gives
+`ψ′ := ι_0(ψ/c) = s^{Nd} + p·B(s)`, `B ∈ ℤ_p⟦s⟧`. `T_0` is `A`'s disc (`r_0 = 1`), and the rest is PK′'s step 5
+verbatim: `ψ′ = u·W^N` with `u ∈ ℤ_p⟦s⟧ˣ` and `W(s) = u_x(x_A + s)`, so `φ/c = u·W^N/s^{Nd}` with
+`u·W^N = s^{Nd} + p·B′`: TA's `Disc.Hyp.spec` with `Z = W^N`, `D = s^{Nd}`.
+
+**Step 6 (the residue step, by the dual basis).** For `ω = ω_{i,a}` and `k ≥ 1`, let `η := ω·(φ/c − 1)ᵏ`,
+`Ψ_k := (ψ/c − (x − x_A)^{Nd})ᵏ ∈ O`, and `ρ := xᵃ·wᵢ*·Ψ_k/(x − x_A)^{kNd}`, so `η = ρ dx`.
+- *Poles over `x_A`.* `(φ/c − 1)ᵏ` has its only pole at `A`. `wᵢ*` is regular at every place over `x_A`: `D(x_A) ≠ 0`
+  (HC6), so the trace form is unimodular at `x_A` and `wᵢ* ∈ O ⊗ ℚ[x]_{(x−x_A)}`. So `ρ dx` has no pole over `x_A`
+  except at `A`.
+- *Lemma C4:* `res_A(η) = res_{x=x_A}(Tr(ρ) dx)`. *Lemma C3:* `Tr(ρ) = xᵃ·β/(x − x_A)^{kNd}`, `β := coefᵢ(Ψ_k)`.
+- *Degree:* `cdeg(ψ/c − (x − x_A)^{Nd}) ≤ Nd` (Lemma C2, both terms), so `cdeg(Ψ_k) ≤ kNd` and `deg β ≤ kNd − δᵢ`.
+  So `deg(xᵃβ) ≤ kNd − 2`, and the coefficient of `(x − x_A)^{kNd−1}` is `0`: `res_A(η) = 0`.
+
+As in PK′, this uses neither a residue theorem on `X` nor the global holomorphy of `ω` (only `a ≤ δᵢ − 2` and
+regularity over `x_A`). `s = x − x_A` in both TA and Lemma C4, so no change of uniformizer.
+
+**Step 7.** Lemma C9 makes every `ω_{i,a}` integral on `A`'s disc in `s`. TA (steps 5, 6) gives `Λ_ω(X_E) = 0` for every
+listed `ω`; LL gives `Λ ≡ M·δ (mod p^{μ+1})` with `μ ≥ 1` (HC7); HC9 and T6 give `δ = 0`, so `W = s^d` and `E = d·A`,
+against HC8. ∎
+
+### 10.5 What changes from PK′, in one table
+
+| PK′ (smooth plane) | CK′ (normalization) | where |
+|---|---|---|
+| Lemma 1: smooth ⇒ `k[x, y]/(F)` normal | `checkMax` ⇒ `O = ⊕ ℚ[x]wᵢ` | C1 |
+| power basis `yᵏ`, `cdeg = max(deg b_k + k)`; needs H2 (`F_n` squarefree) | basis normal at infinity, `cdeg = max(deg bᵢ + δᵢ)`; no condition at infinity beyond the certificate | C2 |
+| Euler: `Tr(b/F_y) = coef_{n−1}(b)` | dual basis: `Tr(b·wᵢ*) = coefᵢ(b)` | C3 |
+| `ω_h = h·dx/F_y`, `deg h ≤ n − 3` | `ω_{i,a} = xᵃwᵢ*dx`, `a ≤ δᵢ − 2` | C2′, C9 |
+| Hensel factors `R_j` of `F(x_A + t, y)` | idempotents of `O_(p) ⊗ ℤ_p⟦t⟧` | C5 |
+| `N_j = Res_y(R_j, ·)` | `N_j = det(· | Ô_j)` | C6, C6′ |
+| H4: `F̄` smooth projective | HC4: the integral basis reduces to an integral basis, constants stay constants (Trager's good reduction) | C6, §10.7 |
+| H6: `F(x_A, y)` squarefree | HC6: `D(x_A) ≠ 0` | C4 |
+| H10: `F̄_y(Ā) ≠ 0` | HC10: `Ā`'s tube has rank one; `ωᵢ` on the disc from the idempotent's coordinates | C5, C9 |
+| Lemma 8 with `y` | Lemma 8 with a separator `θ` (a witness) | C8 |
+| TA, LL, T6, Lemma 7 | unchanged | — |
+
+### 10.6 Degenerate settings (pre-sign-off checklist item 2, for the paper argument)
+
+| setting | what happens |
+|---|---|
+| `g = 0` (all `δᵢ ≤ 1`) | no `ω`; HC9 needs `d ≤ g = 0`, impossible: vacuous (correct: on a genus-0 curve every degree-0 divisor is principal) |
+| `g = 1` | one `ω`, `d = 1`: the kernel of reduction of an elliptic curve is torsion-free for `p` odd, unramified — the sanity check, as in PK′ |
+| `F` smooth | CK′ = PK′ (§10.2 remarks) |
+| `A` over a node of the plane model | allowed: `A` is one branch, unramified (HC6); HC10 holds if the two branches stay apart mod `p`; `θ` separates them (`y` does not) |
+| `A` over a cusp, or any ramified `A` | HC6 fails: refuse; another base point (the analogue of PK′'s y-chart, not covered) |
+| a point of `E` over a singular point | allowed: places are points of `X`, and Lemma C8 reads them through `θ` |
+| `p` dividing the conductor, or where the basis stops being integral mod `p` | HC4's reduced certificate fails: another prime. Trager: good reduction at all but finitely many `p` (p. 66) |
+| `D(x_A) ≡ 0 (mod p)` but `≠ 0` | allowed by HC6; HC10 may still hold (another branch over `x̄_A` may ramify mod `p`: a ramified tube `j ≠ 0` is allowed, as in PK′) |
+| `deg F > n` (not "`deg_y F = deg F`") | allowed: PK′ needed it for Lemma 2's form at infinity; Lemma C2 uses the certificate instead |
+| `w_0` a constant `≠ 1` | normalized by Lemma C2′ item 1 (the checker requires `w_0 = 1`) |
+| zero or trivial witnesses: `ε̄ = 0`, `θ` constant | `ε̄ ≠ 0` is part of HC10; a constant `θ` fails the separator check unless there is one tube |
+| `Ō` not a domain (`F̄` reducible) | HC4 fails; Lemma C2′ item 1 over `𝔽_p` (one `δ̄ᵢ ≤ 0` and normality) would in fact force a domain: an idempotent of `Ō` is integral at infinity, so it is a constant. Whether the checker proves "domain" this way or by an irreducibility certificate is a C5 design question |
+
+### 10.7 What completeness consumes (PK′'s §2.12 (a)–(d), for the normalization)
+
+Not needed for soundness. Assigned to C5.
+- **(a) The `ω̄_{i,a}` are a basis of `H⁰(X̄, Ω¹)` and HC9 ⇔ `ℓ(dĀ) = 1`.** Under HC4 the reduced model
+  `Spec Ō ∪ Spec Ō_∞` is a smooth proper geometrically irreducible curve of genus `g` over `𝔽_p` (normal over a perfect
+  field ⇒ smooth; Lemma C2′ over `𝔽_p` with the same `δᵢ`). `K̄/𝔽_p(x)` is separable (the reduced certificate has
+  `det T̄ ≠ 0`), so Lemma C2′ item 3 holds over `𝔽_p` with `w̄ᵢ*` = the reduction of `wᵢ*` (Dedekind's
+  different–differential relation holds for separable extensions in any characteristic; **unverified**, to be cited).
+  The reduced Taylor matrix is read from the reduced idempotent (Lemma C9 mod `p`). Then (a) is PK′'s Riemann–Roch
+  argument verbatim.
+- **(b) The constructed `E` is affine.** A place over `∞` reduces into the fibre at infinity of the model (`z` is in
+  its maximal ideal). So check (i)'s affineness is automatic, as in PK′.
+- **(c) The prime search terminates (number fields).** Each condition is "finitely many nonzero elements of `k` are
+  `p`-units" or "polynomial identities over `ℤ_(p)` reduce": the `p`-integrality of the certificates' data (HC2); the
+  certificates' nonvanishing conditions (`checkMax`'s `w ≠ 0`, the denominators, `det ≠ 0`, the leading coefficient of
+  `c.p`, and the same at infinity), so the **reduced certificate is itself a valid certificate over `𝔽_p`**; HC10's
+  `ε̄` (for `p` not over the numerator of `D(x_A)`, the fibre stays étale and `Ā`'s tube has rank one); a separator
+  `θ`; and `det M_g` for `A` non-Weierstrass in characteristic 0. Degree-one primes: the library's `degOnePrimeNF`, as
+  in PK′. **This needs `checkMax`'s soundness over `𝔽_p`:** `span_eq_integralClosure` is stated in a section with
+  `[CharZero K]` (`Risch/GC/K/Maximal.lean:20`). Whether the proof uses it is unchecked; the checks themselves (the
+  nilpotency check (c4), the Smith witnesses (c3)) are characteristic-free. A characteristic-`p` version is a C5 item.
+- **(d) Reduction respects linear equivalence** on the smooth proper model over `ℤ_(p)` glued from `O_(p)` and
+  `O_{∞,(p)}` (flat: free modules; proper: finite over `ℙ¹`; smooth: flat with smooth fibres). Standard; PK′'s (d).
+
+### 10.8 New mathematics against PK′ (for the estimate; no Lean in C0)
+
+- Lemma C2 (degree at infinity from a normal-at-infinity basis): small, given the local certificate at `t`.
+- Lemma C2′ items 1–2: moderate (Riemann–Roch dimension counts on the basis); item 3: the different, **larger**.
+- Lemma C3: trivial. Lemma C4: the étale case of PK′'s Lemma 4, through idempotents (no `F_y`).
+- Lemma C5: idempotent lifting over `ℤ_p⟦t⟧` (finite algebras over a complete local ring).
+- Lemmas C6, C6′: PK′'s, with normality from the certificate instead of smoothness; C6′ needs normality of
+  `O ⊗ ℂ_p` (separable base change).
+- Lemma C8: the separator check (small). Lemma C9: the dual-basis component on a rank-one factor (small).
+- Theorem CK′ over `k`: PK′'s §2.1a, verbatim.
+
+### 10.9a Evidence gathered (2026-12-12): one nodal quartic, `A` on the node
+
+Harness `~/scratch/adr65/c0/s1.gp`–`s4.gp` (PARI/GP, exact over ℚ and `ℚ(√−3)`, series to `O(x²⁵)`); output
+`s4.out` (`rc = 0`). Run without the lock (correctness, not timing).
+
+*The curve.* `F = y⁴ + x³y + 2x⁴ + 3y² − 3x² + x³`: irreducible over `ℚ(x)`; `disc_y F = x²·q(x)` with `q` irreducible
+of degree 10, `q(0) ≠ 0`; top form squarefree. So the plane model has exactly one singular point, an ordinary node at
+the origin with tangents `y = ±x`, and is smooth at infinity. M4 (class P) does not cover it.
+
+*The basis.* `w = (1, y, y², (y³ + 3y)/x)`, `δ = (0, 1, 2, 2)`.
+
+| check | result |
+|---|---|
+| `w₃` integral (its characteristic polynomial over `ℚ[x]`) | yes |
+| `D = det Tr(wᵢw_j) = q`, squarefree, so `O = ⊕ ℚ[x]wᵢ` is maximal | yes |
+| normal at infinity: each `z^{δᵢ}wᵢ` integral at `∞`, and `deg D = 10 = 2Σδᵢ` (unit discriminant at `∞`) | yes |
+| genus: Trager's `deg D/2 − n + 1 = 2` = Lemma C2′'s `Σ_{i≥1}(δᵢ − 1) = 2` | yes |
+| branches over `x = 0`: `A` (`y = x + …`, by the blow-up `y = x·u`, `u(0) = 1`), `B` (`u(0) = −1`), `C, D` (`y(0) = ±√−3`); residuals `O(x²⁵)` or better | yes |
+| `wᵢ(A) = (1, 0, 0, 3)` | — |
+| **Lemma C9**: `ι_A(wᵢ*) = εᵢ` (the idempotent of `A`'s factor, solved from all four branches) | equal to `O(x²⁴)`, all `i` |
+| `εᵢ` rational, and in `ℤ_p⟦s⟧` at `p = 5, 7, 11`; **not** at `p = 3`, where `±√−3 ≡ 0` collides with the node and `A`'s tube has rank `> 1` (HC10 fails, as it should) | yes |
+| **Lemma C3**: `Tr(b·wᵢ*) = coefᵢ(b)` on a test element, coordinates computed without the trace | yes |
+| `ℓ(mA)` (functions `g/xᵐ`, `cdeg g ≤ m`, vanishing to order `m` on `B, C, D`) = Riemann–Roch `m − 1` for `m = 2..7`; `ℓ(2A) = 1` (`A` not Weierstrass) | 6 of 6 |
+
+*Principal controls* (`φ = 1 + p·h`, `h ∈ L(mA)` nonconstant, `ψ = xᵐφ`; `p ∈ {5, 7, 11}`, `m ∈ {5, 7}`: 6 rows):
+
+| check | step | result |
+|---|---|---|
+| (1C): `deg bᵢ ≤ m − δᵢ` | 1 | 6 of 6 |
+| (4C): `ψ − xᵐ ≡ 0 (mod p)` coordinatewise | 4 | 6 of 6 (trivial on honest inputs, as in PK′) |
+| the branch residue `res_A(xᵃ ι_A(wᵢ*)(φ − 1)ᵏ ds)` equals the dual-basis route `[x^{km−1}] xᵃ coefᵢ((ψ − xᵐ)ᵏ)` (Lemmas C3 + C4), `k = 1..3`, all `i`, `a ≤ max(0, δᵢ − 1)` | 6 | 108 of 108 |
+| holomorphic `ω_{i,a}` (`i = 2, 3`, `a = 0`): residue `0` | 6 | 36 of 36 |
+| non-holomorphic (`a = δᵢ − 1`, and `i = 0, 1`): residue nonzero (non-vacuity) | 6 | 66 of 72 |
+
+*Negative controls.*
+- **N1, a basis not normal at infinity** (`w₃′ = w₃ + x·w₂`, same claimed `δ`): the integrality-at-infinity test rejects
+  `w₃′` (`z²w₃′` is not integral at `∞`), and the "holomorphic" forms built from its dual basis have nonzero step-6
+  residues (2 of 6). So step 6's bound genuinely depends on normality at infinity.
+- **N2, `y` as the separator at the node**: `y(A) = y(B) = 0`, so `y − y(A)` is not a unit on `B`'s tube and Lemma C8's
+  separator check rejects it; `w₃` separates (`w₃(A) − w₃(B) = 6`, `w₃(A) − w₃(C) = 3`, units for `p ≥ 5`).
+
+*What this does not test.* Lemma C6′ directly (Newton polygons of `N_j(a)` against the actual zeros, per tube), a
+cuspidal or non-plane-smooth-at-infinity curve, `n ≥ 5`, a second curve, a ramified tube `j ≠ 0`, and anything mod `p`
+beyond integrality (the reduced certificates of HC4). As in PK′, the principal controls are almost trivial on steps
+1–4; the informative rows are Lemma C9, the residue routes and the two negative controls.
+
+### 10.9 Evidence still open (proposed; the lead decides whether before or after the review)
+
+PK′'s numerics (ADR 0062 §2.9) cannot distinguish a correct proof from a wrong one on genuine non-torsion rows; the
+informative checks are the principal controls, Lemma C6′ tested directly, and the forgeries. The plan, in PARI/GP
+(`~/scratch/adr65/c0/`), on 3–5 singular models with hand-verified integral bases (a nodal quartic, a cuspidal quartic
+with `A` away from the cusp, `y³ = x⁷ + …`-type non-cyclic models, and one with a node at `A`'s image):
+1. Lemma C2 and C2′: `δᵢ` from the basis; `g = Σ_{i≥1}(δᵢ − 1)` against the genus from the places (Riemann–Hurwitz);
+   `ℓ(M·(x)_∞)` by the count.
+2. Lemma C9: `ι_0(wᵢ*) = εᵢ` on `A`'s branch, to precision.
+3. Principal controls `φ = 1 + p·h`, `h ∈ L(m·A)`: (1C), (4C), step 6's residues (zero for `a ≤ δᵢ − 2`, and the
+   dual-basis route equal to the branch residue on nonzero values with `a = δᵢ − 1`).
+4. Lemma C6′ directly: Newton multisets of `N_j(a)` against the actual zeros, per tube, including a tube over a node
+   of the reduced plane model.
+5. Forgeries: (1C) without `δᵢ ≥ 1` (a basis not normal at infinity); `y` as the separator at a node (Lemma C8 must
+   need `θ`); a non-integral `w` (a basis failing HC4 mod `p`).
