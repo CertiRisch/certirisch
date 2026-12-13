@@ -1742,6 +1742,6 @@ checks. Same ~18,200 stop."
 | producer changes | `absIrrDecide` split into `decideFrom`/`acceptStep`/`constantsStep`; `leftKernel` on D1; **`tragerFuel`** computes the exact gap `ord_t det M − Σkᵢ` (the fixed fuel was not provably enough) | `Test/Adr65Decide.lean` passes unchanged |
 | statement checks | `Test/Adr65Statements.lean` pins `round2_total`, `round2_total_at`, `checkConstants_sound`, `accept_sound`, `span_eq_integralClosure_red`, `discOf_powBasis_ne_zero`, `checkMax_map`, `checkMaxAt_atInf_map`; `scripts/test_adr65_statements.py`: 2 positive, 13 negative controls pass | **draft, for sign-off** (the pinned texts and the new script); `absIrrDecide_complete` to be added when proved |
 
-*Size:* about 9,700 library lines added in `Risch/` (see the commit for the exact count). The remaining
-`TragerFacts` is estimated at 500–1,200 lines: projected C1 total about 10,200–10,900 (estimate 7,500–14,000; stop
+*Size:* 9,309 library lines added in `Risch/` since the design branch (`git diff --numstat origin/adr65-c1...HEAD -- Risch`). The remaining
+`TragerFacts` is estimated at 500–1,200 lines: projected C1 total about 9,800–10,500 (estimate 7,500–14,000; stop
 ~18,200).
