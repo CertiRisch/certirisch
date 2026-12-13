@@ -182,7 +182,7 @@ theorem trager_step {n : ℕ} (r : Fin n → Fin n → LaurentSeries K) (k : Fin
     simp only [this, ← Finset.mul_sum, hc j, mul_zero]
 
 /-- The leading coefficient of the new row at `i₀` (`c_{i₀}/c_{i₀} = 1`): the change of basis is unimodular. -/
-lemma trager_step_coef (c : Fin n → K) (i0 : Fin n) (hi0 : c i0 ≠ 0) : c i0 / c i0 = 1 := div_self hi0
+lemma trager_step_coef {n : ℕ} (c : Fin n → K) (i0 : Fin n) (hi0 : c i0 ≠ 0) : c i0 / c i0 = 1 := div_self hi0
 
 /-- `x` has no coefficients below order `a` (`x = 0` or `a ≤ ord x`). -/
 def LB (a : ℤ) (x : LaurentSeries K) : Prop := ∀ m < a, x.coeff m = 0
@@ -383,5 +383,26 @@ theorem kRow_spec (cs : List (TF K)) (hQ : ∀ f ∈ cs, f.Q ≠ 0) :
         simp [hv]
 
 end TFSem
+
+/-! ## `h = 1` from the constants (T9's last mathematical step, abstract form)
+
+`H⁰` (the functions without poles) is a finite-dimensional `K`-subalgebra of `FF C`. Every element of a
+finite-dimensional `K`-subalgebra is integral over `K`; if (as for an absolutely irreducible `F`) every element of
+`FF C` integral over `K` is a constant, the subalgebra is `K` and has dimension `1`. With Lemma C2′ item 1
+(`dim_K H⁰ = Σ_{δᵢ≤0}(1 − δᵢ)` for a basis normal at infinity) this is `h = 1`. -/
+
+section HOne
+
+theorem finrank_eq_one_of_const (C : Curve K) [Nontrivial (FF C)] (A : Subalgebra K (FF C))
+    [FiniteDimensional K A]
+    (hconst : ∀ b : FF C, IsIntegral K b → b ∈ (⊥ : Subalgebra K (FF C))) : Module.finrank K A = 1 := by
+  have hle : A ≤ ⊥ := by
+    intro a ha
+    have : IsIntegral K (⟨a, ha⟩ : A) := Algebra.IsIntegral.isIntegral (R := K) (A := A) _
+    exact hconst a (this.map A.val)
+  have hA : A = ⊥ := le_antisymm hle bot_le
+  exact (Subalgebra.finrank_eq_one_iff).2 hA
+
+end HOne
 
 end Risch.GC.R2
