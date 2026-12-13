@@ -463,6 +463,147 @@ lemma elemR_zero (C : Curve K) (B : OrderBasis K) (hn : 0 < C.n) (h0 : lget (B.n
   exact (map_ne_zero_iff _ (IsFractionRing.injective _ _)).2
     (fun h' => hd (CPolynomial.toPoly_injective (by rw [h', CPolynomial.toPoly_zero])))
 
+/-- **Acceptance soundness over any field of characteristic 0**: a passing acceptance certificate makes `F`
+irreducible in `K[x][y]`. -/
+theorem irreducible_of_checkAccept (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K)
+    (mci : MaxCert K) (δ : List ℤ) (h : checkAccept C B mc Bi mci δ = true) : Irreducible C.toPoly := by
+  classical
+  unfold checkAccept at h
+  simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range, Bool.or_eq_true,
+    decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨hmax, hloc⟩, hp⟩, hlen⟩, hδ0⟩, hδi⟩, hone0⟩, hone⟩, hrel⟩ := h
+  -- validity
+  have hval : C.Valid = true := by
+    have := hmax; simp only [checkMax, checkMaxAt, Bool.and_eq_true] at this
+    exact this.1.1.1.1.1.1.1.1.1.1
+  simp only [Curve.Valid, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hval
+  obtain ⟨hn2, hl⟩ := hval
+  haveI : Nontrivial (FF C) := nontrivial_FF C hl (by omega)
+  have hlI : C.atInf.low.length = C.atInf.n := by simp [Curve.atInf, hl]
+  haveI : Nontrivial (FF C.atInf) := nontrivial_FF C.atInf hlI (by show 1 ≤ C.n; omega)
+  have hfB := checkMaxAt_basis (show checkMaxAt C B mc = true by
+    simp only [checkMax, Bool.and_eq_true] at hmax; exact hmax.1.1)
+  have hfI := checkMaxAt_basis hloc
+  refine ⟨fun hu => ?_, fun G H hGH => ?_⟩
+  · have := Polynomial.natDegree_eq_zero_of_isUnit hu
+    rw [natDegree_curve C hl] at this; omega
+  by_contra hc
+  push Not at hc
+  obtain ⟨ε, hε, hε0, hε1⟩ := exists_idem C (reduced_of_checkMax hmax) hGH hc.1 hc.2
+  -- finite coordinates
+  have hεspan : ε ∈ B.spanR C := by
+    rw [span_eq_integralClosure_red C B mc hmax]; exact isIntegral_of_idem (R := Polynomial K) hε
+  obtain ⟨e, he⟩ := (Submodule.mem_span_range_iff_exists_fun (Polynomial K)).1 hεspan
+  -- at infinity
+  have hφε : IsIdempotentElem (phiInf C ε) := by
+    rw [IsIdempotentElem, ← map_mul, hε.eq]
+  obtain ⟨hwmem, hw0⟩ := local_mem hloc hp (phiInf C ε) (isIntegral_of_idem (R := Polynomial K) hφε)
+  obtain ⟨cI, hcI⟩ := (Submodule.mem_span_range_iff_exists_fun (Polynomial K)).1 hwmem
+  -- φ(B_j) = t^{−δ_j}·Bi_j
+  have hden : ∀ j : Fin C.n, lget B.den j ≠ 0 := fun j => hfB.order.den_ne j j.2
+  have hdenI : ∀ j : Fin C.n, lget Bi.den j ≠ 0 := fun j => hfI.order.den_ne j j.2
+  have hφB : ∀ j : Fin C.n, phiInf C (B.elemR C j) =
+      algebraMap (RatFunc K) (FF C.atInf) ((RatFunc.X : RatFunc K) ^ (-(δ.getD j 0))) * Bi.elemR C.atInf j := by
+    intro j
+    rw [delta_elem C B Bi j _ (hrel j j.2) (hden j) (hdenI j), ← mul_assoc, ← map_mul, ← zpow_add₀ RatFunc.X_ne_zero,
+      neg_add_cancel, zpow_zero, map_one, one_mul]
+  -- scalar multiplication through `RatFunc K`
+  have hsmulI : ∀ (c : Polynomial K) (x : FF C.atInf), c • x = algebraMap (RatFunc K) (FF C.atInf) (κ c) * x :=
+    fun c x => by rw [Algebra.smul_def, IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C.atInf)]
+  have hsmulF : ∀ (c : Polynomial K) (x : FF C), c • x = algebraMap (RatFunc K) (FF C) (κ c) * x :=
+    fun c x => by rw [Algebra.smul_def, IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C)]
+  -- the two expansions of w·φ(ε) in the basis `Bi`
+  set r : Fin C.n → RatFunc K := fun j => κ (tp mci.w) * sigK (κ (e j)) * (RatFunc.X : RatFunc K) ^ (-(δ.getD j 0))
+  have h1 : algebraMap (Polynomial K) (FF C.atInf) (tp mci.w) * phiInf C ε =
+      ∑ j : Fin C.n, algebraMap (RatFunc K) (FF C.atInf) (r j) * Bi.elemR C.atInf j := by
+    rw [← he, map_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [hsmulF, map_mul, phiInf_of, hφB j, IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C.atInf)]
+    simp only [r, map_mul]; ring
+  have h2 : (∑ j : Fin C.n, cI j • Bi.elemR C.atInf j) =
+      ∑ j : Fin C.n, algebraMap (RatFunc K) (FF C.atInf) (κ (cI j)) * Bi.elemR C.atInf j :=
+    Finset.sum_congr rfl fun j _ => hsmulI _ _
+  have hexp : ∑ j : Fin C.n, (r j - κ (cI j)) • Bi.elemR C.atInf j = 0 := by
+    simp only [Algebra.smul_def, map_sub, sub_mul, Finset.sum_sub_distrib]
+    rw [← h1, ← h2]
+    exact sub_eq_zero.2 hcI.symm
+  have hli : LinearIndependent (RatFunc K) (fun j : Fin C.n => Bi.elemR C.atInf j) := by
+    have := (bK hfI).linearIndependent
+    rwa [show ⇑(bK hfI) = fun j => Bi.elemR C.atInf j from funext fun j => by rw [bK_apply, bv_eq_elem hfI]] at this
+  have hcoef : ∀ j : Fin C.n, κ (cI j) = r j := fun j =>
+    (sub_eq_zero.1 ((Fintype.linearIndependent_iff.1 hli) _ hexp j)).symm
+  -- the degree bound: e_j = 0 for j ≥ 1, e_0 constant
+  have hdeg : ∀ j : Fin C.n, e j ≠ 0 → ((e j).natDegree : ℤ) + δ.getD j 0 ≤ 0 := fun j hej =>
+    deg_bound hej hw0 (hcoef j)
+  have hn0 : 0 < C.n := by omega
+  have hδ00 : δ.getD 0 0 = 0 := by
+    rw [List.getD_eq_getElem _ _ (by omega)]; rw [List.getD_eq_getElem _ _ (by omega)] at hδ0; exact hδ0
+  have hej : ∀ j : Fin C.n, (j : ℕ) ≠ 0 → e j = 0 := fun j hj => by
+    by_contra hne
+    have := hdeg j hne
+    rcases hδi j j.2 with h0 | h0
+    · exact hj h0
+    · omega
+  have he0 : (e ⟨0, hn0⟩).natDegree = 0 := by
+    by_cases hz : e ⟨0, hn0⟩ = 0
+    · rw [hz, Polynomial.natDegree_zero]
+    · have := hdeg ⟨0, hn0⟩ hz; simp only [hδ00] at this; omega
+  -- so ε is a constant
+  have hεc : ε = algebraMap K (FF C) ((e ⟨0, hn0⟩).coeff 0) := by
+    rw [← he, Finset.sum_eq_single ⟨0, hn0⟩ (fun j _ hj => by
+      rw [hej j (fun h0 => hj (Fin.ext h0)), zero_smul]) (by simp),
+      elemR_zero C B hn0 hone0 (fun r hr hr0 => (hone r hr).resolve_left hr0) (hden ⟨0, hn0⟩),
+      Polynomial.eq_C_of_natDegree_eq_zero he0, Algebra.smul_def, mul_one,
+      IsScalarTower.algebraMap_apply K (Polynomial K) (FF C), Polynomial.algebraMap_eq]
+    simp
+  set a := (e ⟨0, hn0⟩).coeff 0
+  have hinjK : Function.Injective (algebraMap K (FF C)) := (algebraMap K (FF C)).injective
+  have haa : a * a = a := hinjK (by rw [map_mul, ← hεc]; exact hε.eq)
+  have ha1 : a * (a - 1) = 0 := by linear_combination haa
+  rcases mul_eq_zero.1 ha1 with h0 | h0
+  · exact hε0 (by rw [hεc, h0, map_zero])
+  · exact hε1 (by rw [hεc, sub_eq_zero.1 h0, map_one])
+
 end Final
+
+/-! ## Base change and `AbsIrr` -/
+
+section BaseChange
+
+open Risch.GC.CM
+
+variable {L : Type} [Field L] [DecidableEq L] (φ : K →+* L)
+
+lemma deltaRelJ_map (E n : ℕ) (num : List (Poly K)) (den : Poly K) (numi : List (Poly K)) (deni : Poly K) (δ : ℤ) :
+    deltaRelJ E n (LM φ num) (pm φ den) (LM φ numi) (pm φ deni) δ = deltaRelJ E n num den numi deni δ := by
+  simp only [deltaRelJ, List.map_map, Function.comp_def, natDegree_pm, lget_LM, recip_pm, ← pXK_pm φ, ← map_pow,
+    ← map_mul, beq_pm]
+
+lemma checkAccept_map (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (δ : List ℤ) :
+    checkAccept (mapC φ C) (mapB φ B) (mapMC φ mc) (mapB φ Bi) (mapMC φ mci) δ =
+      checkAccept C B mc Bi mci δ := by
+  unfold checkAccept
+  rw [checkMax_map, checkMaxAt_atInf_map]
+  simp only [mapB, mapC, getD_LM, lget_LM, infExp_map, deltaRelJ_map, beq_pm, beq_zero_pm,
+    show (mapMC φ mci).p = pm φ mci.p from rfl, ← pXK_pm φ]
+  rw [show ({ n := C.n, low := LM φ C.low } : Curve L) = mapC φ C from rfl, infExp_map]
+
+lemma toPoly_mapC (C : Curve K) : (mapC φ C).toPoly = C.toPoly.map (Polynomial.mapRingHom φ) := by
+  simp only [Curve.toPoly, mapC, getD0_LM, toPoly_pm, Polynomial.map_add, Polynomial.map_pow, Polynomial.map_X,
+    Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_C, Polynomial.coe_mapRingHom]
+
+end BaseChange
+
+/-- **Acceptance soundness** (ADR 0065 §11.5, row "accept"): a passing acceptance certificate proves `AbsIrr C`. -/
+theorem accept_sound [CharZero K] (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K)
+    (mci : MaxCert K) (δ : List ℤ) (h : checkAccept C B mc Bi mci δ = true) : AbsIrr C := by
+  letI := Classical.decEq (AlgebraicClosure K)
+  set ιc := algebraMap K (AlgebraicClosure K)
+  have h' : checkAccept (CM.mapC ιc C) (CM.mapB ιc B) (CM.mapMC ιc mc) (CM.mapB ιc Bi) (CM.mapMC ιc mci) δ = true := by
+    rw [checkAccept_map]; exact h
+  have hirr := irreducible_of_checkAccept _ _ _ _ _ _ h'
+  rw [toPoly_mapC] at hirr
+  exact hirr
 
 end Risch.GC.AC

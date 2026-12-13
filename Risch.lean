@@ -784,6 +784,7 @@ import Risch.GC.R2Stop
 import Risch.GC.R2Total
 import Risch.GC.ChainSpec
 import Risch.GC.CheckMap
+import Risch.GC.R2Accept
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
