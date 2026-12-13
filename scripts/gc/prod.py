@@ -108,7 +108,8 @@ def local_cert(C, B, pexpr):
               mlean(Psi), mlean(Rw)]
     names = ["one", "m", "p", "e", "a", "a₂", "w", "al'", "be'", "s", "t", "U", "V", "Vi", "d", "g", "h",
              "al", "be", "k", "Cw", "Psi", "R"]
-    return "{ " + ", ".join(f"{k_} := {v_}" for k_, v_ in zip(names, fields)) + " }"
+    # ADR 0065 D-C1-1: (c4′) chain witnesses are filled in Lean by the untrusted `MaxCert.withChain`
+    return "MaxCert.withChain { " + ", ".join(f"{k_} := {v_}" for k_, v_ in zip(names, fields)) + f" }} {n}"
 
 
 def local_basis(C, pexpr):

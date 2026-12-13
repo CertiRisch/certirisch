@@ -45,6 +45,8 @@ def MaxCert.bc (c : MaxCert) : MaxCert K where
   al := c.al.map mapP
   be := c.be.map mapP
   k := c.k
+  ch := c.ch.map (·.map (·.map mapP))
+  chW := c.chW.map (·.map (·.map (·.map mapP)))
   Cw := c.Cw.map (·.map (·.map mapP))
   Psi := c.Psi.map (·.map mapP)
   R := c.R.map (·.map mapP)

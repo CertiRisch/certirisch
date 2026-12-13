@@ -224,6 +224,10 @@ structure MaxCert (K : Type := ℚ) [Zero K] where
   be : List (Poly K)
   /-- `Iᵏ ⊆ pO` -/
   k : ℕ
+  /-- (c4′) levels `I₂, …, I_k` of the chain, each a list of generators in coordinates (ADR 0065 D-C1-1) -/
+  ch : List (List (List (Poly K))) := []
+  /-- (c4′) `chW[j][a][b]`: coordinates, over the generators of level `j + 2`, of `G_a · (generator b of level j + 1)` -/
+  chW : List (List (List (List (Poly K)))) := []
   /-- `G·Cw[j][m] = b_m·G_j` (coordinates); `Ψ Φ = 1 + p R` -/
   Cw : List (List (List (Poly K)))
   Psi : (Mat K)
@@ -244,8 +248,27 @@ def cmul (c : MaxCert K) (n : ℕ) (u v : List (Poly K)) : List (Poly K) :=
   (List.range n).map fun s => ((List.range n).flatMap fun i => (List.range n).map fun j =>
     lget u i * lget v j * m3 c i j s).sum
 
+/-- Level `j + 1` (`j = 0`: the trace-radical generators `G`). -/
+def chLevel (ch : List (List (List (Poly K)))) (G : List (List (Poly K))) (j : ℕ) : List (List (Poly K)) :=
+  if j = 0 then G else ch.getD (j - 1) []
+
+/-- **(c4′)** `G_a · I_j ⊆ I_{j+1}` for `1 ≤ j < k` (coordinate witnesses), and `I_k ⊆ p·O`
+(ADR 0065 D-C1-1, signed off 2026-12-13; replaces the enumeration of the `nᵏ` products). -/
+def checkChain (c : MaxCert K) (k : ℕ) (ch : List (List (List (Poly K)))) (chW : List (List (List (List (Poly K)))))
+    (n : ℕ) (G : List (List (Poly K))) : Bool :=
+  1 ≤ k && ch.length + 1 == k && G.length == n &&
+  (List.range (k - 1)).all (fun j =>
+    let L := chLevel ch G j
+    let L' := chLevel ch G (j + 1)
+    (List.range n).all fun a => (List.range L.length).all fun b =>
+      let wt := ((chW.getD j []).getD a []).getD b []
+      wt.length == L'.length &&
+      leqN n (cmul c n (G.getD a []) (L.getD b []))
+        ((List.range L'.length).foldl (fun acc t => ladd acc (lscale (lget wt t) (L'.getD t []))) [])) &&
+  (chLevel ch G (k - 1)).all (fun v => v.length ≤ n && v.all fun x => x % c.p == 0)
+
 /-- **G1-E4.** The local maximality check at `c.p` (no gcd, no factoring: multiplications,
-comparisons, and remainders by `p` in (c4)). -/
+comparisons, and remainders by `p` in (c4′)). -/
 def checkMaxAt (C : Curve K) (B : OrderBasis K) (c : MaxCert K) : Bool :=
   let n := C.n
   let num (j : ℕ) : List (Poly K) := B.num.getD j []
@@ -275,11 +298,8 @@ def checkMaxAt (C : Curve K) (B : OrderBasis K) (c : MaxCert K) : Bool :=
      lget c.al i * c.p + lget c.be i * lget c.d i == lget c.g i)) &&
   -- generators G_j = (column j of V)·h_j
   (let G (j : ℕ) : List (Poly K) := (List.range n).map fun r => mget c.V r j * lget c.h j
-   -- (c4) every product of k generators lies in pO
-   (List.range (n ^ c.k)).all (fun code =>
-     let idx := (List.range c.k).map fun t => code / n ^ t % n
-     let prod := idx.foldl (fun acc j => cmul c n acc (G j)) c.one
-     prod.all fun x => x % c.p == 0) &&
+   -- (c4′) the chain: G_a · I_j ⊆ I_{j+1}, I_k ⊆ pO (ADR 0065 D-C1-1)
+   checkChain c c.k c.ch c.chW n ((List.range n).map G) &&
    -- (c5) Φ via Cw, and Ψ Φ = 1 + p R
    (List.range n).all (fun j => (List.range n).all fun mm =>
      let unit_mm := (List.range n).map fun t => if t = mm then (1 : (Poly K)) else 0
