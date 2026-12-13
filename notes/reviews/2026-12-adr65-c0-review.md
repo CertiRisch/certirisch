@@ -298,3 +298,33 @@ down. C6′'s proposed restatement over the places of `K ⊗ ℚ̄` is sound and
 - The two evidence gaps, E1 (a curve with structure at infinity) and E2 (one instance passing all of HC1–HC10), are
   the only items I would want done before the Lean stages rely on the theorem. Whether they come before or after
   sign-off is the lead's decision.
+
+---
+
+## Resolution (main session, 2026-12-13; added below the report, which is above unchanged)
+
+**Provenance.** The report above is `~/scratch/review-adr65-c0/REPORT.md` verbatim: `diff` against this note's first
+300 lines is empty. REPORT.md is identical to the reviewer's own single `Write` of it in the review session's transcript
+(`~/.claude/projects/-home-claude-risch/80272d0e-….jsonl`: 1 write, 0 edits, 21,587 characters, equal), checked by
+a script comparing the two.
+
+**Resolutions.** The lead (2026-12-13) listed the revisions: fix M1, M3, M2; state U1; add G1, G2, M8, M10; adopt
+C6′ v2 with M5; minor M4, M6, M9, M11, M12 and the conductor wording; evidence E1 and E2 before the re-check. All are
+made in ADR 0065 draft v2 on branch `adr65-c0rev`. The finding-by-finding map is the ADR's §10.10; in brief:
+- M1, M3, M2: §10.2 remarks corrected; M2's row added to §10.6.
+- U1: HC9's matrix over `k` from the Taylor expansions at `A` (equal to C9's `εᵢ` by uniqueness of lifts); A's check
+  in §10.1 and HC5; Lemma C5 now proves `Wᵢ(0) = aᵢ`.
+- G1: one planned C5 lemma (`checkMax` commutes with ring maps keeping `den_j`, `det(num)`, `lc(c.p)`, `w` nonzero),
+  the list read condition by condition from `checkMaxAt`/`checkMax`. G2: the separator lifting `A`'s idempotent.
+- M8: §7's C1 row gains Trager's normalization at infinity (4,800–9,500; total 46,300–91,500, rounded range
+  unchanged); §5 states the δ-count as the absolute-irreducibility decision.
+- M10: the missing rows; `g = 0` machine-checked (`~/scratch/adr65/c0/m10/`); `deg F > n` by E1; the `w_0 ≠ 1` row
+  corrected (`checkMax` does not require `w_0 = 1`; HC1's inspection does).
+- C6′ v2 over the places of `K ⊗ ℚ̄`, with M5. Still unverified on paper: the completion of a Dedekind domain at a point
+  splits over the places above it (planned as a C5 Lean lemma).
+- M4, M6, M9, M11, M12, conductor wording: as proposed. Also corrected: Lemma C8's separation comes from HC10, not
+  HC6 (review §3). The domain route of review §4 is the stated route, with the reduced-algebra soundness as a C5
+  obligation (shared with C1's draft L2).
+- E1: ADR §10.9a.4. E2: ADR §10.9a.5. E3: done by the reviewer.
+
+The reviewer re-checks draft v2.
