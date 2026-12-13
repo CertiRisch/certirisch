@@ -2179,7 +2179,7 @@ dependent-variable-free canonical representative). N1.2 trigger raised to 10,500
 that, stop and report rather than expect another raise."
 
 **Branch `adr64-s1`:**
-- **(R1) code (`2104c1ed`… then the (R1) commit).**
+- **(R1) code (`aeec3df8`).**
   - `canonRep := repCanon` (in `Rad.lean`, which now imports `Risch.FF.Canon`).
   - `depFree` and `depDenFree` read `canonRep`; their `rep` parameter stays, so call sites are
     unchanged.
