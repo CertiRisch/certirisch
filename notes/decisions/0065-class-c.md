@@ -1,6 +1,14 @@
 # ADR 0065: class C, general (possibly singular) plane curves — scoping (docs only, for sign-off)
 
 **Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11. **C1's design, draft v2** (§11, 2026-12-13): decisions D-C1-1 to D-C1-4 with exact texts and evidence (§11.6a) and the prototype (§11.10a), for sign-off. **C1 landed on main** (c8ddd83e, 2026-12-13). **C2's design (§12) and the genus-0 scoping (§13), draft v1** (2026-12-13). **C2 signed off by the lead (2026-12-14)**: D-C2-1, D-C2-2, D-C2-3 (§12.4); §12.2 updated to v2 with the prototype's corrections; build started with P2 and stopped on a finding: **amendment A** (§12.7: a local primitive element θ and Kummer–Dedekind, replacing Newton–Puiseux), approved in principle by the lead (2026-12-14), **signed off (2026-12-14)**; the C2 build is on branch `adr65-c2b` (§12.8). **D-C2-G = route R** (§13.3), CG between C5 and C6.
+**Current status (2026-12-14):** C1, C2, C3 and C4a are built and merged to `main` through the gate:
+- C1: `c8ddd83e`;
+- C2: `9d1a9018`, with its follow-ups (the statement pin, the ℚ-only scope) in `ed14cc2d`;
+- C3: `e0eb5caa`;
+- C4a: `a7ca63dc`.
+
+C4b's design (§16) was signed off on 2026-12-14 and its build is on branch `adr65-c4b`. The deferred C6 items are listed,
+with sizes, in §15.9. The paragraph above is kept as the history of the earlier stages.
 **Branch:** `adr65-classC` (`~/scratch/wt-adr65`). Number reserved in `RESERVED.md`.
 **Evidence:** three read-only surveys of the repository at `928f8690` (`adr62-h`), kept in
 `~/scratch/adr65/survey-{A,B,C}/REPORT.md`: A, Mathlib and the sources on integral bases; B, milestone 4's dependence on
@@ -222,6 +230,9 @@ As milestones 3 and 4 (`CompleteOn2`, `Risch/AlgC/M2/RB/Answer.lean:73`: `sound`
   the sum over the factors.) C1's
   design draft (§11 on branch `adr65-c1`, commit 1928f6bc, not merged, awaiting sign-off) builds both certificates on
   this count.
+  *(Update, 2026-12-14: C1's design was signed off, and C1 is built and merged as `c8ddd83e`. The decision procedure
+  is `absIrrDecide`, with `accept_sound`, `checkConstants_sound` and `absIrrDecide_complete`. Current status: the
+  Status header.)*
 - **The headline:** `completeOn_MC : CompleteOn2 SC integrateMC`, with `integrateMC` falling through to
   `integrateM4` on class P and to `integrateM3` on K1 inputs, as `integrateM4` does today. Statements are text-pinned
   and checked as milestone 4's are (`Test/*Statements.lean`), with sign-off on the definitions the headline depends
@@ -306,6 +317,8 @@ stage agreed. Start C0."
 ## 9. Not covered
 
 - No Lean. C0 (§10) is a paper argument; its numeric evidence is partial (§10.9a: one curve; §10.9: the rest).
+  *(Update, 2026-12-14: this described the scoping note. C0 was since signed off, and C1–C4a are built in Lean and
+  merged. Current status: the Status header.)*
 - Survey reports are model-written (`~/scratch/adr65/survey-*/REPORT.md`); the claims used above were spot-checked
   against the checkout (`checkMax`, `span_eq_integralClosure`, `fibre_complete`, `SuppFacts`, the cusp tests). The
   page numbers in §2.1 marked "text layer" are unverified.
@@ -2776,7 +2789,8 @@ C4b (residue-free) is estimated separately at its design: 1,500–3,000.
 | C6-3 | **O-C6-1**: `[L : Ck(x)] = n` for every algebraically closed `Ck` of characteristic 0, from `AbsIrr` | C4 (D-C4-4) | the semantic link (`AlgReal`, `DPlace`) is C6's | 150–400 (below) |
 | C6-4 | the semantic link of C4's algebraic statements: every `DPlace` of a realization corresponds to one of C2's places, with `res` equal to the reading (GI's `GReal.complete`, `res_fin_read`/`res_inf_read`) | C4 (D-C4-4) | needs C6-3 | 600–1,200 |
 | C6-5 | the residue-free path C4b, if it is not built before C6 | C4 (D-C4-0) | its own design | 1,500–3,000 |
-| C6-6 | Liouville with zero residues: on a residue-free input with no algebraic antiderivative, `∫r dx` is not elementary (the logarithmic part vanishes) | C4b (D-C4b-3, proposed) | semantic, like C6-4 | 300–700 (M4's P5 `completeOn_M40` argument, restated) |
+| C6-6 | Liouville with zero residues: on a residue-free input with no algebraic antiderivative, `∫r dx` is not elementary (the logarithmic part vanishes) | C4b (D-C4b-3) | semantic, like C6-4 | 300–700 (M4's P5 `completeOn_M40` argument, restated) |
+| **total** | C6-1 to C6-6 | | | **4,850–10,300** (without C6-5, which C4b's build now covers: **3,350–7,300**) |
 
 **(b) Scoping O-C6-1.** `AbsIrr C` is defined as
 `Irreducible (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))`, irreducibility in `K̄[x][y]`
@@ -3136,3 +3150,14 @@ This is within D-C4-0's estimate of 1,500–3,000.
   are for any `B` with `checkMax`.
 - **D-C4b-3.** Algebraic statements only. "Residue-free and no `w` ⇒ not elementary" (Liouville with zero residues)
   becomes C6-6 in §15.9's list.
+
+### 16.9 Sign-off
+
+**Decided by the lead (2026-12-14):** C4b's design is signed off, and D-C4b-1, D-C4b-2 and D-C4b-3 are approved. The
+lead checked the finite and infinity bounds, and confirmed that the elliptic tests (`dx/y` and `x·dx/y`, both
+inconsistent) are the right ones. C6-6 is therefore no longer only proposed. With the sign-off, the lead asked for:
+- a running total of the C6 items' sizes in §15.9's list;
+- the Status header and the updates at §5 and §9.
+
+Both are done in this merge. Then C4b is built.
+
