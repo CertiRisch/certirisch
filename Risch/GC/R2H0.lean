@@ -1225,8 +1225,17 @@ Trager's output satisfies `InfFacts`, `absIrrDecide` accepts with a certificate 
 else (T8, `h = 1`, the δ = 0 element, the finite re-run) is proved. -/
 theorem absIrrDecide_complete_mod_inf [CharZero K] {C : Curve K} (hn : 2 ≤ C.n) (hl : C.low.length = C.n)
     (hA : AbsIrr C)
-    (hInf : ∀ (W : List (Elt K)) (kk : List ℤ) (i0 : ℕ), i0 < C.n →
-      (kk.map fun k => -k).getD i0 0 = 0 → InfFacts C i0 W kk) :
+    (hInf : ∀ (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (W : List (Elt K))
+      (kk : List ℤ) (i0 : ℕ) (c : K),
+      R2Inv C B (sqfree (discPow C)) → checkMax C B mc = true →
+      R2InvLoc C.atInf Bi pXK → checkMaxAt C.atInf Bi mci = true →
+      W.length = C.n → (∀ e ∈ W, e.2 ≠ 0) → (∀ e ∈ W, e.1.length ≤ C.n) → eltSpan C C.n W = B.spanR C →
+      (RM Bi C.infExp C.n W).det ≠ 0 →
+      (Matrix.of fun i j : Fin C.n =>
+        (RM Bi C.infExp C.n W i j).coeff (kv (Bi := Bi) (E := C.infExp) (n := C.n) W i)).det ≠ 0 →
+      kk = (W.map fun e => kRow (locCoords (mkSolver (numMat Bi C.n) C.n) Bi C.infExp C.n e)).map (·.1) →
+      hOfK kk = 1 → i0 < C.n → (kk.map fun k => -k).getD i0 0 = 0 → c ≠ 0 →
+      eltVal C (W.getD i0 ([], 1)) = algebraMap K (FF C) c → InfFacts C i0 W kk) :
     ∃ B mc Bi mci δ, absIrrDecide C = .accept B mc Bi mci δ ∧ AC.checkAccept C B mc Bi mci δ = true := by
   refine absIrrDecide_complete_of' hn hl hA fun B mc Bi mci h1 h2 => ?_
   have hd := discOf_powBasis_ne_zero hA hn hl
@@ -1283,7 +1292,8 @@ theorem absIrrDecide_complete_mod_inf [CharZero K] {C : Curve K} (hn : 2 ≤ C.n
     obtain ⟨j, hj, rfl⟩ := he
     exact (hBinv.den j hj).2) htr
   obtain ⟨hW1, hmax1⟩ := W1_inv C Bi' hBinv hmc hdetBi hdenBi W hWl hWd hWlen hspanW hli hRM hi0 hc0 hc
-  obtain ⟨hWinf, hmax2⟩ := hInf W kk i0 hi0 hδ0
+  obtain ⟨hWinf, hmax2⟩ := hInf B' c' Bi' ci' W kk i0 c hBinv hmc hBiinv hBichk hWl hWd hWlen hspanW hRM hN hkk hh hi0
+    hδ0 hc0 hc
   exact ⟨hW1, hmax1, hWinf, hmax2⟩
 
 end Assemble
