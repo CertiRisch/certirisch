@@ -1924,6 +1924,7 @@ import Risch.Roots.FQ.Bound
 import Risch.Roots.FQ.Lift
 import Risch.Roots.FQ.OfMQ
 import Risch.Roots.FQ.Complete
+import Risch.Transcendence.Schanuel
 
 /-!
 # Risch: a verified integration procedure
