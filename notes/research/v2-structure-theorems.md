@@ -55,18 +55,41 @@ below is *our reading* unless a page is cited.
 
 ## 5. To read for v2
 
-None of these has been read or obtained; nothing below is checked against the source. The
-descriptions are the lead's (2026-11-06).
+When this list was written (2026-11-06), none of these had been read or obtained, and the
+descriptions were the lead's. Miller's and Masser–Zannier's entries were updated on 2026-12-14;
+Raab's is as written then.
 
 - **Brian L. Miller, "On the Integration of Elementary Functions: Computing the Logarithmic
   Part"**, PhD dissertation, Texas Tech University, May 2012 (advisor Lourdes Juan).
-  *Not yet read or obtained.* It computes the logarithmic part for a transcendental tower followed
-  by an algebraic extension, with Gröbner bases and primary decomposition. By its own account it is
-  incomplete, so for this project it is a **candidate untrusted solver for mixed-case "yes"
-  answers** (whose output a checker would verify), **not a decision procedure**.
+  *Obtained (copyrighted, outside the repository): `~/sources-local/MILLER-DISSERTATION.pdf`,
+  recorded in `sources/SOURCES.md`.* *Corrected 2026-12-14*, following the reading in
+  `notes/research/v2-scope.md` §0.2 (its Miller row) and `notes/research/v2-stage2-scope.md` §0.3:
+  its main algorithm (Ch. III–IV) computes the logarithmic part of **purely algebraic** integrands
+  on curves whose minimal polynomial "has no singularities" (p.2), with Gröbner bases, after Kauers
+  2008. Only Ch. VI ("Transcendental case", pp.30–40) treats transcendental towers: it extends
+  Czichowski's Gröbner-basis observation to integrands with elementary and Liouvillian monomials
+  (p.2). The earlier description here was wrong on two points, both readings of Ch. I's survey
+  (pp.1–2): "a transcendental tower followed by an algebraic extension" is its description of
+  Bronstein's setting, not Miller's, and the incompleteness it states is Kauers' algorithm's. Its
+  `not elementary` exit rests on a torsion bound (pp.21–22), so for this project only its
+  `integral` answers are usable, through a checker: a **candidate untrusted producer, not a decision
+  procedure**. Read so far: the abstract and Ch. I (pp.1–2); Ch. IV pp.18–22 skimmed.
 - **D. Masser and U. Zannier, "Torsion points, Pell's equation, and integration in elementary
-  terms"**, *Acta Math.* 225(2) (2020) 227–312. *Not yet read or obtained.* On deciding the torsion
-  question that arises in the algebraic case.
+  terms"**, *Acta Math.* 225(2) (2020) 227–312. *Obtained (copyrighted, outside the repository):
+  `~/sources-local/masser-zannier-torsion-points-pells-equation-integration-in-finite-terms.pdf`,
+  recorded in `sources/SOURCES.md` (complete, pp.227–313).* On deciding the torsion question that
+  arises in the algebraic case; its setting is families with a transcendental parameter
+  (`notes/research/v2-scope.md` §0.2, its Masser–Zannier row; `notes/research/v2-stage2-scope.md`
+  §1.3). *Updated 2026-12-14* from the project's reading records. Read so
+  far, only §1 and isolated passages:
+  - pp.227–232 read (`notes/reviews/2026-11-15-arch-spike.md`), including Thm 1.1 and the Remark
+    after it (p.229, checked; `notes/research/integrator-architecture/ARCHITECTURE-v1.md`, GAP-2);
+  - §1 (pp.227–233) grep-read for the stage 2 scoping (`v2-stage2-scope.md` §0.1), and again for
+    the stage 2b scoping (`notes/research/v2-stage2b-scope.md`, on the polynomial Pell equation);
+  - single passages found by search: p.232 (Risch's method on a single curve) and p.253 (Serre–Tate's
+    good-reduction criterion), both in `v2-stage2-scope.md` §1.3.
+
+  **Not read:** pp.234–313 apart from the p.253 passage, i.e. the proofs and everything after §1.
 - **C. G. Raab, "Using Gröbner Bases for Finding the Logarithmic Part of the Integral of
   Transcendental Functions"**, DK-Report 2011-03, JKU Linz. *Not yet read or obtained.*
   Background for the Gröbner-basis approach.
