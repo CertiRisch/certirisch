@@ -243,6 +243,130 @@ theorem placeTr_check (hB : checkMax C B mc = true) (hmax : Risch.GC.K.BasisFact
     hυ0 hM (by rw [hwys]; omega) hz0 hdinv _ _ hnu hZu0 hZu1 hnr hZr od
     (fun j hj => PowerSeries.coeff_of_lt_order_toNat _ hj) (PowerSeries.coeff_order hdT0) hodN
 
+/-- **P3′'s data**, for P4′'s separators: the θ-series `Yθ` (agreeing with `wθ.ys`), the transported `y`-series `YC`
+(agreeing with `placeTr`'s `ys`), the numerator identity for every transported element, and the denominator's order
+below the precision. -/
+theorem placeTr_data (hB : checkMax C B mc = true) (hmax : Risch.GC.K.BasisFacts C B mc)
+    (hspan : B.span C = (Risch.GC.K.OC C).toSubmodule) {π : Poly K} (hπm : (tp π).Monic) (hπi : Irreducible (tp π))
+    (u : List (Poly K)) (hok : thetaOK C.n mc π u = true) (wθ : Risch.GC.K.PlaceWK K W)
+    [hμi : Fact (Irreducible (tp wθ.μ))]
+    (hθ : Risch.GC.K.checkPlaceK S (thetaCurve C.n mc u) (powBK C.n) π wθ = true) (NC : ℕ)
+    (hNθ : NC + 1 ≤ wθ.ys.length)
+    (hNC : wθ.e * ((tp (normFyE C B mc)).natDegree + (tp (denExcept B C.n C.n)).natDegree) + 3 ≤ NC) :
+    ∃ (Yθ YC : PowerSeries (Risch.GC.K.Kμ (placeTr C B mc u wθ NC).μ)) (od : ℕ),
+      (∀ k < wθ.ys.length, PowerSeries.coeff k Yθ = Risch.GC.K.ev (placeTr C B mc u wθ NC).μ (lget wθ.ys k)) ∧
+      (∀ k < (placeTr C B mc u wθ NC).ys.length,
+        Risch.GC.K.ev (placeTr C B mc u wθ NC).μ (lget (placeTr C B mc u wθ NC).ys k) = PowerSeries.coeff k YC) ∧
+      (∀ v : List (Poly K), numT C B (placeTr C B mc u wθ NC) YC (toB C.n mc u v) =
+        (∑ i ∈ Finset.range C.n, Polynomial.aeval (Risch.GC.K.xPS (placeTr C B mc u wθ NC)) (tp (lget v i)) * Yθ ^ i) *
+          denT C B (placeTr C B mc u wθ NC)) ∧
+      (∀ j < od, PowerSeries.coeff j (denT C B (placeTr C B mc u wθ NC)) = 0) ∧
+      PowerSeries.coeff od (denT C B (placeTr C B mc u wθ NC)) ≠ 0 ∧
+      od + 1 < (placeTr C B mc u wθ NC).ys.length := by
+  classical
+  have hv := hmax.order.valid
+  -- the θ-model
+  have hdet := (thetaOK_iff hmax hspan hπm u).1 hok
+  have hd : thetaDet C.n mc u ≠ 0 := by
+    intro h0'; apply hdet; rw [← toPoly_thetaDet hmax hspan, h0', CPolynomial.toPoly_zero]; exact Ideal.zero_mem _
+  have : Fact (Irreducible (thetaCurve C.n mc u).toPolyK) := ⟨thetaCurve_irreducible hmax hspan u hd⟩
+  -- the θ-witness's fields
+  have hθ' := hθ
+  simp only [Risch.GC.K.checkPlaceK, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, List.all_eq_true,
+    List.mem_range] at hθ'
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hπlc, hμlc⟩, hcπ⟩, hcμ⟩, he⟩, hαr⟩, hcu⟩, -⟩, -⟩, -⟩, -⟩ := hθ'
+  have hμm := Risch.GC.K.monic_of_lc hμlc
+  have hc0 : Risch.GC.K.ev wθ.μ wθ.c ≠ 0 := by
+    intro h0
+    have := congrArg (Risch.GC.K.ev wθ.μ) hcu
+    rw [Risch.GC.K.ev_nred hμm, map_mul, h0, zero_mul, map_one] at this
+    exact zero_ne_one this
+  -- `α` is a root of `π`
+  have hπα : Polynomial.aeval (Risch.GC.K.ev wθ.μ wθ.α) (tp π) = 0 := by
+    have hx1 : Risch.GC.K.Approx wθ.μ 1 [wθ.α] (PowerSeries.C (Risch.GC.K.ev wθ.μ wθ.α)) := by
+      intro k hk; obtain rfl : k = 0 := by omega
+      simp [lget]
+    have h := Risch.GC.K.approx_sevalQ hμm le_rfl π hx1 0 one_pos
+    rw [← Risch.GC.K.head!_eq_lget] at h
+    rw [← Risch.GC.K.ev_nred_eq_zero hμm, Risch.GC.K.ev_nred hμm, h, PowerSeries.coeff_zero_eq_constantCoeff_apply,
+      Risch.AlgC.M4.P6.cc_aeval, PowerSeries.constantCoeff_C] at hαr
+    exact hαr
+  set xs := Risch.GC.K.xPS wθ
+  -- `d(xs)(0) ≠ 0`
+  have hD0 : PowerSeries.constantCoeff (Polynomial.aeval xs (tp (thetaDet C.n mc u))) ≠ 0 := by
+    rw [Risch.AlgC.M4.P6.cc_aeval, Risch.GC.K.constantCoeff_xPS he]
+    intro h0
+    apply hdet
+    rw [← toPoly_thetaDet hmax hspan, Ideal.mem_span_singleton]
+    have hmin : minpoly K (Risch.GC.K.ev wθ.μ wθ.α) = tp π :=
+      (minpoly.eq_of_irreducible_of_monic hπi hπα hπm).symm
+    rw [← hmin]
+    exact minpoly.dvd K _ h0
+  -- the θ-model's expansion and `ε_C`
+  obtain ⟨Yθ, ψ, hYθ, -, hψx, hψy, hψK⟩ := exists_expansionY S (thetaCurve C.n mc u) (powBK C.n) π wθ hθ
+  obtain ⟨hεx, hεK, hεy⟩ := epsC_props hB hmax hspan u hd ψ xs Yθ hψx hψy hψK hD0
+  set ε := ψ.comp (chiTheta hmax hspan u hd).symm.toRingEquiv.toRingHom
+  set A := Polynomial.aeval xs (tp (thetaDet C.n mc u))
+  set YC := (∑ i ∈ Finset.range C.n, Polynomial.aeval xs (tp (lget (rhoNum C.n mc B u) i)) * Yθ ^ i) * A⁻¹
+  -- the computed series
+  set T := NC + 1
+  set wC := placeTr C B mc u wθ NC
+  have : Fact (Irreducible (tp wC.μ)) := hμi
+  have hxsC : Risch.GC.K.xPS wC = xs := rfl
+  have hthS : Risch.GC.K.Approx wθ.μ T ((List.range T).map (lget wθ.ys)) Yθ := by
+    intro k hk
+    rw [Risch.GC.K.lget_map_range _ hk, hYθ k (by omega)]
+  have hyS : Risch.GC.K.Approx wθ.μ T (ySeriesT C.n mc B u wθ.μ T (wθ.xs T) ((List.range T).map (lget wθ.ys))) YC :=
+    approx_ySeriesT hμm (by omega) le_rfl C.n mc B u (Risch.GC.K.approx_xs wθ T) hthS hD0
+  have hlenY : (ySeriesT C.n mc B u wθ.μ T (wθ.xs T) ((List.range T).map (lget wθ.ys))).length = T := by
+    simp [ySeriesT, smul']
+  have hwys : wC.ys.length = NC := by
+    show ((ySeriesT C.n mc B u wθ.μ T (wθ.xs T) ((List.range T).map (lget wθ.ys))).take NC).length = NC
+    rw [List.length_take, hlenY]; omega
+  have hY : ∀ k < wC.ys.length, Risch.GC.K.ev wC.μ (lget wC.ys k) = PowerSeries.coeff k YC := by
+    intro k hk
+    rw [hwys] at hk
+    show Risch.GC.K.ev wθ.μ (lget ((ySeriesT C.n mc B u wθ.μ T (wθ.xs T)
+      ((List.range T).map (lget wθ.ys))).take NC) k) = _
+    rw [Risch.AlgC.M4.P6.lget_take' hk]
+    exact hyS k (by omega)
+  have hz0 : Risch.GC.K.ev wC.μ wC.z0 = PowerSeries.coeff wC.ys.length YC := by
+    rw [hwys]; exact hyS NC (by omega)
+  have hχθ : (chiTheta hmax hspan u hd).symm (thetaF hmax u) = yF (thetaCurve C.n mc u) := by
+    rw [AlgEquiv.symm_apply_eq, chiTheta_root]
+  have hεθ : ε (thetaF hmax u) = ofPS _ Yθ := by
+    show ψ ((chiTheta hmax hspan u hd).symm (thetaF hmax u)) = _
+    rw [hχθ, hψy]
+  have hval : ∀ v : List (Poly K), ε (Risch.GC.K.vecL B C (toB C.n mc u v)) =
+      ofPS _ (∑ i ∈ Finset.range C.n, Polynomial.aeval xs (tp (lget v i)) * Yθ ^ i) := by
+    intro v
+    rw [vecL_toB hmax u v, map_sum, map_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [map_mul, map_pow, eps_poly ε xs hεx hεK, hεθ, map_mul, map_pow]
+  -- the denominator's order
+  have hDall : tp (denExcept B C.n C.n) ≠ 0 := by
+    intro h0
+    have := hmax.order.den_ne
+    rw [Risch.GC.K.toPoly_denAll] at h0
+    obtain ⟨k, hk, hk0⟩ := List.mem_map.1 (List.prod_eq_zero_iff.1 h0)
+    exact this k (List.mem_range.1 hk) (CPolynomial.toPoly_injective (by rw [hk0, CPolynomial.toPoly_zero]))
+  have hdT0 : denT C B wC ≠ 0 := Risch.GC.K.aeval_xPS_ne_zero hc0 he hDall
+  set od := (denT C B wC).order.toNat
+  have hod : od ≤ (tp (denExcept B C.n C.n)).natDegree * wθ.e := by
+    have h3 := order_aeval_le (K := K) (Risch.GC.K.ev wθ.μ wθ.α) (Risch.GC.K.ev wθ.μ wθ.c) hc0 wθ.e he _ hDall
+    have hfin : (denT C B wC).order ≠ ⊤ := by rwa [Ne, PowerSeries.order_eq_top]
+    have h4 : (denT C B wC).order ≤ _ := h3
+    rw [← ENat.natCast_toNat hfin] at h4
+    exact_mod_cast h4
+  have hodN : od + 1 < wC.ys.length := by
+    rw [hwys]
+    have h1 : (tp (denExcept B C.n C.n)).natDegree * wθ.e ≤
+        wθ.e * ((tp (normFyE C B mc)).natDegree + (tp (denExcept B C.n C.n)).natDegree) := by
+      rw [Nat.mul_comm]; exact Nat.mul_le_mul_left _ (Nat.le_add_left _ _)
+    omega
+  exact ⟨Yθ, YC, od, hYθ, hY, fun v => numT_eq wC ε YC hεx hεK hεy hmax (toB C.n mc u v) _ (hval v),
+    fun j hj => PowerSeries.coeff_of_lt_order_toNat _ hj, PowerSeries.coeff_order hdT0, hodN⟩
+
 end Main
 
 end Risch.GC.C2
