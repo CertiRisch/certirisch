@@ -1,0 +1,10 @@
+'Risch.Analytic.A6d.trig_pullback' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A6d.trig_cross_unconditional' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A6d.trig_family_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.KernelA6dT.ctlT_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.KernelA6dT.path_trig' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.KernelA6dT.path_trig_jump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.KernelA6dT.path_trig_unconditional' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.KernelA6dT.pullback_fails_at_chart' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.KernelA6dT.tauq_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+34.59 s 9313956 KB

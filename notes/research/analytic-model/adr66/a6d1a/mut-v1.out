@@ -1,0 +1,25 @@
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (34.7 s, peak 9910 MB)
+WARNING: BASE's peak 9910 MB is over half the 16384 MB memory cap
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (34.9 s, peak 9909 MB)
+WARNING: BASE (proofs on)'s peak 9909 MB is over half the 16384 MB memory cap
+T1 tGerm_eq read at tau_(2q): 0 #guard failures, 5 other errors -> caught (proofs on)
+F1 trig_family_exists: x read as tau_(2q): 0 #guard failures, 8 other errors -> caught (proofs on)
+F2 trig_family_exists without KHypsK on J: 0 #guard failures, 3 other errors -> caught (proofs on)
+C1 trig_coherent without o.n = 0: 0 #guard failures, 4 other errors -> caught (proofs on)
+R1 trig_cross: F − G_ℝ locally constant on all of J: 0 #guard failures, 2 other errors -> caught (proofs on)
+R2 trig_cross: changes in the zero lattice (no jumps): 0 #guard failures, 2 other errors -> caught (proofs on)
+E1 trig_cross_exists with the given θ (no re-choice): 0 #guard failures, 3 other errors -> caught (proofs on)
+U1 trig_cross_unconditional: F = G_ℝ on all of J: 0 #guard failures, 1 other errors -> caught (proofs on)
+P1 trig_pullback without cos(qx/2) ≠ 0: 0 #guard failures, 2 other errors -> caught (proofs on)
+P2 trig_pullback without the factor q/2: 0 #guard failures, 2 other errors -> caught (proofs on)
+P3 trig_pullback with e_t read at tan(qx): 0 #guard failures, 2 other errors -> caught (proofs on)
+D1 tauq_real with derivative q·(1 + tan²): 0 #guard failures, 3 other errors -> caught (proofs on)
+X1 exclSet_discrete_gen without coherence: 0 #guard failures, 4 other errors -> caught (proofs on)
+X2 cross_reps_exist_gen: S nonzero on all of J: 0 #guard failures, 2 other errors -> caught (proofs on)
+K1 comp_all without g analytic: 0 #guard failures, 2 other errors -> caught (proofs on)
+S1 scaled_identity without w ≠ 0: 0 #guard failures, 2 other errors -> caught (proofs on)
+proofs-on summary: 16 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+625.99 s 9345564 KB
+exit 0
