@@ -2044,8 +2044,14 @@ Over `K` with `[Field K] [DecidableEq K] [CharZero K]`, `C : Curve K`, `B : Orde
 
 #### 12.7.4 Exact texts: statements to prove (replacing §12.3's P1–P2; P3–P6 keep their roles)
 
-- **A-S1 `thetaDet_smul_mem`**: `thetaDet C B c • b ∈ Algebra.adjoin K[X] {θ}` for every `b ∈ O`.
-- **A-S2 `conductor_sup_of_thetaOK`**: `thetaOK C B π c = true → (conductor K[X] θ).comap (algebraMap K[X] O) ⊔
+- **A-S1 `det_smul_mem_adjoin`** (v2, as proved; the lead, 2026-12-14): for any basis `b : Basis (Fin n) R S` and
+  `θ ∈ S`, `b.det (θ⁰, …, θⁿ⁻¹) • s ∈ Algebra.adjoin R {θ}` for every `s ∈ S`. Specialized to `R = K[X]`, `S = O` and
+  C1's basis (`bOC`, `thetaDet` through `toPoly_thetaDet`) inline in `epsC_int` (`Assemble.lean`).
+  *v1 text:* `thetaDet_smul_mem`: `thetaDet C B c • b ∈ Algebra.adjoin K[X] {θ}` for every `b ∈ O`.
+- **A-S2 `conductor_sup_eq_top`** (v2, as proved; the lead, 2026-12-14): for any such `b`, `θ` and maximal `p`,
+  `b.det (θ⁰, …, θⁿ⁻¹) ∉ p → (conductor R θ).comap (algebraMap R S) ⊔ p = ⊤`. Specialized inline in
+  `thetaCurve_locSmooth` (`ThetaSmooth.lean`), with `p = (π)` and `thetaOK` read through `thetaOK_iff`.
+  *v1 text:* `conductor_sup_of_thetaOK`: `thetaOK C B π c = true → (conductor K[X] θ).comap (algebraMap K[X] O) ⊔
   Ideal.span {π} = ⊤`.
 - **A-S3 `kd_prime`** (v2, as proved; the form A-S6 needs): under A-S2, for a monic irreducible `ḡ` with
   `ḡᵉ ∣ minpoly R θ mod p` (`e ≥ 1`), `P := span(pS ∪ {g(θ)})` is a prime of `S`, `P ≠ ⊥`, and `pS ≤ Pᵉ` (Mathlib's
@@ -2247,6 +2253,12 @@ debt (known-debt 45). The precision `NC` is a proof bound and is generous: the t
 per place.
 
 **Size:** C2 library lines 3,472, plus about 15 net in M4; the stop rule is 15,470.
+
+**Scope (the lead, 2026-12-14): C2 is complete over `ℚ` only.** `supportC2_total` is stated for curves over `ℚ`,
+because M4's place producer `fibreP` (which `fibreC2` runs on the θ-model) is over `ℚ`. C6's constant fields `Kᵢ` need a
+number-field version of the place producer, through M4's place producer over number fields; the rest of C2 (A-S1–A-S6,
+the transport, P3′–P4′'s checks) is stated over a general field `K` or for a general Dedekind extension. Recorded as
+known-debt 47.
 
 **Remaining for C2:**
 - lemma-map rows for A-S1–A-S6 and P3′–P6′;
