@@ -876,12 +876,13 @@ any source from memory as if verified; mark a citation you have not checked
 against the PDF "unverified." Citations use the printed page numbers of the
 edition listed in SOURCES.md, never PDF page indices.
 
-**Schanuel's conjecture** (lead, 2026-12-13) is claimed proved by OpenAI. The formal Lean proof
-(`openai/math` `0a7d702`) is external and **not imported**; independent checks were still running
-when recorded (`notes/2026-12-13-schanuel-claim.md`). In mathematical reasoning (scoping, design,
-explaining which hypotheses are genuine), treat it as a theorem. In Lean it is the proposition
-`Risch.Transcendence.SchanuelConj`, never an axiom (rule 3): any result that uses it takes
-`SchanuelConj` as an explicit hypothesis, and the three-axiom claim is unchanged.
+**Schanuel's conjecture** (lead, 2026-12-13) is claimed proved by OpenAI (`openai/math` `0a7d702`;
+the formal proof is external and **not imported**). Multiple independent kernel checks have passed;
+the final whole-closure Lean kernel replay and human review of the paper are pending (Andrew
+Sutherland's page <https://math.mit.edu/~drew/schanuel/>, last updated 2026-12-12 22:01 UTC;
+`notes/2026-12-13-schanuel-claim.md`). It may be planned around as very likely true, but it is
+**never an axiom** (rule 3): in Lean it is the proposition `Risch.Transcendence.SchanuelConj`, and our
+results that use it stay conditional on `SchanuelConj`, taken as an explicit hypothesis.
 
 **Mathlib gaps are recorded (lead, 2026-12-10).** Whenever you work around a
 gap in Mathlib, append an entry to `notes/mathlib-feedback.md`. A gap is
