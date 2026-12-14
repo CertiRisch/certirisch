@@ -603,4 +603,54 @@ lemma LS_sig_monomial (a : K) (m : ℕ) :
     rw [RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C, ← lsP_eq, lsP, Polynomial.coe_C, HahnSeries.ofPowerSeries_C]
   rw [this, HahnSeries.C_apply, HahnSeries.single_mul_single, zero_add, mul_one]
 
+/-! ## The producer's pivot -/
+
+lemma argmin_foldl (key : ℕ → ℤ) : ∀ (l : List ℕ) (b : ℕ),
+    ((l.foldl (fun b i => if key i < key b then i else b) b) = b ∨
+        (l.foldl (fun b i => if key i < key b then i else b) b) ∈ l) ∧
+      key (l.foldl (fun b i => if key i < key b then i else b) b) ≤ key b ∧
+      ∀ i ∈ l, key (l.foldl (fun b i => if key i < key b then i else b) b) ≤ key i := by
+  intro l
+  induction l with
+  | nil => intro b; simp
+  | cons x l ih =>
+    intro b
+    simp only [List.foldl_cons, List.mem_cons, forall_eq_or_imp]
+    by_cases hx : key x < key b
+    · rw [if_pos hx]
+      obtain ⟨h1, h2, h3⟩ := ih x
+      refine ⟨?_, by omega, h2, h3⟩
+      rcases h1 with h | h
+      · right; left; exact h
+      · right; right; exact h
+    · rw [if_neg hx]
+      obtain ⟨h1, h2, h3⟩ := ih b
+      refine ⟨?_, h2, by omega, h3⟩
+      rcases h1 with h | h
+      · left; exact h
+      · right; right; exact h
+
+/-- The producer's `i₀`: in the support of `c`, with the least `k` there. -/
+theorem pivot_spec (c : List K) (kk : List ℤ) (n : ℕ) (hc : ∃ j < n, c.getD j 0 ≠ 0) :
+    let idx := (List.range n).filter fun i => c.getD i 0 != 0
+    let i0 := idx.foldl (fun b i => if kk.getD i 0 < kk.getD b 0 then i else b) (idx.headD 0)
+    i0 < n ∧ c.getD i0 0 ≠ 0 ∧ ∀ i < n, c.getD i 0 ≠ 0 → kk.getD i0 0 ≤ kk.getD i 0 := by
+  intro idx i0
+  have hne : idx ≠ [] := by
+    obtain ⟨j, hj, hcj⟩ := hc
+    intro h0
+    have : j ∈ idx := List.mem_filter.2 ⟨List.mem_range.2 hj, by simpa using hcj⟩
+    rw [h0] at this; simp at this
+  obtain ⟨g, l, hgl⟩ := List.exists_cons_of_ne_nil hne
+  have hmem : i0 ∈ idx := by
+    obtain ⟨h1, -, -⟩ := argmin_foldl (fun i => kk.getD i 0) idx (idx.headD 0)
+    rcases h1 with h | h
+    · show idx.foldl _ (idx.headD 0) ∈ idx
+      rw [h, hgl, List.headD_cons]; exact List.mem_cons_self ..
+    · exact h
+  have hm := List.mem_filter.1 hmem
+  refine ⟨List.mem_range.1 hm.1, by simpa using hm.2, fun i hi hci => ?_⟩
+  exact (argmin_foldl (fun i => kk.getD i 0) idx (idx.headD 0)).2.2 i
+    (List.mem_filter.2 ⟨List.mem_range.2 hi, by simpa using hci⟩)
+
 end Risch.GC.R2
