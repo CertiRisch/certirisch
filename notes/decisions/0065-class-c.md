@@ -2926,3 +2926,32 @@ theorem resDivC_spec {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis}
 
 **Size:** 2,369 C4a lines (from the merge base), against the 2,900–5,650 estimate (stop at 7,345). D5/S6 and the
 tests remain.
+
+### 15.12 The C4a build: progress 3 (2026-12-14), complete
+
+**Decided by the lead (2026-12-14):** S4 v3 and S5 v3 approved (the valid-curve hypotheses, as for `supportC2_total`
+and C3's S3 v2). D5/S6 approved as in §15.11. The lead checked the three examples by hand.
+
+**Proved** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`):
+
+| piece | Lean | file | commit |
+|---|---|---|---|
+| D5, verbatim from §15.11 | `resSuppC`, `resDivC` | `C4/ResDiv.lean` | `8e1be982` |
+| the support passes `checkSuppK` | `checkSupp_resSupp` | `C4/ResDiv.lean` | `8e1be982` |
+| every finite place containing `V` is listed | `listed_of_mem` (through `O/v` and `exists_factor_root`) | `C4/ResDiv.lean` | `8e1be982` |
+| **S6**, and on `hermC` | `resDivC_spec`, `resDivC_spec_hermC` | `C4/ResDiv.lean` | `8e1be982` |
+
+**Tests:** `Test/Adr65C4.lean` (`c994489d`; 5 s, 4.8 GB peak RSS):
+- the draft's tests, against library names;
+- the run's path, with `hermC` run first on an integrand with a double pole;
+- `resDivC` on §15.11's three examples, with the degree-0 check `Σ k_P·deg P = 0`;
+- negative controls: each divisor with one entry perturbed fails the degree check.
+
+A copy with one expected value changed fails, as it should.
+
+**Statement pin** (trust base, `08d7dc9f`, for the lead's approval before merging). It covers S1 v2, S2 v2, S3 (finite
+and at infinity), S4 v3, S5 v3, S6 and `hermC_V` in `Test/Adr65Statements.lean`, with 16 negative controls in
+`scripts/test_adr65_statements.py`. **Lemma map:** RISCH-0065-16 to 19 (`addfabe7`); the full `check_lemma_map.py`
+passed with 0 warnings.
+
+**Size:** 2,657 C4a library lines, plus 115 test lines. The estimate was 2,900–5,650.
