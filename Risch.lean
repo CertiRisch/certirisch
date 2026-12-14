@@ -798,6 +798,7 @@ import Risch.GC.C2.Mono
 import Risch.GC.C2.MonoLocal
 import Risch.GC.C2.Grid
 import Risch.GC.C2.Conductor
+import Risch.GC.C2.Dedekind
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
