@@ -1,6 +1,6 @@
 # ADR 0065: class C, general (possibly singular) plane curves — scoping (docs only, for sign-off)
 
-**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11. **C1's design, draft v2** (§11, 2026-12-13): decisions D-C1-1 to D-C1-4 with exact texts and evidence (§11.6a) and the prototype (§11.10a), for sign-off. **C1 landed on main** (c8ddd83e, 2026-12-13). **C2's design (§12) and the genus-0 scoping (§13), draft v1** (2026-12-13). **C2 signed off by the lead (2026-12-14)**: D-C2-1, D-C2-2, D-C2-3 (§12.4); §12.2 updated to v2 with the prototype's corrections; build started with P2 and stopped on a finding: **amendment A** (§12.7: a local primitive element θ and Kummer–Dedekind, replacing Newton–Puiseux), approved in principle by the lead (2026-12-14), exact texts for sign-off (D-C2-A). **D-C2-G = route R** (§13.3), CG between C5 and C6.
+**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11. **C1's design, draft v2** (§11, 2026-12-13): decisions D-C1-1 to D-C1-4 with exact texts and evidence (§11.6a) and the prototype (§11.10a), for sign-off. **C1 landed on main** (c8ddd83e, 2026-12-13). **C2's design (§12) and the genus-0 scoping (§13), draft v1** (2026-12-13). **C2 signed off by the lead (2026-12-14)**: D-C2-1, D-C2-2, D-C2-3 (§12.4); §12.2 updated to v2 with the prototype's corrections; build started with P2 and stopped on a finding: **amendment A** (§12.7: a local primitive element θ and Kummer–Dedekind, replacing Newton–Puiseux), approved in principle by the lead (2026-12-14), **signed off (2026-12-14)**; the C2 build is on branch `adr65-c2b` (§12.8). **D-C2-G = route R** (§13.3), CG between C5 and C6.
 **Branch:** `adr65-classC` (`~/scratch/wt-adr65`). Number reserved in `RESERVED.md`.
 **Evidence:** three read-only surveys of the repository at `928f8690` (`adr62-h`), kept in
 `~/scratch/adr65/survey-{A,B,C}/REPORT.md`: A, Mathlib and the sources on integral bases; B, milestone 4's dependence on
@@ -1942,7 +1942,12 @@ of `K[x, y]` (the power basis's span) has order 1, as D-C2-2 predicts.
 is number-field arithmetic (157 s for a degree-10 fibre; the degree-18 fibre unresolved): the same concern as
 known-debt 44. The totality proof (P1–P6) is untouched by the prototype.
 
-### 12.7 Amendment A: a local primitive element θ and Kummer–Dedekind (draft for sign-off, 2026-12-14)
+### 12.7 Amendment A: a local primitive element θ and Kummer–Dedekind (signed off 2026-12-14)
+
+**Signed off by the lead (2026-12-14), verbatim:** "D-C2-A signed off (§12.7: A-D1–A-D6, A-S1–A-S6 replacing P1/P2).
+Build in the stated order: A-S4/A-S5 (monogenicity and search totality) first, then Kummer–Dedekind, then the
+Dedekind criterion. Stop rule 15,470. Schultz test goes in the next gate as planned." §12.2 v2's steps 1 and 3 and
+§12.3's P1–P2 are superseded by this section.
 
 The lead (2026-12-14), verbatim: "D-C2-A approved in principle: write §12.7 into ADR 0065 with exact texts, stating
 how θ generating the local ring (index coprime at the place) is ensured or checked at every fibre; then I'll sign
