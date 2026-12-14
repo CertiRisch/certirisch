@@ -1,6 +1,6 @@
 # ADR 0065: class C, general (possibly singular) plane curves — scoping (docs only, for sign-off)
 
-**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11. **C1's design, draft v2** (§11, 2026-12-13): decisions D-C1-1 to D-C1-4 with exact texts and evidence (§11.6a) and the prototype (§11.10a), for sign-off. **C1 landed on main** (c8ddd83e, 2026-12-13). **C2's design (§12) and the genus-0 scoping (§13), draft v1** (2026-12-13), for sign-off.
+**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11. **C1's design, draft v2** (§11, 2026-12-13): decisions D-C1-1 to D-C1-4 with exact texts and evidence (§11.6a) and the prototype (§11.10a), for sign-off. **C1 landed on main** (c8ddd83e, 2026-12-13). **C2's design (§12) and the genus-0 scoping (§13), draft v1** (2026-12-13). **C2 signed off by the lead (2026-12-14)**: D-C2-1, D-C2-2, D-C2-3 (§12.4); §12.2 updated to v2 with the prototype's corrections; build in progress (§12.7). **D-C2-G = route R** (§13.3), CG between C5 and C6.
 **Branch:** `adr65-classC` (`~/scratch/wt-adr65`). Number reserved in `RESERVED.md`.
 **Evidence:** three read-only surveys of the repository at `928f8690` (`adr62-h`), kept in
 `~/scratch/adr65/survey-{A,B,C}/REPORT.md`: A, Mathlib and the sources on integral bases; B, milestone 4's dependence on
@@ -1763,7 +1763,7 @@ lemma-map row RISCH-0065-5. Preflight passes. *Size:* 12,436 library lines (−3
 
 **C1 landed (2026-12-13):** merged to `main` through `gate_merge.sh` (merge `c8ddd83e`, CI record `349ba2ed`, local CI passed in 54 min).
 
-## 12. C2: places at singular points by Newton–Puiseux (design, draft v1, 2026-12-13; docs only, for sign-off)
+## 12. C2: places at singular points by Newton–Puiseux (design v2, signed off 2026-12-14)
 
 ### 12.0 The request (the lead, 2026-12-13), verbatim
 
@@ -1809,33 +1809,38 @@ So C2's new parts are: the Newton–Puiseux producer itself, the uniformizer/res
 the coordinates of C1's maximal basis, the precision bounds, and the totality proof. The checker, its soundness and
 the final assembly lemma exist.
 
-### 12.2 The producer
+### 12.2 The producer (v2, 2026-12-14: the prototype's corrections, §12.6a, applied)
 
 Input: the curve `C`, C1's maximal basis `B` with its certificate (`checkMax`), a monic irreducible factor `π` of
-the discriminant `D` (finite fibres), or `π = t` on `C.atInf` with the local basis (infinity). Over `K(α) = K[z]/(π)`
-(`α` a root of `π`; for `deg π = 1` this is `K`):
+the discriminant `D` (finite fibres), or `π = t` on `C.atInf` with the local basis (infinity). If `π` has
+non-integral coefficients, the producer works with an integral monic defining polynomial (`α = w/λ`, `w` a root of
+`λ^{deg π}·π(w/λ)`). Over `K(α) = K[z]/(π)` (`α` a root of `π`; for `deg π = 1` this is `K`):
 
-1. **Newton–Puiseux at `x = α`.** Write `G(X, Y) = F(α + X, Y)` (Taylor shift in `x`, existing). For each root class
-   of `G(0, Y)` (factor `G(0, Y)` over `K(α)` with the existing number-field factorization, `FactorDeliverable`):
-   shift `Y ↦ η + Y`, take the Newton polygon of the shifted polynomial in `(X, Y)`; for each edge of slope `−p/q`
-   (lowest terms) form the residual polynomial `R(Z)` over the residue field and factor it; for a simple root `ζ` of
-   `R` the branch is separated: `X = γ·T^q`, `Y = T^p(ζ + …)`, and Hensel (`taylor_shift_div`, simple root) produces
-   the series; for a multiple root, substitute and recurse (the standard Newton–Puiseux step). Characteristic 0 makes
-   every edge's `q` the ramification index and the recursion terminate (the intersection multiplicity with `G_Y`
-   strictly drops at each refinement).
-2. **Group conjugate branches into places.** Branches over `K̄` that are conjugate over `K(α)` form one place; its
-   residue field is the field generated by the branch's leading data, presented as `K[z]/(μ)` (`μ` the minimal
-   polynomial of a residue generator), with `e` the ramification index. Output the `PlaceWK` in the checker's format:
-   `x = α + c·tᵉ` (normalize by `normalize_branch`, which needs characteristic 0) and `y = Σ ysᵢ tⁱ`.
-3. **Witness completion through `B`.** The uniformizer `unif`, the residue generator `resgen` and the separators
-   `sep` must be elements in `B`'s coordinates (`checkPlaceK` reads them through `elemSeries`). Compute the
-   expansions of `B`'s elements at each place to precision `N`, then solve small linear systems over `K(θ)`:
-   an element of `P ∖ P²` (exists because `O_P` is a DVR: `B` spans the integral closure, C1), one generating the
-   residue field, and for each pair `(Pᵢ, Pⱼ)` an element vanishing at `Pᵢ` and not at `Pⱼ` (from the fibre
-   algebra `O/πO = Π Lⱼ`, C0's idempotents).
-4. **Precision.** `N` must exceed `ord(den) + 1` for the chosen elements (`checkPlaceK` clauses 5–6) and the order
-   at which the branches separate; `M` (the Hensel clause) is set from the last edge, not M4's `L + e − 1`
-   (§12.1: `placeP` hardcodes it).
+1. **Rational (Duval) Newton–Puiseux at `x = α`.** Write `G(X, Y) = F(α + X, Y)` (Taylor shift in `x`, existing).
+   Factor `G(0, Y)` over the current field (the existing number-field factorization, `FactorDeliverable`); for each
+   irreducible factor, adjoin a root `η` (a field extension, not a choice of conjugate), shift `Y ↦ η + Y`, take the
+   Newton polygon of the shifted polynomial; for each edge of slope `−p/q` (lowest terms) form the residual
+   polynomial `R(Z)` and factor it **over the current field**; for each irreducible factor of `R`, adjoin a root `ζ`;
+   if it is a simple root the branch is separated (`X = γ·T^q`, `Y = T^p(ζ + …)`), otherwise substitute and recurse
+   (the standard step). Characteristic 0 makes every edge's `q` the ramification index and the recursion terminate
+   (the intersection multiplicity with `G_Y` strictly drops at each refinement).
+   **Each separated output is exactly one place** (v1's step 2, grouping conjugate branches over `K̄`, is removed:
+   factoring over the current field instead of over `K̄` never splits a place into conjugates).
+2. **Residue generator first.** The checker defines the residue generator `z` as `resgen`'s value at the place, so the
+   producer first picks `resgen`: a small `K`-combination of the `xᵏbⱼ` (`b ∈ B`, `k < 2·deg π`) whose value at the
+   place has a minimal polynomial over `K` of full degree `f·deg π`; it sets `μ` to that monic minimal polynomial, and
+   only then writes `α`, `c` and the `ys` as polynomials in `z` (`x = α + c·tᵉ`, `y = Σ ysᵢ tⁱ` over `K[z]/(μ)`;
+   `normalize_branch` puts `x` in this form, characteristic 0).
+3. **Witness completion through `B`** (D-C2-2). The uniformizer `unif` and the separators `sep` are elements in
+   `B`'s coordinates (`checkPlaceK` reads them through `elemSeries`), with `K`-rational coordinates as
+   `unif : List (Poly K)` requires. Compute the expansions of the `xᵏbⱼ` at each place to precision `N`, and solve
+   small linear systems over `K`: an element of `P ∖ P²` (exists because `O_P` is a DVR: `B` spans the integral
+   closure, C1), and for each pair `(Pᵢ, Pⱼ)` an element vanishing at `Pᵢ` and not at `Pⱼ` (from the fibre algebra
+   `O/πO = Π Lⱼ`, C0's idempotents). In the prototype these were always found among `xᵏbⱼ`, `k < 2·deg π`.
+4. **Precision.** With `s = ord_t F_y(x(t), y(t))`: `N = max(s, ord den) + 3` and `M = N + s`, where `ord den` is the
+   largest denominator order among the chosen `unif`, `resgen`, `sep`. Then `z0` is the true coefficient `y_N` and
+   `dinv = 1/[tˢ]F_y(x(t), y(t))`, so the Hensel clause's `h` is linear. `M` needs no edge data (v1 said "from the
+   last edge"; M4's `placeP` hardcodes `L + e − 1`).
 5. **Infinity.** The same on `C.atInf` at `t = 0`, with the local basis `Bi` from C1.
 
 ### 12.3 The totality proof (no refusal on a valid input), in lemmas
@@ -1858,7 +1863,16 @@ the discriminant `D` (finite fibres), or `π = t` on `C.atInf` with the local ba
 - **P6 (the support passes `checkSuppK`)** over every factor of `D` and at infinity: the class C analogue of M4's
   `suppFacts_supportP`.
 
-### 12.4 Decisions for the lead
+### 12.4 Decisions (signed off by the lead, 2026-12-14, as written)
+
+The lead (2026-12-14), verbatim: "C2 decisions: D-C2-1 (branches to places via C0 idempotents and a degree count),
+D-C2-2 (witnesses through C1's basis), D-C2-3 (no checker change) signed off. Before the build: update §12.2 to v2
+with the prototype's three corrections, and retry the n = 5 degree-18 fibre with a larger PARI stack (else record it
+as a prototype limitation). Genus 0: D-C2-G = Route R; CG between C5 and C6 as proposed; early in CG, check which
+C5/C6 hypotheses silently assume genus ≥ 1. Proceed with C2's build, riskiest first (branches-to-places), stop rule
+30% over."
+
+Stop rule: report if C2 projects past **15,470** lines (11,900 + 30%).
 
 - **D-C2-1 (route for P2):** the idempotent/degree-count route (reuse C0's Lemmas C5–C6 and `fibre_complete`), not a
   formalization of Puiseux's theorem. Recommended: the producer is Newton–Puiseux, but its correctness proof argues
@@ -1911,7 +1925,7 @@ order ≥ 2, `z0` and `dinv` perturbed, precision too low, `α` not a root of `�
 missing place (`Σ e·f ≠ n`), a separator vanishing at both places, one vanishing at neither; and at the cusp, no element
 of `K[x, y]` (the power basis's span) has order 1, as D-C2-2 predicts.
 
-*What the prototype changed in §12.2:*
+*What the prototype changed in §12.2* (items 1–3 and 5 applied in §12.2 v2, 2026-12-14; item 4 recorded there as the observed search range):
 1. **Precision:** `N = max(s, ord den) + 3` and `M = N + s`, with `s = ord_t F_y(x(t), y(t))`; then `z0` is the true
    coefficient `y_N` and `dinv` is `1/[tˢ]F_y`, so `h` is linear. `M` needs no edge data (v1 said "from the last edge").
 2. **Order of steps:** the checker defines the residue generator `z` as `resgen`'s value, so the producer picks
@@ -1975,7 +1989,10 @@ integrand has an elementary integral; the answer is always `integral`. Two route
   i.e. on genus-0 inputs the run never answers `notElementary` (nor refuses, nor `unknown`). With route R this is a
   corollary of C6's completeness plus "every degree-0 divisor is principal"; with route P it is the rational
   integrator's completeness transported through the parametrization.
-- **Decision D-C2-G (for the lead):** route R (no parametrization; genus 0 handled by the general algorithm, with the
+- **Decision D-C2-G: route R, signed off by the lead (2026-12-14)**; CG sits between C5 and C6 as proposed.
+  **Obligation for CG (the lead):** early in CG, check which of C5's and C6's hypotheses silently assume genus ≥ 1
+  (e.g. CK′'s vacuity at `g = 0`, §10.6; any `1 ≤ genus` in a scope or a lemma), and list them in CG's design.
+- *Original text of the decision (v1):* route R (no parametrization; genus 0 handled by the general algorithm, with the
   never-`notElementary` corollary) or route P (explicit parametrization, the lead's list). Recommendation: **R** for
   the headline (it needs no Legendre, no adjoint curves, and no constant extension), with P as an optional later
   stage if explicit rational parametrizations are wanted for presentation.
