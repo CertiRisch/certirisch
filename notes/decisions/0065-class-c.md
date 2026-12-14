@@ -1758,5 +1758,4 @@ gate. Continue with TragerFacts; when T9 is unconditional, finish the statement 
 `discOf_powBasis_ne_zero` the decision is exact: a refusal proves `¬ AbsIrr`, an acceptance proves `AbsIrr`, and
 every absolutely irreducible input is accepted. The lead's condition is met: `absIrrDecide_complete` is pinned in
 `Test/Adr65Statements.lean` (`scripts/test_adr65_statements.py`: 2 positive, 16 negative controls pass), with
-lemma-map row RISCH-0065-5. Preflight passes. *Size:* 22069 library lines added in `Risch/` since the design branch, 3102
-test lines (estimate 7,500–14,000; stop ~18,200). Main merged in before the gate.
+lemma-map row RISCH-0065-5. Preflight passes. *Size:* 12,436 library lines (−37) and 1,015 test lines, counted from the merge base with `main` (`2f664d51`) so that main's own work merged in is excluded (estimate 7,500–14,000; stop ~18,200). Main merged in before the gate.
