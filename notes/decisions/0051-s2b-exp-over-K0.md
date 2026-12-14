@@ -7325,6 +7325,35 @@ input alone unless it is stated syntactically, e.g. "every log in an exp's argum
 This has not been scoped beyond this paragraph. It needs its own spike: a predicate, freeness
 measured on all 1,517, and a sketch of the `L0Inv` widening.
 
+**Update (2026-12-14): the completeness scope now covers these inputs.** `expArgHasLog` narrows only
+`S2bInR` (C-D14 v4), which is unchanged. The headline `integrateE_completeOn` is now stated on ADR
+0063's run-dependent scope `S2bInW₂ rep`, and neither of its wider disjuncts asks for
+`expArgHasLog = false`:
+- `S2bInW rep` (S3-D1): `S2bInR`, or `InTransClass` with `NoLedgerRun` (decided for `repCanon` by
+  `noLedgerB`, `noLedgerB_spec`);
+- `S2bInW₂ rep` (S4-D5): `S2bInW rep`, or `InTransClassI` with `NoWitRun` (decided by `noWitB`,
+  `noWitB_spec`).
+
+So an `expArgHasLog` input on which the run's pass 1 pushes no witness generator is **inside the
+run-dependent scope `S2bInW₂` (ADR 0063), subject to `LedgerIndep`** (the ledger constants'
+independence, part of `InTransClassI`), and to `InTransClass` as every member of `S2bInR` is. With
+an empty ledger it is in `S2bInW` and `LedgerIndep` is not needed. Neither class condition is
+decided by the run: both are hypotheses on the actual values. Probe (2026-12-14, `repCanon`,
+`runE`, main `2ef96c94`):
+
+| input | `noLedgerB` | `noWitB` | pass-1 ledger | `runE` |
+|---|---|---|---|---|
+| `x^{c₀}` = `exp(c₀·log x)` | true | true | empty | `viaP` `integral`, `x·x^{c₀}/(c₀+1)` |
+| R-3.1.2-83 `x(a + b·log(c·xⁿ))` | false | true | `log c` | `abs` `integral` |
+| R-3.1.2-116 `1/(a + b·log(c·xⁿ))` | false | true | `log c` | `abs` `notElementary` |
+| R-3.1.2-256 `(d·x)^m(a + b·log(c·xⁿ))` | false | true | `log(1/d)`, `log c` | `gen` `integral` |
+| R-3.1.4-320 `x(a + b·x)^m·log(c·xⁿ)` | false | true | `log c` | `abs` `notElementary` |
+
+The count over all 1,517 is in the table above (update row). The partial restoration and the
+`L0Inv` widening described in this section are not needed for these inputs. The inputs the run
+refuses (`exp(½·log x)`: `builder`; the algebraic constants `eS`, `eZ`, `e₄`: `notFree`) are not
+claimed by this update; the count records which of the run's checks each one fails.
+
 ### Can F2 be deleted?
 
 Yes, as part of step 2, not after it. F2's only job is to show fallback (b) unreachable. In-pass
@@ -7431,7 +7460,9 @@ committing.
   - Step 2 has a checkpoint at ~1,000 lines and a trigger at 4,000.
 - **`expArgHasLog` is not known debt 27.** `u^m` with symbolic `m` and algebraic constants such as
   `√2 = e^{½ log 2}` belong to mixed algebraic–transcendental towers. Step 5 and its spike wait for
-  that planning.
+  that planning. (Update 2026-12-14: the `u^m` inputs with no witness generator are
+  now inside the run-dependent scope `S2bInW₂` (ADR 0063), subject to `LedgerIndep`; see the update
+  under "What restoring each one requires".)
 - **Step 0 is narrowed** to the sample's 9 stack overflows and 5 timeouts, run compiled:
   - is the interpreter or the builder at fault?
   - if the builder, it is fixed regardless.
@@ -7552,7 +7583,8 @@ search is involved. Remedies would be performance work on `FQ`:
 - a cheaper `SP.gcd`;
 - or modular or evaluation methods.
 
-That is not scoped here. Both inputs are outside S2b's scope (`expArgHasLog`).
+That is not scoped here. Both inputs are outside `S2bInR` (`expArgHasLog`). (Update 2026-12-14: whether
+they are inside the run-dependent scope `S2bInW₂` (ADR 0063) is in the 1,517-entry count.)
 
 ### Amendment S″ (option (b)): text for sign-off (2026-12-08; prototype measured, not on a branch)
 
