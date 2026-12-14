@@ -1060,6 +1060,10 @@ entry.
 - **Suggested fix:** an expression front end that factors the radicands, finds the field the radicals generate,
   and, when it is a single cyclic (Kummer) extension, emits that curve and the coefficients, with a checked
   identity between the input and the `AlgInput`. Not to be fixed now (the lead, 2026-12-14).
+- **Shared front end:** no expression syntax reaches `integrateM1` … `integrateM4`; they take an `AlgInput`
+  (a curve and the integrand's coefficients in `y`) only. A single expression→curve front end (rational powers,
+  several radicals, nested radicals via a primitive element), planned after class C (ADR 0065), would close
+  entries 46 and 48 and this gap together (the lead, 2026-12-14).
 - **Found by:** the FriCAS cross-check (`notes/findings/2026-12-fricas-algebraic-crosscheck.md` §4); entry added
   at the lead's request (2026-12-14).
 
@@ -1081,6 +1085,9 @@ entry.
 - **What:** `u^q` written `exp(q·log u)`, with `q` rational and not an integer and `u` depending on `x`, is a
   radical: `y = u^q` with `y^d = u^p` (`q = p/d`). No expression front end rewrites it as one and routes it to the
   algebraic milestone runs (`integrateM1` … `integrateM4`, which take an `AlgInput`).
+  - **The gap, in short:** over `ℚ`, `Expr` (ADR 0008) already writes radicals as `exp(c·log a)` and ADR
+    0014's `toXY` routes them (below). So the gap is the parametric side (`FQ k`), where nothing hands them
+    over, and, on both sides, not reaching `integrateM1` … `integrateM4`.
   - **Over `FQ k`** (ADR 0044, 0051, 0055: `ExprK`, `runE`, `towerBuilderFQ`) the transcendental builder refuses
     it, correctly: `exp(½·log x)` (`√x`) gets a `builder` refusal (ADR 0051, debt 27 scoping, the 41-entry sample).
     Nothing hands it over.
@@ -1108,4 +1115,8 @@ entry.
   transcendental remains (later: to a mixed tower). It is checked node by node, without the branch-unsafe
   identities above. It is related to entry 46 (several radicals in one curve) and to the roadmap's mixed towers. Not
   to be fixed now (the lead, 2026-12-14).
+- **Shared front end:** no expression syntax reaches `integrateM1` … `integrateM4`; they take an `AlgInput`
+  (a curve and the integrand's coefficients in `y`) only. A single expression→curve front end (rational powers,
+  several radicals, nested radicals via a primitive element), planned after class C (ADR 0065), would close
+  entries 46 and 48 and this gap together (the lead, 2026-12-14).
 - **Found by:** the `x^c` scoping (ADR 0051's 2026-12-14 update); entry added at the lead's request (2026-12-14).
