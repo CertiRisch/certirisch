@@ -888,4 +888,54 @@ theorem comb_W1_zero (hdet : (ofL (numMat Bi C.n) C.n C.n).det ≠ 0) (hden : �
 
 end W1Indep
 
+section DetIndep
+
+variable (C : Curve K)
+
+/-- **Independence gives a nonsingular numerator matrix.** -/
+theorem det_of_indep (es : List (Elt K)) (hl : es.length = C.n) (hden : ∀ j : Fin C.n, (es.getD j ([], 1)).2 ≠ 0)
+    (hind : ∀ a : Fin C.n → Polynomial K, ∑ j, a j • eltVal C (es.getD j ([], 1)) = 0 → ∀ j, a j = 0) :
+    (ofL (numMat (obOf es) C.n) C.n C.n).det ≠ 0 := by
+  set M : Matrix (Fin C.n) (Fin C.n) (Polynomial K) :=
+    (CPolynomial.ringEquiv (R := K)).toRingHom.mapMatrix (ofL (numMat (obOf es) C.n) C.n C.n)
+  have hMe : ∀ r j : Fin C.n, M r j = tp (lget ((es.getD j ([], 1)).1) r) := by
+    intro r j
+    simp only [M, RingHom.mapMatrix_apply, Matrix.map_apply, ofL, numMat, Matrix.of_apply, mget, RingEquiv.toRingHom_eq_coe,
+      RingHom.coe_coe]
+    rw [← obOf_num es j (by rw [hl]; exact j.2)]
+    simp [List.getD_eq_getElem?_getD, lget, r.2, j.2]
+  intro h0
+  have hM0 : M.det = 0 := by
+    rw [show M.det = (CPolynomial.ringEquiv (R := K)).toRingHom (ofL (numMat (obOf es) C.n) C.n C.n).det from
+      (RingHom.map_det _ _).symm, h0, map_zero]
+  obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 hM0
+  set a : Fin C.n → Polynomial K := fun j => v j * tp ((es.getD j ([], 1)).2)
+  have hsum : ∑ j, a j • eltVal C (es.getD j ([], 1)) = 0 := by
+    have hj : ∀ j : Fin C.n, a j • eltVal C (es.getD j ([], 1)) =
+        ∑ r : Fin C.n, algebraMap (RatFunc K) (FF C) (algebraMap (Polynomial K) (RatFunc K) (M r j * v j)) * yF C ^ (r : ℕ) := by
+      intro j
+      have hdj : algebraMap (Polynomial K) (RatFunc K) (tp ((es.getD j ([], 1)).2)) ≠ 0 :=
+        (map_ne_zero_iff _ (IsFractionRing.injective _ _)).2 (tp_ne_zero (hden j))
+      rw [smul_eq_alg, eltVal, ← Fin.sum_univ_eq_sum_range (fun r => algebraMap (RatFunc K) (FF C)
+        (ratOf (es.getD j ([], 1)) r) * yF C ^ r) C.n, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun r _ => ?_
+      rw [← mul_assoc, ← map_mul, hMe, ratOf, κ_apply, κ_apply]
+      congr 2
+      simp only [a, map_mul]
+      field_simp
+    rw [Finset.sum_congr rfl fun j _ => hj j, Finset.sum_comm]
+    refine Finset.sum_eq_zero fun r _ => ?_
+    rw [← Finset.sum_mul, ← map_sum, ← map_sum]
+    have := congrFun hv r
+    simp only [Matrix.mulVec, dotProduct, Pi.zero_apply] at this
+    rw [this, map_zero, map_zero, zero_mul]
+  have ha := hind a hsum
+  apply hv0
+  funext j
+  have := ha j
+  simp only [a] at this
+  exact (mul_eq_zero.1 this).resolve_right (tp_ne_zero (hden j))
+
+end DetIndep
+
 end Risch.GC.R2
