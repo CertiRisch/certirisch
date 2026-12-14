@@ -1,6 +1,6 @@
 """Negative control for Test/Adr65Statements.lean (run: python3 scripts/test_adr65_statements.py).
 
-`Test/Adr65Statements.lean` restates ADR 0065 C1's, C2's, C3's and C4a's statements (C2's, C3's and C4a's pinned 2026-12-14) verbatim, each proved by the
+`Test/Adr65Statements.lean` restates ADR 0065 C1's, C2's, C3's, C4a's and C4b's statements (C2's to C4b's pinned 2026-12-14) verbatim, each proved by the
 repository lemma of the same name, with `type_of%` `rfl` and `#same_binders` comparisons. This script shows the
 check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must **fail** to compile, and the unmodified copy
 (and a whitespace-only change) must pass. A copy of `scripts/test_adr25_statements.py`'s driver. Copies are compiled
@@ -260,6 +260,42 @@ PERTURB += [
     ("resDivC_spec with R explicit-to-implicit",
      "theorem resDivC_spec (hB : checkMax C B mc = true) (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (R : BElt)",
      "theorem resDivC_spec (hB : checkMax C B mc = true) (hn : 2 ≤ C.n) (hl : C.low.length = C.n) {R : BElt}",
+     "a binder kind (only #same_binders catches it)"),
+]
+
+# ADR 0065 C4b (pinned 2026-12-14, before C4b's gate)
+PERTURB += [
+    ("sysC_sound without checkMax",
+     "theorem sysC_sound {mc : MaxCert} {δ : List ℤ} (hB : checkMax C B mc = true) (g : BElt) (hg : g.d ≠ 0)",
+     "theorem sysC_sound {mc : MaxCert} {δ : List ℤ} (g : BElt) (hg : g.d ≠ 0)",
+     "a stronger statement than signed off"),
+    ("sysC_sound with w′ = 0 claimed",
+     "    (algPartC C B (sysC C.n (derivC C B) (hermC C B g).r δ).2 cs)′ = BElt.val C B (hermC C B g).r := by",
+     "    (algPartC C B (sysC C.n (derivC C B) (hermC C B g).r δ).2 cs)′ = 0 := by",
+     "a different, false statement"),
+    ("algPart_of_deriv without the acceptance certificate (any basis)",
+     "    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (hn : 2 ≤ C.n)\n    (hl : C.low.length = C.n) (g : BElt) (hg : g.d ≠ 0) (w : FF C)",
+     "    (hn : 2 ≤ C.n)\n    (hl : C.low.length = C.n) (g : BElt) (hg : g.d ≠ 0) (w : FF C)",
+     "a stronger, false statement (δ unrelated to the basis: the bound fails)"),
+    ("algPart_of_deriv without the curve-validity hypotheses",
+     "    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (hn : 2 ≤ C.n)\n    (hl : C.low.length = C.n) (g : BElt) (hg : g.d ≠ 0) (w : FF C)",
+     "    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true)\n    (g : BElt) (hg : g.d ≠ 0) (w : FF C)",
+     "a stronger statement than signed off"),
+    ("algPart_of_deriv with the bound K − 1",
+     "    ∃ cs : List ℚ, cs.length = (unkC C.n (kC C.n (hermC C B g).r δ) δ).length ∧\n      w = algPartC C B (unkC C.n (kC C.n (hermC C B g).r δ) δ) cs := by",
+     "    ∃ cs : List ℚ, cs.length = (unkC C.n (kC C.n (hermC C B g).r δ - 1) δ).length ∧\n      w = algPartC C B (unkC C.n (kC C.n (hermC C B g).r δ - 1) δ) cs := by",
+     "a stronger, false statement ((y)′ on y² = x³ + 1 needs K = 2)"),
+    ("sysC_iff without g.d ≠ 0",
+     "    (hl : C.low.length = C.n) (g : BElt) (hg : g.d ≠ 0) :\n    (∃ cs, (sysC",
+     "    (hl : C.low.length = C.n) (g : BElt) :\n    (∃ cs, (sysC",
+     "a stronger statement than signed off"),
+    ("sysC_iff one direction only",
+     "    (∃ cs, (sysC C.n (derivC C B) (hermC C B g).r δ).1 = .sol cs) ↔\n      ∃ w : FF C, w′ = BElt.val C B (hermC C B g).r := by",
+     "    (∃ cs, (sysC C.n (derivC C B) (hermC C B g).r δ).1 = .sol cs) →\n      ∃ w : FF C, w′ = BElt.val C B (hermC C B g).r := by",
+     "a weaker statement than signed off"),
+    ("sysC_iff with g explicit-to-implicit",
+     "    (hl : C.low.length = C.n) (g : BElt) (hg : g.d ≠ 0) :\n    (∃ cs, (sysC",
+     "    (hl : C.low.length = C.n) {g : BElt} (hg : g.d ≠ 0) :\n    (∃ cs, (sysC",
      "a binder kind (only #same_binders catches it)"),
 ]
 

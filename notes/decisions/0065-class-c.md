@@ -3148,3 +3148,34 @@ The Status-header update was withdrawn from this stage by the lead (2026-12-14):
 `explog-scope` (`a968559c`). This branch's version had already been merged to `main` (`64fe7246`), so it was removed
 again here, to let the integrator's text land unchanged.
 
+
+### 16.10 The C4b build (branch `adr65-c4b`, worktree `~/scratch/wt-adr65c4b`), 2026-12-14: complete, pin for approval
+
+**Proved** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`):
+
+| piece | Lean | file | commit |
+|---|---|---|---|
+| the chain rule into any Laurent field | `adjoin_xy`, `ld_map`: `ld(ψ z) = ψ(z′)·ld(ψ x)` for every `ψ : FF C → L((s))` | `C4b/Chain.lean` | `660517f5` |
+| Trager's Lemma [3] (p. 49), order form | `order_deriv_inf` | `C4b/Chain.lean` | `3154f21d` |
+| the coordinate bound at infinity | `coord_bound` (C1's `local_mem`, `deg_bound`), `phiInf_eq` (C1's `φ` is G3's) | `C4b/InfBound.lean` | `ad971d3c` |
+| the bound from valuations | `bound_of_val` (Mathlib's `mem_integers_of_valuation_le_one` on `O_∞`) | `C4b/InfBound.lean` | `52a5ff1c` |
+| infinite places as Laurent maps | `inf_place_series` (G3's `val_bridge_inf_of`, `inf_listed_of`, `orderTop_t`) | `C4b/InfVal.lean` | `85e04a29` |
+| `r`'s valuation at infinity; Lemma [3] applied | `val_r_le`, `val_w_le` | `C4b/InfVal.lean` | `fe1550b6`, `e1922eb6` |
+| no finite poles (Lemma [2], C3's S3 v2) | `mem_OC_of_deriv` | `C4b/FinBound.lean` | `a03cef3a` |
+| S2, abstract form | `antideriv_bound` | `C4b/FinBound.lean` | `223dd3e3` |
+| D1–D4, verbatim from the frozen draft | `kC`, `unkC`, `sysC`, `algPartC` | `C4b/Defs.lean` | `41b7f4a4` |
+| **S1** | `sysC_sound` (`col_identity_C`, `deriv_algPart`) | `C4b/Sound.lean` | `b2672e9a` |
+| **S2** | `algPart_of_deriv` | `C4b/Bound.lean` | `e65c4b0f` |
+| **S3** | `sysC_iff` (`coord_eq_of_sum`) | `C4b/Iff.lean` | `5159641f` |
+
+The riskiest step (§16.5 item 3) needed no fallback to G3's `LSpace`. At infinity the valuations are read through C2's
+fibre on `C.atInf` with C1's global basis, and the coordinates through the acceptance basis `Bi`. The two meet because
+valuations are intrinsic to the places.
+
+**Tests:** `Test/Adr65C4b.lean` (`13eb9fa3`): the draft's 13 guards against the library names, 6 s, 4.8 GB. A copy with
+one wrong expected value fails.
+
+**Statement pin** (trust base, for the lead's approval before merging): S1–S3 in `Test/Adr65Statements.lean` (`section
+C4b`), with 8 negative controls in `scripts/test_adr65_statements.py`. **Lemma map:** RISCH-0065-20 to 22.
+
+**Size:** 1,141 C4b library lines (`Risch/GC/C4b/`, 8 files), under the 1,450–2,700 estimate: M4's P5 system, C1's coordinate argument and G3's valuation bridge were reused.
