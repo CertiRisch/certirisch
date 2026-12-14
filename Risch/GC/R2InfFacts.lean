@@ -402,4 +402,91 @@ theorem integral_mem_tE [Nontrivial (FF C.atInf)] {mci : MaxCert K} (hmci : chec
 
 end Span
 
+/-! ## The emitted basis at infinity in terms of the `Ẽᵢ` -/
+
+section Emit
+
+lemma preInf_den_ne (E n : ℕ) (e : Elt K) (δ : ℤ) (hd : e.2 ≠ 0) : (preInf E n e δ).2 ≠ 0 := by
+  have hQ : ∀ f ∈ (toInf E n e.1 e.2).map (fun f => (⟨f.P, f.Q, f.s + δ⟩ : TF K)), f.Q = recip e.2 e.2.natDegree := by
+    intro f hf
+    simp only [List.mem_map] at hf
+    obtain ⟨g, hg, rfl⟩ := hf
+    exact toInf_Q E n e.1 e.2 g hg
+  show (_ : Poly K) * _ ≠ 0
+  rw [foldl_Q_const _ _ _ hQ, one_mul]
+  intro h0
+  have := congrArg CPolynomial.toPoly h0
+  rw [CPolynomial.toPoly_mul, CPolynomial.toPoly_pow, CPolynomial.toPoly_pow, CPolynomial.toPoly_zero, pXK,
+    CPolynomial.X_toPoly] at this
+  rcases mul_eq_zero.1 this with h1 | h1
+  · exact tp_ne_zero (recip_ne_zero hd) (pow_eq_zero_iff'.1 h1).1
+  · exact Polynomial.X_ne_zero (pow_eq_zero_iff'.1 h1).1
+
+lemma infElt_den_ne (E n : ℕ) (e : Elt K) (δ : ℤ) (hd : e.2 ≠ 0) : (infElt E n e δ).2 ≠ 0 :=
+  (eltNorm_spec _ (preInf_den_ne E n e δ hd)).1
+
+lemma infElt_len (E n : ℕ) (e : Elt K) (δ : ℤ) : (infElt E n e δ).1.length = n := by
+  simp [infElt, eltNorm, toInf]
+
+variable {C : Curve K}
+
+lemma WinfOf_length (i0 : ℕ) (W : List (Elt K)) (δ : List ℤ) : (WinfOf C i0 W δ).length = C.n := by
+  simp [WinfOf]
+
+lemma WinfOf_getD (i0 : ℕ) (W : List (Elt K)) (δ : List ℤ) (j : ℕ) (hj : j < C.n) :
+    (WinfOf C i0 W δ).getD j ([], 1) =
+      infElt C.infExp C.n ((W1Of C.n i0 W).getD j ([], 1)) ((δ1Of C.n i0 δ).getD j 0) := by
+  simp [WinfOf, List.getD_eq_getElem?_getD, hj]
+
+lemma δ1Of_getD {n i0 : ℕ} (h : i0 < n) (δ : List ℤ) (j : Fin n) :
+    (δ1Of n i0 δ).getD j 0 = δ.getD (sig h j) 0 := by
+  have hl := orderOf_length h
+  simp only [δ1Of, List.getD_eq_getElem?_getD, List.getElem?_map,
+    List.getElem?_eq_getElem (by omega : (j : ℕ) < (orderOf n i0).length), Option.map_some, Option.getD_some]
+  rw [show ((sig h j : Fin n) : ℕ) = (orderOf n i0).getD j 0 from rfl, List.getD_eq_getElem (orderOf n i0) 0 (by omega)]
+
+variable {Bi : OrderBasis K} {W : List (Elt K)}
+
+/-- **The emitted basis at infinity is `Ẽ` reindexed, with `c⁻¹·Ẽ_{i0}` in the slot of `1`.** -/
+theorem einf_eq (hW : W.length = C.n) (hd : ∀ i : Fin C.n, (W.getD i ([], 1)).2 ≠ 0)
+    {kk : List ℤ} (hkk : kk = (W.map fun e => kRow (locCoords (mkSolver (numMat Bi C.n) C.n) Bi C.infExp C.n e)).map (·.1))
+    {i0 : ℕ} (h : i0 < C.n) (hδ0 : (kk.map fun k => -k).getD i0 0 = 0) {c : K} (hc0 : c ≠ 0)
+    (hc : eltVal C (W.getD i0 ([], 1)) = algebraMap K (FF C) c) (j : Fin C.n) :
+    (obOf (WinfOf C i0 W (kk.map fun k => -k))).elemR C.atInf j =
+      if (sig h j : ℕ) = i0 then algebraMap K (FF C.atInf) c⁻¹ * tE C Bi W (sig h j) else tE C Bi W (sig h j) := by
+  have hl1 := W1Of_length h W
+  have hWl : (WinfOf C i0 W (kk.map fun k => -k)).length = C.n := WinfOf_length _ _ _
+  have hd1 : ((W1Of C.n i0 W).getD j ([], 1)).2 ≠ 0 := by
+    rw [W1Of_getD h W j]; split_ifs
+    · exact one_ne_zero
+    · exact hd _
+  have hrel : AC.deltaRelJ C.infExp C.n ((obOf (W1Of C.n i0 W)).num.getD j []) (lget (obOf (W1Of C.n i0 W)).den j)
+      ((obOf (WinfOf C i0 W (kk.map fun k => -k))).num.getD j []) (lget (obOf (WinfOf C i0 W (kk.map fun k => -k))).den j)
+      ((δ1Of C.n i0 (kk.map fun k => -k)).getD j 0) = true := by
+    rw [obOf_num _ j (by rw [hl1]; exact j.2), obOf_den _ j (by rw [hl1]; exact j.2),
+      obOf_num _ j (by rw [hWl]; exact j.2), obOf_den _ j (by rw [hWl]; exact j.2), WinfOf_getD _ _ _ j j.2]
+    exact infElt_rel _ _ _ _ hd1
+  have hden1 : lget (obOf (W1Of C.n i0 W)).den j ≠ 0 := by rw [obOf_den _ j (by rw [hl1]; exact j.2)]; exact hd1
+  have hdeni : lget (obOf (WinfOf C i0 W (kk.map fun k => -k))).den j ≠ 0 := by
+    rw [obOf_den _ j (by rw [hWl]; exact j.2), WinfOf_getD _ _ _ j j.2]; exact infElt_den_ne _ _ _ _ hd1
+  rw [AC.delta_elem C _ _ j _ hrel hden1 hdeni, elemR_obOf C _ j (by rw [hl1]; exact j.2), W1_val C h W j,
+    δ1Of_getD h]
+  have hk : (kk.map fun k => -k).getD (sig h j) 0 = -(kv (Bi := Bi) (E := C.infExp) (n := C.n) W (sig h j)) := by
+    have := kk_getD (Bi := Bi) (E := C.infExp) (n := C.n) W hW (sig h j) (sig h j).2
+    rw [← hkk] at this
+    rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem (by rw [hkk]; simp [hW]),
+      Option.map_some, Option.getD_some, ← this, List.getD_eq_getElem?_getD,
+      List.getElem?_eq_getElem (by rw [hkk]; simp [hW]), Option.getD_some]
+  split_ifs with hs
+  · -- the slot of `1`: `δ = 0`, and `Ẽ_{i0} = φ(c) = c`
+    have hδ : (kk.map fun k => -k).getD (sig h j) 0 = 0 := by rw [hs]; exact hδ0
+    rw [hδ, zpow_zero, map_one, one_mul, map_one, tE, ← hk, hδ, zpow_zero, map_one, one_mul, hs, hc,
+      phiInf_algebraMap_K, ← IsScalarTower.algebraMap_apply,
+      show algebraMap (Polynomial K) (FF C.atInf) (Polynomial.C c) = algebraMap K (FF C.atInf) c from by
+        rw [IsScalarTower.algebraMap_apply K (Polynomial K) (FF C.atInf), Polynomial.algebraMap_eq],
+      ← map_mul, inv_mul_cancel₀ hc0, map_one]
+  · rw [tE, ← hk]
+
+end Emit
+
 end Risch.GC.R2
