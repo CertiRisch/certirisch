@@ -2499,3 +2499,54 @@ The total is within §7's row (2,500–5,000); the stop rule (30 % over the uppe
   - The alternative, smoothness and `ℂ_p`-points as in P3, does not apply to singular models.
 - **D-C3-3.** The statements C3-S1 to C3-S6 as written, to be pinned in `Test/Adr65Statements.lean` before C3's gate,
   as C1's and C2's were.
+
+### 14.8 The C3 build (branch `adr65-c3b`, worktree `~/scratch/wt-adr65c3b`; 2026-12-14)
+
+**Status: C3-S1 to C3-S6 are proved**, with no `sorry`. The axioms are `propext`, `Classical.choice` and `Quot.sound`
+(`#print axioms` on `checkHerm_hermC`, `det_coprime_C`, `val_deriv`, `squarefree_derivC_E`, `checkDeriv_derivC`,
+`dvd_of_trager_C`).
+
+| statement | Lean name | file | commit |
+|---|---|---|---|
+| chain rule along an expansion (Trager p. 47) | `eps_deriv` | `C3/Chain.lean` | `adfefb15` |
+| Lemma [2] in series form | `order_eps_deriv`, `order_eps_deriv_ge` | `C3/Order.lean` | `0e70b836` |
+| **S3** (Lemma [2], valuation form) | `val_deriv` (with `val_deriv_core`) | `C3/Val.lean` | `a8090cae` |
+| **S4** (uniqueness mod `V`) | `dvd_of_trager_C` | `C3/Trager.lean` | `5bac6811` |
+| **S5** (`det` coprime to `V`) | `det_coprime_C` | `C3/Trager.lean` | `365d37b3` |
+| D1, D2 (verbatim from the draft) | `derivC`, `hermC` | `C3/Defs.lean` | `71eaec6d` |
+| **S1** | `checkDeriv_derivC` (with `derivC_matId`) | `C3/DerivC.lean`, `C3/Lcm.lean` | `f5ab4bd9` |
+| **S2** (Lemma [1]) | `squarefree_derivC_E` | `C3/Lemma1.lean` | `12b31fa6` |
+| **S6** (totality) | `checkHerm_hermC` | `C3/HermC.lean` | `ed415d66` |
+
+**How D-C3-2 was realized.** At each height-one prime `P` of `O`:
+- `exists_under` gives the monic irreducible `π` below `P`;
+- C1's `finite` gives the basis, `fibreC2` gives a checked fibre at `π`, and `fibre_complete` gives an expansion `ε`
+  at `P`, with `v_P = exp(−ord ε)` (`valuation_eq`) and `e_P = w.e`.
+
+`v_P(π) = exp(−e_P)` comes from Mathlib's `ramificationIdx_eq_multiplicity`. Lemma [2] is proved on power series,
+where Mathlib has no Laurent-series derivative:
+- every `z` is written as `Q(x, y)/q(x)` (`exists_biv`);
+- the cleared identity is `D²·ε(z′)·X′ = N′D − ND′`;
+- P3's `order_wronskian` then gives the orders.
+
+**Proposed amendment: S3 v2 (for the lead's sign-off).** As proved, `val_deriv` has two more hypotheses than the
+signed-off text: `(hn : 2 ≤ C.n) (hl : C.low.length = C.n)`.
+- They are needed because the route builds a basis (C1's `round2_total`) and a fibre (`fibreC2`), both stated for
+  valid curves.
+- S1, S2 and S4 to S6 are unaffected: their hypothesis `checkMax C B mc = true` implies both, through
+  `BasisFacts.order.valid`.
+- The statement stays true without them for any curve whose `FF C` is a function field. But proving that would need
+  a basis-free route (completions at a prime of a Dedekind domain), which Mathlib does not yet support for
+  derivations.
+- The ADR's statement check will pin the v2 text.
+
+**Size.** 1,696 library lines in `Risch/GC/C3/` (11 files), against the estimate of 2,300–4,350 (§14.6) and the
+stop rule of 6,500.
+
+**Tests.** `Test/Adr65C3.lean` (`f575f138`): 4.8 s, peak 4.7 GB. These are §14.5's draft tests, now run against the
+library definitions. A deliberately false guard fails, so the guards execute.
+
+**Remaining before C3's gate:**
+- the statement pin of S1–S6 in `Test/Adr65Statements.lean`, with controls, as a diff for the lead's approval;
+- the lemma-map rows;
+- both after C2's follow-up gate lands on `main`, so that they build on C2's pin and rows.
