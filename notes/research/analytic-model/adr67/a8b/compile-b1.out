@@ -1,0 +1,8 @@
+'Risch.Analytic.A8.superF_branch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A8.superF_branches' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A8.realization_superM1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A8.realization_S3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A8.TestsB.hyp_needed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A8.TestsB.two_branches' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A8.TestsB.I_mul_not_branch' depends on axioms: [propext, Classical.choice, Quot.sound]
+4.66 s 4888240 KB

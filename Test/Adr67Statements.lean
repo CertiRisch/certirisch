@@ -1,4 +1,5 @@
-import Risch.Analytic.BranchReal
+import Risch.Analytic.BranchGerm
+import Risch.Analytic.BranchSuper
 
 /-!
 # ADR 0067's signed-off statements (stage A8-R), machine-checked against the repository
@@ -12,6 +13,13 @@ text, proved by the repository lemma of the same name, plus `type_of% copy = typ
 and `#same_binders copy repo` (as ADR 0050's check). Negative controls, and the check that the path
 tests' statements are in `Test/Adr67.lean`: `scripts/test_adr67_statements.py`. Docstrings are not
 compared.
+
+**Stage A8-G** (the germ reading; ADR 0067 §15, signed off 2026-12-14): body pins for `germOf`, `gGerm`,
+D-LB `AlgLogBranches`, `algAntiGerm` and D-GH `GermHolds` (one per constructor), and the statements
+`germ_holds`, `integrateM1_mu`, `germ_M1`..`germ_M4`, checked the same way.
+
+**Stage A8-B** (branches of `yⁿ = T`; ADR 0067 §17, signed off 2026-12-14): a body pin for `polyFn`, and the
+statements of `Risch/Analytic/BranchSuper.lean`, checked the same way.
 -/
 
 open Lean Elab Command in
@@ -174,5 +182,153 @@ theorem no_branch_sq (inp : AlgInput) (hC : inp.C = Csq) (Y : M (0 : ℂ)) :
   @_root_.Risch.Analytic.A8.no_branch_sq inp hC Y
 example : type_of% @no_branch_sq = type_of% @_root_.Risch.Analytic.A8.no_branch_sq := rfl
 #same_binders no_branch_sq _root_.Risch.Analytic.A8.no_branch_sq
+
+
+section A8G
+
+open Risch.AlgC.M2 Risch.GCInt
+
+-- D-GH's parts: `germOf`, `gGerm`
+example {z₀ : ℂ} {inp : AlgInput} {Y : M z₀} (hY : CurveBranch z₀ inp Y) (ρ : ℂ) (e : AElt) :
+    germOf hY ρ e = (letI := branchDiff z₀ hY; ((germReal z₀ inp Y hY).eval ρ e : M z₀)) := rfl
+example {z₀ : ℂ} {inp : AlgInput} {Y : M z₀} (hY : CurveBranch z₀ inp Y) :
+    gGerm hY = (letI := branchDiff z₀ hY; ((germReal z₀ inp Y hY).gVal : M z₀)) := rfl
+-- D-LB: `AlgLogBranches`
+example {z₀ : ℂ} {inp : AlgInput} {Y : M z₀} (hY : CurveBranch z₀ inp Y) (a : AlgAntider2) (ℓ : PQ × List (PQ × AElt) → ℂ → PQ × AElt → M z₀) :
+    AlgLogBranches hY a ℓ = ∀ b ∈ a.blocks, ∀ ρ ∈ rootsZ ℂ b.1, ∀ cu ∈ b.2,
+      ℓ b ρ cu ∈ AnG z₀ ∧ expAn z₀ (ℓ b ρ cu) = germOf hY ρ cu.2 := rfl
+-- `algAntiGerm`
+example {z₀ : ℂ} {inp : AlgInput} {Y : M z₀} (hY : CurveBranch z₀ inp Y) (a : AlgAntider2) (ℓ : PQ × List (PQ × AElt) → ℂ → PQ × AElt → M z₀) :
+    algAntiGerm hY a ℓ = germOf hY 0 a.v + (a.blocks.map fun b => ∑ ρ ∈ rootsZ ℂ b.1,
+      (b.2.map fun cu => algebraMap ℂ (M z₀) (Risch.AlgC.cval ρ cu.1) * ℓ b ρ cu).sum).sum := rfl
+-- D-GH: `GermHolds`
+example {z₀ : ℂ} {inp : AlgInput} {Y : M z₀} (hY : CurveBranch z₀ inp Y) (a : AlgAntider2) :
+    GermHolds hY (.integral a) = ∀ ℓ, AlgLogBranches hY a ℓ → (algAntiGerm hY a ℓ)′ = gGerm hY := rfl
+example {z₀ : ℂ} {inp : AlgInput} {Y : M z₀} (hY : CurveBranch z₀ inp Y) :
+    GermHolds hY (.notElementary : AlgResult2 inp) = ¬ ∃ G : M z₀, IsElementaryGerm z₀ G ∧ G′ = gGerm hY := rfl
+example {z₀ : ℂ} {inp : AlgInput} {Y : M z₀} (hY : CurveBranch z₀ inp Y) (w : AlgRefuse) : GermHolds hY (.refused w : AlgResult2 inp) = True := rfl
+
+-- germ_holds
+theorem germ_holds {z₀ : ℂ} {inp : AlgInput} {Y : M z₀} (hY : CurveBranch z₀ inp Y) (r : AlgResult2 inp)
+    (h : ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+      [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L), r.Holds R) :
+    GermHolds hY r :=
+  @_root_.Risch.Analytic.A8.germ_holds z₀ inp Y hY r h
+example : type_of% @germ_holds = type_of% @_root_.Risch.Analytic.A8.germ_holds := rfl
+#same_binders germ_holds _root_.Risch.Analytic.A8.germ_holds
+
+-- integrateM1_mu
+theorem integrateM1_mu {inp : AlgInput} {a : AlgAntider}
+    (h : Risch.AlgC.M1.integrateM1 inp = .integral a) : a.μ = pX :=
+  @_root_.Risch.Analytic.A8.integrateM1_mu inp a h
+example : type_of% @integrateM1_mu = type_of% @_root_.Risch.Analytic.A8.integrateM1_mu := rfl
+#same_binders integrateM1_mu _root_.Risch.Analytic.A8.integrateM1_mu
+
+-- germ_M1
+theorem germ_M1 {z₀ : ℂ} {inp : AlgInput} {Y : M z₀} (hY : CurveBranch z₀ inp Y) :
+    GermHolds hY (toR2 (Risch.AlgC.M1.integrateM1 inp)) :=
+  @_root_.Risch.Analytic.A8.germ_M1 z₀ inp Y hY
+example : type_of% @germ_M1 = type_of% @_root_.Risch.Analytic.A8.germ_M1 := rfl
+#same_binders germ_M1 _root_.Risch.Analytic.A8.germ_M1
+
+-- germ_M2
+theorem germ_M2 {z₀ : ℂ} {inp : AlgInput} {Y : M z₀} (hY : CurveBranch z₀ inp Y) :
+    GermHolds hY (integrateM2 inp) :=
+  @_root_.Risch.Analytic.A8.germ_M2 z₀ inp Y hY
+example : type_of% @germ_M2 = type_of% @_root_.Risch.Analytic.A8.germ_M2 := rfl
+#same_binders germ_M2 _root_.Risch.Analytic.A8.germ_M2
+
+-- germ_M3
+theorem germ_M3 {z₀ : ℂ} {inp : AlgInput} {Y : M z₀} (hY : CurveBranch z₀ inp Y) :
+    GermHolds hY (Risch.AlgC.M3.integrateM3 inp) :=
+  @_root_.Risch.Analytic.A8.germ_M3 z₀ inp Y hY
+example : type_of% @germ_M3 = type_of% @_root_.Risch.Analytic.A8.germ_M3 := rfl
+#same_binders germ_M3 _root_.Risch.Analytic.A8.germ_M3
+
+-- germ_M4
+theorem germ_M4 {z₀ : ℂ} {inp : AlgInput} {Y : M z₀} (hY : CurveBranch z₀ inp Y) :
+    GermHolds hY (Risch.AlgC.M4.P8.integrateM4 inp) :=
+  @_root_.Risch.Analytic.A8.germ_M4 z₀ inp Y hY
+example : type_of% @germ_M4 = type_of% @_root_.Risch.Analytic.A8.germ_M4 := rfl
+#same_binders germ_M4 _root_.Risch.Analytic.A8.germ_M4
+
+end A8G
+
+section A8B
+
+-- D-B: `polyFn`
+example (S : PQ) (z : ℂ) : polyFn S z = ((CompPoly.CPolynomial.toPoly S).map (algebraMap ℚ ℂ)).eval z := rfl
+
+-- mk_polyFn
+theorem mk_polyFn (z₀ : ℂ) (S : PQ) :
+    mk z₀ (polyFn S) (polyFn_analytic S z₀).meromorphicAt =
+      (CompPoly.CPolynomial.toPoly S).eval₂ (algebraMap ℚ (M z₀)) (X z₀) :=
+  @_root_.Risch.Analytic.A8.mk_polyFn z₀ S
+example : type_of% @mk_polyFn = type_of% @_root_.Risch.Analytic.A8.mk_polyFn := rfl
+#same_binders mk_polyFn _root_.Risch.Analytic.A8.mk_polyFn
+
+-- curveEval_superF
+theorem curveEval_superF (z₀ : ℂ) {C : Curve} {T : PQ} (hT : Risch.G5.superF C = some T) (Y : M z₀) :
+    curveEval z₀ C Y = Y ^ C.n - mk z₀ (polyFn T) (polyFn_analytic T z₀).meromorphicAt :=
+  @_root_.Risch.Analytic.A8.curveEval_superF z₀ C T hT Y
+example : type_of% @curveEval_superF = type_of% @_root_.Risch.Analytic.A8.curveEval_superF := rfl
+#same_binders curveEval_superF _root_.Risch.Analytic.A8.curveEval_superF
+
+-- superF_branch
+theorem superF_branch (z₀ : ℂ) {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C = some T) (hT0 : polyFn T z₀ ≠ 0) :
+    ∃ Y : M z₀, CurveBranch z₀ inp Y :=
+  @_root_.Risch.Analytic.A8.superF_branch z₀ inp T hT hT0
+example : type_of% @superF_branch = type_of% @_root_.Risch.Analytic.A8.superF_branch := rfl
+#same_binders superF_branch _root_.Risch.Analytic.A8.superF_branch
+
+-- superF_branches
+theorem superF_branches (z₀ : ℂ) {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C = some T) (hT0 : polyFn T z₀ ≠ 0)
+    {Y : M z₀} (hY : CurveBranch z₀ inp Y) (W : M z₀) :
+    Y ≠ 0 ∧ (CurveBranch z₀ inp W ↔ ∃ ω : ℂ, ω ^ inp.C.n = 1 ∧ W = algebraMap ℂ (M z₀) ω * Y) :=
+  @_root_.Risch.Analytic.A8.superF_branches z₀ inp T hT hT0 Y hY W
+example : type_of% @superF_branches = type_of% @_root_.Risch.Analytic.A8.superF_branches := rfl
+#same_binders superF_branches _root_.Risch.Analytic.A8.superF_branches
+
+-- realization_superF
+theorem realization_superF (z₀ : ℂ) {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C = some T)
+    (hT0 : polyFn T z₀ ≠ 0) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra ℂ L) (_ : CharZero L),
+      Nonempty (AlgReal inp ℂ L) :=
+  @_root_.Risch.Analytic.A8.realization_superF z₀ inp T hT hT0
+example : type_of% @realization_superF = type_of% @_root_.Risch.Analytic.A8.realization_superF := rfl
+#same_binders realization_superF _root_.Risch.Analytic.A8.realization_superF
+
+-- exists_polyFn_ne
+theorem exists_polyFn_ne (T : PQ) (hT : CompPoly.CPolynomial.toPoly T ≠ 0) : ∃ z₀ : ℂ, polyFn T z₀ ≠ 0 :=
+  @_root_.Risch.Analytic.A8.exists_polyFn_ne T hT
+example : type_of% @exists_polyFn_ne = type_of% @_root_.Risch.Analytic.A8.exists_polyFn_ne := rfl
+#same_binders exists_polyFn_ne _root_.Risch.Analytic.A8.exists_polyFn_ne
+
+-- realization_superF'
+theorem realization_superF' {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C = some T)
+    (hT0 : CompPoly.CPolynomial.toPoly T ≠ 0) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra ℂ L) (_ : CharZero L),
+      Nonempty (AlgReal inp ℂ L) :=
+  @_root_.Risch.Analytic.A8.realization_superF' inp T hT hT0
+example : type_of% @realization_superF' = type_of% @_root_.Risch.Analytic.A8.realization_superF' := rfl
+#same_binders realization_superF' _root_.Risch.Analytic.A8.realization_superF'
+
+-- realization_superM1
+theorem realization_superM1 (inp : AlgInput) (h : Risch.AlgC.M1.superM1 inp.C = true) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra ℂ L) (_ : CharZero L),
+      Nonempty (AlgReal inp ℂ L) :=
+  @_root_.Risch.Analytic.A8.realization_superM1 inp h
+example : type_of% @realization_superM1 = type_of% @_root_.Risch.Analytic.A8.realization_superM1 := rfl
+#same_binders realization_superM1 _root_.Risch.Analytic.A8.realization_superM1
+
+-- realization_S3
+theorem realization_S3 (inp : AlgInput) (h : Risch.AlgC.M3.S3 inp) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra ℂ L) (_ : CharZero L),
+      Nonempty (AlgReal inp ℂ L) :=
+  @_root_.Risch.Analytic.A8.realization_S3 inp h
+example : type_of% @realization_S3 = type_of% @_root_.Risch.Analytic.A8.realization_S3 := rfl
+#same_binders realization_S3 _root_.Risch.Analytic.A8.realization_S3
+
+end A8B
 
 end Adr67Check

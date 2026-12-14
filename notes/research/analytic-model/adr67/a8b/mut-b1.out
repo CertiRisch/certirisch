@@ -1,0 +1,13 @@
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (4.1 s, peak 5581 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (4.4 s, peak 5589 MB)
+B1 polyFn evaluates at z + 1: 0 #guard failures, 5 other errors -> caught (proofs on)
+B2 A8-B-all with ωⁿ⁺¹ = 1: 0 #guard failures, 4 other errors -> caught (proofs on)
+B3 A8-B without T(z₀) ≠ 0: 0 #guard failures, 9 other errors -> caught (proofs on)
+B4 curveEval_superF with + T: 0 #guard failures, 3 other errors -> caught (proofs on)
+B5 realization_S3 on all of S4 (class P included): 0 #guard failures, 1 other errors -> caught (proofs on)
+B6 exists_polyFn_ne without T ≠ 0: 0 #guard failures, 4 other errors -> caught (proofs on)
+B7 the branch's constant with a square root (n = 2 only): 0 #guard failures, 1 other errors -> caught (proofs on)
+B8 A8-B-all with one branch only (ω = 1): 0 #guard failures, 4 other errors -> caught (proofs on)
+proofs-on summary: 8 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []

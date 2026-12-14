@@ -1,0 +1,52 @@
+{
+ "draft": "DraftA8B.lean",
+ "tests": [
+  "TestsA8B.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "B1 polyFn evaluates at z + 1",
+   "old": "def polyFn (S : PQ) (z : ℂ) : ℂ := ((CompPoly.CPolynomial.toPoly S).map (algebraMap ℚ ℂ)).eval z\n",
+   "new": "def polyFn (S : PQ) (z : ℂ) : ℂ := ((CompPoly.CPolynomial.toPoly S).map (algebraMap ℚ ℂ)).eval (z + 1)\n"
+  },
+  {
+   "name": "B2 A8-B-all with ωⁿ⁺¹ = 1",
+   "old": "∃ ω : ℂ, ω ^ inp.C.n = 1 ∧ W =",
+   "new": "∃ ω : ℂ, ω ^ (inp.C.n + 1) = 1 ∧ W ="
+  },
+  {
+   "name": "B3 A8-B without T(z₀) ≠ 0",
+   "old": "theorem superF_branch {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C = some T) (hT0 : polyFn T z₀ ≠ 0) :",
+   "new": "theorem superF_branch {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C = some T) :"
+  },
+  {
+   "name": "B4 curveEval_superF with + T",
+   "old": "    curveEval z₀ C Y = Y ^ C.n - mk z₀ (polyFn T)",
+   "new": "    curveEval z₀ C Y = Y ^ C.n + mk z₀ (polyFn T)"
+  },
+  {
+   "name": "B5 realization_S3 on all of S4 (class P included)",
+   "old": "theorem realization_S3 (inp : AlgInput) (h : Risch.AlgC.M3.S3 inp) :",
+   "new": "theorem realization_S3 (inp : AlgInput) (h : Risch.AlgC.M4.S4 inp) :"
+  },
+  {
+   "name": "B6 exists_polyFn_ne without T ≠ 0",
+   "old": "theorem exists_polyFn_ne (T : PQ) (hT : CompPoly.CPolynomial.toPoly T ≠ 0) : ∃ z₀ : ℂ, polyFn T z₀ ≠ 0 := by",
+   "new": "theorem exists_polyFn_ne (T : PQ) : ∃ z₀ : ℂ, polyFn T z₀ ≠ 0 := by"
+  },
+  {
+   "name": "B7 the branch's constant with a square root (n = 2 only)",
+   "old": "  set c : ℂ := Complex.exp (Complex.log (polyFn T z₀) / n)",
+   "new": "  set c : ℂ := Complex.exp (Complex.log (polyFn T z₀) / 2)"
+  },
+  {
+   "name": "B8 A8-B-all with one branch only (ω = 1)",
+   "old": "∃ ω : ℂ, ω ^ inp.C.n = 1 ∧ W =",
+   "new": "∃ ω : ℂ, ω = 1 ∧ W ="
+  }
+ ]
+}
