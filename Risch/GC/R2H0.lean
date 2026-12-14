@@ -374,4 +374,125 @@ theorem mem_H0_iff (hdet : (ofL (numMat Bi C.n) C.n C.n).det ≠ 0) (hden : ∀ 
 
 end Charac2
 
+section Dim
+
+variable (C : Curve K) (Bi : OrderBasis K)
+
+/-- **Trager's basis is `K[x]`-linearly independent** (its matrix at infinity is nonsingular). -/
+theorem comb_eq_zero (hdet : (ofL (numMat Bi C.n) C.n C.n).det ≠ 0) (hden : ∀ j : Fin C.n, lget Bi.den j ≠ 0)
+    (W : List (Elt K)) (hd : ∀ i : Fin C.n, (W.getD i ([], 1)).2 ≠ 0)
+    (hli : LinearIndependent (RatFunc K) (fun j : Fin C.atInf.n => Bi.elemR C.atInf j))
+    (hRM : (RM Bi C.infExp C.n W).det ≠ 0) (a : Fin C.n → Polynomial K)
+    (h : ∑ i, a i • eltVal C (W.getD i ([], 1)) = 0) : ∀ i, a i = 0 := by
+  have hφ := phi_comb C Bi hdet hden W hd a
+  rw [h, map_zero] at hφ
+  have h0 : ∑ j : Fin C.atInf.n, combCoord C Bi W a j • Bi.elemR C.atInf j = 0 := by
+    simp only [Algebra.smul_def]; exact hφ.symm
+  have hc : ∀ j : Fin C.atInf.n, combCoord C Bi W a j = 0 := (Fintype.linearIndependent_iff.1 hli) _ h0
+  have hv : Matrix.vecMul (fun i => LS (sigK (algebraMap (Polynomial K) (RatFunc K) (a i)))) (RM Bi C.infExp C.n W) = 0 := by
+    funext j
+    have e := LS_combCoord C Bi W a j
+    rw [hc j, map_zero] at e
+    rw [Matrix.vecMul, dotProduct, Pi.zero_apply, e]
+  have hz := Matrix.eq_zero_of_vecMul_eq_zero hRM hv
+  intro i
+  have h1 : LS (sigK (algebraMap (Polynomial K) (RatFunc K) (a i))) = 0 := congrFun hz i
+  have h2 : sigK (algebraMap (Polynomial K) (RatFunc K) (a i)) = 0 :=
+    (LS : RatFunc K →+* LaurentSeries K).injective (by rw [h1, map_zero])
+  have h3 : algebraMap (Polynomial K) (RatFunc K) (a i) = 0 := by
+    have := congrArg sigK h2; rwa [sigK_sigK, map_zero] at this
+  exact (IsFractionRing.injective (Polynomial K) (RatFunc K)) (by rw [h3, map_zero])
+
+lemma deg_iff_degreeLT (a : Polynomial K) (k : ℤ) :
+    (a ≠ 0 → (a.natDegree : ℤ) ≤ k) ↔ a ∈ Polynomial.degreeLT K (k + 1).toNat := by
+  rw [Polynomial.mem_degreeLT]
+  by_cases ha : a = 0
+  · simp only [ha, ne_eq, not_true_eq_false, IsEmpty.forall_iff, true_iff, Polynomial.degree_zero]
+    exact WithBot.bot_lt_coe _
+  · rw [Polynomial.degree_eq_natDegree ha, Nat.cast_lt]
+    constructor
+    · intro h; have := h ha; omega
+    · intro h _; omega
+
+/-- The degree-bounded coefficients. -/
+noncomputable def coefMap (W : List (Elt K)) (mk : Fin C.n → ℕ) :
+    ((i : Fin C.n) → Polynomial.degreeLT K (mk i)) →ₗ[K] FF C where
+  toFun a := ∑ i, (a i : Polynomial K) • eltVal C (W.getD i ([], 1))
+  map_add' a b := by simp only [Pi.add_apply, Submodule.coe_add, add_smul, Finset.sum_add_distrib]
+  map_smul' c a := by
+    simp only [Pi.smul_apply, Submodule.coe_smul, RingHom.id_apply, Finset.smul_sum, smul_assoc]
+
+instance (m : ℕ) : Module.Free K (Polynomial.degreeLT K m) := Module.Free.of_equiv (Polynomial.degreeLTEquiv K m).symm
+instance (m : ℕ) : Module.Finite K (Polynomial.degreeLT K m) := Module.Finite.equiv (Polynomial.degreeLTEquiv K m).symm
+
+lemma finrank_degreeLT (m : ℕ) : Module.finrank K (Polynomial.degreeLT K m) = m := by
+  rw [(Polynomial.degreeLTEquiv K m).finrank_eq, Module.finrank_fin_fun]
+
+end Dim
+
+section HOne
+
+lemma list_sum_map_fin_nat {α : Type*} (l : List α) (f : α → ℕ) (d : α) {m : ℕ} (hl : l.length = m) :
+    (l.map f).sum = ∑ i : Fin m, f (l.getD i d) := by
+  subst hl
+  conv_lhs => rw [← List.ofFn_getElem (xs := l)]
+  rw [List.map_ofFn, List.sum_ofFn]
+  exact Finset.sum_congr rfl fun i _ => by rw [List.getD_eq_getElem _ _ i.2]; rfl
+
+lemma hTerm_neg (k : ℤ) : hTerm (-k) = (k + 1).toNat := by
+  unfold hTerm; split_ifs with h <;> omega
+
+variable (C : Curve K) (Bi : OrderBasis K) (m : Fin C.atInf.n → Fin C.atInf.n → Fin C.atInf.n → Polynomial K)
+  (hm : ∀ i j, Bi.elemR C.atInf i * Bi.elemR C.atInf j =
+    ∑ k, algebraMap (RatFunc K) (FF C.atInf) (algebraMap (Polynomial K) (RatFunc K) (m i j k)) * Bi.elemR C.atInf k)
+  (o : Fin C.atInf.n → Polynomial K)
+  (ho : (1 : FF C.atInf) = ∑ j, algebraMap (RatFunc K) (FF C.atInf) (algebraMap (Polynomial K) (RatFunc K) (o j)) *
+    Bi.elemR C.atInf j)
+
+include hm ho in
+/-- **`h = 1` (T9, Lemma C2′ item 1):** on an absolutely irreducible input, Trager's normalized basis has
+`Σᵢ (kᵢ + 1)⁺ = 1`. `H⁰` is the image of `{(aᵢ) : deg aᵢ ≤ kᵢ}` (`mem_H0_iff`), injectively (`comb_eq_zero`), and a
+finite-dimensional `K`-subalgebra of `FF C`, so of dimension 1 (`finrank_subalgebra_eq_one`). -/
+theorem hOfK_eq_one (hA : AbsIrr C) (hn2 : 2 ≤ C.n) (hl : C.low.length = C.n) [Nontrivial (FF C)]
+    (hdet : (ofL (numMat Bi C.n) C.n C.n).det ≠ 0) (hden : ∀ j : Fin C.n, lget Bi.den j ≠ 0)
+    (W : List (Elt K)) (hW : W.length = C.n) (hd : ∀ i : Fin C.n, (W.getD i ([], 1)).2 ≠ 0)
+    (hspan : ∀ x : FF C, IsIntegral (Polynomial K) x ↔ x ∈ eltSpan C C.n W)
+    (hli : LinearIndependent (RatFunc K) (fun j : Fin C.atInf.n => Bi.elemR C.atInf j))
+    (hRM : (RM Bi C.infExp C.n W).det ≠ 0)
+    (hN : (Matrix.of fun i j : Fin C.n =>
+      (RM Bi C.infExp C.n W i j).coeff (kv (Bi := Bi) (E := C.infExp) (n := C.n) W i)).det ≠ 0) :
+    hOfK ((W.map fun e => kRow (locCoords (mkSolver (numMat Bi C.n) C.n) Bi C.infExp C.n e)).map (·.1)) = 1 := by
+  set mk : Fin C.n → ℕ := fun i => (kv (Bi := Bi) (E := C.infExp) (n := C.n) W i + 1).toNat
+  set Ψ := coefMap C W mk
+  have hinj : Function.Injective Ψ := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro a ha
+    have := comb_eq_zero C Bi hdet hden W hd hli hRM (fun i => (a i : Polynomial K)) ha
+    funext i; exact Subtype.ext (this i)
+  have hrange : LinearMap.range Ψ = Subalgebra.toSubmodule (H0 C Bi m hm o ho) := by
+    ext x
+    rw [LinearMap.mem_range, Subalgebra.mem_toSubmodule, mem_H0_iff C Bi m hm o ho hdet hden W hd hspan hli hN]
+    constructor
+    · rintro ⟨a, rfl⟩
+      exact ⟨fun i => (a i : Polynomial K), fun i => (deg_iff_degreeLT _ _).2 (a i).2, rfl⟩
+    · rintro ⟨a, hdeg, rfl⟩
+      exact ⟨fun i => ⟨a i, (deg_iff_degreeLT _ _).1 (hdeg i)⟩, rfl⟩
+  have : FiniteDimensional K (H0 C Bi m hm o ho) := by
+    rw [← Subalgebra.finiteDimensional_toSubmodule, ← hrange]
+    exact LinearMap.finiteDimensional_range Ψ
+  have h1 := finrank_subalgebra_eq_one C hA hn2 hl (H0 C Bi m hm o ho)
+  rw [← Subalgebra.finrank_toSubmodule, ← hrange, LinearMap.finrank_range_of_inj hinj,
+    Module.finrank_pi_fintype] at h1
+  simp only [finrank_degreeLT] at h1
+  rw [hOfK_eq, List.map_map, list_sum_map_fin_nat _ _ 0 (m := C.n) (by simp [hW])]
+  rw [← h1]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Function.comp_apply, hTerm_neg]
+  congr 2
+  have := kk_getD (Bi := Bi) (E := C.infExp) (n := C.n) W hW i i.2
+  rw [List.getD_eq_getElem _ _ (by simp [hW])] at this ⊢
+  simpa using this
+
+end HOne
+
 end Risch.GC.R2
