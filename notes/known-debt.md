@@ -1013,3 +1013,28 @@ entry.
 - **Found by:** ADR 0065 §11.11, C1 checkpoint 3 and after (profiles in `~/scratch/adr65/c1/build/`); recorded at the
   lead's request (2026-12-13: "Record the Round-2 producer's speed (including the n = 5 total) as measured debt
   under decision 5").
+
+## 45. No expression front end combines several radicals into one curve for the milestone runs
+
+- **What:** the algebraic milestones' runs (`integrateM1` … `integrateM4`) take an `AlgInput`, a single curve with
+  the integrand's coefficients in `y`. Nothing in the library builds one from an expression. The corpus conversion
+  (ADR 0060's scratch converter, `conv.py`) takes only integrands with a single radical. So an integrand that is a
+  product or quotient of radicals over different bases is never combined into the single curve their product
+  defines, even when that curve is in a milestone's scope.
+  - Example: Rubi 1.1.2.4:1471 and 1473, `x^k·√(3x²−1)/√(2−3x²)`, are `x^k·y/(2−3x²)` on
+    `y² = (3x²−1)(2−3x²)`, a milestone-3 curve. `integrateM3` answers `integral` on both when given that curve,
+    but no corpus run did. ADR 0011's and ADR 0016's expression front ends refused them ("rule 1"; "irrational
+    residue at infinity").
+- **Count:** of the 3,655 corpus entries with a radical (Rubi's algebraic files), **1,306** have two or more
+  distinct x-dependent radicands. The reach triage (`~/scratch/scope-gc-answers/reach/`) finds a single cyclic curve
+  for 1,226 of them (1,203 hyperelliptic, 23 superelliptic). 1,151 of those 1,226 have a recorded CertiRisch answer
+  through other routes (mostly ADR 0016's); 75 have none (FriCAS: 21 elementary, 47 unevaluated, 7 other).
+  Counted 2026-12-14 (`notes/findings/2026-12-fricas-algebraic-crosscheck.md`).
+- **Where:** `Risch/AlgC/Spec.lean` (`AlgInput`); `Risch/AlgC/M3/RunK1.lean` (`integrateM3`); ADR 0060
+  § "11as. S6a: the compiled timing harness, T10 and its fixes, the draft body's corpus run" (the converter).
+- **Why it is debt:** inputs inside a milestone's proved scope get no answer only because of their syntax.
+- **Suggested fix:** an expression front end that factors the radicands, finds the field the radicals generate,
+  and, when it is a single cyclic (Kummer) extension, emits that curve and the coefficients, with a checked
+  identity between the input and the `AlgInput`. Not to be fixed now (the lead, 2026-12-14).
+- **Found by:** the FriCAS cross-check (`notes/findings/2026-12-fricas-algebraic-crosscheck.md` §4); entry added
+  at the lead's request (2026-12-14).

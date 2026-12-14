@@ -22,12 +22,17 @@ are the recorded answers of its checked runs (§2).
 
 ## 2. What was run
 
+**Setup.** FriCAS 1.3.11 built with gcl 2.7.1 (banner timestamp 2025-05-14 17:20:17 UTC), run as
+`fricas -nosman` on the project's main machine: AMD Ryzen AI MAX+ 395 (16 cores, 32 threads), 128 GB RAM, Linux
+6.19.14. Every run was a light job (`scripts/heavy_run.sh --light`: `rischlight.slice`, at most 2 CPUs together
+with every other session's light jobs, `CPUWeight=idle`, `nice 19`), one FriCAS process at a time, each under
+`scripts/capped.sh` (memory cap, no swap) and `timeout`. Limits: **60 s and 8 GB** per entry for the full pass;
+**30 min and 16 GB** per entry for the rerun of §3.
+
 - **Entries:** the 3,655 entries of Rubi's algebraic test files (`sources/rubi-algebraic/`) whose integrand has a
   radical: the 5,309-entry universe of the reach triage (`~/scratch/scope-gc-answers/reach/reach.json`, 2026-11-20)
   without its 1,642 rational and 12 non-algebraic entries.
-- **FriCAS 1.3.11** (gcl 2.7.1), `integrate(f, x)` on each entry alone, as a light job
-  (`scripts/heavy_run.sh --light`), one entry at a time under `scripts/capped.sh` with an 8 GB cap and a 60 s limit.
-  Total 3,315 s of FriCAS time. Each result was recorded with `unparse(…::InputForm)` and classified mechanically:
+- **FriCAS** `integrate(f, x)` on each entry alone, with the setup above. Total 3,315 s of FriCAS time. Each result was recorded with `unparse(…::InputForm)` and classified mechanically:
   error (FriCAS's `>> Error detected` message), timeout, memory cap (`capped.sh`'s `KILLED` line), unevaluated (the
   result contains `integral(`), a closed form with a non-elementary function, or an elementary closed form.
   The classifier's controls: `1/((x+3)(x−5)√(x³+1))` gives "implementation incomplete (residue poly has multiple
@@ -60,9 +65,9 @@ Examples:
 - unevaluated, CertiRisch `notElementary`: 1.1.1.4:190 `√(2−3x)√(1+4x)√(2x−5)/(5x+7)^{7/2}`.
 
 **The 20 `integral` entries rerun with generous limits** (30 min, 16 GB, light job, one at a time):
-**all 20 hit the 16 GB cap**, after 52–146 s each (`capped.sh`'s `KILLED` line in every output; none reached the
-30 min limit), including 1.1.2.3:496 and 497, which had timed out at 60 s. So with these limits FriCAS returns
-nothing on any of them. Outputs: `~/scratch/fricas-alg/rerun20/`.
+**on all 20, FriCAS 1.3.11 exhausted 16 GB**, after 52–146 s each (`capped.sh`'s `KILLED` line in every output;
+none reached the 30 min limit), including 1.1.2.3:496 and 497, which had timed out at 60 s. This is a statement
+about FriCAS 1.3.11 under these limits on this machine only, not about other systems or versions. Outputs: `~/scratch/fricas-alg/rerun20/`.
 
 ## 4. FriCAS gave a closed form, CertiRisch has no recorded answer: 219 entries
 
@@ -83,7 +88,8 @@ recorded:
 They are in milestone 3's scope: as `x^k·y/(2−3x²)` on `y² = (3x²−1)(2−3x²)` (squarefree quartic, genus 1; the
 conversion checked numerically at two points), `integrateM3` answers **`integral` (3 log blocks)** on both
 (`~/scratch/fricas-alg/g1/G1.lean`, run 2026-12-14 on `main` at `3129314f`). That run is this check's, not a corpus
-record.
+record. The front-end gap is known debt 45 (`notes/known-debt.md`); regression guards for both entries are
+queued for a later gate (branch `alg-multirad-guards`).
 
 ## 5. Neither answered: 72 entries
 
