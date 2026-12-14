@@ -765,3 +765,31 @@ A8-B about 360. That is **≈ 1,600**, under the stop rule (about 2,800).
 
 **Stopped for the lead's sign-off of A8-B** (the statements in §17.1; `polyFn` for review). A8-G's port is ready on
 `adr67-a8g-build` and waits for A8-R's gate.
+
+## 18. The A8-G build (2026-12-14; branch `adr67-a8g-build`, on top of `adr67-a8r-build`)
+
+Signed off with A8-R (§16's quote). **Lead, 2026-12-14, on §17:** "A8-B (ADR 0067 §17) signed off, including
+polyFn. Build it after A8-G, gate it, and tell the publication session the README's non-vacuity line can now say:
+concrete realizations exist for all inputs in milestones 1–3's scopes (and the S3 part of milestone 4's); class-P
+inputs await A8-B′."
+
+| File | Lines | Content |
+|---|---|---|
+| `Risch/Analytic/BranchGerm.lean` | 127 | §15's section as signed off (imports `BranchReal`, `Antideriv`); header rewritten, "(for sign-off)" dropped; no statement or body changed |
+| `Test/Adr67G.lean` | 87 | §15's tests, with an `import` and a header |
+| `Test/Adr67Statements.lean` | +87 | the A8-G block: body pins of `germOf`, `gGerm`, `AlgLogBranches`, `algAntiGerm`, `GermHolds` (one per constructor); `germ_holds`, `integrateM1_mu`, `germ_M1`..`germ_M4` |
+| `scripts/test_adr67_statements.py` | +~45 | 10 negative controls: §15's mutants G1–G6 as body pins, `gGerm` reading `y`, `germ_holds` without its hypothesis, `integrateM1_mu` with `μ = 1`, `germ_M3` claiming `notElementary` (each false); 5 path pins of `Test/Adr67G.lean` and 1 control |
+| `notes/lemma-map.md` | +2 rows | RISCH-0067-4..5 |
+
+Checks:
+
+- **Build:** `heavy_run.sh --light lake build Risch.Analytic.BranchGerm` exited 0, with no warning in the module.
+- **Tests:** `Test/Adr67G.lean` exited 0, 2.7 s, 4.9 GB. Its 8 axiom lines are all standard.
+- **Statement check:** `scripts/test_adr67_statements.py` exited 0: "2 positive, 29 negative controls; path-test
+  statement check passed (15 statements and #guards), 4 negative controls".
+- **Mutation at the build:** `mutate_common.py ~/scratch/adr67/mutants-a8g-build.json` (draft = `BranchReal.lean`
+  and `BranchGerm.lean`, tests = `Test/Adr67.lean` and `Test/Adr67G.lean`) exited 0. Proofs-on summary:
+  **7 caught**, 0 survivors.
+- **Lemma map:** `check_lemma_map.py --text-only` passed.
+
+Line count: A8-G at the build is about 345 lines (module 127, tests 87, check +131).
