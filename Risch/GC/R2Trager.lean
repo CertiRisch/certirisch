@@ -548,4 +548,59 @@ theorem RM_lead (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (W : List (Elt K))
 
 end Rows
 
+/-! ## `kRow` from below; the coefficient of a step -/
+
+lemma foldl_min_ge (l : List ℤ) (a b : ℤ) (ha : b ≤ a) (hl : ∀ x ∈ l, b ≤ x) : b ≤ l.foldl min a := by
+  induction l generalizing a with
+  | nil => simpa
+  | cons x l ih =>
+    rw [List.foldl_cons]
+    exact ih _ (le_min ha (hl x (List.mem_cons_self ..))) (fun y hy => hl y (List.mem_cons_of_mem _ hy))
+
+/-- If every entry's Laurent series vanishes below `b` and some entry is nonzero, `kRow`'s `k` is at least `b`. -/
+theorem kRow_ge (cs : List (TF K)) (hQ : ∀ f ∈ cs, f.Q ≠ 0) (b : ℤ) (hb : ∀ f ∈ cs, LB b (TF.ls f))
+    (hne : ∃ f ∈ cs, f.P ≠ 0) : b ≤ (kRow cs).1 := by
+  have hval : ∀ f ∈ cs, f.P ≠ 0 → b ≤ f.val := by
+    intro f hf hP
+    have hP' : TF.ls f ≠ 0 := by
+      have := (TF.ls_order hP (hQ f hf)).1
+      intro h0; rw [h0] at this
+      have hP2 : f.P.toPoly ≠ 0 := tp_ne_zero hP
+      have := lsP_ne_zero hP2
+      have hQ2 : f.Q.toPoly ≠ 0 := tp_ne_zero (hQ f hf)
+      have hQ0 := lsP_ne_zero hQ2
+      apply mul_ne_zero (mul_ne_zero this (inv_ne_zero hQ0)) (HahnSeries.single_ne_zero one_ne_zero)
+      exact h0
+    have := (LB_iff.1 (hb f hf)).resolve_left hP'
+    rwa [(TF.ls_order hP (hQ f hf)).1] at this
+  simp only [kRow]
+  obtain ⟨f0, hf0, hP0⟩ := hne
+  have hnz : ∀ g ∈ cs.filter (fun f => f.P != 0), b ≤ g.val := by
+    intro g hg
+    rw [List.mem_filter] at hg
+    exact hval g hg.1 (by simpa using hg.2)
+  have hne' : cs.filter (fun f => f.P != 0) ≠ [] := by
+    intro h0
+    have : f0 ∈ cs.filter (fun f => f.P != 0) := List.mem_filter.2 ⟨hf0, by simpa using hP0⟩
+    rw [h0] at this; simp at this
+  refine foldl_min_ge _ _ _ ?_ ?_
+  · obtain ⟨g, l, hgl⟩ := List.exists_cons_of_ne_nil hne'
+    rw [hgl, List.headD_cons]
+    exact hnz g (by rw [hgl]; exact List.mem_cons_self ..)
+  · intro x hx
+    obtain ⟨g, hg, rfl⟩ := List.mem_map.1 hx
+    exact hnz g hg
+
+/-- `σ(κ(C a·xᵐ))` in `K((t))` is `single (−m) a`. -/
+lemma LS_sig_monomial (a : K) (m : ℕ) :
+    LS (sigK (κ (CPolynomial.C a * pXK ^ m))) = HahnSeries.single (-(m : ℤ)) a := by
+  have hκ : κ (CPolynomial.C a * pXK ^ m) = algebraMap K (RatFunc K) a * (RatFunc.X : RatFunc K) ^ m := by
+    rw [map_mul, map_pow, κ_apply, κ_apply, CPolynomial.C_toPoly, pXK, CPolynomial.X_toPoly,
+      RatFunc.algebraMap_C, RatFunc.algebraMap_X, RatFunc.algebraMap_eq_C]
+  rw [hκ, map_mul, map_pow, sigK_const, sigK_X, map_mul, inv_pow, ← zpow_natCast, ← zpow_neg, map_zpow₀, LS_X,
+    single_one_zpow]
+  have : LS (algebraMap K (RatFunc K) a) = HahnSeries.C a := by
+    rw [RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C, ← lsP_eq, lsP, Polynomial.coe_C, HahnSeries.ofPowerSeries_C]
+  rw [this, HahnSeries.C_apply, HahnSeries.single_mul_single, zero_add, mul_one]
+
 end Risch.GC.R2
