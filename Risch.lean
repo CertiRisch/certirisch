@@ -790,6 +790,7 @@ import Risch.GC.R2InfRel
 import Risch.GC.R2AcceptStep
 import Risch.GC.R2Trager
 import Risch.GC.R2H0
+import Risch.GC.R2InfFacts
 import Risch.GC.ChainSpec
 import Risch.GC.CheckMap
 import Risch.GC.R2Accept
