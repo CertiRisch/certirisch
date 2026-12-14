@@ -132,4 +132,106 @@ lemma thetaSepOut (u : List (Poly K)) (hN : 1 ≤ w.ys.length)
 
 end Theta
 
+section Fibre
+
+/-- **The transported fibre.** -/
+def fibreTr (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (u : List (Poly K))
+    (fw : Risch.GC.K.FibreWK K W) (NC : ℕ) : Risch.GC.K.FibreWK K W :=
+  ⟨fw.π, fw.places.map (placeTr C B mc u · NC), fw.sep.map (toB C.n mc u)⟩
+
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
+variable (S : Risch.AlgC.IrrCertSystem K W)
+
+/-- **P4′: the transported fibre passes `checkFibreK`.** -/
+theorem checkFibreK_fibreTr (hB : checkMax C B mc = true) (hmax : Risch.GC.K.BasisFacts C B mc)
+    (hspan : B.span C = (Risch.GC.K.OC C).toSubmodule) {π : Poly K} (hπm : (tp π).Monic) (hπi : Irreducible (tp π))
+    (u : List (Poly K)) (hok : thetaOK C.n mc π u = true) (fw : Risch.GC.K.FibreWK K W) (hπ : fw.π = π)
+    (hθ : have : Fact (Irreducible (thetaCurve C.n mc u).toPolyK) := ⟨by
+        have hd : thetaDet C.n mc u ≠ 0 := by
+          intro h0; have := (thetaOK_iff hmax hspan hπm u).1 hok
+          rw [← toPoly_thetaDet hmax hspan, h0, CPolynomial.toPoly_zero] at this; exact this (Ideal.zero_mem _)
+        exact thetaCurve_irreducible hmax hspan u hd⟩
+      Risch.GC.K.checkFibreK S (thetaCurve C.n mc u) (powBK C.n) fw = true)
+    (NC : ℕ) (hNθ : ∀ w ∈ fw.places, NC + 1 ≤ w.ys.length)
+    (hNC : ∀ w ∈ fw.places, w.e * ((tp (normFyE C B mc)).natDegree + (tp (denExcept B C.n C.n)).natDegree) + 3 ≤ NC) :
+    Risch.GC.K.checkFibreK S C B (fibreTr C B mc u fw NC) = true := by
+  classical
+  subst hπ
+  have hd : thetaDet C.n mc u ≠ 0 := by
+    intro h0; have := (thetaOK_iff hmax hspan hπm u).1 hok
+    rw [← toPoly_thetaDet hmax hspan, h0, CPolynomial.toPoly_zero] at this; exact this (Ideal.zero_mem _)
+  have : Fact (Irreducible (thetaCurve C.n mc u).toPolyK) := ⟨thetaCurve_irreducible hmax hspan u hd⟩
+  have hθ' : Risch.GC.K.checkFibreK S (thetaCurve C.n mc u) (powBK C.n) fw = true := hθ
+  simp only [Risch.GC.K.checkFibreK, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, List.all_eq_true,
+    gt_iff_lt] at hθ'
+  obtain ⟨⟨⟨hA, hSum⟩, hLen⟩, hD⟩ := hθ'
+  -- each θ-place's facts
+  have hfact : ∀ w ∈ fw.places, Fact (Irreducible (tp w.μ)) ∧ (tp w.μ).Monic := by
+    intro w hw
+    have h := (hA w hw).1
+    simp only [Risch.GC.K.checkPlaceK, Bool.and_eq_true, beq_iff_eq] at h
+    obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨_, hμlc⟩, _⟩, hcμ⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := h
+    exact ⟨⟨S.sound _ _ hcμ⟩, Risch.GC.K.monic_of_lc hμlc⟩
+  simp only [Risch.GC.K.checkFibreK, fibreTr, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, List.all_eq_true,
+    gt_iff_lt, List.length_map]
+  refine ⟨⟨⟨fun w' hw' => ?_, ?_⟩, hLen⟩, fun x hx => ?_⟩
+  · obtain ⟨w, hw, rfl⟩ := List.mem_map.1 hw'
+    obtain ⟨hf, -⟩ := hfact w hw
+    exact ⟨placeTr_check S hB hmax hspan hπm hπi u hok w (hA w hw).1 NC (hNθ w hw) (hNC w hw), (hA w hw).2⟩
+  · rw [List.map_map]; exact hSum
+  · change x ∈ (Risch.GC.K.fibrePairs fw.places.length).zip (fw.sep.map (toB C.n mc u)) at hx
+    change ∀ x ∈ (Risch.GC.K.fibrePairs fw.places.length).zip fw.sep, _ at hD
+    obtain ⟨k, hk, hxk⟩ := List.getElem_of_mem hx
+    rw [List.length_zip, List.length_map] at hk
+    have hkp : k < (Risch.GC.K.fibrePairs fw.places.length).length := lt_of_lt_of_le hk (min_le_left _ _)
+    have hks : k < fw.sep.length := lt_of_lt_of_le hk (min_le_right _ _)
+    set pr := (Risch.GC.K.fibrePairs fw.places.length)[k]
+    have hxe : x = (pr, toB C.n mc u (fw.sep[k]'hks)) := by
+      rw [← hxk, List.getElem_zip, List.getElem_map]
+    obtain ⟨hij, hjr⟩ := Risch.GC.K.mem_fibrePairs (List.getElem_mem hkp)
+    have hxθ : (pr, fw.sep[k]'hks) ∈ (Risch.GC.K.fibrePairs fw.places.length).zip fw.sep := by
+      rw [List.mem_iff_getElem]
+      exact ⟨k, by rw [List.length_zip]; exact lt_min hkp hks, by rw [List.getElem_zip]⟩
+    have hθc := hD _ hxθ
+    subst hxe
+    set i := pr.1
+    set j := pr.2
+    set wi := fw.places[i]'(by omega)
+    set wj := fw.places[j]'hjr
+    set sp := fw.sep[k]'hks
+    have hgi : (fw.places.map (placeTr C B mc u · NC)).getD i default = placeTr C B mc u wi NC := by
+      rw [List.getD_eq_getElem _ _ (by rw [List.length_map]; omega), List.getElem_map]
+    have hgj : (fw.places.map (placeTr C B mc u · NC)).getD j default = placeTr C B mc u wj NC := by
+      rw [List.getD_eq_getElem _ _ (by rw [List.length_map]; omega), List.getElem_map]
+    have hgiθ : fw.places.getD i default = wi := by rw [List.getD_eq_getElem _ _ (by omega)]
+    have hgjθ : fw.places.getD j default = wj := by rw [List.getD_eq_getElem _ _ hjr]
+    simp only [hgi, hgj, decide_eq_true_eq, Bool.and_eq_true]
+    simp only [hgiθ, hgjθ, decide_eq_true_eq, Bool.and_eq_true] at hθc
+    have hwi : wi ∈ fw.places := List.getElem_mem _
+    have hwj : wj ∈ fw.places := List.getElem_mem _
+    obtain ⟨hfi, hmi⟩ := hfact wi hwi
+    obtain ⟨hfj, hmj⟩ := hfact wj hwj
+    obtain ⟨Yi, YCi, odi, hYi, hYCi, hnumi, hd0i, hd1i, hodNi⟩ :=
+      placeTr_data S hB hmax hspan hπm hπi u hok wi (hA wi hwi).1 NC (hNθ wi hwi) (hNC wi hwi)
+    obtain ⟨Yj, YCj, odj, hYj, hYCj, hnumj, hd0j, hd1j, hodNj⟩ :=
+      placeTr_data S hB hmax hspan hπm hπi u hok wj (hA wj hwj).1 NC (hNθ wj hwj) (hNC wj hwj)
+    obtain ⟨⟨⟨-, hin⟩, -⟩, hout⟩ := hθc
+    have hdi : sord wi.μ (max (wi.M + 1) (wi.ys.length + 1)) (Risch.GC.K.PlaceWK.elemSeries (thetaCurve C.n mc u)
+        (powBK C.n) wi (max (wi.M + 1) (wi.ys.length + 1)) sp).2 = 0 := theta_den_sord (thetaCurve C.n mc u) wi hmi sp
+    have hdj : sord wj.μ (max (wj.M + 1) (wj.ys.length + 1)) (Risch.GC.K.PlaceWK.elemSeries (thetaCurve C.n mc u)
+        (powBK C.n) wj (max (wj.M + 1) (wj.ys.length + 1)) sp).2 = 0 := theta_den_sord (thetaCurve C.n mc u) wj hmj sp
+    rw [hdi] at hin
+    rw [hdj] at hout
+    have hZi := thetaSepIn (thetaCurve C.n mc u) wi hmi Yi hYi sp (by have := hNθ wi hwi; omega) hin
+    have : Fact (Irreducible (tp (placeTr C B mc u wi NC).μ)) := hfi
+    have : Fact (Irreducible (tp (placeTr C B mc u wj NC).μ)) := hfj
+    have hZj := thetaSepOut (thetaCurve C.n mc u) wj hmj Yj hYj sp (by have := hNθ wj hwj; omega) hout
+    have hI := sepIn_of_series (placeTr C B mc u wi NC) hmi YCi hYCi odi hd0i hd1i hodNi (toB C.n mc u sp) _
+        (hnumi sp) hZi
+    have hO := sepOut_of_series (placeTr C B mc u wj NC) hmj YCj hYCj odj hd0j hd1j hodNj (toB C.n mc u sp) _
+        (hnumj sp) hZj
+    exact ⟨⟨hI, hO.1⟩, hO.2⟩
+
+end Fibre
+
 end Risch.GC.C2
