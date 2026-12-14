@@ -1002,3 +1002,8 @@ every input the route answers `integral`; only the end-to-end path test on a rea
 
 The three routes covered end to end are sq, g0k and g0f (`Test/Adr68Routes.lean`), and g0x (`Test/Adr68.lean`, the
 lead's concrete test with its negative control).
+
+**Gate (2026-12-14).** `scripts/ci_local/gate_merge.sh adr68-ac2-build`: **passed** in 0h45m13s (preflight passed;
+local CI passed on the merge `b06a13b2`, record `notes/ci-runs/b06a13b22aa8180c6c6380dd8dbca7f336dc118f.md`, pushed
+with the record commit `13e6b36a`). Not busy (mean 0.1 busy cores outside the container); container peak memory
+23.7 GB. AC-2 is on `main`.
