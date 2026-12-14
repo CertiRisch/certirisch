@@ -2258,7 +2258,7 @@ per place.
 because M4's place producer `fibreP` (which `fibreC2` runs on the θ-model) is over `ℚ`. C6's constant fields `Kᵢ` need a
 number-field version of the place producer, through M4's place producer over number fields; the rest of C2 (A-S1–A-S6,
 the transport, P3′–P4′'s checks) is stated over a general field `K` or for a general Dedekind extension. Recorded as
-known-debt 46.
+known-debt 47.
 
 **Remaining for C2:**
 - lemma-map rows for A-S1–A-S6 and P3′–P6′;

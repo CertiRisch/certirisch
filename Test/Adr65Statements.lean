@@ -129,7 +129,13 @@ end T9
 /-! ## ADR 0065 C2 (amendment A), pinned before the merge of its statement check (the lead, 2026-12-14)
 
 A-S1, A-S2 (v2, abstract form), A-S3 (v2), A-S6 (v2), A-S5 (`thetaAt_isSome`), the finite-fibre producer's totality
-(`checkFibre_fibreC2`) and C2's totality over `ℚ` (`supportC2_total`, P5′–P6′). -/
+(`checkFibre_fibreC2`) and C2's totality over `ℚ` (`supportC2_total`, P5′–P6′).
+
+**Limitation (universes).** The four abstract lemmas (A-S1, A-S2, A-S3, A-S6) are stated in the repository for
+`R S : Type*` (universe-polymorphic). Here they are restated with `R S : Type` and compared with the repository's
+constants instantiated at universe 0 (`.{0, 0}`). A change that only narrows or widens their universe generality is
+therefore **not** caught by this file; every other change to their hypotheses, conclusions or binders is. (Recorded at
+the lead's request, 2026-12-14.) -/
 
 section C2Abs
 open Polynomial
@@ -216,7 +222,7 @@ theorem checkFibre_fibreC2 (F : FactorDeliverable) (S : IrrCertSystem ℚ W) {C 
 example : type_of% @checkFibre_fibreC2 = type_of% @_root_.Risch.GC.C2.checkFibre_fibreC2 := rfl
 #same_binders checkFibre_fibreC2 _root_.Risch.GC.C2.checkFibre_fibreC2
 
--- P5′–P6′: C2's totality over `ℚ` (§12.8 progress 5; scope: `ℚ` only, known-debt 46)
+-- P5′–P6′: C2's totality over `ℚ` (§12.8 progress 5; scope: `ℚ` only, known-debt 47)
 theorem supportC2_total (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ)
     [hC : Fact (Irreducible C.toPolyK)] (hn : 2 ≤ C.n) (hl : C.low.length = C.n) :
     ∃ B mc Bi mci s, supportC2 F S C = some (B, mc, Bi, mci, s) ∧
