@@ -823,6 +823,7 @@ import Risch.GC.C3.Order
 import Risch.GC.C3.Val
 import Risch.GC.C3.Trager
 import Risch.GC.C3.Defs
+import Risch.GC.C3.DerivC
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
