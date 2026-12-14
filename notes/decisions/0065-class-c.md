@@ -1749,3 +1749,14 @@ checks. Same ~18,200 stop."
 **Sign-off (the lead, 2026-12-13), verbatim:** "checkAccept and the statement checks (Test/Adr65Statements.lean,
 scripts/test_adr65_statements.py) signed off; condition: pin absIrrDecide_complete in the same file before C1's
 gate. Continue with TragerFacts; when T9 is unconditional, finish the statement checks and gate C1."
+
+**C1 complete (2026-12-13), for the gate.** T9 is unconditional:
+`absIrrDecide_complete [CharZero K] {C} (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (hA : AbsIrr C) :
+∃ B mc Bi mci δ, absIrrDecide C = .accept B mc Bi mci δ ∧ AC.checkAccept C B mc Bi mci δ = true`
+(`Risch/GC/R2InfFacts.lean`; through `R2H0.lean`'s `absIrrDecide_complete_mod_inf`, `R2Trager.lean`'s T8
+`trager_T8`, `hOfK_eq_one`, the re-runs). With `checkConstants_sound`, `accept_sound` and
+`discOf_powBasis_ne_zero` the decision is exact: a refusal proves `¬ AbsIrr`, an acceptance proves `AbsIrr`, and
+every absolutely irreducible input is accepted. The lead's condition is met: `absIrrDecide_complete` is pinned in
+`Test/Adr65Statements.lean` (`scripts/test_adr65_statements.py`: 2 positive, 16 negative controls pass), with
+lemma-map row RISCH-0065-5. Preflight passes. *Size:* 22069 library lines added in `Risch/` since the design branch, 3102
+test lines (estimate 7,500–14,000; stop ~18,200). Main merged in before the gate.
