@@ -118,7 +118,9 @@ MAP=../risch-public.git/filter-repo/commit-map
 git add -- notes/history-rewrite-map.txt
 git commit -q -m "notes/history-rewrite-map.txt: old SHA -> new SHA for every published commit and ref (pre-release plan §2.3)$TRAILER" -- notes/history-rewrite-map.txt
 
-# P7. the logo: 640x640 JPEG, metadata stripped (PIL writes no EXIF unless asked)
+# P7. the logo: 640x640 PNG (the lead, 2026-12-13), no ancillary chunks. The source's metadata
+# (EXIF, XMP and its ICC profile, GIMP's built-in sRGB) is dropped by clearing im.info: PIL's PNG
+# writer would otherwise copy the ICC profile.
 mkdir -p assets
 python3 - "$LOGO_SRC" <<'PY'
 import sys
@@ -127,10 +129,11 @@ im = Image.open(sys.argv[1]).convert("RGB")
 w, h = im.size
 if w > 640:
     im = im.resize((640, round(h * 640 / w)), Image.LANCZOS)
-im.save("assets/certirisch-logo.jpg", "JPEG", quality=85, optimize=True, progressive=True)
+im.info = {}
+im.save("assets/certirisch-logo.png", "PNG", optimize=True)
 PY
-git add -- assets/certirisch-logo.jpg
-git commit -q -m "assets/certirisch-logo.jpg: the CertiRisch logo (640x640, metadata stripped)$TRAILER" -- assets/certirisch-logo.jpg
+git add -- assets/certirisch-logo.png
+git commit -q -m "assets/certirisch-logo.png: the CertiRisch logo (640x640 PNG, metadata stripped)$TRAILER" -- assets/certirisch-logo.png
 
 # P7b. test_preflight.sh's replayed commits under their new ids (approved by the lead, 2026-12-03).
 # Every commit id the script *executes* is looked up in the map and replaced throughout that file; the
