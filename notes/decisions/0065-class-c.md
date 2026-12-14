@@ -2827,4 +2827,4 @@ larger.
 2. S4/S5. The `→` directions follow from S1 and `R_∞`'s norm product. The `←` directions need S2. Estimate 300–600.
 3. D5/S6 (`resDivC`, exact text with this build), the tests and the statement pin. Estimate 800–1,500.
 
-**Size:** 1,180 C4a lines, against the 2,900–5,650 estimate.
+**Size:** 1,130 C4a lines, against the 2,900–5,650 estimate.
