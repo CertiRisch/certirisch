@@ -2795,3 +2795,36 @@ compatibility, Gauss's lemma through Mathlib's `Polynomial.Monic.irreducible_iff
 The descent route was not needed. It would show that irreducibility over `ℚ̄` survives any algebraically closed
 extension, by specializing a factorization's coefficients through the Nullstellensatz, and would be several times
 larger.
+
+### 15.10 The C4a build (branch `adr65-c4a`, worktree `~/scratch/wt-adr65c4a`): progress 1 (2026-12-14)
+
+**Proved** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`):
+
+| piece | Lean | file | commit |
+|---|---|---|---|
+| D0–D4, verbatim from the draft | `ofK`, `resFinC`, `readFinC`, `readInfC`, `resInfC`, `resZeroC`, `resRatC` | `C4/Defs.lean` | `d49d9550` |
+| **S3 finite** (the reading is the residue) | `readFin_eq_res`, core `res_fin_alg` | `C4/ReadRes.lean` | `708261e0` |
+| **S3 at infinity** | `readInf_eq_res`, core `res_inf_alg` | `C4/ReadRes.lean` | `4f99bbfc` |
+| eigenvector step | `det_eigen`: `det(A(P)·I − M_A(α)) = 0` | `C4/Eigen.lean` | `199b6806` |
+| value step (Trager p. 57) | `res_value`: residue `= e·A(P)/V′(α)` | `C4/Value.lean` | `fa505956` |
+| polynomial step | `resFinC_map`: `R_fin ↦ P/lc(P)`, `P = Π_{V(α)=0} det(Z·V′(α)·I − M_A(α))` | `C4/PolyC.lean` | `e30abc5f` |
+| reader existence | `resFinAt_some`, `readFinC_some` (precision `e + ord dall(X) < e + NC`) | `C4/Exist.lean` | `6177aed5`, `fac029d2` |
+| **S1** | `readFin_root` (core `readFin_root_W`) | `C4/Root.lean` | `6ae04d7f` |
+
+**Statement change, for sign-off: S1 v2 (and S2, S4, S5 likewise) adds `(hVm : (tp R.d).Monic)`.**
+- `R_fin` is computed by sampling `z ↦ Res_x(V, det(z·V′·I − M_A))`. For a non-monic `V`, `resGE`'s factor
+  `lc(V)^{deg_x N(·, z)}` depends on `z`, because the degree of the inner determinant can drop. The samples are then not
+  values of one polynomial, and the interpolant is meaningless.
+- `hermC`'s `V` is monic by construction (`hermVw = monic(rad(g.d·E))`), so the run is unaffected.
+- The draft's texts had only `IsCoprime V V′`. The pin will use the v2 texts.
+
+**Remaining:**
+1. **S2** (the converse). An eigenvalue `λ` of `M_A(α′)` (`α′ ∈ ℚ̄` a root of `V`) makes `1⊗A − λ` a non-unit of
+   `ℚ̄ ⊗_{ℚ[x]} O`, which therefore lies in a maximal ideal. The quotient is `ℚ̄`
+   (`IsAlgClosed.algebraMap_bijective_of_isIntegral`), giving `φ : O → ℚ̄` with `x ↦ α′` and `A ↦ λ`. Its kernel is a
+   prime over `π`, one of C2's places (`fibre_complete`). The witness's residue generator gives `σ : ℚ(θ) → ℚ̄` with
+   `σ ∘ κ = φ`, so `σ(v/e) = λ/V′(α′) = z`. Estimate 500–900.
+2. S4/S5. The `→` directions follow from S1 and `R_∞`'s norm product. The `←` directions need S2. Estimate 300–600.
+3. D5/S6 (`resDivC`, exact text with this build), the tests and the statement pin. Estimate 800–1,500.
+
+**Size:** 1,180 C4a lines, against the 2,900–5,650 estimate.
