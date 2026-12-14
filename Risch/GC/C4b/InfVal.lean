@@ -165,4 +165,40 @@ lemma val_r_le {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
 
 end ValR
 
+section Deriv
+
+open scoped Differential Risch
+
+local instance instFactMonicC4bv (C : Curve) : Fact C.toPolyK.Monic := ⟨Risch.GCInt.monic_toPolyK C⟩
+
+/-- **Trager's Lemma [3] in valuation form, applied:** if `w′ = r` and `v_p(r) ≤ v_p(x)^{K_r}`, then
+`v_p(w) ≤ v_p(x)^K` for `K ≥ K_r + 1` (`K ≥ 0`). -/
+theorem val_w_le (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (p : Risch.GC.K.InfPlace C) {w r : FF C} (hw : w′ = r)
+    (Kr : ℤ) (hr : Risch.GC.K.Place.val C (.inr p) r ≤ Risch.GC.K.Place.val C (.inr p) (xF C) ^ Kr) (K : ℕ)
+    (hK : Kr + 1 ≤ K) :
+    Risch.GC.K.Place.val C (.inr p) w ≤ Risch.GC.K.Place.val C (.inr p) (xF C) ^ K := by
+  obtain ⟨μ, hμ, e, ψ, he, hx, hval⟩ := inf_place_series hn hl p
+  have hvx : Risch.GC.K.Place.val C (.inr p) (xF C) = WithZero.exp (e : ℤ) := by
+    rw [hval _ (Risch.GC.K.xF_ne_zero C), hx, neg_neg]
+  by_cases hw0 : w = 0
+  · rw [hw0, show Risch.GC.K.Place.val C (.inr p) 0 = 0 from map_zero (p.1.valuation (FF C.atInf)) ▸ by
+      simp [Risch.GC.K.Place.val]]
+    exact zero_le'
+  have hKe : Risch.GC.K.Place.val C (.inr p) (xF C) ^ K = WithZero.exp ((e : ℤ) * K) := by
+    rw [hvx, ← WithZero.exp_nsmul]; congr 1; simp [mul_comm]
+  rw [hKe, hval w hw0, WithZero.exp_le_exp]
+  by_cases hk : (ψ w).order = 0
+  · rw [hk]; positivity
+  have hd := order_deriv_inf ψ he hx hw0 hk
+  have hr0 : r ≠ 0 := by
+    intro h0
+    have hm := ld_map ψ w
+    rw [hw, h0, map_zero, zero_mul] at hm
+    exact ld_ne_zero ((map_ne_zero ψ).2 hw0) hk hm
+  rw [hvx, hval r hr0, ← WithZero.exp_zsmul, WithZero.exp_le_exp, ← hw, hd] at hr
+  simp only [smul_eq_mul] at hr
+  nlinarith
+
+end Deriv
+
 end Risch.GC.C4b
