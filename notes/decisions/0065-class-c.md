@@ -2437,6 +2437,9 @@ test is `∫ dx/(x·y)` on the cusp, where `1/(xy) = (y/x)/x³` gives `g = e₁/
 | `r.d` is not squarefree, or the Bézout pair fails | `checkHerm_hermC` (`V = rad(…)`, P3's `normXgcd_inv`) |
 | `g.d = 0` | `checkHerm_hermC`'s hypothesis `g.d ≠ 0` |
 
+`python3 scripts/check_failure_sites.py notes/decisions/0065-class-c.md --section "14.5 Pre-sign-off checklist" --draft
+~/scratch/adr65/c3/draft/Draft.lean`: "failure-site check passed (6 rows)", exit 0.
+
 **8. Mutation table** (shared harness: `python3 scripts/mutate_common.py ~/scratch/adr65/c3/draft/mutants.json --root
 ~/scratch/wt-adr65c2b`, run under `scripts/heavy_run.sh`; exit code 0):
 
