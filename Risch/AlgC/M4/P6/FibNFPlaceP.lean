@@ -161,8 +161,8 @@ lemma tp_factor (F : Risch.AlgC.FactorSystem (NF P)) (f : Poly (NF P)) (hf : f �
 
 /-- **The places over `π` of degree `≥ 2` pass `checkPlaceK`.** -/
 theorem checkPlace_placeNFP (S : IrrCertSystem ℚ W) (D : Curve ℚ) [Fact (Irreducible D.toPolyK)]
-    (hn : 2 ≤ D.n) (hsm : SmoothProjP D.n (D.toPoly.map (mapRingHom (algebraMap ℚ (AlgebraicClosure ℚ)))))
-    (π : PQ) (hπm : π.leadingCoeff = 1) (hπirr : Irreducible (tp π)) (hP : P.poly = tp π) (hd : P.d = π.natDegree)
+    (hn : 2 ≤ D.n) (π : PQ) (hloc : LocSmooth D π)
+    (hπm : π.leadingCoeff = 1) (hπirr : Irreducible (tp π)) (hP : P.poly = tp π) (hd : P.d = π.natDegree)
     (F : Risch.AlgC.FactorSystem (NF P)) (N : ℕ) (ge : Poly (NF P) × ℕ) (hge : ge ∈ F.factor (fibAtNF D)) :
     checkPlaceK S D (powBK D.n) π (placeNFP S D π N ge) = true ∧ N ≤ (placeNFP S D π N ge).ys.length := by
   classical
@@ -213,7 +213,7 @@ theorem checkPlace_placeNFP (S : IrrCertSystem ℚ W) (D : Curve ℚ) [Fact (Irr
     (by rw [CPolynomial.leadingCoeff_toPoly]; exact hμm.leadingCoeff) he1 (by omega)
     (by rw [← hP]; exact hA') hmul.1 hmul.2
     (fun he2 => by
-      refine fx_ne_zero_of_smooth D hsm μ _ _ ?_ ?_
+      refine hloc μ inferInstance _ _ (by rw [← hP]; exact hA') ?_ ?_
       · have := hmul.1 0 (by omega); rwa [taylor_coeff_zero] at this
       · have := hmul.1 1 (by omega); rwa [taylor_coeff_one] at this)
     (fun h => by simp [unifP, h]) (fun he2 => ?_) ?_
