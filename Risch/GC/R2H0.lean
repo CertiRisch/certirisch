@@ -832,4 +832,60 @@ theorem discOf_same_span {C : Curve K} {B B' : OrderBasis K} (hc : R2Core C B) (
 
 end DiscRel
 
+section W1Indep
+
+variable (C : Curve K)
+
+lemma W1Of_length {n i0 : ℕ} (h : i0 < n) (W : List (Elt K)) : (W1Of n i0 W).length = n := by
+  simp [W1Of, orderOf_length h]
+
+lemma elemR_obOf (es : List (Elt K)) (j : Fin C.n) (hj : (j : ℕ) < es.length) :
+    (obOf es).elemR C j = eltVal C (es.getD j ([], 1)) :=
+  (eltVal_eq_elemR C (obOf es) j _ (obOf_num es j hj).symm (obOf_den es j hj).symm).symm
+
+lemma spanR_obOf (es : List (Elt K)) (hl : es.length = C.n) : (obOf es).spanR C = eltSpan C C.n es := by
+  unfold OrderBasis.spanR eltSpan
+  congr 1
+  ext x
+  simp only [Set.mem_range]
+  constructor
+  · rintro ⟨j, rfl⟩; exact ⟨j, (elemR_obOf C es j (by rw [hl]; exact j.2)).symm⟩
+  · rintro ⟨j, rfl⟩; exact ⟨j, elemR_obOf C es j (by rw [hl]; exact j.2)⟩
+
+variable (Bi : OrderBasis K)
+
+/-- **`W1` is `K[x]`-linearly independent** (`W`'s independence through the reordering and the unit). -/
+theorem comb_W1_zero (hdet : (ofL (numMat Bi C.n) C.n C.n).det ≠ 0) (hden : ∀ j : Fin C.n, lget Bi.den j ≠ 0)
+    (W : List (Elt K)) (hd : ∀ i : Fin C.n, (W.getD i ([], 1)).2 ≠ 0)
+    (hli : LinearIndependent (RatFunc K) (fun j : Fin C.atInf.n => Bi.elemR C.atInf j))
+    (hRM : (RM Bi C.infExp C.n W).det ≠ 0) {i0 : ℕ} (h : i0 < C.n) {c : K} (hc0 : c ≠ 0)
+    (hc : eltVal C (W.getD i0 ([], 1)) = algebraMap K (FF C) c) (a : Fin C.n → Polynomial K)
+    (ha : ∑ j, a j • eltVal C ((W1Of C.n i0 W).getD j ([], 1)) = 0) : ∀ j, a j = 0 := by
+  set σ := sigE h
+  have hσ : ∀ j, σ j = sig h j := fun _ => rfl
+  set b : Fin C.n → Polynomial K := fun i =>
+    a (σ.symm i) * (if (i : ℕ) = i0 then Polynomial.C c⁻¹ else 1)
+  have hsum : ∑ i, b i • eltVal C (W.getD i ([], 1)) = 0 := by
+    rw [← ha, ← Equiv.sum_comp σ]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    have hbj : b (σ j) = a j * (if ((sig h j : Fin C.n) : ℕ) = i0 then Polynomial.C c⁻¹ else 1) := by
+      show a (σ.symm (σ j)) * _ = _
+      rw [Equiv.symm_apply_apply]; rfl
+    rw [hbj, W1_val C h W j, hσ]
+    split_ifs with hj
+    · have hW : eltVal C (W.getD ((sig h j : Fin C.n) : ℕ) ([], 1)) = algebraMap K (FF C) c := by rw [hj, hc]
+      rw [hW, mul_smul, Algebra.smul_def (Polynomial.C c⁻¹),
+        IsScalarTower.algebraMap_apply K (Polynomial K) (FF C), Polynomial.algebraMap_eq, ← map_mul,
+        ← Polynomial.C_mul, inv_mul_cancel₀ hc0, Polynomial.C_1, map_one]
+    · rw [mul_one]
+  have hb := comb_eq_zero C Bi hdet hden W hd hli hRM b hsum
+  intro j
+  have := hb (σ j)
+  simp only [b, Equiv.symm_apply_apply] at this
+  split_ifs at this
+  · exact (mul_eq_zero.1 this).resolve_right (by simp [hc0])
+  · simpa using this
+
+end W1Indep
+
 end Risch.GC.R2
