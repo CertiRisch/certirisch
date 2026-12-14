@@ -1,0 +1,45 @@
+"""Generate Test/Adr68Statements.lean from Risch/Analytic/Coverage.lean (AC-1's signed statements)."""
+import re, sys
+from pathlib import Path
+W = Path(sys.argv[1])
+src = (W / 'Risch/Analytic/Coverage.lean').read_text()
+NAMES = ['not_elementaryOn_of_germ', 'elementaryOn_inv', 'elementaryOn_arctan', 'elementaryOn_sqrt',
+         'notElementary_germ_of_generated', 'notElementary_real_of_generated',
+         'routeExpr6_notElementary_germ', 'routeExpr6_notElementary_real', 'routeExpr5_notElementary_germ',
+         'routeExpr4_notElementary_germ', 'routeExpr3_notElementary_germ', 'routeExpr2_notElementary_germ',
+         'routeExpr_notElementary_germ', 'risch_integral_germ', 'integrateK_germ',
+         'integrateRational_germ', 'integrateRational_real',
+         'integrateExpr_notElementary_on', 'routeTrig3_notElementary_on', 'routeExpr6_notElementary_on',
+         'risch_notElementary_on', 'algC_notElementary_on']
+EXTRA = {'integrateRational_germ': '(z₀ : ℂ) '}   # the section variable
+def stmt(name):
+    i = src.index(f'\ntheorem {name} ') + 1
+    import re as _re
+    m = _re.compile(r':=( by)?[ ]*\n').search(src, i)   # the declaration's `:=` ends its line
+    j = m.start()
+    while src[j-1] not in ' \n' or _re.search(r'(letI|let \w+|set \w+) $', src[max(0, j-30):j]):
+        m = _re.compile(r':=( by)?[ ]*\n').search(src, j + 2); j = m.start()
+    s = src[i:j].rstrip()
+    # split binders / conclusion at the top-level ` :` before the conclusion
+    body = s[len(f'theorem {name} '):]
+    if body.lstrip().startswith(':'):
+        return EXTRA.get(name, '').strip(), body.lstrip()[1:].strip()
+    depth = 0; k = None
+    for idx, ch in enumerate(body):
+        if ch in '([{⦃⟨': depth += 1
+        elif ch in ')]}⦄⟩': depth -= 1
+        elif ch == ':' and depth == 0 and body[idx+1:idx+2] in (' ', '\n') and body[idx-1:idx] in (' ', '\n', ')', '}', ']'):
+            k = idx; break
+    if k is None:
+        raise SystemExit(f'no top-level colon in {name}')
+    binders = (EXTRA.get(name, '') + body[:k]).strip()
+    concl = body[k+1:].strip()
+    return binders, concl
+out = []
+for n in NAMES:
+    b, c = stmt(n)
+    ty = f'∀ {b},\n    {c}' if b else c
+    out.append(f'-- {n}\ntheorem {n} :\n    {ty} :=\n  @_root_.Risch.Analytic.AC1.{n}\n'
+               f'example : type_of% @{n} = type_of% @_root_.Risch.Analytic.AC1.{n} := rfl\n'
+               f'#same_binders {n} _root_.Risch.Analytic.AC1.{n}\n')
+print('\n'.join(out))

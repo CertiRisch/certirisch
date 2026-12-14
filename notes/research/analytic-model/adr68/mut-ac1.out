@@ -1,0 +1,15 @@
+proofs sorried (rule 12): 53; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (4.5 s, peak 5627 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (9.0 s, peak 5708 MB)
+A1 ElementaryOn without the elementary germ: 0 #guard failures, 7 other errors -> caught (proofs on)
+A2 polyQ evaluated at z + 1: 0 #guard failures, 7 other errors -> caught (proofs on)
+A3 ratFnC with numerator and denominator swapped: 0 #guard failures, 6 other errors -> caught (proofs on)
+A4 positive control 1 on (−1, 1): 0 #guard failures, 4 other errors -> caught (proofs on)
+A5 AC-1-N6 for verdict = some true: 0 #guard failures, 1 other errors -> caught (proofs on)
+A6 AC-1-R (b) with v's value for f's: 0 #guard failures, 2 other errors -> caught (proofs on)
+A7 AC-1-K with e and G swapped: 0 #guard failures, 2 other errors -> caught (proofs on)
+A8 AC-1-T without hρ: 0 #guard failures, 2 other errors -> caught (proofs on)
+A9 AC-1-R (a) with coefficients read as 1: 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 9 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []

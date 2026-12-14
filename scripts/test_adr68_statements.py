@@ -1,0 +1,174 @@
+"""Negative control for Test/Adr68Statements.lean, and the path-test statement check (run: python3 scripts/test_adr68_statements.py).
+
+`Test/Adr68Statements.lean` restates ADR 0068's stage-AC-1 statements (D-EO's interval corollary
+`not_elementaryOn_of_germ` and its positive controls `elementaryOn_inv`, `elementaryOn_arctan`, `elementaryOn_sqrt`;
+the generic transfer `notElementary_germ_of_generated`, `notElementary_real_of_generated` and its router instances;
+`risch_integral_germ`; `integrateK_germ`; `integrateRational_germ`, `integrateRational_real`; the five
+`*_notElementary_on` instances), each in `∀`-form proved by the repository theorem of the same name, with
+`type_of%` `rfl` and `#same_binders` comparisons, and body pins of D-EO `ElementaryOn`, D-RF `ratFnC` and `polyQ`.
+This script shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must **fail** to
+compile, and the unmodified copy (and a whitespace-only change) must pass. Every statement perturbation is a
+false statement (the reason is given; checklist item 12) or a binder change, and every body perturbation is
+type-correct with a different value. On the pattern of `scripts/test_adr67_statements.py`. Copies are compiled
+from the repo root in a fresh per-run directory ~/scratch/test_adr68_statements-XXXXXXXX/ (rule 8), removed when
+the run passes and kept when it fails.
+
+**The path-test statement check.** `path_check` asserts that the path tests' statements (from `theorem` to `:=`)
+and the `#guard` lines occur verbatim in `Test/Adr68.lean`, exactly once. Its negative controls:
+`gaussian_not_elementaryOn`'s integrand changed, `path_rat_log`'s interval changed, and a `#guard` dropped must
+each fail it.
+"""
+
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "Test" / "Adr68Statements.lean"
+SCRATCH = Path(os.path.expanduser("~/scratch"))
+
+# (name, in_stmt or None, old, new, why it must fail); a list of olds/news is a multi-site perturbation
+PERTURB = [
+    ('ElementaryOn pin: without the elementary germ', None,
+     'ElementaryOn J F = ∀ s ∈ J, ∃ h : AnalyticAt ℂ F s, IsElementaryGerm (s : ℂ) (mk (s : ℂ) F h.meromorphicAt) := rfl',
+     'ElementaryOn J F = ∀ s ∈ J, ∃ h : AnalyticAt ℂ F s, True := rfl', 'a different body'),
+    ('ratFnC pin: numerator and denominator swapped', None,
+     'ratFnC p z = polyQ p.toRatFunc.num z / polyQ p.toRatFunc.denom z := rfl',
+     'ratFnC p z = polyQ p.toRatFunc.denom z / polyQ p.toRatFunc.num z := rfl', 'a different body'),
+    ('polyQ pin: evaluated at z + 1', None,
+     'polyQ p z = (p.map (algebraMap ℚ ℂ)).eval z := rfl', 'polyQ p z = (p.map (algebraMap ℚ ℂ)).eval (z + 1) := rfl',
+     'a different body'),
+    ('AC-1-I without the point of J (false for J = ∅)', 'not_elementaryOn_of_germ',
+     '∀ {J : Set ℝ} {f : ℂ → ℂ} {s : ℝ} (hs : s ∈ J) (hf', '∀ {J : Set ℝ} {f : ℂ → ℂ} {s : ℝ} (hf',
+     'a false statement (J = ∅, s the Gaussian\'s point)'),
+    ('positive control 1 on (−1, 1) (no antiderivative of 1/z across 0)', 'elementaryOn_inv',
+     ['ElementaryOn (Set.Ioo 0 1) F', 'Set.Ioo (0 : ℝ) 1'], ['ElementaryOn (Set.Ioo (-1) 1) F', 'Set.Ioo (-1 : ℝ) 1'],
+     'a false statement'),
+    ('positive control 2 for 1/(1 − z²) (a pole at 1)', 'elementaryOn_arctan',
+     'deriv F z = 1 / (1 + z ^ 2)', 'deriv F z = 1 / (1 - z ^ 2)', 'a false statement'),
+    ('positive control 3 for 1/(z·√(1 + z²)) (a pole at 0)', 'elementaryOn_sqrt',
+     'deriv F z = z / sqrtF z', 'deriv F z = z⁻¹ / sqrtF z', 'a false statement'),
+    ('AC-1-N with the claim\'s negation dropped (false for e = x)', 'notElementary_germ_of_generated',
+     '      e.Defined S X → ¬ HasElementaryIntegralAnyConstants L (e.eval S X))',
+     '      e.Defined S X → HasElementaryIntegralAnyConstants L (e.eval S X))', 'a false statement'),
+    ('AC-1-N6 for verdict = some true (false for e = x)', 'routeExpr6_notElementary_germ',
+     '.verdict = some false)', '.verdict = some true)', 'a false statement'),
+    ('AC-1-T without hρ (a non-differential hom)', 'risch_integral_germ',
+     ' (hρ : ∀ a, ρ (T.D a) = (ρ a)′)', '', 'a false statement'),
+    ('AC-1-K with e and G swapped', 'integrateK_germ',
+     '(mk z₀ (cvalL L G) hG.meromorphicAt)′ = mk z₀ (cvalL L e) he.meromorphicAt',
+     '(mk z₀ (cvalL L e) he.meromorphicAt)′ = mk z₀ (cvalL L G) hG.meromorphicAt', 'a false statement'),
+    ('AC-1-R (a) with the coefficients read as 1 (false for 1/(x² − 1))', 'integrateRational_germ',
+     '(c.logs.map fun aG => (aG.1 : M z₀) * ℓ aG.2.toPoly).sum', '(c.logs.map fun aG => ℓ aG.2.toPoly).sum',
+     'a false statement'),
+    ('AC-1-R (b) with v\'s value for f\'s', 'integrateRational_real',
+     'HasDerivAt F (ratFnC f t).re t', 'HasDerivAt F (ratFnC c.v t).re t', 'a false statement'),
+    ('AC-1-R (b) without hpole (false for 1/x on (−1, 1))', 'integrateRational_real',
+     '\n    (hpole : ∀ t ∈ J, (f.toRatFunc.denom.map (algebraMap ℚ ℝ)).eval t ≠ 0),', ',', 'a false statement'),
+    ('AC-1-I-A without the germ reading hG', 'algC_notElementary_on',
+     '(hG : GermHolds hY (.notElementary : AlgResult2 inp))', '', 'a false statement'),
+    ('AC-1-R (b) with f implicit (binder kind)', 'integrateRational_real',
+     '∀ (f : RatFn ℚ) (c : IntegralCert ℚ)', '∀ {f : RatFn ℚ} (c : IntegralCert ℚ)', 'binders differ'),
+]
+HONEST = [('unchanged', None, None),
+          ('whitespace only', 'theorem integrateK_germ :', 'theorem  integrateK_germ :')]
+
+# (file, a statement from `theorem` to `:=`, or a `#guard` line)
+T = 'Test/Adr68.lean'
+PATHS = [(T, s) for s in ['theorem elementaryOn_empty (F : ℂ → ℂ) : ElementaryOn ∅ F :=', 'theorem inv_elementary_germ :\n    ∃ g : M ((1 / 2 : ℝ) : ℂ), IsElementaryGerm ((1 / 2 : ℝ) : ℂ) g ∧\n      g′ = mk ((1 / 2 : ℝ) : ℂ) (fun z => z⁻¹) inv_an.meromorphicAt := by', 'theorem gaussian_not_elementaryOn (hg : risch Tg37 (Lvl.t 0) = .notElementary) :\n    ¬ ∃ F : ℂ → ℂ, ElementaryOn Set.univ F ∧\n      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = Complex.exp (-z ^ 2) := by', 'theorem path_rat_log (c : IntegralCert ℚ) (h : integrateRational fLog = .integral c) :\n    let Z := {t ∈ Set.Ioo (-1 : ℝ) 1 | ∃ aG ∈ c.logs, (aG.2.toPoly.map (algebraMap ℚ ℝ)).eval t = 0}\n    Z.Finite ∧ ∃ F : ℝ → ℝ, (∀ t ∈ Set.Ioo (-1 : ℝ) 1, HasDerivAt F (ratFnC fLog t).re t) ∧\n      ∃ C : ℝ, ∀ t ∈ Set.Ioo (-1 : ℝ) 1 \\ Z,\n        F t = (ratFnC c.v t).re +\n          (c.logs.map fun aG => (aG.1 : ℝ) * Real.log |(aG.2.toPoly.map (algebraMap ℚ ℝ)).eval t|).sum + C := by', 'theorem path_routed_gauss (hv : (routeExpr6 pr0 pr20 prF0 prG0 eGauss).verdict = some false) :\n    ¬ ∃ F : ℂ → ℂ, ElementaryOn Set.univ F ∧\n      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = Complex.exp (-(z * z)) := by', 'theorem path_integrateK (c : RepCertK) (o : RepOutK QI) (hrep : repOfK (ExprK.add cosK sinK) c = .ok o)\n    (hid : ∃ ve vG, o.get ((ExprK.add cosK sinK).subterms.idxOf cosK) = some ve ∧\n      o.get ((ExprK.add cosK sinK).subterms.idxOf sinK) = some vG ∧ o.T.D vG = ve)\n    (h : integrateK cosK sinK = .integral c o hrep hid) (z₀ : ℂ) (L : ExprK QI → ℂ → ℂ) (D : ExpDomain z₀)\n    (hk : KHypsK (ExprK.add cosK sinK) z₀ L D) :\n    ∃ (he : AnalyticAt ℂ (cvalL L cosK) z₀) (hG : AnalyticAt ℂ (cvalL L sinK) z₀),\n      (mk z₀ (cvalL L sinK) hG.meromorphicAt)′ = mk z₀ (cvalL L cosK) he.meromorphicAt :=', '#guard isIntegral (integrateRational fLog)', '#guard isIntegral (integrateRational fInv)', '#guard (routeExpr6 pr0 pr20 prF0 prG0 eGauss).verdict == some false', '#guard match integrateK cosK sinK with | .integral .. => true | _ => false']]
+FILES = sorted({f for f, _ in PATHS})
+
+
+def path_check(texts):
+    """Each path-test statement and `#guard` occurs exactly once in its file. Returns failures."""
+    fails = []
+    for f, stmt in PATHS:
+        n = texts.get(f, "").count(stmt)
+        if n != 1:
+            fails.append(f"path: {stmt.split()[1]} occurs {n} times in {f}")
+    return fails
+
+
+def path_controls(texts):
+    """Negative controls for path_check (each must fail it) and its honest run."""
+    fails = []
+    honest = path_check(texts)
+    if honest:
+        fails.append("path check fails on the repository: " + "; ".join(honest))
+    t = texts[T]
+    controls = [
+        ("gaussian_not_elementaryOn's negation dropped",
+         '      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = Complex.exp (-z ^ 2) := by',
+         '      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = Complex.exp (z ^ 2) := by'),
+        ("path_rat_log's interval changed", 'let Z := {t ∈ Set.Ioo (-1 : ℝ) 1 |', 'let Z := {t ∈ Set.Ioo (-2 : ℝ) 2 |'),
+        ("a #guard dropped", '#guard isIntegral (integrateRational fInv)\n', ''),
+    ]
+    for name, old, new in controls:
+        bad = t.replace(old, new, 1)
+        if bad == t or not path_check({**texts, T: bad}):
+            fails.append(f"path control ({name}) was not rejected")
+    return fails
+
+
+def block(src, name):
+    """The span of the statement `name` in the check file: its `-- ` comment to the next one."""
+    i = src.index(f"\ntheorem {name} ") + 1
+    j = src.find("\n-- ", i)
+    return i, (len(src) if j < 0 else j)
+
+
+def compile_copy(work, name, text):
+    d = work / "".join(c if c.isalnum() else "_" for c in name)
+    d.mkdir(parents=True, exist_ok=True)
+    f = d / "Adr68Statements.lean"
+    f.write_text(text, encoding="utf-8")
+    r = proclimit.run_lean(["lake", "env", "lean", "-DautoImplicit=false", str(f)], cwd=ROOT, timeout=900)
+    return r.returncode, r.stdout + r.stderr
+
+
+def main():
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="test_adr68_statements-", dir=SCRATCH))
+    src = SRC.read_text(encoding="utf-8")
+    fails = []
+    for name, old, new in HONEST:
+        text = src if old is None else src.replace(old, new)
+        if old is not None and src.count(old) != 1:
+            fails.append(f"{name}: pattern occurs {src.count(old)} times")
+            continue
+        rc, out = compile_copy(work, name, text)
+        if rc != 0 or "error" in out or "sorry" in out:
+            fails.append(f"{name}: expected to compile, got rc={rc}: {out[:300]}")
+    for name, stmt, old, new, why in PERTURB:
+        olds, news = (old, new) if isinstance(old, list) else ([old], [new])
+        i, j = block(src, stmt) if stmt else (0, len(src))
+        part = src[i:j]
+        bad = [o for o in olds if part.count(o) != 1]
+        if bad:
+            fails.append(f"{name}: a pattern does not occur exactly once (the file changed?): {bad[0][:60]!r}")
+            continue
+        for o, n in zip(olds, news):
+            part = part.replace(o, n)
+        rc, out = compile_copy(work, name, src[:i] + part + src[j:])
+        if rc == 0 and "error" not in out:
+            fails.append(f"{name}: perturbed copy compiled ({why})")
+    fails += path_controls({f: (ROOT / f).read_text(encoding="utf-8") for f in FILES})
+    if fails:
+        print("Adr68Statements negative control FAILED:")
+        print("\n".join("  " + f for f in fails))
+        print(f"copies kept in {work}")
+        return 1
+    shutil.rmtree(work, ignore_errors=True)
+    print(f"Adr68Statements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
+          f"negative controls; path-test statement check passed ({len(PATHS)} statements and "
+          f"#guards), 3 negative controls)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
