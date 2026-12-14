@@ -800,6 +800,7 @@ import Risch.GC.C2.Grid
 import Risch.GC.C2.Conductor
 import Risch.GC.C2.Dedekind
 import Risch.GC.C2.Theta
+import Risch.GC.C2.ThetaBridge
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd

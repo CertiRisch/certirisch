@@ -90,7 +90,7 @@ lemma thetaOK_of_thetaAt {n : ℕ} {mc : MaxCert K} {π : Poly K} {u : List (Pol
 /-- The grid search is complete. -/
 lemma gridSearch_isSome {ok : List (Poly K) → Bool} {D : ℕ} :
     ∀ (k : ℕ) (acc : List (Poly K)) (ms : List ℕ), ms.length = k → (∀ m ∈ ms, m ≤ D) →
-      ok (acc ++ ms.map fun m => pCK (m : K)) = true → (gridSearch ok D k acc).isSome := by
+      ok (acc ++ ms.map fun (m : ℕ) => pCK (m : K)) = true → (gridSearch ok D k acc).isSome := by
   intro k
   induction k with
   | zero =>
