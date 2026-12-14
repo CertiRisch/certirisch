@@ -2204,6 +2204,57 @@ producer will compute a **global** maximal basis of `C.atInf` with C1's global p
 **Next:** P4′ (the fibre: M4's `fibreP` on the θ-model, places by `placeTr`, separators by `toB`, `checkFibreK` from
 the θ-fibre's check), then P5′ and P6′ (`supportC`, `checkSuppK`).
 
+**Progress 5 (2026-12-14): P4′, P5′ and P6′ are proved; C2's totality holds over `ℚ`.** All have axioms `propext,
+Classical.choice, Quot.sound` and no `sorry`:
+- **P4′** `checkFibreK_fibreTr` (`FibreC2.lean`, `da5f834d`): M4's θ-fibre, once transported (`fibreTr`: places by
+  `placeTr`, separators by `toB`), passes `checkFibreK` on `C` through `B`.
+- **The finite-fibre producer** `fibreC2` with `checkFibre_fibreC2` (`FibreProd.lean`, `5e66bc68`). For **any** monic
+  irreducible `π ∈ ℚ[x]`, `thetaAt` finds `u` (A-S5); M4's `fibreP` runs on `thetaCurve` at precision `NC + 1`, with
+  `NC := n·(deg normFyE + deg denExcept) + 3`; `fibreTr` transports the result, which then passes `checkFibreK`.
+  - M4's lemmas are used under local smoothness: `checkFibre_fibreP_loc` and `fibreP_ys`, from
+    `thetaCurve_locSmooth`.
+  - The bound `e ≤ n` comes from the checker's degree sum (`e_le_of_checkFibreK`).
+  - Since `π` is arbitrary, C6 can reuse the lemma over the integrand's poles (M4's `supportP` uses `V`'s factors).
+- **P5′ and P6′** `supportC2` with `supportC2_total` (`SupportC2.lean`, `66bedcb8`). For every curve over `ℚ` with
+  `2 ≤ n`, `low.length = n` and `F` irreducible over `ℚ(x)`, `supportC2` returns bases and a support that
+  `checkSuppK` accepts:
+  - the bases are C1's global producer `finite` on `C` and on `C.atInf` (the design note of progress 4: the global
+    basis at infinity passes `checkMaxAt`);
+  - the fibres are `fibreC2` over the monic irreducible factors of the discriminant (`factorQ`), and over `t` on
+    `C.atInf`;
+  - the factors' distinctness comes from `factorQ_spec`.
+- **Scope as built:** over `ℚ` only. M4's place producer `fibreP` is over `ℚ`; C6's `Kᵢ` will need its number-field
+  counterpart. The checker, the certificate format and the trust base are unchanged (D-C2-3).
+
+**Tests** (`Test/Adr65C2.lean`, `3963f34f`; 33 s, peak RSS 4.6 GB):
+- `supportC2` on the cusp `y² = x³` passes the real `checkSuppK`, with the places `(e, f) = (2, 1)` over `x = 0` and at
+  infinity.
+- `fibreC2` at the tacnode `y⁴ + y² − x⁴` over `x = 0` passes `checkFibreK`, with three places `(1,1), (1,1), (1,2)`.
+- The θ from `thetaAt` passes `thetaOK`.
+- Negative controls, all rejected: `e` relabelled to 1, a `y`-coefficient perturbed, the place dropped, the separators
+  emptied, and `θ·x` (whose index is divisible by `x`).
+
+**Timings** (interpreted `#eval`, scratch, no lock), for one fibre over `x`:
+
+| curve | places | time |
+|---|---|---|
+| two-level `n = 4` | `(2,1)²` | 77 s |
+| triple point | `(1,1)⁴` | 35 s |
+| tacnode | `(1,1)², (1,2)` | 19 s |
+
+Whole support: the cusp in 0.13 s; the tacnode (three fibres plus infinity) in 63 s. These belong to the producer-speed
+debt (known-debt 45). The precision `NC` is a proof bound and is generous: the two-level curve carries 123 coefficients
+per place.
+
+**Size:** C2 library lines 3,472, plus about 15 net in M4; the stop rule is 15,470.
+
+**Remaining for C2:**
+- lemma-map rows for A-S1–A-S6 and P3′–P6′;
+- factoring the setup that `placeTr_check` and `placeTr_data` duplicate (about 120 lines; untrusted proof code);
+- the gate, with the Schultz test (`m3-schultz`, `acfdf276`) batched in.
+
+CG's obligation (§13.3) waits for CG.
+
 ## 13. Genus 0 (added at the lead's request, 2026-12-13)
 
 ### 13.1 Status today (survey H)
