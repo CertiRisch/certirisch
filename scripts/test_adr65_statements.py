@@ -1,6 +1,6 @@
 """Negative control for Test/Adr65Statements.lean (run: python3 scripts/test_adr65_statements.py).
 
-`Test/Adr65Statements.lean` restates ADR 0065 C1's statements (proposed for sign-off) verbatim, each proved by the
+`Test/Adr65Statements.lean` restates ADR 0065 C1's and C2's statements (C2's pinned 2026-12-14) verbatim, each proved by the
 repository lemma of the same name, with `type_of%` `rfl` and `#same_binders` comparisons. This script shows the
 check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must **fail** to compile, and the unmodified copy
 (and a whitespace-only change) must pass. A copy of `scripts/test_adr25_statements.py`'s driver. Copies are compiled
@@ -89,6 +89,58 @@ PERTURB += [
      "theorem absIrrDecide_complete {C : Curve K}",
      "theorem absIrrDecide_complete (C : Curve K)",
      "a binder kind (only #same_binders catches it)"),
+]
+
+# ADR 0065 C2 (pinned 2026-12-14, the lead's decision 2)
+PERTURB += [
+    ("det_smul_mem_adjoin without the index",
+     "    b.det (fun i : Fin n => θ ^ (i : ℕ)) • s ∈ Algebra.adjoin R {θ} := by",
+     "    s ∈ Algebra.adjoin R {θ} := by",
+     "a stronger, false statement (R[θ] ≠ S in general)"),
+    ("conductor_sup_eq_top without the index hypothesis",
+     "    (hd : b.det (fun i : Fin n => θ ^ (i : ℕ)) ∉ p) :\n    (conductor R θ).comap",
+     "    :\n    (conductor R θ).comap",
+     "a stronger, false statement (θ = 0)"),
+    ("kd_prime with pS ≤ P^(e+1)",
+     "      p.map (algebraMap R S) ≤ Ideal.span (↑(p.map (algebraMap R S)) ∪ {aeval θ g}) ^ e := by",
+     "      p.map (algebraMap R S) ≤ Ideal.span (↑(p.map (algebraMap R S)) ∪ {aeval θ g}) ^ (e + 1) := by",
+     "a stronger, false statement (unramified p)"),
+    ("kd_prime without the conductor hypothesis",
+     "theorem kd_prime (p : Ideal R) [hp : p.IsMaximal] (hp0 : p ≠ ⊥) {θ : S}\n    (hx : (conductor R θ).comap (algebraMap R S) ⊔ p = ⊤) (hθ",
+     "theorem kd_prime (p : Ideal R) [hp : p.IsMaximal] (hp0 : p ≠ ⊥) {θ : S}\n    (hθ",
+     "a stronger, false statement (θ with p dividing the index)"),
+    ("dedekind_unif with e ≥ 1",
+     "(g h F₁ : R[X]) (e : ℕ) (he : 2 ≤ e)",
+     "(g h F₁ : R[X]) (e : ℕ) (he : 1 ≤ e)",
+     "a stronger statement than signed off"),
+    ("dedekind_unif without coprimality",
+     "    (hcop : IsCoprime (g.map (Ideal.Quotient.mk p)) (h.map (Ideal.Quotient.mk p)))\n",
+     "",
+     "a stronger, false statement (h = g)"),
+    ("thetaAt_isSome without irreducibility",
+     "    (hπ : (CPolynomial.toPoly π).Monic) (hirr : Irreducible (CPolynomial.toPoly π)) :\n    (thetaAt",
+     "    (hπ : (CPolynomial.toPoly π).Monic) :\n    (thetaAt",
+     "a stronger statement than signed off"),
+    ("checkFibre_fibreC2 without irreducibility of π",
+     "    (hπm : π.leadingCoeff = 1) (hπi : Irreducible (CPolynomial.toPoly π)) :\n    Risch.GC.K.checkFibreK",
+     "    (hπm : π.leadingCoeff = 1) :\n    Risch.GC.K.checkFibreK",
+     "a stronger, false statement (π = x²)"),
+    ("checkFibre_fibreC2 with C explicit",
+     "theorem checkFibre_fibreC2 (F : FactorDeliverable) (S : IrrCertSystem ℚ W) {C : Curve ℚ}",
+     "theorem checkFibre_fibreC2 (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ)",
+     "a binder kind (only #same_binders catches it)"),
+    ("supportC2_total without F irreducible",
+     "theorem supportC2_total (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ)\n    [hC : Fact (Irreducible C.toPolyK)] (hn",
+     "theorem supportC2_total (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ)\n    (hn",
+     "a stronger, false statement (a reducible F)"),
+    ("supportC2_total without the checker conjunct",
+     "    ∃ B mc Bi mci s, supportC2 F S C = some (B, mc, Bi, mci, s) ∧\n      Risch.GC.K.checkSuppK S C B mc Bi mci s = true := by",
+     "    ∃ B mc Bi mci s, supportC2 F S C = some (B, mc, Bi, mci, s) := by",
+     "a weaker statement than signed off"),
+    ("supportC2_total with 1 ≤ n",
+     "    [hC : Fact (Irreducible C.toPolyK)] (hn : 2 ≤ C.n) (hl : C.low.length = C.n) :",
+     "    [hC : Fact (Irreducible C.toPolyK)] (hn : 1 ≤ C.n) (hl : C.low.length = C.n) :",
+     "a stronger statement than signed off"),
 ]
 
 HONEST = [('unchanged', None, None),
