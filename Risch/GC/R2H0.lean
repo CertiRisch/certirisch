@@ -998,4 +998,63 @@ theorem W1_inv {B : OrderBasis K} {mc : MaxCert K} {p : Poly K} (hB : R2Inv C B 
 
 end W1Inv
 
+section PMax
+
+local notation "A" => Polynomial K
+
+/-- The enlarged order lies in `p⁻¹·Λ`: `p·x ∈ Λ` for `x ∈ Λ''` (`νᵢ = elt(zᵢ)/gᵢ` with `gᵢ ∣ p`). -/
+lemma lam2_pmul {C : Curve K} {B : OrderBasis K} {p : Poly K} [Nontrivial (FF C)]
+    (hF : KR.BasisFacts C B (c1Of C B p)) (hp : tp p ≠ 0) {x : FF C} (hx : InLam2 C B p x) :
+    algebraMap A (FF C) (tp p) * x ∈ KR.ord hF := by
+  obtain ⟨y, w, rfl⟩ := hx
+  rw [mul_add, Finset.mul_sum]
+  refine (KR.ord hF).add_mem ((KR.ord hF).mul_mem ((KR.ord hF).algebraMap_mem _) (KR.elt_mem hF y))
+    ((KR.ord hF).sum_mem fun i _ => ?_)
+  have hg := g2v_ne (B := B) (p := p) hp i
+  have hq : tp p = g2v C B p i * (tp p / g2v C B p i) :=
+    (EuclideanDomain.mul_div_cancel' hg (g2v_dvd_p i)).symm
+  have e : algebraMap A (FF C) (tp p) * (w i • nu C B p i) =
+      algebraMap A (FF C) (w i * (tp p / g2v C B p i)) * KR.elt B C (zcol C B p i) := by
+    rw [nu, Algebra.smul_def]
+    conv_lhs => rw [hq]
+    have e2 : algebraMap A (FF C) (g2v C B p i) * KR.invA C (g2v C B p i) = 1 := KR.mul_invA C hg
+    simp only [map_mul]
+    linear_combination (algebraMap A (FF C) (tp p / g2v C B p i) * algebraMap A (FF C) (w i) *
+      KR.elt B C (zcol C B p i)) * e2
+  rw [e]
+  exact (KR.ord hF).mul_mem ((KR.ord hF).algebraMap_mem _) (KR.elt_mem hF _)
+
+variable {C : Curve K}
+
+/-- **T6 at `p` only** (local form): a round stops on a basis that is maximal at `p` (an integral `x` with
+`p·x ∈ Λ` is in `Λ`). -/
+theorem round_stop_of_pmax_loc {B : OrderBasis K} {p : Poly K} (h : R2InvLoc C B p)
+    (hmaxp : ∀ x : FF C, IsIntegral A x → algebraMap A (FF C) (tp p) * x ∈ B.spanR C → x ∈ B.spanR C) :
+    ∃ c, round C B p = .stop c := by
+  rcases hr : round C B p with c | B' | _
+  · exact ⟨c, rfl⟩
+  · exfalso
+    obtain ⟨h', hdrop⟩ := enlarge_loc' h hr
+    haveI := KR.nontrivial_FF C h.low (by have := h.n2; omega)
+    obtain ⟨-, rfl⟩ := round_enlarge hr
+    have hp : tp p ≠ 0 := h.sqf.ne_zero
+    have hS : Shape C B := ⟨h.denLen, h.den⟩
+    have hcore : R2Core C B := ⟨h.n2, h.low, h.numLen, h.denLen, h.den, h.det, h.one, h.mul⟩
+    have hF : KR.BasisFacts C B (c1Of C B p) := basisFacts_c1 (bridgeCore hcore)
+    have hsub : ∀ j : Fin C.n, (newBOf C B p).elemR C j ∈ B.spanR C := fun j => by
+      refine hmaxp _ (h'.int j) ?_
+      rw [← KR.ord_toSubmodule hF, Subalgebra.mem_toSubmodule]
+      exact lam2_pmul hF hp (new_sub_lam2 hp hS (Submodule.subset_span ⟨j, rfl⟩))
+    have := discDeg_mono h.toCore h'.toCore hsub h'.disc0
+    omega
+  · exact absurd hr round_ne_stuck
+
+theorem round2_of_pmax_loc {B : OrderBasis K} {p : Poly K} (h : R2InvLoc C B p)
+    (hmaxp : ∀ x : FF C, IsIntegral A x → algebraMap A (FF C) (tp p) * x ∈ B.spanR C → x ∈ B.spanR C) (f : ℕ) :
+    ∃ c, round2 C p (f + 1) B = some (B, c) ∧ round C B p = .stop c := by
+  obtain ⟨c, hc⟩ := round_stop_of_pmax_loc h hmaxp
+  exact ⟨c, by rw [round2, hc], hc⟩
+
+end PMax
+
 end Risch.GC.R2
