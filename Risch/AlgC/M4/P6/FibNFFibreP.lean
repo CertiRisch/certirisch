@@ -37,8 +37,7 @@ variable {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.poly)
 
 /-- **The fibre over `π` of degree `≥ 2` passes `checkFibreK`** (core: any `P` with `P.poly = π`). -/
 theorem checkFibre_NFP_core (S : IrrCertSystem ℚ W) (D : Curve ℚ) [Fact (Irreducible D.toPolyK)]
-    (hn : 2 ≤ D.n) (hsm : SmoothProjP D.n (D.toPoly.map (mapRingHom (algebraMap ℚ (AlgebraicClosure ℚ)))))
-    (π : PQ) (hπm : π.leadingCoeff = 1) (hπirr : Irreducible (tp π)) (hP : P.poly = tp π) (hd : P.d = π.natDegree)
+    (hn : 2 ≤ D.n) (π : PQ) (hloc : LocSmooth D π) (hπm : π.leadingCoeff = 1) (hπirr : Irreducible (tp π)) (hP : P.poly = tp π) (hd : P.d = π.natDegree)
     (F : Risch.AlgC.FactorSystem (NF P)) (N : ℕ) :
     checkFibreK S D (powBK D.n) ⟨π, (F.factor (fibAtNF D)).map (placeNFP S D π N),
       M1.sepsOf ((F.factor (fibAtNF D)).map fun ge => M1.coordsNF D.n ge.1)⟩ = true := by
@@ -78,7 +77,7 @@ theorem checkFibre_NFP_core (S : IrrCertSystem ℚ W) (D : Curve ℚ) [Fact (Irr
     (fun w hw => ?_) ?_ (fun i j hij hj => ?_)
   · obtain ⟨ge, hge, rfl⟩ := List.mem_map.1 hw
     obtain ⟨μ, A, B, rg, _, hw, hμdeg, -, -⟩ := hdata ge hge
-    refine ⟨(checkPlace_placeNFP S D hn hsm π hπm hπirr hP hd F N ge hge).1, ?_⟩
+    refine ⟨(checkPlace_placeNFP S D hn π hloc hπm hπirr hP hd F N ge hge).1, ?_⟩
     rw [hw, (placeP_fields S D π μ A B ge.2 N _ rg).1, hμdeg, Nat.mul_mod_right]
   · rw [List.map_map, ← hsum0]
     congr 1

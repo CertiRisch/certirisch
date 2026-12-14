@@ -88,7 +88,7 @@ recorded:
 They are in milestone 3's scope: as `x^k·y/(2−3x²)` on `y² = (3x²−1)(2−3x²)` (squarefree quartic, genus 1; the
 conversion checked numerically at two points), `integrateM3` answers **`integral` (3 log blocks)** on both
 (`~/scratch/fricas-alg/g1/G1.lean`, run 2026-12-14 on `main` at `3129314f`). That run is this check's, not a corpus
-record. The front-end gap is known debt 45 (`notes/known-debt.md`); regression guards for both entries are
+record. The front-end gap is known debt 46 (`notes/known-debt.md`); regression guards for both entries are
 queued for a later gate (branch `alg-multirad-guards`).
 
 ## 5. Neither answered: 72 entries

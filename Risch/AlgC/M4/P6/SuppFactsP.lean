@@ -31,7 +31,7 @@ theorem checkFibre_fibreNFP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (D
   unfold fibreNFP
   rw [dif_pos ⟨h2, hchk⟩]
   haveI := fact_irreducible_of_checkIrrZ π h2 (zcertOf π) hchk
-  exact checkFibre_NFP_core S D hn hsm π hπm hπirr (nfParams_poly π h2 hπm) rfl (F (nfParams π h2)) N
+  exact checkFibre_NFP_core S D hn π (locSmooth_of_smooth D hsm π) hπm hπirr (nfParams_poly π h2 hπm) rfl (F (nfParams π h2)) N
 
 /-- **Every finite fibre of `supportP` passes `checkFibreK`.** -/
 theorem checkFibre_fibreP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (D : Curve ℚ)
@@ -41,7 +41,7 @@ theorem checkFibre_fibreP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (D :
     checkFibreK S D (powBK D.n) (fibreP F S D π N) = true := by
   unfold fibreP
   split_ifs with h1
-  · exact checkFibre_fibreQP S D hn hsm π hπm hπirr h1 N
+  · exact checkFibre_fibreQP S D hn π (locSmooth_of_smooth D hsm π) hπm hπirr h1 N
   · exact checkFibre_fibreNFP F S D hn hsm π hπm hπirr (by omega) N
 
 /-- **P6-S1 for `supportP`.** The computed support has `SuppFacts` on P. -/
@@ -68,8 +68,8 @@ theorem suppFacts_supportP (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (in
   · intro fw hfw
     obtain ⟨πe, hπe, rfl⟩ := List.mem_map.1 hfw
     exact checkFibre_fibreP F S inp.C hn hsm πe.1 (hfac πe hπe).1 (hfac πe hπe).2 N
-  · exact checkFibre_fibreQP S inp.C.atInf (by show 2 ≤ inp.C.n; exact hn)
-      (smoothProjP_atInf inp.C hC hsq hsm) pX hXm hXirr
+  · exact checkFibre_fibreQP S inp.C.atInf (by show 2 ≤ inp.C.n; exact hn) pX
+      (locSmooth_of_smooth _ (smoothProjP_atInf inp.C hC hsq hsm) pX) hXm hXirr
       (by rw [CPolynomial.natDegree_toPoly, show tp (pX : PQ) = X from CPolynomial.X_toPoly, natDegree_X]) N
   · intro i j hi hj hij
     change i < ((factorQ V).map fun πe => fibreP F S inp.C πe.1 N).length at hi

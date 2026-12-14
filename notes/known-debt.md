@@ -1014,7 +1014,31 @@ entry.
   lead's request (2026-12-13: "Record the Round-2 producer's speed (including the n = 5 total) as measured debt
   under decision 5").
 
-## 45. No expression front end combines several radicals into one curve for the milestone runs
+## 45. C2's place producer is slow on large fibres: witness conversion into one `K[z]/(μ)` (measured on the PARI prototype)
+
+- **What:** C2's place producer, measured on the PARI prototype (ADR 0065 §12.6a, §12.7; `~/scratch/adr65/c2/proto/`;
+  `nice 19`, 16 GB scope, no lock, 2026-12-14):
+  - the `n = 5` nodal curve's degree-18 fibre (§10.9a.1): the Newton–Puiseux producer found its places, `(2, 1)` and
+    `(1, 3)`, in **49 min** (2,955 s; `t8.gp` → `t8.out`, once PARI's thread stack was set on the command line). Its
+    checker step (`ckFibre`) did not complete: the run's 2-hour limit expired during it (`rc=124`, recorded after
+    the run finished; an earlier reading of the half-written log said "no recorded exit status").
+  - the same fibre by amendment A (θ-route, `kdw.gp`): the places in 2.3 s (`kd.gp`), but the witness completion
+    did not finish within the run's 90-minute limit;
+  - the nodal quartic's degree-10 fibre: 157 s (Newton–Puiseux), 169 s (θ-route); the cuspidal quartic's degree-9
+    fibre: 71 s and 82 s.
+  In both routes the time goes to writing every witness in one simple extension `K[z]/(μ)` of degree up to
+  `f·deg π` (54 for the `(1, 3)` place): a primitive element's minimal polynomial and a linear solve over it
+  (`toz`, `minpoly`), not to finding the places.
+- **Why it is debt:** the witness format (`PlaceWK`: one `μ` over `K`) is the checker's (D-C2-3: unchanged), so the
+  producer must convert; at fibres of degree ≥ 10 this dominates, and C2's Lean producer will inherit it (and be
+  slower, interpreted).
+- **Suggested fixes (open; none touches the checker):** compute the expansions directly over `K[z]/(μ)` once `μ`
+  (from `resgen`, §12.2 step 2) is known, instead of over a tower and converting; reduce coefficient size
+  (`polredbest`-style choice of the residue generator); lower the precision when `s = ord F_y` is small.
+- **Found by:** ADR 0065 §12.6a and §12.7 (the lead, 2026-12-14: "Record the degree-18 fibre's 49 minutes as
+  producer speed debt").
+
+## 46. No expression front end combines several radicals into one curve for the milestone runs
 
 - **What:** the algebraic milestones' runs (`integrateM1` … `integrateM4`) take an `AlgInput`, a single curve with
   the integrand's coefficients in `y`. Nothing in the library builds one from an expression. The corpus conversion
