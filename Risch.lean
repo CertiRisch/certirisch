@@ -818,6 +818,7 @@ import Risch.GC.C2.PlaceTrCheck
 import Risch.GC.C2.FibreC2
 import Risch.GC.C2.FibreProd
 import Risch.GC.C2.SupportC2
+import Risch.GC.C3.Chain
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
