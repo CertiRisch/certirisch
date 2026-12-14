@@ -312,4 +312,94 @@ theorem tE_integral (hBiint : ∀ j, IsIntegral (Polynomial K) (Bi.elemR C.atInf
 
 end Tilde
 
+/-! ## Every element integral over `K[t]` is a `K[t]`-combination of the `Ẽᵢ` -/
+
+section Span
+
+open HahnSeries
+
+local notation "ι" => algebraMap (Polynomial K) (RatFunc K)
+
+/-- `t^M·p(1/t) = reflect_M(p)` for `deg p ≤ M`. -/
+lemma reflect_sig (M : ℕ) (p : Polynomial K) (hp : p.natDegree ≤ M) :
+    ι (Polynomial.reflect M p) = (RatFunc.X : RatFunc K) ^ M * sigK (ι p) := by
+  have hq : (Polynomial.reflect M p).natDegree ≤ M := by
+    have := Polynomial.natDegree_reflect_le (N := M) (p := p); omega
+  have h := invXev_reflect M (Polynomial.reflect M p) hq
+  rw [Polynomial.reflect_reflect] at h
+  rw [← h, mul_comm]
+  congr 1
+  rw [sigK, sigG_alg, invXev, Polynomial.coe_eval₂RingHom, Polynomial.aeval_def]
+
+variable {C : Curve K} {Bi : OrderBasis K} {W : List (Elt K)}
+
+theorem integral_mem_tE [Nontrivial (FF C.atInf)] {mci : MaxCert K} (hmci : checkMaxAt C.atInf Bi mci = true)
+    (hp : mci.p = pXK) (hli : LinearIndependent (RatFunc K) (fun j : Fin C.atInf.n => Bi.elemR C.atInf j))
+    (hdet : (ofL (numMat Bi C.n) C.n C.n).det ≠ 0) (hden : ∀ j : Fin C.n, lget Bi.den j ≠ 0)
+    (hd : ∀ i : Fin C.n, (W.getD i ([], 1)).2 ≠ 0)
+    (hspan : ∀ x : FF C, IsIntegral (Polynomial K) x → x ∈ eltSpan C C.n W)
+    (hN : (Matrix.of fun i j : Fin C.n =>
+      (RM Bi C.infExp C.n W i j).coeff (kv (Bi := Bi) (E := C.infExp) (n := C.n) W i)).det ≠ 0)
+    (x : FF C.atInf) (hx : IsIntegral (Polynomial K) x) :
+    ∃ b : Fin C.n → Polynomial K, x = ∑ i, b i • tE C Bi W i := by
+  classical
+  have hX : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.X_ne_zero
+  obtain ⟨N, hNint⟩ := exists_pow_integral (psiInf C) (psiInf_of C) hx
+  obtain ⟨p, hpx⟩ := (Submodule.mem_span_range_iff_exists_fun (Polynomial K)).1 (hspan _ hNint)
+  -- `x` through φ: `x = t^N·φ(Σ pᵢ Wᵢ)`
+  have hφ : AC.phiInf C (∑ i, p i • eltVal C (W.getD i ([], 1))) =
+      algebraMap (RatFunc K) (FF C.atInf) ((RatFunc.X : RatFunc K) ^ N)⁻¹ * x := by
+    rw [hpx, map_mul, phi_psi, IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C), AC.phiInf_of,
+      map_pow, RatFunc.algebraMap_X, map_pow, sigK_X, inv_pow]
+  have hxeq : x = algebraMap (RatFunc K) (FF C.atInf) ((RatFunc.X : RatFunc K) ^ N) *
+      AC.phiInf C (∑ i, p i • eltVal C (W.getD i ([], 1))) := by
+    rw [hφ, ← mul_assoc, ← map_mul, mul_inv_cancel₀ (pow_ne_zero _ hX), map_one, one_mul]
+  -- the coordinates in `Bi`
+  have hcomb := phi_comb C Bi hdet hden W hd p
+  obtain ⟨c, hc, hcLB⟩ := locIn_of_integral hmci hp x hx
+  have hcc : ∀ j : Fin C.atInf.n, c j = (RatFunc.X : RatFunc K) ^ N * combCoord C Bi W p j := by
+    have hdiff : ∑ j : Fin C.atInf.n, (c j - (RatFunc.X : RatFunc K) ^ N * combCoord C Bi W p j) • Bi.elemR C.atInf j
+        = 0 := by
+      simp only [Algebra.smul_def, map_sub, sub_mul, Finset.sum_sub_distrib]
+      rw [← hc, sub_eq_zero]
+      conv_lhs => rw [hxeq, hcomb, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun j _ => by rw [← mul_assoc, ← map_mul]
+    intro j
+    exact sub_eq_zero.1 ((Fintype.linearIndependent_iff.1 hli) _ hdiff j)
+  -- the degree bound: `deg pᵢ ≤ N + kᵢ`
+  set k : Fin C.n → ℤ := fun i => kv (Bi := Bi) (E := C.infExp) (n := C.n) W i
+  have hdeg := lead_bound (fun i j => HahnSeries.single (N : ℤ) (1 : K) * RM Bi C.infExp C.n W i j)
+    (fun i => (N : ℤ) + k i)
+    (fun i j => LB_mul (LB_single (K := K) (N : ℤ)) (RM_LB (Bi := Bi) (E := C.infExp) (n := C.n) hdet W hd i j))
+    (by
+      convert hN using 2
+      ext i j
+      rw [Matrix.of_apply, Matrix.of_apply, add_comm, coeff_single_mul_add, one_mul])
+    p (fun j => by
+      have h1 := hcLB j
+      have hLSN : LS ((RatFunc.X : RatFunc K) ^ N) = HahnSeries.single (N : ℤ) (1 : K) := by
+        rw [← LS_X_zpow, zpow_natCast]
+      rw [hcc j, map_mul, LS_combCoord, hLSN, Finset.mul_sum] at h1
+      convert h1 using 2
+      ring)
+  refine ⟨fun i => Polynomial.reflect (N + k i).toNat (p i), ?_⟩
+  have hcoef : ∀ i, ι (Polynomial.reflect (N + k i).toNat (p i)) * (RatFunc.X : RatFunc K) ^ (-(k i)) =
+      (RatFunc.X : RatFunc K) ^ N * sigK (ι (p i)) := by
+    intro i
+    by_cases hp0 : p i = 0
+    · rw [hp0]; simp
+    have hdi := hdeg i hp0
+    have hM : ((N + k i).toNat : ℤ) = N + k i := Int.toNat_of_nonneg (by have := (p i).natDegree.cast_nonneg (α := ℤ); omega)
+    rw [reflect_sig _ _ (by omega), mul_right_comm, ← zpow_natCast, ← zpow_natCast, ← zpow_add₀ hX, hM]
+    congr 2; ring
+  rw [hxeq, map_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [Algebra.smul_def, tE]
+  rw [IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C), map_mul, AC.phiInf_of,
+    IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C.atInf)]
+  simp only [← mul_assoc, ← map_mul]
+  rw [hcoef i]
+
+end Span
+
 end Risch.GC.R2
