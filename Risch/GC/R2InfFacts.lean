@@ -134,4 +134,121 @@ theorem exists_pow_integral {S1 S2 : Type*} [CommRing S1] [CommRing S2] [Algebra
 
 end PoleInf
 
+/-! ## Local regularity at `t = 0` -/
+
+section LocalT
+
+open HahnSeries
+
+local notation "ι" => algebraMap (Polynomial K) (RatFunc K)
+
+lemma lsP_order_zero {P : Polynomial K} (hP : P.coeff 0 ≠ 0) : (lsP P).order = 0 := by
+  have hP0 : P ≠ 0 := fun h => hP (by rw [h, Polynomial.coeff_zero])
+  rw [(lsP_order hP0).1, Polynomial.natTrailingDegree_eq_zero.2 (Or.inr hP)]; rfl
+
+/-- `r = a/q` with `q(0) ≠ 0` and `a` polynomial is regular at `0`; and `LS (a/q)·lsP q = lsP a`. -/
+lemma LS_mul_lsP (r : RatFunc K) (q a : Polynomial K) (hq : q ≠ 0) (h : ι q * r = ι a) : LS r * lsP q = lsP a := by
+  rw [lsP_eq, lsP_eq, ← map_mul, mul_comm, h]
+
+/-- **A rational function with no pole at `0`** has a denominator with nonzero constant term. -/
+lemma lb0_denom (r : RatFunc K) (h : LB 0 (LS r)) : ∃ q a : Polynomial K, q.coeff 0 ≠ 0 ∧ ι q * r = ι a := by
+  by_cases hr : r = 0
+  · exact ⟨1, 0, by simp, by simp [hr]⟩
+  set n := r.num
+  set d := r.denom
+  have hd : d ≠ 0 := RatFunc.denom_ne_zero r
+  have hιd : ι d ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective _ _)).2 hd
+  have hrd : ι d * r = ι n := by
+    have e : r = ι n / ι d := (RatFunc.num_div_denom r).symm
+    rw [e]; field_simp
+  by_cases hd0 : d.coeff 0 ≠ 0
+  · exact ⟨d, n, hd0, hrd⟩
+  push Not at hd0
+  have hn0 : n.coeff 0 ≠ 0 := by
+    intro hn
+    exact Polynomial.not_isUnit_X ((RatFunc.isCoprime_num_denom r).isUnit_of_dvd'
+      (Polynomial.X_dvd_iff.2 hn) (Polynomial.X_dvd_iff.2 hd0))
+  have hLS : LS r ≠ 0 := (map_ne_zero_iff _ (LS : RatFunc K →+* LaurentSeries K).injective).2 hr
+  have hmul := LS_mul_lsP r d n hd hrd
+  have hord := HahnSeries.order_mul hLS (lsP_ne_zero hd)
+  rw [hmul, lsP_order_zero hn0, (lsP_order hd).1] at hord
+  have htr : d.natTrailingDegree ≠ 0 := by
+    intro h0
+    rcases Polynomial.natTrailingDegree_eq_zero.1 h0 with h1 | h1
+    · exact hd h1
+    · exact h1 hd0
+  rcases LB_iff.1 h with h1 | h1
+  · exact absurd h1 hLS
+  · omega
+
+variable {C : Curve K}
+
+/-- **An integral element at infinity has coordinates in `Bi` with no pole at `t = 0`** (`local_mem`). -/
+lemma locIn_of_integral [Nontrivial (FF C.atInf)] {Bi : OrderBasis K} {mci : MaxCert K}
+    (h : checkMaxAt C.atInf Bi mci = true) (hp : mci.p = pXK) (x : FF C.atInf)
+    (hx : IsIntegral (Polynomial K) x) : LocIn C Bi x := by
+  obtain ⟨hmem, hw0⟩ := AC.local_mem h hp x hx
+  set w := CPolynomial.toPoly mci.w
+  have hw : w ≠ 0 := fun h0 => hw0 (by rw [h0, Polynomial.coeff_zero])
+  have hιw : ι w ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective _ _)).2 hw
+  obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun (Polynomial K)).1 hmem
+  refine ⟨fun j => ι (a j) / ι w, ?_, fun j => ?_⟩
+  · have e : algebraMap (RatFunc K) (FF C.atInf) (ι w) * x =
+        ∑ j, algebraMap (RatFunc K) (FF C.atInf) (ι (a j)) * Bi.elemR C.atInf j := by
+      rw [← IsScalarTower.algebraMap_apply, ← ha]
+      exact Finset.sum_congr rfl fun j _ => by rw [Algebra.smul_def, IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K)]
+    calc x = algebraMap (RatFunc K) (FF C.atInf) ((ι w)⁻¹) * (algebraMap (RatFunc K) (FF C.atInf) (ι w) * x) := by
+          rw [← mul_assoc, ← map_mul, inv_mul_cancel₀ hιw, map_one, one_mul]
+      _ = _ := by
+          rw [e, Finset.mul_sum]
+          refine Finset.sum_congr rfl fun j _ => ?_
+          simp only [div_eq_inv_mul]
+          rw [← mul_assoc, ← map_mul]
+  · show LB 0 (LS (ι (a j) / ι w))
+    by_cases ha0 : a j = 0
+    · rw [ha0, map_zero, zero_div, map_zero]; exact LB_zero 0
+    have hr0 : ι (a j) / ι w ≠ 0 := div_ne_zero ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).2 ha0) hιw
+    have hLS : LS (ι (a j) / ι w) ≠ 0 := (map_ne_zero_iff _ (LS : RatFunc K →+* LaurentSeries K).injective).2 hr0
+    have hmul := LS_mul_lsP (ι (a j) / ι w) w (a j) hw (by field_simp)
+    have hord := HahnSeries.order_mul hLS (lsP_ne_zero hw)
+    rw [hmul, lsP_order_zero hw0, add_zero] at hord
+    refine LB_iff.2 (Or.inr ?_)
+    rw [← hord, (lsP_order ha0).1]
+    exact_mod_cast Nat.zero_le _
+
+/-- **Gluing at `t = 0` and away from it**: an element with coordinates in an integral basis regular at `t = 0`,
+and integral after `·tᵐ`, is integral. -/
+lemma integral_of_locIn {Bi : OrderBasis K} (hint : ∀ j, IsIntegral (Polynomial K) (Bi.elemR C.atInf j))
+    {x : FF C.atInf} (hl : LocIn C Bi x) {m : ℕ}
+    (hm : IsIntegral (Polynomial K) (algebraMap (Polynomial K) (FF C.atInf) (Polynomial.X ^ m) * x)) :
+    IsIntegral (Polynomial K) x := by
+  classical
+  obtain ⟨c, hx, hLB⟩ := hl
+  choose q a hq hqa using fun j => lb0_denom (c j) (hLB j)
+  set Q := ∏ j, q j
+  have hQ0 : Q.coeff 0 ≠ 0 := by
+    rw [Polynomial.coeff_zero_eq_eval_zero, Polynomial.eval_prod]
+    exact Finset.prod_ne_zero_iff.2 fun j _ => by rw [← Polynomial.coeff_zero_eq_eval_zero]; exact hq j
+  have hQx : IsIntegral (Polynomial K) (algebraMap (Polynomial K) (FF C.atInf) Q * x) := by
+    rw [hx, Finset.mul_sum]
+    refine IsIntegral.sum _ fun j _ => ?_
+    have hQj : ι Q * c j = ι ((∏ i ∈ Finset.univ.erase j, q i) * a j) := by
+      rw [show Q = (∏ i ∈ Finset.univ.erase j, q i) * q j from (Finset.prod_erase_mul _ _ (Finset.mem_univ j)).symm,
+        map_mul, map_mul, mul_assoc, hqa j]
+    rw [IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C.atInf), ← mul_assoc, ← map_mul, hQj,
+      ← IsScalarTower.algebraMap_apply]
+    exact isIntegral_algebraMap.mul (hint j)
+  have hcop : IsCoprime Q (Polynomial.X ^ m) := by
+    have : IsCoprime Polynomial.X Q :=
+      (Polynomial.irreducible_X.coprime_iff_not_dvd).2 (fun hd => hQ0 (Polynomial.X_dvd_iff.1 hd))
+    exact this.symm.pow_right
+  obtain ⟨u, v, huv⟩ := hcop
+  have : x = algebraMap (Polynomial K) (FF C.atInf) u * (algebraMap (Polynomial K) (FF C.atInf) Q * x) +
+      algebraMap (Polynomial K) (FF C.atInf) v * (algebraMap (Polynomial K) (FF C.atInf) (Polynomial.X ^ m) * x) := by
+    rw [← mul_assoc, ← mul_assoc, ← map_mul, ← map_mul, ← add_mul, ← map_add, huv, map_one, one_mul]
+  rw [this]
+  exact (isIntegral_algebraMap.mul hQx).add (isIntegral_algebraMap.mul hm)
+
+end LocalT
+
 end Risch.GC.R2
