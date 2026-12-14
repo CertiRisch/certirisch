@@ -1037,3 +1037,16 @@ entry.
   (`polredbest`-style choice of the residue generator); lower the precision when `s = ord F_y` is small.
 - **Found by:** ADR 0065 §12.6a and §12.7 (the lead, 2026-12-14: "Record the degree-18 fibre's 49 minutes as
   producer speed debt").
+
+## 46. C2's place producer covers curves over `ℚ` only; C6 needs a number-field version
+
+- **What:** `supportC2` and `supportC2_total` (ADR 0065 C2, `Risch/GC/C2/SupportC2.lean`) are stated and proved for
+  curves over `ℚ`. `fibreC2` runs M4's place producer `fibreP` on the θ-model, and `fibreP` (with
+  `checkFibre_fibreP_loc`, `fibreP_ys`) is over `ℚ`. The other C2 pieces are general: A-S1–A-S6 for a Dedekind
+  extension, the θ search and the transport (`placeTr`, `fibreTr`, `placeTr_check`, `checkFibreK_fibreTr`) over a
+  field `K`.
+- **Why it is debt:** C6 runs over `ℚ` and over the residues' number fields `Kᵢ` (ADR 0065 §6); there, `supportC2` has
+  no counterpart, so C6 has no place producer with totality over `Kᵢ`.
+- **Suggested fix:** a number-field version of the place producer through M4's place producer over number fields
+  (its `ℚ(α)` fibres, `fibreNFP`, lifted to a base `Kᵢ`), then `fibreC2`/`supportC2` over `Kᵢ` with the same transport.
+- **Found by:** the lead, 2026-12-14, at C2's gate ("Record the ℚ-only scope explicitly").
