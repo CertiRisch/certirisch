@@ -177,4 +177,116 @@ lemma sum_w_eq (Bi : OrderBasis K) (hdet : (ofL (numMat Bi C.n) C.n C.n).det ≠
 
 end Sem
 
+section Coords
+
+variable (C : Curve K)
+
+/-- **The producer's coordinates at infinity are the coordinates of `φ(eltVal e)` in `Bi`.** -/
+theorem phiInf_eltVal_coords (Bi : OrderBasis K) (hdet : (ofL (numMat Bi C.n) C.n C.n).det ≠ 0)
+    (hden : ∀ j : Fin C.n, lget Bi.den j ≠ 0) (e : Elt K) (he : e.2 ≠ 0) :
+    AC.phiInf C (eltVal C e) = ∑ j : Fin C.n, algebraMap (RatFunc K) (FF C.atInf)
+      (rv ((locCoords (mkSolver (numMat Bi C.n) C.n) Bi C.infExp C.n e).getD j ⟨0, 1, 0⟩)) * Bi.elemR C.atInf j := by
+  rw [phiInf_eltVal, sum_w_eq C Bi hdet hden]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [rv_locCoords Bi C.infExp C.n e hdet he j]
+  rfl
+
+end Coords
+
+/-! ## The local membership at `t = 0` and the subalgebra `H⁰` -/
+
+section Loc
+
+lemma LB_LS_poly (q : Polynomial K) : LB 0 (LS (algebraMap (Polynomial K) (RatFunc K) q)) := by
+  intro m hm
+  rw [← lsP_eq, lsP_coeff, if_pos hm]
+
+variable (C : Curve K) (Bi : OrderBasis K)
+
+/-- `z ∈ FF C.atInf` has coordinates in `Bi` with no pole at `t = 0`. -/
+def LocIn (z : FF C.atInf) : Prop :=
+  ∃ c : Fin C.atInf.n → RatFunc K,
+    z = ∑ j, algebraMap (RatFunc K) (FF C.atInf) (c j) * Bi.elemR C.atInf j ∧ ∀ j, LB 0 (LS (c j))
+
+variable {C Bi}
+
+lemma locIn_add {z z' : FF C.atInf} (hz : LocIn C Bi z) (hz' : LocIn C Bi z') : LocIn C Bi (z + z') := by
+  obtain ⟨c, rfl, hc⟩ := hz
+  obtain ⟨c', rfl, hc'⟩ := hz'
+  refine ⟨c + c', ?_, fun j => by rw [Pi.add_apply, map_add]; exact LB_add (hc j) (hc' j)⟩
+  rw [← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun j _ => by rw [Pi.add_apply, map_add, add_mul]
+
+lemma locIn_smul {r : RatFunc K} (hr : LB 0 (LS r)) {z : FF C.atInf} (hz : LocIn C Bi z) :
+    LocIn C Bi (algebraMap (RatFunc K) (FF C.atInf) r * z) := by
+  obtain ⟨c, rfl, hc⟩ := hz
+  refine ⟨fun j => r * c j, ?_, fun j => by
+    rw [map_mul]; have := LB_mul hr (hc j); simpa using this⟩
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j _ => by rw [map_mul, mul_assoc]
+
+lemma locIn_mul (m : Fin C.atInf.n → Fin C.atInf.n → Fin C.atInf.n → Polynomial K)
+    (hm : ∀ i j, Bi.elemR C.atInf i * Bi.elemR C.atInf j =
+      ∑ k, algebraMap (RatFunc K) (FF C.atInf) (algebraMap (Polynomial K) (RatFunc K) (m i j k)) * Bi.elemR C.atInf k)
+    {z z' : FF C.atInf} (hz : LocIn C Bi z) (hz' : LocIn C Bi z') : LocIn C Bi (z * z') := by
+  obtain ⟨c, rfl, hc⟩ := hz
+  obtain ⟨c', rfl, hc'⟩ := hz'
+  refine ⟨fun k => ∑ i, ∑ j, c i * c' j * algebraMap (Polynomial K) (RatFunc K) (m i j k), ?_, fun k => ?_⟩
+  · rw [Finset.sum_mul_sum]
+    have : ∀ i j, algebraMap (RatFunc K) (FF C.atInf) (c i) * Bi.elemR C.atInf i *
+        (algebraMap (RatFunc K) (FF C.atInf) (c' j) * Bi.elemR C.atInf j) =
+        ∑ k, algebraMap (RatFunc K) (FF C.atInf) (c i * c' j * algebraMap (Polynomial K) (RatFunc K) (m i j k)) *
+          Bi.elemR C.atInf k := by
+      intro i j
+      rw [show algebraMap (RatFunc K) (FF C.atInf) (c i) * Bi.elemR C.atInf i *
+        (algebraMap (RatFunc K) (FF C.atInf) (c' j) * Bi.elemR C.atInf j) =
+        algebraMap (RatFunc K) (FF C.atInf) (c i * c' j) * (Bi.elemR C.atInf i * Bi.elemR C.atInf j) by
+          rw [map_mul]; ring, hm, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun k _ => by rw [← mul_assoc, ← map_mul]
+    simp only [this, map_sum, Finset.sum_mul]
+    symm
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_comm
+  · rw [map_sum]
+    refine LB_sum _ _ fun i _ => ?_
+    rw [map_sum]
+    refine LB_sum _ _ fun j _ => ?_
+    rw [map_mul, map_mul]
+    have := LB_mul (LB_mul (hc i) (hc' j)) (LB_LS_poly (m i j k))
+    simpa using this
+
+end Loc
+
+section H0
+
+variable (C : Curve K) (Bi : OrderBasis K) (m : Fin C.atInf.n → Fin C.atInf.n → Fin C.atInf.n → Polynomial K)
+  (hm : ∀ i j, Bi.elemR C.atInf i * Bi.elemR C.atInf j =
+    ∑ k, algebraMap (RatFunc K) (FF C.atInf) (algebraMap (Polynomial K) (RatFunc K) (m i j k)) * Bi.elemR C.atInf k)
+  (o : Fin C.atInf.n → Polynomial K)
+  (ho : (1 : FF C.atInf) = ∑ j, algebraMap (RatFunc K) (FF C.atInf) (algebraMap (Polynomial K) (RatFunc K) (o j)) *
+    Bi.elemR C.atInf j)
+
+include ho in
+lemma locIn_one : LocIn C Bi 1 :=
+  ⟨fun j => algebraMap (Polynomial K) (RatFunc K) (o j), ho, fun j => LB_LS_poly (o j)⟩
+
+lemma phiInf_algebraMap_K (a : K) :
+    AC.phiInf C (algebraMap K (FF C) a) =
+      algebraMap (RatFunc K) (FF C.atInf) (algebraMap (Polynomial K) (RatFunc K) (Polynomial.C a)) := by
+  rw [IsScalarTower.algebraMap_apply K (RatFunc K) (FF C), AC.phiInf_of, sigK_const,
+    IsScalarTower.algebraMap_apply K (Polynomial K) (RatFunc K), Polynomial.algebraMap_eq]
+
+/-- **`H⁰`**: the elements of `FF C` integral over `K[x]` (no affine pole) whose image at infinity has
+coordinates in `Bi` with no pole at `t = 0`. -/
+noncomputable def H0 : Subalgebra K (FF C) where
+  carrier := {x | IsIntegral (Polynomial K) x ∧ LocIn C Bi (AC.phiInf C x)}
+  mul_mem' := fun {x y} hx hy => ⟨hx.1.mul hy.1, by rw [map_mul]; exact locIn_mul m hm hx.2 hy.2⟩
+  add_mem' := fun {x y} hx hy => ⟨hx.1.add hy.1, by rw [map_add]; exact locIn_add hx.2 hy.2⟩
+  algebraMap_mem' := fun a => ⟨by
+      rw [IsScalarTower.algebraMap_apply K (Polynomial K) (FF C)]; exact isIntegral_algebraMap, by
+      rw [phiInf_algebraMap_K, ← mul_one (algebraMap (RatFunc K) (FF C.atInf) _)]
+      exact locIn_smul (LB_LS_poly _) (locIn_one C Bi o ho)⟩
+
+end H0
+
 end Risch.GC.R2
