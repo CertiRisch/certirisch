@@ -136,4 +136,51 @@ theorem ld_map (z : FF C) : ld (ψ z) = ψ (z′) * ld (ψ (xF C)) := by
 
 end LdMap
 
+section Order
+
+variable {L : Type} [Field L] [CharZero L]
+
+lemma coeff_order_ne {f : LaurentSeries L} (hf : f ≠ 0) : f.coeff f.order ≠ 0 :=
+  fun h => hf (HahnSeries.coeff_order_eq_zero.1 h)
+
+lemma coeff_ld_pred {f : LaurentSeries L} (hf : f ≠ 0) (h0 : f.order ≠ 0) : (ld f).coeff (f.order - 1) ≠ 0 := by
+  rw [Risch.Hyp.Laurent.coeff_derivative, sub_add_cancel]
+  exact mul_ne_zero (by exact_mod_cast h0) (coeff_order_ne hf)
+
+lemma ld_ne_zero {f : LaurentSeries L} (hf : f ≠ 0) (h0 : f.order ≠ 0) : ld f ≠ 0 := fun h =>
+  coeff_ld_pred hf h0 (by rw [h, HahnSeries.coeff_zero])
+
+/-- `ord(f′) = ord f − 1` when `ord f ≠ 0` (characteristic 0). -/
+lemma order_ld {f : LaurentSeries L} (hf : f ≠ 0) (h0 : f.order ≠ 0) : (ld f).order = f.order - 1 := by
+  have hne := ld_ne_zero hf h0
+  refine le_antisymm (HahnSeries.order_le_of_coeff_ne_zero (coeff_ld_pred hf h0)) ?_
+  by_contra hlt
+  push_neg at hlt
+  have := coeff_order_ne hne
+  rw [Risch.Hyp.Laurent.coeff_derivative] at this
+  refine this ?_
+  rw [HahnSeries.coeff_eq_zero_of_lt_order (by linarith), mul_zero]
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)]
+
+/-- **Trager's Lemma [3] in order form** (thesis p. 49): if `ord ψ(x) = −e` with `e ≥ 1` and `ord ψ(z) = k ≠ 0`, then
+`ord ψ(z′) = k + e`. -/
+theorem order_deriv_inf (ψ : FF C →+* LaurentSeries L) {e : ℕ} (he : 1 ≤ e) (hx : (ψ (xF C)).order = -(e : ℤ))
+    {z : FF C} (hz : z ≠ 0) (hk : (ψ z).order ≠ 0) : (ψ (z′)).order = (ψ z).order + e := by
+  have hψz : ψ z ≠ 0 := (map_ne_zero ψ).2 hz
+  have hψx : ψ (xF C) ≠ 0 := fun h => by
+    rw [h, HahnSeries.order_zero] at hx; omega
+  have hlx := order_ld hψx (by rw [hx]; omega)
+  have hlz := order_ld hψz hk
+  have hldx : ld (ψ (xF C)) ≠ 0 := ld_ne_zero hψx (by rw [hx]; omega)
+  have hmap := ld_map ψ z
+  have hd : ψ (z′) ≠ 0 := fun h => by
+    rw [h, zero_mul] at hmap
+    exact ld_ne_zero hψz hk hmap
+  have := congrArg HahnSeries.order hmap
+  rw [HahnSeries.order_mul hd hldx, hlz, hlx, hx] at this
+  omega
+
+end Order
+
 end Risch.GC.C4b
