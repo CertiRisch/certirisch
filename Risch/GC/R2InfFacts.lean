@@ -489,4 +489,52 @@ theorem einf_eq (hW : W.length = C.n) (hd : ∀ i : Fin C.n, (W.getD i ([], 1)).
 
 end Emit
 
+/-! ## Independence -/
+
+section Indep
+
+open HahnSeries
+
+local notation "ι" => algebraMap (Polynomial K) (RatFunc K)
+
+variable {C : Curve K} {Bi : OrderBasis K} {W : List (Elt K)}
+
+/-- **The `Ẽᵢ` are `K[t]`-independent** (Trager's Laurent matrix is nonsingular). -/
+theorem tE_indep (hli : LinearIndependent (RatFunc K) (fun j : Fin C.atInf.n => Bi.elemR C.atInf j))
+    (hdet : (ofL (numMat Bi C.n) C.n C.n).det ≠ 0) (hden : ∀ j : Fin C.n, lget Bi.den j ≠ 0)
+    (hd : ∀ i : Fin C.n, (W.getD i ([], 1)).2 ≠ 0) (hRM : (RM Bi C.infExp C.n W).det ≠ 0)
+    (a : Fin C.n → Polynomial K) (h : ∑ i, a i • tE C Bi W i = 0) : ∀ i, a i = 0 := by
+  set k : Fin C.n → ℤ := fun i => kv (Bi := Bi) (E := C.infExp) (n := C.n) W i
+  set rvv : Fin C.n → Fin C.atInf.n → RatFunc K := fun i j =>
+    rv ((locCoords (mkSolver (numMat Bi C.n) C.n) Bi C.infExp C.n (W.getD i ([], 1))).getD j ⟨0, 1, 0⟩)
+  have hexp : ∑ i, a i • tE C Bi W i =
+      ∑ j : Fin C.atInf.n, (∑ i, ι (a i) * (RatFunc.X : RatFunc K) ^ (-(k i)) * rvv i j) • Bi.elemR C.atInf j := by
+    have hi : ∀ i, a i • tE C Bi W i =
+        ∑ j : Fin C.atInf.n, (ι (a i) * (RatFunc.X : RatFunc K) ^ (-(k i)) * rvv i j) • Bi.elemR C.atInf j := by
+      intro i
+      rw [tE, phiInf_eltVal_coords C Bi hdet hden _ (hd i), Finset.mul_sum, Finset.smul_sum]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [Algebra.smul_def, Algebra.smul_def, IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C.atInf)]
+      simp only [map_mul, rvv]
+      ring
+    rw [Finset.sum_congr rfl fun i _ => hi i, Finset.sum_comm]
+    exact Finset.sum_congr rfl fun j _ => by rw [← Finset.sum_smul]
+  rw [hexp] at h
+  have hc := (Fintype.linearIndependent_iff.1 hli) _ h
+  have hv : Matrix.vecMul (fun i => LS (ι (a i) * (RatFunc.X : RatFunc K) ^ (-(k i)))) (RM Bi C.infExp C.n W) = 0 := by
+    funext j
+    have := congrArg LS (hc j)
+    rw [map_sum, map_zero] at this
+    rw [Matrix.vecMul, dotProduct, Pi.zero_apply, ← this]
+    exact Finset.sum_congr rfl fun i _ => by rw [RM, TF.ls_eq_rv, ← map_mul]
+  have hz := Matrix.eq_zero_of_vecMul_eq_zero hRM hv
+  intro i
+  have h1 : LS (ι (a i) * (RatFunc.X : RatFunc K) ^ (-(k i))) = 0 := congrFun hz i
+  have h2 : ι (a i) * (RatFunc.X : RatFunc K) ^ (-(k i)) = 0 :=
+    (LS : RatFunc K →+* LaurentSeries K).injective (by rw [h1, map_zero])
+  have h3 : ι (a i) = 0 := (mul_eq_zero.1 h2).resolve_right (zpow_ne_zero _ RatFunc.X_ne_zero)
+  exact (map_eq_zero_iff _ (IsFractionRing.injective _ _)).1 h3
+
+end Indep
+
 end Risch.GC.R2
