@@ -1,0 +1,180 @@
+import Risch.GC.R2Trager
+import Risch.GC.R2HOne
+
+/-!
+# C1 T9: `h = 1` (ADR 0065 §11.4 T9, Lemma C2′ item 1 of §10.3)
+
+The producer's coordinates at infinity are the coordinates in the local basis `Bi` of `φ(eltVal e)` in
+`FF C.atInf` (`phiInf_eltVal_coords`).
+-/
+
+namespace Risch.GC.R2
+
+open CompPoly Polynomial Risch.GC.K Risch.Diag
+open scoped Matrix
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+local notation "tp" => CPolynomial.toPoly
+
+section Lead
+
+open HahnSeries
+
+/-- `a(1/t)` as a Laurent series: `Σ_d a_d·t^{−d}`. -/
+lemma LS_sig (a : Polynomial K) :
+    LS (sigK (algebraMap (Polynomial K) (RatFunc K) a)) =
+      ∑ d ∈ Finset.range (a.natDegree + 1), single (-(d : ℤ)) (a.coeff d) := by
+  rw [show sigK (algebraMap (Polynomial K) (RatFunc K) a) = sigG (algebraMap (Polynomial K) (RatFunc K) a) from rfl,
+    sigG_alg, aeval_eq_sum_range, map_sum]
+  refine Finset.sum_congr rfl fun d _ => ?_
+  rw [Algebra.smul_def, map_mul, map_pow, map_inv₀, LS_X, inv_pow, ← zpow_natCast, ← zpow_neg, single_one_zpow,
+    show LS (algebraMap K (RatFunc K) (a.coeff d)) = HahnSeries.C (a.coeff d) from by
+      rw [RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C, ← lsP_eq]; simp [lsP],
+    HahnSeries.C_apply, single_mul_single, zero_add, mul_one]
+
+lemma coeff_LS_sig_mul (a : Polynomial K) (x : LaurentSeries K) (m : ℤ) :
+    (LS (sigK (algebraMap (Polynomial K) (RatFunc K) a)) * x).coeff m =
+      ∑ d ∈ Finset.range (a.natDegree + 1), a.coeff d * x.coeff (m + d) := by
+  rw [LS_sig, Finset.sum_mul, HahnSeries.coeff_sum]
+  refine Finset.sum_congr rfl fun d _ => ?_
+  rw [coeff_single_mul, sub_neg_eq_add]
+
+/-- **The leading-coefficient bound** (Lemma C2's degree equivalence): rows `R i` with no coefficients below `k i`
+and a nonsingular matrix of the coefficients at `k i`; if `Σᵢ aᵢ(1/t)·R i j` has no pole for every `j`, then
+`deg aᵢ ≤ k i` for every nonzero `aᵢ`. -/
+theorem lead_bound {n : ℕ} (R : Fin n → Fin n → LaurentSeries K) (k : Fin n → ℤ)
+    (hLB : ∀ i j, LB (k i) (R i j))
+    (hN : (Matrix.of fun i j => (R i j).coeff (k i)).det ≠ 0)
+    (a : Fin n → Polynomial K)
+    (h0 : ∀ j, LB 0 (∑ i, LS (sigK (algebraMap (Polynomial K) (RatFunc K) (a i))) * R i j)) :
+    ∀ i, a i ≠ 0 → ((a i).natDegree : ℤ) ≤ k i := by
+  classical
+  by_contra hc
+  push_neg at hc
+  obtain ⟨i1, hi1, hlt⟩ := hc
+  set S := Finset.univ.filter fun i => a i ≠ 0
+  have hS : S.Nonempty := ⟨i1, by simp [S, hi1]⟩
+  set f : Fin n → ℤ := fun i => k i - (a i).natDegree
+  set m := S.inf' hS f
+  have hm : m < 0 := lt_of_le_of_lt (Finset.inf'_le (s := S) f (b := i1) (by simp [S, hi1]))
+    (show f i1 < 0 by simp only [f]; omega)
+  have hmle : ∀ i, a i ≠ 0 → m ≤ k i - (a i).natDegree := fun i hi => Finset.inf'_le f (by simp [S, hi])
+  set lam : Fin n → K := fun i => if a i ≠ 0 ∧ k i - (a i).natDegree = m then (a i).leadingCoeff else 0
+  have hcoef : ∀ j, (∑ i, LS (sigK (algebraMap (Polynomial K) (RatFunc K) (a i))) * R i j).coeff m =
+      ∑ i, lam i * (R i j).coeff (k i) := by
+    intro j
+    rw [HahnSeries.coeff_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [coeff_LS_sig_mul]
+    by_cases ha : a i = 0
+    · simp [lam, ha]
+    have hmi := hmle i ha
+    rw [Finset.sum_eq_single (a i).natDegree]
+    · by_cases heq : k i - (a i).natDegree = m
+      · simp only [lam, ha, heq, ne_eq, not_false_eq_true, and_self, if_true, Polynomial.leadingCoeff]
+        congr 2; omega
+      · have : m + (a i).natDegree < k i := by omega
+        simp only [lam, ha, heq, ne_eq, not_false_eq_true, true_and, if_false, zero_mul]
+        rw [hLB i j _ this, mul_zero]
+    · intro d hd hne
+      have hd' : d < (a i).natDegree := by
+        have := Finset.mem_range.1 hd; omega
+      rw [hLB i j _ (by omega), mul_zero]
+    · intro h; exact absurd (Finset.mem_range.2 (Nat.lt_succ_self _)) h
+  have hvec : Matrix.vecMul lam (Matrix.of fun i j => (R i j).coeff (k i)) = 0 := by
+    funext j
+    rw [Matrix.vecMul, dotProduct, Pi.zero_apply]
+    simp only [Matrix.of_apply]
+    rw [← hcoef j]
+    exact h0 j m hm
+  have hlam := Matrix.eq_zero_of_vecMul_eq_zero hN hvec
+  obtain ⟨i2, hi2S, hi2⟩ := Finset.exists_mem_eq_inf' hS f
+  have hi2a : a i2 ≠ 0 := by simpa [S] using hi2S
+  have : lam i2 = 0 := congrFun hlam i2
+  have heq : k i2 - (a i2).natDegree = m := by simp only [m, hi2, f]
+  simp only [lam, hi2a, ne_eq, not_false_eq_true, true_and, heq, if_true] at this
+  exact hi2a (Polynomial.leadingCoeff_eq_zero.1 this)
+
+/-- The converse: `deg aᵢ ≤ k i` gives no pole. -/
+theorem lead_bound_conv {n : ℕ} (R : Fin n → Fin n → LaurentSeries K) (k : Fin n → ℤ)
+    (hLB : ∀ i j, LB (k i) (R i j)) (a : Fin n → Polynomial K)
+    (hdeg : ∀ i, a i ≠ 0 → ((a i).natDegree : ℤ) ≤ k i) (j : Fin n) :
+    LB 0 (∑ i, LS (sigK (algebraMap (Polynomial K) (RatFunc K) (a i))) * R i j) := by
+  intro m hm
+  rw [HahnSeries.coeff_sum]
+  refine Finset.sum_eq_zero fun i _ => ?_
+  rw [coeff_LS_sig_mul]
+  by_cases ha : a i = 0
+  · simp [ha]
+  refine Finset.sum_eq_zero fun d hd => ?_
+  have := Finset.mem_range.1 hd
+  have h1 := hdeg i ha
+  rw [hLB i j _ (by omega), mul_zero]
+
+end Lead
+
+section Sem
+
+variable (C : Curve K)
+
+/-- `φ(eltVal e) = Σ_r uv(e, r)·wʳ`. -/
+lemma phiInf_eltVal (e : Elt K) :
+    AC.phiInf C (eltVal C e) =
+      ∑ r ∈ Finset.range C.n, algebraMap (RatFunc K) (FF C.atInf) (uv C.infExp e r) * yF C.atInf ^ r := by
+  rw [eltVal, map_sum]
+  refine Finset.sum_congr rfl fun r _ => ?_
+  rw [map_mul, map_pow, AC.phiInf_of, AC.phiInf_y, AC.tInvE, mul_pow, ← mul_assoc, ← map_pow,
+    ← AdjoinRoot.algebraMap_eq, ← map_mul, uv, zpow_neg, zpow_natCast, inv_pow, ← pow_mul]
+
+/-- The numerator matrix of `Bi` over `K(t)`. -/
+noncomputable def NM (Bi : OrderBasis K) : Matrix (Fin C.n) (Fin C.n) (RatFunc K) := (ofL (numMat Bi C.n) C.n C.n).map κ
+
+lemma NM_apply (Bi : OrderBasis K) (i j : Fin C.n) : NM C Bi i j = κ (lget (Bi.num.getD j []) i) := by
+  simp [NM, ofL, numMat, mget, lget, List.getD_eq_getElem?_getD]
+
+/-- **Coordinates in the local basis:** `Σ_r u_r·wʳ = Σ_j κ(den_j)·(N⁻¹u)_j·Bi_j`. -/
+lemma sum_w_eq (Bi : OrderBasis K) (hdet : (ofL (numMat Bi C.n) C.n C.n).det ≠ 0)
+    (hden : ∀ j : Fin C.n, lget Bi.den j ≠ 0) (u : ℕ → RatFunc K) :
+    ∑ r ∈ Finset.range C.n, algebraMap (RatFunc K) (FF C.atInf) (u r) * yF C.atInf ^ r =
+      ∑ j : Fin C.n, algebraMap (RatFunc K) (FF C.atInf)
+        (κ (lget Bi.den j) * (((NM C Bi)⁻¹) *ᵥ (fun r : Fin C.n => u r)) j) * Bi.elemR C.atInf j := by
+  set M := NM C Bi
+  set v := M⁻¹ *ᵥ (fun r : Fin C.n => u r)
+  have hdetM : M.det ≠ 0 := by
+    rw [show M = κ.mapMatrix (ofL (numMat Bi C.n) C.n C.n) from rfl, ← RingHom.map_det]
+    exact κ_ne_zero hdet
+  have hMv : M *ᵥ v = fun r : Fin C.n => u r := by
+    rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.2 hdetM), Matrix.one_mulVec]
+  have hj : ∀ j : Fin C.n, algebraMap (RatFunc K) (FF C.atInf) (κ (lget Bi.den j) * v j) * Bi.elemR C.atInf j =
+      ∑ i : Fin C.n, algebraMap (RatFunc K) (FF C.atInf) (M i j * v j) * yF C.atInf ^ (i : ℕ) := by
+    intro j
+    have hd : κ (lget Bi.den j) ≠ 0 := κ_ne_zero (hden j)
+    unfold OrderBasis.elemR
+    rw [← Fin.sum_univ_eq_sum_range (fun i => algebraMap (RatFunc K) (FF C.atInf)
+      (algebraMap (Polynomial K) (RatFunc K) (tp (lget (Bi.num.getD j []) i))) * yF C.atInf ^ i) C.atInf.n,
+      Finset.sum_mul, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [show M i j = κ (lget (Bi.num.getD j []) i) from NM_apply C Bi i j, κ_apply, κ_apply]
+    rw [κ_apply] at hd
+    set φ := algebraMap (RatFunc K) (FF C.atInf)
+    calc φ (algebraMap (Polynomial K) (RatFunc K) (tp (lget Bi.den j)) * v j) *
+          (φ (algebraMap (Polynomial K) (RatFunc K) (tp (lget (Bi.num.getD j []) i))) * yF C.atInf ^ (i : ℕ) *
+            φ (algebraMap (Polynomial K) (RatFunc K) (tp (lget Bi.den j)))⁻¹)
+        = φ (algebraMap (Polynomial K) (RatFunc K) (tp (lget Bi.den j)) *
+            (algebraMap (Polynomial K) (RatFunc K) (tp (lget Bi.den j)))⁻¹ *
+            (algebraMap (Polynomial K) (RatFunc K) (tp (lget (Bi.num.getD j []) i)) * v j)) * yF C.atInf ^ (i : ℕ) := by
+          simp only [map_mul]; ring
+      _ = _ := by rw [mul_inv_cancel₀ hd, one_mul]
+  rw [Finset.sum_congr rfl fun j _ => hj j, Finset.sum_comm,
+    ← Fin.sum_univ_eq_sum_range (fun r => algebraMap (RatFunc K) (FF C.atInf) (u r) * yF C.atInf ^ r) C.n]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← Finset.sum_mul, ← map_sum]
+  congr 2
+  have := congrFun hMv i
+  simp only [Matrix.mulVec, dotProduct] at this
+  exact this.symm
+
+end Sem
+
+end Risch.GC.R2
