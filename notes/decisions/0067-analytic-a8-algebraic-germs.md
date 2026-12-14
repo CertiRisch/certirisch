@@ -319,3 +319,29 @@ Proposed text (one line, for the README's statement of what is proved):
 
 No publication session was running on 2026-12-13 (`ListAgents`: one peer, the integrator-architecture session), so
 the line is recorded here for it.
+
+## 13. The lead's decisions (2026-12-13)
+
+**Verbatim:**
+
+```
+ADR 0067 decisions: (1) definitions signed off at each stage draft;
+(2) one reading on AlgResult2, milestone 1 via toR2; (3) A8-B yes,
+A8-B′ deferred until after class C's C2 (branch producers there); the
+plane-curve reading takes branch existence as a hypothesis meanwhile;
+(4) order A8-R (gated alone), A8-G, A8-B. Stop rule ~2,800. Add the
+README line to notes/pre-release-plan.md. Proceed with A8-R's draft
+once the 0067 reservation is on main.
+```
+
+**Recorded:**
+- (1) D-Br, D-GR, D-LB, D-GH (and any new definition) are signed off at the draft of the stage that introduces them.
+- (2) A8-G is stated on `AlgResult2`; milestone 1's answers reach it through `toR2`.
+- (3) A8-B (branches of `yⁿ = T`) is in A8; **A8-B′ is deferred** until after ADR 0065's C2 (its branch
+  producers). Until then the plane-curve reading takes the existence of a branch as a hypothesis (as A8-G does for
+  every curve: it quantifies over branches). Milestone 4's A8-R instance uses an input of the shape `yⁿ = T(x)` if
+  `S4` accepts one, otherwise the instance's branch is the one hypothesis left open, recorded.
+- (4) Order: A8-R (gated alone), A8-G, A8-B. **Stop rule: about 2,800 lines** (A8 in total, replacing §7's proposed
+  3,500); without A8-B′ the estimate is 1,450–2,300.
+- The README line is in `notes/pre-release-plan.md` §3 (P8's pending items).
+- A8-R's draft starts once the 0067 row is on `main`.

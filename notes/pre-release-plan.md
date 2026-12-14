@@ -121,6 +121,13 @@ as a synthetic path). `scripts/ci_local/docs_only.sh` does not count a PDF delet
   (`notes/pre-release/secrets.py`). Kept as they are (the lead, 2026-12-03): the author email on
   every commit (mapping it to a GitHub noreply address through filter-repo's mailmap stays
   possible) and the `/home/claude` paths.
+- **A README line for P8 (the lead, 2026-12-13; ADR 0067 §12).** The README's statement of what is proved
+  gets one line on the algebraic side:
+  > The algebraic integrator's realization-based claims (milestones 1–4: every answer holds in every realization
+  > of the curve, `CompleteOn`/`CompleteOn2`) are proved; their non-vacuity (a concrete realization, `ℂ(z, Y)` with
+  > `Y` a branch of `y`) is pending ADR 0067.
+
+  Update or drop the "pending" clause when ADR 0067's stage A8-R (the concrete `AlgReal`) is merged.
 
 ## 4. The publication procedure, executed and rehearsed (2026-12-03)
 
