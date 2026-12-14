@@ -5,7 +5,7 @@ import Risch.Analytic.Coverage
 
 The statements of ADR 0068 stage AC-1 (signed off by the lead 2026-12-14, with D-RF `ratFnC` and D-EO
 `ElementaryOn`, on the condition of positive controls for D-EO, pinned here: `elementaryOn_inv`,
-`elementaryOn_arctan`, `elementaryOn_sqrt`). **Body pins** for D-EO `ElementaryOn`, D-RF `ratFnC` and its helper
+`elementaryOn_arctan`, `elementaryOn_sqrt`; the negative control `gaussian_not_elementaryOn`). **Body pins** for D-EO `ElementaryOn`, D-RF `ratFnC` and its helper
 `polyQ`. Each statement copy is the library text in `∀`-form, proved by the repository theorem of the same name,
 plus `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as ADR 0050's check; the binder kinds
 of a `∀`-type are those of the signature). Negative controls, and the check that the path tests' statements are in
@@ -292,6 +292,15 @@ theorem algC_notElementary_on :
   @_root_.Risch.Analytic.AC1.algC_notElementary_on
 example : type_of% @algC_notElementary_on = type_of% @_root_.Risch.Analytic.AC1.algC_notElementary_on := rfl
 #same_binders algC_notElementary_on _root_.Risch.Analytic.AC1.algC_notElementary_on
+
+-- gaussian_not_elementaryOn
+theorem gaussian_not_elementaryOn :
+    ∀ (hg : risch Tg37 (Lvl.t 0) = .notElementary),
+    ¬ ∃ F : ℂ → ℂ, ElementaryOn Set.univ F ∧
+      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = Complex.exp (-z ^ 2) :=
+  @_root_.Risch.Analytic.AC1.gaussian_not_elementaryOn
+example : type_of% @gaussian_not_elementaryOn = type_of% @_root_.Risch.Analytic.AC1.gaussian_not_elementaryOn := rfl
+#same_binders gaussian_not_elementaryOn _root_.Risch.Analytic.AC1.gaussian_not_elementaryOn
 
 
 end Adr68Check

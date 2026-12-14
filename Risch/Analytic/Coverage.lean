@@ -9,6 +9,7 @@ import Risch.Analytic.TrigGerm2
 import Risch.M2I.Sound
 import Risch.Analytic.Glue
 import Risch.Analytic.Cross
+import Risch.Analytic.Gaussian
 
 /-!
 # ADR 0068, stage AC-1: the analytic-coverage closure batch
@@ -20,7 +21,8 @@ Signed off by the lead, 2026-12-14 (ADR 0068 §2, §8), with D-RF `ratFnC` and D
   set containing it. Its instances: `integrateExpr_notElementary_on`, `routeTrig3_notElementary_on`,
   `routeExpr6_notElementary_on`, `risch_notElementary_on`, `algC_notElementary_on`.
   **Positive controls** (the lead's condition): `elementaryOn_inv` (`log` on `(0, 1)`), `elementaryOn_arctan`
-  (`1/(1 + z²)` on `ℝ`), `elementaryOn_sqrt` (`z/√(1 + z²)` on `ℝ`, an algebraic integrand).
+  (`1/(1 + z²)` on `ℝ`), `elementaryOn_sqrt` (`z/√(1 + z²)` on `ℝ`, an algebraic integrand). **Negative control**:
+  `gaussian_not_elementaryOn` (hypothesis form; instantiated with `gaussian_risch` in `Test/Kernel/ExitExamples.lean`).
 * **AC-1-N** `notElementary_germ_of_generated`, `notElementary_real_of_generated`: any non-elementarity claim made
   in every generated exp/log structure transfers to germs; instances `routeExpr_notElementary_germ`, …,
   `routeExpr6_notElementary_germ`, `routeExpr6_notElementary_real` (with `GCRoute.verdict6_false_holds`).
@@ -488,6 +490,15 @@ theorem algC_notElementary_on {inp : AlgInput} {J : Set ℝ} {s : ℝ} (hs : s �
     (fC : ℂ → ℂ) (hf : AnalyticAt ℂ fC s) (hgf : gGerm hY = mk (s : ℂ) fC hf.meromorphicAt) :
     ¬ ∃ F : ℂ → ℂ, ElementaryOn J F ∧ ∀ t ∈ J, ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = fC z :=
   not_elementaryOn_of_germ hs hf (hgf ▸ hG)
+
+/-- **D-EO's negative control (the Gaussian; ADR 0037 NV1's arrangement).** Given `risch`'s `notElementary` on
+`e^{−x²}`, no function elementary on `ℝ` is an antiderivative of `e^{−z²}`. The hypothesis is discharged by the
+kernel-proved `gaussian_risch` in `Test/Kernel/ExitExamples.lean` (`gaussian_not_elementaryOn_kernel`). -/
+theorem gaussian_not_elementaryOn (hg : risch Tg37 (Lvl.t 0) = .notElementary) :
+    ¬ ∃ F : ℂ → ℂ, ElementaryOn Set.univ F ∧
+      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = Complex.exp (-z ^ 2) := by
+  obtain ⟨ρ, hρ, ht⟩ := gaussian_germ_realization (((0 : ℝ)) : ℂ)
+  exact risch_notElementary_on Tg37 (Lvl.t 0) hg (Set.mem_univ 0) ρ hρ _ (by fun_prop) ht
 
 end Risch.Analytic.AC1
 

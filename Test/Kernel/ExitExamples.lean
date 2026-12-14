@@ -150,6 +150,13 @@ theorem gaussian_germ_not_elementary (z₀ : ℂ) :
       g′ = Risch.Analytic.gaussG z₀ :=
   Risch.Analytic.gaussian_germ_not_elementary z₀ (tg37_eq_Tg ▸ gaussian_risch)
 
+/-- **ADR 0068 D-EO's negative control, instantiated** (the lead, 2026-12-14: cite the kernel-proved theorem
+directly): no function elementary on `ℝ` (`Risch.Analytic.AC1.ElementaryOn`) is an antiderivative of `e^{−z²}`. -/
+theorem gaussian_not_elementaryOn_kernel :
+    ¬ ∃ F : ℂ → ℂ, Risch.Analytic.AC1.ElementaryOn Set.univ F ∧
+      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in nhds (t : ℂ), deriv F z = Complex.exp (-z ^ 2) :=
+  Risch.Analytic.AC1.gaussian_not_elementaryOn (tg37_eq_Tg ▸ gaussian_risch)
+
 theorem expx_over_x_answer_bool : isNotElem (risch T1 (θ / X)) = true := by decide +kernel
 
 /-- **`∫ eˣ/x`: `risch` answers `notElementary`.** -/

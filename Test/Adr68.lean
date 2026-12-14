@@ -5,10 +5,9 @@ import Risch.Rational.Integrate
 /-!
 # ADR 0068, stage AC-1: sanity tests and path tests
 
-* D-EO (`ElementaryOn`): vacuous on `∅` (so the instances use one point of `J`); the Gaussian `e^{−z²}` has no
-  elementary antiderivative on `ℝ` (negative control, through `risch_notElementary_on`, given `risch`'s
-  `notElementary`, which `Test/Kernel/ExitExamples.lean` proves by the kernel); the positive controls give an
-  elementary germ at a point (the definition is not too narrow).
+* D-EO (`ElementaryOn`): vacuous on `∅` (so the instances use one point of `J`); the positive controls give an
+  elementary germ at a point (the definition is not too narrow). The negative control (the Gaussian) is in the
+  library, instantiated with `gaussian_risch` in `Test/Kernel/ExitExamples.lean`.
 * AC-1-R: `∫ 2x/(x² − 2) = log(x² − 2)` on `(−1, 1)` and on `(√2, ∞)`-type intervals (here `(2, 3)`); `∫ 1/x` on
   `(1, 2)`; the run's answers pinned by `#guard` (stand-ins).
 * AC-1-N, AC-1-I: `routeExpr6` on `e^{−x²}` with empty producers answers `notElementary` (pinned by `#guard`),
@@ -41,13 +40,13 @@ theorem inv_elementary_germ :
   obtain ⟨hF, hel⟩ := hEO _ hs
   exact ⟨_, hel, mk_deriv hF inv_an (hd _ hs)⟩
 
-/-- **Negative control (D-EO).** Given `risch`'s `notElementary` on the Gaussian (kernel-proved in
-`Test/Kernel/ExitExamples.lean`), no function elementary on `ℝ` is an antiderivative of `e^{−z²}`. -/
-theorem gaussian_not_elementaryOn (hg : risch Tg37 (Lvl.t 0) = .notElementary) :
+/-- The negative control is in the library (`gaussian_not_elementaryOn`, hypothesis form), instantiated with the
+kernel-proved `gaussian_risch` in `Test/Kernel/ExitExamples.lean` (`gaussian_not_elementaryOn_kernel`). Here: its
+hypothesis is exactly `risch`'s answer, nothing more. -/
+example (hg : risch Tg37 (Lvl.t 0) = .notElementary) :
     ¬ ∃ F : ℂ → ℂ, ElementaryOn Set.univ F ∧
-      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = Complex.exp (-z ^ 2) := by
-  obtain ⟨ρ, hρ, ht⟩ := gaussian_germ_realization (((0 : ℝ)) : ℂ)
-  exact risch_notElementary_on Tg37 (Lvl.t 0) hg (Set.mem_univ 0) ρ hρ _ (by fun_prop) ht
+      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = Complex.exp (-z ^ 2) :=
+  gaussian_not_elementaryOn hg
 
 /-! ## AC-1-R: `integrateRational` -/
 
@@ -165,7 +164,7 @@ end Risch.Analytic.AC1.Tests
 #print axioms Risch.Analytic.AC1.integrateK_germ
 #print axioms Risch.Analytic.AC1.integrateRational_germ
 #print axioms Risch.Analytic.AC1.integrateRational_real
-#print axioms Risch.Analytic.AC1.Tests.gaussian_not_elementaryOn
+#print axioms Risch.Analytic.AC1.gaussian_not_elementaryOn
 #print axioms Risch.Analytic.AC1.Tests.path_rat_log
 #print axioms Risch.Analytic.AC1.Tests.path_routed_gauss
 #print axioms Risch.Analytic.AC1.Tests.path_integrateK

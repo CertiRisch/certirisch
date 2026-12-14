@@ -10,7 +10,7 @@ NAMES = ['not_elementaryOn_of_germ', 'elementaryOn_inv', 'elementaryOn_arctan', 
          'routeExpr_notElementary_germ', 'risch_integral_germ', 'integrateK_germ',
          'integrateRational_germ', 'integrateRational_real',
          'integrateExpr_notElementary_on', 'routeTrig3_notElementary_on', 'routeExpr6_notElementary_on',
-         'risch_notElementary_on', 'algC_notElementary_on']
+         'risch_notElementary_on', 'algC_notElementary_on', 'gaussian_not_elementaryOn']
 EXTRA = {'integrateRational_germ': '(z₀ : ℂ) '}   # the section variable
 def stmt(name):
     i = src.index(f'\ntheorem {name} ') + 1
