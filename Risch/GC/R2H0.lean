@@ -687,4 +687,96 @@ theorem trager_len (Si : Solver K) (Bi : OrderBasis K) (E n : ℕ) :
 
 end Lengths
 
+section W1
+
+/-- The element `1` as `acceptStep` writes it. -/
+def unitElt (n : ℕ) : Elt K := ((List.range n).map fun r => if r = 0 then (1 : Poly K) else 0, 1)
+
+lemma eltVal_unit (C : Curve K) (hn : 1 ≤ C.n) : eltVal C (unitElt C.n) = 1 := by
+  unfold eltVal unitElt ratOf
+  rw [Finset.sum_eq_single 0]
+  · simp only [lget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range (show 0 < C.n by omega)]
+    simp
+  · intro r hr hr0
+    rw [lget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range (Finset.mem_range.1 hr)]
+    simp [hr0]
+  · intro h; exact absurd (Finset.mem_range.2 hn) h
+
+lemma orderOf_nodup (n i0 : ℕ) : (orderOf n i0).Nodup := by
+  unfold orderOf
+  refine List.nodup_cons.2 ⟨fun h => by simp at h, (List.nodup_range).filter _⟩
+
+/-- `acceptStep`'s reordering as a map of `Fin n`. -/
+def sig {n i0 : ℕ} (h : i0 < n) (j : Fin n) : Fin n := ⟨(orderOf n i0).getD j 0, (orderOf_getD h j.2).1⟩
+
+lemma sig_injective {n i0 : ℕ} (h : i0 < n) : Function.Injective (sig h) := by
+  intro a b hab
+  have hl := orderOf_length h
+  simp only [sig, Fin.mk.injEq] at hab
+  rw [List.getD_eq_getElem _ _ (by omega), List.getD_eq_getElem _ _ (by omega)] at hab
+  exact Fin.ext ((orderOf_nodup n i0).getElem_inj_iff.1 hab)
+
+/-- The reordering as an equivalence. -/
+noncomputable def sigE {n i0 : ℕ} (h : i0 < n) : Fin n ≃ Fin n :=
+  Equiv.ofBijective (sig h) (Finite.injective_iff_bijective.1 (sig_injective h))
+
+lemma sig_eq_i0 {n i0 : ℕ} (h : i0 < n) (j : Fin n) : (sig h j : ℕ) = i0 ↔ (j : ℕ) = 0 := by
+  constructor
+  · intro hj; by_contra h0; exact (orderOf_getD h j.2).2.2 h0 hj
+  · intro h0; exact (orderOf_getD h j.2).2.1 h0
+
+lemma W1Of_getD {n i0 : ℕ} (h : i0 < n) (W : List (Elt K)) (j : Fin n) :
+    (W1Of n i0 W).getD j ([], 1) = if (sig h j : ℕ) = i0 then unitElt n else W.getD (sig h j) ([], 1) := by
+  have hl := orderOf_length h
+  show _ = (if ((orderOf n i0).getD j 0) = i0 then unitElt n else W.getD ((orderOf n i0).getD j 0) ([], 1))
+  unfold W1Of
+  rw [List.getD_eq_getElem _ _ (by simp [hl]), List.getElem_map, List.getD_eq_getElem (orderOf n i0) 0 (by omega)]
+  rfl
+
+variable (C : Curve K)
+
+lemma W1_val {i0 : ℕ} (h : i0 < C.n) (W : List (Elt K)) (j : Fin C.n) :
+    eltVal C ((W1Of C.n i0 W).getD j ([], 1)) =
+      if (sig h j : ℕ) = i0 then 1 else eltVal C (W.getD (sig h j) ([], 1)) := by
+  rw [W1Of_getD h]
+  split_ifs
+  · exact eltVal_unit C (by omega)
+  · rfl
+
+/-- **`W1` spans what `W` spans**, `W_{i0}` being a nonzero constant. -/
+theorem eltSpan_W1 {i0 : ℕ} (h : i0 < C.n) (W : List (Elt K)) {c : K} (hc0 : c ≠ 0)
+    (hc : eltVal C (W.getD i0 ([], 1)) = algebraMap K (FF C) c) :
+    eltSpan C C.n (W1Of C.n i0 W) = eltSpan C C.n W := by
+  unfold eltSpan
+  apply le_antisymm
+  · rw [Submodule.span_le]
+    rintro _ ⟨j, rfl⟩
+    dsimp only
+    rw [W1_val C h]
+    split_ifs with hj
+    · have : (1 : FF C) = Polynomial.C c⁻¹ • eltVal C (W.getD (⟨i0, h⟩ : Fin C.n) ([], 1)) := by
+        rw [show ((⟨i0, h⟩ : Fin C.n) : ℕ) = i0 from rfl, hc, Algebra.smul_def,
+          IsScalarTower.algebraMap_apply K (Polynomial K) (FF C), Polynomial.algebraMap_eq,
+          ← map_mul, ← Polynomial.C_mul, inv_mul_cancel₀ hc0, Polynomial.C_1, map_one]
+      rw [this]
+      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨i0, h⟩, rfl⟩)
+    · exact Submodule.subset_span ⟨sig h j, rfl⟩
+  · rw [Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    obtain ⟨j, rfl⟩ := (sigE h).surjective i
+    have hj := W1_val C h W j
+    change eltVal C (W.getD (sig h j) ([], 1)) ∈ _
+    by_cases hj0 : (sig h j : ℕ) = i0
+    · have : eltVal C (W.getD (sig h j) ([], 1)) = Polynomial.C c • eltVal C ((W1Of C.n i0 W).getD j ([], 1)) := by
+        rw [hj, if_pos hj0, hj0, hc, Algebra.smul_def, mul_one,
+          IsScalarTower.algebraMap_apply K (Polynomial K) (FF C), Polynomial.algebraMap_eq]
+      rw [this]
+      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
+    · have : eltVal C (W.getD (sig h j) ([], 1)) = eltVal C ((W1Of C.n i0 W).getD j ([], 1)) := by
+        rw [hj, if_neg hj0]
+      rw [this]
+      exact Submodule.subset_span ⟨j, rfl⟩
+
+end W1
+
 end Risch.GC.R2
