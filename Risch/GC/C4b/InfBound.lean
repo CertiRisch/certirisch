@@ -86,3 +86,21 @@ theorem coord_bound {C : Curve} {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis
   linarith
 
 end Risch.GC.C4b
+
+namespace Risch.GC.C4b
+
+open Polynomial CompPoly Risch.GC
+
+/-- C1's `φ` (`AdjoinRoot.lift`) is G3's (`atInf_equiv`): both send `r ∈ ℚ(x)` to `σ(r)` and `y` to `t^{−E}·y`. -/
+lemma phiInf_eq (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible C.atInf.toPolyK)] :
+    Risch.GC.AC.phiInf C = (Risch.GC.K.phiInf C : FF C →+* FF C.atInf) := by
+  refine AdjoinRoot.ringHom_ext ?_ ?_
+  · ext r
+    simp only [RingHom.comp_apply]
+    rw [← AdjoinRoot.algebraMap_eq, Risch.GC.AC.phiInf_of, RingEquiv.coe_toRingHom, Risch.GC.K.phiInf_algebraMap]
+  · change Risch.GC.AC.phiInf C (yF C) = Risch.GC.K.phiInf C (yF C)
+    rw [Risch.GC.AC.phiInf_y, Risch.GC.K.phiInf_yF, Risch.GC.AC.tInvE, mul_comm]
+    congr 1
+    rw [xF, ← AdjoinRoot.algebraMap_eq, ← map_pow, ← map_inv₀]
+
+end Risch.GC.C4b
