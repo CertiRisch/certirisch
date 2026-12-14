@@ -625,3 +625,188 @@ in AC-2's draft rather than leaving it open-ended. (2) The ADR 0037-style Gaussi
      - `test_adr68_statements.py` passes: "2 positive, 17 negative controls; path-test statement check passed (9
        statements and #guards), 3 negative controls". The Gaussian's path pin became a statement pin, and its path
        control moved to `path_routed_gauss`'s integrand.
+
+## 10. AC-2: draft v1 (2026-12-14), for sign-off
+
+**Lean draft:** `~/scratch/adr68/ac2/DraftAC2.lean`, with a copy in `notes/research/analytic-model/adr68/ac2/`. It
+holds AC-2a's and AC-2c's definitions and statements and compiles against `main` with AC-1. The definitions'
+sanity tests are proved. The main statements' proofs are `sorry` in this scratch draft; they are built only after
+sign-off. AC-2b's statements are given below as Lean shapes, since its per-route forms follow from one generic
+definition (§10.2).
+
+AC-2 has three items:
+- **AC-2a:** A8-G form (b) on superelliptic curves (milestones 1–3, and the S3 part of milestone 4).
+- **AC-2b:** the six routed algebraic `integral` answers in form (a), with each realization constructed (decision 1).
+- **AC-2c:** `integrateRational` (b) with no excluded points (§9.5).
+
+### 10.1 AC-2a: A8-G form (b) on superelliptic curves
+
+**Definitions for sign-off** (Lean texts in the draft):
+
+| | definition | what it is |
+|---|---|---|
+| D-YJ | `branchFn T n a c z = c·exp(log(T(z)/T(a))/n)` | A8-B's branch as a function, continued along any interval through `a` free of real zeros of `T` (there `T(t)/T(a) > 0`) |
+| D-EF | `kxFn ρ a t`, `evalFn ρ e Y t`, `gFn inp Y t` | `AlgReal.kx`, `AlgReal.eval` and `AlgReal.gVal` as functions along a branch function `Y` |
+| D-CL | `ContLogAlg a Y J Z ℓ` | continuous logarithms along `J \ Z` of the answer's log arguments `u(ρ)(t, Y(t))` |
+| D-AF | `algAntiFn a Y ℓ t = v(t, Y(t)) + Σ_b Σ_{μ_b(ρ)=0} Σ_{(c,u)} c(ρ)·ℓ(t)` | the answer's antiderivative along `J` |
+| D-ZA | `exclAlg a Y J` | points of `J` where a log argument or a denominator of the answer vanishes |
+| D-ΛA | `algJumpLattice a = closure {2πi·c(ρ)}` | the jump lattice |
+
+**Sanity tests (proved in the draft):**
+- `algJumpLattice_nil`: with no log blocks the lattice is `0`.
+- `algAntiFn_nil`: with no blocks the antiderivative is `v`.
+- `branchFn_C3_branch`: `branchFn` at `c = 1`, `a = 0` is a branch of `y² = 1 + x³` at `0`, i.e. A8-B's branch.
+
+At the draft of the proofs: `branchFn` is a branch at every point of `J` (`branchFn_branch`). Every branch
+continued along `J` is `ω·branchFn` (from A8-B's `superF_branches`).
+
+**Statements** (Lean texts in the draft):
+- **AC-2a-S `algAnti_interval`:** an answer holding in every realization is, along `branchFn` on `J`, one
+  antiderivative `F : ℝ → ℂ` of `gFn inp Y` on all of `J`. Across `exclAlg a Y J`, which is closed and discrete in
+  `J`, it differs from `algAntiFn a Y ℓ` (for any continuous logarithms `ℓ`) by a locally constant function, with
+  jumps in `algJumpLattice a`. Hypotheses: `superF inp.C = some T`; `J` is open and preconnected; `T` and `den`
+  have no real zero on `J`; `cⁿ = T(t₀)` for some `t₀ ∈ J`.
+- **AC-2a-E `algLogs_exist`:** continuous logarithms exist on every such `J`. This is AC-2a-S's non-vacuity.
+- **AC-2a-M:**
+  - `interval_M2` and `interval_M3`, directly;
+  - `interval_M1`, through `toR2`;
+  - `interval_M4_S3`, on milestone 4's S3 part.
+
+  Each instantiates AC-2a-S with the milestone's `CompleteOn2.sound`. `superF` comes from `superM1_data` or
+  `normC_eq`, as in A8-B's `realization_superM1` and `realization_S3`. The draft shows `interval_M3`; the other
+  three have the same shape.
+
+**Proof plan:**
+1. The family `s ↦ germReal s (germ of branchFn)` is coherent on `J`, since `branchFn` and every answer element are
+   single functions.
+2. At each `t ∈ J \ Z`, A8-G's `germ_holds` gives the germ identity `g = v′ + Σ c·logDeriv u`.
+3. A6c's `cross_local`, `cross_real` (complex form) and `cross_global` are generic in the functions, and are
+   applied with `V = evalFn 0 a.v Y` and `Uᵢ = evalFn ρ cu.2 Y`.
+
+### 10.2 AC-2b: the six routed algebraic `integral` answers, form (a), realizations constructed
+
+**Realizations are constructed, not assumed (decision 1).** Every route's `integral` meaning (`g0kReads`,
+`sqReads`, `gcReads`, `Routed.Holds` on `g0` and `sub`, `G0XResult.Holds`, `Routed5.Holds` on `g0f`) contains the
+existence of a realization in a `′`-closed subfield, with the integrand's value as its source.
+- Read at the values field `F ⊆ M z₀`, as AC-1-N does, the route's soundness theorem (`routeExpr6_sound`)
+  therefore **constructs** a realization `R` in a subfield `K ⊆ F ⊆ M z₀`.
+- The certificate identity holds for every such `R`.
+- No branch-existence proof per route is needed; this replaces §3.2's estimate of +100–200 per route.
+
+**One generic definition replaces the six D-AG-k:**
+- **D-LF (for sign-off).** `logFormGerm V terms ℓ = V + Σ_{(c, u) ∈ terms} c·ℓ u`: a value germ plus logarithm
+  germs, read with chosen local logarithms `ℓ`.
+- **AC-2b-L.** If `f = V′ + Σ c·logDeriv u` in `M z₀` and each `ℓ u` is a local logarithm of `u`, then
+  `(logFormGerm V terms ℓ)′ = f`. This is A5a's `antiGerm_deriv` argument, for any list of terms.
+- Every route's identity is of that form:
+
+| route | identity in `Holds R` | rewritten as `V′ + Σ c·logDeriv u` by | estimate |
+|---|---|---|---|
+| `g0` (ADR 0009) | `R.srcVal f = certVal C R.ρ ic` | A7's `certVal_eq_antiGerm_deriv` (`antiGerm` is `logFormGerm` with root sums) | 100–200 |
+| `sub` (G0Sub) | `R.srcVal f = certVal C R.ρ ic` | the same | 100–200 |
+| `g0f` (ADR 0031) | `CertHolds`: `R.srcVal = certVal C ρ ic` (base tower) | the same | 100–200 |
+| `g0k` (ADR 0017) | `R.srcVal f = (R.ρ v)′ + Σ R.ρ(c)·logDeriv(R.ρ G)` | direct | 150–250 |
+| `sq` (`routeExpr2`) | `R.srcVal = Σ compVal` (`rat` is `certVal`; `log` is `(w·y)′ + Σ c·(logDeriv(a + b·y) − logDeriv(a − b·y))`; `g0` is `certValAt`) | per component | 250–400 |
+| `g0x` (ADR 0028) | `e = G0XFull.val ρ f = (ρ v)′ + c₀·logDeriv(ρ t) + certVal (ρ ∘ up) base` | direct plus `certVal` | 250–400 |
+| `gc` (ADR 0032) | `R.gVal = (R.antider c)′ + R.logPart c ts + Σ R.rootPart c` | unfold `logPart` and `rootPart` | 300–500 |
+
+**Statement template** (one per route `k`; Lean shape, filled at the build from the route's own types):
+
+```lean
+/-- AC-2b-k. A routed `integral` answer of route `k`, read at any germ field where `e` is defined: a realization of
+the routed problem exists inside `M z₀` (constructed by the route's soundness at the values field), and for it and
+any local logarithms of its log arguments, the certificate's antiderivative germ has derivative `e`'s value. -/
+theorem k_germ6 (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (hr : routeExpr6 pr pr2 prF prG e = <route k's integral answer>) (z₀ : ℂ) (S : ExpLog (M z₀))
+    (hdef : e.Defined S (X z₀)) :
+    ∃ (K : IntermediateField ℂ (M z₀)) (hK : ∀ w ∈ K, w′ ∈ K) (R : <route k's realization in K>),
+      ((R.srcVal : K) : M z₀) = e.eval S (X z₀) ∧
+      ∀ ℓ, LogBranchesK z₀ (logTerms_k R) ℓ →
+        (logFormGerm (valueGerm_k R) (logTerms_k R) ℓ)′ = e.eval S (X z₀)
+```
+
+At real points, a corollary for each route through `cbridge` (as AC-1-N6r) reads `e.eval (cS r) (X r)` as the germ
+of the real integrand.
+
+**Path tests:** one routed input per route, with its answer pinned by `#guard` and the producers that answer it.
+Where the existing corpora have such an input, it is reused: `Test/Adr32BChecks.lean` for `gc`, the G0F corpus for
+`g0f`, the Sq corpus for `sq`.
+
+### 10.3 AC-2c: `integrateRational` with no excluded points
+
+```lean
+theorem integrateRational_real_all (f : RatFn ℚ) (c : IntegralCert ℚ) (h : integrateRational f = .integral c)
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hpole : ∀ t ∈ J, (f.toRatFunc.denom.map (algebraMap ℚ ℝ)).eval t ≠ 0) :
+    (∀ t ∈ J, ∀ aG ∈ c.logs, (aG.2.toPoly.map (algebraMap ℚ ℝ)).eval t ≠ 0) ∧
+    ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (ratFnC f t).re t) ∧ ∃ C : ℝ, ∀ t ∈ J,
+      F t = (ratFnC c.v t).re +
+        (c.logs.map fun aG => (aG.1 : ℝ) * Real.log |(aG.2.toPoly.map (algebraMap ℚ ℝ)).eval t|).sum + C
+```
+
+The plan is §9.5's. It follows from AC-1-R (b) once `Z = ∅`. **Estimate:** 150–250.
+
+### 10.4 Statement check, tests and checklist
+
+- **Statement check:** `Test/Adr68Statements.lean` grows by AC-2's block, from `gen_stmts.py`. Body pins: D-YJ,
+  D-EF, D-CL, D-AF, D-ZA, D-ΛA, D-LF. Copies: AC-2a-S, AC-2a-E, AC-2a-M, AC-2b-L, the seven AC-2b-k instances,
+  AC-2c.
+- **Negative controls** (each false):
+  - AC-2a-S without `hTJ`: `y² = x` on `(−1, 1)` has no branch at `0`.
+  - `algJumpLattice` read as `⊥`: false for a non-real `c(ρ)`.
+  - `branchFn` with `/2` for `/n`: false for `n = 3`.
+  - AC-2b-L without the local-logarithm hypothesis.
+  - Each AC-2b-k without its log part: false on its path input.
+  - AC-2c with `hpole` dropped: false for `1/x` on `(−1, 1)`.
+- **Path tests:**
+  - AC-2a on `y² = x³ + 1` (`C3`) on `(0, ∞)`, with milestone 3's answer on an `integral` input pinned by `#guard`;
+  - one input per AC-2b route;
+  - AC-2c on `2x/(x² − 2)` on `(−1, 1)` and on `(2, 3)`.
+- **Checklist:**
+  - **Item 1:** the branches and logarithms are quantified; the realizations come from the routes' soundness.
+  - **Item 2, degenerate cases:**
+    - `T` with a real zero in `J`, excluded by `hTJ`, with a test that it is needed;
+    - an answer with no blocks: `algAntiFn_nil`, `algJumpLattice_nil`;
+    - `n = 2` and `n ≥ 3`.
+  - **Item 10, non-vacuity:** `algLogs_exist`; A8-B's `realization_superM1` and `realization_S3`; the routes'
+    realization existence, which is part of their own meaning.
+- The failure-site table and mutation run at the build. The draft's failure sites are below.
+
+| failure site | excluded by |
+|---|---|
+| the branch is not continued along `J` (a jump of `Y` itself) | `branchFn`, `algAnti_interval` |
+| the continued branch is not a branch of the curve | `branchFn_C3_branch`, `algAnti_interval` |
+| no continuous logarithms exist (vacuous hypothesis) | `algLogs_exist` |
+| jumps claimed where no logs exist | `algJumpLattice_nil` |
+| a milestone's answer is not covered | `interval_M3`, `algAnti_interval` |
+| `integrateRational`'s formula fails at an interior point | `integrateRational_real_all` |
+
+### 10.5 Size and stop rule
+
+| item | estimate |
+|---|---|
+| AC-2a | 1,200–2,500 |
+| AC-2b | 1,250–2,150 (one generic D-LF; per-route rewriting lemmas; realizations from soundness) |
+| AC-2c | 150–250 |
+| statement check, tests | 400–700 |
+| **AC-2** | **3,000–5,600** |
+
+§8 had AC-2 at 3,000–6,600 with constructed realizations. The soundness route lowers AC-2b's upper bound. The stop
+rule is AC-2's upper bound plus 15% (decision 3): **6,450**.
+
+### 10.6 For the lead's sign-off
+
+1. **Definitions:**
+   - D-YJ `branchFn`;
+   - D-EF `kxFn`, `evalFn`, `gFn`;
+   - D-CL `ContLogAlg`;
+   - D-AF `algAntiFn`;
+   - D-ZA `exclAlg`;
+   - D-ΛA `algJumpLattice`;
+   - D-LF `logFormGerm`. This one replaces §3.2's per-route D-AG-k: one definition, plus a rewriting lemma per
+     route.
+2. **The statements** in §10.1–§10.3.
+3. **AC-2b's realizations from the routes' soundness at the values field.** This satisfies decision 1
+   (constructed, not hypothesized) without a branch-existence proof per route.
+4. **Order of the build:** AC-2c first (small), then AC-2a, then AC-2b. Each part's commits stay separate. One
+   gate at AC-2's end, as for a milestone (rule 12).
