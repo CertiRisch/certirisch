@@ -2,6 +2,7 @@ import Risch.GC.C3.Defs
 import Risch.GC.C3.Trager
 import Risch.AlgC.M4.P3.HermProof
 import Risch.AlgC.M1.P2
+import Risch.GC.C3.Lcm
 
 /-!
 # ADR 0065 C3-S1, C3-S2: the derivative matrix on C1's basis
@@ -81,5 +82,101 @@ lemma cramer_sum (hlen : ∀ k < C.n, (B.num.getD k []).length ≤ C.n) (P : Lis
   simp only [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at hl
   rw [← Finset.sum_mul, ← map_sum, hl, map_mul, toPoly_mdet]
   ring
+
+section Matrix
+
+variable {mc : MaxCert}
+
+lemma detN_ne (hmax : Risch.GC.K.BasisFacts C B mc) : tp (mdet (nmT B C.n) C.n) ≠ 0 :=
+  Risch.Poly.toPoly_ne_zero hmax.det
+
+/-- `coord`'s denominator before reduction. -/
+lemma den0_ne (hmax : Risch.GC.K.BasisFacts C B mc) {j : ℕ} (hj : j < C.n) :
+    tp (resP C * lget B.den j * lget B.den j * mdet (nmT B C.n) C.n) ≠ 0 := by
+  have hd := Risch.Poly.toPoly_ne_zero (hmax.order.den_ne j hj)
+  simp only [CPolynomial.toPoly_mul]
+  exact mul_ne_zero (mul_ne_zero (mul_ne_zero (resP_ne (C := C) hmax.order.valid.1 hmax.order.valid.2) hd) hd)
+    (detN_ne hmax)
+
+lemma coord_facts (hmax : Risch.GC.K.BasisFacts C B mc) {j : ℕ} (hj : j < C.n) (k : ℕ) :
+    tp (coord C B j k).2 ≠ 0 ∧
+      tp (coord C B j k).1 * tp (resP C * lget B.den j * lget B.den j * mdet (nmT B C.n) C.n) =
+        tp (lget B.den k * mdet (colReplV (nmT B C.n) C.n k (wnum C B j)) C.n) * tp (coord C B j k).2 ∧
+      IsCoprime (tp (coord C B j k).1) (tp (coord C B j k).2) :=
+  red_facts _ _ (den0_ne hmax hj)
+
+lemma derivC_E_facts (hmax : Risch.GC.K.BasisFacts C B mc) :
+    tp (derivC C B).E ≠ 0 ∧ (∀ j < C.n, ∀ k < C.n, tp (coord C B j k).2 ∣ tp (derivC C B).E) ∧
+      ∀ D, (∀ j < C.n, ∀ k < C.n, tp (coord C B j k).2 ∣ D) → tp (derivC C B).E ∣ D := by
+  have hrows : ∀ row ∈ (List.range C.n).map (fun j => (List.range C.n).map fun k => coord C B j k),
+      ∀ c ∈ row, tp c.2 ≠ 0 := by
+    intro row hrow c hc
+    simp only [List.mem_map, List.mem_range] at hrow
+    obtain ⟨j, hj, rfl⟩ := hrow
+    simp only [List.mem_map, List.mem_range] at hc
+    obtain ⟨k, -, rfl⟩ := hc
+    exact (coord_facts hmax hj k).1
+  obtain ⟨h1, -, h3, h4⟩ := fold2_facts _ 1 (by rw [CPolynomial.toPoly_one]; exact one_ne_zero) hrows
+  refine ⟨h1, fun j hj k hk => h3 _ (List.mem_map.2 ⟨j, List.mem_range.2 hj, rfl⟩) _
+    (List.mem_map.2 ⟨k, List.mem_range.2 hk, rfl⟩), fun D hD => h4 D (by rw [CPolynomial.toPoly_one]; exact one_dvd _)
+    fun row hrow c hc => ?_⟩
+  simp only [List.mem_map, List.mem_range] at hrow
+  obtain ⟨j, hj, rfl⟩ := hrow
+  simp only [List.mem_map, List.mem_range] at hc
+  obtain ⟨k, hk, rfl⟩ := hc
+  exact hD j hj k hk
+
+lemma mget_derivC {j k : ℕ} (hj : j < C.n) (hk : k < C.n) :
+    mget (derivC C B).M j k = (coord C B j k).1 * (derivC C B).E / (coord C B j k).2 := by
+  simp [derivC, mget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hj,
+    List.getElem?_range hk]
+
+/-- **`E·bⱼ′ = Σₖ Mⱼₖ bₖ`** for `derivC` on C1's basis. -/
+theorem derivC_matId (hmax : Risch.GC.K.BasisFacts C B mc) {j : ℕ} (hj : j < C.n) :
+    ιA (tp (derivC C B).E) * (bE C B j)′ =
+      ∑ k ∈ Finset.range C.n, ιA (tp (mget (derivC C B).M j k)) * bE C B k := by
+  obtain ⟨hl, hn⟩ := hmax.order.valid
+  obtain ⟨hE0, hEd, -⟩ := derivC_E_facts hmax
+  set E := tp (derivC C B).E
+  set den0 := tp (resP C * lget B.den j * lget B.den j * mdet (nmT B C.n) C.n)
+  have hden0 : ιA den0 ≠ 0 := fun h => den0_ne hmax hj ((map_eq_zero_iff _ (algebraMap_injective C)).1 h)
+  -- each term
+  have hterm : ∀ k < C.n, ιA (tp (mget (derivC C B).M j k)) * bE C B k =
+      ιA E * (ιA den0)⁻¹ * (ιA (tp (mdet (colReplV (nmT B C.n) C.n k (wnum C B j)) C.n)) *
+        yval C (B.num.getD k [])) := by
+    intro k hk
+    obtain ⟨hc2, hcross, -⟩ := coord_facts hmax hj k
+    have hdk := Risch.Poly.toPoly_ne_zero (hmax.order.den_ne k hk)
+    have hc2' : ιA (tp (coord C B j k).2) ≠ 0 := fun h => hc2 ((map_eq_zero_iff _ (algebraMap_injective C)).1 h)
+    have hdk' : ιA (tp (lget B.den k)) ≠ 0 := fun h => hdk ((map_eq_zero_iff _ (algebraMap_injective C)).1 h)
+    have hM : tp (mget (derivC C B).M j k) * tp (coord C B j k).2 = tp (coord C B j k).1 * E := by
+      rw [mget_derivC hj hk, Risch.Poly.toPoly_div', CPolynomial.toPoly_mul, mul_comm]
+      exact EuclideanDomain.mul_div_cancel' hc2 (dvd_mul_of_dvd_right (hEd j hj k hk) _)
+    have hMF := congrArg ιA hM
+    have hcF := congrArg ιA hcross
+    simp only [map_mul, CPolynomial.toPoly_mul] at hMF hcF
+    have hb : ιA (tp (lget B.den k)) * bE C B k = yval C (B.num.getD k []) := by
+      rw [bE, mul_comm, mul_assoc, inv_mul_cancel₀ hdk', mul_one]
+    have hm0 : ιA (tp (mget (derivC C B).M j k)) * ιA den0 =
+        ιA E * (ιA (tp (lget B.den k)) * ιA (tp (mdet (colReplV (nmT B C.n) C.n k (wnum C B j)) C.n))) := by
+      apply mul_right_cancel₀ hc2'
+      simp only [den0, CPolynomial.toPoly_mul, map_mul] at hcF ⊢
+      linear_combination (ιA (tp (resP C)) * ιA (tp (lget B.den j)) * ιA (tp (lget B.den j)) *
+        ιA (tp (mdet (nmT B C.n) C.n))) * hMF + (ιA E) * hcF
+    rw [← hb, eq_div_of_mul_eq hden0 hm0]
+    field_simp
+  rw [Finset.sum_congr rfl fun k hk => hterm k (Finset.mem_range.1 hk), ← Finset.mul_sum,
+    cramer_sum hmax.order.len _ (by unfold wnum; rw [length_yreduce]), yval_wnum hl hn j
+      (Risch.Poly.toPoly_ne_zero (hmax.order.den_ne j hj))]
+  have hD : ιA den0 = ιA (tp (resP C)) * ιA (tp (lget B.den j)) ^ 2 * ιA (tp (mdet (nmT B C.n) C.n)) := by
+    simp only [den0, CPolynomial.toPoly_mul, map_mul]; ring
+  rw [hD] at hden0 ⊢
+  have hne : ∀ p : ℚ[X], p ≠ 0 → ιA p ≠ 0 := fun p hp h => hp ((map_eq_zero_iff _ (algebraMap_injective C)).1 h)
+  have h1 := hne _ (resP_ne (C := C) hl hn)
+  have h2 := hne _ (Risch.Poly.toPoly_ne_zero (hmax.order.den_ne j hj))
+  have h3 := hne _ (detN_ne hmax)
+  field_simp
+
+end Matrix
 
 end Risch.GC.C3
