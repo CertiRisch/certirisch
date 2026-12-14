@@ -2330,3 +2330,235 @@ integrand has an elementary integral; the answer is always `integral`. Two route
 | P | lines and conics with a point 500–1,000; Legendre's algorithm with a proof (find a point or certify none) 1,500–3,000; parametrization over `K(√d)` 500–1,000; singular rational curves via `L(P)` / adjoints 1,500–3,000; transport through the birational map 800–1,500 | 4,800–9,500 |
 
 These are rough: no prototype and no survey of the rational integrator's transport interface yet.
+
+## 14. C3: Hermite reduction on the integral basis (design v1, 2026-12-14, for sign-off)
+
+### 14.1 What exists, and what C3 adds
+
+- **The checker is reused unchanged.** GI-D1's `checkDeriv` and `checkHerm` (`Risch/GCInt/Defs.lean`, ADR 0032) take any
+  `OrderBasis`, and their soundness (`deriv_bE`, `herm_sound`, `Risch/GCInt/Herm.lean`) needs no maximality. C3 adds
+  no checker and no trust-base change.
+- **P3's producer is half generic.** `sysMat`, `solveModV`, `hermStep` and `hermLoop` (`M4/P3/HermP.lean`) depend only on
+  `(n, V, T, M)`. Only `derivP` (the power basis), `hermV` (which calls `derivP`), and the proofs' H1/H3 are tied to class
+  P: H1 (`val_EFx_le`) and H3 (`dvd_of_trager`, `det_coprime`) are proved through smoothness of the plane model and
+  `ℂ_p`-points.
+- **C3 adds:**
+  - a derivative matrix for a general basis;
+  - H1 and H3 for C1's maximal basis, with no smoothness, by Trager's own argument, which is stated for any
+    integral basis;
+  - the totality of Hermite reduction on that basis.
+
+### 14.2 The mathematics (Trager's thesis, pp. 45–48, checked against the page images, 2026-12-14)
+
+- **`E`.** Trager p. 45: "Let `E` be the least common denominator of `wᵢ′` for all `i`."
+- **Lemma [1]** (p. 45): "If `v_p w ≥ 0` and `v_p(z − a) > 0` then `v_p(z − a)w′ ≥ 0`."
+  - Hence `E` is squarefree (Trager: "Fortunately that is always the case").
+  - So `V := rad(g.d·E)` satisfies condition (4) with `U = 1`: `E | UV`, `gcd(U, V) = 1`, `gcd(V, V′) = 1`.
+- **Lemma [2]** (pp. 46–47): "If `u` is a nonzero function such that `v_p u ≠ 0` and `p` is a finite place … then
+  `v_p u′ = v_p u − r` where `r` is the ramification index."
+  - Trager proves it in the completion at `p`: `x = a₀ + a_r t^r + …`.
+  - We use C2's checked expansions for this: `fibre_complete` gives every prime over `π` an expansion `ε` whose
+    `t`-order is that prime's valuation, and `fibreC2` gives a checked fibre for every monic irreducible `π`.
+- **Uniqueness modulo `V`** (pp. 46–47, system (6)/(11)). Suppose the `Sᵢ = UV^{k+1}(wᵢ/V^k)′` were not a local integral
+  basis at `V`.
+  - Then (7)–(8) give `F = Σ UTᵢwᵢ/V^k` with `v_pF < v_p(1/V^{k−1})` at some `p` over `V`.
+  - Lemma [2] then gives `v_pF′ < v_p(1/V^k)`, while (8) writes `F′ = G/V^k` with `G` integral. This is a
+    contradiction.
+  - "Thus the determinant of the coefficient matrix must be relatively prime to `V`" (p. 48).
+- **Characteristic 0** is used in Lemma [2] (the order `j ≠ 0` survives `i·cᵢ`). C3 is over `ℚ`, like `checkHerm`.
+
+### 14.3 Exact texts: definitions (untrusted producers; draft `~/scratch/adr65/c3/draft/Draft.lean`, sha256 `8fd1e205…`)
+
+- **C3-D1 `derivC C B : DerivW`.** For each `j`:
+  - `P_j` is the power-basis coordinates of `R·d_j²·w_j′`, where `w_j = N_j(y)/d_j`, `F_y·Q ≡ R (mod F)` (P3's
+    `resP`, `qP`), and `y′ = −F_x·Q/R`. Then
+    `P_j = yreduce(R·(d_j·∂ₓN_j − d_j′·N_j) − d_j·∂_yN_j·(F_x·Q mod F))`.
+  - The coordinates on `B` are by Cramer on `Nmᵀ` (`Nm_{kl}` = the `y^l`-coefficient of `N_k`):
+    `c_{jk} = d_k·det(Nmᵀ with column k := P_j) / (R·d_j²·det Nm)`, reduced by the gcd.
+  - `E` is the monic lcm of the reduced denominators, and `M_{jk} = c_{jk}·E` (an exact division).
+- **C3-D2 `hermC C B g : HermW`.** This is `hermP` with `derivC` in place of `derivP`:
+  - `V = monic(rad(g.d·E))`, `T = V/E`, `N = deg g.d + 1`;
+  - `hermLoop n V T M (N − 1) (g.c·V^N/g.d)`, unchanged;
+  - `h = (L.1, V^{N−1})`, `r = (L.2, V)`, and the Bézout pair of `(V, V′)`.
+
+### 14.4 Exact texts: statements (draft, with `sorry` in scratch only)
+
+Context: `{C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}`, and GI-D6's local instance
+(`FF C` with the extension of `d/dx`).
+
+- **C3-S1 `checkDeriv_derivC`**: `checkMax C B mc = true → checkDeriv C B (derivC C B) = true`.
+- **C3-S2 `squarefree_derivC_E`** (Lemma [1]): `checkMax C B mc = true → Squarefree (tp (derivC C B).E)`.
+- **C3-S3 `val_deriv`** (Lemma [2]): for `P : HeightOneSpectrum (OC C)` and `z ≠ 0` with `valuation P z ≠ 1`,
+  `valuation P z′ = valuation P z * ofAdd (P.asIdeal.ramificationIdx ℚ[X])`.
+- **C3-S4 `dvd_of_trager_C`** (pp. 46–47).
+  - Hypotheses: `checkMax C B mc = true`, `V ≠ 0`, `IsCoprime V V′`, `IsCoprime U V` and `T·E = U·V`;
+    `hM : ∀ i, ιA E * (bE C B i)′ = Σₖ ιA (M i k) * bE C B k`; and `1 ≤ k`.
+  - Conclusion: if `V | zCoord C Bv U V T M k j` for every `j`, then `V | Bv i` for every `i`.
+  - `zCoord` is P3's, which is basis-free.
+- **C3-S5 `det_coprime_C`** (p. 48): under the same hypotheses, `IsCoprime (trMat U V T M k).det V`.
+- **C3-S6 `checkHerm_hermC`** (C3's totality): `checkMax C B mc = true → g.d ≠ 0 →
+  checkHerm C B (derivC C B) g (hermC C B g) = true`.
+
+The full Lean texts are in the draft (§14.3's file).
+
+### 14.5 Pre-sign-off checklist
+
+**1. Rule 9c.** The witnesses are `B` and `mc` (C1's certificate) and `DerivW` and `HermW`, all produced and all checked
+by `checkDeriv`/`checkHerm`. `C` is problem data. `g` (the integrand's coordinates on `B`) is computed by the run from
+`f` and the witness `B` (C6's source check, GI's `checkSource`); C3 receives it and never chooses it.
+
+**2. Degenerate settings** (machine-checked: `Tests.lean`, `Deg.lean`):
+
+| case | result |
+|---|---|
+| `g.c = 0` | passes `checkHerm` (zero `h`) |
+| `g.d = 1` (no finite poles) | passes (zero steps, `V = rad(E)`) |
+| `g.d` coprime to `E` | passes |
+| `g.d` with a square factor (`(x² + 2)²`) | passes |
+| non-maximal `B` (the power bases of `y² = x³`, `y² = x⁵`) | still passes on the tested `g` |
+| characteristic `p`, zero derivation | out of scope: `checkHerm` is over `ℚ` with `d/dx` |
+
+The non-maximal row needs comment. For radical curves the matrix is diagonal and system (11)'s determinant
+`Π(k − cᵢ)` never vanishes. So `checkMax` is a sufficient hypothesis of S1–S6, not shown to be necessary. It is used by
+S2 and S4 (integrality, through `span_eq_integralClosure`).
+
+**3. Honest-input controls.** These pass `checkDeriv` and `checkHerm` with `E` squarefree:
+- the cusp `y² = x³` (`E = x`, exactly);
+- the tacnode `y⁴ + y² − x⁴`;
+- the triple-point cubic;
+- `y³ = x⁷ + 1 + xy` (`E` of degree 14);
+- the two-level `n = 4` curve;
+- the smooth cubic `y³ = x³ + 1`, where `derivC`'s `E` has the same degree as `derivP`'s, so class P agrees.
+
+**4. No unstated signatures.** D1, D2 and S1–S6 are stated above. The chain rule for an expansion
+(`d/dt ε(z) = ε(z′)·dε(x)/dt`) is an internal lemma of S3, whose exact form will be fixed at the build.
+
+**5. Path coverage.** `hermC` has one path: `derivC`, then `hermV`, then the loop, then the Bézout pair. The end-to-end
+test is `∫ dx/(x·y)` on the cusp, where `1/(xy) = (y/x)/x³` gives `g = e₁/x³`; it passes the real `checkHerm`.
+
+**6. Stand-ins.** None. Every test runs the computed `derivC`, `hermC` and C1's `finite`.
+
+**7. Failure-site table** (for `checkHerm C B (derivC C B) g (hermC C B g) = true`):
+
+| failure site | excluded by |
+|---|---|
+| `checkDeriv` fails (shape, a zero `dᵢ`, `E = 0`, the row identities) | `checkDeriv_derivC` |
+| `E ∤ V`, so `T = V/E` is inexact | `squarefree_derivC_E` |
+| Cramer modulo `V` is wrong: `det` not invertible mod `V` | `det_coprime_C`, `dvd_of_trager_C` |
+| a step's numerator is not divisible by `V` | `dvd_of_trager_C`, `checkHerm_hermC` |
+| `r.d` is not squarefree, or the Bézout pair fails | `checkHerm_hermC` (`V = rad(…)`, P3's `normXgcd_inv`) |
+| `g.d = 0` | `checkHerm_hermC`'s hypothesis `g.d ≠ 0` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0065-class-c.md --section "14.5 Pre-sign-off checklist" --draft
+~/scratch/adr65/c3/draft/Draft.lean`: "failure-site check passed (6 rows)", exit 0.
+
+**8. Mutation table** (shared harness: `python3 scripts/mutate_common.py ~/scratch/adr65/c3/draft/mutants.json --root
+~/scratch/wt-adr65c2b`, run under `scripts/heavy_run.sh`; exit code 0):
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (6.4 s, peak 5305 MB)
+M1 wnum without R: 4 #guard failures, 0 other errors -> caught
+M2 coord without d_k: 4 #guard failures, 0 other errors -> caught
+M3 coord den with one d_j: 4 #guard failures, 0 other errors -> caught
+M4 coord with column 0: 5 #guard failures, 0 other errors -> caught
+M5 lcm as product: 3 #guard failures, 0 other errors -> caught
+M6 E := 1: 5 #guard failures, 0 other errors -> caught
+M7 no gcd reduction: 5 #guard failures, 0 other errors -> caught
+M8 V without E: 3 #guard failures, 0 other errors -> caught
+M9 one step fewer: 4 #guard failures, 0 other errors -> caught
+M10 r.d = V²: 4 #guard failures, 0 other errors -> caught
+M11 T = V: 4 #guard failures, 0 other errors -> caught
+M12 fxQ without Q: 5 #guard failures, 0 other errors -> caught
+summary: 12 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors []
+```
+
+The checkers' own negative controls in the tests (`M` perturbed, `E·x`, `h` perturbed, `r.d²`) are all rejected.
+
+**Timings** (interpreted `#eval`, scratch, no lock), `derivC` plus `hermC` per curve:
+
+| curve | time |
+|---|---|
+| cusp | 36 ms |
+| triple point | 0.4 s |
+| tacnode | 1.0 s |
+| two-level | 1.5 s |
+| `y³ = x⁷ + 1 + xy` | 3.0 s |
+
+### 14.6 Estimate
+
+| piece | lines |
+|---|---|
+| D1–D2 (the draft) | 100–150 |
+| S1: Cramer correctness of the coordinates, `F_y·Q ≡ R`, and the exact division by the lcm | 500–900 |
+| the chain rule for C2's expansions, and S3 (Lemma [2]) | 400–800 |
+| S2 (Lemma [1]): Dedekind (`mem_integers_of_valuation_le_one`) with S3 at every height-one prime, through `fibreC2` and `fibre_complete` | 300–600 |
+| S4: H3 in valuation form, reusing P3's `order_wronskian` | 400–800 |
+| S5: P3's `det_coprime` skeleton | 100–200 |
+| S6: P3's `deriv_vval`, `loop_val`, `checkHerm_of_val` and `solve_correct` generalized from `powB` to `B` | 300–600 |
+| tests and the statement check | 200–300 |
+| **total** | **2,300–4,350** |
+
+The total is within §7's row (2,500–5,000); the stop rule (30 % over the upper estimate) is 6,500 lines.
+
+### 14.7 Decisions (for the lead's sign-off)
+
+- **D-C3-1.** The definitions C3-D1 and C3-D2 as written (untrusted producers). The checker and the trust base are
+  unchanged.
+- **D-C3-2.** The route for S2–S4: valuations at the height-one primes of `O`, each realized by a C2 expansion
+  (`fibreC2` at the prime's `π`, then `fibre_complete`), as Trager does in the completion.
+  - This is over `ℚ` only, as `checkHerm` and C2's producer are. `Kᵢ` waits for known-debt 47's number-field place
+    producer.
+  - The alternative, smoothness and `ℂ_p`-points as in P3, does not apply to singular models.
+- **D-C3-3.** The statements C3-S1 to C3-S6 as written, to be pinned in `Test/Adr65Statements.lean` before C3's gate,
+  as C1's and C2's were.
+
+### 14.8 The C3 build (branch `adr65-c3b`, worktree `~/scratch/wt-adr65c3b`; 2026-12-14)
+
+**Status: C3-S1 to C3-S6 are proved**, with no `sorry`. The axioms are `propext`, `Classical.choice` and `Quot.sound`
+(`#print axioms` on `checkHerm_hermC`, `det_coprime_C`, `val_deriv`, `squarefree_derivC_E`, `checkDeriv_derivC`,
+`dvd_of_trager_C`).
+
+| statement | Lean name | file | commit |
+|---|---|---|---|
+| chain rule along an expansion (Trager p. 47) | `eps_deriv` | `C3/Chain.lean` | `adfefb15` |
+| Lemma [2] in series form | `order_eps_deriv`, `order_eps_deriv_ge` | `C3/Order.lean` | `0e70b836` |
+| **S3** (Lemma [2], valuation form) | `val_deriv` (with `val_deriv_core`) | `C3/Val.lean` | `a8090cae` |
+| **S4** (uniqueness mod `V`) | `dvd_of_trager_C` | `C3/Trager.lean` | `5bac6811` |
+| **S5** (`det` coprime to `V`) | `det_coprime_C` | `C3/Trager.lean` | `365d37b3` |
+| D1, D2 (verbatim from the draft) | `derivC`, `hermC` | `C3/Defs.lean` | `71eaec6d` |
+| **S1** | `checkDeriv_derivC` (with `derivC_matId`) | `C3/DerivC.lean`, `C3/Lcm.lean` | `f5ab4bd9` |
+| **S2** (Lemma [1]) | `squarefree_derivC_E` | `C3/Lemma1.lean` | `12b31fa6` |
+| **S6** (totality) | `checkHerm_hermC` | `C3/HermC.lean` | `ed415d66` |
+
+**How D-C3-2 was realized.** At each height-one prime `P` of `O`:
+- `exists_under` gives the monic irreducible `π` below `P`;
+- C1's `finite` gives the basis, `fibreC2` gives a checked fibre at `π`, and `fibre_complete` gives an expansion `ε`
+  at `P`, with `v_P = exp(−ord ε)` (`valuation_eq`) and `e_P = w.e`.
+
+`v_P(π) = exp(−e_P)` comes from Mathlib's `ramificationIdx_eq_multiplicity`. Lemma [2] is proved on power series,
+where Mathlib has no Laurent-series derivative:
+- every `z` is written as `Q(x, y)/q(x)` (`exists_biv`);
+- the cleared identity is `D²·ε(z′)·X′ = N′D − ND′`;
+- P3's `order_wronskian` then gives the orders.
+
+**Proposed amendment: S3 v2 (for the lead's sign-off).** As proved, `val_deriv` has two more hypotheses than the
+signed-off text: `(hn : 2 ≤ C.n) (hl : C.low.length = C.n)`.
+- They are needed because the route builds a basis (C1's `round2_total`) and a fibre (`fibreC2`), both stated for
+  valid curves.
+- S1, S2 and S4 to S6 are unaffected: their hypothesis `checkMax C B mc = true` implies both, through
+  `BasisFacts.order.valid`.
+- The statement stays true without them for any curve whose `FF C` is a function field. But proving that would need
+  a basis-free route (completions at a prime of a Dedekind domain), which Mathlib does not yet support for
+  derivations.
+- The ADR's statement check will pin the v2 text.
+
+**Size.** 1,696 library lines in `Risch/GC/C3/` (11 files), against the estimate of 2,300–4,350 (§14.6) and the
+stop rule of 6,500.
+
+**Tests.** `Test/Adr65C3.lean` (`f575f138`): 4.8 s, peak 4.7 GB. These are §14.5's draft tests, now run against the
+library definitions. A deliberately false guard fails, so the guards execute.
+
+**Remaining before C3's gate:**
+- the statement pin of S1–S6 in `Test/Adr65Statements.lean`, with controls, as a diff for the lead's approval;
+- the lemma-map rows;
+- both after C2's follow-up gate lands on `main`, so that they build on C2's pin and rows.

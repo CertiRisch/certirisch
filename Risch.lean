@@ -818,6 +818,15 @@ import Risch.GC.C2.PlaceTrCheck
 import Risch.GC.C2.FibreC2
 import Risch.GC.C2.FibreProd
 import Risch.GC.C2.SupportC2
+import Risch.GC.C3.Chain
+import Risch.GC.C3.Order
+import Risch.GC.C3.Val
+import Risch.GC.C3.Trager
+import Risch.GC.C3.Defs
+import Risch.GC.C3.DerivC
+import Risch.GC.C3.Lcm
+import Risch.GC.C3.Lemma1
+import Risch.GC.C3.HermC
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
