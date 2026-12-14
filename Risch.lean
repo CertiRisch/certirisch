@@ -826,6 +826,7 @@ import Risch.GC.C3.Defs
 import Risch.GC.C3.DerivC
 import Risch.GC.C3.Lcm
 import Risch.GC.C3.Lemma1
+import Risch.GC.C3.HermC
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
