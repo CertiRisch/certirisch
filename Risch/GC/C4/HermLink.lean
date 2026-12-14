@@ -1,10 +1,11 @@
-import Risch.GC.C4.Root
+import Risch.GC.C4.Root2
 
 /-!
 # ADR 0065 C4 meets C3: `hermC`'s remainder satisfies C4's hypotheses
 
 * `hermC_V_monic`, `hermC_V_coprime`: `hermC`'s `V = monic(rad(g.d·E))` is monic and squarefree (`g.d ≠ 0`, C1's basis);
-* **`readFin_root_hermC`**: C4-S1 for `hermC`'s remainder, with no hypothesis on `V` left.
+* **`readFin_root_hermC`**, **`root_readFin_hermC`**: C4-S1 and C4-S2 for `hermC`'s remainder, with no hypothesis on `V`
+  left.
 -/
 
 set_option linter.unusedSectionVars false
@@ -45,5 +46,14 @@ theorem readFin_root_hermC (hB : checkMax C B mc = true) (g : BElt) (hg : g.d �
     ∃ v, readFinC C B (hermC C B g).r (ofK w) = some v ∧
       evalMod w.μ (resFinC C.n mc (hermC C B g).r) (nred w.μ (pC (1 / (w.e : ℚ)) * v)) = 0 :=
   readFin_root C B mc hB _ (hermC_V hB g hg).2 (hermC_V hB g hg).1 π hπ w hw
+
+/-- **C4-S2 on `hermC`'s remainder** (C3 → C4, no hypothesis on `V` left). -/
+theorem root_readFin_hermC (hB : checkMax C B mc = true) (g : BElt) (hg : g.d ≠ 0) (z : AlgebraicClosure ℚ)
+    (hz : Polynomial.aeval z (tp (resFinC C.n mc (hermC C B g).r)) = 0) :
+    ∃ π ∈ (Risch.AlgC.factorQ (hermC C B g).r.d).map (·.1), ∃ w ∈ (fibreC2 F S C B mc π).places, ∃ v,
+      readFinC C B (hermC C B g).r (ofK w) = some v ∧
+      ∃ σ : AdjoinRoot (tp w.μ) →+* AlgebraicClosure ℚ,
+        σ (AdjoinRoot.mk _ (tp (nred w.μ (pC (1 / (w.e : ℚ)) * v)))) = z :=
+  root_readFin C B mc hB _ (hermC_V hB g hg).2 (hermC_V hB g hg).1 z hz
 
 end Risch.GC.C4
