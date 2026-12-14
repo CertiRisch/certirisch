@@ -109,6 +109,48 @@ lemma taylor_unif (P : Ideal S) [hP : P.IsPrime] (g : R[X]) (b u : S) (hg' : aev
   · exact hg' h
   · exact hu2 h
 
+omit [IsDedekindDomain S] in
+/-- An element outside a maximal ideal `P` is a unit mod `Pᵉ` (an inverse `v` with `h·v − 1 ∈ Pᵉ`). -/
+lemma exists_inv_mod_pow {P : Ideal S} (hP : P.IsMaximal) {h : S} (hh : h ∉ P) (e : ℕ) :
+    ∃ v : S, h * v - 1 ∈ P ^ e := by
+  obtain ⟨y, x, hx, hyx⟩ := hP.exists_inv hh
+  refine ⟨y * ∑ k ∈ Finset.range e, x ^ k, ?_⟩
+  have h1 : y * h = 1 - x := by rw [← hyx]; ring
+  have : h * (y * ∑ k ∈ Finset.range e, x ^ k) - 1 = -(x ^ e) := by
+    rw [← mul_assoc, mul_comm h y, h1, mul_neg_geom_sum]; ring
+  rw [this]
+  exact (Ideal.neg_mem_iff _).2 (Ideal.pow_mem_pow hx e)
+
+/-- **F4 (combining finitely many primes).** If `M` hits every class mod each `Pᵢ^{eᵢ}`, and for each `i` some element
+of `M` lies outside `Pᵢ` but in every other `Pⱼ^{eⱼ}`, then `M` hits every class mod all of them at once. -/
+lemma exists_mem_sub_mem_forall (M : Subalgebra R S) {ι : Type*} [DecidableEq ι] (s : Finset ι)
+    (P : ι → Ideal S) (e : ι → ℕ) (hmax : ∀ i ∈ s, (P i).IsMaximal)
+    (hloc : ∀ i ∈ s, ∀ t : S, ∃ a ∈ M, t - a ∈ P i ^ e i)
+    (hsep : ∀ i ∈ s, ∃ h ∈ M, h ∉ P i ∧ ∀ j ∈ s, j ≠ i → h ∈ P j ^ e j) (t : S) :
+    ∃ a ∈ M, ∀ i ∈ s, t - a ∈ P i ^ e i := by
+  classical
+  -- the idempotent-like elements `E i ∈ M`
+  have hE : ∀ i ∈ s, ∃ E ∈ M, E - 1 ∈ P i ^ e i ∧ ∀ j ∈ s, j ≠ i → E ∈ P j ^ e j := by
+    intro i hi
+    obtain ⟨h, hM, hnot, hoth⟩ := hsep i hi
+    obtain ⟨v, hv⟩ := exists_inv_mod_pow (hmax i hi) hnot (e i)
+    obtain ⟨m, hm, hvm⟩ := hloc i hi v
+    refine ⟨h * m, M.mul_mem hM hm, ?_, fun j hj hji => Ideal.mul_mem_right _ _ (hoth j hj hji)⟩
+    have : h * m - 1 = (h * v - 1) - h * (v - m) := by ring
+    rw [this]
+    exact Ideal.sub_mem _ hv (Ideal.mul_mem_left _ _ hvm)
+  choose! E hEM hE1 hE0 using hE
+  choose! a haM hat using fun i hi => hloc i hi t
+  refine ⟨∑ i ∈ s, E i * a i, M.sum_mem fun i hi => M.mul_mem (hEM i hi) (haM i hi), fun i hi => ?_⟩
+  rw [← Finset.add_sum_erase s _ hi]
+  have : t - (E i * a i + ∑ j ∈ s.erase i, E j * a j) =
+      (t - a i) - (E i - 1) * a i - ∑ j ∈ s.erase i, E j * a j := by ring
+  rw [this]
+  refine Ideal.sub_mem _ (Ideal.sub_mem _ (hat i hi) (Ideal.mul_mem_right _ _ (hE1 i hi))) ?_
+  refine Submodule.sum_mem _ fun j hj => ?_
+  obtain ⟨hji, hj⟩ := Finset.mem_erase.1 hj
+  exact Ideal.mul_mem_right _ _ (hE0 j hj i hi (Ne.symm hji))
+
 end Filtration
 
 end Risch.GC.C2
