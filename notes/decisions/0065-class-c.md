@@ -2161,6 +2161,25 @@ enough precision, passes `checkPlaceK` through any basis. It uses the Hensel con
 `e := s + 1`, `hensel_conj_of`) and the order readings (`sord_eq_of_approx`). The precision is set from
 `e·(v_π(disc) + v_π(Dall))`.
 
+**Progress 3 (2026-12-14): P3′'s core is proved** (`Complete.lean`, `cb8b334d`): `checkPlaceK_of_series`, a
+completeness lemma for the place check through any basis `B`, stated with true series. C2 library lines: 1,596.
+
+**The transport plan (P3′, the rest).** For each place `wθ` that M4's producer gives on the θ-model at `π`:
+1. `Yθ`, the exact `θ`-series: the Hensel root of `wθ`'s check (`exists_hensel_root`). `εθ : FF(Cθ) → L((t))`.
+2. `χ : FF(Cθ) ≃ FF C`, `Y ↦ θ` (`thetaCurve_toPoly`; bijective because `y ∈ K(x)[θ]`), and `ε_C := εθ ∘ χ⁻¹`.
+3. `ys_C`: `y = Σ ρᵢ(x) θⁱ` with `ρ = V⁻¹c`, where `c` is `y`'s `B`-coordinates (polynomial, by Cramer from `B`'s
+   matrix) and `V` is `thetaMat`; the denominator is `d(θ)`, and `d(α) ≠ 0`. Executable: the truncated series of
+   `Σ (adj V·c)ᵢ(x(t)) θ(t)ⁱ` times the inverse of `d(x(t))` (a new `sinvT`, with an `Approx` lemma).
+4. `unif`, `resgen` and the separators: `wθ`'s `powBK`-coordinates `v` become `B`-coordinates by
+   `toB v = Σ vᵢ·powC u i`. The values agree (`zOC (toB v) = χ(v(x, Y))`), so
+   `numT C B w Y_C (toB v) = ε_C(element)·denT`, with the element's series of order `1` (or value `z`) read back
+   from `wθ`'s check (`sord_approx`).
+5. Precision. `s = ord ε_C(F_y(y)) ≤ e·v_π(N(F_y(y)))`, by `Algebra.dvd_algebraMap_intNorm_self`. The norm is
+   computable as the determinant of multiplication by `F_y(y)` in the `y`-power basis. `ord denT = e·v_π(Dall)`.
+   `M4`'s producer is called with `N` above both.
+6. P4′: `checkFibreK_of_named` on the transported places, the degree sum carried over from `Cθ`'s fibre
+   (the same `e` and `μ`), and the separators transported as in item 4.
+
 ## 13. Genus 0 (added at the lead's request, 2026-12-13)
 
 ### 13.1 Status today (survey H)
