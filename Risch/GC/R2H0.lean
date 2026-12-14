@@ -495,4 +495,92 @@ theorem hOfK_eq_one (hA : AbsIrr C) (hn2 : 2 ≤ C.n) (hl : C.low.length = C.n) 
 
 end HOne
 
+section Base
+
+lemma eltVal_eq_elemR (C : Curve K) (B : OrderBasis K) (j : Fin C.n) (e : Elt K) (h1 : e.1 = B.num.getD j [])
+    (h2 : e.2 = lget B.den j) : eltVal C e = B.elemR C j := by
+  unfold eltVal OrderBasis.elemR ratOf
+  rw [h1, h2, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun r _ => ?_
+  rw [κ_apply, κ_apply, div_eq_mul_inv, map_mul]; ring
+
+lemma eltSpan_eltsOf (C : Curve K) (B : OrderBasis K) : eltSpan C C.n (eltsOf B C.n) = B.spanR C := by
+  unfold eltSpan OrderBasis.spanR
+  congr 1
+  ext x
+  simp only [Set.mem_range]
+  constructor
+  · rintro ⟨i, rfl⟩
+    exact ⟨i, (eltVal_eq_elemR C B i _ (by simp [eltsOf, getD_map_range _ i.2])
+      (by simp [eltsOf, getD_map_range _ i.2])).symm⟩
+  · rintro ⟨i, rfl⟩
+    exact ⟨i, eltVal_eq_elemR C B i _ (by simp [eltsOf, getD_map_range _ i.2]) (by simp [eltsOf, getD_map_range _ i.2])⟩
+
+end Base
+
+section Run
+
+open Risch.GC.KR
+
+/-- The run's facts from Trager's normalization on the two Round-2 bases: the normalized basis, its span (the
+integral closure), its nonsingular matrices, and `h = 1`. -/
+theorem trager_run_facts (C : Curve K) (hA : AbsIrr C) (hn2 : 2 ≤ C.n) (hl : C.low.length = C.n)
+    {B : OrderBasis K} {mc : MaxCert K} {p : Poly K} (hB : R2Inv C B p) (hmc : checkMax C B mc = true)
+    {Bi : OrderBasis K} {mci : MaxCert K} (hBi : R2InvLoc C.atInf Bi pXK) (hmci : checkMaxAt C.atInf Bi mci = true)
+    (tfuel : ℕ) :
+    ∃ W kk, trager (mkSolver (numMat Bi C.n) C.n) Bi C.infExp C.n
+        (max tfuel (tragerFuel (mkSolver (numMat Bi C.n) C.n) Bi C.infExp C.n (eltsOf B C.n))) (eltsOf B C.n) =
+          some (W, kk) ∧ hOfK kk = 1 ∧ kk.length = C.n ∧ W.length = C.n ∧ (∀ e ∈ W, e.2 ≠ 0) ∧
+      eltSpan C C.n W = B.spanR C ∧ (RM Bi C.infExp C.n W).det ≠ 0 ∧
+      (Matrix.of fun i j : Fin C.n =>
+        (RM Bi C.infExp C.n W i j).coeff (kv (Bi := Bi) (E := C.infExp) (n := C.n) W i)).det ≠ 0 ∧
+      kk = (W.map fun e => kRow (locCoords (mkSolver (numMat Bi C.n) C.n) Bi C.infExp C.n e)).map (·.1) := by
+  haveI : Nontrivial (FF C) := nontrivial_FF C hl (by omega)
+  haveI : Nontrivial (FF C.atInf) := nontrivial_FF C.atInf hBi.low (by have := hBi.n2; omega)
+  have hdetBi : (ofL (numMat Bi C.n) C.n C.n).det ≠ 0 := hBi.det
+  have hdenBi : ∀ j : Fin C.n, lget Bi.den j ≠ 0 := fun j => (hBi.den j j.2).1
+  have hW0 : (eltsOf B C.n).length = C.n := eltsOf_length B C.n
+  have hd0 : ∀ e ∈ eltsOf B C.n, e.2 ≠ 0 := by
+    intro e he
+    simp only [eltsOf, List.mem_map, List.mem_range] at he
+    obtain ⟨j, hj, rfl⟩ := he
+    exact (hB.den j hj).1
+  have h0 := det_RM_eltsOf_ne_zero (E := C.infExp) B hB.det (fun j hj => (hB.den j hj).1) hdetBi
+    (fun j hj => (hBi.den j hj).1)
+  obtain ⟨W, kk, htr, hWl, hWd, hdetRM, hkMat, hkk⟩ :=
+    trager_T8 (E := C.infExp) (by omega) hdetBi (eltsOf B C.n) hW0 hd0 h0 tfuel
+  have hspanW : eltSpan C C.n W = B.spanR C := by
+    rw [trager_span C hdetBi _ h0 _ (eltsOf B C.n) W kk hW0 hd0 rfl htr, eltSpan_eltsOf]
+  have hspan : ∀ x : FF C, IsIntegral (Polynomial K) x ↔ x ∈ eltSpan C C.n W := fun x => by
+    rw [hspanW, span_eq_integralClosure_red C B mc hmc, Subalgebra.mem_toSubmodule, mem_integralClosure_iff]
+  have hfI := checkMaxAt_basis hmci
+  have hli : LinearIndependent (RatFunc K) (fun j : Fin C.atInf.n => Bi.elemR C.atInf j) := by
+    have := (bK hfI).linearIndependent
+    rwa [show ⇑(bK hfI) = fun j => Bi.elemR C.atInf j from funext fun j => by rw [bK_apply, bv_eq_elem hfI]] at this
+  have hel : ∀ j : Fin C.atInf.n, Bi.elemR C.atInf j = bE C.atInf Bi j := fun j =>
+    elem_eq C.atInf Bi j (hfI.order.len j j.2)
+  have hm : ∀ i j : Fin C.atInf.n, Bi.elemR C.atInf i * Bi.elemR C.atInf j =
+      ∑ k : Fin C.atInf.n, algebraMap (RatFunc K) (FF C.atInf) (algebraMap (Polynomial K) (RatFunc K)
+        (CPolynomial.toPoly (m3 mci i j (k : ℕ)))) * Bi.elemR C.atInf k := by
+    intro i j
+    rw [hel, hel, hfI.order.mul i i.2 j j.2, ← Fin.sum_univ_eq_sum_range (fun k => algebraMap (Polynomial K) (FF C.atInf)
+      (CPolynomial.toPoly (m3 mci i j k)) * bE C.atInf Bi k) C.atInf.n]
+    exact Finset.sum_congr rfl fun k _ => by rw [hel, IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C.atInf)]
+  have ho : (1 : FF C.atInf) = ∑ j : Fin C.atInf.n, algebraMap (RatFunc K) (FF C.atInf) (algebraMap (Polynomial K)
+      (RatFunc K) (CPolynomial.toPoly (lget mci.one (j : ℕ)))) * Bi.elemR C.atInf j := by
+    rw [hfI.order.one, ← Fin.sum_univ_eq_sum_range (fun j => algebraMap (Polynomial K) (FF C.atInf)
+      (CPolynomial.toPoly (lget mci.one j)) * bE C.atInf Bi j) C.atInf.n]
+    exact Finset.sum_congr rfl fun k _ => by rw [hel, IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C.atInf)]
+  have hd : ∀ i : Fin C.n, (W.getD i ([], 1)).2 ≠ 0 := dF_of W hWl hWd
+  have hdetRM' : (RM Bi C.infExp C.n W).det ≠ 0 := by rw [hdetRM]; exact h0
+  have hN : (Matrix.of fun i j : Fin C.n =>
+      (RM Bi C.infExp C.n W i j).coeff (kv (Bi := Bi) (E := C.infExp) (n := C.n) W i)).det ≠ 0 := by
+    convert hkMat using 2
+    ext i j
+    rw [Matrix.of_apply, RM_lead hdetBi W hd hWl i j]
+  have h1 := hOfK_eq_one C Bi _ hm _ ho hA hn2 hl hdetBi hdenBi W hWl hd hspan hli hdetRM' hN
+  refine ⟨W, kk, htr, by rw [hkk]; exact h1, by rw [hkk]; simp [hWl], hWl, hWd, hspanW, hdetRM', hN, hkk⟩
+
+end Run
+
 end Risch.GC.R2
