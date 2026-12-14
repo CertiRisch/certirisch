@@ -1,6 +1,6 @@
 """Negative control for Test/Adr65Statements.lean (run: python3 scripts/test_adr65_statements.py).
 
-`Test/Adr65Statements.lean` restates ADR 0065 C1's and C2's statements (C2's pinned 2026-12-14) verbatim, each proved by the
+`Test/Adr65Statements.lean` restates ADR 0065 C1's, C2's and C3's statements (C2's and C3's pinned 2026-12-14) verbatim, each proved by the
 repository lemma of the same name, with `type_of%` `rfl` and `#same_binders` comparisons. This script shows the
 check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must **fail** to compile, and the unmodified copy
 (and a whitespace-only change) must pass. A copy of `scripts/test_adr25_statements.py`'s driver. Copies are compiled
@@ -141,6 +141,58 @@ PERTURB += [
      "    [hC : Fact (Irreducible C.toPolyK)] (hn : 2 ≤ C.n) (hl : C.low.length = C.n) :",
      "    [hC : Fact (Irreducible C.toPolyK)] (hn : 1 ≤ C.n) (hl : C.low.length = C.n) :",
      "a stronger statement than signed off"),
+]
+
+# ADR 0065 C3 (pinned 2026-12-14, D-C3-3)
+PERTURB += [
+    ("checkDeriv_derivC without checkMax",
+     "theorem checkDeriv_derivC (hB : checkMax C B mc = true) : checkDeriv C B (derivC C B) = true := by",
+     "theorem checkDeriv_derivC : checkDeriv C B (derivC C B) = true := by",
+     "a stronger, false statement (an empty basis)"),
+    ("squarefree_derivC_E with E² squarefree claimed as E·x",
+     "theorem squarefree_derivC_E (hB : checkMax C B mc = true) : Squarefree (CPolynomial.toPoly (derivC C B).E) := by",
+     "theorem squarefree_derivC_E (hB : checkMax C B mc = true) :\n    Squarefree (CPolynomial.toPoly (derivC C B).E * Polynomial.X ^ 2) := by",
+     "a different, false statement"),
+    ("val_deriv without the order hypothesis",
+     "    (hz : HeightOneSpectrum.valuation (FF C) P z ≠ 1) (hz0 : z ≠ 0) :",
+     "    (hz0 : z ≠ 0) :",
+     "a stronger, false statement (z a unit at P)"),
+    ("val_deriv without the curve-validity hypotheses",
+     "theorem val_deriv (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (P",
+     "theorem val_deriv (P",
+     "a stronger statement than the v2 text"),
+    ("val_deriv with the exponent negated",
+     "        WithZero.coe (Multiplicative.ofAdd (P.asIdeal.ramificationIdx (Polynomial ℚ) : ℤ)) := by",
+     "        WithZero.coe (Multiplicative.ofAdd (-(P.asIdeal.ramificationIdx (Polynomial ℚ) : ℤ))) := by",
+     "a different, false statement"),
+    ("dvd_of_trager_C without k ≥ 1",
+     "    (k : ℕ) (hk : 1 ≤ k) (hZ : ∀ j, V ∣ Risch.AlgC.M4.P3.zCoord C Bv U V T M k j) : ∀ i, V ∣ Bv i := by",
+     "    (k : ℕ) (hZ : ∀ j, V ∣ Risch.AlgC.M4.P3.zCoord C Bv U V T M k j) : ∀ i, V ∣ Bv i := by",
+     "a stronger, false statement (k = 0)"),
+    ("dvd_of_trager_C without the derivative-matrix identity",
+     "    (hM : ∀ i : Fin C.n, ιA E * (bE C B i)′ = ∑ k : Fin C.n, ιA (M i k) * bE C B k)\n    (k : ℕ) (hk : 1 ≤ k) (hZ",
+     "    (k : ℕ) (hk : 1 ≤ k) (hZ",
+     "a stronger, false statement (M arbitrary)"),
+    ("dvd_of_trager_C without V squarefree",
+     "theorem dvd_of_trager_C (hB : checkMax C B mc = true) (Bv : Fin C.n → ℚ[X]) (U V T E : ℚ[X]) (hV0 : V ≠ 0)\n    (hVsq : IsCoprime V (derivative V)) (hUV",
+     "theorem dvd_of_trager_C (hB : checkMax C B mc = true) (Bv : Fin C.n → ℚ[X]) (U V T E : ℚ[X]) (hV0 : V ≠ 0)\n    (hUV",
+     "a stronger statement than signed off"),
+    ("det_coprime_C without U coprime to V",
+     "theorem det_coprime_C (hB : checkMax C B mc = true) (U V T E : ℚ[X]) (hV0 : V ≠ 0)\n    (hVsq : IsCoprime V (derivative V)) (hUV : IsCoprime U V) (hTE",
+     "theorem det_coprime_C (hB : checkMax C B mc = true) (U V T E : ℚ[X]) (hV0 : V ≠ 0)\n    (hVsq : IsCoprime V (derivative V)) (hTE",
+     "a stronger, false statement (U = V)"),
+    ("checkHerm_hermC without g.d ≠ 0",
+     "theorem checkHerm_hermC (hB : checkMax C B mc = true) (g : BElt) (hg : g.d ≠ 0) :",
+     "theorem checkHerm_hermC (hB : checkMax C B mc = true) (g : BElt) :",
+     "a stronger, false statement (checkHerm requires g.d ≠ 0)"),
+    ("checkHerm_hermC without checkMax",
+     "theorem checkHerm_hermC (hB : checkMax C B mc = true) (g : BElt) (hg : g.d ≠ 0) :",
+     "theorem checkHerm_hermC (g : BElt) (hg : g.d ≠ 0) :",
+     "a stronger statement than signed off"),
+    ("checkHerm_hermC with g explicit-to-implicit",
+     "theorem checkHerm_hermC (hB : checkMax C B mc = true) (g : BElt) (hg",
+     "theorem checkHerm_hermC (hB : checkMax C B mc = true) {g : BElt} (hg",
+     "a binder kind (only #same_binders catches it)"),
 ]
 
 HONEST = [('unchanged', None, None),

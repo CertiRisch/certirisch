@@ -234,4 +234,76 @@ example : type_of% @supportC2_total = type_of% @_root_.Risch.GC.C2.supportC2_tot
 
 end C2Q
 
+/-! ## ADR 0065 C3 (Hermite on the integral basis), pinned before C3's gate (the lead, 2026-12-14; D-C3-3)
+
+C3-S1, S2, S4, S5, S6 as signed off (§14.4), and C3-S3 v2 (§14.8: with the curve-validity hypotheses `hn`, `hl`). -/
+
+section C3
+open Polynomial Risch.GCInt Risch.GC.C3 IsDedekindDomain
+open scoped Differential Risch
+
+/-- GI-D6's local instance (ADR 0032): `FF C` carries the extension of `d/dx`. -/
+local instance instFactMonicPin (C : Curve) : Fact C.toPolyK.Monic := ⟨Risch.GCInt.monic_toPolyK C⟩
+
+variable {C : Curve} [hC : Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+
+local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
+
+-- C3-S1
+theorem checkDeriv_derivC (hB : checkMax C B mc = true) : checkDeriv C B (derivC C B) = true := by
+  exact _root_.Risch.GC.C3.checkDeriv_derivC hB
+
+example : type_of% @checkDeriv_derivC = type_of% @_root_.Risch.GC.C3.checkDeriv_derivC := rfl
+#same_binders checkDeriv_derivC _root_.Risch.GC.C3.checkDeriv_derivC
+
+-- C3-S2 (Trager, Lemma [1])
+theorem squarefree_derivC_E (hB : checkMax C B mc = true) : Squarefree (CPolynomial.toPoly (derivC C B).E) := by
+  exact _root_.Risch.GC.C3.squarefree_derivC_E hB
+
+example : type_of% @squarefree_derivC_E = type_of% @_root_.Risch.GC.C3.squarefree_derivC_E := rfl
+#same_binders squarefree_derivC_E _root_.Risch.GC.C3.squarefree_derivC_E
+
+-- C3-S3 v2 (Trager, Lemma [2]; §14.8)
+theorem val_deriv (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (P : HeightOneSpectrum (Risch.GC.K.OC C)) {z : FF C}
+    (hz : HeightOneSpectrum.valuation (FF C) P z ≠ 1) (hz0 : z ≠ 0) :
+    HeightOneSpectrum.valuation (FF C) P z′ =
+      HeightOneSpectrum.valuation (FF C) P z *
+        WithZero.coe (Multiplicative.ofAdd (P.asIdeal.ramificationIdx (Polynomial ℚ) : ℤ)) := by
+  exact _root_.Risch.GC.C3.val_deriv hn hl P hz hz0
+
+example : type_of% @val_deriv = type_of% @_root_.Risch.GC.C3.val_deriv := rfl
+#same_binders val_deriv _root_.Risch.GC.C3.val_deriv
+
+-- C3-S4 (Trager, pp. 46–47)
+theorem dvd_of_trager_C (hB : checkMax C B mc = true) (Bv : Fin C.n → ℚ[X]) (U V T E : ℚ[X]) (hV0 : V ≠ 0)
+    (hVsq : IsCoprime V (derivative V)) (hUV : IsCoprime U V) (hTE : T * E = U * V)
+    (M : Fin C.n → Fin C.n → ℚ[X])
+    (hM : ∀ i : Fin C.n, ιA E * (bE C B i)′ = ∑ k : Fin C.n, ιA (M i k) * bE C B k)
+    (k : ℕ) (hk : 1 ≤ k) (hZ : ∀ j, V ∣ Risch.AlgC.M4.P3.zCoord C Bv U V T M k j) : ∀ i, V ∣ Bv i := by
+  exact _root_.Risch.GC.C3.dvd_of_trager_C hB Bv U V T E hV0 hVsq hUV hTE M hM k hk hZ
+
+example : type_of% @dvd_of_trager_C = type_of% @_root_.Risch.GC.C3.dvd_of_trager_C := rfl
+#same_binders dvd_of_trager_C _root_.Risch.GC.C3.dvd_of_trager_C
+
+-- C3-S5 (Trager, p. 48)
+theorem det_coprime_C (hB : checkMax C B mc = true) (U V T E : ℚ[X]) (hV0 : V ≠ 0)
+    (hVsq : IsCoprime V (derivative V)) (hUV : IsCoprime U V) (hTE : T * E = U * V)
+    (M : Fin C.n → Fin C.n → ℚ[X])
+    (hM : ∀ i : Fin C.n, ιA E * (bE C B i)′ = ∑ k : Fin C.n, ιA (M i k) * bE C B k)
+    (k : ℕ) (hk : 1 ≤ k) : IsCoprime (Risch.AlgC.M4.P3.trMat U V T M k).det V := by
+  exact _root_.Risch.GC.C3.det_coprime_C hB U V T E hV0 hVsq hUV hTE M hM k hk
+
+example : type_of% @det_coprime_C = type_of% @_root_.Risch.GC.C3.det_coprime_C := rfl
+#same_binders det_coprime_C _root_.Risch.GC.C3.det_coprime_C
+
+-- C3-S6 (C3's totality)
+theorem checkHerm_hermC (hB : checkMax C B mc = true) (g : BElt) (hg : g.d ≠ 0) :
+    checkHerm C B (derivC C B) g (hermC C B g) = true := by
+  exact _root_.Risch.GC.C3.checkHerm_hermC hB g hg
+
+example : type_of% @checkHerm_hermC = type_of% @_root_.Risch.GC.C3.checkHerm_hermC := rfl
+#same_binders checkHerm_hermC _root_.Risch.GC.C3.checkHerm_hermC
+
+end C3
+
 end Adr65Check
