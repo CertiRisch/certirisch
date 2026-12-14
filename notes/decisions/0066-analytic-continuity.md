@@ -1652,4 +1652,31 @@ remain catches by proof shape (T1 and F1 are false by `tauq_eq_tan`, argued; C1,
 **Actuals:** A6d-1a = 2,221 lines (library 1,036, kernel path test 719, statement check +351, script +108, rows 7).
 **A6c + A6d-1a ≈ 3,460 + 2,221 = 5,681**, under A6cd-S5 (about 6,400).
 
-**Gate:** started on `adr66-a6d1a-build` (result below when it finishes).
+**Gate:** passed. `scripts/ci_local/gate_merge.sh adr66-a6d1a-build` merged `1b69c3db` and pushed it with its
+record `2947cf7a` (`notes/ci-runs/1b69c3dbf50d4cee0c5c9324aec1a924605b05a1.md`): `ci_local: passed in 0h44m26s`, busy
+no (max 1.2 of 32 cores outside the container), container peak 30.6 GB.
+
+## 19. The continuity track paused (the lead, 2026-12-13)
+
+**The lead's brief (verbatim, first part):**
+
+```
+After A6d-1a is gated: pause the continuity track (record Rioboo,
+Jeffrey–Rich rectification and certified rewrites as possible future
+stages in ADR 0066).
+```
+
+**Recorded:** after A6d-1a's merge (`1b69c3db`) the continuity track is paused. State at the pause: A6c and A6d-1a
+merged; A6c + A6d-1a ≈ 5,681 lines against A6cd-S5 (about 6,400). A6d-1b (the floor-and-period formula, §16) and
+A6d-2 (after A6e, §4.4) are not started.
+
+**Possible future stages** (none scoped; each needs the lead's decision and its own scoping):
+
+| stage | what | notes |
+|---|---|---|
+| A6d-1b | the explicit floor-and-period formula `F = H∘tan + P·⌊(qx + π)/(2π)⌋`, with the substitution integral over one period | §16; own scoping after A6d-1a (done) |
+| A6r: Rioboo | Bronstein §2.8's real-form rewriting of log parts (`log(A + iB) − log(A − iB)` to arctangents of polynomials, with no new jumps on `ℝ`), as a **witness** checked against A6c's real form, not as a new meaning | §5 (pages checked there); decision 4 deferred it |
+| Jeffrey–Rich rectification | removing the spurious discontinuities of trigonometric antiderivatives by adding step functions of the chart variable (D. J. Jeffrey, A. D. Rich, on trigonometric integrals avoiding spurious discontinuities; **unverified**: not in `sources/`, not read) | A6d-1b's formula is a special case; a general rectification would state A6c's ∃ form constructively |
+| certified rewrites | rewriting an answer into an equivalent form (continuous on a stated interval, or simpler) with a certificate the checker re-reads, so that the rewritten form inherits the answer's meaning | not designed; would sit after A6r, sharing its witness pattern |
+| A6d-2 | the trig route's other answers (after A6e) | §4.4 |
+| mixed trig with `exp`/`log` | towers with `o.n > 0` on the trig route (§17.7's known limitation) | needs a coherent choice of A5b's realization across points |
