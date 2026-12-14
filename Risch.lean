@@ -813,6 +813,7 @@ import Risch.GC.C2.ToB
 import Risch.GC.C2.Bound
 import Risch.GC.C2.Assemble
 import Risch.GC.C2.TransportDefs
+import Risch.GC.C2.NormFy
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
