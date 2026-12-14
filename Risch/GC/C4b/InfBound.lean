@@ -103,4 +103,122 @@ lemma phiInf_eq (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible C.
     congr 1
     rw [xF, ← AdjoinRoot.algebraMap_eq, ← map_pow, ← map_inv₀]
 
+
+
+section Accept
+
+variable {C : Curve} {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {δ : List ℤ}
+
+/-- The pieces of C1's acceptance certificate used here. -/
+lemma accept_facts (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) :
+    2 ≤ C.n ∧ checkMaxAt C.atInf Bi mci = true ∧
+      (∀ j : Fin C.n, Risch.GC.AC.phiInf C (B.elemR C j) =
+        algebraMap (RatFunc ℚ) (FF C.atInf) ((RatFunc.X : RatFunc ℚ) ^ (-(δ.getD j 0))) * Bi.elemR C.atInf j) ∧
+      ∀ j : Fin C.n, IsIntegral (Polynomial ℚ) (Bi.elemR C.atInf j) := by
+  classical
+  have h := hA
+  unfold Risch.GC.AC.checkAccept at h
+  simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range, Bool.or_eq_true,
+    decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨hmax, hloc⟩, hp⟩, hlen⟩, hδ0⟩, hδi⟩, hone0⟩, hone⟩, hrel⟩ := h
+  have hval : C.Valid = true := by
+    have := hmax; simp only [checkMax, checkMaxAt, Bool.and_eq_true] at this
+    exact this.1.1.1.1.1.1.1.1.1.1
+  simp only [Curve.Valid, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hval
+  obtain ⟨hn2, hl⟩ := hval
+  haveI : Nontrivial (FF C) := Risch.GC.KR.nontrivial_FF C hl (by omega)
+  have hlI : C.atInf.low.length = C.atInf.n := by simp [Curve.atInf]
+  haveI : Nontrivial (FF C.atInf) := Risch.GC.KR.nontrivial_FF C.atInf hlI (by show 1 ≤ C.n; omega)
+  have hfB := Risch.GC.KR.checkMaxAt_basis (show checkMaxAt C B mc = true by
+    simp only [checkMax, Bool.and_eq_true] at hmax; exact hmax.1.1)
+  have hfI := Risch.GC.KR.checkMaxAt_basis hloc
+  refine ⟨hn2, hloc, fun j => ?_, fun j => ?_⟩
+  · rw [Risch.GC.AC.delta_elem C B Bi j _ (hrel j j.2) (hfB.order.den_ne j j.2) (hfI.order.den_ne j j.2), ← mul_assoc, ← map_mul,
+      ← zpow_add₀ RatFunc.X_ne_zero, neg_add_cancel, zpow_zero, map_one, one_mul]
+  · have hm := Risch.GC.KR.bv_mem C.atInf hloc j
+    rw [Risch.GC.KR.bv_eq_elem hfI] at hm
+    haveI : Module.Finite (Polynomial ℚ) (Risch.GC.KR.ord hfI) := Module.Finite.of_basis (Risch.GC.KR.bO hfI)
+    exact (Algebra.IsIntegral.isIntegral (R := Polynomial ℚ)
+      (⟨_, hm⟩ : Risch.GC.KR.ord hfI)).map (Risch.GC.KR.ord hfI).val
+
+end Accept
+
+section ValBound
+
+open IsDedekindDomain
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] [Fact (Irreducible C.atInf.toPolyK)]
+
+local notation "tI" => algebraMap (RatFunc ℚ) (FF C.atInf) (RatFunc.X : RatFunc ℚ)
+
+/-- At a prime of `O_∞` not containing `t`, `t` is a unit. -/
+lemma val_t_one (Q : HeightOneSpectrum (Risch.GC.K.OC C.atInf))
+    (hQ : algebraMap (Polynomial ℚ) (Risch.GC.K.OC C.atInf) Polynomial.X ∉ Q.asIdeal) :
+    Q.valuation (FF C.atInf) tI = 1 := by
+  have h : tI = algebraMap (Risch.GC.K.OC C.atInf) (FF C.atInf)
+      (algebraMap (Polynomial ℚ) (Risch.GC.K.OC C.atInf) Polynomial.X) := by
+    rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply (Polynomial ℚ) (RatFunc ℚ) (FF C.atInf),
+      RatFunc.algebraMap_X]
+  rw [h, HeightOneSpectrum.valuation_of_algebraMap, HeightOneSpectrum.intValuation_eq_one_iff]
+  exact hQ
+
+/-- At such a prime, `σ(a) = a(1/t)` has no pole. -/
+lemma val_sig_le (Q : HeightOneSpectrum (Risch.GC.K.OC C.atInf))
+    (hQ : algebraMap (Polynomial ℚ) (Risch.GC.K.OC C.atInf) Polynomial.X ∉ Q.asIdeal) (a : Polynomial ℚ) :
+    Q.valuation (FF C.atInf) (algebraMap (RatFunc ℚ) (FF C.atInf)
+      (Risch.GC.K.sigK (algebraMap (Polynomial ℚ) (RatFunc ℚ) a))) ≤ 1 := by
+  have h := congrArg (algebraMap (RatFunc ℚ) (FF C.atInf)) (Risch.GC.K.sigG_rev a a.natDegree le_rfl)
+  rw [map_mul, map_pow, ← IsScalarTower.algebraMap_apply] at h
+  have h1 := HeightOneSpectrum.valuation_le_one (K := FF C.atInf) Q
+    (⟨_, (integralClosure (Polynomial ℚ) (FF C.atInf)).algebraMap_mem (∑ j ∈ Finset.range (a.natDegree + 1),
+      Polynomial.C (a.coeff (a.natDegree - j)) * X ^ j)⟩ : Risch.GC.K.OC C.atInf)
+  change Q.valuation (FF C.atInf) (algebraMap (Polynomial ℚ) (FF C.atInf) (∑ j ∈ Finset.range (a.natDegree + 1),
+      Polynomial.C (a.coeff (a.natDegree - j)) * X ^ j)) ≤ 1 at h1
+  rw [h, map_mul, map_pow, val_t_one Q hQ, one_pow, one_mul] at h1
+  exact h1
+
+
+/-- **The bound from the valuations at infinity:** if `v_p(Σ a_j B_j) ≤ v_p(x^K)` at every infinite place, then
+`deg a_j + δ_j ≤ K` for every `a_j ≠ 0`. -/
+theorem bound_of_val {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {δ : List ℤ}
+    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (a : Fin C.n → Polynomial ℚ) (K : ℕ)
+    (hv : ∀ p : Risch.GC.K.InfPlace C, Risch.GC.K.Place.val C (.inr p) (∑ j : Fin C.n, a j • B.elemR C j) ≤
+      Risch.GC.K.Place.val C (.inr p) (xF C ^ K)) :
+    ∀ j : Fin C.n, a j ≠ 0 → ((a j).natDegree : ℤ) + δ.getD j 0 ≤ K := by
+  classical
+  obtain ⟨-, -, hφB, hBint⟩ := accept_facts hA
+  refine coord_bound hA a K ?_
+  set w := ∑ j : Fin C.n, a j • B.elemR C j
+  set z := algebraMap (RatFunc ℚ) (FF C.atInf) ((RatFunc.X : RatFunc ℚ) ^ K) * Risch.GC.AC.phiInf C w
+  have htI : tI ≠ 0 := (_root_.map_ne_zero _).2 RatFunc.X_ne_zero
+  have hval : ∀ Q : HeightOneSpectrum (Risch.GC.K.OC C.atInf), Q.valuation (FF C.atInf) z ≤ 1 := by
+    intro Q
+    by_cases hX : algebraMap (Polynomial ℚ) (Risch.GC.K.OC C.atInf) Polynomial.X ∈ Q.asIdeal
+    · have h := hv ⟨Q, hX⟩
+      simp only [Risch.GC.K.Place.val, map_pow, Risch.GC.K.phiInf_xF] at h
+      have hxt : xF C.atInf = tI := rfl
+      rw [hxt, map_inv₀, inv_pow] at h
+      have hQt : Q.valuation (FF C.atInf) tI ≠ 0 := (Valuation.ne_zero_iff _).2 htI
+      simp only [z, map_mul, map_pow, phiInf_eq]
+      calc Q.valuation (FF C.atInf) tI ^ K * Q.valuation (FF C.atInf) (Risch.GC.K.phiInf C w)
+          ≤ Q.valuation (FF C.atInf) tI ^ K * (Q.valuation (FF C.atInf) tI ^ K)⁻¹ := by gcongr
+        _ = 1 := mul_inv_cancel₀ (pow_ne_zero _ hQt)
+    · have hsum : Risch.GC.AC.phiInf C w = ∑ j : Fin C.n,
+          algebraMap (RatFunc ℚ) (FF C.atInf) (Risch.GC.K.sigK (algebraMap (Polynomial ℚ) (RatFunc ℚ) (a j))) *
+            (algebraMap (RatFunc ℚ) (FF C.atInf) ((RatFunc.X : RatFunc ℚ) ^ (-(δ.getD j 0))) * Bi.elemR C.atInf j) := by
+        simp only [w, map_sum]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [Algebra.smul_def, map_mul, IsScalarTower.algebraMap_apply (Polynomial ℚ) (RatFunc ℚ) (FF C),
+          Risch.GC.AC.phiInf_of, hφB j]
+      simp only [z, map_mul, map_pow, val_t_one Q hX, one_pow, one_mul, hsum]
+      refine Valuation.map_sum_le _ fun j _ => ?_
+      rw [map_mul, map_mul, map_zpow₀, map_zpow₀, val_t_one Q hX, one_zpow, one_mul]
+      exact mul_le_one' (val_sig_le Q hX _)
+        (HeightOneSpectrum.valuation_le_one (K := FF C.atInf) Q (⟨_, hBint j⟩ : Risch.GC.K.OC C.atInf))
+  obtain ⟨o, ho⟩ := HeightOneSpectrum.mem_integers_of_valuation_le_one (R := Risch.GC.K.OC C.atInf) (FF C.atInf) z hval
+  rw [← ho]
+  exact o.2
+
+end ValBound
+
 end Risch.GC.C4b
