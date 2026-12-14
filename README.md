@@ -7,6 +7,12 @@
 
 **A verified Risch integration algorithm in Lean 4 and Mathlib.**
 
+**In plain words.** Given a function such as `1/(2 + cos x)` or `e^{x²}`, the integrator either finds an
+antiderivative written with the usual functions (`exp`, `log`, roots and the arithmetic operations), or
+proves that no such antiderivative exists. `1/(2 + cos x)` has one. `e^{x²}` has none: that is a
+theorem, not a failure to find one. Every answer is covered by a theorem proved in Lean. Where the
+problem is beyond the integrator's proved classes, it says so instead of guessing.
+
 Given an integrand in one of the classes below, CertiRisch answers in one of three ways:
 
 - `integral`: it returns an elementary antiderivative, with a proof that it is one;
@@ -34,8 +40,9 @@ Covered (each with the exact class and theorem below):
   - exp towers over parametric constants `ℚ(c₀, …, c_k)` (S2b).
 - **Rational functions** in `ℚ(x)`.
 - **Real intervals:** an `integral` answer for an exp/log expression gives one continuous real
-  antiderivative across the points the certificate's formula excludes (A6c, under
-  [Analytic readings](#analytic-readings)).
+  antiderivative across the points the certificate's formula excludes (A6c). The same holds for the
+  trig route's direct answers on rational functions of `sin x` and `cos x` (A6d-1a). Both are under
+  [Analytic readings](#analytic-readings).
 
 Some answers over parametric constants, `notElementary` answers among them, hold only where stated:
 under the algebraic independence of constants such as `log 2` and `e^{√2}`
@@ -44,9 +51,10 @@ under the algebraic independence of constants such as `log 2` and `e^{√2}`
 ### Not covered
 
 - Algebraic integrands on curves of genus 0, such as `√(x² + 1)`.
-- Singular plane curves. These are in progress: ADR 0065, class C.
+- Singular plane curves. These are in progress (ADR 0065, class C). Its first stage, C1, is done:
+  integral bases, and an exact decision of absolute irreducibility.
 - Mixed algebraic–transcendental towers, such as `√x` inside `exp` or `log`.
-- Trigonometric functions mixed with exp/log.
+- Trigonometric functions mixed with `exp`/`log` of `x`.
 - Radical constants beyond the proved part of N1: the signed completeness theorem for them is
   proved only under one extra hypothesis (R2; [Known debt](#known-debt)).
 - Real-interval readings beyond those listed under [Analytic readings](#analytic-readings).
@@ -145,6 +153,10 @@ its scope, and refusals that mean what they say. The answers hold in every reali
 (`AlgReal`: a differential field generated over an algebraically closed `C` by `x` and `y` with
 `x′ = 1` on the curve). There are no conditional hypotheses on this side.
 
+The algebraic integrator's realization-based claims (milestones 1–4: every answer holds in every
+realization of the curve, `CompleteOn`/`CompleteOn2`) are proved. Their non-vacuity (a concrete
+realization, `ℂ(z, Y)` with `Y` a branch of `y`) is pending ADR 0067.
+
 In every milestone the integrand is `(Σ numᵢ(x)·yⁱ)/den(x)` with `den ≠ 0`, on a curve over `ℚ`.
 The curve is superelliptic in milestones 1–3; milestone 4 adds smooth plane curves.
 
@@ -176,6 +188,10 @@ hypotheses. The hypotheses are part of the theorems.
     and `e^{√2}`) to be algebraically independent over the input's constants, at a real point.
   - These hypotheses are discharged only at the analytic readings below (`hyp_real`,
     `hyp_real_indep`). Answers that bypass the ledger (`viaP`) are unconditional.
+  - Schanuel's conjecture would supply much of this independence (for example for `log 2` and `e`,
+    at almost every parameter value). It has been claimed proved (OpenAI, December 2026). That proof
+    is external and not imported, so these results stay conditional, and the conjecture is a
+    proposition here, `SchanuelConj`, never an axiom.
 - **Lawful representatives.** The parametric runs read constants through a representative
   `rep : FQ k → FQpair k`. The theorems assume it is lawful. `repCanon` is proved lawful, and
   `integrateE_completeOn_repCanon` has no hypothesis.
@@ -228,14 +244,27 @@ nonzero argument, and every `log` has an argument in its domain (at a real point
     (`jumpLattice`).
   - `realForm_cross_integral` (*pinned*): `∫ₐᵇ f = G_ℝ(b) − G_ℝ(a)` for `a, b ∈ J \ Z`.
   - `antideriv_unique` (*pinned*): two antiderivatives on an open interval differ by a constant.
+- **The trig route on whole intervals** (ADR 0066, stage A6d-1a). This is for a `direct` `integral`
+  answer of the trig route whose tower is `ℚ(x)`. That covers every `direct` answer on a rational
+  function of `sin x` and `cos x`. The run substitutes `t = tan(qx/2)`.
+  - `trig_cross_of_hyps` (*pinned*): on an open interval `J` where the input's conditions hold, the
+    excluded set is closed and discrete. There is one antiderivative `F` of the real integrand on all
+    of `J`, equal to `G_ℝ` off the excluded set. The points where `tan(qx/2)` has a pole are not
+    excluded as such: on `1/(2 + cos x)`, `J` is all of `ℝ`.
+  - `trig_pullback` (*pinned*): off those poles, the integrand equals `e_t(t)·(q/2)·(1 + t²)` at
+    `t = tan(qx/2)`.
+  - `trig_real` (*pinned*): there, its value is real.
 
 **What has no continuity result:**
 - **The interval:** it must be open, and the conditions must hold at every point of it.
 - **Points where a condition fails:** these are not crossed, even where the function is continuous
   there or extends continuously. Examples: `exp(log x)` for `x < 0`, and `x·x⁻¹` at `0`. At a
   genuine singularity, such as `1/x` at `0`, no antiderivative exists across it.
+- **The trig route:** the explicit floor-and-period formula across the poles of `tan(qx/2)` is not
+  stated (A6d-1b, not built). A6d-1a gives the antiderivative's existence and its jumps instead.
 - **Answers with no real-interval reading:**
-  - the trig route, on whole intervals (stage A6d, not yet built);
+  - the trig route's answers on towers above `ℚ(x)` (trig mixed with `exp`/`log` of `x`): A6d-1a
+    needs the realizations at different points to agree, and A5b's do not give that;
   - the trigonometric answers of `integrateK`, which have no analytic reading yet, not even at a
     point;
   - S2b's parametric answers, which are read only at a point;
@@ -287,7 +316,7 @@ How the definitions and statements were reviewed:
   - the algebraic milestones 1–3 (ADRs 0054, 0058, 0060);
   - milestone 4's §2 and its top-level statements (ADR 0062);
   - C0, the paper argument for singular plane curves (ADR 0065);
-  - A6c (ADR 0066).
+  - A6c and A6d-1a (ADR 0066).
 - **Pinning.** The signed statements are pinned by the statement checks.
 
 The code and proofs were written by Claude Code sessions (Anthropic's Claude) under the lead's
