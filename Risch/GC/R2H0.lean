@@ -289,4 +289,89 @@ noncomputable def H0 : Subalgebra K (FF C) where
 
 end H0
 
+section Charac
+
+variable (C : Curve K) (Bi : OrderBasis K)
+
+/-- The coordinate of `φ(Σᵢ aᵢ·Wᵢ)` at `Bi_j`. -/
+noncomputable def combCoord (W : List (Elt K)) (a : Fin C.n → Polynomial K) (j : Fin C.n) : RatFunc K :=
+  ∑ i, sigK (algebraMap (Polynomial K) (RatFunc K) (a i)) *
+    rv ((locCoords (mkSolver (numMat Bi C.n) C.n) Bi C.infExp C.n (W.getD i ([], 1))).getD j ⟨0, 1, 0⟩)
+
+lemma smul_eq_alg (a : Polynomial K) (v : FF C) :
+    a • v = algebraMap (RatFunc K) (FF C) (algebraMap (Polynomial K) (RatFunc K) a) * v := by
+  rw [Algebra.smul_def, IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C)]
+
+theorem phi_comb (hdet : (ofL (numMat Bi C.n) C.n C.n).det ≠ 0) (hden : ∀ j : Fin C.n, lget Bi.den j ≠ 0)
+    (W : List (Elt K)) (hd : ∀ i : Fin C.n, (W.getD i ([], 1)).2 ≠ 0) (a : Fin C.n → Polynomial K) :
+    AC.phiInf C (∑ i, a i • eltVal C (W.getD i ([], 1))) =
+      ∑ j : Fin C.atInf.n, algebraMap (RatFunc K) (FF C.atInf) (combCoord C Bi W a j) * Bi.elemR C.atInf j := by
+  rw [map_sum]
+  have hi : ∀ i : Fin C.n, AC.phiInf C (a i • eltVal C (W.getD i ([], 1))) =
+      ∑ j : Fin C.atInf.n, algebraMap (RatFunc K) (FF C.atInf)
+        (sigK (algebraMap (Polynomial K) (RatFunc K) (a i)) *
+          rv ((locCoords (mkSolver (numMat Bi C.n) C.n) Bi C.infExp C.n (W.getD i ([], 1))).getD j ⟨0, 1, 0⟩)) *
+        Bi.elemR C.atInf j := by
+    intro i
+    rw [smul_eq_alg, map_mul, AC.phiInf_of, phiInf_eltVal_coords C Bi hdet hden _ (hd i), Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => by rw [map_mul, mul_assoc]
+  rw [Finset.sum_congr rfl fun i _ => hi i, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [← Finset.sum_mul, ← map_sum]
+  rfl
+
+end Charac
+
+section Charac2
+
+variable (C : Curve K) (Bi : OrderBasis K) (m : Fin C.atInf.n → Fin C.atInf.n → Fin C.atInf.n → Polynomial K)
+  (hm : ∀ i j, Bi.elemR C.atInf i * Bi.elemR C.atInf j =
+    ∑ k, algebraMap (RatFunc K) (FF C.atInf) (algebraMap (Polynomial K) (RatFunc K) (m i j k)) * Bi.elemR C.atInf k)
+  (o : Fin C.atInf.n → Polynomial K)
+  (ho : (1 : FF C.atInf) = ∑ j, algebraMap (RatFunc K) (FF C.atInf) (algebraMap (Polynomial K) (RatFunc K) (o j)) *
+    Bi.elemR C.atInf j)
+
+lemma LS_combCoord (W : List (Elt K)) (a : Fin C.n → Polynomial K) (j : Fin C.n) :
+    LS (combCoord C Bi W a j) =
+      ∑ i, LS (sigK (algebraMap (Polynomial K) (RatFunc K) (a i))) * RM Bi C.infExp C.n W i j := by
+  rw [combCoord, map_sum]
+  exact Finset.sum_congr rfl fun i _ => by rw [map_mul, RM, TF.ls_eq_rv]
+
+/-- **`H⁰` in Trager's basis:** `x ∈ H⁰` iff `x = Σᵢ aᵢ·Wᵢ` with `deg aᵢ ≤ kᵢ`. -/
+theorem mem_H0_iff (hdet : (ofL (numMat Bi C.n) C.n C.n).det ≠ 0) (hden : ∀ j : Fin C.n, lget Bi.den j ≠ 0)
+    (W : List (Elt K)) (hd : ∀ i : Fin C.n, (W.getD i ([], 1)).2 ≠ 0)
+    (hspan : ∀ x : FF C, IsIntegral (Polynomial K) x ↔ x ∈ eltSpan C C.n W)
+    (hli : LinearIndependent (RatFunc K) (fun j : Fin C.atInf.n => Bi.elemR C.atInf j))
+    (hN : (Matrix.of fun i j : Fin C.n =>
+      (RM Bi C.infExp C.n W i j).coeff (kv (Bi := Bi) (E := C.infExp) (n := C.n) W i)).det ≠ 0)
+    (x : FF C) :
+    x ∈ H0 C Bi m hm o ho ↔ ∃ a : Fin C.n → Polynomial K,
+      (∀ i, a i ≠ 0 → ((a i).natDegree : ℤ) ≤ kv (Bi := Bi) (E := C.infExp) (n := C.n) W i) ∧
+      x = ∑ i, a i • eltVal C (W.getD i ([], 1)) := by
+  constructor
+  · rintro ⟨hint, c, hc, hcLB⟩
+    obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun (Polynomial K)).1 ((hspan x).1 hint)
+    refine ⟨a, ?_, ha.symm⟩
+    have hφ := phi_comb C Bi hdet hden W hd a
+    rw [ha, hc] at hφ
+    have hdiff : ∑ j : Fin C.atInf.n, (c j - combCoord C Bi W a j) • Bi.elemR C.atInf j = 0 := by
+      simp only [Algebra.smul_def, map_sub, sub_mul, Finset.sum_sub_distrib]
+      exact sub_eq_zero.2 hφ
+    have hcc : ∀ j : Fin C.atInf.n, combCoord C Bi W a j = c j := fun j =>
+      (sub_eq_zero.1 ((Fintype.linearIndependent_iff.1 hli) _ hdiff j)).symm
+    refine lead_bound (fun i j => RM Bi C.infExp C.n W i j)
+      (fun i : Fin C.n => kv (Bi := Bi) (E := C.infExp) (n := C.n) W i)
+      (RM_LB hdet W hd) hN a fun j => ?_
+    have e := LS_combCoord C Bi W a j
+    rw [← e, hcc j]
+    exact hcLB j
+  · rintro ⟨a, hdeg, rfl⟩
+    refine ⟨(hspan _).2 (Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _
+      (Submodule.subset_span ⟨i, rfl⟩)), combCoord C Bi W a, phi_comb C Bi hdet hden W hd a, fun j => ?_⟩
+    have e := LS_combCoord C Bi W a j
+    rw [e]
+    exact lead_bound_conv (fun i j => RM Bi C.infExp C.n W i j) _ (RM_LB hdet W hd) a hdeg j
+
+end Charac2
+
 end Risch.GC.R2
