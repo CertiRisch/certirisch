@@ -1061,9 +1061,9 @@ entry.
   and, when it is a single cyclic (Kummer) extension, emits that curve and the coefficients, with a checked
   identity between the input and the `AlgInput`. Not to be fixed now (the lead, 2026-12-14).
 - **Shared front end:** no expression syntax reaches `integrateM1` … `integrateM4`; they take an `AlgInput`
-  (a curve and the integrand's coefficients in `y`) only. A single expression→curve front end (rational powers,
-  several radicals, nested radicals via a primitive element), planned after class C (ADR 0065), would close
-  entries 46 and 48 and this gap together (the lead, 2026-12-14).
+  (a curve and the integrand's coefficients in `y`) only. The planned fix for this gap and for entries 46 and 48
+  together is ADR 0065's stage C7: an expression → plane model translation with a checked birational map
+  (ADR 0065 §7's staged plan, row C7, and §5, "The front end's theorem") (the lead, 2026-12-14).
 - **Found by:** the FriCAS cross-check (`notes/findings/2026-12-fricas-algebraic-crosscheck.md` §4); entry added
   at the lead's request (2026-12-14).
 
@@ -1116,7 +1116,7 @@ entry.
   identities above. It is related to entry 46 (several radicals in one curve) and to the roadmap's mixed towers. Not
   to be fixed now (the lead, 2026-12-14).
 - **Shared front end:** no expression syntax reaches `integrateM1` … `integrateM4`; they take an `AlgInput`
-  (a curve and the integrand's coefficients in `y`) only. A single expression→curve front end (rational powers,
-  several radicals, nested radicals via a primitive element), planned after class C (ADR 0065), would close
-  entries 46 and 48 and this gap together (the lead, 2026-12-14).
+  (a curve and the integrand's coefficients in `y`) only. The planned fix for this gap and for entries 46 and 48
+  together is ADR 0065's stage C7: an expression → plane model translation with a checked birational map
+  (ADR 0065 §7's staged plan, row C7, and §5, "The front end's theorem") (the lead, 2026-12-14).
 - **Found by:** the `x^c` scoping (ADR 0051's 2026-12-14 update); entry added at the lead's request (2026-12-14).
