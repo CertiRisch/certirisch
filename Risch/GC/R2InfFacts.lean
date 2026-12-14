@@ -251,4 +251,65 @@ lemma integral_of_locIn {Bi : OrderBasis K} (hint : ∀ j, IsIntegral (Polynomia
 
 end LocalT
 
+/-! ## Trager's elements, scaled: `Ẽᵢ = t^{−kᵢ}·φ(Wᵢ)` -/
+
+section Tilde
+
+open HahnSeries
+
+variable (C : Curve K) (Bi : OrderBasis K) (W : List (Elt K))
+
+/-- `Ẽᵢ = t^{−kᵢ}·φ(eltVal Wᵢ)`. -/
+noncomputable def tE (i : Fin C.n) : FF C.atInf :=
+  algebraMap (RatFunc K) (FF C.atInf) ((RatFunc.X : RatFunc K) ^ (-(kv (Bi := Bi) (E := C.infExp) (n := C.n) W i))) *
+    AC.phiInf C (eltVal C (W.getD i ([], 1)))
+
+lemma LS_X_zpow (m : ℤ) : LS ((RatFunc.X : RatFunc K) ^ m) = HahnSeries.single m 1 := by
+  rw [map_zpow₀, LS_X, single_one_zpow]
+
+lemma LB_single (m : ℤ) : LB m (HahnSeries.single m (1 : K)) := fun j hj => by
+  rw [HahnSeries.coeff_single, if_neg (by omega)]
+
+variable {C Bi W}
+
+/-- `Ẽᵢ` has coordinates in `Bi` with no pole at `t = 0` (Trager's rows have order `≥ kᵢ`). -/
+lemma tE_locIn (hdet : (ofL (numMat Bi C.n) C.n C.n).det ≠ 0) (hden : ∀ j : Fin C.n, lget Bi.den j ≠ 0)
+    (hd : ∀ i : Fin C.n, (W.getD i ([], 1)).2 ≠ 0) (i : Fin C.n) : LocIn C Bi (tE C Bi W i) := by
+  set k := kv (Bi := Bi) (E := C.infExp) (n := C.n) W i
+  refine ⟨fun j => (RatFunc.X : RatFunc K) ^ (-k) *
+    rv ((locCoords (mkSolver (numMat Bi C.n) C.n) Bi C.infExp C.n (W.getD i ([], 1))).getD j ⟨0, 1, 0⟩), ?_, fun j => ?_⟩
+  · rw [tE, phiInf_eltVal_coords C Bi hdet hden _ (hd i), Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => by rw [← mul_assoc, ← map_mul]
+  · rw [map_mul, LS_X_zpow, ← TF.ls_eq_rv]
+    have h1 := LB_mul (LB_single (K := K) (-k)) (RM_LB (Bi := Bi) (E := C.infExp) (n := C.n) hdet W hd i j)
+    rw [neg_add_cancel] at h1
+    exact h1
+
+/-- **`Ẽᵢ` is integral over `K[t]`.** -/
+theorem tE_integral (hBiint : ∀ j, IsIntegral (Polynomial K) (Bi.elemR C.atInf j))
+    (hdet : (ofL (numMat Bi C.n) C.n C.n).det ≠ 0) (hden : ∀ j : Fin C.n, lget Bi.den j ≠ 0)
+    (hd : ∀ i : Fin C.n, (W.getD i ([], 1)).2 ≠ 0)
+    (hint : ∀ i : Fin C.n, IsIntegral (Polynomial K) (eltVal C (W.getD i ([], 1)))) (i : Fin C.n) :
+    IsIntegral (Polynomial K) (tE C Bi W i) := by
+  set k := kv (Bi := Bi) (E := C.infExp) (n := C.n) W i
+  obtain ⟨N, hN⟩ := exists_pow_integral (AC.phiInf C) (AC.phiInf_of C) (hint i)
+  refine integral_of_locIn (m := N + k.natAbs) hBiint (tE_locIn hdet hden hd i) ?_
+  have hX : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.X_ne_zero
+  have e : algebraMap (Polynomial K) (FF C.atInf) (Polynomial.X ^ (N + k.natAbs)) * tE C Bi W i =
+      algebraMap (Polynomial K) (FF C.atInf) (Polynomial.X ^ (k.natAbs - k).toNat) *
+        (algebraMap (Polynomial K) (FF C.atInf) (Polynomial.X ^ N) * AC.phiInf C (eltVal C (W.getD i ([], 1)))) := by
+    rw [tE, ← mul_assoc, ← mul_assoc, IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C.atInf),
+      IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C.atInf) (Polynomial.X ^ (k.natAbs - k).toNat),
+      IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C.atInf) (Polynomial.X ^ N),
+      ← map_mul, ← map_mul, ← map_mul]
+    congr 2
+    simp only [map_mul, map_pow, RatFunc.algebraMap_X, ← zpow_natCast, ← zpow_add₀ hX]
+    congr 1
+    rw [Int.toNat_of_nonneg (by omega)]
+    push_cast; ring
+  rw [e]
+  exact isIntegral_algebraMap.mul hN
+
+end Tilde
+
 end Risch.GC.R2
