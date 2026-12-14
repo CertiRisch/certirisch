@@ -1,6 +1,6 @@
 <!-- BEFORE PUBLISHING: the lead's confirmation of the licence (Apache-2.0) and review of every claim below, then delete this line (notes/pre-release-plan.md §4, step P8). -->
 <p align="center">
-  <img src="assets/certirisch-logo.jpg" alt="Standing on the shoulders of giants" width="320">
+  <img src="assets/certirisch-logo.png" alt="Standing on the shoulders of giants" width="320">
 </p>
 
 # CertiRisch
@@ -19,9 +19,37 @@ functions, so any answer computed by running them is covered.
 Untrusted producers (heuristics, Python prototypes, search) supply only witnesses. Checkers inside
 the procedures verify every witness, and each soundness theorem holds for any witness that passes.
 
-Integrability of elementary expressions is undecidable in general (Richardson). So every result
-below states its exact class of inputs, and some answers hold only under stated hypotheses (see
+Zero-testing is undecidable for rich enough classes of expressions (Richardson). So every result
+below states its class of inputs, and some answers hold only under stated hypotheses (see
 [Conditional answers](#conditional-answers)).
+
+## At a glance
+
+Covered (each with the exact class and theorem below):
+
+- **Algebraic functions** over `ℚ`: integrands on superelliptic curves `yⁿ = T(x)` (milestones 1–3)
+  and on smooth plane curves `F(x, y) = 0` (milestone 4), of genus at least 1.
+- **Exp/log towers** over the constants:
+  - over `ℚ(x)` with constants `ℚ`, nested to any depth, given as towers or as expressions in `x`;
+  - exp towers over parametric constants `ℚ(c₀, …, c_k)` (S2b).
+- **Rational functions** in `ℚ(x)`.
+- **Real intervals:** an `integral` answer for an exp/log expression gives one continuous real
+  antiderivative across the points the certificate's formula excludes (A6c, under
+  [Analytic readings](#analytic-readings)).
+
+Some answers over parametric constants, `notElementary` answers among them, hold only where stated:
+under the algebraic independence of constants such as `log 2` and `e^{√2}`
+([Conditional answers](#conditional-answers)).
+
+### Not covered
+
+- Algebraic integrands on curves of genus 0, such as `√(x² + 1)`.
+- Singular plane curves. These are in progress: ADR 0065, class C.
+- Mixed algebraic–transcendental towers, such as `√x` inside `exp` or `log`.
+- Trigonometric functions mixed with exp/log.
+- Radical constants beyond the proved part of N1: the signed completeness theorem for them is
+  proved only under one extra hypothesis (R2; [Known debt](#known-debt)).
+- Real-interval readings beyond those listed under [Analytic readings](#analytic-readings).
 
 ## What is proved
 
@@ -117,12 +145,22 @@ its scope, and refusals that mean what they say. The answers hold in every reali
 (`AlgReal`: a differential field generated over an algebraically closed `C` by `x` and `y` with
 `x′ = 1` on the curve). There are no conditional hypotheses on this side.
 
-| Milestone | Headline | Scope: curve `yⁿ = T(x)` over `ℚ`, integrand `(Σ numᵢ(x)·yⁱ)/den(x)`, `den ≠ 0` |
+In every milestone the integrand is `(Σ numᵢ(x)·yⁱ)/den(x)` with `den ≠ 0`, on a curve over `ℚ`.
+The curve is superelliptic in milestones 1–3; milestone 4 adds smooth plane curves.
+
+| Milestone | Headline | Curves |
 |---|---|---|
-| 1 (ADR 0054) | `completeOn_M1` (*pinned*) | `T` squarefree, `gcd(n, deg T) = 1`, genus ≥ 1; every residue rational; a rational base point found |
+| 1 (ADR 0054) | `completeOn_M1` (*pinned*) | `yⁿ = T(x)`, `T` squarefree, `gcd(n, deg T) = 1`, genus ≥ 1; every residue rational; a rational base point found |
 | 2 (ADR 0058) | `completeOn_M2` (*pinned*) | the same curves; residues algebraic over `ℚ`; with or without a rational base point |
-| 3 (ADR 0060) | `completeOn_M3` (*pinned*) | Kummer curves: `T = S·Qⁿ` with `S` squarefree, any `n` and `deg T` (several places at infinity), genus ≥ 1 |
-| 4 (ADR 0062) | `completeOn_M4` (*pinned*) | milestone 3's class, or smooth plane curves of class P (`n ≥ 3`, the shape and separability conditions of `ClassP`) |
+| 3 (ADR 0060) | `completeOn_M3` (*pinned*) | Kummer curves `yⁿ = T(x)`, `T = S·Qⁿ` with `S` squarefree, any `n` and `deg T` (several places at infinity), genus ≥ 1 |
+| 4 (ADR 0062) | `completeOn_M4` (*pinned*) | milestone 3's curves, or a plane curve `F(x, y) = 0` of class P (below) |
+
+**Milestone 4's plane curves** (`ClassP`):
+- `F` is monic of degree `n ≥ 3` in `y`, and of total degree `n`;
+- its top-degree form is squarefree;
+- its projective closure is smooth over `ℚ̄`.
+
+Such a curve has genus `(n − 1)(n − 2)/2 ≥ 1`.
 
 ## Conditional answers
 
@@ -144,6 +182,8 @@ hypotheses. The hypotheses are part of the theorems.
 
 ## Analytic readings
 
+### Germs at a point (the parametric side)
+
 On the parametric side, completeness and the discharge of `Hyp` are stated at **analytic
 readings**:
 
@@ -155,6 +195,51 @@ readings**:
 An input is in scope only if it is defined, with a transcendental chain, at some such reading.
 `notElementary` answers transfer to the statement that no elementary germ at `r` is an
 antiderivative.
+
+### Real intervals
+
+These results concern the **conditions** of an expression (`Expr.conditions`): every inverse has a
+nonzero argument, and every `log` has an argument in its domain (at a real point: positive).
+
+- **Candidates with transcendental constants** (ADR 0026, ADR 0049). `integrateC e G x₀` checks a
+  candidate antiderivative `G` whose constants may be transcendental, such as `π` or `log 2`.
+  - `integrateC_hasDerivAt_all` (*pinned*): after an `integral` answer, the real reading of `G` has
+    the derivative `e` at every real point where the conditions of `e` and `G` hold.
+  - `integrateC_sample` (*pinned*): these conditions hold on a whole interval around the sample
+    point `x₀`, so the claim is not vacuous.
+- **The real form of the certificate** (ADR 0050). The real form of an `integral` answer of
+  `integrateExpr` is
+  `G_ℝ = Re v + Σ cᵢ·log|uᵢ| + root-sum terms`. A root-sum term uses `log|·|` at a real root and a
+  continuous argument at a non-real one.
+  - `realForm_hasDerivAt` (*pinned*): `G_ℝ` is an antiderivative of the real integrand on every
+    open set where the conditions hold and no log argument or root-sum term vanishes.
+- **Crossing excluded points** (ADR 0066, stage A6c). This is for an `integral` answer of
+  `integrateExpr`, on any open interval `J` where the conditions hold.
+  - `realForm_cross_unconditional` (*pinned*):
+    - The points of `J` where a log argument or root-sum term has no local logarithm form a closed,
+      discrete subset `Z`.
+    - With suitable representatives and continuous arguments, `G_ℝ` restricted to `J \ Z` is the
+      restriction of **one** antiderivative of the real integrand on all of `J`.
+    - Its only hypotheses are the conditions on `J` and a family of the run's own maps.
+      `run_maps_exist` (*pinned*) proves that such a family exists. So the result holds
+      unconditionally for the run's own answers.
+  - `realForm_cross` (*pinned*): for any representatives, that antiderivative minus `G_ℝ` is
+    locally constant on `J \ Z`. Its jumps lie in a lattice computed from the certificate
+    (`jumpLattice`).
+  - `realForm_cross_integral` (*pinned*): `∫ₐᵇ f = G_ℝ(b) − G_ℝ(a)` for `a, b ∈ J \ Z`.
+  - `antideriv_unique` (*pinned*): two antiderivatives on an open interval differ by a constant.
+
+**What has no continuity result:**
+- **The interval:** it must be open, and the conditions must hold at every point of it.
+- **Points where a condition fails:** these are not crossed, even where the function is continuous
+  there or extends continuously. Examples: `exp(log x)` for `x < 0`, and `x·x⁻¹` at `0`. At a
+  genuine singularity, such as `1/x` at `0`, no antiderivative exists across it.
+- **Answers with no real-interval reading:**
+  - the trig route, on whole intervals (stage A6d, not yet built);
+  - the trigonometric answers of `integrateK`, which have no analytic reading yet, not even at a
+    point;
+  - S2b's parametric answers, which are read only at a point;
+  - the algebraic side's answers, which are read only in realizations.
 
 ## Known debt
 
@@ -186,14 +271,27 @@ What is not trusted:
 
 How the definitions and statements were reviewed:
 
-- Every definition that a headline depends on, and every headline statement, was signed off by
-  the project lead after a design record (`notes/decisions/`, the ADRs).
-- Each was then checked by independent review sessions (`notes/reviews/`, copied verbatim with how
-  each finding was resolved).
-- The signed statements are pinned by the statement checks.
+- **Sign-off.** Every definition that a headline depends on, and every headline statement, was
+  signed off by the project lead. Each followed a design record (`notes/decisions/`, the ADRs),
+  with design review by a separate Claude session.
+- **Independent review of key stages.** Separate review sessions also checked key stages. Their
+  reports are copied verbatim into `notes/reviews/`, with how each finding was resolved. They
+  include:
+  - Phase 3, `risch` on exp/log towers (ADR 0005);
+  - the structure theorems and the tower check (ADR 0006);
+  - integration from expressions (ADR 0008);
+  - transcendental constants on intervals (ADR 0026);
+  - the real form (ADR 0050);
+  - S2b (ADR 0051);
+  - the tower builder (ADR 0055);
+  - the algebraic milestones 1–3 (ADRs 0054, 0058, 0060);
+  - milestone 4's §2 and its top-level statements (ADR 0062);
+  - C0, the paper argument for singular plane curves (ADR 0065);
+  - A6c (ADR 0066).
+- **Pinning.** The signed statements are pinned by the statement checks.
 
 The code and proofs were written by Claude Code sessions (Anthropic's Claude) under the lead's
-direction. Definitions and statements are where the human review went.
+direction. The lead's review went to the definitions and statements.
 
 ## Continuous integration
 
