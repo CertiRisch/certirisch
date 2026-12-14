@@ -464,3 +464,34 @@ parametric towers at real `κ` (A6a's `run_gens`, for `FQ`). **Size:** 800–1,5
     `algLogs_exist`; AC-3's are `hyp_real`'s cases.
 
 **Stopped for the lead's sign-off.** No Lean has been written.
+
+## 8. Decisions and sign-off (the lead, 2026-12-14)
+
+Verbatim:
+
+```
+ADR 0068 v1: thanks, clear draft. Decisions:
+1. AC-2b: construct the realization per route (+100–200 each); no
+   realization-as-hypothesis.
+2. AC-3a: report before taking the fallback.
+3. Stop rule: each stage's upper bound + 15%.
+4. Single Test/Adr68Statements.lean, grown per stage, joining CI in AC-1's
+   merge.
+AC-1 signed off as listed, with ratFnC and ElementaryOn, on one condition:
+add positive controls proving ElementaryOn holds for known elementary
+antiderivatives (at least 1/x on (0,1), 1/(1+x²), and one algebraic
+integrand), so the notElementary-on-intervals results can't be vacuous
+through a too-narrow definition. Include them in the statement checks.
+Then build AC-1.
+```
+
+Recorded:
+- **AC-2b** constructs each route's realization in the germ field. Its size becomes 1,500–3,600, and AC-2 becomes
+  3,000–6,600 (stop rule 7,600).
+- **AC-3a** reports before any fallback.
+- **Stop rules:** AC-1 2,300; AC-2 7,600; AC-3 4,500.
+- **Statement check:** one file, `Test/Adr68Statements.lean`, grown per stage.
+- **AC-1 is signed off.** The positive controls for D-EO are part of AC-1 and pinned by the statement check:
+  - `log` is `ElementaryOn (0, 1)`, with derivative `1/z`;
+  - an antiderivative of `1/(1 + z²)` is `ElementaryOn ℝ`;
+  - an algebraic case: `√(1 + z²)` is `ElementaryOn ℝ`, with derivative `z/√(1 + z²)`.
