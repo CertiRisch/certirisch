@@ -38,7 +38,7 @@ noncomputable def denT (C : Curve K) (B : OrderBasis K) (w : PlaceWK K W) : Powe
 theorem checkPlaceK_of_series (S : IrrCertSystem K W) (C : Curve K) (B : OrderBasis K) (π : Poly K)
     (w : PlaceWK K W) [hμi : Fact (Irreducible (tp w.μ))]
     (hπm : π.leadingCoeff = 1) (hμm : w.μ.leadingCoeff = 1) (hcπ : S.check π w.πIrr = true)
-    (hcμ : S.check w.μ w.μIrr = true) (he : 1 ≤ w.e) (hπα : Polynomial.aeval (Risch.GC.K.ev w.μ w.α) (tp π) = 0)
+    (hcμ : S.check w.μ w.μIrr = true) (he : 1 ≤ w.e) (hαr : nred w.μ (sevalQ w.μ 1 π [w.α]).head! = 0)
     (hcu : nred w.μ (w.c * w.cinv) = 1)
     (Y : PowerSeries (Risch.GC.K.Kμ w.μ)) (hY : ∀ k < w.ys.length, Risch.GC.K.ev w.μ (lget w.ys k) = PowerSeries.coeff k Y)
     (s : ℕ) (υ : PowerSeries (Risch.GC.K.Kμ w.μ))
@@ -79,17 +79,6 @@ theorem checkPlaceK_of_series (S : IrrCertSystem K W) (C : Curve K) (B : OrderBa
   have hhen := hensel_conj_of (C := C) (w := w) hμm' hdeg Ft hfPS
     (by rw [hz0, ← htail, ← cc_evalP, hFt0, map_zero])
     (by rw [hz0, ← htail, hFt1, mul_comm]; exact hdinv) T (by rw [hT]; omega)
-  -- `π(α) = 0`
-  have hαr : nred w.μ (sevalQ w.μ 1 π [w.α]).head! = 0 := by
-    have hx1 : Risch.GC.K.Approx w.μ 1 [w.α] (PowerSeries.C (Risch.GC.K.ev w.μ w.α)) := by
-      intro k hk
-      obtain rfl : k = 0 := by omega
-      simp [lget]
-    have h := Risch.GC.K.approx_sevalQ hμm' le_rfl π hx1 0 one_pos
-    rw [← Risch.GC.K.head!_eq_lget] at h
-    rw [← Risch.GC.K.ev_nred_eq_zero hμm', Risch.GC.K.ev_nred hμm', h, PowerSeries.coeff_zero_eq_constantCoeff_apply, cc_aeval,
-      PowerSeries.constantCoeff_C]
-    exact hπα
   -- the element readings
   have hNT : N ≤ T := by rw [hTe]; omega
   have hden : ∀ v, sord w.μ T (w.elemSeries C B T v).2 = od := fun v =>
