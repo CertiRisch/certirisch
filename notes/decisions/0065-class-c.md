@@ -1991,8 +1991,14 @@ irreducible factor of the discriminant, or `π = t`. `k = K[x]/(π)`.
   2. In each local factor, `θ_P = b + λu`: `b` lifts a primitive element `β` of `L_P/k`, `u` is a uniformizer, and
      `λ ∈ K` avoids at most one value. Then `g(θ_P)` (`g` the minimal polynomial of `β`) has `P`-order exactly 1,
      and the filtration `P^j/P^{j+1}` (each one-dimensional over `L_P`) gives `k[θ_P] = O/P^{e_P}`.
-  3. Choose the `β_P` with pairwise distinct minimal polynomials (`k` is infinite). Then `k[θ̄] ≅ Π k[Y]/(g_P^{e_P})`
-     has dimension `Σ e_P f_P = dim_k O/πO`, so it is everything.
+  3. Make the residues' minimal polynomials pairwise distinct by a **trace shift** (v2, as proved,
+     `exists_local`): number the primes over `π` injectively (`idx P`); replace `β_P` by
+     `β_P − Tr(β_P)/f_P + idx P` (`f_P = [L_P : k]`, nonzero in characteristic 0), still primitive, with
+     `−nextCoeff(minpoly β_P) = f_P · idx P`. Equal minimal polynomials would force equal degrees and equal next
+     coefficients, hence equal indices, hence the same prime. Then, for `Q ≠ P`, `g_Q(θ) ∉ P`, and the separating
+     elements `Π_{Q≠P} g_Q(θ)^{e_Q}` combine the local statements (`exists_mem_sub_mem_forall`): `R[θ] + pS = S`
+     (`exists_theta`). (v1 here argued `k[θ̄] ≅ Π k[Y]/(g_P^{e_P})` by dimension; the proof uses the separating
+     elements instead.)
 
   Hence `d̄(c) := d(Σ cⱼbⱼ) mod π`, a polynomial in `c` over `k` of total degree `≤ D := n(n − 1)/2`, is not the
   zero polynomial (it is nonzero at the generator's coordinates; the `b̄ⱼ` span `O/πO` over `k`).
@@ -2041,15 +2047,18 @@ Over `K` with `[Field K] [DecidableEq K] [CharZero K]`, `C : Curve K`, `B : Orde
 - **A-S1 `thetaDet_smul_mem`**: `thetaDet C B c • b ∈ Algebra.adjoin K[X] {θ}` for every `b ∈ O`.
 - **A-S2 `conductor_sup_of_thetaOK`**: `thetaOK C B π c = true → (conductor K[X] θ).comap (algebraMap K[X] O) ⊔
   Ideal.span {π} = ⊤`.
-- **A-S3 `fibre_of_theta`** (Kummer–Dedekind, transported to `OC C`): under A-S2, the primes of `O` over `π`
-  correspond to the monic irreducible factors `g` of `Φ(α, Y)` over `k`. Each `P_g = span(πO ∪ {g̃(θ)})` (Mathlib's
-  `…_symm_apply_eq_span`) has `ramificationIdx = multiplicity of g` (`…emultiplicity_factors_map_eq_emultiplicity`)
-  and `inertiaDeg = deg g` (from `KummerDedekind.quotMapEquivQuotQuotMap`).
-- **A-S4 `exists_generator_mod`**: `O/πO` has an element generating it as a `k`-algebra (§12.7.2, items 1–3).
+- **A-S3 `kd_prime`** (v2, as proved; the form A-S6 needs): under A-S2, for a monic irreducible `ḡ` with
+  `ḡᵉ ∣ minpoly R θ mod p` (`e ≥ 1`), `P := span(pS ∪ {g(θ)})` is a prime of `S`, `P ≠ ⊥`, and `pS ≤ Pᵉ` (Mathlib's
+  `KummerDedekind.normalizedFactorsMapEquivNormalizedFactorsMinPolyMk`, `…_symm_apply_eq_span`,
+  `…emultiplicity_factors_map_eq_emultiplicity`). *Not proved, and not needed for totality:* the full bijection
+  with `ramificationIdx = multiplicity` and `inertiaDeg = deg g` (v1's text). The checker re-reads `e` and `f` from the
+  witnesses' series, and `Σ e·f = n` is the degree of `Φ mod π`.
+- **A-S4 `exists_theta`** (v2 name): some `θ ∈ S` has `R[θ] + pS = S` (§12.7.2, items 1–3).
 - **A-S5 `thetaAt_isSome`**: `(thetaAt C B π).isSome`, from A-S4, `d̄`'s degree bound and the Combinatorial
-  Nullstellensatz.
-- **A-S6 `dedekind_unif`** (Dedekind's criterion, one direction): under A-S2, if `e_g ≥ 2` then
-  `g̃(θ) ∈ P_g ∖ P_g²` and `Φ_x(α, η) ≠ 0` at a root `η` of `g`.
+  Nullstellensatz. (Abstract core proved: `exists_grid_theta`; the executable bridge is next, §12.8.)
+- **A-S6 `dedekind_unif`** (Dedekind's criterion, one direction; v2, as proved): under A-S2, with `p = (π)`,
+  `minpoly R θ = gᵉ·h + π·F₁`, `ḡ` monic irreducible and coprime to `h̄`, and `e ≥ 2`: `g(θ) ∉ P²` and `F₁(θ) ∉ P`.
+  On `R = K[x]` this gives `Φ_x(α, η) = π′(α)·F₁(α, η) ≠ 0` at a root `η` of `g` (the specialization, §12.8).
 - **P3′** (each place passes `checkPlaceK`), **P4′** (`checkFibreK` by `checkFibreK_of_named`, with `Q r := P_g`
   and the separators of A-D6), **P5′** (infinity, on `C.atInf` with `Bi`), **P6′** (`checkSuppK`): as §12.3's P3–P6,
   with the places from A-S3.
@@ -2101,7 +2110,7 @@ stay. D-C2-2 and D-C2-3 are unchanged.
 
 ### 12.8 The C2 build (branch `adr65-c2b`, worktree `~/scratch/wt-adr65c2b`)
 
-**Checkpoint 1 (2026-12-14): the abstract mathematics of amendment A is proved, in the signed order.** New files in
+**Checkpoint 1 (2026-12-14; accepted by the lead, who asked for §12.7's texts to match: done, A-S3 and §12.7.2 item 3 v2): the abstract mathematics of amendment A is proved, in the signed order.** New files in
 `Risch/GC/C2/`, imported from `Risch.lean`. Every theorem is general: `R`, `S` arbitrary, with `S` Dedekind and
 finite over `R`, `p` maximal, `R ⧸ p` of characteristic 0. No project types yet. No `sorry`. `#print axioms` on
 `exists_grid_theta`, `kd_prime`, `dedekind_unif`, `conductor_sup_eq_top`: `propext, Classical.choice, Quot.sound`.
