@@ -251,6 +251,48 @@ theorem dvd_of_trager_C (hB : checkMax C B mc = true) (Bv : Fin C.n → ℚ[X]) 
   push_cast at hGv
   nlinarith
 
+open Matrix in
+/-- **C3-S5 (Trager, p. 48).** System (11)'s determinant is coprime to `V`, on C1's basis. (P3's `det_coprime`, with
+`dvd_of_trager_C` in place of the smooth-model H3.) -/
+theorem det_coprime_C (hB : checkMax C B mc = true) (U V T E : ℚ[X]) (hV0 : V ≠ 0)
+    (hVsq : IsCoprime V (derivative V)) (hUV : IsCoprime U V) (hTE : T * E = U * V)
+    (M : Fin C.n → Fin C.n → ℚ[X])
+    (hM : ∀ i : Fin C.n, ιA E * (bE C B i)′ = ∑ k : Fin C.n, ιA (M i k) * bE C B k)
+    (k : ℕ) (hk : 1 ≤ k) : IsCoprime (Risch.AlgC.M4.P3.trMat U V T M k).det V := by
+  classical
+  refine isCoprime_of_irreducible_dvd (fun h => hV0 h.2) fun π hπ hπd hπV => ?_
+  have : Fact (Irreducible π) := ⟨hπ⟩
+  set N := Risch.AlgC.M4.P3.trMat U V T M k
+  have hdet : (N.map (AdjoinRoot.mk π)).det = 0 := by
+    rw [show N.map (AdjoinRoot.mk π) = (AdjoinRoot.mk π).mapMatrix N from rfl, ← RingHom.map_det,
+      AdjoinRoot.mk_eq_zero]; exact hπd
+  obtain ⟨w, hw0, hw⟩ := Matrix.exists_mulVec_eq_zero_iff.2 hdet
+  let Bv : Fin C.n → ℚ[X] := fun i =>
+    Function.surjInv (AdjoinRoot.mk_surjective : Function.Surjective (AdjoinRoot.mk π)) (w i)
+  have hBv : ∀ i, AdjoinRoot.mk π (Bv i) = w i := fun i => Function.surjInv_eq _ _
+  obtain ⟨q, hq⟩ := hπV
+  have hq0 : q ≠ 0 := by rintro rfl; rw [mul_zero] at hq; exact hV0 hq
+  have hNB : ∀ j, π ∣ (N *ᵥ Bv) j := fun j => by
+    rw [← AdjoinRoot.mk_eq_zero, RingHom.map_mulVec]
+    have : (AdjoinRoot.mk π ∘ Bv) = w := funext hBv
+    rw [this, hw]; rfl
+  have hZ : ∀ j, V ∣ Risch.AlgC.M4.P3.zCoord C (fun i => q * Bv i) U V T M k j := fun j => by
+    obtain ⟨r, hr⟩ := hNB j
+    rw [Risch.AlgC.M4.P3.trMat_mulVec] at hr
+    refine ⟨U * (derivative q * Bv j + q * derivative (Bv j)) + r, ?_⟩
+    simp only [Risch.AlgC.M4.P3.zCoord, derivative_mul]
+    have : T * ∑ i, q * Bv i * M i j = q * (T * ∑ i, Bv i * M i j) := by
+      rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
+    rw [this]
+    linear_combination q * hr - r * hq
+  have hdiv := dvd_of_trager_C hB (fun i => q * Bv i) U V T E hV0 hVsq hUV hTE M hM k hk hZ
+  apply hw0
+  funext i
+  rw [← hBv i, Pi.zero_apply, AdjoinRoot.mk_eq_zero]
+  have := hdiv i
+  rw [hq, mul_comm π q] at this
+  exact (mul_dvd_mul_iff_left hq0).1 this
+
 end S4
 
 end Risch.GC.C3
