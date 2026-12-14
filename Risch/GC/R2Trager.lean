@@ -961,6 +961,38 @@ theorem order_det_RM (hn : 0 < n) (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (W 
     rw [List.headD_eq_head?_getD, List.head?_eq_getElem?, List.getD_eq_getElem?_getD]
   rw [hsum]; ring
 
+/-- **T8: Trager's normalization terminates within the producer's fuel**, keeping the determinant, with a
+nonsingular matrix of leading coefficients at the end ("normal at infinity" in the producer's coordinates:
+`leftKernel` of the final rows is `none`, so `det N ≠ 0` by `leftKernel_none`). -/
+theorem trager_T8 (hn : 0 < n) (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (W0 : List (Elt K)) (hW : W0.length = n)
+    (hd : ∀ e ∈ W0, e.2 ≠ 0) (h0 : (RM Bi E n W0).det ≠ 0) (tfuel : ℕ) :
+    ∃ W kk, trager (mkSolver (numMat Bi n) n) Bi E n
+        (max tfuel (tragerFuel (mkSolver (numMat Bi n) n) Bi E n W0)) W0 = some (W, kk) ∧ W.length = n ∧
+      (∀ e ∈ W, e.2 ≠ 0) ∧ (RM Bi E n W).det = (RM Bi E n W0).det ∧
+      (kMat ((W.map fun e => kRow (locCoords (mkSolver (numMat Bi n) n) Bi E n e)).map (·.2)) n).det ≠ 0 ∧
+      kk = (W.map fun e => kRow (locCoords (mkSolver (numMat Bi n) n) Bi E n e)).map (·.1) := by
+  have hord := order_det_RM hn hdet W0 hW hd h0
+  have hks : ((W0.map fun e => locCoords (mkSolver (numMat Bi n) n) Bi E n e).map fun r => (kRow r).1).sum =
+      ∑ i : Fin n, kv (Bi := Bi) (E := E) (n := n) W0 i := by
+    rw [List.map_map, list_sum_map_fin' W0 _ ([], 1) hW]
+    rfl
+  obtain ⟨W, kk, h1, h2, h3, h4, h5, h6⟩ := trager_run hdet _ h0
+    (max tfuel (tragerFuel (mkSolver (numMat Bi n) n) Bi E n W0)) W0 hW hd rfl (by
+    set S := mkSolver (numMat Bi n) n with hS
+    set X : ℤ := (lowIdx (mdet ((W0.map fun e => locCoords S Bi E n e).map fun r => r.map (·.P)) n) : ℤ) +
+      ((W0.map fun e => locCoords S Bi E n e).map
+        fun r => (r.headD ⟨0, 1, 0⟩).s - (lowIdx (r.headD ⟨0, 1, 0⟩).Q : ℤ)).sum with hX
+    set ks : ℤ := ((W0.map fun e => locCoords S Bi E n e).map fun r => (kRow r).1).sum with hksd
+    have hf : tragerFuel S Bi E n W0 = (X - ks).toNat + 2 := rfl
+    have hle : ((tragerFuel S Bi E n W0 : ℕ) : ℤ) ≤ ((max tfuel (tragerFuel S Bi E n W0) : ℕ) : ℤ) := by
+      exact_mod_cast le_max_right _ _
+    rw [hf] at hle
+    have h1 := Int.self_le_toNat (X - ks)
+    rw [hord, ← hks, hf]
+    push_cast at hle ⊢
+    omega)
+  exact ⟨W, kk, h1, h2, h3, h4, leftKernel_none h5, h6⟩
+
 end Fuel
 
 end Risch.GC.R2
