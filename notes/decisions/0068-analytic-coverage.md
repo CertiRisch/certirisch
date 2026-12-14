@@ -922,7 +922,7 @@ Each is checked against the route's own identity by a proved rewriting lemma (`c
 - **Not done: path inputs for g0, sub and gc.** g0's corpus entries are large (`Test/Adr46Path.lean`'s stand-in, A7-D3:
   no kernel form fits 12 GB, and the interpreted run of its producers' data is the corpus file itself); no routed gc
   `integral` input with its `ProducerGC` data exists in the tests (`Test/Adr45Checks.lean` runs `rischGC5b` on curve
-  inputs, not through `routeExpr6`); sub likewise has no small routed entry. Pending (§11.8).
+  inputs, not through `routeExpr6`); sub likewise has no small routed entry. Recorded as stand-ins (§11.9).
 - `python3 scripts/test_adr68_statements.py`: **passed** (2 positive, 30 negative controls; path check 23 statements
   and `#guard`s, including `Test/Adr68Routes.lean`'s, 4 negative controls), 2m09s. AC-2's new rows (established pattern, logic unchanged): pins of
   `branchFn` (`/2`), `algJumpLattice` (`πi`), `logFormGerm` (no coefficients), `exclAlg` (no log zeros); AC-2c without
@@ -980,3 +980,25 @@ build)" --draft ~/scratch/adr68/ac2/AllAC2.lean` (the two library files concaten
    input with its `ProducerGC` data, which the tests do not have yet (the spike producer would make one). Estimate
    +200–400 lines, or record them as stand-ins as A7 did for g0 (A7-Q3).
 3. The gate (`scripts/ci_local/gate_merge.sh adr68-ac2-build`).
+
+Items 1 and 2 are settled by §11.9.
+
+### 11.9 The lead's sign-off of the build (2026-12-14)
+
+The lead approved: (1) §11.3's route-fill definitions (`certTerms`, `g0xValue`/`g0xTerms`, `gcTerms`,
+`g0kCoef`/`g0kTerms`, `sqCoord`/`compValue`/`compTerms`/`sqValue`/`sqTerms`, with `LogBranchesK` and `logFormVal`);
+(2) the embedding statement shape `ι : K →ₐ[ℂ] M z₀` (§11.2, deviation 1); (3) the g0f correction: §10.2's claim
+that every route's meaning includes a realization's existence was wrong for g0f, whose realization comes from
+G0-F's `exists_reads` (§11.2, deviations 2–3). Then: record g0, sub and gc's path inputs as stand-ins, and run the gate.
+
+**Stand-ins (checklist item 6), for AC-2b's completeness of path coverage.** Each route's statement is proved for
+every input the route answers `integral`; only the end-to-end path test on a real input is missing for these three.
+
+| Route | Stand-in | Reason | Supersession |
+|---|---|---|---|
+| **g0** (AC-2b-g0) | no routed path input; the statement `g0_germ6` is exercised only through its pins and controls | g0's corpus entries are large: as A7-Q3 found (ADR 0046), no kernel form of G0's run fits 12 GB on its smallest trig entry, and the interpreted run's data is the corpus file itself | re-run with a computed input if a small g0 entry, or a kernel form of G0's run, appears |
+| **sub** (AC-2b-sub) | no routed path input | the RouteNorm corpus has no small entry that `routeExpr6` answers through `sub`; the substitution route's entries carry the large inner route's data | as for g0 |
+| **gc** (AC-2b-gc, both GI5b and GI5a) | no routed path input | no routed gc `integral` input with its `ProducerGC` data exists in the tests (`Test/Adr45Checks.lean` runs `rischGC5b` on curve inputs, not through `routeExpr6`); making one needs the spike producer | **class C's integrator may supersede gc** (§5, T15): if it does, the path test is written for class C's answer instead, and gc's stand-in is retired with the route |
+
+The three routes covered end to end are sq, g0k and g0f (`Test/Adr68Routes.lean`), and g0x (`Test/Adr68.lean`, the
+lead's concrete test with its negative control).
