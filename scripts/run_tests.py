@@ -110,6 +110,9 @@ TIMED = {
     "Test/Kernel/Adr66Quad.lean": 300,      # ADR 0066 (A6c) review G-4: path_cross_quad, integrateExpr
                                              # (2/(x²+1)) in the kernel (47.1 s, 8.9 GB alone, nice 10,
                                              # 2026-12-13; sequential for its memory)
+    "Test/Kernel/Adr66Trig.lean": 300,      # ADR 0066 (A6d-1a): path_trig, routeTrig3 on 1/(2+cos x) in
+                                             # the kernel (37.3 s, 9.2 GB alone, 2026-12-13; sequential
+                                             # for its memory)
 }
 
 # Budget-only files: file -> time limit in seconds, enforced in the parallel phase. The split
@@ -208,6 +211,7 @@ RSS_MB = {
     "Test/Kernel/Adr50Roots.lean": 12000,    # 7.8 GB measured (2026-11-21), with headroom
     "Test/Kernel/Adr50LogAtan.lean": 12000,  # 8.4 GB measured (2026-11-21), with headroom
     "Test/Kernel/Adr66Quad.lean": 12000,     # 8.9 GB measured (2026-12-13), with headroom
+    "Test/Kernel/Adr66Trig.lean": 12000,     # 9.2 GB measured (2026-12-13), with headroom
     # (2026-12-07: the parallel-phase overrides below the new default are removed: NoImplementedBy's 8192
     # and the eight ADR 0060 S6a files' 8704 would now tighten their caps. scripts/test_run_tests.py checks
     # that no override is below DEFAULT_RSS_MB.)
