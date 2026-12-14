@@ -589,3 +589,39 @@ failure-site check passed (8 rows, draft /home/claude/scratch/adr68/AllAC1check.
 ```
 
 **AC-1 is ready for its gate.** AC-2's draft (§3) comes next, for the lead's sign-off.
+
+### 9.5 Gate, and the lead's follow-ups (2026-12-14)
+
+**Gate:** AC-1 merged as `73dcdf4e`, with CI record `d0605fb2`. It passed in 44m51s; the machine was quiet
+outside the container.
+
+**The lead (2026-12-14):** "AC-1 looks good; the ElementaryOn positive controls are exactly what I wanted. The
+ci.yml/fullsuite.sh edits are covered by decision 4. Two small follow-ups, not blocking the gate: 1. integrateRational
+(b): if it's cheap (say under 150 lines), strengthen it to one antiderivative on the whole pole-free interval with
+no excluded points, since the log arguments only vanish at poles. Otherwise record it as a possible follow-up.
+2. Gaussian control: if the kernel-proved notElementary theorem can be imported instead of taken as a hypothesis,
+cite it directly." Then: "(1) Record the integrateRational (b) strengthening in ADR 0068, and include it as an item
+in AC-2's draft rather than leaving it open-ended. (2) The ADR 0037-style Gaussian arrangement is good."
+
+1. **The `integrateRational` (b) strengthening is item AC-2c** (§10). It is estimated at 150–250 lines, over the
+   150-line threshold. The plan:
+   - Each log argument `gcdMonic D (A − aD′)` divides `D`, the squarefree denominator of `decompose f`'s log part,
+     so a real zero of one is a zero of `D`.
+   - `decompose_spec` gives `f = d.1′ + poly + A/D`, with `A` and `D` coprime.
+   - `v = d.1 + ∫poly`, and `v_noPole` (AC-1) rules out a pole of `d.1`.
+   - So `A/D`, and with it `f`, would have a pole at that zero, which contradicts the pole hypothesis on `J`.
+   - Hence `Z = ∅`, and `F = v + Σ aᵢ·log|Gᵢ| + C` holds on all of `J`.
+2. **The Gaussian control is done, on branch `adr68-ac1-fu`.**
+   - `gaussian_not_elementaryOn` moves into `Risch/Analytic/Coverage.lean`, in hypothesis form, as ADR 0037's NV1
+     is. Its statement copy is added to `Test/Adr68Statements.lean`, with a new negative control: the integrand
+     read as `z³`, which is false because `z⁴/4` is elementary.
+   - `Test/Kernel/ExitExamples.lean` gains `gaussian_not_elementaryOn_kernel`. It cites the kernel-proved
+     `gaussian_risch` directly (through `tg37_eq_Tg`), with no new kernel run.
+   - `Test/Adr68.lean` keeps only an `example` showing that the hypothesis is exactly `risch`'s answer.
+   - **Checks:**
+     - The module builds.
+     - `Test/Adr68.lean` and `Test/Adr68Statements.lean` compile with standard axioms.
+     - `Test/Kernel/ExitExamples.lean` passes: 82.5 s, 12.6 GB, within its 600 s and 20 GB budget.
+     - `test_adr68_statements.py` passes: "2 positive, 17 negative controls; path-test statement check passed (9
+       statements and #guards), 3 negative controls". The Gaussian's path pin became a statement pin, and its path
+       control moved to `path_routed_gauss`'s integrand.

@@ -4,7 +4,7 @@
 `not_elementaryOn_of_germ` and its positive controls `elementaryOn_inv`, `elementaryOn_arctan`, `elementaryOn_sqrt`;
 the generic transfer `notElementary_germ_of_generated`, `notElementary_real_of_generated` and its router instances;
 `risch_integral_germ`; `integrateK_germ`; `integrateRational_germ`, `integrateRational_real`; the five
-`*_notElementary_on` instances), each in `∀`-form proved by the repository theorem of the same name, with
+`*_notElementary_on` instances; the Gaussian negative control `gaussian_not_elementaryOn`), each in `∀`-form proved by the repository theorem of the same name, with
 `type_of%` `rfl` and `#same_binders` comparisons, and body pins of D-EO `ElementaryOn`, D-RF `ratFnC` and `polyQ`.
 This script shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must **fail** to
 compile, and the unmodified copy (and a whitespace-only change) must pass. Every statement perturbation is a
@@ -15,7 +15,7 @@ the run passes and kept when it fails.
 
 **The path-test statement check.** `path_check` asserts that the path tests' statements (from `theorem` to `:=`)
 and the `#guard` lines occur verbatim in `Test/Adr68.lean`, exactly once. Its negative controls:
-`gaussian_not_elementaryOn`'s integrand changed, `path_rat_log`'s interval changed, and a `#guard` dropped must
+`path_routed_gauss`'s integrand changed, `path_rat_log`'s interval changed, and a `#guard` dropped must
 each fail it.
 """
 
@@ -72,6 +72,8 @@ PERTURB = [
      '\n    (hpole : ∀ t ∈ J, (f.toRatFunc.denom.map (algebraMap ℚ ℝ)).eval t ≠ 0),', ',', 'a false statement'),
     ('AC-1-I-A without the germ reading hG', 'algC_notElementary_on',
      '(hG : GermHolds hY (.notElementary : AlgResult2 inp))', '', 'a false statement'),
+    ('the Gaussian control with the integrand z³ (z⁴/4 is elementary)', 'gaussian_not_elementaryOn',
+     'deriv F z = Complex.exp (-z ^ 2)', 'deriv F z = z ^ 3', 'a false statement'),
     ('AC-1-R (b) with f implicit (binder kind)', 'integrateRational_real',
      '∀ (f : RatFn ℚ) (c : IntegralCert ℚ)', '∀ {f : RatFn ℚ} (c : IntegralCert ℚ)', 'binders differ'),
 ]
@@ -80,7 +82,7 @@ HONEST = [('unchanged', None, None),
 
 # (file, a statement from `theorem` to `:=`, or a `#guard` line)
 T = 'Test/Adr68.lean'
-PATHS = [(T, s) for s in ['theorem elementaryOn_empty (F : ℂ → ℂ) : ElementaryOn ∅ F :=', 'theorem inv_elementary_germ :\n    ∃ g : M ((1 / 2 : ℝ) : ℂ), IsElementaryGerm ((1 / 2 : ℝ) : ℂ) g ∧\n      g′ = mk ((1 / 2 : ℝ) : ℂ) (fun z => z⁻¹) inv_an.meromorphicAt := by', 'theorem gaussian_not_elementaryOn (hg : risch Tg37 (Lvl.t 0) = .notElementary) :\n    ¬ ∃ F : ℂ → ℂ, ElementaryOn Set.univ F ∧\n      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = Complex.exp (-z ^ 2) := by', 'theorem path_rat_log (c : IntegralCert ℚ) (h : integrateRational fLog = .integral c) :\n    let Z := {t ∈ Set.Ioo (-1 : ℝ) 1 | ∃ aG ∈ c.logs, (aG.2.toPoly.map (algebraMap ℚ ℝ)).eval t = 0}\n    Z.Finite ∧ ∃ F : ℝ → ℝ, (∀ t ∈ Set.Ioo (-1 : ℝ) 1, HasDerivAt F (ratFnC fLog t).re t) ∧\n      ∃ C : ℝ, ∀ t ∈ Set.Ioo (-1 : ℝ) 1 \\ Z,\n        F t = (ratFnC c.v t).re +\n          (c.logs.map fun aG => (aG.1 : ℝ) * Real.log |(aG.2.toPoly.map (algebraMap ℚ ℝ)).eval t|).sum + C := by', 'theorem path_routed_gauss (hv : (routeExpr6 pr0 pr20 prF0 prG0 eGauss).verdict = some false) :\n    ¬ ∃ F : ℂ → ℂ, ElementaryOn Set.univ F ∧\n      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = Complex.exp (-(z * z)) := by', 'theorem path_integrateK (c : RepCertK) (o : RepOutK QI) (hrep : repOfK (ExprK.add cosK sinK) c = .ok o)\n    (hid : ∃ ve vG, o.get ((ExprK.add cosK sinK).subterms.idxOf cosK) = some ve ∧\n      o.get ((ExprK.add cosK sinK).subterms.idxOf sinK) = some vG ∧ o.T.D vG = ve)\n    (h : integrateK cosK sinK = .integral c o hrep hid) (z₀ : ℂ) (L : ExprK QI → ℂ → ℂ) (D : ExpDomain z₀)\n    (hk : KHypsK (ExprK.add cosK sinK) z₀ L D) :\n    ∃ (he : AnalyticAt ℂ (cvalL L cosK) z₀) (hG : AnalyticAt ℂ (cvalL L sinK) z₀),\n      (mk z₀ (cvalL L sinK) hG.meromorphicAt)′ = mk z₀ (cvalL L cosK) he.meromorphicAt :=', '#guard isIntegral (integrateRational fLog)', '#guard isIntegral (integrateRational fInv)', '#guard (routeExpr6 pr0 pr20 prF0 prG0 eGauss).verdict == some false', '#guard match integrateK cosK sinK with | .integral .. => true | _ => false']]
+PATHS = [(T, s) for s in ['theorem elementaryOn_empty (F : ℂ → ℂ) : ElementaryOn ∅ F :=', 'theorem inv_elementary_germ :\n    ∃ g : M ((1 / 2 : ℝ) : ℂ), IsElementaryGerm ((1 / 2 : ℝ) : ℂ) g ∧\n      g′ = mk ((1 / 2 : ℝ) : ℂ) (fun z => z⁻¹) inv_an.meromorphicAt := by', 'theorem path_rat_log (c : IntegralCert ℚ) (h : integrateRational fLog = .integral c) :\n    let Z := {t ∈ Set.Ioo (-1 : ℝ) 1 | ∃ aG ∈ c.logs, (aG.2.toPoly.map (algebraMap ℚ ℝ)).eval t = 0}\n    Z.Finite ∧ ∃ F : ℝ → ℝ, (∀ t ∈ Set.Ioo (-1 : ℝ) 1, HasDerivAt F (ratFnC fLog t).re t) ∧\n      ∃ C : ℝ, ∀ t ∈ Set.Ioo (-1 : ℝ) 1 \\ Z,\n        F t = (ratFnC c.v t).re +\n          (c.logs.map fun aG => (aG.1 : ℝ) * Real.log |(aG.2.toPoly.map (algebraMap ℚ ℝ)).eval t|).sum + C := by', 'theorem path_routed_gauss (hv : (routeExpr6 pr0 pr20 prF0 prG0 eGauss).verdict = some false) :\n    ¬ ∃ F : ℂ → ℂ, ElementaryOn Set.univ F ∧\n      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = Complex.exp (-(z * z)) := by', 'theorem path_integrateK (c : RepCertK) (o : RepOutK QI) (hrep : repOfK (ExprK.add cosK sinK) c = .ok o)\n    (hid : ∃ ve vG, o.get ((ExprK.add cosK sinK).subterms.idxOf cosK) = some ve ∧\n      o.get ((ExprK.add cosK sinK).subterms.idxOf sinK) = some vG ∧ o.T.D vG = ve)\n    (h : integrateK cosK sinK = .integral c o hrep hid) (z₀ : ℂ) (L : ExprK QI → ℂ → ℂ) (D : ExpDomain z₀)\n    (hk : KHypsK (ExprK.add cosK sinK) z₀ L D) :\n    ∃ (he : AnalyticAt ℂ (cvalL L cosK) z₀) (hG : AnalyticAt ℂ (cvalL L sinK) z₀),\n      (mk z₀ (cvalL L sinK) hG.meromorphicAt)′ = mk z₀ (cvalL L cosK) he.meromorphicAt :=', '#guard isIntegral (integrateRational fLog)', '#guard isIntegral (integrateRational fInv)', '#guard (routeExpr6 pr0 pr20 prF0 prG0 eGauss).verdict == some false', '#guard match integrateK cosK sinK with | .integral .. => true | _ => false']]
 FILES = sorted({f for f, _ in PATHS})
 
 
@@ -102,9 +104,9 @@ def path_controls(texts):
         fails.append("path check fails on the repository: " + "; ".join(honest))
     t = texts[T]
     controls = [
-        ("gaussian_not_elementaryOn's negation dropped",
-         '      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = Complex.exp (-z ^ 2) := by',
-         '      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = Complex.exp (z ^ 2) := by'),
+        ("path_routed_gauss's integrand changed",
+         '      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = Complex.exp (-(z * z)) := by',
+         '      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = Complex.exp (z * z) := by'),
         ("path_rat_log's interval changed", 'let Z := {t ∈ Set.Ioo (-1 : ℝ) 1 |', 'let Z := {t ∈ Set.Ioo (-2 : ℝ) 2 |'),
         ("a #guard dropped", '#guard isIntegral (integrateRational fInv)\n', ''),
     ]
