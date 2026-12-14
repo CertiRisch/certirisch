@@ -124,10 +124,14 @@ as a synthetic path). `scripts/ci_local/docs_only.sh` does not count a PDF delet
 - **A README line for P8 (the lead, 2026-12-13; ADR 0067 §12).** The README's statement of what is proved
   gets one line on the algebraic side:
   > The algebraic integrator's realization-based claims (milestones 1–4: every answer holds in every realization
-  > of the curve, `CompleteOn`/`CompleteOn2`) are proved; their non-vacuity (a concrete realization, `ℂ(z, Y)` with
-  > `Y` a branch of `y`) is pending ADR 0067.
+  > of the curve, `CompleteOn`/`CompleteOn2`) are proved, and they are not vacuous: a concrete realization exists
+  > (`ℂ(z, Y)` with `Y` a branch of `y`; ADR 0067).
 
-  Update or drop the "pending" clause when ADR 0067's stage A8-R (the concrete `AlgReal`) is merged.
+  **Status (2026-12-14):** ADR 0067's stage A8-R is on `main` (merge `ed4c2eac`, record `fcaf4579`):
+  `Risch.Analytic.A8.germReal` (`ℂ(z, Y)` as an `AlgReal` for any branch `Y`), `realization_exists`, and milestones
+  1–4's soundness read at it (`sound_M1`..`sound_M4`) on `y² = x³ + 1`. So the line above (the "pending" clause
+  dropped) can be used now. Stage A8-B (gated after A8-G) extends non-vacuity to every input of milestones 1–3's
+  scopes; the line's wording for it comes with A8-B's merge.
 
 ## 4. The publication procedure, executed and rehearsed (2026-12-03)
 
