@@ -1492,3 +1492,31 @@ The test-only `Zc`, `Sf`, `θf`, `Gc` are not library definitions.
 4. The review brief (as for A6c: an independent review of §17's statements before the build).
 
 **Stopped here for the lead's review brief.**
+
+### 17.7 The lead's decisions on §17.6 (2026-12-13)
+
+**Verbatim:**
+
+```
+§17.6: (2) the ℚ(x) tower restriction accepted; record trig mixed with
+exp/log as a known limitation with its reason. (3) Module layout as
+proposed. (1) tauq and certRHS to be signed off with the review's
+verdict. (4) An independent review is running; wait for it before the
+build.
+```
+
+**Recorded:**
+- **(2) Known limitation: trig mixed with `exp`/`log` of `x`.** A6d-1a covers `routeTrig3`'s `direct` `integral`
+  answers on `ℚ(x)` (`o.n = 0`) only. **Reason:** A5b-TD's existence half (`TrigDirectReads`, from
+  `trig_direct_germ`) gives at each point a realization `ψ` pinned on `x` (read as `τ_q`) and on the top value,
+  and on nothing else. On a tower with `o.n > 0`, the other generators (exponentials and logarithms of `x`
+  alongside the trig part) are read through realizations chosen independently at each point, so nothing makes
+  them coherent across points (`CohF`), and A6c's crossing and assembly need coherence of every element. Lifting
+  the limitation needs a coherent choice of A5b's realization across points, which A5b's statements do not give
+  (not estimated). Every rational function of `sin x` and `cos x` has a rational `e_t`, so its `direct` answer is
+  on `ℚ(x)` and is covered.
+- **(3)** Module layout as proposed: `Risch/Analytic/TrigCross.lean` (after `TrigGerm2` and `Cross` in
+  `Risch.lean`), `Test/Kernel/Adr66Trig.lean` (sequential phase), the statements added to
+  `Test/Adr66Statements.lean`.
+- **(1)** `tauq` (D-τ) and `certRHS` are signed off together with the review's verdict, not yet.
+- **(4)** The build waits for the independent review.
