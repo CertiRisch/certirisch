@@ -2562,3 +2562,396 @@ library definitions. A deliberately false guard fails, so the guards execute.
 - the statement pin of S1–S6 in `Test/Adr65Statements.lean`, with controls, as a diff for the lead's approval;
 - the lemma-map rows;
 - both after C2's follow-up gate lands on `main`, so that they build on C2's pin and rows.
+
+## 15. C4: residues on the integral basis (design v1, 2026-12-14, for sign-off)
+
+### 15.1 Scope, and a proposed split
+
+§7's C4 row covers residues at every place (finite and infinite), the residue polynomial and divisors, and the
+residue-free path. **Proposed: split it** (D-C4-0):
+- **C4a** (this design): the residues, both residue polynomials, the residue-zero and rational-residue tests, and the
+  residue divisor over `ℚ`.
+- **C4b** (a later design): the residue-free path, P5's analogue. It needs its own pole bound at infinity on a basis
+  normal at infinity (C1's `δᵢ`), and a linear system on `derivC`. P5 alone is 1,299 lines.
+
+**Inputs.** C1's `(B, mc)`, C2's places (`fibreC2` at any monic irreducible `π`, and on `C.atInf` at `π = x` with
+C1's global basis `Bi`), and C3's remainder `r = (Σ Aₖ bₖ)/V` (`hermC`, `checkHerm`; `V` monic squarefree).
+
+### 15.2 What exists (survey, sub-agent, 2026-12-14; file:line spot-checked where used)
+
+- **Milestone 4 cannot be reused as is.** Every residue statement of P4, P5, P7 and P8 takes `ClassP`. The definitions
+  use:
+  - the power basis: `resFinP = Res_x(V, Res_y(F, Z − a))`, `ResPoly.lean:111`;
+  - points `(α, β)` on the plane model: `resReadFinP`, `P7/ResDivP.lean:36`;
+  - `e = 1` at infinity: `resInfP` over the roots of `topF`, and `resPolyInfP`, `P8/ResDivPK.lean:57`.
+- **Basis-general and reusable:**
+  - M1's `res_FD` (`M1/ResAt.lean:22`), `res_lsubst`, `hensel_unique`, `DOver` (`M1/DPlaceOver.lean:88`);
+  - the resultant tools `resL`, `resGE` and `interpMonic`;
+  - **ADR 0035's readers `resFinAt`/`resInfAt`** (`GCInt5/Defs.lean:51`, `:74`). They read the residue of `r dx` at a
+    listed place, finite or at infinity with any `e`, from the witness's series on any `OrderBasis`, given a quotient
+    series `q`. They are proved equal to the residue: `GReal.res_fin_read`, `res_inf_read`
+    (`GCInt5/ResRead.lean:349`, `:236`).
+- **Gaps:**
+  - the readers take ℚ's `PlaceW`, while C2 emits `PlaceWK ℚ`. Only `PlaceW.toK` exists; C4 adds its inverse `ofK`;
+  - no residue reader or residue polynomial exists over `PlaceWK`;
+  - M4's `deg_P` (`[L : Ck(x)] = n`) comes from smoothness (§15.6, D-C4-4).
+
+### 15.3 The mathematics, and the `e_P` factor (Trager pp. 56–58, checked against the page images 2026-12-14)
+
+- **Residue at a place** (p. 57, Theorem). "The residue of `fdx` at any place `p` with branch index `r` centered over a
+  root of `D(x)` is equal to the value of `rg/D′` at that place." With `r = A/V` (`A = Σ Aₖbₖ` integral, `V`
+  squarefree), the residue at `P` over a root `α` of `V` is **`res_P = e_P·A(P)/V′(α)`**. At a finite place off `V`
+  it is 0, because `r` is regular there.
+- **The residue polynomial** (pp. 57–58). "The roots of `R` are the residues of `fdx` divided by the branch orders."
+  Trager's (7), `R(Z) = Res_X(Res_Y(ZD′ − g, F), D)`, has roots `res_P/e_P`, not `res_P`. Since every `e_P ≥ 1` is an
+  integer:
+  - the splitting field and the `ℚ`-span of the roots are those of the residues;
+  - "all residues 0" and "all residues rational" are the same tests on the roots.
+  So the e-factor is harmless for the tests, and the divisor (§15.4, D5) reads the residue itself, `e_P` included.
+- **Why not (7) on a singular model.** The inner `Res_Y(·, F(x₀, Y))` runs over the roots `β` of `F(x₀, ·)` with
+  multiplicity, not over places. At a singular point several places share one `β` but can have different `A(P)`. The
+  prototype's node `y² = x²(x + 1)` with `r = (1 + y/x)/x` has two places over `x = 0`, with residues 2 and 0.
+  Moreover `A` is not a polynomial in `y` there (`A = 1 + y/x`).
+- **The basis form.** Let `M_A(x)` be the matrix of multiplication by `A` on `B` (from C1's table `m3`), and put
+  **`R_fin(Z) := Res_x(V, det(Z·V′·I − M_A))`**.
+  - Its roots are exactly `{A(P)/V′(α) : V(α) = 0, P | α} = {res_P/e_P}`.
+  - **⊆:** `A − A(P)` is not a unit in `O/(x − α)O`, so `M_A(α) − A(P)` is singular. Concretely, the vector
+    `(bⱼ(P))ⱼ` is an eigenvector: `A·bᵢ = Σ Mᵢⱼ bⱼ` evaluated at `P`, and it is nonzero because `1 ∈ span B`.
+  - **⊇:** if `λ` is an eigenvalue of `M_A(α)`, then `A − λ` is a non-unit of the finite algebra `O/(x − α)O`, so it
+    lies in a maximal ideal. That ideal is a prime `P | α`, and `A(P) = λ`.
+- **At infinity** the remainder can have higher-order poles, so no formula of the finite kind applies. The residues
+  are read by `resInfAt` at C2's places on `C.atInf` (any `e`), and **`R_∞ := Π_w N_{ℚ(θ_w)/ℚ}(Z − ρ_w/e_w)`**.
+  Completeness of the places at infinity is `fibre_complete_atInf`.
+
+### 15.4 Exact texts: definitions (draft `~/scratch/adr65/c4/draft/Draft.lean`, sha256 `306f041a…`; frozen copy `draft-v1-frozen/`)
+
+- **C4-D0 `ofK`:** `PlaceW.toK`'s inverse (field by field).
+- **C4-D1 `multMat`, `rFinC`, `resFinC`:**
+  - `M_A[i][j] = Σₖ Aₖ·m3 k i j`;
+  - `rFinC z = resGE(V, det(z·V′·I − M_A))`;
+  - `R_fin` is interpolated at `0..D` with `D = n·deg V`, then made monic.
+- **C4-D2 `readFinC`, `readInfC`:** GCInt5's `resFinAt`/`resInfAt`, with the quotient series computed by the run as
+  `q = num·(den/t^o)⁻¹` (C2's `sinvT`). The readers check `q` themselves, so `q` is a witness and the run supplies it.
+- **C4-D3 `resInfC`:** `R_∞ = Π_w N(Z − ρ_w/e_w)` over `fibreC2` on `C.atInf` at `x` with C1's `Bi`, interpolated and
+  made monic. It is `none` if a reading fails.
+- **C4-D4 `resZeroC`, `resRatC`:**
+  - `resZeroC`: both polynomials are monomials;
+  - `resRatC`: every irreducible factor of both is linear (`factorQ`).
+- **C4-D5 `resDivC` (exact text at C4a's build, for sign-off with it):** over `ℚ`, when `resRatC`:
+  - `m` is the lcm of the readings' denominators;
+  - the entries are `m·reading` at every place of the support;
+  - the output has M4's shape `ℕ × WSuppK ℚ W × Mults`.
+
+### 15.5 Exact texts: statements (draft, `sorry` in scratch only)
+
+Hypotheses in each: `checkMax C B mc = true` and `IsCoprime V V′`.
+- **C4-S1 `readFin_root`** (Trager p. 57; the `e_P` factor). At every place `w` of `fibreC2` over a factor `π` of `V`,
+  the reading `v` exists and `R_fin(v/e_w) = 0` in `ℚ(θ_w)`.
+- **C4-S2 `root_readFin`** (the converse). Every root `z ∈ ℚ̄` of `R_fin` is `σ(v/e_w)` for such a place and an
+  embedding `σ : ℚ(θ_w) → ℚ̄`.
+- **C4-S3 `readFin_eq_res`** (the reading is the residue). For any expansion `ε` at `w` (`IsExpansion`), the reading
+  is the coefficient of `t⁻¹` in `ε(r)·dX/dt`, with `X = α + c·tᵉ`. This is the algebraic form of `res_fin_read`.
+  `readInf_eq_res` is its analogue at infinity, with the same text on `C.atInf`.
+- **C4-S4 `resZeroC_iff`.** `resZeroC = true` iff every reading, finite and at infinity, is zero.
+- **C4-S5 `resRatC_iff`.** `resRatC = true` iff every reading is rational.
+- **C4-S6 `resDivC_spec`** (exact text at the build). `m·res_P = k·wdivFun(P)` at every place, in M4's `DOver` shape.
+
+### 15.6 Pre-sign-off checklist
+
+**1. Rule 9c.**
+- **Witnesses:** `B`, `mc`, `Bi`, `mci` (C1's certificates), C2's place witnesses, C3's `HermW`, and the quotient series
+  `q` (checked inside the readers).
+- **Problem data:** `C` and the integrand. `r` is computed by the run (`hermC` from `g`, checked by `checkHerm`).
+- **Cited sub-problems:** the fibres are over the factors of `V` (computed by `factorQ` from the run's `r`) and over
+  `x` at infinity. Nothing is chosen.
+
+**2. Degenerate settings** (machine-checked in `Tests.lean` unless noted):
+
+| case | result |
+|---|---|
+| ramified place, `A(P) ≠ 0` (`y² = x`, `1/x`; cusp, `1/x`; `y³ = x`, `1/x`) | reading `= e·root`: 2, 2, 3; `R_fin(res/e) = 0` |
+| ramified at infinity (`e = 2, 3`) | readings −2, −2, −3; `R_∞ = Z + 1` on `y² = x` |
+| ramified place, `A(P) = 0` (cusp, `(y/x)/x`) | reading 0, `resZeroC` true |
+| singular point, two places with different `A(P)` (node) | readings 2 and 0, both roots |
+| no finite poles, residues only at infinity (`(x + y)dx` on `y² = x² + 1`) | readings `∓1/2`, `resZeroC` false |
+| `V = 1`, `A = 1` (no residues) | `resZeroC` true |
+| irrational residues (`1/(x² − 2)` on the node) | `resRatC` false |
+| zero derivation, characteristic `p` | out of scope (`ℚ`, `d/dx`) |
+
+**3. Honest-input controls.** All the rows above have ordinary inputs. The residue theorem `Σ_P trace(res_P) = 0` was
+checked in the prototype on every case (`~/scratch/adr65/c4/proto/Run2.lean`: `some 0` eight times).
+
+**4. No unstated signatures.** D0–D4 and S1–S5 are in the draft. D5 and S6 are fixed at the build, in M4's
+`resDivP`/`resDivP_spec` shape, and come back for sign-off with it.
+
+**5. Path coverage.** The path is `hermC` → `r` → `resFinC`/`resInfC` → `resZeroC`/`resRatC` → `resDivC`. Each test
+curve runs through every stage except D5 (not drafted). Every branch lands in a stated statement or in C4b
+(residue-free) or C6 (logarithmic part).
+
+**6. Stand-ins.** The tests pass `r` directly instead of running `hermC` on an integrand. `r` is already reduced
+(squarefree `V`), so `hermC` returns it unchanged (C3-S6). At the build the tests run `hermC` first.
+
+**7. Failure-site table** (for "the residues and their tests are correct"):
+
+| failure site | excluded by |
+|---|---|
+| a reading fails (`resFinAt` returns `none`: the `q` check or the truncation) | `readFin_root` |
+| a residue is not `e_w` times a root of `R_fin` | `readFin_root`, `readFin_eq_res` |
+| a root of `R_fin` that is no residue (so the tests decide wrongly) | `root_readFin` |
+| a place at infinity is missed, or a reading there is wrong | `resZeroC_iff`, `resRatC_iff` |
+| the residue-zero test decides wrongly | `resZeroC_iff` |
+| the rational-residue test decides wrongly | `resRatC_iff` |
+
+`check_failure_sites.py … --section "15.6 Pre-sign-off checklist" --draft ~/scratch/adr65/c4/draft/Draft.lean`:
+"failure-site check passed (6 rows)", exit 0.
+
+**8. Mutation table** (`python3 scripts/mutate_common.py ~/scratch/adr65/c4/draft/mutants.json --root
+~/scratch/wt-adr65c4`, under `heavy_run.sh`; exit code 0):
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.6 s, peak 5409 MB)
+M1 multMat without A: 2 #guard failures -> caught
+M2 rFinC without V′: 1 -> caught
+M3 rFinC with +M: 4 -> caught
+M4 resFinC one point short: 2 -> caught
+M5 readFinC without the shift: 4 -> caught
+M6 resInfC without 1/e: 1 -> caught
+M7 resZeroC with ||: 1 -> caught
+M8 resRatC accepts quadratics: 1 -> caught
+M9 normAt with v − z: survives (equivalent: N(z − v) = (−1)^{deg μ}·N(v − z); resInfC normalizes to monic)
+M10 resZeroC ignores infinity: 1 -> caught
+summary: 9 caught, 1 equivalent, 0 unexplained survivors
+```
+
+M6, M7 and M10 survived the first run. They were caught after adding the `R_∞ = Z + 1` and the conic tests.
+
+**Prototype timings** (interpreted, scratch, no lock):
+- `y² = x`, the cusp, `y³ = x` and the node: 30–370 ms each.
+- The tacnode with `V = x(x − 1)`: 30 s. `R_fin` has degree 8, and the `4×4` determinant is computed by `mdet`'s Laplace
+  expansion at each of nine points. At the build this goes through `detGE`, as M4's `rFinAtQ` (§2.26.2) does.
+
+### 15.7 Estimate (C4a)
+
+| piece | lines |
+|---|---|
+| D0–D4 and `resDivC` | 200–350 |
+| S1: `res_FD` on the basis (`A` regular at finite places) and the eigenvector argument | 500–900 |
+| S2: non-units of `O/(x − α)O` lie in a maximal ideal; primes ↔ C2's places | 500–1,000 |
+| S3: GCInt5's `res_fin_read`/`res_inf_read` in algebraic form; the `ofK`/`toK` bridge; `checkPlace_toK` | 400–800 |
+| the resultant, interpolation and norm correctness (M4's `interpMonic_map`, `resL_coeffL` reused) | 300–700 |
+| S4/S5 | 300–600 |
+| D5/S6 (P7's `resDivP_spec` shape) | 500–1,000 |
+| tests and the statement check | 200–300 |
+| **total** | **2,900–5,650** |
+
+C4b (residue-free) is estimated separately at its design: 1,500–3,000.
+
+### 15.8 Decisions (for the lead's sign-off)
+
+- **D-C4-0.** Split C4 into C4a (this design) and C4b (the residue-free path, its own design next).
+- **D-C4-1.** The finite residue polynomial in basis form, `R_fin = Res_x(V, det(Z·V′·I − M_A))`, in place of Trager's
+  (7) on `y`, which does not separate the places at a singular point. Its roots are `res_P/e_P` (§15.3). The `e_P`
+  factor does not affect the tests. The divisor reads residues directly.
+- **D-C4-2.** The residues at infinity read from C2's places on `C.atInf` by GCInt5's `resInfAt` (any `e`), with the
+  run computing `q`; `R_∞ = Π_w N(Z − ρ_w/e_w)`. No algebraic formula at infinity.
+- **D-C4-3.** Over `ℚ` only (known-debt 47). The `Kᵢ` divisor (P8's `resDivPK` analogue) moves to C6, with the
+  number-field place producer.
+- **D-C4-4.** C4's statements are algebraic: about C2's places and expansions (S3 ties readings to `ε`). The link to the
+  semantic realizations (`AlgReal`, `DPlace`) is C6's. It needs `[L : Ck(x)] = n` for every algebraically closed `Ck`
+  of characteristic 0, from `AbsIrr` over `ℚ̄`. That is a transfer M4 got from smoothness. It is recorded as obligation
+  O-C6-1.
+
+### 15.9 Sign-off of C4's design, and the list of what is deferred to C6
+
+**Decided by the lead (2026-12-14):** D-C4-0, D-C4-1 and D-C4-2 approved. D-C4-3 and D-C4-4 approved, with two asks:
+- (a) keep one list of everything deferred to C6, to be sized before C6 starts;
+- (b) scope O-C6-1 now (no build). Then build C4a.
+
+**(a) Deferred to C6** (the one list; update it whenever a stage defers something):
+
+| # | item | from | why deferred | size (rough; to be redone before C6) |
+|---|---|---|---|---|
+| C6-1 | the number-field place producer: `fibreC2`/`supportC2` over `Kᵢ` (through M4's `fibreNFP`) | C2 (known-debt 47) | M4's place producer is over `ℚ` | 1,500–3,500 |
+| C6-2 | the residue divisor over the `Kᵢ` (P8's `resDivPK` analogue) | C4 (D-C4-3) | needs C6-1 | 800–1,500 |
+| C6-3 | **O-C6-1**: `[L : Ck(x)] = n` for every algebraically closed `Ck` of characteristic 0, from `AbsIrr` | C4 (D-C4-4) | the semantic link (`AlgReal`, `DPlace`) is C6's | 150–400 (below) |
+| C6-4 | the semantic link of C4's algebraic statements: every `DPlace` of a realization corresponds to one of C2's places, with `res` equal to the reading (GI's `GReal.complete`, `res_fin_read`/`res_inf_read`) | C4 (D-C4-4) | needs C6-3 | 600–1,200 |
+| C6-5 | the residue-free path C4b, if it is not built before C6 | C4 (D-C4-0) | its own design | 1,500–3,000 |
+
+**(b) Scoping O-C6-1.** `AbsIrr C` is defined as
+`Irreducible (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))`, irreducibility in `K̄[x][y]`
+(`GC/Defs.lean:112`). The transfer to an arbitrary algebraically closed `Ck ⊇ ℚ` is **short, by C1's certificate, with
+no descent or specialization argument:**
+1. `AbsIrr C` (with `2 ≤ n`, `low.length = n`) gives a passing acceptance certificate: C1's T9,
+   `absIrrDecide_complete` (`R2AcceptStep.lean`).
+2. `checkAccept_map` (`R2Accept.lean:582`) moves it along `φ = algebraMap ℚ Ck`.
+3. `irreducible_of_checkAccept` (`R2Accept.lean:468`, "over any field of characteristic 0") then gives `F`
+   irreducible in `Ck[x][y]`.
+4. Gauss's lemma (`F` is monic) gives irreducibility over `Ck(x)`, so `[Ck(x)[y]/F : Ck(x)] = n`.
+
+This is the same route `accept_sound` takes into `ℚ̄`. Estimate: 150–400 lines, consisting of the `mapC`/`toPoly`
+compatibility, Gauss's lemma through Mathlib's `Polynomial.Monic.irreducible_iff_irreducible_map_fraction_map` (to be
+`#check`ed at C6), and `finrank` of `AdjoinRoot`.
+
+The descent route was not needed. It would show that irreducibility over `ℚ̄` survives any algebraically closed
+extension, by specializing a factorization's coefficients through the Nullstellensatz, and would be several times
+larger.
+
+### 15.10 The C4a build (branch `adr65-c4a`, worktree `~/scratch/wt-adr65c4a`): progress 1 (2026-12-14)
+
+**Proved** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`):
+
+| piece | Lean | file | commit |
+|---|---|---|---|
+| D0–D4, verbatim from the draft | `ofK`, `resFinC`, `readFinC`, `readInfC`, `resInfC`, `resZeroC`, `resRatC` | `C4/Defs.lean` | `d49d9550` |
+| **S3 finite** (the reading is the residue) | `readFin_eq_res`, core `res_fin_alg` | `C4/ReadRes.lean` | `708261e0` |
+| **S3 at infinity** | `readInf_eq_res`, core `res_inf_alg` | `C4/ReadRes.lean` | `4f99bbfc` |
+| eigenvector step | `det_eigen`: `det(A(P)·I − M_A(α)) = 0` | `C4/Eigen.lean` | `199b6806` |
+| value step (Trager p. 57) | `res_value`: residue `= e·A(P)/V′(α)` | `C4/Value.lean` | `fa505956` |
+| polynomial step | `resFinC_map`: `R_fin ↦ P/lc(P)`, `P = Π_{V(α)=0} det(Z·V′(α)·I − M_A(α))` | `C4/PolyC.lean` | `e30abc5f` |
+| reader existence | `resFinAt_some`, `readFinC_some` (precision `e + ord dall(X) < e + NC`) | `C4/Exist.lean` | `6177aed5`, `fac029d2` |
+| **S1** | `readFin_root` (core `readFin_root_W`) | `C4/Root.lean` | `6ae04d7f` |
+
+**Statement change, for sign-off: S1 v2 (and S2, S4, S5 likewise) adds `(hVm : (tp R.d).Monic)`.**
+- `R_fin` is computed by sampling `z ↦ Res_x(V, det(z·V′·I − M_A))`. For a non-monic `V`, `resGE`'s factor
+  `lc(V)^{deg_x N(·, z)}` depends on `z`, because the degree of the inner determinant can drop. The samples are then not
+  values of one polynomial, and the interpolant is meaningless.
+- `hermC`'s `V` is monic by construction (`hermVw = monic(rad(g.d·E))`), so the run is unaffected.
+- The draft's texts had only `IsCoprime V V′`. The pin will use the v2 texts.
+
+**Remaining:**
+1. **S2** (the converse). An eigenvalue `λ` of `M_A(α′)` (`α′ ∈ ℚ̄` a root of `V`) makes `1⊗A − λ` a non-unit of
+   `ℚ̄ ⊗_{ℚ[x]} O`, which therefore lies in a maximal ideal. The quotient is `ℚ̄`
+   (`IsAlgClosed.algebraMap_bijective_of_isIntegral`), giving `φ : O → ℚ̄` with `x ↦ α′` and `A ↦ λ`. Its kernel is a
+   prime over `π`, one of C2's places (`fibre_complete`). The witness's residue generator gives `σ : ℚ(θ) → ℚ̄` with
+   `σ ∘ κ = φ`, so `σ(v/e) = λ/V′(α′) = z`. Estimate 500–900.
+2. S4/S5. The `→` directions follow from S1 and `R_∞`'s norm product. The `←` directions need S2. Estimate 300–600.
+3. D5/S6 (`resDivC`, exact text with this build), the tests and the statement pin. Estimate 800–1,500.
+
+**Size:** 1,130 C4a lines, against the 2,900–5,650 estimate.
+
+### 15.11 The C4a build: progress 2 (2026-12-14), and D5/S6 for sign-off
+
+**Decided by the lead (2026-12-14):** the monic-`V` hypothesis (S1, S2, S4, S5 v2) is approved, on condition that a
+lemma proving `hermC`'s `V` monic is used where C4 meets C3. That is `hermC_V` (`C4/HermLink.lean`, `8d7d7c26`).
+S2's plan is approved.
+
+**Proved since progress 1** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`):
+
+| piece | Lean | file | commit |
+|---|---|---|---|
+| C3 → C4: `hermC`'s `V` is monic and squarefree | `hermC_V`; S1 on `hermC`: `readFin_root_hermC` | `C4/HermLink.lean` | `8d7d7c26` |
+| an eigenvalue gives a point | `exists_hom_of_eigen` (`1⊗A − λ` a non-unit of `Ck ⊗ O`, a maximal ideal) | `C4/Hom.lean` | `f5c80440` |
+| the reading's value at a witness | `readFin_value_W` (factored out of S1) | `C4/Root.lean` | `3deea1e5` |
+| the embedding step | `exists_sigma` (`σ ∘ κ = φ`, `σ(θ) = φ(resgen)`) | `C4/Sigma.lean` | `9dacfd84` |
+| **S2 v2** | `root_readFin`; `leftMulMatrix_bOC` (`M_A` transposed), `exists_factor_root` | `C4/Root2.lean` | `344bd168` |
+| S2 on `hermC` | `root_readFin_hermC` | `C4/HermLink.lean` | `bb2e2112` |
+| D4 in root form | `isMonoZ_iff_roots`, `allLinear_iff_roots`, `ev_u_iff` | `C4/Mono.lean` | `55e5801d` |
+| S4/S5, finite halves | `resFin_mono_iff`, `resFin_lin_iff` | `C4/ResFin.lean` | `ab3cbf17` |
+| `R_∞` over `ℚ̄` | `normAt_map`, `normPoly_map`, `normPoly_root_iff` (roots = conjugates of `v/e`) | `C4/NormPoly.lean` | `c7086464` |
+| **S4 v3, S5 v3** and on `hermC` | `resZeroC_iff`, `resRatC_iff`; `resZeroC_iff_hermC`, `resRatC_iff_hermC` | `C4/ResInf.lean` | `a369739d` |
+
+**Statement change, for sign-off: S4 v3 and S5 v3 add `(hn : 2 ≤ C.n) (hl : C.low.length = C.n)`.**
+- The `→` direction at infinity needs every `μ_w` of the fibre at infinity irreducible. That fact is used through
+  `ℚ(θ_w)` being a field, so an embedding into `ℚ̄` is injective. The `←` direction needs every `μ_w` monic, for `R_∞`'s
+  norm formula.
+- Both come only from the fibre's checks, which need `checkMax C.atInf Bi mci = true` and `C.atInf` irreducible. The
+  valid-curve hypotheses give both: `round2_total` on `C.atInf` and `irreducible_atInf`, since `finite` is a function.
+  These are the hypotheses of C2's `supportC2_total` and of C3's S3 v2.
+- Without them, a `μ_w` with a repeated root breaks the `→` direction. For example, `μ = X²` and `u = X` have every
+  conjugate `0`, yet `u ≠ 0`.
+
+**C4-D5 and C4-S6: exact texts, for sign-off** (draft `~/scratch/adr65/c4/d5/D5.lean`; typechecks, `sorry` in
+scratch only):
+
+```lean
+/-- **C4-D5a. The residue support:** C2's fibres over the factors of `V` (computed by `factorQ` from the run's `r`),
+and over `x` on `C.atInf` with C1's basis `Bi`. -/
+def resSuppC (C : Curve) (B : OrderBasis) (mc : MaxCert) (R : BElt) : Option (Risch.GC.K.WSuppK ℚ WQ) :=
+  match Risch.GC.R2.finite C.atInf with
+  | none => none
+  | some (Bi, mci) => some ⟨(Risch.AlgC.factorQ R.d).map (fun qe => fibreC2 F S C B mc qe.1),
+      fibreC2 F S C.atInf Bi mci pX⟩
+
+/-- **C4-D5b. The residue divisor** (M4's shape `ℕ × WSuppK × Mults`): the readings' constant terms `q`, their common
+denominator `m`, and the entries `m·q`, at every place of `resSuppC`. -/
+def resDivC (C : Curve) (B : OrderBasis) (mc : MaxCert) (R : BElt) :
+    Option (ℕ × Risch.GC.K.WSuppK ℚ WQ × Mults) := do
+  let s ← resSuppC C B mc R
+  let qs ← s.fins.mapM fun fw => fw.places.mapM fun w => (readFinC C B R (ofK w)).map (·.coeff 0)
+  let qi ← s.inf.places.mapM fun w => (readInfC C B R (ofK w)).map (·.coeff 0)
+  let m := Risch.AlgC.M1.denLcmL (qs.flatten ++ qi)
+  pure (m, s, ⟨qs.map (·.map fun q : ℚ => (q * (m : ℚ)).num), qi.map fun q : ℚ => (q * (m : ℚ)).num⟩)
+
+theorem resDivC_spec {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+    (hB : checkMax C B mc = true) (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (R : BElt)
+    (hR : IsCoprime (tp R.d) (Polynomial.derivative (tp R.d))) (hVm : (tp R.d).Monic)
+    (hrat : resRatC C B mc R = true) :
+    ∃ m s mD Bi mci, resDivC C B mc R = some (m, s, mD) ∧ Risch.GC.R2.finite C.atInf = some (Bi, mci) ∧
+      s.fins = (Risch.AlgC.factorQ R.d).map (fun qe => fibreC2 F S C B mc qe.1) ∧
+      s.inf = fibreC2 F S C.atInf Bi mci pX ∧
+      1 ≤ m ∧ Risch.GC.K.checkSuppK S C B mc Bi mci s = true ∧ Risch.GC.K.checkMults s mD = true ∧
+      (∀ k (hk : k < s.fins.length) i (hi : i < s.fins[k].places.length) (v : HeightOneSpectrum (Risch.GC.K.OC C)),
+        Risch.GC.K.PlaceIs C s.fins[k].places[i] v.asIdeal →
+          ∃ q : ℚ, readFinC C B R (ofK s.fins[k].places[i]) = some (pC q) ∧
+            (Risch.GC.K.wdivFun C s mD (.inl v) : ℚ) = m * q) ∧
+      (∀ i (hi : i < s.inf.places.length) (w : Risch.GC.K.InfPlace C),
+        Risch.GC.K.PlaceIs C.atInf s.inf.places[i] w.1.asIdeal →
+          ∃ q : ℚ, readInfC C B R (ofK s.inf.places[i]) = some (pC q) ∧
+            (Risch.GC.K.wdivFun C s mD (.inr w) : ℚ) = m * q) ∧
+      (∀ v : HeightOneSpectrum (Risch.GC.K.OC C),
+        algebraMap (Polynomial ℚ) (Risch.GC.K.OC C) (tp R.d) ∈ v.asIdeal →
+          ∃ k, ∃ hk : k < s.fins.length, ∃ i, ∃ hi : i < s.fins[k].places.length,
+            Risch.GC.K.PlaceIs C s.fins[k].places[i] v.asIdeal)
+```
+
+- **Why this is M4's `resDivP_spec`, algebraically (D-C4-4).** `PlaceIs w P` says that some expansion `ε` at `w` has
+  valuation `P`. S3 says that, for every such `ε`, the reading is the `t⁻¹` coefficient of `ε(r)·dX/dt`, that is, the
+  residue. So the two `wdivFun` conjuncts are `wdivFun(P) = m·res_P` at every listed place.
+- **Off the support.** At an unlisted finite place, `wdivFun = 0` (`wdivFun_inl_zero`). The last conjunct says such a
+  place does not contain `V`, so `r = A/V` with `A ∈ O` is regular there. Every infinite place is listed
+  (`inf_listed_of`, through the `checkSuppK` conjunct). C6-4 only has to identify `DPlace`s with these places.
+- **Rule 9c.** The support is computed from the run's `r` (`factorQ` of its `V`) and from `x` at infinity. The
+  readings are computed by the run, with `q` checked inside the readers. Nothing is chosen.
+- **Why `checkSuppK`.** `SuppFacts` asks for checked fibres with distinct `π`s, nothing about the discriminant. So
+  `wdivFun_inl`/`wdivFun_inr` (G3b) give the entries, and C5 can use `s` directly.
+- **Evaluated** (`~/scratch/adr65/c4/d5/D5eval.lean`, `#eval` of the draft's definitions):
+
+  | curve, `r` | `m` | finite entries | entries at ∞ |
+  |---|---|---|---|
+  | `y² = x`, `r = 1/x` (ramified, `A(P) ≠ 0`) | 1 | `[[2]]` | `[−2]` |
+  | node `y² = x²(x+1)`, `r = (1 + y/x)/x` | 1 | `[[2, 0]]` (two places over `x = 0`) | `[−2]` |
+  | conic `y² = x² + 1`, `r = x + y` | 2 | none | `[−1, 1]` |
+
+  These are the prototype's residues (§15.6), and each divisor has degree 0.
+
+**Size:** 2,369 C4a lines (from the merge base), against the 2,900–5,650 estimate (stop at 7,345). D5/S6 and the
+tests remain.
+
+### 15.12 The C4a build: progress 3 (2026-12-14), complete
+
+**Decided by the lead (2026-12-14):** S4 v3 and S5 v3 approved (the valid-curve hypotheses, as for `supportC2_total`
+and C3's S3 v2). D5/S6 approved as in §15.11. The lead checked the three examples by hand.
+
+**Proved** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`):
+
+| piece | Lean | file | commit |
+|---|---|---|---|
+| D5, verbatim from §15.11 | `resSuppC`, `resDivC` | `C4/ResDiv.lean` | `8e1be982` |
+| the support passes `checkSuppK` | `checkSupp_resSupp` | `C4/ResDiv.lean` | `8e1be982` |
+| every finite place containing `V` is listed | `listed_of_mem` (through `O/v` and `exists_factor_root`) | `C4/ResDiv.lean` | `8e1be982` |
+| **S6**, and on `hermC` | `resDivC_spec`, `resDivC_spec_hermC` | `C4/ResDiv.lean` | `8e1be982` |
+
+**Tests:** `Test/Adr65C4.lean` (`c994489d`; 5 s, 4.8 GB peak RSS):
+- the draft's tests, against library names;
+- the run's path, with `hermC` run first on an integrand with a double pole;
+- `resDivC` on §15.11's three examples, with the degree-0 check `Σ k_P·deg P = 0`;
+- negative controls: each divisor with one entry perturbed fails the degree check.
+
+A copy with one expected value changed fails, as it should.
+
+**Statement pin** (trust base, `08d7dc9f`, for the lead's approval before merging). It covers S1 v2, S2 v2, S3 (finite
+and at infinity), S4 v3, S5 v3, S6 and `hermC_V` in `Test/Adr65Statements.lean`, with 16 negative controls in
+`scripts/test_adr65_statements.py`. **Lemma map:** RISCH-0065-16 to 19 (`addfabe7`); the full `check_lemma_map.py`
+passed with 0 warnings.
+
+**Size:** 2,657 C4a library lines, plus 115 test lines. The estimate was 2,900–5,650.
