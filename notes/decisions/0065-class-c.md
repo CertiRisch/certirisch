@@ -2760,3 +2760,38 @@ C4b (residue-free) is estimated separately at its design: 1,500–3,000.
   semantic realizations (`AlgReal`, `DPlace`) is C6's. It needs `[L : Ck(x)] = n` for every algebraically closed `Ck`
   of characteristic 0, from `AbsIrr` over `ℚ̄`. That is a transfer M4 got from smoothness. It is recorded as obligation
   O-C6-1.
+
+### 15.9 Sign-off of C4's design, and the list of what is deferred to C6
+
+**Decided by the lead (2026-12-14):** D-C4-0, D-C4-1 and D-C4-2 approved. D-C4-3 and D-C4-4 approved, with two asks:
+- (a) keep one list of everything deferred to C6, to be sized before C6 starts;
+- (b) scope O-C6-1 now (no build). Then build C4a.
+
+**(a) Deferred to C6** (the one list; update it whenever a stage defers something):
+
+| # | item | from | why deferred | size (rough; to be redone before C6) |
+|---|---|---|---|---|
+| C6-1 | the number-field place producer: `fibreC2`/`supportC2` over `Kᵢ` (through M4's `fibreNFP`) | C2 (known-debt 47) | M4's place producer is over `ℚ` | 1,500–3,500 |
+| C6-2 | the residue divisor over the `Kᵢ` (P8's `resDivPK` analogue) | C4 (D-C4-3) | needs C6-1 | 800–1,500 |
+| C6-3 | **O-C6-1**: `[L : Ck(x)] = n` for every algebraically closed `Ck` of characteristic 0, from `AbsIrr` | C4 (D-C4-4) | the semantic link (`AlgReal`, `DPlace`) is C6's | 150–400 (below) |
+| C6-4 | the semantic link of C4's algebraic statements: every `DPlace` of a realization corresponds to one of C2's places, with `res` equal to the reading (GI's `GReal.complete`, `res_fin_read`/`res_inf_read`) | C4 (D-C4-4) | needs C6-3 | 600–1,200 |
+| C6-5 | the residue-free path C4b, if it is not built before C6 | C4 (D-C4-0) | its own design | 1,500–3,000 |
+
+**(b) Scoping O-C6-1.** `AbsIrr C` is defined as
+`Irreducible (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))`, irreducibility in `K̄[x][y]`
+(`GC/Defs.lean:112`). The transfer to an arbitrary algebraically closed `Ck ⊇ ℚ` is **short, by C1's certificate, with
+no descent or specialization argument:**
+1. `AbsIrr C` (with `2 ≤ n`, `low.length = n`) gives a passing acceptance certificate: C1's T9,
+   `absIrrDecide_complete` (`R2AcceptStep.lean`).
+2. `checkAccept_map` (`R2Accept.lean:582`) moves it along `φ = algebraMap ℚ Ck`.
+3. `irreducible_of_checkAccept` (`R2Accept.lean:468`, "over any field of characteristic 0") then gives `F`
+   irreducible in `Ck[x][y]`.
+4. Gauss's lemma (`F` is monic) gives irreducibility over `Ck(x)`, so `[Ck(x)[y]/F : Ck(x)] = n`.
+
+This is the same route `accept_sound` takes into `ℚ̄`. Estimate: 150–400 lines, consisting of the `mapC`/`toPoly`
+compatibility, Gauss's lemma through Mathlib's `Polynomial.Monic.irreducible_iff_irreducible_map_fraction_map` (to be
+`#check`ed at C6), and `finrank` of `AdjoinRoot`.
+
+The descent route was not needed. It would show that irreducibility over `ℚ̄` survives any algebraically closed
+extension, by specializing a factorization's coefficients through the Nullstellensatz, and would be several times
+larger.
