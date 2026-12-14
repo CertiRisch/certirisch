@@ -1520,3 +1520,69 @@ build.
   `Test/Adr66Statements.lean`.
 - **(1)** `tauq` (D-τ) and `certRHS` are signed off together with the review's verdict, not yet.
 - **(4)** The build waits for the independent review.
+
+## 18. Sign-off of A6d-1a (the lead, 2026-12-13), draft v2 and the build (A6d-1a-b)
+
+**The lead's brief (verbatim):**
+
+```
+A6d-1a signed off, conditional on the review's fixes (adr66-a6d1a-review,
+074832da; merge the note): tauq and certRHS signed off.
+- M-1: list U1, X2, K1, S1 as true statements (not catches) or replace
+  them with false mutants; add Lean refutations of P2, P3, D1, R1 on
+  the path test's data; re-run the mutation spec at the build with the
+  statement check among the tests.
+- M-2: add the composed corollary from KHypsK on J to one continuous
+  antiderivative, and a path test exporting F = G_ℝ off the excluded
+  set for 1/(2 + cos x).
+- Lows and Nits as the note suggests; in particular derive hcond from
+  KHypsK or record why not, and cite TRIG26 for the ℚ(x) claim.
+Then build, statement check, and gate as for A6c; stop if
+A6c + A6d-1a projects past ~6,400.
+```
+
+**Recorded:** A6d-1a signed off as draft v1 with the fixes below (v2). D-τ `tauq` and `certRHS` are signed off. The
+review note `notes/reviews/2026-12-adr66-a6d1a-review.md` is merged into `a6cd-scope` (`13455e01`), with its
+resolutions appended.
+
+### 18.1 Resolutions (draft v2)
+
+| finding | resolution |
+|---|---|
+| **M-1** true mutants | U1, X2, K1 and S1 are **true statements** (the review's `U1_true`, `X2_true`, `K1_true`, `S1_true`): they are dropped from the spec and listed here as true, not as catches. §17.4.2's arguments for them were wrong. U1 and X2 show that "on `J \ exclSet`" in those ∃ conclusions is cosmetic (the existential may redefine `V`, `S` on the excluded set); K1 and S1 show redundant hypotheses (N-1). |
+| **M-1** refutations | Machine-checked on the path test's data (`Test/Kernel/Adr66Trig.lean`), each at a point where every hypothesis of the unmutated statement holds: `P2_false` (`x = 0`: `1/3 ≠ 2/3`), `P3_false` (`x = π/2`: `1/2 ≠ 2/3`), `D1_false` (`τ_1′(0) = 1/2 ≠ 1`), `R1_false` (for every antiderivative `F`, `F − G_ℝ` is not locally constant at `π`; from `const_on` on both sides and `jump_trig`). With `pullback_fails_at_chart` (P1) and `path_trig_jump` (R2, E1), every remaining statement mutant but T1, F1 and C1 has a refutation in Lean. |
+| **M-1** re-run | At the build, on `Risch/Analytic/TrigCross.lean` with `Test/Kernel/Adr66Trig.lean` and `Test/Adr66Statements.lean` as tests, plus the review's six definition mutants (L-5): §18.3. |
+| **M-2** | **A6d-C `trig_cross_of_hyps`**: the run's data with `hr`, `o.n = 0`, `J` open preconnected, `L`, `D` and `hk : ∀ s ∈ J, KHypsK e s L (D s)`, and nothing else ⊢ `cvalL L e` analytic on `J`, a family with `hx` and `hid`, the excluded set closed and discrete, representatives and arguments, and `F` with `F′ = Re e` on `J` and `F = G_ℝ` on `J \ exclSet`. Composed from A6d-F (which uses `hr`) and A6d-U. `path_trig_unconditional` now exports, from `KHypsK` at every real point alone, the excluded set's discreteness and `F = G_ℝ` off it, with `F′ = 1/(2 + cos)` on `ℝ`. |
+| **L-1** | The docstrings of `trig_cross`, `trig_cross_exists` and `trig_cross_unconditional` say the run's data are unused there, and name A6d-F and A6d-C as the tie to the run. The failure-site row "the certificate is not the run's answer" cites `trig_family_exists`, `trig_cross_of_hyps` and `ctlT_ok` (§18.2). |
+| **L-2** `hcond` | **Not derived; recorded why.** `hcond` is ADR 0026's syntactic conditions of `toTrig`'s output `p.et` at `t = tan(qx/2)`. A5b states nothing relating `p.et.conditions` to `e`'s conditions or to `KHypsK` at `x`: `toTrig`'s substitution and its own rewriting of `e_t` are not covered by a provenance lemma. Deriving `hk ∧ hcos → hcond` would need such a lemma about `toTrig` (not estimated), so `hcond` stays a hypothesis in its own right of A6d-P (and A6d-P′). On the path test it is discharged directly (`etCos_cond`). |
+| **L-3** | The `ℚ(x)` coverage claim is now **evidence, not a theorem**: `corpus/TRIG26_RESULTS.md` (`c907b053`) records `direct ran: risch integral (n = 0)` for 26 of its 26 entries (checked by `grep -c`, 2026-12-13). §17.5's and §17.7's sentence "every rational function of `sin x`, `cos x` … is on `ℚ(x)`" should be read as expected, with that evidence; no statement depends on it (`ho` is a hypothesis). |
+| **L-4** | **A6d-P′ `trig_real`**: under A6d-P's hypotheses, `(cvalL L e x).im = 0`. §4.2 item 3's "real for free" is stated off the chart points, with `hcond`; at the chart points it is not stated. |
+| **L-5** | The review's six definition mutants (DT1–DT3 for `tauq`, DC1–DC3 for `certRHS`) are added to the build spec (§18.3). The statement check also pins both bodies, with a perturbation of each among its negative controls. |
+| **N-1** | `comp_all`'s `hg`, `hgz` and `scaled_identity`'s `hw` are kept (their use sites supply them); the docstrings say they are not needed and cite the review's `K1_true`, `S1_true`. |
+| **N-2** | Not done (optional): `Zc ⊆ exclSet` (that the crossing is forced at the chart points) is not shown. `path_trig_jump` shows the nonzero jump that a forced crossing would have to absorb. |
+
+Draft v2 compiled (draft + path test, from `~/scratch/wt-a6c-build`, `-DautoImplicit=false`): exit 0, no error or
+warning, 15 `#print axioms` lines all standard, `37.44 s 9348648 KB` (`compile-v2.out`). Lines: library 1,034, path
+test 712.
+
+### 18.2 Failure-site table (v2)
+
+| failure site | excluded by |
+|---|---|
+| the family's `x` is not read as `tan(qx/2)` | `tGerm_eq`, `tauq_eq_tan`, `trig_family_exists` |
+| the family does not satisfy the certificate identity with `e`'s germ | `scaled_identity`, `trig_family_exists` |
+| the family is not coherent across points | `coherent_of_gens_mero`, `trig_coherent` |
+| the family is missing at chart points | `trig_family_exists`, `chart_point_covered` |
+| excluded points (chart points or others) accumulate in `J` | `exclSet_discrete_gen` |
+| no representatives or continuous arguments exist on `J \ Z` | `cross_reps_exist_gen`, `trig_cross_unconditional` |
+| no antiderivative exists through the chart points | `trig_cross`, `realForm_cross_gen`, `path_trig` |
+| `F − G_ℝ` changes away from `Z` | `trig_cross`, `realForm_hasDerivAt_gen_on`, `R1_false` |
+| the jumps are not in the lattice | `trig_cross`, `realForm_cross_gen`, `jump_mem` |
+| the lattice clause is vacuous (no jump occurs) | `path_trig_jump`, `jump_trig` |
+| arguments chosen per component make `G_ℝ` jump, and no re-choice removes it | `trig_cross_exists`, `realForm_cross_exists_gen` |
+| the pullback identity at `x` is not `e_t`'s at `t = tan(qx/2)` | `trig_pullback`, `comp_all`, `tauq_real`, `P2_false`, `P3_false`, `D1_false` |
+| the pullback identity is used at a chart point (control) | `pullback_fails_at_chart`, `trig_pullback` |
+| `q = 0` | `trig_pullback`, `tauq_zero` |
+| the hypotheses are not met from `KHypsK` alone | `trig_cross_of_hyps`, `path_trig_unconditional` |
+| the certificate is not the run's answer | `trig_family_exists`, `trig_cross_of_hyps`, `ctlT_ok` |
+| no realization exists (item 10) | `path_trig`, `path_trig_unconditional`, `eCos_hyps` |

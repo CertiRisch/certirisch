@@ -278,3 +278,20 @@ and to §17.4.2's table.
    `nice -n 19 python3 ~/scratch/review-adr66-a6d1a/wt/scripts/mutate_common.py mutants-defs.json --root ~/scratch/wt-a6c-build --strict-listings`.
    - The harness is from `origin/main` (`2f664d51`). The memory cap is the harness's own (16,384 MB per compile).
    - No gate lock (rule 12: mutation runs never take it).
+
+## Resolutions (main session, 2026-12-13)
+
+The lead signed off A6d-1a conditional on the fixes below (ADR 0066 §18, brief verbatim there), with `tauq` and
+`certRHS` signed off. Details in ADR 0066 §18.1.
+
+| id | resolution |
+|---|---|
+| M-1 | U1, X2, K1, S1 dropped from the spec and listed in ADR 0066 §18.1 as true statements (this review's proofs). Refutations in Lean on the path test's data: `P2_false`, `P3_false`, `D1_false`, `R1_false` (`Test/Kernel/Adr66Trig.lean`). The spec re-run at the build on `Risch/Analytic/TrigCross.lean` with `Test/Kernel/Adr66Trig.lean` and `Test/Adr66Statements.lean` as tests (ADR 0066 §18.3). |
+| M-2 | `trig_cross_of_hyps` (A6d-C), from `KHypsK` on `J` alone; `path_trig_unconditional` exports the excluded set's discreteness and `F = G_ℝ` off it. Both pinned in the statement check / path check. |
+| L-1 | Docstrings say the run's data are unused in the three trig headlines; the failure-site row cites `trig_family_exists`, `trig_cross_of_hyps`, `ctlT_ok`. |
+| L-2 | `hcond` not derived: no lemma relates `toTrig`'s output conditions to `e`'s or to `KHypsK`; recorded as a hypothesis in its own right (ADR 0066 §18.1). |
+| L-3 | `corpus/TRIG26_RESULTS.md` cited (26 of 26 `n = 0`); the coverage sentence read as expected, with that evidence. |
+| L-4 | `trig_real` (A6d-P′): `e` real at non-chart points under A6d-P's hypotheses. |
+| L-5 | DT1–DT3, DC1–DC3 added to the build spec; the statement check pins both bodies with a perturbation of each. |
+| N-1 | Hypotheses kept; docstrings say they are not needed, citing `K1_true`, `S1_true`. |
+| N-2 | Not done (optional). |
