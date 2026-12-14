@@ -804,6 +804,7 @@ import Risch.GC.C2.ThetaBridge
 import Risch.GC.C2.ThetaModel
 import Risch.GC.C2.ThetaSmooth
 import Risch.GC.C2.Complete
+import Risch.GC.C2.SeriesInv
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
