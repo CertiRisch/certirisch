@@ -54,4 +54,53 @@ noncomputable def chiTheta (hmax : Risch.GC.K.BasisFacts C B mc) (hspan : B.span
   exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := χ.toLinearMap)
     (by rw [h1, h2]; rfl)).1 χ.toRingHom.injective
 
+section ExpY
+
+variable {W : Type} [Inhabited W] (S : Risch.AlgC.IrrCertSystem K W)
+
+/-- **A checked place gives an expansion with an explicit `y`-series** (`exists_expansion`, with `Y` returned). -/
+theorem exists_expansionY (D : Curve K) [Fact (Irreducible D.toPolyK)] (B' : OrderBasis K) (π : Poly K)
+    (w : Risch.GC.K.PlaceWK K W) [Fact (Irreducible (tp w.μ))] (h : Risch.GC.K.checkPlaceK S D B' π w = true) :
+    ∃ (Y : PowerSeries (Risch.GC.K.Kμ w.μ)) (ψ : FF D →+* LaurentSeries (Risch.GC.K.Kμ w.μ)),
+      (∀ k < w.ys.length, PowerSeries.coeff k Y = Risch.GC.K.ev w.μ (lget w.ys k)) ∧
+      PowerSeries.coeff w.ys.length Y = Risch.GC.K.ev w.μ w.z0 ∧
+      ψ (xF D) = HahnSeries.ofPowerSeries ℤ _ (Risch.GC.K.xPS w) ∧
+      ψ (yF D) = HahnSeries.ofPowerSeries ℤ _ Y ∧
+      (∀ a : K, ψ (algebraMap K (FF D) a) = HahnSeries.C (algebraMap K _ a)) := by
+  simp only [Risch.GC.K.checkPlaceK, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, List.all_eq_true,
+    List.mem_range] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨_, hμlc⟩, _⟩, _⟩, he⟩, _⟩, hc⟩, _⟩, ⟨hz, hv, hd⟩⟩, _⟩, _⟩ := h
+  have hμm := Risch.GC.K.monic_of_lc hμlc
+  have hc' : Risch.GC.K.ev w.μ w.c ≠ 0 := by
+    intro h0
+    have := congrArg (Risch.GC.K.ev w.μ) hc
+    rw [Risch.GC.K.ev_nred hμm, map_mul, h0, zero_mul, map_one] at this
+    exact zero_ne_one this
+  obtain ⟨Z, hZ, hZ0⟩ := Risch.GC.K.exists_hensel_root (C := D) hμm (by omega) hz hv hd
+  set Y := Risch.GC.K.yPS w + PowerSeries.X ^ w.ys.length * Z with hYdef
+  have hY : ∑ i ∈ Finset.range (D.n + 1),
+      Polynomial.aeval (Risch.GC.K.xPS w) (CPolynomial.toPoly (Risch.GC.K.coefA D i)) * Y ^ i = 0 := by
+    rw [Risch.GC.K.fPS, Risch.GC.list_sum_range, Polynomial.eval_finsetSum] at hZ
+    simp only [Risch.GC.K.yZ, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_add,
+      Polynomial.eval_X] at hZ
+    rw [← hZ]
+  refine ⟨Y, AdjoinRoot.lift (Risch.GC.K.epsQ hc' he) (HahnSeries.ofPowerSeries ℤ _ Y)
+    (Risch.GC.K.eval₂_toPolyK hc' he Y hY), fun k hk => ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hYdef, map_add, PowerSeries.coeff_X_pow_mul', Risch.GC.K.yPS, PowerSeries.coeff_mk]
+    simp only [show ¬ w.ys.length ≤ k by omega, ite_false, add_zero]
+  · rw [hYdef, map_add, PowerSeries.coeff_X_pow_mul']
+    simp only [le_refl, ite_true, Nat.sub_self, PowerSeries.coeff_zero_eq_constantCoeff, hZ0, Risch.GC.K.yPS,
+      PowerSeries.coeff_mk, Risch.GC.K.lget_eq_zero (le_refl _), map_zero, zero_add]
+  · rw [xF, AdjoinRoot.algebraMap_eq, AdjoinRoot.lift_of, ← RatFunc.algebraMap_X, Risch.GC.K.epsQ_algebraMap,
+      Polynomial.aeval_X]
+    rfl
+  · rw [yF, AdjoinRoot.lift_root]
+  · intro a
+    rw [IsScalarTower.algebraMap_apply K (RatFunc K) (FF D), AdjoinRoot.algebraMap_eq,
+      AdjoinRoot.lift_of, RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C, Risch.GC.K.epsQ_algebraMap,
+      Polynomial.aeval_C]
+    rw [HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply, HahnSeries.ofPowerSeries_C]
+
+end ExpY
+
 end Risch.GC.C2
