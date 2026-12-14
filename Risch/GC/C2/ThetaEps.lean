@@ -83,4 +83,64 @@ theorem det_mul_y (hB : checkMax C B mc = true) (hmax : Risch.GC.K.BasisFacts C 
   rw [hrho, Algebra.smul_def]
   rfl
 
+/-- `χ(Y) = θ`. -/
+lemma chiTheta_root (hmax : Risch.GC.K.BasisFacts C B mc) (hspan : B.span C = (Risch.GC.K.OC C).toSubmodule)
+    (u : List (Poly K)) (hd : thetaDet C.n mc u ≠ 0) :
+    chiTheta hmax hspan u hd (yF (thetaCurve C.n mc u)) = thetaF hmax u := by
+  exact AdjoinRoot.liftAlgHom_root (thetaCurve C.n mc u).toPolyK (Algebra.ofId (RatFunc K) (FF C)) (thetaF hmax u)
+    (aeval_thetaF hmax hspan u hd)
+
+section EpsC
+
+variable {L : Type} [Field L] [Algebra K L]
+
+/-- **`ε_C = ψ ∘ χ⁻¹`**: `x ↦ xs`, `K`-linear, `θ ↦ Yθ`, `y ↦ (Σ ρᵢ(xs)·Yθⁱ)·d(xs)⁻¹`. -/
+theorem epsC_props (hB : checkMax C B mc = true) (hmax : Risch.GC.K.BasisFacts C B mc)
+    (hspan : B.span C = (Risch.GC.K.OC C).toSubmodule) (u : List (Poly K)) (hd : thetaDet C.n mc u ≠ 0)
+    (ψ : FF (thetaCurve C.n mc u) →+* LaurentSeries L) (xs Yθ : PowerSeries L)
+    (hψx : ψ (xF _) = ofPS L xs) (hψy : ψ (yF _) = ofPS L Yθ)
+    (hψK : ∀ a : K, ψ (algebraMap K (FF (thetaCurve C.n mc u)) a) = HahnSeries.C (algebraMap K L a))
+    (hD0 : PowerSeries.constantCoeff (Polynomial.aeval xs (tp (thetaDet C.n mc u))) ≠ 0) :
+    let ε := ψ.comp (chiTheta hmax hspan u hd).symm.toRingEquiv.toRingHom
+    ε (xF C) = ofPS L xs ∧ (∀ a : K, ε (algebraMap K (FF C) a) = HahnSeries.C (algebraMap K L a)) ∧
+      ε (yF C) = ofPS L ((∑ i ∈ Finset.range C.n,
+        Polynomial.aeval xs (tp (lget (rhoNum C.n mc B u) i)) * Yθ ^ i) *
+          (Polynomial.aeval xs (tp (thetaDet C.n mc u)))⁻¹) := by
+  intro ε
+  set χ := chiTheta hmax hspan u hd
+  have hχx : χ.symm (xF C) = xF (thetaCurve C.n mc u) := by
+    rw [AlgEquiv.symm_apply_eq, xF, xF, AlgEquiv.commutes]
+  have hχK : ∀ a : K, χ.symm (algebraMap K (FF C) a) = algebraMap K (FF (thetaCurve C.n mc u)) a := by
+    intro a
+    rw [AlgEquiv.symm_apply_eq, IsScalarTower.algebraMap_apply K (RatFunc K) (FF C),
+      IsScalarTower.algebraMap_apply K (RatFunc K) (FF (thetaCurve C.n mc u)), AlgEquiv.commutes]
+  have hχθ : χ.symm (thetaF hmax u) = yF (thetaCurve C.n mc u) := by
+    rw [AlgEquiv.symm_apply_eq, chiTheta_root]
+  have hεx : ε (xF C) = ofPS L xs := by
+    show ψ (χ.symm (xF C)) = _
+    rw [hχx, hψx]
+  have hεK : ∀ a : K, ε (algebraMap K (FF C) a) = HahnSeries.C (algebraMap K L a) := by
+    intro a
+    show ψ (χ.symm (algebraMap K (FF C) a)) = _
+    rw [hχK, hψK]
+  refine ⟨hεx, hεK, ?_⟩
+  have hεθ : ε (thetaF hmax u) = ofPS L Yθ := by
+    show ψ (χ.symm (thetaF hmax u)) = _
+    rw [hχθ, hψy]
+  have hrel := congrArg ε (det_mul_y hB hmax hspan u)
+  rw [map_mul, map_sum, eps_poly ε xs hεx hεK] at hrel
+  simp only [map_mul, map_pow, eps_poly ε xs hεx hεK, hεθ] at hrel
+  set A := Polynomial.aeval xs (tp (thetaDet C.n mc u))
+  have hAA : A * A⁻¹ = 1 := PowerSeries.mul_inv_cancel A hD0
+  calc ε (yF C) = ofPS L (A * A⁻¹) * ε (yF C) := by rw [hAA, map_one, one_mul]
+    _ = ofPS L A⁻¹ * (ofPS L A * ε (yF C)) := by rw [map_mul, mul_comm (ofPS L A), mul_assoc]
+    _ = ofPS L A⁻¹ * ∑ i ∈ Finset.range C.n,
+        ofPS L (Polynomial.aeval xs (tp (lget (rhoNum C.n mc B u) i))) * ofPS L Yθ ^ i := by rw [hrel]
+    _ = _ := by
+      rw [map_mul, map_sum, mul_comm]
+      congr 1
+      exact Finset.sum_congr rfl fun i _ => by rw [map_mul, map_pow]
+
+end EpsC
+
 end Risch.GC.C2
