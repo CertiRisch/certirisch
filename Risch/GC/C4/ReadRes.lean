@@ -109,6 +109,81 @@ theorem res_fin_alg {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} 
       ring
   rw [hres, hval]
 
+
+/-- **The algebraic core of GCInt5's `res_inf_read_of`** (ADR 0035): at a place over `∞` (`x = τ⁻¹`, `τ = c·sᵉ`), the
+reading is the residue of `ε(φ_∞(r))·d(τ⁻¹)` in `Kμ`, before any realization. -/
+theorem res_inf_alg {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+    (hmax : BasisFacts C B mc) (hn : 0 < C.n) {Bi : OrderBasis} {r : BElt}
+    (hd : r.d ≠ 0) {w : PlaceW} [Fact (Irreducible (tp w.μ))] (pc : PlaceCheck C.atInf Bi pX w)
+    {ε : FF C.atInf →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C.atInf w (RingEquiv.refl _) ε)
+    {q : List PQ} {v : PQ} (hq : resInfAt C B r w q = some v) :
+    res (ε (phiInf C (vecL B C r.c / algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly r.d))) *
+      ld (HahnSeries.single (w.e : ℤ) (ev w.μ w.c))⁻¹) = ev w.μ v := by
+  have hμm := monic_of_checkIrrQZ pc.μIrr
+  have hδ : tp r.d ≠ 0 := fun h => hd (CPolynomial.toPoly_injective (by rw [h, CPolynomial.toPoly_zero]))
+  set Qd := r.d * denExcept B C.n C.n
+  have hQd : tp Qd ≠ 0 := by
+    rw [CPolynomial.toPoly_mul]; exact mul_ne_zero hδ (toPoly_denAll_ne_zero hmax)
+  set Qt := tp (recip Qd Qd.natDegree)
+  have hQt0 : Qt.coeff 0 ≠ 0 := coeff_zero_recip Qd hQd
+  simp only [resInfAt] at hq
+  generalize hic : infCoords C B (r.c.map fun c => [c]) r.d [0] = P at hq
+  obtain ⟨S, As⟩ := P
+  dsimp only at hq
+  -- the identity at infinity, in `FF C.atInf`
+  have hid := phiInf_basis C hmax (r.c.map fun c => [c]) r.d hδ [0] 0 hn
+  rw [hic] at hid
+  simp only [List.getD_cons_zero, zpow_zero, one_mul] at hid
+  set b := vecL B C r.c / algebraMap (Polynomial ℚ) (FF C) (tp r.d)
+  have hb : vecL B C (colN (r.c.map fun c => [c]) C.n 0) = vecL B C r.c := by
+    refine vecL_congr fun i hi => ?_
+    simp only [colN, mget, lget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi,
+      Option.map_some, Option.getD_some]
+    cases r.c[i]? <;> rfl
+  rw [hb] at hid
+  -- in `ℚ(θ)((s))`
+  set τ := ε (xF C.atInf)
+  have hτ : τ = HahnSeries.single (w.e : ℤ) (ev w.μ w.c) := eps_t_eq hε pc
+  set Den := rhoW w Qt
+  have hDen : ε (algebraMap (Polynomial ℚ) (FF C.atInf) Qt) = HahnSeries.ofPowerSeries ℤ _ Den :=
+    eps_algebraMap hε Qt
+  have hDen0 : PowerSeries.constantCoeff Den ≠ 0 := by
+    have h := HahnSeries.coeff_orderTop_ne (orderTop_unit hε pc Qt hQt0)
+    rwa [hDen, show ((0 : ℤ)) = ((0 : ℕ) : ℤ) from rfl, HahnSeries.ofPowerSeries_apply_coeff,
+      PowerSeries.coeff_zero_eq_constantCoeff_apply] at h
+  have hmul : ε (phiInf C b) * τ ^ S * HahnSeries.ofPowerSeries ℤ _ Den =
+      HahnSeries.ofPowerSeries ℤ _ (numP hε (As.getD 0 [])) := by
+    rw [← hDen, ← map_zpow₀, ← map_mul, ← map_mul, hid, eps_vecL_powB]
+  have hc1 : ev w.μ w.c ≠ 0 := by
+    intro h0
+    have := congrArg (ev w.μ) pc.c_unit
+    rw [ev_nred hμm, map_mul, h0, zero_mul, map_one] at this
+    exact zero_ne_one this
+  rw [hτ] at hmul
+  have hres := res_at_inf _ w.e hc1 S hDen0 hmul
+  -- the value the run read
+  have hval : -(w.e : Kμ w.μ) * (ev w.μ w.c)⁻¹ * ev w.μ w.c ^ (-S) *
+      (if (w.e : ℤ) + w.e * S < 0 then (0 : Kμ w.μ) else
+        PowerSeries.coeff ((w.e : ℤ) + w.e * S).natAbs (numP hε (As.getD 0 []) * Den⁻¹)) = ev w.μ v := by
+    split_ifs at hq with hK hall
+    · cases hq
+      simp only [hK, ite_true, mul_zero, map_zero]
+    · cases hq
+      simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range,
+        beq_iff_eq] at hall
+      obtain ⟨hKN, hall⟩ := hall
+      simp only [hK, ite_false]
+      have hnat : ((w.e : ℤ) + w.e * S).natAbs = ((w.e : ℤ) + w.e * S).toNat := by omega
+      have hco : PowerSeries.coeff ((w.e : ℤ) + w.e * S).toNat (numP hε (As.getD 0 []) * Den⁻¹) =
+          ev w.μ (lget q ((w.e : ℤ) + w.e * S).toNat) :=
+        coeff_quot_eq hμm (N := w.ys.length) (T' := max (w.M + 1) (w.ys.length + 1))
+          le_rfl (by omega) (by omega) (approx_numP hμm hε (by omega) _)
+          (approx_sevalQ hμm le_rfl _ (approx_xs w _)) hDen0 hall
+      rw [hnat, hco, ev_nred hμm, map_mul, map_mul, ev_pC, ev_cPowNeg hμm pc.c_unit]
+      rw [zpow_sub₀ hc1, zpow_neg_one, map_neg, map_natCast, zpow_neg]
+      field_simp
+  rw [hres, hval]
+
 end Risch.GCInt
 
 namespace Risch.GC.C4
@@ -192,5 +267,31 @@ theorem readFin_eq_res (C : Curve) [Fact (Irreducible C.toPolyK)] (B : OrderBasi
   rw [hld] at core
   rw [val_eq_vecL, ← div_eq_mul_inv]
   exact core
+
+
+/-- **C4-S3 at infinity (the reading is the residue).** At a place `w` of C2's fibre over `x` on `C.atInf` (C1's global
+basis `Bi`), for any expansion `ε` of `FF C.atInf` at `w`, the reading is the residue of `ε(φ_∞(r))·d(τ⁻¹)`,
+`τ = c·sᵉ` (`x = 1/τ`). -/
+theorem readInf_eq_res (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible C.atInf.toPolyK)]
+    (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true) (Bi : OrderBasis) (mci : MaxCert)
+    (hBi : checkMax C.atInf Bi mci = true) (hn : 0 < C.n) (R : BElt) (hd : R.d ≠ 0)
+    (w : Risch.GC.K.PlaceWK ℚ (IrrCert × Option Risch.NumField.ZCert))
+    (hw : w ∈ (fibreC2 F S C.atInf Bi mci pX).places) [Fact (Irreducible (CPolynomial.toPoly w.μ))] (v : PQ)
+    (hv : readInfC C B R (ofK w) = some v)
+    (ε : FF C.atInf →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ)))
+    (hε : Risch.GC.K.IsExpansion C.atInf w (RingEquiv.refl _) ε) :
+    res (ε (phiInf C (vecL B C R.c / algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly R.d))) *
+      ld (HahnSeries.single (w.e : ℤ) (ev w.μ w.c))⁻¹) = AdjoinRoot.mk _ (CPolynomial.toPoly v) := by
+  have hmax : BasisFacts C B mc := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hmaxI : Risch.GC.K.BasisFacts C.atInf Bi mci :=
+    Risch.GC.K.checkMaxAt_basis (Risch.GC.K.checkMaxAt_of_checkMax hBi)
+  have hspanI := Risch.GC.K.span_eq_integralClosure C.atInf Bi mci hBi
+  have hfw := checkFibre_fibreC2 F S hBi hmaxI hspanI pX (by simp [pX])
+    (by rw [show CPolynomial.toPoly (pX : PQ) = Polynomial.X from CPolynomial.X_toPoly]; exact Polynomial.irreducible_X)
+  have pc := placeCheck_ofK hfw (fibreC2_π F S C.atInf Bi mci pX) hw
+  have : Fact (Irreducible (CPolynomial.toPoly (ofK w).μ)) := ‹Fact (Irreducible (CPolynomial.toPoly w.μ))›
+  have hε' : IsExpansion C.atInf (ofK w) (RingEquiv.refl _) ε := ⟨hε.1, hε.2.1, hε.2.2.1⟩
+  have hv' : resInfAt C B R (ofK w) _ = some v := hv
+  exact res_inf_alg hmax hn hd pc hε' hv'
 
 end Risch.GC.C4
