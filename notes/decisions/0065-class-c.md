@@ -2776,6 +2776,7 @@ C4b (residue-free) is estimated separately at its design: 1,500–3,000.
 | C6-3 | **O-C6-1**: `[L : Ck(x)] = n` for every algebraically closed `Ck` of characteristic 0, from `AbsIrr` | C4 (D-C4-4) | the semantic link (`AlgReal`, `DPlace`) is C6's | 150–400 (below) |
 | C6-4 | the semantic link of C4's algebraic statements: every `DPlace` of a realization corresponds to one of C2's places, with `res` equal to the reading (GI's `GReal.complete`, `res_fin_read`/`res_inf_read`) | C4 (D-C4-4) | needs C6-3 | 600–1,200 |
 | C6-5 | the residue-free path C4b, if it is not built before C6 | C4 (D-C4-0) | its own design | 1,500–3,000 |
+| C6-6 | Liouville with zero residues: on a residue-free input with no algebraic antiderivative, `∫r dx` is not elementary (the logarithmic part vanishes) | C4b (D-C4b-3, proposed) | semantic, like C6-4 | 300–700 (M4's P5 `completeOn_M40` argument, restated) |
 
 **(b) Scoping O-C6-1.** `AbsIrr C` is defined as
 `Irreducible (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))`, irreducibility in `K̄[x][y]`
@@ -2955,3 +2956,183 @@ and at infinity), S4 v3, S5 v3, S6 and `hermC_V` in `Test/Adr65Statements.lean`,
 passed with 0 warnings.
 
 **Size:** 2,657 C4a library lines, plus 115 test lines. The estimate was 2,900–5,650.
+
+## 16. C4b: the residue-free path (design v1, 2026-12-14, for sign-off)
+
+### 16.1 Scope
+
+C4a decides whether every residue of `r dx` is zero (`resZeroC`, S4). C3's `hermC` gives `∫g dx = h + ∫r dx` with
+`r = A/V`, `V` squarefree. **C4b decides, when every residue is zero, whether `∫r dx` is algebraic: whether some
+`w ∈ FF C` has `w′ = r`.** If such a `w` exists, the run answers `integral` with `h + w`.
+
+The `notElementary` answer on a residue-free input also needs Liouville's theorem: with all residues zero, the logarithmic
+part vanishes. That is semantic, like C4a's link to `DPlace` (D-C4-4), so it goes to C6 as C6-6 (§16.8).
+
+**Inputs.**
+- From C1, the acceptance certificate `(B, mc, Bi, mci, δ)` (`absIrrDecide = .accept …`, `checkAccept`). The basis `B`
+  is normal at infinity: `Bi_j = t^{δ_j}·φ(B_j)` (`deltaRelJ`, `delta_elem`), `Bi` is a local integral basis at `t`
+  (`checkMaxAt C.atInf Bi mci`), and `δ₀ = 0`, `B₀ = 1`.
+- From C3, `derivC`'s `(E, M)` on `B` (`E·b_i′ = Σ_k M_ik b_k`) and `hermC`'s `r = (Σ A_k b_k)/V` on the same `B`.
+- From C4a, `resZeroC` (S4 v3).
+
+C3 and C4a hold for every `B` that passes `checkMax`, so the run uses C1's acceptance basis throughout. Their statements
+do not change.
+
+### 16.2 The mathematics (Trager, thesis Ch. 4 §3, pp. 49–50, checked on the page images)
+
+- **No finite poles.** Let `w′ = r`. At a finite place `P`, `ord_P r ≥ −e_P`, because `A ∈ O` and `V` is squarefree, so
+  `ord_P V ∈ {0, e_P}`. If `ord_P w = −k < 0`, C3's S3 v2 (Trager's Lemma [2]) gives `ord_P w′ = −k − e_P < −e_P`, a
+  contradiction. So `w ∈ O = span_{ℚ[x]} B` (`span_eq_integralClosure`).
+- **The bound at infinity** (Trager's Lemma [3], p. 49: at a place `p` over `∞` with ramification `r` and `v_p u ≠ 0`,
+  `v_p u′ = v_p u + r`).
+  - Let `K_r = max_j (deg A_j + δ_j) − deg V`. Then `t^{K_r}·φ(r) = Σ_j (A_j/V)(1/t)·t^{K_r − δ_j}·Bi_j` is integral at
+    `t`, so `ord_p r ≥ −e_p·K_r`.
+  - If `w` has a pole at `p`, then `ord_p w = ord_p r − e_p ≥ −e_p·(K_r + 1)`.
+  - So with `K = max(0, K_r + 1)`, `t^K·φ(w)` is integral at `t`. It lies in `Bi`'s local span (`mem_span_of_checkMaxAt`
+    on `C.atInf`).
+  - Writing `w = Σ a_j B_j` gives `t^K φ(w) = Σ a_j(1/t)·t^{K − δ_j}·Bi_j`. Comparing coordinates in the basis `Bi`:
+    **`deg a_j ≤ K − δ_j`**, and `a_j = 0` when `K < δ_j`.
+- **The linear system.** `w = Σ_j a_j B_j`, with `a_j = Σ_{i ≤ K − δ_j} c_{ij} x^i` and unknowns `c_{ij} ∈ ℚ`. Then
+  `E·V·w′ = V·Σ_k (E a_k′ + Σ_j a_j M_jk)·b_k`, so `w′ = r` iff, for every `k`, **`V·(E a_k′ + Σ_j a_j M_jk) = E·A_k`**
+  in `ℚ[x]`. This is linear in the `c_{ij}`. The rows are the coefficients of `x^m`, with degrees bounded by the data.
+- **Why not Trager's Theorem [1]** (p. 50: with zero residues and *no poles at infinity*, the Hermite remainder is zero
+  iff the integral is algebraic). Its hypothesis needs a preliminary change of variable that moves a regular point to
+  infinity. That transforms the curve, so C1–C4a would be rerun on another curve. The bounded system handles poles at
+  infinity directly, as M4's P5 does (`deg_bound_P`, `linP_iff`), and only needs C1's `δ`.
+
+### 16.3 Exact texts: definitions (draft, to be frozen at sign-off)
+
+- **C4b-D1 `kC`:** `K = max(0, max_j (deg A_j + δ_j) − deg V + 1)`, computed from the run's `r` and C1's `δ`.
+- **C4b-D2 `unkC`:** the unknowns `(i, j)` with `j < n` and `i ≤ K − δ_j`.
+- **C4b-D3 `sysC`:** the coefficient matrix and right-hand side of `V·(E a_k′ + Σ_j a_j M_jk) = E·A_k` (rows `(k, m)`),
+  computed from `derivC`, `hermC`'s `r`, `δ`, `K`. Solved by M1's `solveF`, which returns a solution or an
+  inconsistency vector. Both are witnesses, checked by multiplication.
+- **C4b-D4 `algPartC`:** `w = Σ_{(i,j)} c_{ij} x^i B_j` as a `BElt`.
+
+### 16.4 Exact texts: statements
+
+Hypotheses in each: `checkAccept C B mc Bi mci δ = true` (C1), `2 ≤ C.n`, `C.low.length = C.n`, `g.d ≠ 0`, with
+`r = (hermC C B g).r`.
+- **C4b-S1 (soundness).** If `sysC` returns a solution `cs`, then `(algPartC cs)′ = r` in `FF C` (GI-D6's derivation).
+- **C4b-S2 (the bound).** If `w ∈ FF C` and `w′ = r`, then `w` is `Σ_{(i,j) ∈ unkC} c_{ij} x^i B_j` for some `c`. This
+  is the mathematics of §16.2.
+- **C4b-S3 (the decision).** `sysC` returns a solution iff some `w ∈ FF C` has `w′ = r`. If it returns an
+  inconsistency vector, no such `w` exists.
+
+S1 needs neither residue hypothesis nor `δ`: it is exact algebra on `derivC`. S2 is where C1's normality at infinity
+and C3's S3 v2 are used.
+
+### 16.5 Proof plan and risks
+
+1. S1 and S3's `⇐` direction: the coordinate identity `E·V·w′ = Σ_k (…)·b_k` from `derivC`'s `M`, the analogue of P5's
+   `deriv_wsum`/`sys_iff`. Plus `solveF`'s soundness, which M1 proves.
+2. S2 at finite places: C3's `val_deriv` and `span_eq_integralClosure`. Short.
+3. **S2 at infinity, the riskiest part.**
+   - The chain rule `φ(z′) = −t²·(φ z)′` between the derivations of `FF C` and `FF C.atInf`.
+   - Trager's Lemma [3], from C3's `val_deriv` applied on `C.atInf`.
+   - Integrality at `t` from the valuations at the places over `t`. G3's `val_bridge_inf` gives the valuations at
+     C2's places on `C.atInf`, and `fibre_complete_atInf` says they are all of them.
+   - Then `mem_span_of_checkMaxAt` (local), and the coordinate comparison through `delta_elem`.
+   - **Fallback:** G3's `LSpace` machinery, which already characterizes `L(D)` by valuations, with `D = K·(x)_∞`.
+4. The run: `residueFreeC` wired after `resZeroC` in the class C driver, which is C6's or the top level's.
+
+### 16.5a Prototype (`~/scratch/adr65/c4b/draft/All.lean`, `#eval` on C1's acceptance basis)
+
+The first draft of D1 had `deg A_j − δ_j`. The prototype rejected `(y)′` on `y² = x³ + 1`: it computed `K = 0`, so
+`w = y` (`deg a₁ = 0 ≤ K − δ₁ = −2`) was excluded. The sign is `+δ_j`, as §16.2 now derives.
+
+| curve, integrand | `δ` | `K` | `resZeroC` | system |
+|---|---|---|---|---|
+| `y² = x³ + 1`, `(y)′` | `[0, 2]` | 2 | true | solution |
+| `y² = x³ + 1`, `dx/y` (holomorphic, not exact) | `[0, 2]` | 0 | true | **inconsistent** |
+| cusp `y² = x³`, `(b₁)′` | `[0, 1]` | 1 | true | solution |
+| node `y² = x²(x + 1)`, `(b₁)′` | `[0, 1]` | 1 | true | solution |
+| `r = 0` | `[0, 2]` | 0 | true | solution |
+
+### 16.6 Pre-sign-off checklist
+
+Draft `~/scratch/adr65/c4b/draft/Draft.lean` (sha256 `f4a1a452…`; frozen copy `draft-v1-frozen/`) and `Tests.lean`
+(13 `#guard`s, all passing).
+
+**1. Rule 9c.**
+- **Witnesses:** C1's acceptance certificate `(B, mc, Bi, mci, δ)`, C3's `HermW`, and `solveF`'s solution or
+  inconsistency vector. Each is checked: `checkAccept`, `checkHerm`, and `Σ c_t·col_t = rhs` or the vector's identity.
+- **Problem data:** `C` and `g`.
+- **Computed by the run:** `r = (hermC C B g).r`, `K = kC`, the unknowns `unkC` and the system `sysC`. Nothing is
+  chosen.
+
+**2. Degenerate settings** (machine-checked in `Tests.lean` unless noted):
+
+| case | result |
+|---|---|
+| `r = 0` | solution (`w = 0`), `K = 0` |
+| `K < δ_j` (no unknowns for `b_j`) | `dx/y`: `K = 0 < δ₁ = 2`, inconsistent, correctly |
+| `V = 1` (no finite poles) | `(xⁱ b_j)′` with `E = 1` on the elliptic curve; solutions found |
+| singular curve, `δ₁ = 1` | the cusp and the node: solutions found |
+| characteristic `p` | does not apply (`ℚ` only, D-C4-3) |
+| `g.d = 0` | excluded by the hypothesis `g.d ≠ 0`, as C3's S6 |
+
+**3. Honest-input controls.** `(y)′`, `(x·y)′`, `(x²·y)′` and `(x)′` on `y² = x³ + 1`, `(b₁)′` on the cusp and the
+node, and `(x²·b₁)′` on the cusp: each has a solution, and the solution satisfies the system (`check`).
+
+**4. Inconsistent inputs.** `dx/y` (holomorphic) and `x·dx/y` (second kind, pole at infinity) on `y² = x³ + 1` are
+residue-free and inconsistent. Neither has an algebraic antiderivative: they are the classical non-exact differentials
+of an elliptic curve.
+
+**5. Path coverage.** Every example runs C1's `absIrrDecide`, `derivC`, `hermC`, `resZeroC` and `sysC` in order
+(`run`). There are no stand-ins.
+
+**6. Stand-ins.** None.
+
+**7. Failure-site table** (for "`sysC` decides whether `∫r dx` is algebraic"):
+
+| failure site | excluded by |
+|---|---|
+| a returned solution does not give `w′ = r` | `sysC_sound` |
+| the bound `K` excludes an antiderivative (finite poles, or poles at infinity beyond `K − δ_j`) | `algPart_of_deriv` |
+| the system is inconsistent although an antiderivative exists | `sysC_iff` |
+| a solution is returned although no antiderivative exists | `sysC_iff`, `sysC_sound` |
+
+`check_failure_sites.py … --section "16.6 Pre-sign-off checklist" --draft ~/scratch/adr65/c4b/draft/Draft.lean`:
+"failure-site check passed (4 rows)", exit 0.
+
+**8. Mutation table** (`python3 scripts/mutate_common.py ~/scratch/adr65/c4b/mutants.json --root <worktree>`; exit 0):
+
+| mutant | `#guard` failures | result |
+|---|---|---|
+| M1 bound with `−δ_j` (the first draft's error) | 7 | caught |
+| M2 bound without `+1` | 8 | caught |
+| M3 bound ignores `δ` | 7 | caught |
+| M4 unknowns `i < K − δ_j` | 8 | caught |
+| M5 unknowns ignore `δ` | 1 | caught, by the shape guard only |
+| M6 right-hand side without `E` | 7 | caught |
+| M7 columns without `V` | 7 | caught |
+| M8 unknowns over `j < n − 1` | 7 | caught |
+| M9 bound by `min` | 8 | caught |
+
+Summary: 9 caught, 0 equivalent, 0 survivors.
+- M5 enlarges the set of unknowns, which keeps the system sound and complete, only larger. It is caught only because a
+  guard pins the number of unknowns.
+- The bound itself (M1–M3, M9) is caught by the honest inputs whose antiderivatives sit exactly at `K − δ_j`.
+
+### 16.7 Size
+
+| piece | lines |
+|---|---|
+| D1–D4, `solveF` glue | 200–400 |
+| S1, S3 `⇐` (coordinate identity) | 300–500 |
+| S2 finite | 150–300 |
+| S2 at infinity (chain rule, Lemma [3], integrality at `t`, coordinates) | 600–1,200 |
+| tests, statement pin | 200–300 |
+| **total** | **1,450–2,700** |
+
+This is within D-C4-0's estimate of 1,500–3,000.
+
+### 16.8 Decisions (for the lead's sign-off)
+
+- **D-C4b-1.** The bounded linear system on C1's normal-at-infinity basis (M4's P5 route), not Trager's Theorem [1] with
+  a change of variable (§16.2).
+- **D-C4b-2.** The run uses C1's acceptance basis `B` (normal at infinity) for C2, C3 and C4a as well. Their statements
+  are for any `B` with `checkMax`.
+- **D-C4b-3.** Algebraic statements only. "Residue-free and no `w` ⇒ not elementary" (Liouville with zero residues)
+  becomes C6-6 in §15.9's list.
