@@ -995,4 +995,60 @@ theorem trager_T8 (hn : 0 < n) (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (W0 : 
 
 end Fuel
 
+/-! ## The starting determinant is nonzero -/
+
+section Start
+
+variable {Bi : OrderBasis K} {E n : ℕ}
+
+lemma sigK_ne_zero {f : RatFunc K} (hf : f ≠ 0) : sigK f ≠ 0 := by
+  intro h0; apply hf; have := congrArg sigK h0; rwa [sigK_sigK, map_zero] at this
+
+theorem det_GM_ne_zero (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (hden : ∀ j < n, lget Bi.den j ≠ 0) :
+    (GM Bi n).det ≠ 0 := by
+  have hGM : GM Bi n = (((ofL (numMat Bi n) n n).map κ)⁻¹)ᵀ * Matrix.diagonal fun j : Fin n => κ (lget Bi.den j) := by
+    funext r j; simp [GM, Matrix.mul_diagonal]
+  have hN : ((ofL (numMat Bi n) n n).map κ).det ≠ 0 := by
+    rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]; exact κ_ne_zero hdet
+  rw [hGM, Matrix.det_mul, Matrix.det_transpose, Matrix.det_nonsing_inv, Matrix.det_diagonal]
+  refine mul_ne_zero ?_ (Finset.prod_ne_zero_iff.2 fun j _ => κ_ne_zero (hden j j.2))
+  rw [Ring.inverse_eq_inv']; exact inv_ne_zero hN
+
+theorem det_UM_eltsOf_ne_zero (B : OrderBasis K) (hdetB : (ofL (numMat B n) n n).det ≠ 0)
+    (hden : ∀ j < n, lget B.den j ≠ 0) : (UM E n (eltsOf B n)).det ≠ 0 := by
+  have hget : ∀ i : Fin n, (eltsOf B n).getD i ([], 1) = (B.num.getD i [], lget B.den i) := fun i => by
+    simp only [eltsOf]; rw [getD_map_range _ i.2]
+  set a : Fin n → RatFunc K := fun i => (sigK (κ (lget B.den i)))⁻¹ with ha
+  set b : Fin n → RatFunc K := fun r => (RatFunc.X : RatFunc K) ^ (-((E * r : ℕ) : ℤ)) with hb
+  set M : Matrix (Fin n) (Fin n) (RatFunc K) := fun i r => sigK (κ (lget (B.num.getD i []) r)) with hM
+  have hUM : UM E n (eltsOf B n) = Matrix.diagonal a * M * Matrix.diagonal b := by
+    funext i r
+    rw [Matrix.mul_diagonal, Matrix.diagonal_mul, UM, hget i, uv, ratOf]
+    simp only [ha, hb, hM, map_div₀]
+    rw [div_eq_inv_mul]
+  have hM' : M = (sigK.mapMatrix ((ofL (numMat B n) n n).map κ))ᵀ := by
+    funext i r
+    simp [hM, ofL, numMat, mget, lget_map_range, List.getD_eq_getElem?_getD, List.getElem?_map,
+      List.getElem?_range r.2, List.getElem?_range i.2]
+  rw [hUM, Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal, Matrix.det_diagonal, hM', Matrix.det_transpose,
+    ← RingHom.map_det, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
+  refine mul_ne_zero (mul_ne_zero ?_ (sigK_ne_zero (κ_ne_zero hdetB))) ?_
+  · exact Finset.prod_ne_zero_iff.2 fun i _ => inv_ne_zero (sigK_ne_zero (κ_ne_zero (hden i i.2)))
+  · exact Finset.prod_ne_zero_iff.2 fun r _ => zpow_ne_zero _ RatFunc.X_ne_zero
+
+theorem det_RM_eltsOf_ne_zero (B : OrderBasis K) (hdetB : (ofL (numMat B n) n n).det ≠ 0)
+    (hden : ∀ j < n, lget B.den j ≠ 0) (hdet : (ofL (numMat Bi n) n n).det ≠ 0)
+    (hdeni : ∀ j < n, lget Bi.den j ≠ 0) : (RM Bi E n (eltsOf B n)).det ≠ 0 := by
+  have hd : ∀ i : Fin n, ((eltsOf B n).getD i ([], 1)).2 ≠ 0 := fun i => by
+    simp only [eltsOf]; rw [getD_map_range _ i.2]; exact hden i i.2
+  rw [det_RM hdet _ hd]
+  intro h0
+  have h1 : ((UM E n (eltsOf B n)).det * (GM Bi n).det) = 0 := by
+    exact (LS : RatFunc K →+* LaurentSeries K).injective (show LS _ = LS 0 by rw [h0, map_zero])
+  rcases mul_eq_zero.1 h1 with h | h
+  · exact det_UM_eltsOf_ne_zero B hdetB hden h
+  · exact det_GM_ne_zero hdet hdeni h
+
+end Start
+
 end Risch.GC.R2
