@@ -2140,6 +2140,27 @@ Notes:
 2. The executable A-D1–A-D5 (`thetaDet` against `Basis.det`) and `thetaAt_isSome`.
 3. A-D6 and P3′–P6′.
 
+**Progress 2 (2026-12-14): specialization and the θ search are done** (branch `adr65-c2b`, commits `9cab43d4` …
+`8ecdec39`; no `sorry`):
+- `Theta.lean` (A-D1–A-D5, executable): `powC`, `thetaMat`, `thetaDet` (`mdet`), `thetaOK`, `thetaSmall`,
+  `gridSearch` (depth-first, lazy), `thetaAt`; `thetaOK_of_thetaAt`, `gridSearch_isSome`.
+- `ThetaBridge.lean`: `bOC` (the checked basis as a Mathlib basis of `OC C`), `toPoly_thetaDet`, `thetaOK_iff`;
+  **`thetaAt_isSome`** (A-S5 at a finite fibre: the search never fails).
+- `ThetaModel.lean`: `thetaCurve` (A-D6's `Φ` by Cramer with exact division); `thetaCurve_toPoly`
+  (`Φ = minpoly K[X] θ` when the index is nonzero), `thetaCurve_irreducible`.
+- `ThetaSmooth.lean` (A-S6 specialized): **`thetaCurve_locSmooth`**, so the θ-model satisfies M4's local smoothness
+  at `π`.
+- M4 refactor (`da30f899`): M4's place and fibre lemmas take `LocSmooth D π`, a local hypothesis, instead of
+  `SmoothProjP`; `SuppFactsP`'s statements are unchanged.
+- C2 library lines so far: 1,449, plus about 15 net in M4.
+
+**Next: P3′–P4′.** M4's fibre producer runs on the θ-model at `π`; each place witness is transported to `C`. The
+transport keeps `x(t)`, sets `y(t) = r(x(t), θ(t))`, and re-expresses `unif`, `resgen` and the separators in `B`'s
+coordinates through `powC`. A general completeness lemma then says that a witness built from a true expansion, with
+enough precision, passes `checkPlaceK` through any basis. It uses the Hensel conjuncts (`ram_hensel` with
+`e := s + 1`, `hensel_conj_of`) and the order readings (`sord_eq_of_approx`). The precision is set from
+`e·(v_π(disc) + v_π(Dall))`.
+
 ## 13. Genus 0 (added at the lead's request, 2026-12-13)
 
 ### 13.1 Status today (survey H)
