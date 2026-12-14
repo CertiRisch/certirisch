@@ -839,6 +839,7 @@ import Risch.GC.C4.Sigma
 import Risch.GC.C4.Root2
 import Risch.GC.C4.HermLink
 import Risch.GC.C4.Mono
+import Risch.GC.C4.ResFin
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
