@@ -938,4 +938,64 @@ theorem det_of_indep (es : List (Elt K)) (hl : es.length = C.n) (hden : ∀ j : 
 
 end DetIndep
 
+section W1Inv
+
+variable (C : Curve K) (Bi : OrderBasis K)
+
+/-- **The re-run's invariant for `W1`**, with maximality. -/
+theorem W1_inv {B : OrderBasis K} {mc : MaxCert K} {p : Poly K} (hB : R2Inv C B p) (hmc : checkMax C B mc = true)
+    (hdet : (ofL (numMat Bi C.n) C.n C.n).det ≠ 0) (hden : ∀ j : Fin C.n, lget Bi.den j ≠ 0)
+    (W : List (Elt K)) (hWl : W.length = C.n) (hWd : ∀ e ∈ W, e.2 ≠ 0) (hWlen : ∀ e ∈ W, e.1.length ≤ C.n)
+    (hspanW : eltSpan C C.n W = B.spanR C)
+    (hli : LinearIndependent (RatFunc K) (fun j : Fin C.atInf.n => Bi.elemR C.atInf j))
+    (hRM : (RM Bi C.infExp C.n W).det ≠ 0) {i0 : ℕ} (h : i0 < C.n) {c : K} (hc0 : c ≠ 0)
+    (hc : eltVal C (W.getD i0 ([], 1)) = algebraMap K (FF C) c) :
+    R2Inv C (obOf (W1Of C.n i0 W)) p ∧
+      ∀ x : FF C, IsIntegral (Polynomial K) x → x ∈ (obOf (W1Of C.n i0 W)).spanR C := by
+  have hd : ∀ i : Fin C.n, (W.getD i ([], 1)).2 ≠ 0 := dF_of W hWl hWd
+  have hl1 := W1Of_length h W
+  have hspan1 : (obOf (W1Of C.n i0 W)).spanR C = (integralClosure (Polynomial K) (FF C)).toSubmodule := by
+    rw [spanR_obOf C _ hl1, eltSpan_W1 C h W hc0 hc, hspanW, KR.span_eq_integralClosure_red C B mc hmc]
+  have hmax : ∀ x : FF C, IsIntegral (Polynomial K) x → x ∈ (obOf (W1Of C.n i0 W)).spanR C := fun x hx => by
+    rw [hspan1, Subalgebra.mem_toSubmodule]; exact hx
+  have hmemI : ∀ x, x ∈ (obOf (W1Of C.n i0 W)).spanR C ↔ IsIntegral (Polynomial K) x := fun x => by
+    rw [hspan1, Subalgebra.mem_toSubmodule, mem_integralClosure_iff]
+  have hdenW1 : ∀ j : Fin C.n, ((W1Of C.n i0 W).getD j ([], 1)).2 ≠ 0 := by
+    intro j
+    rw [W1Of_getD h W j]
+    split_ifs
+    · exact one_ne_zero
+    · exact hd _
+  have hlenW1 : ∀ j : Fin C.n, ((W1Of C.n i0 W).getD j ([], 1)).1.length ≤ C.n := by
+    intro j
+    rw [W1Of_getD h W j]
+    split_ifs
+    · simp [unitElt]
+    · rw [List.getD_eq_getElem _ _ (by rw [hWl]; exact (sig h j).2)]
+      exact hWlen _ (List.getElem_mem _)
+  have hcoreB := hB.toCore
+  have hdet1 := det_of_indep C _ hl1 hdenW1 (comb_W1_zero C Bi hdet hden W hd hli hRM h hc0 hc)
+  have hcore1 : R2Core C (obOf (W1Of C.n i0 W)) :=
+    { n2 := hB.n2, low := hB.low, numLen := by simp [obOf, hl1], denLen := by simp [obOf, hl1]
+      den := fun j hj => ⟨by rw [obOf_den _ j (by rw [hl1]; exact hj)]; exact hdenW1 ⟨j, hj⟩,
+        by rw [obOf_num _ j (by rw [hl1]; exact hj)]; exact hlenW1 ⟨j, hj⟩⟩
+      det := hdet1
+      one := (hmemI 1).2 isIntegral_one
+      mul := fun x hx y hy => (hmemI _).2 (((hmemI x).1 hx).mul ((hmemI y).1 hy)) }
+  have hsubB : ∀ j : Fin C.n, (obOf (W1Of C.n i0 W)).elemR C j ∈ B.spanR C := fun j => by
+    rw [KR.span_eq_integralClosure_red C B mc hmc, Subalgebra.mem_toSubmodule]
+    exact (hmemI _).1 (Submodule.subset_span ⟨j, rfl⟩)
+  have hsub1 : ∀ j : Fin C.n, B.elemR C j ∈ (obOf (W1Of C.n i0 W)).spanR C := fun j => by
+    have : B.elemR C j ∈ B.spanR C := Submodule.subset_span ⟨j, rfl⟩
+    rw [KR.span_eq_integralClosure_red C B mc hmc, Subalgebra.mem_toSubmodule] at this
+    exact hmax _ this
+  obtain ⟨hd0, hdvd⟩ := discOf_same_span hcoreB hcore1 hsubB hsub1 hB.disc0
+  obtain ⟨mm, hmm⟩ := hB.discDvd
+  have hyB := hB.y
+  rw [KR.span_eq_integralClosure_red C B mc hmc, Subalgebra.mem_toSubmodule] at hyB
+  exact ⟨⟨hB.n2, hB.low, hcore1.numLen, hcore1.denLen, hcore1.den, hdet1, hB.sqf, hcore1.one, hcore1.mul,
+    hmax _ hyB, fun j => (hmemI _).1 (Submodule.subset_span ⟨j, rfl⟩), hd0, ⟨mm, hdvd mm _ hmm⟩⟩, hmax⟩
+
+end W1Inv
+
 end Risch.GC.R2
