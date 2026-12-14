@@ -16,8 +16,14 @@ removed when the run passes and kept when it fails.
 
 **The path-test statement check.** The test file cannot be imported, so `path_check` asserts that the
 path tests' statements, from `theorem` to `:=`, and the `#guard` lines occur verbatim in
-`Test/Adr67.lean`, exactly once. Its negative controls: `zero_not_branch`'s germ changed,
-`inpN_not_elementary`'s answer changed, and a `#guard` dropped must each fail it.
+`Test/Adr67.lean` (and A8-G's in `Test/Adr67G.lean`), exactly once. Its negative controls: `zero_not_branch`'s
+germ changed, `inpN_not_elementary`'s answer changed, a `#guard` dropped, and `wrong_answer_fails`' negation
+dropped must each fail it.
+
+**Stage A8-G** (ADR 0067 §15-§16) adds, in the same pattern: body pins of `germOf`, `gGerm`, D-LB
+`AlgLogBranches`, `algAntiGerm` and D-GH `GermHolds` perturbed as the draft's mutants G1-G6 (and `gGerm`
+reading `y`), and `germ_holds` without its hypothesis, `integrateM1_mu` with `μ = 1`, `germ_M3` claiming
+`notElementary` (each false).
 """
 
 import os
@@ -89,12 +95,42 @@ PERTURB = [
      'a different statement'),
     ('no_branch_sq on C3 (Y3 is a branch)', 'no_branch_sq',
      '(hC : inp.C = Csq)', '(hC : inp.C = C3)', 'a false statement (Y3_branch)'),
+    # stage A8-G (ADR 0067 §15-§16)
+    ('GermHolds integral without the log-branch hypothesis (mutant G1)', None,
+     'GermHolds hY (.integral a) = ∀ ℓ, AlgLogBranches hY a ℓ → (algAntiGerm hY a ℓ)′ = gGerm hY := rfl',
+     'GermHolds hY (.integral a) = ∀ ℓ, (algAntiGerm hY a ℓ)′ = gGerm hY := rfl', 'a different body'),
+    ('GermHolds notElementary over all germs (mutant G2)', None,
+     '= ¬ ∃ G : M z₀, IsElementaryGerm z₀ G ∧ G′ = gGerm hY := rfl', '= ¬ ∃ G : M z₀, G′ = gGerm hY := rfl',
+     'a different body'),
+    ('GermHolds refused is False (mutant G6)', None,
+     'GermHolds hY (.refused w : AlgResult2 inp) = True := rfl', 'GermHolds hY (.refused w : AlgResult2 inp) = False := rfl',
+     'a different body'),
+    ('algAntiGerm reads v at 1 (mutant G3)', None,
+     'algAntiGerm hY a ℓ = germOf hY 0 a.v +', 'algAntiGerm hY a ℓ = germOf hY 1 a.v +', 'a different body'),
+    ('algAntiGerm without the coefficients c(ρ) (mutant G4)', None,
+     '(b.2.map fun cu => algebraMap ℂ (M z₀) (Risch.AlgC.cval ρ cu.1) * ℓ b ρ cu).sum).sum := rfl',
+     '(b.2.map fun cu => ℓ b ρ cu).sum).sum := rfl', 'a different body'),
+    ('AlgLogBranches without analyticity (mutant G5)', None,
+     '      ℓ b ρ cu ∈ AnG z₀ ∧ expAn z₀ (ℓ b ρ cu) = germOf hY ρ cu.2 := rfl',
+     '      expAn z₀ (ℓ b ρ cu) = germOf hY ρ cu.2 := rfl', 'a different body'),
+    ('gGerm reads y for g', None,
+     'gGerm hY = (letI := branchDiff z₀ hY; ((germReal z₀ inp Y hY).gVal : M z₀)) := rfl',
+     'gGerm hY = (letI := branchDiff z₀ hY; ((germReal z₀ inp Y hY).y : M z₀)) := rfl', 'a different body'),
+    ('germ_holds without the realization hypothesis', 'germ_holds',
+     ['    (h : ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]\n      [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L), r.Holds R) :\n', ' r h\n'],
+     ['', ' r\n'], 'a false statement (notElementary read on inpI)'),
+    ('integrateM1_mu with μ = 1', 'integrateM1_mu',
+     ': a.μ = pX :=', ': a.μ = 1 :=', 'a false statement (inpI\'s answer is an integral, μ = z)'),
+    ('germ_M3 claiming notElementary on every input', 'germ_M3',
+     'GermHolds hY (Risch.AlgC.M3.integrateM3 inp) :=', 'GermHolds hY (.notElementary : AlgResult2 inp) :=',
+     'a false statement (inpI has an elementary integral)'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem branch_closed (z₀', 'theorem  branch_closed (z₀')]
 
 # (file, a statement from `theorem` to `:=`, or a `#guard` line)
 T = 'Test/Adr67.lean'
+G = 'Test/Adr67G.lean'
 PATHS = [
     (T, 'theorem zero_not_branch : ¬ CurveBranch (0 : ℂ) inpN 0 := by'),
     (T, 'theorem neg_Y3_branch : CurveBranch (0 : ℂ) inpN (-Y3) := by'),
@@ -111,6 +147,16 @@ PATHS = [
     (T, '#guard Risch.AlgC.M3.kumIn C3'),
     (T, '#guard match Risch.AlgC.M1.integrateM1 inpN with | .notElementary => true | _ => false'),
     (T, '#guard match Risch.AlgC.M1.integrateM1 inpI with | .integral _ => true | _ => false'),
+    (G, 'theorem gGerm_inpN : gGerm (Y3_branch inpN rfl) = Y3 / (1 + X 0 ^ 3) := by'),
+    (G, 'theorem wrong_answer_fails :\n    ¬ GermHolds (Y3_branch inpN rfl) (.integral ⟨⟨[], [1]⟩, []⟩ : AlgResult2 inpN) := by'),
+    (G, 'theorem path_M1_notElementary (h : Risch.AlgC.M1.integrateM1 inpN = .notElementary) :\n'
+        '    ¬ ∃ G : M (0 : ℂ), IsElementaryGerm (0 : ℂ) G ∧ G′ = Y3 / (1 + X 0 ^ 3) := by'),
+    (G, 'theorem path_M1_integral (a : AlgAntider) (h : Risch.AlgC.M1.integrateM1 inpI = .integral a) :\n'
+        '    ∀ ℓ, AlgLogBranches (Y3_branch inpI rfl) ⟨a.v, [(a.μ, a.logs)]⟩ ℓ →\n'
+        '      (algAntiGerm (Y3_branch inpI rfl) ⟨a.v, [(a.μ, a.logs)]⟩ ℓ)′ = gGerm (Y3_branch inpI rfl) := by'),
+    (G, 'theorem path_M234 :\n    GermHolds (Y3_branch inpN rfl) (integrateM2 inpN) ∧\n'
+        '    GermHolds (Y3_branch inpN rfl) (Risch.AlgC.M3.integrateM3 inpN) ∧\n'
+        '    GermHolds (Y3_branch inpN rfl) (Risch.AlgC.M4.P8.integrateM4 inpN) :='),
 ]
 FILES = sorted({f for f, _ in PATHS})
 
@@ -143,6 +189,12 @@ def path_controls(texts):
         bad = t.replace(old, new, 1)
         if bad == t or not path_check({**texts, T: bad}):
             fails.append(f"path control ({name}) was not rejected")
+    g = texts[G]
+    # A8-G: wrong_answer_fails' wrong answer replaced by the empty antiderivative's negation
+    old = '¬ GermHolds (Y3_branch inpN rfl) (.integral ⟨⟨[], [1]⟩, []⟩ : AlgResult2 inpN) := by'
+    bad = g.replace(old, 'GermHolds (Y3_branch inpN rfl) (.integral ⟨⟨[], [1]⟩, []⟩ : AlgResult2 inpN) := by', 1)
+    if bad == g or not path_check({**texts, G: bad}):
+        fails.append("path control (wrong_answer_fails' negation dropped) was not rejected")
     return fails
 
 
@@ -197,7 +249,7 @@ def main():
     shutil.rmtree(work, ignore_errors=True)
     print(f"Adr67Statements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
           f"negative controls; path-test statement check passed ({len(PATHS)} statements and "
-          f"#guards), 3 negative controls)")
+          f"#guards), 4 negative controls)")
     return 0
 
 

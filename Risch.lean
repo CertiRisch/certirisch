@@ -1219,6 +1219,7 @@ import Risch.Analytic.Algebraic
 import Risch.Analytic.TrigGerm2
 import Risch.Analytic.TrigCross
 import Risch.Analytic.BranchReal
+import Risch.Analytic.BranchGerm
 import Risch.Interval.Basic
 import Risch.Interval.Eval
 import Risch.AlgC.Spec

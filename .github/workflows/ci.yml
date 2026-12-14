@@ -121,6 +121,8 @@ jobs:
         # ADR 0067's test_adr67_statements.py (Test/Adr67Statements.lean: stage A8-R's signed texts, 15 theorems,
         # body pins of curveEval, CurveBranch, branchField, branchDiff, germReal's x and y, and the example data);
         # signed off by the lead with A8-R (D-Br, D-GR), 2026-12-14.
+        # Stage A8-G adds body pins of germOf, gGerm, AlgLogBranches, algAntiGerm, GermHolds and 6 theorems (signed
+        # off with A8-G (D-LB, D-GH), 2026-12-14).
         # test_schanuel_statement.py (Test/SchanuelStatement.lean: SchanuelConj's body pinned, OpenAI's statement
         # restated verbatim as equivalent, sanity tests); signed off by the lead, 2026-12-13.
         # Debt 21 S5-S8's test_k0g5_wrappers.py (Test/K0WrapperDeps.lean's G5 scope, G1-G4, on a copy narrowed
