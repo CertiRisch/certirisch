@@ -1,6 +1,6 @@
 # ADR 0065: class C, general (possibly singular) plane curves — scoping (docs only, for sign-off)
 
-**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11. **C1's design, draft v2** (§11, 2026-12-13): decisions D-C1-1 to D-C1-4 with exact texts and evidence (§11.6a) and the prototype (§11.10a), for sign-off.
+**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11. **C1's design, draft v2** (§11, 2026-12-13): decisions D-C1-1 to D-C1-4 with exact texts and evidence (§11.6a) and the prototype (§11.10a), for sign-off. **C1 landed on main** (c8ddd83e, 2026-12-13). **C2's design (§12) and the genus-0 scoping (§13), draft v1** (2026-12-13), for sign-off.
 **Branch:** `adr65-classC` (`~/scratch/wt-adr65`). Number reserved in `RESERVED.md`.
 **Evidence:** three read-only surveys of the repository at `928f8690` (`adr62-h`), kept in
 `~/scratch/adr65/survey-{A,B,C}/REPORT.md`: A, Mathlib and the sources on integral bases; B, milestone 4's dependence on
@@ -267,6 +267,7 @@ definitions and statements, as milestones 3 and 4 did.
 |---|---|---|---|
 | **C0** | paper argument: Theorem K′ for the normalization (§4), the genus from places, residues at singular places; numeric spike on 3–5 singular curves (nodal and cuspidal quartics, `y³ = x⁷`-type non-cyclic models); independent review | ADR 0062 P0 (docs) | docs only |
 | **C1** | normalization producer: Round 2 in Lean (reference finder) emitting `OrderBasis` + `MaxCert` for finite and infinite parts; the converse of (5.53) for completeness; absolute irreducibility certificate. C0 obligations O2 (and O3's injective case, O4 for L2), §10.11. v2 (C0 review M8): **Trager's normalization at infinity** (thesis §2.3, p. 28) producing a basis normal at infinity with its `δᵢ`, and the proof that such a basis exists and the procedure terminates (HC1 needs both); the absolute-irreducibility decision as the `δ`-count (§5) | `Round2.lean` 470, `M1/P2.lean` 835, `maxcert.py` 570 | 7,500–14,000 (signed off 2026-12-13, §11.6b; v1 4,000–8,000; v2 of C0 4,800–9,500) |
+| **CG** (new, §13) | genus 0: never `notElementary` on genus-0 inputs; route R (through C6, recommended) or route P (explicit parametrization: lines, conics with Legendre, singular rational curves by adjoints / `L(P)`) | — | R: 800–2,000 beyond C5/C6; P: 4,800–9,500 |
 | **C2** | places from the normalization: Newton–Puiseux producer of place witnesses (`PlaceWK`) at every fibre over the discriminant and at infinity, completeness via `fibre_complete` and an existence argument for the expansions | P6's place pieces (Branch, Ram, RamWit, Fibre, AtInf ≈ 5,000), P4's branches | 6,000–12,000 |
 | **C3** | Hermite on the integral basis: the basis's derivation matrix, Trager's H1/H3 for a general maximal basis, `checkHerm` reused | P3 1,799, M1's Hermite | 2,500–5,000 |
 | **C4** | residues at every place from its expansion (finite and infinite), the residue polynomial and divisors; the residue-free path (P5's analogue) | P4 2,613, P5 1,299, P7 residue part | 4,000–8,000 |
@@ -1759,3 +1760,191 @@ gate. Continue with TragerFacts; when T9 is unconditional, finish the statement 
 every absolutely irreducible input is accepted. The lead's condition is met: `absIrrDecide_complete` is pinned in
 `Test/Adr65Statements.lean` (`scripts/test_adr65_statements.py`: 2 positive, 16 negative controls pass), with
 lemma-map row RISCH-0065-5. Preflight passes. *Size:* 12,436 library lines (−37) and 1,015 test lines, counted from the merge base with `main` (`2f664d51`) so that main's own work merged in is excluded (estimate 7,500–14,000; stop ~18,200). Main merged in before the gate.
+
+**C1 landed (2026-12-13):** merged to `main` through `gate_merge.sh` (merge `c8ddd83e`, CI record `349ba2ed`, local CI passed in 54 min).
+
+## 12. C2: places at singular points by Newton–Puiseux (design, draft v1, 2026-12-13; docs only, for sign-off)
+
+### 12.0 The request (the lead, 2026-12-13), verbatim
+
+"After C1's gate lands: next, C2's design (places at singular points by Newton–Puiseux: the producer, and the proof
+that its output always passes checkFibreK), docs only, surveying milestone 3's infinity machinery and milestone 4's
+branch producers before estimating; stop for sign-off. Also in that pass: confirm the current genus-0 status
+(milestone 3's caveat; anything in P or C) and add genus 0 explicitly to ADR 0065's plan: parametrizing rational
+curves (line or conic; Legendre for conics without rational points; adjoint curves for singular ones), where it fits
+among C1–C7, the theorem shape (every integrand answered "integral"), and a rough estimate."
+
+### 12.1 What exists (surveys G and H, 2026-12-13, read-only, on `origin/main` = `0294063a`)
+
+Two read-only surveys by sub-agents of this session (G: places machinery; H: genus 0). Every file and line cited
+below was read at `origin/main`; line counts are `wc -l` of the blob.
+
+**The checker side is generic and needs no change.**
+- `PlaceWK`, `FibreWK`, `checkPlaceK`, `checkFibreK`, `checkSuppK` (`Risch/GC/Generic.lean`, 331 lines).
+  `checkPlaceK` reads a place as `x(t) = α + c·tᵉ` (`PlaceWK.xs`, :66) and `y(t) = Σ ysᵢ tⁱ` over `K[z]/(μ)`, checks
+  irreducibility of `π`, `μ`, `π(α) ≡ 0`, a Hensel clause (`f(x(t), Σ ysᵢtⁱ + tᴺZ)` vanishes below `t^M`, the `t^M`
+  coefficient `h(Z)` has a simple root `z0`), a uniformizer `unif` and a residue generator `resgen` read **through the
+  basis `B`** (`elemSeries`, `ord(den) + 1 < N`). `checkFibreK` adds `Σ eᵢ·deg μᵢ/deg π = n` and separators for every
+  pair of places.
+- Soundness: `fibre_complete_of_basis` (`Risch/GC/K/Fibre.lean:144`, needs only `BasisFacts`), `fibre_complete`
+  (:258), `fibre_complete_atInf` (:281); `place_ideal*` (`K/Ideal.lean`), `exists_expansion` (`K/Expansion.lean:226`).
+  These give: the listed places are distinct maximal ideals over `π` with the stated `e`, `f`, and **every** prime over
+  `π` is listed.
+- Assembly: `checkFibreK_of_named` (`Risch/AlgC/M3/FibreNamed.lean:26`, 66 lines, generic, `BasisFacts` only):
+  `checkFibreK` from checked places, the degree sum, and separators read at named ideals.
+- Infinity is the fibre `t = 0` of `C.atInf` (`Curve.atInf`, `infExp`; `irreducible_atInf`, `atInf_equiv`).
+
+**The producer side is class-specific; nothing computes a Newton polygon.**
+
+| piece | file(s), lines | scope | totality | reusable for C2 |
+|---|---|---|---|---|
+| M3's infinity producer `infData3`/`infN3`/`infW3`/`fibreInfOf3` | `M3/FibreInf3*.lean` 110 + 568 + 180 | Kummer: a one-edge Newton polygon at infinity done by hand (`wⁿ = tʳV`, `e = n/gcd(n, d)`, residual `Yᵍ − ℓ` squarefree) | yes (ℚ `checkFibre`) | as a template only |
+| M3's generic bridges `place_of_hom`, `branchEmb`, `ResInfSer`, `ordInf_exact3`, `FibreBC3` | `M3/` 184, 189, 156 + 128, 199 | generic | — | yes |
+| M4's place producer `placeP`, `liftYs`, `coefF`, `cwP`; `checkPlaceK_placeP` | `M4/P6/PlaceProdP.lean` 194, `PlaceMainP.lean` 299, `BranchH.lean` 236 | smooth: `F_x(α, η) ≠ 0` when `e ≥ 2`, judged against the power basis `powBK` | yes, under `SmoothProjP` | partly: the `coefF`/`liftYs` arithmetic and `hensel_conj_of` (`PlaceCheckP.lean:31`) |
+| M4's fibre producers `fibreQP`, `fibreNFP`, `supportP` (one place per factor of `F(α, Y)`) | `M4/P6/SupportP.lean` 81, `FibQ*P`, `FibNF*P`, `SuppFactsP` | smooth; `hsm` used only through `fx_ne_zero_of_smooth` | yes, under `SmoothProjP` | partly: factoring over `K(α)` (`FactorDeliverable`) and the sum bookkeeping |
+| ramification lemmas `normalize_branch`, `exists_lambda_c`, `ram_hensel`, `unif_order`, `taylor_shift_div` | `M4/P6/Ram.lean` 67, `RamWit.lean` 196, `RamOrd.lean` 138 | generic statements | — | **yes**: `taylor_shift_div` takes any `e` (here `ord_t F_y + 1`) |
+| Newton polygon | none in Lean (`JacK/NewtonPoly.lean` is univariate p-adic), none in `scripts/`, none in Mathlib v4.35.0 | — | — | no |
+
+So C2's new parts are: the Newton–Puiseux producer itself, the uniformizer/residue-generator/separator choice in
+the coordinates of C1's maximal basis, the precision bounds, and the totality proof. The checker, its soundness and
+the final assembly lemma exist.
+
+### 12.2 The producer
+
+Input: the curve `C`, C1's maximal basis `B` with its certificate (`checkMax`), a monic irreducible factor `π` of
+the discriminant `D` (finite fibres), or `π = t` on `C.atInf` with the local basis (infinity). Over `K(α) = K[z]/(π)`
+(`α` a root of `π`; for `deg π = 1` this is `K`):
+
+1. **Newton–Puiseux at `x = α`.** Write `G(X, Y) = F(α + X, Y)` (Taylor shift in `x`, existing). For each root class
+   of `G(0, Y)` (factor `G(0, Y)` over `K(α)` with the existing number-field factorization, `FactorDeliverable`):
+   shift `Y ↦ η + Y`, take the Newton polygon of the shifted polynomial in `(X, Y)`; for each edge of slope `−p/q`
+   (lowest terms) form the residual polynomial `R(Z)` over the residue field and factor it; for a simple root `ζ` of
+   `R` the branch is separated: `X = γ·T^q`, `Y = T^p(ζ + …)`, and Hensel (`taylor_shift_div`, simple root) produces
+   the series; for a multiple root, substitute and recurse (the standard Newton–Puiseux step). Characteristic 0 makes
+   every edge's `q` the ramification index and the recursion terminate (the intersection multiplicity with `G_Y`
+   strictly drops at each refinement).
+2. **Group conjugate branches into places.** Branches over `K̄` that are conjugate over `K(α)` form one place; its
+   residue field is the field generated by the branch's leading data, presented as `K[z]/(μ)` (`μ` the minimal
+   polynomial of a residue generator), with `e` the ramification index. Output the `PlaceWK` in the checker's format:
+   `x = α + c·tᵉ` (normalize by `normalize_branch`, which needs characteristic 0) and `y = Σ ysᵢ tⁱ`.
+3. **Witness completion through `B`.** The uniformizer `unif`, the residue generator `resgen` and the separators
+   `sep` must be elements in `B`'s coordinates (`checkPlaceK` reads them through `elemSeries`). Compute the
+   expansions of `B`'s elements at each place to precision `N`, then solve small linear systems over `K(θ)`:
+   an element of `P ∖ P²` (exists because `O_P` is a DVR: `B` spans the integral closure, C1), one generating the
+   residue field, and for each pair `(Pᵢ, Pⱼ)` an element vanishing at `Pᵢ` and not at `Pⱼ` (from the fibre
+   algebra `O/πO = Π Lⱼ`, C0's idempotents).
+4. **Precision.** `N` must exceed `ord(den) + 1` for the chosen elements (`checkPlaceK` clauses 5–6) and the order
+   at which the branches separate; `M` (the Hensel clause) is set from the last edge, not M4's `L + e − 1`
+   (§12.1: `placeP` hardcodes it).
+5. **Infinity.** The same on `C.atInf` at `t = 0`, with the local basis `Bi` from C1.
+
+### 12.3 The totality proof (no refusal on a valid input), in lemmas
+
+- **P1 (Newton–Puiseux terminates)** with a separated branch set: a measure (the sum of intersection multiplicities of
+  the unseparated branches with `G_Y`, or the `X`-adic valuation of the discriminant of the current factor) strictly
+  drops; characteristic 0.
+- **P2 (branches ↔ places).** The separated branches over `K̄`, grouped by conjugacy, are in bijection with the places
+  of `K` over `π`. *Route (recommended, D-C2-1):* do not formalize Puiseux's theorem; use C0's description of the
+  places over `π` by the idempotents of `O ⊗ K⟦x − α⟧` (Lemmas C5, C6: one rank-`eⱼfⱼ` factor per place, a complete
+  DVR) and show each produced branch gives a ring map `O → K(θ)⟦t⟧` (`place_of_hom`, `branchEmb`, M3) landing in a
+  distinct factor; then the degree count `Σ eⱼfⱼ = n` (both from the branches' degrees and from `fibre_complete`'s
+  `sum_ramification_inertia`) shows no place is missed.
+- **P3 (each witness passes `checkPlaceK`).** The Hensel clause by `hensel_conj_of` (`M4/P6/PlaceCheckP.lean:31`) and
+  `taylor_shift_div` (`RamOrd.lean:69`) with `e := ord_t F_y(x(t), y(t)) + 1`; irreducibility certificates for `π`,
+  `μ` (existing `IrrCert` machinery); `unif`/`resgen` by the linear algebra of step 3 and the precision of step 4.
+- **P4 (the fibre passes `checkFibreK`).** By `checkFibreK_of_named` from P2–P3 and separators read at the named
+  ideals.
+- **P5 (infinity)** the same on `C.atInf` (`fibre_complete_atInf`).
+- **P6 (the support passes `checkSuppK`)** over every factor of `D` and at infinity: the class C analogue of M4's
+  `suppFacts_supportP`.
+
+### 12.4 Decisions for the lead
+
+- **D-C2-1 (route for P2):** the idempotent/degree-count route (reuse C0's Lemmas C5–C6 and `fibre_complete`), not a
+  formalization of Puiseux's theorem. Recommended: the producer is Newton–Puiseux, but its correctness proof argues
+  through the places the checker already knows exist.
+- **D-C2-2:** witnesses read through C1's maximal basis `B` (not the power basis): required by `checkPlaceK`'s
+  uniformizer clause at singular points (the cusp's `K[x, y]` has no element of order 1 at the cusp).
+- **D-C2-3:** the checker is unchanged (no trust-base change in C2).
+
+### 12.5 Estimate (new Lean lines)
+
+| piece | lines |
+|---|---|
+| Newton polygon, edges, residual polynomials, the recursion, with fuel (executable) | 800–1,500 |
+| branch series by Hensel at a separated branch; grouping into places; the checker's format | 600–1,200 |
+| witness completion through `B` (expansions of the basis, the linear systems for `unif`, `resgen`, `sep`), precision | 800–1,500 |
+| P1 termination | 600–1,200 |
+| P2 branches ↔ places via C0's idempotents and the degree count | 1,500–3,000 |
+| P3–P6 (checkPlaceK, checkFibreK, infinity, checkSuppK) | 1,200–2,500 |
+| statements, statement checks, tests | 500–1,000 |
+| **total** | **6,000–11,900** |
+
+This is within §7's C2 row (6,000–12,000). The main risk is P2.
+
+### 12.6 Evidence still to gather before sign-off (proposed)
+
+A PARI prototype of exactly this producer on §10's curves (nodal, cuspidal, `n = 5`, E1, the high-multiplicity and
+triple-point curves of §11.10a), with its witnesses checked by an independent transcription of `checkPlaceK`, as for
+C1 (§11.10a).
+
+## 13. Genus 0 (added at the lead's request, 2026-12-13)
+
+### 13.1 Status today (survey H)
+
+| milestone / class | genus 0 today | evidence |
+|---|---|---|
+| M1/M2 (ADRs 0054, 0058) | out of scope: `superM1` needs `supGenus ≥ 1`; `refused .outOfScope` | `Risch/G5/Defs.lean:36-39`, `Test/Adr54.lean:101` |
+| M3 (ADR 0060, K1) | out of scope: `kumSqf` needs `kumGenus ≥ 1` after the `S·Qⁿ` normalization; "genus 0 is not needed" (ADR 0060 :145-147) | `Risch/AlgC/M3/Scope.lean:29-32, 62-68`; `RunK1.lean:331-338`; `Test/Adr60S1Tests.lean:30, 41` |
+| M4 (ADR 0062, P) | lines and conics excluded by `ClassPShape`'s `3 ≤ C.n`; smooth `n ≥ 3` has genus ≥ 1; non-P inputs fall to `integrateM3`, so `outOfScope` (inferred) | `Risch/AlgC/M4/TopDefs.lean:57-58`; `Test/Adr62NormTests.lean:227` |
+| C (this ADR) | `SC` (§5) has **no genus conjunct**, so genus 0 is formally in scope; CK′ is vacuous at `g = 0` (§10.6); no stage covered it until this section | §5, §10.6 |
+| older routes G0-Q, G0K, G0-F, G0X (ADRs 0009, 0012, 0031, 0028) | checkers for parametrization certificates from Python producers; no completeness; conics without a ℚ-point only over `ℚ(√d)` (G0K: 122 of 152 such conics answered) | `Risch/G0*/` |
+| README | "Not covered: algebraic integrands on curves of genus 0" | `README.md:46` |
+
+So genus 0 is today the one class of absolutely irreducible curves that every AlgC milestone refuses, and class C's
+scope must either handle it or exclude it explicitly.
+
+### 13.2 The mathematics
+
+On a genus-0 curve every degree-0 divisor is principal (Riemann's inequality: `ℓ(D) ≥ deg D + 1 − g = 1`), so every
+integrand has an elementary integral; the answer is always `integral`. Two routes:
+- **(R) Through the general algorithm.** C6's order search succeeds at `N = 1` on genus 0 (Davenport's FIND-ORDER
+  "can always return 1", `notes/research/v2-scope.md:202`), and the principal-divisor search (`L(D)` with C5's
+  Riemann's inequality for the normalization) finds the function. No parametrization, and no constant extension beyond
+  the residues' field: a `K`-rational degree-0 divisor principal over `K̄` is principal over `K` (`Pic⁰` is trivial).
+  The theorem needs Riemann's inequality for the normalization (C5 already plans it).
+- **(P) By parametrization** (the lead's list). Find `K(C) ≅ K(t)` explicitly and reduce to rational integration:
+  - *a line* (`n = 1` after the front end, or `deg F = 1` in `y`): trivial;
+  - *a conic*: with a rational point, lines through it; without one, Legendre's algorithm either finds a point or
+    certifies none, and then the conic has a point over a quadratic extension (intersect with any rational line), so
+    the parametrization and the rational integration run over `K(√d)`;
+  - *a singular rational curve of degree `n`*: the adjoint curves of degree `n − 2` through the singular points (with
+    the multiplicities the conductor prescribes) cut a linear system of dimension 1 after fixing `n − 3` simple points,
+    giving the parametrization; in this ADR's terms, the adjoint conditions are read off C1's integral basis, and the
+    parametrization is `L(P)` for a degree-1 place `P` (dimension 2 by Riemann–Roch), or `L(−K/2)`-type for a conic
+    model when no degree-1 place exists (`−K` has degree 2 and is always rational).
+  The answer is then pulled back through the checked birational map (C7's machinery).
+
+### 13.3 Where it fits, and the theorem shape
+
+- **Placement.** After C2 (it needs C1's basis and C2's places: a degree-1 place, `L(D)` computations) and C5's
+  Riemann's inequality; before C6's `completeOn_MC`, so that the headline covers genus 0. Proposed as a stage **CG**
+  between C5 and C6 (route R folds it into C6 instead; route P is its own stage).
+- **Theorem shape** (with the scope `SC` unchanged, no genus conjunct):
+  `integral_of_genus0 : SC inp → genusMC inp = 0 → ∃ a, integrateMC inp = .integral a ∧ <a checks as an antiderivative>`,
+  i.e. on genus-0 inputs the run never answers `notElementary` (nor refuses, nor `unknown`). With route R this is a
+  corollary of C6's completeness plus "every degree-0 divisor is principal"; with route P it is the rational
+  integrator's completeness transported through the parametrization.
+- **Decision D-C2-G (for the lead):** route R (no parametrization; genus 0 handled by the general algorithm, with the
+  never-`notElementary` corollary) or route P (explicit parametrization, the lead's list). Recommendation: **R** for
+  the headline (it needs no Legendre, no adjoint curves, and no constant extension), with P as an optional later
+  stage if explicit rational parametrizations are wanted for presentation.
+
+### 13.4 Rough estimate
+
+| route | content | lines |
+|---|---|---|
+| R | the corollary `integral_of_genus0` from C6's completeness and Riemann's inequality (C5); genus from the δ's (C1); tests on lines, conics with and without ℚ-points, the nodal cubic | 800–2,000 (beyond C5/C6) |
+| P | lines and conics with a point 500–1,000; Legendre's algorithm with a proof (find a point or certify none) 1,500–3,000; parametrization over `K(√d)` 500–1,000; singular rational curves via `L(P)` / adjoints 1,500–3,000; transport through the birational map 800–1,500 | 4,800–9,500 |
+
+These are rough: no prototype and no survey of the rational integrator's transport interface yet.
