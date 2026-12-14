@@ -1,0 +1,48 @@
+{
+ "draft": "DraftA8G.lean",
+ "tests": [
+  "TestsA8R.lean",
+  "TestsA8G.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "G1 GermHolds integral for every ℓ (no branch hypothesis)",
+   "old": "  | .integral a => ∀ ℓ, AlgLogBranches hY a ℓ → (algAntiGerm hY a ℓ)′ = gGerm hY",
+   "new": "  | .integral a => ∀ ℓ, (algAntiGerm hY a ℓ)′ = gGerm hY"
+  },
+  {
+   "name": "G2 GermHolds notElementary over all germs (not elementary ones)",
+   "old": "  | .notElementary => ¬ ∃ G : M z₀, IsElementaryGerm z₀ G ∧ G′ = gGerm hY",
+   "new": "  | .notElementary => ¬ ∃ G : M z₀, G′ = gGerm hY"
+  },
+  {
+   "name": "G3 algAntiGerm reads v at z = 1",
+   "old": "  germOf hY 0 a.v + (a.blocks.map fun b",
+   "new": "  germOf hY 1 a.v + (a.blocks.map fun b"
+  },
+  {
+   "name": "G4 algAntiGerm without the coefficients c(ρ)",
+   "old": "algebraMap ℂ (M z₀) (Risch.AlgC.cval ρ cu.1) * ℓ b ρ cu).sum).sum",
+   "new": "ℓ b ρ cu).sum).sum"
+  },
+  {
+   "name": "G5 AlgLogBranches without analyticity",
+   "old": "    ℓ b ρ cu ∈ AnG z₀ ∧ expAn z₀ (ℓ b ρ cu) = germOf hY ρ cu.2",
+   "new": "    expAn z₀ (ℓ b ρ cu) = germOf hY ρ cu.2"
+  },
+  {
+   "name": "G6 GermHolds refused is False",
+   "old": "  | .refused _ => True\n\n/-- **A8-G",
+   "new": "  | .refused _ => False\n\n/-- **A8-G"
+  },
+  {
+   "name": "G7 algAntiGerm sums over the roots of z only (one root, not all of μ_b's)",
+   "old": "  germOf hY 0 a.v + (a.blocks.map fun b => ∑ ρ ∈ rootsZ ℂ b.1,",
+   "new": "  germOf hY 0 a.v + (a.blocks.map fun b => ∑ ρ ∈ rootsZ ℂ pX,"
+  }
+ ]
+}

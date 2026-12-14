@@ -486,4 +486,113 @@ A8-R draft + tests: 398 lines (estimate §7: 500–800, including the statement 
 250–350 at the build). A8 projected: A8-R ≈ 650–750 at the build, A8-G 350–550, A8-B 200–350, tests and checks
 for A8-G and A8-B 300–450: **≈ 1,500–2,100**, under the stop rule (about 2,800).
 
-**Stopped for the lead's sign-off of A8-R (D-Br, D-GR and the statements above).**
+**Stopped for the lead's sign-off of A8-R (D-Br, D-GR and the statements above).** (A8-G drafted after this, §15.)
+
+## 15. Stage A8-G: the Lean draft (v1, 2026-12-14), drafted ahead for the lead's convenience
+
+The lead's overnight brief allowed drafting A8-G "the same way if time allows". A8-G depends on A8-R's
+definitions; it is for sign-off **after** A8-R. Section `~/scratch/adr67/SecA8G.lean`, compiled as
+`DraftA8G.lean` (A8-R's draft, with `import Risch.Analytic.Antideriv` added, followed by the section); tests
+`TestsA8G.lean`, compiled after `TestsA8R.lean`. Copies in `notes/research/analytic-model/adr67/a8g/`. Section 108
+lines, tests 79.
+
+### 15.1 What the draft states
+
+**Definitions for sign-off (decision 1):**
+- `germOf hY ρ e := ((germReal z₀ inp Y hY).eval ρ e : M z₀)` (an answer's element at a root `ρ`, as a germ) and
+  `gGerm hY := ((germReal z₀ inp Y hY).gVal : M z₀)` (the integrand's germ `g(z, Y)`). Abbreviations through the
+  realization: they add no meaning.
+- **D-LB** `AlgLogBranches hY a ℓ`: for every block `b`, root `ρ ∈ rootsZ ℂ μ_b` and term `(c, u) ∈ b`,
+  `ℓ b ρ (c, u) ∈ AnG z₀` and `expAn z₀ (ℓ b ρ (c, u)) = u(ρ)(z, Y)` (A5a's `LogBranches`, indexed as A-D5′).
+- `algAntiGerm hY a ℓ := v(0)(z, Y) + Σ_b Σ_{ρ ∈ rootsZ ℂ μ_b} Σ_{(c, u) ∈ b} c(ρ)·ℓ b ρ (c, u)`.
+- **D-GH** `GermHolds hY r`: `integral a`: `∀ ℓ, AlgLogBranches hY a ℓ → (algAntiGerm hY a ℓ)′ = gGerm hY`;
+  `notElementary`: `¬ ∃ G, IsElementaryGerm z₀ G ∧ G′ = gGerm hY`; `refused`: `True`.
+
+**Statements:**
+- **A8-G** `germ_holds`: for any `r : AlgResult2 inp` with `∀ Ck L R, r.Holds R` (exactly `CompleteOn2.sound`'s
+  conclusion at `inp`), any `z₀` and any branch `Y`: `GermHolds hY r`. Proof: `Holds` at `germReal`; for
+  `notElementary`, T7's argument (`hasElemAny_of_elemOver`, `elemOver_mono`, `ratZ_le_branch`); for `integral`,
+  the identity pushed through the inclusion `ℂ(z, Y) → M z₀` (a ring hom commuting with `′`) and
+  `logDeriv_expAn` term by term.
+- `integrateM1_mu`: milestone 1's `integral` answers have `μ = z` (from `solveRest_mu`, `resBranch_mu`: a new
+  lemma about the run, five lines).
+- **A8-M** `germ_M1` (through `toR2` and `toR2_holds`, decision 2), `germ_M2`, `germ_M3`, `germ_M4`: each
+  milestone's answer `GermHolds` at every branch. Class C: `germ_holds` applied to `completeOn_MC.sound`, one line
+  (§6).
+
+### 15.2 Tests (`TestsA8G.lean`)
+
+- `gGerm_inpN`: on `∫ dx/y` the integrand's germ is `Y3/(1 + z³)` (that is `1/Y3`), computed from `inp`;
+  `gGerm_inpN_ne`.
+- `wrong_answer_fails` (control): the wrong answer `∫ dx/y = 0` does **not** `GermHolds`: the predicate has teeth.
+- `path_M1_notElementary`: with milestone 1's `notElementary` on `inpN` (pinned by `#guard`; stand-in), no
+  elementary germ at `0` is an antiderivative of `Y3/(1 + z³) = 1/√(1 + z³)`.
+- `path_M1_integral`: with milestone 1's `integral` on `inpI` (pinned by `#guard`; stand-in), the antiderivative
+  germ's derivative is the integrand's germ for every choice of local logarithms.
+- `path_M234`: `GermHolds` of milestones 2–4's answers on `inpN`, whatever they are (no stand-in).
+
+### 15.3 Failure-site table
+
+| failure site | excluded by |
+|---|---|
+| no realization exists for the reading | `germ_holds`, `realization_exists` |
+| the integrand's germ is not the input's integrand | `gGerm_inpN` |
+| the reading is vacuous (every answer holds) | `wrong_answer_fails` |
+| `notElementary` is read over all germs (false at analytic points) | `germ_holds`, `path_M1_notElementary` |
+| the log branches are not tied to the answer's log arguments | `germ_holds` |
+| the conjugate roots of a block are miscounted | `germ_holds` |
+| milestone 1's answers do not reach the `AlgResult2` reading | `integrateM1_mu`, `germ_M1` |
+| milestones 2–4 are not covered | `germ_M2`, `germ_M3`, `germ_M4`, `path_M234` |
+| an `integral` answer's reading has no instance | `path_M1_integral` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0067-analytic-a8-algebraic-germs.md --section "15.3 Failure-site table" --draft ~/scratch/adr67/AllA8G.lean`
+(`AllA8G.lean` = `DraftA8G.lean` + both test files), exit 0:
+
+```
+failure-site check passed (9 rows, draft /home/claude/scratch/adr67/AllA8G.lean)
+```
+
+### 15.4 Compile, axioms, mutation
+
+Same setting as §14.5: `DraftA8G.lean` + `TestsA8R.lean` + `TestsA8G.lean` (`AllA8G.lean`) exit 0, no error or
+warning, 19 `#print axioms` lines all `[propext, Classical.choice, Quot.sound]`, `5.10 s 4952020 KB`
+(`compile-g1.out`).
+
+Mutation: spec `mutants-a8g.json` (7 `prop_mutants` on D-LB, D-GH and `algAntiGerm`), tests `TestsA8R.lean`,
+`TestsA8G.lean`; same command as §14.5 with the spec's name. Output (`mut-g1.out`), exit 0:
+
+```
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (5.1 s, peak 5627 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (5.1 s, peak 5626 MB)
+G1 GermHolds integral for every ℓ (no branch hypothesis): 0 #guard failures, 4 other errors -> caught (proofs on)
+G2 GermHolds notElementary over all germs (not elementary ones): 0 #guard failures, 2 other errors -> caught (proofs on)
+G3 algAntiGerm reads v at z = 1: 0 #guard failures, 2 other errors -> caught (proofs on)
+G4 algAntiGerm without the coefficients c(ρ): 0 #guard failures, 1 other errors -> caught (proofs on)
+G5 AlgLogBranches without analyticity: 0 #guard failures, 1 other errors -> caught (proofs on)
+G6 GermHolds refused is False: 0 #guard failures, 1 other errors -> caught (proofs on)
+G7 algAntiGerm sums over the roots of z only (one root, not all of μ_b's): 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 7 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+44.55 s 4949860 KB
+exit 0
+```
+
+Classified (proofs-on caveat):
+- **G1** by meaning, argued: with no branch hypothesis the claim fails for `ℓ = 0` whenever there is a log term.
+- **G2** by meaning: the integrand's germ is analytic at `0`, so it has a germ antiderivative (ADR 0040's
+  `exists_primitive_germ`, control C1); `path_M1_notElementary` would be false (argued: the test cites
+  `germ_M1`, whose proof breaks first).
+- **G3, G4, G7** by proof shape; each changes the antiderivative's value (`v` at `z = 1`, the coefficients
+  dropped, one root instead of all), argued false on answers with `z` in `v`, a coefficient `≠ 1`, or `deg μ_b > 1`.
+- **G5** by proof shape (`logDeriv_expAn` needs analyticity), argued.
+- **G6** by proof shape; `refused` answers claim nothing (A-D5′), so `False` would contradict `CompleteOn2`'s
+  refusals.
+
+### 15.5 Actuals
+
+A8-G section + tests: 187 lines (estimate §7: 350–550 with checks). A8 so far: A8-R 398 + A8-G 187 = 585 lines of
+draft and tests; with the statement checks at the build (about 400–600 for both) and A8-B (200–350), A8 projects to
+**≈ 1,200–1,550**, under the stop rule (about 2,800).
+
+**Stopped:** A8-R for sign-off (§14); A8-G drafted for sign-off after A8-R (§15). No library change.
