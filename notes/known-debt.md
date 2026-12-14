@@ -1075,3 +1075,37 @@ entry.
 - **Suggested fix:** a number-field version of the place producer through M4's place producer over number fields
   (its `ℚ(α)` fibres, `fibreNFP`, lifted to a base `Kᵢ`), then `fibreC2`/`supportC2` over `Kᵢ` with the same transport.
 - **Found by:** the lead, 2026-12-14, at C2's gate ("Record the ℚ-only scope explicitly").
+
+## 48. No front end hands a rational power `exp(q·log u)` (`q ∉ ℤ`, `u` depending on `x`) to the algebraic side
+
+- **What:** `u^q` written `exp(q·log u)`, with `q` rational and not an integer and `u` depending on `x`, is a
+  radical: `y = u^q` with `y^d = u^p` (`q = p/d`). No expression front end rewrites it as one and routes it to the
+  algebraic milestone runs (`integrateM1` … `integrateM4`, which take an `AlgInput`).
+  - **Over `FQ k`** (ADR 0044, 0051, 0055: `ExprK`, `runE`, `towerBuilderFQ`) the transcendental builder refuses
+    it, correctly: `exp(½·log x)` (`√x`) gets a `builder` refusal (ADR 0051, debt 27 scoping, the 41-entry sample).
+    Nothing hands it over.
+  - **Over `ℚ`** a partial handover exists: ADR 0014's `toXY` reads `exp(c·log a)` as a radical node
+    (`radNode?`) and routes the problem to G0, G0-F and the general-curve route (`routeExpr2` … `routeExpr6`).
+    It takes one radicand only (`radicand`; several radicands give `none`, compare entry 46), with the
+    radicand in `ℚ(x)`, `ℚ(e^{q₀x})` or `ℚ(log x)`. It does not reach the milestone runs.
+  - Constant radicands (`e^{½·log 2} = √2`: `eS`, `eZ`, `e₄`) are not this entry's. They are ADR 0064's
+    radical constants (N1, the relation route).
+- **Branch caveat:** the rewrite is exact for principal branches: `exp(½·log u)` is the principal `√u`, and
+  `exp(q·log u)` is the principal `u^q`. But identities such as `(x²)^{1/2} = x`, `√a·√b = √(ab)` and
+  `(u^p)^{1/d} = u^{p/d}` do not hold everywhere. The rewrite must not apply them: each node becomes a
+  radical of its own radicand, exactly as written, and any combination of radicals (entry 46's single curve)
+  needs its own checked identity on a stated domain.
+- **Count:** in the 3,362 translated exp/log corpus entries, 4 contain such a node, all constructed: `exp(½·log x)`
+  (`x`-dependent radicand) and `eZ`, `eS`, `e₄` (constant radicands). Rubi integrands that mix radicals with
+  exp/log were not translated into that corpus, so they are not counted here. Counted 2026-12-14.
+- **Where:** `Risch/TB/Builder.lean` (`bpass`, the `rescaleS` split; `buildCT`'s refusals);
+  `Risch/S2b/IntegrateE.lean` (`integrateE`); `Risch/Route/XY.lean` (`radNode?`, `radicand`, `toXY`);
+  `Risch/GCRoute/Defs.lean` (`routeExpr6`); `Risch/AlgC/Spec.lean` (`AlgInput`).
+- **Why it is debt:** inputs that are algebraic functions in a milestone's scope, or that mix such a radical with
+  exp/log, get a refusal or no route only because of how they are written.
+- **Suggested fix:** a front end that recognizes `exp(q·log u)` nodes (`q ∉ ℤ`, `u` depending on `x`), emits the
+  radical `y^d = u^p` with the principal branch, and hands the input to the algebraic side when nothing
+  transcendental remains (later: to a mixed tower). It is checked node by node, without the branch-unsafe
+  identities above. It is related to entry 46 (several radicals in one curve) and to the roadmap's mixed towers. Not
+  to be fixed now (the lead, 2026-12-14).
+- **Found by:** the `x^c` scoping (ADR 0051's 2026-12-14 update); entry added at the lead's request (2026-12-14).
