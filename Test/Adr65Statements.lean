@@ -126,4 +126,112 @@ example : type_of% @absIrrDecide_complete = type_of% @_root_.Risch.GC.R2.absIrrD
 
 end T9
 
+/-! ## ADR 0065 C2 (amendment A), pinned before the merge of its statement check (the lead, 2026-12-14)
+
+A-S1, A-S2 (v2, abstract form), A-S3 (v2), A-S6 (v2), A-S5 (`thetaAt_isSome`), the finite-fibre producer's totality
+(`checkFibre_fibreC2`) and C2's totality over `ℚ` (`supportC2_total`, P5′–P6′).
+
+**Limitation (universes).** The four abstract lemmas (A-S1, A-S2, A-S3, A-S6) are stated in the repository for
+`R S : Type*` (universe-polymorphic). Here they are restated with `R S : Type` and compared with the repository's
+constants instantiated at universe 0 (`.{0, 0}`). A change that only narrows or widens their universe generality is
+therefore **not** caught by this file; every other change to their hypotheses, conclusions or binders is. (Recorded at
+the lead's request, 2026-12-14.) -/
+
+section C2Abs
+open Polynomial
+variable {R S : Type} [CommRing R] [CommRing S] [Algebra R S]
+
+-- A-S1 (§12.7.4 v2)
+theorem det_smul_mem_adjoin {n : ℕ} (b : Module.Basis (Fin n) R S) (θ : S) (s : S) :
+    b.det (fun i : Fin n => θ ^ (i : ℕ)) • s ∈ Algebra.adjoin R {θ} := by
+  exact _root_.Risch.GC.C2.det_smul_mem_adjoin b θ s
+
+example : type_of% @det_smul_mem_adjoin = type_of% @_root_.Risch.GC.C2.det_smul_mem_adjoin.{0, 0} := rfl
+#same_binders det_smul_mem_adjoin _root_.Risch.GC.C2.det_smul_mem_adjoin
+
+-- A-S2 (§12.7.4 v2)
+theorem conductor_sup_eq_top {n : ℕ} (b : Module.Basis (Fin n) R S) (θ : S) (p : Ideal R) [hp : p.IsMaximal]
+    (hd : b.det (fun i : Fin n => θ ^ (i : ℕ)) ∉ p) :
+    (conductor R θ).comap (algebraMap R S) ⊔ p = ⊤ := by
+  exact _root_.Risch.GC.C2.conductor_sup_eq_top b θ p hd
+
+example : type_of% @conductor_sup_eq_top = type_of% @_root_.Risch.GC.C2.conductor_sup_eq_top.{0, 0} := rfl
+#same_binders conductor_sup_eq_top _root_.Risch.GC.C2.conductor_sup_eq_top
+
+variable [IsDomain R] [IsIntegrallyClosed R] [IsDedekindDomain S] [Module.IsTorsionFree R S]
+
+-- A-S3 (§12.7.4 v2)
+theorem kd_prime (p : Ideal R) [hp : p.IsMaximal] (hp0 : p ≠ ⊥) {θ : S}
+    (hx : (conductor R θ).comap (algebraMap R S) ⊔ p = ⊤) (hθ : IsIntegral R θ) (g : R[X]) (e : ℕ)
+    (he : 1 ≤ e) (hgm : (g.map (Ideal.Quotient.mk p)).Monic) (hgi : Irreducible (g.map (Ideal.Quotient.mk p)))
+    (hge : (g.map (Ideal.Quotient.mk p)) ^ e ∣ (minpoly R θ).map (Ideal.Quotient.mk p)) :
+    (Ideal.span (↑(p.map (algebraMap R S)) ∪ {aeval θ g})).IsPrime ∧
+      Ideal.span (↑(p.map (algebraMap R S)) ∪ {aeval θ g}) ≠ ⊥ ∧
+      p.map (algebraMap R S) ≤ Ideal.span (↑(p.map (algebraMap R S)) ∪ {aeval θ g}) ^ e := by
+  exact _root_.Risch.GC.C2.kd_prime p hp0 hx hθ g e he hgm hgi hge
+
+example : type_of% @kd_prime = type_of% @_root_.Risch.GC.C2.kd_prime.{0, 0} := rfl
+#same_binders kd_prime _root_.Risch.GC.C2.kd_prime
+
+-- A-S6 (§12.7.4 v2)
+theorem dedekind_unif (p : Ideal R) [hp : p.IsMaximal] (hp0 : p ≠ ⊥) {θ : S}
+    (hx : (conductor R θ).comap (algebraMap R S) ⊔ p = ⊤) (hθ : IsIntegral R θ) (π : R)
+    (hπ : p = Ideal.span {π}) (g h F₁ : R[X]) (e : ℕ) (he : 2 ≤ e)
+    (hgm : (g.map (Ideal.Quotient.mk p)).Monic) (hgi : Irreducible (g.map (Ideal.Quotient.mk p)))
+    (hcop : IsCoprime (g.map (Ideal.Quotient.mk p)) (h.map (Ideal.Quotient.mk p)))
+    (hΦ : minpoly R θ = g ^ e * h + C π * F₁) :
+    aeval θ g ∉ Ideal.span (↑(p.map (algebraMap R S)) ∪ {aeval θ g}) ^ 2 ∧
+      aeval θ F₁ ∉ Ideal.span (↑(p.map (algebraMap R S)) ∪ {aeval θ g}) := by
+  exact _root_.Risch.GC.C2.dedekind_unif p hp0 hx hθ π hπ g h F₁ e he hgm hgi hcop hΦ
+
+example : type_of% @dedekind_unif = type_of% @_root_.Risch.GC.C2.dedekind_unif.{0, 0} := rfl
+#same_binders dedekind_unif _root_.Risch.GC.C2.dedekind_unif
+
+end C2Abs
+
+section C2K
+open Risch.GC.C2
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
+
+-- A-S5 (§12.7.4)
+theorem thetaAt_isSome (hmax : Risch.GC.K.BasisFacts C B mc)
+    (hspan : B.span C = (Risch.GC.K.OC C).toSubmodule) {π : Risch.Poly K}
+    (hπ : (CPolynomial.toPoly π).Monic) (hirr : Irreducible (CPolynomial.toPoly π)) :
+    (thetaAt C.n mc π).isSome := by
+  exact _root_.Risch.GC.C2.thetaAt_isSome hmax hspan hπ hirr
+
+example : type_of% @thetaAt_isSome = type_of% @_root_.Risch.GC.C2.thetaAt_isSome := rfl
+#same_binders thetaAt_isSome _root_.Risch.GC.C2.thetaAt_isSome
+
+end C2K
+
+section C2Q
+open Risch.GC.C2
+open Risch.AlgC (IrrCertSystem FactorDeliverable)
+variable {W : Type} [Inhabited W]
+
+-- P3′–P4′ assembled: the finite-fibre producer always passes `checkFibreK` (§12.8 progress 5)
+theorem checkFibre_fibreC2 (F : FactorDeliverable) (S : IrrCertSystem ℚ W) {C : Curve ℚ}
+    [Fact (Irreducible C.toPolyK)] {B : OrderBasis ℚ} {mc : MaxCert ℚ} (hB : checkMax C B mc = true)
+    (hmax : Risch.GC.K.BasisFacts C B mc) (hspan : B.span C = (Risch.GC.K.OC C).toSubmodule) (π : Risch.GC.PQ)
+    (hπm : π.leadingCoeff = 1) (hπi : Irreducible (CPolynomial.toPoly π)) :
+    Risch.GC.K.checkFibreK S C B (fibreC2 F S C B mc π) = true := by
+  exact _root_.Risch.GC.C2.checkFibre_fibreC2 F S hB hmax hspan π hπm hπi
+
+example : type_of% @checkFibre_fibreC2 = type_of% @_root_.Risch.GC.C2.checkFibre_fibreC2 := rfl
+#same_binders checkFibre_fibreC2 _root_.Risch.GC.C2.checkFibre_fibreC2
+
+-- P5′–P6′: C2's totality over `ℚ` (§12.8 progress 5; scope: `ℚ` only, known-debt 47)
+theorem supportC2_total (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ)
+    [hC : Fact (Irreducible C.toPolyK)] (hn : 2 ≤ C.n) (hl : C.low.length = C.n) :
+    ∃ B mc Bi mci s, supportC2 F S C = some (B, mc, Bi, mci, s) ∧
+      Risch.GC.K.checkSuppK S C B mc Bi mci s = true := by
+  exact _root_.Risch.GC.C2.supportC2_total F S C hn hl
+
+example : type_of% @supportC2_total = type_of% @_root_.Risch.GC.C2.supportC2_total := rfl
+#same_binders supportC2_total _root_.Risch.GC.C2.supportC2_total
+
+end C2Q
+
 end Adr65Check
