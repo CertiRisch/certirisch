@@ -1586,3 +1586,70 @@ test 712.
 | the hypotheses are not met from `KHypsK` alone | `trig_cross_of_hyps`, `path_trig_unconditional` |
 | the certificate is not the run's answer | `trig_family_exists`, `trig_cross_of_hyps`, `ctlT_ok` |
 | no realization exists (item 10) | `path_trig`, `path_trig_unconditional`, `eCos_hyps` |
+
+### 18.3 The build (A6d-1a-b; branch `adr66-a6d1a-build`, worktree `~/scratch/wt-a6d1a-build`, from `origin/main` `0294063a`)
+
+Commits: `7b1b4f8e` (`Risch/Analytic/TrigCross.lean`, imported after `TrigGerm2` in `Risch.lean`), `a1517ad6`
+(`Test/Kernel/Adr66Trig.lean`), the statement check and its script rows, the `run_tests.py` registration, the lemma-map
+rows RISCH-0066-6..9.
+
+| check | result |
+|---|---|
+| `lake build` | exit 0, 6,116 jobs |
+| `Test/Kernel/Adr66Trig.lean` | exit 0, no error or warning, 10 axiom lines standard, `37.34 s 9175728 KB` |
+| `Test/Adr66Statements.lean` | exit 0, `4.90 s 4176560 KB` |
+| `scripts/test_adr66_statements.py` | passed: 2 positive, 29 negative controls (14 new), 55 path statements (23 new), 4 path controls; `134.34 s` |
+| `run_tests.py` rows | `TIMED` 300 s, `RSS_MB` 12000 (measured 37.3 s, 9.2 GB; sequential phase); `scripts/test_run_tests.py` passed |
+| `check_imports.py`, `check_lemma_map.py` (text-only and audit), `check_axioms.sh` | passed (42,742 declarations) |
+| `scripts/ci_local/preflight.sh` | passed |
+
+**Trust base (reported):** `scripts/test_adr66_statements.py` gains rows in its established pattern only (14
+perturbations, 23 path statements); its logic is unchanged. `scripts/run_tests.py` gains two table rows.
+
+**Mutation at the build (review M-1, harness rule 10).** Spec `mutants-a6d1a-build.json` (copy in
+`notes/research/analytic-model/adr66/a6d1a/`): draft `Risch/Analytic/TrigCross.lean`, tests
+`Test/Kernel/Adr66Trig.lean` and `Test/Adr66Statements.lean`; 18 `prop_mutants`: the review's six definition mutants
+and the twelve false statement mutants (U1, X2, K1, S1 dropped as true; P1's pattern extended to stay unique beside
+`trig_real`). Command (from `~/scratch/a6cd-scope/a6d/build`):
+`nice -n 19 python3 ~/scratch/wt-a6d1a-build/scripts/mutate_common.py mutants-a6d1a-build.json --root ~/scratch/wt-a6d1a-build --strict-listings`.
+Output (`mut-build.out`), exit 0:
+
+```
+proofs sorried (rule 12): 24; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (38.3 s, peak 9861 MB)
+WARNING: BASE's peak 9861 MB is over half the 16384 MB memory cap
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (38.4 s, peak 9897 MB)
+WARNING: BASE (proofs on)'s peak 9897 MB is over half the 16384 MB memory cap
+DT1 tauq sign flipped (-tan): 0 #guard failures, 3 other errors -> caught (proofs on)
+DT2 tauq at e^{2iqz} (tan(qz)): 0 #guard failures, 34 other errors -> caught (proofs on)
+DT3 tauq denominator e^{iqz} - 1: 0 #guard failures, 6 other errors -> caught (proofs on)
+DC1 certRHS without the root sums: 0 #guard failures, 5 other errors -> caught (proofs on)
+DC2 certRHS with the logs subtracted: 0 #guard failures, 5 other errors -> caught (proofs on)
+DC3 certRHS with v underived: 0 #guard failures, 5 other errors -> caught (proofs on)
+T1 tGerm_eq read at tau_(2q): 0 #guard failures, 7 other errors -> caught (proofs on)
+F1 trig_family_exists: x read as tau_(2q): 0 #guard failures, 11 other errors -> caught (proofs on)
+F2 trig_family_exists without KHypsK on J: 0 #guard failures, 5 other errors -> caught (proofs on)
+C1 trig_coherent without o.n = 0: 0 #guard failures, 6 other errors -> caught (proofs on)
+R1 trig_cross: F − G_ℝ locally constant on all of J: 0 #guard failures, 4 other errors -> caught (proofs on)
+R2 trig_cross: changes in the zero lattice (no jumps): 0 #guard failures, 4 other errors -> caught (proofs on)
+E1 trig_cross_exists with the given θ (no re-choice): 0 #guard failures, 5 other errors -> caught (proofs on)
+P1 trig_pullback without cos(qx/2) ≠ 0: 0 #guard failures, 6 other errors -> caught (proofs on)
+P2 trig_pullback without the factor q/2: 0 #guard failures, 4 other errors -> caught (proofs on)
+P3 trig_pullback with e_t read at tan(qx): 0 #guard failures, 4 other errors -> caught (proofs on)
+D1 tauq_real with derivative q·(1 + tan²): 0 #guard failures, 6 other errors -> caught (proofs on)
+X1 exclSet_discrete_gen without coherence: 0 #guard failures, 6 other errors -> caught (proofs on)
+proofs-on summary: 18 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+785.43 s 9330324 KB
+exit 0
+```
+
+Each statement mutant is now also a perturbation of the statement check's copy (which compiles only against the
+unmutated library), and P1, P2, P3, D1, R1, R2, E1 have refutations in Lean on the path test. T1, F1, C1, F2 and X1
+remain catches by proof shape (T1 and F1 are false by `tauq_eq_tan`, argued; C1, F2, X1 argued as in §17.4.2).
+
+**Actuals:** A6d-1a = 2,221 lines (library 1,036, kernel path test 719, statement check +351, script +108, rows 7).
+**A6c + A6d-1a ≈ 3,460 + 2,221 = 5,681**, under A6cd-S5 (about 6,400).
+
+**Gate:** started on `adr66-a6d1a-build` (result below when it finishes).
