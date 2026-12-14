@@ -2099,6 +2099,38 @@ Adopt amendment A: §12.2 v2's steps 1 and 3 (Newton–Puiseux; witness search) 
 P1–P2 by A-S1–A-S6, as written above. Steps 2, 4 and 5 of §12.2 v2 (residue generator first, precision, infinity)
 stay. D-C2-2 and D-C2-3 are unchanged.
 
+### 12.8 The C2 build (branch `adr65-c2b`, worktree `~/scratch/wt-adr65c2b`)
+
+**Checkpoint 1 (2026-12-14): the abstract mathematics of amendment A is proved, in the signed order.** New files in
+`Risch/GC/C2/`, imported from `Risch.lean`. Every theorem is general: `R`, `S` arbitrary, with `S` Dedekind and
+finite over `R`, `p` maximal, `R ⧸ p` of characteristic 0. No project types yet. No `sorry`. `#print axioms` on
+`exists_grid_theta`, `kd_prime`, `dedekind_unif`, `conductor_sup_eq_top`: `propext, Classical.choice, Quot.sound`.
+
+| statement | Lean | file | lines |
+|---|---|---|---|
+| A-S4: `S ⧸ pS` is monogenic (`R[θ] + pS = S`) | `exists_theta`; F1 `pow_le_span_sup`, F2 `exists_mem_sub_mem_pow'`, F3 `taylor_unif`, F4 `exists_mem_sub_mem_forall`, local data `exists_local'` | `Mono.lean`, `MonoLocal.lean` | 156 + 260 |
+| A-S5 (abstract): the determinant form and the grid | G1 `det_pow_notMem`; G2 `exists_grid` (generic determinant `gdet`, degree `≤ n(n − 1)/2` per variable, Combinatorial Nullstellensatz); `exists_grid_theta` | `Grid.lean` | 227 |
+| A-S1, A-S2 | `det_smul_mem_adjoin`, `conductor_sup_eq_top` | `Conductor.lean` | 57 |
+| A-S3 (the part used) | `kd_prime`: `P = span(pS ∪ {g(θ)})` is a nonzero prime with `pS ≤ Pᵉ` | `Dedekind.lean` | 134 (with A-S6) |
+| A-S6 | `dedekind_unif`: for `e ≥ 2`, `g(θ) ∉ P²` and `F₁(θ) ∉ P` (`minpoly = gᵉh + πF₁`) | `Dedekind.lean` | |
+| **total** | | | **834** |
+
+Notes:
+- A-S3 is proved in the form A-S6 and the witnesses use, not the whole bijection. That a factor's multiplicity is
+  the ramification index and its degree is `f` is not needed for totality. The checker re-reads `e` and `f` from the
+  series, and the count `Σ e·f = n` is the degree of `Φ mod π`.
+- The trace normalization (`exists_local`: `−nextCoeff(minpoly) = deg · index`) is how distinct primes get distinct
+  residue minimal polynomials. It replaces §12.7.2's "choose `β_P` with pairwise distinct minimal polynomials" with a
+  choice the proof can name.
+- Against §12.7.6: A-S4/A-S5 at 643 lines, under the 900–2,000 estimate; A-S1/A-S2, A-S3, A-S6 at 191 lines so far.
+  The bridges to the project's types (below) are still to come and belong to the same rows.
+
+**Next (in order):**
+1. Instantiate at `R = K[X]`, `S = OC C`, `p = (π)` (and `C.atInf`, `t`). Also `minpoly = charpoly` when the index is
+   nonzero, and `F₁(θ) ∉ P ⇒ Φ_x(α, η) ≠ 0`.
+2. The executable A-D1–A-D5 (`thetaDet` against `Basis.det`) and `thetaAt_isSome`.
+3. A-D6 and P3′–P6′.
+
 ## 13. Genus 0 (added at the lead's request, 2026-12-13)
 
 ### 13.1 Status today (survey H)
