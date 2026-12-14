@@ -30,7 +30,7 @@ open IntermediateField
 
 /-- **Schanuel's conjecture** (over `ℂ`; not assumed anywhere). For every `n` and every `ℚ`-linearly
 independent `z : Fin n → ℂ`, the field `ℚ(z, exp ∘ z) ⊆ ℂ` has transcendence degree `≥ n` over `ℚ`.
-(Proposition only; awaiting sign-off.) -/
+(Proposition only; signed off by the lead, 2026-12-13.) -/
 def SchanuelConj : Prop :=
   ∀ (n : ℕ) (z : Fin n → ℂ), LinearIndependent ℚ z →
     n ≤ Algebra.trdeg ℚ (adjoin ℚ (Set.range z ∪ Set.range (Complex.exp ∘ z)))

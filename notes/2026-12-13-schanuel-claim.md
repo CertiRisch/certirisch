@@ -1,7 +1,7 @@
 # Schanuel's conjecture: OpenAI's claimed proof, our proposition, and what it would discharge (2026-12-13)
 
-Status: **proposed, awaiting the lead's sign-off.** Branch `schanuel-conj`. Nothing here is
-merged. Nothing in `Risch/` assumes Schanuel's conjecture, and no axiom was added: the project's
+Status: **signed off by the lead, 2026-12-13** (`SchanuelConj`, its sanity tests, the statement check and its wiring; CLAUDE.md reworded).
+Nothing in `Risch/` assumes Schanuel's conjecture, and no axiom was added: the project's
 claim that it depends only on `propext`, `Classical.choice` and `Quot.sound` is unchanged.
 
 ## 1. The claim, from primary sources
@@ -48,7 +48,7 @@ metadata through the GitHub API.
 external checks, all are green except one still running. Machine checking makes the formal proof
 credible. The statement is short enough to read directly; §2 compares ours with it.
 
-## 2. `SchanuelConj` (proposed definition)
+## 2. `SchanuelConj` (signed off 2026-12-13)
 
 `Risch/Transcendence/Schanuel.lean` defines `Risch.Transcendence.SchanuelConj : Prop` with OpenAI's
 statement as its body. Two cosmetic changes: the binders `(n) (z) (h)` are written as

@@ -1,7 +1,7 @@
 import Risch.Transcendence.Schanuel
 
 /-!
-# `SchanuelConj` pinned (statement check; proposed, awaiting the lead's sign-off)
+# `SchanuelConj` pinned (statement check; signed off by the lead, 2026-12-13)
 
 1. The body of `Risch.Transcendence.SchanuelConj` is pinned by `rfl` against a verbatim copy.
 2. `schanuel` below is OpenAI's challenge statement (`openai/math` `0a7d702`,

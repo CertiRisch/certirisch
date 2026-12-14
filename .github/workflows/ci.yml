@@ -119,7 +119,7 @@ jobs:
         # body pins of ordZ, exclSet, jumpHom, jumpLattice); signed off by the lead (conditional trust-base
         # sign-off for A6c's gate), 2026-12-13.
         # test_schanuel_statement.py (Test/SchanuelStatement.lean: SchanuelConj's body pinned, OpenAI's statement
-        # restated verbatim as equivalent, sanity tests); PROPOSED for the lead's sign-off, 2026-12-13.
+        # restated verbatim as equivalent, sanity tests); signed off by the lead, 2026-12-13.
         # Debt 21 S5-S8's test_k0g5_wrappers.py (Test/K0WrapperDeps.lean's G5 scope, G1-G4, on a copy narrowed
         # to the G5 imports; split from test_k0_wrappers.py, which outgrew the 900 s limit); lead, 2026-11-29.
         # test_run_selftests.py: this step's per-script limits (run_selftests.py's LIMITS: test_k0_wrappers.py

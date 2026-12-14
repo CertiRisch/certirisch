@@ -4,8 +4,8 @@
 restates OpenAI's challenge statement (`openai/math` 0a7d702, `ComparatorChallenges/Schanuel.lean`)
 verbatim as a consequence of it, with its converse.
 This script shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must
-**fail** to compile, and the unmodified copy (and a whitespace-only change) must pass. Proposed with
-the definition, for the lead's sign-off (2026-12-13), on the pattern of
+**fail** to compile, and the unmodified copy (and a whitespace-only change) must pass. Signed off with
+the definition by the lead (2026-12-13), on the pattern of
 `scripts/test_adr14_statements.py`. Copies are compiled from the repo root in a fresh per-run
 directory ~/scratch/test_schanuel_statement-XXXXXXXX/ (rule 8), removed when the run passes and
 kept for inspection when it fails.
