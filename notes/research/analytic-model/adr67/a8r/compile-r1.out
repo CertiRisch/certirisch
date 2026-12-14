@@ -1,0 +1,12 @@
+'Risch.Analytic.A8.germReal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A8.deriv_branch_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A8.realization_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A8.sound_M1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A8.sound_M2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A8.sound_M3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A8.sound_M4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A8.no_branch_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A8.Tests.zero_not_branch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A8.Tests.Y3_not_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Analytic.A8.Tests.inpN_not_elementary' depends on axioms: [propext, Classical.choice, Quot.sound]
+4.01 s 4900104 KB

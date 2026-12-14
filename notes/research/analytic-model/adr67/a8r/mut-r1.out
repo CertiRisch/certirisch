@@ -1,0 +1,15 @@
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (4.1 s, peak 5591 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (4.0 s, peak 5584 MB)
+D1 CurveBranch is True: 0 #guard failures, 7 other errors -> caught (proofs on)
+D2 CurveBranch with ≠ 0: 0 #guard failures, 6 other errors -> caught (proofs on)
+D3 curveEval reads x as 0: 0 #guard failures, 4 other errors -> caught (proofs on)
+D4 branchField without Y: 0 #guard failures, 27 other errors -> caught (proofs on)
+D5 germReal with x and y swapped: 0 #guard failures, 4 other errors -> caught (proofs on)
+N1 no_branch_sq at z₀ = 1 (a branch exists there): 0 #guard failures, 5 other errors -> caught (proofs on)
+Y1 Y3 a cube root (not a branch of y² = x³ + 1): 0 #guard failures, 2 other errors -> caught (proofs on)
+C1 C3 is y² = x³ + 2: 1 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 8 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+48.29 s 5210592 KB
+exit 0
