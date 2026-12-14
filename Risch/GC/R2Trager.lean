@@ -851,4 +851,116 @@ theorem trager_run (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (Δ : LaurentSerie
 
 end Loop
 
+/-! ## `tragerFuel` is `ord det − Σ k + 2` -/
+
+section Fuel
+
+variable {Bi : OrderBasis K} {E n : ℕ}
+
+/-- `lsP` as a ring homomorphism. -/
+noncomputable def lsPHom : Polynomial K →+* LaurentSeries K :=
+  (HahnSeries.ofPowerSeries ℤ K).comp (Polynomial.coeToPowerSeries.ringHom)
+
+lemma lsPHom_apply (P : Polynomial K) : lsPHom P = lsP P := rfl
+
+lemma locCoords_getD (e : Elt K) (j : ℕ) (hj : j < n) :
+    ((locCoords (mkSolver (numMat Bi n) n) Bi E n e).getD j ⟨0, 1, 0⟩).Q =
+        ((locCoords (mkSolver (numMat Bi n) n) Bi E n e).getD 0 ⟨0, 1, 0⟩).Q ∧
+      ((locCoords (mkSolver (numMat Bi n) n) Bi E n e).getD j ⟨0, 1, 0⟩).s =
+        ((locCoords (mkSolver (numMat Bi n) n) Bi E n e).getD 0 ⟨0, 1, 0⟩).s := by
+  have h0 : 0 < n := by omega
+  simp only [locCoords]
+  rw [getD_map_range _ hj, getD_map_range _ h0]
+  exact ⟨rfl, rfl⟩
+
+lemma list_sum_map_fin {α : Type*} (l : List α) (f : α → ℤ) (d : α) :
+    (l.map f).sum = ∑ i : Fin l.length, f (l.getD i d) := by
+  conv_lhs => rw [← List.ofFn_getElem (xs := l)]
+  rw [List.map_ofFn, List.sum_ofFn]
+  exact Finset.sum_congr rfl fun i _ => by rw [List.getD_eq_getElem _ _ i.2]; rfl
+
+lemma list_sum_map_fin' {α : Type*} (l : List α) (f : α → ℤ) (d : α) {m : ℕ} (hl : l.length = m) :
+    (l.map f).sum = ∑ i : Fin m, f (l.getD i d) := by
+  subst hl; exact list_sum_map_fin l f d
+
+/-- **The order of the determinant is what `tragerFuel` computes.** -/
+theorem order_det_RM (hn : 0 < n) (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (W : List (Elt K)) (hW : W.length = n)
+    (hd : ∀ e ∈ W, e.2 ≠ 0) (h0 : (RM Bi E n W).det ≠ 0) :
+    (RM Bi E n W).det.order = (lowIdx (mdet ((W.map fun e => locCoords (mkSolver (numMat Bi n) n) Bi E n e).map
+        fun r => r.map (·.P)) n) : ℤ) +
+      ((W.map fun e => locCoords (mkSolver (numMat Bi n) n) Bi E n e).map
+        fun r => (r.headD ⟨0, 1, 0⟩).s - (lowIdx (r.headD ⟨0, 1, 0⟩).Q : ℤ)).sum := by
+  set rows := W.map fun e => locCoords (mkSolver (numMat Bi n) n) Bi E n e with hrowsdef
+  set P : Mat K := rows.map fun r => r.map (·.P) with hPdef
+  set row : Fin n → List (TF K) := fun i => locCoords (mkSolver (numMat Bi n) n) Bi E n (W.getD i ([], 1))
+    with hrow
+  have hrows_get : ∀ i : Fin n, rows.getD i [] = row i := by
+    intro i
+    rw [hrowsdef, List.getD_eq_getElem _ _ (by simp [hW]), List.getElem_map]
+    simp only [hrow]
+    rw [List.getD_eq_getElem _ _ (by rw [hW]; exact i.2)]
+  have hrowlen : ∀ i, (row i).length = n := fun i => locCoords_length _
+  set Qr : Fin n → Poly K := fun i => ((row i).getD 0 ⟨0, 1, 0⟩).Q with hQr
+  set sr : Fin n → ℤ := fun i => ((row i).getD 0 ⟨0, 1, 0⟩).s with hsr
+  set Pm : Matrix (Fin n) (Fin n) (Polynomial K) := fun i j => tp ((row i).getD j ⟨0, 1, 0⟩).P with hPm
+  have hQ0 : ∀ i, Qr i ≠ 0 := by
+    intro i
+    refine locCoords_Q (Bi := Bi) (E := E) (n := n) hdet _ (dF_of W hW hd i) _ ?_
+    show (row i).getD 0 ⟨0, 1, 0⟩ ∈ row i
+    rw [List.getD_eq_getElem _ _ (by rw [hrowlen]; exact hn)]; exact List.getElem_mem _
+  set a : Fin n → LaurentSeries K := fun i => (lsP (tp (Qr i)))⁻¹ * HahnSeries.single (sr i) 1 with ha
+  have hRM : RM Bi E n W = Matrix.diagonal a * (lsPHom.mapMatrix Pm) := by
+    funext i j
+    rw [Matrix.diagonal_mul]
+    change TF.ls _ = a i * lsPHom (Pm i j)
+    obtain ⟨hq, hs⟩ := locCoords_getD (Bi := Bi) (E := E) (n := n) (W.getD i ([], 1)) j j.2
+    rw [lsPHom_apply, TF.ls]
+    simp only [ha, hQr, hsr, hPm, hrow, hq, hs]
+    ring
+  have hPm_eq : toMat P n = Pm := by
+    funext i j
+    simp only [toMat, Matrix.of_apply, hPm, mget]
+    rw [show P.getD i [] = (row i).map (·.P) by
+      rw [hPdef, List.getD_eq_getElem _ _ (by simp [hrowsdef, hW]), List.getElem_map, ← hrows_get i,
+        List.getD_eq_getElem _ _ (by simp [hrowsdef, hW])]]
+    rw [List.getD_eq_getElem _ _ (by simp [hrowlen]), List.getElem_map,
+      List.getD_eq_getElem _ _ (by rw [hrowlen]; exact j.2)]
+  have hdetP : (lsPHom.mapMatrix Pm).det = lsP (tp (mdet P n)) := by
+    rw [← RingHom.map_det, lsPHom_apply, toPoly_mdet, hPm_eq]
+  rw [hRM, Matrix.det_mul, Matrix.det_diagonal, hdetP] at h0 ⊢
+  have hmd : tp (mdet P n) ≠ 0 := by
+    intro hz; apply h0; rw [hz]; simp [lsP]
+  have hmd' : mdet P n ≠ 0 := fun hz => hmd (by rw [hz, CPolynomial.toPoly_zero])
+  have hane : ∀ i, a i ≠ 0 := fun i =>
+    mul_ne_zero (inv_ne_zero (lsP_ne_zero (tp_ne_zero (hQ0 i)))) (HahnSeries.single_ne_zero one_ne_zero)
+  have hordA : ∀ i, (a i).order = sr i - (lowIdx (Qr i) : ℤ) := by
+    intro i
+    have hQne := lsP_ne_zero (tp_ne_zero (hQ0 i))
+    have hoQ := (lsP_order (tp_ne_zero (hQ0 i))).1
+    have hoQi : ((lsP (tp (Qr i)))⁻¹).order = -((tp (Qr i)).natTrailingDegree : ℤ) := by
+      have := HahnSeries.order_mul hQne (inv_ne_zero hQne)
+      rw [mul_inv_cancel₀ hQne, HahnSeries.order_one, hoQ] at this; omega
+    rw [ha, HahnSeries.order_mul (inv_ne_zero hQne) (HahnSeries.single_ne_zero one_ne_zero), hoQi,
+      HahnSeries.order_single one_ne_zero, (lowIdx_eq (hQ0 i)).1]; ring
+  have hordProd : ∀ t : Finset (Fin n), (∏ i ∈ t, a i).order = ∑ i ∈ t, (sr i - (lowIdx (Qr i) : ℤ)) := by
+    intro t
+    induction t using Finset.induction_on with
+    | empty => simp
+    | insert x t hx ih =>
+      rw [Finset.prod_insert hx, Finset.sum_insert hx, HahnSeries.order_mul (hane x)
+        (Finset.prod_ne_zero_iff.2 fun i _ => hane i), hordA, ih]
+  have hprod0 : ∏ i, a i ≠ 0 := Finset.prod_ne_zero_iff.2 fun i _ => hane i
+  rw [HahnSeries.order_mul hprod0 (lsP_ne_zero hmd), hordProd, (lsP_order hmd).1, ← (lowIdx_eq hmd').1]
+  have hsum : (rows.map fun r => (r.headD ⟨0, 1, 0⟩).s - (lowIdx (r.headD ⟨0, 1, 0⟩).Q : ℤ)).sum =
+      ∑ i, (sr i - (lowIdx (Qr i) : ℤ)) := by
+    have hlen : rows.length = n := by simp [hrowsdef, hW]
+    rw [list_sum_map_fin' rows _ [] hlen]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [hrows_get i, hsr, hQr]
+    simp only
+    rw [List.headD_eq_head?_getD, List.head?_eq_getElem?, List.getD_eq_getElem?_getD]
+  rw [hsum]; ring
+
+end Fuel
+
 end Risch.GC.R2
