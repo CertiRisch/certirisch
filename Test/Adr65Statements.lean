@@ -6,7 +6,7 @@ import Risch
 Each copy is the proposed text, proved by the repository lemma of the same name, plus
 `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as `Test/Adr25Statements.lean`). If a
 repository statement drifts from its text, this file stops compiling. Negative control:
-`scripts/test_adr65_statements.py`. Docstrings are not compared. `absIrrDecide_complete` (T9) is added when proved.
+`scripts/test_adr65_statements.py`. Docstrings are not compared.
 -/
 
 universe u
@@ -112,5 +112,18 @@ example : type_of% @checkMaxAt_atInf_map = type_of% @_root_.Risch.GC.CM.checkMax
 #same_binders checkMaxAt_atInf_map _root_.Risch.GC.CM.checkMaxAt_atInf_map
 
 end L1
+
+section T9
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+-- absIrrDecide_complete (§11.4 T9; pinned before C1's gate, the lead's condition of 2026-12-13)
+theorem absIrrDecide_complete {C : Curve K} (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (hA : AbsIrr C) :
+    ∃ B mc Bi mci δ, absIrrDecide C = .accept B mc Bi mci δ ∧ AC.checkAccept C B mc Bi mci δ = true := by
+  exact _root_.Risch.GC.R2.absIrrDecide_complete hn hl hA
+
+example : type_of% @absIrrDecide_complete = type_of% @_root_.Risch.GC.R2.absIrrDecide_complete := rfl
+#same_binders absIrrDecide_complete _root_.Risch.GC.R2.absIrrDecide_complete
+
+end T9
 
 end Adr65Check

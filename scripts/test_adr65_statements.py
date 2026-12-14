@@ -76,6 +76,21 @@ PERTURB = [
      "a different, false statement"),
 ]
 
+PERTURB += [
+    ("absIrrDecide_complete without AbsIrr",
+     "theorem absIrrDecide_complete {C : Curve K} (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (hA : AbsIrr C) :",
+     "theorem absIrrDecide_complete {C : Curve K} (hn : 2 ≤ C.n) (hl : C.low.length = C.n) :",
+     "a stronger, false statement (y² − 2x² is refused)"),
+    ("absIrrDecide_complete without the certificate check",
+     "absIrrDecide C = .accept B mc Bi mci δ ∧ AC.checkAccept C B mc Bi mci δ = true := by",
+     "absIrrDecide C = .accept B mc Bi mci δ := by",
+     "a weaker statement than signed off"),
+    ("absIrrDecide_complete with C explicit",
+     "theorem absIrrDecide_complete {C : Curve K}",
+     "theorem absIrrDecide_complete (C : Curve K)",
+     "a binder kind (only #same_binders catches it)"),
+]
+
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem round2_total [CharZero K] {C', 'theorem  round2_total [CharZero K] {C')]
 
