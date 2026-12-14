@@ -779,4 +779,57 @@ theorem eltSpan_W1 {i0 : ℕ} (h : i0 < C.n) (W : List (Elt K)) {c : K} (hc0 : c
 
 end W1
 
+section DiscRel
+
+/-- **The discriminants of two bases, one inside the other's span**: `disc B' = det(P)²·disc B`. (The relation in
+`discDeg_mono`'s proof.) -/
+theorem discOf_rel {C : Curve K} {B B' : OrderBasis K} (hc : R2Core C B) (hc' : R2Core C B')
+    (hsub : ∀ j : Fin C.n, B'.elemR C j ∈ B.spanR C) :
+    ∃ P : Matrix (Fin C.n) (Fin C.n) (Polynomial K), tp (discOf C B') = P.det ^ 2 * tp (discOf C B) := by
+  haveI := KR.nontrivial_FF C hc.low (by have := hc.n2; omega)
+  have hF : KR.BasisFacts C B (c1Of C B 1) := basisFacts_c1 (bridgeCore hc)
+  have hF' : KR.BasisFacts C B' (c1Of C B' 1) := basisFacts_c1 (bridgeCore hc')
+  have hP : ∀ r : Fin C.n, ∃ P : Fin C.n → Polynomial K, ∑ j, P j • B.elemR C j = B'.elemR C r := fun r =>
+    (Submodule.mem_span_range_iff_exists_fun (Polynomial K)).1 (hsub r)
+  choose P hPr using hP
+  set Pm : Matrix (Fin C.n) (Fin C.n) (Polynomial K) := Matrix.of P
+  refine ⟨Pm, ?_⟩
+  have hold : (KR.bK hF' : Fin C.n → FF C) =
+      ((Pm.map (algebraMap (Polynomial K) (RatFunc K))).map (algebraMap (RatFunc K) (FF C))).mulVec (KR.bK hF) := by
+    funext r
+    rw [KR.bK_apply, KR.bv_eq_elem hF', ← hPr r, Matrix.mulVec, dotProduct]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [KR.bK_apply, KR.bv_eq_elem hF, Matrix.map_apply, Matrix.map_apply, ← IsScalarTower.algebraMap_apply,
+      Algebra.smul_def]
+    rfl
+  have := discr_old_eq (KR.bK hF) (Pm.map (algebraMap (Polynomial K) (RatFunc K))) (KR.bK hF') hold
+  rw [KR.discr_bK hF, KR.discr_bK hF',
+    show (Pm.map (algebraMap (Polynomial K) (RatFunc K))).det = algebraMap (Polynomial K) (RatFunc K) Pm.det from
+      (RingHom.map_det (algebraMap (Polynomial K) (RatFunc K)) Pm).symm, ← map_pow, ← map_mul] at this
+  have hinj := IsFractionRing.injective (Polynomial K) (RatFunc K)
+  rw [discOf, discOf, TOf_eq' (p := 1), TOf_eq' (p := 1)]
+  exact hinj this
+
+/-- With both inclusions, `det P` is a unit: the two discriminants differ by a nonzero constant square. -/
+theorem discOf_same_span {C : Curve K} {B B' : OrderBasis K} (hc : R2Core C B) (hc' : R2Core C B')
+    (hsub : ∀ j : Fin C.n, B'.elemR C j ∈ B.spanR C) (hsub' : ∀ j : Fin C.n, B.elemR C j ∈ B'.spanR C)
+    (h0 : discOf C B ≠ 0) :
+    discOf C B' ≠ 0 ∧ ∀ m : ℕ, ∀ q : Polynomial K, tp (discOf C B) ∣ q ^ m → tp (discOf C B') ∣ q ^ m := by
+  obtain ⟨P, hP⟩ := discOf_rel hc hc' hsub
+  obtain ⟨Q, hQ⟩ := discOf_rel hc' hc hsub'
+  have h0' : tp (discOf C B) ≠ 0 := fun h => h0 (CPolynomial.toPoly_injective (by rw [h, CPolynomial.toPoly_zero]))
+  have hB' : tp (discOf C B') ≠ 0 := fun h => h0' (by rw [hQ, h, mul_zero])
+  refine ⟨fun h => hB' (by rw [h, CPolynomial.toPoly_zero]), fun m q hd => ?_⟩
+  have hPQ : tp (discOf C B') = P.det ^ 2 * (Q.det ^ 2 * tp (discOf C B')) := by
+    conv_lhs => rw [hP]
+    rw [hQ]
+  have e : tp (discOf C B') * ((P.det * Q.det) ^ 2 - 1) = 0 := by linear_combination (-1 : Polynomial K) * hPQ
+  have hu : P.det ^ 2 * Q.det ^ 2 = 1 := by
+    rw [← mul_pow]; exact sub_eq_zero.1 ((mul_eq_zero.1 e).resolve_left hB')
+  have hPu : IsUnit (P.det ^ 2) := ⟨⟨P.det ^ 2, Q.det ^ 2, hu, by rw [mul_comm]; exact hu⟩, rfl⟩
+  rw [hP]
+  exact hPu.mul_left_dvd.2 hd
+
+end DiscRel
+
 end Risch.GC.R2
