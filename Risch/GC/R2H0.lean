@@ -642,4 +642,49 @@ theorem const_of_k0 (hA : AbsIrr C) (hn2 : 2 ≤ C.n) (hl : C.low.length = C.n) 
 
 end Const0
 
+section Lengths
+
+lemma length_ladd (u v : List (Poly K)) : (ladd u v).length = max u.length v.length := by simp [ladd]
+
+lemma eltComb_len (es : List (Elt K)) (coefs : List (Poly K)) (n : ℕ) (h : ∀ e ∈ es, e.1.length ≤ n) :
+    (eltComb es coefs n).1.length ≤ n := by
+  unfold eltComb eltNorm
+  simp only [List.length_map]
+  have : ∀ (l : List ℕ) (acc : List (Poly K)), acc.length ≤ n →
+      (l.foldl (fun acc i => ladd acc (lscale (lget coefs i * ((es.foldl (fun acc e => acc * e.2) 1) / (es.getD i ([], 1)).2))
+        (es.getD i ([], 1)).1)) acc).length ≤ n := by
+    intro l
+    induction l with
+    | nil => intro acc h; exact h
+    | cons i l ih =>
+      intro acc hacc
+      refine ih _ ?_
+      rw [length_ladd, lscale, List.length_map]
+      refine max_le hacc ?_
+      by_cases hi : i < es.length
+      · rw [List.getD_eq_getElem _ _ hi]; exact h _ (List.getElem_mem _)
+      · rw [List.getD_eq_default _ _ (by omega)]; simp
+  exact this _ _ (by simp)
+
+theorem trager_len (Si : Solver K) (Bi : OrderBasis K) (E n : ℕ) :
+    ∀ (f : ℕ) (W W' : List (Elt K)) (kk : List ℤ), (∀ e ∈ W, e.1.length ≤ n) → trager Si Bi E n f W = some (W', kk) →
+      ∀ e ∈ W', e.1.length ≤ n := by
+  intro f
+  induction f with
+  | zero => intro W W' kk _ h; simp [trager] at h
+  | succ f ih =>
+    intro W W' kk hW h
+    simp only [trager] at h
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, -⟩ := h
+      exact hW
+    · refine ih _ _ _ ?_ h
+      intro e he
+      rcases List.mem_or_eq_of_mem_set he with h1 | h1
+      · exact hW e h1
+      · rw [h1]; exact eltComb_len W _ n hW
+
+end Lengths
+
 end Risch.GC.R2
