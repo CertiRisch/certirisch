@@ -165,8 +165,8 @@ lemma natDegree_prod_pow (gs : List (PQ × ℕ)) (hgs : ∀ ge ∈ gs, Irreducib
 
 /-- **The fibre over `π = x − a` passes `checkFibreK`.** -/
 theorem checkFibre_fibreQP (S : IrrCertSystem ℚ W) (D : Curve ℚ) [Fact (Irreducible D.toPolyK)]
-    (hn : 2 ≤ D.n) (hsm : SmoothProjP D.n (D.toPoly.map (mapRingHom (algebraMap ℚ (AlgebraicClosure ℚ)))))
-    (π : PQ) (hπm : π.leadingCoeff = 1) (hπirr : Irreducible (tp π)) (hπ1 : π.natDegree ≤ 1) (N : ℕ) :
+    (hn : 2 ≤ D.n) (π : PQ) (hloc : LocSmooth D π)
+    (hπm : π.leadingCoeff = 1) (hπirr : Irreducible (tp π)) (hπ1 : π.natDegree ≤ 1) (N : ℕ) :
     checkFibreK S D (powBK D.n) (fibreQP S D π N) = true := by
   classical
   obtain ⟨hlin, hdπ⟩ := M1.toPoly_lin hπm hπirr hπ1
@@ -261,7 +261,7 @@ theorem checkFibre_fibreQP (S : IrrCertSystem ℚ W) (D : Curve ℚ) [Fact (Irre
   refine checkFibreK_of_parts' S D (powBK D.n) π (gs.map (placeQP S D π N)) _ (by simp)
     (fun w hw => ?_) ?_ (fun i j hij hj => ?_)
   · obtain ⟨ge, hge, rfl⟩ := List.mem_map.1 hw
-    exact ⟨(checkPlace_placeQP S D hn hsm π hπm hπirr hπ1 N ge hge).1, by rw [hdπ]; exact Nat.mod_one _⟩
+    exact ⟨(checkPlace_placeQP S D hn π hloc hπm hπirr hπ1 N ge hge).1, by rw [hdπ]; exact Nat.mod_one _⟩
   · rw [List.map_map, hdπ, ← hsum0]
     congr 1
     exact List.map_congr_left fun ge hge => by

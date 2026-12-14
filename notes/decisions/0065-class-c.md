@@ -1,6 +1,6 @@
 # ADR 0065: class C, general (possibly singular) plane curves — scoping (docs only, for sign-off)
 
-**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11. **C1's design, draft v2** (§11, 2026-12-13): decisions D-C1-1 to D-C1-4 with exact texts and evidence (§11.6a) and the prototype (§11.10a), for sign-off.
+**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11. **C1's design, draft v2** (§11, 2026-12-13): decisions D-C1-1 to D-C1-4 with exact texts and evidence (§11.6a) and the prototype (§11.10a), for sign-off. **C1 landed on main** (c8ddd83e, 2026-12-13). **C2's design (§12) and the genus-0 scoping (§13), draft v1** (2026-12-13). **C2 signed off by the lead (2026-12-14)**: D-C2-1, D-C2-2, D-C2-3 (§12.4); §12.2 updated to v2 with the prototype's corrections; build started with P2 and stopped on a finding: **amendment A** (§12.7: a local primitive element θ and Kummer–Dedekind, replacing Newton–Puiseux), approved in principle by the lead (2026-12-14), **signed off (2026-12-14)**; the C2 build is on branch `adr65-c2b` (§12.8). **D-C2-G = route R** (§13.3), CG between C5 and C6.
 **Branch:** `adr65-classC` (`~/scratch/wt-adr65`). Number reserved in `RESERVED.md`.
 **Evidence:** three read-only surveys of the repository at `928f8690` (`adr62-h`), kept in
 `~/scratch/adr65/survey-{A,B,C}/REPORT.md`: A, Mathlib and the sources on integral bases; B, milestone 4's dependence on
@@ -267,6 +267,7 @@ definitions and statements, as milestones 3 and 4 did.
 |---|---|---|---|
 | **C0** | paper argument: Theorem K′ for the normalization (§4), the genus from places, residues at singular places; numeric spike on 3–5 singular curves (nodal and cuspidal quartics, `y³ = x⁷`-type non-cyclic models); independent review | ADR 0062 P0 (docs) | docs only |
 | **C1** | normalization producer: Round 2 in Lean (reference finder) emitting `OrderBasis` + `MaxCert` for finite and infinite parts; the converse of (5.53) for completeness; absolute irreducibility certificate. C0 obligations O2 (and O3's injective case, O4 for L2), §10.11. v2 (C0 review M8): **Trager's normalization at infinity** (thesis §2.3, p. 28) producing a basis normal at infinity with its `δᵢ`, and the proof that such a basis exists and the procedure terminates (HC1 needs both); the absolute-irreducibility decision as the `δ`-count (§5) | `Round2.lean` 470, `M1/P2.lean` 835, `maxcert.py` 570 | 7,500–14,000 (signed off 2026-12-13, §11.6b; v1 4,000–8,000; v2 of C0 4,800–9,500) |
+| **CG** (new, §13) | genus 0: never `notElementary` on genus-0 inputs; route R (through C6, recommended) or route P (explicit parametrization: lines, conics with Legendre, singular rational curves by adjoints / `L(P)`) | — | R: 800–2,000 beyond C5/C6; P: 4,800–9,500 |
 | **C2** | places from the normalization: Newton–Puiseux producer of place witnesses (`PlaceWK`) at every fibre over the discriminant and at infinity, completeness via `fibre_complete` and an existence argument for the expansions | P6's place pieces (Branch, Ram, RamWit, Fibre, AtInf ≈ 5,000), P4's branches | 6,000–12,000 |
 | **C3** | Hermite on the integral basis: the basis's derivation matrix, Trager's H1/H3 for a general maximal basis, `checkHerm` reused | P3 1,799, M1's Hermite | 2,500–5,000 |
 | **C4** | residues at every place from its expansion (finite and infinite), the residue polynomial and divisors; the residue-free path (P5's analogue) | P4 2,613, P5 1,299, P7 residue part | 4,000–8,000 |
@@ -1759,3 +1760,561 @@ gate. Continue with TragerFacts; when T9 is unconditional, finish the statement 
 every absolutely irreducible input is accepted. The lead's condition is met: `absIrrDecide_complete` is pinned in
 `Test/Adr65Statements.lean` (`scripts/test_adr65_statements.py`: 2 positive, 16 negative controls pass), with
 lemma-map row RISCH-0065-5. Preflight passes. *Size:* 12,436 library lines (−37) and 1,015 test lines, counted from the merge base with `main` (`2f664d51`) so that main's own work merged in is excluded (estimate 7,500–14,000; stop ~18,200). Main merged in before the gate.
+
+**C1 landed (2026-12-13):** merged to `main` through `gate_merge.sh` (merge `c8ddd83e`, CI record `349ba2ed`, local CI passed in 54 min).
+
+## 12. C2: places at singular points by Newton–Puiseux (design v2, signed off 2026-12-14)
+
+### 12.0 The request (the lead, 2026-12-13), verbatim
+
+"After C1's gate lands: next, C2's design (places at singular points by Newton–Puiseux: the producer, and the proof
+that its output always passes checkFibreK), docs only, surveying milestone 3's infinity machinery and milestone 4's
+branch producers before estimating; stop for sign-off. Also in that pass: confirm the current genus-0 status
+(milestone 3's caveat; anything in P or C) and add genus 0 explicitly to ADR 0065's plan: parametrizing rational
+curves (line or conic; Legendre for conics without rational points; adjoint curves for singular ones), where it fits
+among C1–C7, the theorem shape (every integrand answered "integral"), and a rough estimate."
+
+### 12.1 What exists (surveys G and H, 2026-12-13, read-only, on `origin/main` = `0294063a`)
+
+Two read-only surveys by sub-agents of this session (G: places machinery; H: genus 0). Every file and line cited
+below was read at `origin/main`; line counts are `wc -l` of the blob.
+
+**The checker side is generic and needs no change.**
+- `PlaceWK`, `FibreWK`, `checkPlaceK`, `checkFibreK`, `checkSuppK` (`Risch/GC/Generic.lean`, 331 lines).
+  `checkPlaceK` reads a place as `x(t) = α + c·tᵉ` (`PlaceWK.xs`, :66) and `y(t) = Σ ysᵢ tⁱ` over `K[z]/(μ)`, checks
+  irreducibility of `π`, `μ`, `π(α) ≡ 0`, a Hensel clause (`f(x(t), Σ ysᵢtⁱ + tᴺZ)` vanishes below `t^M`, the `t^M`
+  coefficient `h(Z)` has a simple root `z0`), a uniformizer `unif` and a residue generator `resgen` read **through the
+  basis `B`** (`elemSeries`, `ord(den) + 1 < N`). `checkFibreK` adds `Σ eᵢ·deg μᵢ/deg π = n` and separators for every
+  pair of places.
+- Soundness: `fibre_complete_of_basis` (`Risch/GC/K/Fibre.lean:144`, needs only `BasisFacts`), `fibre_complete`
+  (:258), `fibre_complete_atInf` (:281); `place_ideal*` (`K/Ideal.lean`), `exists_expansion` (`K/Expansion.lean:226`).
+  These give: the listed places are distinct maximal ideals over `π` with the stated `e`, `f`, and **every** prime over
+  `π` is listed.
+- Assembly: `checkFibreK_of_named` (`Risch/AlgC/M3/FibreNamed.lean:26`, 66 lines, generic, `BasisFacts` only):
+  `checkFibreK` from checked places, the degree sum, and separators read at named ideals.
+- Infinity is the fibre `t = 0` of `C.atInf` (`Curve.atInf`, `infExp`; `irreducible_atInf`, `atInf_equiv`).
+
+**The producer side is class-specific; nothing computes a Newton polygon.**
+
+| piece | file(s), lines | scope | totality | reusable for C2 |
+|---|---|---|---|---|
+| M3's infinity producer `infData3`/`infN3`/`infW3`/`fibreInfOf3` | `M3/FibreInf3*.lean` 110 + 568 + 180 | Kummer: a one-edge Newton polygon at infinity done by hand (`wⁿ = tʳV`, `e = n/gcd(n, d)`, residual `Yᵍ − ℓ` squarefree) | yes (ℚ `checkFibre`) | as a template only |
+| M3's generic bridges `place_of_hom`, `branchEmb`, `ResInfSer`, `ordInf_exact3`, `FibreBC3` | `M3/` 184, 189, 156 + 128, 199 | generic | — | yes |
+| M4's place producer `placeP`, `liftYs`, `coefF`, `cwP`; `checkPlaceK_placeP` | `M4/P6/PlaceProdP.lean` 194, `PlaceMainP.lean` 299, `BranchH.lean` 236 | smooth: `F_x(α, η) ≠ 0` when `e ≥ 2`, judged against the power basis `powBK` | yes, under `SmoothProjP` | partly: the `coefF`/`liftYs` arithmetic and `hensel_conj_of` (`PlaceCheckP.lean:31`) |
+| M4's fibre producers `fibreQP`, `fibreNFP`, `supportP` (one place per factor of `F(α, Y)`) | `M4/P6/SupportP.lean` 81, `FibQ*P`, `FibNF*P`, `SuppFactsP` | smooth; `hsm` used only through `fx_ne_zero_of_smooth` | yes, under `SmoothProjP` | partly: factoring over `K(α)` (`FactorDeliverable`) and the sum bookkeeping |
+| ramification lemmas `normalize_branch`, `exists_lambda_c`, `ram_hensel`, `unif_order`, `taylor_shift_div` | `M4/P6/Ram.lean` 67, `RamWit.lean` 196, `RamOrd.lean` 138 | generic statements | — | **yes**: `taylor_shift_div` takes any `e` (here `ord_t F_y + 1`) |
+| Newton polygon | none in Lean (`JacK/NewtonPoly.lean` is univariate p-adic), none in `scripts/`, none in Mathlib v4.35.0 | — | — | no |
+
+So C2's new parts are: the Newton–Puiseux producer itself, the uniformizer/residue-generator/separator choice in
+the coordinates of C1's maximal basis, the precision bounds, and the totality proof. The checker, its soundness and
+the final assembly lemma exist.
+
+### 12.2 The producer (v2, 2026-12-14: the prototype's corrections, §12.6a, applied)
+
+Input: the curve `C`, C1's maximal basis `B` with its certificate (`checkMax`), a monic irreducible factor `π` of
+the discriminant `D` (finite fibres), or `π = t` on `C.atInf` with the local basis (infinity). If `π` has
+non-integral coefficients, the producer works with an integral monic defining polynomial (`α = w/λ`, `w` a root of
+`λ^{deg π}·π(w/λ)`). Over `K(α) = K[z]/(π)` (`α` a root of `π`; for `deg π = 1` this is `K`):
+
+1. **Rational (Duval) Newton–Puiseux at `x = α`.** Write `G(X, Y) = F(α + X, Y)` (Taylor shift in `x`, existing).
+   Factor `G(0, Y)` over the current field (the existing number-field factorization, `FactorDeliverable`); for each
+   irreducible factor, adjoin a root `η` (a field extension, not a choice of conjugate), shift `Y ↦ η + Y`, take the
+   Newton polygon of the shifted polynomial; for each edge of slope `−p/q` (lowest terms) form the residual
+   polynomial `R(Z)` and factor it **over the current field**; for each irreducible factor of `R`, adjoin a root `ζ`;
+   if it is a simple root the branch is separated (`X = γ·T^q`, `Y = T^p(ζ + …)`), otherwise substitute and recurse
+   (the standard step). Characteristic 0 makes every edge's `q` the ramification index and the recursion terminate
+   (the intersection multiplicity with `G_Y` strictly drops at each refinement).
+   **Each separated output is exactly one place** (v1's step 2, grouping conjugate branches over `K̄`, is removed:
+   factoring over the current field instead of over `K̄` never splits a place into conjugates).
+2. **Residue generator first.** The checker defines the residue generator `z` as `resgen`'s value at the place, so the
+   producer first picks `resgen`: a small `K`-combination of the `xᵏbⱼ` (`b ∈ B`, `k < 2·deg π`) whose value at the
+   place has a minimal polynomial over `K` of full degree `f·deg π`; it sets `μ` to that monic minimal polynomial, and
+   only then writes `α`, `c` and the `ys` as polynomials in `z` (`x = α + c·tᵉ`, `y = Σ ysᵢ tⁱ` over `K[z]/(μ)`;
+   `normalize_branch` puts `x` in this form, characteristic 0).
+3. **Witness completion through `B`** (D-C2-2). The uniformizer `unif` and the separators `sep` are elements in
+   `B`'s coordinates (`checkPlaceK` reads them through `elemSeries`), with `K`-rational coordinates as
+   `unif : List (Poly K)` requires. Compute the expansions of the `xᵏbⱼ` at each place to precision `N`, and solve
+   small linear systems over `K`: an element of `P ∖ P²` (exists because `O_P` is a DVR: `B` spans the integral
+   closure, C1), and for each pair `(Pᵢ, Pⱼ)` an element vanishing at `Pᵢ` and not at `Pⱼ` (from the fibre algebra
+   `O/πO = Π Lⱼ`, C0's idempotents). In the prototype these were always found among `xᵏbⱼ`, `k < 2·deg π`.
+4. **Precision.** With `s = ord_t F_y(x(t), y(t))`: `N = max(s, ord den) + 3` and `M = N + s`, where `ord den` is the
+   largest denominator order among the chosen `unif`, `resgen`, `sep`. Then `z0` is the true coefficient `y_N` and
+   `dinv = 1/[tˢ]F_y(x(t), y(t))`, so the Hensel clause's `h` is linear. `M` needs no edge data (v1 said "from the
+   last edge"; M4's `placeP` hardcodes `L + e − 1`).
+5. **Infinity.** The same on `C.atInf` at `t = 0`, with the local basis `Bi` from C1.
+
+### 12.3 The totality proof (no refusal on a valid input), in lemmas
+
+- **P1 (Newton–Puiseux terminates)** with a separated branch set: a measure (the sum of intersection multiplicities of
+  the unseparated branches with `G_Y`, or the `X`-adic valuation of the discriminant of the current factor) strictly
+  drops; characteristic 0.
+- **P2 (branches ↔ places).** The separated branches over `K̄`, grouped by conjugacy, are in bijection with the places
+  of `K` over `π`. *Route (recommended, D-C2-1):* do not formalize Puiseux's theorem; use C0's description of the
+  places over `π` by the idempotents of `O ⊗ K⟦x − α⟧` (Lemmas C5, C6: one rank-`eⱼfⱼ` factor per place, a complete
+  DVR) and show each produced branch gives a ring map `O → K(θ)⟦t⟧` (`place_of_hom`, `branchEmb`, M3) landing in a
+  distinct factor; then the degree count `Σ eⱼfⱼ = n` (both from the branches' degrees and from `fibre_complete`'s
+  `sum_ramification_inertia`) shows no place is missed.
+- **P3 (each witness passes `checkPlaceK`).** The Hensel clause by `hensel_conj_of` (`M4/P6/PlaceCheckP.lean:31`) and
+  `taylor_shift_div` (`RamOrd.lean:69`) with `e := ord_t F_y(x(t), y(t)) + 1`; irreducibility certificates for `π`,
+  `μ` (existing `IrrCert` machinery); `unif`/`resgen` by the linear algebra of step 3 and the precision of step 4.
+- **P4 (the fibre passes `checkFibreK`).** By `checkFibreK_of_named` from P2–P3 and separators read at the named
+  ideals.
+- **P5 (infinity)** the same on `C.atInf` (`fibre_complete_atInf`).
+- **P6 (the support passes `checkSuppK`)** over every factor of `D` and at infinity: the class C analogue of M4's
+  `suppFacts_supportP`.
+
+### 12.4 Decisions (signed off by the lead, 2026-12-14, as written)
+
+The lead (2026-12-14), verbatim: "C2 decisions: D-C2-1 (branches to places via C0 idempotents and a degree count),
+D-C2-2 (witnesses through C1's basis), D-C2-3 (no checker change) signed off. Before the build: update §12.2 to v2
+with the prototype's three corrections, and retry the n = 5 degree-18 fibre with a larger PARI stack (else record it
+as a prototype limitation). Genus 0: D-C2-G = Route R; CG between C5 and C6 as proposed; early in CG, check which
+C5/C6 hypotheses silently assume genus ≥ 1. Proceed with C2's build, riskiest first (branches-to-places), stop rule
+30% over."
+
+Stop rule: report if C2 projects past **15,470** lines (11,900 + 30%).
+
+- **D-C2-1 (route for P2):** the idempotent/degree-count route (reuse C0's Lemmas C5–C6 and `fibre_complete`), not a
+  formalization of Puiseux's theorem. Recommended: the producer is Newton–Puiseux, but its correctness proof argues
+  through the places the checker already knows exist.
+- **D-C2-2:** witnesses read through C1's maximal basis `B` (not the power basis): required by `checkPlaceK`'s
+  uniformizer clause at singular points (the cusp's `K[x, y]` has no element of order 1 at the cusp).
+- **D-C2-3:** the checker is unchanged (no trust-base change in C2).
+
+### 12.5 Estimate (new Lean lines)
+
+| piece | lines |
+|---|---|
+| Newton polygon, edges, residual polynomials, the recursion, with fuel (executable) | 800–1,500 |
+| branch series by Hensel at a separated branch; grouping into places; the checker's format | 600–1,200 |
+| witness completion through `B` (expansions of the basis, the linear systems for `unif`, `resgen`, `sep`), precision | 800–1,500 |
+| P1 termination | 600–1,200 |
+| P2 branches ↔ places via C0's idempotents and the degree count | 1,500–3,000 |
+| P3–P6 (checkPlaceK, checkFibreK, infinity, checkSuppK) | 1,200–2,500 |
+| statements, statement checks, tests | 500–1,000 |
+| **total** | **6,000–11,900** |
+
+This is within §7's C2 row (6,000–12,000). The main risk is P2.
+
+### 12.6 Evidence still to gather before sign-off (proposed)
+
+Done: §12.6a.
+
+### 12.6a The prototype (2026-12-13/14; the lead: "prototype C2's Newton–Puiseux place producer … with the output checked by a transcription of checkFibreK, and record results in the ADR. No library changes.")
+
+`~/scratch/adr65/c2/proto/`: `np.gp` (Newton–Puiseux producer), `wit.gp` (witness completion through C1's maximal basis,
+from the C1 prototype's Round 2), `chk.gp` (an independent transcription of `checkPlaceK`/`checkFibreK`,
+`Risch/GC/Generic.lean` at `origin/main`), `proto.gp` (driver), output `proto.out` (rc = 0); `t5.gp`/`t5.out` (the
+degree-18 retry). Written by a sub-agent of this session (8 GB cap, `nice 19`, no lock); it read every line of
+`proto.out`, and I checked the totals line: **57 PASS, 1 FAIL**. No repository file changed.
+
+| curve | n | finite fibres: places (e, f) | infinity | time |
+|---|---|---|---|---|
+| cusp `Y² − x³` | 2 | `x`: (2,1) | (2,1) | 1 ms |
+| `(Y² − x³)² − x⁷` (two-level recursion) | 4 | `x`: (2,1), (2,1), `N = 21`, `M = 31`; `x − 1`: (2,1), (1,2) | (4,1) | 32 ms |
+| triple point `Y⁴ + Y³ − x²Y + x⁴` | 4 | `x`: four of (1,1); `x² + 1`: (2,1), (1,2); `x² − 1/8`: (2,2) | (1,4) | 84 ms |
+| tacnode `Y⁴ + Y² − x⁴` | 4 | `x`: (1,1), (1,1), (1,2); `x² ± x + 1/2`: (2,2) each | (1,1), (1,1), (1,2) | 33 ms |
+| nodal quartic (§10.9a) | 4 | `x` (node): (1,1), (1,1), (1,2); degree-10 factor: (2,1), (1,2) | (1,4) | 162 s (157 s the degree-10 fibre) |
+| cuspidal quartic (§10.9a.1) | 4 | `x` (cusp): (2,1), (1,2); degree-9 factor: (2,1), (1,2) | (1,4) | 71 s |
+| E1 `Y³ + xY − x⁷ − 1` | 3 | degree-14 factor: (1,1), (2,1) | (3,1) | 3.8 s |
+| `n = 5` nodal (§10.9a.1) | 5 | `x`: (1,1), (1,1), (1,3); **degree-18 factor: not resolved** (places computed; the witness conversion overflowed PARI's thread stack; two retries failed; > 30 min) | (1,1), (1,4) | — |
+
+23 of 24 fibres pass the transcription, each with `Σ e·f = n`. **34 negative controls**, all rejected (on the cusp, the
+two-level curve's `x`-fibre and the nodal quartic's node): wrong `e` (Hensel clause), a wrong `ys` term, a uniformizer of
+order ≥ 2, `z0` and `dinv` perturbed, precision too low, `α` not a root of `π`, `μ` reducible, `resgen` perturbed, a
+missing place (`Σ e·f ≠ n`), a separator vanishing at both places, one vanishing at neither; and at the cusp, no element
+of `K[x, y]` (the power basis's span) has order 1, as D-C2-2 predicts.
+
+*What the prototype changed in §12.2* (items 1–3 and 5 applied in §12.2 v2, 2026-12-14; item 4 recorded there as the observed search range):
+1. **Precision:** `N = max(s, ord den) + 3` and `M = N + s`, with `s = ord_t F_y(x(t), y(t))`; then `z0` is the true
+   coefficient `y_N` and `dinv` is `1/[tˢ]F_y`, so `h` is linear. `M` needs no edge data (v1 said "from the last edge").
+2. **Order of steps:** the checker defines the residue generator `z` as `resgen`'s value, so the producer picks
+   `resgen` first (a small combination of `xᵏbⱼ` whose value has a minimal polynomial of full degree), sets `μ` to that
+   monic minimal polynomial, and only then writes `α`, `c` and `ys` in `z`.
+3. **No grouping step:** rational (Duval) Newton–Puiseux, factoring residual polynomials over the current field, yields
+   exactly one output per place (v1's step 2, grouping conjugate branches, is unnecessary).
+4. **Uniformizers and separators** were found among `xᵏbⱼ`, `k < 2·deg π`, with `K`-rational coordinates (as
+   `unif : List (Poly K)` requires), on every fibre tried.
+5. Fibre factors with non-integral coefficients (e.g. `x² − 1/8`) need an integral monic defining polynomial
+   (`α = w/λ`).
+
+*Caveats.* The transcription uses PARI's `polisirreducible` in place of the irreducibility-certificate system. The cost
+is number-field arithmetic (157 s for a degree-10 fibre; the degree-18 fibre unresolved): the same concern as
+known-debt 44. The totality proof (P1–P6) is untouched by the prototype.
+
+### 12.7 Amendment A: a local primitive element θ and Kummer–Dedekind (signed off 2026-12-14)
+
+**Signed off by the lead (2026-12-14), verbatim:** "D-C2-A signed off (§12.7: A-D1–A-D6, A-S1–A-S6 replacing P1/P2).
+Build in the stated order: A-S4/A-S5 (monogenicity and search totality) first, then Kummer–Dedekind, then the
+Dedekind criterion. Stop rule 15,470. Schultz test goes in the next gate as planned." §12.2 v2's steps 1 and 3 and
+§12.3's P1–P2 are superseded by this section.
+
+The lead (2026-12-14), verbatim: "D-C2-A approved in principle: write §12.7 into ADR 0065 with exact texts, stating
+how θ generating the local ring (index coprime at the place) is ensured or checked at every fibre; then I'll sign
+off and the C2 build can start. Record the degree-18 fibre's 49 minutes as producer speed debt." (Debt: known-debt
+45.)
+
+#### 12.7.1 Why (the finding, starting the build with P2)
+
+D-C2-1's degree count needs two facts about the Newton–Puiseux outputs before `checkFibreK_of_named`
+(`Risch/AlgC/M3/FibreNamed.lean:26`) applies:
+1. `Σ eᵢ·fᵢ = n` over the outputs: Newton-polygon combinatorics through the field tower. Long but elementary.
+2. **Distinct outputs are distinct places.** This is needed twice: a separator for a pair exists only if the two
+   places differ, and item 1 shows completeness only if no place is counted twice. Two outputs over one place would
+   differ by conjugation and reparametrization. Excluding that needs the uniqueness of a place's expansion in its
+   completion, Puiseux's theorem in substance (roots of `F` over the algebraic closure of `k((X))`, which Mathlib
+   does not have). §12.3's P2 ("landing in a distinct factor") assumed it; D-C2-1 was chosen to avoid it.
+
+Amendment A replaces the producer by one whose P2 is Mathlib's Kummer–Dedekind theorem. D-C2-1's idea is kept: the
+idempotents of `O/πO` (its CRT decomposition) and a degree count (`deg Φ = n`). D-C2-2 and D-C2-3 are unchanged:
+witnesses are read through C1's basis, and **the checker, its soundness and every trust-base file are unchanged**.
+
+#### 12.7.2 θ generates the local ring at `π`: what is checked, and why it always succeeds
+
+Notation: `B = (b₀, …, b_{n−1})` is C1's maximal basis (finite fibres; `checkMax`), or `Bi`, the local basis at `t`
+(infinity; `checkMaxAt`). `O` is the integral closure of `K[x]` (of `K[t]_(t)` at infinity). `π` is a monic
+irreducible factor of the discriminant, or `π = t`. `k = K[x]/(π)`.
+
+- **The quantity.** For coordinates `c ∈ K[x]ⁿ`, `θ = Σ cⱼ bⱼ ∈ O`, and `d(θ) := det [coords_B(θⁱ)]_{i<n}`. Since `B` is
+  a `K[x]`-basis of `O` (C1) and `θⁱ ∈ O`, the coordinates lie in `K[x]`, and so does `d(θ)`. Up to a unit,
+  `d(θ)` is the index of `K[x][θ]` in `O` (`disc Φ = d(θ)²·disc B`).
+- **The condition (checked by the producer, at every fibre, before θ is used):** `π ∤ d(θ)`, i.e. `d(θ) mod π ≠ 0`
+  (at infinity: the numerator of `d(θ)` has no factor `t`, and `Bi`'s coordinates have denominators prime to `t`).
+  This is exactly "the index is coprime to `π`", equivalently `O_(π) = K[x]_(π)[θ]`, equivalently `θ̄` generates
+  `O/πO` as a `k`-algebra. **One θ is chosen per fibre**; different fibres may use different θ.
+- **What it gives (A-S1, A-S2).** Adjugate: `d(θ)·bⱼ ∈ K[x][θ]` for every `j`, so `d(θ) ∈ conductor K[x] θ`. With
+  `d(θ) ∉ (π)` and `(π)` maximal, `(conductor K[x] θ).comap (algebraMap K[x] O) ⊔ (π) = ⊤`. This is the hypothesis
+  `hx` of Mathlib's `KummerDedekind.normalizedFactorsMapEquivNormalizedFactorsMinPolyMk` (`#check`ed on the pin).
+- **Why the search always succeeds (A-S4, A-S5).** Over the infinite field `k` (characteristic 0), `O/πO` is
+  generated by one element:
+  1. CRT: `O/πO ≅ Π_P O/P^{e_P}` (`πO = Π P^{e_P}`, Dedekind).
+  2. In each local factor, `θ_P = b + λu`: `b` lifts a primitive element `β` of `L_P/k`, `u` is a uniformizer, and
+     `λ ∈ K` avoids at most one value. Then `g(θ_P)` (`g` the minimal polynomial of `β`) has `P`-order exactly 1,
+     and the filtration `P^j/P^{j+1}` (each one-dimensional over `L_P`) gives `k[θ_P] = O/P^{e_P}`.
+  3. Make the residues' minimal polynomials pairwise distinct by a **trace shift** (v2, as proved,
+     `exists_local`): number the primes over `π` injectively (`idx P`); replace `β_P` by
+     `β_P − Tr(β_P)/f_P + idx P` (`f_P = [L_P : k]`, nonzero in characteristic 0), still primitive, with
+     `−nextCoeff(minpoly β_P) = f_P · idx P`. Equal minimal polynomials would force equal degrees and equal next
+     coefficients, hence equal indices, hence the same prime. Then, for `Q ≠ P`, `g_Q(θ) ∉ P`, and the separating
+     elements `Π_{Q≠P} g_Q(θ)^{e_Q}` combine the local statements (`exists_mem_sub_mem_forall`): `R[θ] + pS = S`
+     (`exists_theta`). (v1 here argued `k[θ̄] ≅ Π k[Y]/(g_P^{e_P})` by dimension; the proof uses the separating
+     elements instead.)
+
+  Hence `d̄(c) := d(Σ cⱼbⱼ) mod π`, a polynomial in `c` over `k` of total degree `≤ D := n(n − 1)/2`, is not the
+  zero polynomial (it is nonzero at the generator's coordinates; the `b̄ⱼ` span `O/πO` over `k`).
+  `MvPolynomial.combinatorial_nullstellensatz_exists_eval_nonzero` (`#check`ed) then gives a point of the grid
+  `{0, 1, …, D}ⁿ ⊂ K` (distinct in characteristic 0) where `d̄ ≠ 0`. **The search ends with this grid, so it never
+  fails.**
+- **What is not checked by the checker, and why that is safe.** `checkFibreK` does not know θ. Soundness never
+  depends on θ (the checker re-verifies `Σ e·f = n`, every place and every separator from the witnesses alone,
+  rule 9c). θ's condition matters only for totality, and there A-S5 makes it unconditional.
+- **Evidence** (`kd.gp` → `kd.out`): a θ with `π ∤ d(θ)` was found on all 25 fibres of the 8 curves (finite and at
+  infinity, including the `n = 5` degree-18 fibre), within at most 7 candidates; the grid was never reached.
+
+#### 12.7.3 Exact texts: the producer's new definitions (untrusted; no trust-base change)
+
+Over `K` with `[Field K] [DecidableEq K] [CharZero K]`, `C : Curve K`, `B : OrderBasis K`, `π : Poly K`:
+
+- **A-D1 `thetaElt B c`**: the element with `B`-coordinates `c : List (Poly K)` (`length = n`).
+- **A-D2 `thetaDet C B c : Poly K`**: the determinant of the `n × n` matrix whose column `i < n` is
+  `coords_B(θⁱ)` (computed with the multiplication table `mtab` of C1's certificate). Over the local basis `Bi`, the
+  same with entries in `K(t)`, returning the numerator and the product of the denominators.
+- **A-D3 `thetaOK C B π c : Bool`**: `nred π (thetaDet C B c) != 0` (at infinity: the numerator's `t`-adic
+  valuation is 0 and the denominators' are 0).
+- **A-D4 `thetaCands n : List (List (Poly K))`**, in this order: the unit vectors `eⱼ`; `eⱼ + k·eₗ` (`j ≠ l`,
+  `k = 1, 2, 3`); `eⱼ + k·x·eₗ` (`j ≠ l`, `k = 1, 2, 3`); then the whole grid `{0, …, D}ⁿ` (`D = n(n − 1)/2`,
+  constant coordinates), lexicographic.
+- **A-D5 `thetaAt C B π : Option (List (Poly K))`**: the first `c ∈ thetaCands C.n` with `thetaOK C B π c`.
+- **A-D6 `fibreTheta`**: with `c := thetaAt …`, `θ := thetaElt B c`, `Φ := charpoly θ ∈ K[x][Y]` (monic, degree
+  `n`). Factor `Φ(α, Y)` over `k = K[z]/(π)` (an integral monic defining polynomial when `π` has non-integral
+  coefficients: `α = w/λ`, §12.2 v2) into `Π g_r^{e_r}`. For each `r`, one place:
+  - `e := e_r`;
+  - the uniformizer `π` if `e_r = 1`, and `g̃_r(θ)` (`g̃_r` a lift of `g_r` to `K[x][Y]`) if `e_r ≥ 2`;
+  - the residue generator `θ + κ·x`, with `κ` the least of `0, 1, …, (f·deg π)²` whose residue has a minimal
+    polynomial over `K` of full degree `f·deg π`; then `μ` is that monic minimal polynomial;
+  - the series: on the θ-model `Φ(x, θ) = 0` at `(α, η_r)` by M4's smooth producer (`placeP`, `ram_hensel`,
+    `normalize_branch`, `taylor_shift_div`; these use smoothness only through `Φ_x(α, η) ≠ 0` when `e ≥ 2`,
+    survey G). Then `y(t) := r(x(t), θ(t))`, where `y = Σ rᵢ(x) θⁱ` and the denominators of the `rᵢ` divide a power
+    of `d(θ)`, so they are prime to `π`;
+  - the precision of §12.2 v2: `N = max(s, ord den) + 3`, `M = N + s`;
+  - the witnesses written in `z` (§12.2 v2 step 2).
+  The separator for the pair `(r, r')` is `g̃_r(θ)`.
+
+  `none` from `thetaAt` cannot happen (A-S5); the producer returns `none` on it anyway (no partial function).
+
+#### 12.7.4 Exact texts: statements to prove (replacing §12.3's P1–P2; P3–P6 keep their roles)
+
+- **A-S1 `thetaDet_smul_mem`**: `thetaDet C B c • b ∈ Algebra.adjoin K[X] {θ}` for every `b ∈ O`.
+- **A-S2 `conductor_sup_of_thetaOK`**: `thetaOK C B π c = true → (conductor K[X] θ).comap (algebraMap K[X] O) ⊔
+  Ideal.span {π} = ⊤`.
+- **A-S3 `kd_prime`** (v2, as proved; the form A-S6 needs): under A-S2, for a monic irreducible `ḡ` with
+  `ḡᵉ ∣ minpoly R θ mod p` (`e ≥ 1`), `P := span(pS ∪ {g(θ)})` is a prime of `S`, `P ≠ ⊥`, and `pS ≤ Pᵉ` (Mathlib's
+  `KummerDedekind.normalizedFactorsMapEquivNormalizedFactorsMinPolyMk`, `…_symm_apply_eq_span`,
+  `…emultiplicity_factors_map_eq_emultiplicity`). *Not proved, and not needed for totality:* the full bijection
+  with `ramificationIdx = multiplicity` and `inertiaDeg = deg g` (v1's text). The checker re-reads `e` and `f` from the
+  witnesses' series, and `Σ e·f = n` is the degree of `Φ mod π`.
+- **A-S4 `exists_theta`** (v2 name): some `θ ∈ S` has `R[θ] + pS = S` (§12.7.2, items 1–3).
+- **A-S5 `thetaAt_isSome`**: `(thetaAt C B π).isSome`, from A-S4, `d̄`'s degree bound and the Combinatorial
+  Nullstellensatz. (Abstract core proved: `exists_grid_theta`; the executable bridge is next, §12.8.)
+- **A-S6 `dedekind_unif`** (Dedekind's criterion, one direction; v2, as proved): under A-S2, with `p = (π)`,
+  `minpoly R θ = gᵉ·h + π·F₁`, `ḡ` monic irreducible and coprime to `h̄`, and `e ≥ 2`: `g(θ) ∉ P²` and `F₁(θ) ∉ P`.
+  On `R = K[x]` this gives `Φ_x(α, η) = π′(α)·F₁(α, η) ≠ 0` at a root `η` of `g` (the specialization, §12.8).
+- **P3′** (each place passes `checkPlaceK`), **P4′** (`checkFibreK` by `checkFibreK_of_named`, with `Q r := P_g`
+  and the separators of A-D6), **P5′** (infinity, on `C.atInf` with `Bi`), **P6′** (`checkSuppK`): as §12.3's P3–P6,
+  with the places from A-S3.
+- **Removed:** P1 (Newton–Puiseux termination) and P2 (branches ↔ places).
+
+Hypotheses inherited unchanged: factoring over `k` (`FactorDeliverable`, as M4) and C1's certificates.
+
+#### 12.7.5 Evidence (`~/scratch/adr65/c2/proto/`; PARI, `nice 19`, capped, no lock; no repository file changed)
+
+- `kd.gp` → `kd.out`. On all 25 fibres of the 8 curves:
+  - θ was found (§12.7.2);
+  - the Kummer–Dedekind `(e, f)` lists have `Σ e·f = n` and equal Newton–Puiseux's on every fibre §12.6a resolved;
+  - the θ-model is smooth at every `e ≥ 2` factor (A-S6's conclusion, 25 of 25).
+
+  Place-finding takes milliseconds per fibre (2.3 s on the degree-18 fibre).
+- `kdw.gp` → `kdw.out`: full witnesses by the θ-route, checked by `chk.gp`, the same `checkFibreK` transcription
+  as §12.6a:
+  - **22 of 22 fibres attempted pass** (all curves except the `n = 5` curve's degree-18 fibre and its infinity);
+  - the degree-18 fibre's witness completion did not finish in the run's 90-minute limit, so the run stopped before
+    the `n = 5` infinity fibre (Newton–Puiseux passed that one in §12.6a).
+- **The degree-18 retry (Newton–Puiseux, `t8.gp` → `t8.out`)**: with `threadsizemax` and `parisizemax` set on the
+  `gp` command line (set inside the script they were ignored: `t6`, `t7`), the places `(2, 1)` and `(1, 3)` were
+  found in 49 min. The checker step did not complete: the run's 2-hour limit expired during it (`rc=124`; corrected
+  2026-12-14, after the run finished). **Recorded as a prototype limitation and as known-debt 45.**
+
+#### 12.7.6 Estimate (amendment A)
+
+| piece | lines |
+|---|---|
+| A-D1–A-D5 (executable), A-S1, A-S2 | 600–1,200 |
+| A-S3: Kummer–Dedekind transported to `OC C`; places, `e`, `f`, `P = (π, g̃(θ))` | 800–1,500 |
+| A-S4, A-S5: the monogenic fibre algebra, the grid | 900–2,000 |
+| A-S6: Dedekind's criterion, one direction | 400–900 |
+| A-D6: series from M4's smooth producer on the θ-model, localized at `π`; `y` transported | 900–1,800 |
+| P3′–P4′ | 1,000–2,000 |
+| P5′–P6′ | 600–1,200 |
+| statements, statement checks, tests | 500–1,000 |
+| **total** | **5,700–11,600** |
+
+This is within §12.5's 6,000–11,900. The stop rule (15,470) is unchanged. The main risk moves from Puiseux-type
+uniqueness (not in Mathlib) to A-S4, which is finite-algebra work. **Build order, riskiest first:** A-S4/A-S5, then
+A-S3, then A-S6, then the rest.
+
+#### 12.7.7 Decision D-C2-A (for the lead's sign-off)
+
+Adopt amendment A: §12.2 v2's steps 1 and 3 (Newton–Puiseux; witness search) are replaced by A-D1–A-D6, and §12.3's
+P1–P2 by A-S1–A-S6, as written above. Steps 2, 4 and 5 of §12.2 v2 (residue generator first, precision, infinity)
+stay. D-C2-2 and D-C2-3 are unchanged.
+
+### 12.8 The C2 build (branch `adr65-c2b`, worktree `~/scratch/wt-adr65c2b`)
+
+**Checkpoint 1 (2026-12-14; accepted by the lead, who asked for §12.7's texts to match: done, A-S3 and §12.7.2 item 3 v2): the abstract mathematics of amendment A is proved, in the signed order.** New files in
+`Risch/GC/C2/`, imported from `Risch.lean`. Every theorem is general: `R`, `S` arbitrary, with `S` Dedekind and
+finite over `R`, `p` maximal, `R ⧸ p` of characteristic 0. No project types yet. No `sorry`. `#print axioms` on
+`exists_grid_theta`, `kd_prime`, `dedekind_unif`, `conductor_sup_eq_top`: `propext, Classical.choice, Quot.sound`.
+
+| statement | Lean | file | lines |
+|---|---|---|---|
+| A-S4: `S ⧸ pS` is monogenic (`R[θ] + pS = S`) | `exists_theta`; F1 `pow_le_span_sup`, F2 `exists_mem_sub_mem_pow'`, F3 `taylor_unif`, F4 `exists_mem_sub_mem_forall`, local data `exists_local'` | `Mono.lean`, `MonoLocal.lean` | 156 + 260 |
+| A-S5 (abstract): the determinant form and the grid | G1 `det_pow_notMem`; G2 `exists_grid` (generic determinant `gdet`, degree `≤ n(n − 1)/2` per variable, Combinatorial Nullstellensatz); `exists_grid_theta` | `Grid.lean` | 227 |
+| A-S1, A-S2 | `det_smul_mem_adjoin`, `conductor_sup_eq_top` | `Conductor.lean` | 57 |
+| A-S3 (the part used) | `kd_prime`: `P = span(pS ∪ {g(θ)})` is a nonzero prime with `pS ≤ Pᵉ` | `Dedekind.lean` | 134 (with A-S6) |
+| A-S6 | `dedekind_unif`: for `e ≥ 2`, `g(θ) ∉ P²` and `F₁(θ) ∉ P` (`minpoly = gᵉh + πF₁`) | `Dedekind.lean` | |
+| **total** | | | **834** |
+
+Notes:
+- A-S3 is proved in the form A-S6 and the witnesses use, not the whole bijection. That a factor's multiplicity is
+  the ramification index and its degree is `f` is not needed for totality. The checker re-reads `e` and `f` from the
+  series, and the count `Σ e·f = n` is the degree of `Φ mod π`.
+- The trace normalization (`exists_local`: `−nextCoeff(minpoly) = deg · index`) is how distinct primes get distinct
+  residue minimal polynomials. It replaces §12.7.2's "choose `β_P` with pairwise distinct minimal polynomials" with a
+  choice the proof can name.
+- Against §12.7.6: A-S4/A-S5 at 643 lines, under the 900–2,000 estimate; A-S1/A-S2, A-S3, A-S6 at 191 lines so far.
+  The bridges to the project's types (below) are still to come and belong to the same rows.
+
+**Next (in order):**
+1. Instantiate at `R = K[X]`, `S = OC C`, `p = (π)` (and `C.atInf`, `t`). Also `minpoly = charpoly` when the index is
+   nonzero, and `F₁(θ) ∉ P ⇒ Φ_x(α, η) ≠ 0`.
+2. The executable A-D1–A-D5 (`thetaDet` against `Basis.det`) and `thetaAt_isSome`.
+3. A-D6 and P3′–P6′.
+
+**Progress 2 (2026-12-14): specialization and the θ search are done** (branch `adr65-c2b`, commits `9cab43d4` …
+`8ecdec39`; no `sorry`):
+- `Theta.lean` (A-D1–A-D5, executable): `powC`, `thetaMat`, `thetaDet` (`mdet`), `thetaOK`, `thetaSmall`,
+  `gridSearch` (depth-first, lazy), `thetaAt`; `thetaOK_of_thetaAt`, `gridSearch_isSome`.
+- `ThetaBridge.lean`: `bOC` (the checked basis as a Mathlib basis of `OC C`), `toPoly_thetaDet`, `thetaOK_iff`;
+  **`thetaAt_isSome`** (A-S5 at a finite fibre: the search never fails).
+- `ThetaModel.lean`: `thetaCurve` (A-D6's `Φ` by Cramer with exact division); `thetaCurve_toPoly`
+  (`Φ = minpoly K[X] θ` when the index is nonzero), `thetaCurve_irreducible`.
+- `ThetaSmooth.lean` (A-S6 specialized): **`thetaCurve_locSmooth`**, so the θ-model satisfies M4's local smoothness
+  at `π`.
+- M4 refactor (`da30f899`): M4's place and fibre lemmas take `LocSmooth D π`, a local hypothesis, instead of
+  `SmoothProjP`; `SuppFactsP`'s statements are unchanged.
+- C2 library lines so far: 1,449, plus about 15 net in M4.
+
+**Next: P3′–P4′.** M4's fibre producer runs on the θ-model at `π`; each place witness is transported to `C`. The
+transport keeps `x(t)`, sets `y(t) = r(x(t), θ(t))`, and re-expresses `unif`, `resgen` and the separators in `B`'s
+coordinates through `powC`. A general completeness lemma then says that a witness built from a true expansion, with
+enough precision, passes `checkPlaceK` through any basis. It uses the Hensel conjuncts (`ram_hensel` with
+`e := s + 1`, `hensel_conj_of`) and the order readings (`sord_eq_of_approx`). The precision is set from
+`e·(v_π(disc) + v_π(Dall))`.
+
+**Progress 3 (2026-12-14): P3′'s core is proved** (`Complete.lean`, `cb8b334d`): `checkPlaceK_of_series`, a
+completeness lemma for the place check through any basis `B`, stated with true series. C2 library lines: 1,596.
+
+**The transport plan (P3′, the rest).** For each place `wθ` that M4's producer gives on the θ-model at `π`:
+1. `Yθ`, the exact `θ`-series: the Hensel root of `wθ`'s check (`exists_hensel_root`). `εθ : FF(Cθ) → L((t))`.
+2. `χ : FF(Cθ) ≃ FF C`, `Y ↦ θ` (`thetaCurve_toPoly`; bijective because `y ∈ K(x)[θ]`), and `ε_C := εθ ∘ χ⁻¹`.
+3. `ys_C`: `y = Σ ρᵢ(x) θⁱ` with `ρ = V⁻¹c`, where `c` is `y`'s `B`-coordinates (polynomial, by Cramer from `B`'s
+   matrix) and `V` is `thetaMat`; the denominator is `d(θ)`, and `d(α) ≠ 0`. Executable: the truncated series of
+   `Σ (adj V·c)ᵢ(x(t)) θ(t)ⁱ` times the inverse of `d(x(t))` (a new `sinvT`, with an `Approx` lemma).
+4. `unif`, `resgen` and the separators: `wθ`'s `powBK`-coordinates `v` become `B`-coordinates by
+   `toB v = Σ vᵢ·powC u i`. The values agree (`zOC (toB v) = χ(v(x, Y))`), so
+   `numT C B w Y_C (toB v) = ε_C(element)·denT`, with the element's series of order `1` (or value `z`) read back
+   from `wθ`'s check (`sord_approx`).
+5. Precision. `s = ord ε_C(F_y(y)) ≤ e·v_π(N(F_y(y)))`, by `Algebra.dvd_algebraMap_intNorm_self`. The norm is
+   computable as the determinant of multiplication by `F_y(y)` in the `y`-power basis. `ord denT = e·v_π(Dall)`.
+   `M4`'s producer is called with `N` above both.
+6. P4′: `checkFibreK_of_named` on the transported places, the degree sum carried over from `Cθ`'s fibre
+   (the same `e` and `μ`), and the separators transported as in item 4.
+
+**Progress 4 (2026-12-14): P3′ is proved.** `placeTr_check` (`PlaceTrCheck.lean`, `4374744b`; axioms `propext,
+Classical.choice, Quot.sound`). A place witness that M4's producer gives on the θ-model, once transported
+(`placeTr`), passes `checkPlaceK` on `C` through C1's basis `B`. Its hypotheses: the θ-witness's own check, `thetaOK`,
+and the precision `NC ≥ e·(deg N(F_y(y)) + deg D) + 3`. The pieces:
+- `Expand.lean`: what any expansion gives;
+- `ThetaExp.lean`: `chiTheta`, `exists_expansionY`;
+- `ThetaEps.lean`: `det_mul_y`, `epsC_props`;
+- `ToB.lean`: `toB`, `readings_of_check`;
+- `Bound.lean`: `order_aeval_le`, `order_le_norm`;
+- `NormFy.lean`: `normFyE` as the norm;
+- `SeriesInv.lean`, `YCoords.lean`, `Assemble.lean` (`epsC_int`), `TransportDefs.lean`.
+
+C2 library lines: 2,890, plus about 15 net in M4.
+
+**Design note for P5′ (infinity), producer side only.** C1 gives at infinity a basis `Bi` maximal at `t` only
+(`checkMaxAt`), while P3′'s transport uses a globally maximal basis (`span_eq_integralClosure`, `exists_coords`). The
+producer will compute a **global** maximal basis of `C.atInf` with C1's global producer. That basis passes `checkMaxAt`
+(`checkMaxAt_of_checkMax`), so `checkSuppK` accepts it as `Bi`, and the finite-fibre machinery applies unchanged at
+`π = t`. The checker and the certificate format are unchanged. The cost is C1's producer run on `C.atInf`
+(known-debt 44's concern).
+
+**Next:** P4′ (the fibre: M4's `fibreP` on the θ-model, places by `placeTr`, separators by `toB`, `checkFibreK` from
+the θ-fibre's check), then P5′ and P6′ (`supportC`, `checkSuppK`).
+
+**Progress 5 (2026-12-14): P4′, P5′ and P6′ are proved; C2's totality holds over `ℚ`.** All have axioms `propext,
+Classical.choice, Quot.sound` and no `sorry`:
+- **P4′** `checkFibreK_fibreTr` (`FibreC2.lean`, `da5f834d`): M4's θ-fibre, once transported (`fibreTr`: places by
+  `placeTr`, separators by `toB`), passes `checkFibreK` on `C` through `B`.
+- **The finite-fibre producer** `fibreC2` with `checkFibre_fibreC2` (`FibreProd.lean`, `5e66bc68`). For **any** monic
+  irreducible `π ∈ ℚ[x]`, `thetaAt` finds `u` (A-S5); M4's `fibreP` runs on `thetaCurve` at precision `NC + 1`, with
+  `NC := n·(deg normFyE + deg denExcept) + 3`; `fibreTr` transports the result, which then passes `checkFibreK`.
+  - M4's lemmas are used under local smoothness: `checkFibre_fibreP_loc` and `fibreP_ys`, from
+    `thetaCurve_locSmooth`.
+  - The bound `e ≤ n` comes from the checker's degree sum (`e_le_of_checkFibreK`).
+  - Since `π` is arbitrary, C6 can reuse the lemma over the integrand's poles (M4's `supportP` uses `V`'s factors).
+- **P5′ and P6′** `supportC2` with `supportC2_total` (`SupportC2.lean`, `66bedcb8`). For every curve over `ℚ` with
+  `2 ≤ n`, `low.length = n` and `F` irreducible over `ℚ(x)`, `supportC2` returns bases and a support that
+  `checkSuppK` accepts:
+  - the bases are C1's global producer `finite` on `C` and on `C.atInf` (the design note of progress 4: the global
+    basis at infinity passes `checkMaxAt`);
+  - the fibres are `fibreC2` over the monic irreducible factors of the discriminant (`factorQ`), and over `t` on
+    `C.atInf`;
+  - the factors' distinctness comes from `factorQ_spec`.
+- **Scope as built:** over `ℚ` only. M4's place producer `fibreP` is over `ℚ`; C6's `Kᵢ` will need its number-field
+  counterpart. The checker, the certificate format and the trust base are unchanged (D-C2-3).
+
+**Tests** (`Test/Adr65C2.lean`, `3963f34f`; 33 s, peak RSS 4.6 GB):
+- `supportC2` on the cusp `y² = x³` passes the real `checkSuppK`, with the places `(e, f) = (2, 1)` over `x = 0` and at
+  infinity.
+- `fibreC2` at the tacnode `y⁴ + y² − x⁴` over `x = 0` passes `checkFibreK`, with three places `(1,1), (1,1), (1,2)`.
+- The θ from `thetaAt` passes `thetaOK`.
+- Negative controls, all rejected: `e` relabelled to 1, a `y`-coefficient perturbed, the place dropped, the separators
+  emptied, and `θ·x` (whose index is divisible by `x`).
+
+**Timings** (interpreted `#eval`, scratch, no lock), for one fibre over `x`:
+
+| curve | places | time |
+|---|---|---|
+| two-level `n = 4` | `(2,1)²` | 77 s |
+| triple point | `(1,1)⁴` | 35 s |
+| tacnode | `(1,1)², (1,2)` | 19 s |
+
+Whole support: the cusp in 0.13 s; the tacnode (three fibres plus infinity) in 63 s. These belong to the producer-speed
+debt (known-debt 45). The precision `NC` is a proof bound and is generous: the two-level curve carries 123 coefficients
+per place.
+
+**Size:** C2 library lines 3,472, plus about 15 net in M4; the stop rule is 15,470.
+
+**Remaining for C2:**
+- lemma-map rows for A-S1–A-S6 and P3′–P6′;
+- factoring the setup that `placeTr_check` and `placeTr_data` duplicate (about 120 lines; untrusted proof code);
+- the gate, with the Schultz test (`m3-schultz`, `acfdf276`) batched in.
+
+CG's obligation (§13.3) waits for CG.
+
+## 13. Genus 0 (added at the lead's request, 2026-12-13)
+
+### 13.1 Status today (survey H)
+
+| milestone / class | genus 0 today | evidence |
+|---|---|---|
+| M1/M2 (ADRs 0054, 0058) | out of scope: `superM1` needs `supGenus ≥ 1`; `refused .outOfScope` | `Risch/G5/Defs.lean:36-39`, `Test/Adr54.lean:101` |
+| M3 (ADR 0060, K1) | out of scope: `kumSqf` needs `kumGenus ≥ 1` after the `S·Qⁿ` normalization; "genus 0 is not needed" (ADR 0060 :145-147) | `Risch/AlgC/M3/Scope.lean:29-32, 62-68`; `RunK1.lean:331-338`; `Test/Adr60S1Tests.lean:30, 41` |
+| M4 (ADR 0062, P) | lines and conics excluded by `ClassPShape`'s `3 ≤ C.n`; smooth `n ≥ 3` has genus ≥ 1; non-P inputs fall to `integrateM3`, so `outOfScope` (inferred) | `Risch/AlgC/M4/TopDefs.lean:57-58`; `Test/Adr62NormTests.lean:227` |
+| C (this ADR) | `SC` (§5) has **no genus conjunct**, so genus 0 is formally in scope; CK′ is vacuous at `g = 0` (§10.6); no stage covered it until this section | §5, §10.6 |
+| older routes G0-Q, G0K, G0-F, G0X (ADRs 0009, 0012, 0031, 0028) | checkers for parametrization certificates from Python producers; no completeness; conics without a ℚ-point only over `ℚ(√d)` (G0K: 122 of 152 such conics answered) | `Risch/G0*/` |
+| README | "Not covered: algebraic integrands on curves of genus 0" | `README.md:46` |
+
+So genus 0 is today the one class of absolutely irreducible curves that every AlgC milestone refuses, and class C's
+scope must either handle it or exclude it explicitly.
+
+### 13.2 The mathematics
+
+On a genus-0 curve every degree-0 divisor is principal (Riemann's inequality: `ℓ(D) ≥ deg D + 1 − g = 1`), so every
+integrand has an elementary integral; the answer is always `integral`. Two routes:
+- **(R) Through the general algorithm.** C6's order search succeeds at `N = 1` on genus 0 (Davenport's FIND-ORDER
+  "can always return 1", `notes/research/v2-scope.md:202`), and the principal-divisor search (`L(D)` with C5's
+  Riemann's inequality for the normalization) finds the function. No parametrization, and no constant extension beyond
+  the residues' field: a `K`-rational degree-0 divisor principal over `K̄` is principal over `K` (`Pic⁰` is trivial).
+  The theorem needs Riemann's inequality for the normalization (C5 already plans it).
+- **(P) By parametrization** (the lead's list). Find `K(C) ≅ K(t)` explicitly and reduce to rational integration:
+  - *a line* (`n = 1` after the front end, or `deg F = 1` in `y`): trivial;
+  - *a conic*: with a rational point, lines through it; without one, Legendre's algorithm either finds a point or
+    certifies none, and then the conic has a point over a quadratic extension (intersect with any rational line), so
+    the parametrization and the rational integration run over `K(√d)`;
+  - *a singular rational curve of degree `n`*: the adjoint curves of degree `n − 2` through the singular points (with
+    the multiplicities the conductor prescribes) cut a linear system of dimension 1 after fixing `n − 3` simple points,
+    giving the parametrization; in this ADR's terms, the adjoint conditions are read off C1's integral basis, and the
+    parametrization is `L(P)` for a degree-1 place `P` (dimension 2 by Riemann–Roch), or `L(−K/2)`-type for a conic
+    model when no degree-1 place exists (`−K` has degree 2 and is always rational).
+  The answer is then pulled back through the checked birational map (C7's machinery).
+
+### 13.3 Where it fits, and the theorem shape
+
+- **Placement.** After C2 (it needs C1's basis and C2's places: a degree-1 place, `L(D)` computations) and C5's
+  Riemann's inequality; before C6's `completeOn_MC`, so that the headline covers genus 0. Proposed as a stage **CG**
+  between C5 and C6 (route R folds it into C6 instead; route P is its own stage).
+- **Theorem shape** (with the scope `SC` unchanged, no genus conjunct):
+  `integral_of_genus0 : SC inp → genusMC inp = 0 → ∃ a, integrateMC inp = .integral a ∧ <a checks as an antiderivative>`,
+  i.e. on genus-0 inputs the run never answers `notElementary` (nor refuses, nor `unknown`). With route R this is a
+  corollary of C6's completeness plus "every degree-0 divisor is principal"; with route P it is the rational
+  integrator's completeness transported through the parametrization.
+- **Decision D-C2-G: route R, signed off by the lead (2026-12-14)**; CG sits between C5 and C6 as proposed.
+  **Obligation for CG (the lead):** early in CG, check which of C5's and C6's hypotheses silently assume genus ≥ 1
+  (e.g. CK′'s vacuity at `g = 0`, §10.6; any `1 ≤ genus` in a scope or a lemma), and list them in CG's design.
+- *Original text of the decision (v1):* route R (no parametrization; genus 0 handled by the general algorithm, with the
+  never-`notElementary` corollary) or route P (explicit parametrization, the lead's list). Recommendation: **R** for
+  the headline (it needs no Legendre, no adjoint curves, and no constant extension), with P as an optional later
+  stage if explicit rational parametrizations are wanted for presentation.
+
+### 13.4 Rough estimate
+
+| route | content | lines |
+|---|---|---|
+| R | the corollary `integral_of_genus0` from C6's completeness and Riemann's inequality (C5); genus from the δ's (C1); tests on lines, conics with and without ℚ-points, the nodal cubic | 800–2,000 (beyond C5/C6) |
+| P | lines and conics with a point 500–1,000; Legendre's algorithm with a proof (find a point or certify none) 1,500–3,000; parametrization over `K(√d)` 500–1,000; singular rational curves via `L(P)` / adjoints 1,500–3,000; transport through the birational map 800–1,500 | 4,800–9,500 |
+
+These are rough: no prototype and no survey of the rational integrator's transport interface yet.
