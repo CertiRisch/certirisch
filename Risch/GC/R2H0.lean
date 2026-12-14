@@ -583,4 +583,63 @@ theorem trager_run_facts (C : Curve K) (hA : AbsIrr C) (hn2 : 2 ≤ C.n) (hl : C
 
 end Run
 
+section Const0
+
+variable (C : Curve K) (Bi : OrderBasis K) (m : Fin C.atInf.n → Fin C.atInf.n → Fin C.atInf.n → Polynomial K)
+  (hm : ∀ i j, Bi.elemR C.atInf i * Bi.elemR C.atInf j =
+    ∑ k, algebraMap (RatFunc K) (FF C.atInf) (algebraMap (Polynomial K) (RatFunc K) (m i j k)) * Bi.elemR C.atInf k)
+  (o : Fin C.atInf.n → Polynomial K)
+  (ho : (1 : FF C.atInf) = ∑ j, algebraMap (RatFunc K) (FF C.atInf) (algebraMap (Polynomial K) (RatFunc K) (o j)) *
+    Bi.elemR C.atInf j)
+
+include hm ho in
+/-- **The `δ = 0` element is a nonzero constant** (`k = 0`: it lies in `H⁰`, which is `K`). -/
+theorem const_of_k0 (hA : AbsIrr C) (hn2 : 2 ≤ C.n) (hl : C.low.length = C.n) [Nontrivial (FF C)]
+    (hdet : (ofL (numMat Bi C.n) C.n C.n).det ≠ 0) (hden : ∀ j : Fin C.n, lget Bi.den j ≠ 0)
+    (W : List (Elt K)) (hW : W.length = C.n) (hd : ∀ i : Fin C.n, (W.getD i ([], 1)).2 ≠ 0)
+    (hspan : ∀ x : FF C, IsIntegral (Polynomial K) x ↔ x ∈ eltSpan C C.n W)
+    (hli : LinearIndependent (RatFunc K) (fun j : Fin C.atInf.n => Bi.elemR C.atInf j))
+    (hRM : (RM Bi C.infExp C.n W).det ≠ 0)
+    (hN : (Matrix.of fun i j : Fin C.n =>
+      (RM Bi C.infExp C.n W i j).coeff (kv (Bi := Bi) (E := C.infExp) (n := C.n) W i)).det ≠ 0)
+    (i0 : Fin C.n) (hk : kv (Bi := Bi) (E := C.infExp) (n := C.n) W i0 = 0) :
+    ∃ c : K, c ≠ 0 ∧ eltVal C (W.getD i0 ([], 1)) = algebraMap K (FF C) c := by
+  set mk : Fin C.n → ℕ := fun i => (kv (Bi := Bi) (E := C.infExp) (n := C.n) W i + 1).toNat
+  have hmem : eltVal C (W.getD i0 ([], 1)) ∈ H0 C Bi m hm o ho := by
+    rw [mem_H0_iff C Bi m hm o ho hdet hden W hd hspan hli hN]
+    refine ⟨Pi.single i0 1, fun i hi => ?_, ?_⟩
+    · by_cases h : i = i0
+      · subst h; rw [Pi.single_eq_same, Polynomial.natDegree_one, hk]; rfl
+      · exact absurd (Pi.single_eq_of_ne h _) hi
+    · rw [Finset.sum_eq_single i0 (fun i _ hi => by rw [Pi.single_eq_of_ne hi, zero_smul]) (by simp),
+        Pi.single_eq_same, one_smul]
+  -- `H⁰` is finite-dimensional (the image of the degree-bounded coefficients)
+  set Ψ := coefMap C W mk
+  have hrange : LinearMap.range Ψ = Subalgebra.toSubmodule (H0 C Bi m hm o ho) := by
+    ext x
+    rw [LinearMap.mem_range, Subalgebra.mem_toSubmodule, mem_H0_iff C Bi m hm o ho hdet hden W hd hspan hli hN]
+    constructor
+    · rintro ⟨a, rfl⟩
+      exact ⟨fun i => (a i : Polynomial K), fun i => (deg_iff_degreeLT _ _).2 (a i).2, rfl⟩
+    · rintro ⟨a, hdeg, rfl⟩
+      exact ⟨fun i => ⟨a i, (deg_iff_degreeLT _ _).1 (hdeg i)⟩, rfl⟩
+  have : FiniteDimensional K (H0 C Bi m hm o ho) := by
+    rw [← Subalgebra.finiteDimensional_toSubmodule, ← hrange]
+    exact LinearMap.finiteDimensional_range Ψ
+  have hint : IsIntegral K (⟨_, hmem⟩ : H0 C Bi m hm o ho) := IsIntegral.of_finite K _
+  have hint' : IsIntegral K (eltVal C (W.getD i0 ([], 1))) := by
+    have := hint.map (H0 C Bi m hm o ho).val
+    simpa using this
+  obtain ⟨c, hc⟩ := Algebra.mem_bot.1 (const_of_integral C hA hn2 hl _ hint')
+  refine ⟨c, fun h0 => ?_, hc.symm⟩
+  rw [h0, map_zero] at hc
+  have := comb_eq_zero C Bi hdet hden W hd hli hRM (Pi.single i0 1) (by
+    rw [Finset.sum_eq_single i0 (fun i _ hi => by rw [Pi.single_eq_of_ne hi, zero_smul]) (by simp),
+      Pi.single_eq_same, one_smul, ← hc])
+  have h1 := this i0
+  rw [Pi.single_eq_same] at h1
+  exact one_ne_zero h1
+
+end Const0
+
 end Risch.GC.R2
