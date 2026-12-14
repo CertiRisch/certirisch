@@ -914,10 +914,17 @@ Each is checked against the route's own identity by a proved rewriting lemma (`c
 - Path tests: AC-2c `path_rat_log_all` on `(−1, 1)` and `path_rat_log_all'` on `(2, 3)`; AC-2a `path_M3_interval`
   (milestone 3 on `inpI`, `y = √(1 + x³)` continued on `(−1/2, ∞)`, answer pinned by `#guard`, a stand-in); AC-2b
   `path_g0x_branch`, `path_g0x_not_other`.
-- **Not done: path inputs for the other six routes** (g0, sub, g0f, g0k, sq, gc). §10.4 planned one per route, reusing
-  the corpora's inputs and producers. These are pending (§11.8).
-- `python3 scripts/test_adr68_statements.py`: **passed** (2 positive, 30 negative controls; path check 17 statements
-  and `#guard`s, 4 negative controls), 2m17s. AC-2's new rows (established pattern, logic unchanged): pins of
+- Route path tests (`Test/Adr68Routes.lean`): corpus inputs copied verbatim with their producers, a `#guard` that
+  `routeExpr6` answers through the route's `integral` constructor, and the route statement applied at a real point
+  (`cbridge`: the realization sends the integrand to the germ of its real reading): **sq** `√x/√(1 − x)` at `1/2`
+  (`Test/Route2Sq01.lean`), **g0k** `x³/√(3x² − 4x⁴)` at `1/2` over `ℚ(i)` (`Test/Route2G0k03.lean`), **g0f**
+  `x·√(x + 1)` at `0` (`Test/G0FRouteChecks.lean`); with g0x (above), four of the seven routes.
+- **Not done: path inputs for g0, sub and gc.** g0's corpus entries are large (`Test/Adr46Path.lean`'s stand-in, A7-D3:
+  no kernel form fits 12 GB, and the interpreted run of its producers' data is the corpus file itself); no routed gc
+  `integral` input with its `ProducerGC` data exists in the tests (`Test/Adr45Checks.lean` runs `rischGC5b` on curve
+  inputs, not through `routeExpr6`); sub likewise has no small routed entry. Pending (§11.8).
+- `python3 scripts/test_adr68_statements.py`: **passed** (2 positive, 30 negative controls; path check 23 statements
+  and `#guard`s, including `Test/Adr68Routes.lean`'s, 4 negative controls), 2m09s. AC-2's new rows (established pattern, logic unchanged): pins of
   `branchFn` (`/2`), `algJumpLattice` (`πi`), `logFormGerm` (no coefficients), `exclAlg` (no log zeros); AC-2c without
   `hpole` (false for `1/x` on `(−1, 1)`); AC-2a-S without `hTJ` (false on `y² = x`, `g = (3/2)y` on `(−1, 1)`: `Y`
   jumps at 0 and `g` has no antiderivative there); AC-2a-S with `2g` (false on `inpI`); AC-2a-E with `Z = ∅`; AC-2b-L
@@ -969,8 +976,7 @@ build)" --draft ~/scratch/adr68/ac2/AllAC2.lean` (the two library files concaten
 ### 11.8 Open before the gate
 
 1. The lead's sign-off of §11.3's route fills and of §11.2's statement shape and g0f's realization.
-2. Path inputs for the six other routes (§11.5): from `Test/Adr46Path.lean` (g0), `Test/G0FRouteChecks.lean` (g0f),
-   `Test/Route2G0k01.lean` (g0k), `Test/Route2Sq01.lean` (sq), `Test/Adr32BChecks.lean` (gc); sub from the RouteNorm
-   corpus. Estimate +300–500 lines (data copied from the corpus files, `#guard` on `routeExpr6`'s constructor, the
-   route statement applied with `hdef` discharged at a real point).
+2. Path inputs for g0, sub and gc (§11.5). g0 and sub from the RouteNorm corpus (large entries); gc needs a routed
+   input with its `ProducerGC` data, which the tests do not have yet (the spike producer would make one). Estimate
+   +200–400 lines, or record them as stand-ins as A7 did for g0 (A7-Q3).
 3. The gate (`scripts/ci_local/gate_merge.sh adr68-ac2-build`).
