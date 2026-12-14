@@ -148,6 +148,9 @@ its scope, and refusals that mean what they say. The answers hold in every reali
 In every milestone the integrand is `(Σ numᵢ(x)·yⁱ)/den(x)` with `den ≠ 0`, on a curve over `ℚ`.
 The curve is superelliptic in milestones 1–3; milestone 4 adds smooth plane curves.
 
+The input is an `AlgInput`: the curve and the integrand's coefficients in `y`, given directly, not a
+typed expression. No expression front end reaches these runs yet (known debt 46 and 48).
+
 | Milestone | Headline | Curves |
 |---|---|---|
 | 1 (ADR 0054) | `completeOn_M1` (*pinned*) | `yⁿ = T(x)`, `T` squarefree, `gcd(n, deg T) = 1`, genus ≥ 1; every residue rational; a rational base point found |
