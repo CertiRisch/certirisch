@@ -686,4 +686,115 @@ theorem RM_set_row (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (W : List (Elt K))
 
 end Step
 
+section Step2
+
+variable {Bi : OrderBasis K} {E n : ℕ}
+
+set_option maxHeartbeats 800000 in
+/-- **One Trager step:** the determinant is kept, the coefficient at `i₀` is `1`, and `Σ k` rises by at least 1. -/
+theorem trager_step_spec (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (W : List (Elt K)) (hW : W.length = n)
+    (hd : ∀ e ∈ W, e.2 ≠ 0) (hdetW : (RM Bi E n W).det ≠ 0) (c : List K)
+    (hc : leftKernel ((W.map fun e => kRow (locCoords (mkSolver (numMat Bi n) n) Bi E n e)).map (·.2)) n = some c) :
+    let kk := (W.map fun e => kRow (locCoords (mkSolver (numMat Bi n) n) Bi E n e)).map (·.1)
+    let idx := (List.range n).filter fun i => c.getD i 0 != 0
+    let i0 := idx.foldl (fun b i => if kk.getD i 0 < kk.getD b 0 then i else b) (idx.headD 0)
+    let k0 := kk.getD i0 0
+    let coefs := (List.range n).map fun i =>
+      if c.getD i 0 == 0 then 0 else CPolynomial.C (c.getD i 0 / c.getD i0 0) * pXK ^ (kk.getD i 0 - k0).toNat
+    i0 < n ∧ lget coefs i0 = 1 ∧
+      (∑ i : Fin n, kv (Bi := Bi) (E := E) (n := n) W i) + 1 ≤
+        ∑ i : Fin n, kv (Bi := Bi) (E := E) (n := n) (W.set i0 (eltComb W coefs n)) i := by
+  intro kk idx i0 k0 coefs
+  obtain ⟨hcl, hcnz, hcsum⟩ := leftKernel_some hc
+  obtain ⟨hi0n, hci0, hmin⟩ := pivot_spec c kk n hcnz
+  set I0 : Fin n := ⟨i0, hi0n⟩ with hI0
+  have hdF : ∀ i : Fin n, (W.getD i ([], 1)).2 ≠ 0 := fun i => by
+    rw [List.getD_eq_getElem _ _ (by rw [hW]; exact i.2)]; exact hd _ (List.getElem_mem _)
+  have hkk : ∀ i < n, kk.getD i 0 = kv (Bi := Bi) (E := E) (n := n) W i := fun i hi => kk_getD W hW i hi
+  have hcg : ∀ i < n, lget coefs i = if c.getD i 0 == 0 then 0 else
+      CPolynomial.C (c.getD i 0 / c.getD i0 0) * pXK ^ (kk.getD i 0 - k0).toNat := fun i hi => lget_map_range _ hi
+  have hcoef1 : lget coefs i0 = 1 := by
+    rw [hcg i0 hi0n]
+    have : (c.getD i0 0 == 0) = false := beq_eq_false_iff_ne.2 hci0
+    rw [this, if_neg (by simp), div_self hci0, show kk.getD i0 0 - k0 = 0 from sub_self _, Int.toNat_zero,
+      pow_zero, mul_one]
+    apply CPolynomial.toPoly_injective
+    rw [CPolynomial.C_toPoly, CPolynomial.toPoly_one, Polynomial.C_1]
+  refine ⟨hi0n, hcoef1, ?_⟩
+  set W' := W.set i0 (eltComb W coefs n) with hW'def
+  have hW' : W'.length = n := by rw [hW'def, List.length_set, hW]
+  have hd' : ∀ e ∈ W', e.2 ≠ 0 := by
+    intro e he
+    rcases List.mem_or_eq_of_mem_set he with h | h
+    · exact hd e h
+    · rw [h]; exact (eltComb_spec W coefs n hd).1
+  have hdF' : ∀ i : Fin n, (W'.getD i ([], 1)).2 ≠ 0 := fun i => by
+    rw [List.getD_eq_getElem _ _ (by rw [hW']; exact i.2)]; exact hd' _ (List.getElem_mem _)
+  -- the new row `i₀` has no coefficient at orders `≤ k₀`
+  have hk0 : k0 = kv (Bi := Bi) (E := E) (n := n) W I0 := hkk i0 hi0n
+  have hLS : ∀ i : Fin n, LS (sigK (κ (lget coefs i))) =
+      HahnSeries.single (kv (Bi := Bi) (E := E) (n := n) W I0 - kv (Bi := Bi) (E := E) (n := n) W i)
+        (c.getD i 0 / c.getD i0 0) := by
+    intro i
+    rw [hcg i i.2]
+    by_cases hci : c.getD i 0 = 0
+    · have : (c.getD i 0 == 0) = true := beq_iff_eq.2 hci
+      rw [this, if_pos rfl, hci, zero_div, HahnSeries.single_eq_zero, map_zero, map_zero, map_zero]
+    · have : (c.getD i 0 == 0) = false := beq_eq_false_iff_ne.2 hci
+      rw [this, if_neg (by simp), LS_sig_monomial]
+      have hle : kk.getD i0 0 ≤ kk.getD i 0 := hmin i i.2 hci
+      have e1 := hkk i i.2
+      congr 1
+      rw [Int.toNat_of_nonneg (by omega), ← e1, hk0]; ring
+  have hstep := trager_step (RM Bi E n W) (fun i => kv (Bi := Bi) (E := E) (n := n) W i)
+    (fun i j m hm => RM_LB hdet W hdF i j m hm) (fun i => c.getD i 0)
+    (fun j => by
+      have := hcsum j
+      rw [Finset.sum_congr rfl (fun i _ => by rw [RM_lead hdet W hdF hW i j])] at this
+      exact this)
+    I0 hci0 (fun i hci => by have := hmin i i.2 hci; rwa [hkk i i.2, hkk i0 hi0n] at this)
+  have hrow : ∀ j : Fin n, ∀ m ≤ kv (Bi := Bi) (E := E) (n := n) W I0, (RM Bi E n W' I0 j).coeff m = 0 := by
+    intro j m hm
+    rw [hW'def, RM_set_row hdet W hW hd I0 coefs j]
+    simp only [hLS]
+    exact hstep j m hm
+  -- the new row is nonzero (the determinant is kept)
+  have hdetW' : (RM Bi E n W').det ≠ 0 := by
+    rw [det_RM hdet W' hdF', hW'def, det_UM_set E n W hW hd I0 coefs hcoef1, ← det_RM hdet W hdF]
+    exact hdetW
+  have hQ' := locCoords_Q (Bi := Bi) (E := E) (n := n) hdet _ (hdF' I0)
+  have hne : ∃ f ∈ locCoords (mkSolver (numMat Bi n) n) Bi E n (W'.getD I0 ([], 1)), f.P ≠ 0 := by
+    by_contra hcon
+    push_neg at hcon
+    apply hdetW'
+    apply Matrix.det_eq_zero_of_row_eq_zero I0
+    intro j
+    simp only [RM]
+    apply TF.ls_P_zero
+    apply hcon
+    have hj : (j : ℕ) < (locCoords (mkSolver (numMat Bi n) n) Bi E n (W'.getD I0 ([], 1))).length := by
+      rw [locCoords_length]; exact j.2
+    rw [List.getD_eq_getElem _ _ hj]; exact List.getElem_mem _
+  have hge : kv (Bi := Bi) (E := E) (n := n) W I0 + 1 ≤ kv (Bi := Bi) (E := E) (n := n) W' I0 := by
+    refine kRow_ge _ hQ' _ (fun f hf => ?_) hne
+    obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hf
+    have hj' : j < n := by rwa [locCoords_length] at hj
+    have e : RM Bi E n W' I0 ⟨j, hj'⟩ =
+        TF.ls (locCoords (mkSolver (numMat Bi n) n) Bi E n (W'.getD I0 ([], 1)))[j] := by
+      simp only [RM]; rw [List.getD_eq_getElem _ _ hj]
+    intro m hm
+    rw [← e]; exact hrow _ m (by omega)
+  have hsame : ∀ i : Fin n, i ≠ I0 → kv (Bi := Bi) (E := E) (n := n) W' i = kv (Bi := Bi) (E := E) (n := n) W i := by
+    intro i hi
+    simp only [kv, hW'def]
+    rw [getD_set_ne _ (fun h => hi (Fin.ext h))]
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ I0), ← Finset.add_sum_erase _ _ (Finset.mem_univ I0)]
+  have : ∑ x ∈ Finset.univ.erase I0, kv (Bi := Bi) (E := E) (n := n) W' x =
+      ∑ x ∈ Finset.univ.erase I0, kv (Bi := Bi) (E := E) (n := n) W x :=
+    Finset.sum_congr rfl fun i hi => hsame i (Finset.ne_of_mem_erase hi)
+  rw [this]
+  omega
+
+end Step2
+
 end Risch.GC.R2
