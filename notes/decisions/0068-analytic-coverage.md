@@ -810,3 +810,19 @@ rule is AC-2's upper bound plus 15% (decision 3): **6,450**.
    (constructed, not hypothesized) without a branch-existence proof per route.
 4. **Order of the build:** AC-2c first (small), then AC-2a, then AC-2b. Each part's commits stay separate. One
    gate at AC-2's end, as for a milestone (rule 12).
+
+### 10.7 The lead's sign-off (2026-12-14)
+
+"AC-2 signed off on all four points, with one condition on point 3: the AC-2b statements must make explicit that
+the realization obtained from each route's soundness sends the integrand to the actual germ of e at z₀ (so it is
+the user's function, not an abstract realization), and the tests must include at least one route where this is
+shown concretely on a real example with a chosen branch, plus a negative control. Build order AC-2c, AC-2a, AC-2b
+with one gate at the end: approved. Proceed."
+
+How the condition is met (at the build, §11):
+- Each AC-2b-k statement's first conjunct is `((R.srcVal : K) : M z₀) = e.eval S (X z₀)`: the realization's source
+  value is `e`'s value at `z₀`, i.e. the germ of the user's function (`Expr.eval` at `X z₀` with `S` the germ
+  field's exp/log). The statement docstrings say so, and the statement check pins that conjunct (a control drops it).
+- A path test on a real routed input fixes the branch: the integrand's germ at a real point is written as an
+  explicit `mk` of a chosen branch function, and the test proves that the route's realization sends the integrand to
+  that germ, with a negative control (a different branch / function) shown false.
