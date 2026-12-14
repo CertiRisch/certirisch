@@ -75,8 +75,15 @@ check "map entries not published" "$(comm -13 "$pub" "$mapn" | wc -l)" 0
 # 5. the added files
 check "LICENSE sha256" "$(sha256sum "$W/LICENSE" | cut -d' ' -f1)" cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
 check "SymPy notice present" "$(test -s "$W/corpus/LICENSE-sympy-test_risch.txt" && echo yes)" yes
-check "logo size" "$(python3 -c "from PIL import Image; print('%dx%d' % Image.open('$W/assets/certirisch-logo.jpg').size)")" 640x640
-check "logo EXIF/metadata" "$(python3 -c "from PIL import Image; im = Image.open('$W/assets/certirisch-logo.jpg'); print(len(im.getexif()) + len(im.info.get('exif', b'')))")" 0
+check "logo is PNG" "$(python3 -c "from PIL import Image; print(Image.open('$W/assets/certirisch-logo.png').format)")" PNG
+check "logo size" "$(python3 -c "from PIL import Image; print('%dx%d' % Image.open('$W/assets/certirisch-logo.png').size)")" 640x640
+check "logo ancillary chunks (no metadata)" "$(python3 -c "
+import struct
+d = open('$W/assets/certirisch-logo.png', 'rb').read(); i = 8; seen = set()
+while i < len(d):
+    n, = struct.unpack('>I', d[i:i + 4]); seen.add(d[i + 4:i + 8].decode()); i += 12 + n
+print(' '.join(sorted(seen - {'IHDR', 'IDAT', 'IEND'})) or 'none')")" none
+check "no JPEG logo" "$(ls "$W"/assets/*.jpg 2>/dev/null | wc -l)" 0
 
 # 6. documentation-only checker and its self-test on the public tree
 ( cd "$W" && bash scripts/test_docs_only.sh > "$WORK/test_docs_only.out" 2>&1 ) \
