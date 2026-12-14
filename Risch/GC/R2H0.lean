@@ -1187,4 +1187,105 @@ theorem absIrrDecide_complete_of' [CharZero K] {C : Curve K} (hn : 2 ≤ C.n) (h
 
 end AcceptP
 
+section Assemble
+
+open Risch.GC.KR
+
+/-- The local basis's facts used by `H⁰`: independence, structure constants, coordinates of `1`. -/
+theorem bi_facts (C : Curve K) {Bi : OrderBasis K} {mci : MaxCert K} [Nontrivial (FF C.atInf)]
+    (hmci : checkMaxAt C.atInf Bi mci = true) :
+    LinearIndependent (RatFunc K) (fun j : Fin C.atInf.n => Bi.elemR C.atInf j) ∧
+    (∀ i j : Fin C.atInf.n, Bi.elemR C.atInf i * Bi.elemR C.atInf j =
+      ∑ k : Fin C.atInf.n, algebraMap (RatFunc K) (FF C.atInf) (algebraMap (Polynomial K) (RatFunc K)
+        (CPolynomial.toPoly (m3 mci i j (k : ℕ)))) * Bi.elemR C.atInf k) ∧
+    (1 : FF C.atInf) = ∑ j : Fin C.atInf.n, algebraMap (RatFunc K) (FF C.atInf) (algebraMap (Polynomial K)
+      (RatFunc K) (CPolynomial.toPoly (lget mci.one (j : ℕ)))) * Bi.elemR C.atInf j := by
+  have hfI := checkMaxAt_basis hmci
+  have hel : ∀ j : Fin C.atInf.n, Bi.elemR C.atInf j = bE C.atInf Bi j := fun j =>
+    elem_eq C.atInf Bi j (hfI.order.len j j.2)
+  refine ⟨?_, fun i j => ?_, ?_⟩
+  · have := (bK hfI).linearIndependent
+    rwa [show ⇑(bK hfI) = fun j => Bi.elemR C.atInf j from funext fun j => by rw [bK_apply, bv_eq_elem hfI]] at this
+  · rw [hel, hel, hfI.order.mul i i.2 j j.2, ← Fin.sum_univ_eq_sum_range (fun k => algebraMap (Polynomial K) (FF C.atInf)
+      (CPolynomial.toPoly (m3 mci i j k)) * bE C.atInf Bi k) C.atInf.n]
+    exact Finset.sum_congr rfl fun k _ => by rw [hel, IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C.atInf)]
+  · rw [hfI.order.one, ← Fin.sum_univ_eq_sum_range (fun j => algebraMap (Polynomial K) (FF C.atInf)
+      (CPolynomial.toPoly (lget mci.one j)) * bE C.atInf Bi j) C.atInf.n]
+    exact Finset.sum_congr rfl fun k _ => by rw [hel, IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C.atInf)]
+
+/-- What remains at infinity: the basis `z^δ·W1` at `t` satisfies the local invariant and is maximal at `t`. -/
+def InfFacts (C : Curve K) (i0 : ℕ) (W : List (Elt K)) (kk : List ℤ) : Prop :=
+  R2InvLoc C.atInf (obOf (WinfOf C i0 W (kk.map fun k => -k))) pXK ∧
+    ∀ x : FF C.atInf, IsIntegral (Polynomial K) x →
+      algebraMap (Polynomial K) (FF C.atInf) (tp pXK) * x ∈ (obOf (WinfOf C i0 W (kk.map fun k => -k))).spanR C.atInf →
+        x ∈ (obOf (WinfOf C i0 W (kk.map fun k => -k))).spanR C.atInf
+
+/-- **T9 modulo the facts at infinity**: on an absolutely irreducible input, if the basis at infinity built from
+Trager's output satisfies `InfFacts`, `absIrrDecide` accepts with a certificate passing `checkAccept`. Everything
+else (T8, `h = 1`, the δ = 0 element, the finite re-run) is proved. -/
+theorem absIrrDecide_complete_mod_inf [CharZero K] {C : Curve K} (hn : 2 ≤ C.n) (hl : C.low.length = C.n)
+    (hA : AbsIrr C)
+    (hInf : ∀ (W : List (Elt K)) (kk : List ℤ) (i0 : ℕ), i0 < C.n →
+      (kk.map fun k => -k).getD i0 0 = 0 → InfFacts C i0 W kk) :
+    ∃ B mc Bi mci δ, absIrrDecide C = .accept B mc Bi mci δ ∧ AC.checkAccept C B mc Bi mci δ = true := by
+  refine absIrrDecide_complete_of' hn hl hA fun B mc Bi mci h1 h2 => ?_
+  have hd := discOf_powBasis_ne_zero hA hn hl
+  have hdi := discOf_atInf_powBasis_ne_zero hA hn hl
+  haveI : Nontrivial (FF C) := nontrivial_FF C hl (by omega)
+  have hl' : C.atInf.low.length = C.atInf.n := by simp [Curve.atInf, hl]
+  haveI : Nontrivial (FF C.atInf) := nontrivial_FF C.atInf hl' (by show 1 ≤ C.n; omega)
+  -- the invariants of the two runs (round2 is deterministic)
+  obtain ⟨hsq, -, hdv, -⟩ := sqfree_spec hd
+  have h0 : R2Inv C (powBasis C.n) (sqfree (discOf C (powBasis C.n))) := (powBasis_inv hn hl hsq hd).toInv hdv
+  obtain ⟨B', c', e1, hBinv, hBstop⟩ := round2_glob _ _ h0 (show discDeg C (powBasis C.n) / 2 + 1 ≤
+    (discOf C (powBasis C.n)).natDegree / 2 + 2 by unfold discDeg; omega)
+  rw [← discPow_eq] at e1
+  rw [e1] at h1
+  simp only [Option.some.injEq, Prod.mk.injEq] at h1
+  obtain ⟨rfl, rfl⟩ := h1
+  have hmc : checkMax C B' c' = true := by
+    obtain ⟨hw1, hw2⟩ := stop_w_const hBinv hBstop
+    simp only [checkMax, stop_sound' hBinv.toLoc hBstop, hw1, hw2, Bool.true_and, beq_self_eq_true, bne_iff_ne, ne_eq,
+      not_false_eq_true, decide_true, Bool.and_self]
+  have hsqX : Squarefree (CPolynomial.toPoly (pXK : Poly K)) := by
+    rw [show CPolynomial.toPoly (pXK : Poly K) = Polynomial.X from CPolynomial.X_toPoly]
+    exact Polynomial.irreducible_X.squarefree
+  have h0i : R2InvLoc C.atInf (powBasis C.n) pXK := powBasis_inv (C := C.atInf) hn hl' hsqX hdi
+  obtain ⟨Bi', ci', e2, hBiinv, -, hBichk⟩ := round2_loc _ _ h0i (show discDeg C.atInf (powBasis C.n) / 2 + 1 ≤
+    (discOf C.atInf (powBasis C.n)).natDegree / 2 + 2 by unfold discDeg; omega)
+  rw [show discOf C.atInf (powBasis C.n) = discPow C.atInf from rfl] at e2
+  rw [e2] at h2
+  simp only [Option.some.injEq, Prod.mk.injEq] at h2
+  obtain ⟨rfl, rfl⟩ := h2
+  -- Trager's facts
+  obtain ⟨W, kk, htr, hh, hkl, hWl, hWd, hspanW, hRM, hN, hkk⟩ :=
+    trager_run_facts C hA hn hl hBinv hmc hBiinv hBichk (4 * C.n * ((discPow C).natDegree + (discPow C.atInf).natDegree + 4))
+  refine ⟨W, kk, htr, hh, hkl, fun i0 hfind => ?_⟩
+  have hi0 : i0 < C.n := List.mem_range.1 (List.mem_of_find?_eq_some hfind)
+  have hδ0 : (kk.map fun k => -k).getD i0 0 = 0 := by have := List.find?_some hfind; simpa using this
+  have hk0 : kv (Bi := Bi') (E := C.infExp) (n := C.n) W i0 = 0 := by
+    have e := kk_getD (Bi := Bi') (E := C.infExp) (n := C.n) W hWl i0 hi0
+    rw [← hkk] at e
+    rw [← e]
+    have : (kk.map fun k => -k).getD i0 0 = -(kk.getD i0 0) := by
+      rw [List.getD_eq_getElem _ _ (by simp [hkl, hi0]), List.getD_eq_getElem _ _ (by simp [hkl, hi0])]; simp
+    omega
+  obtain ⟨hli, hm, ho⟩ := bi_facts C hBichk
+  have hdetBi : (ofL (numMat Bi' C.n) C.n C.n).det ≠ 0 := hBiinv.det
+  have hdenBi : ∀ j : Fin C.n, lget Bi'.den j ≠ 0 := fun j => (hBiinv.den j j.2).1
+  have hd : ∀ i : Fin C.n, (W.getD i ([], 1)).2 ≠ 0 := dF_of W hWl hWd
+  have hspan : ∀ x : FF C, IsIntegral (Polynomial K) x ↔ x ∈ eltSpan C C.n W := fun x => by
+    rw [hspanW, span_eq_integralClosure_red C B' c' hmc, Subalgebra.mem_toSubmodule, mem_integralClosure_iff]
+  obtain ⟨c, hc0, hc⟩ := const_of_k0 C Bi' _ hm _ ho hA hn hl hdetBi hdenBi W hWl hd hspan hli hRM hN ⟨i0, hi0⟩ hk0
+  have hWlen : ∀ e ∈ W, e.1.length ≤ C.n := trager_len _ Bi' C.infExp C.n _ (eltsOf B' C.n) W kk (by
+    intro e he
+    simp only [eltsOf, List.mem_map, List.mem_range] at he
+    obtain ⟨j, hj, rfl⟩ := he
+    exact (hBinv.den j hj).2) htr
+  obtain ⟨hW1, hmax1⟩ := W1_inv C Bi' hBinv hmc hdetBi hdenBi W hWl hWd hWlen hspanW hli hRM hi0 hc0 hc
+  obtain ⟨hWinf, hmax2⟩ := hInf W kk i0 hi0 hδ0
+  exact ⟨hW1, hmax1, hWinf, hmax2⟩
+
+end Assemble
+
 end Risch.GC.R2
