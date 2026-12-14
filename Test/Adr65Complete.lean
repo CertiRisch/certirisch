@@ -1,3 +1,4 @@
+import Risch.GC.R2InfFacts
 import Risch.GC.R2T6
 import Risch.GC.R2AcceptStep
 import Risch.GC.R2InfRel
@@ -44,3 +45,5 @@ open Risch.GC Risch.GC.R2
 #print axioms Risch.GC.R2.decideFrom_spec
 #print axioms Risch.GC.R2.absIrrDecide_complete_of
 #print axioms Risch.GC.R2.trager_length
+#print axioms Risch.GC.R2.infFacts
+#print axioms Risch.GC.R2.absIrrDecide_complete

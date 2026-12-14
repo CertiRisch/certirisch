@@ -676,4 +676,18 @@ theorem infFacts {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K} {mci : 
 
 end Facts
 
+/-! ## T9, unconditional -/
+
+section Complete
+
+/-- **T9 (ADR 0065 §11.4): completeness of the absolute-irreducibility decision.** On an absolutely irreducible
+input, `absIrrDecide` accepts, with a certificate that passes the signed-off `checkAccept`. -/
+theorem absIrrDecide_complete {C : Curve K} (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (hA : AbsIrr C) :
+    ∃ B mc Bi mci δ, absIrrDecide C = .accept B mc Bi mci δ ∧ AC.checkAccept C B mc Bi mci δ = true :=
+  absIrrDecide_complete_mod_inf hn hl hA
+    fun _B _mc _Bi _mci _W _kk _i0 _c hB hmc hBi hmci hp hWl hWd _hWlen hspanW hRM hN hkk _hh hi0 hδ0 hc0 hc =>
+      infFacts hB hmc hBi hmci hp hWl hWd hspanW hRM hN hkk hi0 hδ0 hc0 hc
+
+end Complete
+
 end Risch.GC.R2

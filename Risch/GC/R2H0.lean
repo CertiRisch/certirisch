@@ -1228,7 +1228,7 @@ theorem absIrrDecide_complete_mod_inf [CharZero K] {C : Curve K} (hn : 2 ≤ C.n
     (hInf : ∀ (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (W : List (Elt K))
       (kk : List ℤ) (i0 : ℕ) (c : K),
       R2Inv C B (sqfree (discPow C)) → checkMax C B mc = true →
-      R2InvLoc C.atInf Bi pXK → checkMaxAt C.atInf Bi mci = true →
+      R2InvLoc C.atInf Bi pXK → checkMaxAt C.atInf Bi mci = true → mci.p = pXK →
       W.length = C.n → (∀ e ∈ W, e.2 ≠ 0) → (∀ e ∈ W, e.1.length ≤ C.n) → eltSpan C C.n W = B.spanR C →
       (RM Bi C.infExp C.n W).det ≠ 0 →
       (Matrix.of fun i j : Fin C.n =>
@@ -1260,7 +1260,7 @@ theorem absIrrDecide_complete_mod_inf [CharZero K] {C : Curve K} (hn : 2 ≤ C.n
     rw [show CPolynomial.toPoly (pXK : Poly K) = Polynomial.X from CPolynomial.X_toPoly]
     exact Polynomial.irreducible_X.squarefree
   have h0i : R2InvLoc C.atInf (powBasis C.n) pXK := powBasis_inv (C := C.atInf) hn hl' hsqX hdi
-  obtain ⟨Bi', ci', e2, hBiinv, -, hBichk⟩ := round2_loc _ _ h0i (show discDeg C.atInf (powBasis C.n) / 2 + 1 ≤
+  obtain ⟨Bi', ci', e2, hBiinv, hrstop, hBichk⟩ := round2_loc _ _ h0i (show discDeg C.atInf (powBasis C.n) / 2 + 1 ≤
     (discOf C.atInf (powBasis C.n)).natDegree / 2 + 2 by unfold discDeg; omega)
   rw [show discOf C.atInf (powBasis C.n) = discPow C.atInf from rfl] at e2
   rw [e2] at h2
@@ -1292,7 +1292,7 @@ theorem absIrrDecide_complete_mod_inf [CharZero K] {C : Curve K} (hn : 2 ≤ C.n
     obtain ⟨j, hj, rfl⟩ := he
     exact (hBinv.den j hj).2) htr
   obtain ⟨hW1, hmax1⟩ := W1_inv C Bi' hBinv hmc hdetBi hdenBi W hWl hWd hWlen hspanW hli hRM hi0 hc0 hc
-  obtain ⟨hWinf, hmax2⟩ := hInf B' c' Bi' ci' W kk i0 c hBinv hmc hBiinv hBichk hWl hWd hWlen hspanW hRM hN hkk hh hi0
+  obtain ⟨hWinf, hmax2⟩ := hInf B' c' Bi' ci' W kk i0 c hBinv hmc hBiinv hBichk (round_stop_p hrstop) hWl hWd hWlen hspanW hRM hN hkk hh hi0
     hδ0 hc0 hc
   exact ⟨hW1, hmax1, hWinf, hmax2⟩
 
