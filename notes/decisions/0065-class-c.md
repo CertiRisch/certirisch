@@ -1884,9 +1884,49 @@ This is within §7's C2 row (6,000–12,000). The main risk is P2.
 
 ### 12.6 Evidence still to gather before sign-off (proposed)
 
-A PARI prototype of exactly this producer on §10's curves (nodal, cuspidal, `n = 5`, E1, the high-multiplicity and
-triple-point curves of §11.10a), with its witnesses checked by an independent transcription of `checkPlaceK`, as for
-C1 (§11.10a).
+Done: §12.6a.
+
+### 12.6a The prototype (2026-12-13/14; the lead: "prototype C2's Newton–Puiseux place producer … with the output checked by a transcription of checkFibreK, and record results in the ADR. No library changes.")
+
+`~/scratch/adr65/c2/proto/`: `np.gp` (Newton–Puiseux producer), `wit.gp` (witness completion through C1's maximal basis,
+from the C1 prototype's Round 2), `chk.gp` (an independent transcription of `checkPlaceK`/`checkFibreK`,
+`Risch/GC/Generic.lean` at `origin/main`), `proto.gp` (driver), output `proto.out` (rc = 0); `t5.gp`/`t5.out` (the
+degree-18 retry). Written by a sub-agent of this session (8 GB cap, `nice 19`, no lock); it read every line of
+`proto.out`, and I checked the totals line: **57 PASS, 1 FAIL**. No repository file changed.
+
+| curve | n | finite fibres: places (e, f) | infinity | time |
+|---|---|---|---|---|
+| cusp `Y² − x³` | 2 | `x`: (2,1) | (2,1) | 1 ms |
+| `(Y² − x³)² − x⁷` (two-level recursion) | 4 | `x`: (2,1), (2,1), `N = 21`, `M = 31`; `x − 1`: (2,1), (1,2) | (4,1) | 32 ms |
+| triple point `Y⁴ + Y³ − x²Y + x⁴` | 4 | `x`: four of (1,1); `x² + 1`: (2,1), (1,2); `x² − 1/8`: (2,2) | (1,4) | 84 ms |
+| tacnode `Y⁴ + Y² − x⁴` | 4 | `x`: (1,1), (1,1), (1,2); `x² ± x + 1/2`: (2,2) each | (1,1), (1,1), (1,2) | 33 ms |
+| nodal quartic (§10.9a) | 4 | `x` (node): (1,1), (1,1), (1,2); degree-10 factor: (2,1), (1,2) | (1,4) | 162 s (157 s the degree-10 fibre) |
+| cuspidal quartic (§10.9a.1) | 4 | `x` (cusp): (2,1), (1,2); degree-9 factor: (2,1), (1,2) | (1,4) | 71 s |
+| E1 `Y³ + xY − x⁷ − 1` | 3 | degree-14 factor: (1,1), (2,1) | (3,1) | 3.8 s |
+| `n = 5` nodal (§10.9a.1) | 5 | `x`: (1,1), (1,1), (1,3); **degree-18 factor: not resolved** (places computed; the witness conversion overflowed PARI's thread stack; two retries failed; > 30 min) | (1,1), (1,4) | — |
+
+23 of 24 fibres pass the transcription, each with `Σ e·f = n`. **34 negative controls**, all rejected (on the cusp, the
+two-level curve's `x`-fibre and the nodal quartic's node): wrong `e` (Hensel clause), a wrong `ys` term, a uniformizer of
+order ≥ 2, `z0` and `dinv` perturbed, precision too low, `α` not a root of `π`, `μ` reducible, `resgen` perturbed, a
+missing place (`Σ e·f ≠ n`), a separator vanishing at both places, one vanishing at neither; and at the cusp, no element
+of `K[x, y]` (the power basis's span) has order 1, as D-C2-2 predicts.
+
+*What the prototype changed in §12.2:*
+1. **Precision:** `N = max(s, ord den) + 3` and `M = N + s`, with `s = ord_t F_y(x(t), y(t))`; then `z0` is the true
+   coefficient `y_N` and `dinv` is `1/[tˢ]F_y`, so `h` is linear. `M` needs no edge data (v1 said "from the last edge").
+2. **Order of steps:** the checker defines the residue generator `z` as `resgen`'s value, so the producer picks
+   `resgen` first (a small combination of `xᵏbⱼ` whose value has a minimal polynomial of full degree), sets `μ` to that
+   monic minimal polynomial, and only then writes `α`, `c` and `ys` in `z`.
+3. **No grouping step:** rational (Duval) Newton–Puiseux, factoring residual polynomials over the current field, yields
+   exactly one output per place (v1's step 2, grouping conjugate branches, is unnecessary).
+4. **Uniformizers and separators** were found among `xᵏbⱼ`, `k < 2·deg π`, with `K`-rational coordinates (as
+   `unif : List (Poly K)` requires), on every fibre tried.
+5. Fibre factors with non-integral coefficients (e.g. `x² − 1/8`) need an integral monic defining polynomial
+   (`α = w/λ`).
+
+*Caveats.* The transcription uses PARI's `polisirreducible` in place of the irreducibility-certificate system. The cost
+is number-field arithmetic (157 s for a degree-10 fibre; the degree-18 fibre unresolved): the same concern as
+known-debt 44. The totality proof (P1–P6) is untouched by the prototype.
 
 ## 13. Genus 0 (added at the lead's request, 2026-12-13)
 
