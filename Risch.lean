@@ -829,6 +829,7 @@ import Risch.GC.C3.Lemma1
 import Risch.GC.C3.HermC
 import Risch.GC.C4.Defs
 import Risch.GC.C4.ReadRes
+import Risch.GC.C4.Eigen
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
