@@ -1,0 +1,52 @@
+{
+ "draft": "DraftA8R.lean",
+ "tests": [
+  "TestsA8R.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "D1 CurveBranch is True",
+   "old": "def CurveBranch (inp : AlgInput) (Y : M z₀) : Prop := curveEval z₀ inp.C Y = 0",
+   "new": "def CurveBranch (inp : AlgInput) (Y : M z₀) : Prop := True"
+  },
+  {
+   "name": "D2 CurveBranch with ≠ 0",
+   "old": "def CurveBranch (inp : AlgInput) (Y : M z₀) : Prop := curveEval z₀ inp.C Y = 0",
+   "new": "def CurveBranch (inp : AlgInput) (Y : M z₀) : Prop := curveEval z₀ inp.C Y ≠ 0"
+  },
+  {
+   "name": "D3 curveEval reads x as 0",
+   "old": "  C.toPoly.eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ (M z₀)) (X z₀)) Y\n",
+   "new": "  C.toPoly.eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ (M z₀)) 0) Y\n"
+  },
+  {
+   "name": "D4 branchField without Y",
+   "old": "  IntermediateField.adjoin ℂ (Set.range ![X z₀, Y])\n",
+   "new": "  IntermediateField.adjoin ℂ (Set.range ![X z₀, X z₀])\n"
+  },
+  {
+   "name": "D5 germReal with x and y swapped",
+   "old": "  { x := ⟨X z₀, X_mem_branch z₀ Y⟩\n    y := ⟨Y, Y_mem_branch z₀ Y⟩",
+   "new": "  { x := ⟨Y, Y_mem_branch z₀ Y⟩\n    y := ⟨X z₀, X_mem_branch z₀ Y⟩"
+  },
+  {
+   "name": "N1 no_branch_sq at z₀ = 1 (a branch exists there)",
+   "old": "theorem no_branch_sq (inp : AlgInput) (hC : inp.C = Csq) (Y : M (0 : ℂ)) : ¬ CurveBranch (0 : ℂ) inp Y := by",
+   "new": "theorem no_branch_sq (inp : AlgInput) (hC : inp.C = Csq) (Y : M (1 : ℂ)) : ¬ CurveBranch (1 : ℂ) inp Y := by"
+  },
+  {
+   "name": "Y1 Y3 a cube root (not a branch of y² = x³ + 1)",
+   "old": "theorem y3_analytic : AnalyticAt ℂ (fun z : ℂ => Complex.exp (Complex.log (1 + z ^ 3) / 2)) 0 := by",
+   "new": "theorem y3_analytic : AnalyticAt ℂ (fun z : ℂ => Complex.exp (Complex.log (1 + z ^ 3) / 3)) 0 := by"
+  },
+  {
+   "name": "C1 C3 is y² = x³ + 2",
+   "old": "def C3 : Curve := ⟨2, [ofList [-1, 0, 0, -1], 0]⟩",
+   "new": "def C3 : Curve := ⟨2, [ofList [-2, 0, 0, -1], 0]⟩"
+  }
+ ]
+}

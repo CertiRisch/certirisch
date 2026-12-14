@@ -1,0 +1,14 @@
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (5.1 s, peak 5627 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (5.1 s, peak 5626 MB)
+G1 GermHolds integral for every ℓ (no branch hypothesis): 0 #guard failures, 4 other errors -> caught (proofs on)
+G2 GermHolds notElementary over all germs (not elementary ones): 0 #guard failures, 2 other errors -> caught (proofs on)
+G3 algAntiGerm reads v at z = 1: 0 #guard failures, 2 other errors -> caught (proofs on)
+G4 algAntiGerm without the coefficients c(ρ): 0 #guard failures, 1 other errors -> caught (proofs on)
+G5 AlgLogBranches without analyticity: 0 #guard failures, 1 other errors -> caught (proofs on)
+G6 GermHolds refused is False: 0 #guard failures, 1 other errors -> caught (proofs on)
+G7 algAntiGerm sums over the roots of z only (one root, not all of μ_b's): 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 7 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+44.55 s 4949860 KB
+exit 0

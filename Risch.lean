@@ -1218,6 +1218,7 @@ import Risch.Analytic.Cross
 import Risch.Analytic.Algebraic
 import Risch.Analytic.TrigGerm2
 import Risch.Analytic.TrigCross
+import Risch.Analytic.BranchReal
 import Risch.Interval.Basic
 import Risch.Interval.Eval
 import Risch.AlgC.Spec
@@ -1924,6 +1925,7 @@ import Risch.Roots.FQ.Bound
 import Risch.Roots.FQ.Lift
 import Risch.Roots.FQ.OfMQ
 import Risch.Roots.FQ.Complete
+import Risch.Transcendence.Schanuel
 
 /-!
 # Risch: a verified integration procedure
