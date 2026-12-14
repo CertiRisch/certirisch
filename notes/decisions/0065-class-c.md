@@ -1,6 +1,6 @@
 # ADR 0065: class C, general (possibly singular) plane curves — scoping (docs only, for sign-off)
 
-**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11.
+**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11. **C1's design, draft v2** (§11, 2026-12-13): decisions D-C1-1 to D-C1-4 with exact texts and evidence (§11.6a) and the prototype (§11.10a), for sign-off.
 **Branch:** `adr65-classC` (`~/scratch/wt-adr65`). Number reserved in `RESERVED.md`.
 **Evidence:** three read-only surveys of the repository at `928f8690` (`adr62-h`), kept in
 `~/scratch/adr65/survey-{A,B,C}/REPORT.md`: A, Mathlib and the sources on integral bases; B, milestone 4's dependence on
@@ -266,7 +266,7 @@ definitions and statements, as milestones 3 and 4 did.
 | stage | content | analogue (lines) | estimate |
 |---|---|---|---|
 | **C0** | paper argument: Theorem K′ for the normalization (§4), the genus from places, residues at singular places; numeric spike on 3–5 singular curves (nodal and cuspidal quartics, `y³ = x⁷`-type non-cyclic models); independent review | ADR 0062 P0 (docs) | docs only |
-| **C1** | normalization producer: Round 2 in Lean (reference finder) emitting `OrderBasis` + `MaxCert` for finite and infinite parts; the converse of (5.53) for completeness; absolute irreducibility certificate. C0 obligations O2 (and O3's injective case, O4 for L2), §10.11. v2 (C0 review M8): **Trager's normalization at infinity** (thesis §2.3, p. 28) producing a basis normal at infinity with its `δᵢ`, and the proof that such a basis exists and the procedure terminates (HC1 needs both); the absolute-irreducibility decision as the `δ`-count (§5) | `Round2.lean` 470, `M1/P2.lean` 835, `maxcert.py` 570 | 4,800–9,500 (v1 4,000–8,000, plus 800–1,500 for the normalization at infinity, from C1's draft §11.9; that draft's full estimate, 7,500–14,000, awaits its sign-off) |
+| **C1** | normalization producer: Round 2 in Lean (reference finder) emitting `OrderBasis` + `MaxCert` for finite and infinite parts; the converse of (5.53) for completeness; absolute irreducibility certificate. C0 obligations O2 (and O3's injective case, O4 for L2), §10.11. v2 (C0 review M8): **Trager's normalization at infinity** (thesis §2.3, p. 28) producing a basis normal at infinity with its `δᵢ`, and the proof that such a basis exists and the procedure terminates (HC1 needs both); the absolute-irreducibility decision as the `δ`-count (§5) | `Round2.lean` 470, `M1/P2.lean` 835, `maxcert.py` 570 | 7,500–14,000 (signed off 2026-12-13, §11.6b; v1 4,000–8,000; v2 of C0 4,800–9,500) |
 | **C2** | places from the normalization: Newton–Puiseux producer of place witnesses (`PlaceWK`) at every fibre over the discriminant and at infinity, completeness via `fibre_complete` and an existence argument for the expansions | P6's place pieces (Branch, Ram, RamWit, Fibre, AtInf ≈ 5,000), P4's branches | 6,000–12,000 |
 | **C3** | Hermite on the integral basis: the basis's derivation matrix, Trager's H1/H3 for a general maximal basis, `checkHerm` reused | P3 1,799, M1's Hermite | 2,500–5,000 |
 | **C4** | residues at every place from its expansion (finite and infinite), the residue polynomial and divisors; the residue-free path (P5's analogue) | P4 2,613, P5 1,299, P7 residue part | 4,000–8,000 |
@@ -275,7 +275,7 @@ definitions and statements, as milestones 3 and 4 did.
 | **C7** | front end: radicals and `RootOf` to one plane model with the checked birational map, the transfer theorem, routing; reach measurement | G0-F 360 + producer, ADR 0045's route 1,251, `Route/Norm` 521 | 5,000–10,000 |
 | **C8** (later) | systems: elimination and the one-curve certificate | — (no analogue) | 8,000–15,000 |
 
-**Total through C7:** 46,300–91,500 (v2: C1's row raised by M8; v1 45,500–90,000), rounded to **50,000–100,000** for the risk in C0/C5. C8 adds 8,000–15,000.
+**Total through C7:** 49,000–96,000 (C1's row signed off at 7,500–14,000, §11.6b; C0 v2 46,300–91,500; v1 45,500–90,000), rounded to **50,000–100,000** for the risk in C0/C5. C8 adds 8,000–15,000.
 Stop triggers as in ADRs 0060/0062: report at each stage's end with the measured size, and stop if a stage exceeds
 its upper estimate by 30 %.
 
@@ -310,7 +310,7 @@ stage agreed. Start C0."
   page numbers in §2.1 marked "text layer" are unverified.
 - The pre-sign-off checklist (CLAUDE.md) applies to the stages' design drafts, not to this scoping note.
 
-## 10. C0: Theorem CK′, the single-disc Theorem K′ for the normalization (paper argument; draft v1 2026-12-12, reviewed 2026-12-13; draft v2 2026-12-13, for the reviewer's re-check)
+## 10. C0: Theorem CK′, the single-disc Theorem K′ for the normalization (paper argument; draft v1 2026-12-12, reviewed 2026-12-13; draft v2 2026-12-13, signed off 2026-12-13, §10.11)
 
 This section states and proves the class C analogue of ADR 0062's Theorem PK′ (ADR 0062 §2, reviewed 2026-12-08). It
 follows PK′'s steps 1–7 and changes only what uses smoothness. The reader needs ADR 0062 §2.1–§2.7 (PK′), and, as there,
@@ -1111,3 +1111,651 @@ R2 is applied in §10.9a.5, R3 in §5. The obligations, by stage (also in §7's 
 | O3 | **G1's lemma:** `checkMax`/`checkMaxAt` commute with the reduction `ℤ_(p) → 𝔽_p` (on `p`-integral data) and with injective field maps, given `den_j`, `det(num)`, `lc(c.p)`, `w` nonzero after the map (§10.7 (c)); proved against the code | C5 (the injective case also serves C1's L1) | review G1 |
 | O4 | **reduced-`checkMax` soundness for a non-field algebra:** `span_eq_integralClosure` for a reduced algebra not known to be a field (the domain route, §10.7 (c)), together with §10.9a.2's characteristic-free change | C5, shared with C1's L2 | review §4 |
 | O5 | **completion splitting:** the completion of a Dedekind domain finite over `L[x]` at a point is the product of the completions at the places above it (Lemma C6′ item 3; unverified on paper, planned as a Lean lemma) | C5 | review §5, re-check |
+
+## 11. C1: the integral-basis producer and the absolute-irreducibility decision (design; draft v1 2026-12-13; v2 2026-12-13 with §11.6a and §11.10a; for sign-off)
+
+### 11.0 The request (the lead, 2026-12-13), verbatim
+
+"While the C0 review runs: draft C1's design in ADR 0065 (docs only, no Lean): the Round 2 integral-basis producer and
+the proof that it never refuses a valid input, ending in checkMax passing. Survey what exists before estimating
+(checkMax, span_eq_integralClosure and your separability patch, milestone 3's bases, Mathlib's integral-closure API).
+Include the absolute-irreducibility decision procedure with its certificates both ways. Stop for sign-off. If the review
+comes back before you finish, stop and report."
+
+### 11.1 What exists (surveys E and F, 2026-12-13)
+
+Two read-only sub-agent surveys of `main` at `63c38de0`:
+- E, the repository; its report is the hand-back message, file:line cites spot-checked where used below;
+- F, Mathlib on the pin, every name `#check`ed: `~/scratch/adr65/c1/survey-F/Probe*.lean`, `probe*.out`.
+
+| piece | status | where |
+|---|---|---|
+| the checker `checkMaxAt` / `checkMax`, (c0)–(c5); **one squarefree `p` per certificate** (composite allowed) | proved sound: S3 `mem_span_of_checkMaxAt`, S4 `span_eq_integralClosure` | `Risch/GC/Defs.lean:249,296`; `Risch/GC/K/Maximal.lean:973,989`; `Risch/GC/Round2.lean` (470 lines) |
+| `[CharZero K]` in S3/S4 | used only for separability; the 25-line patch removes it (§10.9a.2) | `~/scratch/adr65/c0/cz/NoCZ3.lean` (not merged) |
+| (c4) "every product of `k` generators is `≡ 0 mod p`" | checked by enumerating all `nᵏ` index tuples: exponential (known-debt 38: `n = e = 7` did not finish in 25 minutes) | `Risch/GC/Defs.lean` (c4) |
+| the infinity isomorphism `FF C ≃ FF C.atInf` | proved | `Risch/GC/K/Infinity.lean:190,201` |
+| maximality at infinity downstream | **not consumed**: `checkSupp` requires `checkMaxAt C.atInf` but no `p = t`; `SuppFacts` keeps only `BasisFacts` for `Bi` | `Risch/GC/Div/Defs.lean:110`; `Risch/GC/K/G3a.lean:134` |
+| a basis normal at infinity (Trager's `δᵢ`) for a general curve | **absent** (closed form for `yⁿ = T` only: M1's `infA`, `biInf`) | `Risch/AlgC/M1/P2.lean:68,75` |
+| Lean producers of bases | closed-form only (M1 `mcPow`, M3 on the normalized Kummer curve, M4 `mcPowP`). None fills (c2)–(c5): normality comes from direct proofs (M1 `powB_span`, M3 `biInf_max3`, M4 `normal_main`) | §3 |
+| Round 2 producers | Python only, untrusted: `scripts/gc/maxcert.py` (570 lines; known bug with non-monic associates, patched in `prod.py`), `prod.py` (local at `t`), `prodP.py` | `scripts/gc/` |
+| Round 2 in Lean; a totality theorem for `MaxCert`; HNF or Smith form over `ℚ[x]` | **absent** | — |
+| linear algebra over a computable field (`solve`, `kernel`, Gaussian elimination `detGE`), xgcd with Bézout (`normXgcd_bezout`), Yun, univariate resultants | proved | `Risch/Linear/Solve.lean:55–203`; `Risch/GC/DetGE.lean`; CompPoly `EuclideanAlgorithm.lean`; `Risch/Rational/YunComplete.lean`, `Resultant.lean` |
+| irreducibility over `ℚ(x)` | sound only: Rabin after specializing `x = a` (`irreducible_of_checkIrr`, `Risch/GC/Irreducible.lean:294`); not complete (`y⁴ − 2(2x+1)y² + 1` defeats it, ADR 0025) | |
+| univariate factorization over ℚ and number fields | proved and total: `factorQ_spec`, `zcertOf_complete`, `factorNF` | `Risch/Fac` (4,093 lines), `Risch/AlgC/F2` |
+| absolute irreducibility | one direction only, by certificate: `checkCurveG_absIrr` (a degree-1 place or Eisenstein), `factor_trivial_of_smooth` (M4). **No reducibility certificate, no complete decision, no bivariate factorization** | `Risch/GCInt/AbsIrrQbar.lean:153`; `Risch/AlgC/M4/SmoothIrr.lean:158` |
+| Mathlib: integral closure is finite, free, Dedekind; `Algebra.discr_of_matrix_mulVec` (`disc(P·b) = det(P)²·disc(b)`); `IsIntegralClosure.range_le_span_dualBasis`; `Submodule.traceDual`; `IsIntegral.of_mem_of_fg`; Newton's identities (`Mathlib/RingTheory/MvPolynomial/Symmetric/NewtonIdentities.lean`) | present | survey F |
+| Mathlib: computable Smith or Hermite form (`Submodule.smithNormalForm` is existence only); a ring-valued idealizer; a maximality criterion; ring-level absolute irreducibility (only the scheme-level `AlgebraicGeometry.GeometricallyIrreducible`); "zero power traces ⇒ nilpotent" (only `isNilpotent_trace_of_isNilpotent`, the converse direction) | **absent** | survey F |
+
+### 11.2 Two corrections to §1 and §2.3
+
+- **No converse of the Round-2 theorem is needed.** §1 item 1 and §2.3 assumed that completeness needs "a non-maximal
+  order has a strictly larger idealizer" (estimated at 400–700 lines). It does not. Each round below *computes* the
+  idealizer and meets a dichotomy:
+  - the (c5) left inverse `Ψ` exists, and the certificate passes;
+  - or a kernel vector gives a strictly larger order, still inside `O`.
+
+  Termination comes from the discriminant's degree. Maximality of the final order then follows from the checker's
+  soundness (S4), which is already proved. So the producer's correctness argument never needs to know that Round 2
+  stops *only* at the maximal order.
+- **The certificate at infinity is a local `checkMaxAt` at `p = t`.** §10 (HC1) needs that, plus `δᵢ`, and `checkSupp`
+  does not ask for it today. C1 produces it; whether `checkSupp` should require it is a C6 question.
+
+### 11.3 The producer
+
+**Input.** A `Curve` `C`: `F = yⁿ + Σ aᵢ(x)yⁱ ∈ ℚ[x][y]`, `n ≥ 2`. Problem data only; the producer takes no witnesses.
+
+**Step 0 (separability).** Compute `Δ := disc_y F = ±Res_y(F, F_y) ∈ ℚ[x]` with the existing resultant. If `Δ = 0`,
+refuse with reason `notSquarefree`; the refusal carries no witness (§11.5).
+
+**Step 1 (Round 2, finite part).** Set `p := Δ / gcd(Δ, Δ′)`, the squarefree part (computed). Start from
+`Λ₀ = ℚ[x][y]/(F)` with the power basis. One round on an order `Λ` with basis `b` (coordinates over `ℚ(x)` in
+`1, …, y^{n−1}`, a common denominator):
+1. **The trace radical.** `T := (Tr(bᵢb_j))` from the multiplication table. Diagonalize over `ℚ[x]`:
+   `U·T·V = diag(d)`, with `V` invertible (`Vi·V = 1`). A full Smith form is not needed: no divisibility chain.
+   Then `gᵢ := gcd(p, dᵢ)`, `hᵢ := p/gᵢ`, and the generators are `G_j := V_{·j}·h_j`. This is (c3)'s witness set
+   exactly. `{G_j}` is the trace radical `I`, which contains `pΛ`.
+2. **The multiplier test** (v2: the producer diagonalizes `[Φ mod p ; p·I]` instead of `Φ`, §11.10a; the
+   dichotomy and the checker's fields are unchanged). `Φ` is the matrix of `Λ → End_{ℚ[x]}(I/pI)`, `b_m ↦ (G_j ↦ b_m G_j)`, in the coordinates the
+   checker's (c5) uses (`Cw`). Diagonalize: `U′·Φ·V′ = D`. It has `n` nonzero diagonal entries, because `Λ` acts
+   faithfully. Let `g′ᵢ := gcd(Dᵢᵢ, p)`.
+   - **If every `g′ᵢ = 1`:** `Ψ := V′·diag(Dᵢᵢ⁻¹ mod p)·U′_{top}` satisfies `Ψ·Φ = 1 + p·R`. With `k` and the (c4)
+     witness (step 3), every field of the certificate is now filled. **Stop.**
+   - **Otherwise:** `Λ′ := Λ-span of {V′_{·i}/g′ᵢ}`. This is the multiplier ring `(I : I) = p⁻¹·{u ∈ Λ : uI ⊆ pI}`
+     (it contains `Λ`, since `p ∈ I`), so it is an order. Its index over `Λ` is `Π g′ᵢ ≠ 1`. Replace `Λ` by `Λ′`
+     (Hermite-reduce to bound sizes: optional, untrusted) and repeat.
+3. **(c4).** By §11.6 (D-C1-1), either `k` with the current enumeration check, or chain witnesses.
+
+The remaining fields of the certificate:
+- the structure constants `m` and `one`, by exact division in the new basis;
+- `det T = a·w` with `w := lc`;
+- `a₂ := p^e / a`;
+- the Bézout pairs `(s, t)` for `p`, `p′` and `(al′, be′)` for `w`, `p`;
+- the pairs `(alᵢ, beᵢ)` for `p`, `dᵢ`.
+
+All are computed with the existing proved xgcd.
+
+**Step 2 (Round 2 at infinity).** Run the same loop on `C.atInf` with `p := t`, starting from its power basis. Only the
+local check `checkMaxAt` is wanted, so the cofactor `w` need not be constant.
+
+**Step 3 (normal at infinity; Trager, thesis p. 28, read on the page image).**
+- Express the finite basis `wᵢ` in the local basis `v` at infinity, mapped through `atInf_equiv`. Let `k(wᵢ)` be the
+  representation orders and `N` the matrix of values at infinity.
+- **While `det N = 0`:** take `c` with `Σ cᵢNᵢ = 0`, let `i₀` be the index with `cᵢ ≠ 0` and the least `k(wᵢ)`, and
+  replace `w_{i₀}` by `Σ cᵢ x^{k(wᵢ) − k(w_{i₀})}wᵢ` (v2: v1 had the exponent reversed, a negative power; found by
+  the prototype, §11.10a).
+- This keeps the finite basis property, a unimodular change over `ℚ[x]`. It strictly raises `Σ k(wᵢ)`, which is
+  bounded by `ord_∞ det M`, so it terminates (Trager, p. 28).
+- Output: `δᵢ := −k(wᵢ)` (Trager scales by `x^{−k}`), and the local basis `z^{δᵢ}wᵢ` at infinity. Its certificate comes
+  from Step 2's loop run on that basis.
+
+**Step 4 (the constants; the decision).**
+- `h := Σ_{δᵢ ≤ 0}(1 − δᵢ) = dim_ℚ H⁰` (Lemma C2 with Lemma C2′ item 1).
+- **If `h = 1`:** accept. Normalize so that `w₀ = 1`, `δ₀ = 0` and `δᵢ ≥ 1` for `i ≥ 1` (Lemma C2′ item 1). Re-run
+  Steps 1–2 on the final basis to emit its two certificates; for a basis already known to be maximal the loop stops at
+  once (§11.4, T6).
+- **If `h ≥ 2`:** refuse with the certificate `(c, m)` of §11.5.
+
+**Output.** `(B, mc, Bi, mci, δ)` passing `checkMax C B mc`, `checkMaxAt C.atInf Bi mci`, and the δ check, or a
+refusal. Rule 9c: every sub-problem (`Δ`, `p`, `T`, `Φ`, the trace radical, the curve at infinity) is computed from
+`F`. Witnesses are only the transforms, the Bézout pairs, `Ψ`, `R`, `k` and `(c, m)`.
+
+### 11.4 The totality proof (no refusal on a valid input), in lemmas
+
+Let `O` be the integral closure of `ℚ[x]` in `E := ℚ(x)[y]/(F)`. `E` is reduced, not necessarily a field (§11.5).
+
+- **T1 (invariant).** Every `Λ` the loop holds satisfies all of:
+  - it is a `ℚ[x]`-order (a subring, free of rank `n`, with structure constants in `ℚ[x]`);
+  - `ℚ[x][y] ⊆ Λ ⊆ O`;
+  - `p` vanishes nowhere it should: `rad(disc Λ) ∣ p`.
+
+  The base case is `Λ₀`. For the step: `Λ′ = (I : I)` is a ring, and its elements are integral, because each fixes the
+  finitely generated faithful module `I`, which contains `p·1` (the determinant trick, Cayley–Hamilton). Mathlib's
+  `isIntegral_of_smul_mem_submodule` assumes a domain, so for reduced `E` it is used through its Cayley–Hamilton core
+  (a C1 lemma).
+- **T2 (progress).** If some `g′ᵢ ≠ 1`, then `Λ ⊊ Λ′` and `deg disc Λ′ ≤ deg disc Λ − 2`:
+  `disc Λ′ = disc Λ / det(P)²` with `det P = Π g′ᵢ` up to a unit (Mathlib's `Algebra.discr_of_matrix_mulVec`).
+- **T3 (termination).** At most `⌊deg Δ / 2⌋` enlarging rounds. The loop runs on that fuel, and the fuel never runs out
+  (T2).
+- **T4 (the stop case passes).** At the stop, (c0)–(c3) and (c5) hold by construction:
+  - each diagonalization satisfies its identities (D1, §11.7);
+  - `Ψ·Φ = 1 + pR` by the choice of `Ψ`;
+  - (c2) holds because `rad(disc Λ) ∣ p` (T1) and `p` is squarefree.
+- **T5 ((c4) is satisfiable).** Every element of the trace radical is nilpotent mod `pΛ`, with index `≤ n`.
+  - If `z ∈ I`, then `Tr(zʲ) ∈ (p)` for all `j ≥ 1`. Over each residue field of `ℚ[x]/(p)` (characteristic 0), Newton's
+    identities make the reduced characteristic polynomial `Tⁿ`, so `zⁿ ∈ qΛ` for every prime `q ∣ p`. Hence `zⁿ ∈ pΛ`,
+    since `p` is squarefree.
+  - A crude product bound gives `I^{n(n−1)+1} ⊆ pΛ`; a dimension count gives `Iⁿ ⊆ pΛ`.
+  - This is Trager's Lemma 6 (p. 22, verified on the image per §2.1) in the residue-characteristic-0 case. Mathlib has
+    Newton's identities but not "zero power traces ⇒ nilpotent": a C1 lemma, 300–600 lines.
+- **T6 (a maximal basis gets a certificate at once).** If `Λ = O` locally at `p`, the first round stops: a kernel vector
+  would give `u/p ∈ O ∖ Λ` (T1, T2). Steps 3–4 use this to certify the normalized basis.
+- **T7 (infinity).** T1–T6 with `ℚ[x]` replaced by `ℚ[t]` on `C.atInf` and `p = t`. Only the local statements are needed.
+- **T8 (Trager's normalization terminates)** with a basis normal at infinity (p. 28).
+- **T9 (the end).** On a valid input (`SC`, §5: absolutely irreducible), `Δ ≠ 0` and `h = 1` (§11.5), so the run
+  accepts, and `checkMax`, `checkMaxAt C.atInf` and the δ check pass (T4, T7, T8).
+
+### 11.5 The absolute-irreducibility decision, with certificates both ways
+
+**Definition (for sign-off, CLAUDE.md "Definitions need human sign-off"):**
+`AbsIrr C := Irreducible (C.toPolyK.map (RatFunc.map (algebraMap ℚ (AlgebraicClosure ℚ))))`, i.e. `F` is irreducible
+over `ℚ̄(x)`. This is §5's mathematical property, independent of any certificate.
+
+| outcome | certificate | checked by | soundness (paper proof) | totality |
+|---|---|---|---|---|
+| **refuse, `Δ = 0`** | none (`Δ` is computed) | evaluation | `AbsIrr ⇒ F` irreducible over `ℚ̄(x)` ⇒ separable (characteristic 0) ⇒ `Res_y(F, F_y) ≠ 0` (Mathlib's `Polynomial.resultant_eq_zero_iff`) | — |
+| **refuse, `h ≥ 2`** | `c ∈ K` (coordinates in the basis) and `m ∈ ℚ[T]`, `m ≠ 0` | `m(c) = 0` in `E` (arithmetic mod `F`), `c ∉ ℚ` (a coordinate test), and `m ∈ ℚ[T]` (the type; v2: the prototype's forgery `c = y`, `m = T² − x` on `y² − x` passes the other two) | Suppose `AbsIrr`. Then `L := ℚ̄(x)[y]/(F)` is a field containing `E`. `m(c) = 0` makes `c` algebraic over `ℚ`, so its image is a root of `m` in `L`. `m` splits in `ℚ̄`, so that image is some `α ∈ ℚ̄`. Reduced forms in `L` are unique, so `c`'s coordinates are `(α, 0, …, 0)`, `α ∈ ℚ(x) ∩ ℚ̄ = ℚ`. So `c ∈ ℚ`, a contradiction. **Needs no Round 2 and no maximality.** | `h ≥ 2` gives `c ∈ H⁰ ∖ ℚ·1` (`1 ∈ H⁰`), and `m := charpoly` of `·c` on `H⁰` satisfies `m(c) = 0` (Mathlib's Cayley–Hamilton, `Matrix.aeval_self_charpoly`) |
+| **accept, `h = 1`** | the two Round-2 certificates and `δ` | `checkMax`, `checkMaxAt C.atInf`, the δ check, exactly one `δᵢ ≤ 0` and it is `0` | Suppose `F = G·H` over `ℚ̄(x)`, nontrivially. Then `E_ℚ̄ := ℚ̄(x)[y]/(F)` has an idempotent `ε ≠ 0, 1` (CRT; `G`, `H` coprime since `Δ ≠ 0`). `ε` is integral over `ℚ̄[x]` and at infinity. Map both certificates to `ℚ̄`: they still pass (L1 below), so by **S3/S4 over `ℚ̄` for a reduced algebra** (L2) `ε` lies in the `ℚ̄[x]`-span of `wᵢ` and in the local span of `z^{δᵢ}wᵢ`, so in `H⁰ ⊗ ℚ̄ = ℚ̄` (`h = 1`, Lemma C2). An idempotent in a field is `0` or `1`: contradiction. So `F` is irreducible over `ℚ̄(x)`, and over `ℚ(x)` too | T9: on `AbsIrr` inputs `h = 1` by Lemma C2′ item 1 (it rests only on S4) |
+
+Lemmas the acceptance row needs:
+- **L1 (certificates base-change).** For an injective map of fields `φ : k → L`, `checkMax (C.map φ) (B.map φ) (c.map φ) =
+  checkMax C B c`, and likewise `checkMaxAt`. The check is ring arithmetic, division by polynomials with nonzero leading
+  coefficient, and equality tests, all of which `φ` preserves. The same lemma serves C0's Lemma C6′ (§10.9a.3 (3b)).
+  300–600 lines.
+- **L2 (S3/S4 for a reduced algebra).** `span_eq_integralClosure` restated for `E C := AdjoinRoot C.toPolyK` over
+  `RatFunc K` **without** `Fact (Irreducible …)`. Its hypothesis `Δ ≠ 0` (from `checkMax`'s `w ≠ 0`) makes `E` étale,
+  a finite product of separable field extensions. The abstract core (`Round2.le_of_hyp`) is stated for a commutative ring
+  "without zero divisors". Where that hypothesis is used must be checked; `p` is a nonzerodivisor on `E` in any case,
+  since `E` is a `ℚ(x)`-algebra. `DiscBound.discr_smul_mem_span` and the trace duality need only a nondegenerate trace
+  form. **This is C1's main risk**, estimated at 1,000–2,000 lines. **Alternative** (rejected below): certify
+  irreducibility over `ℚ(x)` first. But the only certificate in the library (Rabin after specialization) is not
+  complete, and a complete one needs bivariate factorization or Hilbert irreducibility, both far larger.
+
+The decision is total: Step 0 and Steps 1–4 always end in one of the three rows (T1–T8). Its two refusal rows are
+`refused_meaning` (§5): each certificate proves `¬ AbsIrr`.
+
+### 11.6 Decisions for the lead
+
+- **D-C1-1 (the cost of (c4); a trust-base change).** With today's (c4), the producer needs a `k` with `Iᵏ ⊆ pΛ`
+  (T5), and the checker enumerates `nᵏ` products. With T5's dimension bound `k = n`, that is `nⁿ`: 256 at `n = 4`, but
+  about 8.2·10⁵ at `n = 7`, with the crude bound worse still. Totality would then hold in principle and fail in
+  practice (known-debt 38). **Proposed** (a change to the trust base, `Risch/GC/Defs.lean`, needs sign-off): **(c4′)
+  chain witnesses.**
+  - Witnesses: modules `I₁ = I, I₂, …, I_k` given by generator matrices, with coordinate witnesses that each product
+    `G_a · (generator of I_j)` lies in `I_{j+1}`, and that `I_k ⊆ pΛ`.
+  - Cost: `k·n²` products, polynomial.
+  - Soundness: `Iʲ ⊆ I_j` by induction, then the existing `prod_mem_of_gen` argument.
+  - Old certificates are converted by a one-time producer. `Test/GCChecks.lean`'s forgeries are kept, with new ones for
+    (c4′): a chain that skips a level, and a last level not in `pΛ`.
+
+  Recommended: (c4′).
+- **D-C1-2.** The definition `AbsIrr` above, and placing the decision in C1 (§5 assigned it there).
+- **D-C1-3.** L2 (the reduced-algebra S3/S4) as the route to the acceptance certificate, rather than a separate
+  irreducibility-over-`ℚ(x)` certificate.
+- **D-C1-4.** The separability patch (§10.9a.2) lands in C1 (L2 rewrites the same file), not C5.
+
+### 11.6a The four decisions: exact texts and evidence (2026-12-13; for sign-off)
+
+The lead (2026-12-13): "resume the C1 prototype and bring D-C1-1..4 with exact texts and evidence for sign-off". Every
+Lean file below was compiled with `scripts/heavy_run.sh --light scripts/capped.sh 16384 -- lake env lean` against the
+build in `~/scratch/wt-adr62h`, whose `Risch/GC`, `lakefile.toml` and `lake-manifest.json` are identical to `main`'s
+(`git diff --stat` empty). The PARI prototype is in §11.10a.
+
+**D-C1-1: (c4′) chain witnesses replace (c4)'s enumeration (a change to the trust base, `Risch/GC/Defs.lean`).**
+
+*Exact text.* Two new `MaxCert` fields, and `checkMaxAt`'s (c4) clause replaced by `checkChain c c.k c.ch c.chW n
+((List.range n).map G)`:
+
+```lean
+  /-- (c4′) levels `I₂, …, I_k` of the chain, each a list of generators in coordinates -/
+  ch : List (List (List (Poly K)))
+  /-- (c4′) `chW[j][a][b]`: coordinates, over the generators of level `j + 2`, of `G_a · (generator b of level j + 1)` -/
+  chW : List (List (List (List (Poly K))))
+
+/-- Level `j + 1` (`j = 0`: the trace-radical generators `G`). -/
+def chLevel (ch : List (List (List (Poly K)))) (G : List (List (Poly K))) (j : ℕ) : List (List (Poly K)) :=
+  if j = 0 then G else ch.getD (j - 1) []
+
+/-- **(c4′)** `G_a · I_j ⊆ I_{j+1}` for `1 ≤ j < k` (coordinate witnesses), and `I_k ⊆ p·O`. -/
+def checkChain (c : MaxCert K) (k : ℕ) (ch : List (List (List (Poly K)))) (chW : List (List (List (List (Poly K)))))
+    (n : ℕ) (G : List (List (Poly K))) : Bool :=
+  1 ≤ k && ch.length + 1 == k && G.length == n &&
+  (List.range (k - 1)).all (fun j =>
+    let L := chLevel ch G j
+    let L' := chLevel ch G (j + 1)
+    (List.range n).all fun a => (List.range L.length).all fun b =>
+      let wt := ((chW.getD j []).getD a []).getD b []
+      wt.length == L'.length &&
+      leqN n (cmul c n (G.getD a []) (L.getD b []))
+        ((List.range L'.length).foldl (fun acc t => ladd acc (lscale (lget wt t) (L'.getD t []))) [])) &&
+  (chLevel ch G (k - 1)).all (fun v => v.length ≤ n && v.all fun x => x % c.p == 0)
+```
+
+*Soundness (paper; the Lean proof replaces `hk` in `Maximal.lean`).* By induction on `j`, every product of `j`
+generators of `I` lies in the `ℚ[x]`-span of level `j`: level 1 is `G`, and `G_a·Σ q_b L_j[b] = Σ q_b G_a L_j[b]`,
+each term in the span of level `j + 1` by its witness. Elements of `I` are `ℚ[x]`-combinations of the `G_a`, so by
+multilinearity every product of `k` elements of `I` lies in the span of level `k`, whose generators are `p·(elements of
+O)`. That is `Hyp.pow_sub` (`Round2.lean`), which is all (c4) feeds. Cost: `k·n·r` products (`r` generators per level,
+`r ≤ n` suffices since `p^j·O ⊆ Iʲ`), against today's `nᵏ`.
+
+*Evidence.* `~/scratch/adr65/c1/c4chain/C4.lean` (rc = 0): the exact text above, as a stand-alone function (the
+`MaxCert` fields passed as arguments, since the probe does not change `Defs.lean`), on the cusp `y² = x³` with
+`Test/GCChecks.lean`'s basis and table (`k = 2`). The honest chain is accepted, and today's (c4) agrees on the same
+data. **Eight forgeries rejected**: last level not in `pO`; the same with witnesses matched to the bad level; a wrong
+witness for `b₁·b₁`; `k = 1` with no chain (`I ⊄ pO`); a level-count mismatch; `k = 0`; a missing generator; a level
+too small to hold the products. These become permanent tests. The cost table (`nᵏ` against the chain) is in §11.10a.
+
+*What changes besides `Defs.lean`.* `Maximal.lean`'s `hk` (its proof only); `Test/GCChecks.lean`'s certificates
+re-emitted with chains (one-time producer); the statement checks that pin `MaxCert`/`checkMaxAt` text updated. The
+trust base gets smaller in cost, not in what it checks: (c4′) proves the same `Hyp.pow_sub`.
+
+**D-C1-2: the definition `AbsIrr`, and the decision placed in C1.**
+
+*Exact text* (in `Risch/GC/Defs.lean`, beside `Curve.toPoly`):
+
+```lean
+/-- `F` is absolutely irreducible: irreducible in `K̄[x][y]`. -/
+def AbsIrr {K : Type} [Field K] (C : Curve K) : Prop :=
+  Irreducible (C.toPoly.map (Polynomial.mapRingHom (algebraMap K (AlgebraicClosure K))))
+```
+
+This replaces §11.5's draft text (irreducibility over `ℚ̄(x)` through `RatFunc.map`). The two agree because `F` is
+monic in `y` and `K̄[x]` is integrally closed: Gauss's lemma, `Polynomial.Monic.irreducible_iff_irreducible_map_fraction_map`
+(`#check`ed on the pin, `~/scratch/adr65/c1/absirr/A1.log`). The new form is generic in `K` (milestone 4's `Kᵢ`),
+elaborates directly, and makes the sanity tests short.
+
+*Sanity tests, proved* (`~/scratch/adr65/c1/absirr/A2.lean`, rc = 0; axioms of both `propext, Classical.choice,
+Quot.sound`):
+- `absIrr_Cpos : AbsIrr ⟨2, [pC (-1) * pX, 0]⟩` (`y² − x`; Eisenstein at `x` over `ℚ̄[x]`, Mathlib's
+  `Polynomial.irreducible_of_eisenstein_criterion`);
+- `not_absIrr_Cneg : ¬ AbsIrr ⟨2, [pC (-2) * pX ^ 2, 0]⟩` (`y² − 2x²`, irreducible over `ℚ(x)` but
+  `(y − √2·x)(y + √2·x)` over `ℚ̄`, with `√2` from `IsAlgClosed.isSquare`).
+
+The second is the case that a check of irreducibility over `ℚ(x)` alone gets wrong. So the definition is neither
+vacuous nor equal to irreducibility over `ℚ(x)`. *Placement:* the decision (`absIrrDecide`, §11.5) is in C1, as §5
+assigned.
+
+**D-C1-3: L2 (the reduced-algebra S3/S4) as the route to the acceptance certificate.**
+
+*Exact texts.* A new semantic definition (it does not change the signed-off `OrderBasis.elem`):
+
+```lean
+/-- `E C := AdjoinRoot C.toPolyK`, with no irreducibility assumed. -/
+abbrev E {K : Type} [Field K] (C : Curve K) := AdjoinRoot C.toPolyK
+
+/-- `b_j` in `E C`: as `OrderBasis.elem`, with the denominator inverted in `RatFunc K` before mapping. -/
+noncomputable def OrderBasis.elemR (C : Curve K) (B : OrderBasis K) (j : Fin C.n) : E C :=
+  (∑ i ∈ Finset.range C.n, algebraMap (RatFunc K) (E C) (algebraMap (Polynomial K) (RatFunc K)
+      (CPolynomial.toPoly (lget (B.num.getD j []) i))) * AdjoinRoot.root C.toPolyK ^ i) *
+    algebraMap (RatFunc K) (E C) (algebraMap (Polynomial K) (RatFunc K) (CPolynomial.toPoly (lget B.den j)))⁻¹
+
+theorem span_eq_integralClosure_red (B : OrderBasis K) (c : MaxCert K) (h : checkMax C B c = true) :
+    Submodule.span (Polynomial K) (Set.range (B.elemR C)) = (integralClosure (Polynomial K) (E C)).toSubmodule
+
+theorem elemR_eq_elem [Fact (Irreducible C.toPolyK)] : B.elemR C = B.elem C   -- (`E C` and `FF C` are the same type)
+```
+
+*Evidence: where irreducibility is used today.* `~/scratch/adr65/c1/l2probe/` (`NoFact.lean`, `NoFact.log`): the
+characteristic-free `OrderGlue.lean` + `Maximal.lean` of §10.9a.2 (`NoCZ2.lean`) with every
+`[Fact (Irreducible C.toPolyK)]` deleted (18 occurrences). The result is rc = 1, and the failures fall in four
+groups:
+
+| failing instance or lemma | count | cause | L2's replacement |
+|---|---|---|---|
+| `Inv (FF C)` | 8 | inverses of denominators taken in the field `FF C` (`OrderBasis.elem`, the `bv`/`Dall` algebra, lines 141–191) | invert in `RatFunc K`, then map (`elemR`); denominators are nonzero there |
+| `Fact (Irreducible …)` | 7 | `OrderBasis.elem`/`OrderBasis.span` (`Defs.lean:324`) and their uses | `elemR`, and `span` over it |
+| `Field (FF C)` | 8 | `Round2.lean`'s section variables `[Field L] [Algebra.IsSeparable K L]` in `discr_smul_mem_span`, `traceRad`, `mem_of_local`. Mathlib's `Algebra.discr_isUnit_of_basis` and `Algebra.isIntegral_trace` both need `[Field L]` (signatures `#check`ed, `~/scratch/adr65/c1/names/L2N*.log`) | (i) the discriminant is a unit **from the certificate** (`det T = a·w`, `a ∣ pᵉ`, `w ≠ 0`), not from separability of a field; (ii) a new lemma: for a finite free `K`-algebra and `A` integrally closed, the trace of an element integral over `A` is in `A` (minpoly over `K` divides the integral equation; the charpoly's roots are among its roots) |
+| `Nontrivial (FF C)` | 2 | `AdjoinRoot` of a monic polynomial of degree `≥ 2` | one lemma |
+
+**The abstract Round-2 core needs no domain**: `Hyp`, `mem_of_rad`, `exists_step`, `mem_of_p_mul` and `le_of_hyp`
+are stated over `[CommRing L]` (`Round2.lean:38–130`). `smith_traceRad`'s `[IsDomain A]` is about `A = K[x]`, a
+domain. This answers §11.10's open check: "no zero divisors" is used nowhere in the core. L2's risk is the four rows
+above, chiefly (ii). Estimate unchanged at 1,000–2,000 lines; the risk is lower than v1 feared. *Alternative,
+rejected:* certify irreducibility over `ℚ(x)` first (§11.5).
+
+**D-C1-4: the separability patch lands in C1** (L2 rewrites the same file), not C5.
+
+*Exact text:* §10.9a.2's three changes. The new lemma, verbatim from the probe:
+
+```lean
+theorem isSeparable_of_discr_ne_zero {F L ι : Type*} [Field F] [Field L] [Algebra F L] [Fintype ι]
+    [DecidableEq ι] (b : Module.Basis ι F L) (h : Algebra.discr F b ≠ 0) : Algebra.IsSeparable F L := by
+  by_contra H
+  haveI := b.index_nonempty
+  apply h
+  rw [Algebra.discr_def]
+  have : Algebra.traceMatrix F b = 0 := by
+    ext i j
+    rw [Algebra.traceMatrix_apply, Algebra.traceForm_apply, Algebra.trace_eq_zero_of_not_isSeparable H]
+    rfl
+  rw [this, Matrix.det_zero]
+```
+
+`mem_span_of_checkMaxAt` takes `[Algebra.IsSeparable (RatFunc K) (FF C)]` as an instance argument, and
+`span_eq_integralClosure` derives it from `w ≠ 0` and `a ≠ 0`. `[CharZero K]` is deleted from the two `variable`
+lines. *Evidence:* `~/scratch/adr65/c0/cz/NoCZ3.lean`, rc = 0, no `sorry`, axioms clean, an `example` at `K = ZMod 5`
+(§10.9a.2). For L2 the separability argument moves into the reduced setting: item (i) of D-C1-3 uses the certificate's
+discriminant directly, so the lemma above is needed only for the field case `FF C` (C5's reduced certificates over
+`𝔽_p`, C0 obligation O3).
+
+**`checkMaxAt` and `p = 1` (§11.10's second open check).** Accepted. `~/scratch/adr65/c1/p1/P1.lean` (rc = 0):
+`y² − 2` (`Δ = 8`) with the power basis and a certificate with `c.p = 1`, `e = 0`, `k = 1`, `Ψ = 0`, `R = −1` passes
+`checkMaxAt` and `checkMax`. Controls: a wrong table entry, and `w = 0`, are rejected. This is sound: at `p = 1` the
+local conditions are vacuous, and maximality comes from (c1)–(c2) with `det T` a constant. It never arises on a valid
+input: if `Δ = disc_y F` is a nonzero constant, `F` defines an étale cover of `𝔸¹` over `ℚ̄`, which is trivial (char.
+0), so `F` splits over `ℚ̄(x)` and is not absolutely irreducible. The §11.8 row is updated accordingly.
+
+### 11.6b Sign-off (the lead, 2026-12-13)
+
+**Decided by the lead (2026-12-13), verbatim:** "C1 decisions signed off: D-C1-1 (c4′ chain witnesses: checkChain and
+the two certificate fields, trust base), D-C1-2 (AbsIrr as F irreducible in K̄[x][y], decided in C1), D-C1-3 (L2 via
+elemR and span_eq_integralClosure_red), D-C1-4 (separability lemma in C1). Estimate 7,500–14,000 accepted. Riskiest
+first: L2's trace-integrality lemma for a finite non-field algebra, and the diagonalization library over ℚ[x];
+checkpoint after both. Stop rule: report if C1 projects past ~18,200 (30% over). Also include O2 (checkMaxAt at
+infinity on Y³ + xY − x⁷ − 1) early."
+
+So §7's C1 row is 7,500–14,000, with the stop at about 18,200. Build order: (1) the trace-integrality lemma (D-C1-3
+(ii)); (2) the diagonalization library D1; checkpoint; O2 early.
+
+### 11.7 Statements to be signed off at the end of C1's design (Lean shapes; names provisional)
+
+- **D1 `diagQX`** (untrusted helper, with a spec): `diagQX M = (U, Ui, V, Vi, d)` with `U·M·V = diag d`, `U·Ui = 1`,
+  `Vi·V = 1`, over `ℚ[x]`, total. `diagQX_spec` is proved.
+- **`round2 C : Option (OrderBasis × MaxCert)`** (finite), **`round2At C.atInf`**, **`normInf`** (Trager), and
+  **`absIrrDecide C : AbsIrrResult`** with constructors `accept (B mc Bi mci δ)`, `notSquarefree`, and
+  `constants (c m)`.
+- **`round2_total : Δ ≠ 0 → ∃ B mc, round2 C = some (B, mc) ∧ checkMax C B mc = true`**, and the same at infinity
+  (`checkMaxAt`).
+- **`absIrrDecide_accept_sound : absIrrDecide C = accept … → AbsIrr C`**.
+- **`absIrrDecide_refuse_sound`**: each refusal implies `¬ AbsIrr C`.
+- **`absIrrDecide_complete : AbsIrr C → ∃ …, absIrrDecide C = accept …`** (T9). With the two above, this makes the
+  decision exact.
+- **`checkMax_map`** (L1) and **`span_eq_integralClosure_red`** (L2).
+- The (c4′) checker change, if D-C1-1 is accepted: the new `checkMaxAt` and its soundness, with the statement check
+  updated.
+
+### 11.8 Pre-sign-off checklist (items 1–2 and 5 for a design; the rest at the build)
+
+- **Rule 9c.**
+  - Problem data, all computed from `F`: `Δ`, `p`, `T`, `Φ`, the curve at infinity, the representation orders, `h`, and
+    `H⁰`'s basis.
+  - Witnesses: the transforms `U`, `V`, `Vi`, `U′`, `V′`; the Bézout pairs; `Ψ`, `R`; `k` or the chain; `(c, m)`.
+  - No checker accepts a supplied sub-problem. The refusal certificate's `c` is a witness, but its claim (`¬AbsIrr`)
+    holds for **any** `c` that passes, so it cannot be "chosen" into a false refusal.
+- **Degenerate settings.**
+
+| setting | what happens |
+|---|---|
+| `Δ = 0` | refused, no witness |
+| `Δ` constant (`p = 1`) | never on a valid input (§11.6a: an étale cover of `𝔸¹_ℚ̄` is trivial, so `F` is not absolutely irreducible); `checkMaxAt` accepts `p = 1` (§11.6a, `P1.lean`), so the producer needs no special case |
+| `n = 1` | excluded by `Valid` (`2 ≤ n`) |
+| `F` reducible over `ℚ(x)` | refused: `E` has an idempotent `e ≠ 0, 1` in `H⁰`, so `h ≥ 2` and `c := e` (needs L2 for the totality of this row) |
+| `F` irreducible over `ℚ(x)` but not over `ℚ̄(x)` (`y² − 2x²`, `y³ − 2`) | `h = [ℚ̃ : ℚ] ≥ 2` (the field of constants); refused with `(c, m)` |
+| a constant `c` forged into the refusal | `c ∉ ℚ` fails |
+| `m = 0`, or `m(c) ≠ 0` | fails |
+| a non-monic input | excluded: the front end scales `y` (§5) |
+| one singular point of high multiplicity | more rounds, still `≤ deg Δ / 2` (T3) |
+| `p` composite, a zero divisor met in a diagonalization | none arise: diagonalization is over the PID `ℚ[x]`, and gcds with `p` are taken only at the end. No splitting of `p` and no factorization over ℚ |
+| `ℚ` replaced by a number field `k` (milestone 4's `Kᵢ`) | the same algorithm, over `k[x]`; L1 transports certificates |
+
+- **Path coverage.** Every branch of `absIrrDecide` lands in a stated lemma (§11.4–11.5). The end-to-end test at the
+  build runs it on §10's three curves and `Test/GCChecks.lean`'s.
+
+### 11.9 Estimate (new Lean lines)
+
+| piece | lines |
+|---|---|
+| D1: diagonalization over `ℚ[x]` with transforms, and its spec; inverses mod `p` by Bézout | 1,200–2,000 |
+| one Round-2 round: `T`, the trace-radical generators, `Φ`, the dichotomy, `Λ′` and its basis, structure constants | 1,000–1,800 |
+| totality T1–T4, T6: invariants, the integrality of `(I : I)` (Cayley–Hamilton), the discriminant drop, fuel | 1,000–1,800 |
+| T5: zero power traces ⇒ nilpotent in characteristic 0, via Newton's identities; plus (c4′) and its soundness if D-C1-1 is accepted | 800–1,500 |
+| infinity: T7, Trager's normalization (T8), the final certificates, `w₀ = 1` | 800–1,500 |
+| L1 (`checkMax_map`) | 300–600 |
+| L2 (reduced-algebra S3/S4, with the separability patch) | 1,000–2,000 |
+| `absIrrDecide`, its three soundness lemmas and its completeness | 800–1,500 |
+| statements, statement checks, tests and forgeries | 500–1,000 |
+| **total** | **7,400–13,700** |
+
+This is **above §7's C1 row (4,000–8,000)**. The §7 row had counted the converse of (5.53) (not needed, §11.2) but not
+the following:
+- the diagonalization library (Mathlib's Smith form is existence only);
+- the (c4) cost problem;
+- L2;
+- the absolute-irreducibility decision in both directions.
+
+**Proposed:** replace the C1 row's estimate with **7,500–14,000**. The class-C total moves from 50,000–100,000 to
+about 53,000–106,000.
+
+### 11.10 Evidence
+
+The prototype's results are §11.10a (v2); the Lean evidence for the decisions is §11.6a.
+
+Not done: any Lean in `Risch/`. The two open checks are settled (§11.6a): `Round2`'s core uses no domain hypothesis,
+and `checkMaxAt` accepts `p = 1`.
+
+### 11.10a The prototype (2026-12-13)
+
+`~/scratch/adr65/c1/proto/`: `prod.gp` (the producer, untrusted), `check.gp` (an independent transcription of
+`checkMaxAt`/`checkMax`, `Defs.lean` lines 249–297, plus (c4′) and the refusal check; ring arithmetic, `%` by `F` and
+by `c.p`, equality tests, and a check that every witness is a polynomial), `run.gp`, `proto.gp`, output `proto.out`
+(rc = 0). Written by a sub-agent of this session, capped at 8 GB, `nice 19`, no lock; the sub-agent read the output
+line by line, and I checked the totals line. **186 checks, 0 failures.** Every certificate below was checked by
+`check.gp`, not by the producer.
+
+*Accepted inputs (12 of 12).* Each ends with both certificates passing and the δ check (`w₀ = 1`, `δ₀ = 0`,
+`δᵢ ≥ 1`); the re-run on the normalized basis stops at once (T6). Rounds: `deg disc` per round, index in brackets.
+
+| input | n | deg Δ / deg p | finite rounds | rounds at ∞ | Trager steps | δ | h | g | D against |
+|---|---|---|---|---|---|---|---|---|---|
+| nodal quartic (§10.9a) | 4 | 12 / 11 | 12→10 [x] | stops | 1 | {0,1,2,2} | 1 | 2 | `q` ✓ |
+| cuspidal quartic | 4 | 12 / 10 | 12→10 [x] | stops | 1 | {0,1,2,2} | 1 | 2 | §10.9a.1 ✓ |
+| n = 5 nodal | 5 | 20 / 19 | 20→18 [x] | stops | 2 | {0,1,2,3,3} | 1 | 5 | §10.9a.1 ✓ |
+| E1 `Y³ + xY − x⁷ − 1` | 3 | 14 / 14 | stops | 18→16 [t] | 0 | (0,3,5) | 1 | 6 | `Δ` ✓ |
+| `C_cusp` (`Test/GCChecks.lean`) | 2 | 3 / 1 | 3→1 | stops | 0 | (0,1) | 1 | 0 | Lean basis ✓ |
+| `C_tri` | 3 | 18 / 5 | 18→14→10 [x²−x, x²] | stops | 0 | {0,2,3} | 1 | 3 | Lean basis ✓ |
+| `C_quart` | 4 | 12 / 4 | stops | stops | 0 | (0,1,2,3) | 1 | 3 | ✓ |
+| `C_cuspInf` | 2 | 1 / 1 | stops | stops | 0 | (0,1) | 1 | 0 | ✓ |
+| `C_cub` | 3 | 2 / 2 | stops | 6→4 | 0 | (0,1,1) | 1 | 0 | ✓ |
+| `C_six` | 6 | 6 / 6 | stops | 30→28→24→18→10 | 0 | (0,1⁵) | 1 | 0 | none on file |
+| `(y² − x³)² − x⁷` (high multiplicity) | 4 | 21 / 2 | 21→19→15→9→7→5→3 | stops | 0 | {0,1,1,1} | 1 | 0 | none on file |
+| ordinary triple point | 4 | 12 / 5 | 12→10→6 | stops | 3 | {0,1,1,1} | 1 | 0 | none on file |
+
+Every enlarging round had a nonconstant index and lowered `deg disc` by `2·deg(index)` (T2). On every input
+`Σ_{i≥1}(δᵢ − 1) = (deg D_fin + v_t(D_∞))/2 − n + 1`, a consistency check between the normalization and the two
+Round-2 discriminants (the only check for the three rows marked "none on file"). `p = 1` arose on no accepted input
+(§11.6a).
+
+*Refusals (6 of 6).* `(y − x)²(y + 1)`: `Δ = 0`. `y² − 2x²`: `h = 2`, `c = y/x`, `m = T² − 2`. `y³ − 2`: `p = 1`,
+`h = 3`, `c = y`, `m = T³ − 2`. `(y² − x)(y − 1)` (reducible over `ℚ(x)`): `h = 2`, `c = 72(y² − 1)/(x − 1)`,
+`m = T² − 72T`. `y⁴ − 2x⁴`: `h = 4`, `c = y³/x³`, `m = T⁴ − 8`. `y⁴ − 2x²`: `h = 2`, `c = y²/x`, `m = T² − 2`. Each
+`(c, m)` passes the refusal check.
+
+*(c4) cost, for D-C1-1.* All 24 certificates have `k ≤ n` (T5). Measured: `C_six` at `∞` (`n = 6`, `k = 5`):
+7,776 products and 9,438 ms today, 144 products and 228 ms with the chain; `C_quart` (`n = 4`, `k = 4`): 256 vs 48
+products, 51 vs 2 ms; `(y² − x³)² − x⁷` at `∞`: 256 vs 48, 54 vs 3 ms; at `k = 2` the costs are equal. With `k = n`:
+`nⁿ` vs `(n − 1)n²` is 256 vs 48 (`n = 4`), 3,125 vs 100, 46,656 vs 180, 823,543 vs 294, 16,777,216 vs 448 (`n = 8`).
+Chain forgeries on the nodal quartic, all rejected: a chain one level short; `k = 1`; level 2 as `p·I` with witnesses
+solved over `ℚ(x)` (not polynomial); a generator zeroed; `L₁ ≠ G`.
+
+*Negative controls of the checker* (all rejected; the honest certificate accepted): `Ψ` perturbed; `Ψ = R = 0`;
+`k = 0`; `w = 0`; `d = 0`; `p = 1` with the original witnesses; a non-polynomial entry of `R`; basis rows permuted;
+`num` padded with trailing zeros past length `n`; a zero denominator; the non-maximal power basis with a forced-stop
+certificate; the power basis with the honest final certificate; the high-multiplicity order one round early with a
+forced-stop certificate. Refusal controls: `c ∈ ℚ`, `m = 0`, `m(c) ≠ 0`, `m ∉ ℚ[T]`.
+
+*What the prototype changed in the design* (all applied above):
+1. Step 3's exponent sign (§11.3).
+2. **Diagonalizing the exact `Φ` blows up** (on the `n = 5` curve, `Φ` is 25×5 with `deg p = 19`: over 15 minutes,
+   stopped). The producer diagonalizes `[Φ mod p ; p·I]`: every `Dᵢᵢ` divides `p`; in the stop case `Ψ` is the first
+   `n²` columns of the transform and `R = Ψ₁Q − Ψ₂` with `Q = (Φ − Φ mod p)/p`; when enlarging, `V′_{·i}` is reduced
+   mod `g′ᵢ` first. The `n = 5` curve's Round 2 then takes about 28 s. PARI's own `matsnf` did not finish a 5×5
+   polynomial matrix in about 4 minutes, so D1 (§11.9) is a real library item, at its estimate's upper end.
+3. At `p = 1`, "inverse mod `p`" is 0 and breaks (c5); in the stop case the `Dᵢᵢ` are constants and `1/Dᵢᵢ` is used.
+4. The refusal check must require `m ∈ ℚ[T]` (in Lean, the type does it; §11.5 now says so).
+
+*Caveats.* The checker is a PARI transcription, not Lean's `checkMaxAt` (`%` by `F` where Lean uses `yreduce`); Lean
+evidence is §11.6a's. Three discriminants have only the genus consistency check. The per-input timings in
+`proto.out`'s decision lines are not meaningful (`gettime` reset inside); only the (c4) columns are. C0 obligation O2
+(a real `checkMaxAt` at infinity on E1's curve) remains a build test: the prototype's certificate at infinity for it
+passed `check.gp`, not Lean.
+
+### 11.11 Build log (branch `adr65-c1b`)
+
+**Checkpoint 1 (2026-12-13): the two riskiest items, and O2.** As the lead asked (§11.6b): stop and report after
+both.
+
+| item | where | lines | estimate it falls under | status |
+|---|---|---|---|---|
+| L2's trace-integrality lemma, D-C1-3 (ii) | `Risch/GC/K/TraceIntegral.lean`: `isIntegral_trace_of_free` (finite free `K`-algebra, not necessarily a field), `trace_mem_range_of_free`; `Test/Adr65TraceIntegral.lean` (on `ℚ × ℚ`, which has zero divisors) | 95 + 20 test | L2, 1,000–2,000 | proved; axioms clean; not yet used (L2 itself is next) |
+| D1, the diagonalization library over `K[x]` | `Risch/GC/Diag.lean` (generic over a commutative ring with Euclidean data: elementary operations as matrix products, least-size pivot, stages by well-founded recursion, `diag_spec`: `U·A₀·V = A`, `Vi·V = 1`, `A` rectangular-diagonal, total); `Risch/GC/DiagPoly.lean` (`eucPoly` with the remainder `a − (a/b)·b`, since CompPoly's `%` is scaled by `lc⁻¹`; the checker's list format; `diagT_spec`: (c3)'s identities as `meq … = true`); `Test/Adr65Diag.lean` | 470 + 117 + 53 test | D1, 1,200–2,000 | proved; axioms clean; the stacked `[Φ mod p ; p·I]` uses the same rectangular `diag`; the gcd/Bézout fields of (c3) belong to the Round-2 round |
+| O2 (re-check R4) | `Test/Adr65O2.lean`: the real `checkMaxAt` on `C.atInf` for `Y³ + xY − x⁷ − 1` with the prototype's certificate for `z^δ w`; the emitted curve equals the library's `C_E1.atInf`; 5 negative controls | 30 test | — | passes |
+
+*Found on the way.* Function-valued matrices in executable code are recomputed at every entry (the compiler
+eta-expands function-valued definitions): a 2×2 diagonalization took 45 s until the state was stored as row arrays,
+after which a 25×5 runs in about 2 s. The rest of C1 keeps matrices in arrays or lists on executable paths.
+
+*Measured.* Tests: `Adr65TraceIntegral` and `Adr65O2` about 3 s each, `Adr65Diag` 2.2 s; peak about 3 GB each.
+D1 was built by a sub-agent of this session on `adr65-c1-d1` (merged into `adr65-c1b`); I re-ran its test file and
+`#print axioms` for `diag_spec` and `diagT_spec` (`propext, Classical.choice, Quot.sound`).
+
+*Projection.* 682 library lines so far against the two items' combined lower estimates (L2's part and D1:
+2,200–4,000 together; the trace lemma is a fraction of L2). Both risky items came in under their estimates. Nothing
+projects C1 past its 14,000 upper estimate, let alone the ~18,200 stop. Next: L2 (`elemR`,
+`span_eq_integralClosure_red`, with the separability patch, D-C1-4), then the Round-2 round.
+
+**Checkpoint 2 (2026-12-13): L2.** Lead (2026-12-13): "Checkpoint 1 accepted. … Continue: L2 (elemR,
+span_eq_integralClosure_red, separability patch), then the Round-2 round. Same stop rule (~18,200); report at the next
+natural checkpoint without waiting."
+
+| item | where | lines | status |
+|---|---|---|---|
+| Round 2's abstract core generalized | `Round2.lean`: `discr_smul_mem_span` (any commutative `K`-algebra with a basis; the discriminant's nonvanishing a hypothesis; trace integrality by `isIntegral_trace_of_free`) and `Maximal.mem_of_local` (any nontrivial commutative `K`-algebra; `p` cancelled as a unit; `w = 0` handled: then `p` is a unit) | +46 / −16 net in `Round2.lean`, `K/Maximal.lean`, `K/OrderGlue.lean` | full `lake build` green (6,096 jobs) |
+| the separability patch (D-C1-4) | `[CharZero K]` deleted from `K/Maximal.lean` and `K/OrderGlue.lean`; `span_eq_integralClosure` derives the discriminant's nonvanishing from `w ≠ 0` and `a·a₂ = pᵉ` | in the row above | **deviation from the signed-off text:** `isSeparable_of_discr_ne_zero` is not needed and was not added, because the generalized core no longer asks for separability at all. Same outcome (`checkMax` sound over any field), less code |
+| L2 | `K/MaximalRed.lean`: `OrderBasis.elemR` (the signed-off body), `OrderBasis.spanR`, `span_eq_integralClosure_red` (no irreducibility; nontriviality derived from `checkMax`'s `Valid`), `elemR_eq_elem`, `spanR_eq_span`. A copy of `K/Maximal.lean`'s chain: `Fact` binders replaced by `Nontrivial (FF C)`, denominators inverted through `RatFunc` (`invA`), the order-facts proof rewritten with `linear_combination` against the unit equations. The signed-off text's `abbrev E C` was not added: `FF C` is already `AdjoinRoot C.toPolyK` with no irreducibility, so it is used directly | 1,072 | proved, axioms clean |
+| L2 test | `Test/Adr65L2.lean`: `checkMax` on `(y² − x)(y − 1)`, reducible over `ℚ(x)` (prototype certificate), passes; `span_eq_integralClosure_red` applies with no irreducibility instance; 4 negative controls | 32 test | passes, 2.7 s, peak 4.1 GB |
+
+`Test/GCChecks.lean` re-run after the change: passes (6.7 s). *Running total:* about 1,800 library lines (trace lemma
+95, D1 587, L2 1,072, core changes ~46), 135 test lines. L2 came in at the low end of its 1,000–2,000. Nothing projects
+past 14,000. Next: the Round-2 round.
+
+**Checkpoint 3 (2026-12-13): D-C1-1 in the checker; the Round-2 producer runs.**
+
+| item | where | status |
+|---|---|---|
+| D-C1-1, (c4′) | `Risch/GC/Defs.lean` (+26/−6): `MaxCert.ch`, `MaxCert.chW` (default `[]`), `chLevel`, `checkChain` verbatim from §11.6a; (c4)'s enumeration replaced by the `checkChain` call. Soundness: `prod_G` re-proved from the chain in `K/Maximal.lean`, `K/MaximalRed.lean`, `GC/Maximal.lean` (statements unchanged). Built by a sub-agent on `adr65-c1-c4` (12afd805, 8d720b95, 02612c4c, 92d8ea13), merged; I checked the `Defs.lean` diff against §11.6a | full build green (6,099 jobs); every test that mentions `MaxCert`/`checkMax` passes **except `Test/K0Compat.lean`** (below) |
+| migration | `Risch/GC/ChainProd.lean` (57 lines, untrusted): `MaxCert.withChain` computes a compact chain (a `K[x]`-basis of `n` generators per level through D1, witnesses by exact division). Deviation from the brief's `withEnumChain`: enumerated levels would make the checker's witness sums quadratic in `nʲ` (≈ 6·10⁷ list operations for `C_six` at ∞). Certificates in 18 test files wrapped; the two kernel tests carry literal chains; `scripts/gc/emit.py`, `prod.py` emit the wrapper | forgeries: "k one too small" now also drops the last level, so it is rejected as "last level not in `pO`"; the Smith/`a`/`k` forgeries (M15, M18, M20, M21, M25) re-wrapped so their chains are honest and the intended check rejects them; `k := 0` rejected by `1 ≤ k` |
+| (c4′) tests | `Test/Adr65Chain.lean`: the honest compact cusp chain passes, the 8 forgeries of §11.6a are rejected | passes, 3.5 s |
+| speed | the four slowest check files: `Adr45Checks` 169 → 134 s, `Adr43Checks` 191 → 104 s, `Adr35Checks` 163 → 96 s, `Adr38Tests` 93 → 70 s (old → new checker; peak 4.5–5.6 GB unchanged) | — |
+| the producer | `Risch/GC/R2Prod.lean` (≈ 200 lines, untrusted): structure constants by solving against the numerator matrix through D1; (c2)/(c3) fields; `Cw` by exact division through `G⁻¹ = diag(1/h)·Vi`; the stacked `[Φ mod p ; p·I]` diagonalization and the dichotomy; `round2` with fuel; certificates with compact chains | `Test/Adr65R2Prod.lean`: its certificates pass the real `checkMax` (cusp, `C_tri`, E1, high multiplicity) and `checkMaxAt` at ∞ (cusp, E1, high multiplicity), 6 s. By hand: nodal quartic finite and at ∞ (≈ 40 s), cuspidal quartic (≈ 29 s), all pass |
+
+**Open: `Test/K0Compat.lean` (needs the lead's decision; a check's logic).** It freezes the pre-K0 `checkMaxAt` in
+`Risch.GC.Old` and proves it equal to the generic one at `K = ℚ` (`checkMaxAt_eq`, `checkMax_eq`); under D-C1-1 that
+equation is false by design, and `Old.MaxCert`'s conversion lists the old 23 fields. It fails with 4 errors, which
+blocks the gate. Options: **(a, recommended)** re-freeze `Old.MaxCert`/`Old.checkMaxAt` to the new text (so the file
+keeps checking K0's genericization, now of the D-C1-1 checker); `scripts/test_k0_compat.py`'s one checker control
+(R4, `checkMax`'s `w`-degree line) is untouched by the change, so all its controls stay meaningful; (b) drop the two
+checker equations (K0 is long done).
+
+**Measured debt: the producer's speed on `n = 5`.** Interpreted (`#eval`), one round on the `n = 5` curve took 190 s
+before the `Cw` fix (88 s of it the solve through a fresh diagonalization of `G`, now gone); the stacked
+diagonalization alone is ≈ 100 s (D1's Euclidean pivoting on `30 × 5` entries of degree ≤ 18, rational
+coefficients). The full finite part on `n = 5` did not finish in 30 min interpreted (the PARI prototype: 28 s). This
+is a reference producer (decision 5: speed-ups after measurement); candidates are reducing the stacked block mod
+`p` during elimination and a compiled run.
+
+*Running total:* about 2,250 library lines (trace lemma 95, D1 587, L2 1,072, core changes ~46, (c4′) checker and
+proofs ~230, chain producer 57, Round-2 producer ~200) plus tests. Next: the totality proofs (P1–P6: gcd/split specs
+and (c2)/(c3); the solver's correctness and (c0), (c1), (c5)'s `Cw`; the stop-case `Ψ`/`R` algebra; T5; the enlarge
+case's invariant and discriminant drop; `round2_total`).
+
+**Checkpoint 4 (2026-12-13): Round 2's totality proved.** Lead (2026-12-13): "Test/K0Compat.lean: option (a) … Compact-chain
+migration accepted. Record the Round-2 producer's speed (including the n = 5 total) as measured debt under decision 5.
+Then the totality proofs P1–P6, as planned."
+
+- **`Test/K0Compat.lean`** re-frozen to the signed-off §11.6a text (8a244ef5); `scripts/test_k0_compat.py`: all 5
+  controls behave.
+- **Speed recorded** as known-debt 44 (a5b6c0f5): the `n = 5` total exceeded 60 min interpreted (not measured to
+  completion); the cuspidal quartic ≈ 29 s without the chain, > 15 min with `withChain`. Known-debt 38 marked resolved
+  by D-C1-1.
+- **The headline theorems** (`Risch/GC/R2Total.lean`; no hypotheses beyond the stated ones; axioms clean):
+  - `round2_total [CharZero K] (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (hd : discOf C (powBasis C.n) ≠ 0) :
+    ∃ B c, finite C = some (B, c) ∧ checkMax C B c = true`;
+  - `round2_total_at [CharZero K] (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (hd : discOf C.atInf (powBasis C.n) ≠ 0) :
+    ∃ B c, atInfinity C = some (B, c) ∧ checkMaxAt C.atInf B c = true`.
+- **The pieces** (built by sub-agents of this session on their own branches, each merged and re-built here):
+
+| piece | file(s) | content |
+|---|---|---|
+| P1 | `R2Spec.lean` (489) | `gcdB_spec` (Bézout, associated to the gcd, monic), `gcdB_bezout_one`, `sqfree_spec` (char 0), `splitAW_spec`, `expOf_spec` |
+| P2 | `R2Solve.lean` (205) | `solve_spec`: the solver returns the true coordinates when they are polynomial; `tables_one_spec`, `tables_m_spec` |
+| P3 | `R2Spec.lean` | `stopPR_spec`/`stopPR_meq`: `ΨΦ = 1 + pR` (needs `Phi.length = n²`, true by construction) |
+| P4 (T5) | `TraceNil.lean` (245) | `pow_eq_zero_of_trace_pow` (char 0, by an idempotent and `IsIdempotentElem.eq_zero_of_trace_eq_zero`, no Newton identities), `dvd_pow_of_dvd_trace_pow` (mod a squarefree `p` over `K[x]`), `prod_mem_of_traceRadP` (products of more than `n(n − 1)` trace-radical elements lie in `pL`, by pigeonhole). The ideal bound `Iⁿ ⊆ pL` was not proved; `withChain`'s fuel was raised to `n² + 2` instead (0eaf69e4) |
+| P4b | `ChainSpec.lean` (474) | `withChain_checkChain`: the chain producer's certificate passes `checkChain` given the products' divisibility; `withChain` changes only `k`, `ch`, `chW` |
+| invariant | `R2Inv.lean` (90) | `R2Inv`, `R2InvLoc` (without `discDvd`, for infinity), `R2Core`; `discOf` (the producer's `det T`), `discDeg` |
+| bridge | `R2Bridge.lean` (148) | `bridgeCore`: `R2Core` ⇒ the producer's tables are the true structure constants (`KR.BasisFacts`) |
+| P5 | `R2Enlarge.lean` (211), `R2EnlargeMain.lean` (1,299) | `enlarge_spec'`: an enlargement keeps `R2Inv` and drops `discDeg` by ≥ 2; `Λ′ = (I : I)` (the multiplier ring) from the stacked diagonal form; integrality by a domain-free determinant trick (`isIntegral_of_mul_mem_fg`) |
+| P6 | `R2Stop.lean` (334), `R2Total.lean` (401) | `stop_sound'`: a stop passes `checkMaxAt` (every clause); `round_ne_stuck`; the fuel loops; `stop_w_const` (the global cofactor is a nonzero constant); the two headline theorems |
+
+- **Found and fixed on the way:** (i) the producer's stop branch inverted `D2ᵢᵢ` as a constant, but D1's form is
+  diagonal, not Smith, so `D2ᵢᵢ` coprime to `p` need not be constant: Ψ now uses the Bézout inverse mod `p` and
+  `R = (ΨΦ − 1)/p` exactly (94107bf6); (ii) D1's invariant now carries a left inverse of `U` (`diag_U_inv`,
+  28ad6dd9), needed by the solver; (iii) duplicate definitions between `R2Stop` and `R2EnlargeMain` (57050587).
+- **Steps 3–4, executable** (`R2Decide.lean` 236, untrusted; `R2Refuse.lean` 41): Trager's normalization (v2 sign),
+  `hdim`, `absIrrDecide` (`accept`/`notSquarefree`/`constants`, plus `stuck` for fuel exhaustion, to be shown
+  impossible), and the refusal checker `checkConstants`. `Test/Adr65Decide.lean`: accepts (cusp, E1 with
+  `δ = (0, 3, 5)`, `C_tri`) with both certificates passing; refusals (`(y − x)²(y + 1)`, `y² − 2x²`, `y³ − 2`,
+  `(y² − x)(y − 1)`) with `checkConstants` passing; 9 negative controls. **`checkConstants` is new trust-base text
+  (the refusal certificate's checker): §11.5 signed off its design, not this Lean text — for sign-off.**
+- **Checks:** full `lake build` green (6,113 jobs); all 16 C1-related test files pass (`Test/Adr65*.lean`,
+  `GCChecks`, `K0Compat`; each ≤ 16 s, ≤ 4.2 GB).
+- **Size:** 6,505 library lines added in `Risch/` since the design branch (largest: `R2EnlargeMain` 1,299,
+  `MaximalRed` 1,152, `Diag` 512, `R2Spec` 489, `ChainSpec` 474), plus tests. **Remaining for C1:** `checkMax_map`
+  (L1), the proofs of Steps 3–4 (Trager's normalization terminates and gives a basis normal at infinity, T8; the
+  refusal soundness of `checkConstants`; the acceptance soundness via L1 + L2; completeness, T9, including
+  `Δ ≠ 0` on absolutely irreducible inputs and that `absIrrDecide` is never `stuck`), and the statement checks:
+  about 2,400–4,600 lines, for a projected C1 total of about 8,900–11,100 (estimate 7,500–14,000; stop at ~18,200).
+
+**Sign-off (the lead, 2026-12-13), verbatim:** "checkConstants signed off; in its soundness proof, make explicit that
+"c is not a constant" means c ∉ K in E's canonical representation. Continue: checkMax_map (L1), T8, refusal and
+acceptance soundness, T9 (including Δ ≠ 0 on absolutely irreducible inputs and "never stuck"), then the statement
+checks. Same ~18,200 stop."
+
+**Checkpoint 5 (2026-12-13).** After the sign-off of `checkConstants`:
+
+| item | where | status |
+|---|---|---|
+| `AbsIrr` (D-C1-2) | `Risch/GC/Defs.lean`, the signed-off text; `Test/Adr65AbsIrr.lean` proves both sanity tests | done |
+| L1 | `CheckMap.lean` (362): `checkMaxAt_map`, `checkMax_map`, `atInf_map`, `checkMaxAt_atInf_map`, for any field hom (automatically injective) | proved |
+| refusal soundness | `R2RefuseSound.lean` (548): `checkConstants_sound : checkConstants C c m = true → ¬ AbsIrr C`. **As the lead required**, `const_iff`/`notConst_iff` make explicit that the checker's "not a constant" clause means `c ∉ K` in E's canonical representation (coordinates over `1, y, …, y^{n−1}`, unique by `KR.powers_indep`) | proved |
+| `Δ ≠ 0` on `AbsIrr` inputs | `R2RefuseSound.lean`: `discOf_powBasis_ne_zero`, `discOf_atInf_powBasis_ne_zero` (irreducibility at infinity through `t ↦ 1/t` and `scaleRoots`) | proved |
+| acceptance soundness | `R2Accept.lean` (609): `checkAccept` (the acceptance check: both certificates, `mci.p = t`, the δ check, `B`'s first element `1`, `deltaRelJ`: `Biⱼ = t^{δⱼ}·φ(Bⱼ)`), `irreducible_of_checkAccept`, `accept_sound : checkAccept … = true → AbsIrr C` (base change to `K̄` by L1, L2 there, an idempotent from a factorization, the degree-at-infinity bound) | proved. **`checkAccept` is new trust-base text, for sign-off** (§11.5 named its parts, not this text) |
+| T9 | `R2Complete.lean`, `R2HOne.lean`, `R2T6.lean` (T6: Round 2 stops at once on a maximal basis), `R2InfRel.lean` (the producer's element at infinity satisfies `deltaRelJ`), `R2AcceptStep.lean`: `absIrrDecide_complete_of (hn) (hl) (hA) (hT : … TragerFacts …) : ∃ …, absIrrDecide C = .accept … ∧ checkAccept … = true` | proved modulo `TragerFacts` (T8 and its consequences: the local coordinates' semantics, the Trager loop within `tragerFuel`, `h = 1` by the dimension count, the re-run invariants); a sub-agent is on it |
+| producer changes | `absIrrDecide` split into `decideFrom`/`acceptStep`/`constantsStep`; `leftKernel` on D1; **`tragerFuel`** computes the exact gap `ord_t det M − Σkᵢ` (the fixed fuel was not provably enough) | `Test/Adr65Decide.lean` passes unchanged |
+| statement checks | `Test/Adr65Statements.lean` pins `round2_total`, `round2_total_at`, `checkConstants_sound`, `accept_sound`, `span_eq_integralClosure_red`, `discOf_powBasis_ne_zero`, `checkMax_map`, `checkMaxAt_atInf_map`; `scripts/test_adr65_statements.py`: 2 positive, 13 negative controls pass | **draft, for sign-off** (the pinned texts and the new script); `absIrrDecide_complete` to be added when proved |
+
+*Size:* 9,309 library lines added in `Risch/` since the design branch (`git diff --numstat origin/adr65-c1...HEAD -- Risch`). The remaining
+`TragerFacts` is estimated at 500–1,200 lines: projected C1 total about 9,800–10,500 (estimate 7,500–14,000; stop
+~18,200).
+
+**Sign-off (the lead, 2026-12-13), verbatim:** "checkAccept and the statement checks (Test/Adr65Statements.lean,
+scripts/test_adr65_statements.py) signed off; condition: pin absIrrDecide_complete in the same file before C1's
+gate. Continue with TragerFacts; when T9 is unconditional, finish the statement checks and gate C1."
+
+**C1 complete (2026-12-13), for the gate.** T9 is unconditional:
+`absIrrDecide_complete [CharZero K] {C} (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (hA : AbsIrr C) :
+∃ B mc Bi mci δ, absIrrDecide C = .accept B mc Bi mci δ ∧ AC.checkAccept C B mc Bi mci δ = true`
+(`Risch/GC/R2InfFacts.lean`; through `R2H0.lean`'s `absIrrDecide_complete_mod_inf`, `R2Trager.lean`'s T8
+`trager_T8`, `hOfK_eq_one`, the re-runs). With `checkConstants_sound`, `accept_sound` and
+`discOf_powBasis_ne_zero` the decision is exact: a refusal proves `¬ AbsIrr`, an acceptance proves `AbsIrr`, and
+every absolutely irreducible input is accepted. The lead's condition is met: `absIrrDecide_complete` is pinned in
+`Test/Adr65Statements.lean` (`scripts/test_adr65_statements.py`: 2 positive, 16 negative controls pass), with
+lemma-map row RISCH-0065-5. Preflight passes. *Size:* 12,436 library lines (−37) and 1,015 test lines, counted from the merge base with `main` (`2f664d51`) so that main's own work merged in is excluded (estimate 7,500–14,000; stop ~18,200). Main merged in before the gate.

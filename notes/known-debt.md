@@ -856,6 +856,8 @@ entry.
   `I^j` with a basis kept in Hermite form), or a certificate carrying a basis of `Iʲ` for each `j ≤ k`, so
   the cost is polynomial in `n` and `log k`. A trust-base change (the checker), for sign-off.
 - **Found by:** ADR 0060 S3, the timeboxed check of option (a), 2026-12-03; recorded at the lead's request.
+- **Resolved (2026-12-13, branch `adr65-c1b`):** ADR 0065 D-C1-1 replaced (c4)'s enumeration by the (c4′) chain
+  check (`checkChain`, `k·n·r` products). The four slowest check files got faster (e.g. `Adr43Checks` 191 → 104 s).
 
 ## 39. F1's Zassenhaus recombination is exponential in the number of modular factors
 
@@ -986,3 +988,28 @@ entry.
   400–700 raw lines (ADR 0064 §16.24). Radical constants are paused (the lead, 2026-12-13), so this
   is not scheduled.
 - **Found by:** ADR 0064 N1-S4, §16.23–§16.24.
+
+## 44. C1's Round-2 producer is slow on the §10 test curves (decision 5: speed-ups after measurement)
+
+- **What:** the reference producer `Risch/GC/R2Prod.lean` (with the chain producer `Risch/GC/ChainProd.lean`) is
+  correct on every curve tried — its certificates pass the real `checkMax`/`checkMaxAt` — but slow, measured with
+  `#eval` (interpreted) on 2026-12-13:
+  - small curves (cusp, `C_tri`, E1, the high-multiplicity quartic, finite and at ∞): `Test/Adr65R2Prod.lean`, 6 s;
+  - the nodal quartic: ≈ 40 s; the cuspidal quartic of §10.9a.1: ≈ 29 s **without** the (c4′) chain, and more than
+    15 min (stopped) once `MaxCert.withChain` builds the chain;
+  - the `n = 5` curve of §10.9a.1: more than 60 min (stopped). One round's profile (before the `Cw` fix,
+    8cbb7228): 31 s diagonalizing the generator matrix `G` and 57 s solving through it (both now gone:
+    `G⁻¹ = diag(1/h)·Vi`), 102 s for the stacked `[Φ mod p ; p·I]` diagonalization (still there).
+  - The PARI prototype (§11.10a) runs the same algorithm on the `n = 5` curve in 28 s.
+- **Why it is debt:** the producer is the reference finder for class C (decision 1); a reference that takes over an
+  hour on a quintic is not usable for the corpus, and tests can only exercise small curves.
+- **Suggested fixes (open; none touches the checker):**
+  - chain levels `Iʲ + pΛ` instead of `Iʲ` (still a valid chain: `G·(Iʲ + pΛ) ⊆ Iʲ⁺¹ + pΛ` and `Iᵏ + pΛ ⊆ pΛ`), so
+    generators can be reduced mod `p` and degrees stay below `deg p`; the chain construction is the current
+    bottleneck on the cuspidal quartic;
+  - the stacked diagonalization with its top block kept reduced mod `p` during elimination (rows of `p·I` are in
+    the matrix), or a Hermite-style pivoting that bounds coefficient growth;
+  - a compiled run (`#eval` interprets the imported code).
+- **Found by:** ADR 0065 §11.11, C1 checkpoint 3 and after (profiles in `~/scratch/adr65/c1/build/`); recorded at the
+  lead's request (2026-12-13: "Record the Round-2 producer's speed (including the n = 5 total) as measured debt
+  under decision 5").

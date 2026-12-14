@@ -314,8 +314,7 @@ structure CertFacts (n : ℕ) (c : MaxCert) : Prop where
   vi : meq (mmul c.Vi c.V n n n) (mid n) n n = true
   gh : ∀ i < n, c.p = lget c.g i * lget c.h i ∧
     lget c.al i * c.p + lget c.be i * lget c.d i = lget c.g i
-  c4 : ∀ code < n ^ c.k, ∀ x ∈ ((List.range c.k).map fun t => code / n ^ t % n).foldl
-      (fun acc j => cmul c n acc (Glist c n j)) c.one, x % c.p = 0
+  c4 : checkChain c c.k c.ch c.chW n ((List.range n).map fun j => Glist c n j) = true
   cw : ∀ j < n, ∀ mm < n, leqN n (cmul c n ((List.range n).map fun t => if t = mm then (1 : PQ) else 0)
       (Glist c n j)) ((List.range n).map fun r => ((List.range n).map fun l =>
         mget c.V r l * lget c.h l * lget ((c.Cw.getD j []).getD mm []) l).sum) = true

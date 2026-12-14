@@ -18,7 +18,7 @@ set_option linter.unusedSectionVars false
 
 namespace Risch.GC.K
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K]
 
 /-! ## Polynomials in `y` -/
 
