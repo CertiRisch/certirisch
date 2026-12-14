@@ -811,6 +811,7 @@ import Risch.GC.C2.ThetaExp
 import Risch.GC.C2.ThetaEps
 import Risch.GC.C2.ToB
 import Risch.GC.C2.Bound
+import Risch.GC.C2.Assemble
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
