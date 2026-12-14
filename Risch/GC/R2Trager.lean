@@ -1051,4 +1051,83 @@ theorem det_RM_eltsOf_ne_zero (B : OrderBasis K) (hdetB : (ofL (numMat B n) n n)
 
 end Start
 
+/-! ## Trager's result spans the same `K[x]`-module -/
+
+section Span
+
+variable {Bi : OrderBasis K} {E n : ℕ}
+
+/-- The `K[x]`-span of a list of elements in `FF C`. -/
+noncomputable def eltSpan (C : Curve K) (n : ℕ) (W : List (Elt K)) : Submodule (Polynomial K) (FF C) :=
+  Submodule.span (Polynomial K) (Set.range fun i : Fin n => eltVal C (W.getD i ([], 1)))
+
+theorem eltSpan_set (C : Curve K) (W : List (Elt K)) (hW : W.length = n) (hd : ∀ e ∈ W, e.2 ≠ 0) (i0 : Fin n)
+    (coefs : List (Poly K)) (h1 : lget coefs i0 = 1) :
+    eltSpan C n (W.set i0 (eltComb W coefs n)) = eltSpan C n W := by
+  set v : Fin n → FF C := fun i => eltVal C (W.getD i ([], 1)) with hv
+  have hnew : eltVal C (eltComb W coefs n) = ∑ i : Fin n, tp (lget coefs i) • v i := by
+    rw [eltVal_eltComb C W coefs n hd, hW]
+    rw [← Fin.sum_univ_eq_sum_range (fun i => algebraMap (Polynomial K) (FF C) (tp (lget coefs i)) *
+      eltVal C (W.getD i ([], 1))) n]
+    exact Finset.sum_congr rfl fun i _ => by rw [Algebra.smul_def]
+  have hget : ∀ i : Fin n, eltVal C ((W.set i0 (eltComb W coefs n)).getD i ([], 1)) =
+      if i = i0 then ∑ j : Fin n, tp (lget coefs j) • v j else v i := by
+    intro i
+    by_cases hi : i = i0
+    · rw [if_pos hi, hi, getD_set_self _ (by rw [hW]; exact i0.2), hnew]
+    · rw [if_neg hi, getD_set_ne _ (fun h => hi (Fin.ext h))]
+  apply le_antisymm
+  · rw [eltSpan, Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    simp only [SetLike.mem_coe]
+    rw [hget i]
+    split_ifs
+    · exact Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
+    · exact Submodule.subset_span ⟨i, rfl⟩
+  · rw [eltSpan, Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    simp only [SetLike.mem_coe]
+    have hmem : ∀ j : Fin n, j ≠ i0 → v j ∈ eltSpan C n (W.set i0 (eltComb W coefs n)) := fun j hj => by
+      have := hget j; rw [if_neg hj] at this
+      rw [← this]; exact Submodule.subset_span ⟨j, rfl⟩
+    by_cases hi : i = i0
+    · have hsum : v i0 = (∑ j : Fin n, tp (lget coefs j) • v j) -
+          ∑ j ∈ Finset.univ.erase i0, tp (lget coefs j) • v j := by
+        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i0), h1, CPolynomial.toPoly_one, one_smul,
+          add_sub_cancel_right]
+      show v i ∈ _
+      rw [hi, hsum]
+      refine Submodule.sub_mem _ ?_ (Submodule.sum_mem _ fun j hj => Submodule.smul_mem _ _
+        (hmem j (Finset.ne_of_mem_erase hj)))
+      have := hget i0; rw [if_pos rfl] at this
+      rw [← this]; exact Submodule.subset_span ⟨i0, rfl⟩
+    · exact hmem i hi
+
+/-- **Trager's result has the starting span** (along the same run as `trager_run`). -/
+theorem trager_span (C : Curve K) (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (Δ : LaurentSeries K) (hΔ : Δ ≠ 0) :
+    ∀ (fuel : ℕ) (W : List (Elt K)) (W' : List (Elt K)) (kk : List ℤ), W.length = n → (∀ e ∈ W, e.2 ≠ 0) →
+      (RM Bi E n W).det = Δ → trager (mkSolver (numMat Bi n) n) Bi E n fuel W = some (W', kk) →
+      eltSpan C n W' = eltSpan C n W := by
+  intro fuel
+  induction fuel with
+  | zero => intro W W' kk _ _ _ h; simp [trager] at h
+  | succ f ih =>
+    intro W W' kk hW hd hΔW h
+    rw [trager] at h
+    dsimp only at h
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h; rw [← h.1]
+    · rename_i c hc
+      obtain ⟨hi0, hcoef1, -⟩ := trager_step_spec hdet W hW hd (by rw [hΔW]; exact hΔ) c hc
+      have hdset : ∀ (i : ℕ) (cf : List (Poly K)), ∀ e ∈ W.set i (eltComb W cf n), e.2 ≠ 0 := fun i cf e he => by
+        rcases List.mem_or_eq_of_mem_set he with h' | h'
+        · exact hd e h'
+        · rw [h']; exact (eltComb_spec W cf n hd).1
+      refine (ih _ W' kk (by rw [List.length_set, hW]) (hdset _ _) ?_ h).trans
+        (eltSpan_set C W hW hd ⟨_, hi0⟩ _ hcoef1)
+      rw [det_RM hdet _ (dF_of _ (by rw [List.length_set, hW]) (hdset _ _)),
+        det_UM_set E n W hW hd ⟨_, hi0⟩ _ hcoef1, ← det_RM hdet W (dF_of W hW hd), hΔW]
+
+end Span
+
 end Risch.GC.R2
