@@ -1057,4 +1057,134 @@ theorem round2_of_pmax_loc {B : OrderBasis K} {p : Poly K} (h : R2InvLoc C B p)
 
 end PMax
 
+section AcceptP
+
+/-! The acceptance chain with maximality at `t` only at infinity (`round2_of_pmax_loc`): copies of
+`acceptStep_spec`, `TragerFacts`, `decideFrom_spec`, `absIrrDecide_complete_of` (`R2AcceptStep.lean`) with the weaker
+hypothesis. -/
+
+theorem acceptStep_spec' [CharZero K] {C : Curve K} {p : Poly K} {fuel fueli : ℕ} {W : List (Elt K)} {δ : List ℤ}
+    {i0 : ℕ} (hfind : (List.range C.n).find? (fun i => δ.getD i 0 == 0) = some i0)
+    (hfuel : 1 ≤ fuel) (hfueli : 1 ≤ fueli)
+    (hpos : ∀ i < C.n, i ≠ i0 → 1 ≤ δ.getD i 0)
+    (h1 : R2Inv C (obOf (W1Of C.n i0 W)) p)
+    (hmax1 : ∀ x : FF C, IsIntegral (Polynomial K) x → x ∈ (obOf (W1Of C.n i0 W)).spanR C)
+    (h2 : R2InvLoc C.atInf (obOf (WinfOf C i0 W δ)) pXK)
+    (hmax2 : ∀ x : FF C.atInf, IsIntegral (Polynomial K) x →
+      algebraMap (Polynomial K) (FF C.atInf) (tp pXK) * x ∈ (obOf (WinfOf C i0 W δ)).spanR C.atInf →
+        x ∈ (obOf (WinfOf C i0 W δ)).spanR C.atInf) :
+    ∃ B mc Bi mci δ', acceptStep C p fuel fueli W δ = .accept B mc Bi mci δ' ∧
+      AC.checkAccept C B mc Bi mci δ' = true := by
+  have hi0 : i0 < C.n := List.mem_range.1 (List.mem_of_find?_eq_some hfind)
+  have hδ0 : δ.getD i0 0 = 0 := by
+    have := List.find?_some hfind; simpa using this
+  obtain ⟨mc, hr1, hs1⟩ := round2_of_max h1 hmax1 (fuel - 1)
+  obtain ⟨mci, hr2, hs2⟩ := round2_of_pmax_loc h2 hmax2 (fueli - 1)
+  rw [Nat.sub_add_cancel hfuel] at hr1
+  rw [Nat.sub_add_cancel hfueli] at hr2
+  refine ⟨obOf (W1Of C.n i0 W), mc, obOf (WinfOf C i0 W δ), mci, δ1Of C.n i0 δ,
+    by rw [acceptStep_eq C p fuel fueli W δ hfind, hr1]; simp only [hr2], ?_⟩
+  have hol := orderOf_length hi0
+  have hW1l : (W1Of C.n i0 W).length = C.n := by simp [W1Of, hol]
+  have hWil : (WinfOf C i0 W δ).length = C.n := by simp [WinfOf]
+  have hδl : (δ1Of C.n i0 δ).length = C.n := by simp [δ1Of, hol]
+  have hck := stop_sound' h1.toLoc hs1
+  obtain ⟨hw0, hw⟩ := stop_w_const h1 hs1
+  have hcki := stop_sound' h2 hs2
+  have hp := round_stop_p hs2
+  -- the entries of W1 and δ1
+  have hW1get : ∀ j < C.n, (W1Of C.n i0 W).getD j ([], 1) =
+      if (orderOf C.n i0).getD j 0 = i0 then ((List.range C.n).map fun r => if r = 0 then (1 : Poly K) else 0, 1)
+      else W.getD ((orderOf C.n i0).getD j 0) ([], 1) := by
+    intro j hj
+    simp only [W1Of, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem (by omega : j < (orderOf C.n i0).length),
+      Option.map_some, Option.getD_some]
+  have hδget : ∀ j < C.n, (δ1Of C.n i0 δ).getD j 0 = δ.getD ((orderOf C.n i0).getD j 0) 0 := by
+    intro j hj
+    simp only [δ1Of, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem (by omega : j < (orderOf C.n i0).length),
+      Option.map_some, Option.getD_some]
+  have hn1 : 0 < C.n := by omega
+  unfold AC.checkAccept
+  simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range, Bool.or_eq_true, decide_eq_true_eq]
+  refine ⟨⟨⟨⟨⟨⟨⟨⟨?_, hcki⟩, hp⟩, hδl⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
+  · unfold checkMax; simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq]; exact ⟨⟨hck, hw0⟩, hw⟩
+  · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]
+    have := hδget 0 hn1
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)] at this
+    simp only [Option.getD_some] at this
+    rw [this, (orderOf_getD hi0 hn1).2.1 rfl, hδ0]; rfl
+  · intro i hi
+    by_cases h0 : i = 0
+    · left; simp [h0]
+    · right
+      rw [hδget i hi]
+      exact hpos _ (orderOf_getD hi0 hi).1 ((orderOf_getD hi0 hi).2.2 h0)
+  · rw [obOf_num _ 0 (by omega), obOf_den _ 0 (by omega), hW1get 0 hn1, if_pos ((orderOf_getD hi0 hn1).2.1 rfl)]
+    simp [lget, List.getD_eq_getElem?_getD, hn1]
+  · intro r hr
+    by_cases h0 : r = 0
+    · left; simp [h0]
+    · right
+      rw [obOf_num _ 0 (by omega), hW1get 0 hn1, if_pos ((orderOf_getD hi0 hn1).2.1 rfl)]
+      by_cases hrn : r < C.n
+      · simp [lget, List.getD_eq_getElem?_getD, hrn, h0]
+      · simp only [lget, List.getD_eq_getElem?_getD]
+        rw [List.getElem?_eq_none_iff.2 (by simp; omega)]; rfl
+  · intro j hj
+    rw [obOf_num _ j (by omega), obOf_den _ j (by omega), obOf_num _ j (by omega), obOf_den _ j (by omega)]
+    have hWinf : (WinfOf C i0 W δ).getD j ([], 1) =
+        infElt C.infExp C.n ((W1Of C.n i0 W).getD j ([], 1)) ((δ1Of C.n i0 δ).getD j 0) := by
+      simp [WinfOf, List.getD_eq_getElem?_getD, hj]
+    rw [hWinf]
+    apply infElt_rel
+    have := (h1.den j hj).1
+    rwa [obOf_den _ j (by omega)] at this
+
+/-- What Trager's normalization (T8) and the maximality of the re-run bases must supply, for the finite basis `B`
+and the local basis `Bi` at infinity that the two Round-2 runs return: `trager` returns `(W, kk)` with `h = 1`
+(`kk` of length `n`), and for the producer's `δ = 0` index the normalized finite basis and the basis at infinity
+satisfy the re-runs' invariants and contain every integral element. -/
+def TragerFacts' (C : Curve K) (p : Poly K) (tfuel : ℕ) (B Bi : OrderBasis K) : Prop :=
+  ∃ W kk, trager (mkSolver (numMat Bi C.n) C.n) Bi C.infExp C.n
+      (max tfuel (tragerFuel (mkSolver (numMat Bi C.n) C.n) Bi C.infExp C.n (eltsOf B C.n))) (eltsOf B C.n) =
+        some (W, kk) ∧ hOfK kk = 1 ∧ kk.length = C.n ∧
+    ∀ i0, (List.range C.n).find? (fun i => (kk.map fun k => -k).getD i 0 == 0) = some i0 →
+      R2Inv C (obOf (W1Of C.n i0 W)) p ∧
+      (∀ x : FF C, IsIntegral (Polynomial K) x → x ∈ (obOf (W1Of C.n i0 W)).spanR C) ∧
+      R2InvLoc C.atInf (obOf (WinfOf C i0 W (kk.map fun k => -k))) pXK ∧
+      (∀ x : FF C.atInf, IsIntegral (Polynomial K) x →
+        algebraMap (Polynomial K) (FF C.atInf) (tp pXK) * x ∈ (obOf (WinfOf C i0 W (kk.map fun k => -k))).spanR C.atInf →
+        x ∈ (obOf (WinfOf C i0 W (kk.map fun k => -k))).spanR C.atInf)
+
+/-- **Steps 3–4 accept**, given `TragerFacts`. -/
+theorem decideFrom_spec' [CharZero K] {C : Curve K} {p : Poly K} {fuel fueli tfuel : ℕ} {B Bi : OrderBasis K}
+    (hfuel : 1 ≤ fuel) (hfueli : 1 ≤ fueli) (hT : TragerFacts' C p tfuel B Bi) :
+    ∃ B' mc Bi' mci δ', decideFrom C p fuel fueli tfuel B Bi = .accept B' mc Bi' mci δ' ∧
+      AC.checkAccept C B' mc Bi' mci δ' = true := by
+  obtain ⟨W, kk, htr, hh, hkl, hre⟩ := hT
+  obtain ⟨i0, hfind, hpos⟩ := find_of_hOfK hkl hh
+  obtain ⟨h1, hm1, h2, hm2⟩ := hre i0 hfind
+  obtain ⟨B', mc, Bi', mci, δ', hacc, hck⟩ := acceptStep_spec' hfind hfuel hfueli hpos h1 hm1 h2 hm2
+  refine ⟨B', mc, Bi', mci, δ', ?_, hck⟩
+  unfold decideFrom
+  simp only [htr, hh, if_true]
+  exact hacc
+
+/-- **T9, conditional on T8:** on an absolutely irreducible input, if Trager's facts hold for the bases the two
+Round-2 runs return, `absIrrDecide` accepts with a certificate passing `checkAccept`. -/
+theorem absIrrDecide_complete_of' [CharZero K] {C : Curve K} (hn : 2 ≤ C.n) (hl : C.low.length = C.n)
+    (hA : AbsIrr C)
+    (hT : ∀ B mc Bi mci,
+      round2 C (sqfree (discPow C)) ((discPow C).natDegree / 2 + 2) (powBasis C.n) = some (B, mc) →
+      round2 C.atInf pXK ((discPow C.atInf).natDegree / 2 + 2) (powBasis C.n) = some (Bi, mci) →
+      TragerFacts' C (sqfree (discPow C)) (4 * C.n * ((discPow C).natDegree + (discPow C.atInf).natDegree + 4)) B Bi) :
+    ∃ B mc Bi mci δ, absIrrDecide C = .accept B mc Bi mci δ ∧ AC.checkAccept C B mc Bi mci δ = true := by
+  have hd := discOf_powBasis_ne_zero hA hn hl
+  have hdi := discOf_atInf_powBasis_ne_zero hA hn hl
+  obtain ⟨B, mc, Bi, mci, h1, -, h2, -⟩ := absIrrDecide_rounds hn hl hd hdi
+  rw [absIrrDecide_eq_decideFrom hd h1 h2]
+  exact decideFrom_spec' (by omega) (by omega) (hT B mc Bi mci h1 h2)
+
+end AcceptP
+
 end Risch.GC.R2
