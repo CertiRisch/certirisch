@@ -793,3 +793,29 @@ Checks:
 - **Lemma map:** `check_lemma_map.py --text-only` passed.
 
 Line count: A8-G at the build is about 345 lines (module 127, tests 87, check +131).
+
+## 19. The A8-B build (2026-12-14; branch `adr67-a8b-build`, on top of `adr67-a8g-build`)
+
+Signed off as §18 quotes.
+
+| File | Lines | Content |
+|---|---|---|
+| `Risch/Analytic/BranchSuper.lean` | 184 | §17's draft as signed off (imports `BranchReal`); header line and sign-off note only |
+| `Test/Adr67B.lean` | 90 | §17's tests, with an `import` and a header |
+| `Test/Adr67Statements.lean` | +81 | the A8-B block: `polyFn` body pin; `mk_polyFn`, `curveEval_superF`, `superF_branch`, `superF_branches`, `realization_superF`, `exists_polyFn_ne`, `realization_superF'`, `realization_superM1`, `realization_S3` |
+| `scripts/test_adr67_statements.py` | +43 | 8 negative controls (`polyFn` at `z + 1`; `mk_polyFn` with `x` as `0`; `Yⁿ + T`; A8-B without `T(z₀) ≠ 0`; `ωⁿ⁺¹ = 1`; one branch; `exists_polyFn_ne` without `T ≠ 0`; a binder kind); 7 path pins of `Test/Adr67B.lean` and 1 control |
+| `notes/lemma-map.md` | +2 rows | RISCH-0067-6..7 |
+
+Checks:
+
+- **Build:** `heavy_run.sh --light lake build Risch.Analytic.BranchSuper` exited 0, with no warning in the module.
+- **Tests:** `Test/Adr67B.lean` exited 0, 3.0 s, 4.9 GB. Its 7 axiom lines are all standard.
+- **Statement check:** exited 0: "2 positive, 37 negative controls; path-test statement check passed (22 statements
+  and #guards), 5 negative controls".
+- **Mutation at the build:** `mutate_common.py ~/scratch/adr67/a8b/mutants-a8b-build.json` (draft = `BranchReal.lean`
+  and `BranchSuper.lean`, tests = `Test/Adr67.lean` and `Test/Adr67B.lean`) exited 0. Proofs-on summary:
+  **8 caught**, 0 survivors.
+- **Lemma map:** `check_lemma_map.py --text-only` passed. **Imports:** passed (2115 files).
+
+**A8 totals at the build:** about 1,500 lines (A8-R 798, A8-G about 345, A8-B about 380), under the stop rule
+(about 2,800). A8-B′ (plane curves, class P) stays deferred until class C's C2.

@@ -18,12 +18,16 @@ removed when the run passes and kept when it fails.
 path tests' statements, from `theorem` to `:=`, and the `#guard` lines occur verbatim in
 `Test/Adr67.lean` (and A8-G's in `Test/Adr67G.lean`), exactly once. Its negative controls: `zero_not_branch`'s
 germ changed, `inpN_not_elementary`'s answer changed, a `#guard` dropped, and `wrong_answer_fails`' negation
-dropped must each fail it.
+dropped, and `hyp_needed`'s negation dropped must each fail it.
 
 **Stage A8-G** (ADR 0067 §15-§16) adds, in the same pattern: body pins of `germOf`, `gGerm`, D-LB
 `AlgLogBranches`, `algAntiGerm` and D-GH `GermHolds` perturbed as the draft's mutants G1-G6 (and `gGerm`
 reading `y`), and `germ_holds` without its hypothesis, `integrateM1_mu` with `μ = 1`, `germ_M3` claiming
 `notElementary` (each false).
+
+**Stage A8-B** (ADR 0067 §17) adds: the `polyFn` body pin (`z + 1`), `mk_polyFn` with `x` read as `0`,
+`curveEval_superF` with `Yⁿ + T`, A8-B without `T(z₀) ≠ 0`, A8-B-all with `ωⁿ⁺¹ = 1` and with one branch,
+`exists_polyFn_ne` without `T ≠ 0` (each false), and a binder kind; path pins for `Test/Adr67B.lean`.
 """
 
 import os
@@ -124,6 +128,26 @@ PERTURB = [
     ('germ_M3 claiming notElementary on every input', 'germ_M3',
      'GermHolds hY (Risch.AlgC.M3.integrateM3 inp) :=', 'GermHolds hY (.notElementary : AlgResult2 inp) :=',
      'a false statement (inpI has an elementary integral)'),
+    # stage A8-B (ADR 0067 §17)
+    ('polyFn pin: evaluated at z + 1', None,
+     'polyFn S z = ((CompPoly.CPolynomial.toPoly S).map (algebraMap ℚ ℂ)).eval z := rfl',
+     'polyFn S z = ((CompPoly.CPolynomial.toPoly S).map (algebraMap ℚ ℂ)).eval (z + 1) := rfl', 'a different body'),
+    ('mk_polyFn with x read as 0 (false for T = x)', 'mk_polyFn',
+     '(CompPoly.CPolynomial.toPoly S).eval₂ (algebraMap ℚ (M z₀)) (X z₀)',
+     '(CompPoly.CPolynomial.toPoly S).eval₂ (algebraMap ℚ (M z₀)) 0', 'a false statement'),
+    ('curveEval_superF with Yⁿ + T', 'curveEval_superF',
+     'curveEval z₀ C Y = Y ^ C.n - mk z₀', 'curveEval z₀ C Y = Y ^ C.n + mk z₀', 'a false statement'),
+    ('A8-B without T(z₀) ≠ 0', 'superF_branch',
+     '(hT : Risch.G5.superF inp.C = some T) (hT0 : polyFn T z₀ ≠ 0) :\n    ∃ Y : M z₀, CurveBranch z₀ inp Y',
+     '(hT : Risch.G5.superF inp.C = some T) :\n    ∃ Y : M z₀, CurveBranch z₀ inp Y', 'a false statement (hyp_needed)'),
+    ('A8-B-all with ωⁿ⁺¹ = 1', 'superF_branches',
+     '∃ ω : ℂ, ω ^ inp.C.n = 1 ∧', '∃ ω : ℂ, ω ^ (inp.C.n + 1) = 1 ∧', 'a false statement (−Y3 is a branch of y² = 1 + x³, but (−1)³ ≠ 1)'),
+    ('A8-B-all with one branch (ω = 1)', 'superF_branches',
+     '∃ ω : ℂ, ω ^ inp.C.n = 1 ∧', '∃ ω : ℂ, ω = 1 ∧', 'a false statement (two_branches)'),
+    ('exists_polyFn_ne without T ≠ 0', 'exists_polyFn_ne',
+     '(T : PQ) (hT : CompPoly.CPolynomial.toPoly T ≠ 0) : ∃ z₀', '(T : PQ) : ∃ z₀', 'a false statement (T = 0)'),
+    ('realization_superM1 with inp implicit (binder kind)', 'realization_superM1',
+     'theorem realization_superM1 (inp : AlgInput)', 'theorem realization_superM1 {inp : AlgInput}', 'binders differ'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem branch_closed (z₀', 'theorem  branch_closed (z₀')]
@@ -131,6 +155,7 @@ HONEST = [('unchanged', None, None),
 # (file, a statement from `theorem` to `:=`, or a `#guard` line)
 T = 'Test/Adr67.lean'
 G = 'Test/Adr67G.lean'
+B = 'Test/Adr67B.lean'
 PATHS = [
     (T, 'theorem zero_not_branch : ¬ CurveBranch (0 : ℂ) inpN 0 := by'),
     (T, 'theorem neg_Y3_branch : CurveBranch (0 : ℂ) inpN (-Y3) := by'),
@@ -157,6 +182,16 @@ PATHS = [
     (G, 'theorem path_M234 :\n    GermHolds (Y3_branch inpN rfl) (integrateM2 inpN) ∧\n'
         '    GermHolds (Y3_branch inpN rfl) (Risch.AlgC.M3.integrateM3 inpN) ∧\n'
         '    GermHolds (Y3_branch inpN rfl) (Risch.AlgC.M4.P8.integrateM4 inpN) :='),
+    (B, 'theorem C3_branch_exists : ∃ Y : M (0 : ℂ), CurveBranch (0 : ℂ) inpN Y :='),
+    (B, 'theorem hyp_needed : ¬ ∀ (inp : AlgInput) (T : PQ) (z₀ : ℂ), Risch.G5.superF inp.C = some T →\n'
+        '    ∃ Y : M z₀, CurveBranch z₀ inp Y := by'),
+    (B, 'theorem two_branches : CurveBranch (0 : ℂ) inpN Y3 ∧ CurveBranch (0 : ℂ) inpN (-Y3) ∧ Y3 ≠ -Y3 := by'),
+    (B, 'theorem I_mul_not_branch : ¬ CurveBranch (0 : ℂ) inpN (algebraMap ℂ (M (0 : ℂ)) Complex.I * Y3) := by'),
+    (B, 'theorem inpN_realization (h : Risch.AlgC.M1.superM1 inpN.C = true) :\n'
+        '    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra ℂ L) (_ : CharZero L),\n'
+        '      Nonempty (AlgReal inpN ℂ L) :='),
+    (B, '#guard Risch.AlgC.M1.superM1 C3'),
+    (B, '#guard Risch.AlgC.M3.kumIn C3'),
 ]
 FILES = sorted({f for f, _ in PATHS})
 
@@ -195,6 +230,12 @@ def path_controls(texts):
     bad = g.replace(old, 'GermHolds (Y3_branch inpN rfl) (.integral ⟨⟨[], [1]⟩, []⟩ : AlgResult2 inpN) := by', 1)
     if bad == g or not path_check({**texts, G: bad}):
         fails.append("path control (wrong_answer_fails' negation dropped) was not rejected")
+    b = texts[B]
+    # A8-B: hyp_needed's negation dropped (the false statement A8-B without T(z₀) ≠ 0)
+    old = 'theorem hyp_needed : ¬ ∀ (inp : AlgInput)'
+    bad = b.replace(old, 'theorem hyp_needed : ∀ (inp : AlgInput)', 1)
+    if bad == b or not path_check({**texts, B: bad}):
+        fails.append("path control (hyp_needed's negation dropped) was not rejected")
     return fails
 
 
@@ -249,7 +290,7 @@ def main():
     shutil.rmtree(work, ignore_errors=True)
     print(f"Adr67Statements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
           f"negative controls; path-test statement check passed ({len(PATHS)} statements and "
-          f"#guards), 4 negative controls)")
+          f"#guards), 5 negative controls)")
     return 0
 
 
