@@ -1,4 +1,4 @@
-import Risch.Analytic.Coverage
+import Risch.Analytic.Coverage2b
 
 /-!
 # ADR 0068's signed-off statements (stage AC-1), machine-checked against the repository
@@ -11,6 +11,13 @@ plus `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as AD
 of a `∀`-type are those of the signature). Negative controls, and the check that the path tests' statements are in
 `Test/Adr68.lean`: `scripts/test_adr68_statements.py`. Docstrings are not compared. Generated from the library by
 `~/scratch/adr68/gen/gen_stmts.py` (copied in `notes/research/analytic-model/adr68/`).
+
+**Stage AC-2** (signed off 2026-12-14, §10.7; namespace `Adr68Check2`): body pins for D-YJ `branchFn`, D-EF
+`kxFn`/`evalFn`/`gFn`, D-CL `ContLogAlg`, D-AF `algAntiFn`, D-ZA `exclAlg`, D-ΛA `algJumpLattice`, D-LF `logFormGerm`
+(with `LogBranchesK`, `logFormVal`) and the route fills (`certTerms`, `g0xValue`, `g0xTerms`, `gcTerms`, `g0kTerms`
+with `g0kCoef`'s specification, `sqValue`, `sqTerms`, two `compTerms` cases); copies of AC-2c
+`integrateRational_real_all`, AC-2a-S `algAnti_interval`, AC-2a-E `algLogs_exist`, AC-2a-M `interval_M1`..
+`interval_M4_S3`, AC-2b-L `logFormGerm_deriv` and the eight AC-2b-k route statements.
 -/
 
 open Lean Elab Command in
@@ -304,3 +311,336 @@ example : type_of% @gaussian_not_elementaryOn = type_of% @_root_.Risch.Analytic.
 
 
 end Adr68Check
+
+/-! ## Stage AC-2 -/
+
+namespace Adr68Check2
+
+open Risch Risch.Analytic Risch.Build Risch.Route Risch.G0 Risch.G0.Sub Risch.G0F Risch.G0F.Route Risch.GCRoute
+  Risch.GC Risch.GCInt Risch.G0K Risch.Sqrt Risch.Hyp Risch.NLM Risch.Trig Risch.AlgC Risch.AlgC.M2 Risch.Analytic.A6
+  Risch.Analytic.A8 Risch.Analytic.AC1 Risch.Analytic.AC2 Polynomial Filter Topology
+open scoped Differential Risch
+
+-- D-YJ: `branchFn`
+example (T : PQ) (n : ℕ) (a : ℝ) (c : ℂ) (z : ℂ) :
+    branchFn T n a c z = c * Complex.exp (Complex.log (polyFn T z / polyFn T a) / n) := rfl
+-- D-EF: `kxFn`, `evalFn`, `gFn`
+example (ρ : ℂ) (a : List PQ) (t : ℂ) :
+    kxFn ρ a t = ∑ j ∈ Finset.range a.length, Risch.AlgC.cval ρ (a.getD j 0) * t ^ j := rfl
+example (ρ : ℂ) (e : AElt) (Y : ℂ → ℂ) (t : ℂ) :
+    evalFn ρ e Y t = (∑ i ∈ Finset.range e.num.length, kxFn ρ (e.num.getD i []) t * Y t ^ i) / kxFn ρ e.den t := rfl
+example (inp : AlgInput) (Y : ℂ → ℂ) (t : ℂ) :
+    gFn inp Y t = (∑ i ∈ Finset.range inp.num.length, polyFn (inp.num.getD i 0) t * Y t ^ i) / polyFn inp.den t :=
+  rfl
+-- D-CL: `ContLogAlg`
+example (a : AlgAntider2) (Y : ℂ → ℂ) (J Z : Set ℝ) (ℓ : PQ × List (PQ × AElt) → ℂ → PQ × AElt → ℝ → ℂ) :
+    ContLogAlg a Y J Z ℓ = ∀ b ∈ a.blocks, ∀ ρ ∈ rootsZ ℂ b.1, ∀ cu ∈ b.2,
+      ContinuousOn (ℓ b ρ cu) (J \ Z) ∧ ∀ t ∈ J \ Z, Complex.exp (ℓ b ρ cu t) = evalFn ρ cu.2 Y t := rfl
+-- D-AF: `algAntiFn`
+example (a : AlgAntider2) (Y : ℂ → ℂ) (ℓ : PQ × List (PQ × AElt) → ℂ → PQ × AElt → ℝ → ℂ) (t : ℝ) :
+    algAntiFn a Y ℓ t = evalFn 0 a.v Y t + (a.blocks.map fun b => ∑ ρ ∈ rootsZ ℂ b.1,
+      (b.2.map fun cu => Risch.AlgC.cval ρ cu.1 * ℓ b ρ cu t).sum).sum := rfl
+-- D-ZA: `exclAlg`
+example (a : AlgAntider2) (Y : ℂ → ℂ) (J : Set ℝ) :
+    exclAlg a Y J = {t ∈ J | kxFn 0 a.v.den t = 0 ∨ ∃ b ∈ a.blocks, ∃ ρ ∈ rootsZ ℂ b.1, ∃ cu ∈ b.2,
+      kxFn ρ cu.2.den t = 0 ∨ evalFn ρ cu.2 Y t = 0} := rfl
+-- D-ΛA: `algJumpLattice`
+example (a : AlgAntider2) :
+    algJumpLattice a = AddSubgroup.closure {w | ∃ b ∈ a.blocks, ∃ ρ ∈ rootsZ ℂ b.1, ∃ cu ∈ b.2,
+      w = 2 * Real.pi * Complex.I * Risch.AlgC.cval ρ cu.1} := rfl
+-- D-LF: `logFormGerm`, and `LogBranchesK`, `logFormVal`
+example (z₀ : ℂ) (V : M z₀) (terms : List (ℂ × M z₀)) (ℓ : M z₀ → M z₀) :
+    logFormGerm V terms ℓ = V + (terms.map fun cu => algebraMap ℂ (M z₀) cu.1 * ℓ cu.2).sum := rfl
+example (z₀ : ℂ) (terms : List (ℂ × M z₀)) (ℓ : M z₀ → M z₀) :
+    LogBranchesK terms ℓ = ∀ cu ∈ terms, ℓ cu.2 ∈ AnG z₀ ∧ expAn z₀ (ℓ cu.2) = cu.2 := rfl
+example (z₀ : ℂ) (V : M z₀) (terms : List (ℂ × M z₀)) :
+    logFormVal V terms = V′ + (terms.map fun cu => algebraMap ℂ (M z₀) cu.1 * Differential.logDeriv cu.2).sum :=
+  rfl
+-- the route fills: `certTerms`, `g0xValue`, `g0xTerms`, `gcTerms`, `g0kTerms`, `sqValue`, `sqTerms`
+example (z₀ : ℂ) {n : ℕ} {T : Tower n} {g : Lvl n} (ψ : Lvl n →+* M z₀) (ic : TowerIntegralCert T g) :
+    certTerms ψ ic = ic.logs.map (fun cu => (((cu.1 : ℚ) : ℂ), ψ cu.2)) ++
+      ic.roots.flatMap fun rs => (rootsC rs).toList.map fun α => (α, rootArg z₀ ψ rs α) := rfl
+example (z₀ : ℂ) (ψ : Lvl 1 →+* M z₀) (f : G0XFull) : g0xValue ψ f = ψ f.v + ψ (Lvl.up f.base.v) := rfl
+example (z₀ : ℂ) (ψ : Lvl 1 →+* M z₀) (f : G0XFull) :
+    g0xTerms ψ f = [(((f.c₀ : ℚ) : ℂ), ψ (Lvl.t 0))] ++ certTerms (ψ.comp Lvl.up) f.base := rfl
+example (z₀ : ℂ) {inp : GInput} {K : Type} [Field K] [Differential K] [Algebra ℂ K] [CharZero K]
+    (ι : K →ₐ[ℂ] M z₀) (R : GReal inp ℂ K) (c : GCert) (ts : List (ℚ × PCert)) (rts : List RootTerm) :
+    gcTerms ι R c ts rts = ts.map (fun t => (((t.1 : ℚ) : ℂ), ι (R.uVal c.B c.s t.2))) ++
+      rts.flatMap fun rt => (rootsZ ℂ rt.R).toList.map fun α =>
+        (((rt.e : ℚ) : ℂ)⁻¹ * α, ι (R.uValZ c.B c.s rt α)) := rfl
+example (z₀ : ℂ) {k : Type} [Field k] [DecidableEq k] [CharZero k] [Algebra.IsAlgebraic ℚ k] {inp : G0KInput k}
+    {K : Type} [Field K] [Differential K] [Algebra ℂ K] [CharZero K] (ι : K →ₐ[ℂ] M z₀)
+    (R : OrigRealizationK inp ℂ K) (ic : IntegralCert k) :
+    g0kTerms ι R ic = ic.logs.map fun cG => (g0kCoef R cG.1, ι (R.ρ (ofPolyK cG.2))) := rfl
+example {k : Type} [Field k] [DecidableEq k] [CharZero k] [Algebra.IsAlgebraic ℚ k] {inp : G0KInput k}
+    {K : Type} [Field K] [Differential K] [Algebra ℂ K] [CharZero K] (R : OrigRealizationK inp ℂ K) (c : k) :
+    algebraMap ℂ K (g0kCoef R c) = R.ρ (LvlK.const c) := g0kCoef_spec R c
+example (z₀ : ℂ) {inp : SqInput} {K : Type} [Field K] [Differential K] [Algebra ℂ K] (ι : K →ₐ[ℂ] M z₀)
+    (R : SqRealization inp ℂ K) (c : SqCert) :
+    sqValue ι R c = (c.comps.zipIdx.map fun p => compValue ι R p.2 p.1).sum := rfl
+example (z₀ : ℂ) {inp : SqInput} {K : Type} [Field K] [Differential K] [Algebra ℂ K] (ι : K →ₐ[ℂ] M z₀)
+    (R : SqRealization inp ℂ K) (c : SqCert) :
+    sqTerms ι R c = c.comps.zipIdx.flatMap fun p => compTerms ι R p.2 p.1 := rfl
+example (z₀ : ℂ) {inp : SqInput} {K : Type} [Field K] [Differential K] [Algebra ℂ K] (ι : K →ₐ[ℂ] M z₀)
+    (R : SqRealization inp ℂ K) (n : ℕ) (w : Lvl 0) (logs : List Hyp.LogTerm) :
+    compTerms ι R n (.log w logs) = logs.flatMap fun l =>
+      [(((l.c : ℚ) : ℂ), ι (R.ev l.a + R.ev l.b * R.yS n)),
+        (-((l.c : ℚ) : ℂ), ι (R.ev l.a - R.ev l.b * R.yS n))] := rfl
+example (z₀ : ℂ) {inp : SqInput} {K : Type} [Field K] [Differential K] [Algebra ℂ K] (ι : K →ₐ[ℂ] M z₀)
+    (R : SqRealization inp ℂ K) (n : ℕ) (v : Lvl 0) (logs : List (ℚ × Lvl 0)) (roots : List (RootSumX 0)) :
+    compTerms ι R n (.rat v logs roots) =
+      certTerms (ι.toRingHom.comp R.ev) (⟨v, logs, roots⟩ : TowerIntegralCert Tower.base 0) := rfl
+
+-- integrateRational_real_all
+theorem integrateRational_real_all :
+    ∀ (f : RatFn ℚ) (c : IntegralCert ℚ) (h : integrateRational f = .integral c)
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hpole : ∀ t ∈ J, (f.toRatFunc.denom.map (algebraMap ℚ ℝ)).eval t ≠ 0),
+    (∀ t ∈ J, ∀ aG ∈ c.logs, (aG.2.toPoly.map (algebraMap ℚ ℝ)).eval t ≠ 0) ∧
+    ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (ratFnC f t).re t) ∧ ∃ C : ℝ, ∀ t ∈ J,
+      F t = (ratFnC c.v t).re +
+        (c.logs.map fun aG => (aG.1 : ℝ) * Real.log |(aG.2.toPoly.map (algebraMap ℚ ℝ)).eval t|).sum + C :=
+  @_root_.Risch.Analytic.AC2.integrateRational_real_all
+example : type_of% @integrateRational_real_all = type_of% @_root_.Risch.Analytic.AC2.integrateRational_real_all := rfl
+#same_binders integrateRational_real_all _root_.Risch.Analytic.AC2.integrateRational_real_all
+
+-- algAnti_interval
+theorem algAnti_interval :
+    ∀ {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C = some T)
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J) (hTJ : ∀ t ∈ J, polyFn T t ≠ 0)
+    (hdenJ : ∀ t ∈ J, polyFn inp.den t ≠ 0) (a : AlgAntider2)
+    (h : ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+      [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L), (AlgResult2.integral a).Holds R)
+    {t₀ : ℝ} (ht₀ : t₀ ∈ J) (c : ℂ) (hc : c ^ inp.C.n = polyFn T t₀),
+    let Y := branchFn T inp.C.n t₀ c
+    let Z := exclAlg a Y J
+    (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+    ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (gFn inp Y t) t) ∧
+      ∀ ℓ, ContLogAlg a Y J Z ℓ →
+        (∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t, F y - algAntiFn a Y ℓ y = F t - algAntiFn a Y ℓ t) ∧
+        ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z,
+          (F t₂ - algAntiFn a Y ℓ t₂) - (F t₁ - algAntiFn a Y ℓ t₁) ∈ algJumpLattice a :=
+  @_root_.Risch.Analytic.AC2.algAnti_interval
+example : type_of% @algAnti_interval = type_of% @_root_.Risch.Analytic.AC2.algAnti_interval := rfl
+#same_binders algAnti_interval _root_.Risch.Analytic.AC2.algAnti_interval
+
+-- algLogs_exist
+theorem algLogs_exist :
+    ∀ {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C = some T)
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J) (hTJ : ∀ t ∈ J, polyFn T t ≠ 0)
+    (a : AlgAntider2) {t₀ : ℝ} (ht₀ : t₀ ∈ J) (c : ℂ) (hc : c ^ inp.C.n = polyFn T t₀),
+    ∃ ℓ, ContLogAlg a (branchFn T inp.C.n t₀ c) J (exclAlg a (branchFn T inp.C.n t₀ c) J) ℓ :=
+  @_root_.Risch.Analytic.AC2.algLogs_exist
+example : type_of% @algLogs_exist = type_of% @_root_.Risch.Analytic.AC2.algLogs_exist := rfl
+#same_binders algLogs_exist _root_.Risch.Analytic.AC2.algLogs_exist
+
+-- interval_M1
+theorem interval_M1 :
+    ∀ {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C = some T) (a : AlgAntider2)
+    (h1 : toR2 (Risch.AlgC.M1.integrateM1 inp) = .integral a)
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J) (hTJ : ∀ t ∈ J, polyFn T t ≠ 0)
+    (hdenJ : ∀ t ∈ J, polyFn inp.den t ≠ 0) {t₀ : ℝ} (ht₀ : t₀ ∈ J) (c : ℂ) (hc : c ^ inp.C.n = polyFn T t₀),
+    let Y := branchFn T inp.C.n t₀ c
+    let Z := exclAlg a Y J
+    (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+    ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (gFn inp Y t) t) ∧
+      ∀ ℓ, ContLogAlg a Y J Z ℓ →
+        ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z,
+          (F t₂ - algAntiFn a Y ℓ t₂) - (F t₁ - algAntiFn a Y ℓ t₁) ∈ algJumpLattice a :=
+  @_root_.Risch.Analytic.AC2.interval_M1
+example : type_of% @interval_M1 = type_of% @_root_.Risch.Analytic.AC2.interval_M1 := rfl
+#same_binders interval_M1 _root_.Risch.Analytic.AC2.interval_M1
+
+-- interval_M2
+theorem interval_M2 :
+    ∀ {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C = some T) (a : AlgAntider2)
+    (h2 : integrateM2 inp = .integral a)
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J) (hTJ : ∀ t ∈ J, polyFn T t ≠ 0)
+    (hdenJ : ∀ t ∈ J, polyFn inp.den t ≠ 0) {t₀ : ℝ} (ht₀ : t₀ ∈ J) (c : ℂ) (hc : c ^ inp.C.n = polyFn T t₀),
+    let Y := branchFn T inp.C.n t₀ c
+    let Z := exclAlg a Y J
+    (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+    ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (gFn inp Y t) t) ∧
+      ∀ ℓ, ContLogAlg a Y J Z ℓ →
+        ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z,
+          (F t₂ - algAntiFn a Y ℓ t₂) - (F t₁ - algAntiFn a Y ℓ t₁) ∈ algJumpLattice a :=
+  @_root_.Risch.Analytic.AC2.interval_M2
+example : type_of% @interval_M2 = type_of% @_root_.Risch.Analytic.AC2.interval_M2 := rfl
+#same_binders interval_M2 _root_.Risch.Analytic.AC2.interval_M2
+
+-- interval_M3
+theorem interval_M3 :
+    ∀ {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C = some T) (a : AlgAntider2)
+    (h3 : Risch.AlgC.M3.integrateM3 inp = .integral a)
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J) (hTJ : ∀ t ∈ J, polyFn T t ≠ 0)
+    (hdenJ : ∀ t ∈ J, polyFn inp.den t ≠ 0) {t₀ : ℝ} (ht₀ : t₀ ∈ J) (c : ℂ) (hc : c ^ inp.C.n = polyFn T t₀),
+    let Y := branchFn T inp.C.n t₀ c
+    let Z := exclAlg a Y J
+    (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+    ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (gFn inp Y t) t) ∧
+      ∀ ℓ, ContLogAlg a Y J Z ℓ →
+        ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z,
+          (F t₂ - algAntiFn a Y ℓ t₂) - (F t₁ - algAntiFn a Y ℓ t₁) ∈ algJumpLattice a :=
+  @_root_.Risch.Analytic.AC2.interval_M3
+example : type_of% @interval_M3 = type_of% @_root_.Risch.Analytic.AC2.interval_M3 := rfl
+#same_binders interval_M3 _root_.Risch.Analytic.AC2.interval_M3
+
+-- interval_M4_S3
+theorem interval_M4_S3 :
+    ∀ {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C = some T) (a : AlgAntider2)
+    (h4 : Risch.AlgC.M4.P8.integrateM4 inp = .integral a)
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J) (hTJ : ∀ t ∈ J, polyFn T t ≠ 0)
+    (hdenJ : ∀ t ∈ J, polyFn inp.den t ≠ 0) {t₀ : ℝ} (ht₀ : t₀ ∈ J) (c : ℂ) (hc : c ^ inp.C.n = polyFn T t₀),
+    let Y := branchFn T inp.C.n t₀ c
+    let Z := exclAlg a Y J
+    (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+    ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (gFn inp Y t) t) ∧
+      ∀ ℓ, ContLogAlg a Y J Z ℓ →
+        ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z,
+          (F t₂ - algAntiFn a Y ℓ t₂) - (F t₁ - algAntiFn a Y ℓ t₁) ∈ algJumpLattice a :=
+  @_root_.Risch.Analytic.AC2.interval_M4_S3
+example : type_of% @interval_M4_S3 = type_of% @_root_.Risch.Analytic.AC2.interval_M4_S3 := rfl
+#same_binders interval_M4_S3 _root_.Risch.Analytic.AC2.interval_M4_S3
+
+-- logFormGerm_deriv
+theorem logFormGerm_deriv :
+    ∀ {z₀ : ℂ} (V : M z₀) (terms : List (ℂ × M z₀)) (ℓ : M z₀ → M z₀) (hℓ : LogBranchesK terms ℓ),
+    (logFormGerm V terms ℓ)′ = logFormVal V terms :=
+  @_root_.Risch.Analytic.AC2.logFormGerm_deriv
+example : type_of% @logFormGerm_deriv = type_of% @_root_.Risch.Analytic.AC2.logFormGerm_deriv := rfl
+#same_binders logFormGerm_deriv _root_.Risch.Analytic.AC2.logFormGerm_deriv
+
+-- g0_germ6
+theorem g0_germ6 :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (s : G0Stored) (c : ParamCert)
+    (hc : checkParam (p.toG0 s) c = true) (hs : checkSrc (p.toG0 s) c = true)
+    (ic : TowerIntegralCert (p.toG0 s).T (gOf (p.toG0 s) c))
+    (hic : checkTowerIntegral (p.toG0 s).T (gOf (p.toG0 s) c) ic = true)
+    (hr : routeExpr6 pr pr2 prF prG e =
+      .base (.base (.base (.base (.base (.g0 p hp hk s (.answer c hc hs (.integral ic hic))))))))
+    (z₀ : ℂ) (S : ExpLog (M z₀)) (hdef : e.Defined S (X z₀)),
+    ∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (ι : K →ₐ[ℂ] M z₀),
+      (∀ a : K, ι a′ = (ι a)′) ∧ ∃ R : OrigRealization (p.toG0 s) ℂ K,
+        ι (R.srcVal (p.toG0 s).src.f) = e.eval S (X z₀) ∧
+        ∀ ℓ, LogBranchesK (certTerms (ι.toRingHom.comp R.ρ) ic) ℓ →
+          (logFormGerm (ι (R.ρ ic.v)) (certTerms (ι.toRingHom.comp R.ρ) ic) ℓ)′ = e.eval S (X z₀) :=
+  @_root_.Risch.Analytic.AC2.g0_germ6
+example : type_of% @g0_germ6 = type_of% @_root_.Risch.Analytic.AC2.g0_germ6 := rfl
+#same_binders g0_germ6 _root_.Risch.Analytic.AC2.g0_germ6
+
+-- sub_germ6
+theorem sub_germ6 :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (k : SubKind) (hp : toXY e = some p) (hk : p.kind = .sub k) (s : G0Stored) (c : ParamCert)
+    (hc : checkParamS (p.toSub k s) c = true) (hs : checkSrcS (p.toSub k s) c = true)
+    (ic : TowerIntegralCert (p.toSub k s).T (gOfS (p.toSub k s) c))
+    (hic : checkTowerIntegral (p.toSub k s).T (gOfS (p.toSub k s) c) ic = true)
+    (hr : routeExpr6 pr pr2 prF prG e =
+      .base (.base (.base (.base (.base (.sub p k hp hk s (.answer c hc hs (.integral ic hic))))))))
+    (z₀ : ℂ) (S : ExpLog (M z₀)) (hdef : e.Defined S (X z₀)),
+    ∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (ι : K →ₐ[ℂ] M z₀),
+      (∀ a : K, ι a′ = (ι a)′) ∧ ∃ R : SubRealization (p.toSub k s) ℂ K,
+        ι (R.srcVal (p.toSub k s).src.f) = e.eval S (X z₀) ∧
+        ∀ ℓ, LogBranchesK (certTerms (ι.toRingHom.comp R.ρ) ic) ℓ →
+          (logFormGerm (ι (R.ρ ic.v)) (certTerms (ι.toRingHom.comp R.ρ) ic) ℓ)′ = e.eval S (X z₀) :=
+  @_root_.Risch.Analytic.AC2.sub_germ6
+example : type_of% @sub_germ6 = type_of% @_root_.Risch.Analytic.AC2.sub_germ6 := rfl
+#same_binders sub_germ6 _root_.Risch.Analytic.AC2.sub_germ6
+
+-- g0f_germ6
+theorem g0f_germ6 :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (inp : G0FInput) (c : G0FCert) (hc : checkG0F inp c = true) (ics : List (Σ fa : Factor, CheckedIC fa))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.g0f inp (.integral c hc ics)))
+    (z₀ : ℂ) (S : ExpLog (M z₀)) (hdef : e.Defined S (X z₀)),
+    ∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (ι : K →ₐ[ℂ] M z₀),
+      (∀ a : K, ι a′ = (ι a)′) ∧ ∃ R : G0FRealization inp ℂ K,
+        ι R.srcVal = e.eval S (X z₀) ∧ ι (R.ev (Lvl.x 0)) = X z₀ ∧
+        ∃ q ∈ ics, ∃ ρ : Lvl 0 →+* K, ρ q.1.W = R.srcVal ∧
+          ∀ ℓ, LogBranchesK (certTerms (ι.toRingHom.comp ρ) q.2.1) ℓ →
+            (logFormGerm (ι (ρ q.2.1.v)) (certTerms (ι.toRingHom.comp ρ) q.2.1) ℓ)′ = e.eval S (X z₀) :=
+  @_root_.Risch.Analytic.AC2.g0f_germ6
+example : type_of% @g0f_germ6 = type_of% @_root_.Risch.Analytic.AC2.g0f_germ6 := rfl
+#same_binders g0f_germ6 _root_.Risch.Analytic.AC2.g0f_germ6
+
+-- g0k_germ6
+theorem g0k_germ6 :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (o : G0KOffer)
+    (w : G0KWitness (QF o.d)) (hc : checkParamK (p.toG0K o.s) w = true) (hs : checkSrcK (p.toG0K o.s) w = true)
+    (ic : IntegralCert (QF o.d)) (hi : checkIntegral (show Frac (QF o.d) from gOfK (p.toG0K o.s) w).1 ic = true)
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.g0k p hp hk o (.integral w hc hs ic hi))))))
+    (z₀ : ℂ) (S : ExpLog (M z₀)) (hdef : e.Defined S (X z₀)),
+    ∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (_ : CharZero K) (ι : K →ₐ[ℂ] M z₀),
+      (∀ a : K, ι a′ = (ι a)′) ∧ ∃ R : OrigRealizationK (p.toG0K o.s) ℂ K,
+        ι (R.srcVal (p.toG0K o.s).src.f) = e.eval S (X z₀) ∧
+        ∀ ℓ, LogBranchesK (g0kTerms ι R ic) ℓ →
+          (logFormGerm (ι (R.ρ (ofRatFnK ic.v))) (g0kTerms ι R ic) ℓ)′ = e.eval S (X z₀) :=
+  @_root_.Risch.Analytic.AC2.g0k_germ6
+example : type_of% @g0k_germ6 = type_of% @_root_.Risch.Analytic.AC2.g0k_germ6 := rfl
+#same_binders g0k_germ6 _root_.Risch.Analytic.AC2.g0k_germ6
+
+-- sq_germ6
+theorem sq_germ6 :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYkProblem) (hp : toXYk e = some p) (s : SqStored) (c : SqCert)
+    (hc : checkIndep (p.toSq s).P c.indep && checkSrcQ (p.toSq s) && checkAllComps (p.toSq s) c = true)
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.sq p hp s (.integral c hc))))))
+    (z₀ : ℂ) (S : ExpLog (M z₀)) (hdef : e.Defined S (X z₀)),
+    ∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (ι : K →ₐ[ℂ] M z₀),
+      (∀ a : K, ι a′ = (ι a)′) ∧ ∃ R : SqRealization (p.toSq s) ℂ K,
+        ι R.srcVal = e.eval S (X z₀) ∧
+        ∀ ℓ, LogBranchesK (sqTerms ι R c) ℓ →
+          (logFormGerm (sqValue ι R c) (sqTerms ι R c) ℓ)′ = e.eval S (X z₀) :=
+  @_root_.Risch.Analytic.AC2.sq_germ6
+example : type_of% @sq_germ6 = type_of% @_root_.Risch.Analytic.AC2.sq_germ6 := rfl
+#same_binders sq_germ6 _root_.Risch.Analytic.AC2.sq_germ6
+
+-- g0x_germ6
+theorem g0x_germ6 :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (P : G0XProblem) (hP : toG0X e = some P) (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0)
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.g0x (.integral P hP v c₀ w))))
+    (z₀ : ℂ) (S : ExpLog (M z₀)) (hdef : e.Defined S (X z₀)),
+    ∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (ι : K →ₐ[ℂ] M z₀),
+      (∀ a : K, ι a′ = (ι a)′) ∧ ∃ ρ : Lvl 1 →+* K,
+        ι (ρ P.F) = e.eval S (X z₀) ∧ ι (ρ (Lvl.x 1)) = X z₀ ∧
+        ∀ ℓ, LogBranchesK (g0xTerms (ι.toRingHom.comp ρ) ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩) ℓ →
+          (logFormGerm (g0xValue (ι.toRingHom.comp ρ) ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩)
+            (g0xTerms (ι.toRingHom.comp ρ) ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩) ℓ)′ = e.eval S (X z₀) :=
+  @_root_.Risch.Analytic.AC2.g0x_germ6
+example : type_of% @g0x_germ6 = type_of% @_root_.Risch.Analytic.AC2.g0x_germ6 := rfl
+#same_binders g0x_germ6 _root_.Risch.Analytic.AC2.g0x_germ6
+
+-- gc_germ6
+theorem gc_germ6 :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (st : GCStored) (c : GCert) (ts : List (ℚ × PCert))
+    (rts : List RootTerm) (hr : routeExpr6 pr pr2 prF prG e = .gc p hp st (.integral c ts rts))
+    (z₀ : ℂ) (S : ExpLog (M z₀)) (hdef : e.Defined S (X z₀)),
+    ∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (_ : CharZero K) (ι : K →ₐ[ℂ] M z₀),
+      (∀ a : K, ι a′ = (ι a)′) ∧ ∃ R : GReal (inpOf p st) ℂ K,
+        ι R.gVal = e.eval S (X z₀) ∧
+        ∀ ℓ, LogBranchesK (gcTerms ι R c ts rts) ℓ →
+          (logFormGerm (ι (R.antider c)) (gcTerms ι R c ts rts) ℓ)′ = e.eval S (X z₀) :=
+  @_root_.Risch.Analytic.AC2.gc_germ6
+example : type_of% @gc_germ6 = type_of% @_root_.Risch.Analytic.AC2.gc_germ6 := rfl
+#same_binders gc_germ6 _root_.Risch.Analytic.AC2.gc_germ6
+
+-- gc5a_germ6
+theorem gc5a_germ6 :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (st : GCStored) (c : GCert) (ts : List (ℚ × PCert))
+    (hr : routeExpr6 pr pr2 prF prG e = .gc p hp st (.gi5a (.integral c ts)))
+    (z₀ : ℂ) (S : ExpLog (M z₀)) (hdef : e.Defined S (X z₀)),
+    ∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (_ : CharZero K) (ι : K →ₐ[ℂ] M z₀),
+      (∀ a : K, ι a′ = (ι a)′) ∧ ∃ R : GReal (inpOf p st) ℂ K,
+        ι R.gVal = e.eval S (X z₀) ∧
+        ∀ ℓ, LogBranchesK (gcTerms ι R c ts []) ℓ →
+          (logFormGerm (ι (R.antider c)) (gcTerms ι R c ts []) ℓ)′ = e.eval S (X z₀) :=
+  @_root_.Risch.Analytic.AC2.gc5a_germ6
+example : type_of% @gc5a_germ6 = type_of% @_root_.Risch.Analytic.AC2.gc5a_germ6 := rfl
+#same_binders gc5a_germ6 _root_.Risch.Analytic.AC2.gc5a_germ6
+
+end Adr68Check2

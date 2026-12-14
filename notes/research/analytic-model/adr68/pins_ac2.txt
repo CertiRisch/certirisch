@@ -1,0 +1,69 @@
+-- D-YJ: `branchFn`
+example (T : PQ) (n : ℕ) (a : ℝ) (c : ℂ) (z : ℂ) :
+    branchFn T n a c z = c * Complex.exp (Complex.log (polyFn T z / polyFn T a) / n) := rfl
+-- D-EF: `kxFn`, `evalFn`, `gFn`
+example (ρ : ℂ) (a : List PQ) (t : ℂ) :
+    kxFn ρ a t = ∑ j ∈ Finset.range a.length, Risch.AlgC.cval ρ (a.getD j 0) * t ^ j := rfl
+example (ρ : ℂ) (e : AElt) (Y : ℂ → ℂ) (t : ℂ) :
+    evalFn ρ e Y t = (∑ i ∈ Finset.range e.num.length, kxFn ρ (e.num.getD i []) t * Y t ^ i) / kxFn ρ e.den t := rfl
+example (inp : AlgInput) (Y : ℂ → ℂ) (t : ℂ) :
+    gFn inp Y t = (∑ i ∈ Finset.range inp.num.length, polyFn (inp.num.getD i 0) t * Y t ^ i) / polyFn inp.den t :=
+  rfl
+-- D-CL: `ContLogAlg`
+example (a : AlgAntider2) (Y : ℂ → ℂ) (J Z : Set ℝ) (ℓ : PQ × List (PQ × AElt) → ℂ → PQ × AElt → ℝ → ℂ) :
+    ContLogAlg a Y J Z ℓ = ∀ b ∈ a.blocks, ∀ ρ ∈ rootsZ ℂ b.1, ∀ cu ∈ b.2,
+      ContinuousOn (ℓ b ρ cu) (J \ Z) ∧ ∀ t ∈ J \ Z, Complex.exp (ℓ b ρ cu t) = evalFn ρ cu.2 Y t := rfl
+-- D-AF: `algAntiFn`
+example (a : AlgAntider2) (Y : ℂ → ℂ) (ℓ : PQ × List (PQ × AElt) → ℂ → PQ × AElt → ℝ → ℂ) (t : ℝ) :
+    algAntiFn a Y ℓ t = evalFn 0 a.v Y t + (a.blocks.map fun b => ∑ ρ ∈ rootsZ ℂ b.1,
+      (b.2.map fun cu => Risch.AlgC.cval ρ cu.1 * ℓ b ρ cu t).sum).sum := rfl
+-- D-ZA: `exclAlg`
+example (a : AlgAntider2) (Y : ℂ → ℂ) (J : Set ℝ) :
+    exclAlg a Y J = {t ∈ J | kxFn 0 a.v.den t = 0 ∨ ∃ b ∈ a.blocks, ∃ ρ ∈ rootsZ ℂ b.1, ∃ cu ∈ b.2,
+      kxFn ρ cu.2.den t = 0 ∨ evalFn ρ cu.2 Y t = 0} := rfl
+-- D-ΛA: `algJumpLattice`
+example (a : AlgAntider2) :
+    algJumpLattice a = AddSubgroup.closure {w | ∃ b ∈ a.blocks, ∃ ρ ∈ rootsZ ℂ b.1, ∃ cu ∈ b.2,
+      w = 2 * Real.pi * Complex.I * Risch.AlgC.cval ρ cu.1} := rfl
+-- D-LF: `logFormGerm`, and `LogBranchesK`, `logFormVal`
+example (z₀ : ℂ) (V : M z₀) (terms : List (ℂ × M z₀)) (ℓ : M z₀ → M z₀) :
+    logFormGerm V terms ℓ = V + (terms.map fun cu => algebraMap ℂ (M z₀) cu.1 * ℓ cu.2).sum := rfl
+example (z₀ : ℂ) (terms : List (ℂ × M z₀)) (ℓ : M z₀ → M z₀) :
+    LogBranchesK terms ℓ = ∀ cu ∈ terms, ℓ cu.2 ∈ AnG z₀ ∧ expAn z₀ (ℓ cu.2) = cu.2 := rfl
+example (z₀ : ℂ) (V : M z₀) (terms : List (ℂ × M z₀)) :
+    logFormVal V terms = V′ + (terms.map fun cu => algebraMap ℂ (M z₀) cu.1 * Differential.logDeriv cu.2).sum :=
+  rfl
+-- the route fills: `certTerms`, `g0xValue`, `g0xTerms`, `gcTerms`, `g0kTerms`, `sqValue`, `sqTerms`
+example (z₀ : ℂ) {n : ℕ} {T : Tower n} {g : Lvl n} (ψ : Lvl n →+* M z₀) (ic : TowerIntegralCert T g) :
+    certTerms ψ ic = ic.logs.map (fun cu => (((cu.1 : ℚ) : ℂ), ψ cu.2)) ++
+      ic.roots.flatMap fun rs => (rootsC rs).toList.map fun α => (α, rootArg z₀ ψ rs α) := rfl
+example (z₀ : ℂ) (ψ : Lvl 1 →+* M z₀) (f : G0XFull) : g0xValue ψ f = ψ f.v + ψ (Lvl.up f.base.v) := rfl
+example (z₀ : ℂ) (ψ : Lvl 1 →+* M z₀) (f : G0XFull) :
+    g0xTerms ψ f = [(((f.c₀ : ℚ) : ℂ), ψ (Lvl.t 0))] ++ certTerms (ψ.comp Lvl.up) f.base := rfl
+example (z₀ : ℂ) {inp : GInput} {K : Type} [Field K] [Differential K] [Algebra ℂ K] [CharZero K]
+    (ι : K →ₐ[ℂ] M z₀) (R : GReal inp ℂ K) (c : GCert) (ts : List (ℚ × PCert)) (rts : List RootTerm) :
+    gcTerms ι R c ts rts = ts.map (fun t => (((t.1 : ℚ) : ℂ), ι (R.uVal c.B c.s t.2))) ++
+      rts.flatMap fun rt => (rootsZ ℂ rt.R).toList.map fun α =>
+        (((rt.e : ℚ) : ℂ)⁻¹ * α, ι (R.uValZ c.B c.s rt α)) := rfl
+example (z₀ : ℂ) {k : Type} [Field k] [DecidableEq k] [CharZero k] [Algebra.IsAlgebraic ℚ k] {inp : G0KInput k}
+    {K : Type} [Field K] [Differential K] [Algebra ℂ K] [CharZero K] (ι : K →ₐ[ℂ] M z₀)
+    (R : OrigRealizationK inp ℂ K) (ic : IntegralCert k) :
+    g0kTerms ι R ic = ic.logs.map fun cG => (g0kCoef R cG.1, ι (R.ρ (ofPolyK cG.2))) := rfl
+example {k : Type} [Field k] [DecidableEq k] [CharZero k] [Algebra.IsAlgebraic ℚ k] {inp : G0KInput k}
+    {K : Type} [Field K] [Differential K] [Algebra ℂ K] [CharZero K] (R : OrigRealizationK inp ℂ K) (c : k) :
+    algebraMap ℂ K (g0kCoef R c) = R.ρ (LvlK.const c) := g0kCoef_spec R c
+example (z₀ : ℂ) {inp : SqInput} {K : Type} [Field K] [Differential K] [Algebra ℂ K] (ι : K →ₐ[ℂ] M z₀)
+    (R : SqRealization inp ℂ K) (c : SqCert) :
+    sqValue ι R c = (c.comps.zipIdx.map fun p => compValue ι R p.2 p.1).sum := rfl
+example (z₀ : ℂ) {inp : SqInput} {K : Type} [Field K] [Differential K] [Algebra ℂ K] (ι : K →ₐ[ℂ] M z₀)
+    (R : SqRealization inp ℂ K) (c : SqCert) :
+    sqTerms ι R c = c.comps.zipIdx.flatMap fun p => compTerms ι R p.2 p.1 := rfl
+example (z₀ : ℂ) {inp : SqInput} {K : Type} [Field K] [Differential K] [Algebra ℂ K] (ι : K →ₐ[ℂ] M z₀)
+    (R : SqRealization inp ℂ K) (n : ℕ) (w : Lvl 0) (logs : List Hyp.LogTerm) :
+    compTerms ι R n (.log w logs) = logs.flatMap fun l =>
+      [(((l.c : ℚ) : ℂ), ι (R.ev l.a + R.ev l.b * R.yS n)),
+        (-((l.c : ℚ) : ℂ), ι (R.ev l.a - R.ev l.b * R.yS n))] := rfl
+example (z₀ : ℂ) {inp : SqInput} {K : Type} [Field K] [Differential K] [Algebra ℂ K] (ι : K →ₐ[ℂ] M z₀)
+    (R : SqRealization inp ℂ K) (n : ℕ) (v : Lvl 0) (logs : List (ℚ × Lvl 0)) (roots : List (RootSumX 0)) :
+    compTerms ι R n (.rat v logs roots) =
+      certTerms (ι.toRingHom.comp R.ev) (⟨v, logs, roots⟩ : TowerIntegralCert Tower.base 0) := rfl
