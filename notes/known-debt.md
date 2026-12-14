@@ -1089,7 +1089,8 @@ entry.
     0014's `toXY` routes them (below). So the gap is the parametric side (`FQ k`), where nothing hands them
     over, and, on both sides, not reaching `integrateM1` … `integrateM4`.
   - **Over `FQ k`** (ADR 0044, 0051, 0055: `ExprK`, `runE`, `towerBuilderFQ`) the transcendental builder refuses
-    it, correctly: `exp(½·log x)` (`√x`) gets a `builder` refusal (ADR 0051, debt 27 scoping, the 41-entry sample).
+    it, correctly: `exp(½·log x)` (`√x`) gets `refused (builder rootOverLog)` (rechecked compiled on `2ef96c94`, 2026-12-14;
+    first seen in ADR 0051's debt 27 sample): its chain is not transcendental, since `√x` is algebraic over `ℂ(x, log x)`.
     Nothing hands it over.
   - **Over `ℚ`** a partial handover exists: ADR 0014's `toXY` reads `exp(c·log a)` as a radical node
     (`radNode?`) and routes the problem to G0, G0-F and the general-curve route (`routeExpr2` … `routeExpr6`).
