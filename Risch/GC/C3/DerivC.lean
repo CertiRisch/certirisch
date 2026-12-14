@@ -177,6 +177,57 @@ theorem derivC_matId (hmax : Risch.GC.K.BasisFacts C B mc) {j : ℕ} (hj : j < C
   have h3 := hne _ (detN_ne hmax)
   field_simp
 
+/-- `checkMax`'s shape conjuncts. -/
+lemma shape_of_checkMax (hB : checkMax C B mc = true) :
+    C.Valid = true ∧ B.num.length = C.n ∧ B.den.length = C.n := by
+  simp only [checkMax, checkMaxAt, Bool.and_eq_true, beq_iff_eq] at hB
+  exact ⟨hB.1.1.1.1.1.1.1.1.1.1, hB.1.1.1.1.1.1.1.1.1.2, hB.1.1.1.1.1.1.1.1.2⟩
+
+/-- **C3-S1.** On C1's basis, the derivative matrix passes `checkDeriv`. -/
+theorem checkDeriv_derivC (hB : checkMax C B mc = true) : checkDeriv C B (derivC C B) = true := by
+  have hmax : Risch.GC.K.BasisFacts C B mc :=
+    Risch.GC.K.checkMaxAt_basis (Risch.GC.K.checkMaxAt_of_checkMax hB)
+  obtain ⟨hl, hn⟩ := hmax.order.valid
+  obtain ⟨hV, hnl, hdl⟩ := shape_of_checkMax hB
+  obtain ⟨hE0, -, -⟩ := derivC_E_facts hmax
+  unfold checkDeriv
+  simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq, List.all_eq_true, List.mem_range,
+    decide_eq_true_eq]
+  refine ⟨⟨⟨⟨⟨hV, hnl⟩, hdl⟩, fun h => hE0 (by rw [h, CPolynomial.toPoly_zero])⟩,
+    fun j hj => ⟨hmax.order.den_ne j hj, hmax.order.len j hj⟩⟩, fun i hi => ?_⟩
+  have hyr : ∀ u, (yreduce C.n C.low u).length = C.n := fun u => length_yreduce _ _ _
+  refine Risch.AlgC.M1.leqN_of_yval hl (hyr _).le (hyr _).le ?_
+  rw [yval_yreduce C hl, yval_yreduce C hl]
+  simp only [yval_lscale, yval_ladd, yval_lmul, yval_lsum, CPolynomial.toPoly_mul,
+    CPolynomial.toPoly_neg, CPolynomial.derivative_toPoly, map_mul, map_neg]
+  set N := B.num.getD i []
+  set d := tp (lget B.den i)
+  set dall := tp (denExcept B C.n C.n) with hdall
+  have hd0 : ιA d ≠ 0 := fun h => (Risch.Poly.toPoly_ne_zero (hmax.order.den_ne i hi))
+    ((map_eq_zero_iff _ (algebraMap_injective C)).1 h)
+  have hbk : ∀ k < C.n, ιA dall * bE C B k = yval C (B.num.getD k []) * ιA (tp (denExcept B C.n k)) :=
+    fun k hk => by
+      have hk0 : ιA (tp (lget B.den k)) ≠ 0 := fun h => (Risch.Poly.toPoly_ne_zero (hmax.order.den_ne k hk))
+        ((map_eq_zero_iff _ (algebraMap_injective C)).1 h)
+      rw [bE, hdall, ← toPoly_denExcept_mul B C.n k hk, map_mul]
+      field_simp
+  have h2 : bE C B i * ιA d = yval C N := by
+    rw [bE, mul_assoc, inv_mul_cancel₀ hd0, mul_one]
+  have h1 : (bE C B i)′ * ιA d + bE C B i * ιA (Polynomial.derivative d) =
+      yval C (ldx N) + yval C (ldy N) * (yF C)′ := by
+    rw [← deriv_ιA, ← deriv_yval, ← h2, Derivation.leibniz, smul_eq_mul, smul_eq_mul]; ring
+  have hy := yprime (C := C) hl
+  have hM := derivC_matId hmax hi
+  have hsum : ∑ k ∈ Finset.range C.n, ιA (tp (mget (derivC C B).M i k)) * ιA (tp (denExcept B C.n k)) *
+      yval C (B.num.getD k []) = ιA dall * (ιA (tp (derivC C B).E) * (bE C B i)′) := by
+    rw [hM, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k hk => ?_
+    rw [mul_left_comm, hbk k (Finset.mem_range.1 hk)]; ring
+  rw [hsum]
+  linear_combination (ιA (tp (derivC C B).E) * ιA dall) *
+    (-(yval C (ldy (fL C)) * ιA d * h1) - ιA d * yval C (ldy N) * hy +
+      yval C (ldy (fL C)) * ιA (Polynomial.derivative d) * h2)
+
 end Matrix
 
 end Risch.GC.C3
