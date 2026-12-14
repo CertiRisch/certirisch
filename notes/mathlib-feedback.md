@@ -500,6 +500,21 @@ gap above costs a proof of equality as well as an implementation. Upstream `@[cs
 - **Cost:** not recorded. Our own route is ADRs 0020, 0023, 0038 and 0054. Bridge theorems, if
   Mathlib gains a Jacobian, are an open question in `notes/2026-11-21-roadmap.md`.
 
+
+### 2.15 `Complex.arctan` has no derivative or analyticity lemma (ADR 0068 AC-1, 2026-12-14)
+- **Missing:** `Complex.arctan` (`Mathlib/Analysis/SpecialFunctions/Complex/Arctan.lean`, defined as
+  `-I / 2 * log ((1 + z * I) / (1 - z * I))`) has `tan_arctan`, `arctan_tan`, `ofReal_arctan` and the series
+  `hasSum_arctan`. It has no `HasDerivAt` (`1/(1 + z²)` off `±i` and the branch cuts) and no `AnalyticAt`
+  lemma. `Real.arctan` has both (`Real.hasDerivAt_arctan`, `Trigonometric/ArctanDeriv.lean`). Checked on the pin
+  by searching `Mathlib/` for `arctan` together with `deriv`, `analytic` or `differentiable`: only the real
+  versions exist.
+- **Where we hit it:** ADR 0068 AC-1. The positive control `elementaryOn_arctan` needs an elementary antiderivative
+  of `1/(1 + z²)` as a complex-analytic function near every real point (`Risch/Analytic/Coverage.lean`).
+- **Workaround:** our own `wArc z = (1 + iz)/(1 − iz)`. We prove that it lies in the slit plane on `ℝ`
+  (`wArc_slit`, from its real and imaginary parts) and differentiate `log ∘ wArc` with `HasDerivAt.clog`. This is
+  `Complex.arctan` up to the factor `−i/2` and `z·I` for `I·z`.
+- **Cost:** about 60 lines of Lean.
+
 ## 3. Results we proved that could go upstream
 
 From ADR 0062 §2.20 (list started 2026-12-08). Each item was checked absent on the pin, not yet
