@@ -2828,3 +2828,101 @@ larger.
 3. D5/S6 (`resDivC`, exact text with this build), the tests and the statement pin. Estimate 800–1,500.
 
 **Size:** 1,130 C4a lines, against the 2,900–5,650 estimate.
+
+### 15.11 The C4a build: progress 2 (2026-12-14), and D5/S6 for sign-off
+
+**Decided by the lead (2026-12-14):** the monic-`V` hypothesis (S1, S2, S4, S5 v2) is approved, on condition that a
+lemma proving `hermC`'s `V` monic is used where C4 meets C3. That is `hermC_V` (`C4/HermLink.lean`, `8d7d7c26`).
+S2's plan is approved.
+
+**Proved since progress 1** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`):
+
+| piece | Lean | file | commit |
+|---|---|---|---|
+| C3 → C4: `hermC`'s `V` is monic and squarefree | `hermC_V`; S1 on `hermC`: `readFin_root_hermC` | `C4/HermLink.lean` | `8d7d7c26` |
+| an eigenvalue gives a point | `exists_hom_of_eigen` (`1⊗A − λ` a non-unit of `Ck ⊗ O`, a maximal ideal) | `C4/Hom.lean` | `f5c80440` |
+| the reading's value at a witness | `readFin_value_W` (factored out of S1) | `C4/Root.lean` | `3deea1e5` |
+| the embedding step | `exists_sigma` (`σ ∘ κ = φ`, `σ(θ) = φ(resgen)`) | `C4/Sigma.lean` | `9dacfd84` |
+| **S2 v2** | `root_readFin`; `leftMulMatrix_bOC` (`M_A` transposed), `exists_factor_root` | `C4/Root2.lean` | `344bd168` |
+| S2 on `hermC` | `root_readFin_hermC` | `C4/HermLink.lean` | `bb2e2112` |
+| D4 in root form | `isMonoZ_iff_roots`, `allLinear_iff_roots`, `ev_u_iff` | `C4/Mono.lean` | `55e5801d` |
+| S4/S5, finite halves | `resFin_mono_iff`, `resFin_lin_iff` | `C4/ResFin.lean` | `ab3cbf17` |
+| `R_∞` over `ℚ̄` | `normAt_map`, `normPoly_map`, `normPoly_root_iff` (roots = conjugates of `v/e`) | `C4/NormPoly.lean` | `c7086464` |
+| **S4 v3, S5 v3** and on `hermC` | `resZeroC_iff`, `resRatC_iff`; `resZeroC_iff_hermC`, `resRatC_iff_hermC` | `C4/ResInf.lean` | `a369739d` |
+
+**Statement change, for sign-off: S4 v3 and S5 v3 add `(hn : 2 ≤ C.n) (hl : C.low.length = C.n)`.**
+- The `→` direction at infinity needs every `μ_w` of the fibre at infinity irreducible. That fact is used through
+  `ℚ(θ_w)` being a field, so an embedding into `ℚ̄` is injective. The `←` direction needs every `μ_w` monic, for `R_∞`'s
+  norm formula.
+- Both come only from the fibre's checks, which need `checkMax C.atInf Bi mci = true` and `C.atInf` irreducible. The
+  valid-curve hypotheses give both: `round2_total` on `C.atInf` and `irreducible_atInf`, since `finite` is a function.
+  These are the hypotheses of C2's `supportC2_total` and of C3's S3 v2.
+- Without them, a `μ_w` with a repeated root breaks the `→` direction. For example, `μ = X²` and `u = X` have every
+  conjugate `0`, yet `u ≠ 0`.
+
+**C4-D5 and C4-S6: exact texts, for sign-off** (draft `~/scratch/adr65/c4/d5/D5.lean`; typechecks, `sorry` in
+scratch only):
+
+```lean
+/-- **C4-D5a. The residue support:** C2's fibres over the factors of `V` (computed by `factorQ` from the run's `r`),
+and over `x` on `C.atInf` with C1's basis `Bi`. -/
+def resSuppC (C : Curve) (B : OrderBasis) (mc : MaxCert) (R : BElt) : Option (Risch.GC.K.WSuppK ℚ WQ) :=
+  match Risch.GC.R2.finite C.atInf with
+  | none => none
+  | some (Bi, mci) => some ⟨(Risch.AlgC.factorQ R.d).map (fun qe => fibreC2 F S C B mc qe.1),
+      fibreC2 F S C.atInf Bi mci pX⟩
+
+/-- **C4-D5b. The residue divisor** (M4's shape `ℕ × WSuppK × Mults`): the readings' constant terms `q`, their common
+denominator `m`, and the entries `m·q`, at every place of `resSuppC`. -/
+def resDivC (C : Curve) (B : OrderBasis) (mc : MaxCert) (R : BElt) :
+    Option (ℕ × Risch.GC.K.WSuppK ℚ WQ × Mults) := do
+  let s ← resSuppC C B mc R
+  let qs ← s.fins.mapM fun fw => fw.places.mapM fun w => (readFinC C B R (ofK w)).map (·.coeff 0)
+  let qi ← s.inf.places.mapM fun w => (readInfC C B R (ofK w)).map (·.coeff 0)
+  let m := Risch.AlgC.M1.denLcmL (qs.flatten ++ qi)
+  pure (m, s, ⟨qs.map (·.map fun q : ℚ => (q * (m : ℚ)).num), qi.map fun q : ℚ => (q * (m : ℚ)).num⟩)
+
+theorem resDivC_spec {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+    (hB : checkMax C B mc = true) (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (R : BElt)
+    (hR : IsCoprime (tp R.d) (Polynomial.derivative (tp R.d))) (hVm : (tp R.d).Monic)
+    (hrat : resRatC C B mc R = true) :
+    ∃ m s mD Bi mci, resDivC C B mc R = some (m, s, mD) ∧ Risch.GC.R2.finite C.atInf = some (Bi, mci) ∧
+      s.fins = (Risch.AlgC.factorQ R.d).map (fun qe => fibreC2 F S C B mc qe.1) ∧
+      s.inf = fibreC2 F S C.atInf Bi mci pX ∧
+      1 ≤ m ∧ Risch.GC.K.checkSuppK S C B mc Bi mci s = true ∧ Risch.GC.K.checkMults s mD = true ∧
+      (∀ k (hk : k < s.fins.length) i (hi : i < s.fins[k].places.length) (v : HeightOneSpectrum (Risch.GC.K.OC C)),
+        Risch.GC.K.PlaceIs C s.fins[k].places[i] v.asIdeal →
+          ∃ q : ℚ, readFinC C B R (ofK s.fins[k].places[i]) = some (pC q) ∧
+            (Risch.GC.K.wdivFun C s mD (.inl v) : ℚ) = m * q) ∧
+      (∀ i (hi : i < s.inf.places.length) (w : Risch.GC.K.InfPlace C),
+        Risch.GC.K.PlaceIs C.atInf s.inf.places[i] w.1.asIdeal →
+          ∃ q : ℚ, readInfC C B R (ofK s.inf.places[i]) = some (pC q) ∧
+            (Risch.GC.K.wdivFun C s mD (.inr w) : ℚ) = m * q) ∧
+      (∀ v : HeightOneSpectrum (Risch.GC.K.OC C),
+        algebraMap (Polynomial ℚ) (Risch.GC.K.OC C) (tp R.d) ∈ v.asIdeal →
+          ∃ k, ∃ hk : k < s.fins.length, ∃ i, ∃ hi : i < s.fins[k].places.length,
+            Risch.GC.K.PlaceIs C s.fins[k].places[i] v.asIdeal)
+```
+
+- **Why this is M4's `resDivP_spec`, algebraically (D-C4-4).** `PlaceIs w P` says that some expansion `ε` at `w` has
+  valuation `P`. S3 says that, for every such `ε`, the reading is the `t⁻¹` coefficient of `ε(r)·dX/dt`, that is, the
+  residue. So the two `wdivFun` conjuncts are `wdivFun(P) = m·res_P` at every listed place.
+- **Off the support.** At an unlisted finite place, `wdivFun = 0` (`wdivFun_inl_zero`). The last conjunct says such a
+  place does not contain `V`, so `r = A/V` with `A ∈ O` is regular there. Every infinite place is listed
+  (`inf_listed_of`, through the `checkSuppK` conjunct). C6-4 only has to identify `DPlace`s with these places.
+- **Rule 9c.** The support is computed from the run's `r` (`factorQ` of its `V`) and from `x` at infinity. The
+  readings are computed by the run, with `q` checked inside the readers. Nothing is chosen.
+- **Why `checkSuppK`.** `SuppFacts` asks for checked fibres with distinct `π`s, nothing about the discriminant. So
+  `wdivFun_inl`/`wdivFun_inr` (G3b) give the entries, and C5 can use `s` directly.
+- **Evaluated** (`~/scratch/adr65/c4/d5/D5eval.lean`, `#eval` of the draft's definitions):
+
+  | curve, `r` | `m` | finite entries | entries at ∞ |
+  |---|---|---|---|
+  | `y² = x`, `r = 1/x` (ramified, `A(P) ≠ 0`) | 1 | `[[2]]` | `[−2]` |
+  | node `y² = x²(x+1)`, `r = (1 + y/x)/x` | 1 | `[[2, 0]]` (two places over `x = 0`) | `[−2]` |
+  | conic `y² = x² + 1`, `r = x + y` | 2 | none | `[−1, 1]` |
+
+  These are the prototype's residues (§15.6), and each divisor has degree 0.
+
+**Size:** 2,369 C4a lines (from the merge base), against the 2,900–5,650 estimate (stop at 7,345). D5/S6 and the
+tests remain.
