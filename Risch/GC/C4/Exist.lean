@@ -72,4 +72,29 @@ theorem resFinAt_some {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis
     rw [← ev_nred_eq_zero, ev_nred hμm, map_sub, hq2 j (by omega), hnumA j (by omega), sub_self]
     all_goals exact hμm
 
+/-- **The run's reading exists** under the same hypotheses (`readFinC`'s `sord` is `o′`). -/
+theorem readFinC_some {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+    (hmax : BasisFacts C B mc) {r : BElt} (hd : r.d ≠ 0) {π : PQ}
+    {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))] (pc : PlaceCheck C B π w)
+    {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε) (o' : ℕ)
+    (h0 : ∀ j < o', PowerSeries.coeff j (rhoW w (tp (r.d * denExcept B C.n C.n))) = 0)
+    (hne : PowerSeries.coeff o' (rhoW w (tp (r.d * denExcept B C.n C.n))) ≠ 0)
+    (hN : o' < w.e + w.ys.length) :
+    ∃ v, Risch.GC.C4.readFinC C B r w = some v := by
+  have hμm := monic_of_checkIrrQZ pc.μIrr
+  set Qd := r.d * denExcept B C.n C.n
+  set T := w.e * Qd.natDegree + w.ys.length + 1
+  have hdenA : Approx w.μ T (sevalQ w.μ T Qd (w.xs T)) (rhoW w (tp Qd)) := approx_sevalQ hμm le_rfl _ (approx_xs w T)
+  have hoe : o' ≤ w.e * Qd.natDegree := by
+    by_contra h
+    exact hne (coeff_rhoW_high w (tp Qd) o' (by rw [← CPolynomial.natDegree_toPoly]; omega))
+  have hso : sord w.μ T (sevalQ w.μ T Qd (w.xs T)) = o' :=
+    Risch.G5.K.sord_eq_of_coeff hμm (L := T) (fun k hk => hdenA k hk) h0 hne (by omega) (by omega)
+  obtain ⟨v, hv⟩ := resFinAt_some hmax hd pc hε o' h0 hne hN
+  refine ⟨v, ?_⟩
+  unfold Risch.GC.C4.readFinC
+  simp only []
+  rw [hso]
+  exact hv
+
 end Risch.GCInt

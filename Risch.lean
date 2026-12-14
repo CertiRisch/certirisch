@@ -833,6 +833,7 @@ import Risch.GC.C4.Eigen
 import Risch.GC.C4.Value
 import Risch.GC.C4.PolyC
 import Risch.GC.C4.Exist
+import Risch.GC.C4.Root
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
