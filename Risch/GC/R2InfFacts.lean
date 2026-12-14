@@ -537,4 +537,143 @@ theorem tE_indep (hli : LinearIndependent (RatFunc K) (fun j : Fin C.atInf.n => 
 
 end Indep
 
+/-! ## The facts at infinity -/
+
+section Facts
+
+variable {C : Curve K}
+
+/-- **`InfFacts`**: the basis at infinity built from Trager's output spans the integral closure of `K[t]`, so it
+satisfies the local invariant and is maximal at `t`. -/
+theorem infFacts {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K} {mci : MaxCert K} {W : List (Elt K)}
+    {kk : List ℤ} {i0 : ℕ} {c : K} {p : Poly K}
+    (hB : R2Inv C B p) (hmc : checkMax C B mc = true)
+    (hBi : R2InvLoc C.atInf Bi pXK) (hmci : checkMaxAt C.atInf Bi mci = true) (hp : mci.p = pXK)
+    (hWl : W.length = C.n) (hWd : ∀ e ∈ W, e.2 ≠ 0) (hspanW : eltSpan C C.n W = B.spanR C)
+    (hRM : (RM Bi C.infExp C.n W).det ≠ 0)
+    (hN : (Matrix.of fun i j : Fin C.n =>
+      (RM Bi C.infExp C.n W i j).coeff (kv (Bi := Bi) (E := C.infExp) (n := C.n) W i)).det ≠ 0)
+    (hkk : kk = (W.map fun e => kRow (locCoords (mkSolver (numMat Bi C.n) C.n) Bi C.infExp C.n e)).map (·.1))
+    (hi0 : i0 < C.n) (hδ0 : (kk.map fun k => -k).getD i0 0 = 0) (hc0 : c ≠ 0)
+    (hc : eltVal C (W.getD i0 ([], 1)) = algebraMap K (FF C) c) : InfFacts C i0 W kk := by
+  classical
+  have hl := hB.low
+  haveI : Nontrivial (FF C) := KR.nontrivial_FF C hl (by have := hB.n2; omega)
+  haveI : Nontrivial (FF C.atInf) := KR.nontrivial_FF C.atInf hBi.low (by have := hBi.n2; omega)
+  have hdetBi : (ofL (numMat Bi C.n) C.n C.n).det ≠ 0 := hBi.det
+  have hdenBi : ∀ j : Fin C.n, lget Bi.den j ≠ 0 := fun j => (hBi.den j j.2).1
+  have hd : ∀ i : Fin C.n, (W.getD i ([], 1)).2 ≠ 0 := dF_of W hWl hWd
+  obtain ⟨hli, -, -⟩ := bi_facts C hmci
+  have hspanI : ∀ x : FF C, x ∈ eltSpan C C.n W ↔ IsIntegral (Polynomial K) x := fun x => by
+    rw [hspanW, KR.span_eq_integralClosure_red C B mc hmc, Subalgebra.mem_toSubmodule, mem_integralClosure_iff]
+  have hint : ∀ i : Fin C.n, IsIntegral (Polynomial K) (eltVal C (W.getD i ([], 1))) := fun i =>
+    (hspanI _).1 (Submodule.subset_span ⟨i, rfl⟩)
+  have hBiint : ∀ j, IsIntegral (Polynomial K) (Bi.elemR C.atInf j) := hBi.int
+  set Winf := WinfOf C i0 W (kk.map fun k => -k)
+  have hWinfl : Winf.length = C.n := WinfOf_length _ _ _
+  have hE := fun j => einf_eq (Bi := Bi) hWl hd hkk hi0 hδ0 hc0 hc j
+  -- the emitted elements are integral
+  have heint : ∀ j : Fin C.atInf.n, IsIntegral (Polynomial K) ((obOf Winf).elemR C.atInf j) := fun j => by
+    rw [hE j]
+    have ht := tE_integral hBiint hdetBi hdenBi hd hint (sig hi0 j)
+    split_ifs
+    · exact isIntegral_algebraMap.mul ht
+    · exact ht
+  -- each `Ẽᵢ` is in the span
+  have htmem : ∀ i : Fin C.n, tE C Bi W i ∈ (obOf Winf).spanR C.atInf := by
+    intro i
+    set j := (sigE hi0).symm i
+    have hj : sig hi0 j = i := (sigE hi0).apply_symm_apply i
+    have hmemj : (obOf Winf).elemR C.atInf j ∈ (obOf Winf).spanR C.atInf := Submodule.subset_span ⟨j, rfl⟩
+    have e := hE j
+    rw [hj] at e
+    split_ifs at e
+    · have : tE C Bi W i = (Polynomial.C c) • (obOf Winf).elemR C.atInf j := by
+        have hCc : algebraMap (Polynomial K) (FF C.atInf) (Polynomial.C c) = algebraMap K (FF C.atInf) c := by
+          rw [IsScalarTower.algebraMap_apply K (Polynomial K) (FF C.atInf), Polynomial.algebraMap_eq]
+        rw [e, Algebra.smul_def, ← mul_assoc, hCc, ← map_mul, mul_inv_cancel₀ hc0, map_one, one_mul]
+      rw [this]; exact Submodule.smul_mem _ _ hmemj
+    · rw [← e]; exact hmemj
+  have hmem : ∀ x : FF C.atInf, x ∈ (obOf Winf).spanR C.atInf ↔ IsIntegral (Polynomial K) x := by
+    intro x
+    constructor
+    · intro hx
+      have hle : (obOf Winf).spanR C.atInf ≤ (integralClosure (Polynomial K) (FF C.atInf)).toSubmodule :=
+        Submodule.span_le.2 (by rintro _ ⟨j, rfl⟩; exact heint j)
+      exact hle hx
+    · intro hx
+      obtain ⟨b, rfl⟩ := integral_mem_tE hmci hp hli hdetBi hdenBi hd (fun z hz => (hspanI z).2 hz) hN x hx
+      exact Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (htmem i)
+  -- the shape
+  have hd1 : ∀ j (hj : j < C.n), ((W1Of C.n i0 W).getD j ([], 1)).2 ≠ 0 := by
+    intro j hj
+    have := W1Of_getD hi0 W ⟨j, hj⟩
+    simp only at this
+    rw [this]; split_ifs
+    · exact one_ne_zero
+    · exact hd _
+  have hden : ∀ j < C.atInf.n, lget (obOf Winf).den j ≠ 0 ∧ ((obOf Winf).num.getD j []).length ≤ C.atInf.n := by
+    intro j hj
+    rw [obOf_den _ j (by rw [hWinfl]; exact hj), obOf_num _ j (by rw [hWinfl]; exact hj),
+      show Winf.getD j ([], 1) = infElt C.infExp C.n ((W1Of C.n i0 W).getD j ([], 1))
+        ((δ1Of C.n i0 (kk.map fun k => -k)).getD j 0) from WinfOf_getD (C := C) _ _ _ j hj]
+    exact ⟨infElt_den_ne _ _ _ _ (hd1 j hj), by rw [infElt_len]; rfl⟩
+  have hdenF : ∀ j : Fin C.atInf.n, (Winf.getD j ([], 1)).2 ≠ 0 := fun j => by
+    have := (hden j j.2).1
+    rwa [obOf_den _ j (by rw [hWinfl]; exact j.2)] at this
+  -- independence
+  have hind : ∀ a : Fin C.n → Polynomial K,
+      ∑ j : Fin C.n, a j • eltVal C.atInf (Winf.getD j ([], 1)) = 0 → ∀ j, a j = 0 := by
+    intro a ha
+    set σ := sigE hi0
+    set u : Fin C.n → Polynomial K := fun i => if (i : ℕ) = i0 then Polynomial.C c⁻¹ else 1
+    set b : Fin C.n → Polynomial K := fun i => a (σ.symm i) * u i
+    have hsum : ∑ i, b i • tE C Bi W i = 0 := by
+      rw [← ha, ← Equiv.sum_comp σ]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      have hσj : σ j = sig hi0 j := rfl
+      have hbj : b (σ j) = a j * u (sig hi0 j) := by
+        show a (σ.symm (σ j)) * _ = _
+        rw [Equiv.symm_apply_apply]; rfl
+      rw [hbj, ← elemR_obOf C.atInf Winf j (by rw [hWinfl]; exact j.2), hE j, hσj, mul_smul]
+      congr 1
+      simp only [u]
+      split_ifs
+      · rw [Algebra.smul_def, IsScalarTower.algebraMap_apply K (Polynomial K) (FF C.atInf), Polynomial.algebraMap_eq]
+      · rw [one_smul]
+    have hb := tE_indep hli hdetBi hdenBi hd hRM b hsum
+    intro j
+    have := hb (σ j)
+    simp only [b, u] at this
+    rw [Equiv.symm_apply_apply] at this
+    split_ifs at this
+    · exact (mul_eq_zero.1 this).resolve_right (by simp [hc0])
+    · simpa using this
+  have hdet1 := det_of_indep C.atInf Winf hWinfl hdenF hind
+  have hcore : R2Core C.atInf (obOf Winf) :=
+    { n2 := hBi.n2, low := hBi.low, numLen := by simp [obOf, hWinfl]; rfl, denLen := by simp [obOf, hWinfl]; rfl
+      den := hden, det := hdet1
+      one := (hmem 1).2 isIntegral_one
+      mul := fun x hx y hy => (hmem _).2 (((hmem x).1 hx).mul ((hmem y).1 hy)) }
+  have hBispan : ∀ z ∈ Bi.spanR C.atInf, IsIntegral (Polynomial K) z := by
+    have hle : Bi.spanR C.atInf ≤ (integralClosure (Polynomial K) (FF C.atInf)).toSubmodule :=
+      Submodule.span_le.2 (by rintro _ ⟨j, rfl⟩; exact hBiint j)
+    exact fun z hz => hle hz
+  have hsub : ∀ j : Fin C.atInf.n, Bi.elemR C.atInf j ∈ (obOf Winf).spanR C.atInf := fun j =>
+    (hmem _).2 (hBiint j)
+  obtain ⟨P, hP⟩ := discOf_rel hcore hBi.toCore hsub
+  have hdisc : discOf C.atInf (obOf Winf) ≠ 0 := by
+    intro h0
+    apply hBi.disc0
+    apply CPolynomial.toPoly_injective
+    rw [hP, h0, CPolynomial.toPoly_zero, mul_zero]
+  have hsqf : Squarefree (CPolynomial.toPoly (pXK : Poly K)) := by
+    rw [show CPolynomial.toPoly (pXK : Poly K) = Polynomial.X from CPolynomial.X_toPoly]
+    exact Polynomial.irreducible_X.squarefree
+  refine ⟨⟨hcore.n2, hcore.low, hcore.numLen, hcore.denLen, hden, hdet1, hsqf, hcore.one, hcore.mul,
+    (hmem _).2 (hBispan _ hBi.y), fun j => (hmem _).1 (Submodule.subset_span ⟨j, rfl⟩), hdisc⟩,
+    fun x hx _ => (hmem x).2 hx⟩
+
+end Facts
+
 end Risch.GC.R2
