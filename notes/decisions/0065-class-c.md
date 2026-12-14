@@ -2180,6 +2180,30 @@ completeness lemma for the place check through any basis `B`, stated with true s
 6. P4′: `checkFibreK_of_named` on the transported places, the degree sum carried over from `Cθ`'s fibre
    (the same `e` and `μ`), and the separators transported as in item 4.
 
+**Progress 4 (2026-12-14): P3′ is proved.** `placeTr_check` (`PlaceTrCheck.lean`, `4374744b`; axioms `propext,
+Classical.choice, Quot.sound`). A place witness that M4's producer gives on the θ-model, once transported
+(`placeTr`), passes `checkPlaceK` on `C` through C1's basis `B`. Its hypotheses: the θ-witness's own check, `thetaOK`,
+and the precision `NC ≥ e·(deg N(F_y(y)) + deg D) + 3`. The pieces:
+- `Expand.lean`: what any expansion gives;
+- `ThetaExp.lean`: `chiTheta`, `exists_expansionY`;
+- `ThetaEps.lean`: `det_mul_y`, `epsC_props`;
+- `ToB.lean`: `toB`, `readings_of_check`;
+- `Bound.lean`: `order_aeval_le`, `order_le_norm`;
+- `NormFy.lean`: `normFyE` as the norm;
+- `SeriesInv.lean`, `YCoords.lean`, `Assemble.lean` (`epsC_int`), `TransportDefs.lean`.
+
+C2 library lines: 2,890, plus about 15 net in M4.
+
+**Design note for P5′ (infinity), producer side only.** C1 gives at infinity a basis `Bi` maximal at `t` only
+(`checkMaxAt`), while P3′'s transport uses a globally maximal basis (`span_eq_integralClosure`, `exists_coords`). The
+producer will compute a **global** maximal basis of `C.atInf` with C1's global producer. That basis passes `checkMaxAt`
+(`checkMaxAt_of_checkMax`), so `checkSuppK` accepts it as `Bi`, and the finite-fibre machinery applies unchanged at
+`π = t`. The checker and the certificate format are unchanged. The cost is C1's producer run on `C.atInf`
+(known-debt 44's concern).
+
+**Next:** P4′ (the fibre: M4's `fibreP` on the θ-model, places by `placeTr`, separators by `toB`, `checkFibreK` from
+the θ-fibre's check), then P5′ and P6′ (`supportC`, `checkSuppK`).
+
 ## 13. Genus 0 (added at the lead's request, 2026-12-13)
 
 ### 13.1 Status today (survey H)
