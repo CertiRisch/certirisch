@@ -1,0 +1,59 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-ac1/Risch/Analytic/Coverage.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-ac1/Test/Adr68.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "A1 ElementaryOn without the elementary germ",
+   "old": "  ∀ s ∈ J, ∃ h : AnalyticAt ℂ F s, IsElementaryGerm (s : ℂ) (mk (s : ℂ) F h.meromorphicAt)\n",
+   "new": "  ∀ s ∈ J, ∃ h : AnalyticAt ℂ F s, True\n"
+  },
+  {
+   "name": "A2 polyQ evaluated at z + 1",
+   "old": "def polyQ (p : ℚ[X]) (z : ℂ) : ℂ := (p.map (algebraMap ℚ ℂ)).eval z\n",
+   "new": "def polyQ (p : ℚ[X]) (z : ℂ) : ℂ := (p.map (algebraMap ℚ ℂ)).eval (z + 1)\n"
+  },
+  {
+   "name": "A3 ratFnC with numerator and denominator swapped",
+   "old": "def ratFnC (p : RatFn ℚ) (z : ℂ) : ℂ := polyQ p.toRatFunc.num z / polyQ p.toRatFunc.denom z\n",
+   "new": "def ratFnC (p : RatFn ℚ) (z : ℂ) : ℂ := polyQ p.toRatFunc.denom z / polyQ p.toRatFunc.num z\n"
+  },
+  {
+   "name": "A4 positive control 1 on (−1, 1)",
+   "old": "    ∃ F : ℂ → ℂ, ElementaryOn (Set.Ioo 0 1) F ∧\n      ∀ t ∈ Set.Ioo (0 : ℝ) 1,",
+   "new": "    ∃ F : ℂ → ℂ, ElementaryOn (Set.Ioo (-1) 1) F ∧\n      ∀ t ∈ Set.Ioo (-1 : ℝ) 1,"
+  },
+  {
+   "name": "A5 AC-1-N6 for verdict = some true",
+   "old": "    (e : Expr) (hv : (routeExpr6 pr pr2 prF prG e).verdict = some false)\n    (z₀ : ℂ) (S : ExpLog (M z₀)) (hdef : e.Defined S (X z₀)) :",
+   "new": "    (e : Expr) (hv : (routeExpr6 pr pr2 prF prG e).verdict = some true)\n    (z₀ : ℂ) (S : ExpLog (M z₀)) (hdef : e.Defined S (X z₀)) :"
+  },
+  {
+   "name": "A6 AC-1-R (b) with v's value for f's",
+   "old": "    Z.Finite ∧ ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (ratFnC f t).re t) ∧",
+   "new": "    Z.Finite ∧ ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (ratFnC c.v t).re t) ∧"
+  },
+  {
+   "name": "A7 AC-1-K with e and G swapped",
+   "old": "      (mk z₀ (cvalL L G) hG.meromorphicAt)′ = mk z₀ (cvalL L e) he.meromorphicAt := by",
+   "new": "      (mk z₀ (cvalL L e) he.meromorphicAt)′ = mk z₀ (cvalL L G) hG.meromorphicAt := by"
+  },
+  {
+   "name": "A8 AC-1-T without hρ",
+   "old": "    (z₀ : ℂ) (ρ : Lvl n →+* M z₀) (hρ : ∀ a, ρ (T.D a) = (ρ a)′)\n    (ℓ : Lvl n → M z₀)",
+   "new": "    (z₀ : ℂ) (ρ : Lvl n →+* M z₀)\n    (ℓ : Lvl n → M z₀)"
+  },
+  {
+   "name": "A9 AC-1-R (a) with coefficients read as 1",
+   "old": "      (mk z₀ (ratFnC c.v) (ratFnC_mero c.v z₀) + (c.logs.map fun aG => (aG.1 : M z₀) * ℓ aG.2.toPoly).sum)′ =",
+   "new": "      (mk z₀ (ratFnC c.v) (ratFnC_mero c.v z₀) + (c.logs.map fun aG => ℓ aG.2.toPoly).sum)′ ="
+  }
+ ]
+}

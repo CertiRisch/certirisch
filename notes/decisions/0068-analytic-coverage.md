@@ -495,3 +495,97 @@ Recorded:
   - `log` is `ElementaryOn (0, 1)`, with derivative `1/z`;
   - an antiderivative of `1/(1 + z²)` is `ElementaryOn ℝ`;
   - an algebraic case: `√(1 + z²)` is `ElementaryOn ℝ`, with derivative `z/√(1 + z²)`.
+
+## 9. The AC-1 build (2026-12-14; branch `adr68-ac1`)
+
+### 9.1 What was built
+
+| File | Lines | Content |
+|---|---|---|
+| `Risch/Analytic/Coverage.lean` | 839 | AC-1 as signed off (§2), with the positive controls (§8) |
+| `Test/Adr68.lean` | 171 | D-EO sanity tests and controls; path tests |
+| `Test/Adr68Statements.lean` | 297 | body pins of `ElementaryOn`, `ratFnC`, `polyQ`; 22 statement copies in `∀`-form with `type_of%` `rfl` and `#same_binders` (generated from the library by `gen_stmts.py`, kept in `notes/research/analytic-model/adr68/`) |
+| `scripts/test_adr68_statements.py` | 174 | 2 positive and 16 negative controls; the path check (10 statements and `#guard`s) with 3 controls |
+| `scripts/fullsuite.sh`, `.github/workflows/ci.yml` | +1, +4 | the check joins both in this merge (§6 decision 4; established pattern, logic unchanged: reported, not for sign-off) |
+| `Risch.lean` | +1 | the import |
+| `notes/lemma-map.md` | +5 rows | RISCH-0068-1..5 |
+| `notes/mathlib-feedback.md` | §2.15 | `Complex.arctan` has no derivative or analyticity lemma (the lead asked for the entry, 2026-12-14) |
+
+**Total:** 1,481 new lines, against AC-1's estimate of 1,100–2,000 and its stop rule of 2,300.
+
+**Where the build follows §2's texts, and where it differs:**
+- **AC-1-R (a):** as signed, with `ratFnC_mero c.v z₀` in place of `_` for the germ's meromorphy proof.
+- **AC-1-R (b):** as signed.
+  - It goes through A6c's `cross_global` with the trivial lattice. `cross_real` gives jumps of `0`, because the
+    coefficients are rational.
+  - `v_noPole` shows that `v` has no pole where `f` has none: `cross_local` gives `0 ≤ ord v`, and `v`'s reduced
+    numerator does not vanish at a root of its denominator (coprimality).
+- **AC-1-N:** as signed. One lemma is added in `Risch.GCRoute`: `verdict6_false_holds`, the `false` counterpart of
+  `verdict5_false_holds`. The router instances use the existing `verdict…_false_holds` (routers 1–5).
+- **AC-1-I:** as signed, with five instances. `routeTrig3_notElementary_on` reads the integrand as
+  `cval e`, the trig route's own reading.
+- **AC-1-T, AC-1-K:** as signed. AC-1-K uses two helpers, `khypsK_add_left` and `khypsK_add_right`.
+- **D-EO's positive controls** (§8):
+  - `elementaryOn_inv`: `log` on `(0, 1)`.
+  - `elementaryOn_arctan`: `log((1 + iz)/(1 − iz))/(2i)` on `ℝ`. Mathlib's `Complex.arctan` has no derivative
+    lemma (`mathlib-feedback.md` §2.15).
+  - `elementaryOn_sqrt`: `√(1 + z²)` on `ℝ`, derivative `z/√(1 + z²)`.
+  - Two one-step lemmas carry them: `isElementaryGerm_of_logDeriv` and `isElementaryGerm_of_sq`.
+
+### 9.2 Tests, path tests and stand-ins
+
+**Sanity tests:**
+- `elementaryOn_empty`: D-EO is vacuous on `∅`, which is why every instance uses one point of `J`.
+- `inv_elementary_germ`: the first positive control gives an elementary germ at `1/2`.
+- `gaussian_not_elementaryOn` (negative control): no function elementary on `ℝ` is an antiderivative of
+  `e^{−z²}`. It goes through `risch_notElementary_on` and NV2's realization, given `risch`'s `notElementary`.
+
+**Path tests,** with their stand-ins (checklist item 6; each run's answer is pinned by a `#guard` in the same
+file):
+- `path_rat_log`: `∫ 2x/(x² − 2)` on `(−1, 1)`, AC-1-R (b) on a real input. The pole hypothesis is discharged
+  through `RatFunc.denom_div_dvd`. Its stand-in is `integrateRational fLog = .integral c`.
+- `path_routed_gauss`: `routeExpr6` with empty producers on `e^{−x²}`, then AC-1-N6r and AC-1-I-R. The
+  conditions and the real reading are discharged. Its stand-in is the verdict.
+- `path_integrateK`: `integrateK` on `cos x` with the candidate `sin x`, both in `ℚ(i)` form. Its stand-ins are
+  the answer and `KHypsK`.
+
+### 9.3 Checks run
+
+| Check | Command | Result |
+|---|---|---|
+| build | `heavy_run.sh --light lake build Risch.Analytic.Coverage` | exit 0 (5,681 jobs); no warning in the module |
+| tests | `heavy_run.sh --light lake env lean -DautoImplicit=false Test/Adr68.lean` | exit 0; 4 `#guard`s pass; 13 axiom lines, all `[propext, Classical.choice, Quot.sound]`; 4.6 s, 4.9 GB |
+| statement file | the same on `Test/Adr68Statements.lean` | exit 0, no output; 2.9 s |
+| statement check | `heavy_run.sh --light python3 scripts/test_adr68_statements.py` | exit 0: "2 positive, 16 negative controls; path-test statement check passed (10 statements and #guards), 3 negative controls", 61 s |
+| mutation | `heavy_run.sh --light python3 scripts/mutate_common.py ~/scratch/adr68/mutants-ac1.json --root .` (draft `Risch/Analytic/Coverage.lean`, tests `Test/Adr68.lean`) | exit 0; BASE clean; proofs-on summary: **9 caught**, 0 survivors |
+| imports, lemma map, pre-flight | `check_imports.py`; `check_lemma_map.py --text-only`; `preflight.sh` | all pass |
+
+**Every negative control is a false statement** (rule-9 checklist item 12), with its reason given in the script.
+Two candidates from §2.6 were dropped because they are true:
+- AC-1-R (b) "claiming `Z = ∅`": in practice `Z` is empty when `f` has no pole in `J`.
+- AC-1-N "with `hdef` dropped": it fails only to elaborate.
+
+They were replaced by `hpole` dropped (false for `1/x` on `(−1, 1)`) and the claim's negation dropped (false for
+`e = x`).
+
+### 9.4 Failure-site table
+
+| failure site | excluded by |
+|---|---|
+| D-EO too narrow (known elementary antiderivatives rejected) | `elementaryOn_inv`, `elementaryOn_arctan`, `elementaryOn_sqrt`, `inv_elementary_germ` |
+| D-EO too wide (non-elementary functions accepted) | `gaussian_not_elementaryOn`, `not_elementaryOn_of_germ` |
+| the interval corollary vacuous on an empty set | `elementaryOn_empty`, `not_elementaryOn_of_germ` |
+| a routed `notElementary` with no analytic meaning | `notElementary_germ_of_generated`, `routeExpr6_notElementary_germ`, `routeExpr6_notElementary_real`, `verdict6_false_holds` |
+| `integrateRational`'s answer not an antiderivative as germs | `integrateRational_germ`, `integrateRational_identity`, `Φ_deriv` |
+| the real form jumps, or misses a point, on an interval | `integrateRational_real`, `v_noPole`, `hid_at` |
+| `risch`'s or `integrateK`'s `integral` answer with no germ reading | `risch_integral_germ`, `integrateK_germ` |
+| a path test that does not run | `path_rat_log`, `path_routed_gauss`, `path_integrateK` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0068-analytic-coverage.md --section "9.4 Failure-site table" --draft ~/scratch/adr68/AllAC1check.lean`
+(`AllAC1check.lean` is the module followed by the tests), exit 0:
+
+```
+failure-site check passed (8 rows, draft /home/claude/scratch/adr68/AllAC1check.lean)
+```
+
+**AC-1 is ready for its gate.** AC-2's draft (§3) comes next, for the lead's sign-off.
