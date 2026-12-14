@@ -808,6 +808,7 @@ import Risch.GC.C2.SeriesInv
 import Risch.GC.C2.Expand
 import Risch.GC.C2.YCoords
 import Risch.GC.C2.ThetaExp
+import Risch.GC.C2.ThetaEps
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
