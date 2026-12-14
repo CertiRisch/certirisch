@@ -345,3 +345,145 @@ once the 0067 reservation is on main.
   3,500); without A8-B′ the estimate is 1,450–2,300.
 - The README line is in `notes/pre-release-plan.md` §3 (P8's pending items).
 - A8-R's draft starts once the 0067 row is on `main`.
+
+## 14. Stage A8-R: the Lean draft (v1, 2026-12-14), for sign-off
+
+Draft `~/scratch/adr67/DraftA8R.lean` (namespace `Risch.Analytic.A8`), tests `~/scratch/adr67/TestsA8R.lean`
+(compiled appended). Copies, with the mutation spec and outputs, are in `notes/research/analytic-model/adr67/a8r/`.
+Draft 303 lines, tests 95.
+
+### 14.1 What the draft states
+
+**Definitions for sign-off (decision 1: at this stage's draft):**
+- **D-Br** `curveEval z₀ C Y := C.toPoly.eval₂ (eval₂RingHom (algebraMap ℚ (M z₀)) (X z₀)) Y` (the expression of
+  `AlgReal.curve`, read in `M z₀`) and `CurveBranch z₀ inp Y :⇔ curveEval z₀ inp.C Y = 0`.
+- **D-GR** `branchField z₀ Y := adjoin ℂ (range ![X z₀, Y])` (`ℂ(z, Y)` in `M z₀`); `branchDiff` (the restricted
+  derivation, `restrictDifferential`); and `germReal z₀ inp Y hY : AlgReal inp ℂ (branchField z₀ Y)` with
+  `x = z`, `y = Y`.
+
+**Statements:**
+- `deriv_branch_mem`, `branch_closed`: for a branch, `Y′ ∈ ℂ(z, Y)` and `ℂ(z, Y)` is closed under `′`. Proof:
+  `Y` is integral over `ratZ = ℂ(z)` (the curve is monic: `curveZ`, `curveZ_monic`, `aeval_curveZ`,
+  `isIntegral_branch`); its minimal polynomial is separable (characteristic 0); Mathlib's
+  `Differential.deriv_aeval_eq` and `Separable.aeval_derivative_ne_zero` give `Y′ = −m^∂(Y)/m′(Y)` with both terms
+  in `ℂ(z, Y)` (`ratZ_closed`). **No validity hypothesis**: `inp.Valid` (irreducibility over `ℚ(x)`) is not used;
+  for a reducible `f`, `Y` is a root of one factor and the construction is unchanged (the scoping's §3.2 planned a
+  Bézout argument from `Valid`; the minimal polynomial makes it unnecessary).
+- `germReal`: the seven fields of `AlgReal` (`x_deriv` from `X_deriv`; `curve` from D-Br through `eval₂_coe`;
+  `const`, `constants` from the germ field's `const_deriv` and `constants`, as T7; `gen` by
+  `adjoin_range_eq_top`, as T7); `germReal_constants`, `germReal_gen` restate the last two fields as theorems
+  (for the failure-site table).
+- **A8-NV-R** `realization_exists`: for any input on `C3` (`y² = x³ + 1`): `∃ L` (a field of germs) with
+  `Nonempty (AlgReal inp ℂ L)`. The branch is `Y3 = exp(½ log(1 + z³))` at `0` (`y3_analytic`, `Y3_branch`).
+- **A8-NV-M1..M4** `sound_M1`, `sound_M2`, `sound_M3`, `sound_M4`: `completeOn_M1.sound`, …, `completeOn_M4.sound`
+  applied to `germReal 0 inp Y3 _`, for any input on `C3`: each milestone's soundness has a concrete instance.
+- **A8-B⁻** `no_branch_sq`: `y² = x` has no branch at `0` (orders: `2·ord Y ≠ 1`; `exists_mk`).
+
+**The inputs:** `inpN = ∫ dx/y` and `inpI = (y)′ = 3x²y/(2(x³ + 1))` on `C3`, the inputs milestone 1's
+statement check already `#guard`s (`Test/Adr54Statements.lean`, R2). In the tests: `#guard superM1 C3`,
+`(basePt C3).isSome`, `kumIn C3` (so `C3` is in the curve classes of `S1b`, `S2`, `S3` and hence `S4 ⊇ S3`), and
+milestone 1's answers (`notElementary` on `inpN`, `integral` on `inpI`).
+
+### 14.2 Tests (`TestsA8R.lean`)
+
+- `zero_not_branch` (D-Br is not vacuous: `0` is not a branch), `neg_Y3_branch` (both square roots are branches:
+  D-Br is a set, not one germ), `germReal_xy` (`x = z`, `y = Y3`), `Y3_not_const` (`Y3′ ≠ 0`: the realization's
+  field is not `ℂ`; by differentiating `Y3² = 1 + z³` twice).
+- `inpN_not_elementary`: with milestone 1's `notElementary` on `inpN` as hypothesis (pinned by the `#guard`; a
+  recorded stand-in, as A7's), `sound_M1` says that `1/Y3` has no elementary integral over `ℂ(z, Y3)`: the
+  instance has content.
+
+### 14.3 Pre-sign-off checklist
+
+1. **Rule 9c.** No witness is supplied by a producer: `germReal` is computed from `inp` and the branch `Y`, which
+   is quantified; the instances use explicit germs.
+2. **Degenerate settings:** a ramified point ✓ (`no_branch_sq`); a non-branch germ ✓ (`zero_not_branch`); several
+   branches ✓ (`neg_Y3_branch`); a reducible `f` (no hypothesis needed, by construction; not separately tested);
+   `den = 0` does not arise (the realization does not read the integrand).
+3. **Honest-input controls:** `Y3_branch` on the milestones' own inputs.
+4. **No unstated signatures:** every lemma is in the draft.
+5. **Path coverage:** A8-R gives a realization for every input with a branch at some point; the instances cover all
+   four milestones' `sound` on one curve.
+6. **Stand-ins:** milestone 1's answer kind on `inpN` (`inpN_not_elementary`'s hypothesis), pinned by `#guard`.
+   The four `sound_M*` instances need no stand-in (they hold for whatever the run answers).
+7. **Failure-site table** (§14.4).
+8. **Mutation table** (§14.5).
+9. **Corpus reach:** not applicable (no run changes).
+10. **Non-vacuity:** this stage *is* the non-vacuity of milestones 1–4's soundness (`realization_exists`,
+    `sound_M1`–`sound_M4`).
+11. **Routing:** none.
+12. **Negative controls non-vacuous:** `zero_not_branch` and `no_branch_sq` are refuted claims on the same curve
+    family that the honest instance satisfies.
+13. Not applicable.
+14. **Statement check:** at the build (A8-R-b), `Test/Adr67Statements.lean` and its script, with the
+    `fullsuite.sh` and `ci.yml` statement step in the same merge.
+
+### 14.4 Failure-site table
+
+| failure site | excluded by |
+|---|---|
+| no realization of the curve exists (item 10) | `germReal`, `realization_exists`, `sound_M1`, `sound_M2`, `sound_M3`, `sound_M4` |
+| the curve relation fails in the realization | `germReal`, `eval₂_coe`, `Y3_branch` |
+| the field is not closed under the derivation | `deriv_branch_mem`, `branch_closed`, `ratZ_closed` |
+| the field has constants beyond `ℂ` | `germReal_constants` |
+| the field is not generated by `x` and `y` | `germReal_gen` |
+| the branch definition is vacuous (every germ a branch) | `zero_not_branch` |
+| the branch definition allows only one root | `neg_Y3_branch` |
+| the realization is degenerate (`y` constant) | `Y3_not_const` |
+| branches are claimed at a ramified point | `no_branch_sq` |
+| the soundness instance has no content | `inpN_not_elementary` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0067-analytic-a8-algebraic-germs.md --section "14.4 Failure-site table" --draft ~/scratch/adr67/AllA8R.lean`
+(`AllA8R.lean` = draft + tests), exit 0:
+
+```
+failure-site check passed (10 rows, draft /home/claude/scratch/adr67/AllA8R.lean)
+```
+
+### 14.5 Compile, axioms, mutation
+
+From `~/scratch/wt-a6d1a-build` (`main` with A6d-1a; `Risch/AlgC` unchanged since `0294063a`), under
+`systemd-run --user --scope -p MemoryMax=16G -p MemorySwapMax=0`, `-DautoImplicit=false`: draft + tests
+(`AllA8R.lean`) exit 0, no error or warning, 11 `#print axioms` lines all `[propext, Classical.choice, Quot.sound]`,
+`4.01 s 4900104 KB` (`compile-r1.out`).
+
+Mutation: spec `mutants-a8r.json` (8 `prop_mutants`: five definition mutants, three statement or data mutants).
+Command (from `~/scratch/adr67`):
+`nice -n 19 python3 ~/scratch/wt-a6d1a-build/scripts/mutate_common.py mutants-a8r.json --root ~/scratch/wt-a6d1a-build --strict-listings`.
+Output (`mut-r1.out`), exit 0:
+
+```
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (4.1 s, peak 5591 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (4.0 s, peak 5584 MB)
+D1 CurveBranch is True: 0 #guard failures, 7 other errors -> caught (proofs on)
+D2 CurveBranch with ≠ 0: 0 #guard failures, 6 other errors -> caught (proofs on)
+D3 curveEval reads x as 0: 0 #guard failures, 4 other errors -> caught (proofs on)
+D4 branchField without Y: 0 #guard failures, 27 other errors -> caught (proofs on)
+D5 germReal with x and y swapped: 0 #guard failures, 4 other errors -> caught (proofs on)
+N1 no_branch_sq at z₀ = 1 (a branch exists there): 0 #guard failures, 5 other errors -> caught (proofs on)
+Y1 Y3 a cube root (not a branch of y² = x³ + 1): 0 #guard failures, 2 other errors -> caught (proofs on)
+C1 C3 is y² = x³ + 2: 1 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 8 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+48.29 s 5210592 KB
+exit 0
+```
+
+Classified (proofs-on caveat):
+- **D1, D2** by meaning: `zero_not_branch` is false under both (with `True`, `¬ True`; with `≠ 0`, it would say
+  `1 + z³ = 0`).
+- **D3** by meaning, argued: with `x ↦ 0` the relation is `Y² = 1`, which `Y3` does not satisfy.
+- **D4, D5** by proof shape (`Y ∉ ℂ(z)` is not shown in Lean; `x′ = 1` fails for `x = Y3`, argued from
+  `Y3_not_const`'s computation).
+- **N1** by proof shape; the mutated statement is false (`√z` is a branch of `y² = x` at `1`), argued.
+- **Y1** by proof shape; the cube root `exp(log(1 + z³)/3)` does not square to `1 + z³`, argued.
+- **C1** caught by a `#guard` (`basePt C3` is `none` for `y² = x³ + 2`) and by `Y3_branch`.
+
+### 14.6 Actuals and estimate
+
+A8-R draft + tests: 398 lines (estimate §7: 500–800, including the statement check, not yet written: about
+250–350 at the build). A8 projected: A8-R ≈ 650–750 at the build, A8-G 350–550, A8-B 200–350, tests and checks
+for A8-G and A8-B 300–450: **≈ 1,500–2,100**, under the stop rule (about 2,800).
+
+**Stopped for the lead's sign-off of A8-R (D-Br, D-GR and the statements above).**
