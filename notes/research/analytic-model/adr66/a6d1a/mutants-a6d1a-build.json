@@ -1,0 +1,105 @@
+{
+ "draft": [
+  "../../../wt-a6d1a-build/Risch/Analytic/TrigCross.lean"
+ ],
+ "tests": [
+  "../../../wt-a6d1a-build/Test/Kernel/Adr66Trig.lean",
+  "../../../wt-a6d1a-build/Test/Adr66Statements.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "DT1 tauq sign flipped (-tan)",
+   "old": "noncomputable def tauq (q : ℚ) (z : ℂ) : ℂ :=\n  -Complex.I * (Complex.exp (Complex.I * q * z) - 1) / (Complex.exp (Complex.I * q * z) + 1)",
+   "new": "noncomputable def tauq (q : ℚ) (z : ℂ) : ℂ :=\n  Complex.I * (Complex.exp (Complex.I * q * z) - 1) / (Complex.exp (Complex.I * q * z) + 1)"
+  },
+  {
+   "name": "DT2 tauq at e^{2iqz} (tan(qz))",
+   "old": "noncomputable def tauq (q : ℚ) (z : ℂ) : ℂ :=\n  -Complex.I * (Complex.exp (Complex.I * q * z) - 1) / (Complex.exp (Complex.I * q * z) + 1)",
+   "new": "noncomputable def tauq (q : ℚ) (z : ℂ) : ℂ :=\n  -Complex.I * (Complex.exp (Complex.I * (2 * q) * z) - 1) / (Complex.exp (Complex.I * (2 * q) * z) + 1)"
+  },
+  {
+   "name": "DT3 tauq denominator e^{iqz} - 1",
+   "old": "noncomputable def tauq (q : ℚ) (z : ℂ) : ℂ :=\n  -Complex.I * (Complex.exp (Complex.I * q * z) - 1) / (Complex.exp (Complex.I * q * z) + 1)",
+   "new": "noncomputable def tauq (q : ℚ) (z : ℂ) : ℂ :=\n  -Complex.I * (Complex.exp (Complex.I * q * z) - 1) / (Complex.exp (Complex.I * q * z) - 1)"
+  },
+  {
+   "name": "DC1 certRHS without the root sums",
+   "old": "{z : ℂ} (φ : Lvl n →+* M z) : M z :=\n  (φ c.v)′ + (c.logs.map fun cu => ((cu.1 : ℚ) : M z) * Differential.logDeriv (φ cu.2)).sum +\n    (c.roots.map fun rs => ∑ α ∈ rootsC rs,\n      algebraMap ℂ (M z) α * Differential.logDeriv (rootArg z φ rs α)).sum",
+   "new": "{z : ℂ} (φ : Lvl n →+* M z) : M z :=\n  (φ c.v)′ + (c.logs.map fun cu => ((cu.1 : ℚ) : M z) * Differential.logDeriv (φ cu.2)).sum"
+  },
+  {
+   "name": "DC2 certRHS with the logs subtracted",
+   "old": "{z : ℂ} (φ : Lvl n →+* M z) : M z :=\n  (φ c.v)′ + (c.logs.map fun cu => ((cu.1 : ℚ) : M z) * Differential.logDeriv (φ cu.2)).sum +\n    (c.roots.map fun rs => ∑ α ∈ rootsC rs,\n      algebraMap ℂ (M z) α * Differential.logDeriv (rootArg z φ rs α)).sum",
+   "new": "{z : ℂ} (φ : Lvl n →+* M z) : M z :=\n  (φ c.v)′ - (c.logs.map fun cu => ((cu.1 : ℚ) : M z) * Differential.logDeriv (φ cu.2)).sum +\n    (c.roots.map fun rs => ∑ α ∈ rootsC rs,\n      algebraMap ℂ (M z) α * Differential.logDeriv (rootArg z φ rs α)).sum"
+  },
+  {
+   "name": "DC3 certRHS with v underived",
+   "old": "{z : ℂ} (φ : Lvl n →+* M z) : M z :=\n  (φ c.v)′ + (c.logs.map fun cu => ((cu.1 : ℚ) : M z) * Differential.logDeriv (φ cu.2)).sum +\n    (c.roots.map fun rs => ∑ α ∈ rootsC rs,\n      algebraMap ℂ (M z) α * Differential.logDeriv (rootArg z φ rs α)).sum",
+   "new": "{z : ℂ} (φ : Lvl n →+* M z) : M z :=\n  (φ c.v) + (c.logs.map fun cu => ((cu.1 : ℚ) : M z) * Differential.logDeriv (φ cu.2)).sum +\n    (c.roots.map fun rs => ∑ α ∈ rootsC rs,\n      algebraMap ℂ (M z) α * Differential.logDeriv (rootArg z φ rs α)).sum"
+  },
+  {
+   "name": "T1 tGerm_eq read at tau_(2q)",
+   "old": "    tGerm D q = mk z₀ (tauq q) (tauq_mero q z₀) := by",
+   "new": "    tGerm D q = mk z₀ (tauq (2 * q)) (tauq_mero (2 * q) z₀) := by"
+  },
+  {
+   "name": "F1 trig_family_exists: x read as tau_(2q)",
+   "old": "      (∀ s (hs : s ∈ J), φ s hs (Lvl.x o.n) = mk (s : ℂ) (tauq p.q) (tauq_mero p.q s)) ∧\n      ∀ s (hs : s ∈ J), mk (s : ℂ) (cvalL L e) (hF s hs).meromorphicAt = certRHS c (φ s hs) := by",
+   "new": "      (∀ s (hs : s ∈ J), φ s hs (Lvl.x o.n) = mk (s : ℂ) (tauq (2 * p.q)) (tauq_mero (2 * p.q) s)) ∧\n      ∀ s (hs : s ∈ J), mk (s : ℂ) (cvalL L e) (hF s hs).meromorphicAt = certRHS c (φ s hs) := by"
+  },
+  {
+   "name": "F2 trig_family_exists without KHypsK on J",
+   "old": "    (hk : ∀ s ∈ J, KHypsK e s L (D s)) :\n    ∃ hF",
+   "new": "    (hk : True) :\n    ∃ hF"
+  },
+  {
+   "name": "C1 trig_coherent without o.n = 0",
+   "old": "theorem trig_coherent {o : RepOut} (ho : o.n = 0)",
+   "new": "theorem trig_coherent {o : RepOut} (ho : True)"
+  },
+  {
+   "name": "R1 trig_cross: F − G_ℝ locally constant on all of J",
+   "old": "    ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (cvalL L e t).re t) ∧\n      (∀ t ∈ J \\ Z, ∀ᶠ y in 𝓝 t,",
+   "new": "    ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (cvalL L e t).re t) ∧\n      (∀ t ∈ J, ∀ᶠ y in 𝓝 t,"
+  },
+  {
+   "name": "R2 trig_cross: changes in the zero lattice (no jumps)",
+   "old": "∈ jumpLattice c := by\n  have _ := hr\n  have _ := hp\n  exact realForm_cross_gen",
+   "new": "∈ (⊥ : AddSubgroup ℝ) := by\n  have _ := hr\n  have _ := hp\n  exact realForm_cross_gen"
+  },
+  {
+   "name": "E1 trig_cross_exists with the given θ (no re-choice)",
+   "old": "∀ t ∈ J \\ Z, F t = realForm c V U S θ' t := by\n  have _ := hr\n  have _ := hp\n  exact realForm_cross_exists_gen",
+   "new": "∀ t ∈ J \\ Z, F t = realForm c V U S θ t := by\n  have _ := hr\n  have _ := hp\n  exact realForm_cross_exists_gen"
+  },
+  {
+   "name": "P1 trig_pullback without cos(qx/2) ≠ 0",
+   "old": "    (hcos : Real.cos (p.q * x / 2) ≠ 0)\n    (hcond : ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2))) :\n    cvalL L e x = ",
+   "new": "    (hcos : True)\n    (hcond : ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2))) :\n    cvalL L e x = "
+  },
+  {
+   "name": "P2 trig_pullback without the factor q/2",
+   "old": "      (p.q / 2 * (1 + Real.tan (p.q * x / 2) ^ 2)) : ℝ) : ℂ) := by",
+   "new": "      (1 + Real.tan (p.q * x / 2) ^ 2) : ℝ) : ℂ) := by"
+  },
+  {
+   "name": "P3 trig_pullback with e_t read at tan(qx)",
+   "old": "    cvalL L e x = ((realValAt (Real.tan (p.q * x / 2)) p.et *",
+   "new": "    cvalL L e x = ((realValAt (Real.tan (p.q * x)) p.et *"
+  },
+  {
+   "name": "D1 tauq_real with derivative q·(1 + tan²)",
+   "old": "      HasDerivAt (tauq q) ((q / 2 * (1 + Real.tan (q * x / 2) ^ 2) : ℝ) : ℂ) x := by",
+   "new": "      HasDerivAt (tauq q) ((q * (1 + Real.tan (q * x / 2) ^ 2) : ℝ) : ℂ) x := by"
+  },
+  {
+   "name": "X1 exclSet_discrete_gen without coherence",
+   "old": "    (hcoh : ∀ a : Lvl n, CohF J fun s hs => φ s hs a) :\n    ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ exclSet J φ c := by",
+   "new": "    (hcoh : True) :\n    ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ exclSet J φ c := by"
+  }
+ ]
+}

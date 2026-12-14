@@ -1,0 +1,92 @@
+{
+ "draft": "DraftA6d1a.lean",
+ "tests": [
+  "TestTrigBody.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "T1 tGerm_eq read at tau_(2q)",
+   "old": "    tGerm D q = mk z₀ (tauq q) (tauq_mero q z₀) := by",
+   "new": "    tGerm D q = mk z₀ (tauq (2 * q)) (tauq_mero (2 * q) z₀) := by"
+  },
+  {
+   "name": "F1 trig_family_exists: x read as tau_(2q)",
+   "old": "      (∀ s (hs : s ∈ J), φ s hs (Lvl.x o.n) = mk (s : ℂ) (tauq p.q) (tauq_mero p.q s)) ∧\n      ∀ s (hs : s ∈ J), mk (s : ℂ) (cvalL L e) (hF s hs).meromorphicAt = certRHS c (φ s hs) := by",
+   "new": "      (∀ s (hs : s ∈ J), φ s hs (Lvl.x o.n) = mk (s : ℂ) (tauq (2 * p.q)) (tauq_mero (2 * p.q) s)) ∧\n      ∀ s (hs : s ∈ J), mk (s : ℂ) (cvalL L e) (hF s hs).meromorphicAt = certRHS c (φ s hs) := by"
+  },
+  {
+   "name": "F2 trig_family_exists without KHypsK on J",
+   "old": "    (hk : ∀ s ∈ J, KHypsK e s L (D s)) :\n    ∃ hF",
+   "new": "    (hk : True) :\n    ∃ hF"
+  },
+  {
+   "name": "C1 trig_coherent without o.n = 0",
+   "old": "theorem trig_coherent {o : RepOut} (ho : o.n = 0)",
+   "new": "theorem trig_coherent {o : RepOut} (ho : True)"
+  },
+  {
+   "name": "R1 trig_cross: F − G_ℝ locally constant on all of J",
+   "old": "    ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (cvalL L e t).re t) ∧\n      (∀ t ∈ J \\ Z, ∀ᶠ y in 𝓝 t,",
+   "new": "    ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (cvalL L e t).re t) ∧\n      (∀ t ∈ J, ∀ᶠ y in 𝓝 t,"
+  },
+  {
+   "name": "R2 trig_cross: changes in the zero lattice (no jumps)",
+   "old": "∈ jumpLattice c := by\n  have _ := hr\n  have _ := hp\n  exact realForm_cross_gen",
+   "new": "∈ (⊥ : AddSubgroup ℝ) := by\n  have _ := hr\n  have _ := hp\n  exact realForm_cross_gen"
+  },
+  {
+   "name": "E1 trig_cross_exists with the given θ (no re-choice)",
+   "old": "∀ t ∈ J \\ Z, F t = realForm c V U S θ' t := by\n  have _ := hr\n  have _ := hp\n  exact realForm_cross_exists_gen",
+   "new": "∀ t ∈ J \\ Z, F t = realForm c V U S θ t := by\n  have _ := hr\n  have _ := hp\n  exact realForm_cross_exists_gen"
+  },
+  {
+   "name": "U1 trig_cross_unconditional: F = G_ℝ on all of J",
+   "old": "        ∀ t ∈ J \\ exclSet J φ c, F t = realForm c V U S θ t := by\n  have hcoh",
+   "new": "        ∀ t ∈ J, F t = realForm c V U S θ t := by\n  have hcoh"
+  },
+  {
+   "name": "P1 trig_pullback without cos(qx/2) ≠ 0",
+   "old": "    (hcos : Real.cos (p.q * x / 2) ≠ 0)\n    (hcond :",
+   "new": "    (hcos : True)\n    (hcond :"
+  },
+  {
+   "name": "P2 trig_pullback without the factor q/2",
+   "old": "      (p.q / 2 * (1 + Real.tan (p.q * x / 2) ^ 2)) : ℝ) : ℂ) := by",
+   "new": "      (1 + Real.tan (p.q * x / 2) ^ 2) : ℝ) : ℂ) := by"
+  },
+  {
+   "name": "P3 trig_pullback with e_t read at tan(qx)",
+   "old": "    cvalL L e x = ((realValAt (Real.tan (p.q * x / 2)) p.et *",
+   "new": "    cvalL L e x = ((realValAt (Real.tan (p.q * x)) p.et *"
+  },
+  {
+   "name": "D1 tauq_real with derivative q·(1 + tan²)",
+   "old": "      HasDerivAt (tauq q) ((q / 2 * (1 + Real.tan (q * x / 2) ^ 2) : ℝ) : ℂ) x := by",
+   "new": "      HasDerivAt (tauq q) ((q * (1 + Real.tan (q * x / 2) ^ 2) : ℝ) : ℂ) x := by"
+  },
+  {
+   "name": "X1 exclSet_discrete_gen without coherence",
+   "old": "    (hcoh : ∀ a : Lvl n, CohF J fun s hs => φ s hs a) :\n    ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ exclSet J φ c := by",
+   "new": "    (hcoh : True) :\n    ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ exclSet J φ c := by"
+  },
+  {
+   "name": "X2 cross_reps_exist_gen: S nonzero on all of J",
+   "old": "      (∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s ∈ J \\ exclSet J φ c, S rs α s ≠ 0) ∧\n      (∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ContArg",
+   "new": "      (∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s ∈ J, S rs α s ≠ 0) ∧\n      (∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ContArg"
+  },
+  {
+   "name": "K1 comp_all without g analytic",
+   "old": "(hg : AnalyticAt ℂ g z) (hgz : g z = w)",
+   "new": "(hg : True) (hgz : g z = w)"
+  },
+  {
+   "name": "S1 scaled_identity without w ≠ 0",
+   "old": "(hw : w ≠ 0) (hι : ∀ a : K, ι a′ = w * (ι a)′)\n    (ψ : Lvl n →+* K) (hψ : ∀ a, ψ (T.D a) = (ψ a)′) (F : M z₀)",
+   "new": "(hw : True) (hι : ∀ a : K, ι a′ = w * (ι a)′)\n    (ψ : Lvl n →+* K) (hψ : ∀ a, ψ (T.D a) = (ψ a)′) (F : M z₀)"
+  }
+ ]
+}

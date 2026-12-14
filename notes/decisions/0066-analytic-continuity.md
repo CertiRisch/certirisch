@@ -1224,3 +1224,459 @@ with record `ff2af6de` (`notes/ci-runs/a0f72bea51c0e9c0992a76536dc4638ea9f8dc96.
 A6d-1** (§6: 1,500–2,450): about **4,960–5,910**, under A6cd-S5 (about 6,400), with little headroom: A6d-1 must
 stay under about 2,940.
 
+## 16. A6d-1 split (the lead, 2026-12-13)
+
+**The projection** after A6c-b (§15): A6c ≈ 3,460 lines; A6d-1 re-estimated at 2,300–3,300 (the `tan` germ and
+coherence 230–330, the real pullback 150–300, crossing and assembly 350–450, the floor-and-period formula 250–400,
+the kernel path test and controls 600–900, statement check and script about 600), so A6c + A6d-1 ≈ 5,760–6,760 against
+A6cd-S5 (about 6,400). Reported with three options (narrow, split, proceed).
+
+**The lead's decision (verbatim):**
+
+```
+Option 2: split A6d-1. Stage A6d-1a: the tan(qx/2) germ and coherence,
+the real pullback identity, crossing at the chart points and assembly
+in x, stated as A6c's ∃ form and lattice in x; keep
+(2/√3)·arctan(tan(x/2)/√3) as a path test. Statement check, review
+and gate as for A6c; stop if A6c + A6d-1a projects past ~6,400. Stage
+A6d-1b (the explicit floor-and-period formula, including the
+substitution integral over one period) gets its own scoping and
+sign-off after A6d-1a lands.
+```
+
+**Recorded:** A6d-1a is drafted next (§17), with A6cd-S5 applied to A6c + A6d-1a. A6d-1b (§4.3's floor-and-period
+formula `F = H∘tan + P·⌊(qx + π)/(2π)⌋` with `P = ∫_{−π/q}^{π/q} e`) is scoped separately after A6d-1a lands.
+
+
+## 17. Stage A6d-1a: the Lean draft (v1, 2026-12-13), for review and sign-off
+
+Draft: `~/scratch/a6cd-scope/a6d/DraftA6d1a.lean` (namespace `Risch.Analytic.A6d`; imports
+`Risch.Analytic.Cross` and `Risch.Analytic.TrigGerm2`). Kernel path test:
+`~/scratch/a6cd-scope/a6d/TestTrigBody.lean` (namespace `Risch.Analytic.KernelA6dT`, compiled appended to the draft;
+at the build, `Test/Kernel/Adr66Trig.lean`). Copies (draft, path test, mutation spec and outputs, compile output) are in `notes/research/analytic-model/adr66/a6d1a/`.
+No new definition needs sign-off except `tauq` (D-τ) and `certRHS` (an abbreviation of the certificate identity's
+right-hand side, as in A6c's statements); both are listed in §17.6.
+
+### 17.1 What the draft states
+
+**D-τ** `tauq q z = −i·(e^{iqz} − 1)/(e^{iqz} + 1)`, the function whose germ A5b's `tGerm D q` is:
+- `tGerm_eq : tGerm D q = mk z₀ (tauq q) (tauq_mero q z₀)` for every domain `D` (A5b's `tOf`/`uOf` unfolded);
+- `tauq_eq_tan`: `tauq q z = tan(qz/2)` where `cos(qz/2) ≠ 0`;
+- `tauq_real`: at a real `x` with `cos(qx/2) ≠ 0`, `tauq q` is analytic, equal to `tan(qx/2)`, with derivative
+  `(q/2)(1 + tan²(qx/2))`.
+
+**The generic layer** (A6c's statements for any coherent family, not only the run's maps; `section Gen`):
+- `realForm_hasDerivAt_gen` and `realForm_hasDerivAt_gen_on`: A6b's local step, with the certificate identity
+  `hid : mk t Fc = (φ v)′ + Σ cᵢ·logDeriv(φ uᵢ) + Σ α·logDeriv(S_α)` at each point in place of the run's maps;
+- `realForm_cross_gen` (∀ form) and `realForm_cross_exists_gen` (∃ form): A6c-S∀/S∃ for any family with
+  `hcoh : ∀ a, CohF J (φ · a)`, any `Fc` analytic on `J`, and `hid` at every point of `J`;
+- `exclSet_discrete_gen` and `cross_reps_exist_gen`: A6c-E1 and A6c-E for such a family (the excluded set is closed
+  and discrete in `J`; representatives and continuous arguments on `J \ Z` exist);
+- `coherent_of_gens_mero`: a family whose generators are read as germs of fixed meromorphic functions is coherent
+  (every element is, by `Lvl.mem_of_gens`);
+- `scaled_identity`: from A5b-TD's scaled embedding (`ι a′ = w·(ι a)′`, `w ≠ 0`, `ψ` differential,
+  `ι (ψ f₀) = w·F`), the certificate identity holds for `F` with `φ = ι ∘ ψ` (the checker's `hc` read through
+  `ι`; `w` cancels).
+
+**The trig instance** (`section Trig`; `routeTrig3`'s `direct` `integral` answers):
+- **A6d-F `trig_family_exists`.** For `toTrig e = some p`, the run `repOf p.et rc = .ok o`, `hc` and
+  `hr : routeExpr3 pr pr2 p.et = .base (.base (.direct (.ran rc o h (.integral c hc))))`, any `J ⊆ ℝ` and any
+  `(L, D)` with A5b's `KHypsK e s L (D s)` at every `s ∈ J`: `cvalL L e` is analytic on `J`, and there is a family
+  `φ s : Lvl o.n →+* M s` with `φ s x = mk s (tauq p.q)` and the certificate identity for `e`'s germ at every
+  `s ∈ J`, **chart points (`cos(qs/2) = 0`) included**. Built from A5b's `trig_direct_germ` at each point (its
+  existence half), `φ = ι ∘ ψ`, `scaled_identity` and `tGerm_eq`.
+- `trig_coherent`: on `ℚ(x)` (`o.n = 0`) such a family is coherent (`coherent_of_gens_mero`, `Lvl.gens_zero`).
+- **A6d-R∀ `trig_cross`.** For the answer on `ℚ(x)`, an open preconnected `J`, **any** family with `hx` (x read as
+  `τ_q`) and `hid`, any `Z` closed and discrete in `J`, and representatives and continuous arguments on `J \ Z`:
+  `Re (cvalL L e)` has an antiderivative `F` on all of `J`; `F − G_ℝ` is locally constant on `J \ Z`; its changes
+  lie in `jumpLattice c` (A6c's D-Λ, the same definition).
+- **A6d-R∃ `trig_cross_exists`.** Same hypotheses: some continuous arguments `θ'` on `J \ Z` make `G_ℝ` the
+  restriction to `J \ Z` of one antiderivative on `J`.
+- **A6d-U `trig_cross_unconditional`.** With A6d-F's data (maps as hypotheses, as A6c's N-1): the excluded set is
+  closed and discrete in `J`, and representatives, continuous arguments and `F` exist with `F = G_ℝ` on
+  `J \ exclSet J φ c`.
+- **A6d-P `trig_pullback` (the real pullback identity).** At a real `x` with `KHypsK`, `cos(qx/2) ≠ 0` and ADR
+  0026's conditions for `e_t` at `t = tan(qx/2)`:
+  `cvalL L e x = e_t(t)·(q/2)·(1 + t²)` (real). Proof: `comp_all` (the elements read by the run's map at `t` as germs
+  of `A` and by `ι ∘ ψ` at `x` as germs of `A ∘ τ_q` form a subfield, generated by `x ↦ id, τ_q`), the top value
+  through it, `w = (τ_q′)⁻¹`, and evaluation at `x`. `q ≠ 0` is derived (`q = 0` makes `τ_q ≡ 0` and `w = 0`).
+
+**What A6d-1a does not state** (A6d-1b, after A6d-1a lands; §16): the explicit floor-and-period formula
+`F = H∘tan + P·⌊(qx + π)/(2π)⌋` and the substitution integral over one period. A6d-1a's assembly in `x` is A6c's
+∃ form and lattice (the lead's brief).
+
+### 17.2 Differences from §4.2's shapes
+
+- §4.2 planned the crossing at chart points through A6c-K at each chart point. The draft does not cross chart points
+  specially: A6d-F gives the family at chart points too (A5b's germ field holds `τ_q`'s pole; `Test/Adr48.lean`'s
+  `exp(iπ) = −1` control), so chart points are ordinary points of `J` where the excluded set may or may not contain
+  them; A6c's generic crossing handles every excluded point, chart or not.
+- The assembly is in `x` (A6c's forms), as the lead's brief asks; §4.3's pullback assembly in `t` (with `H` and `P`)
+  is A6d-1b.
+- The instance needs `o.n = 0` (the run's tower `ℚ(x)`): A5b-TD's existence half pins `ψ` on `x` and on the top
+  value only, so coherence of the other generators across points is not available. Every rational function of
+  `sin x`, `cos x` has a rational `e_t`, so its `direct` answer is on `ℚ(x)`; integrands mixing trig with `exp`/`log`
+  of `x` are out of A6d-1a's scope (recorded in §17.5).
+
+### 17.3 The path test (`TestTrigBody.lean`, kernel run)
+
+On `routeTrig3`'s run on `1/(2 + cos x)` (`ExprK`: `(2 + (e^{ix} + e^{−ix})·2⁻¹)⁻¹`) with producers that offer
+nothing, `ctlT_ok` (`decide +kernel`) checks: `toTrig` gives `q = 1` and `e_t = 2/(t² + 3)` (`etCos`, the run's
+spelling), and the run answers `direct` `integral` on `ℚ(x)` with `v = 0`, no logs and one root sum `R = z² + 1/3`,
+`S = x + 3z` (the run's own certificate, not a control). Then:
+- `eCos_hyps`: `KHypsK eCos x Lprin (cSDom x)` at **every** real `x` (the exps' arguments `±ix` are in A3's
+  `cSDom x`; the conditions `2 + cos x ≠ 0`, `2 ≠ 0`), so `J = ℝ`, chart points `(2k + 1)π` included
+  (`chart_point_covered`);
+- `trig_form`: with representatives `tan(t/2) + 3α` (`α = ±i/√3`) and principal arguments, `G_ℝ = (2/√3)·arctan(tan(t/2)/√3) − π/√3`;
+- `path_trig`: the pullback identity read off (`1/(2 + cos t) = e_t(tan(t/2))·(1/2)(1 + tan²(t/2))` off the chart
+  points), hence `Gc′ = 1/(2 + cos)` off the chart points; A6d-R∀'s `F` (one antiderivative on `ℝ`), `F − G_ℝ`
+  locally constant off the chart points with changes in `jumpLattice c`; A6d-R∃'s `θ'`;
+- `path_trig_jump` (non-vacuity of the lattice clause): every antiderivative `F` of `1/(2 + cos)` has `F − G_ℝ`
+  change by `2π/√3 ≠ 0` between `π/2` and `3π/2` (limits of `Gc` at `π±`), and `2π/√3 ∈ jumpLattice c` (`k = −1` on
+  the slot `i/√3`);
+- `path_trig_unconditional`: A6d-U on `ℝ`;
+- `pullback_fails_at_chart` (control): at the chart point `π`, Lean's `tan(π/2) = 0` makes the pullback formula
+  read `1 = 1/3`, so A6d-P's `cos(qx/2) ≠ 0` is needed.
+
+### 17.4 Pre-sign-off checklist (CLAUDE.md)
+
+1. **Rule 9c.** No certificate input is added. `e`, `p` (`hp`, computed by `toTrig`), the run (`rc`, `o`, `h`), `c`
+   with `hc`, and `hr` are the run's; the producers `pr`, `pr2` are quantified (any producers; `hr` pins the answer).
+   `J`, `L`, `D`, the family `φ`, `Z`, `V`, `U`, `S` and `θ` (in the ∀ forms) are quantified `∀`, coupled to the run
+   by `hx` and `hid`; A6d-F gives one such family. `θ'` and `F` are `∃`, with A6c's stated freedom (§12.4 item 1).
+2. **Degenerate settings** (machine-checked where marked ✓):
+   - a chart point inside `J` ✓ (`chart_point_covered`, `path_trig` on `J = ℝ`);
+   - A6d-P at a chart point ✓ (`pullback_fails_at_chart`: false without `cos(qx/2) ≠ 0`);
+   - `q = 0`: excluded inside `trig_pullback`'s proof (`w ≠ 0` forces `q ≠ 0`); `tauq 0 ≡ 0`;
+   - a nonzero jump across a chart point ✓ (`path_trig_jump`), so the lattice clause is not met by a zero lattice;
+   - `o.n ≠ 0`: out of scope (`ho`); mutant C1 (below);
+   - characteristic `p` and the zero derivation do not arise (germs over `ℂ`, `d/dz`).
+3. **Honest-input controls.** `path_trig` on the run's own answer and certificate: every hypothesis is met on
+   `J = ℝ`.
+4. **No unstated signatures.** Every lemma the trig theorems use is stated in §17.1 or is A6c's or A5b's.
+5. **Path coverage.** On `routeTrig3`'s `direct` `integral` answers on `ℚ(x)`: A6d-F gives the family on any `J` where
+   `KHypsK` holds; A6c's generic layer (`*_gen`) crosses every excluded point and assembles on `J`. End-to-end:
+   `path_trig` on `1/(2 + cos x)`, through every stage. Answers through the other trig routes (`g0`, `hyp`, …) and
+   on towers with `o.n > 0` are not covered (§17.5).
+6. **Stand-ins.** None: the run is kernel-checked (`ctlT_ok`), the certificate is the run's.
+7. **Failure-site table** (§17.4.1), with the script's output.
+8. **Mutation table** (§17.4.2), from the shared harness.
+9. **Corpus reach.** A6d-1a changes no run and no answer; no reach claim.
+10. **Non-vacuity.** `path_trig` and `path_trig_unconditional` meet every hypothesis on `ℝ`; a failure-site row "no
+    realization exists" cites them.
+11. **Routing conservativity.** No routing change.
+12. **Negative controls are non-vacuous.** `pullback_fails_at_chart` uses the path test's own `e_t` at a point that
+    meets every other hypothesis (`chart_point_covered`); the mutated statements are refuted on the path test's
+    instance where marked "by meaning".
+13. **`ImplSound`/`ImplDecides`.** Not applicable.
+14. **Statement check in `ci.yml`.** At the build: the A6d-1a statements are added to `Test/Adr66Statements.lean`
+    and `scripts/test_adr66_statements.py` (already in `fullsuite.sh` and `ci.yml`'s statement step).
+
+#### 17.4.1 Failure-site table
+
+| failure site | excluded by |
+|---|---|
+| the family's `x` is not read as `tan(qx/2)` | `tGerm_eq`, `tauq_eq_tan`, `trig_family_exists` |
+| the family does not satisfy the certificate identity with `e`'s germ | `scaled_identity`, `trig_family_exists` |
+| the family is not coherent across points | `coherent_of_gens_mero`, `trig_coherent` |
+| the family is missing at chart points | `trig_family_exists`, `chart_point_covered` |
+| excluded points (chart points or others) accumulate in `J` | `exclSet_discrete_gen` |
+| no representatives or continuous arguments exist on `J \ Z` | `cross_reps_exist_gen`, `trig_cross_unconditional` |
+| no antiderivative exists through the chart points | `trig_cross`, `realForm_cross_gen`, `path_trig` |
+| `F − G_ℝ` changes away from `Z` | `trig_cross`, `realForm_hasDerivAt_gen_on` |
+| the jumps are not in the lattice | `trig_cross`, `realForm_cross_gen`, `jump_mem` |
+| the lattice clause is vacuous (no jump occurs) | `path_trig_jump`, `jump_trig` |
+| arguments chosen per component make `G_ℝ` jump, and no re-choice removes it | `trig_cross_exists`, `realForm_cross_exists_gen` |
+| the pullback identity at `x` is not `e_t`'s at `t = tan(qx/2)` | `trig_pullback`, `comp_all`, `tauq_real` |
+| the pullback identity is used at a chart point (control) | `pullback_fails_at_chart`, `trig_pullback` |
+| `q = 0` | `trig_pullback` |
+| the certificate is not the run's answer | `trig_family_exists`, `trig_cross`, `ctlT_ok` |
+| no realization exists (item 10) | `path_trig`, `path_trig_unconditional`, `eCos_hyps` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0066-analytic-continuity.md --section "17.4.1 Failure-site table" --draft ~/scratch/a6cd-scope/a6d/Combined.lean`
+(from `~/scratch/wt-a6cd-scope`; `Combined.lean` = draft + path test), exit 0:
+
+```
+failure-site check passed (16 rows, draft /home/claude/scratch/a6cd-scope/a6d/Combined.lean)
+```
+
+#### 17.4.2 Compile, axioms, mutation
+
+From `~/scratch/wt-a6c-build` (the merged A6c build, `Risch.Analytic.Cross` built), `-DautoImplicit=false`:
+draft + path test (`Combined.lean`): exit 0, no error or warning, 9 `#print axioms` lines all
+`[propext, Classical.choice, Quot.sound]`, `34.59 s 9313956 KB` (`compile-v1.out`). `ctlT_ok` alone (narrow import
+`Risch.Analytic.TrigGerm2`): `26.56 s 9068304 KB`. The path test needs the sequential phase at the build, as A6c's
+kernel file (`run_tests.py` rows from its measured time and peak).
+
+**Mutation table.** Spec `~/scratch/a6cd-scope/a6d/mutants-a6d1a.json`: the draft, the path test, 16
+`prop_mutants`, no `#guard` mutants (every test is a theorem). Command (from `~/scratch/a6cd-scope/a6d`):
+`nice -n 19 python3 ~/scratch/wt-a6c-build/scripts/mutate_common.py mutants-a6d1a.json --root ~/scratch/wt-a6c-build --strict-listings`
+(the harness at the A6c build's tip, merged as `a0f72bea`). Output (`mut-v2.out`, on the final files; `mut-v1.out`,
+before the `tauq_zero` test and the unused-binder fixes, had the same 16 catches):
+
+```
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (34.6 s, peak 9924 MB)
+WARNING: BASE's peak 9924 MB is over half the 16384 MB memory cap
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (34.7 s, peak 9928 MB)
+WARNING: BASE (proofs on)'s peak 9928 MB is over half the 16384 MB memory cap
+T1 tGerm_eq read at tau_(2q): 0 #guard failures, 5 other errors -> caught (proofs on)
+F1 trig_family_exists: x read as tau_(2q): 0 #guard failures, 8 other errors -> caught (proofs on)
+F2 trig_family_exists without KHypsK on J: 0 #guard failures, 3 other errors -> caught (proofs on)
+C1 trig_coherent without o.n = 0: 0 #guard failures, 4 other errors -> caught (proofs on)
+R1 trig_cross: F − G_ℝ locally constant on all of J: 0 #guard failures, 2 other errors -> caught (proofs on)
+R2 trig_cross: changes in the zero lattice (no jumps): 0 #guard failures, 2 other errors -> caught (proofs on)
+E1 trig_cross_exists with the given θ (no re-choice): 0 #guard failures, 3 other errors -> caught (proofs on)
+U1 trig_cross_unconditional: F = G_ℝ on all of J: 0 #guard failures, 1 other errors -> caught (proofs on)
+P1 trig_pullback without cos(qx/2) ≠ 0: 0 #guard failures, 2 other errors -> caught (proofs on)
+P2 trig_pullback without the factor q/2: 0 #guard failures, 2 other errors -> caught (proofs on)
+P3 trig_pullback with e_t read at tan(qx): 0 #guard failures, 2 other errors -> caught (proofs on)
+D1 tauq_real with derivative q·(1 + tan²): 0 #guard failures, 3 other errors -> caught (proofs on)
+X1 exclSet_discrete_gen without coherence: 0 #guard failures, 4 other errors -> caught (proofs on)
+X2 cross_reps_exist_gen: S nonzero on all of J: 0 #guard failures, 2 other errors -> caught (proofs on)
+K1 comp_all without g analytic: 0 #guard failures, 2 other errors -> caught (proofs on)
+S1 scaled_identity without w ≠ 0: 0 #guard failures, 2 other errors -> caught (proofs on)
+proofs-on summary: 16 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+625.81 s 9352924 KB
+exit 0
+```
+
+Each catch, by meaning or by proof shape (the proofs-on caveat: a compile failure is weaker evidence than a `#guard`):
+- **T1, F1** by meaning: `tauq (2q)` differs from `tan(qz/2)` (`tauq_eq_tan`); the path test's `trig_form` would read
+  `tan(t)` against `G_ℝ`.
+- **F2** by proof shape (A5b's `trig_direct_germ` needs `KHypsK`); its meaning is argued: without the hypotheses
+  `e` need not be defined at `s`.
+- **C1** by proof shape; its meaning: on towers with `o.n > 0` the other generators are not pinned (§17.2), argued.
+- **R1** by proof shape; at a point of `Z` the real form takes a junk value (as A6c's L1), argued.
+- **R2** by meaning: `path_trig_jump` (the jump `2π/√3 ≠ 0` is realized, so the zero lattice is false).
+- **E1** by meaning: with the principal arguments `G_ℝ` jumps by `−2π/√3` at `π` (`path_trig_jump`), so no single
+  antiderivative equals it on `ℝ \ Zc`.
+- **U1** by proof shape; its meaning as R1.
+- **P1** by meaning: `pullback_fails_at_chart`. **P2, P3, D1**: the mutated statements are false on the path
+  test's data, argued by computation and not machine-checked: P2 at `x = 0` reads `1/3 = e_t(0)·1 = 2/3`; P3 at
+  `x = π/2` reads `1/2 = e_t(tan(π/2))·(1/2)(1 + 1) = 2/3` (Lean's `tan(π/2) = 0`); D1 says `τ_1′(0) = 1`, while
+  `τ_1′(0) = 1/2`.
+- **X1, X2, K1, S1** by proof shape; each mutated statement is false in general (an incoherent family; `S` vanishing
+  on `Z`; `g` discontinuous; `w = 0` collapses the scaled derivation), argued.
+- BASE's 9.9 GB peak is over half the harness's 16,384 MB cap (a warning; the kernel run).
+
+### 17.5 Scope recorded
+
+- Covered: `routeTrig3`'s `direct` `integral` answers on `ℚ(x)` (every rational function of `sin x`, `cos x` on its
+  `direct` route), on any open interval `J` where `KHypsK` holds at every point, chart points included.
+- Not covered: the other trig routes (`g0`, `hyp`, `hypB`, … through A5b's other reads), towers with `o.n > 0`, and
+  A6d-1b's explicit floor-and-period formula. A6d-2 stays after A6e (§4.4).
+
+### 17.6 Definitions, actuals, decisions for the lead
+
+**Definitions for sign-off:** **D-τ** `tauq` (above; `tGerm_eq` ties it to A5b's signed-off `tGerm`), and
+`certRHS` (abbreviation: the certificate identity's right-hand side at a map, the same expression as A6c-K's `hid`).
+The test-only `Zc`, `Sf`, `θf`, `Gc` are not library definitions.
+
+| item | estimate (§16, A6d-1a share) | draft v1 |
+|---|---|---|
+| library (germ, generic layer, family, instance, pullback) | 730–1,080 | 973 |
+| kernel path test and controls | 500–800 | 626 |
+| statement check and script (at the build) | about 500 | not yet |
+
+**Projection:** A6d-1a ≈ 973 + 626 + about 30 (the port) + 450–600 (statement check) ≈ **2,080–2,230**;
+**A6c + A6d-1a** ≈ 3,460 + 2,080–2,230 ≈ **5,540–5,690**, under A6cd-S5 (about 6,400).
+
+**Decisions for the lead:**
+1. Sign off D-τ (`tauq`) and `certRHS`.
+2. The `o.n = 0` restriction (§17.2): accept for A6d-1a, or ask for the general tower (needs a coherent choice of
+   A5b's realization across points, not in A5b's statements; not estimated).
+3. Module layout: the library as `Risch/Analytic/TrigCross.lean` (after `TrigGerm2` and `Cross` in `Risch.lean`), the
+   path test as `Test/Kernel/Adr66Trig.lean` (sequential phase), statements added to `Test/Adr66Statements.lean`.
+4. The review brief (as for A6c: an independent review of §17's statements before the build).
+
+**Stopped here for the lead's review brief.**
+
+### 17.7 The lead's decisions on §17.6 (2026-12-13)
+
+**Verbatim:**
+
+```
+§17.6: (2) the ℚ(x) tower restriction accepted; record trig mixed with
+exp/log as a known limitation with its reason. (3) Module layout as
+proposed. (1) tauq and certRHS to be signed off with the review's
+verdict. (4) An independent review is running; wait for it before the
+build.
+```
+
+**Recorded:**
+- **(2) Known limitation: trig mixed with `exp`/`log` of `x`.** A6d-1a covers `routeTrig3`'s `direct` `integral`
+  answers on `ℚ(x)` (`o.n = 0`) only. **Reason:** A5b-TD's existence half (`TrigDirectReads`, from
+  `trig_direct_germ`) gives at each point a realization `ψ` pinned on `x` (read as `τ_q`) and on the top value,
+  and on nothing else. On a tower with `o.n > 0`, the other generators (exponentials and logarithms of `x`
+  alongside the trig part) are read through realizations chosen independently at each point, so nothing makes
+  them coherent across points (`CohF`), and A6c's crossing and assembly need coherence of every element. Lifting
+  the limitation needs a coherent choice of A5b's realization across points, which A5b's statements do not give
+  (not estimated). Every rational function of `sin x` and `cos x` has a rational `e_t`, so its `direct` answer is
+  on `ℚ(x)` and is covered.
+- **(3)** Module layout as proposed: `Risch/Analytic/TrigCross.lean` (after `TrigGerm2` and `Cross` in
+  `Risch.lean`), `Test/Kernel/Adr66Trig.lean` (sequential phase), the statements added to
+  `Test/Adr66Statements.lean`.
+- **(1)** `tauq` (D-τ) and `certRHS` are signed off together with the review's verdict, not yet.
+- **(4)** The build waits for the independent review.
+
+## 18. Sign-off of A6d-1a (the lead, 2026-12-13), draft v2 and the build (A6d-1a-b)
+
+**The lead's brief (verbatim):**
+
+```
+A6d-1a signed off, conditional on the review's fixes (adr66-a6d1a-review,
+074832da; merge the note): tauq and certRHS signed off.
+- M-1: list U1, X2, K1, S1 as true statements (not catches) or replace
+  them with false mutants; add Lean refutations of P2, P3, D1, R1 on
+  the path test's data; re-run the mutation spec at the build with the
+  statement check among the tests.
+- M-2: add the composed corollary from KHypsK on J to one continuous
+  antiderivative, and a path test exporting F = G_ℝ off the excluded
+  set for 1/(2 + cos x).
+- Lows and Nits as the note suggests; in particular derive hcond from
+  KHypsK or record why not, and cite TRIG26 for the ℚ(x) claim.
+Then build, statement check, and gate as for A6c; stop if
+A6c + A6d-1a projects past ~6,400.
+```
+
+**Recorded:** A6d-1a signed off as draft v1 with the fixes below (v2). D-τ `tauq` and `certRHS` are signed off. The
+review note `notes/reviews/2026-12-adr66-a6d1a-review.md` is merged into `a6cd-scope` (`13455e01`), with its
+resolutions appended.
+
+### 18.1 Resolutions (draft v2)
+
+| finding | resolution |
+|---|---|
+| **M-1** true mutants | U1, X2, K1 and S1 are **true statements** (the review's `U1_true`, `X2_true`, `K1_true`, `S1_true`): they are dropped from the spec and listed here as true, not as catches. §17.4.2's arguments for them were wrong. U1 and X2 show that "on `J \ exclSet`" in those ∃ conclusions is cosmetic (the existential may redefine `V`, `S` on the excluded set); K1 and S1 show redundant hypotheses (N-1). |
+| **M-1** refutations | Machine-checked on the path test's data (`Test/Kernel/Adr66Trig.lean`), each at a point where every hypothesis of the unmutated statement holds: `P2_false` (`x = 0`: `1/3 ≠ 2/3`), `P3_false` (`x = π/2`: `1/2 ≠ 2/3`), `D1_false` (`τ_1′(0) = 1/2 ≠ 1`), `R1_false` (for every antiderivative `F`, `F − G_ℝ` is not locally constant at `π`; from `const_on` on both sides and `jump_trig`). With `pullback_fails_at_chart` (P1) and `path_trig_jump` (R2, E1), every remaining statement mutant but T1, F1 and C1 has a refutation in Lean. |
+| **M-1** re-run | At the build, on `Risch/Analytic/TrigCross.lean` with `Test/Kernel/Adr66Trig.lean` and `Test/Adr66Statements.lean` as tests, plus the review's six definition mutants (L-5): §18.3. |
+| **M-2** | **A6d-C `trig_cross_of_hyps`**: the run's data with `hr`, `o.n = 0`, `J` open preconnected, `L`, `D` and `hk : ∀ s ∈ J, KHypsK e s L (D s)`, and nothing else ⊢ `cvalL L e` analytic on `J`, a family with `hx` and `hid`, the excluded set closed and discrete, representatives and arguments, and `F` with `F′ = Re e` on `J` and `F = G_ℝ` on `J \ exclSet`. Composed from A6d-F (which uses `hr`) and A6d-U. `path_trig_unconditional` now exports, from `KHypsK` at every real point alone, the excluded set's discreteness and `F = G_ℝ` off it, with `F′ = 1/(2 + cos)` on `ℝ`. |
+| **L-1** | The docstrings of `trig_cross`, `trig_cross_exists` and `trig_cross_unconditional` say the run's data are unused there, and name A6d-F and A6d-C as the tie to the run. The failure-site row "the certificate is not the run's answer" cites `trig_family_exists`, `trig_cross_of_hyps` and `ctlT_ok` (§18.2). |
+| **L-2** `hcond` | **Not derived; recorded why.** `hcond` is ADR 0026's syntactic conditions of `toTrig`'s output `p.et` at `t = tan(qx/2)`. A5b states nothing relating `p.et.conditions` to `e`'s conditions or to `KHypsK` at `x`: `toTrig`'s substitution and its own rewriting of `e_t` are not covered by a provenance lemma. Deriving `hk ∧ hcos → hcond` would need such a lemma about `toTrig` (not estimated), so `hcond` stays a hypothesis in its own right of A6d-P (and A6d-P′). On the path test it is discharged directly (`etCos_cond`). |
+| **L-3** | The `ℚ(x)` coverage claim is now **evidence, not a theorem**: `corpus/TRIG26_RESULTS.md` (`c907b053`) records `direct ran: risch integral (n = 0)` for 26 of its 26 entries (checked by `grep -c`, 2026-12-13). §17.5's and §17.7's sentence "every rational function of `sin x`, `cos x` … is on `ℚ(x)`" should be read as expected, with that evidence; no statement depends on it (`ho` is a hypothesis). |
+| **L-4** | **A6d-P′ `trig_real`**: under A6d-P's hypotheses, `(cvalL L e x).im = 0`. §4.2 item 3's "real for free" is stated off the chart points, with `hcond`; at the chart points it is not stated. |
+| **L-5** | The review's six definition mutants (DT1–DT3 for `tauq`, DC1–DC3 for `certRHS`) are added to the build spec (§18.3). The statement check also pins both bodies, with a perturbation of each among its negative controls. |
+| **N-1** | `comp_all`'s `hg`, `hgz` and `scaled_identity`'s `hw` are kept (their use sites supply them); the docstrings say they are not needed and cite the review's `K1_true`, `S1_true`. |
+| **N-2** | Not done (optional): `Zc ⊆ exclSet` (that the crossing is forced at the chart points) is not shown. `path_trig_jump` shows the nonzero jump that a forced crossing would have to absorb. |
+
+Draft v2 compiled (draft + path test, from `~/scratch/wt-a6c-build`, `-DautoImplicit=false`): exit 0, no error or
+warning, 15 `#print axioms` lines all standard, `37.44 s 9348648 KB` (`compile-v2.out`). Lines: library 1,034, path
+test 712.
+
+### 18.2 Failure-site table (v2)
+
+| failure site | excluded by |
+|---|---|
+| the family's `x` is not read as `tan(qx/2)` | `tGerm_eq`, `tauq_eq_tan`, `trig_family_exists` |
+| the family does not satisfy the certificate identity with `e`'s germ | `scaled_identity`, `trig_family_exists` |
+| the family is not coherent across points | `coherent_of_gens_mero`, `trig_coherent` |
+| the family is missing at chart points | `trig_family_exists`, `chart_point_covered` |
+| excluded points (chart points or others) accumulate in `J` | `exclSet_discrete_gen` |
+| no representatives or continuous arguments exist on `J \ Z` | `cross_reps_exist_gen`, `trig_cross_unconditional` |
+| no antiderivative exists through the chart points | `trig_cross`, `realForm_cross_gen`, `path_trig` |
+| `F − G_ℝ` changes away from `Z` | `trig_cross`, `realForm_hasDerivAt_gen_on`, `R1_false` |
+| the jumps are not in the lattice | `trig_cross`, `realForm_cross_gen`, `jump_mem` |
+| the lattice clause is vacuous (no jump occurs) | `path_trig_jump`, `jump_trig` |
+| arguments chosen per component make `G_ℝ` jump, and no re-choice removes it | `trig_cross_exists`, `realForm_cross_exists_gen` |
+| the pullback identity at `x` is not `e_t`'s at `t = tan(qx/2)` | `trig_pullback`, `comp_all`, `tauq_real`, `P2_false`, `P3_false`, `D1_false` |
+| the pullback identity is used at a chart point (control) | `pullback_fails_at_chart`, `trig_pullback` |
+| `q = 0` | `trig_pullback`, `tauq_zero` |
+| the hypotheses are not met from `KHypsK` alone | `trig_cross_of_hyps`, `path_trig_unconditional` |
+| the certificate is not the run's answer | `trig_family_exists`, `trig_cross_of_hyps`, `ctlT_ok` |
+| no realization exists (item 10) | `path_trig`, `path_trig_unconditional`, `eCos_hyps` |
+
+### 18.3 The build (A6d-1a-b; branch `adr66-a6d1a-build`, worktree `~/scratch/wt-a6d1a-build`, from `origin/main` `0294063a`)
+
+Commits: `7b1b4f8e` (`Risch/Analytic/TrigCross.lean`, imported after `TrigGerm2` in `Risch.lean`), `a1517ad6`
+(`Test/Kernel/Adr66Trig.lean`), the statement check and its script rows, the `run_tests.py` registration, the lemma-map
+rows RISCH-0066-6..9.
+
+| check | result |
+|---|---|
+| `lake build` | exit 0, 6,116 jobs |
+| `Test/Kernel/Adr66Trig.lean` | exit 0, no error or warning, 10 axiom lines standard, `37.34 s 9175728 KB` |
+| `Test/Adr66Statements.lean` | exit 0, `4.90 s 4176560 KB` |
+| `scripts/test_adr66_statements.py` | passed: 2 positive, 29 negative controls (14 new), 55 path statements (23 new), 4 path controls; `134.34 s` |
+| `run_tests.py` rows | `TIMED` 300 s, `RSS_MB` 12000 (measured 37.3 s, 9.2 GB; sequential phase); `scripts/test_run_tests.py` passed |
+| `check_imports.py`, `check_lemma_map.py` (text-only and audit), `check_axioms.sh` | passed (42,742 declarations) |
+| `scripts/ci_local/preflight.sh` | passed |
+
+**Trust base (reported):** `scripts/test_adr66_statements.py` gains rows in its established pattern only (14
+perturbations, 23 path statements); its logic is unchanged. `scripts/run_tests.py` gains two table rows.
+
+**Mutation at the build (review M-1, harness rule 10).** Spec `mutants-a6d1a-build.json` (copy in
+`notes/research/analytic-model/adr66/a6d1a/`): draft `Risch/Analytic/TrigCross.lean`, tests
+`Test/Kernel/Adr66Trig.lean` and `Test/Adr66Statements.lean`; 18 `prop_mutants`: the review's six definition mutants
+and the twelve false statement mutants (U1, X2, K1, S1 dropped as true; P1's pattern extended to stay unique beside
+`trig_real`). Command (from `~/scratch/a6cd-scope/a6d/build`):
+`nice -n 19 python3 ~/scratch/wt-a6d1a-build/scripts/mutate_common.py mutants-a6d1a-build.json --root ~/scratch/wt-a6d1a-build --strict-listings`.
+Output (`mut-build.out`), exit 0:
+
+```
+proofs sorried (rule 12): 24; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (38.3 s, peak 9861 MB)
+WARNING: BASE's peak 9861 MB is over half the 16384 MB memory cap
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (38.4 s, peak 9897 MB)
+WARNING: BASE (proofs on)'s peak 9897 MB is over half the 16384 MB memory cap
+DT1 tauq sign flipped (-tan): 0 #guard failures, 3 other errors -> caught (proofs on)
+DT2 tauq at e^{2iqz} (tan(qz)): 0 #guard failures, 34 other errors -> caught (proofs on)
+DT3 tauq denominator e^{iqz} - 1: 0 #guard failures, 6 other errors -> caught (proofs on)
+DC1 certRHS without the root sums: 0 #guard failures, 5 other errors -> caught (proofs on)
+DC2 certRHS with the logs subtracted: 0 #guard failures, 5 other errors -> caught (proofs on)
+DC3 certRHS with v underived: 0 #guard failures, 5 other errors -> caught (proofs on)
+T1 tGerm_eq read at tau_(2q): 0 #guard failures, 7 other errors -> caught (proofs on)
+F1 trig_family_exists: x read as tau_(2q): 0 #guard failures, 11 other errors -> caught (proofs on)
+F2 trig_family_exists without KHypsK on J: 0 #guard failures, 5 other errors -> caught (proofs on)
+C1 trig_coherent without o.n = 0: 0 #guard failures, 6 other errors -> caught (proofs on)
+R1 trig_cross: F − G_ℝ locally constant on all of J: 0 #guard failures, 4 other errors -> caught (proofs on)
+R2 trig_cross: changes in the zero lattice (no jumps): 0 #guard failures, 4 other errors -> caught (proofs on)
+E1 trig_cross_exists with the given θ (no re-choice): 0 #guard failures, 5 other errors -> caught (proofs on)
+P1 trig_pullback without cos(qx/2) ≠ 0: 0 #guard failures, 6 other errors -> caught (proofs on)
+P2 trig_pullback without the factor q/2: 0 #guard failures, 4 other errors -> caught (proofs on)
+P3 trig_pullback with e_t read at tan(qx): 0 #guard failures, 4 other errors -> caught (proofs on)
+D1 tauq_real with derivative q·(1 + tan²): 0 #guard failures, 6 other errors -> caught (proofs on)
+X1 exclSet_discrete_gen without coherence: 0 #guard failures, 6 other errors -> caught (proofs on)
+proofs-on summary: 18 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+785.43 s 9330324 KB
+exit 0
+```
+
+Each statement mutant is now also a perturbation of the statement check's copy (which compiles only against the
+unmutated library), and P1, P2, P3, D1, R1, R2, E1 have refutations in Lean on the path test. T1, F1, C1, F2 and X1
+remain catches by proof shape (T1 and F1 are false by `tauq_eq_tan`, argued; C1, F2, X1 argued as in §17.4.2).
+
+**Actuals:** A6d-1a = 2,221 lines (library 1,036, kernel path test 719, statement check +351, script +108, rows 7).
+**A6c + A6d-1a ≈ 3,460 + 2,221 = 5,681**, under A6cd-S5 (about 6,400).
+
+**Gate:** passed. `scripts/ci_local/gate_merge.sh adr66-a6d1a-build` merged `1b69c3db` and pushed it with its
+record `2947cf7a` (`notes/ci-runs/1b69c3dbf50d4cee0c5c9324aec1a924605b05a1.md`): `ci_local: passed in 0h44m26s`, busy
+no (max 1.2 of 32 cores outside the container), container peak 30.6 GB.
+
+## 19. The continuity track paused (the lead, 2026-12-13)
+
+**The lead's brief (verbatim, first part):**
+
+```
+After A6d-1a is gated: pause the continuity track (record Rioboo,
+Jeffrey–Rich rectification and certified rewrites as possible future
+stages in ADR 0066).
+```
+
+**Recorded:** after A6d-1a's merge (`1b69c3db`) the continuity track is paused. State at the pause: A6c and A6d-1a
+merged; A6c + A6d-1a ≈ 5,681 lines against A6cd-S5 (about 6,400). A6d-1b (the floor-and-period formula, §16) and
+A6d-2 (after A6e, §4.4) are not started.
+
+**Possible future stages** (none scoped; each needs the lead's decision and its own scoping):
+
+| stage | what | notes |
+|---|---|---|
+| A6d-1b | the explicit floor-and-period formula `F = H∘tan + P·⌊(qx + π)/(2π)⌋`, with the substitution integral over one period | §16; own scoping after A6d-1a (done) |
+| A6r: Rioboo | Bronstein §2.8's real-form rewriting of log parts (`log(A + iB) − log(A − iB)` to arctangents of polynomials, with no new jumps on `ℝ`), as a **witness** checked against A6c's real form, not as a new meaning | §5 (pages checked there); decision 4 deferred it |
+| Jeffrey–Rich rectification | removing the spurious discontinuities of trigonometric antiderivatives by adding step functions of the chart variable (D. J. Jeffrey, A. D. Rich, on trigonometric integrals avoiding spurious discontinuities; **unverified**: not in `sources/`, not read) | A6d-1b's formula is a special case; a general rectification would state A6c's ∃ form constructively |
+| certified rewrites | rewriting an answer into an equivalent form (continuous on a stated interval, or simpler) with a certificate the checker re-reads, so that the rewritten form inherits the answer's meaning | not designed; would sit after A6r, sharing its witness pattern |
+| A6d-2 | the trig route's other answers (after A6e) | §4.4 |
+| mixed trig with `exp`/`log` | towers with `o.n > 0` on the trig route (§17.7's known limitation) | needs a coherent choice of A5b's realization across points |
