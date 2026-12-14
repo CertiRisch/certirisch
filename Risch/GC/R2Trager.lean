@@ -797,4 +797,58 @@ theorem trager_step_spec (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (W : List (E
 
 end Step2
 
+/-! ## The loop terminates -/
+
+section Loop
+
+variable {Bi : OrderBasis K} {E n : ℕ}
+
+lemma dF_of (W : List (Elt K)) (hW : W.length = n) (hd : ∀ e ∈ W, e.2 ≠ 0) (i : Fin n) : (W.getD i ([], 1)).2 ≠ 0 := by
+  rw [List.getD_eq_getElem _ _ (by rw [hW]; exact i.2)]; exact hd _ (List.getElem_mem _)
+
+/-- `Σ k ≤ ord det` for the Laurent row matrix. -/
+theorem sum_kv_le (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (W : List (Elt K)) (hW : W.length = n)
+    (hd : ∀ e ∈ W, e.2 ≠ 0) (h0 : (RM Bi E n W).det ≠ 0) :
+    ∑ i : Fin n, kv (Bi := Bi) (E := E) (n := n) W i ≤ (RM Bi E n W).det.order := by
+  have hLB := LB_det (RM Bi E n W) (fun i => kv (Bi := Bi) (E := E) (n := n) W i)
+    (fun i j => RM_LB hdet W (dF_of W hW hd) i j)
+  exact (LB_iff.1 hLB).resolve_left h0
+
+/-- **Trager's loop terminates** with the determinant kept and a nonsingular leading-coefficient matrix, given
+fuel above `ord det − Σ k`. -/
+theorem trager_run (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (Δ : LaurentSeries K) (hΔ : Δ ≠ 0) :
+    ∀ (fuel : ℕ) (W : List (Elt K)), W.length = n → (∀ e ∈ W, e.2 ≠ 0) → (RM Bi E n W).det = Δ →
+      Δ.order - ∑ i : Fin n, kv (Bi := Bi) (E := E) (n := n) W i < fuel →
+      ∃ W' kk, trager (mkSolver (numMat Bi n) n) Bi E n fuel W = some (W', kk) ∧ W'.length = n ∧
+        (∀ e ∈ W', e.2 ≠ 0) ∧ (RM Bi E n W').det = Δ ∧
+        leftKernel ((W'.map fun e => kRow (locCoords (mkSolver (numMat Bi n) n) Bi E n e)).map (·.2)) n = none ∧
+        kk = (W'.map fun e => kRow (locCoords (mkSolver (numMat Bi n) n) Bi E n e)).map (·.1) := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro W hW hd hΔW hf
+    have := sum_kv_le hdet W hW hd (by rw [hΔW]; exact hΔ)
+    rw [hΔW] at this; omega
+  | succ f ih =>
+    intro W hW hd hΔW hf
+    rw [trager]
+    dsimp only
+    split
+    · rename_i hnone
+      exact ⟨W, _, rfl, hW, hd, hΔW, hnone, rfl⟩
+    · rename_i c hc
+      obtain ⟨hi0, hcoef1, hsum⟩ := trager_step_spec hdet W hW hd (by rw [hΔW]; exact hΔ) c hc
+      refine ih _ (by rw [List.length_set, hW]) ?_ ?_ (by omega)
+      · intro e he
+        rcases List.mem_or_eq_of_mem_set he with h | h
+        · exact hd e h
+        · rw [h]; exact (eltComb_spec W _ n hd).1
+      · rw [det_RM hdet _ (dF_of _ (by rw [List.length_set, hW]) (fun e he => by
+            rcases List.mem_or_eq_of_mem_set he with h | h
+            · exact hd e h
+            · rw [h]; exact (eltComb_spec W _ n hd).1)),
+          det_UM_set E n W hW hd ⟨_, hi0⟩ _ hcoef1, ← det_RM hdet W (dF_of W hW hd), hΔW]
+
+end Loop
+
 end Risch.GC.R2
