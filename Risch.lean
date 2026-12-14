@@ -1255,6 +1255,7 @@ import Risch.Analytic.BranchReal
 import Risch.Analytic.BranchGerm
 import Risch.Analytic.BranchSuper
 import Risch.Analytic.Coverage
+import Risch.Analytic.Coverage2
 import Risch.Interval.Basic
 import Risch.Interval.Eval
 import Risch.AlgC.Spec
