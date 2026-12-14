@@ -653,4 +653,37 @@ theorem pivot_spec (c : List K) (kk : List ℤ) (n : ℕ) (hc : ∃ j < n, c.get
   exact (argmin_foldl (fun i => kk.getD i 0) idx (idx.headD 0)).2.2 i
     (List.mem_filter.2 ⟨List.mem_range.2 hi, by simpa using hci⟩)
 
+/-! ## One Trager step -/
+
+section Step
+
+variable {Bi : OrderBasis K} {E n : ℕ}
+
+lemma kk_getD (W : List (Elt K)) (hW : W.length = n) (i : ℕ) (hi : i < n) :
+    ((W.map fun e => kRow (locCoords (mkSolver (numMat Bi n) n) Bi E n e)).map (·.1)).getD i 0 =
+      kv (Bi := Bi) (E := E) (n := n) W i := by
+  rw [List.map_map, List.getD_eq_getElem _ _ (by simp [hW, hi]), kv, List.getD_eq_getElem _ _ (by rw [hW]; exact hi)]
+  simp
+
+/-- The Laurent row `i₀` after a step is the combination of `trager_step`. -/
+theorem RM_set_row (hdet : (ofL (numMat Bi n) n n).det ≠ 0) (W : List (Elt K)) (hW : W.length = n)
+    (hd : ∀ e ∈ W, e.2 ≠ 0) (i0 : Fin n) (coefs : List (Poly K)) (j : Fin n) :
+    RM Bi E n (W.set i0 (eltComb W coefs n)) i0 j =
+      ∑ i : Fin n, LS (sigK (κ (lget coefs i))) * RM Bi E n W i j := by
+  have hdF : ∀ i : Fin n, (W.getD i ([], 1)).2 ≠ 0 := fun i => by
+    rw [List.getD_eq_getElem _ _ (by rw [hW]; exact i.2)]; exact hd _ (List.getElem_mem _)
+  have hW' : (W.set i0 (eltComb W coefs n)).length = n := by rw [List.length_set, hW]
+  have hdF' : ∀ i : Fin n, ((W.set i0 (eltComb W coefs n)).getD i ([], 1)).2 ≠ 0 := by
+    intro i
+    by_cases hi : (i : ℕ) = i0
+    · rw [hi, getD_set_self _ (by rw [hW]; exact i0.2)]; exact (eltComb_spec W coefs n hd).1
+    · rw [getD_set_ne _ hi]; exact hdF i
+  rw [RM_eq hdet _ hdF', RM_eq hdet _ hdF, Matrix.map_apply, UM_set E n W hW hd i0 coefs, Matrix.mul_apply]
+  simp only [Matrix.updateRow_self, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_mul, map_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [Matrix.map_apply, Matrix.mul_apply, map_sum, Finset.mul_sum, map_mul, mul_assoc]
+
+end Step
+
 end Risch.GC.R2
