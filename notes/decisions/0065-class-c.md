@@ -2081,8 +2081,8 @@ Hypotheses inherited unchanged: factoring over `k` (`FactorDeliverable`, as M4) 
     the `n = 5` infinity fibre (Newton–Puiseux passed that one in §12.6a).
 - **The degree-18 retry (Newton–Puiseux, `t8.gp` → `t8.out`)**: with `threadsizemax` and `parisizemax` set on the
   `gp` command line (set inside the script they were ignored: `t6`, `t7`), the places `(2, 1)` and `(1, 3)` were
-  found in 49 min. The checker step did not complete: the process ended without output or a recorded exit status.
-  **Recorded as a prototype limitation and as known-debt 45.**
+  found in 49 min. The checker step did not complete: the run's 2-hour limit expired during it (`rc=124`; corrected
+  2026-12-14, after the run finished). **Recorded as a prototype limitation and as known-debt 45.**
 
 #### 12.7.6 Estimate (amendment A)
 

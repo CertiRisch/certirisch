@@ -1020,8 +1020,8 @@ entry.
   `nice 19`, 16 GB scope, no lock, 2026-12-14):
   - the `n = 5` nodal curve's degree-18 fibre (§10.9a.1): the Newton–Puiseux producer found its places, `(2, 1)` and
     `(1, 3)`, in **49 min** (2,955 s; `t8.gp` → `t8.out`, once PARI's thread stack was set on the command line). Its
-    checker step (`ckFibre`) did not complete: the process ended without output or a recorded exit status (the
-    user journal shows OOM kills in that minute; I could not attribute them).
+    checker step (`ckFibre`) did not complete: the run's 2-hour limit expired during it (`rc=124`, recorded after
+    the run finished; an earlier reading of the half-written log said "no recorded exit status").
   - the same fibre by amendment A (θ-route, `kdw.gp`): the places in 2.3 s (`kd.gp`), but the witness completion
     did not finish within the run's 90-minute limit;
   - the nodal quartic's degree-10 fibre: 157 s (Newton–Puiseux), 169 s (θ-route); the cuspidal quartic's degree-9
