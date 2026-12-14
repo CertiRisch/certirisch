@@ -116,6 +116,15 @@ lemma approx_sinvT {T : ℕ} {a : List (Poly K)} {A : PowerSeries (Risch.GC.K.K�
   rw [sinvT]
   exact key T le_rfl k hk
 
+include hμ in
+/-- The same with a longer truncation. -/
+lemma approx_sinvT' {T' T : ℕ} (hT : T' ≤ T) {a : List (Poly K)} {A : PowerSeries (Risch.GC.K.Kμ μ)}
+    (ha : Risch.GC.K.Approx μ T' a A) (h0 : PowerSeries.constantCoeff A ≠ 0) (hT1 : 1 ≤ T') :
+    Risch.GC.K.Approx μ T' (sinvT μ T a) A⁻¹ := by
+  intro k hk
+  rw [sinvT, lget_sinvAux_stable _ _ _ hk hT]
+  exact approx_sinvT hμ ha h0 hT1 k hk
+
 end Approx
 
 end Risch.GC.C2
