@@ -71,4 +71,98 @@ theorem inf_place_series (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (p : Risch.G
       (HahnSeries.order_eq_orderTop_of_ne_zero hψz).symm
     rw [h1]
 
+section ValR
+
+variable [Fact (Irreducible C.atInf.toPolyK)]
+
+local notation "tI" => algebraMap (RatFunc ℚ) (FF C.atInf) (RatFunc.X : RatFunc ℚ)
+
+/-- At a prime of `O_∞` containing `t`, a polynomial in `t` with nonzero constant term is a unit. -/
+lemma val_poly_unit (Q : HeightOneSpectrum (Risch.GC.K.OC C.atInf))
+    (hQ : algebraMap (Polynomial ℚ) (Risch.GC.K.OC C.atInf) Polynomial.X ∈ Q.asIdeal) {q : Polynomial ℚ}
+    (hq : q.coeff 0 ≠ 0) : Q.valuation (FF C.atInf) (algebraMap (Polynomial ℚ) (FF C.atInf) q) = 1 := by
+  rw [IsScalarTower.algebraMap_apply (Polynomial ℚ) (Risch.GC.K.OC C.atInf) (FF C.atInf),
+    HeightOneSpectrum.valuation_of_algebraMap, HeightOneSpectrum.intValuation_eq_one_iff]
+  intro hmem
+  obtain ⟨q', hq'⟩ : Polynomial.X ∣ q - Polynomial.C (q.coeff 0) := by
+    rw [Polynomial.X_dvd_iff, Polynomial.coeff_sub, Polynomial.coeff_C_zero, sub_self]
+  have h0 : algebraMap (Polynomial ℚ) (Risch.GC.K.OC C.atInf) (Polynomial.C (q.coeff 0)) ∈ Q.asIdeal := by
+    have : Polynomial.C (q.coeff 0) = q - Polynomial.X * q' := by rw [← hq']; ring
+    rw [this, map_sub, map_mul]
+    exact Q.asIdeal.sub_mem hmem (Q.asIdeal.mul_mem_right _ hQ)
+  have hu : IsUnit (algebraMap (Polynomial ℚ) (Risch.GC.K.OC C.atInf) (Polynomial.C (q.coeff 0))) :=
+    (Polynomial.isUnit_C.2 (isUnit_iff_ne_zero.2 hq)).map _
+  exact Q.isPrime.ne_top ((Ideal.eq_top_of_isUnit_mem _ h0 hu))
+
+/-- `v(σ(a)) = v(t)^{−deg a}` at a prime containing `t` (`a ≠ 0`), and `≤` that always. -/
+lemma val_sig_eq (Q : HeightOneSpectrum (Risch.GC.K.OC C.atInf))
+    (hQ : algebraMap (Polynomial ℚ) (Risch.GC.K.OC C.atInf) Polynomial.X ∈ Q.asIdeal) {a : Polynomial ℚ}
+    (ha : a ≠ 0) :
+    Q.valuation (FF C.atInf) (algebraMap (RatFunc ℚ) (FF C.atInf)
+      (Risch.GC.K.sigK (algebraMap (Polynomial ℚ) (RatFunc ℚ) a))) =
+      (Q.valuation (FF C.atInf) tI ^ a.natDegree)⁻¹ := by
+  have h := congrArg (algebraMap (RatFunc ℚ) (FF C.atInf)) (Risch.GC.K.sigG_rev a a.natDegree le_rfl)
+  rw [map_mul, map_pow, ← IsScalarTower.algebraMap_apply] at h
+  have hc : (∑ j ∈ Finset.range (a.natDegree + 1), Polynomial.C (a.coeff (a.natDegree - j)) * X ^ j).coeff 0 ≠ 0 := by
+    rw [Polynomial.finset_sum_coeff]
+    rw [Finset.sum_eq_single 0 (fun b _ hb => by rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (Ne.symm hb),
+      mul_zero]) (fun h => absurd (Finset.mem_range.2 (Nat.succ_pos _)) h)]
+    rw [Polynomial.coeff_C_mul, pow_zero, Polynomial.coeff_one_zero, mul_one, Nat.sub_zero]
+    exact Polynomial.leadingCoeff_ne_zero.2 ha
+  have hv := congrArg (Q.valuation (FF C.atInf)) h
+  rw [val_poly_unit Q hQ hc, map_mul, map_pow] at hv
+  exact eq_inv_of_mul_eq_one_right hv.symm
+
+
+/-- **`r`'s valuation at an infinite place:** for `r = (Σ A_j B_j)/V` on C1's acceptance basis,
+`v_p(φ r) ≤ v_p(t)^{−K_r}` whenever `deg A_j + δ_j − deg V ≤ K_r` for every `A_j ≠ 0`. -/
+lemma val_r_le {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {δ : List ℤ}
+    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (Q : HeightOneSpectrum (Risch.GC.K.OC C.atInf))
+    (hQ : algebraMap (Polynomial ℚ) (Risch.GC.K.OC C.atInf) Polynomial.X ∈ Q.asIdeal)
+    (A : Fin C.n → Polynomial ℚ) {V : Polynomial ℚ} (hV : V ≠ 0) (Kr : ℤ)
+    (hK : ∀ j : Fin C.n, A j ≠ 0 → ((A j).natDegree : ℤ) + δ.getD j 0 - V.natDegree ≤ Kr) :
+    Q.valuation (FF C.atInf) (Risch.GC.K.phiInf C ((∑ j : Fin C.n, A j • B.elemR C j) *
+      (algebraMap (Polynomial ℚ) (FF C) V)⁻¹)) ≤ Q.valuation (FF C.atInf) tI ^ (-Kr) := by
+  classical
+  obtain ⟨-, -, hφB, hBint⟩ := accept_facts hA
+  set vt := Q.valuation (FF C.atInf) tI
+  have hvt0 : 0 < vt := by
+    rw [zero_lt_iff]; exact (Valuation.ne_zero_iff _).2 ((_root_.map_ne_zero _).2 RatFunc.X_ne_zero)
+  have hvt1 : vt ≤ 1 := by
+    have : tI = algebraMap (Risch.GC.K.OC C.atInf) (FF C.atInf)
+        (algebraMap (Polynomial ℚ) (Risch.GC.K.OC C.atInf) Polynomial.X) := by
+      rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply (Polynomial ℚ) (RatFunc ℚ) (FF C.atInf),
+        RatFunc.algebraMap_X]
+    rw [show vt = Q.valuation (FF C.atInf) tI from rfl, this]
+    exact HeightOneSpectrum.valuation_le_one _ _
+  have hφ : ∀ q : Polynomial ℚ, Risch.GC.K.phiInf C (algebraMap (Polynomial ℚ) (FF C) q) =
+      algebraMap (RatFunc ℚ) (FF C.atInf) (Risch.GC.K.sigK (algebraMap (Polynomial ℚ) (RatFunc ℚ) q)) := fun q => by
+    rw [IsScalarTower.algebraMap_apply (Polynomial ℚ) (RatFunc ℚ) (FF C), Risch.GC.K.phiInf_algebraMap]
+  have hVv : Q.valuation (FF C.atInf) (Risch.GC.K.phiInf C (algebraMap (Polynomial ℚ) (FF C) V)) =
+      (vt ^ V.natDegree)⁻¹ := by rw [hφ]; exact val_sig_eq Q hQ hV
+  rw [map_mul, map_inv₀, map_mul, map_inv₀, hVv, inv_inv, map_sum]
+  rw [show Q.valuation (FF C.atInf) (∑ j : Fin C.n, Risch.GC.K.phiInf C (A j • B.elemR C j)) * vt ^ V.natDegree =
+    Q.valuation (FF C.atInf) ((∑ j : Fin C.n, Risch.GC.K.phiInf C (A j • B.elemR C j)) * tI ^ V.natDegree) by
+      rw [map_mul, map_pow]]
+  rw [Finset.sum_mul]
+  refine Valuation.map_sum_le _ fun j _ => ?_
+  by_cases hj : A j = 0
+  · rw [hj, zero_smul, map_zero, zero_mul, map_zero]; exact zero_le'
+  have hφB' : Risch.GC.K.phiInf C (B.elemR C j) = algebraMap (RatFunc ℚ) (FF C.atInf)
+      ((RatFunc.X : RatFunc ℚ) ^ (-(δ.getD j 0))) * Bi.elemR C.atInf j := by
+    rw [← hφB j, phiInf_eq]; rfl
+  rw [Algebra.smul_def, (Risch.GC.K.phiInf C).map_mul, hφ, hφB']
+  rw [map_mul, map_mul, map_mul, map_pow, val_sig_eq Q hQ hj, map_zpow₀, map_zpow₀]
+  have hBv := HeightOneSpectrum.valuation_le_one (K := FF C.atInf) Q (⟨_, hBint j⟩ : Risch.GC.K.OC C.atInf)
+  change Q.valuation (FF C.atInf) (Bi.elemR C.atInf j) ≤ 1 at hBv
+  calc (vt ^ (A j).natDegree)⁻¹ * (vt ^ (-(δ.getD j 0)) * Q.valuation (FF C.atInf) (Bi.elemR C.atInf j)) *
+        vt ^ V.natDegree
+      ≤ (vt ^ (A j).natDegree)⁻¹ * (vt ^ (-(δ.getD j 0)) * 1) * vt ^ V.natDegree := by gcongr
+    _ = vt ^ (-(((A j).natDegree : ℤ) + δ.getD j 0 - V.natDegree)) := by
+      rw [mul_one, ← zpow_natCast, ← zpow_natCast, ← zpow_neg, ← zpow_add₀ hvt0.ne', ← zpow_add₀ hvt0.ne']
+      ring_nf
+    _ ≤ vt ^ (-Kr) := zpow_le_zpow_right_of_le_one₀ hvt0 hvt1 (by linarith [hK j hj])
+
+end ValR
+
 end Risch.GC.C4b
