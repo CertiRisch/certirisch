@@ -1,5 +1,6 @@
 import Risch.Analytic.TrigCross
 import Risch.Analytic.FloorForm
+import Risch.Analytic.Improper
 
 /-! # ADR 0066 (stage A6d-1a): the path test on `1/(2 + cos x)` (kernel run)
 
@@ -856,6 +857,68 @@ theorem path_floor_period : ∃ (p : TrigProblem) (_ : toTrig eCos = some p) (rc
     simp only [cval_cos_real, Complex.ofReal_re, hq, Rat.cast_one, div_one] at this
     rw [this, hval]
 
+
+/-- **Path test (ADR 0069 item 1: I-R and I-T composed, on the run).** On `routeTrig3`'s certificate for
+`1/(2 + cos x)`: `∫_ℝ e_t = π·Σ Im α·Σ oddSign Pₖ = 2π/√3` (I-R, with R1's chains), and every period integral of
+`1/(2 + cos x)` is `∫_ℝ e_t` (I-T). -/
+theorem path_improper : ∃ (p : TrigProblem) (_ : toTrig eCos = some p),
+    p.et = etCos ∧ ∫ t, realValAt t p.et = 2 * Real.pi / Real.sqrt 3 ∧
+    ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi, (2 + Real.cos x)⁻¹ = ∫ t, realValAt t p.et := by
+  obtain ⟨p, hp, rc, o, h, c, hc, hr3, ho, rs, hq, het, hv, hl, hroots, hR, hSd, hS0', hS1⟩ := trig_data
+  have hr : integrateExpr p.et = .ran rc o h (.integral c hc) := by
+    have h2 := routeExpr3_base_eq _ _ _ _ hr3
+    have h1 := routeExpr2_base_eq _ _ _ _ h2.symm
+    exact (routeExpr_direct _ _ _ h1.symm).symm
+  have hcond : ∀ s : ℝ, ∀ cd ∈ p.et.conditions, cd.RealHoldsAt s := by rw [het]; exact etCos_cond
+  choose φ hφ using fun s (_ : s ∈ (Set.univ : Set ℝ)) => (integral_germ_real p.et rc o h c hc hr s (hcond s)).2.1
+  have hmem : ∀ α ∈ rootsC rs, α = αp ∨ α = -αp := fun α hα => by rw [hR] at hα; simpa using hα
+  have him : ∀ α ∈ rootsC rs, α.im ≠ 0 := fun α hα => by
+    rcases hmem α hα with rfl | rfl
+    · rw [αp_im]; exact (one_div_pos.2 sqrt3_pos).ne'
+    · rw [Complex.neg_im, αp_im]; exact neg_ne_zero.2 (one_div_pos.2 sqrt3_pos).ne'
+  -- the representatives
+  have hV : RealRep (Set.univ \ ∅) (fun s hs => φ s hs.1 c.v) (fun _ => 0) := by
+    rw [hv]; intro t ht
+    exact ⟨fun _ => 0, analyticAt_const, by show φ t ht.1 0 = _; rw [map_zero]; rfl,
+      Eventually.of_forall fun _ => rfl⟩
+  have hS : ∀ rs' ∈ c.roots, ∀ α ∈ rootsC rs',
+      RealRep (Set.univ \ ∅) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs' α) (Sr o.n rs' α) := by
+    intro rs' hrs' α _ t ht
+    rw [hroots, List.mem_singleton] at hrs'
+    subst hrs'
+    have hx : φ t ht.1 (Lvl.x o.n) = X (t : ℂ) := (hφ t ht.1).1.2.1
+    have hA : AnalyticAt ℂ (fun z => z + 3 * α) (t : ℂ) := by fun_prop
+    refine ⟨_, hA, ?_, Eventually.of_forall fun s => by simp [Sr]⟩
+    show rootArg (t : ℂ) (φ t ht.1) rs' α = _
+    rw [rootArg_lin1 rs' hSd, hS0', hS1, hx, map_ofNat]
+    rw [show (3 : M (t : ℂ)) = algebraMap ℂ (M (t : ℂ)) 3 from (map_ofNat _ 3).symm]
+    rfl
+  have hS0 : ∀ rs' ∈ c.roots, ∀ α ∈ rootsC rs', ∀ s : ℝ, Sr o.n rs' α s ≠ 0 := by
+    intro rs' hrs' α hα s h0
+    rw [hroots, List.mem_singleton] at hrs'
+    subst hrs'
+    have := congrArg Complex.im h0
+    simp [Sr] at this
+    exact him α hα this
+  have hch : ∀ rs' ∈ c.roots, ∀ α ∈ rootsC rs', α.im ≠ 0 →
+      RiobooChain (Ar o.n rs' α) (Br o.n rs' α) (Psr o.n rs' α) ∧
+        ∀ s, Sr o.n rs' α s = (((Ar o.n rs' α).eval s : ℝ) : ℂ) + (((Br o.n rs' α).eval s : ℝ) : ℂ) * Complex.I :=
+    fun rs' _ α _ hα => ⟨chain_r rs' hα, Sr_eq rs' α⟩
+  have hbound : ∃ M, ∀ t, |realValAt t p.et| ≤ M / (1 + t ^ 2) := ⟨2, fun t => by
+    rw [het, etCos_val, abs_of_pos (by positivity)]
+    exact div_le_div_of_nonneg_left (by norm_num) (by positivity) (by linarith)⟩
+  obtain ⟨-, hI⟩ := integral_rioboo p.et rc o h c hc hr ho hcond hbound φ
+    (fun s hs => (hφ s hs).1) (fun s hs => (hφ s hs).2) (fun _ => 0) (fun _ _ => 0) (Sr o.n) hV (by simp [hl]) hS
+    (by simp [hl]) hS0 (Ar o.n) (Br o.n) (Psr o.n) hch
+  have hq1 : (0 : ℚ) < p.q := by rw [hq]; norm_num
+  obtain ⟨-, hT⟩ := trig_period_integral pr0 pr20 eCos p hp rc o h c hc hr3 ho hq1 Lprin cSDom eCos_hyps hcond
+  refine ⟨p, hp, het, ?_, fun x₀ => ?_⟩
+  · rw [hI, hroots, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+    exact period_val rs hR
+  · have := hT x₀
+    simp only [cval_cos_real, Complex.ofReal_re, hq, Rat.cast_one, div_one] at this
+    exact this
+
 end A6d1b
 
 end Risch.Analytic.KernelA6dT
@@ -871,3 +934,4 @@ end Risch.Analytic.KernelA6dT
 #print axioms Risch.Analytic.KernelA6dT.D1_false
 #print axioms Risch.Analytic.KernelA6dT.R1_false
 #print axioms Risch.Analytic.KernelA6dT.path_floor_period
+#print axioms Risch.Analytic.KernelA6dT.path_improper
