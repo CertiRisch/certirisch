@@ -991,3 +991,66 @@ two controls above showing the hypotheses are needed. Non-vacuity: `Ccub_sep`.
 
 **Size:** as §20.8 (900–1,700; stop rule 1,955). AC-2a-P, ADR 0068's extension of AC-2a to class P over `BranchAlong`,
 is drafted separately after this sign-off.
+
+## 21. The A8-B′ build (2026-12-15; branch `adr67-a8bp-build`, on top of `adr67-a8bp`)
+
+**Sign-off (the lead, 2026-12-15):** "A8-B′ draft v1 signed off: fibreC, BranchAlong and statements P, Pn, R, J as in
+ADR 0067 §20.9, stop rule 1,955. Build it. After it lands, bring the AC-2a extension's draft (ADR 0068) for
+sign-off."
+
+| File | Lines | Content |
+|---|---|---|
+| `Risch/Analytic/BranchPlane.lean` | 571 | D-FB `fibreC`, D-BA `BranchAlong` and A8-B′-P, -Pn, -R, -J as signed off (statement texts unchanged), with `curveBranch_of_eventually`, `curveBranch_of_along`; helpers `eval_fibreC`, `fibreF`, `ift`, `ift_unique`, `curveEval_mk_eq_zero`, `branch_analytic`, `rootOn_unique`, `rootOn_ext`, `exists_rootOn`, `nearRoot` |
+| `Test/Adr67Bp.lean` | 127 | sanity tests, path tests and controls (below) |
+| `Test/Adr67Statements.lean` | +66 | the A8-B′ block: body pins of `fibreC`, `BranchAlong`; copies of the six statements |
+| `scripts/test_adr67_statements.py` | +53 | rows only: 9 negative controls, 8 path pins of `Test/Adr67Bp.lean`, 1 path control |
+| `notes/lemma-map.md` | +2 rows | RISCH-0067-8, -9 |
+
+**Proofs (as §20.9's plan, with two changes of route).**
+- P: the implicit function of `fibreF C (z, y) = f(z, y)` at order `ω`, analytic by `ContDiffAt.analyticAt`; the
+  partial in `y` is identified with `(fibreC C t)′(w)` through `HasFDerivAt.unique`.
+- Pn, "every branch": a meromorphic branch is **bounded** near `z₀` (a root `y` of `yⁿ + Σ aᵢyⁱ` has
+  `‖y‖ ≤ max 1 (Σ‖aᵢ‖)`, `norm_le_of_root`), so Riemann's removable singularity theorem
+  (`Complex.differentiableOn_update_limUnder_of_bddAbove`) makes it analytic; this replaces the pole-order argument
+  of §20.9. Its value at `z₀` is a root, simple by separability, and local uniqueness identifies it.
+- J: first a continuous root function `y` on `J` through `(t₀, c)` (the set of `s ∈ J` reached from `t₀` along
+  `[t₀, s]` is open and relatively closed in `J`; closedness counts the `n` implicit functions at the limit point
+  against the at most `n` roots nearby). Then `Y z` is the root of `f(z, ·)` nearest to `y(Re z)` (`nearRoot`), which
+  equals the implicit function near each `t ∈ J` by its uniqueness on a product ball. Root continuity
+  (`exists_roots_norm_sub_lt_of_norm_coeff_sub_lt`) and the Cauchy bound were not needed.
+- `hv` (`Valid`) is not used by Pn or J's proofs (the signed texts keep it; R uses it for `n ≥ 1`).
+
+**Tests (`Test/Adr67Bp.lean`).** `Ccub = y³ − 3y + x` is written with `ofList` (the draft's `CPolynomial.X`
+spelling has no `toPoly` simp lemmas on the pin; same curve). `fibreC_Ccub`; `Ccub_sep` on `(−2, 2)` (non-vacuity of
+J's hypothesis; an explicit Bézout pair with `Δ ∝ t² − 4`); control `Ccub_not_sep` at `x = 2`; path `path_along`
+(A8-B′-J on `(−2, 2)` through `y = 0` at `x = 0`). `Cfer = x³ + y³ = 1`, class P (`#guard classPB inpFer.C &&
+inpFer.den != 0`, milestone 4's scope's class): `path_realization` (A8-B′-R at `0`) and `path_three_branches`
+(A8-B′-Pn at `0`). Controls: `no_branch_simple` (A8-B′-P without the simple-root hypothesis is false: `y² = x` at
+`0`), `no_along_sq` (A8-B′-J without separability is false: `y² = x` on `(−1, 1)` through `y = 1/2` at `x = 1/4`).
+
+**Negative controls of the statement check (each genuinely false or a body change):** `fibreC` pin at `z + 1`;
+`BranchAlong` pin without the root equation; P without the simple-root hypothesis (`no_branch_simple`); P with
+`Y z₀ = c + 1`; Pn with `Fin (n + 1)` (at most `n` branches: every branch is one of `n`); Pn with `Fin (n − 1)` (the
+`n` distinct branches cannot be listed); Pn without separability (`y² = x` at `0`: no branch, `n = 2`); J without
+separability (`no_along_sq`); `curveBranch_of_along` with `t` explicit (binders). Path control: `no_along_sq`'s
+negation dropped.
+
+**Mutation (rule 8, proofs-on; spec `notes/research/analytic-model/a8bp/mutants-a8bp.json`, output
+`mut-a8bp.out`):** `python3 scripts/mutate_common.py notes/research/analytic-model/a8bp/mutants-a8bp.json` exited 0:
+P1 `fibreC` at `z + 1`, P2 `BranchAlong` without the root equation, P3 `BranchAlong` at one point of `J`, P4 `fibreF`
+with arguments swapped, P5 `RootOn` with `≠ 0`, P6 `nearRoot` returning `a`: **6 caught**, 0 survivors. No `#guard`
+table: the stage has no executable definitions besides the pinned `#guard classPB`.
+
+**Checks (2026-12-15, in `~/scratch/wt-a8bpb`):**
+- `lake build`: "Build completed successfully (6238 jobs)", exit 0.
+- `lake env lean -DautoImplicit=false Test/Adr67Bp.lean`: no errors, 3.28 s, 4.95 GB; its 10 `#print axioms` lines
+  are all `[propext, Classical.choice, Quot.sound]`.
+- `python3 scripts/test_adr67_statements.py`: "2 positive, 46 negative controls; path-test statement check passed
+  (30 statements and #guards), 6 negative controls", exit 0, 2m42s.
+- `python3 scripts/check_lemma_map.py`: passed (434 proved rows, 0 warnings). `check_imports.py`: passed (2190 files).
+  `scripts/check_axioms.sh`: passed (45285 declarations).
+
+**Size:** 817 lines (library 571), under §20.8's estimate (900–1,700) and the stop rule (1,955).
+
+**Next:** AC-2a-P (ADR 0068's extension of AC-2a to class P over `BranchAlong`), drafted for sign-off after this
+lands.
