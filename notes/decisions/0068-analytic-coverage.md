@@ -1284,3 +1284,14 @@ Summary line: `proofs-on summary: 10 caught, 0 listed survivors, 0 unexplained s
 The lead approved §14.2: AC-3a-S's added `hP` is a needed correction (the signed text was false without it; the
 U/I/N1 corollaries are unchanged). Then: run the gate; after it lands, coordinate the README wording with the main
 session (three levels), then scope A8-B′ (class-P branches) now that C2 is on main (draft only, no build).
+
+### 14.9 Gate and README coordination (2026-12-15)
+
+`scripts/ci_local/gate_merge.sh adr68-ac3`: **passed** in 0h46m52s (preflight passed; local CI passed on the merge
+`bc0c3d43`, record `notes/ci-runs/bc0c3d43ed00e8625a30b5bf10ee8c1801a3e8a8.md`, pushed with the record commit
+`901fd977`). Not busy (mean 0.5 busy cores outside the container); container peak memory 28.1 GB. AC-3 is on `main`.
+
+README: the facts and a candidate wording for the three out-of-date passages (lines 47–48, 68–70, 228–232 of
+`README.md` at `37eac3bb`), in the lead's three levels (unconditional `viaP`/`ranAbs`; under `LedgerIndep` `ranGen`;
+given its hypothesis `ranRel`), sent to the main session (`Generic Risch integrator architecture`) as information,
+with the text in `~/scratch/adr68/readme-ac3.md` (copied in `notes/research/analytic-model/adr68/readme-ac3.md`).
