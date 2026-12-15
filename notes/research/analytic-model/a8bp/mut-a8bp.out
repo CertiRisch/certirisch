@@ -1,0 +1,13 @@
+proofs sorried (rule 12): 31; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.9 s, peak 5667 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (3.4 s, peak 5742 MB)
+P1 fibreC with x read as z + 1: 0 #guard failures, 1 other errors -> caught (proofs on)
+P2 BranchAlong without the root equation: 0 #guard failures, 3 other errors -> caught (proofs on)
+P3 BranchAlong at one point of J: 0 #guard failures, 9 other errors -> caught (proofs on)
+P4 fibreF with the arguments swapped: 0 #guard failures, 6 other errors -> caught (proofs on)
+P5 RootOn with ≠ 0: 0 #guard failures, 9 other errors -> caught (proofs on)
+P6 nearRoot always a (no root): 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 6 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0

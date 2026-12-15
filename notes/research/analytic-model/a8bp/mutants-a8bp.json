@@ -1,0 +1,44 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-a8bpb/Risch/Analytic/BranchPlane.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-a8bpb/Test/Adr67Bp.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 fibreC with x read as z + 1",
+   "old": "  C.toPoly.map (Polynomial.eval₂RingHom (algebraMap ℚ ℂ) z)\n",
+   "new": "  C.toPoly.map (Polynomial.eval₂RingHom (algebraMap ℚ ℂ) (z + 1))\n"
+  },
+  {
+   "name": "P2 BranchAlong without the root equation",
+   "old": "  ∀ t ∈ J, AnalyticAt ℂ Y t ∧ ∀ᶠ z in 𝓝 (t : ℂ), (fibreC C z).eval (Y z) = 0\n",
+   "new": "  ∀ t ∈ J, AnalyticAt ℂ Y t\n"
+  },
+  {
+   "name": "P3 BranchAlong at one point of J",
+   "old": "  ∀ t ∈ J, AnalyticAt ℂ Y t ∧ ∀ᶠ z in 𝓝 (t : ℂ), (fibreC C z).eval (Y z) = 0\n",
+   "new": "  ∃ t ∈ J, AnalyticAt ℂ Y t ∧ ∀ᶠ z in 𝓝 (t : ℂ), (fibreC C z).eval (Y z) = 0\n"
+  },
+  {
+   "name": "P4 fibreF with the arguments swapped",
+   "old": "def fibreF (C : Curve) (p : ℂ × ℂ) : ℂ := (fibreC C p.1).eval p.2\n",
+   "new": "def fibreF (C : Curve) (p : ℂ × ℂ) : ℂ := (fibreC C p.2).eval p.1\n"
+  },
+  {
+   "name": "P5 RootOn with ≠ 0",
+   "old": "def RootOn (C : Curve) (I : Set ℝ) (f : ℝ → ℂ) : Prop := ∀ s ∈ I, (fibreC C s).eval (f s) = 0\n",
+   "new": "def RootOn (C : Curve) (I : Set ℝ) (f : ℝ → ℂ) : Prop := ∀ s ∈ I, (fibreC C s).eval (f s) ≠ 0\n"
+  },
+  {
+   "name": "P6 nearRoot always a (no root)",
+   "old": "  if h : p.roots.toFinset.Nonempty then (Finset.exists_min_image _ (fun w => ‖w - a‖) h).choose else 0\n",
+   "new": "  a\n"
+  }
+ ]
+}

@@ -1,5 +1,6 @@
 import Risch.Analytic.BranchGerm
 import Risch.Analytic.BranchSuper
+import Risch.Analytic.BranchPlane
 
 /-!
 # ADR 0067's signed-off statements (stage A8-R), machine-checked against the repository
@@ -20,6 +21,10 @@ D-LB `AlgLogBranches`, `algAntiGerm` and D-GH `GermHolds` (one per constructor),
 
 **Stage A8-B** (branches of `yⁿ = T`; ADR 0067 §17, signed off 2026-12-14): a body pin for `polyFn`, and the
 statements of `Risch/Analytic/BranchSuper.lean`, checked the same way.
+
+**Stage A8-B′** (branches on plane curves; ADR 0067 §20.9, signed off 2026-12-15): body pins for D-FB `fibreC` and
+D-BA `BranchAlong`, and the statements A8-B′-P, -Pn, -R, -J with the helpers `curveBranch_of_eventually`,
+`curveBranch_of_along`, checked the same way.
 -/
 
 open Lean Elab Command in
@@ -330,5 +335,66 @@ example : type_of% @realization_S3 = type_of% @_root_.Risch.Analytic.A8.realizat
 #same_binders realization_S3 _root_.Risch.Analytic.A8.realization_S3
 
 end A8B
+
+section A8Bp
+
+-- D-FB: `fibreC`
+example (C : Curve) (z : ℂ) : fibreC C z = C.toPoly.map (Polynomial.eval₂RingHom (algebraMap ℚ ℂ) z) := rfl
+-- D-BA: `BranchAlong`
+example (C : Curve) (J : Set ℝ) (Y : ℂ → ℂ) : BranchAlong C J Y =
+    ∀ t ∈ J, AnalyticAt ℂ Y t ∧ ∀ᶠ z in nhds (t : ℂ), (fibreC C z).eval (Y z) = 0 := rfl
+
+-- curveBranch_of_eventually
+theorem curveBranch_of_eventually (z₀ : ℂ) {inp : AlgInput} {Y : ℂ → ℂ} (hY : AnalyticAt ℂ Y z₀)
+    (h : ∀ᶠ z in nhds z₀, (fibreC inp.C z).eval (Y z) = 0) :
+    CurveBranch z₀ inp (mk z₀ Y hY.meromorphicAt) :=
+  @_root_.Risch.Analytic.A8.curveBranch_of_eventually z₀ inp Y hY h
+example : type_of% @curveBranch_of_eventually = type_of% @_root_.Risch.Analytic.A8.curveBranch_of_eventually := rfl
+#same_binders curveBranch_of_eventually _root_.Risch.Analytic.A8.curveBranch_of_eventually
+
+-- branch_of_simple_root
+theorem branch_of_simple_root (z₀ : ℂ) (inp : AlgInput) {c : ℂ} (hc : (fibreC inp.C z₀).IsRoot c)
+    (hs : (derivative (fibreC inp.C z₀)).eval c ≠ 0) :
+    ∃ Y : ℂ → ℂ, ∃ hY : AnalyticAt ℂ Y z₀, Y z₀ = c ∧
+      (∀ᶠ z in nhds z₀, (fibreC inp.C z).eval (Y z) = 0) ∧ CurveBranch z₀ inp (mk z₀ Y hY.meromorphicAt) :=
+  @_root_.Risch.Analytic.A8.branch_of_simple_root z₀ inp c hc hs
+example : type_of% @branch_of_simple_root = type_of% @_root_.Risch.Analytic.A8.branch_of_simple_root := rfl
+#same_binders branch_of_simple_root _root_.Risch.Analytic.A8.branch_of_simple_root
+
+-- branches_of_separable
+theorem branches_of_separable (z₀ : ℂ) (inp : AlgInput) (hv : inp.C.Valid = true)
+    (hsep : (fibreC inp.C z₀).Separable) :
+    ∃ Ys : Fin inp.C.n → M z₀, Function.Injective Ys ∧ (∀ i, CurveBranch z₀ inp (Ys i)) ∧
+      ∀ W : M z₀, CurveBranch z₀ inp W → ∃ i, W = Ys i :=
+  @_root_.Risch.Analytic.A8.branches_of_separable z₀ inp hv hsep
+example : type_of% @branches_of_separable = type_of% @_root_.Risch.Analytic.A8.branches_of_separable := rfl
+#same_binders branches_of_separable _root_.Risch.Analytic.A8.branches_of_separable
+
+-- realization_of_separable
+theorem realization_of_separable (z₀ : ℂ) (inp : AlgInput) (hv : inp.C.Valid = true)
+    (hsep : (fibreC inp.C z₀).Separable) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra ℂ L) (_ : CharZero L),
+      Nonempty (AlgReal inp ℂ L) :=
+  @_root_.Risch.Analytic.A8.realization_of_separable z₀ inp hv hsep
+example : type_of% @realization_of_separable = type_of% @_root_.Risch.Analytic.A8.realization_of_separable := rfl
+#same_binders realization_of_separable _root_.Risch.Analytic.A8.realization_of_separable
+
+-- branch_along
+theorem branch_along (inp : AlgInput) (hv : inp.C.Valid = true) (J : Set ℝ) (hJo : IsOpen J)
+    (hJc : IsPreconnected J) (hsep : ∀ t ∈ J, (fibreC inp.C t).Separable) {t₀ : ℝ} (ht₀ : t₀ ∈ J) {c : ℂ}
+    (hc : (fibreC inp.C t₀).IsRoot c) :
+    ∃ Y : ℂ → ℂ, BranchAlong inp.C J Y ∧ Y t₀ = c :=
+  @_root_.Risch.Analytic.A8.branch_along inp hv J hJo hJc hsep t₀ ht₀ c hc
+example : type_of% @branch_along = type_of% @_root_.Risch.Analytic.A8.branch_along := rfl
+#same_binders branch_along _root_.Risch.Analytic.A8.branch_along
+
+-- curveBranch_of_along
+theorem curveBranch_of_along {inp : AlgInput} {J : Set ℝ} {Y : ℂ → ℂ} (hY : BranchAlong inp.C J Y) {t : ℝ}
+    (ht : t ∈ J) : CurveBranch (t : ℂ) inp (mk (t : ℂ) Y (hY t ht).1.meromorphicAt) :=
+  @_root_.Risch.Analytic.A8.curveBranch_of_along inp J Y hY t ht
+example : type_of% @curveBranch_of_along = type_of% @_root_.Risch.Analytic.A8.curveBranch_of_along := rfl
+#same_binders curveBranch_of_along _root_.Risch.Analytic.A8.curveBranch_of_along
+
+end A8Bp
 
 end Adr67Check

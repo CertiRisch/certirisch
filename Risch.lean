@@ -1289,6 +1289,7 @@ import Risch.Analytic.TrigCross
 import Risch.Analytic.BranchReal
 import Risch.Analytic.BranchGerm
 import Risch.Analytic.BranchSuper
+import Risch.Analytic.BranchPlane
 import Risch.Analytic.Coverage
 import Risch.Analytic.Coverage2
 import Risch.Analytic.Coverage2b
