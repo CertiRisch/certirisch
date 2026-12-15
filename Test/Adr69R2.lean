@@ -140,6 +140,33 @@ theorem exp_definite (rc : RepCert) (o : RepOut) (h : repOf e81 rc = .ok o)
   have := integrateExpr_definite e81 rc o h c hc hr cert81 (-1) 1 hk
   simpa using this
 
+/-! ## Sharper forgeries (each refused by one check alone; checklist item 12) -/
+
+/-- `LogToAtan` with witnesses by extended Euclid (an untrusted helper for building forgeries). -/
+def logToAtan : ℕ → Q → Q → Option ChainW
+  | 0, _, _ => none
+  | fuel + 1, A, B =>
+    if B = 0 then none else
+    let q := CompPoly.CPolynomial.divR A B
+    if q * B = A then some (.div q) else
+    if A.natDegree < B.natDegree then (logToAtan fuel (-B) A).map .swap else
+    let w := Risch.Run.gcdWit A B
+    (logToAtan fuel w.t (-w.s)).map (.step (-w.s) w.t w.g (CompPoly.CPolynomial.divR (A * w.t + B * (-w.s)) w.g) w.qa w.qb)
+
+-- a root listed twice, both with a valid chain: only distinctness refuses it
+def rwTwice : RootW := ⟨rwB.qs, [(0, 1/2), (0, 1/2)], [chP, chP]⟩
+#guard !runCheck { certB with rootW := [rwTwice] } 1 2
+-- a non-root `i` with a valid chain for its own `(A, B)`: only the root test refuses it
+#guard (logToAtan 16 (partA rwB.qs (0, 1)) (partB rwB.qs (0, 1))).isSome
+def chNonRoot : ChainW := (logToAtan 16 (partA rwB.qs (0, 1)) (partB rwB.qs (0, 1))).getD (.div 0)
+def rwNonRoot : RootW := ⟨rwB.qs, [(0, 1), (0, -1/2)], [chNonRoot, chM]⟩
+#guard !runCheck { certB with rootW := [rwNonRoot] } 1 2
+-- a chain step with every identity but Bézout's (`C = 0`, `D = 1`, `G = 1`, `P = A`): a wrong closed form
+def rwNoBezout : RootW := ⟨rwB.qs, rwB.roots, [.step 0 1 1 Aq Aq Bq (.swap (.div 0)), chM]⟩
+#guard !runCheck { certB with rootW := [rwNoBezout] } 1 2
+-- a generator index out of range, which would read `θ = x` and the subterm `subterms[0]`: only `checkGen` refuses it
+#guard !runCheck { certB with gen := some 99 } 1 2
+
 end Risch.Analytic.A6r.TestsR2
 
 #print axioms Risch.Analytic.A6r.TestsR2.bronstein_definite
