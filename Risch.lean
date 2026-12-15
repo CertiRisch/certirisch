@@ -843,6 +843,14 @@ import Risch.GC.C4.ResFin
 import Risch.GC.C4.NormPoly
 import Risch.GC.C4.ResInf
 import Risch.GC.C4.ResDiv
+import Risch.GC.C4b.Chain
+import Risch.GC.C4b.InfBound
+import Risch.GC.C4b.InfVal
+import Risch.GC.C4b.FinBound
+import Risch.GC.C4b.Defs
+import Risch.GC.C4b.Sound
+import Risch.GC.C4b.Bound
+import Risch.GC.C4b.Iff
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
@@ -1271,6 +1279,8 @@ import Risch.Analytic.BranchReal
 import Risch.Analytic.BranchGerm
 import Risch.Analytic.BranchSuper
 import Risch.Analytic.Coverage
+import Risch.Analytic.Coverage2
+import Risch.Analytic.Coverage2b
 import Risch.Interval.Basic
 import Risch.Interval.Eval
 import Risch.AlgC.Spec

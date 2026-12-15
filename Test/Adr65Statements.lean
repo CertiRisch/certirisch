@@ -441,4 +441,50 @@ example : type_of% @resDivC_spec = type_of% @_root_.Risch.GC.C4.resDivC_spec := 
 
 end C4
 
+/-! ## ADR 0065 C4b (the residue-free path), pinned before C4b's gate (the lead, 2026-12-14)
+
+C4b-S1, S2, S3 as signed off (§16.4, §16.9). -/
+
+section C4b
+open Polynomial Risch.GCInt Risch.GC.C3 Risch.GC.C4b
+open scoped Differential Risch
+
+/-- GI-D6's local instance (ADR 0032): `FF C` carries the extension of `d/dx`. -/
+local instance instFactMonicPinB (C : Curve) : Fact C.toPolyK.Monic := ⟨Risch.GCInt.monic_toPolyK C⟩
+
+variable {C : Curve} [hC : Fact (Irreducible C.toPolyK)] {B : OrderBasis}
+
+-- C4b-S1 (soundness)
+theorem sysC_sound {mc : MaxCert} {δ : List ℤ} (hB : checkMax C B mc = true) (g : BElt) (hg : g.d ≠ 0)
+    (cs : List ℚ) (h : (sysC C.n (derivC C B) (hermC C B g).r δ).1 = .sol cs) :
+    (algPartC C B (sysC C.n (derivC C B) (hermC C B g).r δ).2 cs)′ = BElt.val C B (hermC C B g).r := by
+  exact _root_.Risch.GC.C4b.sysC_sound hB g hg cs h
+
+example : type_of% @sysC_sound = type_of% @_root_.Risch.GC.C4b.sysC_sound := rfl
+#same_binders sysC_sound _root_.Risch.GC.C4b.sysC_sound
+
+-- C4b-S2 (the bound; Trager's Lemmas [2] and [3], thesis pp. 46–49)
+theorem algPart_of_deriv {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {δ : List ℤ}
+    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (hn : 2 ≤ C.n)
+    (hl : C.low.length = C.n) (g : BElt) (hg : g.d ≠ 0) (w : FF C) (hw : w′ = BElt.val C B (hermC C B g).r) :
+    ∃ cs : List ℚ, cs.length = (unkC C.n (kC C.n (hermC C B g).r δ) δ).length ∧
+      w = algPartC C B (unkC C.n (kC C.n (hermC C B g).r δ) δ) cs := by
+  exact _root_.Risch.GC.C4b.algPart_of_deriv hA hn hl g hg w hw
+
+example : type_of% @algPart_of_deriv = type_of% @_root_.Risch.GC.C4b.algPart_of_deriv := rfl
+#same_binders algPart_of_deriv _root_.Risch.GC.C4b.algPart_of_deriv
+
+-- C4b-S3 (the decision)
+theorem sysC_iff {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {δ : List ℤ}
+    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (hn : 2 ≤ C.n)
+    (hl : C.low.length = C.n) (g : BElt) (hg : g.d ≠ 0) :
+    (∃ cs, (sysC C.n (derivC C B) (hermC C B g).r δ).1 = .sol cs) ↔
+      ∃ w : FF C, w′ = BElt.val C B (hermC C B g).r := by
+  exact _root_.Risch.GC.C4b.sysC_iff hA hn hl g hg
+
+example : type_of% @sysC_iff = type_of% @_root_.Risch.GC.C4b.sysC_iff := rfl
+#same_binders sysC_iff _root_.Risch.GC.C4b.sysC_iff
+
+end C4b
+
 end Adr65Check

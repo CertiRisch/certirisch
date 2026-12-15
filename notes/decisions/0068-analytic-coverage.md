@@ -810,3 +810,200 @@ rule is AC-2's upper bound plus 15% (decision 3): **6,450**.
    (constructed, not hypothesized) without a branch-existence proof per route.
 4. **Order of the build:** AC-2c first (small), then AC-2a, then AC-2b. Each part's commits stay separate. One
    gate at AC-2's end, as for a milestone (rule 12).
+
+### 10.7 The lead's sign-off (2026-12-14)
+
+"AC-2 signed off on all four points, with one condition on point 3: the AC-2b statements must make explicit that
+the realization obtained from each route's soundness sends the integrand to the actual germ of e at z₀ (so it is
+the user's function, not an abstract realization), and the tests must include at least one route where this is
+shown concretely on a real example with a chosen branch, plus a negative control. Build order AC-2c, AC-2a, AC-2b
+with one gate at the end: approved. Proceed."
+
+How the condition is met (at the build, §11):
+- Each AC-2b-k statement's first conjunct is `((R.srcVal : K) : M z₀) = e.eval S (X z₀)`: the realization's source
+  value is `e`'s value at `z₀`, i.e. the germ of the user's function (`Expr.eval` at `X z₀` with `S` the germ
+  field's exp/log). The statement docstrings say so, and the statement check pins that conjunct (a control drops it).
+- A path test on a real routed input fixes the branch: the integrand's germ at a real point is written as an
+  explicit `mk` of a chosen branch function, and the test proves that the route's realization sends the integrand to
+  that germ, with a negative control (a different branch / function) shown false.
+
+## 11. AC-2: build log (2026-12-14)
+
+Branch `adr68-ac2-build` (worktree `~/scratch/wt-ac2b`). Build order as approved: AC-2c, AC-2a, AC-2b; one commit
+per part (`96445584` AC-2c, `bd495fe8` AC-2a, `cec515d5` AC-2b), then tests (`dc7ccf72`) and the statement check
+(`8ad107b6`). **Not gated yet**: the route fills of AC-2b (§11.3) are new definitions a signed-off statement depends
+on, and come to the lead first.
+
+### 11.1 What was built
+
+| part | file | lines | headline(s) |
+|---|---|---|---|
+| AC-2c | `Risch/Analytic/Coverage2.lean` | ≈110 | `integrateRational_real_all` (with `integrateRational_logPart`, `logArg_ne_zero`) |
+| AC-2a | `Risch/Analytic/Coverage2.lean` | ≈890 | `algAnti_interval`, `algLogs_exist`, `interval_M1`, `interval_M2`, `interval_M3`, `interval_M4_S3` |
+| AC-2b | `Risch/Analytic/Coverage2b.lean` | 535 | `logFormGerm_deriv`; `g0_germ6`, `sub_germ6`, `g0f_germ6`, `g0k_germ6`, `sq_germ6`, `g0x_germ6`, `gc_germ6`, `gc5a_germ6` |
+| tests | `Test/Adr68.lean` | +209 | sanity, path and the lead's concrete test (§11.4) |
+| statement check | `Test/Adr68Statements.lean`, `scripts/test_adr68_statements.py` | +341, +44 | AC-2 block (§11.5) |
+
+Total ≈2,130 lines (§10.5's estimate 3,000–5,600; stop rule 6,450). The definitions D-YJ, D-EF, D-CL, D-AF, D-ZA,
+D-ΛA and D-LF are verbatim the signed-off texts.
+
+**AC-2a's analytic layer.** A6c's crossing lemmas are real-valued (`cross_real` on `Re`, `cross_global` with
+`Λ ⊆ ℝ`). AC-2a-S is complex-valued (continuous complex logarithms, lattice `2πi·Σℤ·c(ρ)` in `ℂ`), and taking real
+and imaginary parts separately loses the pairing of the integers. So the layer has complex forms:
+`slot_log_side` (a continuous logarithm on a side interval is `log|r| + iφ + L + 2πik`), `cross_complex` (one-sided
+limits differ by `2πi·Σ kᵢ cᵢ`, from A6c's `cross_local`, `slot_factor`, `side_factor_*`), `cross_globalC` (as
+`cross_global`, with `F` given, so `F` is chosen before `ℓ` as the statement requires), and `contLog_hasDerivAt`.
+The germ reading (`germ_kx`, `germ_eval`, `germ_gVal`, `holds_fun`) turns the realization `ℂ(z, Y)`'s identity at
+each point of `J` into `g = V′ + Σ c·logDeriv U` on a punctured neighbourhood; the triple sum over blocks, roots and
+terms is flattened (`flat`, `nested_flat`).
+
+### 11.2 Deviations from §10, for the lead
+
+1. **AC-2b statement shape: an embedding, not a subfield.** §10.2's template has `∃ K : IntermediateField ℂ (M z₀)`.
+   The g0k, sq and gc meanings give realizations in subfields `K′ ⊆ F` of the values field `F`, not of `M z₀`;
+   moving them to a subfield of `M z₀` would need a transport lemma per realization structure. The statements use
+   A7's form instead: `∃ (K : Type) … (ι : K →ₐ[ℂ] M z₀), (∀ a, ι a′ = (ι a)′) ∧ ∃ R, ι (R.srcVal) = e.eval S (X z₀) ∧ …`
+   (A7's `G0GermReads` has the same form). The content is the same: the realization's field is a differential
+   subfield of `M z₀` up to the embedding, and the integrand is sent to `e`'s germ.
+2. **g0f's realization: `exists_reads`, not the meaning.** §10.2 said every route's meaning contains the existence of
+   a realization. That is false for g0f: `Routed5.Holds` on `.g0f` is `HasElementaryIntegral ∧ ∀ R, …`, with no
+   existence clause. The realization is constructed instead by G0-F's `exists_reads` (the bridge `routeExpr5_sound`
+   itself uses) at the values field. Still constructed, not assumed (decision 1).
+3. **g0f's statement** carries the clause G0-F's meaning gives: some answered factor `q ∈ ics` and its `ρ` with
+   `ρ W = srcVal`; the log arguments are that certificate's along `ι ∘ ρ`.
+4. **g0k's coefficients** lie in `ℚ(√d)`; read in a realization they are constants (`deriv_const_eq_zero`), so the
+   images of complex numbers. `g0kCoef` picks that complex number (`g0kCoef_spec`: `algebraMap ℂ K (g0kCoef R c) =
+   R.ρ (const c)`).
+5. **gc has two `integral` forms** (GI5b's and GI5a's): two statements, `gc_germ6` and `gc5a_germ6`.
+
+### 11.3 For sign-off: the route fills of the template
+
+The template's `valueGerm_k R` and `logTerms_k R` are filled by these definitions (Lean texts pinned in
+`Test/Adr68Statements.lean`):
+
+| route | value germ | log arguments |
+|---|---|---|
+| g0, sub, g0f | `ι (ρ ic.v)` | `certTerms (ι ∘ ρ) ic`: `(q, ψ u)` per log term, `(α, S(α))` per root of each root sum |
+| g0x | `g0xValue`: `ψ v + ψ (up base.v)` | `g0xTerms`: `(c₀, ψ t)` then `certTerms (ψ ∘ up) base` |
+| gc | `ι (antider c)` | `gcTerms`: `(a, ι u)` per log term, `(α/e, ι u(α))` per root of each root term |
+| g0k | `ι (ρ v)` | `g0kTerms`: `(g0kCoef R c, ι (ρ G))` |
+| sq | `sqValue`: Σ `compValue` over components | `sqTerms`: per component `compTerms` (rat: `certTerms`; log: `(c, a + b y)`, `(−c, a − b y)`; g0: `certValAt`'s terms at the coordinate) |
+
+Each is checked against the route's own identity by a proved rewriting lemma (`certVal_logForm`, `g0xVal_logForm`,
+`gc_logForm`, `compVal_logForm`/`sq_logForm`, and inline for g0k), and the mutation run perturbs four of them
+(§11.6).
+
+### 11.4 The lead's condition (§10.7)
+
+- Every AC-2b-k statement's first conjunct after the realization is `ι (srcVal) = e.eval S (X z₀)` (for g0x:
+  `ι (ρ P.F) = e.eval S (X z₀)`, plus `ι (ρ x) = z`): the realization sends the integrand to `e`'s germ at `z₀`. The
+  docstrings say so.
+- **The concrete test** (`Test/Adr68.lean`): `routeExpr6` with empty producers answers `(3/2)(1 + eˣ)·√(x + eˣ)`
+  through G0X (`#guard tag6 … == "g0x integral"`; antiderivative `(x + eˣ)^{3/2}`). `eG_germ`: at `0`, read at the
+  real point (`cbridge`), `e`'s value is the germ of the **principal branch** `Fpos z = (3/2)(1 + eᶻ)·exp(½·log(z + eᶻ))`
+  (positive on the real line near 0). `path_g0x_branch`: the route's realization sends the integrand to `Fpos`'s
+  germ, `x` to `z`, and the certificate's antiderivative germ differentiates to it.
+- **Negative control** `path_g0x_not_other`: the realization does not send the integrand to the other branch `−Fpos`
+  (`Fpos_ne_neg`: `Fpos 0 = 3`, so the germs differ). In the statement check, a path control replaces `Fpos` by
+  `−Fpos` in `path_g0x_branch` and must fail; three statement controls make AC-2b-g0x, -g0 and -sq send the integrand
+  to `−e` or `2e` (false wherever `e ≠ 0`, by the meanings' `∀ R` half).
+
+### 11.5 Tests and the statement check
+
+- Sanity: `branchFn_C3_branch` (D-YJ is A8-B's branch); `algJumpLattice_nil`, `algAntiFn_nil` (library).
+- Path tests: AC-2c `path_rat_log_all` on `(−1, 1)` and `path_rat_log_all'` on `(2, 3)`; AC-2a `path_M3_interval`
+  (milestone 3 on `inpI`, `y = √(1 + x³)` continued on `(−1/2, ∞)`, answer pinned by `#guard`, a stand-in); AC-2b
+  `path_g0x_branch`, `path_g0x_not_other`.
+- Route path tests (`Test/Adr68Routes.lean`): corpus inputs copied verbatim with their producers, a `#guard` that
+  `routeExpr6` answers through the route's `integral` constructor, and the route statement applied at a real point
+  (`cbridge`: the realization sends the integrand to the germ of its real reading): **sq** `√x/√(1 − x)` at `1/2`
+  (`Test/Route2Sq01.lean`), **g0k** `x³/√(3x² − 4x⁴)` at `1/2` over `ℚ(i)` (`Test/Route2G0k03.lean`), **g0f**
+  `x·√(x + 1)` at `0` (`Test/G0FRouteChecks.lean`); with g0x (above), four of the seven routes.
+- **Not done: path inputs for g0, sub and gc.** g0's corpus entries are large (`Test/Adr46Path.lean`'s stand-in, A7-D3:
+  no kernel form fits 12 GB, and the interpreted run of its producers' data is the corpus file itself); no routed gc
+  `integral` input with its `ProducerGC` data exists in the tests (`Test/Adr45Checks.lean` runs `rischGC5b` on curve
+  inputs, not through `routeExpr6`); sub likewise has no small routed entry. Recorded as stand-ins (§11.9).
+- `python3 scripts/test_adr68_statements.py`: **passed** (2 positive, 30 negative controls; path check 23 statements
+  and `#guard`s, including `Test/Adr68Routes.lean`'s, 4 negative controls), 2m09s. AC-2's new rows (established pattern, logic unchanged): pins of
+  `branchFn` (`/2`), `algJumpLattice` (`πi`), `logFormGerm` (no coefficients), `exclAlg` (no log zeros); AC-2c without
+  `hpole` (false for `1/x` on `(−1, 1)`); AC-2a-S without `hTJ` (false on `y² = x`, `g = (3/2)y` on `(−1, 1)`: `Y`
+  jumps at 0 and `g` has no antiderivative there); AC-2a-S with `2g` (false on `inpI`); AC-2a-E with `Z = ∅`; AC-2b-L
+  without the local logarithms (false for `[(1, z)]`, `ℓ = 0`); the four §11.4 controls; one path control.
+
+### 11.6 Mutation table
+
+`python3 scripts/mutate_common.py ~/scratch/adr68/mutants-ac2.json` (draft: `Coverage2.lean`, `Coverage2b.lean`;
+tests: `Test/Adr68.lean`; proofs-on mode), **exit 0**, 2m45s:
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (5.5 s, peak 5925 MB)
+BASE (proofs on): 0 #guard failures, 0 other errors (9.2 s, peak 6125 MB)
+P1 branchFn with /2 for /n: caught (proofs on)
+P2 algJumpLattice with πi for 2πi: caught (proofs on)
+P3 exclAlg without the log arguments' zeros: caught (proofs on)
+P4 kxFn with t^(j+1): caught (proofs on)
+P5 logFormGerm without the coefficients: caught (proofs on)
+P6 certTerms without the root-sum terms: caught (proofs on)
+P7 gcTerms without 1/e: caught (proofs on)
+P8 g0xTerms with −c₀: caught (proofs on)
+P9 compTerms log without the conjugate's sign: caught (proofs on)
+P10 AC-2c without hpole: caught (proofs on)
+P11 AC-2a-S with 2g: caught (proofs on)
+P12 AC-2b-g0x: F sent to −e: caught (proofs on)
+P13 gFn without the denominator: caught (proofs on)
+proofs-on summary: 13 caught, 0 listed survivors, 0 unexplained survivors
+```
+
+### 11.7 Failure sites (AC-2 build)
+
+| failure site | excluded by |
+|---|---|
+| the branch is not continued along `J` (a jump of `Y` itself) | `branchFn_analytic`, `polyFn_ratio_pos`, `algAnti_interval` |
+| the continued branch is not a branch of the curve | `branchFn_branch`, `algAnti_interval` |
+| no continuous logarithms exist (vacuous hypothesis) | `algLogs_exist` |
+| the excluded set is not discrete | `algAnti_interval`, `ev_ne_of_mk_ne` |
+| jumps claimed where no logs exist | `algJumpLattice_nil`, `mem_algJumpLattice` |
+| a jump outside the lattice | `cross_complex`, `cross_globalC` |
+| a milestone's answer is not covered | `interval_M1`, `interval_M2`, `interval_M3`, `interval_M4_S3` |
+| `integrateRational`'s formula fails at an interior point | `integrateRational_real_all`, `logArg_ne_zero` |
+| a route's realization is assumed, not constructed | `holds6_at`, `g0f_germ6` |
+| a route's realization reads a different function | `g0x_germ6`, `g0_germ6` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0068-analytic-coverage.md --section "11.7 Failure sites (AC-2
+build)" --draft ~/scratch/adr68/ac2/AllAC2.lean` (the two library files concatenated): **failure-site check passed
+(10 rows)**.
+
+### 11.8 Open before the gate
+
+1. The lead's sign-off of §11.3's route fills and of §11.2's statement shape and g0f's realization.
+2. Path inputs for g0, sub and gc (§11.5). g0 and sub from the RouteNorm corpus (large entries); gc needs a routed
+   input with its `ProducerGC` data, which the tests do not have yet (the spike producer would make one). Estimate
+   +200–400 lines, or record them as stand-ins as A7 did for g0 (A7-Q3).
+3. The gate (`scripts/ci_local/gate_merge.sh adr68-ac2-build`).
+
+Items 1 and 2 are settled by §11.9.
+
+### 11.9 The lead's sign-off of the build (2026-12-14)
+
+The lead approved: (1) §11.3's route-fill definitions (`certTerms`, `g0xValue`/`g0xTerms`, `gcTerms`,
+`g0kCoef`/`g0kTerms`, `sqCoord`/`compValue`/`compTerms`/`sqValue`/`sqTerms`, with `LogBranchesK` and `logFormVal`);
+(2) the embedding statement shape `ι : K →ₐ[ℂ] M z₀` (§11.2, deviation 1); (3) the g0f correction: §10.2's claim
+that every route's meaning includes a realization's existence was wrong for g0f, whose realization comes from
+G0-F's `exists_reads` (§11.2, deviations 2–3). Then: record g0, sub and gc's path inputs as stand-ins, and run the gate.
+
+**Stand-ins (checklist item 6), for AC-2b's completeness of path coverage.** Each route's statement is proved for
+every input the route answers `integral`; only the end-to-end path test on a real input is missing for these three.
+
+| Route | Stand-in | Reason | Supersession |
+|---|---|---|---|
+| **g0** (AC-2b-g0) | no routed path input; the statement `g0_germ6` is exercised only through its pins and controls | g0's corpus entries are large: as A7-Q3 found (ADR 0046), no kernel form of G0's run fits 12 GB on its smallest trig entry, and the interpreted run's data is the corpus file itself | re-run with a computed input if a small g0 entry, or a kernel form of G0's run, appears |
+| **sub** (AC-2b-sub) | no routed path input | the RouteNorm corpus has no small entry that `routeExpr6` answers through `sub`; the substitution route's entries carry the large inner route's data | as for g0 |
+| **gc** (AC-2b-gc, both GI5b and GI5a) | no routed path input | no routed gc `integral` input with its `ProducerGC` data exists in the tests (`Test/Adr45Checks.lean` runs `rischGC5b` on curve inputs, not through `routeExpr6`); making one needs the spike producer | **class C's integrator may supersede gc** (§5, T15): if it does, the path test is written for class C's answer instead, and gc's stand-in is retired with the route |
+
+The three routes covered end to end are sq, g0k and g0f (`Test/Adr68Routes.lean`), and g0x (`Test/Adr68.lean`, the
+lead's concrete test with its negative control).
+
+**Gate (2026-12-14).** `scripts/ci_local/gate_merge.sh adr68-ac2-build`: **passed** in 0h45m13s (preflight passed;
+local CI passed on the merge `b06a13b2`, record `notes/ci-runs/b06a13b22aa8180c6c6380dd8dbca7f336dc118f.md`, pushed
+with the record commit `13e6b36a`). Not busy (mean 0.1 busy cores outside the container); container peak memory
+23.7 GB. AC-2 is on `main`.
