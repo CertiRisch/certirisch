@@ -822,3 +822,25 @@ subdivisions tried at 16, 64, 256, 1024 pieces) and `checkRioboo`:
 
 **Not merged.** R2's branch is `adr69-r2-build` (from `adr69-r1-build`); after the lead's sign-off of the checker's diff,
 it is merged into `main` (after R1) and gated.
+
+## 14. Sign-off of R2 (the lead, 2026-12-15), and the later list
+
+```
+Checker diff on adr69-r2-build signed off (ADR 0069 §13.3: certificate
+language, checker, R-F′, integrateExpr_definite). Merge through the gate
+after R1 lands. Record the extensions (quadratic fields, several
+generators, the cubic case) with their sizes in ADR 0069's later list;
+not now. After that, A6d-1b next as planned.
+```
+
+**Recorded:** R1 landed (`b7f1099c`, record `69efcd3f`); R2 goes through the gate next. Then A6d-1b (§3).
+
+### 14.1 Later (not scheduled; each needs the lead's decision and its own design)
+
+| item | what | adds (corpus, §13.5) | size (rough) | notes |
+|---|---|---|---|---|
+| R2-Q | roots in quadratic number fields `ℚ(√−d)`: roots `a + b√d·i`, chains over `ℚ(√d)[T]` mapped into `ℝ[X]`; trust base | +3 (R-log-511, -513, -514) | 500–900 | ADR 0033's `NF P`, or a pair arithmetic with one real embedding |
+| R2-G | witnesses in several generators (`x` and the named generators; multivariate no-root checks on the composed expressions); trust base | +3 (R-log-484, -532, -537) | 400–800 | |
+| R2-Q + R2-G | both | +3 more (R-exp-803, R-log-166, -515): 18 of 19 | 900–1,700 | |
+| R2-C | cubic and higher fields (R-log-278: a real irrational root and a complex pair in a degree-6 field); real algebraic `α` in the interval checks | +1 | not estimated | needs its own design |
+| exact definite integrals across excluded points | R-F without the no-excluded-point clause (§11.4: expected true with chains), and root location (Sturm with witnesses, §10.2 (iii)) to locate the excluded points | — | not estimated | after A6d-1b (§8) |
