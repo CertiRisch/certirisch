@@ -198,7 +198,8 @@ theorem irreducible_atInf : Irreducible C.atInf.toPolyK := by
   have h2 := (MulEquiv.irreducible_iff (algEquivCMulXAddC v 0)).2 h1
   rwa [algEquivCMulXAddC_apply, map_zero, add_zero, ← comp_eq_aeval] at h2
 
-theorem atInf_equiv [Fact (Irreducible C.atInf.toPolyK)] :
+/-- `atInf_equiv` over any field (ADR 0065 D-C5-2). -/
+theorem atInf_equiv_any [Fact (Irreducible C.atInf.toPolyK)] :
     ∃ φ : FF C ≃+* FF C.atInf, φ (xF C) = (xF C.atInf)⁻¹ ∧
       φ (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹ ∧
       ∀ a : K, φ (algebraMap K (FF C) a) = algebraMap K (FF C.atInf) a := by
@@ -262,5 +263,12 @@ theorem atInf_equiv [Fact (Irreducible C.atInf.toPolyK)] :
   exact ⟨RingEquiv.ofRingHom φ ψ hφψ hψφ, hφx, hφy, hφK⟩
 
 end S5
+
+/-- **S5 (ADR 0057 amendment C; pinned with `[CharZero K]`)**, the corollary of `atInf_equiv_any`. -/
+theorem atInf_equiv [CharZero K] (C : Curve K) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible C.atInf.toPolyK)] :
+    ∃ φ : FF C ≃+* FF C.atInf, φ (xF C) = (xF C.atInf)⁻¹ ∧
+      φ (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹ ∧
+      ∀ a : K, φ (algebraMap K (FF C) a) = algebraMap K (FF C.atInf) a :=
+  atInf_equiv_any C
 
 end Risch.GC.K
