@@ -884,6 +884,7 @@ import Risch.GC.C5b.BP2
 import Risch.GC.C5b.BZ
 import Risch.GC.C5b.BZ2
 import Risch.GC.C5b.I2
+import Risch.GC.C5b.Step5
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd

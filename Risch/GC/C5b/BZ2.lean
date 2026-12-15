@@ -64,6 +64,71 @@ variable (R : Risch.GC.K.DegOnePrime ℚ) [Fact R.p.Prime] (σ : ℚ →+* ℚ_[
   (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (hgood : Risch.GC.C5.goodRedC R.p C B mc Bi mci δ = true)
   (xA : ℚ) (hxA : ‖σ xA‖ ≤ 1)
 
+/-- `t₀ = χ(x) − x_A` at a point `(v, χ)`. -/
+noncomputable def ptT (x : Σ _ : HeightOneSpectrum (Risch.GC.K.OC C), Risch.GC.K.OC C →+* ℂ_[R.p]) : ℂ_[R.p] :=
+  x.2 (Risch.AlgC.M4.xOC C) - Risch.AlgC.M4.embC σ xA
+
+theorem ptT_spec (x : Σ _ : HeightOneSpectrum (Risch.GC.K.OC C), Risch.GC.K.OC C →+* ℂ_[R.p]) :
+    x.2 (algebraMap (Polynomial ℚ) (Risch.GC.K.OC C) X) = Risch.AlgC.M4.embC σ xA + ptT R σ xA x := by
+  simp only [ptT, Risch.AlgC.M4.xOC]; ring
+
+include hR in
+/-- **B3.4, B3.6's points.** The points `(v, χ)` of `E` (`[O/v : ℚ]` per place): in A's disc, on `ε₀`, with distinct
+`t₀`, and `Σ E(v) = d` over them. -/
+theorem points_data (hxAi : R.isInt xA = true) (a : List ℚ) (ha : ∀ i, ‖σ (a.getD i 0)‖ ≤ 1)
+    (ε : List (ZMod R.p)) (θ : List (Poly ℚ)) (η : List (ZMod R.p)) (hS : checkSep R C.n mc xA a ε θ η = true)
+    (θO : Risch.GC.K.OC C)
+    (hθO : (θO : FF C) = ∑ i : Fin C.n, algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly (lget θ i)) * B.elemR C i)
+    (ε₀ : TabAlg (tabZp hA hgood σ xA hxA)) (hidem : ε₀ * ε₀ = ε₀)
+    (hred : TabAlg.map (Risch.AlgC.M4.redPS (p := R.p)) ε₀ = ofL R σ hA hgood xA hxA ε)
+    (ι₀ : TabAlg (tabZp hA hgood σ xA hxA) →+* PowerSeries ℤ_[R.p]) (hι : ∀ u, u * ε₀ = ι₀ u • ε₀)
+    (E : Risch.GC.K.Divisor C) (hE0 : 0 ≤ E) (d : ℕ)
+    (hix : Risch.AlgC.M4.CheckI R (Risch.AlgC.M4.normCoord C E (Risch.AlgC.M4.xOC C)) xA d)
+    (hiθ : Risch.AlgC.M4.CheckI R (Risch.AlgC.M4.normCoord C E θO) (thetaA C.n xA θ a) d) :
+    ∃ P : Finset (Σ _ : HeightOneSpectrum (Risch.GC.K.OC C), Risch.GC.K.OC C →+* ℂ_[R.p]),
+      (∀ x ∈ P, E (.inl x.1) ≠ 0 ∧ ∀ g ∈ x.1.asIdeal, x.2 g = 0) ∧
+      ∃ hnorm : ∀ x ∈ P, ‖ptT R σ xA x‖ < 1,
+      (∀ x (hx : x ∈ P), chiHat R σ hA hgood xA hxA x.2 (ptT R σ xA x) (hnorm x hx) (ptT_spec R σ xA x) ε₀ = 1) ∧
+      Set.InjOn (ptT R σ xA (C := C)) (P : Set _) ∧ ∑ x ∈ P, (E (.inl x.1)).toNat = d := by
+  classical
+  have hθ := theta_int R σ hR (mc := mc) xA a ε θ η hS
+  have hTAi : R.isInt (thetaA C.n xA θ a) = true :=
+    (hR.isInt_iff _).2 (norm_thetaA_le R σ hR (C := C) xA hxA a ha θ hθ)
+  set suppF := E.support.preimage Sum.inl Sum.inl_injective.injOn
+  choose S hScard hSspec using fun v => exists_points (Risch.AlgC.M4.embC σ) C v
+  set P := suppF.sigma S
+  set F := ptT R σ xA (C := C)
+  have hmemP : ∀ x ∈ P, E (.inl x.1) ≠ 0 ∧ ∀ g ∈ x.1.asIdeal, x.2 g = 0 := by
+    intro x hx
+    obtain ⟨hx1, hx2⟩ := Finset.mem_sigma.1 hx
+    exact ⟨Finsupp.mem_support_iff.1 (Finset.mem_preimage.1 hx1), (hSspec x.1 x.2 hx2).2⟩
+  have hnorm : ∀ x ∈ P, ‖F x‖ < 1 := fun x hx =>
+    disc_chi R σ hR E hE0 x.1 (hmemP x hx).1 x.2 (hmemP x hx).2 (Risch.AlgC.M4.xOC C) xA hxAi d hix
+  have hεx : ∀ x (hx : x ∈ P), chiHat R σ hA hgood xA hxA x.2 (F x) (hnorm x hx) (ptT_spec R σ xA x) ε₀ = 1 :=
+    fun x hx => chiHat_eps R σ hR hA hgood xA hxA x.2 (F x) (hnorm x hx) (ptT_spec R σ xA x) a ha ε θ η hS θO hθO ε₀
+      hidem hred (disc_chi R σ hR E hE0 x.1 (hmemP x hx).1 x.2 (hmemP x hx).2 θO _ hTAi d hiθ)
+  have hval : ∀ x (hx : x ∈ P) (g : zpO R σ hA hgood),
+      x.2 g = evAt (F x) (hnorm x hx) (ι₀ (hatS R σ hA hgood xA hxA g)) := fun x hx g => by
+    rw [evAt_iota R σ hA hgood xA hxA x.2 (F x) (hnorm x hx) (ptT_spec R σ xA x) ι₀ ε₀ hι (hεx x hx), chiHat_hatS]
+  refine ⟨P, hmemP, hnorm, hεx, ?_, ?_⟩
+  · intro x hx y hy hxy
+    have hzp : ∀ g : zpO R σ hA hgood, x.2 g = y.2 g := fun g => by
+      rw [hval x hx, hval y hy]
+      simp only [show F x = F y from hxy]
+    have hfun : x.2 = y.2 := RingHom.ext fun g => by
+      obtain ⟨m, hm, hmem⟩ := exists_nat_mul_mem_zpO R σ hA hgood g
+      have := hzp ⟨_, hmem⟩
+      simp only [map_mul, map_natCast] at this
+      exact mul_left_cancel₀ (by exact_mod_cast hm) this
+    have hker : ∀ z ∈ P, RingHom.ker z.2 = z.1.asIdeal := fun z hz => by
+      have hle : z.1.asIdeal ≤ RingHom.ker z.2 := fun g hg => (hmemP z hz).2 g hg
+      exact (z.1.isMaximal.eq_of_le (RingHom.ker_ne_top z.2) hle).symm
+    have h1 : x.1 = y.1 := HeightOneSpectrum.ext (by rw [← hker x hx, ← hker y hy, hfun])
+    exact Sigma.ext h1 (heq_of_eq hfun)
+  · rw [show P = suppF.sigma S from rfl, Finset.sum_sigma, Risch.AlgC.M4.d_eq C R σ hR E xA d hix]
+    refine Finset.sum_congr rfl fun v _ => ?_
+    simp only [Finset.sum_const, hScard, smul_eq_mul]; ring
+
 include hR in
 /-- **B3.6–B3.7**: `t^{Nd}` divides the reduction of `ι₀(ψ̂)`. -/
 theorem dvd_red_iota_psi (hxAi : R.isInt xA = true) (a : List ℚ) (ha : ∀ i, ‖σ (a.getD i 0)‖ ≤ 1)
@@ -84,56 +149,14 @@ theorem dvd_red_iota_psi (hxAi : R.isInt xA = true) (a : List ℚ) (ha : ∀ i, 
   set f := ι₀ (hatS R σ hA hgood xA hxA ψ)
   by_cases hf0 : PowerSeries.map PadicInt.toZMod f = 0
   · rw [hf0]; exact dvd_zero _
-  have hθ := theta_int R σ hR (mc := mc) xA a ε θ η hS
-  have hTAi : R.isInt (thetaA C.n xA θ a) = true :=
-    (hR.isInt_iff _).2 (norm_thetaA_le R σ hR (C := C) xA hxA a ha θ hθ)
-  set suppF := E.support.preimage Sum.inl Sum.inl_injective.injOn
-  choose S hScard hSspec using fun v => exists_points (Risch.AlgC.M4.embC σ) C v
-  set P := suppF.sigma S
-  set F : (Σ _ : HeightOneSpectrum (Risch.GC.K.OC C), Risch.GC.K.OC C →+* ℂ_[R.p]) → ℂ_[R.p] :=
-    fun x => x.2 (Risch.AlgC.M4.xOC C) - Risch.AlgC.M4.embC σ xA
-  -- the facts at each point
-  have hmemP : ∀ x ∈ P, E (.inl x.1) ≠ 0 ∧ True ∧ ∀ g ∈ x.1.asIdeal, x.2 g = 0 := by
-    intro x hx
-    obtain ⟨hx1, hx2⟩ := Finset.mem_sigma.1 hx
-    exact ⟨Finsupp.mem_support_iff.1 (Finset.mem_preimage.1 hx1), trivial, (hSspec x.1 x.2 hx2).2⟩
-  have hnorm : ∀ x ∈ P, ‖F x‖ < 1 := fun x hx =>
-    disc_chi R σ hR E hE0 x.1 (hmemP x hx).1 x.2 (hmemP x hx).2.2 (Risch.AlgC.M4.xOC C) xA hxAi d hix
-  have hχx : ∀ x : (Σ _ : HeightOneSpectrum (Risch.GC.K.OC C), Risch.GC.K.OC C →+* ℂ_[R.p]),
-      x.2 (algebraMap (Polynomial ℚ) (Risch.GC.K.OC C) X) = Risch.AlgC.M4.embC σ xA + F x := fun x => by
-    simp only [F, Risch.AlgC.M4.xOC]; ring
-  have hεx : ∀ x (hx : x ∈ P), chiHat R σ hA hgood xA hxA x.2 (F x) (hnorm x hx) (hχx x) ε₀ = 1 := fun x hx =>
-    chiHat_eps R σ hR hA hgood xA hxA x.2 (F x) (hnorm x hx) (hχx x) a ha ε θ η hS θO hθO ε₀ hidem hred
-      (disc_chi R σ hR E hE0 x.1 (hmemP x hx).1 x.2 (hmemP x hx).2.2 θO _ hTAi d hiθ)
-  have hval : ∀ x (hx : x ∈ P) (g : zpO R σ hA hgood),
-      x.2 g = evAt (F x) (hnorm x hx) (ι₀ (hatS R σ hA hgood xA hxA g)) := fun x hx g => by
-    rw [evAt_iota R σ hA hgood xA hxA x.2 (F x) (hnorm x hx) (hχx x) ι₀ ε₀ hι (hεx x hx), chiHat_hatS]
+  obtain ⟨P, hmemP, hnorm, hεx, hinj, hsum⟩ := points_data R σ hR hA hgood xA hxA hxAi a ha ε θ η hS θO hθO ε₀ hidem
+    hred ι₀ hι E hE0 d hix hiθ
+  set F := ptT R σ xA (C := C)
   have hord : ∀ x (hx : x ∈ P), ((N * (E (.inl x.1)).toNat : ℕ) : ℕ∞) ≤ Risch.AlgC.M4.orderAt (F x) f :=
-    fun x hx => le_orderAt_psi R σ hA hgood xA hxA x.2 (F x) (hnorm x hx) (hχx x) ι₀ ε₀ hι (hεx x hx) x.1
-      (hmemP x hx).2.2 _ ψ (hψv x.1)
-  -- distinct points give distinct `t₀`
-  have hinj : Set.InjOn F P := by
-    intro x hx y hy hxy
-    have hzp : ∀ g : zpO R σ hA hgood, x.2 g = y.2 g := fun g => by
-      rw [hval x hx, hval y hy]
-      simp only [show F x = F y from hxy]
-    have hfun : x.2 = y.2 := RingHom.ext fun g => by
-      obtain ⟨m, hm, hmem⟩ := exists_nat_mul_mem_zpO R σ hA hgood g
-      have := hzp ⟨_, hmem⟩
-      simp only [map_mul, map_natCast] at this
-      exact mul_left_cancel₀ (by exact_mod_cast hm) this
-    have hker : ∀ z ∈ P, RingHom.ker z.2 = z.1.asIdeal := fun z hz => by
-      have hle : z.1.asIdeal ≤ RingHom.ker z.2 := fun g hg => (hmemP z hz).2.2 g hg
-      exact (z.1.isMaximal.eq_of_le (RingHom.ker_ne_top z.2) hle).symm
-    have h1 : x.1 = y.1 := HeightOneSpectrum.ext (by rw [← hker x hx, ← hker y hy, hfun])
-    exact Sigma.ext h1 (heq_of_eq hfun)
-  -- the sum over the points
+    fun x hx => le_orderAt_psi R σ hA hgood xA hxA x.2 (F x) (hnorm x hx) (ptT_spec R σ xA x) ι₀ ε₀ hι (hεx x hx) x.1
+      (hmemP x hx).2 _ ψ (hψv x.1)
   have hsumP : (∑ x ∈ P, ((N * (E (.inl x.1)).toNat : ℕ) : ℕ∞)) = ((N * d : ℕ) : ℕ∞) := by
-    rw [show P = suppF.sigma S from rfl, Finset.sum_sigma, Risch.AlgC.M4.d_eq C R σ hR E xA d hix]
-    push_cast
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun v _ => ?_
-    rw [Finset.sum_const, hScard, nsmul_eq_mul]; ring
+    rw [← Nat.cast_sum, ← Finset.mul_sum, hsum]
   have hfin := Risch.AlgC.M4.orderAt_support_finite f hf0
   have hle : ((N * d : ℕ) : ℕ∞) ≤ ∑ᶠ t₀ : {t : ℂ_[R.p] // ‖t‖ < 1}, Risch.AlgC.M4.orderAt t₀.1 f := by
     rw [← hsumP]
