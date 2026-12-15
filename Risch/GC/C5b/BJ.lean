@@ -285,6 +285,44 @@ theorem kappaQ_mul_sub_eps (a : List ℚ) (hPA : checkPtA C.n mc xA a = true)
   rw [hk] at this
   exact (Submodule.mem_bot _).1 this
 
+include hR in
+/-- **`χ_A(ε₀(0)) = 1`** (B1.5's argument): an idempotent of `ℚ_p` whose `ℤ_p`-form reduces to `Ā(ε̄) = 1`. -/
+theorem chi_zeta_eps (a : List ℚ) (hPA : checkPtA C.n mc xA a = true) (ha : ∀ i, ‖σ (a.getD i 0)‖ ≤ 1)
+    (ε : List (ZMod R.p)) (hT : checkTube R C.n mc xA a ε = true) (ε₀ : TabAlg (tabZp hA hgood σ xA hxA))
+    (hidem : ε₀ * ε₀ = ε₀) (hred : TabAlg.map (Risch.AlgC.M4.redPS (p := R.p)) ε₀ = ofL R σ hA hgood xA hxA ε) :
+    chiQ R σ hA xA a hPA (zetaF R σ hA hgood xA hxA ε₀) = 1 := by
+  set v := chiQ R σ hA xA a hPA (zetaF R σ hA hgood xA hxA ε₀)
+  have hv : v * v = v := by simp only [v, ← map_mul, hidem]
+  set w : ℤ_[R.p] := ∑ i, PowerSeries.constantCoeff (R := ℤ_[R.p]) (TabAlg.coord ε₀ i) * Risch.AlgC.M4.toZp (σ (a.getD i 0))
+  have hvw : v = zq w := by
+    rw [show v = ∑ i, zq (PowerSeries.constantCoeff (R := ℤ_[R.p]) (TabAlg.coord ε₀ i)) * σ (a.getD i 0) from rfl,
+      map_sum zq]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [show zq (PowerSeries.constantCoeff (R := ℤ_[R.p]) (TabAlg.coord ε₀ i) *
+        Risch.AlgC.M4.toZp (σ (a.getD i 0))) = zq (PowerSeries.constantCoeff (R := ℤ_[R.p]) (TabAlg.coord ε₀ i)) *
+          zq (Risch.AlgC.M4.toZp (σ (a.getD i 0))) from map_mul zq _ _]
+    rw [show zq (Risch.AlgC.M4.toZp (σ (a.getD i 0))) = σ (a.getD i 0) from Risch.AlgC.M4.toZp_coe _ (ha i)]
+  -- `Ā(ε̄) = 1`
+  obtain ⟨hε, hε0, hw⟩ := tube_of_check R σ hR hA hgood xA hxA a ε hT
+  have hc := rank_one_of_basis R σ hA hgood xA hxA a _ hw (ofL R σ hA hgood xA hxA ε)
+  rw [hε] at hc
+  have hc1 : (∑ i, TabAlg.coord (ofL R σ hA hgood xA hxA ε) i * R.res (a.getD i 0)) = 1 := by
+    have h0 : ((∑ i, TabAlg.coord (ofL R σ hA hgood xA hxA ε) i * R.res (a.getD i 0)) - 1) •
+        ofL R σ hA hgood xA hxA ε = 0 := by
+      rw [sub_smul, ← hc, one_smul, sub_self]
+    exact sub_eq_zero.1 ((smul_eq_zero.1 h0).resolve_right hε0)
+  have hw1 : PadicInt.toZMod w = 1 := by
+    rw [← hc1, map_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    have hci := congrArg (fun u => TabAlg.coord u i) hred
+    simp only [TabAlg.coord_map] at hci
+    rw [map_mul, Risch.AlgC.M4.toZMod_toZp R σ hR _ (ha i)]
+    exact congrArg (· * R.res (a.getD i 0)) hci
+  refine (IsIdempotentElem.iff_eq_zero_or_one.1 hv).resolve_left fun h0 => ?_
+  have hw0 : w = 0 := PadicInt.ext (show zq w = zq 0 by rw [← hvw, h0, map_zero])
+  rw [hw0, map_zero] at hw1
+  exact zero_ne_one hw1
+
 end Fibre0
 
 end Risch.GC.C5b

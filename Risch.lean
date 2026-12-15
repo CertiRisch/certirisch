@@ -876,6 +876,7 @@ import Risch.GC.C5b.TabLin
 import Risch.GC.C5b.FibSplit
 import Risch.GC.C5b.TubeA
 import Risch.GC.C5b.InstA
+import Risch.GC.C5b.BJ
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
