@@ -4796,3 +4796,10 @@ What `Test/Adr65C5c1.lean` covers:
 
 **Not yet done:** the gate, which comes with C5c-2 to C5c-5 (§19.12 gates C5c-1 alone because it touches GC/K;
 the lead decides).
+
+### 19.18 C5c-1 signed off (the lead, 2026-12-15)
+
+> C5c-1 signed off: headline torsion_iff_red_C (frozen sha256 77974a1d…) and the pin diff 11275c15. Gate C5c-1 on
+> its own now. During the gate, write sync_build.sh (no compiling during your own gate); run its self-test after the
+> gate lands, then bring it for sign-off. After C5c-1 merges, tell the debt-44 session GC/K is generalized (its G2 is
+> waiting on that). Then C5c-2.
