@@ -10,8 +10,9 @@
 **In plain words.** Given a function such as `1/(2 + cos x)` or `e^{x²}`, the integrator either finds an
 antiderivative written with the usual functions (`exp`, `log`, roots and the arithmetic operations), or
 proves that no such antiderivative exists. `1/(2 + cos x)` has one. `e^{x²}` has none: that is a
-theorem, not a failure to find one. Every answer is covered by a theorem proved in Lean (some under explicitly stated hypotheses). Where the
-problem is beyond the integrator's proved classes, it says so instead of guessing.
+theorem, not a failure to find one. Every answer is covered by a theorem proved in Lean (some under
+explicitly stated hypotheses). Where the problem is beyond the integrator's proved classes, it says
+so instead of guessing.
 
 Given an integrand in one of the classes below, CertiRisch answers in one of three ways:
 
