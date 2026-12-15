@@ -3316,7 +3316,7 @@ Total: 16,000–31,600. C5c could also go to C6 (D-C5-3).
   2, so it is good by S2 and lies below `badBound + 2`. The search tries `p = 0, 1, 2, …` with `fuel = badBound + 3`,
   as a loop that builds no list.
 
-### 17.4 Exact texts: definitions (draft `~/scratch/adr65/c5/draft/Draft.lean`, sha256 `947acb0e…`; frozen copy `draft-v1-frozen/`)
+### 17.4 Exact texts: definitions (draft `~/scratch/adr65/c5/draft/Draft.lean`, sha256 `2b2c475b…`; frozen copy `draft-v1-frozen/`)
 
 - **C5a-D1** `redRat`, `redP`, `redL`, `redM`, `redM3`, `redC`, `redB`, `redMC`: coefficient-wise reduction of a `ℚ`
   curve, basis and certificate at `p`, `none` if some denominator is divisible by `p`. (The library's `Risch.GC.redQ`,
@@ -3388,7 +3388,27 @@ are no stand-ins.
 `check_failure_sites.py … --section "17.6 Prototype and pre-sign-off checklist" --draft
 ~/scratch/adr65/c5/draft/Draft.lean`: "failure-site check passed (3 rows)", exit 0.
 
-**8. Mutation table:** MUTTABLE
+**8. Mutation table** (`python3 scripts/mutate_common.py ~/scratch/adr65/c5/mutants.json --root <worktree> --timeout 300`;
+exit 0; log `draft-v1-frozen/mut3.log`):
+
+| mutant | result |
+|---|---|
+| M1 `redRat` ignores the denominator test | caught (1 `#guard`) |
+| M2 `goodRedC` accepts a non-integral reduction | caught (7) |
+| M3 `goodRedC` drops the certificate at infinity (`checkMax` only) | caught (1) |
+| M4 the search allows `p = 2` | caught (1: `y³ = x` is good at 2, and the search must still return 5) |
+| M5 the search skips the reduction test | caught (2) |
+| M6 `searchFrom` never advances | caught by the 300 s timeout; its value-level guard fails on its own (1) |
+| M7 `redP` drops the constant term | caught by timeout; its value-level guard fails on its own (1) |
+| M8 `redMC` passes `e + 1` | caught by timeout; its value-level guard fails on its own (1) |
+
+Summary: 8 caught, 0 survivors.
+- **v1's first run** had two survivors, M1 and M4:
+  - M4: every test curve was bad at 2, until `y³ = x`, which is good at 2, was added;
+  - M1: the garbage reduction then failed `checkAccept` anyway, until a direct `redRat` guard was added.
+- **M6–M8 are caught only by timeout in the harness**, because the end-to-end guards hang under them and the harness
+  counts nothing from a killed compile. Each has a value-level guard, placed first in `Tests.lean`. Compiled against
+  those guards alone, each mutant fails exactly one (`~/scratch/adr65/c5/draft/val_M{6,7,8}.lean`).
 
 **Memory and time** (draft and tests): 27 s, 4.0 GB peak RSS. A first version of `primeSearchC` scanned
 `List.range (badBound + 3)` and used 20 GB, because `badBound` is huge; the fuel loop fixes this.
