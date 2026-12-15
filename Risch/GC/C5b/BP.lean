@@ -190,6 +190,96 @@ theorem norm_chi_wO_le (i : Fin C.n) : ‖χ (wO hA i)‖ ≤ 1 := by
   refine Risch.AlgC.M4.norm_le_one_of_root_Cp _ ((Matrix.charpoly_monic _).map _) (fun k => ?_) _ hCH
   rw [coeff_map]; exact norm_evAt_le t₀ ht _
 
+include hgood hxA ht hχx in
+/-- `χ̂` maps elements `≡ 0 mod (p, t)` into the open disc. -/
+theorem norm_chiHat_lt (u : TabAlg (tabZp hA hgood σ xA hxA))
+    (hu : ∀ m, Risch.AlgC.M4.redPS (TabAlg.coord u m) = 0) : ‖chiHat R σ hA hgood xA hxA χ t₀ ht hχx u‖ < 1 := by
+  show ‖∑ i, evAt t₀ ht (TabAlg.coord u i) * χ (wO hA i)‖ < 1
+  refine Finset.sum_induction _ (fun x : ℂ_[R.p] => ‖x‖ < 1)
+    (fun a b ha hb => lt_of_le_of_lt (IsUltrametricDist.norm_add_le_max a b) (max_lt ha hb)) (by simp)
+    fun i _ => ?_
+  rw [norm_mul]
+  calc ‖evAt t₀ ht (TabAlg.coord u i)‖ * ‖χ (wO hA i)‖ ≤ ‖evAt t₀ ht (TabAlg.coord u i)‖ * 1 :=
+        mul_le_mul_of_nonneg_left (norm_chi_wO_le R σ hA hgood xA hxA χ t₀ ht hχx i) (norm_nonneg _)
+    _ < 1 := by rw [mul_one]; exact norm_evAt_lt t₀ ht _ (hu i)
+
+include hgood hxA ht hχx in
+theorem norm_chiHat_le (u : TabAlg (tabZp hA hgood σ xA hxA)) : ‖chiHat R σ hA hgood xA hxA χ t₀ ht hχx u‖ ≤ 1 := by
+  show ‖∑ i, evAt t₀ ht (TabAlg.coord u i) * χ (wO hA i)‖ ≤ 1
+  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg zero_le_one fun i _ => ?_
+  rw [norm_mul]
+  exact mul_le_one₀ (norm_evAt_le t₀ ht _) (norm_nonneg _) (norm_chi_wO_le R σ hA hgood xA hxA χ t₀ ht hχx i)
+
+theorem map_algebraMap_redPS (r : PowerSeries ℤ_[R.p]) :
+    TabAlg.map (Risch.AlgC.M4.redPS (p := R.p)) (algebraMap _ (TabAlg (tabZp hA hgood σ xA hxA)) r) =
+      algebraMap (ZMod R.p) _ (Risch.AlgC.M4.redPS r) := by
+  refine TabAlg.ext fun m => ?_
+  rw [TabAlg.coord_map, Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, TabAlg.coord_smul,
+    TabAlg.coord_smul, map_mul, TabAlg.coord_one, TabAlg.coord_one,
+    show ((tabZp hA hgood σ xA hxA).map (Risch.AlgC.M4.redPS (p := R.p))).z = (tabZp hA hgood σ xA hxA).z from rfl]
+  split_ifs <;> simp
+
+include hR hxA in
+theorem norm_thetaA_le (a : List ℚ) (ha : ∀ i, ‖σ (a.getD i 0)‖ ≤ 1) (θ : List (Poly ℚ))
+    (hθ : ∀ i j, ‖σ ((tp (lget θ i)).coeff j)‖ ≤ 1) : ‖σ (thetaA C.n xA θ a)‖ ≤ 1 := by
+  rw [← mem_zpSub R σ, thetaA, Risch.GC.list_sum_range]
+  refine Subring.sum_mem _ fun i _ => (zpSub R σ).mul_mem ?_ ((mem_zpSub R σ).2 (ha i))
+  rw [mem_zpSub, CPolynomial.eval_toPoly]
+  exact norm_eval_le R σ _ (hθ i) xA hxA
+
+include hR in
+/-- **B3.3**: `χ̂(ε₀) = 1`, from the separator and `|χ(θ) − θ(A)| < 1`. -/
+theorem chiHat_eps (a : List ℚ) (ha : ∀ i, ‖σ (a.getD i 0)‖ ≤ 1) (ε : List (ZMod R.p)) (θ : List (Poly ℚ))
+    (η : List (ZMod R.p)) (hS : checkSep R C.n mc xA a ε θ η = true) (θO : Risch.GC.K.OC C)
+    (hθO : (θO : FF C) = ∑ i : Fin C.n, algebraMap (Polynomial ℚ) (FF C) (tp (lget θ i)) * B.elemR C i)
+    (ε₀ : TabAlg (tabZp hA hgood σ xA hxA)) (hidem : ε₀ * ε₀ = ε₀)
+    (hred : TabAlg.map (Risch.AlgC.M4.redPS (p := R.p)) ε₀ = ofL R σ hA hgood xA hxA ε)
+    (hθχ : ‖χ θO - Risch.AlgC.M4.embC σ (thetaA C.n xA θ a)‖ < 1) :
+    chiHat R σ hA hgood xA hxA χ t₀ ht hχx ε₀ = 1 := by
+  have hθ := theta_int R σ hR (mc := mc) xA a ε θ η hS
+  have hTA := norm_thetaA_le R σ hR (C := C) xA hxA a ha θ hθ
+  set χh := chiHat R σ hA hgood xA hxA χ t₀ ht hχx
+  set etaL : TabAlg (tabZp hA hgood σ xA hxA) :=
+    TabAlg.ofCoord fun i => PowerSeries.C ((η.getD i 0).val : ℤ_[R.p])
+  set lamL : PowerSeries ℤ_[R.p] := PowerSeries.C (Risch.AlgC.M4.toZp (σ (thetaA C.n xA θ a)))
+  set u := (thetaHat R σ hA hgood xA hxA θ - algebraMap _ _ lamL) * etaL - (1 - ε₀)
+  have hetaL : TabAlg.map (Risch.AlgC.M4.redPS (p := R.p)) etaL = ofL R σ hA hgood xA hxA η :=
+    TabAlg.ext fun m => redPS_lift _
+  have hlam : Risch.AlgC.M4.redPS lamL = R.res (thetaA C.n xA θ a) := by
+    show PadicInt.toZMod (PowerSeries.constantCoeff (PowerSeries.C _)) = _
+    rw [PowerSeries.constantCoeff_C, Risch.AlgC.M4.toZMod_toZp R σ hR _ hTA]
+  have hu0 : TabAlg.map (Risch.AlgC.M4.redPS (p := R.p)) u = 0 := by
+    rw [map_sub, map_mul, map_sub, map_algebraMap_redPS, hlam, hetaL, map_sub, map_one, hred,
+      sep_of_check R σ hR hA hgood xA hxA a ε θ η hS, sub_self]
+  have hlt := norm_chiHat_lt R σ hA hgood xA hxA χ t₀ ht hχx u fun m => by
+    have := congrArg (fun v => TabAlg.coord v m) hu0
+    simpa [TabAlg.coord_map] using this
+  have hθh : χh (thetaHat R σ hA hgood xA hxA θ) = χ θO :=
+    chiHat_psiHat R σ hA hgood xA hxA χ t₀ ht hχx θO (fun i => tp (lget θ i))
+      (by unfold InB; rw [hθO]; exact Finset.sum_congr rfl fun i _ => (Algebra.smul_def _ _).symm)
+      (fun i j => hθ i j)
+  have hlamh : χh (algebraMap _ _ lamL) = Risch.AlgC.M4.embC σ (thetaA C.n xA θ a) := by
+    rw [Algebra.algebraMap_eq_smul_one, chiHat_smul, map_one, mul_one,
+      show lamL = ((Polynomial.C (Risch.AlgC.M4.toZp (σ (thetaA C.n xA θ a))) : ℤ_[R.p][X]) : PowerSeries ℤ_[R.p])
+        from (Polynomial.coe_C _).symm, evAt_coe, Polynomial.map_C, eval_C, Risch.AlgC.M4.jz_toZp σ _ hTA]
+  have hval : χh u = (χ θO - Risch.AlgC.M4.embC σ (thetaA C.n xA θ a)) * χh etaL - (1 - χh ε₀) := by
+    simp only [u, map_sub, map_mul, map_one, hθh, hlamh]
+  rw [hval] at hlt
+  have hfirst : ‖(χ θO - Risch.AlgC.M4.embC σ (thetaA C.n xA θ a)) * χh etaL‖ < 1 := by
+    rw [norm_mul]
+    exact lt_of_le_of_lt (mul_le_of_le_one_right (norm_nonneg _)
+      (norm_chiHat_le R σ hA hgood xA hxA χ t₀ ht hχx etaL)) hθχ
+  have h1 : ‖1 - χh ε₀‖ < 1 := by
+    have : 1 - χh ε₀ = (χ θO - Risch.AlgC.M4.embC σ (thetaA C.n xA θ a)) * χh etaL -
+        ((χ θO - Risch.AlgC.M4.embC σ (thetaA C.n xA θ a)) * χh etaL - (1 - χh ε₀)) := by ring
+    rw [this, sub_eq_add_neg]
+    exact lt_of_le_of_lt (IsUltrametricDist.norm_add_le_max _ _) (max_lt hfirst (by rwa [norm_neg]))
+  have hid : IsIdempotentElem (χh ε₀) := by
+    show χh ε₀ * χh ε₀ = χh ε₀; rw [← map_mul, hidem]
+  refine (IsIdempotentElem.iff_eq_zero_or_one.1 hid).resolve_left fun h0 => ?_
+  rw [h0, sub_zero, norm_one] at h1
+  exact lt_irrefl _ h1
+
 end Point
 
 end Risch.GC.C5b
