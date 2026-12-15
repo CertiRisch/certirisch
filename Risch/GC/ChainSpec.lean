@@ -5,7 +5,9 @@ import Risch.GC.K.OrderGlue
 # C1, P4b: the chain producer meets (c4′) (ADR 0065 §11.4, D-C1-1)
 
 `MaxCert.withChain` (`Risch/GC/ChainProd.lean`, untrusted) builds levels `L₀ = G`, `L_{j+1}` = a basis of the span
-of the products `G_a · L_j[b]` (`spanBasis`), with witnesses the products' coordinates. This file proves that,
+of the products `G_a · L_j[b]` reduced by `p`, together with the rows `p·eᵢ` (`spanBasis` on `modpList`: the level
+`Iʲ⁺¹ + pΛ`, ADR 0065 amendment C, F1), with witnesses `witP` (`witP_coords`). Every level then lies in the span of
+the products of `j + 1` generators plus `pΛ` (`lev_span`). This file proves that,
 under (H) — every product of `N + 1` generators (in the left-fold order the chain uses, `prodF`) has all
 coordinates divisible by `c.p`, for some `N ≤ n² + 2` — the chain it returns passes `checkChain`, and that
 `withChain` changes only `k`, `ch`, `chW`. Everything is stated on coordinate vectors over `Poly K` with `cmul c n`
@@ -247,12 +249,15 @@ def chainProds (c : MaxCert K) (n : ℕ) (G L : List (List (Poly K))) : List (Li
 /-- Level `j` (level 0 is `G`). -/
 def lev (c : MaxCert K) (n : ℕ) (G : List (List (Poly K))) : ℕ → List (List (Poly K))
   | 0 => G
-  | j + 1 => (spanBasis n (chainProds c n G (lev c n G j))).1
+  | j + 1 => (spanBasis n (modpList c.p n (chainProds c n G (lev c n G j)))).1
 
 /-- The witnesses from level `j` to level `j + 1`. -/
 def wit (c : MaxCert K) (n : ℕ) (G : List (List (Poly K))) (j : ℕ) : List (List (List (Poly K))) :=
   (List.range n).map fun a => (List.range (lev c n G j).length).map fun b =>
-    (spanBasis n (chainProds c n G (lev c n G j))).2 (cmul c n (G.getD a []) ((lev c n G j).getD b []))
+    witP c.p n (spanBasis n (modpList c.p n (chainProds c n G (lev c n G j)))).2
+      ((pRows c.p n).map (spanBasis n (modpList c.p n (chainProds c n G (lev c n G j)))).2)
+      (spanBasis n (modpList c.p n (chainProds c n G (lev c n G j)))).1.length
+      (cmul c n (G.getD a []) ((lev c n G j).getD b []))
 
 /-- `mkChain`'s stopping test. -/
 def stopP (c : MaxCert K) (L : List (List (Poly K))) : Bool := L.all (fun v => v.all fun x => x % c.p == 0)
@@ -295,6 +300,50 @@ theorem mkChain_lev (c : MaxCert K) (n : ℕ) (G : List (List (Poly K))) :
 
 /-! ## The levels span the products -/
 
+/-- Vectors all of whose coordinates `c.p` divides. -/
+def pDvd (c : MaxCert K) (n : ℕ) : Submodule (Poly K) (Fin n → Poly K) where
+  carrier := {x | ∀ s, c.p ∣ x s}
+  add_mem' hx hy s := dvd_add (hx s) (hy s)
+  zero_mem' _ := dvd_zero _
+  smul_mem' r _ hx s := (hx s).mul_left r
+
+/-- The product map preserves `pΛ` (the structure constants are polynomial). -/
+lemma cmulL_pDvd (c : MaxCert K) (n : ℕ) (u : List (Poly K)) {x : Fin n → Poly K} (hx : x ∈ pDvd c n) :
+    cmulL c n u x ∈ pDvd c n := fun s => by
+  show c.p ∣ ∑ i : Fin n, ∑ j : Fin n, lget u i * x j * m3 c i j s
+  exact Finset.dvd_sum fun i _ => Finset.dvd_sum fun j _ => ((hx j).mul_left _).mul_right _
+
+lemma remP_zero (p : Poly K) : remP p 0 = 0 := by
+  apply CPolynomial.toPoly_injective
+  rw [remP, CPolynomial.toPoly_sub, CPolynomial.toPoly_mul,
+    show ((0 / p : Poly K) : Polynomial K) = ((0 : Poly K) : Polynomial K) / (p : Polynomial K) from
+      CPolynomial.div_toPoly_eq_div 0 p, CPolynomial.toPoly_zero, EuclideanDomain.zero_div, zero_mul, sub_zero]
+
+lemma remP_add (p x : Poly K) : remP p x + x / p * p = x := by rw [remP, sub_add_cancel]
+
+lemma lget_map_remP (p : Poly K) (v : List (Poly K)) (s : ℕ) : lget (v.map (remP p)) s = remP p (lget v s) := by
+  simp only [lget, List.getD_eq_getElem?_getD, List.getElem?_map]
+  cases v[s]? <;> simp [remP_zero]
+
+lemma cvec_map_remP (p : Poly K) (n : ℕ) (v : List (Poly K)) :
+    cvec n (v.map (remP p)) = cvec n v - fun s : Fin n => lget v s / p * p := by
+  funext s; simp only [cvec, Pi.sub_apply, lget_map_remP, remP]
+
+omit [DecidableEq K] in
+lemma lget_pRows (p : Poly K) (n i t : ℕ) (hi : i < n) (ht : t < n) :
+    lget ((pRows p n).getD i []) t = if i = t then p else 0 := by
+  simp [pRows, lget, List.getD_eq_getElem?_getD, hi, ht]
+
+lemma pRows_mem_pDvd (c : MaxCert K) (n : ℕ) {v : List (Poly K)} (hv : v ∈ pRows c.p n) : cvec n v ∈ pDvd c n := by
+  intro s
+  simp only [pRows, List.mem_map, List.mem_range] at hv
+  obtain ⟨i, hi, rfl⟩ := hv
+  have hs := s.2
+  simp only [cvec, lget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hs, Option.map_some,
+    Option.getD_some]
+  split_ifs <;> simp
+
+
 lemma mem_chainProds {c : MaxCert K} {n : ℕ} {G L : List (List (Poly K))} {v : List (Poly K)}
     (hv : v ∈ chainProds c n G L) :
     ∃ a < n, ∃ b < L.length, v = cmul c n (G.getD a []) (L.getD b []) := by
@@ -309,39 +358,50 @@ lemma getD_mem {α : Type*} {L : List α} {d : α} {q : ℕ} (hq : q < L.length)
 def prodSpan (c : MaxCert K) (n : ℕ) (G : List (List (Poly K))) (j : ℕ) : Submodule (Poly K) (Fin n → Poly K) :=
   Submodule.span (Poly K) (Set.range fun f : Fin (j + 1) → Fin n => cvec n (prodF c n G j f))
 
+/-- The products of `G_a` with an element of `prodSpan j ⊔ pΛ` lie in `prodSpan (j + 1) ⊔ pΛ`. -/
+lemma cmulL_sup (c : MaxCert K) (n : ℕ) (G : List (List (Poly K))) (j : ℕ) (a : ℕ) (ha : a < n) (hG : G.length = n)
+    {x : Fin n → Poly K} (hx : x ∈ prodSpan c n G j ⊔ pDvd c n) :
+    cmulL c n (G.getD a []) x ∈ prodSpan c n G (j + 1) ⊔ pDvd c n := by
+  have hmap : cmulL c n (G.getD a []) x ∈ (prodSpan c n G j ⊔ pDvd c n).map (cmulL c n (G.getD a [])) :=
+    Submodule.mem_map_of_mem hx
+  rw [Submodule.map_sup] at hmap
+  have h1 : (prodSpan c n G j).map (cmulL c n (G.getD a [])) ≤ prodSpan c n G (j + 1) := by
+    rw [prodSpan, Submodule.map_span]
+    refine Submodule.span_le.2 ?_
+    rintro _ ⟨_, ⟨f, rfl⟩, rfl⟩
+    refine Submodule.subset_span ⟨Fin.cons ⟨a, ha⟩ f, ?_⟩
+    simp only [prodF, Fin.cons_zero, Fin.tail_cons, cmulL_cvec]
+  have h2 : (pDvd c n).map (cmulL c n (G.getD a [])) ≤ pDvd c n := by
+    rintro _ ⟨y, hy, rfl⟩
+    exact cmulL_pDvd c n _ hy
+  exact sup_le_sup h1 h2 hmap
+
+/-- **The levels lie in the products' span plus `pΛ`** (amendment C, F1). -/
 theorem lev_span (c : MaxCert K) (n : ℕ) (G : List (List (Poly K))) (hG : G.length = n) :
-    ∀ j, ∀ g ∈ lev c n G j, cvec n g ∈ prodSpan c n G j := by
+    ∀ j, ∀ g ∈ lev c n G j, cvec n g ∈ prodSpan c n G j ⊔ pDvd c n := by
   intro j
   induction j with
   | zero =>
     intro g hg
     obtain ⟨a, ha, rfl⟩ := List.mem_iff_getElem.1 hg
-    refine Submodule.subset_span ⟨fun _ => ⟨a, hG ▸ ha⟩, ?_⟩
+    refine Submodule.mem_sup_left (Submodule.subset_span ⟨fun _ => ⟨a, hG ▸ ha⟩, ?_⟩)
     exact congrArg (cvec n) (List.getD_eq_getElem _ _ ha)
   | succ j ih =>
     intro g hg
     refine Submodule.span_le.2 ?_ (spanBasis_span n _ g hg)
     rintro _ ⟨q, rfl⟩
-    obtain ⟨a, ha, b, hb, hv⟩ := mem_chainProds (getD_mem (d := []) q.2)
-    dsimp only
-    rw [hv, ← cmulL_cvec]
-    have hL : cvec n ((lev c n G j).getD b []) ∈ prodSpan c n G j := ih _ (getD_mem hb)
-    have hmap : cmulL c n (G.getD a []) (cvec n ((lev c n G j).getD b [])) ∈
-        (prodSpan c n G j).map (cmulL c n (G.getD a [])) := Submodule.mem_map_of_mem hL
-    rw [prodSpan, Submodule.map_span] at hmap
-    refine Submodule.span_le.2 ?_ hmap
-    rintro _ ⟨_, ⟨f, rfl⟩, rfl⟩
-    refine Submodule.subset_span ⟨Fin.cons ⟨a, ha⟩ f, ?_⟩
-    simp only [prodF, Fin.cons_zero, Fin.tail_cons, cmulL_cvec]
+    have hq := getD_mem (d := ([] : List (Poly K))) q.2
+    rcases List.mem_append.1 hq with hq1 | hpr
+    · obtain ⟨v, hv, hve⟩ := List.mem_map.1 hq1
+      dsimp only
+      rw [← hve, cvec_map_remP]
+      obtain ⟨a, ha, b, hb, rfl⟩ := mem_chainProds hv
+      refine Submodule.sub_mem _ ?_ (Submodule.mem_sup_right fun s => dvd_mul_left _ _)
+      rw [← cmulL_cvec]
+      exact cmulL_sup c n G j a ha hG (ih _ (getD_mem hb))
+    · exact Submodule.mem_sup_right (pRows_mem_pDvd c n hpr)
 
 /-! ## Divisibility by `p` -/
-
-/-- Vectors all of whose coordinates `c.p` divides. -/
-def pDvd (c : MaxCert K) (n : ℕ) : Submodule (Poly K) (Fin n → Poly K) where
-  carrier := {x | ∀ s, c.p ∣ x s}
-  add_mem' hx hy s := dvd_add (hx s) (hy s)
-  zero_mem' _ := dvd_zero _
-  smul_mem' r _ hx s := (hx s).mul_left r
 
 lemma mod_eq_zero_of_dvd {x p : Poly K} (h : p ∣ x) : x % p = 0 := by
   apply CPolynomial.toPoly_injective
@@ -360,7 +420,8 @@ theorem stopP_of_H (c : MaxCert K) (n : ℕ) (G : List (List (Poly K))) (hG : G.
     (hGl : ∀ g ∈ G, g.length = n) (N : ℕ)
     (H : ∀ f : Fin (N + 1) → Fin n, ∀ s : Fin n, c.p ∣ lget (prodF c n G N f) s) :
     stopP c (lev c n G N) = true := by
-  have hle : prodSpan c n G N ≤ pDvd c n := by
+  have hle : prodSpan c n G N ⊔ pDvd c n ≤ pDvd c n := by
+    refine sup_le ?_ le_rfl
     rw [prodSpan, Submodule.span_le]
     rintro _ ⟨f, rfl⟩
     exact H f
@@ -405,6 +466,40 @@ lemma chLevel_lev (c : MaxCert K) (n : ℕ) (G : List (List (Poly K))) (k j : �
     rw [List.getD_eq_getElem _ _ (by simp; omega)]
     simp
 
+lemma chainLget_range (g : ℕ → Poly K) (m u : ℕ) (hu : u < m) : lget ((List.range m).map g) u = g u := by
+  simp [lget, List.getD_eq_getElem?_getD, hu]
+
+/-- **The witness identity** (amendment C, F1): over a level built from `modpList`, `witP`'s coordinates reproduce
+`v`, whenever `v` reduced by `p` is one of the spanned vectors. -/
+theorem witP_coords (p : Poly K) (n : ℕ) (P : List (List (Poly K))) (v : List (Poly K))
+    (hv : v.map (remP p) ∈ modpList p n P) (t : ℕ) (ht : t < n) :
+    ∑ u ∈ Finset.range (spanBasis n (modpList p n P)).1.length,
+        lget (witP p n (spanBasis n (modpList p n P)).2 ((pRows p n).map (spanBasis n (modpList p n P)).2)
+          (spanBasis n (modpList p n P)).1.length v) u * lget ((spanBasis n (modpList p n P)).1.getD u []) t =
+      lget v t := by
+  set Q := modpList p n P
+  set f := (spanBasis n Q).2
+  set L := (spanBasis n Q).1
+  have hrow : ∀ i < n, ∑ u ∈ Finset.range L.length, lget (((pRows p n).map f).getD i []) u * lget (L.getD u []) t =
+      if i = t then p else 0 := by
+    intro i hi
+    have hmem : (pRows p n).getD i [] ∈ Q :=
+      List.mem_append_right _ (getD_mem (by simpa [pRows] using hi))
+    have hget : ((pRows p n).map f).getD i [] = f ((pRows p n).getD i []) := by
+      rw [List.getD_eq_getElem _ _ (by simpa [pRows] using hi), List.getD_eq_getElem _ _ (by simpa [pRows] using hi)]
+      simp
+    rw [hget, spanBasis_coords n Q _ hmem t ht, lget_pRows p n i t hi ht]
+  have hw : ∀ u ∈ Finset.range L.length, lget (witP p n f ((pRows p n).map f) L.length v) u * lget (L.getD u []) t =
+      lget (f (v.map (remP p))) u * lget (L.getD u []) t +
+        ∑ i ∈ Finset.range n, lget v i / p * (lget (((pRows p n).map f).getD i []) u * lget (L.getD u []) t) := by
+    intro u hu
+    rw [witP, chainLget_range _ _ _ (Finset.mem_range.1 hu), sum_list_range, add_mul, Finset.sum_mul]
+    exact congrArg _ (Finset.sum_congr rfl fun i _ => by ring)
+  rw [Finset.sum_congr rfl hw, Finset.sum_add_distrib, spanBasis_coords n Q _ hv t ht, Finset.sum_comm]
+  rw [Finset.sum_congr rfl fun i hi => by rw [← Finset.mul_sum, hrow i (Finset.mem_range.1 hi)]]
+  simp only [mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_range, ht, if_true, lget_map_remP]
+  exact remP_add p _
+
 /-- **The levels and witnesses pass `checkChain`** once level `k` stops. -/
 theorem checkChain_lev (c : MaxCert K) (n : ℕ) (G : List (List (Poly K))) (hG : G.length = n)
     (hGl : ∀ g ∈ G, g.length = n) (k : ℕ) (hk : stopP c (lev c n G k) = true) :
@@ -418,17 +513,22 @@ theorem checkChain_lev (c : MaxCert K) (n : ℕ) (G : List (List (Poly K))) (hG 
     rw [chLevel_lev c n G k j hj.le] at hb ⊢
     rw [chLevel_lev c n G k (j + 1) hj]
     have hw : ((((List.range k).map (wit c n G)).getD j []).getD a []).getD b [] =
-        (spanBasis n (chainProds c n G (lev c n G j))).2 (cmul c n (G.getD a []) ((lev c n G j).getD b [])) := by
+        witP c.p n (spanBasis n (modpList c.p n (chainProds c n G (lev c n G j)))).2
+          ((pRows c.p n).map (spanBasis n (modpList c.p n (chainProds c n G (lev c n G j)))).2)
+          (spanBasis n (modpList c.p n (chainProds c n G (lev c n G j)))).1.length
+          (cmul c n (G.getD a []) ((lev c n G j).getD b [])) := by
       simp [wit, List.getD_eq_getElem?_getD, List.getElem?_range, hjk, ha, hb]
     rw [hw]
-    have hmem : cmul c n (G.getD a []) ((lev c n G j).getD b []) ∈ chainProds c n G (lev c n G j) := by
+    have hmem : (cmul c n (G.getD a []) ((lev c n G j).getD b [])).map (remP c.p) ∈
+        modpList c.p n (chainProds c n G (lev c n G j)) := by
+      refine List.mem_append_left _ (List.mem_map_of_mem ?_)
       simp only [chainProds, List.mem_flatMap, List.mem_range, List.mem_map]
       exact ⟨a, ha, b, hb, rfl⟩
-    refine ⟨spanBasis_snd_len n _ _, ?_⟩
+    refine ⟨by simp [witP, lev], ?_⟩
     simp only [leqN, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq, decide_eq_true_eq]
     refine ⟨⟨fun i hi => ?_, by rw [length_cmul]⟩, ?_⟩
     · rw [lget_foldl_ladd]
-      exact (spanBasis_coords n _ _ hmem i hi).symm
+      exact (witP_coords c.p n _ _ hmem i hi).symm
     · exact length_foldl_ladd _ _ n _ fun t ht => (spanBasis_fst_len n _ _ (getD_mem ht)).le
   · rw [chLevel_lev c n G k k le_rfl]
     intro v hv
