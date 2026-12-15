@@ -162,4 +162,102 @@ theorem checkRoots_sound {n : ℕ} (rs : RootSumX n) {rts : List (ℚ × ℚ)} (
   rw [List.toFinset_card_of_nodup hnd', List.length_map, hlen]
   exact hcard
 
+/-! ## Part 3: polynomial witnesses, their germs, their real values, and the no-root check -/
+
+/-- A polynomial in `x` with rational coefficients, read in level `n`. -/
+def polyLvl (n : ℕ) (q : Poly ℚ) : Lvl n :=
+  ((List.range (q.natDegree + 1)).map fun k => ((q.coeff k : ℚ) : Lvl n) * Lvl.x n ^ k).sum
+
+/-- Its complex function. -/
+noncomputable def evalC (q : Poly ℚ) (z : ℂ) : ℂ := ((CompPoly.CPolynomial.toPoly q).map (algebraMap ℚ ℂ)).eval z
+
+theorem list_range_sum' {R : Type*} [AddCommMonoid R] (f : ℕ → R) (N : ℕ) :
+    ((List.range N).map f).sum = ∑ i ∈ Finset.range N, f i := by
+  induction N with
+  | zero => simp
+  | succ N ih => rw [List.range_succ, List.map_append, List.sum_append, ih, Finset.sum_range_succ]; simp
+
+theorem polyLvl_eq (n : ℕ) (q : Poly ℚ) :
+    polyLvl n q = (CompPoly.CPolynomial.toPoly q).eval₂ (algebraMap ℚ (Lvl n)) (Lvl.x n) := by
+  rw [polyLvl, list_range_sum', Polynomial.eval₂_eq_sum_range' _
+    (lt_of_le_of_lt (le_of_eq (CompPoly.CPolynomial.natDegree_toPoly q).symm) (Nat.lt_succ_self _))]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [CompPoly.CPolynomial.coeff_toPoly, eq_ratCast]
+
+/-- A complex polynomial's function, as a germ: evaluation at `X`. -/
+theorem mk_polyEval {z₀ : ℂ} (p : ℂ[X]) (hp : AnalyticAt ℂ (fun z => p.eval z) z₀) :
+    mk z₀ (fun z => p.eval z) hp.meromorphicAt = p.eval₂ (algebraMap ℂ (M z₀)) (X z₀) := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp' hq' =>
+    have hpa : AnalyticAt ℂ (fun z => p.eval z) z₀ := (Polynomial.differentiable p).analyticAt z₀
+    have hqa : AnalyticAt ℂ (fun z => q.eval z) z₀ := (Polynomial.differentiable q).analyticAt z₀
+    rw [Polynomial.eval₂_add, ← hp' hpa, ← hq' hqa, mk_add, mk_eq_mk]
+    exact Filter.Eventually.of_forall fun z => by simp
+  | monomial k a =>
+    rw [Polynomial.eval₂_monomial]
+    show _ = mk z₀ (fun _ => a) (MeromorphicAt.const a z₀) * (mk z₀ id (MeromorphicAt.id z₀)) ^ k
+    rw [mk_pow, mk_mul, mk_eq_mk]
+    exact Filter.Eventually.of_forall fun z => by simp [Polynomial.eval_monomial]
+
+/-- **The germ of a witness.** A map reading `x` as `X` sends `polyLvl n q` to the germ of `evalC q`. -/
+theorem polyLvl_germ {n : ℕ} {z₀ : ℂ} (φ : Lvl n →+* M z₀) (hx : φ (Lvl.x n) = X z₀) (q : Poly ℚ) :
+    ∃ h : AnalyticAt ℂ (evalC q) z₀, φ (polyLvl n q) = mk z₀ (evalC q) h.meromorphicAt := by
+  have hA : AnalyticAt ℂ (evalC q) z₀ := (Polynomial.differentiable _).analyticAt z₀
+  refine ⟨hA, ?_⟩
+  rw [polyLvl_eq, Polynomial.hom_eval₂, hx]
+  have : φ.comp (algebraMap ℚ (Lvl n)) = (algebraMap ℂ (M z₀)).comp (algebraMap ℚ ℂ) := RingHom.ext_rat _ _
+  rw [this, ← Polynomial.eval₂_map, ← mk_polyEval _ hA]
+  rfl
+
+/-- The real reading of a witness. -/
+noncomputable def evalR (q : Poly ℚ) (t : ℝ) : ℝ := (toR q).eval t
+
+theorem evalC_ofReal (q : Poly ℚ) (t : ℝ) : evalC q t = (evalR q t : ℂ) := by
+  simp only [evalC, evalR, toR, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+    Polynomial.coe_mapRingHom, CompPoly.CPolynomial.ringEquiv_apply]
+  have : algebraMap ℚ ℂ = (algebraMap ℝ ℂ).comp (algebraMap ℚ ℝ) := RingHom.ext_rat _ _
+  rw [this, ← Polynomial.map_map, Polynomial.eval_map]
+  exact Polynomial.eval₂_at_apply (algebraMap ℝ ℂ) t
+
+/-- A witness as an expression: `Σ cₖ·xᵏ`. -/
+def polyE (q : Poly ℚ) : Risch.Build.Expr :=
+  ((List.range (q.natDegree + 1)).map fun k =>
+    (Risch.Build.Expr.mul (.rat (q.coeff k)) (.zpow .x k))).foldr .add (.rat 0)
+
+theorem realValAt_foldr_add (t : ℝ) (l : List Risch.Build.Expr) :
+    Risch.Interval.realValAt t (l.foldr .add (.rat 0)) = (l.map (Risch.Interval.realValAt t)).sum := by
+  induction l with
+  | nil => simp [Risch.Interval.realValAt]
+  | cons a l ih => simp only [List.foldr_cons, List.map_cons, List.sum_cons, Risch.Interval.realValAt, ih]
+
+theorem realValAt_polyE (q : Poly ℚ) (t : ℝ) : Risch.Interval.realValAt t (polyE q) = evalR q t := by
+  rw [polyE, realValAt_foldr_add, List.map_map, list_range_sum', evalR, toR, RingHom.comp_apply,
+    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, CompPoly.CPolynomial.ringEquiv_apply, Polynomial.coe_mapRingHom,
+    Polynomial.eval_map, Polynomial.eval₂_eq_sum_range' _
+      (lt_of_le_of_lt (le_of_eq (CompPoly.CPolynomial.natDegree_toPoly q).symm) (Nat.lt_succ_self _))]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  simp only [Function.comp_apply, Risch.Interval.realValAt, CompPoly.CPolynomial.coeff_toPoly, eq_ratCast,
+    zpow_natCast]
+
+/-- **D-NR (checker).** No root of `q` on `[l, u]`: the interval evaluator's enclosure excludes `0`. -/
+def noRootOn (prec : ℕ) (q : Poly ℚ) (l u : ℚ) : Bool :=
+  let I := Risch.Interval.evalIAt prec (Inclusion.Interval.Icc (Risch.Interval.dDown l prec)
+    (Risch.Interval.dUp u prec)) (polyE q)
+  Risch.Interval.posB I || Risch.Interval.negB I
+
+theorem mem_Icc_du {prec : ℕ} {l u : ℚ} {t : ℝ} (hl : (l : ℝ) ≤ t) (hu : t ≤ u) :
+    Risch.Interval.Mem t (Inclusion.Interval.Icc (Risch.Interval.dDown l prec) (Risch.Interval.dUp u prec)) := by
+  refine Risch.Interval.mem_Icc (fun c hc => ?_) (fun c hc => ?_) <;> cases hc
+  · exact Risch.Interval.dDown_le_real prec hl
+  · exact Risch.Interval.le_dUp_real prec hu
+
+theorem noRootOn_sound {prec : ℕ} {q : Poly ℚ} {l u : ℚ} (h : noRootOn prec q l u = true) {t : ℝ}
+    (hl : (l : ℝ) ≤ t) (hu : t ≤ u) : evalR q t ≠ 0 := by
+  have hm := Risch.Interval.evalIAt_mem prec (mem_Icc_du (prec := prec) hl hu) (polyE q)
+  rw [realValAt_polyE] at hm
+  simp only [noRootOn, Bool.or_eq_true] at h
+  rcases h with h | h
+  · exact (Risch.Interval.posB_spec hm h).ne'
+  · exact (Risch.Interval.negB_spec hm h).ne
+
 end Risch.Analytic.A6r
