@@ -197,25 +197,25 @@ example : type_of% @algAnti_interval_integral = type_of% @_root_.Risch.Analytic.
 #same_binders algAnti_interval_integral _root_.Risch.Analytic.A6r.algAnti_interval_integral
 
 -- RiobooChain.hasDerivAt
-theorem RiobooChain_hasDerivAt :
+theorem RiobooChain.hasDerivAt :
     ∀ {A B : ℝ[X]} {Ps : List ℝ[X]} (hc : RiobooChain A B Ps) {x : ℝ}
     (hx : A.eval x ≠ 0 ∨ B.eval x ≠ 0),
     HasDerivAt (atanSum Ps)
       ((B.eval x * (derivative A).eval x - A.eval x * (derivative B).eval x) / (A.eval x ^ 2 + B.eval x ^ 2)) x :=
   @_root_.Risch.Analytic.A6r.RiobooChain.hasDerivAt
-example : type_of% @RiobooChain_hasDerivAt = type_of% @_root_.Risch.Analytic.A6r.RiobooChain.hasDerivAt := rfl
-#same_binders RiobooChain_hasDerivAt _root_.Risch.Analytic.A6r.RiobooChain.hasDerivAt
+example : type_of% @RiobooChain.hasDerivAt = type_of% @_root_.Risch.Analytic.A6r.RiobooChain.hasDerivAt := rfl
+#same_binders RiobooChain.hasDerivAt _root_.Risch.Analytic.A6r.RiobooChain.hasDerivAt
 
 -- RiobooChain.contArg
-theorem RiobooChain_contArg :
+theorem RiobooChain.contArg :
     ∀ {A B : ℝ[X]} {Ps : List ℝ[X]} (hc : RiobooChain A B Ps) {J : Set ℝ}
     (hJc : IsPreconnected J) {g : ℝ → ℝ} (hg : ContinuousOn g J)
     (h0 : ∀ x ∈ J, A.eval (g x) ≠ 0 ∨ B.eval (g x) ≠ 0),
     ∃ c : ℝ, ContArg J (fun x => ((A.eval (g x) : ℝ) : ℂ) + ((B.eval (g x) : ℝ) : ℂ) * Complex.I)
       (fun x => c - atanSum Ps (g x)) :=
   @_root_.Risch.Analytic.A6r.RiobooChain.contArg
-example : type_of% @RiobooChain_contArg = type_of% @_root_.Risch.Analytic.A6r.RiobooChain.contArg := rfl
-#same_binders RiobooChain_contArg _root_.Risch.Analytic.A6r.RiobooChain.contArg
+example : type_of% @RiobooChain.contArg = type_of% @_root_.Risch.Analytic.A6r.RiobooChain.contArg := rfl
+#same_binders RiobooChain.contArg _root_.Risch.Analytic.A6r.RiobooChain.contArg
 
 -- riobooChain_exists
 theorem riobooChain_exists :
