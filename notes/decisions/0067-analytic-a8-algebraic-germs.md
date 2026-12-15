@@ -899,3 +899,11 @@ ADR 0068.
    non-vacuity everywhere), or P + J (needed for ADR 0068's interval extension).
 3. **Where AC-2a-P lives:** ADR 0068 (recommended: it is AC-2a's generalization) or ADR 0067.
 4. **Stop rule:** A8-B′ as its own stage (recommended), or under A8's existing ~2,800.
+
+### 20.7 The lead's decisions (2026-12-14)
+
+(1) A8-B′ is unblocked now; it runs alongside class C. (2) Scope: both branches at a point (A8-B′-P) and continuation
+along an interval (A8-B′-J). (3) The AC-2a extension (AC-2a-P) lives in ADR 0068. (4) A8-B′ has its own stop rule:
+the upper bound + 15%. Before the full draft: resolve the two risks (§20.5: local uniqueness / nearby
+differentiability from Mathlib's implicit function; continuity of polynomial roots on the pin) and report if either
+needs a workaround; then the Lean draft for sign-off, after the AC-3 gate and the README coordination.
