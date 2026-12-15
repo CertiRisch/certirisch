@@ -2779,8 +2779,8 @@ C4b (residue-free) is estimated separately at its design: 1,500–3,000.
 | C6-4 | the semantic link of C4's algebraic statements: every `DPlace` of a realization corresponds to one of C2's places, with `res` equal to the reading (GI's `GReal.complete`, `res_fin_read`/`res_inf_read`) | C4 (D-C4-4) | needs C6-3 | 600–1,200 |
 | C6-5 | the residue-free path C4b, if it is not built before C6 | C4 (D-C4-0) | its own design | 1,500–3,000 |
 | C6-6 | Liouville with zero residues: on a residue-free input with no algebraic antiderivative, `∫r dx` is not elementary (the logarithmic part vanishes) | C4b (D-C4b-3) | semantic, like C6-4 | 300–700 (M4's P5 `completeOn_M40` argument, restated) |
-| C6-7 | Theorem CK′ (and C5a's good reduction) over the `Kᵢ`, if C6's R-B path needs it there | C5 (D-C5-4, proposed) | C5 is over `ℚ`, like C2 and C4 | to be sized with C6-1 |
-| **total** | C6-1 to C6-6 | | | **4,850–10,300** (without C6-5, which C4b's build now covers: **3,350–7,300**) |
+| C6-7 | Theorem CK′ (and C5a's good reduction) over the `Kᵢ`, if C6's R-B path needs it there | C5 (D-C5-4) | C5 is over `ℚ`, like C2 and C4 | 2,000–5,000 (rough: C5a and C5b's statements over a number field, with C6-1's places; to be redone with C6-1) |
+| **total** | C6-1 to C6-7 | | | **6,850–15,300** (without C6-5, which C4b's build now covers: **5,350–12,300**; C6-7 added 2026-12-14, D-C5-4) |
 
 **(b) Scoping O-C6-1.** `AbsIrr C` is defined as
 `Irreducible (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))`, irreducibility in `K̄[x][y]`
@@ -3442,3 +3442,21 @@ Summary: 8 caught, 0 survivors.
 - **D-C5-4.** `ℚ` only, as C2 and C4. CK′ over the `Kᵢ` is added to §15.9's list as C6-7 (its size to be redone with
   C6-1).
 - **Obligations:** O3 and O4 are in C5a (S2, S1). O1 and O5 are in C5b.
+
+### 17.9 Sign-off (2026-12-14)
+
+**Decided by the lead (2026-12-14):**
+- **D-C5-0** (split into C5a, C5b, C5c) approved.
+- **D-C5-1** (HC4 as one reduced `checkAccept` over `ZMod p`) approved.
+- **D-C5-2** (a characteristic-free companion; `accept_sound` unchanged) approved.
+- **D-C5-3:** C5c stays in C5, with the revised estimate (16,000–31,600) as the reference. Each sub-stage gets its own
+  stop rule at its design. C5a's is 30 % over §17.7's upper estimate: 4,810 lines.
+- **D-C5-4** (`ℚ` only; CK′ over the `Kᵢ` as C6-7) approved. C6-7 is added to §15.9's running total.
+
+For C5a's build, the lead asked for two things:
+1. the harness must catch M6–M8 by a guard, not only by timeout (for example with smaller inputs);
+2. the forgery that is `p`-integral but fails the reduced `checkMax` stays an open item. If none can exist, the build
+   says why.
+
+Then §17 merges docs-only, with the C4b status line, and C5a is built.
+
