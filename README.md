@@ -244,7 +244,8 @@ with an elementary germ there.
   - `risch_notElementary_on` (*pinned*): `risch` on towers, through a differential map of the tower
     into the germs at a point of `J`;
   - `algC_notElementary_on` (*pinned*): the algebraic milestones 1–4, at a branch of `y` at a point
-    of `J`;
+    of `J`. For milestone 4's class-P curves the branch is taken as given: none is constructed yet
+    (A8-B′);
   - `routeExpr6_notElementary_on` (*pinned*): routed algebraic expressions;
   - `routeTrig3_notElementary_on` (*pinned*): the trig route.
 - **Controls on `ElementaryOn`.** It is neither vacuous nor too strict:
