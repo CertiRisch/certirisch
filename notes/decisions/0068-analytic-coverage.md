@@ -439,6 +439,7 @@ parametric towers at real `κ` (A6a's `run_gens`, for `FQ`). **Size:** 800–1,5
 | **A8-B′** (branch existence on class-P plane curves) | blocked until class C's C2 | the lead's ADR 0067 decision (3): C2's branch producers. Then AC-2a extends to milestone 4's class-P part | not estimated |
 | **class C** (T15) | blocked until class C has answers | A8-G's `germ_holds` is curve-generic and applies as soon as class C's `AlgResult2` answers exist; it also needs A8-B′ | small once answers exist (instances only) |
 | **`integrateK` (a) on general number fields** | later (option) | `kbridge` over `σ : K →+* ℂ` | 300–600 |
+| **AC-3a on out-of-class rescaled answers** | not covered (the lead, 2026-12-14, option (a)) | a certificate with a rescaled exp generator (`genE` scale `d ≥ 2`) has its generator `e^{a/d}` outside the values field: e.g. `e^{2x}` in the field and `e^{x}` not. The values-field restriction then fails `CertInA`'s division clause (§12.1), and no other structure on the values field repairs it. In class the builder never rescales (`reached_scale`), so this affects only out-of-class answers. Unblocked by the fallback (§12.2 (b)): soundness on fields algebraic over the values field, which touches S2b's proofs | 1,000 or more |
 | **continuity polish** | shelved (ADR 0066 §19) | A6d-1b (floor-and-period formula), A6r (Rioboo, as a witness), Jeffrey–Rich rectification (unverified source), certified rewrites | not counted |
 
 ## 6. Decisions for the lead
@@ -1055,3 +1056,108 @@ The restriction route proves AC-3a exactly for answers whose certificate has uni
 
 Recommendation: (a). It covers every in-class answer, if the connecting lemma holds; out-of-class rescaled answers stay
 silent, recorded as a stand-in. (b) only if the lead wants rescaled answers covered.
+
+### 12.3 The lead's choice and the invariant confirmed (2026-12-14)
+
+The lead chose (a): state AC-3a for unit-scale answers, with the connecting lemma from `rn.scale = []` for in-class
+runs, after confirming the invariant reaches the final certificate. Out-of-class rescaled answers are recorded as not
+covered (§5).
+
+**Confirmed, by proof** (the draft's `ScaleCheck` part, all three standard axioms only, checked with
+`lake env lean` against `main`'s tree):
+- `bstep_scale`: a builder step appends annotations whose `genE` scale is `lookD rn.scale p 1` (the one construction
+  site, `Builder.lean`'s exp step; the log rewrite's annotation is `rwL`, `logConstAnn_rwL`; witness pushes are `genW`).
+- `bpass_scale`: so every `genE` of a pass's annotations has the run's scale at its position.
+- `buildC_unitScales`: if every reached choice has `rn.scale = []`, every `genE` of the built certificate has `d = 1`
+  (the candidates are pass 1's or pass 2's certificates, `pickC_mem`; pass 2 runs with pass 1's `rn.scale`).
+- `reached_scale_S2bIn`: on `S2bIn` inputs every reached choice has `rn.scale = []` (`reached_scale`, TB L5, at the
+  class's own witness point).
+- `runE_unitScales` (**AC-3a-C**, proved): every certificate `runE`'s answers carry is the builder's (`zrDyn =
+  zrNone`, as `integrateE_genB`), hence unit-scale on `S2bIn` inputs.
+
+## 13. AC-3: draft v1 (2026-12-14), for sign-off
+
+Lean draft: `notes/research/analytic-model/adr68/ac3-draft/` (`ScaleCheck.lean`, `DraftAC3.lean`; assembled as
+`AllAC3.lean`). It type-checks against `main`'s tree with eight `sorry`s, the statements below that the build proves;
+`ScaleCheck` and `runE_unitScales` are proved.
+
+### 13.1 Definitions for sign-off
+
+| Name | Body | Why |
+|---|---|---|
+| D-US `UnitScales c` | every `genE d …` in `c.visit` has `d = 1` | AC-3a's condition (option (a)); `unitScalesB` decides it (untrusted helper with its spec) |
+| D-RC `ResultE.certs` | `[c]` for `ranAbs`, `ranGen`, `ranAbsW`, `ranGenW`, `ranRel`; `[]` otherwise | to state `UnitScales` on an answer (`AnsUnitScales`) |
+| D-NE `ResultE.isNotEl` | `true` on the five single-result kinds with `.notElementary`; `ranRel`: some part `.notElementary`; else `false` | exactly where `ResultE.Holds` claims non-elementarity |
+| D-AGK `antiGermK z₀ κ' φ c ℓ ρ` (with `rootsCK`, `rootArgK`, `LogBrK`, `RootBrK`) | `φ v + Σ κ'(cᵢ)·ℓ uᵢ + Σ_rs Σ_{α ∈ roots of κ'(R)} α·ρ_rs(α)` | A5a's D-A for `TowerIntegralCertK`, coefficients read by `κ'` |
+| `RealizesK`, `CertGerm` | `φ` commutes with the derivations, reads constants by `κ'`, sends `top` to `g`; some such `φ` exists and every branch choice's `antiGermK` differentiates to `g` | AC-2b's form: the realization sends the integrand to `e₀`'s actual germ (the lead's AC-2 condition) |
+| D-IG `ResultE.IntGerm κ z₀ S` | `viaP`, `ranAbs`: `CertGerm` read by `κ`; `ranGen`: by some `κ'` extending `κ`; else `True` | what an `integral` answer claims as germs |
+| D-GK `realFormK κ' c V U S θ` | `Re V + Σ Re κ'(cᵢ)·log‖Uᵢ‖ + Σ (Re α·log‖S_α‖ − Im α·θ_α)` | A6b's D-G for `TowerIntegralCertK` |
+
+### 13.2 Statements for sign-off
+
+- **AC-3a-S** `integrateE_notElementary_germ` (any parameters, proposers, builder): `isNotEl`, `AnsUnitScales`, the
+  answer's `Hyp κ S` and `Defined` in **any** structure `S` on `M z₀` ⇒ `¬ ∃ g, IsElementaryGerm z₀ g ∧ g′ = e₀`'s
+  germ. Proof plan: `valFieldK`'s model generalized from `ℚ(i)` to `FQ k` read by `κ`; `Hyp` carried to
+  `restrictExpLog` clause by clause (§12.1; the division clause by `UnitScales`); `integrateE_sound`; T4–T6 as
+  AC-1-N.
+- **AC-3a-C** `runE_unitScales` (proved).
+- **AC-3a-U** `runE_notElementary_germ_U`: `S2bIn`, `viaP`/`ranAbs`, `RealK κ`, `Defined` at `cS r` ⇒ non-elementary
+  at `r` (`hyp_real`, AC-3a-C).
+- **AC-3a-I** `runE_notElementary_germ_I`: `S2bIn`, `NoWitRun`, `LedgerIndep`, not `ranRel` ⇒ the same, `ranGen`
+  included (`hyp_real_indep`).
+- **AC-3a-N1** `runE_notElementary_germ_N1`: `ranRel` given its `Hyp` at `cS r` (proved from AC-3a-S and AC-3a-C).
+  Discharging `Hyp` from `hypRad_of_N1` needs glue from the answer to the run's pass, not in the library; it is the
+  build's, or stays a hypothesis.
+- **AC-3b-S** `integrateE_integral_germ`: the answer's `Hyp κ S` and `Defined` ⇒ `IntGerm`. **No unit-scale
+  condition**: the realization is TB-S1/S2's (`repOfC_sound`, `repOfC_specialize_full`, `repOfS_sound`) in `M z₀`
+  itself, where `cS r`'s `A` is closed under every division. `ranRel`'s `integral` answers claim nothing here (later).
+- **AC-3b-U**, **AC-3b-I**: as AC-3a-U/I (`hyp_real`, `hyp_real_indep`).
+- **AC-3c-S** `realForm_cross_K` (generic in the certificate, A6d's `realForm_cross_gen` pattern): a checked
+  `TowerIntegralCertK`, a real `κ'`, a coherent family of differential homs on an open interval `J` reading constants
+  by `κ'`, and an analytic `Fc` with germ `φ s f` ⇒ `Z` closed and discrete in `J`, representatives and continuous
+  arguments on `J \ Z`, and an antiderivative `F` of `Re Fc` on `J` with `F − G_ℝ` locally constant on `J \ Z`.
+
+### 13.3 Open items in the draft, for the lead
+
+1. **AC-3c's `runE` corollary is not drafted.** It needs (i) the run's maps at each real point to cohere along `J`
+   (A6a's `run_gens` for `FQ`, §4.3) and (ii) a real-value reading of `ExprK (FQ k)` at real `κ` (an analogue of
+   `cbridge`, `realValAt`, `RealHoldsAt`; none exists). Both are new infrastructure: about +400–800 over §4.3's
+   estimate. Recommendation: build AC-3c-S (generic) with AC-3a/3b, and scope the corollary as a follow-up.
+2. **AC-3a-N1's hypothesis** stays a hypothesis unless the build adds the glue (about 150–300).
+3. **`ranRel`'s `integral` answers** are not in AC-3b (their antiderivative is a sum over parts, realized through the
+   radical specialization `ψ`); later.
+
+### 13.4 Controls (statement check, rule 9/item 12: each genuinely false)
+
+- AC-3a-S without `hyp`: false at W-3's `x·log 2` with `κ(c₀) = log 2` (ADR 0051's spike, recorded).
+- AC-3a-S without `hne` (any answer): false for an `integral` answer (`x`: its germ has the elementary antiderivative
+  `x²/2`).
+- D-NE with `ranRel`'s `any` replaced by `all`: a pin (body control).
+- AC-3b-S with `κ` for `κ'` in `ranGen`: false for S2b-C's `1/((x − σ₀)(x − c₀))`, `σ₀ = log 2`, at `κ c₀ = log 2`.
+- AC-3b-S with `2·g` for `g` in `CertGerm`: false whenever `g ≠ 0` (a realization exists, so the `∀ ℓ ρ` half is
+  inhabited by AC-3b-S's own branches).
+- AC-3c-S with `Z = ∅`: false on `J = (−1, 1)` over `K₀ = ℚ` for the checked certificate `f = 0`, `v = 0`, logs
+  `[(1, x), (−1, 2x)]` (`0 = 1/x − 2/(2x)`; both coefficients and arguments nonzero): `G_ℝ = log|x| − log|2x| =
+  −log 2` off `0` and `G_ℝ(0) = 0` (Lean's `log 0 = 0`), while `F` is constant, so `F − G_ℝ` is not locally
+  constant at `0`.
+- Pins: `UnitScales`, `antiGermK` (`κ'` on the coefficients), `realFormK` (`Re κ'(cᵢ)`), `IntGerm` (`ranGen`'s
+  `κ'` extends `κ`).
+
+**Sanity tests** (Test/): `unitScalesB` on a certificate with `genE 1` (true) and `genE 2` (false); `isNotEl` on a
+`viaP .notElementary` (true) and `viaP .integral` (false); `antiGermK` on the zero certificate is `φ v`.
+
+**Path tests:** `x·e^{c₀x}` (a `viaP` answer: AC-3a-U or AC-3b-U); a `ranAbs` input with `log 2`; a `#guard` that the
+input's `runE` certificate is unit-scale (`unitScalesB`).
+
+### 13.5 Checklist and size
+
+- Item 1 (rule 9c): the statements read only the run's answer and its certificate (witnesses computed by the run);
+  `UnitScales` is a property of the run's own certificate, decided, not supplied.
+- Item 2 (degenerate): `UnitScales` on a certificate with no exp generator holds vacuously (honest: no division
+  clause to transfer); `isNotEl` on `refused` is `false`; `antiGermK` with empty logs and roots is `φ v`.
+- Item 10 (non-vacuity): AC-3b's `CertGerm` asserts the realization's existence; AC-3a's hypotheses are met by
+  `hyp_real`'s cases (`absorbed_nonvacuous`).
+- **Size:** AC-3a 400–900 (the `valFieldK` generalization to `FQ k` and the clause-by-clause `Hyp` transfer, plus
+  the proved connecting lemma's ~150 already written); AC-3b 500–1,000; AC-3c-S 800–1,500 (generic). Total
+  1,700–3,400 against §4's 1,700–3,400 (300–700 + 600–1,200 + 800–1,500); the `runE` corollary of AC-3c is extra
+  (§13.3). Stop rule: report at 4,000.
