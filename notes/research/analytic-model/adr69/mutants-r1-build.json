@@ -1,0 +1,49 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-r1b/Risch/Analytic/Rioboo.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-r1b/Test/Adr69.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "B1 D-RC step with B·D + A·C = G",
+   "old": "(hbez : B * D - A * C = G) (hP : A * D + B * C = P * G) (h : RiobooChain D C Ps) :",
+   "new": "(hbez : B * D + A * C = G) (hP : A * D + B * C = P * G) (h : RiobooChain D C Ps) :"
+  },
+  {
+   "name": "B2 D-RC div with A = P + B",
+   "old": "| div {A B P : ℝ[X]} (hB : B ≠ 0) (h : A = P * B) : RiobooChain A B [P]",
+   "new": "| div {A B P : ℝ[X]} (hB : B ≠ 0) (h : A = P + B) : RiobooChain A B [P]"
+  },
+  {
+   "name": "B3 D-RC step without G ∣ A",
+   "old": "| step {A B C D G P : ℝ[X]} {Ps : List ℝ[X]} (hG : G ≠ 0) (hGA : G ∣ A) (hGB : G ∣ B)",
+   "new": "| step {A B C D G P : ℝ[X]} {Ps : List ℝ[X]} (hG : G ≠ 0) (hGA : True) (hGB : G ∣ B)"
+  },
+  {
+   "name": "B4 D-AS without arctan",
+   "old": "def atanSum (Ps : List ℝ[X]) (x : ℝ) : ℝ := (Ps.map fun P => Real.arctan (P.eval x)).sum",
+   "new": "def atanSum (Ps : List ℝ[X]) (x : ℝ) : ℝ := (Ps.map fun P => P.eval x).sum"
+  },
+  {
+   "name": "B5 R-D with the sign flipped",
+   "old": "((B.eval x * (derivative A).eval x - A.eval x * (derivative B).eval x) / (A.eval x ^ 2 + B.eval x ^ 2)) x := by",
+   "new": "((A.eval x * (derivative B).eval x - B.eval x * (derivative A).eval x) / (A.eval x ^ 2 + B.eval x ^ 2)) x := by"
+  },
+  {
+   "name": "B6 DI-G with the λ = 0 clause unconditional",
+   "old": "      (Set.uIcc a b ∩ Z = ∅ → ∫ x in a..b, f x = G b - G a) := by\n  exact integral_eq_lattice_gen hJc hf hF hloc Λ hΛ ha hb\n\n/-- **DI-GC",
+   "new": "      (∫ x in a..b, f x = G b - G a) := by\n  exact integral_eq_lattice_gen hJc hf hF hloc Λ hΛ ha hb\n\n/-- **DI-GC"
+  },
+  {
+   "name": "B7 R-F with S = A − iB",
+   "old": "      ∀ s ∈ J \\ Z, S rs α s = (((A rs α).eval s : ℝ) : ℂ) + (((B rs α).eval s : ℝ) : ℂ) * Complex.I)",
+   "new": "      ∀ s ∈ J \\ Z, S rs α s = (((A rs α).eval s : ℝ) : ℂ) + (((B rs α).eval s : ℝ) : ℂ) * -Complex.I)"
+  }
+ ]
+}
