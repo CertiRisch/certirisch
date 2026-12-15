@@ -659,3 +659,188 @@ this. §9.5's other planned controls are in the script.
 
 1,414 lines added (`Risch` 635, `Test` 599, script 173, `ci.yml`/`fullsuite.sh` 5, lemma map 2), against the estimate
 1,540–2,890 and the stop rule 3,320.
+
+## 12. Rioboo step 2 (R2): built on branch `adr69-r2-build`, not merged; a scope correction
+
+**Status:** built (no `sorry`), **not merged**: the checker is trust base, and the lead asked for its diff before any
+merge. One finding changes the design's §10.1 and needs a decision first (§12.3).
+
+### 12.1 What is built (`Risch/Analytic/RiobooCheck.lean`, 671 lines; `Test/Adr69R2.lean`, 101 lines)
+
+- **Certificate language:** `ChainW` (a `LogToAtan` derivation with its data), `RootW` (`S`'s coefficients as
+  polynomials in `x`, `R`'s roots in `ℚ(i)` as pairs, one chain per root), `RiobooCert` (`v` and the log arguments as
+  quotients of polynomials, the root sums' witnesses, an open interval `(l, u)`, a subdivision of `[l, u]`, a
+  precision).
+- **Checkers:** `checkChain` (products compared, no gcd), `checkRoots` (exact `ℚ(i)` evaluation, distinct, as many as
+  `deg R`), `noRootOn` (ADR 0026's `evalIAt` on `[pᵢ, pᵢ₊₁]`), `checkRootW`, `checkRioboo` (witnesses equal the run's
+  own elements in `Lvl n`, roots and chains, `l < a, b < u`, the subdivision, and on every piece: no listed polynomial
+  vanishes and `e`'s conditions hold, by `checkRealAt`).
+- **Soundness, all proved:** `checkChain_sound` (accepted ⇒ `RiobooChain` of the images in `ℝ[X]`),
+  `checkRoots_sound` (accepted ⇒ `rootsC rs` is exactly the listed `a + bi`), `noRootOn_sound`, and **R2-I
+  `integrateExpr_definite`**: `integrateExpr e = integral c`, `checkRioboo e c cert a b = true` ⇒
+  `∫_a^b realValAt · e = G_ℝ(θ_R)(b) − G_ℝ(θ_R)(a)`, with every representative and `θ_R = −Σ arctan P` read off the
+  certificate (via R1's `realForm_rioboo_integral` with `J = (l, u)`, `Z = ∅`).
+- **Tests:** the honest certificate for Bronstein's (2.14) on `integrateExpr`'s own answer is accepted (512 uniform
+  pieces of `[1/2, 5/2]`; the interval evaluator's overestimation near the denominator's minimum, about 0.7 at
+  `x ≈ 1.65`, needs pieces of width about 1/256); 10 forgeries are refused (a root listed twice, a non-root, a wrong
+  coefficient witness, a chain step with `G = 0`, a broken chain identity, a quotient witness off by a constant, a
+  subdivision with a gap, points not increasing, an endpoint outside `(l, u)`, and `v = 0/x`, honest as an element,
+  whose denominator vanishes at `0 ∈ [l, u]`, with the same interval accepted for the honest `v`); `bronstein_definite`
+  (R2-I on the run, the checker's answer pinned by `#guard`).
+
+### 12.2 Not yet done
+
+Mutation (meaningful here: the forgeries' `#guard`s can catch checker mutants), statement-check rows and pins for the
+checker, lemma-map rows, the producer and the corpus measurement (decision (3)), preflight and the gate. These wait for
+§12.3.
+
+### 12.3 The scope correction (for the lead)
+
+§10.1 said the scope (`o.n = 0`, roots in `ℚ(i)`) covers "9 of the 19 non-real-pair `integrateExpr` answers". **That
+was wrong.** The 9 (R-exp-81, -1048, -1066, -1076, -1085, -1095, -1128, -1202; R-log-274) are towers with `n = 1`
+(`corpus/explog_expr_results.json`; e.g. `eˣ/(e²ˣ + 1)` and `1/(x·(log²x + 1))`): their `S` is a polynomial in the
+generator `t = eˣ` or `log x`, not in `x`. The checker as built requires `S`'s coefficients to be polynomials in `x`, so
+its corpus reach is **0 of 19**; it reaches rational integrands such as Bronstein's example only.
+
+**The natural extension** (R-A already takes a continuous inner map `g`): witnesses that are polynomials in **one
+element `θ` of the tower** named by its index in the run's `o.vals` (e.g. `θ = eˣ`), with `g(x) = realValAt x` of the
+corresponding subterm. `IsRep` gives `φ θ` = that subterm's germ; the no-root checks become interval evaluations of
+`Σ cₖ·(subterm)ᵏ`, which ADR 0026's evaluator encloses (`exp`, `log`); the chain is checked over `ℚ[T]` unchanged.
+Estimate 400–700 more lines (library 250–450, tests 150–250). It changes the certificate language beyond §10 as
+signed off, so it is the lead's decision.
+
+## 13. Amendment to §10 (the lead, 2026-12-15): one tower generator; R2 finished; the checker's diff for sign-off
+
+### 13.1 The lead's decision, verbatim
+
+```
+Extend step 2's certificate to polynomials in one tower generator (named
+by index, read as that subterm's real function), as an amendment to §10
+(+400–700). The checker must verify the generator's real function is
+defined and continuous on [a, b] (e.g. x > 0 for log x), not assume it.
+Also report why the other 10 of the 19 complex-pair answers are out of
+reach (roots outside ℚ(i)? algebraic?), and what the number-field
+extension would add. Then finish step 2 and bring the checker's diff for
+sign-off.
+```
+
+### 13.2 The amendment as built
+
+- **The generator** (`RiobooCert.gen : Option ℕ`): `none` is `x`; `some k` names the `k`-th entry of the run's
+  representation `o.vals`, whose element `θ` (`genElt`) the witnesses are read at and whose subterm `genExpr` is
+  read as the real function `g(t) = realValAt t (genExpr …)`. `checkGen` checks `k < vals.length` and that the entry's
+  subterm index is in range.
+- **Defined and continuous, verified:** on every piece of the subdivision of `[l, u]` (`l < a, b < u`) the checker
+  runs `checkRealAt` on the **generator's own conditions** (`genExpr`'s, e.g. `0 < x` for `log x`), as well as `e`'s.
+  The proof uses this check: `gen_germ` gets from it, by `cval_toK_real`, an analytic `G` with `G = g` near every
+  point of `(l, u)`, hence `g`'s continuity there. (Since the generator is a subterm of `e`, its conditions are among
+  `e`'s, so no forgery separates the two checks; mutant C12 is caught by the proof.)
+- **Witnesses** are polynomials in `θ` (`polyIn`), checked against the run's own `S` coefficients, `v` and log
+  arguments; the no-root checks are interval evaluations of `Σ cₖ·(genExpr)ᵏ` (`polyE q s`), which ADR 0026's
+  evaluator encloses (`exp`, `log`).
+- **R-F′ `realForm_rioboo_integral_comp`** (new library statement, in the diff): R-F with `S_α = A(g t) + iB(g t)` for a
+  map `g` continuous on `J`, arguments `−Σ arctan P(g t)`. Proved as R-F, through R-A with the inner map. R1's signed
+  R-F is unchanged.
+- **R2-I `integrateExpr_definite`** now takes `o.vals` and reads every representative and argument at `g`.
+
+### 13.3 The checker's diff (for sign-off before merging)
+
+`git diff origin/main..origin/adr69-r2-build` (after R1's merge; until then `origin/adr69-r1-build..`): **1,207 lines
+added**, 1 deleted.
+
+| file | lines | what |
+|---|---|---|
+| `Risch/Analytic/RiobooCheck.lean` | 832 (new) | certificate language (`ChainW`, `RootW`, `RiobooCert`), checkers (`checkChain`, `checkRoots`, `noRootOn`, `checkGen`, `checkSubdiv`, `checkRootW`, `checkRioboo`), their soundness (`checkChain_sound`, `checkRoots_sound`, `noRootOn_sound`), R-F′, R2-I, helpers |
+| `Risch.lean` | +1 | import |
+| `Test/Adr69R2.lean` | 178 (new) | honest certificates (Bronstein's (2.14), `eˣ/(e²ˣ + 1)`, `1/(x(log²x + 1))`); 18 forgeries refused; `bronstein_definite`, `exp_definite` |
+| `Test/Adr69Statements.lean` | +158 | the checker's definitions pinned by body; copies of the five R2 statements |
+| `scripts/test_adr69_statements.py` | +38 −1 | 11 rows, 9 path pins (rows only; logic unchanged) |
+| `notes/lemma-map.md` | +1 | RISCH-0069-3 |
+
+**Trust base**: `RiobooCheck.lean`'s checker and certificate language (new; no existing checker or signed-off
+definition changes), and the new statement-check rows.
+
+### 13.4 Checks (as run)
+
+| check | result |
+|---|---|
+| `lake env lean` on `RiobooCheck.lean`, `Test/Adr69R2.lean` | no errors, no warnings, no `sorry`; every `#guard` passes; `#print axioms`: R2-I, R-F′, the three soundness theorems and both path tests `[propext, Classical.choice, Quot.sound]` |
+| statement check `python3 scripts/test_adr69_statements.py` | "2 positive, 25 negative controls; path-test statement check passed (17 statements and #guards), 3 negative controls", rc 0 |
+| mutation (`mutants-r2.json`, the checker, tests `Test/Adr69R2.lean`) | exit 0; **14 of 14 caught**, 10 by the forgeries' `#guard`s (C2 Bézout, C4 distinctness, C5 root test, C6 coefficient witnesses, C7 `v`'s witness, C8 `l < a, b < u`, C9 subdivision, C10 no-root checks, C11 `checkGen`, C13 `noRootOn`); 4 by proofs only, each for a stated reason: C1 (`div` without `B ≠ 0`) and C3 (`step` without `G ≠ 0`) are not exploitable given the other identities; C12 (the generator's conditions) is implied by `e`'s; C14 (strictly increasing points) is needed by the proof, not for soundness (any path from `l` to `u` covers `[l, u]`) |
+| `lake build`, imports, lemma map, axiom audit, preflight | §13.7 |
+
+Four forgeries were sharpened during the mutation run so that each is refused by one check alone (checklist item 12):
+a root listed twice **with valid chains**, a non-root (`i`) **with a valid chain**, a chain step with every identity
+but Bézout's (`C = 0`, `D = 1`, `G = 1`, `P = A`: a wrong closed form), and a generator index out of range on the
+rational example (which would read `θ = x` and `subterms[0]`). The first versions were refused by other checks.
+
+### 13.5 Corpus measurement (decision (3); `CorpusR2.lean`, `corpus-r2.out`)
+
+The 19 non-real-pair `integrateExpr` answers, each run through `integrateExpr`, an untrusted producer (generator
+search over `o.vals`, witnesses in the top generator, roots of `R` in `ℚ(i)`, chains by extended Euclid, uniform
+subdivisions tried at 16, 64, 256, 1024 pieces) and `checkRioboo`:
+
+- **Accepted: 9 of 19**, all at 16 pieces: R-exp-81, -1048, -1066, -1076, -1085 (`x·e^{x²}/(e^{2x²} + 1)`: the `x` factor does
+  not enter `S`), -1095, -1128 (a two-level tower, generator `e^{eˣ}`), -1202, R-log-274. These are exactly the 9 the A6
+  scoping report listed with roots in `ℚ(i)`.
+- **Out of reach: 10**, from the runs' own certificates (not sympy's):
+
+| entry | integrand | run's `R` | roots | other obstacle |
+|---|---|---|---|---|
+| R-exp-803 | `1/(e^{2x} + 3eˣ + 3)` | `Z² + Z/3 + 1/9` | `ℚ(√−3)` | `v` mixes `x` and `eˣ` |
+| R-log-166 | `log(x² + x + 1)` | `Z² − Z + 1` | `ℚ(√−3)` | `v`, `S` mix `x` and the log |
+| R-log-278 | `1/(x(3 log³(6x) + 2))` | `Z³ − 1/324` | one real cube root, two complex: degree-6 splitting field | — |
+| R-log-484 | `log(x³ + x)` | `Z² + 1` | `ℚ(i)` | `v`, `S` mix `x` and the log |
+| R-log-511 | `1/(x log²(7x) + x log(7x) + x)` | `Z² + 1/3` | `ℚ(√−3)` | — |
+| R-log-513 | (see `CorpusR2.lean`) | `Z² − Z + 1/3` | `ℚ(√−3)` | — |
+| R-log-514 | | `Z² − Z + 1/3` | `ℚ(√−3)` | — |
+| R-log-515 | | `Z² + Z + 1` | `ℚ(√−3)` | a log argument mixes `x` and the log |
+| R-log-532 | `log((1 − (x−1)²)/((x−1)² + 1))/x²` | `Z² + Z + 1/2` | `ℚ(i)` | `v`, `S`, log arguments mix `x` and the log |
+| R-log-537 | `log((1 − x²)/(x² + 1))/(x + 1)²` | `Z² + Z + 1/2` | `ℚ(i)` | the same |
+
+  The A6 scoping report had classified R-log-484, -532, -537 as roots outside `ℚ(i)` from sympy's `atan` output; the runs'
+  own `R` have roots in `ℚ(i)`. Their obstacle is two variables, not the number field.
+
+### 13.6 What further extensions would add
+
+| extension | adds | entries | size (rough) |
+|---|---|---|---|
+| **quadratic number fields** `ℚ(√−d)` for roots (`d = 3` here): roots as `a + b√d·i`, `A + iB = S(α)` with `B = √d·B′`, chains over `ℚ(√d)[T]` mapped into `ℝ[X]` (a pair arithmetic with one real embedding, or ADR 0033's `NF P`); trust base | roots outside `ℚ(i)` with one generator | +3 (R-log-511, -513, -514) | 500–900 |
+| **several generators** (witnesses in `x` and the named generators, multivariate; the no-root checks on the composed expressions): trust base | two-variable `v`, `S`, log arguments | +3 (R-log-484, -532, -537) | 400–800 |
+| both | | +3 more (R-exp-803, R-log-166, -515): **18 of 19** | 900–1,700 |
+| cubic and higher fields (R-log-278: a real irrational root and a complex pair in a degree-6 field) | real algebraic `α` (enclosures of `α` in the interval checks) and non-quadratic fields | +1 | not estimated |
+
+### 13.7 Final checks before the sign-off request
+
+| check | result |
+|---|---|
+| `lake build` | Build completed successfully (6268 jobs) |
+| `python3 scripts/check_imports.py` | passed (2220 files) |
+| `python3 scripts/check_lemma_map.py` | passed (454 proved rows, 0 warnings) |
+| `scripts/check_axioms.sh` | passed (45903 declarations) |
+| `scripts/ci_local/preflight.sh` | passed |
+
+**Not merged.** R2's branch is `adr69-r2-build` (from `adr69-r1-build`); after the lead's sign-off of the checker's diff,
+it is merged into `main` (after R1) and gated.
+
+## 14. Sign-off of R2 (the lead, 2026-12-15), and the later list
+
+```
+Checker diff on adr69-r2-build signed off (ADR 0069 §13.3: certificate
+language, checker, R-F′, integrateExpr_definite). Merge through the gate
+after R1 lands. Record the extensions (quadratic fields, several
+generators, the cubic case) with their sizes in ADR 0069's later list;
+not now. After that, A6d-1b next as planned.
+```
+
+**Recorded:** R1 landed (`b7f1099c`, record `69efcd3f`); R2 goes through the gate next. Then A6d-1b (§3).
+
+### 14.1 Later (not scheduled; each needs the lead's decision and its own design)
+
+| item | what | adds (corpus, §13.5) | size (rough) | notes |
+|---|---|---|---|---|
+| R2-Q | roots in quadratic number fields `ℚ(√−d)`: roots `a + b√d·i`, chains over `ℚ(√d)[T]` mapped into `ℝ[X]`; trust base | +3 (R-log-511, -513, -514) | 500–900 | ADR 0033's `NF P`, or a pair arithmetic with one real embedding |
+| R2-G | witnesses in several generators (`x` and the named generators; multivariate no-root checks on the composed expressions); trust base | +3 (R-log-484, -532, -537) | 400–800 | |
+| R2-Q + R2-G | both | +3 more (R-exp-803, R-log-166, -515): 18 of 19 | 900–1,700 | |
+| R2-C | cubic and higher fields (R-log-278: a real irrational root and a complex pair in a degree-6 field); real algebraic `α` in the interval checks | +1 | not estimated | needs its own design |
+| exact definite integrals across excluded points | R-F without the no-excluded-point clause (§11.4: expected true with chains), and root location (Sturm with witnesses, §10.2 (iii)) to locate the excluded points | — | not estimated | after A6d-1b (§8) |
