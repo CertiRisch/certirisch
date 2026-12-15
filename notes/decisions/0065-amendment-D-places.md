@@ -193,18 +193,56 @@ up every later measurement and test run.
 
 ## 6. Measurements
 
-Done (debt-45 note, §3):
-- G1 alone: 5–22× per linear fibre, with `checkFibreK` still true;
-- G2 alone: 11–18×, identical output;
-- `resNF`'s breakdown: `alphaIn` ≈ 100 of 108 s.
+Interpreted, light jobs, after amendment C's gate, on `~/scratch/wt-adr65amC`'s build (`main` + amendment C, which
+is now on `main`). Drivers: `~/scratch/debt45/runM.lean`, `runG5.lean`, `runG5c.lean`; output `live.log`.
 
-**Pending** (after amendment C's gate; light jobs):
-1. G1 + G2 together on the tacnode, triple-point and two-level fibres over `x`, through `checkFibreK`;
-2. the nodal quartic's degree-10 fibre at G1's `N = 2·14 + 4 = 32` with G2;
-3. G3's candidate (`subresPRS` over `ℚ[z]`, check modulo `μ`) against `alphaIn` on that fibre's degree-2 factor;
-4. G5's effect inside `placeP` modulo the degree-20 `μ`.
+**6.1 G1 + G2 together, fibres over `x` (linear `π`), through the real `checkFibreK`:**
 
-Results go here, with G2′'s need judged from items 1 and 2.
+| fibre over `x` | library (debt-45 note) | G1 alone | **G1 + G2** | `checkFibreK` |
+|---|---|---|---|---|
+| tacnode | 29.3 s | 2.8 s | **0.95 s** | true |
+| triple point | 70.5 s | 3.2 s | **1.30 s** | true |
+| two-level `(y² − x³)² − x⁷` | 167 s | 33.7 s | **3.21 s** | true |
+
+The places now take 35–592 ms each. What remains is the C1 basis and setup (0.3–0.7 s), the transport (0.2–0.4 s)
+and the checker (0.16–1.4 s). **G1 + G2 are enough for linear fibres** (G2′ not needed there).
+
+**6.2 The nodal quartic's degree-10 fibre (number-field path), G1 + G2:**
+
+| stage | time |
+|---|---|
+| factor `F(α, Y)` over `ℚ(α)` | 4.8 s (factors (2, e 1) and (1, e 2); G1: `NC = 29`, was 55) |
+| **G3's candidate** (subresultant PRS over `ℚ[z]`, `A′`, check modulo `μ`) | **0.38 s, found, equal to the library's `α`** |
+| library `resNF` (its `alphaIn`) | 64 s (108 s in the debt-45 note's run) |
+| `placeP` with G2 over the degree-20 `μ`, `N = 30` | **141–151 s** (coefficients of 4,070 bits) |
+| `placeP` with G2, linear factor (`μ` of degree 10, `e = 2`), `N = 30` | 12.4 s |
+| transport (`placeTr`, `toB`), both places | 186 s (37 s for the degree-20 place alone in an earlier run) |
+| `checkFibreK` (unchanged checker), both places | **266 s, true** |
+
+The last run (`runG5c.lean`: both places with the correct uniformizers, transport, `checkFibreK`) shared the host with
+another session's gate (ADR 0069 R2). Its stage times (degree-20 place 219 s, linear place 15 s) are about 1.5× those
+of the quieter runs above. **The fibre passes the real `checkFibreK`, so G1 holds on the number-field path too.**
+
+**6.3 G5 on that fibre: no effect.** `ysPH` with G5's array remainder in place of CompPoly's `%`: 140.3 s against
+140.7 s, identical output. The time is in multiplying 4,070-bit rational coefficients of degree-19 polynomials, not in
+the reductions. G5's measured effects stay those of known-debt 44 (43× on division, 2.1× inside C1's D1); it does
+not help the number-field fibre.
+
+**So the picture changed on the number-field path.** With G1 + G2 + G3 the degree-10 fibre goes from not finishing
+in 20 minutes to about 7–11 minutes:
+- places: 2.5–4 min;
+- transport: 0.6–3 min;
+- **the unchanged checker: 4.4 min** (on the busy host).
+
+The checker's share alone exceeds what the producer fixes can save. The cost is the size
+of the residue field's coefficients (`μ` of degree 20; expansions of 4,070 bits), which G1, G2, G3 and G5 do not
+reduce. Options (for the lead, §9):
+- **G2′** (incremental lift): fewer operations, the same coefficient sizes. Estimated ≤ 3× on the places at
+  `N = 30`. It does nothing for the transport or the checker (together about 3–7 min here).
+- **G4** (a smaller residue generator, `polredbest`-style): attacks the coefficient size in every stage, the checker
+  included. It needs lattice reduction (1,000+ lines).
+- **Accept** about 7–11 minutes for such fibres (most of it the checker and the transport), and build G1, G2, G3
+  (and G5 for C1) as planned. The fibres over linear factors (§6.1) are fixed by G1 + G2 either way.
 
 ## 7. Pre-sign-off checklist (to be completed with §6's results)
 
