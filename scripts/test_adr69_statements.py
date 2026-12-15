@@ -13,6 +13,9 @@ binder change, and every pin perturbation is type-correct with a different value
 Stage A6d-1b adds pins of D-FF `floorForm` and D-OS `oddSign`, its four statements, and path pins on
 `Test/Adr69A6d1b.lean` and `Test/Kernel/Adr66Trig.lean` (`path_floor_period`).
 
+Item 1 (improper integrals, §17) adds copies of I-G, I-R, I-T, 6 controls, and path pins on
+`Test/Adr69Improper.lean` and `path_improper`.
+
 **The path-test statement check.** `path_check` asserts that the path tests' statements (from `theorem` to `:=`)
 and the `#guard` line occur verbatim in `Test/Adr69.lean`, exactly once. Its negative controls: `bronstein_integral`'s
 value changed, `path_rioboo_of`'s value changed, and the `#guard` dropped must each fail it. Stage R2 adds rows
@@ -140,6 +143,20 @@ PERTURB = [
      'trig_period_rioboo', 'α.im * ((Ps rs α).map oddSign).sum', 'α.im * ((Ps rs α).length : ℝ)', 'a false statement'),
     ('A6d-1b-P without hbound (false: e = 1, G_ℝ = x has no limits)', 'trig_period_rioboo',
      '\n    (hbound : ∃ M, ∀ t, |realValAt t e| ≤ M / (1 + t ^ 2))', '', 'a false statement'),
+    ('I-G without the bound (false: H(t) = ∫₀ᵗ sin(s²) ds has limits ∓√(π/8), but h = sin(t²) is not integrable, so its Bochner integral is 0 ≠ √(π/2))',
+     'integral_of_bound', '(hb : ∀ t, |h t| ≤ M / (1 + t ^ 2)) ', '', 'a false statement'),
+    ('I-G with Lm − Lp (false: arctan_improper, ∫ 1/(1 + t²) = π > 0)', 'integral_of_bound',
+     'MeasureTheory.Integrable h ∧ ∫ t, h t = Lp - Lm', 'MeasureTheory.Integrable h ∧ ∫ t, h t = Lm - Lp',
+     'a false statement'),
+    ('I-R with 2π (false on path_improper: ∫_ℝ e_t = 2π/√3)', 'integral_rioboo',
+     '      ∫ t, realValAt t e = Real.pi * (c.roots.map', '      ∫ t, realValAt t e = 2 * Real.pi * (c.roots.map',
+     'a false statement'),
+    ('I-R counting every arctan (false on path_improper: Σ Im α = 0 there)', 'integral_rioboo',
+     'α.im * ((Ps rs α).map oddSign).sum', 'α.im * ((Ps rs α).length : ℝ)', 'a false statement'),
+    ('I-T over half a period (false for 1/(2 + cos x): ∫₀^π = π/√3, ∫_ℝ e_t = 2π/√3)', 'trig_period_integral',
+     'x₀ + 2 * Real.pi / p.q, (cvalL L e x).re = ∫ t, realValAt t p.et',
+     'x₀ + Real.pi / p.q, (cvalL L e x).re = ∫ t, realValAt t p.et', 'a false statement'),
+    ('I-T with pr implicit', 'trig_period_integral', '(pr : Producers)', '{pr : Producers}', 'a binder change'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem riobooChain_exists :', 'theorem  riobooChain_exists :')]
@@ -153,6 +170,9 @@ T3 = 'Test/Adr69A6d1b.lean'
 PATHS += [(T3, s) for s in ['theorem cos_floor (x : ℝ) :\n    HasDerivAt (floorForm (fun t => 2 / Real.sqrt 3 * Real.arctan (t / Real.sqrt 3)) (-(Real.pi / Real.sqrt 3))\n      (2 * Real.pi / Real.sqrt 3) 1) (1 / (2 + Real.cos x)) x :=', 'theorem cos_naive_jump :\n    ¬ ContinuousAt (fun x => 2 / Real.sqrt 3 * Real.arctan (Real.tan (x / 2) / Real.sqrt 3)) Real.pi :=', 'theorem cos_period : ∫ x in (0 : ℝ)..2 * Real.pi, 1 / (2 + Real.cos x) = 2 * Real.pi / Real.sqrt 3 :=', 'theorem cos_chart_value :\n    floorForm (fun t => 2 / Real.sqrt 3 * Real.arctan (t / Real.sqrt 3)) (-(Real.pi / Real.sqrt 3))\n      (2 * Real.pi / Real.sqrt 3) 1 Real.pi = Real.pi / Real.sqrt 3 :=', 'theorem oddSign_X : oddSign (Polynomial.X : ℝ[X]) = 1 :=', 'theorem oddSign_neg_X : oddSign (-Polynomial.X : ℝ[X]) = -1 :=', 'theorem oddSign_X_sq : oddSign (Polynomial.X ^ 2 : ℝ[X]) = 0 :=']]
 T4 = 'Test/Kernel/Adr66Trig.lean'
 PATHS += [(T4, s) for s in ['theorem path_floor_period : ∃ (p : TrigProblem) (_ : toTrig eCos = some p) (rc : RepCert) (o : RepOut)\n    (_ : repOf p.et rc = .ok o) (c : TowerIntegralCert o.T o.top) (_ : checkTowerIntegral o.T o.top c = true)\n    (Lm Lp : ℝ),\n    Lp - Lm = Real.pi * (c.roots.map fun rs => ∑ α ∈ rootsC rs,\n        α.im * ((Psr o.n rs α).map oddSign).sum).sum ∧\n    Lp - Lm = 2 * Real.pi / Real.sqrt 3 ∧\n    (∀ x : ℝ, HasDerivAt (floorForm (realForm c (fun _ => 0) (fun _ _ => 0) (Sr o.n)\n      (fun rs α x => -atanSum (Psr o.n rs α) x)) Lm (Lp - Lm) 1) (2 + Real.cos x)⁻¹ x) ∧\n    ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi, (2 + Real.cos x)⁻¹ = 2 * Real.pi / Real.sqrt 3 :=']]
+T5 = 'Test/Adr69Improper.lean'
+PATHS += [(T5, s) for s in ['theorem arctan_improper : ∫ t : ℝ, (1 + t ^ 2)⁻¹ = Real.pi :=', 'theorem cos_et_improper : ∫ t : ℝ, 2 / (t ^ 2 + 3) = 2 * Real.pi / Real.sqrt 3 :=', 'theorem zero_bound (k : ℝ) : ∫ _ : ℝ, (0 : ℝ) = k - k :=']]
+PATHS += [(T4, s) for s in ['theorem path_improper : ∃ (p : TrigProblem) (_ : toTrig eCos = some p),\n    p.et = etCos ∧ ∫ t, realValAt t p.et = 2 * Real.pi / Real.sqrt 3 ∧\n    ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi, (2 + Real.cos x)⁻¹ = ∫ t, realValAt t p.et :=']]
 FILES = sorted({f for f, _ in PATHS})
 
 

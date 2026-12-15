@@ -1,5 +1,6 @@
 import Risch.Analytic.Rioboo
 import Risch.Analytic.FloorForm
+import Risch.Analytic.Improper
 import Risch.Analytic.RiobooCheck
 
 /-!
@@ -336,6 +337,57 @@ theorem trig_period_rioboo :
   @_root_.Risch.Analytic.A6r.trig_period_rioboo
 example : type_of% @trig_period_rioboo = type_of% @_root_.Risch.Analytic.A6r.trig_period_rioboo := rfl
 #same_binders trig_period_rioboo _root_.Risch.Analytic.A6r.trig_period_rioboo
+
+-- ADR 0069 item 1 (improper integrals over ℝ, §17)
+-- integral_of_bound
+theorem integral_of_bound :
+    ∀ {H h : ℝ → ℝ} (hH : ∀ t, HasDerivAt H (h t) t) (hc : Continuous h) {M : ℝ}
+    (hb : ∀ t, |h t| ≤ M / (1 + t ^ 2)) {Lm Lp : ℝ} (hm : Tendsto H atBot (𝓝 Lm)) (hp : Tendsto H atTop (𝓝 Lp)),
+      MeasureTheory.Integrable h ∧ ∫ t, h t = Lp - Lm :=
+  @_root_.Risch.Analytic.A6r.integral_of_bound
+example : type_of% @integral_of_bound = type_of% @_root_.Risch.Analytic.A6r.integral_of_bound := rfl
+#same_binders integral_of_bound _root_.Risch.Analytic.A6r.integral_of_bound
+
+-- integral_rioboo
+theorem integral_rioboo :
+    ∀ (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (ho : o.n = 0)
+    (hcond : ∀ s : ℝ, ∀ cd ∈ e.conditions, cd.RealHoldsAt s)
+    (hbound : ∃ M, ∀ t, |realValAt t e| ≤ M / (1 + t ^ 2))
+    (φ : ∀ s : ℝ, s ∈ (Set.univ : Set ℝ) → (Lvl o.n →+* M (s : ℂ)))
+    (hφ : ∀ s (hs : s ∈ Set.univ), IsRep e.subterms o.T o.vals (cSDom s).toExpLog (X (s : ℂ)) (φ s hs))
+    (htop : ∀ s (hs : s ∈ Set.univ), φ s hs o.top = e.eval (cSDom s).toExpLog (X (s : ℂ)))
+    (V : ℝ → ℂ) (U : Lvl o.n → ℝ → ℂ) (S : RootSumX o.n → ℂ → ℝ → ℂ)
+    (hV : RealRep (Set.univ \ ∅) (fun s hs => φ s hs.1 c.v) V)
+    (hU : ∀ cu ∈ c.logs, RealRep (Set.univ \ ∅) (fun s hs => φ s hs.1 cu.2) (U cu.2))
+    (hS : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
+      RealRep (Set.univ \ ∅) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (S rs α))
+    (hU0 : ∀ cu ∈ c.logs, ∀ s, U cu.2 s ≠ 0) (hS0 : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s, S rs α s ≠ 0)
+    (A B : RootSumX o.n → ℂ → ℝ[X]) (Ps : RootSumX o.n → ℂ → List ℝ[X])
+    (hch : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → RiobooChain (A rs α) (B rs α) (Ps rs α) ∧
+      ∀ s, S rs α s = (((A rs α).eval s : ℝ) : ℂ) + (((B rs α).eval s : ℝ) : ℂ) * Complex.I),
+      MeasureTheory.Integrable (fun t => realValAt t e) ∧
+        ∫ t, realValAt t e = Real.pi * (c.roots.map fun rs => ∑ α ∈ rootsC rs,
+          α.im * ((Ps rs α).map oddSign).sum).sum :=
+  @_root_.Risch.Analytic.A6r.integral_rioboo
+example : type_of% @integral_rioboo = type_of% @_root_.Risch.Analytic.A6r.integral_rioboo := rfl
+#same_binders integral_rioboo _root_.Risch.Analytic.A6r.integral_rioboo
+
+-- trig_period_integral
+open Risch.Analytic.A5b Risch.Trig Risch.Route Risch.M2I in
+theorem trig_period_integral :
+    ∀ (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (rc : RepCert) (o : RepOut) (h : repOf p.et rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : routeExpr3 pr pr2 p.et = .base (.base (.direct (.ran rc o h (.integral c hc)))))
+    (ho : o.n = 0) (hq : 0 < p.q) (L : ExprK QI → ℂ → ℂ) (D : ∀ s : ℝ, ExpDomain (s : ℂ))
+    (hk : ∀ s : ℝ, KHypsK e s L (D s)) (hcond : ∀ t : ℝ, ∀ cd ∈ p.et.conditions, cd.RealHoldsAt t),
+      MeasureTheory.Integrable (fun t => realValAt t p.et) ∧
+        ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi / p.q, (cvalL L e x).re = ∫ t, realValAt t p.et :=
+  @_root_.Risch.Analytic.A6r.trig_period_integral
+example : type_of% @trig_period_integral = type_of% @_root_.Risch.Analytic.A6r.trig_period_integral := rfl
+#same_binders trig_period_integral _root_.Risch.Analytic.A6r.trig_period_integral
 
 end Adr69Check
 
