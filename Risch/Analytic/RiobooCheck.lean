@@ -11,7 +11,7 @@ open Polynomial
 
 namespace Risch.Analytic.A6r
 
-open Risch
+open Risch Risch.Build Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c
 
 /-- `ℚ[x]` (CompPoly) into `ℝ[X]`. -/
 noncomputable def toR : Poly ℚ →+* ℝ[X] :=
@@ -259,5 +259,227 @@ theorem noRootOn_sound {prec : ℕ} {q : Poly ℚ} {l u : ℚ} (h : noRootOn pre
   rcases h with h | h
   · exact (Risch.Interval.posB_spec hm h).ne'
   · exact (Risch.Interval.negB_spec hm h).ne
+
+/-! ## Part 4: the certificate, its checker, and the definite integral it gives -/
+
+/-- `Σₖ Re((a + bi)ᵏ)·qₖ` and `Σₖ Im((a + bi)ᵏ)·qₖ`: `S(a + bi, x) = A + iB` for `S = Σ qₖ·Zᵏ`. -/
+def partA (qs : List (Poly ℚ)) (r : ℚ × ℚ) : Poly ℚ :=
+  ((List.range qs.length).map fun k => CompPoly.CPolynomial.C (gpow r k).1 * qs.getD k 0).sum
+
+def partB (qs : List (Poly ℚ)) (r : ℚ × ℚ) : Poly ℚ :=
+  ((List.range qs.length).map fun k => CompPoly.CPolynomial.C (gpow r k).2 * qs.getD k 0).sum
+
+/-- **D-RW (certificate language).** A root sum's witnesses: `S`'s coefficients as polynomials in `x` (the `k`-th
+coefficient is `qs[k]`), `R`'s roots in `ℚ(i)`, and one chain per root (read for the non-real ones). -/
+structure RootW where
+  qs : List (Poly ℚ)
+  roots : List (ℚ × ℚ)
+  chains : List ChainW
+
+/-- **D-RC2 (certificate language).** A Rioboo certificate for an `integral` answer of `integrateExpr` and an
+interval: `v` and each log argument as quotients of polynomials in `x`; each root sum's witnesses; an open interval
+`(l, u)` with a subdivision `pts` of `[l, u]` and a precision for the interval evaluator. -/
+structure RiobooCert where
+  v : Poly ℚ × Poly ℚ
+  logs : List (Poly ℚ × Poly ℚ)
+  rootW : List RootW
+  l : ℚ
+  u : ℚ
+  pts : List ℚ
+  prec : ℕ
+
+/-- Consecutive pairs of a list. -/
+def pairs : List ℚ → List (ℚ × ℚ)
+  | x :: y :: rest => (x, y) :: pairs (y :: rest)
+  | _ => []
+
+/-- `pts` runs strictly upwards from `l` to `u`. -/
+def checkSubdiv (pts : List ℚ) (l u : ℚ) : Bool :=
+  pts.head? == some l && pts.getLast? == some u && (pairs pts).all fun p => decide (p.1 < p.2)
+
+/-- The polynomials that must not vanish on `[l, u]`: `v`'s denominator, each log argument's numerator and
+denominator, and for each root `A² + B²` (non-real) or `A` (real). -/
+def nonzeroPolys (cert : RiobooCert) : List (Poly ℚ) :=
+  [cert.v.2] ++ cert.logs.flatMap (fun w => [w.1, w.2]) ++
+    cert.rootW.flatMap fun w => w.roots.map fun r =>
+      if r.2 = 0 then partA w.qs r else partA w.qs r * partA w.qs r + partB w.qs r * partB w.qs r
+
+/-- A root sum's witnesses checked against the run's root sum. -/
+def checkRootW {n : ℕ} (rs : RootSumX n) (w : RootW) : Bool :=
+  w.qs.length == rs.S.natDegree + 1 &&
+    (List.range w.qs.length).all (fun k => decide (rs.S.coeff k = polyLvl n (w.qs.getD k 0))) &&
+    checkRoots rs.R w.roots && w.chains.length == w.roots.length &&
+    (w.roots.zip w.chains).all fun rc => rc.1.2 == 0 || (checkChain (partA w.qs rc.1) (partB w.qs rc.1) rc.2).isSome
+
+/-- **D-RK (checker, trust base).** The Rioboo certificate for `c` (an answer of `integrateExpr e`) and endpoints
+`a`, `b`: the witnesses match the run's own elements, the roots and chains check, the subdivision covers `[l, u]`
+with `l < a, b < u`, and on every piece the conditions of `e` hold and no listed polynomial vanishes. -/
+def checkRioboo (e : Risch.Build.Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f)
+    (cert : RiobooCert) (a b : ℚ) : Bool :=
+  decide (c.v = polyLvl n cert.v.1 / polyLvl n cert.v.2) &&
+  c.logs.length == cert.logs.length &&
+  (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyLvl n p.2.1 / polyLvl n p.2.2)) &&
+  c.roots.length == cert.rootW.length &&
+  (c.roots.zip cert.rootW).all (fun p => checkRootW p.1 p.2) &&
+  decide (cert.l < a ∧ a < cert.u ∧ cert.l < b ∧ b < cert.u) &&
+  checkSubdiv cert.pts cert.l cert.u &&
+  (pairs cert.pts).all (fun p =>
+    (nonzeroPolys cert).all (fun q => noRootOn cert.prec q p.1 p.2) &&
+    e.conditions.all (fun cd => Risch.Interval.checkRealAt cert.prec
+      (Inclusion.Interval.Icc (Risch.Interval.dDown p.1 cert.prec) (Risch.Interval.dUp p.2 cert.prec)) cd))
+
+
+/-! ### Lemmas for R2-I -/
+
+theorem mem_le_last : ∀ (pts : List ℚ) (y : ℚ), pts.getLast? = some y → (∀ p ∈ pairs pts, p.1 < p.2) →
+    ∀ x ∈ pts, x ≤ y
+  | [], _, h, _, _, _ => by simp at h
+  | [z], y, hy, _, x, hx => by simp at hy hx; rw [hx, hy]
+  | z :: w :: rest, y, hy, hs, x, hx => by
+    have ih := mem_le_last (w :: rest) y (by simpa using hy) (fun p hp => hs p (by simp [pairs, hp]))
+    rcases List.mem_cons.1 hx with rfl | hx
+    · exact ((hs (x, w) (by simp [pairs])).trans_le (ih w (by simp))).le
+    · exact ih x hx
+
+theorem pairs_cover : ∀ (pts : List ℚ) (x y : ℚ), pts.head? = some x → pts.getLast? = some y →
+    (∀ p ∈ pairs pts, p.1 < p.2) → ∀ t : ℝ, (x : ℝ) ≤ t → t ≤ y → x < y →
+    ∃ p ∈ pairs pts, (p.1 : ℝ) ≤ t ∧ t ≤ p.2
+  | [], _, _, h, _, _, _, _, _, _ => by simp at h
+  | [z], x, y, hx, hy, _, t, h1, h2, hxy => by
+    simp at hx hy; subst hx; subst hy; exact absurd hxy (lt_irrefl _)
+  | z :: w :: rest, x, y, hx, hy, hs, t, h1, h2, hxy => by
+    simp only [List.head?_cons, Option.some.injEq] at hx
+    subst hx
+    by_cases htw : t ≤ (w : ℝ)
+    · exact ⟨(z, w), by simp [pairs], h1, htw⟩
+    · push Not at htw
+      have hs' : ∀ p ∈ pairs (w :: rest), p.1 < p.2 := fun p hp => hs p (by simp [pairs, hp])
+      have hwy : w < y ∨ w = y :=
+        lt_or_eq_of_le (mem_le_last (z :: w :: rest) y hy hs w (by simp))
+      rcases hwy with hwy | hwy
+      · obtain ⟨p, hp, hp1, hp2⟩ := pairs_cover (w :: rest) w y rfl (by simpa using hy) hs' t htw.le h2 hwy
+        exact ⟨p, by simp [pairs, hp], hp1, hp2⟩
+      · subst hwy; exact absurd h2 (not_le.2 htw)
+
+/-- The facts an accepted certificate gives, unpacked. -/
+theorem checkRioboo_spec {e : Expr} {n : ℕ} {T : Tower n} {f : Lvl n} {c : TowerIntegralCert T f}
+    {cert : RiobooCert} {a b : ℚ} (hk : checkRioboo e c cert a b = true) :
+    c.v = polyLvl n cert.v.1 / polyLvl n cert.v.2 ∧
+    c.logs.length = cert.logs.length ∧
+    (∀ p ∈ c.logs.zip cert.logs, p.1.2 = polyLvl n p.2.1 / polyLvl n p.2.2) ∧
+    c.roots.length = cert.rootW.length ∧
+    (∀ p ∈ c.roots.zip cert.rootW, checkRootW p.1 p.2 = true) ∧
+    (cert.l < a ∧ a < cert.u ∧ cert.l < b ∧ b < cert.u) ∧
+    (∀ t : ℝ, (cert.l : ℝ) ≤ t → t ≤ cert.u → (∀ q ∈ nonzeroPolys cert, evalR q t ≠ 0) ∧
+      ∀ cd ∈ e.conditions, cd.RealHoldsAt t) := by
+  simp only [checkRioboo, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true] at hk
+  obtain ⟨⟨⟨⟨⟨⟨⟨hv, hll⟩, hlog⟩, hrl⟩, hroot⟩, hab⟩, hsub⟩, hall⟩ := hk
+  refine ⟨hv, hll, hlog, hrl, hroot, hab, fun t ht1 ht2 => ?_⟩
+  simp only [checkSubdiv, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, decide_eq_true_eq] at hsub
+  obtain ⟨⟨hh, hl⟩, hs⟩ := hsub
+  have hlu : cert.l < cert.u := hab.1.trans hab.2.1
+  obtain ⟨p, hp, hp1, hp2⟩ := pairs_cover cert.pts cert.l cert.u hh hl hs t ht1 ht2 hlu
+  obtain ⟨hnz, hcd⟩ := hall p hp
+  exact ⟨fun q hq => noRootOn_sound (hnz q hq) hp1 hp2,
+    fun cd hcd' => Risch.Interval.checkRealAt_sound (mem_Icc_du hp1 hp2) (hcd cd hcd')⟩
+
+theorem evalR_C_mul (c : ℚ) (q : Poly ℚ) (t : ℝ) :
+    evalR (CompPoly.CPolynomial.C c * q) t = (c : ℝ) * evalR q t := by
+  simp only [evalR, map_mul, Polynomial.eval_mul]
+  congr 1
+  simp [toR, CompPoly.CPolynomial.ringEquiv_apply, CompPoly.CPolynomial.C_toPoly]
+
+theorem evalR_sum (l : List (Poly ℚ)) (t : ℝ) : evalR l.sum t = (l.map fun q => evalR q t).sum := by
+  induction l with
+  | nil => simp [evalR]
+  | cons q l ih => rw [List.sum_cons, List.map_cons, List.sum_cons, ← ih]; simp [evalR]
+
+/-- **The Gaussian expansion.** `Σₖ qₖ(t)·(a + bi)ᵏ = A(t) + i·B(t)`. -/
+theorem sum_gauss (qs : List (Poly ℚ)) (r : ℚ × ℚ) (t : ℝ) :
+    ((List.range qs.length).map fun k => (evalR (qs.getD k 0) t : ℂ) * toC r ^ k).sum =
+      (evalR (partA qs r) t : ℂ) + (evalR (partB qs r) t : ℂ) * Complex.I := by
+  rw [partA, partB, evalR_sum, evalR_sum, List.map_map, List.map_map, list_range_sum, list_range_sum'
+    (R := ℝ), list_range_sum' (R := ℝ)]
+  push_cast
+  rw [Finset.sum_mul, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  simp only [Function.comp_apply, evalR_C_mul]
+  rw [← toC_gpow]
+  simp only [toC]
+  push_cast; ring
+
+theorem gpow_real (a : ℚ) (k : ℕ) : (gpow (a, 0) k).2 = 0 := by
+  induction k with
+  | zero => rfl
+  | succ k ih => simp [gpow, gmul, ih]
+
+theorem partB_real (qs : List (Poly ℚ)) (a : ℚ) (t : ℝ) : evalR (partB qs (a, 0)) t = 0 := by
+  rw [partB, evalR_sum, List.map_map]
+  refine List.sum_eq_zero fun x hx => ?_
+  simp only [List.mem_map, List.mem_range, Function.comp_apply] at hx
+  obtain ⟨k, -, rfl⟩ := hx
+  rw [evalR_C_mul, gpow_real]; simp
+
+/-- A lookup in a zip of equal lengths finds an entry for every member. -/
+theorem find_zip {α β : Type*} (l : List α) (l' : List β) (hl : l.length = l'.length) (P : α → Prop)
+    [DecidablePred P] {x : α} (hx : x ∈ l) (hP : P x) :
+    ∃ p, (l.zip l').find? (fun p => decide (P p.1)) = some p ∧ p ∈ l.zip l' ∧ P p.1 := by
+  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx
+  have hi' : i < l'.length := hl ▸ hi
+  cases hf : (l.zip l').find? (fun p => decide (P p.1)) with
+  | none =>
+    exfalso
+    have := List.find?_eq_none.1 hf (l[i], l'[i]) (List.mem_iff_getElem.2 ⟨i, by simp [hi, hi'], by simp⟩)
+    simp [hP] at this
+  | some p =>
+    exact ⟨p, rfl, List.mem_of_find?_eq_some hf, by simpa using List.find?_some hf⟩
+
+open Classical in
+/-- The representative of `v`. -/
+noncomputable def vFn (cert : RiobooCert) (t : ℝ) : ℂ := ((evalR cert.v.1 t / evalR cert.v.2 t : ℝ) : ℂ)
+
+open Classical in
+/-- The representative of a log argument (looked up in the certificate). -/
+noncomputable def uFn {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCert)
+    (g : Lvl n) (t : ℝ) : ℂ :=
+  match (c.logs.zip cert.logs).find? (fun p => decide (p.1.2 = g)) with
+  | some p => ((evalR p.2.1 t / evalR p.2.2 t : ℝ) : ℂ)
+  | none => 0
+
+open Classical in
+/-- A root sum's witnesses (looked up in the certificate). -/
+noncomputable def rootWOf {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCert)
+    (rs : RootSumX n) : Option RootW :=
+  ((c.roots.zip cert.rootW).find? (fun p => decide (p.1 = rs))).map (·.2)
+
+/-- The representative of a root-sum term `S(α)`: `Σₖ qₖ(t)·αᵏ`. -/
+noncomputable def sFn {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCert)
+    (rs : RootSumX n) (α : ℂ) (t : ℝ) : ℂ :=
+  match rootWOf c cert rs with
+  | some w => ((List.range w.qs.length).map fun k => (evalR (w.qs.getD k 0) t : ℂ) * α ^ k).sum
+  | none => 0
+
+open Classical in
+/-- The chain's arctangent arguments for `α` (looked up), as real polynomials. -/
+noncomputable def psOf {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCert)
+    (rs : RootSumX n) (α : ℂ) : List ℝ[X] :=
+  match rootWOf c cert rs with
+  | some w =>
+    match (w.roots.zip w.chains).find? (fun rc => decide (toC rc.1 = α)) with
+    | some rc => ((checkChain (partA w.qs rc.1) (partB w.qs rc.1) rc.2).getD []).map toR
+    | none => []
+  | none => []
+
+/-- **R2-I (the definite integral, checked).** If `integrateExpr e` answers `integral` with certificate `c` and the
+Rioboo certificate is accepted for `a`, `b`, then `∫_a^b realValAt · e` is the real form with Rioboo's arguments
+`θ_α = −Σ arctan P`, read off the certificate: a closed form. -/
+theorem integrateExpr_definite (e : Risch.Build.Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (cert : RiobooCert) (a b : ℚ)
+    (hk : checkRioboo e c cert a b = true) :
+    ∫ x in (a : ℝ)..b, Risch.Interval.realValAt x e =
+      realForm c (vFn cert) (uFn c cert) (sFn c cert) (fun rs α x => -atanSum (psOf c cert rs α) x) b -
+        realForm c (vFn cert) (uFn c cert) (sFn c cert) (fun rs α x => -atanSum (psOf c cert rs α) x) a := by
+  sorry
 
 end Risch.Analytic.A6r
