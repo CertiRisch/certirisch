@@ -1,4 +1,5 @@
 import Risch.GC.K.G4b
+import Risch.GC.K.Sep
 
 /-!
 # ADR 0029 stage G4c: the exact constant field (Amendment 1, signed off 2026-11-15)
@@ -15,14 +16,14 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open Polynomial CompPoly IsDedekindDomain
 
 section
 
-variable {D : Curve K} [Fact (Irreducible D.toPolyK)]
+variable {D : Curve K} [Fact (Irreducible D.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF D)]
 
 /-- Integral over `K` gives integral over `K[x]`. -/
 lemma isIntegral_polyQ {z : FF D} (hz : IsIntegral K z) : IsIntegral (Polynomial K) z := by
@@ -40,7 +41,7 @@ lemma val_le_one_of_isIntegral_rat (v : HeightOneSpectrum (OC D)) {z : FF D} (hz
 
 end
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 lemma isIntegral_phiInf {z : FF C} (hz : IsIntegral K z) : IsIntegral K (phiInf C z) := by
   obtain ⟨p, hpm, hp⟩ := hz

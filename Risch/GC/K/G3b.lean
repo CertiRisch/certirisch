@@ -1,4 +1,5 @@
 import Risch.GC.K.InfBand
+import Risch.GC.K.Sep
 
 /-!
 # Divisors: the G3b statements (ADR 0029, D-S4 and D-S5)
@@ -13,14 +14,14 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open Polynomial CompPoly IsDedekindDomain
 
 section K4
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] (B : OrderBasis K)
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] (B : OrderBasis K)
 
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
 
@@ -114,7 +115,7 @@ lemma sum_zip_single {α β : Type*} (l : List α) (ms : List β) (hlen : ms.len
 
 section Listed
 
-variable {D : Curve K} [Fact (Irreducible D.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
+variable {D : Curve K} [Fact (Irreducible D.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF D)] {B : OrderBasis K} {mc : MaxCert K}
 
 /-- Two places of one checked fibre never name the same prime. -/
 lemma placeIs_inj (hmax : BasisFacts D B mc) (fw : (FibreWK K W)) (h : checkFibreK S D B fw = true)
@@ -154,7 +155,7 @@ end Listed
 
 section WDiv
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
   {mci : MaxCert K} {s : (WSuppK K W)} {m : Mults}
 
 lemma checkSupp_spec (hs : checkSuppK S C B mc Bi mci s = true) :
@@ -281,7 +282,7 @@ end WDiv
 
 section LSub
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 lemma algebraMap_rat_eq (q : K) : algebraMap K (FF C) q = algebraMap (Polynomial K) (FF C) (Polynomial.C q) := by
   rw [← Polynomial.algebraMap_eq (R := K), ← IsScalarTower.algebraMap_apply]
@@ -322,7 +323,7 @@ end LSub
 
 section Spec
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)] (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K)
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K)
   (mci : MaxCert K) (s : (WSuppK K W))
   (m : Mults) (lc : LCert K)
 
@@ -383,7 +384,7 @@ end Spec
 
 section Unlisted
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K}
 
 /-- **U1.** At a finite place no witness names, no listed fibre's `π` lies in the prime. -/
 lemma pi_not_mem_unlisted (hmax : BasisFacts C B mc) (fw : (FibreWK K W)) (hfw : checkFibreK S C B fw = true)
@@ -440,7 +441,7 @@ end Unlisted
 
 section Members
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K}
 
 lemma fibre_nonempty (hmax : BasisFacts C B mc) {fw : (FibreWK K W)} (hfw : checkFibreK S C B fw = true) :
     fw.places ≠ [] := by
@@ -491,7 +492,7 @@ end Members
 
 section Membership
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
   {mci : MaxCert K} {s : (WSuppK K W)} {m : Mults} {lc : LCert K}
 
 /-- Membership at a finite place named by a listed witness. -/
@@ -883,7 +884,7 @@ end Membership
 
 section Indep
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
   {mci : MaxCert K} {s : (WSuppK K W)} {m : Mults} {lc : LCert K}
 
 /-- The `vⱼ` are a `K(x)`-basis: `h bₖ = Σⱼ Sⱼₖ vⱼ` (K4), so they span, and there are `n` of them. -/
@@ -935,7 +936,7 @@ end Indep
 
 section Headline
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 /-- D-S4 from the unpacked check (ADR 0054: the closed-form entry point `checkLP` gives `LSpec`
 too). -/

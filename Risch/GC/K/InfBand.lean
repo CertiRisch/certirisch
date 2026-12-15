@@ -1,4 +1,5 @@
 import Risch.GC.K.InfLocal
+import Risch.GC.K.Sep
 
 /-!
 # Divisors: the bands at infinity (ADR 0029, stage G3b)
@@ -13,7 +14,7 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open Polynomial CompPoly
@@ -46,7 +47,7 @@ lemma orderTop_zpow {Kc : Type} [Field Kc] {x : LaurentSeries Kc} {o : ℤ} (hx 
 
 section Place
 
-variable {D : Curve K} [Fact (Irreducible D.toPolyK)] {Bi : OrderBasis K} {w : (PlaceWK K W)}
+variable {D : Curve K} [Fact (Irreducible D.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF D)] {Bi : OrderBasis K} {w : (PlaceWK K W)}
   [Fact (Irreducible (CPolynomial.toPoly w.μ))] (hμm : (CPolynomial.toPoly w.μ).Monic)
   {ε : FF D →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion D w (RingEquiv.refl _) ε)
 
@@ -115,7 +116,7 @@ end Place
 
 section AtInf
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {Bi : OrderBasis K} {w : (PlaceWK K W)}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {Bi : OrderBasis K} {w : (PlaceWK K W)}
   [Fact (Irreducible (CPolynomial.toPoly w.μ))] (hμm : (CPolynomial.toPoly w.μ).Monic)
   {ε : FF C.atInf →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C.atInf w (RingEquiv.refl _) ε)
   (pc : PlaceCheck S C.atInf Bi pXK w)
@@ -213,7 +214,7 @@ end AtInf
 
 /-! ## Shapes and nonvanishing -/
 
-lemma toPoly_denAll_ne_zero {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
+lemma toPoly_denAll_ne_zero {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K}
     (hmax : BasisFacts C B mc) : CPolynomial.toPoly (denExcept B C.n C.n) ≠ 0 := by
   rw [toPoly_denAll]
   refine List.prod_ne_zero fun h0 => ?_
@@ -243,7 +244,7 @@ lemma psiInf_eq (C : Curve K) (S : ℤ) (As : List (List (Poly K))) (fw : (Fibre
 
 section LocalInf
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)] (B : OrderBasis K) (mc : MaxCert K)
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] (B : OrderBasis K) (mc : MaxCert K)
 
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
 local notation "ιI" => algebraMap (Polynomial K) (FF C.atInf)

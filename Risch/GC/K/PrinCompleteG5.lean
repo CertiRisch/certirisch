@@ -1,4 +1,5 @@
 import Risch.GC.K.PrinComplete
+import Risch.GC.K.Sep
 
 /-!
 # ADR 0058 part A S2: G5 `PrinComplete`'s remaining lemmas over `K`
@@ -15,7 +16,7 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open CompPoly
@@ -31,7 +32,7 @@ lemma checkMults_scaleM {s : WSuppK K W} {m : Mults} (k : ℤ) (h : checkMults s
   simpa [List.getElem_zip] using this
 
 /-- On a checked support every fibre passes `checkFibreK`, so any replacement's old fibres do. -/
-lemma checkRepOld_of_checkSupp_of {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K}
+lemma checkRepOld_of_checkSupp_of {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K}
     {mc : MaxCert K} {Bi : OrderBasis K} {mci : MaxCert K}
     {s : WSuppK K W} (hs : SuppFacts S C B mc Bi mci s) (r : SRepK K W) :
     checkRepOldK S C B Bi s r = true := by

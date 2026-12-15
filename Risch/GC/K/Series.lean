@@ -1,4 +1,5 @@
 import Risch.GC.K.Defs
+import Risch.GC.K.Sep
 import Risch.GC.K.Defs
 
 /-!
@@ -20,7 +21,7 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] (S : IrrCertSystem K W)
 
 open CompPoly Polynomial
