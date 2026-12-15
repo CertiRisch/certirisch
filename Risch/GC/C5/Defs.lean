@@ -65,12 +65,14 @@ def nonvanish (n : ℕ) (B : OrderBasis ℚ) (c : MaxCert ℚ) : List ℚ :=
     [(mdet ((List.range n).map fun j => (List.range n).map fun i => lget (B.num.getD j []) i) n).leadingCoeff,
       c.p.leadingCoeff, c.w.leadingCoeff]
 
-/-- **C5a-D3 `badBound`**: `2 ×` every denominator of the curve and both certificates `×` the numerators of the nonvanishing
-list's leading coefficients. -/
+/-- **C5a-D3 `badBound`** (v2, ADR §17.10): `2 ×` every denominator of the curve and both certificates `×` the
+numerators of the nonvanishing list's leading coefficients and of the nonzero `low_i`'s leading coefficients (which fix
+`C.infExp`, hence the curve at infinity). -/
 def badBound (C : Curve ℚ) (B : OrderBasis ℚ) (mc : MaxCert ℚ) (Bi : OrderBasis ℚ) (mci : MaxCert ℚ) : ℕ :=
   let qs := coeffsL C.low ++ coeffsL B.num.flatten ++ coeffsL B.den ++ coeffsMC mc ++ coeffsL Bi.num.flatten ++
     coeffsL Bi.den ++ coeffsMC mci
-  2 * (qs.map (·.den)).prod * ((nonvanish C.n B mc ++ nonvanish C.n Bi mci).map (·.num.natAbs)).prod
+  2 * (qs.map (·.den)).prod * ((nonvanish C.n B mc ++ nonvanish C.n Bi mci ++
+    (C.low.filter (· != 0)).map (·.leadingCoeff)).map (·.num.natAbs)).prod
 
 /-- The first `p ≥ p₀` with `g p`, trying at most `fuel` candidates (no list is built). -/
 def searchFrom (g : ℕ → Bool) : ℕ → ℕ → Option ℕ

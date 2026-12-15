@@ -3460,3 +3460,29 @@ For C5a's build, the lead asked for two things:
 
 Then §17 merges docs-only, with the C4b status line, and C5a is built.
 
+
+### 17.10 C5a build: D3 v2 (signed off 2026-12-14)
+
+**The finding.** `checkAccept` builds the curve at infinity from `C.infExp` (`GC/Defs.lean:328`), which reads the degrees
+of `F`'s coefficients `low_i`. If `q` divides the leading coefficient of some `low_i`, reduction can lower that degree.
+Then:
+- the reduced `infExp` can change;
+- the reduced curve at infinity is then not the reduction of `C.atInf`;
+- `deltaRelJ`'s exponents `E·r` change with it.
+
+G1's list (§10.7 (c): `den_j`, `det(num)`, `lc(c.p)`, `w`) reads only the certificates, so nothing guaranteed that such
+a `q` divides `badBound`. S2 as stated could have failed there.
+
+`deltaRelJ`'s own `N` (the largest degree of the basis data) is safe. Both sides of its identity scale by the same
+power of `t` when `N` drops.
+
+**D3 v2** (signed off by the lead, 2026-12-14): `badBound` also multiplies the numerators of the leading coefficients of
+the nonzero `low_i`. The filter matters: an unfiltered zero `low_i` would make `badBound = 0`. S2's and S3's texts are
+unchanged. The approval adds two points:
+- **Denominators of `F`.** `badBound`'s `dens` already covers them: its list starts with `coeffsL C.low`, every
+  coefficient of every `low_i`. So the curve itself is `q`-integral whenever `q ∤ badBound`.
+- **The forgery**, a curve whose leading coefficient vanishes mod `q` while `q` does not divide the old bound. None was
+  found among 144 curves (`y² or y³ = c·x^d + e` and `y³ + c·x^d·y + e`, `c ∈ {3, 5, 7, 9, 15, 21}`,
+  `d ∈ {3, 4, 5, 7}`, `e ∈ {1, 2}`, at `q = 3, 5, 7`; `~/scratch/adr65/c5/draft/ProbeF.lean`). In every case such a `q`
+  also divided the old bound, because C1's certificates carry those leading coefficients through their discriminant
+  data. That is not proved in general, which is why D3 v2 is the fix rather than an argument.
