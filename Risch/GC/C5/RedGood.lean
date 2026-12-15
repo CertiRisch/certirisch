@@ -142,7 +142,7 @@ lemma mdet_T {K : Type} [Field K] [DecidableEq K] (f : ℕ → ℕ → Poly K) (
 
 /-- **C5a-S2 `goodRedC_of_not_dvd`.** Under C1's `checkAccept` over `ℚ`, every prime `q ∤ badBound` has good
 reduction. -/
-theorem goodRedC_of_not_dvd {C : Curve ℚ} {B Bi : OrderBasis ℚ} {mc mci : MaxCert ℚ} {δ : List ℤ}
+theorem goodRedC_of_not_dvd' {C : Curve ℚ} {B Bi : OrderBasis ℚ} {mc mci : MaxCert ℚ} {δ : List ℤ}
     (h : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (hq : ¬ q ∣ badBound C B mc Bi mci) :
     goodRedC q C B mc Bi mci δ = true := by
   have hD : ∀ r ∈ coeffsL C.low ++ coeffsL B.num.flatten ++ coeffsL B.den ++ coeffsMC mc ++ coeffsL Bi.num.flatten ++

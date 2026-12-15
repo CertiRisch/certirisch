@@ -861,6 +861,7 @@ import Risch.GC.C5.RedChain
 import Risch.GC.C5.RedCheck
 import Risch.GC.C5.RedAccept
 import Risch.GC.C5.RedGood
+import Risch.GC.C5.RedSearch
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
