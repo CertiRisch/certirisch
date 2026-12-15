@@ -819,3 +819,83 @@ Checks:
 
 **A8 totals at the build:** about 1,500 lines (A8-R 798, A8-G about 345, A8-B about 380), under the stop rule
 (about 2,800). A8-B′ (plane curves, class P) stays deferred until class C's C2.
+
+## 20. A8-B′ (branches on plane curves, class P): scoping draft (2026-12-14; docs only, no build)
+
+The lead (2026-12-14): "scope A8-B′ (class-P branches), now that C2 is on main: is it unblocked, what does it reuse
+from C2, rough size. Draft only, no build."
+
+### 20.1 What A8-B′ is
+
+§7's row: A8-B for plane curves off the discriminant. For a curve `f(x, y) = 0` (monic of degree `n` in `y`,
+squarefree over `ℚ(x)`, as `AlgInput.Valid` gives) and a point `z₀ ∈ ℂ` where the `y`-discriminant `Δ(x) = disc_y f`
+does not vanish, there are exactly `n` branches (D-Br `CurveBranch`): analytic germs `Y₁, …, Yₙ` at `z₀`, pairwise
+distinct, with `f(z, Yᵢ) = 0`, one through each root of `f(z₀, y)`. A8-B (§19) proved this for `yⁿ = T` by an explicit
+formula (`exp(log T / n)` times roots of unity); a general plane curve has no formula, so the branches come from the
+implicit function theorem. Its consumer is ADR 0068 §5's row: AC-2a (A8-G form (b) on intervals) extends to milestone
+4's class-P part once branches exist **along a real interval**, not only at a point.
+
+### 20.2 Is it unblocked?
+
+**Yes.** ADR 0067's decision (3) deferred A8-B′ "until after class C's C2 (branch producers there)". C2 is on main
+(`9d1a9018`, `ed14cc2d`; ADR 0065 §12.8). But on reading C2, **A8-B′ needs almost nothing from it**:
+
+- C2 produces **places over `ℚ` at the fibres over the discriminant's factors and at infinity** (`supportC2`,
+  `fibreC2`, `PlaceWK` witnesses: formal Puiseux-type expansions `x = α + c·tᵉ`, `y = Σ ysᵢ tⁱ` over `ℚ(θ)`, checked by
+  `checkPlaceK`). These are **formal** series at **singular or ramified** fibres; they say nothing about convergence.
+- A8-B′ is about **unramified analytic** branches at points **off** the discriminant. There it is complex analysis:
+  `f(z₀, y)` has `n` simple roots (`Δ(z₀) ≠ 0`), and each continues analytically.
+
+So the deferral's reason ("branch producers there") does not hold for A8-B′ as scoped: it can start now, and does
+not wait on C2's number-field version (known-debt 47).
+
+### 20.3 What it reuses
+
+| piece | from | use |
+|---|---|---|
+| `implicitFunctionOfBivariate`, `eventually_apply_eq_iff_implicitFunctionOfBivariate`, `hasStrictFDerivAt_implicitFunctionOfBivariate` | Mathlib `Analysis/Calculus/ImplicitFunction/Bivariate.lean` (on the pin) | the branch through a simple root: `f(z₀, c) = 0`, `f_y(z₀, c) ≠ 0` |
+| `DifferentiableOn.analyticAt` | Mathlib `Analysis/Complex/CauchyIntegral.lean` | analyticity from differentiability on a neighbourhood |
+| D-Br, D-GR, `germReal`, A8-G | A8-R, A8-G (on main) | a branch is an `AlgReal`; A8-G reads every answer at it |
+| A8-B's statement shape (`superF_branches`, `realization_superF`) | `BranchSuper.lean` | the target shape: `n` distinct branches, each a realization |
+| `AlgInput.Valid` (squarefree over `ℚ(x)`) | `AlgC/Spec.lean` | `Δ ≢ 0`, so its zeros are finite |
+| **from C2:** the discriminant's monic irreducible factors (`factorQ`, `factorQ_spec`) and the support (`supportC2`) | `GC/C2/` | only to **name** the excluded set in class C's terms (the zeros of `Δ`'s factors). A8-B′ can state its hypothesis as `Δ(z₀) ≠ 0` directly, so even this is optional |
+| AC-2a's interval machinery (`branchFn`'s analyticity on `J`, `kxFn`/`evalFn`/`gFn`, `cross_complex`, `cross_globalC`) | ADR 0068 `Coverage2.lean` | the interval extension: everything except D-YJ (`branchFn`, the superelliptic formula) is written for a branch `Y` analytic on `J` |
+
+C2 is reusable later for the **ramified** points: a place with `e ≥ 2` is a Puiseux expansion, and its convergence
+(analytic Puiseux) would give branches **at** discriminant zeros, i.e. germs in `t = (x − α)^{1/e}`, not in `M z₀`.
+That is outside A8's reading (D-Br is a germ in `M z₀`) and is not proposed.
+
+### 20.4 Parts and rough size
+
+| part | content | lines |
+|---|---|---|
+| **A8-B′-P** (pointwise) | at `z₀` with `Δ(z₀) ≠ 0`: for each root `c` of `f(z₀, ·)`, the implicit function `ψ_c`; analyticity: at each nearby `z`, the implicit function at `(z, ψ_c(z))` agrees with `ψ_c` near `z` (local uniqueness, `eventually_apply_eq_iff_…`), so `ψ_c` is complex-differentiable on a neighbourhood, hence analytic; `n` distinct germs, each `CurveBranch` and `germReal` | 350–650 (the local-uniqueness step is §7's flagged risk, +100–200 included) |
+| **A8-B′-J** (along a real interval) | for an open interval `J` with no zero of `Δ` and a root `c` of `f(t₀, ·)`, `t₀ ∈ J`: one function analytic on a complex neighbourhood of `J` with `f(z, Y(z)) = 0` and `Y(t₀) = c`. By connectedness: the set of `t ∈ J` up to which the continuation exists is open (A8-B′-P at `t`) and closed (roots stay simple and bounded on compact subintervals: monic `f`, `Δ ≠ 0`); local uniqueness glues the pieces | 400–800 |
+| **AC-2a-P** (ADR 0068's follow-up, not A8) | AC-2a's statements over an abstract branch `Y` analytic on `J` instead of D-YJ, then milestone 4's class-P answers on intervals from A8-B′-J; a new definition (the branch-along-`J` predicate) for sign-off | 300–700 |
+| tests, statement checks, controls | `y³ − 3y + x = 0` type example (`Δ = 27(4 − x²)`, branches on `(−2, 2)`); the control at `x = 2` (a double root: A8-B′-P's hypothesis fails and the count `n` is false); a class-P milestone 4 input pinned by its `#guard` | 250–450 |
+| **total** | A8-B′ proper (P + J + tests) 1,000–1,900; with AC-2a-P 1,300–2,600 | |
+
+A8's stop rule (about 2,800) stands at about 1,500 used, so A8-B′ proper fits under it only at the low end; with
+AC-2a-P it does not. Proposed: A8-B′ as its own stage with its own stop rule (upper bound + 15%), AC-2a-P under
+ADR 0068.
+
+### 20.5 Risks
+
+1. **Local uniqueness** (A8-B′-P): Mathlib's bivariate implicit function gives a strict derivative only at the base
+   point. Analyticity needs the identification with the implicit function at nearby points; Mathlib's
+   `eventually_apply_eq_iff_implicitFunctionOfBivariate` is the tool, but the bookkeeping (neighbourhoods of the
+   product) is where the estimate can slip.
+2. **Continuation along `J`** (A8-B′-J): the closedness step needs the roots bounded on compact pieces (monic `f`:
+   Cauchy's bound) and a uniform lower bound for `|f_y|` there (from `Δ ≠ 0` and compactness). No Mathlib lemma
+   gives root continuity of polynomials directly (to be surveyed; `Polynomial.roots` continuity is not on the pin,
+   to be `#check`ed before the draft).
+3. **Coherence with A8-G's reading**: A8-G quantifies over branches; A8-B′ only supplies them, so no change to A8-G
+   is expected.
+
+### 20.6 Decisions for the lead
+
+1. **Unblock A8-B′ now** (it does not depend on C2's producer), or keep it after class C as decided.
+2. **Scope:** A8-B′-P only (pointwise; enough for "every class-P point off `Δ` has `n` branches", A8-G's
+   non-vacuity everywhere), or P + J (needed for ADR 0068's interval extension).
+3. **Where AC-2a-P lives:** ADR 0068 (recommended: it is AC-2a's generalization) or ADR 0067.
+4. **Stop rule:** A8-B′ as its own stage (recommended), or under A8's existing ~2,800.
