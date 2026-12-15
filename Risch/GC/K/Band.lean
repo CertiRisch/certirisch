@@ -1,4 +1,5 @@
 import Risch.GC.K.LinAlg
+import Risch.GC.K.Sep
 import Risch.GC.K.Bridge
 
 /-!
@@ -17,7 +18,7 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open Polynomial CompPoly
@@ -109,7 +110,7 @@ end Sord
 
 section Place
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K}
   (hmax : BasisFacts C B mc) {w : (PlaceWK K W)} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   (hμm : (CPolynomial.toPoly w.μ).Monic)
   {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
@@ -178,12 +179,12 @@ lemma resCoords_getD (μ a : (Poly K)) (q : ℕ) :
   · rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_none (by simpa using hq)]
     rfl
 
-omit [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (CPolynomial.toPoly w.μ))] in
+omit [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] [Fact (Irreducible (CPolynomial.toPoly w.μ))] in
 include hμm in
 lemma toPoly_nred_zero : CPolynomial.toPoly (nred w.μ 0) = 0 := by
   rw [nred, toPoly_mod_monic hμm, CPolynomial.toPoly_zero, EuclideanDomain.zero_mod]
 
-omit [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (CPolynomial.toPoly w.μ))] in
+omit [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] [Fact (Irreducible (CPolynomial.toPoly w.μ))] in
 include hμm in
 /-- For monic `μ`, the Euclidean remainder is `%ₘ`. -/
 lemma toPoly_nred (a : (Poly K)) : CPolynomial.toPoly (nred w.μ a) = CPolynomial.toPoly a %ₘ CPolynomial.toPoly w.μ := by

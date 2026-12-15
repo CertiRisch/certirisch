@@ -1,4 +1,5 @@
 import Risch.GC.K.RepExt
+import Risch.GC.K.Sep
 import Risch.GC.K.G4b
 
 /-!
@@ -18,14 +19,14 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open Risch.GC CompPoly IsDedekindDomain
 
 section Coords
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K}
 
 /-- `exists_coords` on support facts (route (b)): the span equation is `SuppFacts.span`. -/
 lemma exists_coords_of (hmax : BasisFacts C B mc)
@@ -68,7 +69,7 @@ end Coords
 
 section Clear
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)]
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
 
@@ -198,7 +199,7 @@ lemma sord_eq_of_order {μ : (Poly K)} (hμ : (CPolynomial.toPoly μ).Monic) {L 
     apply h1
     rw [← hS o hL, ← ev_nred hμ, hs0 o hgt, map_zero]
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K}
   (hmax : BasisFacts C B mc) {w : (PlaceWK K W)} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   (hμm : (CPolynomial.toPoly w.μ).Monic)
   {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
@@ -234,7 +235,7 @@ section Orders
 
 open IsDedekindDomain
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {w : (PlaceWK K W)} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {w : (PlaceWK K W)} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
 
 /-- The order at a place of an integral element, as a natural number (presentation-free). -/
@@ -269,7 +270,7 @@ section Bound
 
 open IsDedekindDomain
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K}
 
 local notation "ιO" => algebraMap (Polynomial K) (OC C)
 
@@ -322,7 +323,7 @@ section InfRead
 
 open IsDedekindDomain
 
-variable {D : Curve K} [Fact (Irreducible D.toPolyK)] {w : (PlaceWK K W)} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
+variable {D : Curve K} [Fact (Irreducible D.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF D)] {w : (PlaceWK K W)} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   {ε : FF D →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion D w (RingEquiv.refl _) ε)
 
 include hε in
@@ -350,7 +351,7 @@ section InfBound
 
 open IsDedekindDomain
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
 
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
 local notation "ιI" => algebraMap (Polynomial K) (FF C.atInf)
@@ -415,7 +416,7 @@ end InfBound
 
 section Positions
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
   {mci : MaxCert K} {s : (WSuppK K W)} {r : (SRepK K W)}
 
 lemma repS_fins_getElem (k : ℕ) (hk : k < (repS s r).fins.length) :
@@ -512,7 +513,7 @@ end Positions
 
 section Values
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
   {mci : MaxCert K} {s : (WSuppK K W)}
 
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
@@ -624,7 +625,7 @@ section Main
 
 open IsDedekindDomain
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)]
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
 local notation "ιO" => algebraMap (Polynomial K) (OC C)

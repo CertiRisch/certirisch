@@ -1,4 +1,5 @@
 import Risch.GC.K.Valuation
+import Risch.GC.K.Sep
 
 /-!
 # The place check's element series (ADR 0025 S7, stage G2b)
@@ -16,7 +17,7 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] (S : IrrCertSystem K W)
 
 open CompPoly Polynomial
@@ -25,7 +26,7 @@ open CompPoly Polynomial
 
 section Field
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {c : MaxCert K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {c : MaxCert K}
 
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
 

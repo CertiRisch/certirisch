@@ -1,4 +1,5 @@
 import Risch.GC.K.G4a
+import Risch.GC.K.Sep
 import Risch.GC.K.G4a
 
 /-!
@@ -15,7 +16,7 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 /-! G5's support operations over `K` (ADR 0038 G5-D, generic copies). -/
@@ -33,7 +34,7 @@ def scaleM (k : ℤ) (D : Mults) : Mults := ⟨D.fin.map (·.map (k * ·)), D.in
 
 open Risch.GC CompPoly
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 section Lists
 

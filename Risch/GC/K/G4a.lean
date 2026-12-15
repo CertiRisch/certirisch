@@ -1,4 +1,5 @@
 import Risch.GC.K.G3b
+import Risch.GC.K.Sep
 
 /-!
 # ADR 0029 stage G4a: principal divisors (D-S6)
@@ -18,7 +19,7 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open Polynomial CompPoly IsDedekindDomain
@@ -64,7 +65,7 @@ end Generic
 
 section Unit
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K}
 
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
 
@@ -94,7 +95,7 @@ end Unit
 
 section Fin
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K}
   (hmax : BasisFacts C B mc) {w : (PlaceWK K W)} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   (hμm : (CPolynomial.toPoly w.μ).Monic)
   {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
@@ -126,7 +127,7 @@ end Fin
 
 section Inf
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {Bi : OrderBasis K} {w : (PlaceWK K W)}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {Bi : OrderBasis K} {w : (PlaceWK K W)}
   [Fact (Irreducible (CPolynomial.toPoly w.μ))] (hμm : (CPolynomial.toPoly w.μ).Monic)
   {ε : FF C.atInf →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C.atInf w (RingEquiv.refl _) ε)
   (pc : PlaceCheck S C.atInf Bi pXK w)
@@ -177,7 +178,7 @@ lemma val_eq_one_of_le {x y : WithZero (Multiplicative ℤ)} (hx : x ≤ 1) (hy 
     _ ≤ x * 1 := mul_le_mul' le_rfl hy
     _ = x := mul_one x)
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
 local notation "ιI" => algebraMap (Polynomial K) (FF C.atInf)
@@ -207,7 +208,7 @@ def checkPrinRest (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (s : (WSuppK
   (((s.inf.places.zip mD.inf).zip mE.inf).all fun wde =>
       ordInf C B δ wde.1.1 pc.u == some (wde.1.2 - wde.2))
 
-omit [Fact (Irreducible C.toPolyK)] in
+omit [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] in
 lemma checkPrin_eq (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (s : (WSuppK K W))
     (mD mE : Mults) (pc : PCert K) :
     checkPrinK S C B mc Bi mci s mD mE pc =

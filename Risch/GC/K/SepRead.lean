@@ -1,4 +1,5 @@
 import Risch.GC.K.Bridge
+import Risch.GC.K.Sep
 
 /-!
 # ADR 0038 amendment G (W3): the separator readings are place-intrinsic
@@ -16,13 +17,13 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 open CompPoly Polynomial
 
 section RevConj
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K} {w : (PlaceWK K W)}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {w : (PlaceWK K W)}
   [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
   (hmax : BasisFacts C B mc) (hμm : (CPolynomial.toPoly w.μ).Monic)
@@ -99,9 +100,9 @@ end RevConj
 
 section RevTransfer
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K}
 
-omit [Fact (Irreducible C.toPolyK)] in
+omit [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] in
 /-- The denominator series does not depend on the element. -/
 lemma elemSeries_snd (w : (PlaceWK K W)) (T : ℕ) (u u' : List (Poly K)) :
     (w.elemSeries C B T u).2 = (w.elemSeries C B T u').2 := rfl

@@ -1,4 +1,5 @@
 import Risch.GC.K.Rep
+import Risch.GC.K.Sep
 
 /-!
 # ADR 0038 amendment C, C0-S3: witnesses at every precision
@@ -18,7 +19,7 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open Risch.GC CompPoly Polynomial
@@ -602,7 +603,7 @@ lemma mem_fibrePairs {r : ℕ} {x : ℕ × ℕ} (h : x ∈ fibrePairs r) : x.1 <
   exact ⟨hij, hj⟩
 
 /-- **A checked fibre re-witnessed by extension** (old `π`, old `sep`) passes `checkFibre`. -/
-theorem checkFibre_extend [Fact (Irreducible C.toPolyK)] {fw : (FibreWK K W)} (h : checkFibreK S C B fw = true) {k : ℕ} (hk : 1 ≤ k) :
+theorem checkFibre_extend [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {fw : (FibreWK K W)} (h : checkFibreK S C B fw = true) {k : ℕ} (hk : 1 ≤ k) :
     checkFibreK S C B (repFibre fw (some (fw.places.map fun w => extend S C B fw.π w k))) = true := by
   have hspec := checkFibre_spec h
   obtain ⟨hpl, hsum, hlen, hsep⟩ := hspec
@@ -659,7 +660,7 @@ end Fibre
 
 section ExistsRep
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)]
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 variable (S) in
 /-- The replacement extending every witness of `s` by `k` coefficients. -/
@@ -667,7 +668,7 @@ noncomputable def extRep (C : Curve K) (B Bi : OrderBasis K) (s : (WSuppK K W)) 
   ⟨s.fins.map fun fw => some (fw.places.map fun w => extend S C B fw.π w k),
    some (s.inf.places.map fun w => extend S C.atInf Bi s.inf.π w k)⟩
 
-omit [Fact (Irreducible C.toPolyK)] in
+omit [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] in
 lemma repS_extRep_fins (B Bi : OrderBasis K) (s : (WSuppK K W)) (k : ℕ) (i : ℕ) (hi : i < s.fins.length) :
     (repS s (extRep S C B Bi s k)).fins[i]'(by simpa [repS] using hi) =
       repFibre s.fins[i] (some (s.fins[i].places.map fun w => extend S C B s.fins[i].π w k)) := by
