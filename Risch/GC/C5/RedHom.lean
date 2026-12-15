@@ -81,3 +81,74 @@ lemma lift_pow {p : ℚ[X]} {p' : (Zq q)[X]} (hp : Lift q p p') (k : ℕ) : Lift
   rw [Lift, Polynomial.map_pow, ← hp]
 
 end Risch.GC.C5
+
+namespace Risch.GC.C5
+
+open CompPoly Polynomial
+
+local notation "tp" => CPolynomial.toPoly
+
+variable (q : ℕ) [Fact q.Prime]
+
+/-- The `q`-integral polynomials over `ℚ` (`CompPoly`), a subring. -/
+noncomputable def PI : Subring (Poly ℚ) :=
+  ((Polynomial.mapRingHom (Zq q).subtype).range).comap (CPolynomial.ringEquiv (R := ℚ) : Poly ℚ →+* ℚ[X])
+
+lemma mem_PI {a : Poly ℚ} : a ∈ PI q ↔ ∃ a' : (Zq q)[X], Lift q (tp a) a' := by
+  simp only [PI, Subring.mem_comap, RingHom.mem_range, Polynomial.coe_mapRingHom, Lift, RingEquiv.toRingHom_eq_coe,
+    RingHom.coe_coe, CPolynomial.ringEquiv_apply]
+  exact ⟨fun ⟨a', h⟩ => ⟨a', h.symm⟩, fun ⟨a', h⟩ => ⟨a', h.symm⟩⟩
+
+/-- The total coefficientwise reduction of a `CompPoly` polynomial. -/
+noncomputable def rc (a : Poly ℚ) : Poly (ZMod q) := (CPolynomial.ringEquiv (R := ZMod q)).symm (rPoly q (tp a))
+
+lemma tp_rc (a : Poly ℚ) : tp (rc q a) = rPoly q (tp a) := by
+  rw [rc, ← CPolynomial.ringEquiv_apply, RingEquiv.apply_symm_apply]
+
+lemma rc_eq_map {a : Poly ℚ} {a' : (Zq q)[X]} (h : Lift q (tp a) a') : tp (rc q a) = a'.map (σq q) := by
+  rw [tp_rc, rPoly_of_lift q h]
+
+lemma rc_mul {a b : Poly ℚ} (ha : a ∈ PI q) (hb : b ∈ PI q) : rc q (a * b) = rc q a * rc q b := by
+  obtain ⟨a', ha'⟩ := (mem_PI q).1 ha
+  obtain ⟨b', hb'⟩ := (mem_PI q).1 hb
+  have hab : Lift q (tp (a * b)) (a' * b') := by rw [CPolynomial.toPoly_mul]; exact lift_mul q ha' hb'
+  apply CPolynomial.toPoly_injective
+  rw [CPolynomial.toPoly_mul, rc_eq_map q hab, rc_eq_map q ha', rc_eq_map q hb', Polynomial.map_mul]
+
+lemma rc_add {a b : Poly ℚ} (ha : a ∈ PI q) (hb : b ∈ PI q) : rc q (a + b) = rc q a + rc q b := by
+  obtain ⟨a', ha'⟩ := (mem_PI q).1 ha
+  obtain ⟨b', hb'⟩ := (mem_PI q).1 hb
+  have hab : Lift q (tp (a + b)) (a' + b') := by rw [CPolynomial.toPoly_add]; exact lift_add q ha' hb'
+  apply CPolynomial.toPoly_injective
+  rw [CPolynomial.toPoly_add, rc_eq_map q hab, rc_eq_map q ha', rc_eq_map q hb', Polynomial.map_add]
+
+lemma rc_sub {a b : Poly ℚ} (ha : a ∈ PI q) (hb : b ∈ PI q) : rc q (a - b) = rc q a - rc q b := by
+  obtain ⟨a', ha'⟩ := (mem_PI q).1 ha
+  obtain ⟨b', hb'⟩ := (mem_PI q).1 hb
+  have hab : Lift q (tp (a - b)) (a' - b') := by rw [CPolynomial.toPoly_sub]; exact lift_sub q ha' hb'
+  apply CPolynomial.toPoly_injective
+  rw [CPolynomial.toPoly_sub, rc_eq_map q hab, rc_eq_map q ha', rc_eq_map q hb', Polynomial.map_sub]
+
+lemma rc_neg {a : Poly ℚ} (ha : a ∈ PI q) : rc q (-a) = -rc q a := by
+  obtain ⟨a', ha'⟩ := (mem_PI q).1 ha
+  have h1 : Lift q (tp (-a)) (-a') := by rw [CPolynomial.toPoly_neg]; exact lift_neg q ha'
+  apply CPolynomial.toPoly_injective
+  rw [CPolynomial.toPoly_neg, rc_eq_map q h1, rc_eq_map q ha', Polynomial.map_neg]
+
+lemma rc_zero : rc q 0 = 0 := by
+  apply CPolynomial.toPoly_injective; rw [tp_rc, CPolynomial.toPoly_zero, CPolynomial.toPoly_zero]
+  ext i; rw [coeff_rPoly]; simp
+
+lemma rc_one : rc q 1 = 1 := by
+  apply CPolynomial.toPoly_injective; rw [tp_rc, CPolynomial.toPoly_one, CPolynomial.toPoly_one]
+  ext i; rw [coeff_rPoly, coeff_one, coeff_one]; split_ifs <;> simp
+
+lemma rc_derivative {a : Poly ℚ} (ha : a ∈ PI q) :
+    rc q (CPolynomial.derivative a) = CPolynomial.derivative (rc q a) := by
+  obtain ⟨a', ha'⟩ := (mem_PI q).1 ha
+  have h1 : Lift q (tp (CPolynomial.derivative a)) (derivative a') := by
+    rw [CPolynomial.derivative_toPoly]; exact lift_derivative q ha'
+  apply CPolynomial.toPoly_injective
+  rw [CPolynomial.derivative_toPoly, rc_eq_map q h1, rc_eq_map q ha', Polynomial.derivative_map]
+
+end Risch.GC.C5
