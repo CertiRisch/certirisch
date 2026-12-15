@@ -279,6 +279,37 @@ def step (s : St R m n) (k : ℕ) (hm : k < m) (hn : k < n) (p : Fin m × Fin n)
     matA (colElim (toM V1 : Matrix (Fin n) (Fin n) R) kc cc),
     matA (rowAddN (toM Vi1 : Matrix (Fin n) (Fin n) R) kc cc)⟩
 
+/-- `step` with the multipliers `cr`, `cc` computed once into arrays (ADR 0065 amendment C, F3). In `step`,
+`matA (rowElim … cr)` evaluates `cr r` (a Euclidean division) once per entry of row `r`, so `m·(m + n)` divisions
+where `m` suffice; likewise `cc`. Equal to `step` (`step_eq_stepM`), so compiled code runs this one. -/
+def stepM (s : St R m n) (k : ℕ) (hm : k < m) (hn : k < n) (p : Fin m × Fin n) : St R m n :=
+  let kr : Fin m := ⟨k, hm⟩
+  let kc : Fin n := ⟨k, hn⟩
+  let U1 := matA (rowSwap s.U kr p.1)
+  let A1 := matA (colSwap (rowSwap s.A kr p.1) kc p.2)
+  let V1 := matA (colSwap s.V kc p.2)
+  let Vi1 := matA (rowSwap s.Vi kc p.2)
+  let A1m : Matrix (Fin m) (Fin n) R := toM A1
+  let piv := A1m kr kc
+  let crA : Array R := Array.ofFn fun r : Fin m => E.dv (A1m r kc) piv
+  let cr : Fin m → R := fun r => crA.getD r.1 0
+  let A2 := matA (rowElim A1m kr cr)
+  let A2m : Matrix (Fin m) (Fin n) R := toM A2
+  let ccA : Array R := Array.ofFn fun c : Fin n => E.dv (A2m kr c) piv
+  let cc : Fin n → R := fun c => ccA.getD c.1 0
+  ⟨matA (rowElim (toM U1 : Matrix (Fin m) (Fin m) R) kr cr), matA (colElim A2m kc cc),
+    matA (colElim (toM V1 : Matrix (Fin n) (Fin n) R) kc cc),
+    matA (rowAddN (toM Vi1 : Matrix (Fin n) (Fin n) R) kc cc)⟩
+
+omit [DecidableEq R] in
+private lemma getD_ofFn_fin {q : ℕ} (f : Fin q → R) (i : Fin q) : (Array.ofFn f).getD i.1 0 = f i := by
+  simp [Array.getD_eq_getD_getElem?, i.2]
+
+/-- **F3.** `stepM` computes `step`. -/
+@[csimp] theorem step_eq_stepM : @step = @stepM := by
+  funext R _ m n E s k hm hn p
+  simp only [step, stepM, getD_ofFn_fin]
+
 omit [DecidableEq R] in
 lemma inv_aux {q : ℕ} (Vi V S N : Matrix (Fin q) (Fin q) R) (h : Vi * V = 1) (hS : S * S = 1)
     (hN : (1 + N) * (1 - N) = 1) : (1 + N) * (S * Vi) * (V * S * (1 - N)) = 1 := by
