@@ -7,6 +7,9 @@ PART = sys.argv[2] if len(sys.argv) > 2 else 'ac1'
 if PART == 'ac2':
     src = (W / 'Risch/Analytic/Coverage2.lean').read_text() + (W / 'Risch/Analytic/Coverage2b.lean').read_text()
     NS = 'Risch.Analytic.AC2'
+elif PART == 'ac3':
+    src = ''.join((W / f'Risch/Analytic/{f}.lean').read_text() for f in ['Coverage3', 'Coverage3b', 'Coverage3c'])
+    NS = 'Risch.Analytic.AC3'
 else:
     src = (W / 'Risch/Analytic/Coverage.lean').read_text()
     NS = 'Risch.Analytic.AC1'
@@ -21,7 +24,14 @@ NAMES = ['not_elementaryOn_of_germ', 'elementaryOn_inv', 'elementaryOn_arctan', 
          'integrateRational_germ', 'integrateRational_real',
          'integrateExpr_notElementary_on', 'routeTrig3_notElementary_on', 'routeExpr6_notElementary_on',
          'risch_notElementary_on', 'algC_notElementary_on', 'gaussian_not_elementaryOn']
+NAMES_AC3 = ['integrateE_notElementary_germ', 'runE_unitScales', 'runE_notElementary_germ_U',
+             'runE_notElementary_germ_I', 'runE_notElementary_germ_N1', 'integrateE_integral_germ',
+             'runE_integral_germ_U', 'runE_integral_germ_I', 'realForm_cross_K']
 EXTRA = {'integrateRational_germ': '(z₀ : ℂ) ', 'logFormGerm_deriv': '{z₀ : ℂ} '}   # the section variables
+if PART == 'ac3':
+    EXTRA = {n: '{k : ℕ} ' for n in NAMES_AC3}
+    EXTRA['realForm_cross_K'] = ('{K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n} '
+                                 '{f : LvlK K₀ n} ')
 def stmt(name):
     i = src.index(f'\ntheorem {name} ') + 1
     import re as _re
@@ -47,6 +57,8 @@ def stmt(name):
     return binders, concl
 if PART == 'ac2':
     NAMES = NAMES_AC2
+elif PART == 'ac3':
+    NAMES = NAMES_AC3
 out = []
 for n in NAMES:
     b, c = stmt(n)

@@ -1170,3 +1170,111 @@ unit-scale condition; AC-3c's `runE` corollary as a follow-up, recorded in §5 w
 `ranRel`'s hypothesis kept; `ranRel`'s `integral` answers later). **Stop rule: the upper bound + 15% = 3,910 lines.**
 README coordination: the wording must distinguish three levels: unconditional (`viaP`/`ranAbs`), under `LedgerIndep`
 (`ranGen`), and given its hypothesis (`ranRel`). Build AC-3.
+
+## 14. AC-3: build log (2026-12-14)
+
+Branch `adr68-ac3` (worktree `~/scratch/wt-ac3`). Files: `Risch/Analytic/Coverage3.lean` (AC-3a, 810 lines, of
+which about 190 are the copied values-field model), `Coverage3b.lean` (AC-3b, 219), `Coverage3c.lean` (AC-3c, about
+510); tests in `Test/Adr68.lean` (AC-3 section); the statement check's `Adr68Check3` block.
+
+### 14.1 What was built
+
+- **AC-3a.** The connecting lemma (§12.3) moved in (`bstep_scale`, `bpass_scale`, `buildC_unitScales`,
+  `reached_scale_S2bIn`, `runE_unitScales`). `valFieldG`'s model (`TrigTransfer.lean`'s `valFieldK` model, `ℚ(i)`
+  generalized to any coefficient field). The clause-by-clause transfer of `Hyp` to the values-field restriction
+  (`ledgerDefined_restrict`, `ledgerValues_restrict`, `certInA_restrict`, `ledgerConsistent_restrict`,
+  `certInAκ_restrict`, `hypRad_restrict`, assembled in `hyp_restrict`): every clause reads constants, which lie in
+  the values field with their `E` and `Lg`; the division clause by `UnitScales`. `holds_notEl`; AC-3a-S, -U, -I, -N1.
+- **AC-3b.** `antiGermK_deriv`, `certGerm_of` (S14′ over `K₀`, `checkTowerIntegralK_sound_gen`); AC-3b-S from TB-S1/S2's
+  realizations in `M z₀` (`repOfS_sound`, `repOfC_specialize_full`, `repOfC_sound_κ`), -U, -I.
+- **AC-3c.** A6d's generic layer ported to `κ'`-coefficients: `realForm_hasDerivAt_genK` (`Re(κ'(c)·L) = κ'(c)·Re L`
+  by `RealK κ'`), `realForm_hasDerivAt_gen_onK`, `exclSetK`, `exclSet_discrete_genK`, `cross_reps_exist_genK`,
+  `logArgK_ne_zero`, `rootArgK_ne_zero` (`rootOkC`'s `S·A − B = R·Q`, `B ≠ 0`), `rootArgK_coherent`, `v_mem_AnGK`; then
+  AC-3c-S. The signed statement claims local constancy of `F − G_ℝ` off `Z` and a global antiderivative; its proof
+  needs no crossing analysis (the FTC gives `F`; `F − G_ℝ` has derivative `0` on the open `J \ Z`).
+
+### 14.2 Deviation from §13, for the lead
+
+**AC-3a-S needs the soundness of the run's parameters.** The signed text quantified over "any parameters"; without
+`hP : ∀ m, (P m).SoundE checkTowerS` (the hypothesis of `integrateE_sound`) the statement is false: unsound parameters
+can answer `notElementary` on an integrable input. The built AC-3a-S adds `hP` (its only change); the corollaries
+supply it for `runE` (`E1b.RunParamsE.dyn_sound`), so their statements are as signed. AC-3b-S does not need it (an
+`integral` answer's certificate is checked inside the answer) and is as signed.
+
+### 14.3 Tests, stand-ins and the statement check
+
+- Sanity: `cert1_unit`, `cert2_not_unit` (D-US on scales `1`, `2`), `isNotEl_refused`, `antiGermK_nil`,
+  `realFormK_nil`.
+- Path tests at `r = 3` over `FQ 0`, on in-class inputs (`eLi_S2bIn`, `eLog_S2bIn`: defined in `cS 3`, chains
+  transcendental by `chainTrans_of_expFree`): **AC-3a-U** on `1/log x` (`path_ac3a_li`: no elementary germ at `3` has
+  derivative the germ of `1/log z`, `eLi_germ`); **AC-3b-U** on `log x` (`path_ac3b_log`); `runE`'s `ranGen` answer
+  on `x·e^{(log 2)x}` is unit-scale (`#guard ansUnitB eGen`).
+- **Stand-ins (checklist item 6):** the answers (`viaP notElementary`, `viaP integral`, the `hcase` matches) are pinned
+  by compiled evaluation (`#guard`), and the path theorems take them as hypotheses: the kernel does not reduce `FQ`
+  arithmetic (as `Test/Adr63NonVacuity.lean`). No `ranAbs` or `ranGen` path test applies AC-3a/3b (a `ranGen` one
+  needs `LedgerIndep` at a real point, a Schanuel-type condition not provable for `log 2`'s symbol); no `runE` path
+  test of AC-3c (its corollary is later, §5).
+- `scripts/test_adr68_statements.py`: rows added in the established pattern (trust base, logic unchanged; reported):
+  body pins of `UnitScales`, `isNotEl`, `antiGermK`, `CertGerm`, `IntGerm`, `realFormK` perturbed; AC-3a-S without
+  `hyp` (W-3) and for any answer (`log x`); AC-3b-S without `hyp` (S2b-C); AC-3c-S with `Z = ∅` and with `2·Re Fc`;
+  AC-3a-U's binder kind; the AC-3 path tests and `#guard`s; one path control (`path_ac3a_li`'s germ changed); the
+  summary's control count.
+
+### 14.4 Mutation table
+
+`python3 scripts/mutate_common.py ~/scratch/adr68/mutants-ac3.json` (draft: `Coverage3.lean`, `Coverage3b.lean`,
+`Coverage3c.lean`; tests: `Test/Adr68.lean`; spec copied in `notes/research/analytic-model/adr68/`), exit 0:
+
+| mutant | result |
+|---|---|
+| P1 `UnitScales` with `d ≤ 2` for `d = 1` | caught (proofs on) |
+| P2 `isNotEl` `ranRel` with all parts | caught (proofs on) |
+| P3 `certs` drops `ranGen`'s certificate | caught (proofs on) |
+| P4 `antiGermK` with doubled log coefficients | caught (proofs on) |
+| P5 `rootsCK` without the root 1 | caught (proofs on) |
+| P6 `realFormK` with `Im` of the log coefficients | caught (proofs on) |
+| P7 `IntGerm`: `ranGen`'s `κ'` not extending `κ` | caught (proofs on) |
+| P8 `RealizesK` without `φ top = g` | caught (proofs on) |
+| P9 `LogBrK` without analyticity | caught (proofs on) |
+| P10 `exclSetK` without the root-sum terms | caught (proofs on) |
+
+Summary line: `proofs-on summary: 10 caught, 0 listed survivors, 0 unexplained survivors`.
+
+### 14.5 Failure sites (AC-3 build)
+
+| failure site | excluded by |
+|---|---|
+| a certificate's rescaled generator lies outside the values field | `buildC_unitScales`, `runE_unitScales`, `certInA_restrict` |
+| a `Hyp` clause does not hold in the restricted structure | `hyp_restrict`, `ledgerValues_restrict`, `hypRad_restrict` |
+| the restricted structure reads a different integrand | `valFieldG_model`, `integrateE_notElementary_germ` |
+| an unsound parameter set answers `notElementary` | `integrateE_notElementary_germ` |
+| the answer's realization is assumed, not constructed (no realization exists) | `integrateE_integral_germ`, `certGerm_of` |
+| the realization reads a different function | `certGerm_of`, `runE_integral_germ_U` |
+| `ranGen`'s constants read by a reading not extending `κ` | `integrateE_integral_germ` |
+| a root-sum term vanishes identically (no logarithm) | `rootArgK_ne_zero`, `logArgK_ne_zero` |
+| the excluded set is not discrete | `exclSet_discrete_genK` |
+| the real form is not a local antiderivative off the excluded set | `realForm_hasDerivAt_genK`, `realForm_cross_K` |
+
+### 14.6 Checks run
+
+- `lake build` (the worktree, full): `Build completed successfully (6219 jobs)`.
+- `lake env lean -DautoImplicit=false Test/Adr68.lean`: no errors; every `#guard` passes; `#print axioms` of AC-3a-S,
+  -C, -U, -I, -N1, AC-3b-S, -U, -I, AC-3c-S and both AC-3 path tests: `[propext, Classical.choice, Quot.sound]`.
+- `lake env lean -DautoImplicit=false Test/Adr68Statements.lean`: no errors.
+- `python3 scripts/test_adr68_statements.py`: **passed** (2 positive, 42 negative controls; path-test statement check
+  passed (34 statements and `#guard`s), 5 negative controls), 3m29s.
+- `python3 scripts/mutate_common.py ~/scratch/adr68/mutants-ac3.json`: 10/10 caught, exit 0 (§14.4).
+- `python3 scripts/check_failure_sites.py … --section "14.5 Failure sites (AC-3 build)" --draft
+  ~/scratch/adr68/ac3/AllAC3built.lean` (the three library files concatenated): passed (10 rows).
+- `python3 scripts/check_imports.py`: passed (2178 files). `python3 scripts/check_lemma_map.py`: passed (429 proved
+  rows, 0 warnings). `scripts/check_axioms.sh`: passed (45045 declarations).
+
+**Size:** library 1,514 lines (`Coverage3` 810, of which about 190 copied; `Coverage3b` 219; `Coverage3c` 485), tests
+178, statement check 222, script 46: 1,960 in all, against §13.5's 1,700–3,400 and the stop rule 3,910.
+
+### 14.7 Open before the gate
+
+1. The lead's sign-off of §14.2 (AC-3a-S's added `hP`).
+2. The trust-base rows added to `scripts/test_adr68_statements.py` (reported, §14.3).
+3. The gate (`scripts/ci_local/gate_merge.sh adr68-ac3`), then the README coordination with the main session
+   (three levels: unconditional `viaP`/`ranAbs`, under `LedgerIndep` `ranGen`, given its hypothesis `ranRel`).
