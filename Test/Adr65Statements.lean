@@ -527,4 +527,99 @@ example : type_of% @primeSearchC_spec = type_of% @_root_.Risch.GC.C5.primeSearch
 
 end C5a
 
+/-! ## ADR 0065 C5b (Theorem CK′), pinned before C5b-3's gate
+
+C5b-T1 as signed off (§18.8, D-C5b-1), verbatim from the frozen draft (`draft-v1-frozen/Draft.lean`, sha256
+`90e89ad6…`); and the bodies of D1–D7, which T1's text names (a drift in a body changes T1's meaning without changing its
+type), each checked by `rfl` against the draft's text. -/
+
+section C5b
+open Risch Risch.GC.C5b CompPoly Polynomial IsDedekindDomain
+open Risch.GC.K (DegOnePrime pIntK leftInvPK)
+open Risch.AlgC.M4 (CheckI normCoord xOC resPoly)
+
+local notation "tp" => CPolynomial.toPoly
+
+-- C5b-T1 (Theorem CK′ over ℚ)
+theorem ckPrime (C : Curve ℚ) [Fact (Irreducible C.toPolyK)] (hn : 2 ≤ C.n) (hl : C.low.length = C.n)
+    {B Bi : OrderBasis ℚ} {mc mci : MaxCert ℚ} {δ : List ℤ}
+    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true)
+    (R : DegOnePrime ℚ) [Fact R.p.Prime] (σ : ℚ →+* ℚ_[R.p]) (hR : R.Realizes σ) (hp2 : R.p ≠ 2)
+    (hgood : Risch.GC.C5.goodRedC R.p C B mc Bi mci δ = true)
+    (xA : ℚ) (a : List ℚ) (hPA : checkPtA C.n mc xA a = true) (hxA : pIntK R xA = true)
+    (ha : ∀ i, pIntK R (a.getD i 0) = true)
+    (hD : (discB C.n mc).eval xA ≠ 0)
+    (vA : HeightOneSpectrum (Risch.GC.K.OC C)) (hvA : IsPlaceA C B vA xA a)
+    (ε : List (ZMod R.p)) (hε : checkTube R C.n mc xA a ε = true)
+    (E : Risch.GC.K.Divisor C) (hE0 : 0 ≤ E) (hEaff : ∀ w, E (.inr w) = 0) (d : ℕ) (hd : 1 ≤ d)
+    (θ : List (Poly ℚ)) (θO : Risch.GC.K.OC C)
+    (hθO : (θO : FF C) = ∑ i : Fin C.n, algebraMap (Polynomial ℚ) (FF C) (tp (lget θ i)) * B.elemR C i)
+    (η : List (ZMod R.p)) (hsep : checkSep R C.n mc xA a ε θ η = true)
+    (hix : CheckI R (normCoord C E (xOC C)) xA d) (hiθ : CheckI R (normCoord C E θO) (thetaA C.n xA θ a) d)
+    (hDA : E ≠ d • Finsupp.single (.inl vA) 1)
+    (L : List (List ℚ)) (hL : leftInvPK R L (taylorC C.n mc xA a δ d) d = true)
+    (N : ℕ) (hN : 1 ≤ N) :
+    ¬ ∃ φ : FF C, Risch.GC.K.PrincipalRel C (N • (E - d • Finsupp.single (.inl vA) 1)) 0 φ := by
+  exact _root_.Risch.GC.C5b.ckPrime C hn hl hA R σ hR hp2 hgood xA a hPA hxA ha hD vA hvA ε hε E hE0 hEaff d hd θ θO
+    hθO η hsep hix hiθ hDA L hL N hN
+
+example : type_of% @ckPrime = type_of% @_root_.Risch.GC.C5b.ckPrime := rfl
+#same_binders ckPrime _root_.Risch.GC.C5b.ckPrime
+
+-- C5b-D1 `discB`
+example : @discB = fun (n : ℕ) (mc : MaxCert ℚ) => mdet (Risch.GC.C5.trM mc n) n := rfl
+
+-- C5b-D2 `checkPtA`
+example : @checkPtA = fun (n : ℕ) (mc : MaxCert ℚ) (xA : ℚ) (a : List ℚ) =>
+    a.length == n && a.getD 0 0 == 1 &&
+    (List.range n).all fun i => (List.range n).all fun j =>
+      a.getD i 0 * a.getD j 0 == ((List.range n).map fun k => (m3 mc i j k).eval xA * a.getD k 0).sum := rfl
+
+-- C5b-D3 `IsPlaceA`
+example : @IsPlaceA = fun (C : Curve ℚ) [Fact (Irreducible C.toPolyK)] (B : OrderBasis ℚ)
+    (v : HeightOneSpectrum (Risch.GC.K.OC C)) (xA : ℚ) (a : List ℚ) =>
+    algebraMap (Polynomial ℚ) (Risch.GC.K.OC C) (X - Polynomial.C xA) ∈ v.asIdeal ∧
+      ∀ (i : Fin C.n) (z : Risch.GC.K.OC C), (z : FF C) = B.elemR C i - algebraMap ℚ (FF C) (a.getD i 0) →
+        z ∈ v.asIdeal := rfl
+
+-- C5b-D4 `checkTube` (with `fibMul`, `fibE`)
+example : @fibMul = fun (R : DegOnePrime ℚ) (n : ℕ) (mc : MaxCert ℚ) (xA : ℚ) (u v : List (ZMod R.p)) =>
+    (List.range n).map fun k => ((List.range n).flatMap fun i => (List.range n).map fun j =>
+      u.getD i 0 * v.getD j 0 * R.res ((m3 mc i j k).eval xA)).sum := rfl
+example : @fibE = fun (R : DegOnePrime ℚ) (n : ℕ) (i : ℕ) =>
+    ((List.range n).map fun k => if k = i then 1 else 0 : List (ZMod R.p)) := rfl
+example : @checkTube = fun (R : DegOnePrime ℚ) (n : ℕ) (mc : MaxCert ℚ) (xA : ℚ) (a : List ℚ) (ε : List (ZMod R.p)) =>
+    ε.length == n && ε.any (· != 0) && fibMul R n mc xA ε ε == ε &&
+    (List.range n).all fun i => fibMul R n mc xA (fibE R n i) ε == ε.map (R.res (a.getD i 0) * ·) := rfl
+
+-- C5b-D5 `checkSep` (with `thetaA`)
+example : @thetaA = fun (n : ℕ) (xA : ℚ) (θ : List (Poly ℚ)) (a : List ℚ) =>
+    ((List.range n).map fun i => (lget θ i).eval xA * a.getD i 0).sum := rfl
+example : @checkSep = fun (R : DegOnePrime ℚ) (n : ℕ) (mc : MaxCert ℚ) (xA : ℚ) (a : List ℚ) (ε : List (ZMod R.p))
+    (θ : List (Poly ℚ)) (η : List (ZMod R.p)) =>
+    θ.length == n && θ.all (fun t => (List.range (t.natDegree + 1)).all fun j => pIntK R (t.coeff j)) &&
+    fibMul R n mc xA ((List.range n).map fun i => R.res ((lget θ i).eval xA) -
+      if i = 0 then R.res (thetaA n xA θ a) else 0) η ==
+      (List.range n).map fun i => (if i = 0 then 1 else 0) - ε.getD i 0 := rfl
+
+-- C5b-D6 `holoIdxC`
+example : @holoIdxC = fun (n : ℕ) (δ : List ℤ) =>
+    (List.range n).flatMap fun i => if i = 0 then [] else (List.range (δ.getD i 0 - 1).toNat).map fun a => (i, a) := rfl
+
+-- C5b-D7 `taylorC` (with `atA`, `branchC`)
+example : @atA = fun (xA : ℚ) (c : Polynomial ℚ) =>
+    c.eval₂ PowerSeries.C (PowerSeries.C xA + PowerSeries.X) := rfl
+open Classical in
+example : @branchC = fun (n : ℕ) (mc : MaxCert ℚ) (xA : ℚ) (a : List ℚ) =>
+    if h : ∃ W : Fin n → PowerSeries ℚ, (∀ i, PowerSeries.constantCoeff (W i) = a.getD i 0) ∧
+        (∀ h0 : 0 < n, W ⟨0, h0⟩ = 1) ∧
+        ∀ i j : Fin n, W i * W j = ∑ k : Fin n, atA xA (tp (m3 mc i j k)) * W k then h.choose else 0 := rfl
+example : @taylorC = fun (n : ℕ) (mc : MaxCert ℚ) (xA : ℚ) (a : List ℚ) (δ : List ℤ) (d : ℕ) =>
+    (holoIdxC n δ).map fun ia => (List.range d).map fun k =>
+      PowerSeries.coeff k ((PowerSeries.C xA + PowerSeries.X) ^ ia.2 *
+        (∑ j : Fin n, if h : ia.1 < n then atA xA ((Risch.GC.K.toMat (Risch.GC.C5.trM mc n) n).adjugate ⟨ia.1, h⟩ j) *
+          branchC n mc xA a j else 0) * (atA xA (tp (discB n mc)))⁻¹) := rfl
+
+end C5b
+
 end Adr65Check
