@@ -1,8 +1,12 @@
 # ADR 0065, amendment D: C2's place producer speed (known-debt 45), with fast CompPoly division (known-debt 44's F4)
 
-- **Status:** **draft v1 (2026-12-15), for the lead's sign-off before building.** Nothing is built. Two measurements
-  are **pending**: the combined G1 + G2 run and the nodal quartic's degree-10 fibre (§6). They wait for amendment C's
-  gate to finish (rule 12: no profiling during one's own gate) and will be filled in before sign-off is asked for.
+- **Status:** **approved in principle by the lead (2026-12-15)**, draft v1: D1 (G1 with G1b, G2, G3, G5; stop rule
+  1,800); D2: G5 imported from `Risch/Rational/Poly.lean`; D3: verify and fall back. Build order G5 → G1 → G2 → G3,
+  after amendment C's gate and the pending measurements (§6), returning to the lead first only if those measurements
+  change the picture. The lead, verbatim: "Amendment D: D1 approved in principle (G1 with G1b, G2, G3, G5; stop rule
+  1,800). D2: G5 imported from Risch/Rational/Poly.lean. D3: verify and fall back. After amendment C's gate lands, run
+  your pending measurements, then build in the order G5 → G1 → G2 → G3. Only come back before building if the
+  measurements change the picture (e.g. G1+G2 not enough, or the degree-10 fibre still impractical)."
 - **The lead's instruction (2026-12-15):** "write amendment D (a separate file, like amendment C): G1 (precision from
   e_max), G2 (Horner coefF with the monic-guarded @[csimp]), G3 (α from a first subresultant), and G5 (fast CompPoly
   division, debt 44's F4, since it now serves both), with sizes, and the effect on any pinned statements and tests,
