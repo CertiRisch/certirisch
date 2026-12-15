@@ -1013,6 +1013,11 @@ entry.
 - **Found by:** ADR 0065 §11.11, C1 checkpoint 3 and after (profiles in `~/scratch/adr65/c1/build/`); recorded at the
   lead's request (2026-12-13: "Record the Round-2 producer's speed (including the n = 5 total) as measured debt
   under decision 5").
+- **Update (2026-12-15, ADR 0065 §18.6, §18.8):** `absIrrDecide` on §10.9a's nodal quartic
+  `y⁴ + x³y + 2x⁴ + 3y² − 3x² + x³` did not finish in 20 min (interpreted, `rc = 124`;
+  `~/scratch/adr65/c5b/t/P2.lean`), so C5b's tests use a quartic where it finishes. **This blocks practical class C use
+  on ordinary nodal quartics, and should be fixed before class C is announced** (lead, 2026-12-15). The fix is to be
+  estimated when convenient; no build now.
 
 ## 45. C2's place producer is slow on large fibres: witness conversion into one `K[z]/(μ)` (measured on the PARI prototype)
 
