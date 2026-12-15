@@ -140,6 +140,56 @@ noncomputable def chiHat : TabAlg (tabZp hA hgood σ xA hxA) →+* ℂ_[R.p] whe
   map_zero' := by simp
   map_add' u v := by simp [add_mul, Finset.sum_add_distrib]
 
+theorem chiHat_smul (r : PowerSeries ℤ_[R.p]) (u : TabAlg (tabZp hA hgood σ xA hxA)) :
+    chiHat R σ hA hgood xA hxA χ t₀ ht hχx (r • u) = evAt t₀ ht r * chiHat R σ hA hgood xA hxA χ t₀ ht hχx u := by
+  rw [Algebra.smul_def, map_mul]
+  congr 1
+  show ∑ i, evAt t₀ ht (TabAlg.coord (algebraMap _ (TabAlg (tabZp hA hgood σ xA hxA)) r) i) * χ (wO hA i) = _
+  rw [Finset.sum_eq_single ⟨0, n_pos_of_accept hA⟩ (fun i _ hi => by
+      rw [Algebra.algebraMap_eq_smul_one, TabAlg.coord_smul, TabAlg.coord_one,
+        show (tabZp hA hgood σ xA hxA).z = ⟨0, n_pos_of_accept hA⟩ from rfl, if_neg hi, mul_zero, map_zero,
+        zero_mul]) (by simp)]
+  rw [Algebra.algebraMap_eq_smul_one, TabAlg.coord_smul, TabAlg.coord_one,
+    show (tabZp hA hgood σ xA hxA).z = ⟨0, n_pos_of_accept hA⟩ from rfl, if_pos rfl, mul_one, wO_zero, map_one,
+    mul_one]
+
+theorem chiHat_basis (i : Fin C.n) : chiHat R σ hA hgood xA hxA χ t₀ ht hχx (TabAlg.basis i) = χ (wO hA i) := by
+  show ∑ j, evAt t₀ ht (TabAlg.coord (TabAlg.basis i : TabAlg (tabZp hA hgood σ xA hxA)) j) * χ (wO hA j) = _
+  rw [Finset.sum_eq_single i (fun j _ hj => by rw [TabAlg.coord_basis, if_neg hj, map_zero, zero_mul]) (by simp),
+    TabAlg.coord_basis, if_pos rfl, map_one, one_mul]
+
+set_option synthInstance.maxHeartbeats 200000 in
+/-- `χ̂(ĝ) = χ(g)` for `g = Σ bᵢwᵢ` with `p`-integral `bᵢ`. -/
+theorem chiHat_psiHat (g : Risch.GC.K.OC C) (b : Fin C.n → Polynomial ℚ) (hb : InB C B (g : FF C) b)
+    (hbint : ∀ i j, ‖σ ((b i).coeff j)‖ ≤ 1) :
+    chiHat R σ hA hgood xA hxA χ t₀ ht hχx (psiHat hA hgood σ xA hxA b) = χ g := by
+  have hg : g = ∑ i, algebraMap (Polynomial ℚ) (Risch.GC.K.OC C) (b i) * wO hA i := by
+    apply Subtype.ext
+    rw [AddSubmonoidClass.coe_finsetSum, hb]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Algebra.smul_def]; rfl
+  show ∑ i, evAt t₀ ht (shiftZp σ xA (b i)) * χ (wO hA i) = χ g
+  rw [hg, map_sum χ]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [map_mul χ, chi_algebraMap R σ xA χ t₀ hχx]
+  congr 1
+  exact evAt_shiftZp R σ xA hxA t₀ ht _ (hbint i)
+
+include hgood hxA ht hχx in
+/-- **`|χ(wᵢ)| ≤ 1`**: `χ(wᵢ)` is a root of the monic `χ_{wᵢ}(t₀)` (Cayley–Hamilton in `Ô`). -/
+theorem norm_chi_wO_le (i : Fin C.n) : ‖χ (wO hA i)‖ ≤ 1 := by
+  set u : TabAlg (tabZp hA hgood σ xA hxA) := TabAlg.basis i
+  set P := (TabAlg.mulMat u).charpoly
+  have hCH := congrArg (chiHat R σ hA hgood xA hxA χ t₀ ht hχx) (TabAlg.aeval_charpoly u)
+  rw [map_zero, aeval_def, hom_eval₂] at hCH
+  have hcomp : (chiHat R σ hA hgood xA hxA χ t₀ ht hχx).comp (algebraMap _ (TabAlg (tabZp hA hgood σ xA hxA))) =
+      evAt t₀ ht := by
+    ext r
+    rw [RingHom.comp_apply, Algebra.algebraMap_eq_smul_one, chiHat_smul, map_one, mul_one]
+  rw [hcomp, chiHat_basis, ← eval_map] at hCH
+  refine Risch.AlgC.M4.norm_le_one_of_root_Cp _ ((Matrix.charpoly_monic _).map _) (fun k => ?_) _ hCH
+  rw [coeff_map]; exact norm_evAt_le t₀ ht _
+
 end Point
 
 end Risch.GC.C5b
