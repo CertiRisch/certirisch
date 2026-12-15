@@ -4178,3 +4178,41 @@ C5b's total is now 5,300–9,200 lines, against 7,500–14,500 at D-C5b-0.
 
 **Next:** build C5b-2 on route B. In order: B-A, then B-J and B-P/B-Z, then I2 (`ck_step234`) from these and
 `step4_main`.
+
+### 18.15 C5b-2 build (2026-12-15): C5b-I2 proved by amendment B
+
+Branch `adr65-c5b1` (C5b-1 and C5b-2 batched, lead 2026-12-15). Everything is proved, with no `sorry`; the axioms are
+`propext`, `Classical.choice` and `Quot.sound` (`#print axioms` on `ck_step234`, `step234_main`, `tubeA_C`,
+`DvT_psi_sub_eps`, `dvd_red_iota_psi`, `chiHat_eps`).
+
+| piece (§18.14) | Lean | files |
+|---|---|---|
+| shared setting (§18.13) | `TabAlg`, `tab1`, `tabZp`, `table_den`, `step4_main` | `TabAlg`, `CTab`, `RedInt`, `ZpTab`, `Step4` |
+| table algebras as `S`-algebras; Cayley–Hamilton; base change of `χ` | `TabAlg.mulMat`, `TabAlg.aeval_charpoly`, `TabAlg.charpoly_map'` | `TabLin` |
+| **B-A** (B1.1–B1.5) | `charpoly_tube_split`, `exists_tube_idem` (M4's `hensel_zpt`), `exists_iota` (Nakayama), `tubeA_C` | `FibSplit`, `TubeA`, `InstA` |
+| **B-J** (B2.1–B2.4) | `coordO`, `eq_zero_of_isNilpotent`, `trMat_tabQ_det` (= `σ(D(x_A))`), `chiQ`, `kappaQ_mul_sub_eps`, `chi_zeta_eps`, `idealJ`, `psi_mem_Jpow`, `DvT_psi_sub_eps` | `BJ`, `BJ2`, `BJ3` |
+| **B-P** (B3.1–B3.4) | `evAt`, `chiHat`, `norm_chi_wO_le` (Cayley–Hamilton), `norm_chiHat_lt`, `chiHat_eps`, `charpolyAt_root_hom`, `disc_chi` | `BP`, `BP2` |
+| **B-Z** (B3.5–B3.7) | `zpO`, `hatS`, `exists_nat_mul_mem_pow`, `le_orderAt_psi`, `exists_points`, `dvd_red_iota_psi` (M4's `weierstrass_count'`, `d_eq`) | `BZ`, `BZ2` |
+| **C5b-I2** | `psi_mem_vpow`, `step234_main`, `ck_step234` (the signed-off internal text) | `BJ2`, `I2`, `Steps` |
+
+**Size:** C5b-2 is 2,915 library lines, against §18.14's estimate of 3,050–5,150 and stop rule 6,700. C5b in total is
+3,432 lines (C5b-1 517).
+
+**Notes for C5b-3** (per §18.14, M2):
+- B-A, B-P and B-Z are stated from T1's hypotheses and take `ψ` as a parameter. I3 reuses them for B.4a: `tubeA_C`,
+  `chiHat_eps`, `exists_points` and `le_orderAt_psi`.
+- `dvd_red_iota_psi` contains the injectivity and counting argument that B.4a (i) needs. To get the equality of
+  orders, C5b-3 adds the upper bound from the Weierstrass total.
+- Two existing M4 lemmas were reused unchanged with `K = ℚ` through generic statements: `d_eq` and
+  `kappa_finite`/`natDegree_charpolyAt`. A second `Algebra ℚ (O/v)` instance (from `O/v` being a field) made a direct
+  ℚ restatement of `charpolyAt`'s exponent and of the embedding count time out, so both are proved generically over
+  `K` (`charpolyAt_root_hom`, `exists_points`) and specialized.
+
+**Checks run:**
+- `lake build Risch` (6,252 jobs);
+- `Test/Adr65C5b.lean`;
+- `check_lemma_map.py --text-only` (rows RISCH-0065-32 to -36);
+- `check_imports.py`;
+- `preflight.sh`.
+
+**Next:** gate C5b-1 and C5b-2 together (the milestone), then C5b-3's design notes (I3, B.4a) for the build.
