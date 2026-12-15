@@ -907,3 +907,30 @@ along an interval (A8-B′-J). (3) The AC-2a extension (AC-2a-P) lives in ADR 00
 the upper bound + 15%. Before the full draft: resolve the two risks (§20.5: local uniqueness / nearby
 differentiability from Mathlib's implicit function; continuity of polynomial roots on the pin) and report if either
 needs a workaround; then the Lean draft for sign-off, after the AC-3 gate and the README coordination.
+
+### 20.8 The two risks, resolved (2026-12-14): no workaround needed
+
+Probes (`notes/research/analytic-model/a8bp/Probe1.lean`, `Probe2.lean`), checked with `lake env lean` against
+`main`'s tree (Mathlib v4.35.0).
+
+1. **Nearby differentiability / analyticity of the implicit function: resolved, simpler than §20.5 feared.**
+   Mathlib's `ContDiffAt.contDiffAt_implicitFunction` (`Analysis/Calculus/ImplicitContDiff.lean`) holds for any
+   order `n : ℕ∞ω` with `n ≠ 0`, **including `n = ω`**, and `ContDiffAt.analyticAt` turns `ContDiffAt 𝕜 ω` into
+   `AnalyticAt`. A polynomial equation is analytic (`AnalyticAt.contDiffAt`), so the implicit function
+   `ContDiffAt.implicitFunction` is **analytic at the base point directly**: no local-uniqueness or
+   nearby-differentiability argument is needed. `Probe1.lean` runs it on `y² − x = 0` at `(1, 1)`: analyticity
+   (`hψ`), the root equation near `1` (`hroot`, `eventually_apply_implicitFunction`), and the invertibility side
+   condition from `f_y ≠ 0` (a one-line lemma `isInvertible_of_apply_one` for `ℂ →L[ℂ] ℂ`); it compiles with no
+   errors and no `sorry`. Local uniqueness remains available (`eventually_apply_eq_iff_implicitFunction`) for
+   gluing in A8-B′-J.
+2. **Continuity of polynomial roots: on the pin.** `Polynomial.exists_roots_norm_sub_lt_of_norm_coeff_sub_lt`
+   (`Analysis/Normed/Field/Approximation.lean`; quantitative: monic `f`, `g` of the same degree, `g` split, all
+   coefficients within `ε` ⇒ every root of `f` has a root of `g` within `((deg f + 1)ε)^{1/deg f}·max(‖a‖, 1)`), and
+   the root bound `Polynomial.IsRoot.norm_lt_cauchyBound` (`Analysis/Polynomial/CauchyBound.lean`). `#check`ed in
+   `Probe2.lean`. Together with A8-B′-P they give A8-B′-J's closedness step (roots bounded on compact pieces, a
+   limit root at the endpoint is a root, simple since `Δ ≠ 0` there, and the implicit function at it continues the
+   branch, glued by local uniqueness).
+
+**Estimate, revised:** A8-B′-P 250–450 (was 350–650: the local-uniqueness step is not needed); A8-B′-J 400–800
+(unchanged); tests 250–450: A8-B′ proper **900–1,700**, stop rule (upper bound + 15%) **1,955**. AC-2a-P (ADR 0068)
+300–700, separately. The Lean draft follows after the AC-3 gate and the README coordination.
