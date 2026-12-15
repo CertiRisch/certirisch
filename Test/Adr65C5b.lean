@@ -1,4 +1,5 @@
 import Risch.GC.C5b.Defs
+import Risch.GC.C5b.TabAlg
 import Risch.K0.G5Compat
 
 /-!
@@ -139,3 +140,28 @@ def R3 : DegOnePrime ℚ := Risch.K0.G5C.Rp 3
 #guard !leftInvPK R3 [[1/3]] [[3]] 1 && leftInvPK R3 [[1]] [[1]] 1
 
 end C5bDegenerate
+
+/-! ## C5b-2: the table algebra (`TabAlg`) on a toy table, with a negative control -/
+
+namespace C5bTabTests
+open Risch.GC.C5b
+
+/-- `ℤ[i]`: `w₁² = −w₀`. -/
+def gT : Fin 2 → Fin 2 → Fin 2 → ℤ := fun i j k =>
+  if i = 0 then (if j = k then 1 else 0) else if j = 0 then (if k = 1 then 1 else 0) else (if k = 0 then -1 else 0)
+
+theorem gT_isTab : IsTab gT 0 := ⟨by decide, by decide, by decide⟩
+def gTab : Table ℤ 2 := ⟨gT, 0, gT_isTab⟩
+
+-- (1 + i)(1 − i) = 2, i·i = −1, 1·u = u
+#guard TabAlg.coord ((TabAlg.ofCoord ![1, 1] : TabAlg gTab) * TabAlg.ofCoord ![1, -1]) = ![2, 0]
+#guard TabAlg.coord ((TabAlg.ofCoord ![0, 1] : TabAlg gTab) * TabAlg.ofCoord ![0, 1]) = ![-1, 0]
+#guard TabAlg.coord ((1 : TabAlg gTab) * TabAlg.ofCoord ![3, 5]) = ![3, 5]
+-- base change along `ℤ → ZMod 2`: (1 + i)² = 2i ≡ 0
+#guard TabAlg.coord (TabAlg.map (Int.castRingHom (ZMod 2)) ((TabAlg.ofCoord ![1, 1] : TabAlg gTab) ^ 2)) = ![0, 0]
+
+/-- Negative control: a table that is not commutative (`w₁w₀ = 2w₁`, `w₀w₁ = w₁`) fails `IsTab.comm`. -/
+def badT : Fin 2 → Fin 2 → Fin 2 → ℤ := fun i j k => if i = 1 ∧ j = 0 ∧ k = 1 then 2 else gT i j k
+example : ¬ ∀ i j k : Fin 2, badT i j k = badT j i k := by decide
+
+end C5bTabTests

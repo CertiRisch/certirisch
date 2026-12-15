@@ -867,6 +867,11 @@ import Risch.GC.C5b.Step1
 import Risch.GC.C5b.InfConv
 import Risch.GC.C5b.Dual
 import Risch.GC.C5b.Steps
+import Risch.GC.C5b.Step4
+import Risch.GC.C5b.TabAlg
+import Risch.GC.C5b.CTab
+import Risch.GC.C5b.RedInt
+import Risch.GC.C5b.ZpTab
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
