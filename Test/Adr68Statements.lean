@@ -1,4 +1,5 @@
 import Risch.Analytic.Coverage2b
+import Risch.Analytic.Coverage2P
 import Risch.Analytic.Coverage3c
 
 /-!
@@ -24,6 +25,9 @@ with `g0kCoef`'s specification, `sqValue`, `sqTerms`, two `compTerms` cases); co
 `ResultE.certs` (with `AnsUnitScales`), D-NE `ResultE.isNotEl`, D-AGK `antiGermK` (with `rootsCK`, `rootArgK`,
 `LogBrK`, `RootBrK`), `RealizesK`, `CertGerm`, D-IG `ResultE.IntGerm` (its `ranGen` case) and D-GK `realFormK`;
 copies of AC-3a-S/C/U/I/N1, AC-3b-S/U/I and AC-3c-S.
+
+**Stage AC-2a-P** (signed off 2026-12-15, §15; namespace `Adr68Check2P`; no new definitions): copies of AC-2a-P-S
+`algAnti_along`, AC-2a-P-E `algLogs_exist_along`, AC-2a-P-M `interval_M4_along` and AC-2a-P-C `interval_M4_sep`.
 -/
 
 open Lean Elab Command in
@@ -650,6 +654,75 @@ example : type_of% @gc5a_germ6 = type_of% @_root_.Risch.Analytic.AC2.gc5a_germ6 
 #same_binders gc5a_germ6 _root_.Risch.Analytic.AC2.gc5a_germ6
 
 end Adr68Check2
+
+/-! ## Stage AC-2a-P (ADR 0068 §15) -/
+
+namespace Adr68Check2P
+
+open Risch Risch.Analytic Risch.Analytic.A8 Risch.Analytic.AC2 Risch.AlgC Risch.GC Risch.AlgC.M2 Polynomial Filter
+  Topology
+open scoped Differential
+
+-- algAnti_along
+theorem algAnti_along :
+    ∀ {inp : AlgInput} (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hdenJ : ∀ t ∈ J, polyFn inp.den t ≠ 0) (a : AlgAntider2)
+    (h : ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+      [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L), (AlgResult2.integral a).Holds R)
+    {Y : ℂ → ℂ} (hY : BranchAlong inp.C J Y),
+    let Z := exclAlg a Y J
+    (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+    ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (gFn inp Y t) t) ∧
+      ∀ ℓ, ContLogAlg a Y J Z ℓ →
+        (∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t, F y - algAntiFn a Y ℓ y = F t - algAntiFn a Y ℓ t) ∧
+        ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z,
+          (F t₂ - algAntiFn a Y ℓ t₂) - (F t₁ - algAntiFn a Y ℓ t₁) ∈ algJumpLattice a :=
+  @_root_.Risch.Analytic.AC2.algAnti_along
+example : type_of% @algAnti_along = type_of% @_root_.Risch.Analytic.AC2.algAnti_along := rfl
+#same_binders algAnti_along _root_.Risch.Analytic.AC2.algAnti_along
+
+-- algLogs_exist_along
+theorem algLogs_exist_along :
+    ∀ {inp : AlgInput} (J : Set ℝ) (hJo : IsOpen J) (a : AlgAntider2) {Y : ℂ → ℂ}
+    (hY : BranchAlong inp.C J Y),
+    ∃ ℓ, ContLogAlg a Y J (exclAlg a Y J) ℓ :=
+  @_root_.Risch.Analytic.AC2.algLogs_exist_along
+example : type_of% @algLogs_exist_along = type_of% @_root_.Risch.Analytic.AC2.algLogs_exist_along := rfl
+#same_binders algLogs_exist_along _root_.Risch.Analytic.AC2.algLogs_exist_along
+
+-- interval_M4_along
+theorem interval_M4_along :
+    ∀ {inp : AlgInput} (a : AlgAntider2) (h4 : Risch.AlgC.M4.P8.integrateM4 inp = .integral a)
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J) (hdenJ : ∀ t ∈ J, polyFn inp.den t ≠ 0)
+    {Y : ℂ → ℂ} (hY : BranchAlong inp.C J Y),
+    let Z := exclAlg a Y J
+    (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+    ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (gFn inp Y t) t) ∧
+      ∀ ℓ, ContLogAlg a Y J Z ℓ →
+        ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z,
+          (F t₂ - algAntiFn a Y ℓ t₂) - (F t₁ - algAntiFn a Y ℓ t₁) ∈ algJumpLattice a :=
+  @_root_.Risch.Analytic.AC2.interval_M4_along
+example : type_of% @interval_M4_along = type_of% @_root_.Risch.Analytic.AC2.interval_M4_along := rfl
+#same_binders interval_M4_along _root_.Risch.Analytic.AC2.interval_M4_along
+
+-- interval_M4_sep
+theorem interval_M4_sep :
+    ∀ {inp : AlgInput} (hv : inp.C.Valid = true) (a : AlgAntider2)
+    (h4 : Risch.AlgC.M4.P8.integrateM4 inp = .integral a)
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J) (hsep : ∀ t ∈ J, (fibreC inp.C t).Separable)
+    (hdenJ : ∀ t ∈ J, polyFn inp.den t ≠ 0) {t₀ : ℝ} (ht₀ : t₀ ∈ J) {c : ℂ} (hc : (fibreC inp.C t₀).IsRoot c),
+    ∃ Y : ℂ → ℂ, BranchAlong inp.C J Y ∧ Y t₀ = c ∧
+      let Z := exclAlg a Y J
+      (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+      ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (gFn inp Y t) t) ∧
+        ∀ ℓ, ContLogAlg a Y J Z ℓ →
+          ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z,
+            (F t₂ - algAntiFn a Y ℓ t₂) - (F t₁ - algAntiFn a Y ℓ t₁) ∈ algJumpLattice a :=
+  @_root_.Risch.Analytic.AC2.interval_M4_sep
+example : type_of% @interval_M4_sep = type_of% @_root_.Risch.Analytic.AC2.interval_M4_sep := rfl
+#same_binders interval_M4_sep _root_.Risch.Analytic.AC2.interval_M4_sep
+
+end Adr68Check2P
 
 /-! ## Stage AC-3 -/
 
