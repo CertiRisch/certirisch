@@ -4288,5 +4288,40 @@ with:
 - `check_imports.py`;
 - `preflight.sh`.
 
-**Next:** the lead's sign-off on T1's pin, then the gate for C5b-3. C5 is then complete. The next stage is C6, whose
-deferred list includes `taylorC`'s computable form (D-C5b-2).
+**Next:** the lead's sign-off on T1's pin, then the gate for C5b-3. Then C5c (D-C5-0, D-C5-3: C5c stays in C5),
+not C6. v1 of this record said "C5 is then complete", which was wrong; the lead corrected it (§18.17).
+
+### 18.17 T1's pin signed off; body pinning adopted (lead, 2026-12-15)
+
+**Decision.** The lead approved T1's pin, including the D1–D7 body pins, and asked that they be kept. **Rule (ADR
+0065, from C5b on):** every definition named in a pinned statement has its body pinned too, by a verbatim copy checked
+by `rfl` (or, where `rfl` cannot see the body, by the equivalent check below), with negative controls on the bodies.
+The rule is recorded here for ADR 0065's stages. Whether it should also become a project rule in `CLAUDE.md` (rule 15)
+is for the lead.
+
+**Follow-up (scoped, not built): pin the bodies of the definitions named in C1–C5a's pinned statements.**
+`Test/Adr65Statements.lean` pins 36 statements for C1–C5a. Their types name about 55 project definitions:
+- **ADR 0065's own** (about 40):
+  - C1: `checkMax`, `checkMaxAt`, `checkConstants`, `checkAccept`, `absIrrDecide`, `discOf`, `powBasis`,
+    `OrderBasis.span`/`spanR`, `IrrCert`, `IrrCertSystem`, `R2.finite`, the `CM.map*`;
+  - C2: `thetaAt`, `fibreC2`, `supportC2`, `factorQ`, `FactorDeliverable`;
+  - C3: `derivC`, `checkDeriv`, `hermC`, `checkHerm`, `BElt`/`BElt.val`;
+  - C4a: `readFinC`, `readInfC`, `resFinC`, `resZeroC`, `resRatC`, `resDivC`;
+  - C4b: `sysC`, `unkC`, `kC`, `algPartC`, `vecL`, `evalMod`;
+  - C5a: `redC`, `redB`, `redMC`, `goodRedC`, `badBound`, `primeSearchC`.
+- **Shared with earlier ADRs** (about 15): `Curve` and its fields, `atInf`, `FF`, `OC`, `phiInf`, `InfPlace`,
+  `PlaceIs`, `PlaceWK`, `IsExpansion`, `BasisFacts`, `checkFibreK`, `checkSuppK`, `checkMults`, `wdivFun`,
+  M4's `P3.trMat`/`zCoord`, `NumField.ZCert`, `PQ`. Their owners are ADRs 0057–0062 and 0033. Pinning them belongs
+  with those ADRs' statement checks, or in a shared file, and the lead should say which.
+
+**Method.**
+- `rfl` against a verbatim copy, as for D1–D7, works for structurally recursive and non-recursive definitions.
+- For definitions compiled by well-founded recursion, and for `structure`s, `rfl` cannot see the body. There a small
+  command does the job instead: `#same_body copy repo` compares the two constants' `ConstantInfo.value?` (or, for a
+  structure, its fields and their types) after instantiation. It is written once next to `#same_binders` and gets its
+  own negative controls.
+- About one negative control per definition, on a clause that matters (a dropped conjunct, a changed bound).
+
+**Estimate.** 700–1,200 test lines plus about 55 controls; about 1.5–3 hours of lake time for the control script under
+`heavy_run.sh`. The `#same_body` command and the controls on it are a trust-base change and need sign-off. **No build
+now** (lead).
