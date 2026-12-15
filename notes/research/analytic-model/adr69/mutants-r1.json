@@ -1,0 +1,37 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-a6r1/notes/research/analytic-model/adr69/DraftR1.lean"
+ ],
+ "tests": [],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "M1 R-D with the sign of the derivative flipped",
+   "old": "((B.eval x * (derivative A).eval x - A.eval x * (derivative B).eval x) / (A.eval x ^ 2 + B.eval x ^ 2)) x := by",
+   "new": "((A.eval x * (derivative B).eval x - B.eval x * (derivative A).eval x) / (A.eval x ^ 2 + B.eval x ^ 2)) x := by"
+  },
+  {
+   "name": "M2 D-AS with arctan replaced by the identity",
+   "old": "def atanSum (Ps : List ℝ[X]) (x : ℝ) : ℝ := (Ps.map fun P => Real.arctan (P.eval x)).sum",
+   "new": "def atanSum (Ps : List ℝ[X]) (x : ℝ) : ℝ := (Ps.map fun P => P.eval x).sum"
+  },
+  {
+   "name": "M3 D-RC step continuing with (C, D) for (D, C)",
+   "old": "(hbez : B * D - A * C = G) (hP : A * D + B * C = P * G) (h : RiobooChain D C Ps) :",
+   "new": "(hbez : B * D - A * C = G) (hP : A * D + B * C = P * G) (h : RiobooChain C D Ps) :"
+  },
+  {
+   "name": "M4 D-RC div with A = P + B",
+   "old": "| div {A B P : ℝ[X]} (hB : B ≠ 0) (h : A = P * B) : RiobooChain A B [P]",
+   "new": "| div {A B P : ℝ[X]} (hB : B ≠ 0) (h : A = P + B) : RiobooChain A B [P]"
+  },
+  {
+   "name": "M5 D-RC step with B·D + A·C = G",
+   "old": "(hbez : B * D - A * C = G) (hP",
+   "new": "(hbez : B * D + A * C = G) (hP"
+  }
+ ]
+}
