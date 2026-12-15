@@ -851,6 +851,7 @@ import Risch.GC.C4b.Defs
 import Risch.GC.C4b.Sound
 import Risch.GC.C4b.Bound
 import Risch.GC.C4b.Iff
+import Risch.GC.C5.Defs
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
