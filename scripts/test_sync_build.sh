@@ -7,10 +7,11 @@
 #             and a `run_` process), a live writer in the source (a `lean` and a `lake` process),
 #             the same directory twice, and a source without .lake/build are refused, each with
 #             its exit code and nothing copied.
-# Fake processes are `sleep` started under another name (`exec -a`), killed by their PID.
+# Fake processes are `bash -c 'sleep 120; :'` started under another name (`exec -a`; uutils' multicall
+# `sleep` refuses a renamed argv0), killed by their PID.
 set -u
 cd "$(dirname "$(readlink -f "$0")")/.."
-S=$PWD/ci_local/sync_build.sh
+S=$PWD/scripts/ci_local/sync_build.sh
 work=$(mktemp -d "$HOME/scratch/test_sync_build-XXXXXX")
 fails=0
 pids=()
@@ -30,7 +31,7 @@ reset() {
   echo tgt-only > "$work/tgt/.lake/build/lib/B.olean"
 }
 spawn() {  # spawn DIR NAME: a process named NAME with working directory DIR; records its PID in $last
-  ( cd "$1" && exec -a "$2" sleep 120 ) &
+  ( cd "$1" && exec -a "$2" bash -c 'sleep 120; :' ) &
   last=$!; pids+=("$last")
   sleep 0.3
 }

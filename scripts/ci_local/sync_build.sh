@@ -86,7 +86,8 @@ if [ "$dirty" -gt 0 ]; then
   echo "sync_build: note: the source has $dirty modified tracked Lean/lakefile path(s); Lake rebuilds what differs"
 fi
 
-# 4. the copy (existing target files are overwritten; target-only files are kept)
+# 4. the copy: every source file overwrites its target copy (--ignore-times: rsync's size+mtime quick
+#    check could skip an .olean that differs; found by the self-test), target-only files are kept
 mkdir -p "$tgt/.lake"
-rsync -a "$src/.lake/build/" "$tgt/.lake/build/" || { echo "sync_build: rsync failed" >&2; exit 1; }
+rsync -a --ignore-times "$src/.lake/build/" "$tgt/.lake/build/" || { echo "sync_build: rsync failed" >&2; exit 1; }
 echo "sync_build: copied $src/.lake/build into $tgt/.lake/build; now run lake build in $tgt"
