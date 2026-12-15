@@ -872,6 +872,8 @@ import Risch.GC.C5b.TabAlg
 import Risch.GC.C5b.CTab
 import Risch.GC.C5b.RedInt
 import Risch.GC.C5b.ZpTab
+import Risch.GC.C5b.TabLin
+import Risch.GC.C5b.FibSplit
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
