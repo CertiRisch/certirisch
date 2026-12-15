@@ -1066,6 +1066,19 @@ entry.
   a degree-20 field, and `placeP` modulo the degree-20 `μ` did not finish in 20 minutes. Proposed fixes and sizes:
   the note's §4 (G1 80–180 lines, G2 200–400, G3 200–400).
 
+- **Update (2026-12-15, amendment D, `notes/decisions/0065-amendment-D-places.md` §6.4):** the lead chose option (a):
+  build G5 → G1 → G2 → G3 as approved, no G2′. Recorded at the lead's request:
+  - **Number-field fibres stay slow.** Fibres like the nodal quartic's degree-10 one remain at about 7–11 minutes
+    after amendment D (places 2.5–4 min, transport 0.6–3 min, checker 4.4 min), dominated by coefficient size: a
+    residue field of degree 20, with expansions of 4,070 bits.
+  - **G4 is the route:** a smaller residue generator (`polredbest`-style), to be scoped later, not now.
+  - **Planned shape: verify and fall back, like G3.** An unproved lattice reduction proposes a smaller generator; the
+    producer checks that it defines the same field (each generator's image a root of the other's minimal polynomial,
+    checked by evaluation) and otherwise keeps the current generator.
+  - **The reduction:** a naive, unverified, exact-arithmetic LLL written in Lean (dimension about 20 is small), not a
+    new dependency; leanprover/hex's `hex-lll` is a possible later swap-in if its toolchain matches ours.
+  - **Size:** well below the 1,000+ lines of a verified reduction; a rough guess before scoping is 300–600 lines.
+
 ## 46. No expression front end combines several radicals into one curve for the milestone runs
 
 - **What:** the algebraic milestones' runs (`integrateM1` … `integrateM4`) take an `AlgInput`, a single curve with
