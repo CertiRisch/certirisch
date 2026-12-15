@@ -1,8 +1,11 @@
 # ADR 0065, amendment C: C1's chain construction and Round-2 speed (known-debt 44)
 
-- **Status:** **draft v1 (2026-12-15), for the lead's sign-off before building.** Nothing is built: no file under
-  `Risch/` has changed. The evidence comes from a scratch prototype of the amended producer (`~/scratch/adr65amC/`),
-  which calls the library for everything it does not change and runs on ℚ only.
+- **Status:** **signed off by the lead (2026-12-15)**, draft v1: decision C1 approved (F1, F2, F3, F5; stop rule
+  1,000); C2: option (iii), F6 deferred, to be bundled with F4 later; C3: the §11 pointer is left to the
+  general-curves session, to which the lead passes §8's facts. The lead, verbatim: "Amendment C: C1 approved (F1,
+  F2, F3, F5; stop rule 1,000). C2: option (iii), F6 deferred, to be bundled with F4 later. C3: leave the §11
+  pointer to the general-curves session; I'll pass it §8's facts. C5b-3's gate has already merged (c384e8af), so
+  just check the lock as usual. Build it." Build log: §10.
 - **The lead's instruction (2026-12-15):** "take on the fix yourself: write it as an ADR 0065 amendment (C1's chain
   construction: F1 mod-p chain, F3 elimination multipliers as proved-equal @[csimp], plus F2, F5 and F6), with sizes
   and the effect on C5a's test expectations, for my sign-off before building. F4 as a later follow-up; F8 not
@@ -266,3 +269,7 @@ Stop rule: 1,000 lines without F6, 1,300 with it. Past it, stop and report.
 - **C2.** F6: (iii) now and (i) together with F4 (recommended); or (i) now (one binder added to the pinned
   `absIrrDecide_complete`, +120–250 lines, stop rule 1,300); or (ii) is rejected (it changes bases).
 - **C3.** The pointer in `0065-class-c.md` §11: at merge, or left to the general-curves session.
+
+## 10. Build log
+
+(in progress)
