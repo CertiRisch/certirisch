@@ -7,6 +7,13 @@
 
 **A verified Risch integration algorithm in Lean 4 and Mathlib.**
 
+**In plain words.** Given a function such as `1/(2 + cos x)` or `e^{x²}`, the integrator either finds an
+antiderivative written with the usual functions (`exp`, `log`, roots and the arithmetic operations), or
+proves that no such antiderivative exists. `1/(2 + cos x)` has one. `e^{x²}` has none: that is a
+theorem, not a failure to find one. Every answer is covered by a theorem proved in Lean (some under
+explicitly stated hypotheses). Where the problem is beyond the integrator's proved classes, it says
+so instead of guessing.
+
 Given an integrand in one of the classes below, CertiRisch answers in one of three ways:
 
 - `integral`: it returns an elementary antiderivative, with a proof that it is one;
@@ -34,8 +41,12 @@ Covered (each with the exact class and theorem below):
   - exp towers over parametric constants `ℚ(c₀, …, c_k)` (S2b).
 - **Rational functions** in `ℚ(x)`.
 - **Real intervals:** an `integral` answer for an exp/log expression gives one continuous real
-  antiderivative across the points the certificate's formula excludes (A6c, under
-  [Analytic readings](#analytic-readings)).
+  antiderivative across the points the certificate's formula excludes (A6c). The same holds for the
+  trig route's direct answers on rational functions of `sin x` and `cos x` (A6d-1a), for rational
+  functions on every interval without poles (AC-2c), and for the algebraic milestones 1–3 and the
+  superelliptic part of milestone 4, along a branch of `y` (AC-2a). A `notElementary` answer rules
+  out an antiderivative that is elementary on any interval (AC-1), except on the parametric side.
+  All are under [Analytic readings](#analytic-readings).
 
 Some answers over parametric constants, `notElementary` answers among them, hold only where stated:
 under the algebraic independence of constants such as `log 2` and `e^{√2}`
@@ -44,12 +55,19 @@ under the algebraic independence of constants such as `log 2` and `e^{√2}`
 ### Not covered
 
 - Algebraic integrands on curves of genus 0, such as `√(x² + 1)`.
-- Singular plane curves. These are in progress: ADR 0065, class C.
+- Singular plane curves. These are in progress (ADR 0065, class C). Stages C1–C4 are on `main`:
+  integral bases with an exact decision of absolute irreducibility (C1), places (C2), Hermite
+  reduction on the integral basis (C3), and residues with the residue-free path (C4). The decision
+  procedure's remaining stages and its completeness theorem (C5–C6) and the expression front end
+  (C7) are not built, so no singular-curve input is answered yet.
 - Mixed algebraic–transcendental towers, such as `√x` inside `exp` or `log`.
-- Trigonometric functions mixed with exp/log.
+- Trigonometric functions mixed with `exp`/`log` of `x`.
 - Radical constants beyond the proved part of N1: the signed completeness theorem for them is
   proved only under one extra hypothesis (R2; [Known debt](#known-debt)).
 - Real-interval readings beyond those listed under [Analytic readings](#analytic-readings).
+- An analytic reading of the parametric side's answers (S2b), as germs or on intervals. Only their
+  hypotheses are discharged at a real point; the transfer of the answers is ADR 0068's stage AC-3,
+  in progress.
 
 ## What is proved
 
@@ -73,8 +91,9 @@ which the input is interpreted.
 - `notElementary` means `¬ HasElementaryIntegralAnyConstants L f`: no elementary antiderivative
   exists, even after adjoining new constants.
 
-Unless a section says otherwise, the claim holds in **every** realization. Analytic corollaries
-transfer `notElementary` to germs of meromorphic functions (below).
+Unless a section says otherwise, the claim holds in **every** realization. For the answers listed
+under [Analytic readings](#analytic-readings), corollaries transfer them to germs of meromorphic
+functions and to real intervals.
 
 ### The transcendental side
 
@@ -145,6 +164,11 @@ its scope, and refusals that mean what they say. The answers hold in every reali
 (`AlgReal`: a differential field generated over an algebraically closed `C` by `x` and `y` with
 `x′ = 1` on the curve). There are no conditional hypotheses on this side.
 
+The algebraic integrator's realization-based claims (milestones 1–4: every answer holds in every
+realization of the curve, `CompleteOn`/`CompleteOn2`) are proved, and they are not vacuous: concrete
+realizations (`ℂ(z, Y)` with `Y` a branch of `y`) exist for all inputs in milestones 1–3's scopes (and
+the S3 part of milestone 4's); class-P inputs await A8-B′ (ADR 0067).
+
 In every milestone the integrand is `(Σ numᵢ(x)·yⁱ)/den(x)` with `den ≠ 0`, on a curve over `ℚ`.
 The curve is superelliptic in milestones 1–3; milestone 4 adds smooth plane curves.
 
@@ -179,6 +203,10 @@ hypotheses. The hypotheses are part of the theorems.
     and `e^{√2}`) to be algebraically independent over the input's constants, at a real point.
   - These hypotheses are discharged only at the analytic readings below (`hyp_real`,
     `hyp_real_indep`). Answers that bypass the ledger (`viaP`) are unconditional.
+  - Schanuel's conjecture would supply much of this independence (for example for `log 2` and `e`,
+    at almost every parameter value). It has been claimed proved (OpenAI, December 2026). That proof
+    is external and not imported, so these results stay conditional, and the conjecture is a
+    proposition here, `SchanuelConj`, never an axiom.
 - **Lawful representatives.** The parametric runs read constants through a representative
   `rep : FQ k → FQpair k`. The theorems assume it is lawful. `repCanon` is proved lawful, and
   `integrateE_completeOn_repCanon` has no hypothesis.
@@ -196,8 +224,54 @@ readings**:
 - the parameters `c₀, …, c_k` take real values (`RealK κ`).
 
 An input is in scope only if it is defined, with a transcendental chain, at some such reading.
-`notElementary` answers transfer to the statement that no elementary germ at `r` is an
-antiderivative.
+
+What is proved at such a reading is the discharge of the answers' hypotheses (`hyp_real`,
+`hyp_real_indep`). The answers themselves are not transferred to germs yet. In particular, no
+theorem says that after a parametric `notElementary` answer no elementary germ at `r` is an
+antiderivative: `runE`'s answers hold in every exp/log structure on a field generated by the
+input's values, and `M (r : ℂ)` is not one. That transfer is ADR 0068's stage AC-3 (in progress).
+
+### Elementary on an interval (ADR 0068, AC-1 and AC-2)
+
+`ElementaryOn J F` (D-EO): the complex function `F` is analytic at every point of the real set `J`,
+with an elementary germ there.
+
+- **`notElementary` on any interval** (AC-1). After a `notElementary` answer, no function elementary
+  on a real set `J` is an antiderivative of the integrand near every point of `J`, as soon as `J`
+  contains one point where the integrand is defined. All come from `not_elementaryOn_of_germ`
+  (*pinned*: one point of nonexistence is enough):
+  - `integrateExpr_notElementary_on` (*pinned*): exp/log expressions;
+  - `risch_notElementary_on` (*pinned*): `risch` on towers, through a differential map of the tower
+    into the germs at a point of `J`;
+  - `algC_notElementary_on` (*pinned*): the algebraic milestones 1–4, at a branch of `y` at a point
+    of `J`. For milestone 4's class-P curves the branch is taken as given: none is constructed yet
+    (A8-B′);
+  - `routeExpr6_notElementary_on` (*pinned*): routed algebraic expressions;
+  - `routeTrig3_notElementary_on` (*pinned*): the trig route.
+- **Controls on `ElementaryOn`.** It is neither vacuous nor too strict:
+  - `elementaryOn_inv`, `elementaryOn_arctan`, `elementaryOn_sqrt` (*pinned*): `log` on `(0, 1)`,
+    `log((1 + iz)/(1 − iz))/(2i)` on `ℝ`, and `√(1 + z²)` on `ℝ` are elementary antiderivatives of
+    `1/z`, `1/(1 + z²)` and `z/√(1 + z²)`;
+  - `gaussian_not_elementaryOn` (*pinned*): no function elementary on `ℝ` is an antiderivative of
+    `e^{−z²}`. Its hypothesis, `risch`'s answer, is discharged by the kernel-proved `gaussian_risch`
+    (`Test/Kernel/ExitExamples.lean`).
+- **`integral` answers as germs** (AC-1): `integrateRational_germ`, `risch_integral_germ` and, on
+  `ℚ(i)` with chosen branches, `integrateK_germ` (*pinned*).
+- **Rational functions on whole intervals** (AC-2c). `integrateRational_real_all` (*pinned*): on an
+  open interval where `f` has no pole, the log arguments have no zero, and
+  `v + Σ aᵢ·log|Gᵢ|` is one antiderivative of `f` on the whole interval.
+- **The algebraic milestones on intervals** (AC-2a). `interval_M1`, `interval_M2`, `interval_M3`
+  and `interval_M4_S3` (*pinned*), through `algAnti_interval`: along the branch of `y` continued on
+  an open interval `J` with no real zero of `T` or of the denominator, an `integral` answer gives one
+  antiderivative on all of `J`, up to locally constant jumps (in a lattice computed from the
+  answer) across an excluded set that is closed and discrete in `J`. This covers milestones 1–3 and
+  the superelliptic (S3) part of milestone 4.
+- **Routed algebraic `integral` answers as germs** (AC-2b). `g0_germ6`, `sub_germ6`, `g0f_germ6`,
+  `g0k_germ6`, `sq_germ6`, `g0x_germ6`, `gc_germ6` and `gc5a_germ6` (*pinned*): at any point where
+  the expression is defined, a realization of the routed problem exists in a differential field
+  inside the germs there, **it sends the routed integrand to the expression's own germ**, and the
+  answer's antiderivative germ (with any local logarithms of its log arguments) has that germ as
+  its derivative.
 
 ### Real intervals
 
@@ -231,18 +305,33 @@ nonzero argument, and every `log` has an argument in its domain (at a real point
     (`jumpLattice`).
   - `realForm_cross_integral` (*pinned*): `∫ₐᵇ f = G_ℝ(b) − G_ℝ(a)` for `a, b ∈ J \ Z`.
   - `antideriv_unique` (*pinned*): two antiderivatives on an open interval differ by a constant.
+- **The trig route on whole intervals** (ADR 0066, stage A6d-1a). This is for a `direct` `integral`
+  answer of the trig route whose tower is `ℚ(x)`. That covers every `direct` answer on a rational
+  function of `sin x` and `cos x`. The run substitutes `t = tan(qx/2)`.
+  - `trig_cross_of_hyps` (*pinned*): on an open interval `J` where the input's conditions hold, the
+    excluded set is closed and discrete. There is one antiderivative `F` of the real integrand on all
+    of `J`, equal to `G_ℝ` off the excluded set. The points where `tan(qx/2)` has a pole are not
+    excluded as such: on `1/(2 + cos x)`, `J` is all of `ℝ`.
+  - `trig_pullback` (*pinned*): off those poles, the integrand equals `e_t(t)·(q/2)·(1 + t²)` at
+    `t = tan(qx/2)`.
+  - `trig_real` (*pinned*): there, its value is real.
 
 **What has no continuity result:**
 - **The interval:** it must be open, and the conditions must hold at every point of it.
 - **Points where a condition fails:** these are not crossed, even where the function is continuous
   there or extends continuously. Examples: `exp(log x)` for `x < 0`, and `x·x⁻¹` at `0`. At a
   genuine singularity, such as `1/x` at `0`, no antiderivative exists across it.
+- **The trig route:** the explicit floor-and-period formula across the poles of `tan(qx/2)` is not
+  stated (A6d-1b, not built). A6d-1a gives the antiderivative's existence and its jumps instead.
 - **Answers with no real-interval reading:**
-  - the trig route, on whole intervals (stage A6d, not yet built);
-  - the trigonometric answers of `integrateK`, which have no analytic reading yet, not even at a
-    point;
-  - S2b's parametric answers, which are read only at a point;
-  - the algebraic side's answers, which are read only in realizations.
+  - the trig route's answers on towers above `ℚ(x)` (trig mixed with `exp`/`log` of `x`): A6d-1a
+    needs the realizations at different points to agree, and A5b's do not give that;
+  - the trigonometric answers of `integrateK`: an `integral` answer is read as germs at a point
+    (`integrateK_germ`), not on an interval;
+  - S2b's parametric answers, which have no analytic reading yet, as germs or on intervals: only
+    their hypotheses are discharged at a point (AC-3, in progress);
+  - milestone 4's `integral` answers on class-P plane curves, which are read only in realizations
+    (no branch is constructed for them: A8-B′).
 
 ## Known debt
 
@@ -290,7 +379,7 @@ How the definitions and statements were reviewed:
   - the algebraic milestones 1–3 (ADRs 0054, 0058, 0060);
   - milestone 4's §2 and its top-level statements (ADR 0062);
   - C0, the paper argument for singular plane curves (ADR 0065);
-  - A6c (ADR 0066).
+  - A6c and A6d-1a (ADR 0066).
 - **Pinning.** The signed statements are pinned by the statement checks.
 
 The code and proofs were written by Claude Code sessions (Anthropic's Claude) under the lead's
