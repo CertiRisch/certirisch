@@ -440,6 +440,7 @@ parametric towers at real `κ` (A6a's `run_gens`, for `FQ`). **Size:** 800–1,5
 | **class C** (T15) | blocked until class C has answers | A8-G's `germ_holds` is curve-generic and applies as soon as class C's `AlgResult2` answers exist; it also needs A8-B′ | small once answers exist (instances only) |
 | **`integrateK` (a) on general number fields** | later (option) | `kbridge` over `σ : K →+* ℂ` | 300–600 |
 | **AC-3a on out-of-class rescaled answers** | not covered (the lead, 2026-12-14, option (a)) | a certificate with a rescaled exp generator (`genE` scale `d ≥ 2`) has its generator `e^{a/d}` outside the values field: e.g. `e^{2x}` in the field and `e^{x}` not. The values-field restriction then fails `CertInA`'s division clause (§12.1), and no other structure on the values field repairs it. In class the builder never rescales (`reached_scale`), so this affects only out-of-class answers. Unblocked by the fallback (§12.2 (b)): soundness on fields algebraic over the values field, which touches S2b's proofs | 1,000 or more |
+| **AC-3c's `runE` corollary** | later (the lead, 2026-12-14, decision 2 of §13.3) | AC-3c-S is generic in the certificate; applying it to `runE`'s `integral` answers on an interval needs the run's maps to cohere along `J` (A6a's `run_gens` for `FQ`) and a real-value reading of `ExprK (FQ k)` at real `κ` (an analogue of `cbridge`, `realValAt`, `RealHoldsAt`) | +400–800 |
 | **continuity polish** | shelved (ADR 0066 §19) | A6d-1b (floor-and-period formula), A6r (Rioboo, as a witness), Jeffrey–Rich rectification (unverified source), certified rewrites | not counted |
 
 ## 6. Decisions for the lead
@@ -1161,3 +1162,11 @@ input's `runE` certificate is unit-scale (`unitScalesB`).
   the proved connecting lemma's ~150 already written); AC-3b 500–1,000; AC-3c-S 800–1,500 (generic). Total
   1,700–3,400 against §4's 1,700–3,400 (300–700 + 600–1,200 + 800–1,500); the `runE` corollary of AC-3c is extra
   (§13.3). Stop rule: report at 4,000.
+
+### 13.6 The lead's sign-off (2026-12-14)
+
+The lead signed off §13: the definitions and statements as drafted, and decisions 1–4 of §13.3 (AC-3b with no
+unit-scale condition; AC-3c's `runE` corollary as a follow-up, recorded in §5 with its +400–800 estimate; AC-3a-N1 with
+`ranRel`'s hypothesis kept; `ranRel`'s `integral` answers later). **Stop rule: the upper bound + 15% = 3,910 lines.**
+README coordination: the wording must distinguish three levels: unconditional (`viaP`/`ranAbs`), under `LedgerIndep`
+(`ranGen`), and given its hypothesis (`ranRel`). Build AC-3.
