@@ -1,4 +1,7 @@
 import Risch.Analytic.Coverage2b
+import Risch.Analytic.Coverage3c
+import Risch.TB.NL.NonVac
+import Risch.FF.Canon
 import Risch.Analytic.Gaussian
 import Risch.Rational.Integrate
 
@@ -376,3 +379,178 @@ end Risch.Analytic.AC1.Tests
 #print axioms Risch.Analytic.AC1.Tests.path_M3_interval
 #print axioms Risch.Analytic.AC1.Tests.path_g0x_branch
 #print axioms Risch.Analytic.AC1.Tests.path_g0x_not_other
+
+/-!
+## ADR 0068 AC-3: sanity tests and path tests
+
+* Sanity (D-US, D-NE, D-AGK, D-GK): `unitScalesB` on certificates with scales `1` and `2`;
+  `isNotEl` on a refusal; `antiGermK` and `realFormK` of a certificate with no logs or roots.
+* Path tests at `r = 3` over `FQ 0`, on in-class inputs (`S2bIn`, proved: defined in `cS 3`, its chain
+  transcendental by `chainTrans_of_expFree`):
+  - **AC-3a-U** on `1/log x`: `runE` answers `viaP notElementary` (`#guard`); no elementary germ at `3`
+    has derivative the germ of `1/log z` (the conclusion read as the actual germ, `eLi_germ`).
+  - **AC-3b-U** on `log x`: `runE` answers `viaP integral` (`#guard`); the answer's `IntGerm`.
+  - **AC-3a-C** in use: a `ranGen` answer (`x·e^{(log 2)x}`) whose certificate is unit-scale (`#guard`).
+  The answers are pinned by compiled evaluation (`#guard`), not kernel proofs: the kernel does not
+  reduce `FQ` arithmetic (as `Test/Adr63NonVacuity.lean`). The theorems take the pinned facts as
+  hypotheses (stand-ins, ADR 0068 §14).
+-/
+
+namespace Risch.Analytic.AC3.Tests
+
+open Risch Risch.S2 Risch.Run Risch.FF Risch.PF Risch.TB Risch.M2I Risch.S2b Risch.Analytic
+open Risch.Analytic.AC3 Risch.TB.NL
+open Risch.Build (ExpLog)
+open scoped Differential
+open Filter Topology Complex
+
+/-! ## Sanity -/
+
+def cert1 : RepCertC ℚ ℚ := ⟨[(0, .genE 1 [] 0 []), (1, .plain)], [], none⟩
+def cert2 : RepCertC ℚ ℚ := ⟨[(0, .genE 2 [] 0 []), (1, .plain)], [], none⟩
+def cert0 : RepCertC ℚ ℚ := ⟨[(0, .plain), (1, .genL 0)], [], none⟩
+
+#guard unitScalesB cert1
+#guard !unitScalesB cert2
+#guard unitScalesB cert0
+
+theorem cert1_unit : UnitScales cert1 := (unitScalesB_spec cert1).1 (by decide)
+theorem cert2_not_unit : ¬ UnitScales cert2 := fun h =>
+  absurd ((unitScalesB_spec cert2).2 h) (by decide)
+
+theorem isNotEl_refused {rep : FQRep} {e₀ : ExprK (FQ 0)} (w : RefuseE) :
+    (ResultE.refused (rep := rep) (e₀ := e₀) w).isNotEl = false := rfl
+
+theorem antiGermK_nil {z₀ : ℂ} {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ}
+    {T : TowerK K₀ n} {f : LvlK K₀ n} (κ' : K₀ →+* ℂ) (φ : LvlK K₀ n →+* M z₀) (v : LvlK K₀ n)
+    (ℓ : LvlK K₀ n → M z₀) (ρ) :
+    antiGermK z₀ κ' φ (⟨v, [], []⟩ : TowerIntegralCertK T f) ℓ ρ = φ v := by
+  simp [antiGermK]
+
+theorem realFormK_nil {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ}
+    {T : TowerK K₀ n} {f : LvlK K₀ n} (κ' : K₀ →+* ℂ) (v : LvlK K₀ n) (V : ℝ → ℂ) (U S θ) (t : ℝ) :
+    realFormK κ' (⟨v, [], []⟩ : TowerIntegralCertK T f) V U S θ t = (V t).re := by
+  simp [realFormK]
+
+/-! ## Path tests -/
+
+def repT : FQRep := fun x => Risch.FF.repCanon x
+
+def kind {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
+    {f : LvlK K₀ n} : RischResultK T f → String
+  | .integral .. => "integral" | .notElementary => "notElementary" | .unknown => "unknown"
+  | .invalidTower _ => "invalidTower"
+
+def runEKind (e : ExprK (FQ 0)) : String :=
+  match runE (towerBuilderFQ 0) repT true e with
+  | .viaP _ _ _ r => "viaP " ++ kind r
+  | .ranAbs _ _ _ _ _ _ r => "abs " ++ kind r
+  | .ranGen _ _ _ _ r => "gen " ++ kind r
+  | .ranAbsW .. => "absW" | .ranGenW .. => "genW" | .ranRel .. => "rel"
+  | .refused _ => "refused"
+
+/-- `true` iff every certificate the answer carries is unit-scale. -/
+def ansUnitB (e : ExprK (FQ 0)) : Bool :=
+  (runE (towerBuilderFQ 0) repT true e).certs.all unitScalesB
+
+def eLi : ExprK (FQ 0) := .inv (.log .x)
+def eLog : ExprK (FQ 0) := .log .x
+def eGen : ExprK (FQ 0) := .mul .x (.exp (.mul (.log (.cst 2)) .x))
+
+#guard runEKind eLi == "viaP notElementary"
+#guard (runE (towerBuilderFQ 0) repT true eLi).isNotEl
+#guard runEKind eLog == "viaP integral"
+#guard runEKind eGen == "gen integral"
+#guard ansUnitB eGen
+#guard sfIn eLi && sfIn eLog
+
+theorem log3_ne : Complex.log ((3 : ℝ) : ℂ) ≠ 0 := by
+  rw [← ofReal_log Risch.TB.NL.three_pos.le]; exact_mod_cast Risch.TB.NL.log_three_pos.ne'
+
+theorem log_an3 : AnalyticAt ℂ Complex.log ((3 : ℝ) : ℂ) :=
+  analyticAt_id.clog (by simp)
+
+theorem eLog_defined (κ : FQ 0 →+* ℂ) :
+    eLog.Defined ((algebraMap ℂ (M ((3 : ℝ) : ℂ))).comp κ) (cS 3) (X ((3 : ℝ) : ℂ)) :=
+  ⟨trivial, X_mem_Pc3.1⟩
+
+theorem eLog_eval (κ : FQ 0 →+* ℂ) :
+    eLog.eval ((algebraMap ℂ (M ((3 : ℝ) : ℂ))).comp κ) (cS 3) (X ((3 : ℝ) : ℂ)) =
+      mk ((3 : ℝ) : ℂ) Complex.log log_an3.meromorphicAt := X_mem_Pc3.2
+
+theorem eLi_defined (κ : FQ 0 →+* ℂ) :
+    eLi.Defined ((algebraMap ℂ (M ((3 : ℝ) : ℂ))).comp κ) (cS 3) (X ((3 : ℝ) : ℂ)) :=
+  ⟨eLog_defined κ, by
+    show eLog.eval _ _ _ ≠ 0
+    rw [eLog_eval]; exact mk_ne_zero _ log_an3 log3_ne⟩
+
+/-- `1/log x`'s value in `cS 3` is the germ of `1/log z` at `3`. -/
+theorem eLi_germ (κ : FQ 0 →+* ℂ) :
+    eLi.eval ((algebraMap ℂ (M ((3 : ℝ) : ℂ))).comp κ) (cS 3) (X ((3 : ℝ) : ℂ)) =
+      mk ((3 : ℝ) : ℂ) (fun z => (Complex.log z)⁻¹) (log_an3.inv log3_ne).meromorphicAt := by
+  show (eLog.eval _ _ _)⁻¹ = _
+  rw [eLog_eval, A6.mk_inv']
+  rfl
+
+theorem constRange3 (y : M ((3 : ℝ) : ℂ)) (hy : y′ = 0) :
+    y ∈ (algebraMap ℂ (M ((3 : ℝ) : ℂ))).range := by
+  obtain ⟨c, hc⟩ := constants _ y hy; exact ⟨c, hc⟩
+
+theorem eLi_S2bIn : S2bIn eLi := by
+  refine ⟨?_, by decide⟩
+  obtain ⟨κ, hκ⟩ := exists_realK 0
+  refine ⟨κ, 3, hκ, eLi_defined κ, chainTrans_of_expFree (C := ℂ) (X_deriv _) (const_deriv _)
+    constRange3 (fun c => const_deriv _ (κ c)) (eLi_defined κ) ?_⟩
+  intro a ha
+  have : eLi.subterms = [.x, .log .x, .inv (.log .x)] := rfl
+  rw [this] at ha; simp at ha
+
+theorem eLog_S2bIn : S2bIn eLog := by
+  refine ⟨?_, by decide⟩
+  obtain ⟨κ, hκ⟩ := exists_realK 0
+  refine ⟨κ, 3, hκ, eLog_defined κ, chainTrans_of_expFree (C := ℂ) (X_deriv _) (const_deriv _)
+    constRange3 (fun c => const_deriv _ (κ c)) (eLog_defined κ) ?_⟩
+  intro a ha
+  have : eLog.subterms = [.x, .log .x] := rfl
+  rw [this] at ha; simp at ha
+
+/-- **Path test, AC-3a-U.** `runE`'s `viaP notElementary` on `1/log x` (pinned by `#guard`): at `3`, for
+every real `κ`, no elementary germ has derivative the germ of `1/log z`. -/
+theorem path_ac3a_li
+    (hne : (runE (towerBuilderFQ 0) repT true eLi).isNotEl = true)
+    (hcase : match runE (towerBuilderFQ 0) repT true eLi with
+      | .viaP .. | .ranAbs .. => True
+      | _ => False)
+    (κ : FQ 0 →+* ℂ) (hκ : RealK κ) :
+    ¬ ∃ g : M ((3 : ℝ) : ℂ), IsElementaryGerm ((3 : ℝ) : ℂ) g ∧
+      g′ = mk ((3 : ℝ) : ℂ) (fun z => (Complex.log z)⁻¹) (log_an3.inv log3_ne).meromorphicAt := by
+  rw [← eLi_germ κ]
+  exact runE_notElementary_germ_U repT eLi eLi_S2bIn hne
+    (by revert hcase; generalize runE (towerBuilderFQ 0) repT true eLi = res; cases res <;> simp)
+    κ 3 hκ (eLi_defined κ)
+
+/-- **Path test, AC-3b-U.** `runE`'s `viaP integral` on `log x` (pinned by `#guard`): its `IntGerm` at
+`3`, a realization sending the integrand to the germ of `log z` and an antiderivative germ for it. -/
+theorem path_ac3b_log
+    (hcase : match runE (towerBuilderFQ 0) repT true eLog with
+      | .viaP .. | .ranAbs .. => True
+      | _ => False)
+    (κ : FQ 0 →+* ℂ) (hκ : RealK κ) :
+    (runE (towerBuilderFQ 0) repT true eLog).IntGerm κ ((3 : ℝ) : ℂ) (cS 3) := by
+  exact runE_integral_germ_U repT eLog eLog_S2bIn
+    (by revert hcase; generalize runE (towerBuilderFQ 0) repT true eLog = res; cases res <;> simp)
+    κ 3 hκ (eLog_defined κ)
+
+end Risch.Analytic.AC3.Tests
+
+#print axioms Risch.Analytic.AC3.integrateE_notElementary_germ
+#print axioms Risch.Analytic.AC3.runE_unitScales
+#print axioms Risch.Analytic.AC3.runE_notElementary_germ_U
+#print axioms Risch.Analytic.AC3.runE_notElementary_germ_I
+#print axioms Risch.Analytic.AC3.runE_notElementary_germ_N1
+#print axioms Risch.Analytic.AC3.integrateE_integral_germ
+#print axioms Risch.Analytic.AC3.runE_integral_germ_U
+#print axioms Risch.Analytic.AC3.runE_integral_germ_I
+#print axioms Risch.Analytic.AC3.realForm_cross_K
+#print axioms Risch.Analytic.AC3.Tests.path_ac3a_li
+#print axioms Risch.Analytic.AC3.Tests.path_ac3b_log
