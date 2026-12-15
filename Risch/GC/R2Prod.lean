@@ -286,6 +286,73 @@ def roundF (C : Curve K) (B : OrderBasis K) (p : Poly K) : Out K :=
   simp only [round, roundF, stepPR_eq]
   split <;> rename_i h <;> simp only [h]
 
+/-- `round` without the (c4′) chain at the stop (amendment C, F2): what Steps 1–2 of `absIrrDecide` need, since they
+keep only the basis. One stacked diagonalization, as `roundF`. -/
+def roundNC (C : Curve K) (B : OrderBasis K) (p : Poly K) : Out K :=
+  let n := C.n
+  let (one, m) := tables C B
+  let c0 : MaxCert K := { (default : MaxCert K) with one := one, m := m, p := p }
+  let T := traceT m n
+  let (U, V, Vi, d) := diagT T n
+  let g := d.map fun di => (gcdB p di).1
+  let h := g.map fun gi => p / gi
+  let G (j : ℕ) : List (Poly K) := (List.range n).map fun r => mget V r j * lget h j
+  -- Cw[j][mm]: coordinates of b_mm · G_j over the G_l. `G = V·diag(h)`, so `G⁻¹ = diag(1/h)·Vi`: exact division
+  -- by `h_l` (§11.11: solving through a fresh diagonalization took most of a round at `n = 5`).
+  let Cw := (List.range n).map fun j => (List.range n).map fun mm =>
+    let v := mvec Vi n n (cmul c0 n ((List.range n).map fun t => if t = mm then 1 else 0) (G j))
+    (List.range n).map fun l => lget v l / lget h l
+  let Phi : Mat K := (List.range (n * n)).map fun jl =>
+    (List.range n).map fun mm => lget ((Cw.getD (jl / n) []).getD mm []) (jl % n)
+  match stepPR Phi p n with
+  | .inl (Psi, R) =>
+    -- (c2): disc = a·w, a | p^e, w coprime to p
+    let dT := mdet T n
+    let (a, w) := splitAW p (dT.natDegree + 1) 1 dT
+    let e := expOf p a
+    let bw := gcdB w p
+    let bp := gcdB p (CPolynomial.derivative p)
+    let albe := (List.range n).map fun i => let x := gcdB p (lget d i); (x.2.1, x.2.2)
+    .stop
+      { one := one, m := m, p := p, e := e, a := a, a₂ := (p ^ e) / a, w := w,
+        al' := bw.2.1, be' := bw.2.2, s := bp.2.1, t := bp.2.2, U := U, V := V, Vi := Vi, d := d, g := g,
+        h := h, al := albe.map (·.1), be := albe.map (·.2), k := n, Cw := Cw, Psi := Psi, R := R }
+  | .inr (V2, g2) =>
+    -- enlarge: Λ' = Λ + span{(V2_{·i} mod g2_i)/g2_i}; basis = first n columns of [Lc·I | gens]·V
+    let Lc := g2.foldl (· * ·) 1
+    let gens : List (List (Poly K)) :=
+      ((List.range n).map fun i => (List.range n).map fun r => if r = i then Lc else 0) ++
+      (List.range n).map fun i =>
+        let gi := lget g2 i
+        (List.range n).map fun r => (mget V2 r i - (mget V2 r i / gi) * gi) * (Lc / gi)
+    let Mg := ofCols gens n
+    let s3 := diag eucPoly (ofL Mg n (n + n))
+    let MV := mmul Mg (toL s3.V) n (n + n) (n + n)
+    -- new basis element j = (Σ_r MV[r][j] · b_r) / Lc, over the common denominator Lc·Π den
+    let dall := B.den.foldl (· * ·) 1
+    let num (r : ℕ) := B.num.getD r []
+    let newNum := (List.range n).map fun j =>
+      (List.range n).foldl (fun acc r => ladd acc (lscale (mget MV r j * (dall / lget B.den r)) (num r))) []
+    let newDen := (List.range n).map fun _ => Lc * dall
+    -- normalize each column by the gcd of its numerator and denominator
+    let norm := (List.range n).map fun j =>
+      let nj := (newNum.getD j []).map id
+      let gj := nj.foldl (fun acc x => (gcdB acc x).1) (lget newDen j)
+      let gj := if gj = 0 then 1 else gj
+      (nj.map (· / gj), lget newDen j / gj)
+    .enlarge ⟨norm.map (·.1), norm.map (·.2)⟩
+
+/-- `round`'s outcome with `f` applied to a stop's certificate. -/
+def Out.mapStop (f : MaxCert K → MaxCert K) : Out K → Out K
+  | .stop c => .stop (f c)
+  | .enlarge B' => .enlarge B'
+  | .stuck => .stuck
+
+theorem round_eq_mapStop (C : Curve K) (B : OrderBasis K) (p : Poly K) :
+    round C B p = (roundNC C B p).mapStop (·.withChain C.n) := by
+  simp only [round, roundNC, stepPR_eq]
+  split <;> rename_i h <;> simp only [h, Out.mapStop]
+
 /-- Round 2 at `p` from `B₀`, with fuel. Returns the final basis and certificate, with its (c4′) chain
 (`MaxCert.withChain`). -/
 def round2 (C : Curve K) (p : Poly K) : ℕ → OrderBasis K → Option (OrderBasis K × MaxCert K)
@@ -295,6 +362,25 @@ def round2 (C : Curve K) (p : Poly K) : ℕ → OrderBasis K → Option (OrderBa
     | .stop c => some (B, c)
     | .enlarge B' => round2 C p f B'
     | .stuck => none
+
+/-- `round2` without the chain (amendment C, F2): the same bases (`round2NC_fst`). -/
+def round2NC (C : Curve K) (p : Poly K) : ℕ → OrderBasis K → Option (OrderBasis K × MaxCert K)
+  | 0, _ => none
+  | f + 1, B =>
+    match roundNC C B p with
+    | .stop c => some (B, c)
+    | .enlarge B' => round2NC C p f B'
+    | .stuck => none
+
+theorem round2NC_fst (C : Curve K) (p : Poly K) :
+    ∀ (f : ℕ) (B : OrderBasis K), (round2NC C p f B).map Prod.fst = (round2 C p f B).map Prod.fst
+  | 0, _ => rfl
+  | f + 1, B => by
+    rw [round2NC, round2, round_eq_mapStop]
+    cases roundNC C B p with
+    | stop c => rfl
+    | enlarge B' => exact round2NC_fst C p f B'
+    | stuck => rfl
 
 /-- The power basis `1, y, …, y^{n−1}`. -/
 def powBasis (n : ℕ) : OrderBasis K :=
