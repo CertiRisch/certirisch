@@ -595,8 +595,9 @@ lemma toPoly_mapC (C : Curve K) : (mapC φ C).toPoly = C.toPoly.map (Polynomial.
 
 end BaseChange
 
-/-- **Acceptance soundness** (ADR 0065 §11.5, row "accept"): a passing acceptance certificate proves `AbsIrr C`. -/
-theorem accept_sound [CharZero K] (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K)
+/-- **Acceptance soundness over any field** (ADR 0065 D-C5-2): a passing acceptance certificate proves `AbsIrr C`. The
+certificate's `w ≠ 0` supplies the separability `CharZero` used to give. -/
+theorem accept_sound_any (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K)
     (mci : MaxCert K) (δ : List ℤ) (h : checkAccept C B mc Bi mci δ = true) : AbsIrr C := by
   letI := Classical.decEq (AlgebraicClosure K)
   set ιc := algebraMap K (AlgebraicClosure K)
@@ -605,5 +606,10 @@ theorem accept_sound [CharZero K] (C : Curve K) (B : OrderBasis K) (mc : MaxCert
   have hirr := irreducible_of_checkAccept _ _ _ _ _ _ h'
   rw [toPoly_mapC] at hirr
   exact hirr
+
+/-- **Acceptance soundness** (ADR 0065 §11.5, row "accept"): a passing acceptance certificate proves `AbsIrr C`. -/
+theorem accept_sound [CharZero K] (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K)
+    (mci : MaxCert K) (δ : List ℤ) (h : checkAccept C B mc Bi mci δ = true) : AbsIrr C :=
+  accept_sound_any C B mc Bi mci δ h
 
 end Risch.GC.AC
