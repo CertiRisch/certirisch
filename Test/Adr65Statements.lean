@@ -487,4 +487,44 @@ example : type_of% @sysC_iff = type_of% @_root_.Risch.GC.C4b.sysC_iff := rfl
 
 end C4b
 
+/-! ## ADR 0065 C5a (good reduction and the prime search), pinned before C5a's gate
+
+C5a-S1, S2, S3 as signed off (§17.5, §17.9), verbatim from the frozen draft (`draft-v1-frozen/Draft.lean`, sha256
+`2b2c475b…`). -/
+
+section C5a
+open Risch.GC.C5
+
+-- C5a-S1 (good reduction: absolutely irreducible, and the reduced basis is the normalization)
+theorem goodRedC_sound (q : ℕ) [Fact q.Prime] (C : Curve ℚ) (B : OrderBasis ℚ) (mc : MaxCert ℚ) (Bi : OrderBasis ℚ)
+    (mci : MaxCert ℚ) (δ : List ℤ) (h : goodRedC q C B mc Bi mci δ = true) :
+    ∃ C' B' mc', redC q C = some C' ∧ redB q B = some B' ∧ redMC q mc = some mc' ∧
+      Irreducible (C'.toPoly.map (Polynomial.mapRingHom (algebraMap (ZMod q) (AlgebraicClosure (ZMod q))))) ∧
+      B'.spanR C' = (integralClosure (Polynomial (ZMod q)) (FF C')).toSubmodule := by
+  exact _root_.Risch.GC.C5.goodRedC_sound q C B mc Bi mci δ h
+
+example : type_of% @goodRedC_sound = type_of% @_root_.Risch.GC.C5.goodRedC_sound := rfl
+#same_binders goodRedC_sound _root_.Risch.GC.C5.goodRedC_sound
+
+-- C5a-S2 (G1, the reduction case: reduction is good outside `badBound`)
+theorem goodRedC_of_not_dvd (C : Curve ℚ) (B : OrderBasis ℚ) (mc : MaxCert ℚ) (Bi : OrderBasis ℚ) (mci : MaxCert ℚ)
+    (δ : List ℤ) (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (q : ℕ) [Fact q.Prime]
+    (hq : ¬ q ∣ badBound C B mc Bi mci) : goodRedC q C B mc Bi mci δ = true := by
+  exact _root_.Risch.GC.C5.goodRedC_of_not_dvd C B mc Bi mci δ hA q hq
+
+example : type_of% @goodRedC_of_not_dvd = type_of% @_root_.Risch.GC.C5.goodRedC_of_not_dvd := rfl
+#same_binders goodRedC_of_not_dvd _root_.Risch.GC.C5.goodRedC_of_not_dvd
+
+-- C5a-S3 (the prime search is total and sound)
+theorem primeSearchC_spec (C : Curve ℚ) (B : OrderBasis ℚ) (mc : MaxCert ℚ) (Bi : OrderBasis ℚ) (mci : MaxCert ℚ)
+    (δ : List ℤ) (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) :
+    ∃ q, primeSearchC C B mc Bi mci δ = some q ∧ ∃ hq : q.Prime, q ≠ 2 ∧
+      (haveI : Fact q.Prime := ⟨hq⟩; goodRedC q C B mc Bi mci δ = true) := by
+  exact _root_.Risch.GC.C5.primeSearchC_spec C B mc Bi mci δ hA
+
+example : type_of% @primeSearchC_spec = type_of% @_root_.Risch.GC.C5.primeSearchC_spec := rfl
+#same_binders primeSearchC_spec _root_.Risch.GC.C5.primeSearchC_spec
+
+end C5a
+
 end Adr65Check

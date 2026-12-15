@@ -1,6 +1,6 @@
 """Negative control for Test/Adr65Statements.lean (run: python3 scripts/test_adr65_statements.py).
 
-`Test/Adr65Statements.lean` restates ADR 0065 C1's, C2's, C3's, C4a's and C4b's statements (C2's to C4b's pinned 2026-12-14) verbatim, each proved by the
+`Test/Adr65Statements.lean` restates ADR 0065 C1's, C2's, C3's, C4a's, C4b's and C5a's statements (C2's to C5a's pinned 2026-12-14) verbatim, each proved by the
 repository lemma of the same name, with `type_of%` `rfl` and `#same_binders` comparisons. This script shows the
 check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must **fail** to compile, and the unmodified copy
 (and a whitespace-only change) must pass. A copy of `scripts/test_adr25_statements.py`'s driver. Copies are compiled
@@ -297,6 +297,46 @@ PERTURB += [
      "    (hl : C.low.length = C.n) (g : BElt) (hg : g.d ≠ 0) :\n    (∃ cs, (sysC",
      "    (hl : C.low.length = C.n) {g : BElt} (hg : g.d ≠ 0) :\n    (∃ cs, (sysC",
      "a binder kind (only #same_binders catches it)"),
+]
+
+# ADR 0065 C5a (pinned before C5a's gate)
+PERTURB += [
+    ("goodRedC_sound without the irreducibility conjunct",
+     "      Irreducible (C'.toPoly.map (Polynomial.mapRingHom (algebraMap (ZMod q) (AlgebraicClosure (ZMod q))))) ∧\n      B'.spanR C'",
+     "      B'.spanR C'",
+     "a weaker statement than signed off"),
+    ("goodRedC_sound with irreducibility over 𝔽_q only",
+     "      Irreducible (C'.toPoly.map (Polynomial.mapRingHom (algebraMap (ZMod q) (AlgebraicClosure (ZMod q))))) ∧",
+     "      Irreducible C'.toPoly ∧",
+     "a weaker statement than signed off (not absolute irreducibility)"),
+    ("goodRedC_sound with q implicit",
+     "theorem goodRedC_sound (q : ℕ) [Fact q.Prime] (C : Curve ℚ)",
+     "theorem goodRedC_sound {q : ℕ} [Fact q.Prime] (C : Curve ℚ)",
+     "a binder kind (only #same_binders catches it)"),
+    ("goodRedC_of_not_dvd without checkAccept",
+     "    (δ : List ℤ) (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (q : ℕ) [Fact q.Prime]\n    (hq : ¬ q ∣ badBound",
+     "    (δ : List ℤ) (q : ℕ) [Fact q.Prime]\n    (hq : ¬ q ∣ badBound",
+     "a stronger, false statement (a rejected certificate is good nowhere)"),
+    ("goodRedC_of_not_dvd with q ∣ badBound",
+     "    (hq : ¬ q ∣ badBound C B mc Bi mci) : goodRedC q C B mc Bi mci δ = true := by",
+     "    (hq : q ∣ badBound C B mc Bi mci) : goodRedC q C B mc Bi mci δ = true := by",
+     "a different, false statement (q = 2 divides every badBound; Cell is bad at 2)"),
+    ("goodRedC_of_not_dvd with q explicit-to-implicit",
+     "    (δ : List ℤ) (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (q : ℕ) [Fact q.Prime]\n    (hq : ¬ q ∣ badBound",
+     "    (δ : List ℤ) (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) {q : ℕ} [Fact q.Prime]\n    (hq : ¬ q ∣ badBound",
+     "a binder kind (only #same_binders catches it)"),
+    ("primeSearchC_spec without q ≠ 2",
+     "    ∃ q, primeSearchC C B mc Bi mci δ = some q ∧ ∃ hq : q.Prime, q ≠ 2 ∧",
+     "    ∃ q, primeSearchC C B mc Bi mci δ = some q ∧ ∃ hq : q.Prime,",
+     "a weaker statement than signed off"),
+    ("primeSearchC_spec without good reduction",
+     "      (haveI : Fact q.Prime := ⟨hq⟩; goodRedC q C B mc Bi mci δ = true) := by\n  exact _root_.Risch.GC.C5.primeSearchC_spec",
+     "      True := by\n  exact _root_.Risch.GC.C5.primeSearchC_spec",
+     "a weaker statement than signed off"),
+    ("primeSearchC_spec without checkAccept",
+     "    (δ : List ℤ) (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) :\n    ∃ q, primeSearchC",
+     "    (δ : List ℤ) :\n    ∃ q, primeSearchC",
+     "a stronger, false statement (a rejected certificate: the search finds nothing)"),
 ]
 
 HONEST = [('unchanged', None, None),
