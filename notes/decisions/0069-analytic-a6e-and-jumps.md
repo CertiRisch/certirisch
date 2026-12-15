@@ -571,3 +571,91 @@ None is needed for R1, step 2 or A6d-1b as designed (A6d-1b keeps the floor term
 3. **Completeness:** soundness plus corpus measurements (recommended), or a stated completeness for the class.
 4. **Where the checker lives:** `Risch/Analytic/` (recommended: it certifies analytic meaning, not antiderivatives)
    or `Risch/Certificate/` (the certificate language proper; any change there needs sign-off anyway).
+
+## 11. Sign-off of R1 and the step 2 decisions (the lead, 2026-12-15), and R1's build log
+
+### 11.1 The lead's decisions, verbatim
+
+```
+R1 signed off: RiobooChain and atanSum, the definite-integral statements
+and instances, and R-D/R-A/R-E/R-F as in ADR 0069 §9.2–§9.3; stop rule
+3,320. Build it.
+Step 2 design (§10.7): (1) interval code with a subdivision witness; record
+that integrals across excluded points will need root location (Sturm) as a
+later item; (2) roots in ℚ(i) first; (3) soundness plus corpus
+measurements; (4) Risch/Analytic/. Build step 2 after R1; bring the
+checker's diff for sign-off before merging, since it's trust base.
+```
+
+**Recorded later item (decision (1)):** exact definite integrals **across** excluded points need the excluded points
+located, not only excluded: root location (Sturm sequences with witnesses, §10.2 (iii)). That belongs with the
+exact-definite-integral stage, after step 2. §11.4 notes that, with chains, R-F's statement is expected to extend
+across excluded points (the reason it is not a control).
+
+### 11.2 What was built (branch `adr69-r1-build`, from `main` `4d7bfab8`)
+
+- **`Risch/Analytic/Rioboo.lean`** (635 lines, imported from `Risch.lean`): D-RC, D-AS and the ten statements of
+  §9.3, **verbatim** (compared text for text with the signed draft); all proved, no `sorry`.
+  - DI: a generic `integral_eq_lattice_gen` (any complete normed space) and `locConst_eq` (locally constant on a
+    preconnected set ⇒ constant); the instances follow from `realForm_cross`, `trig_cross`, `algAnti_along`,
+    `algAnti_interval`.
+  - R-D by induction on the chain; the `step` case is two polynomial identities, each closed by `linear_combination`:
+    `(B·A′ − A·B′)(C² + D²) = G²·P′ + (C·D′ − D·C′)(A² + B²)` (the imaginary part of
+    `((A + iB)(D − iC))′·conj = (G(P + i))′·conj`) and `(A² + B²)(C² + D²) = G²(1 + P²)`.
+  - R-A through a helper `ArgU` (`s = ‖s‖·u·exp(iθ)` with one unit `u`), closed under products, unit factors and
+    positive factors; `p + i = ‖p + i‖·i·exp(−i·arctan p)`; a real nonvanishing continuous function on a preconnected
+    set has constant sign.
+  - R-E by strong induction on `deg B` (simpler than p. 63's measure): `B ∣ A` gives `div`; otherwise Mathlib's
+    `EuclideanDomain.gcd`, `gcdA`, `gcdB`, with `t` reduced mod `A/G`, give a `step` whose `C = −s` is nonzero
+    (`s = 0` would give `B ∣ G ∣ A`) and of degree `< deg B` (degree count on `A·s = G − B·t`). `swap` is not needed.
+  - R-F on the connected component `J′` of `J \ Z` containing `[a, b]`: R-A gives arguments `θ_R + K_α` there,
+    A6c-R∀ on `J′` with `Z = ∅` makes `F − G_ℝ` constant, and `realForm_shift` cancels the constants.
+- **`Test/Adr69.lean`** (343 lines): `chainB` (p. 64's table), `chainBm` (for `−i/2`), `fB_eq`,
+  `bronstein_integral` (`∫₁² = arctan 5 + arctan 8`, from R-D), `naive_wrong` ((2.18)'s control), degenerate chains
+  (`chain_A_zero`, `chain_B_zero`, `no_chain_zero`), R-A's control without `h0` proved false (`contArg_XX_false`),
+  the run's `#guard`, and the run-level path test **`path_rioboo_of`**: from the run's certificate shape, R-F on
+  `integrateExpr`'s own certificate gives `∫₁² realValAt · eB = G_ℝ(θ_R)(2) − G_ℝ(θ_R)(1) = arctan 5 + arctan 8`.
+- **Stand-in (checklist item 6):** the certificate's shape is pinned by the `#guard` and enters `path_rioboo_of` as
+  hypotheses. The kernel check of the run (`decide +kernel` on the shape) **passed** but measured **100.4 s,
+  25.1 GB** under the lock (`/usr/bin/time`), over `Test/Kernel/`'s limits (120 s, 12 GB), so no kernel file was
+  added.
+- **Statement check** (new, trust base, on ADR 0068's pattern): `Test/Adr69Statements.lean` (the ten statements in
+  `∀`-form, `type_of%` and `#same_binders`; pins of `RiobooChain`'s three constructors and recursor, and of
+  `atanSum`'s body); `scripts/test_adr69_statements.py` (2 positive, 14 negative controls, each a false statement with
+  its reason or a binder change; 8 path pins with 3 controls). Added to `fullsuite.sh` and `ci.yml`'s statement step
+  in the same merge (rule 14): list entries and a comment, no logic change to any existing script.
+- **Lemma map:** RISCH-0069-1, RISCH-0069-2.
+
+### 11.3 Checks (as run)
+
+| check | command | result |
+|---|---|---|
+| full build | `lake build` | Build completed successfully (6267 jobs) |
+| axioms | `#print axioms` on the ten statements and the tests | all `[propext, Classical.choice, Quot.sound]` |
+| tests | `lake env lean -DautoImplicit=false Test/Adr69.lean` | 3.4 s, no errors or warnings |
+| statement check | `python3 scripts/test_adr69_statements.py` | "2 positive, 14 negative controls; path-test statement check passed (8 statements and #guards), 3 negative controls", rc 0, 43 s |
+| binder control | the perturbed copy compiled by hand | `binders differ: … (g) … {g}`: `#same_binders` compares the copy, not the repository theorem |
+| mutation | `heavy_run.sh --light python3 scripts/mutate_common.py notes/research/analytic-model/adr69/mutants-r1-build.json --root .` | exit 0; BASE clean; proofs-on **7 caught**, 0 survivors |
+| lemma map | `python3 scripts/check_lemma_map.py` | passed (453 proved rows, 0 warnings) |
+| imports | `python3 scripts/check_imports.py` | passed (2219 files) |
+| axiom audit | `scripts/check_axioms.sh` | passed (45727 declarations) |
+| CI self-tests (rule 12, `ci.yml` changed) | `scripts/test_ci_local.sh`, `test_docs_only.sh`, `test_gate_merge.sh`, `test_preflight.sh` | §11.5 |
+
+### 11.4 A control that is not one
+
+R-F without `hab` (no excluded point between `a` and `b`) was planned as a statement-check control (§9.5 said "false
+across an excluded point"). It is not used: with chains for every non-real pair, Rioboo's `θ_R` is continuous through
+excluded points, and at an excluded point where the integrand is analytic the log terms combine analytically
+(A6c-K's `Σ c·ord = 0`), so `F − G_ℝ(θ_R)` should not jump. The statement is then expected to be **true**: it is the
+exact-definite-integral stage's content, not a false perturbation (checklist item 12). The script's docstring records
+this. §9.5's other planned controls are in the script.
+
+### 11.5 CI self-tests (rule 12: `ci.yml` changed)
+
+`scripts/test_ci_local.sh` ("test_ci_local: all cases ok", 8 min 59 s), `scripts/test_docs_only.sh` (1.6 s),
+`scripts/test_gate_merge.sh` (6 min 13 s), `scripts/test_preflight.sh` (3 min 11 s): all exit 0.
+
+### 11.6 Size
+
+1,414 lines added (`Risch` 635, `Test` 599, script 173, `ci.yml`/`fullsuite.sh` 5, lemma map 2), against the estimate
+1,540–2,890 and the stop rule 3,320.

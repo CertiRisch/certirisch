@@ -1,0 +1,173 @@
+"""Negative control for Test/Adr69Statements.lean, and the path-test statement check (run: python3 scripts/test_adr69_statements.py).
+
+`Test/Adr69Statements.lean` restates ADR 0069's stage-R1 statements (the definite-integral framework DI-G/GC and its
+instances for A6c, the trig route, AC-2a-P and AC-2a; Rioboo step 1's R-D, R-A, R-E, R-F), each in `∀`-form proved by
+the repository theorem of the same name, with `type_of%` `rfl` and `#same_binders` comparisons, and pins of D-RC
+`RiobooChain` (its constructors' types and its recursor's type) and D-AS `atanSum` (its body). This script shows the check has teeth (CLAUDE.md
+rules 9, 9b): each perturbed copy below must **fail** to compile, and the unmodified copy (and a whitespace-only
+change) must pass. Every statement perturbation is a false statement (the reason is given; checklist item 12) or a
+binder change, and every pin perturbation is type-correct with a different value. On the pattern of
+`scripts/test_adr68_statements.py`. Copies are compiled from the repo root in a fresh per-run directory
+~/scratch/test_adr69_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept when it fails.
+
+**The path-test statement check.** `path_check` asserts that the path tests' statements (from `theorem` to `:=`)
+and the `#guard` line occur verbatim in `Test/Adr69.lean`, exactly once. Its negative controls: `bronstein_integral`'s
+value changed, `path_rioboo_of`'s value changed, and the `#guard` dropped must each fail it.
+
+Not a control: R-F without `hab` (no excluded point between `a` and `b`). With chains, Rioboo's arguments are continuous
+through excluded points and the log terms combine analytically there (A6c-K), so that statement is expected to be
+true; it is the exact-definite-integral stage's content (ADR 0069 §11), not a false perturbation.
+"""
+
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "Test" / "Adr69Statements.lean"
+SCRATCH = Path(os.path.expanduser("~/scratch"))
+
+# (name, in_stmt or None, old, new, why it must fail); a list of olds/news is a multi-site perturbation
+PERTURB = [
+    ('RiobooChain pin: step with B·D + A·C = G', None,
+     'G ≠ 0 → G ∣ A → G ∣ B → B * D - A * C = G →', 'G ≠ 0 → G ∣ A → G ∣ B → B * D + A * C = G →', 'a different type'),
+    ('RiobooChain pin: div without B ≠ 0', None,
+     '∀ {A B P : ℝ[X]}, B ≠ 0 → A = P * B → Risch.Analytic.A6r.RiobooChain A B [P] := rfl',
+     '∀ {A B P : ℝ[X]}, A = P * B → Risch.Analytic.A6r.RiobooChain A B [P] := rfl', 'a different type'),
+    ('RiobooChain pin: swap from (B, A)', None,
+     '∀ {A B : ℝ[X]} {Ps : List ℝ[X]}, Risch.Analytic.A6r.RiobooChain (-B) A Ps →',
+     '∀ {A B : ℝ[X]} {Ps : List ℝ[X]}, Risch.Analytic.A6r.RiobooChain B A Ps →', 'a different type'),
+    ('atanSum pin: arctan dropped', None,
+     'Risch.Analytic.A6r.atanSum Ps x = (Ps.map fun P => Real.arctan (P.eval x)).sum := rfl',
+     'Risch.Analytic.A6r.atanSum Ps x = (Ps.map fun P => P.eval x).sum := rfl', 'a different body'),
+    ('DI-G with the λ = 0 clause unconditional (false: f = 0, F = 0, G the step at 0, Z = {0}, Λ = ⊤ on (−1, 1))',
+     'integral_eq_lattice', '      (Set.uIcc a b ∩ Z = ∅ → ∫ x in a..b, f x = G b - G a)',
+     '      (∫ x in a..b, f x = G b - G a)', 'a false statement'),
+    ('DI-GC with Λ = ⊥ (false: the same step, complex)', 'integral_eq_latticeC',
+     '(∃ l ∈ Λ, ∫ x in a..b, f x = G b - G a + l)', '(∃ l ∈ (⊥ : AddSubgroup ℂ), ∫ x in a..b, f x = G b - G a + l)',
+     'a false statement'),
+    ('DI-A6c with jumpLattice c replaced by ⊥ (false: for 1/(x² + 1) with Z = {0} and θ shifted by 2π on (0, ∞), G_ℝ jumps by −2π·Im α ≠ 0 while the integral is continuous)',
+     'realForm_integral_all', '(∃ l ∈ jumpLattice c, ∫ x in a..b, realValAt x e',
+     '(∃ l ∈ (⊥ : AddSubgroup ℝ), ∫ x in a..b, realValAt x e', 'a false statement'),
+    ('DI-T for 2·Re (false for 1/(2 + cos x) on (−π/2, π/2): the integral of 2g is not that of g)',
+     'trig_integral_all', ['      ∫ x in a..b, (cvalL L e x).re = realForm c V U S θ b - realForm c V U S θ a + l)',
+                           '        ∫ x in a..b, (cvalL L e x).re = realForm c V U S θ b - realForm c V U S θ a)'],
+     ['      ∫ x in a..b, 2 * (cvalL L e x).re = realForm c V U S θ b - realForm c V U S θ a + l)',
+      '        ∫ x in a..b, 2 * (cvalL L e x).re = realForm c V U S θ b - realForm c V U S θ a)'], 'a false statement'),
+    ('DI-A for 2·gFn (false on AC-2a-P\'s C5 path over ℝ: no log blocks, so λ = 0 and ∫ 2g ≠ ∫ g)',
+     'algAnti_along_integral', '      ∫ x in t₁..t₂, gFn inp Y x = algAntiFn a Y ℓ t₂ - algAntiFn a Y ℓ t₁ + l)',
+     '      ∫ x in t₁..t₂, 2 * gFn inp Y x = algAntiFn a Y ℓ t₂ - algAntiFn a Y ℓ t₁ + l)', 'a false statement'),
+    ('R-D with the sign flipped (false at x = 1 for p. 64\'s chain: f(1) = 4/5)', 'RiobooChain.hasDerivAt',
+     '((B.eval x * (derivative A).eval x - A.eval x * (derivative B).eval x)',
+     '((A.eval x * (derivative B).eval x - B.eval x * (derivative A).eval x)', 'a false statement'),
+    ('R-A without h0 (false: A = B = X on (−1, 1), contArg_XX_false)', 'RiobooChain.contArg',
+     '\n    (h0 : ∀ x ∈ J, A.eval (g x) ≠ 0 ∨ B.eval (g x) ≠ 0),', ',', 'a false statement'),
+    ('R-A with g explicit', 'RiobooChain.contArg', '{g : ℝ → ℝ} (hg', '(g : ℝ → ℝ) (hg', 'a binder change'),
+    ('R-E without B ≠ 0 (false: (0, 0) has no chain, no_chain_zero)', 'riobooChain_exists',
+     ' (hB : B ≠ 0)', '', 'a false statement'),
+    ('R-F with S = A − iB (false for Bronstein\'s (2.14): the result is −(arctan 5 + arctan 8) < 0 < ∫)',
+     'realForm_rioboo_integral', '(((B rs α).eval s : ℝ) : ℂ) * Complex.I)',
+     '(((B rs α).eval s : ℝ) : ℂ) * -Complex.I)', 'a false statement'),
+]
+HONEST = [('unchanged', None, None),
+          ('whitespace only', 'theorem riobooChain_exists :', 'theorem  riobooChain_exists :')]
+
+# (file, a statement from `theorem` to `:=`, or a `#guard` line)
+T = 'Test/Adr69.lean'
+PATHS = [(T, s) for s in ['theorem chainB : RiobooChain AB BB [P1, Xp ^ 3, Xp] :=', 'theorem chainBm : RiobooChain AB (-BB) [-P1, -(Xp ^ 3), -Xp] :=', 'theorem bronstein_integral : ∫ x in (1 : ℝ)..2, fB x = Real.arctan 5 + Real.arctan 8 :=', 'theorem naive_wrong : Real.pi / 4 - Real.arctan 2 ≠ ∫ x in (1 : ℝ)..2, fB x :=', 'theorem no_chain_zero (Ps : List ℝ[X]) : ¬ RiobooChain 0 0 Ps :=', 'theorem contArg_XX_false :\n    ¬ ∃ c : ℝ, ContArg (Set.Ioo (-1) 1) (fun x => (((Xp : ℝ[X]).eval x : ℝ) : ℂ) + (((Xp : ℝ[X]).eval x : ℝ) : ℂ) * Complex.I)\n      (fun x => c - atanSum [1] x) :=', 'theorem path_rioboo_of {rc : RepCert} {o : RepOut} {h : repOf eB rc = .ok o}\n    {c : TowerIntegralCert o.T o.top} {hc : checkTowerIntegral o.T o.top c = true} {rs : RootSumX o.n}\n    (hr : integrateExpr eB = .ran rc o h (.integral c hc)) (hv : c.v = 0) (hl : c.logs = [])\n    (hroots : c.roots = [rs]) (hRd : rs.R.natDegree = 2) (hR0 : rs.R.coeff 0 = 1 / 4) (hR1 : rs.R.coeff 1 = 0)\n    (hR2 : rs.R.coeff 2 = 1) (hSd : rs.S.natDegree = 1) (hS0 : rs.S.coeff 0 = Lvl.x o.n ^ 3 - 3 * Lvl.x o.n)\n    (hS1 : rs.S.coeff 1 = 2 * Lvl.x o.n ^ 2 - 4) :\n    rootsC rs = {Complex.I / 2, -(Complex.I / 2)} ∧\n    ∫ x in (1 : ℝ)..2, realValAt x eB =\n      realForm c (fun _ => 0) (fun _ _ => 0) (Sfun o.n) (fun rs α x => -atanSum (Psf o.n rs α) x) 2 -\n        realForm c (fun _ => 0) (fun _ _ => 0) (Sfun o.n) (fun rs α x => -atanSum (Psf o.n rs α) x) 1 ∧\n    realForm c (fun _ => 0) (fun _ _ => 0) (Sfun o.n) (fun rs α x => -atanSum (Psf o.n rs α) x) 2 -\n        realForm c (fun _ => 0) (fun _ _ => 0) (Sfun o.n) (fun rs α x => -atanSum (Psf o.n rs α) x) 1 =\n      Real.arctan 5 + Real.arctan 8 :=', '#guard match integrateExpr eB with\n  | .ran _ o _ (.integral c _) => decide (o.n = 0) && decide (c.v = 0) && c.logs.isEmpty &&\n      match c.roots with\n      | [rs] => decide (rs.R.natDegree = 2) && decide (rs.R.coeff 0 = 1 / 4) && decide (rs.R.coeff 1 = 0) &&\n          decide (rs.R.coeff 2 = 1) && decide (rs.S.natDegree = 1) &&\n          decide (rs.S.coeff 0 = Lvl.x o.n ^ 3 - 3 * Lvl.x o.n) && decide (rs.S.coeff 1 = 2 * Lvl.x o.n ^ 2 - 4)\n      | _ => false\n  | _ => false']]
+FILES = sorted({f for f, _ in PATHS})
+
+
+def path_check(texts):
+    """Each path-test statement and `#guard` occurs exactly once in its file. Returns failures."""
+    fails = []
+    for f, stmt in PATHS:
+        n = texts.get(f, "").count(stmt)
+        if n != 1:
+            fails.append(f"path: {stmt.split()[1]} occurs {n} times in {f}")
+    return fails
+
+
+def path_controls(texts):
+    """Negative controls for path_check (each must fail it) and its honest run."""
+    fails = []
+    honest = path_check(texts)
+    if honest:
+        fails.append("path check fails on the repository: " + "; ".join(honest))
+    t = texts[T]
+    controls = [
+        ("bronstein_integral's value changed",
+         'theorem bronstein_integral : ∫ x in (1 : ℝ)..2, fB x = Real.arctan 5 + Real.arctan 8 :=',
+         'theorem bronstein_integral : ∫ x in (1 : ℝ)..2, fB x = Real.arctan 5 + Real.arctan 9 :='),
+        ("path_rioboo_of's value changed", '      Real.arctan 5 + Real.arctan 8 := by', '      Real.arctan 5 + Real.arctan 9 := by'),
+        ("the #guard dropped", '#guard match integrateExpr eB with', '-- dropped'),
+    ]
+    for name, old, new in controls:
+        bad = t.replace(old, new, 1)
+        if bad == t or not path_check({**texts, T: bad}):
+            fails.append(f"path control ({name}) was not rejected")
+    return fails
+
+
+def block(src, name):
+    """The span of the statement `name` in the check file: its `-- ` comment to the next one."""
+    i = src.index(f"\ntheorem {name} ") + 1
+    j = src.find("\n-- ", i)
+    return i, (len(src) if j < 0 else j)
+
+
+def compile_copy(work, name, text):
+    d = work / "".join(c if c.isalnum() else "_" for c in name)
+    d.mkdir(parents=True, exist_ok=True)
+    f = d / "Adr69Statements.lean"
+    f.write_text(text, encoding="utf-8")
+    r = proclimit.run_lean(["lake", "env", "lean", "-DautoImplicit=false", str(f)], cwd=ROOT, timeout=900)
+    return r.returncode, r.stdout + r.stderr
+
+
+def main():
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="test_adr69_statements-", dir=SCRATCH))
+    src = SRC.read_text(encoding="utf-8")
+    fails = []
+    for name, old, new in HONEST:
+        text = src if old is None else src.replace(old, new)
+        if old is not None and src.count(old) != 1:
+            fails.append(f"{name}: pattern occurs {src.count(old)} times")
+            continue
+        rc, out = compile_copy(work, name, text)
+        if rc != 0 or "error" in out or "sorry" in out:
+            fails.append(f"{name}: expected to compile, got rc={rc}: {out[:300]}")
+    for name, stmt, old, new, why in PERTURB:
+        olds, news = (old, new) if isinstance(old, list) else ([old], [new])
+        i, j = block(src, stmt) if stmt else (0, len(src))
+        part = src[i:j]
+        bad = [o for o in olds if part.count(o) != 1]
+        if bad:
+            fails.append(f"{name}: a pattern does not occur exactly once (the file changed?): {bad[0][:60]!r}")
+            continue
+        for o, n in zip(olds, news):
+            part = part.replace(o, n)
+        rc, out = compile_copy(work, name, src[:i] + part + src[j:])
+        if rc == 0 and "error" not in out:
+            fails.append(f"{name}: perturbed copy compiled ({why})")
+    fails += path_controls({f: (ROOT / f).read_text(encoding="utf-8") for f in FILES})
+    if fails:
+        print("Adr69Statements negative control FAILED:")
+        print("\n".join("  " + f for f in fails))
+        print(f"copies kept in {work}")
+        return 1
+    shutil.rmtree(work, ignore_errors=True)
+    print(f"Adr69Statements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
+          f"negative controls; path-test statement check passed ({len(PATHS)} statements and "
+          f"#guards), 3 negative controls)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

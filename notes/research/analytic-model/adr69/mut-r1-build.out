@@ -1,0 +1,14 @@
+proofs sorried (rule 12): 23; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (5.1 s, peak 5645 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (6.6 s, peak 5714 MB)
+B1 D-RC step with B·D + A·C = G: 0 #guard failures, 8 other errors -> caught (proofs on)
+B2 D-RC div with A = P + B: 0 #guard failures, 10 other errors -> caught (proofs on)
+B3 D-RC step without G ∣ A: 0 #guard failures, 8 other errors -> caught (proofs on)
+B4 D-AS without arctan: 0 #guard failures, 7 other errors -> caught (proofs on)
+B5 R-D with the sign flipped: 0 #guard failures, 3 other errors -> caught (proofs on)
+B6 DI-G with the λ = 0 clause unconditional: 0 #guard failures, 3 other errors -> caught (proofs on)
+B7 R-F with S = A − iB: 0 #guard failures, 2 other errors -> caught (proofs on)
+proofs-on summary: 7 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0
