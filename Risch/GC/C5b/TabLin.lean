@@ -83,6 +83,19 @@ theorem mulMat_map (f : S →+* S') (u : TabAlg 𝒯) : mulMat (map f u) = (mulM
 theorem charpoly_map' (f : S →+* S') (u : TabAlg 𝒯) : (mulMat (map f u)).charpoly = (mulMat u).charpoly.map f := by
   rw [mulMat_map, Matrix.charpoly_map]
 
+/-- The trace form's matrix `Tr(e_j e_k) = Σ_i T_{jki}·Σ_m T_{imm}`. -/
+def trMat (𝒯 : Table S n) : Matrix (Fin n) (Fin n) S :=
+  Matrix.of fun j k => ∑ i, 𝒯.T j k i * ∑ m, 𝒯.T i m m
+
+theorem trace_mul_basis (u : TabAlg 𝒯) (k : Fin n) :
+    (mulMat (u * basis k)).trace = ∑ j, coord u j * trMat 𝒯 j k := by
+  simp only [Matrix.trace, Matrix.diag, mulMat_apply, coord_mul_basis, trMat, Matrix.of_apply, Finset.sum_mul,
+    Finset.mul_sum]
+  simp only [← Fintype.sum_prod_type']
+  exact Fintype.sum_equiv
+    { toFun := fun x => (x.2.2, x.2.1, x.1), invFun := fun y => (y.2.2, y.2.1, y.1),
+      left_inv := fun x => rfl, right_inv := fun y => rfl } _ _ fun x => by simp only [Equiv.coe_fn_mk]; ring
+
 end Risch.GC.C5b.TabAlg
 
 namespace Risch.GC.C5b.TabAlg
@@ -111,19 +124,6 @@ variable {F : Type*} [Field F] {n : ℕ} {𝒯 : Table F n}
 
 theorem mulMat_mul (u v : TabAlg 𝒯) : mulMat (u * v) = mulMat u * mulMat v := by
   rw [← toMatrix_lmul, ← toMatrix_lmul, ← toMatrix_lmul, map_mul, LinearMap.toMatrix_mul]
-
-/-- The trace form's matrix `Tr(e_j e_k) = Σ_i T_{jki}·Σ_m T_{imm}`. -/
-def trMat (𝒯 : Table F n) : Matrix (Fin n) (Fin n) F :=
-  Matrix.of fun j k => ∑ i, 𝒯.T j k i * ∑ m, 𝒯.T i m m
-
-theorem trace_mul_basis (u : TabAlg 𝒯) (k : Fin n) :
-    (mulMat (u * basis k)).trace = ∑ j, coord u j * trMat 𝒯 j k := by
-  simp only [Matrix.trace, Matrix.diag, mulMat_apply, coord_mul_basis, trMat, Matrix.of_apply, Finset.sum_mul,
-    Finset.mul_sum]
-  simp only [← Fintype.sum_prod_type']
-  exact Fintype.sum_equiv
-    { toFun := fun x => (x.2.2, x.2.1, x.1), invFun := fun y => (y.2.2, y.2.1, y.1),
-      left_inv := fun x => rfl, right_inv := fun y => rfl } _ _ fun x => by simp only [Equiv.coe_fn_mk]; ring
 
 /-- **B2.1**: if the trace form is nondegenerate, the table algebra has no nonzero nilpotents. -/
 theorem eq_zero_of_isNilpotent (hdet : (trMat 𝒯).det ≠ 0) (z : TabAlg 𝒯) (hz : IsNilpotent z) : z = 0 := by
