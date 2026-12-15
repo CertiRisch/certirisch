@@ -10,6 +10,8 @@ The fibre of `tabZp` mod `(p, t)` is `fibMul`'s algebra: its entries are `res(c_
 `exists_iota` apply.
 -/
 
+set_option linter.unusedSectionVars false
+
 open Polynomial Risch.GC CompPoly
 
 namespace Risch.GC.C5b
@@ -168,6 +170,109 @@ theorem rank_one_of_basis (a : List ℚ) (εb : TabAlg (tabFib R σ hA hgood xA 
   rw [Finset.sum_mul, Finset.sum_smul]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [smul_mul_assoc, hw i, smul_smul]; rfl
+
+include hR in
+/-- `checkSep`'s integrality: every coefficient of every `θᵢ` is `p`-integral. -/
+theorem theta_int (a : List ℚ) (ε : List (ZMod R.p)) (θ : List (Poly ℚ)) (η : List (ZMod R.p))
+    (hS : checkSep R C.n mc xA a ε θ η = true) (i j : ℕ) : ‖σ ((tp (lget θ i)).coeff j)‖ ≤ 1 := by
+  simp only [checkSep, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hS
+  obtain ⟨⟨-, hint⟩, -⟩ := hS
+  by_cases hi : i < θ.length
+  · have hmem : lget θ i ∈ θ := by rw [lget, List.getD_eq_getElem _ _ hi]; exact List.getElem_mem hi
+    by_cases hj : j < (lget θ i).natDegree + 1
+    · have := hint _ hmem j hj
+      rw [← (hR.isInt_iff _), ← CPolynomial.coeff_toPoly]; exact this
+    · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [← CPolynomial.natDegree_toPoly]; omega)]; simp
+  · rw [lget, List.getD_eq_default _ _ (by omega), CPolynomial.toPoly_zero, Polynomial.coeff_zero]; simp
+
+/-- `θ̂ = (θᵢ(x_A + t))ᵢ` in `Ô`. -/
+noncomputable def thetaHat (θ : List (Poly ℚ)) : TabAlg (tabZp hA hgood σ xA hxA) :=
+  TabAlg.ofCoord fun i => shiftZp σ xA (tp (lget θ i))
+
+include hR in
+theorem coord_map_thetaHat (θ : List (Poly ℚ)) (hθ : ∀ i j, ‖σ ((tp (lget θ i)).coeff j)‖ ≤ 1) (k : Fin C.n) :
+    TabAlg.coord (TabAlg.map ρ (thetaHat R σ hA hgood xA hxA θ)) k = R.res ((lget θ k).eval xA) := by
+  rw [TabAlg.coord_map]
+  show ρ (shiftZp σ xA (tp (lget θ k))) = _
+  rw [redPS_shiftZp R σ hR _ (hθ k) xA hxA, CPolynomial.eval_toPoly]
+
+include hR in
+/-- `res` of a `Fin`-sum of products of `p`-integral rationals. -/
+theorem res_sum_mul {n : ℕ} (f g : Fin n → ℚ) (hf : ∀ i, ‖σ (f i)‖ ≤ 1) (hg : ∀ i, ‖σ (g i)‖ ≤ 1) :
+    R.res (∑ i, f i * g i) = ∑ i, R.res (f i) * R.res (g i) := by
+  set F : Fin n → zpSub R σ := fun i => ⟨f i, (mem_zpSub R σ).2 (hf i)⟩
+  set G : Fin n → zpSub R σ := fun i => ⟨g i, (mem_zpSub R σ).2 (hg i)⟩
+  have hsum : (∑ i, f i * g i) = ((∑ i, F i * G i : zpSub R σ) : ℚ) := by
+    rw [AddSubmonoidClass.coe_finsetSum]; rfl
+  have hn : ‖σ (∑ i, f i * g i)‖ ≤ 1 := by rw [hsum]; exact (mem_zpSub R σ).1 (Subtype.prop _)
+  rw [res_eq_resHom R σ hR _ hn]
+  have : (⟨∑ i, f i * g i, (mem_zpSub R σ).2 hn⟩ : zpSub R σ) = ∑ i, F i * G i := Subtype.ext hsum
+  rw [this, map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [map_mul, res_eq_resHom R σ hR _ (hf i), res_eq_resHom R σ hR _ (hg i)]
+
+include hR in
+/-- **`θ̄ = θ̄(Ā)` on A's tube.** -/
+theorem theta_eigen (a : List ℚ) (ha : ∀ i, ‖σ (a.getD i 0)‖ ≤ 1) (ε : List (ZMod R.p)) (θ : List (Poly ℚ))
+    (η : List (ZMod R.p)) (hT : checkTube R C.n mc xA a ε = true) (hS : checkSep R C.n mc xA a ε θ η = true) :
+    TabAlg.map ρ (thetaHat R σ hA hgood xA hxA θ) * ofL R σ hA hgood xA hxA ε =
+      R.res (thetaA C.n xA θ a) • ofL R σ hA hgood xA hxA ε := by
+  have hθ := theta_int R σ hR (mc := mc) xA a ε θ η hS
+  rw [rank_one_of_basis R σ hA hgood xA hxA a _ (tube_of_check R σ hR hA hgood xA hxA a ε hT).2.2]
+  congr 1
+  simp only [coord_map_thetaHat R σ hR hA hgood xA hxA θ hθ]
+  have hev : ∀ i : Fin C.n, ‖σ ((lget θ i).eval xA)‖ ≤ 1 := fun i => by
+    rw [CPolynomial.eval_toPoly]; exact norm_eval_le R σ _ (hθ i) xA hxA
+  rw [← res_sum_mul R σ hR _ _ hev fun i => ha i, thetaA, Risch.GC.list_sum_range, ← Fin.sum_univ_eq_sum_range]
+
+include hR in
+/-- **The separator in the fibre**: `(θ̄ − θ̄(Ā))·η̄ = 1 − ε̄`. -/
+theorem sep_of_check (a : List ℚ) (ε : List (ZMod R.p)) (θ : List (Poly ℚ)) (η : List (ZMod R.p))
+    (hS : checkSep R C.n mc xA a ε θ η = true) :
+    (TabAlg.map ρ (thetaHat R σ hA hgood xA hxA θ) - algebraMap (ZMod R.p) _ (R.res (thetaA C.n xA θ a))) *
+      ofL R σ hA hgood xA hxA η = 1 - ofL R σ hA hgood xA hxA ε := by
+  have hθ := theta_int R σ hR (mc := mc) xA a ε θ η hS
+  simp only [checkSep, Bool.and_eq_true, beq_iff_eq] at hS
+  obtain ⟨-, heq⟩ := hS
+  set θl := (List.range C.n).map fun i => R.res ((lget θ i).eval xA) - if i = 0 then R.res (thetaA C.n xA θ a) else 0
+  have hθl : ofL R σ hA hgood xA hxA θl = TabAlg.map ρ (thetaHat R σ hA hgood xA hxA θ) -
+      algebraMap (ZMod R.p) _ (R.res (thetaA C.n xA θ a)) := by
+    refine TabAlg.ext fun k => ?_
+    rw [TabAlg.coord_sub, coord_map_thetaHat R σ hR hA hgood xA hxA θ hθ, Algebra.algebraMap_eq_smul_one,
+      TabAlg.coord_smul, TabAlg.coord_one]
+    change θl.getD k 0 = _
+    rw [getD_map_range _ _ k.2]
+    simp only [show (tabFib R σ hA hgood xA hxA).z = ⟨0, n_pos_of_accept hA⟩ from rfl, Fin.ext_iff]
+    split_ifs <;> ring
+  rw [← hθl]
+  refine TabAlg.ext fun k => ?_
+  rw [← fibMul_getD R σ hR hA hgood xA hxA, heq, getD_map_range _ _ k.2, TabAlg.coord_sub, TabAlg.coord_one]
+  simp only [show (tabFib R σ hA hgood xA hxA).z = ⟨0, n_pos_of_accept hA⟩ from rfl, Fin.ext_iff]
+  rfl
+
+include hR in
+/-- **B-A on C1's data (B1.1–B1.4).** From `checkTube` and `checkSep`: an idempotent `ε₀ ∈ Ô` reducing to `ε̄`, with
+`θ̂ε₀ = λε₀`, and a ring homomorphism `ι₀ : Ô → ℤ_p⟦t⟧` with `ûε₀ = ι₀(û)ε₀`, reducing to `Ā`. -/
+theorem tubeA_C (a : List ℚ) (ha : ∀ i, ‖σ (a.getD i 0)‖ ≤ 1) (ε : List (ZMod R.p)) (θ : List (Poly ℚ))
+    (η : List (ZMod R.p)) (hT : checkTube R C.n mc xA a ε = true) (hS : checkSep R C.n mc xA a ε θ η = true) :
+    ∃ (ε₀ : TabAlg (tabZp hA hgood σ xA hxA)) (ι₀ : TabAlg (tabZp hA hgood σ xA hxA) →+* PowerSeries ℤ_[R.p])
+      (lam : PowerSeries ℤ_[R.p]),
+      ε₀ * ε₀ = ε₀ ∧ TabAlg.map ρ ε₀ = ofL R σ hA hgood xA hxA ε ∧
+      thetaHat R σ hA hgood xA hxA θ * ε₀ = lam • ε₀ ∧ ρ lam = R.res (thetaA C.n xA θ a) ∧
+      (∀ u, u * ε₀ = ι₀ u • ε₀) ∧ (∀ i : Fin C.n, ρ (ι₀ (TabAlg.basis i)) = R.res (a.getD i 0)) := by
+  obtain ⟨hε, hε0, hw⟩ := tube_of_check R σ hR hA hgood xA hxA a ε hT
+  have hrk := rank_one_of_basis R σ hA hgood xA hxA a _ hw
+  obtain ⟨lam, ε₀, hlam, hidem, hθε, hred⟩ := exists_tube_idem (thetaHat R σ hA hgood xA hxA θ)
+    (ofL R σ hA hgood xA hxA ε) (ofL R σ hA hgood xA hxA η) (R.res (thetaA C.n xA θ a)) hε hε0
+    (fun u => ⟨_, hrk u⟩) (theta_eigen R σ hR hA hgood xA hxA a ha ε θ η hT hS)
+    (sep_of_check R σ hR hA hgood xA hxA a ε θ η hS)
+  obtain ⟨ι₀, hι, hιred⟩ := exists_iota ε₀ hidem _ hred hε0 (fun u => ⟨_, hrk u⟩)
+  refine ⟨ε₀, ι₀, lam, hidem, hred, hθε, hlam, hι, fun i => hιred _ _ ?_⟩
+  have : TabAlg.map ρ (TabAlg.basis i : TabAlg (tabZp hA hgood σ xA hxA)) = TabAlg.basis i := by
+    refine TabAlg.ext fun k => ?_
+    rw [TabAlg.coord_map, TabAlg.coord_basis, TabAlg.coord_basis]
+    split_ifs <;> simp
+  rw [this, hw i]
 
 end Fibre
 
