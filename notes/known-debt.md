@@ -1055,6 +1055,16 @@ entry.
   (`polredbest`-style choice of the residue generator); lower the precision when `s = ord F_y` is small.
 - **Found by:** ADR 0065 §12.6a and §12.7 (the lead, 2026-12-14: "Record the degree-18 fibre's 49 minutes as
   producer speed debt").
+- **Update (2026-12-15, scoping, `notes/2026-12-15-debt45-c2-place-producer-profile.md`):** in the Lean producer
+  (`fibreC2`), 85–95 % of a linear fibre's time is M4's `placeQP`. Two fixes were measured, neither touching the
+  checker:
+  - G1, precision from the fibre's largest `e` instead of `n` (the transport lemma needs only that): 5–22× per
+    fibre, every fibre still passing `checkFibreK`;
+  - G2, a Horner `coefF` with cached `lowᵢ(x(t))`: identical coefficients, 11–18× faster.
+
+  On the number-field path (the nodal quartic's degree-10 fibre), `resNF` takes 108 s, mostly `alphaIn`, a gcd over
+  a degree-20 field, and `placeP` modulo the degree-20 `μ` did not finish in 20 minutes. Proposed fixes and sizes:
+  the note's §4 (G1 80–180 lines, G2 200–400, G3 200–400).
 
 ## 46. No expression front end combines several radicals into one curve for the milestone runs
 
