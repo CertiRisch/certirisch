@@ -270,6 +270,88 @@ Stop rule: 1,000 lines without F6, 1,300 with it. Past it, stop and report.
   `absIrrDecide_complete`, +120–250 lines, stop rule 1,300); or (ii) is rejected (it changes bases).
 - **C3.** The pointer in `0065-class-c.md` §11: at merge, or left to the general-curves session.
 
-## 10. Build log
+## 10. Build log (branch `adr65-amendC`, 2026-12-15)
 
-(in progress)
+**Commits** (one per fix, rule 4):
+
+| commit | fix | files |
+|---|---|---|
+| `8b9f0b79` | F3 | `Diag.lean`: `stepM`, `@[csimp] step_eq_stepM` |
+| `b622a7b0` | F5 | `R2Prod.lean`: `stepPR`, `stepPR_eq`, `roundF`, `@[csimp] round_eq_roundF` |
+| `d0db4969` | F1 | `ChainProd.lean`: `remP`, `pRows`, `modpList`, `witP`, `mkChain`. `ChainSpec.lean`: `cmulL_pDvd`, `cmulL_sup`, `lev_span` (now `prodSpan ⊔ pDvd`), `witP_coords`, `stopP_of_H` and `checkChain_lev` adapted |
+| `7a2452a1` | F2 | `R2Prod.lean`: `roundNC`, `Out.mapStop`, `round_eq_mapStop`, `round2NC`, `round2NC_fst`. `R2Decide.lean`: `absIrrDecideNC`, `@[csimp] absIrrDecide_eq_NC` |
+| `0085b106` | tests | `Test/Adr65AmendC.lean` |
+
+**Size:** 489 lines added, 34 deleted (`Risch/` and `Test/`), against the estimate of 360–760 and the stop rule of
+1,000.
+
+**Deviations from the signed text, none of which changes a statement or an output:**
+- **F2 and F5 are `@[csimp]` lemmas, not body changes.**
+  - `absIrrDecide`, `round`, `stopPR` and `stackDiag` keep their bodies verbatim. Compiled and interpreted code
+    run `absIrrDecideNC` and `roundF`, proved equal.
+  - So no proof changed (§3.2 and §3.4 had planned rewrites in `R2Complete`, `R2H0`, `R2AcceptStep`,
+    `R2EnlargeMain`, `R2Spec` and `R2Stop`).
+  - `absIrrDecide`'s body is untouched, so §18.17's body pins, when built, see the same text.
+- **F1 reduces with `remP p x = x − (x / p)·p`, not `x % p`.** CompPoly's `%` is Mathlib's remainder scaled by
+  `lc(p)⁻¹`, so `x % p + (x / p)·p = x` fails for non-monic `p`. `withChain_checkChain` is stated for any
+  certificate, with (H) as its only hypothesis, and stays that way: `remP` makes the witness identity exact for
+  every `p`, `p = 0` included. In `absIrrDecide`, `p` is monic, so the two agree on every run. The test file pins
+  the difference (`x % p != remP p x` for `p = 2x`), and mutant M4 is caught by that guard.
+
+**Checks run (all in `~/scratch/wt-adr65amC`):**
+- `lake build` (the whole library, through `scripts/capped.sh 16384`, 8 CPUs): green after each commit.
+- **All 28 `Test/Adr65*.lean`** (each with `lake env lean -DautoImplicit=false` under `capped.sh`, two at a time,
+  `~/scratch/adr65amC/runtests.sh`): 28 of 28 rc = 0, 0 errors. Among them `Test/Adr65Statements.lean` (the pins,
+  unchanged), `Adr65C5a` and `Adr65C5aSearch` (§5's C5a expectations, unchanged as predicted), and `Adr65ChainSpec`.
+- **`Test/Adr65AmendC.lean`:** rc = 0, 17.7 s.
+- **`scripts/check_axioms.sh`:** "axiom audit passed (45734 declarations, 25 CompPoly bridge declarations)".
+- **Mutation table** (§7 item 8). Command:
+  `scripts/heavy_run.sh python3 scripts/mutate_common.py notes/decisions/0065C-mutants.json --root . --strict-listings --timeout 900`.
+  Exit code 0. Library draft (rule 10): `Diag`, `DiagPoly`, `ChainProd`, `R2Prod`, `R2Decide`; tests
+  `Test/Adr65AmendC.lean`. BASE: 0 `#guard` failures, 0 other errors (19.3 s, peak 4,848 MB).
+
+  | mutant | `#guard` failures | verdict |
+  |---|---|---|
+  | M1 F1 levels without the rows `p·eᵢ` | 7 | caught |
+  | M2 F1 witness without the `(vᵢ / p)·cPᵢ` term | 7 | caught |
+  | M3 F1 no reduction (the exact span again) | 8 | caught |
+  | M4 F1 `remP` by CompPoly's `%` | 1 | caught (the non-monic guard) |
+  | M5 F1 rows `p·eᵢ` off the diagonal | 7 | caught |
+  | M7 F2 `absIrrDecideNC` passes `B` for `Bi` | 5 | caught |
+  | M8 F2 `round2NC` stops at the first enlargement | 2 | caught |
+  | M9 F3 `stepM` leaves `V` un-updated | 4 | caught |
+  | M10 F3 `stepM`'s column multipliers read the pre-elimination `A` | 0 | equivalent (`rowElim` changes only rows `r > k`, so row `k` of `A1` and `A2` agree) |
+  | M11 F5 `stepPR`'s enlargement data from `U2` | 5 | caught |
+  | M12 F5 `stepPR`'s stop test negated | 5 | caught |
+
+  Summary line: "10 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings
+  []". (The draft's M6 was a no-op pattern check and was dropped before the run.)
+- **Failure-site table (§7 item 7):** n/a. No exit was added and no failure site changed, so the ADR has no
+  failure-site table for `check_failure_sites.py` to read.
+
+**Timing through the library** (§7 item 9). `~/scratch/adr65amC/Timing.lean`, interpreted, one light process,
+alongside the mutation run, so the times are on a shared host. Times in ms:
+
+| curve | n | `absIrrDecide` before | **after** | `checkAccept` |
+|---|---|---|---|---|
+| cusp `y² = x³` | 2 | 29 | 29 | 2 |
+| `y² = x²(x−1)²(x+1)(x+2)` | 2 | 53 | 39 | 4 |
+| `y³ = x²(x−1)²(x−2)` | 3 | 208 | 114 | 10 |
+| ordinary triple point | 4 | 15,475 | 880 | 86 |
+| tacnode | 4 | 10,120 | 1,764 | 149 |
+| cuspidal quartic | 4 | > 240 s | 3,113 | 250 |
+| **nodal quartic (§10.9a)** | 4 | **> 20 min** | **3,800** | 313 |
+| `(y² − x³)² − x⁷` | 4 | 1,178 | 466 | 34 |
+| `y⁵ = x²(x−1)³` | 5 | 1,533 | 644 | 58 |
+| `y⁶ = x³(x−1)²` | 6 | 4,518 | 1,667 | 155 |
+| `n = 5` nodal (§10.9a.1) | 5 | > 60 min | 132,389 | 22,295 |
+
+Every certificate passes `checkAccept`. The "before" column is the scoping measurement (`main` at `4d7bfab8`).
+
+**For the general-curves session** (facts for the lead to pass on, with §8's):
+- `absIrrDecide` now finishes on §10.9a's nodal quartic in about 4 s interpreted. C5b's tests chose another
+  quartic because it did not finish (§18.6); switching back is that session's call.
+- No C5 test expectation changed.
+
+**Known debt.** Known-debt 44 is updated: F1, F2, F3 and F5 are done. F4 and F6 are deferred together (decision C2).
+The `n = 5` curve still takes about 2 min, plus 22 s for `checkAccept`.
