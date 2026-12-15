@@ -3797,3 +3797,36 @@ The lead signed off C5b's design v1:
   before class C is announced; the fix is to be estimated when convenient (no build now).
 
 Next: C5b-1 (I1, with Lemmas C1, C2 and its converse, C2′ item 1, and Lemmas C3, C4 over `ℚ`; stop rule 5,850).
+
+### 18.9 C5b-1 build (2026-12-15)
+
+Branch `adr65-c5b1` (`~/scratch/wt-adr65c5b1`). Everything is proved, with no `sorry`; the axioms are `propext`,
+`Classical.choice` and `Quot.sound` (`#print axioms` on each theorem below).
+
+| piece | Lean | file | lemma map |
+|---|---|---|---|
+| D1–D7 and `InB`, the signed-off texts verbatim (namespace `Risch.GC.C5b`) | `discB`, `checkPtA`, `IsPlaceA`, `checkTube`, `checkSep`, `holoIdxC`, `taylorC`, … | `Risch/GC/C5b/Defs.lean` | — |
+| step 1 (Lemma C1 through `span_eq_integralClosure`; Lemma C2 through C4b's `bound_of_val`; M4's scaling) | `step1_main` | `Step1.lean` | RISCH-0065-26 |
+| C5b-I1 with T1's hypotheses, the signed-off text | `ck_step1` | `Steps.lean` | RISCH-0065-26 |
+| Lemma C2's converse | `val_le_of_bound` | `InfConv.lean` | RISCH-0065-29 |
+| Lemma C3 (trace-form dual basis of C1's basis) | `dualB`, `trace_mul_dualB` | `Dual.lean` | RISCH-0065-27 |
+| Lemma C4 (distinct branches send `y` to distinct roots, so M4's `lemma4_trace` applies) | `trace_eq_sum_branches` | `Dual.lean` | RISCH-0065-28 |
+| the draft's tests and degenerate checks, unchanged except the namespace | — | `Test/Adr65C5b.lean` (38 s, 4.3 GB) | — |
+
+**Size:** 517 library lines (`Risch/GC/C5b/`), plus 141 test lines, against the estimate of 2,500–4,500 and the stop
+rule of 5,850. The estimate assumed new infinity and trace work. Instead, C4b's `bound_of_val`, M4's `psi_mem_OC`,
+scaling and `lemma4_trace`, and Mathlib's `traceForm` dual basis carried it.
+
+**Scope notes.**
+- Lemma C2′ item 1 (exactly one `δᵢ ≤ 0`) is not needed for soundness. Step 4 uses `δᵢ ≥ 1` for `i ≥ 1`, which
+  `checkAccept` checks directly. It stays a completeness remark.
+- Lemma C4 is the trace identity given the `n` branches. Their existence (Hensel over `ℚ⟦s⟧` for the étale fibre,
+  HC6) belongs with `branchC` in C5b-3.
+- Lemma C3 is stated with Mathlib's dual basis. Its identification with `adj(T)/D` (D7's form) is C5b-3's, where
+  `taylorC` is used.
+
+**No statement pin.** C5b-1 adds no signed-off statement: D1–D7 are definitions, and I1 is internal (D-C5b-1). T1's pin
+comes with C5b-3.
+
+**Checks run:** `lake build Risch` (6,235 jobs), `check_lemma_map.py --text-only`, `check_imports.py`, `preflight.sh`,
+all passed.
