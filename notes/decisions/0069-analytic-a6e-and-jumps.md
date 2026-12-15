@@ -1047,3 +1047,115 @@ Rows only, in the established pattern (logic unchanged; CLAUDE.md, "Checker scri
 change; each reason in the script) and 8 path pins (`Test/Adr69A6d1b.lean`'s seven tests, `path_floor_period`). The
 rows are applied by `notes/research/analytic-model/adr69/stmt_a6d1b_apply.py`, so they were re-applied on top of R2's
 rows at the merge.
+
+## 17. The lead's plan after A6d-1b (2026-12-15), item 1 for sign-off, and item 2's measurement
+
+### 17.1 The lead's plan, verbatim
+
+```
+Plan: (1) build item 1, improper ∫_ℝ in statement form, now (after
+A6d-1b lands); alongside it, run the corpus measurement for item 2 (how
+many intervals R2 currently refuses only because of points the extension
+would allow) and report. (2) Then draft A6e-1 for sign-off. Item 2 only if
+the measurement shows real reach; items 3–5 later (record them as such).
+```
+
+Items as proposed (chat, 2026-12-15): (1) improper `∫_ℝ`, statement form, 150–300; (1′) the same checked, +300–500,
+trust base; (2) exact integrals across excluded points, 950–1,800; (3) R2-Q; (4) R2-G; (5) A6r-2 (ADR 0066 §5.3:
+`(a, b)` algebraic, by number-field chains or Bronstein's generic form over `ℚ(u, v)` with a Nullstellensatz
+witness; 1,100–2,500); (6) A6e-1.
+
+### 17.2 Item 1: built on branch `adr69-impr`; statements for sign-off before merging
+
+No new definitions. Three statements, in `Risch/Analytic/Improper.lean` (141 lines), all proved:
+
+```lean
+theorem integral_of_bound {H h : ℝ → ℝ} (hH : ∀ t, HasDerivAt H (h t) t) (hc : Continuous h) {M : ℝ}
+    (hb : ∀ t, |h t| ≤ M / (1 + t ^ 2)) {Lm Lp : ℝ} (hm : Tendsto H atBot (𝓝 Lm)) (hp : Tendsto H atTop (𝓝 Lp)) :
+    MeasureTheory.Integrable h ∧ ∫ t, h t = Lp - Lm
+
+theorem integral_rioboo (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (ho : o.n = 0)
+    (hcond : ∀ s : ℝ, ∀ cd ∈ e.conditions, cd.RealHoldsAt s)
+    (hbound : ∃ M, ∀ t, |realValAt t e| ≤ M / (1 + t ^ 2))
+    (φ : ∀ s : ℝ, s ∈ (Set.univ : Set ℝ) → (Lvl o.n →+* M (s : ℂ)))
+    (hφ : ∀ s (hs : s ∈ Set.univ), IsRep e.subterms o.T o.vals (cSDom s).toExpLog (X (s : ℂ)) (φ s hs))
+    (htop : ∀ s (hs : s ∈ Set.univ), φ s hs o.top = e.eval (cSDom s).toExpLog (X (s : ℂ)))
+    (V : ℝ → ℂ) (U : Lvl o.n → ℝ → ℂ) (S : RootSumX o.n → ℂ → ℝ → ℂ)
+    (hV : RealRep (Set.univ \ ∅) (fun s hs => φ s hs.1 c.v) V)
+    (hU : ∀ cu ∈ c.logs, RealRep (Set.univ \ ∅) (fun s hs => φ s hs.1 cu.2) (U cu.2))
+    (hS : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
+      RealRep (Set.univ \ ∅) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (S rs α))
+    (hU0 : ∀ cu ∈ c.logs, ∀ s, U cu.2 s ≠ 0) (hS0 : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s, S rs α s ≠ 0)
+    (A B : RootSumX o.n → ℂ → ℝ[X]) (Ps : RootSumX o.n → ℂ → List ℝ[X])
+    (hch : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → RiobooChain (A rs α) (B rs α) (Ps rs α) ∧
+      ∀ s, S rs α s = (((A rs α).eval s : ℝ) : ℂ) + (((B rs α).eval s : ℝ) : ℂ) * Complex.I) :
+    MeasureTheory.Integrable (fun t => realValAt t e) ∧
+      ∫ t, realValAt t e = Real.pi * (c.roots.map fun rs => ∑ α ∈ rootsC rs,
+        α.im * ((Ps rs α).map oddSign).sum).sum
+
+theorem trig_period_integral (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (rc : RepCert) (o : RepOut) (h : repOf p.et rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : routeExpr3 pr pr2 p.et = .base (.base (.direct (.ran rc o h (.integral c hc)))))
+    (ho : o.n = 0) (hq : 0 < p.q) (L : ExprK QI → ℂ → ℂ) (D : ∀ s : ℝ, ExpDomain (s : ℂ))
+    (hk : ∀ s : ℝ, KHypsK e s L (D s)) (hcond : ∀ t : ℝ, ∀ cd ∈ p.et.conditions, cd.RealHoldsAt t)
+ :
+    MeasureTheory.Integrable (fun t => realValAt t p.et) ∧
+      ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi / p.q, (cvalL L e x).re = ∫ t, realValAt t p.et
+```
+
+- **Proofs.** I-G: integrability from the bound (`integrable_inv_one_add_sq`), then
+  `MeasureTheory.integral_of_hasDerivAt_of_tendsto`. I-R: A6d-1b-P gives the limits and the value; `G_ℝ` is an
+  antiderivative on `ℝ` (R-F with `Z = ∅` and the fundamental theorem); then I-G. I-T: `H = ∫₀ᵗ e_t`, A6d-1b-T for
+  the period, the bound `|e_t| ≤ (2/q)·C/(1 + t²)` (A6d-1b-T's argument), then I-G.
+- **Tests** (`Test/Adr69Improper.lean`): `arctan_improper` (`∫_ℝ 1/(1 + t²) = π` through I-G; Mathlib's
+  `integral_univ_inv_one_add_sq` beside it), `cos_et_improper` (`∫_ℝ 2/(t² + 3) = 2π/√3`), `zero_bound` (the
+  degenerate `M = 0`). **Composed path test** `path_improper` in `Test/Kernel/Adr66Trig.lean`, on `routeTrig3`'s run
+  of `1/(2 + cos x)`: I-R gives `∫_ℝ e_t = 2π/√3` from R1's chains, I-T gives every period integral `= ∫_ℝ e_t`
+  (file: 33 s, 9.99 GB; budgets 300 s, 12,000 MB).
+- **Statement check** (rows only, logic unchanged; reported): copies of I-G, I-R, I-T; 6 negative controls (I-G
+  without the bound: false by Fresnel's `H(t) = ∫₀ᵗ sin(s²) ds`, which has limits while `sin(t²)` has no Lebesgue
+  integral, so the Bochner integral is `0`; I-G with `Lm − Lp`; I-R with `2π`; I-R counting every `arctan`; I-T over
+  half a period; I-T with `pr` implicit); 4 path pins. Applied by
+  `notes/research/analytic-model/adr69/stmt_impr_apply.py`. Result: 2 positive, 43 negative; path check 29, 3
+  negative.
+- **Mutation** (`mutants-impr.json`): exit 0, 4 of 4 caught (I-G with `Lm − Lp`, with `2·(Lp − Lm)`; I-R with `2π`;
+  I-T over half a period).
+- Lemma map: RISCH-0069-5.
+
+### 17.3 Item 2: corpus measurement: no reach
+
+The extension would stop checking for roots, on `[a, b]`, the polynomials whose zeros involve no argument term
+(`V`'s denominator, the log arguments, `S_α` for real `α`), keeping `A_α² + B_α²` for non-real `α`. Measured on the
+19 complex-pair answers (`notes/research/analytic-model/adr69/item2/`: `DumpItem2.lean` and its output; correctness
+run):
+
+| entries | the polynomials the extension drops | effect |
+|---|---|---|
+| R2's 9 accepted | none can vanish: `V`'s denominator is `1`, no logs, no real roots; the checked polynomials are `θ² + c`, `c > 0` | R2 already accepts every interval in the integrand's domain |
+| R-exp-803, R-log-166, -278, -484, -511, -513, -514 (refused by the producer) | none can vanish (`V`'s denominator `1`, no logs) | none, even after R2-Q/R2-G |
+| R-log-532, -537 | `V`'s denominator and the log argument vanish at `x = 0, 2` (resp. `±1`): the ends of the integrand's domain, where it is undefined | none |
+| R-log-515 | the log argument `θ = log 3x` vanishes at `x = 1/3`, inside the domain, where the integrand is analytic | none: by the order count (the roots of `z² + z + 1` sum to `−1`, cancelling `log θ`'s order) both `S_α` vanish there too, a common zero of `A` and `B`, which the extension keeps excluded (inferred, not checked against the certificate's `S`) |
+
+**Reach 0 of 19.** The reading behind item 2 is confirmed: in these answers, zeros of log arguments and poles of `V`
+are where the integrand is singular; Rioboo's form breaks only at common zeros of `A_α` and `B_α` (ADR 0066 §5.2),
+which stay excluded. Item 2 is not built (the lead's rule).
+
+### 17.4 Later list (additions to §14.1)
+
+| item | status |
+|---|---|
+| (1′) improper `∫_ℝ`, checked (a root bound plus R2's interval check on `[−R, R]`; trust base) | later; +300–500 |
+| (2) exact integrals across excluded points | measured, no reach on the corpus (§17.3); not scheduled |
+| (3) R2-Q, (4) R2-G | later (§14.1) |
+| (5) A6r-2 (generic form over `ℚ(u, v)` with a Nullstellensatz witness; reaches R2-C's cubic case) | later; 1,100–2,500 |
+| (6) A6e-1 | next: draft for sign-off after item 1 |
+
+### 17.5 Sign-off of item 1 (the lead, 2026-12-15), verbatim
+
+```
+I-G, I-R and I-T signed off as in ADR 0069 §17.2. Run the gate, then
+draft A6e-1 for sign-off.
+```
