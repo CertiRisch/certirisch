@@ -7,7 +7,8 @@ import Risch.AlgC.M4.P6.SuppFactsP
 
 * `checkFibre_fibreP_loc`, `fibreP_ys`: M4's fibre producer under local smoothness (its places pass, with at least `N`
   coefficients each).
-* **`fibreC2`**: the θ search (`thetaAt`), M4's fibre on the θ-model at precision `NC + 1`, transported (`fibreTr`).
+* **`fibreC2`**: the θ search (`thetaAt`), M4's fibre on the θ-model at precision `NC + 1`, transported (`fibreTr`);
+  `NC` from the fibre's largest ramification index (`emaxOf`, `fibreP_e_le`; amendment D, G1).
 * **`checkFibre_fibreC2`**: it always passes `checkFibreK` on `C` through C1's basis.
 -/
 
@@ -83,13 +84,55 @@ lemma e_le_of_checkFibreK {K : Type} [Field K] [DecidableEq K] (S : IrrCertSyste
     _ ≤ w.e * (w.μ.natDegree / fw.π.natDegree) := Nat.mul_le_mul_left _ hq
     _ ≤ D.n := hle
 
-/-- **The fibre producer over a finite `π`** (θ search; M4 on the θ-model; transport). -/
+/-- The largest multiplicity among the factors `fibreP` uses for the fibre over `π` (at least 1): `factorQ`'s over a
+linear `π`, the number field's factorization otherwise (ADR 0065 amendment D, G1). -/
+def emaxOf (F : FactorDeliverable) (D : Curve ℚ) (π : PQ) : ℕ :=
+  if π.natDegree ≤ 1 then ((Risch.AlgC.factorQ (fibAtQ D (-π.coeff 0))).map (·.2)).foldl max 1
+  else if h : 2 ≤ π.natDegree ∧ Risch.NumField.checkIrrZ π (Risch.AlgC.zcertOf π) = true then
+    haveI := Risch.NumField.fact_irreducible_of_checkIrrZ π h.1 (Risch.AlgC.zcertOf π) h.2
+    (((F (Risch.NumField.nfParams π h.1)).factor (fibAtNF (P := Risch.NumField.nfParams π h.1) D)).map (·.2)).foldl
+      max 1
+  else 1
+
+lemma le_foldl_max_init (l : List ℕ) (b : ℕ) : b ≤ l.foldl max b := by
+  induction l generalizing b with
+  | nil => exact le_rfl
+  | cons x t ih => exact le_trans (le_max_left b x) (ih _)
+
+lemma le_foldl_max_of_mem {l : List ℕ} {a : ℕ} (h : a ∈ l) (b : ℕ) : a ≤ l.foldl max b := by
+  induction l generalizing b with
+  | nil => simp at h
+  | cons x t ih =>
+    rcases List.mem_cons.1 h with rfl | ht
+    · exact le_trans (le_max_right b a) (le_foldl_max_init t _)
+    · exact ih ht _
+
+/-- **G1.** Every place of `fibreP` has `e ≤ emaxOf`: both branches build each place with its factor's
+multiplicity. -/
+lemma fibreP_e_le (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (D : Curve ℚ) (π : PQ) (N : ℕ) :
+    ∀ w ∈ (fibreP F S D π N).places, w.e ≤ emaxOf F D π := by
+  intro w hw
+  unfold fibreP at hw
+  unfold emaxOf
+  split_ifs at hw ⊢ with h1 h2
+  · simp only [fibreQP, List.mem_map] at hw
+    obtain ⟨ge, hge, rfl⟩ := hw
+    have he : (placeQP S D π N ge).e = ge.2 := by unfold placeQP; split_ifs <;> rfl
+    rw [he]
+    exact le_foldl_max_of_mem (List.mem_map_of_mem hge) 1
+  · simp only [fibreNFP, h2, and_self, dite_true, List.mem_map] at hw
+    obtain ⟨ge, hge, rfl⟩ := hw
+    exact le_foldl_max_of_mem (List.mem_map_of_mem (f := fun x => x.2) hge) 1
+  · simp [fibreNFP, h2] at hw
+
+/-- **The fibre producer over a finite `π`** (θ search; M4 on the θ-model; transport). The precision is the
+transport's need at the fibre's largest ramification index (amendment D, G1; it was `C.n` in place of `emaxOf`). -/
 def fibreC2 (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ) (B : OrderBasis ℚ) (mc : MaxCert ℚ)
     (π : PQ) : Risch.GC.K.FibreWK ℚ W :=
   match thetaAt C.n mc π with
   | none => ⟨π, [], []⟩
   | some u =>
-    let NC := C.n * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) + 3
+    let NC := emaxOf F (thetaCurve C.n mc u) π * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) + 3
     fibreTr C B mc u (fibreP F S (thetaCurve C.n mc u) π (NC + 1)) NC
 
 /-- **C2 at a finite fibre: the producer's fibre always passes `checkFibreK`.** -/
@@ -107,7 +150,7 @@ theorem checkFibre_fibreC2 (F : FactorDeliverable) (S : IrrCertSystem ℚ W) {C 
   have : Fact (Irreducible (thetaCurve C.n mc u).toPolyK) := ⟨thetaCurve_irreducible hmax hspan u hd⟩
   have hn : 2 ≤ (thetaCurve C.n mc u).n := hmax.order.valid.2
   have hloc := thetaCurve_locSmooth hmax hspan hπm' hπi u hok
-  set NC := C.n * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) + 3
+  set NC := emaxOf F (thetaCurve C.n mc u) π * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) + 3
   set fw := fibreP F S (thetaCurve C.n mc u) π (NC + 1)
   have hθ := checkFibre_fibreP_loc F S (thetaCurve C.n mc u) hn π hloc hπm hπi (NC + 1)
   have hfπ : fw.π = π := by
@@ -117,10 +160,11 @@ theorem checkFibre_fibreC2 (F : FactorDeliverable) (S : IrrCertSystem ℚ W) {C 
   rw [hu]
   refine checkFibreK_fibreTr S hB hmax hspan hπm' hπi u hok fw hfπ hθ NC
     (fun w hw => fibreP_ys F S _ hn π hloc hπm hπi (NC + 1) w hw) (fun w hw => ?_)
-  have he := e_le_of_checkFibreK S _ _ fw hθ w hw
+  have he := fibreP_e_le F S (thetaCurve C.n mc u) π (NC + 1) w hw
   rw [← CPolynomial.natDegree_toPoly, ← CPolynomial.natDegree_toPoly]
   have : w.e * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) ≤
-      C.n * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) := Nat.mul_le_mul_right _ he
+      emaxOf F (thetaCurve C.n mc u) π * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) :=
+    Nat.mul_le_mul_right _ he
   omega
 
 end Risch.GC.C2

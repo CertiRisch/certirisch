@@ -147,14 +147,9 @@ theorem root_readFin (C : Curve) [Fact (Irreducible C.toPolyK)] (B : OrderBasis)
   haveI : Fact (Irreducible (tp (ofK w).μ)) := ⟨hμi⟩
   have hμm : (tp w.μ).Monic := monic_of_checkIrrQZ pc.μIrr
   have hprec : (ofK w).e * (tp (denExcept B C.n C.n)).natDegree < (ofK w).ys.length := by
-    have hlen := ys_length_fibreC2 C B mc qe.1 w hw
-    have hen : w.e ≤ C.n := e_le_of_checkFibreK S C B fw hfw w hw
     change w.e * _ < w.ys.length
-    rw [hlen, ← CPolynomial.natDegree_toPoly]
-    have : w.e * (tp (denExcept B C.n C.n)).natDegree ≤ C.n * (tp (denExcept B C.n C.n)).natDegree :=
-      Nat.mul_le_mul_right _ hen
-    rw [← CPolynomial.natDegree_toPoly] at this
-    nlinarith
+    rw [← CPolynomial.natDegree_toPoly]
+    exact prec_fibreC2 C B mc qe.1 w hw
   obtain ⟨ε, hε, hPV⟩ := hexp i
   have hε' : IsExpansion C (ofK w) (RingEquiv.refl _) ε := ⟨hε.1, hε.2.1, hε.2.2.1⟩
   have hεK' : ∀ a : ℚ, ε (algebraMap ℚ (FF C) a) =
