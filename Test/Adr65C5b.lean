@@ -1,5 +1,6 @@
 import Risch.GC.C5b.Defs
 import Risch.GC.C5b.TabAlg
+import Risch.GC.C5b.TabTr
 import Risch.K0.G5Compat
 
 /-!
@@ -163,5 +164,29 @@ def gTab : Table ℤ 2 := ⟨gT, 0, gT_isTab⟩
 /-- Negative control: a table that is not commutative (`w₁w₀ = 2w₁`, `w₀w₁ = w₁`) fails `IsTab.comm`. -/
 def badT : Fin 2 → Fin 2 → Fin 2 → ℤ := fun i j k => if i = 1 ∧ j = 0 ∧ k = 1 then 2 else gT i j k
 example : ¬ ∀ i j k : Fin 2, badT i j k = badT j i k := by decide
+
+/-! ## C5b-3: the trace of a table algebra (`TabTr`), Lemma C9's identities on toy tables -/
+
+-- `ℤ[i]`: `Tr(1) = 2`, `Tr(i) = 0`, trace form `diag(2, −2)` (det `−4`)
+#guard TabAlg.tr (1 : TabAlg gTab) = 2
+#guard TabAlg.tr (TabAlg.ofCoord ![0, 1] : TabAlg gTab) = 0
+#guard TabAlg.trMat gTab = !![2, 0; 0, -2]
+-- Lemma C3 with the denominator cleared, by hand: `v₁ = adj(T)₁ⱼ·wⱼ = 2·w₁`, `Tr(v₁·(3 + 5i)) = det·5 = −20`
+#guard TabAlg.tr ((TabAlg.ofCoord ![0, 2] : TabAlg gTab) * TabAlg.ofCoord ![3, 5]) = -20
+
+/-- `ℤ × ℤ` in the basis `w₀ = 1`, `w₁ = e` (`e² = e`). -/
+def sT : Fin 2 → Fin 2 → Fin 2 → ℤ := fun i j k =>
+  if i = 0 then (if j = k then 1 else 0) else if j = 0 then (if k = 1 then 1 else 0) else (if k = 1 then 1 else 0)
+
+theorem sT_isTab : IsTab sT 0 := ⟨by decide, by decide, by decide⟩
+def sTab : Table ℤ 2 := ⟨sT, 0, sT_isTab⟩
+
+-- `ε = e` is a rank-one idempotent with `κ(u) = u₀ + u₁`: `u·e = κ(u)·e` and `Tr(u·e) = κ(u)·κ(e) = u₀ + u₁`
+#guard (List.range 5).all fun a => (List.range 5).all fun b =>
+  let u : TabAlg sTab := TabAlg.ofCoord ![(a : ℤ) - 2, (b : ℤ) - 2]
+  TabAlg.coord (u * TabAlg.ofCoord ![0, 1]) = ![0, (a : ℤ) - 2 + ((b : ℤ) - 2)] &&
+    TabAlg.tr (u * TabAlg.ofCoord ![0, 1]) = (a : ℤ) - 2 + ((b : ℤ) - 2)
+-- negative control: `ε = 1` is idempotent but not rank one (`Tr(1·1) = 2`, while a rank-one `κ` would give `1`)
+#guard TabAlg.tr ((1 : TabAlg sTab) * 1) = 2
 
 end C5bTabTests
