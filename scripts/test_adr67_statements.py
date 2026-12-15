@@ -28,6 +28,11 @@ reading `y`), and `germ_holds` without its hypothesis, `integrateM1_mu` with `μ
 **Stage A8-B** (ADR 0067 §17) adds: the `polyFn` body pin (`z + 1`), `mk_polyFn` with `x` read as `0`,
 `curveEval_superF` with `Yⁿ + T`, A8-B without `T(z₀) ≠ 0`, A8-B-all with `ωⁿ⁺¹ = 1` and with one branch,
 `exists_polyFn_ne` without `T ≠ 0` (each false), and a binder kind; path pins for `Test/Adr67B.lean`.
+
+**Stage A8-B′** (ADR 0067 §20.9) adds: the `fibreC` pin (`z + 1`) and the `BranchAlong` pin (without the root
+equation); A8-B′-P without the simple-root hypothesis and with `Y z₀ = c + 1`; A8-B′-Pn with `Fin (n + 1)`, with
+`Fin (n − 1)` and without separability; A8-B′-J without separability (each false); a binder kind; path pins for
+`Test/Adr67Bp.lean`, and the path control `no_along_sq`'s negation dropped.
 """
 
 import os
@@ -148,6 +153,33 @@ PERTURB = [
      '(T : PQ) (hT : CompPoly.CPolynomial.toPoly T ≠ 0) : ∃ z₀', '(T : PQ) : ∃ z₀', 'a false statement (T = 0)'),
     ('realization_superM1 with inp implicit (binder kind)', 'realization_superM1',
      'theorem realization_superM1 (inp : AlgInput)', 'theorem realization_superM1 {inp : AlgInput}', 'binders differ'),
+    # stage A8-B′ (ADR 0067 §20.9)
+    ('fibreC pin: x read as z + 1', None,
+     'Polynomial.eval₂RingHom (algebraMap ℚ ℂ) z) := rfl',
+     'Polynomial.eval₂RingHom (algebraMap ℚ ℂ) (z + 1)) := rfl', 'a different body'),
+    ('BranchAlong pin: without the root equation', None,
+     '∀ t ∈ J, AnalyticAt ℂ Y t ∧ ∀ᶠ z in nhds (t : ℂ), (fibreC C z).eval (Y z) = 0 := rfl',
+     '∀ t ∈ J, AnalyticAt ℂ Y t := rfl', 'a different body'),
+    ('A8-B′-P without the simple-root hypothesis', 'branch_of_simple_root',
+     ['(hc : (fibreC inp.C z₀).IsRoot c)\n    (hs : (derivative (fibreC inp.C z₀)).eval c ≠ 0) :', ' c hc hs\n'],
+     ['(hc : (fibreC inp.C z₀).IsRoot c) :', ' c hc\n'], 'a false statement (no_branch_simple: y² = x at 0)'),
+    ('A8-B′-P with Y z₀ = c + 1', 'branch_of_simple_root',
+     '∃ hY : AnalyticAt ℂ Y z₀, Y z₀ = c ∧', '∃ hY : AnalyticAt ℂ Y z₀, Y z₀ = c + 1 ∧',
+     'a false statement (the equation near z₀ and continuity force Y z₀ to be a root; c + 1 is not one for y³ − 3y + x at 0, c = 0)'),
+    ('A8-B′-Pn with Fin (n + 1)', 'branches_of_separable',
+     '∃ Ys : Fin inp.C.n → M z₀,', '∃ Ys : Fin (inp.C.n + 1) → M z₀,',
+     'a false statement (n + 1 distinct branches, but every branch is one of the n of path_three_branches)'),
+    ('A8-B′-Pn with Fin (n − 1)', 'branches_of_separable',
+     '∃ Ys : Fin inp.C.n → M z₀,', '∃ Ys : Fin (inp.C.n - 1) → M z₀,',
+     'a false statement (n distinct branches exist, so n − 1 values cannot list them all)'),
+    ('A8-B′-Pn without separability', 'branches_of_separable',
+     ['(hv : inp.C.Valid = true)\n    (hsep : (fibreC inp.C z₀).Separable) :', ' hv hsep\n'],
+     ['(hv : inp.C.Valid = true) :', ' hv\n'], 'a false statement (y² = x at 0 has no branch, no_branch_sq, but n = 2)'),
+    ('A8-B′-J without separability', 'branch_along',
+     ['(hJc : IsPreconnected J) (hsep : ∀ t ∈ J, (fibreC inp.C t).Separable) {t₀', ' hJc hsep t₀'],
+     ['(hJc : IsPreconnected J) {t₀', ' hJc t₀'], 'a false statement (no_along_sq: y² = x on (−1, 1))'),
+    ('curveBranch_of_along with t explicit (binder kind)', 'curveBranch_of_along',
+     '(hY : BranchAlong inp.C J Y) {t : ℝ}', '(hY : BranchAlong inp.C J Y) (t : ℝ)', 'binders differ'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem branch_closed (z₀', 'theorem  branch_closed (z₀')]
@@ -156,6 +188,7 @@ HONEST = [('unchanged', None, None),
 T = 'Test/Adr67.lean'
 G = 'Test/Adr67G.lean'
 B = 'Test/Adr67B.lean'
+BP = 'Test/Adr67Bp.lean'
 PATHS = [
     (T, 'theorem zero_not_branch : ¬ CurveBranch (0 : ℂ) inpN 0 := by'),
     (T, 'theorem neg_Y3_branch : CurveBranch (0 : ℂ) inpN (-Y3) := by'),
@@ -192,6 +225,18 @@ PATHS = [
         '      Nonempty (AlgReal inpN ℂ L) :='),
     (B, '#guard Risch.AlgC.M1.superM1 C3'),
     (B, '#guard Risch.AlgC.M3.kumIn C3'),
+    (BP, 'theorem Ccub_sep {t : ℝ} (ht : t ∈ Set.Ioo (-2 : ℝ) 2) : (fibreC Ccub t).Separable := by'),
+    (BP, 'theorem Ccub_not_sep : ¬ (fibreC Ccub 2).Separable := by'),
+    (BP, 'theorem path_along : ∃ Y : ℂ → ℂ, BranchAlong inpCub.C (Set.Ioo (-2) 2) Y ∧ Y (0 : ℝ) = 0 :='),
+    (BP, '#guard Risch.AlgC.M4.classPB inpFer.C && inpFer.den != 0'),
+    (BP, 'theorem path_realization :\n    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra ℂ L) (_ : CharZero L),\n'
+         '      Nonempty (AlgReal inpFer ℂ L) :='),
+    (BP, 'theorem path_three_branches :\n    ∃ Ys : Fin 3 → M (0 : ℂ), Function.Injective Ys ∧ (∀ i, CurveBranch (0 : ℂ) inpFer (Ys i)) ∧\n'
+         '      ∀ W : M (0 : ℂ), CurveBranch (0 : ℂ) inpFer W → ∃ i, W = Ys i :='),
+    (BP, 'theorem no_branch_simple : ¬ ∀ (z₀ : ℂ) (inp : AlgInput) (c : ℂ), (fibreC inp.C z₀).IsRoot c →\n'
+         '    ∃ Y : ℂ → ℂ, ∃ hY : AnalyticAt ℂ Y z₀, Y z₀ = c ∧ CurveBranch z₀ inp (mk z₀ Y hY.meromorphicAt) := by'),
+    (BP, 'theorem no_along_sq : ¬ ∀ (inp : AlgInput) (J : Set ℝ), IsOpen J → IsPreconnected J → ∀ {t₀ : ℝ}, t₀ ∈ J →\n'
+         '    ∀ {c : ℂ}, (fibreC inp.C t₀).IsRoot c → ∃ Y : ℂ → ℂ, BranchAlong inp.C J Y ∧ Y t₀ = c := by'),
 ]
 FILES = sorted({f for f, _ in PATHS})
 
@@ -236,6 +281,12 @@ def path_controls(texts):
     bad = b.replace(old, 'theorem hyp_needed : ∀ (inp : AlgInput)', 1)
     if bad == b or not path_check({**texts, B: bad}):
         fails.append("path control (hyp_needed's negation dropped) was not rejected")
+    bp = texts[BP]
+    # A8-B′: no_along_sq's negation dropped (the false statement A8-B′-J without separability)
+    old = 'theorem no_along_sq : ¬ ∀ (inp : AlgInput)'
+    bad = bp.replace(old, 'theorem no_along_sq : ∀ (inp : AlgInput)', 1)
+    if bad == bp or not path_check({**texts, BP: bad}):
+        fails.append("path control (no_along_sq's negation dropped) was not rejected")
     return fails
 
 
@@ -290,7 +341,7 @@ def main():
     shutil.rmtree(work, ignore_errors=True)
     print(f"Adr67Statements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
           f"negative controls; path-test statement check passed ({len(PATHS)} statements and "
-          f"#guards), 5 negative controls)")
+          f"#guards), 6 negative controls)")
     return 0
 
 
