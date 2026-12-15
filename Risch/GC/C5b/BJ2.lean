@@ -100,4 +100,41 @@ theorem psi_mem_Jpow (xA : ℚ) (vA : HeightOneSpectrum (Risch.GC.K.OC C)) (E : 
     z ∈ idealJ xA vA ^ (N * d) :=
   mem_idealJ_pow _ fun P hP => psi_mem_pow xA vA E hE0 d N φ hφ c₀ hc₀ z hz P hP
 
+/-- `ψ ∈ v^{N·E(v)}` at every finite place (B3.5's input; at `v = A`, `(x − x_A)^{Nd}` cancels `φ`'s pole). -/
+theorem psi_mem_vpow (xA : ℚ) (vA : HeightOneSpectrum (Risch.GC.K.OC C))
+    (hvA1 : algebraMap (Polynomial ℚ) (Risch.GC.K.OC C) (X - Polynomial.C xA) ∈ vA.asIdeal)
+    (E : Risch.GC.K.Divisor C) (hE0 : 0 ≤ E) (d N : ℕ) (φ : FF C)
+    (hφ : Risch.GC.K.PrincipalRel C (N • (E - d • Finsupp.single (Sum.inl vA) 1)) 0 φ)
+    (c₀ : ℚ) (hc₀ : c₀ ≠ 0) (z : Risch.GC.K.OC C)
+    (hz : (z : FF C) = (xF C - algebraMap ℚ (FF C) xA) ^ (N * d) * (algebraMap ℚ (FF C) c₀ * φ))
+    (v : HeightOneSpectrum (Risch.GC.K.OC C)) : z ∈ v.asIdeal ^ (N * (E (Sum.inl v)).toNat) := by
+  rw [← HeightOneSpectrum.intValuation_le_pow_iff_mem, ← HeightOneSpectrum.valuation_of_algebraMap (K := FF C)]
+  change v.valuation (FF C) (z : FF C) ≤ _
+  have hval := hφ.2 (Sum.inl v)
+  change v.valuation (FF C) φ = _ at hval
+  rw [Finsupp.coe_zero, Pi.zero_apply, zero_sub] at hval
+  have hEv : (0 : ℤ) ≤ E (Sum.inl v) := hE0 _
+  have hcast : (((N * (E (Sum.inl v)).toNat : ℕ)) : ℤ) = N * E (Sum.inl v) := by
+    push_cast; rw [Int.toNat_of_nonneg hEv]
+  rw [hz, map_mul, map_pow, map_mul, val_const v c₀ hc₀, one_mul, hval]
+  by_cases hv : v = vA
+  · subst hv
+    rw [Risch.AlgC.M4.divisor_apply_A]
+    have h1 : v.valuation (FF C) (xF C - algebraMap ℚ (FF C) xA) ≤ WithZero.exp (-1) := by
+      rw [xsub_eq, HeightOneSpectrum.valuation_of_algebraMap]
+      have := (v.intValuation_le_pow_iff_mem _ 1).2 (by rw [pow_one]; exact hvA1)
+      simpa using this
+    calc v.valuation (FF C) (xF C - algebraMap ℚ (FF C) xA) ^ (N * d) * WithZero.exp (-(↑N * (E (Sum.inl v) - ↑d)))
+        ≤ WithZero.exp (-1) ^ (N * d) * WithZero.exp (-(↑N * (E (Sum.inl v) - ↑d))) :=
+          mul_le_mul_left (pow_le_pow_left₀ zero_le h1 _) _
+      _ = WithZero.exp (-(((N * (E (Sum.inl v)).toNat : ℕ)) : ℤ)) := by
+          rw [hcast, ← WithZero.exp_nsmul, ← WithZero.exp_add]; congr 1; ring
+  · rw [Risch.AlgC.M4.divisor_apply_ne _ _ _ _ _ _ (fun h => hv (Sum.inl_injective h))]
+    have h1 : v.valuation (FF C) (xF C - algebraMap ℚ (FF C) xA) ≤ 1 := by
+      rw [xsub_eq, HeightOneSpectrum.valuation_of_algebraMap]; exact v.intValuation_le_one _
+    calc v.valuation (FF C) (xF C - algebraMap ℚ (FF C) xA) ^ (N * d) * WithZero.exp (-(↑N * E (Sum.inl v)))
+        ≤ 1 ^ (N * d) * WithZero.exp (-(↑N * E (Sum.inl v))) :=
+          mul_le_mul_left (pow_le_pow_left₀ zero_le h1 _) _
+      _ = WithZero.exp (-(((N * (E (Sum.inl v)).toNat : ℕ)) : ℤ)) := by rw [one_pow, one_mul, hcast]
+
 end Risch.GC.C5b
