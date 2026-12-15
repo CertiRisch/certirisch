@@ -844,3 +844,122 @@ not now. After that, A6d-1b next as planned.
 | R2-Q + R2-G | both | +3 more (R-exp-803, R-log-166, -515): 18 of 19 | 900–1,700 | |
 | R2-C | cubic and higher fields (R-log-278: a real irrational root and a complex pair in a degree-6 field); real algebraic `α` in the interval checks | +1 | not estimated | needs its own design |
 | exact definite integrals across excluded points | R-F without the no-excluded-point clause (§11.4: expected true with chains), and root location (Sturm with witnesses, §10.2 (iii)) to locate the excluded points | — | not estimated | after A6d-1b (§8) |
+
+## 15. Stage A6d-1b: draft v1 (2026-12-15), for sign-off
+
+Draft: `notes/research/analytic-model/adr69/DraftA6d1b.lean` (branch `adr69-a6d1b`). It type-checks against `main`'s Lean
+tree (with R1); its `sorry`s are the four library statements and one control; the path tests `cos_floor`,
+`cos_period`, `cos_chart_value` and the `oddSign` tests are proved from the statements.
+
+### 15.1 What changed since §3
+
+- **`P` is now explicit through R1.** §3 said `P` needs a root-location witness unless Rioboo's chains are available.
+  With R1's chains, `θ_R = −Σ arctan Pₖ` has limits at `±∞` read off each `Pₖ`'s degree parity and leading coefficient
+  (`arctan → ±π/2`), so `P = π·Σ_α Im α·Σ_k oddSign Pₖ`. The log and `v` terms contribute nothing to `P`: their
+  `log|t|` parts must cancel (the total converges) and their constant parts agree at `±∞`.
+- **The definite integral is exact for every `a`, `b`.** `F` is one antiderivative on all of `ℝ`, so
+  `∫_a^b e = F b − F a` with no lattice term and no excluded point: §5's (c1), here, not later.
+- **`H` is any antiderivative of `e_t` on `ℝ_t`.** It exists by the fundamental theorem (`e_t` is continuous on `ℝ` when
+  its conditions hold), and A6c-R∃ or R1's real form gives one in closed form; A6d-1b-T takes it as a hypothesis.
+
+### 15.2 Definitions for sign-off
+
+- **D-FF `floorForm H Lm P q x`** `= (if cos(qx/2) = 0 then Lm else H(tan(qx/2))) + P·⌊(qx + π)/(2π)⌋`: at a chart point
+  the value is `Lm + P·⌊…⌋`, the limit from both sides (`H(tan) → H(−∞)` from the right; the floor steps there).
+- **D-OS `oddSign P`** `= if Odd (natDegree P) then sign(leadingCoeff P) else 0`.
+
+### 15.3 Statements for sign-off
+
+- **A6d-1b-G `floorForm_hasDerivAt`** (real analysis only): for `q > 0`, `H′ = h` on `ℝ`, `H → Lm` at `−∞` and `→ Lp` at
+  `+∞`, `f` continuous with `f x = h(tan(qx/2))·(q/2)(1 + tan²(qx/2))` off the chart points:
+  `HasDerivAt (floorForm H Lm (Lp − Lm) q) (f x) x` for **every** `x`.
+- **A6d-1b-L `tendsto_of_bound`**: `H′ = h`, `h` continuous, `|h t| ≤ M/(1 + t²)` ⇒ limits at `±∞` exist.
+- **A6d-1b-T `trig_floor`** (A6d-1a's class: `direct`, `o.n = 0`): with `q > 0`, `KHypsK` at every real point,
+  `e_t`'s conditions on all of `ℝ_t`, and any `H` with `H′ = realValAt · p.et` on `ℝ_t`: limits `Lm`, `Lp` exist;
+  `floorForm H Lm (Lp − Lm) q` is an antiderivative of `Re e` on all of `ℝ`; `∫_a^b Re e = F b − F a` for all `a`, `b`;
+  the integral over any period `[x₀, x₀ + 2π/q]` is `Lp − Lm`.
+- **A6d-1b-P `trig_period_rioboo`**: with R-F's hypotheses on `J = ℝ`, no excluded point, and
+  `|realValAt t e| ≤ M/(1 + t²)`: the real form with Rioboo's arguments has limits, and
+  `Lp − Lm = π·Σ_rs Σ_{α ∈ rootsC rs} Im α·Σ_{P ∈ Ps} oddSign P`.
+
+### 15.4 Proof plan
+
+- A6d-1b-G: off the chart points the chain rule (`tauq_real`'s derivative, `HasDerivAt.comp`) and `hpull`, the floor
+  being locally constant there; at a chart point `x_k = (2k + 1)π/q`, `hasDerivAt_of_hasDerivAt_of_ne` (Mathlib) from the
+  derivative on both sides and the continuity of `F` at `x_k`: `tan(qx/2) → +∞` from the left (`H → Lp`, floor `k`) and
+  `→ −∞` from the right (`H → Lm`, floor `k + 1`), with `Lp + P·k = Lm + P·(k + 1)`; `f` continuous gives the derivative's
+  continuity. 250–450.
+- A6d-1b-L: `MeasureTheory.tendsto_limUnder_of_hasDerivAt_of_integrableOn_Ioi` and `…_Iic`, with integrability from the
+  bound (`1/(1 + t²)` integrable). 100–200.
+- A6d-1b-T: the bound `|e_t(t)| ≤ (2/q)·sup|Re e|/(1 + t²)` from A6d-1a's `trig_pullback` and the periodicity and
+  continuity of `Re e` (`e` analytic at every real point); then G and L; the definite integral by
+  `intervalIntegral.integral_eq_sub_of_hasDerivAt`; the period by evaluating `F` at `x₀` and `x₀ + 2π/q` (the floor
+  steps by exactly 1). 250–450.
+- A6d-1b-P: R-F's representatives on `ℝ`; limits of `log|U|`, `log|S|` and `Re V` at `±∞` (rational functions; the
+  `log|t|` coefficients cancel because the total converges); `arctan(Pₖ(t)) → ±π/2` by `Polynomial.tendsto_atTop_of_leadingCoeff_nonneg`
+  and its siblings. 300–600.
+
+### 15.5 Tests and path tests
+
+- **In the draft, proved from the statements:** `cos_floor` (`∫ dx/(2 + cos x)`: `H(t) = (2/√3)·arctan(t/√3)`,
+  `Lm = −π/√3`, `Lp = π/√3`: `floorForm` is an antiderivative of `1/(2 + cos x)` on all of `ℝ`, via A6d-1b-G),
+  `cos_period` (`∫_0^{2π} 1/(2 + cos x) = 2π/√3`, against the naive `H(tan 2π/2) − H(tan 0) = 0`), `cos_chart_value`
+  (`F(π) = π/√3`, the two-sided limit), `oddSign_X`, `oddSign_neg_X`, `oddSign_X_sq`.
+- **At the build:** `cos_naive_jump` (`H ∘ tan` alone is not continuous at `π`: the classical wrong answer); the
+  composed path test on the run (A6d-1a's kernel run of `1/(2 + cos x)` in `Test/Kernel/Adr66Trig.lean`, 37 s, 9.2 GB,
+  fits) with `H` the run's real form with Rioboo's arguments (chain over `ℝ`: `(t, √3)`, `div`), and A6d-1b-P's `P` on it;
+  the statement check and controls.
+
+### 15.6 Pre-sign-off checklist
+
+1. **Rule 9c.** No new witness: `H` is any antiderivative (∀), the chains are R1's hypotheses; `q`, `p.et` come from the
+   run (`toTrig`).
+2. **Degenerate settings.** `q < 0`: excluded (`hq`; the floor reverses; a row of §3). `e` not defined somewhere on `ℝ`:
+   outside A6d-1b-T's hypotheses (A6d-1a's interval form applies). `P = 0` (an integrand with zero mean over a period, e.g.
+   `cos x/(2 + sin x)`): the floor term vanishes, `F = H ∘ tan` extended continuously; fine. `H` constant: `e = 0`. A chart point
+   at `x = 0`: impossible (`cos 0 = 1`). Constant `Pₖ`: `oddSign = 0` (degree 0 is even), `arctan` constant.
+3. **Honest inputs.** `cos_floor`, `cos_period`, `cos_chart_value`.
+4. **No unstated signatures.** The four statements; helpers proof-internal.
+5. **Path coverage.** The trig `direct` answers with `e` defined on `ℝ` (A6d-1a's class); the routed trig answers are
+   A6d-2 (after A6e).
+6. **Stand-ins.** The run-level path test's answer pinned by A6d-1a's kernel run (not a stand-in if it fits, as there).
+7. **Failure sites** (§15.7).
+8. **Mutation** (§15.8).
+10. **Non-vacuity.** `H` exists (FTC); `cos_floor` meets A6d-1b-G's hypotheses.
+12. **Controls non-vacuous.** `cos_period`'s naive value `0 ≠ 2π/√3`; `cos_naive_jump` is a false continuity claim.
+
+### 15.7 Failure-site table
+
+| failure site | excluded by |
+|---|---|
+| a chart point (`tan` undefined; `H ∘ tan` jumps) | `floorForm_hasDerivAt` (the floor term and the chart value) |
+| `H` without limits at `±∞` | `tendsto_of_bound` |
+| `e` undefined somewhere on `ℝ` | `trig_floor` (hypotheses hk, hcond) |
+| `q ≤ 0` | `trig_floor` (hypothesis hq) |
+| the period not read from the certificate | `trig_period_rioboo` |
+| an even-degree `arctan` argument counted | `trig_period_rioboo` (`oddSign`) |
+
+### 15.8 Mutation
+
+`mutate_common.py notes/research/analytic-model/adr69/mutants-a6d1b.json` (proofs on): exit 0, **5 of 5 caught**: F1 floor
+offset `−π`, F2 chart value `Lm + P`, F3 half the step, F4 period `π`, F5 `oddSign` counting even degrees (F5 survived
+the first run; the `oddSign` tests were added and catch it).
+
+### 15.9 Size and stop rule
+
+| piece | lines |
+|---|---|
+| D-FF, D-OS, A6d-1b-G | 300–500 |
+| A6d-1b-L | 100–200 |
+| A6d-1b-T | 250–450 |
+| A6d-1b-P | 300–600 |
+| tests (closed forms, controls, the kernel path test) | 400–700 |
+| statement check and script rows | 350–500 |
+| **A6d-1b** | **1,700–2,950** |
+
+§3's 1,400–2,400 did not include A6d-1b-P (the explicit period through R1). **Stop rule (upper + 15%): 3,390.**
+
+### 15.10 Sign-off
+
+Lead, 2026-12-15, verbatim: "A6d-1b signed off: floorForm and oddSign, and the four statements as in the draft; stop
+rule 3,390. Build it after R2 lands (docs-merge §15 first as planned)."
