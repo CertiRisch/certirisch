@@ -1320,6 +1320,7 @@ import Risch.Analytic.BranchPlane
 import Risch.Analytic.Coverage
 import Risch.Analytic.Coverage2
 import Risch.Analytic.Coverage2P
+import Risch.Analytic.Rioboo
 import Risch.Analytic.Coverage2b
 import Risch.Analytic.Coverage3
 import Risch.Analytic.Coverage3b
