@@ -1,0 +1,16 @@
+proofs sorried (rule 12): 30; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.5 s, peak 5616 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (5.8 s, peak 5753 MB)
+F1 floor offset −π: 0 #guard failures, 7 other errors -> caught (proofs on)
+F2 chart value Lm + P: 0 #guard failures, 2 other errors -> caught (proofs on)
+F3 half the step: 0 #guard failures, 7 other errors -> caught (proofs on)
+F4 period π: 0 #guard failures, 7 other errors -> caught (proofs on)
+F5 oddSign counting even degrees: 0 #guard failures, 3 other errors -> caught (proofs on)
+S1 A6d-1b-G with Lp at the chart points: 0 #guard failures, 7 other errors -> caught (proofs on)
+S2 A6d-1b-P with 2π: 0 #guard failures, 1 other errors -> caught (proofs on)
+S3 A6d-1b-T over half a period: 0 #guard failures, 1 other errors -> caught (proofs on)
+S4 A6d-1b-L with limits swapped: 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 9 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0
