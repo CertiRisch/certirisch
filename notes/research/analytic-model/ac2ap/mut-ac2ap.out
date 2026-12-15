@@ -1,0 +1,13 @@
+proofs sorried (rule 12): 4; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (23.4 s, peak 6004 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (23.2 s, peak 5994 MB)
+P1 AC-2a-P-S with BranchAlong weakened to analyticity: 0 #guard failures, 2 other errors -> caught (proofs on)
+P2 AC-2a-P-S without hdenJ: 0 #guard failures, 5 other errors -> caught (proofs on)
+P3 AC-2a-P-M with F an antiderivative of 2g: 0 #guard failures, 2 other errors -> caught (proofs on)
+P4 AC-2a-P-C without hsep: 0 #guard failures, 2 other errors -> caught (proofs on)
+P5 AC-2a-P-C with Y t₀ = c + 1: 0 #guard failures, 2 other errors -> caught (proofs on)
+P6 AC-2a-P-E for Z = ∅: 0 #guard failures, 2 other errors -> caught (proofs on)
+proofs-on summary: 6 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0

@@ -1,0 +1,44 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-ac2apb/Risch/Analytic/Coverage2P.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-ac2apb/Test/Adr68.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 AC-2a-P-S with BranchAlong weakened to analyticity",
+   "old": "    {Y : ℂ → ℂ} (hY : BranchAlong inp.C J Y) :\n    let Z := exclAlg a Y J\n    (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧\n    ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (gFn inp Y t) t) ∧\n      ∀ ℓ, ContLogAlg a Y J Z ℓ →\n        (∀",
+   "new": "    {Y : ℂ → ℂ} (hY : ∀ t ∈ J, AnalyticAt ℂ Y (t : ℂ) ∧ True) :\n    let Z := exclAlg a Y J\n    (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧\n    ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (gFn inp Y t) t) ∧\n      ∀ ℓ, ContLogAlg a Y J Z ℓ →\n        (∀"
+  },
+  {
+   "name": "P2 AC-2a-P-S without hdenJ",
+   "old": "    (hdenJ : ∀ t ∈ J, polyFn inp.den t ≠ 0) (a : AlgAntider2)\n    (h : ∀",
+   "new": "    (a : AlgAntider2)\n    (h : ∀"
+  },
+  {
+   "name": "P3 AC-2a-P-M with F an antiderivative of 2g",
+   "old": "    {Y : ℂ → ℂ} (hY : BranchAlong inp.C J Y) :\n    let Z := exclAlg a Y J\n    (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧\n    ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (gFn inp Y t) t) ∧\n      ∀ ℓ, ContLogAlg a Y J Z ℓ →\n        ∀ t₁",
+   "new": "    {Y : ℂ → ℂ} (hY : BranchAlong inp.C J Y) :\n    let Z := exclAlg a Y J\n    (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧\n    ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (2 * gFn inp Y t) t) ∧\n      ∀ ℓ, ContLogAlg a Y J Z ℓ →\n        ∀ t₁"
+  },
+  {
+   "name": "P4 AC-2a-P-C without hsep",
+   "old": " (hsep : ∀ t ∈ J, (fibreC inp.C t).Separable)",
+   "new": ""
+  },
+  {
+   "name": "P5 AC-2a-P-C with Y t₀ = c + 1",
+   "old": "BranchAlong inp.C J Y ∧ Y t₀ = c ∧",
+   "new": "BranchAlong inp.C J Y ∧ Y t₀ = c + 1 ∧"
+  },
+  {
+   "name": "P6 AC-2a-P-E for Z = ∅",
+   "old": "    ∃ ℓ, ContLogAlg a Y J (exclAlg a Y J) ℓ :=",
+   "new": "    ∃ ℓ, ContLogAlg a Y J ∅ ℓ :="
+  }
+ ]
+}
