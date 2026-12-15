@@ -3830,3 +3830,245 @@ comes with C5b-3.
 
 **Checks run:** `lake build Risch` (6,235 jobs), `check_lemma_map.py --text-only`, `check_imports.py`, `preflight.sh`,
 all passed.
+
+### 18.10 Proposed amendment B: a shorter proof of §10.4's steps 2–4 (draft, 2026-12-15; not adopted)
+
+**Status.** Proposed by the C5b-2 build session; awaiting the checks the lead asked for (2026-12-15):
+- (1) this full text;
+- (2) where HC4 is still used, with a search for a counterexample if nowhere (§18.11);
+- (3) an independent review by a fresh top-level session (§18.12).
+
+Until all three are done, C5b-2 follows §10. T1's signed-off text, HC4 included, is unchanged either way.
+
+**Why.** §10.4's steps 2–3 count the zeros of each tube's norm. That uses Lemma C6 (HC4: each reduced tube is a DVR),
+C6′ (zeros of a tube norm are places, through O5's completion splitting) and C7. A read-only survey (2026-12-15) found
+none of the three available. M4's point machinery (`OverPlC`, `ncard_overPlC`, `parXY`, `b1_main`, `lemma6'`) needs
+`SmoothCp`, which fails at a node, and Mathlib has neither adic idempotent lifting nor a completion splitting. The
+argument below needs none of them.
+
+#### B.0 Setting
+
+- `R := ℤ_p⟦t⟧`, `L := ℚ_p⟦t⟧`, `R̄ := 𝔽_p⟦t⟧`, with `x ↦ x_A + t` and `ℚ → ℚ_p` through `σ`.
+- `𝒜_L := Lⁿ` with `(u ⋆ v)_k = Σ_{i,j} u_i v_j c_{ijk}(x_A + t)`. This is `O ⊗_{ℚ[x]} L` in C1's basis, a commutative
+  `L`-algebra, because the table's identities hold in `ℚ[x]`.
+- For `g = Σ gᵢ(x)wᵢ ∈ O`, write `ĝ := (gᵢ(x_A + t))ᵢ`. Then `g ↦ ĝ` is a ring homomorphism `O → 𝒜_L`.
+- **HC2** (the table is `p`-integral; it holds when `goodRedC` reduces C1's certificate at `p`) makes `𝒜_R := Rⁿ` a
+  subring. Its reduction is `𝒜̄ := R̄ⁿ` with table `c̄(x̄_A + t)`.
+- `𝒜_R/(p, t) = F̄ := 𝔽_pⁿ` with table `c̄(x̄_A)`. This is the reduced fibre in which `checkTube` and `checkSep` are stated
+  (`fibMul`).
+- `𝒜_L/(t) = F := ℚ_pⁿ` with table `c(x_A)`, which is `O/(x − x_A) ⊗ ℚ_p`.
+- `ψ = (x − x_A)^{Nd}·c₀φ`, `b`, (1C) and the `p`-integrality of the `bᵢ` are as in step 1 (I1, proved in C5b-1), so
+  `ψ̂ ∈ 𝒜_R`.
+- The goal (3C): `t^{Nd}` divides every coordinate of `ψ̂ mod p`, i.e. `t^{Nd} ∣ b̄ᵢ(x̄_A + t)` for all `i`.
+
+#### B.1 A's tube from the separator (replaces Lemma C5's idempotent lifting)
+
+`θ ∈ O_(p)` (`checkSep`'s `pIntK`), so `θ̂ ∈ 𝒜_R`. Let `χ_θ ∈ R[T]` be the characteristic polynomial of multiplication by
+`θ̂` on `Rⁿ`, monic of degree `n`. Write `λ̄₀ := θ̄(Ā) = res(thetaA)`.
+
+- **B1.1** `χ̄_θ = (T − λ̄₀)·Ḡ` in `𝔽_p[T]`, with `Ḡ(λ̄₀) ≠ 0`.
+  - `checkTube`: `ε̄` is a nonzero idempotent, and `w̄ᵢε̄ = āᵢε̄`. So `uε̄ = Ā(u)ε̄` for every `u ∈ F̄`, where
+    `Ā(u) = Σ uᵢāᵢ`. Hence `ε̄F̄ = 𝔽_p·ε̄` has dimension 1, and `θ̄` acts on it as `λ̄₀`.
+  - `checkSep`: `(θ̄ − λ̄₀)·η̄ = 1 − ε̄`. So `θ̄ − λ̄₀` is invertible on `(1 − ε̄)F̄`, with inverse multiplication by
+    `η̄(1 − ε̄)`.
+  - `F̄ = ε̄F̄ ⊕ (1 − ε̄)F̄` is `θ̄`-stable, and the characteristic polynomial is the product of the two.
+  - **Uses:** HC10 (`checkTube`), the separator (`checkSep`), HC5 reduced (`Ā` is a character of `F̄`, from `checkPtA`
+    and `a` `p`-integral).
+- **B1.2** M4's `hensel_zpt`: `χ_θ = (T − λ)·G` with `λ ∈ R`, `λ ≡ λ̄₀` and `G ≡ Ḡ` mod `(p, t)`. `T − λ̄₀` and `Ḡ` are
+  coprime because `Ḡ(λ̄₀) ≠ 0`.
+- **B1.3** `ε₀ := G(λ)⁻¹·G(θ̂)`.
+  - `G(λ) ∈ Rˣ`: its reduction is `Ḡ(λ̄₀) ≠ 0`, and `R` is local.
+  - Cayley–Hamilton gives `(θ̂ − λ)G(θ̂) = 0`. With `G(T) − G(λ) = (T − λ)H(T)`, that gives `G(θ̂)² = G(λ)G(θ̂)`.
+  - So `ε₀² = ε₀` and `θ̂ε₀ = λε₀`.
+- **B1.4** `ε₀ ≡ ε̄` mod `(p, t)`, and `ε₀` has rank one.
+  - On `ε̄F̄`, `Ḡ(θ̄)` is `Ḡ(λ̄₀)`. On `(1 − ε̄)F̄`, `Ḡ(θ̄) = 0` by Cayley–Hamilton for that summand. So
+    `Ḡ(λ̄₀)⁻¹Ḡ(θ̄) = ε̄`.
+  - `ε₀𝒜_R` is a direct summand of `Rⁿ` whose reduction `ε̄F̄` is spanned by `ε̄`. By Nakayama (`R` local),
+    `ε₀𝒜_R = R·ε₀`.
+  - So `ûε₀ = ι₀(u)ε₀` for a unique `ι₀(u) ∈ R` (`ε₀ ≠ 0`, `R` a domain), and `ι₀ : 𝒜_R → R` is a ring homomorphism.
+- **B1.5** `ι₀(ŵᵢ)(0) = aᵢ` (Lemma C5's argument).
+  - `χ_A : 𝒜_R/(t) → ℤ_p`, `wᵢ ↦ aᵢ`, is a ring homomorphism (HC5, with `a` `p`-integral).
+  - `χ_A(ε₀(0))` is an idempotent of `ℤ_p` reducing to `Ā(ε̄) = 1`. (`ε̄ = ε̄² = Ā(ε̄)ε̄` and `ε̄ ≠ 0`.) So it is `1`.
+  - Applying `χ_A` to `u(0)ε₀(0) = ι₀(u)(0)ε₀(0)` gives `χ_A(u(0)) = ι₀(u)(0)`.
+  - **Uses:** HC5.
+
+#### B.2 The tubes other than A's: characteristic 0 at `t = 0` only
+
+- **B2.1** `F` is reduced.
+  - If `z ∈ F` is nilpotent, then so is every `zu`, so `Tr_F(zu) = 0` for all `u`.
+  - Hence `Σ_j z_j T_{jk}(x_A) = 0` for every `k`, where `T` is the trace matrix of C5a's `trM`.
+  - `det T(x_A) = D(x_A) ≠ 0` (HC6), so `z = 0`.
+  - **Uses:** HC6. This is the only place in steps 2–4 that uses it.
+- **B2.2** Let `𝔪_A := vA` and `J := ⋂ P`, over the maximal ideals `P ≠ 𝔪_A` of `O` containing `x − x_A`. For
+  `g ∈ J`, `ĝ(1 − ε₀) ∈ t·𝒜_L`.
+  - It suffices that `ĝ(0)(1 − ε₀(0)) = 0` in `F`. By B2.1 and Jacobson's lemma for finite-dimensional algebras, it
+    suffices that this element lies in every maximal ideal `𝔐` of `F`.
+  - `𝔐`'s contraction to `O` is a maximal ideal `P` containing `x − x_A`, since `F` is integral over the image of `O`.
+  - If `P ≠ 𝔪_A`, then `ĝ(0) ∈ 𝔐`, since `g ∈ P`.
+  - If `P = 𝔪_A`, then `F/𝔪_AF = (O/𝔪_A) ⊗ ℚ_p = ℚ_p`. So `𝔐 = ker(χ_A ⊗ ℚ_p)`, and `1 − ε₀(0) ∈ 𝔐` by B1.5.
+  - `𝔪_A = ker χ_A` by `IsPlaceA`: `x − x_A` and every `wᵢ − aᵢ` lie in `vA`, and they generate `ker χ_A`. Both
+    ideals are maximal.
+  - **Uses:** HC5 (`IsPlaceA`, `checkPtA`), B1.5, B2.1.
+- **B2.3** `ψ ∈ J^{Nd}`.
+  - For `P ≠ 𝔪_A`: `v_P(ψ) = v_P(x − x_A)^{Nd}·v_P(c₀φ)`, with `v_P(x − x_A) ≤ e^{−1}` and
+    `v_P(φ) = e^{−N·E(P)} ≤ 1`. (`E ≥ 0`, and `φ`'s only pole is at `A`.) So `ψ ∈ P^{Nd}`.
+  - `O` is Dedekind and these `P` are finitely many and distinct, so `⋂ P^{Nd} = (⋂ P)^{Nd}`.
+  - **Uses:** `N·(E − d·A) = (φ)` and `E ≥ 0`.
+- **B2.4** `(1 − ε₀)ψ̂ ∈ t^{Nd}·𝒜_R`.
+  - Write `ψ = Σ_k ∏_{m ≤ Nd} g_{k,m}` with `g_{k,m} ∈ J`. Then
+    `(1 − ε₀)ψ̂ = Σ_k ∏_m (ĝ_{k,m}(1 − ε₀)) ∈ t^{Nd}·𝒜_L`, by B2.2 and because `1 − ε₀` is idempotent.
+  - It also lies in `𝒜_R`. An element of `Rⁿ` that is divisible by `t^{Nd}` in `Lⁿ` is divisible by it in `Rⁿ`
+    (coefficientwise).
+  - Reducing: `t^{Nd}` divides `(1 − ε̄₀)·ψ̂ mod p` in `𝒜̄`.
+
+No norms, zero counts or reduced normality are needed here. The only input is that `φ` has no pole over `x_A` except
+at `A`, read at `t = 0` through the étale fibre.
+
+#### B.3 A's tube: a lower bound on zeros
+
+Let `ℂ_p` be the completed algebraic closure. Take a finite place `v` with `E(v) > 0`; `E` is affine (`hEaff`). Take a
+`ℚ`-algebra homomorphism `χ : O → ℂ_p` with kernel `v`. There are `f_v = [O/v : ℚ]` of them.
+
+- **B3.1** `|χ(x) − x_A| < 1` and `|χ(θ) − θ(A)| < 1`.
+  - `χ(x)` is a root of `u_x = normCoord E x`, and `χ(θ)` of `u_θ = normCoord E θ`. M4's `charpolyAt_root`
+    (`B2.lean`) is generic in the element.
+  - M4's plane-free `checkI_root` turns `ū = (T − ā)^d` into the disc bound.
+  - **Uses:** HC7 (check (i) for `x` and for `θ`).
+- **B3.2** Define `χ̂ : 𝒜_R → 𝒪_{ℂ_p}`, `(fᵢ) ↦ Σ fᵢ(t₀)·χ(wᵢ)`, with `t₀ := χ(x) − x_A`. It is a ring homomorphism:
+  - `fᵢ(t₀)` converges since `|t₀| < 1`;
+  - `χ(wᵢ) ∈ 𝒪_{ℂ_p}`, since by HC2 `wᵢ` is integral over `ℤ_(p)[x]` and `χ(x)` is integral;
+  - `χ(wᵢ)χ(w_j) = Σ c_{ijk}(x_A + t₀)χ(w_k)`.
+  
+  It satisfies `χ̂(ĝ) = χ(g)` for `g ∈ O_(p)`.
+- **B3.3** `χ̂(ε₀) = 1`.
+  - Lift `η̄` to `η'` with constant coordinates. `(θ̂ − θ(A))η' − (1 − ε₀) ∈ (p, t)𝒜_R`, by `checkSep` and B1.4
+    (`ε₀ ≡ ε̄`).
+  - `χ̂` maps `(p, t)𝒜_R` into `𝔪_{ℂ_p}`, and `χ̂(θ̂) − θ(A) ∈ 𝔪_{ℂ_p}` by B3.1.
+  - So `1 − χ̂(ε₀) ∈ 𝔪_{ℂ_p}`. Since `χ̂(ε₀)` is idempotent, it is `1`.
+  - Hence `χ(g) = χ̂(ĝε₀) = ι₀(ĝ)(t₀)` for `g ∈ O_(p)`.
+  - **Uses:** the separator (`checkSep`), HC7 for `θ`, HC10 (through B1.4).
+- **B3.4** Distinct `(v, χ)` give distinct `t₀`.
+  - If `t₀ = t₀'`, then `χ = χ'` on `O_(p)` by B3.3, hence on `O = O_(p)·ℚ`.
+- **B3.5** `ordAt_{t₀} ι₀(ψ̂) ≥ N·E(v)`.
+  - `ψ ∈ v^{N·E(v)}`. For `v = vA` this is `v(ψ) ≤ e^{−Nd}·e^{−N(E(vA) − d)}`, as in M4's `psi_mem_OC`.
+  - Write `p^a ψ` as a sum of products of `N·E(v)` elements of `v ∩ O_(p)`. Each such `g` has `ι₀(ĝ)(t₀) = χ(g) = 0`.
+  - `orderAt` is additive on products and at least the minimum on sums (M4's `orderAt_mul`), and a constant `p^a`
+    does not change it.
+- **B3.6** `Σ_{t₀ ∈ 𝔪} ordAt_{t₀} ι₀(ψ̂) ≥ N·Σ_v E(v)f_v = N·d`.
+  - The sum is over the distinct points of B3.4.
+  - `Σ_v E(v)f_v = d` is M4's `d_eq`, from check (i) for `x`. It is plane-free.
+  - **Uses:** HC7 (for `x`).
+- **B3.7** `t^{Nd} ∣ ι₀(ψ̂) mod p`.
+  - If the reduction is `0`, this is trivial.
+  - Otherwise M4's `weierstrass_count'` gives its `t`-order as the sum in B3.6.
+  - Since `ψ̂ε₀ = ι₀(ψ̂)ε₀`, `t^{Nd}` divides `ψ̂ε̄₀ mod p` in `𝒜̄`.
+
+#### B.4 (3C), and step 4 unchanged
+
+- `ψ̂ = ψ̂ε₀ + ψ̂(1 − ε₀)`, so by B2.4 and B3.7 `t^{Nd}` divides every coordinate of `ψ̂ mod p`: (3C).
+- Step 4 is §10.4's (M4's `eq_zero_of_dvd_comp`, `eq_C_mul_of_dvd_comp`). It uses (1C) and `δᵢ ≥ 1` for `i ≥ 1`
+  (HC1).
+- Steps 5–7 are unchanged. Step 5's branch is `ι₀` (B1.4–B1.5), and Lemma C9's idempotent is `ε₀`.
+
+#### B.5 Where each hypothesis is used in T1's proof under amendment B
+
+| hypothesis | used in |
+|---|---|
+| HC1 (`checkAccept`) | step 1 (Lemmas C1, C2), step 4 (`δᵢ ≥ 1`), step 6 (Lemma C2) |
+| HC2 (`p`-integral table; from `hgood`'s reduction) | B.0 (`𝒜_R` a ring), B3.2 (`χ(wᵢ)` integral), step 5, Lemma C9 |
+| HC3 (`p ≠ 2`) | step 7 (`disc_kernel5`) |
+| **HC4** (`checkAccept` over `𝔽_p`, i.e. `goodRedC` beyond the reduction) | **nowhere** (§10.4 used it only in Lemma C6) |
+| HC5 (`checkPtA`, `IsPlaceA`, `a` `p`-integral) | B1.1, B1.5, B2.2, step 5 |
+| HC6 (`D(x_A) ≠ 0`) | B2.1; step 6 (Lemma C4, `wᵢ*` regular over `x_A`) |
+| HC7 (check (i) for `x` and `θ`) | B3.1, B3.6 |
+| the separator (`checkSep`) | B1.1, B3.3 |
+| HC8 (`E ≠ d·A`) | step 7 |
+| HC9 (`leftInvPK`) | step 7 |
+| HC10 (`checkTube`) | B1.1, B1.4 (hence B3.3, step 5, Lemma C9) |
+
+HC4 being unused is the red flag the lead named. §18.11 treats it.
+
+**What changes if adopted.**
+- §10.4's steps 2–3 are replaced by B.1–B.4.
+- Lemmas C6 and C6′ and obligation O5 leave T1's proof.
+- §10.2's HC4 stays in T1's signed text (lead, 2026-12-15).
+
+**Estimate (if adopted).**
+
+| piece | lines |
+|---|---|
+| B.0 | 600–1,200 |
+| B.1 | 600–1,200 |
+| B.2 | 500–1,000 |
+| B.3 | 1,000–2,000 |
+| B.4 | 300 |
+| **total** | **3,000–5,700** (stop rule 9,100 unchanged) |
+
+### 18.11 Amendment B, item (2): HC4 is unused; search for a counterexample (2026-12-15)
+
+**Where HC4 is used.** Under amendment B, nowhere in T1's proof (§18.10 B.5). `hgood` is still used for HC2: the
+existence of the reduction means C1's table is `p`-integral. Its reduced `checkAccept` (HC4 proper) is never read. In
+§10.4's own proof HC4 enters only through Lemma C6, the reduced tubes being DVRs. Amendment B replaces that use with HC6
+at `t = 0` (B2.1) for the tubes other than A's, and with the rank-one tube (HC10) for A's.
+
+**Why it can hold.** The theorem is local at A's residue disc, apart from step 4's degree bound, which is over `ℚ`.
+For elliptic curves this is the classical fact that points reducing to the same nonsingular point of an integral
+Weierstrass model differ by a point of the kernel of reduction. That kernel is torsion-free for `p ≥ 3`, whatever the
+reduction elsewhere (formal group, `v(x) ≥ 1 > 1/(p−1)`). HC10 is exactly "Ā is a smooth point of `Spec Ō`".
+
+**Search** (`~/scratch/adr65/c5b/hc4/`, PARI, Cantor's algorithm, `nice 19`, no lock; 30 min timebox; 5 min used).
+- Curves: `y² = f(x)`, `f` monic and squarefree in `ℤ[x]`.
+  - Degree 3: coefficients in `[−4, 4]`, integral points with `|x| ≤ 40`.
+  - Degree 5: coefficients in `[−2, 2]`, integral points with `|x| ≤ 20`.
+- C1's basis is `{1, y}` with `δ = (0, g + 1)`.
+- At an odd prime `p ≤ 31` dividing `disc f`, `ȳ² = f̄` has a repeated root. So `{1, y}` is not maximal over `𝔽_p[x]`
+  and HC4 fails.
+- For integral points `P ≠ A` with `P ≡ A mod p` and `y_A` a `p`-unit, every other check passes:
+  - HC2;
+  - HC5;
+  - HC6 (`D(x_A) = 4y_A² ≠ 0`);
+  - HC7 with `d = 1` (`u_x = T − x_P`, `u_θ = T − y_P`);
+  - HC8;
+  - HC9 (the `k = 0` Taylor coefficient `1/(2y_A)` is a `p`-unit);
+  - HC10 (the fibre `y² = ȳ_A²` splits);
+  - the separator `θ = y`.
+- So T1 under amendment B says `P − A` is not torsion. The search tests `P − A` for order ≤ 60.
+
+| run | curves with ≥ 2 points | pairs tested | `P − A` torsion (order ≤ 60) |
+|---|---|---|---|
+| genus 1, main (HC4 fails, all others pass) | 429 | 176 | **0** |
+| genus 2, main | 1,610 | 152 | **0** |
+| control: `y_A ≡ 0 mod p` (genus 1 and 2) | — | 844 | **106**: 74 with `y_A = 0` (HC6 fails); 32 with `y_A ≠ 0`, `y_A ≡ 0 mod p` (HC6 holds, only HC10 fails), orders 2, 3, 4 |
+
+- **Example control hit** (32 such): `y² = x³ + 1`, `p = 3`, `P = (−1, 0)`, `A = (2, 3)`. `P − A` has order 3, and HC10
+  fails: the fibre over `x̄ = 2` is `y² = 0`.
+- **Arithmetic check:** Cantor's arithmetic reproduces known orders before the search (`t0.gp`). On `y² = x³ + 1` they
+  are `6, 3, 3`. On `y² = x⁵ + 1` they are `10, 5`. A non-torsion difference on the rank-2 curve `y² = x³ + 17` gives
+  `0` (`t0.gp`).
+
+**Reading.** No counterexample was found. The control finds torsion as soon as A's tube condition HC10 is dropped,
+including 32 cases where HC6 still holds. That is consistent with amendment B: the local condition at Ā, not global
+good reduction, blocks torsion. The search is evidence, not proof. It covers `d = 1`, small curves, and
+hyperelliptic models only.
+
+### 18.12 Amendment B, item (3): brief for an independent review (rule 10, top-level; for the lead to start)
+
+> **Read-only review of ADR 0065 amendment B (§18.10–§18.11).** Work in `~/scratch/review-adr65-amendB/` and change no
+> repository files. Write your report to `REPORT.md` there, and print it.
+>
+> Read §10.1–§10.4 (C0's Theorem CK′, signed off), then §18.10 (amendment B, a replacement proof of steps 2–4) and
+> §18.11 (hypothesis usage and a counterexample search).
+>
+> Decide whether B.0–B.4 prove (3C) from T1's hypotheses. Check each step:
+> - B1.1–B1.5: the char-poly factorization from `checkTube`/`checkSep`, the lift, rank one, `ι₀(·)(0) = χ_A`.
+> - B2.1–B2.4: reducedness from HC6, the Jacobson argument, `ψ ∈ J^{Nd}`, the descent from `ℚ_p⟦t⟧` to `ℤ_p⟦t⟧`.
+> - B3.1–B3.7: the disc bounds, the extension `χ̂`, `χ̂(ε₀) = 1`, distinctness, the order bound, the count, Weierstrass.
+>
+> Specifically:
+> - (i) Is any hypothesis used that T1 does not have, or used beyond what it gives? Example: HC2's integrality of the
+>   `wᵢ` at points of `E`.
+> - (ii) Is HC4's absence a real gap? Try to construct a counterexample with HC4 false and every other hypothesis true,
+>   including `d > 1` and non-hyperelliptic curves. If B is right, explain why none exists.
+> - (iii) Do steps 5–7 (§10.4) still go through with `ι₀`/`ε₀` from B.1 in place of Lemma C5's?
+>
+> Grade findings High/Medium/Low, and end with a verdict: adopt B, adopt B with changes, or keep §10.
