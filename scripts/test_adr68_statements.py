@@ -23,6 +23,11 @@ and the `#guard` lines occur verbatim in `Test/Adr68.lean`, exactly once. Its ne
 perturbed; AC-2c without `hpole`; AC-2a-S without `hTJ` and with `2g`; AC-2a-E with `Z = ∅`; AC-2b-L without the
 local logarithms; and the lead's condition (§10.7): AC-2b-g0x, -g0, -sq with the realization sending the integrand
 to `−e` or `2e`, and AC-2b-gc's derivative `−e`.
+
+**Stage AC-3** adds rows in the same pattern: body pins of `UnitScales`, `isNotEl` (`ranRel`), `antiGermK`, `CertGerm`,
+`IntGerm` (`ranGen`'s `κ'`), `realFormK` perturbed; AC-3a-S without `hyp` and for any answer; AC-3b-S without `hyp`;
+AC-3c-S with `Z = ∅` and with `2·Re Fc`; a binder change of AC-3a-U; the AC-3 path tests in `Test/Adr68.lean`, and
+one path control (`path_ac3a_li`'s germ changed).
 """
 
 import os
@@ -113,6 +118,42 @@ PERTURB = [
      '(logFormGerm (ι (R.antider c)) (gcTerms ι R c ts rts) ℓ)′ = -e.eval S (X z₀)', 'a false statement'),
     ('AC-2b-sq with the realization over e·2 (binder-free value change; false where e ≠ 0)', 'sq_germ6',
      'ι R.srcVal = e.eval S (X z₀) ∧', 'ι R.srcVal = 2 * e.eval S (X z₀) ∧', 'a false statement'),
+    ('UnitScales pin: d ≤ 2 for d = 1', None,
+     'UnitScales c = ∀ pa ∈ c.visit, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → d = 1 := rfl',
+     'UnitScales c = ∀ pa ∈ c.visit, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → d ≤ 2 := rfl', 'a different body'),
+    ('isNotEl pin: ranRel with all parts for some part', None,
+     '      parts.any fun pr => match pr.2 with | .notElementary => true | _ => false := rfl',
+     '      parts.all fun pr => match pr.2 with | .notElementary => true | _ => false := rfl', 'a different body'),
+    ('antiGermK pin: coefficients doubled', None,
+     'antiGermK z₀ κ\' φ c ℓ ρ = φ c.v + (c.logs.map fun cu => algebraMap ℂ (M z₀) (κ\' cu.1) * ℓ cu.2).sum +',
+     'antiGermK z₀ κ\' φ c ℓ ρ = φ c.v + (c.logs.map fun cu => algebraMap ℂ (M z₀) (2 * κ\' cu.1) * ℓ cu.2).sum +',
+     'a different body'),
+    ('CertGerm pin: the antiderivative germ differentiates to 2g', None,
+     '      ∀ ℓ ρ, LogBrK z₀ φ c ℓ → RootBrK z₀ κ\' φ c ρ → (antiGermK z₀ κ\' φ c ℓ ρ)′ = g := rfl',
+     '      ∀ ℓ ρ, LogBrK z₀ φ c ℓ → RootBrK z₀ κ\' φ c ρ → (antiGermK z₀ κ\' φ c ℓ ρ)′ = 2 * g := rfl',
+     'a different body'),
+    ('IntGerm pin: ranGen\'s κ\' not required to extend κ', None,
+     '      ∃ κ\' : FQ (k + nEL e₀) →+* ℂ, (∀ c₀, κ\' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧',
+     '      ∃ κ\' : FQ (k + nEL e₀) →+* ℂ, True ∧', 'a different body'),
+    ('realFormK pin: Im for Re of the log coefficients', None,
+     'realFormK κ\' c V U S θ t = (V t).re + (c.logs.map fun cu => (κ\' cu.1).re * Real.log ‖U cu.2 t‖).sum +',
+     'realFormK κ\' c V U S θ t = (V t).re + (c.logs.map fun cu => (κ\' cu.1).im * Real.log ‖U cu.2 t‖).sum +',
+     'a different body'),
+    ('AC-3a-S without hyp (false at W-3\'s x·log 2 with κ(c₀) = log 2: ADR 0051\'s spike)', 'integrateE_notElementary_germ',
+     '\n    (hyp : (integrateE P rel zr pp kummer B rep e₀).Hyp κ S),', ',', 'a false statement'),
+    ('AC-3a-S for any answer (false for runE\'s viaP integral on log x at 3: x·log x − x is elementary)',
+     'integrateE_notElementary_germ', ' (hne : (integrateE P rel zr pp kummer B rep e₀).isNotEl = true)', '',
+     'a false statement'),
+    ('AC-3b-S without hyp (false for S2b-C\'s 1/((x − σ₀)(x − c₀)), σ₀ = log 2, at κ c₀ = log 2)',
+     'integrateE_integral_germ', '\n    (hyp : (integrateE P rel zr pp kummer B rep e₀).Hyp κ S),', ',',
+     'a false statement'),
+    ('AC-3c-S with Z = ∅ (false on (−1, 1) for logs [(1, x), (−1, 2x)]: G jumps at 0)', 'realForm_cross_K',
+     '∃ Z : Set ℝ, (∀ x ∈ J,', '∃ Z : Set ℝ, Z = ∅ ∧ (∀ x ∈ J,', 'a false statement'),
+    ('AC-3c-S with F an antiderivative of 2·Re Fc (false for log x\'s certificate on (1, 2))', 'realForm_cross_K',
+     'HasDerivAt F (Fc t).re t', 'HasDerivAt F (2 * (Fc t).re) t', 'a false statement'),
+    ('AC-3a-U with rep implicit (binder kind)', 'runE_notElementary_germ_U',
+     '∀ {k : ℕ} (rep : FQRep) (e₀ : ExprK (FQ k)) (hs : S2bIn e₀)\n    (hne',
+     '∀ {k : ℕ} {rep : FQRep} (e₀ : ExprK (FQ k)) (hs : S2bIn e₀)\n    (hne', 'binders differ'),
     ('AC-1-R (b) with f implicit (binder kind)', 'integrateRational_real',
      '∀ (f : RatFn ℚ) (c : IntegralCert ℚ)', '∀ {f : RatFn ℚ} (c : IntegralCert ℚ)', 'binders differ'),
 ]
@@ -122,6 +163,7 @@ HONEST = [('unchanged', None, None),
 # (file, a statement from `theorem` to `:=`, or a `#guard` line)
 T = 'Test/Adr68.lean'
 PATHS = [(T, s) for s in ['theorem elementaryOn_empty (F : ℂ → ℂ) : ElementaryOn ∅ F :=', 'theorem inv_elementary_germ :\n    ∃ g : M ((1 / 2 : ℝ) : ℂ), IsElementaryGerm ((1 / 2 : ℝ) : ℂ) g ∧\n      g′ = mk ((1 / 2 : ℝ) : ℂ) (fun z => z⁻¹) inv_an.meromorphicAt := by', 'theorem path_rat_log (c : IntegralCert ℚ) (h : integrateRational fLog = .integral c) :\n    let Z := {t ∈ Set.Ioo (-1 : ℝ) 1 | ∃ aG ∈ c.logs, (aG.2.toPoly.map (algebraMap ℚ ℝ)).eval t = 0}\n    Z.Finite ∧ ∃ F : ℝ → ℝ, (∀ t ∈ Set.Ioo (-1 : ℝ) 1, HasDerivAt F (ratFnC fLog t).re t) ∧\n      ∃ C : ℝ, ∀ t ∈ Set.Ioo (-1 : ℝ) 1 \\ Z,\n        F t = (ratFnC c.v t).re +\n          (c.logs.map fun aG => (aG.1 : ℝ) * Real.log |(aG.2.toPoly.map (algebraMap ℚ ℝ)).eval t|).sum + C := by', 'theorem path_routed_gauss (hv : (routeExpr6 pr0 pr20 prF0 prG0 eGauss).verdict = some false) :\n    ¬ ∃ F : ℂ → ℂ, ElementaryOn Set.univ F ∧\n      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = Complex.exp (-(z * z)) := by', 'theorem path_integrateK (c : RepCertK) (o : RepOutK QI) (hrep : repOfK (ExprK.add cosK sinK) c = .ok o)\n    (hid : ∃ ve vG, o.get ((ExprK.add cosK sinK).subterms.idxOf cosK) = some ve ∧\n      o.get ((ExprK.add cosK sinK).subterms.idxOf sinK) = some vG ∧ o.T.D vG = ve)\n    (h : integrateK cosK sinK = .integral c o hrep hid) (z₀ : ℂ) (L : ExprK QI → ℂ → ℂ) (D : ExpDomain z₀)\n    (hk : KHypsK (ExprK.add cosK sinK) z₀ L D) :\n    ∃ (he : AnalyticAt ℂ (cvalL L cosK) z₀) (hG : AnalyticAt ℂ (cvalL L sinK) z₀),\n      (mk z₀ (cvalL L sinK) hG.meromorphicAt)′ = mk z₀ (cvalL L cosK) he.meromorphicAt :=', '#guard isIntegral (integrateRational fLog)', '#guard isIntegral (integrateRational fInv)', '#guard (routeExpr6 pr0 pr20 prF0 prG0 eGauss).verdict == some false', '#guard match integrateK cosK sinK with | .integral .. => true | _ => false', 'theorem path_rat_log_all (c : IntegralCert ℚ) (h : integrateRational fLog = .integral c) :\n    (∀ t ∈ Set.Ioo (-1 : ℝ) 1, ∀ aG ∈ c.logs, (aG.2.toPoly.map (algebraMap ℚ ℝ)).eval t ≠ 0) ∧\n    ∃ F : ℝ → ℝ, (∀ t ∈ Set.Ioo (-1 : ℝ) 1, HasDerivAt F (ratFnC fLog t).re t) ∧ ∃ C : ℝ, ∀ t ∈ Set.Ioo (-1 : ℝ) 1,\n      F t = (ratFnC c.v t).re +\n        (c.logs.map fun aG => (aG.1 : ℝ) * Real.log |(aG.2.toPoly.map (algebraMap ℚ ℝ)).eval t|).sum + C := by', "theorem path_rat_log_all' (c : IntegralCert ℚ) (h : integrateRational fLog = .integral c) :\n    (∀ t ∈ Set.Ioo (2 : ℝ) 3, ∀ aG ∈ c.logs, (aG.2.toPoly.map (algebraMap ℚ ℝ)).eval t ≠ 0) ∧\n    ∃ F : ℝ → ℝ, (∀ t ∈ Set.Ioo (2 : ℝ) 3, HasDerivAt F (ratFnC fLog t).re t) ∧ ∃ C : ℝ, ∀ t ∈ Set.Ioo (2 : ℝ) 3,\n      F t = (ratFnC c.v t).re +\n        (c.logs.map fun aG => (aG.1 : ℝ) * Real.log |(aG.2.toPoly.map (algebraMap ℚ ℝ)).eval t|).sum + C := by", 'theorem branchFn_C3_branch :\n    ∃ h : AnalyticAt ℂ (branchFn (-(ofList [-1, 0, 0, -1])) 2 0 1) 0,\n      CurveBranch (0 : ℂ) inpN (mk (0 : ℂ) _ h.meromorphicAt) := by', 'theorem path_M3_interval (a : AlgAntider2) (h3 : Risch.AlgC.M3.integrateM3 inpI = .integral a) :\n    let Y := branchFn (-(ofList [-1, 0, 0, -1])) inpI.C.n 0 1\n    let Z := exclAlg a Y (Set.Ioi (-1 / 2))\n    (∀ x ∈ Set.Ioi (-1 / 2 : ℝ), ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧\n    ∃ F : ℝ → ℂ, (∀ t ∈ Set.Ioi (-1 / 2 : ℝ), HasDerivAt F (gFn inpI Y t) t) ∧\n      ∀ ℓ, ContLogAlg a Y (Set.Ioi (-1 / 2)) Z ℓ →\n        ∀ t₁ ∈ Set.Ioi (-1 / 2 : ℝ) \\ Z, ∀ t₂ ∈ Set.Ioi (-1 / 2 : ℝ) \\ Z,\n          (F t₂ - algAntiFn a Y ℓ t₂) - (F t₁ - algAntiFn a Y ℓ t₁) ∈ algJumpLattice a := by', 'theorem path_g0x_branch (P : G0XProblem) (hP : toG0X eG = some P) (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0)\n    (hr : routeExpr6 pr0 pr20 prF0 prG0 eG = .base (.base (.g0x (.integral P hP v c₀ w)))) :\n    ∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (ι : K →ₐ[ℂ] M ((0 : ℝ) : ℂ)),\n      (∀ a : K, ι a′ = (ι a)′) ∧ ∃ ρ : Lvl 1 →+* K,\n        ι (ρ P.F) = mk ((0 : ℝ) : ℂ) Fpos Fpos_an.meromorphicAt ∧ ι (ρ (Lvl.x 1)) = X ((0 : ℝ) : ℂ) ∧\n        ∀ ℓ, LogBranchesK (g0xTerms (ι.toRingHom.comp ρ) ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩) ℓ →\n          (logFormGerm (g0xValue (ι.toRingHom.comp ρ) ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩)\n            (g0xTerms (ι.toRingHom.comp ρ) ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩) ℓ)′ =\n            mk ((0 : ℝ) : ℂ) Fpos Fpos_an.meromorphicAt := by', 'theorem path_g0x_not_other (P : G0XProblem) (hP : toG0X eG = some P) (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0)\n    (hr : routeExpr6 pr0 pr20 prF0 prG0 eG = .base (.base (.g0x (.integral P hP v c₀ w)))) :\n    ∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (ι : K →ₐ[ℂ] M ((0 : ℝ) : ℂ))\n      (ρ : Lvl 1 →+* K), ι (ρ P.F) ≠ mk ((0 : ℝ) : ℂ) (fun z => -Fpos z) negFpos_an.meromorphicAt := by', '#guard match Risch.AlgC.M3.integrateM3 Risch.Analytic.A8.inpI with | .integral _ => true | _ => false', '#guard tag6 (routeExpr6 pr0 pr20 prF0 prG0 eG) == "g0x integral"']]
+PATHS += [(T, s) for s in ['theorem path_ac3a_li\n    (hne : (runE (towerBuilderFQ 0) repT true eLi).isNotEl = true)\n    (hcase : match runE (towerBuilderFQ 0) repT true eLi with\n      | .viaP .. | .ranAbs .. => True\n      | _ => False)\n    (κ : FQ 0 →+* ℂ) (hκ : RealK κ) :\n    ¬ ∃ g : M ((3 : ℝ) : ℂ), IsElementaryGerm ((3 : ℝ) : ℂ) g ∧\n      g′ = mk ((3 : ℝ) : ℂ) (fun z => (Complex.log z)⁻¹) (log_an3.inv log3_ne).meromorphicAt := by', 'theorem path_ac3b_log\n    (hcase : match runE (towerBuilderFQ 0) repT true eLog with\n      | .viaP .. | .ranAbs .. => True\n      | _ => False)\n    (κ : FQ 0 →+* ℂ) (hκ : RealK κ) :\n    (runE (towerBuilderFQ 0) repT true eLog).IntGerm κ ((3 : ℝ) : ℂ) (cS 3) :=', 'theorem eLi_S2bIn : S2bIn eLi := by', 'theorem eLi_germ (κ : FQ 0 →+* ℂ) :\n    eLi.eval ((algebraMap ℂ (M ((3 : ℝ) : ℂ))).comp κ) (cS 3) (X ((3 : ℝ) : ℂ)) =\n      mk ((3 : ℝ) : ℂ) (fun z => (Complex.log z)⁻¹) (log_an3.inv log3_ne).meromorphicAt := by', '#guard runEKind eLi == "viaP notElementary"', '#guard (runE (towerBuilderFQ 0) repT true eLi).isNotEl', '#guard runEKind eLog == "viaP integral"', '#guard runEKind eGen == "gen integral"', '#guard ansUnitB eGen', '#guard unitScalesB cert1', '#guard !unitScalesB cert2']]
 T2 = 'Test/Adr68Routes.lean'
 PATHS += [(T2, s) for s in ['theorem path_sq (p : XYkProblem) (hp : toXYk e = some p) (s : SqStored) (c : SqCert)\n    (hc : checkIndep (p.toSq s).P c.indep && checkSrcQ (p.toSq s) && checkAllComps (p.toSq s) c = true)\n    (hr : routeExpr6 pr pr2 prF0 prG0 e = .base (.base (.base (.base (.sq p hp s (.integral c hc)))))) :\n    ∃ (F₀ : ℂ → ℂ) (hF₀ : AnalyticAt ℂ F₀ ((1 / 2 : ℝ) : ℂ)),\n      (∀ᶠ t : ℝ in 𝓝 (1 / 2), F₀ t = (realValAt t e : ℂ)) ∧\n      ∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (ι : K →ₐ[ℂ] M ((1 / 2 : ℝ) : ℂ)),\n        (∀ a : K, ι a′ = (ι a)′) ∧ ∃ R : SqRealization (p.toSq s) ℂ K,\n          ι R.srcVal = mk _ F₀ hF₀.meromorphicAt ∧\n          ∀ ℓ, LogBranchesK (sqTerms ι R c) ℓ →\n            (logFormGerm (sqValue ι R c) (sqTerms ι R c) ℓ)′ = mk _ F₀ hF₀.meromorphicAt := by', 'theorem path_g0k (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (o : G0KOffer)\n    (w : G0KWitness (QF o.d)) (hc : checkParamK (p.toG0K o.s) w = true) (hs : checkSrcK (p.toG0K o.s) w = true)\n    (ic : IntegralCert (QF o.d)) (hi : checkIntegral (show Frac (QF o.d) from gOfK (p.toG0K o.s) w).1 ic = true)\n    (hr : routeExpr6 pr pr2 prF0 prG0 e = .base (.base (.base (.base (.g0k p hp hk o (.integral w hc hs ic hi)))))) :\n    ∃ (F₀ : ℂ → ℂ) (hF₀ : AnalyticAt ℂ F₀ ((1 / 2 : ℝ) : ℂ)),\n      (∀ᶠ t : ℝ in 𝓝 (1 / 2), F₀ t = (realValAt t e : ℂ)) ∧\n      ∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (_ : CharZero K)\n        (ι : K →ₐ[ℂ] M ((1 / 2 : ℝ) : ℂ)), (∀ a : K, ι a′ = (ι a)′) ∧ ∃ R : OrigRealizationK (p.toG0K o.s) ℂ K,\n          ι (R.srcVal (p.toG0K o.s).src.f) = mk _ F₀ hF₀.meromorphicAt ∧\n          ∀ ℓ, LogBranchesK (g0kTerms ι R ic) ℓ →\n            (logFormGerm (ι (R.ρ (ofRatFnK ic.v))) (g0kTerms ι R ic) ℓ)′ = mk _ F₀ hF₀.meromorphicAt := by', 'theorem path_g0f (inp : G0FInput) (c : G0FCert) (hc : checkG0F inp c = true)\n    (ics : List (Σ fa : Factor, CheckedIC fa))\n    (hr : routeExpr6 pr0 pr20 prFA prG0 eA = .base (.g0f inp (.integral c hc ics))) :\n    ∃ (F₀ : ℂ → ℂ) (hF₀ : AnalyticAt ℂ F₀ ((0 : ℝ) : ℂ)),\n      (∀ᶠ t : ℝ in 𝓝 0, F₀ t = (realValAt t eA : ℂ)) ∧\n      ∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (ι : K →ₐ[ℂ] M ((0 : ℝ) : ℂ)),\n        (∀ a : K, ι a′ = (ι a)′) ∧ ∃ R : G0FRealization inp ℂ K,\n          ι R.srcVal = mk _ F₀ hF₀.meromorphicAt ∧ ι (R.ev (Lvl.x 0)) = Risch.Analytic.X ((0 : ℝ) : ℂ) ∧\n          ∃ q ∈ ics, ∃ ρ : Lvl 0 →+* K, ρ q.1.W = R.srcVal ∧\n            ∀ ℓ, LogBranchesK (certTerms (ι.toRingHom.comp ρ) q.2.1) ℓ →\n              (logFormGerm (ι (ρ q.2.1.v)) (certTerms (ι.toRingHom.comp ρ) q.2.1) ℓ)′ = mk _ F₀ hF₀.meromorphicAt := by', '#guard tag6 (routeExpr6 pr pr2 prF0 prG0 e) == "sq integral"', '#guard tag6 (routeExpr6 pr pr2 prF0 prG0 e) == "g0k integral"', '#guard tag6 (routeExpr6 pr0 pr20 prFA prG0 eA) == "g0f integral"']]
 FILES = sorted({f for f, _ in PATHS})
@@ -150,6 +192,9 @@ def path_controls(texts):
          '      ∀ t ∈ (Set.univ : Set ℝ), ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = Complex.exp (z * z) := by'),
         ("path_rat_log's interval changed", 'let Z := {t ∈ Set.Ioo (-1 : ℝ) 1 |', 'let Z := {t ∈ Set.Ioo (-2 : ℝ) 2 |'),
         ("a #guard dropped", '#guard isIntegral (integrateRational fInv)\n', ''),
+        ("path_ac3a_li's germ changed (log z for 1/log z)",
+         '      g′ = mk ((3 : ℝ) : ℂ) (fun z => (Complex.log z)⁻¹) (log_an3.inv log3_ne).meromorphicAt := by',
+         '      g′ = mk ((3 : ℝ) : ℂ) (fun z => Complex.log z) log_an3.meromorphicAt := by'),
         ("path_g0x_branch's branch changed", '        ι (ρ P.F) = mk ((0 : ℝ) : ℂ) Fpos Fpos_an.meromorphicAt ∧',
          '        ι (ρ P.F) = mk ((0 : ℝ) : ℂ) (fun z => -Fpos z) negFpos_an.meromorphicAt ∧'),
     ]
@@ -211,7 +256,7 @@ def main():
     shutil.rmtree(work, ignore_errors=True)
     print(f"Adr68Statements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
           f"negative controls; path-test statement check passed ({len(PATHS)} statements and "
-          f"#guards), 4 negative controls)")
+          f"#guards), 5 negative controls)")
     return 0
 
 
