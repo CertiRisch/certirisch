@@ -7,7 +7,9 @@ The honest certificate for Bronstein's Example 2.8.1 (`∫₁² (x⁴ − 3x² +
 own answer is accepted; adversarial forgeries near it are refused (CLAUDE.md rule 9b): a root listed twice, a non-root,
 a wrong coefficient witness of `S`, a chain step with `G = 0`, a chain identity broken, a quotient witness off by a
 constant, a subdivision with a gap, points not increasing, an endpoint outside `(l, u)`, and a `v` witness whose
-denominator has a root in `[l, u]`. The definite integral from R2-I on the run, with the checker's answer pinned by
+denominator has a root in `[l, u]`. A tower generator (amendment §13): `eˣ/(e²ˣ + 1)` and `1/(x·(log²x + 1))`
+accepted; a generator not defined on the interval, an index naming another subterm, an index out of range, and `x`
+for a tower answer refused. The definite integral from R2-I on the run, with the checker's answer pinned by
 `#guard` (a stand-in: the kernel check of the run alone measured 25 GB, ADR 0069 §11.2).
 -/
 
@@ -96,9 +98,53 @@ theorem bronstein_definite (rc : RepCert) (o : RepOut) (h : repOf eB rc = .ok o)
   have := integrateExpr_definite eB rc o h c hc hr certB 1 2 hk
   simpa using this
 
+/-! ## A tower generator (amendment §13): `eˣ/(e²ˣ + 1)` (R-exp-81) and `1/(x·(log²x + 1))` (R-log-274) -/
+
+def e81 : Expr := .mul (.exp .x) (.inv (.add (.exp (.mul (.rat 2) .x)) (.rat 1)))
+def e274 : Expr := .inv (.mul .x (.add (.zpow (.log .x) 2) (.rat 1)))
+/-- `S = θ + 2Z`, roots `±i/2`, `(A, B) = (θ, ±1)`: one `div` step each. -/
+def rwT : RootW := ⟨[X', c' 2], [(0, 1/2), (0, -1/2)], [.div X', .div (-X')]⟩
+/-- Generator `eˣ` (the run's representation entry 1), on `(−3/2, 3/2)`. -/
+def cert81 : RiobooCert := ⟨some 1, (0, 1), [], [rwT], -3/2, 3/2, ptsN (-3/2) (3/2) 16, 30⟩
+/-- Generator `log x` (entry 1), on `(1/4, 4)`. -/
+def cert274 : RiobooCert := ⟨some 1, (0, 1), [], [rwT], 1/4, 4, ptsN (1/4) 4 64, 30⟩
+
+def chk (e : Expr) (cert : RiobooCert) (a b : ℚ) : Bool :=
+  match integrateExpr e with
+  | .ran _ o _ (.integral c _) => checkRioboo e o.vals c cert a b
+  | _ => false
+
+#guard chk e81 cert81 (-1) 1
+#guard chk e274 cert274 (1/2) 2
+-- the generator `log x` is not defined on `[−1, 4]`: refused (the generator's own conditions, and `e`'s)
+#guard !chk e274 { cert274 with l := -1, pts := ptsN (-1) 4 128 } (1/2) 2
+-- an index naming another subterm (`e²ˣ`): the witnesses no longer match
+#guard !chk e81 { cert81 with gen := some 4 } (-1) 1
+-- an index out of range
+#guard !chk e81 { cert81 with gen := some 20 } (-1) 1
+-- the generator `x` (no tower element) for a tower answer: the witnesses do not match
+#guard !chk e81 { cert81 with gen := none } (-1) 1
+
+/-- **Path test (R2-I on a tower answer).** `∫_{−1}^{1} eˣ/(e²ˣ + 1)` is the real form with Rioboo's arguments read
+at `g(x) = eˣ`, with the checker's answer pinned by the `#guard` above (a stand-in). -/
+theorem exp_definite (rc : RepCert) (o : RepOut) (h : repOf e81 rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e81 = .ran rc o h (.integral c hc)) (hk : checkRioboo e81 o.vals c cert81 (-1) 1 = true) :
+    ∫ x in ((-1 : ℚ) : ℝ)..((1 : ℚ) : ℝ), realValAt x e81 =
+      realForm c (vFn cert81 (gFn e81 o.vals cert81.gen)) (uFn c cert81 (gFn e81 o.vals cert81.gen))
+          (sFn c cert81 (gFn e81 o.vals cert81.gen))
+          (fun rs α x => -atanSum (psOf c cert81 rs α) (gFn e81 o.vals cert81.gen x)) 1 -
+        realForm c (vFn cert81 (gFn e81 o.vals cert81.gen)) (uFn c cert81 (gFn e81 o.vals cert81.gen))
+          (sFn c cert81 (gFn e81 o.vals cert81.gen))
+          (fun rs α x => -atanSum (psOf c cert81 rs α) (gFn e81 o.vals cert81.gen x)) (-1) := by
+  have := integrateExpr_definite e81 rc o h c hc hr cert81 (-1) 1 hk
+  simpa using this
+
 end Risch.Analytic.A6r.TestsR2
 
 #print axioms Risch.Analytic.A6r.TestsR2.bronstein_definite
+#print axioms Risch.Analytic.A6r.TestsR2.exp_definite
+#print axioms Risch.Analytic.A6r.realForm_rioboo_integral_comp
 #print axioms Risch.Analytic.A6r.integrateExpr_definite
 #print axioms Risch.Analytic.A6r.checkChain_sound
 #print axioms Risch.Analytic.A6r.checkRoots_sound
