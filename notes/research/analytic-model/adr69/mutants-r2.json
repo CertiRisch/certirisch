@@ -1,0 +1,84 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-r2/Risch/Analytic/RiobooCheck.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-r2/Test/Adr69R2.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "C1 checkChain div without B ≠ 0",
+   "old": "  | A, B, .div P => if B ≠ 0 ∧ A = P * B then some [P] else none",
+   "new": "  | A, B, .div P => if A = P * B then some [P] else none"
+  },
+  {
+   "name": "C2 checkChain step without the Bézout identity",
+   "old": "    if G ≠ 0 ∧ A = G * qa ∧ B = G * qb ∧ B * D - A * C = G ∧ A * D + B * C = P * G then",
+   "new": "    if G ≠ 0 ∧ A = G * qa ∧ B = G * qb ∧ A * D + B * C = P * G then"
+  },
+  {
+   "name": "C3 checkChain step without G ≠ 0",
+   "old": "    if G ≠ 0 ∧ A = G * qa ∧ B = G * qb ∧ B * D - A * C = G ∧ A * D + B * C = P * G then",
+   "new": "    if A = G * qa ∧ B = G * qb ∧ B * D - A * C = G ∧ A * D + B * C = P * G then"
+  },
+  {
+   "name": "C4 checkRoots without distinctness",
+   "old": "  decide rts.Nodup && rts.length == R.natDegree && rts.all fun u => gEval R u == (0, 0)",
+   "new": "  rts.length == R.natDegree && rts.all fun u => gEval R u == (0, 0)"
+  },
+  {
+   "name": "C5 checkRoots without the root test",
+   "old": "  decide rts.Nodup && rts.length == R.natDegree && rts.all fun u => gEval R u == (0, 0)",
+   "new": "  decide rts.Nodup && rts.length == R.natDegree"
+  },
+  {
+   "name": "C6 checkRootW without the coefficient witnesses",
+   "old": "    (List.range w.qs.length).all (fun k => decide (rs.S.coeff k = polyIn θ (w.qs.getD k 0))) &&",
+   "new": "    true &&"
+  },
+  {
+   "name": "C7 checkRioboo without v's witness",
+   "old": "  decide (c.v = polyIn θ cert.v.1 / polyIn θ cert.v.2) &&",
+   "new": "  true &&"
+  },
+  {
+   "name": "C8 checkRioboo without l < a, b < u",
+   "old": "  decide (cert.l < a ∧ a < cert.u ∧ cert.l < b ∧ b < cert.u) &&",
+   "new": "  true &&"
+  },
+  {
+   "name": "C9 checkRioboo without the subdivision check",
+   "old": "  checkSubdiv cert.pts cert.l cert.u &&",
+   "new": "  true &&"
+  },
+  {
+   "name": "C10 checkRioboo without the no-root checks",
+   "old": "    (nonzeroPolys cert).all (fun q => noRootOn cert.prec q s p.1 p.2) &&",
+   "new": "    true &&"
+  },
+  {
+   "name": "C11 checkRioboo without the generator check",
+   "old": "  checkGen e vals cert.gen &&",
+   "new": "  true &&"
+  },
+  {
+   "name": "C12 checkRioboo without the generator's conditions",
+   "old": "    e.conditions.all (fun cd => Risch.Interval.checkRealAt cert.prec I cd) &&\n    s.conditions.all (fun cd => Risch.Interval.checkRealAt cert.prec I cd))",
+   "new": "    e.conditions.all (fun cd => Risch.Interval.checkRealAt cert.prec I cd) &&\n    true)"
+  },
+  {
+   "name": "C13 noRootOn accepting negB only",
+   "old": "  Risch.Interval.posB I || Risch.Interval.negB I",
+   "new": "  Risch.Interval.posB I || true"
+  },
+  {
+   "name": "C14 checkSubdiv without increasing points",
+   "old": "  pts.head? == some l && pts.getLast? == some u && (pairs pts).all fun p => decide (p.1 < p.2)",
+   "new": "  pts.head? == some l && pts.getLast? == some u"
+  }
+ ]
+}

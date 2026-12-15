@@ -1,0 +1,21 @@
+proofs sorried (rule 12): 33; kept: ['mem_le_last (equations)', 'pairs_cover (equations)']
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (17.8 s, peak 5591 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (20.7 s, peak 5668 MB)
+C1 checkChain div without B ≠ 0: 0 #guard failures, 4 other errors -> caught (proofs on)
+C2 checkChain step without the Bézout identity: 1 #guard failures, 1 other errors -> caught (proofs on)
+C3 checkChain step without G ≠ 0: 0 #guard failures, 1 other errors -> caught (proofs on)
+C4 checkRoots without distinctness: 1 #guard failures, 1 other errors -> caught (proofs on)
+C5 checkRoots without the root test: 1 #guard failures, 5 other errors -> caught (proofs on)
+C6 checkRootW without the coefficient witnesses: 2 #guard failures, 1 other errors -> caught (proofs on)
+C7 checkRioboo without v's witness: 1 #guard failures, 1 other errors -> caught (proofs on)
+C8 checkRioboo without l < a, b < u: 1 #guard failures, 2 other errors -> caught (proofs on)
+C9 checkRioboo without the subdivision check: 1 #guard failures, 1 other errors -> caught (proofs on)
+C10 checkRioboo without the no-root checks: 1 #guard failures, 2 other errors -> caught (proofs on)
+C11 checkRioboo without the generator check: 1 #guard failures, 1 other errors -> caught (proofs on)
+C12 checkRioboo without the generator's conditions: 0 #guard failures, 2 other errors -> caught (proofs on)
+C13 noRootOn accepting negB only: 1 #guard failures, 1 other errors -> caught (proofs on)
+C14 checkSubdiv without increasing points: 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 14 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0
