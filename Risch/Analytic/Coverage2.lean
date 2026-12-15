@@ -763,16 +763,15 @@ theorem mem_algJumpLattice {a : AlgAntider2} (k : Fin (flat a).length → ℤ) :
 
 /-! ## AC-2a -/
 
-/-- **AC-2a-S.** An answer holding in every realization is, along A8-B's branch continued on `J` (an open interval
-free of real zeros of `T` and of `den`), one antiderivative of the integrand on all of `J`, up to locally constant
-jumps in `algJumpLattice a` across the excluded set, which is closed and discrete in `J`. -/
-theorem algAnti_interval {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C = some T)
-    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J) (hTJ : ∀ t ∈ J, polyFn T t ≠ 0)
+/-- **AC-2a core (proof refactor, ADR 0068 §15.3).** AC-2a-S's argument for any `Y` analytic at every point of `J`
+whose germ at every point of `J` is a branch, with a base point `t₀ ∈ J` for the FTC. -/
+theorem algAnti_core {inp : AlgInput} (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J)
     (hdenJ : ∀ t ∈ J, polyFn inp.den t ≠ 0) (a : AlgAntider2)
     (h : ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
       [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L), (AlgResult2.integral a).Holds R)
-    {t₀ : ℝ} (ht₀ : t₀ ∈ J) (c : ℂ) (hc : c ^ inp.C.n = polyFn T t₀) :
-    let Y := branchFn T inp.C.n t₀ c
+    {Y : ℂ → ℂ} (hYA : ∀ t ∈ J, AnalyticAt ℂ Y (t : ℂ))
+    (hYB : ∀ t (ht : t ∈ J), CurveBranch (t : ℂ) inp (mk (t : ℂ) Y (hYA t ht).meromorphicAt))
+    {t₀ : ℝ} (ht₀ : t₀ ∈ J) :
     let Z := exclAlg a Y J
     (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
     ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (gFn inp Y t) t) ∧
@@ -781,10 +780,7 @@ theorem algAnti_interval {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C =
         ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z,
           (F t₂ - algAntiFn a Y ℓ t₂) - (F t₁ - algAntiFn a Y ℓ t₁) ∈ algJumpLattice a := by
   classical
-  intro Y Z
-  have hYA : ∀ t ∈ J, AnalyticAt ℂ Y (t : ℂ) := fun t ht => branchFn_analytic hJc hTJ _ ht₀ c ht
-  have hYB : ∀ t (ht : t ∈ J), CurveBranch (t : ℂ) inp (mk (t : ℂ) Y (hYA t ht).meromorphicAt) :=
-    fun t ht => branchFn_branch hT hJc hTJ ht₀ c hc ht
+  intro Z
   have hF : ∀ t (ht : t ∈ J), _ := fun t ht =>
     letI := branchDiff (t : ℂ) (hYB t ht)
     holds_fun (hYA t ht) (hYB t ht) a (h ℂ _ (germReal (t : ℂ) inp _ (hYB t ht)))
@@ -880,15 +876,34 @@ theorem algAnti_interval {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C =
     exact mem_algJumpLattice k
   exact cross_globalC hJo hJc hFd hZd hRd (algJumpLattice a) hjump
 
-/-- **AC-2a-E.** The hypotheses can be met: continuous logarithms exist on every such `J`. -/
-theorem algLogs_exist {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C = some T)
+/-- **AC-2a-S.** An answer holding in every realization is, along A8-B's branch continued on `J` (an open interval
+free of real zeros of `T` and of `den`), one antiderivative of the integrand on all of `J`, up to locally constant
+jumps in `algJumpLattice a` across the excluded set, which is closed and discrete in `J`. -/
+theorem algAnti_interval {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C = some T)
     (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J) (hTJ : ∀ t ∈ J, polyFn T t ≠ 0)
-    (a : AlgAntider2) {t₀ : ℝ} (ht₀ : t₀ ∈ J) (c : ℂ) (hc : c ^ inp.C.n = polyFn T t₀) :
-    ∃ ℓ, ContLogAlg a (branchFn T inp.C.n t₀ c) J (exclAlg a (branchFn T inp.C.n t₀ c) J) ℓ := by
+    (hdenJ : ∀ t ∈ J, polyFn inp.den t ≠ 0) (a : AlgAntider2)
+    (h : ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+      [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L), (AlgResult2.integral a).Holds R)
+    {t₀ : ℝ} (ht₀ : t₀ ∈ J) (c : ℂ) (hc : c ^ inp.C.n = polyFn T t₀) :
+    let Y := branchFn T inp.C.n t₀ c
+    let Z := exclAlg a Y J
+    (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+    ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (gFn inp Y t) t) ∧
+      ∀ ℓ, ContLogAlg a Y J Z ℓ →
+        (∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t, F y - algAntiFn a Y ℓ y = F t - algAntiFn a Y ℓ t) ∧
+        ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z,
+          (F t₂ - algAntiFn a Y ℓ t₂) - (F t₁ - algAntiFn a Y ℓ t₁) ∈ algJumpLattice a := by
+  intro Y
+  exact algAnti_core J hJo hJc hdenJ a h (Y := Y) (fun t ht => branchFn_analytic hJc hTJ _ ht₀ c ht)
+    (fun t ht => branchFn_branch hT hJc hTJ ht₀ c hc ht) ht₀
+
+/-- **AC-2a-E core (proof refactor, ADR 0068 §15.3).** Continuous logarithms exist along any `Y` analytic at every
+point of `J`. -/
+theorem algLogs_core (J : Set ℝ) (hJo : IsOpen J) (a : AlgAntider2) {Y : ℂ → ℂ}
+    (hYA : ∀ t ∈ J, AnalyticAt ℂ Y (t : ℂ)) :
+    ∃ ℓ, ContLogAlg a Y J (exclAlg a Y J) ℓ := by
   classical
-  set Y := branchFn T inp.C.n t₀ c
   set Z := exclAlg a Y J
-  have hYA : ∀ t ∈ J, AnalyticAt ℂ Y (t : ℂ) := fun t ht => branchFn_analytic hJc hTJ _ ht₀ c ht
   -- `J \ Z` is open: its conditions are open conditions on continuous functions
   have hcont : ∀ p ∈ flat a, ∀ t ∈ J \ Z, ContinuousAt (fun s : ℝ => argF Y p s) t := by
     rintro p hp t ⟨htJ, htZ⟩
@@ -934,6 +949,15 @@ theorem algLogs_exist {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C = so
   choose ℓ' hℓ' using hex
   refine ⟨fun b ρ cu => ℓ' (b, ρ, cu), fun b hb ρ hρ cu hcu => ?_⟩
   exact hℓ' (b, ρ, cu) (mem_flat.2 ⟨hb, hρ, hcu⟩)
+
+/-- **AC-2a-E.** The hypotheses can be met: continuous logarithms exist on every such `J`. -/
+theorem algLogs_exist {inp : AlgInput} {T : PQ} (hT : Risch.G5.superF inp.C = some T)
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J) (hTJ : ∀ t ∈ J, polyFn T t ≠ 0)
+    (a : AlgAntider2) {t₀ : ℝ} (ht₀ : t₀ ∈ J) (c : ℂ) (hc : c ^ inp.C.n = polyFn T t₀) :
+    ∃ ℓ, ContLogAlg a (branchFn T inp.C.n t₀ c) J (exclAlg a (branchFn T inp.C.n t₀ c) J) ℓ := by
+  have _hT := hT
+  have _hc := hc
+  exact algLogs_core J hJo a fun t ht => branchFn_analytic hJc hTJ _ ht₀ c ht
 
 /-! ## AC-2a-M: the milestones -/
 

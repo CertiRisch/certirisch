@@ -436,7 +436,7 @@ parametric towers at real `κ` (A6a's `run_gens`, for `FQ`). **Size:** 800–1,5
 | **A6d-2** (T7's (b)): the trig route through G0/Hyp/HypB/HypK on intervals | blocked on A6e | A6e composed with A6d-1 (ADR 0066 §4.4) | 700–1,300 after A6e |
 | **trig mixed with `exp`/`log`** (T6′) | blocked | needs a coherent choice of A5b's realization across points (ADR 0066 §17.7) | not scoped |
 | **`integrateC` crossing** (T4) | later (unblocked) | an A6c analogue for candidates' log terms | 400–800 |
-| **A8-B′** (branch existence on class-P plane curves) | **done** (ADR 0067 §21; merged `6f0301c5`, 2026-12-15) | the lead's ADR 0067 decision (3). AC-2a's extension to milestone 4's class-P part is AC-2a-P, drafted in §15 | AC-2a-P: 290–550 (§15.7) |
+| **A8-B′** (branch existence on class-P plane curves) | **done** (ADR 0067 §21; merged `6f0301c5`, 2026-12-15) | the lead's ADR 0067 decision (3). AC-2a's extension to milestone 4's class-P part is AC-2a-P (§15, built §16) | AC-2a-P: 290–550 (§15.7) |
 | **class C** (T15) | blocked until class C has answers | A8-G's `germ_holds` is curve-generic and applies as soon as class C's `AlgResult2` answers exist; it also needs A8-B′ | small once answers exist (instances only) |
 | **`integrateK` (a) on general number fields** | later (option) | `kbridge` over `σ : K →+* ℂ` | 300–600 |
 | **AC-3a on out-of-class rescaled answers** | not covered (the lead, 2026-12-14, option (a)) | a certificate with a rescaled exp generator (`genE` scale `d ≥ 2`) has its generator `e^{a/d}` outside the values field: e.g. `e^{2x}` in the field and `e^{x}` not. The values-field restriction then fails `CertInA`'s division clause (§12.1), and no other structure on the values field repairs it. In class the builder never rescales (`reached_scale`), so this affects only out-of-class answers. Unblocked by the fallback (§12.2 (b)): soundness on fields algebraic over the values field, which touches S2b's proofs | 1,000 or more |
@@ -1397,3 +1397,55 @@ The lead (2026-12-15) asked for a non-superelliptic class-P path test (a curve w
 Library 150–300 (the core refactor moves about 120 existing lines; new: `algAnti_along`, `algLogs_exist_along`,
 `interval_M4_along`, `interval_M4_sep`), tests 60–120, statement check 50–80, script rows 30–50: **290–550**; stop
 rule (upper + 15%) **630**.
+
+## 16. AC-2a-P: build log (2026-12-15; branch `adr68-ac2ap-build`)
+
+The lead (2026-12-15): "AC-2a-P signed off: algAnti_along, algLogs_exist_along, interval_M4_along, interval_M4_sep as
+in ADR 0068 §15, and the proof refactor of algAnti_interval and algLogs_exist (statements unchanged). Build it."
+
+### 16.1 What was built
+
+- **Refactor** (`Risch/Analytic/Coverage2.lean`): `algAnti_core` (AC-2a-S's argument for any `Y` with `hYA` analytic
+  at every point of `J`, `hYB` a branch at every point of `J`, and an FTC base point `t₀ ∈ J`) and `algLogs_core`
+  (`hYA` only). `algAnti_interval` and `algLogs_exist` are now instances of them; their statements are unchanged
+  (checked by the existing `Test/Adr68Statements.lean` copies, `type_of%` and `#same_binders`). `algLogs_exist`'s now
+  unused `hT`, `hc` are kept (statement unchanged) and named with `have _hT := hT` against the linter.
+- **AC-2a-P** (`Risch/Analytic/Coverage2P.lean`, new; imported from `Risch.lean`): the four statements of §15.2,
+  verbatim. `algAnti_along`: `J = ∅` by cases (every clause vacuous), otherwise `algAnti_core` with `(hY t ht).1` and
+  `curveBranch_of_along`. `algLogs_exist_along`: `algLogs_core`. `interval_M4_along`: as `interval_M4_S3`, through
+  `completeOn_M4.sound`. `interval_M4_sep`: as in the draft.
+- **Tests** (`Test/Adr68.lean`, section "Stage AC-2a-P"): §15.5's path test on `y³ + xy + x³ − 1` over `ℝ`
+  (`path_M4_C5`), with `fibreC_C5`, `C5_sep`, `den_ne`, `root0` and both `#guard`s, plus **`path_logs_C5`** (new
+  since the draft: non-vacuity of AC-2a-P-E along the path's branch). First placed in a new `Test/Adr68P.lean`, then
+  moved into `Test/Adr68.lean`, because `test_adr68_statements.py`'s path controls read that file: covering a second
+  file would have changed the script's logic.
+- **Stand-in (checklist item 6):** `path_M4_C5`'s answer `integrateM4 inpY5 = .integral a` is a hypothesis, pinned
+  by `#guard match integrateM4 inpY5 with | .integral a => a.blocks.isEmpty | _ => false` (as AC-3's path tests).
+- **Statement check** (rows only, reported here as the trust-base rule requires): `Test/Adr68Statements.lean`
+  namespace `Adr68Check2P` with copies of the four statements; `scripts/test_adr68_statements.py` with 7 PERTURB rows
+  (AC-2a-P-S with `BranchAlong` weakened to analyticity, and without `hdenJ`; AC-2a-P-E with `Z = ∅`; AC-2a-P-M with
+  `2g`, and with `Y` explicit; AC-2a-P-C without `hsep`, and with `Y t₀ = c + 1`; the reasons in each row, from
+  §15.4), 7 path pins (`path_M4_C5`, `path_logs_C5`, `C5_sep`, `C5`, `inpY5`, two `#guard`s) and one path control
+  (`path_M4_C5`'s answer hypothesis read through `integrateM3`). The printed control count changed from 5 to 6.
+- **Lemma map:** RISCH-0068-12.
+
+### 16.2 Checks (as run)
+
+| check | command | result |
+|---|---|---|
+| full build | `lake build` | Build completed successfully (6239 jobs) |
+| axioms of the new and refactored theorems | `#print axioms` (scratch file) | `algAnti_along`, `algLogs_exist_along`, `interval_M4_along`, `interval_M4_sep`, `algAnti_interval`, `algLogs_exist`: [propext, Classical.choice, Quot.sound] |
+| tests | `lake env lean -DautoImplicit=false Test/Adr68.lean` | 21 s; no errors; the 4 warnings are those of main's copy (lines 259, 312); the 4 new `#print axioms` lines standard |
+| statement check | `python3 scripts/test_adr68_statements.py` | "2 positive, 49 negative controls; path-test statement check passed (41 statements and #guards), 6 negative controls", rc 0, 4m26s (`stmt-ac2ap.out`) |
+| mutation | `heavy_run.sh --light python3 scripts/mutate_common.py notes/research/analytic-model/ac2ap/mutants-ac2ap.json --root .` | exit 0; BASE clean; proofs-on summary **6 caught**, 0 survivors (`mut-ac2ap.out`) |
+| lemma map | `python3 scripts/check_lemma_map.py` | passed (435 proved rows, 0 warnings) |
+| imports | `python3 scripts/check_imports.py` | passed (2191 files) |
+| axiom audit | `scripts/check_axioms.sh` | passed (45291 declarations) |
+
+Mutants (statement mutations of `Coverage2P.lean`, proofs on): P1 `BranchAlong` weakened to analyticity, P2 without
+`hdenJ`, P3 `2g`, P4 without `hsep`, P5 `Y t₀ = c + 1`, P6 `Z = ∅`; all caught.
+
+### 16.3 Size
+
+325 lines added, 18 deleted (`Risch`, `Test`, `scripts`, lemma map), against the estimate 290–550 and the stop
+rule 630.
