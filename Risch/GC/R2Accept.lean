@@ -199,7 +199,7 @@ section Phi
 
 open Risch.GC.K
 
-variable [CharZero K] (C : Curve K)
+variable (C : Curve K)
 
 /-- `t^{−E}` in `FF C.atInf`. -/
 noncomputable def tInvE : FF C.atInf := AdjoinRoot.of C.atInf.toPolyK (((RatFunc.X : RatFunc K) ^ C.infExp)⁻¹)
@@ -292,7 +292,7 @@ section Delta
 
 open Risch.GC.K
 
-variable [CharZero K] (C : Curve K)
+variable (C : Curve K)
 
 local notation "κ" => algebraMap (Polynomial K) (RatFunc K)
 local notation "tp" => CPolynomial.toPoly
@@ -414,7 +414,7 @@ lemma isIntegral_of_idem {R S : Type*} [CommRing R] [Nontrivial R] [CommRing S] 
   ⟨Polynomial.X ^ 2 - Polynomial.X, Polynomial.monic_X_pow_sub (by rw [Polynomial.degree_X]; norm_num), by
     rw [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_X, pow_two, he.eq, sub_self]⟩
 
-variable [CharZero K]
+
 
 /-- **The degree bound at infinity.** If `w(0) ≠ 0` and `w·e(1/t)·t^{−d}` is a polynomial in `t`, then
 `deg e + d ≤ 0` (for `e ≠ 0`). -/

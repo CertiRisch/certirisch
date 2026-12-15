@@ -19,7 +19,7 @@ set_option linter.unusedSectionVars false
 
 namespace Risch.GC.K
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K]
 
 local notation "ι" => algebraMap (Polynomial K) (RatFunc K)
 local notation "tp" => CPolynomial.toPoly
