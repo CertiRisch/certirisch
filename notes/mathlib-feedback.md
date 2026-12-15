@@ -127,6 +127,10 @@ why we use CompPoly at all.
 - **Cost:**
   - A degree-4 gcd over `ℚ(x)` went from 33 s to 171 ms.
   - Fix (A)'s prototype is 10–60× faster on the slow inputs.
+  - Known-debt 44's scoping (2026-12-15, `notes/2026-12-15-debt44-absirr-profile.md` §3, F4): `/` over `ℚ`,
+    degree 33 by 11, ~200-bit coefficients: 11 ms per call, against 0.26 ms for plain array long division (43×);
+    `%` is the same. The quotient loop (`divModByMonicAux.go`) multiplies by `X.pow k` in full at every step.
+    Not yet worked around in `Risch/` (proposed there as a `@[csimp]`).
 - **Note:** Mathlib's `EuclideanDomain.gcd` on `Polynomial` has the same structure, but it is
   noncomputable, so the point is moot there.
 

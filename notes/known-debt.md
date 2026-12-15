@@ -1018,6 +1018,13 @@ entry.
   `~/scratch/adr65/c5b/t/P2.lean`), so C5b's tests use a quartic where it finishes. **This blocks practical class C use
   on ordinary nodal quartics, and should be fixed before class C is announced** (lead, 2026-12-15). The fix is to be
   estimated when convenient; no build now.
+- **Update (2026-12-15, scoping, `notes/2026-12-15-debt44-absirr-profile.md`):** the 20+ min are the (c4′) chain:
+  `spanBasis` diagonalizes the products exactly and its coefficients explode (57,000 bits by step 7), although every
+  product is ≡ 0 mod `p`. With chain levels `Iʲ + pΛ` the nodal quartic's run takes 17 s and the cuspidal quartic's
+  13 s, and every certificate passes the unchanged checkers. Further fixes measured: D1's multipliers computed once
+  (14×, proved-equal candidate), fast division (43× on division, 2× inside D1). The `n = 5` curve also needs a fix to
+  D1's own coefficient growth. The note has the proposed fixes with size estimates (required core: 190–400 lines) and
+  the certificate route's timings on eleven curves (`checkAccept` ≤ 0.5 s on every curve that finished).
 
 ## 45. C2's place producer is slow on large fibres: witness conversion into one `K[z]/(μ)` (measured on the PARI prototype)
 
