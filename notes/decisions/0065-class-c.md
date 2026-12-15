@@ -4719,3 +4719,80 @@ pinning the headline at the end of C5c-1 for the lead's sign-off.
 **Ordering:** C5c-1 goes before the C1–C5a body-pinning follow-up, as proposed.
 
 §19 merges docs-only, and C5c-1's build starts.
+
+### 19.17 C5c-1 build (branch `adr65-c5c1`, 2026-12-15): built; the headline and the pin await the lead's sign-off
+
+**Commits:** `997b7463` (D-C5c-1), `d4b49551` (L0), `a89f567c` (the C5c definitions and the reduced curve's
+instances), the test file, and `11275c15` (the pin, for sign-off).
+
+**D-C5c-1 as built.**
+- GC/K's sections take `[PerfectField K]` in place of `[CharZero K]`.
+- Declarations that use the Dedekind instances take `[Algebra.IsSeparable (RatFunc K) (FF C)]`.
+- `Risch/GC/K/Sep.lean` has two instances:
+  - `sep_of_charZero`, a global instance from `CharZero`, so every characteristic-0 call site is unchanged;
+  - `sep_atInf`, the transfer to the chart at infinity, through `x ↦ 1/x` (`sigE`) and S5, via Mathlib's
+    `Algebra.IsSeparable.of_equiv_equiv`.
+
+**Three departures from §19.2's wording, approved by the lead (2026-12-15).**
+1. **`PerfectField`.** `Ideal.lean`'s `ev2_derivative_ne` needs "an irreducible polynomial over `K` is separable"
+   (now `PerfectField.separable_of_irreducible`). `𝔽_p` and `𝔽̄_p` are perfect.
+2. **`phiInf` and its users choose from `atInf_equiv_any`** instead of `atInf_equiv`, which keeps its pinned
+   `[CharZero K]`. The value is the same by proof irrelevance, and ADR 0057's body pin passes.
+3. **ADR 0057's pinned `phiInf_unique` and `fibre_complete_atInf`** picked up the new binders, so the general
+   versions are now `…_sep`, and the pinned names are wrappers whose text is byte-identical to the pinned text.
+
+§19.4 had checked only ADR 0065's pins. Running every statement check found these two, in ADR 0057.
+
+**L0** (`Risch/GC/K/SepCert.lean`): `isSeparable_of_checkMaxAt` and `isSeparable_of_checkMax`, by `discr_bK`,
+`Algebra.trace_eq_zero_of_not_isSeparable` and `Matrix.det_zero`.
+
+**The C5c definitions** (`Risch/GC/C5c/Defs.lean`).
+- `Kbar p = AlgebraicClosure (ZMod p)` with classical equality.
+- `redCurve` and `redBasis` use C1's `CM.mapC` and `CM.mapB`. They replace the design's `Curve.mapF`, so there is
+  no new map definition.
+- `placeDeg` and `Divisor.deg` follow class P's `cntP`.
+- `genusC`.
+- `redDiv` by D-C5c-2 (a):
+  - `redIdeal P` is the ideal of `OC C̄` spanned by the reductions of the `ℤ[x]`-lattice elements `Σ cᵢ bᵢ`
+    with `v_P < 1`;
+  - `redIdealInf P` is the same with `Bi` on `C.atInf` through `phiInf`;
+  - `factorsFin` and `factorsInf` read the prime factors with multiplicity, the latter only over `t = 0`;
+  - `redPlace` is the sum of the two charts;
+  - `redDiv` is linear.
+
+**The reduced curve's instances** (`Risch/GC/C5c/RedInst.lean`).
+- `fact_redCurve` comes from C5a-S1 and `toPoly_mapC`, with Gauss for monic `F`.
+- `sep_redCurve` comes from the reduced `checkMax`, `checkMax_map` (to `𝔽̄_p`) and L0.
+
+**The headline (D-C5c-5), for sign-off.** `torsion_iff_red_C` elaborates against the built definitions, with
+`sorry` in scratch only. The frozen copy is `~/scratch/adr65/c5c/draft-v1-frozen/Headline.lean`, sha256
+`77974a1d…`. The text is §19.7's, with these refinements:
+- the reduced curve's instances are instance hypotheses, which callers discharge by `fact_redCurve` and
+  `sep_redCurve` (both Props, so rule 9c holds);
+- `hdeg` is `Divisor.deg C D = 0`;
+- `hred` is `∃ φ, PrincipalRel (redCurve p C) (N • redDiv p C B Bi D) 0 φ`.
+
+**Checks as run** (every Lean run under `heavy_run.sh --light scripts/capped.sh 16384`, with time limits):
+
+| check | result |
+|---|---|
+| `lake build` | green, 6271 jobs |
+| all 67 `Test/*Statements*.lean` | pass. The first run had 66 passing; ADR 0057's two were fixed by item 3 |
+| `Test/Adr65Statements.lean` with the pin | compiles |
+| `scripts/test_adr65_statements.py` | passed: 2 positive, 108 negative controls (16 new), 15 m 34 s |
+| `Test/Adr65C5c1.lean` | passes, 1 m 37 s, 4.07 GB peak. Two mutants (the char-3 determinant guard and `!good 3 C3`) fail at their guards |
+| axioms | `sep_of_charZero`, `sep_atInf`, `isSeparable_of_checkMax`, `fact_redCurve`, `sep_redCurve`, `phiInf_unique`, `fibre_complete_atInf`, `redDiv`, `ckPrime`: `propext`, `Classical.choice`, `Quot.sound` only |
+| `check_imports.py` | passed |
+
+What `Test/Adr65C5c1.lean` covers:
+- the instances over `ℚ` and `ZMod 5`;
+- a negative control showing no separability instance over `ZMod 5` without the hypothesis;
+- §19.3's four curves;
+- the `y³ − x` forgery: over `ZMod 3` the trace determinant is 0 and the forged `a = w = 1` is rejected; over
+  `ZMod 5` the honest control is nonzero.
+
+**Size.** 452 library lines (+452/−125 over 31 files), 89 test lines and 171 trust-base lines, about 710 in all.
+§19.12 estimated 500–1,200, with a stop rule at 1,560.
+
+**Not yet done:** the gate, which comes with C5c-2 to C5c-5 (§19.12 gates C5c-1 alone because it touches GC/K;
+the lead decides).
