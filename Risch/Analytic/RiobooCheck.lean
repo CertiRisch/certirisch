@@ -434,6 +434,57 @@ theorem find_zip {α β : Type*} (l : List α) (l' : List β) (hl : l.length = l
   | some p =>
     exact ⟨p, rfl, List.mem_of_find?_eq_some hf, by simpa using List.find?_some hf⟩
 
+
+/-- The germ of a quotient of witnesses, with its real representative. -/
+theorem quot_germ {n : ℕ} {t : ℝ} (φ : Lvl n →+* M (t : ℂ)) (hx : φ (Lvl.x n) = X (t : ℂ)) (q₁ q₂ : Poly ℚ)
+    (h₂ : evalR q₂ t ≠ 0) :
+    ∃ g : ℂ → ℂ, ∃ hg : AnalyticAt ℂ g t, φ (polyLvl n q₁ / polyLvl n q₂) = mk (t : ℂ) g hg.meromorphicAt ∧
+      ∀ s : ℝ, (((evalR q₁ s / evalR q₂ s : ℝ)) : ℂ) = g s := by
+  obtain ⟨h1, e1⟩ := polyLvl_germ φ hx q₁
+  obtain ⟨h2, e2⟩ := polyLvl_germ φ hx q₂
+  have h2t : evalC q₂ (t : ℂ) ≠ 0 := by rw [evalC_ofReal]; exact_mod_cast h₂
+  refine ⟨fun z => evalC q₁ z / evalC q₂ z, h1.div h2 h2t, ?_, fun s => by simp [evalC_ofReal]⟩
+  rw [map_div₀, e1, e2, div_eq_mul_inv, mk_inv _ h2 h2t, mk_mul, mk_eq_mk]
+  exact Filter.Eventually.of_forall fun z => by simp [div_eq_mul_inv]
+
+/-- Finite sums of germs. -/
+theorem mk_finset_sum {z₀ : ℂ} (s : Finset ℕ) (f : ℕ → ℂ → ℂ) (hf : ∀ k, AnalyticAt ℂ (f k) z₀)
+    (hS : AnalyticAt ℂ (fun z => ∑ k ∈ s, f k z) z₀) :
+    ∑ k ∈ s, mk z₀ (f k) (hf k).meromorphicAt = mk z₀ (fun z => ∑ k ∈ s, f k z) hS.meromorphicAt := by
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [Finset.sum_empty, show (0 : M z₀) = mk z₀ (fun _ => 0) (MeromorphicAt.const 0 z₀) from rfl, mk_eq_mk]
+    exact Filter.Eventually.of_forall fun z => by simp
+  | insert k s hk ih =>
+    have hS' : AnalyticAt ℂ (fun z => ∑ j ∈ s, f j z) z₀ := Finset.analyticAt_fun_sum s fun j _ => hf j
+    rw [Finset.sum_insert hk, ih hS', mk_add, mk_eq_mk]
+    exact Filter.Eventually.of_forall fun z => by simp [Finset.sum_insert hk]
+
+/-- `S(α)` read through `φ`, by `S`'s coefficients. -/
+theorem rootArg_coeffs {n : ℕ} {z₀ : ℂ} (φ : Lvl n →+* M z₀) (rs : RootSumX n) (α : ℂ) :
+    rootArg z₀ φ rs α = ∑ k ∈ Finset.range (rs.S.natDegree + 1),
+      φ (rs.S.coeff k) * algebraMap ℂ (M z₀) α ^ k := by
+  rw [rootArg, Polynomial.eval_eq_sum_range' (n := rs.S.natDegree + 1)
+    (lt_of_le_of_lt Polynomial.natDegree_map_le
+      (by rw [← CompPoly.CPolynomial.natDegree_toPoly]; exact Nat.lt_succ_self _))]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [Polynomial.coeff_map, CompPoly.CPolynomial.coeff_toPoly]
+
+
+theorem mem_nonzero_v (cert : RiobooCert) : cert.v.2 ∈ nonzeroPolys cert := by simp [nonzeroPolys]
+
+theorem mem_nonzero_log {cert : RiobooCert} {w : Poly ℚ × Poly ℚ} (hw : w ∈ cert.logs) :
+    w.1 ∈ nonzeroPolys cert ∧ w.2 ∈ nonzeroPolys cert := by
+  constructor <;>
+  · simp only [nonzeroPolys, List.mem_append, List.mem_flatMap]
+    exact Or.inl (Or.inr ⟨w, hw, by simp⟩)
+
+theorem mem_nonzero_root {cert : RiobooCert} {w : RootW} (hw : w ∈ cert.rootW) {r : ℚ × ℚ} (hr : r ∈ w.roots) :
+    (if r.2 = 0 then partA w.qs r else partA w.qs r * partA w.qs r + partB w.qs r * partB w.qs r) ∈
+      nonzeroPolys cert := by
+  simp only [nonzeroPolys, List.mem_append, List.mem_flatMap, List.mem_map]
+  exact Or.inr ⟨w, hw, r, hr, rfl⟩
+
 open Classical in
 /-- The representative of `v`. -/
 noncomputable def vFn (cert : RiobooCert) (t : ℝ) : ℂ := ((evalR cert.v.1 t / evalR cert.v.2 t : ℝ) : ℂ)
@@ -480,6 +531,141 @@ theorem integrateExpr_definite (e : Risch.Build.Expr) (rc : RepCert) (o : RepOut
     ∫ x in (a : ℝ)..b, Risch.Interval.realValAt x e =
       realForm c (vFn cert) (uFn c cert) (sFn c cert) (fun rs α x => -atanSum (psOf c cert rs α) x) b -
         realForm c (vFn cert) (uFn c cert) (sFn c cert) (fun rs α x => -atanSum (psOf c cert rs α) x) a := by
-  sorry
+  classical
+  obtain ⟨hv, hll, hlog, hrl, hroot, ⟨hla, hau, hlb, hbu⟩, hJ⟩ := checkRioboo_spec hk
+  set J : Set ℝ := Set.Ioo (cert.l : ℝ) cert.u with hJdef
+  have hcond : ∀ s ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt s := fun s hs => (hJ s hs.1.le hs.2.le).2
+  have hnz : ∀ s ∈ J, ∀ q ∈ nonzeroPolys cert, evalR q s ≠ 0 := fun s hs => (hJ s hs.1.le hs.2.le).1
+  choose φ hφ using fun s (hs : s ∈ J) => (integral_germ_real e rc o h c hc hr s (hcond s hs)).2.1
+  have hx : ∀ s (hs : s ∈ J), φ s hs (Lvl.x o.n) = X (s : ℂ) := fun s hs => (hφ s hs).1.2.1
+  -- the root sums' witnesses
+  have hW : ∀ rs ∈ c.roots, ∃ w, rootWOf c cert rs = some w ∧ w ∈ cert.rootW ∧ checkRootW rs w = true := by
+    intro rs hrs
+    obtain ⟨p, hfind, hp, hp1⟩ := find_zip c.roots cert.rootW hrl (fun r => r = rs) hrs rfl
+    refine ⟨p.2, by simp [rootWOf, hfind], (List.of_mem_zip hp).2, ?_⟩
+    have := hroot p hp
+    rwa [hp1] at this
+  -- unpacking a root sum's check
+  have hRW : ∀ {rs : RootSumX o.n} {w : RootW}, checkRootW rs w = true →
+      w.qs.length = rs.S.natDegree + 1 ∧ (∀ k < w.qs.length, rs.S.coeff k = polyLvl o.n (w.qs.getD k 0)) ∧
+      checkRoots rs.R w.roots = true ∧ w.chains.length = w.roots.length ∧
+      ∀ rc ∈ w.roots.zip w.chains, rc.1.2 = 0 ∨ (checkChain (partA w.qs rc.1) (partB w.qs rc.1) rc.2).isSome := by
+    intro rs w hw
+    simp only [checkRootW, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, decide_eq_true_eq,
+      List.mem_range, Bool.or_eq_true] at hw
+    obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := hw
+    exact ⟨h1, h2, h3, h4, h5⟩
+  -- the chain lookups: `A`, `B` read the same entry as `psOf`
+  let Af : RootSumX o.n → ℂ → ℝ[X] := fun rs α =>
+    match rootWOf c cert rs with
+    | some w => match (w.roots.zip w.chains).find? (fun rc => decide (toC rc.1 = α)) with
+      | some rc => toR (partA w.qs rc.1)
+      | none => 0
+    | none => 0
+  let Bf : RootSumX o.n → ℂ → ℝ[X] := fun rs α =>
+    match rootWOf c cert rs with
+    | some w => match (w.roots.zip w.chains).find? (fun rc => decide (toC rc.1 = α)) with
+      | some rc => toR (partB w.qs rc.1)
+      | none => 0
+    | none => 0
+  -- `S(α) = A + iB` on `J`, and nonzero there
+  have hSab : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∃ w r, rootWOf c cert rs = some w ∧ w ∈ cert.rootW ∧
+      r ∈ w.roots ∧ toC r = α ∧ ∀ s : ℝ, sFn c cert rs α s =
+        (evalR (partA w.qs r) s : ℂ) + (evalR (partB w.qs r) s : ℂ) * Complex.I := by
+    intro rs hrs α hα
+    obtain ⟨w, hw, hwm, hck⟩ := hW rs hrs
+    obtain ⟨-, -, hroots, -, -⟩ := hRW hck
+    rw [checkRoots_sound rs hroots] at hα
+    simp only [List.mem_toFinset, List.mem_map] at hα
+    obtain ⟨r, hr, rfl⟩ := hα
+    exact ⟨w, r, hw, hwm, hr, rfl, fun s => by simp only [sFn, hw]; exact sum_gauss w.qs r s⟩
+  -- `v`
+  have hV : RealRep (J \ ∅) (fun s hs => φ s hs.1 c.v) (vFn cert) := by
+    intro t ht
+    obtain ⟨g, hg, eg, hgs⟩ := quot_germ (φ t ht.1) (hx t ht.1) cert.v.1 cert.v.2
+      (hnz t ht.1 _ (mem_nonzero_v cert))
+    exact ⟨g, hg, by rw [hv]; exact eg, Filter.Eventually.of_forall fun s => hgs s⟩
+  -- the log arguments
+  have hlogW : ∀ cu ∈ c.logs, ∃ w, (c.logs.zip cert.logs).find? (fun p => decide (p.1.2 = cu.2)) = some w ∧
+      w.2 ∈ cert.logs ∧ cu.2 = polyLvl o.n w.2.1 / polyLvl o.n w.2.2 := by
+    intro cu hcu
+    obtain ⟨p, hfind, hp, hp1⟩ := find_zip c.logs cert.logs hll (fun cu' => cu'.2 = cu.2) hcu rfl
+    exact ⟨p, hfind, (List.of_mem_zip hp).2, by rw [← hp1]; exact hlog p hp⟩
+  have hU : ∀ cu ∈ c.logs, RealRep (J \ ∅) (fun s hs => φ s hs.1 cu.2) (uFn c cert cu.2) := by
+    intro cu hcu t ht
+    obtain ⟨w, hfind, hwm, hw⟩ := hlogW cu hcu
+    obtain ⟨g, hg, eg, hgs⟩ := quot_germ (φ t ht.1) (hx t ht.1) w.2.1 w.2.2
+      (hnz t ht.1 _ (mem_nonzero_log hwm).2)
+    refine ⟨g, hg, by rw [hw]; exact eg, Filter.Eventually.of_forall fun s => ?_⟩
+    simp only [uFn, hfind]
+    exact hgs s
+  have hU0 : ∀ cu ∈ c.logs, ∀ s ∈ J \ ∅, uFn c cert cu.2 s ≠ 0 := by
+    intro cu hcu s hs
+    obtain ⟨w, hfind, hwm, -⟩ := hlogW cu hcu
+    simp only [uFn, hfind]
+    have h1 := hnz s hs.1 w.2.1 (mem_nonzero_log hwm).1
+    have h2 := hnz s hs.1 w.2.2 (mem_nonzero_log hwm).2
+    exact_mod_cast div_ne_zero h1 h2
+  -- the root-sum terms
+  have hS : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
+      RealRep (J \ ∅) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (sFn c cert rs α) := by
+    intro rs hrs α _ t ht
+    have htJ : t ∈ J := Set.sdiff_subset ht
+    obtain ⟨w, hw, -, hck⟩ := hW rs hrs
+    obtain ⟨hlen, hcoef, -, -, -⟩ := hRW hck
+    have hA : ∀ k, AnalyticAt ℂ (fun z => evalC (w.qs.getD k 0) z * α ^ k) (t : ℂ) := fun k =>
+      ((Polynomial.differentiable _).analyticAt _).mul analyticAt_const
+    have hSA : AnalyticAt ℂ (fun z => ∑ k ∈ Finset.range w.qs.length, evalC (w.qs.getD k 0) z * α ^ k) (t : ℂ) :=
+      Finset.analyticAt_fun_sum _ fun k _ => hA k
+    refine ⟨_, hSA, ?_, Filter.Eventually.of_forall fun s => ?_⟩
+    · show rootArg (t : ℂ) (φ t htJ) rs α = _
+      rw [rootArg_coeffs, ← hlen, ← mk_finset_sum _ _ hA hSA]
+      refine Finset.sum_congr rfl fun k hk => ?_
+      rw [hcoef k (Finset.mem_range.1 hk)]
+      obtain ⟨hga, hge⟩ := polyLvl_germ (φ t htJ) (hx t htJ) (w.qs.getD k 0)
+      rw [hge, ← map_pow]
+      show _ = mk (t : ℂ) _ ((hA k).meromorphicAt)
+      rw [show algebraMap ℂ (M (t : ℂ)) (α ^ k) = mk (t : ℂ) (fun _ => α ^ k) (MeromorphicAt.const _ _) from rfl,
+        mk_mul]
+      rfl
+    · simp only [sFn, hw, list_range_sum, evalC_ofReal]
+  have hS0 : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s ∈ J \ ∅, sFn c cert rs α s ≠ 0 := by
+    intro rs hrs α hα s hs h0
+    obtain ⟨w, r, -, hwm, hr, -, hSe⟩ := hSab rs hrs α hα
+    rw [hSe] at h0
+    have h1 := congrArg Complex.re h0
+    have h2 := congrArg Complex.im h0
+    simp at h1 h2
+    have := hnz s hs.1 _ (mem_nonzero_root hwm hr)
+    split_ifs at this with hr0
+    · exact this h1
+    · apply this
+      simp only [evalR, map_add, map_mul, Polynomial.eval_add, Polynomial.eval_mul] at this ⊢
+      simp only [evalR] at h1 h2
+      rw [h1, h2]; ring
+  -- the chains
+  have hch : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 →
+      RiobooChain (Af rs α) (Bf rs α) (psOf c cert rs α) ∧
+        ∀ s ∈ J \ ∅, sFn c cert rs α s = (((Af rs α).eval s : ℝ) : ℂ) + (((Bf rs α).eval s : ℝ) : ℂ) * Complex.I := by
+    intro rs hrs α hα him
+    obtain ⟨w, r, hw, -, hr, hrα, hSe⟩ := hSab rs hrs α hα
+    obtain ⟨-, -, hroots, hcl, hchains⟩ := hRW (hW rs hrs |>.choose_spec.2.2 |> fun h => by
+      obtain ⟨w', hw', -, hck⟩ := hW rs hrs; rw [hw] at hw'; cases hw'; exact hck)
+    obtain ⟨rc, hfind, hrc, hrc1⟩ := find_zip w.roots w.chains hcl.symm (fun r' => toC r' = α) hr hrα
+    have hrc1' : rc.1 = r := toC_injective (hrc1.trans hrα.symm)
+    rcases hchains rc hrc with h0 | hsome
+    · exfalso; apply him; rw [← hrα, ← hrc1', toC]; simp [h0]
+    obtain ⟨Ps', hPs'⟩ := Option.isSome_iff_exists.1 hsome
+    have hA : Af rs α = toR (partA w.qs rc.1) := by simp only [Af, hw, hfind]
+    have hB : Bf rs α = toR (partB w.qs rc.1) := by simp only [Bf, hw, hfind]
+    have hP : psOf c cert rs α = Ps'.map toR := by simp only [psOf, hw, hfind, hPs', Option.getD_some]
+    refine ⟨by rw [hA, hB, hP]; exact checkChain_sound hPs', fun s _ => ?_⟩
+    rw [hSe s, hA, hB, hrc1']
+    rfl
+  exact realForm_rioboo_integral e rc o h c hc hr J isOpen_Ioo isPreconnected_Ioo hcond φ
+    (fun s hs => (hφ s hs).1) (fun s hs => (hφ s hs).2) ∅ (by simp) (vFn cert) (uFn c cert) (sFn c cert)
+    hV hU hS hU0 hS0 Af Bf (psOf c cert) hch (a := a) (b := b)
+    ⟨⟨by exact_mod_cast hla, by exact_mod_cast hau⟩, id⟩ ⟨⟨by exact_mod_cast hlb, by exact_mod_cast hbu⟩, id⟩
+    (by simp)
 
 end Risch.Analytic.A6r
