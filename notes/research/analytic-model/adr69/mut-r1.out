@@ -1,0 +1,12 @@
+proofs sorried (rule 12): 14; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (5.0 s, peak 5559 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (5.1 s, peak 5602 MB)
+M1 R-D with the sign of the derivative flipped: 0 #guard failures, 1 other errors -> caught (proofs on)
+M2 D-AS with arctan replaced by the identity: 0 #guard failures, 1 other errors -> caught (proofs on)
+M3 D-RC step continuing with (C, D) for (D, C): 0 #guard failures, 3 other errors -> caught (proofs on)
+M4 D-RC div with A = P + B: 0 #guard failures, 1 other errors -> caught (proofs on)
+M5 D-RC step with B·D + A·C = G: 0 #guard failures, 2 other errors -> caught (proofs on)
+proofs-on summary: 5 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0

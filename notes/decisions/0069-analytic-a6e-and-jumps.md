@@ -1,6 +1,6 @@
 # ADR 0069: the analytic model after A6d-1a: A6e and the jump-correction stages (scoping, for the lead's choice)
 
-**Status:** scoping v1 (2026-12-15), docs only, for the lead's choice between the stages below. Nothing is built,
+**Status:** scoping v1 (2026-12-15); the lead chose the jump-correction line (§8). **Stage R1 draft v1 (§9) and Rioboo step 2's certificate design (§10), for sign-off.** Earlier text: scoping v1, docs only, for the lead's choice between the stages below. Nothing is built,
 no Lean in the repository changes, and no statement is proposed for sign-off yet: the chosen stage gets its own
 draft (compiled Lean statements, checklist) afterwards.
 **Number:** reserved in `RESERVED.md` on `main` (rule 14b): commit on `adr69-a6e`, merged docs-only at `a901f099`.
@@ -283,3 +283,291 @@ Out of scope throughout: integrals across poles of `e` (principal values), and e
 3. Corpus counts read from `corpus/ROUTE_RESULTS.md` (G0 22), `ROUTE_HYP_RESULTS.md` (Hyp 73),
    `ROUTE2_HYPB_RESULTS.md` (HypB 74), `ROUTE2_HYPK_RESULTS.md` (HypK 45), `ROUTE_NORM_RESULTS.md` (the trig route's
    83 routed answers).
+
+## 8. The lead's choice (2026-12-15), verbatim
+
+```
+Jump-correction line first. Draft as one stage: Rioboo step 1 plus the
+definite-integral statements (as the statement framework, noting the
+unknown-λ form is a stepping stone). Then scope Rioboo step 2's
+certificate (certified real roots) as a separate design for my sign-off,
+since it touches the trust base. A6d-1b and exact definite integrals
+after that; A6e-1 follows the jump line. Skip step terms. If Jeffrey–Rich
+becomes relevant, list the papers needed in sources/ and I'll add them.
+```
+
+**Recorded:** stage **R1** = Rioboo step 1 (§1's A6r-0) + the definite-integral statements (§5's (c0)), drafted in §9.
+Rioboo step 2's certificate is designed in §10, separately. Then A6d-1b and the exact definite integrals; then
+A6e-1. (b1) step terms: dropped. Jeffrey–Rich: §10.6 lists the papers, should the lead want them.
+
+## 9. Stage R1: draft v1 (2026-12-15), for sign-off
+
+Draft: `notes/research/analytic-model/adr69/DraftR1.lean` (branch `adr69-r1`). It type-checks with
+`lake env lean -DautoImplicit=false` against `main`'s Lean tree (`53ee84b8`; no Lean change on `main` since) in about
+3 s. Its only `sorry`s are the ten library statements; the tests are proved from them, and its `#guard` on the run
+passes.
+
+### 9.1 What the survey changed (read before the statements)
+
+- **A6c already has definite integrals for `integrateExpr`.** A6c-DI `cross_integral` (`Cross.lean:1464`: an
+  antiderivative of a continuous integrand on a preconnected `J` gives `∫_a^b`) and A6c-DIR `realForm_cross_integral`
+  (`:1475`: `∫_a^b realValAt · e = G_ℝ(θ′)(b) − G_ℝ(θ′)(a)` for **some** re-chosen continuous arguments `θ′`,
+  across excluded points). R1 does not restate them. It adds the **∀-arguments** form (any `θ`, with the unknown
+  `λ ∈ jumpLattice c`), the same for the trig route and the algebraic interval readings (AC-2a, AC-2a-P), which have
+  none, and the explicit Rioboo form.
+- **Where `λ = 0` already.** A real form with any continuous argument changes only across excluded points (A6c-R∀:
+  `F − G_ℝ` is locally constant on `J \ Z`). So between two points with no excluded point between them, the
+  definite integral is already exact. The unknown `λ` is there only when `Z` meets `[a, b]`: the stepping stone the
+  lead named, removed by the exact-definite-integral stage. What Rioboo adds in R1 is **explicitness**: A6b's
+  `θ` is existential (`contArg_exists`); Rioboo's is `c − Σ arctan P(x)`, a closed form.
+- **The run matches Bronstein's example.** `integrateExpr` on `(x⁴ − 3x² + 6)/(x⁶ − 5x⁴ + 5x² + 4)` (Bronstein
+  (2.14), p. 60) answers `integral` over `ℚ(x)` (`o.n = 0`), `v = 0`, no log term, one root sum
+  `R = Z² + 1/4`, `S = (x³ − 3x) + 2Z·(x² − 2)` (checked by `#eval`, pinned by the draft's `#guard`). So
+  `S(i/2) = A + iB` with Bronstein's `A = x³ − 3x`, `B = x² − 2`, and Example 2.8.1's chain (p. 64's table) is the
+  chain for the run's certificate.
+
+### 9.2 Definitions for sign-off
+
+- **D-RC `RiobooChain A B Ps`** (inductive `Prop` over `ℝ[X]`): a `LogToAtan` derivation (Bronstein p. 63) with its
+  witnesses:
+  - `div`: `B ≠ 0`, `A = P·B` gives `[P]` (the case `B ∣ A`);
+  - `swap`: a chain for `(−B, A)` is one for `(A, B)` (Theorem 2.8.1's first identity, p. 62);
+  - `step`: `G ≠ 0`, `G ∣ A`, `G ∣ B`, `B·D − A·C = G`, `A·D + B·C = P·G`, and a chain for `(D, C)` give `P :: Ps`
+    (Theorem 2.8.1's second identity). `G` need not be the gcd; `G ∣ A`, `G ∣ B` make a zero of `G` a common zero of
+    `A`, `B`, which is what the argument needs.
+  - No gcd is computed: every condition is a ring identity or a divisibility (CLAUDE.md, kernel checks). Step 2's
+    checker decides the same conditions over `ℚ[x]` with quotient witnesses.
+- **D-AS `atanSum Ps x = Σ arctan(P(x))`.** A plain sum, defined because the signed statements use it.
+
+No other definition is new. `ContArg` (D-θ), `realForm` (D-G), `jumpLattice` (D-Λ), `RealRep` (D-V), A6c's
+hypotheses, `gFn`, `algAntiFn`, `ContLogAlg`, `exclAlg`, `algJumpLattice` are signed off (ADRs 0050, 0066, 0068).
+
+### 9.3 Statements for sign-off
+
+**DI, the definite-integral framework** (the unknown-`λ` form is the stepping stone; the `λ = 0` clause is exact):
+- **DI-G `integral_eq_lattice`** (real) and **DI-GC `integral_eq_latticeC`** (complex): for `f` continuous on a
+  preconnected `J`, `F′ = f` on `J`, `F − G` locally constant on `J \ Z` with changes in `Λ`, and `a, b ∈ J \ Z`:
+  `∃ λ ∈ Λ, ∫_a^b f = G b − G a + λ`, and `uIcc a b ∩ Z = ∅ → ∫_a^b f = G b − G a`.
+- **DI-A6c `realForm_integral_all`:** A6c-R∀'s hypotheses (any continuous arguments `θ`) give DI-G's conclusion for
+  `realValAt · e` and `G_ℝ(θ)`, `Λ = jumpLattice c`.
+- **DI-T `trig_integral_all`:** the same from `trig_cross` (A6d-1a) for `Re (cvalL L e)`.
+- **DI-A `algAnti_along_integral`** (AC-2a-P) and **DI-A′ `algAnti_interval_integral`** (AC-2a): DI-GC's conclusion
+  for `gFn inp Y` and `algAntiFn a Y ℓ`, `Λ = algJumpLattice a`, for any continuous logarithms `ℓ`.
+
+**R, Rioboo step 1:**
+- **R-D `RiobooChain.hasDerivAt`** (Theorem 2.8.1's content, derivative form): at every `x` with `A(x) ≠ 0 ∨ B(x) ≠ 0`,
+  `(atanSum Ps)′(x) = (B·A′ − A·B′)/(A² + B²)(x)`.
+- **R-A `RiobooChain.contArg`:** on a preconnected `J`, through any `g` continuous on `J`, with no common zero of
+  `A ∘ g`, `B ∘ g` on `J`: `∃ c, ContArg J (A ∘ g + i·B ∘ g) (c − atanSum Ps ∘ g)`. The inner map is for the trig chart
+  (`g = tan(q·/2)` between chart points, A6d-1b); A6c uses `g = id`.
+- **R-E `riobooChain_exists`:** every `(A, B)` with `B ≠ 0` has a chain (`LogToAtan` terminates; non-vacuity of R-D,
+  R-A).
+- **R-F `realForm_rioboo_integral`:** A6c-R∀'s hypotheses with the continuous arguments replaced by chains
+  (`S_α = A + iB` on `J \ Z` for every non-real `α`): between two points of `J \ Z` with no point of `Z` between
+  them, `∫_a^b realValAt · e = G_ℝ(θ_R)(b) − G_ℝ(θ_R)(a)` with `θ_R = −atanSum Ps`, explicitly.
+
+### 9.4 Proof plan
+
+- DI-G/GC: `uIcc a b ⊆ J` (preconnected); `intervalIntegral.integral_eq_sub_of_hasDerivAt` gives
+  `∫ = F b − F a`; then `λ := (F b − G b) − (F a − G a) ∈ Λ`. For `λ = 0`: `uIcc a b ⊆ J \ Z` is preconnected and
+  `F − G` is locally constant there, so constant (`IsPreconnected.constant`-style, as `cross_global`). 60–120.
+- DI-A6c, DI-T, DI-A, DI-A′: the interval readings plus DI-G/GC; continuity of the integrand from
+  `integrand_continuousOn` (A6c), `hF` (trig), `gFn_analytic` (AC-2a). 40–80 each.
+- R-D: induction on the chain. `div`: `A + iB = B·(P + i)`; `swap`: `A + iB = −i·(−B + iA)`; `step`:
+  `(A + iB)(D − iC) = G·(P + i)` and `(A + iB)(C² + D²) = G·(P + i)(D + iC)`. Take the logarithmic derivative's
+  imaginary part, with `Im((P + i)′/(P + i)) = −P′/(1 + P²)` (`HasDerivAt.arctan`). A zero of `G`, or a common zero
+  of `C`, `D`, is a common zero of `A`, `B` (from `G ∣ A`, `G ∣ B` and `B·D − A·C = G`). 120–250.
+- R-A: the same induction on arguments. `arg(P + i) = π/2 − arctan P`, and a real continuous nonvanishing function on
+  a preconnected set has a constant argument (`0` or `π`). Arguments add under products of nonvanishing continuous
+  functions. 150–300.
+- R-E: strong induction on `max(deg A, deg B)` with Mathlib's extended Euclid on `ℝ[X]` (`EuclideanDomain.gcdA`,
+  `gcdB`), following p. 63's termination argument. 120–250.
+- R-F: take `J′ = connectedComponentIn (J \ Z) a` (open, preconnected, contains `uIcc a b`). On `J′`, R-A with
+  `g = id` gives continuous arguments `θ_R + c_α`; A6c-R∀ on `J′` with `Z = ∅` gives `F − G_ℝ(θ_R + c)` constant; the
+  constants `c_α` shift `G_ℝ` by a constant, which cancels in `G b − G a`. 100–200.
+
+### 9.5 Tests and path tests (in the draft)
+
+- **`chainB`** (proved): p. 64's table as a `RiobooChain` for `(x³ − 3x, x² − 2)` with `P = (x⁵ − 3x³ + x)/2, x³, x`
+  (two `step`s with `G = 1`, then `div`).
+- **`fB_eq`** (proved): the integrand is `(B·A′ − A·B′)/(A² + B²)` for this pair.
+- **`bronstein_integral`** (proved from R-D and A6c's `cross_integral`): `∫₁² f = arctan 5 + arctan 8`, Bronstein's
+  value (p. 64), via `atanSum` at `2` and `1` and `arctan 2 + arctan(1/2) = π/2`.
+- **`naive_wrong`** (proved; control): (2.18)'s classical `arctan((x³ − 3x)/(x² − 2))` read by the fundamental theorem
+  gives `π/4 − arctan 2`, which is negative, so it is not the integral.
+- **`#guard`** on `integrateExpr eB`: the run's certificate is the one above.
+- **At the build** (recorded stand-in, checklist item 6): the composed run-level path test, R-F applied to the run's
+  certificate on `[1, 2]` (`J = ℝ`, `Z = ∅`). Its kernel run of `integrateExpr eB` is measured under the lock at the
+  build (ADR 0050's `1/(x² + 1)` kernel run is about 7.8 GB). If it does not fit `Test/Kernel/`'s limits, the
+  certificate's shape stays a `#guard`-pinned hypothesis.
+- Statement-check controls (at the build): R-A without `h0` (false for `A = B = X` on `(−1, 1)`: the argument of
+  `(1 + i)x` jumps by `π` at `0`, while `c − arctan 1` is constant); R-D with the sign flipped (false at `x = 1` for
+  `chainB`); DI-G's `λ = 0` clause without `uIcc a b ∩ Z = ∅` (false for A6c's vacuous-pair control across its
+  excluded point); R-F with `S_α = A − iB` (false for `chainB`: the sign of the result flips, and `∫₁² f > 0`).
+
+### 9.6 Pre-sign-off checklist
+
+1. **Rule 9c.** Chains are witnesses (Bézout data, quotients); `A`, `B` are tied to the certificate's own `S_α`
+   (`S rs α s = A + iB`, with `S` a representative of the run's `rootArg`). No problem data is supplied.
+2. **Degenerate settings.** `A = 0`: `div` with `P = 0`, `arg(iB)` is constant ✓. `B = 0`, `A ≠ 0`: `swap` then
+   `div` with `P = 0` ✓. `A = B = 0`: no chain exists (`div` needs `B ≠ 0`; `step` would need `0 = G ≠ 0`), and R-A's
+   `h0` is false everywhere ✓. `G` a negative constant: `arg G = π`, constant ✓. `J = ∅`: vacuous. `a = b`: both
+   sides `0`. `a` or `b` in `Z`: excluded by `ha`, `hb` (A6c's real form is junk there). Chains not from Euclid
+   (any `G` with the divisibilities): covered, since R-D/R-A need only the identities.
+3. **Honest inputs.** `bronstein_integral` (a positive integral, exact), the run's `#guard`.
+4. **No unstated signatures.** The ten statements above; helpers are proof-internal.
+5. **Path coverage.** The definite integral of `integrateExpr`'s `integral` answers between points of `J \ Z`
+   (unknown `λ`), exact with no excluded point between, explicit with chains for every non-real pair. Across
+   excluded points exactly: later (the exact-definite-integral stage). The run's path: `chainB` is the run's
+   certificate's chain (`#guard`).
+6. **Stand-ins.** The run's certificate shape (`#guard`); the composed run-level R-F test is built at the build.
+7. **Failure sites** (`check_failure_sites.py`, §9.7).
+8. **Mutation** (§9.8).
+10. **Non-vacuity.** R-E (chains exist); the hypotheses of DI-A6c are met by A6c's `realForm_cross_unconditional`
+    and `cross_reps_exist`; `bronstein_integral` meets R-D's.
+12. **Controls non-vacuous.** Each control in §9.5 is a false statement, with the reason given.
+
+### 9.7 Failure-site table
+
+| failure site | excluded by |
+|---|---|
+| a common zero of `A` and `B` in `J` (no argument) | `RiobooChain.contArg` (hypothesis h0), `RiobooChain.hasDerivAt` (hypothesis hx) |
+| an excluded point between `a` and `b` (the unknown jump) | `integral_eq_lattice` (the `uIcc a b ∩ Z = ∅` clause), `realForm_rioboo_integral` (hypothesis hab) |
+| an endpoint in `Z` (junk real form) | `integral_eq_lattice` (hypotheses ha, hb) |
+| the integrand discontinuous on `[a, b]` | `integral_eq_lattice` (hypothesis hf), `realForm_integral_all` (hypothesis hcond) |
+| no chain for a pair | `riobooChain_exists` |
+| a chain for the wrong pair (`S_α ≠ A + iB`) | `realForm_rioboo_integral` (hypothesis hch) |
+| `B = 0` at the top | `riobooChain_exists` (hypothesis hB) |
+
+### 9.8 Mutation
+
+`scripts/heavy_run.sh --light python3 scripts/mutate_common.py notes/research/analytic-model/adr69/mutants-r1.json --root .`
+(run from a worktree with `main`'s build): exit 0, BASE clean (5.1 s), proofs-on summary **5 caught**, 0 survivors
+(`mut-r1.out`). M1 R-D's sign flipped and M2 `atanSum` without `arctan` are caught by `bronstein_integral`; M3 `step`
+continuing with `(C, D)`, M4 `div` with `A = P + B`, M5 `step` with `B·D + A·C = G` are caught by `chainB`'s proof
+(M4, M5 make p. 64's identities false; M3 changes the goal's shape, so its catch is partly proof breakage). The
+library statements are `sorry` in a draft, so mutants of DI and R-F's statements are caught only at the build.
+
+### 9.9 Size and stop rule
+
+| piece | lines |
+|---|---|
+| DI-G, DI-GC | 60–120 |
+| DI-A6c, DI-T, DI-A, DI-A′ | 160–320 |
+| D-RC, D-AS, R-D | 150–300 |
+| R-A | 150–300 |
+| R-E | 120–250 |
+| R-F | 100–200 |
+| tests (Bronstein, controls) and the run-level path test (kernel or stand-in) | 350–800 |
+| statement check and script rows | 450–600 |
+| **R1** | **1,540–2,890** |
+
+This is above §1's figure for A6r-0 + (c0) (600–1,200). The difference: R-E (existence, for non-vacuity), R-F (the
+A6c instance), the four DI instances instead of one, the run-level path test, and the statement check, which §1's
+rows did not price separately. **Stop rule (upper + 15%): 3,320.**
+
+## 10. Rioboo step 2's certificate: design (2026-12-15), for sign-off (trust base)
+
+**What it is for.** R1 states the explicit definite integral given chains and given that no excluded point lies in
+`[a, b]`. Step 2 makes both **checked**: a certificate the run's answer can carry, so that an exact definite
+integral `∫_a^b e = G_ℝ(θ_R)(b) − G_ℝ(θ_R)(a)` follows from a checker's `true`, for rational endpoints `a`, `b`. It
+touches the trust base (a checker and its certificate language), so it is designed here for sign-off before any draft.
+
+### 10.1 Scope
+
+`integrateExpr`'s `integral` answers on `ℚ(x)` (`o.n = 0`) whose non-real roots lie in `ℚ(i)`: 9 of the 19
+non-real-pair `integrateExpr` answers (the A6 scoping report's count, ADR 0066 §5.3), and Bronstein's example. Roots
+in other number fields (10 of the 19 need `√3`) are A6r-2, later. Towers (`n > 0`): out of scope (a chain in the top
+monomial; §4).
+
+### 10.2 The certificate (witnesses only, rule 9c)
+
+For each root sum `rs` and each non-real root:
+1. **The root** `α = a + ib` with `a, b ∈ ℚ`, `b ≠ 0`. The checker verifies `R(a + ib) = 0` in `ℚ(i)` (exact
+   arithmetic) and that the listed roots are all of `R`'s roots with multiplicity (`R` squarefree from the run: the
+   degree equals the number of listed roots, the listed roots are distinct, and real roots are listed too, as
+   rationals). The run gives `R` and `S`; `A`, `B` are **computed** by the checker as the real and imaginary parts of
+   `S(a + ib, x)` (problem data from the run, not supplied).
+2. **The chain**: per step `(C, D, G, P)` and the quotients `A/G`, `B/G` (and `A/B` at `div`), all in `ℚ[x]`. The
+   checker multiplies and compares: no gcd (CLAUDE.md). Soundness: accepted ⇒ `RiobooChain` of the images in `ℝ[X]`.
+3. **Certified absence of excluded points and poles on `[a, b]`** (the "certified real roots" part): for each
+   polynomial whose real zeros could be excluded points or poles (the integrand's denominator; each `A`, `B` pair's
+   common zeros; the real log arguments): a witness that it has no root in `[a, b]`. Options:
+   - **(i) ADR 0026's interval layer, recommended.** A subdivision of `[a, b]` into rational subintervals, with
+     a precision; on each, `evalIAt` (`Risch/Interval/Eval.lean`, `evalIAt_mem`) encloses the polynomial's values in
+     an interval excluding `0` (`posB`/`negB`, `posB_spec`). The checker is existing, proved code plus a covering
+     check. Kernel cost grows with the number of subintervals; it fails only on a root in `[a, b]` (or one very
+     close, needing finer subdivision).
+   - (ii) Bernstein coefficients on subintervals (all of one sign ⇒ no root): multiplication only; new code.
+   - (iii) Sturm sequences with witnesses (the remainder sequence supplied, the checker verifying each division
+     identity): exact counting, needed later to **locate** roots for exact integrals across excluded points; more
+     code.
+   - (iv) Sums-of-squares positivity on `[a, b]` (Lukács-type `p = σ₀ + (x − a)(b − x)σ₁`): exact rational SOS may
+     not exist without perturbation; not recommended.
+4. **The conditions**: ADR 0026's conditions for `e` on `[a, b]` by `checkRealAt` on the same subdivision
+   (`checkRealAt_sound`), so `realValAt · e` is the integrand there.
+
+### 10.3 Statements (shapes; drafted after sign-off of this design)
+
+- **S2-C `checkRioboo_sound`:** the checker accepts ⇒ for every non-real `α ∈ rootsC rs`, a `RiobooChain` for the
+  computed `(A_α, B_α)` with `S_α = A_α + iB_α` (as functions of real `x`).
+- **S2-R `checkNoRoot_sound`:** the subdivision witness accepted ⇒ the polynomial has no zero on `[a, b]`.
+- **S2-I `integrateExpr_definite`:** `integrateExpr e = integral c`, `checkRioboo c w = true`,
+  `checkNoRoot … = true` (for `a < b` rational) ⇒ `∫_a^b realValAt x e = G_ℝ(θ_R)(b) − G_ℝ(θ_R)(a)` with
+  `θ_R = −atanSum` of the checked chains, a closed form. From R-F with `Z ∩ [a, b] = ∅` from S2-R and A6c's
+  excluded-set description.
+- **Completeness (for the class):** the producer's certificate exists for every such answer and every `[a, b]` free
+  of the polynomials' roots; stated in the ∀-choice form (any accepted witness; the chain is not unique). Whether to
+  state it, or only soundness plus corpus measurements, is decision 10.7 (3).
+
+### 10.4 Trust base and certificate language (what needs sign-off)
+
+- A new certificate type (`RiobooCert`: roots, chains, subdivisions) and its checker (`checkRioboo`,
+  `checkNoRoot`), with statement checks and negative controls (rules 9, 9b): adversarial forgeries such as a root
+  of `R` listed twice, a non-root, `b = 0` listed as non-real, a chain step with `G = 0` or a failing identity, a
+  quotient witness off by a constant, a subdivision with a gap or overlap at an endpoint, and an interval touching a
+  root.
+- An untrusted producer (Python: sympy's `gcdex` for the chain, root isolation for the subdivision), outside the
+  trust base.
+- No change to existing checkers or signed-off definitions.
+
+### 10.5 Size
+
+| piece | lines |
+|---|---|
+| certificate type, root checks in `ℚ(i)`, `A`/`B` computation | 300–600 |
+| chain checker over `ℚ[x]` and its soundness (map to `ℝ[X]`) | 300–600 |
+| no-root checker on the interval layer, covering check, soundness | 250–500 |
+| S2-I composition | 200–400 |
+| producer (Python, untrusted) | 150–300 |
+| tests: Bronstein's run, controls, forgeries; kernel measurement | 400–800 |
+| statement check and script | 450–600 |
+| **step 2** | **2,050–3,800** |
+
+This is above §1's A6r-1 (850–1,700): §1's row had neither the certified real roots nor the run-level composition.
+
+### 10.6 Jeffrey–Rich: papers to add to `sources/` if it becomes relevant
+
+From Bronstein's bibliography (entries as printed there, read in the text layer):
+- [46] D. J. Jeffrey, *Integration to obtain expressions valid on domains of maximum extent*, Proc. ISSAC'93, ACM
+  Press, 1993, pp. 34–41.
+- [47] D. J. Jeffrey, *Rectifying transformations for the integration of rational trigonometric functions*, J.
+  Symbolic Computation 24(5), 1997, pp. 563–574.
+- [49] D. J. Jeffrey and A. D. Rich, *The evaluation of trigonometric integrals avoiding spurious discontinuities*,
+  ACM Trans. Math. Software 20, 1994, pp. 124–135.
+- Possibly [48] D. J. Jeffrey, G. Labahn, M. von Mohrenschildt, A. D. Rich, *Integration of the signum, piecewise
+  and related functions*, Proc. ISSAC'97, pp. 324–330, if piecewise (floor/signum) answers are wanted.
+- Rioboo's thesis ([72] R. Rioboo, *Quelques aspects du calcul exact avec des nombres réels*, Université de Paris 6,
+  1991) is not needed: R1 and step 2 use Bronstein's statements, whose pages were checked.
+
+None is needed for R1, step 2 or A6d-1b as designed (A6d-1b keeps the floor term).
+
+### 10.7 Decisions for the lead (step 2)
+
+1. **Certified absence of roots:** (i) ADR 0026's interval layer with a subdivision witness (recommended); (ii)
+   Bernstein; (iii) Sturm with witnesses (more code, but it also locates roots, which the exact integral across
+   excluded points will need).
+2. **Scope:** roots in `ℚ(i)` first (recommended), number fields (A6r-2) later.
+3. **Completeness:** soundness plus corpus measurements (recommended), or a stated completeness for the class.
+4. **Where the checker lives:** `Risch/Analytic/` (recommended: it certifies analytic meaning, not antiderivatives)
+   or `Risch/Certificate/` (the certificate language proper; any change there needs sign-off anyway).
