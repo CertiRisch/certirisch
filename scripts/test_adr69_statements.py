@@ -12,7 +12,9 @@ binder change, and every pin perturbation is type-correct with a different value
 
 **The path-test statement check.** `path_check` asserts that the path tests' statements (from `theorem` to `:=`)
 and the `#guard` line occur verbatim in `Test/Adr69.lean`, exactly once. Its negative controls: `bronstein_integral`'s
-value changed, `path_rioboo_of`'s value changed, and the `#guard` dropped must each fail it.
+value changed, `path_rioboo_of`'s value changed, and the `#guard` dropped must each fail it. Stage R2 adds rows
+for the checker's pins (each a different body) and its statements, and path pins on `Test/Adr69R2.lean` (the honest
+certificates, the R2-I path tests, the four sharper forgeries).
 
 Not a control: R-F without `hab` (no excluded point between `a` and `b`). With chains, Rioboo's arguments are continuous
 through excluded points and the log terms combine analytically there (A6c-K), so that statement is expected to be
@@ -73,6 +75,39 @@ PERTURB = [
     ('R-F with S = A − iB (false for Bronstein\'s (2.14): the result is −(arctan 5 + arctan 8) < 0 < ∫)',
      'realForm_rioboo_integral', '(((B rs α).eval s : ℝ) : ℂ) * Complex.I)',
      '(((B rs α).eval s : ℝ) : ℂ) * -Complex.I)', 'a false statement'),
+    ('R2 pin: checkChain div without B ≠ 0', None,
+     'example (A B P : Poly ℚ) : checkChain A B (.div P) = if B ≠ 0 ∧ A = P * B then some [P] else none := rfl',
+     'example (A B P : Poly ℚ) : checkChain A B (.div P) = if A = P * B then some [P] else none := rfl', 'a different body'),
+    ('R2 pin: checkChain step without the Bézout identity', None,
+     '    if G ≠ 0 ∧ A = G * qa ∧ B = G * qb ∧ B * D - A * C = G ∧ A * D + B * C = P * G then\n      (checkChain D C w)',
+     '    if G ≠ 0 ∧ A = G * qa ∧ B = G * qb ∧ A * D + B * C = P * G then\n      (checkChain D C w)', 'a different body'),
+    ('R2 pin: checkRoots without distinctness', None,
+     '    (decide rts.Nodup && rts.length == R.natDegree && rts.all fun u => gEval R u == (0, 0)) := rfl',
+     '    (rts.length == R.natDegree && rts.all fun u => gEval R u == (0, 0)) := rfl', 'a different body'),
+    ('R2 pin: noRootOn without negB', None,
+     '      negB (evalIAt prec (Inclusion.Interval.Icc (dDown l prec) (dUp u prec)) (polyE q s))) := rfl',
+     '      false) := rfl', 'a different body'),
+    ('R2 pin: checkGen with ≤', None,
+     '    (decide (k < vals.length) && decide ((vals.getD k (0, Lvl.x n)).1 < e.subterms.length)) := rfl',
+     '    (decide (k ≤ vals.length) && decide ((vals.getD k (0, Lvl.x n)).1 < e.subterms.length)) := rfl',
+     'a different body'),
+    ('R2 pin: checkRioboo without the generator\'s conditions', None,
+     ['          (Inclusion.Interval.Icc (dDown p.1 cert.prec) (dUp p.2 cert.prec)) cd) &&\n        (genExpr e vals cert.gen).conditions.all',
+      '          (Inclusion.Interval.Icc (dDown p.1 cert.prec) (dUp p.2 cert.prec)) cd))) := rfl'],
+     ['          (Inclusion.Interval.Icc (dDown p.1 cert.prec) (dUp p.2 cert.prec)) cd) &&\n        ([] : List Expr.Cond).all',
+      '          (Inclusion.Interval.Icc (dDown p.1 cert.prec) (dUp p.2 cert.prec)) cd))) := rfl'],
+     'a different body'),
+    ('R2 checkChain_sound with A and B swapped (false: w = div X for (X, 1); RiobooChain 1 X [X] gives −1/(1+x²) = 1/(1+x²))',
+     'checkChain_sound', 'RiobooChain (toR A) (toR B) (Ps.map toR)', 'RiobooChain (toR B) (toR A) (Ps.map toR)',
+     'a false statement'),
+    ('R2 checkRoots_sound claiming no roots (false: R = Z² + 1/4 with its two roots listed)', 'checkRoots_sound',
+     'rootsC rs = (rts.map toC).toFinset', 'rootsC rs = ∅', 'a false statement'),
+    ('R2 noRootOn_sound claiming a root (false: q = 1)', 'noRootOn_sound',
+     'evalR q (Risch.Interval.realValAt t s) ≠ 0', 'evalR q (Risch.Interval.realValAt t s) = 0', 'a false statement'),
+    ('R-F′ with g implicit', 'realForm_rioboo_integral_comp', '(g : ℝ → ℝ)', '{g : ℝ → ℝ}', 'a binder change'),
+    ('R2-I with the endpoints of the closed form swapped (false for Bronstein\'s (2.14): the integral is positive)',
+     'integrateExpr_definite', ['(gFn e o.vals cert.gen x)) b -', '(gFn e o.vals cert.gen x)) a :='],
+     ['(gFn e o.vals cert.gen x)) a -', '(gFn e o.vals cert.gen x)) b :='], 'a false statement'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem riobooChain_exists :', 'theorem  riobooChain_exists :')]
@@ -80,6 +115,8 @@ HONEST = [('unchanged', None, None),
 # (file, a statement from `theorem` to `:=`, or a `#guard` line)
 T = 'Test/Adr69.lean'
 PATHS = [(T, s) for s in ['theorem chainB : RiobooChain AB BB [P1, Xp ^ 3, Xp] :=', 'theorem chainBm : RiobooChain AB (-BB) [-P1, -(Xp ^ 3), -Xp] :=', 'theorem bronstein_integral : ∫ x in (1 : ℝ)..2, fB x = Real.arctan 5 + Real.arctan 8 :=', 'theorem naive_wrong : Real.pi / 4 - Real.arctan 2 ≠ ∫ x in (1 : ℝ)..2, fB x :=', 'theorem no_chain_zero (Ps : List ℝ[X]) : ¬ RiobooChain 0 0 Ps :=', 'theorem contArg_XX_false :\n    ¬ ∃ c : ℝ, ContArg (Set.Ioo (-1) 1) (fun x => (((Xp : ℝ[X]).eval x : ℝ) : ℂ) + (((Xp : ℝ[X]).eval x : ℝ) : ℂ) * Complex.I)\n      (fun x => c - atanSum [1] x) :=', 'theorem path_rioboo_of {rc : RepCert} {o : RepOut} {h : repOf eB rc = .ok o}\n    {c : TowerIntegralCert o.T o.top} {hc : checkTowerIntegral o.T o.top c = true} {rs : RootSumX o.n}\n    (hr : integrateExpr eB = .ran rc o h (.integral c hc)) (hv : c.v = 0) (hl : c.logs = [])\n    (hroots : c.roots = [rs]) (hRd : rs.R.natDegree = 2) (hR0 : rs.R.coeff 0 = 1 / 4) (hR1 : rs.R.coeff 1 = 0)\n    (hR2 : rs.R.coeff 2 = 1) (hSd : rs.S.natDegree = 1) (hS0 : rs.S.coeff 0 = Lvl.x o.n ^ 3 - 3 * Lvl.x o.n)\n    (hS1 : rs.S.coeff 1 = 2 * Lvl.x o.n ^ 2 - 4) :\n    rootsC rs = {Complex.I / 2, -(Complex.I / 2)} ∧\n    ∫ x in (1 : ℝ)..2, realValAt x eB =\n      realForm c (fun _ => 0) (fun _ _ => 0) (Sfun o.n) (fun rs α x => -atanSum (Psf o.n rs α) x) 2 -\n        realForm c (fun _ => 0) (fun _ _ => 0) (Sfun o.n) (fun rs α x => -atanSum (Psf o.n rs α) x) 1 ∧\n    realForm c (fun _ => 0) (fun _ _ => 0) (Sfun o.n) (fun rs α x => -atanSum (Psf o.n rs α) x) 2 -\n        realForm c (fun _ => 0) (fun _ _ => 0) (Sfun o.n) (fun rs α x => -atanSum (Psf o.n rs α) x) 1 =\n      Real.arctan 5 + Real.arctan 8 :=', '#guard match integrateExpr eB with\n  | .ran _ o _ (.integral c _) => decide (o.n = 0) && decide (c.v = 0) && c.logs.isEmpty &&\n      match c.roots with\n      | [rs] => decide (rs.R.natDegree = 2) && decide (rs.R.coeff 0 = 1 / 4) && decide (rs.R.coeff 1 = 0) &&\n          decide (rs.R.coeff 2 = 1) && decide (rs.S.natDegree = 1) &&\n          decide (rs.S.coeff 0 = Lvl.x o.n ^ 3 - 3 * Lvl.x o.n) && decide (rs.S.coeff 1 = 2 * Lvl.x o.n ^ 2 - 4)\n      | _ => false\n  | _ => false']]
+T2 = 'Test/Adr69R2.lean'
+PATHS += [(T2, s) for s in ['theorem bronstein_definite (rc : RepCert) (o : RepOut) (h : repOf eB rc = .ok o)\n    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)\n    (hr : integrateExpr eB = .ran rc o h (.integral c hc)) (hk : checkRioboo eB o.vals c certB 1 2 = true) :\n    ∫ x in ((1 : ℚ) : ℝ)..((2 : ℚ) : ℝ), realValAt x eB =\n      realForm c (vFn certB (gFn eB o.vals certB.gen)) (uFn c certB (gFn eB o.vals certB.gen))\n          (sFn c certB (gFn eB o.vals certB.gen))\n          (fun rs α x => -atanSum (psOf c certB rs α) (gFn eB o.vals certB.gen x)) 2 -\n        realForm c (vFn certB (gFn eB o.vals certB.gen)) (uFn c certB (gFn eB o.vals certB.gen))\n          (sFn c certB (gFn eB o.vals certB.gen))\n          (fun rs α x => -atanSum (psOf c certB rs α) (gFn eB o.vals certB.gen x)) 1 :=', 'theorem exp_definite (rc : RepCert) (o : RepOut) (h : repOf e81 rc = .ok o)\n    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)\n    (hr : integrateExpr e81 = .ran rc o h (.integral c hc)) (hk : checkRioboo e81 o.vals c cert81 (-1) 1 = true) :\n    ∫ x in ((-1 : ℚ) : ℝ)..((1 : ℚ) : ℝ), realValAt x e81 =\n      realForm c (vFn cert81 (gFn e81 o.vals cert81.gen)) (uFn c cert81 (gFn e81 o.vals cert81.gen))\n          (sFn c cert81 (gFn e81 o.vals cert81.gen))\n          (fun rs α x => -atanSum (psOf c cert81 rs α) (gFn e81 o.vals cert81.gen x)) 1 -\n        realForm c (vFn cert81 (gFn e81 o.vals cert81.gen)) (uFn c cert81 (gFn e81 o.vals cert81.gen))\n          (sFn c cert81 (gFn e81 o.vals cert81.gen))\n          (fun rs α x => -atanSum (psOf c cert81 rs α) (gFn e81 o.vals cert81.gen x)) (-1) :=', '#guard runCheck certB 1 2', '#guard chk e81 cert81 (-1) 1', '#guard chk e274 cert274 (1/2) 2', '#guard !runCheck { certB with rootW := [rwTwice] } 1 2', '#guard !runCheck { certB with rootW := [rwNonRoot] } 1 2', '#guard !runCheck { certB with rootW := [rwNoBezout] } 1 2', '#guard !runCheck { certB with gen := some 99 } 1 2']]
 FILES = sorted({f for f, _ in PATHS})
 
 
