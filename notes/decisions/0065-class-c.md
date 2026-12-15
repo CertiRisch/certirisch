@@ -3486,3 +3486,106 @@ unchanged. The approval adds two points:
   `d ∈ {3, 4, 5, 7}`, `e ∈ {1, 2}`, at `q = 3, 5, 7`; `~/scratch/adr65/c5/draft/ProbeF.lean`). In every case such a `q`
   also divided the old bound, because C1's certificates carry those leading coefficients through their discriminant
   data. That is not proved in general, which is why D3 v2 is the fix rather than an argument.
+
+### 17.11 C5a build (2026-12-14): S1–S3 proved; for the pin's sign-off
+
+Branch `adr65-c5a` (worktree `~/scratch/wt-adr65c5a`). No `sorry`. The three headlines depend only on `propext`,
+`Classical.choice` and `Quot.sound` (`#print axioms`, run on each).
+
+| Statement | Lean | File | Commit |
+|---|---|---|---|
+| D-C5-2 (the characteristic-free companion) | `accept_sound_any`; `[CharZero K]` dropped from `GC/K/Infinity.lean`'s file variable and from `R2Accept`'s Phi/Delta/Final sections (`accept_sound`, pinned, unchanged: now a corollary) | `GC/R2Accept.lean`, `GC/K/Infinity.lean` | `0f1faff7`, `2d4e006f` |
+| D1–D4 (D3 v2) | verbatim from the frozen draft, namespace `Risch.GC.C5` | `C5/Defs.lean` | `54c55b6e`, `79757737` |
+| **S1** | `goodRedC_sound` | `C5/Sound.lean` | `bcd3e2ad` |
+| **S2** | `goodRedC_of_not_dvd` (core `goodRedC_of_not_dvd'`, `checkAccept_red`, `checkMaxAt_red`) | `C5/Red*.lean` | `c08e8ebb` … `82809583` |
+| **S3** | `primeSearchC_spec` (`badBound_ne_zero`, `searchFrom_spec`) | `C5/RedSearch.lean` | `82809583` |
+
+**How S2 is proved.** Reduction is a ring map on `q`-integral data (`rc` on the subring `PI q`), so every identity of
+C1's acceptance check transfers. The `==`, `leqN` and `meq` tests transfer true ⇒ true with no hypothesis. The
+remainder tests `x % p == 0` (the chain, (c4′)) transfer when `lc(p)` is a `q`-unit. The divisibility lifts to
+`ℤ_(q)[x]` through the monic `p·lc⁻¹`. What remains are the nonvanishing tests and the degrees:
+- `den_j ≠ 0`, `det(num) ≠ 0` and `w ≠ 0`, with `deg w = 0`;
+- `C.infExp`, which fixes the curve at infinity (D3 v2);
+- `deltaRelJ`'s `N`, which may drop under reduction. Both sides then differ by the same power of `t`, which cancels:
+  `recip_shift`, `deltaRelJ_rc`.
+
+`q ∤ badBound` gives these:
+- integrality comes from the denominators (`IL_of_coeffsL`, `IMC_of_coeffs`);
+- nonvanishing comes from the numerators of the leading coefficients (`lc_cast_ne`).
+
+`nonvanish` lists `det` of the transposed matrix; `mdet_T` identifies the two. S3 proves `badBound ≠ 0` from the
+certificate. `mci.w ≠ 0` follows from `al'·w + be'·x = 1`, since C1's certificate at infinity has `p = x`. The odd prime
+`minFac(badBound + 1)` does not divide `badBound`, and lies below the search's fuel.
+
+**Size.** 1,579 lines under `Risch/GC/C5/` (11 files), plus 12 changed in `R2Accept`/`Infinity`. Tests are 105 lines.
+That is under §17.7's estimate (2,000–3,700) and well under the stop rule (4,810).
+
+**The harness catches M6–M8 by a guard (the lead's item 1).** The specs are re-targeted to the library (rule 10:
+`draft` = `Risch/GC/C5/Defs.lean`). M6–M8 make every prime bad, so `primeSearchC` runs to `badBound + 3`. Every `n = 3`
+curve's `badBound` carries `3¹⁶` (`y³ = x`: `7.7·10⁸`), so a search guard on such a curve times out under them. The
+search guards are therefore split by bound:
+- `Test/Adr65C5a.lean` searches only curves with `badBound ≤ 12,288` (Cell `2¹²·3`, the cusp `2¹³`, the node `2¹²`).
+  Under M6–M8 its searches finish and fail by value.
+- `Test/Adr65C5aSearch.lean` keeps the one guard that needs a curve good at `2` (`y³ = x`, M4).
+
+A new mutant, M9, drops D3 v2's factor. Its guard: with Cell's certificates, `badBound` is `0 mod 7` for
+`y² = −7x³ − 1` and `3 mod 7` for Cell.
+
+Commands, run from `~/scratch/wt-adr65c5a`: `scripts/heavy_run.sh python3 scripts/mutate_common.py
+~/scratch/adr65/c5a/mut/specA.json --root ~/scratch/wt-adr65c5a --strict-listings --timeout 300`, then the same with
+`specB.json`.
+
+```
+== specA (tests: Test/Adr65C5a.lean)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (18.3 s, peak 4716 MB)
+M1 redQ ignores the denominator test: 1 #guard failures, 0 other errors -> caught
+M2 goodRedC accepts a non-integral reduction: 6 #guard failures, 0 other errors -> caught
+M3 goodRedC drops the certificate at infinity: 1 #guard failures, 0 other errors -> caught
+M5 primeSearch skips the reduction test: 1 #guard failures, 0 other errors -> caught
+M6 searchFrom never advances: 4 #guard failures, 0 other errors -> caught
+M7 redP drops the constant term: 9 #guard failures, 0 other errors -> caught
+M8 redMC passes the ℚ exponent e + 1: 9 #guard failures, 0 other errors -> caught
+M9 badBound drops the lc(low) factor (D3 v2): 1 #guard failures, 0 other errors -> caught
+summary: 8 caught, 0 equivalent, ..., 0 caught by a timeout [], ...
+exit=0
+== specB (tests: Test/Adr65C5aSearch.lean)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.7 s, peak 4718 MB)
+M4 primeSearch allows p = 2: 1 #guard failures, 0 other errors -> caught
+summary: 1 caught, 0 equivalent, ..., 0 caught by a timeout [], ...
+exit=0
+```
+
+All nine mutants are caught by a guard, none by a timeout. M4 is the only mutant run against spec B: there M6–M8 would
+time out again, which is why the guards are split.
+
+**The open item: a `p`-integral reduction that fails the reduced check (the lead's item 2).** None was found. A scan of
+147 curves (`y² = c·x^d + e` shapes, `c ∈ {1, 2, 3, 5, 7, 11, 13}`, `e ∈ {−1, 1, 2, 3, 5, 7, 13}`, `d ∈ {1, 2, 3}`) at
+`q = 3, 5, 7, 11, 13` gave 735 pairs. Of these, 546 are `q`-integral, and every one of the 546 passes the reduced
+`checkAccept` (`~/scratch/adr65/c5a/t/F2.lean`). Every bad prime in the tests fails at integrality.
+
+I cannot show that none can exist. S2's proof shows exactly what such a forgery needs: integrality plus one of the
+following vanishing mod `q`:
+- a `den_j`, `det(num)` or `w`;
+- `lc(p)` (which breaks a remainder test);
+- `lc(low_i)` (which changes `infExp`).
+
+Only some of these are tied to integrality by an identity the certificate carries. For example, `al'·w + be'·p = 1`
+and `s·p + t·p′ = 1` keep `p` squarefree mod `q` and coprime to `w`, but nothing ties `den_j` to it.
+
+It does not matter for C5a. By S2, any such `q` divides `badBound`. The search never needs it, and S1 uses only
+`goodRedC = true`. The item stays open as a question about C1's certificates, not as a gap.
+
+**The pin (trust base, for sign-off).** `Test/Adr65Statements.lean` gains section C5a: S1–S3 verbatim from the frozen
+draft, each with `type_of%` `rfl` and `#same_binders`. `scripts/test_adr65_statements.py` gains nine negative controls:
+- the irreducibility conjunct dropped, and irreducibility over `𝔽_q` only;
+- `q` implicit, in S1 and in S2;
+- S2 without `checkAccept`, and with `q ∣ badBound`;
+- S3 without `q ≠ 2`, without good reduction, and without `checkAccept`.
+
+Run: `Adr65Statements negative control passed (2 positive, 73 negative controls)`.
+
+**Checks run on the branch.**
+- `lake build Risch`: 6,227 jobs, success.
+- `Test/Adr65C5a.lean`: 17.6 s, peak about 4 GB.
+- `Test/Adr65C5aSearch.lean`: 2.5 s.
+- `check_lemma_map.py --text-only`: passed. RISCH-0065-23 to -25 were added.
