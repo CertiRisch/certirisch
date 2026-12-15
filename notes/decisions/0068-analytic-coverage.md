@@ -1278,3 +1278,9 @@ Summary line: `proofs-on summary: 10 caught, 0 listed survivors, 0 unexplained s
 2. The trust-base rows added to `scripts/test_adr68_statements.py` (reported, §14.3).
 3. The gate (`scripts/ci_local/gate_merge.sh adr68-ac3`), then the README coordination with the main session
    (three levels: unconditional `viaP`/`ranAbs`, under `LedgerIndep` `ranGen`, given its hypothesis `ranRel`).
+
+### 14.8 The lead's sign-off of the build (2026-12-14)
+
+The lead approved §14.2: AC-3a-S's added `hP` is a needed correction (the signed text was false without it; the
+U/I/N1 corollaries are unchanged). Then: run the gate; after it lands, coordinate the README wording with the main
+session (three levels), then scope A8-B′ (class-P branches) now that C2 is on main (draft only, no build).
