@@ -4683,3 +4683,39 @@ before it. Gates at milestones: C5c-1 alone (it touches GC/K, which C6 also uses
 - **D-C5c-4.** Completeness (a) narrowed to L4 plus the Wronskian lemma L8. C2′ item 3 (the different) is not built.
 - **D-C5c-5.** Checklist item 4 for the headline is met at C5c-1's end: the Lean shape is elaborated after the
   generalization, since it cannot be elaborated on today's GC/K, and it is pinned for sign-off before C5c-2 starts.
+
+### 19.15 From `𝔽̄_p` to the `𝔽_q` computation C6 runs (added at the lead's request, 2026-12-15)
+
+`torsion_iff_red_C` states its hypothesis `hred` over `K̄ = AlgebraicClosure (ZMod p)`. C6 cannot compute over `K̄`;
+it works over a finite field `𝔽_q`, `q = p^k`, chosen so that every place of `C` in `D`'s support reduces to places
+rational over `𝔽_q`, i.e. the residue fields of the reduced places of `redDiv D` lie in `𝔽_q`.
+
+C6 then finds `N` and a function `φ_q` on the reduced curve over `𝔽_q` with `div φ_q = N·D̄_q`: the Riemann–Roch
+space `L(N·D̄_q)` is computed from the reduced integral basis, and `div φ_q` is checked place by place, as a witness
+(rule 9c). Such an `N` always exists, since `Pic⁰` of a curve over a finite field is finite; C6's totality argument
+needs this.
+
+The bridge is one lemma, **L9 `principal_baseChange`**: under the constant-field extension `𝔽_q ⊂ K̄`, `φ_q` maps to
+`φ̄ ∈ FF C̄`, and `PrincipalRel` over `𝔽_q` for `N·D̄_q` gives `PrincipalRel C̄ (N • redDiv D) 0 φ̄`, which is `hred`.
+Two facts make it true:
+- a constant-field extension of a separable function field is unramified, so the valuations at the places above a
+  place agree with it;
+- `redDiv D` is the pullback of `D̄_q` (the places of `C̄` above an `𝔽_q`-place are its conjugates, each with
+  multiplicity 1).
+
+Only this easy direction is used. The converse is Hilbert 90: a divisor rational over `𝔽_q` that is principal over
+`K̄` is already principal over `𝔽_q`. Nothing in the torsion test consumes the converse, so it is not built.
+
+L9 depends on how C6 represents divisors and places over `𝔽_q`, so it is assigned to **C6**, not to C5c's estimate.
+C5c's statements stay over `K̄`, where several places per point and the Dedekind theory are uniform.
+
+### 19.16 Sign-off (the lead, 2026-12-15)
+
+**Decided:** D-C5c-0 through D-C5c-5 as written in §19.14, including the narrowing of completeness (a) in D-C5c-4, and
+pinning the headline at the end of C5c-1 for the lead's sign-off.
+
+**Added before the build:** §19.15, on the connection to the `𝔽_q` computation.
+
+**Ordering:** C5c-1 goes before the C1–C5a body-pinning follow-up, as proposed.
+
+§19 merges docs-only, and C5c-1's build starts.
