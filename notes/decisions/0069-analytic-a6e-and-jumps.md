@@ -659,3 +659,52 @@ this. §9.5's other planned controls are in the script.
 
 1,414 lines added (`Risch` 635, `Test` 599, script 173, `ci.yml`/`fullsuite.sh` 5, lemma map 2), against the estimate
 1,540–2,890 and the stop rule 3,320.
+
+## 12. Rioboo step 2 (R2): built on branch `adr69-r2-build`, not merged; a scope correction
+
+**Status:** built (no `sorry`), **not merged**: the checker is trust base, and the lead asked for its diff before any
+merge. One finding changes the design's §10.1 and needs a decision first (§12.3).
+
+### 12.1 What is built (`Risch/Analytic/RiobooCheck.lean`, 717 lines; `Test/Adr69R2.lean`, 113 lines)
+
+- **Certificate language:** `ChainW` (a `LogToAtan` derivation with its data), `RootW` (`S`'s coefficients as
+  polynomials in `x`, `R`'s roots in `ℚ(i)` as pairs, one chain per root), `RiobooCert` (`v` and the log arguments as
+  quotients of polynomials, the root sums' witnesses, an open interval `(l, u)`, a subdivision of `[l, u]`, a
+  precision).
+- **Checkers:** `checkChain` (products compared, no gcd), `checkRoots` (exact `ℚ(i)` evaluation, distinct, as many as
+  `deg R`), `noRootOn` (ADR 0026's `evalIAt` on `[pᵢ, pᵢ₊₁]`), `checkRootW`, `checkRioboo` (witnesses equal the run's
+  own elements in `Lvl n`, roots and chains, `l < a, b < u`, the subdivision, and on every piece: no listed polynomial
+  vanishes and `e`'s conditions hold, by `checkRealAt`).
+- **Soundness, all proved:** `checkChain_sound` (accepted ⇒ `RiobooChain` of the images in `ℝ[X]`),
+  `checkRoots_sound` (accepted ⇒ `rootsC rs` is exactly the listed `a + bi`), `noRootOn_sound`, and **R2-I
+  `integrateExpr_definite`**: `integrateExpr e = integral c`, `checkRioboo e c cert a b = true` ⇒
+  `∫_a^b realValAt · e = G_ℝ(θ_R)(b) − G_ℝ(θ_R)(a)`, with every representative and `θ_R = −Σ arctan P` read off the
+  certificate (via R1's `realForm_rioboo_integral` with `J = (l, u)`, `Z = ∅`).
+- **Tests:** the honest certificate for Bronstein's (2.14) on `integrateExpr`'s own answer is accepted (512 uniform
+  pieces of `[1/2, 5/2]`; the interval evaluator's overestimation near the denominator's minimum, about 0.7 at
+  `x ≈ 1.65`, needs pieces of width about 1/256); 10 forgeries are refused (a root listed twice, a non-root, a wrong
+  coefficient witness, a chain step with `G = 0`, a broken chain identity, a quotient witness off by a constant, a
+  subdivision with a gap, points not increasing, an endpoint outside `(l, u)`, and `v = 0/x`, honest as an element,
+  whose denominator vanishes at `0 ∈ [l, u]`, with the same interval accepted for the honest `v`); `bronstein_definite`
+  (R2-I on the run, the checker's answer pinned by `#guard`).
+
+### 12.2 Not yet done
+
+Mutation (meaningful here: the forgeries' `#guard`s can catch checker mutants), statement-check rows and pins for the
+checker, lemma-map rows, the producer and the corpus measurement (decision (3)), preflight and the gate. These wait for
+§12.3.
+
+### 12.3 The scope correction (for the lead)
+
+§10.1 said the scope (`o.n = 0`, roots in `ℚ(i)`) covers "9 of the 19 non-real-pair `integrateExpr` answers". **That
+was wrong.** The 9 (R-exp-81, -1048, -1066, -1076, -1085, -1095, -1128, -1202; R-log-274) are towers with `n = 1`
+(`corpus/explog_expr_results.json`; e.g. `eˣ/(e²ˣ + 1)` and `1/(x·(log²x + 1))`): their `S` is a polynomial in the
+generator `t = eˣ` or `log x`, not in `x`. The checker as built requires `S`'s coefficients to be polynomials in `x`, so
+its corpus reach is **0 of 19**; it reaches rational integrands such as Bronstein's example only.
+
+**The natural extension** (R-A already takes a continuous inner map `g`): witnesses that are polynomials in **one
+element `θ` of the tower** named by its index in the run's `o.vals` (e.g. `θ = eˣ`), with `g(x) = realValAt x` of the
+corresponding subterm. `IsRep` gives `φ θ` = that subterm's germ; the no-root checks become interval evaluations of
+`Σ cₖ·(subterm)ᵏ`, which ADR 0026's evaluator encloses (`exp`, `log`); the chain is checked over `ℚ[T]` unchanged.
+Estimate 400–700 more lines (library 250–450, tests 150–250). It changes the certificate language beyond §10 as
+signed off, so it is the lead's decision.
