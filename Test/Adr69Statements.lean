@@ -1,9 +1,10 @@
 import Risch.Analytic.Rioboo
+import Risch.Analytic.FloorForm
 
 /-!
 # ADR 0069's signed-off statements (stage R1), machine-checked against the repository
 
-The statements of ADR 0069 stage R1 (signed off by the lead 2026-12-15, §9.2–§9.3), each copied in `∀`-form and proved
+The statements of ADR 0069 stage R1 (and, below, stage A6d-1b: D-FF `floorForm` and D-OS `oddSign` pinned by their bodies, A6d-1b-G/L/T/P copied, signed off 2026-12-15, §15) (signed off by the lead 2026-12-15, §9.2–§9.3), each copied in `∀`-form and proved
 by the repository theorem of the same name, with `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo`
 (as ADR 0068's check). **Pins** of D-RC `RiobooChain` (its recursor's type, which fixes every constructor) and D-AS
 `atanSum` (its body). Negative controls, and the check that the path tests' statements are in `Test/Adr69.lean`:
@@ -252,5 +253,81 @@ theorem realForm_rioboo_integral :
   @_root_.Risch.Analytic.A6r.realForm_rioboo_integral
 example : type_of% @realForm_rioboo_integral = type_of% @_root_.Risch.Analytic.A6r.realForm_rioboo_integral := rfl
 #same_binders realForm_rioboo_integral _root_.Risch.Analytic.A6r.realForm_rioboo_integral
+
+-- D-FF: `floorForm` (A6d-1b, signed off 2026-12-15, §15)
+example (H : ℝ → ℝ) (Lm P : ℝ) (q : ℚ) (x : ℝ) :
+    Risch.Analytic.A6r.floorForm H Lm P q x =
+      (if Real.cos (q * x / 2) = 0 then Lm else H (Real.tan (q * x / 2))) +
+        P * ⌊(q * x + Real.pi) / (2 * Real.pi)⌋ := rfl
+
+-- D-OS: `oddSign`
+example (P : ℝ[X]) :
+    Risch.Analytic.A6r.oddSign P = if Odd P.natDegree then (SignType.sign P.leadingCoeff : ℝ) else 0 := rfl
+
+-- floorForm_hasDerivAt
+theorem floorForm_hasDerivAt :
+    ∀ {q : ℚ} (hq : 0 < q) {H h f : ℝ → ℝ} (hH : ∀ t, HasDerivAt H (h t) t) {Lm Lp : ℝ}
+    (hm : Tendsto H atBot (𝓝 Lm)) (hp : Tendsto H atTop (𝓝 Lp)) (hf : Continuous f)
+    (hpull : ∀ x, Real.cos (q * x / 2) ≠ 0 →
+      f x = h (Real.tan (q * x / 2)) * (q / 2 * (1 + Real.tan (q * x / 2) ^ 2))),
+      ∀ x, HasDerivAt (floorForm H Lm (Lp - Lm) q) (f x) x :=
+  @_root_.Risch.Analytic.A6r.floorForm_hasDerivAt
+example : type_of% @floorForm_hasDerivAt = type_of% @_root_.Risch.Analytic.A6r.floorForm_hasDerivAt := rfl
+#same_binders floorForm_hasDerivAt _root_.Risch.Analytic.A6r.floorForm_hasDerivAt
+
+-- tendsto_of_bound
+theorem tendsto_of_bound :
+    ∀ {H h : ℝ → ℝ} (hH : ∀ t, HasDerivAt H (h t) t) (hc : Continuous h) {M : ℝ}
+    (hb : ∀ t, |h t| ≤ M / (1 + t ^ 2)),
+   ∃ Lm Lp, Tendsto H atBot (𝓝 Lm) ∧ Tendsto H atTop (𝓝 Lp) :=
+  @_root_.Risch.Analytic.A6r.tendsto_of_bound
+example : type_of% @tendsto_of_bound = type_of% @_root_.Risch.Analytic.A6r.tendsto_of_bound := rfl
+#same_binders tendsto_of_bound _root_.Risch.Analytic.A6r.tendsto_of_bound
+
+-- trig_floor
+open Risch.Analytic.A5b Risch.Trig Risch.Route Risch.M2I in
+theorem trig_floor :
+    ∀ (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (rc : RepCert) (o : RepOut) (h : repOf p.et rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : routeExpr3 pr pr2 p.et = .base (.base (.direct (.ran rc o h (.integral c hc)))))
+    (ho : o.n = 0) (hq : 0 < p.q) (L : ExprK QI → ℂ → ℂ) (D : ∀ s : ℝ, ExpDomain (s : ℂ))
+    (hk : ∀ s : ℝ, KHypsK e s L (D s)) (hcond : ∀ t : ℝ, ∀ cd ∈ p.et.conditions, cd.RealHoldsAt t)
+    {H : ℝ → ℝ} (hH : ∀ t, HasDerivAt H (realValAt t p.et) t),
+      ∃ Lm Lp, Tendsto H atBot (𝓝 Lm) ∧ Tendsto H atTop (𝓝 Lp) ∧
+        (∀ x : ℝ, HasDerivAt (floorForm H Lm (Lp - Lm) p.q) (cvalL L e x).re x) ∧
+        (∀ a b : ℝ, ∫ x in a..b, (cvalL L e x).re =
+          floorForm H Lm (Lp - Lm) p.q b - floorForm H Lm (Lp - Lm) p.q a) ∧
+        ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi / p.q, (cvalL L e x).re = Lp - Lm :=
+  @_root_.Risch.Analytic.A6r.trig_floor
+example : type_of% @trig_floor = type_of% @_root_.Risch.Analytic.A6r.trig_floor := rfl
+#same_binders trig_floor _root_.Risch.Analytic.A6r.trig_floor
+
+-- trig_period_rioboo
+theorem trig_period_rioboo :
+    ∀ (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (ho : o.n = 0)
+    (hcond : ∀ s : ℝ, ∀ cd ∈ e.conditions, cd.RealHoldsAt s)
+    (hbound : ∃ M, ∀ t, |realValAt t e| ≤ M / (1 + t ^ 2))
+    (φ : ∀ s : ℝ, s ∈ (Set.univ : Set ℝ) → (Lvl o.n →+* M (s : ℂ)))
+    (hφ : ∀ s (hs : s ∈ Set.univ), IsRep e.subterms o.T o.vals (cSDom s).toExpLog (X (s : ℂ)) (φ s hs))
+    (htop : ∀ s (hs : s ∈ Set.univ), φ s hs o.top = e.eval (cSDom s).toExpLog (X (s : ℂ)))
+    (V : ℝ → ℂ) (U : Lvl o.n → ℝ → ℂ) (S : RootSumX o.n → ℂ → ℝ → ℂ)
+    (hV : RealRep (Set.univ \ ∅) (fun s hs => φ s hs.1 c.v) V)
+    (hU : ∀ cu ∈ c.logs, RealRep (Set.univ \ ∅) (fun s hs => φ s hs.1 cu.2) (U cu.2))
+    (hS : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
+      RealRep (Set.univ \ ∅) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (S rs α))
+    (hU0 : ∀ cu ∈ c.logs, ∀ s, U cu.2 s ≠ 0) (hS0 : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s, S rs α s ≠ 0)
+    (A B : RootSumX o.n → ℂ → ℝ[X]) (Ps : RootSumX o.n → ℂ → List ℝ[X])
+    (hch : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → RiobooChain (A rs α) (B rs α) (Ps rs α) ∧
+      ∀ s, S rs α s = (((A rs α).eval s : ℝ) : ℂ) + (((B rs α).eval s : ℝ) : ℂ) * Complex.I),
+      ∃ Lm Lp, Tendsto (realForm c V U S (fun rs α x => -atanSum (Ps rs α) x)) atBot (𝓝 Lm) ∧
+        Tendsto (realForm c V U S (fun rs α x => -atanSum (Ps rs α) x)) atTop (𝓝 Lp) ∧
+        Lp - Lm = Real.pi * (c.roots.map fun rs => ∑ α ∈ rootsC rs,
+          α.im * ((Ps rs α).map oddSign).sum).sum :=
+  @_root_.Risch.Analytic.A6r.trig_period_rioboo
+example : type_of% @trig_period_rioboo = type_of% @_root_.Risch.Analytic.A6r.trig_period_rioboo := rfl
+#same_binders trig_period_rioboo _root_.Risch.Analytic.A6r.trig_period_rioboo
 
 end Adr69Check
