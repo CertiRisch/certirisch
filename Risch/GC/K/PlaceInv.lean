@@ -16,14 +16,14 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open Polynomial CompPoly
 
 section Facts
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K} {π : (Poly K)}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {π : (Poly K)}
   {w : (PlaceWK K W)} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
   (hmax : BasisFacts C B mc) (h : checkPlaceK S C B π w = true)
@@ -76,7 +76,7 @@ end Facts
 
 section Inv
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K}
 
 /-- The ideal a checked witness names, with its `e` and `deg μ`. -/
 lemma placeIs_facts (hmax : BasisFacts C B mc) {π : (Poly K)} {w : (PlaceWK K W)}

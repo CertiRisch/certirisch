@@ -10,9 +10,17 @@ binder change, and every pin perturbation is type-correct with a different value
 `scripts/test_adr68_statements.py`. Copies are compiled from the repo root in a fresh per-run directory
 ~/scratch/test_adr69_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept when it fails.
 
+Stage A6d-1b adds pins of D-FF `floorForm` and D-OS `oddSign`, its four statements, and path pins on
+`Test/Adr69A6d1b.lean` and `Test/Kernel/Adr66Trig.lean` (`path_floor_period`).
+
+Item 1 (improper integrals, §17) adds copies of I-G, I-R, I-T, 6 controls, and path pins on
+`Test/Adr69Improper.lean` and `path_improper`.
+
 **The path-test statement check.** `path_check` asserts that the path tests' statements (from `theorem` to `:=`)
 and the `#guard` line occur verbatim in `Test/Adr69.lean`, exactly once. Its negative controls: `bronstein_integral`'s
-value changed, `path_rioboo_of`'s value changed, and the `#guard` dropped must each fail it.
+value changed, `path_rioboo_of`'s value changed, and the `#guard` dropped must each fail it. Stage R2 adds rows
+for the checker's pins (each a different body) and its statements, and path pins on `Test/Adr69R2.lean` (the honest
+certificates, the R2-I path tests, the four sharper forgeries).
 
 Not a control: R-F without `hab` (no excluded point between `a` and `b`). With chains, Rioboo's arguments are continuous
 through excluded points and the log terms combine analytically there (A6c-K), so that statement is expected to be
@@ -73,6 +81,82 @@ PERTURB = [
     ('R-F with S = A − iB (false for Bronstein\'s (2.14): the result is −(arctan 5 + arctan 8) < 0 < ∫)',
      'realForm_rioboo_integral', '(((B rs α).eval s : ℝ) : ℂ) * Complex.I)',
      '(((B rs α).eval s : ℝ) : ℂ) * -Complex.I)', 'a false statement'),
+    ('R2 pin: checkChain div without B ≠ 0', None,
+     'example (A B P : Poly ℚ) : checkChain A B (.div P) = if B ≠ 0 ∧ A = P * B then some [P] else none := rfl',
+     'example (A B P : Poly ℚ) : checkChain A B (.div P) = if A = P * B then some [P] else none := rfl', 'a different body'),
+    ('R2 pin: checkChain step without the Bézout identity', None,
+     '    if G ≠ 0 ∧ A = G * qa ∧ B = G * qb ∧ B * D - A * C = G ∧ A * D + B * C = P * G then\n      (checkChain D C w)',
+     '    if G ≠ 0 ∧ A = G * qa ∧ B = G * qb ∧ A * D + B * C = P * G then\n      (checkChain D C w)', 'a different body'),
+    ('R2 pin: checkRoots without distinctness', None,
+     '    (decide rts.Nodup && rts.length == R.natDegree && rts.all fun u => gEval R u == (0, 0)) := rfl',
+     '    (rts.length == R.natDegree && rts.all fun u => gEval R u == (0, 0)) := rfl', 'a different body'),
+    ('R2 pin: noRootOn without negB', None,
+     '      negB (evalIAt prec (Inclusion.Interval.Icc (dDown l prec) (dUp u prec)) (polyE q s))) := rfl',
+     '      false) := rfl', 'a different body'),
+    ('R2 pin: checkGen with ≤', None,
+     '    (decide (k < vals.length) && decide ((vals.getD k (0, Lvl.x n)).1 < e.subterms.length)) := rfl',
+     '    (decide (k ≤ vals.length) && decide ((vals.getD k (0, Lvl.x n)).1 < e.subterms.length)) := rfl',
+     'a different body'),
+    ('R2 pin: checkRioboo without the generator\'s conditions', None,
+     ['          (Inclusion.Interval.Icc (dDown p.1 cert.prec) (dUp p.2 cert.prec)) cd) &&\n        (genExpr e vals cert.gen).conditions.all',
+      '          (Inclusion.Interval.Icc (dDown p.1 cert.prec) (dUp p.2 cert.prec)) cd))) := rfl'],
+     ['          (Inclusion.Interval.Icc (dDown p.1 cert.prec) (dUp p.2 cert.prec)) cd) &&\n        ([] : List Expr.Cond).all',
+      '          (Inclusion.Interval.Icc (dDown p.1 cert.prec) (dUp p.2 cert.prec)) cd))) := rfl'],
+     'a different body'),
+    ('R2 checkChain_sound with A and B swapped (false: w = div X for (X, 1); RiobooChain 1 X [X] gives −1/(1+x²) = 1/(1+x²))',
+     'checkChain_sound', 'RiobooChain (toR A) (toR B) (Ps.map toR)', 'RiobooChain (toR B) (toR A) (Ps.map toR)',
+     'a false statement'),
+    ('R2 checkRoots_sound claiming no roots (false: R = Z² + 1/4 with its two roots listed)', 'checkRoots_sound',
+     'rootsC rs = (rts.map toC).toFinset', 'rootsC rs = ∅', 'a false statement'),
+    ('R2 noRootOn_sound claiming a root (false: q = 1)', 'noRootOn_sound',
+     'evalR q (Risch.Interval.realValAt t s) ≠ 0', 'evalR q (Risch.Interval.realValAt t s) = 0', 'a false statement'),
+    ('R-F′ with g implicit', 'realForm_rioboo_integral_comp', '(g : ℝ → ℝ)', '{g : ℝ → ℝ}', 'a binder change'),
+    ('R2-I with the endpoints of the closed form swapped (false for Bronstein\'s (2.14): the integral is positive)',
+     'integrateExpr_definite', ['(gFn e o.vals cert.gen x)) b -', '(gFn e o.vals cert.gen x)) a :='],
+     ['(gFn e o.vals cert.gen x)) a -', '(gFn e o.vals cert.gen x)) b :='], 'a false statement'),
+    ('A6d-1b pin: floorForm with Lm + P at the chart points', None,
+     '      (if Real.cos (q * x / 2) = 0 then Lm else H (Real.tan (q * x / 2))) +',
+     '      (if Real.cos (q * x / 2) = 0 then Lm + P else H (Real.tan (q * x / 2))) +', 'a different body'),
+    ('A6d-1b pin: floorForm with the floor offset −π', None,
+     '        P * ⌊(q * x + Real.pi) / (2 * Real.pi)⌋ := rfl', '        P * ⌊(q * x - Real.pi) / (2 * Real.pi)⌋ := rfl',
+     'a different body'),
+    ('A6d-1b pin: oddSign counting even degrees', None,
+     '    Risch.Analytic.A6r.oddSign P = if Odd P.natDegree then (SignType.sign P.leadingCoeff : ℝ) else 0 := rfl',
+     '    Risch.Analytic.A6r.oddSign P = (SignType.sign P.leadingCoeff : ℝ) := rfl', 'a different body'),
+    ('A6d-1b-G with Lp at the chart points (false for 1/(2 + cos x): the value at π would be Lp + P, not the two-sided limit Lm + P = π/√3, cos_chart_value)',
+     'floorForm_hasDerivAt', '    ∀ x, HasDerivAt (floorForm H Lm (Lp - Lm) q) (f x) x',
+     '    ∀ x, HasDerivAt (floorForm H Lp (Lp - Lm) q) (f x) x', 'a false statement'),
+    ('A6d-1b-G without hm (false: the cos example with Lm = 0 has the wrong chart value and step)', 'floorForm_hasDerivAt',
+     '(hm : Tendsto H atBot (𝓝 Lm)) ', '', 'a false statement'),
+    ('A6d-1b-L with one limit (false: H = arctan, limits ∓π/2)', 'tendsto_of_bound',
+     '∃ Lm Lp, Tendsto H atBot (𝓝 Lm) ∧ Tendsto H atTop (𝓝 Lp)', '∃ Lm, Tendsto H atBot (𝓝 Lm) ∧ Tendsto H atTop (𝓝 Lm)',
+     'a false statement'),
+    ('A6d-1b-L with the bound M/(1 + |t|) (false: h = 1/(1 + |t|), H = sign·log(1 + |t|) has no limits)',
+     'tendsto_of_bound', '(hb : ∀ t, |h t| ≤ M / (1 + t ^ 2))', '(hb : ∀ t, |h t| ≤ M / (1 + |t|))', 'a false statement'),
+    ('A6d-1b-T over half a period (false for 1/(2 + cos x): ∫₀^π = π/√3, not 2π/√3)', 'trig_floor',
+     'x₀ + 2 * Real.pi / p.q, (cvalL L e x).re = Lp - Lm', 'x₀ + Real.pi / p.q, (cvalL L e x).re = Lp - Lm',
+     'a false statement'),
+    ('A6d-1b-T with H explicit', 'trig_floor', '{H : ℝ → ℝ}', '(H : ℝ → ℝ)', 'a binder change'),
+    ('A6d-1b-P with 2π (false on path_floor_period: the period is 2π/√3)', 'trig_period_rioboo',
+     '      Lp - Lm = Real.pi * (c.roots.map', '      Lp - Lm = 2 * Real.pi * (c.roots.map', 'a false statement'),
+    ('A6d-1b-P counting every arctan (false on path_floor_period: Σ Im α = 0 there, the period 2π/√3)',
+     'trig_period_rioboo', 'α.im * ((Ps rs α).map oddSign).sum', 'α.im * ((Ps rs α).length : ℝ)', 'a false statement'),
+    ('A6d-1b-P without hbound (false: e = 1, G_ℝ = x has no limits)', 'trig_period_rioboo',
+     '\n    (hbound : ∃ M, ∀ t, |realValAt t e| ≤ M / (1 + t ^ 2))', '', 'a false statement'),
+    ('I-G without the bound (false: H(t) = ∫₀ᵗ sin(s²) ds has limits ∓√(π/8), but h = sin(t²) is not integrable, so its Bochner integral is 0 ≠ √(π/2))',
+     'integral_of_bound', '(hb : ∀ t, |h t| ≤ M / (1 + t ^ 2)) ', '', 'a false statement'),
+    ('I-G with Lm − Lp (false: arctan_improper, ∫ 1/(1 + t²) = π > 0)', 'integral_of_bound',
+     'MeasureTheory.Integrable h ∧ ∫ t, h t = Lp - Lm', 'MeasureTheory.Integrable h ∧ ∫ t, h t = Lm - Lp',
+     'a false statement'),
+    ('I-R with 2π (false on path_improper: ∫_ℝ e_t = 2π/√3)', 'integral_rioboo',
+     '      ∫ t, realValAt t e = Real.pi * (c.roots.map', '      ∫ t, realValAt t e = 2 * Real.pi * (c.roots.map',
+     'a false statement'),
+    ('I-R counting every arctan (false on path_improper: Σ Im α = 0 there)', 'integral_rioboo',
+     'α.im * ((Ps rs α).map oddSign).sum', 'α.im * ((Ps rs α).length : ℝ)', 'a false statement'),
+    ('I-T over half a period (false for 1/(2 + cos x): ∫₀^π = π/√3, ∫_ℝ e_t = 2π/√3)', 'trig_period_integral',
+     'x₀ + 2 * Real.pi / p.q, (cvalL L e x).re = ∫ t, realValAt t p.et',
+     'x₀ + Real.pi / p.q, (cvalL L e x).re = ∫ t, realValAt t p.et', 'a false statement'),
+    ('I-T with pr implicit', 'trig_period_integral', '(pr : Producers)', '{pr : Producers}', 'a binder change'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem riobooChain_exists :', 'theorem  riobooChain_exists :')]
@@ -80,6 +164,15 @@ HONEST = [('unchanged', None, None),
 # (file, a statement from `theorem` to `:=`, or a `#guard` line)
 T = 'Test/Adr69.lean'
 PATHS = [(T, s) for s in ['theorem chainB : RiobooChain AB BB [P1, Xp ^ 3, Xp] :=', 'theorem chainBm : RiobooChain AB (-BB) [-P1, -(Xp ^ 3), -Xp] :=', 'theorem bronstein_integral : ∫ x in (1 : ℝ)..2, fB x = Real.arctan 5 + Real.arctan 8 :=', 'theorem naive_wrong : Real.pi / 4 - Real.arctan 2 ≠ ∫ x in (1 : ℝ)..2, fB x :=', 'theorem no_chain_zero (Ps : List ℝ[X]) : ¬ RiobooChain 0 0 Ps :=', 'theorem contArg_XX_false :\n    ¬ ∃ c : ℝ, ContArg (Set.Ioo (-1) 1) (fun x => (((Xp : ℝ[X]).eval x : ℝ) : ℂ) + (((Xp : ℝ[X]).eval x : ℝ) : ℂ) * Complex.I)\n      (fun x => c - atanSum [1] x) :=', 'theorem path_rioboo_of {rc : RepCert} {o : RepOut} {h : repOf eB rc = .ok o}\n    {c : TowerIntegralCert o.T o.top} {hc : checkTowerIntegral o.T o.top c = true} {rs : RootSumX o.n}\n    (hr : integrateExpr eB = .ran rc o h (.integral c hc)) (hv : c.v = 0) (hl : c.logs = [])\n    (hroots : c.roots = [rs]) (hRd : rs.R.natDegree = 2) (hR0 : rs.R.coeff 0 = 1 / 4) (hR1 : rs.R.coeff 1 = 0)\n    (hR2 : rs.R.coeff 2 = 1) (hSd : rs.S.natDegree = 1) (hS0 : rs.S.coeff 0 = Lvl.x o.n ^ 3 - 3 * Lvl.x o.n)\n    (hS1 : rs.S.coeff 1 = 2 * Lvl.x o.n ^ 2 - 4) :\n    rootsC rs = {Complex.I / 2, -(Complex.I / 2)} ∧\n    ∫ x in (1 : ℝ)..2, realValAt x eB =\n      realForm c (fun _ => 0) (fun _ _ => 0) (Sfun o.n) (fun rs α x => -atanSum (Psf o.n rs α) x) 2 -\n        realForm c (fun _ => 0) (fun _ _ => 0) (Sfun o.n) (fun rs α x => -atanSum (Psf o.n rs α) x) 1 ∧\n    realForm c (fun _ => 0) (fun _ _ => 0) (Sfun o.n) (fun rs α x => -atanSum (Psf o.n rs α) x) 2 -\n        realForm c (fun _ => 0) (fun _ _ => 0) (Sfun o.n) (fun rs α x => -atanSum (Psf o.n rs α) x) 1 =\n      Real.arctan 5 + Real.arctan 8 :=', '#guard match integrateExpr eB with\n  | .ran _ o _ (.integral c _) => decide (o.n = 0) && decide (c.v = 0) && c.logs.isEmpty &&\n      match c.roots with\n      | [rs] => decide (rs.R.natDegree = 2) && decide (rs.R.coeff 0 = 1 / 4) && decide (rs.R.coeff 1 = 0) &&\n          decide (rs.R.coeff 2 = 1) && decide (rs.S.natDegree = 1) &&\n          decide (rs.S.coeff 0 = Lvl.x o.n ^ 3 - 3 * Lvl.x o.n) && decide (rs.S.coeff 1 = 2 * Lvl.x o.n ^ 2 - 4)\n      | _ => false\n  | _ => false']]
+T2 = 'Test/Adr69R2.lean'
+PATHS += [(T2, s) for s in ['theorem bronstein_definite (rc : RepCert) (o : RepOut) (h : repOf eB rc = .ok o)\n    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)\n    (hr : integrateExpr eB = .ran rc o h (.integral c hc)) (hk : checkRioboo eB o.vals c certB 1 2 = true) :\n    ∫ x in ((1 : ℚ) : ℝ)..((2 : ℚ) : ℝ), realValAt x eB =\n      realForm c (vFn certB (gFn eB o.vals certB.gen)) (uFn c certB (gFn eB o.vals certB.gen))\n          (sFn c certB (gFn eB o.vals certB.gen))\n          (fun rs α x => -atanSum (psOf c certB rs α) (gFn eB o.vals certB.gen x)) 2 -\n        realForm c (vFn certB (gFn eB o.vals certB.gen)) (uFn c certB (gFn eB o.vals certB.gen))\n          (sFn c certB (gFn eB o.vals certB.gen))\n          (fun rs α x => -atanSum (psOf c certB rs α) (gFn eB o.vals certB.gen x)) 1 :=', 'theorem exp_definite (rc : RepCert) (o : RepOut) (h : repOf e81 rc = .ok o)\n    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)\n    (hr : integrateExpr e81 = .ran rc o h (.integral c hc)) (hk : checkRioboo e81 o.vals c cert81 (-1) 1 = true) :\n    ∫ x in ((-1 : ℚ) : ℝ)..((1 : ℚ) : ℝ), realValAt x e81 =\n      realForm c (vFn cert81 (gFn e81 o.vals cert81.gen)) (uFn c cert81 (gFn e81 o.vals cert81.gen))\n          (sFn c cert81 (gFn e81 o.vals cert81.gen))\n          (fun rs α x => -atanSum (psOf c cert81 rs α) (gFn e81 o.vals cert81.gen x)) 1 -\n        realForm c (vFn cert81 (gFn e81 o.vals cert81.gen)) (uFn c cert81 (gFn e81 o.vals cert81.gen))\n          (sFn c cert81 (gFn e81 o.vals cert81.gen))\n          (fun rs α x => -atanSum (psOf c cert81 rs α) (gFn e81 o.vals cert81.gen x)) (-1) :=', '#guard runCheck certB 1 2', '#guard chk e81 cert81 (-1) 1', '#guard chk e274 cert274 (1/2) 2', '#guard !runCheck { certB with rootW := [rwTwice] } 1 2', '#guard !runCheck { certB with rootW := [rwNonRoot] } 1 2', '#guard !runCheck { certB with rootW := [rwNoBezout] } 1 2', '#guard !runCheck { certB with gen := some 99 } 1 2']]
+T3 = 'Test/Adr69A6d1b.lean'
+PATHS += [(T3, s) for s in ['theorem cos_floor (x : ℝ) :\n    HasDerivAt (floorForm (fun t => 2 / Real.sqrt 3 * Real.arctan (t / Real.sqrt 3)) (-(Real.pi / Real.sqrt 3))\n      (2 * Real.pi / Real.sqrt 3) 1) (1 / (2 + Real.cos x)) x :=', 'theorem cos_naive_jump :\n    ¬ ContinuousAt (fun x => 2 / Real.sqrt 3 * Real.arctan (Real.tan (x / 2) / Real.sqrt 3)) Real.pi :=', 'theorem cos_period : ∫ x in (0 : ℝ)..2 * Real.pi, 1 / (2 + Real.cos x) = 2 * Real.pi / Real.sqrt 3 :=', 'theorem cos_chart_value :\n    floorForm (fun t => 2 / Real.sqrt 3 * Real.arctan (t / Real.sqrt 3)) (-(Real.pi / Real.sqrt 3))\n      (2 * Real.pi / Real.sqrt 3) 1 Real.pi = Real.pi / Real.sqrt 3 :=', 'theorem oddSign_X : oddSign (Polynomial.X : ℝ[X]) = 1 :=', 'theorem oddSign_neg_X : oddSign (-Polynomial.X : ℝ[X]) = -1 :=', 'theorem oddSign_X_sq : oddSign (Polynomial.X ^ 2 : ℝ[X]) = 0 :=']]
+T4 = 'Test/Kernel/Adr66Trig.lean'
+PATHS += [(T4, s) for s in ['theorem path_floor_period : ∃ (p : TrigProblem) (_ : toTrig eCos = some p) (rc : RepCert) (o : RepOut)\n    (_ : repOf p.et rc = .ok o) (c : TowerIntegralCert o.T o.top) (_ : checkTowerIntegral o.T o.top c = true)\n    (Lm Lp : ℝ),\n    Lp - Lm = Real.pi * (c.roots.map fun rs => ∑ α ∈ rootsC rs,\n        α.im * ((Psr o.n rs α).map oddSign).sum).sum ∧\n    Lp - Lm = 2 * Real.pi / Real.sqrt 3 ∧\n    (∀ x : ℝ, HasDerivAt (floorForm (realForm c (fun _ => 0) (fun _ _ => 0) (Sr o.n)\n      (fun rs α x => -atanSum (Psr o.n rs α) x)) Lm (Lp - Lm) 1) (2 + Real.cos x)⁻¹ x) ∧\n    ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi, (2 + Real.cos x)⁻¹ = 2 * Real.pi / Real.sqrt 3 :=']]
+T5 = 'Test/Adr69Improper.lean'
+PATHS += [(T5, s) for s in ['theorem arctan_improper : ∫ t : ℝ, (1 + t ^ 2)⁻¹ = Real.pi :=', 'theorem cos_et_improper : ∫ t : ℝ, 2 / (t ^ 2 + 3) = 2 * Real.pi / Real.sqrt 3 :=', 'theorem zero_bound (k : ℝ) : ∫ _ : ℝ, (0 : ℝ) = k - k :=']]
+PATHS += [(T4, s) for s in ['theorem path_improper : ∃ (p : TrigProblem) (_ : toTrig eCos = some p),\n    p.et = etCos ∧ ∫ t, realValAt t p.et = 2 * Real.pi / Real.sqrt 3 ∧\n    ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi, (2 + Real.cos x)⁻¹ = ∫ t, realValAt t p.et :=']]
 FILES = sorted({f for f, _ in PATHS})
 
 

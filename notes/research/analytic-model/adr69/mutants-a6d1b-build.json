@@ -1,0 +1,59 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-a6d1bb/Risch/Analytic/FloorForm.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-a6d1bb/Test/Adr69A6d1b.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "F1 floor offset −π",
+   "old": "    P * ⌊(q * x + Real.pi) / (2 * Real.pi)⌋",
+   "new": "    P * ⌊(q * x - Real.pi) / (2 * Real.pi)⌋"
+  },
+  {
+   "name": "F2 chart value Lm + P",
+   "old": "  (if Real.cos (q * x / 2) = 0 then Lm else H (Real.tan (q * x / 2))) +",
+   "new": "  (if Real.cos (q * x / 2) = 0 then Lm + P else H (Real.tan (q * x / 2))) +"
+  },
+  {
+   "name": "F3 half the step",
+   "old": "    P * ⌊(q * x + Real.pi) / (2 * Real.pi)⌋",
+   "new": "    P / 2 * ⌊(q * x + Real.pi) / (2 * Real.pi)⌋"
+  },
+  {
+   "name": "F4 period π",
+   "old": "    P * ⌊(q * x + Real.pi) / (2 * Real.pi)⌋",
+   "new": "    P * ⌊(q * x + Real.pi) / Real.pi⌋"
+  },
+  {
+   "name": "F5 oddSign counting even degrees",
+   "old": "def oddSign (P : ℝ[X]) : ℝ := if Odd P.natDegree then SignType.sign P.leadingCoeff else 0",
+   "new": "def oddSign (P : ℝ[X]) : ℝ := SignType.sign P.leadingCoeff"
+  },
+  {
+   "name": "S1 A6d-1b-G with Lp at the chart points",
+   "old": "    ∀ x, HasDerivAt (floorForm H Lm (Lp - Lm) q) (f x) x := by",
+   "new": "    ∀ x, HasDerivAt (floorForm H Lp (Lp - Lm) q) (f x) x := by"
+  },
+  {
+   "name": "S2 A6d-1b-P with 2π",
+   "old": "      Lp - Lm = Real.pi * (c.roots.map fun rs => ∑ α ∈ rootsC rs,",
+   "new": "      Lp - Lm = 2 * Real.pi * (c.roots.map fun rs => ∑ α ∈ rootsC rs,"
+  },
+  {
+   "name": "S3 A6d-1b-T over half a period",
+   "old": "      ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi / p.q, (cvalL L e x).re = Lp - Lm := by",
+   "new": "      ∀ x₀ : ℝ, ∫ x in x₀..x₀ + Real.pi / p.q, (cvalL L e x).re = Lp - Lm := by"
+  },
+  {
+   "name": "S4 A6d-1b-L with limits swapped",
+   "old": "    (hb : ∀ t, |h t| ≤ M / (1 + t ^ 2)) : ∃ Lm Lp, Tendsto H atBot (𝓝 Lm) ∧ Tendsto H atTop (𝓝 Lp) := by",
+   "new": "    (hb : ∀ t, |h t| ≤ M / (1 + t ^ 2)) : ∃ Lm, Tendsto H atBot (𝓝 Lm) ∧ Tendsto H atTop (𝓝 Lm) := by"
+  }
+ ]
+}

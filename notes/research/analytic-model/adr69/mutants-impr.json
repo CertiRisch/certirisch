@@ -1,0 +1,34 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-impr/Risch/Analytic/Improper.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-impr/Test/Adr69Improper.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "I1 I-G with Lm − Lp",
+   "old": "    MeasureTheory.Integrable h ∧ ∫ t, h t = Lp - Lm := by",
+   "new": "    MeasureTheory.Integrable h ∧ ∫ t, h t = Lm - Lp := by"
+  },
+  {
+   "name": "I2 I-G with 2·(Lp − Lm)",
+   "old": "    MeasureTheory.Integrable h ∧ ∫ t, h t = Lp - Lm := by",
+   "new": "    MeasureTheory.Integrable h ∧ ∫ t, h t = 2 * (Lp - Lm) := by"
+  },
+  {
+   "name": "I3 I-R with 2π",
+   "old": "      ∫ t, realValAt t e = Real.pi * (c.roots.map fun rs => ∑ α ∈ rootsC rs,",
+   "new": "      ∫ t, realValAt t e = 2 * Real.pi * (c.roots.map fun rs => ∑ α ∈ rootsC rs,"
+  },
+  {
+   "name": "I4 I-T over half a period",
+   "old": "      ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi / p.q, (cvalL L e x).re = ∫ t, realValAt t p.et := by",
+   "new": "      ∀ x₀ : ℝ, ∫ x in x₀..x₀ + Real.pi / p.q, (cvalL L e x).re = ∫ t, realValAt t p.et := by"
+  }
+ ]
+}

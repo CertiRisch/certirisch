@@ -659,3 +659,503 @@ this. §9.5's other planned controls are in the script.
 
 1,414 lines added (`Risch` 635, `Test` 599, script 173, `ci.yml`/`fullsuite.sh` 5, lemma map 2), against the estimate
 1,540–2,890 and the stop rule 3,320.
+
+## 12. Rioboo step 2 (R2): built on branch `adr69-r2-build`, not merged; a scope correction
+
+**Status:** built (no `sorry`), **not merged**: the checker is trust base, and the lead asked for its diff before any
+merge. One finding changes the design's §10.1 and needs a decision first (§12.3).
+
+### 12.1 What is built (`Risch/Analytic/RiobooCheck.lean`, 671 lines; `Test/Adr69R2.lean`, 101 lines)
+
+- **Certificate language:** `ChainW` (a `LogToAtan` derivation with its data), `RootW` (`S`'s coefficients as
+  polynomials in `x`, `R`'s roots in `ℚ(i)` as pairs, one chain per root), `RiobooCert` (`v` and the log arguments as
+  quotients of polynomials, the root sums' witnesses, an open interval `(l, u)`, a subdivision of `[l, u]`, a
+  precision).
+- **Checkers:** `checkChain` (products compared, no gcd), `checkRoots` (exact `ℚ(i)` evaluation, distinct, as many as
+  `deg R`), `noRootOn` (ADR 0026's `evalIAt` on `[pᵢ, pᵢ₊₁]`), `checkRootW`, `checkRioboo` (witnesses equal the run's
+  own elements in `Lvl n`, roots and chains, `l < a, b < u`, the subdivision, and on every piece: no listed polynomial
+  vanishes and `e`'s conditions hold, by `checkRealAt`).
+- **Soundness, all proved:** `checkChain_sound` (accepted ⇒ `RiobooChain` of the images in `ℝ[X]`),
+  `checkRoots_sound` (accepted ⇒ `rootsC rs` is exactly the listed `a + bi`), `noRootOn_sound`, and **R2-I
+  `integrateExpr_definite`**: `integrateExpr e = integral c`, `checkRioboo e c cert a b = true` ⇒
+  `∫_a^b realValAt · e = G_ℝ(θ_R)(b) − G_ℝ(θ_R)(a)`, with every representative and `θ_R = −Σ arctan P` read off the
+  certificate (via R1's `realForm_rioboo_integral` with `J = (l, u)`, `Z = ∅`).
+- **Tests:** the honest certificate for Bronstein's (2.14) on `integrateExpr`'s own answer is accepted (512 uniform
+  pieces of `[1/2, 5/2]`; the interval evaluator's overestimation near the denominator's minimum, about 0.7 at
+  `x ≈ 1.65`, needs pieces of width about 1/256); 10 forgeries are refused (a root listed twice, a non-root, a wrong
+  coefficient witness, a chain step with `G = 0`, a broken chain identity, a quotient witness off by a constant, a
+  subdivision with a gap, points not increasing, an endpoint outside `(l, u)`, and `v = 0/x`, honest as an element,
+  whose denominator vanishes at `0 ∈ [l, u]`, with the same interval accepted for the honest `v`); `bronstein_definite`
+  (R2-I on the run, the checker's answer pinned by `#guard`).
+
+### 12.2 Not yet done
+
+Mutation (meaningful here: the forgeries' `#guard`s can catch checker mutants), statement-check rows and pins for the
+checker, lemma-map rows, the producer and the corpus measurement (decision (3)), preflight and the gate. These wait for
+§12.3.
+
+### 12.3 The scope correction (for the lead)
+
+§10.1 said the scope (`o.n = 0`, roots in `ℚ(i)`) covers "9 of the 19 non-real-pair `integrateExpr` answers". **That
+was wrong.** The 9 (R-exp-81, -1048, -1066, -1076, -1085, -1095, -1128, -1202; R-log-274) are towers with `n = 1`
+(`corpus/explog_expr_results.json`; e.g. `eˣ/(e²ˣ + 1)` and `1/(x·(log²x + 1))`): their `S` is a polynomial in the
+generator `t = eˣ` or `log x`, not in `x`. The checker as built requires `S`'s coefficients to be polynomials in `x`, so
+its corpus reach is **0 of 19**; it reaches rational integrands such as Bronstein's example only.
+
+**The natural extension** (R-A already takes a continuous inner map `g`): witnesses that are polynomials in **one
+element `θ` of the tower** named by its index in the run's `o.vals` (e.g. `θ = eˣ`), with `g(x) = realValAt x` of the
+corresponding subterm. `IsRep` gives `φ θ` = that subterm's germ; the no-root checks become interval evaluations of
+`Σ cₖ·(subterm)ᵏ`, which ADR 0026's evaluator encloses (`exp`, `log`); the chain is checked over `ℚ[T]` unchanged.
+Estimate 400–700 more lines (library 250–450, tests 150–250). It changes the certificate language beyond §10 as
+signed off, so it is the lead's decision.
+
+## 13. Amendment to §10 (the lead, 2026-12-15): one tower generator; R2 finished; the checker's diff for sign-off
+
+### 13.1 The lead's decision, verbatim
+
+```
+Extend step 2's certificate to polynomials in one tower generator (named
+by index, read as that subterm's real function), as an amendment to §10
+(+400–700). The checker must verify the generator's real function is
+defined and continuous on [a, b] (e.g. x > 0 for log x), not assume it.
+Also report why the other 10 of the 19 complex-pair answers are out of
+reach (roots outside ℚ(i)? algebraic?), and what the number-field
+extension would add. Then finish step 2 and bring the checker's diff for
+sign-off.
+```
+
+### 13.2 The amendment as built
+
+- **The generator** (`RiobooCert.gen : Option ℕ`): `none` is `x`; `some k` names the `k`-th entry of the run's
+  representation `o.vals`, whose element `θ` (`genElt`) the witnesses are read at and whose subterm `genExpr` is
+  read as the real function `g(t) = realValAt t (genExpr …)`. `checkGen` checks `k < vals.length` and that the entry's
+  subterm index is in range.
+- **Defined and continuous, verified:** on every piece of the subdivision of `[l, u]` (`l < a, b < u`) the checker
+  runs `checkRealAt` on the **generator's own conditions** (`genExpr`'s, e.g. `0 < x` for `log x`), as well as `e`'s.
+  The proof uses this check: `gen_germ` gets from it, by `cval_toK_real`, an analytic `G` with `G = g` near every
+  point of `(l, u)`, hence `g`'s continuity there. (Since the generator is a subterm of `e`, its conditions are among
+  `e`'s, so no forgery separates the two checks; mutant C12 is caught by the proof.)
+- **Witnesses** are polynomials in `θ` (`polyIn`), checked against the run's own `S` coefficients, `v` and log
+  arguments; the no-root checks are interval evaluations of `Σ cₖ·(genExpr)ᵏ` (`polyE q s`), which ADR 0026's
+  evaluator encloses (`exp`, `log`).
+- **R-F′ `realForm_rioboo_integral_comp`** (new library statement, in the diff): R-F with `S_α = A(g t) + iB(g t)` for a
+  map `g` continuous on `J`, arguments `−Σ arctan P(g t)`. Proved as R-F, through R-A with the inner map. R1's signed
+  R-F is unchanged.
+- **R2-I `integrateExpr_definite`** now takes `o.vals` and reads every representative and argument at `g`.
+
+### 13.3 The checker's diff (for sign-off before merging)
+
+`git diff origin/main..origin/adr69-r2-build` (after R1's merge; until then `origin/adr69-r1-build..`): **1,207 lines
+added**, 1 deleted.
+
+| file | lines | what |
+|---|---|---|
+| `Risch/Analytic/RiobooCheck.lean` | 832 (new) | certificate language (`ChainW`, `RootW`, `RiobooCert`), checkers (`checkChain`, `checkRoots`, `noRootOn`, `checkGen`, `checkSubdiv`, `checkRootW`, `checkRioboo`), their soundness (`checkChain_sound`, `checkRoots_sound`, `noRootOn_sound`), R-F′, R2-I, helpers |
+| `Risch.lean` | +1 | import |
+| `Test/Adr69R2.lean` | 178 (new) | honest certificates (Bronstein's (2.14), `eˣ/(e²ˣ + 1)`, `1/(x(log²x + 1))`); 18 forgeries refused; `bronstein_definite`, `exp_definite` |
+| `Test/Adr69Statements.lean` | +158 | the checker's definitions pinned by body; copies of the five R2 statements |
+| `scripts/test_adr69_statements.py` | +38 −1 | 11 rows, 9 path pins (rows only; logic unchanged) |
+| `notes/lemma-map.md` | +1 | RISCH-0069-3 |
+
+**Trust base**: `RiobooCheck.lean`'s checker and certificate language (new; no existing checker or signed-off
+definition changes), and the new statement-check rows.
+
+### 13.4 Checks (as run)
+
+| check | result |
+|---|---|
+| `lake env lean` on `RiobooCheck.lean`, `Test/Adr69R2.lean` | no errors, no warnings, no `sorry`; every `#guard` passes; `#print axioms`: R2-I, R-F′, the three soundness theorems and both path tests `[propext, Classical.choice, Quot.sound]` |
+| statement check `python3 scripts/test_adr69_statements.py` | "2 positive, 25 negative controls; path-test statement check passed (17 statements and #guards), 3 negative controls", rc 0 |
+| mutation (`mutants-r2.json`, the checker, tests `Test/Adr69R2.lean`) | exit 0; **14 of 14 caught**, 10 by the forgeries' `#guard`s (C2 Bézout, C4 distinctness, C5 root test, C6 coefficient witnesses, C7 `v`'s witness, C8 `l < a, b < u`, C9 subdivision, C10 no-root checks, C11 `checkGen`, C13 `noRootOn`); 4 by proofs only, each for a stated reason: C1 (`div` without `B ≠ 0`) and C3 (`step` without `G ≠ 0`) are not exploitable given the other identities; C12 (the generator's conditions) is implied by `e`'s; C14 (strictly increasing points) is needed by the proof, not for soundness (any path from `l` to `u` covers `[l, u]`) |
+| `lake build`, imports, lemma map, axiom audit, preflight | §13.7 |
+
+Four forgeries were sharpened during the mutation run so that each is refused by one check alone (checklist item 12):
+a root listed twice **with valid chains**, a non-root (`i`) **with a valid chain**, a chain step with every identity
+but Bézout's (`C = 0`, `D = 1`, `G = 1`, `P = A`: a wrong closed form), and a generator index out of range on the
+rational example (which would read `θ = x` and `subterms[0]`). The first versions were refused by other checks.
+
+### 13.5 Corpus measurement (decision (3); `CorpusR2.lean`, `corpus-r2.out`)
+
+The 19 non-real-pair `integrateExpr` answers, each run through `integrateExpr`, an untrusted producer (generator
+search over `o.vals`, witnesses in the top generator, roots of `R` in `ℚ(i)`, chains by extended Euclid, uniform
+subdivisions tried at 16, 64, 256, 1024 pieces) and `checkRioboo`:
+
+- **Accepted: 9 of 19**, all at 16 pieces: R-exp-81, -1048, -1066, -1076, -1085 (`x·e^{x²}/(e^{2x²} + 1)`: the `x` factor does
+  not enter `S`), -1095, -1128 (a two-level tower, generator `e^{eˣ}`), -1202, R-log-274. These are exactly the 9 the A6
+  scoping report listed with roots in `ℚ(i)`.
+- **Out of reach: 10**, from the runs' own certificates (not sympy's):
+
+| entry | integrand | run's `R` | roots | other obstacle |
+|---|---|---|---|---|
+| R-exp-803 | `1/(e^{2x} + 3eˣ + 3)` | `Z² + Z/3 + 1/9` | `ℚ(√−3)` | `v` mixes `x` and `eˣ` |
+| R-log-166 | `log(x² + x + 1)` | `Z² − Z + 1` | `ℚ(√−3)` | `v`, `S` mix `x` and the log |
+| R-log-278 | `1/(x(3 log³(6x) + 2))` | `Z³ − 1/324` | one real cube root, two complex: degree-6 splitting field | — |
+| R-log-484 | `log(x³ + x)` | `Z² + 1` | `ℚ(i)` | `v`, `S` mix `x` and the log |
+| R-log-511 | `1/(x log²(7x) + x log(7x) + x)` | `Z² + 1/3` | `ℚ(√−3)` | — |
+| R-log-513 | (see `CorpusR2.lean`) | `Z² − Z + 1/3` | `ℚ(√−3)` | — |
+| R-log-514 | | `Z² − Z + 1/3` | `ℚ(√−3)` | — |
+| R-log-515 | | `Z² + Z + 1` | `ℚ(√−3)` | a log argument mixes `x` and the log |
+| R-log-532 | `log((1 − (x−1)²)/((x−1)² + 1))/x²` | `Z² + Z + 1/2` | `ℚ(i)` | `v`, `S`, log arguments mix `x` and the log |
+| R-log-537 | `log((1 − x²)/(x² + 1))/(x + 1)²` | `Z² + Z + 1/2` | `ℚ(i)` | the same |
+
+  The A6 scoping report had classified R-log-484, -532, -537 as roots outside `ℚ(i)` from sympy's `atan` output; the runs'
+  own `R` have roots in `ℚ(i)`. Their obstacle is two variables, not the number field.
+
+### 13.6 What further extensions would add
+
+| extension | adds | entries | size (rough) |
+|---|---|---|---|
+| **quadratic number fields** `ℚ(√−d)` for roots (`d = 3` here): roots as `a + b√d·i`, `A + iB = S(α)` with `B = √d·B′`, chains over `ℚ(√d)[T]` mapped into `ℝ[X]` (a pair arithmetic with one real embedding, or ADR 0033's `NF P`); trust base | roots outside `ℚ(i)` with one generator | +3 (R-log-511, -513, -514) | 500–900 |
+| **several generators** (witnesses in `x` and the named generators, multivariate; the no-root checks on the composed expressions): trust base | two-variable `v`, `S`, log arguments | +3 (R-log-484, -532, -537) | 400–800 |
+| both | | +3 more (R-exp-803, R-log-166, -515): **18 of 19** | 900–1,700 |
+| cubic and higher fields (R-log-278: a real irrational root and a complex pair in a degree-6 field) | real algebraic `α` (enclosures of `α` in the interval checks) and non-quadratic fields | +1 | not estimated |
+
+### 13.7 Final checks before the sign-off request
+
+| check | result |
+|---|---|
+| `lake build` | Build completed successfully (6268 jobs) |
+| `python3 scripts/check_imports.py` | passed (2220 files) |
+| `python3 scripts/check_lemma_map.py` | passed (454 proved rows, 0 warnings) |
+| `scripts/check_axioms.sh` | passed (45903 declarations) |
+| `scripts/ci_local/preflight.sh` | passed |
+
+**Not merged.** R2's branch is `adr69-r2-build` (from `adr69-r1-build`); after the lead's sign-off of the checker's diff,
+it is merged into `main` (after R1) and gated.
+
+## 14. Sign-off of R2 (the lead, 2026-12-15), and the later list
+
+```
+Checker diff on adr69-r2-build signed off (ADR 0069 §13.3: certificate
+language, checker, R-F′, integrateExpr_definite). Merge through the gate
+after R1 lands. Record the extensions (quadratic fields, several
+generators, the cubic case) with their sizes in ADR 0069's later list;
+not now. After that, A6d-1b next as planned.
+```
+
+**Recorded:** R1 landed (`b7f1099c`, record `69efcd3f`); R2 goes through the gate next. Then A6d-1b (§3).
+
+### 14.1 Later (not scheduled; each needs the lead's decision and its own design)
+
+| item | what | adds (corpus, §13.5) | size (rough) | notes |
+|---|---|---|---|---|
+| R2-Q | roots in quadratic number fields `ℚ(√−d)`: roots `a + b√d·i`, chains over `ℚ(√d)[T]` mapped into `ℝ[X]`; trust base | +3 (R-log-511, -513, -514) | 500–900 | ADR 0033's `NF P`, or a pair arithmetic with one real embedding |
+| R2-G | witnesses in several generators (`x` and the named generators; multivariate no-root checks on the composed expressions); trust base | +3 (R-log-484, -532, -537) | 400–800 | |
+| R2-Q + R2-G | both | +3 more (R-exp-803, R-log-166, -515): 18 of 19 | 900–1,700 | |
+| R2-C | cubic and higher fields (R-log-278: a real irrational root and a complex pair in a degree-6 field); real algebraic `α` in the interval checks | +1 | not estimated | needs its own design |
+| exact definite integrals across excluded points | R-F without the no-excluded-point clause (§11.4: expected true with chains), and root location (Sturm with witnesses, §10.2 (iii)) to locate the excluded points | — | not estimated | after A6d-1b (§8) |
+
+## 15. Stage A6d-1b: draft v1 (2026-12-15), for sign-off
+
+Draft: `notes/research/analytic-model/adr69/DraftA6d1b.lean` (branch `adr69-a6d1b`). It type-checks against `main`'s Lean
+tree (with R1); its `sorry`s are the four library statements and one control; the path tests `cos_floor`,
+`cos_period`, `cos_chart_value` and the `oddSign` tests are proved from the statements.
+
+### 15.1 What changed since §3
+
+- **`P` is now explicit through R1.** §3 said `P` needs a root-location witness unless Rioboo's chains are available.
+  With R1's chains, `θ_R = −Σ arctan Pₖ` has limits at `±∞` read off each `Pₖ`'s degree parity and leading coefficient
+  (`arctan → ±π/2`), so `P = π·Σ_α Im α·Σ_k oddSign Pₖ`. The log and `v` terms contribute nothing to `P`: their
+  `log|t|` parts must cancel (the total converges) and their constant parts agree at `±∞`.
+- **The definite integral is exact for every `a`, `b`.** `F` is one antiderivative on all of `ℝ`, so
+  `∫_a^b e = F b − F a` with no lattice term and no excluded point: §5's (c1), here, not later.
+- **`H` is any antiderivative of `e_t` on `ℝ_t`.** It exists by the fundamental theorem (`e_t` is continuous on `ℝ` when
+  its conditions hold), and A6c-R∃ or R1's real form gives one in closed form; A6d-1b-T takes it as a hypothesis.
+
+### 15.2 Definitions for sign-off
+
+- **D-FF `floorForm H Lm P q x`** `= (if cos(qx/2) = 0 then Lm else H(tan(qx/2))) + P·⌊(qx + π)/(2π)⌋`: at a chart point
+  the value is `Lm + P·⌊…⌋`, the limit from both sides (`H(tan) → H(−∞)` from the right; the floor steps there).
+- **D-OS `oddSign P`** `= if Odd (natDegree P) then sign(leadingCoeff P) else 0`.
+
+### 15.3 Statements for sign-off
+
+- **A6d-1b-G `floorForm_hasDerivAt`** (real analysis only): for `q > 0`, `H′ = h` on `ℝ`, `H → Lm` at `−∞` and `→ Lp` at
+  `+∞`, `f` continuous with `f x = h(tan(qx/2))·(q/2)(1 + tan²(qx/2))` off the chart points:
+  `HasDerivAt (floorForm H Lm (Lp − Lm) q) (f x) x` for **every** `x`.
+- **A6d-1b-L `tendsto_of_bound`**: `H′ = h`, `h` continuous, `|h t| ≤ M/(1 + t²)` ⇒ limits at `±∞` exist.
+- **A6d-1b-T `trig_floor`** (A6d-1a's class: `direct`, `o.n = 0`): with `q > 0`, `KHypsK` at every real point,
+  `e_t`'s conditions on all of `ℝ_t`, and any `H` with `H′ = realValAt · p.et` on `ℝ_t`: limits `Lm`, `Lp` exist;
+  `floorForm H Lm (Lp − Lm) q` is an antiderivative of `Re e` on all of `ℝ`; `∫_a^b Re e = F b − F a` for all `a`, `b`;
+  the integral over any period `[x₀, x₀ + 2π/q]` is `Lp − Lm`.
+- **A6d-1b-P `trig_period_rioboo`**: with R-F's hypotheses on `J = ℝ`, no excluded point, and
+  `|realValAt t e| ≤ M/(1 + t²)`: the real form with Rioboo's arguments has limits, and
+  `Lp − Lm = π·Σ_rs Σ_{α ∈ rootsC rs} Im α·Σ_{P ∈ Ps} oddSign P`.
+
+### 15.4 Proof plan
+
+- A6d-1b-G: off the chart points the chain rule (`tauq_real`'s derivative, `HasDerivAt.comp`) and `hpull`, the floor
+  being locally constant there; at a chart point `x_k = (2k + 1)π/q`, `hasDerivAt_of_hasDerivAt_of_ne` (Mathlib) from the
+  derivative on both sides and the continuity of `F` at `x_k`: `tan(qx/2) → +∞` from the left (`H → Lp`, floor `k`) and
+  `→ −∞` from the right (`H → Lm`, floor `k + 1`), with `Lp + P·k = Lm + P·(k + 1)`; `f` continuous gives the derivative's
+  continuity. 250–450.
+- A6d-1b-L: `MeasureTheory.tendsto_limUnder_of_hasDerivAt_of_integrableOn_Ioi` and `…_Iic`, with integrability from the
+  bound (`1/(1 + t²)` integrable). 100–200.
+- A6d-1b-T: the bound `|e_t(t)| ≤ (2/q)·sup|Re e|/(1 + t²)` from A6d-1a's `trig_pullback` and the periodicity and
+  continuity of `Re e` (`e` analytic at every real point); then G and L; the definite integral by
+  `intervalIntegral.integral_eq_sub_of_hasDerivAt`; the period by evaluating `F` at `x₀` and `x₀ + 2π/q` (the floor
+  steps by exactly 1). 250–450.
+- A6d-1b-P: R-F's representatives on `ℝ`; limits of `log|U|`, `log|S|` and `Re V` at `±∞` (rational functions; the
+  `log|t|` coefficients cancel because the total converges); `arctan(Pₖ(t)) → ±π/2` by `Polynomial.tendsto_atTop_of_leadingCoeff_nonneg`
+  and its siblings. 300–600.
+
+### 15.5 Tests and path tests
+
+- **In the draft, proved from the statements:** `cos_floor` (`∫ dx/(2 + cos x)`: `H(t) = (2/√3)·arctan(t/√3)`,
+  `Lm = −π/√3`, `Lp = π/√3`: `floorForm` is an antiderivative of `1/(2 + cos x)` on all of `ℝ`, via A6d-1b-G),
+  `cos_period` (`∫_0^{2π} 1/(2 + cos x) = 2π/√3`, against the naive `H(tan 2π/2) − H(tan 0) = 0`), `cos_chart_value`
+  (`F(π) = π/√3`, the two-sided limit), `oddSign_X`, `oddSign_neg_X`, `oddSign_X_sq`.
+- **At the build:** `cos_naive_jump` (`H ∘ tan` alone is not continuous at `π`: the classical wrong answer); the
+  composed path test on the run (A6d-1a's kernel run of `1/(2 + cos x)` in `Test/Kernel/Adr66Trig.lean`, 37 s, 9.2 GB,
+  fits) with `H` the run's real form with Rioboo's arguments (chain over `ℝ`: `(t, √3)`, `div`), and A6d-1b-P's `P` on it;
+  the statement check and controls.
+
+### 15.6 Pre-sign-off checklist
+
+1. **Rule 9c.** No new witness: `H` is any antiderivative (∀), the chains are R1's hypotheses; `q`, `p.et` come from the
+   run (`toTrig`).
+2. **Degenerate settings.** `q < 0`: excluded (`hq`; the floor reverses; a row of §3). `e` not defined somewhere on `ℝ`:
+   outside A6d-1b-T's hypotheses (A6d-1a's interval form applies). `P = 0` (an integrand with zero mean over a period, e.g.
+   `cos x/(2 + sin x)`): the floor term vanishes, `F = H ∘ tan` extended continuously; fine. `H` constant: `e = 0`. A chart point
+   at `x = 0`: impossible (`cos 0 = 1`). Constant `Pₖ`: `oddSign = 0` (degree 0 is even), `arctan` constant.
+3. **Honest inputs.** `cos_floor`, `cos_period`, `cos_chart_value`.
+4. **No unstated signatures.** The four statements; helpers proof-internal.
+5. **Path coverage.** The trig `direct` answers with `e` defined on `ℝ` (A6d-1a's class); the routed trig answers are
+   A6d-2 (after A6e).
+6. **Stand-ins.** The run-level path test's answer pinned by A6d-1a's kernel run (not a stand-in if it fits, as there).
+7. **Failure sites** (§15.7).
+8. **Mutation** (§15.8).
+10. **Non-vacuity.** `H` exists (FTC); `cos_floor` meets A6d-1b-G's hypotheses.
+12. **Controls non-vacuous.** `cos_period`'s naive value `0 ≠ 2π/√3`; `cos_naive_jump` is a false continuity claim.
+
+### 15.7 Failure-site table
+
+| failure site | excluded by |
+|---|---|
+| a chart point (`tan` undefined; `H ∘ tan` jumps) | `floorForm_hasDerivAt` (the floor term and the chart value) |
+| `H` without limits at `±∞` | `tendsto_of_bound` |
+| `e` undefined somewhere on `ℝ` | `trig_floor` (hypotheses hk, hcond) |
+| `q ≤ 0` | `trig_floor` (hypothesis hq) |
+| the period not read from the certificate | `trig_period_rioboo` |
+| an even-degree `arctan` argument counted | `trig_period_rioboo` (`oddSign`) |
+
+### 15.8 Mutation
+
+`mutate_common.py notes/research/analytic-model/adr69/mutants-a6d1b.json` (proofs on): exit 0, **5 of 5 caught**: F1 floor
+offset `−π`, F2 chart value `Lm + P`, F3 half the step, F4 period `π`, F5 `oddSign` counting even degrees (F5 survived
+the first run; the `oddSign` tests were added and catch it).
+
+### 15.9 Size and stop rule
+
+| piece | lines |
+|---|---|
+| D-FF, D-OS, A6d-1b-G | 300–500 |
+| A6d-1b-L | 100–200 |
+| A6d-1b-T | 250–450 |
+| A6d-1b-P | 300–600 |
+| tests (closed forms, controls, the kernel path test) | 400–700 |
+| statement check and script rows | 350–500 |
+| **A6d-1b** | **1,700–2,950** |
+
+§3's 1,400–2,400 did not include A6d-1b-P (the explicit period through R1). **Stop rule (upper + 15%): 3,390.**
+
+### 15.10 Sign-off
+
+Lead, 2026-12-15, verbatim: "A6d-1b signed off: floorForm and oddSign, and the four statements as in the draft; stop
+rule 3,390. Build it after R2 lands (docs-merge §15 first as planned)."
+
+## 16. Stage A6d-1b: build log (2026-12-15)
+
+Built on branch `adr69-a6d1b-build` as signed off (§15.10): D-FF `floorForm`, D-OS `oddSign` and the four statements
+A6d-1b-G/L/T/P, verbatim from the draft (compared by script: the six texts match). No `sorry`.
+
+### 16.1 Files and sizes
+
+| file | lines | content |
+|---|---|---|
+| `Risch/Analytic/FloorForm.lean` | 768 | D-FF, D-OS; A6d-1b-G, L, T, P and their helpers |
+| `Test/Adr69A6d1b.lean` | 148 | `cos_floor`, `cos_naive_jump`, `cos_period`, `cos_chart_value`, `oddSign_X`, `oddSign_neg_X`, `oddSign_X_sq` |
+| `Test/Kernel/Adr66Trig.lean` | +154 | the composed path test `path_floor_period` on the run |
+| `Test/Adr69Statements.lean`, `scripts/test_adr69_statements.py` | +114 | pins, copies, 12 controls, 8 path pins |
+| `Risch.lean`, `notes/lemma-map.md` | +2 | the import; RISCH-0069-4 |
+| **total** | **1,186** (1,356 with the notes: mutation spec and output, statement-check output, the row script) | stop rule 3,390 (§15.9) |
+
+### 16.2 Proofs, and where they differ from the plan (§15.4)
+
+- **A6d-1b-G.** As planned. Mathlib's `hasDerivAt_of_hasDerivAt_of_ne` asks for the derivative on a whole punctured
+  neighbourhood in its own form; a local version `hasDerivAt_of_eventually_ne` (from
+  `hasDerivWithinAt_Ici_of_tendsto_deriv` and `…_Iic_…`) takes `∀ᶠ y in 𝓝[≠] x`. Chart points are where
+  `(qx + π)/(2π) ∈ ℤ` (`cos_eq_zero_iff_floorArg`); off them the floor is locally constant (`floor_eventually`); at one,
+  the one-sided limits come from `Real.tendsto_tan_pi_div_two` / `…_neg_…` and `Real.tan_periodic`.
+- **A6d-1b-L.** As planned (`integrable_inv_one_add_sq`, `MeasureTheory.tendsto_limUnder_of_hasDerivAt_of_integrableOn_Ioi`
+  / `…_Iic`).
+- **A6d-1b-T.** As planned; the bound `|e_t(t)| ≤ (2/q)·C/(1 + t²)` uses `C = sup |Re e|` on `[−π/q, π/q]` and the point
+  `x = 2·arctan(t)/q` (so no periodicity argument is needed). The period step uses `floorForm_period` (the floor steps by
+  exactly 1 over `2π/q`).
+- **A6d-1b-P.** Different route from §15.4, same statement. The limits exist because R-F on `ℝ` (no excluded point)
+  makes `G_ℝ(b) − G_ℝ(a) = ∫_a^b e_t`, and `e_t` is integrable by the bound; so `Lp − Lm = lim (G_ℝ(t) − G_ℝ(−t))`.
+  In that symmetric difference: each `log‖U(t)‖ − log‖U(−t)‖` and `log‖S(t)‖ − log‖S(−t)‖` tends to `0` (on `ℚ(x)` every
+  representative is a rational function off finitely many points: `lvl0_rat`, `rootArg_rat`, `realRep_ratC`; and
+  `‖N(t)‖/‖N(−t)‖ → 1` for a polynomial, `tendsto_log_norm_sub`); each `arctan Pₖ(t) − arctan Pₖ(−t)` tends to
+  `π·oddSign Pₖ` (`tendsto_arctan_sub`); so `Re V(t) − Re V(−t)` converges, and for a rational `V` that limit is `0`
+  (`rat_re_odd_limit`: the polynomial part's odd real part is a polynomial with a limit, hence constant, hence `0`).
+  This replaces the plan's "the `log|t|` coefficients cancel" by a cancellation that needs no coefficient bookkeeping.
+- **Helpers.** Untrusted, used only inside proofs; no statement depends on them: `hasDerivAt_of_eventually_ne`,
+  `floorArg`, `cos_eq_zero_iff_floorArg`, `floor_eventually`, `floorForm_period`, `tendsto_eval_div_pow`,
+  `eventually_eval_ne(_top/_neg)`, `tendsto_log_norm_sub`, `tendsto_log_norm_rat`, `tendsto_arctan_poly`,
+  `tendsto_arctan_sub`, `tendsto_list_sum_sub`, `tendsto_finset_sum_sub`, `RatC` (with `ratC_const`, `RatC.add`,
+  `RatC.mul`, `ratC_sum`, `ratC_ratFnC`), `lvl0_rat`, `rootArg_rat`, `realRep_ratC`, `rePoly`, `eval_rePoly`,
+  `tendsto_mod_div`, `rat_re_odd_limit`. `RatC` and `rePoly` are definitions, but only proof-internal ones (none
+  appears in a signed statement).
+
+### 16.3 Tests
+
+- `Test/Adr69A6d1b.lean`: the draft's tests unchanged, and `cos_naive_jump` (the draft's `sorry`) proved: `H ∘ tan` alone
+  has one-sided limits `±π/√3` at `π`, so it is not continuous there.
+- **Composed path test** `path_floor_period` (§15.5), appended to `Test/Kernel/Adr66Trig.lean` so that it reuses that
+  file's kernel run (`ctlT_ok`) instead of adding a second 9 GB one: on `routeTrig3`'s certificate for `1/(2 + cos x)`,
+  with R1's chains for `S(α) = t + 3α` (one `div` step each), A6d-1b-P gives `Lp − Lm = π·Σ Im α·Σ oddSign Pₖ`, which is
+  `2π/√3` (`period_val`); A6d-1b-T, with `H = G_ℝ` (an antiderivative by R-F on `ℝ` and the fundamental theorem), gives
+  `floorForm G_ℝ Lm (Lp − Lm) 1` as an antiderivative of `1/(2 + cos x)` on all of `ℝ` and every period integral
+  `2π/√3`. No stand-in. The file: 36 s, 9.97 GB (`/usr/bin/time`, unlocked; its budgets are 300 s and 12,000 MB).
+  ADR 0066's statement check, which pins that file's statements, re-run: passed (2 positive, 29 negative; path check
+  55 statements and definitions, 4 negative).
+
+### 16.4 Checks
+
+All on the merged tree (`4cf9544b`, `main` with R2 and §15 merged in), 2026-12-15:
+
+| command | output |
+|---|---|
+| `lake build` | `Build completed successfully (6279 jobs).` |
+| `python3 scripts/check_imports.py` | `import check passed (2221 files under Risch/, all imported, none imports all of Mathlib)` |
+| `python3 scripts/check_lemma_map.py` | `lemma-map check passed (455 proved rows, …, 1476 signed-off statements checked (2 exempt), 0 warnings, …)` |
+| `scripts/check_axioms.sh` | `axiom audit passed (45988 declarations, 25 CompPoly bridge declarations)` |
+| `python3 scripts/test_adr69_statements.py` | `passed (2 positive, 37 negative controls; path-test statement check passed (25 statements and #guards), 3 negative controls)` (R2's 25 controls and 17 path pins, and A6d-1b's 12 and 8) |
+| `python3 scripts/test_adr66_statements.py` | `passed (2 positive, 29 negative controls; path-test statement check passed (55 statements and definitions), 4 negative controls)` |
+| `lake env lean Test/Adr69A6d1b.lean`, `… Test/Kernel/Adr66Trig.lean` | exit 0; every `#print axioms` `[propext, Classical.choice, Quot.sound]` |
+| `python3 scripts/mutate_common.py notes/research/analytic-model/adr69/mutants-a6d1b-build.json` | exit 0, proofs on: **9 of 9 caught** (F1–F5 of §15.8 on the library, and S1 G with `Lp` at the chart points, S2 P with `2π`, S3 T over half a period, S4 L with one limit) |
+| `scripts/ci_local/preflight.sh` | `preflight: passed` |
+
+No path under `Risch/Route/`, `Risch/Build/`, `Risch/Sqrt/` or `Risch/G0F/` changes (no route corpus run, `routecheck` skipped).
+
+### 16.5 Trust base
+
+Rows only, in the established pattern (logic unchanged; CLAUDE.md, "Checker scripts"), reported here:
+`Test/Adr69Statements.lean` gains the pins of D-FF and D-OS and copies of the four statements;
+`scripts/test_adr69_statements.py` gains 12 negative controls (3 pin perturbations, 8 false statements, 1 binder
+change; each reason in the script) and 8 path pins (`Test/Adr69A6d1b.lean`'s seven tests, `path_floor_period`). The
+rows are applied by `notes/research/analytic-model/adr69/stmt_a6d1b_apply.py`, so they were re-applied on top of R2's
+rows at the merge.
+
+## 17. The lead's plan after A6d-1b (2026-12-15), item 1 for sign-off, and item 2's measurement
+
+### 17.1 The lead's plan, verbatim
+
+```
+Plan: (1) build item 1, improper ∫_ℝ in statement form, now (after
+A6d-1b lands); alongside it, run the corpus measurement for item 2 (how
+many intervals R2 currently refuses only because of points the extension
+would allow) and report. (2) Then draft A6e-1 for sign-off. Item 2 only if
+the measurement shows real reach; items 3–5 later (record them as such).
+```
+
+Items as proposed (chat, 2026-12-15): (1) improper `∫_ℝ`, statement form, 150–300; (1′) the same checked, +300–500,
+trust base; (2) exact integrals across excluded points, 950–1,800; (3) R2-Q; (4) R2-G; (5) A6r-2 (ADR 0066 §5.3:
+`(a, b)` algebraic, by number-field chains or Bronstein's generic form over `ℚ(u, v)` with a Nullstellensatz
+witness; 1,100–2,500); (6) A6e-1.
+
+### 17.2 Item 1: built on branch `adr69-impr`; statements for sign-off before merging
+
+No new definitions. Three statements, in `Risch/Analytic/Improper.lean` (141 lines), all proved:
+
+```lean
+theorem integral_of_bound {H h : ℝ → ℝ} (hH : ∀ t, HasDerivAt H (h t) t) (hc : Continuous h) {M : ℝ}
+    (hb : ∀ t, |h t| ≤ M / (1 + t ^ 2)) {Lm Lp : ℝ} (hm : Tendsto H atBot (𝓝 Lm)) (hp : Tendsto H atTop (𝓝 Lp)) :
+    MeasureTheory.Integrable h ∧ ∫ t, h t = Lp - Lm
+
+theorem integral_rioboo (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (ho : o.n = 0)
+    (hcond : ∀ s : ℝ, ∀ cd ∈ e.conditions, cd.RealHoldsAt s)
+    (hbound : ∃ M, ∀ t, |realValAt t e| ≤ M / (1 + t ^ 2))
+    (φ : ∀ s : ℝ, s ∈ (Set.univ : Set ℝ) → (Lvl o.n →+* M (s : ℂ)))
+    (hφ : ∀ s (hs : s ∈ Set.univ), IsRep e.subterms o.T o.vals (cSDom s).toExpLog (X (s : ℂ)) (φ s hs))
+    (htop : ∀ s (hs : s ∈ Set.univ), φ s hs o.top = e.eval (cSDom s).toExpLog (X (s : ℂ)))
+    (V : ℝ → ℂ) (U : Lvl o.n → ℝ → ℂ) (S : RootSumX o.n → ℂ → ℝ → ℂ)
+    (hV : RealRep (Set.univ \ ∅) (fun s hs => φ s hs.1 c.v) V)
+    (hU : ∀ cu ∈ c.logs, RealRep (Set.univ \ ∅) (fun s hs => φ s hs.1 cu.2) (U cu.2))
+    (hS : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
+      RealRep (Set.univ \ ∅) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (S rs α))
+    (hU0 : ∀ cu ∈ c.logs, ∀ s, U cu.2 s ≠ 0) (hS0 : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s, S rs α s ≠ 0)
+    (A B : RootSumX o.n → ℂ → ℝ[X]) (Ps : RootSumX o.n → ℂ → List ℝ[X])
+    (hch : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → RiobooChain (A rs α) (B rs α) (Ps rs α) ∧
+      ∀ s, S rs α s = (((A rs α).eval s : ℝ) : ℂ) + (((B rs α).eval s : ℝ) : ℂ) * Complex.I) :
+    MeasureTheory.Integrable (fun t => realValAt t e) ∧
+      ∫ t, realValAt t e = Real.pi * (c.roots.map fun rs => ∑ α ∈ rootsC rs,
+        α.im * ((Ps rs α).map oddSign).sum).sum
+
+theorem trig_period_integral (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (rc : RepCert) (o : RepOut) (h : repOf p.et rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : routeExpr3 pr pr2 p.et = .base (.base (.direct (.ran rc o h (.integral c hc)))))
+    (ho : o.n = 0) (hq : 0 < p.q) (L : ExprK QI → ℂ → ℂ) (D : ∀ s : ℝ, ExpDomain (s : ℂ))
+    (hk : ∀ s : ℝ, KHypsK e s L (D s)) (hcond : ∀ t : ℝ, ∀ cd ∈ p.et.conditions, cd.RealHoldsAt t)
+ :
+    MeasureTheory.Integrable (fun t => realValAt t p.et) ∧
+      ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi / p.q, (cvalL L e x).re = ∫ t, realValAt t p.et
+```
+
+- **Proofs.** I-G: integrability from the bound (`integrable_inv_one_add_sq`), then
+  `MeasureTheory.integral_of_hasDerivAt_of_tendsto`. I-R: A6d-1b-P gives the limits and the value; `G_ℝ` is an
+  antiderivative on `ℝ` (R-F with `Z = ∅` and the fundamental theorem); then I-G. I-T: `H = ∫₀ᵗ e_t`, A6d-1b-T for
+  the period, the bound `|e_t| ≤ (2/q)·C/(1 + t²)` (A6d-1b-T's argument), then I-G.
+- **Tests** (`Test/Adr69Improper.lean`): `arctan_improper` (`∫_ℝ 1/(1 + t²) = π` through I-G; Mathlib's
+  `integral_univ_inv_one_add_sq` beside it), `cos_et_improper` (`∫_ℝ 2/(t² + 3) = 2π/√3`), `zero_bound` (the
+  degenerate `M = 0`). **Composed path test** `path_improper` in `Test/Kernel/Adr66Trig.lean`, on `routeTrig3`'s run
+  of `1/(2 + cos x)`: I-R gives `∫_ℝ e_t = 2π/√3` from R1's chains, I-T gives every period integral `= ∫_ℝ e_t`
+  (file: 33 s, 9.99 GB; budgets 300 s, 12,000 MB).
+- **Statement check** (rows only, logic unchanged; reported): copies of I-G, I-R, I-T; 6 negative controls (I-G
+  without the bound: false by Fresnel's `H(t) = ∫₀ᵗ sin(s²) ds`, which has limits while `sin(t²)` has no Lebesgue
+  integral, so the Bochner integral is `0`; I-G with `Lm − Lp`; I-R with `2π`; I-R counting every `arctan`; I-T over
+  half a period; I-T with `pr` implicit); 4 path pins. Applied by
+  `notes/research/analytic-model/adr69/stmt_impr_apply.py`. Result: 2 positive, 43 negative; path check 29, 3
+  negative.
+- **Mutation** (`mutants-impr.json`): exit 0, 4 of 4 caught (I-G with `Lm − Lp`, with `2·(Lp − Lm)`; I-R with `2π`;
+  I-T over half a period).
+- Lemma map: RISCH-0069-5.
+
+### 17.3 Item 2: corpus measurement: no reach
+
+The extension would stop checking for roots, on `[a, b]`, the polynomials whose zeros involve no argument term
+(`V`'s denominator, the log arguments, `S_α` for real `α`), keeping `A_α² + B_α²` for non-real `α`. Measured on the
+19 complex-pair answers (`notes/research/analytic-model/adr69/item2/`: `DumpItem2.lean` and its output; correctness
+run):
+
+| entries | the polynomials the extension drops | effect |
+|---|---|---|
+| R2's 9 accepted | none can vanish: `V`'s denominator is `1`, no logs, no real roots; the checked polynomials are `θ² + c`, `c > 0` | R2 already accepts every interval in the integrand's domain |
+| R-exp-803, R-log-166, -278, -484, -511, -513, -514 (refused by the producer) | none can vanish (`V`'s denominator `1`, no logs) | none, even after R2-Q/R2-G |
+| R-log-532, -537 | `V`'s denominator and the log argument vanish at `x = 0, 2` (resp. `±1`): the ends of the integrand's domain, where it is undefined | none |
+| R-log-515 | the log argument `θ = log 3x` vanishes at `x = 1/3`, inside the domain, where the integrand is analytic | none: by the order count (the roots of `z² + z + 1` sum to `−1`, cancelling `log θ`'s order) both `S_α` vanish there too, a common zero of `A` and `B`, which the extension keeps excluded (inferred, not checked against the certificate's `S`) |
+
+**Reach 0 of 19.** The reading behind item 2 is confirmed: in these answers, zeros of log arguments and poles of `V`
+are where the integrand is singular; Rioboo's form breaks only at common zeros of `A_α` and `B_α` (ADR 0066 §5.2),
+which stay excluded. Item 2 is not built (the lead's rule).
+
+### 17.4 Later list (additions to §14.1)
+
+| item | status |
+|---|---|
+| (1′) improper `∫_ℝ`, checked (a root bound plus R2's interval check on `[−R, R]`; trust base) | later; +300–500 |
+| (2) exact integrals across excluded points | measured, no reach on the corpus (§17.3); not scheduled |
+| (3) R2-Q, (4) R2-G | later (§14.1) |
+| (5) A6r-2 (generic form over `ℚ(u, v)` with a Nullstellensatz witness; reaches R2-C's cubic case) | later; 1,100–2,500 |
+| (6) A6e-1 | next: draft for sign-off after item 1 |
+
+### 17.5 Sign-off of item 1 (the lead, 2026-12-15), verbatim
+
+```
+I-G, I-R and I-T signed off as in ADR 0069 §17.2. Run the gate, then
+draft A6e-1 for sign-off.
+```

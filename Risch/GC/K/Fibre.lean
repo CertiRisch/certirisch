@@ -1,4 +1,5 @@
 import Risch.GC.K.Ideal
+import Risch.GC.K.Sep
 import Risch.GC.K.Infinity
 
 /-!
@@ -19,14 +20,14 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open CompPoly Polynomial
 
 section PlaceOf
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {π : (Poly K)}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {π : (Poly K)}
 
 /-- The place ideal of a passing witness (S7's construction, with the expansion of S6). -/
 noncomputable def placeOf (w : (PlaceWK K W)) (h : checkPlaceK S C B π w = true) : Ideal (OC C) :=
@@ -100,7 +101,7 @@ lemma exists_sep {r : ℕ} {sep : List (List (Poly K))} (hlen : (fibrePairs r).l
 
 section Fibre
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)]
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 /-- The fibre check, unpacked. -/
 lemma checkFibre_spec {B : OrderBasis K} {fw : (FibreWK K W)} (h : checkFibreK S C B fw = true) :
@@ -248,7 +249,7 @@ lemma xSeries_ne_zero {w : (PlaceWK K W)} [Fact (Irreducible (CPolynomial.toPoly
   exact hc this
 
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 variable (S) in
 /-- **S8 (G2).** A passing fibre witness lists every place over `(π)` exactly once: the place
@@ -278,7 +279,7 @@ M-4: the same conjuncts as S8.) (v3, lead 2026-11-14: the unused hypothesis `hp 
 dropped, a strengthening.) Over `K`, `φ` is `K`-linear (ADR 0057 amendment C, kept here per the
 amendments review L-1): without it `φ` is not unique, and `ε ∘ φ` need not be the expansion at the
 place. -/
-theorem fibre_complete_atInf [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasis K) (mc : MaxCert K)
+theorem fibre_complete_atInf_sep [Fact (Irreducible C.atInf.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF (C.atInf))] (B : OrderBasis K) (mc : MaxCert K)
     (hB : checkMaxAt C.atInf B mc = true) (fw : (FibreWK K W)) (hπ : fw.π = pXK)
     (h : checkFibreK S C.atInf B fw = true) :
     ∃ (φ : FF C ≃+* FF C.atInf) (P : Fin fw.places.length → Ideal (OC C.atInf)),
@@ -293,7 +294,7 @@ theorem fibre_complete_atInf [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasi
         (P i).inertiaDeg (Polynomial K) = (fw.places.get i).μ.natDegree) ∧
       ∀ Q : Ideal (OC C.atInf), Q.IsPrime → Q.LiesOver (Ideal.span {(Polynomial.X : Polynomial K)}) →
         ∃ i, Q = P i := by
-  obtain ⟨φ, hφx, hφy, hφK⟩ := atInf_equiv C
+  obtain ⟨φ, hφx, hφy, hφK⟩ := atInf_equiv_any C
   obtain ⟨P, hinj, hexp, hfacts, hcomp⟩ := fibre_complete_of_basis B mc (checkMaxAt_basis hB) fw h
   have hX : CPolynomial.toPoly fw.π = Polynomial.X := by rw [hπ, pXK, CPolynomial.X_toPoly]
   have hdeg : fw.π.natDegree = 1 := by
@@ -313,5 +314,26 @@ theorem fibre_complete_atInf [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasi
     exact ⟨hm, hX ▸ hl, he, hf⟩
 
 end Statements
+
+/-- The signed-off text (ADR 0057 amendment C; pinned by `Test/Adr57Statements.lean`), over a field of characteristic 0: ADR 0065 C5c-1 (D-C5c-1) generalized the proof to `fibre_complete_atInf_sep`. -/
+theorem fibre_complete_atInf {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type}
+    [Inhabited W] (S : IrrCertSystem K W) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasis K) (mc : MaxCert K)
+    (hB : checkMaxAt C.atInf B mc = true) (fw : FibreWK K W) (hπ : fw.π = pXK)
+    (h : checkFibreK S C.atInf B fw = true) :
+    ∃ (φ : FF C ≃+* FF C.atInf) (P : Fin fw.places.length → Ideal (Risch.GC.K.OC C.atInf)),
+      φ (xF C) = (xF C.atInf)⁻¹ ∧ φ (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹ ∧
+      (∀ a : K, φ (algebraMap K (FF C) a) = algebraMap K (FF C.atInf) a) ∧
+      Function.Injective P ∧
+      (∀ i, ∃ ε : FF C.atInf →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ)),
+        Risch.GC.K.IsExpansion C.atInf (fw.places.get i) (RingEquiv.refl _) ε ∧
+          Risch.GC.K.IsPlaceValuation C.atInf ε (P i) ∧
+        ε (φ (xF C)) * (fw.places.get i).xSeries = 1) ∧
+      (∀ i, (P i).IsMaximal ∧ (P i).LiesOver (Ideal.span {(Polynomial.X : Polynomial K)}) ∧
+        (P i).ramificationIdx (Polynomial K) = (fw.places.get i).e ∧
+        (P i).inertiaDeg (Polynomial K) = (fw.places.get i).μ.natDegree) ∧
+      ∀ Q : Ideal (Risch.GC.K.OC C.atInf), Q.IsPrime →
+        Q.LiesOver (Ideal.span {(Polynomial.X : Polynomial K)}) → ∃ i, Q = P i :=
+  fibre_complete_atInf_sep S C B mc hB fw hπ h
 
 end Risch.GC.K

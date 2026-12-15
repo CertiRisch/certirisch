@@ -1,6 +1,6 @@
 # ADR 0065: class C, general (possibly singular) plane curves — scoping (docs only, for sign-off)
 
-**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11. **C1's design, draft v2** (§11, 2026-12-13): decisions D-C1-1 to D-C1-4 with exact texts and evidence (§11.6a) and the prototype (§11.10a), for sign-off. **C1 landed on main** (c8ddd83e, 2026-12-13). **C2's design (§12) and the genus-0 scoping (§13), draft v1** (2026-12-13). **C2 signed off by the lead (2026-12-14)**: D-C2-1, D-C2-2, D-C2-3 (§12.4); §12.2 updated to v2 with the prototype's corrections; build started with P2 and stopped on a finding: **amendment A** (§12.7: a local primitive element θ and Kummer–Dedekind, replacing Newton–Puiseux), approved in principle by the lead (2026-12-14), **signed off (2026-12-14)**; the C2 build is on branch `adr65-c2b` (§12.8). **D-C2-G = route R** (§13.3), CG between C5 and C6. **Update (2026-12-14): build status.** C1 merged (`c8ddd83e`); C2 merged (`9d1a9018`, follow-ups `ed14cc2d`); C3 merged (`e0eb5caa`, gate record `83e70e2a`); C4a complete and merged (`a7ca63dc`, gate record `643a8c58`). The body's earlier statements of these stages' states (§5, §9) are kept as history, with dated pointers here. C4b's design signed off (§16.9) (2026-12-14). **Update (2026-12-14):** C4b complete and merged (`cbf34d13`, gate record `1e4af372`; §16.10). C5's design v1 (§17) is on branch `adr65-c5`, for sign-off. **Update (2026-12-15):** C5's design signed off (§17.9); C5a complete and merged (`9577cf96`, gate record `a3b42273`; §17.11). C5b's design v1 (§18) signed off (§18.8, 2026-12-15); C5b-1's build is next. **Update (2026-12-15, later):** amendment B adopted with changes (§18.14); C5b-1 and C5b-2 merged (`d65338b9`, gate record `9735e894`); C5b-3 built on branch `adr65-c5b3` (§18.16): Theorem CK′ (`ckPrime`) proved; T1's pin awaits the lead's sign-off before the gate.
+**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11. **C1's design, draft v2** (§11, 2026-12-13): decisions D-C1-1 to D-C1-4 with exact texts and evidence (§11.6a) and the prototype (§11.10a), for sign-off. **C1 landed on main** (c8ddd83e, 2026-12-13). **C2's design (§12) and the genus-0 scoping (§13), draft v1** (2026-12-13). **C2 signed off by the lead (2026-12-14)**: D-C2-1, D-C2-2, D-C2-3 (§12.4); §12.2 updated to v2 with the prototype's corrections; build started with P2 and stopped on a finding: **amendment A** (§12.7: a local primitive element θ and Kummer–Dedekind, replacing Newton–Puiseux), approved in principle by the lead (2026-12-14), **signed off (2026-12-14)**; the C2 build is on branch `adr65-c2b` (§12.8). **D-C2-G = route R** (§13.3), CG between C5 and C6. **Update (2026-12-14): build status.** C1 merged (`c8ddd83e`); C2 merged (`9d1a9018`, follow-ups `ed14cc2d`); C3 merged (`e0eb5caa`, gate record `83e70e2a`); C4a complete and merged (`a7ca63dc`, gate record `643a8c58`). The body's earlier statements of these stages' states (§5, §9) are kept as history, with dated pointers here. C4b's design signed off (§16.9) (2026-12-14). **Update (2026-12-14):** C4b complete and merged (`cbf34d13`, gate record `1e4af372`; §16.10). C5's design v1 (§17) is on branch `adr65-c5`, for sign-off. **Update (2026-12-15):** C5's design signed off (§17.9); C5a complete and merged (`9577cf96`, gate record `a3b42273`; §17.11). C5b's design v1 (§18) signed off (§18.8, 2026-12-15); C5b-1's build is next. **Update (2026-12-15, later):** amendment B adopted with changes (§18.14); C5b-1 and C5b-2 merged (`d65338b9`, gate record `9735e894`); C5b-3 built on branch `adr65-c5b3` (§18.16): Theorem CK′ (`ckPrime`) proved; T1's pin awaits the lead's sign-off before the gate. **Update (2026-12-15, C5c):** T1's pin signed off (§18.17); C5b-3 merged (`c384e8af`, gate record `63bb41f2`), so C5b is complete. C5c's design v1 (§19) **signed off** (§19.16, 2026-12-15); it settles the lead's questions on separability (§19.3) and on the pinned statements (§19.4). C5c-1's build is next.
 **Branch:** `adr65-classC` (`~/scratch/wt-adr65`). Number reserved in `RESERVED.md`.
 **Evidence:** three read-only surveys of the repository at `928f8690` (`adr62-h`), kept in
 `~/scratch/adr65/survey-{A,B,C}/REPORT.md`: A, Mathlib and the sources on integral bases; B, milestone 4's dependence on
@@ -4325,3 +4325,481 @@ is for the lead.
 **Estimate.** 700–1,200 test lines plus about 55 controls; about 1.5–3 hours of lake time for the control script under
 `heavy_run.sh`. The `#same_body` command and the controls on it are a trust-base change and need sign-off. **No build
 now** (lead).
+
+## 19. C5c: the reduced curve, Riemann's inequality and the torsion theorem (design v1, 2026-12-15, for sign-off)
+
+**The plan is unchanged since §17.** D-C5-3 (§17.9) keeps C5c in C5, with the revised estimate as the reference:
+"the reduced curve's places and divisors over `𝔽̄_p` (several places per point), Riemann on places, completeness
+(§10.7 (a), (d)), the torsion theorem", 6,000–13,000 lines (§17.2).
+
+### 19.0 The requests (the lead, 2026-12-15), verbatim
+
+> T1 pin approved, including the D1–D7 body pins: keep them, and adopt body-pinning as the rule for definitions named
+> in pinned statements. Add a follow-up item to pin the bodies of the definitions named in C1–C5a's pinned statements
+> (scope it; no build now). Then run the C5b-3 gate. Note: C5 isn't complete after this; per D-C5-0, C5c (reduced
+> places and divisors, Riemann's inequality, the torsion theorem, completeness) comes next. Draft its design for
+> sign-off after the gate, unless the plan has changed, in which case point me to where.
+
+> Agree with the separability-hypothesis direction for GC/K. In the C5c design, please settle: (1) that HC4 (the
+> reduced checkAccept) implies separability of the reduced function field over 𝔽_p(x), ruling out inseparable cases
+> like y^p = x (e.g. via a nonzero reduced discriminant or n < p); if it doesn't, add the needed condition to the
+> good-reduction test. (2) Which pinned statements (C1–C5b) the CharZero → separability change touches; they should be
+> unchanged over ℚ.
+
+The C5b-3 gate passed: merge `c384e8af`, record `63bb41f2`.
+
+### 19.1 What C5c delivers, and the one structural decision
+
+C5c proves the class-C analogue of class P's `torsion_iff_red_P` (ADR 0062 §2.28; `Risch/AlgC/M4/P7/TorsionP.lean`).
+For a degree-0 divisor `D` on `C` over `ℚ`, if `N·D̄ ∼ 0` on the reduced curve, then `N·D` is principal if and only if
+`D` is torsion. C6 consumes this on the R-B path. The proof follows TorsionP's outline (its module docstring, steps
+1–5), with the plane-specific pieces replaced:
+
+| class P (TorsionP) | class C (C5c) |
+|---|---|
+| plane points `PtK3` over `𝔽̄_p` as the reduced places | **GC/K's places of the reduced curve over `𝔽̄_p`** (§19.5): several places per point, as GC/K already allows |
+| `riemann_P` from plane adjoints | Riemann's inequality on GC/K places from the integral basis and its `δ`-count (§19.7 L1) |
+| `linEqP_redDivσP` (plane local orders) | reduction of principal divisors on the model glued from `O_(p)` and the chart at infinity (§10.7 (d); §19.7 L3) |
+| `eq_dA_of_linEqP` (F-S1 at `p`) | F-S1 at `p` by the trace and the dual basis, C5b's step-6 technique mod `p` (§19.7 L4) |
+| `pkPrime` | `ckPrime` (C5b, pinned) |
+| `B5` (a left inverse at `d` from `det M_g`) | the same for `taylorC` (§19.7 L6; not found in the library, survey 2026-12-15) |
+
+**The structural decision (D-C5c-1).** The reduced curve is a GC/K curve over `K̄ = AlgebraicClosure (ZMod p)`. GC/K
+today has `[CharZero K]` on every section, so it cannot be used there. The lead agreed (2026-12-15) to replace
+`[CharZero K]` by a per-curve separability hypothesis. §19.2 gives the mechanism, §19.3 answers question (1), §19.4
+answers question (2).
+
+### 19.2 D-C5c-1: GC/K from `[CharZero K]` to per-curve separability
+
+**What `CharZero` is used for (probe, 2026-12-15).** `~/scratch/adr65/c5c/probe/` holds copies of GC/K's files with
+`[CharZero K]` deleted. Each was compiled with `heavy_run.sh --light scripts/capped.sh 16384` against C5b-3's build.
+
+| file | errors without `CharZero` | first cause |
+|---|---|---|
+| `DivDefs` | 3 | all three are instances: `IsDedekindDomain (OC C)`, `IsDedekindDomain (OC C.atInf)`, and the `CharZero` instance passed at line 33 |
+| `Place` | 18 | the missing Dedekind instance, plus a few direct uses (e.g. `yOC`, `Place.lean:158`) |
+| `Valuation` | 4 | the Dedekind instance |
+| `G4a`, `G4b`, `G3b` | 22, 58, 69 | mostly the cascade |
+| `Ideal`, `Rep`, `Fibre`, `Expansion` | 39, 12, 26, 6 | mostly the cascade |
+| `Series` | 0 | — |
+
+The Dedekind instances come from `integralClosure.isDedekindDomain` / `IsIntegralClosure.isDedekindDomain`
+(`#check`ed). They need `[Algebra.IsSeparable (RatFunc K) (FF C)]`, and in characteristic 0 that comes from
+`PerfectField.ofCharZero` and `Algebra.IsAlgebraic.isSeparable_of_perfectField` (both `#check`ed; the second is already
+used in `Risch/GC/C2/MonoLocal.lean:36`). This agrees with §10.9a.2, which found the same for `checkMax`.
+
+**The change.**
+- GC/K's sections drop `[CharZero K]`. Every declaration that needs the Dedekind instances takes **Mathlib's own
+  class** `[Algebra.IsSeparable (RatFunc K) (FF C)]` as an instance argument after `[Fact (Irreducible C.toPolyK)]`.
+  No new class or definition is introduced, so nothing new needs sign-off as a definition.
+- One global instance, `[CharZero K] → Algebra.IsSeparable (RatFunc K) (FF C)`, proved by the two lemmas above. Every
+  call site over `ℚ` (and over the `Kᵢ` of C6) finds the hypothesis by instance search, so their source text is
+  unchanged.
+- The direct uses of `CharZero` found by the probe (beyond the instance cascade) are re-proved from separability or
+  kept with a local `[CharZero K]` where they are genuinely characteristic-0 facts. The build lists each one. Any
+  statement that keeps `CharZero` cannot be used on the reduced curve, so C5c's proofs show which ones they need.
+- `checkMax` (§10.9a.2's 25-line change) and the reduced curve's separability (§19.3) are the same lemma.
+
+### 19.3 Question (1): HC4 implies separability; no new condition
+
+**Claim.** If the reduced `checkAccept` passes over a field `F` of any characteristic, then `FF C'` is separable over
+`F(x)`. In particular the reduced function field of any curve that passes `goodRedC p` is separable over `𝔽_p(x)`, and
+over `𝔽̄_p(x)` after base change. **The good-reduction test needs no new condition.**
+
+**Proof.**
+- `checkAccept` includes `checkMax` (§17.3). `checkMax` tests `det T = a·w` (T the trace matrix of the basis, read from
+  the table), `a·a₂ = c.pᵉ`, `w ≠ 0` and the Bézout identity `s·c.p + t·c.p′ = 1` (`Risch/GC/Defs.lean`, `checkMaxAt`
+  and `checkMax`).
+- The Bézout identity gives `c.p ≠ 0`, so `a ≠ 0` from `a·a₂ = c.pᵉ`, and `w ≠ 0` is tested. Hence `det T ≠ 0`.
+- `det T` is the discriminant of the basis: `discr_bK` (MaximalRed) proves `discr = κ(det Tlist)`.
+- If `FF C'` were not separable over `F(x)`, its trace form would be zero (`Algebra.trace_eq_zero_of_not_isSeparable`,
+  `#check`ed), so every discriminant would be 0. Contradiction.
+
+This is §10.9a.2's `isSeparable_of_discr_ne_zero`, about 25 lines, and it holds in every characteristic. For the base
+change to `𝔽̄_p`, the mapped certificate still passes (`checkMax_map`, the injective case), so the same lemma applies
+there directly.
+
+**`y^p = x` and the like.** Over `𝔽_p`, `y^p − x` defines a purely inseparable extension, so every basis has
+discriminant 0. No certificate can then satisfy `det T = a·w` with `a, w ≠ 0`, and the reduced `checkMax` rejects
+every certificate, honest or forged. **`n < p` is not needed and would be too strong.** `y⁵ = x` at `p = 3` has
+`n > p`, is separable, and passes (below).
+
+**Evidence** (`~/scratch/adr65/c5c/sep/`, `#eval` through C5a's `goodRedC` on the certificate C1 returns; the C5a
+test's harness, compiled under `heavy_run.sh` with a 10-minute limit):
+
+| curve | `goodRedC` at the inseparable prime | at two other primes |
+|---|---|---|
+| `y³ = x` | `p = 3`: false | `5`, `7`: true |
+| `y⁵ = x` | `p = 5`: false | `3`, `7`: true |
+| `y³ = x² + 1` | `p = 3`: false | `5`, `7`: true |
+| `y⁵ = x² + x` | `p = 5`: false | `3`, `7`: true |
+
+In all four cases `p ∣ badBound`.
+
+**How the four are rejected (`Which.lean`).** For `y³ = x` and `y³ = x² + 1` at 3, the finite and infinite
+certificates `redMC` are `none`: C1's certificates are not 3-integral (`w = −27`). So the test rejects before the
+reduced `checkMax` runs. The claim above covers every certificate. To show that the reduced check also rejects on its
+own, the build adds a **rule-9b forgery as a permanent test**: a 3-integral certificate for `y³ − x` built directly
+over `ZMod 3` (power basis, `w` forged nonzero), which `checkMax` must reject at `det T = a·w`.
+
+### 19.4 Question (2): which pinned statements the change touches
+
+**Method** (`~/scratch/adr65/c5c/cz.lean`). A meta command lists, for each pinned C1–C5b statement in
+`Test/Adr65Statements.lean`, two things:
+- whether the statement has its own `[CharZero _]` binder;
+- every constant in its elaborated type whose own type has a `[CharZero _]` binder. Instance arguments appear in the
+  elaborated type, so this list is complete.
+
+A second pass lists the same for the **bodies** of the 12 body-pinned C5b definitions and of `PrincipalRel`. All 37
+pinned statements were found. Run time: about 3 seconds. (A first version looped forever: its binder walk advanced
+only on `CharZero` binders. That is the run stopped after 2 h 40 min on 2026-12-15. The rerun had a 15-minute limit
+and the fix was tested on three names first.)
+
+| result | statements | touched by D-C5c-1? |
+|---|---|---|
+| a GC/K constant with `[CharZero K]` in the type | **`ckPrime`** (C5b-T1), through `Risch.GC.K.PrincipalRel` | yes, and this is the only one |
+| own `[CharZero K]` binder | `round2_total`, `round2_total_at`, `accept_sound`, `discOf_powBasis_ne_zero`, `absIrrDecide_complete` (C1), `thetaAt_isSome` (C2) | no: these are in `Risch.GC.R2`, `.AC` and `.C2`, not GC/K, and keep their binder (D-C5-2 already kept `accept_sound` as it is) |
+| only Mathlib instances on concrete fields (`RatFunc.instCharZero`, `AlgebraicClosure.instCharZero`, `DivisionRing.toRatAlgebra`, `Differential.instAdjoinRoot…`) | `val_deriv`, `dvd_of_trager_C`, `det_coprime_C` (C3), `root_readFin` (C4a), `sysC_sound`, `algPart_of_deriv`, `sysC_iff` (C4b) | no: these are Mathlib's instances for `ℚ`, `RatFunc ℚ` and `ℚ̄` |
+| none | the other 23 | no |
+
+Bodies:
+- Of the 12 C5b body pins, only `IsPlaceA` mentions a `CharZero` constant, and only Mathlib's (`RatFunc.instCharZero`).
+- `PrincipalRel`'s body uses `Place.val`, which carries GC/K's `[CharZero K]`.
+- `val_deriv`'s Dedekind instance is `Risch.GC.instDedekindOC`, which is specific to `ℚ` (`Curve ℚ`) and not in GC/K.
+
+**Why the touched statements are unchanged over `ℚ`.** After D-C5c-1, `PrincipalRel` and `Place.val` take
+`[Algebra.IsSeparable (RatFunc K) (FF C)]` instead of `[CharZero K]`. At `K = ℚ` the global instance of §19.2 supplies
+it, so:
+- `ckPrime`'s statement text, its pinned copy and the body pins are **byte-for-byte unchanged**.
+- Its elaborated type changes only in which instance term fills that argument. The pinned copy re-elaborates the same
+  way, so `type_of% … = type_of% …` stays `rfl`, and `#same_binders` sees the same binders.
+
+**Acceptance criterion for C5c-1 (proposed):**
+- `git diff origin/main -- Test/Adr65Statements.lean scripts/test_adr65_statements.py` is empty;
+- the statement check passes, with its 2 positive and 92 negative controls;
+- `#czreport` re-run afterwards shows `ckPrime` with no `CharZero` constant from GC/K.
+
+**An interaction with §18.17's follow-up.** If C1–C5a's body pins land first and pin a GC/K definition by a
+`fun … [CharZero K] …` copy, C5c-1 would change pinned text. Recommended order: **C5c-1 first**. The follow-up then pins
+the new binders.
+
+### 19.5 The reduced curve and its places
+
+- **`C̄`.** `redC p C` (C5a-D1) gives `C' : Curve (ZMod p)`. `C̄ := C'.mapF (algebraMap (ZMod p) K̄)` with
+  `K̄ = AlgebraicClosure (ZMod p)`. `Curve.mapF` is a new coefficient-wise map: today's `Curve.baseChange`
+  (`Risch/GC/K/BaseChange.lean:22`) starts only from `Curve ℚ`. This is a definition in a statement, so it is pinned.
+- **Its instances.**
+  - `Fact (Irreducible C̄.toPolyK)` from `goodRedC_sound` (C5a-S1: absolute irreducibility over `𝔽̄_p`).
+  - Separability from §19.3, applied to the mapped certificate.
+  - The Dedekind instances then come from GC/K after D-C5c-1.
+  - `DecidableEq K̄` is classical. Nothing is computed on `C̄`.
+- **Places.** `Place C̄ = HeightOneSpectrum (OC C̄) ⊕ InfPlace C̄` and `Divisor C̄ = Place C̄ →₀ ℤ`
+  (`Risch/GC/K/DivDefs.lean:41, 50`). Several places over one point (a node of the reduced plane model) are
+  native. This is the main reason for D-C5c-1 over a separate reduced model.
+
+### 19.6 Reducing a divisor (D-C5c-2: the definition)
+
+`redDiv p σ C D : Divisor C̄`, extended linearly from places. This is a new trusted definition, named in the headline,
+so it is body-pinned. Two candidates:
+
+**(a) Specialization of ideals (recommended).**
+- Affine place `v`: let `𝔭 = v ∩ O_(p)`, where `O_(p) = ⊕ ℤ_(p)[x]·wᵢ` is a ring by HC2. The ring map
+  `O_(p) → OC C̄` sends `wᵢ ↦ w̄ᵢ`. `redDiv(v)` is the factorization of `𝔭·OC C̄` in the Dedekind domain `OC C̄`,
+  read through `normalizedFactors`. Places at infinity are handled the same way on the chart at infinity
+  `⊕ ℤ_(p)[z]·z^{δᵢ}wᵢ` (§10.7 (d)).
+- This is the textbook specialization of a cycle on the smooth proper model. Its degree is `[κ(v) : ℚ]` by flatness.
+- It needs no residue-field identification for `ℂ_p`.
+- Its body is short to pin.
+- Proofs that use points (L3, L5) need a bridge lemma: `redDiv`'s multiplicity at `w̄` equals the number of `ℂ_p`-points
+  of `v` (C5b's `points_data`) whose reduction is `w̄`.
+
+**(b) Points.** Sum over `v`'s homomorphisms `O → ℂ_p` and reduce each one. This is class P's `ptsRedσP` shape and
+uses C5b's points machinery directly. It needs a field isomorphism between `ℂ_p`'s residue field and `K̄`. I have not
+found one on the pin (not checked exhaustively). Points that are not `p`-integral reduce to infinity through the
+second chart.
+
+Recommended: (a), with the bridge lemma.
+
+### 19.7 The proof, in lemmas (names provisional)
+
+All statements are over `ℚ` unless they say `C̄`. Hypotheses follow `ckPrime` and `torsion_iff_red_P_div`.
+
+- **L0 `isSeparable_of_checkMax`** (any `K`). §19.3. About 25–60 lines.
+- **L1 Riemann's inequality on GC/K places** (`riemannC`). For a divisor `D` on `C` over `ℚ`,
+  `ℓ(D) ≥ deg D + 1 − g` with `g = Σ_{i≥1}(δᵢ − 1)`, the `δ`-genus of C0's Lemma C2′ items 1–2, not yet in Lean.
+  - Route: count `L(m·∞)` on the integral basis. `⊕ ℚ[x]_{≤ m − δᵢ}·wᵢ` lies in `L` for the divisor of `x`'s poles, by
+    the normal-at-infinity basis. Then step down by single places: `dim L(D + P) / L(D) ≤ deg P`.
+  - Class P's `LSpace` and `class_cost` are reusable; the plane-adjoint count is not.
+  - L1 is needed only over `ℚ` (for L2). On `C̄`, L4 uses the trace argument and not Riemann's inequality.
+- **L2 `exists_reducedC`.** `N·D ∼ E − d·A` with `E ≥ 0` reduced along `A` and `1 ≤ d ≤ g`, or `N·D` principal.
+  Hess's maximal-`r` argument, as `exists_reducedP` (generic per the survey; reuse with GC/K's `LSpace`).
+- **L3 `redDiv_principal`** (§10.7 (d)). If `PrincipalRel C D 0 φ`, then `∃ φ̄, PrincipalRel C̄ (redDiv D) 0 φ̄`.
+  - Scale `φ` by a power of `p` so that its reduction `φ̄` is defined and nonzero (Gauss-norm normalization on
+    `O_(p)`).
+  - Compute `ord_{w̄}(φ̄)` by counting the zeros and poles of `φ` in `w̄`'s residue disc: M4's `tube_order_eq`
+    (`Risch/AlgC/M4/P6/Tube.lean:23`) and C5b's `eq_of_finsum_eq'`, with the bridge lemma of §19.6 (a).
+  - The largest single item.
+- **L4 `eq_dA_of_lin_C`** (F-S1 at `p`).
+  - Hypotheses: `Ē ≥ 0`, `deg Ē = d`, `Ē ∼ d·Ā` on `C̄`, and `taylorC … d` of rank `d` mod `p` (a left inverse,
+    `leftInvPK`). Conclusion: `Ē = d·Ā`.
+  - Proof: a nonconstant `f̄ ∈ L(d·Ā)` is integral over `𝔽̄_p[x]`. Its coordinates `Tr(f̄·w̄ᵢ*)` are polynomials, and their
+    degrees are bounded by Lemma C2. Their principal parts at `x̄_A` are read from `Ā`'s idempotent, so
+    `Σ_k c_k·M_{(i,a),k} = 0` with `c ≠ 0`, contradicting rank `d`.
+  - This is the residue theorem on `ℙ¹` only, and C5b's step-6 technique (`step6_C`) read mod `p`. No Riemann–Roch,
+    canonical divisor or different is needed.
+- **L5 check (i) from `Ē = d·Ā`.**
+  - `E` is affine: places at infinity reduce to `C̄`'s places at infinity (§10.7 (b)), and `Ā` is affine.
+  - `CheckI R (normCoord C E (xOC C)) xA d` and the same for `θ`: every point of `E` reduces to `Ā`, so the reduced
+    norm polynomial is `(X − x̄_A)^d`. Class P's `checkI_root`, `checkI_of_roots` and `exists_hom_of_root` are generic
+    (survey).
+- **L6 `leftInv_of_le`** (the B5 analogue). A left inverse of `taylorC … g` mod `p` gives one of `taylorC … d` for
+  every `d ≤ g`. The witness at `g` is the torsion theorem's hypothesis; the one at `d` is computed (rule 9c, §19.9).
+- **L7 assembly, `torsion_iff_red_C`.** By contradiction, as TorsionP's steps 1–5:
+  - L2;
+  - `Ē ∼ d·Ā` from L3 and `N·D̄ ∼ 0`;
+  - L4;
+  - L5;
+  - `E ≠ d·A` (else `N·D` is principal);
+  - `ckPrime` at that `d` with L6's left inverse.
+
+**The headline's shape (text; to be elaborated as Lean at C5c-1's end, §19.10 D-C5c-5).**
+
+    theorem torsion_iff_red_C (C : Curve ℚ) [Fact (Irreducible C.toPolyK)] (hn : 2 ≤ C.n)
+        (hl : C.low.length = C.n) {B Bi : OrderBasis ℚ} {mc mci : MaxCert ℚ} {δ : List ℤ}
+        (hA : checkAccept C B mc Bi mci δ = true)
+        (R : DegOnePrime ℚ) [Fact R.p.Prime] (σ) (hR : R.Realizes σ) (hp2 : R.p ≠ 2)
+        (hgood : goodRedC R.p C B mc Bi mci δ = true)
+        -- A, its tube and the separator: exactly ckPrime's hypotheses on A (hPA … hsep)
+        (Lg : List (List ℚ)) (hLg : leftInvPK R Lg (taylorC C.n mc xA a δ (genusC δ)) (genusC δ) = true)
+        (D : Divisor C) (hdeg : D.deg = 0) (N : ℕ) (hN : 1 ≤ N)
+        (hred : ∃ φ̄, PrincipalRel (redCurve R.p C hgood) (N • redDiv R.p σ C B mc hgood D) 0 φ̄) :
+        (∃ φ, PrincipalRel C (N • D) 0 φ) ↔ ∃ k, 1 ≤ k ∧ ∃ φ, PrincipalRel C (k • D) 0 φ
+
+`genusC δ = Σ_{i≥1}(δᵢ − 1)` is new and small. `Divisor.deg` uses GC/K's place degrees. No degree on GC/K divisors was
+found (`git grep`, 2026-12-15). Class P has `degK3` (`Risch/AlgC/M3/RedModel3.lean:48`), on points. A GC/K `Divisor.deg`
+weighted by residue degrees is new and pinned.
+
+### 19.8 Completeness (§10.7 (a), (d)): what C6 needs, and a proposed narrowing (D-C5c-4)
+
+- **(d)** is L3.
+- **(b)** is in L5.
+- **(c)** is C5a's.
+- **(a)** says the `ω̄_{i,a}` are a basis of `H⁰(X̄, Ω¹)` and that HC9 holds exactly when `ℓ(dĀ) = 1`.
+  - Soundness uses only "rank `d` ⇒ `ℓ(dĀ) = 1`", and L4 proves that directly.
+  - C6 needs something else: that hypotheses passing the torsion theorem **exist**, namely an `A` with `det M_g` a
+    `p`-unit. Over `ℚ`, `det M_g` at `A` is the Wronskian, at `A`, of the `g` functions `x^a·wᵢ*` (§10.2, HC9's
+    matrix), with respect to `d/dx` (`A` is unramified). These functions are linearly independent over `ℚ` (distinct
+    `wᵢ*`-coordinates, distinct powers `x^a`). In characteristic 0 their Wronskian is a nonzero element of `FF C`, so it
+    vanishes at only finitely many places, and for a fixed `A` it is a `p`-unit for all but finitely many `p`.
+- **Proposed (D-C5c-4):** replace (a)'s two-way statement by L4 (soundness) plus **L8 `wronskian_ne_zero`**, a
+  general Wronskian lemma in a differential field of characteristic 0: linear independence over the constants implies
+  a nonzero Wronskian. Mathlib has only `Polynomial.wronskian` for two polynomials (`#check`ed). L8 is new, about
+  400–800 lines, and does not need the different or Riemann–Roch.
+- The basis statement in (a) (C2′ item 3) would then not be built. It is only needed for the converse "`ℓ(dĀ) = 1` ⇒
+  rank `d`", which nothing consumes.
+
+### 19.9 Rule 9c table
+
+| input | kind |
+|---|---|
+| `C`, `D`, `N` | problem data (from `f` in C6) |
+| `B`, `mc`, `Bi`, `mci`, `δ` | witnesses, checked by `checkAccept` |
+| `R`, `σ` | witnesses (a degree-one prime and its realization), checked by `Realizes` |
+| `xA`, `a`, `ε`, `θ`, `η` | witnesses for `A`, its tube and the separator, checked by `checkPtA`, `checkTube`, `checkSep` (C5b) |
+| `Lg` | witness (a left inverse at `g`), checked by `leftInvPK` |
+| `redCurve`, `redDiv`, `genusC`, `taylorC`, `E`, `d`, the left inverse at `d` | **computed** from the above inside the proof or by pinned definitions; never supplied |
+| `φ̄` (`hred`) | the hypothesis C6 discharges by a checked computation on `C̄` |
+
+### 19.10 Pre-sign-off checklist (design-level: items 1, 2, 5; the rest at each sub-stage's build)
+
+1. **Rule 9c:** §19.9. `E` and `d` are not inputs: L2 constructs them. Contrast `ckPrime`, where they are hypotheses.
+2. **Degenerate settings** (each becomes a machine-checked test where feasible):
+   - **Characteristic `p` of the reduced curve:** §19.3 and its four-curve table, plus the forgery test.
+   - **`p = 2`:** excluded by `hp2`, as in `ckPrime`.
+   - **`g = 0`** (e.g. a conic): `taylorC … 0` is empty and L1 makes every degree-0 divisor principal, so both sides
+     are true. Test: a conic with a nonzero `D`.
+   - **`g = 1`, `d = g`:** test on `y² = −x³ − 1` (C5a's `Cell`).
+   - **`D = 0`; `N = 1`:** both sides true. Test.
+   - **Several places over one reduced point:** a node of `C̄` under a point of `D`; `redDiv` must split it. Test on
+     C5a's `Cnode` at a good prime.
+   - **A singular point under `A`** (allowed by HC6/HC10, §10.2): test on the nodal quartic of §10.9a.
+   - **Inputs outside the call-site shape:** `D` of nonzero degree. The statement assumes `deg D = 0`; L2 is checked
+     to fail without it, as a stated reason backed by a counterexample.
+   - **Degenerate witnesses:** `ε = 0` is rejected by `checkTube` (C5b's tests,
+     `Test/Adr65C5b.lean:81`). `Lg` empty or zero must be rejected by `leftInvPK`; that guard is a new test.
+5. **Path coverage:** C6's R-B path on a class-C example flows through `goodRedC` → `ckPrime`'s witnesses →
+   `torsion_iff_red_C`. The end-to-end test is C6's. At C5c the stand-in is `hred` hand-discharged on `Cell` with
+   `D = (P) − (∞)` torsion of known order, recorded as a stand-in (item 6).
+
+### 19.11 Definitions and statements to pin (body-pinning rule, §18.17)
+
+- **New definitions in the headline:** `Curve.mapF`, `redCurve`, `redDiv` (and its affine and infinite parts),
+  `genusC`, `Divisor.deg`.
+- **Existing definitions named in the headline that are not yet body-pinned:** `PrincipalRel`, `Divisor`, `Place`,
+  `leftInvPK`. These are in §18.17's follow-up list as shared or C5b; C5c pins those it names.
+- **Statements:** `torsion_iff_red_C`, and L0 (`isSeparable_of_checkMax`), because §19.3's answer rests on it.
+- **Not pinned:** L1–L8, which are internal.
+
+### 19.12 Split, estimate and stop rules (D-C5c-0)
+
+| part | content | estimate | stop rule (+30 %) |
+|---|---|---|---|
+| **C5c-1** | D-C5c-1 (GC/K to separability; §19.2's probe has about 250 errors, mostly cascade), L0, `Curve.mapF`/`redCurve`, the headline's Lean shape elaborated with `sorry` in scratch and pinned | 500–1,200 | 1,560 |
+| **C5c-2** | L1 (Riemann on GC/K places, the `δ`-genus), L2 | 2,000–4,000 | 5,200 |
+| **C5c-3** | `redDiv` and its bridge lemma, L3 | 2,000–4,000 | 5,200 |
+| **C5c-4** | L4, L5, L6, L7 | 1,200–2,500 | 3,250 |
+| **C5c-5** | L8 (the Wronskian lemma; completeness) | 400–800 | 1,040 |
+
+Total: 6,100–12,500, inside §17.2's 6,000–13,000. C5c-1 comes first because nothing on the reduced curve elaborates
+before it. Gates at milestones: C5c-1 alone (it touches GC/K, which C6 also uses), then C5c-2 to C5c-5 together.
+
+### 19.13 Coordination
+
+- **Amendment C** (`notes/decisions/0065-amendment-C-chain.md`, branch `adr65-amendC`, debt-44 session; signed off)
+  changes C1's chain construction only. It does not change checkers, certificate formats, pinned statements or
+  `Risch/GC/C5*`. C5a's test expectations were re-checked and are unchanged. C5c reads C1's certificates only through
+  `checkAccept`, so it is unaffected. §11 gets a pointer when it merges.
+- **Amendment D** (`notes/decisions/0065-amendment-D-places.md`, branch `adr65-amendD`, approved in principle) changes
+  `fibreC2`'s body (G1: precision from the fibre's largest `e`).
+  - C5c's statements do not name `fibreC2`.
+  - D-C5c-1 does touch GC/K files that C2's producer imports (`Fibre`, `Expansion`). Whichever merges second rebases.
+    Both are mechanical: D-C5c-1 changes binders, amendment D changes bodies.
+  - §11 gets a pointer when it merges.
+- **§18.17's body-pin follow-up:** C5c-1 should land first (§19.4).
+
+### 19.14 Decisions for the lead
+
+- **D-C5c-0.** The split and stop rules of §19.12.
+- **D-C5c-1.** GC/K takes `[Algebra.IsSeparable (RatFunc K) (FF C)]` (Mathlib's class) instead of `[CharZero K]`, with
+  a global instance from `CharZero`. Pinned statements stay byte-identical (§19.4's criterion).
+- **Question (1) settled.** The reduced `checkAccept` forces separability, by `w ≠ 0`, `a ≠ 0` and `discr = det T`.
+  The good-reduction test needs no new condition, and `n < p` is not adopted (§19.3). A forged 3-integral
+  certificate for `y³ − x` over `ZMod 3` becomes a permanent test.
+- **Question (2) settled.** Of the 37 pinned statements, only `ckPrime` is touched (through `PrincipalRel` and
+  `Place.val`), and it stays unchanged over `ℚ` (§19.4).
+- **D-C5c-2.** `redDiv` by specialization of ideals, (a), with the bridge lemma to C5b's points.
+- **D-C5c-3.** The reduced curve is a GC/K curve over `AlgebraicClosure (ZMod p)` (`redCurve`). No separate reduced
+  place model.
+- **D-C5c-4.** Completeness (a) narrowed to L4 plus the Wronskian lemma L8. C2′ item 3 (the different) is not built.
+- **D-C5c-5.** Checklist item 4 for the headline is met at C5c-1's end: the Lean shape is elaborated after the
+  generalization, since it cannot be elaborated on today's GC/K, and it is pinned for sign-off before C5c-2 starts.
+
+### 19.15 From `𝔽̄_p` to the `𝔽_q` computation C6 runs (added at the lead's request, 2026-12-15)
+
+`torsion_iff_red_C` states its hypothesis `hred` over `K̄ = AlgebraicClosure (ZMod p)`. C6 cannot compute over `K̄`;
+it works over a finite field `𝔽_q`, `q = p^k`, chosen so that every place of `C` in `D`'s support reduces to places
+rational over `𝔽_q`, i.e. the residue fields of the reduced places of `redDiv D` lie in `𝔽_q`.
+
+C6 then finds `N` and a function `φ_q` on the reduced curve over `𝔽_q` with `div φ_q = N·D̄_q`: the Riemann–Roch
+space `L(N·D̄_q)` is computed from the reduced integral basis, and `div φ_q` is checked place by place, as a witness
+(rule 9c). Such an `N` always exists, since `Pic⁰` of a curve over a finite field is finite; C6's totality argument
+needs this.
+
+The bridge is one lemma, **L9 `principal_baseChange`**: under the constant-field extension `𝔽_q ⊂ K̄`, `φ_q` maps to
+`φ̄ ∈ FF C̄`, and `PrincipalRel` over `𝔽_q` for `N·D̄_q` gives `PrincipalRel C̄ (N • redDiv D) 0 φ̄`, which is `hred`.
+Two facts make it true:
+- a constant-field extension of a separable function field is unramified, so the valuations at the places above a
+  place agree with it;
+- `redDiv D` is the pullback of `D̄_q` (the places of `C̄` above an `𝔽_q`-place are its conjugates, each with
+  multiplicity 1).
+
+Only this easy direction is used. The converse is Hilbert 90: a divisor rational over `𝔽_q` that is principal over
+`K̄` is already principal over `𝔽_q`. Nothing in the torsion test consumes the converse, so it is not built.
+
+L9 depends on how C6 represents divisors and places over `𝔽_q`, so it is assigned to **C6**, not to C5c's estimate.
+C5c's statements stay over `K̄`, where several places per point and the Dedekind theory are uniform.
+
+### 19.16 Sign-off (the lead, 2026-12-15)
+
+**Decided:** D-C5c-0 through D-C5c-5 as written in §19.14, including the narrowing of completeness (a) in D-C5c-4, and
+pinning the headline at the end of C5c-1 for the lead's sign-off.
+
+**Added before the build:** §19.15, on the connection to the `𝔽_q` computation.
+
+**Ordering:** C5c-1 goes before the C1–C5a body-pinning follow-up, as proposed.
+
+§19 merges docs-only, and C5c-1's build starts.
+
+### 19.17 C5c-1 build (branch `adr65-c5c1`, 2026-12-15): built; the headline and the pin await the lead's sign-off
+
+**Commits:** `997b7463` (D-C5c-1), `d4b49551` (L0), `a89f567c` (the C5c definitions and the reduced curve's
+instances), the test file, and `11275c15` (the pin, for sign-off).
+
+**D-C5c-1 as built.**
+- GC/K's sections take `[PerfectField K]` in place of `[CharZero K]`.
+- Declarations that use the Dedekind instances take `[Algebra.IsSeparable (RatFunc K) (FF C)]`.
+- `Risch/GC/K/Sep.lean` has two instances:
+  - `sep_of_charZero`, a global instance from `CharZero`, so every characteristic-0 call site is unchanged;
+  - `sep_atInf`, the transfer to the chart at infinity, through `x ↦ 1/x` (`sigE`) and S5, via Mathlib's
+    `Algebra.IsSeparable.of_equiv_equiv`.
+
+**Three departures from §19.2's wording, approved by the lead (2026-12-15).**
+1. **`PerfectField`.** `Ideal.lean`'s `ev2_derivative_ne` needs "an irreducible polynomial over `K` is separable"
+   (now `PerfectField.separable_of_irreducible`). `𝔽_p` and `𝔽̄_p` are perfect.
+2. **`phiInf` and its users choose from `atInf_equiv_any`** instead of `atInf_equiv`, which keeps its pinned
+   `[CharZero K]`. The value is the same by proof irrelevance, and ADR 0057's body pin passes.
+3. **ADR 0057's pinned `phiInf_unique` and `fibre_complete_atInf`** picked up the new binders, so the general
+   versions are now `…_sep`, and the pinned names are wrappers whose text is byte-identical to the pinned text.
+
+§19.4 had checked only ADR 0065's pins. Running every statement check found these two, in ADR 0057.
+
+**L0** (`Risch/GC/K/SepCert.lean`): `isSeparable_of_checkMaxAt` and `isSeparable_of_checkMax`, by `discr_bK`,
+`Algebra.trace_eq_zero_of_not_isSeparable` and `Matrix.det_zero`.
+
+**The C5c definitions** (`Risch/GC/C5c/Defs.lean`).
+- `Kbar p = AlgebraicClosure (ZMod p)` with classical equality.
+- `redCurve` and `redBasis` use C1's `CM.mapC` and `CM.mapB`. They replace the design's `Curve.mapF`, so there is
+  no new map definition.
+- `placeDeg` and `Divisor.deg` follow class P's `cntP`.
+- `genusC`.
+- `redDiv` by D-C5c-2 (a):
+  - `redIdeal P` is the ideal of `OC C̄` spanned by the reductions of the `ℤ[x]`-lattice elements `Σ cᵢ bᵢ`
+    with `v_P < 1`;
+  - `redIdealInf P` is the same with `Bi` on `C.atInf` through `phiInf`;
+  - `factorsFin` and `factorsInf` read the prime factors with multiplicity, the latter only over `t = 0`;
+  - `redPlace` is the sum of the two charts;
+  - `redDiv` is linear.
+
+**The reduced curve's instances** (`Risch/GC/C5c/RedInst.lean`).
+- `fact_redCurve` comes from C5a-S1 and `toPoly_mapC`, with Gauss for monic `F`.
+- `sep_redCurve` comes from the reduced `checkMax`, `checkMax_map` (to `𝔽̄_p`) and L0.
+
+**The headline (D-C5c-5), for sign-off.** `torsion_iff_red_C` elaborates against the built definitions, with
+`sorry` in scratch only. The frozen copy is `~/scratch/adr65/c5c/draft-v1-frozen/Headline.lean`, sha256
+`77974a1d…`. The text is §19.7's, with these refinements:
+- the reduced curve's instances are instance hypotheses, which callers discharge by `fact_redCurve` and
+  `sep_redCurve` (both Props, so rule 9c holds);
+- `hdeg` is `Divisor.deg C D = 0`;
+- `hred` is `∃ φ, PrincipalRel (redCurve p C) (N • redDiv p C B Bi D) 0 φ`.
+
+**Checks as run** (every Lean run under `heavy_run.sh --light scripts/capped.sh 16384`, with time limits):
+
+| check | result |
+|---|---|
+| `lake build` | green, 6271 jobs |
+| all 67 `Test/*Statements*.lean` | pass. The first run had 66 passing; ADR 0057's two were fixed by item 3 |
+| `Test/Adr65Statements.lean` with the pin | compiles |
+| `scripts/test_adr65_statements.py` | passed: 2 positive, 108 negative controls (16 new), 15 m 34 s |
+| `Test/Adr65C5c1.lean` | passes, 1 m 37 s, 4.07 GB peak. Two mutants (the char-3 determinant guard and `!good 3 C3`) fail at their guards |
+| axioms | `sep_of_charZero`, `sep_atInf`, `isSeparable_of_checkMax`, `fact_redCurve`, `sep_redCurve`, `phiInf_unique`, `fibre_complete_atInf`, `redDiv`, `ckPrime`: `propext`, `Classical.choice`, `Quot.sound` only |
+| `check_imports.py` | passed |
+
+What `Test/Adr65C5c1.lean` covers:
+- the instances over `ℚ` and `ZMod 5`;
+- a negative control showing no separability instance over `ZMod 5` without the hypothesis;
+- §19.3's four curves;
+- the `y³ − x` forgery: over `ZMod 3` the trace determinant is 0 and the forged `a = w = 1` is rejected; over
+  `ZMod 5` the honest control is nonzero.
+
+**Size.** 452 library lines (+452/−125 over 31 files), 89 test lines and 171 trust-base lines, about 710 in all.
+§19.12 estimated 500–1,200, with a stop rule at 1,560.
+
+**Not yet done:** the gate, which comes with C5c-2 to C5c-5 (§19.12 gates C5c-1 alone because it touches GC/K;
+the lead decides).
+
+### 19.18 C5c-1 signed off (the lead, 2026-12-15)
+
+> C5c-1 signed off: headline torsion_iff_red_C (frozen sha256 77974a1d…) and the pin diff 11275c15. Gate C5c-1 on
+> its own now. During the gate, write sync_build.sh (no compiling during your own gate); run its self-test after the
+> gate lands, then bring it for sign-off. After C5c-1 merges, tell the debt-44 session GC/K is generalized (its G2 is
+> waiting on that). Then C5c-2.

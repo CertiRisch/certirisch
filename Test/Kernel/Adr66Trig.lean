@@ -1,4 +1,6 @@
 import Risch.Analytic.TrigCross
+import Risch.Analytic.FloorForm
+import Risch.Analytic.Improper
 
 /-! # ADR 0066 (stage A6d-1a): the path test on `1/(2 + cos x)` (kernel run)
 
@@ -705,6 +707,220 @@ theorem tauq_zero : tauq 0 = fun _ => 0 := by
 theorem chart_point_covered : Real.pi ∈ Zc ∧ KHypsK eCos Real.pi Lprin (cSDom Real.pi) :=
   ⟨by show Real.cos (Real.pi / 2) = 0; exact Real.cos_pi_div_two, eCos_hyps Real.pi⟩
 
+
+/-! ## ADR 0069 stage A6d-1b: the floor-and-period formula on this run
+
+A6d-1b-T (`trig_floor`) and A6d-1b-P (`trig_period_rioboo`) on the run's own certificate, with `H` the run's real form
+with Rioboo's arguments (R1's chain for `S(α) = t + 3α`: one `div` step). The period `Lp − Lm` read off the chains is
+`π·Σ Im α·oddSign Pₖ = 2π/√3`, and it is the integral over a period. -/
+
+section A6d1b
+
+open Risch.Analytic.A6r Polynomial
+
+/-- Rioboo's data for `S(α) = t + 3α`: `A = X + 3 Re α`, `B = 3 Im α`, `P = A/B`. -/
+noncomputable def Ar (n : ℕ) : RootSumX n → ℂ → ℝ[X] := fun _ α => Polynomial.X + Polynomial.C (3 * α.re)
+noncomputable def Br (n : ℕ) : RootSumX n → ℂ → ℝ[X] := fun _ α => Polynomial.C (3 * α.im)
+noncomputable def Psr (n : ℕ) : RootSumX n → ℂ → List ℝ[X] :=
+  fun _ α => [Polynomial.C (1 / (3 * α.im)) * (Polynomial.X + Polynomial.C (3 * α.re))]
+noncomputable def Sr (n : ℕ) : RootSumX n → ℂ → ℝ → ℂ := fun _ α t => (t : ℂ) + 3 * α
+
+theorem chain_r {n : ℕ} (rs : RootSumX n) {α : ℂ} (h : α.im ≠ 0) :
+    RiobooChain (Ar n rs α) (Br n rs α) (Psr n rs α) := by
+  have h3 : 3 * α.im ≠ 0 := mul_ne_zero three_ne_zero h
+  refine RiobooChain.div (Polynomial.C_ne_zero.2 h3) ?_
+  simp only [Ar, Br]
+  rw [mul_comm _ (Polynomial.C (3 * α.im)), ← mul_assoc, ← Polynomial.C_mul,
+    show 3 * α.im * (1 / (3 * α.im)) = 1 by field_simp, Polynomial.C_1, one_mul]
+
+theorem Sr_eq {n : ℕ} (rs : RootSumX n) (α : ℂ) (s : ℝ) :
+    Sr n rs α s = (((Ar n rs α).eval s : ℝ) : ℂ) + (((Br n rs α).eval s : ℝ) : ℂ) * Complex.I := by
+  apply Complex.ext <;> simp [Sr, Ar, Br]
+
+theorem oddSign_lin {a b : ℝ} (ha : a ≠ 0) :
+    oddSign (Polynomial.C a * (Polynomial.X + Polynomial.C b)) = SignType.sign a := by
+  have hd : (Polynomial.C a * (Polynomial.X + Polynomial.C b)).natDegree = 1 := by
+    rw [Polynomial.natDegree_C_mul ha, Polynomial.natDegree_X_add_C]
+  have hl : (Polynomial.C a * (Polynomial.X + Polynomial.C b)).leadingCoeff = a := by
+    rw [Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C, Polynomial.leadingCoeff_X_add_C, mul_one]
+  simp [oddSign, hd, hl]
+
+/-- The period read off the chains: `π·(Im αp·1 + Im(−αp)·(−1)) = 2π/√3`. -/
+theorem period_val {n : ℕ} (rs : RootSumX n) (hR : rootsC rs = {αp, -αp}) :
+    Real.pi * ∑ α ∈ rootsC rs, α.im * ((Psr n rs α).map oddSign).sum = 2 * Real.pi / Real.sqrt 3 := by
+  have h3 : 0 < Real.sqrt 3 := sqrt3_pos
+  rw [hR, Finset.sum_pair αp_ne]
+  simp only [Psr, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, Complex.neg_im, αp_im]
+  rw [oddSign_lin (by positivity), oddSign_lin (by
+    have : 0 < 3 * (1 / Real.sqrt 3) := by positivity
+    intro h; field_simp at h; linarith)]
+  rw [sign_pos (by positivity : (0 : ℝ) < 1 / (3 * (1 / Real.sqrt 3))),
+    sign_neg (by
+      have : 0 < 3 * (1 / Real.sqrt 3) := by positivity
+      rw [mul_neg, div_neg]; exact neg_neg_of_pos (by positivity))]
+  push_cast
+  field_simp
+  norm_num
+
+/-- **Path test (A6d-1b-T and A6d-1b-P composed, on the run).** On `routeTrig3`'s certificate for
+`1/(2 + cos x)`: the run's real form `G_ℝ` with Rioboo's arguments has limits `Lm`, `Lp` at `±∞` with
+`Lp − Lm = π·Σ Im α·Σ oddSign Pₖ = 2π/√3` (A6d-1b-P); `floorForm G_ℝ Lm (Lp − Lm) 1` is an antiderivative of
+`1/(2 + cos x)` on all of `ℝ` (A6d-1b-T); and every period integral is `2π/√3`. -/
+theorem path_floor_period : ∃ (p : TrigProblem) (_ : toTrig eCos = some p) (rc : RepCert) (o : RepOut)
+    (_ : repOf p.et rc = .ok o) (c : TowerIntegralCert o.T o.top) (_ : checkTowerIntegral o.T o.top c = true)
+    (Lm Lp : ℝ),
+    Lp - Lm = Real.pi * (c.roots.map fun rs => ∑ α ∈ rootsC rs,
+        α.im * ((Psr o.n rs α).map oddSign).sum).sum ∧
+    Lp - Lm = 2 * Real.pi / Real.sqrt 3 ∧
+    (∀ x : ℝ, HasDerivAt (floorForm (realForm c (fun _ => 0) (fun _ _ => 0) (Sr o.n)
+      (fun rs α x => -atanSum (Psr o.n rs α) x)) Lm (Lp - Lm) 1) (2 + Real.cos x)⁻¹ x) ∧
+    ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi, (2 + Real.cos x)⁻¹ = 2 * Real.pi / Real.sqrt 3 := by
+  obtain ⟨p, hp, rc, o, h, c, hc, hr3, ho, rs, hq, het, hv, hl, hroots, hR, hSd, hS0', hS1⟩ := trig_data
+  have hr : integrateExpr p.et = .ran rc o h (.integral c hc) := by
+    have h2 := routeExpr3_base_eq _ _ _ _ hr3
+    have h1 := routeExpr2_base_eq _ _ _ _ h2.symm
+    exact (routeExpr_direct _ _ _ h1.symm).symm
+  have hcond : ∀ s : ℝ, ∀ cd ∈ p.et.conditions, cd.RealHoldsAt s := by rw [het]; exact etCos_cond
+  choose φ hφ using fun s (_ : s ∈ (Set.univ : Set ℝ)) => (integral_germ_real p.et rc o h c hc hr s (hcond s)).2.1
+  have hmem : ∀ α ∈ rootsC rs, α = αp ∨ α = -αp := fun α hα => by rw [hR] at hα; simpa using hα
+  have him : ∀ α ∈ rootsC rs, α.im ≠ 0 := fun α hα => by
+    rcases hmem α hα with rfl | rfl
+    · rw [αp_im]; exact (one_div_pos.2 sqrt3_pos).ne'
+    · rw [Complex.neg_im, αp_im]; exact neg_ne_zero.2 (one_div_pos.2 sqrt3_pos).ne'
+  -- the representatives
+  have hV : RealRep (Set.univ \ ∅) (fun s hs => φ s hs.1 c.v) (fun _ => 0) := by
+    rw [hv]; intro t ht
+    exact ⟨fun _ => 0, analyticAt_const, by show φ t ht.1 0 = _; rw [map_zero]; rfl,
+      Eventually.of_forall fun _ => rfl⟩
+  have hS : ∀ rs' ∈ c.roots, ∀ α ∈ rootsC rs',
+      RealRep (Set.univ \ ∅) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs' α) (Sr o.n rs' α) := by
+    intro rs' hrs' α _ t ht
+    rw [hroots, List.mem_singleton] at hrs'
+    subst hrs'
+    have hx : φ t ht.1 (Lvl.x o.n) = X (t : ℂ) := (hφ t ht.1).1.2.1
+    have hA : AnalyticAt ℂ (fun z => z + 3 * α) (t : ℂ) := by fun_prop
+    refine ⟨_, hA, ?_, Eventually.of_forall fun s => by simp [Sr]⟩
+    show rootArg (t : ℂ) (φ t ht.1) rs' α = _
+    rw [rootArg_lin1 rs' hSd, hS0', hS1, hx, map_ofNat]
+    rw [show (3 : M (t : ℂ)) = algebraMap ℂ (M (t : ℂ)) 3 from (map_ofNat _ 3).symm]
+    rfl
+  have hS0 : ∀ rs' ∈ c.roots, ∀ α ∈ rootsC rs', ∀ s : ℝ, Sr o.n rs' α s ≠ 0 := by
+    intro rs' hrs' α hα s h0
+    rw [hroots, List.mem_singleton] at hrs'
+    subst hrs'
+    have := congrArg Complex.im h0
+    simp [Sr] at this
+    exact him α hα this
+  have hch : ∀ rs' ∈ c.roots, ∀ α ∈ rootsC rs', α.im ≠ 0 →
+      RiobooChain (Ar o.n rs' α) (Br o.n rs' α) (Psr o.n rs' α) ∧
+        ∀ s, Sr o.n rs' α s = (((Ar o.n rs' α).eval s : ℝ) : ℂ) + (((Br o.n rs' α).eval s : ℝ) : ℂ) * Complex.I :=
+    fun rs' _ α _ hα => ⟨chain_r rs' hα, Sr_eq rs' α⟩
+  have hbound : ∃ M, ∀ t, |realValAt t p.et| ≤ M / (1 + t ^ 2) := ⟨2, fun t => by
+    rw [het, etCos_val, abs_of_pos (by positivity)]
+    exact div_le_div_of_nonneg_left (by norm_num) (by positivity) (by linarith)⟩
+  -- A6d-1b-P on the run
+  obtain ⟨Lm, Lp, hm, hpl, hdiff⟩ := trig_period_rioboo p.et rc o h c hc hr ho hcond hbound φ
+    (fun s hs => (hφ s hs).1) (fun s hs => (hφ s hs).2) (fun _ => 0) (fun _ _ => 0) (Sr o.n) hV (by simp [hl]) hS
+    (by simp [hl]) hS0 (Ar o.n) (Br o.n) (Psr o.n) hch
+  -- `G_ℝ` is an antiderivative of `e_t` on `ℝ` (R-F with `Z = ∅`, and the fundamental theorem)
+  set R := realForm c (fun _ => 0) (fun _ _ => 0) (Sr o.n) (fun rs α x => -atanSum (Psr o.n rs α) x) with hRdef
+  have hFTC : ∀ b : ℝ, ∫ x in (0 : ℝ)..b, realValAt x p.et = R b - R 0 := fun b =>
+    realForm_rioboo_integral p.et rc o h c hc hr Set.univ isOpen_univ isPreconnected_univ (fun s _ => hcond s)
+      φ (fun s hs => (hφ s hs).1) (fun s hs => (hφ s hs).2) ∅ (fun _ _ => Eventually.of_forall fun _ h => h)
+      (fun _ => 0) (fun _ _ => 0) (Sr o.n) hV (by simp [hl]) hS (by simp [hl])
+      (fun rs' hrs' α hα s _ => hS0 rs' hrs' α hα s) (Ar o.n) (Br o.n) (Psr o.n)
+      (fun rs' hrs' α hα h' => ⟨(hch rs' hrs' α hα h').1, fun s _ => (hch rs' hrs' α hα h').2 s⟩)
+      ⟨trivial, Set.notMem_empty 0⟩ ⟨trivial, Set.notMem_empty b⟩ (Set.inter_empty _)
+  have hgc : Continuous fun t => realValAt t p.et :=
+    continuousOn_univ.1 (integrand_continuousOn p.et isOpen_univ fun s _ => hcond s)
+  have hH : ∀ t, HasDerivAt R (realValAt t p.et) t := fun t => by
+    have hR' : R = fun b => R 0 + ∫ x in (0 : ℝ)..b, realValAt x p.et := by
+      funext b; rw [hFTC]; ring
+    rw [hR']
+    exact (intervalIntegral.integral_hasDerivAt_right (hgc.intervalIntegrable _ _)
+      hgc.aestronglyMeasurable.stronglyMeasurableAtFilter hgc.continuousAt).const_add _
+  -- A6d-1b-T on the run, with `H = G_ℝ`
+  have hq1 : (0 : ℚ) < p.q := by rw [hq]; norm_num
+  obtain ⟨Lm', Lp', hm', hp', hd, -, hper⟩ := trig_floor pr0 pr20 eCos p hp rc o h c hc hr3 ho hq1 Lprin cSDom
+    eCos_hyps hcond hH
+  have e1 : Lm' = Lm := tendsto_nhds_unique hm' hm
+  have e2 : Lp' = Lp := tendsto_nhds_unique hp' hpl
+  subst e1 e2
+  have hval : Lp' - Lm' = 2 * Real.pi / Real.sqrt 3 := by
+    rw [hdiff, hroots, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+    exact period_val rs hR
+  refine ⟨p, hp, rc, o, h, c, hc, Lm', Lp', hdiff, hval, fun x => ?_, fun x₀ => ?_⟩
+  · have := hd x
+    rw [cval_cos_real, Complex.ofReal_re, hq] at this
+    exact this
+  · have := hper x₀
+    simp only [cval_cos_real, Complex.ofReal_re, hq, Rat.cast_one, div_one] at this
+    rw [this, hval]
+
+
+/-- **Path test (ADR 0069 item 1: I-R and I-T composed, on the run).** On `routeTrig3`'s certificate for
+`1/(2 + cos x)`: `∫_ℝ e_t = π·Σ Im α·Σ oddSign Pₖ = 2π/√3` (I-R, with R1's chains), and every period integral of
+`1/(2 + cos x)` is `∫_ℝ e_t` (I-T). -/
+theorem path_improper : ∃ (p : TrigProblem) (_ : toTrig eCos = some p),
+    p.et = etCos ∧ ∫ t, realValAt t p.et = 2 * Real.pi / Real.sqrt 3 ∧
+    ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi, (2 + Real.cos x)⁻¹ = ∫ t, realValAt t p.et := by
+  obtain ⟨p, hp, rc, o, h, c, hc, hr3, ho, rs, hq, het, hv, hl, hroots, hR, hSd, hS0', hS1⟩ := trig_data
+  have hr : integrateExpr p.et = .ran rc o h (.integral c hc) := by
+    have h2 := routeExpr3_base_eq _ _ _ _ hr3
+    have h1 := routeExpr2_base_eq _ _ _ _ h2.symm
+    exact (routeExpr_direct _ _ _ h1.symm).symm
+  have hcond : ∀ s : ℝ, ∀ cd ∈ p.et.conditions, cd.RealHoldsAt s := by rw [het]; exact etCos_cond
+  choose φ hφ using fun s (_ : s ∈ (Set.univ : Set ℝ)) => (integral_germ_real p.et rc o h c hc hr s (hcond s)).2.1
+  have hmem : ∀ α ∈ rootsC rs, α = αp ∨ α = -αp := fun α hα => by rw [hR] at hα; simpa using hα
+  have him : ∀ α ∈ rootsC rs, α.im ≠ 0 := fun α hα => by
+    rcases hmem α hα with rfl | rfl
+    · rw [αp_im]; exact (one_div_pos.2 sqrt3_pos).ne'
+    · rw [Complex.neg_im, αp_im]; exact neg_ne_zero.2 (one_div_pos.2 sqrt3_pos).ne'
+  -- the representatives
+  have hV : RealRep (Set.univ \ ∅) (fun s hs => φ s hs.1 c.v) (fun _ => 0) := by
+    rw [hv]; intro t ht
+    exact ⟨fun _ => 0, analyticAt_const, by show φ t ht.1 0 = _; rw [map_zero]; rfl,
+      Eventually.of_forall fun _ => rfl⟩
+  have hS : ∀ rs' ∈ c.roots, ∀ α ∈ rootsC rs',
+      RealRep (Set.univ \ ∅) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs' α) (Sr o.n rs' α) := by
+    intro rs' hrs' α _ t ht
+    rw [hroots, List.mem_singleton] at hrs'
+    subst hrs'
+    have hx : φ t ht.1 (Lvl.x o.n) = X (t : ℂ) := (hφ t ht.1).1.2.1
+    have hA : AnalyticAt ℂ (fun z => z + 3 * α) (t : ℂ) := by fun_prop
+    refine ⟨_, hA, ?_, Eventually.of_forall fun s => by simp [Sr]⟩
+    show rootArg (t : ℂ) (φ t ht.1) rs' α = _
+    rw [rootArg_lin1 rs' hSd, hS0', hS1, hx, map_ofNat]
+    rw [show (3 : M (t : ℂ)) = algebraMap ℂ (M (t : ℂ)) 3 from (map_ofNat _ 3).symm]
+    rfl
+  have hS0 : ∀ rs' ∈ c.roots, ∀ α ∈ rootsC rs', ∀ s : ℝ, Sr o.n rs' α s ≠ 0 := by
+    intro rs' hrs' α hα s h0
+    rw [hroots, List.mem_singleton] at hrs'
+    subst hrs'
+    have := congrArg Complex.im h0
+    simp [Sr] at this
+    exact him α hα this
+  have hch : ∀ rs' ∈ c.roots, ∀ α ∈ rootsC rs', α.im ≠ 0 →
+      RiobooChain (Ar o.n rs' α) (Br o.n rs' α) (Psr o.n rs' α) ∧
+        ∀ s, Sr o.n rs' α s = (((Ar o.n rs' α).eval s : ℝ) : ℂ) + (((Br o.n rs' α).eval s : ℝ) : ℂ) * Complex.I :=
+    fun rs' _ α _ hα => ⟨chain_r rs' hα, Sr_eq rs' α⟩
+  have hbound : ∃ M, ∀ t, |realValAt t p.et| ≤ M / (1 + t ^ 2) := ⟨2, fun t => by
+    rw [het, etCos_val, abs_of_pos (by positivity)]
+    exact div_le_div_of_nonneg_left (by norm_num) (by positivity) (by linarith)⟩
+  obtain ⟨-, hI⟩ := integral_rioboo p.et rc o h c hc hr ho hcond hbound φ
+    (fun s hs => (hφ s hs).1) (fun s hs => (hφ s hs).2) (fun _ => 0) (fun _ _ => 0) (Sr o.n) hV (by simp [hl]) hS
+    (by simp [hl]) hS0 (Ar o.n) (Br o.n) (Psr o.n) hch
+  have hq1 : (0 : ℚ) < p.q := by rw [hq]; norm_num
+  obtain ⟨-, hT⟩ := trig_period_integral pr0 pr20 eCos p hp rc o h c hc hr3 ho hq1 Lprin cSDom eCos_hyps hcond
+  refine ⟨p, hp, het, ?_, fun x₀ => ?_⟩
+  · rw [hI, hroots, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+    exact period_val rs hR
+  · have := hT x₀
+    simp only [cval_cos_real, Complex.ofReal_re, hq, Rat.cast_one, div_one] at this
+    exact this
+
+end A6d1b
+
 end Risch.Analytic.KernelA6dT
 
 #print axioms Risch.Analytic.KernelA6dT.ctlT_ok
@@ -717,3 +933,5 @@ end Risch.Analytic.KernelA6dT
 #print axioms Risch.Analytic.KernelA6dT.P3_false
 #print axioms Risch.Analytic.KernelA6dT.D1_false
 #print axioms Risch.Analytic.KernelA6dT.R1_false
+#print axioms Risch.Analytic.KernelA6dT.path_floor_period
+#print axioms Risch.Analytic.KernelA6dT.path_improper

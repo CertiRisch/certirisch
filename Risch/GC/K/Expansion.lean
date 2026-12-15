@@ -1,4 +1,5 @@
 import Risch.GC.K.Series
+import Risch.GC.K.Sep
 import Risch.GC.Places.Hensel
 import Risch.GC.K.OrderGlue
 import Risch.NumField.PlaceIrr
@@ -23,7 +24,7 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] (S : IrrCertSystem K W)
 
 open CompPoly Polynomial
@@ -219,7 +220,7 @@ lemma eval₂_toPolyK {C : Curve K} {w : (PlaceWK K W)} [Fact (Irreducible (CPol
   rw [hs, hn, CPolynomial.toPoly_one, map_one, one_mul] at h2
   rw [← h2, add_comm]
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 /-- **S6 (G2).** A passing place witness gives an embedding of the function field into Laurent
 series over `K(θ)` with `x ↦ α + c tᵉ` and `y`'s first `N` coefficients `ys`. -/

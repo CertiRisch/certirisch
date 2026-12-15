@@ -1,4 +1,5 @@
 import Risch.GC.K.Expansion
+import Risch.GC.K.Sep
 import Risch.GC.K.Maximal
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.Ideal.IsPrimary
@@ -21,7 +22,7 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] (S : IrrCertSystem K W)
 
 open CompPoly Polynomial
@@ -30,7 +31,7 @@ open CompPoly Polynomial
 
 section Setup
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 instance instTorsionFreeFF : Module.IsTorsionFree K[X] (FF C) :=
   Module.isTorsionFree_iff_algebraMap_injective.2 (algebraMap_injective C)
@@ -91,7 +92,7 @@ end Order
 
 section Sigma
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {Kc : Type} [Field Kc]
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {Kc : Type} [Field Kc]
   (ε : FF C →+* LaurentSeries Kc) (ρ : K[X] →+* PowerSeries Kc)
   (hρ : ∀ a, ε (algebraMap K[X] (FF C) a) = HahnSeries.ofPowerSeries ℤ Kc (ρ a))
 

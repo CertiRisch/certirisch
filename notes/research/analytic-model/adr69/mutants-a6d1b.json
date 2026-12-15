@@ -1,0 +1,37 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-a6d1b/notes/research/analytic-model/adr69/DraftA6d1b.lean"
+ ],
+ "tests": [],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "F1 floor offset −π",
+   "old": "    P * ⌊(q * x + Real.pi) / (2 * Real.pi)⌋",
+   "new": "    P * ⌊(q * x - Real.pi) / (2 * Real.pi)⌋"
+  },
+  {
+   "name": "F2 chart value Lm + P",
+   "old": "  (if Real.cos (q * x / 2) = 0 then Lm else H (Real.tan (q * x / 2))) +",
+   "new": "  (if Real.cos (q * x / 2) = 0 then Lm + P else H (Real.tan (q * x / 2))) +"
+  },
+  {
+   "name": "F3 half the step",
+   "old": "    P * ⌊(q * x + Real.pi) / (2 * Real.pi)⌋",
+   "new": "    P / 2 * ⌊(q * x + Real.pi) / (2 * Real.pi)⌋"
+  },
+  {
+   "name": "F4 period π",
+   "old": "    P * ⌊(q * x + Real.pi) / (2 * Real.pi)⌋",
+   "new": "    P * ⌊(q * x + Real.pi) / Real.pi⌋"
+  },
+  {
+   "name": "F5 oddSign counting even degrees",
+   "old": "def oddSign (P : ℝ[X]) : ℝ := if Odd P.natDegree then SignType.sign P.leadingCoeff else 0",
+   "new": "def oddSign (P : ℝ[X]) : ℝ := SignType.sign P.leadingCoeff"
+  }
+ ]
+}
