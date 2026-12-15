@@ -7241,6 +7241,7 @@ ported for this count.
 | | `sfIn` entries excluded | examples |
 |---|---|---|
 | `expArgHasLog` | **1,517 of 2,462** (`S2bInR` keeps 945) | 1,507 shapes `u^m` written `exp(m·log u)` with `m` a parameter `(p k i)` (Rubi's symbolic exponents), e.g. `(5+5x)^{-7}·(5 + 5·log(5·x^{c}))`; `exp(log x)·(1/x)`, `exp(2 log x)`; 5 constructed with a constant log, e.g. `exp(x + log 2)`, and the guards `eZ`, `eS = √2·e^{x²}` (`√2 = e^{½ log 2}`), `e₄` |
+| `expArgHasLog`, **update (2026-12-14)** | of the 1,517, run on main `2ef96c94` (`repCanon`, compiled): **1,443 inside ADR 0063's run-dependent scope and answered** (19 `S2bInW`, 1,424 `S2bInW₂` subject to `LedgerIndep`); **73 inside by the run checks (`S2bInW₂`) with `runE` over its limit** (300 s, or 30 s for `FQ ≥ 10`); **1 outside** (`exp(½·log x)`: `builder.rootOverLog`). No entry fails both `noLedgerB` and `noWitB` | `notes/findings/2026-12-explog-scope-count.md` (and `.tsv`) |
 | `expArgHasXFreeExp` | 0 | C′ = `exp(2e)·exp(x+e)·exp(x+e+e²)·exp(e²/2)·exp(e)` (reaches fallback (b)); `exp(x·e)` (`e^{e·x}`); C′'s three controls (free ledgers, excluded too) |
 | `xFreeExpArgHasExp` | 0 | `e^{e}`, `exp(e²/2)`, `exp(e·e/2)`; 29 of the 46 probe inputs of `Test/S2bFreeLedger1-5.lean` (all observed free, none with a witness generator); C′ (it contains `exp(e²/2)`) |
 
@@ -7349,10 +7350,13 @@ decided by the run: both are hypotheses on the actual values. Probe (2026-12-14,
 | R-3.1.2-256 `(d·x)^m(a + b·log(c·xⁿ))` | false | true | `log(1/d)`, `log c` | `gen` `integral` |
 | R-3.1.4-320 `x(a + b·x)^m·log(c·xⁿ)` | false | true | `log c` | `abs` `notElementary` |
 
-The count over all 1,517 is in the table above (update row). The partial restoration and the
-`L0Inv` widening described in this section are not needed for these inputs. The inputs the run
-refuses (`exp(½·log x)`: `builder`; the algebraic constants `eS`, `eZ`, `e₄`: `notFree`) are not
-claimed by this update; the count records which of the run's checks each one fails.
+The count over all 1,517 is in the table above (update row) and in
+`notes/findings/2026-12-explog-scope-count.md`: 1,443 inside and answered, 73 inside by the run
+checks with `runE` over its time limit, 1 outside. The partial restoration and the `L0Inv` widening
+described in this section are not needed for these inputs. The one input the run refuses,
+`exp(½·log x)` (`builder.rootOverLog`, so not `InTransClass`), is not claimed by this update. The
+constructed `eS`, `eZ` and `e₄`, refused `notFree` in the sample of 2026-12-07, are answered by
+`runE` now (`rel`).
 
 ### Can F2 be deleted?
 
@@ -7583,8 +7587,10 @@ search is involved. Remedies would be performance work on `FQ`:
 - a cheaper `SP.gcd`;
 - or modular or evaluation methods.
 
-That is not scoped here. Both inputs are outside `S2bInR` (`expArgHasLog`). (Update 2026-12-14: whether
-they are inside the run-dependent scope `S2bInW₂` (ADR 0063) is in the 1,517-entry count.)
+That is not scoped here. Both inputs are outside `S2bInR` (`expArgHasLog`). (Update 2026-12-14: both are
+inside the run-dependent scope `S2bInW₂` (ADR 0063), subject to `LedgerIndep`, and answered by
+`runE` on main `2ef96c94`: R-3.5-28 `abs integral` in 0.4 s, R-3.1.5-69 `abs notElementary` in
+1.3 s; `notes/findings/2026-12-explog-scope-count.md`.)
 
 ### Amendment S″ (option (b)): text for sign-off (2026-12-08; prototype measured, not on a branch)
 
