@@ -124,10 +124,15 @@ as a synthetic path). `scripts/ci_local/docs_only.sh` does not count a PDF delet
 - **A README line for P8 (the lead, 2026-12-13; ADR 0067 §12).** The README's statement of what is proved
   gets one line on the algebraic side:
   > The algebraic integrator's realization-based claims (milestones 1–4: every answer holds in every realization
-  > of the curve, `CompleteOn`/`CompleteOn2`) are proved; their non-vacuity (a concrete realization, `ℂ(z, Y)` with
-  > `Y` a branch of `y`) is pending ADR 0067.
+  > of the curve, `CompleteOn`/`CompleteOn2`) are proved, and they are not vacuous: concrete realizations
+  > (`ℂ(z, Y)` with `Y` a branch of `y`) exist for all inputs in milestones 1–3's scopes (and the S3 part of
+  > milestone 4's); class-P inputs await A8-B′ (ADR 0067).
 
-  Update or drop the "pending" clause when ADR 0067's stage A8-R (the concrete `AlgReal`) is merged.
+  **Status (2026-12-14):** ADR 0067's stages A8-R (merge `ed4c2eac`, record `fcaf4579`: `germReal`,
+  `realization_exists`, `sound_M1`..`sound_M4` on `y² = x³ + 1`) and A8-B (this merge: `realization_superM1` for
+  milestones 1–2's scopes, `realization_S3` for milestone 3's and the S3 part of milestone 4's) are on `main`. The
+  wording above is the lead's (2026-12-14). Milestone 4's class-P inputs (plane curves, not superelliptic) have no
+  realization proved yet: A8-B′, deferred until class C's C2.
 
 ## 4. The publication procedure, executed and rehearsed (2026-12-03)
 

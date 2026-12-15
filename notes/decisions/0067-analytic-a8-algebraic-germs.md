@@ -345,3 +345,477 @@ once the 0067 reservation is on main.
   3,500); without A8-B′ the estimate is 1,450–2,300.
 - The README line is in `notes/pre-release-plan.md` §3 (P8's pending items).
 - A8-R's draft starts once the 0067 row is on `main`.
+
+## 14. Stage A8-R: the Lean draft (v1, 2026-12-14), for sign-off
+
+Draft `~/scratch/adr67/DraftA8R.lean` (namespace `Risch.Analytic.A8`), tests `~/scratch/adr67/TestsA8R.lean`
+(compiled appended). Copies, with the mutation spec and outputs, are in `notes/research/analytic-model/adr67/a8r/`.
+Draft 303 lines, tests 95.
+
+### 14.1 What the draft states
+
+**Definitions for sign-off (decision 1: at this stage's draft):**
+- **D-Br** `curveEval z₀ C Y := C.toPoly.eval₂ (eval₂RingHom (algebraMap ℚ (M z₀)) (X z₀)) Y` (the expression of
+  `AlgReal.curve`, read in `M z₀`) and `CurveBranch z₀ inp Y :⇔ curveEval z₀ inp.C Y = 0`.
+- **D-GR** `branchField z₀ Y := adjoin ℂ (range ![X z₀, Y])` (`ℂ(z, Y)` in `M z₀`); `branchDiff` (the restricted
+  derivation, `restrictDifferential`); and `germReal z₀ inp Y hY : AlgReal inp ℂ (branchField z₀ Y)` with
+  `x = z`, `y = Y`.
+
+**Statements:**
+- `deriv_branch_mem`, `branch_closed`: for a branch, `Y′ ∈ ℂ(z, Y)` and `ℂ(z, Y)` is closed under `′`. Proof:
+  `Y` is integral over `ratZ = ℂ(z)` (the curve is monic: `curveZ`, `curveZ_monic`, `aeval_curveZ`,
+  `isIntegral_branch`); its minimal polynomial is separable (characteristic 0); Mathlib's
+  `Differential.deriv_aeval_eq` and `Separable.aeval_derivative_ne_zero` give `Y′ = −m^∂(Y)/m′(Y)` with both terms
+  in `ℂ(z, Y)` (`ratZ_closed`). **No validity hypothesis**: `inp.Valid` (irreducibility over `ℚ(x)`) is not used;
+  for a reducible `f`, `Y` is a root of one factor and the construction is unchanged (the scoping's §3.2 planned a
+  Bézout argument from `Valid`; the minimal polynomial makes it unnecessary).
+- `germReal`: the seven fields of `AlgReal` (`x_deriv` from `X_deriv`; `curve` from D-Br through `eval₂_coe`;
+  `const`, `constants` from the germ field's `const_deriv` and `constants`, as T7; `gen` by
+  `adjoin_range_eq_top`, as T7); `germReal_constants`, `germReal_gen` restate the last two fields as theorems
+  (for the failure-site table).
+- **A8-NV-R** `realization_exists`: for any input on `C3` (`y² = x³ + 1`): `∃ L` (a field of germs) with
+  `Nonempty (AlgReal inp ℂ L)`. The branch is `Y3 = exp(½ log(1 + z³))` at `0` (`y3_analytic`, `Y3_branch`).
+- **A8-NV-M1..M4** `sound_M1`, `sound_M2`, `sound_M3`, `sound_M4`: `completeOn_M1.sound`, …, `completeOn_M4.sound`
+  applied to `germReal 0 inp Y3 _`, for any input on `C3`: each milestone's soundness has a concrete instance.
+- **A8-B⁻** `no_branch_sq`: `y² = x` has no branch at `0` (orders: `2·ord Y ≠ 1`; `exists_mk`).
+
+**The inputs:** `inpN = ∫ dx/y` and `inpI = (y)′ = 3x²y/(2(x³ + 1))` on `C3`, the inputs milestone 1's
+statement check already `#guard`s (`Test/Adr54Statements.lean`, R2). In the tests: `#guard superM1 C3`,
+`(basePt C3).isSome`, `kumIn C3` (so `C3` is in the curve classes of `S1b`, `S2`, `S3` and hence `S4 ⊇ S3`), and
+milestone 1's answers (`notElementary` on `inpN`, `integral` on `inpI`).
+
+### 14.2 Tests (`TestsA8R.lean`)
+
+- `zero_not_branch` (D-Br is not vacuous: `0` is not a branch), `neg_Y3_branch` (both square roots are branches:
+  D-Br is a set, not one germ), `germReal_xy` (`x = z`, `y = Y3`), `Y3_not_const` (`Y3′ ≠ 0`: the realization's
+  field is not `ℂ`; by differentiating `Y3² = 1 + z³` twice).
+- `inpN_not_elementary`: with milestone 1's `notElementary` on `inpN` as hypothesis (pinned by the `#guard`; a
+  recorded stand-in, as A7's), `sound_M1` says that `1/Y3` has no elementary integral over `ℂ(z, Y3)`: the
+  instance has content.
+
+### 14.3 Pre-sign-off checklist
+
+1. **Rule 9c.** No witness is supplied by a producer: `germReal` is computed from `inp` and the branch `Y`, which
+   is quantified; the instances use explicit germs.
+2. **Degenerate settings:** a ramified point ✓ (`no_branch_sq`); a non-branch germ ✓ (`zero_not_branch`); several
+   branches ✓ (`neg_Y3_branch`); a reducible `f` (no hypothesis needed, by construction; not separately tested);
+   `den = 0` does not arise (the realization does not read the integrand).
+3. **Honest-input controls:** `Y3_branch` on the milestones' own inputs.
+4. **No unstated signatures:** every lemma is in the draft.
+5. **Path coverage:** A8-R gives a realization for every input with a branch at some point; the instances cover all
+   four milestones' `sound` on one curve.
+6. **Stand-ins:** milestone 1's answer kind on `inpN` (`inpN_not_elementary`'s hypothesis), pinned by `#guard`.
+   The four `sound_M*` instances need no stand-in (they hold for whatever the run answers).
+7. **Failure-site table** (§14.4).
+8. **Mutation table** (§14.5).
+9. **Corpus reach:** not applicable (no run changes).
+10. **Non-vacuity:** this stage *is* the non-vacuity of milestones 1–4's soundness (`realization_exists`,
+    `sound_M1`–`sound_M4`).
+11. **Routing:** none.
+12. **Negative controls non-vacuous:** `zero_not_branch` and `no_branch_sq` are refuted claims on the same curve
+    family that the honest instance satisfies.
+13. Not applicable.
+14. **Statement check:** at the build (A8-R-b), `Test/Adr67Statements.lean` and its script, with the
+    `fullsuite.sh` and `ci.yml` statement step in the same merge.
+
+### 14.4 Failure-site table
+
+| failure site | excluded by |
+|---|---|
+| no realization of the curve exists (item 10) | `germReal`, `realization_exists`, `sound_M1`, `sound_M2`, `sound_M3`, `sound_M4` |
+| the curve relation fails in the realization | `germReal`, `eval₂_coe`, `Y3_branch` |
+| the field is not closed under the derivation | `deriv_branch_mem`, `branch_closed`, `ratZ_closed` |
+| the field has constants beyond `ℂ` | `germReal_constants` |
+| the field is not generated by `x` and `y` | `germReal_gen` |
+| the branch definition is vacuous (every germ a branch) | `zero_not_branch` |
+| the branch definition allows only one root | `neg_Y3_branch` |
+| the realization is degenerate (`y` constant) | `Y3_not_const` |
+| branches are claimed at a ramified point | `no_branch_sq` |
+| the soundness instance has no content | `inpN_not_elementary` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0067-analytic-a8-algebraic-germs.md --section "14.4 Failure-site table" --draft ~/scratch/adr67/AllA8R.lean`
+(`AllA8R.lean` = draft + tests), exit 0:
+
+```
+failure-site check passed (10 rows, draft /home/claude/scratch/adr67/AllA8R.lean)
+```
+
+### 14.5 Compile, axioms, mutation
+
+From `~/scratch/wt-a6d1a-build` (`main` with A6d-1a; `Risch/AlgC` unchanged since `0294063a`), under
+`systemd-run --user --scope -p MemoryMax=16G -p MemorySwapMax=0`, `-DautoImplicit=false`: draft + tests
+(`AllA8R.lean`) exit 0, no error or warning, 11 `#print axioms` lines all `[propext, Classical.choice, Quot.sound]`,
+`4.01 s 4900104 KB` (`compile-r1.out`).
+
+Mutation: spec `mutants-a8r.json` (8 `prop_mutants`: five definition mutants, three statement or data mutants).
+Command (from `~/scratch/adr67`):
+`nice -n 19 python3 ~/scratch/wt-a6d1a-build/scripts/mutate_common.py mutants-a8r.json --root ~/scratch/wt-a6d1a-build --strict-listings`.
+Output (`mut-r1.out`), exit 0:
+
+```
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (4.1 s, peak 5591 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (4.0 s, peak 5584 MB)
+D1 CurveBranch is True: 0 #guard failures, 7 other errors -> caught (proofs on)
+D2 CurveBranch with ≠ 0: 0 #guard failures, 6 other errors -> caught (proofs on)
+D3 curveEval reads x as 0: 0 #guard failures, 4 other errors -> caught (proofs on)
+D4 branchField without Y: 0 #guard failures, 27 other errors -> caught (proofs on)
+D5 germReal with x and y swapped: 0 #guard failures, 4 other errors -> caught (proofs on)
+N1 no_branch_sq at z₀ = 1 (a branch exists there): 0 #guard failures, 5 other errors -> caught (proofs on)
+Y1 Y3 a cube root (not a branch of y² = x³ + 1): 0 #guard failures, 2 other errors -> caught (proofs on)
+C1 C3 is y² = x³ + 2: 1 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 8 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+48.29 s 5210592 KB
+exit 0
+```
+
+Classified (proofs-on caveat):
+- **D1, D2** by meaning: `zero_not_branch` is false under both (with `True`, `¬ True`; with `≠ 0`, it would say
+  `1 + z³ = 0`).
+- **D3** by meaning, argued: with `x ↦ 0` the relation is `Y² = 1`, which `Y3` does not satisfy.
+- **D4, D5** by proof shape (`Y ∉ ℂ(z)` is not shown in Lean; `x′ = 1` fails for `x = Y3`, argued from
+  `Y3_not_const`'s computation).
+- **N1** by proof shape; the mutated statement is false (`√z` is a branch of `y² = x` at `1`), argued.
+- **Y1** by proof shape; the cube root `exp(log(1 + z³)/3)` does not square to `1 + z³`, argued.
+- **C1** caught by a `#guard` (`basePt C3` is `none` for `y² = x³ + 2`) and by `Y3_branch`.
+
+### 14.6 Actuals and estimate
+
+A8-R draft + tests: 398 lines (estimate §7: 500–800, including the statement check, not yet written: about
+250–350 at the build). A8 projected: A8-R ≈ 650–750 at the build, A8-G 350–550, A8-B 200–350, tests and checks
+for A8-G and A8-B 300–450: **≈ 1,500–2,100**, under the stop rule (about 2,800).
+
+**Stopped for the lead's sign-off of A8-R (D-Br, D-GR and the statements above).** (A8-G drafted after this, §15.)
+
+## 15. Stage A8-G: the Lean draft (v1, 2026-12-14), drafted ahead for the lead's convenience
+
+The lead's overnight brief allowed drafting A8-G "the same way if time allows". A8-G depends on A8-R's
+definitions; it is for sign-off **after** A8-R. Section `~/scratch/adr67/SecA8G.lean`, compiled as
+`DraftA8G.lean` (A8-R's draft, with `import Risch.Analytic.Antideriv` added, followed by the section); tests
+`TestsA8G.lean`, compiled after `TestsA8R.lean`. Copies in `notes/research/analytic-model/adr67/a8g/`. Section 108
+lines, tests 79.
+
+### 15.1 What the draft states
+
+**Definitions for sign-off (decision 1):**
+- `germOf hY ρ e := ((germReal z₀ inp Y hY).eval ρ e : M z₀)` (an answer's element at a root `ρ`, as a germ) and
+  `gGerm hY := ((germReal z₀ inp Y hY).gVal : M z₀)` (the integrand's germ `g(z, Y)`). Abbreviations through the
+  realization: they add no meaning.
+- **D-LB** `AlgLogBranches hY a ℓ`: for every block `b`, root `ρ ∈ rootsZ ℂ μ_b` and term `(c, u) ∈ b`,
+  `ℓ b ρ (c, u) ∈ AnG z₀` and `expAn z₀ (ℓ b ρ (c, u)) = u(ρ)(z, Y)` (A5a's `LogBranches`, indexed as A-D5′).
+- `algAntiGerm hY a ℓ := v(0)(z, Y) + Σ_b Σ_{ρ ∈ rootsZ ℂ μ_b} Σ_{(c, u) ∈ b} c(ρ)·ℓ b ρ (c, u)`.
+- **D-GH** `GermHolds hY r`: `integral a`: `∀ ℓ, AlgLogBranches hY a ℓ → (algAntiGerm hY a ℓ)′ = gGerm hY`;
+  `notElementary`: `¬ ∃ G, IsElementaryGerm z₀ G ∧ G′ = gGerm hY`; `refused`: `True`.
+
+**Statements:**
+- **A8-G** `germ_holds`: for any `r : AlgResult2 inp` with `∀ Ck L R, r.Holds R` (exactly `CompleteOn2.sound`'s
+  conclusion at `inp`), any `z₀` and any branch `Y`: `GermHolds hY r`. Proof: `Holds` at `germReal`; for
+  `notElementary`, T7's argument (`hasElemAny_of_elemOver`, `elemOver_mono`, `ratZ_le_branch`); for `integral`,
+  the identity pushed through the inclusion `ℂ(z, Y) → M z₀` (a ring hom commuting with `′`) and
+  `logDeriv_expAn` term by term.
+- `integrateM1_mu`: milestone 1's `integral` answers have `μ = z` (from `solveRest_mu`, `resBranch_mu`: a new
+  lemma about the run, five lines).
+- **A8-M** `germ_M1` (through `toR2` and `toR2_holds`, decision 2), `germ_M2`, `germ_M3`, `germ_M4`: each
+  milestone's answer `GermHolds` at every branch. Class C: `germ_holds` applied to `completeOn_MC.sound`, one line
+  (§6).
+
+### 15.2 Tests (`TestsA8G.lean`)
+
+- `gGerm_inpN`: on `∫ dx/y` the integrand's germ is `Y3/(1 + z³)` (that is `1/Y3`), computed from `inp`;
+  `gGerm_inpN_ne`.
+- `wrong_answer_fails` (control): the wrong answer `∫ dx/y = 0` does **not** `GermHolds`: the predicate has teeth.
+- `path_M1_notElementary`: with milestone 1's `notElementary` on `inpN` (pinned by `#guard`; stand-in), no
+  elementary germ at `0` is an antiderivative of `Y3/(1 + z³) = 1/√(1 + z³)`.
+- `path_M1_integral`: with milestone 1's `integral` on `inpI` (pinned by `#guard`; stand-in), the antiderivative
+  germ's derivative is the integrand's germ for every choice of local logarithms.
+- `path_M234`: `GermHolds` of milestones 2–4's answers on `inpN`, whatever they are (no stand-in).
+
+### 15.3 Failure-site table
+
+| failure site | excluded by |
+|---|---|
+| no realization exists for the reading | `germ_holds`, `realization_exists` |
+| the integrand's germ is not the input's integrand | `gGerm_inpN` |
+| the reading is vacuous (every answer holds) | `wrong_answer_fails` |
+| `notElementary` is read over all germs (false at analytic points) | `germ_holds`, `path_M1_notElementary` |
+| the log branches are not tied to the answer's log arguments | `germ_holds` |
+| the conjugate roots of a block are miscounted | `germ_holds` |
+| milestone 1's answers do not reach the `AlgResult2` reading | `integrateM1_mu`, `germ_M1` |
+| milestones 2–4 are not covered | `germ_M2`, `germ_M3`, `germ_M4`, `path_M234` |
+| an `integral` answer's reading has no instance | `path_M1_integral` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0067-analytic-a8-algebraic-germs.md --section "15.3 Failure-site table" --draft ~/scratch/adr67/AllA8G.lean`
+(`AllA8G.lean` = `DraftA8G.lean` + both test files), exit 0:
+
+```
+failure-site check passed (9 rows, draft /home/claude/scratch/adr67/AllA8G.lean)
+```
+
+### 15.4 Compile, axioms, mutation
+
+Same setting as §14.5: `DraftA8G.lean` + `TestsA8R.lean` + `TestsA8G.lean` (`AllA8G.lean`) exit 0, no error or
+warning, 19 `#print axioms` lines all `[propext, Classical.choice, Quot.sound]`, `5.10 s 4952020 KB`
+(`compile-g1.out`).
+
+Mutation: spec `mutants-a8g.json` (7 `prop_mutants` on D-LB, D-GH and `algAntiGerm`), tests `TestsA8R.lean`,
+`TestsA8G.lean`; same command as §14.5 with the spec's name. Output (`mut-g1.out`), exit 0:
+
+```
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (5.1 s, peak 5627 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (5.1 s, peak 5626 MB)
+G1 GermHolds integral for every ℓ (no branch hypothesis): 0 #guard failures, 4 other errors -> caught (proofs on)
+G2 GermHolds notElementary over all germs (not elementary ones): 0 #guard failures, 2 other errors -> caught (proofs on)
+G3 algAntiGerm reads v at z = 1: 0 #guard failures, 2 other errors -> caught (proofs on)
+G4 algAntiGerm without the coefficients c(ρ): 0 #guard failures, 1 other errors -> caught (proofs on)
+G5 AlgLogBranches without analyticity: 0 #guard failures, 1 other errors -> caught (proofs on)
+G6 GermHolds refused is False: 0 #guard failures, 1 other errors -> caught (proofs on)
+G7 algAntiGerm sums over the roots of z only (one root, not all of μ_b's): 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 7 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+44.55 s 4949860 KB
+exit 0
+```
+
+Classified (proofs-on caveat):
+- **G1** by meaning, argued: with no branch hypothesis the claim fails for `ℓ = 0` whenever there is a log term.
+- **G2** by meaning: the integrand's germ is analytic at `0`, so it has a germ antiderivative (ADR 0040's
+  `exists_primitive_germ`, control C1); `path_M1_notElementary` would be false (argued: the test cites
+  `germ_M1`, whose proof breaks first).
+- **G3, G4, G7** by proof shape; each changes the antiderivative's value (`v` at `z = 1`, the coefficients
+  dropped, one root instead of all), argued false on answers with `z` in `v`, a coefficient `≠ 1`, or `deg μ_b > 1`.
+- **G5** by proof shape (`logDeriv_expAn` needs analyticity), argued.
+- **G6** by proof shape; `refused` answers claim nothing (A-D5′), so `False` would contradict `CompleteOn2`'s
+  refusals.
+
+### 15.5 Actuals
+
+A8-G section + tests: 187 lines (estimate §7: 350–550 with checks). A8 so far: A8-R 398 + A8-G 187 = 585 lines of
+draft and tests; with the statement checks at the build (about 400–600 for both) and A8-B (200–350), A8 projects to
+**≈ 1,200–1,550**, under the stop rule (about 2,800).
+
+**Stopped:** A8-R for sign-off (§14); A8-G drafted for sign-off after A8-R (§15). No library change.
+
+## 16. Sign-off and the A8-R build (2026-12-14)
+
+**Lead, 2026-12-14:** "A8-R signed off (CurveBranch, germReal); A8-G signed off (AlgLogBranches, GermHolds). Port
+into the library with statement checks; gate A8-R on its own, then A8-G, then A8-B (superelliptic branch
+existence). Stop rule ~2,800 as agreed. Tell the publication session once A8-R is on main so the README's
+non-vacuity line can say it's done."
+
+### 16.1 What was built (branch `adr67-a8r-build`)
+
+| File | Lines | Content |
+|---|---|---|
+| `Risch/Analytic/BranchReal.lean` | 310 | the draft as signed off; header rewritten, "(for sign-off)" dropped from two docstrings; no statement or body changed |
+| `Test/Adr67.lean` | 105 | the draft's tests (`TestsA8R.lean`) with an `import` and a header |
+| `Test/Adr67Statements.lean` | 178 | body pins: `curveEval`, `CurveBranch`, `branchField`, `branchDiff`, `germReal`'s `x` and `y` (its other fields are propositions), `C3`, `inpN`, `inpI`, `Y3`, `Csq`; 15 statement copies with `type_of%` `rfl` and `#same_binders` |
+| `scripts/test_adr67_statements.py` | 205 | 2 positive and 19 negative controls; the path check (10 statements and `#guard`s of `Test/Adr67.lean`) with 3 negative controls |
+| `scripts/fullsuite.sh`, `.github/workflows/ci.yml` | +1, +4 | the check's step, in both in the same merge (rule 14 of the checklist); established pattern, logic unchanged (reported, not for sign-off) |
+| `Risch.lean` | +1 | the import |
+| `notes/lemma-map.md` | +3 rows | RISCH-0067-1..3 |
+
+The 19 negative controls: 9 body pins changed to a different, type-correct value (`x` read as `0`, `≠ 0`, `ℂ(z)` for
+`ℂ(z, Y)`, the zero derivation, `x` read as `Y`, `y` read as `−Y`, `C3` as `y² = 1 − x³`, `inpN`'s numerator `2`,
+a cube root for `Y3`); 9 statements made false or different (`IsIntegral ℂ Y3`: `Y3` is transcendental over `ℂ`;
+`Y3′ ∈ ℂ(z)`; constants without `w′ = 0`; `ℂ(z, Y)` generated by `x` alone; `curveEval_C3` with `1 − z³`;
+`Y3_branch` on every curve, false by `no_branch_sq`; `sound_M1` reading `inpN`'s answer on every input of `C3`,
+false on `inpI`; `sound_M4` stated for milestone 1's run; `no_branch_sq` on `C3`, false by `Y3_branch`); 1 binder
+kind (`realization_exists` with `{inp}`: same type, caught by `#same_binders`). One control was corrected before the
+first run: `Y3_branch`'s perturbation first replaced the proof's `hC` by `sorry`, which would have let the false
+statement compile; it now keeps the repository proof, which fails.
+
+### 16.2 Checks run
+
+| Check | Command | Result |
+|---|---|---|
+| build | `scripts/heavy_run.sh lake build Risch.Analytic.BranchReal` | exit 0, 5,615 jobs; no warning in the module |
+| tests | `heavy_run.sh --light lake env lean -DautoImplicit=false Test/Adr67.lean` | exit 0, no output but 11 axiom lines, all `[propext, Classical.choice, Quot.sound]`; 3.1 s, 5.0 GB |
+| statement file | the same on `Test/Adr67Statements.lean` | exit 0, no output; 2.9 s, 5.0 GB |
+| statement check | `heavy_run.sh --light python3 scripts/test_adr67_statements.py` | exit 0: "Adr67Statements negative control passed (2 positive, 19 negative controls; path-test statement check passed (10 statements and #guards), 3 negative controls)", 63 s |
+| mutation at the build | `heavy_run.sh --light python3 scripts/mutate_common.py ~/scratch/adr67/mutants-a8r-build.json --root .` (§14.5's spec, draft = `Risch/Analytic/BranchReal.lean`, tests = `Test/Adr67.lean`) | exit 0; BASE clean (proofs on, 5.5 s); proofs-on summary: **8 caught**, 0 survivors |
+| imports | `python3 scripts/check_imports.py` | passed (2113 files) |
+| lemma map | `python3 scripts/check_lemma_map.py --text-only` | passed after adding `X_mem_branch`, `Y_mem_branch` to RISCH-0067-1 (check 3b found them unnamed) |
+| pre-flight | `scripts/ci_local/preflight.sh` | exit 0 |
+| Mathlib names in the rows | `#check` of `Differential.deriv_aeval_eq`, `Polynomial.Separable.aeval_derivative_ne_zero`, `minpoly.irreducible`, `meromorphicOrderAt_pow`, `meromorphicOrderAt_eq_int_iff` | all exist |
+
+The full (audit) lemma-map check runs in the gate: locally only this module was built, so `Test/Axioms.lean` read a
+stale root `Risch.olean`.
+
+Stand-in (checklist item 6, unchanged from §14): `inpN_not_elementary` takes milestone 1's answer on `inpN` as a
+hypothesis, pinned by `#guard`; no completeness is claimed from it.
+
+### 16.3 Actuals
+
+A8-R at the build: 798 lines (library 310, tests 105, statement check 178 + 205), against §14.6's 650–750. A8
+projected: 798 + A8-G (section 108, tests 79, statement check ≈ 250–300) + A8-B (200–350, with tests and checks
+≈ 400–550) ≈ **1,650–1,850**, under the stop rule (about 2,800).
+
+## 17. Stage A8-B: the Lean draft (v1, 2026-12-14), for sign-off
+
+Draft `~/scratch/adr67/a8b/DraftA8B.lean` (namespace `Risch.Analytic.A8`, importing `Risch.Analytic.BranchReal`),
+tests `TestsA8B.lean` (compiled appended, as `AllA8B.lean`). Draft 181 lines, tests 82. Compiled in
+`~/scratch/wt-a8g-build` (A8-R and A8-G built). Copies, with the mutation spec and outputs, are in
+`notes/research/analytic-model/adr67/a8b/`.
+
+**No new definition needs sign-off.** The draft first had `supC n S` (milestone 3's `yⁿ = S`); it now reads the
+superelliptic class through G5's `superF C = some T` (`Risch/G5/SuperF.lean`, used by milestones 1–3's scopes) and
+its `toPoly_of_superF` (`f = yⁿ − T`). That covers more inputs and needs no constructor. The one new `def` is
+`polyFn T z = T(z)` (`T` mapped to `ℂ[z]`, evaluated). It is a helper fixed by `mk_polyFn`: its germ is `T`
+evaluated at `z` in the germ field, the value `curveEval` reads. The statements below use it, so it is listed for
+the lead's review, but it is a plain evaluation.
+
+### 17.1 What the draft states
+
+- `mk_eval_map`, `mk_polyFn`: the germ of `z ↦ T(z)` is `T(z)` in `M z₀`. `curveEval_superF`: on a superelliptic
+  curve, `f(z, Y) = Yⁿ − T(z)`.
+- **A8-B** `superF_branch`: if `superF inp.C = some T` and `T(z₀) ≠ 0`, a branch of `y` at `z₀` exists, namely
+  `c·exp(log(T(z)/T(z₀))/n)` with `c = exp(log T(z₀)/n)`.
+- **A8-B-all** `superF_branches`: for any branch `Y` there, `Y ≠ 0`, and `W` is a branch iff `W = ω·Y` with `ωⁿ = 1`.
+  So there are exactly `n` branches, all distinct. The proof goes through `(W/Y)ⁿ = 1`: then `(W/Y)′ = 0`, so `W/Y`
+  is a constant of `M z₀` (`constants`).
+- **A8-B-R** `realization_superF`: a realization over `ℂ` at every such point. `exists_polyFn_ne`: such a point
+  exists when `T ≠ 0`. `realization_superF'`: so a realization exists whenever `T ≠ 0`.
+- **A8-B-NV** `realization_superM1`: every input whose curve is in `superM1` has a realization. These are milestone
+  1's `S1`, `S1b` and milestone 2's `S2`; `T ≠ 0` comes from `superM1_data`'s `2 ≤ deg T`.
+  `realization_S3`: every input in milestone 3's `S3`, and so the `S3` part of `S4`, has one. Here `normC_eq` gives
+  `superF C = some T`, `normSQ_facts` gives `T = S·Qⁿ` with `Q ≠ 0`, and `kumSqf_data` on `supC n S` gives
+  `2 ≤ deg S`.
+
+**Together with A8-R:** milestones 1–3's realization-based claims are non-vacuous on **every input of their
+scopes**, not only on `C3`'s. Milestone 4's are non-vacuous on its `S3` part. Its class-P part, plane curves that
+are not superelliptic, waits for A8-B′, deferred by decision (3).
+
+### 17.2 Tests (`TestsA8B.lean`)
+
+- `superF_C3`, `polyFn_C3`, `C3_branch_exists`: the hypothesis can be met. On `C3`, `T(0) = 1`, and the branch
+  comes from A8-B, not from the hand-built `Y3`.
+- **Degenerate case, `T(z₀) = 0`:** `superF_Csq`, `polyFn_Csq`, and `hyp_needed`. The latter shows that A8-B without
+  `T(z₀) ≠ 0` is false, refuted by `y² = x` at `0` (`no_branch_sq`).
+- `two_branches`: `Y3` and `−Y3` are both branches, and they differ (`n = 2`).
+- **Control on `ωⁿ = 1`:** `I_mul_not_branch`. `i·Y3` is not a branch, because `i² = −1`.
+- **Path:** `inpN_realization`. A8-B-NV on milestone 1's input `inpN`, with `superM1 C3` pinned by `#guard`.
+
+### 17.3 Pre-sign-off checklist
+
+1. **Rule 9c:** no witnesses. The branch is constructed from `T`, and the point is found from `T ≠ 0`.
+2. **Degenerate settings:**
+   - `T(z₀) = 0`: `hyp_needed`.
+   - `n < 2`: excluded by `superF`, through `two_le_n_of_superF`.
+   - `T = 0`: excluded by `realization_superF'`'s hypothesis. `superM1` and `S3` supply that hypothesis.
+   - A non-superelliptic curve (`superF = none`): out of A8-B's scope. Class P is A8-B′.
+3. **Honest input:** `C3_branch_exists`.
+4. **No unstated signatures:** every lemma is in the draft.
+5. **Path coverage:** milestones 1–3 are covered on their whole scopes, and milestone 4 on its S3 part (§17.1). The
+   end-to-end path is `inpN_realization`.
+6. **Stand-ins:** `inpN_realization` takes `superM1 C3` as a hypothesis, pinned by `#guard`.
+7. **Failure-site table:** §17.4.
+8. **Mutation table:** §17.5.
+9. Not applicable.
+10. **Non-vacuity:** this stage extends it to the scopes.
+11. Not applicable.
+12. **Negative controls are non-vacuous:** `hyp_needed` and `I_mul_not_branch` are false claims on the same curves
+    the honest instances use.
+13. Not applicable.
+14. **At the build:** the statement check gains A8-B's block, as A8-G's did.
+
+### 17.4 Failure-site table
+
+| failure site | excluded by |
+|---|---|
+| no branch exists where `T(z₀) ≠ 0` | `superF_branch`, `curveEval_superF`, `mk_polyFn` |
+| A8-B claimed where `T(z₀) = 0` (ramified points) | `hyp_needed`, `no_branch_sq` |
+| fewer than `n` branches (only `±`, or one) | `superF_branches`, `two_branches` |
+| non-branches counted as branches (`ωⁿ ≠ 1`) | `superF_branches`, `I_mul_not_branch` |
+| no point with `T(z₀) ≠ 0` exists | `exists_polyFn_ne` |
+| some input in milestone 1's or 2's scope has no realization | `realization_superM1` |
+| some input in milestone 3's scope has no realization | `realization_S3` |
+| the hypothesis `T(z₀) ≠ 0` is never satisfiable (vacuous statement) | `C3_branch_exists`, `polyFn_C3` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0067-analytic-a8-algebraic-germs.md --section "17.4 Failure-site table" --draft ~/scratch/adr67/a8b/AllA8B.lean`, exit 0:
+
+```
+failure-site check passed (8 rows, draft /home/claude/scratch/adr67/a8b/AllA8B.lean)
+```
+
+### 17.5 Compile, axioms, mutation
+
+`heavy_run.sh --light lake env lean -DautoImplicit=false ~/scratch/adr67/a8b/AllA8B.lean`: exit 0, no warnings,
+4.7 s, 4.9 GB. Seven axiom lines, all `[propext, Classical.choice, Quot.sound]`: `superF_branch`,
+`superF_branches`, `realization_superM1`, `realization_S3`, `hyp_needed`, `two_branches`, `I_mul_not_branch`.
+
+`heavy_run.sh --light python3 scripts/mutate_common.py ~/scratch/adr67/a8b/mutants-a8b.json --root .`, exit 0.
+BASE was clean (proofs on, 4.4 s). Proofs-on summary: **8 caught, 0 survivors**. The mutants:
+
+- B1: `polyFn` at `z + 1`.
+- B2: `ωⁿ⁺¹ = 1`.
+- B3: A8-B without `T(z₀) ≠ 0`.
+- B4: `Yⁿ + T`.
+- B5: `realization_S3` on all of `S4`.
+- B6: `exists_polyFn_ne` without `T ≠ 0`.
+- B7: a square root for every `n`.
+- B8: one branch only.
+
+### 17.6 Actuals
+
+A8-B draft + tests: 263 lines (§7: 200–350). At the build it adds about 180 library lines, 80 test lines and 80–120
+statement-check lines. A8 in total then comes to: A8-R 798, A8-G about 440 (module 127, tests 87, check about 230),
+A8-B about 360. That is **≈ 1,600**, under the stop rule (about 2,800).
+
+**Stopped for the lead's sign-off of A8-B** (the statements in §17.1; `polyFn` for review). A8-G's port is ready on
+`adr67-a8g-build` and waits for A8-R's gate.
+
+## 18. The A8-G build (2026-12-14; branch `adr67-a8g-build`, on top of `adr67-a8r-build`)
+
+Signed off with A8-R (§16's quote). **Lead, 2026-12-14, on §17:** "A8-B (ADR 0067 §17) signed off, including
+polyFn. Build it after A8-G, gate it, and tell the publication session the README's non-vacuity line can now say:
+concrete realizations exist for all inputs in milestones 1–3's scopes (and the S3 part of milestone 4's); class-P
+inputs await A8-B′."
+
+| File | Lines | Content |
+|---|---|---|
+| `Risch/Analytic/BranchGerm.lean` | 127 | §15's section as signed off (imports `BranchReal`, `Antideriv`); header rewritten, "(for sign-off)" dropped; no statement or body changed |
+| `Test/Adr67G.lean` | 87 | §15's tests, with an `import` and a header |
+| `Test/Adr67Statements.lean` | +87 | the A8-G block: body pins of `germOf`, `gGerm`, `AlgLogBranches`, `algAntiGerm`, `GermHolds` (one per constructor); `germ_holds`, `integrateM1_mu`, `germ_M1`..`germ_M4` |
+| `scripts/test_adr67_statements.py` | +~45 | 10 negative controls: §15's mutants G1–G6 as body pins, `gGerm` reading `y`, `germ_holds` without its hypothesis, `integrateM1_mu` with `μ = 1`, `germ_M3` claiming `notElementary` (each false); 5 path pins of `Test/Adr67G.lean` and 1 control |
+| `notes/lemma-map.md` | +2 rows | RISCH-0067-4..5 |
+
+Checks:
+
+- **Build:** `heavy_run.sh --light lake build Risch.Analytic.BranchGerm` exited 0, with no warning in the module.
+- **Tests:** `Test/Adr67G.lean` exited 0, 2.7 s, 4.9 GB. Its 8 axiom lines are all standard.
+- **Statement check:** `scripts/test_adr67_statements.py` exited 0: "2 positive, 29 negative controls; path-test
+  statement check passed (15 statements and #guards), 4 negative controls".
+- **Mutation at the build:** `mutate_common.py ~/scratch/adr67/mutants-a8g-build.json` (draft = `BranchReal.lean`
+  and `BranchGerm.lean`, tests = `Test/Adr67.lean` and `Test/Adr67G.lean`) exited 0. Proofs-on summary:
+  **7 caught**, 0 survivors.
+- **Lemma map:** `check_lemma_map.py --text-only` passed.
+
+Line count: A8-G at the build is about 345 lines (module 127, tests 87, check +131).
+
+## 19. The A8-B build (2026-12-14; branch `adr67-a8b-build`, on top of `adr67-a8g-build`)
+
+Signed off as §18 quotes.
+
+| File | Lines | Content |
+|---|---|---|
+| `Risch/Analytic/BranchSuper.lean` | 184 | §17's draft as signed off (imports `BranchReal`); header line and sign-off note only |
+| `Test/Adr67B.lean` | 90 | §17's tests, with an `import` and a header |
+| `Test/Adr67Statements.lean` | +81 | the A8-B block: `polyFn` body pin; `mk_polyFn`, `curveEval_superF`, `superF_branch`, `superF_branches`, `realization_superF`, `exists_polyFn_ne`, `realization_superF'`, `realization_superM1`, `realization_S3` |
+| `scripts/test_adr67_statements.py` | +43 | 8 negative controls (`polyFn` at `z + 1`; `mk_polyFn` with `x` as `0`; `Yⁿ + T`; A8-B without `T(z₀) ≠ 0`; `ωⁿ⁺¹ = 1`; one branch; `exists_polyFn_ne` without `T ≠ 0`; a binder kind); 7 path pins of `Test/Adr67B.lean` and 1 control |
+| `notes/lemma-map.md` | +2 rows | RISCH-0067-6..7 |
+
+Checks:
+
+- **Build:** `heavy_run.sh --light lake build Risch.Analytic.BranchSuper` exited 0, with no warning in the module.
+- **Tests:** `Test/Adr67B.lean` exited 0, 3.0 s, 4.9 GB. Its 7 axiom lines are all standard.
+- **Statement check:** exited 0: "2 positive, 37 negative controls; path-test statement check passed (22 statements
+  and #guards), 5 negative controls".
+- **Mutation at the build:** `mutate_common.py ~/scratch/adr67/a8b/mutants-a8b-build.json` (draft = `BranchReal.lean`
+  and `BranchSuper.lean`, tests = `Test/Adr67.lean` and `Test/Adr67B.lean`) exited 0. Proofs-on summary:
+  **8 caught**, 0 survivors.
+- **Lemma map:** `check_lemma_map.py --text-only` passed. **Imports:** passed (2115 files).
+
+**A8 totals at the build:** about 1,500 lines (A8-R 798, A8-G about 345, A8-B about 380), under the stop rule
+(about 2,800). A8-B′ (plane curves, class P) stays deferred until class C's C2.

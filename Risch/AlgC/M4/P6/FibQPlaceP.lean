@@ -107,8 +107,8 @@ lemma deriv_ne_of_sep {E : Type} [Field E] [Algebra ℚ E] (g : PQ) (hg : Irredu
 
 /-- **The places over `π = x − a` pass `checkPlaceK`.** -/
 theorem checkPlace_placeQP (S : IrrCertSystem ℚ W) (D : Curve ℚ) [Fact (Irreducible D.toPolyK)]
-    (hn : 2 ≤ D.n) (hsm : SmoothProjP D.n (D.toPoly.map (mapRingHom (algebraMap ℚ (AlgebraicClosure ℚ)))))
-    (π : PQ) (hπm : π.leadingCoeff = 1) (hπirr : Irreducible (tp π)) (hπ1 : π.natDegree ≤ 1) (N : ℕ)
+    (hn : 2 ≤ D.n) (π : PQ) (hloc : LocSmooth D π)
+    (hπm : π.leadingCoeff = 1) (hπirr : Irreducible (tp π)) (hπ1 : π.natDegree ≤ 1) (N : ℕ)
     (ge : PQ × ℕ) (hge : ge ∈ factorQ (fibAtQ D (-π.coeff 0))) :
     checkPlaceK S D (powBK D.n) π (placeQP S D π N ge) = true ∧ N ≤ (placeQP S D π N ge).ys.length := by
   classical
@@ -151,7 +151,8 @@ theorem checkPlace_placeQP (S : IrrCertSystem ℚ W) (D : Curve ℚ) [Fact (Irre
         show (tp π).eval a = 0 by rw [hlin]; simp [ha], map_zero]) (by rw [ha₀, hb₀]; exact hmul.1) (by rw [ha₀, hb₀]; exact hmul.2)
       (fun he2 => by
         rw [ha₀, hb₀]
-        refine fx_ne_zero_of_smooth D hsm π _ _ ?_ ?_
+        refine hloc π inferInstance _ _ (by rw [Polynomial.aeval_algebraMap_apply, Polynomial.coe_aeval_eq_eval,
+          show (tp π).eval a = 0 by rw [hlin]; simp [ha], map_zero]) ?_ ?_
         · have := hmul.1 0 (by omega); rwa [taylor_coeff_zero] at this
         · have := hmul.1 1 (by omega); rwa [taylor_coeff_one] at this)
       (fun h => by simp [unifP, h]) (fun he2 => ?_) ?_
@@ -173,7 +174,8 @@ theorem checkPlace_placeQP (S : IrrCertSystem ℚ W) (D : Curve ℚ) [Fact (Irre
         show (tp π).eval a = 0 by rw [hlin]; simp [ha], map_zero]) (by rw [ha₀]; exact hmul.1) (by rw [ha₀]; exact hmul.2)
       (fun he2 => by
         rw [ha₀]
-        refine fx_ne_zero_of_smooth D hsm ge.1 _ _ ?_ ?_
+        refine hloc ge.1 inferInstance _ _ (by rw [Polynomial.aeval_algebraMap_apply, Polynomial.coe_aeval_eq_eval,
+          show (tp π).eval a = 0 by rw [hlin]; simp [ha], map_zero]) ?_ ?_
         · have := hmul.1 0 (by omega); rwa [taylor_coeff_zero] at this
         · have := hmul.1 1 (by omega); rwa [taylor_coeff_one] at this)
       (fun h => by simp [unifP, h]) (fun he2 => ?_) ?_

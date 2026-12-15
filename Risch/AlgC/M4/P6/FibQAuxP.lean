@@ -64,6 +64,19 @@ lemma fx_ne_zero_of_smooth (D : Curve ℚ)
     rw [show evalAt (derivative (Fμ D μ)) a₀ b₀ = 0 by
       rw [evalAt, ← Polynomial.derivative_map]; exact hy, map_zero]
 
+/-- **Smoothness over `π` (ADR 0065 C2, amendment A).** At every point over a root of `π` where `F` and `F_y` vanish,
+`F_x ≠ 0`. `SmoothProjP` gives it at every `π` (`locSmooth_of_smooth`); on C2's θ-model it comes from A-S6. -/
+def LocSmooth (D : Curve ℚ) (π : PQ) : Prop :=
+  ∀ (μ : PQ) (_ : Fact (Irreducible (tp μ))) (a₀ b₀ : Risch.GC.K.Kμ μ), Polynomial.aeval a₀ (tp π) = 0 →
+    ((Fμ D μ).map (evalRingHom a₀)).eval b₀ = 0 → (derivative ((Fμ D μ).map (evalRingHom a₀))).eval b₀ = 0 →
+    (derivative (gH (Fμ D μ) b₀ 0)).eval a₀ ≠ 0
+
+lemma locSmooth_of_smooth (D : Curve ℚ)
+    (hsm : SmoothProjP D.n (D.toPoly.map (mapRingHom (algebraMap ℚ (AlgebraicClosure ℚ))))) (π : PQ) :
+    LocSmooth D π := fun μ hμ a₀ b₀ _ h0 hy => by
+  haveI := hμ
+  exact fx_ne_zero_of_smooth D hsm μ a₀ b₀ h0 hy
+
 /-- `tp` of `fibAtQ`. -/
 lemma tp_fibAtQ (D : Curve ℚ) (a : ℚ) :
     tp (fibAtQ D a) = ∑ i ∈ Finset.range (D.n + 1), Polynomial.C ((tp (Risch.GC.K.coefA D i)).eval a) * X ^ i := by

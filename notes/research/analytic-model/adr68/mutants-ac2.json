@@ -1,0 +1,80 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-ac2b/Risch/Analytic/Coverage2.lean",
+  "/home/claude/scratch/wt-ac2b/Risch/Analytic/Coverage2b.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-ac2b/Test/Adr68.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 branchFn with /2 for /n",
+   "old": "  c * Complex.exp (Complex.log (polyFn T z / polyFn T a) / n)\n",
+   "new": "  c * Complex.exp (Complex.log (polyFn T z / polyFn T a) / 2)\n"
+  },
+  {
+   "name": "P2 algJumpLattice with πi for 2πi",
+   "old": "    w = 2 * Real.pi * Complex.I * Risch.AlgC.cval ρ cu.1}\n",
+   "new": "    w = Real.pi * Complex.I * Risch.AlgC.cval ρ cu.1}\n"
+  },
+  {
+   "name": "P3 exclAlg without the log arguments' zeros",
+   "old": "    kxFn ρ cu.2.den t = 0 ∨ evalFn ρ cu.2 Y t = 0}\n",
+   "new": "    kxFn ρ cu.2.den t = 0}\n"
+  },
+  {
+   "name": "P4 kxFn with t^(j+1)",
+   "old": "  ∑ j ∈ Finset.range a.length, Risch.AlgC.cval ρ (a.getD j 0) * t ^ j\n",
+   "new": "  ∑ j ∈ Finset.range a.length, Risch.AlgC.cval ρ (a.getD j 0) * t ^ (j + 1)\n"
+  },
+  {
+   "name": "P5 logFormGerm without the coefficients",
+   "old": "  V + (terms.map fun cu => algebraMap ℂ (M z₀) cu.1 * ℓ cu.2).sum\n",
+   "new": "  V + (terms.map fun cu => ℓ cu.2).sum\n"
+  },
+  {
+   "name": "P6 certTerms without the root-sum terms",
+   "old": "  ic.logs.map (fun cu => (((cu.1 : ℚ) : ℂ), ψ cu.2)) ++\n    ic.roots.flatMap fun rs => (rootsC rs).toList.map fun α => (α, rootArg z₀ ψ rs α)\n",
+   "new": "  ic.logs.map (fun cu => (((cu.1 : ℚ) : ℂ), ψ cu.2))\n"
+  },
+  {
+   "name": "P7 gcTerms without 1/e",
+   "old": "    rts.flatMap fun rt => (rootsZ ℂ rt.R).toList.map fun α => (((rt.e : ℚ) : ℂ)⁻¹ * α, ι (R.uValZ c.B c.s rt α))\n",
+   "new": "    rts.flatMap fun rt => (rootsZ ℂ rt.R).toList.map fun α => (α, ι (R.uValZ c.B c.s rt α))\n"
+  },
+  {
+   "name": "P8 g0xTerms with −c₀",
+   "old": "  [(((f.c₀ : ℚ) : ℂ), ψ (Lvl.t 0))] ++ certTerms (ψ.comp Lvl.up) f.base\n",
+   "new": "  [(-((f.c₀ : ℚ) : ℂ), ψ (Lvl.t 0))] ++ certTerms (ψ.comp Lvl.up) f.base\n"
+  },
+  {
+   "name": "P9 compTerms log without the conjugate's sign",
+   "old": "      [(((l.c : ℚ) : ℂ), ι (R.ev l.a + R.ev l.b * R.yS n)), (-((l.c : ℚ) : ℂ), ι (R.ev l.a - R.ev l.b * R.yS n))]\n",
+   "new": "      [(((l.c : ℚ) : ℂ), ι (R.ev l.a + R.ev l.b * R.yS n)), (((l.c : ℚ) : ℂ), ι (R.ev l.a - R.ev l.b * R.yS n))]\n"
+  },
+  {
+   "name": "P10 AC-2c without hpole",
+   "old": "    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J)\n    (hpole : ∀ t ∈ J, (f.toRatFunc.denom.map (algebraMap ℚ ℝ)).eval t ≠ 0) :\n    (∀ t ∈ J, ∀ aG ∈ c.logs,",
+   "new": "    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J) :\n    (∀ t ∈ J, ∀ aG ∈ c.logs,"
+  },
+  {
+   "name": "P11 AC-2a-S with 2g",
+   "old": "    ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (gFn inp Y t) t) ∧\n      ∀ ℓ, ContLogAlg a Y J Z ℓ →\n        (∀ t ∈ J \\ Z,",
+   "new": "    ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (2 * gFn inp Y t) t) ∧\n      ∀ ℓ, ContLogAlg a Y J Z ℓ →\n        (∀ t ∈ J \\ Z,"
+  },
+  {
+   "name": "P12 AC-2b-g0x: F sent to −e",
+   "old": "        ι (ρ P.F) = e.eval S (X z₀) ∧ ι (ρ (Lvl.x 1)) = X z₀ ∧\n",
+   "new": "        ι (ρ P.F) = -e.eval S (X z₀) ∧ ι (ρ (Lvl.x 1)) = X z₀ ∧\n"
+  },
+  {
+   "name": "P13 gFn without the denominator",
+   "old": "  (∑ i ∈ Finset.range inp.num.length, polyFn (inp.num.getD i 0) t * Y t ^ i) / polyFn inp.den t\n",
+   "new": "  (∑ i ∈ Finset.range inp.num.length, polyFn (inp.num.getD i 0) t * Y t ^ i)\n"
+  }
+ ]
+}

@@ -118,6 +118,15 @@ jobs:
         # ADR 0066's test_adr66_statements.py (Test/Adr66Statements.lean: stage A6c's signed texts, 20 theorems,
         # body pins of ordZ, exclSet, jumpHom, jumpLattice); signed off by the lead (conditional trust-base
         # sign-off for A6c's gate), 2026-12-13.
+        # ADR 0067's test_adr67_statements.py (Test/Adr67Statements.lean: stage A8-R's signed texts, 15 theorems,
+        # body pins of curveEval, CurveBranch, branchField, branchDiff, germReal's x and y, and the example data);
+        # signed off by the lead with A8-R (D-Br, D-GR), 2026-12-14.
+        # Stage A8-G adds body pins of germOf, gGerm, AlgLogBranches, algAntiGerm, GermHolds and 6 theorems (signed
+        # off with A8-G (D-LB, D-GH), 2026-12-14).
+        # Stage A8-B adds a polyFn body pin and 9 theorems (signed off with A8-B, 2026-12-14).
+        # ADR 0068's test_adr68_statements.py (Test/Adr68Statements.lean: stage AC-1's signed texts, 22 theorems in
+        # forall-form, body pins of ElementaryOn, ratFnC, polyQ; the D-EO positive controls); signed off by the lead
+        # with AC-1, 2026-12-14.
         # test_schanuel_statement.py (Test/SchanuelStatement.lean: SchanuelConj's body pinned, OpenAI's statement
         # restated verbatim as equivalent, sanity tests); signed off by the lead, 2026-12-13.
         # Debt 21 S5-S8's test_k0g5_wrappers.py (Test/K0WrapperDeps.lean's G5 scope, G1-G4, on a copy narrowed
@@ -188,6 +197,8 @@ jobs:
             scripts/test_adr59_statements.py \
             scripts/test_adr60_statements.py \
             scripts/test_adr66_statements.py \
+            scripts/test_adr67_statements.py \
+            scripts/test_adr68_statements.py \
             scripts/test_schanuel_statement.py \
             scripts/test_release_statements.py \
             scripts/test_k0_compat.py scripts/test_k0_iface.py scripts/test_k0_wrappers.py scripts/test_k0g5_wrappers.py \

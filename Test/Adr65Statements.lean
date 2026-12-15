@@ -126,4 +126,365 @@ example : type_of% @absIrrDecide_complete = type_of% @_root_.Risch.GC.R2.absIrrD
 
 end T9
 
+/-! ## ADR 0065 C2 (amendment A), pinned before the merge of its statement check (the lead, 2026-12-14)
+
+A-S1, A-S2 (v2, abstract form), A-S3 (v2), A-S6 (v2), A-S5 (`thetaAt_isSome`), the finite-fibre producer's totality
+(`checkFibre_fibreC2`) and C2's totality over `ℚ` (`supportC2_total`, P5′–P6′).
+
+**Limitation (universes).** The four abstract lemmas (A-S1, A-S2, A-S3, A-S6) are stated in the repository for
+`R S : Type*` (universe-polymorphic). Here they are restated with `R S : Type` and compared with the repository's
+constants instantiated at universe 0 (`.{0, 0}`). A change that only narrows or widens their universe generality is
+therefore **not** caught by this file; every other change to their hypotheses, conclusions or binders is. (Recorded at
+the lead's request, 2026-12-14.) -/
+
+section C2Abs
+open Polynomial
+variable {R S : Type} [CommRing R] [CommRing S] [Algebra R S]
+
+-- A-S1 (§12.7.4 v2)
+theorem det_smul_mem_adjoin {n : ℕ} (b : Module.Basis (Fin n) R S) (θ : S) (s : S) :
+    b.det (fun i : Fin n => θ ^ (i : ℕ)) • s ∈ Algebra.adjoin R {θ} := by
+  exact _root_.Risch.GC.C2.det_smul_mem_adjoin b θ s
+
+example : type_of% @det_smul_mem_adjoin = type_of% @_root_.Risch.GC.C2.det_smul_mem_adjoin.{0, 0} := rfl
+#same_binders det_smul_mem_adjoin _root_.Risch.GC.C2.det_smul_mem_adjoin
+
+-- A-S2 (§12.7.4 v2)
+theorem conductor_sup_eq_top {n : ℕ} (b : Module.Basis (Fin n) R S) (θ : S) (p : Ideal R) [hp : p.IsMaximal]
+    (hd : b.det (fun i : Fin n => θ ^ (i : ℕ)) ∉ p) :
+    (conductor R θ).comap (algebraMap R S) ⊔ p = ⊤ := by
+  exact _root_.Risch.GC.C2.conductor_sup_eq_top b θ p hd
+
+example : type_of% @conductor_sup_eq_top = type_of% @_root_.Risch.GC.C2.conductor_sup_eq_top.{0, 0} := rfl
+#same_binders conductor_sup_eq_top _root_.Risch.GC.C2.conductor_sup_eq_top
+
+variable [IsDomain R] [IsIntegrallyClosed R] [IsDedekindDomain S] [Module.IsTorsionFree R S]
+
+-- A-S3 (§12.7.4 v2)
+theorem kd_prime (p : Ideal R) [hp : p.IsMaximal] (hp0 : p ≠ ⊥) {θ : S}
+    (hx : (conductor R θ).comap (algebraMap R S) ⊔ p = ⊤) (hθ : IsIntegral R θ) (g : R[X]) (e : ℕ)
+    (he : 1 ≤ e) (hgm : (g.map (Ideal.Quotient.mk p)).Monic) (hgi : Irreducible (g.map (Ideal.Quotient.mk p)))
+    (hge : (g.map (Ideal.Quotient.mk p)) ^ e ∣ (minpoly R θ).map (Ideal.Quotient.mk p)) :
+    (Ideal.span (↑(p.map (algebraMap R S)) ∪ {aeval θ g})).IsPrime ∧
+      Ideal.span (↑(p.map (algebraMap R S)) ∪ {aeval θ g}) ≠ ⊥ ∧
+      p.map (algebraMap R S) ≤ Ideal.span (↑(p.map (algebraMap R S)) ∪ {aeval θ g}) ^ e := by
+  exact _root_.Risch.GC.C2.kd_prime p hp0 hx hθ g e he hgm hgi hge
+
+example : type_of% @kd_prime = type_of% @_root_.Risch.GC.C2.kd_prime.{0, 0} := rfl
+#same_binders kd_prime _root_.Risch.GC.C2.kd_prime
+
+-- A-S6 (§12.7.4 v2)
+theorem dedekind_unif (p : Ideal R) [hp : p.IsMaximal] (hp0 : p ≠ ⊥) {θ : S}
+    (hx : (conductor R θ).comap (algebraMap R S) ⊔ p = ⊤) (hθ : IsIntegral R θ) (π : R)
+    (hπ : p = Ideal.span {π}) (g h F₁ : R[X]) (e : ℕ) (he : 2 ≤ e)
+    (hgm : (g.map (Ideal.Quotient.mk p)).Monic) (hgi : Irreducible (g.map (Ideal.Quotient.mk p)))
+    (hcop : IsCoprime (g.map (Ideal.Quotient.mk p)) (h.map (Ideal.Quotient.mk p)))
+    (hΦ : minpoly R θ = g ^ e * h + C π * F₁) :
+    aeval θ g ∉ Ideal.span (↑(p.map (algebraMap R S)) ∪ {aeval θ g}) ^ 2 ∧
+      aeval θ F₁ ∉ Ideal.span (↑(p.map (algebraMap R S)) ∪ {aeval θ g}) := by
+  exact _root_.Risch.GC.C2.dedekind_unif p hp0 hx hθ π hπ g h F₁ e he hgm hgi hcop hΦ
+
+example : type_of% @dedekind_unif = type_of% @_root_.Risch.GC.C2.dedekind_unif.{0, 0} := rfl
+#same_binders dedekind_unif _root_.Risch.GC.C2.dedekind_unif
+
+end C2Abs
+
+section C2K
+open Risch.GC.C2
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
+
+-- A-S5 (§12.7.4)
+theorem thetaAt_isSome (hmax : Risch.GC.K.BasisFacts C B mc)
+    (hspan : B.span C = (Risch.GC.K.OC C).toSubmodule) {π : Risch.Poly K}
+    (hπ : (CPolynomial.toPoly π).Monic) (hirr : Irreducible (CPolynomial.toPoly π)) :
+    (thetaAt C.n mc π).isSome := by
+  exact _root_.Risch.GC.C2.thetaAt_isSome hmax hspan hπ hirr
+
+example : type_of% @thetaAt_isSome = type_of% @_root_.Risch.GC.C2.thetaAt_isSome := rfl
+#same_binders thetaAt_isSome _root_.Risch.GC.C2.thetaAt_isSome
+
+end C2K
+
+section C2Q
+open Risch.GC.C2
+open Risch.AlgC (IrrCertSystem FactorDeliverable)
+variable {W : Type} [Inhabited W]
+
+-- P3′–P4′ assembled: the finite-fibre producer always passes `checkFibreK` (§12.8 progress 5)
+theorem checkFibre_fibreC2 (F : FactorDeliverable) (S : IrrCertSystem ℚ W) {C : Curve ℚ}
+    [Fact (Irreducible C.toPolyK)] {B : OrderBasis ℚ} {mc : MaxCert ℚ} (hB : checkMax C B mc = true)
+    (hmax : Risch.GC.K.BasisFacts C B mc) (hspan : B.span C = (Risch.GC.K.OC C).toSubmodule) (π : Risch.GC.PQ)
+    (hπm : π.leadingCoeff = 1) (hπi : Irreducible (CPolynomial.toPoly π)) :
+    Risch.GC.K.checkFibreK S C B (fibreC2 F S C B mc π) = true := by
+  exact _root_.Risch.GC.C2.checkFibre_fibreC2 F S hB hmax hspan π hπm hπi
+
+example : type_of% @checkFibre_fibreC2 = type_of% @_root_.Risch.GC.C2.checkFibre_fibreC2 := rfl
+#same_binders checkFibre_fibreC2 _root_.Risch.GC.C2.checkFibre_fibreC2
+
+-- P5′–P6′: C2's totality over `ℚ` (§12.8 progress 5; scope: `ℚ` only, known-debt 47)
+theorem supportC2_total (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ)
+    [hC : Fact (Irreducible C.toPolyK)] (hn : 2 ≤ C.n) (hl : C.low.length = C.n) :
+    ∃ B mc Bi mci s, supportC2 F S C = some (B, mc, Bi, mci, s) ∧
+      Risch.GC.K.checkSuppK S C B mc Bi mci s = true := by
+  exact _root_.Risch.GC.C2.supportC2_total F S C hn hl
+
+example : type_of% @supportC2_total = type_of% @_root_.Risch.GC.C2.supportC2_total := rfl
+#same_binders supportC2_total _root_.Risch.GC.C2.supportC2_total
+
+end C2Q
+
+/-! ## ADR 0065 C3 (Hermite on the integral basis), pinned before C3's gate (the lead, 2026-12-14; D-C3-3)
+
+C3-S1, S2, S4, S5, S6 as signed off (§14.4), and C3-S3 v2 (§14.8: with the curve-validity hypotheses `hn`, `hl`). -/
+
+section C3
+open Polynomial Risch.GCInt Risch.GC.C3 IsDedekindDomain
+open scoped Differential Risch
+
+/-- GI-D6's local instance (ADR 0032): `FF C` carries the extension of `d/dx`. -/
+local instance instFactMonicPin (C : Curve) : Fact C.toPolyK.Monic := ⟨Risch.GCInt.monic_toPolyK C⟩
+
+variable {C : Curve} [hC : Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+
+local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
+
+-- C3-S1
+theorem checkDeriv_derivC (hB : checkMax C B mc = true) : checkDeriv C B (derivC C B) = true := by
+  exact _root_.Risch.GC.C3.checkDeriv_derivC hB
+
+example : type_of% @checkDeriv_derivC = type_of% @_root_.Risch.GC.C3.checkDeriv_derivC := rfl
+#same_binders checkDeriv_derivC _root_.Risch.GC.C3.checkDeriv_derivC
+
+-- C3-S2 (Trager, Lemma [1])
+theorem squarefree_derivC_E (hB : checkMax C B mc = true) : Squarefree (CPolynomial.toPoly (derivC C B).E) := by
+  exact _root_.Risch.GC.C3.squarefree_derivC_E hB
+
+example : type_of% @squarefree_derivC_E = type_of% @_root_.Risch.GC.C3.squarefree_derivC_E := rfl
+#same_binders squarefree_derivC_E _root_.Risch.GC.C3.squarefree_derivC_E
+
+-- C3-S3 v2 (Trager, Lemma [2]; §14.8)
+theorem val_deriv (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (P : HeightOneSpectrum (Risch.GC.K.OC C)) {z : FF C}
+    (hz : HeightOneSpectrum.valuation (FF C) P z ≠ 1) (hz0 : z ≠ 0) :
+    HeightOneSpectrum.valuation (FF C) P z′ =
+      HeightOneSpectrum.valuation (FF C) P z *
+        WithZero.coe (Multiplicative.ofAdd (P.asIdeal.ramificationIdx (Polynomial ℚ) : ℤ)) := by
+  exact _root_.Risch.GC.C3.val_deriv hn hl P hz hz0
+
+example : type_of% @val_deriv = type_of% @_root_.Risch.GC.C3.val_deriv := rfl
+#same_binders val_deriv _root_.Risch.GC.C3.val_deriv
+
+-- C3-S4 (Trager, pp. 46–47)
+theorem dvd_of_trager_C (hB : checkMax C B mc = true) (Bv : Fin C.n → ℚ[X]) (U V T E : ℚ[X]) (hV0 : V ≠ 0)
+    (hVsq : IsCoprime V (derivative V)) (hUV : IsCoprime U V) (hTE : T * E = U * V)
+    (M : Fin C.n → Fin C.n → ℚ[X])
+    (hM : ∀ i : Fin C.n, ιA E * (bE C B i)′ = ∑ k : Fin C.n, ιA (M i k) * bE C B k)
+    (k : ℕ) (hk : 1 ≤ k) (hZ : ∀ j, V ∣ Risch.AlgC.M4.P3.zCoord C Bv U V T M k j) : ∀ i, V ∣ Bv i := by
+  exact _root_.Risch.GC.C3.dvd_of_trager_C hB Bv U V T E hV0 hVsq hUV hTE M hM k hk hZ
+
+example : type_of% @dvd_of_trager_C = type_of% @_root_.Risch.GC.C3.dvd_of_trager_C := rfl
+#same_binders dvd_of_trager_C _root_.Risch.GC.C3.dvd_of_trager_C
+
+-- C3-S5 (Trager, p. 48)
+theorem det_coprime_C (hB : checkMax C B mc = true) (U V T E : ℚ[X]) (hV0 : V ≠ 0)
+    (hVsq : IsCoprime V (derivative V)) (hUV : IsCoprime U V) (hTE : T * E = U * V)
+    (M : Fin C.n → Fin C.n → ℚ[X])
+    (hM : ∀ i : Fin C.n, ιA E * (bE C B i)′ = ∑ k : Fin C.n, ιA (M i k) * bE C B k)
+    (k : ℕ) (hk : 1 ≤ k) : IsCoprime (Risch.AlgC.M4.P3.trMat U V T M k).det V := by
+  exact _root_.Risch.GC.C3.det_coprime_C hB U V T E hV0 hVsq hUV hTE M hM k hk
+
+example : type_of% @det_coprime_C = type_of% @_root_.Risch.GC.C3.det_coprime_C := rfl
+#same_binders det_coprime_C _root_.Risch.GC.C3.det_coprime_C
+
+-- C3-S6 (C3's totality)
+theorem checkHerm_hermC (hB : checkMax C B mc = true) (g : BElt) (hg : g.d ≠ 0) :
+    checkHerm C B (derivC C B) g (hermC C B g) = true := by
+  exact _root_.Risch.GC.C3.checkHerm_hermC hB g hg
+
+example : type_of% @checkHerm_hermC = type_of% @_root_.Risch.GC.C3.checkHerm_hermC := rfl
+#same_binders checkHerm_hermC _root_.Risch.GC.C3.checkHerm_hermC
+
+end C3
+
+/-! ## ADR 0065 C4a (residues), pinned before C4a's gate (the lead, 2026-12-14)
+
+C4-S1, S2 as v2 (`hVm`, §15.10), S3 finite and at infinity (§15.5), S4 and S5 as v3 (`hVm`; `hn`, `hl`; §15.11), S6 as
+signed off (§15.11), and `hermC_V`, the C3 → C4 link the monic-`V` sign-off asks for. -/
+
+section C4
+open Polynomial Risch.GCInt Risch.GC.C2 Risch.GC.C3 Risch.GC.C4 IsDedekindDomain Risch.Hyp Risch.Hyp.Laurent
+
+local notation "tp" => CPolynomial.toPoly
+
+-- C4-S1 v2 (Trager p. 57; the `e_P` factor)
+theorem readFin_root (C : Curve) [Fact (Irreducible C.toPolyK)] (B : OrderBasis) (mc : MaxCert)
+    (hB : checkMax C B mc = true) (R : BElt) (hR : IsCoprime (CPolynomial.toPoly R.d)
+      (Polynomial.derivative (CPolynomial.toPoly R.d))) (hVm : (CPolynomial.toPoly R.d).Monic) (π : PQ)
+    (hπ : π ∈ (Risch.AlgC.factorQ R.d).map (·.1))
+    (w : Risch.GC.K.PlaceWK ℚ (IrrCert × Option Risch.NumField.ZCert))
+    (hw : w ∈ (fibreC2 F S C B mc π).places) :
+    ∃ v, readFinC C B R (ofK w) = some v ∧
+      evalMod w.μ (resFinC C.n mc R) (nred w.μ (pC (1 / (w.e : ℚ)) * v)) = 0 := by
+  exact _root_.Risch.GC.C4.readFin_root C B mc hB R hR hVm π hπ w hw
+
+example : type_of% @readFin_root = type_of% @_root_.Risch.GC.C4.readFin_root := rfl
+#same_binders readFin_root _root_.Risch.GC.C4.readFin_root
+
+-- C4-S2 v2 (the converse)
+theorem root_readFin (C : Curve) [Fact (Irreducible C.toPolyK)] (B : OrderBasis) (mc : MaxCert)
+    (hB : checkMax C B mc = true) (R : BElt) (hR : IsCoprime (CPolynomial.toPoly R.d)
+      (Polynomial.derivative (CPolynomial.toPoly R.d))) (hVm : (CPolynomial.toPoly R.d).Monic)
+    (z : AlgebraicClosure ℚ) (hz : Polynomial.aeval z (CPolynomial.toPoly (resFinC C.n mc R)) = 0) :
+    ∃ π ∈ (Risch.AlgC.factorQ R.d).map (·.1), ∃ w ∈ (fibreC2 F S C B mc π).places, ∃ v,
+      readFinC C B R (ofK w) = some v ∧
+      ∃ σ : AdjoinRoot (CPolynomial.toPoly w.μ) →+* AlgebraicClosure ℚ,
+        σ (AdjoinRoot.mk _ (CPolynomial.toPoly (nred w.μ (pC (1 / (w.e : ℚ)) * v)))) = z := by
+  exact _root_.Risch.GC.C4.root_readFin C B mc hB R hR hVm z hz
+
+example : type_of% @root_readFin = type_of% @_root_.Risch.GC.C4.root_readFin := rfl
+#same_binders root_readFin _root_.Risch.GC.C4.root_readFin
+
+-- C4-S3 (the reading is the residue), finite
+theorem readFin_eq_res (C : Curve) [Fact (Irreducible C.toPolyK)] (B : OrderBasis) (mc : MaxCert)
+    (hB : checkMax C B mc = true) (R : BElt) (hR : IsCoprime (CPolynomial.toPoly R.d)
+      (Polynomial.derivative (CPolynomial.toPoly R.d))) (π : PQ) (hπ : π ∈ (Risch.AlgC.factorQ R.d).map (·.1))
+    (w : Risch.GC.K.PlaceWK ℚ (IrrCert × Option Risch.NumField.ZCert))
+    (hw : w ∈ (fibreC2 F S C B mc π).places) [Fact (Irreducible (CPolynomial.toPoly w.μ))] (v : PQ)
+    (hv : readFinC C B R (ofK w) = some v)
+    (ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ)))
+    (hε : Risch.GC.K.IsExpansion C w (RingEquiv.refl _) ε) :
+    (ε (BElt.val C B R) * HahnSeries.ofPowerSeries ℤ _
+      (PowerSeries.C (AdjoinRoot.mk _ (CPolynomial.toPoly (pC (w.e : ℚ) * w.c))) * PowerSeries.X ^ (w.e - 1))).coeff (-1) =
+      AdjoinRoot.mk _ (CPolynomial.toPoly v) := by
+  exact _root_.Risch.GC.C4.readFin_eq_res C B mc hB R hR π hπ w hw v hv ε hε
+
+example : type_of% @readFin_eq_res = type_of% @_root_.Risch.GC.C4.readFin_eq_res := rfl
+#same_binders readFin_eq_res _root_.Risch.GC.C4.readFin_eq_res
+
+-- C4-S3 at infinity
+theorem readInf_eq_res (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible C.atInf.toPolyK)]
+    (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true) (Bi : OrderBasis) (mci : MaxCert)
+    (hBi : checkMax C.atInf Bi mci = true) (hn : 0 < C.n) (R : BElt) (hd : R.d ≠ 0)
+    (w : Risch.GC.K.PlaceWK ℚ (IrrCert × Option Risch.NumField.ZCert))
+    (hw : w ∈ (fibreC2 F S C.atInf Bi mci pX).places) [Fact (Irreducible (CPolynomial.toPoly w.μ))] (v : PQ)
+    (hv : readInfC C B R (ofK w) = some v)
+    (ε : FF C.atInf →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ)))
+    (hε : Risch.GC.K.IsExpansion C.atInf w (RingEquiv.refl _) ε) :
+    res (ε (phiInf C (vecL B C R.c / algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly R.d))) *
+      ld (HahnSeries.single (w.e : ℤ) (ev w.μ w.c))⁻¹) = AdjoinRoot.mk _ (CPolynomial.toPoly v) := by
+  exact _root_.Risch.GC.C4.readInf_eq_res C B mc hB Bi mci hBi hn R hd w hw v hv ε hε
+
+example : type_of% @readInf_eq_res = type_of% @_root_.Risch.GC.C4.readInf_eq_res := rfl
+#same_binders readInf_eq_res _root_.Risch.GC.C4.readInf_eq_res
+
+variable {C : Curve} [hC : Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+
+-- the C3 → C4 link: `hermC`'s `V` is monic and squarefree
+theorem hermC_V (hB : checkMax C B mc = true) (g : BElt) (hg : g.d ≠ 0) :
+    (tp (hermC C B g).r.d).Monic ∧
+      IsCoprime (tp (hermC C B g).r.d) (derivative (tp (hermC C B g).r.d)) := by
+  exact _root_.Risch.GC.C4.hermC_V hB g hg
+
+example : type_of% @hermC_V = type_of% @_root_.Risch.GC.C4.hermC_V := rfl
+#same_binders hermC_V _root_.Risch.GC.C4.hermC_V
+
+-- C4-S4 v3
+theorem resZeroC_iff (hB : checkMax C B mc = true) (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (R : BElt)
+    (hR : IsCoprime (tp R.d) (derivative (tp R.d))) (hVm : (tp R.d).Monic) :
+    resZeroC C B mc R = true ↔
+      (∀ π ∈ (Risch.AlgC.factorQ R.d).map (·.1), ∀ w ∈ (fibreC2 F S C B mc π).places,
+        readFinC C B R (ofK w) = some 0) ∧
+      ∃ Bi mci, Risch.GC.R2.finite C.atInf = some (Bi, mci) ∧
+        ∀ w ∈ (fibreC2 F S C.atInf Bi mci pX).places, readInfC C B R (ofK w) = some 0 := by
+  exact _root_.Risch.GC.C4.resZeroC_iff hB hn hl R hR hVm
+
+example : type_of% @resZeroC_iff = type_of% @_root_.Risch.GC.C4.resZeroC_iff := rfl
+#same_binders resZeroC_iff _root_.Risch.GC.C4.resZeroC_iff
+
+-- C4-S5 v3
+theorem resRatC_iff (hB : checkMax C B mc = true) (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (R : BElt)
+    (hR : IsCoprime (tp R.d) (derivative (tp R.d))) (hVm : (tp R.d).Monic) :
+    resRatC C B mc R = true ↔
+      (∀ π ∈ (Risch.AlgC.factorQ R.d).map (·.1), ∀ w ∈ (fibreC2 F S C B mc π).places,
+        ∃ q : ℚ, readFinC C B R (ofK w) = some (pC q)) ∧
+      ∃ Bi mci, Risch.GC.R2.finite C.atInf = some (Bi, mci) ∧
+        ∀ w ∈ (fibreC2 F S C.atInf Bi mci pX).places, ∃ q : ℚ, readInfC C B R (ofK w) = some (pC q) := by
+  exact _root_.Risch.GC.C4.resRatC_iff hB hn hl R hR hVm
+
+example : type_of% @resRatC_iff = type_of% @_root_.Risch.GC.C4.resRatC_iff := rfl
+#same_binders resRatC_iff _root_.Risch.GC.C4.resRatC_iff
+
+-- C4-S6 (the residue divisor, algebraic)
+theorem resDivC_spec (hB : checkMax C B mc = true) (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (R : BElt)
+    (hR : IsCoprime (tp R.d) (Polynomial.derivative (tp R.d))) (hVm : (tp R.d).Monic)
+    (hrat : resRatC C B mc R = true) :
+    ∃ m s mD Bi mci, resDivC C B mc R = some (m, s, mD) ∧ Risch.GC.R2.finite C.atInf = some (Bi, mci) ∧
+      s.fins = (Risch.AlgC.factorQ R.d).map (fun qe => fibreC2 F S C B mc qe.1) ∧
+      s.inf = fibreC2 F S C.atInf Bi mci pX ∧
+      1 ≤ m ∧ Risch.GC.K.checkSuppK S C B mc Bi mci s = true ∧ Risch.GC.K.checkMults s mD = true ∧
+      (∀ k (hk : k < s.fins.length) i (hi : i < s.fins[k].places.length) (v : HeightOneSpectrum (Risch.GC.K.OC C)),
+        Risch.GC.K.PlaceIs C s.fins[k].places[i] v.asIdeal →
+          ∃ q : ℚ, readFinC C B R (ofK s.fins[k].places[i]) = some (pC q) ∧
+            (Risch.GC.K.wdivFun C s mD (.inl v) : ℚ) = m * q) ∧
+      (∀ i (hi : i < s.inf.places.length) (w : Risch.GC.K.InfPlace C),
+        Risch.GC.K.PlaceIs C.atInf s.inf.places[i] w.1.asIdeal →
+          ∃ q : ℚ, readInfC C B R (ofK s.inf.places[i]) = some (pC q) ∧
+            (Risch.GC.K.wdivFun C s mD (.inr w) : ℚ) = m * q) ∧
+      (∀ v : HeightOneSpectrum (Risch.GC.K.OC C),
+        algebraMap (Polynomial ℚ) (Risch.GC.K.OC C) (tp R.d) ∈ v.asIdeal →
+          ∃ k, ∃ hk : k < s.fins.length, ∃ i, ∃ hi : i < s.fins[k].places.length,
+            Risch.GC.K.PlaceIs C s.fins[k].places[i] v.asIdeal) := by
+  exact _root_.Risch.GC.C4.resDivC_spec hB hn hl R hR hVm hrat
+
+example : type_of% @resDivC_spec = type_of% @_root_.Risch.GC.C4.resDivC_spec := rfl
+#same_binders resDivC_spec _root_.Risch.GC.C4.resDivC_spec
+
+end C4
+
+/-! ## ADR 0065 C4b (the residue-free path), pinned before C4b's gate (the lead, 2026-12-14)
+
+C4b-S1, S2, S3 as signed off (§16.4, §16.9). -/
+
+section C4b
+open Polynomial Risch.GCInt Risch.GC.C3 Risch.GC.C4b
+open scoped Differential Risch
+
+/-- GI-D6's local instance (ADR 0032): `FF C` carries the extension of `d/dx`. -/
+local instance instFactMonicPinB (C : Curve) : Fact C.toPolyK.Monic := ⟨Risch.GCInt.monic_toPolyK C⟩
+
+variable {C : Curve} [hC : Fact (Irreducible C.toPolyK)] {B : OrderBasis}
+
+-- C4b-S1 (soundness)
+theorem sysC_sound {mc : MaxCert} {δ : List ℤ} (hB : checkMax C B mc = true) (g : BElt) (hg : g.d ≠ 0)
+    (cs : List ℚ) (h : (sysC C.n (derivC C B) (hermC C B g).r δ).1 = .sol cs) :
+    (algPartC C B (sysC C.n (derivC C B) (hermC C B g).r δ).2 cs)′ = BElt.val C B (hermC C B g).r := by
+  exact _root_.Risch.GC.C4b.sysC_sound hB g hg cs h
+
+example : type_of% @sysC_sound = type_of% @_root_.Risch.GC.C4b.sysC_sound := rfl
+#same_binders sysC_sound _root_.Risch.GC.C4b.sysC_sound
+
+-- C4b-S2 (the bound; Trager's Lemmas [2] and [3], thesis pp. 46–49)
+theorem algPart_of_deriv {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {δ : List ℤ}
+    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (hn : 2 ≤ C.n)
+    (hl : C.low.length = C.n) (g : BElt) (hg : g.d ≠ 0) (w : FF C) (hw : w′ = BElt.val C B (hermC C B g).r) :
+    ∃ cs : List ℚ, cs.length = (unkC C.n (kC C.n (hermC C B g).r δ) δ).length ∧
+      w = algPartC C B (unkC C.n (kC C.n (hermC C B g).r δ) δ) cs := by
+  exact _root_.Risch.GC.C4b.algPart_of_deriv hA hn hl g hg w hw
+
+example : type_of% @algPart_of_deriv = type_of% @_root_.Risch.GC.C4b.algPart_of_deriv := rfl
+#same_binders algPart_of_deriv _root_.Risch.GC.C4b.algPart_of_deriv
+
+-- C4b-S3 (the decision)
+theorem sysC_iff {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {δ : List ℤ}
+    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (hn : 2 ≤ C.n)
+    (hl : C.low.length = C.n) (g : BElt) (hg : g.d ≠ 0) :
+    (∃ cs, (sysC C.n (derivC C B) (hermC C B g).r δ).1 = .sol cs) ↔
+      ∃ w : FF C, w′ = BElt.val C B (hermC C B g).r := by
+  exact _root_.Risch.GC.C4b.sysC_iff hA hn hl g hg
+
+example : type_of% @sysC_iff = type_of% @_root_.Risch.GC.C4b.sysC_iff := rfl
+#same_binders sysC_iff _root_.Risch.GC.C4b.sysC_iff
+
+end C4b
+
 end Adr65Check
