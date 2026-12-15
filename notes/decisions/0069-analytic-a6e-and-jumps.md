@@ -665,7 +665,7 @@ this. §9.5's other planned controls are in the script.
 **Status:** built (no `sorry`), **not merged**: the checker is trust base, and the lead asked for its diff before any
 merge. One finding changes the design's §10.1 and needs a decision first (§12.3).
 
-### 12.1 What is built (`Risch/Analytic/RiobooCheck.lean`, 717 lines; `Test/Adr69R2.lean`, 113 lines)
+### 12.1 What is built (`Risch/Analytic/RiobooCheck.lean`, 671 lines; `Test/Adr69R2.lean`, 101 lines)
 
 - **Certificate language:** `ChainW` (a `LogToAtan` derivation with its data), `RootW` (`S`'s coefficients as
   polynomials in `x`, `R`'s roots in `ℚ(i)` as pairs, one chain per root), `RiobooCert` (`v` and the log arguments as
