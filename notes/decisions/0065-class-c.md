@@ -2777,6 +2777,7 @@ C4b (residue-free) is estimated separately at its design: 1,500–3,000.
 | C6-4 | the semantic link of C4's algebraic statements: every `DPlace` of a realization corresponds to one of C2's places, with `res` equal to the reading (GI's `GReal.complete`, `res_fin_read`/`res_inf_read`) | C4 (D-C4-4) | needs C6-3 | 600–1,200 |
 | C6-5 | the residue-free path C4b, if it is not built before C6 | C4 (D-C4-0) | its own design | 1,500–3,000 |
 | C6-6 | Liouville with zero residues: on a residue-free input with no algebraic antiderivative, `∫r dx` is not elementary (the logarithmic part vanishes) | C4b (D-C4b-3) | semantic, like C6-4 | 300–700 (M4's P5 `completeOn_M40` argument, restated) |
+| C6-7 | Theorem CK′ (and C5a's good reduction) over the `Kᵢ`, if C6's R-B path needs it there | C5 (D-C5-4, proposed) | C5 is over `ℚ`, like C2 and C4 | to be sized with C6-1 |
 | **total** | C6-1 to C6-6 | | | **4,850–10,300** (without C6-5, which C4b's build now covers: **3,350–7,300**) |
 
 **(b) Scoping O-C6-1.** `AbsIrr C` is defined as
@@ -3179,3 +3180,243 @@ one wrong expected value fails.
 C4b`), with 8 negative controls in `scripts/test_adr65_statements.py`. **Lemma map:** RISCH-0065-20 to 22.
 
 **Size:** 1,141 C4b library lines (`Risch/GC/C4b/`, 8 files), under the 1,450–2,700 estimate: M4's P5 system, C1's coordinate argument and G3's valuation bridge were reused.
+
+## 17. C5: Theorem K′ for the normalization in Lean (design v1, 2026-12-14, for sign-off)
+
+### 17.1 Survey: what M3's and M4's torsion and principal-divisor machinery C5 can reuse
+
+Requested by the lead with C4b's pin approval (2026-12-14). It was written by a read-only sub-agent on the `adr65-c4b`
+checkout. The report below is verbatim, saved with `scripts/extract_subagent_report.py` to
+`~/scratch/review-c5-survey/REPORT.md` (70 lines). It is model-written.
+
+The main session spot-checked it against the checkout before use, and each claim held:
+- 28 of `Risch/GC/K`'s 34 files carry `CharZero` (`DivDefs.lean:17` is `[CharZero K]`);
+- Mathlib's idempotent lifting is nilpotent-only (`OrthogonalIdempotents.lift_of_isNilpotent_ker`,
+  `Mathlib/RingTheory/Idempotents.lean:275`);
+- `checkMax_map` is at `GC/CheckMap.lean:337`;
+- `span_eq_integralClosure_red` is at `GC/K/MaximalRed.lean:1130`;
+- `accept_sound` sits in a `[CharZero K]` section and is pinned with it (`Test/Adr65Statements.lean:69`).
+
+> ## Survey: what M3's and M4's torsion and principal-divisor machinery C5 can reuse (read-only, `adr65-c4b` checkout, 2026-12-14)
+>
+> **Summary.** Three large blocks can be reused as they are:
+> - **The p-adic kernel.** Tiny Abel, LL and T6, reached through `Risch.G5.disc_kernel5`, which is the last line of `pkPrime_of_steps`.
+> - **The basis-agnostic place and divisor layer in `Risch/GC/K`**: `SuppFacts`, `wdivFun`, `LSpace`/`L_basis`, `prin_sound`, `checkPrin_complete`, `reduced_unique`.
+> - **Three C1 lemmas that already discharge most of O3 and O4**:
+>   - `checkMax_map` (`Risch/GC/CheckMap.lean:337`, the injective-field-map case of O3);
+>   - `span_eq_integralClosure_red` (`Risch/GC/K/MaximalRed.lean:1130`, soundness for a non-field algebra, no `CharZero` binder);
+>   - `coord_bound` (`Risch/GC/C4b/InfBound.lean:22`, one direction of Lemma C2).
+>
+> The biggest new work is the core of PK′ itself. M4's 10,598 top-level lines work point by point on the plane model `K[x][y]/(F)` over `ℂ_p`, using parametrizations, Hensel factors `R_j` of `F(x_A+t, y)` and resultant norms. All of that is tied to smoothness and has to be rebuilt as CK′'s idempotents of `O ⊗ ℤ_p⟦t⟧` with module norms (Lemmas C5, C6, C6′, plus O5). The second big item is a reduction model over `𝔽̄_p` with several places per point:
+> - M3's and M4's reduced models are point models (`PtK3`, `Risch/AlgC/M3/RedModel3.lean:22`) that identify a place with a point.
+> - `Risch/GC/K` is written with `[CharZero K]` section variables (e.g. `DivDefs.lean:17`, `Place.lean:22`, `Fibre.lean:22`), so it does not apply to the reduced curve as it stands.
+>
+> **Key: G** = reuse as is; **A** = adapt (restate on C1's basis or C2's places); **N** = new for class C. File paths are under `Risch/` unless noted.
+>
+> | piece | Lean names (file:line) | lines | assumes | verdict | note |
+> |---|---|---|---|---|---|
+> | T1 statement and assembly | `pkPrime` `AlgC/M4/Top.lean:33`; `pkPrime_of_steps` `PKSteps.lean:169` | 147 + 190 | `ClassPShape`, `topF` separable, `SmoothProjP` of `redBivσ` (H4), `IsPlaceAt` (place named by `(x_A,y_A)`), check (i) on `x` and `y`, `taylorP` | A | The skeleton (step 1 → step 2–4 → step 5–6 → `disc_kernel5`) carries over. The hypotheses become HC1–HC10: `vA` from a place witness with A's vector `a`; the separator `θ` replaces `y` in check (i). |
+> | Tiny Abel, LL, T6 | `disc_kernel5` `G5/Base/DiscKernel.lean:20`; `Disc` `JacK/Cp/TinyAbel.lean:75`; `kernel_core` `JacK/KernelCore.lean:30` | (JacK 20,395; G5/Base 4,626) | power-series data only | **G** | CK′ step 7 says "unchanged" (§10.4). |
+> | Degree-one primes, p-integrality, left inverse | `DegOnePrime`, `Realizes`, `DegOnePrimeSystem` `G5/K/Defs.lean:32,38,44`; `pIntK`/`pUnitK` `:93,95`; `leftInvPK` `:143`; `degOnePrimeNF` `NumField/ServiceNF.lean:37` | — | none | **G** | Used verbatim by HC2, HC5, HC9 and the prime service. |
+> | Step 1 (ψ ∈ O, degree) | `pk_step1` `PKSteps.lean:128`; `Step1.lean`; Lemma 1 `Normality.lean` (424); Lemma 2 `InfDeg.lean` (556) | 156 (+980) | `normal_main` (smooth ⇒ power basis integral), `cdeg = max(deg b_k + k)`, `InRK` (power coordinates, `G5/K/RedDefs.lean:49`) | A | Lemma C1 is `span_eq_integralClosure`. Lemma C2 needs `coord_bound` (`C4b/InfBound.lean:22`, over ℚ only) plus its converse. Coordinates change from `yᵏ` to `wᵢ`. |
+> | Steps 2–4 (tubes, reduction, CRT, step 4) | `pk_step234` `PKSteps.lean:137`; `Step234a–e` | 1,065 | point identity on `ℂ_p`-points (`PointPlace`, `B1` with `SmoothCp`); Hensel factors `R_j`; `F̄` irreducible via `SmoothIrr` | **N** (some G inside) | Hensel factors become idempotents (C5) and resultants become `det(·|Ô_j)` (C6, C6′). G inside: `TubeAlg` (CRT, step 4's degree lemmas, 114), `Recentre` (168), `Weierstrass` (Lemma 7, 158), parts of `TubeCount` (175). |
+> | Lemmas 5, 6, 6′ | `hensel_zpt` `HenselZpT.lean:37`; `FactorLift` (237); `LocalFactor` (433); `TubeFactor` (180); `TubeNorm` (81); `L6`/`L6Defs`/`ParAt` (488); `ReducedTube` (441) | 2,637 total | `SmoothCp`, monic polynomial factors, `AdjoinRoot R̄` local DVR at smooth points | **N** | Replaced by Lemmas C5, C6, C6′ and O5. Mathlib lifts idempotents only modulo a nilpotent ideal: `OrthogonalIdempotents.lift_of_isNilpotent_ker` and `CompleteOrthogonalIdempotents.lift_of_isNilpotent_ker` (`Mathlib/RingTheory/Idempotents.lean:275,326`). I found no adic-complete version by grep. Non-monic Hensel: `exists_root_of_isAdicComplete` `M4/Hensel.lean:20` (G). |
+> | Steps 5–6 (A's branch, ψ′ = u·Wᴺ, residues) | `pk_step56` `PKSteps.lean:150`; `Step56a–i` | 1,436 | A's branch from `F_y(A)` a unit (H10, `exists_branchZp` `Step56a.lean:39`); Euler (`lemma3_main` `Lemma34.lean:17`); `ω_h = h/F_y`, `holoIdxP` `TopDefs.lean:64` | A | ι_A comes from the rank-one idempotent (C5, C9). Euler is replaced by the trace-dual basis (C3; Mathlib `Module.Basis.traceDual`, `Mathlib/RingTheory/Trace/Basic.lean:551`, not yet used in the repo). `ω_{i,a}` replaces `holoIdxP`. G: Laurent and sheet toolkit `Step56e`/`Step56g` (173), `unit_split`/`disc5` assembly. |
+> | Bridges B1–B5 | `B1` (402), `B2` (213), `Bridge4` (156), `B5 leftInv_of_det_unit_aux` `B5.lean:134`, `PointCount` (201) | 1,212 | B1 and `PointCount` use smoothness and points; `B5` uses `F_y(A)` and the `taylorEntry` branch | A/N | B2's norm-root lemma and B5's adjugate argument are reusable; B1 (places = points) is N. |
+> | Smoothness and class-P infrastructure | `GoodRed` (326), `SmoothIrr` (288), `SmoothCpProof` (149), `Chart` (246), `ClassPB*` (625), `smooth_aff_red`/`smooth_inf_red` `C2.lean:296,322` | 2,084 | H4 as smoothness certificates | **N (dropped)** | HC4 replaces them: reduced `checkMax`/`checkMaxAt` (O3, reduction case) plus the δ-count domain route (§10.7 (c)). |
+> | O3 (G1), injective case | `checkMaxAt_map`, `checkMax_map`, `atInf_map` `GC/CheckMap.lean:320,337,351` | 362 | any field hom | **G** | Done in C1 (L1). |
+> | O3 (G1), reduction ℤ_(p) → 𝔽_p | — | — | nonvanishing list `den_j`, `det(num)`, `lc(c.p)`, `w`; `p`-integral data | **N** | Not a field hom, so CheckMap does not apply. Estimated at about 1–2× CheckMap. |
+> | O4 (non-field `checkMax`) | `span_eq_integralClosure_red` `GC/K/MaximalRed.lean:1130` | 1,152 | `Nontrivial (FF C)`; no `CharZero` binder in the file | **G** (core) | Still needed: §10.7 (c)'s δ-count over `𝔽_p`. `irreducible_of_checkAccept` (`GC/R2Accept.lean:468`) sits in a `[CharZero K]` section (`:417`); whether that is essential is unverified. |
+> | H8 / check (i) | `CheckI`, `normCoord`, `charpolyAt` `TopDefs.lean:94,119,113` | (in 218) | `x`, `y` coordinates; the y-reading assumes smooth points | A | Same norms with the witness `θ` in place of `y` (Lemma C8). |
+> | Certificate and checker | `PKCertK` `M4/P2/Check.lean:23`; `checkPK` `:57`; `checkPK_sound` `P2/Sound.lean:26` | P2 1,582 | carries `sq`, `aff`, `inf` (H2/H4), `sep` (H6 as Bézout for `F(x_A,·)`); `basePK` needs `μ` linear, `e = 1` | A | Drop `sq`/`aff`/`inf`. Add: reduced `MaxCert`s (HC4), A's vector `a` (HC5), `D(x_A) ≠ 0` (HC6), `ε̄` (HC10), `θ` plus its inverse (C8), HC9's matrix with O1's integrality. `checkRepOldK` and `checkPrinK` are G. Trust-base sign-off needed. |
+> | Prime search | `primeTestsP` `P7/PrimeP.lean:53`; `goodTestP` `:34`; `infRowsP` `:44` (`w.e == 1`); `primeP_spec` `P7/PrimeCofP.lean:371`; `RedHypP` `P6/RedHyp.lean:38`; `primeSearch_cofinite` `Top.lean:53` | ~1,600 incl. `SmoothCertP` 588 | `smoothCertP`, `sepTestK (topK C)`, `e = 1` at ∞, `PtCondP` (point conditions) | A | Cofinite lemmas for polynomial tests are G: `divTest_cofinite` `PrimeCofP.lean:60`, `sepTest_cofinite` `:107`, `curveInt_cofinite` `:114`. The smoothness and `e = 1` rows become HC4/HC10 rows (§10.7 (c) list). |
+> | Base point and non-Weierstrass existence | `basePtP` (`P7/BasePtP.lean`, 278); `exists_nonWeierP` (`P7/WronskiExists.lean`, 256); `Wronski*` (753) | ~1,290 | `F_y ≠ 0`, `holoIdxP` monomials | A | Wronskian of the `ω_{i,a}` instead of `h/F_y`. Needs C2′ item 3 (the different) for completeness. |
+> | Genus and Riemann | `holoIdxP`, `genusP` `P6/Model.lean:44`; `riemann_P` `P6/Riemann.lean:286` (535); `sum_ordP_zero` `P6/DegZero.lean:23` (124); `riemann_core3` `M3/RiemCore3.lean:22` (586) | ~1,250 | the point model `PtK3`; `SmoothProjP` or the Kummer genus `kumGenus` | A/N | Genus is `Σ_{i≥1}(δᵢ−1)` (C2′ item 2). Riemann should be restated on `GC/K` places (`LSpace` `GC/K/DivDefs.lean:53`, `L_basis` `GC/K/G3b.lean:955`) by counting conditions on `deg bᵢ ≤ M − δᵢ`. `riemann_core3`'s argument is the template; its statement is K1-specific. |
+> | Reduction model | M4: `redDivσP` `P6/RedModelP.lean:48`, `OverPlσP` `:21`, `LinEqP` `P6/PrinP.lean:26`. M3: `InfDatum.RedCompat` `M3/RedCompat3.lean:32` (77), `RedModel3` (165) | ~400 | places = points (`PtK3`), one datum `(a, b, e, R)` at ∞, `redPt3` | **N** | Several places per point, and over `𝔽̄_p`. "M3's reduction model" in §7 is `RedModel3`/`InfDatum.RedCompat`; HC4 replaces `RedCompat` (survey D). Needs either `GC/K` without `CharZero` or a new place model over `𝔽̄_p`, plus `redDiv` through the tubes (Lemma C6′'s tube membership). |
+> | Torsion theorem and pigeonhole | `torsion_iff_red_P` `P7/TorsionP.lean:176`, `_div` `:52`; `exists_reducedP` `P7/ReducedP.lean:49`; `eq_dA_of_linEqP` `P7/EqDAP.lean:124`; `linEqP_redDivσP` `P7/RedPrinP.lean:242`; `torsion_of_frob_countP` `P6/TorsP.lean:35`; M3 `torsion_of_frob_count3` `M3/OrdBound3.lean:159`, `torsion_iff_red_bK3` `M3/TorTexts3.lean:25` | ~2,050 (M4) | `SmoothProjP`, `PtK3`, `holoIdxP`, `degP` through `cntP` | A | The argument shape carries over (Riemann → reduce → F-S1 in char p → T1). Every ingredient is point-model-specific. Whether this belongs to C5 or C6 is for the design to fix. |
+> | Order search and prin (C6 per §7) | `ordRedP` `P6/OrdRedP.lean:100`; `ordRedP_sound` `P6/RedHyp.lean:118`; `ordRedP_complete` `P6/OrdCompMainP.lean:32`; `prinOfP` `P6/PrinOfP.lean:58`; `prinOfP_sound`/`_complete` `P6/PrinSpecP.lean:161,35`; `precPP` `P6/PrinKerP.lean:33` (`e == 1` at ∞) | ~1,000 | soundness takes generic `SuppFacts` plus `hsm`/`RedHypP`; computations in power coordinates mod p | A (C6) | Survey B's reading confirmed. |
+> | Generic divisor layer | `SuppFacts` `GC/K/G3a.lean:134`; `wdiv_exists_of` `:157`; `wdivFun` `GC/K/DivDefs.lean:86`; `PrincipalRel` `:56`; `L_basis` `G3b.lean:955`; `prin_sound` `G4a.lean:309`; `checkPrin_complete` `PrinComplete.lean:780`; `reduced_unique`/`reduced_principal` `G4b.lean:196,218`; `checkSuppK`/`checkPrinK` `GC/Generic.lean:144,271`; `fibre_complete` `GC/K/Fibre.lean:258` | GC/K ≈ 12,200 (incl. Maximal, MaximalRed); GC/Div 1,910 (the ℚ copy) | any `OrderBasis` with `span = integralClosure`; `[CharZero K]`; `Fact (Irreducible …)` | **G** over K or ℚ | Takes C1's maximal basis and C2's witnesses directly: `supportC2_total` `GC/C2/SupportC2.lean:48` gives `checkSuppK`. Not usable over `𝔽_p` without generalizing (unverified how much). |
+>
+> **Riskiest new items for C5.**
+> 1. **Lemmas C5, C6, C6′ (idempotent tubes and module norms).** They replace 2,637 lines of resultant and Hensel-factor machinery that does not transfer. Mathlib lifts idempotents only across nilpotent kernels, so the two-step adic lifting and the norm formula `v_t(N_j a) = f_j·v(a)` are new.
+> 2. **O5, completion splitting.** Unverified even on paper (§10.11), with no Lean analogue; Lemma C6′ item 3 depends on it.
+> 3. **The reduced curve's place theory with several places per point.** The existing reduced models identify places with points (`PtK3`), and `GC/K` carries `[CharZero K]` throughout. Either option, de-`CharZero`-ing `GC/K` or building a new model, is unmeasured.
+> 4. **O3's reduction case.** `checkMax` commuting with `ℤ_(p) → 𝔽_p` is not a field-hom statement. The `%`-by-`c.p` step (c4) and the nonvanishing list have to be proved against the code.
+> 5. **C2′ item 3 (dual basis = holomorphic differentials, the different).** Completeness (§10.7 (a)) and non-Weierstrass existence need it. Mathlib has `differentIdeal` (`Mathlib/RingTheory/DedekindDomain/Different.lean:481`) and `Submodule.traceDual` (`:58`); the repository uses neither yet.
+> 6. **Base field.** C1–C4b are stated over `Curve` (ℚ): `supportC2`, `coord_bound`. T1 and the torsion theorem are over `K` (the `Kᵢ`). If C5 or C6 need CK′ over `k`, C2's and C4b's results need `K` versions.
+>
+> **Rough line estimate for C5** (new Lean lines; my judgement from the analogue sizes above, not measured):
+>
+> | part | analogue (lines) | estimate |
+> |---|---|---|
+> | CK′ steps 1–7 on basis coordinates and places | Top/PKSteps/Step* 2,994 | 3,000–5,000 |
+> | Lemmas C5/C6/C6′ and O5 | Lemmas 5/6/6′ 2,637 | 3,000–6,000 |
+> | Lemmas C2 (converse), C2′, C3, C4, C8, C9; O1 | `InfDeg`, `Lemma34`, `Normality` ~1,080 | 1,800–3,600 |
+> | O3 reduction case and the δ-count domain route | `CheckMap` 362 | 600–1,200 |
+> | Certificate, checker and prime search (cofinite) | P2 1,582; P7 prime ~1,600 | 2,000–3,500 |
+> | Completeness: non-Weierstrass base point and (d) | `Wronski*`/`BasePtP` ~1,290 | 1,500–3,000 |
+> | Reduced model, several places per point, `redDiv` | `RedModelP`/`RedCompat` ~400, but new | 3,000–7,000 |
+> | Riemann on places and the torsion theorem (if in C5) | ~1,250 + ~2,050 | 2,000–4,000 |
+> | **Total new or adapted** | | **≈ 17,000–33,000** |
+>
+> Reused as is, not counted: roughly 15,000+ lines (`GC/K` with `MaximalRed`, `CheckMap`, the JacK/G5 kernel stack, `Recentre`, `Weierstrass`, `TubeAlg`, the Hensel and Laurent toolkits).
+>
+> Against §7's 12,000–25,000 for C5, the low end is consistent if the torsion theorem and the reduced model's divisor theory go to C6. With them in C5 the upper end exceeds §7 by about 30 %, which is the stop trigger. The main swing factor is risk 3: generalizing `GC/K` to characteristic p versus a new reduced place model.
+>
+> **Verification and limits.** Read-only throughout: no repository files changed and no build run. Every file:line and size above comes from grep, `wc -l` or reading the file in this checkout. Survey B's G/S readings were spot-checked against the code (`pkPrime`, `checkPK`, `RedHypP`, `ordRedP_sound`, `riemann_P`, `precPP`, `infRowsP`) and agree. Unverified:
+> - whether `CharZero` is essential in `GC/K` and in `irreducible_of_checkAccept`;
+> - whether Mathlib has an adic idempotent-lifting lemma (grep only);
+> - all of the line estimates.
+
+### 17.2 Scope, a proposed split, and the estimate
+
+§7's C5 row is "Theorem K′ for the normalization in Lean (C0's argument): reduced bases and certificates, the prime
+search, the reduction model with several places per point, the genus and Riemann's inequality; C0 obligations O1, O3,
+O4, O5". The survey's estimate for all of it is 17,000–33,000 new or adapted lines. §7's estimate is 12,000–25,000. The
+low end agrees if the reduced curve's divisor theory and the torsion theorem go to C6; with them, the upper end is 30 %
+over, which is the stop rule's trigger. **Proposed split (D-C5-0)**, each part with its own design:
+
+| part | content | C0 obligations | estimate (survey's rows) |
+|---|---|---|---|
+| **C5a** (this design) | good reduction of the normalization at `p` (HC2 + HC4) as one check, its soundness over `𝔽_p`, G1's reduction case, the prime search with totality | O3, O4 | 2,000–3,600 |
+| **C5b** | Theorem CK′ in Lean: HC5–HC10 as checks, steps 1–7, Lemmas C1–C9 (C5/C6/C6′ idempotent tubes and module norms), the reused `disc_kernel5` | O1, O5 | 8,000–15,000 |
+| **C5c** | the reduced curve's places and divisors over `𝔽̄_p` (several places per point), Riemann on places, completeness (§10.7 (a), (d)), the torsion theorem | — | 6,000–13,000 |
+
+Total: 16,000–31,600. C5c could also go to C6 (D-C5-3).
+
+### 17.3 C5a: the mathematics
+
+- **HC4 is C1's acceptance check run over `𝔽_p`.** HC4 asks for three things, each of which the reduced `checkAccept`
+  gives:
+  - **the reduced finite certificate checks.** `checkAccept` includes `checkMax`.
+  - **the reduced certificate at infinity checks.** `checkAccept` includes `checkMaxAt` on `C.atInf` at `t`, with the
+    same `δ` and `Bi = z^δ·B` (`deltaRelJ`).
+  - **`Ō` is a domain.** By §10.7 (c), the `δ`-count with `δ₀ = 0` and `δᵢ ≥ 1` means an idempotent of `Ō` is integral
+    at infinity, hence constant. These are `checkAccept`'s remaining conditions.
+
+  So C5a defines `goodRedC p` as: the acceptance certificate `(B, mc, Bi, mci, δ)` that C1's `absIrrDecide` returns is
+  `p`-integral, and its reduction passes `checkAccept` over `ZMod p`. The reduced data are computed from C1's
+  certificate. **No new witness** is involved.
+- **Soundness (S1)** is C1's `irreducible_of_checkAccept` and `span_eq_integralClosure_red`, taken over `𝔽_p` and,
+  through `checkMax_map`, over `𝔽̄_p`. `irreducible_of_checkAccept` and its `Phi`/`Delta` sections sit in a
+  `[CharZero K]` section (`GC/R2Accept.lean:202, 295, 417`). §10.9a.2 measured that `CharZero` is used only for
+  separability, which `w ≠ 0` gives (a 25-line patch at the time, for `checkMax`).
+  - D-C5-2 proposes a characteristic-free companion lemma.
+  - C1's pinned `accept_sound` stays as it is, and becomes a corollary of the new lemma.
+- **G1's reduction case (S2)**, O3. Each condition `checkAccept` tests is one of two kinds:
+  - a polynomial identity, which reduction preserves on `p`-integral data;
+  - a nonvanishing test, from the list in §10.7 (c): `den_j`, `det(num)`, `lc(c.p)` and `w` for both certificates.
+
+  `badBound` multiplies 2, every denominator of the data, and the numerators of the listed leading coefficients. A prime
+  that does not divide `badBound` keeps the data integral and the listed polynomials nonzero. S2 is to be proved against
+  the code, as §10.7 (c) asks, not against this list.
+- **The prime search (S3).** `badBound + 1` is odd. Each of its prime factors is odd and divides neither `badBound` nor
+  2, so it is good by S2 and lies below `badBound + 2`. The search tries `p = 0, 1, 2, …` with `fuel = badBound + 3`,
+  as a loop that builds no list.
+
+### 17.4 Exact texts: definitions (draft `~/scratch/adr65/c5/draft/Draft.lean`, sha256 `947acb0e…`; frozen copy `draft-v1-frozen/`)
+
+- **C5a-D1** `redRat`, `redP`, `redL`, `redM`, `redM3`, `redC`, `redB`, `redMC`: coefficient-wise reduction of a `ℚ`
+  curve, basis and certificate at `p`, `none` if some denominator is divisible by `p`. (The library's `Risch.GC.redQ`,
+  `GC/Defs.lean:140`, reduces a polynomial and leaves integrality to a separate check. D1 tests integrality itself, so
+  no reduced datum exists without it. The build may define `redP` through `redQ` plus that test.)
+- **C5a-D2 `goodRedC p C B mc Bi mci δ`**: all reductions exist and `checkAccept` passes over `ZMod p`.
+- **C5a-D3 `badBound`**: `2 × Π (denominators of all the data) × Π |num(lc f)|` over `nonvanish` (G1's list for both
+  certificates).
+- **C5a-D4 `primeSearchC`**: `searchFrom (odd prime p with goodRedC p) (badBound + 3) 0`.
+
+### 17.5 Exact texts: statements
+
+- **C5a-S1 `goodRedC_sound`.** `goodRedC p … = true` implies two things for the reductions `C'`, `B'`, `mc'`:
+  - `C'` is absolutely irreducible: `C'.toPoly` mapped to `𝔽̄_p` is irreducible;
+  - `B'.spanR C' = integralClosure 𝔽_p[x] (FF C')`.
+- **C5a-S2 `goodRedC_of_not_dvd`.** Under C1's `checkAccept` over `ℚ`, every prime `p ∤ badBound` has
+  `goodRedC p = true`.
+- **C5a-S3 `primeSearchC_spec`.** Under the same hypothesis, `primeSearchC` returns an odd prime `p` with
+  `goodRedC p = true`.
+
+### 17.6 Prototype and pre-sign-off checklist
+
+**Prototype** (`~/scratch/adr65/c5/proto/`, `#eval`): C1's certificate reduced and checked with the real
+`checkAccept` over `ZMod p`, for `p ≤ 23`:
+
+| curve | bad primes (reduction refused) |
+|---|---|
+| `y² = x³ + 1` | 2, 3 |
+| cusp `y² = x³` | 2 |
+| node `y² = x²(x + 1)` | 2 |
+| `Y³ + xY − x⁷ − 1` (O2's curve) | 2, 3 |
+| `y² = x³ − 49x` (reduction mod 7 is a cusp) | 2, 7 |
+| `y² = x³ + 25` (reduction mod 5 is a cusp) | 2, 3, 5 |
+
+In every bad case C1's certificate stops being `p`-integral, so the reduced check never reached a refusal on its own
+there. The forgery control does reach it: `δ₁` raised by one is refused at `p = 11` on three curves, while the honest
+certificate passes.
+
+**1. Rule 9c.**
+- **Witnesses:** C1's acceptance certificate, computed by `absIrrDecide` and checked.
+- **Problem data:** `C`.
+- **Computed by the run:** the reductions, `badBound` and the search. Nothing is chosen.
+
+**2. Degenerate settings** (machine-checked in `Tests.lean`):
+
+| case | result |
+|---|---|
+| `p = 2` | refused by the search (HC3); also not 2-integral on every test curve |
+| genus 0 (cusp, node) | good reduction at 3 |
+| a curve with good reduction only from 5 on | `y² = x³ + 1`: the search returns 5 |
+| a prime of bad reduction where `F`'s coefficients are integral | `y² = x³ − 49x` at 7: refused |
+
+**3. Honest inputs.** Good primes are accepted on all six curves.
+
+**4. Forgeries.** A perturbed `δ` is refused. Open for the build: a forgery that is `p`-integral but whose reduced
+`checkMax` fails (the prototype's bad primes all fail integrality first). It becomes a permanent test.
+
+**5. Path coverage.** Every test runs `absIrrDecide`, the reductions, `checkAccept` over `ZMod p` and the search. There
+are no stand-ins.
+
+**7. Failure-site table** (for "`primeSearchC` returns a prime of good reduction of the normalization"):
+
+| failure site | excluded by |
+|---|---|
+| the reduction is not the normalization's (reduced basis not maximal, or `Ō` not a domain) | `goodRedC_sound` |
+| the search finds no prime | `goodRedC_of_not_dvd`, `primeSearchC_spec` |
+| the search returns `p = 2` or a composite | `primeSearchC_spec` |
+
+`check_failure_sites.py … --section "17.6 Prototype and pre-sign-off checklist" --draft
+~/scratch/adr65/c5/draft/Draft.lean`: "failure-site check passed (3 rows)", exit 0.
+
+**8. Mutation table:** MUTTABLE
+
+**Memory and time** (draft and tests): 27 s, 4.0 GB peak RSS. A first version of `primeSearchC` scanned
+`List.range (badBound + 3)` and used 20 GB, because `badBound` is huge; the fuel loop fixes this.
+
+### 17.7 Size (C5a)
+
+| piece | lines |
+|---|---|
+| D1–D4 | 200–300 |
+| S1: characteristic-free `irreducible_of_checkAccept` and its sections (the separability patch), over `𝔽̄_p` through `checkMax_map` | 800–1,500 |
+| S2: G1's reduction case against the code | 600–1,200 |
+| S3: the bound's prime factor and the search | 200–400 |
+| tests, statement pin | 200–300 |
+| **total** | **2,000–3,700** |
+
+### 17.8 Decisions (for the lead's sign-off)
+
+- **D-C5-0.** Split C5 into C5a (this design), C5b (Theorem CK′'s proof, with HC5–HC10 as checks) and C5c (the reduced
+  curve's places and divisors, Riemann, completeness and the torsion theorem). Each gets its own design.
+- **D-C5-1.** HC4 is one check: C1's acceptance certificate reduced at `p` and run through the real `checkAccept` over
+  `𝔽_p`. No separate reduced certificates, irreducibility certificate or smoothness certificate (unlike M4's
+  `smoothCertP`).
+- **D-C5-2.** S1 by a new characteristic-free companion of `irreducible_of_checkAccept`, with separability from
+  `w ≠ 0` (§10.9a.2). The pinned C1 statements (`accept_sound [CharZero K]`) stay unchanged and become corollaries. No
+  trust-base change in C5a beyond its own pin.
+- **D-C5-3.** The estimate: 16,000–31,600 over C5a–c against §7's 12,000–25,000. The lead decides one of:
+  - keep C5c in C5, with the revised estimate as the stop-rule reference;
+  - move C5c's torsion theorem and reduced divisor theory to C6.
+
+  Recommended: keep C5c in C5. The torsion theorem is what C6's R-B path consumes, and C6 is already large.
+- **D-C5-4.** `ℚ` only, as C2 and C4. CK′ over the `Kᵢ` is added to §15.9's list as C6-7 (its size to be redone with
+  C6-1).
+- **Obligations:** O3 and O4 are in C5a (S2, S1). O1 and O5 are in C5b.
