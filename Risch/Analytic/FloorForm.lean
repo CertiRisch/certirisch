@@ -1,6 +1,7 @@
 import Risch.Analytic.Rioboo
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import Mathlib.Analysis.Polynomial.Basic
 
 /-!
 # ADR 0069 stage A6d-1b: the floor-and-period formula for the trig route
@@ -34,7 +35,7 @@ namespace Risch.Analytic.A6r
 open Risch Risch.Analytic Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c Risch.Analytic.A6d
   Risch.Build Risch.Interval
 
-/-- **D-FF (for sign-off).** The floor-and-period formula: `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`, with `Lm` (`H(−∞)`) in
+/-- **D-FF (signed off, ADR 0069 §15).** The floor-and-period formula: `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`, with `Lm` (`H(−∞)`) in
 place of `H(tan …)` at a chart point. -/
 def floorForm (H : ℝ → ℝ) (Lm P : ℝ) (q : ℚ) (x : ℝ) : ℝ :=
   (if Real.cos (q * x / 2) = 0 then Lm else H (Real.tan (q * x / 2))) +
@@ -343,6 +344,321 @@ theorem trig_floor (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigP
 sign), `0` otherwise. -/
 def oddSign (P : ℝ[X]) : ℝ := if Odd P.natDegree then SignType.sign P.leadingCoeff else 0
 
+/-! ### A6d-1b-P helpers: polynomials at `±∞` -/
+
+/-- `N(t)/tⁿ → coeff N n` for `n ≥ deg N`, along a filter where `t⁻¹ → 0` and `t ≠ 0`. -/
+theorem tendsto_eval_div_pow {l : Filter ℝ} (hl : Tendsto (fun t : ℝ => t⁻¹) l (𝓝 0)) (h0 : ∀ᶠ t in l, t ≠ 0)
+    (N : ℂ[X]) {n : ℕ} (hn : N.natDegree ≤ n) :
+    Tendsto (fun t : ℝ => N.eval (t : ℂ) / (t : ℂ) ^ n) l (𝓝 (N.coeff n)) := by
+  have hl' : Tendsto (fun t : ℝ => ((t : ℂ))⁻¹) l (𝓝 0) := by
+    have := (Complex.continuous_ofReal.tendsto 0).comp hl
+    simpa [Function.comp_def] using this
+  have hsum : ∀ᶠ t : ℝ in l, N.eval (t : ℂ) / (t : ℂ) ^ n =
+      ∑ i ∈ Finset.range (n + 1), N.coeff i * ((t : ℂ)⁻¹) ^ (n - i) := by
+    filter_upwards [h0] with t ht
+    have ht' : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 ht
+    rw [Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hn), Finset.sum_div]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    have hi' : i ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+    have hp : (t : ℂ) ^ n = (t : ℂ) ^ i * (t : ℂ) ^ (n - i) := by rw [← pow_add, Nat.add_sub_cancel' hi']
+    rw [hp, inv_pow]
+    field_simp
+  have hlim : Tendsto (fun t : ℝ => ∑ i ∈ Finset.range (n + 1), N.coeff i * ((t : ℂ)⁻¹) ^ (n - i)) l
+      (𝓝 (∑ i ∈ Finset.range (n + 1), N.coeff i * (0 : ℂ) ^ (n - i))) :=
+    tendsto_finsetSum _ fun i _ => tendsto_const_nhds.mul (hl'.pow _)
+  have hval : ∑ i ∈ Finset.range (n + 1), N.coeff i * (0 : ℂ) ^ (n - i) = N.coeff n := by
+    rw [Finset.sum_eq_single n]
+    · simp
+    · intro i hi hin
+      have : n - i ≠ 0 := by have := Finset.mem_range.1 hi; omega
+      simp [zero_pow this]
+    · intro h; exact absurd (Finset.self_mem_range_succ n) h
+  rw [hval] at hlim
+  exact hlim.congr' (hsum.mono fun t ht => ht.symm)
+
+/-- A nonzero polynomial is eventually nonzero along such a filter. -/
+theorem eventually_eval_ne {l : Filter ℝ} (hl : Tendsto (fun t : ℝ => t⁻¹) l (𝓝 0)) (h0 : ∀ᶠ t in l, t ≠ 0)
+    {N : ℂ[X]} (hN : N ≠ 0) : ∀ᶠ t : ℝ in l, N.eval (t : ℂ) ≠ 0 := by
+  have := (tendsto_eval_div_pow hl h0 N le_rfl).eventually_ne
+    (Polynomial.leadingCoeff_ne_zero.2 hN : N.coeff N.natDegree ≠ 0)
+  filter_upwards [this] with t ht h
+  exact ht (by rw [h, zero_div])
+
+theorem eventually_eval_ne_top {N : ℂ[X]} (hN : N ≠ 0) : ∀ᶠ t : ℝ in atTop, N.eval (t : ℂ) ≠ 0 :=
+  eventually_eval_ne tendsto_inv_atTop_zero (eventually_ne_atTop 0) hN
+
+theorem eventually_eval_ne_neg {N : ℂ[X]} (hN : N ≠ 0) : ∀ᶠ t : ℝ in atTop, N.eval ((-t : ℝ) : ℂ) ≠ 0 :=
+  tendsto_neg_atTop_atBot.eventually (eventually_eval_ne tendsto_inv_atBot_zero (eventually_ne_atBot 0) hN)
+
+/-- `log‖N(t)‖ − log‖N(−t)‖ → 0` for a nonzero polynomial. -/
+theorem tendsto_log_norm_sub {N : ℂ[X]} (hN : N ≠ 0) :
+    Tendsto (fun t : ℝ => Real.log ‖N.eval (t : ℂ)‖ - Real.log ‖N.eval ((-t : ℝ) : ℂ)‖) atTop (𝓝 0) := by
+  have hlc : ‖N.coeff N.natDegree‖ ≠ 0 :=
+    norm_ne_zero_iff.2 (Polynomial.leadingCoeff_ne_zero.2 hN : N.coeff N.natDegree ≠ 0)
+  have h1 := ((tendsto_eval_div_pow tendsto_inv_atTop_zero (eventually_ne_atTop 0) N le_rfl).norm).log hlc
+  have h2 := (((tendsto_eval_div_pow tendsto_inv_atBot_zero (eventually_ne_atBot 0) N le_rfl).norm).log
+    hlc).comp tendsto_neg_atTop_atBot
+  have h := h1.sub h2
+  rw [sub_self] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop 0, eventually_eval_ne_top hN, eventually_eval_ne_neg hN] with t ht hn1 hn2
+  have ht1 : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 ht.ne'
+  have ht2 : ((-t : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (neg_ne_zero.2 ht.ne')
+  simp only [Function.comp_apply, norm_div, norm_pow]
+  rw [Real.log_div (norm_ne_zero_iff.2 hn1) (pow_ne_zero _ (norm_ne_zero_iff.2 ht1)),
+    Real.log_div (norm_ne_zero_iff.2 hn2) (pow_ne_zero _ (norm_ne_zero_iff.2 ht2))]
+  have : ‖((-t : ℝ) : ℂ)‖ = ‖(t : ℂ)‖ := by
+    rw [Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs, abs_neg]
+  rw [this]; ring
+
+/-- `log‖W(t)‖ − log‖W(−t)‖ → 0` for `W = N/D` off `D`'s zeros, never `0`. -/
+theorem tendsto_log_norm_rat {W : ℝ → ℂ} {N D : ℂ[X]} (hD : D ≠ 0)
+    (hW : ∀ t : ℝ, D.eval (t : ℂ) ≠ 0 → W t = N.eval (t : ℂ) / D.eval (t : ℂ)) (hW0 : ∀ t, W t ≠ 0) :
+    Tendsto (fun t : ℝ => Real.log ‖W t‖ - Real.log ‖W (-t)‖) atTop (𝓝 0) := by
+  have hN : N ≠ 0 := by
+    rintro rfl
+    obtain ⟨t, ht⟩ := (eventually_eval_ne_top hD).exists
+    exact hW0 t (by rw [hW t ht, Polynomial.eval_zero, zero_div])
+  have h := (tendsto_log_norm_sub hN).sub (tendsto_log_norm_sub hD)
+  rw [sub_self] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_eval_ne_top hN, eventually_eval_ne_neg hN, eventually_eval_ne_top hD,
+    eventually_eval_ne_neg hD] with t h1 h2 h3 h4
+  rw [hW t h3, hW (-t) h4, norm_div, norm_div,
+    Real.log_div (norm_ne_zero_iff.2 h1) (norm_ne_zero_iff.2 h3),
+    Real.log_div (norm_ne_zero_iff.2 h2) (norm_ne_zero_iff.2 h4)]
+  ring
+
+/-! ### `arctan` of a polynomial at `±∞` -/
+
+theorem tendsto_arctan_poly {Q : ℝ[X]} (hQ : 0 < Q.degree) :
+    Tendsto (fun t => Real.arctan (Q.eval t)) atTop (𝓝 ((SignType.sign Q.leadingCoeff : ℝ) * (Real.pi / 2))) := by
+  have hlc : Q.leadingCoeff ≠ 0 := Polynomial.leadingCoeff_ne_zero.2 (Polynomial.ne_zero_of_degree_gt hQ)
+  rcases lt_or_gt_of_ne hlc with hneg | hpos
+  · rw [sign_neg hneg]
+    have := (Real.tendsto_arctan_atBot.mono_right nhdsWithin_le_nhds).comp
+      (Polynomial.tendsto_atBot_of_leadingCoeff_nonpos Q hQ hneg.le)
+    simpa [Function.comp_def] using this
+  · rw [sign_pos hpos]
+    have := (Real.tendsto_arctan_atTop.mono_right nhdsWithin_le_nhds).comp
+      (Polynomial.tendsto_atTop_of_leadingCoeff_nonneg Q hQ hpos.le)
+    simpa [Function.comp_def] using this
+
+/-- `arctan(P(t)) − arctan(P(−t)) → π·oddSign P`. -/
+theorem tendsto_arctan_sub (P : ℝ[X]) :
+    Tendsto (fun t => Real.arctan (P.eval t) - Real.arctan (P.eval (-t))) atTop (𝓝 (Real.pi * oddSign P)) := by
+  by_cases hd : P.degree ≤ 0
+  · have hP := Polynomial.eq_C_of_degree_le_zero hd
+    have hnd : P.natDegree = 0 := Polynomial.natDegree_eq_zero_iff_degree_le_zero.2 hd
+    have hos : oddSign P = 0 := by simp [oddSign, hnd]
+    rw [hos, mul_zero]
+    refine tendsto_const_nhds.congr fun t => ?_
+    rw [hP]; simp
+  push Not at hd
+  set Pm := P.comp (-Polynomial.X) with hPm
+  have hX : (-Polynomial.X : ℝ[X]).natDegree = 1 := by simp
+  have hnd : Pm.natDegree = P.natDegree := by rw [hPm, Polynomial.natDegree_comp, hX, mul_one]
+  have hdeg : 0 < Pm.degree := by
+    have h1 : 0 < P.natDegree := Polynomial.natDegree_pos_iff_degree_pos.2 hd
+    exact Polynomial.natDegree_pos_iff_degree_pos.1 (hnd ▸ h1)
+  have hlcm : Pm.leadingCoeff = P.leadingCoeff * (-1) ^ P.natDegree := by
+    rw [hPm, Polynomial.leadingCoeff_comp (by rw [hX]; norm_num)]
+    simp
+  have h := (tendsto_arctan_poly hd).sub (tendsto_arctan_poly hdeg)
+  have hev : ∀ t, Real.arctan (P.eval t) - Real.arctan (Pm.eval t) =
+      Real.arctan (P.eval t) - Real.arctan (P.eval (-t)) := fun t => by
+    rw [hPm, Polynomial.eval_comp]; simp
+  refine (h.congr hev).congr' (Eventually.of_forall fun _ => rfl) |>.trans (le_of_eq ?_)
+  rw [hlcm]
+  have hlc : P.leadingCoeff ≠ 0 := Polynomial.leadingCoeff_ne_zero.2 (Polynomial.ne_zero_of_degree_gt hd)
+  rcases Nat.even_or_odd P.natDegree with he | ho
+  · have hos : oddSign P = 0 := by simp [oddSign, Nat.not_odd_iff_even.2 he]
+    rw [he.neg_one_pow, mul_one, hos, mul_zero, sub_self]
+  · have hos : oddSign P = SignType.sign P.leadingCoeff := by simp [oddSign, ho]
+    rw [ho.neg_one_pow, hos]
+    rcases lt_or_gt_of_ne hlc with hneg | hpos
+    · rw [sign_neg hneg, sign_pos (by linarith : 0 < P.leadingCoeff * -1)]; push_cast; ring_nf
+    · rw [sign_pos hpos, sign_neg (by linarith : P.leadingCoeff * -1 < 0)]; push_cast; ring_nf
+
+/-! ### Limits of sums of differences -/
+
+theorem tendsto_list_sum_sub {ι : Type*} (l : List ι) (f : ι → ℝ → ℝ) (L : ι → ℝ)
+    (h : ∀ i ∈ l, Tendsto (fun t => f i t - f i (-t)) atTop (𝓝 (L i))) :
+    Tendsto (fun t => (l.map fun i => f i t).sum - (l.map fun i => f i (-t)).sum) atTop (𝓝 (l.map L).sum) := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    have h1 := h a (List.mem_cons_self ..)
+    have h2 := ih fun i hi => h i (List.mem_cons_of_mem _ hi)
+    simp only [List.map_cons, List.sum_cons]
+    convert h1.add h2 using 2; ring
+
+theorem tendsto_finset_sum_sub {ι : Type*} (s : Finset ι) (f : ι → ℝ → ℝ) (L : ι → ℝ)
+    (h : ∀ i ∈ s, Tendsto (fun t => f i t - f i (-t)) atTop (𝓝 (L i))) :
+    Tendsto (fun t => ∑ i ∈ s, f i t - ∑ i ∈ s, f i (-t)) atTop (𝓝 (∑ i ∈ s, L i)) := by
+  have := tendsto_finsetSum s h
+  simpa [Finset.sum_sub_distrib] using this
+
+/-! ### Rational representatives -/
+
+/-- A complex function given by `N/D` (`D ≠ 0`): analytic, with that value, off `D`'s zeros. -/
+def RatC (F : ℂ → ℂ) : Prop :=
+  ∃ N D : ℂ[X], D ≠ 0 ∧ ∀ z, D.eval z ≠ 0 → AnalyticAt ℂ F z ∧ F z = N.eval z / D.eval z
+
+theorem ratC_const (a : ℂ) : RatC fun _ => a :=
+  ⟨Polynomial.C a, 1, one_ne_zero, fun _ _ => ⟨analyticAt_const, by simp⟩⟩
+
+theorem RatC.add {F G : ℂ → ℂ} (hF : RatC F) (hG : RatC G) : RatC fun z => F z + G z := by
+  obtain ⟨N1, D1, hD1, h1⟩ := hF
+  obtain ⟨N2, D2, hD2, h2⟩ := hG
+  refine ⟨N1 * D2 + N2 * D1, D1 * D2, mul_ne_zero hD1 hD2, fun z hz => ?_⟩
+  rw [Polynomial.eval_mul] at hz
+  obtain ⟨a1, e1⟩ := h1 z (left_ne_zero_of_mul hz)
+  obtain ⟨a2, e2⟩ := h2 z (right_ne_zero_of_mul hz)
+  refine ⟨a1.add a2, ?_⟩
+  have := left_ne_zero_of_mul hz
+  have := right_ne_zero_of_mul hz
+  show F z + G z = _
+  rw [e1, e2]; simp only [Polynomial.eval_add, Polynomial.eval_mul]; field_simp
+
+theorem RatC.mul {F G : ℂ → ℂ} (hF : RatC F) (hG : RatC G) : RatC fun z => F z * G z := by
+  obtain ⟨N1, D1, hD1, h1⟩ := hF
+  obtain ⟨N2, D2, hD2, h2⟩ := hG
+  refine ⟨N1 * N2, D1 * D2, mul_ne_zero hD1 hD2, fun z hz => ?_⟩
+  rw [Polynomial.eval_mul] at hz
+  obtain ⟨a1, e1⟩ := h1 z (left_ne_zero_of_mul hz)
+  obtain ⟨a2, e2⟩ := h2 z (right_ne_zero_of_mul hz)
+  refine ⟨a1.mul a2, ?_⟩
+  show F z * G z = _
+  rw [e1, e2]; simp only [Polynomial.eval_mul]; rw [div_mul_div_comm]
+
+theorem ratC_sum {ι : Type*} (s : Finset ι) (F : ι → ℂ → ℂ) (h : ∀ i ∈ s, RatC (F i)) :
+    RatC fun z => ∑ i ∈ s, F i z := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using ratC_const 0
+  | @insert a s ha ih =>
+    simp only [Finset.sum_insert ha]
+    exact (h a (Finset.mem_insert_self ..)).add (ih fun i hi => h i (Finset.mem_insert_of_mem hi))
+
+theorem ratC_ratFnC (p : RatFn ℚ) : RatC (AC1.ratFnC p) := by
+  refine ⟨p.toRatFunc.num.map (algebraMap ℚ ℂ), p.toRatFunc.denom.map (algebraMap ℚ ℂ),
+    (Polynomial.map_ne_zero_iff (algebraMap ℚ ℂ).injective).2 (RatFunc.denom_ne_zero _), fun z hz => ⟨?_, rfl⟩⟩
+  exact (AC1.polyQ_analytic _ z).div (AC1.polyQ_analytic _ z) hz
+
+/-- On `ℚ(x)`, every ring hom reading `x` as `z` reads `a` as the germ of one rational function. -/
+theorem lvl0_rat {n : ℕ} (hn : n = 0) (a : Lvl n) : ∃ F : ℂ → ℂ, RatC F ∧ ∃ hm : ∀ z, MeromorphicAt F z,
+    ∀ z (φ : Lvl n →+* M z), φ (Lvl.x n) = X z → φ a = mk z F (hm z) := by
+  subst hn
+  refine ⟨AC1.ratFnC a.1, ratC_ratFnC a.1, fun z => AC1.ratFnC_mero a.1 z, fun z φ hx => ?_⟩
+  have hext : φ = (AC1.Φ z).comp Frac.toRFHom := by
+    apply RingHom.ext; intro b
+    refine RingHom.mem_eqLocusField.1
+      (Lvl.mem_of_gens (RingHom.eqLocusField φ ((AC1.Φ z).comp Frac.toRFHom)) (fun i => ?_) b)
+    have hi : i = 0 := Fin.ext (by have := i.isLt; omega)
+    rw [hi, Lvl.gens_zero, RingHom.mem_eqLocusField, hx]
+    show X z = AC1.Φ z (Frac.toRF Frac.X)
+    rw [Frac.toRF_X, ← RatFunc.algebraMap_X, AC1.Φ_alg]
+    simp [AC1.φQ]
+  rw [hext]
+  exact (AC1.mk_ratFnC z a.1).symm
+
+/-- On `ℚ(x)`, `S_rs(α)` read through any ring hom reading `x` as `z` is the germ of one rational function. -/
+theorem rootArg_rat {n : ℕ} (hn : n = 0) (rs : RootSumX n) (α : ℂ) : ∃ F : ℂ → ℂ, RatC F ∧
+    ∃ hm : ∀ z, MeromorphicAt F z,
+      ∀ z (φ : Lvl n →+* M z), φ (Lvl.x n) = X z → rootArg z φ rs α = mk z F (hm z) := by
+  set Q := CompPoly.CPolynomial.toPoly rs.S
+  choose F hF hm hφ using fun i => lvl0_rat hn (Q.coeff i)
+  have hmi : ∀ i z, MeromorphicAt (fun w => F i w * α ^ i) z := fun i z =>
+    (hm i z).mul (MeromorphicAt.const _ z)
+  refine ⟨fun w => ∑ i ∈ Finset.range (Q.natDegree + 1), F i w * α ^ i,
+    ratC_sum _ _ fun i _ => (hF i).mul (ratC_const _),
+    fun z => MeromorphicAt.fun_sum fun i _ => hmi i z, fun z φ hx => ?_⟩
+  rw [rootArg, Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le Polynomial.natDegree_map_le), ← mk_sum_mero z _ _ (fun i => hmi i z)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Polynomial.coeff_map, hφ i z φ hx]
+  show mk z (F i) _ * (mk z (fun _ => α) (MeromorphicAt.const α z)) ^ i = _
+  rw [mk_pow, mk_mul, mk_eq_mk]
+  exact Eventually.of_forall fun w => by simp
+
+/-- A representative of a rational germ family on `ℝ` is the rational function off `D`'s zeros. -/
+theorem realRep_ratC {V : ℝ → ℂ} {F : ℂ → ℂ} (hF : RatC F) (hm : ∀ z, MeromorphicAt F z)
+    {p : ∀ s : ℝ, s ∈ (Set.univ \ ∅ : Set ℝ) → M (s : ℂ)} (hp : ∀ s hs, p s hs = mk (s : ℂ) F (hm s))
+    (hV : RealRep (Set.univ \ ∅) p V) :
+    ∃ N D : ℂ[X], D ≠ 0 ∧ ∀ t : ℝ, D.eval (t : ℂ) ≠ 0 → V t = N.eval (t : ℂ) / D.eval (t : ℂ) := by
+  obtain ⟨N, D, hD, h⟩ := hF
+  refine ⟨N, D, hD, fun t ht => ?_⟩
+  obtain ⟨g, hg, hpe, hev⟩ := hV t ⟨trivial, Set.notMem_empty t⟩
+  obtain ⟨ha, hval⟩ := h t ht
+  have heq := eq_nhds_of_mk hg ha (hpe.symm.trans (hp t _))
+  rw [hev.self_of_nhds, heq.self_of_nhds, hval]
+
+/-! ### The rational part has no net change -/
+
+/-- The real part of a complex polynomial at real points, as a real polynomial. -/
+def rePoly (Q : ℂ[X]) : ℝ[X] :=
+  ∑ i ∈ Finset.range (Q.natDegree + 1), Polynomial.C (Q.coeff i).re * Polynomial.X ^ i
+
+theorem eval_rePoly (Q : ℂ[X]) (t : ℝ) : (rePoly Q).eval t = (Q.eval (t : ℂ)).re := by
+  rw [rePoly, Polynomial.eval_finsetSum, Polynomial.eval_eq_sum_range, Complex.re_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← Complex.ofReal_pow, Complex.re_mul_ofReal]; simp
+
+/-- `R(t)/D(t) → 0` for `deg R < deg D`, along a filter where `t⁻¹ → 0` and `t ≠ 0`. -/
+theorem tendsto_mod_div {l : Filter ℝ} (hl : Tendsto (fun t : ℝ => t⁻¹) l (𝓝 0)) (h0 : ∀ᶠ t in l, t ≠ 0)
+    {Rm D : ℂ[X]} (hD : D ≠ 0) (hRm : Rm.degree < D.degree) :
+    Tendsto (fun t : ℝ => Rm.eval (t : ℂ) / D.eval (t : ℂ)) l (𝓝 0) := by
+  have hdeg : Rm.degree < D.natDegree := by rwa [← Polynomial.degree_eq_natDegree hD]
+  have h1 := tendsto_eval_div_pow hl h0 Rm (Polynomial.natDegree_le_natDegree hRm.le)
+  rw [Polynomial.coeff_eq_zero_of_degree_lt hdeg] at h1
+  have h2 := tendsto_eval_div_pow hl h0 D le_rfl
+  have h := h1.div h2 (Polynomial.leadingCoeff_ne_zero.2 hD : D.coeff D.natDegree ≠ 0)
+  rw [zero_div] at h
+  refine h.congr' ?_
+  filter_upwards [h0] with t ht
+  exact div_div_div_cancel_right₀ (pow_ne_zero _ (Complex.ofReal_ne_zero.2 ht)) _ _
+
+/-- If `Re W(t) − Re W(−t)` converges for a rational `W`, its limit is `0`. -/
+theorem rat_re_odd_limit {W : ℝ → ℂ} {N D : ℂ[X]} (hD : D ≠ 0)
+    (hW : ∀ t : ℝ, D.eval (t : ℂ) ≠ 0 → W t = N.eval (t : ℂ) / D.eval (t : ℂ)) {L : ℝ}
+    (hL : Tendsto (fun t => (W t).re - (W (-t)).re) atTop (𝓝 L)) : L = 0 := by
+  set Q := N / D with hQ
+  set Rm := N % D with hRmdef
+  have hdiv : D * Q + Rm = N := EuclideanDomain.div_add_mod N D
+  have hRm : Rm.degree < D.degree := Polynomial.degree_mod_lt N hD
+  have hRe : Tendsto (fun t : ℝ => (Rm.eval (t : ℂ) / D.eval (t : ℂ)).re) atTop (𝓝 0) := by
+    have := (Complex.continuous_re.tendsto 0).comp
+      (tendsto_mod_div tendsto_inv_atTop_zero (eventually_ne_atTop 0) hD hRm)
+    simpa [Function.comp_def] using this
+  have hRe' : Tendsto (fun t : ℝ => (Rm.eval ((-t : ℝ) : ℂ) / D.eval ((-t : ℝ) : ℂ)).re) atTop (𝓝 0) := by
+    have := ((Complex.continuous_re.tendsto 0).comp
+      (tendsto_mod_div tendsto_inv_atBot_zero (eventually_ne_atBot 0) hD hRm)).comp tendsto_neg_atTop_atBot
+    simpa [Function.comp_def] using this
+  set g := rePoly Q - (rePoly Q).comp (-Polynomial.X) with hgdef
+  have hgev : ∀ t, g.eval t = (Q.eval (t : ℂ)).re - (Q.eval ((-t : ℝ) : ℂ)).re := fun t => by
+    rw [hgdef, Polynomial.eval_sub, Polynomial.eval_comp, eval_rePoly]
+    simp only [Polynomial.eval_neg, Polynomial.eval_X]
+    rw [eval_rePoly]
+  have hsplit : ∀ z : ℂ, D.eval z ≠ 0 → N.eval z / D.eval z = Q.eval z + Rm.eval z / D.eval z := fun z hz => by
+    rw [← hdiv]; simp only [Polynomial.eval_add, Polynomial.eval_mul]; field_simp
+  have hg : Tendsto (fun t => g.eval t) atTop (𝓝 L) := by
+    have h := (hL.sub hRe).add hRe'
+    rw [sub_zero, add_zero] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_eval_ne_top hD, eventually_eval_ne_neg hD] with t h1 h2
+    rw [hW t h1, hW (-t) h2, hgev, hsplit _ h1, hsplit _ h2, Complex.add_re, Complex.add_re]
+    ring
+  have hdeg : g.degree ≤ 0 := by
+    by_contra hcon
+    push Not at hcon
+    exact not_tendsto_atTop_of_tendsto_nhds hg.abs (Polynomial.abs_tendsto_atTop g hcon)
+  have hconst : ∀ t, g.eval t = 0 := fun t => by
+    have h0 : g.eval 0 = 0 := by rw [hgev]; simp
+    rw [Polynomial.eq_C_of_degree_le_zero hdeg] at h0 ⊢
+    simpa using h0
+  have := tendsto_nhds_unique hg (tendsto_const_nhds.congr fun t => (hconst t).symm)
+  exact this
+
 /-- **A6d-1b-P (the period, explicit).** With the hypotheses of R-F on `J = ℝ` with no excluded point (chains for every
 non-real pair of the certificate of `e_t`, `S_α = A + iB` on `ℝ`): the real form with Rioboo's arguments has limits at
 `±∞`, and their difference is `π·Σ_rs Σ_{α non-real} Im α·Σ_k oddSign Pₖ`. -/
@@ -367,7 +683,86 @@ theorem trig_period_rioboo (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e r
       Tendsto (realForm c V U S (fun rs α x => -atanSum (Ps rs α) x)) atTop (𝓝 Lp) ∧
       Lp - Lm = Real.pi * (c.roots.map fun rs => ∑ α ∈ rootsC rs,
         α.im * ((Ps rs α).map oddSign).sum).sum := by
-  sorry
+  classical
+  set R := realForm c V U S (fun rs α x => -atanSum (Ps rs α) x) with hRdef
+  set g : ℝ → ℝ := fun t => realValAt t e with hgdef
+  -- R-F on all of `ℝ`
+  have hFTC : ∀ a b : ℝ, ∫ x in a..b, g x = R b - R a := fun a b =>
+    realForm_rioboo_integral e rc o h c hc hr Set.univ isOpen_univ isPreconnected_univ (fun s _ => hcond s)
+      φ hφ htop ∅ (fun _ _ => Eventually.of_forall fun _ h => h) V U S hV hU hS
+      (fun cu hcu s _ => hU0 cu hcu s) (fun rs hrs α hα s _ => hS0 rs hrs α hα s) A B Ps
+      (fun rs hrs α hα him => ⟨(hch rs hrs α hα him).1, fun s _ => (hch rs hrs α hα him).2 s⟩)
+      ⟨trivial, Set.notMem_empty a⟩ ⟨trivial, Set.notMem_empty b⟩ (Set.inter_empty _)
+  have hgc : Continuous g := continuousOn_univ.1 (integrand_continuousOn e isOpen_univ fun s _ => hcond s)
+  obtain ⟨Mb, hMb⟩ := hbound
+  have hint : MeasureTheory.Integrable g := by
+    refine (integrable_inv_one_add_sq.const_mul Mb).mono' hgc.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun t => ?_)
+    rw [Real.norm_eq_abs]
+    calc |g t| ≤ Mb / (1 + t ^ 2) := hMb t
+      _ = Mb * (1 + t ^ 2)⁻¹ := div_eq_mul_inv _ _
+  have hp : Tendsto R atTop (𝓝 (R 0 + ∫ x in Set.Ioi 0, g x)) := by
+    have := (MeasureTheory.intervalIntegral_tendsto_integral_Ioi 0 hint.integrableOn tendsto_id).const_add (R 0)
+    refine this.congr fun t => ?_
+    simp only [id, hFTC]; ring
+  have hm : Tendsto R atBot (𝓝 (R 0 - ∫ x in Set.Iic 0, g x)) := by
+    have := (MeasureTheory.intervalIntegral_tendsto_integral_Iic 0 hint.integrableOn tendsto_id).const_sub (R 0)
+    refine this.congr fun t => ?_
+    simp only [id, hFTC]; ring
+  refine ⟨_, _, hm, hp, ?_⟩
+  set Lp := R 0 + ∫ x in Set.Ioi 0, g x
+  set Lm := R 0 - ∫ x in Set.Iic 0, g x
+  have hsym : Tendsto (fun t => R t - R (-t)) atTop (𝓝 (Lp - Lm)) := hp.sub (hm.comp tendsto_neg_atTop_atBot)
+  have hx : ∀ s (hs : s ∈ (Set.univ : Set ℝ)), φ s hs (Lvl.x o.n) = X (s : ℂ) := fun s hs => (hφ s hs).2.1
+  -- the log parts
+  have hlogU : ∀ cu ∈ c.logs, Tendsto (fun t => Real.log ‖U cu.2 t‖ - Real.log ‖U cu.2 (-t)‖) atTop (𝓝 0) := by
+    intro cu hcu
+    obtain ⟨F, hF, hFm, hφF⟩ := lvl0_rat ho cu.2
+    obtain ⟨N, D, hD, hW⟩ := realRep_ratC hF hFm (fun s hs => hφF s (φ s hs.1) (hx s hs.1)) (hU cu hcu)
+    exact tendsto_log_norm_rat hD hW (hU0 cu hcu)
+  have hlogS : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
+      Tendsto (fun t => Real.log ‖S rs α t‖ - Real.log ‖S rs α (-t)‖) atTop (𝓝 0) := by
+    intro rs hrs α hα
+    obtain ⟨F, hF, hFm, hφF⟩ := rootArg_rat ho rs α
+    obtain ⟨N, D, hD, hW⟩ := realRep_ratC hF hFm (fun s hs => hφF s (φ s hs.1) (hx s hs.1)) (hS rs hrs α hα)
+    exact tendsto_log_norm_rat hD hW (hS0 rs hrs α hα)
+  -- the arctangent parts
+  have hatan : ∀ Ps' : List ℝ[X], Tendsto (fun t => atanSum Ps' t - atanSum Ps' (-t)) atTop
+      (𝓝 (Real.pi * (Ps'.map oddSign).sum)) := fun Ps' => by
+    have := tendsto_list_sum_sub Ps' (fun P t => Real.arctan (P.eval t)) (fun P => Real.pi * oddSign P)
+      (fun P _ => tendsto_arctan_sub P)
+    rw [List.sum_map_mul_left] at this
+    exact this
+  set Ltot := Real.pi * (c.roots.map fun rs => ∑ α ∈ rootsC rs, α.im * ((Ps rs α).map oddSign).sum).sum
+  have hA := tendsto_list_sum_sub c.logs (fun cu t => ((cu.1 : ℚ) : ℝ) * Real.log ‖U cu.2 t‖) (fun _ => 0)
+    (fun cu hcu => by
+      have := (hlogU cu hcu).const_mul ((cu.1 : ℚ) : ℝ)
+      rw [mul_zero] at this
+      exact this.congr fun t => by ring)
+  have hB := tendsto_list_sum_sub c.roots
+    (fun rs t => ∑ α ∈ rootsC rs, (α.re * Real.log ‖S rs α t‖ - α.im * -atanSum (Ps rs α) t))
+    (fun rs => Real.pi * ∑ α ∈ rootsC rs, α.im * ((Ps rs α).map oddSign).sum)
+    (fun rs hrs => by
+      have := tendsto_finset_sum_sub (rootsC rs)
+        (fun α t => α.re * Real.log ‖S rs α t‖ - α.im * -atanSum (Ps rs α) t)
+        (fun α => Real.pi * (α.im * ((Ps rs α).map oddSign).sum))
+        (fun α hα => by
+          have := ((hlogS rs hrs α hα).const_mul α.re).add ((hatan (Ps rs α)).const_mul α.im)
+          rw [mul_zero, zero_add] at this
+          refine (this.congr fun t => by ring).trans (le_of_eq (by ring_nf)))
+      rw [← Finset.mul_sum] at this
+      exact this)
+  rw [List.sum_map_mul_left] at hB
+  simp only [List.map_const', List.sum_replicate, smul_zero] at hA
+  -- the rational part `Re V` has no net change
+  obtain ⟨F, hF, hFm, hφF⟩ := lvl0_rat ho c.v
+  obtain ⟨N, D, hD, hW⟩ := realRep_ratC hF hFm (fun s hs => hφF s (φ s hs.1) (hx s hs.1)) hV
+  have hVt : Tendsto (fun t => (V t).re - (V (-t)).re) atTop (𝓝 ((Lp - Lm) - 0 - Ltot)) := by
+    refine ((hsym.sub hA).sub hB).congr fun t => ?_
+    simp only [hRdef, realForm]
+    ring
+  have := rat_re_odd_limit hD hW hVt
+  linarith
 
 end Risch.Analytic.A6r
 
