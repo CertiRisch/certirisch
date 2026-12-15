@@ -1,0 +1,71 @@
+-- D-US: `UnitScales`
+example {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] (c : RepCertC K₀ K) :
+    UnitScales c = ∀ pa ∈ c.visit, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → d = 1 := rfl
+-- D-RC: `ResultE.certs` (the five run kinds carry their certificate; the others none)
+example {k : ℕ} {rep : FQRep} {e₀ : ExprK (FQ k)} (c : RepCertC (FQ k) (FQ (k + nEL e₀)))
+    (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hd : o.descent = none)
+    (r : RischResultK o.T o.top) :
+    (ResultE.ranGen c o h hd r).certs = [c] := rfl
+example {k : ℕ} {rep : FQRep} {e₀ : ExprK (FQ k)} (w : RefuseE) :
+    (ResultE.refused (rep := rep) (e₀ := e₀) w).certs = [] := rfl
+example {k : ℕ} {rep : FQRep} {e₀ : ExprK (FQ k)} (res : ResultE rep e₀) :
+    res.AnsUnitScales = ∀ c ∈ res.certs, UnitScales c := rfl
+-- D-NE: `ResultE.isNotEl` (`ranRel`: some part)
+example {k : ℕ} {rep : FQRep} {e₀ : ExprK (FQ k)} (c : RepCertC (FQ k) (FQ (k + nEL e₀)))
+    (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hd : o.descent = none) (rc : RadCert)
+    (sc : SplitCertR (k + nEL e₀) o.n) (parts : List (Σ f : LvlK (FQ (k + nEL e₀)) o.n, RischResultK o.T f)) :
+    (ResultE.ranRel c o h hd rc sc parts).isNotEl =
+      parts.any fun pr => match pr.2 with | .notElementary => true | _ => false := rfl
+example {k : ℕ} {rep : FQRep} {e₀ : ExprK (FQ k)} (c : RepCertC (FQ k) (FQ (k + nEL e₀)))
+    (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hd : o.descent = none) :
+    (ResultE.ranGen c o h hd .notElementary).isNotEl = true := rfl
+-- D-AGK: `antiGermK` (with `rootsCK`, `rootArgK`, `LogBrK`, `RootBrK`)
+example (z₀ : ℂ) {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
+    {f : LvlK K₀ n} (κ' : K₀ →+* ℂ) (φ : LvlK K₀ n →+* M z₀) (c : TowerIntegralCertK T f)
+    (ℓ : LvlK K₀ n → M z₀) (ρ : RootSumC K₀ (LvlK K₀ n) → ℂ → M z₀) :
+    antiGermK z₀ κ' φ c ℓ ρ = φ c.v + (c.logs.map fun cu => algebraMap ℂ (M z₀) (κ' cu.1) * ℓ cu.2).sum +
+      (c.roots.map fun rs => ∑ α ∈ rootsCK κ' rs, algebraMap ℂ (M z₀) α * ρ rs α).sum := rfl
+example {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} (κ' : K₀ →+* ℂ)
+    (rs : RootSumC K₀ (LvlK K₀ n)) :
+    rootsCK κ' rs = open Classical in ((CompPoly.CPolynomial.toPoly rs.R).map κ').roots.toFinset := rfl
+example (z₀ : ℂ) {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} (φ : LvlK K₀ n →+* M z₀)
+    (rs : RootSumC K₀ (LvlK K₀ n)) (α : ℂ) :
+    rootArgK z₀ φ rs α = ((CompPoly.CPolynomial.toPoly rs.S).map φ).eval (algebraMap ℂ (M z₀) α) := rfl
+example (z₀ : ℂ) {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
+    {f : LvlK K₀ n} (φ : LvlK K₀ n →+* M z₀) (c : TowerIntegralCertK T f) (ℓ : LvlK K₀ n → M z₀) :
+    LogBrK z₀ φ c ℓ = ∀ cu ∈ c.logs, ℓ cu.2 ∈ AnG z₀ ∧ expAn z₀ (ℓ cu.2) = φ cu.2 := rfl
+example (z₀ : ℂ) {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
+    {f : LvlK K₀ n} (κ' : K₀ →+* ℂ) (φ : LvlK K₀ n →+* M z₀) (c : TowerIntegralCertK T f)
+    (ρ : RootSumC K₀ (LvlK K₀ n) → ℂ → M z₀) :
+    RootBrK z₀ κ' φ c ρ = ∀ rs ∈ c.roots, ∀ α ∈ rootsCK κ' rs,
+      ρ rs α ∈ AnG z₀ ∧ expAn z₀ (ρ rs α) = rootArgK z₀ φ rs α := rfl
+-- `RealizesK`, `CertGerm`
+example (z₀ : ℂ) {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} (κ' : K₀ →+* ℂ)
+    (T : TowerK K₀ n) (top : LvlK K₀ n) (g : M z₀) (φ : LvlK K₀ n →+* M z₀) :
+    RealizesK z₀ κ' T top g φ = ((∀ a, φ (T.D a) = (φ a)′) ∧
+      (∀ c, φ (LvlK.cst n c) = algebraMap ℂ (M z₀) (κ' c)) ∧ φ top = g) := rfl
+example (z₀ : ℂ) {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} (κ' : K₀ →+* ℂ)
+    (T : TowerK K₀ n) (top : LvlK K₀ n) (c : TowerIntegralCertK T top) (g : M z₀) :
+    CertGerm z₀ κ' T top c g = ∃ φ : LvlK K₀ n →+* M z₀, RealizesK z₀ κ' T top g φ ∧
+      ∀ ℓ ρ, LogBrK z₀ φ c ℓ → RootBrK z₀ κ' φ c ρ → (antiGermK z₀ κ' φ c ℓ ρ)′ = g := rfl
+-- D-IG: `ResultE.IntGerm` (`ranGen`: some `κ'` extending `κ`)
+example {k : ℕ} {rep : FQRep} {e₀ : ExprK (FQ k)} (κ : FQ k →+* ℂ) (z₀ : ℂ) (S : ExpLog (M z₀))
+    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hd : o.descent = none)
+    (ct : TowerIntegralCertK o.T o.top) (hc : checkTowerIntegralK o.T o.top ct = true) :
+    (ResultE.ranGen c o h hd (.integral ct hc)).IntGerm κ z₀ S =
+      ∃ κ' : FQ (k + nEL e₀) →+* ℂ, (∀ c₀, κ' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧
+        CertGerm z₀ κ' o.T o.top ct (e₀.eval ((algebraMap ℂ (M z₀)).comp κ) S (X z₀)) := rfl
+-- D-GK: `realFormK`
+example {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n} {f : LvlK K₀ n}
+    (κ' : K₀ →+* ℂ) (c : TowerIntegralCertK T f) (V : ℝ → ℂ) (U : LvlK K₀ n → ℝ → ℂ)
+    (S : RootSumC K₀ (LvlK K₀ n) → ℂ → ℝ → ℂ) (θ : RootSumC K₀ (LvlK K₀ n) → ℂ → ℝ → ℝ) (t : ℝ) :
+    realFormK κ' c V U S θ t = (V t).re + (c.logs.map fun cu => (κ' cu.1).re * Real.log ‖U cu.2 t‖).sum +
+      (c.roots.map fun rs => ∑ α ∈ rootsCK κ' rs, (α.re * Real.log ‖S rs α t‖ - α.im * θ rs α t)).sum := rfl

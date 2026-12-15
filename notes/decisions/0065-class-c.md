@@ -1,6 +1,6 @@
 # ADR 0065: class C, general (possibly singular) plane curves — scoping (docs only, for sign-off)
 
-**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11. **C1's design, draft v2** (§11, 2026-12-13): decisions D-C1-1 to D-C1-4 with exact texts and evidence (§11.6a) and the prototype (§11.10a), for sign-off. **C1 landed on main** (c8ddd83e, 2026-12-13). **C2's design (§12) and the genus-0 scoping (§13), draft v1** (2026-12-13). **C2 signed off by the lead (2026-12-14)**: D-C2-1, D-C2-2, D-C2-3 (§12.4); §12.2 updated to v2 with the prototype's corrections; build started with P2 and stopped on a finding: **amendment A** (§12.7: a local primitive element θ and Kummer–Dedekind, replacing Newton–Puiseux), approved in principle by the lead (2026-12-14), **signed off (2026-12-14)**; the C2 build is on branch `adr65-c2b` (§12.8). **D-C2-G = route R** (§13.3), CG between C5 and C6. **Update (2026-12-14): build status.** C1 merged (`c8ddd83e`); C2 merged (`9d1a9018`, follow-ups `ed14cc2d`); C3 merged (`e0eb5caa`, gate record `83e70e2a`); C4a complete and merged (`a7ca63dc`, gate record `643a8c58`). The body's earlier statements of these stages' states (§5, §9) are kept as history, with dated pointers here. C4b's design signed off (§16.9) (2026-12-14). **Update (2026-12-14):** C4b complete and merged (`cbf34d13`, gate record `1e4af372`; §16.10). C5's design v1 (§17) is on branch `adr65-c5`, for sign-off.
+**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11. **C1's design, draft v2** (§11, 2026-12-13): decisions D-C1-1 to D-C1-4 with exact texts and evidence (§11.6a) and the prototype (§11.10a), for sign-off. **C1 landed on main** (c8ddd83e, 2026-12-13). **C2's design (§12) and the genus-0 scoping (§13), draft v1** (2026-12-13). **C2 signed off by the lead (2026-12-14)**: D-C2-1, D-C2-2, D-C2-3 (§12.4); §12.2 updated to v2 with the prototype's corrections; build started with P2 and stopped on a finding: **amendment A** (§12.7: a local primitive element θ and Kummer–Dedekind, replacing Newton–Puiseux), approved in principle by the lead (2026-12-14), **signed off (2026-12-14)**; the C2 build is on branch `adr65-c2b` (§12.8). **D-C2-G = route R** (§13.3), CG between C5 and C6. **Update (2026-12-14): build status.** C1 merged (`c8ddd83e`); C2 merged (`9d1a9018`, follow-ups `ed14cc2d`); C3 merged (`e0eb5caa`, gate record `83e70e2a`); C4a complete and merged (`a7ca63dc`, gate record `643a8c58`). The body's earlier statements of these stages' states (§5, §9) are kept as history, with dated pointers here. C4b's design signed off (§16.9) (2026-12-14). **Update (2026-12-14):** C4b complete and merged (`cbf34d13`, gate record `1e4af372`; §16.10). C5's design v1 (§17) is on branch `adr65-c5`, for sign-off. **Update (2026-12-15):** C5's design signed off (§17.9); C5a complete and merged (`9577cf96`, gate record `a3b42273`; §17.11). C5b's design v1 (§18) signed off (§18.8, 2026-12-15); C5b-1's build is next.
 **Branch:** `adr65-classC` (`~/scratch/wt-adr65`). Number reserved in `RESERVED.md`.
 **Evidence:** three read-only surveys of the repository at `928f8690` (`adr62-h`), kept in
 `~/scratch/adr65/survey-{A,B,C}/REPORT.md`: A, Mathlib and the sources on integral bases; B, milestone 4's dependence on
@@ -2780,7 +2780,8 @@ C4b (residue-free) is estimated separately at its design: 1,500–3,000.
 | C6-5 | the residue-free path C4b, if it is not built before C6 | C4 (D-C4-0) | its own design | 1,500–3,000 |
 | C6-6 | Liouville with zero residues: on a residue-free input with no algebraic antiderivative, `∫r dx` is not elementary (the logarithmic part vanishes) | C4b (D-C4b-3) | semantic, like C6-4 | 300–700 (M4's P5 `completeOn_M40` argument, restated) |
 | C6-7 | Theorem CK′ (and C5a's good reduction) over the `Kᵢ`, if C6's R-B path needs it there | C5 (D-C5-4) | C5 is over `ℚ`, like C2 and C4 | 2,000–5,000 (rough: C5a and C5b's statements over a number field, with C6-1's places; to be redone with C6-1) |
-| **total** | C6-1 to C6-7 | | | **6,850–15,300** (without C6-5, which C4b's build now covers: **5,350–12,300**; C6-7 added 2026-12-14, D-C5-4) |
+| C6-8 | the computable `taylorC` (HC9's Taylor matrix: A's branch to order `d` by Newton iteration over `ℚ[s]/(sᵈ)`, the dual basis by `adj(T)/D`) and its equality with C5b's spec-level `taylorC` | C5b (D-C5b-2) | as M4-D21's `taylorPK` was P2's | 600–1,500 (rough; M4's P2 analogue with the branch computed from C1's table) |
+| **total** | C6-1 to C6-8 | | | **7,450–16,800** (without C6-5, which C4b's build now covers: **5,950–13,800**; C6-7 added 2026-12-14, D-C5-4; C6-8 added 2026-12-15, D-C5b-2) |
 
 **(b) Scoping O-C6-1.** `AbsIrr C` is defined as
 `Irreducible (C.toPoly.map (mapRingHom (algebraMap K (AlgebraicClosure K))))`, irreducibility in `K̄[x][y]`
@@ -3460,3 +3461,339 @@ For C5a's build, the lead asked for two things:
 
 Then §17 merges docs-only, with the C4b status line, and C5a is built.
 
+
+### 17.10 C5a build: D3 v2 (signed off 2026-12-14)
+
+**The finding.** `checkAccept` builds the curve at infinity from `C.infExp` (`GC/Defs.lean:328`), which reads the degrees
+of `F`'s coefficients `low_i`. If `q` divides the leading coefficient of some `low_i`, reduction can lower that degree.
+Then:
+- the reduced `infExp` can change;
+- the reduced curve at infinity is then not the reduction of `C.atInf`;
+- `deltaRelJ`'s exponents `E·r` change with it.
+
+G1's list (§10.7 (c): `den_j`, `det(num)`, `lc(c.p)`, `w`) reads only the certificates, so nothing guaranteed that such
+a `q` divides `badBound`. S2 as stated could have failed there.
+
+`deltaRelJ`'s own `N` (the largest degree of the basis data) is safe. Both sides of its identity scale by the same
+power of `t` when `N` drops.
+
+**D3 v2** (signed off by the lead, 2026-12-14): `badBound` also multiplies the numerators of the leading coefficients of
+the nonzero `low_i`. The filter matters: an unfiltered zero `low_i` would make `badBound = 0`. S2's and S3's texts are
+unchanged. The approval adds two points:
+- **Denominators of `F`.** `badBound`'s `dens` already covers them: its list starts with `coeffsL C.low`, every
+  coefficient of every `low_i`. So the curve itself is `q`-integral whenever `q ∤ badBound`.
+- **The forgery**, a curve whose leading coefficient vanishes mod `q` while `q` does not divide the old bound. None was
+  found among 144 curves (`y² or y³ = c·x^d + e` and `y³ + c·x^d·y + e`, `c ∈ {3, 5, 7, 9, 15, 21}`,
+  `d ∈ {3, 4, 5, 7}`, `e ∈ {1, 2}`, at `q = 3, 5, 7`; `~/scratch/adr65/c5/draft/ProbeF.lean`). In every case such a `q`
+  also divided the old bound, because C1's certificates carry those leading coefficients through their discriminant
+  data. That is not proved in general, which is why D3 v2 is the fix rather than an argument.
+
+### 17.11 C5a build (2026-12-14): S1–S3 proved; for the pin's sign-off
+
+Branch `adr65-c5a` (worktree `~/scratch/wt-adr65c5a`). No `sorry`. The three headlines depend only on `propext`,
+`Classical.choice` and `Quot.sound` (`#print axioms`, run on each).
+
+| Statement | Lean | File | Commit |
+|---|---|---|---|
+| D-C5-2 (the characteristic-free companion) | `accept_sound_any`; `[CharZero K]` dropped from `GC/K/Infinity.lean`'s file variable and from `R2Accept`'s Phi/Delta/Final sections (`accept_sound`, pinned, unchanged: now a corollary) | `GC/R2Accept.lean`, `GC/K/Infinity.lean` | `0f1faff7`, `2d4e006f` |
+| D1–D4 (D3 v2) | verbatim from the frozen draft, namespace `Risch.GC.C5` | `C5/Defs.lean` | `54c55b6e`, `79757737` |
+| **S1** | `goodRedC_sound` | `C5/Sound.lean` | `bcd3e2ad` |
+| **S2** | `goodRedC_of_not_dvd` (core `goodRedC_of_not_dvd'`, `checkAccept_red`, `checkMaxAt_red`) | `C5/Red*.lean` | `c08e8ebb` … `82809583` |
+| **S3** | `primeSearchC_spec` (`badBound_ne_zero`, `searchFrom_spec`) | `C5/RedSearch.lean` | `82809583` |
+
+**How S2 is proved.** Reduction is a ring map on `q`-integral data (`rc` on the subring `PI q`), so every identity of
+C1's acceptance check transfers. The `==`, `leqN` and `meq` tests transfer true ⇒ true with no hypothesis. The
+remainder tests `x % p == 0` (the chain, (c4′)) transfer when `lc(p)` is a `q`-unit. The divisibility lifts to
+`ℤ_(q)[x]` through the monic `p·lc⁻¹`. What remains are the nonvanishing tests and the degrees:
+- `den_j ≠ 0`, `det(num) ≠ 0` and `w ≠ 0`, with `deg w = 0`;
+- `C.infExp`, which fixes the curve at infinity (D3 v2);
+- `deltaRelJ`'s `N`, which may drop under reduction. Both sides then differ by the same power of `t`, which cancels:
+  `recip_shift`, `deltaRelJ_rc`.
+
+`q ∤ badBound` gives these:
+- integrality comes from the denominators (`IL_of_coeffsL`, `IMC_of_coeffs`);
+- nonvanishing comes from the numerators of the leading coefficients (`lc_cast_ne`).
+
+`nonvanish` lists `det` of the transposed matrix; `mdet_T` identifies the two. S3 proves `badBound ≠ 0` from the
+certificate. `mci.w ≠ 0` follows from `al'·w + be'·x = 1`, since C1's certificate at infinity has `p = x`. The odd prime
+`minFac(badBound + 1)` does not divide `badBound`, and lies below the search's fuel.
+
+**Size.** 1,579 lines under `Risch/GC/C5/` (11 files), plus 12 changed in `R2Accept`/`Infinity`. Tests are 105 lines.
+That is under §17.7's estimate (2,000–3,700) and well under the stop rule (4,810).
+
+**The harness catches M6–M8 by a guard (the lead's item 1).** The specs are re-targeted to the library (rule 10:
+`draft` = `Risch/GC/C5/Defs.lean`). M6–M8 make every prime bad, so `primeSearchC` runs to `badBound + 3`. Every `n = 3`
+curve's `badBound` carries `3¹⁶` (`y³ = x`: `7.7·10⁸`), so a search guard on such a curve times out under them. The
+search guards are therefore split by bound:
+- `Test/Adr65C5a.lean` searches only curves with `badBound ≤ 12,288` (Cell `2¹²·3`, the cusp `2¹³`, the node `2¹²`).
+  Under M6–M8 its searches finish and fail by value.
+- `Test/Adr65C5aSearch.lean` keeps the one guard that needs a curve good at `2` (`y³ = x`, M4).
+
+A new mutant, M9, drops D3 v2's factor. Its guard: with Cell's certificates, `badBound` is `0 mod 7` for
+`y² = −7x³ − 1` and `3 mod 7` for Cell.
+
+Commands, run from `~/scratch/wt-adr65c5a`: `scripts/heavy_run.sh python3 scripts/mutate_common.py
+~/scratch/adr65/c5a/mut/specA.json --root ~/scratch/wt-adr65c5a --strict-listings --timeout 300`, then the same with
+`specB.json`.
+
+```
+== specA (tests: Test/Adr65C5a.lean)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (18.3 s, peak 4716 MB)
+M1 redQ ignores the denominator test: 1 #guard failures, 0 other errors -> caught
+M2 goodRedC accepts a non-integral reduction: 6 #guard failures, 0 other errors -> caught
+M3 goodRedC drops the certificate at infinity: 1 #guard failures, 0 other errors -> caught
+M5 primeSearch skips the reduction test: 1 #guard failures, 0 other errors -> caught
+M6 searchFrom never advances: 4 #guard failures, 0 other errors -> caught
+M7 redP drops the constant term: 9 #guard failures, 0 other errors -> caught
+M8 redMC passes the ℚ exponent e + 1: 9 #guard failures, 0 other errors -> caught
+M9 badBound drops the lc(low) factor (D3 v2): 1 #guard failures, 0 other errors -> caught
+summary: 8 caught, 0 equivalent, ..., 0 caught by a timeout [], ...
+exit=0
+== specB (tests: Test/Adr65C5aSearch.lean)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.7 s, peak 4718 MB)
+M4 primeSearch allows p = 2: 1 #guard failures, 0 other errors -> caught
+summary: 1 caught, 0 equivalent, ..., 0 caught by a timeout [], ...
+exit=0
+```
+
+All nine mutants are caught by a guard, none by a timeout. M4 is the only mutant run against spec B: there M6–M8 would
+time out again, which is why the guards are split.
+
+**The open item: a `p`-integral reduction that fails the reduced check (the lead's item 2).** None was found. A scan of
+147 curves (`y² = c·x^d + e` shapes, `c ∈ {1, 2, 3, 5, 7, 11, 13}`, `e ∈ {−1, 1, 2, 3, 5, 7, 13}`, `d ∈ {1, 2, 3}`) at
+`q = 3, 5, 7, 11, 13` gave 735 pairs. Of these, 546 are `q`-integral, and every one of the 546 passes the reduced
+`checkAccept` (`~/scratch/adr65/c5a/t/F2.lean`). Every bad prime in the tests fails at integrality.
+
+I cannot show that none can exist. S2's proof shows exactly what such a forgery needs: integrality plus one of the
+following vanishing mod `q`:
+- a `den_j`, `det(num)` or `w`;
+- `lc(p)` (which breaks a remainder test);
+- `lc(low_i)` (which changes `infExp`).
+
+Only some of these are tied to integrality by an identity the certificate carries. For example, `al'·w + be'·p = 1`
+and `s·p + t·p′ = 1` keep `p` squarefree mod `q` and coprime to `w`, but nothing ties `den_j` to it.
+
+It does not matter for C5a. By S2, any such `q` divides `badBound`. The search never needs it, and S1 uses only
+`goodRedC = true`. The item stays open as a question about C1's certificates, not as a gap.
+
+**The pin (trust base, for sign-off).** `Test/Adr65Statements.lean` gains section C5a: S1–S3 verbatim from the frozen
+draft, each with `type_of%` `rfl` and `#same_binders`. `scripts/test_adr65_statements.py` gains nine negative controls:
+- the irreducibility conjunct dropped, and irreducibility over `𝔽_q` only;
+- `q` implicit, in S1 and in S2;
+- S2 without `checkAccept`, and with `q ∣ badBound`;
+- S3 without `q ≠ 2`, without good reduction, and without `checkAccept`.
+
+Run: `Adr65Statements negative control passed (2 positive, 73 negative controls)`.
+
+**Checks run on the branch.**
+- `lake build Risch`: 6,227 jobs, success.
+- `Test/Adr65C5a.lean`: 17.6 s, peak about 4 GB.
+- `Test/Adr65C5aSearch.lean`: 2.5 s.
+- `check_lemma_map.py --text-only`: passed. RISCH-0065-23 to -25 were added.
+
+## 18. C5b: Theorem CK′ in Lean (design v1, 2026-12-15, for sign-off)
+
+C5b proves C0's Theorem CK′ (§10.2) over `ℚ` (D-C5-4), at the level of ADR 0062's T1 `pkPrime`. Every hypothesis is either
+checked on exact data or stated through the degree-one prime `R`. The certificate format and the checker that produce
+these hypotheses from a run belong to C6 (§7), as P2 did for M4.
+
+Draft: `~/scratch/adr65/c5b/draft/Draft.lean` (compiles; `sorry` only in the three internal step statements; T1 is
+proved from them). Tests: `Tests.lean` and `Degenerate.lean` beside it, each appended to the draft.
+
+### 18.1 What C5b reuses, and what is new
+
+| piece | source | verdict |
+|---|---|---|
+| tiny Abel, LL, T6 (step 7) | `Risch.G5.disc_kernel5` | as is |
+| `DegOnePrime`, `pIntK`, `leftInvPK`, `CheckI`, `normCoord`, `xOC` | `G5/K/Defs.lean`, `AlgC/M4/TopDefs.lean` | as is (over `ℚ`) |
+| HC1 (absolute irreducibility, maximal basis, normal at infinity, `δ`) | `accept_sound`, `span_eq_integralClosure`, `coord_bound` (C4b) | as is; Lemma C2's converse is new |
+| HC2 + HC4 (integrality, good reduction) | C5a: `goodRedC`, `goodRedC_sound` | as is |
+| the trace matrix and discriminant from the table | C5a's `trM` | as is |
+| step 1 (`ψ ∈ O`, `cdeg ψ ≤ Nd`) | M4's `pk_step1` shape; Lemmas C1, C2 | adapt |
+| steps 2–4 (tubes, reduction, CRT) | M4's `Step234*`; `TubeAlg`, `Recentre`, `Weierstrass` | **new core** (Lemmas C5, C6, C6′, O5) |
+| steps 5–6 (A's disc, residues by the dual basis) | M4's `Step56*`; Laurent/sheet toolkit | adapt (Lemmas C3, C4, C9) |
+
+### 18.2 Definitions (exact texts in the draft)
+
+- **C5b-D1 `discB n mc`**: `D = det(Tr(wᵢw_j))` from C1's table (HC6).
+- **C5b-D2 `checkPtA n mc xA a`**: A's check, `a₀ = 1` and `aᵢa_j = Σ_k c_{ijk}(x_A)a_k` (HC5).
+- **C5b-D3 `IsPlaceA C B v xA a`**: `x − x_A ∈ v` and every `wᵢ − aᵢ ∈ v`.
+- **C5b-D4 `checkTube R n mc xA a ε̄`** (HC10): `ε̄ ≠ 0`, `ε̄² = ε̄`, `w̄ᵢε̄ = āᵢε̄` in `Ō/(x − x̄_A)` (`fibMul`, `fibE`).
+- **C5b-D5 `checkSep R n mc xA a ε̄ θ η̄`** (Lemma C8's separator): `θ ∈ O_(p)` and `(θ̄ − θ̄(Ā))·η̄ = 1 − ε̄` in the
+  reduced fibre. `thetaA` is `θ(A)`.
+- **C5b-D6 `holoIdxC n δ`**: the pairs `(i, a)`, `1 ≤ i < n`, `a ≤ δᵢ − 2`.
+- **C5b-D7 `taylorC n mc xA a δ d`** (HC9; spec level, noncomputable, as M4-D21): Taylor coefficients of
+  `(x_A + s)ᵃ·ι_A(wᵢ*)`, with `ι_A` the branch `branchC` (the unique `W` with `W₀ = 1`, `Wᵢ(0) = aᵢ`, and the
+  table's relations over `ℚ⟦s⟧`) and `wᵢ*` from `adj(T)/D`. The computable version and its equality are C6's, as
+  `taylorPK` was P2's.
+
+### 18.3 The statement
+
+**C5b-T1 `ckPrime`** (draft text): under
+- HC1 `checkAccept C B mc Bi mci δ` with `2 ≤ C.n` and `C.low.length = C.n`;
+- `R` realized by `σ`, HC3 `R.p ≠ 2`, HC2 + HC4 `goodRedC R.p …`;
+- HC5 `checkPtA`, `x_A` and the `aᵢ` `p`-integral, and `vA` the place `A` (`IsPlaceA`);
+- HC6 `D(x_A) ≠ 0`;
+- HC7 `CheckI` on `normCoord E x` and `normCoord E θ`, with `checkSep` for `θ`;
+- HC8 `E ≠ d·A`; HC9 `leftInvPK R L (taylorC …) d`; HC10 `checkTube`;
+
+no `N·(E − d·A)`, `N ≥ 1`, is principal.
+
+**Internal statements** (exact texts in the draft, as M4-I7–I9; checked by composing into T1, as the lead ruled for
+M4's on 2026-12-09):
+- **C5b-I1 `ck_step1`** (step 1; Lemmas C1, C2, C2′): from `N·X_E = (φ)`, `ψ = (x − x_A)^{Nd}·c₀φ = Σᵢ bᵢ(x)wᵢ`
+  (`InB`, C4b's `coord_bound` form) with `deg bᵢ + δᵢ ≤ Nd` (1C), every coefficient `p`-integral, one a `p`-unit.
+- **C5b-I2 `ck_step234`** (steps 2–4; Lemmas C5, C6, C6′, C8): `b̄₀ = c̄·(T − x̄_A)^{Nd}`, `c̄ ≠ 0`, and `b̄ᵢ = 0` for
+  `i ≥ 1` (4C). Same conclusion as M4's `pk_step234`, coordinates `wᵢ` for `yᵏ`.
+- **C5b-I3 `ck_step56`** (steps 5–6; Lemmas C3, C4, C9): the `g = |holoIdxC n δ|` discs for tiny Abel, the vanishing
+  residues, the rank condition, and `W = sᵈ ⇒ E = d·A`. Same conclusion as M4's `pk_step56`, `holoIdxC` for
+  `holoIdxP`.
+
+**T1's proof is in the draft and compiles:** it composes I1–I3 with `Risch.G5.disc_kernel5` (unchanged), exactly as
+M4's `pkPrime_of_steps`. So the three internal statements are exactly what T1 needs; the build proves them.
+
+### 18.4 Proposed split (D-C5b-0), each with its own stop rule
+
+| part | content | estimate | stop rule (×1.3) |
+|---|---|---|---|
+| **C5b-1** | D1–D7; Lemmas C1, C2 (with the converse), C2′ item 1, C3, C4, C8; steps 1, 4 and 6 (degree and residues over `ℚ`) | 2,500–4,500 | 5,850 |
+| **C5b-2** | Lemmas C5, C6, C6′ (idempotent tubes, module norms, O5's completion splitting), steps 2–3 | 3,500–7,000 | 9,100 |
+| **C5b-3** | Lemma C9, steps 5 and 7, T1's assembly through `disc_kernel5` | 1,500–3,000 | 3,900 |
+
+Total 7,500–14,500, inside §17.2's 8,000–15,000 for C5b. C5b-2 carries the risk (survey risks 1–2).
+
+### 18.5 Rule 9c table
+
+| input of T1 | kind |
+|---|---|
+| `C` | problem data |
+| `B`, `mc`, `Bi`, `mci`, `δ` | witnesses (C1's certificate, checked by `checkAccept`) |
+| `R`, `σ` | the prime (C5a's search; any prime with the checks) |
+| `x_A`, `a`, `vA` | witnesses (A; checked by `checkPtA`, `IsPlaceA`) |
+| `ε̄`, `θ`, `θO`, `η̄` | witnesses (checked by `checkTube`, `checkSep`, `hθO`) |
+| `E`, `d` | the claim's data (as M4's T1) |
+| `L` | witness (left inverse, `leftInvPK`) |
+| `taylorC`, `discB`, `normCoord` | computed from the data and witnesses, never supplied |
+
+### 18.6 Pre-sign-off checklist
+
+**Test data.** C1's producer (`absIrrDecide`, interpreted) does not finish on §10.9a's nodal quartic within 20 min
+(`~/scratch/adr65/c5b/t/P2.lean`, `rc = 124`; known-debt 44: the `(c4′)` chain). So the tests use curves where it
+finishes, with `A`'s characters solved from the fibre algebra (`sympy`; `~/scratch/adr65/c5b/t/fib.py`), not searched:
+
+| curve | C1's basis | over `x_A` | used for |
+|---|---|---|---|
+| `y² = x³ + 1` | `1, y` | — | D1, D6 values |
+| `y² = x²(x³ + 1)` (node) | `1, y/x` | `x_A = 0`: `w² = 1`; `x_A = 2`: `w² = 9`, `A = (1, 3)`; `x = −1` ramified | D2, D4, D5 away from `0`; HC6 control |
+| `y³ + y = x⁴` | `1, y, y²` | — | D1, D6 (`g = 3`) |
+| `(y² − x²)(y² + 1) + x⁵` | `1, (y + y³)/x, y², −y` | `x_A = 0`: the node's branches `(1, ±1, 0, 0)` and a degree-2 point | D1–D6 |
+
+On the quartic, `D(0) = −16`. Mod 3 and 7 the fibre over `x̄ = 0` is `A`'s rank-one tube, the other branch and a
+non-split degree-2 point; mod 5 the degree-2 point splits. `A`'s tube is `ε̄ = (2, 2, 2, 0)` mod 3 (`(3, 3, 3, 0)` mod 5);
+the separator `θ = w₁` with `η̄ = (0, 2, 1, 0)` mod 3. Draft + tests: 39 s, 4.7 GB peak RSS.
+
+**1. Rule 9c.** §18.5's table. Every executable check (`checkPtA`, `checkTube`, `checkSep`, `leftInvPK`) reads `mc`, `δ`
+and the witnesses only; `discB`, `holoIdxC`, `taylorC`, `thetaA`, `normCoord` are computed.
+
+**2. Degenerate settings** (machine-checked in `Tests.lean` / `Degenerate.lean` unless marked):
+
+| case | result |
+|---|---|
+| genus 0 (`δᵢ ≤ 1`) | `holoIdxC = []`, and `leftInvPK R L [] d` is false for every `L` and `d ≥ 1` (the `(0,0)` entry is `−1`): T1 vacuous, as it must be |
+| `d = 0` | HC9 holds trivially (`leftInvPK R [] [] 0`); excluded by `hd : 1 ≤ d` |
+| `n = 2`, genus 1 | `holoIdxC` has one pair on `y² = x³ + 1` and the nodal `y² = x²(x³+1)` |
+| `δ₀ ≠ 0`, `δᵢ ≤ 1` (witness outside the call-site shape) | `holoIdxC 2 [3, 2] = [(1, 0)]` (`i = 0` never contributes), `holoIdxC 3 [0, 1, 0] = []` |
+| `a = 0` (satisfies every product equation) | refused by `a₀ = 1` |
+| truncated `a` (`getD`'s default supplies the right value) | refused by the length test |
+| `ε̄ = 0` (idempotent, `wᵢε̄ = aᵢε̄`) | refused by `ε̄ ≠ 0` |
+| `ε̄` with two nonzero blocks (A's tube plus the other branch; mod 5, A's tube plus a split point) | refused; and `A`'s tube is the only vector of `𝔽_p⁴` that passes (exhaustive, `p = 3, 5`) |
+| `θ = 1` (no separation) | refused; `θ = w₂ + 1` (equal on both branches): no `η̄` in `𝔽₃⁴` passes (exhaustive) |
+| a non-`p`-integral `θ` whose residue is a valid separator (`w₁ + (1/3)w₂`; `ratRes 3 (1/3) = 0`) | refused by the integrality test only |
+| a non-`p`-integral left inverse with `L·M = I` exactly | refused |
+| `D(x_A) = 0` with a passing `checkPtA` (`x = −1` on the nodal `n = 2` curve) | HC6 is not implied by A's check: both hold, so `hD` stays a hypothesis |
+| `E = 0` | not principal for degree reasons (`deg = −Nd`); T1 needs no extra hypothesis (stated, not tested) |
+| characteristic `p` | out of scope: T1 is over `ℚ` (D-C5-4) |
+
+**3. Honest inputs.** Both rational branches pass `checkPtA`; `A`'s tube passes `checkTube` mod 3 and 5; `θ = w₁`
+passes `checkSep`; on the `n = 2` curve at `x_A = 2` all three pass (not only at `0`).
+
+**4. Forgeries.** The rows above marked "refused" are the adversarial ones (zero vector, truncated encodings, zero
+idempotent, two-block idempotent, the `1/3` separator, the exact-but-non-integral left inverse). All are permanent
+tests.
+
+**5. Path coverage.** T1 has one exit (`¬ principal`); its proof in the draft passes through I1, I2, I3 and
+`disc_kernel5`, with no other branch. End-to-end evidence that the hypotheses are jointly satisfiable on a real curve with
+`A` on a node: §10.9a (PARI, 258 checks). The Lean end-to-end test (computing `taylorC`'s computable version and
+`leftInvPK` on a run) is C6's, as P2's was for M4: `taylorC` is spec-level here.
+
+**6. Stand-ins.** None: every test runs `absIrrDecide` for the certificate.
+
+**7. Failure-site table** (for "no positive multiple of `X_E` is principal"):
+
+| failure site | excluded by |
+|---|---|
+| `ψ` has a pole off `A` or at infinity beyond `Nd` (not in `O`, or (1C) fails) | `ck_step1` |
+| `ψ` vanishes mod `p` after scaling | `ck_step1` |
+| `ψ̄` is not `c̄·(x − x̄_A)^{Nd}` (a tube miscounted, a coordinate `b̄ᵢ ≠ 0` for `i ≥ 1`) | `ck_step234` |
+| a residue `res((Δ j).Dᵏ, ω·Bᵏ)` is nonzero (step 6) | `ck_step56` |
+| the Taylor rank fails (HC9) | `ck_step56` |
+| `W = sᵈ` without `E = d·A` | `ck_step56`, `ckPrime` |
+
+`check_failure_sites.py … --section "18.6 Pre-sign-off checklist" --draft ~/scratch/adr65/c5b/draft/Draft.lean`:
+"failure-site check passed (6 rows)", exit 0.
+
+**8. Mutation table** (`python3 scripts/mutate_common.py ~/scratch/adr65/c5b/mutants.json --root <worktree> --memory-max
+16384`; exit 0; draft sha256 `90e89ad6…`; frozen copy, spec and log in `~/scratch/adr65/c5b/draft-v1-frozen/`):
+
+| mutant | result |
+|---|---|
+| M1 `discB` takes an `(n−1)`-minor | caught (5 `#guard`) |
+| M2 `checkPtA` drops `a₀ = 1` | caught (1: the zero vector) |
+| M3 `checkPtA` drops the length | caught (1: the truncated `a`) |
+| M4 `checkPtA` evaluates the table at `0` | caught (3) |
+| M5 `checkTube` drops `ε̄ ≠ 0` | caught (3) |
+| M6 `checkTube` drops `ε̄² = ε̄` | caught (3) |
+| M7 `checkTube` drops `w̄ᵢε̄ = āᵢε̄` | caught (3) |
+| M8 `checkTube` checks `w₀` only | caught (3) |
+| M9 `fibMul` evaluates the table at `0` | caught (1: `x_A = 2`) |
+| M10 `checkSep` drops `θ`'s `p`-integrality | caught (1: the `1/3` forgery) |
+| M11 `checkSep` drops `θ(A)` | caught (1) |
+| M12 `checkSep` drops `ε̄` on the right | caught (2) |
+| M13 `thetaA` evaluates `θ` at `0` | caught (1: `x_A = 2`) |
+| M14 `holoIdxC` runs to `δᵢ − 1` | caught (6) |
+| M15 `holoIdxC` includes `i = 0` | caught (1: `δ₀ = 3`) |
+| M16 `checkSep` drops `θ`'s length | caught (1) |
+
+Summary: 16 caught, 0 survivors, none by timeout. Base: 40.7 s, 5.4 GB peak. Not mutated: D3 `IsPlaceA` and D7
+`taylorC`/`branchC` (propositional or noncomputable; no `#guard` can read them; C6's computable `taylorC` gets its own
+tests). M9 and M13 are caught only by the `x_A = 2` tests, added for that reason; M10 only by the `1/3` forgery.
+
+### 18.7 Decisions (for the lead's sign-off)
+
+- **D-C5b-0.** The split C5b-1 / C5b-2 / C5b-3 of §18.4, by internal statement: C5b-1 = I1 (with Lemmas C3, C4 over `ℚ`,
+  used by I3), C5b-2 = I2, C5b-3 = I3 (branch, Lemma C9, residues) and the assembly (already in the draft). Each sub-stage
+  gets its stop rule from §18.4 (5,850 / 9,100 / 3,900).
+- **D-C5b-1.** The definitions D1–D7 and T1's statement as in the draft. I1–I3 are internal (as M4-I7–I9): no sign-off
+  needed if their texts change, since T1's proof checks them.
+- **D-C5b-2.** `taylorC` stays spec-level (noncomputable, through `branchC`'s choice); its computable form and the
+  equality are C6's, as M4-D21 / P2.
+- **D-C5b-3.** The nodal quartic of §10.9a stays PARI evidence. The Lean tests use curves where the producer finishes;
+  a test on the quartic waits for known-debt 44.
+- **Obligations (§10.11).** O1: HC9 tests the integrality of the Taylor matrix itself (`leftInvPK` checks
+  `M.all (·.all (pIntK R))`), so the check is total and does not cite Lemma C9; C9 is still used in step 7 (`ck_step56`),
+  for `ω_{i,a}` integral on A's disc. O5 (the completion splitting, Lemma C6′ item 3) is in C5b-2 (`ck_step234`).
+  Lemma C2's converse (§18.1) is in C5b-1.
+
+### 18.8 Sign-off (2026-12-15)
+
+The lead signed off C5b's design v1:
+- **D-C5b-0** approved: the split C5b-1 / C5b-2 / C5b-3, with stop rules 5,850 / 9,100 / 3,900.
+- **D-C5b-1** approved: D1–D7 and T1's text as in the draft (sha256 in §18.6 item 8); the step statements I1–I3 are
+  internal.
+- **D-C5b-2** approved: `taylorC` spec-level in C5b. Its computable form and the equality are added to §15.9's C6 list as
+  **C6-8**, with the running total updated.
+- **D-C5b-3** approved: the nodal quartic of §10.9a stays PARI evidence for now.
+- Also asked: known-debt 44 records that it blocks practical class C use on ordinary nodal quartics and should be fixed
+  before class C is announced; the fix is to be estimated when convenient (no build now).
+
+Next: C5b-1 (I1, with Lemmas C1, C2 and its converse, C2′ item 1, and Lemmas C3, C4 over `ℚ`; stop rule 5,850).

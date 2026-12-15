@@ -1,0 +1,17 @@
+proofs sorried (rule 12): 53; kept: ['bpass_go_scale (equations)']
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (13.4 s, peak 6236 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (15.9 s, peak 6382 MB)
+P1 UnitScales with d ≤ 2 for d = 1: 0 #guard failures, 6 other errors -> caught (proofs on)
+P2 isNotEl ranRel with all parts: 0 #guard failures, 1 other errors -> caught (proofs on)
+P3 certs drops ranGen's certificate: 0 #guard failures, 1 other errors -> caught (proofs on)
+P4 antiGermK with doubled log coefficients: 0 #guard failures, 3 other errors -> caught (proofs on)
+P5 rootsCK without the root 1: 0 #guard failures, 3 other errors -> caught (proofs on)
+P6 realFormK with Im of the log coefficients: 0 #guard failures, 1 other errors -> caught (proofs on)
+P7 IntGerm: ranGen's κ' not extending κ: 0 #guard failures, 1 other errors -> caught (proofs on)
+P8 RealizesK without φ top = g: 0 #guard failures, 4 other errors -> caught (proofs on)
+P9 LogBrK without analyticity: 0 #guard failures, 4 other errors -> caught (proofs on)
+P10 exclSetK without the root-sum terms: 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 10 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0

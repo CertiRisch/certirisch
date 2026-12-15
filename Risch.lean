@@ -851,6 +851,17 @@ import Risch.GC.C4b.Defs
 import Risch.GC.C4b.Sound
 import Risch.GC.C4b.Bound
 import Risch.GC.C4b.Iff
+import Risch.GC.C5.Defs
+import Risch.GC.C5.Sound
+import Risch.GC.C5.RedHom
+import Risch.GC.C5.RedOps
+import Risch.GC.C5.RedStruct
+import Risch.GC.C5.RedMod
+import Risch.GC.C5.RedChain
+import Risch.GC.C5.RedCheck
+import Risch.GC.C5.RedAccept
+import Risch.GC.C5.RedGood
+import Risch.GC.C5.RedSearch
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
@@ -1281,6 +1292,9 @@ import Risch.Analytic.BranchSuper
 import Risch.Analytic.Coverage
 import Risch.Analytic.Coverage2
 import Risch.Analytic.Coverage2b
+import Risch.Analytic.Coverage3
+import Risch.Analytic.Coverage3b
+import Risch.Analytic.Coverage3c
 import Risch.Interval.Basic
 import Risch.Interval.Eval
 import Risch.AlgC.Spec

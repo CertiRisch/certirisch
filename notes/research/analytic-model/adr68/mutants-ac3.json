@@ -1,0 +1,66 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-ac3/Risch/Analytic/Coverage3.lean",
+  "/home/claude/scratch/wt-ac3/Risch/Analytic/Coverage3b.lean",
+  "/home/claude/scratch/wt-ac3/Risch/Analytic/Coverage3c.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-ac3/Test/Adr68.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 UnitScales with d ≤ 2 for d = 1",
+   "old": "  ∀ pa ∈ c.visit, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → d = 1\n",
+   "new": "  ∀ pa ∈ c.visit, ∀ d cv q m, pa.2 = AnnC.genE d cv q m → d ≤ 2\n"
+  },
+  {
+   "name": "P2 isNotEl ranRel with all parts",
+   "old": "    parts.any fun pr => match pr.2 with | .notElementary => true | _ => false\n",
+   "new": "    parts.all fun pr => match pr.2 with | .notElementary => true | _ => false\n"
+  },
+  {
+   "name": "P3 certs drops ranGen's certificate",
+   "old": "  | .ranAbs c .. | .ranGen c .. | .ranAbsW c .. | .ranGenW c .. | .ranRel c .. => [c]\n",
+   "new": "  | .ranAbs c .. | .ranAbsW c .. | .ranGenW c .. | .ranRel c .. => [c]\n"
+  },
+  {
+   "name": "P4 antiGermK with doubled log coefficients",
+   "old": "  φ c.v + (c.logs.map fun cu => algebraMap ℂ (M z₀) (κ' cu.1) * ℓ cu.2).sum +\n",
+   "new": "  φ c.v + (c.logs.map fun cu => algebraMap ℂ (M z₀) (2 * κ' cu.1) * ℓ cu.2).sum +\n"
+  },
+  {
+   "name": "P5 rootsCK without the root 1",
+   "old": "  open Classical in ((CompPoly.CPolynomial.toPoly rs.R).map κ').roots.toFinset\n",
+   "new": "  open Classical in (((CompPoly.CPolynomial.toPoly rs.R).map κ').roots.toFinset).erase 1\n"
+  },
+  {
+   "name": "P6 realFormK with Im of the log coefficients",
+   "old": "  (V t).re + (c.logs.map fun cu => (κ' cu.1).re * Real.log ‖U cu.2 t‖).sum +\n",
+   "new": "  (V t).re + (c.logs.map fun cu => (κ' cu.1).im * Real.log ‖U cu.2 t‖).sum +\n"
+  },
+  {
+   "name": "P7 IntGerm: ranGen's κ' not extending κ",
+   "old": "    ∃ κ' : FQ (k + nEL e₀) →+* ℂ, (∀ c₀, κ' ((cfFQ rep k (nEL e₀)).ι c₀) = κ c₀) ∧\n      CertGerm",
+   "new": "    ∃ κ' : FQ (k + nEL e₀) →+* ℂ, True ∧\n      CertGerm"
+  },
+  {
+   "name": "P8 RealizesK without φ top = g",
+   "old": "  (∀ a, φ (T.D a) = (φ a)′) ∧ (∀ c, φ (LvlK.cst n c) = algebraMap ℂ (M z₀) (κ' c)) ∧ φ top = g\n",
+   "new": "  (∀ a, φ (T.D a) = (φ a)′) ∧ (∀ c, φ (LvlK.cst n c) = algebraMap ℂ (M z₀) (κ' c))\n"
+  },
+  {
+   "name": "P9 LogBrK without analyticity",
+   "old": "  ∀ cu ∈ c.logs, ℓ cu.2 ∈ AnG z₀ ∧ expAn z₀ (ℓ cu.2) = φ cu.2\n",
+   "new": "  ∀ cu ∈ c.logs, expAn z₀ (ℓ cu.2) = φ cu.2\n"
+  },
+  {
+   "name": "P10 exclSetK without the root-sum terms",
+   "old": "    (∃ cu ∈ c.logs, ¬ ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = φ s hs cu.2) ∨\n    (∃ rs ∈ c.roots, ∃ α ∈ rootsCK κ' rs,\n      ¬ ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = rootArgK (s : ℂ) (φ s hs) rs α)}\n",
+   "new": "    (∃ cu ∈ c.logs, ¬ ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = φ s hs cu.2)}\n"
+  }
+ ]
+}
