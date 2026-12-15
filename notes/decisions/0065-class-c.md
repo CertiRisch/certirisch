@@ -3662,6 +3662,9 @@ M4's `pkPrime_of_steps`. So the three internal statements are exactly what T1 ne
 
 Total 7,500–14,500, inside §17.2's 8,000–15,000 for C5b. C5b-2 carries the risk (survey risks 1–2).
 
+**Update (2026-12-15):** with amendment B adopted, C5b-2's and C5b-3's estimates and stop rules are restated in
+§18.14: 6,700 and 4,550.
+
 ### 18.5 Rule 9c table
 
 | input of T1 | kind |
@@ -3831,14 +3834,12 @@ comes with C5b-3.
 **Checks run:** `lake build Risch` (6,235 jobs), `check_lemma_map.py --text-only`, `check_imports.py`, `preflight.sh`,
 all passed.
 
-### 18.10 Proposed amendment B: a shorter proof of §10.4's steps 2–4 (draft, 2026-12-15; not adopted)
+### 18.10 Amendment B: a shorter proof of §10.4's steps 2–4 (adopted with changes by the lead, 2026-12-15; §18.14)
 
-**Status.** Proposed by the C5b-2 build session; awaiting the checks the lead asked for (2026-12-15):
-- (1) this full text;
-- (2) where HC4 is still used, with a search for a counterexample if nowhere (§18.11);
-- (3) an independent review by a fresh top-level session (§18.12).
-
-Until all three are done, C5b-2 follows §10. T1's signed-off text, HC4 included, is unchanged either way.
+**Status.** Proposed by the C5b-2 build session, 2026-12-15. The lead asked for three checks: (1) this full text,
+(2) HC4's usage with a counterexample search (§18.11), and (3) an independent top-level review. The review
+(`notes/reviews/2026-12-adr65-amendB-review.md`) recommended adopting B with changes M1 and M2. The lead accepted, and
+the changes are applied: B.4a (M1) and §18.14 (M2, L1–L3). T1's signed-off text, HC4 included, is unchanged.
 
 **Why.** §10.4's steps 2–3 count the zeros of each tube's norm. That uses Lemma C6 (HC4: each reduced tube is a DVR),
 C6′ (zeros of a tube norm are places, through O5's completion splitting) and C7. A read-only survey (2026-12-15) found
@@ -3968,7 +3969,36 @@ Let `ℂ_p` be the completed algebraic closure. Take a finite place `v` with `E(
 - `ψ̂ = ψ̂ε₀ + ψ̂(1 − ε₀)`, so by B2.4 and B3.7 `t^{Nd}` divides every coordinate of `ψ̂ mod p`: (3C).
 - Step 4 is §10.4's (M4's `eq_zero_of_dvd_comp`, `eq_C_mul_of_dvd_comp`). It uses (1C) and `δᵢ ≥ 1` for `i ≥ 1`
   (HC1).
-- Steps 5–7 are unchanged. Step 5's branch is `ι₀` (B1.4–B1.5), and Lemma C9's idempotent is `ε₀`.
+- Steps 5–7 go through with the three replacements of B.4a (review M1; v1 said "unchanged", which was wrong). Step
+  5's branch is `ι₀` (B1.4–B1.5), and Lemma C9's idempotent is `ε₀`.
+
+#### B.4a What steps 5–7 took from Lemma C6′, and where B supplies it (review M1)
+
+§10.4's steps 5–7 used three facts that came, in §10, from Lemma C6′'s identification of zeros with places, and in M4
+from the point identity under `SmoothCp`. Under B they come from B's own lemmas.
+
+- **(i) Step 5: `ord_{t₀}ψ′ = N·ord_{t₀}W` at every `t₀` of the open disc.** Here `ψ′ := ι₀(ψ̂)/c` and
+  `W(s) := u_x(x_A + s)`. This is the hypothesis of M4's `dvd_of_orderAt_le`, which gives `ψ′ = u·Wᴺ`.
+  - By (4C), `ψ′ ≡ s^{Nd}` mod `p`. So by `weierstrass_count'`, `ψ′` has exactly `Nd` zeros in the disc, counted with
+    multiplicity.
+  - `u_x = ∏_v charpoly(x | O/v)^{E(v)}` has degree `d` (`d_eq`).
+  - By B3.4, the values `χ(x)` over all `(v, χ)` with `E(v) > 0` are pairwise distinct. So each `t₀ = χ(x) − x_A` is a
+    root of `W` of multiplicity exactly `E(v)`, and `W` has no other roots.
+  - By B3.5, `ord_{t₀}ψ′ ≥ N·E(v) = N·ord_{t₀}W` at each of them.
+  - Both totals are `Nd`. So equality holds at every root of `W`, and `ψ′` has no other zeros in the disc.
+- **(ii) Step 6: the branches over `x_A` other than `A`'s.** Each such branch `ι` at `s = 0` is a character of
+  `O/(x − x_A)` other than `χ_A`. Its kernel contracts to a maximal ideal `≠ 𝔪_A` containing `x − x_A`, so it kills
+  `J`.
+  - By B2.3, `ψ ∈ J^{Nd}`, so `ι(ψ) ∈ s^{Nd}·Ω⟦s⟧`, and likewise `ι(ψ/c − (x − x_A)^{Nd})`.
+  - `wᵢ*` is regular there (HC6).
+  - Step 6's residue at those branches therefore vanishes with no identification of branches with places. Lemma C4
+    (`trace_eq_sum_branches`) is stated over distinct embeddings.
+- **(iii) Step 7: `W = sᵈ ⇒ E = d·A`.**
+  - If `W = sᵈ`, then every `t₀` is 0, so `χ(x) = x_A` for every `(v, χ)` with `E(v) > 0`.
+  - By B3.3, `χ(g) = ι₀(ĝ)(0) = χ_A(g)` (B1.5) for every `g ∈ O_(p)`. So `χ = χ_A`, `v = vA` and `f_v = 1`.
+  - `E` is affine (`hEaff`) and `Σ E(v)f_v = d`, so `E = d·A`.
+
+**Cost:** 150–300 lines, in C5b-3 (§18.14).
 
 #### B.5 Where each hypothesis is used in T1's proof under amendment B
 
@@ -3993,16 +4023,7 @@ HC4 being unused is the red flag the lead named. §18.11 treats it.
 - Lemmas C6 and C6′ and obligation O5 leave T1's proof.
 - §10.2's HC4 stays in T1's signed text (lead, 2026-12-15).
 
-**Estimate (if adopted).**
-
-| piece | lines |
-|---|---|
-| B.0 | 600–1,200 |
-| B.1 | 600–1,200 |
-| B.2 | 500–1,000 |
-| B.3 | 1,000–2,000 |
-| B.4 | 300 |
-| **total** | **3,000–5,700** (stop rule 9,100 unchanged) |
+**Estimate.** Superseded by §18.14 (review M2: B.1 and B.3 are shared by I2 and I3).
 
 ### 18.11 Amendment B, item (2): HC4 is unused; search for a counterexample (2026-12-15)
 
@@ -4045,6 +4066,24 @@ reduction elsewhere (formal group, `v(x) ≥ 1 > 1/(p−1)`). HC10 is exactly "�
 - **Arithmetic check:** Cantor's arithmetic reproduces known orders before the search (`t0.gp`). On `y² = x³ + 1` they
   are `6, 3, 3`. On `y² = x⁵ + 1` they are `10, 5`. A non-torsion difference on the rank-2 curve `y² = x³ + 17` gives
   `0` (`t0.gp`).
+
+**The general reason (review L3; recorded from the review's §3.1).** For `k = ℚ` and odd `p`, the statement without
+HC4 also follows from standard arithmetic geometry. The literature citations are given from memory and are
+**unverified** against the sources: Lipman's resolution, Raynaud's theorem on `Pic⁰` of a regular model and the Néron
+model, and the remark that Chabauty–Coleman's local arguments need only a smooth residue disc (as in
+Katz–Zureick-Brown).
+1. HC2 makes `Spec O_(p) → 𝔸¹_{ℤ_(p)}` finite and flat. HC10 says its fibre over `x̄_A` has a length-one factor `𝔽_p` at
+   `Ā`, so the map is étale there and `Spec O_(p)` is smooth over `ℤ_(p)` at `Ā`.
+2. Take a proper flat model containing `Spec O_(p)`, and resolve it to a regular model without changing the smooth
+   locus (Lipman).
+3. By HC7, the closures of `A` and of `E` meet the special fibre only at `Ā`. So `𝒪(Ē − d·Ā)` is trivial on every
+   component, and its class lies in the kernel of reduction `J¹(ℚ_p)` of the Néron model (Raynaud).
+4. `J¹(ℚ_p)` is the formal group's group of points, which is torsion-free for `p ≥ 3`.
+5. So `N·(E − d·A) ~ 0` forces `E ~ d·A`. Then HC9 gives `ℓ(d·A) = 1`, so `E = d·A`, against HC8.
+
+Good reduction elsewhere on the special fibre is never used. Amendment B is the explicit, local form of this argument.
+The review also ran a `d = 2` search on genus 2 and 3, with a positive control: 0 torsion in 1,044 HC4-failing
+divisors, and 84+ hits in the control (review §3.2).
 
 **Reading.** No counterexample was found. The control finds torsion as soon as A's tube condition HC10 is dropped,
 including 32 cases where HC6 still holds. That is consistent with amendment B: the local condition at Ā, not global
@@ -4095,3 +4134,47 @@ review before choosing a route. All of it is proved, with no `sorry` and clean a
 - Amendment B would do it by B.1–B.3; §10 by Lemmas C5, C6, C6′ and C7.
 
 `lake build Risch` succeeds (6,240 jobs). Lemma map rows RISCH-0065-30 and -31 are added.
+
+### 18.14 Amendment B adopted with changes (lead, 2026-12-15): what was changed, and C5b-2/C5b-3 re-planned
+
+**Review.** An independent top-level review, `notes/reviews/2026-12-adr65-amendB-review.md`. Its REPORT.md is copied
+verbatim there, and the provenance check passed. The verdict is "adopt B with changes (M1, M2)". The lead accepted it
+and asked for the following changes, all applied:
+- **M1:** B.4a (§18.10) supplies the three facts steps 5–7 took from C6′:
+  - (i) step 5's order equality, from B3.4–B3.5, the Weierstrass count of `ψ′` and (4C);
+  - (ii) step 6's other branches, from B2.3's `J^{Nd}`;
+  - (iii) `W = sᵈ ⇒ E = d·A`, from B3.3.
+- **M2:** B.1 and B.3 become standalone lemmas, shared by I2 and I3 (below). The estimates and stop rules are
+  restated (below).
+- **L1** (the lead left it to the build session): **keep the table algebra.** `TabAlg`/`Table` are built and tested,
+  with the identities proved in about 320 lines (§18.13). The tensor-product form would need `O_(p)` as a
+  `ℤ_(p)[x]`-algebra, which does not exist in the code. The table form is also the one `fibMul`, `checkTube` and
+  `checkSep` are stated in.
+- **L2:** the plumbing is done as needed:
+  - `χ(c)` is a root of `charpolyAt v c` directly from `χ`, without M4's `OverPlC`;
+  - the count of embeddings of `O/v` into `ℂ_p` (Mathlib's `AlgHom` count for a separable extension);
+  - `orderAt` of a sum is at least the minimum;
+  - `orderAt(p^a·f) = orderAt f`.
+- **L3:** the Néron-model argument is recorded in §18.11, with its literature citations marked unverified.
+
+**Shared lemmas (M2)**, stated from T1's hypotheses, with no `φ`:
+
+| lemma | content | built in | used by |
+|---|---|---|---|
+| **B-A** (B1.1–B1.5) | `ε₀ ∈ 𝒜_R` idempotent, `≡ ε̄` mod `(p, t)`; `ι₀ : 𝒜_R → ℤ_p⟦t⟧` a ring homomorphism with `ûε₀ = ι₀(û)ε₀`; `ι₀(ŵᵢ)(0) = aᵢ` | C5b-2 | I2 (B.2, B.3); I3 (step 5's branch, Lemma C9, U1) |
+| **B-J** (B2.1–B2.3) | `F` reduced; `g ∈ J ⇒ ĝ(1 − ε₀) ∈ t·𝒜_L`; for any `ψ` with `ψ ∈ P^{Nd}` at every `P ≠ A` over `x_A`, `ψ ∈ J^{Nd}` | C5b-2 | I2 (B2.4); I3 (B.4a (ii)) |
+| **B-P** (B3.1–B3.4) | for `v` with `E(v) > 0` and `χ : O → ℂ_p` with kernel `v`: the disc bounds, `χ(g) = ι₀(ĝ)(t₀)`, and distinct `(v, χ)` give distinct `t₀` | C5b-2 | I2 (B3.6); I3 (B.4a (i), (iii)) |
+| **B-Z** (B3.5–B3.6) | for any `ψ ∈ O_(p)` with `ord_v ψ ≥ N·E(v)` at every finite `v`: `Σ_{t₀ ∈ 𝔪} orderAt_{t₀} ι₀(ψ̂) ≥ N·d` | C5b-2 | I2 (B3.7); I3 (B.4a (i)) |
+
+**Re-estimate and stop rules (×1.3 on the upper end, as in D-C5b-0).**
+
+| part | content | estimate | stop rule (was) |
+|---|---|---|---|
+| C5b-1 | built: 517 lines (§18.9) | — | 5,850 (unchanged; met) |
+| **C5b-2** | the shared setting and step 4, built: 644 lines (§18.13); B-A 600–1,200; B-J 500–1,000; B-P and B-Z 1,000–2,000; I2's assembly 300 | **3,050–5,150** | **6,700** (was 9,100) |
+| **C5b-3** | step 5 with B.4a (i) (M4's `dvd_of_orderAt_le` and `Step56*` reused); Lemma C9 and U1 from B-A; step 6 with B.4a (ii) and Lemmas C3, C4; B.4a (iii); T1's assembly (in the draft) | **1,700–3,500** | **4,550** (was 3,900) |
+
+C5b's total is now 5,300–9,200 lines, against 7,500–14,500 at D-C5b-0.
+
+**Next:** build C5b-2 on route B. In order: B-A, then B-J and B-P/B-Z, then I2 (`ck_step234`) from these and
+`step4_main`.
