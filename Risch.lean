@@ -880,6 +880,7 @@ import Risch.GC.C5b.BJ
 import Risch.GC.C5b.BJ2
 import Risch.GC.C5b.BJ3
 import Risch.GC.C5b.BP
+import Risch.GC.C5b.BP2
 import Risch.GC.Diag
 import Risch.GC.DiagPoly
 import Risch.GC.ChainProd
