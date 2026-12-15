@@ -1,4 +1,5 @@
 import Risch.GC.C5b.BP2
+import Risch.AlgC.M4.Weierstrass
 
 /-!
 # ADR 0065 C5b-2, amendment B, shared lemma B-Z (B3.5–B3.7): the zero count in A's tube
@@ -164,5 +165,94 @@ theorem exists_nat_mul_mem_pow (v : HeightOneSpectrum (Risch.GC.K.OC C)) :
       · rw [Subring.coe_add, Subring.coe_mul, Subring.coe_mul, hx'e, hy'e]; push_cast; ring
 
 end Zp
+
+section Order
+
+variable {p : ℕ} [Fact p.Prime]
+
+theorem one_le_orderAt (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (f : PowerSeries ℤ_[p]) (hf : evAt t₀ ht f = 0) :
+    1 ≤ Risch.AlgC.M4.orderAt t₀ f :=
+  PowerSeries.one_le_order_iff_constCoeff_eq_zero.2 hf
+
+theorem orderAt_add_ge (t₀ : ℂ_[p]) (ht : ‖t₀‖ < 1) (f g : PowerSeries ℤ_[p]) :
+    min (Risch.AlgC.M4.orderAt t₀ f) (Risch.AlgC.M4.orderAt t₀ g) ≤ Risch.AlgC.M4.orderAt t₀ (f + g) := by
+  simp only [Risch.AlgC.M4.orderAt]
+  rw [Risch.AlgC.M4.recentre_add t₀ ht]
+  exact PowerSeries.min_order_le_order_add _ _
+
+theorem orderAt_natCast (t₀ : ℂ_[p]) (m : ℕ) (hm : m ≠ 0) : Risch.AlgC.M4.orderAt t₀ (m : PowerSeries ℤ_[p]) = 0 := by
+  have hm' : (Polynomial.C (m : ℤ_[p]) : ℤ_[p][X]) ≠ 0 := by
+    rw [Ne, Polynomial.C_eq_zero]; exact_mod_cast hm
+  have := Risch.AlgC.M4.orderAt_coe t₀ _ hm'
+  rw [Polynomial.coe_C, map_natCast, Polynomial.map_C, Polynomial.rootMultiplicity_C] at this
+  exact_mod_cast this
+
+end Order
+
+section Points
+
+variable (R : Risch.GC.K.DegOnePrime ℚ) [Fact R.p.Prime] (σ : ℚ →+* ℚ_[R.p]) (hR : R.Realizes σ)
+  {C : Curve ℚ} [Fact (Irreducible C.toPolyK)] {B Bi : OrderBasis ℚ} {mc mci : MaxCert ℚ} {δ : List ℤ}
+  (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (hgood : Risch.GC.C5.goodRedC R.p C B mc Bi mci δ = true)
+  (xA : ℚ) (hxA : ‖σ xA‖ ≤ 1)
+  (χ : Risch.GC.K.OC C →+* ℂ_[R.p]) (t₀ : ℂ_[R.p]) (ht : ‖t₀‖ < 1)
+  (hχx : χ (algebraMap (Polynomial ℚ) (Risch.GC.K.OC C) X) = Risch.AlgC.M4.embC σ xA + t₀)
+  (ι₀ : TabAlg (tabZp hA hgood σ xA hxA) →+* PowerSeries ℤ_[R.p]) (ε₀ : TabAlg (tabZp hA hgood σ xA hxA))
+  (hι : ∀ u, u * ε₀ = ι₀ u • ε₀) (hε : chiHat R σ hA hgood xA hxA χ t₀ ht hχx ε₀ = 1)
+
+include hι hε in
+theorem evAt_iota (u : TabAlg (tabZp hA hgood σ xA hxA)) :
+    evAt t₀ ht (ι₀ u) = chiHat R σ hA hgood xA hxA χ t₀ ht hχx u := by
+  have h := congrArg (chiHat R σ hA hgood xA hxA χ t₀ ht hχx) (hι u)
+  rw [map_mul, hε, mul_one, chiHat_smul, hε, mul_one] at h
+  exact h.symm
+
+theorem InB_coordO (z : Risch.GC.K.OC C) : InB C B (z : FF C) fun i => TabAlg.coord (coordO hA z) i :=
+  Classical.choose_spec (exists_InB C (checkMax_of_accept hA) z)
+
+theorem chiHat_hatS (f : zpO R σ hA hgood) :
+    chiHat R σ hA hgood xA hxA χ t₀ ht hχx (hatS R σ hA hgood xA hxA f) = χ f :=
+  chiHat_psiHat R σ hA hgood xA hxA χ t₀ ht hχx f _ (InB_coordO hA f) fun i => f.2 i
+
+include hι hε in
+/-- **Z3**: on `(v ∩ O_(p))^k`, `ord_{t₀} ι₀(ĝ) ≥ k`. -/
+theorem le_orderAt_pow (v : HeightOneSpectrum (Risch.GC.K.OC C)) (hχv : ∀ g ∈ v.asIdeal, χ g = 0) :
+    ∀ (k : ℕ) (f : zpO R σ hA hgood), f ∈ (v.asIdeal.comap (zpO R σ hA hgood).subtype) ^ k →
+      (k : ℕ∞) ≤ Risch.AlgC.M4.orderAt t₀ (ι₀ (hatS R σ hA hgood xA hxA f)) := by
+  intro k
+  induction k with
+  | zero => intro f _; simp
+  | succ k ih =>
+    intro f hf
+    rw [pow_succ] at hf
+    refine Submodule.mul_induction_on hf (fun x hx y hy => ?_) (fun x y hx hy => ?_)
+    · rw [RingHom.map_mul, RingHom.map_mul, Risch.AlgC.M4.orderAt_mul t₀ ht]
+      have h1 := ih x hx
+      have h2 : 1 ≤ Risch.AlgC.M4.orderAt t₀ (ι₀ (hatS R σ hA hgood xA hxA y)) := by
+        refine one_le_orderAt t₀ ht _ ?_
+        rw [evAt_iota R σ hA hgood xA hxA χ t₀ ht hχx ι₀ ε₀ hι hε, chiHat_hatS]
+        exact hχv _ hy
+      push_cast
+      exact add_le_add h1 h2
+    · beta_reduce at hx hy ⊢
+      rw [RingHom.map_add, RingHom.map_add]
+      exact le_trans (le_min hx hy) (orderAt_add_ge t₀ ht _ _)
+
+set_option maxHeartbeats 1000000 in
+include hι hε in
+/-- **B3.5**: `ψ ∈ v^k` (and `p`-integral) gives `ord_{t₀} ι₀(ψ̂) ≥ k`. -/
+theorem le_orderAt_psi (v : HeightOneSpectrum (Risch.GC.K.OC C)) (hχv : ∀ g ∈ v.asIdeal, χ g = 0) (k : ℕ)
+    (ψ : zpO R σ hA hgood) (hψ : (ψ : Risch.GC.K.OC C) ∈ v.asIdeal ^ k) :
+    (k : ℕ∞) ≤ Risch.AlgC.M4.orderAt t₀ (ι₀ (hatS R σ hA hgood xA hxA ψ)) := by
+  obtain ⟨m, hm, f', hf', hf'e⟩ := exists_nat_mul_mem_pow R σ hA hgood v k ψ hψ
+  have h := le_orderAt_pow R σ hA hgood xA hxA χ t₀ ht hχx ι₀ ε₀ hι hε v hχv k f' hf'
+  have hf'eq : f' = (m : zpO R σ hA hgood) * ψ := Subtype.ext (by rw [hf'e, Subring.coe_mul, Subring.coe_natCast])
+  have hmap : ι₀ (hatS R σ hA hgood xA hxA ((m : zpO R σ hA hgood) * ψ)) =
+      (m : PowerSeries ℤ_[R.p]) * ι₀ (hatS R σ hA hgood xA hxA ψ) := by
+    rw [RingHom.map_mul, RingHom.map_mul, map_natCast (hatS R σ hA hgood xA hxA), map_natCast ι₀]
+  rw [hf'eq, hmap, Risch.AlgC.M4.orderAt_mul t₀ ht, orderAt_natCast t₀ m hm, zero_add] at h
+  exact h
+
+end Points
 
 end Risch.GC.C5b
