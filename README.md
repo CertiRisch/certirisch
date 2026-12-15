@@ -51,8 +51,11 @@ under the algebraic independence of constants such as `log 2` and `e^{√2}`
 ### Not covered
 
 - Algebraic integrands on curves of genus 0, such as `√(x² + 1)`.
-- Singular plane curves. These are in progress (ADR 0065, class C). Its first stage, C1, is done:
-  integral bases, and an exact decision of absolute irreducibility.
+- Singular plane curves. These are in progress (ADR 0065, class C). Stages C1–C4 are on `main`:
+  integral bases with an exact decision of absolute irreducibility (C1), places (C2), Hermite
+  reduction on the integral basis (C3), and residues with the residue-free path (C4). The decision
+  procedure's remaining stages and its completeness theorem (C5–C6) and the expression front end
+  (C7) are not built, so no singular-curve input is answered yet.
 - Mixed algebraic–transcendental towers, such as `√x` inside `exp` or `log`.
 - Trigonometric functions mixed with `exp`/`log` of `x`.
 - Radical constants beyond the proved part of N1: the signed completeness theorem for them is
@@ -154,8 +157,9 @@ its scope, and refusals that mean what they say. The answers hold in every reali
 `x′ = 1` on the curve). There are no conditional hypotheses on this side.
 
 The algebraic integrator's realization-based claims (milestones 1–4: every answer holds in every
-realization of the curve, `CompleteOn`/`CompleteOn2`) are proved. Their non-vacuity (a concrete
-realization, `ℂ(z, Y)` with `Y` a branch of `y`) is pending ADR 0067.
+realization of the curve, `CompleteOn`/`CompleteOn2`) are proved, and they are not vacuous: concrete
+realizations (`ℂ(z, Y)` with `Y` a branch of `y`) exist for all inputs in milestones 1–3's scopes (and
+the S3 part of milestone 4's); class-P inputs await A8-B′ (ADR 0067).
 
 In every milestone the integrand is `(Σ numᵢ(x)·yⁱ)/den(x)` with `den ≠ 0`, on a curve over `ℚ`.
 The curve is superelliptic in milestones 1–3; milestone 4 adds smooth plane curves.
