@@ -4072,3 +4072,26 @@ hyperelliptic models only.
 > - (iii) Do steps 5–7 (§10.4) still go through with `ι₀`/`ε₀` from B.1 in place of Lemma C5's?
 >
 > Grade findings High/Medium/Low, and end with a verdict: adopt B, adopt B with changes, or keep §10.
+
+### 18.13 C5b-2: what both routes share, built while the review runs (2026-12-15)
+
+The lead asked for this on 2026-12-15: build only the parts §10's route and amendment B both need, and wait for the
+review before choosing a route. All of it is proved, with no `sorry` and clean axioms. It is 644 library lines.
+
+| piece | Lean | file |
+|---|---|---|
+| step 4: (3C) and (1C) give I2's conclusion (4C) | `step4_main` (with `delta_facts`) | `Step4.lean` |
+| the algebra of a multiplication table: a `CommRing` from the identities, and base change along ring maps | `IsTab`, `Table`, `TabAlg`, `TabAlg.map` | `TabAlg.lean` |
+| C1's table over `ℚ[x]`: `w₀ = 1`, identities by linear independence, coordinates unique and multiplicative | `tab1`, `elemR_zero`, `coord_unique`, `InB_mul`, `InB_one` | `CTab.lean` |
+| HC2 from `goodRedC`: every table entry is `p`-integral | `table_den` | `RedInt.lean` |
+| `Ô` over `ℤ_p⟦t⟧` at `x = x_A + t`, its reduction over `𝔽_p⟦t⟧`, `ψ̂`, and the bridge to step 4 | `evL`, `shiftZp`, `tabZp`, `tabFp`, `psiHat`, `red_shiftZp`, `dvd_resPoly_of_red` | `ZpTab.lean` |
+
+**Tests** (`Test/Adr65C5b.lean`, 39 s in total):
+- a Gaussian-integer table: `(1+i)(1−i) = 2`, `i² = −1`, and `(1+i)² ≡ 0` after base change to `𝔽₂`;
+- a non-commutative table that `decide` rejects (negative control).
+
+**Left until the route is chosen.**
+- What remains of I2 is producing (3C), i.e. divisibility by `t^{Nd}` in every tube.
+- Amendment B would do it by B.1–B.3; §10 by Lemmas C5, C6, C6′ and C7.
+
+`lake build Risch` succeeds (6,240 jobs). Lemma map rows RISCH-0065-30 and -31 are added.
