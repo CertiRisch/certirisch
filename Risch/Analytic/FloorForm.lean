@@ -1,4 +1,6 @@
 import Risch.Analytic.Rioboo
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # ADR 0069 stage A6d-1b: the floor-and-period formula for the trig route
@@ -251,7 +253,27 @@ theorem floorForm_hasDerivAt {q : ℚ} (hq : 0 < q) {H h f : ℝ → ℝ} (hH : 
 /-- **A6d-1b-L.** An antiderivative of `h` with `|h t| ≤ M/(1 + t²)` has limits at `±∞`. -/
 theorem tendsto_of_bound {H h : ℝ → ℝ} (hH : ∀ t, HasDerivAt H (h t) t) (hc : Continuous h) {M : ℝ}
     (hb : ∀ t, |h t| ≤ M / (1 + t ^ 2)) : ∃ Lm Lp, Tendsto H atBot (𝓝 Lm) ∧ Tendsto H atTop (𝓝 Lp) := by
-  sorry
+  have hint : MeasureTheory.Integrable h := by
+    refine (integrable_inv_one_add_sq.const_mul M).mono' hc.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun t => ?_)
+    rw [Real.norm_eq_abs]
+    calc |h t| ≤ M / (1 + t ^ 2) := hb t
+      _ = M * (1 + t ^ 2)⁻¹ := div_eq_mul_inv _ _
+  exact ⟨_, _, MeasureTheory.tendsto_limUnder_of_hasDerivAt_of_integrableOn_Iic (a := 0)
+      (fun x _ => hH x) hint.integrableOn,
+    MeasureTheory.tendsto_limUnder_of_hasDerivAt_of_integrableOn_Ioi (a := 0) (fun x _ => hH x) hint.integrableOn⟩
+
+/-- `floorForm` steps by `P` over one period `2π/q`. -/
+theorem floorForm_period {q : ℚ} (hq : 0 < q) (H : ℝ → ℝ) (Lm P : ℝ) (x : ℝ) :
+    floorForm H Lm P q (x + 2 * Real.pi / q) = floorForm H Lm P q x + P := by
+  have hq' : (q : ℝ) ≠ 0 := by exact_mod_cast hq.ne'
+  have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
+  have harg : (q : ℝ) * (x + 2 * Real.pi / q) / 2 = q * x / 2 + Real.pi := by field_simp
+  have hfl : ((q : ℝ) * (x + 2 * Real.pi / q) + Real.pi) / (2 * Real.pi) =
+      (q * x + Real.pi) / (2 * Real.pi) + 1 := by field_simp; ring
+  simp only [floorForm, harg, hfl, Real.cos_add_pi, neg_eq_zero, Int.floor_add_one, Int.cast_add, Int.cast_one,
+    Real.tan_periodic (q * x / 2)]
+  ring
 
 open Risch.Analytic.A5b Risch.Trig Risch.Route Risch.M2I in
 /-- **A6d-1b-T (the trig `direct` answers).** For `routeTrig3`'s `direct` `integral` answer on `ℚ(x)` with `q > 0`, `e`
@@ -270,7 +292,52 @@ theorem trig_floor (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigP
       (∀ a b : ℝ, ∫ x in a..b, (cvalL L e x).re =
         floorForm H Lm (Lp - Lm) p.q b - floorForm H Lm (Lp - Lm) p.q a) ∧
       ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi / p.q, (cvalL L e x).re = Lp - Lm := by
-  sorry
+  have hq' : (0 : ℝ) < p.q := by exact_mod_cast hq
+  have hpi : 0 < Real.pi := Real.pi_pos
+  obtain ⟨hF, -⟩ := trig_family_exists pr pr2 e p hp rc o h c hc hr Set.univ L D (fun s _ => hk s)
+  set f : ℝ → ℝ := fun x => (cvalL L e x).re with hfdef
+  have hfc : Continuous f := continuous_iff_continuousAt.2 fun x =>
+    Complex.continuous_re.continuousAt.comp ((hF x trivial).continuousAt.comp Complex.continuous_ofReal.continuousAt)
+  set g : ℝ → ℝ := fun t => realValAt t p.et with hgdef
+  have hgc : Continuous g := continuousOn_univ.1
+    (integrand_continuousOn p.et isOpen_univ fun s _ => hcond s)
+  -- the pullback, off the chart points
+  have hpull : ∀ x, Real.cos (p.q * x / 2) ≠ 0 →
+      f x = g (Real.tan (p.q * x / 2)) * (p.q / 2 * (1 + Real.tan (p.q * x / 2) ^ 2)) := fun x hcos => by
+    have := trig_pullback pr pr2 e p hp rc o h c hc hr ho L (D x) (hk x) hcos (hcond _)
+    simp only [hfdef, hgdef, this, Complex.ofReal_re]
+  -- the bound `|g t| ≤ M/(1 + t²)`
+  obtain ⟨C, hC⟩ := (isCompact_Icc (a := -(Real.pi / p.q)) (b := Real.pi / p.q)).exists_bound_of_continuousOn
+    hfc.continuousOn
+  have hbound : ∀ t, |g t| ≤ 2 * C / p.q / (1 + t ^ 2) := by
+    intro t
+    set x := 2 * Real.arctan t / p.q with hx
+    have hqx : (p.q : ℝ) * x / 2 = Real.arctan t := by rw [hx]; field_simp
+    have hcos : Real.cos (p.q * x / 2) ≠ 0 := by rw [hqx]; exact (Real.cos_arctan_pos t).ne'
+    have htan : Real.tan (p.q * x / 2) = t := by rw [hqx, Real.tan_arctan]
+    have hxI : x ∈ Set.Icc (-(Real.pi / p.q)) (Real.pi / p.q) := by
+      have h1 := Real.neg_pi_div_two_lt_arctan t
+      have h2 := Real.arctan_lt_pi_div_two t
+      rw [hx]; constructor
+      · rw [le_div_iff₀ hq', neg_mul, div_mul_cancel₀ _ hq'.ne']; linarith
+      · rw [div_le_div_iff_of_pos_right hq']; linarith
+    have hfx := hpull x hcos
+    rw [htan] at hfx
+    have hpos : 0 < (p.q : ℝ) / 2 * (1 + t ^ 2) := by positivity
+    have hgt : g t = f x / ((p.q : ℝ) / 2 * (1 + t ^ 2)) := by rw [hfx]; field_simp
+    rw [hgt, abs_div, abs_of_pos hpos, div_le_div_iff₀ hpos (by positivity)]
+    have hfC := hC x hxI
+    rw [Real.norm_eq_abs] at hfC
+    have hk' : 2 * C / p.q * ((p.q : ℝ) / 2 * (1 + t ^ 2)) = C * (1 + t ^ 2) := by field_simp
+    rw [hk']
+    exact mul_le_mul_of_nonneg_right hfC (by positivity)
+  obtain ⟨Lm, Lp, hm, hpl⟩ := tendsto_of_bound hH hgc hbound
+  have hd := floorForm_hasDerivAt hq hH hm hpl hfc hpull
+  refine ⟨Lm, Lp, hm, hpl, hd, fun a b => ?_, fun x₀ => ?_⟩
+  · exact intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x) (hfc.intervalIntegrable _ _)
+  · rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x) (hfc.intervalIntegrable _ _),
+      floorForm_period hq]
+    ring
 
 /-- **D-OS.** A polynomial's contribution to `arctan`'s change along `ℝ`: `±1` for odd degree (the leading coefficient's
 sign), `0` otherwise. -/
