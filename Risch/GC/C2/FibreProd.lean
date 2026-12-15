@@ -135,6 +135,37 @@ def fibreC2 (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ) (B
     let NC := emaxOf F (thetaCurve C.n mc u) π * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) + 3
     fibreTr C B mc u (fibreP F S (thetaCurve C.n mc u) π (NC + 1)) NC
 
+/-- `fibreC2` with the fibre's factorization done once (amendment D, G1b): `emaxOf` and `fibreP` factor the same
+polynomial; here the factor list gives both the precision and the places. Equal to `fibreC2` (`fibreC2_eq_F`). -/
+def fibreC2F (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ) (B : OrderBasis ℚ) (mc : MaxCert ℚ)
+    (π : PQ) : Risch.GC.K.FibreWK ℚ W :=
+  match thetaAt C.n mc π with
+  | none => ⟨π, [], []⟩
+  | some u =>
+    let k := (normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree
+    if π.natDegree ≤ 1 then
+      let gs := Risch.AlgC.factorQ (fibAtQ (thetaCurve C.n mc u) (-π.coeff 0))
+      let NC := (gs.map (·.2)).foldl max 1 * k + 3
+      fibreTr C B mc u ⟨π, gs.map (placeQP S (thetaCurve C.n mc u) π (NC + 1)),
+        Risch.AlgC.M1.sepsOf (gs.map fun ge => Risch.AlgC.M1.coordsQ (thetaCurve C.n mc u).n ge.1)⟩ NC
+    else if h : 2 ≤ π.natDegree ∧ Risch.NumField.checkIrrZ π (Risch.AlgC.zcertOf π) = true then
+      haveI := Risch.NumField.fact_irreducible_of_checkIrrZ π h.1 (Risch.AlgC.zcertOf π) h.2
+      let gs := (F (Risch.NumField.nfParams π h.1)).factor
+        (fibAtNF (P := Risch.NumField.nfParams π h.1) (thetaCurve C.n mc u))
+      let NC := (gs.map (·.2)).foldl max 1 * k + 3
+      fibreTr C B mc u ⟨π, gs.map (placeNFP S (thetaCurve C.n mc u) π (NC + 1)),
+        Risch.AlgC.M1.sepsOf (gs.map fun ge => Risch.AlgC.M1.coordsNF (thetaCurve C.n mc u).n ge.1)⟩ NC
+    else fibreTr C B mc u ⟨π, [], []⟩ (1 * k + 3)
+
+/-- **G1b.** Compiled code runs `fibreC2F` for `fibreC2`; proofs keep `fibreC2`. -/
+@[csimp] theorem fibreC2_eq_F : @fibreC2 = @fibreC2F := by
+  funext W F S C B mc π
+  unfold fibreC2 fibreC2F
+  split
+  · rfl
+  · simp only [emaxOf, fibreP, fibreQP, fibreNFP]
+    split_ifs <;> rfl
+
 /-- **C2 at a finite fibre: the producer's fibre always passes `checkFibreK`.** -/
 theorem checkFibre_fibreC2 (F : FactorDeliverable) (S : IrrCertSystem ℚ W) {C : Curve ℚ}
     [Fact (Irreducible C.toPolyK)] {B : OrderBasis ℚ} {mc : MaxCert ℚ} (hB : checkMax C B mc = true)
