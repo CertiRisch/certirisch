@@ -1163,7 +1163,7 @@ draft A6e-1 for sign-off.
 ## 18. Stage A6e-1: draft v1 (2026-12-15), for sign-off
 
 Draft: `notes/research/analytic-model/adr69/DraftA6e1.lean` (branch `adr69-a6e1`). It type-checks against `main`
-with item 1 (`adr69-impr`); its `sorry`s are the fifteen statements below; its nine tests are proved.
+with item 1 (`adr69-impr`); its `sorry`s are the fifteen statements below; its ten tests are proved.
 
 ### 18.1 What the survey changed since §2
 
@@ -1250,7 +1250,7 @@ with item 1 (`adr69-impr`); its `sorry`s are the fifteen statements below; its n
 ### 18.5 Tests (in the draft, proved) and path tests (at the build)
 
 - **Proved in the draft:** `jumpLF_nil` (no terms, `⊥`), `jumpLF_one` (`2πi·c` is in), `exclLF_id` (`log z` excludes
-  `0`), `exclLF_none` (nothing excluded without a reason), `lvlFn_one`, `hypAlong_one` (`P = 1`, `Y = 1`),
+  `0`), `exclLF_pole` (`1/z` excludes `0`), `exclLF_none` (nothing excluded without a reason), `lvlFn_one`, `hypAlong_one` (`P = 1`, `Y = 1`),
   `hypAlong_zero_false` (`Y = 0` is no branch of `y² = 1`), and the control `exclLF_zero_term` (an identically zero log
   argument excludes all of `J`: why `hnz`).
 - **At the build:** a closed-form test of A6e-C on `1/(1 + z²)` and `1/z` (lattice elements `2πi·(±i/2)` and `2πi`);
@@ -1274,7 +1274,9 @@ with item 1 (`adr69-impr`); its `sorry`s are the fifteen statements below; its n
 5. **Path coverage.** The six entry points are the six headlines; each family's path test flows through the run, the
    family statement and A6e-C.
 6. **Stand-ins.** The path tests' dispatch and literal-input agreement, as A7's (recorded there); no new stand-in.
-7. **Failure-site table** (§18.7): `check_failure_sites.py` output below.
+7. **Failure-site table** (§18.7): `python3 scripts/check_failure_sites.py notes/decisions/0069-analytic-a6e-and-jumps.md
+   --section "18.7 Failure-site table" --draft notes/research/analytic-model/adr69/DraftA6e1.lean`: `failure-site check
+   passed (8 rows, …)`.
 8. **Mutation** (§18.8).
 9. **Corpus reach.** 192 corpus answers outside trig go through these six entry points (A7's count, ADR 0046); A6e-1
    gives each a form-(b) statement under its hypotheses; the path tests cover one per family. No new answers.
@@ -1300,7 +1302,10 @@ with item 1 (`adr69-impr`); its `sorry`s are the fifteen statements below; its n
 
 ### 18.8 Mutation
 
-MUTATION
+`python3 scripts/mutate_common.py notes/research/analytic-model/adr69/mutants-a6e1.json` (proofs on): exit 0, **6 of 6
+caught**: E1 D-LZ without the zero clause (`exclLF_id`), E2 D-LZ ignoring `V` (`exclLF_pole`, added for it), E3 D-LΛ
+without `2πi` and E6 D-LΛ always `⊥` (`jumpLF_one`), E4 D-HB with `Y² = −P` and E5 D-HB without the square
+(`hypAlong_one`). Output: `mut-a6e1.out`.
 
 ### 18.9 Size and stop rule
 

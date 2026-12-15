@@ -371,6 +371,17 @@ theorem jumpLF_one (c : ℂ) (U : ℂ → ℂ) : 2 * Real.pi * Complex.I * c ∈
 theorem exclLF_id : (0 : ℝ) ∈ exclLF 0 [(1, id)] (Set.Ioo (-1) 1) :=
   ⟨by norm_num, Or.inr ⟨(1, id), by simp, Or.inr (by simp)⟩⟩
 
+/-- D-LZ excludes poles of `V`: `1/z` excludes `0` with no log terms. -/
+theorem exclLF_pole : (0 : ℝ) ∈ exclLF (fun z => z⁻¹) [] (Set.Ioo (-1) 1) := by
+  refine ⟨by norm_num, Or.inl fun h => ?_⟩
+  have h0 : (((0 : ℝ) : ℂ)) = 0 := by simp
+  rw [h0] at h
+  have hc : ContinuousAt (fun z : ℂ => z * z⁻¹) 0 := continuousAt_id.mul h.continuousAt
+  have h1 : Tendsto (fun z : ℂ => z * z⁻¹) (𝓝[≠] 0) (𝓝 1) :=
+    tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun z hz => (mul_inv_cancel₀ hz).symm)
+  have := tendsto_nhds_unique h1 (hc.tendsto.mono_left nhdsWithin_le_nhds)
+  simp at this
+
 /-- D-LZ with no terms and an entire `V` is empty: nothing is excluded without a reason. -/
 theorem exclLF_none (J : Set ℝ) : exclLF (fun z => z) [] J = ∅ := by
   ext t
