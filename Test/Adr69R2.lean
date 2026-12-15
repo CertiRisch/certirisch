@@ -37,12 +37,12 @@ def chM : ChainW := .step (-(c' (1/2) * X')) (c' (1/2) * X' ^ 2 - c' (1/2)) (-1)
 def ptsN (l u : ℚ) (N : ℕ) : List ℚ := (List.range (N + 1)).map fun i => l + (u - l) * i / N
 def rwB : RootW := ⟨[Aq, c' 2 * X' ^ 2 - c' 4], [(0, 1/2), (0, -1/2)], [chP, chM]⟩
 /-- The honest certificate on `(1/2, 5/2)`, 512 pieces. -/
-def certB : RiobooCert := ⟨(0, 1), [], [rwB], 1/2, 5/2, ptsN (1/2) (5/2) 512, 30⟩
+def certB : RiobooCert := ⟨none, (0, 1), [], [rwB], 1/2, 5/2, ptsN (1/2) (5/2) 512, 30⟩
 
 /-- The checker on the run's own answer. -/
 def runCheck (cert : RiobooCert) (a b : ℚ) : Bool :=
   match integrateExpr eB with
-  | .ran _ _ _ (.integral c _) => checkRioboo eB c cert a b
+  | .ran _ o _ (.integral c _) => checkRioboo eB o.vals c cert a b
   | _ => false
 
 /-! ## The honest certificate is accepted -/
@@ -85,10 +85,14 @@ def runCheck (cert : RiobooCert) (a b : ℚ) : Bool :=
 integral of Bronstein's (2.14) is the real form with Rioboo's arguments read off the accepted certificate. -/
 theorem bronstein_definite (rc : RepCert) (o : RepOut) (h : repOf eB rc = .ok o)
     (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
-    (hr : integrateExpr eB = .ran rc o h (.integral c hc)) (hk : checkRioboo eB c certB 1 2 = true) :
+    (hr : integrateExpr eB = .ran rc o h (.integral c hc)) (hk : checkRioboo eB o.vals c certB 1 2 = true) :
     ∫ x in ((1 : ℚ) : ℝ)..((2 : ℚ) : ℝ), realValAt x eB =
-      realForm c (vFn certB) (uFn c certB) (sFn c certB) (fun rs α x => -atanSum (psOf c certB rs α) x) 2 -
-        realForm c (vFn certB) (uFn c certB) (sFn c certB) (fun rs α x => -atanSum (psOf c certB rs α) x) 1 := by
+      realForm c (vFn certB (gFn eB o.vals certB.gen)) (uFn c certB (gFn eB o.vals certB.gen))
+          (sFn c certB (gFn eB o.vals certB.gen))
+          (fun rs α x => -atanSum (psOf c certB rs α) (gFn eB o.vals certB.gen x)) 2 -
+        realForm c (vFn certB (gFn eB o.vals certB.gen)) (uFn c certB (gFn eB o.vals certB.gen))
+          (sFn c certB (gFn eB o.vals certB.gen))
+          (fun rs α x => -atanSum (psOf c certB rs α) (gFn eB o.vals certB.gen x)) 1 := by
   have := integrateExpr_definite eB rc o h c hc hr certB 1 2 hk
   simpa using this
 
