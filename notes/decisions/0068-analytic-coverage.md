@@ -436,7 +436,7 @@ parametric towers at real `κ` (A6a's `run_gens`, for `FQ`). **Size:** 800–1,5
 | **A6d-2** (T7's (b)): the trig route through G0/Hyp/HypB/HypK on intervals | blocked on A6e | A6e composed with A6d-1 (ADR 0066 §4.4) | 700–1,300 after A6e |
 | **trig mixed with `exp`/`log`** (T6′) | blocked | needs a coherent choice of A5b's realization across points (ADR 0066 §17.7) | not scoped |
 | **`integrateC` crossing** (T4) | later (unblocked) | an A6c analogue for candidates' log terms | 400–800 |
-| **A8-B′** (branch existence on class-P plane curves) | blocked until class C's C2 | the lead's ADR 0067 decision (3): C2's branch producers. Then AC-2a extends to milestone 4's class-P part | not estimated |
+| **A8-B′** (branch existence on class-P plane curves) | **done** (ADR 0067 §21; merged `6f0301c5`, 2026-12-15) | the lead's ADR 0067 decision (3). AC-2a's extension to milestone 4's class-P part is AC-2a-P, drafted in §15 | AC-2a-P: 290–550 (§15.7) |
 | **class C** (T15) | blocked until class C has answers | A8-G's `germ_holds` is curve-generic and applies as soon as class C's `AlgResult2` answers exist; it also needs A8-B′ | small once answers exist (instances only) |
 | **`integrateK` (a) on general number fields** | later (option) | `kbridge` over `σ : K →+* ℂ` | 300–600 |
 | **AC-3a on out-of-class rescaled answers** | not covered (the lead, 2026-12-14, option (a)) | a certificate with a rescaled exp generator (`genE` scale `d ≥ 2`) has its generator `e^{a/d}` outside the values field: e.g. `e^{2x}` in the field and `e^{x}` not. The values-field restriction then fails `CertInA`'s division clause (§12.1), and no other structure on the values field repairs it. In class the builder never rescales (`reached_scale`), so this affects only out-of-class answers. Unblocked by the fallback (§12.2 (b)): soundness on fields algebraic over the values field, which touches S2b's proofs | 1,000 or more |
@@ -1295,3 +1295,105 @@ README: the facts and a candidate wording for the three out-of-date passages (li
 `README.md` at `37eac3bb`), in the lead's three levels (unconditional `viaP`/`ranAbs`; under `LedgerIndep` `ranGen`;
 given its hypothesis `ranRel`), sent to the main session (`Generic Risch integrator architecture`) as information,
 with the text in `~/scratch/adr68/readme-ac3.md` (copied in `notes/research/analytic-model/adr68/readme-ac3.md`).
+
+## 15. AC-2a-P: draft v1 (2026-12-15), for sign-off
+
+The lead (2026-12-15): "After it lands, bring the AC-2a extension's draft (ADR 0068) for sign-off." A8-B′ (ADR 0067
+§20–§21) landed on main as merge `6f0301c5` (record `88d808dc`). §20.7 decision (3): the AC-2a extension to class P lives
+here.
+
+Draft: `notes/research/analytic-model/adr68/ac2ap/DraftAC2aP.lean` (`~/scratch/ac2ap/DraftAC2aP.lean`); it
+type-checks with `lake env lean -DautoImplicit=false` against main's tree (the three library statements `sorry`;
+the tests are proved from them; its two `#guard`s pass; 12 s).
+
+### 15.1 What changes
+
+AC-2a-S (`algAnti_interval`, §10.1) uses its superelliptic branch `branchFn T n t₀ c` only through two facts, both at
+every `t ∈ J`: `Y` is analytic at `t` (`branchFn_analytic`), and `Y`'s germ at `t` is a branch (`branchFn_branch`).
+A8-B′'s D-BA `BranchAlong inp.C J Y` gives both (`(hY t ht).1` and `curveBranch_of_along`). So AC-2a-P is AC-2a-S
+with the hypotheses `superF inp.C = some T`, `T ≠ 0 on J`, `cⁿ = T(t₀)` replaced by `hY : BranchAlong inp.C J Y`,
+and the same conclusion with `Y` for `branchFn …`.
+
+**No new definitions.** `gFn`, `exclAlg`, `ContLogAlg`, `algAntiFn`, `algJumpLattice` are §10.1's (signed off);
+`BranchAlong` is ADR 0067's D-BA (signed off 2026-12-15).
+
+### 15.2 Statements for sign-off
+
+- **AC-2a-P-S `algAnti_along`:** for an answer holding in every realization, open preconnected `J` with `den ≠ 0` on
+  `J`, and any `Y` with `BranchAlong inp.C J Y`: `exclAlg a Y J` is closed and discrete in `J`, and there is
+  `F : ℝ → ℂ` with `F′ = gFn inp Y` on all of `J` such that, for all continuous logarithms `ℓ`, `F − algAntiFn a Y ℓ`
+  is locally constant on `J \ Z` with differences in `algJumpLattice a` (AC-2a-S's conclusion verbatim).
+- **AC-2a-P-E `algLogs_exist_along`:** continuous logarithms exist along every such `Y` (non-vacuity of AC-2a-P-S's
+  `ℓ`).
+- **AC-2a-P-M `interval_M4_along`:** milestone 4's `integral` answers (`completeOn_M4.sound`, its whole scope:
+  class P as well as the S3 part), along every `BranchAlong` `Y`.
+- **AC-2a-P-C `interval_M4_sep`:** with A8-B′-J: on an open preconnected `J` of separable fibres with `den ≠ 0`,
+  through each root `c` of `f(t₀, ·)`, `∃ Y, BranchAlong inp.C J Y ∧ Y t₀ = c ∧` AC-2a-P-M's conclusion. (Proved in
+  the draft from the other two.)
+
+Milestones 1–3 need no `_along` corollaries: their scopes are superelliptic, where AC-2a-M already applies; AC-2a-P-S
+covers them too, for any continued branch.
+
+### 15.3 Proof plan
+
+1. Refactor §11's proof of `algAnti_interval` into a core lemma `algAnti_core` with hypotheses `hYA : ∀ t ∈ J,
+   AnalyticAt ℂ Y t` and `hYB : ∀ t ∈ J, CurveBranch t inp (mk t Y …)` (the body from "`hF`" on, unchanged), plus
+   `J` nonempty handled by cases (the FTC base point). `algAnti_interval` becomes a two-line instance (statement
+   unchanged); `algAnti_along` another.
+2. `algLogs_exist` likewise through `algLogs_core` (uses only `hYA`).
+3. `interval_M4_along` as `interval_M4_S3`, from `algAnti_along`.
+
+### 15.4 Controls (statement check; each genuinely false or a binder change)
+
+- AC-2a-P-S with `BranchAlong` weakened to "analytic at every point of `J`" (`Y = 0` is analytic but not a branch;
+  for `inpY5` on `ℝ` the answer `v = y` gives `algAntiFn = 0` while `gFn inpY5 0 = −6x(x³ + 1)/E ≢ 0`).
+- AC-2a-P-S without `den ≠ 0` on `J` (`∫ y dx/x` on `x³ + y³ = 8` (ADR 0062 P8) over `(−1, 1)`: `F′ = y/x` near
+  `0` with `y(0) = 2` forces `F ~ 2 log|x|`, not differentiable at `0`).
+- AC-2a-P-C without separability (no branch through `y = 0` at `x = 0` on `y² = x`, ADR 0067's `no_along_sq`).
+- AC-2a-P-C with `Y t₀ = c + 1` (false: `BranchAlong` makes `Y t₀` a root of `f(t₀, ·)`; for `inpY5` at `t₀ = 0`,
+  `c = 1`, `c + 1 = 2` is not a root of `y³ − 1`).
+- `interval_M4_along` with `Y` explicit (binders).
+- Path: `path_M4_C5`'s answer hypothesis changed.
+
+### 15.5 Tests and path test
+
+The lead (2026-12-15) asked for a non-superelliptic class-P path test (a curve with a cross term, integrand
+`y′ = −F_x/F_y`), with `x³ + y³ = 8` kept only if that proved impractical. It was practical:
+
+- **Curve:** `y³ + xy + x³ − 1`, ADR 0062's `C5` (`#guard classPB`; not superelliptic: the cross term `xy`).
+- **Integrand:** `y′ = (−6x(x³ + 1) + x²(27x³ − 25)·y − 9(x³ + 1)·y²)/E`, `E = 27x⁶ − 50x³ + 27` (ADR 0062's sympy
+  computation, pinned there by `colP`'s `#guard`; written with a denominator in `x` alone, as `AlgInput` requires).
+- **Answer:** `#guard match integrateM4 inpY5 with | .integral a => a.blocks.isEmpty | _ => false` passes (the
+  draft file, `#guard`s included, elaborates in 12 s).
+- **Hypotheses:** the fibre discriminant is `−E`, and `E = 27u² − 50u + 27 > 0` (`u = x³`, negative discriminant),
+  so every real fibre is separable and `den ≠ 0` on all of `ℝ`: **`J = ℝ`**. Proved in the draft: `fibreC_C5`,
+  `C5_sep` (an explicit Bézout pair `A·f + B·f_y = E`, from sympy, checked by `ring`), `den_ne`, `root0`.
+- **Path test `path_M4_C5`:** through `y = 1` at `x = 0`, A8-B′-J gives a branch on `ℝ` and AC-2a-P-M an
+  antiderivative of `gFn inpY5 Y` on all of `ℝ`. Proved in the draft from AC-2a-P-C (the library statements are the
+  draft's only `sorry`s). The answer enters as a hypothesis pinned by the `#guard` (a stand-in, as in AC-3's path
+  tests; recorded at the build).
+
+`x³ + y³ = 8` (`∫ y dx/x`) is no longer used as the path test.
+
+### 15.6 Checklist (pre-sign-off)
+
+1. Rule 9c: no witnesses; `Y` is any continued branch, and the conclusion holds for every one (the ∀-choice form
+   over branches, as AC-2a over `c`).
+2. Degenerate: `J = ∅` (vacuous, handled in the core lemma); no log blocks (`algJumpLattice_nil`, `algAntiFn_nil`,
+   §10.1's tests apply unchanged); `Y` with `BranchAlong` on a `J` through a ramification point is impossible (A8-B′'s
+   controls).
+3. Honest inputs: `path_M4_C5` (integral answer), `algLogs_exist_along` (logs exist).
+4. No unstated signatures: the four statements above; the core lemmas are proof refactors.
+5. Path coverage: milestone 4's `integral` exit along class-P branches; its `notElementary` exit is AC-1/A8-G form
+   (a), unchanged.
+6. Stand-ins: the path test's answer hypothesis (above).
+7. Failure sites: "no branch along `J`" (excluded by `branch_along`'s hypotheses, `hsep`); "a pole of `g` in `J`"
+   (`hdenJ`); "no continuous logarithm" (`algLogs_exist_along`); "excluded set accumulates" (`algAnti_along`'s first
+   conjunct).
+10. Non-vacuity: `algLogs_exist_along`, and `path_M4_C5` (a branch on `ℝ` exists by A8-B′-J).
+
+### 15.7 Size and stop rule
+
+Library 150–300 (the core refactor moves about 120 existing lines; new: `algAnti_along`, `algLogs_exist_along`,
+`interval_M4_along`, `interval_M4_sep`), tests 60–120, statement check 50–80, script rows 30–50: **290–550**; stop
+rule (upper + 15%) **630**.
