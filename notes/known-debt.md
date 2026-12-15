@@ -1025,6 +1025,12 @@ entry.
   (14×, proved-equal candidate), fast division (43× on division, 2× inside D1). The `n = 5` curve also needs a fix to
   D1's own coefficient growth. The note has the proposed fixes with size estimates (required core: 190–400 lines) and
   the certificate route's timings on eleven curves (`checkAccept` ≤ 0.5 s on every curve that finished).
+- **Update (2026-12-15, ADR 0065 amendment C, `notes/decisions/0065-amendment-C-chain.md` §10):** F1 (chain on
+  `Iʲ + pΛ`), F2, F3 and F5 built (branch `adr65-amendC`). `absIrrDecide` on the nodal quartic now takes 3.8 s
+  interpreted (cuspidal quartic 3.1 s); the blocker for class C on ordinary nodal quartics is removed. **Still
+  open:** F4 (fast CompPoly division) and F6 (content-free basis; a `[BasisNorm K]` binder on the pinned
+  `absIrrDecide_complete`), deferred together (lead, decision C2). The `n = 5` curve of §10.9a.1 takes 132 s plus
+  22 s for `checkAccept`.
 
 ## 45. C2's place producer is slow on large fibres: witness conversion into one `K[z]/(μ)` (measured on the PARI prototype)
 
@@ -1049,6 +1055,16 @@ entry.
   (`polredbest`-style choice of the residue generator); lower the precision when `s = ord F_y` is small.
 - **Found by:** ADR 0065 §12.6a and §12.7 (the lead, 2026-12-14: "Record the degree-18 fibre's 49 minutes as
   producer speed debt").
+- **Update (2026-12-15, scoping, `notes/2026-12-15-debt45-c2-place-producer-profile.md`):** in the Lean producer
+  (`fibreC2`), 85–95 % of a linear fibre's time is M4's `placeQP`. Two fixes were measured, neither touching the
+  checker:
+  - G1, precision from the fibre's largest `e` instead of `n` (the transport lemma needs only that): 5–22× per
+    fibre, every fibre still passing `checkFibreK`;
+  - G2, a Horner `coefF` with cached `lowᵢ(x(t))`: identical coefficients, 11–18× faster.
+
+  On the number-field path (the nodal quartic's degree-10 fibre), `resNF` takes 108 s, mostly `alphaIn`, a gcd over
+  a degree-20 field, and `placeP` modulo the degree-20 `μ` did not finish in 20 minutes. Proposed fixes and sizes:
+  the note's §4 (G1 80–180 lines, G2 200–400, G3 200–400).
 
 ## 46. No expression front end combines several radicals into one curve for the milestone runs
 

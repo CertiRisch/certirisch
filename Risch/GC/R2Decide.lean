@@ -245,6 +245,41 @@ def absIrrDecide (C : Curve K) : AbsIrrResult K :=
     | none => .stuck
     | some (Bi, _) => decideFrom C (sqfree Δ) fuel fueli (4 * C.n * (Δ.natDegree + Δi.natDegree + 4)) B Bi
 
+/-- `absIrrDecide` with Steps 1–2 run without the (c4′) chain (amendment C, F2): their certificates are discarded,
+only the bases `B`, `Bi` are kept. Equal to `absIrrDecide` (`absIrrDecide_eq_NC`). -/
+def absIrrDecideNC (C : Curve K) : AbsIrrResult K :=
+  let Δ := discPow C
+  if Δ = 0 then .notSquarefree else
+  let Δi := discPow C.atInf
+  let fuel := Δ.natDegree / 2 + 2
+  let fueli := Δi.natDegree / 2 + 2
+  match round2NC C (sqfree Δ) fuel (powBasis C.n) with
+  | none => .stuck
+  | some (B, _) =>
+    match round2NC C.atInf pXK fueli (powBasis C.n) with
+    | none => .stuck
+    | some (Bi, _) => decideFrom C (sqfree Δ) fuel fueli (4 * C.n * (Δ.natDegree + Δi.natDegree + 4)) B Bi
+
+/-- **F2.** Compiled code runs `absIrrDecideNC` for `absIrrDecide`; proofs and the pinned statements keep
+`absIrrDecide`. -/
+@[csimp] theorem absIrrDecide_eq_NC : @absIrrDecide = @absIrrDecideNC := by
+  funext K _ _ C
+  simp only [absIrrDecide, absIrrDecideNC]
+  split_ifs
+  · rfl
+  · have e1 := round2NC_fst C (sqfree (discPow C)) ((discPow C).natDegree / 2 + 2) (powBasis C.n)
+    have e2 := round2NC_fst C.atInf pXK ((discPow C.atInf).natDegree / 2 + 2) (powBasis C.n)
+    generalize round2 C (sqfree (discPow C)) ((discPow C).natDegree / 2 + 2) (powBasis C.n) = o1 at e1 ⊢
+    generalize round2NC C (sqfree (discPow C)) ((discPow C).natDegree / 2 + 2) (powBasis C.n) = o1' at e1 ⊢
+    generalize round2 C.atInf pXK ((discPow C.atInf).natDegree / 2 + 2) (powBasis C.n) = o2 at e2 ⊢
+    generalize round2NC C.atInf pXK ((discPow C.atInf).natDegree / 2 + 2) (powBasis C.n) = o2' at e2 ⊢
+    rcases o1 with _ | ⟨B, c⟩ <;> rcases o1' with _ | ⟨B', c'⟩ <;> simp only [Option.map_none, Option.map_some,
+      reduceCtorEq, Option.some.injEq] at e1 ⊢
+    subst e1
+    rcases o2 with _ | ⟨Bi, d⟩ <;> rcases o2' with _ | ⟨Bi', d'⟩ <;> simp only [Option.map_none, Option.map_some,
+      reduceCtorEq, Option.some.injEq] at e2 ⊢
+    rw [e2]
+
 /-- `h = Σ_{δᵢ≤0}(1 − δᵢ)` and the `δᵢ` (Steps 1–3 only), or `none`. -/
 def hdim (C : Curve K) : Option (ℕ × List ℤ) :=
   let n := C.n
