@@ -963,3 +963,87 @@ the first run; the `oddSign` tests were added and catch it).
 
 Lead, 2026-12-15, verbatim: "A6d-1b signed off: floorForm and oddSign, and the four statements as in the draft; stop
 rule 3,390. Build it after R2 lands (docs-merge §15 first as planned)."
+
+## 16. Stage A6d-1b: build log (2026-12-15)
+
+Built on branch `adr69-a6d1b-build` as signed off (§15.10): D-FF `floorForm`, D-OS `oddSign` and the four statements
+A6d-1b-G/L/T/P, verbatim from the draft (compared by script: the six texts match). No `sorry`.
+
+### 16.1 Files and sizes
+
+| file | lines | content |
+|---|---|---|
+| `Risch/Analytic/FloorForm.lean` | 768 | D-FF, D-OS; A6d-1b-G, L, T, P and their helpers |
+| `Test/Adr69A6d1b.lean` | 148 | `cos_floor`, `cos_naive_jump`, `cos_period`, `cos_chart_value`, `oddSign_X`, `oddSign_neg_X`, `oddSign_X_sq` |
+| `Test/Kernel/Adr66Trig.lean` | +154 | the composed path test `path_floor_period` on the run |
+| `Test/Adr69Statements.lean`, `scripts/test_adr69_statements.py` | +114 | pins, copies, 12 controls, 8 path pins |
+| `Risch.lean`, `notes/lemma-map.md` | +2 | the import; RISCH-0069-4 |
+| **total** | **1,186** (1,356 with the notes: mutation spec and output, statement-check output, the row script) | stop rule 3,390 (§15.9) |
+
+### 16.2 Proofs, and where they differ from the plan (§15.4)
+
+- **A6d-1b-G.** As planned. Mathlib's `hasDerivAt_of_hasDerivAt_of_ne` asks for the derivative on a whole punctured
+  neighbourhood in its own form; a local version `hasDerivAt_of_eventually_ne` (from
+  `hasDerivWithinAt_Ici_of_tendsto_deriv` and `…_Iic_…`) takes `∀ᶠ y in 𝓝[≠] x`. Chart points are where
+  `(qx + π)/(2π) ∈ ℤ` (`cos_eq_zero_iff_floorArg`); off them the floor is locally constant (`floor_eventually`); at one,
+  the one-sided limits come from `Real.tendsto_tan_pi_div_two` / `…_neg_…` and `Real.tan_periodic`.
+- **A6d-1b-L.** As planned (`integrable_inv_one_add_sq`, `MeasureTheory.tendsto_limUnder_of_hasDerivAt_of_integrableOn_Ioi`
+  / `…_Iic`).
+- **A6d-1b-T.** As planned; the bound `|e_t(t)| ≤ (2/q)·C/(1 + t²)` uses `C = sup |Re e|` on `[−π/q, π/q]` and the point
+  `x = 2·arctan(t)/q` (so no periodicity argument is needed). The period step uses `floorForm_period` (the floor steps by
+  exactly 1 over `2π/q`).
+- **A6d-1b-P.** Different route from §15.4, same statement. The limits exist because R-F on `ℝ` (no excluded point)
+  makes `G_ℝ(b) − G_ℝ(a) = ∫_a^b e_t`, and `e_t` is integrable by the bound; so `Lp − Lm = lim (G_ℝ(t) − G_ℝ(−t))`.
+  In that symmetric difference: each `log‖U(t)‖ − log‖U(−t)‖` and `log‖S(t)‖ − log‖S(−t)‖` tends to `0` (on `ℚ(x)` every
+  representative is a rational function off finitely many points: `lvl0_rat`, `rootArg_rat`, `realRep_ratC`; and
+  `‖N(t)‖/‖N(−t)‖ → 1` for a polynomial, `tendsto_log_norm_sub`); each `arctan Pₖ(t) − arctan Pₖ(−t)` tends to
+  `π·oddSign Pₖ` (`tendsto_arctan_sub`); so `Re V(t) − Re V(−t)` converges, and for a rational `V` that limit is `0`
+  (`rat_re_odd_limit`: the polynomial part's odd real part is a polynomial with a limit, hence constant, hence `0`).
+  This replaces the plan's "the `log|t|` coefficients cancel" by a cancellation that needs no coefficient bookkeeping.
+- **Helpers.** Untrusted, used only inside proofs; no statement depends on them: `hasDerivAt_of_eventually_ne`,
+  `floorArg`, `cos_eq_zero_iff_floorArg`, `floor_eventually`, `floorForm_period`, `tendsto_eval_div_pow`,
+  `eventually_eval_ne(_top/_neg)`, `tendsto_log_norm_sub`, `tendsto_log_norm_rat`, `tendsto_arctan_poly`,
+  `tendsto_arctan_sub`, `tendsto_list_sum_sub`, `tendsto_finset_sum_sub`, `RatC` (with `ratC_const`, `RatC.add`,
+  `RatC.mul`, `ratC_sum`, `ratC_ratFnC`), `lvl0_rat`, `rootArg_rat`, `realRep_ratC`, `rePoly`, `eval_rePoly`,
+  `tendsto_mod_div`, `rat_re_odd_limit`. `RatC` and `rePoly` are definitions, but only proof-internal ones (none
+  appears in a signed statement).
+
+### 16.3 Tests
+
+- `Test/Adr69A6d1b.lean`: the draft's tests unchanged, and `cos_naive_jump` (the draft's `sorry`) proved: `H ∘ tan` alone
+  has one-sided limits `±π/√3` at `π`, so it is not continuous there.
+- **Composed path test** `path_floor_period` (§15.5), appended to `Test/Kernel/Adr66Trig.lean` so that it reuses that
+  file's kernel run (`ctlT_ok`) instead of adding a second 9 GB one: on `routeTrig3`'s certificate for `1/(2 + cos x)`,
+  with R1's chains for `S(α) = t + 3α` (one `div` step each), A6d-1b-P gives `Lp − Lm = π·Σ Im α·Σ oddSign Pₖ`, which is
+  `2π/√3` (`period_val`); A6d-1b-T, with `H = G_ℝ` (an antiderivative by R-F on `ℝ` and the fundamental theorem), gives
+  `floorForm G_ℝ Lm (Lp − Lm) 1` as an antiderivative of `1/(2 + cos x)` on all of `ℝ` and every period integral
+  `2π/√3`. No stand-in. The file: 36 s, 9.97 GB (`/usr/bin/time`, unlocked; its budgets are 300 s and 12,000 MB).
+  ADR 0066's statement check, which pins that file's statements, re-run: passed (2 positive, 29 negative; path check
+  55 statements and definitions, 4 negative).
+
+### 16.4 Checks
+
+All on the merged tree (`4cf9544b`, `main` with R2 and §15 merged in), 2026-12-15:
+
+| command | output |
+|---|---|
+| `lake build` | `Build completed successfully (6279 jobs).` |
+| `python3 scripts/check_imports.py` | `import check passed (2221 files under Risch/, all imported, none imports all of Mathlib)` |
+| `python3 scripts/check_lemma_map.py` | `lemma-map check passed (455 proved rows, …, 1476 signed-off statements checked (2 exempt), 0 warnings, …)` |
+| `scripts/check_axioms.sh` | `axiom audit passed (45988 declarations, 25 CompPoly bridge declarations)` |
+| `python3 scripts/test_adr69_statements.py` | `passed (2 positive, 37 negative controls; path-test statement check passed (25 statements and #guards), 3 negative controls)` (R2's 25 controls and 17 path pins, and A6d-1b's 12 and 8) |
+| `python3 scripts/test_adr66_statements.py` | `passed (2 positive, 29 negative controls; path-test statement check passed (55 statements and definitions), 4 negative controls)` |
+| `lake env lean Test/Adr69A6d1b.lean`, `… Test/Kernel/Adr66Trig.lean` | exit 0; every `#print axioms` `[propext, Classical.choice, Quot.sound]` |
+| `python3 scripts/mutate_common.py notes/research/analytic-model/adr69/mutants-a6d1b-build.json` | exit 0, proofs on: **9 of 9 caught** (F1–F5 of §15.8 on the library, and S1 G with `Lp` at the chart points, S2 P with `2π`, S3 T over half a period, S4 L with one limit) |
+| `scripts/ci_local/preflight.sh` | `preflight: passed` |
+
+No path under `Risch/Route/`, `Risch/Build/`, `Risch/Sqrt/` or `Risch/G0F/` changes (no route corpus run, `routecheck` skipped).
+
+### 16.5 Trust base
+
+Rows only, in the established pattern (logic unchanged; CLAUDE.md, "Checker scripts"), reported here:
+`Test/Adr69Statements.lean` gains the pins of D-FF and D-OS and copies of the four statements;
+`scripts/test_adr69_statements.py` gains 12 negative controls (3 pin perturbations, 8 false statements, 1 binder
+change; each reason in the script) and 8 path pins (`Test/Adr69A6d1b.lean`'s seven tests, `path_floor_period`). The
+rows are applied by `notes/research/analytic-model/adr69/stmt_a6d1b_apply.py`, so they were re-applied on top of R2's
+rows at the merge.
