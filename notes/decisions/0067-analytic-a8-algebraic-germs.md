@@ -976,8 +976,8 @@ Draft: `notes/research/analytic-model/a8bp/DraftA8Bp.lean` (`~/scratch/a8bp/Draf
 **Controls (statement check; each genuinely false).**
 - A8-B′-P without the simple-root hypothesis: false for `y² − x` at `0`, `c = 0` (`no_branch_sq`: no branch at `0`).
 - A8-B′-Pn with `Fin (n + 1)`: false (at most `n` roots, injectivity at `z₀`'s values).
-- A8-B′-Pn without "every branch is one of them" dropped is weaker, not false: not a control. With `n − 1` branches
-  and "every branch is one of them": false (the `n`-th root's branch).
+- A8-B′-Pn with `Fin (n − 1)` (keeping "every branch is one of them"): false (the remaining root's branch is not
+  listed).
 - A8-B′-J without `hsep`: false for `y² − x` on `(−1, 1)`, `t₀ = 1/2`, `c = √(1/2)`: no branch at `0`.
 - Pins: `fibreC` (with `z + 1`), `BranchAlong` (without the root equation).
 
