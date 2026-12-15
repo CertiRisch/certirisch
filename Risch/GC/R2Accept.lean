@@ -199,7 +199,7 @@ section Phi
 
 open Risch.GC.K
 
-variable [CharZero K] (C : Curve K)
+variable (C : Curve K)
 
 /-- `t^{−E}` in `FF C.atInf`. -/
 noncomputable def tInvE : FF C.atInf := AdjoinRoot.of C.atInf.toPolyK (((RatFunc.X : RatFunc K) ^ C.infExp)⁻¹)
@@ -292,7 +292,7 @@ section Delta
 
 open Risch.GC.K
 
-variable [CharZero K] (C : Curve K)
+variable (C : Curve K)
 
 local notation "κ" => algebraMap (Polynomial K) (RatFunc K)
 local notation "tp" => CPolynomial.toPoly
@@ -414,7 +414,7 @@ lemma isIntegral_of_idem {R S : Type*} [CommRing R] [Nontrivial R] [CommRing S] 
   ⟨Polynomial.X ^ 2 - Polynomial.X, Polynomial.monic_X_pow_sub (by rw [Polynomial.degree_X]; norm_num), by
     rw [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_X, pow_two, he.eq, sub_self]⟩
 
-variable [CharZero K]
+
 
 /-- **The degree bound at infinity.** If `w(0) ≠ 0` and `w·e(1/t)·t^{−d}` is a polynomial in `t`, then
 `deg e + d ≤ 0` (for `e ≠ 0`). -/
@@ -595,8 +595,9 @@ lemma toPoly_mapC (C : Curve K) : (mapC φ C).toPoly = C.toPoly.map (Polynomial.
 
 end BaseChange
 
-/-- **Acceptance soundness** (ADR 0065 §11.5, row "accept"): a passing acceptance certificate proves `AbsIrr C`. -/
-theorem accept_sound [CharZero K] (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K)
+/-- **Acceptance soundness over any field** (ADR 0065 D-C5-2): a passing acceptance certificate proves `AbsIrr C`. The
+certificate's `w ≠ 0` supplies the separability `CharZero` used to give. -/
+theorem accept_sound_any (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K)
     (mci : MaxCert K) (δ : List ℤ) (h : checkAccept C B mc Bi mci δ = true) : AbsIrr C := by
   letI := Classical.decEq (AlgebraicClosure K)
   set ιc := algebraMap K (AlgebraicClosure K)
@@ -605,5 +606,10 @@ theorem accept_sound [CharZero K] (C : Curve K) (B : OrderBasis K) (mc : MaxCert
   have hirr := irreducible_of_checkAccept _ _ _ _ _ _ h'
   rw [toPoly_mapC] at hirr
   exact hirr
+
+/-- **Acceptance soundness** (ADR 0065 §11.5, row "accept"): a passing acceptance certificate proves `AbsIrr C`. -/
+theorem accept_sound [CharZero K] (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K)
+    (mci : MaxCert K) (δ : List ℤ) (h : checkAccept C B mc Bi mci δ = true) : AbsIrr C :=
+  accept_sound_any C B mc Bi mci δ h
 
 end Risch.GC.AC
