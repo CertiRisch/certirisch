@@ -200,6 +200,92 @@ def round (C : Curve K) (B : OrderBasis K) (p : Poly K) : Out K :=
       (nj.map (· / gj), lget newDen j / gj)
     .enlarge ⟨norm.map (·.1), norm.map (·.2)⟩
 
+/-- The stop test and the enlargement's data from **one** stacked diagonalization (ADR 0065 amendment C, F5):
+`stopPR` and `stackDiag` each diagonalize `[Φ mod p ; p·I]`, so an enlarging round did it twice. -/
+def stepPR (Phi : Mat K) (p : Poly K) (n : ℕ) : (Mat K × Mat K) ⊕ (Mat K × List (Poly K)) :=
+  let Phir : Mat K := Phi.map fun row => row.map fun x => x - (x / p) * p
+  let Sst : Mat K := Phir ++ (List.range n).map fun i => (List.range n).map fun j => if i = j then p else 0
+  let s2 := diag eucPoly (ofL Sst (n * n + n) n)
+  let U2 := toL s2.U
+  let V2 := toL s2.V
+  let D2 := List.ofFn fun i : Fin n => s2.A ⟨i, by omega⟩ i
+  if (D2.map fun x => (gcdB x p).1).all (fun x => x.natDegree == 0) then
+    let inv := D2.map fun x => (gcdB x p).2.1
+    let Psi : Mat K := (List.range n).map fun i => (List.range (n * n)).map fun j =>
+      lsum ((List.range n).map fun l => mget V2 i l * lget inv l * mget U2 l j)
+    let PP := mmul Psi Phi n (n * n) n
+    .inl (Psi, (List.range n).map fun i => (List.range n).map fun j => (mget PP i j - (if i = j then 1 else 0)) / p)
+  else .inr (V2, D2.map fun x => (gcdB x p).1)
+
+theorem stepPR_eq (Phi : Mat K) (p : Poly K) (n : ℕ) :
+    stepPR Phi p n = match stopPR Phi p n with
+      | some x => .inl x
+      | none => .inr (stackDiag Phi p n) := by
+  unfold stepPR stopPR stackDiag
+  dsimp only
+  split_ifs <;> rfl
+
+/-- `round` with one stacked diagonalization (F5); equal to `round` (`round_eq_roundF`). -/
+def roundF (C : Curve K) (B : OrderBasis K) (p : Poly K) : Out K :=
+  let n := C.n
+  let (one, m) := tables C B
+  let c0 : MaxCert K := { (default : MaxCert K) with one := one, m := m, p := p }
+  let T := traceT m n
+  let (U, V, Vi, d) := diagT T n
+  let g := d.map fun di => (gcdB p di).1
+  let h := g.map fun gi => p / gi
+  let G (j : ℕ) : List (Poly K) := (List.range n).map fun r => mget V r j * lget h j
+  -- Cw[j][mm]: coordinates of b_mm · G_j over the G_l. `G = V·diag(h)`, so `G⁻¹ = diag(1/h)·Vi`: exact division
+  -- by `h_l` (§11.11: solving through a fresh diagonalization took most of a round at `n = 5`).
+  let Cw := (List.range n).map fun j => (List.range n).map fun mm =>
+    let v := mvec Vi n n (cmul c0 n ((List.range n).map fun t => if t = mm then 1 else 0) (G j))
+    (List.range n).map fun l => lget v l / lget h l
+  let Phi : Mat K := (List.range (n * n)).map fun jl =>
+    (List.range n).map fun mm => lget ((Cw.getD (jl / n) []).getD mm []) (jl % n)
+  match stepPR Phi p n with
+  | .inl (Psi, R) =>
+    -- (c2): disc = a·w, a | p^e, w coprime to p
+    let dT := mdet T n
+    let (a, w) := splitAW p (dT.natDegree + 1) 1 dT
+    let e := expOf p a
+    let bw := gcdB w p
+    let bp := gcdB p (CPolynomial.derivative p)
+    let albe := (List.range n).map fun i => let x := gcdB p (lget d i); (x.2.1, x.2.2)
+    .stop <| MaxCert.withChain
+      { one := one, m := m, p := p, e := e, a := a, a₂ := (p ^ e) / a, w := w,
+        al' := bw.2.1, be' := bw.2.2, s := bp.2.1, t := bp.2.2, U := U, V := V, Vi := Vi, d := d, g := g,
+        h := h, al := albe.map (·.1), be := albe.map (·.2), k := n, Cw := Cw, Psi := Psi, R := R } n
+  | .inr (V2, g2) =>
+    -- enlarge: Λ' = Λ + span{(V2_{·i} mod g2_i)/g2_i}; basis = first n columns of [Lc·I | gens]·V
+    let Lc := g2.foldl (· * ·) 1
+    let gens : List (List (Poly K)) :=
+      ((List.range n).map fun i => (List.range n).map fun r => if r = i then Lc else 0) ++
+      (List.range n).map fun i =>
+        let gi := lget g2 i
+        (List.range n).map fun r => (mget V2 r i - (mget V2 r i / gi) * gi) * (Lc / gi)
+    let Mg := ofCols gens n
+    let s3 := diag eucPoly (ofL Mg n (n + n))
+    let MV := mmul Mg (toL s3.V) n (n + n) (n + n)
+    -- new basis element j = (Σ_r MV[r][j] · b_r) / Lc, over the common denominator Lc·Π den
+    let dall := B.den.foldl (· * ·) 1
+    let num (r : ℕ) := B.num.getD r []
+    let newNum := (List.range n).map fun j =>
+      (List.range n).foldl (fun acc r => ladd acc (lscale (mget MV r j * (dall / lget B.den r)) (num r))) []
+    let newDen := (List.range n).map fun _ => Lc * dall
+    -- normalize each column by the gcd of its numerator and denominator
+    let norm := (List.range n).map fun j =>
+      let nj := (newNum.getD j []).map id
+      let gj := nj.foldl (fun acc x => (gcdB acc x).1) (lget newDen j)
+      let gj := if gj = 0 then 1 else gj
+      (nj.map (· / gj), lget newDen j / gj)
+    .enlarge ⟨norm.map (·.1), norm.map (·.2)⟩
+
+/-- **F5.** Compiled code runs `roundF` for `round`; proofs keep `round`. -/
+@[csimp] theorem round_eq_roundF : @round = @roundF := by
+  funext K _ _ C B p
+  simp only [round, roundF, stepPR_eq]
+  split <;> rename_i h <;> simp only [h]
+
 /-- Round 2 at `p` from `B₀`, with fuel. Returns the final basis and certificate, with its (c4′) chain
 (`MaxCert.withChain`). -/
 def round2 (C : Curve K) (p : Poly K) : ℕ → OrderBasis K → Option (OrderBasis K × MaxCert K)
