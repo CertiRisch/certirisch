@@ -1,0 +1,240 @@
+# ADR 0065, amendment D: C2's place producer speed (known-debt 45), with fast CompPoly division (known-debt 44's F4)
+
+- **Status:** **draft v1 (2026-12-15), for the lead's sign-off before building.** Nothing is built. Two measurements
+  are **pending**: the combined G1 + G2 run and the nodal quartic's degree-10 fibre (§6). They wait for amendment C's
+  gate to finish (rule 12: no profiling during one's own gate) and will be filled in before sign-off is asked for.
+- **The lead's instruction (2026-12-15):** "write amendment D (a separate file, like amendment C): G1 (precision from
+  e_max), G2 (Horner coefF with the monic-guarded @[csimp]), G3 (α from a first subresultant), and G5 (fast CompPoly
+  division, debt 44's F4, since it now serves both), with sizes, and the effect on any pinned statements and tests,
+  for my sign-off before building. G2′ only if G1+G2 aren't enough; G4 not now. Include the combined G1+G2
+  measurement and the degree-10 fibre timing once you have them. Coordinate with the general-curves session (it's on
+  C5c's design). And per rule 12: no profiling during your own gate."
+- **Background:** `notes/2026-12-15-debt45-c2-place-producer-profile.md` (the profile and the measured fixes; its
+  docs-only merge is queued behind the gate lock) and known-debt 44's scoping note (F4).
+- **Branch:** `adr65-amendD` (`~/scratch/wt-adr65amD`, from `main` `69efcd3f`).
+
+## 1. Prior decisions (rule 22)
+
+Searched `0065-class-c.md`, the amendment C file, `0054*`, `0058*`, `0062*`, `CLAUDE.md` and `known-debt.md` for
+`fibreC2`, `fibreP`, `placeP`, `ysP`, `liftYs`, `coefF`, `resNF`, `resAB`, `alphaIn`, `csimp`, "body pin" and
+"precision".
+
+- **ADR 0065 §8, decision 5:** `@[csimp]` speed-ups after measurement. The debt-45 note has the measurements for
+  G1 and G2.
+- **D-C2-3:** the witness format (`PlaceWK`, one `μ` over `K`) and the checker are unchanged. **Nothing here changes
+  them.**
+- **Amendment C, decision C2:** F4 deferred "to be bundled with F6 later". The lead now asks for F4 here as G5 ("it
+  now serves both"); F6 stays deferred.
+- **§18.17 (body pinning, scoped, not built):** names `fibreC2` and `supportC2` among the C2 definitions in pinned
+  statements. G1 changes `fibreC2`'s body (§3.1); `supportC2`'s does not change. If the pins land first, this
+  amendment updates `fibreC2`'s copy in the same merge.
+- **ADR 0054 (M1) and ADR 0062 (M4):** `alphaIn`/`resNF` (M1) and `ysP`/`liftYs`/`coefF`/`placeP` (M4) are untrusted
+  producer helpers. No statement check pins them, and no sign-off names them (searched). G2 and G5 are proved equal,
+  and G3 keeps `alphaIn`'s output wherever its correctness lemma applies (§3.3).
+
+## 2. What changes
+
+| fix | where | kind | outputs |
+|---|---|---|---|
+| **G1** precision from the fibre's largest `e` | `Risch/GC/C2/FibreProd.lean` (`fibreC2`, `checkFibre_fibreC2`'s proof); a lemma on `fibreP`'s places' `e` (M4's `SupportP.lean` or C2) | producer (C2) | the places keep their residue data, `e` and `μ`; the expansions are shorter (`#ys` from `n·(…) + 3` down to `e_max·(…) + 3`) |
+| **G2** Horner `coefF`, cached `lowᵢ(x(t))` | `Risch/AlgC/M4/P6/PlaceProdP.lean`: `ysPH`, `@[csimp] ysP_eq_ysPF` with `ysPF := if μ monic then ysPH else ysP` | proved equal | none |
+| **G3** `α` from a first subresultant | `Risch/AlgC/M1/FibreDefs.lean`/`AlphaIn.lean` (`alphaIn`): an untrusted candidate from the subresultant PRS over `ℚ[z]`, checked, with the gcd route as the fallback | producer (M1), verify-and-fall-back | unchanged wherever `alphaIn`'s correctness lemma applies (the only case any run reaches, §3.3) |
+| **G5** fast CompPoly division | a new module imported by `Risch/Rational/Poly.lean`: `@[csimp]` on `CompPoly.CPolynomial.div` and `CPolynomial.mod` | proved equal | none |
+
+No checker, certificate format, `instance` of `Differential`, or signed statement text changes. **Nothing under
+`Risch/GC/C5*`.** G2 and G3 touch M4's and M1's files (ADRs 0062 and 0054). G5 changes compiled code everywhere in the
+library after the new module, always to a proved-equal function.
+
+## 3. The changes in detail
+
+### 3.1 G1: precision from `e_max`
+
+Today: `NC := C.n·(deg normFyE + deg denExcept) + 3` and `fibreP … (NC + 1)`. `checkFibreK_fibreTr` needs, per place,
+`w.e·(deg normFyE + deg denExcept) + 3 ≤ NC` (`hNC`) and `NC + 1 ≤ #w.ys` (`hNθ`); `fibreC2` meets `hNC` through
+`e ≤ n` (`e_le_of_checkFibreK`).
+
+New: `NC := emaxOf D π · (deg normFyE + deg denExcept) + 3`, where `emaxOf D π` is the largest multiplicity among the
+factors of `F_D(α, Y)` that `fibreP` itself uses:
+- `factorQ (fibAtQ D a)` when `deg π ≤ 1`;
+- `(F P).factor (fibAtNF D)` otherwise;
+- at least 1.
+
+**Proof change:**
+- `hNC` follows from a new lemma `fibreP_e_mem`: every place `fibreP` returns has the `e` of one of those factors
+  (both branches build places with `e := ge.2`: `placeQP`, `placeNFP`, `placeP`), so `w.e ≤ emaxOf D π`.
+- `hNθ` is `fibreP_ys` at `N = NC + 1`, unchanged.
+- `checkFibre_fibreC2`'s statement is unchanged.
+
+**Factoring once (G1b).** `emaxOf` repeats `fibreP`'s factorization. That is negligible over linear `π`, but 8.6 s on
+the degree-10 field. G1b adds `fibrePF` (M4's `fibreP` with the factor list as an argument), `fibreP = fibrePF … (its
+factors)` by `rfl`, and `fibreC2` factors once.
+
+### 3.2 G2: Horner `coefF` with cached `lowᵢ(x(t))`, a guarded `@[csimp]`
+
+`ysPH` (as measured, `~/scratch/debt45/H.lean`):
+- `coefFH` evaluates the `Z⁰` part of `F(x(t), Y)` by Horner, `(…(Y + a_{n−1}(x))·Y + …) + a₀(x)`, with
+  `smul'`/`sadd` truncated at `j + 1`, then `nred μ`;
+- the `aᵢ(x(t))` (`sevalQ`) are computed once at the largest truncation and read as prefixes;
+- `liftYsH`/`ysPH` are `liftYs`/`ysP` with it.
+
+The guard is needed because equality with `ysP` holds when `μ` is monic: there `nred μ` is the canonical remainder
+(`%ₘ μ`), and `coefF` and `coefFH` are canonical remainders of congruent polynomials. For non-monic `μ`, CompPoly's `%`
+returns `lc(μ)⁻¹` times the remainder, so intermediate reductions do not commute with the ring operations and the two
+need not agree.
+
+So: `ysPF C μ α η e N := if μ.monic then ysPH … else ysP …`, and `@[csimp] theorem ysP_eq_ysPF : @ysP = @ysPF`. Every
+run uses a monic `μ`: `π` (monic) over linear factors and in C2's θ-fibres; `normQ`'s monic norms on the number-field
+path. So the fast branch is always the one taken. Proof plan, all at the ring level (`Polynomial.modByMonic`, no field
+needed):
+1. the `Z⁰` part of `zmul`/`zadd` is `smul'`/`sadd` of the `Z⁰` parts;
+2. `G`'s `Z⁰` part is `Σᵢ aᵢ(x)·Yⁱ`, truncated and reduced;
+3. Horner's sum equals that power sum modulo `t^{j+1}` and modulo `μ`;
+4. canonical remainders are unique.
+
+**G2′** (an incremental lift, `O(n·N²)` in total) only if G1 + G2 are not enough (lead).
+
+### 3.3 G3: `α` from a first subresultant, verify and fall back
+
+`alphaIn Pμ π s cs` returns `α = A(θ)` as minus the constant term of `normXgcd(π(X), g^X(θ − sX))` over `ℚ(θ)`
+(degree 20 on the nodal quartic). That gcd took about 100 s of `resNF`'s 108 s, with inversions in the degree-20 field
+at every step and cofactors that are never used.
+
+New `alphaIn`:
+1. compute `G(X) = g^X(θ − sX)` and `π(X)` with coefficients in `ℚ[z]`;
+2. compute their subresultant PRS over `ℚ[z]` (the existing unverified `subresPRS`, moved from `Risch/Run/Run.lean`
+   to a module M1 can import);
+3. from the first subresultant `S₁ = S₁,₁·X + S₁,₀`, compute the candidate `A′ = −S₁,₀·S₁,₁⁻¹ mod μ` (one inversion
+   modulo `μ`);
+4. **check** `π(A′) ≡ 0` and `G(A′) ≡ 0` modulo `μ`, and return `A′` if both hold;
+5. otherwise fall back to today's gcd route.
+
+**Why the output is unchanged.** `AlphaIn.lean` proves, under `alphaIn`'s hypotheses (`μ = Norm(g(z − sα))`
+squarefree, as `resNF` arranges), that the gcd has **exactly one** root, `α` ("unique because `μ` is squarefree",
+`gcd_linear`). A checked common root is therefore `α`. Elements of `ℚ(θ)` have a canonical representation (`NF`), so
+`A′`'s data equals today's. Outside those hypotheses the candidate may differ from the gcd's constant term, but no
+statement concerns that case, and runs never reach it: `resNF` takes this branch only with a squarefree norm.
+
+**Proof change:** `AlphaIn.lean`'s main lemma gains a branch, "a checked common root equals the unique root", from
+the uniqueness it already proves. The rule 9c status is unchanged: the candidate is untrusted, and the check
+(evaluation modulo `μ`) is decisive.
+
+**Why not a `@[csimp]`:** unconditional equality would need the gcd's linearity decided inside the guard (subresultant
+theory, which Mathlib lacks; mathlib-feedback §2.10).
+
+The speed of the subresultant route is **pending** (§6).
+
+### 3.4 G5: fast CompPoly division, a global `@[csimp]`
+
+CompPoly's `div` runs `divModByMonicAux.go`, which subtracts `C lc * (q * X.pow k)` by general multiplication at every
+step (`X.pow k` itself by repeated multiplication): 43× slower than array long division at degree 33/11 (scoping note
+44, §3). `mod` has the same loop.
+
+New module (`Risch/Rational/DivFast.lean`, imported by `Risch/Rational/Poly.lean`, so before every Risch module that
+divides):
+- `divArr` is array long division with the quotient accumulated in place;
+- `CPolynomial.divF p q := ofArray (divArr (lc(q)⁻¹ • p) (lc(q)⁻¹ • q))`;
+- `CPolynomial.modF p q := C (lc q)⁻¹ * (p − divF p q * q)`, with CompPoly's scaling reproduced exactly (CompPoly's
+  `%` is `lc⁻¹` times Mathlib's remainder: `mod_toPoly_eq_smul_mod`);
+- `@[csimp] theorem div_eq_divF : @CPolynomial.div = @CPolynomial.divF` and `@[csimp] mod_eq_modF`, proved through
+  `toPoly` with CompPoly's `div_toPoly_eq_div`/`mod_toPoly_eq_smul_mod` and the long-division loop's invariant.
+
+Effects:
+- Compiled and interpreted code of every module compiled after it runs `divF`/`modF`.
+- Proofs, kernel reduction (`decide +kernel`) and every statement are unaffected.
+- Modules compiled before the new module, if any divide (checked at the build), keep CompPoly's version.
+- Interaction with existing fast paths: `divR_eq_divRFast` (ADR 0051 (A′)) is about `divR`, a different function;
+  `gcdU` uses `modU`. Both are unchanged.
+- Mathlib-feedback §1.6 gets the entry (CompPoly).
+
+## 4. Effect on pinned statements and tests
+
+**Pinned statements: none changes.**
+- `Test/Adr65Statements.lean` pins `checkFibre_fibreC2` and `supportC2_total`. G1 keeps both texts; their proofs
+  change (G1) or not (G2, G3, G5).
+- No statement check pins `fibreP`, `placeP`, `ysP`, `liftYs`, `coefF`, `resNF`, `resAB` or `alphaIn` (searched
+  `Test/*Statements*.lean`).
+- G2 and G5 change no definition.
+- Body pins (§18.17): `fibreC2`'s copy, if built first, is updated (G1).
+
+**Tests:**
+
+| test | effect |
+|---|---|
+| `Test/Adr65C2.lean` | `tacFib == some (true, [(1,1),(1,1),(1,2)], false)` reads `e` and `deg μ`, unchanged; the `ys`-perturbation control (`ys.modify 3`) stays valid while `#ys ≥ 4` (G1's smallest `NC + 1` is `1·(…) + 4`); `placesOf Ccusp` unchanged. Re-run at the build. |
+| M4's tests (`Test/Adr62*.lean`) | G2, G5: proved equal, no change. G1 does not touch M4's own runs (`supportP` passes its own `N`). |
+| M1/M2 tests (`Test/Adr54*`, `Test/Adr58*`, which reach `resNF`) | G3: `alphaIn`'s output unchanged wherever its lemma applies. Every test is re-run at the build, and any change is recorded here (rule 14). |
+| everything else | G5: proved equal; timings only fall. |
+| timing guards (`run_tests.py` BUDGET/TIMED, `m3timeguard`) | faster only. |
+
+**New tests:**
+- C2 fibres with G1's precision passing `checkFibreK` (tacnode, triple point, two-level, and a degree-2 factor);
+- `ysP` on a non-monic `μ` (the slow branch) against a pinned value;
+- `alphaIn` on the nodal quartic's degree-2 factor against today's value, pinned before the change;
+- `/` and `%` on non-monic divisors against values pinned before G5.
+
+## 5. Sizes
+
+| item | lines (proofs included) |
+|---|---|
+| G1: `emaxOf`, `fibreC2`, `fibreP_e_mem`, `checkFibre_fibreC2`'s proof | 80–180 |
+| G1b: factor once (`fibrePF`) | 60–120 |
+| G2: `coefFH`, `liftYsH`, `ysPH`, `ysPF`, the `@[csimp]` and its ring-level proof | 200–400 |
+| G3: `subresPRS` moved (about 50), candidate, check, fallback; `AlphaIn.lean`'s new branch | 200–350 |
+| G5: `divArr`, `divF`, `modF`, two `@[csimp]` with the loop invariant | 150–300 |
+| tests | 100–200 |
+| **total** | **790–1,550** |
+
+Stop rule proposed: 1,800. Build order G5 → G1 → G2 → G3, one commit per fix (rule 4): G5 first, because it speeds
+up every later measurement and test run.
+
+## 6. Measurements
+
+Done (debt-45 note, §3):
+- G1 alone: 5–22× per linear fibre, with `checkFibreK` still true;
+- G2 alone: 11–18×, identical output;
+- `resNF`'s breakdown: `alphaIn` ≈ 100 of 108 s.
+
+**Pending** (after amendment C's gate; light jobs):
+1. G1 + G2 together on the tacnode, triple-point and two-level fibres over `x`, through `checkFibreK`;
+2. the nodal quartic's degree-10 fibre at G1's `N = 2·14 + 4 = 32` with G2;
+3. G3's candidate (`subresPRS` over `ℚ[z]`, check modulo `μ`) against `alphaIn` on that fibre's degree-2 factor;
+4. G5's effect inside `placeP` modulo the degree-20 `μ`.
+
+Results go here, with G2′'s need judged from items 1 and 2.
+
+## 7. Pre-sign-off checklist (to be completed with §6's results)
+
+1. **Rule 9c:** no input changes. G3's candidate is untrusted and checked (evaluation modulo `μ`), with a verified
+   fallback. Every witness is still checked by `checkFibreK`/`checkPlaceK`.
+2. **Degenerate settings:**
+   - G1: `e_max = n` gives today's `NC`; a fibre with no places (`thetaAt` = `none`) is unchanged.
+   - G2: non-monic `μ` takes the slow branch (test); `μ` of degree 1; `N` below `e + 1` (`precP`'s floor).
+   - G3: failed check → fallback (test with a forged candidate); `s = 0`.
+   - G5: zero divisor (`p / 0 = 0` and `p % 0 = p·…`, as CompPoly; test); `deg p < deg q`; constant `q`.
+   - Characteristic `p`: G5 and G2 are proved for any field; C2 runs over ℚ.
+3. **Honest-input controls:** every fibre of the debt-45 note passes `checkFibreK` under G1.
+4. **No unstated signatures:** `fibreP_e_mem`, `ysP_eq_ysPF`, `div_eq_divF`, `mod_eq_modF`, and `AlphaIn`'s restated
+   lemma.
+5. **Path coverage:** linear and number-field fibres, at infinity, ramified and unramified places.
+6. **Stand-ins:** none.
+7. **Failure-site table:** n/a (no new exit).
+8. **Mutation table:** at the build, a library-draft spec (`notes/decisions/0065D-mutants.json`), with
+   `--strict-listings`.
+9. **Timing claims:** re-measured through the library at the build.
+10–15. n/a (no answer meaning, routing, `Impl*`, statement or generalization changes).
+
+## 8. Coordination
+
+- **The general-curves session** is designing C5c. This amendment touches `Risch/GC/C2/FibreProd.lean` (G1), plus
+  M4's and M1's files and a new `Risch/Rational` module. It does not touch `Risch/GC/C5*`.
+- No general-curves session is among this session's message peers, so §2's table and §4 are the facts for the lead to
+  pass on, as for amendment C.
+
+## 9. Decisions for the lead
+
+- **D1.** Sign off G1 (with G1b), G2 (guarded `@[csimp]`), G3 (verify and fall back, not `@[csimp]`) and G5 (global
+  `@[csimp]` in a new `Risch/Rational` module). Stop rule 1,800.
+- **D2.** G5's placement: imported by `Risch/Rational/Poly.lean` (recommended: before every module that divides), or
+  somewhere narrower.
+- **D3.** G3's form: verify and fall back (recommended), or a bare producer change of `alphaIn` (smaller, but its
+  outputs would not be guaranteed equal).
