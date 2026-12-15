@@ -10,7 +10,7 @@ import Risch.Analytic.FloorForm
 * **I-T** `trig_period_integral`: on `routeTrig3`'s `direct` answers with A6d-1b-T's hypotheses, the integral of `Re e`
   over any period `[x₀, x₀ + 2π/q]` is `∫_ℝ e_t`, and `e_t` is integrable.
 
-Statements for the lead's sign-off (ADR 0069 §17) before merging.
+Statements signed off by the lead (ADR 0069 §17.5, 2026-12-15).
 -/
 
 open Polynomial Filter Topology

@@ -1152,3 +1152,10 @@ which stay excluded. Item 2 is not built (the lead's rule).
 | (3) R2-Q, (4) R2-G | later (§14.1) |
 | (5) A6r-2 (generic form over `ℚ(u, v)` with a Nullstellensatz witness; reaches R2-C's cubic case) | later; 1,100–2,500 |
 | (6) A6e-1 | next: draft for sign-off after item 1 |
+
+### 17.5 Sign-off of item 1 (the lead, 2026-12-15), verbatim
+
+```
+I-G, I-R and I-T signed off as in ADR 0069 §17.2. Run the gate, then
+draft A6e-1 for sign-off.
+```
