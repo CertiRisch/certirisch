@@ -1,6 +1,6 @@
 # ADR 0065: class C, general (possibly singular) plane curves — scoping (docs only, for sign-off)
 
-**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11. **C1's design, draft v2** (§11, 2026-12-13): decisions D-C1-1 to D-C1-4 with exact texts and evidence (§11.6a) and the prototype (§11.10a), for sign-off. **C1 landed on main** (c8ddd83e, 2026-12-13). **C2's design (§12) and the genus-0 scoping (§13), draft v1** (2026-12-13). **C2 signed off by the lead (2026-12-14)**: D-C2-1, D-C2-2, D-C2-3 (§12.4); §12.2 updated to v2 with the prototype's corrections; build started with P2 and stopped on a finding: **amendment A** (§12.7: a local primitive element θ and Kummer–Dedekind, replacing Newton–Puiseux), approved in principle by the lead (2026-12-14), **signed off (2026-12-14)**; the C2 build is on branch `adr65-c2b` (§12.8). **D-C2-G = route R** (§13.3), CG between C5 and C6. **Update (2026-12-14): build status.** C1 merged (`c8ddd83e`); C2 merged (`9d1a9018`, follow-ups `ed14cc2d`); C3 merged (`e0eb5caa`, gate record `83e70e2a`); C4a complete and merged (`a7ca63dc`, gate record `643a8c58`). The body's earlier statements of these stages' states (§5, §9) are kept as history, with dated pointers here. C4b's design signed off (§16.9) (2026-12-14). **Update (2026-12-14):** C4b complete and merged (`cbf34d13`, gate record `1e4af372`; §16.10). C5's design v1 (§17) is on branch `adr65-c5`, for sign-off. **Update (2026-12-15):** C5's design signed off (§17.9); C5a complete and merged (`9577cf96`, gate record `a3b42273`; §17.11). C5b's design v1 (§18) signed off (§18.8, 2026-12-15); C5b-1's build is next.
+**Status:** scoping signed off by the lead (2026-12-12) with decisions 1–5 (§8). C0's paper argument is in §10, with its pre-review evidence in §10.9a–§10.9a.3 (2026-12-13). The independent review (`notes/reviews/2026-12-adr65-c0-review.md`, 2026-12-13) found no error and recommended acceptance with minor revisions. **Draft v2** (2026-12-13) makes the revisions the lead listed (§10.10 maps each finding to its change) and adds evidence E1 and E2 (§10.9a.4–5: 77 and 25 checks, 0 failures). **C0 signed off by the lead (2026-12-13)** after the reviewer's re-check (accept; same review note), with the optional edits R2 and R3 applied and the obligations it carries forward listed in §10.11. **C1's design, draft v2** (§11, 2026-12-13): decisions D-C1-1 to D-C1-4 with exact texts and evidence (§11.6a) and the prototype (§11.10a), for sign-off. **C1 landed on main** (c8ddd83e, 2026-12-13). **C2's design (§12) and the genus-0 scoping (§13), draft v1** (2026-12-13). **C2 signed off by the lead (2026-12-14)**: D-C2-1, D-C2-2, D-C2-3 (§12.4); §12.2 updated to v2 with the prototype's corrections; build started with P2 and stopped on a finding: **amendment A** (§12.7: a local primitive element θ and Kummer–Dedekind, replacing Newton–Puiseux), approved in principle by the lead (2026-12-14), **signed off (2026-12-14)**; the C2 build is on branch `adr65-c2b` (§12.8). **D-C2-G = route R** (§13.3), CG between C5 and C6. **Update (2026-12-14): build status.** C1 merged (`c8ddd83e`); C2 merged (`9d1a9018`, follow-ups `ed14cc2d`); C3 merged (`e0eb5caa`, gate record `83e70e2a`); C4a complete and merged (`a7ca63dc`, gate record `643a8c58`). The body's earlier statements of these stages' states (§5, §9) are kept as history, with dated pointers here. C4b's design signed off (§16.9) (2026-12-14). **Update (2026-12-14):** C4b complete and merged (`cbf34d13`, gate record `1e4af372`; §16.10). C5's design v1 (§17) is on branch `adr65-c5`, for sign-off. **Update (2026-12-15):** C5's design signed off (§17.9); C5a complete and merged (`9577cf96`, gate record `a3b42273`; §17.11). C5b's design v1 (§18) signed off (§18.8, 2026-12-15); C5b-1's build is next. **Update (2026-12-15, later):** amendment B adopted with changes (§18.14); C5b-1 and C5b-2 merged (`d65338b9`, gate record `9735e894`); C5b-3 built on branch `adr65-c5b3` (§18.16): Theorem CK′ (`ckPrime`) proved; T1's pin awaits the lead's sign-off before the gate.
 **Branch:** `adr65-classC` (`~/scratch/wt-adr65`). Number reserved in `RESERVED.md`.
 **Evidence:** three read-only surveys of the repository at `928f8690` (`adr62-h`), kept in
 `~/scratch/adr65/survey-{A,B,C}/REPORT.md`: A, Mathlib and the sources on integral bases; B, milestone 4's dependence on
@@ -4216,3 +4216,77 @@ Branch `adr65-c5b1` (C5b-1 and C5b-2 batched, lead 2026-12-15). Everything is pr
 - `preflight.sh`.
 
 **Next:** gate C5b-1 and C5b-2 together (the milestone), then C5b-3's design notes (I3, B.4a) for the build.
+
+### 18.16 C5b-3 build (2026-12-15): C5b-I3 and Theorem CK′ (T1) proved
+
+Branch `adr65-c5b3`. Everything is proved, with no `sorry`. The axioms are `propext`, `Classical.choice` and
+`Quot.sound` (`#print axioms` on `ckPrime`, `ck_step56`, `step5_C`, `step6_C`, `rank_omega`).
+
+**The texts are the signed-off draft's.** `ck_step1`, `ck_step234`, `ck_step56` and `ckPrime` (statement and proof)
+are character-for-character those of `draft-v1-frozen/Draft.lean`, checked by script. T1 is proved exactly as the
+draft proved it: from the three steps and `Risch.G5.disc_kernel5`.
+
+| piece | Lean | file |
+|---|---|---|
+| B.4a (i): step 5's order equality | `points_data` (refactored out of `dvd_red_iota_psi`), `eq_of_finsum_eq'`, `le_orderAt_W`, then M4's `dvd_of_orderAt_le` | `BZ2`, `Step5` |
+| B1.5 exactly (`ι₀(ŵᵢ)(0) = aᵢ`, not only mod `p`) | `cc_iota_basis` (via `χ_A ∘ ζ` and `chi_zeta_eps`) | `Step5` |
+| B.4a (iii): `W = sᵈ ⇒ E = d·A` | `place_eq_A` (a character with `x ↦ x_A`, `wᵢ ↦ aᵢ` has kernel `v_A`), `E_eq_single` (M4's degree count, made generic over `K`) | `Step5` |
+| step 5 | `step5_C` | `Step5` |
+| the trace of a table algebra | `TabAlg.tr`, `tr_vD_mul` (Lemma C3, denominator cleared), `tr_mul_rankOne`, `dvd_tr` | `TabTr` |
+| Lemma C9 | `iota_vD`: `ι₀(vᵢ) = D̂·ε₀ᵢ`, with `vᵢ = Σⱼ adj(T)ᵢⱼŵⱼ` | `C9` |
+| U1 | `branch_eq_iota`: `σ(Wᵢ) = ι₀(ŵᵢ)` for `taylorC`'s ℚ-branch `W` (`χ_W(ε₀)` is an idempotent of `ℚ_p⟦s⟧` with constant term `χ_A(ε₀(0)) = 1`) | `C9` |
+| HC9 → the rank condition | `map_taylorSer` (`taylorC`'s rows map to `ω_{i,a} = (x_A + s)ᵃε₀ᵢ`, integral), `rank_omega` | `C9` |
+| B.4a (ii): step 6 | `step6_C` | `Step6` |
+| C5b-I3, T1 | `step56_main`, `ck_step56`, `ckPrime` | `I3`, `Steps` |
+
+**Two departures from §18.10's sketch. Neither changes a statement.**
+- **Step 6 is done in `Ô`, not branch by branch.** B.4a (ii) planned Lemma C4 (`trace_eq_sum_branches`) over the
+  branches over `x_A` in `ℂ_p`. The build instead uses the trace of the table algebra:
+  - `ι₀(ρ̂) = Tr(ρ̂ε₀) = Tr(ρ̂) − Tr(ρ̂(1 − ε₀))`;
+  - `Tr(ρ̂)` is `(x_A + t)ᵃ·D̂·βᵢ(x_A + t)`, of degree at most `kNd − 2` (Lemmas C3 and C2);
+  - `t^{kNd}` divides `Tr(ρ̂(1 − ε₀))` (B2.4).
+
+  The fact B.4a (ii) uses, `ψ ∈ J^{Nd}`, is the same. It enters through B2.4 instead of branch by branch. Lemma C4
+  (C5b-1) is therefore not used by T1's proof. It stays proved in `Dual.lean`, and C6 or a later stage can delete it
+  or keep it. `ck_step56`'s docstring still cites "Lemmas C3, C4, C9", because it is the signed-off text (docstrings
+  are not compared).
+- **U1 needs no Hensel's lemma over `ℚ⟦s⟧`.** `branchC` is `h.choose` when a branch exists over `ℚ⟦s⟧`, and `0`
+  otherwise.
+  - If a branch exists, `branch_eq_iota` identifies it with `ι₀`.
+  - If not, every row of `taylorC` is zero, so HC9's `leftInvPK` check fails (`d ≥ 1`), and `rank_omega`'s second
+    case derives `False`.
+
+  So under T1's hypotheses the branch exists. This is a consequence of HC9 (and of HC6 mathematically); the build
+  does not construct it.
+
+**Size.** C5b-3 is 1,361 library lines (`Step5`, `TabTr`, `C9`, `Step6`, `I3`, plus the `points_data` refactor and
+`ck_step56`/`ckPrime`). The estimate was 1,700–3,500 and the stop rule 4,550 (§18.14). C5b's total is 4,793 lines:
+C5b-1 517, C5b-2 2,915, C5b-3 1,361.
+
+**T1's pin (trust base; for the lead's sign-off before the gate).** `Test/Adr65Statements.lean` gets a section C5b
+with:
+- T1 verbatim from the frozen draft (sha256 `90e89ad6…`), with `type_of% … := rfl` and `#same_binders`, as for
+  C5a;
+- **new for this stage:** the bodies of D1–D7 (`discB`, `checkPtA`, `IsPlaceA`, `fibMul`, `fibE`, `checkTube`,
+  `thetaA`, `checkSep`, `holoIdxC`, `atA`, `branchC`, `taylorC`), each checked by `rfl` against the draft's text.
+  T1's type names these constants, so a drift in a body would change T1's meaning without changing its type. The
+  earlier stages pinned only theorems. These checks are an addition the lead can keep or drop.
+
+`scripts/test_adr65_statements.py` gets 19 negative controls:
+- 12 on T1: each of HC3, HC6, HC8, HC9, HC10, the separator, good reduction, check (i) for `θ` and `E` affine
+  dropped; `N = 0` allowed; a weaker conclusion; `C` made implicit;
+- 7 on the bodies: `checkTube` without `ε̄ ≠ 0`, `checkSep` without `θ`'s integrality, `checkPtA` without `a₀ = 1`,
+  `IsPlaceA` without `x − x_A ∈ v`, `holoIdxC` with one differential too many, `taylorC` without `D⁻¹`, `fibMul`
+  with the table transposed.
+
+**Checks run:**
+- `lake build Risch` (6,266 jobs);
+- `Test/Adr65C5b.lean`, with new trace and rank-one tests on toy tables and a negative control (58 s, 4.4 GB);
+- `Test/Adr65Statements.lean`;
+- `scripts/test_adr65_statements.py` under `heavy_run.sh`: "2 positive, 92 negative controls" passed;
+- `check_lemma_map.py --text-only`, with rows RISCH-0065-37 to -41;
+- `check_imports.py`;
+- `preflight.sh`.
+
+**Next:** the lead's sign-off on T1's pin, then the gate for C5b-3. C5 is then complete. The next stage is C6, whose
+deferred list includes `taylorC`'s computable form (D-C5b-2).
