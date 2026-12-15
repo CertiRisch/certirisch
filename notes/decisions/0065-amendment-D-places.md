@@ -1,8 +1,8 @@
 # ADR 0065, amendment D: C2's place producer speed (known-debt 45), with fast CompPoly division (known-debt 44's F4)
 
 - **Status:** **approved in principle by the lead (2026-12-15)**, draft v1: D1 (G1 with G1b, G2, G3, G5; stop rule
-  1,800); D2: G5 imported from `Risch/Rational/Poly.lean`; D3: verify and fall back. Build order G5 → G1 → G2 → G3,
-  after amendment C's gate and the pending measurements (§6), returning to the lead first only if those measurements
+  1,800); D2: G5 imported from `Risch/Rational/Poly.lean`; D3: verify and fall back. Build order G5 → G1 → G2 → G3 (confirmed after
+  the measurements, option (a), no G2′; §6.4), after amendment C's gate and the pending measurements (§6), returning to the lead first only if those measurements
   change the picture. The lead, verbatim: "Amendment D: D1 approved in principle (G1 with G1b, G2, G3, G5; stop rule
   1,800). D2: G5 imported from Risch/Rational/Poly.lean. D3: verify and fall back. After amendment C's gate lands, run
   your pending measurements, then build in the order G5 → G1 → G2 → G3. Only come back before building if the
@@ -243,6 +243,33 @@ reduce. Options (for the lead, §9):
   included. It needs lattice reduction (1,000+ lines).
 - **Accept** about 7–11 minutes for such fibres (most of it the checker and the transport), and build G1, G2, G3
   (and G5 for C1) as planned. The fibres over linear factors (§6.1) are fixed by G1 + G2 either way.
+
+**6.4 The lead's decision on the measurements (2026-12-15), verbatim:** "Build (a): G5 → G1 → G2 → G3 as approved; no
+G2′. Record in amendment D and known-debt 45 that number-field fibres like the nodal quartic's degree-10 one remain at
+~7–11 min, dominated by coefficient size (4,070 bits), and that G4 is the route. Note there that G4 might be done
+verify-and-fall-back like G3 (unproved lattice reduction proposes a smaller generator, checked to define the same
+field, current generator as fallback), which could make it much smaller than 1,000+ lines; scope that later, not now."
+And: "For the G4 note in known-debt 45 / amendment D: when G4 is scoped, plan a naive unverified exact-arithmetic LLL
+in Lean (dimension ~20 is small) inside the verify-and-fall-back pattern, rather than a new dependency; note
+leanprover/hex's hex-lll as a possible later swap-in if its toolchain matches. This should bring G4's estimate well
+below 1,000+ lines."
+
+**Recorded:**
+- **Number-field fibres stay slow.** Fibres like the nodal quartic's degree-10 one remain at about 7–11 minutes after
+  this amendment, dominated by coefficient size: a residue field of degree 20, with expansions of 4,070 bits in the
+  places, the transport and the checker alike.
+- **G4 is the route**: a smaller residue generator, `polredbest`-style. Not now; to be scoped later.
+- **Its planned shape is verify and fall back, like G3:**
+  - an **unproved** lattice reduction proposes a smaller generator;
+  - the producer checks that it defines the same field: a `ℚ`-isomorphism witnessed by the images of the old and new
+    generators, each a root of the other's minimal polynomial modulo it, checked by evaluation;
+  - otherwise it falls back to the current generator.
+- **The lattice reduction:** a naive, unverified, exact-arithmetic LLL written in Lean (dimension about 20 here is
+  small), inside that pattern, rather than a new dependency. leanprover/hex's `hex-lll` is a possible later swap-in
+  if its toolchain matches ours (mathlib-feedback §4 surveys hex).
+- **Size:** this should bring G4 well below the 1,000+ lines estimated for a verified reduction. A rough guess before
+  scoping is 300–600 lines: the LLL about 150–250, the isomorphism check and fallback 100–200, tests 50–150.
+- **Not built now.**
 
 ## 7. Pre-sign-off checklist (to be completed with §6's results)
 
