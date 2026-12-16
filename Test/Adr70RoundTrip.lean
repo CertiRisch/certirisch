@@ -127,7 +127,8 @@ def exact (s : String) : String := match read s with | .ok l => printExpr l.expr
 
 #guard exact "2x e^x" = "2*x*exp(x)"
 #guard exact "∫ 1/x dx" = "1/x"
-#guard exact "x(x+1)" = "x*(x + 1)"
+#guard exact "x*(x+1)" = "x*(x + 1)"
+#guard (read "x(x+1)").toOption.isNone   -- name(…) is refused (amendment 5)
 #guard exact "(x+1)(x-1)" = "(x + 1)*(x - 1)"
 #guard exact "log x^2" = "log(x^2)"
 #guard exact "ln(x)" = "log(x)"

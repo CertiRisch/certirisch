@@ -27,6 +27,8 @@ structure Outcome where
   parser reads back). -/
   readAs : Option String := none
   exact : Option String := none
+  /-- The variable hint (the variable was chosen by the rule and other letters occur). -/
+  varHint : Option String := none
   /-- The variable of integration, and the integrand printed in it (for the `∫ … dv` line). -/
   var : String := "x"
   integrand : Option String := none
@@ -74,6 +76,7 @@ def unsupportedPlain (input : String) : Unsupported → String
   | .fnVar n => Explain.fnVar n
   | .imag => Explain.imag
   | .pi => Explain.pi
+  | .notFunction n a => Explain.notAFunction n a
   | .other m => m
 
 /-- The "Read as" clauses: the variable (when it is not `x`), the symbolic constants, the reserved constants used. -/
@@ -83,31 +86,6 @@ def readClauses (v : String) (params reserved : List String) : List String :=
 
 def withClauses (txt : String) (cl : List String) : String :=
   if cl.isEmpty then txt else s!"{txt}   ({"; ".intercalate cl})"
-
-/-- Names written like function calls (`foo(x)`) that are not functions: they are products (amendment 5). -/
-partial def callLike : Src → List String
-  | .mul (.ident n) (.paren a) => (if n.length ≥ 2 && n ∉ reservedNames then [n] else []) ++ callLike a
-  | .add a b | .sub a b | .mul a b | .div a b | .pow a b => callLike a ++ callLike b
-  | .neg a | .paren a | .app _ a => callLike a
-  | _ => []
-
-def callNotes (s : String) : List String :=
-  match parse s with
-  | .ok src => (callLike src).eraseDups.map Explain.notAFunction
-  | .error _ => []
-
-/-- A source tree as typed (for "Read as" when it could not be lowered). -/
-partial def srcText : Src → String
-  | .num s => s
-  | .ident n => n
-  | .add a b => s!"{srcText a} + {srcText b}"
-  | .sub a b => s!"{srcText a} - {srcText b}"
-  | .mul a b => s!"{srcText a}*{srcText b}"
-  | .div a b => s!"{srcText a}/{srcText b}"
-  | .neg a => s!"-{srcText a}"
-  | .pow a b => s!"{srcText a}^{srcText b}"
-  | .app f a => s!"{f}({srcText a})"
-  | .paren a => s!"({srcText a})"
 
 /-- The `integral` outcome. -/
 def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f) :
@@ -166,13 +144,19 @@ def run (s : String) : Outcome :=
       | some p, .ok src =>
         some (withClauses (srcText src) (readClauses (p.var.getD "x") p.params p.reserved))
       | _, _ => none
-    let asks := match u with | .needVar _ | .reservedVar _ | .fnVar _ => true | _ => false
+    let asks := match u with
+      | .needVar _ | .reservedVar _ | .fnVar _ | .notFunction _ _ => true
+      | _ => false
+    let vh : Option String := match pa with
+      | some p => if p.byRule && !p.params.isEmpty then some (Explain.varHint (p.var.getD "x") p.params) else none
+      | none => none
     { input := s
       readAs := ra
+      varHint := vh
       verdict := if asks then "needsInput" else "unsupported"
       reason := some u.msg
       plainReason := some (unsupportedPlain s u)
-      notes := callNotes s }
+      notes := [] }
   | .ok inp =>
     let l := inp.lowered
     let v := inp.var
@@ -181,7 +165,8 @@ def run (s : String) : Outcome :=
     let base : Outcome :=
       { input := s, readAs := some (withClauses (printFamiliar e v) (readClauses v inp.params inp.reserved)),
         exact := some (printExpr e), obligations := obl, route := "integrateExpr (ADR 0008)", verdict := "",
-        var := v, integrand := some (printFamiliar e v) }
+        var := v, integrand := some (printFamiliar e v),
+        varHint := if inp.byRule && !inp.params.isEmpty then some (Explain.varHint v inp.params) else none }
     match integrateExpr e with
     | .ran _ o _ r =>
       match r with
@@ -229,7 +214,7 @@ def Outcome.toJson (o : Outcome) : Json :=
     | none => []
   let rd := (o.main.map fun r => readingJson r true).toList ++ o.also.map (readingJson · false)
   Json.mkObj ([("schema", Json.num 1), ("tool", Json.str "certirisch (ADR 0070 U1)"), ("input", Json.str o.input)] ++
-    optStr "read_as" o.readAs ++ optStr "parsed" o.exact ++ [("variable", Json.str o.var)] ++
+    optStr "read_as" o.readAs ++ optStr "parsed" o.exact ++ [("variable", Json.str o.var)] ++ optStr "variable_hint" o.varHint ++
     [("obligations", Json.arr (o.obligations.map fun a => Json.str s!"{a} > 0").toArray),
      ("route", Json.str o.route), ("verdict", Json.str o.verdict)] ++ anti ++
     [("certificate", o.certificate)] ++ optStr "reason" o.reason ++ optStr "explanation" o.plainReason ++
@@ -238,7 +223,8 @@ def Outcome.toJson (o : Outcome) : Json :=
 
 /-- **The default text** (ADR 0070 §9): plain words, one explanation line per non-obvious feature. -/
 def Outcome.toText (o : Outcome) : String :=
-  let readAs := match o.readAs with | some r => s!"Read as:  {r}\n" | none => ""
+  let readAs := (match o.readAs with | some r => s!"Read as:  {r}\n" | none => "") ++
+    (match o.varHint with | some h => s!"Hint:     {h}\n" | none => "")
   let cond := if o.obligations.isEmpty then "" else
     s!"Valid where {" and ".intercalate (o.obligations.map (· ++ " > 0"))}.\n"
   let body := match o.verdict with

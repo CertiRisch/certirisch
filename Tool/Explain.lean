@@ -95,10 +95,56 @@ def needVar (input : String) (letters : List String) : String :=
   s!"Several letters ({", ".intercalate letters}) and no x: which is the variable of integration? " ++
   s!"Add it at the end, e.g. '{ex}'."
 
-/-- A name written like a function call that is not a known function: read as a product, explained. -/
-def notAFunction (n : String) : String :=
-  s!"{n}(…) is read as {n} times (…), with {n} a constant, because {n} is not a function this tool knows. " ++
-  "The functions are exp, log (ln), sqrt (√), sinh, cosh, tanh, coth, sech, csch (sin, cos, … later)."
+/-- Edit distance with adjacent transpositions counted as one edit (optimal string alignment), for suggesting the
+closest known function (`lgo` → `log`). -/
+def editDistance (a b : String) : Nat := Id.run do
+  let a := a.toList.toArray; let b := b.toList.toArray
+  let mut d : Array (Array Nat) := Array.replicate (a.size + 1) (Array.replicate (b.size + 1) 0)
+  for i in [0:a.size + 1] do d := d.set! i (d[i]!.set! 0 i)
+  for j in [0:b.size + 1] do d := d.set! 0 (d[0]!.set! j j)
+  for i in [1:a.size + 1] do
+    for j in [1:b.size + 1] do
+      let cost := if a[i - 1]! == b[j - 1]! then 0 else 1
+      let mut v := min (min (d[i - 1]![j]! + 1) (d[i]![j - 1]! + 1)) (d[i - 1]![j - 1]! + cost)
+      if i ≥ 2 && j ≥ 2 && a[i - 1]! == b[j - 2]! && a[i - 2]! == b[j - 1]! then
+        v := min v (d[i - 2]![j - 2]! + 1)
+      d := d.set! i (d[i]!.set! j v)
+  return d[a.size]![b.size]!
+
+/-- The functions the tool reads (trigonometric ones arrive in stage U4). -/
+def knownFunctions : List String :=
+  ["exp", "log", "ln", "sqrt", "sinh", "cosh", "tanh", "coth", "sech", "csch",
+   "sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "arcsin", "arccos", "arctan"]
+
+/-- The closest known function, if it is close: at most 1 edit for names of up to 4 letters, 2 for longer ones;
+ties go to a function that is a prefix of the name (`sinn` → `sin`), then to the shorter one. -/
+def closest (n : String) : Option String :=
+  let m := n.toLower
+  let limit := if m.length ≤ 4 then 1 else 2
+  let cands := knownFunctions.filterMap fun f =>
+    let d := editDistance m f
+    if d ≤ limit then some (d, if m.startsWith f then 0 else 1, f.length, f) else none
+  let best := cands.foldl (fun acc c => match acc with
+    | none => some c
+    | some b =>
+      let better := c.1 < b.1 || (c.1 == b.1 && (c.2.1 < b.2.1 || (c.2.1 == b.2.1 && c.2.2.1 < b.2.2.1)))
+      if better then some c else acc) none
+  best.map (·.2.2.2)
+
+/-- `name(…)` with `name` not a known function (ADR 0070 amendment 5, the lead, 2026-12-15): refused, never
+read as a product. -/
+def notAFunction (n arg : String) : String :=
+  let hint := match closest n with
+    | some f => s!" Did you mean {f}({arg})?"
+    | none => if n.length ≤ 1 then "" else
+      " The functions are exp, log (ln), sqrt (√), sinh, cosh, tanh, coth, sech and csch (sin, cos, … later)."
+  s!"'{n}' is not a function this tool knows." ++ hint ++ s!" If you meant multiplication, write {n}*({arg})."
+
+/-- The variable was chosen by the rule (no differential) and the input has other letters (the lead,
+2026-12-15): how to pick another one. The example differentials are the input's own other letters. -/
+def varHint (v : String) (others : List String) : String :=
+  let ds := (others.take 2).map ("d" ++ ·)
+  s!"integrating in {v}; for another variable, add {" or ".intercalate ds} at the end"
 
 /-- Working examples, printed after an input the tool cannot read. -/
 def examples : String :=

@@ -9,7 +9,8 @@ returns, and the tool prints that `Expr` back ("read as", `printExpr`) so the us
 * `parse` reads ordinary notation: `+ - * / ^` (also `**`), parentheses, numbers (integers and short decimals,
   read exactly by `Risch.Build.parseNum`), the variable `x`, `e` (`e^a = exp(a)`, bare `e = exp(1)`), and the
   functions `exp`, `log` (`ln`), `sqrt` (`√`), `inv`, and the hyperbolic ones. Forgiving (ADR 0070 §9): implicit
-  multiplication (`2x`, `x(x+1)`, `(x+1)(x-1)`), function application without parentheses for a power-level
+  multiplication (`2x`, `2(x+1)`, `(x+1)(x-1)`; but `name(…)` for a name that is not a function is refused with a
+  suggestion, amendment 5), function application without parentheses for a power-level
   argument (`log x`, `sin x^2 = sin(x^2)`), `**` for `^`, Unicode `·`, `×`, `−`, and an optional `∫ … dx`. The
   "Read as" echo shows how the input was read.
 * `lower` translates **exactly as written** (ADR 0070 §5, known debt 48's branch caveat): `a^k` with `k` an integer
@@ -77,6 +78,8 @@ inductive Src where
   | pow (a b : Src)
   | app (f : String) (a : Src)
   | paren (a : Src)
+  /-- `name(…)` with `name` not a known function: refused when lowered (ADR 0070 amendment 5, the lead) -/
+  | call (name : String) (a : Src)
   deriving Repr, Inhabited
 
 /-- The function names the parser applies (others are refused with a message). -/
@@ -117,7 +120,7 @@ mutual
       match ← peek with
       | some (.op '*') => advance; a := .mul a (← pUnary)
       | some (.op '/') => advance; a := .div a (← pUnary)
-      | some (.num _) | some (.ident _) | some (.op '(') => a := .mul a (← pPower)  -- implicit: `2x`, `x(x+1)`
+      | some (.num _) | some (.ident _) | some (.op '(') => a := .mul a (← pPower)  -- implicit: `2x`, `2(x+1)`
       | _ => break
     pure a
 
@@ -150,7 +153,13 @@ mutual
         | none => throw s!"'{f}' needs an argument"
         | _ => pure (.app f (← pPower))       -- `log x`, `sqrt 2`, `sin x^2` = sin(x^2)
       else
-        pure (.ident f)   -- a name; `a(x+1)` is a product, read by pTerm
+        match ← peek with
+        | some (.op '(') =>      -- `name(…)`: kept, and refused with a suggestion when lowered
+          advance
+          let a ← pExpr
+          expect ')'
+          pure (.call f a)
+        | _ => pure (.ident f)
     | some (.op '(') =>
       advance
       let a ← pExpr
@@ -192,7 +201,21 @@ partial def names : Src → List String
   | .ident n => [n]
   | .num _ => []
   | .add a b | .sub a b | .mul a b | .div a b | .pow a b => (names a ++ names b).eraseDups
-  | .neg a | .paren a | .app _ a => names a
+  | .neg a | .paren a | .app _ a | .call _ a => names a
+
+/-- A source tree as typed (for messages and for "Read as" when it could not be lowered). -/
+partial def srcText : Src → String
+  | .num s => s
+  | .ident n => n
+  | .add a b => s!"{srcText a} + {srcText b}"
+  | .sub a b => s!"{srcText a} - {srcText b}"
+  | .mul a b => s!"{srcText a}*{srcText b}"
+  | .div a b => s!"{srcText a}/{srcText b}"
+  | .neg a => s!"-{srcText a}"
+  | .pow a b => s!"{srcText a}^{srcText b}"
+  | .app f a => s!"{f}({srcText a})"
+  | .paren a => s!"({srcText a})"
+  | .call n a => s!"{n}({srcText a})"
 
 /-! ## Lowering to `Expr`, exactly as written -/
 
@@ -208,6 +231,8 @@ inductive Unsupported where
   | fnVar (n : String)
   | imag
   | pi
+  /-- `name(…)` with `name` not a known function, and the argument as typed -/
+  | notFunction (name arg : String)
   | other (msg : String)
   deriving Inhabited
 
@@ -218,6 +243,7 @@ def Unsupported.msg : Unsupported → String
   | .reservedVar n => s!"the reserved constant '{n}' named as the variable of integration"
   | .fnVar n => s!"the function name '{n}' named as the variable of integration"
   | .imag => "the imaginary unit i: not yet in this tool (ADR 0070 stage U4)"
+  | .notFunction n _ => s!"'{n}(…)': {n} is not a known function"
   | .pi => "π: not yet in this tool (no route takes it)"
   | .other m => m
 
@@ -273,6 +299,7 @@ partial def lowerIn (v : String) (s : Src) : Except Unsupported Lowered := do
     else if n = "pi" || n = "π" then throw .pi
     else throw (.param n)
   | .paren a => lowerIn v a
+  | .call n a => throw (.notFunction n (srcText a))
   | .add a b => do
       let a ← lowerIn v a; let b ← lowerIn v b
       pure ⟨.add a.expr b.expr, a.obligations ++ b.obligations⟩
@@ -331,12 +358,15 @@ structure Input where
   var : String
   params : List String
   reserved : List String
+  /-- the variable was chosen by the rule (no differential) -/
+  byRule : Bool := false
 
 /-- What `analyze` found before lowering failed (for the messages): the variable if chosen, and the names. -/
 structure Partial where
   var : Option String
   params : List String
   reserved : List String
+  byRule : Bool := false
 
 /-- **Read an input:** parse, choose the variable, lower. -/
 def analyze (s : String) : Except (Option Partial × (Unsupported ⊕ String)) Input :=
@@ -346,12 +376,12 @@ def analyze (s : String) : Except (Option Partial × (Unsupported ⊕ String)) I
     let ns := names src
     let res := ns.filter (· ∈ reservedNames)
     match chooseVar d ns with
-    | .error u => .error (some ⟨none, [], res⟩, .inl u)
+    | .error u => .error (some ⟨none, [], res, d.isNone⟩, .inl u)
     | .ok v =>
       let ps := ns.filter fun n => n ≠ v ∧ n ∉ reservedNames
-      let pa : Partial := ⟨some v, ps, res⟩
+      let pa : Partial := ⟨some v, ps, res, d.isNone⟩
       match lowerIn v src with
-      | .ok l => .ok ⟨l, v, ps, res⟩
+      | .ok l => .ok ⟨l, v, ps, res, d.isNone⟩
       | .error u => .error (some pa, .inl u)
 
 /-- `lowerIn "x"` (the library's variable). -/

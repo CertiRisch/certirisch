@@ -71,8 +71,35 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 -- only reserved letters, or none: in x
 #guard (r "e^2").var = "x"
 #guard (r "5").display = some "5*x"
--- a name written like a call is a product, explained
-#guard (r "foo(x)").notes.contains (Explain.notAFunction "foo")
+-- name(…) with name not a known function: refused with a suggestion and the multiplication hint (never a product)
+#guard (r "foo(x)").verdict = "needsInput"
+#guard (r "foo(x)").display = none
+#guard (r "foo(x)").plainReason = some (Explain.notAFunction "foo" "x")
+#guard has ((r "foo(x)").plainReason.getD "") "write foo*(x)"
+#guard has ((r "sinn(x)").plainReason.getD "") "Did you mean sin(x)?"
+#guard has ((r "lgo(x+1)").plainReason.getD "") "Did you mean log(x + 1)?"
+#guard has ((r "a(x+1)").plainReason.getD "") "write a*(x + 1)"
+#guard (r "x(x+1)").verdict = "needsInput"
+#guard !(has ((r "foo(x)").plainReason.getD "") "Did you mean")
+#guard !(has ((r "a(x+1)").plainReason.getD "") "The functions are")
+#guard Explain.closest "sinn" = some "sin"
+#guard Explain.closest "lgo" = some "log"
+#guard Explain.closest "expp" = some "exp"
+#guard Explain.closest "sqtr" = some "sqrt"
+#guard Explain.closest "foo" = none
+#guard Explain.closest "a" = none
+-- products that are not name(…) are still read: a number or a parenthesis before '('
+#guard (r "2(x+1)").verdict = "integral"
+#guard (r "(x+1)(x-1)").verdict = "integral"
+#guard (r "x*(x+1)").verdict = "integral"
+
+-- the variable hint: chosen by the rule, other letters present (the lead, 2026-12-15)
+#guard (r "a*x^2").varHint = some (Explain.varHint "x" ["a"])
+#guard has ((r "a*x^2").toText) "Hint:     integrating in x; for another variable, add da at the end"
+#guard (r "a*b*x").varHint = some "integrating in x; for another variable, add da or db at the end"
+#guard (r "a*x^2 dx").varHint = none        -- a differential was given
+#guard (r "x^2").varHint = none             -- one letter only
+#guard (r "e^x").varHint = none             -- e is reserved, not a candidate
 
 -- negative control 1: a chooser that guesses would answer where the rule asks
 def guess (ns : List String) : String := ns.headD "x"
