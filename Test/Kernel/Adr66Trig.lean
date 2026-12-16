@@ -1,6 +1,7 @@
 import Risch.Analytic.TrigCross
 import Risch.Analytic.FloorForm
 import Risch.Analytic.Improper
+import Risch.Analytic.RiobooTrigQ
 
 /-! # ADR 0066 (stage A6d-1a): the path test on `1/(2 + cos x)` (kernel run)
 
@@ -919,6 +920,96 @@ theorem path_improper : ∃ (p : TrigProblem) (_ : toTrig eCos = some p),
     simp only [cval_cos_real, Complex.ofReal_re, hq, Rat.cast_one, div_one] at this
     exact this
 
+
+/-! ## ADR 0069 R2-Q: the flagship, checked (R2Q-T on the run, with a whole-line certificate)
+
+The certificate (witnesses only): `d = 3`; `R = z² + 1/3`'s roots `±i/√3` as `(0, ±1/3)` (`a + b√3·i`); `S = x + 3z`'s
+coefficients `[x, 3]`; one chain step per root, `A = x = P·(√3·B′)` with `B′ = ±1`, `P = ±x/3·√3` (as the pair
+`(0, ±x/3)`); positivity on `ℝ` of `v`'s denominator `1` and of `A² + 3B′² = x² + 3` (`3 + 1·x²`), and of `e_t`'s
+condition `x² + 3 ≠ 0`. The checker recomputes `A`, `B′`, the polynomials and the condition from the run. -/
+
+/-- The flagship's whole-line certificate. -/
+def certCos : RiobooCertQL where
+  d := 3
+  v := (0, 1)
+  logs := []
+  rootW := [⟨[CompPoly.CPolynomial.X, CompPoly.CPolynomial.C 3], [(0, 1/3), (0, -1/3)],
+    [.div (0, CompPoly.CPolynomial.C (1/3) * CompPoly.CPolynomial.X),
+     .div (0, CompPoly.CPolynomial.C (-1/3) * CompPoly.CPolynomial.X)]⟩]
+  nzW := [⟨false, ⟨1, []⟩⟩, ⟨false, ⟨3, [(1, CompPoly.CPolynomial.X)]⟩⟩,
+    ⟨false, ⟨3, [(1, CompPoly.CPolynomial.X)]⟩⟩]
+  condW := [⟨false, ⟨3, [(1, CompPoly.CPolynomial.X)]⟩⟩]
+
+/-- The checker on the run's answer (the run as `ctlT` computes it). -/
+def chkQL : Bool :=
+  match toTrig eCos with
+  | none => false
+  | some p => decide (p.q = 1) &&
+    match routeExpr3 pr0 pr20 p.et with
+    | Routed3.base (Routed2.base (Routed.direct (ExprResult.ran _ o _ (RischResult.integral c _)))) =>
+      decide (o.n = 0) && checkRiobooQL p.et c certCos
+    | _ => false
+
+#guard chkQL
+
+theorem chkQL_ok : chkQL = true := by decide +kernel
+
+theorem trig_dataQL : ∃ (p : TrigProblem) (_ : toTrig eCos = some p) (rc : RepCert) (o : RepOut)
+    (h : repOf p.et rc = .ok o) (c : TowerIntegralCert o.T o.top)
+    (hc : checkTowerIntegral o.T o.top c = true)
+    (_ : routeExpr3 pr0 pr20 p.et = .base (.base (.direct (.ran rc o h (.integral c hc))))),
+    o.n = 0 ∧ p.q = 1 ∧ checkRiobooQL p.et c certCos = true := by
+  have hok := chkQL_ok
+  unfold chkQL at hok
+  split at hok
+  · simp at hok
+  · rename_i p hp
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hok
+    obtain ⟨hq, hok⟩ := hok
+    split at hok
+    · rename_i rc o h c hc hr
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hok
+      exact ⟨p, hp, rc, o, h, c, hc, hr, hok.1, hq, hok.2⟩
+    · simp at hok
+
+/-- **Path test (R2Q-T on the flagship).** On `routeTrig3`'s answer for `1/(2 + cos x)`, the whole-line certificate
+`certCos` is accepted (kernel), and with `H` the real form **read off the certificate**: `H` has limits `Lm`, `Lp` with
+`Lp − Lm = 2π/√3`; `floorForm H Lm (Lp − Lm) 1` is an antiderivative of `1/(2 + cos x)` on all of `ℝ`; every
+definite integral is its difference; every period integral is `2π/√3`. No hand-supplied chain or condition proof
+(cf. `path_floor_period`, whose chain `Psr` and conditions `etCos_cond` were supplied by hand). -/
+theorem path_floor_checked : ∃ (p : TrigProblem) (_ : toTrig eCos = some p) (rc : RepCert) (o : RepOut)
+    (h : repOf p.et rc = .ok o) (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (_ : routeExpr3 pr0 pr20 p.et = .base (.base (.direct (.ran rc o h (.integral c hc))))),
+    checkRiobooQL p.et c certCos = true ∧
+    let H := realForm c (vFnQ certCos.toQ id) (uFnQ c certCos.toQ id) (sFnQ c certCos.toQ id)
+      (fun rs α x => -atanSum (psOfQ c certCos.toQ rs α) x)
+    ∃ Lm Lp, Tendsto H atBot (𝓝 Lm) ∧ Tendsto H atTop (𝓝 Lp) ∧ Lp - Lm = 2 * Real.pi / Real.sqrt 3 ∧
+      (∀ x : ℝ, HasDerivAt (floorForm H Lm (Lp - Lm) 1) (2 + Real.cos x)⁻¹ x) ∧
+      (∀ a b : ℝ, ∫ x in a..b, (2 + Real.cos x)⁻¹ = floorForm H Lm (Lp - Lm) 1 b - floorForm H Lm (Lp - Lm) 1 a) ∧
+      ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi, (2 + Real.cos x)⁻¹ = 2 * Real.pi / Real.sqrt 3 := by
+  obtain ⟨p, hp, rc, o, h, c, hc, hr3, ho, hq, hk⟩ := trig_dataQL
+  have hq1 : (0 : ℚ) < p.q := by rw [hq]; norm_num
+  obtain ⟨Lm, Lp, hm, hpl, -, hd, hab, hper⟩ :=
+    trig_floor_checked pr0 pr20 eCos p hp rc o h c hc hr3 ho hq1 Lprin cSDom eCos_hyps certCos hk
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, hper2⟩ := path_floor_period
+  have hval : Lp - Lm = 2 * Real.pi / Real.sqrt 3 := by
+    have := hper 0
+    simp only [cval_cos_real, Complex.ofReal_re, hq, Rat.cast_one, div_one, zero_add] at this
+    rw [← this]
+    have h2 := hper2 0
+    simp only [zero_add] at h2
+    exact h2
+  refine ⟨p, hp, rc, o, h, c, hc, hr3, hk, Lm, Lp, hm, hpl, hval, fun x => ?_, fun a b => ?_, fun x₀ => ?_⟩
+  · have := hd x
+    rw [cval_cos_real, Complex.ofReal_re, hq] at this
+    exact this
+  · have := hab a b
+    simp only [cval_cos_real, Complex.ofReal_re, hq] at this
+    exact this
+  · have := hper x₀
+    simp only [cval_cos_real, Complex.ofReal_re, hq, Rat.cast_one, div_one] at this
+    rw [this, hval]
+
 end A6d1b
 
 end Risch.Analytic.KernelA6dT
@@ -935,3 +1026,4 @@ end Risch.Analytic.KernelA6dT
 #print axioms Risch.Analytic.KernelA6dT.R1_false
 #print axioms Risch.Analytic.KernelA6dT.path_floor_period
 #print axioms Risch.Analytic.KernelA6dT.path_improper
+#print axioms Risch.Analytic.KernelA6dT.path_floor_checked
