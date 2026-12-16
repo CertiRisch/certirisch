@@ -1585,3 +1585,97 @@ Verbatim:
 > 1/(2+cos x) can print as checked output (U4).
 
 The build goes on branch `adr69-r2q-build`; its log will be §21.
+
+## 21. Stage R2-Q: build log (2026-12-16), and the checker diff for sign-off (trust base)
+
+Branch `adr69-r2q-build` (worktree `wt-r2qb`), from `main` after §20's docs merge (`1bb81d04`). Nothing merged.
+
+### 21.1 Built (proved, no `sorry`)
+
+`Risch/Analytic/RiobooCheckQ.lean` (new; R2's `RiobooCheck.lean` untouched, decision 1):
+- **(Q2)** `QPoly`, `qmul`, `qnorm`, `toRd`; `ChainWQ`, `checkChainQ`; **R2Q-C** `checkChainQ_sound` (accepted ⇒
+  `RiobooChain` of the images in `ℝ[X]`, for `d ≥ 0`). Nonvanishing of a divisor is checked by its norm `p² − d·q²`,
+  so a perfect-square `d` cannot pass a divisor whose pair is nonzero but whose image is `0`.
+- **(Q1)** `dmul`, `dpow`, `dEval`, `toCd`; `checkRootsQ` (with `0 < d`); **R2Q-R** `checkRootsQ_sound`.
+- **(Q3)** `partAQ`, `partBQ`, `RootWQ`, `RiobooCertQ`, `nonzeroPolysQ` (`A² + d·B′²` for non-real roots),
+  `checkRootWQ`, `checkRiobooQ`; `definiteQ_data`, `definiteQ_core` (R2-I's proof generalized to any open preconnected
+  `J`); **R2Q-I** `integrateExpr_definiteQ`.
+- **(Q4)** `PosW`, `checkPos` (**R2Q-P** `checkPos_sound`: positive on `ℝ`), `NzW`, `checkNz`; `polyOf` (**R2Q-O**
+  `polyOf_sound`), `checkCondL` (`checkCondL_sound`); `RiobooCertQL`, `RiobooCertQL.toQ`, `checkRiobooQL`,
+  `checkRiobooQL_spec`; **R2Q-L** `integrateExpr_lineQ` (conditions on `ℝ`, `∫_a^b = H b − H a` for all reals,
+  `HasDerivAt H` everywhere).
+
+`Risch/Analytic/RiobooTrigQ.lean` (new, no new trust): `trig_bound` (A6d-1b's bound argument, extracted);
+**R2Q-T** `trig_floor_checked` (`trig_floor` and `trig_period_rioboo` on the certificate's `H`: limits with
+`Lp − Lm = π·Σ Im α·Σ oddSign`, the continuous form `floorForm`, every `∫_a^b`, every period integral).
+
+`Risch/Analytic/RiobooProduceQ.lean` (new, **untrusted**): `produceQL`, `checkedQL` (roots in `ℚ(√−d)`, one `div`
+step when `B′` is a nonzero constant, positivity by completing the square; refuses otherwise; `checkedQL` returns a
+certificate only if `checkRiobooQL` accepts it). For the friendly tool (U4).
+
+### 21.2 The flagship (U4)
+
+`Test/Kernel/Adr66Trig.lean`, `path_floor_checked`: on `routeTrig3`'s answer for `1/(2 + cos x)` the whole-line
+certificate `certCos` is accepted by the kernel (`chkQL_ok`), and with `H` the real form read off the certificate
+(`arctan(x/√3)` from `P = x/√3` and its sign twin), `floorForm H Lm (Lp − Lm) 1` is an antiderivative of
+`1/(2 + cos x)` on all of `ℝ`, every definite integral is its difference, `Lp − Lm = 2π/√3`, and every period
+integral is `2π/√3`. The hand-supplied chain (`Psr`) and conditions (`etCos_cond`) of `path_floor_period` are not
+used. File: 74.8 s / 10.3 GB (budget 300 s / 12,000 MB, unchanged). The producer's certificate for the flagship is
+accepted (`Test/Adr69R2Q.lean`: `(prodQL etCos).isSome`).
+
+### 21.3 Corpus reach (checklist 9: through the Lean checker)
+
+`notes/research/analytic-model/adr69/r2q/CorpusR2Q.lean` (untrusted producer, every certificate re-checked by
+`checkRiobooQ`; correctness run, 11 s): **12 of the 19** complex-pair `integrateExpr` answers accepted, R2's 9 and
+R-log-511 (`d = 4/3`), -513 (`d = 1/3`), -514 (`d = 1/3`): the +3 §20.4 expected. Refused, with reasons:
+R-exp-803, R-log-166, -484, -532, -537 (`v` not rational in the generator: R2-G), R-log-278 (cubic `R`: R2-C),
+R-log-515 (a log argument not rational in the generator: R2-G). Output: `corpus-r2q.out`.
+
+### 21.4 Tests, forgeries, controls (rules 9, 9b)
+
+`Test/Adr69R2Q.lean` (`#guard`s, 4 s). Honest: `eˣ/(e²ˣ + 1)` with `d = 1` and with `d = 4` (perfect square); the
+flagship on the whole line; Bronstein's `LogToAtan` chain (two steps) lifted to `ℚ(√1)[x]`; the producer on the
+flagship. Forgeries refused, each near an honest certificate: `d = 0`, `d = −1`; **real roots disguised as
+non-real** (`forgeNeg`: `1/(x² − 2)`'s `R = z² − 1/8` with `d = −1/8` and roots `(0, ±1)`: the root equation, the
+chains and the interval checks all pass; only `0 < d` refuses it); a root listed twice; a non-root; the `d = 4`
+roots read with `d = 1`; the flagship read with `d = 1`; a chain in the wrong `√d` component; a step with `G = 0`; a
+step's Bézout identity broken; a **zero-image divisor** (`d = 4`, `2 − √4`, `A = P = 0`: only the norm check refuses
+it); a **step with `A = B = G = 0`** and an honest inner chain (only the step's norm check refuses it;
+`RiobooChain 0 0` is false by R1's `no_chain_zero`); `c = 0` for `x²`; a negative weight for `1 − x²`; a positivity
+identity off in one coefficient; a condition witness for the wrong polynomial; a missing condition witness; `polyOf`
+on an inverse; a negated witness for a `logArg` condition; a whole-line certificate for a tower answer.
+
+### 21.5 Statement check, mutation
+
+Statement check (rows only, logic unchanged; `stmt_r2q_apply.py`): pins of every checker definition, copies of
+R2Q-C, R2Q-R, R2Q-P, R2Q-N (`checkNz_sound`), R2Q-O, `checkCondL_sound`, R2Q-I, R2Q-L, R2Q-T; 10 controls; path pins
+on `Test/Adr69R2Q.lean`'s `#guard`s, `path_floor_checked` and `chkQL_ok`; `python3 scripts/test_adr69_statements.py`:
+2 positive, 65 negative controls, path check 74 statements and `#guard`s, 3 controls. Mutation (`python3
+scripts/mutate_common.py notes/research/analytic-model/adr69/r2q/mutants-r2q.json --strict-listings`, the
+`#guard`s counting): **12 of 12 caught, exit 0** (`mut-r2q.out`): the norm checks of a divisor and of a step's `G`,
+`0 < d`, `dmul`'s sign, `c > 0`, the weights' signs, `polyOf` on an inverse, a negated `logArg` witness, `A² + d·B′²`,
+the conditions' count, the chains in `checkRootWQ`, a step's Bézout identity. The first run had one survivor
+(Q7: the `logArg` forgery used `x² + 1`, which the mutant also refused); the forgery now uses `−(x² + 1)`.
+
+### 21.6 Size
+
+About 2,000 lines (library 1,042; tests 268 + 92 kernel; statement rows 251; corpus producer 149; row script 233),
+under §20.4's 2,500–4,500 and the stop rule 5,175.
+
+### 21.7 The checker diff for sign-off (trust base)
+
+New files, no change to any existing checker: `Risch/Analytic/RiobooCheckQ.lean` (the checkers `checkChainQ`,
+`checkRootsQ`, `checkRiobooQ`, `checkPos`, `checkNz`, `polyOf`, `checkCondL`, `checkRiobooQL`, their certificate
+types, and the statements R2Q-C/R/P/O, R2Q-I, R2Q-L); `Risch/Analytic/RiobooTrigQ.lean` (R2Q-T, composition only);
+statement-check rows in `Test/Adr69Statements.lean` and `scripts/test_adr69_statements.py` (rows only). The
+producer `RiobooProduceQ.lean` is outside the trust base (its output is re-checked).
+
+### 21.8 Sign-off (lead, 2026-12-16, verbatim)
+
+> R2-Q checker diff (ADR 0069 §21.7) signed off. Run the gate and merge;
+> then tell the main session the flagship can print as checked output (U4).
+> Note the flagship test's memory (10.3 of 12 GB) as a watch item.
+
+**Watch item.** `Test/Kernel/Adr66Trig.lean` (which holds `path_floor_checked`) measured 74.8 s and 10.3 GB
+against its budget of 300 s and 12,000 MB. Memory is the tight side (about 86% of budget). If a later change
+pushes it near the limit, split `path_floor_checked` into its own kernel file rather than raising the budget.
