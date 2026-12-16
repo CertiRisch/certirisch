@@ -146,9 +146,21 @@ def firstLaunchOnce (get : String → Option String) : IO Bool := do
 
 /-- **The interactive loop.** -/
 def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
-  let get ← getEnvF ["NO_COLOR", "TERM", "TERM_PROGRAM", "KITTY_WINDOW_ID", "COLORTERM", "TMUX",
+  let get0 ← getEnvF ["NO_COLOR", "TERM", "TERM_PROGRAM", "KITTY_WINDOW_ID", "COLORTERM", "TMUX",
     "CERTIRISCH_SIXEL", "CERTIRISCH_HISTORY", "HOME", "WT_SESSION", "CERTIRISCH_DONKEY", "CERTIRISCH_BANNER",
-    "XDG_CONFIG_HOME"]
+    "XDG_CONFIG_HOME", "CERTIRISCH_TMUX_FEATURES"]
+  -- inside tmux, ask tmux what the client supports (the lead, 2026-12-16); a test may set the answer instead
+  let tmuxFeatures ← match get0 "CERTIRISCH_TMUX_FEATURES", get0 "TMUX" with
+    | some f, _ => pure (some f)
+    | none, some t =>
+      if t == "" then pure none else
+      try
+        let out ← IO.Process.output { cmd := "tmux", args := #["display", "-p", "#{client_termfeatures}"] }
+        pure (if out.exitCode == 0 then some out.stdout.trimAscii.toString else none)
+      catch _ => pure none
+    | none, none => pure none
+  let get : String → Option String := fun k =>
+    if k == "CERTIRISCH_TMUX_FEATURES" then tmuxFeatures else get0 k
   let stdinTty ← (← IO.getStdin).isTty
   let stdoutTty ← (← IO.getStdout).isTty
   let unicode := st == .unicode
@@ -166,7 +178,7 @@ def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
     if (← IO.getEnv "CERTIRISCH_DEBUG") == some "banner" then
       let px := match cell with | some (h, _) => Banner.sixelPxFor h | none => Banner.sixelPx
       let imgCells := cell.map fun (h, w) => ((px + h - 1) / h, (px + w - 1) / w)
-      IO.eprintln s!"banner: kind={repr kind} cols={cols} unicode={unicode} variant={(get "CERTIRISCH_BANNER").getD "default (avatar; the full logo on the first launch)"}"
+      IO.eprintln s!"banner: kind={repr kind} cols={cols} unicode={unicode} tmux client features={repr tmuxFeatures} variant={(get "CERTIRISCH_BANNER").getD "default (avatar; the full logo on the first launch)"}"
       IO.eprintln s!"banner: cell-size reply={repr raw} parsed={cell} (height, width in px) sixel={px} px image cells (rows, cols)={imgCells}"
       let longest := (Coverage.bannerText (unicode := unicode)).foldl (fun m l => max m (Banner.colWidth l)) 0
       IO.eprintln s!"banner: layout={repr (Banner.shape get unicode cols)}; longest line={longest} columns; terminal={cols} columns; image columns at 12 rows={imgCells.map (·.2)}; beside needs margin+image+gap+longest ≤ terminal"

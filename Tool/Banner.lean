@@ -19,8 +19,9 @@ only, with no terminal query:
 The text block (version line, coverage summary, tutorial line) goes to the right of the picture, wrapped, when the
 terminal is at least 70 columns wide (the lead, 2026-12-16).
 
-Inside tmux (`TMUX` set) the image protocols are not used (tmux does not pass them through by default); the
-half-block picture is, with 24-bit colour.
+Inside tmux (`TMUX` set) the choice follows `tmux display -p '#{client_termfeatures}'`: sixel if it lists `sixel`,
+colour blocks if it lists `RGB`, else the emoji banner. If tmux gives no answer (an old tmux, an empty list), colour blocks with `COLORTERM=truecolor`,
+else the emoji banner. Kitty and iTerm2 images are not used inside tmux (it does not pass them through by default).
 -/
 
 namespace Risch.Tool.Banner
@@ -52,7 +53,12 @@ inductive Kind where
 def detect (get : String → Option String) (unicode : Bool) : Kind :=
   let is (k v : String) := get k == some v
   let set (k : String) := (get k).isSome && get k != some ""
+  -- inside tmux: what tmux says the client supports (`#{client_termfeatures}`, comma-separated; the lead,
+  -- 2026-12-16): sixel if listed (tmux ≥ 3.4 built with it), else colour blocks with RGB, else the emoji banner
+  let feats : List String := ((get "CERTIRISCH_TMUX_FEATURES").getD "").splitOn "," |>.map (·.trimAscii.toString)
   if !unicode || set "NO_COLOR" || is "TERM" "dumb" then .none
+  else if set "TMUX" && set "CERTIRISCH_TMUX_FEATURES" then
+    if feats.contains "sixel" then .sixel else if feats.contains "RGB" then .halfblock else .none
   else if !set "TMUX" && (is "TERM" "xterm-kitty" || set "KITTY_WINDOW_ID") then .kitty
   else if !set "TMUX" && (is "TERM_PROGRAM" "iTerm.app" || is "TERM_PROGRAM" "WezTerm") then .iterm
   else if !set "TMUX" && (is "TERM" "foot" || is "TERM" "foot-extra" || is "TERM" "mlterm" ||

@@ -1425,3 +1425,12 @@ Plus the tutorial's and `--help`'s LaTeX section. The launch total grows by the 
   bracket level down, 4 columns further in. So the terminal's own wrapping never splits a formula, unless a single
   term with no `+`/`−` is wider than the line.
 
+**The banner inside tmux (the lead, 2026-12-16).** The tool asks tmux what the client supports
+(`tmux display -p '#{client_termfeatures}'`):
+- `sixel` listed (tmux ≥ 3.4 built with it): sixel;
+- otherwise `RGB` listed: colour blocks;
+- otherwise: the emoji banner.
+
+If tmux gives no answer (an old tmux, or an empty list, as for a detached session), the earlier rule applies: colour
+blocks with `COLORTERM=truecolor`, else the emoji banner. `CERTIRISCH_DEBUG=banner` prints the answer.
+

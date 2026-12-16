@@ -33,6 +33,16 @@ def env (l : List (String × String)) : String → Option String := fun k => l.l
 #guard detect (env [("TERM", "dumb"), ("COLORTERM", "truecolor")]) true == .none
 #guard detect (env [("TERM", "xterm-kitty")]) false == .none
 #guard detect (env [("TERM", "xterm-kitty"), ("TMUX", "/tmp/t"), ("COLORTERM", "truecolor")]) true == .halfblock
+-- tmux's own answer about the client (the lead, 2026-12-16): sixel, else RGB colour blocks, else the emoji banner
+#guard detect (env [("TMUX", "/tmp/t"), ("CERTIRISCH_TMUX_FEATURES", "256,RGB,sixel,title")]) true == .sixel
+#guard detect (env [("TMUX", "/tmp/t"), ("CERTIRISCH_TMUX_FEATURES", "256,clipboard,RGB,title")]) true == .halfblock
+#guard detect (env [("TMUX", "/tmp/t"), ("COLORTERM", "truecolor"), ("CERTIRISCH_TMUX_FEATURES", "256,title")]) true == .none
+-- controls: "sixel" only as part of another name is not sixel; no answer keeps the COLORTERM rule; outside tmux the
+-- feature list is ignored; NO_COLOR still wins
+#guard detect (env [("TMUX", "/tmp/t"), ("CERTIRISCH_TMUX_FEATURES", "nosixel,RGB")]) true == .halfblock
+#guard detect (env [("TMUX", "/tmp/t"), ("CERTIRISCH_TMUX_FEATURES", "")]) true == .none
+#guard detect (env [("TERM", "xterm"), ("CERTIRISCH_TMUX_FEATURES", "sixel")]) true == .none
+#guard detect (env [("TMUX", "/tmp/t"), ("NO_COLOR", "1"), ("CERTIRISCH_TMUX_FEATURES", "sixel")]) true == .none
 
 -- the pictures
 #guard (((bodyOf halfblockRaw).splitOn "\n").filter (· ≠ "")).length == 12
