@@ -1,7 +1,8 @@
 {
  "draft": [
   "/home/claude/scratch/wt-u4/Risch/Analytic/RiobooBoundedQ.lean",
-  "/home/claude/scratch/wt-u4/Risch/Analytic/RiobooProduceB.lean"
+  "/home/claude/scratch/wt-u4/Risch/Analytic/RiobooProduceB.lean",
+  "/home/claude/scratch/wt-u4/Risch/Analytic/TrigCellQ.lean"
  ],
  "tests": [
   "/home/claude/scratch/wt-u4/Test/Adr69U4.lean"

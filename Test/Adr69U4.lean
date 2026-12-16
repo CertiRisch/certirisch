@@ -11,7 +11,7 @@ import Risch.Analytic.TrigRoutedX
   - `1/(1 + sin x)`: `(−π/2, 3π/2)`, across `π` ↔ `t ∈ (−1, ∞)` and `(−∞, −1)`.
 * Controls: an interval containing a pole is refused.
 * R2-B's forgeries (§25.5): `b₁ ≥ b₂`; an interior zero (the identity holds, the signs refuse it); a pole at the
-  endpoint with `m = 0`.
+  endpoint with `m = 0`; `logArg` by a witness for `−p`.
 * Non-vacuity of T-I (`path_tan_cell`): `tan x` on `(−π/2, π/2)` with the principal branch, every geometric hypothesis
   discharged; the route's output and the certificate's acceptance are the recorded stand-ins (`#guard`s here).
 -/
@@ -82,6 +82,12 @@ def wZ : PosWH := ⟨0, ⟨-1/2, []⟩, [(1/2, 1)]⟩
 -- a pole at the endpoint: `x` on `(0, 1)` is `p̃(u) = u` (`m = 1`); with `m = 0` refused
 #guard checkPosB X' 0 1 ⟨1, ⟨1, []⟩, []⟩
 #guard !checkPosB X' 0 1 ⟨0, ⟨1, []⟩, []⟩
+
+-- `logArg` by a witness for `−p`: `log(−1)` on `(0, 1)` with `neg` and a witness for `1`, refused (`logArg` takes `p`
+-- itself); the honest `log 1` is accepted
+#guard checkPosB (c' 1) 0 1 w1
+#guard !checkCondB (.logArg (.rat (-1))) 0 1 ⟨true, w1⟩
+#guard checkCondB (.logArg (.rat 1)) 0 1 ⟨false, w1⟩
 
 /-! ## Non-vacuity of T-I: `tan x` on `(−π/2, π/2)` -/
 
