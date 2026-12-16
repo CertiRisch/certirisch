@@ -534,4 +534,87 @@ theorem nonchart_step (e : ExprK QI) (p : TrigProblem) (hp : toTrig e = some p) 
     rw [h2] at h1
     exact h1
 
+/-! ## Chart points: what holds at points accumulating at `x₀` -/
+
+/-- A property eventually true on a punctured complex neighbourhood of a real `x₀` holds on a whole
+neighbourhood of every real `x₁ ≠ x₀` close to `x₀`. -/
+theorem near_real {x₀ : ℝ} {Q : ℂ → Prop} (h : ∀ᶠ z in 𝓝[≠] (x₀ : ℂ), Q z) :
+    ∀ᶠ x₁ : ℝ in 𝓝[≠] x₀, ∀ᶠ z in 𝓝 (x₁ : ℂ), Q z := by
+  have h1 : ∀ᶠ w in 𝓝 (x₀ : ℂ), ∀ᶠ z in 𝓝 w, z ≠ (x₀ : ℂ) → Q z :=
+    eventually_eventually_nhds.2 (eventually_nhdsWithin_iff.1 h)
+  have h2 : ∀ᶠ x₁ : ℝ in 𝓝 x₀, ∀ᶠ z in 𝓝 (x₁ : ℂ), z ≠ (x₀ : ℂ) → Q z :=
+    Complex.continuous_ofReal.continuousAt.eventually h1
+  filter_upwards [nhdsWithin_le_nhds h2, self_mem_nhdsWithin] with x₁ hx₁ hne
+  have hne' : (x₁ : ℂ) ≠ (x₀ : ℂ) := by exact_mod_cast hne
+  filter_upwards [hx₁, continuousAt_id.eventually_ne hne'] with z h1 h2 using h1 h2
+
+/-- **Fill.** A function meromorphic at a real `x₀` that vanishes near real points accumulating at `x₀` vanishes on a
+punctured neighbourhood of `x₀`. -/
+theorem fill {f : ℂ → ℂ} {x₀ : ℝ} (hf : MeromorphicAt f x₀)
+    (h : ∃ᶠ x₁ : ℝ in 𝓝[≠] x₀, ∀ᶠ z in 𝓝[≠] (x₁ : ℂ), f z = 0) : ∀ᶠ z in 𝓝[≠] (x₀ : ℂ), f z = 0 := by
+  rcases hf.eventually_eq_zero_or_eventually_ne_zero with h0 | hne
+  · exact h0
+  · exfalso
+    obtain ⟨x₁, hz, hnz⟩ := (h.and_eventually (near_real hne)).exists
+    obtain ⟨z, h1, h2⟩ := (hz.and (nhdsWithin_le_nhds hnz)).exists
+    exact h2 h1
+
+/-- **The sign, once on `I`** (A6e-E′'s `e_along_core`, for any two candidates). -/
+theorem sign_choice {F₁ F₂ G : ℂ → ℂ} {I : Set ℝ} (hIc : IsPreconnected I)
+    (hm : ∀ x ∈ I, MeromorphicAt (fun z => F₁ z - F₂ z) x)
+    (hpt : ∀ x ∈ I, G =ᶠ[𝓝[≠] (x : ℂ)] F₁ ∨ G =ᶠ[𝓝[≠] (x : ℂ)] F₂) :
+    (∀ x ∈ I, G =ᶠ[𝓝[≠] (x : ℂ)] F₁) ∨ (∀ x ∈ I, G =ᶠ[𝓝[≠] (x : ℂ)] F₂) := by
+  classical
+  set D : ℂ → ℂ := fun z => F₁ z - F₂ z
+  set A := {s : ℝ | ∀ᶠ z in 𝓝[≠] (s : ℂ), G z = F₁ z}
+  set B := {s : ℝ | ∀ᶠ z in 𝓝[≠] (s : ℂ), G z = F₂ z}
+  set Cz := {s : ℝ | ∀ᶠ z in 𝓝[≠] (s : ℂ), D z = 0}
+  set V := {s : ℝ | ∀ᶠ z in 𝓝[≠] (s : ℂ), D z ≠ 0}
+  have hAB : I ⊆ A ∪ B := fun t ht => hpt t ht
+  have hCV : I ⊆ Cz ∪ V := fun t ht => (hm t ht).eventually_eq_zero_or_eventually_ne_zero
+  have hdisj : Disjoint Cz V := Set.disjoint_left.2 fun s h1 h2 => by
+    have h1' : ∀ᶠ z in 𝓝[≠] (s : ℂ), D z = 0 := h1
+    have h2' : ∀ᶠ z in 𝓝[≠] (s : ℂ), D z ≠ 0 := h2
+    obtain ⟨z, hz1, hz2⟩ := (h1'.and h2').exists
+    exact hz2 hz1
+  rcases (I ∩ Cz).eq_empty_or_nonempty with hIC | hIC
+  · have hIV : I ⊆ V := fun t ht => ((hCV ht).resolve_left fun h => (Set.eq_empty_iff_forall_notMem.1 hIC) t ⟨ht, h⟩)
+    have hd2 : Disjoint (A ∩ V) (B ∩ V) := Set.disjoint_left.2 fun s h1 h2 => by
+      have ha' : ∀ᶠ z in 𝓝[≠] (s : ℂ), G z = F₁ z := h1.1
+      have hb' : ∀ᶠ z in 𝓝[≠] (s : ℂ), G z = F₂ z := h2.1
+      have hv' : ∀ᶠ z in 𝓝[≠] (s : ℂ), D z ≠ 0 := h1.2
+      obtain ⟨z, ⟨ha, hb⟩, hv⟩ := ((ha'.and hb').and hv').exists
+      exact hv (by simp only [D]; rw [← ha, ← hb, sub_self])
+    have hcov : I ⊆ (A ∩ V) ∪ (B ∩ V) := fun t ht => (hAB ht).elim (fun h => Or.inl ⟨h, hIV ht⟩)
+      (fun h => Or.inr ⟨h, hIV ht⟩)
+    have hoA : IsOpen (A ∩ V) := (isOpen_punct _).inter (isOpen_punct _)
+    have hoB : IsOpen (B ∩ V) := (isOpen_punct _).inter (isOpen_punct _)
+    rcases (I ∩ (A ∩ V)).eq_empty_or_nonempty with hIA | hIA
+    · refine .inr fun t ht => ?_
+      rcases hcov ht with h | h
+      · exact absurd (Set.mem_inter ht h) (by rw [hIA]; exact Set.notMem_empty _)
+      · exact h.1
+    · exact .inl fun t ht => (hIc.subset_left_of_subset_union hoA hoB hd2 hcov hIA ht).1
+  · have hIC' : I ⊆ Cz := hIc.subset_left_of_subset_union (isOpen_punct _) (isOpen_punct _) hdisj hCV hIC
+    refine .inl fun t ht => ?_
+    rcases hpt t ht with h | h
+    · exact h
+    · filter_upwards [hIC' ht, h] with z hz1 hz2
+      simp only [D, sub_eq_zero] at hz1
+      rw [hz2, hz1]
+
+theorem rhsLF_mero {V : ℂ → ℂ} {T : LTerms} {z : ℂ} (hV : MeromorphicAt V z)
+    (hT : ∀ cu ∈ T, MeromorphicAt cu.2 z) : MeromorphicAt (rhsLF V T) z := by
+  have hs : ∀ T : LTerms, (∀ cu ∈ T, MeromorphicAt cu.2 z) →
+      MeromorphicAt (fun w => (T.map fun cu => cu.1 * logDeriv cu.2 w).sum) z := by
+    intro T hT
+    induction T with
+    | nil => simp
+    | cons a T ih =>
+      have ha := hT a List.mem_cons_self
+      simp only [List.map_cons, List.sum_cons]
+      exact ((MeromorphicAt.const _ z).mul (ha.deriv.div ha)).add
+        (ih fun cu hcu => hT cu (List.mem_cons_of_mem _ hcu))
+  exact hV.deriv.add (hs T hT)
+
 end Risch.Analytic.A6d2
