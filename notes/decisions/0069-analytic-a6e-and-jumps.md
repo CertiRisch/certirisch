@@ -2905,3 +2905,134 @@ relative to A6e-2.
 > statements A6e-2-F, -R, -T; stop rule 2,720.
 
 **Recorded as later (D1):** A6e-2 for the sibling routes `g0x`, `g0f`, `g0k` (AC-2b has their germ forms).
+
+## 25.9 Stage U4: build log (2026-12-16), and the checker diff for sign-off (trust base)
+
+Branch `adr69-u4` (worktree `~/scratch/wt-u4`). Built in the signed order (§25 before §24).
+
+### 25.9.1 What was built
+
+| piece | file | status |
+|---|---|---|
+| R2-B: `moebP`, `checkPosB` (+ `evalR_moebP`, `checkPosB_sound`), `checkNzB`, `checkCondB` (+ soundness), `RiobooCertQB`, `checkRiobooQB` (+ `checkRiobooQB_spec`), R2Q-B `integrateExpr_boundedQ` | `Risch/Analytic/RiobooBoundedQ.lean` | proved |
+| T-I: `trig_cell_gen` (one proof), `trig_cell_lineQ`, `trig_cell_halfQ`, `trig_cell_boundedQ` | `Risch/Analytic/TrigCellQ.lean` | proved |
+| T-X: `tendsto_tan_left/right`, `limit_atTop/atBot_of_bound`, `trig_chart_cross` | `Risch/Analytic/TrigCellQ.lean` | proved |
+| producer (untrusted): `produceQB`, `checkedQB` | `Risch/Analytic/RiobooProduceB.lean` | built |
+| tests: certificates for `tan x`, `sec x`, `1/(1 + sin x)` on every cell kind; 2 controls; 4 R2-B forgeries; path tests `path_tan_cell` (T-I) and `path_tan_cross` (T-X) | `Test/Adr69U4.lean` | 18 `#guard`s, 2 path theorems |
+| statement rows: 7 pins, 9 copies, 5 controls, path pins | `Test/Adr69Statements.lean`, `scripts/test_adr69_statements.py` | rows only, logic unchanged |
+
+`#print axioms` on `trig_chart_cross`, `trig_cell_boundedQ`, `integrateExpr_boundedQ`: `[propext, Classical.choice,
+Quot.sound]`. Size: 1,090 lines (`git diff --stat origin/main...HEAD -- Risch Test scripts Risch.lean`), against
+the stop rule 2,520 and the estimate 1,200–2,100.
+
+### 25.9.2 Differences from §25.2 (for sign-off)
+
+- **T-X crosses one chart point per interval, and glues two certificates.** §25.2 described T-X on an `I` with any
+  number of chart points, with the floor form `H(tan(qx/2)) + k(x)·(Lp − Lm)` from one `H`. As built,
+  `trig_chart_cross` takes `x₁ < x₀ < x₂` with `x₀` the only chart point in `(x₁, x₂)`, and two half-line
+  certificates `cp` (on `(b, ∞)`, left of `x₀`) and `cm` (on `(−∞, b′)`, right of `x₀`). Both are checked against
+  the same run's answer `c`; their real forms `Hp`, `Hm` may differ by the choice of `d` and witnesses. Its
+  antiderivative is `Hp(tan(qx/2)) − Lp` left of `x₀`, `0` at `x₀`, `Hm(tan(qx/2)) − Lm` right of it: the floor form
+  normalized to vanish at `x₀`, with `Hp`, `Hm` in place of one `H`. Intervals with several chart points are covered
+  by applying it on overlapping pieces and adding the integrals; no single statement for them was built. The tool's
+  cases (`tan x`, `sec x` on `(π/2, 3π/2)`; `1/(1 + sin x)` on `(−π/2, 3π/2)`) have one chart point.
+- **The limits come from continuity, not analyticity.** `Re e` is continuous on a compact neighbourhood
+  `[x₀ − δ, x₀ + δ] ⊆ I` (from `KHypsK` on `I`, via `trig_family_exists`), bounded by `C`; at `t = tan(qx/2)` with
+  `x` in it, `|e_t(t)| ≤ (2C/q)/(1 + t²)` (the pullback). So `H` has limits at `±∞` (Mathlib's
+  `tendsto_limUnder_of_hasDerivAt_of_integrableOn_Ioi`/`_Iic`).
+- **No cell decomposition in the producer.** The statements take the x-interval and the certificates' `t`-domains
+  as hypotheses; which intervals to certify is the caller's (the tool's) choice. Every statement holds for any
+  choice.
+
+### 25.9.3 The checker diff (trust base, `Risch/Analytic/RiobooBoundedQ.lean`, new file; nothing existing changed)
+
+```lean
+def moebP (p : Poly ℚ) (b1 b2 : ℚ) : Poly ℚ :=
+  ((List.range (p.natDegree + 1)).map fun k => CompPoly.CPolynomial.C (p.coeff k) *
+    (CompPoly.CPolynomial.C b1 + CompPoly.CPolynomial.C b2 * CompPoly.CPolynomial.X) ^ k *
+    (CompPoly.CPolynomial.C 1 + CompPoly.CPolynomial.X) ^ (p.natDegree - k)).sum
+
+def checkPosB (p : Poly ℚ) (b1 b2 : ℚ) (w : PosWH) : Bool :=
+  decide (b1 < b2) && checkPosH (moebP p b1 b2) 0 true w
+
+def checkNzB (p : Poly ℚ) (b1 b2 : ℚ) (w : NzWH) : Bool := checkPosB (if w.neg then -p else p) b1 b2 w.w
+
+def checkCondB (cd : Expr.Cond) (b1 b2 : ℚ) (w : NzWH) : Bool :=
+  match cd with
+  | .nonzero a => match polyOf a with
+    | some p => checkNzB p b1 b2 w
+    | none => false
+  | .logArg a => match polyOf a with
+    | some p => !w.neg && checkPosB p b1 b2 w.w
+    | none => false
+  | .expArg _ => true
+
+structure RiobooCertQB where
+  d : ℚ
+  v : Poly ℚ × Poly ℚ
+  logs : List (Poly ℚ × Poly ℚ)
+  rootW : List RootWQ
+  b1 : ℚ
+  b2 : ℚ
+  nzW : List NzWH
+  condW : List NzWH
+
+def RiobooCertQB.toQ (cert : RiobooCertQB) : RiobooCertQ := ⟨cert.d, none, cert.v, cert.logs, cert.rootW, 0, 0, [], 0⟩
+
+def checkRiobooQB (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCertQB) :
+    Bool :=
+  let θ := Lvl.x n
+  let nz := nonzeroPolysQ cert.d cert.v cert.logs cert.rootW
+  decide (c.v = polyIn θ cert.v.1 / polyIn θ cert.v.2) &&
+  c.logs.length == cert.logs.length &&
+  (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyIn θ p.2.1 / polyIn θ p.2.2)) &&
+  c.roots.length == cert.rootW.length &&
+  (c.roots.zip cert.rootW).all (fun p => checkRootWQ cert.d θ p.1 p.2) &&
+  nz.length == cert.nzW.length && (nz.zip cert.nzW).all (fun p => checkNzB p.1 cert.b1 cert.b2 p.2) &&
+  e.conditions.length == cert.condW.length &&
+  (e.conditions.zip cert.condW).all (fun p => checkCondB p.1 cert.b1 cert.b2 p.2)
+```
+
+It reuses R2-H's `checkPosH` (signed, §23.8) on `(0, ∞)` and R2-Q's root and chain checks unchanged; R2-B only adds
+the Möbius map and `b₁ < b₂`.
+
+### 25.9.4 Forgeries and controls (`Test/Adr69U4.lean`)
+
+| # | forgery or control | result |
+|---|---|---|
+| B1 | `b₁ = b₂ = 1` for the constant `1` (R2-H's part passes) | refused (`b₁ < b₂`) |
+| B2 | `x − 1/2` on `(0, 1)`: the identity `p̃ = u^0·(c + …)` holds with `c = −1/2` | refused (`0 < c`) |
+| B3 | `x` on `(0, 1)` with `m = 0` (zero at the endpoint `b₁`) | refused; `m = 1` accepted |
+| B4 | `logArg (−1)` on `(0, 1)` by a witness for `1` with `neg` | refused; `logArg 1` accepted |
+| C1 | `tan x` on `t ∈ (−2, 1)`, containing the pole `−1` | no certificate |
+| C2 | `tan x` on `t ∈ (0, ∞)`, containing the pole `1` | no certificate |
+
+Each forgery is near an honest certificate: B1–B3 pass R2-H's identity, and B4 passes `checkNzB`.
+
+### 25.9.5 Statement check, mutation run
+
+- `python3 scripts/test_adr69_statements.py`: `Adr69Statements negative control passed (2 positive, 89 negative
+  controls; path-test statement check passed (147 statements and #guards), 3 negative controls)`, exit 0 (before the
+  B4 and `path_tan_cross` pins; re-run after them: see 25.9.6). The 5 new controls: `checkPosB` without `b₁ < b₂`;
+  `moebP` with `(1 + u)^k`; T-I (line) without the chart-point hypothesis (false: `1/(2 + cos x)` with the flagship
+  certificate on `(0, 2π)`, whose `H(tan(x/2))` jumps at `π`); T-X subtracting `Lm` on the left (false: for
+  `1/(2 + cos x)`, `Lp − Lm ≠ 0` makes `F` discontinuous at `x₀`); a binder change.
+- `python3 scripts/mutate_common.py notes/research/analytic-model/adr69/mutants-u4.json` (output
+  `mut-u4.out`), exit 0:
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (4.5 s, peak 5742 MB)
+M1 checkPosB without b₁ < b₂: 1 #guard failures, 0 other errors -> caught
+M2 moebP with (1 + u)^k: 4 #guard failures, 0 other errors -> caught
+M3 moebP with b₂ + b₁u: 3 #guard failures, 0 other errors -> caught
+M4 checkCondB accepting neg for logArg: 1 #guard failures, 0 other errors -> caught
+summary: 4 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], ...
+```
+
+  M4 survived the first run's spec (no test had a `logArg` condition); forgery B4 was added for it. (The first
+  attempt was refused as a spec error: `TrigCellQ.lean`, imported by the tests, was missing from the draft list.)
+
+### 25.9.6 Status
+
+Awaiting the lead's sign-off of the checker diff (25.9.3) and of the T-X difference (25.9.2). Then the gate, the
+merge, and the message to the main session (U4).
