@@ -1,0 +1,40 @@
+{
+ "draft": "/home/claude/scratch/wt-a6e1/notes/research/analytic-model/adr69/DraftA6e1.lean",
+ "tests": [],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "E1 D-LZ without the zero clause",
+   "old": "  {t ∈ J | ¬ AnalyticAt ℂ V t ∨ ∃ cu ∈ T, ¬ AnalyticAt ℂ cu.2 t ∨ cu.2 t = 0}",
+   "new": "  {t ∈ J | ¬ AnalyticAt ℂ V t ∨ ∃ cu ∈ T, ¬ AnalyticAt ℂ cu.2 t}"
+  },
+  {
+   "name": "E2 D-LZ ignoring V",
+   "old": "  {t ∈ J | ¬ AnalyticAt ℂ V t ∨ ∃ cu ∈ T, ¬ AnalyticAt ℂ cu.2 t ∨ cu.2 t = 0}",
+   "new": "  {t ∈ J | False ∨ ∃ cu ∈ T, ¬ AnalyticAt ℂ cu.2 t ∨ cu.2 t = 0}"
+  },
+  {
+   "name": "E3 D-LΛ without 2πi",
+   "old": "  AddSubgroup.closure {w | ∃ cu ∈ T, w = 2 * Real.pi * Complex.I * cu.1}",
+   "new": "  AddSubgroup.closure {w | ∃ cu ∈ T, w = cu.1}"
+  },
+  {
+   "name": "E4 D-HB with Y² = −P",
+   "old": "  ∀ t ∈ J, AnalyticAt ℂ Y t ∧ ∀ᶠ z in 𝓝 (t : ℂ), Y z ^ 2 = lvlFn P z",
+   "new": "  ∀ t ∈ J, AnalyticAt ℂ Y t ∧ ∀ᶠ z in 𝓝 (t : ℂ), Y z ^ 2 = -lvlFn P z"
+  },
+  {
+   "name": "E5 D-HB without the square",
+   "old": "  ∀ t ∈ J, AnalyticAt ℂ Y t ∧ ∀ᶠ z in 𝓝 (t : ℂ), Y z ^ 2 = lvlFn P z",
+   "new": "  ∀ t ∈ J, AnalyticAt ℂ Y t ∧ ∀ᶠ z in 𝓝 (t : ℂ), Y z = lvlFn P z"
+  },
+  {
+   "name": "E6 D-LΛ always ⊥",
+   "old": "def jumpLF (T : LTerms) : AddSubgroup ℂ :=\n  AddSubgroup.closure {w | ∃ cu ∈ T, w = 2 * Real.pi * Complex.I * cu.1}",
+   "new": "def jumpLF (T : LTerms) : AddSubgroup ℂ :=\n  AddSubgroup.closure {w | ∃ cu ∈ T, w = 0 * cu.1}"
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.8 s, peak 5580 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (2.8 s, peak 5579 MB)
+E1 D-LZ without the zero clause: 0 #guard failures, 3 other errors -> caught (proofs on)
+E2 D-LZ ignoring V: 0 #guard failures, 3 other errors -> caught (proofs on)
+E3 D-LΛ without 2πi: 0 #guard failures, 1 other errors -> caught (proofs on)
+E4 D-HB with Y² = −P: 0 #guard failures, 1 other errors -> caught (proofs on)
+E5 D-HB without the square: 0 #guard failures, 1 other errors -> caught (proofs on)
+E6 D-LΛ always ⊥: 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 6 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0

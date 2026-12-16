@@ -451,3 +451,9 @@ keeps its own licence:
 - SymPy test integrands: 3-clause BSD (`sources/sympy-1.14.0-LICENSE.txt`,
   `corpus/LICENSE-sympy-test_risch.txt`).
 - Three arXiv papers: CC BY 4.0 (`sources/SOURCES.md`).
+
+**The logo and avatar** (`assets/certirisch-logo.png`, `assets/certirisch-logo-1024.png`,
+`assets/certirisch-avatar.png`) are AI-generated with Google Gemini (Nano Banana), then cropped. They are not
+covered by the Apache License or by any other licence: under current US law, purely AI-generated images are not
+eligible for copyright. The CertiRisch name and logo identify this project; please don't use them in ways that
+suggest endorsement.

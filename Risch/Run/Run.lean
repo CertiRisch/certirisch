@@ -3,6 +3,7 @@ import Risch.Run.S14
 import Risch.Rational.FastRoots
 import Risch.Run.ToRat
 import Risch.Run.FastResultant
+import Risch.Rational.SubresPRS
 
 /-!
 # The executable run on log towers (ADR 0005 P10b)
@@ -66,9 +67,6 @@ def eInv (RK e : Poly K) : Option (Poly K) :=
   let x := xgcdUFuel (e.val.size + RK.val.size + 1) e RK 1 0 0 1
   if x.1 ≠ 0 ∧ x.1.natDegree = 0 then some (eRed RK (CPolynomial.C (x.1.coeff 0)⁻¹ * x.2.1))
   else none
-
-/-- Polynomials in `t` over `K[z]/(R)`, little-endian, trailing zeros dropped. -/
-def tTrim (p : List (Poly K)) : List (Poly K) := (p.reverse.dropWhile (· = 0)).reverse
 
 /-- `p − c·tᵏ·q` over `K[z]/(R)`. -/
 def tSubShift (RK : Poly K) (p q : List (Poly K)) (c : Poly K) (k : ℕ) : List (Poly K) :=
@@ -309,52 +307,6 @@ def logPartB [ToRat K] (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (a B d R 
 `Rᵢ` in `R`: Lazard–Rioboo–Trager) is reduced mod `Rᵢ` and made monic. `logStageB` uses the result
 only if every root sum passes `rootOkG` and the remainder is a polynomial; otherwise it falls back
 to `logPartB` (`dynGcd`), on which the totality proofs rest. Nothing here is proved. -/
-
-/-- The leading `t`-coefficient of a `t`-list. -/
-def tLc (p : List (Poly K)) : Poly K := p.getLastD 0
-/-- `c·p`. -/
-def tScale (c : Poly K) (p : List (Poly K)) : List (Poly K) := p.map (c * ·)
-/-- `p − q`. -/
-def tSubL (p q : List (Poly K)) : List (Poly K) :=
-  (List.range (max p.length q.length)).map fun i => p.getD i 0 - q.getD i 0
-/-- `tᵏ·p`. -/
-def tShiftL (k : ℕ) (p : List (Poly K)) : List (Poly K) := List.replicate k 0 ++ p
-/-- Coefficientwise (exact) division by `c ∈ K[z]`. -/
-def tDivD (p : List (Poly K)) (c : Poly K) : List (Poly K) := p.map (CPolynomial.divR · c)
-
-/-- The pseudo-remainder `lc(q)^(deg p − deg q + 1)·p mod q` over `K[z][t]`. -/
-def tPrem (p q : List (Poly K)) : List (Poly K) := Id.run do
-  let q := tTrim q
-  let mut r := tTrim p
-  if q.length == 0 then return r
-  let lq := tLc q
-  let mut e : ℕ := r.length + 1 - q.length
-  for _ in List.range (p.length + 1) do
-    if r.length < q.length || r.length == 0 then break
-    r := tTrim (tSubL (tScale lq r) (tShiftL (r.length - q.length) (tScale (tLc r) q)))
-    e := e - 1
-  return tTrim (tScale (lq ^ e) r)
-
-/-- The subresultant PRS of `p`, `q` over `K[z]` (Collins; `deg p > deg q`). -/
-def subresPRS (p q : List (Poly K)) : List (List (Poly K)) := Id.run do
-  let mut r0 := tTrim p
-  let mut r1 := tTrim q
-  let mut out : List (List (Poly K)) := [r0, r1]
-  if r1.length == 0 then return out
-  let mut d : ℕ := r0.length - r1.length
-  let mut ψ : Poly K := -1
-  let mut β : Poly K := (-1) ^ (d + 1)
-  for _ in List.range (p.length + 2) do
-    if r1.length ≤ 1 then break
-    let r2 := tTrim (tDivD (tPrem r0 r1) β)
-    if r2.length == 0 then break
-    out := out ++ [r2]
-    let γ := tLc r1
-    let d' := r1.length - r2.length
-    ψ := CPolynomial.divR ((-γ) ^ d) (ψ ^ (d - 1))
-    β := -γ * ψ ^ d'
-    r0 := r1; r1 := r2; d := d'
-  return out
 
 /-- The multiplicity of `Rᵢ` in `R` (exact divisions, at most `deg R`). -/
 def multIn (R : Poly K) (Ri : Poly K) : ℕ := Id.run do
