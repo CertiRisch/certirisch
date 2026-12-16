@@ -5490,3 +5490,8 @@ rule of 4,290 (D-C5c4-4), so the build is within the estimate.
 - C5c-5 (L8, the Wronskian lemma).
 
 There is still no end-to-end instance of the headline; it remains C6's (§19.11).
+
+### 19.29 C5c-4 pin signed off (the lead, 2026-12-16)
+
+> Pin commit 7da9fa98 approved. Gate C5c-4 now (C5c-2/3 already on main); C5c-5 gates on its own. Then design C5c-5
+> (L8, the Wronskian lemma) for sign-off, with the adversarial-instance check.
