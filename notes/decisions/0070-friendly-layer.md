@@ -792,3 +792,35 @@ parts:
 
 The release total becomes **≈ 6,240–10,740** Lean lines plus 400–800 Python (with amendment 3's output formats,
 2026-12-15).
+
+## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
+
+**A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and
+`arccos` (also `atan`, `asin`, `acos`), and `abs` / `|…|` where meaningful. Each is translated to complex
+logarithms and radicals with explicit branch care, so that answers containing them round-trip and inputs like
+`∫ arctan(x) dx` work.
+
+**The translations** (each checked against the principal real value on its stated domain, by a numerical test and,
+where the library has one, a proved identity):
+
+| Input | Translation | Holds |
+|---|---|---|
+| `arctan(u)` | `(1/(2i))·log((1 + iu)/(1 − iu))` | every real `u` |
+| `arcsin(u)` | `−i·log(iu + √(1 − u²))` | `−1 ≤ u ≤ 1` (the obligation `1 − u² > 0` for the open interval) |
+| `arccos(u)` | `−i·log(u + i·√(1 − u²))` | the same domain |
+| `abs(u)`, `|u|` | `√(u²)` (principal) | every real `u`, with `u ≠ 0` where a log or inverse needs it |
+
+- `log|u|` is read as `(1/2)·log(u²)`.
+- `abs` elsewhere is read only where the result stays in the integrator's classes. Otherwise it is refused with
+  the reason (e.g. `∫ |x| dx` needs a piecewise answer, which the integrator does not give).
+
+**What it needs.** Constants in `ℚ(i)`: the trig route's `ExprK QI` (U4) or `integrateK`. The answers are printed
+back in real form (`arctan`, `log|…|`). The closure check re-reads them through the same translation. Each input
+states its translation and domain in "Read as", with a short plain gloss (§9.1).
+
+**Until U11:** the friendly refusal (built in U1). `arctan`, `arcsin`, `arccos`, `atan`, `asin`, `acos` and `abs`
+are recognized names, never read as products or as unknown functions. The message says they are not supported as
+input yet and that answers may still contain them. `|…|` gets the same message from the lexer.
+
+**Size:** 300–600 lines (the translations, the domains and obligations, the printer's read-back, tests with branch
+controls at `u = ±1` and across `u = 0` for `arctan`).
