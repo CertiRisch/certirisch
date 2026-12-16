@@ -957,4 +957,101 @@ theorem hypK_along6_base (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (
 
 end Routes
 
+/-! ## A6e-X: the `ev x = X` siblings of the bridges -/
+
+section Siblings
+
+variable {L : Type} [Field L] [Differential L] {C : Type} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
+
+set_option linter.unusedSectionVars false in
+/-- **A6e-X (`hyp_bridge`'s sibling).** As `hyp_bridge`'s existence half, with the realization reading `x` as `X`. -/
+theorem hyp_bridge_evX {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind = .g0)
+    (hn : p.n = 2) (s : HypStored) (hsrc : checkSrcH (p.toHyp s) = true)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X) :
+    ∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+      letI : Differential K := restrictDifferential K hK
+      ∃ R : HypRealization (p.toHyp s) C K, ((R.ev (Lvl.x 0) : K) : L) = X ∧ ((R.srcVal : K) : L) = e.eval S X := by
+  have _hgen := hgen
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap C L).injective
+  obtain ⟨y, θ, hradK, -, -, -, hf, -, -⟩ := toXY_sound e p hp S X hdef
+  obtain ⟨ev, hevD, hevx⟩ := exists_base X hX
+  have hrad' : y ^ 2 = ev (p.toHyp s).P := hn ▸ hradK ev (by rw [hk]; exact hevx)
+  obtain ⟨K, hK, R, hRev, hRy⟩ := hypReal_of (p.toHyp s) hconst hC ev hevD X hevx hX y hrad'
+  let _ : Differential K := restrictDifferential K hK
+  have hnog : ∀ g, ¬ (p.toHyp s).src.Mentions g := hasGen_false_mentions _ (checkSrcH_hasGen hsrc)
+  refine ⟨K, hK, R, by rw [hRev, hevx], ?_⟩
+  have h1 := eval_map K.val.toRingHom (R.ev (Lvl.x 0)) R.y (fun _ => 0) (p.toHyp s).src
+  calc ((R.srcVal : K) : L)
+      = K.val.toRingHom ((p.toHyp s).src.eval (R.ev (Lvl.x 0)) R.y (fun _ => 0)) := rfl
+    _ = (p.toHyp s).src.eval (K.val.toRingHom (R.ev (Lvl.x 0))) (K.val.toRingHom R.y)
+          (fun _ => K.val.toRingHom 0) := h1.symm
+    _ = (p.toHyp s).src.eval X y θ := by
+        rw [show K.val.toRingHom (R.ev (Lvl.x 0)) = X from (hRev _).trans hevx,
+          show K.val.toRingHom R.y = y from hRy]
+        exact eval_congr (k := 0) (fun g hg => absurd hg (Nat.not_lt_zero _)) _
+          (fun g hg => absurd hg (hnog g))
+    _ = e.eval S X := hf
+
+/-- **A6e-X (`hyp_bridge_norm`'s sibling).** -/
+theorem hyp_bridge_norm_evX {e : Expr} {p : XYProblem} (hp : toXY e = some p) {nq : NormProblem}
+    (hq : normXY p = some nq) (s : HypStored) (hsrc : checkSrcH (nq.q.toHyp s) = true)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X) :
+    ∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+      letI : Differential K := restrictDifferential K hK
+      ∃ R : HypRealization (nq.q.toHyp s) C K, ((R.ev (Lvl.x 0) : K) : L) = X ∧
+        ((R.srcVal : K) : L) = e.eval S X := by
+  obtain ⟨hk, hn, -⟩ := normXY_spec hq
+  have hsrc' : checkSrcH (p.toHyp ⟨s.A, s.B / nq.g⟩) = true := by
+    rw [← checkSrcH_norm hq s]; exact hsrc
+  obtain ⟨K, hK, R, hx, hval⟩ := hyp_bridge_evX hp hk hn ⟨s.A, s.B / nq.g⟩ hsrc' hconst hC S X hX hgen hdef
+  let _ : Differential K := restrictDifferential K hK
+  obtain ⟨R', hev, -, hR'⟩ := hypRealization_norm hq s.A (s.B / nq.g) s.A s.B R
+  refine ⟨K, hK, R', by rw [hev]; exact hx, ?_⟩
+  exact (congrArg (fun z : K => (z : L)) hR').trans hval
+
+/-- **A6e-X (`hypK_bridge`'s sibling).** -/
+theorem hypK_bridge_evX {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind = .g0)
+    (hn : p.n = 2) (s : HypStored) (o : HypKOffer) (hsrc : checkSrcH (p.toHyp s) = true)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X) :
+    ∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+      letI : Differential K := restrictDifferential K hK
+      ∃ R : HypRealizationK (QF o.d) (p.toHyp s) C K, ((R.ev (Lvl.x 0) : K) : L) = X ∧
+        ((R.srcVal : K) : L) = e.eval S X := by
+  obtain ⟨K, hK, R, hx, hval⟩ := hyp_bridge_evX hp hk hn s hsrc hconst hC S X hX hgen hdef
+  let _ : Differential K := restrictDifferential K hK
+  let σ : QF o.d →+* C := (IsAlgClosed.lift : QF o.d →ₐ[ℚ] C).toRingHom
+  exact ⟨K, hK, { R with
+    evK := R.psi.comp (ρS C σ)
+    agree := fun g => by rw [RingHom.comp_apply, rhoS_ofQ_univ C σ g, R.ev_eq] }, hx, hval⟩
+
+/-- **A6e-X (`hypK_bridge_norm`'s sibling).** -/
+theorem hypK_bridge_norm_evX {e : Expr} {p : XYProblem} (hp : toXY e = some p) {nq : NormProblem}
+    (hq : normXY p = some nq) (s : HypStored) (o : HypKOffer)
+    (hsrc : checkSrcH (nq.q.toHyp s) = true)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X) :
+    ∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+      letI : Differential K := restrictDifferential K hK
+      ∃ R : HypRealizationK (QF o.d) (nq.q.toHyp s) C K, ((R.ev (Lvl.x 0) : K) : L) = X ∧
+        ((R.srcVal : K) : L) = e.eval S X := by
+  obtain ⟨K, hK, R, hx, hval⟩ := hyp_bridge_norm_evX hp hq s hsrc hconst hC S X hX hgen hdef
+  let _ : Differential K := restrictDifferential K hK
+  let σ : QF o.d →+* C := (IsAlgClosed.lift : QF o.d →ₐ[ℚ] C).toRingHom
+  exact ⟨K, hK, { R with
+    evK := R.psi.comp (ρS C σ)
+    agree := fun g => by rw [RingHom.comp_apply, rhoS_ofQ_univ C σ g, R.ev_eq] }, hx, hval⟩
+
+end Siblings
+
 end Risch.Analytic.A6e
