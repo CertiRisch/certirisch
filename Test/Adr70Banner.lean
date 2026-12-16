@@ -1,4 +1,5 @@
 import Tool.Banner
+import Tool.Coverage
 
 /-!
 # ADR 0070 U2r: the banner
@@ -54,11 +55,15 @@ def env (l : List (String × String)) : String → Option String := fun k => l.l
 -- every text row starts in the same column: the art rows are all `emojiW` columns wide (an emoji is 2 columns)
 def width (s : String) : Nat := s.toList.foldl (fun n c => n + if c.val ≥ 0x1F000 then 2 else 1) 0
 #guard (emojiArt true ++ emojiArt false).all fun l => width l == emojiW
--- (a short text block is centred beside the art; the version line's own `∫ ` is dropped beside a picture)
-#guard ((startText (env [("TERM", "xterm-256color")]) true 100 ["∫ CertiRisch 1.0", "  line two"]).splitOn "\n").take 3 ==
+-- (a short text block is centred beside the art)
+#guard ((startText (env [("TERM", "xterm-256color")]) true 100 ["CertiRisch 1.0", "  line two"]).splitOn "\n").take 3 ==
   ["  ⌠ 🐓 ", "  ⎮ 🐈   CertiRisch 1.0", "  ⎮ 🐕     line two"]
 -- the text block wraps to the width left of the picture
 #guard (textBlock 30 ["  Coming to this tool: rational functions of sin, cos and more"]).all (·.length ≤ 30)
+-- every banner line stays under 78 columns, even on a wide terminal (the lead, 2026-12-16)
+#guard ((startText (env [("TERM", "xterm-256color")]) true 200
+  (Risch.Tool.Coverage.versionLines ++ Risch.Tool.Coverage.summary)).splitOn "\n").all (width · ≤ 78)
+#guard (Risch.Tool.Coverage.tutorialLines ++ [Risch.Tool.Coverage.projectLine]).all (width · ≤ 78)
 #guard picture .none == ""
 
 /-- The digest an asset's header names. -/

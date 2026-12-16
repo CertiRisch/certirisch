@@ -59,6 +59,8 @@ under an inline image, or use the emoji banner instead of the colour blocks. -/
 def artCols : Nat := 26
 def artRows : Nat := 13
 def sideMin : Nat := 70
+/-- Banner lines stay under this width, however wide the terminal (the lead, 2026-12-16). -/
+def maxWidth : Nat := 78
 
 /-- Word-wrap one line to `w` columns (one column per character), continuation lines indented by `ind`. -/
 partial def wrap (w : Nat) (ind : Nat := 4) (line : String) : List String :=
@@ -159,10 +161,10 @@ def shape (get : String → Option String) (unicode : Bool) (cols : Nat) : Shape
 
 /-- **The banner and the start text**, for a terminal `cols` wide. `text` is the version line, the coverage
 summary and the tutorial line. -/
-def startText (get : String → Option String) (unicode : Bool) (cols : Nat) (text0 : List String) : String :=
+def startText (get : String → Option String) (unicode : Bool) (cols0 : Nat) (text0 : List String) : String :=
+  let cols := min cols0 maxWidth
   let plainText := String.join (text0.map (· ++ "\n"))
-  -- beside a picture, the version line's own leading `∫ ` would repeat it
-  let text := text0.map fun l => if l.startsWith "∫ " then (l.drop 2).toString else l
+  let text := text0
   match shape get unicode cols with
   | .plain => plainText
   | .emoji =>

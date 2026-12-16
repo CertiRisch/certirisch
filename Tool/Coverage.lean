@@ -30,6 +30,8 @@ structure Part where
 structure Class where
   id : String
   short : String
+  /-- the banner's shorter name (lines under ~78 columns) -/
+  banner : String
   plain : String
   library : Part
   tool : Part
@@ -38,6 +40,8 @@ structure Class where
   deriving Inhabited
 
 structure Manifest where
+  /-- one sentence for the banner's first line under the version -/
+  summaryLine : String
   /-- the project's home page (the lead, 2026-12-16: https://github.com/CertiRisch) -/
   url : String
   repository : String
@@ -61,9 +65,9 @@ def parse (s : String) : Except String Manifest := do
   let cs ← match j.getObjVal? "classes" with
     | .ok (.arr a) => pure a.toList
     | _ => throw "coverage.json: no classes"
-  pure { url := str p "url", repository := str p "repository", tutorialPath := str p "tutorial_path"
+  pure { summaryLine := str p "summary", url := str p "url", repository := str p "repository", tutorialPath := str p "tutorial_path"
          classes := cs.map fun c =>
-           { id := str c "id", short := str c "short", plain := str c "plain"
+           { id := str c "id", short := str c "short", banner := str c "banner", plain := str c "plain"
              library := part ((c.getObjVal? "library").toOption.getD Json.null)
              tool := part ((c.getObjVal? "tool").toOption.getD Json.null)
              conditions := strs c "conditions", readMore := strs c "read_more" } }
@@ -79,8 +83,17 @@ def versionLine (unicode : Bool := true) : String :=
   let stamp := if BuildInfo.isDev then "development build" else s!"{BuildInfo.commit}, {BuildInfo.date}"
   s!"{lead} CertiRisch {BuildInfo.version} ({stamp}){dot}Lean {Lean.versionString}{dot}Mathlib {BuildInfo.mathlib}"
 
+/-- The version line in two parts, for the banner (each under the width beside the picture). -/
+def versionLines (unicode : Bool := true) : List String :=
+  let dot := if unicode then " · " else " - "
+  let stamp := if BuildInfo.isDev then "development build" else s!"{BuildInfo.commit}, {BuildInfo.date}"
+  [s!"CertiRisch {BuildInfo.version} ({stamp})", s!"Lean {Lean.versionString}{dot}Mathlib {BuildInfo.mathlib}"]
+
 def shorts (m : Manifest) (p : Class → Bool) (dot : String) : String :=
   dot.intercalate ((m.classes.filter p).map (·.short))
+
+def bannerNames (m : Manifest) (p : Class → Bool) (dot : String) : String :=
+  dot.intercalate ((m.classes.filter p).map (·.banner))
 
 /-- The 3–4 line summary under the version line (about the **tool**). -/
 def summary (m : Manifest := manifest) (unicode : Bool := true) : List String :=
@@ -88,20 +101,27 @@ def summary (m : Manifest := manifest) (unicode : Bool := true) : List String :=
   let dec := shorts m (·.tool.status == "decides") dot
   let cond := shorts m (·.tool.status == "decides-conditional") dot
   let some_ := shorts m (·.tool.status == "answers-some") dot
-  let coming := shorts m (fun c => c.tool.status == "not-yet" && c.library.status != "not-yet") dot
-  let notYet := shorts m (fun c => c.tool.status == "not-yet" && c.library.status == "not-yet") dot
+  let coming := bannerNames m (fun c => c.tool.status == "not-yet" && c.library.status != "not-yet") dot
+  let notYet := bannerNames m (fun c => c.tool.status == "not-yet" && c.library.status == "not-yet") dot
+  (if m.summaryLine = "" then [] else [s!"  {m.summaryLine}"]) ++
   ["  Decides elementary integrability, with proofs, for:", s!"    {dec}"] ++
   (if cond = "" then [] else [s!"  Decides for generic values of the constants: {cond}"]) ++
   (if some_ = "" then [] else [s!"  Answers many integrals ({some_}), not yet as a decision"]) ++
-  (if coming = "" then [] else [s!"  Coming to this tool: {coming}"]) ++
+  (if coming = "" then [] else [s!"  Coming soon: {coming}"]) ++
   (if notYet = "" then [] else [s!"  Not yet: {notYet}"]) ++
   [s!"  :help for commands{dot}:about for full coverage"]
 
 def tutorialLine (m : Manifest := manifest) : String :=
   let where_ := match BuildInfo.tag with
     | some t => if m.repository = "" then m.tutorialPath else s!"{m.repository}/blob/{t}/{m.tutorialPath}"
-    | none => m.tutorialPath
+    | none => if m.repository = "" then m.tutorialPath else s!"{m.repository}/blob/main/{m.tutorialPath}"
   s!"New here? Try :tutorial, or read {where_}"
+
+/-- The tutorial line split for the banner: the URL on its own line. -/
+def tutorialLines (m : Manifest := manifest) : List String :=
+  match (tutorialLine m).splitOn " or read " with
+  | [a, url] => [a ++ " or read", "  " ++ url]
+  | _ => [tutorialLine m]
 
 /-- The project line of the banner. -/
 def projectLine (m : Manifest := manifest) : String := if m.url = "" then "" else s!"Project: {m.url}"

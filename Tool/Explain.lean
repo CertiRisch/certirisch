@@ -89,8 +89,7 @@ def rootSumLine (deg real : Nat) (poly : String) : String :=
   else
     let howMany := if real == 0 then (if deg == 2 then "both complex" else "all complex, in conjugate pairs")
       else s!"{real} real"
-    s!"Σ runs over the {deg} roots α of {poly} = 0 ({howMany}); the complex ones pair up into a real " ++
-    "function (written with arctan in a later version)."
+    s!"Σ runs over the {deg} roots α of {poly} = 0 ({howMany}); written with arctan in a later version."
 def validWhere (conds : List String) : String :=
   s!"Valid where {" and ".intercalate (conds.map (· ++ " > 0"))}: roots and fractional powers take their usual " ++
   "real values."

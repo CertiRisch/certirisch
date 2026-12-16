@@ -131,12 +131,15 @@ def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
   let stdoutTty ← (← IO.getStdout).isTty
   let unicode := st == .unicode
   if stdoutTty then
-    let start := (Coverage.versionLine unicode :: Coverage.summary (unicode := unicode) ++ [Coverage.tutorialLine] ++
-      (if Coverage.projectLine = "" then [] else [Coverage.projectLine])).map
-      (if unicode then id else Display.asciiText)
+    let conv := fun (l : String) => if unicode then l else Display.asciiText l
+    -- beside the picture: the version (two lines) and the summary; below it, at full width: the tutorial and
+    -- project links (single long words; the lead, 2026-12-16: lines under ~78 columns)
+    let side := (Coverage.versionLines unicode ++ Coverage.summary (unicode := unicode)).map conv
+    let below := (Coverage.tutorialLines ++ (if Coverage.projectLine = "" then [] else [Coverage.projectLine])).map conv
+    let start := side ++ below
     let cols ← LineEdit.columns
     IO.println ((if opts.noBanner then String.join (start.map (· ++ "\n"))
-      else Banner.startText get unicode cols start))
+      else Banner.startText get unicode cols side ++ String.join (below.map (· ++ "\n"))))
   let hpath := if stdinTty then historyPath opts get else none
   let mut persisted : Array String := #[]
   if let some p := hpath then persisted ← LineEdit.loadHistory p

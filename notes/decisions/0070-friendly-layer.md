@@ -1275,7 +1275,20 @@ Time-boxed to about 1–2 days, after launch.
 ### 22.1 The project URL (the lead, 2026-12-16)
 
 The project's home is **https://github.com/CertiRisch**. It is `coverage.json`'s `project.url`, shown on its own
-line at the end of the REPL banner ("Project: https://github.com/CertiRisch") and at the top of `:about`. The
-repository field, which the tutorial link uses at a release tag, is filled at release (UP).
+line at the end of the REPL banner ("Project: https://github.com/CertiRisch") and at the top of `:about`. The public repository is **https://github.com/CertiRisch/certirisch** (the lead, 2026-12-16; `project.repository`).
+The banner's tutorial link points to `docs/tutorial.md` there: on `main` in a development build, at the release tag
+in a release.
+
+**Banner revisions (the lead, 2026-12-16):**
+- **Version.** A development build shows the next planned release with `-dev` (`3.0.0-dev`), until `v3.0` is
+  tagged; a release shows its tag's version (`v3.0` → `3.0.0`). This replaces amendment 3's "<last tag>+dev".
+- **Layout.**
+  - Beside the picture: the version line, split in two (the name with its stamp, then the Lean and Mathlib
+    versions), then the summary.
+  - The summary opens with one sentence (`project.summary`: "Antiderivatives, or proofs that none is elementary,
+    checked by Lean.").
+  - Below the picture, at full width: the tutorial line, with the URL on its own line, and the project line.
+- **Width.** Every line stays under 78 columns, however wide the terminal. Short class names are used (`banner`
+  in `coverage.json`: "Coming soon: trig · symbolic constants · roots").
 - Not sized beyond the time box; the result goes in `notes/findings/`.
 

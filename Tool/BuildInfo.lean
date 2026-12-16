@@ -3,13 +3,13 @@
 
 The committed file has development values. The release scripts (stage UP) regenerate it from `git describe`,
 `git rev-parse --short HEAD`, the UTC date and `lake-manifest.json` before `lake build certirisch`
-(ADR 0070 amendment 3, "Version line and coverage summary"). The version follows the release tags (`v2.0` →
-`2.0.0`); `+dev` marks a development build.
+(ADR 0070 amendment 3, "Version line and coverage summary"). A release's version follows its tag (`v3.0` →
+`3.0.0`); a development build shows the next planned release with `-dev` (`3.0.0-dev`; the lead, 2026-12-16).
 -/
 
 namespace Risch.Tool.BuildInfo
 
-def version : String := "2.0.0+dev"
+def version : String := "3.0.0-dev"
 /-- The release tag (`none` in a development build). -/
 def tag : Option String := none
 def commit : String := "unstamped"
