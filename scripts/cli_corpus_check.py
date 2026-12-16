@@ -78,23 +78,70 @@ def run(binary, expr, limit):
     return res
 
 
+RAT = sp.Function("RAT")
+
+
+def lam(e):
+    """`lambdify` to mpmath with exact rationals (plain lambdify prints 1/6 as a double, which caps the accuracy
+    near 1e-15 whatever mpmath's precision)."""
+    # evaluate the parse first (an unevaluated `9/7` would print as a Python float division), then make the
+    # rationals exact
+    e = sp.sympify(str(e), locals={"x": X, "E": sp.E})
+    e = e.replace(lambda a: a.is_Rational and not a.is_Integer, lambda a: RAT(a.p, a.q))
+    return sp.lambdify(X, e, modules=[{"RAT": lambda p, q: mp.mpf(int(p)) / int(q)}, "mpmath"])
+
+
 def to_sympy(s):
     """The tool's ASCII math text as SymPy (no simplification)."""
     t = s.replace("^", "**")
     t = re.sub(r"log\|([^|]*)\|", r"log(Abs(\1))", t)
     t = re.sub(r"(\d)([a-zA-Z(])", r"\1*\2", t)  # 2x, 2(…) from the display
-    return sp.sympify(t, locals={"x": X, "e": sp.E, "E": sp.E}, evaluate=False)
+    return sp.sympify(t, locals={"x": X, "e": sp.E, "E": sp.E, "arctan": sp.atan, "sqrt": sp.sqrt}, evaluate=False)
+
+
+def num(v):
+    v = v.strip().replace("...", "").replace("\u2026", "")
+    return mp.mpf(v) if "." in v else mp.mpf(sp.Rational(v))
 
 
 def holds_clauses(sentence):
-    """'Holds for A and B.' -> predicates on a real mp number. None if a clause cannot be read."""
+    """The "Holds" line -> predicates on a real mp number. None if it cannot be read. Forms: "Holds for every real
+    x."; "Holds on I1, on I2, and on I3 (…)." with intervals "x < a", "a < x < b", "x > b"; "Holds for x != p, q:
+    on each interval …"; "Holds for C1 and C2 (…)." with clauses as below."""
     s = sentence.strip()
     if not s or s == "Holds for every real x.":
         return []
-    if not s.startswith("Holds for ") or not s.endswith("."):
+    if not s.endswith("."):
         return None
+    s = s[:-1]
+    s = re.sub(r"\s*\([^()]*(\([^()]*\)[^()]*)*\)$", "", s)  # the trailing parenthetical
+    if s.startswith("Holds on "):
+        ivs = re.split(r",? and on |, on ", s[len("Holds on "):])
+        bounds = []
+        for iv in ivs:
+            iv = iv.strip()
+            m = re.fullmatch(r"x < (\S+)", iv)
+            if m:
+                bounds.append((None, num(m.group(1)))); continue
+            m = re.fullmatch(r"x > (\S+)", iv)
+            if m:
+                bounds.append((num(m.group(1)), None)); continue
+            m = re.fullmatch(r"(\S+) < x < (\S+)", iv)
+            if m:
+                bounds.append((num(m.group(1)), num(m.group(2)))); continue
+            return None
+        def inside(t, bounds=bounds):
+            return any((lo is None or t > lo + 1e-6) and (hi is None or t < hi - 1e-6) for lo, hi in bounds)
+        return [("intervals", s, inside)]
+    if not s.startswith("Holds for "):
+        return None
+    body = s[len("Holds for "):]
+    m = re.fullmatch(r"x != ([^:]*): on each interval between these points", body)
+    if m:
+        pts = [num(v) for v in m.group(1).split(",")]
+        return [("points", body, lambda t, pts=pts: all(abs(t - p) > 1e-3 for p in pts))]
     preds = []
-    for cl in s[len("Holds for "):-1].split(" and "):
+    for cl in body.split(" and "):
         cl = cl.strip()
         m = re.fullmatch(r"x (>|<) (-?[\d/]+)", cl)
         if m:
@@ -103,18 +150,14 @@ def holds_clauses(sentence):
             continue
         m = re.fullmatch(r"x != (.*)", cl)
         if m:
-            body = re.sub(r"\((a root|roots) of [^)]*\)", "", m.group(1))
-            pts = []
-            for v in body.split(","):
-                v = v.strip().rstrip(".").replace("...", "")
-                if v:
-                    pts.append(mp.mpf(sp.Rational(v)) if "." not in v else mp.mpf(v))
+            body2 = re.sub(r"\((a root|roots) of [^)]*\)", "", m.group(1))
+            pts = [num(v) for v in body2.split(",") if v.strip()]
             preds.append(("points", cl, (lambda pts: lambda t: all(abs(t - p) > 1e-3 for p in pts))(pts)))
             continue
         m = re.fullmatch(r"(.*) (!=|>) 0", cl)
         if m:
             try:
-                u = sp.lambdify(X, to_sympy(m.group(1)), "mpmath")
+                u = lam(to_sympy(m.group(1)))
             except Exception:
                 return None
             op = m.group(2)
@@ -149,11 +192,11 @@ def realval(fn, t):
 
 def check_numeric(expr, display, holds, rng, n=6):
     """'ok', 'skip: …' or 'FAIL: …'."""
-    if "sum over the roots" in display:
+    if "Σ" in display or "sum[" in display or "sum over the roots" in display:
         return "skip: compact root sum"
     try:
-        f = sp.lambdify(X, to_sympy(expr), "mpmath")
-        F = sp.lambdify(X, to_sympy(display), "mpmath")
+        f = lam(to_sympy(expr))
+        F = lam(to_sympy(display))
     except Exception as e:
         return f"skip: not parsed ({type(e).__name__})"
     preds = holds_clauses(holds)
@@ -162,10 +205,12 @@ def check_numeric(expr, display, holds, rng, n=6):
     tried = good = 0
     while good < n and tried < 4000:
         tried += 1
-        t = mp.mpf(rng.uniform(-6, 6))
+        t = mp.mpf(rng.uniform(-6, 6) if tried % 2 else rng.uniform(-2, 2))
         if not all(p(t) for _, _, p in preds):
             continue
         fv = realval(f, t)
+        if fv is not None and abs(fv) > mp.mpf(10) ** 30:
+            continue  # too large to differentiate numerically at this precision
         if fv is None:
             return f"FAIL: Holds for admits x = {mp.nstr(t, 8)}, where the integrand is not real/finite"
         try:
@@ -176,7 +221,7 @@ def check_numeric(expr, display, holds, rng, n=6):
             if abs(dv.imag) > mp.mpf(10) ** -20:
                 return f"FAIL: derivative not real at x = {mp.nstr(t, 8)}"
             dv = dv.real
-        if abs(dv - fv) > mp.mpf(10) ** -20 * max(1, abs(fv)):
+        if abs(dv - fv) > mp.mpf(10) ** -25 * max(1, abs(fv)):
             return f"FAIL: F'(x) = {mp.nstr(dv, 12)} but f(x) = {mp.nstr(fv, 12)} at x = {mp.nstr(t, 10)}"
         good += 1
     return "ok" if good else "skip: no sample point found in the domain"
@@ -194,7 +239,7 @@ def always_true(holds):
         if not m or m.group(1).strip() == "x":
             continue
         try:
-            u = sp.lambdify(X, to_sympy(m.group(1)), "mpmath")
+            u = lam(to_sympy(m.group(1)))
         except Exception:
             continue
         vals = [realval(u, mp.mpf(-20) + mp.mpf(i) / 50) for i in range(2001)]
@@ -241,17 +286,16 @@ def check_one(binary, ident, expr, limit, seed):
             rec["lints"].append(f"jargon {pat}")
     if any(ord(c) > 127 for c in ascii_):
         rec["fails"].append("non-ASCII byte in the ASCII fallback")
-    holds_a = line(ascii_, "Holds for")
-    holds_a = ("Holds for " + holds_a) if holds_a is not None else ""
-    if ";" in holds_a:
+    holds_a = next((l.strip() for l in ascii_.splitlines() if l.strip().startswith("Holds ")), "")
+    if ";" in re.sub(r"\([^()]*\)", "", holds_a):
         rec["lints"].append("separator ';' in Holds for")
     # Read as fidelity
     ra = line(ascii_, "Read as:")
     if ra is not None and v in ("integral", "notElementary"):
         ra = re.sub(r"\s{3}\(.*\)$", "", ra)
         try:
-            f0 = sp.lambdify(X, to_sympy(expr), "mpmath")
-            f1 = sp.lambdify(X, to_sympy(ra), "mpmath")
+            f0 = lam(to_sympy(expr))
+            f1 = lam(to_sympy(ra))
             for _ in range(5):
                 t = mp.mpf(rng.uniform(0.1, 3))
                 a, b = realval(f0, t), realval(f1, t)
@@ -280,8 +324,12 @@ def controls():
         bad.append("a right antiderivative failed the numerical check (honest control)")
     if not check_numeric("log(x)", "x*log(x) - x", "Holds for every real x.", rng).startswith("FAIL"):
         bad.append("a Holds-for line admitting x < 0 for log(x) was not caught")
-    if check_numeric("log(x)", "x*log(x) - x", "Holds for x > 0.", rng) != "ok":
-        bad.append("an honest Holds-for line failed (honest control)")
+    if check_numeric("log(x)", "x*log(x) - x", "Holds on x > 0.", rng) != "ok":
+        bad.append("an honest Holds line failed (honest control)")
+    if not check_numeric("1/x", "log(Abs(x))", "Holds on x < -1 and on x > 1 (C may differ on each).", rng) == "ok":
+        bad.append("an interval-form Holds line was not read")
+    if holds_clauses("Holds on x < 0 and on banana.") is not None:
+        bad.append("an unreadable Holds line was accepted")
     if not always_true("Holds for x^2 + 1 != 0."):
         bad.append("an always-true clause was not flagged")
     if always_true("Holds for x^2 - 2 != 0."):
