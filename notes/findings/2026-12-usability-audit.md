@@ -380,3 +380,14 @@ Each example gives what one types, what is printed, **what the answer means** (t
     tutorial is written (not run for this note).
 11. **Reading the JSON, and citing a result.** The schema, the `theorems` field, and how to state a checked answer
     as a Lean `example` for a paper.
+
+## 5. The lead's decisions (2026-12-15)
+
+1. The tool lives in this repository, as its own Lake library and executable target, outside the trust base.
+2. Routed algebraic answers are required at release. First estimate (a) the Python producers emitting JSON, called
+   by the tool, against (b) porting the needed producers to Lean as untrusted code; prefer (b) unless it is much
+   larger.
+3. The JSON lists all readings; the text shows the main covering theorem with its conditions, plus a short "also
+   proved" line. Trig answers print the continuous Rioboo/A6d-1b form, not the raw root sum.
+
+Next: a staged plan with sizes, for sign-off.
