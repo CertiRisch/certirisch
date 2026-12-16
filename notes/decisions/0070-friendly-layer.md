@@ -633,3 +633,40 @@ Negative controls: a guessed variable for `a*t^2` would make the guard fail, and
 differential fails its guard.
 
 **Size:** +80–150 lines in U1/U2.
+
+## 13. Planned test and tutorial cases
+
+### 13.1 `∫ x⁶/((1−x³)^(2/3)·(1+x³)) dx` (the lead, 2026-12-15)
+
+**The case.**
+- **Curve:** genus 1, with `y = (1 − x³)^(1/3)`, so `y³ = 1 − x³` (`n = 3`, `deg T = 3`).
+- **Integrand:** `x⁶·y/((1 − x³)(1 + x³))`.
+- **Residues:** algebraic, from `108z³ = 1` (the lead's data, to be confirmed by the run when the test is built).
+- **Class:** milestone 3's Kummer curves. `gcd(n, deg T) = 3`, so it is outside milestones 1–2. The library decides
+  it (`completeOn_M3`) on the `AlgInput`, but no typed input reaches that run before ADR 0065's C7 (known debt 46
+  and 48).
+
+**Today (from U6, when the tool reads the routed problem).**
+- **The refusal, in plain words.** The library decides this integral (on the curve y³ = 1 − x³, milestone 3), but
+  typed input can't reach that part of the integrator yet; it arrives with the front end C7.
+- **How the tool knows.** It does not run the milestone. `toXY` gives the single radical `y³ = 1 − x³` and the
+  integrand in `x, y`. The tool forms the `AlgInput` (untrusted, used only for this message) and runs milestone
+  3's computable scope check on it. If the input is in scope, the message says the library decides it;
+  otherwise it falls back to the generic radical refusal.
+- **Until U6**, U1's generic radical refusal stands.
+- **Test:** in U6's test file:
+  - the verdict is `refused`, with the milestone-3 message;
+  - a negative control: an input with the same shape on a genus-0 curve does not claim milestone 3;
+  - an honest control: an in-scope input whose curve fails the scope check gets the generic message.
+
+**After C7** (when typed input reaches the milestone runs).
+- **The answer is printed with `y` named:** "where y = (1 − x³)^(1/3)".
+- **The root sum expanded** into explicit real `log` and `arctan` terms with radicals (from the roots of
+  `108z³ = 1`: one real, one complex pair).
+- **"Holds for x < 1, x ≠ −1".** This is the lead's "holds for x < 1" (principal branch: `1 − x³ > 0`), plus U2's
+  excluded point `x = −1`, where `1 + x³ = 0`. To confirm with the lead when the stage is built.
+- **A note on the real-cube-root reading:** the answer uses the principal cube root, which is real only where
+  `1 − x³ > 0`. Reading `(1 − x³)^(1/3)` as the real cube root for `x > 1` gives a different function there, which
+  this answer does not cover.
+- **The same input is a tutorial example** (U9): what "decides" means, branches and real readings, and expanded
+  root sums. Its pinned output changes at C7 (the tutorial's drift test catches the change).
