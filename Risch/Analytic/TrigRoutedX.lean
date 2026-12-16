@@ -1030,4 +1030,57 @@ theorem trig_hypK_formBX_base (pr : Producers) (pr2 : Producers2) (e : ExprK QI)
     hk hcond hP hbr
   exact ⟨W, hW, by rw [hypKVX_eq, hypKTermsX_eq]; exact hB⟩
 
+/-! ## Non-vacuity: the principal branch meets `KHypsK` and `hbr` -/
+
+/-- **`hbr` is satisfiable (non-vacuity, §22.11).** At a real `x` where every `log` argument of `e` is analytic, real
+near `x` and positive at `x`, every `exp` argument is `i·q·z` (`q ∈ ℚ`) or `c·log b` (`c ∈ ℚ`, `log b` a node of `e`),
+and every inverted argument is nonzero: the principal branch `Lprin` with ADR 0040's domain `cSDom x` meets
+`KHypsK`, and `hbr` holds. -/
+theorem khyps_prin (e : ExprK QI) (x : ℝ)
+    (hlog : ∀ a, ExprK.log a ∈ e.subterms →
+      AnalyticAt ℂ (cval a) x ∧ 0 < (cval a x).re ∧ ∀ᶠ t : ℝ in 𝓝 x, (cval a t).im = 0)
+    (hexp : ∀ a, ExprK.exp a ∈ e.subterms → (∃ q : ℚ, ∀ z, cval a z = Complex.I * (q * z)) ∨
+      ∃ (c : ℚ) (b : ExprK QI), ExprK.log b ∈ e.subterms ∧ ∀ z, cval a z = c * Complex.log (cval b z))
+    (hnz : ∀ a, ExprK.Cond.nonzero a ∈ e.conditions → cval a x ≠ 0) :
+    KHypsK e x Lprin (cSDom x) ∧ ∀ a, ExprK.log a ∈ e.subterms → (Lprin a x).im = 0 := by
+  have hcv : ∀ a, cvalL Lprin a = cval a := cvalL_Lprin
+  -- a `log` argument: its principal log is analytic at `x` and real near `x`
+  have hlogF : ∀ a, ExprK.log a ∈ e.subterms →
+      AnalyticAt ℂ (fun z => Complex.log (cval a z)) x ∧
+      ∀ᶠ t : ℝ in 𝓝 x, (Complex.log (cval a t)).im = 0 := by
+    intro a ha
+    obtain ⟨hA, hpos, hre⟩ := hlog a ha
+    have hslit : cval a x ∈ Complex.slitPlane := Or.inl hpos
+    refine ⟨hA.clog hslit, ?_⟩
+    have hposN : ∀ᶠ t : ℝ in 𝓝 x, 0 < (cval a t).re :=
+      ((Complex.continuous_re.continuousAt.comp hA.continuousAt).comp
+        Complex.continuous_ofReal.continuousAt).eventually (lt_mem_nhds hpos)
+    filter_upwards [hre, hposN] with t h1 h2
+    rw [Complex.log_im, Complex.arg_eq_zero_iff.2 ⟨h2.le, h1⟩]
+  refine ⟨⟨fun a ha => ?_, fun a ha => ?_, fun a ha h => ?_, fun a ha h => ?_⟩, fun a ha => ?_⟩
+  · obtain ⟨hA, hpos, -⟩ := hlog a ha
+    refine ⟨(hlogF a ha).1, ?_⟩
+    have hne : ∀ᶠ z in 𝓝 (x : ℂ), cval a z ≠ 0 :=
+      hA.continuousAt.eventually_ne fun h => by rw [h] at hpos; simp at hpos
+    filter_upwards [hne] with z hz
+    rw [hcv, show Lprin a z = Complex.log (cval a z) from rfl, Complex.exp_log hz]
+  · rw [hcv]; exact hnz a ha
+  · show mk (x : ℂ) (cvalL Lprin a) h.meromorphicAt ∈ Cset x
+    rcases hexp a ha with ⟨q, hq⟩ | ⟨c, b, hb, hcb⟩
+    · have h1 := Analytic.iqx_mem (r := x) (q : ℝ) 0
+      convert h1 using 1
+      rw [mk_eq_mk]
+      exact Eventually.of_forall fun z => by rw [hcv, hq]; push_cast; ring
+    · obtain ⟨hbA, hbre⟩ := hlogF b hb
+      have hfa : AnalyticAt ℂ (fun z => (c : ℂ) * Complex.log (cval b z)) x := analyticAt_const.mul hbA
+      have h1 := Analytic.real_mem hfa (by
+        filter_upwards [hbre] with t ht
+        simp [ht])
+      convert h1 using 1
+      rw [mk_eq_mk]
+      exact Eventually.of_forall fun z => by rw [hcv, hcb]
+  · show mk (x : ℂ) (Lprin a) h.meromorphicAt ∈ Cset x
+    exact Analytic.real_mem (f := fun z => Complex.log (cval a z)) h (hlogF a ha).2
+  · exact (hlogF a ha).2.self_of_nhds
+
 end Risch.Analytic.A6d2
