@@ -591,4 +591,74 @@ theorem trig_hypK_formB (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : 
         fun cu hcu => ⟨hypKTerms_mero σ f hYa cu hcu, hypK_hnz _ _ _ _ hf σ hYa hsq cu hcu⟩,
         hypK_hid _ _ _ _ hf σ hYa hsq⟩
 
+open Risch.Hyp Risch.HypK Risch.Hyp.EvenPart Risch.Route Risch.G0 Risch.G0K in
+/-- **A6d-2a-H (Hyp, unnormalized; amended with `hbr`).** -/
+theorem trig_hyp_formB_base (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (pE : XYProblem) (hpE : toXY p.et = some pE) (hk' : pE.kind = .g0)
+    (hn : pE.n = 2) (s : HypStored) (r : HypResult (pE.toHyp s))
+    (hr : routeExpr3 pr pr2 p.et = .base (.base (.hyp pE hpE hk' hn s r))) {f : HypFull (pE.toHyp s)}
+    (hf : r.fullCert = some f) {I : Set ℝ} (hIo : IsOpen I) (hIc : IsPreconnected I)
+    (L : ExprK QI → ℂ → ℂ) (D : ∀ x : ℝ, ExpDomain (x : ℂ)) (hk : ∀ x ∈ I, KHypsK e x L (D x))
+    (hcos : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0)
+    (hcond : ∀ x ∈ I, ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hP : ∀ x ∈ I, lvlFn (pE.toHyp s).P (Real.tan (p.q * x / 2)) ≠ 0)
+    (hbr : ∀ x ∈ I, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :
+    ∃ Y : ℂ → ℂ, HypAlong (pE.toHyp s).P ((fun x => Real.tan (p.q * x / 2)) '' I) Y ∧
+      FormB I (cvalL L e) (hypV f Y ∘ tauq p.q) (termsX p.q (hypTerms f)) := by
+  have h2 := (routeExpr3_base_eq pr pr2 p.et _ hr).symm
+  have h1 := (routeExpr2_base_eq pr pr2 p.et _ h2).symm
+  obtain ⟨-, c, -, rfl⟩ := routeExpr_hyp pr p.et pE hpE hk' hn s r h1
+  exact along_trig e p hp (fun hc hC S X hX hg hd => hyp_bridge_evX hpE hk' hn s
+      (HypResult.src_of_full _ hf) hc hC S X hX hg hd) hIo hIc L D hk hcos hcond hP hbr
+    (fun Y => (hypV f Y, hypTerms f)) fun Y t hYa hsq =>
+      ⟨(lvlFn_mero _ _).add ((lvlFn_mero _ _).mul hYa.meromorphicAt),
+        fun cu hcu => ⟨baseTerms_mero f.base cu hcu t, hyp_hnz _ _ hf cu hcu t⟩, hyp_hid _ _ hf hYa hsq⟩
+
+open Risch.Hyp Risch.HypK Risch.Hyp.EvenPart Risch.Route Risch.G0 Risch.G0K in
+/-- **A6d-2a-B (HypB, unnormalized; amended with `hbr`).** -/
+theorem trig_hypB_formB_base (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (pE : XYProblem) (hpE : toXY p.et = some pE) (hk' : pE.kind = .g0)
+    (hn : pE.n = 2) (s : HypStored) (r : HypBResult (pE.toHyp s))
+    (hr : routeExpr3 pr pr2 p.et = .base (.hypB pE hpE hk' hn s r)) {f : HypBFull (pE.toHyp s)}
+    (hf : r.fullCert = some f) {I : Set ℝ} (hIo : IsOpen I) (hIc : IsPreconnected I)
+    (L : ExprK QI → ℂ → ℂ) (D : ∀ x : ℝ, ExpDomain (x : ℂ)) (hk : ∀ x ∈ I, KHypsK e x L (D x))
+    (hcos : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0)
+    (hcond : ∀ x ∈ I, ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hP : ∀ x ∈ I, lvlFn (pE.toHyp s).P (Real.tan (p.q * x / 2)) ≠ 0)
+    (hbr : ∀ x ∈ I, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :
+    ∃ Y : ℂ → ℂ, HypAlong (pE.toHyp s).P ((fun x => Real.tan (p.q * x / 2)) '' I) Y ∧
+      FormB I (cvalL L e) (hypBV f Y ∘ tauq p.q) (termsX p.q (hypBTerms f Y)) := by
+  have h2 := (routeExpr3_base_eq pr pr2 p.et _ hr).symm
+  obtain ⟨-, ⟨ca, cl, -, rfl⟩, -⟩ := routeExpr2_hypB pr pr2 p.et pE hpE hk' hn s r h2
+  exact along_trig e p hp (fun hc hC S X hX hg hd => hyp_bridge_evX hpE hk' hn s
+      (HypBResult.src_of_full _ hf) hc hC S X hX hg hd) hIo hIc L D hk hcos hcond hP hbr
+    (fun Y => (hypBV f Y, hypBTerms f Y)) fun Y t hYa hsq =>
+      ⟨(lvlFn_mero _ _).add ((lvlFn_mero _ _).mul hYa.meromorphicAt),
+        fun cu hcu => ⟨hypBTerms_mero f hYa cu hcu, hypB_hnz _ _ _ hf hYa hsq cu hcu⟩,
+        hypB_hid _ _ _ hf hYa hsq⟩
+
+open Risch.Hyp Risch.HypK Risch.Hyp.EvenPart Risch.Route Risch.G0 Risch.G0K in
+/-- **A6d-2a-K (HypK, unnormalized; amended with `hbr`).** For every embedding `σ`. -/
+theorem trig_hypK_formB_base (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (pE : XYProblem) (hpE : toXY p.et = some pE) (hk' : pE.kind = .g0)
+    (hn : pE.n = 2) (s : HypStored) (o : HypKOffer) (r : HypKResult (QF o.d) (pE.toHyp s))
+    (hr : routeExpr3 pr pr2 p.et = .base (.hypK pE hpE hk' hn s o r)) {f : HypKFull (QF o.d) (pE.toHyp s)}
+    (hf : r.fullCert = some f) (σ : QF o.d →+* ℂ) {I : Set ℝ} (hIo : IsOpen I) (hIc : IsPreconnected I)
+    (L : ExprK QI → ℂ → ℂ) (D : ∀ x : ℝ, ExpDomain (x : ℂ)) (hk : ∀ x ∈ I, KHypsK e x L (D x))
+    (hcos : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0)
+    (hcond : ∀ x ∈ I, ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hP : ∀ x ∈ I, lvlFn (pE.toHyp s).P (Real.tan (p.q * x / 2)) ≠ 0)
+    (hbr : ∀ x ∈ I, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :
+    ∃ Y : ℂ → ℂ, HypAlong (pE.toHyp s).P ((fun x => Real.tan (p.q * x / 2)) '' I) Y ∧
+      FormB I (cvalL L e) (hypKV σ f Y ∘ tauq p.q) (termsX p.q (hypKTerms σ f Y)) := by
+  have h2 := (routeExpr3_base_eq pr pr2 p.et _ hr).symm
+  have hrK := (routeExpr2_hypK pr pr2 p.et pE hpE hk' hn s o r h2).2.2.1
+  subst hrK
+  exact along_trig e p hp (fun hc hC S X hX hg hd => hyp_bridge_evX hpE hk' hn s
+      (HypKResult.src_of_full _ hf) hc hC S X hX hg hd) hIo hIc L D hk hcos hcond hP hbr
+    (fun Y => (hypKV σ f Y, hypKTerms σ f Y)) fun Y t hYa hsq =>
+      ⟨(lvlFn_mero _ _).add ((lvlKFn_mero σ _ _).mul hYa.meromorphicAt),
+        fun cu hcu => ⟨hypKTerms_mero σ f hYa cu hcu, hypK_hnz _ _ _ _ hf σ hYa hsq cu hcu⟩,
+        hypK_hid _ _ _ _ hf σ hYa hsq⟩
+
 end Risch.Analytic.A6d2
