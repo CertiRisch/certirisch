@@ -174,3 +174,73 @@ The plan is approved: U1–U9, merging at M-A to M-D, with U10 after the release
    after A6e-1. Until then, U4 prints the trig form labelled as display, with a numerical check.
 4. **The GI5b exclusion is accepted**, with the explanation printed.
 5. **Gating:** the parser round-trip test is a gate step. The routed parity test runs before each U6 merge.
+
+## 8. Amendment 1: U5's provisos for parametric answers (the lead, 2026-12-15)
+
+**The lead's addition:**
+- **Parametric `integral` answers** get provisos:
+  - factor the answer's denominators in the parameters and print "valid for n ≠ …": rational roots for one
+    parameter, the polynomial condition otherwise;
+  - where the exceptional values are rational, re-run the integrator at each one and print the special answer
+    (e.g. "at n = −1: log x").
+- **Parametric `notElementary` answers** print "for generic parameters; special values may differ".
+
+**Design.**
+
+1. **The exceptional set** is computed from the certificate of a `runE` `integral` answer (`v`, the log
+   coefficients and arguments, the root sums), read through `repCanon` (numerator and denominator as polynomials in
+   `c₀, …, c_k`). It contains:
+   - the zeros of every denominator of every `FQ k` coefficient in the certificate and in the tower's step
+     arguments;
+   - the values where a log argument vanishes identically (the common zeros of its coefficients' numerators);
+   - the values where the integrand's own constants are undefined. These are reported as "the integrand is
+     undefined at n = …".
+2. **One parameter:** the rational roots of each polynomial (`rationalRoots` on `ℚ[c₀]`), printed exactly. Each
+   polynomial with no rational root (or with a factor of degree ≥ 2 left after removing them) is printed as a
+   condition, "and n not a root of n² − 2".
+   **Several parameters:** each polynomial is printed as "p(n, m) ≠ 0", with content and repeated factors removed
+   and no multivariate factorization. If a polynomial involves one parameter only, the one-parameter rule applies to
+   it.
+3. **Special answers:** at each rational exceptional value `a` of a parameter `cᵢ`, the input is specialized
+   (`cᵢ := a` in its `FQ` constants; a constant whose denominator vanishes there makes the integrand undefined, and
+   that is reported) and run again:
+   - `integrateExpr` (U1's path) when no parameter remains, or `runE` over `FQ (k − 1)` otherwise;
+   - the special answer is printed with its own covering theorem and provisos;
+   - nesting is capped at two levels, with a note when the cap is hit.
+4. **Where the provisos come from.** "Valid for n ≠ …" is the specialization of the generic certificate's identity
+   `f = Dv + Σ cᵢ·Duᵢ/uᵢ + …` at values where every coefficient is defined. That is mathematically sound, but it is
+   **not yet a Lean theorem**: it is the generic-to-special transfer (reserved ADR 0061) and AC-3's real-parameter
+   reading. So:
+   - the text adds "(by specializing the generic answer; not yet a Lean theorem: ADR 0061, AC-3)";
+   - the JSON reading `specialization` has `theorem: null` and `status: "unproved"`;
+   - the special answers at rational exceptional values are covered by their own theorems (`integrateExpr_sound`,
+     unconditional);
+   - values outside the exceptional set where the generic tower degenerates (an exp argument becoming `0`, or a
+     rational exponent turning a generator algebraic, as `x^n` at `n = 1/2`) are not exceptional for the specialized
+     formula. Its identity still holds as functions wherever its coefficients and log arguments are defined. The text
+     makes no further claim there.
+5. **`notElementary` over parameters** prints "for generic parameters; special values may differ" (e.g.
+   `∫ x^n·e^x` is not elementary for generic `n`, but it is for `n ∈ ℕ`). No special values are searched for.
+
+**Controls:**
+- `xⁿ`: "valid for n ≠ −1"; "at n = −1: log(x)".
+- `e^{n x}`: "valid for n ≠ 0"; "at n = 0: x".
+- `1/(x² − n)`: the root sum's condition; `n = 0`'s special answer `−1/x`.
+- A two-parameter input prints a polynomial condition.
+- **Negative controls:**
+  - a value outside the exceptional set is not re-run;
+  - a forged exceptional value (added by hand) gives a special answer that agrees with the generic answer
+    specialized there, checked numerically, so the proviso list is not padded silently;
+  - the integrand's own undefined value is reported, not re-run.
+
+**U5 re-estimated:** 250–400 → **780–1,260**. The base is 250–400. On top of that:
+
+| Piece | Lines |
+|---|---|
+| Collecting the coefficients and their denominators | 100–150 |
+| One-parameter roots and conditions | 70–110 |
+| Specialization and re-runs | 150–250 |
+| Text and JSON | 60–100 |
+| Tests and controls | 150–250 |
+
+The release total becomes **≈ 4,480–7,490** Lean lines plus 400–800 Python.
