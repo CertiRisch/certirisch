@@ -2188,11 +2188,10 @@ existing checker, definition or statement.
   certificate (Rioboo's arguments, as R2Q-L) has `HasDerivAt H (realValAt t e) t` for every `t ∈ J`, and
   `∫_a^{a′} realValAt · e = H a′ − H a` for `a, a′ ∈ J`. Proof: R2Q-L's, through `definiteQ_core` (any open
   preconnected `J`), with the half-line facts in place of the whole-line ones.
-- **Producer (untrusted, the tool's):** linear factors `x − b` at the endpoint (multiplicity counted), positive
-  constants, and quadratics with negative discriminant (R2-Q's completing the square) after the shift; a
-  quadratic with real roots below the endpoint as `(s + r₁)(s + r₂)` is `s² + (r₁ + r₂)s + r₁r₂`, which is
-  `r₁r₂ + s·(s + r₁ + r₂)`: σ₀ the constant, σ₁ needs `s + r₁ + r₂ ≥ 0`, not a square sum. The producer takes
-  the sum-of-squares form only where it is immediate, and refuses otherwise.
+- **Producer (untrusted, the tool's):** it factors `p(b ± s)` over `ℚ` into `s^m`, linear factors `s + r` with
+  `r > 0` (witness `σ₀ = r`, `σ₁ = 1`), positive constants, and quadratics positive on `ℝ` (R2-Q's completing the
+  square). Witnesses of this form multiply, since a product of sums of squares is one: the constant part becomes
+  `c·c′ > 0`. It refuses any other factor.
 
 **Limitation (decision H1).** The endpoint is rational. At a rational pole the half-line is exact. At an
 irrational pole (`1/(x² − 2)` at `√2`) the certificate covers `(b, ∞)` for a rational `b > √2`. R2-Q's interval
@@ -2242,10 +2241,13 @@ on `(3/2, ∞)`; forgeries) 150–250; statement rows and controls 80–120. **T
   - *Option (b), in place:* generalize R2-Q. That changes signed checker bodies (`checkRootsQ`, `partAQ`, `partBQ`,
     `nonzeroPolysQ`, `RootWQ`), their statement-check pins, the flagship's certificate in `Test/Kernel/Adr66Trig.lean`
     (13,000 MB budget) and every R2-Q certificate the tool emits.
-- **Producer (untrusted).** Roots for `R` of degree ≤ 4 of the shapes the tool meets: linear and quadratic (as R2-Q),
-  and even quartics `R = a z⁴ + b z² + c` with `b² < 4ac`, whose roots `z² = w` with `w ∈ ℚ(√−δ)`… are in `ℚ(√d, i)`
-  for computable `d`; otherwise it refuses. One `div` chain step when `B` is a nonzero constant in `ℚ(√d)` (as
-  `x + 4α`: `B = 4·Im α`).
+- **Producer (untrusted).** It finds roots for these `R`:
+  - linear and quadratic `R`, as R2-Q;
+  - `R = a(z⁴ + κ)` with `κ = μ⁴` or `κ = 4μ⁴` (`μ ∈ ℚ`), whose roots `μ(±1 ± i)/√2` or `μ(±1 ± i)` lie in
+    `ℚ(√2, i)` or `ℚ(i)`. For `x⁴ + 1`, `κ = 1/256` and `μ = 1/4`.
+
+  It refuses any other `R`. It writes one `div` chain step when `B` is a nonzero constant in `ℚ(√d)`: for `x + 4α`,
+  `B = 4·Im α`.
 
 **Size.** Field layer (arithmetic, reading into `ℂ`, injectivity from the non-square check) 150–250 lines; roots
 and witnesses (`checkRootsK`, `partAK`/`partBK`, `nonzeroPolysK`, `checkRootWK`) and their soundness 250–400; the
