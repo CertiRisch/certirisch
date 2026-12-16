@@ -819,6 +819,8 @@ import Risch.GC.C5c.RedL4d
 import Risch.GC.C5c.RedL4e
 import Risch.GC.C5c.RedL4f
 import Risch.GC.C5c.RedL4C
+import Risch.GC.C5c.RedL4C2
+import Risch.GC.C5c.RedL4C3
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
