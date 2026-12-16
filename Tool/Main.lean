@@ -88,7 +88,7 @@ def oneShot (opts : Opts) (st : Display.Style) (s : String) : IO UInt32 := do
          else "")))
       return 0
     | "integral", none =>
-      IO.eprintln ("This answer contains sums over the roots of a polynomial, which the input syntax cannot " ++
+      IO.eprintln ("This answer contains arctan or a sum over the roots of a polynomial, which the input syntax cannot " ++
         "express; run without --format to see it.")
       return 1
     | _, _ =>
@@ -140,7 +140,7 @@ def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
     let (st', r) := Repl.step state line
     state := st'
     if stdinTty then
-      let t := line.trimAscii.toString
+      let t := (r.record.getD line).trimAscii.toString
       if t != "" && persisted.back? != some t then
         persisted := persisted.push t
         if let some p := hpath then LineEdit.saveHistory p persisted

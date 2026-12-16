@@ -72,13 +72,15 @@ partial def uniAux (cs : List Char) (acc : List Char) : List Char :=
         -- (after a parenthesized fraction the `·` stays: `(1/2)·log`, the lead's example of 2026-12-16)
         (c.isDigit && (acc.dropWhile Char.isDigit).head? != some '√')
       | [] => false
+    -- juxtapose only before a one-letter name (`2x`, `8α³`), not before a function (`2·log`; Sonnet read, C2)
     let beforeName := match r with
-      | c :: _ => c.isAlpha || (0x370 ≤ c.val && c.val ≤ 0x3FF)
+      | c :: rest => (c.isAlpha || (0x370 ≤ c.val && c.val ≤ 0x3FF)) &&
+          !(rest.head?.any fun d => d.isAlpha)
       | [] => false
     if afterNum && beforeName then uniAux r acc else uniAux r ('·' :: acc)
   | '-' :: r => uniAux r ('−' :: acc)
   | 's' :: 'q' :: 'r' :: 't' :: '(' :: r =>
-    let prevName := match acc with | c :: _ => isNameChar c | [] => false
+    let prevName := match acc with | c :: _ => c.isAlpha || c == '_' | [] => false
     if prevName then uniAux ('q' :: 'r' :: 't' :: '(' :: r) ('s' :: acc) else
     match group r with
     | some (inner, rest) =>
@@ -106,7 +108,7 @@ def asciiChar (c : Char) : String :=
     | '−' => "-" | '·' => "*" | '×' => "*" | '÷' => "/" | '≠' => "!=" | '≤' => "<=" | '≥' => ">="
     | '√' => "sqrt" | 'π' => "pi" | '∫' => "int" | '…' => "..." | '→' => "->" | '⁻' => "^-"
     | '‘' => "'" | '’' => "'" | '“' => "\"" | '”' => "\"" | '—' => "--" | '–' => "-" | 'Σ' => "sum"
-    | '∞' => "inf"
+    | '∞' => "inf" | '±' => "+/-"
     | _ => "?"
 
 /-- **The ASCII fallback** of a whole output. Consecutive superscripts become one exponent (`x²³` → `x^23`,

@@ -86,7 +86,7 @@ def asAscii (st : State) : String :=
         "Note: log(u) is the form the checker reads; on the real line it means log|u|.\n" else "")
     | "integral", none =>
       let shown := Display.asciiText (o.display.getD "")
-      s!"{shown}\n(not readable back: this answer contains sums over the roots of a polynomial, which the " ++
+      s!"{shown}\n(not readable back: this answer contains arctan or a sum over the roots of a polynomial, which the " ++
         "input syntax cannot express)\n"
     | _, _ => "The last input has no antiderivative to print.\n"
 

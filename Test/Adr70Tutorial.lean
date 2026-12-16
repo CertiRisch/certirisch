@@ -26,7 +26,7 @@ def agrees (ex : Tutorial.Example) : Bool := (run ex.input).toText ++ "" == ex.e
 -- the tour's text: example i of n, its explanation, the input at the prompt, and the live output
 #guard Tutorial.tour.toList.zipIdx.all fun (ex, i) =>
   let t := Repl.tourText {} ex (i + 1) Tutorial.tour.size
-  (t.splitOn s!"Example {i + 1} of {Tutorial.tour.size}. {ex.explanation}\n∫ {ex.input}\n{(run ex.input).toText}").length > 1
+  (t.splitOn s!"Example {i + 1} of {Tutorial.tour.size}. {ex.explanation}\n∫ {ex.input}\n{(run ex.input).toText (repl := true)}").length > 1
 
 -- controls
 #guard !agrees { Tutorial.examples[0]! with expected := Tutorial.examples[0]!.expected.replace "+ C" "+ K" }

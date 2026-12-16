@@ -78,7 +78,22 @@ partial def lexAux (cs : List Char) (acc : Array Tok) : Except String (Array Tok
     else if "+-*/^(),".contains c then lexAux rest (acc.push (.op c))
     else if c.isDigit || c == '.' then
       let ds := (c :: rest).takeWhile (fun d => d.isDigit || d == '.')
-      lexAux ((c :: rest).drop ds.length) (acc.push (.num (String.ofList ds)))
+      let after := (c :: rest).drop ds.length
+      -- scientific notation `1e-3`, `2.5E4` (UT-2): read exactly as a power of ten, never as Euler's number
+      match after with
+      | e :: r1 =>
+        if e == 'e' || e == 'E' then
+          let (sgn, r2) := match r1 with
+            | '-' :: r => ("-", r) | '+' :: r => ("", r) | '−' :: r => ("-", r) | r => ("", r)
+          let ex := r2.takeWhile Char.isDigit
+          if !ex.isEmpty && !((r2.drop ex.length).head?.any isNameStart) then
+            let acc := ((acc.push (.op '(')).push (.num (String.ofList ds))).push (.op '*')
+            let acc := ((acc.push (.num "10")).push (.op '^')).push (.op '(')
+            let acc := (if sgn = "-" then acc.push (.op '-') else acc).push (.num (String.ofList ex))
+            lexAux (r2.drop ex.length) ((acc.push (.op ')')).push (.op ')'))
+          else lexAux after (acc.push (.num (String.ofList ds)))
+        else lexAux after (acc.push (.num (String.ofList ds)))
+      | [] => lexAux after (acc.push (.num (String.ofList ds)))
     else if isNameStart c then
       let ds := (c :: rest).takeWhile (fun d => isNameStart d || d.isDigit)
       lexAux ((c :: rest).drop ds.length) (acc.push (.ident (String.ofList ds)))
@@ -444,7 +459,15 @@ partial def pr (abs : Expr → Bool) (e : Expr) (ctx : Nat) (disp : Bool := fals
   | .rat q =>
     if ctx ≥ 4 && !(q.den = 1 && 0 ≤ q.num) then s!"({ratStr q true})" else ratStr q (ctx == 0)
   | .add a (.neg b) => wrap 1 s!"{pr abs a 1 disp v} - {prAddend b}"
-  | .add a b => wrap 1 s!"{pr abs a 1 disp v} + {prAddend b}"
+  -- display: a sum added to a sum needs no parentheses (`a + (b − c)` is `a + b − c`; Sonnet read, C3)
+  | .add a (.add b c) =>
+    if disp then pr abs (.add (.add a b) c) ctx disp v
+    else wrap 1 s!"{pr abs a 1 disp v} + {prAddend (.add b c)}"
+  | .add a b =>
+    -- display: `a − b` for a negative addend, never `a + −b` (Sonnet read, C1)
+    let bs := prAddend b
+    if disp && bs.startsWith "-" then wrap 1 s!"{pr abs a 1 disp v} - {(bs.drop 1).toString}"
+    else wrap 1 s!"{pr abs a 1 disp v} + {bs}"
   -- display only: a negative leading fraction as a minus sign (`-log|x|/(x - 1)`, not `-1*log|x|/(x - 1)`)
   | .mul (.mul (.rat q) a) (.inv b) =>
     if disp && q < 0 then pr abs (.neg (.mul (if q = -1 then a else .mul (.rat (-q)) a) (.inv b))) ctx disp v
@@ -491,7 +514,7 @@ where
   /-- A denominator: parenthesized when compound, and an integer literal too (so `p/(q)` is not folded). -/
   prDen (b : Expr) : String :=
     match b with
-    | .rat q => s!"({ratStr q true})"
+    | .rat q => if disp && q.den = 1 && 0 ≤ q then ratStr q true else s!"({ratStr q true})"
     | _ => pr abs b 3 disp v
   /-- After a unary minus: a literal goes in parentheses (so `-(2)` is not folded to the number `-2`). -/
   prNegArg (a : Expr) : String :=

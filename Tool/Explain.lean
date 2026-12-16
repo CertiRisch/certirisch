@@ -43,7 +43,8 @@ def obligations : String :=
 
 /-- The answer's logarithms of the input's own: no absolute value. -/
 def inputLog : String :=
-  "log(…) without bars comes from a log in your integrand, so it is used only where that log is defined."
+  "log(…) without bars: its argument is positive wherever the answer holds (for example x² + 1), or it comes " ++
+  "from a log in your integrand and is used where that log is defined."
 
 /-- Why a `notElementary` verdict is believed. -/
 def proved : String :=
@@ -111,13 +112,18 @@ def logConst (part : Option String) : String :=
       "number). This version cannot work with such constants yet."
 def expConst (part : Option String) : String :=
   match part with
-  | some p => s!"{p} is e raised to a number other than 0 and 1. This version cannot work with such constants yet."
+  | some p =>
+    if p = "e" then "The constant e (Euler's number, 2.718…) as a factor or term is not supported by this version yet " ++
+      "(e^x and exp(x + 1) are)."
+    else s!"{p} is e raised to a number. This version cannot work with such constants yet."
   | none => "The integrand contains e raised to a number, such as e^2. This version cannot work with such " ++
       "constants yet."
 def radical (part : Option String) : String :=
   match part with
-  | some p => s!"{p} is a square root or a fractional power. Integrals with those are not answered by this " ++
-      "version yet."
+  | some p =>
+    let what := if p.startsWith "√" then "a square root" else "a fractional power"
+    s!"The integrand contains {p}, {what}. Integrals with roots or fractional powers of non-constant " ++
+      "expressions are not answered by this version yet."
   | none => "The integrand has a square root or a fractional power. Integrals with those are not answered by " ++
       "this version yet."
 def expRelation (part : Option String) : String :=

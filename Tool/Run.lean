@@ -80,7 +80,7 @@ def culprit (k : ReportKind) (e : Expr) (v : String) : Option String :=
   | .logConst =>
     (find fun a => match a with | .exp (.mul _ (.log (.rat _))) => true | _ => false) <|>
     (find fun a => match a with | .log (.rat _) => true | _ => false)
-  | .expConst => find fun a => match a with | .exp (.rat q) => q ≠ 0 && q ≠ 1 | _ => false
+  | .expConst => find fun a => match a with | .exp (.rat q) => q ≠ 0 | _ => false
   | .rootOverLog => find fracPow
   | .expPair => (find fun a => match a with | .exp (.mul (.rat q) (.log (.exp _))) => q.den ≠ 1 | _ => false)
   | .logPair => find fun a => match a with | .log b => b.subterms.any fracPow | _ => false
@@ -226,7 +226,8 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     | none => [Explain.absGeneric]
   let notes : List String :=
     absLine ++
-    (if hasBareLog && !absArgs.isEmpty then [Explain.bareLogs] else []) ++
+    -- only when the printed answer really has both kinds of log (Sonnet read, A2)
+    (if hasBareLog && !absArgs.isEmpty && (shown0.splitOn "log(").length > 1 then [Explain.bareLogs] else []) ++
     compact.map (fun c => Explain.rootSumLine c.degree c.real (um c.poly)) ++
     (if base.obligations.isEmpty then [] else [Explain.validWhere (base.obligations.map um)]) ++
     (match gaps with | some (_ :: _) => [Explain.gapsAt v ((gaps.getD []).map (um ∘ ratStrPlain))] | _ => []) ++
@@ -236,7 +237,7 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     [if x₀.isSome then Explain.provedShort else Explain.provedCompact]
   let caveats : List String :=
     (if exprOnly then [] else
-      ["arctangent terms or compact sums over roots are printed; the printed answer is not re-checked by integrateC"]) ++
+      ["the display is rewritten from the certificate's form (arctangents, roots written out); the rewriting is not checked again"]) ++
     (if exprOnly && x₀.isNone then
       ["integrateC did not accept the printed antiderivative: display only"] else []) ++
     (if absArgs.isEmpty then [] else
@@ -244,7 +245,11 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
   { base with
     verdict := "integral"
     display := some (join0 true shown0)
-    answer := some (join0 false txt)
+    -- the checked form is the certificate's own (UT-2: the rewritten display was shown under "checked form")
+    answer := some (if exprOnly then join0 false txt else
+      let base := printExpr (antiderivative T f c)
+      let rs := c.roots.map (rootSumText g)
+      if rs.isEmpty then base else (if antiderivative T f c = .rat 0 then "" else base ++ " + ") ++ " + ".intercalate rs)
     checked := x₀.isSome
     sample := x₀
     answerExpr := some G
@@ -404,8 +409,9 @@ def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) (repl : Bool :
     | _, "needsInput" => s!"Not answered. {o.plainReason.getD ""}\n"
     | _, "parseError" => s!"Not answered. {o.plainReason.getD ""}\n{ex}\n"
     | _, "unsupported" => s!"Not answered. {o.plainReason.getD ""}\n{ex}\n"
-    | _, _ => s!"Not answered. {o.plainReason.getD ""}\n"
+    | _, _ => s!"Not answered. {o.plainReason.getD ""}\n{ex}\n"
   let out := readAs ++ "\n" ++ body
+  let out := if repl then out.replace "--details" ":details" else out
   if st == .ascii then Display.asciiText out else out
 
 /-- **The expert text** (`--details`): the default text, then route, theorems, readings, checked form, certificate. -/
