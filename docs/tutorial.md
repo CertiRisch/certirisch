@@ -83,6 +83,46 @@ Read as:  1/(x⁴ + 1)
 <!-- /example -->
 
 <!-- example tour -->
+Fractions of sin and cos go through tan(x/2). The ⌊…⌋ term makes the answer hold on the whole real line, not only
+between the points where tan(x/2) is undefined.
+
+```input
+1/(2+cos(x))
+```
+
+```output
+Read as:  1/(2 + cos(x))
+
+∫ 1/(2 + cos(x)) dx = (2/√3)·arctan(tan(x/2)/√3) + (2π/√3)·⌊(x + π)/(2π)⌋ + C
+
+  Holds for every real x.
+  Where tan(x/2) is undefined (cos(x/2) = 0), the formula's value is its limit; the ⌊…⌋ term keeps
+  it continuous.
+  Proved in Lean (--details for the theorem).
+```
+<!-- /example -->
+
+<!-- example -->
+Where the integrand itself has poles, as tan x does, the answer holds on each interval between them. Lean proves an
+antiderivative exists there; the printed formula is checked numerically.
+
+```input
+tan(x)
+```
+
+```output
+Read as:  tan(x)
+
+∫ tan(x) dx = log(tan(x/2)² + 1) − log|tan(x/2)² − 1| + C
+
+  Holds on each interval where tan(x/2), the integrand and the formula are defined (C may differ on
+  each).
+  The |…| keeps each logarithm real where its argument is negative.
+  An antiderivative is proved to exist on each interval; this formula is checked numerically.
+```
+<!-- /example -->
+
+<!-- example tour -->
 Some integrals have no elementary antiderivative: no formula built from x, numbers, powers, roots, exp and log
 has the right derivative. The tool proves it, rather than giving up.
 

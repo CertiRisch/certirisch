@@ -391,8 +391,7 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
       verdict := ""
       var := v
       integrand := some (srcText src) }
-  let scope := "Trigonometric input in this version: sin, cos, tan, cot, sec and csc of a rational multiple of " ++
-    s!"{v}, combined with + − × ÷ and integer powers (no {v} outside them)."
+  let scope := Explain.trigScope v
   if !params.isEmpty then
     { base with
       verdict := "unsupported"
