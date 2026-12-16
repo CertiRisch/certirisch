@@ -90,4 +90,4 @@ fi
 #    check could skip an .olean that differs; found by the self-test), target-only files are kept
 mkdir -p "$tgt/.lake"
 rsync -a --ignore-times "$src/.lake/build/" "$tgt/.lake/build/" || { echo "sync_build: rsync failed" >&2; exit 1; }
-echo "sync_build: copied $src/.lake/build into $tgt/.lake/build; now run lake build in $tgt"
+echo "sync_build: copied $src/.lake/build into $tgt/.lake/build; rebuild $tgt as usual (capped, rule 18)"
