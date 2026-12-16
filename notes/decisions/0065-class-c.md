@@ -5709,3 +5709,12 @@ statements that were **false as drafted**. The checklist's degenerate-input row 
 **Not yet done:**
 - the gate itself, after C5c-4's;
 - §19.30.3's finding, which stands for C6: C6-7 is required, and the intended plan is to build it.
+
+### 19.33 C5c-5 departures approved (the lead, 2026-12-16)
+
+> C5c-5 departures approved (L8-P's δ.length = n and R.Realizes σ, with their counterexamples as tests; S11's
+> hypotheses; S12's proof). Gate C5c-5 after the docs merge. Add to the statement checklist's adversarial-instance item
+> two standing probes: degenerate sizes (n = 1, empty lists, d > g, zero rows) and trivial witnesses (a
+> checker/prime/certificate that rejects or accepts everything). Then the CG (genus 0) design.
+
+The probes are added to CLAUDE.md's pre-sign-off checklist, item 2, on branch `checklist-probes` (docs only).
