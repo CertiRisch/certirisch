@@ -25,7 +25,7 @@ def r (s : String) : Outcome := run s
 #guard (r "x*exp(x)").verdict = "integral"
 #guard (r "x*exp(x)").display = some "(x - 1)*exp(x)"
 #guard (r "x*exp(x)").checked
-#guard ((r "x*exp(x)").toText.splitOn "= (x - 1)*exp(x) + C").length == 2
+#guard ((r "x*exp(x)").toText.splitOn "= (x − 1)·exp(x) + C").length == 2
 -- forgiving input, same answer
 #guard (r "∫ 2x e^x dx").display = some "(2*x - 2)*exp(x)"
 -- notElementary, with its explanation

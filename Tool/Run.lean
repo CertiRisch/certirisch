@@ -2,6 +2,7 @@ import Tool.Answer
 import Tool.Theorems
 import Tool.Explain
 import Tool.Conditions
+import Tool.Display
 import Lean.Data.Json
 
 /-!
@@ -27,6 +28,8 @@ structure Outcome where
   /-- The familiar form of what the run received (`printFamiliar`), and the exact form (`printExpr`, which the
   parser reads back). -/
   readAs : Option String := none
+  /-- The "Read as" clauses (the variable, the symbolic and reserved constants), printed after the formula. -/
+  readNotes : List String := []
   exact : Option String := none
   /-- Where the answer holds, in words (U2). -/
   holds : String := ""
@@ -44,6 +47,10 @@ structure Outcome where
   /-- The checked form (the certificate's `log u`), as `integrateC` reads it. -/
   answer : Option String := none
   checked : Bool := false
+  /-- The antiderivative as the run built it, and its parser-readable form in the user's variable (`:as ascii`;
+  `none` when the answer has root sums, which the parser cannot read). -/
+  answerExpr : Option Expr := none
+  asciiForm : Option String := none
   sample : Option ℚ := none
   certificate : Json := Json.null
   /-- The plain-language explanation lines (default output). -/
@@ -106,7 +113,7 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     if rs.isEmpty then a else (if G = .rat 0 then "" else a ++ " + ") ++ " + ".intercalate rs
   let hasInputLog := (gensOf T).any fun t => match t with | .log _ => true | _ => false
   let w := whereOf e v
-  let condTxt := if w.sentence v = "" then "everywhere" else (w.sentence v).drop 10 |>.dropRight 1 |>.toString
+  let condTxt := if w.sentence v = "" then "everywhere" else (w.sentence v).drop 10 |>.dropEnd 1 |>.toString
   let notes : List String :=
     (if w.pieces then [Explain.pieces] else []) ++
     (if absArgs.isEmpty then [] else [Explain.absLog]) ++
@@ -128,6 +135,8 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     answer := some (join txt)
     checked := x₀.isSome
     sample := x₀
+    answerExpr := some G
+    asciiForm := if rs.isEmpty then some (pr (fun _ => false) G 0 false v) else none
     notes := notes
     holds := w.sentence v
     main := some rExprInt
@@ -155,9 +164,8 @@ def run (s : String) : Outcome :=
       reason := some m
       plainReason := some s!"I could not read that: {m}." }
   | .error (pa, .inl u) =>
-    let ra : Option String := match pa, parse s with
-      | some p, .ok src =>
-        some (withClauses (srcText src) (readClauses (p.var.getD "x") p.params p.reserved))
+    let ra : Option (String × List String) := match pa, parse s with
+      | some p, .ok src => some (srcText src, readClauses (p.var.getD "x") p.params p.reserved)
       | _, _ => none
     let asks := match u with
       | .needVar _ | .reservedVar _ | .fnVar _ | .notFunction _ _ => true
@@ -166,7 +174,8 @@ def run (s : String) : Outcome :=
       | some p => if p.byRule && !p.params.isEmpty then some (Explain.varHint (p.var.getD "x") p.params) else none
       | none => none
     { input := s
-      readAs := ra
+      readAs := ra.map (·.1)
+      readNotes := (ra.map (·.2)).getD []
       varHint := vh
       verdict := if asks then "needsInput" else "unsupported"
       reason := some u.msg
@@ -178,7 +187,7 @@ def run (s : String) : Outcome :=
     let e := l.expr
     let obl := l.obligations.map (printFamiliar · v)
     let base : Outcome :=
-      { input := s, readAs := some (withClauses (printFamiliar e v) (readClauses v inp.params inp.reserved)),
+      { input := s, readAs := some (printFamiliar e v), readNotes := readClauses v inp.params inp.reserved,
         exact := some (printExpr e), obligations := obl, route := "integrateExpr (ADR 0008)", verdict := "",
         var := v, integrand := some (printFamiliar e v),
         varHint := if inp.byRule && !inp.params.isEmpty then some (Explain.varHint v inp.params) else none }
@@ -230,7 +239,7 @@ def Outcome.toJson (o : Outcome) : Json :=
     | none => []
   let rd := (o.main.map fun r => readingJson r true).toList ++ o.also.map (readingJson · false)
   Json.mkObj ([("schema", Json.num 1), ("tool", Json.str "certirisch (ADR 0070 U1)"), ("input", Json.str o.input)] ++
-    optStr "read_as" o.readAs ++ optStr "parsed" o.exact ++ [("variable", Json.str o.var)] ++ optStr "variable_hint" o.varHint ++
+    optStr "read_as" (o.readAs.map (withClauses · o.readNotes)) ++ optStr "parsed" o.exact ++ [("variable", Json.str o.var)] ++ optStr "variable_hint" o.varHint ++
     (if o.holds = "" then [] else [("holds", Json.str o.holds)]) ++
     [("obligations", Json.arr (o.obligations.map fun a => Json.str s!"{a} > 0").toArray),
      ("route", Json.str o.route), ("verdict", Json.str o.verdict)] ++ anti ++
@@ -238,27 +247,30 @@ def Outcome.toJson (o : Outcome) : Json :=
     [("notes", Json.arr (o.notes.map Json.str).toArray), ("readings", Json.arr rd.toArray),
      ("caveats", Json.arr (o.caveats.map Json.str).toArray)])
 
-/-- **The default text** (ADR 0070 §9): plain words, one explanation line per non-obvious feature. -/
-def Outcome.toText (o : Outcome) : String :=
-  let readAs := (match o.readAs with | some r => s!"Read as:  {r}\n" | none => "") ++
+/-- **The default text** (ADR 0070 §9): plain words, one explanation line per non-obvious feature. Mathematics in
+Unicode, or the whole text in ASCII under the fallback (`Display`, U2r). -/
+def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) : String :=
+  let m := Display.math st
+  let readAs := (match o.readAs with | some r => s!"Read as:  {withClauses (m r) o.readNotes}\n" | none => "") ++
     (match o.varHint with | some h => s!"Hint:     {h}\n" | none => "")
   let cond := if o.obligations.isEmpty then "" else
-    s!"Valid where {" and ".intercalate (o.obligations.map (· ++ " > 0"))}.\n"
+    s!"Valid where {" and ".intercalate (o.obligations.map (m · ++ " > 0"))}.\n"
   let body := match o.verdict with
-    | "integral" => s!"∫ {o.integrand.getD o.input} d{o.var} = {o.display.getD ""} + C\n" ++
-        (if o.holds = "" then "" else o.holds ++ "\n") ++ cond
-    | "notElementary" => s!"∫ {o.integrand.getD o.input} d{o.var} is not an elementary function.\n"
+    | "integral" => s!"∫ {m (o.integrand.getD o.input)} d{o.var} = {m (o.display.getD "")} + C\n" ++
+        (if o.holds = "" then "" else m o.holds ++ "\n") ++ cond
+    | "notElementary" => s!"∫ {m (o.integrand.getD o.input)} d{o.var} is not an elementary function.\n"
     | "refused" => s!"Not answered. {o.plainReason.getD ""}\n"
     | "unsupported" => s!"Not supported yet. {o.plainReason.getD ""}\n{Explain.examples}\n"
     | "needsInput" => s!"{o.plainReason.getD ""}\n"
     | _ => s!"{o.plainReason.getD ""}\n{Explain.examples}\n"
-  readAs ++ "\n" ++ body ++ String.join (o.notes.map fun n => s!"Note: {n}\n")
+  let out := readAs ++ "\n" ++ body ++ String.join (o.notes.map fun n => s!"Note: {n}\n")
+  if st == .ascii then Display.asciiText out else out
 
 /-- **The expert text** (`--details`): the default text, then route, theorems, readings, checked form, certificate. -/
-def Outcome.toDetails (o : Outcome) : String :=
+def Outcome.toDetails (o : Outcome) (st : Display.Style := .unicode) : String :=
   let line (k v : String) := s!"  {k}{String.ofList (List.replicate (15 - k.length) ' ')}{v}\n"
   let opt (k : String) (v : Option String) := match v with | some s => line k s | none => ""
-  o.toText ++ "\nDetails\n" ++
+  let out := o.toText st ++ "\nDetails\n" ++
   opt "exact form" o.exact ++ line "route" o.route ++ line "verdict" o.verdict ++
   opt "reason" o.reason ++
   opt "checked form" o.answer ++
@@ -273,5 +285,6 @@ def Outcome.toDetails (o : Outcome) : String :=
   String.join (o.also.map fun r => line s!"  {r.reading}" s!"{r.claim}{if r.cond = "" then "" else s!"; {r.cond}"}") ++
   String.join (o.caveats.map (line "caveat")) ++
   (if o.certificate.isNull then "" else line "certificate" o.certificate.compress)
+  if st == .ascii then Display.asciiText out else out
 
 end Risch.Tool

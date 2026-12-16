@@ -3,4 +3,11 @@ import Tool.Answer
 import Tool.Theorems
 import Tool.Explain
 import Tool.Conditions
+import Tool.Display
 import Tool.Run
+import Tool.BuildInfo
+import Tool.Coverage
+import Tool.Banner
+import Tool.Tutorial
+import Tool.Repl
+import Tool.LineEdit

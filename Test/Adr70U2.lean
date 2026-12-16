@@ -44,7 +44,7 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 #guard !((r "x*exp(x)").notes.contains Explain.pieces)
 #guard !(has (r "x*exp(x)").toText "Holds for")
 -- the text shows it after the answer
-#guard has (r "1/(x^2-1)").toText "+ C\nHolds for x ≠ -1, 1.\n"
+#guard has (r "1/(x^2-1)").toText "+ C\nHolds for x ≠ −1, 1.\n"
 -- readings: main, also, with conditions; in details and JSON
 #guard ((r "1/x").also.map (·.reading)) = ["interval", "definite"]
 #guard ((r "1/x").also.head?.map (·.cond)) = some "x ≠ 0"

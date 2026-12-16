@@ -84,7 +84,7 @@ def imag : String :=
 def reservedWhat : String → String
   | "e" => "Euler's number, 2.718…"
   | "i" => "the imaginary unit, i² = −1"
-  | _ => "π = 3.14159…"
+  | _ => "the number π = 3.14159…"
 
 /-- The "Read as" clause for a reserved constant used in the input. -/
 def reservedClause (n : String) : String := s!"{n} is {reservedWhat n}"
@@ -127,10 +127,10 @@ def knownFunctions : List String :=
 
 /-- The closest known function, if it is close: at most 1 edit for names of up to 4 letters, 2 for longer ones;
 ties go to a function that is a prefix of the name (`sinn` → `sin`), then to the shorter one. -/
-def closest (n : String) : Option String :=
+def closestIn (names : List String) (n : String) : Option String :=
   let m := n.toLower
   let limit := if m.length ≤ 4 then 1 else 2
-  let cands := knownFunctions.filterMap fun f =>
+  let cands := names.filterMap fun f =>
     let d := editDistance m f
     if d ≤ limit then some (d, if m.startsWith f then 0 else 1, f.length, f) else none
   let best := cands.foldl (fun acc c => match acc with
@@ -139,6 +139,8 @@ def closest (n : String) : Option String :=
       let better := c.1 < b.1 || (c.1 == b.1 && (c.2.1 < b.2.1 || (c.2.1 == b.2.1 && c.2.2.1 < b.2.2.1)))
       if better then some c else acc) none
   best.map (·.2.2.2)
+
+def closest (n : String) : Option String := closestIn knownFunctions n
 
 /-- `name(…)` with `name` not a known function (ADR 0070 amendment 5, the lead, 2026-12-15): refused, never
 read as a product. -/

@@ -22,7 +22,7 @@ open Risch.Tool
 namespace Risch.Tool.TestVariable
 
 def r (s : String) : Outcome := run s
-def clauses (s : String) : String := (r s).readAs.getD ""
+def clauses (s : String) : String := withClauses ((r s).readAs.getD "") (r s).readNotes
 def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 
 -- a trailing differential names the variable; answers are printed in it
@@ -30,7 +30,7 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 #guard (r "x^2 dx").display = some "(1/3)*x^3"
 #guard (r "t^2 dt").var = "t"
 #guard (r "t^2 dt").display = some "(1/3)*t^3"
-#guard has (r "t^2 dt").toText "∫ t^2 dt = (1/3)*t^3 + C"
+#guard has (r "t^2 dt").toText "∫ t² dt = (1/3)t³ + C"
 #guard has (clauses "t^2 dt") "integrating with respect to t"
 -- other letters are constants, stated in Read as (answered from U5; refused in plain words until then)
 #guard has (clauses "∫ a*x^2 dx") "a is a constant"
@@ -58,7 +58,7 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 -- reserved constants: explained in context, only when used
 #guard has (clauses "e^t dt") "e is Euler's number"
 #guard has (clauses "i*x") "i is the imaginary unit"
-#guard has (clauses "pi*x") "pi is π = 3.14159"
+#guard has (clauses "pi*x") "pi is the number π = 3.14159"
 #guard !(has (clauses "x^2 dx") "Euler")
 #guard !(has (clauses "e^t dt") "imaginary")
 #guard (r "e^t dt").display = some "exp(t)"

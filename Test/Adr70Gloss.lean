@@ -1,4 +1,5 @@
 import Tool.Explain
+import Tool.Repl
 
 /-!
 # ADR 0070 §9.1: technical terms in the default output come with plain words
@@ -34,6 +35,14 @@ def unglossed (ls : List String) : List (String × String) :=
   ls.flatMap fun l => (glossary.filter fun (t, g) => has l t && !has l g).map fun (t, _) => (t, l)
 
 #guard unglossed lines = []
+
+/-- U2r's default texts: `:help`, `:about`, the tutorial line and the tour's explanations. (The banner's summary
+line "Decides elementary integrability, with proofs, for:" is the lead's text, 2026-12-15, and `:about` glosses
+it.) -/
+def replLines : List String :=
+  [Repl.help, Coverage.about, Coverage.tutorialLine] ++ Tutorial.tour.toList.map (·.explanation)
+
+#guard unglossed replLines = []
 -- negative control: a line with a term and no gloss is caught
 #guard unglossed ["This integral is not elementary."] = [("elementary", "This integral is not elementary.")]
 
