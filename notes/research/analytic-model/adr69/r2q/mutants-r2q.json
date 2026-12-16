@@ -1,0 +1,76 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-r2qb/Risch/Analytic/RiobooCheckQ.lean",
+  "/home/claude/scratch/wt-r2qb/Risch/Analytic/RiobooTrigQ.lean",
+  "/home/claude/scratch/wt-r2qb/Risch/Analytic/RiobooProduceQ.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-r2qb/Test/Adr69R2Q.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "Q1 checkChainQ div without the norm check",
+   "old": "  | A, B, .div P => if qnorm d B ≠ 0 ∧ A = qmul d P B then some [P] else none",
+   "new": "  | A, B, .div P => if A = qmul d P B then some [P] else none"
+  },
+  {
+   "name": "Q2 checkRootsQ without 0 < d",
+   "old": "  decide (0 < d) && decide rts.Nodup && rts.length == R.natDegree",
+   "new": "  decide rts.Nodup && rts.length == R.natDegree"
+  },
+  {
+   "name": "Q3 dmul with +d",
+   "old": "def dmul (d : ℚ) (u v : ℚ × ℚ) : ℚ × ℚ := (u.1 * v.1 - d * (u.2 * v.2), u.1 * v.2 + u.2 * v.1)",
+   "new": "def dmul (d : ℚ) (u v : ℚ × ℚ) : ℚ × ℚ := (u.1 * v.1 + d * (u.2 * v.2), u.1 * v.2 + u.2 * v.1)"
+  },
+  {
+   "name": "Q4 checkPos with 0 ≤ c",
+   "old": "  decide (0 < w.c) && w.sq.all (fun x => decide (0 ≤ x.1)) &&",
+   "new": "  decide (0 ≤ w.c) && w.sq.all (fun x => decide (0 ≤ x.1)) &&"
+  },
+  {
+   "name": "Q5 checkPos without the weights' signs",
+   "old": "  decide (0 < w.c) && w.sq.all (fun x => decide (0 ≤ x.1)) &&",
+   "new": "  decide (0 < w.c) &&"
+  },
+  {
+   "name": "Q6 polyOf reads an inverse",
+   "old": "  | .inv _ => none\n  | .exp _ => none",
+   "new": "  | .inv a => polyOf a\n  | .exp _ => none"
+  },
+  {
+   "name": "Q7 checkCondL accepts a negated witness for logArg",
+   "old": "    | some p => !w.neg && checkPos p w.w",
+   "new": "    | some p => checkNz p w"
+  },
+  {
+   "name": "Q8 nonzeroPolysQ without d",
+   "old": "    rootW.flatMap fun w => w.roots.map fun r =>\n      if r.2 = 0 then partAQ d w.qs r\n      else partAQ d w.qs r * partAQ d w.qs r + CompPoly.CPolynomial.C d * (partBQ d w.qs r * partBQ d w.qs r)",
+   "new": "    rootW.flatMap fun w => w.roots.map fun r =>\n      if r.2 = 0 then partAQ d w.qs r\n      else partAQ d w.qs r * partAQ d w.qs r + partBQ d w.qs r * partBQ d w.qs r"
+  },
+  {
+   "name": "Q9 checkRiobooQL without the conditions' count",
+   "old": "  e.conditions.length == cert.condW.length && (e.conditions.zip cert.condW).all (fun p => checkCondL p.1 p.2)",
+   "new": "  (e.conditions.zip cert.condW).all (fun p => checkCondL p.1 p.2)"
+  },
+  {
+   "name": "Q10 checkRootWQ without the chains",
+   "old": "    (w.roots.zip w.chains).all fun rc => rc.1.2 == 0 ||\n      (checkChainQ d (partAQ d w.qs rc.1, 0) (0, partBQ d w.qs rc.1) rc.2).isSome",
+   "new": "    true"
+  },
+  {
+   "name": "Q11 checkChainQ step's Bézout identity with +",
+   "old": "qmul d B D - qmul d A C = G ∧",
+   "new": "qmul d B D + qmul d A C = G ∧"
+  },
+  {
+   "name": "Q12 checkChainQ step without G's norm",
+   "old": "    if qnorm d G ≠ 0 ∧ A = qmul d G qa ∧",
+   "new": "    if A = qmul d G qa ∧"
+  }
+ ],
+ "prop_mutants": []
+}

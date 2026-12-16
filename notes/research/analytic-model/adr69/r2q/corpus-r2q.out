@@ -1,0 +1,23 @@
+"R-exp-81: n=1 ACCEPTED (d = 1, gen (some 1), 16 pieces of [-3/2, 3/2], integral over [-1, 1])"
+"R-exp-1048: n=1 ACCEPTED (d = 1/4, gen (some 1), 16 pieces of [-3/2, 3/2], integral over [-1, 1])"
+"R-exp-1066: n=1 ACCEPTED (d = 1/4, gen (some 3), 16 pieces of [-3/2, 3/2], integral over [-1, 1])"
+"R-exp-1076: n=1 ACCEPTED (d = 1, gen (some 1), 16 pieces of [-3/2, 3/2], integral over [-1, 1])"
+"R-exp-1085: n=1 ACCEPTED (d = 1/4, gen (some 2), 16 pieces of [-3/2, 3/2], integral over [-1, 1])"
+"R-exp-1095: n=1 ACCEPTED (d = 1/25, gen (some 3), 16 pieces of [-3/2, 3/2], integral over [-1, 1])"
+"R-exp-1128: n=2 ACCEPTED (d = 4, gen (some 2), 16 pieces of [-3/2, 3/2], integral over [-1, 1])"
+"R-exp-1202: n=1 ACCEPTED (d = 1, gen (some 1), 16 pieces of [-3/2, 3/2], integral over [-1, 1])"
+"R-log-274: n=1 ACCEPTED (d = 1, gen (some 1), 16 pieces of [1/2, 5/2], integral over [1, 2])"
+"R-exp-803: n=1 refused by the producer: v not rational in the generator"
+"R-log-166: n=1 refused by the producer: v not rational in the generator"
+"R-log-278: n=1 refused by the producer: R of degree 3"
+"R-log-484: n=1 refused by the producer: v not rational in the generator"
+"R-log-511: n=1 ACCEPTED (d = 4/3, gen (some 3), 16 pieces of [1/2, 5/2], integral over [1, 2])"
+"R-log-513: n=1 ACCEPTED (d = 1/3, gen (some 3), 16 pieces of [1/2, 5/2], integral over [1, 2])"
+"R-log-514: n=1 ACCEPTED (d = 1/3, gen (some 3), 16 pieces of [1/2, 5/2], integral over [1, 2])"
+"R-log-515: n=1 refused by the producer: log argument not rational in the generator"
+"R-log-532: n=1 refused by the producer: v not rational in the generator"
+"R-log-537: n=1 refused by the producer: v not rational in the generator"
+
+real	0m11.014s
+user	0m10.123s
+sys	0m1.031s
