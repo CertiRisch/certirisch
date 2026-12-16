@@ -457,6 +457,44 @@ interactive loop:
 
     Negative control: an edited expected output fails.
   - **Size:** +100–180 lines in U2r, with the tutorial file's markup in U9.
+- **Output formats** (the lead, 2026-12-15).
+  - **Default display:** Unicode (`x⁶`, `·`, `−`, `√`, `π`), with an ASCII fallback when the terminal can't show
+    it (locale not UTF-8, `TERM=dumb`, or `--ascii`). `--details` keeps the exact ASCII form.
+  - **REPL commands that re-print the last answer.**
+    - **`:as ascii`**: parser-readable, and it round-trips. It is the **checked form**: `log(u)` where the
+      display has `log|u|` (the parser has no `abs`), with one note line: "log(u) is the form the checker reads;
+      on the real line it means log|u|". The test re-reads it and compares it with the run's own `Expr`. An
+      answer whose display has expanded root sums (`arctan`, nested radicals) or a compact `Σ` has no
+      parser-readable form. Its ASCII is printed with "(not readable back: …)".
+    - **`:as sympy`**: Python/SymPy syntax. `log(Abs(u))`, `atan`, `Rational(p, q)`, `**`, `sqrt`, `E`, `I`,
+      `pi`; a compact sum as `RootSum(Poly(R, a), Lambda(a, a*log(S)))`.
+    - **`:as mathematica`**: `Log[Abs[u]]`, `ArcTan[…]`, `Exp[…]`, `Sqrt[…]`; a compact sum as
+      `RootSum[R &, # Log[S] &]`.
+    - **`:as latex`**: `\ln\lvert u\rvert`, `\arctan`, `\frac{}{}`, `\sqrt{}`, `\sum_{R(a)=0}`, with `+ C`.
+    - Each export uses the user's variable name and keeps the reserved constants' meanings. The conditions line
+      ("Holds for …") is repeated after it in plain text (in LaTeX as a `\text{}` remark).
+  - **`:copy`**: copies the last answer, in the last chosen format (the default display otherwise), to the
+    clipboard through OSC 52 (`ESC ] 52 ; c ; <base64> BEL`).
+    - It is sent only when standard output is a terminal and the terminal is known to accept it (kitty, iTerm2,
+      WezTerm, foot, Windows Terminal, or tmux with `set-clipboard on`, from the environment). The tool then says
+      "Copied".
+    - Otherwise it prints the text with "your terminal may not support copying from here; select the line
+      above". No other clipboard mechanism (no `xclip`, no `pbcopy`).
+  - **One-shot CLI.** `--ascii` (ASCII display) and `--format=ascii|sympy|mathematica|latex` print **only the
+    antiderivative** in that format on standard output, one line with no `+ C`, for scripts. The plain
+    explanation and the conditions go to standard error. A `notElementary` or a refusal prints nothing on
+    standard output, exits 1, and gives its plain message on standard error. `--json` is unchanged.
+  - **Tests (`Test/Adr70Formats.lean`):**
+    - `:as ascii` re-reads to the run's `Expr` on every answered corpus entry;
+    - pinned strings per format for the tutorial examples;
+    - the OSC 52 sequence's bytes for a fixed text, and its fallback when the terminal is not known.
+
+    Negative controls: an export with `log|u|` in `:as ascii` fails the re-read, and a wrong base64 fails.
+  - **An optional cross-check, not a gate step** (`scripts/check_exports.py`, run before UT and at UP): SymPy
+    parses `:as sympy` and the derivative of the result is compared numerically with the integrand. Mathematica
+    and LaTeX exports are checked by their pinned strings only (no Mathematica or TeX on the gate).
+  - **Size:** +500–880 lines in U2r: the four exporters 300–500, `:as`, `:copy` and the flags 100–180, the tests
+    100–200.
 - **Errors.** A malformed line prints the friendly error and the loop continues. No input ends the loop except
   `:quit` or end of input.
 - **Startup.** One process serves every query, so the executable's startup is paid once. Measured at U2r: the
@@ -467,7 +505,7 @@ interactive loop:
 ASCII prompt, and end of input.
 
 **Size:** U2r is 150–300 Lean lines, plus the banner (+100–200), the version line and coverage manifest (+270–470),
-the tutorial pointer and `:tutorial` (+100–180), plus the linenoise glue (C shim, `@[extern]` declarations, the `extern_lib`
+the tutorial pointer and `:tutorial` (+100–180), the output formats (+500–880), plus the linenoise glue (C shim, `@[extern]` declarations, the `extern_lib`
 target: +80–150). The release total becomes **≈ 5,390–9,210** Lean lines, plus 400–800 Python and the vendored
 linenoise. The `extern_lib` entry is a `lakefile.toml` change, made as the lead directed (2026-12-15).
 
@@ -752,4 +790,5 @@ parts:
 | The numerical check and its fallback | 60–120 |
 | The two-line layout and tests | 80–150 |
 
-The release total becomes **≈ 5,740–9,860** Lean lines plus 400–800 Python.
+The release total becomes **≈ 6,240–10,740** Lean lines plus 400–800 Python (with amendment 3's output formats,
+2026-12-15).
