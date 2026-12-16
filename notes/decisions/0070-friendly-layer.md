@@ -448,6 +448,11 @@ re-measured at each milestone.
   - libuv (MIT);
   - linenoise (BSD-2-Clause);
   - SymPy and mpmath (BSD-3-Clause).
+- **The logo and avatar** (the lead, 2026-12-15): `THIRD_PARTY_NOTICES.txt` states their provenance
+  (AI-generated with Google Gemini (Nano Banana), then cropped; not licensed under Apache-2.0 or CC, since purely
+  AI-generated images are not copyrightable under current US law) and the usage note "The CertiRisch name and
+  logo identify this project; please don't use them in ways that suggest endorsement." The REPL banner (U2r), made
+  from the avatar, carries no separate notice.
 - **GMP stays statically linked** (the lead). The notice states that the complete source of CertiRisch at the
   release tag and its build instructions (`lake build certirisch` with the pinned toolchain, and how to link a
   modified GMP) are public. That allows relinking with a modified GMP (LGPL-3.0 §4). The item is on the
