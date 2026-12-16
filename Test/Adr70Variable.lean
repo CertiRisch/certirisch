@@ -22,7 +22,7 @@ open Risch.Tool
 namespace Risch.Tool.TestVariable
 
 def r (s : String) : Outcome := run s
-def clauses (s : String) : String := (r s).readAs.getD ""
+def clauses (s : String) : String := withClauses ((r s).readAs.getD "") (r s).readNotes
 def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 
 -- a trailing differential names the variable; answers are printed in it
@@ -30,11 +30,11 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 #guard (r "x^2 dx").display = some "(1/3)*x^3"
 #guard (r "t^2 dt").var = "t"
 #guard (r "t^2 dt").display = some "(1/3)*t^3"
-#guard has (r "t^2 dt").toText "∫ t^2 dt = (1/3)*t^3 + C"
+#guard has (r "t^2 dt").toText "∫ t² dt = (1/3)·t³ + C"
 #guard has (clauses "t^2 dt") "integrating with respect to t"
 -- other letters are constants, stated in Read as (answered from U5; refused in plain words until then)
 #guard has (clauses "∫ a*x^2 dx") "a is a constant"
-#guard (r "∫ a*x^2 dx").verdict = "unsupported"
+#guard (r "∫ a*x^2 dx").kind = "unsupported"
 #guard has (clauses "a*x^2") "a is a constant"
 #guard !(has (clauses "a*x^2") "integrating with respect to")
 -- the single free letter
@@ -42,7 +42,7 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 #guard (r "t^2").verdict = "integral"
 #guard (r "θ^3").display = some "(1/4)*θ^4"
 -- several letters, no x, no differential: ask
-#guard (r "a*t^2").verdict = "needsInput"
+#guard (r "a*t^2").kind = "needsInput"
 #guard (r "a*t^2").display = none
 #guard has ((r "a*t^2").plainReason.getD "") "which is the variable of integration"
 #guard has ((r "a*t^2").plainReason.getD "") "'a*t^2 dt'"
@@ -51,19 +51,21 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 -- only a trailing dVAR token is a differential
 #guard has (clauses "d*x") "d is a constant"
 #guard has (clauses "x d x") "d is a constant"
-#guard has (clauses "x*dx + 1") "dx is a constant"
+-- a non-trailing `dx` is a two-letter name: not read as a constant (UT-1, D14), with a hint
+#guard (r "x*dx + 1").kind = "needsInput"
+#guard has ((r "x*dx + 1").plainReason.getD "") "looks like a differential"
 #guard differential? #[.ident "x", .op '*', .ident "dx", .op '+', .num "1"] = none
 #guard differential? #[.ident "x", .ident "dx"] = some "x"
 #guard differential? #[.ident "dx"] = none          -- a lone `dx` is the integrand, not a differential
 -- reserved constants: explained in context, only when used
 #guard has (clauses "e^t dt") "e is Euler's number"
 #guard has (clauses "i*x") "i is the imaginary unit"
-#guard has (clauses "pi*x") "pi is π = 3.14159"
+#guard has (clauses "pi*x") "pi is the number π = 3.14159"
 #guard !(has (clauses "x^2 dx") "Euler")
 #guard !(has (clauses "e^t dt") "imaginary")
 #guard (r "e^t dt").display = some "exp(t)"
 -- ... and a friendly message when named as the variable
-#guard (r "x^2 de").verdict = "needsInput"
+#guard (r "x^2 de").kind = "needsInput"
 #guard (r "x^2 de").plainReason = some (Explain.reservedVar "e")
 #guard (r "x^2 di").plainReason = some (Explain.reservedVar "i")
 #guard (r "pi^2 dpi").plainReason = some (Explain.reservedVar "pi")
@@ -72,14 +74,14 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 #guard (r "e^2").var = "x"
 #guard (r "5").display = some "5*x"
 -- name(…) with name not a known function: refused with a suggestion and the multiplication hint (never a product)
-#guard (r "foo(x)").verdict = "needsInput"
+#guard (r "foo(x)").kind = "needsInput"
 #guard (r "foo(x)").display = none
 #guard (r "foo(x)").plainReason = some (Explain.notAFunction "foo" "x")
 #guard has ((r "foo(x)").plainReason.getD "") "write foo*(x)"
 #guard has ((r "sinn(x)").plainReason.getD "") "Did you mean sin(x)?"
 #guard has ((r "lgo(x+1)").plainReason.getD "") "Did you mean log(x + 1)?"
 #guard has ((r "a(x+1)").plainReason.getD "") "write a*(x + 1)"
-#guard (r "x(x+1)").verdict = "needsInput"
+#guard (r "x(x+1)").kind = "needsInput"
 #guard !(has ((r "foo(x)").plainReason.getD "") "Did you mean")
 #guard !(has ((r "a(x+1)").plainReason.getD "") "The functions are")
 #guard Explain.closest "sinn" = some "sin"
@@ -102,11 +104,11 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 #guard (r "e^x").varHint = none             -- e is reserved, not a candidate
 
 -- inverse trig and abs: recognized, refused as input in plain words (stage U11), never read as products
-#guard (r "arctan(x)").verdict = "unsupported"
+#guard (r "arctan(x)").kind = "unsupported"
 #guard (r "arctan(x)").plainReason = some (Explain.notYetInput "arctan")
 #guard (r "asin(x)").plainReason = some (Explain.notYetInput "asin")
 #guard (r "abs(x)").plainReason = some (Explain.notYetInput "abs")
-#guard (r "|x|").verdict = "unsupported"
+#guard (r "|x|").kind = "unsupported"
 #guard (r "|x|").plainReason = some (Explain.notYetInput "abs")
 #guard (r "sin(x)").plainReason = some (Explain.trig "sin")
 

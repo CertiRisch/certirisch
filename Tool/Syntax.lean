@@ -48,6 +48,13 @@ def normChar (c : Char) : Char :=
 /-- Letters of a name: ASCII letters, `_`, and Greek letters (`π`, `θ`, …). -/
 def isNameStart (c : Char) : Bool := c.isAlpha || c == '_' || (0x370 ≤ c.val && c.val ≤ 0x3FF)
 
+/-- A superscript digit's value. -/
+def supVal (c : Char) : Option Char :=
+  match c with
+  | '⁰' => some '0' | '¹' => some '1' | '²' => some '2' | '³' => some '3' | '⁴' => some '4'
+  | '⁵' => some '5' | '⁶' => some '6' | '⁷' => some '7' | '⁸' => some '8' | '⁹' => some '9'
+  | _ => none
+
 partial def lexAux (cs : List Char) (acc : Array Tok) : Except String (Array Tok) :=
   match cs with
   | [] => pure acc
@@ -55,11 +62,38 @@ partial def lexAux (cs : List Char) (acc : Array Tok) : Except String (Array Tok
     let c := normChar c
     if c.isWhitespace || c == '∫' then lexAux rest acc
     else if c == '√' then lexAux rest (acc.push (.ident "sqrt"))
+    -- superscript exponents, as the display prints them (`x²`, `x⁻¹`; the lead, 2026-12-16: the parser reads
+    -- back everything the default display prints)
+    else if c == '⁻' || c == '⁺' || (supVal c).isSome then
+      let neg := c == '⁻'
+      let body := if c == '⁻' || c == '⁺' then rest else c :: rest
+      let ds := body.takeWhile fun d => (supVal d).isSome
+      if ds.isEmpty then throw s!"a superscript sign '{c}' must be followed by superscript digits" else
+      let num := String.ofList (ds.filterMap supVal)
+      let acc := acc.push (.op '^')
+      let acc := if neg then (acc.push (.op '(')).push (.op '-') |>.push (.num num) |>.push (.op ')')
+        else acc.push (.num num)
+      lexAux (body.drop ds.length) acc
     else if c == '*' && rest.head? == some '*' then lexAux rest.tail (acc.push (.op '^'))
     else if "+-*/^(),".contains c then lexAux rest (acc.push (.op c))
     else if c.isDigit || c == '.' then
       let ds := (c :: rest).takeWhile (fun d => d.isDigit || d == '.')
-      lexAux ((c :: rest).drop ds.length) (acc.push (.num (String.ofList ds)))
+      let after := (c :: rest).drop ds.length
+      -- scientific notation `1e-3`, `2.5E4` (UT-2): read exactly as a power of ten, never as Euler's number
+      match after with
+      | e :: r1 =>
+        if e == 'e' || e == 'E' then
+          let (sgn, r2) := match r1 with
+            | '-' :: r => ("-", r) | '+' :: r => ("", r) | '−' :: r => ("-", r) | r => ("", r)
+          let ex := r2.takeWhile Char.isDigit
+          if !ex.isEmpty && !((r2.drop ex.length).head?.any isNameStart) then
+            let acc := ((acc.push (.op '(')).push (.num (String.ofList ds))).push (.op '*')
+            let acc := ((acc.push (.num "10")).push (.op '^')).push (.op '(')
+            let acc := (if sgn = "-" then acc.push (.op '-') else acc).push (.num (String.ofList ex))
+            lexAux (r2.drop ex.length) ((acc.push (.op ')')).push (.op ')'))
+          else lexAux after (acc.push (.num (String.ofList ds)))
+        else lexAux after (acc.push (.num (String.ofList ds)))
+      | [] => lexAux after (acc.push (.num (String.ofList ds)))
     else if isNameStart c then
       let ds := (c :: rest).takeWhile (fun d => isNameStart d || d.isDigit)
       lexAux ((c :: rest).drop ds.length) (acc.push (.ident (String.ofList ds)))
@@ -237,18 +271,21 @@ inductive Unsupported where
   | notYetInput (name : String)
   /-- `name(…)` with `name` not a known function, and the argument as typed -/
   | notFunction (name arg : String)
+  /-- a name of several letters that is not a function (UT-1, D14: never read as a variable) -/
+  | unknownName (name : String)
   | other (msg : String)
   deriving Inhabited
 
 def Unsupported.msg : Unsupported → String
-  | .trig f => s!"trigonometric function '{f}': not yet in this tool (ADR 0070 stage U4)"
-  | .param n => s!"symbolic constant '{n}': not yet in this tool (ADR 0070 stage U5)"
+  | .trig f => s!"trigonometric function '{f}': not yet in this tool"
+  | .param n => s!"symbolic constant '{n}': not yet in this tool"
   | .needVar ls => s!"several letters ({", ".intercalate ls}), no x and no differential: the variable is not chosen"
   | .reservedVar n => s!"the reserved constant '{n}' named as the variable of integration"
   | .fnVar n => s!"the function name '{n}' named as the variable of integration"
-  | .imag => "the imaginary unit i: not yet in this tool (ADR 0070 stage U4)"
+  | .imag => "the imaginary unit i: not yet in this tool"
   | .notFunction n _ => s!"'{n}(…)': {n} is not a known function"
-  | .notYetInput n => s!"{n}: not read as input yet (ADR 0070 stage U11)"
+  | .notYetInput n => s!"{n}: not read as input yet"
+  | .unknownName n => s!"'{n}': a name of more than one letter that is not a function"
   | .pi => "π: not yet in this tool (no route takes it)"
   | .other m => m
 
@@ -342,7 +379,7 @@ partial def lowerIn (v : String) (s : Src) : Except Unsupported Lowered := do
         match hyperbolic g a.expr with
         | .ok r => pure ⟨r, a.obligations⟩
         | .error m => throw (.other m)
-      else throw (.other s!"'{g}' is not a function this tool knows. It knows exp, log (ln), sqrt (√) and sinh, cosh, tanh, coth, sech, csch.")
+      else throw (.other s!"'{g}' is not a function this tool knows. It knows exp, log (ln) and sinh, cosh, tanh, coth, sech, csch.")
 
 /-- **The variable of integration** (ADR 0070 amendment 5): the differential's name if there is one (never a
 reserved constant or a function name); otherwise `x` if it occurs; otherwise the single free letter; with no free
@@ -383,6 +420,10 @@ def analyze (s : String) : Except (Option Partial × (Unsupported ⊕ String)) I
   | .ok (src, d) =>
     let ns := names src
     let res := ns.filter (· ∈ reservedNames)
+    let long := (ns ++ d.toList).filter fun n => n.length > 1 && n ∉ reservedNames && n ∉ fnNames
+    match long with
+    | n :: _ => .error (some ⟨none, [], res, d.isNone⟩, .inl (.unknownName n))
+    | [] =>
     match chooseVar d ns with
     | .error u => .error (some ⟨none, [], res, d.isNone⟩, .inl u)
     | .ok v =>
@@ -417,12 +458,43 @@ partial def pr (abs : Expr → Bool) (e : Expr) (ctx : Nat) (disp : Bool := fals
   | .x => v
   | .rat q =>
     if ctx ≥ 4 && !(q.den = 1 && 0 ≤ q.num) then s!"({ratStr q true})" else ratStr q (ctx == 0)
-  | .add a (.neg b) => wrap 1 s!"{pr abs a 1 disp v} - {pr abs b 2 disp v}"
-  | .add a b => wrap 1 s!"{pr abs a 1 disp v} + {pr abs b 2 disp v}"
+  | .add a (.neg b) => wrap 1 s!"{pr abs a 1 disp v} - {prAddend b}"
+  -- display: a sum added to a sum needs no parentheses (`a + (b − c)` is `a + b − c`; Sonnet read, C3)
+  | .add a (.add b c) =>
+    if disp then pr abs (.add (.add a b) c) ctx disp v
+    else wrap 1 s!"{pr abs a 1 disp v} + {prAddend (.add b c)}"
+  | .add a b =>
+    -- display: `a − b` for a negative addend, never `a + −b` (Sonnet read, C1)
+    let bs := prAddend b
+    if disp && bs.startsWith "-" then wrap 1 s!"{pr abs a 1 disp v} - {(bs.drop 1).toString}"
+    else wrap 1 s!"{pr abs a 1 disp v} + {bs}"
+  -- display only: a negative leading fraction as a minus sign (`-log|x|/(x - 1)`, not `-1*log|x|/(x - 1)`)
+  | .mul (.mul (.rat q) a) (.inv b) =>
+    if disp && q < 0 then pr abs (.neg (.mul (if q = -1 then a else .mul (.rat (-q)) a) (.inv b))) ctx disp v
+    else wrap 2 s!"{pr abs (.mul (.rat q) a) 2 disp v}/{prDen b}"
   | .mul a (.inv b) => wrap 2 s!"{pr abs a 2 disp v}/{prDen b}"
+  -- display only: a negative rational factor as a minus sign, and a factor 1 left out
+  | .mul (.rat q) a =>
+    if disp && q < 0 then pr abs (.neg (if q = -1 then a else .mul (.rat (-q)) a)) ctx disp v
+    else if disp && q = 1 then pr abs a ctx disp v
+    else wrap 2 s!"{pr abs (.rat q) 2 disp v}*{pr abs a 3 disp v}"
+  -- display only: `(1/u)*a` as `a/u` (UT-1, G25); the exact form keeps the tree's order for the round trip
+  | .mul (.mul c (.inv b)) a =>
+    if disp then
+      let num : Expr := match c with
+        | .rat 1 => a
+        | .rat q => if q = -1 then .neg a else if q < 0 then .neg (.mul (.rat (-q)) a) else .mul c a
+        | .neg (.rat 1) => .neg a
+        | .neg c' => .neg (.mul c' a)
+        | _ => .mul c a
+      match num with
+      | .neg n => pr abs (.neg (.mul n (.inv b))) ctx disp v
+      | n => pr abs (.mul n (.inv b)) ctx disp v
+    else wrap 2 s!"{pr abs (.mul c (.inv b)) 2 disp v}*{pr abs a 3 disp v}"
+  | .mul (.inv b) a => if disp then wrap 2 s!"{pr abs a 2 disp v}/{prDen b}" else wrap 2 s!"{pr abs (.inv b) 2 disp v}*{pr abs a 3 disp v}"
   | .mul a b => wrap 2 s!"{pr abs a 2 disp v}*{pr abs b 3 disp v}"
   | .neg a => if disp then wrap 3 s!"-{pr abs a 2 disp v}" else wrap 3 s!"-{prNegArg a}"
-  | .inv a => s!"inv({pr abs a 0 disp v})"
+  | .inv a => if disp then wrap 2 s!"1/{prDen a}" else s!"inv({pr abs a 0 disp v})"
   | .zpow a k => wrap 4 s!"{pr abs a 5 disp v}^{if k < 0 then s!"({k})" else toString k}"
   | .exp (.rat 1) => if disp then "e" else "exp(1)"
   | .exp (.mul (.rat q) (.log a)) =>
@@ -434,10 +506,15 @@ partial def pr (abs : Expr → Bool) (e : Expr) (ctx : Nat) (disp : Bool := fals
   | .exp a => s!"exp({pr abs a 0 disp v})"
   | .log a => if abs a then s!"log|{pr abs a 0 disp v}|" else s!"log({pr abs a 0 disp v})"
 where
+  /-- The right operand of a sum: a fraction without parentheses in the display (`x + 1/2`, not `x + (1/2)`). -/
+  prAddend (b : Expr) : String :=
+    match b with
+    | .rat q => if disp && 0 ≤ q then ratStr q true else pr abs b 2 disp v
+    | _ => pr abs b 2 disp v
   /-- A denominator: parenthesized when compound, and an integer literal too (so `p/(q)` is not folded). -/
   prDen (b : Expr) : String :=
     match b with
-    | .rat q => s!"({ratStr q true})"
+    | .rat q => if disp && q.den = 1 && 0 ≤ q then ratStr q true else s!"({ratStr q true})"
     | _ => pr abs b 3 disp v
   /-- After a unary minus: a literal goes in parentheses (so `-(2)` is not folded to the number `-2`). -/
   prNegArg (a : Expr) : String :=

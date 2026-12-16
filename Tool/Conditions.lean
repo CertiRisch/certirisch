@@ -1,15 +1,19 @@
 import Tool.Syntax
-import Risch.Rational.RationalRoots
+import Tool.RealRoots
 
 /-!
-# ADR 0070 U2: where an answer holds, in words (untrusted)
+# ADR 0070 U2: where an answer holds, in words (untrusted; revised after UT-1, item C)
 
 From the integrand's conditions (`Expr.conditions`, the library's: every inverse and negative power has a nonzero
-argument, every `log` a positive argument at a real point), the tool says where the answer holds:
-* **excluded points**: for a nonzero condition whose argument is a rational function of the variable, the rational
-  zeros of its numerator, found by the library's `rationalRoots` (with `0` handled apart: the finder is complete
-  only when `R(0) ≠ 0`); a numerator with other zeros is named ("and where x^2 - 2 = 0");
-* **logarithms of the input**: `log u` needs `u > 0` (stated as such);
+argument, every `log` a positive argument at a real point), the tool says where the answer holds, over the reals:
+
+* **excluded points**: the real zeros of a nonzero condition's argument when it is a rational function of the
+  variable: the rational ones exactly (the library's `rationalRoots`, with `0` apart), the others located by Sturm
+  sequences and printed to four decimals (`x ≠ −0.7549…`);
+* a product splits into its factors, and `log u ≠ 0` means `u ≠ 1`;
+* **conditions that always hold over the reals are left out**: `exp(…) ≠ 0`, `exp(…) > 0`, sums and products of
+  positive terms (`1 + exp(x)`), and polynomials with no real zero (`x² + 1 ≠ 0`);
+* **logarithms of the input**: `log u` needs `u > 0` (a half-line when `u` is linear);
 * the positivity obligations of roots and fractional powers (U1).
 
 The sentence is display text; the theorems' own conditions are `Expr.conditions`, listed with the readings in the
@@ -18,7 +22,7 @@ JSON.
 
 namespace Risch.Tool
 
-open Risch Risch.Build
+open Risch Risch.Build Risch.Tool.RealRoots
 
 /-- `p / q` as a pair of polynomials in `x`, when the expression is a rational function of `x` (no `exp`, `log`). -/
 partial def ratFn : Expr → Option (Poly ℚ × Poly ℚ)
@@ -47,32 +51,106 @@ partial def ratRoots (p : Poly ℚ) : List ℚ :=
 def hasOtherRoots (p : Poly ℚ) (rs : List ℚ) : Bool :=
   (Risch.Poly.sqfPart p).natDegree > rs.length
 
+/-- The real zeros of `p ≠ 0`: the rational ones, and the irrational real ones (approximately). -/
+def realZeros (p : Poly ℚ) : List ℚ × List ℚ :=
+  if p = 0 then ([], []) else
+  let rs := ratRoots p
+  let all := realRoots p
+  let irr := all.filter fun r => rs.all fun q => |q - r| > 1 / 100000
+  (rs, irr)
+
+/-- A rational function with no real zero and no real pole, positive at a sample point: always positive. -/
+def ratAlwaysPos (p q : Poly ℚ) : Bool :=
+  p ≠ 0 && countReal p == 0 && countReal q == 0 && evalQ p 0 * evalQ q 0 > 0
+
+mutual
+/-- `e > 0` at every real point where it is defined (a syntactic sufficient test). -/
+partial def alwaysPos (e : Expr) : Bool :=
+  structPos e || (match ratFn e with
+    | some (p, q) => ratAlwaysPos p q
+    | none => false)
+/-- The syntactic part of `alwaysPos`. -/
+partial def structPos (e : Expr) : Bool :=
+  match e with
+  | .rat q => q > 0
+  | .exp _ => true
+  | .add a b => (alwaysPos a && nonneg b) || (nonneg a && alwaysPos b)
+  | .mul a b => (alwaysPos a && alwaysPos b)
+  | .inv a => alwaysPos a
+  | .zpow a k => alwaysPos a || (k % 2 == 0 && match ratFn a with
+      | some (p, q) => countReal p == 0 && countReal q == 0 && p ≠ 0
+      | none => false)
+  | _ => false
+/-- `e ≥ 0` wherever it is defined (syntactic). -/
+partial def nonneg (e : Expr) : Bool :=
+  alwaysPos e || match e with
+    | .zpow _ k => k % 2 == 0
+    | .add a b => nonneg a && nonneg b
+    | .mul a b => nonneg a && nonneg b
+    | .rat q => q ≥ 0
+    | _ => false
+end
+
 /-- Where the answer holds, gathered. -/
 structure Where where
   /-- rational points where the integrand is undefined -/
   points : List ℚ := []
-  /-- other zeros of a denominator: the polynomial, printed -/
-  otherZeros : List String := []
+  /-- irrational real points where the integrand is undefined (approximate), with the polynomial they are roots of -/
+  approx : List (ℚ × String) := []
   /-- arguments of the input's logarithms (each must be `> 0`) -/
   logPos : List String := []
   /-- arguments of nonzero conditions that are not rational functions of the variable -/
   nonzero : List String := []
   /-- half-lines from logarithms of linear arguments: `(r, true)` is `v > r`, `(r, false)` is `v < r` -/
   half : List (ℚ × Bool) := []
+  deriving Inhabited
 
 def ratStrPlain (q : ℚ) : String := if q.den = 1 then toString q.num else s!"{q.num}/{q.den}"
+
+/-- The zeros of a rational function `p/q` (its numerator's real zeros), added as excluded points. -/
+def Where.addZeros (w : Where) (p : Poly ℚ) (v : String) : Where :=
+  let (rs, irr) := realZeros p
+  let poly := printFamiliar (polyX p) v
+  { w with points := (w.points ++ rs).dedup, approx := (w.approx ++ irr.map (·, poly)).dedup }
+where
+  /-- `p` as an `Expr` in `x` (for naming the polynomial an irrational point is a root of). -/
+  polyX (p : Poly ℚ) : Expr :=
+    let terms := (List.range (p.natDegree + 1)).reverse.filterMap fun k =>
+      let c := p.coeff k
+      if c = 0 then none else
+      let m : Expr := if k = 0 then .rat |c| else
+        let xk : Expr := if k = 1 then .x else .zpow .x k
+        if |c| = 1 then xk else .mul (.rat |c|) xk
+      some (decide (c < 0), m)
+    match terms with
+    | [] => .rat 0
+    | (n, t) :: rest => rest.foldl (fun acc (n, t) => if n then .add acc (.neg t) else .add acc t)
+        (if n then .neg t else t)
+
+/-- A nonzero condition `a ≠ 0`. -/
+partial def Where.nonzeroOf (w : Where) (a : Expr) (v : String) : Where :=
+  if alwaysPos a || alwaysPos (.neg a) then w else
+  match a with
+  | .mul b c => (w.nonzeroOf b v).nonzeroOf c v
+  | .neg b => w.nonzeroOf b v
+  | .zpow b _ => w.nonzeroOf b v
+  | .exp _ => w
+  | .log u =>
+    -- `log u ≠ 0` is `u ≠ 1`
+    match ratFn u with
+    | some (p, q) => w.addZeros (p - q) v
+    | none => { w with nonzero := (w.nonzero ++ [printFamiliar a v]).dedup }
+  | _ =>
+    match ratFn a with
+    | some (p, _) => w.addZeros p v
+    | none => { w with nonzero := (w.nonzero ++ [printFamiliar a v]).dedup }
 
 /-- **Where an answer holds**, from the integrand `e` (printed in the variable `v`). -/
 def whereOf (e : Expr) (v : String) : Where :=
   e.conditions.foldl (fun w c => match c with
-    | .nonzero a =>
-      match ratFn a with
-      | some (p, _) =>
-        let rs := ratRoots p
-        let other := if p ≠ 0 && hasOtherRoots p rs then [printFamiliar (fracNum a) v] else []
-        { w with points := (w.points ++ rs).dedup, otherZeros := (w.otherZeros ++ other).dedup }
-      | none => { w with nonzero := (w.nonzero ++ [printFamiliar a v]).dedup }
+    | .nonzero a => w.nonzeroOf a v
     | .logArg a =>
+      if alwaysPos a then w else
       match ratFn a with
       | some (p, q) =>
         if q = 1 && p.natDegree = 1 then
@@ -81,26 +159,72 @@ def whereOf (e : Expr) (v : String) : Where :=
         else { w with logPos := (w.logPos ++ [printFamiliar a v]).dedup }
       | none => { w with logPos := (w.logPos ++ [printFamiliar a v]).dedup }
     | .expArg _ => w) {}
-where
-  /-- The expression itself stands for its numerator in the message (its zeros are what is excluded). -/
-  fracNum (a : Expr) : Expr := a
 
-/-- The excluded points inside every half-line (the others are excluded already). -/
-def Where.livePoints (w : Where) : List ℚ :=
-  w.points.filter fun t => w.half.all fun (r, up) => if up then r < t else t < r
+/-- Inside every half-line (points outside are excluded already). -/
+def Where.inside (w : Where) (t : ℚ) : Bool :=
+  w.half.all fun (r, up) => if up then r < t else t < r
 
-/-- The plain sentence (empty when the answer holds everywhere). -/
+/-- The excluded points inside every half-line. -/
+def Where.livePoints (w : Where) : List ℚ := w.points.filter w.inside
+
+def Where.liveApprox (w : Where) : List (ℚ × String) := w.approx.filter fun (r, _) => w.inside r
+
+/-- The plain sentence (empty when the answer holds for every real `v`). -/
 def Where.sentence (w : Where) (v : String) : String :=
   let pts := (w.livePoints.mergeSort (· ≤ ·)).map ratStrPlain
   let parts : List String :=
     w.half.map (fun (r, up) => s!"{v} {if up then ">" else "<"} {ratStrPlain r}") ++
     (if pts.isEmpty then [] else [s!"{v} ≠ {", ".intercalate pts}"]) ++
-    w.otherZeros.map (fun z => s!"{z} ≠ 0") ++
+    -- irrational points grouped by the polynomial they are roots of
+    ((w.liveApprox.map (·.2)).eraseDups.map fun poly =>
+      let rs := ((w.liveApprox.filter (·.2 == poly)).map (·.1)).mergeSort (· ≤ ·)
+      s!"{v} ≠ {", ".intercalate (rs.map RealRoots.approx)} ({if rs.length == 1 then "a root" else "roots"} of {poly})") ++
     w.nonzero.map (fun a => s!"{a} ≠ 0") ++
     w.logPos.map (fun a => s!"{a} > 0")
-  if parts.isEmpty then "" else s!"Holds for {"; ".intercalate parts}."
+  if parts.isEmpty then "" else s!"Holds for {" and ".intercalate parts}."
+
+/-- A point for display: exact when rational, to four decimals otherwise. -/
+def ptText (r : ℚ) (exact : Bool) : String := if exact then ratStrPlain r else RealRoots.approx r
+
+/-- **The "Holds" line** (the lead, 2026-12-16): the actual intervals, with "C may differ on each" when there are
+several. Conditions that cannot be located (not rational functions of the variable) fall back to the clause form. -/
+def Where.line (w : Where) (v : String) : String :=
+  if !w.nonzero.isEmpty || !w.logPos.isEmpty then
+    let s := w.sentence v
+    if !w.livePoints.isEmpty || !w.liveApprox.isEmpty || !w.nonzero.isEmpty then (s.dropEnd 1).toString ++ " (C may differ on each interval)." else s
+  else
+  let ups : List ℚ := (w.half.filter fun (h : ℚ × Bool) => h.2).map (·.1)
+  let downs : List ℚ := (w.half.filter fun (h : ℚ × Bool) => !h.2).map (·.1)
+  let lo : Option ℚ := ups.foldl (fun (a : Option ℚ) r => some (match a with | some b => max b r | none => r)) none
+  let hi : Option ℚ := downs.foldl (fun (a : Option ℚ) r => some (match a with | some b => min b r | none => r)) none
+  let pts : List (ℚ × String) :=
+    ((w.livePoints.map fun r => (r, ptText r true)) ++ (w.liveApprox.map fun (p : ℚ × String) => (p.1, ptText p.1 false))).mergeSort
+      (fun (a b : ℚ × String) => a.1 ≤ b.1)
+  let polys := (w.liveApprox.map (·.2)).eraseDups
+  let rootsNote := if polys.isEmpty then "" else
+    s!"{if w.liveApprox.length == 1 then "a root" else "the real roots"} of {" and ".intercalate polys}; "
+  let bound (r : Option ℚ) := r.map fun q => ratStrPlain q
+  let ends : List (Option String) := bound lo :: pts.map (some ·.2) ++ [bound hi]
+  let ivs := (ends.zip (ends.drop 1)).map fun (a, b) => match a, b with
+    | none, none => s!"every real {v}"
+    | none, some q => s!"{v} < {q}"
+    | some p, none => s!"{v} > {p}"
+    | some p, some q => s!"{p} < {v} < {q}"
+  match ivs with
+  | [] | ["every real x"] => s!"Holds for every real {v}."
+  | [i] => if lo.isNone && hi.isNone then s!"Holds for every real {v}." else s!"Holds on {i}."
+  | _ =>
+    if ivs.length ≤ 4 then
+      let body := match ivs.reverse with
+        | last :: rest => ", ".intercalate (rest.reverse.map ("on " ++ ·)) ++
+            (if rest.length == 1 then " and on " else ", and on ") ++ last
+        | [] => ""
+      s!"Holds {body} ({rootsNote}C may differ on each)."
+    else
+      s!"Holds for {v} ≠ {", ".intercalate (pts.map (·.2))}: on each interval between these points " ++
+        s!"({rootsNote}C may differ on each)."
 
 /-- Does the answer hold on several separate intervals (isolated excluded points)? -/
-def Where.pieces (w : Where) : Bool := !w.livePoints.isEmpty || !w.otherZeros.isEmpty || !w.nonzero.isEmpty
+def Where.pieces (w : Where) : Bool := !w.livePoints.isEmpty || !w.liveApprox.isEmpty || !w.nonzero.isEmpty
 
 end Risch.Tool

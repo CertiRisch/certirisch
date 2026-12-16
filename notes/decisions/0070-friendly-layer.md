@@ -245,6 +245,26 @@ The plan is approved: U1–U9, merging at M-A to M-D, with U10 after the release
 
 The release total becomes **≈ 4,480–7,490** Lean lines plus 400–800 Python.
 
+### 8.1 Special values of a parametric `notElementary` (the lead, 2026-12-16; for U5)
+
+For a parametric `notElementary` verdict (not elementary for generic values of the constants), U5 may also try a
+few small values of each constant, and report the ones where the integral **is** elementary, with their
+antiderivatives. Example: ∫ xⁿ·eˣ dx is not elementary for generic n, but it is elementary for n = 0, 1, 2, …
+(n = 1 gives (x − 1)·eˣ).
+- **Which values:** small integers and simple fractions (e.g. −3…5 and ±1/2), each a separate run of the
+  non-parametric path on the substituted integrand (as amendment 1's special values are), under a short time
+  limit.
+- **Marked as checked special cases, not a characterization.** For example: "Checked special cases: for n = 0,
+  1, 2, 3, 4, 5 the integral is elementary (n = 1: (x − 1)·eˣ + C). These are the values tried, not a list of
+  all the exceptions." Each listed value carries its own verdict and theorem under `--details` and in the
+  JSON (`special_cases`). Values where the substituted run is also `notElementary` are not listed in the
+  default output (they are in the JSON).
+- **Optional:** on by default in the REPL and the one-shot text output, off with `--no-special-cases`. The
+  time spent is bounded, and the line says if the limit cut the list short.
+- **Tutorial:** ∫ xⁿ·eˣ dx becomes a tutorial example (U9, once U5 lands): the generic verdict, then the
+  checked special cases.
+- **Size:** +60–120 Lean lines in U5.
+
 ## 9. Amendment 2: the design principle (the lead, 2026-12-15)
 
 **Principle, recorded and applied throughout.** The **default output is for someone who has never thought about these
@@ -612,6 +632,27 @@ re-measured at each milestone.
 
 No build-time spike is needed now (Linux runs on this machine; macOS by hand).
 
+### 11.1 Windows (the lead, 2026-12-16)
+
+**Not at launch.** The launch documentation (README install section, tutorial, the package's PyPI description)
+says that on Windows `certirisch` runs under WSL (Windows Subsystem for Linux), with the Linux wheel: install WSL,
+then `pipx install certirisch` inside it.
+
+**Post-launch: stage UW, a native Windows wheel.** To be estimated when it is scoped. What it needs:
+- **Input:** plain line input. Windows' console has its own line editing and history (arrow keys, F7), so the
+  `stty`-based editor (`Tool/LineEdit.lean`) is not used there. Detection: the platform at build time
+  (`System.Platform.isWindows`), not the environment.
+- **Console setup:** UTF-8 output (code page 65001, `SetConsoleOutputCP`, through a small FFI call or `chcp` at
+  start), with the ASCII fallback when it cannot be set. The emoji banner only on Windows Terminal (`WT_SESSION`),
+  ASCII on the legacy console; the colour blocks where virtual-terminal processing is on.
+- **Paths:** the history file under `%USERPROFILE%` (`USERPROFILE`, not `HOME`), and `CERTIRISCH_HISTORY` as on
+  other platforms.
+- **Build:** Lean's Windows toolchain (MSVC-free; it ships its own clang), static as on Linux where possible. Built
+  on a borrowed or cloud Windows machine, or on larger GitHub runners. A smoke test like macOS's, run by hand: the
+  wheel installs with pipx, the prompt appears, an answer prints, and the terminal is left as it was.
+- **Tests:** the pseudo-terminal test does not apply. A scripted session through a pipe, and a manual checklist on
+  Windows Terminal and the legacy console.
+
 ## 12. Amendment 5: the variable of integration and symbolic constants (the lead, 2026-12-15; U1/U2)
 
 **The rule.**
@@ -734,7 +775,8 @@ Decided (the lead, 2026-12-15):
 - **The root sum expanded** into explicit real `log` and `arctan` terms with radicals (from the roots of
   `108z³ = 1`: one real, one complex pair).
 - **"Holds for x < 1, x ≠ −1".** This is the lead's "holds for x < 1" (principal branch: `1 − x³ > 0`), plus U2's
-  excluded point `x = −1`, where `1 + x³ = 0`. To confirm with the lead when the stage is built.
+  excluded point `x = −1`, where `1 + x³ = 0`. **Confirmed by the lead (2026-12-16):** "Holds for x < 1, x ≠ −1",
+  with the note that the constant C may differ on each interval (U2's `pieces` line).
 - **A note on the real-cube-root reading:** the answer uses the principal cube root, which is real only where
   `1 − x³ > 0`. Reading `(1 − x³)^(1/3)` as the real cube root for `x > 1` gives a different function there, which
   this answer does not cover.
@@ -792,6 +834,17 @@ parts:
 
 The release total becomes **≈ 6,240–10,740** Lean lines plus 400–800 Python (with amendment 3's output formats,
 2026-12-15).
+
+### 14.1 A U3 target example (the lead, 2026-12-16)
+
+∫ (1 − x² + x³)/(1 + x + x² + x³) dx: today the tool prints `x`, a `log|x + 1|` term and a compact sum over the two
+complex roots of a quadratic (correct). The U3 target is
+x − ½·log|x + 1| − ¾·log(x² + 1) + ½·arctan x + C, with the line "Proved in Lean" once U3's display rewrites are
+checked. A second target (the lead, 2026-12-16): x/(x² + 2x + 5) → ½·log(x² + 2x + 5) − ½·arctan((x + 1)/2) + C. (On
+`adr70-u2r` after UT-1 the tool already prints `(1/2)·log(x² + 2x + 5) − (1/2)·arctan((1/2)·(x + 1))`, a display
+rewrite not yet checked; U3 makes it checked and prints the argument as `(x + 1)/2`.) Both go in U3's tests and in
+the tutorial. Until U3, an answer printed in a rewritten form says "Proved in
+Lean in the exact form shown by --details; the display here is an algebraic rewriting of it." (the lead's wording).
 
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
@@ -854,8 +907,10 @@ output levels, amendment 5, the gloss test; branch `adr70-u1`, not yet merged): 
 | UP: wheels and pipx (Linux runner, macOS by hand, notices) | launch (confirmed by the lead, 2026-12-15: launch means `pipx install certirisch` lands at the `∫` prompt) | 450–900 (scripts, YAML, Python) |
 | `:as sympy`, `:as mathematica`, `:as latex`, `--format=…` | post-launch | 250–420 |
 | `:copy` (OSC 52) | post-launch | 80–130 |
+| UW: native Windows wheel (§11.1); at launch WSL with the Linux wheel, documented | post-launch | to be estimated |
 | Tab completion | post-launch | 30–60 |
-| U10: SymPy bridge | post-launch | Python 300–500 |
+| U10 minimal SymPy bridge: `certirisch.integrate(expr, var)` (§18) | launch (the lead, 2026-12-16) | Python 250–450, Lean 40–80 |
+| U10 later: inside SymPy's `integrate()`, and certifying SymPy's `NonElementaryIntegral` results (§18) | post-launch | Python 150–300 |
 | U11: inverse trig and `abs` as input | post-launch | 300–600 |
 | The waiting animation (§16.1) | tabled, post-launch | unsized |
 | The prompt_toolkit REPL over a `serve` mode | post-launch option, not planned | not sized |
@@ -866,11 +921,13 @@ output levels, amendment 5, the gloss test; branch `adr70-u1`, not yet merged): 
 | | Lean lines | of which built | still to build |
 |---|---|---|---|
 | Launch total (with `:tutorial`) | **≈ 5,760–9,610** | 1,683 | ≈ 4,100–7,900 |
+| Launch total with U10's minimal bridge (the lead, 2026-12-16) | **≈ 5,800–9,690** | ≈ 3,060 (U1, U2, U2r) | ≈ 2,800–6,700 |
 
-On top of the Lean lines, launch also needs 400–800 lines of Python for the producers, UP's 450–900 lines
+On top of the Lean lines, launch also needs 400–800 lines of Python for the producers, 250–450 for U10's minimal
+bridge (§18), UP's 450–900 lines
 (scripts, YAML, Python), the tutorial, and the UT sessions. **Confirmed by the lead (2026-12-15):** `:tutorial`
 and UP are launch-critical. Launch means `pipx install certirisch` lands at the `∫` prompt. **Post-launch total:**
-≈ 660–1,210 Lean lines plus Python 300–500, plus the waiting animation and the prompt_toolkit option, unsized.
+≈ 660–1,210 Lean lines plus Python 150–300 (U10's later part), plus the waiting animation and the prompt_toolkit option, unsized.
 
 ### 16.1 The waiting animation (tabled, post-launch, unsized; the lead, 2026-12-15)
 
@@ -896,3 +953,186 @@ and UP are launch-critical. Launch means `pipx install certirisch` lands at the 
 - The frame timing and the erase sequence.
 
 To be sized when it is taken up.
+
+## 17. U2r build log (2026-12-16; branch `adr70-u2r`)
+
+**Built (the launch items of §16):** the basic REPL, line editing with a persisted history, the banner with the
+version line, coverage summary and tutorial line, `:tutorial`, the Unicode display with its ASCII fallback,
+`--ascii` and `:as ascii`. Also built, because each was a few lines: Tab completion (post-launch in §16) and
+`--format=ascii` (the one-shot form of `:as ascii`). `:as sympy|mathematica|latex` and the other `--format` values
+say they come in a later version. Commits `bc0c120a` (code) and `f63fb44f` (tests).
+
+**The lead's decision (2026-12-16): a Lean line editor instead of linenoise.** linenoise could not be built.
+- The repository's `lakefile.toml` has no `extern_lib`. The TOML route is to pass the C file to the final link
+  (an `input_file` in `moreLinkObjs`). There, Lean's bundled clang runs with the toolchain as its sysroot and finds
+  no libc headers (`termios.h`, `stddef.h`). The CI image (`scripts/ci_local/Containerfile`, ubuntu 24.04
+  without `libc6-dev`) has none either.
+- The options put to the lead: a Lean editor; linenoise plus `libc6-dev` in the CI image (a trust-base change) and
+  host include paths in `moreLinkArgs`; or no editor for now. The lead chose the Lean editor.
+- `Tool/LineEdit.lean` (214 lines) puts the terminal in raw mode with `stty` only while a line is read, and
+  restores it before the line runs, so Ctrl-C still interrupts a long computation. Keys: arrows, Home/End,
+  Ctrl-A/E/B/F/K/U/W/L/P/N/D/C, Backspace, Delete, Tab; long lines scroll horizontally.
+- **Consequences:** no C, no FFI, and no third-party licence. §10's linenoise bullets and §11's notice list lose
+  linenoise. Nothing about linenoise had reached the README or `THIRD_PARTY_NOTICES`. `rlwrap` is no longer
+  needed.
+
+**Unicode prompt check** (§10). The editor computes columns itself, one per character, so the prompt `∫ ` counts
+as two columns whatever its bytes. It was checked in tmux at 60 columns:
+- the cursor was at column 45 for position 43 of a 53-character line;
+- at the end of a 93-character line, scrolled, it was at column 59;
+- after Home it was at column 2;
+- after typing `é√x` and pressing ← it was at column 4;
+- recalling `x*exp(x)` with ↑, editing it at both ends and pressing Enter ran `x*x*exp(x)`;
+- Ctrl-C abandoned the line, and Ctrl-D on an empty line left the loop.
+
+Limitation: wide (CJK) and combining characters are counted as one column.
+
+**The persisted history.** `--history-file`, else `CERTIRISCH_HISTORY`, else `~/.certirisch_history`, and off
+with `--no-history`. It is used only when standard input is a terminal. It is created with mode 0600, checked as
+`-rw-------` in the tmux run. It keeps the last 1,000 lines typed, commands included, and never outputs.
+`:history` lists only the session's integrands, which `!n` runs again.
+
+**Where the start text appears.** The banner picture, the version line, the coverage summary and the tutorial line
+appear only when standard output is a terminal. Scripted sessions (standard input or output not a terminal) get
+the answers only, with no prompt.
+
+**The one-line banner.** Where no picture is shown, the version line (`∫ CertiRisch 2.0.0+dev … · Lean … ·
+Mathlib …`) is the one-line banner. A separate `∫ CertiRisch vX.Y` line above it would repeat it. Image
+protocols are off inside tmux, which does not pass them through by default; the half-block picture is used there
+with 24-bit colour.
+
+**Embedded files are Lake inputs.** Lake does not track files read by `include_str`. With a control (the same
+project without `needs`), a changed file left the old text in the executable. `lakefile.toml` therefore lists
+`coverage.json`, `docs/tutorial.md` and the three banner assets as `input_file` targets in `CertiRischTool`'s
+`needs`. This is a tool-only lakefile change, under the lead's approval of 2026-12-15. The tests' "embedded copy
+equals the file" checks remain the backstop.
+
+**`coverage.json` today.**
+- The tool decides rational functions and exp/log expressions.
+- Trig (U4), symbolic constants (U5) and the algebraic curves (U6) are listed as "coming to this tool".
+- Singular curves and roots inside exp/log are "not yet".
+
+The algebraic class's tool status changes to `answers-some` at U6. The plain sentences and notes are glossed
+(§9.1): `:about` and `:help` are in the gloss test. The banner's line "Decides elementary integrability, with
+proofs, for:" is the lead's text of 2026-12-15 and is left out of the gloss test; `:about` glosses "decides" and
+"elementary".
+
+**The tutorial.** `docs/tutorial.md` has four examples, all in the tour: `x*exp(x)`, `1/(x^2 - 1)`,
+`exp(x^2)` and `t^2 dt`. U9 extends it.
+
+**Changed test expectations** (rule 14; no verdict changes). Pins moved to the Unicode display:
+- `Test/Adr70U1.lean`: `= (x - 1)*exp(x) + C` → `= (x − 1)·exp(x) + C`;
+- `Test/Adr70U2.lean`: `Holds for x ≠ -1, 1.` → `Holds for x ≠ −1, 1.`;
+- `Test/Adr70Variable.lean`: `∫ t^2 dt = (1/3)*t^3 + C` → `∫ t² dt = (1/3)t³ + C`, and `pi is π = 3.14159` →
+  `pi is the number π = 3.14159` (reworded, so the ASCII fallback no longer reads "pi is pi").
+
+**Tests** (all pass, as light jobs): `Test/Adr70Display.lean`, `Test/Adr70Repl.lean`, `Test/Adr70Coverage.lean`,
+`Test/Adr70CoverageNames.lean`, `Test/Adr70Tutorial.lean`, `Test/Adr70Banner.lean`, and the six U1/U2 files.
+Each new file has negative controls (its header lists them). `Test/Adr70CoverageNames.lean` imports the modules of
+the cited theorems (the algebraic milestones included) and peaks at 5.39 GB, under `run_tests.py`'s 6,144 MB cap.
+The others peak at 0.8–3.6 GB.
+
+**Sizes.** The U2r launch items were estimated at 840–1,600 Lean lines (§16). Built: 1,000 lines in the new
+`Tool/` modules plus about 40 in `Run.lean` and `Explain.lean`, and 339 lines of tests, about 1,380 in all; plus
+`scripts/make_banner.py`, 135 lines of Python.
+
+**Startup:** see below (measured under the gate lock).
+
+**The lead's decisions (2026-12-16):** UT runs now from this branch (a fresh session given only the tutorial and
+the tool); its fixes fold into U2r, which then gates alone or with M-B, whichever is ready first. §13.1's
+"x ≠ −1" is confirmed.
+
+## 18. Amendment 8: a minimal SymPy bridge at launch (the lead, 2026-12-16)
+
+U10 is split. Its **minimal part moves to launch**, in the same pip package as the binary (UP). The rest stays
+post-launch.
+
+**At launch: `certirisch.integrate(expr, var)`**, a Python function. It returns an object with:
+- **the answer as a SymPy expression**, or `None` when there is none;
+- **the verdict**: `integral`, `notElementary`, or not answered with its reason;
+- **the conditions**: the "Holds for" sentence, and the conditions as data;
+- **the readings**: the theorems and their claims, as in the JSON.
+
+How it works:
+- **Exact, node-by-node translation both ways, with no simplification.**
+  - SymPy to the tool: `Add`, `Mul`, `Pow`, `exp`, `log`, `Rational`/`Integer`, `Symbol` and the hyperbolic
+    functions map one node to one node into the tool's syntax. Any other node is refused by name, before the
+    binary runs.
+  - The tool to SymPy: the binary's JSON gains an expression tree for the parsed input and for the answer
+    (Lean 40–80 lines). Python builds the SymPy nodes from the tree with `evaluate=False`. No strings are parsed
+    and nothing is simplified.
+- **The echo.** The parsed input comes back as a SymPy expression next to the answer, so the caller sees what
+  was integrated.
+- **The numerical check, with refusal on disagreement.** At seeded real points where the conditions hold:
+  - the echoed input must agree with the caller's `expr`;
+  - the derivative of the returned SymPy answer (SymPy's `diff`, evaluated numerically, not simplified) must
+    agree with `expr`.
+
+  Both use relative 1e-12 with an absolute floor. On any disagreement the function refuses: no answer, and a
+  reason naming the failed check. This guards the translation, not the mathematics, which the Lean theorems
+  cover.
+- **Tests:**
+  - round trips on the tutorial's examples and on the corpus;
+  - negative controls: a deliberately mistranslated node (`sqrt(x**2)` read as `x`) and a corrupted answer
+    tree, each refused by the numerical check;
+  - an evaluated SymPy input is accepted only through its tree, never through `str()`.
+- **Size:** Python 250–450 lines (translation 120–200, the API and result object 60–100, the numerical check
+  50–80, plus tests), and Lean 40–80 (the JSON trees).
+
+**Post-launch:**
+- integration with SymPy's own `integrate()`, e.g. as an optional backend or a cross-check;
+- certifying SymPy's `NonElementaryIntegral` results: when SymPy's risch module says "not elementary", run the
+  tool and attach the Lean-checked verdict, or report disagreement.
+
+Python 150–300 lines, to be sized when taken up.
+
+
+### 18.1 Post-launch, after the minimal bridge: `certirisch.certify` and a SymPy cross-check run (the lead, 2026-12-16; scoping only)
+
+**`certirisch.certify(sympy_result)`.** It takes the result of SymPy's `integrate(f, x)` (and `f`, `x`, read from
+it or passed alongside), and returns one of `confirmed`, `disagrees` (with evidence) or `outside` (not in
+CertiRisch's classes: nothing is claimed).
+- **A `NonElementaryIntegral`** (SymPy's risch module says "not elementary"): `f` goes through the minimal
+  bridge's translation, and the tool runs.
+  - `notElementary` → `confirmed`, with the theorem and its claim ("proved not elementary");
+  - `integral` → `disagrees`, with the evidence: CertiRisch's antiderivative, the re-check of `F′ = f`, and a
+    numerical check of the derivative at seeded points;
+  - `notAnswered` → `outside`, with the reason.
+- **An antiderivative `F`** within CertiRisch's classes (`F` and `f` both translate exactly into the tool's
+  syntax): **check `F′ = f` exactly**, by the library's closure check (`Risch.Const.integrateC f F x₀`, the same
+  as the tool's re-check of its own answers: a symbolic identity in the tower plus a witness point for the
+  conditions).
+  - accepted → `confirmed` (with where it holds: the conditions of `F` and `f`);
+  - refused → `disagrees` only if a numerical check of `F′ − f` at seeded points also fails (the evidence: the
+    points and values); otherwise `outside` ("could not be checked exactly"), since `integrateC`'s refusal is
+    not a disproof.
+  - Also run the tool on `f` itself. When CertiRisch says `notElementary` and SymPy returned an `F`, that is a
+    disagreement whatever the check says, reported with both sides.
+- **Evidence** is always machine-readable: the inputs as translated, the tool's JSON, and the numerical points.
+  Nothing is simplified on either side.
+- Needs: the minimal bridge's translation in both directions, and a JSON mode of the closure check on a
+  user-supplied `F` (a `--check-antiderivative F` flag on the binary, Lean 40–80 lines). Python 150–250 lines.
+- Negative controls: a deliberately wrong `F` (off by a term) is reported `disagrees`; a `NonElementaryIntegral`
+  wrapped around an elementary integrand (constructed by hand) is reported `disagrees`; an input outside the
+  classes (trig mixed with exp) is `outside`, never `confirmed`.
+
+**A SymPy cross-check run on the corpus**, like the FriCAS comparison
+(`notes/findings/2026-12-fricas-algebraic-crosscheck.md`). An untrusted side check, documentation only.
+- **Corpora:** the exp/log corpus (`corpus/EXPLOG_EXPR.md`'s entries), the rational and constant corpora, and the
+  SymPy test integrands already in `corpus/` (3-clause BSD, cited). Later, when the tool reaches them: trig (U4)
+  and the algebraic suite.
+- **Per entry:** SymPy's `integrate` (pinned version, `risch=True` and the default, each under a time limit),
+  classified as an elementary closed form, a `NonElementaryIntegral`, an unevaluated `Integral`, or a timeout or
+  error; then `certify` on the result.
+- **Measured:** agreement on elementary versus non-elementary where both answer; how often SymPy gives up where
+  CertiRisch decides; and, for SymPy's closed forms, how many pass the exact `F′ = f` check.
+- **Candidate SymPy bugs:** every `disagrees`, with its evidence, goes in the findings note's table. A candidate
+  is reported upstream only after a hand check (the lead decides what is filed; the earlier SymPy report draft
+  is the lead's).
+- **Runs** as a correctness run (no gate lock, `heavy_run.sh`, nice 19, at most 8 jobs, time limits), and its
+  output is a findings note plus a TSV, as for FriCAS.
+- **Size:** Python 200–350 lines (runner, classification, table), on top of `certify`; the run itself a few hours
+  of machine time.
+
+Order: after the minimal bridge (§18) and with or after `certify`, since the run uses it. Not scheduled; to be
+sized and signed off when taken up.

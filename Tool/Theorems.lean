@@ -22,19 +22,19 @@ structure Reading where
 
 def rExprInt : Reading :=
   ⟨"realization", "Risch.Build.integrateExpr_sound", "Risch/Build/EndToEnd.lean",
-   "the antiderivative is elementary in every exp/log structure in which the integrand is defined", true, ""⟩
+   "the derivative of the answer, in the form with log u, is the integrand: an identity of expressions in x, exp and log, valid in every setting where the derivative, exp and log obey their usual rules (an exp/log structure), at every point where the integrand is defined", true, ""⟩
 def rExprNE : Reading :=
   ⟨"realization", "Risch.Build.integrateExpr_sound", "Risch/Build/EndToEnd.lean",
-   "no elementary antiderivative exists, even with new constants, in any exp/log structure in which the integrand is defined", true, ""⟩
+   "no antiderivative built from x, constants (any numbers, not only fractions: also e.g. √2 or log 3), + − × ÷, roots, exp and log exists, in any setting where the derivative, exp and log obey their usual rules (an exp/log structure)", true, ""⟩
 def rExprReport : Reading :=
   ⟨"realization", "Risch.Build.integrateExpr_sound", "Risch/Build/EndToEnd.lean",
-   "the checked report holds (what it says is stated with the refusal)", true, ""⟩
+   "the reason given for not answering is itself proved (for example, that the integrand is undefined everywhere)", true, ""⟩
 def rCross : Reading :=
   ⟨"interval", "Risch.Analytic.A6c.realForm_cross_unconditional", "Risch/Analytic/Cross.lean",
-   "on each open interval where the integrand's conditions hold, one continuous real antiderivative, equal to the real form off a closed discrete set", true, ""⟩
+   "on each open interval where the integrand's conditions hold, one real antiderivative on the whole interval, equal to the printed formula (with log|u|) at every point where that formula is defined", true, ""⟩
 def rCrossInt : Reading :=
   ⟨"definite", "Risch.Analytic.A6c.realForm_cross_integral", "Risch/Analytic/Cross.lean",
-   "the definite integral over [a, b] inside such an interval is the real form at b minus at a, off the excluded set", true, ""⟩
+   "the definite integral over [a, b] inside such an interval is the formula at b minus the formula at a (at points where the formula is defined)", true, ""⟩
 def rNEOn : Reading :=
   ⟨"interval", "Risch.Analytic.AC1.integrateExpr_notElementary_on", "Risch/Analytic/Coverage.lean",
    "no function elementary on a real interval containing a point where the integrand is defined is an antiderivative there", true, ""⟩

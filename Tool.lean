@@ -2,5 +2,14 @@ import Tool.Syntax
 import Tool.Answer
 import Tool.Theorems
 import Tool.Explain
+import Tool.RealRoots
 import Tool.Conditions
+import Tool.Display
+import Tool.RootSums
 import Tool.Run
+import Tool.BuildInfo
+import Tool.Coverage
+import Tool.Banner
+import Tool.Tutorial
+import Tool.Repl
+import Tool.LineEdit

@@ -1,13 +1,28 @@
-import Tool.Run
+import Tool.Repl
+import Tool.LineEdit
+import Tool.Banner
+import Tool.Tutorial
 
 /-!
 # ADR 0070: `certirisch`, the command-line tool
 
-`certirisch [--details | --json] EXPR`: integrates `EXPR` (ordinary notation, the variable `x`) with respect to `x`.
-By default it prints a plain answer with one explanation line per non-obvious feature (ADR 0070 §9); `--details`
-adds the covering theorems, the readings and the checked form; `--json` prints everything as one JSON object.
-Exit code 0 when the run gave a verdict (`integral`, `notElementary`, or a `refused` with its reason), 2 on input
-the tool cannot read or does not support yet.
+    certirisch [--details | --json] [--ascii] EXPR      one integrand
+    certirisch --format=ascii EXPR                       only the antiderivative, for scripts
+    certirisch [--no-banner] [--no-history] [--history-file PATH] [--details] [--json] [--ascii]
+                                                         the interactive loop (no EXPR)
+    certirisch --version | --coverage-markdown | --help
+
+One integrand: integrates `EXPR` (ordinary notation) with respect to its variable. By default it prints a plain
+answer with one explanation line per non-obvious feature (ADR 0070 §9); `--details` adds the covering theorems,
+the readings and the checked form; `--json` prints everything as one JSON object. Exit code 0 when the run gave a
+verdict (`integral` or `notElementary`), 2 when it does not answer (`notAnswered`, with the reason: input it
+cannot read, input this version does not support, or a case it does not answer). `--format=ascii` prints only the antiderivative, in the form the parser reads back, on standard
+output (the explanation and conditions on standard error); a `notElementary` or a refusal prints nothing on
+standard output and exits 1.
+
+With no integrand, the interactive loop (U2r): the prompt `∫ ` (`int> ` under the ASCII fallback), the banner when
+standard output is a terminal, line editing and the persisted history when standard input is a terminal
+(`Tool/LineEdit.lean`), plain lines otherwise.
 
 Untrusted code outside the trust base (ADR 0070 §2): the verdict is the library's run; this file only prints it.
 -/
@@ -15,14 +30,151 @@ Untrusted code outside the trust base (ADR 0070 §2): the verdict is the library
 open Risch.Tool
 
 def usage : String :=
-  "usage: certirisch [--details | --json] EXPR\n" ++ Explain.examples
+  "usage: certirisch [--details | --json] [--ascii] EXPR\n" ++
+  "       certirisch --format=ascii EXPR\n" ++
+  "       certirisch            (no EXPR: the interactive prompt; --no-banner, --no-history, --history-file PATH)\n" ++
+  "       certirisch --version | --coverage-markdown | --help\n" ++ Explain.examples
+
+structure Opts where
+  details : Bool := false
+  json : Bool := false
+  ascii : Bool := false
+  format : Option String := none
+  noBanner : Bool := false
+  noHistory : Bool := false
+  historyFile : Option String := none
+  version : Bool := false
+  coverageMd : Bool := false
+  help : Bool := false
+  exprs : List String := []
+  bad : List String := []
+
+def parseArgs : List String → Opts → Opts
+  | [], o => o
+  | "--details" :: r, o => parseArgs r { o with details := true }
+  | "--json" :: r, o => parseArgs r { o with json := true }
+  | "--ascii" :: r, o => parseArgs r { o with ascii := true }
+  | "--no-banner" :: r, o => parseArgs r { o with noBanner := true }
+  | "--no-history" :: r, o => parseArgs r { o with noHistory := true }
+  | "--history-file" :: p :: r, o => parseArgs r { o with historyFile := some p }
+  | "--version" :: r, o => parseArgs r { o with version := true }
+  | "--coverage-markdown" :: r, o => parseArgs r { o with coverageMd := true }
+  | "--help" :: r, o => parseArgs r { o with help := true }
+  | "-h" :: r, o => parseArgs r { o with help := true }
+  | a :: r, o =>
+    if a.startsWith "--format=" then parseArgs r { o with format := some (a.drop 9).toString }
+    else if a.startsWith "--" then parseArgs r { o with bad := o.bad ++ [a] }
+    else parseArgs r { o with exprs := o.exprs ++ [a] }
+
+def getEnvF (keys : List String) : IO (String → Option String) := do
+  let mut env : List (String × String) := []
+  for k in keys do
+    if let some v ← IO.getEnv k then env := (k, v) :: env
+  return fun k => env.lookup k
+
+def exitCode (o : Outcome) : UInt32 :=
+  if o.verdict == "notAnswered" then 2 else 0
+
+/-- One integrand on the command line. -/
+def oneShot (opts : Opts) (st : Display.Style) (s : String) : IO UInt32 := do
+  let o := run s
+  match opts.format with
+  | some "ascii" =>
+    match o.verdict, o.asciiForm with
+    | "integral", some a =>
+      IO.println a
+      IO.eprint (Display.asciiText ((if o.holds = "" then "" else o.holds ++ "\n") ++
+        (if o.display != o.answer then "log(u) is the form the checker reads; on the real line it means log|u|.\n"
+         else "")))
+      return 0
+    | "integral", none =>
+      IO.eprintln ("This answer contains arctan or a sum over the roots of a polynomial, which the input syntax cannot " ++
+        "express; run without --format to see it.")
+      return 1
+    | _, _ =>
+      IO.eprint (o.toText .ascii)
+      return 1
+  | some f =>
+    IO.eprintln s!"--format={f} comes in a later version; --format=ascii works now."
+    return 2
+  | none =>
+    let dim := (← (← IO.getStdout).isTty) && (← IO.getEnv "NO_COLOR").isNone && (← IO.getEnv "TERM") != some "dumb"
+    IO.print (if opts.json then o.toJson.pretty ++ "\n" else if opts.details then o.toDetails st
+      else o.toText st (dim := dim))
+    return exitCode o
+
+/-- The history file: `--history-file`, else `CERTIRISCH_HISTORY`, else `~/.certirisch_history`; none with
+`--no-history` or without a home directory. -/
+def historyPath (opts : Opts) (get : String → Option String) : Option System.FilePath :=
+  if opts.noHistory then none else
+  match opts.historyFile, get "CERTIRISCH_HISTORY" with
+  | some p, _ => some p
+  | none, some p => if p = "" then none else some p
+  | none, none => (get "HOME").map fun h => System.FilePath.mk h / ".certirisch_history"
+
+/-- **The interactive loop.** -/
+def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
+  let get ← getEnvF ["NO_COLOR", "TERM", "TERM_PROGRAM", "KITTY_WINDOW_ID", "COLORTERM", "TMUX",
+    "CERTIRISCH_SIXEL", "CERTIRISCH_HISTORY", "HOME", "WT_SESSION", "CERTIRISCH_DONKEY"]
+  let stdinTty ← (← IO.getStdin).isTty
+  let stdoutTty ← (← IO.getStdout).isTty
+  let unicode := st == .unicode
+  if stdoutTty then
+    let start := (Coverage.versionLine unicode :: Coverage.summary (unicode := unicode) ++ [Coverage.tutorialLine]).map
+      (if unicode then id else Display.asciiText)
+    let cols ← LineEdit.columns
+    IO.println ((if opts.noBanner then String.join (start.map (· ++ "\n"))
+      else Banner.startText get unicode cols start))
+  let hpath := if stdinTty then historyPath opts get else none
+  let mut persisted : Array String := #[]
+  if let some p := hpath then persisted ← LineEdit.loadHistory p
+  let mut state : Repl.State :=
+    { details := opts.details, json := opts.json, style := st,
+      dim := stdoutTty && (get "NO_COLOR").isNone && get "TERM" != some "dumb" }
+  let prompt := Repl.prompt st
+  repeat
+    let line? ← if stdinTty then LineEdit.readLine prompt persisted else do
+      let l ← (← IO.getStdin).getLine
+      pure (if l.isEmpty then none else some l.trimAsciiEnd.toString)
+    let some line := line? | return 0
+    let (st', r) := Repl.step state line
+    state := st'
+    if stdinTty then
+      let t := (r.record.getD line).trimAscii.toString
+      if t != "" && persisted.back? != some t then
+        persisted := persisted.push t
+        if let some p := hpath then LineEdit.saveHistory p persisted
+    IO.print r.out
+    (← IO.getStdout).flush
+    if r.quit then return 0
+    if r.tutorial then
+      let tour := Tutorial.tour
+      let mut i := 0
+      for ex in tour do
+        i := i + 1
+        IO.print (Repl.tourText state ex i tour.size)
+        if i < tour.size then
+          IO.print (Repl.tourPause st)
+          (← IO.getStdout).flush
+          let l ← (← IO.getStdin).getLine
+          let t := l.trimAscii.toString
+          if l.isEmpty || t == ":quit" || t == ":q" then break
+      IO.println (Repl.tourEnd st)
+  return 0
 
 def main (args : List String) : IO UInt32 := do
-  let json := args.contains "--json"
-  let details := args.contains "--details"
-  match args.filter (fun a => a != "--json" && a != "--details") with
-  | [s] =>
-    let o := run s
-    IO.println (if json then o.toJson.pretty else if details then o.toDetails else o.toText)
-    return if o.verdict == "parseError" || o.verdict == "unsupported" || o.verdict == "needsInput" then 2 else 0
-  | _ => IO.eprintln usage; return 2
+  let opts := parseArgs args {}
+  let st ← if opts.ascii then pure .ascii else Display.styleFromEnv
+  if !opts.bad.isEmpty then
+    IO.eprintln s!"unknown option {", ".intercalate opts.bad}\n{usage}"
+    return 2
+  if opts.help then IO.println usage; return 0
+  if opts.version then
+    -- without the banner's leading `∫` (UT-1, G26)
+    let l := Coverage.versionLine (st == .unicode)
+    IO.println ((l.dropWhile (· != 'C')).toString); return 0
+  if opts.coverageMd then IO.print Coverage.markdown; return 0
+  match opts.exprs with
+  | [s] => oneShot opts st s
+  | [] => repl opts st
+  | _ => IO.eprintln ("Give one integrand, in quotes: certirisch '1/(x^2 - 1)'.\n" ++ usage); return 2
