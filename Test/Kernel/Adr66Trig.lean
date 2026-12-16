@@ -928,14 +928,17 @@ coefficients `[x, 3]`; one chain step per root, `A = x = P·(√3·B′)` with `
 `(0, ±x/3)`); positivity on `ℝ` of `v`'s denominator `1` and of `A² + 3B′² = x² + 3` (`3 + 1·x²`), and of `e_t`'s
 condition `x² + 3 ≠ 0`. The checker recomputes `A`, `B′`, the polynomials and the condition from the run. -/
 
+/-- The root sum's witnesses: `S`'s coefficients, the roots `±i/√3` and one division chain per root. -/
+def rwCos : RootWQ := ⟨[CompPoly.CPolynomial.X, CompPoly.CPolynomial.C 3], [(0, 1/3), (0, -1/3)],
+    [.div (0, CompPoly.CPolynomial.C (1/3) * CompPoly.CPolynomial.X),
+     .div (0, CompPoly.CPolynomial.C (-1/3) * CompPoly.CPolynomial.X)]⟩
+
 /-- The flagship's whole-line certificate. -/
 def certCos : RiobooCertQL where
   d := 3
   v := (0, 1)
   logs := []
-  rootW := [⟨[CompPoly.CPolynomial.X, CompPoly.CPolynomial.C 3], [(0, 1/3), (0, -1/3)],
-    [.div (0, CompPoly.CPolynomial.C (1/3) * CompPoly.CPolynomial.X),
-     .div (0, CompPoly.CPolynomial.C (-1/3) * CompPoly.CPolynomial.X)]⟩]
+  rootW := [rwCos]
   nzW := [⟨false, ⟨1, []⟩⟩, ⟨false, ⟨3, [(1, CompPoly.CPolynomial.X)]⟩⟩,
     ⟨false, ⟨3, [(1, CompPoly.CPolynomial.X)]⟩⟩]
   condW := [⟨false, ⟨3, [(1, CompPoly.CPolynomial.X)]⟩⟩]
@@ -972,11 +975,92 @@ theorem trig_dataQL : ∃ (p : TrigProblem) (_ : toTrig eCos = some p) (rc : Rep
       exact ⟨p, hp, rc, o, h, c, hc, hr, hok.1, hq, hok.2⟩
     · simp at hok
 
+/-- `toCd 3 (0, b)`'s imaginary part. -/
+theorem toCd_im (b : ℚ) : (toCd 3 (0, b)).im = b * Real.sqrt 3 := by
+  simp [toCd]
+
+theorem toCd_ne : toCd 3 (0, 1/3) ≠ toCd 3 (0, -1/3) := by
+  intro h
+  have := congrArg Complex.im h
+  rw [toCd_im, toCd_im] at this
+  have := sqrt3_pos
+  push_cast at *
+  nlinarith
+
+/-- The chain's argument `±(√3/3)·x`, read in `ℝ`, has odd degree and the sign of `b`. -/
+theorem oddSign_toRd (b : ℚ) (hb : b ≠ 0) :
+    oddSign (toRd 3 (0, CompPoly.CPolynomial.C b * CompPoly.CPolynomial.X)) = SignType.sign (b : ℝ) := by
+  have hs := sqrt3_pos
+  have hrw : toRd 3 (0, CompPoly.CPolynomial.C b * CompPoly.CPolynomial.X) =
+      Polynomial.C (Real.sqrt 3 * b) * Polynomial.X := by
+    simp only [toRd, map_zero, map_mul, toR_C, toR_X, zero_add, Rat.cast_ofNat]
+    ring
+  have hc : Real.sqrt 3 * (b : ℝ) ≠ 0 := mul_ne_zero hs.ne' (by exact_mod_cast hb)
+  rw [hrw, oddSign, Polynomial.natDegree_C_mul_X _ hc, Polynomial.leadingCoeff_C_mul_X]
+  simp only [odd_one, ite_true]
+  rcases lt_or_gt_of_ne (show (b : ℝ) ≠ 0 by exact_mod_cast hb) with h | h
+  · rw [sign_neg h, sign_neg (by nlinarith)]
+  · rw [sign_pos h, sign_pos (by positivity)]
+
+theorem chain1 : checkChainQ 3 (partAQ 3 rwCos.qs (0, 1/3), 0)
+    (0, partBQ 3 rwCos.qs (0, 1/3))
+    (.div (0, CompPoly.CPolynomial.C (1/3) * CompPoly.CPolynomial.X)) =
+      some [(0, CompPoly.CPolynomial.C (1/3) * CompPoly.CPolynomial.X)] := by decide +kernel
+
+theorem chain2 : checkChainQ 3 (partAQ 3 rwCos.qs (0, -1/3), 0)
+    (0, partBQ 3 rwCos.qs (0, -1/3))
+    (.div (0, CompPoly.CPolynomial.C (-1/3) * CompPoly.CPolynomial.X)) =
+      some [(0, CompPoly.CPolynomial.C (-1/3) * CompPoly.CPolynomial.X)] := by decide +kernel
+
+/-- **The period's value, from the certificate.** For any answer `c` the whole-line checker accepts with `certCos`,
+R2Q-T's `π·Σ Im α·Σ oddSign` (over `c`'s root sums, with the chains read off `certCos`) is `2π/√3`. -/
+theorem period_valQ {e : Expr} {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f)
+    (hk : checkRiobooQL e c certCos = true) :
+    Real.pi * (c.roots.map fun rs => ∑ α ∈ rootsC rs,
+      α.im * ((psOfQ c certCos.toQ rs α).map oddSign).sum).sum = 2 * Real.pi / Real.sqrt 3 := by
+  classical
+  obtain ⟨-, -, -, hlen, hrw, -, -⟩ := checkRiobooQL_spec hk
+  obtain ⟨rs, hrs⟩ : ∃ rs, c.roots = [rs] := by
+    rcases h : c.roots with _ | ⟨rs, _ | ⟨_, _⟩⟩ <;> simp_all [certCos]
+  have hw := hrw (rs, rwCos) (by simp [hrs, certCos])
+  simp only [checkRootWQ, Bool.and_eq_true] at hw
+  obtain ⟨-, hR⟩ := checkRootsQ_sound rs hw.1.1.2
+  simp only [certCos, rwCos, List.map_cons, List.map_nil, List.toFinset_cons, List.toFinset_nil,
+    insert_empty_eq] at hR
+  have hW : rootWOfQ c certCos.toQ rs = some rwCos := by
+    simp [rootWOfQ, hrs, certCos, RiobooCertQL.toQ]
+  have hzip : rwCos.roots.zip rwCos.chains =
+      [((0, 1/3), .div (0, CompPoly.CPolynomial.C (1/3) * CompPoly.CPolynomial.X)),
+       ((0, -1/3), .div (0, CompPoly.CPolynomial.C (-1/3) * CompPoly.CPolynomial.X))] := rfl
+  have hP1 : psOfQ c certCos.toQ rs (toCd 3 (0, 1/3)) =
+      [toRd 3 (0, CompPoly.CPolynomial.C (1/3) * CompPoly.CPolynomial.X)] := by
+    simp only [psOfQ, hW]
+    rw [show certCos.toQ.d = 3 from rfl, hzip, List.find?_cons_of_pos (by simp)]
+    simp only [chain1, Option.getD_some, List.map_cons, List.map_nil]
+  have hP2 : psOfQ c certCos.toQ rs (toCd 3 (0, -1/3)) =
+      [toRd 3 (0, CompPoly.CPolynomial.C (-1/3) * CompPoly.CPolynomial.X)] := by
+    simp only [psOfQ, hW]
+    rw [show certCos.toQ.d = 3 from rfl, hzip, List.find?_cons_of_neg (by simpa using toCd_ne),
+      List.find?_cons_of_pos (by simp)]
+    simp only [chain2, Option.getD_some, List.map_cons, List.map_nil]
+  rw [hrs]
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+  rw [hR, Finset.sum_pair toCd_ne, hP1, hP2]
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, toCd_im]
+  rw [oddSign_toRd _ (by norm_num), oddSign_toRd _ (by norm_num), sign_pos (by norm_num),
+    sign_neg (by norm_num)]
+  have hs := sqrt3_pos
+  have h3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  simp only [SignType.coe_one, SignType.coe_neg_one]
+  push_cast
+  rw [eq_div_iff hs.ne']
+  linear_combination (2 / 3 * Real.pi) * h3
+
 /-- **Path test (R2Q-T on the flagship).** On `routeTrig3`'s answer for `1/(2 + cos x)`, the whole-line certificate
 `certCos` is accepted (kernel), and with `H` the real form **read off the certificate**: `H` has limits `Lm`, `Lp` with
 `Lp − Lm = 2π/√3`; `floorForm H Lm (Lp − Lm) 1` is an antiderivative of `1/(2 + cos x)` on all of `ℝ`; every
 definite integral is its difference; every period integral is `2π/√3`. No hand-supplied chain or condition proof
-(cf. `path_floor_period`, whose chain `Psr` and conditions `etCos_cond` were supplied by hand). -/
+(cf. `path_floor_period`, whose chain `Psr` and conditions `etCos_cond` were supplied by hand); the value `2π/√3` comes from the certificate's roots and chains (`period_valQ`). -/
 theorem path_floor_checked : ∃ (p : TrigProblem) (_ : toTrig eCos = some p) (rc : RepCert) (o : RepOut)
     (h : repOf p.et rc = .ok o) (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
     (_ : routeExpr3 pr0 pr20 p.et = .base (.base (.direct (.ran rc o h (.integral c hc))))),
@@ -989,16 +1073,9 @@ theorem path_floor_checked : ∃ (p : TrigProblem) (_ : toTrig eCos = some p) (r
       ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi, (2 + Real.cos x)⁻¹ = 2 * Real.pi / Real.sqrt 3 := by
   obtain ⟨p, hp, rc, o, h, c, hc, hr3, ho, hq, hk⟩ := trig_dataQL
   have hq1 : (0 : ℚ) < p.q := by rw [hq]; norm_num
-  obtain ⟨Lm, Lp, hm, hpl, -, hd, hab, hper⟩ :=
+  obtain ⟨Lm, Lp, hm, hpl, hdiff, hd, hab, hper⟩ :=
     trig_floor_checked pr0 pr20 eCos p hp rc o h c hc hr3 ho hq1 Lprin cSDom eCos_hyps certCos hk
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, hper2⟩ := path_floor_period
-  have hval : Lp - Lm = 2 * Real.pi / Real.sqrt 3 := by
-    have := hper 0
-    simp only [cval_cos_real, Complex.ofReal_re, hq, Rat.cast_one, div_one, zero_add] at this
-    rw [← this]
-    have h2 := hper2 0
-    simp only [zero_add] at h2
-    exact h2
+  have hval : Lp - Lm = 2 * Real.pi / Real.sqrt 3 := by rw [hdiff]; exact period_valQ c hk
   refine ⟨p, hp, rc, o, h, c, hc, hr3, hk, Lm, Lp, hm, hpl, hval, fun x => ?_, fun a b => ?_, fun x₀ => ?_⟩
   · have := hd x
     rw [cval_cos_real, Complex.ofReal_re, hq] at this
@@ -1026,4 +1103,5 @@ end Risch.Analytic.KernelA6dT
 #print axioms Risch.Analytic.KernelA6dT.R1_false
 #print axioms Risch.Analytic.KernelA6dT.path_floor_period
 #print axioms Risch.Analytic.KernelA6dT.path_improper
+#print axioms Risch.Analytic.KernelA6dT.period_valQ
 #print axioms Risch.Analytic.KernelA6dT.path_floor_checked

@@ -5,7 +5,8 @@ import Risch.GC.C2.NormFy
 
 * `evalSer_deriv_eq`: `F_y(X, Y) = Σ_{i<n} (i+1)·a_{i+1}(X)·Yⁱ`.
 * **`placeTr_check`**: if the θ-model witness `wθ` passes `checkPlaceK` on the θ-model's power basis, `θ` passes
-  `thetaOK` at `π`, `wθ` has at least `NC + 1` coefficients and `NC ≥ e·(deg N(F_y(y)) + deg D) + 3`, then
+  `thetaOK` at `π`, `wθ` has at least `NC + 1` coefficients and `NC ≥ e·(v_π(N(F_y(y))) + v_π(D)) + 3` (amendment F;
+  it was `deg` in place of `v_π`), then
   `placeTr … wθ NC` passes `checkPlaceK` on `C` through `B` (`checkPlaceK_of_series`).
 -/
 
@@ -59,7 +60,7 @@ theorem placeTr_check (hB : checkMax C B mc = true) (hmax : Risch.GC.K.BasisFact
     [hμi : Fact (Irreducible (tp wθ.μ))]
     (hθ : Risch.GC.K.checkPlaceK S (thetaCurve C.n mc u) (powBK C.n) π wθ = true) (NC : ℕ)
     (hNθ : NC + 1 ≤ wθ.ys.length)
-    (hNC : wθ.e * ((tp (normFyE C B mc)).natDegree + (tp (denExcept B C.n C.n)).natDegree) + 3 ≤ NC) :
+    (hNC : wθ.e * (vpi π (normFyE C B mc) + vpi π (denExcept B C.n C.n)) + 3 ≤ NC) :
     Risch.GC.K.checkPlaceK S C B π (placeTr C B mc u wθ NC) = true := by
   classical
   have hv := hmax.order.valid
@@ -143,7 +144,7 @@ theorem placeTr_check (hB : checkMax C B mc = true) (hmax : Risch.GC.K.BasisFact
     rw [hFyeq]
     exact evalSer_deriv_eq C hv.1 (by omega) xs YC
   set st := Fy.order.toNat
-  -- the bound `st ≤ e·deg N(F_y(y))`
+  -- the bound `st ≤ e·v_π(N(F_y(y)))` (amendment F)
   have hfyO : (Risch.GC.K.zOC hmax (fyCoords C B mc) : FF C) =
       ∑ i ∈ Finset.range C.n, algebraMap K[X] (FF C) (tp (lget (fyPoly C) i)) * yF C ^ i := by
     have h := vecL_toB hmax (ycoordsB B C.n) (fyPoly C)
@@ -171,8 +172,9 @@ theorem placeTr_check (hB : checkMax C B mc = true) (hmax : Risch.GC.K.BasisFact
     have := hεfy
     rw [h0, ZeroMemClass.coe_zero, map_zero] at this
     exact (HahnSeries.ofPowerSeries_injective (Γ := ℤ) (by rw [map_zero]; exact this)).symm
-  have hle2 := order_aeval_le (K := K) (Risch.GC.K.ev wθ.μ wθ.α) (Risch.GC.K.ev wθ.μ wθ.c) hc0 wθ.e he _ hN0
-  have hst : st ≤ (tp (normFyE C B mc)).natDegree * wθ.e := by
+  have hle2 := order_aeval_le_vpi (K := K) (Risch.GC.K.ev wθ.μ wθ.α) (Risch.GC.K.ev wθ.μ wθ.c) hc0 wθ.e he hπi hπα
+    _ hN0
+  have hst : st ≤ vpi π (normFyE C B mc) * wθ.e := by
     have h3 := hle.trans hle2
     have hfin : Fy.order ≠ ⊤ := by rwa [Ne, PowerSeries.order_eq_top]
     rw [← ENat.natCast_toNat hfin] at h3
@@ -181,8 +183,8 @@ theorem placeTr_check (hB : checkMax C B mc = true) (hmax : Risch.GC.K.BasisFact
   have hfyS := approx_fySeriesT hμm le_rfl C (Risch.GC.K.approx_xs wθ T) hyS
   rw [← hFyE] at hfyS
   have hstN : st + 3 ≤ NC := by
-    have h1 : (tp (normFyE C B mc)).natDegree * wθ.e ≤
-        wθ.e * ((tp (normFyE C B mc)).natDegree + (tp (denExcept B C.n C.n)).natDegree) := by
+    have h1 : vpi π (normFyE C B mc) * wθ.e ≤
+        wθ.e * (vpi π (normFyE C B mc) + vpi π (denExcept B C.n C.n)) := by
       rw [Nat.mul_comm]; exact Nat.mul_le_mul_left _ (Nat.le_add_right _ _)
     omega
   have hs : sord wθ.μ T (fySeriesT C wθ.μ T (wθ.xs T)
@@ -227,16 +229,17 @@ theorem placeTr_check (hB : checkMax C B mc = true) (hmax : Risch.GC.K.BasisFact
     exact this k (List.mem_range.1 hk) (CPolynomial.toPoly_injective (by rw [hk0, CPolynomial.toPoly_zero]))
   have hdT0 : denT C B wC ≠ 0 := Risch.GC.K.aeval_xPS_ne_zero hc0 he hDall
   set od := (denT C B wC).order.toNat
-  have hod : od ≤ (tp (denExcept B C.n C.n)).natDegree * wθ.e := by
-    have h3 := order_aeval_le (K := K) (Risch.GC.K.ev wθ.μ wθ.α) (Risch.GC.K.ev wθ.μ wθ.c) hc0 wθ.e he _ hDall
+  have hod : od ≤ vpi π (denExcept B C.n C.n) * wθ.e := by
+    have h3 := order_aeval_le_vpi (K := K) (Risch.GC.K.ev wθ.μ wθ.α) (Risch.GC.K.ev wθ.μ wθ.c) hc0 wθ.e he hπi hπα
+      _ hDall
     have hfin : (denT C B wC).order ≠ ⊤ := by rwa [Ne, PowerSeries.order_eq_top]
     have h4 : (denT C B wC).order ≤ _ := h3
     rw [← ENat.natCast_toNat hfin] at h4
     exact_mod_cast h4
   have hodN : od + 1 < wC.ys.length := by
     rw [hwys]
-    have h1 : (tp (denExcept B C.n C.n)).natDegree * wθ.e ≤
-        wθ.e * ((tp (normFyE C B mc)).natDegree + (tp (denExcept B C.n C.n)).natDegree) := by
+    have h1 : vpi π (denExcept B C.n C.n) * wθ.e ≤
+        wθ.e * (vpi π (normFyE C B mc) + vpi π (denExcept B C.n C.n)) := by
       rw [Nat.mul_comm]; exact Nat.mul_le_mul_left _ (Nat.le_add_left _ _)
     omega
   exact checkPlaceK_of_series S C B π wC hπlc hμlc hcπ hcμ he hαr hcu YC hY st υ hF (hFyυ ▸ rfl)
@@ -252,7 +255,7 @@ theorem placeTr_data (hB : checkMax C B mc = true) (hmax : Risch.GC.K.BasisFacts
     [hμi : Fact (Irreducible (tp wθ.μ))]
     (hθ : Risch.GC.K.checkPlaceK S (thetaCurve C.n mc u) (powBK C.n) π wθ = true) (NC : ℕ)
     (hNθ : NC + 1 ≤ wθ.ys.length)
-    (hNC : wθ.e * ((tp (normFyE C B mc)).natDegree + (tp (denExcept B C.n C.n)).natDegree) + 3 ≤ NC) :
+    (hNC : wθ.e * (vpi π (normFyE C B mc) + vpi π (denExcept B C.n C.n)) + 3 ≤ NC) :
     ∃ (Yθ YC : PowerSeries (Risch.GC.K.Kμ (placeTr C B mc u wθ NC).μ)) (od : ℕ),
       (∀ k < wθ.ys.length, PowerSeries.coeff k Yθ = Risch.GC.K.ev (placeTr C B mc u wθ NC).μ (lget wθ.ys k)) ∧
       (∀ k < (placeTr C B mc u wθ NC).ys.length,
@@ -352,16 +355,17 @@ theorem placeTr_data (hB : checkMax C B mc = true) (hmax : Risch.GC.K.BasisFacts
     exact this k (List.mem_range.1 hk) (CPolynomial.toPoly_injective (by rw [hk0, CPolynomial.toPoly_zero]))
   have hdT0 : denT C B wC ≠ 0 := Risch.GC.K.aeval_xPS_ne_zero hc0 he hDall
   set od := (denT C B wC).order.toNat
-  have hod : od ≤ (tp (denExcept B C.n C.n)).natDegree * wθ.e := by
-    have h3 := order_aeval_le (K := K) (Risch.GC.K.ev wθ.μ wθ.α) (Risch.GC.K.ev wθ.μ wθ.c) hc0 wθ.e he _ hDall
+  have hod : od ≤ vpi π (denExcept B C.n C.n) * wθ.e := by
+    have h3 := order_aeval_le_vpi (K := K) (Risch.GC.K.ev wθ.μ wθ.α) (Risch.GC.K.ev wθ.μ wθ.c) hc0 wθ.e he hπi hπα
+      _ hDall
     have hfin : (denT C B wC).order ≠ ⊤ := by rwa [Ne, PowerSeries.order_eq_top]
     have h4 : (denT C B wC).order ≤ _ := h3
     rw [← ENat.natCast_toNat hfin] at h4
     exact_mod_cast h4
   have hodN : od + 1 < wC.ys.length := by
     rw [hwys]
-    have h1 : (tp (denExcept B C.n C.n)).natDegree * wθ.e ≤
-        wθ.e * ((tp (normFyE C B mc)).natDegree + (tp (denExcept B C.n C.n)).natDegree) := by
+    have h1 : vpi π (denExcept B C.n C.n) * wθ.e ≤
+        wθ.e * (vpi π (normFyE C B mc) + vpi π (denExcept B C.n C.n)) := by
       rw [Nat.mul_comm]; exact Nat.mul_le_mul_left _ (Nat.le_add_left _ _)
     omega
   exact ⟨Yθ, YC, od, hYθ, hY, fun v => numT_eq wC ε YC hεx hεK hεy hmax (toB C.n mc u v) _ (hval v),

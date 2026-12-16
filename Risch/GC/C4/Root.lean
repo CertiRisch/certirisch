@@ -3,7 +3,7 @@ import Risch.GC.C4.Exist
 /-!
 # ADR 0065 C4-S1 assembled: the reading exists and `reading/e` is a root of `R_fin`
 
-* `prec_fibreC2`: the places of `fibreC2` carry more than `e·deg dall` coefficients (amendment D, G1);
+* `prec_fibreC2`: the places of `fibreC2` carry more than `e·v_π(dall)` coefficients (amendment F);
 * `ev_evalMod`: `evalMod` computes `p(z)` in `ℚ(θ)`;
 * **`readFin_root`** (C4-S1 v2: with `V` monic, as `hermC`'s is).
 -/
@@ -16,11 +16,11 @@ open Polynomial CompPoly Risch.GC Risch.GCInt Risch.GC.C2
 
 local notation "tp" => CPolynomial.toPoly
 
-/-- The places of `fibreC2` carry more than `e·deg dall` coefficients (`NC = e_max·(deg N(F_y) + deg dall) + 3`,
-ADR 0065 amendment D, G1; before G1 the lemma stated the exact length with `n` in place of `e_max`). -/
+/-- The places of `fibreC2` carry more than `e·v_π(dall)` coefficients (`NC = e_max·precK + 3`, ADR 0065 amendment F;
+before it `e·deg dall` with `deg` in place of `v_π` (amendment D, G1), and before G1 the exact length with `n`). -/
 lemma prec_fibreC2 (C : Curve) (B : OrderBasis) (mc : MaxCert) (π : PQ)
     (w : Risch.GC.K.PlaceWK ℚ (IrrCert × Option Risch.NumField.ZCert)) (hw : w ∈ (fibreC2 F S C B mc π).places) :
-    w.e * (denExcept B C.n C.n).natDegree < w.ys.length := by
+    w.e * vpi π (denExcept B C.n C.n) < w.ys.length := by
   unfold fibreC2 at hw
   split at hw
   · simp at hw
@@ -28,17 +28,18 @@ lemma prec_fibreC2 (C : Curve) (B : OrderBasis) (mc : MaxCert) (π : PQ)
     simp only [fibreTr, List.mem_map] at hw
     obtain ⟨wθ, hwθ, rfl⟩ := hw
     have he := fibreP_e_le F S (thetaCurve C.n mc u) π _ wθ hwθ
-    have hlen : (placeTr C B mc u wθ (emaxOf F (thetaCurve C.n mc u) π *
-        ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) + 3)).ys.length =
-        emaxOf F (thetaCurve C.n mc u) π * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) + 3 := by
+    have hlen : (placeTr C B mc u wθ (emaxOf F (thetaCurve C.n mc u) π * precK C B mc π + 3)).ys.length =
+        emaxOf F (thetaCurve C.n mc u) π * precK C B mc π + 3 := by
       simp only [placeTr, List.length_take]
       rw [min_eq_left]
       simp [ySeriesT, smul']
     rw [hlen]
     show wθ.e * _ < _
-    have : wθ.e * (denExcept B C.n C.n).natDegree ≤
-        emaxOf F (thetaCurve C.n mc u) π * (denExcept B C.n C.n).natDegree := Nat.mul_le_mul_right _ he
-    nlinarith
+    have hk : vpi π (denExcept B C.n C.n) ≤ precK C B mc π :=
+      le_trans (Nat.le_add_left _ _) (vpi_le_precK_N C B mc π)
+    have : wθ.e * vpi π (denExcept B C.n C.n) ≤ emaxOf F (thetaCurve C.n mc u) π * precK C B mc π :=
+      Nat.mul_le_mul he hk
+    omega
 
 /-- Horner's rule as a fold. -/
 lemma horner_fold {R : Type} [CommRing R] (z : R) (c : ℕ → R) (m : ℕ) (a : R) :
@@ -103,7 +104,7 @@ theorem readFin_value_W {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBas
     (hdvd : tp π ∣ tp R.d) {wq : PlaceW} [Fact (Irreducible (tp wq.μ))] (pc : PlaceCheck C B π wq)
     (ε : FF C →+* LaurentSeries (Kμ wq.μ)) (hε' : IsExpansion C wq (RingEquiv.refl _) ε)
     (hεK' : ∀ a : ℚ, ε (algebraMap ℚ (FF C) a) = HahnSeries.C (algebraMap ℚ (Kμ wq.μ) a))
-    (hprec : wq.e * (tp (denExcept B C.n C.n)).natDegree < wq.ys.length) :
+    (hprec : wq.e * vpi π (denExcept B C.n C.n) < wq.ys.length) :
     ∀ sA : PowerSeries (Kμ wq.μ), ε (vecL B C R.c) = HahnSeries.ofPowerSeries ℤ _ sA →
       ∃ v, readFinC C B R wq = some v ∧ ev wq.μ v = (wq.e : Kμ wq.μ) * PowerSeries.constantCoeff sA /
         Polynomial.aeval (ev wq.μ wq.α) (derivative (tp R.d)) := by
@@ -169,9 +170,14 @@ theorem readFin_value_W {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBas
     have := hρ (tp dall)
     rw [show rhoW wq (tp dall) = D2 from rfl, h0, map_zero] at this
     exact hdall ((map_eq_zero_iff _ (algebraMap_injective C)).1 (ε.injective (this.trans (map_zero ε).symm)))
-  have hD2o : D2.order.toNat ≤ wq.e * (tp dall).natDegree := by
-    by_contra h
-    exact PowerSeries.coeff_order hD2 (coeff_rhoW_high wq (tp dall) _ (by change wq.e * _ < _; omega))
+  have hD2o : D2.order.toNat ≤ wq.e * vpi π dall := by
+    have hπi : Irreducible (tp π) := Risch.GC.irreducible_of_checkIrrQZ _ _ _ pc.πIrr
+    have h3 := order_aeval_le_vpi (K := ℚ) (ev wq.μ wq.α) (ev wq.μ wq.c) hc0 wq.e he hπi hαπ dall hdall
+    have hfin : D2.order ≠ ⊤ := by rwa [Ne, PowerSeries.order_eq_top]
+    have h4 : D2.order ≤ _ := h3
+    rw [← ENat.natCast_toNat hfin] at h4
+    have h5 : D2.order.toNat ≤ vpi π dall * wq.e := by exact_mod_cast h4
+    rw [Nat.mul_comm]; exact h5
   have hDen : rhoW wq (tp (R.d * dall)) = PowerSeries.X ^ wq.e * (U * D2) := by
     rw [CPolynomial.toPoly_mul, map_mul, ← mul_assoc, ← hU]; rfl
   have hDen0 : rhoW wq (tp (R.d * dall)) ≠ 0 := by
@@ -214,7 +220,7 @@ theorem readFin_root_W {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasi
     (hdvd : tp π ∣ tp R.d) {wq : PlaceW} [Fact (Irreducible (tp wq.μ))] (pc : PlaceCheck C B π wq)
     (ε : FF C →+* LaurentSeries (Kμ wq.μ)) (hε' : IsExpansion C wq (RingEquiv.refl _) ε)
     (hεK' : ∀ a : ℚ, ε (algebraMap ℚ (FF C) a) = HahnSeries.C (algebraMap ℚ (Kμ wq.μ) a))
-    (hprec : wq.e * (tp (denExcept B C.n C.n)).natDegree < wq.ys.length) :
+    (hprec : wq.e * vpi π (denExcept B C.n C.n) < wq.ys.length) :
     ∃ v, readFinC C B R wq = some v ∧
       evalMod wq.μ (resFinC C.n mc R) (nred wq.μ (pC (1 / (wq.e : ℚ)) * v)) = 0 := by
   classical
@@ -278,9 +284,14 @@ theorem readFin_root_W {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasi
     have := hρ (tp dall)
     rw [show rhoW wq (tp dall) = D2 from rfl, h0, map_zero] at this
     exact hdall ((map_eq_zero_iff _ (algebraMap_injective C)).1 (ε.injective (this.trans (map_zero ε).symm)))
-  have hD2o : D2.order.toNat ≤ wq.e * (tp dall).natDegree := by
-    by_contra h
-    exact PowerSeries.coeff_order hD2 (coeff_rhoW_high wq (tp dall) _ (by change wq.e * _ < _; omega))
+  have hD2o : D2.order.toNat ≤ wq.e * vpi π dall := by
+    have hπi : Irreducible (tp π) := Risch.GC.irreducible_of_checkIrrQZ _ _ _ pc.πIrr
+    have h3 := order_aeval_le_vpi (K := ℚ) (ev wq.μ wq.α) (ev wq.μ wq.c) hc0 wq.e he hπi hαπ dall hdall
+    have hfin : D2.order ≠ ⊤ := by rwa [Ne, PowerSeries.order_eq_top]
+    have h4 : D2.order ≤ _ := h3
+    rw [← ENat.natCast_toNat hfin] at h4
+    have h5 : D2.order.toNat ≤ vpi π dall * wq.e := by exact_mod_cast h4
+    rw [Nat.mul_comm]; exact h5
   have hDen : rhoW wq (tp (R.d * dall)) = PowerSeries.X ^ wq.e * (U * D2) := by
     rw [CPolynomial.toPoly_mul, map_mul, ← mul_assoc, ← hU]; rfl
   have hDen0 : rhoW wq (tp (R.d * dall)) ≠ 0 := by
@@ -384,10 +395,8 @@ theorem readFin_root (C : Curve) [Fact (Irreducible C.toPolyK)] (B : OrderBasis)
   have pc := placeCheck_ofK hfw (fibreC2_π F S C B mc qe.1) hw
   have hμi : Irreducible (tp w.μ) := Risch.GC.irreducible_of_checkIrrQZ _ _ _ pc.μIrr
   haveI : Fact (Irreducible (tp (ofK w).μ)) := ⟨hμi⟩
-  have hprec : (ofK w).e * (tp (denExcept B C.n C.n)).natDegree < (ofK w).ys.length := by
-    change w.e * _ < w.ys.length
-    rw [← CPolynomial.natDegree_toPoly]
-    exact prec_fibreC2 C B mc qe.1 w hw
+  have hprec : (ofK w).e * vpi qe.1 (denExcept B C.n C.n) < (ofK w).ys.length :=
+    prec_fibreC2 C B mc qe.1 w hw
   obtain ⟨Pf, -, hexp, -, -⟩ := Risch.GC.K.fibre_complete (S := S) C B mc hB fw hfw
   obtain ⟨i, rfl⟩ := List.mem_iff_get.1 hw
   obtain ⟨ε, hε, -⟩ := hexp i

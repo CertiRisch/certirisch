@@ -1,0 +1,12 @@
+proofs sorried (rule 12): 30; kept: ['definiteK_data (no := found)']
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (4.4 s, peak 5728 MB)
+M1 nonSq without the square test: 3 #guard failures, 0 other errors -> caught
+M2 nonSq without 0 < d: 1 #guard failures, 0 other errors -> caught
+M3 checkRootsK without Nodup: 1 #guard failures, 0 other errors -> caught
+M4 checkRootsK without the count: 1 #guard failures, 0 other errors -> caught
+M5 kmul with i² = +1: 6 #guard failures, 0 other errors -> caught
+M6 smul with √d² = −d: 4 #guard failures, 0 other errors -> caught
+M7 checkRootWK without the chain check: 1 #guard failures, 1 other errors -> caught
+summary: 7 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0

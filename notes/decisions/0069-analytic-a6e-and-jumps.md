@@ -1679,3 +1679,969 @@ producer `RiobooProduceQ.lean` is outside the trust base (its output is re-check
 **Watch item.** `Test/Kernel/Adr66Trig.lean` (which holds `path_floor_checked`) measured 74.8 s and 10.3 GB
 against its budget of 300 s and 12,000 MB. Memory is the tight side (about 86% of budget). If a later change
 pushes it near the limit, split `path_floor_checked` into its own kernel file rather than raising the budget.
+
+**Measurements and decision (lead, 2026-12-16).** At the R2-Q gate (merge `9792ac94`, record `709f03a3`), the CI
+container measured `Test/Kernel/Adr66Trig.lean` at 86.2 s and 11,125 MB, which is 93% of its 12,000 MB budget. The
+lead asked for `path_floor_checked` to be split into its own kernel file. Measured with `lake env lean` on a quiet
+machine (2026-12-16):
+
+| file | time | peak |
+|---|---|---|
+| imports alone (`TrigCross`, `FloorForm`, `RiobooTrigQ`) | 2.1 s | 4.98 GB |
+| main's `Adr66Trig.lean` (two kernel runs of the route) | 65.8 s | 10.29 GB |
+| split: `Adr66Trig.lean` without the R2-Q section | 33.5 s | 10.13 GB |
+| split: new `Adr69TrigQ.lean` | 33.3 s | 10.18 GB |
+| `Adr66Trig.lean` with `period_valQ` (this change) | 66.9 s | 10.30 GB |
+
+The peak is the imports (about 5.0 GB) plus one kernel run of the route (about 5 GB). A second run in the same file
+adds about 0.1 GB, so splitting does not reduce the peak. The CI container adds about 1 GB (11,125 MB at the gate
+against 10.3 GB outside it).
+
+The lead's decision (2026-12-16) was option (c): raise the budget to 13,000 MB (`scripts/run_tests.py`, signed off)
+and drop the split. The split's branch `adr69-trig-split` (`2f34290a`) is not merged.
+
+The split contributed `period_valQ`, which is kept in `Adr66Trig.lean` because it does not raise the peak (10.30 GB
+against 10.30 GB). It computes R2Q-T's `π·Σ Im α·Σ oddSign` as `2π/√3` from `certCos`'s own roots and chains for any
+answer the whole-line checker accepts. `path_floor_checked` now takes its value from `period_valQ` and no longer from
+`path_floor_period`. The certificate is the same, with its root witnesses named `rwCos`.
+
+
+## 22. A6d-2: interval meaning for the trig route's routed answers (draft for sign-off, 2026-12-16)
+
+The lead's request (2026-12-16): "Next: A6d-2 (interval meaning for the trig route's 83 routed answers), then
+A6e-2 (G0); draft A6d-2 for sign-off." This section is the draft. Nothing is built.
+
+### 22.1 Scope, and what the corpus says
+
+The 83 routed answers (`corpus/ROUTE_NORM_RESULTS.md`, ADR 0024 N4) are:
+- 5 `base base g0 integral`;
+- 30 `norm hyp integral`;
+- 11 `norm hypB integralLog`;
+- 37 `norm hypK integralLogK`.
+
+**G0's 5 wait for A6e-2.** A6e-1 has no G0 statement. A6d-2 states G0 in A6e-2's ADR, in the shape of §22.4, at about
+100–200 lines more. The rest of this section covers the 78 normalized Hyp-family answers: `routeExpr3`'s
+`.hyp`/`.hypB`/`.hypK` constructors, which A6e-1 covered at `routeExpr6`. No corpus entry reaches the unnormalized
+Run/Run2 constructors through `routeTrig3`. Decision D3 asks whether to state them anyway.
+
+**Measured on the corpus (2026-12-16).** For each of the 78 answers I computed the normalized radicand `P = nq.q.a`
+from `route_norm_results.json` with sympy, outside the Lean entry points. The chart points of `x ↦ tan(qx/2)` are
+`t = ∞`, and `P`'s behaviour there decides what an interval in `x` can cross.
+
+| radicand `P` | Hyp | HypB | HypK | total | at a chart point `x₀` |
+|---|---|---|---|---|---|
+| even degree, leading coefficient `> 0` | 8 | 5 | 24 | **37** | `P ∘ tan > 0` on both sides; `x₀` is **inside** the integrand's real domain |
+| odd degree | 14 | 4 | 6 | **24** | `x₀` is a branch point (e.g. `√(sin x)` at `x = π`); the real domain stops there |
+| even degree, leading coefficient `< 0` | 8 | 2 | 7 | **17** | `P ∘ tan < 0` near `x₀`; `x₀` is outside the real domain. 3 of the 17 have `P < 0` everywhere: **no real domain at all** (e.g. `1/√(−1 − csc² x)`) |
+
+Examples: `Sin[x]/Sqrt[1 + Sin[x]^2]` (HypK, `P = t⁴ + 6t² + 1`, even and positive), `Cos[x]^3*Sqrt[Sin[x]]` (Hyp,
+`P = 2t³ + 2t`, odd), `1/Sqrt[1 - Cot[x]^2]` (HypK, `P = −t⁴/4 + 3t²/2 − 1/4`, even and negative).
+
+So:
+- An interval statement that stops at chart points gives the 41 answers in the last two rows their full real domain
+  components. The 3 answers with no real domain give only vacuous real meaning (their complex meaning is A5b's).
+- The 37 answers in the first row need chart-point crossing for their whole domain components. For example,
+  `∫ sin x/√(1 + sin² x)` over `[0, 2π]` crosses `x = π`.
+
+### 22.2 What A6d-1 and A6e-1 give, and what is missing
+
+- **A6e-RE** (`hyp_e_formB` and the other two): at the `t` level, on an open preconnected `J ⊆ ℝ` where `e_t`'s
+  conditions hold and `P ≠ 0`, a branch `Y` with `HypAlong P J Y`, and `FormB J (cval (toK e_t)) V T` with the
+  family's log form (`hypV f Y`, `hypTerms f`, …).
+  - Two adjustments are needed. A6e-RE is stated at `routeExpr6`, and the trig route runs `routeExpr3`. The proofs do
+    not use `hr` beyond provenance, so `routeExpr3` siblings cost about 30 lines each.
+  - A6e-RE says nothing at `t = ∞`.
+- **A6d-1a's trig gluing** (`trig_cross` and the others) uses the **direct** answer's tower representation:
+  `trig_pullback` reads `e_t` through `rep_exists p.et rc o h`.
+  - **Routed answers are reports** (`ExprResult.report w o h`, `o : ReportOut`) with no tower representation, so
+    `trig_pullback` does not carry over.
+  - The pullback identity `e(x) = e_t(tan(qx/2))·(q/2)(1 + tan²(qx/2))` is a fact about `toTrig`, not about the answer.
+    It needs its own proof: **A6d-2-P**.
+- **A5b's trig reads** (`trig_hyp_germ` and the others, D-TH/TB/TK) read the realization's `x` as `tGerm + c` with an
+  unknown constant `c` (`ev_x_offset`). A6d-2 does not use them; it works from A6e-RE and A6d-2-P.
+
+### 22.3 Decisions for the lead
+
+- **D1, scope.**
+  - (a) **A6d-2a only.** Intervals between chart points. Every answer's full domain component in the 24 + 17 rows;
+    the 37 even-positive answers piecewise, between consecutive chart points.
+  - (b) **A6d-2a + A6d-2b.** Adds chart-point crossing for even-degree radicands, giving whole domain components for
+    all 75 answers that have a real domain. A6d-2b needs new definitions (D-HX, §22.5).
+  - **I recommend (b).** The 37 answers in the first row are the commonest shape (`√(a + b·sin² x)`), and without
+    crossing their definite integrals over a period need hand gluing.
+- **D2, the pullback A6d-2-P.**
+  - (a) **Answer-independent: one lemma for `toTrig`.** Proved by structural induction on `e_t`'s evaluation against
+    `cval ∘ tauq`, under `KHypsK e x` and `e_t`'s real conditions at `tan(qx/2)`. It is reused by G0 (A6e-2) and could
+    restate `trig_pullback` without the representation.
+  - (b) Per family, through A5b's trig reads and an exact-`x` sibling (`c = 0`) of each.
+  - **I recommend (a).** It is one proof, it is independent of the families, and (b) needs three new siblings of
+    signed reads.
+- **D3, the unnormalized constructors** (Run's `.hyp`, Run2's `.hypB`/`.hypK` under `routeExpr3`).
+  - (a) State them too, at about 30 lines each, as A6e-1 did.
+  - (b) Leave them out: no corpus entry reaches them through `routeTrig3`.
+  - I lean to (a), for symmetry with A6e-1's six entries.
+
+### 22.4 Statements (A6d-2a; no new definitions)
+
+`tauq q z` is `tan(qz/2)` (TrigCross, D-T); `KHypsK` is A5b's. The headlines are shown for Hyp; HypB and HypK follow
+the same pattern with `hypBV f Y`/`hypBTerms f Y` and, for HypK, `hypKV σ f Y`/`hypKTerms σ f Y` for every
+embedding `σ`.
+
+**A6d-2-P (the pullback, answer-independent).**
+```lean
+theorem trig_pullback_gen (e : ExprK QI) (p : TrigProblem) (hp : toTrig e = some p) {x : ℝ}
+    (L : ExprK QI → ℂ → ℂ) (D : ExpDomain (x : ℂ)) (hk : KHypsK e x L D)
+    (hcos : Real.cos (p.q * x / 2) ≠ 0)
+    (hcond : ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2))) :
+    cvalL L e =ᶠ[𝓝 (x : ℂ)] fun z => cval (toK p.et) (tauq p.q z) * deriv (tauq p.q) z
+```
+The germ form gives the value form (`trig_pullback`'s conclusion) by evaluation at `x`.
+
+**A6d-2a-H (Hyp, between chart points).** For `routeTrig3`'s normalized Hyp answer with a complete certificate:
+```lean
+theorem trig_hyp_formB (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (pE : XYProblem) (hpE : toXY p.et = some pE) (nq : NormProblem)
+    (hq : normXY pE = some nq) (s : HypStored) (r : HypResult (nq.q.toHyp s))
+    (hr : routeExpr3 pr pr2 p.et = .hyp pE hpE nq hq s r) {f : HypFull (nq.q.toHyp s)}
+    (hf : r.fullCert = some f) {I : Set ℝ} (hIo : IsOpen I) (hIc : IsPreconnected I)
+    (L : ExprK QI → ℂ → ℂ) (D : ∀ x : ℝ, ExpDomain (x : ℂ)) (hk : ∀ x ∈ I, KHypsK e x L (D x))
+    (hcos : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0)
+    (hcond : ∀ x ∈ I, ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hP : ∀ x ∈ I, lvlFn (nq.q.toHyp s).P (Real.tan (p.q * x / 2)) ≠ 0) :
+    ∃ Y : ℂ → ℂ, HypAlong (nq.q.toHyp s).P (Real.tan ∘ (fun x => p.q * x / 2) '' I) Y ∧
+      FormB I (cvalL L e) (hypV f Y ∘ tauq p.q) ((hypTerms f).map fun cu => (cu.1, cu.2 ∘ tauq p.q))
+```
+- `FormB I …` unfolds to the following: the excluded set (log arguments' zeros and poles, composed) is closed and
+  discrete in `I`; `e` has an antiderivative `F` on all of `I`; `F − antiLF` is locally constant off the excluded
+  set, and its changes lie in `jumpLF`, the lattice of `2πi·c` over the log terms.
+- **Proof.**
+  - `J := tan(q·I/2)` is open and preconnected, because `tan(q·/2)` is continuous and strictly monotone on `I`.
+  - The `routeExpr3` sibling of A6e-RE gives `Y` and the `t`-level identity on `J`.
+  - Compose with `tauq` (analytic near each `x ∈ I`) and A6d-2-P. Then A6e-C (`logForm_along`, generic) at the `x`
+    level.
+- The `hnz` obligations transfer: if `u` is not locally zero at `tan(qx/2)`, then `u ∘ tauq` is not locally zero at
+  `x`, because `tauq` is open there.
+
+**A6d-2a-R (realness).** On `I`, `cvalL L e x = realValAt (tan(qx/2)) p.et · (q/2)(1 + tan²(qx/2))`, a real number
+(A6d-2-P at `x`). With A6e-E′'s `cval (toK e_t) t = realValAt t e_t`, `Re F` is a real antiderivative, as
+`trig_real` gives for the direct answers.
+
+### 22.5 A6d-2b: crossing chart points (only if D1 (b))
+
+At a chart point `x₀`, `t = tauq z → ∞`. For `deg P = 2k`:
+- `Ph q P z := cos(qz/2)^{2k} · P(tauq z) = Σ pᵢ sin^i(qz/2) cos^{2k−i}(qz/2)` (homogenized) is **entire**;
+- `Ph(x₀) = p_{2k}·sin^{2k}(qx₀/2) = lc(P) ≠ 0`.
+
+So `W := cos^k · (Y ∘ tauq)` continues analytically through `x₀`, with `W² = Ph`.
+
+**New definitions (sign-off needed).** The text below elaborates against main's tree (`DraftA6d2.lean`, with the proofs
+left as `sorry`, kept in `~/scratch/a6e1b/`, not in the repository). Two changes from the first draft:
+- **D-HX is no longer a signed definition.** D-HXA states the square identity only on a punctured neighbourhood,
+  where `tan` is defined, so no definition of `Ph` at chart points is needed. The homogenized radicand
+  `Σ pᵢ sinⁱ cos^{d−i}` stays proof-internal: it shows that `W` exists and is analytic and nonzero at chart points.
+- **`radDeg`** names the degree that `cos`'s exponent uses.
+
+```lean
+/-- The radicand's degree (numerator degree; `P` is a polynomial for the families, `checkCurve`). -/
+noncomputable def radDeg (P : Lvl 0) : ℕ := (CompPoly.CPolynomial.toPoly (show Frac ℚ from P).1.num).natDegree
+
+/-- **D-HXA.** `W` is a branch along `I` (in `x`) of `w² = cos(qz/2)^{deg P}·P(tan(qz/2))`: analytic at every point
+of `I`, chart points included, with the square identity on a punctured neighbourhood (where `tan` is defined). -/
+def HypAlongX (q : ℚ) (P : Lvl 0) (I : Set ℝ) (W : ℂ → ℂ) : Prop :=
+  ∀ x ∈ I, AnalyticAt ℂ W x ∧
+    ∀ᶠ z in 𝓝[≠] (x : ℂ), W z ^ 2 = Complex.cos (q * z / 2) ^ radDeg P * lvlFn P (tauq q z)
+
+/-- **D-FX0.** The `t`-level `Y` read in `x`: `W / cos^{deg P / 2}`. -/
+noncomputable def yX (q : ℚ) (P : Lvl 0) (W : ℂ → ℂ) (z : ℂ) : ℂ :=
+  W z / Complex.cos (q * z / 2) ^ (radDeg P / 2)
+
+/-- **D-FX0′.** A log-term list read in `x` through `tan(qz/2)`. -/
+noncomputable def termsX (q : ℚ) (T : LTerms) : LTerms := T.map fun cu => (cu.1, cu.2 ∘ tauq q)
+
+/-- **D-FX (Hyp).** -/
+noncomputable def hypVX {inp : HypInput} (f : HypFull inp) (q : ℚ) (W : ℂ → ℂ) (z : ℂ) : ℂ :=
+  lvlFn f.base.v (tauq q z) + lvlFn f.odd (tauq q z) * yX q inp.P W z
+noncomputable def hypTermsX {inp : HypInput} (f : HypFull inp) (q : ℚ) : LTerms := termsX q (hypTerms f)
+
+/-- **D-FX (HypB).** -/
+noncomputable def hypBVX {inp : HypInput} (f : HypBFull inp) (q : ℚ) (W : ℂ → ℂ) (z : ℂ) : ℂ :=
+  lvlFn f.base.v (tauq q z) + lvlFn f.w (tauq q z) * yX q inp.P W z
+noncomputable def hypBTermsX {inp : HypInput} (f : HypBFull inp) (q : ℚ) (W : ℂ → ℂ) : LTerms :=
+  termsX q (baseTerms f.base) ++ (nzB f.logs).flatMap fun l =>
+    [(((l.c : ℚ) : ℂ), fun z => lvlFn l.a (tauq q z) + lvlFn l.b (tauq q z) * yX q inp.P W z),
+     (-((l.c : ℚ) : ℂ), fun z => lvlFn l.a (tauq q z) - lvlFn l.b (tauq q z) * yX q inp.P W z)]
+
+/-- **D-FX (HypK).** -/
+noncomputable def hypKVX {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) {inp : HypInput}
+    (f : HypKFull k inp) (q : ℚ) (W : ℂ → ℂ) (z : ℂ) : ℂ :=
+  lvlFn f.base.v (tauq q z) + lvlKFn σ f.w (tauq q z) * yX q inp.P W z
+noncomputable def hypKTermsX {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) {inp : HypInput}
+    (f : HypKFull k inp) (q : ℚ) (W : ℂ → ℂ) : LTerms :=
+  termsX q (baseTerms f.base) ++ (nzK f.logs).flatMap fun l =>
+    [(σ l.c, fun z => lvlKFn σ l.a (tauq q z) + lvlKFn σ l.b (tauq q z) * yX q inp.P W z),
+     (-σ l.c, fun z => lvlKFn σ l.a (tauq q z) - lvlKFn σ l.b (tauq q z) * yX q inp.P W z)]
+```
+
+Each D-FX form is D-H's form, with `lvlFn a` read at `tan(qz/2)` and `Y` read as `W/cos^k`. A planned lemma states
+this: off chart points, `hypVX f q W z = hypV f Y (tauq q z)` for any `Y` with `Y (tauq q z) = yX q P W z`, and
+likewise for the terms.
+
+**Sanity tests (planned, in `Test/`; they fail if the definitions are vacuous or wrong).**
+- `radDeg (t⁴ + 6t² + 1) = 4` and `radDeg (2t³ + 2t) = 3`.
+- `HypAlongX 1 (t² + 1) ℝ (fun _ => 1)` holds, chart points included, because `cos²(z/2)·(1 + tan²(z/2)) = 1`.
+  `HypAlongX 1 (t² + 1) ℝ (fun _ => 2)` fails.
+- `yX 1 (t² + 1) (fun _ => 1) = sec(z/2)`, which is `√(1 + tan²)`'s positive branch on `(−π, π)`, and `−sec` past
+  `π`. So `yX` is a function of `x`, not of `t`, and the sign follows the branch along `I`.
+- `hypVX` on a hand-made `HypFull` (`v = 0`, `odd = 1`, `P = t² + 1`): `hypVX f 1 1 = sec(z/2)` off chart points.
+
+**A6d-2b-H (Hyp, across chart points).**
+```lean
+theorem trig_hyp_formBX … (hEven : Even (nq.q.toHyp s).P.natDegree) {I : Set ℝ} (hIo : IsOpen I)
+    (hIc : IsPreconnected I) (hk : ∀ x ∈ I, KHypsK e x L (D x))
+    (hcond : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 →
+      ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hP : ∀ x ∈ I, Ph p.q (nq.q.toHyp s).P x ≠ 0) :
+    ∃ W : ℂ → ℂ, HypAlongX p.q (nq.q.toHyp s).P I W ∧
+      FormB I (cvalL L e) (hypVX f p.q W) (hypTermsX f p.q W)
+```
+- **Proof.**
+  - `branch_exists`, generalized from `lvlFn P` to any function real-analytic and non-vanishing on `I`, gives `W`.
+    The function is the homogenized radicand `Σ pᵢ sinⁱ cos^{d−i}` (proof-internal, entire, equal to `lc(P)` at chart
+    points).
+  - On each chart-free subinterval, A6d-2a with `Y := W/cos^k ∘ (local inverse)`.
+  - At a chart point `x₀`: every piece is meromorphic. The identity holds on real points on both sides, hence on a
+    punctured complex neighbourhood by the identity theorem (`AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq` on
+    a punctured disc). `logForm_along` at the `x` level then crosses `x₀`, with its change in `jumpLF`.
+- **The branch's sign.** It is chosen once on `I`, as in A6e-E′'s `e_along_core`, and fixed on every subinterval by
+  matching `cvalL L e`.
+- **Odd degree needs nothing here.** For odd `deg P`, a chart point is a branch point and is excluded by `hP`. The
+  odd-degree homogenization has a factor `cos^{1/2}`, so `Ph` would be stated for even degree only, and `hEven` says
+  so. The 24 odd answers are A6d-2a's.
+
+### 22.6 Path tests (checklist 5, 6)
+
+- **2a:** `Cos[x]^3*Sqrt[Sin[x]]` (Hyp, `q = 1`, `P = 2t³ + 2t`) on `I = (0, π)`. This is the whole real domain
+  component, between chart points.
+- **2b:** `Sin[x]/Sqrt[1 + Sin[x]^2]` (HypK, `P = t⁴ + 6t² + 1`) on `I = ℝ`, crossing every `x = π + 2πm`. With
+  `FormB`, `∫₀^{2π}` is the antiderivative's difference.
+- **HypB:** `Cos[x]/Sqrt[4 - Cos[x]^2]` (`P = 3t⁴ + 10t² + 3`, even and positive) on `I = ℝ`.
+- **Kernel cost is unmeasured.** Each test runs `routeTrig3` in the kernel. A7's `t`-level kernel files take 7–9 GB
+  (`run_tests.py` BUDGET), and `Adr66Trig.lean` takes 10.3 GB. If a run exceeds a 13,000 MB budget, the test falls
+  back to the `t`-level route output with `toTrig` checked separately, recorded as a stand-in (checklist 6) and
+  reported.
+
+### 22.7 Pre-sign-off checklist (draft)
+
+1. **Rule 9c.** There is no new witness or certificate. `I`, `L`, `D`, `W` are ∀ or ∃, and every function is computed
+   from the run's `f` (`r.fullCert`) and `p` (`toTrig`).
+2. **Degenerate settings.**
+   - `q = 0`: `toTrig` never gives it. A6d-P's proof derives `q ≠ 0` from `w ≠ 0`, and A6d-2-P needs the same, from
+     `KHypsK`.
+   - `P` constant: excluded by `checkCurve` (degree ≥ 1).
+   - `I` empty: vacuous, and true.
+   - `I` containing a branch point: excluded by `hP`.
+   - No real domain (3 answers): every `I` violates `hcond` or `hP`, so the statement is vacuous for them. The ADR
+     says so, and a test shows `hP` fails at every real `x` for `1/√(−1 − csc² x)`.
+   - Odd degree with an interval crossing a chart point: refused by `hP` (a test).
+   - `W` with the wrong sign: `FormB` fails. A negative control in `Test/`.
+3. **Honest inputs.** The three path tests, and a 2a test on an even-positive answer between chart points
+   (2a ⊂ 2b agree).
+4. **Signatures.** §22.4, §22.5. Helpers stay proof-internal.
+5. **Path coverage.** By the corpus table:
+   - the 24 odd answers and the 17 even-negative answers are 2a's;
+   - the 37 even-positive answers are 2b's;
+   - the 5 G0 answers are A6e-2's;
+   - the 3 answers with no real domain are vacuous, and stated as such.
+6. **Stand-ins.** Only the possible kernel fallback in §22.6.
+7. **Failure sites.** Rows: no branch (`branch_exists`); `tauq` not open (its analytic non-constancy); identity at a
+   chart point (identity theorem); a chart point that is a branch point (`hEven`/`hP`); no realization (non-vacuity,
+   below).
+8. **Mutation.** A `mutants.json` beside the draft: drop `hcos`; drop `hEven`; `cos^k` → `cos^{k+1}`; swap `tauq`'s
+   `q/2` → `q`; drop the `hP` disjunct at chart points.
+10. **Non-vacuity.** The 2a and 2b path tests are real route outputs with nonempty `I`, and `FormB`'s `∃ F` is
+    witnessed there.
+12. **Controls non-vacuous.** The wrong-sign `W` and the odd-degree crossing are near the honest data.
+
+### 22.8 Estimate and stop rule
+
+| piece | lines |
+|---|---|
+| A6d-2-P (structural induction on `e_t`'s evaluation, D2 (a)) | 250–500 |
+| `routeExpr3` siblings of A6e-RE (3, or 6 with D3 (a)) | 90–180 |
+| A6d-2a (3 or 6 headlines, composition, realness) | 250–450 |
+| A6d-2b: D-HXA/D-FX, the homogenized radicand (proof-internal) and their lemmas | 250–450 |
+| A6d-2b: chart-point crossing (identity theorem, sign, 3 or 6 headlines) | 300–600 |
+| tests, path tests, statement check rows, mutation | 250–450 |
+| **total, D1 (b)** | **1,390–2,630** |
+| total, D1 (a) (no 2b rows) | 840–1,580 |
+
+- **Above ADR 0066 §4.4's 700–1,300.** That figure assumed the trig reads would serve routed answers as they serve
+  direct ones. They don't: routed answers are reports, with no tower representation (A6d-2-P), and the chart-point
+  behaviour of `Y` was left open (2b).
+- **Stop rule:** 3,150 for D1 (b), 1,900 for D1 (a) (the upper estimate × 1.2, as for A6e-1 and R2-Q).
+
+### 22.9 Questions for sign-off
+
+- D1 (scope), D2 (pullback), D3 (unnormalized constructors);
+- the new definitions `radDeg`, D-HXA (`HypAlongX`), D-FX0 (`yX`, `termsX`) and D-FX (six forms);
+- the statements §22.4–§22.5;
+- the stop rule.
+
+### 22.10 Decisions in principle (lead, 2026-12-16, verbatim)
+
+> A6d-2 in principle: D1 (b) including crossing chart points for even-degree radicands; D2 (a) one answer-independent
+> pullback lemma reusable for G0; D3 state the unnormalized constructors if cheap. After the budget gate lands, merge
+> §22 and bring D-HX, D-HXA, D-FX and the statements for formal sign-off. If a path test exceeds 13,000 MB, use a
+> recorded stand-in as planned.
+
+**Since then.** D-HX became proof-internal (§22.5); the definitions for formal sign-off are `radDeg`, D-HXA, D-FX0 and
+D-FX. D3: the unnormalized constructors cost about 30 lines per headline (the proofs share every lemma), so the build
+states all six entries for A6d-2a and A6d-2b; the stop rule stays 3,150, since the estimate already allowed for six.
+
+### 22.11 The signed A6d-2-P was false; amendment `hbr` (2026-12-16)
+
+**Formal sign-off (lead, 2026-12-16, verbatim).**
+
+> A6d-2 signed off: radDeg, D-HXA (HypAlongX), D-FX0 (yX, termsX), D-FX (the six x-level log forms), the statements
+> in ADR 0069 §22.4–§22.5 (A6d-2-P, A6d-2a, A6d-2b, all six entry points), stop rule 3,150. Build it, including the
+> non-vacuity sanity pair.
+
+**The error (found at the start of the build, before any proof).**
+- `cvalL L e` reads every `log` node through the given `L`. `KHypsK` asks only that `L a` be analytic at `x`, with
+  `exp (L a) = cvalL L a` near `x` and its germ in `D.A`. It does not ask for the principal log.
+- A6d-2-P's right side, `cval (toK p.et) (tauq z) · tauq′ z`, uses the principal `Complex.log`.
+- **Counterexample** (by hand, not machine-checked): `e = Cos[x]^3*Sqrt[Sin[x]]` at `x = 1`, with
+  `L A := Log ∘ sin + 2πi` on the radicand and `D.A` the additive group generated by `i·x` and `½·L A`. `exp` is
+  injective on `D.A`, since `n·i·x + (m/2)·Log sin x` is constant only for `n = m = 0`. `KHypsK e 1 L D` holds, and
+  `cvalL L e = −(cval (toK p.et) ∘ tauq)·tauq′` near `1`, which is nonzero there.
+- A6d-P (`trig_pullback`, the direct answers over `ℚ(x)`) is not affected: those integrands have no radical.
+- A6d-2a and A6d-2b stayed true (on a connected `I` the sign is constant, and `∃ Y` absorbs it), but not through
+  A6d-2-P as stated.
+
+**Decision (lead, 2026-12-16, verbatim).**
+
+> Option 2 signed off: add hbr (principal-branch hypothesis) to A6d-2-P, A6d-2a and A6d-2b; stop rule 3,150. Record
+> the error and decision in §22.11. The path tests must show hbr holds on actual route outputs (non-vacuity). Also add
+> to the statement-drafting checklist (ADR 0069 and the general procedure): for each hypothesis quantifying over a
+> structure (branches, exp/log structures, run parameters), try an adversarial instance before sign-off.
+
+**The amendment.**
+- A6d-2-P gains
+  ```lean
+  (hbr : ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0)
+  ```
+  and A6d-2a (all six entries) and A6d-2b (all six entries) gain
+  ```lean
+  (hbr : ∀ x ∈ I, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0)
+  ```
+- `hbr` is enough on its own: with `exp (L a x) = cvalL L a x`, a real `L a x` makes the argument positive, so
+  `L a = Log ∘ cvalL L a` near `x` (both are analytic logarithms of the same function, equal at `x`).
+- So the x-level statements are about the principal reading, as A6e-1's t-level statements are.
+- **Non-vacuity:** the path tests (§22.6) show `KHypsK` and `hbr` together hold on the route outputs, with
+  `L a := Log ∘ cval a`, on the stated `I`.
+
+**Checklist.** Item 16 of the pre-sign-off checklist (`CLAUDE.md`), added in this branch: for each hypothesis that
+quantifies over a structure (branches, exp/log structures and domains, realizations, run parameters), try an
+adversarial instance before sign-off, and record it. For A6d-2 as amended:
+
+| hypothesis | adversarial instance | outcome |
+|---|---|---|
+| `KHypsK`'s `L` | `Log + 2πi` on the radicand | refused by `hbr` (`L a x` is not real) |
+| `KHypsK`'s `L` | `L` principal at `x` but not near it | impossible: two analytic logs equal at `x` agree near it |
+| `KHypsK`'s `D` | `D.A` generated by only the required germs | A6d-2-P does not use `D` beyond `KHypsK`'s membership facts |
+| `I` | an interval holding a branch point (odd degree) | refused by `hP` |
+| `I` | an interval holding a chart point, even degree with leading coefficient `< 0` | the radicand is negative at the chart point, so no `L` meets `hbr` there |
+| `W` (∃, A6d-2b) | `−W` | also a branch; `FormB` holds for at most one of `±W` with a fixed `L` (negative control) |
+| `pr`, `pr2` | any producers | `hr` fixes the route's output; the statements hold for every producer pair whose run gives it |
+
+### 22.12 A6d-2: build log (2026-12-16)
+
+**Built** (branch `adr69-a6d2-build`), all statements proved, axioms `propext`, `Classical.choice`, `Quot.sound` only
+(`#print axioms` on the thirteen headlines):
+- `Risch/Analytic/TrigRouted.lean` (664 lines): A6d-2-P `trig_pullback_gen`; D-FX0′ `termsX`; A6d-2a at all six
+  entry points: `trig_hyp_formB`, `trig_hypB_formB`, `trig_hypK_formB` (every `σ`), `trig_hyp_formB_base`,
+  `trig_hypB_formB_base`, `trig_hypK_formB_base`.
+- `Risch/Analytic/TrigRoutedX.lean` (1,086 lines): `radDeg`, D-HXA `HypAlongX`, D-FX0 `yX`, D-FX (`hypVX`/`hypTermsX`,
+  `hypBVX`/`hypBTermsX`, `hypKVX`/`hypKTermsX`); A6d-2b at all six entry points: `trig_hyp_formBX`,
+  `trig_hypB_formBX`, `trig_hypK_formBX`, `trig_hyp_formBX_base`, `trig_hypB_formBX_base`, `trig_hypK_formBX_base`;
+  and `khyps_prin` (non-vacuity of `hbr`: the principal branch meets `KHypsK` and `hbr` where `log` arguments are
+  positive and real near the point).
+- All thirteen statements carry `hbr` (§22.11). The definitions are the signed text verbatim.
+
+**The Lean statements against §22.4–§22.5's prose.** The signed text is the elaborated draft
+(`~/scratch/a6e1b/DraftA6d2.lean`, §22.5); three spellings in the ADR's prose blocks differ from it, and the build
+follows the draft:
+- A6d-2b: `hEven : Even (radDeg P)` (the prose: `Even P.natDegree`, not a field of `Lvl 0`), and `hP` only off chart
+  points, `cos(qx/2) ≠ 0 → lvlFn P (tan(qx/2)) ≠ 0` (the prose: `Ph … x ≠ 0`, `Ph` no longer a definition, §22.5).
+- A6d-2b-H's terms are `hypTermsX f p.q` (Hyp's terms do not involve `y`; the prose passed `W`).
+- A6d-2a's conclusion spells the terms `termsX p.q (hypTerms f)` (the signed D-FX0′; the prose wrote the `map`).
+
+**Proof structure.**
+- *A6d-2-P.* `kbridge` reads `e` at `x`; `toTrig_sound` (re-proved as `toTrig_sound_rad`, which also returns the
+  radicand identity `(lvlExpr aT)(t) = A(x)` and `p.et = etOf aT terms`) gives `e = t′·e_t(t)` in `D`'s structure;
+  `eval_along` evaluates `e_t` along `τ_q` as the germ of `cval (toK e_t) ∘ τ_q`, given that `D`'s logarithm of
+  `e_t`'s only `log` argument is the principal one. That is where `hbr` enters: `log_principal` (an analytic log real
+  at `x` is `Log` near `x`) and the radicand identity tie `D.Lg` of `aT(τ)` to `L A = Log ∘ A`.
+- *A6d-2a.* `formB_trig`: A6d-2-P near each point, the chain rule for `V ∘ τ` and `logDeriv (U ∘ τ)`, the `t`-level
+  identity (A6e's `*_hid` along A6e-E′'s branch, through `eAlong_of_sib` with the sibling bridge), and A6e-C
+  (`logForm_along`) on `I`. `routeExpr3` provenance from `routeExpr3_hyp`/`_hypB`/`_hypK` and, unnormalized,
+  `routeExpr3_base_eq` → `routeExpr2_*`/`routeExpr_hyp`.
+- *A6d-2b.* The homogenized radicand `homRad q N = Σ Nᵢ sinⁱ cos^{d−i}` (`d = deg N`; entire, `= cos^d·N(tan)` off
+  chart points, `= lc N` at them for even `d`); `branch_exists_gen` (a branch `W` of any analytic, real, nonvanishing
+  function along `I`). At non-chart points, `nonchart_step`: a local inverse of `τ_q` (`tauq_local_inv`, from
+  `Complex.arctan`; `arctan_analytic` at real points) reads `W` as a `t`-level branch `Y = yX W ∘ g`, so the family's
+  `t`-level identity and `hnz` pull back (`rhs_pull`), and the sign (`sign_at`, A6e-E′'s argument at one point)
+  gives `W` or `−W`. At chart points, `fill`: a meromorphic function vanishing near real points accumulating at `x₀`
+  vanishes near `x₀`; `hnz` likewise. `sign_choice` fixes the sign once on `I` (A6e-E′'s `e_along_core`, for any
+  two candidates). Each family's log form is packaged in `(t, y)` (`FamOK`; `famOK_hyp`, `famOK_hypB`, `famOK_hypK`);
+  `checkCurve`'s `isPoly P` and `3 ≤ deg P` come from the complete certificate (`*.curve_of_full`).
+
+**Tests.**
+- `Test/Adr69A6d2.lean` (sanity, §22.5): `radDeg` on `t⁴ + 6t² + 1`, `2t³ + 2t`, `t² + 1`; **the non-vacuity pair**
+  `hypAlongX_one` (`1` is a branch for `t² + 1` along `ℝ`, chart points included) and `hypAlongX_two_false`; `yX_one`
+  (`sec(z/2)`) and `yX_sign_change` (opposite signs at `π/2` and `3π/2`, across the chart point `π`); `hypVX_sec`;
+  the amendment: `hbr_refuses` (`Log a + 2πi` is not real) and `branch_flips` (it flips `√a`'s sign).
+- Path tests (checklist 5, 10), each the headline on a corpus entry's route output with every hypothesis discharged
+  for the principal branch, **`hbr` included** (the lead's requirement, §22.11):
+  - `Test/Kernel/Adr69A6d2.lean`: `path_hypK` (2b, `Sin[x]/Sqrt[1 + Sin[x]^2]`, `I = ℝ`, every chart point crossed),
+    `path_hypB` (2b, `Cos[x]/Sqrt[4 - Cos[x]^2]`, `I = ℝ`), and the control `odd_refused` (`Cos[x]^3*Sqrt[Sin[x]]`'s
+    radicand `2t³ + 2t` has odd degree: A6d-2b does not apply). 64 s, 7.8 GB (`/usr/bin/time`, unlocked).
+  - `Test/Kernel/Adr69A6d2Hyp.lean`: `path_hyp` (2a, `Sqrt[Cos[x]]*Sin[x]`, `I = (−π/2, π/2)`, a whole real domain
+    component). 21 s, 6.8 GB.
+  - In the kernel: `toTrig`'s output (`q = 1`, the literal `e_t`; `ctl*_ok`), the normalized radicand (`toXY`,
+    `normXY`; `lit*_ok`), `e_t`'s conditions' shape, the integrands' subterm structure. By hand: `e_t`'s real
+    conditions, `P ≠ 0`, `KHypsK` and `hbr` (`khyps_prin`).
+  - **Stand-in (checklist 6), recorded:** the dispatch `hr` (`routeExpr3 … = .hypK …`). The kernel does not reduce
+    `routeExpr3` on these radical `e_t` (probe 2026-12-16: stuck after 59 s at 9.8 GB on the HypK entry, while `toTrig`
+    alone reduces in 21 s at 7.0 GB). The corpus producers' compiled run gives the tags (`Test/RouteNorm02.lean`,
+    `Test/RouteNorm03.lean`: `norm hypK integralLogK`, `norm hypB integralLog`, `norm hyp integral`). This is §22.6's
+    fallback for a run that does not fit; here it does not reduce at all, which I report.
+  - **Changed from §22.6:** the 2a path test is `Sqrt[Cos[x]]*Sin[x]` on `(−π/2, π/2)` instead of
+    `Cos[x]^3*Sqrt[Sin[x]]` on `(0, π)`. With the latter, the kernel's `toTrig` (degree-8 denominator) takes the file
+    to 10.1 GB, at `run_tests.py`'s default cap (11,008 MB) once the container's ~1 GB is added; adding a budget row
+    is a trust-base change, so I changed the entry instead. Both are A6d-2a's class (Hyp, normalized); the new one has
+    even degree with negative leading coefficient (`P = 1 − t⁴`), the old one odd degree (kept as `odd_refused`).
+  - The two kernel files were one; split for the same cap (together 10.2 GB).
+- Statement check (`Test/Adr69Statements.lean`, `scripts/test_adr69_statements.py`; rows only, logic unchanged,
+  applied by `notes/research/analytic-model/adr69/stmt_a6d2_apply.py`): pins of `radDeg`, `HypAlongX`, `yX`,
+  `termsX`, the six D-FX forms; copies of the thirteen statements (`type_of%` and `#same_binders`); 6 controls (the
+  `HypAlongX` pin on a full neighbourhood, `yX` with `cos^{deg P}`, `termsX` without `τ`, **A6d-2-P without `hbr`**
+  (false: §22.11's counterexample), two binder changes); path pins on the three test files.
+  `python3 scripts/test_adr69_statements.py`: "Adr69Statements negative control passed (2 positive, 71 negative
+  controls; path-test statement check passed (89 statements and #guards), 3 negative controls)".
+- Mutation (checklist 8; `mutants-a6d2-build.json`, proofs-on mode, the library files and `Test/Adr69A6d2.lean`):
+  `python3 scripts/mutate_common.py notes/research/analytic-model/adr69/mutants-a6d2-build.json` (output
+  `mut-a6d2-build.out`): BASE clean (helpers `sorry`'d: 0 errors; proofs on: 0 errors, 5.9 s, 6.1 GB); **8 of 8
+  caught**, exit 0: P1 A6d-2-P without `hcos`; P2 A6d-2-P without `hbr` (the §22.11 error); P3 `formBX_gen` without
+  `hEven`; P4 `yX` with `cos^{k+1}`; P5 `HypAlongX` with `cos(qz)`; P6 `hP` required at chart points too; P7 `termsX`
+  without `τ`; P8 `HypAlongX` on a full neighbourhood.
+
+**Size.** 2,816 lines added (Risch 1,750; tests 763, of which ~110 are the helpers copied into the second kernel
+file; statement-check rows 279; script rows 24), against the estimate 1,390–2,630 and the stop rule 3,150. Over the
+upper estimate by 186: the local inverse of `τ_q` and the meromorphic fill at chart points (A6d-2b) were not in the
+estimate's pieces, and `khyps_prin` (non-vacuity of `hbr`) is new with §22.11.
+
+**Checklist item 16 (adversarial instances; §22.11's table)** applies to the statements as built: every row stands.
+
+**Not done here.** G0's 5 answers (A6e-2, as planned). The route's dispatch in the kernel for radical `e_t` (the
+stand-in above).
+
+## 23. U3's two library extensions: half-line certificates and roots in `ℚ(√d, i)` (scope for sign-off, 2026-12-16)
+
+The lead's request (2026-12-16): "Before A6e-2: two small library extensions wanted by the tool (U3), in this order:
+(1) half-line certificates: extend checkRiobooQ/QL to unbounded intervals (−∞, a) and (b, ∞), so answers for
+rational integrands with real poles can say "Proved in Lean" on each interval between poles; (2) roots in
+biquadratic fields (e.g. ℚ(√2, i), roots (±1 ± i)/(4√2)), so ∫ 1/(x⁴+1) is certified. Scope both with sizes and
+trust-base impact for sign-off (adversarial-instance check included). Then A6e-2."
+
+Nothing is built. Both extensions add checkers and certificate types (trust base, sign-off needed). Neither changes an
+existing checker, definition or statement.
+
+### 23.1 What the run gives (measured, 2026-12-16, compiled `#eval` on main)
+
+- `∫ 1/(x² − 1)`: `n = 0`, two logs, `−½·log(x + 1) + ½·log(x − 1)`, no root sum. `produceQL` refuses it (no
+  whole-line witness: `x − 1` and `x + 1` vanish on `ℝ`). An interval certificate (`checkRiobooQ`) covers bounded
+  `[a, b]` between the poles only.
+- `∫ 1/(x⁴ + 1)`: `n = 0`, no logs, one root sum `R = z⁴ + 1/256`, `S = x + 4z`. `R`'s roots are `±√2/8 ± (√2/8)·i`:
+  real **and** imaginary parts in `ℚ(√2)`. R2-Q's roots are `a + b√d·i` with `a ∈ ℚ`, so `checkRootsQ` cannot list
+  them.
+
+### 23.2 (1) Half-line certificates (R2-H)
+
+**Design.**
+- **D-PH (certificate language): a positivity witness on a closed half-line, with a zero allowed at the endpoint.**
+  For `p ∈ ℚ[x]`, an endpoint `b ∈ ℚ` and a side (`(b, ∞)` or `(−∞, b)`), write `s = x − b` (or `b − x`) and
+  witness `p(b ± s) = s^m · (σ₀(s) + s·σ₁(s))`, with `σ₀ = c + Σ wᵢ·sᵢ²` (`c > 0`, `wᵢ ≥ 0`, R2-Q's `PosW`) and
+  `σ₁ = Σ w′ⱼ·tⱼ²` (`w′ⱼ ≥ 0`). For `s > 0` every factor is positive, so `p > 0` on the open half-line. `m` lets
+  `p` vanish at a **rational** endpoint: a pole of `e` there (`x − 1` at `b = 1` for `1/(x² − 1)`) leaves the open
+  half-line exact.
+  - *Completeness (not needed for soundness, stated for the producer):* a polynomial positive on `(0, ∞)` whose
+    root at `0` has multiplicity `m` is `s^m·q` with `q > 0` on `[0, ∞)`, and `q − c` for small `c > 0` is
+    nonnegative on `[0, ∞)`, hence `σ₀′ + s·σ₁` (Pólya–Szegő; **unverified** citation, not used by any proof).
+- **D-NH / D-CH:** nonvanishing (`p` or `−p`) and conditions (`nonzero` by D-NH, `logArg` by D-PH only, `expArg`
+  always), as R2-Q's `checkNz` and `checkCondL`.
+- **D-RCH / D-RKH (certificate, checker):** `RiobooCertQL`'s fields plus the side and `b`. `checkRiobooQH` checks as
+  `checkRiobooQL`, with the half-line witnesses in place of the whole-line ones. The shift `p(b ± s)` is computed by
+  the checker (CompPoly `eval₂` into `CPolynomial ℚ`), never supplied (rule 9c).
+- **R2Q-H (statement), the shape of R2Q-L on `J`:** if `integrateExpr e` answers `integral` and `checkRiobooQH`
+  accepts, then with `J = (b, ∞)` (or `(−∞, b)`): `e`'s conditions hold on `J`, and the real form `H` read off the
+  certificate (Rioboo's arguments, as R2Q-L) has `HasDerivAt H (realValAt t e) t` for every `t ∈ J`, and
+  `∫_a^{a′} realValAt · e = H a′ − H a` for `a, a′ ∈ J`. Proof: R2Q-L's, through `definiteQ_core` (any open
+  preconnected `J`), with the half-line facts in place of the whole-line ones.
+- **Producer (untrusted, the tool's):** it factors `p(b ± s)` over `ℚ` into `s^m`, linear factors `s + r` with
+  `r > 0` (witness `σ₀ = r`, `σ₁ = 1`), positive constants, and quadratics positive on `ℝ` (R2-Q's completing the
+  square). Witnesses of this form multiply, since a product of sums of squares is one: the constant part becomes
+  `c·c′ > 0`. It refuses any other factor.
+
+**Limitation (decision H1).** The endpoint is rational. At a rational pole the half-line is exact. At an
+irrational pole (`1/(x² − 2)` at `√2`) the certificate covers `(b, ∞)` for a rational `b > √2`. R2-Q's interval
+certificates have rational endpoints too, so `(√2, b]` is covered only up to rational points.
+- *Option (a):* rational endpoints, as above. I recommend (a).
+- *Option (b):* endpoints at algebraic poles. The witness would carry an isolating interval and a sign argument at
+  the root (a Sturm-type certificate). That is a separate stage (+600–1,000), together with exact interval endpoints
+  for R2-Q.
+
+**Size.** Checker and soundness 250–400 lines (the shift lemma `evalR (shift p b) s = evalR p (b + s)`, D-PH's
+soundness, the spec); R2Q-H 60–100; producer 60–120; tests (`1/(x² − 1)` on `(1, ∞)` and `(−∞, −1)`; `1/(x² − 2)`
+on `(3/2, ∞)`; forgeries) 150–250; statement rows and controls 80–120. **Total 600–990; stop rule 1,190.**
+
+### 23.3 (2) Roots in `ℚ(√d, i)` (R2-K)
+
+**Design.**
+- **Roots in `ℚ(√d)(i)`**, as four rationals `(x₀, x₁, y₀, y₁)`, read as `(x₀ + x₁√d) + (y₀ + y₁√d)·i`.
+  - This contains R2-Q's roots (`x₁ = y₀ = 0`: `a + b√d·i`) and `ℚ(√2, i)`'s (`x⁴ + 1`).
+  - Arithmetic is that of `ℚ(√d)[i]`: products of `ℚ(√d)` pairs, as `dmul`.
+  - `S(α, x) = A + i·B` with `A, B ∈ ℚ(√d)[x]`, both `QPoly`. R2-Q has `A ∈ ℚ[x]` and `B ∈ √d·ℚ[x]`, so R2-Q's chain
+    checker `checkChainQ d A B` (unchanged, already over `ℚ(√d)[x]`) takes them as they are.
+- **The field is `ℚ(√d, i)` only (decision K2), not a general `ℚ(√d, √−e)`.**
+  - For a general `e`, `α^k = P + Q·√−e` with `P, Q ∈ ℚ(√d)`, so `B = √e·Σ qₖQₖ`. The chains would run over
+    `ℚ(√d, √e)[x]`, a new field layer.
+  - `e = 1` covers `x⁴ + 1` and `x⁴ + 4`. `e = d` is R2-Q.
+- **`d` must not be a square (new check).** With `√d ∈ ℚ`, two different listed roots can be the same complex
+  number: for `d = 4`, `(1, 0, 0, 0)` and `(0, ½, 0, 0)` are both `1`. The count `#roots = deg R` would then pass
+  while a root is missing.
+  - The checker decides `0 < d` and that `d` is not a rational square, from `Nat.sqrt` of numerator and denominator.
+  - A lemma proves that this gives `√d ∉ ℚ`, hence that the reading into `ℂ` is injective.
+  - R2-Q needed only `0 < d`: there the irrational part sits on `i`.
+- **Nonvanishing polynomials by norms.** For a real root, `A ≠ 0` is checked as `N(A) = A·Ā ≠ 0` (`Ā` the conjugate
+  over `ℚ(√d)`), a polynomial over `ℚ`. For a non-real root, `A² + B²` is checked through `N(A² + B²) ≠ 0`.
+  - This is sufficient (`N(u)(t) ≠ 0 ⇒ u(t) ≠ 0`) but not necessary: a certificate can be refused when only the
+    conjugate vanishes. That is a completeness loss, not a soundness risk.
+  - For `x⁴ + 1`: `|S|² = x² ± √2·x + 1` and `N = x⁴ + 1 > 0`, so it passes.
+  - The domain layer (interval subdivision, whole line, half line) then works on `ℚ[x]` polynomials as now. So R2-K
+    gets interval, whole-line and half-line certificates by reusing (1)'s and R2-Q's domain checks.
+- **Statements R2K-I, R2K-L, R2K-H:** R2Q-I, R2Q-L and R2Q-H (§23.2) with roots in `ℚ(√d, i)`; the same
+  conclusions.
+  - Proof: R2-Q's, with `definiteQ_data`'s root half rewritten for the new reading (`sum_gaussK`: the expansion of
+    `Σ qₖ(t)·αᵏ` into `A + iB` over `ℚ(√d)`).
+  - `realForm_rioboo_integral_comp` and chain soundness are reused as they are.
+- **Decision K1, parallel or in place.**
+  - *Option (a), parallel:* a parallel checker `checkRiobooK*` (new file), leaving R2-Q unchanged. R2-K's root sets
+    contain R2-Q's, so the tool can move to R2-K at its own pace. **I recommend (a).**
+  - *Option (b), in place:* generalize R2-Q. That changes signed checker bodies (`checkRootsQ`, `partAQ`, `partBQ`,
+    `nonzeroPolysQ`, `RootWQ`), their statement-check pins, the flagship's certificate in `Test/Kernel/Adr66Trig.lean`
+    (13,000 MB budget) and every R2-Q certificate the tool emits.
+- **Producer (untrusted).** It finds roots for these `R`:
+  - linear and quadratic `R`, as R2-Q;
+  - `R = a(z⁴ + κ)` with `κ = μ⁴` or `κ = 4μ⁴` (`μ ∈ ℚ`), whose roots `μ(±1 ± i)/√2` or `μ(±1 ± i)` lie in
+    `ℚ(√2, i)` or `ℚ(i)`. For `x⁴ + 1`, `κ = 1/256` and `μ = 1/4`.
+
+  It refuses any other `R`. It writes one `div` chain step when `B` is a nonzero constant in `ℚ(√d)`: for `x + 4α`,
+  `B = 4·Im α`.
+
+**Size.** Field layer (arithmetic, reading into `ℂ`, injectivity from the non-square check) 150–250 lines; roots
+and witnesses (`checkRootsK`, `partAK`/`partBK`, `nonzeroPolysK`, `checkRootWK`) and their soundness 250–400; the
+three checkers and R2K-I/L/H, reusing R2-Q's and (1)'s domain lemmas, 250–400; producer 80–150; tests (`∫ 1/(x⁴ + 1)`
+whole line, an interval, and an R2-Q certificate re-expressed; forgeries) 200–300; statement rows and controls
+100–150. **Total 1,030–1,650; stop rule 1,980.**
+
+### 23.4 Trust-base impact
+
+| item | new trust base (sign-off) | existing trust base changed |
+|---|---|---|
+| (1) R2-H | D-PH `PosWH`, `checkPosH`, the shift; D-NH `checkNzH`; D-CH `checkCondH`; D-RCH `RiobooCertQH`; D-RKH `checkRiobooQH`; statement R2Q-H | none |
+| (2) R2-K, K1 (a) | the `ℚ(√d, i)` reading and the non-square check; `checkRootsK`, `partAK`, `partBK`, `nonzeroPolysK`, `checkRootWK`, `RootWK`; `RiobooCertK`/`KL`/`KH` and their checkers; statements R2K-I/L/H | none (R2-Q's `checkChainQ` reused unchanged) |
+| (2) R2-K, K1 (b) | the same | R2-Q's signed checker bodies, their pins, the flagship's certificate |
+
+Statement checks for both join `Test/Adr69Statements.lean` and `scripts/test_adr69_statements.py`: pins of the new
+checkers' bodies, copies of the statements, controls. These are rows only; the logic is unchanged.
+
+### 23.5 Adversarial instances (checklist item 16)
+
+For each hypothesis that quantifies over a structure, a certificate built to pass as many checks as possible while
+the claim is false. In R2-H and R2-K that structure is the certificate: both statements quantify over **every**
+accepted certificate. The run (`integrateExpr e`'s answer) is fixed by `hr`.
+
+| statement | adversarial certificate | caught by |
+|---|---|---|
+| R2Q-H | endpoint `b` at a pole with `m = 0` (claims `p > 0` from `b` on) | `p(b) = 0` but `σ₀(0) ≥ c > 0`: the identity fails |
+| R2Q-H | `c = 0` in `σ₀` (a square sum vanishing inside `J`) | `0 < c` decided |
+| R2Q-H | a negative weight in `σ₁` | `0 ≤ w′ⱼ` decided |
+| R2Q-H | the side flipped (a witness for `(b, ∞)` claimed on `(−∞, b)`) | the checker shifts by the certificate's own side, and the statement's `J` is that side |
+| R2Q-H | `logArg` by a witness for `−p` | the `neg` flag refused for `logArg` (as `checkCondL`) |
+| R2Q-H | an endpoint `b` where `e` has a pole, the open half-line claimed closed | `J` open: `b ∉ J` |
+| R2K-* | `d = 4` with roots `(1,0,0,0)` and `(0,½,0,0)` (both `1`) | the non-square check |
+| R2K-* | `d = 0` or `d < 0` (`√d` read as `0`) | `0 < d` decided |
+| R2K-* | roots of `R` listed with one doubled under another spelling | injectivity (non-square), then `Nodup` and the count |
+| R2K-* | a chain dividing by an element whose real image is `0` (R2-Q's `d = 4` forgery) | `checkChainQ`'s norm check (unchanged) and the non-square check |
+| R2K-* | a nonzero polynomial whose conjugate vanishes (`A = x − √2`, `Ā = x + √2`) | sound either way: the norm check refuses it (completeness loss only) |
+| R2K-* | `im = 0` but the root not real | `im = (0, 0)` reads as `0` exactly |
+
+Each becomes a forgery test (rule 9b).
+
+### 23.6 Order, and questions for sign-off
+
+- **Order.** (1) then (2), as asked. (2) gets the half-line by reusing (1)'s domain layer, so its size above assumes
+  (1) is built. Then A6e-2.
+- **Questions:**
+  - H1: rational endpoints (a) or algebraic ones (b)?
+  - K1: parallel checker (a) or R2-Q generalized in place (b)?
+  - K2: the field `ℚ(√d, i)` only?
+  - The new trust-base items of §23.4.
+  - Stop rules 1,190 for (1) and 1,980 for (2).
+
+### 23.7 Sign-off (lead, 2026-12-16, verbatim)
+
+> Signed off: H1(a) rational endpoints, K1(a) separate R2-K checker (R2-Q untouched), K2 ℚ(√d, i) only; the new
+> trust-base items in §23.4; stop rules 1,190 for R2-H and 1,980 for R2-K; all 12 forgeries as tests. Order: R2-H,
+> then R2-K, then A6e-2. Bring each checker diff for sign-off before merging, and tell the main session when each
+> lands so the tool's "Proved in Lean" path switches on.
+### 23.8 R2-H: build log and the checker diff for sign-off (2026-12-16)
+
+**Built** (branch `adr69-r2h`), proved, axioms `propext`, `Classical.choice`, `Quot.sound` only:
+- `Risch/Analytic/RiobooHalfQ.lean` (233 lines), the new trust base:
+  - D-PH `PosWH` and its checker `checkPosH`, with D-SH `shiftP` (the computed shift) and `wsos`;
+  - `halfLine`;
+  - D-NWH `NzWH` and `checkNzH`;
+  - D-CH `checkCondH`;
+  - D-RCH `RiobooCertQH` and `RiobooCertQH.toQ`;
+  - D-RKH `checkRiobooQH`.
+
+  Its lemmas:
+  - `evalR_shiftP`: the shift's value, `p(b ± s)`;
+  - R2H-P `checkPosH_sound`: `p > 0` on the open half-line;
+  - `checkNzH_sound`, `checkCondH_sound`, `checkRiobooQH_spec`;
+  - **R2Q-H `integrateExpr_halfQ`**.
+- `Risch/Analytic/RiobooProduceH.lean` (83 lines), untrusted: `produceQH`, `checkedQH`. The witnesses are read off the
+  shift: after `s^m`, nonnegative coefficients (even powers into `σ₀`, odd into `s·σ₁`) or a quadratic positive on `ℝ`.
+- No existing checker, definition or statement changed. R2Q-H's proof reuses `definiteQ_core`.
+
+**The checker (verbatim, the diff for sign-off).**
+```lean
+structure PosWH where
+  m : ℕ
+  w0 : PosW
+  w1 : List (ℚ × Poly ℚ)
+
+def shiftP (p : Poly ℚ) (b : ℚ) (up : Bool) : Poly ℚ :=
+  CompPoly.CPolynomial.eval₂Hom CompPoly.CPolynomial.CHom
+    (CompPoly.CPolynomial.C b + (if up then CompPoly.CPolynomial.X else -CompPoly.CPolynomial.X)) p
+
+def wsos (l : List (ℚ × Poly ℚ)) : Poly ℚ := (l.map fun x => CompPoly.CPolynomial.C x.1 * (x.2 * x.2)).sum
+
+def checkPosH (p : Poly ℚ) (b : ℚ) (up : Bool) (w : PosWH) : Bool :=
+  decide (0 < w.w0.c) && w.w0.sq.all (fun x => decide (0 ≤ x.1)) && w.w1.all (fun x => decide (0 ≤ x.1)) &&
+    decide (shiftP p b up = CompPoly.CPolynomial.X ^ w.m *
+      (CompPoly.CPolynomial.C w.w0.c + wsos w.w0.sq + CompPoly.CPolynomial.X * wsos w.w1))
+
+def halfLine (b : ℚ) (up : Bool) : Set ℝ := if up then Set.Ioi (b : ℝ) else Set.Iio (b : ℝ)
+
+structure NzWH where
+  neg : Bool
+  w : PosWH
+
+def checkNzH (p : Poly ℚ) (b : ℚ) (up : Bool) (w : NzWH) : Bool := checkPosH (if w.neg then -p else p) b up w.w
+
+def checkCondH (cd : Expr.Cond) (b : ℚ) (up : Bool) (w : NzWH) : Bool :=
+  match cd with
+  | .nonzero a => match polyOf a with
+    | some p => checkNzH p b up w
+    | none => false
+  | .logArg a => match polyOf a with
+    | some p => !w.neg && checkPosH p b up w.w
+    | none => false
+  | .expArg _ => true
+
+structure RiobooCertQH where
+  d : ℚ
+  v : Poly ℚ × Poly ℚ
+  logs : List (Poly ℚ × Poly ℚ)
+  rootW : List RootWQ
+  up : Bool
+  b : ℚ
+  nzW : List NzWH
+  condW : List NzWH
+
+def RiobooCertQH.toQ (cert : RiobooCertQH) : RiobooCertQ := ⟨cert.d, none, cert.v, cert.logs, cert.rootW, 0, 0, [], 0⟩
+
+def checkRiobooQH (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCertQH) :
+    Bool :=
+  let θ := Lvl.x n
+  let nz := nonzeroPolysQ cert.d cert.v cert.logs cert.rootW
+  decide (c.v = polyIn θ cert.v.1 / polyIn θ cert.v.2) &&
+  c.logs.length == cert.logs.length &&
+  (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyIn θ p.2.1 / polyIn θ p.2.2)) &&
+  c.roots.length == cert.rootW.length &&
+  (c.roots.zip cert.rootW).all (fun p => checkRootWQ cert.d θ p.1 p.2) &&
+  nz.length == cert.nzW.length && (nz.zip cert.nzW).all (fun p => checkNzH p.1 cert.b cert.up p.2) &&
+  e.conditions.length == cert.condW.length &&
+  (e.conditions.zip cert.condW).all (fun p => checkCondH p.1 cert.b cert.up p.2)
+```
+`checkRiobooQH` is `checkRiobooQL` (R2-Q, signed) with `checkNz`/`checkCondL` replaced by `checkNzH`/`checkCondH`. The
+generator is `x`, as R2-Q's whole-line checker.
+
+**R2Q-H (as signed, §23.2).**
+```lean
+theorem integrateExpr_halfQ (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (cert : RiobooCertQH)
+    (hk : checkRiobooQH e c cert = true) :
+    let H := realForm c (vFnQ cert.toQ id) (uFnQ c cert.toQ id) (sFnQ c cert.toQ id)
+      (fun rs α x => -atanSum (psOfQ c cert.toQ rs α) x)
+    let J := halfLine cert.b cert.up
+    (∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t) ∧
+      (∀ a ∈ J, ∀ a' ∈ J, ∫ x in a..a', realValAt x e = H a' - H a) ∧
+      ∀ t ∈ J, HasDerivAt H (realValAt t e) t
+```
+
+**Tests** (`Test/Adr69R2H.lean`, compiled `#guard`s as R2-Q's, and two theorems):
+- **Honest certificates accepted** (the producer's, checked):
+  - `1/(x² − 1)` on `(1, ∞)` and `(−∞, −1)`, a pole at each endpoint (`m = 1`);
+  - `1/((x − 1)(x² + 1))` on `(1, ∞)`, with a root sum whose roots are in `ℚ(i)`.
+- **Controls refused:**
+  - `1/(x² − 1)` on `(0, ∞)` (it contains the pole `1`);
+  - `1/(x² − 2)`, whose real roots `±√2/4` lie outside `ℚ`, so it is R2-K's case.
+- **The six forgeries of §23.5**, each near an honest witness:
+  - F1: an endpoint at a pole with `m = 0`.
+  - F2: `(x − 2)²` on `(1, ∞)`. The identity `p(1 + s) = 0 + 1·(s − 1)²` holds (a `#guard` shows it); only `0 < c`
+    refuses it.
+  - F2′ (found by the mutation run): a negative weight in `σ₀`.
+  - F3: `s² − s + 1/8`. The identity with `σ₁ = −1` holds; only the signs refuse it.
+  - F4: the side flipped.
+  - F5: `logArg (−(x + 1))` by a `neg` witness, which is accepted as a nonvanishing witness and refused for `logArg`.
+  - F6: the endpoint is not in `J` (`endpoint_not_mem`).
+- `lin_pos`: R2H-P on the honest witness. 
+
+**Statement check** (rows only, logic unchanged; `notes/research/analytic-model/adr69/stmt_r2h_apply.py`):
+- pins of the checker bodies above;
+- copies of `evalR_shiftP`, the three soundness lemmas and R2Q-H;
+- 6 controls: the `checkPosH` pin without `0 < c` (accepts F2), without the `σ₁` signs (accepts F3), `shiftP`
+  shifting the wrong way (accepts F4), `checkCondH` accepting `neg` for `logArg` (accepts F5), **R2Q-H on the closed
+  half-line** (false: the honest certificate for `1/(x² − 1)` at `b = 1`, where `x² − 1 ≠ 0` fails), and a binder
+  change;
+- path pins on `Test/Adr69R2H.lean`.
+
+`python3 scripts/test_adr69_statements.py`: "Adr69Statements negative control passed (2 positive, 77 negative
+controls; path-test statement check passed (108 statements and #guards), 3 negative controls)" (before the two
+F2′ pins were added; re-run in the gate).
+
+**Mutation** (`mutants-r2h.json`, executable mode, the checker's file and the producer with `Test/Adr69R2H.lean`):
+- **First run:** 5 of 6 caught. M6 (`checkPosH` without the `σ₀` signs) survived: no test gave `σ₀` a negative
+  weight.
+- **The fix:** forgery F2′, `1 − (x − 1)² = 1 + (−1)·s²` on `(1, ∞)`. The identity holds and only the `σ₀` signs
+  refuse it. It is added to the tests and pinned.
+- **Re-run: 6 of 6 caught, exit 0.**
+
+**Size.** ~540 lines (Risch 316, tests 101, statement rows 95, script rows 23), against the estimate 600–990 and the stop
+rule 1,190.
+
+**Checker sign-off (lead, 2026-12-16, verbatim).**
+
+> R2-H checker signed off (shiftP, wsos, checkPosH, halfLine, checkNzH, checkCondH, RiobooCertQH, checkRiobooQH, as in
+> §23.8). Run the gate (it re-runs the statement check with the F2′ pins), tell the main session when it lands, then
+> start R2-K.
+
+### 23.9 R2-K: build log and the checker diff for sign-off (2026-12-16)
+
+**Built** (branch `adr69-r2k`, on `adr69-r2h`), proved, axioms `propext`, `Classical.choice`, `Quot.sound` only:
+- `Risch/Analytic/RiobooCheckK.lean` (765 lines), the new trust base. The field layer: `smul`, `kmul`, `kpow`,
+  `kEval`, D-NS `nonSq`, D-KC `toS`/`toCK`. Then `checkRootsK`, `partAK`, `partBK`, `RootWK`, `checkRootWK`,
+  `nonzeroPolysK`, and the certificates `RiobooCertK`/`KL`/`KH` with their checkers `checkRiobooK`/`KL`/`KH`.
+  - Lemmas: `nonSq_irrational`; `toCK_injective`; **R2K-R `checkRootsK_sound`**; `sum_gaussK` (`Σ qₖ(t)·αᵏ = A(t) +
+    i·B(t)`); `evalR_qnorm`; `svalK_ne_zero`.
+  - The data and core (`definiteK_data`, `definiteK_core`): R2-Q's, with the new reading.
+  - Headlines: **R2K-I `integrateExpr_definiteK`**, **R2K-L `integrateExpr_lineK`**, **R2K-H `integrateExpr_halfK`**.
+- `Risch/Analytic/RiobooProduceK.lean`, untrusted: `produceKL`, `checkedKL`. Roots of linear and quadratic `R`, and
+  of `a(z⁴ + κ)` with `κ = μ⁴` or `4μ⁴`; `div` chains for constant `B`; positivity for constants, definite
+  quadratics, and even polynomials with nonnegative coefficients.
+- Reused unchanged: R2-Q's `checkChainQ` (chains on `(A, B)` directly), `vFnQ`/`uFnQ` (through `RiobooCertK.vq`, which
+  carries only `v` and the logs), R2-Q's and R2-H's domain checks. R2-Q is untouched (K1 (a)).
+
+**The checker (verbatim, the diff for sign-off; 127 lines).**
+```lean
+abbrev KE := (ℚ × ℚ) × (ℚ × ℚ)
+
+def smul (d : ℚ) (u v : ℚ × ℚ) : ℚ × ℚ := (u.1 * v.1 + d * (u.2 * v.2), u.1 * v.2 + u.2 * v.1)
+
+def kmul (d : ℚ) (u v : KE) : KE := (smul d u.1 v.1 - smul d u.2 v.2, smul d u.1 v.2 + smul d u.2 v.1)
+
+def kpow (d : ℚ) (u : KE) : ℕ → KE
+  | 0 => ((1, 0), (0, 0))
+  | k + 1 => kmul d (kpow d u k) u
+
+def kEval (d : ℚ) (R : Poly ℚ) (u : KE) : KE :=
+  ((List.range (R.natDegree + 1)).map fun k => (R.coeff k • (kpow d u k).1, R.coeff k • (kpow d u k).2)).sum
+
+def nonSq (d : ℚ) : Bool := decide (0 < d) && !decide (Rat.sqrt d * Rat.sqrt d = d)
+
+noncomputable def toS (d : ℚ) (u : ℚ × ℚ) : ℝ := u.1 + u.2 * Real.sqrt d
+
+noncomputable def toCK (d : ℚ) (u : KE) : ℂ := (toS d u.1 : ℂ) + (toS d u.2 : ℂ) * Complex.I
+
+def checkRootsK (d : ℚ) (R : Poly ℚ) (rts : List KE) : Bool :=
+  nonSq d && decide rts.Nodup && rts.length == R.natDegree && rts.all fun u => kEval d R u == ((0, 0), (0, 0))
+
+def partAK (d : ℚ) (qs : List (Poly ℚ)) (r : KE) : QPoly :=
+  ((List.range qs.length).map fun k =>
+    (CompPoly.CPolynomial.C (kpow d r k).1.1 * qs.getD k 0, CompPoly.CPolynomial.C (kpow d r k).1.2 * qs.getD k 0)).sum
+
+def partBK (d : ℚ) (qs : List (Poly ℚ)) (r : KE) : QPoly :=
+  ((List.range qs.length).map fun k =>
+    (CompPoly.CPolynomial.C (kpow d r k).2.1 * qs.getD k 0, CompPoly.CPolynomial.C (kpow d r k).2.2 * qs.getD k 0)).sum
+
+structure RootWK where
+  qs : List (Poly ℚ)
+  roots : List KE
+  chains : List ChainWQ
+
+def checkRootWK {n : ℕ} (d : ℚ) (θ : Lvl n) (rs : RootSumX n) (w : RootWK) : Bool :=
+  w.qs.length == rs.S.natDegree + 1 &&
+    (List.range w.qs.length).all (fun k => decide (rs.S.coeff k = polyIn θ (w.qs.getD k 0))) &&
+    checkRootsK d rs.R w.roots && w.chains.length == w.roots.length &&
+    (w.roots.zip w.chains).all fun rc => rc.1.2 == (0, 0) ||
+      (checkChainQ d (partAK d w.qs rc.1) (partBK d w.qs rc.1) rc.2).isSome
+
+def nonzeroPolysK (d : ℚ) (v : Poly ℚ × Poly ℚ) (logs : List (Poly ℚ × Poly ℚ)) (rootW : List RootWK) :
+    List (Poly ℚ) :=
+  [v.2] ++ logs.flatMap (fun w => [w.1, w.2]) ++
+    rootW.flatMap fun w => w.roots.map fun r =>
+      if r.2 = (0, 0) then qnorm d (partAK d w.qs r)
+      else qnorm d (qmul d (partAK d w.qs r) (partAK d w.qs r) + qmul d (partBK d w.qs r) (partBK d w.qs r))
+
+structure RiobooCertK where
+  d : ℚ
+  gen : Option ℕ
+  v : Poly ℚ × Poly ℚ
+  logs : List (Poly ℚ × Poly ℚ)
+  rootW : List RootWK
+  l : ℚ
+  u : ℚ
+  pts : List ℚ
+  prec : ℕ
+
+abbrev RiobooCertK.vq (cert : RiobooCertK) : RiobooCertQ :=
+  ⟨cert.d, cert.gen, cert.v, cert.logs, [], cert.l, cert.u, cert.pts, cert.prec⟩
+
+def checkRiobooK (e : Expr) {n : ℕ} (vals : List (ℕ × Lvl n)) {T : Tower n} {f : Lvl n}
+    (c : TowerIntegralCert T f) (cert : RiobooCertK) (a b : ℚ) : Bool :=
+  let θ := genElt vals cert.gen
+  let s := genExpr e vals cert.gen
+  checkGen e vals cert.gen &&
+  decide (c.v = polyIn θ cert.v.1 / polyIn θ cert.v.2) &&
+  c.logs.length == cert.logs.length &&
+  (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyIn θ p.2.1 / polyIn θ p.2.2)) &&
+  c.roots.length == cert.rootW.length &&
+  (c.roots.zip cert.rootW).all (fun p => checkRootWK cert.d θ p.1 p.2) &&
+  decide (cert.l < a ∧ a < cert.u ∧ cert.l < b ∧ b < cert.u) &&
+  checkSubdiv cert.pts cert.l cert.u &&
+  (pairs cert.pts).all (fun p =>
+    let I := Inclusion.Interval.Icc (Risch.Interval.dDown p.1 cert.prec) (Risch.Interval.dUp p.2 cert.prec)
+    (nonzeroPolysK cert.d cert.v cert.logs cert.rootW).all (fun q => noRootOn cert.prec q s p.1 p.2) &&
+    e.conditions.all (fun cd => Risch.Interval.checkRealAt cert.prec I cd) &&
+    s.conditions.all (fun cd => Risch.Interval.checkRealAt cert.prec I cd))
+
+structure RiobooCertKL where
+  d : ℚ
+  v : Poly ℚ × Poly ℚ
+  logs : List (Poly ℚ × Poly ℚ)
+  rootW : List RootWK
+  nzW : List NzW
+  condW : List NzW
+
+def RiobooCertKL.toK (cert : RiobooCertKL) : RiobooCertK := ⟨cert.d, none, cert.v, cert.logs, cert.rootW, 0, 0, [], 0⟩
+
+def checkRiobooKL (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCertKL) :
+    Bool :=
+  let θ := Lvl.x n
+  let nz := nonzeroPolysK cert.d cert.v cert.logs cert.rootW
+  decide (c.v = polyIn θ cert.v.1 / polyIn θ cert.v.2) &&
+  c.logs.length == cert.logs.length &&
+  (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyIn θ p.2.1 / polyIn θ p.2.2)) &&
+  c.roots.length == cert.rootW.length &&
+  (c.roots.zip cert.rootW).all (fun p => checkRootWK cert.d θ p.1 p.2) &&
+  nz.length == cert.nzW.length && (nz.zip cert.nzW).all (fun p => checkNz p.1 p.2) &&
+  e.conditions.length == cert.condW.length && (e.conditions.zip cert.condW).all (fun p => checkCondL p.1 p.2)
+
+structure RiobooCertKH where
+  d : ℚ
+  v : Poly ℚ × Poly ℚ
+  logs : List (Poly ℚ × Poly ℚ)
+  rootW : List RootWK
+  up : Bool
+  b : ℚ
+  nzW : List NzWH
+  condW : List NzWH
+
+def RiobooCertKH.toK (cert : RiobooCertKH) : RiobooCertK := ⟨cert.d, none, cert.v, cert.logs, cert.rootW, 0, 0, [], 0⟩
+
+def checkRiobooKH (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCertKH) :
+    Bool :=
+  let θ := Lvl.x n
+  let nz := nonzeroPolysK cert.d cert.v cert.logs cert.rootW
+  decide (c.v = polyIn θ cert.v.1 / polyIn θ cert.v.2) &&
+  c.logs.length == cert.logs.length &&
+  (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyIn θ p.2.1 / polyIn θ p.2.2)) &&
+  c.roots.length == cert.rootW.length &&
+  (c.roots.zip cert.rootW).all (fun p => checkRootWK cert.d θ p.1 p.2) &&
+  nz.length == cert.nzW.length && (nz.zip cert.nzW).all (fun p => checkNzH p.1 cert.b cert.up p.2) &&
+  e.conditions.length == cert.condW.length &&
+  (e.conditions.zip cert.condW).all (fun p => checkCondH p.1 cert.b cert.up p.2)
+```
+
+**Tests** (`Test/Adr69R2K.lean`):
+- **Accepted:**
+  - **`∫ 1/(x⁴ + 1)` on all of `ℝ`** (the producer's certificate, `d = 2`, accepted by `checkRiobooKL`);
+  - `2/(x² + 3)` re-expressed (`d = 3`);
+  - `eˣ/(e²ˣ + 1)` through the interval checker (`d = 2`, roots `((0, 0), (±1/2, 0))`), refused with `d = 1`;
+  - `z² − 1/8`'s real irrational roots `±√2/4` with `d = 2`, refused with `d = 3`.
+- **The six forgeries of §23.5**, each near an honest certificate:
+  - K1, `d = 4`. §23.5's example `(0, ½, 0, 0)` is not a formal root of `(z − 1)(z − 2)` in `ℚ[t]/(t² − 4)`. The test
+    uses that ring's zero divisors instead: `1` and `3/2 − t/4` are both formal roots, distinct, and as many as the
+    degree, yet both read as `1`. The `#guard` shows every other conjunct passes; only `nonSq` refuses.
+  - K2: `d = 0`, and `d = −1/8` with real roots disguised as imaginary (the exact root check passes).
+  - K3: a root listed twice.
+  - K3′ (found by the mutation run): a root left out.
+  - K4: the honest `x⁴ + 1` certificate with `d := 4`.
+  - K4′ (found by the mutation run): a wrong chain.
+  - K5: a polynomial whose conjugate vanishes, refused by the norm check (a completeness loss only).
+  - K6: an imaginary part `(0, 0)` reads as real (`im_zero_real`).
+
+**Statement check** (rows only, logic unchanged; `stmt_r2k_apply.py`, which extracts the pins verbatim from the
+source):
+- pins of every checker body above;
+- copies of `toCK_injective`, R2K-R, `svalK_ne_zero` and R2K-I/L/H;
+- 7 controls: `nonSq` without the square test (accepts K1), `nonSq` without `0 < d` (accepts K2), `checkRootsK`
+  without `Nodup` (accepts K3), `kmul` with `i² = +1`, `nonzeroPolysK` checking only `A`'s norm for a non-real root,
+  R2K-I with the endpoints swapped (false on `certK81`), and a binder change;
+- path pins on `Test/Adr69R2K.lean`.
+
+`python3 scripts/test_adr69_statements.py`: "Adr69Statements negative control passed (2 positive, 84 negative
+controls; path-test statement check passed (130 statements and #guards), 3 negative controls)" (before the two
+forgeries below were pinned).
+
+**Mutation** (`mutants-r2k.json`, executable mode): 
+- **First run:** 5 of 7 caught. M4 (`checkRootsK` without the count) and M7 (`checkRootWK` without the chain check)
+  survived: no test left a root out, and none gave a wrong chain.
+- **The fix:** two forgeries, both added to the tests and pinned:
+  - K3′: a root left out. `Nodup` and the root check pass; only the count refuses it.
+  - K4′: a wrong chain for `−i/2` (`θ/1` instead of `θ/−1`).
+- **Re-run: 7 of 7 caught, exit 0.**
+
+**Size.** RiobooCheckK 765, RiobooProduceK ~120, tests ~120, statement rows ~200, script rows ~30: about 1,240,
+against the estimate 1,030–1,650 and the stop rule 1,980.
+
+**Checker sign-off (lead, 2026-12-16, verbatim).**
+
+> R2-K checker signed off (field layer, nonSq, checkRootsK, partAK, partBK, checkRootWK, nonzeroPolysK, the three
+> certificate types and checkRiobooK/KL/KH, as in §23.9). Gate and merge after R2-H lands, then tell the main session
+> so the tool's 1/(x⁴+1) line flips to "Proved in Lean". Then A6e-2.

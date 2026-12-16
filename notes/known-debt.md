@@ -1101,6 +1101,19 @@ entry.
     `InfVal`, C4's residue modules) are not yet audited.
   - **Rough size:** 150–300 lines plus that audit (estimate, not designed). Suggested as a possible amendment F,
     awaiting the lead.
+- **Update (2026-12-16, amendment F scoped, `notes/decisions/0065-amendment-F-precision.md`, awaiting sign-off):**
+  the valuation bound measured on every fibre of six curves (§3): every fibre passes `checkFibreK`; number-field
+  fibres 12–16× faster (degree 10: 267 s → 22 s; the cuspidal quartic's degree 9: 140 s → 9 s, locked), fibres over
+  `x` at singular points little or not at all. Two findings recorded with it:
+  - **The `n = 5` curve's degree-18 fibre stops before precision matters:** in two light runs (60 minutes each) the
+    producer never finished `emaxOf`'s factorization of `F(α, Y)` over the degree-18 field `ℚ(α)` (`fibreC2F`
+    factors once, with the same cost). F would take its `NC` from 45 to 5, but the factorization is the bottleneck.
+  - **A sharper bound** without the factor `e` on the `F_y` part (`s ≤ v_π(N(F_y))/f_P`, from the norm–valuation
+    formula) would help fibres over singular points (the two-level curve's: 61 → about 23). Not scoped (amendment F §9).
+- **Update (2026-12-16): amendment F signed off and built** (F1–F4, C4 option (ii), (α′): fibres over `π = x`, the
+  fibre at infinity among them, keep the degree form; amendment F §11). What stays open here: the factorization
+  bottleneck on large residue fields (the `n = 5` degree-18 fibre; amendment E, G4, filed), the sharper bound above,
+  and M4's `placeQP` cost on linear fibres. The lead: debt 45 "recorded as noted; not now".
 
 ## 46. No expression front end combines several radicals into one curve for the milestone runs
 
@@ -1200,3 +1213,20 @@ entry.
   section (`omit [PerfectField K] in`, or a section of its own); then delete `ApproxF.lean` and point G2's proofs at
   `Risch.GC.K`'s lemmas (a rename: `AF.ev` → `ev`, etc.).
 - **Found by:** ADR 0065 amendment D's G2 build (2026-12-15, `notes/decisions/0065-amendment-D-places.md` §10).
+
+## 50. C4's residue readings at infinity can fail for lack of precision; nothing ties the ∞ fibre's precision to the integrand
+
+- **What:** `readInfC` (GCInt5's `resInfAt`) reads the quotient series' coefficient `K = e·(1 + S)`, where `S` comes
+  from the integrand (`infCoords`), and returns `none` unless `K < #ys`. The places it reads are `fibreC2`'s at
+  infinity (`resInfC`: `fibreC2 F S C.atInf Bi mci pX`), whose precision is chosen without reference to the integrand.
+  Measured (ADR 0065 amendment F §5.3, `~/scratch/adr65F/Inf.lean`): at today's precision, `y² = x` with `x³/x`
+  (`S = 2`) and `x⁶·y/x` (`S = 6`) read `none` at infinity, so `resZeroC` is false there although the residues at
+  infinity are zero.
+- **Where:** `Risch.GC.C4.readInfC`, `Risch.GC.C4.resInfC` (`Risch/GC/C4/Defs.lean`); `Risch.GCInt5.resInfAt`.
+- **Why it is debt:** C4's statements at infinity are iff statements (`resZeroC_iff`, `resRatC_iff`) and stay true, but
+  there is no existence lemma for a reading at infinity (as `readFin_root` gives at finite places), so `resZeroC` and
+  `resRatC` can be false negatives. Nothing outside C4 uses them yet; C5 will.
+- **Suggested fix:** `resInfC` produces the fibre at infinity at `NC_∞ = max(fibreC2's NC, e_max·(1 + S) + 1)`, and a
+  lemma states that every reading's index is then in range (amendment F's option (β)). The statements at infinity
+  that name `fibreC2 F S C.atInf Bi mci pX` change text with it.
+- **Found by:** ADR 0065 amendment F's consumer audit (2026-12-16).
