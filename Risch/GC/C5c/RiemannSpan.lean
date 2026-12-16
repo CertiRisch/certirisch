@@ -161,4 +161,34 @@ theorem xpow_elem_mem (hA : AC.checkAccept C B mc Bi mci δ = true) (j : Fin C.n
         rw [WithZero.exp_le_exp]
         exact mul_le_mul_of_nonneg_right hm (by positivity)
 
+/-! ## The elements `x^a·w_j` are independent over `F` -/
+
+lemma xF_eq_algebraMap : xF C = algebraMap (Polynomial F) (FF C) Polynomial.X := by
+  rw [xF, ← RatFunc.algebraMap_X, ← IsScalarTower.algebraMap_apply]
+
+/-- **L1c.** For any lengths `N j`, the `x^a·w_j` (`a < N j`) are linearly independent over `F`. -/
+theorem indep_xpow_elem (hA : AC.checkAccept C B mc Bi mci δ = true) (N : Fin C.n → ℕ) :
+    LinearIndependent F (fun p : (Σ j : Fin C.n, Fin (N j)) => xF C ^ (p.2 : ℕ) * B.elemR C p.1) := by
+  have hmax := accept_checkMax hA
+  simp only [checkMax, Bool.and_eq_true] at hmax
+  have hb := KR.checkMaxAt_basis hmax.1.1
+  have hli : LinearIndependent (Polynomial F) (B.elemR C) := by
+    rw [← KR.bv_eq_elem hb]; exact KR.bv_indepA hb
+  rw [Fintype.linearIndependent_iff]
+  intro g hg ⟨j, a⟩
+  let P : Fin C.n → Polynomial F := fun j => ∑ b : Fin (N j), Polynomial.C (g ⟨j, b⟩) * Polynomial.X ^ (b : ℕ)
+  have hsum : ∑ j, P j • B.elemR C j = 0 := by
+    rw [← hg, Fintype.sum_sigma]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [Finset.sum_smul]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [Algebra.smul_def, Algebra.smul_def, map_mul, map_pow, ← xF_eq_algebraMap, mul_assoc,
+      ← Polynomial.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+  have hP := (Fintype.linearIndependent_iff.1 hli) P hsum j
+  have hc := congrArg (fun q => Polynomial.coeff q (a : ℕ)) hP
+  simp only [P, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow, Polynomial.coeff_zero] at hc
+  rw [Finset.sum_eq_single a (fun b _ hb => if_neg (fun h => hb (Fin.ext h.symm)))
+    (fun h => absurd (Finset.mem_univ _) h), if_pos rfl] at hc
+  exact hc
+
 end Risch.GC.C5c
