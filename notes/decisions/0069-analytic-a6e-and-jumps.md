@@ -1330,3 +1330,18 @@ without `2πi` and E6 D-LΛ always `⊥` (`jumpLF_one`), E4 D-HB with `Y² = −
    noncomputable filter, more definitions, the same content). Recommended: (a).
 2. **A6e-E for all six entry points** (+150–300; the five others are the same proof through their siblings), or (b)
    normalized Hyp only, the others recorded as later. Recommended: (a).
+
+### 18.11 Sign-off (the lead, 2026-12-15)
+
+Verbatim:
+
+> A6e-1 signed off: definitions D-L, D-F, D-H and the 15 statements as in
+> ADR 0069 §18.2–§18.3; stop rule 4,370. §18.10: (1) keep hnz as a
+> hypothesis, but show it holds on the path tests' actual route outputs
+> and, if feasible, add a decidable check or lemma discharging it for run
+> answers (as UnitScales was for AC-3); report if that's not possible.
+> (2) State A6e-E for all six entry points. Docs-merge §18, then build.
+
+So: decision 1 is (a) with an obligation, hnz discharged on the path tests' route outputs, and a check or lemma
+discharging it for run answers if feasible (else reported); decision 2 is (a). The build goes on branch
+`adr69-a6e1-build`; its log will be §19.
