@@ -1669,3 +1669,13 @@ New files, no change to any existing checker: `Risch/Analytic/RiobooCheckQ.lean`
 types, and the statements R2Q-C/R/P/O, R2Q-I, R2Q-L); `Risch/Analytic/RiobooTrigQ.lean` (R2Q-T, composition only);
 statement-check rows in `Test/Adr69Statements.lean` and `scripts/test_adr69_statements.py` (rows only). The
 producer `RiobooProduceQ.lean` is outside the trust base (its output is re-checked).
+
+### 21.8 Sign-off (lead, 2026-12-16, verbatim)
+
+> R2-Q checker diff (ADR 0069 §21.7) signed off. Run the gate and merge;
+> then tell the main session the flagship can print as checked output (U4).
+> Note the flagship test's memory (10.3 of 12 GB) as a watch item.
+
+**Watch item.** `Test/Kernel/Adr66Trig.lean` (which holds `path_floor_checked`) measured 74.8 s and 10.3 GB
+against its budget of 300 s and 12,000 MB. Memory is the tight side (about 86% of budget). If a later change
+pushes it near the limit, split `path_floor_checked` into its own kernel file rather than raising the budget.
