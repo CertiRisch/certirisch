@@ -339,11 +339,28 @@ interactive loop:
   editing a line longer than the terminal width and moving the cursor. If it is wrong, U2r either uses a
   UTF-8-aware BSD-licensed variant (recorded with its licence) or falls back to the ASCII prompt `int> ` under
   linenoise. The result goes in the build log.
-- **Banner** (the lead, 2026-12-15): the REPL's start-up banner is generated from `assets/certirisch-avatar.png`.
-  A script, run once at build time and not by the tool at run time, renders it as text art. The output is
-  committed: Unicode half-blocks with 24-bit colour when the terminal supports it, and plain ASCII under the ASCII
-  fallback. The banner is followed by one line of help (`:help`, `:quit`). `--no-banner` and a non-terminal
-  standard input omit it.
+- **Banner** (the lead, 2026-12-15, two messages): the CertiRisch logo, in its simplified avatar version
+  (`assets/certirisch-avatar.png`), shown at REPL start.
+  - **Where it is shown:** only in the REPL, only when standard output is a terminal, never with `--no-banner`.
+  - **Inline image** where the terminal supports it. Detection is from the environment only, with no terminal
+    query:
+    - kitty's graphics protocol (`TERM=xterm-kitty` or `KITTY_WINDOW_ID`);
+    - iTerm2's inline images (`TERM_PROGRAM=iTerm.app`, also WezTerm);
+    - sixel for terminals known to support it (e.g. foot, mlterm), or when `CERTIRISCH_SIXEL=1`.
+    The image data is generated once from the PNG and stored as text assets in `Tool/assets/`:
+    - a small PNG (about 160 px square, for about 20 text rows), base64-encoded, for kitty and iTerm2, which take
+      PNG data as is;
+    - a pre-rendered sixel stream for sixel terminals.
+  - **Otherwise, a 24-bit-colour half-block version**, about 20 lines (`▀` with foreground and background
+    colours), also generated once and stored as a text asset. It is used when `COLORTERM` is `truecolor` or
+    `24bit`.
+  - **Fallback:** the one line `∫ CertiRisch vX.Y` when colour isn't available (`NO_COLOR` set, `TERM=dumb`, or no
+    24-bit colour), or `int CertiRisch vX.Y` under the ASCII fallback.
+  - **No image library at run time.** The generator script (`scripts/make_banner.py`, Pillow, run by hand when
+    the avatar changes) writes the assets, and the tool only prints stored text.
+  - A test checks that the stored assets match the generator's output for the committed avatar (its sha256 is
+    recorded in the assets' header).
+  - **Size:** +100–200 lines in U2r (detection, the three outputs, the generator, the test).
 - **Errors.** A malformed line prints the friendly error and the loop continues. No input ends the loop except
   `:quit` or end of input.
 - **Startup.** One process serves every query, so the executable's startup is paid once. Measured at U2r: the
@@ -353,6 +370,6 @@ interactive loop:
 **Tests:** scripted sessions fed on standard input: each command, `!n`, a malformed line followed by a good one, the
 ASCII prompt, and end of input.
 
-**Size:** U2r is 150–300 Lean lines plus the linenoise glue (C shim, `@[extern]` declarations, the `extern_lib`
-target: +80–150). The release total becomes **≈ 4,920–8,360** Lean lines, plus 400–800 Python and the vendored
+**Size:** U2r is 150–300 Lean lines, plus the banner (+100–200), plus the linenoise glue (C shim, `@[extern]` declarations, the `extern_lib`
+target: +80–150). The release total becomes **≈ 5,020–8,560** Lean lines, plus 400–800 Python and the vendored
 linenoise. The `extern_lib` entry is a `lakefile.toml` change, made as the lead directed (2026-12-15).
