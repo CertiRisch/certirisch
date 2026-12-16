@@ -1447,3 +1447,23 @@ removable singularity there was not excluded. The draft's checklist (§18.6 item
 definitions but not the A6e-E statement against the routed source's pointwise semantics; this is the miss. A6e-E′ and
 A6e-RE (§19.3) state the claim for the analytic integrand `cval (toK e)`, which needs only the punctured equality, and
 A6e-C needs no more. A6e-E as signed is withdrawn (never built).
+
+### 19.6 A6e-E′ and A6e-RE: built
+
+In `Risch/Analytic/HypAlong.lean`, at all six entry points: A6e-E′ `hyp_e_along`, `hypB_e_along`, `hypK_e_along`,
+`hyp_e_along_base`, `hypB_e_along_base`, `hypK_e_along_base` (conclusion `EAlong inp e J`), and A6e-RE `hyp_e_formB`,
+`hypB_e_formB`, `hypK_e_formB` (every `σ`), `hyp_e_formB_base`, `hypB_e_formB_base`, `hypK_e_formB_base` (conclusion
+`RAlong inp e J (V, T)`: a branch along `J`, `cval (toK e) = realValAt · e` on `J`, and `FormB J (cval (toK e)) V T`
+with `hnz` discharged). Pieces: `real_facts` (A5a's `kbridge` at the principal branches, `cval_toK_real`),
+`germ_y_of_sib` (an A6e-X sibling in `valField` at `M t`), `branch_exists` (`Y = c·exp(log(P/P(t₀))/2)`; `lvlFn_real`),
+`e_along_core` (the sign argument: `isOpen_punct`, the meromorphic dichotomy for `hypSrcFn Y − hypSrcFn (−Y)`, two
+applications of `IsPreconnected.subset_left_of_subset_union`), `formB_of_eAlong`.
+
+**Non-vacuity path test** (`Test/Kernel/Adr46Hyp.lean`, `path_hyp_e_along`): on the Hyp run's answer (stand-ins as in
+`path_hyp_along`), `e = 2/(x² + 1)·√(4x²/(1 − x⁴))`, `J = (1/4, 1/2)`: `e`'s conditions on `[1/4, 1/2]` by ADR 0026's
+`checkRealAt` (kernel, `kernel_condsOK`), `lvlFn PLit = 4 − 4z⁴` (`lvlFn_PLit`) nonzero there; A6e-E′ and A6e-RE hold.
+The file now takes 51.4 s / 8.5 GB (was 17.1 s / 8.0 GB; budget 300 s / 12,000 MB unchanged).
+
+Statement check: pins of `EAlong`, `RAlong`, copies of the twelve statements, 3 controls (the withdrawn pointwise
+claim as a pin perturbation, `RAlong` without its real-value clause, a binder change), path pins
+(`stmt_a6e1e_apply.py`).

@@ -18,7 +18,9 @@ Item 1 (improper integrals, §17) adds copies of I-G, I-R, I-T, 6 controls, and 
 
 Stage A6e-1 (§18) adds pins of D-L, D-F, D-H and `FormB`, copies of its fifteen built statements and of the
 `hnz` discharges and their corollaries, 9 controls, and path pins on `Test/Adr69A6e1.lean` and the three
-A7 kernel files (`path_hyp_along`, `path_hypB_along`, `path_hypK_along`).
+A7 kernel files (`path_hyp_along`, `path_hypB_along`, `path_hypK_along`). A6e-E′/A6e-RE (§19.3, signed off
+§19.5) add pins of `EAlong` and `RAlong`, copies of their twelve statements, 3 controls, and the path pins of
+`path_hyp_e_along` and `kernel_condsOK`.
 
 **The path-test statement check.** `path_check` asserts that the path tests' statements (from `theorem` to `:=`)
 and the `#guard` line occur verbatim in `Test/Adr69.lean`, exactly once. Its negative controls: `bronstein_integral`'s
@@ -184,6 +186,14 @@ PERTURB = [
      '      ((∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧\n      ∃ F : ℝ → ℂ,', '      (∃ F : ℝ → ℂ,', 'a different body'),
     ('A6e-K with σ implicit', 'hypK_along', '(σ : QF d →+* ℂ) {J : Set ℝ}', '{σ : QF d →+* ℂ} {J : Set ℝ}',
      'a binder change'),
+    ('EAlong pin with pointwise equality (the withdrawn over-claim, §19.5)', None,
+     '      hypSrcFn inp Y =ᶠ[𝓝[≠] (t : ℂ)] cval (toK e) ∧ cval (toK e) t = (realValAt t e : ℂ) := rfl',
+     '      hypSrcFn inp Y =ᶠ[𝓝 (t : ℂ)] cval (toK e) ∧ cval (toK e) t = (realValAt t e : ℂ) := rfl', 'a different body'),
+    ('RAlong pin without the real-value clause', None,
+     '    RAlong inp e J VT = ∃ Y : ℂ → ℂ, HypAlong inp.P J Y ∧ (∀ t ∈ J, cval (toK e) t = (realValAt t e : ℂ)) ∧\n',
+     '    RAlong inp e J VT = ∃ Y : ℂ → ℂ, HypAlong inp.P J Y ∧\n', 'a different body'),
+    ('A6e-RE (HypK) with σ implicit', 'hypK_e_formB', '(σ : QF o.d →+* ℂ) {J : Set ℝ}', '{σ : QF o.d →+* ℂ} {J : Set ℝ}',
+     'a binder change'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem riobooChain_exists :', 'theorem  riobooChain_exists :')]
@@ -205,6 +215,7 @@ PATHS += [(T6, s) for s in ['theorem jumpLF_nil : jumpLF [] = ⊥ :=', 'theorem 
 PATHS += [('Test/Kernel/Adr46Hyp.lean', s) for s in ['theorem path_hyp_along (prF : Risch.G0F.Route.ProducerF) (prG : Risch.GCRoute.ProducerGC) (p : XYProblem)\n    (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)\n    (r : HypResult (nq.q.toHyp s))\n    (hr6 : Risch.GCRoute.routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hyp p hp nq hq s r))))\n    (hlit : nq.q.toHyp s = qLit.toHyp s) :\n    ∃ f, r.fullCert = some f ∧ f.odd ≠ 0 ∧\n      (∀ cu ∈ hypTerms f, ∀ z : ℂ, ∃ᶠ w in 𝓝[≠] z, cu.2 w ≠ 0) ∧\n      ∀ (J : Set ℝ) (Y : ℂ → ℂ), IsOpen J → IsPreconnected J → HypAlong (nq.q.toHyp s).P J Y →\n        (∀ t ∈ J, AnalyticAt ℂ (hypSrcFn (nq.q.toHyp s) Y) t) →\n        FormB J (hypSrcFn (nq.q.toHyp s) Y) (hypV f Y) (hypTerms f) :=']]
 PATHS += [('Test/Kernel/Adr46HypB.lean', s) for s in ['theorem path_hypB_along (prF : Risch.G0F.Route.ProducerF) (prG : Risch.GCRoute.ProducerGC) (p : XYProblem)\n    (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)\n    (r : HypBResult (nq.q.toHyp s))\n    (hr6 : Risch.GCRoute.routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hypB p hp nq hq s r))))\n    (hlit : nq.q.toHyp s = qLit.toHyp s) :\n    ∃ f, r.fullCert = some f ∧ nzB f.logs ≠ [] ∧\n      ∀ (J : Set ℝ) (Y : ℂ → ℂ), IsOpen J → IsPreconnected J → HypAlong (nq.q.toHyp s).P J Y →\n        (∀ cu ∈ hypBTerms f Y, ∀ t ∈ J, ∃ᶠ w in 𝓝[≠] (t : ℂ), cu.2 w ≠ 0) ∧\n        ((∀ t ∈ J, AnalyticAt ℂ (hypSrcFn (nq.q.toHyp s) Y) t) →\n          FormB J (hypSrcFn (nq.q.toHyp s) Y) (hypBV f Y) (hypBTerms f Y)) :=']]
 PATHS += [('Test/Kernel/Adr46HypK.lean', s) for s in ['theorem path_hypK_along (prF : Risch.G0F.Route.ProducerF) (prG : Risch.GCRoute.ProducerGC) (p : XYProblem)\n    (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored) (o : HypKOffer)\n    (r : HypKResult (QF o.d) (nq.q.toHyp s))\n    (hr6 : Risch.GCRoute.routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hypK p hp nq hq s o r))))\n    (hlit : nq.q.toHyp s = qLit.toHyp s) :\n    ∃ f, r.fullCert = some f ∧ nzK f.logs ≠ [] ∧\n      ∀ (σ : QF o.d →+* ℂ) (J : Set ℝ) (Y : ℂ → ℂ), IsOpen J → IsPreconnected J →\n        HypAlong (nq.q.toHyp s).P J Y →\n        (∀ cu ∈ hypKTerms σ f Y, ∀ t ∈ J, ∃ᶠ w in 𝓝[≠] (t : ℂ), cu.2 w ≠ 0) ∧\n        ((∀ t ∈ J, AnalyticAt ℂ (hypSrcFn (nq.q.toHyp s) Y) t) →\n          FormB J (hypSrcFn (nq.q.toHyp s) Y) (hypKV σ f Y) (hypKTerms σ f Y)) :=']]
+PATHS += [('Test/Kernel/Adr46Hyp.lean', s) for s in ['theorem path_hyp_e_along (prF : Risch.G0F.Route.ProducerF) (prG : Risch.GCRoute.ProducerGC) (p : XYProblem)\n    (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)\n    (r : HypResult (nq.q.toHyp s))\n    (hr6 : Risch.GCRoute.routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hyp p hp nq hq s r))))\n    (hlit : nq.q.toHyp s = qLit.toHyp s) :\n    ∃ f, r.fullCert = some f ∧ EAlong (nq.q.toHyp s) e (Set.Ioo (1/4) (1/2)) ∧\n      RAlong (nq.q.toHyp s) e (Set.Ioo (1/4) (1/2)) fun Y => (hypV f Y, hypTerms f) :=', 'theorem kernel_condsOK : condsOK = true :=']]
 FILES = sorted({f for f, _ in PATHS})
 
 
