@@ -4653,7 +4653,7 @@ weighted by residue degrees is new and pinned.
 | **C5c-1** | D-C5c-1 (GC/K to separability; §19.2's probe has about 250 errors, mostly cascade), L0, `Curve.mapF`/`redCurve`, the headline's Lean shape elaborated with `sorry` in scratch and pinned | 500–1,200 | 1,560 |
 | **C5c-2** | L1 (Riemann on GC/K places, the `δ`-genus), L2 | 2,000–4,000 | 5,200 |
 | **C5c-3** | `redDiv` and its bridge lemma, L3 | 2,000–4,000 | 5,200 |
-| **C5c-4** | L4, L5, L6, L7 | 1,200–2,500 | 3,250 |
+| **C5c-4** | L4, L5, L6, L7; S9 (L5's per-place support facts, moved from C5c-3, §19.25) | 1,650–3,300 | 4,290 |
 | **C5c-5** | L8 (the Wronskian lemma; completeness) | 400–800 | 1,040 |
 
 Total: 6,100–12,500, inside §17.2's 6,000–13,000. C5c-1 comes first because nothing on the reduced curve elaborates
@@ -5174,3 +5174,10 @@ Re-estimate: **450–800 lines**, total 4,700–5,100, close to the stop rule.
 - (ii) **Recommended:** close C5c-3 at L3 + flatness + S10, and move S9 to C5c-5, next to L5. §19.12 lists C5c-3 as
   "`redDiv` and its bridge lemma, L3", and (a)/(b) are best stated against L5's `normCoord`/`CheckI` once those are
   fixed. C5c-3's budget then ends at about 4,300 lines, and C5c-5's estimate grows by S9's 450–800.
+
+**Decision (the lead, 2026-12-16): option (ii).** C5c-3 closes at L3, flatness and S10. S9 moves next to L5, because
+(a)/(b) are per-place facts whose exact form depends on L5's `normCoord`/`CheckI`, and the lying-over argument they
+need (above) was costed at 450–800 lines, which would bring C5c-3 close to its stop rule. **Correction:** the
+recommendation above said "C5c-5", but §19.12's table puts L5 in **C5c-4** (C5c-5 is L8). S9 therefore joins
+**C5c-4**: its estimate grows from 1,200–2,500 to **1,650–3,300**, with stop rule 3,250 → **4,290** (1.3× the upper
+end, as for the other rows). C5c-2 and C5c-3 are gated together now.
