@@ -100,7 +100,7 @@ def to_sympy(s):
 
 
 def num(v):
-    v = v.strip().replace("...", "").replace("\u2026", "")
+    v = v.strip().replace("...", "").replace("\u2026", "").rstrip(".")
     return mp.mpf(v) if "." in v else mp.mpf(sp.Rational(v))
 
 
@@ -253,6 +253,14 @@ def always_true(holds):
     return flagged
 
 
+def ended(line):
+    """A line ends a sentence: it ends with '.', but not with a bare ellipsis ('1.0762...' or '1.0762…')."""
+    t = line.rstrip()
+    if t.endswith("…") or (t.endswith("...") and not t.endswith("....")):
+        return False
+    return t.endswith(".")
+
+
 def unwrap(text):
     """Undo the tool's wrapping (ADR 0070, 2026-12-16): formula continuation lines (indented 4 or more) join the
     formula line; a 2-space note line joins the previous note line unless that one ended a sentence ('.')."""
@@ -261,7 +269,7 @@ def unwrap(text):
         if out and out[-1].startswith("∫") and l.startswith("    ") and l.strip():
             out[-1] += " " + l.strip()
         elif (out and l.startswith("  ") and not l.startswith("   ") and out[-1].startswith("  ")
-              and not out[-1].startswith("   ") and not out[-1].rstrip().endswith(".") and l.strip()):
+              and not out[-1].startswith("   ") and not ended(out[-1]) and l.strip()):
             out[-1] += " " + l.strip()
         else:
             out.append(l)
@@ -348,6 +356,10 @@ def controls():
     if unwrap(wrapped) != ("∫ f dx = a + b + c + C\n\n  Holds on x < -1.4142..., on -1.4142... < x < 1.4142..., and on x > "
                            "1.4142... (C may differ).\n  Next note.\n"):
         bad.append("unwrap did not rejoin a wrapped answer and Holds line")
+    if unwrap("  Holds on x < 1.0762... and on\n  x > 1.0762....\n") != "  Holds on x < 1.0762... and on x > 1.0762....\n":
+        bad.append("unwrap stopped at an ellipsis inside a wrapped Holds line")
+    if unwrap("  Holds on x < 1.0762...\n  and on x > 2.\n") != "  Holds on x < 1.0762... and on x > 2.\n":
+        bad.append("unwrap stopped at a line ending in an ellipsis")
     if unwrap("  One note.\n  Another note.\n") != "  One note.\n  Another note.\n":
         bad.append("unwrap joined two separate notes (control)")
     if holds_clauses("Holds on x < 0 and on banana.") is not None:
