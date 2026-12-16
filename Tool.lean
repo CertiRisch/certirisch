@@ -11,6 +11,8 @@ import Tool.Latex
 import Tool.Rioboo
 import Tool.SelfCheck
 import Tool.QuarticSplit
+import Tool.Trig
+import Tool.TrigBack
 import Tool.Run
 import Tool.BuildInfo
 import Tool.Coverage

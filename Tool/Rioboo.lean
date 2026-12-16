@@ -328,4 +328,35 @@ def certify (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCer
   if c.roots.isEmpty then none else
   [wholeLine e c v whole].findSome? id
 
+/-- `u` with `√d` folded in when `d` is a rational square (`ℚ(√1) = ℚ`: the certificate may use `d = 1`). -/
+def foldSq (d : ℚ) (u : QD) : QD :=
+  let r := mkRat (Int.sqrt d.num) (Nat.sqrt d.den)
+  if 0 ≤ d && r * r == d then (u.1 + u.2 * r, 0) else u
+
+/-- **The period over `π`** (U4): the change of the real form `H` from `t = −∞` to `t = +∞`, divided by `π`. Only
+the arctangents change (`trig_period_rioboo`): `c·arctan P` changes by `c·π·oddSign P` (the sign of `P`'s leading
+coefficient when its degree is odd, else `0`). With the field's `d`. -/
+def periodOverPi (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) : Option (ℚ × QD) :=
+  (checked e c).map fun cert =>
+    let fl (q : ℚ) : Float := Float.ofInt q.num / Float.ofNat q.den
+    let sgn (u : QD) : ℚ := let v := fl u.1 + fl u.2 * Float.sqrt (fl cert.d); if v > 0 then 1 else if v < 0 then -1 else 0
+    let tot := (rootTerms cert).foldl (fun acc t =>
+      if t.kind != "atan" then acc else
+      let P := trim t.arg
+      if P.size % 2 == 0 then   -- odd degree (size = degree + 1)
+        let s := sgn P[P.size - 1]!
+        (acc.1 + s * t.coef.1, acc.2 + s * t.coef.2)
+      else acc) ((0 : ℚ), (0 : ℚ))
+    (cert.d, foldSq cert.d tot)
+
+/-- The term `c·arctan(t)` of the real form (argument exactly the variable, `c` rational), if there is one: `c` and
+the term's text as `rootText` prints it in `ŧ` (U4's simplification `c·arctan(tan y) + c·π·⌊…⌋ = c·y`). -/
+def rationalAtanT (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) : Option (ℚ × String) :=
+  (checked e c).bind fun cert =>
+    let ts := ordered cert.d (rootTerms cert)
+    let txts := rootText cert "ŧ"
+    ((ts.zip txts).find? fun (t, _) => t.kind == "atan" && trim (t.arg.map (foldSq cert.d)) == #[(0, 0), (1, 0)] &&
+        (foldSq cert.d t.coef).2 == 0).map
+      fun (t, (neg, txt)) => ((foldSq cert.d t.coef).1, (if neg then "- " else "+ ") ++ txt)
+
 end Risch.Tool.Rioboo

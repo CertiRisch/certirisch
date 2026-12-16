@@ -9,6 +9,8 @@ import Tool.Latex
 import Tool.Rioboo
 import Tool.SelfCheck
 import Tool.QuarticSplit
+import Tool.Trig
+import Tool.TrigBack
 import Tool.BuildInfo
 import Lean.Data.Json
 
@@ -349,6 +351,156 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
         Json.arr #[Json.str (toString q), Json.str (printExpr (toExpr n g u))]).toArray),
       ("root_sum_terms", Json.arr ((c.roots.map (rootSumText g)).map Json.str).toArray)] }
 
+/-- `w` written for the placeholder variable `ŧ` in a printed formula: `2ŧ` becomes `2·tan(x/2)`. -/
+def substVar (txt w : String) : String := Id.run do
+  let mut out := ""
+  let mut prev : Char := ' '
+  for c in txt.toList do
+    if c == 'ŧ' then
+      out := out ++ (if prev.isDigit || prev == ')' then "·" else "") ++ w
+    else out := out.push c
+    prev := c
+  return out
+
+/-- `r·v` written as in textbooks: `x`, `2x`, `x/2`, `3x/2`, `−x/2`. -/
+def linText (r : ℚ) (v : String) : String :=
+  let a := r.num.natAbs
+  let core := (if a == 1 then v else s!"{a}{v}") ++ (if r.den == 1 then "" else s!"/{r.den}")
+  if r < 0 then "−" ++ core else core
+
+/-- `c·π` as text, `c` printed by `qdExpr` (`2/√3` → `2π/√3`, `3/4` → `3π/4`, `1` → `π`). -/
+def piText (cs0 : String) : String :=
+  let cs := if cs0.startsWith "(" && cs0.endsWith ")" then ((cs0.drop 1).dropEnd 1).toString else cs0
+  match cs.splitOn "/" with
+  | [n] => if n == "1" then "π" else if n.any (· == '√') then s!"{n}·π" else s!"{n}π"
+  | [n, d] =>
+    let num := if n == "1" then "π" else if n.any (· == '√') then s!"{n}·π" else s!"{n}π"
+    s!"({num}/{d})"
+  | _ => s!"({cs})·π"
+
+/-- **U4: a trigonometric input** through the library's trig route (`routeTrig3`, no producers). The answer on a
+rational `e_t` whose real form is certified on the whole line is printed as `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`
+(`trig_floor`). -/
+def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List String) : Outcome :=
+  let base : Outcome :=
+    { input := s
+      readAs := some (srcText src)
+      readNotes := readClauses v params reserved
+      route := "routeTrig3"
+      verdict := ""
+      var := v
+      integrand := some (srcText src) }
+  let scope := "Trigonometric input in this version: sin, cos, tan, cot, sec and csc of a rational multiple of " ++
+    s!"{v}, combined with + − × ÷ and integer powers (no {v} outside them)."
+  if !params.isEmpty then
+    { base with
+      verdict := "unsupported"
+      plainReason := some "Symbolic constants with trigonometric functions are not in this version."
+      reason := some "trig with parameters" } else
+  match Trig.lowerK v src with
+  | .error u =>
+    { base with
+      verdict := "unsupported"
+      plainReason := some (unsupportedPlain s u)
+      reason := some u.msg }
+  | .ok e =>
+  match Risch.Trig.routeTrig3 Trig.noPr Trig.noPr2 e with
+  | .noRoute =>
+    { base with
+      verdict := "unsupported"
+      plainReason := some scope
+      reason := some "toTrig: no trig problem" }
+  | .routed p _ r =>
+    match r.verdict with
+    | some false =>
+      { base with
+        verdict := "notElementary"
+        notes := [Explain.notElemShort, Explain.provedShort]
+        main := some rTrigNE }
+    | none =>
+      { base with
+        verdict := "refused"
+        plainReason := some Explain.internal
+        reason := some "the trig route gave no verdict" }
+    | some true =>
+      let notShown : Outcome :=
+        { base with
+          verdict := "unsupported"
+          plainReason := some ("This integral has an elementary antiderivative (proved in Lean), but this version " ++
+            "cannot print it yet.")
+          reason := some "trig: answer shape not printed"
+          main := some rTrigInt }
+      match r with
+      | .base (.base (.direct (.ran _ o _ (.integral c _)))) =>
+        if o.n != 0 || p.q ≤ 0 then notShown else
+        let tOut := integralOutcome { base with var := "ŧ" } "ŧ" p.et o.T o.top c
+        -- the real form is continuous on ℝ: certified on the whole line, or with no root sums at all and holding
+        -- for every real t
+        let whole := (tOut.main.map (·.thm)) == some rLineQ.thm ||
+          (c.roots.isEmpty && tOut.holds == "Holds for every real ŧ.")
+        let perO : Option (ℚ × Rioboo.QD) := if c.roots.isEmpty then some (1, (0, 0)) else Rioboo.periodOverPi p.et c
+        match tOut.display, perO with
+        | some H, some (d, per) =>
+          if !whole then
+            { notShown with plainReason := some ("This integral has an elementary antiderivative (proved in Lean), " ++
+              "but this version prints trigonometric answers only for integrands defined on the whole real line.") }
+          else
+          let half := linText (p.q / 2) v
+          let tanT := s!"tan({half})"
+          let qx := linText p.q v
+          -- the rational part back in sin and cos of multiples of qx, when its denominator is a power of 1 + t²
+          -- (checked numerically; otherwise it stays in tan(qx/2))
+          let Vx := toExpr o.n (gensOf o.T) c.v
+          let Vtxt := printReal [] Vx "ŧ"
+          let H : String := match ratFn Vx with
+            | some (N, D) =>
+              match TrigBack.back N D with
+              | some f =>
+                if Vtxt == "0" || !H.startsWith Vtxt || !TrigBack.check Vx f then H else
+                let rest := (H.drop Vtxt.length).toString.trimAscii.toString
+                let trigT := TrigBack.text f (fun r => linText r v) p.q
+                if f.terms.isEmpty then (if rest.startsWith "+ " then (rest.drop 2).toString else rest)
+                else if rest == "" then trigT else trigT ++ " " ++ rest
+              | none => H
+            | none => H
+          -- `c·arctan(t) + c·π·⌊…⌋ = c·(q/2)·x` exactly (`arctan(tan y) + π·⌊(2y + π)/(2π)⌋ = y` where `cos y ≠ 0`)
+          let atanT := (Rioboo.rationalAtanT p.et c)
+          let (H, per) := match atanT with
+            | some (cq, txt) =>
+              if per.2 == 0 then
+                let rest := (H.replace txt "").trimAscii.toString
+                let rest := if rest.startsWith "+ " then (rest.drop 2).toString else rest
+                let lin := cq * p.q / 2
+                let lin1 := (linText |lin| v)
+                let linS := (if lin < 0 then "− " else "+ ") ++ lin1
+                -- the linear term first, as in textbooks
+                let _ := linS
+                let first := if lin < 0 then "−" ++ lin1 else lin1
+                let restS := if rest == "" then "" else
+                  if rest.startsWith "−" then " − " ++ (rest.drop 1).toString
+                  else if rest.startsWith "- " || rest.startsWith "+ " then " " ++ rest else " + " ++ rest
+                (first ++ restS, (per.1 - cq, per.2))
+              else (H, per)
+            | none => (H, per)
+          let perTxt : Option String :=
+            if per == (0, 0) then none else
+            match Rioboo.qdExpr d per with
+            | some (neg, ce) =>
+              some ((if neg then "− " else "+ ") ++ piText (printFamiliar ce v) ++ s!"·⌊({qx} + π)/(2π)⌋")
+            | none => none
+          { base with
+            verdict := "integral"
+            display := some (substVar H tanT ++ (perTxt.map (" " ++ ·)).getD "")
+            checked := true
+            holds := s!"Holds for every real {v}."
+            notes := [s!"Where tan({half}) is undefined (cos({half}) = 0), the formula's value is its limit; " ++
+                "the ⌊…⌋ term keeps it continuous.",
+              Explain.provedShort]
+            main := some rTrigFloor
+            also := [rTrigInt] }
+        | _, _ => notShown
+      | _ => notShown
+
 /-- The run, before the refusals are folded into one verdict. -/
 def runCore (s : String) : Outcome :=
   let srcOr (e : Expr) (v : String) : String :=
@@ -369,6 +521,13 @@ def runCore (s : String) : Outcome :=
       verdict := "parseError"
       reason := some m
       plainReason := some s!"I could not read that: {m}." }
+  | .error (pa, .inl (.trig _)) =>
+    match parseD s, pa with
+    | .ok (src, _), some p => trigOutcome s src (p.var.getD "x") p.params p.reserved
+    | _, _ =>
+      { input := s
+        verdict := "parseError"
+        plainReason := some "I could not read that." }
   | .error (pa, .inl u) =>
     let ra : Option (String × List String) := match pa, parse s with
       | some p, .ok src => some (srcText src, readClauses (p.var.getD "x") p.params p.reserved)
