@@ -22,6 +22,12 @@ A7 kernel files (`path_hyp_along`, `path_hypB_along`, `path_hypK_along`). A6e-E�
 §19.5) add pins of `EAlong` and `RAlong`, copies of their twelve statements, 3 controls, and the path pins of
 `path_hyp_e_along` and `kernel_condsOK`.
 
+Stage R2-Q (§20, signed off §20.6) adds pins of its checkers' definitions (`qmul`, `qnorm`, `toRd`,
+`checkChainQ`, `dmul`, `dpow`, `dEval`, `toCd`, `checkRootsQ`, `partAQ`, `partBQ`, `nonzeroPolysQ`,
+`checkRootWQ`, `checkRiobooQ`, `checkPos`, `checkNz`, `polyOf`, `checkCondL`, `RiobooCertQL.toQ`,
+`checkRiobooQL`), copies of its soundness lemmas and of R2Q-I, R2Q-L, R2Q-T, 10 controls, and path pins on
+`Test/Adr69R2Q.lean` (its `#guard`s) and `path_floor_checked`.
+
 **The path-test statement check.** `path_check` asserts that the path tests' statements (from `theorem` to `:=`)
 and the `#guard` line occur verbatim in `Test/Adr69.lean`, exactly once. Its negative controls: `bronstein_integral`'s
 value changed, `path_rioboo_of`'s value changed, and the `#guard` dropped must each fail it. Stage R2 adds rows
@@ -194,6 +200,35 @@ PERTURB = [
      '    RAlong inp e J VT = ∃ Y : ℂ → ℂ, HypAlong inp.P J Y ∧\n', 'a different body'),
     ('A6e-RE (HypK) with σ implicit', 'hypK_e_formB', '(σ : QF o.d →+* ℂ) {J : Set ℝ}', '{σ : QF o.d →+* ℂ} {J : Set ℝ}',
      'a binder change'),
+    ('checkChainQ pin: div without the norm check (accepts a divisor with zero image: d = 4, 2 − √4)', None,
+     'checkChainQ d A B (.div P) = if qnorm d B ≠ 0 ∧ A = qmul d P B then some [P] else none := rfl',
+     'checkChainQ d A B (.div P) = if A = qmul d P B then some [P] else none := rfl', 'a different body'),
+    ('checkRootsQ pin without 0 < d', None,
+     '    (decide (0 < d) && decide rts.Nodup && rts.length == R.natDegree',
+     '    (decide rts.Nodup && rts.length == R.natDegree', 'a different body'),
+    ('dmul pin with (√d·i)² = +d', None,
+     'dmul d u v = (u.1 * v.1 - d * (u.2 * v.2), u.1 * v.2 + u.2 * v.1) := rfl',
+     'dmul d u v = (u.1 * v.1 + d * (u.2 * v.2), u.1 * v.2 + u.2 * v.1) := rfl', 'a different body'),
+    ('checkPos pin without 0 < c (would certify x² ≠ 0)', None,
+     '    (decide (0 < w.c) && w.sq.all (fun x => decide (0 ≤ x.1)) &&',
+     '    (decide (0 ≤ w.c) && w.sq.all (fun x => decide (0 ≤ x.1)) &&', 'a different body'),
+    ('polyOf pin reading an inverse', None, 'example (a : Expr) : polyOf (.inv a) = none := rfl',
+     'example (a : Expr) : polyOf (.inv a) = (polyOf a).map fun p => p := rfl', 'a different body'),
+    ('checkCondL pin accepting a negated witness for logArg', None,
+     '    match polyOf a with | some p => !w.neg && checkPos p w.w | none => false := rfl',
+     '    match polyOf a with | some p => checkNz p w | none => false := rfl', 'a different body'),
+    ('nonzeroPolysQ pin without d (A² + B′² instead of A² + d·B′²)', None,
+     '        else partAQ d w.qs r * partAQ d w.qs r + CompPoly.CPolynomial.C d * (partBQ d w.qs r * partBQ d w.qs r) := rfl',
+     '        else partAQ d w.qs r * partAQ d w.qs r + partBQ d w.qs r * partBQ d w.qs r := rfl', 'a different body'),
+    ('R2Q-I with the endpoints swapped on the right (false on cert81: ∫₋₁¹ eˣ/(e²ˣ + 1) > 0)',
+     'integrateExpr_definiteQ',
+     ['(gFn e o.vals cert.gen x)) b -\n', '(gFn e o.vals cert.gen x)) a :=\n'],
+     ['(gFn e o.vals cert.gen x)) a -\n', '(gFn e o.vals cert.gen x)) b :=\n'], 'a false statement'),
+    ('R2Q-T with 2π (false on path_floor_checked: Lp − Lm = 2π/√3, the sum is 2/√3)', 'trig_floor_checked',
+     '        Lp - Lm = Real.pi * (c.roots.map fun rs => ∑ α ∈ rootsC rs,',
+     '        Lp - Lm = 2 * Real.pi * (c.roots.map fun rs => ∑ α ∈ rootsC rs,', 'a false statement'),
+    ('R2Q-L with cert implicit', 'integrateExpr_lineQ', '(cert : RiobooCertQL)', '{cert : RiobooCertQL}',
+     'a binder change'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem riobooChain_exists :', 'theorem  riobooChain_exists :')]
@@ -216,6 +251,9 @@ PATHS += [('Test/Kernel/Adr46Hyp.lean', s) for s in ['theorem path_hyp_along (pr
 PATHS += [('Test/Kernel/Adr46HypB.lean', s) for s in ['theorem path_hypB_along (prF : Risch.G0F.Route.ProducerF) (prG : Risch.GCRoute.ProducerGC) (p : XYProblem)\n    (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)\n    (r : HypBResult (nq.q.toHyp s))\n    (hr6 : Risch.GCRoute.routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hypB p hp nq hq s r))))\n    (hlit : nq.q.toHyp s = qLit.toHyp s) :\n    ∃ f, r.fullCert = some f ∧ nzB f.logs ≠ [] ∧\n      ∀ (J : Set ℝ) (Y : ℂ → ℂ), IsOpen J → IsPreconnected J → HypAlong (nq.q.toHyp s).P J Y →\n        (∀ cu ∈ hypBTerms f Y, ∀ t ∈ J, ∃ᶠ w in 𝓝[≠] (t : ℂ), cu.2 w ≠ 0) ∧\n        ((∀ t ∈ J, AnalyticAt ℂ (hypSrcFn (nq.q.toHyp s) Y) t) →\n          FormB J (hypSrcFn (nq.q.toHyp s) Y) (hypBV f Y) (hypBTerms f Y)) :=']]
 PATHS += [('Test/Kernel/Adr46HypK.lean', s) for s in ['theorem path_hypK_along (prF : Risch.G0F.Route.ProducerF) (prG : Risch.GCRoute.ProducerGC) (p : XYProblem)\n    (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored) (o : HypKOffer)\n    (r : HypKResult (QF o.d) (nq.q.toHyp s))\n    (hr6 : Risch.GCRoute.routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hypK p hp nq hq s o r))))\n    (hlit : nq.q.toHyp s = qLit.toHyp s) :\n    ∃ f, r.fullCert = some f ∧ nzK f.logs ≠ [] ∧\n      ∀ (σ : QF o.d →+* ℂ) (J : Set ℝ) (Y : ℂ → ℂ), IsOpen J → IsPreconnected J →\n        HypAlong (nq.q.toHyp s).P J Y →\n        (∀ cu ∈ hypKTerms σ f Y, ∀ t ∈ J, ∃ᶠ w in 𝓝[≠] (t : ℂ), cu.2 w ≠ 0) ∧\n        ((∀ t ∈ J, AnalyticAt ℂ (hypSrcFn (nq.q.toHyp s) Y) t) →\n          FormB J (hypSrcFn (nq.q.toHyp s) Y) (hypKV σ f Y) (hypKTerms σ f Y)) :=']]
 PATHS += [('Test/Kernel/Adr46Hyp.lean', s) for s in ['theorem path_hyp_e_along (prF : Risch.G0F.Route.ProducerF) (prG : Risch.GCRoute.ProducerGC) (p : XYProblem)\n    (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)\n    (r : HypResult (nq.q.toHyp s))\n    (hr6 : Risch.GCRoute.routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hyp p hp nq hq s r))))\n    (hlit : nq.q.toHyp s = qLit.toHyp s) :\n    ∃ f, r.fullCert = some f ∧ EAlong (nq.q.toHyp s) e (Set.Ioo (1/4) (1/2)) ∧\n      RAlong (nq.q.toHyp s) e (Set.Ioo (1/4) (1/2)) fun Y => (hypV f Y, hypTerms f) :=', 'theorem kernel_condsOK : condsOK = true :=']]
+T7 = 'Test/Adr69R2Q.lean'
+PATHS += [(T7, s) for s in ['#guard chkQ e81 cert81 (-1) 1', '#guard chkQ e81 cert81d4 (-1) 1', '#guard !chkQ e81 { cert81 with d := 0 } (-1) 1', '#guard !chkQ e81 { cert81 with d := -1 } (-1) 1', '#guard !chkQ e81 { cert81 with rootW := [{ rw81 with roots := [(0, 1/2), (0, 1/2)] }] } (-1) 1', '#guard !chkQ e81 { cert81 with rootW := [{ rw81 with roots := [(0, 1/2), (0, -1)] }] } (-1) 1', '#guard !chkQ e81 { cert81 with rootW := [rw81d4] } (-1) 1', "#guard !chkQ e81 { cert81 with rootW := [{ rw81 with chains := [.div (X', 0), .div (-X', 0)] }] } (-1) 1", '#guard chkQL etCos certCos', '#guard !chkQL etCos { certCos with d := 1 }', "#guard !chkQL etCos { certCos with nzW := [⟨false, ⟨1, []⟩⟩, ⟨false, ⟨2, [(1, X')]⟩⟩, ⟨false, ⟨3, [(1, X')]⟩⟩] }", "#guard !chkQL etCos { certCos with condW := [⟨false, ⟨4, [(1, X')]⟩⟩] }", '#guard !chkQL etCos { certCos with condW := [] }', '#guard !chkQL e81 { certCos with d := 1, rootW := [rw81], nzW := [], condW := [] }', "#guard (checkChainQ 4 (0, 0) (c' 2, c' (-1)) (.div (0, 0))).isNone", "#guard (checkChainQ 3 (0, 0) (c' 2, c' (-1)) (.div (0, 0))).isSome", "#guard !checkPos (X' * X') ⟨0, [(1, X')]⟩", "#guard !checkPos (c' 1 - X' * X') ⟨1, [(-1, X')]⟩", "#guard checkPos (X' * X' + c' 1) ⟨1, [(1, X')]⟩", '#guard (polyOf (.inv .x)).isNone', '#guard !checkCondL (.nonzero (.inv .x)) ⟨false, ⟨1, []⟩⟩', "#guard !checkCondL (.logArg (.add (.mul .x .x) (.rat 1))) ⟨true, ⟨1, [(1, X')]⟩⟩", "#guard checkCondL (.logArg (.add (.mul .x .x) (.rat 1))) ⟨false, ⟨1, [(1, X')]⟩⟩", '#guard (prodQL etCos).isSome', '#guard (prodQL e81).isNone']]
+PATHS += [(T4, s) for s in ['theorem path_floor_checked : ∃ (p : TrigProblem) (_ : toTrig eCos = some p) (rc : RepCert) (o : RepOut)\n    (h : repOf p.et rc = .ok o) (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)\n    (_ : routeExpr3 pr0 pr20 p.et = .base (.base (.direct (.ran rc o h (.integral c hc))))),\n    checkRiobooQL p.et c certCos = true ∧\n    let H :=', 'theorem chkQL_ok : chkQL = true :=']]
 FILES = sorted({f for f, _ in PATHS})
 
 
