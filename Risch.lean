@@ -823,6 +823,7 @@ import Risch.GC.C5c.RedL4C2
 import Risch.GC.C5c.RedL4C3
 import Risch.GC.C5c.Torsion
 import Risch.GC.C5c.NonWeierP
+import Risch.GC.C5c.BranchA
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
