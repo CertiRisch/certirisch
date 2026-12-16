@@ -1110,6 +1110,10 @@ entry.
     factors once, with the same cost). F would take its `NC` from 45 to 5, but the factorization is the bottleneck.
   - **A sharper bound** without the factor `e` on the `F_y` part (`s ≤ v_π(N(F_y))/f_P`, from the norm–valuation
     formula) would help fibres over singular points (the two-level curve's: 61 → about 23). Not scoped (amendment F §9).
+- **Update (2026-12-16): amendment F signed off and built** (F1–F4, C4 option (ii), (α′): fibres over `π = x`, the
+  fibre at infinity among them, keep the degree form; amendment F §11). What stays open here: the factorization
+  bottleneck on large residue fields (the `n = 5` degree-18 fibre; amendment E, G4, filed), the sharper bound above,
+  and M4's `placeQP` cost on linear fibres. The lead: debt 45 "recorded as noted; not now".
 
 ## 46. No expression front end combines several radicals into one curve for the milestone runs
 
