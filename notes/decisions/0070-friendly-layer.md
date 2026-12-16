@@ -339,6 +339,11 @@ interactive loop:
   editing a line longer than the terminal width and moving the cursor. If it is wrong, U2r either uses a
   UTF-8-aware BSD-licensed variant (recorded with its licence) or falls back to the ASCII prompt `int> ` under
   linenoise. The result goes in the build log.
+- **Banner** (the lead, 2026-12-15): the REPL's start-up banner is generated from `assets/certirisch-avatar.png`.
+  A script, run once at build time and not by the tool at run time, renders it as text art. The output is
+  committed: Unicode half-blocks with 24-bit colour when the terminal supports it, and plain ASCII under the ASCII
+  fallback. The banner is followed by one line of help (`:help`, `:quit`). `--no-banner` and a non-terminal
+  standard input omit it.
 - **Errors.** A malformed line prints the friendly error and the loop continues. No input ends the loop except
   `:quit` or end of input.
 - **Startup.** One process serves every query, so the executable's startup is paid once. Measured at U2r: the
