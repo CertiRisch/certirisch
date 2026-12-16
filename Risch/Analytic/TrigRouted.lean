@@ -1,0 +1,300 @@
+import Risch.Analytic.HypAlong
+import Risch.Analytic.TrigCross
+
+namespace Risch.Trig
+
+open Risch Risch.Build Risch.M2I Risch.G0 Risch.G0K Risch.Route
+open scoped Differential
+
+universe u
+
+variable {L : Type u} [Field L] [Differential L]
+
+theorem toTrig_sound_rad (σ : QI →+* L)
+    (hσ : ∀ c : QI, (σ c)′ = 0) (S : ExpLog L) (X : L) (hX : X′ = 1) (e : ExprK QI)
+    (hdef : e.Defined σ S X) (p : TrigProblem) (hp : toTrig e = some p) :
+    σ (ι * (p.q : QI)) * X ∈ S.A ∧
+    let u := uOf σ S X p.q
+    let t := tOf σ u
+    u ≠ 0 ∧ u + 1 ≠ 0 ∧ t′ = ((p.q / 2 : ℚ) : L) * (1 + t ^ 2) ∧ t′ ≠ 0 ∧
+    p.et.Defined S t ∧ e.eval σ S X = t′ * p.et.eval S t ∧
+    (lvlExpr p.aT).eval S t = ((radicandK e).getD (.cst 1)).eval σ S X ∧
+    p.et = etOf p.aT p.terms := by
+  have _ : CharZero L := charZero_of_sigma σ
+  simp only [toTrig, Option.bind_eq_bind, Option.bind_eq_some_iff] at hp
+  obtain ⟨q, hq, s, hs, hp⟩ := hp
+  -- `q` is a trig node's exponent: `σ(i·q)·X ∈ S.A`
+  obtain ⟨hqmem, -⟩ := chooseQ_spec hq
+  obtain ⟨s0, hs0, hs0q⟩ := List.mem_filterMap.mp hqmem
+  obtain ⟨a0, rfl, hlin0, hq0⟩ := trigNode?_spec hs0q
+  have hA : σ (ι * (q : QI)) * X ∈ S.A := by
+    have := (ExprK.defined_of_mem_subterms hs0 hdef).2
+    rwa [linK_eval σ S X a0 _ _ hlin0, map_zero, add_zero] at this
+  obtain ⟨hu0, hu1, ht', ht'0, -, -, hmob⟩ := uOf_tOf σ hσ S X hX hq0 hA
+  -- transcendence of `u` and `t`, and the evaluations
+  have hu' : (uOf σ S X q)′ ≠ 0 := by
+    rw [uOf_deriv σ hσ S X hX hA]
+    exact mul_ne_zero (mul_ne_zero (sigma_iota_ne_zero σ) (Rat.cast_ne_zero.mpr hq0)) hu0
+  have htU := eval₂_ne_zero_of_deriv σ hσ hu'
+  have htK := eval₂_ne_zero_of_deriv σ hσ ht'0
+  have htQ := eval₂_ne_zero_of_deriv (Rat.castHom L) (fun c => by
+    change ((c : ℚ) : L)′ = 0
+    rw [← map_ratCast σ c]
+    exact hσ _) ht'0
+  set u := uOf σ S X q with hu
+  set t := tOf σ u with ht
+  set φ := evK σ u htU with hφ
+  have hφx : φ (LvlK.x 0) = uOf σ S X q := evK_x σ u htU
+  have hφc : ∀ c, φ (LvlK.const c) = σ c := evK_const σ u htU
+  -- the radicand: its value is in `P` and is `φ aK`; `aT` reads it at `t`
+  have key : ∀ (Aexp : ExprK QI) (aK : LvlK QI 0) (aT : Lvl 0),
+      Aexp.eval σ S X ∈ S.P → φ aK = Aexp.eval σ S X → realQ (toT aK) = some aT →
+      nf q Aexp e = some s →
+      ∀ terms : List (ℚ × Lvl 0),
+        List.mapM (fun p => (realQ (toT p.2 * invTp q)).bind fun a => some (p.1, a)) s =
+          some terms →
+      (etOf aT terms).Defined S t ∧ e.eval σ S X = t′ * (etOf aT terms).eval S t ∧
+        (lvlExpr aT).eval S t = Aexp.eval σ S X := by
+    intro Aexp aK aT hP hφA haT hs terms hterms
+    obtain ⟨hok, heval⟩ := nf_sound hq0 hA φ hφx hφc e s hs hdef
+    have hAT : evK (Rat.castHom L) t htQ aT = Aexp.eval σ S X := by
+      rw [realQ_eval σ htK htQ haT, evK_toT σ htU htK hmob, ← hφA]
+    have hR : List.Forall₂ (fun a b => b.1 = a.1 ∧ t′ * evK (Rat.castHom L) t htQ b.2 = φ a.2)
+        s terms := (mapM_forall₂ _ s terms hterms).imp (fun {a b} h => by
+      obtain ⟨g, hg, hb⟩ := Option.bind_eq_some_iff.mp h
+      cases hb
+      refine ⟨rfl, ?_⟩
+      change t′ * evK (Rat.castHom L) t htQ g = φ a.2
+      rw [realQ_eval σ htK htQ hg, map_mul, evK_toT σ htU htK hmob, evK_invTp, ht']
+      have h1t : 1 + t ^ 2 ≠ 0 := by
+        intro h0; rw [h0, mul_zero] at ht'; exact ht'0 ht'
+      have hq2 : ((q / 2 : ℚ) : L) * ((2 / q : ℚ) : L) = 1 := by
+        rw [← Rat.cast_mul, div_mul_div_comm, mul_comm q 2, div_self (by positivity), Rat.cast_one]
+      calc _ = (((q / 2 : ℚ) : L) * ((2 / q : ℚ) : L)) * φ a.2 * ((1 + t ^ 2) / (1 + t ^ 2)) := by
+            ring
+        _ = φ a.2 := by rw [hq2, div_self h1t]; ring)
+    obtain ⟨h1, h2⟩ := etOf_sound S htQ φ (t′) aT hAT hP s terms hR hok.1 (.rat 0) trivial
+    refine ⟨h1, ?_, (lvlExpr_spec S htQ aT).2.trans hAT⟩
+    have h2' : t′ * (etOf aT terms).eval S t = tval φ (wA σ S X Aexp) s := by
+      rw [etOf, h2]; simp [Expr.eval]
+    rw [h2', heval]
+  rcases hr : radicandK e with _ | a
+  · simp only [hr, Option.pure_def, Option.bind_eq_some_iff] at hp
+    obtain ⟨aK, haK, aT, haT, terms, hterms, hp⟩ := hp
+    cases haK
+    cases hp
+    simp only [hr, Option.getD_none] at hs
+    simp only [Option.getD_none]
+    refine ⟨hA, hu0, hu1, ht', ht'0, ?_⟩
+    refine (fun h => ⟨h.1, h.2.1, h.2.2, by trivial⟩) (key (.cst 1) 1 aT ?_ ?_ haT hs terms hterms)
+    · rw [ExprK.eval, map_one, ← S.E_zero]; exact S.E_mem _ S.A.zero_mem
+    · rw [ExprK.eval, map_one, map_one]
+  · simp only [hr, Option.pure_def, Option.bind_eq_some_iff] at hp
+    obtain ⟨sa, hna, hp⟩ := hp
+    split at hp
+    · rename_i c
+      simp only [Option.bind_eq_some_iff] at hp
+      obtain ⟨aK, haK, aT, haT, terms, hterms, hp⟩ := hp
+      cases haK
+      cases hp
+      simp only [hr, Option.getD_some] at hs hna
+      change nf q a a = some [((0 : ℚ), c)] at hna
+      obtain ⟨hadef, haP⟩ := radicandK_defined hdef hr
+      obtain ⟨-, haval⟩ := nf_sound hq0 hA φ hφx hφc a _ hna hadef
+      simp only [Option.getD_some]
+      refine ⟨hA, hu0, hu1, ht', ht'0, ?_⟩
+      refine (fun h => ⟨h.1, h.2.1, h.2.2, by trivial⟩) (key a c aT haP ?_ haT hs terms hterms)
+      rw [haval, tval_cons, tval_nil, wA_zero, mul_one, add_zero]
+    · simp at hp
+
+end Risch.Trig
+
+namespace Risch.Analytic.A6d2
+
+open Risch Risch.Analytic Risch.Analytic.A6 Risch.Analytic.A6d Risch.Analytic.A5b Risch.Build Risch.Trig
+open Risch.M2I
+open Filter Topology
+open scoped Differential
+
+/-! ## Evaluating an `Expr` along an analytic map -/
+
+/-- The arguments of `e`'s `log` nodes (with repetitions). -/
+def logArgs : Expr → List Expr
+  | .x | .rat _ => []
+  | .add a b | .mul a b => logArgs a ++ logArgs b
+  | .neg a | .inv a | .zpow a _ | .exp a => logArgs a
+  | .log a => a :: logArgs a
+
+theorem ratCast_mk (z₀ : ℂ) (q : ℚ) :
+    ((q : M z₀)) = mk z₀ (fun _ => ((q : ℚ) : ℂ)) (MeromorphicAt.const _ z₀) := by
+  rw [show ((q : M z₀)) = algebraMap ℂ (M z₀) ((q : ℚ) : ℂ) by simp]
+  rfl
+
+/-- `D`'s logarithm of `b`'s value along `G` is the principal one. -/
+def LgPrin {z₀ : ℂ} (D : ExpDomain z₀) (G : ℂ → ℂ) (b : Expr) : Prop :=
+  ∀ hm : MeromorphicAt (fun z => cval (toK b) (G z)) z₀,
+    ∃ hl : MeromorphicAt (fun z => Complex.log (cval (toK b) (G z))) z₀,
+      D.toExpLog.Lg (mk z₀ _ hm) = mk z₀ _ hl
+
+/-- **Evaluation along `G`.** In `D`'s structure at the germ of an analytic `G`, an `Expr` defined
+there, whose `log` arguments all have `D`'s logarithm principal along `G`, has the germ of
+`cval (toK s) ∘ G` as its value. -/
+theorem eval_along {z₀ : ℂ} (D : ExpDomain z₀) (G : ℂ → ℂ) (hG : AnalyticAt ℂ G z₀) :
+    ∀ s : Expr, (∀ b ∈ logArgs s, LgPrin D G b) →
+      s.Defined D.toExpLog (mk z₀ G hG.meromorphicAt) →
+      ∃ hm : MeromorphicAt (fun z => cval (toK s) (G z)) z₀,
+        s.eval D.toExpLog (mk z₀ G hG.meromorphicAt) = mk z₀ _ hm := by
+  intro s
+  induction s with
+  | x => intro _ _; exact ⟨hG.meromorphicAt, rfl⟩
+  | rat q =>
+    intro _ _
+    have hc : (fun z => cval (toK (.rat q)) (G z)) = fun _ => ((q : ℚ) : ℂ) :=
+      funext fun z => by simp only [toK, cval, map_ratCast]
+    rw [hc]
+    exact ⟨MeromorphicAt.const _ z₀, by rw [Expr.eval, ratCast_mk]⟩
+  | add a b iha ihb =>
+    intro hl hd
+    obtain ⟨ha, ea⟩ := iha (fun c hc => hl c (List.mem_append_left _ hc)) hd.1
+    obtain ⟨hb, eb⟩ := ihb (fun c hc => hl c (List.mem_append_right _ hc)) hd.2
+    exact ⟨ha.add hb, by rw [Expr.eval, ea, eb, mk_add]; rfl⟩
+  | mul a b iha ihb =>
+    intro hl hd
+    obtain ⟨ha, ea⟩ := iha (fun c hc => hl c (List.mem_append_left _ hc)) hd.1
+    obtain ⟨hb, eb⟩ := ihb (fun c hc => hl c (List.mem_append_right _ hc)) hd.2
+    exact ⟨ha.mul hb, by rw [Expr.eval, ea, eb, mk_mul]; rfl⟩
+  | neg a ih =>
+    intro hl hd
+    obtain ⟨ha, ea⟩ := ih hl hd
+    exact ⟨ha.neg, by rw [Expr.eval, ea, mk_neg]; rfl⟩
+  | inv a ih =>
+    intro hl hd
+    obtain ⟨ha, ea⟩ := ih hl hd.1
+    exact ⟨ha.inv, by rw [Expr.eval, ea, mk_inv']; rfl⟩
+  | zpow a k ih =>
+    intro hl hd
+    obtain ⟨ha, ea⟩ := ih hl hd.1
+    have hm : MeromorphicAt (fun z => cval (toK (.zpow a k)) (G z)) z₀ := by
+      exact (ha.zpow k).congr (Eventually.of_forall fun z => by simp [toK, cval])
+    refine ⟨hm, ?_⟩
+    rw [Expr.eval, ea]
+    rcases Int.eq_nat_or_neg k with ⟨n, rfl | rfl⟩
+    · rw [zpow_natCast, mk_pow]
+      exact (mk_eq_mk _ _ _).2 (Eventually.of_forall fun z => by simp [toK, cval])
+    · rw [zpow_neg, zpow_natCast, mk_pow, mk_inv']
+      exact (mk_eq_mk _ _ _).2 (Eventually.of_forall fun z => by simp [toK, cval, zpow_neg])
+  | exp a ih =>
+    intro hl hd
+    obtain ⟨ha, ea⟩ := ih hl hd.1
+    obtain ⟨f, hf, ef⟩ := D.an _ hd.2
+    have hfe : f =ᶠ[𝓝[≠] z₀] fun z => cval (toK a) (G z) :=
+      (mk_eq_mk z₀ hf.meromorphicAt ha).1 (ef.symm.trans ea)
+    have hexp : (fun z => Complex.exp (f z)) =ᶠ[𝓝[≠] z₀]
+        fun z => cval (toK (.exp a)) (G z) := by
+      filter_upwards [hfe] with z hz
+      simp only [toK, cval, hz]
+    have hm : MeromorphicAt (fun z => cval (toK (.exp a)) (G z)) z₀ :=
+      hf.cexp.meromorphicAt.congr hexp
+    refine ⟨hm, ?_⟩
+    change expAn z₀ (a.eval D.toExpLog _) = _
+    rw [ef, expAn_mk hf, mk_eq_mk]
+    exact hexp
+  | log a ih =>
+    intro hl hd
+    obtain ⟨ha, ea⟩ := ih (fun c hc => hl c (List.mem_cons_of_mem _ hc)) hd.1
+    obtain ⟨hl', el⟩ := hl a List.mem_cons_self ha
+    exact ⟨hl', by rw [Expr.eval, ea]; exact el⟩
+
+/-! ## The `log` nodes of `e_t` -/
+
+theorem logArgs_foldl {α : Type} (f : Expr → α → Expr) (P : Expr → Prop)
+    (hf : ∀ acc a, (∀ b ∈ logArgs acc, P b) → ∀ b ∈ logArgs (f acc a), P b) :
+    ∀ (l : List α) (acc : Expr), (∀ b ∈ logArgs acc, P b) → ∀ b ∈ logArgs (l.foldl f acc), P b := by
+  intro l
+  induction l with
+  | nil => intro acc h; exact h
+  | cons a l ih => intro acc h; exact ih _ (hf acc a h)
+
+theorem logArgs_polyExpr (p : Poly ℚ) : logArgs (polyExpr p) = [] := by
+  have := logArgs_foldl (fun acc i => Expr.add (.mul acc .x) (.rat (p.coeff i))) (fun _ => False)
+    (fun acc a h b hb => by simp only [logArgs, List.append_nil] at hb; exact h b hb)
+    (List.range (p.natDegree + 1)).reverse (.rat 0) (by simp [logArgs])
+  unfold polyExpr
+  exact List.eq_nil_iff_forall_not_mem.2 fun b hb => this b hb
+
+theorem logArgs_lvlExpr (g : Lvl 0) : logArgs (lvlExpr g) = [] := by
+  simp [lvlExpr, logArgs, logArgs_polyExpr]
+
+theorem logArgs_etOf (aT : Lvl 0) (terms : List (ℚ × Lvl 0)) :
+    ∀ b ∈ logArgs (etOf aT terms), b = lvlExpr aT := by
+  unfold etOf
+  refine logArgs_foldl _ (fun b => b = lvlExpr aT) (fun acc a h b hb => ?_) terms _ (by simp [logArgs])
+  simp only [logArgs, List.mem_append] at hb
+  rcases hb with hb | hb
+  · exact h b hb
+  · split_ifs at hb
+    · simp [logArgs_lvlExpr] at hb
+    · simp only [logArgs, logArgs_lvlExpr, List.nil_append, List.mem_cons] at hb
+      rcases hb with rfl | hb
+      · rfl
+      · simp [logArgs_lvlExpr] at hb
+
+/-! ## Principal logarithms -/
+
+/-- An analytic logarithm of `f` that is real at `x` is the principal one near `x`. -/
+theorem log_principal {f ℓ : ℂ → ℂ} {x : ℂ} (hℓ : AnalyticAt ℂ ℓ x)
+    (he : ∀ᶠ z in 𝓝 x, Complex.exp (ℓ z) = f z) (him : (ℓ x).im = 0) :
+    ℓ =ᶠ[𝓝 x] fun z => Complex.log (f z) := by
+  have hfx : f x = Complex.exp (ℓ x) := he.self_of_nhds.symm
+  have hslit : f x ∈ Complex.slitPlane := by
+    rw [hfx, ← Complex.re_add_im (ℓ x), him, Complex.ofReal_zero, zero_mul, add_zero,
+      ← Complex.ofReal_exp]
+    exact Complex.ofReal_mem_slitPlane.2 (Real.exp_pos _)
+  have hfc : ContinuousAt f x :=
+    (hℓ.continuousAt.cexp).congr_of_eventuallyEq (he.mono fun z hz => hz.symm)
+  have hg : ContinuousAt (fun z => ℓ z - Complex.log (f z)) x :=
+    hℓ.continuousAt.sub (hfc.clog hslit)
+  have hg0 : ℓ x - Complex.log (f x) = 0 := by
+    rw [hfx, Complex.log_exp] <;> simp [him, Real.pi_pos.le, Real.pi_pos]
+  have hsmall : ∀ᶠ z in 𝓝 x, ‖ℓ z - Complex.log (f z)‖ < 2 * Real.pi := by
+    exact hg.norm.eventually (Iio_mem_nhds (by
+      show ‖ℓ x - Complex.log (f x)‖ < _
+      rw [hg0, norm_zero]; exact Real.two_pi_pos))
+  filter_upwards [he, hsmall] with z hz hs
+  have hf0 : f z ≠ 0 := by rw [← hz]; exact Complex.exp_ne_zero _
+  have h1 : Complex.exp (ℓ z - Complex.log (f z)) = 1 := by
+    rw [Complex.exp_sub, hz, Complex.exp_log hf0, div_self hf0]
+  obtain ⟨n, hn⟩ := Complex.exp_eq_one_iff.1 h1
+  rw [hn] at hs
+  have hn0 : n = 0 := by
+    by_contra hne
+    have h1n : (1 : ℝ) ≤ |(n : ℝ)| := by
+      rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hne
+    have : ‖(n : ℂ) * (2 * Real.pi * Complex.I)‖ = |(n : ℝ)| * (2 * Real.pi) := by
+      rw [norm_mul, Complex.norm_intCast, norm_mul, Complex.norm_I, mul_one, norm_mul,
+        Complex.norm_ofNat, Complex.norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos]
+    rw [this] at hs
+    nlinarith [Real.pi_pos]
+  rw [hn0] at hn
+  simpa [sub_eq_zero] using hn
+
+/-! ## `KHypsK` for subterms -/
+
+theorem cond_sub {e s : ExprK QI} (hs : s ∈ e.subterms) {c : ExprK.Cond QI} (hc : c ∈ s.conditions) :
+    c ∈ e.conditions := by
+  obtain ⟨u, hu, huc⟩ := List.mem_filterMap.1 hc
+  exact List.mem_filterMap.2 ⟨u, subK_trans hu hs, huc⟩
+
+theorem khyps_sub {e s : ExprK QI} (hs : s ∈ e.subterms) {z₀ : ℂ} {L : ExprK QI → ℂ → ℂ}
+    {D : ExpDomain z₀} (hk : KHypsK e z₀ L D) : KHypsK s z₀ L D :=
+  ⟨fun a ha => hk.hL a (subK_trans ha hs), fun a ha => hk.hnz a (cond_sub hs ha),
+    fun a ha => hk.hexp a (subK_trans ha hs), fun a ha => hk.hlogA a (subK_trans ha hs)⟩
+
+theorem log_radicand_mem {e a : ExprK QI} (h : radicandK e = some a) :
+    ExprK.log a ∈ e.subterms := by
+  obtain ⟨s, hs, c, hsc⟩ := radicandK_spec h
+  rcases radNodeK?_spec hsc with rfl | rfl
+  · exact subK_trans (subK_unary (f := .exp) rfl (subK_mul_right (selfK _))) hs
+  · exact subK_trans (subK_unary (f := .exp) rfl (subK_mul_left (selfK _))) hs
+
+end Risch.Analytic.A6d2
