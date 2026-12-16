@@ -5062,3 +5062,24 @@ independent review looks for a cheaper route.
 > - (a) as planned;
 > - a named cheaper route, with its lemma list and estimate;
 > - or the Riemann–Roch route.
+
+**§19.23 addendum (2026-12-16): what changed after the brief was written.** Read `adr65-c5c2` at `dc5b83cb` or
+later. These are now proved (no `sorry`) and can be cited:
+- `Risch/GC/C5c/RedIntegral.lean`: `goodRedC` makes the curve, both bases and both tables `p`-integral.
+- `Risch/GC/C5c/RedLattice.lean`:
+  - the lattice `⊕ ℤ_(p)[x]·wᵢ` and its reduction, both multiplicative (`LamF_mul`, `LamK_mul`);
+  - division in the lattice (`div_lattice`);
+  - the specialization of ideals (`spI`), with `spI(I)·spI(J) ⊆ spI(I·J)` and `sp(a·O) ⊆ ā·Ō` (`spI_span_le`).
+- `Risch/GC/C5c/RedIneq.lean`:
+  - Dedekind counting (`count_le_of_prod_le`);
+  - `redIdeal ≤ spI` and `redIdeal ≠ ⊥`;
+  - **the affine inequality** `div_le_redDiv_aff`: `ord_{w̄}(ā) ≤ redDiv(div a)(w̄)` at every finite place of `C̄`,
+    for lattice elements `a` with `ā ≠ 0`.
+
+Not built yet:
+- the inequality in the chart at infinity. It needs the correspondence between finite places with `x ≠ 0` and the
+  primes of `OC C.atInf` not over `t`, which GC/K does not have;
+- flatness;
+- the assembly of L3.
+
+Question 2 of the brief should take the affine inequality as given.
