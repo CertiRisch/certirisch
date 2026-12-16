@@ -305,3 +305,36 @@ Each entry has a test that a run showing the feature prints the line.
 
 **UT's pass criterion:** the newcomer reports no "why does it say that?" moments. Each such moment found is a
 missing or unclear explanation line, and it is fixed before the stage passes.
+
+## 10. Amendment 3: a REPL, stage U2r (the lead, 2026-12-15)
+
+**Stage U2r**, after U1–U2 and before UT, about **150–300 lines**. With no argument, `certirisch` starts an
+interactive loop:
+
+- **Prompt and input.** The prompt is `∫ `; the integrand is read with an optional `dx`, and the default
+  (friendly) output is printed for each line.
+- **ASCII fallback.** The prompt becomes `int> ` when the locale is not UTF-8 (`LC_ALL`/`LC_CTYPE`/`LANG`) or with
+  `--ascii`.
+- **Commands:**
+
+  | Command | Effect |
+  |---|---|
+  | `:help` | the syntax, the commands and the working examples |
+  | `:details` | toggles the expert view (`--details`) |
+  | `:json` | toggles JSON output |
+  | `:quit` (also `:q`, end of input) | leaves the loop |
+
+- **History.** `:history` lists the session's inputs, and `!n` re-runs input `n` (`!!` the last one). Lean's
+  standard library has no line editor. Arrow-key recall and editing would need either a raw-terminal line editor
+  in `Tool/` (+150–250 lines) or `rlwrap certirisch`, which `:help` mentions. This plan builds `:history` and `!n`;
+  the line editor waits for the lead's choice.
+- **Errors.** A malformed line prints the friendly error and the loop continues. No input ends the loop except
+  `:quit` or end of input.
+- **Startup.** One process serves every query, so the executable's startup is paid once. Measured at U2r: the
+  time of `certirisch 'x'` against a loop of N queries in one process. The measurement and the per-query time
+  go in this ADR's build log.
+
+**Tests:** scripted sessions fed on standard input: each command, `!n`, a malformed line followed by a good one, the
+ASCII prompt, and end of input.
+
+**Size:** the release total becomes **≈ 4,840–8,210** Lean lines plus 400–800 Python.
