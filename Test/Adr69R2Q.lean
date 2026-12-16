@@ -132,8 +132,9 @@ def chPQ : ChainWQ := .step (lift (c' (1/2) * X')) (lift (c' (1/2) * X' ^ 2 - c'
 -- `polyOf` refuses an inverse, and a condition on it
 #guard (polyOf (.inv .x)).isNone
 #guard !checkCondL (.nonzero (.inv .x)) ⟨false, ⟨1, []⟩⟩
--- a `logArg` condition needs a positive witness, not a negated one
-#guard !checkCondL (.logArg (.add (.mul .x .x) (.rat 1))) ⟨true, ⟨1, [(1, X')]⟩⟩
+-- a `logArg` condition needs a positive witness, not a negated one: `−(x² + 1)` is never positive, though its
+-- negation has a witness
+#guard !checkCondL (.logArg (.neg (.add (.mul .x .x) (.rat 1)))) ⟨true, ⟨1, [(1, X')]⟩⟩
 #guard checkCondL (.logArg (.add (.mul .x .x) (.rat 1))) ⟨false, ⟨1, [(1, X')]⟩⟩
 
 
