@@ -1771,6 +1771,13 @@ lemma-map row RISCH-0065-5. Preflight passes. *Size:* 12,436 library lines (−3
 
 - **Amendment D** (known-debt 45, with known-debt 44's F4): C2's place producer speed (G1 precision from the fibre's largest `e`, with G1b; G2; G3 `α` from a first subresultant, verified with a fallback; G5 fast CompPoly division as a global `@[csimp]`). Note: `notes/decisions/0065-amendment-D-places.md`. Approved by the lead (2026-12-15); merged `7e317dfe` (CI record `fbd5217e`). No checker, certificate-format or pinned-statement change, and nothing under `Risch/GC/C5*`; G1 changes `fibreC2`'s body, which is not yet body-pinned (§18.17's follow-up). Its copy `Risch/AlgC/M4/P6/ApproxF.lean` (known-debt 49) goes once C5c-2 scopes `[PerfectField K]` in GC/K.
 
+- **Amendment E** (known-debt 45): G4, a smaller residue-field generator by an integral LLL, verify and fall back.
+  Note: `notes/decisions/0065-amendment-E-g4.md`. Filed design, not built (the lead chose E-(b), 2026-12-15).
+
+- **Amendment F** (known-debt 45): C2's transport precision from `v_π` instead of degrees (the bound §12.8's transport plan, item 5,
+  planned), with the consumer audit of C3, C4b and C4. Note: `notes/decisions/0065-amendment-F-precision.md`. Draft
+  v1 (2026-12-16), awaiting sign-off.
+
 ## 12. C2: places at singular points by Newton–Puiseux (design v2, signed off 2026-12-14)
 
 ### 12.0 The request (the lead, 2026-12-13), verbatim
