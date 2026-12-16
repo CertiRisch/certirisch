@@ -1,0 +1,176 @@
+# ADR 0070: the friendly layer (a command-line tool, `#integrate`, the SymPy bridge): staged plan
+
+Status: **plan signed off** (the lead, 2026-12-15; §7): stages U1–U9 for the release, merging at the four
+milestones; U10 after the release. U1 in progress on branch `adr70-u1`.
+
+From the usability audit (`notes/findings/2026-12-usability-audit.md`) and the lead's decisions recorded there (§5):
+
+1. The tool lives in this repository, as its own Lake library and executable target, outside the trust base.
+2. Routed algebraic answers are required at release. Estimate (a) the Python producers emitting JSON, called by the
+   tool, against (b) porting the needed producers to Lean as untrusted code; prefer (b) unless it is much larger.
+3. The JSON lists all readings. The text shows the main covering theorem with its conditions, plus a short "also
+   proved" line. Trig answers print the continuous Rioboo/A6d-1b form, not the raw root sum.
+
+## 1. The producers estimate: (a) JSON from Python, or (b) a Lean port
+
+### 1.1 What routed answers need
+
+`routeExpr6` and `routeTrig3` take four producer arguments (`Producers`, `Producers2`, `ProducerF`, `ProducerGC`).
+Their Python implementations, and what each answers on the recorded corpora (separate corpora, overlaps not
+removed):
+
+| Producer (route) | Python modules (lines) | Recorded answers |
+|---|---|---|
+| `g0` (G0-Q, conics and `n ≥ 3` with two branch points) | `g0q_frontend.py` 664 | 22 (ROUTE) + 5 (trig) |
+| `sub` | `g0q_sub_frontend.py` 285 | 3 |
+| `hyp`, `hypB`, `hypK` (Hyp, `y² = P`, `deg P ≥ 3`) | `hyp_frontend.py` 327, `hyp_log_producer.py` 383, `hyp_k_producer.py` 456 | 73 + 74 + 45; trig route 30 + 11 + 37 (+8 `notElementary`) |
+| `g0k` (conics over `ℚ(√d)`) | `g0k_frontend.py` 627 | 122 |
+| `sq` (products of square roots) | `sq_frontend.py` 473 | 552 |
+| `prF` (G0-F) | `g0f_producer.py` 535 | 51 routed of 71 (18 over 1,200 s) |
+| `prG` (GC, stage P / GI5a) | `gc/prodP.py` 1,311, `maxcert.py` 570, `rr.py` 649, `prod.py` 480, `zcert.py` 114 | part of GC's 415 (91 `integral`, 324 `notElementary`) |
+| `prG` with root terms (GI5b) | `gc/prod5b.py` 526, `rt_front.py` 416, `rt_roots.py` 258 | the rest of GC's 415 |
+| glue | `route_producers.py` 356 | |
+
+About 6,700 lines in all, apart from GI5b.
+
+**GI5b cannot serve user inputs in either option.** Its root-term producer reads **Rubi's antiderivative** (its log
+terms) and uses PARI/GP (`gc/prod5b.py`'s docstring; `rt_roots.py` calls `gp`). A user's integrand has no Rubi
+answer. So the tool gives these inputs GC stage P's answer (GI5a) or the run's own report, and says that the
+root-term producer is not available. A producer for root terms that does not need a reference answer is a separate
+item, outside this ADR.
+
+SymPy features the other producers use: `cancel`, `Poly`, `factor_list`, `gcdex`, `sqf_part`, small `solve`
+systems, `roots(filter="Q")`, `Matrix.nullspace`, `series` (places), `CRootOf`/`nroots`, `galoistools` and
+Hensel lifting (`zcert.py`), and mpmath. Lean already has most of the exact ones:
+- `Poly ℚ`/`Frac` arithmetic with gcds, and `factorQ` (`Risch/Fac/Defs.lean`);
+- `factorNF` over `NF P` (`Risch/AlgC/F2/Defs.lean`) and `QF d` arithmetic;
+- `rationalRoots` (`Risch/Rational/RationalRoots.lean`);
+- `rref`/`nullspace` modulo `p` (`Risch/Fac/Defs.lean`);
+- M4's and C2's place producers (`fibreP`, `fibreC2`), and C1's integral bases.
+
+It lacks numerical complex roots, `ℚ` linear algebra as a producer convenience, and the heuristics (`nsimplify`,
+`simplify`, `radsimp`) that some producers lean on.
+
+### 1.2 The two estimates
+
+| | (a) JSON from Python | (b) port to Lean (untrusted) |
+|---|---|---|
+| Python | JSON emitters beside each `lean_*` text emitter, and one entry script reading `toXY`'s problem (`expcorpus xy`'s JSON) and writing offers: **400–800** | none |
+| Lean | offer readers for `G0Stored`/`ParamCert`, `SubKind`, `HypStored`/`HypCert`/`HypLogCert`, `G0KOffer` and `HypKOffer` (with `Fact (¬ IsSquare d)` built at run time from Mathlib's `DecidablePred IsSquare` on `ℚ`), `SqStored`/`SqCert`, G0-F's and GC's certificates (GC's Lean-side finishing exists as Lean text that the generated files include, `scripts/gc/PHelpers.lean`, to move into `Tool/`); reuses `ExpCorpus`'s `Lvl`/tower JSON readers: **700–1,200** | g0 500–900, sub 250–400, hyp/hypB/hypK 1,000–1,700, g0k 600–900, sq 450–700, G0-F 600–1,000, GC stage P 1,500–3,000 (with reuse of C1/C2/M4 producers), glue 250–400: **5,150–9,000** |
+| Orchestration | the tool spawns `python -I`, with a time and memory cap per producer: **150–250** | none |
+| Parity test | the JSON path against today's Lean-text path on the route corpora (same routed answers): **200–300** | Lean producers against the Python ones on the same corpora: **300–500** |
+| **Total** | **≈ 1,450–2,550** | **≈ 5,450–9,500** |
+| Runtime dependency | Python 3 with SymPy 1.14 and mpmath (the project's venv) | none |
+| Risk | low: the producers are exercised by today's corpus runs | high: hypB/hypK search (up to 240–300 s in Python), G0-F's resultants, GC's Riemann–Roch; speed and parity unknown until built |
+
+**(b) is about 3.5–4× (a).** By the lead's criterion that counts as much larger. **Recommendation: (a) for the
+release.** Port to Lean afterwards, producer by producer, in reach order: `sq` (552), Hyp's three (192 + 78 on the
+trig route), `g0k` (122), then `g0`/`sub`, G0-F and GC. Each port replaces its JSON path with no change to the
+tool's interface (the offer type is the same). Variant (a′), if the lead wants the commonest genus-0 case free of
+Python at release: port `g0` and `sub` only (+750–1,300; `√(1−x²)/x` is `g0`).
+
+## 2. The target and the trust split
+
+- **Lake targets** (`lakefile.toml`, which changes only with the lead's explicit approval, CLAUDE.md "Commands"):
+  `[[lean_lib]] CertiRischTool` (root `Tool`, globs `Tool.+`), and `[[lean_exe]] certirisch` (root `Tool.Main`).
+  `Risch` does not import `Tool`. The default build target includes both, so the gate builds and tests them.
+- **Trusted:** the signed-off runs and their theorems, unchanged. **Untrusted, all in `Tool/`:**
+  - the parser, the trig rewrite, the parameter lifting and the dispatcher;
+  - the printers (back-substitution, Rioboo display, floor form);
+  - the theorem table, JSON, the offer readers, the Python producers and the bridge.
+- **Nothing in `Tool/` is a definition that a statement depends on.** So no sign-off is needed under "Definitions
+  need human sign-off". Changes to it are ordinary code, reviewed at each stage's merge.
+
+## 3. Output
+
+The **text** gives:
+- the input and "read as" (printed from the expression the run received);
+- the route, the verdict and the answer, in `x`;
+- conditions (positivity obligations, excluded points with jumps);
+- **the main covering theorem** with its hypotheses, and one "also proved:" line naming the other readings;
+- for parameters, "for symbolic n".
+
+The **JSON** (`"schema": 1`) has `input`, `parsed`, `parsed_tree`, `obligations`, `route`, `verdict`, and
+`antiderivative` with `text`, `certificate_form` and `checked` (`"integrateC"`, `"rioboo"` or `"display"`). It also
+has `conditions`, `hypotheses`, `caveats` and `version`, and `readings`: a list of `{reading, theorem, file,
+hypotheses, applies}`, all of them. `applies` is computed from the answer: `realization`, `germ`, `interval`,
+`continuous-on-ℝ`, `definite`.
+
+The main theorem per route and verdict, with the "also proved" set:
+
+| Route, verdict | Main | Also proved |
+|---|---|---|
+| `integrateExpr` `integral` | `integrateExpr_sound` | `realForm_cross_unconditional` (one antiderivative on each interval where the conditions hold), `realForm_cross_integral`, `integrateExpr_definite` (when certified) |
+| `integrateExpr` `notElementary` | `integrateExpr_sound` | `integrateExpr_notElementary_on`, `integrateExpr_notElementary_real` |
+| `routeTrig3` direct `integral` | `routeTrig3_sound` | `trig_cross_of_hyps`, `trig_floor` (the continuous form on `ℝ`), `trig_period_rioboo` |
+| `routeTrig3` `notElementary` | `routeTrig3_sound` | `routeTrig3_notElementary_on`, `routeTrig3_notElementary_germ` |
+| `routeExpr6` `integral` (by route) | `routeExpr6_sound` | the route's `*_germ6` (`g0_germ6`, `sub_germ6`, `g0f_germ6`, `g0k_germ6`, `sq_germ6`, `g0x_germ6`, `gc_germ6`, `gc5a_germ6`) |
+| `routeExpr6` `notElementary` | `routeExpr6_sound` | `routeExpr6_notElementary_on`, `routeExpr6_notElementary_germ` |
+| `runE` (any) | `integrateE_completeOn_repCanon` | `viaP`: none beyond it; `ranGen`/`ranAbs`/`ranRel`: hypotheses `ResultE.Hyp` printed; the real-parameter reading is AC-3's (in progress), so the README's line is printed instead |
+
+A self-test checks every name in the table against the library (`#check`, with a forged name as negative control).
+
+## 4. Stages
+
+Sizes are Lean lines unless marked, tests included. Every stage has negative controls (rule 9) as listed.
+
+| Stage | Content | Size | Controls |
+|---|---|---|---|
+| **U1** core on `integrateExpr` | `Tool/Parse` (Pratt parser → `Sugar`, extended with trig names and a `param` node; fail closed), dispatch to `integrateExpr`, printer (tower variables → their subterms via `o.vals`; root sums raw until U3), JSON and text, `main`, the theorem table and its name check, the round-trip test `parse (print e) = e` on the corpus expressions, the `integrateC` closure check of printed `Expr` antiderivatives | 1,150–1,600 | malformed and unknown-function inputs refused (no verdict); a forged printed antiderivative is caught by `integrateC`; a forged theorem name fails the name check |
+| **U2** readings | the table of §3 as data, `applies` from the answer, the conditions and excluded points (`Expr.conditions`, log-argument zeros), the "also proved" line | 150–250 | an answer whose reading does not apply (e.g. a `notElementary` with no defined point) gets no interval reading |
+| **U3** root sums as arctangents | LogToAtan chains (Bronstein §2.8) over `ℚ` and `ℚ(√d)`, `R` factored by `factorQ`; non-real pairs `a ± bi` printed as arctangents; other `R` printed as `RootSum`. For roots in `ℚ(i)`, `checkRioboo` is run and the form is marked checked; otherwise display, with a numerical self-check of the printed form's derivative | 250–450 | a wrong chain is refused by `checkChain`; a displayed form with a sign error fails the numerical self-check |
+| **U4** trig | the rewrite to `ExprK QI` (from `trig_frontend.py`'s integrand part), dispatch to `routeTrig3` with empty producers, back-substitution `t = tan(qx/2)`, the floor-and-period form `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋` with `P` from the chains (`trig_period_rioboo`), and the jump text | 350–550 | `1/(2 + cos x)` prints the A6d-1b form with `P = 2π/√3`; a mixed trig–exp input gets the route's own refusal |
+| **U5** parameters | lifting to `ExprK (FQ k)` (named parameters → `c_i`), dispatch to `runE`, printing over `ℚ(params)`, "for symbolic n", the hypotheses of ledger answers, refusals with their meanings | 250–400 | `xⁿ` prints `x^(n+1)/(n+1)` with the genericity caveat; a `ranGen` answer prints its hypothesis; `exp(½·log x)` over `FQ` prints the `rootOverLog` refusal |
+| **U6** routed algebraic (option (a)) | offer readers, the Python entry script and JSON emitters, the subprocess with caps, a printer per route (coordinate `t` → `(x, y)`, `y` the principal root, `ℚ(√d)` constants), the GI5b exclusion text, the trig route with producers | Lean 1,000–1,700 + Python 400–800 + parity 200–300 | one forged offer per producer kind rejected by the signed-off checks (`checkParam`, `checkSrc`, …) with no verdict change; a producer timeout gives the run's report, not a failure; parity with the Lean-text path on the route corpora |
+| **U7** definite integrals | `--from a --to b`: a Lean Rioboo-certificate producer (chains from U3, roots in `ℚ(i)`, a subdivision search over `N = 16, 64, 256, 1024`, precision), `checkRioboo`, the value `G(b) − G(a)` printed in closed form (`integrateExpr_definite`); trig answers through `trig_floor` (every `a`, `b`); otherwise "antiderivative given; definite value not certified" | 300–500 | Bronstein 2.8.1 on `[1, 2]` certified; an interval containing a pole refused; no value printed from a formula across an excluded point |
+| **U8** `#integrate` | an elaborator command over the core (`#integrate "…"`, `(params := …)`, `from a to b`), logging the text | 100–180 | the same inputs as the CLI tests give the same text |
+| **U9** docs | the tutorial (the audit's §4, eleven worked examples, each run through the tool), a README section "Using CertiRisch", the JSON schema | docs | each example's printed output is pinned by a test |
+| **Release total** | | **≈ 3,950–6,630** Lean + 400–800 Python | |
+| **U10** SymPy bridge (soon after) | `certirisch` Python package: node-by-node translation with no simplification (`parse_expr(…, evaluate=False)` for strings), the echo, the numerical input check (seeded real and complex points, relative 1e-15, refusal on mismatch), the CLI as a subprocess | Python 300–500 | a mistranslated node (e.g. `sqrt(x**2) → x`) is refused by the numerical check; an evaluated SymPy object triggers the warning |
+
+**Merge points** (rule 12, milestones): M-A after U1–U2; M-B after U3–U5; M-C after U6; M-D after U7–U9. Each stage
+keeps its own commits.
+
+**Order and dependencies:**
+- U1 first. U3 before U4 (the floor form needs the chains) and before U7.
+- U6 needs U1's printer and is otherwise independent: it can run beside U3–U5.
+- U8 after U1, U9 last, U10 after the release.
+
+## 5. Branch care (enforced in `Tool/`, stated in the output)
+
+As in the audit's §2.4:
+- principal branches exactly as written, and never `(x²)^{1/2} = x`, `√a·√b = √(ab)` or `(u^p)^{1/d} = u^{p/d}`
+  (known debt 48's caveat);
+- positivity obligations printed;
+- excluded points listed, with continuity across them as proved (A6c, A6d-1a) and the trig jump;
+- the routed `y` is the principal root, read as germs ("near every point of …");
+- parameters are generic: special values such as `n = −1` are not covered, and real parameter values are AC-3's;
+- ledger answers print their hypothesis;
+- `notElementary` prints its strongest proved reading;
+- definite values only when certified.
+
+## 6. Questions put for sign-off (v1; answered in §7)
+
+1. **(a) for U6**, with (b) afterwards producer by producer (§1.2). Or (a′): also port `g0`/`sub` at release.
+2. **`lakefile.toml`**: add `[[lean_lib]] CertiRischTool` and `[[lean_exe]] certirisch` (§2); CLAUDE.md requires
+   the lead's explicit approval to change it.
+3. **The continuous trig form and arctangents are display-only** unless their chains are checked. `checkRioboo`
+   (ADR 0069 R2) checks roots in `ℚ(i)` only, and `1/(2 + cos x)` has `α = ±i/√3`. So its form is printed as
+   display, with a numerical self-check, and `trig_floor`/`trig_period_rioboo` are named as the theorems whose
+   formula it instantiates. Should extending `checkRioboo` to roots in `ℚ(i, √d)` (trust-base work) be put to the
+   analytic-model session, so that these forms become checked?
+4. **GI5b is excluded** (it needs Rubi's answer). Its inputs get GI5a's answer or the run's report.
+5. The tool's `Test/` files run under `run_tests.py` like any test. Should the corpus round trip (U1) and the
+   route parity (U6) be gate steps, or tests run before each merge?
+
+## 7. The lead's decisions (2026-12-15)
+
+The plan is approved: U1–U9, merging at M-A to M-D, with U10 after the release.
+
+1. **Producers: (a) only for the release.** They are ported later in reach order, `sq` first. When Python or a
+   producer is missing, the tool says so explicitly: the answer is the run's own report, labelled as such.
+2. **`lakefile.toml`: approved.** Add `[[lean_lib]] CertiRischTool` and `[[lean_exe]] certirisch`.
+3. **The checker for roots in `ℚ(i, √d)` (R2-Q) is approved.** The lead is asking the analytic-model session to do it
+   after A6e-1. Until then, U4 prints the trig form labelled as display, with a numerical check.
+4. **The GI5b exclusion is accepted**, with the explanation printed.
+5. **Gating:** the parser round-trip test is a gate step. The routed parity test runs before each U6 merge.
