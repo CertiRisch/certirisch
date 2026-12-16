@@ -749,4 +749,285 @@ theorem formBX_gen (e : ExprK QI) (p : TrigProblem) (hp : toTrig e = some p) {in
   · exact fin W₀ hW₀ h
   · exact fin _ hW₀n h
 
+/-! ## The families: `checkCurve` facts and `FamOK` -/
+
+theorem curve_facts {inp : HypInput} {c : HypCert} (h : checkCurve inp c = true) :
+    isPoly inp.P = true ∧ 0 < radDeg inp.P := by
+  simp only [checkCurve, Bool.and_eq_true, decide_eq_true_eq] at h
+  refine ⟨h.1.1.1.1, ?_⟩
+  rw [radDeg_eq, ← pdeg_eq]
+  have := h.1.1.1.2
+  omega
+
+theorem HypResult.curve_of_full {inp : HypInput} (r : HypResult inp) {f : HypFull inp}
+    (hf : r.fullCert = some f) : ∃ c, checkCurve inp c = true := by
+  cases r with
+  | integral c h _ => simp only [Bool.and_eq_true] at h; exact ⟨c, h.1.1.1.1⟩
+  | notElementary _ _ _ => simp [HypResult.fullCert] at hf
+  | refused _ => simp [HypResult.fullCert] at hf
+
+theorem HypBResult.curve_of_full {inp : HypInput} (r : HypBResult inp) {f : HypBFull inp}
+    (hf : r.fullCert = some f) : ∃ c, checkCurve inp c = true := by
+  cases r with
+  | stage2a r =>
+    cases r with
+    | integral c h _ => simp only [Bool.and_eq_true] at h; exact ⟨c, h.1.1.1.1⟩
+    | notElementary _ _ _ => simp [HypBResult.fullCert] at hf
+    | refused _ => simp [HypBResult.fullCert] at hf
+  | integralLog c h => simp only [Bool.and_eq_true] at h; exact ⟨_, h.1.1⟩
+  | notElementaryLog _ _ _ _ => simp [HypBResult.fullCert] at hf
+  | refused _ _ => simp [HypBResult.fullCert] at hf
+
+theorem HypKResult.curve_of_full {k : Type} [Field k] [DecidableEq k] [CharZero k] {inp : HypInput}
+    (r : HypKResult k inp) {f : HypKFull k inp} (hf : r.fullCert = some f) : ∃ c, checkCurve inp c = true := by
+  cases r with
+  | base r =>
+    simp only [HypKResult.fullCert, Option.map_eq_some_iff] at hf
+    obtain ⟨g, hg, -⟩ := hf
+    exact HypBResult.curve_of_full r hg
+  | integralLogK c h => simp only [Bool.and_eq_true] at h; exact ⟨_, h.1.1⟩
+  | refused _ _ _ => simp [HypKResult.fullCert] at hf
+
+theorem hnz_of_map {α : Type} {TΦ : List α} {g : α → ℂ × (ℂ → ℂ)} {T : LTerms} (hmap : TΦ.map g = T)
+    {Q : ℂ × (ℂ → ℂ) → Prop} (h : ∀ cu ∈ T, Q cu) : ∀ cu ∈ TΦ, Q (g cu) := fun cu hcu =>
+  h _ (hmap ▸ List.mem_map_of_mem hcu)
+
+/-- Hyp's log form in `(t, y)`. -/
+noncomputable def hypΦ {inp : HypInput} (f : HypFull inp) : (ℂ → ℂ → ℂ) × List (ℂ × (ℂ → ℂ → ℂ)) :=
+  (fun t y => lvlFn f.base.v t + lvlFn f.odd t * y, (hypTerms f).map fun cu => (cu.1, fun t _ => cu.2 t))
+
+theorem hypΦ_terms {inp : HypInput} (f : HypFull inp) (Y : ℂ → ℂ) :
+    (hypΦ f).2.map (fun cu => (cu.1, fun w => cu.2 w (Y w))) = hypTerms f := by
+  simp [hypΦ, List.map_map, Function.comp_def]
+
+theorem famOK_hyp (prod : HypInput → Option HypCert) (inp : HypInput) {f : HypFull inp}
+    (hf : (rischHyp prod inp).fullCert = some f) : FamOK inp (hypΦ f).1 (hypΦ f).2 where
+  hVm hG hH := (lvlFn_comp_mero _ hG).add ((lvlFn_comp_mero _ hG).mul hH)
+  hTm cu hcu _ _ _ hG _ := by
+    obtain ⟨cu', hcu', rfl⟩ := List.mem_map.1 hcu
+    exact baseTerms_comp_mero f.base hG cu' hcu'
+  hid Y t hYa hsq := by rw [hypΦ_terms]; exact hyp_hid _ _ hf hYa hsq
+  hnz Y t _ _ := hnz_of_map (hypΦ_terms f Y) (Q := fun cu => ∃ᶠ w in 𝓝[≠] t, cu.2 w ≠ 0)
+    fun cu hcu => hyp_hnz _ _ hf cu hcu t
+
+/-- HypB's log form in `(t, y)`. -/
+noncomputable def hypBΦ {inp : HypInput} (f : HypBFull inp) : (ℂ → ℂ → ℂ) × List (ℂ × (ℂ → ℂ → ℂ)) :=
+  (fun t y => lvlFn f.base.v t + lvlFn f.w t * y,
+    (baseTerms f.base).map (fun cu => (cu.1, fun t _ => cu.2 t)) ++ (nzB f.logs).flatMap fun l =>
+      [(((l.c : ℚ) : ℂ), fun t y => lvlFn l.a t + lvlFn l.b t * y),
+       (-((l.c : ℚ) : ℂ), fun t y => lvlFn l.a t - lvlFn l.b t * y)])
+
+theorem hypBΦ_terms {inp : HypInput} (f : HypBFull inp) (Y : ℂ → ℂ) :
+    (hypBΦ f).2.map (fun cu => (cu.1, fun w => cu.2 w (Y w))) = hypBTerms f Y := by
+  simp [hypBΦ, hypBTerms, List.map_map, Function.comp_def, List.map_flatMap]
+
+theorem famOK_hypB (prodA : HypInput → Option HypCert) (prodL : HypInput → Option HypLogCert)
+    (inp : HypInput) {f : HypBFull inp} (hf : (rischHypB prodA prodL inp).fullCert = some f) :
+    FamOK inp (hypBΦ f).1 (hypBΦ f).2 where
+  hVm hG hH := (lvlFn_comp_mero _ hG).add ((lvlFn_comp_mero _ hG).mul hH)
+  hTm cu hcu _ _ _ hG hH := by
+    rcases List.mem_append.1 hcu with h | h
+    · obtain ⟨cu', hcu', rfl⟩ := List.mem_map.1 h
+      exact baseTerms_comp_mero f.base hG cu' hcu'
+    · obtain ⟨l, -, hl⟩ := List.mem_flatMap.1 h
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hl
+      rcases hl with rfl | rfl
+      · exact (lvlFn_comp_mero _ hG).add ((lvlFn_comp_mero _ hG).mul hH)
+      · exact (lvlFn_comp_mero _ hG).sub ((lvlFn_comp_mero _ hG).mul hH)
+  hid Y t hYa hsq := by rw [hypBΦ_terms]; exact hypB_hid _ _ _ hf hYa hsq
+  hnz Y t hYa hsq := hnz_of_map (hypBΦ_terms f Y) (Q := fun cu => ∃ᶠ w in 𝓝[≠] t, cu.2 w ≠ 0)
+    (hypB_hnz _ _ _ hf hYa hsq)
+
+/-- HypK's log form in `(t, y)`. -/
+noncomputable def hypKΦ {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) {inp : HypInput}
+    (f : HypKFull k inp) : (ℂ → ℂ → ℂ) × List (ℂ × (ℂ → ℂ → ℂ)) :=
+  (fun t y => lvlFn f.base.v t + lvlKFn σ f.w t * y,
+    (baseTerms f.base).map (fun cu => (cu.1, fun t _ => cu.2 t)) ++ (nzK f.logs).flatMap fun l =>
+      [(σ l.c, fun t y => lvlKFn σ l.a t + lvlKFn σ l.b t * y),
+       (-σ l.c, fun t y => lvlKFn σ l.a t - lvlKFn σ l.b t * y)])
+
+theorem hypKΦ_terms {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) {inp : HypInput}
+    (f : HypKFull k inp) (Y : ℂ → ℂ) :
+    (hypKΦ σ f).2.map (fun cu => (cu.1, fun w => cu.2 w (Y w))) = hypKTerms σ f Y := by
+  simp [hypKΦ, hypKTerms, List.map_map, Function.comp_def, List.map_flatMap]
+
+theorem famOK_hypK {d : ℚ} [Fact (¬ IsSquare d)] (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK (QF d))) (inp : HypInput)
+    {f : HypKFull (QF d) inp} (hf : (rischHypK prodA prodL prodK inp).fullCert = some f) (σ : QF d →+* ℂ) :
+    FamOK inp (hypKΦ σ f).1 (hypKΦ σ f).2 where
+  hVm hG hH := (lvlFn_comp_mero _ hG).add ((lvlKFn_comp_mero σ _ hG).mul hH)
+  hTm cu hcu _ _ _ hG hH := by
+    rcases List.mem_append.1 hcu with h | h
+    · obtain ⟨cu', hcu', rfl⟩ := List.mem_map.1 h
+      exact baseTerms_comp_mero f.base hG cu' hcu'
+    · obtain ⟨l, -, hl⟩ := List.mem_flatMap.1 h
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hl
+      rcases hl with rfl | rfl
+      · exact (lvlKFn_comp_mero σ _ hG).add ((lvlKFn_comp_mero σ _ hG).mul hH)
+      · exact (lvlKFn_comp_mero σ _ hG).sub ((lvlKFn_comp_mero σ _ hG).mul hH)
+  hid Y t hYa hsq := by rw [hypKΦ_terms]; exact hypK_hid _ _ _ _ hf σ hYa hsq
+  hnz Y t hYa hsq := hnz_of_map (hypKΦ_terms σ f Y) (Q := fun cu => ∃ᶠ w in 𝓝[≠] t, cu.2 w ≠ 0)
+    (hypK_hnz _ _ _ _ hf σ hYa hsq)
+
+theorem hypVX_eq {inp : HypInput} (f : HypFull inp) (q : ℚ) (W : ℂ → ℂ) :
+    hypVX f q W = VxOf q inp.P (hypΦ f).1 W := rfl
+
+theorem hypTermsX_eq {inp : HypInput} (f : HypFull inp) (q : ℚ) (W : ℂ → ℂ) :
+    hypTermsX f q = TxOf q inp.P (hypΦ f).2 W := by
+  simp [hypTermsX, termsX, TxOf, hypΦ, List.map_map, Function.comp_def]
+
+theorem hypBVX_eq {inp : HypInput} (f : HypBFull inp) (q : ℚ) (W : ℂ → ℂ) :
+    hypBVX f q W = VxOf q inp.P (hypBΦ f).1 W := rfl
+
+theorem hypBTermsX_eq {inp : HypInput} (f : HypBFull inp) (q : ℚ) (W : ℂ → ℂ) :
+    hypBTermsX f q W = TxOf q inp.P (hypBΦ f).2 W := by
+  simp [hypBTermsX, termsX, TxOf, hypBΦ, List.map_map, Function.comp_def, List.map_flatMap]
+
+theorem hypKVX_eq {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) {inp : HypInput}
+    (f : HypKFull k inp) (q : ℚ) (W : ℂ → ℂ) : hypKVX σ f q W = VxOf q inp.P (hypKΦ σ f).1 W := rfl
+
+theorem hypKTermsX_eq {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) {inp : HypInput}
+    (f : HypKFull k inp) (q : ℚ) (W : ℂ → ℂ) : hypKTermsX σ f q W = TxOf q inp.P (hypKΦ σ f).2 W := by
+  simp [hypKTermsX, termsX, TxOf, hypKΦ, List.map_map, Function.comp_def, List.map_flatMap]
+
+/-! ## A6d-2b: the six headlines (amended with `hbr`) -/
+
+/-- **A6d-2b-H (Hyp, normalized, across chart points).** -/
+theorem trig_hyp_formBX (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (pE : XYProblem) (hpE : toXY p.et = some pE) (nq : NormProblem)
+    (hq : normXY pE = some nq) (s : HypStored) (r : HypResult (nq.q.toHyp s))
+    (hr : routeExpr3 pr pr2 p.et = .hyp pE hpE nq hq s r) {f : HypFull (nq.q.toHyp s)}
+    (hf : r.fullCert = some f) (hEven : Even (radDeg (nq.q.toHyp s).P)) {I : Set ℝ} (hIo : IsOpen I)
+    (hIc : IsPreconnected I) (L : ExprK QI → ℂ → ℂ) (D : ∀ x : ℝ, ExpDomain (x : ℂ))
+    (hk : ∀ x ∈ I, KHypsK e x L (D x))
+    (hcond : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 →
+      ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hP : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 → lvlFn (nq.q.toHyp s).P (Real.tan (p.q * x / 2)) ≠ 0)
+    (hbr : ∀ x ∈ I, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :
+    ∃ W : ℂ → ℂ, HypAlongX p.q (nq.q.toHyp s).P I W ∧
+      FormB I (cvalL L e) (hypVX f p.q W) (hypTermsX f p.q) := by
+  obtain ⟨-, ⟨c, -, rfl⟩, -⟩ := routeExpr3_hyp pr pr2 p.et pE hpE nq hq s r hr
+  obtain ⟨cc, hcc⟩ := HypResult.curve_of_full _ hf
+  obtain ⟨hpoly, hdeg⟩ := curve_facts hcc
+  obtain ⟨W, hW, hB⟩ := formBX_gen e p hp (fun hc hC S X hX hg hd => hyp_bridge_norm_evX hpE hq s
+    (HypResult.src_of_full _ hf) hc hC S X hX hg hd) (famOK_hyp _ _ hf) hpoly hdeg hEven hIo hIc L D hk hcond
+    hP hbr
+  exact ⟨W, hW, by rw [hypVX_eq, hypTermsX_eq f p.q W]; exact hB⟩
+
+/-- **A6d-2b-B (HypB, normalized, across chart points).** -/
+theorem trig_hypB_formBX (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (pE : XYProblem) (hpE : toXY p.et = some pE) (nq : NormProblem)
+    (hq : normXY pE = some nq) (s : HypStored) (r : HypBResult (nq.q.toHyp s))
+    (hr : routeExpr3 pr pr2 p.et = .hypB pE hpE nq hq s r) {f : HypBFull (nq.q.toHyp s)}
+    (hf : r.fullCert = some f) (hEven : Even (radDeg (nq.q.toHyp s).P)) {I : Set ℝ} (hIo : IsOpen I)
+    (hIc : IsPreconnected I) (L : ExprK QI → ℂ → ℂ) (D : ∀ x : ℝ, ExpDomain (x : ℂ))
+    (hk : ∀ x ∈ I, KHypsK e x L (D x))
+    (hcond : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 →
+      ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hP : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 → lvlFn (nq.q.toHyp s).P (Real.tan (p.q * x / 2)) ≠ 0)
+    (hbr : ∀ x ∈ I, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :
+    ∃ W : ℂ → ℂ, HypAlongX p.q (nq.q.toHyp s).P I W ∧
+      FormB I (cvalL L e) (hypBVX f p.q W) (hypBTermsX f p.q W) := by
+  obtain ⟨-, ⟨ca, cl, -, rfl⟩, -⟩ := routeExpr3_hypB pr pr2 p.et pE hpE nq hq s r hr
+  obtain ⟨cc, hcc⟩ := HypBResult.curve_of_full _ hf
+  obtain ⟨hpoly, hdeg⟩ := curve_facts hcc
+  obtain ⟨W, hW, hB⟩ := formBX_gen e p hp (fun hc hC S X hX hg hd => hyp_bridge_norm_evX hpE hq s
+    (HypBResult.src_of_full _ hf) hc hC S X hX hg hd) (famOK_hypB _ _ _ hf) hpoly hdeg hEven hIo hIc L D hk
+    hcond hP hbr
+  exact ⟨W, hW, by rw [hypBVX_eq, hypBTermsX_eq]; exact hB⟩
+
+/-- **A6d-2b-K (HypK, normalized, across chart points).** For every embedding `σ`. -/
+theorem trig_hypK_formBX (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (pE : XYProblem) (hpE : toXY p.et = some pE) (nq : NormProblem)
+    (hq : normXY pE = some nq) (s : HypStored) (o : HypKOffer) (r : HypKResult (QF o.d) (nq.q.toHyp s))
+    (hr : routeExpr3 pr pr2 p.et = .hypK pE hpE nq hq s o r) {f : HypKFull (QF o.d) (nq.q.toHyp s)}
+    (hf : r.fullCert = some f) (σ : QF o.d →+* ℂ) (hEven : Even (radDeg (nq.q.toHyp s).P)) {I : Set ℝ} (hIo : IsOpen I)
+    (hIc : IsPreconnected I) (L : ExprK QI → ℂ → ℂ) (D : ∀ x : ℝ, ExpDomain (x : ℂ))
+    (hk : ∀ x ∈ I, KHypsK e x L (D x))
+    (hcond : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 →
+      ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hP : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 → lvlFn (nq.q.toHyp s).P (Real.tan (p.q * x / 2)) ≠ 0)
+    (hbr : ∀ x ∈ I, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :
+    ∃ W : ℂ → ℂ, HypAlongX p.q (nq.q.toHyp s).P I W ∧
+      FormB I (cvalL L e) (hypKVX σ f p.q W) (hypKTermsX σ f p.q W) := by
+  have hrK := (routeExpr3_hypK pr pr2 p.et pE hpE nq hq s o r hr).2.2.1
+  subst hrK
+  obtain ⟨cc, hcc⟩ := HypKResult.curve_of_full _ hf
+  obtain ⟨hpoly, hdeg⟩ := curve_facts hcc
+  obtain ⟨W, hW, hB⟩ := formBX_gen e p hp (fun hc hC S X hX hg hd => hyp_bridge_norm_evX hpE hq s
+    (HypKResult.src_of_full _ hf) hc hC S X hX hg hd) (famOK_hypK _ _ _ _ hf σ) hpoly hdeg hEven hIo hIc L D
+    hk hcond hP hbr
+  exact ⟨W, hW, by rw [hypKVX_eq, hypKTermsX_eq]; exact hB⟩
+
+/-- **A6d-2b-H (Hyp, unnormalized, across chart points).** -/
+theorem trig_hyp_formBX_base (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (pE : XYProblem) (hpE : toXY p.et = some pE) (hk' : pE.kind = .g0)
+    (hn : pE.n = 2) (s : HypStored) (r : HypResult (pE.toHyp s))
+    (hr : routeExpr3 pr pr2 p.et = .base (.base (.hyp pE hpE hk' hn s r))) {f : HypFull (pE.toHyp s)}
+    (hf : r.fullCert = some f) (hEven : Even (radDeg (pE.toHyp s).P)) {I : Set ℝ} (hIo : IsOpen I)
+    (hIc : IsPreconnected I) (L : ExprK QI → ℂ → ℂ) (D : ∀ x : ℝ, ExpDomain (x : ℂ))
+    (hk : ∀ x ∈ I, KHypsK e x L (D x))
+    (hcond : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 →
+      ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hP : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 → lvlFn (pE.toHyp s).P (Real.tan (p.q * x / 2)) ≠ 0)
+    (hbr : ∀ x ∈ I, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :
+    ∃ W : ℂ → ℂ, HypAlongX p.q (pE.toHyp s).P I W ∧
+      FormB I (cvalL L e) (hypVX f p.q W) (hypTermsX f p.q) := by
+  have h2 := (routeExpr3_base_eq pr pr2 p.et _ hr).symm
+  have h1 := (routeExpr2_base_eq pr pr2 p.et _ h2).symm
+  obtain ⟨-, c, -, rfl⟩ := routeExpr_hyp pr p.et pE hpE hk' hn s r h1
+  obtain ⟨cc, hcc⟩ := HypResult.curve_of_full _ hf
+  obtain ⟨hpoly, hdeg⟩ := curve_facts hcc
+  obtain ⟨W, hW, hB⟩ := formBX_gen e p hp (fun hc hC S X hX hg hd => hyp_bridge_evX hpE hk' hn s
+    (HypResult.src_of_full _ hf) hc hC S X hX hg hd) (famOK_hyp _ _ hf) hpoly hdeg hEven hIo hIc L D hk hcond
+    hP hbr
+  exact ⟨W, hW, by rw [hypVX_eq, hypTermsX_eq f p.q W]; exact hB⟩
+
+/-- **A6d-2b-B (HypB, unnormalized, across chart points).** -/
+theorem trig_hypB_formBX_base (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (pE : XYProblem) (hpE : toXY p.et = some pE) (hk' : pE.kind = .g0)
+    (hn : pE.n = 2) (s : HypStored) (r : HypBResult (pE.toHyp s))
+    (hr : routeExpr3 pr pr2 p.et = .base (.hypB pE hpE hk' hn s r)) {f : HypBFull (pE.toHyp s)}
+    (hf : r.fullCert = some f) (hEven : Even (radDeg (pE.toHyp s).P)) {I : Set ℝ} (hIo : IsOpen I)
+    (hIc : IsPreconnected I) (L : ExprK QI → ℂ → ℂ) (D : ∀ x : ℝ, ExpDomain (x : ℂ))
+    (hk : ∀ x ∈ I, KHypsK e x L (D x))
+    (hcond : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 →
+      ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hP : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 → lvlFn (pE.toHyp s).P (Real.tan (p.q * x / 2)) ≠ 0)
+    (hbr : ∀ x ∈ I, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :
+    ∃ W : ℂ → ℂ, HypAlongX p.q (pE.toHyp s).P I W ∧
+      FormB I (cvalL L e) (hypBVX f p.q W) (hypBTermsX f p.q W) := by
+  have h2 := (routeExpr3_base_eq pr pr2 p.et _ hr).symm
+  obtain ⟨-, ⟨ca, cl, -, rfl⟩, -⟩ := routeExpr2_hypB pr pr2 p.et pE hpE hk' hn s r h2
+  obtain ⟨cc, hcc⟩ := HypBResult.curve_of_full _ hf
+  obtain ⟨hpoly, hdeg⟩ := curve_facts hcc
+  obtain ⟨W, hW, hB⟩ := formBX_gen e p hp (fun hc hC S X hX hg hd => hyp_bridge_evX hpE hk' hn s
+    (HypBResult.src_of_full _ hf) hc hC S X hX hg hd) (famOK_hypB _ _ _ hf) hpoly hdeg hEven hIo hIc L D hk
+    hcond hP hbr
+  exact ⟨W, hW, by rw [hypBVX_eq, hypBTermsX_eq]; exact hB⟩
+
+/-- **A6d-2b-K (HypK, unnormalized, across chart points).** For every embedding `σ`. -/
+theorem trig_hypK_formBX_base (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (pE : XYProblem) (hpE : toXY p.et = some pE) (hk' : pE.kind = .g0)
+    (hn : pE.n = 2) (s : HypStored) (o : HypKOffer) (r : HypKResult (QF o.d) (pE.toHyp s))
+    (hr : routeExpr3 pr pr2 p.et = .base (.hypK pE hpE hk' hn s o r)) {f : HypKFull (QF o.d) (pE.toHyp s)}
+    (hf : r.fullCert = some f) (σ : QF o.d →+* ℂ) (hEven : Even (radDeg (pE.toHyp s).P)) {I : Set ℝ} (hIo : IsOpen I)
+    (hIc : IsPreconnected I) (L : ExprK QI → ℂ → ℂ) (D : ∀ x : ℝ, ExpDomain (x : ℂ))
+    (hk : ∀ x ∈ I, KHypsK e x L (D x))
+    (hcond : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 →
+      ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hP : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 → lvlFn (pE.toHyp s).P (Real.tan (p.q * x / 2)) ≠ 0)
+    (hbr : ∀ x ∈ I, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :
+    ∃ W : ℂ → ℂ, HypAlongX p.q (pE.toHyp s).P I W ∧
+      FormB I (cvalL L e) (hypKVX σ f p.q W) (hypKTermsX σ f p.q W) := by
+  have h2 := (routeExpr3_base_eq pr pr2 p.et _ hr).symm
+  have hrK := (routeExpr2_hypK pr pr2 p.et pE hpE hk' hn s o r h2).2.2.1
+  subst hrK
+  obtain ⟨cc, hcc⟩ := HypKResult.curve_of_full _ hf
+  obtain ⟨hpoly, hdeg⟩ := curve_facts hcc
+  obtain ⟨W, hW, hB⟩ := formBX_gen e p hp (fun hc hC S X hX hg hd => hyp_bridge_evX hpE hk' hn s
+    (HypKResult.src_of_full _ hf) hc hC S X hX hg hd) (famOK_hypK _ _ _ _ hf σ) hpoly hdeg hEven hIo hIc L D
+    hk hcond hP hbr
+  exact ⟨W, hW, by rw [hypKVX_eq, hypKTermsX_eq]; exact hB⟩
+
 end Risch.Analytic.A6d2
