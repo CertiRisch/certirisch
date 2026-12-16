@@ -402,9 +402,10 @@ noncomputable def psOfQ {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCe
     | none => []
   | none => []
 
-/-- **The core of R2Q-I and R2Q-L.** The unpacked checks of a certificate over `ℚ(√−d)`, on an open preconnected
-`J` where the listed polynomials do not vanish and the conditions hold, give R-F′'s closed form on `J`. -/
-theorem definiteQ_core (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+/-- **The data of R2Q-I and R2Q-L.** The unpacked checks of a certificate over `ℚ(√−d)`, on an open preconnected
+`J` where the listed polynomials do not vanish and the conditions hold, give R-F′'s hypotheses: the run's maps, the
+certificate's real representatives of `v`, the log arguments and the root-sum terms, and the checked chains. -/
+theorem definiteQ_data (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
     (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
     (hr : integrateExpr e = .ran rc o h (.integral c hc)) (cert : RiobooCertQ)
     (hgen : checkGen e o.vals cert.gen = true)
@@ -414,16 +415,26 @@ theorem definiteQ_core (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = 
       p.1.2 = polyIn (genElt o.vals cert.gen) p.2.1 / polyIn (genElt o.vals cert.gen) p.2.2)
     (hrl : c.roots.length = cert.rootW.length)
     (hroot : ∀ p ∈ c.roots.zip cert.rootW, checkRootWQ cert.d (genElt o.vals cert.gen) p.1 p.2 = true)
-    {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    {J : Set ℝ}
     (hJ : ∀ t ∈ J,
       (∀ q ∈ nonzeroPolysQ cert.d cert.v cert.logs cert.rootW, evalR q (realValAt t (genExpr e o.vals cert.gen)) ≠ 0) ∧
       (∀ cd ∈ e.conditions, cd.RealHoldsAt t) ∧ ∀ cd ∈ (genExpr e o.vals cert.gen).conditions, cd.RealHoldsAt t)
-    {a b : ℝ} (ha : a ∈ J) (hb : b ∈ J) :
-    ∫ x in a..b, realValAt x e =
-      realForm c (vFnQ cert (gFn e o.vals cert.gen)) (uFnQ c cert (gFn e o.vals cert.gen))
-          (sFnQ c cert (gFn e o.vals cert.gen)) (fun rs α x => -atanSum (psOfQ c cert rs α) (gFn e o.vals cert.gen x)) b -
-        realForm c (vFnQ cert (gFn e o.vals cert.gen)) (uFnQ c cert (gFn e o.vals cert.gen))
-          (sFnQ c cert (gFn e o.vals cert.gen)) (fun rs α x => -atanSum (psOfQ c cert rs α) (gFn e o.vals cert.gen x)) a := by
+:
+    ∃ (φ : ∀ s : ℝ, s ∈ J → (Lvl o.n →+* M (s : ℂ)))
+      (_ : ∀ s (hs : s ∈ J), IsRep e.subterms o.T o.vals (cSDom s).toExpLog (X (s : ℂ)) (φ s hs))
+      (_ : ∀ s (hs : s ∈ J), φ s hs o.top = e.eval (cSDom s).toExpLog (X (s : ℂ)))
+      (A B : RootSumX o.n → ℂ → ℝ[X]),
+      RealRep (J \ ∅) (fun s hs => φ s hs.1 c.v) (vFnQ cert (gFn e o.vals cert.gen)) ∧
+      (∀ cu ∈ c.logs, RealRep (J \ ∅) (fun s hs => φ s hs.1 cu.2) (uFnQ c cert (gFn e o.vals cert.gen) cu.2)) ∧
+      (∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
+        RealRep (J \ ∅) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (sFnQ c cert (gFn e o.vals cert.gen) rs α)) ∧
+      (∀ cu ∈ c.logs, ∀ s ∈ J \ ∅, uFnQ c cert (gFn e o.vals cert.gen) cu.2 s ≠ 0) ∧
+      (∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s ∈ J \ ∅, sFnQ c cert (gFn e o.vals cert.gen) rs α s ≠ 0) ∧
+      ContinuousOn (gFn e o.vals cert.gen) J ∧
+      (∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → RiobooChain (A rs α) (B rs α) (psOfQ c cert rs α) ∧
+        ∀ s ∈ J \ ∅, sFnQ c cert (gFn e o.vals cert.gen) rs α s =
+          (((A rs α).eval (gFn e o.vals cert.gen s) : ℝ) : ℂ) +
+            (((B rs α).eval (gFn e o.vals cert.gen s) : ℝ) : ℂ) * Complex.I) := by
   classical
   set g := gFn e o.vals cert.gen with hgdef
   set θ := genElt o.vals cert.gen with hθdef
@@ -566,9 +577,35 @@ theorem definiteQ_core (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = 
     simp only [toRd, map_zero, mul_zero, add_zero, zero_add, Polynomial.eval_mul, Polynomial.eval_C]
     simp only [evalR]
     push_cast; ring
-  exact realForm_rioboo_integral_comp e rc o h c hc hr J hJo hJc hcond φ
-    (fun s hs => (hφ s hs).1) (fun s hs => (hφ s hs).2) ∅ (by simp) (vFnQ cert g) (uFnQ c cert g) (sFnQ c cert g)
-    hV hU hS hU0 hS0 Af Bf (psOfQ c cert) g hgc hch (a := a) (b := b) ⟨ha, id⟩ ⟨hb, id⟩ (by simp)
+  exact ⟨φ, fun s hs => (hφ s hs).1, fun s hs => (hφ s hs).2, Af, Bf, hV, hU, hS, hU0, hS0, hgc, hch⟩
+
+/-- **The core of R2Q-I and R2Q-L.** The unpacked checks of a certificate over `ℚ(√−d)`, on an open preconnected
+`J` where the listed polynomials do not vanish and the conditions hold, give R-F′'s closed form on `J`. -/
+theorem definiteQ_core (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (cert : RiobooCertQ)
+    (hgen : checkGen e o.vals cert.gen = true)
+    (hv : c.v = polyIn (genElt o.vals cert.gen) cert.v.1 / polyIn (genElt o.vals cert.gen) cert.v.2)
+    (hll : c.logs.length = cert.logs.length)
+    (hlog : ∀ p ∈ c.logs.zip cert.logs,
+      p.1.2 = polyIn (genElt o.vals cert.gen) p.2.1 / polyIn (genElt o.vals cert.gen) p.2.2)
+    (hrl : c.roots.length = cert.rootW.length)
+    (hroot : ∀ p ∈ c.roots.zip cert.rootW, checkRootWQ cert.d (genElt o.vals cert.gen) p.1 p.2 = true)
+    {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hJ : ∀ t ∈ J,
+      (∀ q ∈ nonzeroPolysQ cert.d cert.v cert.logs cert.rootW, evalR q (realValAt t (genExpr e o.vals cert.gen)) ≠ 0) ∧
+      (∀ cd ∈ e.conditions, cd.RealHoldsAt t) ∧ ∀ cd ∈ (genExpr e o.vals cert.gen).conditions, cd.RealHoldsAt t)
+    {a b : ℝ} (ha : a ∈ J) (hb : b ∈ J) :
+    ∫ x in a..b, realValAt x e =
+      realForm c (vFnQ cert (gFn e o.vals cert.gen)) (uFnQ c cert (gFn e o.vals cert.gen))
+          (sFnQ c cert (gFn e o.vals cert.gen)) (fun rs α x => -atanSum (psOfQ c cert rs α) (gFn e o.vals cert.gen x)) b -
+        realForm c (vFnQ cert (gFn e o.vals cert.gen)) (uFnQ c cert (gFn e o.vals cert.gen))
+          (sFnQ c cert (gFn e o.vals cert.gen)) (fun rs α x => -atanSum (psOfQ c cert rs α) (gFn e o.vals cert.gen x)) a := by
+  obtain ⟨φ, hφ1, hφ2, Af, Bf, hV, hU, hS, hU0, hS0, hgc, hch⟩ :=
+    definiteQ_data e rc o h c hc hr cert hgen hv hll hlog hrl hroot hJ
+  have hcond : ∀ s ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt s := fun s hs => (hJ s hs).2.1
+  exact realForm_rioboo_integral_comp e rc o h c hc hr J hJo hJc hcond φ hφ1 hφ2 ∅ (by simp)
+    _ _ _ hV hU hS hU0 hS0 Af Bf (psOfQ c cert) _ hgc hch (a := a) (b := b) ⟨ha, id⟩ ⟨hb, id⟩ (by simp)
 
 /-- **R2Q-I (the definite integral, checked, over `ℚ(√−d)`).** If `integrateExpr e` answers `integral` with
 certificate `c` and the Rioboo certificate over `ℚ(√−d)` is accepted for `a`, `b`, then `∫_a^b realValAt · e` is the
@@ -739,6 +776,23 @@ theorem zip_all_left {α β : Type*} {l : List α} {l' : List β} (hl : l.length
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx
   exact ⟨l'[i]'(hl ▸ hi), h (l[i], l'[i]'(hl ▸ hi)) (List.mem_iff_getElem.2 ⟨i, by simp [hi, hl ▸ hi], by simp⟩)⟩
 
+/-- The facts an accepted whole-line certificate gives, unpacked. -/
+theorem checkRiobooQL_spec {e : Expr} {n : ℕ} {T : Tower n} {f : Lvl n} {c : TowerIntegralCert T f}
+    {cert : RiobooCertQL} (hk : checkRiobooQL e c cert = true) :
+    c.v = polyIn (Lvl.x n) cert.v.1 / polyIn (Lvl.x n) cert.v.2 ∧ c.logs.length = cert.logs.length ∧
+    (∀ p ∈ c.logs.zip cert.logs, p.1.2 = polyIn (Lvl.x n) p.2.1 / polyIn (Lvl.x n) p.2.2) ∧
+    c.roots.length = cert.rootW.length ∧
+    (∀ p ∈ c.roots.zip cert.rootW, checkRootWQ cert.d (Lvl.x n) p.1 p.2 = true) ∧
+    (∀ t : ℝ, ∀ cd ∈ e.conditions, cd.RealHoldsAt t) ∧
+    ∀ t : ℝ, ∀ q ∈ nonzeroPolysQ cert.d cert.v cert.logs cert.rootW, evalR q t ≠ 0 := by
+  simp only [checkRiobooQL, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true] at hk
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨hv, hll⟩, hlog⟩, hrl⟩, hroot⟩, hnl⟩, hnz⟩, hcl⟩, hcw⟩ := hk
+  refine ⟨hv, hll, hlog, hrl, hroot, fun t cd hcd => ?_, fun t q hq => ?_⟩
+  · obtain ⟨w, hw⟩ := zip_all_left hcl (P := fun cd w => checkCondL cd w = true) hcw cd hcd
+    exact checkCondL_sound hw t
+  · obtain ⟨w, hw⟩ := zip_all_left hnl (P := fun q w => checkNz q w = true) hnz q hq
+    exact checkNz_sound hw t
+
 /-- **R2Q-L (the whole line, checked).** If `integrateExpr e` answers `integral` and the whole-line certificate is
 accepted, then `e`'s conditions hold on all of `ℝ`, and the real form `H` read off the certificate (Rioboo's
 arguments `−Σ arctan P(t)`, `P` over `ℚ(√d)`) is an antiderivative of `realValAt · e` on all of `ℝ`: every
@@ -752,14 +806,7 @@ theorem integrateExpr_lineQ (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e 
     (∀ t : ℝ, ∀ cd ∈ e.conditions, cd.RealHoldsAt t) ∧ (∀ a b : ℝ, ∫ x in a..b, realValAt x e = H b - H a) ∧
       ∀ t : ℝ, HasDerivAt H (realValAt t e) t := by
   intro H
-  simp only [checkRiobooQL, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true] at hk
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨hv, hll⟩, hlog⟩, hrl⟩, hroot⟩, hnl⟩, hnz⟩, hcl⟩, hcw⟩ := hk
-  have hcond : ∀ t : ℝ, ∀ cd ∈ e.conditions, cd.RealHoldsAt t := fun t cd hcd => by
-    obtain ⟨w, hw⟩ := zip_all_left hcl (P := fun cd w => checkCondL cd w = true) hcw cd hcd
-    exact checkCondL_sound hw t
-  have hnzL : ∀ t : ℝ, ∀ q ∈ nonzeroPolysQ cert.d cert.v cert.logs cert.rootW, evalR q t ≠ 0 := fun t q hq => by
-    obtain ⟨w, hw⟩ := zip_all_left hnl (P := fun q w => checkNz q w = true) hnz q hq
-    exact checkNz_sound hw t
+  obtain ⟨hv, hll, hlog, hrl, hroot, hcond, hnzL⟩ := checkRiobooQL_spec hk
   have hg : gFn e o.vals cert.toQ.gen = id := funext fun t => rfl
   have hI : ∀ a b : ℝ, ∫ x in a..b, realValAt x e = H b - H a := by
     intro a b

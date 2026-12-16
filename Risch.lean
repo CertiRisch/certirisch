@@ -1330,6 +1330,8 @@ import Risch.Analytic.Improper
 import Risch.Analytic.LogForm
 import Risch.Analytic.HypAlong
 import Risch.Analytic.RiobooCheck
+import Risch.Analytic.RiobooCheckQ
+import Risch.Analytic.RiobooTrigQ
 import Risch.Analytic.Coverage2b
 import Risch.Analytic.Coverage3
 import Risch.Analytic.Coverage3b
