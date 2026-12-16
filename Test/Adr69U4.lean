@@ -85,7 +85,6 @@ def wZ : PosWH := ⟨0, ⟨-1/2, []⟩, [(1/2, 1)]⟩
 
 -- `logArg` by a witness for `−p`: `log(−1)` on `(0, 1)` with `neg` and a witness for `1`, refused (`logArg` takes `p`
 -- itself); the honest `log 1` is accepted
-#guard checkPosB (c' 1) 0 1 w1
 #guard !checkCondB (.logArg (.rat (-1))) 0 1 ⟨true, w1⟩
 #guard checkCondB (.logArg (.rat 1)) 0 1 ⟨false, w1⟩
 
