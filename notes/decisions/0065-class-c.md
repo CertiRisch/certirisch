@@ -1769,6 +1769,8 @@ lemma-map row RISCH-0065-5. Preflight passes. *Size:* 12,436 library lines (−3
 
 - **Amendment C** (known-debt 44): C1's chain construction on `Iʲ + pΛ` (a mod-`p` chain) and Round-2 speed. Note: `notes/decisions/0065-amendment-C-chain.md`. Signed off by the lead (2026-12-15); merged `5eafd997` (CI record `b4f9b1bc`). It changes no checker, certificate format or pinned statement, and nothing under `Risch/GC/C5*`; C5a's test expectations were re-checked and are unchanged (its §8).
 
+- **Amendment D** (known-debt 45, with known-debt 44's F4): C2's place producer speed (G1 precision from the fibre's largest `e`, with G1b; G2; G3 `α` from a first subresultant, verified with a fallback; G5 fast CompPoly division as a global `@[csimp]`). Note: `notes/decisions/0065-amendment-D-places.md`. Approved by the lead (2026-12-15); merged `7e317dfe` (CI record `fbd5217e`). No checker, certificate-format or pinned-statement change, and nothing under `Risch/GC/C5*`; G1 changes `fibreC2`'s body, which is not yet body-pinned (§18.17's follow-up). Its copy `Risch/AlgC/M4/P6/ApproxF.lean` (known-debt 49) goes once C5c-2 scopes `[PerfectField K]` in GC/K.
+
 ## 12. C2: places at singular points by Newton–Puiseux (design v2, signed off 2026-12-14)
 
 ### 12.0 The request (the lead, 2026-12-13), verbatim
