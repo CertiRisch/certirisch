@@ -5,6 +5,7 @@ import Risch.Analytic.RiobooCheck
 import Risch.Analytic.HypAlong
 import Risch.Analytic.RiobooTrigQ
 import Risch.Analytic.TrigRoutedX
+import Risch.Analytic.RiobooHalfQ
 
 /-!
 # ADR 0069's signed-off statements (stage R1), machine-checked against the repository
@@ -1259,6 +1260,100 @@ theorem trig_hypK_formBX_base :
   @_root_.Risch.Analytic.A6d2.trig_hypK_formBX_base
 example : type_of% @trig_hypK_formBX_base = type_of% @_root_.Risch.Analytic.A6d2.trig_hypK_formBX_base := rfl
 #same_binders trig_hypK_formBX_base _root_.Risch.Analytic.A6d2.trig_hypK_formBX_base
+
+-- ADR 0069 stage R2-H (§23.2, signed off §23.7)
+-- R2-H's checkers: bodies (ADR 0069 §23.2, signed off §23.7)
+open Risch.Analytic.A6r in
+example (p : Poly ℚ) (b : ℚ) (up : Bool) : shiftP p b up = CompPoly.CPolynomial.eval₂Hom CompPoly.CPolynomial.CHom
+    (CompPoly.CPolynomial.C b + (if up then CompPoly.CPolynomial.X else -CompPoly.CPolynomial.X)) p := rfl
+open Risch.Analytic.A6r in
+example (l : List (ℚ × Poly ℚ)) : wsos l = (l.map fun x => CompPoly.CPolynomial.C x.1 * (x.2 * x.2)).sum := rfl
+open Risch.Analytic.A6r in
+example (p : Poly ℚ) (b : ℚ) (up : Bool) (w : PosWH) : checkPosH p b up w =
+    (decide (0 < w.w0.c) && w.w0.sq.all (fun x => decide (0 ≤ x.1)) && w.w1.all (fun x => decide (0 ≤ x.1)) &&
+    decide (shiftP p b up = CompPoly.CPolynomial.X ^ w.m *
+      (CompPoly.CPolynomial.C w.w0.c + wsos w.w0.sq + CompPoly.CPolynomial.X * wsos w.w1))) := rfl
+open Risch.Analytic.A6r in
+example (b : ℚ) (up : Bool) : halfLine b up = if up then Set.Ioi (b : ℝ) else Set.Iio (b : ℝ) := rfl
+open Risch.Analytic.A6r in
+example (p : Poly ℚ) (b : ℚ) (up : Bool) (w : NzWH) :
+    checkNzH p b up w = checkPosH (if w.neg then -p else p) b up w.w := rfl
+open Risch.Analytic.A6r Risch.Build in
+example (a : Expr) (b : ℚ) (up : Bool) (w : NzWH) : checkCondH (.logArg a) b up w =
+    match polyOf a with | some p => !w.neg && checkPosH p b up w.w | none => false := rfl
+open Risch.Analytic.A6r Risch.Build in
+example (a : Expr) (b : ℚ) (up : Bool) (w : NzWH) : checkCondH (.nonzero a) b up w =
+    match polyOf a with | some p => checkNzH p b up w | none => false := rfl
+open Risch.Analytic.A6r in
+example (cert : RiobooCertQH) : cert.toQ = ⟨cert.d, none, cert.v, cert.logs, cert.rootW, 0, 0, [], 0⟩ := rfl
+open Risch.Analytic.A6r Risch.Build in
+example (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCertQH) :
+    checkRiobooQH e c cert =
+    (decide (c.v = polyIn (Lvl.x n) cert.v.1 / polyIn (Lvl.x n) cert.v.2) &&
+    c.logs.length == cert.logs.length &&
+    (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyIn (Lvl.x n) p.2.1 / polyIn (Lvl.x n) p.2.2)) &&
+    c.roots.length == cert.rootW.length &&
+    (c.roots.zip cert.rootW).all (fun p => checkRootWQ cert.d (Lvl.x n) p.1 p.2) &&
+    (nonzeroPolysQ cert.d cert.v cert.logs cert.rootW).length == cert.nzW.length &&
+    ((nonzeroPolysQ cert.d cert.v cert.logs cert.rootW).zip cert.nzW).all (fun p => checkNzH p.1 cert.b cert.up p.2) &&
+    e.conditions.length == cert.condW.length &&
+    (e.conditions.zip cert.condW).all (fun p => checkCondH p.1 cert.b cert.up p.2)) := rfl
+
+-- evalR_shiftP
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+theorem evalR_shiftP :
+    ∀ (p : Poly ℚ) (b : ℚ) (up : Bool) (s : ℝ),
+      evalR (shiftP p b up) s = evalR p (b + if up then s else -s) :=
+  @_root_.Risch.Analytic.A6r.evalR_shiftP
+example : type_of% @evalR_shiftP = type_of% @_root_.Risch.Analytic.A6r.evalR_shiftP := rfl
+#same_binders evalR_shiftP _root_.Risch.Analytic.A6r.evalR_shiftP
+
+-- checkPosH_sound
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+theorem checkPosH_sound :
+    ∀ {p : Poly ℚ} {b : ℚ} {up : Bool} {w : PosWH} (h : checkPosH p b up w = true) {t : ℝ}
+    (ht : t ∈ halfLine b up),
+   0 < evalR p t :=
+  @_root_.Risch.Analytic.A6r.checkPosH_sound
+example : type_of% @checkPosH_sound = type_of% @_root_.Risch.Analytic.A6r.checkPosH_sound := rfl
+#same_binders checkPosH_sound _root_.Risch.Analytic.A6r.checkPosH_sound
+
+-- checkNzH_sound
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+theorem checkNzH_sound :
+    ∀ {p : Poly ℚ} {b : ℚ} {up : Bool} {w : NzWH} (h : checkNzH p b up w = true) {t : ℝ}
+    (ht : t ∈ halfLine b up),
+   evalR p t ≠ 0 :=
+  @_root_.Risch.Analytic.A6r.checkNzH_sound
+example : type_of% @checkNzH_sound = type_of% @_root_.Risch.Analytic.A6r.checkNzH_sound := rfl
+#same_binders checkNzH_sound _root_.Risch.Analytic.A6r.checkNzH_sound
+
+-- checkCondH_sound
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+theorem checkCondH_sound :
+    ∀ {cd : Expr.Cond} {b : ℚ} {up : Bool} {w : NzWH} (h : checkCondH cd b up w = true) {t : ℝ}
+    (ht : t ∈ halfLine b up),
+   cd.RealHoldsAt t :=
+  @_root_.Risch.Analytic.A6r.checkCondH_sound
+example : type_of% @checkCondH_sound = type_of% @_root_.Risch.Analytic.A6r.checkCondH_sound := rfl
+#same_binders checkCondH_sound _root_.Risch.Analytic.A6r.checkCondH_sound
+
+-- integrateExpr_halfQ
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+theorem integrateExpr_halfQ :
+    ∀ (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (cert : RiobooCertQH)
+    (hk : checkRiobooQH e c cert = true),
+      let H := realForm c (vFnQ cert.toQ id) (uFnQ c cert.toQ id) (sFnQ c cert.toQ id)
+        (fun rs α x => -atanSum (psOfQ c cert.toQ rs α) x)
+      let J := halfLine cert.b cert.up
+      (∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t) ∧
+        (∀ a ∈ J, ∀ a' ∈ J, ∫ x in a..a', realValAt x e = H a' - H a) ∧
+        ∀ t ∈ J, HasDerivAt H (realValAt t e) t :=
+  @_root_.Risch.Analytic.A6r.integrateExpr_halfQ
+example : type_of% @integrateExpr_halfQ = type_of% @_root_.Risch.Analytic.A6r.integrateExpr_halfQ := rfl
+#same_binders integrateExpr_halfQ _root_.Risch.Analytic.A6r.integrateExpr_halfQ
 
 end Adr69Check
 
