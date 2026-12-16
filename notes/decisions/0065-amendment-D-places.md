@@ -272,8 +272,20 @@ below 1,000+ lines."
     reduction" (from p. 186): LLL-reduced basis, Definition (3.38), p. 200; its properties, Lemma (3.39), p. 200;
     the LLL-reduction algorithm (3.40), p. 201 (exact over ℚ: Gram–Schmidt data `μᵢⱼ`, `Bᵢ`, steps 1–6); termination,
     pp. 201–202; integer bit sizes and operation count, Lemma (3.41), p. 202; worked examples (3.42), pp. 202–207.
-    Cohen's *A Course in Computational Algebraic Number Theory* (GTM 138) is **not** in `sources/` or
-    `~/sources-local/` (ADR 0025 cites it for Round 2 as unverified, not read), so no Cohen page is cited here.
+    **Also, and the one to work from** (the lead, 2026-12-15: "work from Pohst–Zassenhaus or Cohen as you prefer,
+    citing pages"; checked against the page images): Cohen, *A Course in Computational Algebraic Number Theory*
+    (GTM 138; `sources/SOURCES.md`), §2.6 "Lattice Reduction Algorithms", from p. 83:
+    - Definition 2.6.1 (LLL-reduced), p. 84; Theorem 2.6.2 (bounds), p. 84;
+    - Algorithm 2.6.3 (LLL, with sub-algorithms RED and SWAP), p. 86;
+    - **§2.6.3 "The Integral LLL Algorithm", from p. 91**:
+      - Proposition 2.6.5 (p. 91): `dᵢ₋₁Bᵢ` and `dⱼμᵢⱼ` are integers;
+      - **Algorithm 2.6.7 (Integral LLL), p. 93**: it carries `dᵢ` and `λᵢⱼ = dⱼμᵢⱼ` and works entirely in
+        integers.
+
+    G4 follows Algorithm 2.6.7. Cohen explains why (p. 91): when LLL is done with rational numbers, "the repeated GCD
+    computations necessary for performing rational arithmetic during the algorithm slows it down considerably". Our
+    lattices have integral Gram matrices after scaling by a common denominator. Pohst–Zassenhaus (3.40) is the
+    rational form of the same algorithm.
 - **Size:** this should bring G4 well below the 1,000+ lines estimated for a verified reduction. A rough guess before
   scoping is 300–600 lines: the LLL about 150–250, the isomorphism check and fallback 100–200, tests 50–150.
 - **Not built now.**
