@@ -132,8 +132,9 @@ remainders. None computes a gcd, a factorization or an HNF in the trusted base.
 
 **The totality question** has its own section ("The totality question"). In short:
 - **G1 is total except for the irreducibility gap.** Round-2 certificates exist for every maximal
-  order (*cited, unverified*; the ℤ form of the criterion was checked in Cohen on 2026-12-15, but not
-  the `ℚ[x]` form: see "Source check: Cohen").
+  order (*cited, unverified* when written; **since proved in Lean** by ADR 0065 C1's `round2_total` and
+  `round2_total_at`, on valid curves with nonzero discriminants over a field of characteristic 0: see
+  "Source check: Cohen").
 - **G2 is total only for fibres whose `π` and residue fields are Rabin-certifiable** (v2,
   M-2).
 - **G5's admissible-prime question is open in general.** It is provable in principle for
@@ -169,7 +170,7 @@ remainders. None computes a gcd, a factorization or an HNF in the trusted base.
 |---|---|---|
 | Hess, *Computing Riemann–Roch spaces in algebraic function fields and related topics*, JSC 33 (2002) | §3.2 (orders, `Cl(k[x], F)`, `Cl(o∞, F)`), §4 (reduced bases, Cor. 4.3–4.4 p.430), Thm 5.1 p.431, §8 (Def. 8.1 p.437, Prop. 8.2 p.438), appendix pp.443–445 | text layer of the local PDF; printed page = PDF page + 424 (checked from the running heads) |
 | van Hoeij, *An algorithm for computing an integral basis in an algebraic function field*, JSC 18 (1994) | §1–§2.4, pp.353–357: the triangular basis, termination by the discriminant, candidates `(Σ aᵢbᵢ)/(x − α)` decided by Puiseux expansions | page images (no text layer) |
-| Pohst–Zassenhaus; Cohen, GTM 138 (the Round-2 criterion) | the criterion "O is p-maximal iff (I_p : I_p) = O" | **Cohen: checked against the page images, 2026-12-15** (local copy; "Source check: Cohen" below): Theorem 6.1.3, p. 298, proof pp. 298–299, for the ℤ form only. Pohst–Zassenhaus: not checked for this (their book is local, §4.6). It was *unverified (not read)* until then. The direction we need is our own proof (RISCH-164). The converse over `ℚ[x]` (certificates exist, "Totality") is still *our reading, unverified*: Cohen states it only over ℤ |
+| Pohst–Zassenhaus; Cohen, GTM 138 (the Round-2 criterion) | the criterion "O is p-maximal iff (I_p : I_p) = O" | **Cohen: checked against the page images, 2026-12-15** (local copy; "Source check: Cohen" below): Theorem 6.1.3, p. 298, proof pp. 298–299, for the ℤ form only. Pohst–Zassenhaus: not checked for this (their book is local, §4.6). It was *unverified (not read)* until then. The direction we need is our own proof (RISCH-164). Totality (certificates exist) no longer rests on any citation: it is proved in Lean (`round2_total`, `round2_total_at`, `absIrrDecide_complete`; ADR 0065 C1, RISCH-0065-1, -5). Cohen is background only ("Source check: Cohen") |
 | Rabin's irreducibility test | "`g` of degree `n` over `𝔽_q` is irreducible iff `g ∣ X^(qⁿ) − X` and `gcd(X^(q^(n/r)) − X, g) = 1` for every prime `r ∣ n`" | **unverified** (as recalled; its sufficiency is S2's proof obligation, from Mathlib's `GaloisField` and `FiniteField.roots_X_pow_card_sub_X`, both `#check`ed) |
 | Castelnuovo–Severi | used only to say the trigonal test curve is not hyperelliptic | **unverified** (from memory) |
 | Mathlib v4.35.0 | `Ideal.sum_ramification_inertia_eq_finrank`, `Ideal.ramificationIdx`, `Ideal.inertiaDeg`, `Ideal.LiesOver`, `IsIntegralClosure.isDedekindDomain`, `Polynomial.Monic.irreducible_of_irreducible_map`, `Polynomial.Monic.irreducible_iff_irreducible_map_fraction_map`, `Polynomial.evalRingHom`, `HahnSeries.order`, `HahnSeries.map`, `Submodule.traceDual`, `differentIdeal`, `LinearMap.tensorKerEquiv` | `#check`ed (rule 1). **`Ideal.sum_ramification_inertia` is deprecated** on this Mathlib ("Use results of RingTheory.RamificationInertia.Basic"); D6 uses its replacement. **v2 (review M-3):** `Field.henselian` (v1's citation) is about a field, not `ℚ(θ)⟦t⟧`. No `HenselianLocalRing` or `IsAdicComplete` instance for `ℚ⟦X⟧` was found (the reviewer's `inferInstance` checks), and `HenselianLocalRing.is_henselian` needs a monic polynomial |
@@ -474,9 +475,9 @@ Known, provable, or open? G5 inherits it.
 
 **G1 and G2 first** (their own completeness, *our reading*).
 - **Maximality certificates exist** for every maximal order. The Round-2 criterion is an "iff"
-  (Pohst–Zassenhaus, *unverified*; Cohen's Theorem 6.1.3, p. 298, checked for ℤ on 2026-12-15, the
-  `ℚ[x]` form unverified: see "Source check: Cohen"), and the producer finds `I`, `k`, `Ψ` as the
-  prototype does.
+  (Pohst–Zassenhaus, *unverified* when written; Cohen's Theorem 6.1.3, p. 298, checked for ℤ on
+  2026-12-15), and the producer finds `I`, `k`, `Ψ` as the prototype does. **Since proved in Lean**
+  (ADR 0065 C1, `round2_total`, `round2_total_at`): see "Source check: Cohen".
 - **Place witnesses exist** for every fibre, *as expansions*: Newton–Puiseux, a theorem for the
   producer only. For every place there is a precision `N` past which the Hensel condition holds
   (the expansion's singular part is finite). **But the place check also certifies `π` and `μ`**
@@ -2133,10 +2134,33 @@ recorded in `sources/SOURCES.md`.
 - **Status:**
   - The criterion's attribution and its ℤ statement are now **verified** (Cohen, Theorem 6.1.3, p. 298).
   - The direction the library uses is still our own proof, over `A`.
-  - The converse over `ℚ[x]` (the existence of certificates, "Totality" above) is still **our reading,
-    unverified**: Cohen proves only the ℤ case, and we have not checked whether his proof transfers.
+  - The converse over `ℚ[x]` (the existence of certificates, "Totality" above) is not taken from Cohen,
+    who proves only the ℤ case. See the next item.
   - The Pohst–Zassenhaus attribution was not checked in their own book.
   - The "unverified, not read" wording of the G1b build record is kept as history.
 - **Not yet changed: lemma-map row RISCH-164.** It still says "Cohen, GTM 138: *unverified*, not read".
   `notes/lemma-map.md` is read by `check_lemma_map.py`, so editing it is not documentation-only. The row
   should be updated to cite Theorem 6.1.3, p. 298, at the next merge that goes through the gate.
+- **Totality rests on the Lean proofs; Cohen is background only** (the lead, 2026-12-15: check whether any
+  Lean theorem depends on the `ℚ[x]` converse, or whether proved results cover totality). Checked on `main`
+  (merge `05b9d446`), by reading the statements and searching `Risch/`:
+  - **The totality is proved.** It is ADR 0065 C1's signed-off statements, `proved` in the lemma map and
+    checked verbatim by `Test/Adr65Statements.lean`:
+    - `Risch.GC.R2.round2_total` (RISCH-0065-1): for `[CharZero K]`, a valid curve (`2 ≤ C.n`,
+      `C.low.length = C.n`) with nonzero power-basis discriminant, the finite run returns `(B, c)` with
+      `checkMax C B c = true`;
+    - `round2_total_at`: the same at infinity, `checkMaxAt` on `C.atInf`;
+    - `Risch.GC.R2.absIrrDecide_complete` (RISCH-0065-5): an absolutely irreducible input is accepted with a
+      certificate that passes `checkAccept`.
+    Together with `checkMax`'s soundness (RISCH-164, and RISCH-0065-2 without irreducibility), this is the
+    `ℚ[x]` statement "certificates exist for every maximal order" that this ADR cited. It holds on that
+    domain: characteristic 0, nonzero discriminants. Curves with a zero discriminant are refused at Step 0,
+    as before.
+  - **No Lean theorem assumes the converse.**
+    - No `Risch/` statement takes the existence of a passing `checkMax` certificate as a hypothesis (a search
+      for hypotheses of the form `∃ … checkMax …` found none).
+    - The users of certificate existence obtain it from `round2_total`: `R2Complete.absIrrDecide_rounds`,
+      `C2/SupportC2`, `C3/Val`, `C4/ResInf`.
+    - No Lean file cites Cohen or Pohst–Zassenhaus for Round 2.
+  - **So the citation is background.** Cohen's Theorem 6.1.3 (verified, p. 298) is the source of the idea and
+    the ℤ analogue. Neither the totality claim nor any proof depends on it.
