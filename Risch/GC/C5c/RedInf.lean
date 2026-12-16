@@ -378,6 +378,107 @@ lemma redIdealInf_ne_bot (hA : AC.checkAccept C B mc Bi mci δ = true) (hg : goo
   rw [hbot, Ideal.mem_bot] at hmem
   exact hK0 (congrArg Subtype.val hmem)
 
+lemma redPlace_placeOf_inr (B : OrderBasis ℚ) (Q : HeightOneSpectrum (K.OC C.atInf)) (w : K.InfPlace Cb) :
+    redPlace q C B Bi (placeOf C Q) (.inr w) =
+      Multiset.count w.1.asIdeal (UniqueFactorizationMonoid.normalizedFactors (redIdealInf q C Bi (placeOf C Q))) := by
+  unfold placeOf
+  split_ifs with ht
+  · exact factorsInf_inr_apply _ w
+  · simp only [redPlace, Finsupp.add_apply, factorsFin_inr, zero_add, if_neg (x_not_mem_finOfInf Q ht)]
+    exact factorsInf_inr_apply _ w
+
+lemma redPlace_inr_of_mem (B : OrderBasis ℚ) (v : HeightOneSpectrum (K.OC C))
+    (hx : algebraMap ℚ[X] (K.OC C) X ∈ v.asIdeal) (w : K.InfPlace Cb) : redPlace q C B Bi (.inl v) (.inr w) = 0 := by
+  simp only [redPlace, if_pos hx, add_zero]
+  exact factorsFin_inr _ w
+
+/-- **The inequality at `t̄ = 0`** (§19.24, S2): for `u` in the lattice at infinity with `ū ≠ 0`,
+`ord_{w̄}(ū) ≤ redDiv(div φ⁻¹u)(w̄)` at every place `w̄` of `C̄` at infinity. -/
+theorem div_le_redDiv_inf (hA : AC.checkAccept C B mc Bi mci δ = true) (hg : goodRedC q C B mc Bi mci δ = true)
+    {u : K.OC C.atInf} (hu0 : (u : FF C.atInf) ≠ 0) {v : Fin C.atInf.n → ℚ[X]} (hv : ∀ i, IntP q (v i))
+    (huv : (u : FF C.atInf) = LamF C.atInf Bi v) {u' : K.OC (Cb).atInf}
+    (hu' : (u' : FF (Cb).atInf) = LamK C.atInf (Cb).atInf (redBasis q Bi) v) (hu'0 : (u' : FF (Cb).atInf) ≠ 0)
+    (hφ0 : (K.phiInf C).symm (u : FF C.atInf) ≠ 0) (hφ'0 : (K.phiInf Cb).symm (u' : FF (Cb).atInf) ≠ 0)
+    (w : K.InfPlace Cb) :
+    divOf Cb ((K.phiInf Cb).symm (u' : FF (Cb).atInf)) hφ'0 (.inr w) ≤
+      redDiv q C B Bi (divOf C ((K.phiInf C).symm (u : FF C.atInf)) hφ0) (.inr w) := by
+  classical
+  obtain ⟨mc', mci', hA', hm, hone, hIone, hw', hIw⟩ := red_cert_inf q hg
+  have hloc := accept_checkMaxAt_inf hA
+  have hloc' := accept_checkMaxAt_inf hA'
+  have hf := KR.checkMaxAt_basis hloc
+  have hf' := KR.checkMaxAt_basis hloc'
+  have hn : (Cb).atInf.n = C.atInf.n := by rw [atInf_n, atInf_n, redCurve_n q C hg]
+  have hI := IntP_m3 q (goodRedC_integral q hg).2.2.2.2.1
+  have h1 := one_lattice hf hf' hn hone hIone
+  have hp := accept_p hA
+  have hp' := accept_p hA'
+  -- the unit factor `s̄ = w̄(t)`, with `w̄(0) ≠ 0`
+  set s' : K.OC (Cb).atInf := ⟨algebraMap (Kbar q)[X] (FF (Cb).atInf) (redK q (tp mci.w)), isIntegral_algebraMap⟩
+  have hw0 : (redK q (tp mci.w)).coeff 0 ≠ 0 := by
+    rw [← hw']; exact (AC.local_mem hloc' hp' 0 isIntegral_zero).2
+  have hs'w : s' ∉ w.1.asIdeal := by
+    rw [← w.1.valuation_lt_one_iff_mem (K := FF (Cb).atInf), not_lt]
+    exact (val_unit_inf w _ hw0).ge
+  have hs'0 : s' ≠ 0 := fun h => hs'w (h ▸ w.1.asIdeal.zero_mem)
+  set E := divOf C ((K.phiInf C).symm (u : FF C.atInf)) hφ0
+  have hun : u ≠ 0 := fun h => hu0 (by rw [h]; rfl)
+  have hEQ : ∀ Q, E (placeOf C Q) =
+      (Multiset.count Q.asIdeal (UniqueFactorizationMonoid.normalizedFactors (Ideal.span {u})) : ℤ) := fun Q => by
+    rw [divOf_apply, val_placeOf, RingEquiv.apply_symm_apply]
+    change -WithZero.log (Q.valuation (FF C.atInf) (algebraMap (K.OC C.atInf) (FF C.atInf) u)) = _
+    rw [HeightOneSpectrum.valuation_of_algebraMap, Risch.G5.intValuation_eq_count Q hun, WithZero.log_exp, neg_neg]
+  set k : HeightOneSpectrum (K.OC C.atInf) → ℕ := fun Q => (E (placeOf C Q)).toNat
+  have hkQ : ∀ Q, (k Q : ℤ) = E (placeOf C Q) := fun Q => by
+    simp only [k]; rw [Int.toNat_of_nonneg (by rw [hEQ]; positivity)]
+  have hkval : ∀ Q : HeightOneSpectrum (K.OC C.atInf), Q.intValuation u = WithZero.exp (-(k Q : ℤ)) := fun Q => by
+    rw [hkQ, hEQ, Risch.G5.intValuation_eq_count Q hun]
+  set T : Finset (HeightOneSpectrum (K.OC C.atInf)) := E.support.preimage (placeOf C) placeOf_injective.injOn
+  have hT : ∀ Q, Q ∉ T → k Q = 0 := fun Q hQ => by
+    have : E (placeOf C Q) = 0 := by
+      by_contra h; exact hQ (Finset.mem_preimage.2 (Finsupp.mem_support_iff.2 h))
+    simp only [k, this, Int.toNat_zero]
+  -- the inclusion
+  have hincl : Ideal.span {s'} * ∏ Q ∈ T, redIdealInf q C Bi (placeOf C Q) ^ k Q ≤ Ideal.span {u'} := by
+    refine (Ideal.mul_mono_right ?_).trans (spI_span_le_loc hf hf' hn hm hI hloc hp hIw hv
+      (fun h0 => hu'0 (by rw [hu', h0])) u huv u' hu' s' rfl)
+    calc ∏ Q ∈ T, redIdealInf q C Bi (placeOf C Q) ^ k Q
+        ≤ ∏ Q ∈ T, spI q C.atInf Bi (Cb).atInf (redBasis q Bi) Q.asIdeal ^ k Q :=
+          prod_pow_mono T _ _ k fun Q _ => redIdealInf_le_spI q hA Q
+      _ ≤ ∏ Q ∈ T, spI q C.atInf Bi (Cb).atInf (redBasis q Bi) (Q.asIdeal ^ k Q) :=
+          prod_le_prod T _ _ fun Q _ => spI_pow hf hf' hn hm hI h1 _ _
+      _ ≤ spI q C.atInf Bi (Cb).atInf (redBasis q Bi) (∏ Q ∈ T, Q.asIdeal ^ k Q) := spI_prod hf hf' hn hm hI h1 _ _
+      _ ≤ spI q C.atInf Bi (Cb).atInf (redBasis q Bi) (Ideal.span {u}) :=
+          spI_mono (prod_le_span_gen (L := FF C.atInf) hun T k hkval hT)
+  have hu'n : u' ≠ 0 := fun h => hu'0 (by rw [h]; rfl)
+  have hcount := count_le_of_mul_prod_le T (fun Q => redIdealInf q C Bi (placeOf C Q)) k
+    (fun Q _ => redIdealInf_ne_bot q hA hg Q) s' hs'0 (Ideal.span {u'})
+    (by rwa [Ne, Ideal.span_singleton_eq_bot]) hincl w.1.asIdeal hs'w
+  -- the two sides
+  have hL : divOf Cb ((K.phiInf Cb).symm (u' : FF (Cb).atInf)) hφ'0 (.inr w) =
+      (Multiset.count w.1.asIdeal (UniqueFactorizationMonoid.normalizedFactors (Ideal.span {u'})) : ℤ) := by
+    rw [divOf_apply]
+    change -WithZero.log (w.1.valuation (FF (Cb).atInf) (K.phiInf Cb ((K.phiInf Cb).symm (u' : FF (Cb).atInf)))) = _
+    rw [RingEquiv.apply_symm_apply]
+    change -WithZero.log (w.1.valuation (FF (Cb).atInf) (algebraMap (K.OC (Cb).atInf) (FF (Cb).atInf) u')) = _
+    rw [HeightOneSpectrum.valuation_of_algebraMap, Risch.G5.intValuation_eq_count w.1 hu'n, WithZero.log_exp, neg_neg]
+  have hR : redDiv q C B Bi E (.inr w) = ∑ Q ∈ T, (k Q : ℤ) *
+      Multiset.count w.1.asIdeal (UniqueFactorizationMonoid.normalizedFactors (redIdealInf q C Bi (placeOf C Q))) := by
+    rw [redDiv, Finsupp.sum_apply, Finsupp.sum]
+    rw [← Finset.sum_preimage (placeOf C) E.support placeOf_injective.injOn]
+    · refine Finset.sum_congr rfl fun Q _ => ?_
+      rw [Finsupp.smul_apply, smul_eq_mul, ← hkQ, redPlace_placeOf_inr]
+    · rintro P - hP
+      rw [Finsupp.smul_apply]
+      rcases P with v' | w'
+      · by_cases hx : algebraMap ℚ[X] (K.OC C) X ∈ v'.asIdeal
+        · rw [redPlace_inr_of_mem q B v' hx, smul_zero]
+        · exact absurd (exists_placeOf (.inl v') fun v'' h => by
+            cases h; exact hx) hP
+      · exact absurd (exists_placeOf (.inr w') fun v'' h => by cases h) hP
+  rw [hL, hR]
+  exact_mod_cast hcount
+
 end S2
 
 end Risch.GC.C5c
