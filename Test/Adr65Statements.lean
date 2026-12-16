@@ -718,8 +718,12 @@ example (P : K.Place C) : redIdeal p C B P =
 example (P : K.Place C) : redIdealInf p C Bi P =
     Ideal.span {u : K.OC (redCurve p C).atInf | ∃ c, K.Place.val C P ((K.phiInf C).symm (latQi C Bi c)) < 1 ∧
       (u : FF (redCurve p C).atInf) = latKi p C Bi c} := rfl
-example (P : K.Place C) : redPlace p C B Bi P =
-    factorsFin (redCurve p C) (redIdeal p C B P) + factorsInf (redCurve p C) (redIdealInf p C Bi P) := rfl
+open Classical in
+example (v : HeightOneSpectrum (K.OC C)) : redPlace p C B Bi (.inl v) =
+    factorsFin (redCurve p C) (redIdeal p C B (.inl v)) +
+      if algebraMap (Polynomial ℚ) (K.OC C) Polynomial.X ∈ v.asIdeal then 0
+      else factorsInf (redCurve p C) (redIdealInf p C Bi (.inl v)) := rfl
+example (w : K.InfPlace C) : redPlace p C B Bi (.inr w) = factorsInf (redCurve p C) (redIdealInf p C Bi (.inr w)) := rfl
 example (E : K.Divisor C) : redDiv p C B Bi E = E.sum fun P m => m • redPlace p C B Bi P := rfl
 end Red
 

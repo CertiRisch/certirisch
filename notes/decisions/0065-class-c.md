@@ -4660,7 +4660,7 @@ weighted by residue degrees is new and pinned.
 | **C5c-1** | D-C5c-1 (GC/K to separability; §19.2's probe has about 250 errors, mostly cascade), L0, `Curve.mapF`/`redCurve`, the headline's Lean shape elaborated with `sorry` in scratch and pinned | 500–1,200 | 1,560 |
 | **C5c-2** | L1 (Riemann on GC/K places, the `δ`-genus), L2 | 2,000–4,000 | 5,200 |
 | **C5c-3** | `redDiv` and its bridge lemma, L3 | 2,000–4,000 | 5,200 |
-| **C5c-4** | L4, L5, L6, L7 | 1,200–2,500 | 3,250 |
+| **C5c-4** | L4, L5, L6, L7; S9 (L5's per-place support facts, moved from C5c-3, §19.25) | 1,650–3,300 | 4,290 |
 | **C5c-5** | L8 (the Wronskian lemma; completeness) | 400–800 | 1,040 |
 
 Total: 6,100–12,500, inside §17.2's 6,000–13,000. C5c-1 comes first because nothing on the reduced curve elaborates
@@ -4837,3 +4837,590 @@ No pinned text changes.
 
 **Gating.** The lead decided this goes through its own gate, ahead of C5c-2, because it is a foundational GC/K
 change. After it lands, the debt-44 session can delete `ApproxF.lean`; the lead coordinates that.
+
+### 19.20 C5c-2 build (branch `adr65-c5c2`, 2026-12-16): L1 and L2 proved; not yet gated
+
+Both lemmas hold over any perfect field `F`, not only `ℚ` (§19.7 needed only `ℚ`). Every statement takes C1's
+acceptance certificate (`checkAccept`). Nothing here is pinned (§19.10).
+
+| piece | file | main declarations |
+|---|---|---|
+| L1a, the pole divisor of `x` | `C5c/Riemann.lean` | `xInf`; `deg_xInf : deg (x)_∞ = n`, unconditional (`Σ e·f = n` at `t`) |
+| L1c, the span count | `C5c/RiemannSpan.lean`, `C5c/RiemannRev.lean` | `L(m·(x)_∞) = span_F{x^a·w_j : a + δ_j ≤ m}` (`LSub_xInf_eq_span`); `ell_xInf : ℓ(m·(x)_∞) ≥ n·m + 1 − g` |
+| L1d, one place costs its degree | `C5c/RiemannCost.lean` | `ell_cost`, `ell_le_of_le`, `finiteDimensional_LSub` |
+| L1b, polynomial divisors | `C5c/RiemannDiv.lean`, `C5c/RiemannDivOf.lean` | `divOf`; `deg_divOf_poly` |
+| L1e, Riemann's inequality | `C5c/RiemannIneq.lean` | `riemannC : deg D + 1 − g ≤ ℓ(D)` |
+| L2 | `C5c/Reduced.lean` | `deg_divOf`; `exists_reducedC`; `exists_reducedC_deg` |
+
+**L1c.** The reverse inclusion uses C1's coordinate bound at `t`, ported from `C4b.coord_bound` to any `F` as
+`coord_boundF`. As a result `L(m·(x)_∞)` is finite-dimensional, and its dimension is `Σ_j (m − δ_j + 1)⁺`.
+
+**L1d.** The argument is generic over a Dedekind domain (`cost_one`). It approximates mod `P` with Mathlib's
+`exists_valuation_sub_lt_of_integer`, and it is applied once to the finite places and once, through `φ`, to the
+places at infinity.
+
+**L1b.** `Σ_{P | q} deg P = [FF : F(x)]·deg q` comes from `relNorm`. The separability of the fraction fields
+needed for that is transferred from `FF C / F(x)`.
+
+**L2: departure from §19.7.** The plan proved that principal divisors have degree 0 by a norm argument; the code
+derives it from L1 instead. If `deg div z = d > 0`, Riemann gives `ℓ(k·div z) ≥ k·d + 1 − g`, while
+multiplication by `z^k` embeds `L(k·div z)` in `L(0)`, so `ℓ(k·div z) ≤ ℓ(0)`; for `k > ℓ(0) + g` the two bounds
+conflict. This avoids the norm-at-infinity machinery (the G5 port and the `σ`-transport of norms) that §19.7's plan
+expected to cost 600–1,000 lines.
+
+**Size.** About 1,650 library lines, against §19.12's estimate of 2,000–4,000 and its stop rule of 5,200.
+
+**Checks**, each run under `heavy_run.sh --light scripts/capped.sh 16384`:
+- every new file compiles with no `sorry`;
+- `#print axioms` on `riemannC`, `deg_divOf`, `exists_reducedC` and `exists_reducedC_deg` shows only
+  `propext`, `Classical.choice` and `Quot.sound`;
+- `check_imports.py` and `check_lemma_map.py --text-only` pass;
+- a full `lake build`: green, 6,297 jobs.
+
+Lemma-map rows RISCH-0065-44 and -45 were added.
+
+Not yet run: the statement checks and the gate.
+
+### 19.21 C5c-3 route, and a question on `redPlace` at `x = 0` and `x = ∞` (2026-12-16, for the lead)
+
+**The route for L3.** It is algebraic: no `ℂ_p` points and no residue-field identification. Write `φ = a/b` with
+`a, b` in the lattice `Λ = ⊕ ℤ_(p)[x]·wᵢ` and `ā, b̄ ≠ 0` (scale by powers of `p`). By linearity it suffices to
+show `redDiv(div a) = div ā` for `a ∈ Λ` with `ā ≠ 0`. That has three parts:
+1. **An inequality at every place of `C̄`.** For a place `w̄` of `C̄`, `ord_{w̄}(ā) ≤ redDiv(div a)(w̄)`.
+   - `Λ` is a ring (HC2), so the reductions satisfy `sp(I)·sp(J) ⊆ sp(I·J)`.
+   - `sp(a·O) = ā·Ō`, because `Ō` is a domain.
+   - Hence `ā·Ō ⊇ Π sp(v)^{ord_v a}`, and in the Dedekind ring `Ō` that is the inequality.
+   - At infinity the same argument runs on `Λ_∞ = ⊕ ℤ_(p)[t]·Biⱼ` with `t^M·φ(a)`.
+2. **Flatness.** `deg redPlace(P) = deg P` for every place `P`. This is the bridge lemma: `Λ/(Λ ∩ P)` has
+   `ℤ_(p)`-rank `deg P`, read in the two charts.
+3. **Degrees.** `deg div ā = 0`: this is L2's `deg_divOf` on `C̄`, which is accepted over `K̄` because `goodRedC`
+   is the reduced `checkAccept`, and C5c-2 proved L1/L2 over any perfect field. `deg redDiv(div a) = 0` follows from
+   flatness and `deg div a = 0`. A divisor that is `≥ 0` and has degree 0 is 0, so the inequality is an equality.
+
+**The question: places at `x = ∞` read in the affine chart, and at `x = 0` read in the chart at infinity.**
+`redPlace P = factorsFin (redIdeal P) + factorsInf (redIdealInf P)` (D-C5c-4, body-pinned) applies both charts to
+every place. For a place `w` at infinity, `redIdeal (inr w)` is the ideal of `Ō` generated by the reductions of
+lattice elements that vanish at `w`. No polynomial in `x` vanishes at `w`.
+- With one place at infinity this ideal is `⊥` (no nonzero lattice element vanishes there), and `factorsFin ⊥ = 0`.
+- With several places at infinity (for example `y² = x⁴ + …`, where `y − P(x)` vanishes at `w₊` and at one affine
+  point), it is generated by functions that have affine zeros.
+- That it is `⊤` (no spurious affine factors) follows from Riemann–Roch on `C̄` together with the genus being
+  preserved under reduction. I believe this is true, but I see no proof from what is in Lean. L1 gives only lower
+  bounds on `ℓ`, and the argument needs `ℓ(D̄) ≤ deg D̄ + 1 − g` for large degree.
+- The same issue arises for a place with `x(v) = 0` in the chart at infinity, where `t = ∞`.
+
+Without this, flatness, and with it L3, cannot be proved for those places.
+
+**Proposed amendment to D-C5c-4** (a change to a trusted, body-pinned definition, so it needs sign-off). Read each
+place only in the charts that contain it:
+
+    noncomputable def redPlace (P : K.Place C) : K.Divisor Cb :=
+      match P with
+      | .inl v => factorsFin Cb (redIdeal p C B P) +
+          if algebraMap (Polynomial ℚ) (K.OC C) Polynomial.X ∈ v.asIdeal then 0
+          else factorsInf Cb (redIdealInf p C Bi P)
+      | .inr _ => factorsInf Cb (redIdealInf p C Bi P)
+
+- Mathematically this is the same divisor: a place at `x = ∞` reduces to points at `x̄ = ∞`, and a place at `x = 0`
+  to points at `x̄ = 0`.
+- In every (place, chart) pair that remains, the place lies inside the chart, so a polynomial in `x` (respectively
+  `t`) vanishes at it, and the rank argument for flatness goes through.
+- The headline's text does not change. The pin of `redPlace`'s body and its controls would change.
+
+**Alternative.** Keep the definition and prove that the spurious factors vanish. That needs Riemann–Roch's upper
+bound on `C̄` and the genus comparison: a large new item, beyond C5c-3's budget.
+
+**Estimate with the amendment.** 2,400–3,600 lines, inside 2,000–4,000:
+
+| piece | lines |
+|---|---|
+| lattice and reduction plumbing, `φ` compatibility | 600–900 |
+| the inequality | 500–800 |
+| flatness | 900–1,500 |
+| assembly | 300–400 |
+
+**Decision (the lead, 2026-12-16): amendment approved, as proposed.** Each place is read only in the charts that
+contain it.
+
+*Why.*
+- It is the same divisor: places at `x = ∞` reduce to points with `x̄ = ∞`, and places at `x = 0` reduce to points
+  with `x̄ = 0`.
+- The old form would need Riemann–Roch's upper bound on `C̄`, which is not in Lean, before flatness could be proved
+  for those places.
+
+*Built.*
+- `Risch/GC/C5c/Defs.lean`: `redPlace` is now a `match` on the place:
+
+  | place | reading |
+  |---|---|
+  | `inl v` | `factorsFin`, plus `factorsInf` unless `x ∈ v` |
+  | `inr w` | `factorsInf` only |
+
+- Body pin (`Test/Adr65Statements.lean`): the single `redPlace` `rfl` example is replaced by one for `.inl v` and one
+  for `.inr w`.
+- Controls (`scripts/test_adr65_statements.py`): the control "redPlace without the chart at infinity" now targets the
+  `.inl` branch. Two new controls restore the old behaviour:
+  - reading places with `x = 0` in the chart at infinity (`if False`);
+  - reading places at infinity in the affine chart (adding `factorsFin`).
+- Library (`Risch/GC/C5c/RedBasic.lean`):
+  - `accept_red`: `C̄` is accepted over `𝔽̄_p`;
+  - `elemR_zero_of_accept`: `w₀ = 1` over any field;
+  - `redPlace_inr_inl`, `redPlace_inl_of_not_mem`, `redPlace_inl_of_mem`;
+  - `redIdeal_eq_top_of_mem`: a finite place over `x = 1/p` has no affine factors.
+- Tests (`Test/Adr65C5c3.lean`), both on `y² = x⁴ + x + 1` with good reduction at 5:
+  - (1) Several places at infinity. The fibre at `t = 0` is `w² − 1`, which gives two places at infinity
+    (`#guard`). `redPlace` puts no affine factor at either.
+  - (2) Places over `x = 1/5` exist (lying over). Their `x` is not 5-integral. At such a place `redPlace` is exactly
+    `factorsInf (redIdealInf …)`, so the chart at infinity is still applied.
+  - Negative control: the file with one `#guard` flipped (`infExp == 3`) fails.
+- Checks: `scripts/test_adr65_statements.py` passed (2 positive, 110 negative controls), run under `heavy_run.sh`;
+  full `lake build` green (6,298 jobs).
+
+### 19.22 Flatness at mixed finite places: two routes (2026-12-16, for the lead)
+
+A finite place `v` with `v ∩ ℚ[x] = (μ)` is **mixed at `p`** when `μ` has both `p`-integral and non-integral roots.
+For primitive `μ̃ ∈ ℤ[x]` that means `p ∣ lc(μ̃)` while `μ̄` is not constant. For a fixed `p` there are infinitely
+many mixed places: `p·x² + x + 1` has one root of valuation 0 and one of valuation −1. Flatness at such a `v` needs
+two separate bounds: the affine part at most the number of integral points, and the part over `t̄ = 0` at most the
+number of non-integral points. Each chart alone gives only `≤ deg v`.
+
+**(a) Split over `ℤ_p` by the Newton polygon.**
+- Factor `μ̃ = g·h` over `ℤ_p`: `g` monic of degree `deg μ̄` (the integral roots) and `h ≡ unit (mod p)`.
+- Then `M ⊗ ℤ_p = M_g × M_h`, where `M = Λ/(Λ ∩ v)`. `M_h/p = 0`, and `M_g` is free of rank `(deg v/deg μ)·deg g`.
+  Since `M/pM = (M ⊗ ℤ_p)/p`, the affine bound follows, and the same argument at infinity gives the other.
+- **Mathlib check (v4.35.0, `grep`, 2026-12-16).** `HenselianLocalRing`, `IsAdicComplete.henselianRing` and
+  `PadicInt.hensels_lemma` lift *simple roots* only. There is no lifting of coprime factorizations and no
+  Newton-polygon theory. Both would be new: Hensel's factor lifting with one monic factor, by Newton iteration or
+  from the root-lifting form over `ℤ_p[x]/(g₀)`.
+- **Size:**
+
+  | piece | lines |
+  |---|---|
+  | factor lifting | 500–900 |
+  | the `ℤ_p` base change of `M` and the splitting | 600–1,000 |
+  | glue to `redIdeal` / `redIdealInf` | 300–500 |
+  | **total** | **1,400–2,400** |
+
+  That puts C5c-3 at about 4,000–6,000, at or over its 5,200 stop rule. Uncertainty is high: the base change of a
+  non-finitely-generated `ℤ_(p)`-module is the least familiar part.
+
+**(c) Avoid mixed places by the choice of `p`.** Add a hypothesis to `torsion_iff_red_C`: `p` is unmixed for `D`'s
+places (C6 picks `p` after computing `D`, and only the finitely many primes dividing some `lc(μ̃)` are excluded).
+- **It does not cover the proof's auxiliary divisors.**
+  - L7 applies L3 to `φ` with `div φ = N·D − E + d·A`, where `E` comes from L2 (Riemann over `ℚ`). `E` exists by
+    the proof; the algorithm never computes it, so no hypothesis fixed before the proof can name its places.
+  - L4 needs `deg Ē = d`, which is flatness at `E`'s places.
+  - `φ = a/b` adds the zeros of `a` and `b`. These can be confined to the fibres of the poles and zeros of `φ`
+    (take `b ∈ ℤ[x]`), so they add no new mixedness beyond `E`'s.
+- So (c) works only if `E` is also unmixed. Since every `p` has infinitely many mixed places, a hypothesis like
+  "unmixed for all places of degree ≤ g" cannot be met.
+- **Cost of the headline change,** if it did work: the pinned headline, its pin and its controls, and a new
+  executable `unmixed` test in C6 (small: a check on each place's `x`-polynomial).
+
+**Recommendation: (a).** (c) cannot discharge `E`, so it does not remove the mixed case from the proof. (a) is the
+only route that proves L3 as stated. Two steps:
+1. Prove the non-mixed parts first, then factor lifting as a self-contained Mathlib-style file, which pins down
+   the estimate early.
+2. Bring an updated C5c-3 estimate to the lead before building the `ℤ_p` base change, if it then projects past the
+   stop rule.
+
+### 19.23 Brief for a time-boxed design review of L3/L4's bridge (rule 10, top-level; for the lead to start)
+
+The lead decided (2026-12-16): (c) fails because `E` is internal to the proof. Before committing to (a), an
+independent review looks for a cheaper route.
+
+> **Read-only design review: what L3/L4 need from the reduction of divisors, and the cheapest proof of it.**
+> - Work in `~/scratch/review-adr65-flat/` and change no repository files. Read the branch `adr65-c5c2` at
+>   `eac71c38` or later, in a detached worktree. Write your report to `REPORT.md` there, and print it.
+> - **Time box:** about 3 hours of work. If a question is still open then, report what you have.
+> - **Tools:** Lean probes under `scripts/heavy_run.sh --light scripts/capped.sh 16384`, and PARI under `nice -n 19`
+>   with no lock.
+>
+> **Read:**
+> - §19.6–§19.7 (the plan: `redDiv`, L1–L7);
+> - §19.20 (C5c-2 as built: Riemann's inequality `riemannC`, principal divisors of degree 0 `deg_divOf`,
+>   `exists_reducedC`, over any perfect field);
+> - §19.21 (the algebraic route for L3 and the amended `redPlace`);
+> - §19.22 (mixed places; routes (a) and (c)).
+>
+> Definitions: `Risch/GC/C5c/Defs.lean` (`redIdeal`, `redIdealInf`, `factorsFin`, `factorsInf`, `redPlace`,
+> `redDiv`). Lemmas already proved: `Risch/GC/C5c/{RiemannIneq,Reduced,RedBasic,RiemannCost,RiemannDivOf}.lean`.
+>
+> **Questions.**
+> 1. **What do L3 and L4 actually need?**
+>    - Is per-place flatness (`deg redPlace P = deg P` for every place) needed?
+>    - Or only degree preservation of whole divisors (`deg redDiv E = deg E`) and `redDiv(div φ) = div φ̄`?
+>    - Trace L7's use (L2 → L3 → L4 → L5) and list the minimal statements.
+> 2. **Is there a cheaper route to them?**
+>    - In particular: a per-place inequality (either direction) plus an aggregate equality. An example is how the
+>      reduced polynomial's `x`-degree drops, counting the roots that go to `x̄ = ∞` through the leading coefficient.
+>    - Or the inequality `div ā ≤ redDiv(div a)` (§19.21, step 1) with exact degree totals on `C` and `C̄`.
+>    - Check whether such an argument handles mixed places (§19.22) without splitting `μ̃` over `ℤ_p`.
+> 3. **The Riemann–Roch route's real cost.** This route keeps the old two-chart `redPlace`, or gets flatness from
+>    global sections `L(m·x_∞)`.
+>    - What upper bound on `ℓ` on `C̄` would be needed: `ℓ(D) ≤ deg D + 1 − g` for `deg D ≥ 2g − 1`, or less?
+>    - What does it take from what is in Lean? Available: Riemann's inequality, `ell_cost`, the exact
+>      `ℓ(m·x_∞) = Σ(m − δⱼ + 1)⁺`, and `deg_divOf`.
+>    - Estimate it in lines.
+> 4. **Route (a)** (§19.22). Is its estimate (1,400–2,400 lines) realistic? Is there a lighter form, for example
+>    idempotent lifting in `ℤ_p[x]/(μ̃)` or working over `PadicAlgCl` instead of factor lifting?
+>
+> **Report.** Grade findings High/Medium/Low. End with a recommendation:
+> - (a) as planned;
+> - a named cheaper route, with its lemma list and estimate;
+> - or the Riemann–Roch route.
+
+**§19.23 addendum (2026-12-16): what changed after the brief was written.** Read `adr65-c5c2` at `dc5b83cb` or
+later. These are now proved (no `sorry`) and can be cited:
+- `Risch/GC/C5c/RedIntegral.lean`: `goodRedC` makes the curve, both bases and both tables `p`-integral.
+- `Risch/GC/C5c/RedLattice.lean`:
+  - the lattice `⊕ ℤ_(p)[x]·wᵢ` and its reduction, both multiplicative (`LamF_mul`, `LamK_mul`);
+  - division in the lattice (`div_lattice`);
+  - the specialization of ideals (`spI`), with `spI(I)·spI(J) ⊆ spI(I·J)` and `sp(a·O) ⊆ ā·Ō` (`spI_span_le`).
+- `Risch/GC/C5c/RedIneq.lean`:
+  - Dedekind counting (`count_le_of_prod_le`);
+  - `redIdeal ≤ spI` and `redIdeal ≠ ⊥`;
+  - **the affine inequality** `div_le_redDiv_aff`: `ord_{w̄}(ā) ≤ redDiv(div a)(w̄)` at every finite place of `C̄`,
+    for lattice elements `a` with `ā ≠ 0`.
+
+Not built yet:
+- the inequality in the chart at infinity. It needs the correspondence between finite places with `x ≠ 0` and the
+  primes of `OC C.atInf` not over `t`, which GC/K does not have;
+- flatness;
+- the assembly of L3.
+
+Question 2 of the brief should take the affine inequality as given.
+
+### 19.24 C5c-3's route: the sections squeeze (the lead, 2026-12-16, after the §19.23 review)
+
+The design review (`notes/reviews/2026-12-adr65-flat-review.md`) showed two things:
+- per-place flatness is not on L3/L4's critical path;
+- the mixed-place obstacle of §19.22 is removed by bounding both charts inside **one** Riemann–Roch space on `C̄`.
+
+The lead adopted its recommendation. **Route (a), the Newton-polygon splitting over `ℤ_p`, is retired**, and
+§19.22's (c) stays rejected. This section supersedes §19.21's flatness step and §19.21's remark that the old
+`redPlace` "needs Riemann–Roch's upper bound". The sandwich S4 below is enough. The amended `redPlace` stays.
+
+**What L3–L7 need (review H-1):**
+- **M1:** `redDiv(div φ) = div φ̄`. It suffices for `a ∈ Λ` with `ā ≠ 0`.
+- **M2:** `redPlace A` is one place of degree 1.
+- **M3:** `deg Ē = d`, a corollary of M1, M2 and `deg_divOf` on `C̄`.
+- **M4:** L5's per-place support facts.
+
+**The proof (review H-2, H-3):**
+- **The inequality** `div ā ≤ redDiv(div a)`, in both charts.
+- **A per-place upper bound** `deg redPlace P ≤ deg P`, mixed places included, with no Hensel:
+  - the lattice `V_m ∩ Λ_m`, where `V_m = L(m·x_∞ − P)`, reduces to a space of the same dimension;
+  - that space lies in `L(m·x̄_∞ − redPlace P)` on `C̄`;
+  - both `ℓ`'s are exact by the sandwich.
+- **`redDiv x_∞ = x̄_∞`.**
+- **The squeeze:** `deg redDiv(div a) ≤ 0 = deg div ā`, so the pointwise inequality is an equality. Per-place
+  flatness follows as a by-product.
+
+**Plan:**
+
+| id | lemma | status / lines |
+|---|---|---|
+| plumbing | lattice, reduction, `spI`, division, the affine inequality, `Zq` PID | **built: 1,185 lines** (`RedBasic`, `RedIntegral`, `RedLattice`, `RedIneq`, `ZqPID`), plus the 99-line test |
+| S1 | place correspondence: finite places with `x ≠ 0` ↔ primes of `OC C.atInf` not over `t`; `(t^M a)‾ = t̄^M ā` | 400–700 together with S2 (**review M-4**) |
+| S2 | `div_le_redDiv_inf`: the inequality at `t̄ = 0` (generic copy of the affine one) | (with S1) |
+| S3 | a saturated `ℤ_(p)`-sublattice of `Λ_m` reduces to a space of the same `K̄`-dimension | 250–400 (PID instance done) |
+| S4 | sandwich: tight `ℓ` along `D₀ ≤ D ≤ D₂`, from `ell_cost` and the exact `ℓ(m·x_∞)` | 80–150 |
+| S5 | `deg redPlace P ≤ deg P` for every place (review H-2) | 300–500 |
+| S6 | `redDiv x_∞ = x̄_∞` (H-3 step 1) | 50–100 |
+| S7 | squeeze: `redDiv(div a) = div ā`, with flatness as a corollary | 150–250 |
+| S8 | L3 assembly (`φ = a/b`, `φ̄ = ā/b̄`) | 150–300 |
+| S9 | **review M-1:** L5's support facts by lying-over (`p ∤ lc(μ̃_P)`; the roots of `μ̄_P` are `x̄_A`) | 150–300 |
+| S10 | **review L-2:** `redPlace A = single w̄_A 1` | 80–150 |
+
+**Fallback (review L-1).** If S3 stalls, use local principalization at the contraction of each place of `C̄`, with
+Krull's intersection theorem and minimal primes. It is exact, needs no degrees, and is still Hensel-free. Cost:
+700–1,100 lines. It would make S3–S5 unnecessary.
+
+**Risks checked before building:**
+- **S3's PID instance:** added (`ZqPID.lean`).
+- **H-2 step 3 on a mixed place:** passes. The test used `y² = x³ + x + 1` at `p = 5`, with `P` over `5x² + x + 1`
+  of degree 4, for `m = 6, …, 9`. Dimensions are `2m − 4`, the reduction has full rank, both chart conditions hold,
+  and two controls each fail exactly one condition. Details: `~/scratch/adr65/c5c3/h2/` and the review note's
+  resolutions.
+
+**Re-estimate of C5c-3.** Built so far: 1,185 lines. Remaining, S1–S10: 1,610–2,850. **Total: 2,800–4,000**, inside
+§19.12's 2,000–4,000 estimate and under the 5,200 stop rule. If the fallback replaces S3–S5, the total is about
+2,900–4,000.
+
+### 19.25 C5c-3 progress: L3 proved; S9 is a decision (2026-12-16, for the lead)
+
+**Built on `adr65-c5c2`, no `sorry`, axioms `propext`, `Classical.choice`, `Quot.sound`; full `lake build` green.**
+
+| id | Lean | file |
+|---|---|---|
+| S5 | `deg_redPlace_le`: `deg redPlace P ≤ deg P` for every place; parts (c) `red_mem_LSpace` (both charts), (d) elements of `redIdeal`/`redIdealInf` from polynomials, (e) `tight_le` (tightness below `div g + d·x_∞`), witness `exists_witness` | `RedS5c`, `RedS5d`, `RedTight`, `RedS5thm` |
+| S6 | `redDiv_xInf`: `redDiv x_∞ = x̄_∞`; `redDiv` additive (`redDivHom`), `deg_redDiv_le` | `RedS6` |
+| S7 | `redDiv_divOf_LamF`: `redDiv(div a) = div ā` for `a = Σ uⱼwⱼ`, `p`-integral, `ā ≠ 0` | `RedS7` |
+| S8 | **L3 `redDiv_principal`**: `PrincipalRel C D 0 φ → ∃ φ̄, PrincipalRel C̄ (redDiv D) 0 φ̄` (`exists_primitive_scale`, `exists_LamF`) | `RedS8` |
+| flatness | `deg_redPlace_eq`: `deg redPlace P = deg P` (S7's corollary, via S5 termwise) | `RedS10` |
+| S10 | `redPlace_eq_single` (degree 1 ⇒ one place); `redPlace_rational`: a degree-1 finite `A` with `x_A ∈ ℤ_(p)` reduces to one finite place `w̄` with `x̄ − x̄_A ∈ w̄` | `RedS10` |
+
+S10 is proved by degrees (flatness), not by the generators `m̄_A` of review L-2; identifying `w̄` by the `w̄ᵢ − w̄ᵢ(A)` as
+well can be added when L4 fixes how it reads `Ā`.
+
+**Size.** C5c-3 is 4,271 lines (`Red*.lean`, `ZqPID.lean`), against §19.24's 2,800–4,000 and the 5,200 stop rule.
+
+**S9 (review M-1) is the open item, and costs more than its 150–300 estimate.** Per place `P` of `E`, L5 needs
+(a) `p ∤ lc(μ̃_P)` and (b) every root of `μ̄_P` is `x̄_A`. Flatness and S10 give `redPlace P = deg P · Ā` for `P` in
+`E`'s support, but not (a)/(b): the degree identities (S7 on `μ̃_P`) are sums over **all** places over `μ_P`, and
+`P`'s conjugates in the fibre need not be in `E`. So the per-place lying-over argument is needed after all, and it
+needs: `M = Λ/(Λ ∩ P)` as a ring integral over `ℤ_(p)[x]/(μ̃_P)` (and the chart-at-infinity copy); a descent from
+`𝔽̄_p` to `𝔽_p` (`1 ∈ redIdeal P + (π̄)` over `𝔽̄_p` ⇒ a relation over `𝔽_p`, by independence of the `w̄ᵢ`, as S3's
+`linearIndependent_extend`); and `Ideal.exists_ideal_over_prime_of_isIntegral`. For (b), each irreducible factor `π̄`
+of `μ̄_P` over `𝔽_p` gives a place `w̄ ⊇ redIdeal P + (π̄)`, which must be `Ā`, so `π̄ = X − x̄_A` (`x̄_A ∈ 𝔽_p`).
+Re-estimate: **450–800 lines**, total 4,700–5,100, close to the stop rule.
+
+**Options.**
+- (i) Build S9 now, in C5c-3.
+- (ii) **Recommended:** close C5c-3 at L3 + flatness + S10, and move S9 to C5c-5, next to L5. §19.12 lists C5c-3 as
+  "`redDiv` and its bridge lemma, L3", and (a)/(b) are best stated against L5's `normCoord`/`CheckI` once those are
+  fixed. C5c-3's budget then ends at about 4,300 lines, and C5c-5's estimate grows by S9's 450–800.
+
+**Decision (the lead, 2026-12-16): option (ii).** C5c-3 closes at L3, flatness and S10. S9 moves next to L5, because
+(a)/(b) are per-place facts whose exact form depends on L5's `normCoord`/`CheckI`, and the lying-over argument they
+need (above) was costed at 450–800 lines, which would bring C5c-3 close to its stop rule. **Correction:** the
+recommendation above said "C5c-5", but §19.12's table puts L5 in **C5c-4** (C5c-5 is L8). S9 therefore joins
+**C5c-4**: its estimate grows from 1,200–2,500 to **1,650–3,300**, with stop rule 3,250 → **4,290** (1.3× the upper
+end, as for the other rows). C5c-2 and C5c-3 are gated together now.
+
+### 19.26 C5c-4 design v1 (L4–L7 and S9; 2026-12-16, for the lead's sign-off)
+
+**Scope.** L4, L5 with S9, L6 and L7's assembly, as §19.12 now lists. The headline `torsion_iff_red_C` is unchanged
+(pinned at C5c-1, frozen sha256 `77974a1d…`). Every statement below is internal and unpinned. The draft
+`~/scratch/adr65/c5c4/draft-v1-frozen/Draft.lean` (sha256 `efe4b382…`) compiles against `main` (`bab31e20` plus the
+C5c-3 build) with `sorry` in the 8 proofs only, never in a statement.
+
+#### 19.26.1 The statements and their routes
+
+**L4 `eq_dA_of_rank` (F-S1 at `p`), stated over any perfect field `F` for an accepted curve `D`.**
+- **Hypotheses.**
+  - `TubeAt D B mc wA ξ a ε`: an internal Prop structure. `ε = Σ εᵢ(s)·wᵢ` is an idempotent of `O ⊗ F⟦s⟧` (the
+    table at `ξ + s`), with `ε(0) ≠ 0` and `wᵢ·ε(0) = aᵢ·ε(0)`, and `x − ξ`, `wᵢ − aᵢ ∈ wA`.
+  - The rank condition: `M_{(i,a),k} = [sᵏ] (ξ + s)ᵃ·εᵢ` (`(i, a) ∈ holoIdxC`, `k < d`) has trivial kernel.
+  - `E ≥ 0` and `E ∼ d·wA` (`PrincipalRel D E (d·wA) φ`).
+- **Conclusion.** `E = d·wA`.
+- **Route.** A coordinate argument. It uses no residue theorem and no separable fibre:
+  1. `f = φ⁻¹`-side, with `div f = E − d·wA`. `W = (x − ξ)ᵈ·f` lies in `O` and in `L(d·x_∞)`, so its coordinates
+     `bᵢ` have `deg bᵢ ≤ d − δᵢ` (C5c-2's `LSpace_xInf_coords`). Hence `deg(xᵃbᵢ) ≤ d − 2`, and
+     `[s^{d−1}] (xᵃbᵢ)(ξ + s) = 0`.
+  2. `wA` is unramified, with residue field `F`. This follows from the rank-one fibre idempotent, which forces a
+     one-dimensional local factor.
+  3. CRT in `O/(x − ξ)ᵈ`, with idempotent `e_d` (1 at `wA^d`, 0 at the other `P^{d·e_P}`). Then
+     `W ≡ ι(W)·e_d (mod (x − ξ)ᵈ)`. The reason: `W ∈ P^{d·e_P}` at the other places over `ξ`, where `f` is regular.
+     This step replaces both Euler's identity (class P) and C5b's `J^{Nd}`.
+  4. `ε mod sᵈ = e_d`. Both are idempotents with the same constant term, and idempotents lift uniquely along the
+     nilpotent `(s)/(sᵈ)`.
+  5. So `bᵢ(ξ + s) ≡ ι(W)·εᵢ (mod sᵈ)`, and `Σ_k M_{(i,a),k}·[s^{d−1−k}] ι(W) = 0`. The rank condition gives
+     `ι(W) ≡ 0 (mod sᵈ)`, so `f` is regular at `wA`, hence constant, hence `E = d·wA`.
+- **Size.** 700–1,200 lines.
+
+**L4-C `eq_dA_red`: L4 on `C̄` at `Ā`.**
+- **The tube.** `ε` is C5b's tube idempotent `ε₀` (`exists_tube_idem`, from `checkTube` and `checkSep`) mapped to
+  `K̄⟦s⟧`.
+- **The matrix.** `M` is `taylorC`'s reduction, by C5b's `map_taylorSer` (`σ(taylorC row) = (x_A + s)ᵃ·ε₀ᵢ`), which
+  is where `hD` is used.
+- **The rank condition** comes from `leftInvPK … d` (the class-C analogue of `hrank_of_leftInv`).
+- `Ā` comes from S10.
+- **Size.** 250–450 lines.
+
+**S9a `lc_unit_of_affine` (review M-1 (a)).**
+- **Statement.** If a finite place `P` has no part of `redPlace P` at infinity, the primitive generator `f` of
+  `P ∩ ℚ[x]` has `p ∤ lc f`.
+- **Route.** Lying-over at infinity.
+  - `Λ∞/(Λ∞ ∩ Q)` is integral over `ℤ_(p)[t]/(f^rev)`. Gauss gives the contraction.
+  - If `p ∣ lc f = f^rev(0)`, the prime `(p, t)` has a prime above it (`Ideal.exists_ideal_over_prime_of_isIntegral`).
+  - Its residue field is algebraic over `𝔽_p`, so it embeds in `K̄`. This gives a ring hom `Ō∞ → K̄`, defined through
+    the reduced table (`red_cert_inf`), that kills `redIdealInf P` and `t̄`.
+  - Its kernel is a place at infinity in `factorsInf (redIdealInf P)`, so `P` has a part at infinity.
+- **Size.** 300–500 lines.
+
+**S9b `checkI_charpolyAt` (review M-1 (a) and (b), for every coordinate at once).**
+- **Statement.** If `redPlace P = deg P · Ā` and `c ∈ O_(p)` has `c̄ − γ̄ ∈ Ā`, then
+  `CheckI R (charpolyAt C P c) γ (deg P)`.
+- **Route.**
+  - By S9a, `M = Λ/(Λ ∩ P)` is finite over `ℤ_(p)[x]/(f)`, and that ring is free over `ℤ_(p)`. So `M` is free of
+    rank `deg P`, and `c`'s characteristic polynomial on `M` is `charpolyAt` and is `p`-integral.
+  - Every maximal ideal of `M/pM` gives a hom `Ō → K̄` that kills `redIdeal P`. Its kernel is in
+    `supp redPlace P = {Ā}`, so `c̄ − γ̄` lies in every maximal ideal. It is therefore nilpotent, and the reduced
+    characteristic polynomial is `(T − γ̄)^{deg P}`.
+  - This replaces the review's per-factor argument for (b). One lemma serves `x` (γ = `x_A`) and `θ` (γ = `θ(A)`).
+- **Size.** 400–700 lines.
+
+**L5 `checkI_of_redDiv`.**
+- **Statement.** From `redDiv E = d·Ā` with `E ≥ 0`: `E` is affine, and `CheckI R (normCoord C E c) γ d`.
+- **Route.**
+  - `E` affine: `redPlace w` at infinity is nonzero (flatness) and supported at infinity.
+  - `redPlace P = deg P · Ā` for every `P` in `E`, by flatness and `redPlace ≥ 0`.
+  - Then S9b, and a product over `E`.
+- **Size.** 80–150 lines.
+
+**L6 `leftInv_take`.**
+- **Statement.** `leftInvPK R Lg (taylorC … g) g` gives `leftInvPK R (Lg.take d) (taylorC … d) d` for `d ≤ g`.
+- **Why it holds.** `taylorC … d`'s rows are the first `d` entries of `taylorC … g`'s.
+- The left inverse at `d` is computed from the witness `Lg` in the proof (rule 9c, §19.9). This is much cheaper than
+  §19.7's B5-style route.
+- **Size.** 50–100 lines.
+
+**L7's steps and the assembly.**
+- `red_mem_wA`: a `p`-integral `c` with `c − γ ∈ A` reduces into `Ā` shifted by `γ̄`. Instances: `x − x_A`,
+  `wᵢ − aᵢ`, `θ − θ(A)`.
+- `redDiv_rel`: `Ē ∼ d·Ā`, from L3, `hred` and S10.
+- The assembly follows TorsionP's five steps with C5c-2's `exists_reducedC_deg`, which already gives `d ≤ g`, and
+  ends with `ckPrime`.
+- **Size.** 320–590 lines.
+
+**Total.** 2,100–3,700 lines. The upper end is **above** §19.25's 1,650–3,300 (S9b's base change and `M`'s freeness
+weigh more than the M-1 estimate assumed). It is under the stop rule of 4,290.
+
+#### 19.26.2 Rule 9c table
+
+| statement | witnesses (checked) | computed / problem data |
+|---|---|---|
+| L4 | `wA`, `ξ`, `a`, `ε` (checked by `TubeAt`); `φ` (by `PrincipalRel`) | `E`, `d` (from L7) |
+| L4-C | `xA`, `a`, `ε`, `θ`, `η`, `L` (C5b's checks, `leftInvPK`); `wA` (by `hwA` against the computed `redPlace`) | the tube idempotent, the reduced matrix (in the proof) |
+| S9a | `f` (by `hf`: it generates the computed contraction) | `redPlace P` (computed) |
+| S9b, L5 | `u`, `c`, `γ` (by `hc`, `hcγ`); `wA` (by `hP`/`hred`) | `charpolyAt`, `normCoord`, `redDiv E` (computed) |
+| L6 | `Lg` (by `leftInvPK` at `g`) | `Lg.take d` (computed) |
+| L7 steps | as the headline (§19.9) | `E`, `d`, `a` from L2; `Ā` from S10 |
+
+No sub-problem is supplied: `redPlace`, `redDiv`, `taylorC`, `charpolyAt` and `normCoord` are all computed from the
+data and the witnesses.
+
+#### 19.26.3 Adversarial instances, one or more per statement (machine-checked where marked)
+
+Each row is an instance built to satisfy as many hypotheses as possible while the conclusion fails. It shows the
+missing hypothesis is needed. The positive controls show that the hypotheses are not vacuous.
+
+| statement | instance | hypothesis it violates | result | checked by |
+|---|---|---|---|---|
+| L6 | `Lg.take 3` with `g = 2` | `d ≤ g` | `leftInvPK` = false | `#guard` (AdvL6) |
+| L6 | empty `L`; zero `L`; `L = [[5, −2]]` (≡ 0 mod 5); a non-integral entry | none (degenerate witnesses) | all rejected | `#guard` |
+| L6 | `M = [[5],[5]]` (rank 0 mod 5) with a rational inverse `[[1/5, 0]]` | — (rank drops only mod `p`) | rejected | `#guard` |
+| L6 | `L2.take 1` at `d = 1`; `L2` at `g = 2`; `[[1,0]]` for `[[1],[5]]` | positive controls | accepted | `#guard` |
+| L4 | `y² = x³ + x + 1`/`𝔽_5`, `A = (0,1)`, `d = 2`, `E = (0,4) + (2,1) ∼ 2A`, `E ≠ 2A` | `hrank` (a `1 × 2` matrix) | conclusion false | PARI (`adv.gp`) |
+| L4 | same curve, `d = 1`: `M = (ι_A(w₁*)(0)) = (1/(2y_A))`, a unit | positive control | `E ∼ A ⇒ E = A` (Abel) | PARI |
+| L4 | `ε = 0`; `ε = 1` (both idempotent) | `TubeAt.ne_zero`; `TubeAt.rank_one` (`w₁·1 ≠ a₁·1` for `n ≥ 2`) | excluded | by inspection of the fields |
+| L4 | `ε` the tube of another place `A'` over `ξ` | `TubeAt.w_mem` ties `a` to `wA` | excluded | by inspection |
+| S9a | `μ = 5x² + x + 1` on `y² = x³ + x + 1`, `p = 5` (H-2's mixed place) | `haff` (one root has valuation `−1`) | `lc = 5 ≡ 0` | PARI |
+| S9a | `μ = x² + x + 1`, `p = 5` | positive control | `lc` a unit, roots integral | PARI |
+| S9b | `y² = x`, `A = (1,1)`, `p = 5`, `P₋ ∋ (6 + 2√5, −1 − √5)`, `c = y`, `γ = 1` | `hP` (`P₋` reduces to `(1, −1)`) | `charpoly(y) ≢ (T − 1)²` | PARI |
+| S9b | the same `P₋`, `c = x` | `hP` | `charpoly(x) ≡ (T − 1)²` anyway: `hP` concerns the place, not one coordinate, so the lemma must hold for every `c` | PARI |
+| S9b | `P₊ ∋ (6 + 2√5, 1 + √5)` | positive control (`hP` holds) | `charpoly(x) ≡ charpoly(y) ≡ (T − 1)²` | PARI |
+| S9b | `x² − 2` at `p = 7` | `hP` (splits as `(T − 3)(T − 4)`) | no `γ` works | PARI |
+
+`~/scratch/adr65/c5c4/adv/adv.gp` counts the checks it ran and passes only if all 12 ran and passed. Its first
+version printed "ALL PASS" with 6 checks unparsed: gp skips a multi-line call. That is why the count is now part of
+the check. Negative controls:
+- a false `#guard` fails at its line;
+- expecting 14 checks reports "12 of 14 ran";
+- flipping one PARI check gives "1 FAILED".
+
+#### 19.26.4 Degenerate settings (checklist item 2)
+
+| setting | outcome |
+|---|---|
+| `p = 2` | excluded by `hp2` (as `ckPrime`) |
+| `g = 0` | `holoIdxC = []`. L2's `1 ≤ d ≤ g` is empty, so L2 returns the principal branch. L4 and L6 are not reached |
+| `d = g` | L6 with `take g` gives `Lg` itself. Test on `Cell` (`g = 1`) at the build |
+| `D = 0`, `N = 1` | the principal branch of L2 |
+| a place of `E` at infinity | L5 excludes it by flatness |
+| a mixed place in `E` | excluded: `redPlace P ≤ Ē = d·Ā` is affine, then S9a |
+| other points over `x̄_A` singular mod `p` | allowed. L4's CRT step needs only `f` regular there, not a separable fibre |
+| `x_A = 0` | the amended `redPlace` omits the chart at infinity. S10 and `red_mem_wA` are unaffected |
+| `Ā` ramified over `x` | excluded by `TubeAt` (a rank-one tube forces `e = 1`) |
+| `ε`, `L` degenerate | §19.26.3 |
+
+#### 19.26.5 Path coverage (checklist item 5)
+
+L7's flow:
+1. L2 gives either the principal branch, or `(E, d, a)`.
+2. S10 and `red_mem_wA` give `Ā`.
+3. `redDiv_rel` gives `Ē ∼ d·Ā`.
+4. L6 gives `L_d`.
+5. L4-C gives `Ē = d·Ā`.
+6. L5 gives `E` affine and check (i) for `x` and `θ`.
+7. `E ≠ d·A`, by reducedness.
+8. `ckPrime`, with `k` (TorsionP's step 5).
+
+Every branch lands in a lemma above. The end-to-end test remains C6's. At the build, the path test on `Cell`
+(`D = (P) − (∞)` torsion) has `hred` supplied by hand, recorded as a stand-in (item 6, as §19.10).
+
+#### 19.26.6 Failure sites (checklist item 7)
+
+| failure site | excluded by |
+|---|---|
+| `Ē ≠ d·Ā` although `Ē ∼ d·Ā` | `eq_dA_of_rank`, `eq_dA_red` |
+| no left inverse at `d < g` | `leftInv_take` |
+| a point of `E` reducing to `x̄ = ∞` | `lc_unit_of_affine`, `checkI_of_redDiv` |
+| check (i) fails for `x` or `θ` | `checkI_charpolyAt`, `checkI_of_redDiv` |
+| `Ā` is not where `x̄ − x̄_A`, `θ̄ − θ̄(A)` vanish | `red_mem_wA` |
+| `Ē ≁ d·Ā` | `redDiv_rel` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0065-class-c.md --section "19.26 C5c-4 design v1" --draft
+~/scratch/adr65/c5c4/draft-v1-frozen/Draft.lean`: `failure-site check passed (6 rows …)`, exit 0. Negative control:
+renaming one cited lemma to `red_mem_wA_nosuch` gives `FAIL row … undeclared: red_mem_wA_nosuch`.
+
+#### 19.26.7 Mutation table (checklist item 8)
+
+C5c-4 adds no executable definition. `shiftPS` and `TubeAt` are noncomputable or Props, and L6's `Lg.take d` is used
+inside a proof. The only executable check exercised is the existing `leftInvPK`, which §19.26.3's `#guard`s cover,
+with their negative control. The shared harness therefore has nothing to mutate.
+`scripts/mutate_common.py` has not been run. If the lead wants a table, the candidate spec mutates `leftInvPK`'s
+copy in the draft against AdvL6's guards.
+
+#### 19.26.8 Decisions for the lead
+
+- **D-C5c4-1.** L4 by the coordinate/CRT argument, stated generically over a perfect field with the internal
+  `TubeAt`. It needs no residue theorem and no separable fibre over `x̄_A`.
+- **D-C5c4-2.** S9 as S9a (lying-over at infinity) plus S9b (`M` free, maximal ideals of `M/pM` are `Ā`). One lemma
+  covers `x` and `θ`.
+- **D-C5c4-3.** L6 by `take`. B5's determinant route is not needed.
+- **D-C5c4-4.** The re-estimate is 2,100–3,700, against the recorded 1,650–3,300. The stop rule stays at 4,290.
+- Nothing new is pinned. The headline and its body pins are unchanged.
+
+### 19.27 C5c-4 design signed off (the lead, 2026-12-16); the mutation table
+
+> C5c-4 design signed off: D-C5c4-1 (L4 coordinate route), D-C5c4-2 (S9a + S9b), D-C5c4-3 (L6 by first d rows),
+> D-C5c4-4 (re-estimate 2,100–3,700, stop rule 4,290). Also run the proposed mutation spec (copy of leftInvPK vs the
+> L6 guards). Merge §19.26 docs-only and build C5c-4.
+
+**The mutation table (§19.26.7's proposed spec).**
+- **Spec:** `~/scratch/adr65/c5c4/mut/mutants.json`.
+- **Draft:** `MutDraft.lean`, a copy of `leftInvPK` as `leftInvPKc`, with `example : @leftInvPKc = @leftInvPK := rfl`
+  so that the copy cannot drift from the library.
+- **Tests:** `MutTests.lean`.
+- **Command:** `python3 scripts/mutate_common.py mutants.json --root <worktree>`, under `heavy_run.sh --light`.
+
+**First run:** 4 caught, 7 unexplained survivors (M1, M2, M4, M7, M8, M9, M11), exit 1.
+- The 9 guards of §19.26.3 did not test any of the following:
+  - extra or short rows;
+  - a non-integral `M` with `L·M = 1`;
+  - the second column or the second row.
+- M7's first text (`== 0` on `K`) did not compile (no `BEq K`), so it was replaced by `pZeroK → pIntK`.
+- **Seven rule-9b forgeries were added**, one per gap.
+
+**Second run** (exit 0):
+
+    BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.2 s, peak 4873 MB)
+    M1 drop the row-count test: 1 #guard failures, 1 other errors -> caught
+    M2 drop the row-length test: 1 #guard failures, 1 other errors -> caught
+    M3 drop L's integrality: 1 #guard failures, 1 other errors -> caught
+    M4 drop M's integrality: 1 #guard failures, 1 other errors -> caught
+    M5 drop the identity's diagonal: 6 #guard failures, 1 other errors -> caught
+    M6 identity off the diagonal: 6 #guard failures, 1 other errors -> caught
+    M7 pZero to pInt (integral instead of zero mod p): 5 #guard failures, 1 other errors -> caught
+    M8 only the first column: 2 #guard failures, 1 other errors -> caught
+    M9 only the first row: 1 #guard failures, 1 other errors -> caught
+    M10 transposed entry: 1 #guard failures, 1 other errors -> caught
+    M11 row count at least N: 1 #guard failures, 1 other errors -> caught
+    summary: 11 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], …
+
+The "1 other error" in each mutant is the `rfl` check against the library's `leftInvPK`, which fails as intended
+under mutation. The harness counts only `#guard` failures. The 16 guards become permanent tests of C5c-4
+(`Test/Adr65C5c4.lean`), on `leftInvPK` itself.
