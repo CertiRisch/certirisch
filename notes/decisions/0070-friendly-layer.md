@@ -325,6 +325,13 @@ interactive loop:
   | `:quit` (also `:q`, end of input) | leaves the loop |
 
 - **History.** `:history` lists the session's inputs, and `!n` re-runs input `n` (`!!` the last one).
+  Arrow-key history comes from linenoise (the lead, 2026-12-15). It is **persisted** to `~/.certirisch_history`:
+  - the path can be changed with `--history-file PATH` or `CERTIRISCH_HISTORY`;
+  - it is off with `--no-history`;
+  - it is capped at 1,000 entries, and only inputs are saved, never outputs;
+  - the file is created with mode `0600`.
+- **Tab completion** of the known function names (`exp`, `log`, `ln`, `sqrt`, the hyperbolic ones, and the trig
+  ones from U4) and of the REPL commands (`:help`, `:details`, …), through linenoise's completion callback.
 - **Line editing** (the lead, 2026-12-15): **linenoise** (BSD 2-clause, one C file), vendored under
   `Tool/c/linenoise/` with its licence notice kept verbatim. It is compiled through a Lake `extern_lib` and called
   through Lean's FFI (a small C shim plus `@[extern]` declarations). It gives arrow-key recall, editing and an
@@ -453,6 +460,12 @@ ASCII prompt, and end of input.
 the tutorial pointer and `:tutorial` (+100–180), plus the linenoise glue (C shim, `@[extern]` declarations, the `extern_lib`
 target: +80–150). The release total becomes **≈ 5,390–9,210** Lean lines, plus 400–800 Python and the vendored
 linenoise. The `extern_lib` entry is a `lakefile.toml` change, made as the lead directed (2026-12-15).
+
+**A possible later option, not planned** (the lead, 2026-12-15): a REPL written with `prompt_toolkit` in the pip
+package (syntax highlighting, richer completion, multi-line editing), talking to the binary in a `serve` mode (one
+long-lived process reading requests and writing JSON answers on standard input and output). The linenoise REPL stays
+as planned, and it remains the REPL of a binary installed without Python. The option would add the `serve`
+protocol (small: the JSON output already exists) and a Python front end. It is to be decided after UT.
 
 ## 11. Amendment 4: packaging, stage UP (the lead, 2026-12-15)
 
@@ -584,6 +597,16 @@ No build-time spike is needed now (Linux runs on this machine; macOS by hand).
 - **Listed in `:help` and in the tutorial** (U9's syntax section), with their meanings. Not in the banner.
 - **Tests** (in `Test/Adr70Variable.lean`): each constant's clause appears in "Read as" exactly when it is used,
   and the "as the variable" message for each of the three.
+
+**Two follow-ups** (the lead, 2026-12-15; built in U1):
+- **`name(…)` with `name` not a known function is refused, never read as a product.** This replaces amendment 2's
+  forgiving `x(x+1)`. The message suggests the closest known function, if one is within 1 edit for names of up to
+  4 letters or 2 edits for longer ones (adjacent swaps count as one edit; ties go to a prefix of the name): `sinn`
+  gives `sin`, `lgo` gives `log`, `foo` gives none. It adds "If you meant multiplication, write name*(…)". A
+  number or a parenthesis before `(` is still a product: `2(x+1)`, `(x+1)(x-1)`.
+- **The variable hint.** When the rule chose the variable (no differential) and the input has other letters, a
+  line after "Read as" says: "integrating in x; for another variable, add da at the end". The example
+  differentials are the input's own other letters (at most two).
 
 **Stages.**
 - **U1:** the variable rule, the renaming (the library's `Expr` has one variable; the tool maps the chosen name to
