@@ -80,6 +80,7 @@ def unsupportedPlain (input : String) : Unsupported → String
   | .imag => Explain.imag
   | .pi => Explain.pi
   | .notFunction n a => Explain.notAFunction n a
+  | .notYetInput n => Explain.notYetInput n
   | .other m => m
 
 /-- The "Read as" clauses: the variable (when it is not `x`), the symbolic constants, the reserved constants used. -/
@@ -143,6 +144,12 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
 def run (s : String) : Outcome :=
   match analyze s with
   | .error (_, .inr m) =>
+    if m.startsWith "absolute values" then
+      { input := s
+        verdict := "unsupported"
+        reason := some m
+        plainReason := some (Explain.notYetInput "abs") }
+    else
     { input := s
       verdict := "parseError"
       reason := some m

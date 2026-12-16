@@ -63,6 +63,8 @@ partial def lexAux (cs : List Char) (acc : Array Tok) : Except String (Array Tok
     else if isNameStart c then
       let ds := (c :: rest).takeWhile (fun d => isNameStart d || d.isDigit)
       lexAux ((c :: rest).drop ds.length) (acc.push (.ident (String.ofList ds)))
+    else if c == '|' then
+      throw "absolute values |…| are not supported as input yet (a later version will read them where they make sense)"
     else throw s!"unexpected character '{c}'"
 
 def lex (s : String) : Except String (Array Tok) := lexAux s.toList #[]
@@ -85,7 +87,7 @@ inductive Src where
 /-- The function names the parser applies (others are refused with a message). -/
 def fnNames : List String :=
   ["exp", "log", "ln", "sqrt", "inv", "sinh", "cosh", "tanh", "coth", "sech", "csch",
-   "sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "arcsin", "arccos", "arctan"]
+   "sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "arcsin", "arccos", "arctan", "abs"]
 
 /-! ## The parser (recursive descent) -/
 
@@ -231,6 +233,8 @@ inductive Unsupported where
   | fnVar (n : String)
   | imag
   | pi
+  /-- an inverse trigonometric function or `abs`, recognized but not read as input yet (stage U11) -/
+  | notYetInput (name : String)
   /-- `name(…)` with `name` not a known function, and the argument as typed -/
   | notFunction (name arg : String)
   | other (msg : String)
@@ -244,6 +248,7 @@ def Unsupported.msg : Unsupported → String
   | .fnVar n => s!"the function name '{n}' named as the variable of integration"
   | .imag => "the imaginary unit i: not yet in this tool (ADR 0070 stage U4)"
   | .notFunction n _ => s!"'{n}(…)': {n} is not a known function"
+  | .notYetInput n => s!"{n}: not read as input yet (ADR 0070 stage U11)"
   | .pi => "π: not yet in this tool (no route takes it)"
   | .other m => m
 
@@ -254,8 +259,10 @@ structure Lowered where
   obligations : List Expr
   deriving Inhabited
 
-def trigNames : List String := ["sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "arcsin",
-  "arccos", "arctan"]
+def trigNames : List String := ["sin", "cos", "tan", "cot", "sec", "csc"]
+/-- Names recognized but not read as input yet (ADR 0070 stage U11): the inverse trigonometric functions and
+`abs`. Answers may still contain `arctan` (from root sums, U3). -/
+def notYetInputNames : List String := ["asin", "acos", "atan", "arcsin", "arccos", "arctan", "abs"]
 def hypNames : List String := ["sinh", "cosh", "tanh", "coth", "sech", "csch"]
 
 /-- An integer literal written directly (not in parentheses), possibly folded from `-n`. -/
@@ -323,6 +330,7 @@ partial def lowerIn (v : String) (s : Src) : Except Unsupported Lowered := do
         pure ⟨.exp (.mul b.expr (.log a.expr)), a.obligations ++ b.obligations ++ [a.expr]⟩
   | .app f a =>
     if f ∈ trigNames then throw (.trig f) else
+    if f ∈ notYetInputNames then throw (.notYetInput f) else
     let a ← lowerIn v a
     match f with
     | "exp" => pure ⟨.exp a.expr, a.obligations⟩

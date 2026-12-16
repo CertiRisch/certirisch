@@ -101,6 +101,15 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 #guard (r "x^2").varHint = none             -- one letter only
 #guard (r "e^x").varHint = none             -- e is reserved, not a candidate
 
+-- inverse trig and abs: recognized, refused as input in plain words (stage U11), never read as products
+#guard (r "arctan(x)").verdict = "unsupported"
+#guard (r "arctan(x)").plainReason = some (Explain.notYetInput "arctan")
+#guard (r "asin(x)").plainReason = some (Explain.notYetInput "asin")
+#guard (r "abs(x)").plainReason = some (Explain.notYetInput "abs")
+#guard (r "|x|").verdict = "unsupported"
+#guard (r "|x|").plainReason = some (Explain.notYetInput "abs")
+#guard (r "sin(x)").plainReason = some (Explain.trig "sin")
+
 -- negative control 1: a chooser that guesses would answer where the rule asks
 def guess (ns : List String) : String := ns.headD "x"
 #guard guess ["a", "t"] = "a"

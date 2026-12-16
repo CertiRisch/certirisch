@@ -63,11 +63,20 @@ def internal : String :=
 def trig (f : String) : String :=
   s!"Trigonometric functions ({f} here) are not supported by this tool yet."
 def param (n : String) : String :=
-  s!"Symbolic constants such as {n} arrive in a later version of this tool."
+  s!"Symbolic constants (letters standing for unknown numbers, such as {n}) arrive in a later version of this tool."
 def pi : String :=
   "π is not supported by this tool yet: the integrand's numbers must be fractions."
+/-- An inverse trigonometric function or `abs` in the input (stage U11). -/
+def notYetInput (n : String) : String :=
+  if n = "abs" then
+    "abs (the absolute value) is not supported as input yet; a later version will read it where it makes sense. " ++
+    "Answers may still show |…| inside log|…|."
+  else
+    s!"{n} is not supported as input yet; a later version will read it (as a logarithm with complex numbers, " ++
+    "taking care to use the usual real values). Answers may still contain arctan."
+
 def imag : String :=
-  "The imaginary unit i is not supported by this tool yet."
+  "The imaginary unit i (the number with i² = −1) is not supported by this tool yet."
 
 /-! ## The variable of integration and the reserved constants (ADR 0070 amendment 5) -/
 
