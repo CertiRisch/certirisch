@@ -1,5 +1,7 @@
 import Risch.Trig.Run3
 import Risch.Analytic.TrigGerm2
+import Risch.Analytic.HypAlong
+import Risch.Analytic.RiobooCheck
 
 /-! # ADR 0046 (stage A7): the Hyp path test (kernel)
 
@@ -273,6 +275,100 @@ theorem path_trig_hyp (p : TrigProblem) (hp : toTrig eK = some p) (pE : XYProble
   obtain ⟨f, hf, hodd⟩ := hk
   exact ⟨f, hf, by simpa using hodd,
     fun z₀ L D hK => A5b.trig_hyp_germ pr pr2 eK p hp pE hpE nq hq s r hr3 hf z₀ L D hK⟩
+
+
+/-! ## ADR 0069 A6e-1: form (b) on the run's answer (path test)
+
+The dispatch at `routeExpr6` (`hr6`) and the literal input's agreement (`hlit`) are the recorded stand-ins, as in
+the A7 path test above (`#guard`s); the entry point's run on the literal input is the kernel check above
+(`kernel_isEntryLit`). The answer's log arguments are never identically zero (`hnz` for the actual output, by the
+discharge lemma), and A6e-R holds for it on every open preconnected `J` and every branch `Y` continued along `J`. -/
+
+open Risch.Analytic.A6e Filter Topology in
+theorem path_hyp_along (prF : Risch.G0F.Route.ProducerF) (prG : Risch.GCRoute.ProducerGC) (p : XYProblem)
+    (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)
+    (r : HypResult (nq.q.toHyp s))
+    (hr6 : Risch.GCRoute.routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hyp p hp nq hq s r))))
+    (hlit : nq.q.toHyp s = qLit.toHyp s) :
+    ∃ f, r.fullCert = some f ∧ f.odd ≠ 0 ∧
+      (∀ cu ∈ hypTerms f, ∀ z : ℂ, ∃ᶠ w in 𝓝[≠] z, cu.2 w ≠ 0) ∧
+      ∀ (J : Set ℝ) (Y : ℂ → ℂ), IsOpen J → IsPreconnected J → HypAlong (nq.q.toHyp s).P J Y →
+        (∀ t ∈ J, AnalyticAt ℂ (hypSrcFn (nq.q.toHyp s) Y) t) →
+        FormB J (hypSrcFn (nq.q.toHyp s) Y) (hypV f Y) (hypTerms f) := by
+  have h3 := A5b.routeExpr5_base_base_eq pr pr2 prF e _ (Risch.GCRoute.routeExpr6_base_eq pr pr2 prF prG e hr6).symm
+  obtain ⟨-, ⟨c, hpc, hrc⟩, -⟩ := routeExpr3_hyp pr pr2 e p hp nq hq s r h3
+  have hk := kernel_isEntryLit
+  have hpl : pr.hyp qLit = some (s, c) := hpc
+  simp only [isEntryLit, hpl] at hk
+  rw [← hlit, ← hrc, Option.any_eq_true] at hk
+  obtain ⟨f, hf, hodd⟩ := hk
+  have hf' : (rischHyp (fun _ => some c) (nq.q.toHyp s)).fullCert = some f := hrc ▸ hf
+  exact ⟨f, hf, by simpa using hodd, hyp_hnz _ _ hf', fun J Y hJo hJc hY hsrc =>
+    hyp_along6 pr pr2 prF prG e p hp nq hq s r hr6 hf hJo hJc hY hsrc fun cu hcu t _ => hyp_hnz _ _ hf' cu hcu t⟩
+
+/-! ## ADR 0069 A6e-E′/A6e-RE non-vacuity on the run's answer
+
+`e` is `2/(x² + 1)·√(4x²/(1 − x⁴))` (as `toTrig` gives it): its conditions hold on `[1/4, 1/2]` (checked below by
+ADR 0026's interval checker, kernel), where the normalized radicand `P = 4 − 4x⁴` is analytic and nonzero. So on
+`J = (1/4, 1/2)` A6e-E′ gives a branch along `J` carrying the source to `cval (toK e)`, the real integrand's analytic
+continuation, and A6e-RE the certificate's log form as its antiderivative on `J` up to `jumpLF`. (At `0` the radicand
+vanishes and `e`'s log-argument condition fails: `0` is excluded by the conditions, not by A6e.) -/
+
+/-- `e`'s conditions on `[1/4, 1/2]`, by `checkRealAt` (ADR 0026, `checkRealAt_sound`). -/
+def condsOK : Bool := e.conditions.all fun cd =>
+  Risch.Interval.checkRealAt 30
+    (Inclusion.Interval.Icc (Risch.Interval.dDown (1/4 : ℚ) 30) (Risch.Interval.dUp (1/2 : ℚ) 30)) cd
+
+#guard condsOK
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem kernel_condsOK : condsOK = true := by decide +kernel
+
+open Risch.Analytic.A6e in
+/-- The normalized radicand as a function. -/
+theorem lvlFn_PLit : lvlFn PLit = fun z => 4 - 4 * z ^ 4 := by
+  have h : (show Frac ℚ from PLit).1.toRatFunc =
+      algebraMap (Polynomial ℚ) (RatFunc ℚ) (Polynomial.C 4 - Polynomial.C 4 * Polynomial.X ^ 4) := by
+    show Frac.toRFHom PLit = _
+    have hX : Frac.toRFHom (X : Lvl 0) = RatFunc.X := Frac.toRF_X
+    unfold PLit
+    erw [map_add, map_mul, map_pow, hX]
+    erw [map_ofNat, map_neg, map_ofNat]
+    simp [sub_eq_add_neg]
+  funext z
+  simp only [lvlFn, AC1.ratFnC, h, RatFunc.num_algebraMap, RatFunc.denom_algebraMap, AC1.polyQ]
+  simp
+
+open Risch.Analytic.A6e Filter Topology in
+/-- **Path test (A6e-E′, A6e-RE; non-vacuity).** On the run's answer (the stand-ins as in `path_hyp_along`), on
+`J = (1/4, 1/2)`: A6e-E′'s branch exists, and A6e-RE holds. -/
+theorem path_hyp_e_along (prF : Risch.G0F.Route.ProducerF) (prG : Risch.GCRoute.ProducerGC) (p : XYProblem)
+    (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)
+    (r : HypResult (nq.q.toHyp s))
+    (hr6 : Risch.GCRoute.routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hyp p hp nq hq s r))))
+    (hlit : nq.q.toHyp s = qLit.toHyp s) :
+    ∃ f, r.fullCert = some f ∧ EAlong (nq.q.toHyp s) e (Set.Ioo (1/4) (1/2)) ∧
+      RAlong (nq.q.toHyp s) e (Set.Ioo (1/4) (1/2)) fun Y => (hypV f Y, hypTerms f) := by
+  obtain ⟨f, hf, -, -, -⟩ := path_hyp_along prF prG p hp nq hq s r hr6 hlit
+  have hcond : ∀ t ∈ Set.Ioo (1/4 : ℝ) (1/2), ∀ cd ∈ e.conditions, cd.RealHoldsAt t := fun t ht cd hcd =>
+    Risch.Interval.checkRealAt_sound
+      (Risch.Analytic.A6r.mem_Icc_du (by push_cast; linarith [ht.1]) (by push_cast; linarith [ht.2]))
+      (List.all_eq_true.1 kernel_condsOK cd hcd)
+  have hP : ∀ t ∈ Set.Ioo (1/4 : ℝ) (1/2),
+      AnalyticAt ℂ (lvlFn (nq.q.toHyp s).P) t ∧ lvlFn (nq.q.toHyp s).P t ≠ 0 := by
+    intro t ht
+    rw [hlit]
+    show AnalyticAt ℂ (lvlFn PLit) t ∧ lvlFn PLit t ≠ 0
+    rw [lvlFn_PLit]
+    refine ⟨by fun_prop, ?_⟩
+    have hc : (4 - 4 * (t : ℂ) ^ 4) = ((4 - 4 * t ^ 4 : ℝ) : ℂ) := by push_cast; ring
+    show (4 - 4 * (t : ℂ) ^ 4) ≠ 0
+    rw [hc, Complex.ofReal_ne_zero]
+    have h1 : t ^ 4 < 1 := pow_lt_one₀ (by linarith [ht.1]) (by linarith [ht.2]) (by norm_num)
+    linarith
+  exact ⟨f, hf, hyp_e_along pr pr2 prF prG e p hp nq hq s r hr6 hf (convex_Ioo _ _).isPreconnected hcond hP,
+    hyp_e_formB pr pr2 prF prG e p hp nq hq s r hr6 hf isOpen_Ioo (convex_Ioo _ _).isPreconnected hcond hP⟩
 
 end KernelA7Hyp
 
