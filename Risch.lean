@@ -1330,6 +1330,7 @@ import Risch.Analytic.Improper
 import Risch.Analytic.LogForm
 import Risch.Analytic.HypAlong
 import Risch.Analytic.TrigRouted
+import Risch.Analytic.TrigRoutedX
 import Risch.Analytic.RiobooCheck
 import Risch.Analytic.RiobooCheckQ
 import Risch.Analytic.RiobooTrigQ
