@@ -13,7 +13,7 @@ three ways: --json, the default text (UTF-8), and the ASCII fallback (LANG=C). T
    - jargon and development references in the default text (ADR, stage names, file names, internal words);
    - always-true conditions in "Holds for" (a clause `u ≠ 0` or `u > 0` that held at every grid point);
    - separators (a ';' in "Holds for"; clauses are joined with ' and ');
-   - exit codes (0 for integral and notElementary, 2 for notAnswered) against the JSON verdict;
+   - exit codes (0 integral, 1 notElementary, 2 notAnswered; the same in every mode) against the JSON verdict;
    - "Read as" fidelity: the ASCII "Read as" text parsed by SymPy agrees numerically with the input.
 
 Negative controls (run first, with --controls-only to run them alone): a wrong antiderivative is rejected by the
@@ -100,7 +100,7 @@ def to_sympy(s):
 
 
 def num(v):
-    v = v.strip().replace("...", "").replace("\u2026", "")
+    v = v.strip().replace("...", "").replace("\u2026", "").rstrip(".")
     return mp.mpf(v) if "." in v else mp.mpf(sp.Rational(v))
 
 
@@ -253,6 +253,29 @@ def always_true(holds):
     return flagged
 
 
+def ended(line):
+    """A line ends a sentence: it ends with '.', but not with a bare ellipsis ('1.0762...' or '1.0762…')."""
+    t = line.rstrip()
+    if t.endswith("…") or (t.endswith("...") and not t.endswith("....")):
+        return False
+    return t.endswith(".")
+
+
+def unwrap(text):
+    """Undo the tool's wrapping (ADR 0070, 2026-12-16): formula continuation lines (indented 4 or more) join the
+    formula line; a 2-space note line joins the previous note line unless that one ended a sentence ('.')."""
+    out = []
+    for l in text.splitlines():
+        if out and out[-1].startswith("∫") and l.startswith("    ") and l.strip():
+            out[-1] += " " + l.strip()
+        elif (out and l.startswith("  ") and not l.startswith("   ") and out[-1].startswith("  ")
+              and not out[-1].startswith("   ") and not ended(out[-1]) and l.strip()):
+            out[-1] += " " + l.strip()
+        else:
+            out.append(l)
+    return "\n".join(out) + ("\n" if text.endswith("\n") else "")
+
+
 def line(text, prefix):
     for l in text.splitlines():
         if l.startswith(prefix):
@@ -275,11 +298,11 @@ def check_one(binary, ident, expr, limit, seed):
     v = j.get("verdict")
     rec["verdict"] = v
     # exit codes
-    want = 0 if v in ("integral", "notElementary") else 2
+    want = {"integral": 0, "notElementary": 1}.get(v, 2)
     for mode in ("json", "text", "ascii"):
         if r[mode]["rc"] != want:
             rec["fails"].append(f"exit code {r[mode]['rc']} for {v} ({mode})")
-    text, ascii_ = r["text"]["out"], r["ascii"]["out"]
+    text, ascii_ = unwrap(r["text"]["out"]), unwrap(r["ascii"]["out"])
     # jargon in the default text
     for pat in JARGON:
         if re.search(pat, text):
@@ -328,6 +351,17 @@ def controls():
         bad.append("an honest Holds line failed (honest control)")
     if not check_numeric("1/x", "log(Abs(x))", "Holds on x < -1 and on x > 1 (C may differ on each).", rng) == "ok":
         bad.append("an interval-form Holds line was not read")
+    wrapped = ("∫ f dx = a + b\n           + c + C\n\n  Holds on x < -1.4142..., on -1.4142... < x < 1.4142...,\n"
+               "  and on x > 1.4142... (C may differ).\n  Next note.\n")
+    if unwrap(wrapped) != ("∫ f dx = a + b + c + C\n\n  Holds on x < -1.4142..., on -1.4142... < x < 1.4142..., and on x > "
+                           "1.4142... (C may differ).\n  Next note.\n"):
+        bad.append("unwrap did not rejoin a wrapped answer and Holds line")
+    if unwrap("  Holds on x < 1.0762... and on\n  x > 1.0762....\n") != "  Holds on x < 1.0762... and on x > 1.0762....\n":
+        bad.append("unwrap stopped at an ellipsis inside a wrapped Holds line")
+    if unwrap("  Holds on x < 1.0762...\n  and on x > 2.\n") != "  Holds on x < 1.0762... and on x > 2.\n":
+        bad.append("unwrap stopped at a line ending in an ellipsis")
+    if unwrap("  One note.\n  Another note.\n") != "  One note.\n  Another note.\n":
+        bad.append("unwrap joined two separate notes (control)")
     if holds_clauses("Holds on x < 0 and on banana.") is not None:
         bad.append("an unreadable Holds line was accepted")
     if not always_true("Holds for x^2 + 1 != 0."):

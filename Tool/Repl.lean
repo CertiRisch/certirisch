@@ -1,6 +1,8 @@
 import Tool.Run
 import Tool.Coverage
 import Tool.Tutorial
+import Tool.License
+import Tool.Latex
 
 /-!
 # ADR 0070 U2r: the REPL's commands (untrusted)
@@ -22,6 +24,8 @@ structure State where
   style : Display.Style := .unicode
   /-- explanation lines dimmed (a terminal that shows it) -/
   dim : Bool := false
+  /-- the width notes and long answers wrap to (the terminal's, at most 100) -/
+  width : Nat := 100
   /-- The integrands entered this session (`:history`, `!n`). -/
   history : Array String := #[]
   last : Option Outcome := none
@@ -34,9 +38,13 @@ structure Reply where
   tutorial : Bool := false
   /-- The line to record in the persisted history (the expanded input for `!n`). -/
   record : Option String := none
+  /-- Show the full logo before the output (`:about`; the terminal side draws it). -/
+  logo : Bool := false
+  /-- LaTeX input with a plain equivalent: offer to integrate that instead (the REPL asks on a terminal). -/
+  offer : Option String := none
 
 def commands : List String :=
-  [":help", ":details", ":json", ":quit", ":q", ":history", ":about", ":version", ":tutorial", ":as"]
+  [":help", ":details", ":json", ":quit", ":q", ":history", ":about", ":version", ":tutorial", ":as", ":license"]
 
 def prompt (st : Display.Style) : String := if st == .unicode then "∫ " else "int> "
 
@@ -66,13 +74,14 @@ def help : String :=
   "  :about             what this tool and the library cover\n" ++
   "  :version           the version line\n" ++
   "  :tutorial          a short guided tour\n" ++
+  "  :license           CertiRisch's licence, the third-party notices, the logo's provenance\n" ++
   "  :quit (or :q)      leave (end of input, Ctrl-D, also leaves)\n"
 
 /-- The output of one integrand under the current settings. -/
 def render (st : State) (o : Outcome) : String :=
   if st.json then o.toJson.pretty ++ "\n"
   else if st.details then o.toDetails st.style (repl := true)
-  else o.toText st.style (repl := true) (dim := st.dim)
+  else o.toText st.style (repl := true) (dim := st.dim) (width := st.width)
 
 /-- `:as ascii` on the last answer (ADR 0070 amendment 3, "Output formats"). -/
 def asAscii (st : State) : String :=
@@ -109,7 +118,16 @@ def expandBang (st : State) (line : String) : Except String String :=
 def runLine (st : State) (line : String) (echo : Bool) : State × Reply :=
   let o := run line
   let st' := { st with history := st.history.push line, last := some o }
-  (st', { out := (if echo then s!"{prompt st.style}{line}\n" else "") ++ render st o ++ "\n", record := some line })
+  let offer := if o.kind == "unsupported" && Latex.looksLike line then Latex.toPlain line else none
+  -- LaTeX with a plain equivalent: in the REPL, one short line before the [Y/n] offer, without the refusal's
+  -- prefix and examples (the lead, 2026-12-16; the one-shot CLI keeps both, exit code 2)
+  let body := match offer with
+    | some p =>
+      let t := s!"This looks like LaTeX, which isn't read directly yet. In plain notation: {p}\n"
+      if st.style == .ascii then Display.asciiText t else t
+    | none => render st o ++ "\n"
+  (st', { out := (if echo then s!"{prompt st.style}{line}\n" else "") ++ body, record := some line,
+          offer := offer })
 
 /-- One line of the loop, before the ASCII fallback. -/
 def stepCore (st : State) (line : String) : State × Reply :=
@@ -134,7 +152,8 @@ def stepCore (st : State) (line : String) : State × Reply :=
       if st.history.isEmpty then (st, { out := "No inputs yet.\n" }) else
       let lines := (st.history.toList.zipIdx.map fun (h, i) => s!"{(i + 1 : Nat)}  {h}\n")
       (st, { out := String.join lines })
-    | [":about"] => (st, { out := Coverage.about ++ "\n" })
+    | [":about"] => (st, { out := Coverage.about ++ "\n", logo := true })
+    | [":license"] | [":licence"] => (st, { out := License.text })
     | [":version"] => (st, { out := Coverage.versionLine (st.style == .unicode) ++ "\n" })
     | [":tutorial"] => (st, { tutorial := true })
     | [":as", "ascii"] => (st, { out := asAscii st })

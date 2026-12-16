@@ -4,10 +4,12 @@
 Run by hand when the avatar changes (needs Pillow); the tool itself only prints the stored text, with no image
 library at run time. Writes, under Tool/assets/:
 
-- banner-halfblock.txt: 13 lines (26 columns) of 24-bit-colour half blocks (U+2580/U+2584 with foreground and background
+- banner-halfblock.txt: 12 lines (24 columns) of 24-bit-colour half blocks (U+2580/U+2584 with foreground and background
   colours; transparent pixels keep the terminal's background), for terminals with COLORTERM=truecolor/24bit;
 - banner-png.b64: a 160-px square PNG, base64, for kitty's graphics protocol and iTerm2's inline images;
-- banner.sixel: a sixel stream (at most 255 colours) for sixel terminals.
+- banner.sixel: a sixel stream (at most 255 colours) for sixel terminals;
+- banner-logo-png.b64 and banner-logo.sixel: the same two from the full logo (assets/certirisch-logo-1024.png), for
+  image-protocol terminals with CERTIRISCH_BANNER=full (an experiment; the avatar stays the default).
 
 Each file starts with one header line naming the avatar's sha256, which Test/Adr70Banner.lean compares with the
 committed avatar; the header line is not printed.
@@ -26,7 +28,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 AVATAR = ROOT / "assets" / "certirisch-avatar.png"
 OUT = ROOT / "Tool" / "assets"
-COLS = 26  # half-block width in columns (= pixels); 13 rows
+COLS = 24  # half-block width in columns (= pixels); 12 rows
 PNG_PX = 160
 SIXEL_PX = 160
 ESC = "\x1b"
@@ -64,8 +66,28 @@ def png_b64(im: Image.Image) -> str:
     return base64.b64encode(buf.getvalue()).decode("ascii") + "\n"
 
 
-def sixel(im: Image.Image) -> str:
-    small = im.resize((SIXEL_PX, SIXEL_PX), Image.LANCZOS)
+PIMG_PX = 960
+
+
+def pimg(im: Image.Image, px: int = PIMG_PX) -> str:
+    """A palette image: "W H N", then the palette (r,g,b in percent, ';'-separated), then the pixel indices as base64
+    (one byte per pixel, row by row; 255 is transparent)."""
+    big = im.resize((px, px), Image.LANCZOS)
+    alpha = big.getchannel("A")
+    pal_img = big.convert("RGB").quantize(colors=255, method=Image.MEDIANCUT, dither=Image.NONE)
+    pal = pal_img.getpalette()[: 3 * 255]
+    idx = bytearray(pal_img.tobytes())
+    a = alpha.tobytes()
+    for i in range(len(idx)):
+        if a[i] < 128:
+            idx[i] = 255
+    n = len(pal) // 3
+    pal_txt = ";".join(f"{pal[3*i]*100//255},{pal[3*i+1]*100//255},{pal[3*i+2]*100//255}" for i in range(n))
+    return f"{px} {px} {n}\n{pal_txt}\n{base64.b64encode(bytes(idx)).decode('ascii')}\n"
+
+
+def sixel(im: Image.Image, px: int = SIXEL_PX) -> str:
+    small = im.resize((px, px), Image.LANCZOS)
     alpha = small.getchannel("A")
     pal_img = small.convert("RGB").quantize(colors=255, method=Image.MEDIANCUT, dither=Image.NONE)
     pal = pal_img.getpalette()[: 3 * 255]
@@ -104,15 +126,28 @@ def sixel(im: Image.Image) -> str:
     return "".join(out) + "\n"
 
 
+LOGO = ROOT / "assets" / "certirisch-logo-1024.png"
+
+
 def generate() -> dict:
     data = AVATAR.read_bytes()
     sha = hashlib.sha256(data).hexdigest()
     im = Image.open(io.BytesIO(data)).convert("RGBA")
     h = header(sha)
+    # the full logo, for image-protocol terminals, as an experiment (CERTIRISCH_BANNER=full; the lead, 2026-12-16)
+    ldata = LOGO.read_bytes()
+    lim = Image.open(io.BytesIO(ldata)).convert("RGBA")
+    lh = f"certirisch-banner logo-sha256={hashlib.sha256(ldata).hexdigest()}\n"
     return {
         "banner-halfblock.txt": h + halfblock(im),
         "banner-png.b64": h + png_b64(im),
         "banner.sixel": h + sixel(im),
+        "banner-logo-png.b64": lh + png_b64(lim),
+        "banner-logo.sixel": lh + sixel(lim),
+        # palette images for sixel at draw time: the tool scales them to exactly 12 rows of the terminal's cell
+        # height and encodes the sixel itself (the lead, 2026-12-16)
+        "banner-avatar.pimg": h + pimg(im),
+        "banner-logo.pimg": lh + pimg(lim),
     }
 
 

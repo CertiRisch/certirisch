@@ -3,7 +3,9 @@
   "schema": 1,
   "project": {
     "name": "CertiRisch",
-    "repository": "",
+    "summary": "Finds antiderivatives, or proves none is elementary, checked by Lean.",
+    "url": "https://github.com/CertiRisch",
+    "repository": "https://github.com/CertiRisch/certirisch",
     "tutorial_path": "docs/tutorial.md"
   },
   "classes": [
@@ -23,7 +25,8 @@
       "conditions": [],
       "read_more": [
         "README: The transcendental side"
-      ]
+      ],
+      "banner": "rational functions"
     },
     {
       "id": "explog",
@@ -43,7 +46,8 @@
       ],
       "read_more": [
         "README: The transcendental side"
-      ]
+      ],
+      "banner": "exp/log expressions"
     },
     {
       "id": "trig",
@@ -62,7 +66,8 @@
       "conditions": [],
       "read_more": [
         "README: Real intervals (the trig route)"
-      ]
+      ],
+      "banner": "trig"
     },
     {
       "id": "parametric",
@@ -84,7 +89,8 @@
       ],
       "read_more": [
         "README: Conditional answers"
-      ]
+      ],
+      "banner": "symbolic constants"
     },
     {
       "id": "algebraic",
@@ -110,7 +116,8 @@
       ],
       "read_more": [
         "README: The algebraic side"
-      ]
+      ],
+      "banner": "roots"
     },
     {
       "id": "singular",
@@ -126,7 +133,8 @@
       "conditions": [],
       "read_more": [
         "README: Not covered"
-      ]
+      ],
+      "banner": "singular curves"
     },
     {
       "id": "mixed",
@@ -141,7 +149,8 @@
       "conditions": [],
       "read_more": [
         "README: Not covered"
-      ]
+      ],
+      "banner": "roots inside exp/log"
     }
   ]
 }

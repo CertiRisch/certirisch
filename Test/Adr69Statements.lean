@@ -7,6 +7,7 @@ import Risch.Analytic.RiobooTrigQ
 import Risch.Analytic.TrigRoutedX
 import Risch.Analytic.RiobooHalfQ
 import Risch.Analytic.RiobooCheckK
+import Risch.Analytic.TrigCellQ
 import Risch.Analytic.G0Cross
 
 /-!
@@ -1584,6 +1585,199 @@ theorem integrateExpr_halfK :
 example : type_of% @integrateExpr_halfK = type_of% @_root_.Risch.Analytic.A6r.integrateExpr_halfK := rfl
 #same_binders integrateExpr_halfK _root_.Risch.Analytic.A6r.integrateExpr_halfK
 
+-- ADR 0069 §25 (U4: R2-B, T-I, T-X; signed off §25.8)
+-- U4's checkers: bodies (ADR 0069 §25, signed off §25.8)
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (p : Poly ℚ) (b1 b2 : ℚ) :
+    moebP p b1 b2 =
+    (
+      ((List.range (p.natDegree + 1)).map fun k => CompPoly.CPolynomial.C (p.coeff k) *
+        (CompPoly.CPolynomial.C b1 + CompPoly.CPolynomial.C b2 * CompPoly.CPolynomial.X) ^ k *
+        (CompPoly.CPolynomial.C 1 + CompPoly.CPolynomial.X) ^ (p.natDegree - k)).sum) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (p : Poly ℚ) (b1 b2 : ℚ) (w : PosWH) :
+    checkPosB p b1 b2 w =
+    (
+      decide (b1 < b2) && checkPosH (moebP p b1 b2) 0 true w) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (p : Poly ℚ) (b1 b2 : ℚ) (w : NzWH) :
+    checkNzB p b1 b2 w =
+    (
+      checkPosB (if w.neg then -p else p) b1 b2 w.w) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (cert : RiobooCertQB) :
+    RiobooCertQB.toQ cert =
+    (
+      ⟨cert.d, none, cert.v, cert.logs, cert.rootW, 0, 0, [], 0⟩) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCertQB) :
+    checkRiobooQB e c cert =
+    (
+      let θ := Lvl.x n
+      let nz := nonzeroPolysQ cert.d cert.v cert.logs cert.rootW
+      decide (c.v = polyIn θ cert.v.1 / polyIn θ cert.v.2) &&
+      c.logs.length == cert.logs.length &&
+      (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyIn θ p.2.1 / polyIn θ p.2.2)) &&
+      c.roots.length == cert.rootW.length &&
+      (c.roots.zip cert.rootW).all (fun p => checkRootWQ cert.d θ p.1 p.2) &&
+      nz.length == cert.nzW.length && (nz.zip cert.nzW).all (fun p => checkNzB p.1 cert.b1 cert.b2 p.2) &&
+      e.conditions.length == cert.condW.length &&
+      (e.conditions.zip cert.condW).all (fun p => checkCondB p.1 cert.b1 cert.b2 p.2)) := rfl
+open Risch.Analytic.A6r Risch.Build in
+example (a : Expr) (b1 b2 : ℚ) (w : NzWH) : checkCondB (.logArg a) b1 b2 w =
+    match polyOf a with | some p => !w.neg && checkPosB p b1 b2 w.w | none => false := rfl
+open Risch.Analytic.A6r Risch.Build in
+example (a : Expr) (b1 b2 : ℚ) (w : NzWH) : checkCondB (.nonzero a) b1 b2 w =
+    match polyOf a with | some p => checkNzB p b1 b2 w | none => false := rfl
+
+-- evalR_moebP
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+theorem evalR_moebP :
+    ∀ (p : Poly ℚ) (b1 b2 : ℚ) {u : ℝ} (hu : 1 + u ≠ 0),
+      evalR (moebP p b1 b2) u = (1 + u) ^ p.natDegree * evalR p ((b1 + b2 * u) / (1 + u)) :=
+  @_root_.Risch.Analytic.A6r.evalR_moebP
+example : type_of% @evalR_moebP = type_of% @_root_.Risch.Analytic.A6r.evalR_moebP := rfl
+#same_binders evalR_moebP _root_.Risch.Analytic.A6r.evalR_moebP
+
+-- checkPosB_sound
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+theorem checkPosB_sound :
+    ∀ {p : Poly ℚ} {b1 b2 : ℚ} {w : PosWH} (h : checkPosB p b1 b2 w = true) {s : ℝ}
+    (hs : s ∈ Set.Ioo (b1 : ℝ) b2),
+   0 < evalR p s :=
+  @_root_.Risch.Analytic.A6r.checkPosB_sound
+example : type_of% @checkPosB_sound = type_of% @_root_.Risch.Analytic.A6r.checkPosB_sound := rfl
+#same_binders checkPosB_sound _root_.Risch.Analytic.A6r.checkPosB_sound
+
+-- checkNzB_sound
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+theorem checkNzB_sound :
+    ∀ {p : Poly ℚ} {b1 b2 : ℚ} {w : NzWH} (h : checkNzB p b1 b2 w = true) {s : ℝ}
+    (hs : s ∈ Set.Ioo (b1 : ℝ) b2),
+   evalR p s ≠ 0 :=
+  @_root_.Risch.Analytic.A6r.checkNzB_sound
+example : type_of% @checkNzB_sound = type_of% @_root_.Risch.Analytic.A6r.checkNzB_sound := rfl
+#same_binders checkNzB_sound _root_.Risch.Analytic.A6r.checkNzB_sound
+
+-- checkCondB_sound
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+theorem checkCondB_sound :
+    ∀ {cd : Expr.Cond} {b1 b2 : ℚ} {w : NzWH} (h : checkCondB cd b1 b2 w = true) {t : ℝ}
+    (ht : t ∈ Set.Ioo (b1 : ℝ) b2),
+   cd.RealHoldsAt t :=
+  @_root_.Risch.Analytic.A6r.checkCondB_sound
+example : type_of% @checkCondB_sound = type_of% @_root_.Risch.Analytic.A6r.checkCondB_sound := rfl
+#same_binders checkCondB_sound _root_.Risch.Analytic.A6r.checkCondB_sound
+
+-- integrateExpr_boundedQ
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+theorem integrateExpr_boundedQ :
+    ∀ (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (cert : RiobooCertQB)
+    (hk : checkRiobooQB e c cert = true),
+      let H := realForm c (vFnQ cert.toQ id) (uFnQ c cert.toQ id) (sFnQ c cert.toQ id)
+        (fun rs α x => -atanSum (psOfQ c cert.toQ rs α) x)
+      let J := Set.Ioo (cert.b1 : ℝ) cert.b2
+      (∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t) ∧
+        (∀ a ∈ J, ∀ a' ∈ J, ∫ x in a..a', realValAt x e = H a' - H a) ∧
+        ∀ t ∈ J, HasDerivAt H (realValAt t e) t :=
+  @_root_.Risch.Analytic.A6r.integrateExpr_boundedQ
+example : type_of% @integrateExpr_boundedQ = type_of% @_root_.Risch.Analytic.A6r.integrateExpr_boundedQ := rfl
+#same_binders integrateExpr_boundedQ _root_.Risch.Analytic.A6r.integrateExpr_boundedQ
+-- trig_cell_lineQ
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c Risch.Analytic.A6d Risch.Analytic.A5b Risch.Trig Risch.Route Risch.M2I in
+theorem trig_cell_lineQ :
+    ∀ (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (rc : RepCert) (o : RepOut) (h : repOf p.et rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : routeExpr3 pr pr2 p.et = .base (.base (.direct (.ran rc o h (.integral c hc)))))
+    (ho : o.n = 0) (hq : 0 < p.q) (L : ExprK QI → ℂ → ℂ) (D : ∀ s : ℝ, ExpDomain (s : ℂ)) {I : Set ℝ}
+    (hIo : IsOpen I) (hIc : I.OrdConnected) (hk : ∀ x ∈ I, KHypsK e x L (D x))
+    (hcos : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0)
+    (cert : RiobooCertQL) (hkc : checkRiobooQL p.et c cert = true),
+      let H := realForm c (vFnQ cert.toQ id) (uFnQ c cert.toQ id) (sFnQ c cert.toQ id)
+        (fun rs α x => -atanSum (psOfQ c cert.toQ rs α) x)
+      (∀ x ∈ I, HasDerivAt (fun x => H (Real.tan (p.q * x / 2))) (cvalL L e x).re x) ∧
+        ∀ a ∈ I, ∀ b ∈ I, ∫ x in a..b, (cvalL L e x).re =
+          H (Real.tan (p.q * b / 2)) - H (Real.tan (p.q * a / 2)) :=
+  @_root_.Risch.Analytic.A6r.trig_cell_lineQ
+example : type_of% @trig_cell_lineQ = type_of% @_root_.Risch.Analytic.A6r.trig_cell_lineQ := rfl
+#same_binders trig_cell_lineQ _root_.Risch.Analytic.A6r.trig_cell_lineQ
+
+-- trig_cell_halfQ
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c Risch.Analytic.A6d Risch.Analytic.A5b Risch.Trig Risch.Route Risch.M2I in
+theorem trig_cell_halfQ :
+    ∀ (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (rc : RepCert) (o : RepOut) (h : repOf p.et rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : routeExpr3 pr pr2 p.et = .base (.base (.direct (.ran rc o h (.integral c hc)))))
+    (ho : o.n = 0) (hq : 0 < p.q) (L : ExprK QI → ℂ → ℂ) (D : ∀ s : ℝ, ExpDomain (s : ℂ)) {I : Set ℝ}
+    (hIo : IsOpen I) (hIc : I.OrdConnected) (hk : ∀ x ∈ I, KHypsK e x L (D x))
+    (hcos : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0)
+    (cert : RiobooCertQH) (hkc : checkRiobooQH p.et c cert = true)
+    (hJt : ∀ x ∈ I, Real.tan (p.q * x / 2) ∈ halfLine cert.b cert.up),
+      let H := realForm c (vFnQ cert.toQ id) (uFnQ c cert.toQ id) (sFnQ c cert.toQ id)
+        (fun rs α x => -atanSum (psOfQ c cert.toQ rs α) x)
+      (∀ x ∈ I, HasDerivAt (fun x => H (Real.tan (p.q * x / 2))) (cvalL L e x).re x) ∧
+        ∀ a ∈ I, ∀ b ∈ I, ∫ x in a..b, (cvalL L e x).re =
+          H (Real.tan (p.q * b / 2)) - H (Real.tan (p.q * a / 2)) :=
+  @_root_.Risch.Analytic.A6r.trig_cell_halfQ
+example : type_of% @trig_cell_halfQ = type_of% @_root_.Risch.Analytic.A6r.trig_cell_halfQ := rfl
+#same_binders trig_cell_halfQ _root_.Risch.Analytic.A6r.trig_cell_halfQ
+
+-- trig_cell_boundedQ
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c Risch.Analytic.A6d Risch.Analytic.A5b Risch.Trig Risch.Route Risch.M2I in
+theorem trig_cell_boundedQ :
+    ∀ (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (rc : RepCert) (o : RepOut) (h : repOf p.et rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : routeExpr3 pr pr2 p.et = .base (.base (.direct (.ran rc o h (.integral c hc)))))
+    (ho : o.n = 0) (hq : 0 < p.q) (L : ExprK QI → ℂ → ℂ) (D : ∀ s : ℝ, ExpDomain (s : ℂ)) {I : Set ℝ}
+    (hIo : IsOpen I) (hIc : I.OrdConnected) (hk : ∀ x ∈ I, KHypsK e x L (D x))
+    (hcos : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0)
+    (cert : RiobooCertQB) (hkc : checkRiobooQB p.et c cert = true)
+    (hJt : ∀ x ∈ I, Real.tan (p.q * x / 2) ∈ Set.Ioo (cert.b1 : ℝ) cert.b2),
+      let H := realForm c (vFnQ cert.toQ id) (uFnQ c cert.toQ id) (sFnQ c cert.toQ id)
+        (fun rs α x => -atanSum (psOfQ c cert.toQ rs α) x)
+      (∀ x ∈ I, HasDerivAt (fun x => H (Real.tan (p.q * x / 2))) (cvalL L e x).re x) ∧
+        ∀ a ∈ I, ∀ b ∈ I, ∫ x in a..b, (cvalL L e x).re =
+          H (Real.tan (p.q * b / 2)) - H (Real.tan (p.q * a / 2)) :=
+  @_root_.Risch.Analytic.A6r.trig_cell_boundedQ
+example : type_of% @trig_cell_boundedQ = type_of% @_root_.Risch.Analytic.A6r.trig_cell_boundedQ := rfl
+#same_binders trig_cell_boundedQ _root_.Risch.Analytic.A6r.trig_cell_boundedQ
+
+-- trig_chart_cross
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c Risch.Analytic.A6d Risch.Analytic.A5b Risch.Trig Risch.Route Risch.M2I in
+theorem trig_chart_cross :
+    ∀ (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (rc : RepCert) (o : RepOut) (h : repOf p.et rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : routeExpr3 pr pr2 p.et = .base (.base (.direct (.ran rc o h (.integral c hc)))))
+    (ho : o.n = 0) (hq : 0 < p.q) (L : ExprK QI → ℂ → ℂ) (D : ∀ s : ℝ, ExpDomain (s : ℂ)) {x₁ x₀ x₂ : ℝ}
+    (h₁ : x₁ < x₀) (h₂ : x₀ < x₂) (hx₀ : Real.cos (p.q * x₀ / 2) = 0)
+    (hcos : ∀ x ∈ Set.Ioo x₁ x₂, x ≠ x₀ → Real.cos (p.q * x / 2) ≠ 0)
+    (hk : ∀ x ∈ Set.Ioo x₁ x₂, KHypsK e x L (D x))
+    (cp cm : RiobooCertQH) (hkp : checkRiobooQH p.et c cp = true) (hkm : checkRiobooQH p.et c cm = true)
+    (hup : cp.up = true) (hdn : cm.up = false)
+    (hJp : ∀ x ∈ Set.Ioo x₁ x₀, Real.tan (p.q * x / 2) ∈ halfLine cp.b cp.up)
+    (hJm : ∀ x ∈ Set.Ioo x₀ x₂, Real.tan (p.q * x / 2) ∈ halfLine cm.b cm.up),
+      let Hp := realForm c (vFnQ cp.toQ id) (uFnQ c cp.toQ id) (sFnQ c cp.toQ id)
+        (fun rs α x => -atanSum (psOfQ c cp.toQ rs α) x)
+      let Hm := realForm c (vFnQ cm.toQ id) (uFnQ c cm.toQ id) (sFnQ c cm.toQ id)
+        (fun rs α x => -atanSum (psOfQ c cm.toQ rs α) x)
+      ∃ Lp Lm, Tendsto Hp atTop (𝓝 Lp) ∧ Tendsto Hm atBot (𝓝 Lm) ∧
+        let F := fun x => if x < x₀ then Hp (Real.tan (p.q * x / 2)) - Lp
+          else if x = x₀ then 0 else Hm (Real.tan (p.q * x / 2)) - Lm
+        (∀ x ∈ Set.Ioo x₁ x₂, HasDerivAt F (cvalL L e x).re x) ∧
+          ∀ a ∈ Set.Ioo x₁ x₂, ∀ b ∈ Set.Ioo x₁ x₂, ∫ x in a..b, (cvalL L e x).re = F b - F a :=
+  @_root_.Risch.Analytic.A6r.trig_chart_cross
+example : type_of% @trig_chart_cross = type_of% @_root_.Risch.Analytic.A6r.trig_chart_cross := rfl
+#same_binders trig_chart_cross _root_.Risch.Analytic.A6r.trig_chart_cross
 -- ADR 0069 §24 (A6e-2: the G0 route's interval meaning; signed off §25.8)
 -- g0_family_exists
 open Risch Risch.Analytic Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c Risch.Analytic.A6d Risch.Analytic.A6d2 Risch.Analytic.A5b Risch.Analytic.Alg Risch.Analytic.A6e Risch.Build Risch.Route Risch.G0 Risch.Trig Risch.M2I Risch.G0F.Route Risch.GCRoute in
