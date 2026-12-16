@@ -2936,6 +2936,11 @@ the stop rule 2,520 and the estimate 1,200–2,100.
   normalized to vanish at `x₀`, with `Hp`, `Hm` in place of one `H`. Intervals with several chart points are covered
   by applying it on overlapping pieces and adding the integrals; no single statement for them was built. The tool's
   cases (`tan x`, `sec x` on `(π/2, 3π/2)`; `1/(1 + sin x)` on `(−π/2, 3π/2)`) have one chart point.
+  **This suffices for the tool:** an interval between consecutive singular points of the tool's integrands contains
+  at most one chart point. `tan x`, `sec x` (`q = 1`): singular points `π/2 + kπ`, chart points `π + 2kπ`, so each
+  `(π/2 + kπ, 3π/2 + kπ)` has one (`k` even) or none (`k` odd). `1/(1 + sin x)` (`q = 1`): singular points
+  `−π/2 + 2kπ`, chart points `π + 2kπ`, so each `(−π/2 + 2kπ, 3π/2 + 2kπ)` has exactly one. (Checked for these three;
+  an integrand whose singular points are farther apart than `2π/q` would need the several-point form.)
 - **The limits come from continuity, not analyticity.** `Re e` is continuous on a compact neighbourhood
   `[x₀ − δ, x₀ + δ] ⊆ I` (from `KHypsK` on `I`, via `trig_family_exists`), bounded by `C`; at `t = tan(qx/2)` with
   `x` in it, `|e_t(t)| ≤ (2C/q)/(1 + t²)` (the pullback). So `H` has limits at `±∞` (Mathlib's
@@ -3035,7 +3040,11 @@ summary: 4 caught, 0 equivalent, 0 required by a statement, 0 unexplained surviv
   M4 survived the first run's spec (no test had a `logArg` condition); forgery B4 was added for it. (The first
   attempt was refused as a spec error: `TrigCellQ.lean`, imported by the tests, was missing from the draft list.)
 
-### 25.9.6 Status
+### 25.9.6 Sign-off (lead, 2026-12-16, verbatim)
 
-Awaiting the lead's sign-off of the checker diff (25.9.3) and of the T-X difference (25.9.2). Then the gate, the
-merge, and the message to the main session (U4).
+> U4 checker diff (§25.9.3: moebP, checkPosB, checkNzB, checkCondB, RiobooCertQB with toQ, checkRiobooQB) and the
+> one-chart-point form of T-X (§25.9.2) signed off; note in §25.9.2 that intervals between consecutive singular
+> points of the tool's integrands contain at most one chart point, so this suffices. Run the gate, merge, and tell
+> the main session U4's certificates are available. Then A6e-2.
+
+The note is in §25.9.2.
