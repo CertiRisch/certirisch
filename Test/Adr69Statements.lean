@@ -8,6 +8,7 @@ import Risch.Analytic.TrigRoutedX
 import Risch.Analytic.RiobooHalfQ
 import Risch.Analytic.RiobooCheckK
 import Risch.Analytic.TrigCellQ
+import Risch.Analytic.G0Cross
 
 /-!
 # ADR 0069's signed-off statements (stage R1), machine-checked against the repository
@@ -1777,6 +1778,89 @@ theorem trig_chart_cross :
   @_root_.Risch.Analytic.A6r.trig_chart_cross
 example : type_of% @trig_chart_cross = type_of% @_root_.Risch.Analytic.A6r.trig_chart_cross := rfl
 #same_binders trig_chart_cross _root_.Risch.Analytic.A6r.trig_chart_cross
+-- ADR 0069 §24 (A6e-2: the G0 route's interval meaning; signed off §25.8)
+-- g0_family_exists
+open Risch Risch.Analytic Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c Risch.Analytic.A6d Risch.Analytic.A6d2 Risch.Analytic.A5b Risch.Analytic.Alg Risch.Analytic.A6e Risch.Build Risch.Route Risch.G0 Risch.Trig Risch.M2I Risch.G0F.Route Risch.GCRoute in
+theorem g0_family_exists :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (s : G0Stored) (c : ParamCert)
+    (hc : checkParam (p.toG0 s) c = true) (hs : checkSrc (p.toG0 s) c = true)
+    (ic : TowerIntegralCert (p.toG0 s).T (gOf (p.toG0 s) c))
+    (hic : checkTowerIntegral (p.toG0 s).T (gOf (p.toG0 s) c) ic = true)
+    (hr : routeExpr6 pr pr2 prF prG e =
+      .base (.base (.base (.base (.base (.g0 p hp hk s (.answer c hc hs (.integral ic hic))))))))
+    (J : Set ℝ) (L : ExprK QI → ℂ → ℂ) (D : ∀ x : ℝ, ExpDomain (x : ℂ))
+    (hkh : ∀ x ∈ J, KHypsK (toK e) x L (D x)),
+      ∃ hF : ∀ x ∈ J, AnalyticAt ℂ (cvalL L (toK e)) x,
+      ∃ φ : ∀ x : ℝ, x ∈ J → (Lvl (p.toG0 s).m →+* M (x : ℂ)),
+        (∀ a, CohF J fun x hx => φ x hx a) ∧
+        ∀ x (hx : x ∈ J), mk (x : ℂ) (cvalL L (toK e)) (hF x hx).meromorphicAt = certRHS ic (φ x hx) :=
+  @_root_.Risch.Analytic.A6e2.g0_family_exists
+example : type_of% @g0_family_exists = type_of% @_root_.Risch.Analytic.A6e2.g0_family_exists := rfl
+#same_binders g0_family_exists _root_.Risch.Analytic.A6e2.g0_family_exists
+
+-- g0_cross_of_hyps
+open Risch Risch.Analytic Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c Risch.Analytic.A6d Risch.Analytic.A6d2 Risch.Analytic.A5b Risch.Analytic.Alg Risch.Analytic.A6e Risch.Build Risch.Route Risch.G0 Risch.Trig Risch.M2I Risch.G0F.Route Risch.GCRoute in
+theorem g0_cross_of_hyps :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (s : G0Stored) (c : ParamCert)
+    (hc : checkParam (p.toG0 s) c = true) (hs : checkSrc (p.toG0 s) c = true)
+    (ic : TowerIntegralCert (p.toG0 s).T (gOf (p.toG0 s) c))
+    (hic : checkTowerIntegral (p.toG0 s).T (gOf (p.toG0 s) c) ic = true)
+    (hr : routeExpr6 pr pr2 prF prG e =
+      .base (.base (.base (.base (.base (.g0 p hp hk s (.answer c hc hs (.integral ic hic))))))))
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J) (L : ExprK QI → ℂ → ℂ)
+    (D : ∀ x : ℝ, ExpDomain (x : ℂ)) (hkh : ∀ x ∈ J, KHypsK (toK e) x L (D x)),
+      ∃ hF : ∀ x ∈ J, AnalyticAt ℂ (cvalL L (toK e)) x,
+      ∃ φ : ∀ x : ℝ, x ∈ J → (Lvl (p.toG0 s).m →+* M (x : ℂ)),
+        (∀ a, CohF J fun x hx => φ x hx a) ∧
+        (∀ x (hx : x ∈ J), mk (x : ℂ) (cvalL L (toK e)) (hF x hx).meromorphicAt = certRHS ic (φ x hx)) ∧
+        (∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ exclSet J φ ic) ∧
+        ∃ (V : ℝ → ℂ) (U : Lvl (p.toG0 s).m → ℝ → ℂ) (S : RootSumX (p.toG0 s).m → ℂ → ℝ → ℂ)
+          (θ : RootSumX (p.toG0 s).m → ℂ → ℝ → ℝ),
+          RealRep (J \ exclSet J φ ic) (fun x hx => φ x hx.1 ic.v) V ∧
+          (∀ cu ∈ ic.logs, RealRep (J \ exclSet J φ ic) (fun x hx => φ x hx.1 cu.2) (U cu.2)) ∧
+          (∀ rs ∈ ic.roots, ∀ α ∈ rootsC rs, RealRep (J \ exclSet J φ ic)
+            (fun x hx => rootArg (x : ℂ) (φ x hx.1) rs α) (S rs α)) ∧
+          (∀ rs ∈ ic.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → ContArg (J \ exclSet J φ ic) (S rs α) (θ rs α)) ∧
+          ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (cvalL L (toK e) t).re t) ∧
+            ∀ t ∈ J \ exclSet J φ ic, F t = realForm ic V U S θ t :=
+  @_root_.Risch.Analytic.A6e2.g0_cross_of_hyps
+example : type_of% @g0_cross_of_hyps = type_of% @_root_.Risch.Analytic.A6e2.g0_cross_of_hyps := rfl
+#same_binders g0_cross_of_hyps _root_.Risch.Analytic.A6e2.g0_cross_of_hyps
+
+-- trig_g0_cross
+open Risch Risch.Analytic Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c Risch.Analytic.A6d Risch.Analytic.A6d2 Risch.Analytic.A5b Risch.Analytic.Alg Risch.Analytic.A6e Risch.Build Risch.Route Risch.G0 Risch.Trig Risch.M2I Risch.G0F.Route Risch.GCRoute in
+theorem trig_g0_cross :
+    ∀ (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (pE : XYProblem) (hpE : toXY p.et = some pE) (hk' : pE.kind = .g0)
+    (s : G0Stored) (c : ParamCert) (hc : checkParam (pE.toG0 s) c = true)
+    (hs : checkSrc (pE.toG0 s) c = true) (ic : TowerIntegralCert (pE.toG0 s).T (gOf (pE.toG0 s) c))
+    (hic : checkTowerIntegral (pE.toG0 s).T (gOf (pE.toG0 s) c) ic = true)
+    (hr : routeExpr3 pr pr2 p.et =
+      .base (.base (.g0 pE hpE hk' s (.answer c hc hs (.integral ic hic)))))
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J) (L : ExprK QI → ℂ → ℂ)
+    (D : ∀ x : ℝ, ExpDomain (x : ℂ)) (hkh : ∀ x ∈ J, KHypsK e x L (D x))
+    (hcos : ∀ x ∈ J, Real.cos (p.q * x / 2) ≠ 0)
+    (hcond : ∀ x ∈ J, ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hbr : ∀ x ∈ J, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0),
+      ∃ hF : ∀ x ∈ J, AnalyticAt ℂ (cvalL L e) x,
+      ∃ φ : ∀ x : ℝ, x ∈ J → (Lvl (pE.toG0 s).m →+* M (x : ℂ)),
+        (∀ a, CohF J fun x hx => φ x hx a) ∧
+        (∀ x (hx : x ∈ J), mk (x : ℂ) (cvalL L e) (hF x hx).meromorphicAt = certRHS ic (φ x hx)) ∧
+        (∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ exclSet J φ ic) ∧
+        ∃ (V : ℝ → ℂ) (U : Lvl (pE.toG0 s).m → ℝ → ℂ) (S : RootSumX (pE.toG0 s).m → ℂ → ℝ → ℂ)
+          (θ : RootSumX (pE.toG0 s).m → ℂ → ℝ → ℝ),
+          RealRep (J \ exclSet J φ ic) (fun x hx => φ x hx.1 ic.v) V ∧
+          (∀ cu ∈ ic.logs, RealRep (J \ exclSet J φ ic) (fun x hx => φ x hx.1 cu.2) (U cu.2)) ∧
+          (∀ rs ∈ ic.roots, ∀ α ∈ rootsC rs, RealRep (J \ exclSet J φ ic)
+            (fun x hx => rootArg (x : ℂ) (φ x hx.1) rs α) (S rs α)) ∧
+          (∀ rs ∈ ic.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → ContArg (J \ exclSet J φ ic) (S rs α) (θ rs α)) ∧
+          ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (cvalL L e t).re t) ∧
+            ∀ t ∈ J \ exclSet J φ ic, F t = realForm ic V U S θ t :=
+  @_root_.Risch.Analytic.A6e2.trig_g0_cross
+example : type_of% @trig_g0_cross = type_of% @_root_.Risch.Analytic.A6e2.trig_g0_cross := rfl
+#same_binders trig_g0_cross _root_.Risch.Analytic.A6e2.trig_g0_cross
 
 end Adr69Check
 
