@@ -110,8 +110,9 @@ def oneShot (opts : Opts) (st : Display.Style) (s : String) : IO UInt32 := do
     return usageError
   | none =>
     let dim := (← (← IO.getStdout).isTty) && (← IO.getEnv "NO_COLOR").isNone && (← IO.getEnv "TERM") != some "dumb"
+    let width ← if (← (← IO.getStdout).isTty) then pure (min 100 (← LineEdit.columns)) else pure 100
     IO.print (if opts.json then o.toJson.pretty ++ "\n" else if opts.details then o.toDetails st
-      else o.toText st (dim := dim))
+      else o.toText st (dim := dim) (width := width))
     return exitCode o
 
 /-- The history file: `--history-file`, else `CERTIRISCH_HISTORY`, else `~/.certirisch_history`; none with
@@ -167,7 +168,8 @@ def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
       let imgCells := cell.map fun (h, w) => ((px + h - 1) / h, (px + w - 1) / w)
       IO.eprintln s!"banner: kind={repr kind} cols={cols} unicode={unicode} variant={(get "CERTIRISCH_BANNER").getD "default (avatar; the full logo on the first launch)"}"
       IO.eprintln s!"banner: cell-size reply={repr raw} parsed={cell} (height, width in px) sixel={px} px image cells (rows, cols)={imgCells}"
-      IO.eprintln s!"banner: layout={repr (Banner.shape get unicode (min cols Banner.maxWidth))}; beside={decide (min cols Banner.maxWidth ≥ Banner.sideMin) && (kind != .sixel || cell.isSome)}"
+      let longest := (Coverage.bannerText (unicode := unicode)).foldl (fun m l => max m (Banner.colWidth l)) 0
+      IO.eprintln s!"banner: layout={repr (Banner.shape get unicode cols)}; longest line={longest} columns; terminal={cols} columns; image columns at 12 rows={imgCells.map (·.2)}; beside needs margin+image+gap+longest ≤ terminal"
     -- the full logo on the very first launch, recorded in the config directory (the lead, 2026-12-16)
     let firstLaunch ← firstLaunchOnce get
     IO.println ((if opts.noBanner then String.join (start.map (· ++ "\n"))
@@ -175,9 +177,11 @@ def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
   let hpath := if stdinTty then historyPath opts get else none
   let mut persisted : Array String := #[]
   if let some p := hpath then persisted ← LineEdit.loadHistory p
+  let termWidth ← if stdoutTty then pure (min 100 (← LineEdit.columns)) else pure 100
   let mut state : Repl.State :=
     { details := opts.details, json := opts.json, style := st,
-      dim := stdoutTty && (get "NO_COLOR").isNone && get "TERM" != some "dumb" }
+      dim := stdoutTty && (get "NO_COLOR").isNone && get "TERM" != some "dumb",
+      width := termWidth }
   let prompt := Repl.prompt st
   repeat
     let line? ← if stdinTty then LineEdit.readLine prompt persisted else do

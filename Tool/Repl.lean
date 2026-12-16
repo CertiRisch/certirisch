@@ -24,6 +24,8 @@ structure State where
   style : Display.Style := .unicode
   /-- explanation lines dimmed (a terminal that shows it) -/
   dim : Bool := false
+  /-- the width notes and long answers wrap to (the terminal's, at most 100) -/
+  width : Nat := 100
   /-- The integrands entered this session (`:history`, `!n`). -/
   history : Array String := #[]
   last : Option Outcome := none
@@ -79,7 +81,7 @@ def help : String :=
 def render (st : State) (o : Outcome) : String :=
   if st.json then o.toJson.pretty ++ "\n"
   else if st.details then o.toDetails st.style (repl := true)
-  else o.toText st.style (repl := true) (dim := st.dim)
+  else o.toText st.style (repl := true) (dim := st.dim) (width := st.width)
 
 /-- `:as ascii` on the last answer (ADR 0070 amendment 3, "Output formats"). -/
 def asAscii (st : State) : String :=

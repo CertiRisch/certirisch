@@ -59,7 +59,8 @@ Read as:  exp(x²)
 
 ∫ exp(x²) dx is not an elementary function.
 
-  No formula built from x, numbers, + − × ÷, powers, roots, exp and log has this derivative: proved, not a failed search.
+  No formula built from x, numbers, + − × ÷, powers, roots, exp and log has this derivative: proved,
+  not a failed search.
   Proved in Lean (--details for the theorem).
 ```
 <!-- /example -->

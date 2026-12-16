@@ -1377,3 +1377,14 @@ Plus the tutorial's and `--help`'s LaTeX section. The launch total grows by the 
 - **Sixel sizes** follow the terminal's cell height: 160–960 px, the largest within 12 rows. The cell size comes
   from the window's pixel size (`TIOCGWINSZ`), else from the `CSI 16 t` reply.
 
+**Line wrapping (the lead, 2026-12-16).**
+- **Banner lines never wrap; the layout adapts.** A picture goes beside the text only if margin + picture + gap +
+  the longest line fits the terminal's actual width. Images shrink from 12 rows down to 6 to fit; otherwise the
+  banner stacks. There is no fixed 80-column cap any more.
+- **Notes and the "Holds" line** wrap at word boundaries to min(terminal width, 100), with continuation lines keeping
+  their indentation.
+- **Long answers** break only between top-level terms (at ` + ` and ` − ` outside brackets and `|…|`), with
+  continuation lines indented under the first term. A term wider than the line is broken at its own `+`/`−` one
+  bracket level down, 4 columns further in. So the terminal's own wrapping never splits a formula, unless a single
+  term with no `+`/`−` is wider than the line.
+

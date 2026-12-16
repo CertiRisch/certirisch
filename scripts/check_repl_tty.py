@@ -92,14 +92,14 @@ open(os.path.join(SEEN_HOME, ".config", "certirisch", "launched"), "w").close()
 
 
 def banner_case(binary, answer, delay=0.0, full=False, cell=(20, 10), chunks=False, pixels=False, home=None,
-                variant=None):
+                variant=None, cols=160):
     """Start the REPL as foot would see it (TERM=foot, 160 columns), answer its cell-size query with a 20x10
     pixel cell if `answer`, quit, and return (output, settings unchanged?)."""
     import fcntl, struct
     master, slave = pty.openpty()
     # the window size; with `pixels`, the pixel fields too (as foot fills them: 160 columns x 10 px, 47 rows x 20 px)
     fcntl.ioctl(slave, termios.TIOCSWINSZ,
-                struct.pack("HHHH", 47, 160, 160 * cell[1] if pixels else 0, 47 * cell[0] if pixels else 0))
+                struct.pack("HHHH", 47, cols, cols * cell[1] if pixels else 0, 47 * cell[0] if pixels else 0))
     before = termios.tcgetattr(slave)
     pid = os.fork()
     if pid == 0:
@@ -242,6 +242,21 @@ def main():
     fresh2 = tempfile.mkdtemp(prefix="certirisch-tty-")
     ok = sixel_of(banner_case(b, True, home=fresh2, variant="avatar")[0]) == avatar_img
     print(f"{'ok  ' if ok else 'FAIL'} CERTIRISCH_BANNER=avatar overrides the first launch")
+    bad += 0 if ok else 1
+    # never wrapped (the lead, 2026-12-16): the actual width decides; the image shrinks to fit, else the banner stacks
+    o, same = banner_case(b, True, cell=(36, 16), cols=102)
+    whole = b"CertiRisch" in o and b"Mathlib v4.35.0" in o and b"proves none is elementary," in o
+    ok = whole and b"\x1b[31C" in o and b'"1;1;432;432' in o and same
+    print(f"{'ok  ' if ok else 'FAIL'} 102 columns, 36x16 cells: 12 rows beside the text, lines unbroken")
+    bad += 0 if ok else 1
+    o, same = banner_case(b, True, cell=(20, 10), cols=72)
+    # the longest line is 52 columns: 2 + image + 2 + 52 <= 72 allows 16 image columns = 8 rows of 20 px (160 px)
+    ok = b'"1;1;160;160' in o and b"\x1b[20C" in o and same
+    print(f"{'ok  ' if ok else 'FAIL'} 72 columns: the image shrinks to 8 rows to fit beside the text")
+    bad += 0 if ok else 1
+    o, same = banner_case(b, True, cell=(20, 10), cols=60)
+    ok = b"\x1b7" not in o and b"\x1bP" in o and same
+    print(f"{'ok  ' if ok else 'FAIL'} 60 columns: stacked (nothing fits beside)")
     bad += 0 if ok else 1
     out, same = banner_case(b, False)
     stacked = b"\x1bP" in out and b"\x1b[28C" not in out

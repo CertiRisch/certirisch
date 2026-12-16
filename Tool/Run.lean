@@ -465,7 +465,8 @@ def Outcome.toJson (o : Outcome) : Json :=
 
 /-- **The default text** (ADR 0070 §9): plain words, one explanation line per non-obvious feature. Mathematics in
 Unicode, or the whole text in ASCII under the fallback (`Display`, U2r). -/
-def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) (repl : Bool := false) (dim : Bool := false) :
+def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) (repl : Bool := false) (dim : Bool := false)
+    (width : Nat := 100) :
     String :=
   let ex := if repl then Explain.examplesRepl else Explain.examples
   let m := Display.math st
@@ -475,7 +476,10 @@ def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) (repl : Bool :
     | some "0" | none => "C"
     | some d => s!"{m d} + C"
   -- explanation lines: indented, and dim where the terminal shows it (the lead, 2026-12-16)
-  let expl (l : String) : String := if dim then s!"  \x1b[2m{l}\x1b[22m\n" else s!"  {l}\n"
+  -- notes wrap at word boundaries to `width`, continuation lines keeping the indentation (the lead, 2026-12-16)
+  let w := min width 100
+  let expl (l : String) : String := String.join ((Display.wrapWords l w "  ").map fun x =>
+    if dim then s!"  \x1b[2m{(x.drop 2).toString}\x1b[22m\n" else x ++ "\n")
   -- every answer states where it holds and its proof status (the lead, 2026-12-16): supplied here if a path
   -- ever left them out
   let proofLines := [Explain.provedShort, Explain.provedCompact, Explain.proved]
@@ -485,8 +489,10 @@ def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) (repl : Bool :
     else o
   let notes := String.join (o.notes.map expl)
   let body := match o.verdict, o.kind with
-    | "integral", _ => s!"∫ {m (o.integrand.getD o.input)} d{o.var} = {rhs}\n\n" ++
-        (if o.holds = "" then "" else s!"  {m o.holds}\n") ++ notes
+    | "integral", _ =>
+      -- a long answer breaks only between top-level terms, so no term is split (the lead, 2026-12-16)
+      String.join ((Display.breakFormula s!"∫ {m (o.integrand.getD o.input)} d{o.var} = " rhs w).map (· ++ "\n")) ++ "\n" ++
+        (if o.holds = "" then "" else String.join ((Display.wrapWords (m o.holds) w "  ").map (· ++ "\n"))) ++ notes
     | "notElementary", _ => s!"∫ {m (o.integrand.getD o.input)} d{o.var} is not an elementary function.\n\n" ++ notes
     | _, "needsInput" => s!"Not answered. {o.plainReason.getD ""}\n"
     | _, "parseError" => s!"Not answered. {o.plainReason.getD ""}\n{ex}\n"

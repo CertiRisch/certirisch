@@ -185,9 +185,11 @@ def shape (get : String → Option String) (unicode : Bool) (cols : Nat) : Shape
   | .halfblock => if cols ≥ sideMin then .blocks else if emojiOK get unicode then .emoji else .plain
   | .none => if emojiOK get unicode then .emoji else .plain
 
-/-- **The banner and the start text**, for a terminal `cols` wide. `text` is the version line, the coverage
-summary and the tutorial line. -/
-def startText (get : String → Option String) (unicode : Bool) (cols0 : Nat) (text0 : List String)
+/-- A line's width in columns (an emoji is two). -/
+def colWidth (s : String) : Nat := s.toList.foldl (fun n c => n + if c.val ≥ 0x1F000 then 2 else 1) 0
+
+/-- **The banner and the start text**, for a terminal `cols` wide. `text` is the banner's lines. -/
+def startText (get : String → Option String) (unicode : Bool) (cols : Nat) (text : List String)
     (cell : Option (Nat × Nat) := none) (fullDefault : Bool := false) : String :=
   -- the full logo for inline images on the first launch (`fullDefault`) and with CERTIRISCH_BANNER=full; the avatar
   -- otherwise and with CERTIRISCH_BANNER=avatar (the colour blocks always use the avatar; the lead, 2026-12-16)
@@ -196,52 +198,57 @@ def startText (get : String → Option String) (unicode : Bool) (cols0 : Nat) (t
     | some "avatar" => false
     | _ => fullDefault
   let pngRaw := if full then logoPngRaw else pngRaw
-  let px := match cell with | some (h, _) => sixelPxFor h | none => 160
-  -- with a cell size: the palette image encoded at exactly `px`; without: the stored 160 px sixel (stacked)
-  let sixelRaw := match cell with
-    | some _ =>
-      match Sixel.parse (bodyOf (if full then logoPimgRaw else avatarPimgRaw)) with
-      | some img => "header\n" ++ Sixel.encode img px
-      | none => if full then logoSixelRaw else sixelRaw
-    | none => if full then logoSixelRaw else sixelRaw
-  let cols := min cols0 maxWidth
-  let plainText := String.join (text0.map (· ++ "\n"))
-  let text := text0
+  let plainText := String.join (text.map (· ++ "\n"))
+  -- banner lines are never wrapped (the lead, 2026-12-16): a picture goes beside them only if margin + picture + gap
+  -- + the longest line fits the terminal's actual width; images shrink (12 rows down to 6) to fit, else the banner
+  -- stacks
+  let longest := text.foldl (fun m l => max m (colWidth l)) 0
+  let fits (picCols : Nat) : Bool := margin + picCols + gap + longest ≤ cols
+  let stackedImage (k : Kind) : String :=
+    (match k with
+      | .kitty => kitty (bodyOf pngRaw).trimAscii.toString ++ "\n"
+      | .iterm => iterm (bodyOf pngRaw).trimAscii.toString ++ "\n"
+      | _ => (bodyOf (if full then logoSixelRaw else sixelRaw)).trimAscii.toString ++ "\n") ++ plainText
   match shape get unicode cols with
   | .plain => plainText
-  | .emoji =>
-    let tw := if cols > emojiW + 2 then cols - emojiW - 2 else 40
-    sideBySide (emojiArt (donkeyOK get)) emojiW (textBlock tw text)
+  | .emoji => if fits emojiW then sideBySide (emojiArt (donkeyOK get)) emojiW text else plainText
   | .blocks =>
     let art := ((bodyOf halfblockRaw).splitOn "\n").filter (· ≠ "")
-    sideBySide art artCols (textBlock (cols - margin - artCols - gap - 1) text) margin
+    if fits artCols then sideBySide art artCols text margin
+    else if fits emojiW && emojiOK get unicode then sideBySide (emojiArt (donkeyOK get)) emojiW text
+    else plainText
   | .image k =>
     let b64 := (bodyOf pngRaw).trimAscii.toString
-    -- sixel beside the text needs the image's size in cells, from the terminal's cell size (the lead, 2026-12-16:
-    -- foot at 160 columns stacked); without it, stack
-    let sixelCells : Option (Nat × Nat) := cell.map fun (h, w) => ((px + h - 1) / h, (px + w - 1) / w)
-    if cols < sideMin || (k == .sixel && sixelCells.isNone) then
-      (match k with
-        | .kitty => kitty b64 ++ "\n"
-        | .iterm => iterm b64 ++ "\n"
-        | _ => (bodyOf sixelRaw).trimAscii.toString ++ "\n") ++ plainText
-    else
-      let tb := textBlock (cols - margin - artCols - gap - 1) text
-      -- room for the image below the cursor (the terminal scrolls if needed), then back to its top row
-      let reserve := String.join (List.replicate artRows "\n") ++ s!"\x1b[{artRows}A"
-      match k with
-      | .sixel =>
-        let (r, c) := sixelCells.getD (artRows, artCols)
-        let reserveS := String.join (List.replicate r "\n") ++ s!"\x1b[{r}A"
-        -- save the cursor at the image's top-left, draw, come back, then write the text rows to its right
-        reserveS ++ "\x1b7" ++ s!"\x1b[{margin}C" ++ (bodyOf sixelRaw).trimAscii.toString ++ "\x1b8" ++
-          besideImage (textBlock (cols - margin - c - gap - 1) text) r c
-      | .kitty =>
-        -- drawn without moving the cursor (C=1), then the text rows to its right
-        reserve ++ s!"\x1b[{margin}C" ++ kitty b64 (move := false) ++ besideImage tb
-      | _ =>
-        -- iTerm2 moves the cursor below the image: back up, then the text rows
-        reserve ++ s!"\x1b[{margin}C" ++ iterm b64 ++ s!"\r\x1b[{artRows}A" ++ besideImage tb
+    let rowsTry := (List.range 7).map (12 - ·)   -- 12, 11, …, 6
+    match k with
+    | .sixel =>
+      -- the image's cells come from the terminal's cell size; without it, stack
+      match cell with
+      | none => stackedImage k
+      | some (h, w) =>
+        let pick := rowsTry.find? fun r => fits ((max 96 (min 1440 (r * h)) + w - 1) / w)
+        match pick, Sixel.parse (bodyOf (if full then logoPimgRaw else avatarPimgRaw)) with
+        | some r, some img =>
+          let px := max 96 (min 1440 (r * h))
+          let rr := (px + h - 1) / h
+          let c := (px + w - 1) / w
+          let reserveS := String.join (List.replicate rr "\n") ++ s!"\x1b[{rr}A"
+          -- save the cursor at the image's top-left, draw, come back, then write the text rows to its right
+          reserveS ++ "\x1b7" ++ s!"\x1b[{margin}C" ++ Sixel.encode img px ++ "\x1b8" ++ besideImage text rr c
+        | _, _ => stackedImage k
+    | _ =>
+      -- kitty and iTerm2 scale the image to `2r × r` cells themselves
+      match rowsTry.find? fun r => fits (2 * r) with
+      | some r =>
+        let c := 2 * r
+        let reserve := String.join (List.replicate r "\n") ++ s!"\x1b[{r}A"
+        if k == .kitty then
+          -- drawn without moving the cursor (C=1), then the text rows to its right
+          reserve ++ s!"\x1b[{margin}C" ++ kitty b64 c r (move := false) ++ besideImage text r c
+        else
+          -- iTerm2 moves the cursor below the image: back up, then the text rows
+          reserve ++ s!"\x1b[{margin}C" ++ iterm b64 c r ++ s!"\r\x1b[{r}A" ++ besideImage text r c
+      | none => stackedImage k
 
 /-- The full logo alone, as an inline image (for `:about`; the lead, 2026-12-16): sized by the cell height for sixel,
 in cells for kitty and iTerm2; empty on terminals without an image protocol. -/
