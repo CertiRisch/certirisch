@@ -848,16 +848,16 @@ output levels, amendment 5, the gloss test; branch `adr70-u1`, not yet merged): 
 | U2r basic REPL: prompt `∫ `, loop, `:help`, `:about`, `:details`, `:json`, `:quit`, `:history`, `!n` | launch | 150–300 |
 | linenoise: arrow-key history, persisted to `~/.certirisch_history` | launch | 50–120 |
 | Banner: logo, version line, coverage summary, tutorial line (`coverage.json`, build stamp) | launch | 370–670 |
-| `:tutorial` (offline walk-through) | **launch, to confirm**: the banner line says "Try :tutorial"; otherwise that line points to the URL only at launch | 100–180 |
+| `:tutorial` (offline walk-through) | launch (confirmed by the lead, 2026-12-15) | 100–180 |
 | Unicode display with ASCII fallback, `--ascii`, `:as ascii` | launch | 170–330 |
 | `--json` | launch | (built) |
-| UP: wheels and pipx (Linux runner, macOS by hand, notices) | **launch, to confirm**: needed if launch means `pipx install certirisch` | 450–900 (scripts, YAML, Python) |
+| UP: wheels and pipx (Linux runner, macOS by hand, notices) | launch (confirmed by the lead, 2026-12-15: launch means `pipx install certirisch` lands at the `∫` prompt) | 450–900 (scripts, YAML, Python) |
 | `:as sympy`, `:as mathematica`, `:as latex`, `--format=…` | post-launch | 250–420 |
 | `:copy` (OSC 52) | post-launch | 80–130 |
 | Tab completion | post-launch | 30–60 |
 | U10: SymPy bridge | post-launch | Python 300–500 |
 | U11: inverse trig and `abs` as input | post-launch | 300–600 |
-| The waiting animation | post-launch | not yet specified in this ADR (to be added when the lead specifies it) |
+| The waiting animation (§16.1) | tabled, post-launch | unsized |
 | The prompt_toolkit REPL over a `serve` mode | post-launch option, not planned | not sized |
 | R2-Q (`checkRioboo` for roots in `ℚ(i, √d)`) | not this ADR's: the analytic-model session (U4 prints display-labelled forms until then) | — |
 
@@ -867,6 +867,32 @@ output levels, amendment 5, the gloss test; branch `adr70-u1`, not yet merged): 
 |---|---|---|---|
 | Launch total (with `:tutorial`) | **≈ 5,760–9,610** | 1,683 | ≈ 4,100–7,900 |
 
-On top of the Lean lines, launch also needs 400–800 lines of Python for the producers, UP's 450–900 (if confirmed),
-the tutorial, and the UT sessions. Without `:tutorial` the Lean total is 100–180 lower. **Post-launch total:**
+On top of the Lean lines, launch also needs 400–800 lines of Python for the producers, UP's 450–900 lines
+(scripts, YAML, Python), the tutorial, and the UT sessions. **Confirmed by the lead (2026-12-15):** `:tutorial`
+and UP are launch-critical. Launch means `pipx install certirisch` lands at the `∫` prompt. **Post-launch total:**
 ≈ 660–1,210 Lean lines plus Python 300–500, plus the waiting animation and the prompt_toolkit option, unsized.
+
+### 16.1 The waiting animation (tabled, post-launch, unsized; the lead, 2026-12-15)
+
+**When it appears.**
+- Only when a computation takes longer than about 0.5 s, and only when standard error is a terminal.
+- It is drawn on standard error, so standard output stays clean for `--format` and pipes.
+- Never with `--json`. Off with `--no-anim`.
+- It is erased when the answer arrives. The answer is printed as if it had never been there.
+
+**What it shows.**
+- **A stage line with the elapsed time**, e.g. `computing places… 12 s`. The stage names are plain, glossed where
+  technical (§9.1), and come from the run's own phases (building the tower, Hermite reduction, the log part,
+  places, the producers' subprocess).
+- **A small playful animation beside it**, one of:
+  - Riemann-sum bars under a curve, refining, captioned as a joke (e.g. "not how we do it");
+  - the logo's animals stacking beside `∫`.
+
+  It is ASCII under the ASCII fallback (§9, U2r), and does nothing on a terminal without cursor control.
+
+**What it needs.**
+- The run's stage names. The library's runs are pure functions, so the tool would time them from outside, through
+  its own dispatch steps, or run them on a worker thread and report the stage the dispatcher is in.
+- The frame timing and the erase sequence.
+
+To be sized when it is taken up.
