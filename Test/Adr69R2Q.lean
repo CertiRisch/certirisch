@@ -1,4 +1,5 @@
 import Risch.Analytic.RiobooTrigQ
+import Risch.Analytic.RiobooProduceQ
 
 /-!
 # ADR 0069 stage R2-Q: tests (controls and adversarial forgeries, CLAUDE.md rules 9, 9b)
@@ -108,5 +109,17 @@ def certCos : RiobooCertQL where
 -- a `logArg` condition needs a positive witness, not a negated one
 #guard !checkCondL (.logArg (.add (.mul .x .x) (.rat 1))) ⟨true, ⟨1, [(1, X')]⟩⟩
 #guard checkCondL (.logArg (.add (.mul .x .x) (.rat 1))) ⟨false, ⟨1, [(1, X')]⟩⟩
+
+/-! ## The untrusted producer -/
+
+def prodQL (e : Expr) : Option RiobooCertQL :=
+  match integrateExpr e with
+  | .ran _ _ _ (.integral c _) => checkedQL e c
+  | _ => none
+
+-- the producer's certificate for the flagship is accepted by the checker
+#guard (prodQL etCos).isSome
+-- and refuses a tower answer (no claim)
+#guard (prodQL e81).isNone
 
 end Risch.Analytic.A6r.TestsR2Q
