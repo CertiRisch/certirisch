@@ -303,6 +303,16 @@ that the user never needs the docs or the source to understand why the answer lo
 The tool keeps one table of these explanations (`Tool/Explain.lean`): one entry per kind of non-obvious feature.
 Each entry has a test that a run showing the feature prints the line.
 
+**Technical terms are glossed** (the lead, 2026-12-15): a technical term in the default output always comes with
+a few plain words:
+- "an elliptic curve (y³ = 1 − x³), where integrals usually aren't elementary";
+- "symbolic constants (letters standing for unknown numbers)";
+- "the principal branch (the usual real value)".
+
+A test lists the technical terms the default output may use (`elliptic`, `genus`, `branch`, `symbolic`,
+`elementary`, `residue`, …) and checks that every `Explain` line that uses one also glosses it, by a pinned
+phrase per term.
+
 **UT's pass criterion:** the newcomer reports no "why does it say that?" moments. Each such moment found is a
 missing or unclear explanation line, and it is fixed before the stage passes.
 
@@ -664,23 +674,22 @@ differential fails its guard.
 ```
 ∫ x^6/((1-x^3)^(2/3)*(1+x^3)) dx
   Read as: ∫ x⁶ / ((1 − x³)^(2/3) · (1 + x³)) dx
-  Not available from typed input yet. This integral lives on a genus-1
-  curve (y³ = 1 − x³). CertiRisch's library decides such integrals
-  (milestone 3), but the tool can't reach that part from a typed formula
-  until the planned front end (C7) is built.
+  Not available from typed input yet. This integral involves the cube root
+  of a cubic, which leads to an elliptic curve (y³ = 1 − x³), where
+  integrals usually aren't elementary. CertiRisch's library decides such
+  integrals (milestone 3), but the tool can't reach that part from a typed
+  formula until the planned front end (C7) is built.
 ```
+
+(Revised by the lead, 2026-12-15: the jargon is glossed, per §9.1's rule on technical terms.)
 
 U6's test pins this text, with the curve and the milestone filled in from the scope check.
 
-Two points for the lead to confirm:
-- **Unicode "Read as".** The tool prints "Read as" in ASCII today (`x^6/((1 - x^3)^(2/3)*(1 + x^3))`). The target
-  uses Unicode (`x⁶`, `·`, `−`, and `∫ … dx` around it). Adopting that is a general change to the default output
-  (all answers too), with an ASCII fallback under the same rule as the REPL prompt's (locale or `--ascii`). It is
-  proposed as part of U2r's terminal handling. The exact form under `--details` stays ASCII, since it is what the
-  parser reads back.
-- **"genus-1 curve"** is the kind of term §9.1 keeps behind `--details`. It is kept here as the lead wrote it. UT
-  checks whether newcomers stumble on it. A possible plain variant: "This integral involves a cube root whose
-  curve y³ = 1 − x³ is not a rational one (genus 1)".
+Decided (the lead, 2026-12-15):
+- **Unicode "Read as" is approved** for the default output, as part of U2r's terminal handling. It has an ASCII
+  fallback (locale or `--ascii`, as for the REPL prompt). The exact form under `--details` stays ASCII, since it
+  is what the parser reads back.
+- **The wording glosses the jargon** (above), under the rule added to §9.1.
 
 **After C7** (when typed input reaches the milestone runs).
 - **The answer is printed with `y` named:** "where y = (1 − x³)^(1/3)".
