@@ -149,4 +149,91 @@ theorem g0_point {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind 
         rw [hres t (hnodes t (List.mem_of_getElem? ht))]
         exact (sub_germ (hnodes t (List.mem_of_getElem? ht)) hkh).2
 
+/-! ## Provenance: the stored tower is regular -/
+
+theorem g0_reg {pr : Producers} {e : Expr} {p : XYProblem} {hp : toXY e = some p} {hk : p.kind = .g0}
+    {s : G0Stored} {c : ParamCert} {hc : checkParam (p.toG0 s) c = true} {hs : checkSrc (p.toG0 s) c = true}
+    {ic : TowerIntegralCert (p.toG0 s).T (gOf (p.toG0 s) c)}
+    {hic : checkTowerIntegral (p.toG0 s).T (gOf (p.toG0 s) c) ic = true}
+    (hr : routeExpr pr e = .g0 p hp hk s (.answer c hc hs (.integral ic hic))) : IsRegularTower s.T := by
+  obtain ⟨-, ⟨c0, -, hrc⟩, -⟩ := routeExpr_g0 pr e p hp hk s _ hr
+  have hrr := (rischG0Core_answer _ _ _ c hc hs (.integral ic hic) hrc.symm).2
+  exact isRegularTower_of_ne_invalid (f := gOf (p.toG0 s) c) fun w hw => by cases hrr.trans hw
+
+theorem g0_reg3 {pr : Producers} {pr2 : Producers2} {e : Expr} {p : XYProblem} {hp : toXY e = some p}
+    {hk : p.kind = .g0} {s : G0Stored} {c : ParamCert} {hc : checkParam (p.toG0 s) c = true}
+    {hs : checkSrc (p.toG0 s) c = true} {ic : TowerIntegralCert (p.toG0 s).T (gOf (p.toG0 s) c)}
+    {hic : checkTowerIntegral (p.toG0 s).T (gOf (p.toG0 s) c) ic = true}
+    (hr : routeExpr3 pr pr2 e = .base (.base (.g0 p hp hk s (.answer c hc hs (.integral ic hic))))) :
+    IsRegularTower s.T :=
+  g0_reg (routeExpr2_base_eq pr pr2 e _ (routeExpr3_base_eq pr pr2 e _ hr).symm).symm
+
+theorem g0_reg6 {pr : Producers} {pr2 : Producers2} {prF : G0F.Route.ProducerF} {prG : GCRoute.ProducerGC}
+    {e : Expr} {p : XYProblem} {hp : toXY e = some p}
+    {hk : p.kind = .g0} {s : G0Stored} {c : ParamCert} {hc : checkParam (p.toG0 s) c = true}
+    {hs : checkSrc (p.toG0 s) c = true} {ic : TowerIntegralCert (p.toG0 s).T (gOf (p.toG0 s) c)}
+    {hic : checkTowerIntegral (p.toG0 s).T (gOf (p.toG0 s) c) ic = true}
+    (hr : GCRoute.routeExpr6 pr pr2 prF prG e =
+      .base (.base (.base (.base (.base (.g0 p hp hk s (.answer c hc hs (.integral ic hic)))))))) :
+    IsRegularTower s.T :=
+  g0_reg3 (A5b.routeExpr5_base_base_eq pr pr2 prF e _ (GCRoute.routeExpr6_base_eq pr pr2 prF prG e hr).symm)
+
+/-! ## A6e-2-F, A6e-2-R -/
+
+open G0F.Route GCRoute in
+/-- **A6e-2-F (the G0 family).** For `routeExpr6`'s `.g0` `integral` answer, any `J`, branches `L` and domains `D`
+with `KHypsK` at every point of `J`: `e`'s reading is analytic on `J`, and the run's tower has a coherent family of
+ring homs into the germ fields along `J` satisfying the certificate's identity with `e`'s germ at every point. -/
+theorem g0_family_exists (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (s : G0Stored) (c : ParamCert)
+    (hc : checkParam (p.toG0 s) c = true) (hs : checkSrc (p.toG0 s) c = true)
+    (ic : TowerIntegralCert (p.toG0 s).T (gOf (p.toG0 s) c))
+    (hic : checkTowerIntegral (p.toG0 s).T (gOf (p.toG0 s) c) ic = true)
+    (hr : routeExpr6 pr pr2 prF prG e =
+      .base (.base (.base (.base (.base (.g0 p hp hk s (.answer c hc hs (.integral ic hic))))))))
+    (J : Set ℝ) (L : ExprK QI → ℂ → ℂ) (D : ∀ x : ℝ, ExpDomain (x : ℂ))
+    (hkh : ∀ x ∈ J, KHypsK (toK e) x L (D x)) :
+    ∃ hF : ∀ x ∈ J, AnalyticAt ℂ (cvalL L (toK e)) x,
+    ∃ φ : ∀ x : ℝ, x ∈ J → (Lvl (p.toG0 s).m →+* M (x : ℂ)),
+      (∀ a, CohF J fun x hx => φ x hx a) ∧
+      ∀ x (hx : x ∈ J), mk (x : ℂ) (cvalL L (toK e)) (hF x hx).meromorphicAt = certRHS ic (φ x hx) := by
+  have hreg := g0_reg6 hr
+  choose hF φ hid hgerm using fun x (hx : x ∈ J) =>
+    g0_point hp hk s hc hs hreg ic hic (x : ℂ) L (D x) (hkh x hx)
+  exact ⟨hF, φ, fun a => coherent_of_gens_mero J φ (g0Gen L e (p.toG0 s)) (fun i x hx => hgerm x hx i) a, hid⟩
+
+open G0F.Route GCRoute in
+/-- **A6e-2-R (the G0 real form on `J`).** On an open preconnected `J`, A6e-2-F's family: the excluded set is closed
+and discrete in `J`, real representatives and continuous arguments exist on `J \ exclSet`, and one `F` is an
+antiderivative of `Re e` on all of `J`, equal to the certificate's real form off the excluded set. -/
+theorem g0_cross_of_hyps (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (s : G0Stored) (c : ParamCert)
+    (hc : checkParam (p.toG0 s) c = true) (hs : checkSrc (p.toG0 s) c = true)
+    (ic : TowerIntegralCert (p.toG0 s).T (gOf (p.toG0 s) c))
+    (hic : checkTowerIntegral (p.toG0 s).T (gOf (p.toG0 s) c) ic = true)
+    (hr : routeExpr6 pr pr2 prF prG e =
+      .base (.base (.base (.base (.base (.g0 p hp hk s (.answer c hc hs (.integral ic hic))))))))
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J) (L : ExprK QI → ℂ → ℂ)
+    (D : ∀ x : ℝ, ExpDomain (x : ℂ)) (hkh : ∀ x ∈ J, KHypsK (toK e) x L (D x)) :
+    ∃ hF : ∀ x ∈ J, AnalyticAt ℂ (cvalL L (toK e)) x,
+    ∃ φ : ∀ x : ℝ, x ∈ J → (Lvl (p.toG0 s).m →+* M (x : ℂ)),
+      (∀ a, CohF J fun x hx => φ x hx a) ∧
+      (∀ x (hx : x ∈ J), mk (x : ℂ) (cvalL L (toK e)) (hF x hx).meromorphicAt = certRHS ic (φ x hx)) ∧
+      (∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ exclSet J φ ic) ∧
+      ∃ (V : ℝ → ℂ) (U : Lvl (p.toG0 s).m → ℝ → ℂ) (S : RootSumX (p.toG0 s).m → ℂ → ℝ → ℂ)
+        (θ : RootSumX (p.toG0 s).m → ℂ → ℝ → ℝ),
+        RealRep (J \ exclSet J φ ic) (fun x hx => φ x hx.1 ic.v) V ∧
+        (∀ cu ∈ ic.logs, RealRep (J \ exclSet J φ ic) (fun x hx => φ x hx.1 cu.2) (U cu.2)) ∧
+        (∀ rs ∈ ic.roots, ∀ α ∈ rootsC rs, RealRep (J \ exclSet J φ ic)
+          (fun x hx => rootArg (x : ℂ) (φ x hx.1) rs α) (S rs α)) ∧
+        (∀ rs ∈ ic.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → ContArg (J \ exclSet J φ ic) (S rs α) (θ rs α)) ∧
+        ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (cvalL L (toK e) t).re t) ∧
+          ∀ t ∈ J \ exclSet J φ ic, F t = realForm ic V U S θ t := by
+  obtain ⟨hF, φ, hcoh, hid⟩ := g0_family_exists pr pr2 prF prG e p hp hk s c hc hs ic hic hr J L D hkh
+  have hZd := exclSet_discrete_gen ic hic J hJo φ hcoh
+  obtain ⟨V, U, S, θ, hV, hU, hS, hU0, hS0, hθ⟩ := cross_reps_exist_gen ic hic J hJo φ hcoh _ hF hid
+  obtain ⟨θ', hθ', F, hF', hFR⟩ := realForm_cross_exists_gen ic hic J hJo hJc φ hcoh _ hF hid _ hZd V U S θ
+    hV hU hS hU0 hS0 fun rs hrs α hα _ => hθ rs hrs α hα
+  exact ⟨hF, φ, hcoh, hid, hZd, V, U, S, θ', hV, hU, hS, hθ', F, hF', hFR⟩
+
 end Risch.Analytic.A6e2
