@@ -60,4 +60,56 @@ lemma exists_hom_of_maxZq {S : Type*} [CommRing S] [Algebra (Zq q) S] [Algebra.I
   exact ⟨L.toRingHom.comp (Ideal.Quotient.mk 𝔔), fun z hz => by
     simp [Ideal.Quotient.eq_zero_iff_mem.2 hz]⟩
 
+/-! ## `Realizes` and `ℤ_(p)` -/
+
+section Bridge
+
+variable {R : DegOnePrime ℚ} [Fact R.p.Prime] {σ : ℚ →+* ℚ_[R.p]}
+
+lemma σ_eq_cast (σ : ℚ →+* ℚ_[R.p]) (a : ℚ) : σ a = (a : ℚ_[R.p]) := by
+  rw [RingHom.ext_rat σ (Rat.castHom ℚ_[R.p])]; rfl
+
+lemma norm_le_one_iff_Zq (a : ℚ) : ‖(a : ℚ_[R.p])‖ ≤ 1 ↔ a ∈ Zq R.p := by
+  rw [mem_Zq, Ne, ZMod.natCast_eq_zero_iff]
+  constructor
+  · intro h hd
+    have hnum : ((a.num : ℤ) : ℚ_[R.p]) = (a : ℚ_[R.p]) * ((a.den : ℤ) : ℚ_[R.p]) := by
+      have := congrArg (fun r : ℚ => (r : ℚ_[R.p])) (Rat.mul_den_eq_num a)
+      push_cast at this ⊢; exact this.symm
+    have hden : ‖((a.den : ℤ) : ℚ_[R.p])‖ < 1 := Padic.norm_intCast_lt_one_iff.2 (by exact_mod_cast hd)
+    have hlt : ‖((a.num : ℤ) : ℚ_[R.p])‖ < 1 := by
+      rw [hnum, norm_mul]
+      calc ‖(a : ℚ_[R.p])‖ * ‖((a.den : ℤ) : ℚ_[R.p])‖ ≤ 1 * ‖((a.den : ℤ) : ℚ_[R.p])‖ := by gcongr
+        _ < 1 := by rw [one_mul]; exact hden
+    have hdn : (R.p : ℤ) ∣ a.num := Padic.norm_intCast_lt_one_iff.1 hlt
+    have hcop := a.reduced
+    have : R.p ∣ a.num.natAbs := by exact_mod_cast Int.natAbs_dvd_natAbs.2 hdn
+    have h1 : R.p ∣ 1 := by
+      have := Nat.dvd_gcd this hd
+      rwa [Nat.Coprime.gcd_eq_one hcop] at this
+    exact (Fact.out : R.p.Prime).one_lt.ne' (Nat.dvd_one.1 h1)
+  · exact fun h => Padic.norm_rat_le_one h
+
+lemma isInt_iff_Zq (hR : R.Realizes σ) (a : ℚ) : R.isInt a = true ↔ a ∈ Zq R.p := by
+  rw [hR.isInt_iff, σ_eq_cast, norm_le_one_iff_Zq]
+
+/-- `ℤ_(p) → ℤ_p`. -/
+noncomputable def zqToZp : Zq R.p →+* ℤ_[R.p] where
+  toFun r := ⟨(r : ℚ_[R.p]), (norm_le_one_iff_Zq (r : ℚ)).2 r.2⟩
+  map_one' := by ext; simp
+  map_mul' a b := PadicInt.ext (by simp only [Subring.coe_mul, Rat.cast_mul]; rfl)
+  map_zero' := by ext; simp
+  map_add' a b := PadicInt.ext (by simp only [Subring.coe_add, Rat.cast_add]; rfl)
+
+lemma res_eq_σq (hR : R.Realizes σ) {a : ℚ} (ha : a ∈ Zq R.p) : R.res a = σq R.p ⟨a, ha⟩ := by
+  haveI := isLocalization_Zq R.p
+  have hring : (PadicInt.toZMod).comp (zqToZp (R := R)) = σq R.p :=
+    IsLocalization.ringHom_ext (Ideal.span {(R.p : ℤ)}).primeCompl (RingHom.ext_int _ _)
+  have h1 := hR.res_eq a (by rw [σ_eq_cast]; exact (norm_le_one_iff_Zq a).2 ha)
+  rw [← h1, ← hring, RingHom.comp_apply]
+  congr 1
+  exact PadicInt.ext (σ_eq_cast σ a)
+
+end Bridge
+
 end Risch.GC.C5c
