@@ -3,6 +3,7 @@ import Risch.Analytic.FloorForm
 import Risch.Analytic.Improper
 import Risch.Analytic.RiobooCheck
 import Risch.Analytic.HypAlong
+import Risch.Analytic.RiobooTrigQ
 
 /-!
 # ADR 0069's signed-off statements (stage R1), machine-checked against the repository
@@ -1132,3 +1133,215 @@ example : type_of% @integrateExpr_definite = type_of% @_root_.Risch.Analytic.A6r
 #same_binders integrateExpr_definite _root_.Risch.Analytic.A6r.integrateExpr_definite
 
 end Adr69CheckR2
+
+/-! ## Stage R2-Q (§20, signed off §20.6): the checkers' definitions pinned, and their statements -/
+
+namespace Adr69CheckR2Q
+
+open Polynomial Filter Topology
+open scoped Differential
+open Risch Risch.Analytic Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c Risch.Analytic.A6r Risch.Build
+  Risch.Interval
+
+-- D-QP, D-QR: `qmul`, `qnorm`, `toRd`
+example (d : ℚ) (u v : QPoly) : qmul d u v =
+    (u.1 * v.1 + CompPoly.CPolynomial.C d * (u.2 * v.2), u.1 * v.2 + u.2 * v.1) := rfl
+example (d : ℚ) (u : QPoly) : qnorm d u = u.1 * u.1 - CompPoly.CPolynomial.C d * (u.2 * u.2) := rfl
+example (d : ℚ) (u : QPoly) : toRd d u = toR u.1 + Polynomial.C (Real.sqrt d) * toR u.2 := rfl
+
+-- D-CCQ: `checkChainQ` (its three equations)
+example (d : ℚ) (A B P : QPoly) :
+    checkChainQ d A B (.div P) = if qnorm d B ≠ 0 ∧ A = qmul d P B then some [P] else none := rfl
+example (d : ℚ) (A B : QPoly) (w : ChainWQ) : checkChainQ d A B (.swap w) = checkChainQ d (-B) A w := rfl
+example (d : ℚ) (A B C D G P qa qb : QPoly) (w : ChainWQ) : checkChainQ d A B (.step C D G P qa qb w) =
+    if qnorm d G ≠ 0 ∧ A = qmul d G qa ∧ B = qmul d G qb ∧ qmul d B D - qmul d A C = G ∧
+        qmul d A D + qmul d B C = qmul d P G then
+      (checkChainQ d D C w).map (P :: ·) else none := rfl
+
+-- D-RTQ, D-QC: `checkRootsQ`, `dEval`, `dpow`, `dmul`, `toCd`
+example (d : ℚ) (R : Poly ℚ) (rts : List (ℚ × ℚ)) : checkRootsQ d R rts =
+    (decide (0 < d) && decide rts.Nodup && rts.length == R.natDegree && rts.all fun u => dEval d R u == (0, 0)) :=
+  rfl
+example (d : ℚ) (R : Poly ℚ) (u : ℚ × ℚ) : dEval d R u =
+    ((List.range (R.natDegree + 1)).map fun k => (R.coeff k * (dpow d u k).1, R.coeff k * (dpow d u k).2)).foldr
+      (fun a b => (a.1 + b.1, a.2 + b.2)) (0, 0) := rfl
+example (d : ℚ) (u : ℚ × ℚ) (k : ℕ) : dpow d u (k + 1) = dmul d (dpow d u k) u := rfl
+example (d : ℚ) (u : ℚ × ℚ) : dpow d u 0 = (1, 0) := rfl
+example (d : ℚ) (u v : ℚ × ℚ) : dmul d u v = (u.1 * v.1 - d * (u.2 * v.2), u.1 * v.2 + u.2 * v.1) := rfl
+example (d : ℚ) (u : ℚ × ℚ) : toCd d u = (u.1 : ℂ) + (u.2 : ℂ) * (Real.sqrt d : ℂ) * Complex.I := rfl
+
+-- D-RKQ: `partAQ`, `partBQ`, `nonzeroPolysQ`, `checkRootWQ`, `checkRiobooQ`
+example (d : ℚ) (qs : List (Poly ℚ)) (r : ℚ × ℚ) : partAQ d qs r =
+    ((List.range qs.length).map fun k => CompPoly.CPolynomial.C (dpow d r k).1 * qs.getD k 0).sum := rfl
+example (d : ℚ) (qs : List (Poly ℚ)) (r : ℚ × ℚ) : partBQ d qs r =
+    ((List.range qs.length).map fun k => CompPoly.CPolynomial.C (dpow d r k).2 * qs.getD k 0).sum := rfl
+example (d : ℚ) (v : Poly ℚ × Poly ℚ) (logs : List (Poly ℚ × Poly ℚ)) (rootW : List RootWQ) :
+    nonzeroPolysQ d v logs rootW = [v.2] ++ logs.flatMap (fun w => [w.1, w.2]) ++
+      rootW.flatMap fun w => w.roots.map fun r =>
+        if r.2 = 0 then partAQ d w.qs r
+        else partAQ d w.qs r * partAQ d w.qs r + CompPoly.CPolynomial.C d * (partBQ d w.qs r * partBQ d w.qs r) := rfl
+example (n : ℕ) (d : ℚ) (θ : Lvl n) (rs : RootSumX n) (w : RootWQ) : checkRootWQ d θ rs w =
+    (w.qs.length == rs.S.natDegree + 1 &&
+      (List.range w.qs.length).all (fun k => decide (rs.S.coeff k = polyIn θ (w.qs.getD k 0))) &&
+      checkRootsQ d rs.R w.roots && w.chains.length == w.roots.length &&
+      (w.roots.zip w.chains).all fun rc => rc.1.2 == 0 ||
+        (checkChainQ d (partAQ d w.qs rc.1, 0) (0, partBQ d w.qs rc.1) rc.2).isSome) := rfl
+example (e : Expr) (n : ℕ) (vals : List (ℕ × Lvl n)) (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f)
+    (cert : RiobooCertQ) (a b : ℚ) : checkRiobooQ e vals c cert a b =
+    (checkGen e vals cert.gen &&
+      decide (c.v = polyIn (genElt vals cert.gen) cert.v.1 / polyIn (genElt vals cert.gen) cert.v.2) &&
+      c.logs.length == cert.logs.length &&
+      (c.logs.zip cert.logs).all (fun p =>
+        decide (p.1.2 = polyIn (genElt vals cert.gen) p.2.1 / polyIn (genElt vals cert.gen) p.2.2)) &&
+      c.roots.length == cert.rootW.length &&
+      (c.roots.zip cert.rootW).all (fun p => checkRootWQ cert.d (genElt vals cert.gen) p.1 p.2) &&
+      decide (cert.l < a ∧ a < cert.u ∧ cert.l < b ∧ b < cert.u) &&
+      checkSubdiv cert.pts cert.l cert.u &&
+      (pairs cert.pts).all (fun p =>
+        (nonzeroPolysQ cert.d cert.v cert.logs cert.rootW).all
+          (fun q => noRootOn cert.prec q (genExpr e vals cert.gen) p.1 p.2) &&
+        e.conditions.all (fun cd =>
+          checkRealAt cert.prec (Inclusion.Interval.Icc (dDown p.1 cert.prec) (dUp p.2 cert.prec)) cd) &&
+        (genExpr e vals cert.gen).conditions.all (fun cd =>
+          checkRealAt cert.prec (Inclusion.Interval.Icc (dDown p.1 cert.prec) (dUp p.2 cert.prec)) cd))) := rfl
+
+-- D-PW, D-PC, D-NW: `checkPos`, `checkNz`
+example (p : Poly ℚ) (w : PosW) : checkPos p w =
+    (decide (0 < w.c) && w.sq.all (fun x => decide (0 ≤ x.1)) &&
+      decide (p = CompPoly.CPolynomial.C w.c + (w.sq.map fun x => CompPoly.CPolynomial.C x.1 * (x.2 * x.2)).sum)) :=
+  rfl
+example (p : Poly ℚ) (w : NzW) : checkNz p w = checkPos (if w.neg then -p else p) w.w := rfl
+
+-- D-PO: `polyOf` (its equations)
+example : polyOf .x = some CompPoly.CPolynomial.X := rfl
+example (q : ℚ) : polyOf (.rat q) = some (CompPoly.CPolynomial.C q) := rfl
+example (a b : Expr) : polyOf (.add a b) = (polyOf a).bind fun p => (polyOf b).map fun q => p + q := rfl
+example (a b : Expr) : polyOf (.mul a b) = (polyOf a).bind fun p => (polyOf b).map fun q => p * q := rfl
+example (a : Expr) : polyOf (.neg a) = (polyOf a).map fun p => -p := rfl
+example (a : Expr) (k : ℤ) : polyOf (.zpow a k) = if 0 ≤ k then (polyOf a).map fun p => p ^ k.toNat else none := rfl
+example (a : Expr) : polyOf (.inv a) = none := rfl
+example (a : Expr) : polyOf (.exp a) = none := rfl
+example (a : Expr) : polyOf (.log a) = none := rfl
+
+-- D-CL: `checkCondL`
+example (a : Expr) (w : NzW) : checkCondL (.nonzero a) w =
+    match polyOf a with | some p => checkNz p w | none => false := rfl
+example (a : Expr) (w : NzW) : checkCondL (.logArg a) w =
+    match polyOf a with | some p => !w.neg && checkPos p w.w | none => false := rfl
+example (a : Expr) (w : NzW) : checkCondL (.expArg a) w = true := rfl
+
+-- D-RCL, D-RKL: `RiobooCertQL.toQ`, `checkRiobooQL`
+example (cert : RiobooCertQL) : cert.toQ = ⟨cert.d, none, cert.v, cert.logs, cert.rootW, 0, 0, [], 0⟩ := rfl
+example (e : Expr) (n : ℕ) (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f) (cert : RiobooCertQL) :
+    checkRiobooQL e c cert =
+    (decide (c.v = polyIn (Lvl.x n) cert.v.1 / polyIn (Lvl.x n) cert.v.2) &&
+      c.logs.length == cert.logs.length &&
+      (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyIn (Lvl.x n) p.2.1 / polyIn (Lvl.x n) p.2.2)) &&
+      c.roots.length == cert.rootW.length &&
+      (c.roots.zip cert.rootW).all (fun p => checkRootWQ cert.d (Lvl.x n) p.1 p.2) &&
+      (nonzeroPolysQ cert.d cert.v cert.logs cert.rootW).length == cert.nzW.length &&
+      ((nonzeroPolysQ cert.d cert.v cert.logs cert.rootW).zip cert.nzW).all (fun p => checkNz p.1 p.2) &&
+      e.conditions.length == cert.condW.length && (e.conditions.zip cert.condW).all (fun p => checkCondL p.1 p.2)) :=
+  rfl
+
+-- checkChainQ_sound
+theorem checkChainQ_sound :
+    ∀ {d : ℚ} (hd : 0 ≤ d) {A B : QPoly} {w : ChainWQ} {Ps : List QPoly}
+    (h : checkChainQ d A B w = some Ps),
+   RiobooChain (toRd d A) (toRd d B) (Ps.map (toRd d)) :=
+  @_root_.Risch.Analytic.A6r.checkChainQ_sound
+example : type_of% @checkChainQ_sound = type_of% @_root_.Risch.Analytic.A6r.checkChainQ_sound := rfl
+#same_binders checkChainQ_sound _root_.Risch.Analytic.A6r.checkChainQ_sound
+
+-- checkRootsQ_sound
+theorem checkRootsQ_sound :
+    ∀ {n : ℕ} (rs : RootSumX n) {d : ℚ} {rts : List (ℚ × ℚ)}
+    (h : checkRootsQ d rs.R rts = true),
+   0 < d ∧ rootsC rs = (rts.map (toCd d)).toFinset :=
+  @_root_.Risch.Analytic.A6r.checkRootsQ_sound
+example : type_of% @checkRootsQ_sound = type_of% @_root_.Risch.Analytic.A6r.checkRootsQ_sound := rfl
+#same_binders checkRootsQ_sound _root_.Risch.Analytic.A6r.checkRootsQ_sound
+
+-- checkPos_sound
+theorem checkPos_sound :
+    ∀ {p : Poly ℚ} {w : PosW} (h : checkPos p w = true) (t : ℝ),
+   0 < evalR p t :=
+  @_root_.Risch.Analytic.A6r.checkPos_sound
+example : type_of% @checkPos_sound = type_of% @_root_.Risch.Analytic.A6r.checkPos_sound := rfl
+#same_binders checkPos_sound _root_.Risch.Analytic.A6r.checkPos_sound
+
+-- checkNz_sound
+theorem checkNz_sound :
+    ∀ {p : Poly ℚ} {w : NzW} (h : checkNz p w = true) (t : ℝ),
+   evalR p t ≠ 0 :=
+  @_root_.Risch.Analytic.A6r.checkNz_sound
+example : type_of% @checkNz_sound = type_of% @_root_.Risch.Analytic.A6r.checkNz_sound := rfl
+#same_binders checkNz_sound _root_.Risch.Analytic.A6r.checkNz_sound
+
+-- polyOf_sound
+theorem polyOf_sound :
+    ∀ {a : Expr} {p : Poly ℚ}, polyOf a = some p → ∀ t, realValAt t a = evalR p t :=
+  @_root_.Risch.Analytic.A6r.polyOf_sound
+example : type_of% @polyOf_sound = type_of% @_root_.Risch.Analytic.A6r.polyOf_sound := rfl
+#same_binders polyOf_sound _root_.Risch.Analytic.A6r.polyOf_sound
+
+-- checkCondL_sound
+theorem checkCondL_sound :
+    ∀ {cd : Expr.Cond} {w : NzW} (h : checkCondL cd w = true) (t : ℝ),
+   cd.RealHoldsAt t :=
+  @_root_.Risch.Analytic.A6r.checkCondL_sound
+example : type_of% @checkCondL_sound = type_of% @_root_.Risch.Analytic.A6r.checkCondL_sound := rfl
+#same_binders checkCondL_sound _root_.Risch.Analytic.A6r.checkCondL_sound
+
+-- integrateExpr_definiteQ
+theorem integrateExpr_definiteQ :
+    ∀ (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (cert : RiobooCertQ) (a b : ℚ)
+    (hk : checkRiobooQ e o.vals c cert a b = true),
+      ∫ x in (a : ℝ)..b, realValAt x e =
+        realForm c (vFnQ cert (gFn e o.vals cert.gen)) (uFnQ c cert (gFn e o.vals cert.gen))
+            (sFnQ c cert (gFn e o.vals cert.gen)) (fun rs α x => -atanSum (psOfQ c cert rs α) (gFn e o.vals cert.gen x)) b -
+          realForm c (vFnQ cert (gFn e o.vals cert.gen)) (uFnQ c cert (gFn e o.vals cert.gen))
+            (sFnQ c cert (gFn e o.vals cert.gen)) (fun rs α x => -atanSum (psOfQ c cert rs α) (gFn e o.vals cert.gen x)) a :=
+  @_root_.Risch.Analytic.A6r.integrateExpr_definiteQ
+example : type_of% @integrateExpr_definiteQ = type_of% @_root_.Risch.Analytic.A6r.integrateExpr_definiteQ := rfl
+#same_binders integrateExpr_definiteQ _root_.Risch.Analytic.A6r.integrateExpr_definiteQ
+
+-- integrateExpr_lineQ
+theorem integrateExpr_lineQ :
+    ∀ (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (cert : RiobooCertQL)
+    (hk : checkRiobooQL e c cert = true),
+      let H := realForm c (vFnQ cert.toQ id) (uFnQ c cert.toQ id) (sFnQ c cert.toQ id)
+        (fun rs α x => -atanSum (psOfQ c cert.toQ rs α) x)
+      (∀ t : ℝ, ∀ cd ∈ e.conditions, cd.RealHoldsAt t) ∧ (∀ a b : ℝ, ∫ x in a..b, realValAt x e = H b - H a) ∧
+        ∀ t : ℝ, HasDerivAt H (realValAt t e) t :=
+  @_root_.Risch.Analytic.A6r.integrateExpr_lineQ
+example : type_of% @integrateExpr_lineQ = type_of% @_root_.Risch.Analytic.A6r.integrateExpr_lineQ := rfl
+#same_binders integrateExpr_lineQ _root_.Risch.Analytic.A6r.integrateExpr_lineQ
+
+-- trig_floor_checked
+open Risch.Analytic.A5b Risch.Trig Risch.Route Risch.M2I in
+theorem trig_floor_checked :
+    ∀ (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (rc : RepCert) (o : RepOut) (h : repOf p.et rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : routeExpr3 pr pr2 p.et = .base (.base (.direct (.ran rc o h (.integral c hc)))))
+    (ho : o.n = 0) (hq : 0 < p.q) (L : ExprK QI → ℂ → ℂ) (D : ∀ s : ℝ, ExpDomain (s : ℂ))
+    (hk : ∀ s : ℝ, KHypsK e s L (D s)) (cert : RiobooCertQL) (hkc : checkRiobooQL p.et c cert = true),
+      let H := realForm c (vFnQ cert.toQ id) (uFnQ c cert.toQ id) (sFnQ c cert.toQ id)
+        (fun rs α x => -atanSum (psOfQ c cert.toQ rs α) x)
+      ∃ Lm Lp, Tendsto H atBot (𝓝 Lm) ∧ Tendsto H atTop (𝓝 Lp) ∧
+        Lp - Lm = Real.pi * (c.roots.map fun rs => ∑ α ∈ rootsC rs,
+          α.im * ((psOfQ c cert.toQ rs α).map oddSign).sum).sum ∧
+        (∀ x : ℝ, HasDerivAt (floorForm H Lm (Lp - Lm) p.q) (cvalL L e x).re x) ∧
+        (∀ a b : ℝ, ∫ x in a..b, (cvalL L e x).re =
+          floorForm H Lm (Lp - Lm) p.q b - floorForm H Lm (Lp - Lm) p.q a) ∧
+        ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi / p.q, (cvalL L e x).re = Lp - Lm :=
+  @_root_.Risch.Analytic.A6r.trig_floor_checked
+example : type_of% @trig_floor_checked = type_of% @_root_.Risch.Analytic.A6r.trig_floor_checked := rfl
+#same_binders trig_floor_checked _root_.Risch.Analytic.A6r.trig_floor_checked
+
+end Adr69CheckR2Q
