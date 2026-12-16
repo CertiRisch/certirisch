@@ -47,6 +47,43 @@ Read as:  1/(x² − 1)
 <!-- /example -->
 
 <!-- example tour -->
+Complex roots in the denominator give arctangents, checked against a Lean certificate.
+
+```input
+x/(x^2+2*x+5)
+```
+
+```output
+Read as:  x/(x² + 2x + 5)
+
+∫ x/(x² + 2x + 5) dx = (1/2)·log(x² + 2x + 5) − (1/2)·arctan((x + 1)/2) + C
+
+  Holds for every real x.
+  Proved in Lean (--details for the theorem).
+```
+<!-- /example -->
+
+<!-- example tour -->
+Square roots appear when the denominator splits over a field like ℚ(√2). This form is checked numerically;
+the compact form behind it is proved in Lean.
+
+```input
+1/(x^4+1)
+```
+
+```output
+Read as:  1/(x⁴ + 1)
+
+∫ 1/(x⁴ + 1) dx = (√2/8)·log(x² + √2·x + 1) − (√2/8)·log(x² − √2·x + 1) + (√2/4)·arctan(√2·x + 1)
+                  + (√2/4)·arctan(√2·x − 1) + C
+
+  Holds for every real x.
+  Proved in Lean in the exact form shown by --details; the display here is an algebraic rewriting of
+  it.
+```
+<!-- /example -->
+
+<!-- example tour -->
 Some integrals have no elementary antiderivative: no formula built from x, numbers, powers, roots, exp and log
 has the right derivative. The tool proves it, rather than giving up.
 

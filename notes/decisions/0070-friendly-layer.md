@@ -866,6 +866,39 @@ conventional form: coefficients as `(√2/8)` or `1/√3`, arctangent arguments 
 the tutorial. Until U3, an answer printed in a rewritten form says "Proved in
 Lean in the exact form shown by --details; the display here is an algebraic rewriting of it." (the lead's wording).
 
+### 14.2 U3b: quartics split over a real quadratic field (built 2026-12-16)
+
+`Tool/QuarticSplit.lean` (untrusted). A compact `Σ` over an irreducible quartic `F` is written out when:
+- Ferrari's resolvent cubic of the depressed quartic has a positive rational root `m`, so that `F` splits into two
+  quadratics over `ℚ(√d)`, with `d` the squarefree part of `2m`;
+- each factor's roots are `p ± iq` with `p, q ∈ ℚ(√d)`.
+
+With `S(p + iq) = A + iB`, the pair is `p·log(A² + B²) + 2q·Σ arctan Pₖ`, where the `Pₖ` are LogToAtan's chain over
+`ℚ(√d)[x]` (U3a's `Rioboo.logToAtan`). `A² + B²` is positive by construction, so it takes no `|…|` and no gap
+points. The display passes U3c's numerical self-check before it is shown (otherwise the compact form is shown). It
+keeps the "Proved in Lean in the exact form shown by --details; the display here is an algebraic rewriting of it"
+line. It will become "Proved in Lean" when the analytic session's biquadratic certificate is added to
+`Rioboo.certify`'s certifier list.
+
+**Certified as a side effect:** a quartic `R` that factors over `ℚ` into quadratics whose roots lie in one `ℚ(√−d)`
+(e.g. `x⁴ + 4`, `x⁴ + x² + 1`) is now certified by R2-Q, because the producer finds the roots factor by factor
+(`rootsBy`).
+
+**Order:** certified terms are printed as in textbooks: logarithms before arctangents, positive coefficients first.
+
+**Results:**
+- `1/(x⁴ + 1)` → `(√2/8)·log(x² + √2·x + 1) − (√2/8)·log(x² − √2·x + 1) + (√2/4)·arctan(√2·x + 1) +
+  (√2/4)·arctan(√2·x − 1)`.
+- `x²/(x⁴ + 1)` and `(x³ + 1)/(x⁴ + 1)` are written out the same way.
+- `1/(x⁴ + 2)` stays a `Σ`: its resolvent cubic has no positive rational root.
+- Textbook benchmark: 48 of 55 answers are now in textbook shape (45 before U3b); 49 of 49 answers re-verified.
+- Tests: `Test/Adr70U3b.lean`, which includes a control: a display with one arctangent's sign flipped fails the
+  self-check.
+- Tutorial: the second and third targets (`x/(x² + 2x + 5)`, `1/(x⁴ + 1)`) are now tutorial examples.
+
+**The check scripts read wrapped text:** `cli_corpus_check.unwrap` rejoins a wrapped answer and its "Holds" line.
+Its controls: a wrapped sample is rejoined, and two separate notes are not.
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and

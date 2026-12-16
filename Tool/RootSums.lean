@@ -54,6 +54,8 @@ structure Term where
   arg : Expr
   /-- a rational function of the tower whose real zeros and poles are where `arg` is zero or undefined -/
   gapArg : Expr
+  /-- `arg` is positive everywhere by construction (a split pair's `A² + B²`): no `|…|`, no zeros -/
+  positive : Bool := false
 
 /-- What remains compact: the text of the sum over the roots of one factor, its degree and its real roots. -/
 structure Compact where
@@ -65,6 +67,10 @@ structure Compact where
   /-- for the self-check: the factor's coefficients (lowest first) and `S mod F`'s coefficients in `x` -/
   rcoeffs : List Float := []
   scoeffs : List Expr := []
+  /-- exact: the factor's coefficients (lowest first) and `S mod F`'s as polynomials in `x` (level 0 only), for
+  writing out quartics (U3b) -/
+  rexact : List ℚ := []
+  sPolys : Option (List (Poly ℚ)) := none
 
 /-- An arctangent term `±coef·arctan(arg)` (display only: `Expr` has no arctan, so these answers are not read back). -/
 structure Atan where
@@ -122,7 +128,12 @@ def compactOf (g : Array Expr) (rs : RootSumX n) (F : Poly ℚ) : Compact :=
   { text := rootSumText g { rs with R := F, S := S }, poly := polyText ratCoef "α" (intPoly F),
     degree := F.natDegree, real := countReal F,
     rcoeffs := (List.range (F.natDegree + 1)).map fun k => let q := F.coeff k; Float.ofInt q.num / Float.ofNat q.den,
-    scoeffs := (List.range (S.natDegree + 1)).map fun k => toExpr n g (S.coeff k) }
+    scoeffs := (List.range (S.natDegree + 1)).map fun k => toExpr n g (S.coeff k),
+    rexact := (List.range (F.natDegree + 1)).map F.coeff,
+    sPolys := (List.range (S.natDegree + 1)).mapM fun k =>
+      match Risch.Tool.ratFn (toExpr n g (S.coeff k)) with
+      | some (p, q) => if q.natDegree = 0 && q.coeff 0 ≠ 0 then some (CompPoly.CPolynomial.C (1 / q.coeff 0) * p) else none
+      | none => none }
 
 /-- **Expand one root sum.** -/
 def expand (g : Array Expr) (rs : RootSumX n) : Expanded := Id.run do

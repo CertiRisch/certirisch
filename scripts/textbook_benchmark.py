@@ -90,12 +90,12 @@ def main():
                            env=dict(os.environ, LANG="C.UTF-8")).stdout
         j = json.loads(p.stdout)
         v = j.get("verdict")
-        disp_u = next((l.split(" = ", 1)[1].rsplit(" + C", 1)[0] for l in t.splitlines() if l.startswith("∫ ") and " = " in l), "")
+        disp_u = next((l.split(" = ", 1)[1].rsplit(" + C", 1)[0] for l in c.unwrap(t).splitlines() if l.startswith("∫ ") and " = " in l), "")
         if v != "integral":
             rows.append((e["id"], e["input"], e["textbook"], tb_check, v, "", "", ["not reachable"] if v == "notAnswered" else [v]))
             continue
         disp = j["antiderivative"]["text"]
-        holds = next((l.strip() for l in t.splitlines() if l.strip().startswith("Holds ")), "")
+        holds = next((l.strip() for l in c.unwrap(t).splitlines() if l.strip().startswith("Holds ")), "")
         num = c.check_numeric(e["input"], disp, holds.replace("≠", "!=").replace("−", "-").replace("…", "..."), rng)
         rows.append((e["id"], e["input"], e["textbook"], tb_check, v, disp_u, num, shape(disp_u, e["textbook"], t)))
     out = Path(a.out)

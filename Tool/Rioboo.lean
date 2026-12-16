@@ -153,11 +153,22 @@ def condW : Expr.Cond → Option NzW
 
 /-! ## The producer, then the library's checker -/
 
+/-- The roots of `R` in `ℚ(√−d)` (one `d` for all its factors), through its factorization over `ℚ`. -/
+def rootsBy (R : Poly ℚ) : Option (ℚ × List (ℚ × ℚ)) := do
+  if R.natDegree ≤ 2 then return ← rootsQd R
+  let fs ← (Risch.AlgC.factorQ R).mapM fun (F, _) => rootsQd F
+  let ds := (fs.filter fun (_, rs) => rs.any (·.2 ≠ 0)).map (·.1)
+  let d := ds.headD 1
+  if !ds.all (· == d) then none
+  -- a real factor's roots are `(a, 0)` whatever its own `d`
+  pure (d, fs.flatMap (·.2))
+
 /-- **The producer** (untrusted): R2-Q's `produceQL` with full chains and the witnesses above. -/
 def produce (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) : Option RiobooCertQL := do
   let v ← quotN n c.v
   let logs ← c.logs.mapM fun cu => quotN n cu.2
-  let dRoots ← c.roots.mapM fun rs => rootsQd rs.R
+  -- roots factor by factor over ℚ (a quartic product of quadratics with roots in the same ℚ(√−d), e.g. x⁴ + 4)
+  let dRoots ← c.roots.mapM fun rs => rootsBy rs.R
   let d := (dRoots.find? (fun p => p.2.any (·.2 ≠ 0))).map (·.1) |>.getD 1
   let rootW ← (c.roots.zip dRoots).mapM fun (rs, dr) => do
     let qs ← (List.range (rs.S.natDegree + 1)).mapM fun k =>
@@ -194,7 +205,7 @@ def qdExpr (d : ℚ) (u : QD) : Option (Bool × Expr) :=
     let r : Expr := RootSums.sqrtE k
     if u.2 == 0 then ratCoef u.1
     else if u.1 == 0 then some (b < 0, if |b| = 1 then r else .mul (.rat |b|) r)
-    else some (false, .add (.rat u.1) (.mul (.rat b) r))
+    else some (false, sumE ((ratCoef u.1).toList ++ [(decide (b < 0), if |b| = 1 then r else .mul (.rat |b|) r)]))
 
 /-- A polynomial over `ℚ(√d)` as an `Expr` in `x`. -/
 def qpExpr (d : ℚ) (p : QP) : Expr :=
@@ -268,9 +279,17 @@ def argExpr (d : ℚ) (P : QP) : Expr := Id.run do
     let den : Expr := if q.den = 1 then r else .mul (.rat q.den) r
     return .mul num (.inv den)
 
+/-- The textbook order: logarithms before arctangents, positive coefficients first (stable otherwise). -/
+def ordered (d : ℚ) (ts : List DTerm) : List DTerm :=
+  let neg (t : DTerm) : Bool :=
+    let fl (q : ℚ) : Float := Float.ofInt q.num / Float.ofNat q.den
+    fl t.coef.1 + fl t.coef.2 * Float.sqrt (fl d) < 0
+  let key (t : DTerm) : Nat := (if t.kind == "atan" then 2 else 0) + (if neg t then 1 else 0)
+  ts.mergeSort fun a b => key a ≤ key b
+
 /-- The root terms as text (ASCII, in the variable `v`), each with its sign. -/
 def rootText (cert : RiobooCertQL) (v : String) : List (Bool × String) :=
-  (rootTerms cert).filterMap fun t =>
+  (ordered cert.d (rootTerms cert)).filterMap fun t =>
     let argE := if t.kind == "atan" then argExpr cert.d t.arg else qpExpr cert.d t.arg
     let argS := pr (fun _ => false) argE 0 true v
     let fn := match t.kind with

@@ -10,6 +10,7 @@ import Tool.Hyperbolic
 import Tool.Latex
 import Tool.Rioboo
 import Tool.SelfCheck
+import Tool.QuarticSplit
 import Tool.Run
 import Tool.BuildInfo
 import Tool.Coverage

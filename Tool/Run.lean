@@ -8,6 +8,7 @@ import Tool.Hyperbolic
 import Tool.Latex
 import Tool.Rioboo
 import Tool.SelfCheck
+import Tool.QuarticSplit
 import Tool.BuildInfo
 import Lean.Data.Json
 
@@ -179,12 +180,18 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     Outcome :=
   let g := gensOf T
   let ex := c.roots.map (RootSums.expand g)
-  let extra0 := ex.flatMap (·.terms)
-  let compact0 := ex.flatMap (·.compact)
-  let atans0 := ex.flatMap (·.atans)
+  -- U3b: an irreducible quartic factor split over ℚ(√d) and written out (self-checked below)
+  let splitRes := (ex.flatMap (·.compact)).map fun cc =>
+    match cc.degree, cc.sPolys with
+    | 4, some sp => (cc, QuarticSplit.split cc.rexact sp)
+    | _, _ => (cc, none)
+  let quarticT := splitRes.flatMap fun (_, r) => (r.getD []).map QuarticSplit.pairTerms
+  let extra0 := ex.flatMap (·.terms) ++ quarticT.flatMap (·.1)
+  let compact0 := splitRes.filterMap fun (cc, r) => if r.isSome then none else some cc
+  let atans0 := ex.flatMap (·.atans) ++ quarticT.flatMap (·.2)
   let G0 := sumE (antiTerms T f c ++ extra0.map fun t => (t.neg, t.term))
   let absArgs0 := (c.logs.map (fun (cu : ℚ × Lvl n) => toExpr n g cu.2) ++
-    extra0.map (fun (t : RootSums.Term) => t.arg)).filter fun u => !alwaysPos u
+    (extra0.filter (!·.positive)).map (fun (t : RootSums.Term) => t.arg)).filter fun u => !alwaysPos u
   -- U3c: a rewritten display not covered by a certificate is checked numerically; on failure, the compact form
   let rewritten := !extra0.isEmpty || !atans0.isEmpty
   let dispF : SelfCheck.Disp :=
@@ -202,13 +209,14 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
   let G := if selfOk then G0 else antiderivative T f c
   let txt := printExpr G
   -- a logarithm whose argument is positive everywhere needs no |·| (UT-1 polish)
-  let allArgs : List Expr := c.logs.map (fun (cu : ℚ × Lvl n) => toExpr n g cu.2) ++ extra.map (fun (t : RootSums.Term) => t.arg)
+  let allArgs : List Expr := c.logs.map (fun (cu : ℚ × Lvl n) => toExpr n g cu.2) ++
+    (extra.filter (!·.positive)).map (fun (t : RootSums.Term) => t.arg)
   let absArgs := allArgs.filter fun u => !alwaysPos u
   -- where each |·| matters: the zeros of its argument, through the rational function behind it (the norm for a
   -- pair of conjugate real roots)
   let absZeroArgs : List Expr := (c.logs.map (fun (cu : ℚ × Lvl n) => toExpr n g cu.2) ++
-    extra.map (fun (t : RootSums.Term) => t.gapArg)).filter fun u => !alwaysPos u
-  let gapArgs := c.logs.map (fun (_, u) => toExpr n g u) ++ extra.map (·.gapArg)
+    (extra.filter (!·.positive)).map (fun (t : RootSums.Term) => t.gapArg)).filter fun u => !alwaysPos u
+  let gapArgs := c.logs.map (fun (_, u) => toExpr n g u) ++ (extra.filter (!·.positive)).map (·.gapArg)
   let shown0 := printReal absArgs G v
   let atans := if selfOk then atans0 else []
   -- an answer with arctan or a compact sum is not an `Expr`: not read back, so not re-checked
