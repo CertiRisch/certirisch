@@ -34,7 +34,7 @@ noncomputable section
 namespace Risch.Analytic.A6e
 
 open Risch Risch.Analytic Risch.Analytic.A6 Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route
-  Risch.G0 Risch.HypK Risch.G0K
+  Risch.G0 Risch.HypK Risch.G0K Risch.Interval Risch.Trig
 
 /-! ## D-F: level-0 elements and root-sum terms as functions -/
 
@@ -1053,5 +1053,436 @@ theorem hypK_bridge_norm_evX {e : Expr} {p : XYProblem} (hp : toXY e = some p) {
     agree := fun g => by rw [RingHom.comp_apply, rhoS_ofQ_univ C σ g, R.ev_eq] }, hx, hval⟩
 
 end Siblings
+
+/-! ## A6e-E′ and A6e-RE: the e-level corollary (amended, ADR 0069 §19.3, signed off §19.5) -/
+
+section ELevel
+
+/-- A complete Hyp certificate comes from an answer whose source check passed. -/
+theorem HypResult.src_of_full {inp : HypInput} (r : HypResult inp) {f : HypFull inp} (hf : r.fullCert = some f) :
+    checkSrcH inp = true := by
+  cases r with
+  | integral c h _ => simp only [Bool.and_eq_true] at h; exact h.1.1.1.2
+  | notElementary _ _ _ => simp [HypResult.fullCert] at hf
+  | refused _ => simp [HypResult.fullCert] at hf
+
+theorem HypBResult.src_of_full {inp : HypInput} (r : HypBResult inp) {f : HypBFull inp} (hf : r.fullCert = some f) :
+    checkSrcH inp = true := by
+  rcases r with (⟨c, h, _⟩ | ⟨⟩ | ⟨⟩) | ⟨c, h⟩ | ⟨⟩ | ⟨⟩ <;>
+    simp only [HypBResult.fullCert, reduceCtorEq] at hf
+  · simp only [Bool.and_eq_true] at h; exact h.1.1.1.2
+  · simp only [Bool.and_eq_true] at h; exact h.1.2
+
+theorem HypKResult.src_of_full {k : Type} [Field k] [DecidableEq k] [CharZero k] {inp : HypInput}
+    (r : HypKResult k inp) {f : HypKFull k inp} (hf : r.fullCert = some f) : checkSrcH inp = true := by
+  cases r with
+  | base r =>
+    simp only [HypKResult.fullCert, Option.map_eq_some_iff] at hf
+    obtain ⟨g, hg, -⟩ := hf
+    exact HypBResult.src_of_full r hg
+  | integralLogK c h => simp only [Bool.and_eq_true] at h; exact h.1.2
+  | refused _ _ _ => simp [HypKResult.fullCert] at hf
+
+/-- At a real point where ADR 0026's conditions for `e` hold: `cval (toK e)` is analytic there, equals `e`'s real
+value there, `e` is defined in `cSDom t`'s structure, and its value there is `cval (toK e)`'s germ (A5a's `kbridge`
+at the principal branches). -/
+theorem real_facts (e : Expr) {t : ℝ} (hcond : ∀ cd ∈ e.conditions, cd.RealHoldsAt t) :
+    AnalyticAt ℂ (cval (toK e)) t ∧ cval (toK e) t = (realValAt t e : ℂ) ∧
+    e.Defined (cSDom t).toExpLog (Analytic.X (t : ℂ)) ∧
+    GermOf t (cval (toK e)) (e.eval (cSDom t).toExpLog (Analytic.X (t : ℂ))) := by
+  have hloc := realLocal_of_conditions t hcond
+  obtain ⟨hL, hnz, hexp, hlogA⟩ := real_principal_hyps t e hloc
+  obtain ⟨hdefK, hF, hev⟩ := kbridge (t : ℂ) Lprin (cSDom t) (toK e) hL hnz hexp hlogA
+  obtain ⟨hA, hR⟩ := cval_toK_real t e hloc
+  refine ⟨hA, hR.self_of_nhds, (toK_defined (σZ t) _ _ e).1 hdefK, ?_⟩
+  refine (GermOf.congr ⟨hF.meromorphicAt, ?_⟩ fun w => by rw [cvalL_Lprin]).congr_val rfl
+  rw [← toK_eval (σZ t), hev]
+
+/-- The hypothesis every entry point's bridge sibling meets (A6e-X): realizations reading `x` as `X` with source value
+`e`'s, in any model of `e`. -/
+def SibHyp (inp : HypInput) (e : Expr) : Prop :=
+  ∀ {L : Type} [Field L] [Differential L] [Algebra ℂ L], (∀ c : ℂ, (algebraMap ℂ L c)′ = 0) →
+    (∀ y : L, y′ = 0 → y ∈ (algebraMap ℂ L).range) → ∀ (S : ExpLog L) (X : L), X′ = 1 →
+    IntermediateField.adjoin ℂ (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤ → e.Defined S X →
+    ∃ (K : IntermediateField ℂ L) (hK : ∀ z ∈ K, z′ ∈ K),
+      letI : Differential K := restrictDifferential K hK
+      ∃ R : HypRealization inp ℂ K, ((R.ev (Lvl.x 0) : K) : L) = X ∧ ((R.srcVal : K) : L) = e.eval S X
+
+/-- At a real point with `e`'s conditions, a sibling gives a germ `y` with `y² = P` whose source value is `e`'s. -/
+theorem germ_y_of_sib {inp : HypInput} {e : Expr} (hsib : SibHyp inp e) {t : ℝ}
+    (hcond : ∀ cd ∈ e.conditions, cd.RealHoldsAt t) :
+    ∃ y : M (t : ℂ), GermOf t (lvlFn inp.P) (y ^ 2) ∧
+      GermOf t (cval (toK e)) (inp.src.eval (Analytic.X (t : ℂ)) y (fun _ => 0)) := by
+  obtain ⟨-, -, hdef, hge⟩ := real_facts e hcond
+  obtain ⟨hFs, hcF, hCF, hXF, hgenF, hdefF, hevF⟩ := valField_germ e t (cSDom t).toExpLog hdef
+  let _ := restrictDifferential (valField ℂ (cSDom t).toExpLog (Analytic.X (t : ℂ)) e) hFs
+  obtain ⟨K', hK', R, hx, hval⟩ := hsib hcF hCF _ _ hXF hgenF hdefF
+  let _ := restrictDifferential K' hK'
+  set ι := embOf t (valField ℂ (cSDom t).toExpLog (Analytic.X (t : ℂ)) e) K'
+  have hιx : ι (R.ev (Lvl.x 0)) = Analytic.X (t : ℂ) := congrArg Subtype.val hx
+  have hφ := germ_lvlFn (ι.toRingHom.comp R.ev) hιx
+  refine ⟨ι R.y, ?_, ?_⟩
+  · have h := hφ inp.P
+    rwa [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← R.rad, map_pow] at h
+  · have h1 := eval_map ι.toRingHom (R.ev (Lvl.x 0)) R.y (fun _ => 0) inp.src
+    have h2 : ι R.srcVal = e.eval (cSDom t).toExpLog (Analytic.X (t : ℂ)) := by
+      rw [← hevF]; exact congrArg Subtype.val hval
+    have h3 : ι R.srcVal = inp.src.eval (ι (R.ev (Lvl.x 0))) (ι R.y) (fun _ => ι 0) := h1.symm
+    refine hge.congr_val ?_
+    rw [← h2, h3, hιx, map_zero]
+
+/-- `lvlFn` takes real values at real points. -/
+theorem lvlFn_real (a : Lvl 0) (t : ℝ) : ∃ r : ℝ, lvlFn a t = r := by
+  have hp : ∀ q : ℚ[X], AC1.polyQ q (t : ℂ) = (((q.map (algebraMap ℚ ℝ)).eval t : ℝ) : ℂ) := fun q => by
+    rw [AC1.polyQ, Polynomial.eval_map, Polynomial.eval_map, ← Polynomial.aeval_def, ← Polynomial.aeval_def]
+    exact Polynomial.aeval_algebraMap_apply ℂ t q
+  refine ⟨((show Frac ℚ from a).1.toRatFunc.num.map (algebraMap ℚ ℝ)).eval t /
+    ((show Frac ℚ from a).1.toRatFunc.denom.map (algebraMap ℚ ℝ)).eval t, ?_⟩
+  rw [lvlFn, AC1.ratFnC, hp, hp, ← Complex.ofReal_div]
+
+/-- **A branch continues along `J`** where `P` is analytic and nonzero: `Y = c·exp(log(P/P(t₀))/2)` with `c² = P(t₀)`
+(`P/P(t₀)` is positive on `J`: real, nonzero, `J` preconnected). -/
+theorem branch_exists {P : Lvl 0} {J : Set ℝ} (hJc : IsPreconnected J)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn P) t ∧ lvlFn P t ≠ 0) : ∃ Y : ℂ → ℂ, HypAlong P J Y := by
+  rcases J.eq_empty_or_nonempty with hJe | ⟨t₀, ht₀⟩
+  · exact ⟨0, fun t ht => by rw [hJe] at ht; exact absurd ht (Set.notMem_empty t)⟩
+  choose q hq using lvlFn_real P
+  have hcont : ContinuousOn q J := fun t ht => by
+    have h1 : ContinuousAt (fun s : ℝ => lvlFn P s) t :=
+      (hP t ht).1.continuousAt.comp Complex.continuous_ofReal.continuousAt
+    have h2 : (fun s : ℝ => lvlFn P s) = fun s => (q s : ℂ) := funext hq
+    rw [h2] at h1
+    exact (Complex.continuous_re.continuousAt.comp h1).continuousWithinAt.congr (fun s _ => by simp)
+      (by simp)
+  have hq0 : ∀ t ∈ J, q t ≠ 0 := fun t ht h => (hP t ht).2 (by rw [hq, h]; simp)
+  have hpos : ∀ t ∈ J, 0 < q t / q t₀ := by
+    intro t ht
+    by_contra hneg
+    push Not at hneg
+    have hlt : q t / q t₀ < 0 := lt_of_le_of_ne hneg (div_ne_zero (hq0 t ht) (hq0 t₀ ht₀))
+    rcases div_neg_iff.1 hlt with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · obtain ⟨s, hs, hs0⟩ := hJc.intermediate_value ht₀ ht hcont ⟨h2.le, h1.le⟩
+      exact hq0 s hs hs0
+    · obtain ⟨s, hs, hs0⟩ := hJc.intermediate_value ht ht₀ hcont ⟨h1.le, h2.le⟩
+      exact hq0 s hs hs0
+  set c := Complex.exp (Complex.log (lvlFn P t₀) / 2)
+  have hc : c ^ 2 = lvlFn P t₀ := by
+    rw [← Complex.exp_nat_mul, show ((2 : ℕ) : ℂ) * (Complex.log (lvlFn P t₀) / 2) = Complex.log (lvlFn P t₀) by
+      push_cast; ring, Complex.exp_log (hP t₀ ht₀).2]
+  refine ⟨fun z => c * Complex.exp (Complex.log (lvlFn P z / lvlFn P t₀) / 2), fun t ht => ?_⟩
+  have hW : AnalyticAt ℂ (fun z => lvlFn P z / lvlFn P t₀) t := (hP t ht).1.div_const
+  have hWs : lvlFn P t / lvlFn P t₀ ∈ Complex.slitPlane := by
+    rw [hq, hq, ← Complex.ofReal_div]
+    exact Complex.ofReal_mem_slitPlane.2 (hpos t ht)
+  refine ⟨analyticAt_const.mul ((hW.clog hWs).div_const).cexp, ?_⟩
+  filter_upwards [hW.continuousAt.eventually (Complex.isOpen_slitPlane.mem_nhds hWs)] with z hz
+  rw [mul_pow, hc, ← Complex.exp_nat_mul, show ((2 : ℕ) : ℂ) * (Complex.log (lvlFn P z / lvlFn P t₀) / 2) =
+    Complex.log (lvlFn P z / lvlFn P t₀) by push_cast; ring, Complex.exp_log (Complex.slitPlane_ne_zero hz)]
+  field_simp [(hP t₀ ht₀).2]
+
+/-- A property holding on a punctured neighbourhood: the set of real points where it does is open. -/
+theorem isOpen_punct (Q : ℂ → Prop) : IsOpen {s : ℝ | ∀ᶠ z in 𝓝[≠] (s : ℂ), Q z} := by
+  rw [isOpen_iff_mem_nhds]
+  intro t ht
+  have h1 : ∀ᶠ w in 𝓝 (t : ℂ), ∀ᶠ z in 𝓝[≠] w, Q z := by
+    have h0 : ∀ᶠ z in 𝓝 (t : ℂ), z ≠ (t : ℂ) → Q z := eventually_nhdsWithin_iff.1 ht
+    filter_upwards [eventually_eventually_nhds.2 h0] with w hw
+    by_cases hwt : w = t
+    · subst hwt; exact ht
+    · refine nhdsWithin_le_nhds ?_
+      filter_upwards [hw, continuousAt_id.eventually_ne hwt] with z h1 h2 using h1 h2
+  exact Complex.continuous_ofReal.continuousAt.preimage_mem_nhds h1
+
+/-- `GermOf` determines the germ. -/
+theorem GermOf.unique {z : ℂ} {f : ℂ → ℂ} {a b : M z} (ha : GermOf z f a) (hb : GermOf z f b) : a = b := by
+  obtain ⟨h1, rfl⟩ := ha; obtain ⟨h2, rfl⟩ := hb; rfl
+
+/-- **The sign argument.** If at every point of `J` some germ `y` with `y² = P` carries the source to `cval (toK e)`'s
+germ, then a branch `Y` continued along `J` does so at every point of `J` (`Y` or `−Y` of `branch_exists`: the set
+where `hypSrcFn Y` and `hypSrcFn (−Y)` agree near the point is open and closed in `J`). -/
+theorem e_along_core (inp : HypInput) (e : Expr) {J : Set ℝ} (hJc : IsPreconnected J)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn inp.P) t ∧ lvlFn inp.P t ≠ 0)
+    (hgerm : ∀ t ∈ J, ∃ y : M (t : ℂ), GermOf t (lvlFn inp.P) (y ^ 2) ∧
+      GermOf t (cval (toK e)) (inp.src.eval (Analytic.X (t : ℂ)) y (fun _ => 0))) :
+    ∃ Y : ℂ → ℂ, HypAlong inp.P J Y ∧ ∀ t ∈ J, hypSrcFn inp Y =ᶠ[𝓝[≠] (t : ℂ)] cval (toK e) := by
+  classical
+  obtain ⟨Y, hY⟩ := branch_exists hJc hP
+  have hYn : HypAlong inp.P J (fun z => -Y z) := fun t ht =>
+    ⟨(hY t ht).1.neg, (hY t ht).2.mono fun z hz => by rw [neg_sq]; exact hz⟩
+  -- at each point, `Y` or `−Y`
+  have hpt : ∀ t ∈ J, hypSrcFn inp Y =ᶠ[𝓝[≠] (t : ℂ)] cval (toK e) ∨
+      hypSrcFn inp (fun z => -Y z) =ᶠ[𝓝[≠] (t : ℂ)] cval (toK e) := by
+    intro t ht
+    obtain ⟨y, hy2, hysrc⟩ := hgerm t ht
+    have hYg := GermOf.of_analytic (hY t ht).1
+    have hY2 : GermOf t (lvlFn inp.P) (mk (t : ℂ) Y (hY t ht).1.meromorphicAt ^ 2) := by
+      obtain ⟨hm, h⟩ := hYg.pow 2
+      exact ⟨lvlFn_mero _ _, h.trans ((mk_eq_mk _ _ _).2 ((hY t ht).2.filter_mono nhdsWithin_le_nhds))⟩
+    have hsq := hy2.unique hY2
+    have hfac : (y - mk (t : ℂ) Y (hY t ht).1.meromorphicAt) * (y + mk (t : ℂ) Y (hY t ht).1.meromorphicAt) = 0 := by
+      linear_combination hsq
+    rcases mul_eq_zero.1 hfac with h | h
+    · left
+      rw [sub_eq_zero] at h
+      exact (germ_src hYg inp.src).eventuallyEq (by rw [← h]; exact hysrc)
+    · right
+      have hy : y = -mk (t : ℂ) Y (hY t ht).1.meromorphicAt := by linear_combination h
+      exact (germ_src hYg.neg inp.src).eventuallyEq (by rw [← hy]; exact hysrc)
+  -- the sets
+  set D : ℂ → ℂ := fun z => hypSrcFn inp Y z - hypSrcFn inp (fun z => -Y z) z
+  set A := {s : ℝ | ∀ᶠ z in 𝓝[≠] (s : ℂ), hypSrcFn inp Y z = cval (toK e) z}
+  set B := {s : ℝ | ∀ᶠ z in 𝓝[≠] (s : ℂ), hypSrcFn inp (fun z => -Y z) z = cval (toK e) z}
+  set Cz := {s : ℝ | ∀ᶠ z in 𝓝[≠] (s : ℂ), D z = 0}
+  set V := {s : ℝ | ∀ᶠ z in 𝓝[≠] (s : ℂ), D z ≠ 0}
+  have hAB : J ⊆ A ∪ B := fun t ht => hpt t ht
+  have hCV : J ⊆ Cz ∪ V := fun t ht => by
+    have hm : MeromorphicAt D t :=
+      (germ_src (GermOf.of_analytic (hY t ht).1) inp.src).mero.sub
+        (germ_src (GermOf.of_analytic (hY t ht).1).neg inp.src).mero
+    exact hm.eventually_eq_zero_or_eventually_ne_zero
+  have hdisj : Disjoint Cz V := Set.disjoint_left.2 fun s h1 h2 => by
+    have h1' : ∀ᶠ z in 𝓝[≠] (s : ℂ), D z = 0 := h1
+    have h2' : ∀ᶠ z in 𝓝[≠] (s : ℂ), D z ≠ 0 := h2
+    obtain ⟨z, hz1, hz2⟩ := (h1'.and h2').exists
+    exact hz2 hz1
+  rcases (J ∩ Cz).eq_empty_or_nonempty with hJC | hJC
+  · -- `D` is nowhere identically zero on `J`: one sign on all of `J`
+    have hJV : J ⊆ V := fun t ht => ((hCV ht).resolve_left fun h => (Set.eq_empty_iff_forall_notMem.1 hJC) t ⟨ht, h⟩)
+    have hd2 : Disjoint (A ∩ V) (B ∩ V) := Set.disjoint_left.2 fun s h1 h2 => by
+      have ha' : ∀ᶠ z in 𝓝[≠] (s : ℂ), hypSrcFn inp Y z = cval (toK e) z := h1.1
+      have hb' : ∀ᶠ z in 𝓝[≠] (s : ℂ), hypSrcFn inp (fun z => -Y z) z = cval (toK e) z := h2.1
+      have hv' : ∀ᶠ z in 𝓝[≠] (s : ℂ), D z ≠ 0 := h1.2
+      obtain ⟨z, ⟨ha, hb⟩, hv⟩ := ((ha'.and hb').and hv').exists
+      exact hv (by simp only [D]; rw [ha, hb, sub_self])
+    have hcov : J ⊆ (A ∩ V) ∪ (B ∩ V) := fun t ht => (hAB ht).elim (fun h => Or.inl ⟨h, hJV ht⟩)
+      (fun h => Or.inr ⟨h, hJV ht⟩)
+    have hoA : IsOpen (A ∩ V) := (isOpen_punct _).inter (isOpen_punct _)
+    have hoB : IsOpen (B ∩ V) := (isOpen_punct _).inter (isOpen_punct _)
+    rcases (J ∩ (A ∩ V)).eq_empty_or_nonempty with hJA | hJA
+    · refine ⟨fun z => -Y z, hYn, fun t ht => ?_⟩
+      rcases hcov ht with h | h
+      · exact absurd (Set.mem_inter ht h) (by rw [hJA]; exact Set.notMem_empty _)
+      · exact h.1
+    · exact ⟨Y, hY, fun t ht => (hJc.subset_left_of_subset_union hoA hoB hd2 hcov hJA ht).1⟩
+  · -- `D` is identically zero near every point of `J`: `Y` works
+    have hJC' : J ⊆ Cz := hJc.subset_left_of_subset_union (isOpen_punct _) (isOpen_punct _) hdisj hCV hJC
+    refine ⟨Y, hY, fun t ht => ?_⟩
+    rcases hpt t ht with h | h
+    · exact h
+    · filter_upwards [hJC' ht, h] with z hz1 hz2
+      simp only [D, sub_eq_zero] at hz1
+      rw [hz1, hz2]
+
+/-- The common conclusion of A6e-E′. -/
+def EAlong (inp : HypInput) (e : Expr) (J : Set ℝ) : Prop :=
+  ∃ Y : ℂ → ℂ, HypAlong inp.P J Y ∧ ∀ t ∈ J, AnalyticAt ℂ (cval (toK e)) t ∧
+    hypSrcFn inp Y =ᶠ[𝓝[≠] (t : ℂ)] cval (toK e) ∧ cval (toK e) t = (realValAt t e : ℂ)
+
+theorem eAlong_of_sib {inp : HypInput} {e : Expr} (hsib : SibHyp inp e) {J : Set ℝ} (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn inp.P) t ∧ lvlFn inp.P t ≠ 0) : EAlong inp e J := by
+  obtain ⟨Y, hY, hsrc⟩ := e_along_core inp e hJc hP fun t ht => germ_y_of_sib hsib (hcond t ht)
+  exact ⟨Y, hY, fun t ht => ⟨(real_facts e (hcond t ht)).1, hsrc t ht, (real_facts e (hcond t ht)).2.1⟩⟩
+
+end ELevel
+
+section ERoutes
+
+open Risch.G0F.Route Risch.GCRoute
+
+/-- **A6e-E′ (Hyp, normalized).** -/
+theorem hyp_e_along (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)
+    (r : HypResult (nq.q.toHyp s)) (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hyp p hp nq hq s r))))
+    {f : HypFull (nq.q.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (nq.q.toHyp s).P) t ∧ lvlFn (nq.q.toHyp s).P t ≠ 0) :
+    EAlong (nq.q.toHyp s) e J :=
+  have _hr := hr
+  eAlong_of_sib (fun hc hC S X hX hg hd => hyp_bridge_norm_evX hp hq s (HypResult.src_of_full r hf) hc hC S X hX hg hd)
+    hJc hcond hP
+
+/-- **A6e-E′ (HypB, normalized).** -/
+theorem hypB_e_along (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)
+    (r : HypBResult (nq.q.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hypB p hp nq hq s r))))
+    {f : HypBFull (nq.q.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (nq.q.toHyp s).P) t ∧ lvlFn (nq.q.toHyp s).P t ≠ 0) :
+    EAlong (nq.q.toHyp s) e J :=
+  have _hr := hr
+  eAlong_of_sib (fun hc hC S X hX hg hd => hyp_bridge_norm_evX hp hq s (HypBResult.src_of_full r hf) hc hC S X hX hg hd)
+    hJc hcond hP
+
+/-- **A6e-E′ (HypK, normalized).** -/
+theorem hypK_e_along (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)
+    (o : HypKOffer) (r : HypKResult (QF o.d) (nq.q.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hypK p hp nq hq s o r))))
+    {f : HypKFull (QF o.d) (nq.q.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (nq.q.toHyp s).P) t ∧ lvlFn (nq.q.toHyp s).P t ≠ 0) :
+    EAlong (nq.q.toHyp s) e J :=
+  have _hr := hr
+  eAlong_of_sib (fun hc hC S X hX hg hd => hyp_bridge_norm_evX hp hq s (HypKResult.src_of_full r hf) hc hC S X hX hg hd)
+    hJc hcond hP
+
+/-- **A6e-E′ (Hyp, unnormalized).** -/
+theorem hyp_e_along_base (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk' : p.kind = .g0) (hn : p.n = 2) (s : HypStored)
+    (r : HypResult (p.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.base (.hyp p hp hk' hn s r))))))
+    {f : HypFull (p.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (p.toHyp s).P) t ∧ lvlFn (p.toHyp s).P t ≠ 0) :
+    EAlong (p.toHyp s) e J :=
+  have _hr := hr
+  eAlong_of_sib (fun hc hC S X hX hg hd => hyp_bridge_evX hp hk' hn s (HypResult.src_of_full r hf) hc hC S X hX hg hd)
+    hJc hcond hP
+
+/-- **A6e-E′ (HypB, unnormalized).** -/
+theorem hypB_e_along_base (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk' : p.kind = .g0) (hn : p.n = 2) (s : HypStored)
+    (r : HypBResult (p.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.hypB p hp hk' hn s r)))))
+    {f : HypBFull (p.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (p.toHyp s).P) t ∧ lvlFn (p.toHyp s).P t ≠ 0) :
+    EAlong (p.toHyp s) e J :=
+  have _hr := hr
+  eAlong_of_sib (fun hc hC S X hX hg hd => hyp_bridge_evX hp hk' hn s (HypBResult.src_of_full r hf) hc hC S X hX hg hd)
+    hJc hcond hP
+
+/-- **A6e-E′ (HypK, unnormalized).** -/
+theorem hypK_e_along_base (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk' : p.kind = .g0) (hn : p.n = 2) (s : HypStored) (o : HypKOffer)
+    (r : HypKResult (QF o.d) (p.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.hypK p hp hk' hn s o r)))))
+    {f : HypKFull (QF o.d) (p.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (p.toHyp s).P) t ∧ lvlFn (p.toHyp s).P t ≠ 0) :
+    EAlong (p.toHyp s) e J :=
+  have _hr := hr
+  eAlong_of_sib (fun hc hC S X hX hg hd => hyp_bridge_evX hp hk' hn s (HypKResult.src_of_full r hf) hc hC S X hX hg hd)
+    hJc hcond hP
+
+/-- A6e-C for `cval (toK e)` along an `EAlong` branch, from the family's identity (`hid`) and `hnz`. -/
+theorem formB_of_eAlong {inp : HypInput} {e : Expr} {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    {Y : ℂ → ℂ} (hY : HypAlong inp.P J Y)
+    (hE : ∀ t ∈ J, AnalyticAt ℂ (cval (toK e)) t ∧ hypSrcFn inp Y =ᶠ[𝓝[≠] (t : ℂ)] cval (toK e))
+    {V : ℂ → ℂ} {T : LTerms} (hV : ∀ t ∈ J, MeromorphicAt V t)
+    (hU : ∀ cu ∈ T, ∀ t ∈ J, MeromorphicAt cu.2 t ∧ ∃ᶠ z in 𝓝[≠] (t : ℂ), cu.2 z ≠ 0)
+    (hid : ∀ t ∈ J, hypSrcFn inp Y =ᶠ[𝓝[≠] (t : ℂ)] fun z => deriv V z + (T.map fun cu => cu.1 * logDeriv cu.2 z).sum) :
+    FormB J (cval (toK e)) V T :=
+  have _hY := hY
+  logForm_along hJo hJc (fun t ht => (hE t ht).1) hV
+    (fun cu hcu t ht => ⟨(hU cu hcu t ht).1, order_ne_top_of_frequently (hU cu hcu t ht).1 (hU cu hcu t ht).2⟩)
+    (fun t ht => (hE t ht).2.symm.trans (hid t ht))
+
+/-- The common conclusion of A6e-RE: a branch along `J`, `cval (toK e)` the real integrand on `J`, and A6e-C's
+conclusion for it with the family's log form. -/
+def RAlong (inp : HypInput) (e : Expr) (J : Set ℝ) (VT : (ℂ → ℂ) → (ℂ → ℂ) × LTerms) : Prop :=
+  ∃ Y : ℂ → ℂ, HypAlong inp.P J Y ∧ (∀ t ∈ J, cval (toK e) t = (realValAt t e : ℂ)) ∧
+    FormB J (cval (toK e)) (VT Y).1 (VT Y).2
+
+/-- **A6e-RE (Hyp, normalized).** -/
+theorem hyp_e_formB (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)
+    (r : HypResult (nq.q.toHyp s)) (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hyp p hp nq hq s r))))
+    {f : HypFull (nq.q.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (nq.q.toHyp s).P) t ∧ lvlFn (nq.q.toHyp s).P t ≠ 0) :
+    RAlong (nq.q.toHyp s) e J fun Y => (hypV f Y, hypTerms f) := by
+  obtain ⟨Y, hY, hE⟩ := hyp_e_along pr pr2 prF prG e p hp nq hq s r hr hf hJc hcond hP
+  obtain ⟨c, rfl⟩ := hyp6_prov pr pr2 prF prG e p hp nq hq s r hr
+  refine ⟨Y, hY, fun t ht => (hE t ht).2.2, formB_of_eAlong hJo hJc hY (fun t ht => ⟨(hE t ht).1, (hE t ht).2.1⟩)
+    (fun t ht => (lvlFn_mero _ _).add ((lvlFn_mero _ _).mul (hY t ht).1.meromorphicAt))
+    (fun cu hcu t _ => ⟨baseTerms_mero f.base cu hcu t, hyp_hnz _ _ hf cu hcu t⟩)
+    (fun t ht => hyp_hid _ _ hf (hY t ht).1 (hY t ht).2)⟩
+
+/-- **A6e-RE (HypB, normalized).** -/
+theorem hypB_e_formB (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)
+    (r : HypBResult (nq.q.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hypB p hp nq hq s r))))
+    {f : HypBFull (nq.q.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (nq.q.toHyp s).P) t ∧ lvlFn (nq.q.toHyp s).P t ≠ 0) :
+    RAlong (nq.q.toHyp s) e J fun Y => (hypBV f Y, hypBTerms f Y) := by
+  obtain ⟨Y, hY, hE⟩ := hypB_e_along pr pr2 prF prG e p hp nq hq s r hr hf hJc hcond hP
+  obtain ⟨ca, cl, rfl⟩ := hypB6_prov pr pr2 prF prG e p hp nq hq s r hr
+  refine ⟨Y, hY, fun t ht => (hE t ht).2.2, formB_of_eAlong hJo hJc hY (fun t ht => ⟨(hE t ht).1, (hE t ht).2.1⟩)
+    (fun t ht => (lvlFn_mero _ _).add ((lvlFn_mero _ _).mul (hY t ht).1.meromorphicAt))
+    (fun cu hcu t ht => ⟨hypBTerms_mero f (hY t ht).1 cu hcu, hypB_hnz _ _ _ hf (hY t ht).1 (hY t ht).2 cu hcu⟩)
+    (fun t ht => hypB_hid _ _ _ hf (hY t ht).1 (hY t ht).2)⟩
+
+/-- **A6e-RE (HypK, normalized).** For every embedding `σ` of `ℚ(√d)`. -/
+theorem hypK_e_formB (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)
+    (o : HypKOffer) (r : HypKResult (QF o.d) (nq.q.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hypK p hp nq hq s o r))))
+    {f : HypKFull (QF o.d) (nq.q.toHyp s)} (hf : r.fullCert = some f) (σ : QF o.d →+* ℂ) {J : Set ℝ}
+    (hJo : IsOpen J) (hJc : IsPreconnected J) (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (nq.q.toHyp s).P) t ∧ lvlFn (nq.q.toHyp s).P t ≠ 0) :
+    RAlong (nq.q.toHyp s) e J fun Y => (hypKV σ f Y, hypKTerms σ f Y) := by
+  obtain ⟨Y, hY, hE⟩ := hypK_e_along pr pr2 prF prG e p hp nq hq s o r hr hf hJc hcond hP
+  rw [hypK6_prov pr pr2 prF prG e p hp nq hq s o r hr] at hf
+  refine ⟨Y, hY, fun t ht => (hE t ht).2.2, formB_of_eAlong hJo hJc hY (fun t ht => ⟨(hE t ht).1, (hE t ht).2.1⟩)
+    (fun t ht => (lvlFn_mero _ _).add ((lvlKFn_mero σ _ _).mul (hY t ht).1.meromorphicAt))
+    (fun cu hcu t ht => ⟨hypKTerms_mero σ f (hY t ht).1 cu hcu,
+      hypK_hnz _ _ _ _ hf σ (hY t ht).1 (hY t ht).2 cu hcu⟩)
+    (fun t ht => hypK_hid _ _ _ _ hf σ (hY t ht).1 (hY t ht).2)⟩
+
+/-- **A6e-RE (Hyp, unnormalized).** -/
+theorem hyp_e_formB_base (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk' : p.kind = .g0) (hn : p.n = 2) (s : HypStored)
+    (r : HypResult (p.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.base (.hyp p hp hk' hn s r))))))
+    {f : HypFull (p.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (p.toHyp s).P) t ∧ lvlFn (p.toHyp s).P t ≠ 0) :
+    RAlong (p.toHyp s) e J fun Y => (hypV f Y, hypTerms f) := by
+  obtain ⟨Y, hY, hE⟩ := hyp_e_along_base pr pr2 prF prG e p hp hk' hn s r hr hf hJc hcond hP
+  obtain ⟨c, rfl⟩ := hyp6_base_prov pr pr2 prF prG e p hp hk' hn s r hr
+  refine ⟨Y, hY, fun t ht => (hE t ht).2.2, formB_of_eAlong hJo hJc hY (fun t ht => ⟨(hE t ht).1, (hE t ht).2.1⟩)
+    (fun t ht => (lvlFn_mero _ _).add ((lvlFn_mero _ _).mul (hY t ht).1.meromorphicAt))
+    (fun cu hcu t _ => ⟨baseTerms_mero f.base cu hcu t, hyp_hnz _ _ hf cu hcu t⟩)
+    (fun t ht => hyp_hid _ _ hf (hY t ht).1 (hY t ht).2)⟩
+
+/-- **A6e-RE (HypB, unnormalized).** -/
+theorem hypB_e_formB_base (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk' : p.kind = .g0) (hn : p.n = 2) (s : HypStored)
+    (r : HypBResult (p.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.hypB p hp hk' hn s r)))))
+    {f : HypBFull (p.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (p.toHyp s).P) t ∧ lvlFn (p.toHyp s).P t ≠ 0) :
+    RAlong (p.toHyp s) e J fun Y => (hypBV f Y, hypBTerms f Y) := by
+  obtain ⟨Y, hY, hE⟩ := hypB_e_along_base pr pr2 prF prG e p hp hk' hn s r hr hf hJc hcond hP
+  obtain ⟨ca, cl, rfl⟩ := hypB6_base_prov pr pr2 prF prG e p hp hk' hn s r hr
+  refine ⟨Y, hY, fun t ht => (hE t ht).2.2, formB_of_eAlong hJo hJc hY (fun t ht => ⟨(hE t ht).1, (hE t ht).2.1⟩)
+    (fun t ht => (lvlFn_mero _ _).add ((lvlFn_mero _ _).mul (hY t ht).1.meromorphicAt))
+    (fun cu hcu t ht => ⟨hypBTerms_mero f (hY t ht).1 cu hcu, hypB_hnz _ _ _ hf (hY t ht).1 (hY t ht).2 cu hcu⟩)
+    (fun t ht => hypB_hid _ _ _ hf (hY t ht).1 (hY t ht).2)⟩
+
+/-- **A6e-RE (HypK, unnormalized).** For every embedding `σ`. -/
+theorem hypK_e_formB_base (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk' : p.kind = .g0) (hn : p.n = 2) (s : HypStored) (o : HypKOffer)
+    (r : HypKResult (QF o.d) (p.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.hypK p hp hk' hn s o r)))))
+    {f : HypKFull (QF o.d) (p.toHyp s)} (hf : r.fullCert = some f) (σ : QF o.d →+* ℂ) {J : Set ℝ}
+    (hJo : IsOpen J) (hJc : IsPreconnected J) (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (p.toHyp s).P) t ∧ lvlFn (p.toHyp s).P t ≠ 0) :
+    RAlong (p.toHyp s) e J fun Y => (hypKV σ f Y, hypKTerms σ f Y) := by
+  obtain ⟨Y, hY, hE⟩ := hypK_e_along_base pr pr2 prF prG e p hp hk' hn s o r hr hf hJc hcond hP
+  rw [hypK6_base_prov pr pr2 prF prG e p hp hk' hn s o r hr] at hf
+  refine ⟨Y, hY, fun t ht => (hE t ht).2.2, formB_of_eAlong hJo hJc hY (fun t ht => ⟨(hE t ht).1, (hE t ht).2.1⟩)
+    (fun t ht => (lvlFn_mero _ _).add ((lvlKFn_mero σ _ _).mul (hY t ht).1.meromorphicAt))
+    (fun cu hcu t ht => ⟨hypKTerms_mero σ f (hY t ht).1 cu hcu,
+      hypK_hnz _ _ _ _ hf σ (hY t ht).1 (hY t ht).2 cu hcu⟩)
+    (fun t ht => hypK_hid _ _ _ _ hf σ (hY t ht).1 (hY t ht).2)⟩
+
+end ERoutes
 
 end Risch.Analytic.A6e
