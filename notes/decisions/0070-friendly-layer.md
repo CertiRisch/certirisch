@@ -1268,5 +1268,14 @@ Time-boxed to about 1–2 days, after launch.
   it statically), libuv (I/O), `mmap` (`.olean` loading is not needed for an executable, but check), and the
   executable's size.
 - **Only if it works:** plan a JupyterLite/Pyodide demo page that calls it alongside SymPy (the bridge, §18).
+- **Where the page would live** (the lead, 2026-12-16): https://certirisch.github.io, the GitHub Pages site of the
+  `CertiRisch` organization. Optionally `certirisch.mctague.org` points to it (a CNAME record, and the custom
+  domain set in the Pages settings).
+
+### 22.1 The project URL (the lead, 2026-12-16)
+
+The project's home is **https://github.com/CertiRisch**. It is `coverage.json`'s `project.url`, shown on its own
+line at the end of the REPL banner ("Project: https://github.com/CertiRisch") and at the top of `:about`. The
+repository field, which the tutorial link uses at a release tag, is filled at release (UP).
 - Not sized beyond the time box; the result goes in `notes/findings/`.
 

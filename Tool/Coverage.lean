@@ -38,6 +38,8 @@ structure Class where
   deriving Inhabited
 
 structure Manifest where
+  /-- the project's home page (the lead, 2026-12-16: https://github.com/CertiRisch) -/
+  url : String
   repository : String
   tutorialPath : String
   classes : List Class
@@ -59,7 +61,7 @@ def parse (s : String) : Except String Manifest := do
   let cs ← match j.getObjVal? "classes" with
     | .ok (.arr a) => pure a.toList
     | _ => throw "coverage.json: no classes"
-  pure { repository := str p "repository", tutorialPath := str p "tutorial_path"
+  pure { url := str p "url", repository := str p "repository", tutorialPath := str p "tutorial_path"
          classes := cs.map fun c =>
            { id := str c "id", short := str c "short", plain := str c "plain"
              library := part ((c.getObjVal? "library").toOption.getD Json.null)
@@ -101,6 +103,9 @@ def tutorialLine (m : Manifest := manifest) : String :=
     | none => m.tutorialPath
   s!"New here? Try :tutorial, or read {where_}"
 
+/-- The project line of the banner. -/
+def projectLine (m : Manifest := manifest) : String := if m.url = "" then "" else s!"Project: {m.url}"
+
 def statusWords (library : Bool) : String → String
   | "decides" => "decides"
   | "decides-conditional" => "decides, under the conditions below"
@@ -116,7 +121,7 @@ def about (m : Manifest := manifest) : String :=
     (if c.conditions.isEmpty then "" else s!"    conditions:  {"; ".intercalate c.conditions}\n") ++
     (if c.library.theorems.isEmpty then "" else s!"    theorems:    {", ".intercalate c.library.theorems}\n") ++
     (if c.readMore.isEmpty then "" else s!"    read more:   {"; ".intercalate c.readMore}\n")
-  versionLine ++ "\n\n" ++
+  versionLine ++ "\n" ++ (if manifest.url = "" then "" else s!"Project: {manifest.url}\n") ++ "\n" ++
   "What \"decides\" means: for every input in the class, the answer is either an antiderivative or a proof that " ++
   "none is elementary (no formula built from x, numbers, + − × ÷, powers, roots, exp and log has it as " ++
   "derivative), never \"don't know\"; each answer is checked by a Lean theorem.\n\n" ++

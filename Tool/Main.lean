@@ -131,7 +131,8 @@ def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
   let stdoutTty ← (← IO.getStdout).isTty
   let unicode := st == .unicode
   if stdoutTty then
-    let start := (Coverage.versionLine unicode :: Coverage.summary (unicode := unicode) ++ [Coverage.tutorialLine]).map
+    let start := (Coverage.versionLine unicode :: Coverage.summary (unicode := unicode) ++ [Coverage.tutorialLine] ++
+      (if Coverage.projectLine = "" then [] else [Coverage.projectLine])).map
       (if unicode then id else Display.asciiText)
     let cols ← LineEdit.columns
     IO.println ((if opts.noBanner then String.join (start.map (· ++ "\n"))

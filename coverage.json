@@ -3,6 +3,7 @@
   "schema": 1,
   "project": {
     "name": "CertiRisch",
+    "url": "https://github.com/CertiRisch",
     "repository": "",
     "tutorial_path": "docs/tutorial.md"
   },
