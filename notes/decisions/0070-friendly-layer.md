@@ -421,6 +421,25 @@ interactive loop:
     The REPL also accepts `:version` (the version line again).
   - **Size:** +270–470 lines in U2r. It breaks down as the build stamp and its release step 60–120, the manifest
     and renderers 150–250, and the test 60–100.
+- **The tutorial pointer and `:tutorial`** (the lead, 2026-12-15).
+  - **Banner line** (last line of the REPL's start, after the coverage summary): `New here? Try :tutorial, or read
+    <url>`. The URL is built from `coverage.json`'s `project.repository` and the release tag stamped into
+    `Tool/BuildInfo.lean` at release: `<repository>/blob/<tag>/docs/tutorial.md`. It is **the tutorial at the
+    release tag, not `main`**. A development build prints the path `docs/tutorial.md` instead of a URL.
+  - **The tutorial's one source** is `docs/tutorial.md` (U9). It sits outside `notes/` and the root's `*.md`, so a
+    change to it goes through the gate, since the tool embeds it. Each worked example is a marked block: a short
+    plain explanation, the input, and the expected default output. The tutorial's first few examples are marked
+    for `:tutorial`.
+  - **`:tutorial`** (offline) walks through the marked examples in the REPL. For each one it prints the
+    explanation and the input, runs the input live, and waits for Enter (or `:quit`) before the next. The
+    examples come from the copy of `docs/tutorial.md` embedded at build time; nothing is fetched.
+  - **No drift.** `Test/Adr70Tutorial.lean` checks:
+    - that the embedded copy equals the file;
+    - that each example's expected output equals the tool's live output (U9's pinned outputs);
+    - that `:tutorial` shows exactly the marked examples, in order.
+
+    Negative control: an edited expected output fails.
+  - **Size:** +100–180 lines in U2r, with the tutorial file's markup in U9.
 - **Errors.** A malformed line prints the friendly error and the loop continues. No input ends the loop except
   `:quit` or end of input.
 - **Startup.** One process serves every query, so the executable's startup is paid once. Measured at U2r: the
@@ -431,8 +450,8 @@ interactive loop:
 ASCII prompt, and end of input.
 
 **Size:** U2r is 150–300 Lean lines, plus the banner (+100–200), the version line and coverage manifest (+270–470),
-plus the linenoise glue (C shim, `@[extern]` declarations, the `extern_lib`
-target: +80–150). The release total becomes **≈ 5,290–9,030** Lean lines, plus 400–800 Python and the vendored
+the tutorial pointer and `:tutorial` (+100–180), plus the linenoise glue (C shim, `@[extern]` declarations, the `extern_lib`
+target: +80–150). The release total becomes **≈ 5,390–9,210** Lean lines, plus 400–800 Python and the vendored
 linenoise. The `extern_lib` entry is a `lakefile.toml` change, made as the lead directed (2026-12-15).
 
 ## 11. Amendment 4: packaging, stage UP (the lead, 2026-12-15)
