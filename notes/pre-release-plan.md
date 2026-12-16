@@ -135,7 +135,8 @@ as a synthetic path). `scripts/ci_local/docs_only.sh` does not count a PDF delet
     **not** licensed under Apache-2.0 or CC. The README's licence section and `THIRD_PARTY_NOTICES.txt` state
     their provenance and carry the usage note: "The CertiRisch name and logo identify this project; please don't
     use them in ways that suggest endorsement."
-  - **The PyPI name** `certirisch`: checked by the lead.
+  - **The PyPI name** `certirisch`: checked by the lead. **2026-12-16 (the lead):** PyPI and TestPyPI accounts
+    are created, with 2FA on; `certirisch` is still free on PyPI (404 on 2026-12-16). Publishing steps: P11 below.
 - **A README line for P8 (the lead, 2026-12-13; ADR 0067 §12).** The README's statement of what is proved
   gets one line on the algebraic side:
   > The algebraic integrator's realization-based claims (milestones 1–4: every answer holds in every realization
@@ -179,6 +180,7 @@ The procedure is two scripts, kept here so that it can be redone from a fresh mi
 | P8 | **the README**: since 2026-12-13 the draft is `README.md` on `main` (the v2.0 README moved to `notes/README-v2.0.md`, the lead, F3), so the mirror carries it with its `BEFORE PUBLISHING` marker. After the lead's review and approval: delete the marker line in `wt-public`, commit, and `git push origin main` (the local mirror); a README-only change is documentation-only, so P9's record still covers the code | by hand |
 | P9 | the checks (§2.4 and more): `verify_public.sh WORK_DIR` (below), then local CI on the public `main` from a fresh clone of the mirror with every lane forced: `git clone WORK_DIR/risch-public.git WORK_DIR/wt-verify && cd WORK_DIR/wt-verify && CI_LOCAL_ROUTECHECK=always CI_LOCAL_MUTATE_SELFTEST=always CI_LOCAL_LEAN=always CI_LOCAL_STATEMENTS=always scripts/ci_local.sh <public main>`; commit its record to the public `main` | `verify_public.sh`, `ci_local.sh` |
 | P10 | push the mirror's `main` and tags to the new public repository (the lead creates it; sessions' tokens are read-only) | the lead |
+| P11 | **the PyPI release** (the lead, 2026-12-16). (a) Create `CertiRisch/certirisch` on GitHub. (b) On **both** PyPI and TestPyPI, add a *pending* trusted publisher for project `certirisch`: owner `CertiRisch`, repository `certirisch`, workflow file **`release.yml`** (`.github/workflows/release.yml`, ADR 0070 §11, proposed for sign-off with stage UP), environments `testpypi` and `pypi` respectively (the environment with the lead as required reviewer; the names are UP's proposal, to be confirmed at its sign-off). (c) Upload to **TestPyPI first** and check `pipx install --index-url https://test.pypi.org/simple/ --pip-args="--extra-index-url https://pypi.org/simple/" certirisch` (the dependencies come from PyPI); (d) then PyPI | the lead (accounts, repository, publishers); the release workflow (uploads) |
 
 `verify_public.sh` checks, and exits 0 only if all pass:
 the mirror has no remote and only `main` and `v*` tags, every tag on `main`; none of the 16 blob ids
