@@ -198,4 +198,111 @@ lemma quot_isIntegralElem (J : Ideal (latRing q D B hf hI ho)) (g : (Zq q)[X]) (
 
 end Integral
 
+/-! ## Every ring map `Λ → K̄` killing `Λ ∩ P` sends `c` to `γ̄` -/
+
+section Kill
+
+variable {C : Curve ℚ} [Fact (Irreducible C.toPolyK)] {B Bi : OrderBasis ℚ} {mc mci : MaxCert ℚ} {δ : List ℤ}
+  [Fact (Irreducible (redCurve q C).toPolyK)] [Algebra.IsSeparable (RatFunc (Kbar q)) (FF (redCurve q C))]
+
+local notation "Cb" => redCurve q C
+
+theorem rho0_kills (hA : AC.checkAccept C B mc Bi mci δ = true) (hg : goodRedC q C B mc Bi mci δ = true)
+    (v : HeightOneSpectrum (K.OC C)) (wA : HeightOneSpectrum (K.OC Cb))
+    (hP : redPlace q C B Bi (.inl v) = (placeDeg C (.inl v) : ℤ) • Finsupp.single (.inl wA) 1)
+    (hf : KR.BasisFacts C B mc) (hI : ∀ i j k : ℕ, IntP q (tp (m3 mc i j k)))
+    (o : Fin C.n → ℚ[X]) (hoI : ∀ i, IntP q (o i)) (hoF : LamF C B o = 1)
+    (hoK : LamK C Cb (redBasis q B) o = 1) (hint : ∀ j, IsIntegral ℚ[X] (B.elemR C j))
+    (ρ0 : latRing q C B hf hI ⟨o, hoI, hoF⟩ →+* Kbar q)
+    (hJ : ∀ z, latToOC q hint z ∈ v.asIdeal → ρ0 z = 0)
+    {u : Fin C.n → ℚ[X]} (hu : ∀ i, IntP q (u i)) (γ : ℚ) (hγ : γ ∈ Zq q)
+    (hcγ : ∀ z : K.OC Cb, (z : FF Cb) = LamK C Cb (redBasis q B) u -
+      algebraMap (Kbar q)[X] (FF Cb) (redK q (Polynomial.C γ)) → z ∈ wA.asIdeal)
+    (z : latRing q C B hf hI ⟨o, hoI, hoF⟩) (hz : (z : FF C) = LamF C B u - algebraMap ℚ[X] (FF C) (Polynomial.C γ)) :
+    ρ0 z = 0 := by
+  classical
+  obtain ⟨mc', ⟨mci', hA'⟩, hm⟩ := red_cert q hg
+  have hn := redCurve_n q C hg
+  have hmax' := accept_checkMax hA'
+  simp only [checkMax, Bool.and_eq_true] at hmax'
+  have hf' := KR.checkMaxAt_basis hmax'.1.1
+  have hint' := isIntegral_of_checkMaxAt hmax'.1.1
+  obtain ⟨ρ, hρ⟩ : ∃ ρ, ρ = rhoOrd q hf' hn ρ0 hm o hoI hoF hoK := ⟨_, rfl⟩
+  haveI : (RingHom.ker ρ).IsPrime := RingHom.ker_isPrime ρ
+  obtain ⟨𝔐, h𝔐p, h𝔐⟩ := exists_prime_over_ord q hf' hint' (RingHom.ker ρ)
+  -- `redIdeal P ≤ 𝔐`
+  have hle : redIdeal q C B (.inl v) ≤ 𝔐 := by
+    rw [redIdeal, Ideal.span_le]
+    rintro y ⟨c, hc, hy⟩
+    obtain ⟨w, hw⟩ : ∃ w : Fin C.n → ℚ[X], w = fun i => Polynomial.mapRingHom (Int.castRingHom ℚ) (c i) := ⟨_, rfl⟩
+    have hwI : ∀ i, IntP q (w i) := fun i => by rw [hw]; exact IntP_intCast (c i)
+    have hyK : (y : FF Cb) = LamK C Cb (redBasis q B) w := by rw [hy, latK_eq_LamK, hw]
+    have hcw : K.Place.val C (.inl v) (LamF C B w) < 1 := by
+      rw [hw]; exact hc
+    have hyord : LamK C Cb (redBasis q B) w ∈ KR.ord hf' := LamK_mem_ord q hf' hn w
+    have hρy : ρ ⟨_, hyord⟩ = 0 := by
+      obtain ⟨zL, hzL⟩ : ∃ zL : latRing q C B hf hI ⟨o, hoI, hoF⟩, (zL : FF C) = LamF C B w :=
+        ⟨⟨_, (mem_latRing q (hf := hf) (hI := hI) (ho := ⟨o, hoI, hoF⟩)).2 ⟨w, hwI, rfl⟩⟩, rfl⟩
+      have e := rhoOrd_LamK_of q hf' hn ρ0 hm o hoI hoF hoK hwI hyord zL hzL
+      rw [← hρ] at e
+      rw [e]
+      refine hJ _ ?_
+      have hv : v.valuation (FF C) ((latToOC q hint zL : K.OC C) : FF C) < 1 := by
+        change v.valuation (FF C) (zL : FF C) < 1
+        rw [hzL]; exact hcw
+      exact (HeightOneSpectrum.intValuation_lt_one_iff_mem v _).1
+        ((HeightOneSpectrum.valuation_of_algebraMap (K := FF C) v _).symm.trans_lt hv)
+    have hyeq : y = ⟨LamK C Cb (redBasis q B) w, ord_le_OC q hf' hint' hyord⟩ := Subtype.ext hyK
+    rw [hyeq]
+    exact (h𝔐 _ hyord).1 hρy
+  have hne := redIdeal_ne_bot q hA hg v
+  have hM0 : 𝔐 ≠ ⊥ := fun h => hne (le_bot_iff.1 (h ▸ hle))
+  set w : HeightOneSpectrum (K.OC Cb) := ⟨𝔐, h𝔐p, hM0⟩
+  have hcount : 0 < Multiset.count w.asIdeal (UniqueFactorizationMonoid.normalizedFactors (redIdeal q C B (.inl v))) := by
+    obtain ⟨r, hr, hra⟩ := UniqueFactorizationMonoid.exists_mem_normalizedFactors_of_dvd hne
+      (Ideal.prime_of_isPrime w.ne_bot w.isPrime).irreducible (Ideal.dvd_iff_le.2 hle)
+    rw [associated_iff_eq.1 hra]
+    exact Multiset.count_pos.2 hr
+  have hwA : w = wA := by
+    have h1 := redPlace_inl_inl q (B := B) (Bi := Bi) v w
+    rw [hP] at h1
+    by_contra hne'
+    have : (Finsupp.single (Sum.inl wA : K.Place Cb) (1 : ℤ)) (Sum.inl w) = 0 :=
+      Finsupp.single_eq_of_ne (fun h => hne' (Sum.inl_injective h))
+    rw [Finsupp.smul_apply, this, smul_zero] at h1
+    omega
+  -- `c − γ`
+  set g : ℚ[X] := -Polynomial.C γ
+  have hgI : IntP q g := (IntP_C q hγ).neg
+  obtain ⟨e, he⟩ : ∃ e : Fin C.n → ℚ[X], e = fun i : Fin C.n => if (i : ℕ) = 0 then g else 0 := ⟨_, rfl⟩
+  have heI : ∀ i, IntP q (e i) := fun i => by
+    rw [he]; dsimp only; split_ifs
+    · exact hgI
+    · exact IntP_zero
+  obtain ⟨heF, heK⟩ := LamF_LamK_poly q hA hg g
+  rw [← he] at heF heK
+  obtain ⟨u', hu'⟩ : ∃ u' : Fin C.n → ℚ[X], u' = fun i => u i + e i := ⟨_, rfl⟩
+  have hu'I : ∀ i, IntP q (u' i) := fun i => by rw [hu']; exact (hu i).add (heI i)
+  have hF : LamF C B u' = LamF C B u - algebraMap ℚ[X] (FF C) (Polynomial.C γ) := by
+    rw [hu', show (fun i => u i + e i) = u + e from rfl, LamF_add, heF, map_neg, sub_eq_add_neg]
+  have hK : LamK C Cb (redBasis q B) u' = LamK C Cb (redBasis q B) u -
+      algebraMap (Kbar q)[X] (FF Cb) (redK q (Polynomial.C γ)) := by
+    have : LamK C Cb (redBasis q B) u' = LamK C Cb (redBasis q B) u + LamK C Cb (redBasis q B) e := by
+      rw [LamK_eq hn, LamK_eq hn, LamK_eq hn, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [hu']
+      dsimp only
+      rw [redK_add (hu i) (heI i), map_add, add_mul]
+    rw [this, heK, redK_neg q (IntP_C q hγ), map_neg, sub_eq_add_neg]
+  have hord : LamK C Cb (redBasis q B) u' ∈ KR.ord hf' := LamK_mem_ord q hf' hn u'
+  have hmemA : (⟨LamK C Cb (redBasis q B) u', ord_le_OC q hf' hint' hord⟩ : K.OC Cb) ∈ 𝔐 := by
+    have := hcγ ⟨_, ord_le_OC q hf' hint' hord⟩ hK
+    rw [← hwA] at this; exact this
+  have hker := (h𝔐 _ hord).2 hmemA
+  rw [RingHom.mem_ker] at hker
+  have e := rhoOrd_LamK_of q hf' hn ρ0 hm o hoI hoF hoK hu'I hord z (by rw [hz, hF])
+  rw [← hρ] at e
+  rw [← e]; exact hker
+end Kill
+
 end Risch.GC.C5c
