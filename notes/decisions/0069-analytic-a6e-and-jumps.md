@@ -1424,3 +1424,26 @@ six entry points (the five others through their siblings), within the stop rule.
   `Y`. Measured 17.1 s / 8.0 GB, 18.3 s / 8.1 GB, 26.6 s / 9.5 GB (budgets 300 s / 12,000 MB unchanged).
 - Statement check: rows in `Test/Adr69Statements.lean` and `scripts/test_adr69_statements.py` (rows only, logic
   unchanged; applied by `notes/research/analytic-model/adr69/stmt_a6e1_apply.py`).
+
+### 19.5 Sign-off of the amendment and the `hnz` statements (the lead, 2026-12-15)
+
+Verbatim:
+
+> (1) A6e-E amendment approved: A6e-E′ and A6e-RE for all six entry
+> points, replacing the signed A6e-E. Record in the ADR that the signed
+> text over-claimed pointwise equality and why. Include a non-vacuity path
+> test of A6e-E′ on a real route output. (2) The six hnz statements
+> approved (hyp_hnz, hypB_hnz, hypK_hnz, hyp_along', hypB_along',
+> hypK_along'). (3) Build A6e-E′ and A6e-RE, then gate all of A6e-1
+> together. R2-Q after that, as planned.
+
+**The over-claim, recorded.** §18.3's A6e-E (signed off in §18.11) claimed that along some branch `Y` the source
+integrand `hypSrcFn inp Y` is analytic at every point of `J` and **equal** there to `realValAt · e`. The proof plan
+(§18.4) supported only equality on punctured neighbourhoods: it reads `e`'s value and the realization's source value
+as germs, and germs determine a function only off the point. `hypSrcFn` evaluates the routed source expression
+pointwise (`XYExpr.eval`, with `0⁻¹ = 0`); that expression is not `e` (`toXY` rewrites `e`, and `normXY` substitutes
+`y := y·num(g)·den(g)⁻¹`), so its value at a point of `J` is not tied to `realValAt` by anything in the plan, and a
+removable singularity there was not excluded. The draft's checklist (§18.6 item 2, degenerate settings) tested the
+definitions but not the A6e-E statement against the routed source's pointwise semantics; this is the miss. A6e-E′ and
+A6e-RE (§19.3) state the claim for the analytic integrand `cval (toK e)`, which needs only the punctured equality, and
+A6e-C needs no more. A6e-E as signed is withdrawn (never built).
