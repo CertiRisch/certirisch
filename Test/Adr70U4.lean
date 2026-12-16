@@ -5,12 +5,17 @@ import Tool.Run
 
 `sin`, `cos`, `tan`, `cot`, `sec`, `csc` of `q·x` go through the library's trig route (`routeTrig3`, no producers).
 An answer on a rational `e_t` whose real form holds on all of `ℝ` is printed as `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`
-and cites `trig_floor`; `c·arctan(tan(qx/2)) + c·π·⌊…⌋` is written `c·qx/2`, and a rational part over a power of
+and cites `trig_floor_checked` (`trig_floor` when there are no root sums); `c·arctan(tan(qx/2)) + c·π·⌊…⌋` is written `c·qx/2`, and a rational part over a power of
 `1 + t²` is written back in `sin`/`cos` of multiples of `qx` (checked numerically).
 
 **Controls:** a wrong back-substitution fails its numerical check; a denominator that is not a power of `1 + t²` is
-not rewritten; inputs outside the route's scope are refused with the scope sentence; an integrand with real
-singularities is refused (its answer exists but this version prints only whole-line answers).
+not rewritten; inputs outside the route's scope are refused with the scope sentence.
+
+**Real singularities** (the lead, 2026-12-16): `H(tan(qx/2))` with "Holds on each interval …", the status line
+`Explain.existsChecked`, `checked = false`, main theorem `trig_cross_of_hyps` (existence), never "Proved in Lean".
+The printed formula passes `DispCheck.check` (a numerical derivative of the printed text against the integrand);
+its controls below include near-honest forgeries (a wrong sign, a factor, a small added term, a formula defined
+nowhere, an unparseable text).
 -/
 
 open Risch Risch.Tool Risch.Build
@@ -22,7 +27,10 @@ def r (s : String) : Outcome := run s
 -- the lead's U4 target: the A6d-1b form with P = 2π/√3
 #guard (r "1/(2+cos(x))").display ==
   some "(2/sqrt(3))*arctan(tan(x/2)/sqrt(3)) + (2π/sqrt(3))·⌊(x + π)/(2π)⌋"
-#guard (r "1/(2+cos(x))").main.map (·.thm) == some "Risch.Analytic.A6r.trig_floor"
+-- old pin (a8dc1416): `trig_floor`; with a certificate the main theorem is R2-Q's `trig_floor_checked` (the lead,
+-- 2026-12-16, ADR 0070 §14.3)
+#guard (r "1/(2+cos(x))").main.map (·.thm) == some "Risch.Analytic.A6r.trig_floor_checked"
+#guard (r "1/(2+cos(x))").checked
 #guard (r "1/(2+cos(x))").verdict == "integral"
 -- textbook forms
 #guard (r "sin(x)^2").display == some "x/2 − (1/4)·sin(2x)"
@@ -31,10 +39,27 @@ def r (s : String) : Outcome := run s
 #guard (r "cos(x)^4").display == some "3x/8 + (1/4)·sin(2x) + (1/32)·sin(4x)"
 #guard (r "1/(5+3*sin(2*x))").display ==
   some "(1/4)*arctan((5*tan(x) + 3)/4) + (π/4)·⌊(2x + π)/(2π)⌋"
--- refusals: outside the scope; real singularities (the answer exists, not printed in this version)
+-- no ⌊…⌋ in the formula: no ⌊…⌋ note
+#guard !((r "sin(x)^2").notes.any (·.contains "⌊"))
+#guard (r "1/(2+cos(x))").notes.any (·.contains "⌊")
+-- refusals: outside the scope
 #guard (r "x*sin(x)").verdict == "notAnswered" && (r "x*sin(x)").kind == "unsupported"
-#guard ((r "tan(x)").plainReason.map (·.contains "whole real line")) == some true
-#guard (r "tan(x)").verdict == "notAnswered"
+-- real singularities: old answer (a8dc1416) notAnswered, "whole real line"; now the interval form (the lead,
+-- 2026-12-16; ADR 0070 §14.3)
+#guard (r "tan(x)").verdict == "integral"
+#guard (r "tan(x)").display == some "log(tan(x/2)^2 + 1) - log|tan(x/2)^2 - 1|"
+#guard !(r "tan(x)").checked
+#guard (r "tan(x)").main.map (·.thm) == some "Risch.Analytic.A6d.trig_cross_of_hyps"
+#guard (r "tan(x)").holds.startsWith "Holds on each interval where tan(x/2)"
+#guard (r "tan(x)").notes.contains Explain.existsChecked
+#guard !(((r "tan(x)").toText).contains "Proved in Lean")
+#guard ((r "tan(x)").toText).contains "checked numerically"
+-- the same function written otherwise gets the same answer
+#guard (r "sin(x)/cos(x)").display == (r "tan(x)").display
+#guard (r "1/(1+sin(x))").verdict == "integral" && !(r "1/(1+sin(x))").checked
+#guard (r "1/sin(x)").verdict == "integral" && !(r "1/sin(x)").checked
+#guard (r "sec(x)^2").verdict == "integral" && !(r "sec(x)^2").checked
+#guard !(((r "sec(x)^2").toText).contains "Proved in Lean")
 -- honest control: a non-trig input is unchanged by the trig path
 #guard (r "1/(x^2+1)").display == some "arctan(x)"
 
@@ -50,5 +75,24 @@ def one : Poly ℚ := CompPoly.CPolynomial.C 1 + CompPoly.CPolynomial.X ^ 2
 -- control: the check rejects a wrong rewrite (sign flipped)
 #guard TrigBack.check (.mul (.mul (.rat 2) .x) (.inv (.add (.rat 1) (.zpow .x 2)))) ⟨0, [(1, 0, 1)]⟩
 #guard !TrigBack.check (.mul (.mul (.rat 2) .x) (.inv (.add (.rat 1) (.zpow .x 2)))) ⟨0, [(1, 0, -1)]⟩
+
+-- DispCheck: the numerical check of a printed formula
+def dc (disp f : String) : Bool := match parse f with
+  | .ok src => DispCheck.check disp src "x"
+  | .error _ => false
+-- honest: the printed forms, and textbook forms of the same antiderivatives
+#guard dc "log(tan(x/2)² + 1) − log|tan(x/2)² − 1|" "tan(x)"
+#guard dc "−log|cos(x)|" "tan(x)"
+#guard dc "log|tan(x/2)|" "1/sin(x)"
+#guard dc "tan(x)" "sec(x)^2"
+#guard dc "(2/√3)·arctan(tan(x/2)/√3)" "1/(2+cos(x))"
+-- controls: a wrong sign, a wrong factor, a small added term, a formula defined nowhere, an unparseable text, the
+-- right formula against another integrand
+#guard !dc "log|cos(x)|" "tan(x)"
+#guard !dc "−2·log|cos(x)|" "tan(x)"
+#guard !dc "−log|cos(x)| + sin(x)/1000" "tan(x)"
+#guard !dc "log(−1 − x²)" "tan(x)"
+#guard !dc "−log|cos(x" "tan(x)"
+#guard !dc "−log|cos(x)|" "cot(x)"
 
 end Risch.Tool.TestU4

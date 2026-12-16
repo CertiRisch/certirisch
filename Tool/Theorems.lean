@@ -51,6 +51,12 @@ def rLineQ : Reading :=
 def rTrigFloor : Reading :=
   ⟨"whole line (trig)", "Risch.Analytic.A6r.trig_floor", "Risch/Analytic/FloorForm.lean",
    "with t = tan(qx/2), the printed formula H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋ is an antiderivative of the integrand on the whole real line (its value at the points where tan(qx/2) is undefined is its limit), and P is the integral over one period", true, ""⟩
+def rTrigFloorChecked : Reading :=
+  ⟨"whole line (trig, checked)", "Risch.Analytic.A6r.trig_floor_checked", "Risch/Analytic/RiobooTrigQ.lean",
+   "with H the real form read off the accepted whole-line certificate (the printed one), H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋ is an antiderivative of the integrand on the whole real line, every definite integral is its difference, and P = π·Σ Im α·Σ oddSign is the integral over one period", true, ""⟩
+def rTrigCross : Reading :=
+  ⟨"each interval (trig, existence)", "Risch.Analytic.A6d.trig_cross_of_hyps", "Risch/Analytic/TrigCross.lean",
+   "on each open interval, an antiderivative of the integrand exists that agrees with the route's real form off the excluded points; the printed formula itself is checked numerically, not proved", true, ""⟩
 def rTrigNE : Reading :=
   ⟨"not elementary (trig)", "Risch.Trig.routeTrig3_notElementary", "Risch/Trig/Run3.lean",
    "the integrand (sin and cos written with e^{iqx}) has no elementary antiderivative, with any constants", true, ""⟩
@@ -67,6 +73,6 @@ def readingsExpr : String → Option (Reading × List Reading)
 
 /-- Every theorem name the tool can print (for the name check). -/
 def allTheoremNames : List String :=
-  [rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal, rLineQ, rTrigFloor, rTrigNE, rTrigInt].map (·.thm) |>.eraseDups
+  [rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal, rLineQ, rTrigFloor, rTrigFloorChecked, rTrigCross, rTrigNE, rTrigInt].map (·.thm) |>.eraseDups
 
 end Risch.Tool

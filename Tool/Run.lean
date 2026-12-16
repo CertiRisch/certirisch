@@ -11,6 +11,7 @@ import Tool.SelfCheck
 import Tool.QuarticSplit
 import Tool.Trig
 import Tool.TrigBack
+import Tool.DispCheck
 import Tool.BuildInfo
 import Lean.Data.Json
 
@@ -439,15 +440,13 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
         let whole := (tOut.main.map (·.thm)) == some rLineQ.thm ||
           (c.roots.isEmpty && tOut.holds == "Holds for every real ŧ.")
         let perO : Option (ℚ × Rioboo.QD) := if c.roots.isEmpty then some (1, (0, 0)) else Rioboo.periodOverPi p.et c
-        match tOut.display, perO with
-        | some H, some (d, per) =>
-          if !whole then
-            { notShown with plainReason := some ("This integral has an elementary antiderivative (proved in Lean), " ++
-              "but this version prints trigonometric answers only for integrands defined on the whole real line.") }
-          else
-          let half := linText (p.q / 2) v
-          let tanT := s!"tan({half})"
-          let qx := linText p.q v
+        let half := linText (p.q / 2) v
+        let tanT := s!"tan({half})"
+        let qx := linText p.q v
+        match tOut.display with
+        | none => notShown
+        | some H0 =>
+          if H0.any (· == 'Σ') then notShown else
           -- the rational part back in sin and cos of multiples of qx, when its denominator is a power of 1 + t²
           -- (checked numerically; otherwise it stays in tan(qx/2))
           let Vx := toExpr o.n (gensOf o.T) c.v
@@ -456,49 +455,74 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
             | some (N, D) =>
               match TrigBack.back N D with
               | some f =>
-                if Vtxt == "0" || !H.startsWith Vtxt || !TrigBack.check Vx f then H else
-                let rest := (H.drop Vtxt.length).toString.trimAscii.toString
+                if Vtxt == "0" || !H0.startsWith Vtxt || !TrigBack.check Vx f then H0 else
+                let rest := (H0.drop Vtxt.length).toString.trimAscii.toString
                 let trigT := TrigBack.text f (fun r => linText r v) p.q
                 if f.terms.isEmpty then (if rest.startsWith "+ " then (rest.drop 2).toString else rest)
                 else if rest == "" then trigT else trigT ++ " " ++ rest
-              | none => H
-            | none => H
-          -- `c·arctan(t) + c·π·⌊…⌋ = c·(q/2)·x` exactly (`arctan(tan y) + π·⌊(2y + π)/(2π)⌋ = y` where `cos y ≠ 0`)
-          let atanT := (Rioboo.rationalAtanT p.et c)
-          let (H, per) := match atanT with
+              | none => H0
+            | none => H0
+          let d := (perO.map (·.1)).getD 1
+          let per0 := (perO.map (·.2)).getD (0, 0)
+          -- `c·arctan(t)` written `c·(q/2)·x`: exact with the ⌊…⌋ term on the whole line
+          -- (`arctan(tan y) + π·⌊(2y + π)/(2π)⌋ = y` where `cos y ≠ 0`); on each interval they differ by a constant
+          let (H, per) := match Rioboo.rationalAtanT p.et c with
             | some (cq, txt) =>
-              if per.2 == 0 then
+              if per0.2 == 0 || !whole then
                 let rest := (H.replace txt "").trimAscii.toString
                 let rest := if rest.startsWith "+ " then (rest.drop 2).toString else rest
                 let lin := cq * p.q / 2
-                let lin1 := (linText |lin| v)
-                let linS := (if lin < 0 then "− " else "+ ") ++ lin1
+                let lin1 := linText |lin| v
                 -- the linear term first, as in textbooks
-                let _ := linS
                 let first := if lin < 0 then "−" ++ lin1 else lin1
                 let restS := if rest == "" then "" else
                   if rest.startsWith "−" then " − " ++ (rest.drop 1).toString
                   else if rest.startsWith "- " || rest.startsWith "+ " then " " ++ rest else " + " ++ rest
-                (first ++ restS, (per.1 - cq, per.2))
-              else (H, per)
-            | none => (H, per)
-          let perTxt : Option String :=
-            if per == (0, 0) then none else
-            match Rioboo.qdExpr d per with
-            | some (neg, ce) =>
-              some ((if neg then "− " else "+ ") ++ piText (printFamiliar ce v) ++ s!"·⌊({qx} + π)/(2π)⌋")
-            | none => none
-          { base with
-            verdict := "integral"
-            display := some (substVar H tanT ++ (perTxt.map (" " ++ ·)).getD "")
-            checked := true
-            holds := s!"Holds for every real {v}."
-            notes := [s!"Where tan({half}) is undefined (cos({half}) = 0), the formula's value is its limit; " ++
-                "the ⌊…⌋ term keeps it continuous.",
-              Explain.provedShort]
-            main := some rTrigFloor
-            also := [rTrigInt] }
-        | _, _ => notShown
+                (first ++ restS, (per0.1 - cq, per0.2))
+              else (H, per0)
+            | none => (H, per0)
+          if whole then
+            if perO.isNone then notShown else
+            let perTxt : Option String :=
+              if per == (0, 0) then none else
+              match Rioboo.qdExpr d per with
+              | some (neg, ce) =>
+                some ((if neg then "− " else "+ ") ++ piText (printFamiliar ce v) ++ s!"·⌊({qx} + π)/(2π)⌋")
+              | none => none
+            { base with
+              verdict := "integral"
+              display := some (substVar H tanT ++ (perTxt.map (" " ++ ·)).getD "")
+              checked := true
+              holds := s!"Holds for every real {v}."
+              -- the ⌊…⌋ note only when the printed formula has that term (none after a collapse to a linear term)
+              notes := (if perTxt.isSome then [s!"Where tan({half}) is undefined (cos({half}) = 0), the formula's " ++
+                  "value is its limit; the ⌊…⌋ term keeps it continuous."]
+                else if (substVar H tanT).contains tanT then
+                  [s!"Where tan({half}) is undefined (cos({half}) = 0), the formula's value is its limit."]
+                else []) ++
+                [Explain.provedShort]
+              -- with a certificate, R2Q-T (its H is the printed real form); with no root sums, A6d-1b's trig_floor
+              main := some (if c.roots.isEmpty then rTrigFloor else rTrigFloorChecked)
+              also := [rTrigInt] }
+          else
+            -- real singularities (the lead, 2026-12-16): the formula on each interval, checked numerically; an
+            -- antiderivative is proved to exist on each interval (A6d-C); never "Proved in Lean" for the formula
+            let disp := substVar H tanT
+            if !DispCheck.check disp src v then
+              { notShown with plainReason := some ("This integral has an elementary antiderivative (proved in Lean), " ++
+                "but this version could not check a printed form of it.") }
+            else
+            { base with
+              verdict := "integral"
+              display := some disp
+              checked := false
+              holds := s!"Holds on each interval where tan({half}), the integrand and the formula are defined " ++
+                "(C may differ on each)."
+              notes := (if disp.any (· == '|') then ["The |…| keeps each logarithm real where its argument is negative."]
+                  else []) ++
+                [Explain.existsChecked]
+              main := some rTrigCross
+              also := [rTrigInt] }
       | _ => notShown
 
 /-- The run, before the refusals are folded into one verdict. -/
@@ -649,7 +673,7 @@ def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) (repl : Bool :
     if dim then s!"  \x1b[2m{(x.drop 2).toString}\x1b[22m\n" else x ++ "\n")
   -- every answer states where it holds and its proof status (the lead, 2026-12-16): supplied here if a path
   -- ever left them out
-  let proofLines := [Explain.provedShort, Explain.provedCompact, Explain.proved]
+  let proofLines := [Explain.provedShort, Explain.provedCompact, Explain.proved, Explain.existsChecked]
   let o := if o.verdict == "integral" && o.holds == "" then { o with holds := s!"Holds for every real {o.var}." } else o
   let o := if (o.verdict == "integral" || o.verdict == "notElementary") && !o.notes.any proofLines.contains then
     { o with notes := o.notes ++ [if o.verdict == "integral" && !o.checked then Explain.provedCompact else Explain.provedShort] }

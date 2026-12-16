@@ -81,6 +81,10 @@ def bareLogs : String := "Logs without |…| come from your integrand, and are u
 def provedShort : String := "Proved in Lean (--details for the theorem)."
 def provedCompact : String :=
   "Proved in Lean in the form shown by --details; this display rewrites it algebraically."
+/-- U4, real singularities (the lead, 2026-12-16): the existence is proved (A6d-C), the printed formula only checked
+numerically. Never "Proved in Lean" for it; certified interval versions upgrade it (ADR 0070 §14.3). -/
+def existsChecked : String :=
+  "An antiderivative is proved to exist on each interval; this formula is checked numerically."
 def gapsAt (v : String) (pts : List String) : String :=
   s!"At {v} = {pmList pts} the formula is undefined but the integral is not; take the limit there."
 def rootSumLine (deg real : Nat) (poly : String) : String :=
