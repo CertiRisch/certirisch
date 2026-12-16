@@ -553,8 +553,8 @@ PyPI's 100 MB limit applies to each wheel file (about 35 MB). The unpacked binar
 re-measured at each milestone.
 
 **The wheels.**
-- **Tags:** `py3-none-manylinux2014_x86_64` and `py3-none-macosx_11_0_arm64` at launch; others later (Linux
-  arm64, macOS x86-64, then Windows).
+- **Tags:** `py3-none-manylinux2014_x86_64`, `py3-none-manylinux2014_aarch64` (added by the lead, 2026-12-16;
+  §11.0) and `py3-none-macosx_11_0_arm64` at launch; others later (macOS x86-64, then Windows, §11.1).
 - **Contents:**
   - the stripped binary;
   - the `certirisch` Python package: a `console_scripts` launcher that `exec`s the binary and passes it the
@@ -631,6 +631,22 @@ re-measured at each milestone.
 | **Total** | **≈ 450–900** |
 
 No build-time spike is needed now (Linux runs on this machine; macOS by hand).
+
+### 11.0 Linux arm64 at launch (the lead, 2026-12-16)
+
+A third launch wheel: **`py3-none-manylinux2014_aarch64`**. Agents increasingly run in ARM Linux containers, on
+Apple Silicon and on ARM cloud machines.
+- **Build:** reuse the Linux build script unchanged (Lean ships an aarch64 Linux toolchain). Build it on an
+  hourly-rented ARM Linux machine (e.g. an AWS Graviton instance), or on a GitHub ARM runner if the build fits
+  its limits. The x86-64 build stays on the self-hosted runner (maintainer tags only).
+- **Checks:** the same as x86-64:
+  - `auditwheel show` reports manylinux2014 (glibc ≤ 2.17);
+  - the size is within PyPI's limit (the x86-64 wheel was 34.3 MB);
+  - the pipx and `uvx`/`pipx run` smoke tests (§21): the prompt appears, an answer prints, the exit codes hold,
+    and the terminal is left as it was;
+  - the pseudo-terminal test (`scripts/check_repl_tty.py`) on the built binary.
+- **Size:** the build script gains an architecture parameter (scripts +20–50 lines); the rented machine's time is
+  a few hours per release.
 
 ### 11.1 Windows (the lead, 2026-12-16)
 
@@ -842,7 +858,11 @@ complex roots of a quadratic (correct). The U3 target is
 x − ½·log|x + 1| − ¾·log(x² + 1) + ½·arctan x + C, with the line "Proved in Lean" once U3's display rewrites are
 checked. A second target (the lead, 2026-12-16): x/(x² + 2x + 5) → ½·log(x² + 2x + 5) − ½·arctan((x + 1)/2) + C. (On
 `adr70-u2r` after UT-1 the tool already prints `(1/2)·log(x² + 2x + 5) − (1/2)·arctan((1/2)·(x + 1))`, a display
-rewrite not yet checked; U3 makes it checked and prints the argument as `(x + 1)/2`.) Both go in U3's tests and in
+rewrite not yet checked; U3 makes it checked and prints the argument as `(x + 1)/2`.) A third (the lead, 2026-12-16): expand root sums whose polynomial splits into quadratics over a real quadratic field
+ℚ(√d), which R2-Q (ADR 0069) now supports: ∫ 1/(x⁴ + 1) dx → (√2/8)·log((x² + √2x + 1)/(x² − √2x + 1)) +
+(√2/4)·(arctan(√2x + 1) + arctan(√2x − 1)) + C. The Σ form stays only when that fails. Radicals are displayed in
+conventional form: coefficients as `(√2/8)` or `1/√3`, arctangent arguments with integer coefficients over `√d`
+(`1/(x³ + 1)` → `(1/√3)·arctan((2x − 1)/√3)`; done on `adr70-u2r`). All three go in U3's tests and in
 the tutorial. Until U3, an answer printed in a rewritten form says "Proved in
 Lean in the exact form shown by --details; the display here is an algebraic rewriting of it." (the lead's wording).
 
@@ -910,6 +930,9 @@ output levels, amendment 5, the gloss test; branch `adr70-u1`, not yet merged): 
 | UW: native Windows wheel (§11.1); at launch WSL with the Linux wheel, documented | post-launch | to be estimated |
 | Tab completion | post-launch | 30–60 |
 | U10 minimal SymPy bridge: `certirisch.integrate(expr, var)` (§18) | launch (the lead, 2026-12-16) | Python 250–450, Lean 40–80 |
+| UA: agent interface: one-liners, `--help` manual, stable versioned `--json`, Python API, `AGENTS.md`/`llms.txt`, agent usability test (§21) | launch (the lead, 2026-12-16) | Lean 140–270 + docs |
+| MCP server | post-launch, only if demanded (§21) | unsized |
+| WebAssembly spike (time-boxed 1–2 days); a JupyterLite/Pyodide demo only if it works (§22) | post-launch | time box |
 | U10 later: inside SymPy's `integrate()`, and certifying SymPy's `NonElementaryIntegral` results (§18) | post-launch | Python 150–300 |
 | U11: inverse trig and `abs` as input | post-launch | 300–600 |
 | The waiting animation (§16.1) | tabled, post-launch | unsized |
@@ -1136,3 +1159,114 @@ CertiRisch's classes: nothing is claimed).
 
 Order: after the minimal bridge (§18) and with or after `certify`, since the run uses it. Not scheduled; to be
 sized and signed off when taken up.
+
+## 19. Exit codes (the lead, 2026-12-16)
+
+The same in every mode (default text, `--json`, `--format=…`), and documented in `--help`:
+- **0** an antiderivative;
+- **1** proved not elementary. This is a definite result, not a failure; `--help` says so for `set -e` users
+  (`certirisch EXPR || [ $? -eq 1 ]`);
+- **2** not answered: input not read or not supported, a case the run does not answer, or an answer the chosen
+  `--format` cannot express (e.g. arctan under `--format=ascii`);
+- **64** a usage error (an unknown option, several integrands, an unknown `--format`).
+
+This replaces the earlier scheme: 0 for both verdicts, 2 for refusals, and under `--format=ascii`, 1 for anything
+but an answer. It comes from UT-2 item 3 and the Sonnet read's B4
+(`notes/findings/2026-12-16-ut2-usability.md`). The corpus harness checks it.
+
+
+## 20. Display benchmarks and reads (the lead, 2026-12-16)
+
+- **The corpus harness** (`scripts/cli_corpus_check.py`) is rerun after every U-stage. It re-verifies every
+  displayed antiderivative numerically inside its "Holds" domain and lints the output
+  (`notes/findings/2026-12-16-cli-corpus-check.md`).
+- **The textbook benchmark** (`scripts/textbook_benchmark.py`, data `corpus/textbook.json`): 55 classic
+  integrals with their conventional textbook forms.
+  - Each textbook form is itself checked numerically first.
+  - The report gives the tool's display beside the textbook form, with shape flags: `sigma`, `radical`,
+    `nested`, `exp-form`, `long`, `not reachable`. It covers shape, not only correctness.
+  - It includes the trig and root entries, such as `1/(2 + cos x)`, which are "not reachable" until U4 and U6.
+  - Rerun after every U-stage, with the harness.
+- **Persona reads:** every future read (UT sessions, the newcomer reads) also asks the reader to compare each
+  answer with what a textbook or Wolfram Alpha would show.
+- **Before launch:** the full stratified newcomer read (150–300 outputs), once U3–U6 are in.
+
+### 20.1 Scope guard for display simplification (the lead, 2026-12-16)
+
+Display simplification is bounded polish, not a computer algebra system. Only these four:
+1. clearing nested fractions;
+2. conventional radical forms (`1/√3`, `(√2/4)`, arguments such as `(2x − 1)/√3`);
+3. expanding root sums whose polynomial splits into quadratics over a real quadratic field ℚ(√d) (with R2-Q,
+   ADR 0069; §14.1's third target);
+4. recognizing cosh and sinh.
+
+**Target:** about 45 of the textbook benchmark's 55 integrals in textbook shape. Then stop, and record the rest in
+the benchmark report as "correct, not textbook shape".
+
+**Every display rewrite stays checked:** either the printed formula is read back and re-checked by the library's
+closure check, or the corpus harness and the textbook benchmark verify it numerically. No rewrite ships
+unchecked by both.
+
+**The docs say** (tutorial, U9; the bridge's documentation, U10) that SymPy users can simplify a verified result
+further with SymPy's own `simplify`, through the bridge (`certirisch.integrate` returns a SymPy expression). The
+tool's job is the verified answer, not the most compact form.
+
+## 21. Stage UA: the agent interface (the lead, 2026-12-16)
+
+**Goal:** an AI agent with only a shell and the package name can find the tool, run it, and interpret every
+answer correctly. MCP is **not** at launch: it is post-launch, and only if there is demand.
+
+**At launch:**
+1. **Zero-install one-liners**, prominent on the PyPI page and in the README: `uvx certirisch --json '…'` and
+   `pipx run certirisch --json '…'`. Their smoke tests are part of UP's.
+2. **`--help` as a complete, concise manual** an agent can rely on: the input syntax, the variable rule, the
+   reserved constants, the flags, the JSON fields, the exit codes (§19) and the verdicts' meanings. It stresses:
+   - **"not elementary" is a proof**, a definite answer (exit 1): no elementary antiderivative exists;
+   - **"not answered" carries no information** (exit 2) about whether one exists.
+
+   About 80–150 Lean lines; a test pins that every JSON field and exit code appears in `--help`.
+3. **Stable, versioned `--json`:**
+   - a `schema` number (2 today), bumped on any incompatible change;
+   - one fixed set of keys for every verdict, with `null` where a key does not apply (UT-2 item 16);
+   - the domain as data as well as words: intervals and excluded points;
+   - the field list documented in `--help` and in `docs/json-schema.md`;
+   - a test pins the key set per verdict.
+
+   About 60–120 Lean lines.
+4. **The Python API:** `certirisch.integrate(expr, var)` (§18's minimal bridge), and a string form
+   `certirisch.integrate_text("x*exp(x)")` returning the parsed JSON as a dataclass. No new parts beyond §18.
+5. **`AGENTS.md` and `llms.txt`** at the repository root and in the package's metadata. They are short, in plain
+   text: what the tool does, the one-liner, the verdicts' meanings, the exit codes, the JSON keys, and the
+   limits (what is not reachable yet, and that "not answered" is no information).
+
+**The agent usability test (UTA), before launch.** A fresh agent session with only shell access and the package
+name (no repository, no docs given) solves a few problems that need antiderivatives, for example:
+- a definite integral by the fundamental theorem;
+- "does ∫ e^(x²) have a closed form?";
+- a rational integral to be used in a later computation.
+
+It passes if the agent:
+- finds and installs or runs the tool (the one-liner);
+- reads `--help` or the JSON correctly;
+- treats "not elementary" as a proof and "not answered" as no information;
+- respects the "Holds" domain.
+
+The test is run after UA, again on the release candidate, and recorded in `notes/findings/`.
+
+**Size:** about 140–270 Lean lines, plus the docs (`AGENTS.md`, `llms.txt`, `docs/json-schema.md`) and the UTA
+session. MCP (post-launch, only if demanded): unsized.
+
+## 22. Post-launch spike: WebAssembly (the lead, 2026-12-16)
+
+Time-boxed to about 1–2 days, after launch.
+- **First goal:** compile the `certirisch` tool to WebAssembly (with lasm or lean2wasm, whichever builds this
+  toolchain, Lean 4.35) and run a few integrals under Node.js, e.g. the tutorial's examples and three
+  benchmark entries.
+- **Measure:** the `.wasm` size, raw and compressed (gzip and brotli); peak memory; the time per query against
+  the native binary's (startup about 30 ms; 0.25–1.3 ms per query in the REPL).
+- **Report blockers:** the Lean runtime (threads, tasks, stack depth), GMP (big integers; the native build links
+  it statically), libuv (I/O), `mmap` (`.olean` loading is not needed for an executable, but check), and the
+  executable's size.
+- **Only if it works:** plan a JupyterLite/Pyodide demo page that calls it alongside SymPy (the bridge, §18).
+- Not sized beyond the time box; the result goes in `notes/findings/`.
+

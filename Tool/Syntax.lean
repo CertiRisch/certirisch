@@ -472,6 +472,15 @@ partial def pr (abs : Expr → Bool) (e : Expr) (ctx : Nat) (disp : Bool := fals
   | .mul (.mul (.rat q) a) (.inv b) =>
     if disp && q < 0 then pr abs (.neg (.mul (if q = -1 then a else .mul (.rat (-q)) a) (.inv b))) ctx disp v
     else wrap 2 s!"{pr abs (.mul (.rat q) a) 2 disp v}/{prDen b}"
+  -- display only: a rational times √d in conventional form: `(√2/8)`, `1/√3`, `13/(7√7)` (the lead, 2026-12-16)
+  | .mul (.rat q) (.exp (.mul (.rat h) (.log (.rat d)))) =>
+    if disp && h = 1 / 2 && 0 < q && d.den = 1 && 0 < d then
+      let r := s!"sqrt({d.num})"
+      let dn := d.num.natAbs
+      if q.den == dn then (if q.num = 1 then s!"(1/{r})" else s!"({q.num}/{r})")
+      else
+        (if q.den = 1 then s!"{q.num}*{r}" else s!"({if q.num = 1 then r else s!"{q.num}*{r}"}/{q.den})")
+    else wrap 2 s!"{pr abs (.rat q) 2 disp v}*{pr abs (.exp (.mul (.rat h) (.log (.rat d)))) 3 disp v}"
   | .mul a (.inv b) => wrap 2 s!"{pr abs a 2 disp v}/{prDen b}"
   -- display only: a negative rational factor as a minus sign, and a factor 1 left out
   | .mul (.rat q) a =>

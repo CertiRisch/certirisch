@@ -4,6 +4,7 @@ import Tool.Explain
 import Tool.Conditions
 import Tool.Display
 import Tool.RootSums
+import Tool.Hyperbolic
 import Tool.BuildInfo
 import Lean.Data.Json
 
@@ -163,6 +164,12 @@ def formulaGaps (w : Where) (args : List Expr) : Option (List ℚ) := do
     pts := pts ++ rs.filter fun t => w.inside t && !w.points.contains t
   pure (pts.dedup.mergeSort (· ≤ ·))
 
+/-- A printed formula read back in the variable `v`. -/
+def readIn (t v : String) : Option Expr :=
+  match analyze s!"{t} d{v}" with
+  | .ok i => some i.lowered.expr
+  | .error _ => none
+
 /-- The `integral` outcome. -/
 def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f) :
     Outcome :=
@@ -242,6 +249,27 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
       ["integrateC did not accept the printed antiderivative: display only"] else []) ++
     (if absArgs.isEmpty then [] else
       ["log|u| is the real form (realForm_cross_unconditional); the checked form uses log u"])
+  -- cosh/sinh (§20.1): only for a hyperbolic integrand, and kept only if the rewritten text passes the closure check
+  let hyp := ["sinh(", "cosh(", "tanh(", "coth(", "sech(", "csch("].any fun f =>
+    ((base.integrand.getD "").splitOn f).length > 1
+  let hypText : Option String := if hyp && exprOnly && absArgs.isEmpty then Hyperbolic.rewrite G v else none
+  let hypChecked : Option (String × ℚ) := hypText.bind fun t => (closure e (if v = "x" then t else t)).map (t, ·)
+  match hypChecked with
+  | some (t, x₁) =>
+    { base with
+      verdict := "integral", display := some t, answer := some t, checked := true, sample := some x₁,
+      -- the expression re-checked is the rewritten text's own (`:as ascii` reads back to it)
+      answerExpr := some ((readIn t v).getD G), asciiForm := some t, notes := [Explain.provedShort], holds := w.line v,
+      main := some rExprInt,
+      also := [{ rCross with cond := s!"{condTxt}; {gapCond}" },
+               { rCrossInt with cond := "for a, b in such an interval (values of definite integrals: a later version)" }],
+      caveats := ["the display writes the certificate's exponentials as cosh and sinh; the printed text was read back and re-checked"],
+      certificate := Json.mkObj [("tower", Json.arr (towerJson T g).toArray),
+        ("non_log_part", Json.str (printExpr (toExpr n g c.v))),
+        ("log_terms", Json.arr (c.logs.map fun (q, u) =>
+          Json.arr #[Json.str (toString q), Json.str (printExpr (toExpr n g u))]).toArray),
+        ("root_sum_terms", Json.arr ((c.roots.map (rootSumText g)).map Json.str).toArray)] }
+  | none =>
   { base with
     verdict := "integral"
     display := some (join0 true shown0)

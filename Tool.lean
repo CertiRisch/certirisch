@@ -6,6 +6,7 @@ import Tool.RealRoots
 import Tool.Conditions
 import Tool.Display
 import Tool.RootSums
+import Tool.Hyperbolic
 import Tool.Run
 import Tool.BuildInfo
 import Tool.Coverage

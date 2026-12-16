@@ -15,8 +15,8 @@ import Tool.Tutorial
 One integrand: integrates `EXPR` (ordinary notation) with respect to its variable. By default it prints a plain
 answer with one explanation line per non-obvious feature (ADR 0070 §9); `--details` adds the covering theorems,
 the readings and the checked form; `--json` prints everything as one JSON object. Exit code 0 when the run gave a
-verdict (`integral` or `notElementary`), 2 when it does not answer (`notAnswered`, with the reason: input it
-cannot read, input this version does not support, or a case it does not answer). `--format=ascii` prints only the antiderivative, in the form the parser reads back, on standard
+antiderivative, 1 for a proof that none is elementary (a definite result), 2 when it does not answer
+(`notAnswered`), 64 for a usage error; the same with `--json` and `--format` (the lead, 2026-12-16). `--format=ascii` prints only the antiderivative, in the form the parser reads back, on standard
 output (the explanation and conditions on standard error); a `notElementary` or a refusal prints nothing on
 standard output and exits 1.
 
@@ -33,7 +33,11 @@ def usage : String :=
   "usage: certirisch [--details | --json] [--ascii] EXPR\n" ++
   "       certirisch --format=ascii EXPR\n" ++
   "       certirisch            (no EXPR: the interactive prompt; --no-banner, --no-history, --history-file PATH)\n" ++
-  "       certirisch --version | --coverage-markdown | --help\n" ++ Explain.examples
+  "       certirisch --version | --coverage-markdown | --help\n" ++
+  "Exit codes (the same with --json and --format): 0 an antiderivative; 1 proved not elementary, a definite\n" ++
+  "result and not a failure (with `set -e`, test for it: `certirisch EXPR || [ $? -eq 1 ]`); 2 not answered (input\n" ++
+  "not read or not supported, or an answer the chosen --format cannot express); 64 a usage error.\n" ++
+  Explain.examples
 
 structure Opts where
   details : Bool := false
@@ -72,8 +76,15 @@ def getEnvF (keys : List String) : IO (String → Option String) := do
     if let some v ← IO.getEnv k then env := (k, v) :: env
   return fun k => env.lookup k
 
+/-- The exit codes (the lead, 2026-12-16), the same in every mode: 0 an antiderivative, 1 proved not elementary (a
+definite result, not a failure), 2 not answered, 64 a usage error. -/
 def exitCode (o : Outcome) : UInt32 :=
-  if o.verdict == "notAnswered" then 2 else 0
+  match o.verdict with
+  | "integral" => 0
+  | "notElementary" => 1
+  | _ => 2
+
+def usageError : UInt32 := 64
 
 /-- One integrand on the command line. -/
 def oneShot (opts : Opts) (st : Display.Style) (s : String) : IO UInt32 := do
@@ -89,14 +100,14 @@ def oneShot (opts : Opts) (st : Display.Style) (s : String) : IO UInt32 := do
       return 0
     | "integral", none =>
       IO.eprintln ("This answer contains arctan or a sum over the roots of a polynomial, which the input syntax cannot " ++
-        "express; run without --format to see it.")
-      return 1
+        "express; run without --format to see it. (Not answered in this format: exit code 2.)")
+      return 2
     | _, _ =>
       IO.eprint (o.toText .ascii)
-      return 1
+      return exitCode o
   | some f =>
     IO.eprintln s!"--format={f} comes in a later version; --format=ascii works now."
-    return 2
+    return usageError
   | none =>
     let dim := (← (← IO.getStdout).isTty) && (← IO.getEnv "NO_COLOR").isNone && (← IO.getEnv "TERM") != some "dumb"
     IO.print (if opts.json then o.toJson.pretty ++ "\n" else if opts.details then o.toDetails st
@@ -167,7 +178,7 @@ def main (args : List String) : IO UInt32 := do
   let st ← if opts.ascii then pure .ascii else Display.styleFromEnv
   if !opts.bad.isEmpty then
     IO.eprintln s!"unknown option {", ".intercalate opts.bad}\n{usage}"
-    return 2
+    return usageError
   if opts.help then IO.println usage; return 0
   if opts.version then
     -- without the banner's leading `∫` (UT-1, G26)
@@ -177,4 +188,4 @@ def main (args : List String) : IO UInt32 := do
   match opts.exprs with
   | [s] => oneShot opts st s
   | [] => repl opts st
-  | _ => IO.eprintln ("Give one integrand, in quotes: certirisch '1/(x^2 - 1)'.\n" ++ usage); return 2
+  | _ => IO.eprintln ("Give one integrand, in quotes: certirisch '1/(x^2 - 1)'.\n" ++ usage); return usageError

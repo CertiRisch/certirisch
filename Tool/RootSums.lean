@@ -1,5 +1,6 @@
 import Tool.Answer
 import Tool.RealRoots
+import Tool.Conditions
 import Risch.Fac.Defs
 
 /-!
@@ -178,10 +179,28 @@ def expand (g : Array Expr) (rs : RootSumX n) : Expanded := Id.run do
           let coefE : Option Expr :=
             if e = 1 then (if k = 1 then none else some (.rat k)) else
             some (if k = 1 then sqrtE e else .mul (.rat k) (sqrtE e))
-          -- `P/(√e·|c|) = (√e/(e·|c|))·P`
+          -- `P/(√e·|c|)`, written with integer coefficients over `L·√e` when `P` is a polynomial in the variable
+          -- (`(2x − 1)/√3`; the lead, 2026-12-16), else as `(√e/(e·|c|))·P`
           let Pe := toExpr n g P
-          let arg : Expr := if e = 1 then (if |c| = 1 then Pe else .mul (.rat (1 / |c|)) Pe)
-            else .mul (.mul (.rat (1 / (e * |c|))) (sqrtE e)) Pe
+          let arg : Expr := match ratFn Pe with
+            | some (pp, 1) =>
+              let cs := (List.range (pp.natDegree + 1)).map fun i => pp.coeff i / |c|
+              let L : ℕ := cs.foldl (fun a (x : ℚ) => Nat.lcm a x.den) 1
+              let G : ℕ := cs.foldl (fun a (x : ℚ) => Nat.gcd a (x * (L : ℚ)).num.natAbs) 0
+              let G := if G = 0 then 1 else G
+              -- `P/|c| = (G/L)·N` with `N` primitive; the argument is `G·N/(L·√e)`
+              let N : Poly ℚ := ((List.range cs.length).map fun i =>
+                CompPoly.CPolynomial.C (cs[i]! * (L : ℚ)) * CompPoly.CPolynomial.X ^ i).sum
+              let Ne := polyE ratCoef .x N
+              let den : Option Expr :=
+                if e = 1 then (if L = 1 then none else some (.rat L))
+                else some (if L = 1 then sqrtE e else .mul (.rat L) (sqrtE e))
+              match den with
+              | none => Ne
+              | some d => .mul Ne (.inv d)
+            | _ =>
+              if e = 1 then (if |c| = 1 then Pe else .mul (.rat (1 / |c|)) Pe)
+              else .mul (.mul (.rat (1 / (e * |c|))) (sqrtE e)) Pe
           out := { out with atans := out.atans ++ [{ neg := c < 0, coef := coefE, arg := arg }] }
         | _ =>
           out := { out with compact := out.compact ++ [compactOf g rs F] }

@@ -13,7 +13,7 @@ three ways: --json, the default text (UTF-8), and the ASCII fallback (LANG=C). T
    - jargon and development references in the default text (ADR, stage names, file names, internal words);
    - always-true conditions in "Holds for" (a clause `u ≠ 0` or `u > 0` that held at every grid point);
    - separators (a ';' in "Holds for"; clauses are joined with ' and ');
-   - exit codes (0 for integral and notElementary, 2 for notAnswered) against the JSON verdict;
+   - exit codes (0 integral, 1 notElementary, 2 notAnswered; the same in every mode) against the JSON verdict;
    - "Read as" fidelity: the ASCII "Read as" text parsed by SymPy agrees numerically with the input.
 
 Negative controls (run first, with --controls-only to run them alone): a wrong antiderivative is rejected by the
@@ -275,7 +275,7 @@ def check_one(binary, ident, expr, limit, seed):
     v = j.get("verdict")
     rec["verdict"] = v
     # exit codes
-    want = 0 if v in ("integral", "notElementary") else 2
+    want = {"integral": 0, "notElementary": 1}.get(v, 2)
     for mode in ("json", "text", "ascii"):
         if r[mode]["rc"] != want:
             rec["fails"].append(f"exit code {r[mode]['rc']} for {v} ({mode})")
