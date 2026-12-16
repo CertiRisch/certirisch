@@ -903,6 +903,58 @@ it.", which wrapped with an orphan word at 100 columns). It will become "Proved 
 **The check scripts read wrapped text:** `cli_corpus_check.unwrap` rejoins a wrapped answer and its "Holds" line.
 Its controls: a wrapped sample is rejoined, and two separate notes are not.
 
+### 14.3 U4: trigonometric input (draft, 2026-12-16; built on `adr70-u4`, not signed off)
+
+**Input.** `sin`, `cos`, `tan`, `cot`, `sec` and `csc` of a rational multiple of `x`, combined with + − × ÷ and
+integer powers. They are written over `ℚ(i)` with `sin a = (e^{ia} − e^{−ia})/(2i)` and
+`cos a = (e^{ia} + e^{−ia})/2`; the others are quotients of these. The result goes to the library's trig route,
+`routeTrig3` with no producers (Tool/Trig.lean). Other inputs with trig functions (`x·sin x`, `exp(sin x)`, symbolic
+constants) are refused, with the scope sentence.
+
+**Answers printed today.** The answer is printed when the route's answer is the direct one on a rational `e_t`
+(`o.n = 0`, `q > 0`) whose real form holds on all of `ℝ`. That means one of:
+- an accepted whole-line Rioboo certificate;
+- no root sums, and the answer holds for every real `t`.
+
+It is printed as `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`. `P/π` is read off the certified form's arctangents: each
+`c·arctan(P_k)` contributes `c·oddSign(P_k)`.
+
+**Display rewrites.**
+- `c·arctan(tan(qx/2)) + c·π·⌊…⌋` is written `c·qx/2`. This is exact:
+  `arctan(tan y) + π·⌊(2y + π)/(2π)⌋ = y` where `cos y ≠ 0`.
+- A rational part `N(t)/(c·(1 + t²)^k)` with `deg N ≤ 2k` is written back as a combination of `cos(r·qx)` and
+  `sin(r·qx)` (Tool/TrigBack.lean). The rewrite is exact, and it is checked numerically at six points before it is
+  used.
+
+**Results:**
+- `1/(2 + cos x)` → `(2/√3)·arctan(tan(x/2)/√3) + (2π/√3)·⌊(x + π)/(2π)⌋` (the lead's target);
+- `sin²x` → `x/2 − (1/4)·sin(2x)`;
+- `cos⁴x` → `3x/8 + (1/4)·sin(2x) + (1/32)·sin(4x)`;
+- `cos x` → `sin(x)`.
+
+**Citation.** The build cites `Risch.Analytic.A6r.trig_floor`. It should cite
+`Risch.Analytic.A6r.trig_floor_checked` (ADR 0069 R2Q-T, signed off 2026-12-16). That theorem composes `trig_floor`
+with the accepted certificate, so its `H` is exactly the printed real form, and it states `P`'s formula. To change
+after the `adr70-u3` gate. For answers with no root sums (no certificate), `trig_floor` with the rational `H` is the
+reading.
+
+**Not printed yet: integrands with real singularities** (`tan x`, `sec x`, `1/(1 + sin x)`). The route proves an
+elementary antiderivative exists, and the tool says so ("not printed in this version"). The interval readings on
+`main` are:
+- `Risch.Analytic.A6d.trig_cross_of_hyps` (A6d-C): on any open interval, some antiderivative agrees with the real
+  form off the excluded points. This is an existence form; it says nothing about the printed formula's arguments.
+- `trig_pullback` (A6d-P): the pointwise identity.
+
+Printing `H(tan(qx/2))` with "Holds on each interval between …" needs either an interval-wise checked certificate
+(the analytic session's planned half-line and interval extensions) or the lead's decision to print with the
+existence reading. **Decision for the lead.**
+
+**Open.**
+- A rational part whose denominator is not a power of `1 + t²` (e.g. `1/(2 + cos x)²`) stays in `tan(qx/2)`.
+- Tutorial example.
+- Rerun the corpus check and the textbook benchmark (the trig rows were "not reachable").
+- `coverage.json`'s "Coming soon: trig" line, once U4 lands.
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and
