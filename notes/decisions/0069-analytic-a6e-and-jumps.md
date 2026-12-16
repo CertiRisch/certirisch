@@ -2894,3 +2894,14 @@ Stop rule **2,520**. Order after A6e-2 (or before it, if the tool's need comes f
 
 U1, U2, U3; the new trust-base items of §25.4; the statements R2Q-B, T-I, T-X; the stop rule 2,520; and the order
 relative to A6e-2.
+
+### 25.8 Sign-off of §24 and §25 (lead, 2026-12-16, verbatim)
+
+> §25 first, then §24.
+> §25 signed off: U1 (include T-X), U2 (direct answers only), U3 (q > 0); trust-base items in §25.4 (Möbius map,
+> checkPosB, checkNzB, checkCondB, RiobooCertQB, checkRiobooQB); statements R2Q-B, T-I, T-X; stop rule 2,520. Bring the
+> checker diff before merging; tell the main session when it lands (U4).
+> §24 signed off: D1 (.g0 only; record siblings g0x/g0f/g0k as later), D2 (real form), D3 (between chart points);
+> statements A6e-2-F, -R, -T; stop rule 2,720.
+
+**Recorded as later (D1):** A6e-2 for the sibling routes `g0x`, `g0f`, `g0k` (AC-2b has their germ forms).
