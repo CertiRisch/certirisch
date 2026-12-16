@@ -128,7 +128,7 @@ as a synthetic path). `scripts/ci_local/docs_only.sh` does not count a PDF delet
     source at the release tag and the build instructions allow relinking with a modified GMP (LGPL-3.0 §4).
     **Check that statement before publishing.**
   - **The bundled notices are complete:** CertiRisch (Apache-2.0), the Lean 4 runtime and Batteries
-    (Apache-2.0), Mathlib (Apache-2.0), CompPoly (licence to be confirmed), libuv (MIT), linenoise (BSD-2-Clause),
+    (Apache-2.0), Mathlib (Apache-2.0), CompPoly (Apache-2.0; confirmed from its `LICENSE`, 2026-12-16), libuv (MIT),
     SymPy and mpmath (BSD-3-Clause).
   - **The logo and avatar** (`assets/`). **Closed 2026-12-15 (the lead):** AI-generated with Google Gemini (Nano
     Banana), then cropped. Under current US law, purely AI-generated images are not copyrightable, so they are
