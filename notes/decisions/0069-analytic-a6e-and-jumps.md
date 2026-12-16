@@ -1467,3 +1467,108 @@ The file now takes 51.4 s / 8.5 GB (was 17.1 s / 8.0 GB; budget 300 s / 12,000 M
 Statement check: pins of `EAlong`, `RAlong`, copies of the twelve statements, 3 controls (the withdrawn pointwise
 claim as a pin perturbation, `RAlong` without its real-value clause, a binder change), path pins
 (`stmt_a6e1e_apply.py`).
+
+## 20. R2-Q: Rioboo certificates over quadratic fields: design (2026-12-16), for sign-off (trust base)
+
+The lead (2026-12-15): "After A6e-1: build R2-Q (quadratic fields, roots in ℚ(i, √d)) from ADR 0069's later list.
+It's now wanted for release: the friendly tool's flagship example 1/(2+cos x) has roots ±i/√3, and R2-Q lets its
+continuous form and definite integrals print as checked output. Bring the certificate extension for sign-off as usual
+(trust base)." A6e-1 landed (`9816dcef`, record `d1957b65`).
+
+### 20.1 What the survey found
+
+- **Every target is in `ℚ(√−3)`.** The three corpus entries §14.1 lists (R-log-511: `R = z² + 1/3`; -513:
+  `z² − z + 1/3`; -514) and the two that also need R2-G (R-exp-803: `z² + z/3 + 1/9`; R-log-166: `z² − z + 1`) have
+  their non-real roots in `ℚ(√−3)` (`corpus-r2.out`). So does the flagship: `toTrig` turns `1/(2 + cos x)` into
+  `e_t = 2/(t² + 3)` on `ℚ(t)`, whose run answers `v = 0`, no logs, one root sum `R = z² + 1/3`, `S = x + 3z`
+  (`Test/Kernel/Adr66Trig.lean`, `ctlT_ok`).
+- **The roots are `a + b·√−d` with `a, b ∈ ℚ`.** Then `S(α, x) = A + i·√d·B′` with `A, B′ ∈ ℚ[x]` (even powers of
+  `b√d·i` are rational, odd ones `√d·i` times a rational), so the checker can **compute** `A` and `B′` as R2 computes
+  `A`, `B` (rule 9c), and `A² + B² = A² + d·B′² ∈ ℚ[x]`: R2's interval check is unchanged.
+- **The chain needs `√d` in its polynomials.** For the flagship, `LogToAtan(A, √3·B′)` divides at once:
+  `P = A/(√3·B′) = (x + 3a)/(3√3·b)`, so `arctan` arguments lie in `ℚ(√d)[x]`. A chain witness over `ℚ(√d)[x]`, with
+  polynomials as pairs `(p, q) ↦ p + q√d` and the checker comparing products of pairs, keeps "multiply and compare"
+  (no gcd).
+- **The flagship needs the whole line, not an interval.** Its continuous form `floorForm H Lm (Lp − Lm) q` (A6d-1b,
+  `trig_floor`) needs `H` an antiderivative of `realValAt · e_t` on **all of `ℝ`**; its definite integrals over any
+  `[a, b]` and its period integral `2π/√3` follow from `trig_floor` and I-R. Today `path_floor_period` supplies the
+  chain by hand (`Psr`, `chain_r`) and the conditions by hand (`etCos_cond`): a stand-in. R2's certificate covers a
+  rational interval `[l, u]` only, and a trig substitution's endpoints `tan(a/2)` are not rational, so the flagship
+  needs a whole-line variant.
+
+### 20.2 Proposed certificate language and checkers (additive: R2's signed checker unchanged)
+
+**(Q1) `ℚ(√−d)` arithmetic.** A pair `(a, b)` denotes `a + b√d·i` (`d > 0` rational; `d = 1` is R2's `ℚ(i)`).
+`dmul d`, `dpow d`, `dEval d R u` (R2's `gmul`, `gpow`, `gEval` with `i² = −1` replaced by `(√d·i)² = −d`).
+`checkRootsQ d R rts`: R2's `checkRoots` with `dEval d`: the listed pairs are distinct, `deg R` many, roots of `R`.
+Soundness: `rootsC rs = (rts.map (toCd d)).toFinset` (distinct pairs give distinct complex numbers because `√d ≠ 0`).
+
+**(Q2) Chains over `ℚ(√d)[x]`.** `ChainWQ` as R2's `ChainW` with every polynomial a pair `(p, q)` of `Poly ℚ`;
+`checkChainQ d` compares products in `ℚ(√d)[x]` (pair arithmetic, `√d² = d`). Soundness: `RiobooChain (toRd d A)
+(toRd d B) (Ps.map (toRd d))` with `toRd d (p, q) = toR p + √d·toR q` (R-C's shape, over `ℝ[X]`).
+
+**(Q3) The interval certificate `RiobooCertQ`.** R2's `RiobooCert` with `d : ℚ`, roots in `ℚ(√−d)`, chains
+`ChainWQ`, and `A`, `B′` computed (`partAQ`, `partBQ`); the nonvanishing polynomials are `A² + d·B′²` (non-real `α`,
+`b ≠ 0`), `A` (real `α`), `v`'s denominator and the log arguments, checked on R2's subdivision of `[l, u]` with
+`l < a, b < u`, together with `e`'s conditions (`checkRealAt`): R2's interval layer, unchanged. Checker
+`checkRiobooQ`, statement **R2Q-I** `integrateExpr_definiteQ` (R2-I's shape: `∫_a^b realValAt · e` = the real form
+with `θ_α = −Σ arctan P(g t)`, `P` read in `ℝ[X]` through `toRd d`).
+
+**(Q4) The whole-line certificate `RiobooCertQL`** (the flagship). Instead of a subdivision, for `o.n = 0` answers
+with `x` as the generator:
+- for every polynomial that must not vanish, a **positivity witness on `ℝ`**: `p = c + Σ wᵢ·sᵢ²` with `c > 0`,
+  `wᵢ ≥ 0` rationals and `sᵢ ∈ ℚ[x]` (checked by multiplying out and comparing; exists for every polynomial positive on
+  `ℝ` (that a weighted sum of squares over `ℚ` always exists is Pourchet's theorem, 1971: cited from memory, unverified; the checker does not depend on it, only the producer's completeness does); up to sign for negative ones;
+- for `e`'s conditions on `ℝ`: each condition's expression is read as a polynomial by a small evaluator
+  `polyOf : Expr → Option (Poly ℚ)` (`x`, rationals, `+`, `·`, `−`, natural powers; `none` otherwise), with
+  `realValAt t a = evalR (polyOf a) t`, and that polynomial gets a positivity witness (`nonzero`); a condition the
+  evaluator cannot read is a refusal (no claim).
+Statements: **R2Q-L** `integrateExpr_lineQ`: an accepted `RiobooCertQL` gives `H = realForm …` with
+`HasDerivAt H (realValAt t e) t` for **every** `t : ℝ` (R-F on `ℝ`, no excluded point), its limits `Lm`, `Lp` at
+`∓∞` with `Lp − Lm` = I-R's value; **R2Q-T** `trig_floor_checked` (composition with A6d-1b and item 1, statements
+only, no new trust): for `routeTrig3`'s `direct` answer and an accepted `RiobooCertQL` on `e_t`, the continuous form
+`floorForm H Lm (Lp − Lm) q` is an antiderivative of the trig integrand on `ℝ`, every `∫_a^b` is its difference, and
+every period integral is `π·Σ Im α·Σ oddSign` (I-T, I-R), all with `H` read off the certificate.
+
+### 20.3 Rule 9c, forgeries, controls (trust base)
+
+Witnesses only: `d`, the roots, the chains, the subdivision, the positivity witnesses. Problem data computed by the
+checker: `R`, `S`, `A`, `B′`, the nonvanishing polynomials, `e`'s conditions and their polynomials. Planned adversarial
+forgeries (rule 9b), each a permanent test: `d ≤ 0`; a root listed twice; a non-root; a real root listed as non-real
+(`b ≠ 0` with `b√d` real part); `d` a perfect square with roots written two ways; a chain step over `ℚ(√d)` with
+`G = 0`, or correct over `ℚ` but wrong in the `√d` part; a positivity witness with `c = 0`, a negative weight, or an
+identity off in one coefficient; `polyOf` on an expression with an inverse (refused); the flagship's honest certificate
+with `d = 1` (its roots are not in `ℚ(i)`: rejected). Honest-input controls: Bronstein's example (R2's, `d = 1`),
+the flagship, R-log-511/-513/-514.
+
+### 20.4 Size
+
+| piece | lines |
+|---|---|
+| (Q1) `ℚ(√−d)` arithmetic, `checkRootsQ`, soundness | 250–450 |
+| (Q2) `ChainWQ`, `checkChainQ`, soundness | 250–450 |
+| (Q3) `RiobooCertQ`, `checkRiobooQ`, R2Q-I (R2-I's proof generalized) | 350–650 |
+| (Q4) positivity witnesses, `polyOf`, `RiobooCertQL`, R2Q-L | 400–750 |
+| R2Q-T (composition with A6d-1b, item 1) | 150–300 |
+| producer (Python, untrusted): roots in `ℚ(√−d)`, chains over `ℚ(√d)`, SOS by completing squares | 200–400 |
+| tests: forgeries, controls, the flagship and corpus runs, kernel measurement | 500–900 |
+| statement check and script rows | 400–600 |
+| **R2-Q** | **2,500–4,500** |
+
+§14.1's 500–900 was (Q1)–(Q3) without tests, statement check or the whole line; the flagship needs (Q4) and R2Q-T.
+Corpus reach (checklist 9) is measured at the build through `checkRiobooQ` itself, not claimed here: expected +3
+(R-log-511, -513, -514).
+
+### 20.5 Decisions for the lead
+
+1. **Additive (recommended) or generalizing.** New types and checkers beside R2's (R2's signed checker and R2-I
+   untouched; R2 is the `d = 1` case and could later be retired by a separate change), or generalize R2's `RiobooCert`
+   in place (one checker, but a change to signed trust-base code and R2-I's statement).
+2. **The whole line (Q4).** Include it (recommended: the flagship's continuous form and period need `H` on all of
+   `ℝ`; without it only interval integrals of `e_t` in `t` are checked, not the flagship's `floorForm` in `x`), or
+   defer it.
+3. **Positivity on `ℝ`:** weighted sums of squares (recommended: multiplication only, kernel-cheap, an existence
+   theorem behind the producer), or Sturm sequences with witnesses (also locates roots; more code, §10.2 (iii)).
+4. **Scope of `polyOf`:** polynomial expressions only (recommended; the flagship's and the trig route's rational
+   `e_t` have polynomial denominators), refusing anything else.
+5. **Stop rule:** upper + 15% = 5,175.
