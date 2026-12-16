@@ -1213,6 +1213,10 @@ entry.
   section (`omit [PerfectField K] in`, or a section of its own); then delete `ApproxF.lean` and point G2's proofs at
   `Risch.GC.K`'s lemmas (a rename: `AF.ev` → `ev`, etc.).
 - **Found by:** ADR 0065 amendment D's G2 build (2026-12-15, `notes/decisions/0065-amendment-D-places.md` §10).
+- **Closed (2026-12-16, branch `adr65-approxf`):** the fix landed on `main` as `219de53f` (the series section of
+  `Series.lean` is characteristic-free again); `ApproxF.lean` is deleted and `PlaceProdP.lean` imports
+  `Risch.GC.K.Series` and names `Risch.GC.K`'s lemmas in place of `AF.`'s (38 references; the copy's text matched
+  `Series.lean`'s section, which also has `lget_map_range_ge` and `approx_congr`). No statement changed.
 
 ## 50. C4's residue readings at infinity can fail for lack of precision; nothing ties the ∞ fibre's precision to the integrand
 
