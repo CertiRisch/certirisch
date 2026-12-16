@@ -1,7 +1,11 @@
 # ADR 0065, amendment E: G4, a smaller residue-field generator (known-debt 45), verify and fall back
 
-- **Status:** **draft v1 (2026-12-15), for the lead's sign-off before building. Nothing is built.** The prototype
-  (§3) changes the picture in two ways, so §9 asks for a decision rather than a straight sign-off:
+- **Status:** **filed design, not built.** The lead chose E-(b) (2026-12-15), verbatim: "Agree with (b): don't build
+  G4 now. Merge amendment E docs-only as a filed design (status: not built). Next, the cheap experiment: rerun the
+  transport and checkFibreK on the degree-10 fibre at lower precision to see how loose the current bound is, a few
+  light runs, no code, and report whether a tighter, provably sufficient bound could be worth an amendment." The
+  experiment's result is reported separately. Draft v1 (2026-12-15) had asked for this decision rather than a straight
+  sign-off, because the prototype (§3) changed the picture in two ways:
   - the LLL alone does not find a smaller generator; it needs an order that is maximal at a few primes (a Round 2 over
     `ℤ`), which the plan did not include (§3.2–§3.3);
   - a smaller generator makes the degree-10 fibre about **2× faster** (242 s → 117 s for places, transport and check;
