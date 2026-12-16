@@ -2138,9 +2138,9 @@ recorded in `sources/SOURCES.md`.
     who proves only the ℤ case. See the next item.
   - The Pohst–Zassenhaus attribution was not checked in their own book.
   - The "unverified, not read" wording of the G1b build record is kept as history.
-- **Not yet changed: lemma-map row RISCH-164.** It still says "Cohen, GTM 138: *unverified*, not read".
-  `notes/lemma-map.md` is read by `check_lemma_map.py`, so editing it is not documentation-only. The row
-  should be updated to cite Theorem 6.1.3, p. 298, at the next merge that goes through the gate.
+- **Lemma-map row RISCH-164 updated** (2026-12-16, with ADR 0065 amendment F's build, the next gated merge): its
+  source cell now cites Cohen's Theorem 6.1.3, p. 298 (checked, ℤ form; background only) and says Pohst–Zassenhaus
+  was not checked. Until then it said "Cohen, GTM 138: *unverified*, not read".
 - **Totality rests on the Lean proofs; Cohen is background only** (the lead, 2026-12-15: check whether any
   Lean theorem depends on the `ℚ[x]` converse, or whether proved results cover totality). Checked on `main`
   (merge `05b9d446`), by reading the statements and searching `Risch/`:
