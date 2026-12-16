@@ -26,6 +26,13 @@ lemma redMC_one {c : MaxCert ℚ} {c' : MaxCert (ZMod q)} (h : redMC q c = some 
   subst h
   assumption
 
+lemma redMC_w {c : MaxCert ℚ} {c' : MaxCert (ZMod q)} (h : redMC q c = some c') : redP q c.w = some c'.w := by
+  unfold redMC at h
+  repeat (first | (rw [Option.bind_eq_some_iff] at h; obtain ⟨_, _, h⟩ := h) | (rw [Option.bind_eq_bind] at h))
+  simp only [Option.pure_def, Option.some.injEq] at h
+  subst h
+  assumption
+
 lemma lget_rcL (l : List (Poly ℚ)) (j : ℕ) : lget (rcL q l) j = rc q (lget l j) := by
   simp only [lget, rcL, List.getD_eq_getElem?_getD, List.getElem?_map]
   cases l[j]? <;> simp [rc_zero]
@@ -37,7 +44,8 @@ theorem red_cert_inf (hg : goodRedC q C B mc Bi mci δ = true) :
     ∃ mc' mci' : MaxCert (Kbar q),
       AC.checkAccept (redCurve q C) (redBasis q B) mc' (redBasis q Bi) mci' δ = true ∧
       (∀ i j k : ℕ, tp (m3 mci' i j k) = redK q (tp (m3 mci i j k))) ∧
-      (∀ j, tp (lget mci'.one j) = redK q (tp (lget mci.one j))) ∧ IL q mci.one := by
+      (∀ j, tp (lget mci'.one j) = redK q (tp (lget mci.one j))) ∧ IL q mci.one ∧
+      tp mci'.w = redK q (tp mci.w) ∧ IntP q (tp mci.w) := by
   have hI := goodRedC_integral q hg
   unfold goodRedC at hg
   rcases hC : redC q C with _ | C' <;> rcases hB : redB q B with _ | B' <;> rcases hmc : redMC q mc with _ | mc'' <;>
@@ -51,8 +59,11 @@ theorem red_cert_inf (hg : goodRedC q C B mc Bi mci δ = true) :
   have hIone : IL q mci.one := IL_of_redL q hone
   have hone'' : mci''.one = rcL q mci.one := by
     rw [redL_eq q hIone] at hone; exact (Option.some.inj hone).symm
+  have hw := redMC_w q hmci
+  have hIw : mci.w ∈ PI q := mem_PI_of_redP q hw
+  have hw'' : mci''.w = rc q mci.w := by rw [redP_eq q hIw] at hw; exact (Option.some.inj hw).symm
   refine ⟨CM.mapMC (algebraMap (ZMod q) (Kbar q)) mc'', CM.mapMC (algebraMap (ZMod q) (Kbar q)) mci'', ?_, ?_, ?_,
-    hIone⟩
+    hIone, ?_, fun k => coeff_mem_of_PI q hIw k⟩
   · simp only [redCurve, redBasis, hC, hB, hBi]
     rw [AC.checkAccept_map]; exact hg
   · intro i j k
@@ -60,6 +71,8 @@ theorem red_cert_inf (hg : goodRedC q C B mc Bi mci δ = true) :
   · intro j
     rw [show (CM.mapMC (algebraMap (ZMod q) (Kbar q)) mci'').one = CM.LM (algebraMap (ZMod q) (Kbar q)) mci''.one
       from rfl, CM.lget_LM, hone'', lget_rcL, tp_pm_rc]
+  · rw [show (CM.mapMC (algebraMap (ZMod q) (Kbar q)) mci'').w = CM.pm (algebraMap (ZMod q) (Kbar q)) mci''.w from rfl,
+      hw'', tp_pm_rc]
 
 end Setup
 
@@ -100,5 +113,93 @@ theorem one_lattice (hf : KR.BasisFacts D B c) (hf' : KR.BasisFacts D' B' c') (h
     rfl
 
 end One
+
+/-! ## A primitive integer polynomial in a prime -/
+
+lemma exists_primitive_mem (q : ℕ) [Fact q.Prime] (J : Ideal ℚ[X]) [hJ : J.IsPrime] (hJ0 : J ≠ ⊥) :
+    ∃ f : ℤ[X], f.map (algebraMap ℤ ℚ) ∈ J ∧ Polynomial.mapRingHom (Int.castRingHom (Kbar q)) f ≠ 0 := by
+  classical
+  obtain ⟨μ, hμmem, hμ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hJ0
+  obtain ⟨b, hb, hgb⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors ℤ) μ
+  set g := IsLocalization.integerNormalization (nonZeroDivisors ℤ) μ
+  have hb0 : (b : ℤ) ≠ 0 := nonZeroDivisors.ne_zero hb
+  have hg0 : g ≠ 0 := by
+    intro h0; rw [h0, Polynomial.map_zero] at hgb
+    exact smul_ne_zero (by exact_mod_cast hb0) hμ0 hgb.symm
+  set f := g.primPart
+  have hc0 : g.content ≠ 0 := by rwa [Ne, Polynomial.content_eq_zero_iff]
+  have h1 : Polynomial.C (algebraMap ℤ ℚ g.content) * f.map (algebraMap ℤ ℚ) = b • μ := by
+    rw [← hgb, ← Polynomial.map_C, ← Polynomial.map_mul, ← Polynomial.eq_C_content_mul_primPart]
+  have hcq : algebraMap ℤ ℚ g.content ≠ 0 := by simpa using hc0
+  refine ⟨f, ?_, ?_⟩
+  · have hbμ : b • μ ∈ J := zsmul_mem hμmem b
+    rw [← h1] at hbμ
+    refine (hJ.mem_or_mem hbμ).resolve_left fun hC => hJ.ne_top ?_
+    exact Ideal.eq_top_of_isUnit_mem _ hC (Polynomial.isUnit_C.2 (isUnit_iff_ne_zero.2 hcq))
+  · intro h0
+    have hZ : f.map (Int.castRingHom (ZMod q)) = 0 := by
+      have : (f.map (Int.castRingHom (ZMod q))).map (algebraMap (ZMod q) (Kbar q)) = 0 := by
+        rw [Polynomial.map_map]; convert h0 using 2; ext; simp
+      exact Polynomial.map_injective _ (algebraMap (ZMod q) (Kbar q)).injective (by rw [this, Polynomial.map_zero])
+    have hdvd : Polynomial.C (q : ℤ) ∣ f := (Polynomial.C_dvd_iff_dvd_coeff _ _).2 fun i => by
+      have := congrArg (Polynomial.coeff · i) hZ
+      simp only [Polynomial.coeff_map, Polynomial.coeff_zero, eq_intCast] at this
+      exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ q).1 this
+    have := Polynomial.isPrimitive_primPart g (q : ℤ) hdvd
+    rw [Int.isUnit_iff] at this
+    have hq2 := (Fact.out : q.Prime).two_le
+    omega
+
+/-- **`Π v^{k_v} ⊆ a·R`** in any Dedekind domain, when `k_v` is the order of `a` at `v` and vanishes off `T`. -/
+lemma prod_le_span_gen {R L : Type*} [CommRing R] [IsDedekindDomain R] [Field L] [Algebra R L] [IsFractionRing R L]
+    {a : R} (ha0 : a ≠ 0) (T : Finset (HeightOneSpectrum R)) (k : HeightOneSpectrum R → ℕ)
+    (hk : ∀ v, v.intValuation a = WithZero.exp (-(k v : ℤ))) (hT : ∀ v, v ∉ T → k v = 0) :
+    ∏ v ∈ T, v.asIdeal ^ k v ≤ Ideal.span {a} := by
+  intro y hy
+  have hyv : ∀ v ∈ T, y ∈ v.asIdeal ^ k v := fun v hv => (Ideal.prod_le_inf.trans (Finset.inf_le hv)) hy
+  have haL : algebraMap R L a ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R L)).2 ha0
+  have hval : ∀ v : HeightOneSpectrum R, v.valuation L (algebraMap R L y / algebraMap R L a) ≤ 1 := fun v => by
+    rw [map_div₀, HeightOneSpectrum.valuation_of_algebraMap, HeightOneSpectrum.valuation_of_algebraMap, hk,
+      div_le_one₀ (zero_lt_iff.2 WithZero.exp_ne_zero)]
+    by_cases hv : v ∈ T
+    · exact (v.intValuation_le_pow_iff_mem y _).2 (hyv v hv)
+    · rw [hT v hv, Nat.cast_zero, neg_zero, WithZero.exp_zero]; exact v.intValuation_le_one y
+  obtain ⟨z, hz⟩ := HeightOneSpectrum.mem_integers_of_valuation_le_one L _ hval
+  rw [Ideal.mem_span_singleton']
+  refine ⟨z, IsFractionRing.injective R L ?_⟩
+  rw [map_mul, hz, div_mul_cancel₀ _ haL]
+
+/-! ## `s̄·sp(a·O) ⊆ ā·Ō` with a basis maximal only at `t` -/
+
+section Loc
+
+variable {q : ℕ} [Fact q.Prime]
+  {D : Curve ℚ} [Fact (Irreducible D.toPolyK)] [Algebra.IsSeparable (RatFunc ℚ) (FF D)]
+  {B : OrderBasis ℚ} {c : MaxCert ℚ}
+  {D' : Curve (Kbar q)} [Fact (Irreducible D'.toPolyK)] [Algebra.IsSeparable (RatFunc (Kbar q)) (FF D')]
+  {B' : OrderBasis (Kbar q)} {c' : MaxCert (Kbar q)}
+
+lemma spI_span_le_loc (hf : KR.BasisFacts D B c) (hf' : KR.BasisFacts D' B' c') (hn : D'.n = D.n)
+    (hm : ∀ i j k : ℕ, tp (m3 c' i j k) = redK q (tp (m3 c i j k)))
+    (hI : ∀ i j k : ℕ, IntP q (tp (m3 c i j k)))
+    (hloc : checkMaxAt D B c = true) (hp : c.p = pXK) (hw : IntP q (tp c.w))
+    {u : Fin D.n → ℚ[X]} (hu : ∀ i, IntP q (u i)) (hK : LamK D D' B' u ≠ 0)
+    (a : K.OC D) (ha : (a : FF D) = LamF D B u) (a' : K.OC D') (ha' : (a' : FF D') = LamK D D' B' u)
+    (s' : K.OC D') (hs' : (s' : FF D') = algebraMap (Kbar q)[X] (FF D') (redK q (tp c.w))) :
+    Ideal.span {s'} * spI q D B D' B' (Ideal.span {a}) ≤ Ideal.span {a'} := by
+  rw [spI, Ideal.span_mul_span', Ideal.span_le]
+  rintro _ ⟨_, rfl, g, ⟨v, hv, ⟨y, hy, hyv⟩, hgv⟩, rfl⟩
+  obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.1 hy
+  -- `s·b` lies in the span of `B`
+  obtain ⟨hsb, -⟩ := AC.local_mem hloc hp (b : FF D) b.2
+  have hsv : ∀ i, IntP q ((fun i => tp c.w * v i) i) := fun i => hw.mul (hv i)
+  have hab : LamF D B u * (algebraMap ℚ[X] (FF D) (tp c.w) * b) = LamF D B (fun i => tp c.w * v i) := by
+    rw [LamF_smul, ← hyv, Subalgebra.coe_mul, ← ha]; ring
+  obtain ⟨y', hy', -, hK'⟩ := div_lattice hf hf' hn hm hI hu hsv hK hsb hab
+  rw [SetLike.mem_coe, Ideal.mem_span_singleton']
+  refine ⟨⟨LamK D D' B' y', LamK_isIntegral hf' hn y'⟩, Subtype.ext ?_⟩
+  rw [Subalgebra.coe_mul, Subalgebra.coe_mul, hs', hgv, ha', ← LamK_C_mul hn _ hw v hv, hK', mul_comm]
+
+end Loc
 
 end Risch.GC.C5c
