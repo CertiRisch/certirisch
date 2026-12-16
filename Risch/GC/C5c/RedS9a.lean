@@ -104,4 +104,69 @@ lemma under_le_qX (v : HeightOneSpectrum (K.OC C)) (hx : xI ∉ v.asIdeal) (f : 
     simp only [Subring.coe_mul, Subring.coe_natCast]; field_simp
   rw [hCq, mul_comm s, ← hs]; ring
 
+/-! ## The prime `(p, t)` and residue fields over it -/
+
+/-- `r ↦ r(0) mod p`. -/
+noncomputable def psiQX : (Zq q)[X] →+* ZMod q := (σq q).comp Polynomial.constantCoeff
+
+lemma psiQX_surjective : Function.Surjective (psiQX q) := fun a => by
+  refine ⟨Polynomial.C ((a.val : ℕ) : Zq q), ?_⟩
+  rw [psiQX, RingHom.comp_apply, Polynomial.constantCoeff_apply, Polynomial.coeff_C_zero, map_natCast,
+    ZMod.natCast_zmod_val]
+
+lemma mem_qX_of {r : (Zq q)[X]} (hr : psiQX q r = 0) : r ∈ Ideal.span {Polynomial.C ((q : ℕ) : Zq q), X} := by
+  rw [Ideal.mem_span_pair]
+  have hr0 : (((r.coeff 0 : Zq q) : ℚ) : ZMod q) = 0 := by
+    simp only [psiQX, RingHom.comp_apply, Polynomial.constantCoeff_apply] at hr
+    exact hr
+  have hdiv : ((r.coeff 0 : Zq q) : ℚ) / q ∈ Zq q := div_mem_Zq (r.coeff 0).2 hr0
+  obtain ⟨s, hs⟩ := Polynomial.X_dvd_iff.2 (show (r - Polynomial.C (r.coeff 0)).coeff 0 = 0 by simp)
+  refine ⟨Polynomial.C ⟨_, hdiv⟩, s, ?_⟩
+  have hq0 : ((q : ℕ) : ℚ) ≠ 0 := by exact_mod_cast (Fact.out : q.Prime).ne_zero
+  have hCq : Polynomial.C (⟨_, hdiv⟩ : Zq q) * Polynomial.C ((q : ℕ) : Zq q) = Polynomial.C (r.coeff 0) := by
+    rw [← Polynomial.C_mul]; congr 1; apply Subtype.ext
+    simp only [Subring.coe_mul, Subring.coe_natCast]; field_simp
+  rw [hCq, mul_comm s, ← hs]; ring
+
+lemma ker_psiQX : RingHom.ker (psiQX q) = Ideal.span {Polynomial.C ((q : ℕ) : Zq q), X} := by
+  refine le_antisymm (fun r hr => mem_qX_of q hr) ?_
+  rw [Ideal.span_le]
+  rintro _ (rfl | rfl)
+  · simp [psiQX]
+  · simp [psiQX]
+
+instance qX_isMaximal : (Ideal.span {Polynomial.C ((q : ℕ) : Zq q), (X : (Zq q)[X])}).IsMaximal := by
+  rw [← ker_psiQX q]; exact RingHom.ker_isMaximal_of_surjective _ (psiQX_surjective q)
+
+/-- **Residue fields over `(p, t)` embed in `K̄`.** For an integral `ℤ_(p)[t]`-algebra `S` and a prime `𝔔` of `S` over
+`(p, t)`, a ring map `S → K̄` killing `𝔔`. -/
+lemma exists_hom_of_over {S : Type*} [CommRing S] [Algebra (Zq q)[X] S] [Algebra.IsIntegral (Zq q)[X] S]
+    (𝔔 : Ideal S) [𝔔.IsPrime] (h𝔔 : 𝔔.under (Zq q)[X] = Ideal.span {Polynomial.C ((q : ℕ) : Zq q), X}) :
+    ∃ ρ : S →+* Kbar q, ∀ z ∈ 𝔔, ρ z = 0 := by
+  classical
+  have hmax : 𝔔.IsMaximal := Ideal.isMaximal_of_isIntegral_of_isMaximal_comap (algebraMap (Zq q)[X] S)
+    (Algebra.IsIntegral.isIntegral (R := (Zq q)[X]) (A := S)) 𝔔 (by
+      change (𝔔.under (Zq q)[X]).IsMaximal; rw [h𝔔]; infer_instance)
+  letI : Field (S ⧸ 𝔔) := Ideal.Quotient.field 𝔔
+  set θ : (Zq q)[X] →+* S ⧸ 𝔔 := (Ideal.Quotient.mk 𝔔).comp (algebraMap (Zq q)[X] S)
+  have hker : RingHom.ker (psiQX q) ≤ RingHom.ker θ := by
+    rw [ker_psiQX, ← h𝔔]
+    intro r hr
+    rw [RingHom.mem_ker, RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem]
+    exact hr
+  set ι : ZMod q →+* S ⧸ 𝔔 := (psiQX q).liftOfSurjective (psiQX_surjective q) ⟨θ, hker⟩
+  have hι : ι.comp (psiQX q) = θ := (psiQX q).liftOfSurjective_comp (psiQX_surjective q) ⟨θ, hker⟩
+  letI : Algebra (ZMod q) (S ⧸ 𝔔) := ι.toAlgebra
+  have halg : Algebra.IsAlgebraic (ZMod q) (S ⧸ 𝔔) := by
+    refine ⟨fun a => ?_⟩
+    obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective a
+    obtain ⟨p, hpm, hp⟩ := Algebra.IsIntegral.isIntegral (R := (Zq q)[X]) s
+    refine IsIntegral.isAlgebraic ⟨p.map (psiQX q), hpm.map _, ?_⟩
+    rw [Polynomial.eval₂_map]
+    change Polynomial.eval₂ (ι.comp (psiQX q)) _ p = 0
+    rw [hι, ← Polynomial.hom_eval₂, hp, map_zero]
+  let L : (S ⧸ 𝔔) →ₐ[ZMod q] Kbar q := IsAlgClosed.lift
+  exact ⟨L.toRingHom.comp (Ideal.Quotient.mk 𝔔), fun z hz => by
+    simp [Ideal.Quotient.eq_zero_iff_mem.2 hz]⟩
+
 end Risch.GC.C5c
