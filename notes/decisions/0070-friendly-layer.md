@@ -734,7 +734,8 @@ Decided (the lead, 2026-12-15):
 - **The root sum expanded** into explicit real `log` and `arctan` terms with radicals (from the roots of
   `108z³ = 1`: one real, one complex pair).
 - **"Holds for x < 1, x ≠ −1".** This is the lead's "holds for x < 1" (principal branch: `1 − x³ > 0`), plus U2's
-  excluded point `x = −1`, where `1 + x³ = 0`. To confirm with the lead when the stage is built.
+  excluded point `x = −1`, where `1 + x³ = 0`. **Confirmed by the lead (2026-12-16):** "Holds for x < 1, x ≠ −1",
+  with the note that the constant C may differ on each interval (U2's `pieces` line).
 - **A note on the real-cube-root reading:** the answer uses the principal cube root, which is real only where
   `1 − x³ > 0`. Reading `(1 − x³)^(1/3)` as the real cube root for `x > 1` gives a different function there, which
   this answer does not cover.
@@ -981,6 +982,6 @@ The others peak at 0.8–3.6 GB.
 
 **Startup:** see below (measured under the gate lock).
 
-**Still open:**
-- the lead's confirmation of `x ≠ −1` in §13.1;
-- whether U2r goes through a gate on its own, before UT, or with M-B.
+**The lead's decisions (2026-12-16):** UT runs now from this branch (a fresh session given only the tutorial and
+the tool); its fixes fold into U2r, which then gates alone or with M-B, whichever is ready first. §13.1's
+"x ≠ −1" is confirmed.
