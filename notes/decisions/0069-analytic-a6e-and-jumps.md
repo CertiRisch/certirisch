@@ -2299,3 +2299,10 @@ Each becomes a forgery test (rule 9b).
   - K2: the field `ℚ(√d, i)` only?
   - The new trust-base items of §23.4.
   - Stop rules 1,190 for (1) and 1,980 for (2).
+
+### 23.7 Sign-off (lead, 2026-12-16, verbatim)
+
+> Signed off: H1(a) rational endpoints, K1(a) separate R2-K checker (R2-Q untouched), K2 ℚ(√d, i) only; the new
+> trust-base items in §23.4; stop rules 1,190 for R2-H and 1,980 for R2-K; all 12 forgeries as tests. Order: R2-H,
+> then R2-K, then A6e-2. Bring each checker diff for sign-off before merging, and tell the main session when each
+> lands so the tool's "Proved in Lean" path switches on.
