@@ -1,6 +1,10 @@
 # ADR 0065, amendment F: C2's transport precision from valuations (known-debt 45)
 
-- **Status:** **draft v1, design and audit only, for sign-off.** No code has been written.
+- **Status:** **signed off by the lead (2026-12-16); built on this branch (§11).** The lead's decision, verbatim:
+  "Amendment F approved: build F1–F4; (2) option (ii), restate prec_fibreC2 with vpi; (3) (α′), keep today's NC where
+  π = x. Include the tacnode-at-NC-3 negative control. Debts 50 and 45 recorded as noted; not now. Merge the
+  amendment text with the build. ApproxF.lean waits for debt 49 (I've asked the general-curves session to gate it)."
+  Draft v1 (design and audit only) is the text below §11, unchanged except where §11 says so.
 - **The lead's instruction (2026-12-16), verbatim:** "Yes: scope amendment F (valuation-based precision bound:
   computed v_π, order_aeval_le with root multiplicity, the new NC in fibreC2 and its transport proof). Include the
   consumer audit (C3 Val, C4b InfVal, C4's residue modules, prec_fibreC2): whether any rely on today's precision, and
@@ -113,19 +117,20 @@ option (α′) of §5.3 (today's `NC` wherever `π = x`): 1.39 s, 1.99 s, 3.84 s
 singular point itself, where `v_π(normFyE)` is nearly `deg normFyE` (the two-level curve over `x`: 63 → 61; the
 cusp). §9 notes a sharper bound for those.
 
-**The n = 5 curve** `Y⁵ + x⁴Y + 2x⁵ + (Y² − x²)(3 + Y) − 4x³` (light runs only; `prec2-n5.log`, the CPU heavily
-shared: Round 2 took 247 s in one run and 881 s in the next):
+**The n = 5 curve** `Y⁵ + x⁴Y + 2x⁵ + (Y² − x²)(3 + Y) − 4x³` (the node's fibre and infinity locked,
+`prec2-n5-locked.log`, Round 2 194 s; the degree-18 fibre in light runs, `prec2-n5.log`, the CPU heavily shared:
+Round 2 took 247 s in one and 881 s in the other):
 
 | fibre | `e_max` | `deg normFyE`, `deg D` | `v_π(normFyE)`, `v_π(D)` | `NC` today → F | result |
 |---|---|---|---|---|---|
-| `x` (the node) | 1 | 20, 1 | 2, 1 | 24 → 6 | both pass `checkFibreK`; today 254 s, F 322 s (light; noise: the transport stage alone took 164 s against 311 s, and Round 2 3.5× longer than in the previous run) |
-| ∞ | 1 | 18, 0 | 0, 0 | 21 → 3 | both pass; 2.4 s → 0.9 s (light) |
+| `x` (the node) | 1 | 20, 1 | 2, 1 | 24 → 6 | both pass `checkFibreK`; **locked** 81.5 s → 51.3 s (`fibreP` 15.9 → 4.1 s, transport 65.0 → 47.1 s, `checkFibreK` 0.64 → 0.09 s; this run times the transport without the diagnostic). Under (α′) this fibre keeps 24 |
+| ∞ | 1 | 18, 0 | 0, 0 | 21 → 3 | both pass; **locked** 1.36 s → 0.55 s. Under (α′) it keeps 21 |
 | degree 18 | 2 (PARI's places `(e, f) = (2, 1), (1, 3)`, known-debt 45) | 20, 1 | 1, 0 | 45 → 5 | **not reached:** in two light runs (limits 60 min each) the producer never got past `emaxOf`, which factors `F(α, Y)` over the degree-18 field `ℚ(α)` before any precision is used (θ search 0.3 s, θ-curve 11 s, `normFyE` 0.3 s; the factorization unfinished after about 40 and 55 minutes) |
 
 So F would cut the degree-18 fibre's precision by the same factor as the degree-10 fibre's (45 → 5 against 29 → 5),
 but on this curve the bottleneck comes first: factoring over a degree-18 number field. That is a separate cost, outside
-F's scope (recorded in known-debt 45 with this amendment). The node's fibre needs a locked run to compare its two
-precisions; the light numbers above do not support a ratio.
+F's scope (recorded in known-debt 45 with this amendment). On the node's fibre the transport's cost is mostly
+independent of `NC` (47 s even at `NC = 6`).
 
 
 ## 4. The design
@@ -331,8 +336,9 @@ Total about **180–370** lines with (α′), **210–450** with (α) instead. S
    degree 0 (excluded: `π` monic irreducible); `normFyE = 0` (excluded: `hN0`, `F_y ≠ 0`); `D` = 1 (`vpi = 0`). Zero
    multipliers row: `e = 0` (excluded by the checked place, `e ≥ 1`); `c = 0` (excluded, `hc0`). Off the call site:
    `order_aeval_le_mult` holds for any `a` (when `a` is not a root, `m = 0` and the bound is `ord ≤ 0`, true since the
-   constant term `p(a) ≠ 0`). `rootMultiplicity_le_vpi` needs `a` a root of `π`; when it is not, `m = 0 ≤ vpi`, also
-   true, so the hypothesis could be dropped (the build decides).
+   constant term `p(a) ≠ 0`). `rootMultiplicity_le_vpi` needs `a` a root of `π`, and the hypothesis cannot be
+   dropped (corrected at the build; v1 said it could): when `a` is not a root of `π`, `a` can be a root of the
+   cofactor `R` of `P = π^v·R`, and then `m > v` is possible (`π = x`, `P = x − 1`, `a = 1`: `m = 1`, `v = 0`).
 3. **Honest-input controls:** every fibre of §3 at F's `NC` passes `checkFibreK`.
 4. **No unstated signatures:** F1–F5 each have a stated lemma (§4).
 5. **Path coverage:** `fibreC2`'s three branches (linear `π`, number-field `π`, the refused branch) all take the new
@@ -368,3 +374,95 @@ would be 23 there (`od = e·v_π(D) = 18` is already exact). Not scoped; recorde
    text at infinity changes); or (γ) F at infinity too, accepting that readings there can now fail where they did
    not (the tacnode `x⁵·y/x` case). In every case, record the reading gap at infinity, which predates F, as known
    debt, with (β) (C4's reader at infinity setting its own precision from the integrand) as the suggested fix.
+
+## 11. Build log (2026-12-16)
+
+Built on `adr65-amendF` after the lead's sign-off (Status). Decisions applied: F1–F4; (2) option (ii); (3) (α′).
+
+### 11.1 What was built, against the design
+
+| piece | where (as built) | design (§4–§6) | lines (+/−) |
+|---|---|---|---|
+| F1 `vpiAux`, `vpi`, `toPoly_mod_eq_zero_iff`, `vpiAux_spec`, `vpi_spec`, `vpi_le_natDegree` | `Risch/GC/C2/Bound.lean` | a new `Vpi.lean` was planned; `Bound.lean` already holds the order bounds and is upstream of every user, so F1 sits there | 161 / 0 with F2 |
+| F2 `order_aeval_eq_mult` (an equality: `ord_t p(a + c·tᵉ) = e·m`), `rootMultiplicity_le_vpi`, `order_aeval_le_vpi` | `Bound.lean` | `order_aeval_le_mult` was planned as a bound; the equality costs nothing more and gives it | (above) |
+| F3 `placeTr_check`, `placeTr_data`, `checkFibreK_fibreTr`: `hNC` is `e·(v_π(N F_y) + v_π(D)) + 3 ≤ NC` | `PlaceTrCheck.lean`, `FibreC2.lean` | as designed | 21 / 17 |
+| F4 `precK` (by degrees when `π = x`, decision (α′)), `vpi_le_precK_N`; `fibreC2`, `fibreC2F`, `checkFibre_fibreC2` | `FibreProd.lean` | as designed; `fibreC2_eq_F` needed no change | 29 / 9 |
+| F5 (ii) `prec_fibreC2` now concludes `e·v_π(D) < #ys`; `readFin_value_W`, `readFin_root_W` take that `hprec` and bound `ord D(x(t))` by `order_aeval_le_vpi` | `Risch/GC/C4/Root.lean`, `Root2.lean` | as designed | 33 / 26 |
+| tests | `Test/Adr65AmendF.lean` (new), `Test/Adr65AmendDG1.lean`, `Test/Adr65C4.lean` | §7 | 125 / 7 |
+
+Library total +244 / −52, tests about +125: inside §6's 180–370. No pinned statement changed (`Test/Adr65Statements.lean`
+passes unchanged); nothing in `Risch/GC/K` or `Risch/GC/C5*` changed; `ApproxF.lean` untouched (it waits for debt 49).
+One fix while building: `vpi_le_precK_N`'s `rw [natDegree_toPoly]` found no match (the hypotheses already had the
+`toPoly` form); it is a `simp only` on the goal.
+
+**Checklist item 2, corrected at the build:** `rootMultiplicity_le_vpi` keeps the hypothesis "`a` is a root of `π`" (§8,
+row 2, says why, with the counterexample `π = x`, `P = x − 1`, `a = 1`).
+
+### 11.2 Changed expectations (rule 14; no answer flips)
+
+| guard | before | after | why |
+|---|---|---|---|
+| `Adr65AmendDG1`, `rq` (`y² = x² + 1`, `π = x² + 1`, ramified) | `some (some 2, 2, true, [(2, 2, 7)])` | `some (some 2, 1, true, [(2, 2, 5)])` | `k = v_π(N F_y) + v_π(D) = 1` (was `deg = 2`); `NC = 2·1 + 3 = 5` |
+| `Adr65AmendDG1`, `sqx` (`y² = x`, `π = x² + 1`, unramified) | `some (some 1, 1, true, [(1, 4, 4)])` | `some (some 1, 0, true, [(1, 4, 3)])` | `π ∤ N F_y`, `π ∤ D`: `k = 0`, `NC = 3` |
+| `Adr65AmendDG1`, `cusp`, `tacFib` (over `x`) | unchanged (11; 17) | unchanged | (α′) |
+
+`info`'s second component is now `precK` (it was the degree sum). Both fibres still pass `checkFibreK`. The `ys.modify 3`
+controls of §7 did not need to move: they sit on fibres over `x` (17 coefficients), which (α′) leaves alone.
+
+### 11.3 New guards (`Test/Adr65AmendF.lean`)
+
+- `vpi`: `(x−1)²(x+2)` at `x − 1` is 2; `x + 2` at `x − 1` is 0; `(x−1)³` is 3; the constant 5 is 0; `0` is 0;
+  `(x²+1)²·x` at `x² + 1` is 2; `x` at `x² + 1` is 0; and `vpi ≤ deg`.
+- Fibres at F's `NC`, all passing `checkFibreK`: the tacnode over `x² ∓ x + 1/2`: `NC = 7` (was 31); over `x` (α′): 17,
+  unchanged; the tacnode moved to `x = 1` (`Ctac1`: `y⁴ + y² − (x − 1)⁴`): `v_π(N F_y) = 4`, `v_π(D) = 2`, so
+  `NC = 1·6 + 3 = 9` (by degrees `1·(12 + 2) + 3 = 17`). This is the guard with `v_π(D) > 0`. The triple point's
+  degree-4 fibre: `NC = 5` (was 33).
+- At infinity (`Test/Adr65C4.lean`): the tacnode's `x⁵·y/x` reading stays `some 0` at today's precision (α′).
+- **Negative controls (rule 9; the lead's "tacnode-at-NC-3"):** the tacnode over `x` produced at `NC = 3` fails
+  `checkFibreK` and at `NC = 4` passes; the same on the valuation branch, `Ctac1` over `x − 1`: `NC = 3` fails, `4`
+  passes (F's `NC` is 9). Measured thresholds (`~/scratch/adr65F/Thresh.lean`): `Ctac1` over `x − 1`: `NC` 1–3 false,
+  4–9 true; the triple point's degree-4 fibre: `NC` 1 false, 2–6 true (F gives 5). Each control fails for lack of
+  precision alone: the same fibre passes one coefficient later (checklist 12).
+
+### 11.4 Checks run (branch head before the gate)
+
+- `scripts/heavy_run.sh scripts/capped.sh 16384 -- lake build`: passed (9584 jobs) after the fix above.
+- Single-file compiles (`-DautoImplicit=false`), all without errors: `Test/Adr65AmendF.lean`, `Adr65AmendDG1`,
+  `Adr65C2`, `Adr65C3`, `Adr65C4`, `Adr65C4b`, `Adr65Statements`.
+- `scripts/check_axioms.sh`: "axiom audit passed (46525 declarations, 25 CompPoly bridge declarations)".
+- `python3 scripts/check_imports.py`: passed (2234 files). `python3 scripts/check_lemma_map.py`: passed (460 proved
+  rows, 0 warnings).
+- The lemma map: RISCH-164's source cell updated to cite Cohen's Theorem 6.1.3, p. 298 (ADR 0025, "Source check:
+  Cohen"; pending since then for the next gated merge). No new rows: F's lemmas are not paper lemmas, and RISCH-0065-10
+  states no precision.
+
+### 11.5 Mutation table (checklist 8)
+
+Spec `notes/decisions/0065F-mutants.json`, re-targeted at the library (harness rule 10): its draft is the chain from
+`Bound` to `FibreProd` (`Bound`, `Assemble`, `TransportDefs`, `NormFy`, `PlaceTrCheck`, `FibreC2`, `FibreProd`: listing
+only `Bound` and `FibreProd` is a spec error, since the modules between import `Bound`); its tests are
+`Test/Adr65AmendF.lean` and `Test/Adr65AmendDG1.lean`. Command:
+`scripts/heavy_run.sh --light python3 scripts/mutate_common.py notes/decisions/0065F-mutants.json --root . --strict-listings`,
+exit code 0:
+
+```
+proofs sorried (rule 12): 35; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (11.2 s, peak 5503 MB)
+M1 vpi never counts (the + 1 dropped): 9 #guard failures, 0 other errors -> caught
+M2 vpi with fuel 1: 7 #guard failures, 0 other errors -> caught
+M3 vpi's test negated: 9 #guard failures, 0 other errors -> caught
+M4 precK by degrees off π = x (amendment F undone): 6 #guard failures, 0 other errors -> caught
+M5 precK drops v_π(D): 1 #guard failures, 0 other errors -> caught
+M6 (α′) negated: 9 #guard failures, 0 other errors -> caught
+M7 (α′) dropped (valuations over x too): 3 #guard failures, 0 other errors -> caught
+M8 fibreC2F (number-field π) one coefficient short: 5 #guard failures, 0 other errors -> caught
+summary: 8 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (16.6 s, peak 5638 MB)
+P1 fibreC2 (proofs only) precision by degrees: 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 1 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+```
+
+M5 (`v_π(D)` dropped) is caught by one guard only, `Ctac1`'s (`NC` 9 → 7): the only fibre in the tests with
+`v_π(D) > 0` off `π = x`. P1 (`fibreC2`'s `NC` by degrees, which the compiled `fibreC2F` never runs) is caught with
+proofs on (3 errors, in the proofs that unfold `fibreC2`'s `NC`).

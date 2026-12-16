@@ -73,18 +73,25 @@ def fibInfo (C : Curve) (π : CPolynomial ℚ) : Option (Bool × List (ℕ × �
 
 /-! ## The negative control below the need (rule 9b) -/
 
-/-- The tacnode's fibre over `x`, produced as `fibreC2` does but at precision `NC`. -/
-def tacAt (NC : ℕ) : Bool :=
-  match Risch.GC.R2.finite Ctac with
+/-- The fibre of `C` over `π`, produced as `fibreC2` does but at precision `NC`, through `checkFibreK`. -/
+def fibAt (C : Curve) (π : CPolynomial ℚ) (NC : ℕ) : Bool :=
+  match Risch.GC.R2.finite C with
   | some (B, mc) =>
-    match thetaAt Ctac.n mc (oz [0, 1]) with
+    match thetaAt C.n mc π with
     | some u =>
-      let fw := fibreTr Ctac B mc u (Risch.AlgC.M4.P6.fibreP F S (thetaCurve Ctac.n mc u) (oz [0, 1]) (NC + 1)) NC
-      checkFibreK S Ctac B fw
+      let fw := fibreTr C B mc u (Risch.AlgC.M4.P6.fibreP F S (thetaCurve C.n mc u) π (NC + 1)) NC
+      checkFibreK S C B fw
     | none => false
   | none => false
 
+/-- The tacnode's fibre over `x` at precision `NC`. -/
+def tacAt (NC : ℕ) : Bool := fibAt Ctac (oz [0, 1]) NC
+
+-- negative control (rule 9): too little precision is rejected (`NC = 3`), and the threshold is `4`
 #guard !tacAt 3
 #guard tacAt 4
+-- the same control on the valuation branch (`π = x − 1`, F's `NC = 9`): `NC` 1–3 rejected, 4 accepted
+#guard !fibAt Ctac1 (oz [-1, 1]) 3
+#guard fibAt Ctac1 (oz [-1, 1]) 4
 
 end Adr65AmendFTests

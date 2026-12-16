@@ -1,6 +1,11 @@
 {
  "draft": [
   "../../Risch/GC/C2/Bound.lean",
+  "../../Risch/GC/C2/Assemble.lean",
+  "../../Risch/GC/C2/TransportDefs.lean",
+  "../../Risch/GC/C2/NormFy.lean",
+  "../../Risch/GC/C2/PlaceTrCheck.lean",
+  "../../Risch/GC/C2/FibreC2.lean",
   "../../Risch/GC/C2/FibreProd.lean"
  ],
  "tests": [
