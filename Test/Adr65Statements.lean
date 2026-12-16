@@ -718,11 +718,54 @@ example (P : K.Place C) : redIdeal p C B P =
 example (P : K.Place C) : redIdealInf p C Bi P =
     Ideal.span {u : K.OC (redCurve p C).atInf | ∃ c, K.Place.val C P ((K.phiInf C).symm (latQi C Bi c)) < 1 ∧
       (u : FF (redCurve p C).atInf) = latKi p C Bi c} := rfl
-example (P : K.Place C) : redPlace p C B Bi P =
-    factorsFin (redCurve p C) (redIdeal p C B P) + factorsInf (redCurve p C) (redIdealInf p C Bi P) := rfl
+open Classical in
+example (v : HeightOneSpectrum (K.OC C)) : redPlace p C B Bi (.inl v) =
+    factorsFin (redCurve p C) (redIdeal p C B (.inl v)) +
+      if algebraMap (Polynomial ℚ) (K.OC C) Polynomial.X ∈ v.asIdeal then 0
+      else factorsInf (redCurve p C) (redIdealInf p C Bi (.inl v)) := rfl
+example (w : K.InfPlace C) : redPlace p C B Bi (.inr w) = factorsInf (redCurve p C) (redIdealInf p C Bi (.inr w)) := rfl
 example (E : K.Divisor C) : redDiv p C B Bi E = E.sum fun P m => m • redPlace p C B Bi P := rfl
 end Red
 
 end C5c1
+
+/-! ## C5c-4 (ADR 0065 §19.26–§19.28): the headline, built
+
+`torsion_iff_red_C` as frozen at C5c-1 (sha256 `77974a1d…`), checked against the library's proved statement. -/
+
+section C5c4
+
+open Risch CompPoly Risch.GC Risch.GC.C5 Risch.GC.C5b Risch.GC.C5c IsDedekindDomain
+
+local notation "tp" => CPolynomial.toPoly
+
+theorem torsion_iff_red_C (C : Curve ℚ) [Fact (Irreducible C.toPolyK)] (hn : 2 ≤ C.n) (hl : C.low.length = C.n)
+    {B Bi : OrderBasis ℚ} {mc mci : MaxCert ℚ} {δ : List ℤ}
+    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true)
+    (R : Risch.GC.K.DegOnePrime ℚ) [Fact R.p.Prime] (σ : ℚ →+* ℚ_[R.p]) (hR : R.Realizes σ) (hp2 : R.p ≠ 2)
+    (hgood : goodRedC R.p C B mc Bi mci δ = true)
+    [Fact (Irreducible (redCurve R.p C).toPolyK)]
+    [Algebra.IsSeparable (RatFunc (Kbar R.p)) (FF (redCurve R.p C))]
+    (xA : ℚ) (a : List ℚ) (hPA : checkPtA C.n mc xA a = true) (hxA : Risch.GC.K.pIntK R xA = true)
+    (ha : ∀ i, Risch.GC.K.pIntK R (a.getD i 0) = true)
+    (hD : (discB C.n mc).eval xA ≠ 0)
+    (vA : HeightOneSpectrum (Risch.GC.K.OC C)) (hvA : IsPlaceA C B vA xA a)
+    (ε : List (ZMod R.p)) (hε : checkTube R C.n mc xA a ε = true)
+    (θ : List (Poly ℚ)) (θO : Risch.GC.K.OC C)
+    (hθO : (θO : FF C) = ∑ i : Fin C.n, algebraMap (Polynomial ℚ) (FF C) (tp (lget θ i)) * B.elemR C i)
+    (η : List (ZMod R.p)) (hsep : checkSep R C.n mc xA a ε θ η = true)
+    (Lg : List (List ℚ)) (hLg : Risch.GC.K.leftInvPK R Lg (taylorC C.n mc xA a δ (genusC δ)) (genusC δ) = true)
+    (D : Risch.GC.K.Divisor C) (hdeg : Divisor.deg C D = 0) (N : ℕ) (hN : 1 ≤ N)
+    (hred : ∃ φ : FF (redCurve R.p C),
+      Risch.GC.K.PrincipalRel (redCurve R.p C) (N • redDiv R.p C B Bi D) 0 φ) :
+    (∃ φ : FF C, Risch.GC.K.PrincipalRel C (N • D) 0 φ) ↔
+      ∃ k : ℕ, 1 ≤ k ∧ ∃ φ : FF C, Risch.GC.K.PrincipalRel C (k • D) 0 φ := by
+  exact _root_.Risch.GC.C5c.torsion_iff_red_C C hn hl hA R σ hR hp2 hgood xA a hPA hxA ha hD vA hvA ε hε θ θO hθO η hsep
+    Lg hLg D hdeg N hN hred
+
+example : type_of% @torsion_iff_red_C = type_of% @_root_.Risch.GC.C5c.torsion_iff_red_C := rfl
+#same_binders torsion_iff_red_C _root_.Risch.GC.C5c.torsion_iff_red_C
+
+end C5c4
 
 end Adr65Check
