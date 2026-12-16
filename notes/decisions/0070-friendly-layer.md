@@ -875,9 +875,10 @@ Lean in the exact form shown by --details; the display here is an algebraic rewr
 
 With `S(p + iq) = A + iB`, the pair is `p·log(A² + B²) + 2q·Σ arctan Pₖ`, where the `Pₖ` are LogToAtan's chain over
 `ℚ(√d)[x]` (U3a's `Rioboo.logToAtan`). `A² + B²` is positive by construction, so it takes no `|…|` and no gap
-points. The display passes U3c's numerical self-check before it is shown (otherwise the compact form is shown). It
-keeps the "Proved in Lean in the exact form shown by --details; the display here is an algebraic rewriting of it"
-line. It will become "Proved in Lean" when the analytic session's biquadratic certificate is added to
+points. The display passes U3c's numerical self-check before it is shown (otherwise the compact form is shown). Its
+note reads "Proved in Lean in the form shown by --details; this display rewrites it algebraically." (the lead,
+2026-12-16: shortened from "…in the exact form shown by --details; the display here is an algebraic rewriting of
+it.", which wrapped with an orphan word at 100 columns). It will become "Proved in Lean" when the analytic session's biquadratic certificate is added to
 `Rioboo.certify`'s certifier list.
 
 **Certified as a side effect:** a quartic `R` that factors over `ℚ` into quadratics whose roots lie in one `ℚ(√−d)`
@@ -891,6 +892,9 @@ line. It will become "Proved in Lean" when the analytic session's biquadratic ce
   (√2/4)·arctan(√2·x − 1)`.
 - `x²/(x⁴ + 1)` and `(x³ + 1)/(x⁴ + 1)` are written out the same way.
 - `1/(x⁴ + 2)` stays a `Σ`: its resolvent cubic has no positive rational root.
+- **For later (the lead, 2026-12-16):** the quartic factor of `1/(x⁵ + 1)` splits over `ℚ(√5)`, but its roots'
+  imaginary parts need nested radicals (`√(10 ± 2√5)`), so the arctangents are not over `ℚ(√5)`. Keeping the `Σ` is
+  correct for now.
 - Textbook benchmark: 48 of 55 answers are now in textbook shape (45 before U3b); 49 of 49 answers re-verified.
 - Tests: `Test/Adr70U3b.lean`, which includes a control: a display with one arctangent's sign flipped fails the
   self-check.

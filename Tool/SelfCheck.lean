@@ -8,7 +8,7 @@ A display that is an algebraic rewriting of the certificate (real-root pairs wri
 arctangents) and is not covered by a library certificate is checked numerically before it is shown: at sample points
 inside the "Holds" domain, the central-difference derivative of the displayed formula must agree with the integrand.
 If any point disagrees, the tool falls back to the compact form (the certificate's own, `Σ`). This guards the
-rewriting; it is not a proof, and the answer keeps the wording "the display here is an algebraic rewriting of it".
+rewriting; it is not a proof, and the answer keeps the wording "this display rewrites it algebraically".
 
 Doubles are enough for a guard: a sign error or a wrong coefficient moves the derivative by far more than the
 tolerance.

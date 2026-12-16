@@ -78,8 +78,7 @@ Read as:  1/(x⁴ + 1)
                   + (√2/4)·arctan(√2·x − 1) + C
 
   Holds for every real x.
-  Proved in Lean in the exact form shown by --details; the display here is an algebraic rewriting of
-  it.
+  Proved in Lean in the form shown by --details; this display rewrites it algebraically.
 ```
 <!-- /example -->
 

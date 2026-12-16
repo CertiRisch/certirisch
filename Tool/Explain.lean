@@ -80,7 +80,7 @@ def absGeneric : String := "The |…| keeps each logarithm real where its argume
 def bareLogs : String := "Logs without |…| come from your integrand, and are used where it is defined."
 def provedShort : String := "Proved in Lean (--details for the theorem)."
 def provedCompact : String :=
-  "Proved in Lean in the exact form shown by --details; the display here is an algebraic rewriting of it."
+  "Proved in Lean in the form shown by --details; this display rewrites it algebraically."
 def gapsAt (v : String) (pts : List String) : String :=
   s!"At {v} = {pmList pts} the formula is undefined but the integral is not; take the limit there."
 def rootSumLine (deg real : Nat) (poly : String) : String :=
