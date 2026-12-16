@@ -903,7 +903,7 @@ it.", which wrapped with an orphan word at 100 columns). It will become "Proved 
 **The check scripts read wrapped text:** `cli_corpus_check.unwrap` rejoins a wrapped answer and its "Holds" line.
 Its controls: a wrapped sample is rejoined, and two separate notes are not.
 
-### 14.3 U4: trigonometric input (draft, 2026-12-16; built on `adr70-u4`, not signed off)
+### 14.3 U4: trigonometric input (2026-12-16; built on `adr70-u4`; the lead's decisions below)
 
 **Input.** `sin`, `cos`, `tan`, `cot`, `sec` and `csc` of a rational multiple of `x`, combined with + − × ÷ and
 integer powers. They are written over `ℚ(i)` with `sin a = (e^{ia} − e^{−ia})/(2i)` and
@@ -961,8 +961,35 @@ existence reading.
    half-line certificates), it is added as a certifier, and these answers then show "Proved in Lean" with no other
    change. This is the same mechanism as U3a's certifier list.
 
+**Built (`cc43e963`, 2026-12-16).**
+- Whole-line answers cite `trig_floor_checked` when the certificate has root sums, and `trig_floor` when it has none.
+- Interval answers, as decided:
+  - `tan x` → `log(tan(x/2)² + 1) − log|tan(x/2)² − 1|`;
+  - `sec²x` → `−2·tan(x/2)/(tan(x/2)² − 1)`;
+  - `1/(1 + sin x)` → `−2/(tan(x/2) + 1)`;
+  - `1/sin x` → `log|tan(x/2)|`.
+
+  Each comes with the interval Holds line and the status line (`Explain.existsChecked`), `checked = false`, and main
+  theorem `trig_cross_of_hyps`. The answer path counts the status line as the proof-status line, so no "Proved in
+  Lean" line is appended (pinned in `Test/Adr70U4.lean`).
+- **The check.** U3c's self-check evaluates the answer expression. Here the printed formula is itself a rewrite
+  (back-substitution, collapse), so `Tool/DispCheck.lean` parses the **printed text** and compares its central
+  difference with the integrand at U3c's sample points (relative 1e-5, at least 3 usable points). A formula that
+  fails is not shown: the answer says it exists and could not be checked.
+  Its controls are in `Test/Adr70U4.lean`: a wrong sign, a factor 2, an added `sin(x)/1000`, a formula defined
+  nowhere, an unparseable text, and the right formula against another integrand.
+- The ⌊…⌋ note appears only when the formula has a ⌊…⌋ term (it had appeared under `sin²x`).
+- **Changed expectations (rule 14).** None of these flips between `integral` and `notElementary`.
+  - `tan x`: `notAnswered` ("whole real line") → `integral`, interval form.
+  - `1/(2 + cos x)`'s main theorem: `trig_floor` → `trig_floor_checked`.
+  - `Test/Adr70U1.lean` and `Test/Adr70Variable.lean` used `cos(x)` and `sin(x)` as trig refusals. Since U4 they are
+    answered (`sin(x)` → `−cos(x)`), and `x*sin(x)` now stands for the refusal.
+
 **Open.**
 - A rational part whose denominator is not a power of `1 + t²` (e.g. `1/(2 + cos x)²`) stays in `tan(qx/2)`.
+- Nicer interval forms: `tan x` as `−log|cos x|`, `sec²x` as `tan x`. These would be the same back-substitution idea
+  for logs and for denominators `1 − t²`. They are not built; the check would cover them unchanged.
+- `Explain.trig` ("coming to the tool soon") is still the text of a fallback branch; reword it when U4 lands.
 - Tutorial example.
 - Rerun the corpus check and the textbook benchmark (the trig rows were "not reachable").
 - `coverage.json`'s "Coming soon: trig" line, once U4 lands.
