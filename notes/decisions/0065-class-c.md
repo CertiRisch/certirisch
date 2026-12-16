@@ -5637,3 +5637,72 @@ HC9's rank does not depend on the basis of the holomorphic differentials, so the
   choice is made at C6's design, with its cost.
 - **D-C5c5-2** is decided as option (i): C5c-5 is built over `ℚ` as drafted.
 - **§19.12's C5c-5 row** is now 850–1,700 lines, with a stop rule of 2,210 (D-C5c5-4).
+
+### 19.32 C5c-5 built (2026-12-16): L8-C, L8-P, S11′, S12
+
+**Status.** C5c-5 is built on branch `adr65-c5c5` (based on `adr65-c5c5-design`). It is not gated: per §19.29,
+C5c-5 gates on its own, after C5c-4's gate. L8-C's statement is byte-identical (up to whitespace) to the signed-off
+draft. Nothing is pinned.
+
+**What was built** (under `Risch/GC/C5c/`, all imported from `Risch.lean`):
+
+| statement | files | main declarations |
+|---|---|---|
+| L8 | none: cited (D-C5c5-1) | `Risch.AlgC.M2.wronskianD_ne_zero` |
+| L8-P | `NonWeierP` | `exists_leftInv_of_det`, `exists_leftInv_of_detK`, `length_holoIdxC` |
+| S11′ | `BranchA`, `BranchB`, `BranchC` | `chiA` (A's character on `O`), `epsA` (the expansion at `A`), `exists_branchC'` |
+| S12 | `Consts` | `ratFunc_const`, `const_of_deriv_eq_zero` |
+| L8-C | `NonWeierD`, `NonWeierI`, `NonWeierT`, `NonWeierW`, `NonWeierC` | `epsA_deriv`, `discB_ne_zero`, `linIndep_fHolo`, `branchC_eq_WA`, `detK_taylorC_mul`, `exists_nonWeierC` |
+
+**L8-C's route as built.**
+- `Wr := Wr(xᵃwᵢ*) ≠ 0` in `FF C`. This uses L8, S12, and `linIndep_fHolo`, which rests on `adj(T)` being invertible
+  and on `holoIdxC` having no duplicates.
+- `R := D·∏ⱼdⱼ·q₁·q₂`, where `q₁·Wr⁻¹ = Q₁(x, y)` and `q₂·F_y⁻¹ = Q₂(x, y)` (C3's `exists_biv`).
+- At `A` with `R(x_A) ≠ 0`:
+  1. `F_y(A) ≠ 0`, read through `χ_A`.
+  2. Hensel gives `ε_A`.
+  3. Every branch at `A` is `ε_A`'s (`branchC_eq_WA`, by `branchA_unique`). So `taylorC`'s rows are `ε_A(xᵃwᵢ*)`.
+  4. `det M_g·∏k! = [s⁰]ε_A(Wr)`, which is nonzero because `ε_A(Wr⁻¹)` is a power series.
+
+**Departures from the frozen draft** (`draft-v1-frozen/Draft.lean`, sha256 `7bd1a0cc…`). The first two correct
+statements that were **false as drafted**. The checklist's degenerate-input row (item 2) missed both at design time.
+
+- **L8-P gains `δ.length = n`.**
+  - Without it the statement is false. For `n = 1` and `δ = [0, 2]`, `taylorC` has no rows (`detK [] = 1`) but
+    `genusC δ = 1`.
+  - `checkAccept` supplies the hypothesis, so L8-C's use is unaffected.
+  - Permanent test: `Test/Adr65C5c5.lean`.
+- **L8-P gains `R.Realizes σ`.**
+  - A `DegOnePrime`'s `isInt` and `res` mean nothing without it. A prime whose `isInt` rejects everything admits no
+    left inverse even of `[[1]]`.
+  - Permanent test: `Test/Adr65C5c5.lean`. This matches every other use of `DegOnePrime` in the library.
+- **S11 is built as S11′.**
+  - Its hypotheses are "every basis denominator nonzero at `x_A`, and `F_y(A) ≠ 0`" instead of `D(x_A) ≠ 0`.
+  - The route goes through the plane model's y-branch (`branchA_spec`) and the expansion `ε_A` on all of `FF C`,
+    rather than Newton in the table algebra. L8-C needs `ε_A` anyway, for C3's chain rule.
+  - S11′ proves less than §19.30's S11. Its only consumer is L8-C, whose `R` absorbs the extra conditions (`∏dⱼ`, `q₂`).
+  - §19.30's form (étale fibre ⇒ branch, at a singular point of the plane model) is not built. Nothing consumes it.
+- **S12's route changed; its statement did not.**
+  - Instead of place orders (C3's Lemma [2]), the minimal polynomial over `ℚ(x)` has constant coefficients, so `c` is
+    integral over `ℚ`.
+  - C1's `const_of_integral`, with `accept_sound`, then puts `c` in `ℚ`.
+  - It uses no places, and it needed a new lemma: the constants of `ℚ(x)` are `ℚ` (`ratFunc_const`).
+
+**Checks as run** (Lean runs under `heavy_run.sh --light scripts/capped.sh 16384`, with time limits):
+
+| check | result |
+|---|---|
+| `lake build Risch.GC.C5c.NonWeierC` | green |
+| `#print axioms` on `exists_nonWeierC`, `exists_leftInv_of_det`, `exists_branchC'`, `const_of_deriv_eq_zero`, `branchC_eq_WA` | `propext`, `Classical.choice`, `Quot.sound` |
+| `sorry` in the ten new files | none |
+| L8-C's text against the frozen draft | identical (whitespace-normalized) |
+| `Test/Adr65C5c5.lean` | passes, 2.3 s, 4.5 GB peak. Negative control: a flipped `#guard` and a flipped `example` both fail (2 errors) |
+| `check_lemma_map.py --text-only` | passed (rows RISCH-0065-53 to -56) |
+
+**Size.** 1,103 library lines in 10 files, plus 37 test lines. The estimate was 850–1,700 with a stop rule of 2,210
+(D-C5c5-4).
+
+**Not yet done:**
+- the full `lake build`, `check_axioms.sh` and the full lemma-map check, which run before the gate;
+- the gate itself, after C5c-4's;
+- §19.30.3's finding, which stands for C6: C6-7 is required, and the intended plan is to build it.
