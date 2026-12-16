@@ -267,6 +267,13 @@ below 1,000+ lines."
 - **The lattice reduction:** a naive, unverified, exact-arithmetic LLL written in Lean (dimension about 20 here is
   small), inside that pattern, rather than a new dependency. leanprover/hex's `hex-lll` is a possible later swap-in
   if its toolchain matches ours (mathlib-feedback §4 surveys hex).
+  - **Source** (checked 2026-12-15 against the page images): Pohst & Zassenhaus, *Algorithmic Algebraic Number Theory*
+    (`sources/SOURCES.md`, local copy `zassenhaus-algorithmic-algebraic-number-theory.pdf`), §3.3 "Lattices and basis
+    reduction" (from p. 186): LLL-reduced basis, Definition (3.38), p. 200; its properties, Lemma (3.39), p. 200;
+    the LLL-reduction algorithm (3.40), p. 201 (exact over ℚ: Gram–Schmidt data `μᵢⱼ`, `Bᵢ`, steps 1–6); termination,
+    pp. 201–202; integer bit sizes and operation count, Lemma (3.41), p. 202; worked examples (3.42), pp. 202–207.
+    Cohen's *A Course in Computational Algebraic Number Theory* (GTM 138) is **not** in `sources/` or
+    `~/sources-local/` (ADR 0025 cites it for Round 2 as unverified, not read), so no Cohen page is cited here.
 - **Size:** this should bring G4 well below the 1,000+ lines estimated for a verified reduction. A rough guess before
   scoping is 300–600 lines: the LLL about 150–250, the isomorphism check and fallback 100–200, tests 50–150.
 - **Not built now.**

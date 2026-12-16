@@ -1077,6 +1077,8 @@ entry.
     checked by evaluation) and otherwise keeps the current generator.
   - **The reduction:** a naive, unverified, exact-arithmetic LLL written in Lean (dimension about 20 is small), not a
     new dependency; leanprover/hex's `hex-lll` is a possible later swap-in if its toolchain matches ours.
+    Source: Pohst & Zassenhaus §3.3, the LLL-reduction algorithm (3.40), p. 201 (definition (3.38) and Lemma (3.39),
+    p. 200; Lemma (3.41), p. 202); details in amendment D's G4 plan. Cohen (GTM 138) is not held locally.
   - **Size:** well below the 1,000+ lines of a verified reduction; a rough guess before scoping is 300–600 lines.
   - **Measured at the build** (amendment D §10.5, through the library, under the gate lock): the degree-10 fibre
     takes about 4 minutes in all (`fibreC2` 169 s, `checkFibreK` 71 s, true), below the 7–11 minutes projected from
