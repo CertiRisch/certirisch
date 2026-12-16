@@ -166,4 +166,48 @@ theorem ell_le_of_red (hA : AC.checkAccept C B mc Bi mci δ = true) (hg : goodRe
 
 end Count
 
+/-! ## Part (c) helpers -/
+
+section Helpers
+
+/-- **Integer scaling.** A `p`-integral polynomial vector times some integer `M` prime to `p` is integral. -/
+lemma exists_int_scale {n : ℕ} (u : Fin n → ℚ[X]) (hu : ∀ j, IntP q (u j)) :
+    ∃ M : ℕ, (M : ZMod q) ≠ 0 ∧ ∃ c : Fin n → ℤ[X],
+      ∀ j, Polynomial.mapRingHom (Int.castRingHom ℚ) (c j) = Polynomial.C (M : ℚ) * u j := by
+  classical
+  set M : ℕ := ∏ j, ∏ k ∈ (u j).support, ((u j).coeff k).den
+  have hM : (M : ZMod q) ≠ 0 := by
+    simp only [M, Nat.cast_prod]
+    exact Finset.prod_ne_zero_iff.2 fun j _ => Finset.prod_ne_zero_iff.2 fun k _ => (mem_Zq q).1 (hu j k)
+  refine ⟨M, hM, fun j => ∑ k ∈ (u j).support,
+    Polynomial.C (((M : ℚ) * (u j).coeff k).num) * X ^ k, fun j => ?_⟩
+  have hint : ∀ k ∈ (u j).support, (((M : ℚ) * (u j).coeff k).num : ℚ) = (M : ℚ) * (u j).coeff k := fun k hk => by
+    have hdvd : ((u j).coeff k).den ∣ M :=
+      (Finset.dvd_prod_of_mem (fun k => ((u j).coeff k).den) hk).trans
+        (Finset.dvd_prod_of_mem (fun j => ∏ k ∈ (u j).support, ((u j).coeff k).den) (Finset.mem_univ j))
+    obtain ⟨t, ht⟩ := hdvd
+    have : (M : ℚ) * (u j).coeff k = ((t * ((u j).coeff k).num : ℤ) : ℚ) := by
+      rw [ht]; push_cast
+      rw [mul_comm (((u j).coeff k).den : ℚ), mul_assoc, Rat.den_mul_eq_num]
+    rw [this, Rat.num_intCast]
+  conv_rhs => rw [(u j).as_sum_support_C_mul_X_pow, Finset.mul_sum]
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  rw [map_mul, map_pow, Polynomial.coe_mapRingHom, Polynomial.map_C, Polynomial.map_X, eq_intCast, hint k hk,
+    Polynomial.C_mul, mul_assoc]
+
+/-- An element of a nonzero ideal has valuation at most `exp(−mult_v I)`. -/
+lemma intValuation_le_of_mem {R : Type*} [CommRing R] [IsDedekindDomain R] (v : IsDedekindDomain.HeightOneSpectrum R)
+    {I : Ideal R} (hI : I ≠ ⊥) {x : R} (hx : x ∈ I) :
+    v.intValuation x ≤ WithZero.exp (-(Multiset.count v.asIdeal (UniqueFactorizationMonoid.normalizedFactors I) : ℤ)) := by
+  by_cases hx0 : x = 0
+  · rw [hx0, map_zero]; exact zero_le
+  have hdvd : I ∣ Ideal.span {x} := Ideal.dvd_iff_le.2 ((Ideal.span_singleton_le_iff_mem I).2 hx)
+  have hle := (UniqueFactorizationMonoid.dvd_iff_normalizedFactors_le_normalizedFactors
+    (by rwa [Ne, Ideal.zero_eq_bot]) (by rwa [Ne, Ideal.zero_eq_bot, Ideal.span_singleton_eq_bot])).1 hdvd
+  rw [Risch.G5.intValuation_eq_count v hx0, WithZero.exp_le_exp, neg_le_neg_iff]
+  exact_mod_cast Multiset.count_le_of_le _ hle
+
+end Helpers
+
 end Risch.GC.C5c
