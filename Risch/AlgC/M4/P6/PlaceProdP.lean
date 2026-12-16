@@ -1,5 +1,6 @@
 import Risch.AlgC.M4.P6.BranchH
 import Risch.AlgC.M4.P6.RamPlace
+import Risch.AlgC.M4.P6.ApproxF
 
 /-!
 # ADR 0062 P6 (§2.27.26, A): the computable place producer of `supportP`
@@ -68,6 +69,154 @@ def precP (e N : ℕ) : ℕ := max N (e + 1)
 /-- The coefficients `Y₀ … Y_L` (`L = precP e N`). -/
 def ysP (C : Curve K) (μ α η : Poly K) (e N : ℕ) : List (Poly K) :=
   liftYs C μ α (cwP C μ α η e).1 (dinvP C μ α η e) e (precP e N - 1) [nred μ η, (cwP C μ α η e).2]
+
+/-! ### ADR 0065 amendment D, G2: Horner `coefF` with the `aᵢ(x(t))` computed once (compiled code only)
+
+`coefF` recomputes `PlaceWK.G` in every `Z`-degree for each new coefficient. `coefFH` evaluates only the `Z⁰` part,
+`F(x(t), Y) = (…(Y + a_{n−1}(x))·Y + …) + a₀(x)`, by Horner in `Y`, reading the `aᵢ(x(t))` (`axsP`, computed once at
+the largest truncation) as prefixes. For monic `μ` both are canonical remainders mod `μ` of the same residue, so they
+agree (`coefFH_eq`); `ysPF` takes that branch only when `μ` is monic, and is `ysP`'s body otherwise. -/
+
+/-- `[tʲ] F(x(t), Y)` mod `μ` by Horner in `Y`, `axs` holding the `aᵢ(x(t))`. -/
+def coefFH (C : Curve K) (μ : Poly K) (axs : List (List (Poly K))) (ys : List (Poly K)) (j : ℕ) : Poly K :=
+  let T := j + 1
+  let Y := (List.range T).map (lget ys)
+  let acc := (List.range C.n).reverse.foldl (fun acc i =>
+    sadd T (smul' μ T acc Y) ((axs.getD i []).take T)) [1]
+  nred μ (lget acc j)
+
+/-- `liftYs` with `coefFH`. -/
+def liftYsH (C : Curve K) (μ dinv : Poly K) (e : ℕ) (axs : List (List (Poly K))) :
+    ℕ → List (Poly K) → List (Poly K)
+  | 0, ys => ys
+  | k + 1, ys => liftYsH C μ dinv e axs k (ys ++ [nred μ (-(coefFH C μ axs ys (ys.length + e - 1)) * dinv)])
+
+/-- The `aᵢ(x(t))`, `i < n`, truncated at `T`. -/
+def axsP (C : Curve K) (μ α c : Poly K) (e T : ℕ) : List (List (Poly K)) :=
+  (List.range C.n).map fun i => sevalQ μ T (C.low.getD i 0) ((preW μ α c e []).xs T)
+
+/-- `ysP` through `liftYsH`. -/
+def ysPH (C : Curve K) (μ α η : Poly K) (e N : ℕ) : List (Poly K) :=
+  let cw := cwP C μ α η e
+  liftYsH C μ (dinvP C μ α η e) e (axsP C μ α cw.1 e (precP e N + e + 1)) (precP e N - 1) [nred μ η, cw.2]
+
+/-- `ysPH` when `μ` is monic, `ysP`'s body otherwise. -/
+def ysPF (C : Curve K) (μ α η : Poly K) (e N : ℕ) : List (Poly K) :=
+  if μ.leadingCoeff = 1 then ysPH C μ α η e N
+  else liftYs C μ α (cwP C μ α η e).1 (dinvP C μ α η e) e (precP e N - 1) [nred μ η, (cwP C μ α η e).2]
+
+/-- Canonical remainders: for monic `μ`, `nred μ` is determined by the residue. -/
+lemma nred_eq_of_ev {μ : Poly K} (hμ : (tp μ).Monic) {a b : Poly K} (h : AF.ev μ a = AF.ev μ b) :
+    nred μ a = nred μ b := by
+  apply CPolynomial.toPoly_injective
+  rw [nred, nred, toPoly_mod_monic hμ, toPoly_mod_monic hμ]
+  rw [AF.ev_apply, AF.ev_apply, AdjoinRoot.mk_eq_mk] at h
+  rw [Polynomial.mod_def, Polynomial.mod_def, hμ.leadingCoeff, inv_one, Polynomial.C_1, mul_one]
+  exact Polynomial.modByMonic_eq_of_dvd_sub hμ h
+
+lemma lget_takeH {l : List (Poly K)} {L i : ℕ} (hi : i < L) : lget (l.take L) i = lget l i := by
+  simp [lget, List.getD_eq_getElem?_getD, List.getElem?_take, hi]
+
+/-- Horner's fold from `S`: `S·Xⁿ + Σ_{i<n} cᵢ Xⁱ`. -/
+lemma horner_fold_init {R : Type*} [CommRing R] (c : ℕ → R) (X : R) (n : ℕ) (S : R) :
+    ((List.range n).reverse.foldl (fun s i => s * X + c i) S) = S * X ^ n + ∑ i ∈ Finset.range n, c i * X ^ i := by
+  induction n generalizing S with
+  | zero => simp
+  | succ m ih =>
+    rw [List.range_succ, List.reverse_append, List.reverse_singleton, List.singleton_append,
+      List.foldl_cons, ih, Finset.sum_range_succ]
+    ring
+
+/-- `x(t) = α + c·tᵉ` and `Y(t) = Σ ysᵢ tⁱ` over `K[z]/(μ)`. -/
+noncomputable abbrev xSer (μ α c : Poly K) (e : ℕ) : PowerSeries (AF.Kμ μ) :=
+  PowerSeries.C (AF.ev μ α) + PowerSeries.C (AF.ev μ c) * PowerSeries.X ^ e
+noncomputable abbrev ySer (μ : Poly K) (ys : List (Poly K)) : PowerSeries (AF.Kμ μ) :=
+  PowerSeries.mk fun k => AF.ev μ (lget ys k)
+
+/-- `coefF`'s residue: the `tʲ` coefficient of `Σ_{i ≤ n} aᵢ(x(t))·Y(t)ⁱ`. -/
+lemma ev_coefF_AF {μ : Poly K} (hμ : (tp μ).Monic) (C : Curve K) (α c : Poly K) (e : ℕ) (ys : List (Poly K))
+    (j : ℕ) :
+    AF.ev μ (coefF C μ α c e ys j) = PowerSeries.coeff j (∑ i ∈ Finset.range (C.n + 1),
+      Polynomial.aeval (xSer μ α c e) (tp (AF.coefA C i)) * ySer μ ys ^ i) := by
+  unfold coefF
+  rw [AF.ev_nred hμ]
+  refine (AF.zapprox_G C (preW μ α c e ys) hμ (j + 1) 0 j (by omega)).trans ?_
+  congr 1
+  rw [Polynomial.coeff_zero_eq_eval_zero, AF.fPS, list_sum_range, Polynomial.eval_finsetSum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, AF.yZ]
+  simp only [Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_mul, Polynomial.eval_X, mul_zero, add_zero]
+  rfl
+
+/-- The Horner fold approximates the same fold in `K⟦t⟧`. -/
+lemma approx_hornerY {μ : Poly K} (hμ : (tp μ).Monic) {T : ℕ} {Y : List (Poly K)} {Ys : PowerSeries (AF.Kμ μ)}
+    (hY : AF.Approx μ T Y Ys) (g : ℕ → List (Poly K)) (G : ℕ → PowerSeries (AF.Kμ μ)) (l : List ℕ)
+    (hg : ∀ i ∈ l, AF.Approx μ T (g i) (G i)) {A : List (Poly K)} {S : PowerSeries (AF.Kμ μ)}
+    (hA : AF.Approx μ T A S) :
+    AF.Approx μ T (l.foldl (fun acc i => sadd T (smul' μ T acc Y) (g i)) A) (l.foldl (fun s i => s * Ys + G i) S) := by
+  induction l generalizing A S with
+  | nil => exact hA
+  | cons i l ih =>
+    exact ih (fun k hk => hg k (List.mem_cons_of_mem _ hk))
+      (AF.approx_sadd le_rfl (AF.approx_smul' hμ le_rfl hA hY) (hg i (List.mem_cons_self ..)))
+
+lemma approx_one {μ : Poly K} (T : ℕ) : AF.Approx μ T [1] 1 := by
+  intro k _
+  rcases k with _ | k
+  · simp [lget]
+  · simp [lget]
+
+/-- **G2's key step:** for monic `μ` and `j < Tmax`, `coefFH` with the cached `aᵢ(x(t))` is `coefF`. -/
+lemma coefFH_eq {μ : Poly K} (hμ : (tp μ).Monic) (C : Curve K) (α c : Poly K) (e Tmax : ℕ) (ys : List (Poly K))
+    (j : ℕ) (hj : j + 1 ≤ Tmax) :
+    coefFH C μ (axsP C μ α c e Tmax) ys j = coefF C μ α c e ys j := by
+  have hx : AF.Approx μ (j + 1) ((preW μ α c e []).xs Tmax) (xSer μ α c e) :=
+    AF.approx_mono hj (AF.approx_xs (preW μ α c e []) Tmax)
+  have hY : AF.Approx μ (j + 1) ((List.range (j + 1)).map (lget ys)) (ySer μ ys) := by
+    intro k hk
+    rw [AF.lget_map_range _ hk, PowerSeries.coeff_mk]
+  have hg : ∀ i ∈ (List.range C.n).reverse, AF.Approx μ (j + 1) (((axsP C μ α c e Tmax).getD i []).take (j + 1))
+      (Polynomial.aeval (xSer μ α c e) (tp (AF.coefA C i))) := by
+    intro i hi
+    rw [List.mem_reverse, List.mem_range] at hi
+    have hA : AF.coefA C i = C.low.getD i 0 := by rw [AF.coefA, if_neg (by omega)]
+    rw [hA, axsP, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi, Option.map_some,
+      Option.getD_some]
+    intro k hk
+    rw [lget_takeH hk]
+    exact AF.approx_sevalQ hμ hj _ hx k hk
+  have h := approx_hornerY hμ hY _ _ _ hg (approx_one (j + 1))
+  rw [horner_fold_init (fun i => Polynomial.aeval (xSer μ α c e) (tp (AF.coefA C i))) (ySer μ ys) C.n 1,
+    one_mul] at h
+  unfold coefFH
+  refine nred_eq_of_ev hμ ?_
+  rw [h j (by omega)]
+  have h2 := ev_coefF_AF hμ C α c e ys j
+  unfold coefF at h2
+  rw [AF.ev_nred hμ] at h2
+  rw [h2, Finset.sum_range_succ, AF.coefA, if_pos rfl, CPolynomial.toPoly_one, map_one, one_mul, add_comm]
+
+/-- `liftYsH` is `liftYs` while the truncation `Tmax` covers every coefficient it reads. -/
+lemma liftYsH_eq {μ : Poly K} (hμ : (tp μ).Monic) (C : Curve K) (α c dinv : Poly K) (e Tmax : ℕ) :
+    ∀ (k : ℕ) (ys : List (Poly K)), 1 ≤ ys.length → ys.length + k + e ≤ Tmax →
+      liftYsH C μ dinv e (axsP C μ α c e Tmax) k ys = liftYs C μ α c dinv e k ys := by
+  intro k
+  induction k with
+  | zero => intro ys _ _; rfl
+  | succ k ih =>
+    intro ys h1 h2
+    simp only [liftYsH, liftYs]
+    rw [coefFH_eq hμ C α c e Tmax ys _ (by omega)]
+    exact ih _ (by simp) (by simp; omega)
+
+/-- **G2:** `ysP = ysPF` (compiled code only). -/
+@[csimp] theorem ysP_eq_ysPF : @ysP = @ysPF := by
+  funext K _ _ C μ α η e N
+  unfold ysPF ysPH
+  split_ifs with h
+  · have hμ : (tp μ).Monic := by rw [Polynomial.Monic, ← CPolynomial.leadingCoeff_toPoly, h]
+    exact (liftYsH_eq hμ C α _ _ e _ _ _ (by simp) (by simp [precP]; omega)).symm
+  · rfl
 
 /-- **The place witness** at `(α, η)` over `K[z]/(μ)` with multiplicity `e`, at precision `≥ N`, uniformizer and
 residue generator coordinates `u`, `r`. -/

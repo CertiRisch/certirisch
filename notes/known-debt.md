@@ -1066,6 +1066,22 @@ entry.
   a degree-20 field, and `placeP` modulo the degree-20 `μ` did not finish in 20 minutes. Proposed fixes and sizes:
   the note's §4 (G1 80–180 lines, G2 200–400, G3 200–400).
 
+- **Update (2026-12-15, amendment D, `notes/decisions/0065-amendment-D-places.md` §6.4):** the lead chose option (a):
+  build G5 → G1 → G2 → G3 as approved, no G2′. Recorded at the lead's request:
+  - **Number-field fibres stay slow.** Fibres like the nodal quartic's degree-10 one remain at about 7–11 minutes
+    after amendment D (places 2.5–4 min, transport 0.6–3 min, checker 4.4 min), dominated by coefficient size: a
+    residue field of degree 20, with expansions of 4,070 bits.
+  - **G4 is the route:** a smaller residue generator (`polredbest`-style), to be scoped later, not now.
+  - **Planned shape: verify and fall back, like G3.** An unproved lattice reduction proposes a smaller generator; the
+    producer checks that it defines the same field (each generator's image a root of the other's minimal polynomial,
+    checked by evaluation) and otherwise keeps the current generator.
+  - **The reduction:** a naive, unverified, exact-arithmetic LLL written in Lean (dimension about 20 is small), not a
+    new dependency; leanprover/hex's `hex-lll` is a possible later swap-in if its toolchain matches ours.
+  - **Size:** well below the 1,000+ lines of a verified reduction; a rough guess before scoping is 300–600 lines.
+  - **Measured at the build** (amendment D §10.5, through the library, under the gate lock): the degree-10 fibre
+    takes about 4 minutes in all (`fibreC2` 169 s, `checkFibreK` 71 s, true), below the 7–11 minutes projected from
+    the stage measurements; the coefficient sizes are unchanged, so G4 is still the route.
+
 ## 46. No expression front end combines several radicals into one curve for the milestone runs
 
 - **What:** the algebraic milestones' runs (`integrateM1` … `integrateM4`) take an `AlgInput`, a single curve with
@@ -1149,3 +1165,18 @@ entry.
   together is ADR 0065's stage C7: an expression → plane model translation with a checked birational map
   (ADR 0065 §7's staged plan, row C7, and §5, "The front end's theorem") (the lead, 2026-12-14).
 - **Found by:** the `x^c` scoping (ADR 0051's 2026-12-14 update); entry added at the lead's request (2026-12-14).
+
+## 49. A Field-only copy of `Risch/GC/K/Series.lean`'s series section for G2's `@[csimp]`
+
+- **What:** `Risch/AlgC/M4/P6/ApproxF.lean` (namespace `Risch.AlgC.M4.P6.AF`, about 310 lines) copies the series
+  section of `Risch/GC/K/Series.lean` (`ev`, `Kμ`, `Approx`, `ZApprox`, the approximation lemmas, `zapprox_G`) with
+  unchanged proofs, over `[Field K] [DecidableEq K]` alone. It exists for ADR 0065 amendment D's G2,
+  `Risch.AlgC.M4.P6.ysP_eq_ysPF` (`PlaceProdP.lean`).
+- **Why it is debt:** every declaration in `Series.lean` carries that file's section instance `[PerfectField K]`
+  (since C5c-1, replacing `[CharZero K]`), which the series proofs do not use. A `@[csimp]` lemma must hold over every
+  field `ysP` accepts, so G2 cannot use them. The lead's instruction for G2 was to use the generalized lemmas after
+  C5c-1, falling back to local copies, not edits to GC/K, if C5c-1 did not cover them; it covers perfect fields only.
+- **Suggested fix:** the general-curves session (owner of `Risch/GC/K/`) drops `[PerfectField K]` from the series
+  section (`omit [PerfectField K] in`, or a section of its own); then delete `ApproxF.lean` and point G2's proofs at
+  `Risch.GC.K`'s lemmas (a rename: `AF.ev` → `ev`, etc.).
+- **Found by:** ADR 0065 amendment D's G2 build (2026-12-15, `notes/decisions/0065-amendment-D-places.md` §10).

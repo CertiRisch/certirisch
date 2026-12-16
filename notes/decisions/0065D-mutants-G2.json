@@ -1,0 +1,46 @@
+{
+ "draft": [
+  "../../Risch/AlgC/M4/P6/PlaceProdP.lean"
+ ],
+ "tests": [
+  "../../Test/Adr65AmendDG2.lean"
+ ],
+ "helpers": [],
+ "mutants": [
+  {
+   "name": "M1 G2 coefFH starts Horner from 0",
+   "old": "    sadd T (smul' μ T acc Y) ((axs.getD i []).take T)) [1]",
+   "new": "    sadd T (smul' μ T acc Y) ((axs.getD i []).take T)) [0]"
+  },
+  {
+   "name": "M2 G2 coefFH folds over i ascending",
+   "old": "  let acc := (List.range C.n).reverse.foldl (fun acc i =>",
+   "new": "  let acc := (List.range C.n).foldl (fun acc i =>"
+  },
+  {
+   "name": "M3 G2 ysPH caches a_i(x(t)) too short",
+   "old": "(axsP C μ α cw.1 e (precP e N + e + 1))",
+   "new": "(axsP C μ α cw.1 e (precP e N))"
+  },
+  {
+   "name": "M4 G2 ysPF's guard negated",
+   "old": "  if μ.leadingCoeff = 1 then ysPH C μ α η e N",
+   "new": "  if μ.leadingCoeff ≠ 1 then ysPH C μ α η e N"
+  },
+  {
+   "name": "M5 G2 ysPF unguarded",
+   "old": "  if μ.leadingCoeff = 1 then ysPH C μ α η e N",
+   "new": "  if True then ysPH C μ α η e N"
+  },
+  {
+   "name": "M6 G2 liftYsH reads one coefficient too far",
+   "old": "(coefFH C μ axs ys (ys.length + e - 1))",
+   "new": "(coefFH C μ axs ys (ys.length + e))"
+  },
+  {
+   "name": "M7 G2 axsP shifts the coefficient index",
+   "old": "sevalQ μ T (C.low.getD i 0)",
+   "new": "sevalQ μ T (C.low.getD (i + 1) 0)"
+  }
+ ]
+}
