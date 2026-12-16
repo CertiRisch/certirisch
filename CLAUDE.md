@@ -24,6 +24,7 @@ scripts/fullsuite.sh                # full local suite (JOBS=N for the parallel 
 python3 scripts/run_tests.py        # just the Test/*.lean files: parallel, then timing-sensitive ones
 scripts/ci_local.sh <commit>        # local CI, the merge gate: ci.yml's steps + kernel examples in Podman; record in notes/ci-runs/
 scripts/ci_local/docs_only.sh A B   # is A..B documentation-only (no local-CI record needed)?
+scripts/ci_local/sync_build.sh WT  # copy main's .lake/build into worktree WT (rule 21's checks first); see rule 21
 ```
 
 Single-file checks of tests and drafts run with `-DautoImplicit=false`, matching the lakefile:
@@ -575,6 +576,17 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     runner processes (`ps -eo pid,args | grep -E '[l]ean|[l]ake|[r]un_|[p]robe'`)
     and their directories (`readlink /proc/<PID>/cwd`). If one is running
     there, wait for it (rule 11's PID waiter) or build in another worktree.
+    **After merging a foundational change into a branch** (one that most of
+    the library imports, e.g. ADR 0065 C5c-1's GC/K generalization), first run
+    `scripts/ci_local/sync_build.sh <worktree>` (lead, 2026-12-15): it copies
+    `.lake/build` from the main build (`/home/claude/risch` by default;
+    `--from` another tree), so `lake build` recompiles only what differs on the
+    branch. It refuses if `lean-toolchain` or `lake-manifest.json` differ, if a
+    `lean`, `lake`, runner or probe process is running in the worktree (this
+    rule), or if a `lean` or `lake` process is running in the source (a gate or
+    build writing it), and prints the commit the source is at. Lake checks every
+    copied `.olean` against its trace, so the copy cannot make a build wrong.
+    Self-test: `scripts/test_sync_build.sh`.
 22. **Before asking the lead to decide, search for a prior sign-off** (lead,
     2026-12-12). Search the ADRs (`grep -rn` in `notes/decisions/`, including
     amendments and review notes), this file, and `notes/known-debt.md` for
