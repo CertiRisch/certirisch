@@ -2645,3 +2645,263 @@ against the estimate 1,030–1,650 and the stop rule 1,980.
 > R2-K checker signed off (field layer, nonSq, checkRootsK, partAK, partBK, checkRootWK, nonzeroPolysK, the three
 > certificate types and checkRiobooK/KL/KH, as in §23.9). Gate and merge after R2-H lands, then tell the main session
 > so the tool's 1/(x⁴+1) line flips to "Proved in Lean". Then A6e-2.
+
+## 24. A6e-2: the interval meaning of the G0 route's answers (draft for sign-off, 2026-12-16)
+
+The lead's request (2026-12-16): "Go ahead: draft A6e-2 (G0 route interval meaning, 22 + 5 answers) for sign-off,
+with the adversarial-instance check on every statement." This is the draft. Nothing is built.
+
+### 24.1 Scope
+
+- **22 answers** of `routeExpr6`'s ADR 0014 `.g0` constructor (`corpus/ROUTE_RESULTS.md`: `report rootOverLog → g0
+  integral`). Their towers have log generators (`m > 0`).
+- **5 answers** of the trig route, `routeExpr3`'s `.g0` (§22.1):
+  - `Cos[x]·√(1+Csc x)`;
+  - `Sec[2x]·Tan[2x]/(1+Sec[2x])^{3/2}`;
+  - `Sec x·√(Sec x+Tan x)`;
+  - `Sec x·√(1+Sec x)·Tan³x`;
+  - `Csc x·√(1+Csc x)·Cot³x`.
+- Not in scope (decision D1): the sibling routes `g0x`, `g0f`, `g0k` (ADR 0031, 0028F; AC-2b has their germ forms).
+  No corpus answer reaches them through these constructors' interval questions yet.
+
+### 24.2 What is there, and the plan (ADR 0069 §2.2 item 5)
+
+**What exists:**
+- **G0's realization** (`OrigRealization`): a tower `Lvl m` over `ℚ(t)` (the curve's parameter), with `ρ` into a
+  differential field. `ρ`'s coordinate is pinned: `ρ t = Σ coordᵢ(x)·yⁱ`. But its generators are pinned only through
+  their derivatives (`θᵢ′ = u′/u` or `u′·θᵢ`). A realization chosen independently at each point can therefore shift
+  a log generator by a constant from point to point, and the readings along `J` would not be one function.
+- **The fix.** `toXY_sound`'s proof sets the generators to `e`'s own values (`thetaOf S X nodes off t0`: the first
+  `off` are `E(q₀X)`, the rest the values of `e`'s exp and log nodes), and `y` to `e`'s radical node's value. A
+  sibling that exports this (as `toTrig_sound_rad` did for `toTrig_sound`, §22.12) pins the realization. Read in `D`'s
+  structure, every generator is then the germ of a global function (`cvalL L` of a subterm, or `exp(q₀ z)`), so the
+  family of tower maps along `J` is **coherent** (A6c's `CohF`, through `coherent_of_gens_mero`).
+- **The generic real form** (A6c and A6d-1a: `exclSet_discrete_gen`, `cross_reps_exist_gen`,
+  `realForm_cross_exists_gen`) needs only a coherent family and the certificate identity
+  `mk (e) = certRHS ic (φ s)`. The identity comes from G0's `integral_identity` at every realization.
+- **Regularity** of the stored tower (needed by `g0_bridge`) comes from the answer itself: `integral` is not
+  `invalidTower` (`isRegularTower_of_ne_invalid`, as `Route/Sound.lean` uses).
+
+**The trig route's 5:**
+- The run is at `t` (`e_t`). A t-level family on `J_t = tan(q·J/2)` is read at `x` by composition with `τ_q`: each
+  element's germ is that of `A ∘ τ_q` for its t-level function `A`, through a ring hom by the subfield argument of
+  `comp_all`.
+- The identity transfers by A6d-2-P (`e = e_t(τ_q)·τ_q′`, which needs `hbr`, §22.11) and the chain rule for
+  `certRHS`'s derivative and `logDeriv` terms (as `rhs_pull`).
+- Only between chart points (decision D3).
+
+### 24.3 Decisions for the lead
+
+- **D1, entry points:** (a) `.g0` only (routeExpr6 and routeExpr3; the 22 + 5), or (b) also `g0x`/`g0f`/`g0k`
+  (+400–700). **I recommend (a).**
+- **D2, the form:**
+  - (a) the **real form** (A6d-1a's: `F` with `F′ = Re e` on `J`, equal to `realForm` off the excluded set), reusing
+    the generic lemmas, or
+  - (b) the complex form `FormB` (A6e-1's). That needs global functions for tower elements, which coherence gives
+    only locally: a new tower reading (+300–600).
+  - **I recommend (a).** Tower answers in A6c/A6d-1a are in this form.
+- **D3, the trig route:** (a) between chart points only, or (b) also across them (A6d-2b's argument for G0 towers; I
+  have not estimated it). **I recommend (a).** The 5 entries' radicands and their behaviour at chart points are not
+  yet measured; crossing would be a later stage.
+
+### 24.4 Statements (elaborated against main, proofs `sorry`; `~/scratch/a6e2/DraftA6e2.lean`)
+
+**A6e-2-F (the G0 family).** For `routeExpr6`'s `.g0` `integral` answer, any `J`, branches `L` and domains `D` with
+`KHypsK (toK e) x L (D x)` at every `x ∈ J`:
+```lean
+    ∃ hF : ∀ x ∈ J, AnalyticAt ℂ (cvalL L (toK e)) x,
+    ∃ φ : ∀ x : ℝ, x ∈ J → (Lvl (p.toG0 s).m →+* M (x : ℂ)),
+      (∀ a, CohF J fun x hx => φ x hx a) ∧
+      ∀ x (hx : x ∈ J), mk (x : ℂ) (cvalL L (toK e)) (hF x hx).meromorphicAt = certRHS ic (φ x hx)
+```
+
+**A6e-2-R (the G0 real form on `J`).** For `J` open and preconnected, A6e-2-F's family, and then the shape of
+`trig_cross_of_hyps` (A6d-C):
+- the excluded set is closed and discrete in `J`;
+- real representatives `V`, `U`, `S` and continuous arguments `θ` exist;
+- one `F : ℝ → ℝ` has `HasDerivAt F (cvalL L (toK e) t).re t` on all of `J`, with `F = realForm ic V U S θ` on
+  `J \ exclSet`.
+
+**A6e-2-T (the trig route's G0 answers, between chart points).** As A6e-2-R for `routeExpr3`'s `.g0` answer on `e_t`.
+The reading is `cvalL L e`, and the hypotheses are A6d-2a's: `hkh`, `hcos`, `hcond`, and `hbr` (§22.11).
+
+**A6e-2-X (proof-internal sibling, not a headline).** It is `toXY_sound` with the generators and `y` named:
+`θ = thetaOf S X (nodes e) off t0`, `y = (radical node).eval S X`. And the `g0_bridge` sibling: the realization's
+generators are those values.
+
+No new definitions: everything is A6c's (`CohF`, `RealRep`, `ContArg`, `realForm`, `exclSet`, `certRHS`), A5b's
+(`KHypsK`) or §22's (`tauq`).
+
+### 24.5 Adversarial instances (checklist item 16)
+
+| statement | quantified structure | adversarial instance | outcome |
+|---|---|---|---|
+| A6e-2-F/R | `L` | `Log + 2πi` on a log node | **true**: the generators are read through `L` itself. A shifted log is still a logarithm with the right derivative, so the realization is valid and the identity holds (no principal branch is involved, unlike A6d-2-P) |
+| A6e-2-F/R | `L` | different branches of `y` (`n`-th roots) | true: `y = exp(γ·L a)` for the given `L` satisfies `yⁿ = a` |
+| A6e-2-F/R | the realization (inside the proof) | a log generator shifted by a different constant at each point | **excluded by construction**: the sibling pins every generator to `e`'s own node value. Without the pin, `CohF` fails; this is the reason for A6e-2-X |
+| A6e-2-F/R | `D` | `D.A` generated by only the required germs | fine: `kbridge` uses only `KHypsK`'s memberships |
+| A6e-2-F/R | `J` | `J` holding a point where `e` is undefined | excluded by `hkh` (`KHypsK` gives definedness there) |
+| A6e-2-F/R | producers | any | `hr` fixes the answer; regularity from `integral` |
+| A6e-2-T | `L` | `Log + 2πi` on the radicand | refused by `hbr` (A6d-2-P needs the principal branch; §22.11's lesson) |
+| A6e-2-T | `J` | a chart point in `J` | refused by `hcos` (D3 (a)) |
+| A6e-2-T | `q` | `q < 0` (`τ_q` decreasing) | fine: composition with `τ_q` needs no orientation |
+| A6e-2-T | `e_t`'s t-level hypotheses | at `tan(qx/2)` | from `hcond`, through `real_principal_hyps` (as `trig_pullback`) |
+
+### 24.6 Checklist
+
+1. **Rule 9c.** No new witness or certificate.
+2. **Degenerate settings:**
+   - `m = 0` (no generators): the family is the base field's; covered.
+   - `J` empty: vacuous.
+   - `ic` with no logs or roots: the real form is `V`.
+3. **Honest inputs:** path tests below.
+4. **Signatures:** §24.4.
+5. **Path coverage:**
+   - the 22: A6e-2-R;
+   - the 5: A6e-2-T on their real domain components between chart points.
+6. **Stand-ins:** as A6d-2's path tests, the route's dispatch (`hr`), if the kernel does not reduce `routeExpr6` on
+   these inputs. A7 recorded G0's corpus entries as large (stand-in A7-Q3); the input's literal agreement is checked in
+   the kernel where it reduces.
+7. **Failure sites:**
+   - incoherent generators: the sibling;
+   - non-regular tower: `isRegularTower_of_ne_invalid`;
+   - a chart point (T): `hcos`;
+   - a non-principal branch (T): `hbr`;
+   - no realization (non-vacuity): path tests.
+8. **Mutation (at the build):** drop the generator pin (the coherence proof must fail); drop `hbr` from A6e-2-T; drop
+   `hcos`.
+10. **Non-vacuity:** a path test on one of the 22 (the smallest, `R-log-434`, 0.09 s) with principal `L` on an
+    interval, and on one of the 5 (`Cos[x]·√(1+Csc x)` on a component of its domain), with `hkh` and `hbr` discharged
+    by `khyps_prin`.
+
+### 24.7 Estimate and stop rule
+
+| piece | lines |
+|---|---|
+| A6e-2-X: `toXY_sound`'s sibling with named generators (a copy with one more conjunct, as §22.12) | 200–300 |
+| the `g0_bridge` sibling (generators pinned) | 100–200 |
+| A6e-2-F: the family at every `x ∈ J`, coherence | 200–350 |
+| A6e-2-R from the generic lemmas | 60–120 |
+| A6e-2-T: the t-level family composed with `τ_q`, the identity's chain rule | 300–500 |
+| A6e-2-T assembly | 80–150 |
+| tests and path tests | 250–450 |
+| statement check rows and controls | 120–200 |
+| **total** | **1,310–2,270** |
+
+Stop rule **2,720** (the upper estimate × 1.2). ADR 0069 §1 estimated 1,000–2,000. The difference is the trig route's
+composition (A6e-2-T) and the pinned sibling.
+
+### 24.8 Questions for sign-off
+
+D1, D2, D3; the statements of §24.4 (A6e-2-F, A6e-2-R, A6e-2-T); the stop rule 2,720.
+
+## 25. U4: trig answers certified on intervals between singular points (scope for sign-off, 2026-12-16)
+
+The lead's request (2026-12-16): "scope the trig-interval certificates the tool's U4 wants: pull back R2-Q/R2-H's
+interval and half-line certificates through tan(qx/2), as R2Q-T did for the whole line, so answers like ∫ tan x and
+∫ sec x are proved on each interval between singular points." Nothing is built.
+
+### 25.1 What the run gives (measured, compiled `#eval` on main, `routeTrig3` with empty producers)
+
+| integrand | `q` | answer (direct, `ℚ(t)`) | singular `t` | at the chart point `x = π` (`t → ±∞`) |
+|---|---|---|---|---|
+| `tan x` | 1 | `log(1 + t²) − log(t² − 1)` | `±1` (`x = ±π/2`) | `→ 0` on both sides |
+| `sec x` | 1 | `log(t + 1) − log(t − 1)` | `±1` | `→ 0` on both sides |
+| `1/(1 + sin x)` | 1 | `−2/(t + 1)` | `−1` (`x = −π/2`) | `→ 0` on both sides |
+
+All three are R2Q-T's class (`direct`, `o.n = 0`), with rational poles in `t`. The x-intervals between singular points
+are of two kinds:
+- **inside one chart cell**, e.g. `tan x` on `(−π/2, π/2)`, whose `t`-image is `(−1, 1)`: a bounded open interval
+  with a pole at each end;
+- **across a chart point**, e.g. `tan x` on `(π/2, 3π/2)`, whose `t`-image is `(1, ∞) ∪ (−∞, −1)`, glued at
+  `t = ±∞`.
+
+### 25.2 Design
+
+- **(1) R2-B: bounded open intervals with rational endpoints.** R2-Q's interval certificate needs `[l, u]` strictly
+  inside the domain, so it cannot reach a pole at an endpoint. R2-B reduces to R2-H:
+  - With `u = (s − b₁)/(b₂ − s)` mapping `(b₁, b₂)` onto `(0, ∞)`, the checker computes
+    `p̃(u) = (1 + u)^{deg p}·p((b₁ + b₂u)/(1 + u))`.
+  - It checks R2-H's D-PH witness for `p̃` on `(0, ∞)`, and checks `b₁ < b₂`.
+  - Zeros at the endpoints are allowed: `b₁` is `u = 0` (R2-H's `s^m`), and `b₂` is `u = ∞` (a degree drop in `p̃`).
+  - Certificate `RiobooCertQB` and checker `checkRiobooQB`, as R2-H's.
+  - Statement R2Q-B: R2Q-H's shape on `(b₁, b₂)`.
+- **(2) T-I: the pullback inside a chart cell.** For a `direct` trig answer on `ℚ(x)` (`o.n = 0`) with `q > 0`:
+  - Hypotheses: an accepted `t`-certificate (R2Q-L, R2Q-H or R2Q-B) with domain `J_t`; an x-interval `I` with no
+    chart point and `tan(q·I/2) ⊆ J_t`; and `KHypsK` on `I`.
+  - Conclusion: `x ↦ H(tan(qx/2))` is an antiderivative of `Re e` on `I`, and
+    `∫_a^b e = H(tan(qb/2)) − H(tan(qa/2))` for `a, b ∈ I`.
+  - Proof: A6d-P (`trig_pullback`; direct answers have no radical, so no branch condition is needed) and the chain
+    rule, on the certificate's `t`-domain.
+- **(3) T-X: across chart points.** For an x-interval `I` containing chart points where `e` is defined (`KHypsK`
+  there):
+  - Hypotheses: two half-line certificates, on `(b, ∞)` and `(−∞, b′)`, with `tan(q·I/2)` minus the chart points
+    inside their union. The two `H` are the same expression, R2-Q's real form of the same answer.
+  - Limits `Lp = lim_{t→+∞} H` and `Lm = lim_{t→−∞} H`: `e` is analytic at the chart point, so
+    `e_t = e(x(t))·x′(t) = O(1/t²)` and `H` converges at both ends. R2Q-T's limit lemmas (`tendsto_of_bound`),
+    restricted to half-lines.
+  - Conclusion: the antiderivative on `I` is `H(tan(qx/2)) + k(x)·(Lp − Lm)`, with `k(x)` the number of chart points
+    in `I` left of `x`: R2Q-T's `floorForm`, restricted to `I`. Every `∫_a^b` follows.
+  - For the table's three integrands, `Lp − Lm = 0`.
+- **Producer (untrusted):** R2-H's witnesses through the Möbius map, and the cell decomposition of an x-interval
+  computed from the singular `t`.
+
+### 25.3 Decisions for the lead
+
+- **U1:** (a) T-I and T-X, or (b) T-I only (intervals inside one chart cell). `tan x` and `sec x` on `(π/2, 3π/2)`
+  need T-X. **I recommend (a).**
+- **U2:** only R2Q-T's class (`direct` answers on `ℚ(x)`), not the routed answers (A6d-2's). Their certificates
+  would be algebraic (A8-style), a separate stage. **I recommend U2 as stated.**
+- **U3:** `q > 0` only, as R2Q-T (`hq : 0 < p.q`); `q < 0` reverses the cells' orientation. The corpus's `q` are
+  positive.
+
+### 25.4 Trust-base impact
+
+New checker items: the Möbius map (computed), `checkPosB`, `checkNzB`, `checkCondB`, `RiobooCertQB`,
+`checkRiobooQB`. New statements: R2Q-B, T-I, T-X. No existing checker or statement changes. The R2-K analogues
+(`ℚ(√d, i)` roots on bounded intervals) are not included; they would add ~150 lines if wanted.
+
+### 25.5 Adversarial instances (checklist item 16)
+
+| statement | adversarial instance | caught by |
+|---|---|---|
+| R2Q-B | `b₁ ≥ b₂` | `b₁ < b₂` decided |
+| R2Q-B | a zero inside `(b₁, b₂)` hidden by the degree drop at `b₂` | the degree drop gives a zero only at `u = ∞` (`s = b₂`); an interior zero is a zero of `p̃` at some `u > 0`, refused by D-PH |
+| R2Q-B | the endpoint `b₁` at a pole with `m = 0` | D-PH's identity fails (as R2-H's F1) |
+| T-I | `I` containing a singular point (`tan(q·I/2)` meeting a pole) | `tan(q·I/2) ⊆ J_t` fails (`J_t` open, the pole outside) |
+| T-I | `I` containing a chart point | `cos(qx/2) ≠ 0` on `I` (T-X's case) |
+| T-I | `q < 0` | `0 < q` (U3) |
+| T-I | `L` arbitrary | no radical in a direct answer on `ℚ(x)`: A6d-P holds for any `L` (as R2Q-T) |
+| T-X | two half-line certificates for different `H` | both read the same run's answer `c` (the statement's `H` is built from `c` and the certificates' `v`/logs, checked equal to `c`'s) |
+| T-X | a chart point where `e` is undefined (`tan x` at `x = π/2` is not a chart point; `1/(1 + cos x)` at `x = π` is) | `KHypsK` at the chart point (`e` analytic there) |
+| T-X | limits that do not exist | excluded: `e` analytic at the chart point forces `e_t = O(1/t²)` |
+
+### 25.6 Estimate and stop rule
+
+| piece | lines |
+|---|---|
+| R2-B: the Möbius map, `checkPosB` and its soundness, the certificate, R2Q-B | 200–350 |
+| producer (R2-B; cell decomposition) | 80–150 |
+| T-I (three certificate kinds, one proof) | 200–350 |
+| T-X: half-line limits from analyticity at the chart point, the floor form on `I` | 350–650 |
+| tests (`tan x`, `sec x`, `1/(1 + sin x)` on each cell kind; forgeries) | 250–400 |
+| statement check rows and controls | 120–200 |
+| **total** | **1,200–2,100** |
+
+Stop rule **2,520**. Order after A6e-2 (or before it, if the tool's need comes first: the two are independent).
+
+### 25.7 Questions for sign-off
+
+U1, U2, U3; the new trust-base items of §25.4; the statements R2Q-B, T-I, T-X; the stop rule 2,520; and the order
+relative to A6e-2.
+
+### 25.8 Sign-off of §24 and §25 (lead, 2026-12-16, verbatim)
+
+> §25 first, then §24.
+> §25 signed off: U1 (include T-X), U2 (direct answers only), U3 (q > 0); trust-base items in §25.4 (Möbius map,
+> checkPosB, checkNzB, checkCondB, RiobooCertQB, checkRiobooQB); statements R2Q-B, T-I, T-X; stop rule 2,520. Bring the
+> checker diff before merging; tell the main session when it lands (U4).
+> §24 signed off: D1 (.g0 only; record siblings g0x/g0f/g0k as later), D2 (real form), D3 (between chart points);
+> statements A6e-2-F, -R, -T; stop rule 2,720.
+
+**Recorded as later (D1):** A6e-2 for the sibling routes `g0x`, `g0f`, `g0k` (AC-2b has their germ forms).
