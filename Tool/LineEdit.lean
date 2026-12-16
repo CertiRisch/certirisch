@@ -40,6 +40,47 @@ def columns : IO Nat := do
 
 def rawArgs : Array String := #["-icanon", "-echo", "-isig", "-ixon", "-icrnl", "min", "1", "time", "0"]
 
+/-- The settings `rawArgs` changes, back at their values in a saved `stty -g` string, as `stty` arguments.
+GNU format (`iflag:oflag:cflag:lflag:cc…`, hexadecimal; Linux bits) or BSD format (`gfmt1:…:iflag=…:lflag=…:
+min=…:time=…`). `none` if the string is in neither. Needed because some `stty`s (uutils coreutils 0.2) cannot read
+their own `-g` output back (found 2026-12-16: every exit path then left the terminal raw). -/
+def restoreArgs (saved : String) : Option (Array String) := do
+  let hex (s : String) : Option Nat := s.toList.foldlM (fun acc c =>
+    if c.isDigit then some (acc * 16 + (c.toNat - '0'.toNat))
+    else if 'a' ≤ c && c ≤ 'f' then some (acc * 16 + (c.toNat - 'a'.toNat + 10))
+    else if 'A' ≤ c && c ≤ 'F' then some (acc * 16 + (c.toNat - 'A'.toNat + 10))
+    else none) 0
+  let flag (on : Bool) (n : String) : String := if on then n else "-" ++ n
+  let fs := saved.splitOn ":"
+  if saved.startsWith "gfmt1" then
+    -- BSD: named fields; ICRNL 0x100, IXON 0x200 (iflag); ECHO 0x8, ISIG 0x80, ICANON 0x100 (lflag)
+    let get (k : String) : Option String :=
+      (fs.find? (·.startsWith (k ++ "="))).map fun f => (f.drop (k.length + 1)).toString
+    let i ← hex (← get "iflag")
+    let l ← hex (← get "lflag")
+    let mn ← get "min"
+    let tm ← get "time"
+    pure #[flag (i &&& 0x100 != 0) "icrnl", flag (i &&& 0x200 != 0) "ixon", flag (l &&& 0x80 != 0) "isig",
+      flag (l &&& 0x100 != 0) "icanon", flag (l &&& 0x8 != 0) "echo", "min", toString ((← hex mn)), "time",
+      toString ((← hex tm))]
+  else
+    -- GNU (Linux): iflag ICRNL 0x100, IXON 0x400; lflag ISIG 0x1, ICANON 0x2, ECHO 0x8; cc VTIME 5, VMIN 6
+    if fs.length < 11 then none
+    let i ← hex fs[0]!
+    let l ← hex fs[3]!
+    let tm ← hex fs[4 + 5]!
+    let mn ← hex fs[4 + 6]!
+    pure #[flag (i &&& 0x100 != 0) "icrnl", flag (i &&& 0x400 != 0) "ixon", flag (l &&& 0x1 != 0) "isig",
+      flag (l &&& 0x2 != 0) "icanon", flag (l &&& 0x8 != 0) "echo", "min", toString mn, "time", toString tm]
+
+/-- Restore saved settings: `stty SAVED`; if that fails, the changed settings one by one; if that fails too,
+`stty sane`. -/
+def restore (saved : String) : IO Unit := do
+  if (← stty #[saved]).isSome then return
+  if let some args := restoreArgs saved then
+    if (← stty args).isSome then return
+  let _ ← stty #["sane"]
+
 /-- The visible part of the line and the cursor's column (horizontal scrolling, as linenoise does). -/
 def window (pw : Nat) (buf : Array Char) (pos cols : Nat) : List Char × Nat := Id.run do
   let avail := if cols > pw + 1 then cols - pw - 1 else 1
@@ -54,7 +95,7 @@ def refreshText (prompt : String) (buf : Array Char) (pos cols : Nat) : String :
 
 /-- Words the Tab key completes. -/
 def completions : List String :=
-  ["exp", "log", "ln", "sqrt", "sinh", "cosh", "tanh", "coth", "sech", "csch"] ++
+  ["exp", "log", "ln", "sinh", "cosh", "tanh", "coth", "sech", "csch"] ++
   [":help", ":details", ":json", ":quit", ":history", ":about", ":version", ":tutorial", ":as ascii"]
 
 def commonPrefix (a b : String) : String :=
@@ -134,20 +175,13 @@ structure Ed where
   hidx : Nat
   scratch : Array Char := #[]
 
-/-- **Read one line.** `none` at end of input (Ctrl-D on an empty line); `some ""` after Ctrl-C. -/
-partial def readLine (prompt : String) (hist : Array String) : IO (Option String) := do
+/-- The editing loop (the terminal already raw). -/
+partial def editLoop (prompt : String) (hist : Array String) (cols : Nat) : IO (Option String) := do
   let stdin ← IO.getStdin
   let stdout ← IO.getStdout
-  let some saved ← stty #["-g"] | do
-    -- no terminal control: plain line
-    stdout.putStr prompt; stdout.flush
-    let l ← stdin.getLine
-    return if l.isEmpty then none else some l.trimAsciiEnd.toString
-  let _ ← stty rawArgs
-  let cols ← columns
   let out (s : String) : IO Unit := do stdout.putStr s; stdout.flush
   let draw (e : Ed) : IO Unit := out (refreshText prompt e.buf e.pos cols)
-  try
+  do
     out prompt
     let mut e : Ed := { hidx := hist.size }
     repeat
@@ -187,8 +221,25 @@ partial def readLine (prompt : String) (hist : Array String) : IO (Option String
       | _ => pure ()
       draw e
     return none
-  finally
-    let _ ← stty #[saved]
+
+/-- **Read one line.** `none` at end of input (Ctrl-D on an empty line); `some ""` after Ctrl-C. -/
+partial def readLine (prompt : String) (hist : Array String) : IO (Option String) := do
+  let stdin ← IO.getStdin
+  let stdout ← IO.getStdout
+  let some saved ← stty #["-g"] | do
+    -- no terminal control: plain line
+    stdout.putStr prompt; stdout.flush
+    let l ← stdin.getLine
+    return if l.isEmpty then none else some l.trimAsciiEnd.toString
+  let _ ← stty rawArgs
+  -- The saved settings are restored on every path out of the editing loop: its answer, and any exception (UT
+  -- report, 2026-12-16: a `return` from inside `try … finally` left the terminal raw). Ctrl-C during a computation
+  -- happens after this, in the terminal's normal mode, so the shell's own handling applies.
+  let r ← try editLoop prompt hist (← columns) catch err => do
+    restore saved
+    throw err
+  restore saved
+  return r
 
 /-! ## The persisted history -/
 
