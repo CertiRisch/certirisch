@@ -2905,3 +2905,74 @@ relative to A6e-2.
 > statements A6e-2-F, -R, -T; stop rule 2,720.
 
 **Recorded as later (D1):** A6e-2 for the sibling routes `g0x`, `g0f`, `g0k` (AC-2b has their germ forms).
+
+## 26. Stage A6e-2: build log (2026-12-16)
+
+Branch `adr69-a6e2` (worktree `~/scratch/wt-a6e2`), built after U4 per the lead's order (§25.8). The statements are
+the signed ones (§24.4), checked textually identical to the draft (`~/scratch/a6e2/DraftA6e2.lean`).
+
+### 26.1 What was built
+
+| piece | file | status |
+|---|---|---|
+| A6e-2-X: `assemble_kind`, `k1_pin` (`k1_of_assemble` with `y`, `θ` named), `toXY_sound_g0`, `g0_bridge_pin` | `Risch/Analytic/G0Pin.lean` | proved |
+| A6e-2-F at a point: `sub_germ`, `g0_point` (the pinned realization on the values field, the identity, the generators as germs of `g0Gen`) | `Risch/Analytic/G0Cross.lean` | proved |
+| provenance: `g0_reg`, `g0_reg3`, `g0_reg6` (the stored tower is regular) | same | proved |
+| **A6e-2-F** `g0_family_exists`, **A6e-2-R** `g0_cross_of_hyps` | same | proved |
+| composition with `τ`: `germCompG`, `germComp`, `germComp_mk`, `germComp_deriv` (the chain rule), `germComp_logDeriv`, `certRHS_comp` | same | proved |
+| **A6e-2-T** `trig_g0_point`, `trig_g0_cross` | same | proved |
+| path tests: `path_g0_cross` (`log(x)/√x` on `(0, ∞)`), `path_trig_g0_cross` (`Cos[x]·√(1 + Csc x)` on `(0, π)`, kernel `toTrig` 19.7 s, 6.8 GB) | `Test/Adr69A6e2.lean`, `Test/Kernel/Adr69A6e2T.lean` | every hypothesis discharged; `hr` a stand-in |
+| statement rows: 3 copies, 5 controls, 7 path pins | `Test/Adr69Statements.lean`, `scripts/test_adr69_statements.py` | rows only, logic unchanged |
+
+`#print axioms` on the three headlines: `[propext, Classical.choice, Quot.sound]`. Size: 1,116 lines (Risch,
+Test, scripts), against the stop rule 2,720 and the estimate 1,310–2,270.
+
+### 26.2 Notes for the lead
+
+- **Proof-internal definitions** (no statement mentions them; listed for review, not for sign-off unless the lead
+  wants it): `g0Y`, `g0Nodes`, `g0Gen` (the generators' functions on `ℂ`), `germCompG`, `germComp` (composition with an
+  analytic map on meromorphic germs, `[f] ↦ [f ∘ τ]`, built on Mathlib's `Filter.Germ.compTendsto`).
+- **The pin is exact, not up to choice.** A first version of A6e-2-X said "each generator is `0` or *some* subterm's
+  value"; that lets the subterm depend on the point, and coherence needs one function per generator. The built pin
+  names them: `(a, n)` from `radicand e`, `θ = thetaOf … (stepNodes e (radAtoms e a n) (some (log a))) 0 0`.
+- **A6e-2-T's route.** §24.2 planned to transfer the t-level family by `comp_all`. That lemma relates two given
+  maps; the x-level map is built instead as `germComp ∘ φ_t` (φ_t A6e-2-F's map at `t = tan(qx/2)`, principal
+  branches), whose identity is `certRHS_comp` and A6d-2-P (`trig_pullback_gen`, which uses `hbr`). `q ≠ 0` comes
+  from `toTrig_q_ne_zero`; no new hypothesis.
+- **Stand-ins (checklist 6):** the dispatch `hr` in both path tests, as A7's `path_g0`/`path_trig_g0` (A7-Q3).
+  Pinned by the corpus producers' compiled runs (`#guard tagR (routeExpr pr e) == "g0 integral"` in the test;
+  `Test/RouteTrig01.lean` for the trig entry). `toTrig`'s output and `toXY`'s kind are checked in the kernel.
+
+### 26.3 Adversarial instances (checklist item 16), as built
+
+§24.5's table holds. Added: the per-point choice of the generator's subterm (above; excluded by the exact pin).
+The controls: A6e-2-T without `hbr` and without `hcos` are recorded as **different statements** (their falsity is
+not claimed: the conclusion is existential in the family, and a family through the other branch of `y` may exist);
+A6e-2-R with the integrand negated and A6e-2-F without `KHypsK` are **false** (argued in the rows: `log(x)/√x ≠ 0` at
+`x = 4`; `Log` not analytic at `0`).
+
+### 26.4 Checks
+
+- `python3 scripts/test_adr69_statements.py`: `Adr69Statements negative control passed (2 positive, 89 negative
+  controls; path-test statement check passed (139 statements and #guards), 3 negative controls)`, exit 0.
+- `python3 scripts/mutate_common.py notes/research/analytic-model/adr69/mutants-a6e2.json` (`mut-a6e2.out`), exit 0,
+  proofs-on mode:
+
+```
+BASE (proofs on): 0 #guard failures, 0 other errors (7.0 s, peak 5692 MB)
+P1 g0_bridge_pin without the generator pin: 0 #guard failures, 2 other errors -> caught (proofs on)
+P2 g0Gen reading node i instead of i - 1: 0 #guard failures, 1 other errors -> caught (proofs on)
+P3 g0Y with exponent n instead of 1/n: 0 #guard failures, 1 other errors -> caught (proofs on)
+P4 A6e-2-T without hbr: 0 #guard failures, 1 other errors -> caught (proofs on)
+P5 A6e-2-T without hcos: 0 #guard failures, 1 other errors -> caught (proofs on)
+P6 the chain rule without the factor τ′: 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 6 caught, 0 listed survivors, 0 unexplained survivors [], ...
+```
+
+- `python3 scripts/check_lemma_map.py --text-only`: passed (row RISCH-0069-12). `python3 scripts/check_imports.py`:
+  passed.
+
+### 26.5 Status
+
+No trust-base change (no checker, no checker script logic). Ready to gate after U4 lands (§25.9); the branch then
+merges `origin/main` first (the ADR, `Risch.lean`, the statement files and the lemma map are touched by both).
