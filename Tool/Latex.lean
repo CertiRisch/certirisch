@@ -53,6 +53,13 @@ def atomic (s : String) : Bool :=
 
 def paren (s : String) : String := if atomic s then s else s!"({s})"
 
+/-- For a numerator or denominator: also a power of atomic parts needs no parentheses (`^` binds tighter than
+`/`: `x^2/(1+x^2)`). -/
+def parenFrac (s : String) : String :=
+  match s.splitOn "^" with
+  | [b, e] => if atomic b && atomic e then s else paren s
+  | _ => paren s
+
 def names : List String := ["exp", "ln", "log", "sin", "cos", "tan", "sinh", "cosh", "tanh"]
 
 /-- **LaTeX to plain notation**, or `none` where the input uses something outside the subset. -/
@@ -77,7 +84,7 @@ partial def conv (cs : List Char) : Option String := do
       let (a, r2) ← match r1 with | '{' :: x => group x | _ => none
       let r2 := r2.dropWhile (· == ' ')
       let (b, r3) ← match r2 with | '{' :: x => group x | _ => none
-      pure s!"{paren (← conv a)}/{paren (← conv b)}{← conv r3}"
+      pure s!"{parenFrac (← conv a)}/{parenFrac (← conv b)}{← conv r3}"
     else if name == "sqrt" then
       let r1 := rest.dropWhile (· == ' ')
       match r1 with
