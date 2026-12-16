@@ -1,0 +1,49 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-r2k/Risch/Analytic/RiobooCheckK.lean",
+  "/home/claude/scratch/wt-r2k/Risch/Analytic/RiobooProduceK.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-r2k/Test/Adr69R2K.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 nonSq without the square test",
+   "old": "def nonSq (d : ℚ) : Bool := decide (0 < d) && !decide (Rat.sqrt d * Rat.sqrt d = d)",
+   "new": "def nonSq (d : ℚ) : Bool := decide (0 < d)"
+  },
+  {
+   "name": "M2 nonSq without 0 < d",
+   "old": "def nonSq (d : ℚ) : Bool := decide (0 < d) && !decide (Rat.sqrt d * Rat.sqrt d = d)",
+   "new": "def nonSq (d : ℚ) : Bool := !decide (Rat.sqrt d * Rat.sqrt d = d)"
+  },
+  {
+   "name": "M3 checkRootsK without Nodup",
+   "old": "  nonSq d && decide rts.Nodup && rts.length == R.natDegree",
+   "new": "  nonSq d && rts.length == R.natDegree"
+  },
+  {
+   "name": "M4 checkRootsK without the count",
+   "old": "  nonSq d && decide rts.Nodup && rts.length == R.natDegree",
+   "new": "  nonSq d && decide rts.Nodup"
+  },
+  {
+   "name": "M5 kmul with i² = +1",
+   "old": "def kmul (d : ℚ) (u v : KE) : KE := (smul d u.1 v.1 - smul d u.2 v.2,",
+   "new": "def kmul (d : ℚ) (u v : KE) : KE := (smul d u.1 v.1 + smul d u.2 v.2,"
+  },
+  {
+   "name": "M6 smul with √d² = −d",
+   "old": "def smul (d : ℚ) (u v : ℚ × ℚ) : ℚ × ℚ := (u.1 * v.1 + d * (u.2 * v.2),",
+   "new": "def smul (d : ℚ) (u v : ℚ × ℚ) : ℚ × ℚ := (u.1 * v.1 - d * (u.2 * v.2),"
+  },
+  {
+   "name": "M7 checkRootWK without the chain check",
+   "old": "    (w.roots.zip w.chains).all fun rc => rc.1.2 == (0, 0) ||\n      (checkChainQ d (partAK d w.qs rc.1) (partBK d w.qs rc.1) rc.2).isSome",
+   "new": "    (w.roots.zip w.chains).all fun rc => true"
+  }
+ ]
+}

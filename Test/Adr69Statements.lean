@@ -6,6 +6,7 @@ import Risch.Analytic.HypAlong
 import Risch.Analytic.RiobooTrigQ
 import Risch.Analytic.TrigRoutedX
 import Risch.Analytic.RiobooHalfQ
+import Risch.Analytic.RiobooCheckK
 
 /-!
 # ADR 0069's signed-off statements (stage R1), machine-checked against the repository
@@ -1354,6 +1355,233 @@ theorem integrateExpr_halfQ :
   @_root_.Risch.Analytic.A6r.integrateExpr_halfQ
 example : type_of% @integrateExpr_halfQ = type_of% @_root_.Risch.Analytic.A6r.integrateExpr_halfQ := rfl
 #same_binders integrateExpr_halfQ _root_.Risch.Analytic.A6r.integrateExpr_halfQ
+
+-- ADR 0069 stage R2-K (§23.3, signed off §23.7)
+-- R2-K's checkers: bodies (ADR 0069 §23.3, signed off §23.7)
+open Risch.Analytic.A6r in
+example (d : ℚ) (u : KE) : kpow d u 0 = ((1, 0), (0, 0)) := rfl
+open Risch.Analytic.A6r in
+example (d : ℚ) (u : KE) (k : ℕ) : kpow d u (k + 1) = kmul d (kpow d u k) u := rfl
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (d : ℚ) (u v : ℚ × ℚ) :
+    smul d u v =
+    (
+      (u.1 * v.1 + d * (u.2 * v.2), u.1 * v.2 + u.2 * v.1)) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (d : ℚ) (u v : KE) :
+    kmul d u v =
+    (
+      (smul d u.1 v.1 - smul d u.2 v.2, smul d u.1 v.2 + smul d u.2 v.1)) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (d : ℚ) (R : Poly ℚ) (u : KE) :
+    kEval d R u =
+    (
+      ((List.range (R.natDegree + 1)).map fun k => (R.coeff k • (kpow d u k).1, R.coeff k • (kpow d u k).2)).sum) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (d : ℚ) :
+    nonSq d =
+    (
+      decide (0 < d) && !decide (Rat.sqrt d * Rat.sqrt d = d)) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (d : ℚ) (u : ℚ × ℚ) :
+    toS d u =
+    (
+      u.1 + u.2 * Real.sqrt d) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (d : ℚ) (u : KE) :
+    toCK d u =
+    (
+      (toS d u.1 : ℂ) + (toS d u.2 : ℂ) * Complex.I) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (d : ℚ) (R : Poly ℚ) (rts : List KE) :
+    checkRootsK d R rts =
+    (
+      nonSq d && decide rts.Nodup && rts.length == R.natDegree && rts.all fun u => kEval d R u == ((0, 0), (0, 0))) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (d : ℚ) (qs : List (Poly ℚ)) (r : KE) :
+    partAK d qs r =
+    (
+      ((List.range qs.length).map fun k =>
+        (CompPoly.CPolynomial.C (kpow d r k).1.1 * qs.getD k 0, CompPoly.CPolynomial.C (kpow d r k).1.2 * qs.getD k 0)).sum) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (d : ℚ) (qs : List (Poly ℚ)) (r : KE) :
+    partBK d qs r =
+    (
+      ((List.range qs.length).map fun k =>
+        (CompPoly.CPolynomial.C (kpow d r k).2.1 * qs.getD k 0, CompPoly.CPolynomial.C (kpow d r k).2.2 * qs.getD k 0)).sum) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example {n : ℕ} (d : ℚ) (θ : Lvl n) (rs : RootSumX n) (w : RootWK) :
+    checkRootWK d θ rs w =
+    (
+      w.qs.length == rs.S.natDegree + 1 &&
+        (List.range w.qs.length).all (fun k => decide (rs.S.coeff k = polyIn θ (w.qs.getD k 0))) &&
+        checkRootsK d rs.R w.roots && w.chains.length == w.roots.length &&
+        (w.roots.zip w.chains).all fun rc => rc.1.2 == (0, 0) ||
+          (checkChainQ d (partAK d w.qs rc.1) (partBK d w.qs rc.1) rc.2).isSome) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (d : ℚ) (v : Poly ℚ × Poly ℚ) (logs : List (Poly ℚ × Poly ℚ)) (rootW : List RootWK) :
+    nonzeroPolysK d v logs rootW =
+    (
+      [v.2] ++ logs.flatMap (fun w => [w.1, w.2]) ++
+        rootW.flatMap fun w => w.roots.map fun r =>
+          if r.2 = (0, 0) then qnorm d (partAK d w.qs r)
+          else qnorm d (qmul d (partAK d w.qs r) (partAK d w.qs r) + qmul d (partBK d w.qs r) (partBK d w.qs r))) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (cert : RiobooCertK) :
+    RiobooCertK.vq cert =
+    (
+      ⟨cert.d, cert.gen, cert.v, cert.logs, [], cert.l, cert.u, cert.pts, cert.prec⟩) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (e : Expr) {n : ℕ} (vals : List (ℕ × Lvl n)) {T : Tower n} {f : Lvl n}
+    (c : TowerIntegralCert T f) (cert : RiobooCertK) (a b : ℚ) :
+    checkRiobooK e vals c cert a b =
+    (
+      let θ := genElt vals cert.gen
+      let s := genExpr e vals cert.gen
+      checkGen e vals cert.gen &&
+      decide (c.v = polyIn θ cert.v.1 / polyIn θ cert.v.2) &&
+      c.logs.length == cert.logs.length &&
+      (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyIn θ p.2.1 / polyIn θ p.2.2)) &&
+      c.roots.length == cert.rootW.length &&
+      (c.roots.zip cert.rootW).all (fun p => checkRootWK cert.d θ p.1 p.2) &&
+      decide (cert.l < a ∧ a < cert.u ∧ cert.l < b ∧ b < cert.u) &&
+      checkSubdiv cert.pts cert.l cert.u &&
+      (pairs cert.pts).all (fun p =>
+        let I := Inclusion.Interval.Icc (Risch.Interval.dDown p.1 cert.prec) (Risch.Interval.dUp p.2 cert.prec)
+        (nonzeroPolysK cert.d cert.v cert.logs cert.rootW).all (fun q => noRootOn cert.prec q s p.1 p.2) &&
+        e.conditions.all (fun cd => Risch.Interval.checkRealAt cert.prec I cd) &&
+        s.conditions.all (fun cd => Risch.Interval.checkRealAt cert.prec I cd))) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (cert : RiobooCertKL) :
+    RiobooCertKL.toK cert =
+    (
+      ⟨cert.d, none, cert.v, cert.logs, cert.rootW, 0, 0, [], 0⟩) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCertKL) :
+    checkRiobooKL e c cert =
+    (
+      let θ := Lvl.x n
+      let nz := nonzeroPolysK cert.d cert.v cert.logs cert.rootW
+      decide (c.v = polyIn θ cert.v.1 / polyIn θ cert.v.2) &&
+      c.logs.length == cert.logs.length &&
+      (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyIn θ p.2.1 / polyIn θ p.2.2)) &&
+      c.roots.length == cert.rootW.length &&
+      (c.roots.zip cert.rootW).all (fun p => checkRootWK cert.d θ p.1 p.2) &&
+      nz.length == cert.nzW.length && (nz.zip cert.nzW).all (fun p => checkNz p.1 p.2) &&
+      e.conditions.length == cert.condW.length && (e.conditions.zip cert.condW).all (fun p => checkCondL p.1 p.2)) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (cert : RiobooCertKH) :
+    RiobooCertKH.toK cert =
+    (
+      ⟨cert.d, none, cert.v, cert.logs, cert.rootW, 0, 0, [], 0⟩) := rfl
+
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+example (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCertKH) :
+    checkRiobooKH e c cert =
+    (
+      let θ := Lvl.x n
+      let nz := nonzeroPolysK cert.d cert.v cert.logs cert.rootW
+      decide (c.v = polyIn θ cert.v.1 / polyIn θ cert.v.2) &&
+      c.logs.length == cert.logs.length &&
+      (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyIn θ p.2.1 / polyIn θ p.2.2)) &&
+      c.roots.length == cert.rootW.length &&
+      (c.roots.zip cert.rootW).all (fun p => checkRootWK cert.d θ p.1 p.2) &&
+      nz.length == cert.nzW.length && (nz.zip cert.nzW).all (fun p => checkNzH p.1 cert.b cert.up p.2) &&
+      e.conditions.length == cert.condW.length &&
+      (e.conditions.zip cert.condW).all (fun p => checkCondH p.1 cert.b cert.up p.2)) := rfl
+
+-- toCK_injective
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+theorem toCK_injective :
+    ∀ {d : ℚ} (h : nonSq d = true),
+   Function.Injective (toCK d) :=
+  @_root_.Risch.Analytic.A6r.toCK_injective
+example : type_of% @toCK_injective = type_of% @_root_.Risch.Analytic.A6r.toCK_injective := rfl
+#same_binders toCK_injective _root_.Risch.Analytic.A6r.toCK_injective
+
+-- checkRootsK_sound
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+theorem checkRootsK_sound :
+    ∀ {n : ℕ} (rs : RootSumX n) {d : ℚ} {rts : List KE}
+    (h : checkRootsK d rs.R rts = true),
+   nonSq d = true ∧ rootsC rs = (rts.map (toCK d)).toFinset :=
+  @_root_.Risch.Analytic.A6r.checkRootsK_sound
+example : type_of% @checkRootsK_sound = type_of% @_root_.Risch.Analytic.A6r.checkRootsK_sound := rfl
+#same_binders checkRootsK_sound _root_.Risch.Analytic.A6r.checkRootsK_sound
+
+-- svalK_ne_zero
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+theorem svalK_ne_zero :
+    ∀ {d : ℚ} (hd : 0 ≤ d) {qs : List (Poly ℚ)} {r : KE} {x : ℝ}
+    (h : evalR (if r.2 = (0, 0) then qnorm d (partAK d qs r)
+      else qnorm d (qmul d (partAK d qs r) (partAK d qs r) + qmul d (partBK d qs r) (partBK d qs r))) x ≠ 0),
+      (((toRd d (partAK d qs r)).eval x : ℝ) : ℂ) + (((toRd d (partBK d qs r)).eval x : ℝ) : ℂ) * Complex.I ≠ 0 :=
+  @_root_.Risch.Analytic.A6r.svalK_ne_zero
+example : type_of% @svalK_ne_zero = type_of% @_root_.Risch.Analytic.A6r.svalK_ne_zero := rfl
+#same_binders svalK_ne_zero _root_.Risch.Analytic.A6r.svalK_ne_zero
+
+-- integrateExpr_definiteK
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+theorem integrateExpr_definiteK :
+    ∀ (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (cert : RiobooCertK) (a b : ℚ)
+    (hk : checkRiobooK e o.vals c cert a b = true),
+      ∫ x in (a : ℝ)..b, realValAt x e =
+        realForm c (vFnQ cert.vq (gFn e o.vals cert.gen)) (uFnQ c cert.vq (gFn e o.vals cert.gen))
+            (sFnK c cert (gFn e o.vals cert.gen)) (fun rs α x => -atanSum (psOfK c cert rs α) (gFn e o.vals cert.gen x)) b -
+          realForm c (vFnQ cert.vq (gFn e o.vals cert.gen)) (uFnQ c cert.vq (gFn e o.vals cert.gen))
+            (sFnK c cert (gFn e o.vals cert.gen)) (fun rs α x => -atanSum (psOfK c cert rs α) (gFn e o.vals cert.gen x)) a :=
+  @_root_.Risch.Analytic.A6r.integrateExpr_definiteK
+example : type_of% @integrateExpr_definiteK = type_of% @_root_.Risch.Analytic.A6r.integrateExpr_definiteK := rfl
+#same_binders integrateExpr_definiteK _root_.Risch.Analytic.A6r.integrateExpr_definiteK
+
+-- integrateExpr_lineK
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+theorem integrateExpr_lineK :
+    ∀ (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (cert : RiobooCertKL)
+    (hk : checkRiobooKL e c cert = true),
+      let H := realForm c (vFnQ cert.toK.vq id) (uFnQ c cert.toK.vq id) (sFnK c cert.toK id)
+        (fun rs α x => -atanSum (psOfK c cert.toK rs α) x)
+      (∀ t : ℝ, ∀ cd ∈ e.conditions, cd.RealHoldsAt t) ∧ (∀ a b : ℝ, ∫ x in a..b, realValAt x e = H b - H a) ∧
+        ∀ t : ℝ, HasDerivAt H (realValAt t e) t :=
+  @_root_.Risch.Analytic.A6r.integrateExpr_lineK
+example : type_of% @integrateExpr_lineK = type_of% @_root_.Risch.Analytic.A6r.integrateExpr_lineK := rfl
+#same_binders integrateExpr_lineK _root_.Risch.Analytic.A6r.integrateExpr_lineK
+
+-- integrateExpr_halfK
+open Risch.Analytic.A6r Risch.Build Risch.Interval Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c in
+theorem integrateExpr_halfK :
+    ∀ (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (cert : RiobooCertKH)
+    (hk : checkRiobooKH e c cert = true),
+      let H := realForm c (vFnQ cert.toK.vq id) (uFnQ c cert.toK.vq id) (sFnK c cert.toK id)
+        (fun rs α x => -atanSum (psOfK c cert.toK rs α) x)
+      let J := halfLine cert.b cert.up
+      (∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t) ∧
+        (∀ a ∈ J, ∀ a' ∈ J, ∫ x in a..a', realValAt x e = H a' - H a) ∧
+        ∀ t ∈ J, HasDerivAt H (realValAt t e) t :=
+  @_root_.Risch.Analytic.A6r.integrateExpr_halfK
+example : type_of% @integrateExpr_halfK = type_of% @_root_.Risch.Analytic.A6r.integrateExpr_halfK := rfl
+#same_binders integrateExpr_halfK _root_.Risch.Analytic.A6r.integrateExpr_halfK
 
 end Adr69Check
 
