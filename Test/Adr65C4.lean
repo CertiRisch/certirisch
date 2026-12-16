@@ -25,6 +25,7 @@ def Ccusp : Curve := ⟨2, [oz [0, 0, 0, -1], 0]⟩
 def Cy3 : Curve := ⟨3, [oz [0, -1], 0, 0]⟩
 def Cnode : Curve := ⟨2, [oz [0, 0, -1, -1], 0]⟩
 def Cconic : Curve := ⟨2, [oz [-1, 0, -1], 0]⟩
+def Ctac : Curve := ⟨4, [oz [0, 0, 0, 0, -1], 0, 1, 0]⟩
 
 /-- `(e, reading at t⁰)` at the finite places over `r.d`'s factors, and `R_fin(reading/e) = 0` at each. -/
 def finInfo (C : Curve) (R : BElt) : List (ℕ × Option ℚ × Bool) :=
@@ -72,6 +73,9 @@ def degOf (C : Curve) (R : BElt) (δ : ℤ := 0) : Option ℤ :=
 #guard infInfo Ccusp (e 2 1 (oz [0, 1])) == [(2, some (-2))]
 #guard finInfo Cy3 (e 3 0 (oz [0, 1])) == [(3, some 3, true)]
 #guard infInfo Cy3 (e 3 0 (oz [0, 1])) == [(3, some (-3))]
+-- ADR 0065 amendment F, decision (α′): the fibre at infinity keeps today's precision, so the tacnode's `x⁵·y/x`
+-- (`S = 4`) still reads at infinity (at the valuation bound `NC = 3` it read `none`)
+#guard (infInfo Ctac (e 4 1 (oz [0, 1]) (oz [0, 0, 0, 0, 0, 1]))).map (·.2) == [some 0, some 0, some 0]
 -- the node: two places over the singular point with different A(P)
 #guard finInfo Cnode ⟨[1, 1], oz [0, 1]⟩ == [(1, some 2, true), (1, some 0, true)]
 -- zero residue at a ramified place (the cusp, (y/x)/x)

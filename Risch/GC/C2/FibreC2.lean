@@ -153,7 +153,7 @@ theorem checkFibreK_fibreTr (hB : checkMax C B mc = true) (hmax : Risch.GC.K.Bas
         exact thetaCurve_irreducible hmax hspan u hd⟩
       Risch.GC.K.checkFibreK S (thetaCurve C.n mc u) (powBK C.n) fw = true)
     (NC : ℕ) (hNθ : ∀ w ∈ fw.places, NC + 1 ≤ w.ys.length)
-    (hNC : ∀ w ∈ fw.places, w.e * ((tp (normFyE C B mc)).natDegree + (tp (denExcept B C.n C.n)).natDegree) + 3 ≤ NC) :
+    (hNC : ∀ w ∈ fw.places, w.e * (vpi π (normFyE C B mc) + vpi π (denExcept B C.n C.n)) + 3 ≤ NC) :
     Risch.GC.K.checkFibreK S C B (fibreTr C B mc u fw NC) = true := by
   classical
   subst hπ

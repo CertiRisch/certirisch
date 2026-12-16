@@ -8,7 +8,8 @@ import Risch.AlgC.M4.P6.SuppFactsP
 * `checkFibre_fibreP_loc`, `fibreP_ys`: M4's fibre producer under local smoothness (its places pass, with at least `N`
   coefficients each).
 * **`fibreC2`**: the θ search (`thetaAt`), M4's fibre on the θ-model at precision `NC + 1`, transported (`fibreTr`);
-  `NC` from the fibre's largest ramification index (`emaxOf`, `fibreP_e_le`; amendment D, G1).
+  `NC` from the fibre's largest ramification index (`emaxOf`, `fibreP_e_le`; amendment D, G1) and from the
+  valuations `v_π` of `N(F_y)` and `D` (`precK`; amendment F), except over `π = x`, which keeps the degrees.
 * **`checkFibre_fibreC2`**: it always passes `checkFibreK` on `C` through C1's basis.
 -/
 
@@ -125,14 +126,33 @@ lemma fibreP_e_le (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (D : Curve �
     exact le_foldl_max_of_mem (List.mem_map_of_mem (f := fun x => x.2) hge) 1
   · simp [fibreNFP, h2] at hw
 
+/-- The precision's `k` (`NC = e_max·k + 3`; ADR 0065 amendment F): `v_π(N(F_y)) + v_π(D)`, except over `π = x`,
+where it stays `deg N(F_y) + deg D` (decision (α′): the fibre at infinity, always over `x` on `C.atInf`, keeps today's
+precision, and with it C4's readings there). -/
+def precK (C : Curve ℚ) (B : OrderBasis ℚ) (mc : MaxCert ℚ) (π : PQ) : ℕ :=
+  if π = CPolynomial.X then (normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree
+  else vpi π (normFyE C B mc) + vpi π (denExcept B C.n C.n)
+
+lemma vpi_le_precK_N (C : Curve ℚ) (B : OrderBasis ℚ) (mc : MaxCert ℚ) (π : PQ) :
+    vpi π (normFyE C B mc) + vpi π (denExcept B C.n C.n) ≤ precK C B mc π := by
+  unfold precK
+  split_ifs with h
+  · have hX : 0 < (tp π).natDegree := by rw [h, CPolynomial.X_toPoly, Polynomial.natDegree_X]; exact one_pos
+    have h1 := vpi_le_natDegree (π := π) (P := normFyE C B mc) hX
+    have h2 := vpi_le_natDegree (π := π) (P := denExcept B C.n C.n) hX
+    simp only [CPolynomial.natDegree_toPoly] at h1 h2 ⊢
+    omega
+  · exact le_rfl
+
 /-- **The fibre producer over a finite `π`** (θ search; M4 on the θ-model; transport). The precision is the
-transport's need at the fibre's largest ramification index (amendment D, G1; it was `C.n` in place of `emaxOf`). -/
+transport's need at the fibre's largest ramification index, by valuations (`precK`; amendment D, G1, then amendment
+F: it was `C.n` in place of `emaxOf`, then `deg` in place of `v_π`). -/
 def fibreC2 (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ) (B : OrderBasis ℚ) (mc : MaxCert ℚ)
     (π : PQ) : Risch.GC.K.FibreWK ℚ W :=
   match thetaAt C.n mc π with
   | none => ⟨π, [], []⟩
   | some u =>
-    let NC := emaxOf F (thetaCurve C.n mc u) π * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) + 3
+    let NC := emaxOf F (thetaCurve C.n mc u) π * precK C B mc π + 3
     fibreTr C B mc u (fibreP F S (thetaCurve C.n mc u) π (NC + 1)) NC
 
 /-- `fibreC2` with the fibre's factorization done once (amendment D, G1b): `emaxOf` and `fibreP` factor the same
@@ -142,7 +162,7 @@ def fibreC2F (F : FactorDeliverable) (S : IrrCertSystem ℚ W) (C : Curve ℚ) (
   match thetaAt C.n mc π with
   | none => ⟨π, [], []⟩
   | some u =>
-    let k := (normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree
+    let k := precK C B mc π
     if π.natDegree ≤ 1 then
       let gs := Risch.AlgC.factorQ (fibAtQ (thetaCurve C.n mc u) (-π.coeff 0))
       let NC := (gs.map (·.2)).foldl max 1 * k + 3
@@ -181,7 +201,7 @@ theorem checkFibre_fibreC2 (F : FactorDeliverable) (S : IrrCertSystem ℚ W) {C 
   have : Fact (Irreducible (thetaCurve C.n mc u).toPolyK) := ⟨thetaCurve_irreducible hmax hspan u hd⟩
   have hn : 2 ≤ (thetaCurve C.n mc u).n := hmax.order.valid.2
   have hloc := thetaCurve_locSmooth hmax hspan hπm' hπi u hok
-  set NC := emaxOf F (thetaCurve C.n mc u) π * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) + 3
+  set NC := emaxOf F (thetaCurve C.n mc u) π * precK C B mc π + 3
   set fw := fibreP F S (thetaCurve C.n mc u) π (NC + 1)
   have hθ := checkFibre_fibreP_loc F S (thetaCurve C.n mc u) hn π hloc hπm hπi (NC + 1)
   have hfπ : fw.π = π := by
@@ -192,10 +212,10 @@ theorem checkFibre_fibreC2 (F : FactorDeliverable) (S : IrrCertSystem ℚ W) {C 
   refine checkFibreK_fibreTr S hB hmax hspan hπm' hπi u hok fw hfπ hθ NC
     (fun w hw => fibreP_ys F S _ hn π hloc hπm hπi (NC + 1) w hw) (fun w hw => ?_)
   have he := fibreP_e_le F S (thetaCurve C.n mc u) π (NC + 1) w hw
-  rw [← CPolynomial.natDegree_toPoly, ← CPolynomial.natDegree_toPoly]
-  have : w.e * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) ≤
-      emaxOf F (thetaCurve C.n mc u) π * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) :=
-    Nat.mul_le_mul_right _ he
+  have hk := vpi_le_precK_N C B mc π
+  have : w.e * (vpi π (normFyE C B mc) + vpi π (denExcept B C.n C.n)) ≤
+      emaxOf F (thetaCurve C.n mc u) π * precK C B mc π :=
+    Nat.mul_le_mul he hk
   omega
 
 end Risch.GC.C2
