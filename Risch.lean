@@ -830,6 +830,7 @@ import Risch.GC.C5c.Consts
 import Risch.GC.C5c.NonWeierD
 import Risch.GC.C5c.NonWeierI
 import Risch.GC.C5c.NonWeierT
+import Risch.GC.C5c.NonWeierW
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
