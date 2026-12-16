@@ -1085,6 +1085,23 @@ entry.
     takes about 4 minutes in all (`fibreC2` 169 s, `checkFibreK` 71 s, true), below the 7–11 minutes projected from
     the stage measurements; the coefficient sizes are unchanged, so G4 is still the route.
 
+- **Update (2026-12-16, amendment E, `notes/decisions/0065-amendment-E-g4.md`):** G4 is designed and filed, not built
+  (the lead chose E-(b)): a usable smaller generator needs an order maximal at every prime of the index (a Round 2
+  over ℤ), and gives about 2× on the degree-10 fibre (241 s → 118 s, locked).
+- **Update (2026-12-16, precision experiment, no code; `~/scratch/adr65E/Prec.lean`, logs `prec-light.log`,
+  `prec-locked.log`):** the transport precision `NC = e_max·(deg normFyE + deg denExcept) + 3` (29 on the degree-10
+  fibre) is very loose. Every `NC` from 2 to 15 passes `checkFibreK` there (light runs); the transported places have
+  `s = ord F_y` 0 and 1 and denominator orders 0. Under the gate lock, `NC = 5` against `NC = 29`: 21.5 s against
+  265.3 s in all (places 13.6 s vs 135.1 s, transport 3.5 s vs 59.2 s, `checkFibreK` 4.4 s vs 71.0 s; both true).
+  - **A provable bound:** `order_aeval_le` bounds the order by `e·deg P`; the true order is `e` times the root
+    multiplicity of α in `P`, at most `v_π(P)` for separable irreducible `π`. On this fibre `v_π(normFyE) = 1`,
+    `v_π(denExcept) = 0`, so `NC = 2·1 + 3 = 5`.
+  - **Constraint:** C4's `prec_fibreC2` needs `e·deg denExcept` below the expansion length, so a new bound keeps
+    `max(…, e_max·deg denExcept + 1)` or C4 is restated; the other readers of `fibreC2`'s places (C3 `Val`, C4b
+    `InfVal`, C4's residue modules) are not yet audited.
+  - **Rough size:** 150–300 lines plus that audit (estimate, not designed). Suggested as a possible amendment F,
+    awaiting the lead.
+
 ## 46. No expression front end combines several radicals into one curve for the milestone runs
 
 - **What:** the algebraic milestones' runs (`integrateM1` … `integrateM4`) take an `AlgInput`, a single curve with
