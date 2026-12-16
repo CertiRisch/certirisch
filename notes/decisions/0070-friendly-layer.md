@@ -325,6 +325,13 @@ interactive loop:
   | `:quit` (also `:q`, end of input) | leaves the loop |
 
 - **History.** `:history` lists the session's inputs, and `!n` re-runs input `n` (`!!` the last one).
+  Arrow-key history comes from linenoise (the lead, 2026-12-15). It is **persisted** to `~/.certirisch_history`:
+  - the path can be changed with `--history-file PATH` or `CERTIRISCH_HISTORY`;
+  - it is off with `--no-history`;
+  - it is capped at 1,000 entries, and only inputs are saved, never outputs;
+  - the file is created with mode `0600`.
+- **Tab completion** of the known function names (`exp`, `log`, `ln`, `sqrt`, the hyperbolic ones, and the trig
+  ones from U4) and of the REPL commands (`:help`, `:details`, …), through linenoise's completion callback.
 - **Line editing** (the lead, 2026-12-15): **linenoise** (BSD 2-clause, one C file), vendored under
   `Tool/c/linenoise/` with its licence notice kept verbatim. It is compiled through a Lake `extern_lib` and called
   through Lean's FFI (a small C shim plus `@[extern]` declarations). It gives arrow-key recall, editing and an
@@ -453,6 +460,12 @@ ASCII prompt, and end of input.
 the tutorial pointer and `:tutorial` (+100–180), plus the linenoise glue (C shim, `@[extern]` declarations, the `extern_lib`
 target: +80–150). The release total becomes **≈ 5,390–9,210** Lean lines, plus 400–800 Python and the vendored
 linenoise. The `extern_lib` entry is a `lakefile.toml` change, made as the lead directed (2026-12-15).
+
+**A possible later option, not planned** (the lead, 2026-12-15): a REPL written with `prompt_toolkit` in the pip
+package (syntax highlighting, richer completion, multi-line editing), talking to the binary in a `serve` mode (one
+long-lived process reading requests and writing JSON answers on standard input and output). The linenoise REPL stays
+as planned, and it remains the REPL of a binary installed without Python. The option would add the `serve`
+protocol (small: the JSON output already exists) and a Python front end. It is to be decided after UT.
 
 ## 11. Amendment 4: packaging, stage UP (the lead, 2026-12-15)
 
@@ -585,6 +598,16 @@ No build-time spike is needed now (Linux runs on this machine; macOS by hand).
 - **Tests** (in `Test/Adr70Variable.lean`): each constant's clause appears in "Read as" exactly when it is used,
   and the "as the variable" message for each of the three.
 
+**Two follow-ups** (the lead, 2026-12-15; built in U1):
+- **`name(…)` with `name` not a known function is refused, never read as a product.** This replaces amendment 2's
+  forgiving `x(x+1)`. The message suggests the closest known function, if one is within 1 edit for names of up to
+  4 letters or 2 edits for longer ones (adjacent swaps count as one edit; ties go to a prefix of the name): `sinn`
+  gives `sin`, `lgo` gives `log`, `foo` gives none. It adds "If you meant multiplication, write name*(…)". A
+  number or a parenthesis before `(` is still a product: `2(x+1)`, `(x+1)(x-1)`.
+- **The variable hint.** When the rule chose the variable (no differential) and the input has other letters, a
+  line after "Read as" says: "integrating in x; for another variable, add da at the end". The example
+  differentials are the input's own other letters (at most two).
+
 **Stages.**
 - **U1:** the variable rule, the renaming (the library's `Expr` has one variable; the tool maps the chosen name to
   it and prints answers back with that name: `∫ t^2 dt = (1/3)*t^3 + C`), the reserved names, and the "ask"
@@ -610,3 +633,40 @@ Negative controls: a guessed variable for `a*t^2` would make the guard fail, and
 differential fails its guard.
 
 **Size:** +80–150 lines in U1/U2.
+
+## 13. Planned test and tutorial cases
+
+### 13.1 `∫ x⁶/((1−x³)^(2/3)·(1+x³)) dx` (the lead, 2026-12-15)
+
+**The case.**
+- **Curve:** genus 1, with `y = (1 − x³)^(1/3)`, so `y³ = 1 − x³` (`n = 3`, `deg T = 3`).
+- **Integrand:** `x⁶·y/((1 − x³)(1 + x³))`.
+- **Residues:** algebraic, from `108z³ = 1` (the lead's data, to be confirmed by the run when the test is built).
+- **Class:** milestone 3's Kummer curves. `gcd(n, deg T) = 3`, so it is outside milestones 1–2. The library decides
+  it (`completeOn_M3`) on the `AlgInput`, but no typed input reaches that run before ADR 0065's C7 (known debt 46
+  and 48).
+
+**Today (from U6, when the tool reads the routed problem).**
+- **The refusal, in plain words.** The library decides this integral (on the curve y³ = 1 − x³, milestone 3), but
+  typed input can't reach that part of the integrator yet; it arrives with the front end C7.
+- **How the tool knows.** It does not run the milestone. `toXY` gives the single radical `y³ = 1 − x³` and the
+  integrand in `x, y`. The tool forms the `AlgInput` (untrusted, used only for this message) and runs milestone
+  3's computable scope check on it. If the input is in scope, the message says the library decides it;
+  otherwise it falls back to the generic radical refusal.
+- **Until U6**, U1's generic radical refusal stands.
+- **Test:** in U6's test file:
+  - the verdict is `refused`, with the milestone-3 message;
+  - a negative control: an input with the same shape on a genus-0 curve does not claim milestone 3;
+  - an honest control: an in-scope input whose curve fails the scope check gets the generic message.
+
+**After C7** (when typed input reaches the milestone runs).
+- **The answer is printed with `y` named:** "where y = (1 − x³)^(1/3)".
+- **The root sum expanded** into explicit real `log` and `arctan` terms with radicals (from the roots of
+  `108z³ = 1`: one real, one complex pair).
+- **"Holds for x < 1, x ≠ −1".** This is the lead's "holds for x < 1" (principal branch: `1 − x³ > 0`), plus U2's
+  excluded point `x = −1`, where `1 + x³ = 0`. To confirm with the lead when the stage is built.
+- **A note on the real-cube-root reading:** the answer uses the principal cube root, which is real only where
+  `1 − x³ > 0`. Reading `(1 − x³)^(1/3)` as the real cube root for `x > 1` gives a different function there, which
+  this answer does not cover.
+- **The same input is a tutorial example** (U9): what "decides" means, branches and real readings, and expanded
+  root sums. Its pinned output changes at C7 (the tutorial's drift test catches the change).
