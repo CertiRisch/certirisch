@@ -785,6 +785,7 @@ import Risch.GC.C5c.RiemannIneq
 import Risch.GC.C5c.Reduced
 import Risch.GC.C5c.RedBasic
 import Risch.GC.C5c.RedIntegral
+import Risch.GC.C5c.RedLattice
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
