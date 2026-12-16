@@ -1775,8 +1775,8 @@ lemma-map row RISCH-0065-5. Preflight passes. *Size:* 12,436 library lines (−3
   Note: `notes/decisions/0065-amendment-E-g4.md`. Filed design, not built (the lead chose E-(b), 2026-12-15).
 
 - **Amendment F** (known-debt 45): C2's transport precision from `v_π` instead of degrees (the bound §12.8's transport plan, item 5,
-  planned), with the consumer audit of C3, C4b and C4. Note: `notes/decisions/0065-amendment-F-precision.md`. Draft
-  v1 (2026-12-16), awaiting sign-off.
+  planned), with the consumer audit of C3, C4b and C4. Note: `notes/decisions/0065-amendment-F-precision.md`. Signed
+  off 2026-12-16 (F1–F4; C4 option (ii); (α′), today's `NC` where `π = x`) and built (the note's §11).
 
 ## 12. C2: places at singular points by Newton–Puiseux (design v2, signed off 2026-12-14)
 
