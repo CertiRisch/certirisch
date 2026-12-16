@@ -117,6 +117,25 @@ def tutorialLine (m : Manifest := manifest) : String :=
     | none => if m.repository = "" then m.tutorialPath else s!"{m.repository}/blob/main/{m.tutorialPath}"
   s!"New here? Try :tutorial, or read {where_}"
 
+/-- **The banner's text** (the lead, 2026-12-16, after Julia's REPL banner): the version line; the summary and the
+project URL; what it decides; what is coming; the commands. Short enough to sit beside the picture. -/
+def bannerText (m : Manifest := manifest) (unicode : Bool := true) : List String :=
+  let dot := if unicode then " · " else " - "
+  let dec := bannerNames m (·.tool.status == "decides") dot
+  let cond := bannerNames m (·.tool.status == "decides-conditional") dot
+  let some_ := bannerNames m (·.tool.status == "answers-some") dot
+  let coming := bannerNames m (fun c => c.tool.status == "not-yet" && c.library.status != "not-yet") dot
+  let (s1, s2) := match m.summaryLine.splitOn ", checked" with
+    | [a, b] => (a ++ ",", "checked" ++ b)
+    | _ => (m.summaryLine, "")
+  [s!"CertiRisch {BuildInfo.version}{dot}Lean {Lean.versionString}{dot}Mathlib {BuildInfo.mathlib}",
+   s1, (if m.url = "" then s2 else s!"{s2}  {m.url}"),
+   s!"Decides: {dec}"] ++
+  (if cond = "" then [] else [s!"Decides for generic constants: {cond}"]) ++
+  (if some_ = "" then [] else [s!"Answers many: {some_}"]) ++
+  (if coming = "" then [] else [s!"Coming soon: {coming}"]) ++
+  [s!":tutorial to start{dot}:help{dot}:about{dot}:license"]
+
 /-- The tutorial line split for the banner: the URL on its own line. -/
 def tutorialLines (m : Manifest := manifest) : List String :=
   match (tutorialLine m).splitOn " or read " with
@@ -148,6 +167,7 @@ def about (m : Manifest := manifest) : String :=
   String.join cls ++ "\n" ++
   "Refusals say what they mean: an input outside these classes, or a case the run cannot settle, gets a plain " ++
   "reason instead of an answer.\n" ++
+  "Licence: :license shows CertiRisch's licence, the third-party notices and the logo's provenance.\n" ++
   "Conditional answers: answers for symbolic constants (letters standing for unknown numbers) hold for generic values, with special values printed " ++
   "separately; some assume constants such as log 2 and e algebraically independent (no polynomial relation " ++
   "with rational coefficients between them: the Schanuel boundary).\n"

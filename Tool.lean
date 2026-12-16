@@ -12,5 +12,6 @@ import Tool.BuildInfo
 import Tool.Coverage
 import Tool.Banner
 import Tool.Tutorial
+import Tool.License
 import Tool.Repl
 import Tool.LineEdit

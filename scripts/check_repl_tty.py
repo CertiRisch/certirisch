@@ -83,6 +83,53 @@ def run_case(argv, keys, sigint_after=None, close_after=False, timeout=20.0):
     return before, after, out, status
 
 
+def banner_case(binary, answer):
+    """Start the REPL as foot would see it (TERM=foot, 160 columns), answer its cell-size query with a 20x10
+    pixel cell if `answer`, quit, and return (output, settings unchanged?)."""
+    import fcntl, struct
+    master, slave = pty.openpty()
+    fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 47, 160, 0, 0))
+    before = termios.tcgetattr(slave)
+    pid = os.fork()
+    if pid == 0:
+        os.setsid()
+        fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
+        os.dup2(slave, 0); os.dup2(slave, 1); os.dup2(slave, 2)
+        os.close(master)
+        env = dict(os.environ, LANG="C.UTF-8", TERM="foot", HOME=os.environ.get("TMPDIR", "/tmp"))
+        env.pop("TMUX", None); env.pop("COLORTERM", None)
+        os.execvpe(binary, [binary, "--no-history"], env)
+    out = b""
+    answered = False
+    end = time.time() + 6
+    sent_quit = False
+    while time.time() < end:
+        r, _, _ = select.select([master], [], [], 0.05)
+        if r:
+            try:
+                out += os.read(master, 65536)
+            except OSError:
+                break
+        if answer and not answered and b"\x1b[16t" in out:
+            os.write(master, b"\x1b[6;20;10t")
+            answered = True
+        if not sent_quit and out.rstrip().endswith("∫".encode()):
+            os.write(master, b":q\r")
+            sent_quit = True
+        wpid, _ = os.waitpid(pid, os.WNOHANG)
+        if wpid:
+            break
+    else:
+        os.kill(pid, signal.SIGKILL)
+        os.waitpid(pid, 0)
+    try:
+        after = termios.tcgetattr(slave)
+    except termios.error:
+        after = None
+    os.close(slave); os.close(master)
+    return out, before == after
+
+
 def main():
     if len(sys.argv) != 2:
         print(__doc__)
@@ -116,6 +163,16 @@ def main():
             for i, (x, y) in enumerate(zip(before, after)):
                 if x != y:
                     print(f"     termios field {i}: before {x!r}, after {y!r}")
+    # the banner beside a sixel image (foot): reserved rows, cursor saved, image, cursor restored, text at the
+    # column right of the image (160 px / 10 px = 16 columns, + 2); and stacked when the terminal does not answer
+    out, same = banner_case(b, True)
+    side = b"\x1b7" in out and b"\x1b8" in out and b"\x1b[18C" in out and b"\x1bP" in out
+    print(f"{'ok  ' if side and same else 'FAIL'} sixel banner beside the image with a cell-size reply (settings unchanged: {same})")
+    bad += 0 if side and same else 1
+    out, same = banner_case(b, False)
+    stacked = b"\x1bP" in out and b"\x1b[18C" not in out
+    print(f"{'ok  ' if stacked and same else 'FAIL'} sixel banner stacked without a reply (settings unchanged: {same})")
+    bad += 0 if stacked and same else 1
     # negative control: a program that leaves echo off must be caught
     before, after, _, _ = run_case(["/bin/sh", "-c", "stty -echo"], [])
     if before == after:

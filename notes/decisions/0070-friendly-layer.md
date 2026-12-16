@@ -1292,3 +1292,40 @@ in a release.
   in `coverage.json`: "Coming soon: trig · symbolic constants · roots").
 - Not sized beyond the time box; the result goes in `notes/findings/`.
 
+### 22.2 The banner, after Julia's (the lead, 2026-12-16)
+
+The text beside the logo, in this order:
+1. `CertiRisch 3.0.0-dev · Lean 4.35.0 · Mathlib v4.35.0`;
+2. the summary and the project URL: "Finds antiderivatives, or proves none is elementary, / checked by Lean.
+   https://github.com/CertiRisch";
+3. `Decides: rational functions · exp/log expressions`;
+4. `Coming soon: trig · symbolic constants · roots`;
+5. `:tutorial to start · :help · :about · :license`.
+
+The logo is 12 rows (24 columns), so the widest line fits in 80 columns. Narrower than 70 columns, the emoji
+banner. The tutorial URL and the project page are in `:about`.
+
+**`:license`** (in `:help` and `:about`, not in the banner) prints:
+- CertiRisch's licence (Apache-2.0);
+- the third-party software compiled in: the Lean runtime, Batteries, Mathlib and CompPoly (Apache-2.0); GMP
+  (LGPL-3.0, statically linked, with how to relink in `THIRD_PARTY_NOTICES.txt`); libuv (MIT);
+- the logo's provenance note.
+
+CompPoly's licence, "to be confirmed" in the pre-release legal checklist, is Apache-2.0 (its `LICENSE`, checked
+2026-12-16). The checklist's linenoise entry no longer applies (the Lean line editor, §17).
+
+**Inline images beside the text.** kitty draws without moving the cursor (`C=1`). iTerm2's cursor is moved back up
+over the image. For sixel (foot, the lead's report: it stacked at 160 columns):
+- the terminal's cell size is asked with `CSI 16 t`;
+- the reply is read in raw mode with a 100 ms timeout, by a child shell reading `/dev/tty`, so the REPL's own
+  buffered input never sees a timed-out read; up to 64 bytes are read and anything else is discarded;
+- the settings are restored on every path with the line editor's `restore`; it is asked once per session;
+- the image's size in cells is computed from the cell size; its rows are reserved, the cursor is saved, the image
+  drawn, the cursor restored, and the text written at the column right of the image;
+- with no reply, the banner stacks.
+
+`scripts/check_repl_tty.py` tests both cases under a pseudo-terminal posing as foot. With a 20×10-pixel reply the
+text is written at column 18; with no reply the banner stacks; the settings are unchanged after either. foot and
+kitty themselves are not available on this machine, so the escape sequences were checked in the captured output,
+not on screen.
+

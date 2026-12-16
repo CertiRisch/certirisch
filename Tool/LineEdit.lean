@@ -96,7 +96,7 @@ def refreshText (prompt : String) (buf : Array Char) (pos cols : Nat) : String :
 /-- Words the Tab key completes. -/
 def completions : List String :=
   ["exp", "log", "ln", "sinh", "cosh", "tanh", "coth", "sech", "csch"] ++
-  [":help", ":details", ":json", ":quit", ":history", ":about", ":version", ":tutorial", ":as ascii"]
+  [":help", ":details", ":json", ":quit", ":history", ":about", ":version", ":tutorial", ":as ascii", ":license"]
 
 def commonPrefix (a b : String) : String :=
   String.ofList ((a.toList.zip b.toList).takeWhile (fun (x, y) => x == y) |>.map (·.1))
@@ -240,6 +240,34 @@ partial def readLine (prompt : String) (hist : Array String) : IO (Option String
     throw err
   restore saved
   return r
+
+/-- The terminal's cell size in pixels `(height, width)`, asked with `CSI 16 t` (for sizing a sixel image in
+rows and columns; the lead, 2026-12-16). The reply is read in raw mode with a 100 ms timeout, in a child shell
+reading `/dev/tty`, so this process's buffered standard input never sees a timed-out read. Up to 64 bytes are
+read and anything but the reply is discarded. The settings are restored on every path, by the same `restore` as
+the line editor (`stty SAVED`, else flag by flag, else `stty sane`; this host's uutils `stty` cannot read its own
+`-g`). Asked once per session, at REPL start; `none` (stack the banner) when the terminal does not answer. -/
+def cellSize : IO (Option (Nat × Nat)) := do
+  let some saved ← stty #["-g"] | return none
+  let r ← try
+      let out ← IO.Process.output { cmd := "sh", args := #["-c",
+        "stty -icanon -echo min 0 time 1 </dev/tty; printf '\\033[16t' >/dev/tty; dd bs=1 count=64 </dev/tty 2>/dev/null"] }
+      pure (some out.stdout)
+    catch _ => pure none
+  restore saved
+  match r with
+  | none => return none
+  | some s =>
+    -- the reply is `ESC [ 6 ; height ; width t`
+    let reply := match s.splitOn "\x1b[6;" with
+      | _ :: r :: _ => "6;" ++ r
+      | _ => ""
+    match ((reply.takeWhile (· != 't')).toString.splitOn ";") with
+    | ["6", h, w] => return (do
+        let h ← h.toNat?
+        let w ← (w.takeWhile Char.isDigit).toString.toNat?
+        if h = 0 || w = 0 then none else some (h, w))
+    | _ => return none
 
 /-! ## The persisted history -/
 

@@ -4,7 +4,7 @@
 Run by hand when the avatar changes (needs Pillow); the tool itself only prints the stored text, with no image
 library at run time. Writes, under Tool/assets/:
 
-- banner-halfblock.txt: 13 lines (26 columns) of 24-bit-colour half blocks (U+2580/U+2584 with foreground and background
+- banner-halfblock.txt: 12 lines (24 columns) of 24-bit-colour half blocks (U+2580/U+2584 with foreground and background
   colours; transparent pixels keep the terminal's background), for terminals with COLORTERM=truecolor/24bit;
 - banner-png.b64: a 160-px square PNG, base64, for kitty's graphics protocol and iTerm2's inline images;
 - banner.sixel: a sixel stream (at most 255 colours) for sixel terminals.
@@ -26,7 +26,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 AVATAR = ROOT / "assets" / "certirisch-avatar.png"
 OUT = ROOT / "Tool" / "assets"
-COLS = 26  # half-block width in columns (= pixels); 13 rows
+COLS = 24  # half-block width in columns (= pixels); 12 rows
 PNG_PX = 160
 SIXEL_PX = 160
 ESC = "\x1b"

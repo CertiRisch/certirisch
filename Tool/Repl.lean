@@ -1,6 +1,7 @@
 import Tool.Run
 import Tool.Coverage
 import Tool.Tutorial
+import Tool.License
 
 /-!
 # ADR 0070 U2r: the REPL's commands (untrusted)
@@ -36,7 +37,7 @@ structure Reply where
   record : Option String := none
 
 def commands : List String :=
-  [":help", ":details", ":json", ":quit", ":q", ":history", ":about", ":version", ":tutorial", ":as"]
+  [":help", ":details", ":json", ":quit", ":q", ":history", ":about", ":version", ":tutorial", ":as", ":license"]
 
 def prompt (st : Display.Style) : String := if st == .unicode then "∫ " else "int> "
 
@@ -66,6 +67,7 @@ def help : String :=
   "  :about             what this tool and the library cover\n" ++
   "  :version           the version line\n" ++
   "  :tutorial          a short guided tour\n" ++
+  "  :license           CertiRisch's licence, the third-party notices, the logo's provenance\n" ++
   "  :quit (or :q)      leave (end of input, Ctrl-D, also leaves)\n"
 
 /-- The output of one integrand under the current settings. -/
@@ -135,6 +137,7 @@ def stepCore (st : State) (line : String) : State × Reply :=
       let lines := (st.history.toList.zipIdx.map fun (h, i) => s!"{(i + 1 : Nat)}  {h}\n")
       (st, { out := String.join lines })
     | [":about"] => (st, { out := Coverage.about ++ "\n" })
+    | [":license"] | [":licence"] => (st, { out := License.text })
     | [":version"] => (st, { out := Coverage.versionLine (st.style == .unicode) ++ "\n" })
     | [":tutorial"] => (st, { tutorial := true })
     | [":as", "ascii"] => (st, { out := asAscii st })

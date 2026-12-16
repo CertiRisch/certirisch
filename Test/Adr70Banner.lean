@@ -35,11 +35,11 @@ def env (l : List (String × String)) : String → Option String := fun k => l.l
 #guard detect (env [("TERM", "xterm-kitty"), ("TMUX", "/tmp/t"), ("COLORTERM", "truecolor")]) true == .halfblock
 
 -- the pictures
-#guard (((bodyOf halfblockRaw).splitOn "\n").filter (· ≠ "")).length == 13
+#guard (((bodyOf halfblockRaw).splitOn "\n").filter (· ≠ "")).length == 12
 #guard (chunks (bodyOf pngRaw).trimAscii.toString 4096).all (·.length ≤ 4096)
 #guard (kitty "abc").endsWith "m=0;abc\x1b\\"
-#guard (kitty (String.ofList (List.replicate 5000 'a'))).startsWith "\x1b_Ga=T,f=100,c=26,r=13,m=1;"
-#guard (kitty "abc" (move := false)).startsWith "\x1b_Ga=T,f=100,c=26,r=13,C=1,m=0;"
+#guard (kitty (String.ofList (List.replicate 5000 'a'))).startsWith "\x1b_Ga=T,f=100,c=24,r=12,m=1;"
+#guard (kitty "abc" (move := false)).startsWith "\x1b_Ga=T,f=100,c=24,r=12,C=1,m=0;"
 
 -- the layout (the lead, 2026-12-16): side by side from 70 columns, emoji banner when narrow or without 24-bit colour
 #guard shape (env [("COLORTERM", "truecolor")]) true 100 == .blocks
@@ -60,10 +60,15 @@ def width (s : String) : Nat := s.toList.foldl (fun n c => n + if c.val ≥ 0x1F
   ["  ⌠ 🐓 ", "  ⎮ 🐈   CertiRisch 1.0", "  ⎮ 🐕     line two"]
 -- the text block wraps to the width left of the picture
 #guard (textBlock 30 ["  Coming to this tool: rational functions of sin, cos and more"]).all (·.length ≤ 30)
--- every banner line stays under 78 columns, even on a wide terminal (the lead, 2026-12-16)
+-- every banner line stays within 80 columns, even on a wide terminal (the lead, 2026-12-16)
 #guard ((startText (env [("TERM", "xterm-256color")]) true 200
-  (Risch.Tool.Coverage.versionLines ++ Risch.Tool.Coverage.summary)).splitOn "\n").all (width · ≤ 78)
-#guard (Risch.Tool.Coverage.tutorialLines ++ [Risch.Tool.Coverage.projectLine]).all (width · ≤ 78)
+  Risch.Tool.Coverage.bannerText).splitOn "\n").all (width · ≤ 80)
+-- the banner's text, in the order the lead gave (2026-12-16)
+#guard (Risch.Tool.Coverage.bannerText.getLast?.getD "") == ":tutorial to start · :help · :about · :license"
+#guard (Risch.Tool.Coverage.bannerText.head?.getD "").startsWith "CertiRisch "
+-- sixel beside the text with a cell size (8 rows, 16 columns at 20x10 pixels), stacked without one
+#guard (((startText (env [("TERM", "foot")]) true 160 ["a", "b"] (some (20, 10))).splitOn "\x1b[18C").length > 1)
+#guard !(((startText (env [("TERM", "foot")]) true 160 ["a", "b"] none).splitOn "\x1b[18C").length > 1)
 #guard picture .none == ""
 
 /-- The digest an asset's header names. -/

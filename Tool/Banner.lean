@@ -56,11 +56,11 @@ The art is 26 columns by 13 rows. With at least `sideMin` columns the text block
 tutorial line) is written to the picture's right, wrapped to the remaining width; narrower terminals stack the text
 under an inline image, or use the emoji banner instead of the colour blocks. -/
 
-def artCols : Nat := 26
-def artRows : Nat := 13
+def artCols : Nat := 24
+def artRows : Nat := 12
 def sideMin : Nat := 70
 /-- Banner lines stay under this width, however wide the terminal (the lead, 2026-12-16). -/
-def maxWidth : Nat := 78
+def maxWidth : Nat := 80
 
 /-- Word-wrap one line to `w` columns (one column per character), continuation lines indented by `ind`. -/
 partial def wrap (w : Nat) (ind : Nat := 4) (line : String) : List String :=
@@ -111,12 +111,15 @@ def iterm (b64 : String) (c : Nat := artCols) (r : Nat := artRows) : String :=
 
 /-- Text to the right of an image already drawn at the cursor's row (the cursor back at the image's top-left):
 each text row moved right past the image, then the cursor below the image. -/
-def besideImage (text : List String) : String :=
-  let n := max artRows text.length
-  let top := if text.length < artRows then (artRows - text.length) / 2 else 0
+def besideImage (text : List String) (rows : Nat := artRows) (cols : Nat := artCols) : String :=
+  let n := max rows text.length
+  let top := if text.length < rows then (rows - text.length) / 2 else 0
   String.join ((List.range n).map fun i =>
     let t := if top ≤ i then text.getD (i - top) "" else ""
-    (if t = "" then "" else s!"\x1b[{artCols + 2}C{t}") ++ "\n")
+    (if t = "" then "" else s!"\x1b[{cols + 2}C{t}") ++ "\n")
+
+/-- The stored sixel image's size in pixels (`scripts/make_banner.py`'s `SIXEL_PX`). -/
+def sixelPx : Nat := 160
 
 /-! ## The emoji banner (the lead, 2026-12-16): the compact banner -/
 
@@ -161,7 +164,8 @@ def shape (get : String → Option String) (unicode : Bool) (cols : Nat) : Shape
 
 /-- **The banner and the start text**, for a terminal `cols` wide. `text` is the version line, the coverage
 summary and the tutorial line. -/
-def startText (get : String → Option String) (unicode : Bool) (cols0 : Nat) (text0 : List String) : String :=
+def startText (get : String → Option String) (unicode : Bool) (cols0 : Nat) (text0 : List String)
+    (cell : Option (Nat × Nat) := none) : String :=
   let cols := min cols0 maxWidth
   let plainText := String.join (text0.map (· ++ "\n"))
   let text := text0
@@ -175,7 +179,10 @@ def startText (get : String → Option String) (unicode : Bool) (cols0 : Nat) (t
     sideBySide art artCols (textBlock (cols - artCols - 3) text)
   | .image k =>
     let b64 := (bodyOf pngRaw).trimAscii.toString
-    if cols < sideMin || k == .sixel then
+    -- sixel beside the text needs the image's size in cells, from the terminal's cell size (the lead, 2026-12-16:
+    -- foot at 160 columns stacked); without it, stack
+    let sixelCells : Option (Nat × Nat) := cell.map fun (h, w) => ((sixelPx + h - 1) / h, (sixelPx + w - 1) / w)
+    if cols < sideMin || (k == .sixel && sixelCells.isNone) then
       (match k with
         | .kitty => kitty b64 ++ "\n"
         | .iterm => iterm b64 ++ "\n"
@@ -185,6 +192,12 @@ def startText (get : String → Option String) (unicode : Bool) (cols0 : Nat) (t
       -- room for the image below the cursor (the terminal scrolls if needed), then back to its top row
       let reserve := String.join (List.replicate artRows "\n") ++ s!"\x1b[{artRows}A"
       match k with
+      | .sixel =>
+        let (r, c) := sixelCells.getD (artRows, artCols)
+        let reserveS := String.join (List.replicate r "\n") ++ s!"\x1b[{r}A"
+        -- save the cursor at the image's top-left, draw, come back, then write the text rows to its right
+        reserveS ++ "\x1b7" ++ (bodyOf sixelRaw).trimAscii.toString ++ "\x1b8" ++
+          besideImage (textBlock (cols - c - 3) text) r c
       | .kitty =>
         -- drawn without moving the cursor (C=1), then the text rows to its right
         reserve ++ kitty b64 (move := false) ++ besideImage tb
