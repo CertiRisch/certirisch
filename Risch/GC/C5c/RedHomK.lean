@@ -128,22 +128,6 @@ lemma rhoFun_mul (hm : ∀ i j k : ℕ, tp (m3 c' i j k) = redK q (tp (m3 c i j 
   rw [smul_mul_smul_comm, rhoFun_smul, hbb, Polynomial.eval_mul]
   ring
 
-/-- **`ρ` as a ring map** on `Ō`. -/
-noncomputable def rhoOrd (hm : ∀ i j k : ℕ, tp (m3 c' i j k) = redK q (tp (m3 c i j k)))
-    (h0 : ∀ h : 0 < D.n, B.elemR D ⟨0, h⟩ = 1) (h0' : ∀ h : 0 < D'.n, B'.elemR D' ⟨0, h⟩ = 1) (hpos : 0 < D'.n) :
-    KR.ord hf' →+* Kbar q where
-  toFun := rhoFun q hf' hn ρ0
-  map_add' := rhoFun_add q hf' hn ρ0
-  map_zero' := rhoFun_zero q hf' hn ρ0
-  map_mul' := rhoFun_mul q hf' hn ρ0 hm
-  map_one' := by
-    have hb0 : KR.bO hf' ⟨0, hpos⟩ = 1 := by
-      apply Subtype.ext; rw [KR.bO_apply, KR.bv_eq_elem hf', h0']; rfl
-    rw [← hb0, rhoFun_basis, kap]
-    have : (⟨B.elemR D (finCongr hn ⟨0, hpos⟩), elem_mem_latRing q _⟩ : latRing q D B hf hI ho) = 1 := by
-      apply Subtype.ext; exact h0 (hn ▸ hpos)
-    rw [this, map_one]
-
 /-- **The bridge.** `ρ(LamK v) = ρ₀(LamF v)` for `p`-integral `v`. -/
 lemma rhoFun_LamK {v : Fin D.n → ℚ[X]} (hv : ∀ i, IntP q (v i)) (hmem : LamK D D' B' v ∈ KR.ord hf') :
     rhoFun q hf' hn ρ0 ⟨LamK D D' B' v, hmem⟩ = ρ0 ⟨LamF D B v, v, hv, rfl⟩ := by
@@ -169,6 +153,43 @@ lemma rhoFun_LamK {v : Fin D.n → ℚ[X]} (hv : ∀ i, IntP q (v i)) (hmem : La
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [rhoFun_smul, rhoFun_basis, map_mul, rho0_latι q ρ0 (r (e j)), hr]
   rfl
+
+/-- **`ρ` as a ring map** on `Ō` (`1 = LamF o` and `1 = LamK o` give `ρ(1) = 1`). -/
+noncomputable def rhoOrd (hm : ∀ i j k : ℕ, tp (m3 c' i j k) = redK q (tp (m3 c i j k)))
+    (o : Fin D.n → ℚ[X]) (hoI : ∀ i, IntP q (o i)) (hoF : LamF D B o = 1) (hoK : LamK D D' B' o = 1) :
+    KR.ord hf' →+* Kbar q where
+  toFun := rhoFun q hf' hn ρ0
+  map_add' := rhoFun_add q hf' hn ρ0
+  map_zero' := rhoFun_zero q hf' hn ρ0
+  map_mul' := rhoFun_mul q hf' hn ρ0 hm
+  map_one' := by
+    have hmem : LamK D D' B' o ∈ KR.ord hf' := by rw [hoK]; exact (KR.ord hf').one_mem
+    have h1 : (1 : KR.ord hf') = ⟨LamK D D' B' o, hmem⟩ := Subtype.ext hoK.symm
+    rw [h1, rhoFun_LamK q hf' hn ρ0 hoI hmem]
+    have h2 : (⟨LamF D B o, o, hoI, rfl⟩ : latRing q D B hf hI ho) = 1 := Subtype.ext hoF
+    rw [h2, map_one]
+
+lemma rhoOrd_apply (hm : ∀ i j k : ℕ, tp (m3 c' i j k) = redK q (tp (m3 c i j k)))
+    (o : Fin D.n → ℚ[X]) (hoI : ∀ i, IntP q (o i)) (hoF : LamF D B o = 1) (hoK : LamK D D' B' o = 1)
+    (z : KR.ord hf') : rhoOrd q hf' hn ρ0 hm o hoI hoF hoK z = rhoFun q hf' hn ρ0 z := rfl
+
+
+lemma rhoOrd_LamK_of (hm : ∀ i j k : ℕ, tp (m3 c' i j k) = redK q (tp (m3 c i j k)))
+    (o : Fin D.n → ℚ[X]) (hoI : ∀ i, IntP q (o i)) (hoF : LamF D B o = 1) (hoK : LamK D D' B' o = 1)
+    {v : Fin D.n → ℚ[X]} (hv : ∀ i, IntP q (v i)) (hmem : LamK D D' B' v ∈ KR.ord hf')
+    (z : latRing q D B hf hI ho) (hz : (z : FF D) = LamF D B v) :
+    rhoOrd q hf' hn ρ0 hm o hoI hoF hoK ⟨LamK D D' B' v, hmem⟩ = ρ0 z := by
+  rw [rhoOrd_apply, rhoFun_LamK q hf' hn ρ0 hv hmem]
+  congr 1
+  exact Subtype.ext hz.symm
+
+
+include hn in
+lemma LamK_mem_ord (v : Fin D.n → ℚ[X]) : LamK D D' B' v ∈ KR.ord hf' := by
+  rw [LamK_eq hn]
+  refine Subalgebra.sum_mem _ fun i _ => Subalgebra.mul_mem _ (Subalgebra.algebraMap_mem _ _) ?_
+  have := (KR.bO hf' (finCongr hn.symm i)).2
+  rwa [KR.bO_apply, KR.bv_eq_elem hf'] at this
 
 end Rho
 
