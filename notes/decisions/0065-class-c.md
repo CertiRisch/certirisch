@@ -2792,7 +2792,7 @@ C4b (residue-free) is estimated separately at its design: 1,500–3,000.
 | C6-4 | the semantic link of C4's algebraic statements: every `DPlace` of a realization corresponds to one of C2's places, with `res` equal to the reading (GI's `GReal.complete`, `res_fin_read`/`res_inf_read`) | C4 (D-C4-4) | needs C6-3 | 600–1,200 |
 | C6-5 | the residue-free path C4b, if it is not built before C6 | C4 (D-C4-0) | its own design | 1,500–3,000 |
 | C6-6 | Liouville with zero residues: on a residue-free input with no algebraic antiderivative, `∫r dx` is not elementary (the logarithmic part vanishes) | C4b (D-C4b-3) | semantic, like C6-4 | 300–700 (M4's P5 `completeOn_M40` argument, restated) |
-| C6-7 | Theorem CK′ (and C5a's good reduction) over the `Kᵢ`, if C6's R-B path needs it there | C5 (D-C5-4) | C5 is over `ℚ`, like C2 and C4 | 2,000–5,000 (rough: C5a and C5b's statements over a number field, with C6-1's places; to be redone with C6-1) |
+| C6-7 | Theorem CK′ (and C5a's good reduction) over the `Kᵢ`, if C6's R-B path needs it there. **Required for class C's completeness** (D-C5c5-2, §19.31): number-field base points, because a usable rational `A` need not exist (the Fermat quartic `x⁴ + y⁴ = 1`, `x⁴ + y⁴ + 1 = 0`; §19.30.3). The intended plan is to build C6-7 rather than return `unknown`; the final choice is made at C6's design, with its cost | C5 (D-C5-4); C5c-5 (D-C5c5-2) | C5 is over `ℚ`, like C2 and C4 | 2,000–5,000 (rough: C5a and C5b's statements over a number field, with C6-1's places; to be redone with C6-1) |
 | C6-8 | the computable `taylorC` (HC9's Taylor matrix: A's branch to order `d` by Newton iteration over `ℚ[s]/(sᵈ)`, the dual basis by `adj(T)/D`) and its equality with C5b's spec-level `taylorC` | C5b (D-C5b-2) | as M4-D21's `taylorPK` was P2's | 600–1,500 (rough; M4's P2 analogue with the branch computed from C1's table) |
 | **total** | C6-1 to C6-8 | | | **7,450–16,800** (without C6-5, which C4b's build now covers: **5,950–13,800**; C6-7 added 2026-12-14, D-C5-4; C6-8 added 2026-12-15, D-C5b-2) |
 
@@ -4661,7 +4661,7 @@ weighted by residue degrees is new and pinned.
 | **C5c-2** | L1 (Riemann on GC/K places, the `δ`-genus), L2 | 2,000–4,000 | 5,200 |
 | **C5c-3** | `redDiv` and its bridge lemma, L3 | 2,000–4,000 | 5,200 |
 | **C5c-4** | L4, L5, L6, L7; S9 (L5's per-place support facts, moved from C5c-3, §19.25) | 1,650–3,300 | 4,290 |
-| **C5c-5** | L8 (the Wronskian lemma; completeness) | 400–800 | 1,040 |
+| **C5c-5** | L8 (the Wronskian lemma; completeness) | 400–800; re-estimated 850–1,700 (D-C5c5-4, §19.30) | 1,040; now 2,210 |
 
 Total: 6,100–12,500, inside §17.2's 6,000–13,000. C5c-1 comes first because nothing on the reduced curve elaborates
 before it. Gates at milestones: C5c-1 alone (it touches GC/K, which C6 also uses), then C5c-2 to C5c-5 together.
@@ -5622,3 +5622,18 @@ HC9's rank does not depend on the basis of the holomorphic differentials, so the
 - **D-C5c5-4.** Re-estimate 850–1,700, stop rule 2,210.
 - **Mutation spec.** None proposed: C5c-5 adds no executable definition. L8-P's witness `L` is the existing,
   mutation-tested `leftInvPK` (§19.27).
+
+### 19.31 C5c-5 design signed off (the lead, 2026-12-16)
+
+> C5c-5 design signed off: D-C5c5-1 (cite wronskianD_ne_zero), D-C5c5-3 (L8-C in R(x_A) ≠ 0 form), D-C5c5-4
+> (850–1,700, stop rule 2,210). D-C5c5-2: build C5c-5 over ℚ as drafted; record in §19.30 and C6's deferred list that
+> completeness for class C requires C6-7 (number-field base points), with the Fermat quartic examples as the reason,
+> and that the intended plan is to build C6-7 rather than return "unknown" (final choice at C6's design with its
+> cost). Merge §19.30 docs-only after C5c-4's gate, then build.
+
+**Recorded:**
+- **§15.9's C6-7 row** now says that C6-7 is required for class C's completeness. It gives the Fermat quartic examples
+  (§19.30.3) as the reason, and records that the intended plan is to build C6-7, not to return `unknown`. The final
+  choice is made at C6's design, with its cost.
+- **D-C5c5-2** is decided as option (i): C5c-5 is built over `ℚ` as drafted.
+- **§19.12's C5c-5 row** is now 850–1,700 lines, with a stop rule of 2,210 (D-C5c5-4).
