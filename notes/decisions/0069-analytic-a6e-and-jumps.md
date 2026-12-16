@@ -2053,3 +2053,95 @@ adversarial instance before sign-off, and record it. For A6d-2 as amended:
 | `I` | an interval holding a chart point, even degree with leading coefficient `< 0` | the radicand is negative at the chart point, so no `L` meets `hbr` there |
 | `W` (∃, A6d-2b) | `−W` | also a branch; `FormB` holds for at most one of `±W` with a fixed `L` (negative control) |
 | `pr`, `pr2` | any producers | `hr` fixes the route's output; the statements hold for every producer pair whose run gives it |
+
+### 22.12 A6d-2: build log (2026-12-16)
+
+**Built** (branch `adr69-a6d2-build`), all statements proved, axioms `propext`, `Classical.choice`, `Quot.sound` only
+(`#print axioms` on the thirteen headlines):
+- `Risch/Analytic/TrigRouted.lean` (664 lines): A6d-2-P `trig_pullback_gen`; D-FX0′ `termsX`; A6d-2a at all six
+  entry points: `trig_hyp_formB`, `trig_hypB_formB`, `trig_hypK_formB` (every `σ`), `trig_hyp_formB_base`,
+  `trig_hypB_formB_base`, `trig_hypK_formB_base`.
+- `Risch/Analytic/TrigRoutedX.lean` (1,086 lines): `radDeg`, D-HXA `HypAlongX`, D-FX0 `yX`, D-FX (`hypVX`/`hypTermsX`,
+  `hypBVX`/`hypBTermsX`, `hypKVX`/`hypKTermsX`); A6d-2b at all six entry points: `trig_hyp_formBX`,
+  `trig_hypB_formBX`, `trig_hypK_formBX`, `trig_hyp_formBX_base`, `trig_hypB_formBX_base`, `trig_hypK_formBX_base`;
+  and `khyps_prin` (non-vacuity of `hbr`: the principal branch meets `KHypsK` and `hbr` where `log` arguments are
+  positive and real near the point).
+- All thirteen statements carry `hbr` (§22.11). The definitions are the signed text verbatim.
+
+**The Lean statements against §22.4–§22.5's prose.** The signed text is the elaborated draft
+(`~/scratch/a6e1b/DraftA6d2.lean`, §22.5); three spellings in the ADR's prose blocks differ from it, and the build
+follows the draft:
+- A6d-2b: `hEven : Even (radDeg P)` (the prose: `Even P.natDegree`, not a field of `Lvl 0`), and `hP` only off chart
+  points, `cos(qx/2) ≠ 0 → lvlFn P (tan(qx/2)) ≠ 0` (the prose: `Ph … x ≠ 0`, `Ph` no longer a definition, §22.5).
+- A6d-2b-H's terms are `hypTermsX f p.q` (Hyp's terms do not involve `y`; the prose passed `W`).
+- A6d-2a's conclusion spells the terms `termsX p.q (hypTerms f)` (the signed D-FX0′; the prose wrote the `map`).
+
+**Proof structure.**
+- *A6d-2-P.* `kbridge` reads `e` at `x`; `toTrig_sound` (re-proved as `toTrig_sound_rad`, which also returns the
+  radicand identity `(lvlExpr aT)(t) = A(x)` and `p.et = etOf aT terms`) gives `e = t′·e_t(t)` in `D`'s structure;
+  `eval_along` evaluates `e_t` along `τ_q` as the germ of `cval (toK e_t) ∘ τ_q`, given that `D`'s logarithm of
+  `e_t`'s only `log` argument is the principal one. That is where `hbr` enters: `log_principal` (an analytic log real
+  at `x` is `Log` near `x`) and the radicand identity tie `D.Lg` of `aT(τ)` to `L A = Log ∘ A`.
+- *A6d-2a.* `formB_trig`: A6d-2-P near each point, the chain rule for `V ∘ τ` and `logDeriv (U ∘ τ)`, the `t`-level
+  identity (A6e's `*_hid` along A6e-E′'s branch, through `eAlong_of_sib` with the sibling bridge), and A6e-C
+  (`logForm_along`) on `I`. `routeExpr3` provenance from `routeExpr3_hyp`/`_hypB`/`_hypK` and, unnormalized,
+  `routeExpr3_base_eq` → `routeExpr2_*`/`routeExpr_hyp`.
+- *A6d-2b.* The homogenized radicand `homRad q N = Σ Nᵢ sinⁱ cos^{d−i}` (`d = deg N`; entire, `= cos^d·N(tan)` off
+  chart points, `= lc N` at them for even `d`); `branch_exists_gen` (a branch `W` of any analytic, real, nonvanishing
+  function along `I`). At non-chart points, `nonchart_step`: a local inverse of `τ_q` (`tauq_local_inv`, from
+  `Complex.arctan`; `arctan_analytic` at real points) reads `W` as a `t`-level branch `Y = yX W ∘ g`, so the family's
+  `t`-level identity and `hnz` pull back (`rhs_pull`), and the sign (`sign_at`, A6e-E′'s argument at one point)
+  gives `W` or `−W`. At chart points, `fill`: a meromorphic function vanishing near real points accumulating at `x₀`
+  vanishes near `x₀`; `hnz` likewise. `sign_choice` fixes the sign once on `I` (A6e-E′'s `e_along_core`, for any
+  two candidates). Each family's log form is packaged in `(t, y)` (`FamOK`; `famOK_hyp`, `famOK_hypB`, `famOK_hypK`);
+  `checkCurve`'s `isPoly P` and `3 ≤ deg P` come from the complete certificate (`*.curve_of_full`).
+
+**Tests.**
+- `Test/Adr69A6d2.lean` (sanity, §22.5): `radDeg` on `t⁴ + 6t² + 1`, `2t³ + 2t`, `t² + 1`; **the non-vacuity pair**
+  `hypAlongX_one` (`1` is a branch for `t² + 1` along `ℝ`, chart points included) and `hypAlongX_two_false`; `yX_one`
+  (`sec(z/2)`) and `yX_sign_change` (opposite signs at `π/2` and `3π/2`, across the chart point `π`); `hypVX_sec`;
+  the amendment: `hbr_refuses` (`Log a + 2πi` is not real) and `branch_flips` (it flips `√a`'s sign).
+- Path tests (checklist 5, 10), each the headline on a corpus entry's route output with every hypothesis discharged
+  for the principal branch, **`hbr` included** (the lead's requirement, §22.11):
+  - `Test/Kernel/Adr69A6d2.lean`: `path_hypK` (2b, `Sin[x]/Sqrt[1 + Sin[x]^2]`, `I = ℝ`, every chart point crossed),
+    `path_hypB` (2b, `Cos[x]/Sqrt[4 - Cos[x]^2]`, `I = ℝ`), and the control `odd_refused` (`Cos[x]^3*Sqrt[Sin[x]]`'s
+    radicand `2t³ + 2t` has odd degree: A6d-2b does not apply). 64 s, 7.8 GB (`/usr/bin/time`, unlocked).
+  - `Test/Kernel/Adr69A6d2Hyp.lean`: `path_hyp` (2a, `Sqrt[Cos[x]]*Sin[x]`, `I = (−π/2, π/2)`, a whole real domain
+    component). 21 s, 6.8 GB.
+  - In the kernel: `toTrig`'s output (`q = 1`, the literal `e_t`; `ctl*_ok`), the normalized radicand (`toXY`,
+    `normXY`; `lit*_ok`), `e_t`'s conditions' shape, the integrands' subterm structure. By hand: `e_t`'s real
+    conditions, `P ≠ 0`, `KHypsK` and `hbr` (`khyps_prin`).
+  - **Stand-in (checklist 6), recorded:** the dispatch `hr` (`routeExpr3 … = .hypK …`). The kernel does not reduce
+    `routeExpr3` on these radical `e_t` (probe 2026-12-16: stuck after 59 s at 9.8 GB on the HypK entry, while `toTrig`
+    alone reduces in 21 s at 7.0 GB). The corpus producers' compiled run gives the tags (`Test/RouteNorm02.lean`,
+    `Test/RouteNorm03.lean`: `norm hypK integralLogK`, `norm hypB integralLog`, `norm hyp integral`). This is §22.6's
+    fallback for a run that does not fit; here it does not reduce at all, which I report.
+  - **Changed from §22.6:** the 2a path test is `Sqrt[Cos[x]]*Sin[x]` on `(−π/2, π/2)` instead of
+    `Cos[x]^3*Sqrt[Sin[x]]` on `(0, π)`. With the latter, the kernel's `toTrig` (degree-8 denominator) takes the file
+    to 10.1 GB, at `run_tests.py`'s default cap (11,008 MB) once the container's ~1 GB is added; adding a budget row
+    is a trust-base change, so I changed the entry instead. Both are A6d-2a's class (Hyp, normalized); the new one has
+    even degree with negative leading coefficient (`P = 1 − t⁴`), the old one odd degree (kept as `odd_refused`).
+  - The two kernel files were one; split for the same cap (together 10.2 GB).
+- Statement check (`Test/Adr69Statements.lean`, `scripts/test_adr69_statements.py`; rows only, logic unchanged,
+  applied by `notes/research/analytic-model/adr69/stmt_a6d2_apply.py`): pins of `radDeg`, `HypAlongX`, `yX`,
+  `termsX`, the six D-FX forms; copies of the thirteen statements (`type_of%` and `#same_binders`); 6 controls (the
+  `HypAlongX` pin on a full neighbourhood, `yX` with `cos^{deg P}`, `termsX` without `τ`, **A6d-2-P without `hbr`**
+  (false: §22.11's counterexample), two binder changes); path pins on the three test files.
+  `python3 scripts/test_adr69_statements.py`: "Adr69Statements negative control passed (2 positive, 71 negative
+  controls; path-test statement check passed (89 statements and #guards), 3 negative controls)".
+- Mutation (checklist 8; `mutants-a6d2-build.json`, proofs-on mode, the library files and `Test/Adr69A6d2.lean`):
+  `python3 scripts/mutate_common.py notes/research/analytic-model/adr69/mutants-a6d2-build.json` (output
+  `mut-a6d2-build.out`): BASE clean (helpers `sorry`'d: 0 errors; proofs on: 0 errors, 5.9 s, 6.1 GB); **8 of 8
+  caught**, exit 0: P1 A6d-2-P without `hcos`; P2 A6d-2-P without `hbr` (the §22.11 error); P3 `formBX_gen` without
+  `hEven`; P4 `yX` with `cos^{k+1}`; P5 `HypAlongX` with `cos(qz)`; P6 `hP` required at chart points too; P7 `termsX`
+  without `τ`; P8 `HypAlongX` on a full neighbourhood.
+
+**Size.** 2,816 lines added (Risch 1,750; tests 763, of which ~110 are the helpers copied into the second kernel
+file; statement-check rows 279; script rows 24), against the estimate 1,390–2,630 and the stop rule 3,150. Over the
+upper estimate by 186: the local inverse of `τ_q` and the meromorphic fill at chart points (A6d-2b) were not in the
+estimate's pieces, and `khyps_prin` (non-vacuity of `hbr`) is new with §22.11.
+
+**Checklist item 16 (adversarial instances; §22.11's table)** applies to the statements as built: every row stands.
+
+**Not done here.** G0's 5 answers (A6e-2, as planned). The route's dispatch in the kernel for radical `e_t` (the
+stand-in above).
