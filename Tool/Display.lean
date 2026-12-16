@@ -158,4 +158,88 @@ def styleFromEnv : IO Style := do
   let get := fun k => (env.lookup k).join
   return if unicodeFromEnv get then .unicode else .ascii
 
+/-! ## Wrapping (the lead, 2026-12-16): notes at word boundaries, formulas only at top-level `+`/`−` -/
+
+/-- A line's width in columns (one per character; Unicode superscripts and `·` are one column). -/
+def width (s : String) : Nat := s.length
+
+/-- Word-wrap `text` to `w` columns, every line starting with `indent`. -/
+def wrapWords (text : String) (w : Nat) (indent : String) : List String := Id.run do
+  let words := (text.splitOn " ").filter (· ≠ "")
+  let mut out : List String := []
+  let mut cur := indent
+  for wd in words do
+    if cur.length > indent.length && cur.length + 1 + wd.length > w then
+      out := out ++ [cur]
+      cur := indent ++ wd
+    else
+      cur := if cur.length == indent.length then cur ++ wd else cur ++ " " ++ wd
+  return out ++ [cur]
+
+/-- The terms of a printed formula at bracket depth `d`: split at ` + ` and ` − ` where the depth (counting `()`,
+`[]`, `{}`, and `|…|` as one more level) is exactly `d`; each piece after the first keeps its leading operator. -/
+def termsAt (s : String) (d : Int) : List String := Id.run do
+  let cs := s.toList.toArray
+  let mut depth : Int := 0
+  let mut bar := false
+  let mut pieces : List String := []
+  let mut cur : String := ""
+  let mut i := 0
+  while i < cs.size do
+    let c := cs[i]!
+    if depth + (if bar then 1 else 0) == d && c == ' ' && i + 2 < cs.size && (cs[i+1]! == '+' || cs[i+1]! == '−' || cs[i+1]! == '-')
+        && cs[i+2]! == ' ' && cur != "" then
+      pieces := pieces ++ [cur]
+      cur := String.ofList [cs[i+1]!]
+      i := i + 2
+    else
+      if c == '(' || c == '[' || c == '{' then depth := depth + 1
+      else if c == ')' || c == ']' || c == '}' then depth := depth - 1
+      else if c == '|' then bar := !bar
+      cur := cur.push c
+      i := i + 1
+  return pieces ++ [cur]
+
+def topTerms (s : String) : List String := termsAt s 0
+
+/-- Lay out `t` from column `col` within `w` columns: the first line continues where it starts; a piece that does
+not fit is broken at the next bracket depth, continuation lines indented by `ind` (4 more for each level). -/
+partial def layout (t : String) (col : Nat) (w : Nat) (ind : Nat) (d : Int) : List String :=
+  if col + t.length ≤ w || d > 6 then [t] else
+  let ps := termsAt t d
+  if ps.length ≤ 1 then layout t col w ind (d + 1) else Id.run do
+    let pad := String.ofList (List.replicate ind ' ')
+    let mut out : List String := []
+    let mut cur := ""
+    let mut curCol := col
+    for p in ps do
+      let piece := if cur == "" then p else " " ++ p
+      if cur != "" && curCol + piece.length > w then
+        out := out ++ [cur]
+        -- a continuation line; a piece still too long is broken one level down
+        let sub := layout p ind w (ind + 4) (d + 1)
+        out := out ++ (sub.dropLast.mapIdx fun k x => if k == 0 then pad ++ x else x)
+        cur := (if sub.length == 1 then pad else "") ++ sub.getLast!
+        curCol := cur.length
+      else if cur == "" && col + p.length > w then
+        let sub := layout p col w (ind + 4) (d + 1)
+        out := out ++ sub.dropLast
+        cur := sub.getLast!
+        curCol := cur.length
+      else
+        cur := cur ++ piece
+        curCol := curCol + piece.length
+    return out ++ [cur]
+
+/-- **Break a long formula line** (`head` is e.g. `∫ f dx = `) to `w` columns: between top-level terms first,
+then inside a term at its own `+`/`−` one bracket level down, continuation lines indented (under the first term, or
+by 4 when `head` is long). The terminal's own wrapping then never splits a formula unless a single term with no
+`+`/`−` is wider than the line. -/
+def breakFormula (head body : String) (w : Nat) : List String :=
+  if head.length + body.length ≤ w then [head ++ body] else
+  let ind := if head.length ≤ w / 2 then head.length else 4
+  match layout body head.length w ind 0 with
+  | [] => [head]
+  | first :: rest => (head ++ first) :: rest
+
 end Risch.Tool.Display

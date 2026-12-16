@@ -56,3 +56,14 @@ def env (l : List (String × String)) : String → Option String := fun k => l.l
 #guard !unicodeFromEnv (env [])
 #guard !unicodeFromEnv (env [("LANG", "en_US.UTF-8"), ("TERM", "dumb")])
 #guard !unicodeFromEnv (env [("LC_ALL", "C"), ("LANG", "en_US.UTF-8")])
+
+-- wrapping (the lead, 2026-12-16): notes at word boundaries keeping their indentation; formulas only between terms
+#guard (wrapWords "one two three four five" 12 "  ") == ["  one two", "  three four", "  five"]
+#guard (wrapWords "one two three four five" 12 "  ").all (·.length ≤ 12)
+#guard topTerms "a + (b + c) − d·|e + f|" == ["a", "+ (b + c)", "− d·|e + f|"]
+#guard breakFormula "∫ f dx = " "aaaa + bbbb + cccc" 100 == ["∫ f dx = aaaa + bbbb + cccc"]
+#guard breakFormula "∫ f dx = " "aaaa + bbbb + cccc" 20 == ["∫ f dx = aaaa + bbbb", "         + cccc"]
+-- no line wider than the width when the terms allow it, and no term split (control: every term appears whole)
+#guard (breakFormula "∫ f dx = " "x·log(x + 1) − (1/2)·log(x² + 1) + arctan(x) + C" 30).all (·.length ≤ 30)
+#guard ((breakFormula "∫ f dx = " "x·log(x + 1) − (1/2)·log(x² + 1) + arctan(x)" 30).any fun l => (l.splitOn "arctan(x)").length > 1)
+

@@ -1,0 +1,44 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-r2h/Risch/Analytic/RiobooHalfQ.lean",
+  "/home/claude/scratch/wt-r2h/Risch/Analytic/RiobooProduceH.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-r2h/Test/Adr69R2H.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 checkPosH without 0 < c",
+   "old": "  decide (0 < w.w0.c) && w.w0.sq.all",
+   "new": "  decide (0 ≤ w.w0.c) && w.w0.sq.all"
+  },
+  {
+   "name": "M2 checkPosH without the σ₁ signs",
+   "old": " && w.w1.all (fun x => decide (0 ≤ x.1)) &&\n",
+   "new": " &&\n"
+  },
+  {
+   "name": "M3 shiftP the wrong way",
+   "old": "(if up then CompPoly.CPolynomial.X else -CompPoly.CPolynomial.X)) p\n",
+   "new": "(if up then -CompPoly.CPolynomial.X else CompPoly.CPolynomial.X)) p\n"
+  },
+  {
+   "name": "M4 checkCondH accepting neg for logArg",
+   "old": "    | some p => !w.neg && checkPosH p b up w.w",
+   "new": "    | some p => checkNzH p b up w"
+  },
+  {
+   "name": "M5 checkPosH without s^m",
+   "old": "    decide (shiftP p b up = CompPoly.CPolynomial.X ^ w.m *",
+   "new": "    decide (shiftP p b up = CompPoly.CPolynomial.X ^ 0 *"
+  },
+  {
+   "name": "M6 checkPosH without the σ₀ signs",
+   "old": "decide (0 < w.w0.c) && w.w0.sq.all (fun x => decide (0 ≤ x.1)) &&",
+   "new": "decide (0 < w.w0.c) &&"
+  }
+ ]
+}
