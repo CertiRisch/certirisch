@@ -123,29 +123,55 @@ def historyPath (opts : Opts) (get : String → Option String) : Option System.F
   | none, some p => if p = "" then none else some p
   | none, none => (get "HOME").map fun h => System.FilePath.mk h / ".certirisch_history"
 
+/-- The config directory: `$XDG_CONFIG_HOME/certirisch`, else `~/.config/certirisch`. -/
+def configDir (get : String → Option String) : Option System.FilePath :=
+  match get "XDG_CONFIG_HOME" with
+  | some d => if d = "" then none else some (System.FilePath.mk d / "certirisch")
+  | none => (get "HOME").map fun h => System.FilePath.mk h / ".config" / "certirisch"
+
+/-- `true` on the very first launch: no marker yet in the config directory (it is then written). `false` when the
+directory cannot be used, so a read-only home never shows the full logo every time. -/
+def firstLaunchOnce (get : String → Option String) : IO Bool := do
+  match configDir get with
+  | none => return false
+  | some d =>
+    let marker := d / "launched"
+    if ← marker.pathExists then return false
+    try
+      IO.FS.createDirAll d
+      IO.FS.writeFile marker "the full logo was shown at the first launch\n"
+      return true
+    catch _ => return false
+
 /-- **The interactive loop.** -/
 def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
   let get ← getEnvF ["NO_COLOR", "TERM", "TERM_PROGRAM", "KITTY_WINDOW_ID", "COLORTERM", "TMUX",
-    "CERTIRISCH_SIXEL", "CERTIRISCH_HISTORY", "HOME", "WT_SESSION", "CERTIRISCH_DONKEY", "CERTIRISCH_BANNER"]
+    "CERTIRISCH_SIXEL", "CERTIRISCH_HISTORY", "HOME", "WT_SESSION", "CERTIRISCH_DONKEY", "CERTIRISCH_BANNER",
+    "XDG_CONFIG_HOME"]
   let stdinTty ← (← IO.getStdin).isTty
   let stdoutTty ← (← IO.getStdout).isTty
   let unicode := st == .unicode
+  -- the cell size, asked once per session (the banner and `:about`'s logo)
+  let mut cellCache : Option (Nat × Nat) := none
   if stdoutTty then
     let conv := fun (l : String) => if unicode then l else Display.asciiText l
     let side := (Coverage.bannerText (unicode := unicode)).map conv
     let start := side
     let cols ← LineEdit.columns
     let kind := Banner.detect get unicode
-    let (cell, raw) ← if !opts.noBanner && kind == .sixel then LineEdit.cellSizeRaw else pure (none, "(not asked)")
+    let (cell, raw) ← if kind == .sixel then LineEdit.cellSizeRaw else pure (none, "(not asked)")
+    cellCache := cell
     -- CERTIRISCH_DEBUG=banner: which layout and why, on standard error (the lead, 2026-12-16)
     if (← IO.getEnv "CERTIRISCH_DEBUG") == some "banner" then
       let px := match cell with | some (h, _) => Banner.sixelPxFor h | none => Banner.sixelPx
       let imgCells := cell.map fun (h, w) => ((px + h - 1) / h, (px + w - 1) / w)
-      IO.eprintln s!"banner: kind={repr kind} cols={cols} unicode={unicode} variant={(get "CERTIRISCH_BANNER").getD "avatar"}"
+      IO.eprintln s!"banner: kind={repr kind} cols={cols} unicode={unicode} variant={(get "CERTIRISCH_BANNER").getD "default (avatar; the full logo on the first launch)"}"
       IO.eprintln s!"banner: cell-size reply={repr raw} parsed={cell} (height, width in px) sixel={px} px image cells (rows, cols)={imgCells}"
       IO.eprintln s!"banner: layout={repr (Banner.shape get unicode (min cols Banner.maxWidth))}; beside={decide (min cols Banner.maxWidth ≥ Banner.sideMin) && (kind != .sixel || cell.isSome)}"
+    -- the full logo on the very first launch, recorded in the config directory (the lead, 2026-12-16)
+    let firstLaunch ← firstLaunchOnce get
     IO.println ((if opts.noBanner then String.join (start.map (· ++ "\n"))
-      else Banner.startText get unicode cols side cell))
+      else Banner.startText get unicode cols side cell (fullDefault := firstLaunch)))
   let hpath := if stdinTty then historyPath opts get else none
   let mut persisted : Array String := #[]
   if let some p := hpath then persisted ← LineEdit.loadHistory p
@@ -165,6 +191,7 @@ def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
       if t != "" && persisted.back? != some t then
         persisted := persisted.push t
         if let some p := hpath then LineEdit.saveHistory p persisted
+    if r.logo && stdoutTty then IO.print (Banner.logoPicture get unicode cellCache)
     IO.print r.out
     (← IO.getStdout).flush
     if r.quit then return 0

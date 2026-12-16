@@ -1365,3 +1365,15 @@ Tests:
 
 Plus the tutorial's and `--help`'s LaTeX section. The launch total grows by the same.
 
+**Which picture (the lead, 2026-12-16).**
+- **The REPL banner shows the avatar.** On the very first launch it shows the full logo instead. The launch is
+  recorded by a marker in the config directory (`$XDG_CONFIG_HOME/certirisch/launched`, else
+  `~/.config/certirisch/launched`); without a usable config directory, the avatar.
+- **`:about` shows the full logo** above its text, on terminals with an image protocol.
+- **`CERTIRISCH_BANNER=full|avatar` overrides** both.
+- **The colour-block fallback always uses the avatar.**
+- **The README and the tutorial open with the full logo** (`assets/certirisch-logo.png`), and so will the web
+  page.
+- **Sixel sizes** follow the terminal's cell height: 160–960 px, the largest within 12 rows. The cell size comes
+  from the window's pixel size (`TIOCGWINSZ`), else from the `CSI 16 t` reply.
+

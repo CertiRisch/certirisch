@@ -83,7 +83,16 @@ def run_case(argv, keys, sigint_after=None, close_after=False, timeout=20.0):
     return before, after, out, status
 
 
-def banner_case(binary, answer, delay=0.0, full=False, cell=(20, 10), chunks=False, pixels=False):
+import tempfile
+
+# a home whose config directory already records the first launch (so the default banner is the avatar)
+SEEN_HOME = tempfile.mkdtemp(prefix="certirisch-tty-")
+os.makedirs(os.path.join(SEEN_HOME, ".config", "certirisch"), exist_ok=True)
+open(os.path.join(SEEN_HOME, ".config", "certirisch", "launched"), "w").close()
+
+
+def banner_case(binary, answer, delay=0.0, full=False, cell=(20, 10), chunks=False, pixels=False, home=None,
+                variant=None):
     """Start the REPL as foot would see it (TERM=foot, 160 columns), answer its cell-size query with a 20x10
     pixel cell if `answer`, quit, and return (output, settings unchanged?)."""
     import fcntl, struct
@@ -98,10 +107,13 @@ def banner_case(binary, answer, delay=0.0, full=False, cell=(20, 10), chunks=Fal
         fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
         os.dup2(slave, 0); os.dup2(slave, 1); os.dup2(slave, 2)
         os.close(master)
-        env = dict(os.environ, LANG="C.UTF-8", TERM="foot", HOME=os.environ.get("TMPDIR", "/tmp"))
+        env = dict(os.environ, LANG="C.UTF-8", TERM="foot", HOME=home or SEEN_HOME)
+        env.pop("XDG_CONFIG_HOME", None)
         env.pop("TMUX", None); env.pop("COLORTERM", None)
         if full:
             env["CERTIRISCH_BANNER"] = "full"
+        elif variant:
+            env["CERTIRISCH_BANNER"] = variant
         else:
             env.pop("CERTIRISCH_BANNER", None)
         os.execvpe(binary, [binary, "--no-history"], env)
@@ -212,6 +224,23 @@ def main():
     o, same = banner_case(b, False, pixels=True)
     ok = b"\x1b[28C" in o and b"\x1b[16t" not in o and same
     print(f"{'ok  ' if ok else 'FAIL'} sixel banner beside the image from the window's pixel size (no query sent)")
+    bad += 0 if ok else 1
+    # the full logo on the very first launch only (recorded in the config directory); CERTIRISCH_BANNER overrides
+    def sixel_of(o):
+        i = o.find(b"\x1bP"); j = o.find(b"\x1b\\", i)
+        return o[i:j]
+    avatar_img = sixel_of(banner_case(b, True)[0])
+    full_img = sixel_of(banner_case(b, True, full=True)[0])
+    fresh = tempfile.mkdtemp(prefix="certirisch-tty-")
+    first = sixel_of(banner_case(b, True, home=fresh)[0])
+    second = sixel_of(banner_case(b, True, home=fresh)[0])
+    marker = os.path.exists(os.path.join(fresh, ".config", "certirisch", "launched"))
+    ok = first == full_img and second == avatar_img and marker and full_img != avatar_img
+    print(f"{'ok  ' if ok else 'FAIL'} the full logo on the first launch, then the avatar (marker written: {marker})")
+    bad += 0 if ok else 1
+    fresh2 = tempfile.mkdtemp(prefix="certirisch-tty-")
+    ok = sixel_of(banner_case(b, True, home=fresh2, variant="avatar")[0]) == avatar_img
+    print(f"{'ok  ' if ok else 'FAIL'} CERTIRISCH_BANNER=avatar overrides the first launch")
     bad += 0 if ok else 1
     out, same = banner_case(b, False)
     stacked = b"\x1bP" in out and b"\x1b[28C" not in out

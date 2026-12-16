@@ -191,9 +191,13 @@ def shape (get : String → Option String) (unicode : Bool) (cols : Nat) : Shape
 /-- **The banner and the start text**, for a terminal `cols` wide. `text` is the version line, the coverage
 summary and the tutorial line. -/
 def startText (get : String → Option String) (unicode : Bool) (cols0 : Nat) (text0 : List String)
-    (cell : Option (Nat × Nat) := none) : String :=
-  -- CERTIRISCH_BANNER=full: the full logo for inline images (the colour blocks keep the avatar)
-  let full := get "CERTIRISCH_BANNER" == some "full"
+    (cell : Option (Nat × Nat) := none) (fullDefault : Bool := false) : String :=
+  -- the full logo for inline images on the first launch (`fullDefault`) and with CERTIRISCH_BANNER=full; the avatar
+  -- otherwise and with CERTIRISCH_BANNER=avatar (the colour blocks always use the avatar; the lead, 2026-12-16)
+  let full := match get "CERTIRISCH_BANNER" with
+    | some "full" => true
+    | some "avatar" => false
+    | _ => fullDefault
   let pngRaw := if full then logoPngRaw else pngRaw
   let px := match cell with | some (h, _) => sixelPxFor h | none => 160
   let sixelRaw := match sixelSizes.find? (·.1 == px) with
@@ -237,6 +241,18 @@ def startText (get : String → Option String) (unicode : Bool) (cols0 : Nat) (t
       | _ =>
         -- iTerm2 moves the cursor below the image: back up, then the text rows
         reserve ++ s!"\x1b[{margin}C" ++ iterm b64 ++ s!"\r\x1b[{artRows}A" ++ besideImage tb
+
+/-- The full logo alone, as an inline image (for `:about`; the lead, 2026-12-16): sized by the cell height for sixel,
+in cells for kitty and iTerm2; empty on terminals without an image protocol. -/
+def logoPicture (get : String → Option String) (unicode : Bool) (cell : Option (Nat × Nat)) : String :=
+  match detect get unicode with
+  | .kitty => s!"\x1b[{margin}C" ++ kitty (bodyOf logoPngRaw).trimAscii.toString ++ "\n"
+  | .iterm => s!"\x1b[{margin}C" ++ iterm (bodyOf logoPngRaw).trimAscii.toString ++ "\n"
+  | .sixel =>
+    let px := match cell with | some (h, _) => sixelPxFor h | none => 160
+    let raw := match sixelSizes.find? (·.1 == px) with | some (_, _, l) => l | none => logoSixelRaw
+    s!"\x1b[{margin}C" ++ (bodyOf raw).trimAscii.toString ++ "\n"
+  | _ => ""
 
 /-- The banner's picture alone (for tests and `--banner` previews). -/
 def picture : Kind → String

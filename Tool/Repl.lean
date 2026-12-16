@@ -36,6 +36,8 @@ structure Reply where
   tutorial : Bool := false
   /-- The line to record in the persisted history (the expanded input for `!n`). -/
   record : Option String := none
+  /-- Show the full logo before the output (`:about`; the terminal side draws it). -/
+  logo : Bool := false
   /-- LaTeX input with a plain equivalent: offer to integrate that instead (the REPL asks on a terminal). -/
   offer : Option String := none
 
@@ -148,7 +150,7 @@ def stepCore (st : State) (line : String) : State × Reply :=
       if st.history.isEmpty then (st, { out := "No inputs yet.\n" }) else
       let lines := (st.history.toList.zipIdx.map fun (h, i) => s!"{(i + 1 : Nat)}  {h}\n")
       (st, { out := String.join lines })
-    | [":about"] => (st, { out := Coverage.about ++ "\n" })
+    | [":about"] => (st, { out := Coverage.about ++ "\n", logo := true })
     | [":license"] | [":licence"] => (st, { out := License.text })
     | [":version"] => (st, { out := Coverage.versionLine (st.style == .unicode) ++ "\n" })
     | [":tutorial"] => (st, { tutorial := true })

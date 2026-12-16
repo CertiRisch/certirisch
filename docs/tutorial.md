@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="../assets/certirisch-logo.png" alt="CertiRisch" width="240">
+</p>
+
 # CertiRisch: a short tutorial
 
 `certirisch` finds antiderivatives, or proves that there is none built from the usual functions. Every answer
