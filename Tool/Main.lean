@@ -135,7 +135,14 @@ def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
     let side := (Coverage.bannerText (unicode := unicode)).map conv
     let start := side
     let cols ← LineEdit.columns
-    let cell ← if !opts.noBanner && Banner.detect get unicode == .sixel then LineEdit.cellSize else pure none
+    let kind := Banner.detect get unicode
+    let (cell, raw) ← if !opts.noBanner && kind == .sixel then LineEdit.cellSizeRaw else pure (none, "(not asked)")
+    -- CERTIRISCH_DEBUG=banner: which layout and why, on standard error (the lead, 2026-12-16)
+    if (← IO.getEnv "CERTIRISCH_DEBUG") == some "banner" then
+      let imgCells := cell.map fun (h, w) => ((Banner.sixelPx + h - 1) / h, (Banner.sixelPx + w - 1) / w)
+      IO.eprintln s!"banner: kind={repr kind} cols={cols} unicode={unicode} variant={(get "CERTIRISCH_BANNER").getD "avatar"}"
+      IO.eprintln s!"banner: cell-size reply={repr raw} parsed={cell} image cells (rows, cols)={imgCells}"
+      IO.eprintln s!"banner: layout={repr (Banner.shape get unicode (min cols Banner.maxWidth))}; beside={decide (min cols Banner.maxWidth ≥ Banner.sideMin) && (kind != .sixel || cell.isSome)}"
     IO.println ((if opts.noBanner then String.join (start.map (· ++ "\n"))
       else Banner.startText get unicode cols side cell))
   let hpath := if stdinTty then historyPath opts get else none

@@ -241,33 +241,41 @@ partial def readLine (prompt : String) (hist : Array String) : IO (Option String
   restore saved
   return r
 
-/-- The terminal's cell size in pixels `(height, width)`, asked with `CSI 16 t` (for sizing a sixel image in
-rows and columns; the lead, 2026-12-16). The reply is read in raw mode with a 100 ms timeout, in a child shell
-reading `/dev/tty`, so this process's buffered standard input never sees a timed-out read. Up to 64 bytes are
-read and anything but the reply is discarded. The settings are restored on every path, by the same `restore` as
-the line editor (`stty SAVED`, else flag by flag, else `stty sane`; this host's uutils `stty` cannot read its own
-`-g`). Asked once per session, at REPL start; `none` (stack the banner) when the terminal does not answer. -/
-def cellSize : IO (Option (Nat × Nat)) := do
-  let some saved ← stty #["-g"] | return none
+/-- The query's shell script. With bash: `read -d t -t 0.5` returns as soon as the reply's final `t` arrives and
+waits at most 0.5 s for a reply that never comes (the lead's report, 2026-12-16: on a busy machine foot's reply can
+miss a 100 ms window, and the banner stacked); then anything else typed meanwhile is drained. Without bash: `dd`
+with a 0.5 s inter-byte timeout. -/
+def cellQuery : String :=
+  "if command -v bash >/dev/null 2>&1; then exec bash -c 'stty -icanon -echo </dev/tty; " ++
+  "printf \"\\033[16t\" >/dev/tty; IFS= read -r -s -d t -t 0.5 r </dev/tty; printf \"%st\" \"$r\"; " ++
+  "while IFS= read -r -s -t 0.02 -n 64 x </dev/tty; do :; done'; else " ++
+  "stty -icanon -echo min 0 time 5 </dev/tty; printf '\\033[16t' >/dev/tty; dd bs=1 count=64 </dev/tty 2>/dev/null; fi"
+
+/-- Parse `ESC [ 6 ; height ; width t` anywhere in `s`. -/
+def parseCell (s : String) : Option (Nat × Nat) :=
+  let reply := match s.splitOn "\x1b[6;" with
+    | _ :: r :: _ => "6;" ++ r
+    | _ => ""
+  match ((reply.takeWhile (· != 't')).toString.splitOn ";") with
+  | ["6", h, w] => do
+    let h ← h.toNat?
+    let w ← (w.takeWhile Char.isDigit).toString.toNat?
+    if h = 0 || w = 0 then none else some (h, w)
+  | _ => none
+
+/-- The cell size and the raw reply (for `CERTIRISCH_DEBUG=banner`). -/
+def cellSizeRaw : IO (Option (Nat × Nat) × String) := do
+  let some saved ← stty #["-g"] | return (none, "(no terminal: stty -g failed)")
   let r ← try
-      let out ← IO.Process.output { cmd := "sh", args := #["-c",
-        "stty -icanon -echo min 0 time 1 </dev/tty; printf '\\033[16t' >/dev/tty; dd bs=1 count=64 </dev/tty 2>/dev/null"] }
+      let out ← IO.Process.output { cmd := "sh", args := #["-c", cellQuery] }
       pure (some out.stdout)
     catch _ => pure none
   restore saved
   match r with
-  | none => return none
-  | some s =>
-    -- the reply is `ESC [ 6 ; height ; width t`
-    let reply := match s.splitOn "\x1b[6;" with
-      | _ :: r :: _ => "6;" ++ r
-      | _ => ""
-    match ((reply.takeWhile (· != 't')).toString.splitOn ";") with
-    | ["6", h, w] => return (do
-        let h ← h.toNat?
-        let w ← (w.takeWhile Char.isDigit).toString.toNat?
-        if h = 0 || w = 0 then none else some (h, w))
-    | _ => return none
+  | none => return (none, "(the query could not run)")
+  | some s => return (parseCell s, s)
+
+def cellSize : IO (Option (Nat × Nat)) := do return (← cellSizeRaw).1
 
 /-! ## The persisted history -/
 
