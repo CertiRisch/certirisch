@@ -1345,3 +1345,82 @@ Verbatim:
 So: decision 1 is (a) with an obligation, hnz discharged on the path tests' route outputs, and a check or lemma
 discharging it for run answers if feasible (else reported); decision 2 is (a). The build goes on branch
 `adr69-a6e1-build`; its log will be §19.
+
+## 19. Stage A6e-1: build log (2026-12-15), and an amendment to A6e-E for sign-off
+
+Branch `adr69-a6e1-build` (worktree `wt-a6e1b`), from `adr69-a6e1` after §18's docs merge.
+
+### 19.1 Built (proved, no `sorry`)
+
+- `Risch/Analytic/LogForm.lean`: D-L, **A6e-C** `logForm_along` and **A6e-CE** `contLogLF_exists`, AC-2a's argument
+  with its data replaced by any `(V, T)` (`cross_complex`, `cross_globalC`, `contLog_hasDerivAt`, `contArg_exists_open`).
+- `Risch/Analytic/HypAlong.lean`: D-F, D-H; **A6e-H/B/K** `hyp_along`, `hypB_along`, `hypK_along`; the six
+  **A6e-R** headlines; the four **A6e-X** siblings. The proof reads S-E7d (`rischHyp_fullCert` and its siblings) in a
+  realization along the branch: `hypReal_of` (the bridge's construction `C(X, y)`, generic) at the germ field `M z`
+  (`hypReal_germ`; HypK's `evK = psi ∘ ρS ℂ σ`, `hypRealK_germ`), and a small germ calculus (`GermOf`) turns the germ
+  identity into `g = V′ + Σ c·U′/U` on a punctured neighbourhood of every point of `J`. No log branches are needed for
+  it (`certVal` is read directly), so the identity holds at every point of `J`, excluded or not.
+- The A6e-X siblings are proved from `hypReal_of` and `hypRealization_norm` (which keeps `ev`); `Risch/Route/` is
+  untouched.
+
+### 19.2 `hnz` (§18.11 item 1): discharged for every run answer
+
+§18.1's survey claim was wrong: a root-sum term `S_rs(α)` is never the zero element for a checked certificate
+(`rootArg_ne_zero`, from `rootOkG`'s `S·A − B = R·Q` with `B ≠ 0`), and a HypB/HypK pair term `a ± b·Y` is never
+identically zero for a run answer (`hypB_pair_ne_zero`, `hypK_pair_ne_zero`: `checkCurve` makes `P` a non-square, so
+`P` constant square is impossible for an `integral` answer). Both were already on `main` (A7, ADR 0046's A7-B-X/A7-K-X
+and L-3(c)). So `hnz` is discharged by lemmas, no decidable check needed:
+
+| lemma | statement |
+|---|---|
+| `base_hnz A` | every `baseTerms (baseInt A)` function is not identically zero near **any** `z : ℂ` |
+| `hyp_hnz` | for `(rischHyp prod inp).fullCert = some f`: `∀ cu ∈ hypTerms f, ∀ z, ∃ᶠ w in 𝓝[≠] z, cu.2 w ≠ 0` |
+| `hypB_hnz` | for a HypB run answer, at every `z` where `Y` is analytic with `Y² = P` nearby, every `hypBTerms f Y` function |
+| `hypK_hnz` | the same for HypK, every embedding `σ` |
+| `hyp_along'`, `hypB_along'`, `hypK_along'` | A6e-H/B/K without `hnz` |
+
+These are new statements (requested by §18.11 item 1); they are in the statement check (copies), and come to the lead
+for sign-off with this log. The path tests show them on the actual run outputs (§19.4).
+
+### 19.3 A6e-E: not built; an amendment for sign-off
+
+A6e-E as signed concludes `∀ t ∈ J, AnalyticAt ℂ (hypSrcFn inp Y) t` and `hypSrcFn inp Y t = realValAt t e`
+**pointwise**. The plan (§18.4) proved it through germs, which give only the equality on a **punctured** neighbourhood
+of each `t`. At `t` itself, `hypSrcFn` evaluates the routed source expression `nq.q.src.f` pointwise, with `0⁻¹ = 0`;
+it is not `e`. `toXY` rewrites `e`'s structure, and normalization substitutes `y := y·lvlXY g` with
+`lvlXY g = num(g)·(den g)⁻¹` (`normXY`, `Route/Norm.lean:63`). So nothing in the proof plan rules out a removable singularity of `hypSrcFn` at a
+point of `J` where `e`'s conditions hold (there it would be neither analytic nor equal to `realValAt`). I have neither a
+counterexample nor a proof that it cannot happen. Excluding it needs a
+pointwise correspondence between `toXY`'s source and `e` under `e`'s conditions, which the library does not have; it is
+not in §18.9's 200–400 lines. Stop rule: none fired (built so far, §19.6).
+
+**Amendment (for sign-off).** A6e-E's content is what A6e-C needs, and A6e-C needs `g` only up to punctured
+equality (`hid`). So state it for the analytic integrand `cval (toK e)` instead of `hypSrcFn` at points:
+
+- **A6e-E′** (each entry point): on `J` (open, preconnected, nonempty) with `e`'s real conditions at every point and
+  `P` analytic and nonzero on `J`: some `Y` with `HypAlong P J Y` has, at every `t ∈ J`,
+  `AnalyticAt ℂ (cval (toK e)) t`, `hypSrcFn inp Y =ᶠ[𝓝[≠] t] cval (toK e)`, and `cval (toK e) t = realValAt t e`.
+- **A6e-RE** (each entry point, the e-level form (b)): with `g := cval (toK e)` (analytic on `J`, equal to
+  `realValAt · e` on `J`), A6e-C's conclusion `FormB J (cval (toK e)) V T` for the family's log form along that `Y`,
+  with `hnz` discharged: one antiderivative of the real integrand's analytic continuation on all of `J`, equal to the
+  certificate's log form up to jumps in `jumpLF`.
+
+Proof plan: `Y = c·exp(log(P z/P t₀)/2)` (`P` real on `ℝ`, nonzero on `J`, so `P/P(t₀) > 0` on `J`: AC-2a's
+`ratio_slit` for `lvlFn`); at each `t`, A6e-X's sibling in `valField` at `M t` (with `kbridge`, A6c's real principal
+hypotheses) gives a realization reading `x` as `X` with source value `e`'s germ, whose `y` is `±Y`'s germ; the set of
+`t` where `hypSrcFn Y` and `hypSrcFn (−Y)` have equal germs is open and closed in `J` (meromorphic germs: zero or
+eventually nonzero), so one sign works on all of `J` (replace `Y` by `−Y` if needed). Estimate 250–450 lines for all
+six entry points (the five others through their siblings), within the stop rule.
+
+### 19.4 Tests
+
+- `Test/Adr69A6e1.lean`: the draft's nine tests and control; A6e-C closed forms `arctan_formB` (`1/(1 + z²)` on `ℝ`,
+  nothing excluded, `−π = 2πi·(i/2)` in the lattice), `inv_formB` (`1/z` on `(0, ∞)`, `2πi` in the lattice),
+  `log_cancel_formB` (`log z − log z` on `ℝ`, `0` excluded); `contLogLF_id` (A6e-CE).
+- Path tests appended to A7's kernel files, at `routeExpr6` (dispatch and literal agreement the recorded stand-ins,
+  the entry point's run the existing `kernel_isEntryLit`): `path_hyp_along`, `path_hypB_along`, `path_hypK_along`.
+  Each gives the run's complete certificate, `hnz` for it (Hyp: at every point; HypB, HypK: along every branch, every
+  `σ`; their pair-term lists are nonempty, `nzB f.logs ≠ []`), and `FormB` on every open preconnected `J` and branch
+  `Y`. Measured 17.1 s / 8.0 GB, 18.3 s / 8.1 GB, 26.6 s / 9.5 GB (budgets 300 s / 12,000 MB unchanged).
+- Statement check: rows in `Test/Adr69Statements.lean` and `scripts/test_adr69_statements.py` (rows only, logic
+  unchanged; applied by `notes/research/analytic-model/adr69/stmt_a6e1_apply.py`).
