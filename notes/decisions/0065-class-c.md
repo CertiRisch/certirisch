@@ -5016,3 +5016,49 @@ only route that proves L3 as stated. Two steps:
    the estimate early.
 2. Bring an updated C5c-3 estimate to the lead before building the `ℤ_p` base change, if it then projects past the
    stop rule.
+
+### 19.23 Brief for a time-boxed design review of L3/L4's bridge (rule 10, top-level; for the lead to start)
+
+The lead decided (2026-12-16): (c) fails because `E` is internal to the proof. Before committing to (a), an
+independent review looks for a cheaper route.
+
+> **Read-only design review: what L3/L4 need from the reduction of divisors, and the cheapest proof of it.**
+> - Work in `~/scratch/review-adr65-flat/` and change no repository files. Read the branch `adr65-c5c2` at
+>   `eac71c38` or later, in a detached worktree. Write your report to `REPORT.md` there, and print it.
+> - **Time box:** about 3 hours of work. If a question is still open then, report what you have.
+> - **Tools:** Lean probes under `scripts/heavy_run.sh --light scripts/capped.sh 16384`, and PARI under `nice -n 19`
+>   with no lock.
+>
+> **Read:**
+> - §19.6–§19.7 (the plan: `redDiv`, L1–L7);
+> - §19.20 (C5c-2 as built: Riemann's inequality `riemannC`, principal divisors of degree 0 `deg_divOf`,
+>   `exists_reducedC`, over any perfect field);
+> - §19.21 (the algebraic route for L3 and the amended `redPlace`);
+> - §19.22 (mixed places; routes (a) and (c)).
+>
+> Definitions: `Risch/GC/C5c/Defs.lean` (`redIdeal`, `redIdealInf`, `factorsFin`, `factorsInf`, `redPlace`,
+> `redDiv`). Lemmas already proved: `Risch/GC/C5c/{RiemannIneq,Reduced,RedBasic,RiemannCost,RiemannDivOf}.lean`.
+>
+> **Questions.**
+> 1. **What do L3 and L4 actually need?**
+>    - Is per-place flatness (`deg redPlace P = deg P` for every place) needed?
+>    - Or only degree preservation of whole divisors (`deg redDiv E = deg E`) and `redDiv(div φ) = div φ̄`?
+>    - Trace L7's use (L2 → L3 → L4 → L5) and list the minimal statements.
+> 2. **Is there a cheaper route to them?**
+>    - In particular: a per-place inequality (either direction) plus an aggregate equality. An example is how the
+>      reduced polynomial's `x`-degree drops, counting the roots that go to `x̄ = ∞` through the leading coefficient.
+>    - Or the inequality `div ā ≤ redDiv(div a)` (§19.21, step 1) with exact degree totals on `C` and `C̄`.
+>    - Check whether such an argument handles mixed places (§19.22) without splitting `μ̃` over `ℤ_p`.
+> 3. **The Riemann–Roch route's real cost.** This route keeps the old two-chart `redPlace`, or gets flatness from
+>    global sections `L(m·x_∞)`.
+>    - What upper bound on `ℓ` on `C̄` would be needed: `ℓ(D) ≤ deg D + 1 − g` for `deg D ≥ 2g − 1`, or less?
+>    - What does it take from what is in Lean? Available: Riemann's inequality, `ell_cost`, the exact
+>      `ℓ(m·x_∞) = Σ(m − δⱼ + 1)⁺`, and `deg_divOf`.
+>    - Estimate it in lines.
+> 4. **Route (a)** (§19.22). Is its estimate (1,400–2,400 lines) realistic? Is there a lighter form, for example
+>    idempotent lifting in `ℤ_p[x]/(μ̃)` or working over `PadicAlgCl` instead of factor lifting?
+>
+> **Report.** Grade findings High/Medium/Low. End with a recommendation:
+> - (a) as planned;
+> - a named cheaper route, with its lemma list and estimate;
+> - or the Riemann–Roch route.
