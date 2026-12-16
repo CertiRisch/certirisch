@@ -297,4 +297,100 @@ theorem log_radicand_mem {e a : ExprK QI} (h : radicandK e = some a) :
   · exact subK_trans (subK_unary (f := .exp) rfl (subK_mul_right (selfK _))) hs
   · exact subK_trans (subK_unary (f := .exp) rfl (subK_mul_left (selfK _))) hs
 
+/-! ## A6d-2-P: the answer-independent pullback -/
+
+/-- Punctured equality of two functions continuous at `z₀` is equality near `z₀`. -/
+theorem eventuallyEq_of_punctured {f g : ℂ → ℂ} {z₀ : ℂ} (hf : ContinuousAt f z₀)
+    (hg : ContinuousAt g z₀) (h : f =ᶠ[𝓝[≠] z₀] g) : f =ᶠ[𝓝 z₀] g := by
+  have h0 : f z₀ = g z₀ := tendsto_nhds_unique ((hf.tendsto.mono_left nhdsWithin_le_nhds).congr' h)
+    (hg.tendsto.mono_left nhdsWithin_le_nhds)
+  filter_upwards [eventually_nhdsWithin_iff.1 h] with z hz
+  by_cases hzz : z = z₀
+  · rw [hzz]; exact h0
+  · exact hz hzz
+
+/-- **A6d-2-P (the pullback, answer-independent; amended with `hbr`, §22.11).** For any `e` that
+`toTrig` accepts, at a real `x` with `KHypsK`, `cos(qx/2) ≠ 0`, `e_t`'s real conditions at
+`tan(qx/2)`, and the principal branch on `e`'s `log` nodes at `x`: near `x`,
+`e = e_t(τ_q)·τ_q′`. -/
+theorem trig_pullback_gen (e : ExprK QI) (p : TrigProblem) (hp : toTrig e = some p) {x : ℝ}
+    (L : ExprK QI → ℂ → ℂ) (D : ExpDomain (x : ℂ)) (hk : KHypsK e x L D)
+    (hcos : Real.cos (p.q * x / 2) ≠ 0)
+    (hcond : ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hbr : ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :
+    cvalL L e =ᶠ[𝓝 (x : ℂ)] fun z => cval (toK p.et) (tauq p.q z) * deriv (tauq p.q) z := by
+  obtain ⟨hdef, hF, hev⟩ := kbridge x L D e hk.hL hk.hnz hk.hexp hk.hlogA
+  obtain ⟨-, -, -, -, ht'0, hdefT, heval, hrad, het⟩ :=
+    toTrig_sound_rad (σZ (x : ℂ)) (σZ_const _) D.toExpLog (X (x : ℂ)) (X_deriv _) e hdef p hp
+  obtain ⟨hτA, hτv, -⟩ := tauq_real p.q hcos
+  have ht : tOf (σZ (x : ℂ)) (uOf (σZ (x : ℂ)) D.toExpLog (X (x : ℂ)) p.q) =
+      mk (x : ℂ) (tauq p.q) hτA.meromorphicAt := tGerm_eq D p.q
+  rw [ht] at hdefT heval hrad ht'0
+  -- `B`, the radicand in `t`, evaluates along `τ`
+  set B := lvlExpr p.aT with hBdef
+  have htQ := eval₂_ne_zero_of_deriv (Rat.castHom (M (x : ℂ))) (fun c => by
+    change ((c : ℚ) : M (x : ℂ))′ = 0
+    rw [← map_ratCast (σZ (x : ℂ)) c]
+    exact σZ_const _ _) ht'0
+  obtain ⟨hBm, hBev⟩ := eval_along D (tauq p.q) hτA B (by simp [hBdef, logArgs_lvlExpr])
+    (lvlExpr_spec D.toExpLog htQ p.aT).1
+  -- `D`'s logarithm of `B` is principal
+  have hLgB : LgPrin D (tauq p.q) B := by
+    intro hm
+    have hBev' : B.eval D.toExpLog (mk (x : ℂ) (tauq p.q) hτA.meromorphicAt) = mk (x : ℂ) _ hm :=
+      hBev
+    rcases hra : radicandK e with _ | a
+    · rw [hra, Option.getD_none] at hrad
+      have h1 : mk (x : ℂ) (fun z => cval (toK B) (tauq p.q z)) hm = 1 := by
+        rw [← hBev', hrad]; simp [ExprK.eval]
+      have hR : (fun z => cval (toK B) (tauq p.q z)) =ᶠ[𝓝[≠] (x : ℂ)] fun _ => (1 : ℂ) :=
+        (mk_eq_mk (x : ℂ) hm (MeromorphicAt.const 1 _)).1 (h1.trans (mk_one (x : ℂ)))
+      have hlog : (fun _ => (0 : ℂ)) =ᶠ[𝓝[≠] (x : ℂ)]
+          fun z => Complex.log (cval (toK B) (tauq p.q z)) := by
+        filter_upwards [hR] with z hz; rw [hz, Complex.log_one]
+      refine ⟨(MeromorphicAt.const 0 _).congr hlog, ?_⟩
+      rw [h1, ← (mk_eq_mk (x : ℂ) (MeromorphicAt.const 0 _) _).2 hlog]
+      have h0 := D.toExpLog.Lg_E 0 D.toExpLog.A.zero_mem
+      rw [D.toExpLog.E_zero] at h0
+      rw [h0]; rfl
+    · rw [hra, Option.getD_some] at hrad
+      have hla := log_radicand_mem hra
+      obtain ⟨hdl, hFl, hevl⟩ := kbridge x L D (.log a) (khyps_sub hla hk).hL (khyps_sub hla hk).hnz
+        (khyps_sub hla hk).hexp (khyps_sub hla hk).hlogA
+      obtain ⟨hda, hFa, heva⟩ := kbridge x L D a (khyps_sub (subK_unary (f := .log) rfl (selfK a)) (khyps_sub hla hk)).hL
+        (khyps_sub (subK_unary (f := .log) rfl (selfK a)) (khyps_sub hla hk)).hnz
+        (khyps_sub (subK_unary (f := .log) rfl (selfK a)) (khyps_sub hla hk)).hexp
+        (khyps_sub (subK_unary (f := .log) rfl (selfK a)) (khyps_sub hla hk)).hlogA
+      obtain ⟨hLa, hLe⟩ := hk.hL a hla
+      have hprin := log_principal hLa hLe (hbr a hla)
+      have hRa : cvalL L a =ᶠ[𝓝[≠] (x : ℂ)] fun z => cval (toK B) (tauq p.q z) :=
+        (mk_eq_mk (x : ℂ) hFa.meromorphicAt hm).1 (heva.symm.trans (hrad.symm.trans hBev'))
+      have hlog : L a =ᶠ[𝓝[≠] (x : ℂ)] fun z => Complex.log (cval (toK B) (tauq p.q z)) := by
+        filter_upwards [nhdsWithin_le_nhds hprin, hRa] with z h1 h2
+        rw [h1, h2]
+      refine ⟨hLa.meromorphicAt.congr hlog, ?_⟩
+      rw [← hBev', hrad, ← (mk_eq_mk (x : ℂ) hLa.meromorphicAt _).2 hlog]
+      have : (ExprK.log a).eval (σZ (x : ℂ)) D.toExpLog (X (x : ℂ)) = D.toExpLog.Lg
+          (a.eval (σZ (x : ℂ)) D.toExpLog (X (x : ℂ))) := rfl
+      rw [← this, hevl]
+      rfl
+  -- `e_t` along `τ`
+  have hall : ∀ b ∈ logArgs p.et, LgPrin D (tauq p.q) b := by
+    intro b hb
+    rw [het] at hb
+    rw [logArgs_etOf _ _ b hb]
+    exact hLgB
+  obtain ⟨hm, hevt⟩ := eval_along D (tauq p.q) hτA p.et hall hdefT
+  have hdτ : AnalyticAt ℂ (deriv (tauq p.q)) x := hτA.deriv
+  have hgerm : mk (x : ℂ) (cvalL L e) hF.meromorphicAt =
+      mk (x : ℂ) (fun z => cval (toK p.et) (tauq p.q z) * deriv (tauq p.q) z)
+        (hm.mul hdτ.meromorphicAt) := by
+    rw [← hev, heval, hevt, deriv_mk, mul_comm, mk_mul]
+    rfl
+  obtain ⟨hFt, -, -⟩ := A6b.integrand_real p.et hcond
+  have hR : AnalyticAt ℂ (fun z => cval (toK p.et) (tauq p.q z) * deriv (tauq p.q) z) x :=
+    ((show AnalyticAt ℂ (cval (toK p.et)) (tauq p.q x) by rw [hτv]; exact hFt).comp hτA).mul hdτ
+  exact eventuallyEq_of_punctured hF.continuousAt hR.continuousAt
+    ((mk_eq_mk (x : ℂ) _ _).1 hgerm)
+
 end Risch.Analytic.A6d2
