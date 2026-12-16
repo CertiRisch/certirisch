@@ -236,4 +236,159 @@ theorem g0_cross_of_hyps (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (
     hV hU hS hU0 hS0 fun rs hrs α hα _ => hθ rs hrs α hα
   exact ⟨hF, φ, hcoh, hid, hZd, V, U, S, θ', hV, hU, hS, hθ', F, hF', hFR⟩
 
+/-! ## Composition with an analytic map (proof-internal) -/
+
+section Comp
+
+variable {x t : ℂ} (τ : ℂ → ℂ) (hτA : AnalyticAt ℂ τ x) (hτv : τ x = t) (hτt : Tendsto τ (𝓝[≠] x) (𝓝[≠] t))
+
+/-- Composition with `τ`, on punctured germs. -/
+def germCompG : G t →+* G x where
+  toFun g := g.compTendsto τ hτt
+  map_one' := rfl
+  map_mul' a b := by
+    induction a using Germ.inductionOn; induction b using Germ.inductionOn; rfl
+  map_zero' := rfl
+  map_add' a b := by
+    induction a using Germ.inductionOn; induction b using Germ.inductionOn; rfl
+
+include hτA hτv in
+theorem comp_mer {f : ℂ → ℂ} (hf : MeromorphicAt f t) : MeromorphicAt (f ∘ τ) x :=
+  (hτv ▸ hf : MeromorphicAt f (τ x)).comp_analyticAt hτA
+
+/-- Composition with `τ`, on meromorphic germs: `M t → M x`, `[f] ↦ [f ∘ τ]`. -/
+def germComp : M t →+* M x :=
+  ((germCompG τ hτt).comp (merSub t).subtype).codRestrict (merSub x) fun a => by
+    obtain ⟨g, hg⟩ := a
+    induction g using Germ.inductionOn with
+    | h f => exact comp_mer τ hτA hτv hg
+
+theorem germComp_mk (f : ℂ → ℂ) (hf : MeromorphicAt f t) :
+    germComp τ hτA hτv hτt (mk t f hf) = mk x (f ∘ τ) (comp_mer τ hτA hτv hf) := rfl
+
+theorem germComp_alg (c : ℂ) : germComp τ hτA hτv hτt (algebraMap ℂ (M t) c) = algebraMap ℂ (M x) c := rfl
+
+/-- The chain rule: `(a ∘ τ)′ = (a′ ∘ τ)·τ′`. -/
+theorem germComp_deriv (a : M t) :
+    (germComp τ hτA hτv hτt a)′ = germComp τ hτA hτv hτt (a′) * mk x (deriv τ) hτA.deriv.meromorphicAt := by
+  obtain ⟨g, hg⟩ := a
+  induction g using Germ.inductionOn with
+  | h f =>
+    change (mk x (f ∘ τ) (comp_mer τ hτA hτv hg))′ =
+      mk x (deriv f ∘ τ) (comp_mer τ hτA hτv hg.deriv) * mk x (deriv τ) hτA.deriv.meromorphicAt
+    rw [deriv_mk, mk_mul, mk_eq_mk]
+    filter_upwards [hτt.eventually hg.eventually_analyticAt,
+      nhdsWithin_le_nhds hτA.eventually_analyticAt] with z h1 h2
+    exact deriv_comp z h1.differentiableAt h2.differentiableAt
+
+theorem germComp_logDeriv (a : M t) :
+    Differential.logDeriv (germComp τ hτA hτv hτt a) =
+      germComp τ hτA hτv hτt (Differential.logDeriv a) * mk x (deriv τ) hτA.deriv.meromorphicAt := by
+  simp only [Differential.logDeriv, germComp_deriv, map_div₀]
+  ring
+
+/-- The certificate's right side pulls back through `τ` with the factor `τ′`. -/
+theorem certRHS_comp {n : ℕ} {T : Tower n} {f₀ : Lvl n} (c : TowerIntegralCert T f₀) (φ : Lvl n →+* M t) :
+    certRHS c ((germComp τ hτA hτv hτt).comp φ) =
+      germComp τ hτA hτv hτt (certRHS c φ) * mk x (deriv τ) hτA.deriv.meromorphicAt := by
+  have hroot : ∀ rs α, rootArg x ((germComp τ hτA hτv hτt).comp φ) rs α =
+      germComp τ hτA hτv hτt (rootArg t φ rs α) := fun rs α => by
+    simp only [rootArg]
+    rw [← Polynomial.map_map, ← germComp_alg τ hτA hτv hτt α, Polynomial.eval_map, Polynomial.eval₂_at_apply]
+  simp only [certRHS, map_add, map_list_sum, List.map_map, RingHom.comp_apply, hroot]
+  rw [add_mul, add_mul, ← List.sum_map_mul_right, ← List.sum_map_mul_right]
+  congr 1
+  · congr 1
+    · exact germComp_deriv τ hτA hτv hτt _
+    · refine congrArg List.sum (List.map_congr_left fun cu _ => ?_)
+      simp only [Function.comp_apply, map_mul, map_ratCast, germComp_logDeriv]
+      ring
+  · refine congrArg List.sum (List.map_congr_left fun rs _ => ?_)
+    simp only [Function.comp_apply, map_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun α _ => ?_
+    rw [germComp_logDeriv, map_mul, germComp_alg]
+    ring
+
+end Comp
+
+/-! ## A6e-2-T -/
+
+open Risch.Analytic.A6d2 in
+/-- **A6e-2-T at a point.** For the trig route's `.g0` answer on `e_t`, at a real non-chart `x` with `KHypsK`, the
+conditions of `e_t` at `t = tan(qx/2)` and `hbr`: the run's tower, read at `t` (A6e-2-F's map at `t`, principal
+branches) and composed with `τ_q`, satisfies the certificate's identity with `e`'s germ at `x`, and reads every
+generator as the germ of `g0Gen ∘ τ_q`. -/
+theorem trig_g0_point (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (pE : XYProblem) (hpE : toXY p.et = some pE) (hk' : pE.kind = .g0)
+    (s : G0Stored) (c : ParamCert) (hc : checkParam (pE.toG0 s) c = true)
+    (hs : checkSrc (pE.toG0 s) c = true) (ic : TowerIntegralCert (pE.toG0 s).T (gOf (pE.toG0 s) c))
+    (hic : checkTowerIntegral (pE.toG0 s).T (gOf (pE.toG0 s) c) ic = true)
+    (hr : routeExpr3 pr pr2 p.et =
+      .base (.base (.g0 pE hpE hk' s (.answer c hc hs (.integral ic hic)))))
+    {x : ℝ} (L : ExprK QI → ℂ → ℂ) (D : ExpDomain (x : ℂ)) (hk : KHypsK e x L D)
+    (hcos : Real.cos (p.q * x / 2) ≠ 0)
+    (hcond : ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hbr : ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :
+    ∃ hF : AnalyticAt ℂ (cvalL L e) x, ∃ χ : Lvl (pE.toG0 s).m →+* M (x : ℂ),
+      mk (x : ℂ) (cvalL L e) hF.meromorphicAt = certRHS ic χ ∧
+      ∀ i, GermOf (x : ℂ) (g0Gen Lprin p.et (pE.toG0 s) i ∘ tauq p.q) (χ (Lvl.gens _ i)) := by
+  have hq := toTrig_q_ne_zero hp hk
+  obtain ⟨hτA, hτv, -⟩ := tauq_real p.q hcos
+  set t : ℝ := Real.tan (p.q * x / 2) with ht
+  have hτt : Tendsto (tauq p.q) (𝓝[≠] (x : ℂ)) (𝓝[≠] (t : ℂ)) := hτv ▸ tendsto_tauq hq hcos
+  obtain ⟨hL, hnz, hexp, hlogA⟩ := real_principal_hyps t p.et (realLocal_of_conditions t hcond)
+  obtain ⟨hFt, φt, hidt, hgt⟩ := g0_point hpE hk' s hc hs (g0_reg3 hr) ic hic (t : ℂ) Lprin (cSDom t)
+    ⟨hL, hnz, hexp, hlogA⟩
+  obtain ⟨-, hF, -⟩ := kbridge (x : ℂ) L D e hk.hL hk.hnz hk.hexp hk.hlogA
+  set Γ := germComp (tauq p.q) hτA hτv hτt
+  refine ⟨hF, Γ.comp φt, ?_, fun i => ?_⟩
+  · rw [certRHS_comp, ← hidt, germComp_mk, mk_mul, mk_eq_mk]
+    have hpb := trig_pullback_gen e p hp L D hk hcos hcond hbr
+    filter_upwards [nhdsWithin_le_nhds hpb] with z hz
+    rw [hz, cvalL_Lprin]; rfl
+  · obtain ⟨hm, hgi⟩ := hgt i
+    exact ⟨comp_mer _ hτA hτv hm, by rw [RingHom.comp_apply, hgi, germComp_mk]⟩
+
+open G0F.Route GCRoute Risch.Analytic.A6d2 in
+/-- **A6e-2-T (the trig route's G0 answers, between chart points; with `hbr`).** For `routeExpr3`'s `.g0`
+`integral` answer on `e_t`, an open preconnected `J` without chart points where `KHypsK`, `e_t`'s conditions at
+`tan(qx/2)` and the principal-branch hypothesis `hbr` hold: A6e-2-R's conclusion for `e`'s reading at `x`. -/
+theorem trig_g0_cross (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (pE : XYProblem) (hpE : toXY p.et = some pE) (hk' : pE.kind = .g0)
+    (s : G0Stored) (c : ParamCert) (hc : checkParam (pE.toG0 s) c = true)
+    (hs : checkSrc (pE.toG0 s) c = true) (ic : TowerIntegralCert (pE.toG0 s).T (gOf (pE.toG0 s) c))
+    (hic : checkTowerIntegral (pE.toG0 s).T (gOf (pE.toG0 s) c) ic = true)
+    (hr : routeExpr3 pr pr2 p.et =
+      .base (.base (.g0 pE hpE hk' s (.answer c hc hs (.integral ic hic)))))
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J) (L : ExprK QI → ℂ → ℂ)
+    (D : ∀ x : ℝ, ExpDomain (x : ℂ)) (hkh : ∀ x ∈ J, KHypsK e x L (D x))
+    (hcos : ∀ x ∈ J, Real.cos (p.q * x / 2) ≠ 0)
+    (hcond : ∀ x ∈ J, ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hbr : ∀ x ∈ J, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :
+    ∃ hF : ∀ x ∈ J, AnalyticAt ℂ (cvalL L e) x,
+    ∃ φ : ∀ x : ℝ, x ∈ J → (Lvl (pE.toG0 s).m →+* M (x : ℂ)),
+      (∀ a, CohF J fun x hx => φ x hx a) ∧
+      (∀ x (hx : x ∈ J), mk (x : ℂ) (cvalL L e) (hF x hx).meromorphicAt = certRHS ic (φ x hx)) ∧
+      (∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ exclSet J φ ic) ∧
+      ∃ (V : ℝ → ℂ) (U : Lvl (pE.toG0 s).m → ℝ → ℂ) (S : RootSumX (pE.toG0 s).m → ℂ → ℝ → ℂ)
+        (θ : RootSumX (pE.toG0 s).m → ℂ → ℝ → ℝ),
+        RealRep (J \ exclSet J φ ic) (fun x hx => φ x hx.1 ic.v) V ∧
+        (∀ cu ∈ ic.logs, RealRep (J \ exclSet J φ ic) (fun x hx => φ x hx.1 cu.2) (U cu.2)) ∧
+        (∀ rs ∈ ic.roots, ∀ α ∈ rootsC rs, RealRep (J \ exclSet J φ ic)
+          (fun x hx => rootArg (x : ℂ) (φ x hx.1) rs α) (S rs α)) ∧
+        (∀ rs ∈ ic.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → ContArg (J \ exclSet J φ ic) (S rs α) (θ rs α)) ∧
+        ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (cvalL L e t).re t) ∧
+          ∀ t ∈ J \ exclSet J φ ic, F t = realForm ic V U S θ t := by
+  choose hF φ hid hgerm using fun x (hx : x ∈ J) =>
+    trig_g0_point pr pr2 e p hp pE hpE hk' s c hc hs ic hic hr L (D x) (hkh x hx) (hcos x hx) (hcond x hx)
+      (hbr x hx)
+  have hcoh : ∀ a, CohF J fun x hx => φ x hx a := fun a =>
+    coherent_of_gens_mero J φ (fun i => g0Gen Lprin p.et (pE.toG0 s) i ∘ tauq p.q)
+      (fun i x hx => hgerm x hx i) a
+  have hZd := exclSet_discrete_gen ic hic J hJo φ hcoh
+  obtain ⟨V, U, S, θ, hV, hU, hS, hU0, hS0, hθ⟩ := cross_reps_exist_gen ic hic J hJo φ hcoh _ hF hid
+  obtain ⟨θ', hθ', F, hF', hFR⟩ := realForm_cross_exists_gen ic hic J hJo hJc φ hcoh _ hF hid _ hZd V U S θ
+    hV hU hS hU0 hS0 fun rs hrs α hα _ => hθ rs hrs α hα
+  exact ⟨hF, φ, hcoh, hid, hZd, V, U, S, θ', hV, hU, hS, hθ', F, hF', hFR⟩
+
 end Risch.Analytic.A6e2
