@@ -1572,3 +1572,16 @@ Corpus reach (checklist 9) is measured at the build through `checkRiobooQ` itsel
 4. **Scope of `polyOf`:** polynomial expressions only (recommended; the flagship's and the trig route's rational
    `e_t` have polynomial denominators), refusing anything else.
 5. **Stop rule:** upper + 15% = 5,175.
+
+### 20.6 Sign-off (the lead, 2026-12-16)
+
+Verbatim:
+
+> R2-Q design (§20) signed off: (1) new checkers beside R2's, signed checker
+> untouched; (2) include the whole-line certificate (R2Q-L, R2Q-T); (3)
+> weighted sums of squares for positivity; (4) polynomial-only reader;
+> (5) stop rule 5,175. Build it; bring the checker diff for sign-off before
+> merging (trust base). Tell the main session when the flagship
+> 1/(2+cos x) can print as checked output (U4).
+
+The build goes on branch `adr69-r2q-build`; its log will be §21.
