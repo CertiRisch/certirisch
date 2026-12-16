@@ -1,5 +1,6 @@
 import Risch.Trig.Run3
 import Risch.Analytic.TrigGerm2
+import Risch.Analytic.HypAlong
 
 /-! # ADR 0046 (stage A7): the HypB path test (kernel)
 
@@ -266,6 +267,39 @@ theorem path_trig_hypB (p : TrigProblem) (hp : toTrig eK = some p) (pE : XYProbl
   obtain ⟨f, hf, hl⟩ := hk
   exact ⟨f, hf, by simpa using hl,
     fun z₀ L D hK => A5b.trig_hypB_germ pr pr2 eK p hp pE hpE nq hq s r hr3 hf z₀ L D hK⟩
+
+
+/-! ## ADR 0069 A6e-1: form (b) on the run's answer (path test)
+
+The dispatch at `routeExpr6` (`hr6`) and the literal input's agreement (`hlit`) are the recorded stand-ins, as in
+the A7 path test above (`#guard`s); the entry point's run on the literal input is the kernel check above
+(`kernel_isEntryLit`). The answer's log arguments are never identically zero (`hnz` for the actual output, by the
+discharge lemma), and A6e-R holds for it on every open preconnected `J` and every branch `Y` continued along `J`. -/
+
+open Risch.Analytic.A6e Filter Topology in
+theorem path_hypB_along (prF : Risch.G0F.Route.ProducerF) (prG : Risch.GCRoute.ProducerGC) (p : XYProblem)
+    (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)
+    (r : HypBResult (nq.q.toHyp s))
+    (hr6 : Risch.GCRoute.routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hypB p hp nq hq s r))))
+    (hlit : nq.q.toHyp s = qLit.toHyp s) :
+    ∃ f, r.fullCert = some f ∧ nzB f.logs ≠ [] ∧
+      ∀ (J : Set ℝ) (Y : ℂ → ℂ), IsOpen J → IsPreconnected J → HypAlong (nq.q.toHyp s).P J Y →
+        (∀ cu ∈ hypBTerms f Y, ∀ t ∈ J, ∃ᶠ w in 𝓝[≠] (t : ℂ), cu.2 w ≠ 0) ∧
+        ((∀ t ∈ J, AnalyticAt ℂ (hypSrcFn (nq.q.toHyp s) Y) t) →
+          FormB J (hypSrcFn (nq.q.toHyp s) Y) (hypBV f Y) (hypBTerms f Y)) := by
+  have h3 := A5b.routeExpr5_base_base_eq pr pr2 prF e _ (Risch.GCRoute.routeExpr6_base_eq pr pr2 prF prG e hr6).symm
+  obtain ⟨-, ⟨ca, cl, hpc, hrc⟩, -⟩ := routeExpr3_hypB pr pr2 e p hp nq hq s r h3
+  have hk := kernel_isEntryLit
+  have hpl : pr2.hypB qLit = some (s, ca, cl) := hpc
+  simp only [isEntryLit, hpl] at hk
+  rw [← hlit, ← hrc, Option.any_eq_true] at hk
+  obtain ⟨f, hf, hl⟩ := hk
+  have hf' : (rischHypB (fun _ => ca) (fun _ => some cl) (nq.q.toHyp s)).fullCert = some f := hrc ▸ hf
+  have hnz : ∀ (J : Set ℝ) (Y : ℂ → ℂ), HypAlong (nq.q.toHyp s).P J Y →
+      ∀ cu ∈ hypBTerms f Y, ∀ t ∈ J, ∃ᶠ w in 𝓝[≠] (t : ℂ), cu.2 w ≠ 0 := fun J Y hY cu hcu t ht =>
+    hypB_hnz _ _ _ hf' (hY t ht).1 (hY t ht).2 cu hcu
+  exact ⟨f, hf, by simpa using hl, fun J Y hJo hJc hY => ⟨hnz J Y hY, fun hsrc =>
+    hypB_along6 pr pr2 prF prG e p hp nq hq s r hr6 hf hJo hJc hY hsrc (hnz J Y hY)⟩⟩
 
 end KernelA7HypB
 
