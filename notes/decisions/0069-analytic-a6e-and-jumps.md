@@ -2444,3 +2444,9 @@ F2′ pins were added; re-run in the gate).
 
 **Size.** ~540 lines (Risch 316, tests 101, statement rows 95, script rows 23), against the estimate 600–990 and the stop
 rule 1,190.
+
+**Checker sign-off (lead, 2026-12-16, verbatim).**
+
+> R2-H checker signed off (shiftP, wsos, checkPosH, halfLine, checkNzH, checkCondH, RiobooCertQH, checkRiobooQH, as in
+> §23.8). Run the gate (it re-runs the statement check with the F2′ pins), tell the main session when it lands, then
+> start R2-K.
