@@ -632,6 +632,27 @@ re-measured at each milestone.
 
 No build-time spike is needed now (Linux runs on this machine; macOS by hand).
 
+### 11.1 Windows (the lead, 2026-12-16)
+
+**Not at launch.** The launch documentation (README install section, tutorial, the package's PyPI description)
+says that on Windows `certirisch` runs under WSL (Windows Subsystem for Linux), with the Linux wheel: install WSL,
+then `pipx install certirisch` inside it.
+
+**Post-launch: stage UW, a native Windows wheel.** To be estimated when it is scoped. What it needs:
+- **Input:** plain line input. Windows' console has its own line editing and history (arrow keys, F7), so the
+  `stty`-based editor (`Tool/LineEdit.lean`) is not used there. Detection: the platform at build time
+  (`System.Platform.isWindows`), not the environment.
+- **Console setup:** UTF-8 output (code page 65001, `SetConsoleOutputCP`, through a small FFI call or `chcp` at
+  start), with the ASCII fallback when it cannot be set. The emoji banner only on Windows Terminal (`WT_SESSION`),
+  ASCII on the legacy console; the colour blocks where virtual-terminal processing is on.
+- **Paths:** the history file under `%USERPROFILE%` (`USERPROFILE`, not `HOME`), and `CERTIRISCH_HISTORY` as on
+  other platforms.
+- **Build:** Lean's Windows toolchain (MSVC-free; it ships its own clang), static as on Linux where possible. Built
+  on a borrowed or cloud Windows machine, or on larger GitHub runners. A smoke test like macOS's, run by hand: the
+  wheel installs with pipx, the prompt appears, an answer prints, and the terminal is left as it was.
+- **Tests:** the pseudo-terminal test does not apply. A scripted session through a pipe, and a manual checklist on
+  Windows Terminal and the legacy console.
+
 ## 12. Amendment 5: the variable of integration and symbolic constants (the lead, 2026-12-15; U1/U2)
 
 **The rule.**
@@ -875,6 +896,7 @@ output levels, amendment 5, the gloss test; branch `adr70-u1`, not yet merged): 
 | UP: wheels and pipx (Linux runner, macOS by hand, notices) | launch (confirmed by the lead, 2026-12-15: launch means `pipx install certirisch` lands at the `∫` prompt) | 450–900 (scripts, YAML, Python) |
 | `:as sympy`, `:as mathematica`, `:as latex`, `--format=…` | post-launch | 250–420 |
 | `:copy` (OSC 52) | post-launch | 80–130 |
+| UW: native Windows wheel (§11.1); at launch WSL with the Linux wheel, documented | post-launch | to be estimated |
 | Tab completion | post-launch | 30–60 |
 | U10 minimal SymPy bridge: `certirisch.integrate(expr, var)` (§18) | launch (the lead, 2026-12-16) | Python 250–450, Lean 40–80 |
 | U10 later: inside SymPy's `integrate()`, and certifying SymPy's `NonElementaryIntegral` results (§18) | post-launch | Python 150–300 |
