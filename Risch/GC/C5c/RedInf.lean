@@ -202,4 +202,130 @@ lemma spI_span_le_loc (hf : KR.BasisFacts D B c) (hf' : KR.BasisFacts D' B' c') 
 
 end Loc
 
+/-! ## The inequality at `t̄ = 0` -/
+
+section S2
+
+open Classical in
+lemma count_le_of_mul_prod_le {R : Type*} [CommRing R] [IsDedekindDomain R] {ι : Type*} (s : Finset ι)
+    (I : ι → Ideal R) (k : ι → ℕ) (hI : ∀ i ∈ s, I i ≠ ⊥) (x : R) (hx : x ≠ 0)
+    (J : Ideal R) (hJ : J ≠ ⊥) (h : Ideal.span {x} * ∏ i ∈ s, I i ^ k i ≤ J) (Q : Ideal R) [Q.IsPrime] (hxQ : x ∉ Q) :
+    Multiset.count Q (UniqueFactorizationMonoid.normalizedFactors J) ≤
+      ∑ i ∈ s, k i * Multiset.count Q (UniqueFactorizationMonoid.normalizedFactors (I i)) := by
+  have hx0 : Ideal.span {x} ≠ ⊥ := by rwa [Ne, Ideal.span_singleton_eq_bot]
+  have hP : ∏ i ∈ s, I i ^ k i ≠ 0 :=
+    Finset.prod_ne_zero_iff.2 fun i hi => pow_ne_zero _ (by rw [Ideal.zero_eq_bot]; exact hI i hi)
+  have hdvd : J ∣ Ideal.span {x} * ∏ i ∈ s, I i ^ k i := Ideal.dvd_iff_le.2 h
+  have hle := (UniqueFactorizationMonoid.dvd_iff_normalizedFactors_le_normalizedFactors (by rwa [Ne, Ideal.zero_eq_bot])
+    (mul_ne_zero (by rwa [Ne, Ideal.zero_eq_bot]) hP)).1 hdvd
+  have := Multiset.count_le_of_le Q hle
+  rw [UniqueFactorizationMonoid.normalizedFactors_mul (by rwa [Ne, Ideal.zero_eq_bot]) hP, Multiset.count_add,
+    normalizedFactors_prod_pow s I k hI, Multiset.count_sum'] at this
+  have hx0' : Multiset.count Q (UniqueFactorizationMonoid.normalizedFactors (Ideal.span {x})) = 0 := by
+    rw [Multiset.count_eq_zero]
+    intro hmem
+    have hdv : Q ∣ Ideal.span {x} := UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hmem
+    exact hxQ ((Ideal.dvd_iff_le.1 hdv) (Ideal.mem_span_singleton_self x))
+  rw [hx0', zero_add] at this
+  simpa only [Multiset.count_nsmul, smul_eq_mul] using this
+
+variable (q : ℕ) [Fact q.Prime] {C : Curve ℚ} [Fact (Irreducible C.toPolyK)] {B Bi : OrderBasis ℚ}
+  {mc mci : MaxCert ℚ} {δ : List ℤ}
+  [Fact (Irreducible (redCurve q C).toPolyK)] [Algebra.IsSeparable (RatFunc (Kbar q)) (FF (redCurve q C))]
+
+local notation "Cb" => redCurve q C
+local notation "tI" => algebraMap (Polynomial ℚ) (K.OC C.atInf) Polynomial.X
+
+lemma latKi_eq_LamK (c : Fin C.atInf.n → ℤ[X]) :
+    latKi q C Bi c = LamK C.atInf (Cb).atInf (redBasis q Bi) (fun i => Polynomial.mapRingHom (Int.castRingHom ℚ) (c i)) := by
+  unfold latKi LamK
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [redK_intCast]
+
+lemma latQi_isIntegral (hA : AC.checkAccept C B mc Bi mci δ = true) (c : Fin C.atInf.n → ℤ[X]) :
+    IsIntegral ℚ[X] (latQi C Bi c) :=
+  IsIntegral.sum _ fun i _ => isIntegral_algebraMap.mul (isIntegral_of_checkMaxAt (accept_checkMaxAt_inf hA) i)
+
+variable (C) in
+open Classical in
+/-- The place of `C` at a prime of `OC C.atInf`. -/
+noncomputable def placeOf (Q : HeightOneSpectrum (K.OC C.atInf)) : K.Place C :=
+  if ht : tI ∈ Q.asIdeal then .inr ⟨Q, ht⟩ else .inl (finOfInf C Q ht)
+
+lemma val_placeOf (Q : HeightOneSpectrum (K.OC C.atInf)) (z : FF C) :
+    K.Place.val C (placeOf C Q) z = Q.valuation (FF C.atInf) (K.phiInf C z) := by
+  unfold placeOf
+  split_ifs with ht
+  · rfl
+  · exact val_finOfInf Q ht z
+
+lemma placeOf_injective : Function.Injective (placeOf C) := fun Q Q' h =>
+  HOS_eq_of_val fun w => by
+    rw [← (K.phiInf C).apply_symm_apply w, ← val_placeOf, ← val_placeOf, h]
+
+/-- Every place of `C` other than those with `x = 0` is `placeOf` of a prime of `OC C.atInf`. -/
+lemma exists_placeOf (P : K.Place C)
+    (hP : ∀ v : HeightOneSpectrum (K.OC C), P = .inl v → algebraMap ℚ[X] (K.OC C) X ∉ v.asIdeal) :
+    ∃ Q, placeOf C Q = P := by
+  rcases P with v | w
+  · have hx := hP v rfl
+    refine ⟨infOfFin C v hx, ?_⟩
+    unfold placeOf
+    rw [dif_neg (t_not_mem_infOfFin v hx), finOfInf_infOfFin]
+  · refine ⟨w.1, ?_⟩
+    unfold placeOf
+    rw [dif_pos w.2]
+    rfl
+
+lemma redIdealInf_le_spI (hA : AC.checkAccept C B mc Bi mci δ = true) (Q : HeightOneSpectrum (K.OC C.atInf)) :
+    redIdealInf q C Bi (placeOf C Q) ≤ spI q C.atInf Bi (Cb).atInf (redBasis q Bi) Q.asIdeal := by
+  rw [redIdealInf, Ideal.span_le]
+  rintro u ⟨c, hval, hu⟩
+  refine Submodule.subset_span ⟨fun i => Polynomial.mapRingHom (Int.castRingHom ℚ) (c i), fun i => IntP_intCast _,
+    ⟨⟨latQi C Bi c, latQi_isIntegral hA c⟩, ?_, rfl⟩, by rw [hu, latKi_eq_LamK]⟩
+  rw [val_placeOf, RingEquiv.apply_symm_apply] at hval
+  exact (Q.valuation_lt_one_iff_mem _).1 hval
+
+lemma msum_apply {T : Type} [Field T] [DecidableEq T] {D : Curve T} [Fact (Irreducible D.toPolyK)]
+    (P : K.Place D) : ∀ M : Multiset (K.Divisor D), M.sum P = (M.map fun f => f P).sum := by
+  intro M
+  induction M using Multiset.induction_on with
+  | empty => rfl
+  | cons f M ih => rw [Multiset.sum_cons, Finsupp.add_apply, ih, Multiset.map_cons, Multiset.sum_cons]
+
+lemma factorsInf_inr_apply {T : Type} [Field T] [DecidableEq T] {D : Curve T} [Fact (Irreducible D.toPolyK)]
+    [Algebra.IsSeparable (RatFunc T) (FF D)] (J : Ideal (K.OC D.atInf)) (w : K.InfPlace D) :
+    factorsInf D J (.inr w) = Multiset.count w.1.asIdeal (UniqueFactorizationMonoid.normalizedFactors J) := by
+  classical
+  set F : Ideal (K.OC D.atInf) → K.Divisor D := fun Q =>
+    if h : Q.IsPrime ∧ Q ≠ ⊥ ∧ algebraMap (Polynomial T) (K.OC D.atInf) Polynomial.X ∈ Q then
+      Finsupp.single (Sum.inr (⟨⟨Q, h.1, h.2.1⟩, h.2.2⟩ : K.InfPlace D)) (1 : ℤ)
+    else 0
+  have hdef : factorsInf D J = ((UniqueFactorizationMonoid.normalizedFactors J).map F).sum := rfl
+  have hF : ∀ Q, Q.IsPrime ∧ Q ≠ ⊥ → F Q (.inr w) = if w.1.asIdeal = Q then 1 else 0 := by
+    intro Q hQ
+    by_cases h : w.1.asIdeal = Q
+    · subst h
+      simp only [F, dif_pos (⟨hQ.1, hQ.2, w.2⟩ : _ ∧ _ ∧ _)]
+      exact Finsupp.single_eq_same
+    · rw [if_neg h]
+      simp only [F]
+      split_ifs with hQ'
+      · exact Finsupp.single_apply_eq_zero.2 fun h' =>
+          absurd (congrArg (fun x : K.InfPlace D => x.1.asIdeal) (Sum.inr_injective h')) h
+      · rfl
+  rw [hdef, msum_apply, Multiset.map_map]
+  have hpr : ∀ Q ∈ UniqueFactorizationMonoid.normalizedFactors J, Q.IsPrime ∧ Q ≠ ⊥ := fun Q hQ => by
+    have := UniqueFactorizationMonoid.prime_of_normalized_factor Q hQ
+    exact ⟨Ideal.isPrime_of_prime this, this.ne_zero⟩
+  generalize UniqueFactorizationMonoid.normalizedFactors J = M at hpr ⊢
+  induction M using Multiset.induction_on with
+  | empty => simp
+  | cons Q M ih =>
+    rw [Multiset.map_cons, Multiset.sum_cons, ih fun Q' hQ' => hpr Q' (Multiset.mem_cons_of_mem hQ'),
+      Multiset.count_cons, Function.comp_apply, hF Q (hpr Q (Multiset.mem_cons_self Q M))]
+    split_ifs <;> push_cast <;> ring
+
+end S2
+
 end Risch.GC.C5c
