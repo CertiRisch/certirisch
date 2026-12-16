@@ -5495,3 +5495,130 @@ There is still no end-to-end instance of the headline; it remains C6's (§19.11)
 
 > Pin commit 7da9fa98 approved. Gate C5c-4 now (C5c-2/3 already on main); C5c-5 gates on its own. Then design C5c-5
 > (L8, the Wronskian lemma) for sign-off, with the adversarial-instance check.
+
+### 19.30 C5c-5 design v1 (L8 and its application; 2026-12-16, for the lead's sign-off)
+
+**Scope.** §19.8 narrowed completeness (a) to L4 plus a Wronskian lemma L8. C5c-5 is meant to supply what C6's
+completeness consumes from L8: at a suitable rational `A`, `det M_g ≠ 0`, and so a left inverse mod `p` for all but
+finitely many `p`. The draft is `~/scratch/adr65/c5c5/draft-v1-frozen/Draft.lean` (sha256 `7bd1a0cc…`). It
+elaborates against the C5c-4 build, with `sorry` in the four proofs only. Nothing here is pinned.
+
+#### 19.30.1 L8 is already in the library
+
+§19.8 said that L8 is new. It is not: `Risch.AlgC.M2.wronskianD_ne_zero` (ADR 0058 part A, S3;
+`Risch/AlgC/M2/Wronskian.lean`) is exactly the statement wanted, in any differential field of characteristic 0:
+
+    wronskianD_ne_zero : (∀ c : L, c′ = 0 → c ∈ Set.range (algebraMap k L)) → (∀ c : k, (algebraMap k L c)′ = 0) →
+      ∀ {g} (h : Fin g → L), LinearIndependent k h → wronskianD h ≠ 0
+
+Its companion `det_taylorPS` turns a Wronskian into a Taylor determinant (column `k` scaled by `1/k!`). Both have axioms
+`propext`, `Classical.choice`, `Quot.sound` (`#print axioms`, run today). There is also a power-series form,
+`Risch.AlgC.M4.P7.det_wmat_ne_zero`. **D-C5c5-1:** L8 is cited, not rebuilt.
+
+#### 19.30.2 The statements and their routes
+
+**S11 `exists_branchC`.** At a rational `A` passing `checkPtA` with `D(x_A) ≠ 0`, `A`'s branch exists:
+`∃ W, BranchSpec xA a W`.
+- **Why it is needed.** C5b's `map_taylorSer` takes the branch as the hypothesis `hex`. Without the branch, `branchC`
+  is 0 and `taylorC` is the zero matrix, so `det M_g = 0`.
+- **Route.** Newton over `ℚ⟦s⟧` in the table algebra. The fibre algebra at `x_A` is étale (its trace form has
+  determinant `D(x_A) ≠ 0`, as in C5b's B-J). So the character `wᵢ ↦ aᵢ` lifts uniquely, order by order.
+- **Reuse.** C5b's `exists_tube_idem` lifts an idempotent over `ℤ_p⟦t⟧` (`hensel_zpt`). Over `ℚ⟦s⟧` the same lifting
+  is the `s`-adic case.
+- **Size.** 200–400 lines.
+
+**S12 `const_of_deriv_eq_zero`.** On an accepted curve, `c′ = 0` implies `c ∈ ℚ`. This is `wronskianD_ne_zero`'s
+first hypothesis.
+- **Route.** A constant has order 0 at every place, by C3's `order_eps_deriv` (Trager's Lemma [2]). So `c` lies in
+  `L(0)`. By C5c-2's `LSpace_xInf_coords` at `m = 0`, and `checkAccept`'s `δ₀ = 0`, `δᵢ ≥ 1` (`R2Accept.lean:45`),
+  `L(0) = ℚ·w₀ = ℚ`.
+- **Size.** 150–300 lines. C3 works on the `ℚ`-specific `Curve`, with GI-D6's local `Fact Monic` instance; the
+  draft uses the same instance.
+
+**L8-C `exists_nonWeierC`.** There is a nonzero `R ∈ ℚ[x]` such that every rational `A` passing `checkPtA` with
+`R(x_A) ≠ 0` has `D(x_A) ≠ 0` and `detK (taylorC … (genusC δ)) ≠ 0`.
+- **Route.**
+  1. The `g` functions `f_{i,a} = xᵃ·wᵢ*` (`(i, a) ∈ holoIdxC`) are linearly independent over `ℚ`. The `wᵢ*` form a
+     `ℚ(x)`-basis (the dual basis), and the `xᵃ` are distinct powers. So `W := Wr(f) ≠ 0` in `FF C`, by S12 and L8.
+  2. A's branch gives an expansion `ε_A : FF C → ℚ((s))` with `x ↦ x_A + s` (S11). C3's chain rule `eps_deriv`, with
+     `Xs′ = 1`, makes `ε_A` commute with the derivations. Row `(i, a)` of `taylorC` is `ε_A(f_{i,a})`, by the
+     dual-basis formula `wᵢ* = Σ adj(T)ᵢⱼ wⱼ / D` that `taylorSer` already uses. So, by `det_taylorPS`,
+     `det M_g = (∏ 1/k!) · [s⁰] ε_A(W)`.
+  3. `[s⁰] ε_A(W) ≠ 0` off finitely many `x_A`. Write `W = P/q` and `W⁻¹ = P′/q′`, with `P, P′ ∈ O` and
+     `q, q′ ∈ ℚ[x]`. If `q(x_A)·q′(x_A) ≠ 0`, both images are power series and their constant terms multiply to 1.
+  4. Take `R := q·q′·D`. No norms and no resultants are needed, unlike class P's `exists_nonWeierP`.
+- **Size.** 350–700 lines.
+
+**L8-P `exists_leftInv_of_det`.** If `det M_g ≠ 0` over `ℚ`, there is an `N ≥ 1` such that every degree-one prime
+`R` with `p ∤ N` has a left inverse: `∃ L, leftInvPK R L (taylorC …) g = true`.
+- **Route.** `L := adj(M)/det M`. `N` is the numerator of `det M` times every denominator of `M`'s entries.
+  `leftInvPK`'s checks are then identities over `ℤ_(p)`.
+- **Size.** 150–300 lines. It is computable, but C6 has its own producer (`taylorC` computable, C6-8). This statement
+  is the termination argument.
+
+**Total: 850–1,700 lines** (§19.12 had 400–800, stop rule 1,040). The increase comes from S11, which §19.8 did not
+see (C5b took the branch as a hypothesis), and from S12. **D-C5c5-4:** re-estimate to 850–1,700, stop rule 2,210.
+
+#### 19.30.3 A finding for C6: a rational base point need not exist
+
+L8-C says that non-Weierstrass rational points are generic **among rational points**. It does not say that there
+are any, and there may be none:
+- **The Fermat quartic `x⁴ + y⁴ = 1`.** Its rational points are `(±1, 0)` and `(0, ±1)` (Fermat, `n = 4`; cited,
+  not machine-checked).
+  - `(±1, 0)` are ramified over `x` (`F_y = 0`).
+  - `(0, ±1)` are unramified but are hyperflexes, hence Weierstrass points: `det M_3 = 0` (checks A1, A2).
+  - So no rational `A` passes HC9, in this model, at any prime.
+- **`x⁴ + y⁴ + 1 = 0`** has no rational points at all (no real points; check A6).
+
+Class P met the same problem with points over `NF(φ)` (`xAP`, `extTestP`). Class C is over `ℚ` only (D-C5-4), with
+CK′ over the `Kᵢ` deferred as C6-7. This finding makes C6-7 necessary for class C's completeness, no longer optional
+("if C6's R-B path needs it", §15.9).
+
+**D-C5c5-2 (for the lead).** One of:
+- **(i) Recommended:** C5c-5 is built over `ℚ` as drafted. C6's design either does C6-7 (`A` over a number field,
+  2,000–5,000 lines in §15.9) or answers `unknown` when no rational base point is found, and states completeness only
+  for curves that have one. That choice belongs to C6.
+- **(ii)** State L8-C and S11 now over a number field `K ⊇ ℚ`, as `exists_nonWeierP` does. This is premature,
+  because `taylorC`, `checkPtA` and C5b are `ℚ`-only, so the statements would have nothing to apply to until C6-7.
+
+**D-C5c5-3:** L8-C's form is "`R ≠ 0` with `R(x_A) ≠ 0` ⇒ `det ≠ 0`", class P's form, not "every unramified `A`".
+Check A1 shows that the stronger form is false.
+
+#### 19.30.4 Rule 9c table
+
+| statement | witnesses (checked) | computed / problem data |
+|---|---|---|
+| S11 | `xA`, `a` (by `checkPtA`) | the branch `W` (existence) |
+| S12 | none | `c` (any element) |
+| L8-C | `xA`, `a` (by `checkPtA`); `B`, `mc`, `δ` (by `checkAccept`) | `R` (existence), `taylorC` (computed) |
+| L8-P | none | `N` (existence), `L` (existence; `adj/det` in the proof) |
+
+No sub-problem is supplied. `taylorC`, `discB` and `genusC` are pinned definitions computed from the witnesses.
+
+#### 19.30.5 Adversarial instances (machine-checked: `~/scratch/adr65/c5c5/adv/adv.gp`, sha256 `6d0b1405…`)
+
+| # | statement | instance | what it shows | result |
+|---|---|---|---|---|
+| A1 | L8-C | Fermat quartic at `(0, 1)`: unramified, `det M_3 = 0` | "every unramified `A`" is false; `R(x_A) ≠ 0` is needed | ok |
+| A2 | L8-C | same at `(0, −1)` | as A1 | ok |
+| A3 | §19.30.3 | Fermat at `(1, 0)`: `F_y = 0` | its other rational points are ramified | ok |
+| A4 | §19.30.3 | `y⁴ − 15/16` irreducible over `ℚ` | a fibre with no rational point (the number-field case) | ok |
+| A5 | L8-C (positive control) | `y⁴ + x³ + xy − 1` at `(0, 1)`: unramified, `det M_3 ≠ 0` | the hypotheses are satisfiable | ok (3 checks) |
+| A6 | §19.30.3 | `x⁴ + y⁴ + 1 > 0` on `ℝ²` | a curve with no rational point | ok |
+| A7 | L8 | `W(1, x⁵) = 0` over `𝔽₅` | characteristic 0 is needed (L8 is applied over `ℚ` only) | ok |
+| A8 | S11 | `s` is not a square in `ℚ⟦s⟧` (`y² = x` at `(0, 0)`) | `D(x_A) ≠ 0` is needed | ok |
+| A9 | S11 (positive control) | `y² = x` at `(1, 1)`: branch with constant term 1 | the hypothesis is satisfiable | ok |
+
+The run is guarded by a run count (12/12). Its negative controls both fire: flipping A1's expectation gives one FAIL,
+and `NEXPECT = 11` gives `RUN COUNT WRONG`. The Taylor matrices use the canonical basis `h·dx/F_y`, `h ∈ {1, x, y}`.
+HC9's rank does not depend on the basis of the holomorphic differentials, so the `wᵢ*` basis gives the same answer.
+
+#### 19.30.6 Decisions for sign-off
+
+- **D-C5c5-1.** L8 = `wronskianD_ne_zero`, cited, not rebuilt.
+- **D-C5c5-2.** Over `ℚ` now (option (i)). The base-point gap goes to C6's design, with C6-7 now required (or an
+  `unknown` exit).
+- **D-C5c5-3.** L8-C in "generic `x_A`" form.
+- **D-C5c5-4.** Re-estimate 850–1,700, stop rule 2,210.
+- **Mutation spec.** None proposed: C5c-5 adds no executable definition. L8-P's witness `L` is the existing,
+  mutation-tested `leftInvPK` (§19.27).
