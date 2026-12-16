@@ -792,6 +792,7 @@ import Risch.GC.C5c.RedCorr
 import Risch.GC.C5c.RedInf
 import Risch.GC.C5c.RedCompat
 import Risch.GC.C5c.RedSandwich
+import Risch.GC.C5c.RedRank
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
