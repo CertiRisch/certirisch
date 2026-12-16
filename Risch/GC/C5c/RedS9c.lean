@@ -82,26 +82,24 @@ lemma resPoly_map {R : DegOnePrime ℚ} [Fact R.p.Prime] {σ : ℚ →+* ℚ_[R.
   rw [coeff_resPoly h0, Polynomial.coeff_map, Polynomial.coeff_map]
   exact res_eq_σq hR (r.coeff i).2
 
-/-- The `ℤ_(p)`-algebra structure on a `ℚ`-algebra. -/
-noncomputable def algZqK (κ : Type*) [Field κ] [Algebra ℚ κ] : Algebra (Zq q) κ :=
-  ((algebraMap ℚ κ).comp (Zq q).subtype).toAlgebra
+/-- The `ℤ_(p)`-algebra structure on a field through `ℚ → κ`. -/
+noncomputable def algZqK {κ : Type*} [Field κ] (ιQ : ℚ →+* κ) : Algebra (Zq q) κ :=
+  (ιQ.comp (Zq q).subtype).toAlgebra
 
 /-- **The reduced minimal polynomial.** Let `M` be integral over `ℤ_(p)` and embed in a field `κ ⊇ ℚ`. If `m − γ`
 lies in every maximal ideal of `M` over `p`, the reduction of the minimal polynomial of `m` over `ℤ_(p)` is
 `(T − γ̄)^deg`. -/
-lemma red_minpoly_eq {M κ : Type*} [CommRing M] [Field κ] [Algebra ℚ κ] (φM : Zq q →+* M)
-    (hint : ∀ y : M, φM.IsIntegralElem y) (π : M →+* κ) (hπ : Function.Injective π)
-    (hπφ : π.comp φM = (algebraMap ℚ κ).comp (Zq q).subtype) (m : M) (γ' : Zq q)
+lemma red_minpoly_eq {M κ : Type*} [CommRing M] [Field κ] (ιQ : ℚ →+* κ) (φM : Zq q →+* M)
+    (hint : ∀ y : M, φM.IsIntegralElem y) (π : M →+* κ)
+    (hπφ : π.comp φM = ιQ.comp (Zq q).subtype) (m : M) (γ' : Zq q)
     (H : ∀ 𝔔 : Ideal M, 𝔔.IsMaximal → φM ((q : ℕ) : Zq q) ∈ 𝔔 → m - φM γ' ∈ 𝔔) :
-    letI := algZqK q κ
+    letI := algZqK q ιQ
     (minpoly (Zq q) (π m)).map (σq q) = (X - C (σq q γ')) ^ (minpoly (Zq q) (π m)).natDegree := by
   classical
-  letI : Algebra (Zq q) κ := algZqK q κ
-  haveI : IsScalarTower (Zq q) ℚ κ := IsScalarTower.of_algebraMap_eq (fun r => rfl)
+  letI : Algebra (Zq q) κ := algZqK q ιQ
   haveI : Module.IsTorsionFree (Zq q) κ := by
     rw [Module.isTorsionFree_iff_algebraMap_injective]
-    have h1 : Function.Injective (algebraMap ℚ κ) := (algebraMap ℚ κ).injective
-    exact h1.comp Subtype.val_injective
+    exact ιQ.injective.comp Subtype.val_injective
   have hφ : algebraMap (Zq q) κ = π.comp φM := by rw [hπφ]; rfl
   have hs : IsIntegral (Zq q) (π m) := by
     obtain ⟨p, hpm, hp⟩ := hint m
@@ -154,5 +152,34 @@ lemma red_minpoly_eq {M κ : Type*} [CommRing M] [Field κ] [Algebra ℚ κ] (φ
   obtain ⟨u, hu⟩ := hX
   have hu' : IsUnit u := ((Polynomial.irreducible_X_sub_C _).isUnit_or_isUnit hu).resolve_left hπi.not_isUnit
   exact (Polynomial.eq_of_monic_of_associated hπm (Polynomial.monic_X_sub_C _) ⟨hu'.unit, hu.symm⟩)
+
+/-! ## `charpolyAt` and `placeDeg`, stated over any field of characteristic 0 (their own instances) -/
+
+section GenK
+
+variable {F : Type} [Field F] [DecidableEq F] [CharZero F] (C : Curve F) [Fact (Irreducible C.toPolyK)]
+
+/-- `charpolyAt = p^{[κ : K]/deg p}` for the minimal polynomial `p`, given by a root condition through an explicit
+ring map (no `K`-algebra structure on `κ` is elaborated at the call site). -/
+lemma charpolyAt_eq_of (v : HeightOneSpectrum (K.OC C)) (c : K.OC C) (p : F[X]) (hm : p.Monic) (hirr : Irreducible p)
+    (hroot : p.eval₂ ((Ideal.Quotient.mk v.asIdeal).comp ((algebraMap F[X] (K.OC C)).comp Polynomial.C))
+      (Ideal.Quotient.mk v.asIdeal c) = 0) :
+    Risch.AlgC.M4.charpolyAt C v c = p ^ (Module.finrank F (K.OC C ⧸ v.asIdeal) / p.natDegree) := by
+  have halg : algebraMap F (K.OC C ⧸ v.asIdeal) =
+      (Ideal.Quotient.mk v.asIdeal).comp ((algebraMap F[X] (K.OC C)).comp Polynomial.C) := RingHom.ext fun r => by
+    rw [RingHom.comp_apply, RingHom.comp_apply,
+      show algebraMap F[X] (K.OC C) (Polynomial.C r) = algebraMap F (K.OC C) r from
+        (IsScalarTower.algebraMap_apply F F[X] (K.OC C) r).symm]
+    exact (Ideal.Quotient.mk_algebraMap F _ _).symm
+  have hμ : minpoly F (Ideal.Quotient.mk v.asIdeal c) = p :=
+    (minpoly.eq_of_irreducible_of_monic hirr (by rw [Polynomial.aeval_def, halg]; exact hroot) hm).symm
+  unfold Risch.AlgC.M4.charpolyAt
+  rw [hμ]
+
+lemma placeDeg_eq_natDegree (v : HeightOneSpectrum (K.OC C)) (c : K.OC C) :
+    placeDeg C (.inl v) = (Risch.AlgC.M4.charpolyAt C v c).natDegree := by
+  rw [Risch.AlgC.M4.natDegree_charpolyAt]; rfl
+
+end GenK
 
 end Risch.GC.C5c
