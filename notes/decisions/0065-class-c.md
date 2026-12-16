@@ -5854,3 +5854,14 @@ flipping either guard makes the file fail (2 errors). Lines (`n = 1`) are not cl
 - CG-2 has no witness.
 
 **Positive controls.** The genus-0 curves of §20.1, including one with no rational point.
+
+### 20.7 CG design signed off (the lead, 2026-12-16)
+
+> CG design (§20) signed off as v1: CG-1–CG-3 as drafted; D-CG-2 (C6 takes a separate genus-0 path: skip torsion,
+> compute L(E)); D-CG-3 (iii): state the genus-0 corollary for integrands with a nonzero residue or a solvable C4b
+> system, and record CG-5 as known debt, noting that (i) (the different / canonical divisor, toward Riemann–Roch) is
+> the preferred route, to be decided at C6's design. Build CG-1–CG-3 after C5c-5's gate.
+
+**Recorded:**
+- **CG-5** is known debt 51, with route (i) noted as preferred.
+- **D-CG-2** joins C6's inputs. C6's design takes the genus-0 path.
