@@ -4867,8 +4867,9 @@ expected to cost 600–1,000 lines.
 - every new file compiles with no `sorry`;
 - `#print axioms` on `riemannC`, `deg_divOf`, `exists_reducedC` and `exists_reducedC_deg` shows only
   `propext`, `Classical.choice` and `Quot.sound`;
-- `check_imports.py` and `check_lemma_map.py --text-only` pass.
+- `check_imports.py` and `check_lemma_map.py --text-only` pass;
+- a full `lake build`: green, 6,297 jobs.
 
 Lemma-map rows RISCH-0065-44 and -45 were added.
 
-Not yet run: a full `lake build`, the statement checks, and the gate.
+Not yet run: the statement checks and the gate.
