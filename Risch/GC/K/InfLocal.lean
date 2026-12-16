@@ -1,4 +1,5 @@
 import Risch.GC.K.FibreLocal
+import Risch.GC.K.Sep
 
 /-!
 # Divisors: the key lemma's hypotheses at infinity (ADR 0029, stage G3b)
@@ -14,27 +15,27 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open Polynomial CompPoly
 
 section Phi
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
 local notation "ιI" => algebraMap (Polynomial K) (FF C.atInf)
 
 lemma phiInf_xF : phiInf C (xF C) = (xF C.atInf)⁻¹ :=
-  (Classical.choose_spec (atInf_equiv (C := C))).1
+  (Classical.choose_spec (atInf_equiv_any C)).1
 
 lemma phiInf_yF : phiInf C (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹ :=
-  (Classical.choose_spec (atInf_equiv (C := C))).2.1
+  (Classical.choose_spec (atInf_equiv_any C)).2.1
 
 /-- `phiInf` is `K`-linear (ADR 0057 amendment C). -/
 lemma phiInf_const (a : K) : phiInf C (algebraMap K (FF C) a) = algebraMap K (FF C.atInf) a :=
-  (Classical.choose_spec (atInf_equiv (C := C))).2.2 a
+  (Classical.choose_spec (atInf_equiv_any C)).2.2 a
 
 /-- `φ` on `K(x)`: `algebraMap ∘ sigK`. -/
 lemma phiInf_algebraMap (r : RatFunc K) :
@@ -66,7 +67,7 @@ end Phi
 
 section PowB
 
-variable (D : Curve K) [Fact (Irreducible D.toPolyK)]
+variable (D : Curve K) [Fact (Irreducible D.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF D)]
 
 /-- The power basis' elements evaluate to `Σ uᵢ(x) yⁱ` (no maximality certificate needed). -/
 lemma vecL_powB (u : List (Poly K)) :
@@ -118,12 +119,12 @@ lemma le_foldl_max_list (l : List ℤ) (a : ℤ) : ∀ x ∈ l, x ≤ l.foldl ma
 
 section Identity
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K}
 
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
 local notation "ιI" => algebraMap (Polynomial K) (FF C.atInf)
 
-lemma xF_ne_zero (D : Curve K) [Fact (Irreducible D.toPolyK)] : xF D ≠ 0 := by
+lemma xF_ne_zero (D : Curve K) [Fact (Irreducible D.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF D)] : xF D ≠ 0 := by
   rw [xF]; exact (map_ne_zero_iff _ (algebraMap (RatFunc K) (FF D)).injective).2 RatFunc.X_ne_zero
 
 /-- Step 1: `φ` of a numerator `yval c` (`deg cᵢ + E·i ≤ Kc`). -/
@@ -143,7 +144,7 @@ lemma phiInf_yval (c : List (Poly K)) (hc : c.length ≤ C.n) (Kc : ℕ)
   field_simp
   rw [div_pow, mul_assoc, div_mul_cancel₀ _ (pow_ne_zero _ (pow_ne_zero _ ht))]
 
-omit [Fact (Irreducible C.toPolyK)] in
+omit [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] in
 lemma getD_map_range {α : Type*} (f : ℕ → α) (z : α) {n j : ℕ} (hj : j < n) :
     ((List.range n).map f).getD j z = f j := by
   rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hj, Option.map_some,

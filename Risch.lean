@@ -771,6 +771,10 @@ import Risch.GC.K.Maximal
 import Risch.GC.K.TraceIntegral
 import Risch.GC.TraceNil
 import Risch.GC.K.MaximalRed
+import Risch.GC.K.Sep
+import Risch.GC.K.SepCert
+import Risch.GC.C5c.Defs
+import Risch.GC.C5c.RedInst
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
@@ -1322,6 +1326,7 @@ import Risch.Analytic.Coverage2
 import Risch.Analytic.Coverage2P
 import Risch.Analytic.Rioboo
 import Risch.Analytic.FloorForm
+import Risch.Analytic.Improper
 import Risch.Analytic.RiobooCheck
 import Risch.Analytic.Coverage2b
 import Risch.Analytic.Coverage3

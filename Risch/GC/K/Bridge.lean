@@ -1,4 +1,5 @@
 import Risch.GC.K.DivDefs
+import Risch.GC.K.Sep
 
 /-!
 # Divisors: the valuation bridge (ADR 0029, stage G3a)
@@ -15,14 +16,14 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open IsDedekindDomain Polynomial CompPoly
 
 section General
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {R : Type} [Field R]
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {R : Type} [Field R]
   {ε : FF C →+* LaurentSeries R}
 
 /-- Two ideals with the same valuation identity are equal (the case `k = 1`). -/
@@ -97,7 +98,7 @@ end General
 
 section Witness
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {w : (PlaceWK K W)}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {w : (PlaceWK K W)}
   [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
 
@@ -120,7 +121,7 @@ end Witness
 
 section Fibre
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K}
 
 lemma getD_eq_get (fw : (FibreWK K W)) (i : Fin fw.places.length) : fw.places.getD i default = fw.places.get i := by
   simp [List.getD_eq_getElem?_getD]

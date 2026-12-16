@@ -1,4 +1,5 @@
 import Risch.GC.K.Fibre
+import Risch.GC.K.Sep
 
 /-!
 # K0-2b: divisors over `Kc`, the Mathlib side (ADR 0057 A.6; ADR 0029 G3-D1–D11, G4-D12)
@@ -14,14 +15,14 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open CompPoly IsDedekindDomain
 
 section Divisors
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 instance factAtInf : Fact (Irreducible C.atInf.toPolyK) := ⟨irreducible_atInf C⟩
 
@@ -30,7 +31,7 @@ instance instFractionOC : IsFractionRing (OC C) (FF C) :=
 
 /-- **G3-D1.** S5's isomorphism `FF C ≃ FF C.atInf` (`x ↦ 1/t`, `y ↦ w/t^E`), fixed. It is unique
 (`phiInf_unique`): a ring hom out of `FF C` is determined by the images of `x` and `y`. -/
-noncomputable def phiInf : FF C ≃+* FF C.atInf := Classical.choose (atInf_equiv (C := C))
+noncomputable def phiInf : FF C ≃+* FF C.atInf := Classical.choose (atInf_equiv_any C)
 
 /-- **G3-D2.** The places of `FF C`: the height-one primes of `OC C` (finite places) and those of
 `OC C.atInf` over `t = 0` (infinite places). -/
@@ -72,7 +73,7 @@ end Divisors
 
 section Witnessed
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 /-- **G3-D8.** `P` is the place of the witness `w`: some expansion with `w`'s data (S6) has
 valuation `P` (S7). By S8/S9 each checked witness has exactly one such `P`. -/
@@ -93,7 +94,7 @@ end Witnessed
 
 section Basis
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 /-- The certified elements `vⱼ = δ⁻¹ Σₖ N[k][j] bₖ`. -/
 noncomputable def vElem (B : OrderBasis K) (s : (WSuppK K W)) (lc : LCert K) (j : ℕ) : FF C :=
@@ -111,7 +112,7 @@ end Basis
 
 section AElem
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 /-- The element `a = δₐ⁻¹ Σ uₖ bₖ` of a principal-divisor certificate. -/
 noncomputable def aElem (B : OrderBasis K) (s : (WSuppK K W)) (pc : PCert K) : FF C :=

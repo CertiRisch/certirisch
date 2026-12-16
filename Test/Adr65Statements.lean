@@ -622,4 +622,107 @@ example : @taylorC = fun (n : ℕ) (mc : MaxCert ℚ) (xA : ℚ) (a : List ℚ) 
 
 end C5b
 
+/-! ## C5c-1 (ADR 0065 §19, D-C5c-1 to D-C5c-3; for the lead's sign-off)
+
+L0 and the reduced curve's instances, as statements; the C5c definitions named in `torsion_iff_red_C`'s draft text
+(§19.7), as body pins (`rfl` against verbatim copies; the body-pinning rule, §18.17). -/
+
+section C5c1
+
+open Risch Risch.GC Risch.GC.C5 Risch.GC.C5c CompPoly IsDedekindDomain
+
+-- L0 (§19.3): a passing `checkMax` gives separability, in any characteristic
+theorem isSeparable_of_checkMax {K : Type} [Field K] [DecidableEq K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (B : OrderBasis K) (c : MaxCert K) (h : checkMax C B c = true) : Algebra.IsSeparable (RatFunc K) (FF C) := by
+  exact _root_.Risch.GC.K.isSeparable_of_checkMax C B c h
+
+example : type_of% @isSeparable_of_checkMax = type_of% @_root_.Risch.GC.K.isSeparable_of_checkMax := rfl
+#same_binders isSeparable_of_checkMax _root_.Risch.GC.K.isSeparable_of_checkMax
+
+-- the reduced curve's instances from `goodRedC` (§19.5)
+theorem fact_redCurve (p : ℕ) [Fact p.Prime] (C : Curve ℚ) {B Bi : OrderBasis ℚ} {mc mci : MaxCert ℚ} {δ : List ℤ}
+    (h : goodRedC p C B mc Bi mci δ = true) : Irreducible (redCurve p C).toPolyK := by
+  exact _root_.Risch.GC.C5c.fact_redCurve p C h
+
+example : type_of% @fact_redCurve = type_of% @_root_.Risch.GC.C5c.fact_redCurve := rfl
+#same_binders fact_redCurve _root_.Risch.GC.C5c.fact_redCurve
+
+theorem sep_redCurve (p : ℕ) [Fact p.Prime] (C : Curve ℚ) {B Bi : OrderBasis ℚ} {mc mci : MaxCert ℚ} {δ : List ℤ}
+    (h : goodRedC p C B mc Bi mci δ = true) [Fact (Irreducible (redCurve p C).toPolyK)] :
+    Algebra.IsSeparable (RatFunc (Kbar p)) (FF (redCurve p C)) := by
+  exact _root_.Risch.GC.C5c.sep_redCurve p C h
+
+example : type_of% @sep_redCurve = type_of% @_root_.Risch.GC.C5c.sep_redCurve := rfl
+#same_binders sep_redCurve _root_.Risch.GC.C5c.sep_redCurve
+
+-- C5c-D1 `Kbar`, `redCurve`, `redBasis`
+example : @Kbar = fun (p : ℕ) (_ : Fact p.Prime) => AlgebraicClosure (ZMod p) := rfl
+example : @instDecEqKbar = fun (p : ℕ) (_ : Fact p.Prime) => (Classical.decEq (AlgebraicClosure (ZMod p))) := rfl
+example : @redCurve = fun (p : ℕ) (_ : Fact p.Prime) (C : Curve ℚ) =>
+    match C5.redC p C with
+    | some C' => CM.mapC (algebraMap (ZMod p) (Kbar p)) C'
+    | none => default := rfl
+example : @redBasis = fun (p : ℕ) (_ : Fact p.Prime) (B : OrderBasis ℚ) =>
+    match C5.redB p B with
+    | some B' => CM.mapB (algebraMap (ZMod p) (Kbar p)) B'
+    | none => default := rfl
+
+-- C5c-D2 `placeDeg`, `Divisor.deg`
+example {F : Type} [Field F] [DecidableEq F] (C : Curve F) [Fact (Irreducible C.toPolyK)] (P : K.Place C) :
+    placeDeg C P = match P with
+      | .inl v => Module.finrank F (K.OC C ⧸ v.asIdeal)
+      | .inr w => Module.finrank F (K.OC C.atInf ⧸ w.1.asIdeal) := by
+  rcases P with v | w <;> rfl
+example {F : Type} [Field F] [DecidableEq F] (C : Curve F) [Fact (Irreducible C.toPolyK)] (D : K.Divisor C) :
+    Divisor.deg C D = D.sum fun P m => m * (placeDeg C P : ℤ) := rfl
+
+-- C5c-D3 `genusC`
+example : @genusC = fun (δ : List ℤ) => ((δ.drop 1).map fun d => (d - 1).toNat).sum := rfl
+
+-- C5c-D4 `redDiv` (with `factorsFin`, `factorsInf`, the lattices, `redIdeal`, `redIdealInf`, `redPlace`)
+open Classical in
+example {T : Type} [Field T] [DecidableEq T] (D : Curve T) [Fact (Irreducible D.toPolyK)]
+    [Algebra.IsSeparable (RatFunc T) (FF D)] (J : Ideal (K.OC D)) :
+    factorsFin D J = ((UniqueFactorizationMonoid.normalizedFactors J).map fun Q =>
+      if h : Q.IsPrime ∧ Q ≠ ⊥ then Finsupp.single (Sum.inl (⟨Q, h.1, h.2⟩ : HeightOneSpectrum (K.OC D))) (1 : ℤ)
+      else 0).sum := rfl
+open Classical in
+example {T : Type} [Field T] [DecidableEq T] (D : Curve T) [Fact (Irreducible D.toPolyK)]
+    [Algebra.IsSeparable (RatFunc T) (FF D)] (J : Ideal (K.OC D.atInf)) :
+    factorsInf D J = ((UniqueFactorizationMonoid.normalizedFactors J).map fun Q =>
+      if h : Q.IsPrime ∧ Q ≠ ⊥ ∧ algebraMap (Polynomial T) (K.OC D.atInf) Polynomial.X ∈ Q then
+        Finsupp.single (Sum.inr (⟨⟨Q, h.1, h.2.1⟩, h.2.2⟩ : K.InfPlace D)) (1 : ℤ)
+      else 0).sum := rfl
+
+section Red
+variable (p : ℕ) [Fact p.Prime] (C : Curve ℚ) [Fact (Irreducible C.toPolyK)] (B Bi : OrderBasis ℚ)
+  [Fact (Irreducible (redCurve p C).toPolyK)] [Algebra.IsSeparable (RatFunc (Kbar p)) (FF (redCurve p C))]
+
+example (c : Fin C.n → Polynomial ℤ) : latQ C B c =
+    ∑ i, algebraMap (Polynomial ℚ) (FF C) (Polynomial.mapRingHom (Int.castRingHom ℚ) (c i)) * B.elemR C i := rfl
+example (c : Fin C.n → Polynomial ℤ) : latK p C B c =
+    ∑ i : Fin C.n, if h : (i : ℕ) < (redCurve p C).n then
+      algebraMap (Polynomial (Kbar p)) (FF (redCurve p C)) (Polynomial.mapRingHom (Int.castRingHom (Kbar p)) (c i)) *
+        (redBasis p B).elemR (redCurve p C) ⟨i, h⟩ else 0 := rfl
+example (c : Fin C.atInf.n → Polynomial ℤ) : latQi C Bi c =
+    ∑ i, algebraMap (Polynomial ℚ) (FF C.atInf) (Polynomial.mapRingHom (Int.castRingHom ℚ) (c i)) *
+      Bi.elemR C.atInf i := rfl
+example (c : Fin C.atInf.n → Polynomial ℤ) : latKi p C Bi c =
+    ∑ i : Fin C.atInf.n, if h : (i : ℕ) < (redCurve p C).atInf.n then
+      algebraMap (Polynomial (Kbar p)) (FF (redCurve p C).atInf)
+        (Polynomial.mapRingHom (Int.castRingHom (Kbar p)) (c i)) *
+        (redBasis p Bi).elemR (redCurve p C).atInf ⟨i, h⟩ else 0 := rfl
+example (P : K.Place C) : redIdeal p C B P =
+    Ideal.span {u : K.OC (redCurve p C) | ∃ c, K.Place.val C P (latQ C B c) < 1 ∧
+      (u : FF (redCurve p C)) = latK p C B c} := rfl
+example (P : K.Place C) : redIdealInf p C Bi P =
+    Ideal.span {u : K.OC (redCurve p C).atInf | ∃ c, K.Place.val C P ((K.phiInf C).symm (latQi C Bi c)) < 1 ∧
+      (u : FF (redCurve p C).atInf) = latKi p C Bi c} := rfl
+example (P : K.Place C) : redPlace p C B Bi P =
+    factorsFin (redCurve p C) (redIdeal p C B P) + factorsInf (redCurve p C) (redIdealInf p C Bi P) := rfl
+example (E : K.Divisor C) : redDiv p C B Bi E = E.sum fun P m => m • redPlace p C B Bi P := rfl
+end Red
+
+end C5c1
+
 end Adr65Check

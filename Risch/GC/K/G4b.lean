@@ -1,4 +1,5 @@
 import Risch.GC.K.G4a
+import Risch.GC.K.Sep
 
 /-!
 # ADR 0029 stage G4b: reduced representatives (D-S7–D-S9)
@@ -23,7 +24,7 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open Polynomial CompPoly IsDedekindDomain
@@ -41,7 +42,7 @@ lemma le_exp_neg_one_of_lt_one {x : WithZero (Multiplicative ℤ)} (h : x < 1) :
 
 /-- **The residue lemma** (one Dedekind domain): at a rational prime, an element with `v(x) ≤ 1` is
 congruent to a rational constant. -/
-lemma residue_rat (D : Curve K) [Fact (Irreducible D.toPolyK)] (v : HeightOneSpectrum (OC D))
+lemma residue_rat (D : Curve K) [Fact (Irreducible D.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF D)] (v : HeightOneSpectrum (OC D))
     (hrat : ∀ z : OC D, ∃ q : K, z - algebraMap (Polynomial K) (OC D) (Polynomial.C q) ∈ v.asIdeal)
     (x : FF D) (hx : v.valuation (FF D) x ≤ 1) :
     ∃ q : K, v.valuation (FF D) (x - algebraMap K (FF D) q) < 1 := by
@@ -61,7 +62,7 @@ lemma residue_rat (D : Curve K) [Fact (Irreducible D.toPolyK)] (v : HeightOneSpe
   rw [Valuation.map_neg]
   simpa using hr
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 lemma phiInf_rat (q : K) : phiInf C (algebraMap K (FF C) q) = algebraMap K (FF C.atInf) q :=
   phiInf_const C q
@@ -95,7 +96,7 @@ end Val
 
 section Reduce
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)]
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 /-- **Transport.** `F = G + (a)` maps `L(F)` into `L(G)` by `z ↦ z·a`. -/
 lemma mul_mem_of_rel {F G : Divisor C} {a z : FF C} (ha : PrincipalRel C F G a) (hz : z ∈ LSpace C F) :
@@ -169,7 +170,7 @@ end Reduce
 
 section Unique
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 /-- One half of the comparison of `r`: `r₁ > r₂` is impossible. -/
 lemma not_lt_of_rel {A : Place C} {F₁ F₂ : Divisor C} (h₁ : IsReducedAlong C A F₁) (h₂ : IsReducedAlong C A F₂)
@@ -268,7 +269,7 @@ section Rational
 
 /-- At a checked place with `deg μ = 1`, every integral element is congruent to a rational constant:
 the constant coefficient of its expansion lies in `K(θ) = K`. -/
-lemma rational_of_deg_one {D : Curve K} [Fact (Irreducible D.toPolyK)] {w : (PlaceWK K W)}
+lemma rational_of_deg_one {D : Curve K} [Fact (Irreducible D.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF D)] {w : (PlaceWK K W)}
     [Fact (Irreducible (CPolynomial.toPoly w.μ))] (hμm : (CPolynomial.toPoly w.μ).Monic)
     (hdeg : (CPolynomial.toPoly w.μ).natDegree = 1)
     {ε : FF D →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion D w (RingEquiv.refl _) ε)
@@ -312,7 +313,7 @@ end Rational
 
 section Red
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
   {mci : MaxCert K} {s : (WSuppK K W)} {m : Mults}
 
 lemma checkMults_of_spec (h1 : m.fin.length = s.fins.length)
@@ -459,7 +460,7 @@ end Red
 
 section Check
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 variable (S) in
 /-- **D-S7 (G4b).** A passing reduction certificate: the divisor is maximally reduced along the
