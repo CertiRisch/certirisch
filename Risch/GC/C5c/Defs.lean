@@ -112,9 +112,16 @@ noncomputable def redIdeal (P : K.Place C) : Ideal (K.OC Cb) :=
 noncomputable def redIdealInf (P : K.Place C) : Ideal (K.OC (Cb).atInf) :=
   Ideal.span {u | ∃ c, K.Place.val C P ((K.phiInf C).symm (latQi C Bi c)) < 1 ∧ (u : FF (Cb).atInf) = latKi p C Bi c}
 
-/-- **C5c-D4.** The reduction of a place: its factors in the affine chart plus those over `t = 0` at infinity. -/
+open Classical in
+/-- **C5c-D4 (amended, §19.21).** The reduction of a place, read in the charts that contain it: a finite place in the
+affine chart, plus its factors over `t = 0` in the chart at infinity unless `x` vanishes there; a place at infinity
+in the chart at infinity only. -/
 noncomputable def redPlace (P : K.Place C) : K.Divisor Cb :=
-  factorsFin Cb (redIdeal p C B P) + factorsInf Cb (redIdealInf p C Bi P)
+  match P with
+  | .inl v => factorsFin Cb (redIdeal p C B (.inl v)) +
+      if algebraMap (Polynomial ℚ) (K.OC C) Polynomial.X ∈ v.asIdeal then 0
+      else factorsInf Cb (redIdealInf p C Bi (.inl v))
+  | .inr w => factorsInf Cb (redIdealInf p C Bi (.inr w))
 
 /-- **C5c-D4.** The reduction of a divisor, extended linearly (D-C5c-2 (a)). -/
 noncomputable def redDiv (E : K.Divisor C) : K.Divisor Cb := E.sum fun P m => m • redPlace p C B Bi P
