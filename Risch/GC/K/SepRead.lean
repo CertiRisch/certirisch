@@ -17,7 +17,7 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
+variable {K : Type} [Field K] [DecidableEq K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 open CompPoly Polynomial
 

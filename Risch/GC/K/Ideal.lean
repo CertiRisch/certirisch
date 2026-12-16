@@ -19,7 +19,7 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
+variable {K : Type} [Field K] [DecidableEq K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open CompPoly Polynomial
@@ -70,7 +70,7 @@ lemma ev2_pi {π : (Poly K)} (hμ : (CPolynomial.toPoly w.μ).Monic)
   exact h.symm
 
 /-- `π′(α) ≠ 0`: `π` is irreducible over `K`, hence separable. -/
-lemma ev2_derivative_ne [Nontrivial (Kμ w.μ)] {π : (Poly K)} (hirr : Irreducible (CPolynomial.toPoly π))
+lemma ev2_derivative_ne [PerfectField K] [Nontrivial (Kμ w.μ)] {π : (Poly K)} (hirr : Irreducible (CPolynomial.toPoly π))
     (h0 : ev2 w (CPolynomial.toPoly π) = 0) : ev2 w (derivative (CPolynomial.toPoly π)) ≠ 0 := by
   obtain ⟨a, b, hab⟩ := PerfectField.separable_of_irreducible hirr
   have := congrArg (ev2 w) hab
