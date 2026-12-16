@@ -410,4 +410,128 @@ theorem sign_at {inp : HypInput} {e : Expr} (hsib : SibHyp inp e) {t : ℝ}
     have hy : y = -mk (t : ℂ) Y hYa.meromorphicAt := by linear_combination h
     exact (germ_src hYg.neg inp.src).eventuallyEq (by rw [← hy]; exact hysrc)
 
+/-! ## A family's log form, as a function of `(t, y)` -/
+
+/-- A family's log form `V(t, y)` and terms `(cᵢ, Uᵢ(t, y))`: rational in `(t, y)` (meromorphic compositions),
+with the family's identity and `hnz` along every branch `Y` of `y² = P` (A6e's `*_hid`, `*_hnz`). -/
+structure FamOK (inp : HypInput) (VΦ : ℂ → ℂ → ℂ) (TΦ : List (ℂ × (ℂ → ℂ → ℂ))) : Prop where
+  hVm : ∀ {G H : ℂ → ℂ} {z : ℂ}, MeromorphicAt G z → MeromorphicAt H z →
+    MeromorphicAt (fun w => VΦ (G w) (H w)) z
+  hTm : ∀ cu ∈ TΦ, ∀ {G H : ℂ → ℂ} {z : ℂ}, MeromorphicAt G z → MeromorphicAt H z →
+    MeromorphicAt (fun w => cu.2 (G w) (H w)) z
+  hid : ∀ (Y : ℂ → ℂ) (t : ℂ), AnalyticAt ℂ Y t → (∀ᶠ w in 𝓝 t, Y w ^ 2 = lvlFn inp.P w) →
+    hypSrcFn inp Y =ᶠ[𝓝[≠] t] rhsLF (fun w => VΦ w (Y w)) (TΦ.map fun cu => (cu.1, fun w => cu.2 w (Y w)))
+  hnz : ∀ (Y : ℂ → ℂ) (t : ℂ), AnalyticAt ℂ Y t → (∀ᶠ w in 𝓝 t, Y w ^ 2 = lvlFn inp.P w) →
+    ∀ cu ∈ TΦ, ∃ᶠ w in 𝓝[≠] t, cu.2 w (Y w) ≠ 0
+
+/-- The log form read in `x` along `W`. -/
+noncomputable def VxOf (q : ℚ) (P : Lvl 0) (VΦ : ℂ → ℂ → ℂ) (W : ℂ → ℂ) (z : ℂ) : ℂ :=
+  VΦ (tauq q z) (yX q P W z)
+
+noncomputable def TxOf (q : ℚ) (P : Lvl 0) (TΦ : List (ℂ × (ℂ → ℂ → ℂ))) (W : ℂ → ℂ) : LTerms :=
+  TΦ.map fun cu => (cu.1, fun z => cu.2 (tauq q z) (yX q P W z))
+
+theorem yX_neg (q : ℚ) (P : Lvl 0) (W : ℂ → ℂ) : yX q P (fun z => -W z) = fun z => -yX q P W z := by
+  funext z; simp [yX, neg_div]
+
+/-- A meromorphic function frequently nonzero on a punctured neighbourhood is eventually nonzero there. -/
+theorem ev_ne_of_freq {f : ℂ → ℂ} {z : ℂ} (hf : MeromorphicAt f z) (h : ∃ᶠ w in 𝓝[≠] z, f w ≠ 0) :
+    ∀ᶠ w in 𝓝[≠] z, f w ≠ 0 := by
+  rcases hf.eventually_eq_zero_or_eventually_ne_zero with h0 | hne
+  · exact absurd (h0.and_frequently h) (by simp)
+  · exact hne
+
+/-- **The non-chart step.** At a real `x` with `cos(qx/2) ≠ 0`, for a branch `W` of the homogenized radicand
+near `x`: `e`'s reading is the `x`-level log form's derivative along `W` or along `−W` (punctured), and the
+terms along `W` are nonzero on a punctured neighbourhood. -/
+theorem nonchart_step (e : ExprK QI) (p : TrigProblem) (hp : toTrig e = some p) {inp : HypInput}
+    (hsib : SibHyp inp p.et) {VΦ : ℂ → ℂ → ℂ} {TΦ : List (ℂ × (ℂ → ℂ → ℂ))} (hF : FamOK inp VΦ TΦ)
+    (hpoly : ∀ z, lvlFn inp.P z = AC1.polyQ (numQ inp.P) z) (hEven : Even (radDeg inp.P)) {x : ℝ}
+    (L : ExprK QI → ℂ → ℂ) (D : ExpDomain (x : ℂ)) (hk : KHypsK e x L D)
+    (hcos : Real.cos (p.q * x / 2) ≠ 0)
+    (hcond : ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hbr : ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) {W : ℂ → ℂ} (hWa : AnalyticAt ℂ W x)
+    (hW2 : ∀ᶠ z in 𝓝 (x : ℂ), W z ^ 2 = homRad p.q (numQ inp.P) z) :
+    (cvalL L e =ᶠ[𝓝[≠] (x : ℂ)] rhsLF (VxOf p.q inp.P VΦ W) (TxOf p.q inp.P TΦ W) ∨
+      cvalL L e =ᶠ[𝓝[≠] (x : ℂ)]
+        rhsLF (VxOf p.q inp.P VΦ fun z => -W z) (TxOf p.q inp.P TΦ fun z => -W z)) ∧
+    ∀ cu ∈ TΦ, ∀ᶠ z in 𝓝[≠] (x : ℂ), cu.2 (tauq p.q z) (yX p.q inp.P W z) ≠ 0 := by
+  have hq := toTrig_q_ne_zero hp hk
+  obtain ⟨g, hgA, hgx, hgτ, hτg⟩ := tauq_local_inv hq hcos
+  obtain ⟨hτA, hτv, -⟩ := tauq_real p.q hcos
+  have hτt := tendsto_tauq hq hcos
+  set t₀ : ℝ := Real.tan (p.q * x / 2) with ht₀
+  set k := radDeg inp.P / 2 with hk2
+  have hdk : (numQ inp.P).natDegree = 2 * k := by
+    rw [← radDeg_eq, hk2]; exact (Nat.two_mul_div_two_of_even hEven).symm
+  have hcx : Complex.cos (p.q * (x : ℂ) / 2) ≠ 0 := by
+    rw [show (p.q : ℂ) * (x : ℂ) / 2 = ((p.q * x / 2 : ℝ) : ℂ) by push_cast; ring, ← Complex.ofReal_cos]
+    exact_mod_cast hcos
+  have hcosA : ∀ z : ℂ, AnalyticAt ℂ (fun w : ℂ => Complex.cos (p.q * w / 2)) z := fun z =>
+    Complex.analyticAt_cos.comp ((analyticAt_const.mul analyticAt_id).div_const)
+  have hgt : Tendsto g (𝓝 (tauq p.q x)) (𝓝 (x : ℂ)) := by
+    have := hgA.continuousAt.tendsto; rwa [hgx] at this
+  have hcz : ∀ᶠ z in 𝓝 (x : ℂ), Complex.cos (p.q * z / 2) ≠ 0 := (hcosA x).continuousAt.eventually_ne hcx
+  -- the `t`-level branch read from a branch `W'` near `x`
+  have key : ∀ W' : ℂ → ℂ, AnalyticAt ℂ W' x → (∀ᶠ z in 𝓝 (x : ℂ), W' z ^ 2 = homRad p.q (numQ inp.P) z) →
+      AnalyticAt ℂ (fun t => yX p.q inp.P W' (g t)) (tauq p.q x) ∧
+      (∀ᶠ t in 𝓝 (tauq p.q x), (yX p.q inp.P W' (g t)) ^ 2 = lvlFn inp.P t) ∧
+      (fun z => yX p.q inp.P W' (g (tauq p.q z))) =ᶠ[𝓝 (x : ℂ)] yX p.q inp.P W' := by
+    intro W' hWa' hW2'
+    have hyA : AnalyticAt ℂ (yX p.q inp.P W') x :=
+      hWa'.div ((hcosA x).pow k) (pow_ne_zero _ hcx)
+    refine ⟨(show AnalyticAt ℂ (yX p.q inp.P W') (g (tauq p.q x)) by rw [hgx]; exact hyA).comp hgA, ?_, ?_⟩
+    · filter_upwards [hgt.eventually hW2', hgt.eventually hcz, hτg] with t h1 h2 h3
+      simp only [yX, ← hk2]
+      rw [div_pow, h1, homRad_eq _ _ h2, h3, hpoly, hdk, ← pow_mul, mul_comm k 2]
+      field_simp
+    · filter_upwards [hgτ] with z hz
+      rw [hz]
+  -- a sign for `W'` gives the identity
+  have plus : ∀ W' : ℂ → ℂ, AnalyticAt ℂ W' x → (∀ᶠ z in 𝓝 (x : ℂ), W' z ^ 2 = homRad p.q (numQ inp.P) z) →
+      hypSrcFn inp (fun t => yX p.q inp.P W' (g t)) =ᶠ[𝓝[≠] (t₀ : ℂ)] cval (toK p.et) →
+      cvalL L e =ᶠ[𝓝[≠] (x : ℂ)] rhsLF (VxOf p.q inp.P VΦ W') (TxOf p.q inp.P TΦ W') := by
+    intro W' hWa' hW2' hsgn
+    obtain ⟨hYa, hY2, hYτ⟩ := key W' hWa' hW2'
+    set Y := fun t => yX p.q inp.P W' (g t) with hY
+    have hidt := hF.hid Y _ hYa hY2
+    rw [hτv] at hidt
+    have hct : ∀ᶠ z in 𝓝[≠] (x : ℂ), cval (toK p.et) (tauq p.q z) =
+        rhsLF (fun w => VΦ w (Y w)) (TΦ.map fun cu => (cu.1, fun w => cu.2 w (Y w))) (tauq p.q z) := by
+      rw [hτv] at hτt
+      exact hτt.eventually (hsgn.symm.trans hidt)
+    have hpull := rhs_pull hq hcos (Vt := fun w => VΦ w (Y w))
+      (Tt := TΦ.map fun cu => (cu.1, fun w => cu.2 w (Y w))) (Vx := VxOf p.q inp.P VΦ W')
+      (Tx := TxOf p.q inp.P TΦ W') (hF.hVm (MeromorphicAt.id _) hYa.meromorphicAt)
+      (fun cu hcu => by
+        obtain ⟨cu', hcu', rfl⟩ := List.mem_map.1 hcu
+        exact hF.hTm cu' hcu' (MeromorphicAt.id _) hYa.meromorphicAt)
+      (by filter_upwards [hYτ] with z hz; simp only [VxOf, Function.comp_apply, hY]; rw [hz])
+      (by
+        refine List.forall₂_map_left_iff.2 (List.forall₂_map_right_iff.2 (List.forall₂_same.2 fun cu _ => ?_))
+        refine ⟨rfl, ?_⟩
+        filter_upwards [hYτ] with z hz
+        simp only [Function.comp_apply, hY]; rw [hz])
+    filter_upwards [nhdsWithin_le_nhds (trig_pullback_gen e p hp L D hk hcos hcond hbr), hct, hpull]
+      with z h1 h2 h3
+    rw [h1, h2, h3]
+  obtain ⟨hYa, hY2, hYτ⟩ := key W hWa hW2
+  have hYa' : AnalyticAt ℂ (fun t => yX p.q inp.P W (g t)) (t₀ : ℂ) := by rw [← hτv]; exact hYa
+  have hY2' : ∀ᶠ t in 𝓝 (t₀ : ℂ), (yX p.q inp.P W (g t)) ^ 2 = lvlFn inp.P t := by rw [← hτv]; exact hY2
+  have hW2n : ∀ᶠ z in 𝓝 (x : ℂ), (fun z => -W z) z ^ 2 = homRad p.q (numQ inp.P) z :=
+    hW2.mono fun z hz => by simp only [neg_sq]; exact hz
+  refine ⟨?_, fun cu hcu => ?_⟩
+  · rcases sign_at hsib hcond hYa' hY2' with h | h
+    · exact .inl (plus W hWa hW2 h)
+    · refine .inr (plus _ hWa.neg hW2n ?_)
+      have : (fun t => yX p.q inp.P (fun z => -W z) (g t)) = fun t => -yX p.q inp.P W (g t) := by
+        rw [yX_neg]
+      rw [this]; exact h
+  · have hm := hF.hTm cu hcu (MeromorphicAt.id (tauq p.q x)) hYa.meromorphicAt
+    have hev := ev_ne_of_freq hm (hF.hnz _ _ hYa hY2 cu hcu)
+    filter_upwards [hτt.eventually hev, nhdsWithin_le_nhds hYτ] with z h1 h2
+    simp only [id] at h1
+    rw [h2] at h1
+    exact h1
+
 end Risch.Analytic.A6d2
