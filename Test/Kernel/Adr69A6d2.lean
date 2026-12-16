@@ -5,7 +5,7 @@ import Risch.Analytic.TrigRoutedX
 * **2b, HypK:** `Sin[x]/Sqrt[1 + Sin[x]^2]` (`P = t⁴ + 6t² + 1`) on `I = ℝ`, every chart point `x = π + 2πm`
   crossed;
 * **2b, HypB:** `Cos[x]/Sqrt[4 - Cos[x]^2]` (`P = 3t⁴ + 10t² + 3`) on `I = ℝ`;
-* **2a, Hyp:** `Cos[x]^3*Sqrt[Sin[x]]` (`P = 2t³ + 2t`, odd) on `I = (0, π)`, a whole real domain component.
+* **2a, Hyp:** in `Test/Kernel/Adr69A6d2Hyp.lean` (`Sqrt[Cos[x]]*Sin[x]` on `(−π/2, π/2)`; split for memory).
 
 Each test applies the headline to the route output with every hypothesis discharged: `KHypsK` and **`hbr`** at
 every point of `I` for the principal branch (`khyps_prin`; the lead's non-vacuity requirement, §22.11), `e_t`'s real
@@ -344,108 +344,15 @@ theorem path_hypB (pr : Producers) (pr2 : Producers2) (p : TrigProblem) (hp : to
     (fun x _ => (hyps_eB x).2)
   rwa [hlit] at this
 
-/-! ## 2a, Hyp: `Cos[x]^3*Sqrt[Sin[x]]` on `(0, π)` -/
+/-! ## Control (§22.7 item 2): odd degree is refused by A6d-2b -/
 
-def eA : EK := .mul (.zpow cosE 3) (.exp (.mul (qK (1/2)) (.log sinE)))
-
-theorem eA_corpus : eA = (.mul (.zpow (.mul (.add (.exp (.mul iK xK)) (.exp (.neg (.mul iK xK)))) (.inv (qK (2))))
-    (3)) (.exp (.mul (qK (1/2)) (.log (.mul (.add (.exp (.mul iK xK)) (.neg (.exp (.neg (.mul iK xK)))))
-    (.inv (.mul (qK (2)) iK))))))) := rfl
-
-def etA : Expr := etE [-2, 0, 6, 0, -6, 0, 2] [1, 0, 4, 0, 6, 0, 4, 0, 1] (1/2) [2, 0] [1, 0, 1]
+/-- `Cos[x]^3*Sqrt[Sin[x]]`'s normalized radicand (`corpus/route_norm_results.json`, entry `4.1.0 …m:398`). -/
 def PA : Lvl 0 := 2 * X ^ 3 + 2 * X
 
-def ctlA : Bool := match toTrig eA with
-  | none => false
-  | some p => decide (p.q = 1) && decide (p.et = etA)
-
-theorem ctlA_ok : ctlA = true := by decide +kernel
-theorem condsA_ok : condsOK [-2, 0, 6, 0, -6, 0, 2] [1, 0, 4, 0, 6, 0, 4, 0, 1] (1/2) [2, 0] [1, 0, 1] = true := by
-  decide +kernel
-theorem subA_ok : subOK eA sinE (1/2) = true := by decide +kernel
-theorem nzA_ok : eA.conditions.all (fun c => match c with
-    | .nonzero a => decide (a = qK 2) || decide (a = .mul (qK 2) iK) | _ => true) = true := by decide +kernel
-theorem logAA_mem : ExprK.log sinE ∈ eA.subterms := by decide +kernel
 theorem radDeg_PA : radDeg PA = 3 := by rw [radDeg_eq, ← pdeg_eq]; decide +kernel
-theorem isPoly_PA : isPoly PA = true := by decide +kernel
-theorem coeffs_PA : (pcoeff PA 0, pcoeff PA 1, pcoeff PA 2, pcoeff PA 3) = (0, 2, 0, 2) := by decide +kernel
 
-theorem toTrig_eA : ∃ p, toTrig eA = some p ∧ p.q = 1 ∧ p.et = etA := by
-  have h := ctlA_ok
-  unfold ctlA at h
-  split at h
-  · exact absurd h (by simp)
-  · rename_i p hp
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-    exact ⟨p, hp, h.1, h.2⟩
-
-theorem lvlFn_PA : lvlFn PA = fun z => 2 * z ^ 3 + 2 * z := by
-  funext z
-  rw [lvlFn_coeffs isPoly_PA radDeg_PA]
-  have hc := coeffs_PA
-  simp only [Prod.mk.injEq] at hc
-  obtain ⟨h0, h1, h2, h3⟩ := hc
-  simp [Finset.sum_range_succ, h0, h1, h2, h3]
-  ring
-
-theorem hyps_eA {x : ℝ} (hx : x ∈ Set.Ioo 0 Real.pi) :
-    KHypsK eA x Lprin (cSDom x) ∧ ∀ a, ExprK.log a ∈ eA.subterms → (Lprin a x).im = 0 := by
-  have hs : ∀ t : ℝ, cval sinE t = (Real.sin t : ℂ) := fun t => by rw [cval_sinE, Complex.ofReal_sin]
-  refine khyps_of_subOK subA_ok x (analytic_sinE _) ?_ ?_ logAA_mem ?_
-  · rw [hs, Complex.ofReal_re]; exact Real.sin_pos_of_pos_of_lt_pi hx.1 hx.2
-  · exact Eventually.of_forall fun t => by rw [hs, Complex.ofReal_im]
-  · intro a ha
-    have := List.all_eq_true.1 nzA_ok _ ha
-    simp only [Bool.or_eq_true, decide_eq_true_eq] at this
-    rcases this with rfl | rfl
-    · simp [cval, qK, σC_q]
-    · simp [cval, qK, iK, σC_q, σC_ι]
-
-theorem cond_etA {t : ℝ} (ht : 0 < t) : ∀ cd ∈ etA.conditions, cd.RealHoldsAt t := by
-  have hD : realValAt t (polyH [1, 0, 4, 0, 6, 0, 4, 0, 1]) = (t ^ 2 + 1) ^ 4 := by
-    rw [realValAt_polyH]; simp; ring
-  have hd : realValAt t (polyH [1, 0, 1]) = t ^ 2 + 1 := by
-    rw [realValAt_polyH]; simp; ring
-  have hN : realValAt t (polyH [2, 0]) = 2 * t := by
-    rw [realValAt_polyH]; simp
-  refine etE_cond condsA_ok (by rw [hD]; positivity) (by rw [hd]; positivity) ?_
-  show 0 < realValAt t (polyH [2, 0]) * (realValAt t (polyH [1, 0, 1]))⁻¹
-  rw [hN, hd]
-  positivity
-
-/-- **Path test, 2a Hyp** (`Cos[x]^3*Sqrt[Sin[x]]`, odd degree, `I = (0, π)`: the real domain component between the
-chart points `−π` and `π`; stand-ins as recorded). -/
-theorem path_hyp (pr : Producers) (pr2 : Producers2) (p : TrigProblem) (hp : toTrig eA = some p)
-    (pE : XYProblem) (hpE : toXY p.et = some pE) (nq : NormProblem) (hq : normXY pE = some nq) (s : HypStored)
-    (r : HypResult (nq.q.toHyp s)) (hr : routeExpr3 pr pr2 p.et = .hyp pE hpE nq hq s r)
-    {f : HypFull (nq.q.toHyp s)} (hf : r.fullCert = some f) (hlit : (nq.q.toHyp s).P = PA) :
-    ∃ Y : ℂ → ℂ, HypAlong PA ((fun x => Real.tan (p.q * x / 2)) '' Set.Ioo 0 Real.pi) Y ∧
-      FormB (Set.Ioo 0 Real.pi) (cvalL Lprin eA) (hypV f Y ∘ tauq p.q) (termsX p.q (hypTerms f)) := by
-  obtain ⟨p', hp', hq1, het⟩ := toTrig_eA
-  rw [hp] at hp'; cases hp'
-  have hhalf : ∀ x ∈ Set.Ioo 0 Real.pi, (p.q : ℝ) * x / 2 ∈ Set.Ioo 0 (Real.pi / 2) := by
-    intro x hx; rw [hq1]; push_cast
-    exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
-  have htan : ∀ x ∈ Set.Ioo 0 Real.pi, 0 < Real.tan (p.q * x / 2) := fun x hx =>
-    Real.tan_pos_of_pos_of_lt_pi_div_two (hhalf x hx).1 (hhalf x hx).2
-  have := trig_hyp_formB pr pr2 eA p hp pE hpE nq hq s r hr hf isOpen_Ioo isPreconnected_Ioo
-    Lprin (fun x => cSDom x) (fun x hx => (hyps_eA hx).1)
-    (fun x hx => (Real.cos_pos_of_mem_Ioo ⟨by linarith [(hhalf x hx).1, Real.pi_pos],
-      (hhalf x hx).2⟩).ne')
-    (fun x hx => by rw [het]; exact cond_etA (htan x hx))
-    (fun x hx => by
-      rw [hlit, lvlFn_PA]
-      beta_reduce
-      have : 2 * ((Real.tan (p.q * x / 2) : ℝ) : ℂ) ^ 3 + 2 * ((Real.tan (p.q * x / 2) : ℝ) : ℂ) =
-          ((2 * Real.tan (p.q * x / 2) ^ 3 + 2 * Real.tan (p.q * x / 2) : ℝ) : ℂ) := by push_cast; ring
-      rw [this, Complex.ofReal_ne_zero]
-      have := htan x hx
-      positivity)
-    (fun x hx => (hyps_eA hx).2)
-  rwa [hlit] at this
-
-/-- **Control (§22.7 item 2): odd degree is refused by A6d-2b.** `Cos[x]^3*Sqrt[Sin[x]]`'s radicand has odd degree,
-so `hEven` fails and the chart point `π` (a branch point, `√(sin x)` at `x = π`) cannot be crossed. -/
+/-- Its degree is odd, so `hEven` fails and A6d-2b does not apply: the chart point `π` is a branch point
+(`√(sin x)` at `x = π`). -/
 theorem odd_refused : ¬ Even (radDeg PA) := by rw [radDeg_PA]; decide
 
 end Risch.Analytic.KernelA6d2
