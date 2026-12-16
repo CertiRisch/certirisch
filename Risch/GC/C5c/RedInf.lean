@@ -326,6 +326,58 @@ lemma factorsInf_inr_apply {T : Type} [Field T] [DecidableEq T] {D : Curve T} [F
       Multiset.count_cons, Function.comp_apply, hF Q (hpr Q (Multiset.mem_cons_self Q M))]
     split_ifs <;> push_cast <;> ring
 
+lemma atInf_n {K : Type} [Field K] [DecidableEq K] (D : Curve K) : D.atInf.n = D.n := rfl
+
+lemma redIdealInf_ne_bot (hA : AC.checkAccept C B mc Bi mci δ = true) (hg : goodRedC q C B mc Bi mci δ = true)
+    (Q : HeightOneSpectrum (K.OC C.atInf)) : redIdealInf q C Bi (placeOf C Q) ≠ ⊥ := by
+  classical
+  have hn : 0 < C.atInf.n := by rw [atInf_n]; exact n_pos_of_acceptF hA
+  have hnr : 0 < (Cb).atInf.n := by rw [atInf_n, redCurve_n q C hg]; exact n_pos_of_acceptF hA
+  obtain ⟨mc', mci', hA', -⟩ := red_cert_inf q hg
+  have hf' := KR.checkMaxAt_basis (accept_checkMaxAt_inf hA')
+  have hJ : (Q.asIdeal.under ℚ[X]).IsPrime := Ideal.IsPrime.under ℚ[X] Q.asIdeal
+  obtain ⟨f, hfJ, hfK⟩ := exists_primitive_mem q (Q.asIdeal.under ℚ[X]) (Ideal.under_ne_bot ℚ[X] Q.ne_bot)
+  let c : Fin C.atInf.n → ℤ[X] := fun i => if (i : ℕ) = 0 then f else 0
+  have hQ : latQi C Bi c = algebraMap ℚ[X] (FF C.atInf) (f.map (algebraMap ℤ ℚ)) * Bi.elemR C.atInf ⟨0, hn⟩ := by
+    rw [latQi, Finset.sum_eq_single ⟨0, hn⟩]
+    · simp only [c, if_pos rfl, Polynomial.coe_mapRingHom]; rfl
+    · intro i _ hi
+      have : (i : ℕ) ≠ 0 := fun h => hi (Fin.ext h)
+      simp only [c, if_neg this, map_zero, zero_mul]
+    · intro h; exact absurd (Finset.mem_univ _) h
+  have hK : latKi q C Bi c = algebraMap (Kbar q)[X] (FF (Cb).atInf) (Polynomial.mapRingHom (Int.castRingHom (Kbar q)) f) *
+      (redBasis q Bi).elemR (Cb).atInf ⟨0, hnr⟩ := by
+    rw [latKi, Finset.sum_eq_single ⟨0, hn⟩]
+    · rw [dif_pos hnr]; simp only [c, if_pos rfl]
+    · intro i _ hi
+      have : (i : ℕ) ≠ 0 := fun h => hi (Fin.ext h)
+      simp only [c, if_neg this, map_zero, zero_mul, dite_eq_ite, ite_self]
+    · intro h; exact absurd (Finset.mem_univ _) h
+  have hw0 : (redBasis q Bi).elemR (Cb).atInf ⟨0, hnr⟩ ≠ 0 := by
+    have hli := KR.bv_indepA hf'
+    rw [KR.bv_eq_elem hf'] at hli
+    exact hli.ne_zero _
+  have hK0 : latKi q C Bi c ≠ 0 := by
+    rw [hK]
+    exact mul_ne_zero ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective (Kbar q)[X] (FF (Cb).atInf))).2 hfK) hw0
+  intro hbot
+  have hKint : IsIntegral (Kbar q)[X] (latKi q C Bi c) := by
+    rw [hK]; exact isIntegral_algebraMap.mul (isIntegral_of_checkMaxAt (accept_checkMaxAt_inf hA') _)
+  have hmem : (⟨latKi q C Bi c, hKint⟩ : K.OC (Cb).atInf) ∈ redIdealInf q C Bi (placeOf C Q) := by
+    refine Submodule.subset_span ⟨c, ?_, rfl⟩
+    rw [val_placeOf, RingEquiv.apply_symm_apply]
+    have hB0 : IsIntegral ℚ[X] (Bi.elemR C.atInf ⟨0, hn⟩) := isIntegral_of_checkMaxAt (accept_checkMaxAt_inf hA) _
+    have hfQ : algebraMap ℚ[X] (K.OC C.atInf) (f.map (algebraMap ℤ ℚ)) ∈ Q.asIdeal := hfJ
+    have heq : (⟨latQi C Bi c, latQi_isIntegral hA c⟩ : K.OC C.atInf) =
+        algebraMap ℚ[X] (K.OC C.atInf) (f.map (algebraMap ℤ ℚ)) * ⟨_, hB0⟩ :=
+      Subtype.ext (by rw [Subalgebra.coe_mul]; exact hQ)
+    have : (⟨latQi C Bi c, latQi_isIntegral hA c⟩ : K.OC C.atInf) ∈ Q.asIdeal := by
+      rw [heq]; exact Q.asIdeal.mul_mem_right _ hfQ
+    have h2 := (Q.valuation_lt_one_iff_mem (K := FF C.atInf) _).2 this
+    exact h2
+  rw [hbot, Ideal.mem_bot] at hmem
+  exact hK0 (congrArg Subtype.val hmem)
+
 end S2
 
 end Risch.GC.C5c
