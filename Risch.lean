@@ -790,6 +790,7 @@ import Risch.GC.C5c.RedIneq
 import Risch.GC.C5c.ZqPID
 import Risch.GC.C5c.RedCorr
 import Risch.GC.C5c.RedInf
+import Risch.GC.C5c.RedCompat
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
