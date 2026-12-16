@@ -247,3 +247,12 @@ Counts are approximate where I said "and others". Repetitive "Not answered" outp
 
 `python3 scripts/extract_subagent_report.py <transcript> --compare notes/findings/2026-12-16-cli-corpus-check.md`
 printed: "notes/findings/2026-12-16-cli-corpus-check.md lines 81-221: identical to the agent's final message (141 lines)".
+
+## Run 6 (2026-12-16, `adr70-u3` after U3b, the wrapping policy and the tmux check)
+
+`scripts/cli_corpus_check.py .lake/build/bin/certirisch --jobs 6` (through `scripts/heavy_run.sh`): 320 inputs;
+168 integral, 50 notElementary, 100 notAnswered, 2 timeouts (the same verdicts as run 5); integral answers
+re-verified numerically: 161 ok, 7 skipped (a compact `Σ` left; one fewer than run 5, now written out by U3b);
+0 lints; 0 inputs with failures. The first attempt stopped in the harness itself: its reader of wrapped text took a
+line ending in an ellipsis (`1.0762...`) for the end of a sentence; `ended()` now treats a bare ellipsis as
+continuing, and the number reader drops trailing dots (two new controls).

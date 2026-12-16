@@ -1,0 +1,55 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-a6d2b/Risch/Analytic/TrigRouted.lean",
+  "/home/claude/scratch/wt-a6d2b/Risch/Analytic/TrigRoutedX.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-a6d2b/Test/Adr69A6d2.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 A6d-2-P without hcos",
+   "old": "    (hcos : Real.cos (p.q * x / 2) ≠ 0)\n    (hcond : ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))\n    (hbr : ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :\n    cvalL L e =ᶠ",
+   "new": "    (hcond : ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))\n    (hbr : ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :\n    cvalL L e =ᶠ"
+  },
+  {
+   "name": "P2 A6d-2-P without hbr (the §22.11 error)",
+   "old": "    (hbr : ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :\n    cvalL L e =ᶠ",
+   "new": "    :\n    cvalL L e =ᶠ"
+  },
+  {
+   "name": "P3 formBX_gen without hEven",
+   "old": "    (hpoly : isPoly inp.P = true) (hdeg : 0 < radDeg inp.P) (hEven : Even (radDeg inp.P)) {I : Set ℝ}",
+   "new": "    (hpoly : isPoly inp.P = true) (hdeg : 0 < radDeg inp.P) {I : Set ℝ}"
+  },
+  {
+   "name": "P4 yX with cos^{k+1}",
+   "old": "  W z / Complex.cos (q * z / 2) ^ (radDeg P / 2)\n",
+   "new": "  W z / Complex.cos (q * z / 2) ^ (radDeg P / 2 + 1)\n"
+  },
+  {
+   "name": "P5 HypAlongX with cos(qz) (tauq's q/2 swapped for q)",
+   "old": "∀ᶠ z in 𝓝[≠] (x : ℂ), W z ^ 2 = Complex.cos (q * z / 2) ^ radDeg P * lvlFn P (tauq q z)",
+   "new": "∀ᶠ z in 𝓝[≠] (x : ℂ), W z ^ 2 = Complex.cos (q * z) ^ radDeg P * lvlFn P (tauq q z)"
+  },
+  {
+   "name": "P6 formBX_gen's hP required at chart points too",
+   "old": "    (hP : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 → lvlFn inp.P (Real.tan (p.q * x / 2)) ≠ 0)\n    (hbr : ∀ x ∈ I, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :\n    ∃ W : ℂ → ℂ, HypAlongX p.q inp.P I W ∧\n      FormB I (cvalL L e) (VxOf",
+   "new": "    (hP : ∀ x ∈ I, lvlFn inp.P (Real.tan (p.q * x / 2)) ≠ 0)\n    (hbr : ∀ x ∈ I, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :\n    ∃ W : ℂ → ℂ, HypAlongX p.q inp.P I W ∧\n      FormB I (cvalL L e) (VxOf"
+  },
+  {
+   "name": "P7 termsX reading the terms in t",
+   "old": "noncomputable def termsX (q : ℚ) (T : LTerms) : LTerms := T.map fun cu => (cu.1, cu.2 ∘ tauq q)",
+   "new": "noncomputable def termsX (q : ℚ) (T : LTerms) : LTerms := T.map fun cu => (cu.1, cu.2)"
+  },
+  {
+   "name": "P8 HypAlongX on a full neighbourhood",
+   "old": "∀ᶠ z in 𝓝[≠] (x : ℂ), W z ^ 2 = Complex.cos (q * z / 2) ^ radDeg P * lvlFn P (tauq q z)",
+   "new": "∀ᶠ z in 𝓝 (x : ℂ), W z ^ 2 = Complex.cos (q * z / 2) ^ radDeg P * lvlFn P (tauq q z)"
+  }
+ ]
+}

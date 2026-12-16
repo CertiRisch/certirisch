@@ -1,0 +1,15 @@
+proofs sorried (rule 12): 75; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (4.5 s, peak 5977 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (5.9 s, peak 6124 MB)
+P1 A6d-2-P without hcos: 0 #guard failures, 4 other errors -> caught (proofs on)
+P2 A6d-2-P without hbr (the §22.11 error): 0 #guard failures, 4 other errors -> caught (proofs on)
+P3 formBX_gen without hEven: 0 #guard failures, 8 other errors -> caught (proofs on)
+P4 yX with cos^{k+1}: 0 #guard failures, 3 other errors -> caught (proofs on)
+P5 HypAlongX with cos(qz) (tauq's q/2 swapped for q): 0 #guard failures, 3 other errors -> caught (proofs on)
+P6 formBX_gen's hP required at chart points too: 0 #guard failures, 7 other errors -> caught (proofs on)
+P7 termsX reading the terms in t: 0 #guard failures, 5 other errors -> caught (proofs on)
+P8 HypAlongX on a full neighbourhood: 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 8 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0

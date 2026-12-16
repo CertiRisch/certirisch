@@ -10110,3 +10110,96 @@ The lead's rule (2026-12-10), verbatim:
   proposed for scheduling), (G) (not needed).
 - R-3.2.3-108 finishes, in 156 s and 212 s. It is too slow for `Test/` and is recorded above.
 - Open check (the lead): the array test's time on the next GitHub CI run, after the bound change.
+
+### FQ performance: scoping 2, the 73 timeouts of the scope count (2026-12-16; read-only, scratch only)
+
+The lead (2026-12-16), verbatim:
+
+> Thanks. Next, please scope ADR 0051's known performance item "FQ
+> arithmetic" (read-only, light jobs): profile a few of the 73 FQ ≥ 10
+> entries that timed out in the scope count, find where the time goes,
+> and evaluate fixes, including the deferred SP.gcd fix (D) and proved-
+> equal @[csimp] speedups, with sizes. This matters for the tool's U5
+> (symbolic constants). Report before building. Delete ApproxF.lean when
+> debt 49 lands.
+
+The 73 are `notes/findings/2026-12-explog-scope-count.md`'s entries "in scope, `runE` timed out": 8 at `FQ 5`–`6`, 33 at
+`FQ 7`–`9`, 23 at `FQ 10`, 2 at `FQ 11`, 9 at `FQ 13`/`15`. Prior decisions (rule 22): the track closed on 2026-12-10
+("the re-profile after (B)"), with (D) **deferred** ("reconsider if many-parameter inputs become the benchmark"), (F) not
+done, (H) and (C) declined; the scoping's table ("FQ performance: scoping") sizes (A)–(H). Nothing here re-opens a
+declined fix. **Correction:** the re-profile's table calls (D) "ADR 0047 P-D9's body"; `SP.gcd` is **P-D8** (the
+untrusted simplifier's arithmetic, "nothing about it is proved or needed"; P-D9 is the checks `wfB`, `bdB`).
+
+#### Method
+
+- Code: `main` `5c438b0f`, compiled. Scratch runner `Scripts/ExplogCount.lean` (the scope count's, not committed),
+  with a switch to run `runE` alone (`RUNE_ONLY=1`), in `~/scratch/wt-adr65amF`.
+- Profiles: the gdb sampler of the earlier scopings (`~/scratch/fqperf2/samp.py`, one backtrace every 2 s, 60 samples),
+  under `flock ~/scratch/ci-local/lock timeout 1500`, on 11 of the 73: two or three per `FQ` level from 5 to 15.
+  (The package's symbols are now `lp_CertiRisch_…`; the sampler was updated, and a first run that kept no frames was
+  discarded.)
+- gcd capture: gdb breakpoints on the top-level `SP.gcd` (fuel 4096) or `SP.prs` (fuel 4095), the arguments decoded
+  from the Lean objects (`~/scratch/fqperf2/cap.py`, `capprs.py`), the result too where the call finished. Replay:
+  `Scripts/GcdBench.lean` (scratch, compiled), under the lock, times the current `SP.gcd` and a candidate (below) on
+  each captured pair, and checks the current gcd reproduces the captured result (0 mismatches on 768 captured
+  results: the decoder is right) and that the candidate equals the current gcd.
+
+#### Where the time goes (inclusive share of samples)
+
+| entry | `FQ` | `SP.gcd` | `gcdU` | leaf | where |
+|---|---|---|---|---|---|
+| R-3.2.1-130 | 9 | **100%** | 0% | GMP 57% | the run: `FQpair` arithmetic in `stepRunK` |
+| R-3.2.1-303 | 7 | **100%** | 100% | GMP 90% | `Frac` arithmetic (`P11b.drvsK`), into `FQpair` |
+| R-3.2.3-53 | 8 | **95%** (`prs` 95%) | 97% | GMP 88% | the exp RDE's linear solve (`solveSel` → `RatFn.addH` → `gcdU` → `FQpair.mul`) |
+| R-3.3-493 | 9 | **100%** | 100% | GMP 65% | `normalizeRFast` in the run |
+| R-3.3-1220 | 11 | **100%** | 100% | GMP 77% | the same, under `stepExpK` |
+| R-3.2.3-61 | 10 | **92%** | 83% | | finished in 24.3 s under the sampler (`gen integral`); 30 s was its limit in the count |
+| R-3.4-596 | 5 | **100%** | 100% | GMP 97% | the log part's resultant by Lagrange interpolation over `FQ` (`rtResultantM` → `resultantMN` → `interpolateRaw`) |
+| R-3.2.3-105 | 15 | 10% | **83%** | alloc 52% | the builder (`buildCT`): `normalizeRFast` 90%, `Frac.derivation` 43%, `Frac.mul/add` 63% |
+| R-3.2.3-116 | 13 | 10% | **78%** | alloc 42% | the same |
+| R-3.1.4-382 | 5 | 10% | 0% | alloc 43% | Liouvillian limited integration: `ansCheckX`'s sums over the tower field, `divRFast` 68% |
+| R-3.2.2-325 | 10 | 0% | 2% | GMP 43% | not `FQ`: the root finder's lucky-point search over `ℚ` (`rootsFQ` → `fastPoint` → `luckyB`, `gcdMonic` 38%, `evalMonomial` 30%) |
+
+So three groups:
+1. **The multivariate `SP.gcd`** (7 of 11, `FQ 5`–`11`): 92–100%, GMP-bound (coefficient growth in the primitive PRS).
+2. **The builder's `gcdU` over `Frac`** (`FQ 13`/`15`): the candidate the post-(B) re-profile named, a Henrici-style
+   `Frac.derivation`, plus Euclid over a coefficient field whose every operation normalizes.
+3. **Not `FQ` arithmetic** (2 of 11): the root finder's search (R-3.2.2-325) and the Liouvillian answer check
+   (R-3.1.4-382).
+
+#### What the gcds are: mostly coprime, and coprime inputs are the expensive case
+
+| capture | calls | current `SP.gcd` | of which coprime inputs | candidate (D1) | identical results |
+|---|---|---|---|---|---|
+| R-3.2.1-130, top-level calls after 60 s | 168 | 274.7 s | 80 calls, **226.0 s** | **37.8 s** (7.3×) | 168 of 168 |
+| R-3.3-493, the same | 300 | 2.72 s | 214 calls, 2.02 s | 0.70 s (3.9×) | 300 of 300 |
+| R-3.3-1220, the same | 300 | 2.74 s | 214 calls, 2.03 s | 0.71 s (3.9×) | 300 of 300 |
+| R-3.2.3-53, the last 20 top-level `prs` calls before 150 s | 20 | 404.6 s | 8 calls, **402.3 s** (one call: **402.3 s**) | **2.2 s** | 20 of 20 |
+
+The primitive PRS does its worst work exactly when the answer is 1: the pseudo-remainder sequence runs to degree 0
+with its coefficients growing, and every step recomputes contents by recursive gcds. On R-3.2.3-53 a single coprime
+pair of ~19,000-character polynomials took 402 s; the candidate decides it in 2.2 ms. The non-coprime calls (0.8 s
+and 1.4 s there) are unchanged by (D1).
+
+#### Fixes
+
+| | fix | signed? | effect on answers | size | evidence |
+|---|---|---|---|---|---|
+| **D1** | **modular coprimality fast path in `SP.gcd`:** after the contents and primitive parts, evaluate every variable but the main one at a fixed point mod a prime `P`; if both leading coefficients survive and the image gcd mod `P` is constant, the primitive parts are coprime, so the result is `mul g0 one` (exactly what the PRS returns then); otherwise the PRS as now | **yes**: `SP.gcd` is ADR 0047 **P-D8**, in the signed table, though "nothing about it is proved or needed": a body change, no proof breaks. A `@[csimp]` instead would need the PRS proved to return `one` on coprime inputs within its fuel: a theory of the PRS, which P-D8 never had (estimate 600+ lines), so not proposed | none expected: the fast path returns what the PRS returns whenever the test fires (the test is one-sided: an unlucky point only means falling back); measured identical on 788 replayed calls. The (A)/(B) full comparison with `repCanon` before merging | **100–180 lines** (evaluation mod `P`, a dense `ℤ/P` gcd, the branch) + tests (a `#guard` set from captured pairs, controls: a non-coprime pair, and a pair whose leading coefficient vanishes at the point) | measured on real inputs: 3.9× to 7.3× on the captured gcd time, 180× on R-3.2.3-53's last 20 `prs` calls; one call 402 s → 2.2 ms |
+| D2 | a full sparse modular gcd (Zippel) for the non-coprime calls | yes (P-D8) | as D1 | 400–800 lines | not measured; after D1 the remaining gcd time is the non-coprime calls (37.8 s of 274.7 s on R-3.2.1-130). Not proposed before D1 is measured end to end |
+| G1 | the same coprimality test for `gcdU` over `Frac`/`FQ` coefficients (the builder at `FQ 13`/`15`), by `@[csimp]` | no (compiled code only), but the proof is real: `gcdU` returns `1` when an evaluation image is coprime, which needs `gcdU`'s correctness and an evaluation homomorphism from the `FQ` values met to `ℤ/P` (denominators nonzero there) | none, by the theorem | 300–600 lines (estimate; not prototyped) | `gcdU` 78–83% on `FQ 13`/`15`; how much of it is coprime is not measured |
+| B″ | Henrici-style `Frac.derivation` by `@[csimp]` (the post-(B) re-profile's candidate) | no | none, by the theorem (as (B)) | 150–250 lines | `Frac.derivation` 43% on both `FQ 13`/`15` profiles (38–40% on R-3.2.3-108 before) |
+| R1 | the root finder's search order: start `fastPoint`'s grid search at a point with every coordinate nonzero | **yes**: R-D14b (ADR 0051 v3.10) and R-S19's proof | the lucky point can change, so the order of the roots and the form of a log part can change (not the kind of answer); a rule-14 check | 20–60 lines + R-S19's proof adjusted | **hypothesis, not verified:** the grid is walked from `j = 0` (all coordinates 0) in base `B`, so with 11 coordinates every point before `B¹⁰` has a zero coordinate, where a leading coefficient that is a product of parameters vanishes. To check first (count the points tried on R-3.2.2-325) |
+| — | R-3.1.4-382 (the Liouvillian check) and R-3.4-596's interpolated resultant | — | — | — | R-3.4-596 is 100% `SP.gcd` under the interpolation, so D1 applies there; R-3.1.4-382 is division over `FQ` coefficients (`SP.gcd` 10%), not addressed by any fix here |
+
+**Not proposed:** (C) lazy `FQ` normalization (declined 2026-12-10; it changes observable representatives), (E), (H).
+
+#### Recommendation
+
+1. **D1**: largest measured gain, smallest change, no proofs; its cost is a sign-off on a P-D8 body change and the full
+   `repCanon` comparison. First build step: the prototype in a scratch build (177 modules depend on `Risch.FF.Poly`, a
+   heavy rebuild, so not done in this light-only scoping), then the 73 re-run to see how many now finish, and the
+   comparison.
+2. **B″** then **G1** for `FQ 13`/`15`, measured after D1 (D1 also touches them: `SP.gcd` 10%, `FQpair` 30%).
+3. **R1** only after checking its hypothesis; it is a signed-definition change for one entry of the 11 sampled.
+4. For U5: the many-parameter Rubi shapes (`(a + b x)^m (c + d x)^n` with logs) are group 1; D1 is aimed at them.
