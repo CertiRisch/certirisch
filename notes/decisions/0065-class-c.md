@@ -1765,6 +1765,10 @@ lemma-map row RISCH-0065-5. Preflight passes. *Size:* 12,436 library lines (−3
 
 **C1 landed (2026-12-13):** merged to `main` through `gate_merge.sh` (merge `c8ddd83e`, CI record `349ba2ed`, local CI passed in 54 min).
 
+### 11.12 Amendments to C1 and C2 (pointers, added at the lead's request, 2026-12-15)
+
+- **Amendment C** (known-debt 44): C1's chain construction on `Iʲ + pΛ` (a mod-`p` chain) and Round-2 speed. Note: `notes/decisions/0065-amendment-C-chain.md`. Signed off by the lead (2026-12-15); merged `5eafd997` (CI record `b4f9b1bc`). It changes no checker, certificate format or pinned statement, and nothing under `Risch/GC/C5*`; C5a's test expectations were re-checked and are unchanged (its §8).
+
 ## 12. C2: places at singular points by Newton–Puiseux (design v2, signed off 2026-12-14)
 
 ### 12.0 The request (the lead, 2026-12-13), verbatim
