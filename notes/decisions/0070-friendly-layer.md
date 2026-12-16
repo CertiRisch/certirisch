@@ -824,3 +824,49 @@ input yet and that answers may still contain them. `|…|` gets the same message
 
 **Size:** 300–600 lines (the translations, the domains and obligations, the printer's read-back, tests with branch
 controls at `u = ±1` and across `u = 0` for `arctan`).
+
+## 16. Launch-critical and post-launch (the lead's suggestion, 2026-12-15; for confirmation)
+
+Sizes are Lean lines unless marked, from the estimates above. **Built so far** (U1, U2, amendment 2's parser and
+output levels, amendment 5, the gloss test; branch `adr70-u1`, not yet merged): 1,213 lines in `Tool/` and 470 in
+`Test/Adr70*.lean`, 1,683 in all, against an estimate of 1,590–2,420 for those items.
+
+| Item | Tag | Size |
+|---|---|---|
+| U1 (core on `integrateExpr`) | launch | 1,150–1,600 (built) |
+| U2 (conditions, readings) | launch | 150–250 (built) |
+| Amendment 2: forgiving parser, two output levels, §9.1 explanations | launch | 210–420 (built) |
+| Amendment 5: variable of integration, reserved constants, `name(…)` refusal | launch | 80–150 (built) |
+| U3: root sums, expanded real form (amendment 6) | launch | 600–1,100 |
+| U4: trig, continuous form | launch | 350–550 |
+| U5: parameters, with provisos (amendment 1) | launch | 780–1,260 |
+| U6: routed algebraic answers, option (a), with parity test and §13.1's refusal | launch | 1,200–2,000 (+ Python 400–800) |
+| U7: definite integrals | launch | 300–500 |
+| U8: `#integrate` | launch | 100–180 |
+| U9: tutorial and README section | launch | docs |
+| UT: usability tests (after U2, after U4–U5, before release) | launch | sessions |
+| U2r basic REPL: prompt `∫ `, loop, `:help`, `:about`, `:details`, `:json`, `:quit`, `:history`, `!n` | launch | 150–300 |
+| linenoise: arrow-key history, persisted to `~/.certirisch_history` | launch | 50–120 |
+| Banner: logo, version line, coverage summary, tutorial line (`coverage.json`, build stamp) | launch | 370–670 |
+| `:tutorial` (offline walk-through) | **launch, to confirm**: the banner line says "Try :tutorial"; otherwise that line points to the URL only at launch | 100–180 |
+| Unicode display with ASCII fallback, `--ascii`, `:as ascii` | launch | 170–330 |
+| `--json` | launch | (built) |
+| UP: wheels and pipx (Linux runner, macOS by hand, notices) | **launch, to confirm**: needed if launch means `pipx install certirisch` | 450–900 (scripts, YAML, Python) |
+| `:as sympy`, `:as mathematica`, `:as latex`, `--format=…` | post-launch | 250–420 |
+| `:copy` (OSC 52) | post-launch | 80–130 |
+| Tab completion | post-launch | 30–60 |
+| U10: SymPy bridge | post-launch | Python 300–500 |
+| U11: inverse trig and `abs` as input | post-launch | 300–600 |
+| The waiting animation | post-launch | not yet specified in this ADR (to be added when the lead specifies it) |
+| The prompt_toolkit REPL over a `serve` mode | post-launch option, not planned | not sized |
+| R2-Q (`checkRioboo` for roots in `ℚ(i, √d)`) | not this ADR's: the analytic-model session (U4 prints display-labelled forms until then) | — |
+
+**The launch-critical total:**
+
+| | Lean lines | of which built | still to build |
+|---|---|---|---|
+| Launch total (with `:tutorial`) | **≈ 5,760–9,610** | 1,683 | ≈ 4,100–7,900 |
+
+On top of the Lean lines, launch also needs 400–800 lines of Python for the producers, UP's 450–900 (if confirmed),
+the tutorial, and the UT sessions. Without `:tutorial` the Lean total is 100–180 lower. **Post-launch total:**
+≈ 660–1,210 Lean lines plus Python 300–500, plus the waiting animation and the prompt_toolkit option, unsized.
