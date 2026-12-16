@@ -3013,7 +3013,10 @@ Each forgery is near an honest certificate: B1–B3 pass R2-H's identity, and B4
 
 - `python3 scripts/test_adr69_statements.py`: `Adr69Statements negative control passed (2 positive, 89 negative
   controls; path-test statement check passed (147 statements and #guards), 3 negative controls)`, exit 0 (before the
-  B4 and `path_tan_cross` pins; re-run after them: see 25.9.6). The 5 new controls: `checkPosB` without `b₁ < b₂`;
+  B4 and `path_tan_cross` pins). Re-run after them (`63c55b57`): `... passed (2 positive, 89 negative controls;
+  path-test statement check passed (150 statements and #guards), 3 negative controls)`, exit 0. (An intermediate
+  run failed, correctly: B4's block repeated B1's `#guard checkPosB (c' 1) 0 1 w1`, and a pinned line must occur
+  once; the copy was dropped.) The 5 new controls: `checkPosB` without `b₁ < b₂`;
   `moebP` with `(1 + u)^k`; T-I (line) without the chart-point hypothesis (false: `1/(2 + cos x)` with the flagship
   certificate on `(0, 2π)`, whose `H(tan(x/2))` jumps at `π`); T-X subtracting `Lm` on the left (false: for
   `1/(2 + cos x)`, `Lp − Lm ≠ 0` makes `F` discontinuous at `x₀`); a binder change.
