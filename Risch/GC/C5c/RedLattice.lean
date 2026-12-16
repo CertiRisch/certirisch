@@ -193,4 +193,165 @@ lemma LamK_mul (hf' : KR.BasisFacts D' B' c') (hn : D'.n = D.n)
 
 end Lattice
 
+/-! ## Dividing by `p` -/
+
+section Div
+
+lemma mem_Zq_div (a : ℤ) (b : ℕ) (hb : (b : ZMod q) ≠ 0) : ((a : ℚ) / b) ∈ Zq q := by
+  refine (mem_Zq q).2 (den_ne_of_dvd q ?_ hb)
+  have := Rat.den_dvd a b
+  rw [Rat.divInt_eq_div, Int.cast_natCast] at this
+  exact_mod_cast this
+
+lemma div_mem_Zq {r : ℚ} (hr : r ∈ Zq q) (h0 : (r : ZMod q) = 0) : r / q ∈ Zq q := by
+  have hd : ((r.den : ℕ) : ZMod q) ≠ 0 := (mem_Zq q).1 hr
+  rw [Rat.cast_def, div_eq_zero_iff] at h0
+  rcases h0 with h0 | h0
+  · obtain ⟨a, ha⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ q).1 h0
+    have : r / q = (a : ℚ) / r.den := by
+      conv_lhs => rw [← Rat.num_div_den r, ha]
+      have hq : (q : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : q.Prime).ne_zero
+      push_cast
+      field_simp
+    rw [this]
+    exact mem_Zq_div a r.den hd
+  · exact absurd h0 hd
+
+lemma exists_pow_mul_mem (r : ℚ) : ∃ a : ℕ, ∀ k ≥ a, (q : ℚ) ^ k * r ∈ Zq q := by
+  obtain ⟨e, m, hm, hden⟩ := Nat.exists_eq_pow_mul_and_not_dvd r.den_nz q (Fact.out : q.Prime).one_lt.ne'
+  refine ⟨e, fun k hk => ?_⟩
+  have hmq : (m : ZMod q) ≠ 0 := by rwa [Ne, ZMod.natCast_eq_zero_iff]
+  have hq : (q : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : q.Prime).ne_zero
+  have : (q : ℚ) ^ k * r = ((q ^ (k - e) * r.num : ℤ) : ℚ) / m := by
+    conv_lhs => rw [← Rat.num_div_den r, hden]
+    have hm0 : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.2 fun h => hm (h ▸ dvd_zero q)
+    push_cast
+    rw [show k = (k - e) + e by omega, pow_add]
+    field_simp
+    ring_nf
+    rw [show k - e + e - e = k - e by omega]
+  rw [this]
+  exact mem_Zq_div _ m hmq
+
+lemma IntP_div_of_redK {r : ℚ[X]} (hr : IntP q r) (h0 : redK q r = 0) :
+    IntP q (Polynomial.C ((q : ℚ)⁻¹) * r) := fun k => by
+  have hr0 : rPoly q r = 0 :=
+    Polynomial.map_injective _ (algebraMap (ZMod q) (Kbar q)).injective (by rw [Polynomial.map_zero]; exact h0)
+  have hk : ((r.coeff k : ℚ) : ZMod q) = 0 := by rw [← coeff_rPoly, hr0, Polynomial.coeff_zero]
+  rw [Polynomial.coeff_C_mul, inv_mul_eq_div]
+  exact div_mem_Zq (hr k) hk
+
+lemma exists_IntP_pow (r : ℚ[X]) : ∃ a : ℕ, ∀ k ≥ a, IntP q (Polynomial.C ((q : ℚ) ^ k) * r) := by
+  classical
+  choose f hf using fun n => exists_pow_mul_mem (q := q) (r.coeff n)
+  refine ⟨r.support.sup f, fun k hk j => ?_⟩
+  rw [Polynomial.coeff_C_mul]
+  by_cases hj : j ∈ r.support
+  · exact hf j k ((Finset.le_sup hj).trans hk)
+  · rw [Polynomial.notMem_support_iff.1 hj, mul_zero]; exact (Zq q).zero_mem
+
+lemma IntP_C_natCast_pow (k : ℕ) : IntP q (Polynomial.C ((q : ℚ) ^ k)) := fun j => by
+  rw [Polynomial.coeff_C]
+  split_ifs
+  · exact (Zq q).pow_mem (natCast_mem (Zq q) q) k
+  · exact (Zq q).zero_mem
+
+lemma redK_C_pow_succ (k : ℕ) : redK q (Polynomial.C ((q : ℚ) ^ (k + 1))) = 0 := by
+  ext j
+  rw [redK, Polynomial.coeff_map, coeff_rPoly, Polynomial.coeff_C, Polynomial.coeff_zero]
+  split_ifs <;> simp [CharP.cast_eq_zero]
+
+end Div
+
+/-! ## Injectivity, and division in the lattice -/
+
+section Inj
+
+variable {D : Curve ℚ} [Nontrivial (FF D)] {B : OrderBasis ℚ} {c : MaxCert ℚ}
+  {D' : Curve (Kbar q)} [Nontrivial (FF D')] {B' : OrderBasis (Kbar q)} {c' : MaxCert (Kbar q)}
+
+lemma LamF_smul (s : ℚ[X]) (v : Fin D.n → ℚ[X]) :
+    LamF D B (fun i => s * v i) = algebraMap ℚ[X] (FF D) s * LamF D B v := by
+  rw [LamF, LamF, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [map_mul, mul_assoc]
+
+lemma LamF_injective (hf : KR.BasisFacts D B c) {v w : Fin D.n → ℚ[X]} (h : LamF D B v = LamF D B w) : v = w := by
+  have hli := KR.bv_indepA hf
+  rw [KR.bv_eq_elem hf] at hli
+  have h0 : ∑ i, (v i - w i) • B.elemR D i = 0 := by
+    rw [show (∑ i, (v i - w i) • B.elemR D i) = LamF D B v - LamF D B w by
+      rw [LamF, LamF, ← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Algebra.smul_def, map_sub, sub_mul], h, sub_self]
+  funext i
+  exact sub_eq_zero.1 ((Fintype.linearIndependent_iff.1 hli) _ h0 i)
+
+lemma redK_of_LamK_eq_zero (hf' : KR.BasisFacts D' B' c') (hn : D'.n = D.n) {v : Fin D.n → ℚ[X]}
+    (h : LamK D D' B' v = 0) (i : Fin D.n) : redK q (v i) = 0 := by
+  have hli := KR.bv_indepA hf'
+  rw [KR.bv_eq_elem hf'] at hli
+  set e : Fin D.n ≃ Fin D'.n := finCongr hn.symm
+  rw [LamK_eq hn] at h
+  have h0 : ∑ j : Fin D'.n, redK q (v (e.symm j)) • B'.elemR D' j = 0 := by
+    rw [← h, ← e.symm.sum_comp]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [Algebra.smul_def, Equiv.apply_symm_apply]
+  have := (Fintype.linearIndependent_iff.1 hli) _ h0 (e i)
+  rwa [Equiv.symm_apply_apply] at this
+
+lemma LamK_C_mul (hn : D'.n = D.n) (s : ℚ[X]) (hs : IntP q s) (v : Fin D.n → ℚ[X]) (hv : ∀ i, IntP q (v i)) :
+    LamK D D' B' (fun i => s * v i) = algebraMap (Kbar q)[X] (FF D') (redK q s) * LamK D D' B' v := by
+  rw [LamK_eq hn, LamK_eq hn, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [redK_mul hs (hv i), map_mul, mul_assoc]
+
+lemma IntP_tabMul (hI : ∀ i j k : ℕ, IntP q (tp (m3 c i j k))) {v w : Fin D.n → ℚ[X]} (hv : ∀ i, IntP q (v i))
+    (hw : ∀ i, IntP q (w i)) (k : Fin D.n) : IntP q (tabMul D c v w k) :=
+  IntP_sum _ _ fun i _ => IntP_sum _ _ fun j _ => ((hv i).mul (hw j)).mul (hI i j k)
+
+/-- **Division in the lattice.** If `a = LamF u` has a nonzero reduction and `a·b = LamF w` with `b ∈ ⊕ ℚ[x]·wᵢ`,
+then `b = LamF y` with `y` integral, and `w̄ = ā·ȳ`. -/
+theorem div_lattice (hf : KR.BasisFacts D B c) (hf' : KR.BasisFacts D' B' c') (hn : D'.n = D.n)
+    (hm : ∀ i j k : ℕ, tp (m3 c' i j k) = redK q (tp (m3 c i j k)))
+    (hI : ∀ i j k : ℕ, IntP q (tp (m3 c i j k)))
+    [NoZeroDivisors (FF D')]
+    {u w : Fin D.n → ℚ[X]} (hu : ∀ i, IntP q (u i)) (hw : ∀ i, IntP q (w i)) (hK : LamK D D' B' u ≠ 0)
+    {b : FF D} (hb : b ∈ Submodule.span ℚ[X] (Set.range (B.elemR D))) (hab : LamF D B u * b = LamF D B w) :
+    ∃ y : Fin D.n → ℚ[X], (∀ i, IntP q (y i)) ∧ b = LamF D B y ∧ LamK D D' B' w = LamK D D' B' u * LamK D D' B' y := by
+  classical
+  obtain ⟨d, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℚ[X]).1 hb
+  have hbd : ∑ i, d i • B.elemR D i = LamF D B d := Finset.sum_congr rfl fun i _ => Algebra.smul_def _ _
+  rw [hbd] at hab ⊢
+  let P : ℕ → Prop := fun k => ∀ i, IntP q (Polynomial.C ((q : ℚ) ^ k) * d i)
+  have hex : ∃ k, P k := by
+    choose a ha using fun i => exists_IntP_pow (q := q) (d i)
+    exact ⟨Finset.univ.sup a, fun i => ha i _ (Finset.le_sup (Finset.mem_univ i))⟩
+  have hP0 : P 0 := by
+    by_contra hne
+    obtain ⟨k, hk⟩ : ∃ k, Nat.find hex = k + 1 := Nat.exists_eq_succ_of_ne_zero fun h => hne (h ▸ Nat.find_spec hex)
+    have hspec := Nat.find_spec hex
+    rw [hk] at hspec
+    obtain ⟨y', hy'⟩ : ∃ y' : Fin D.n → ℚ[X], y' = fun i => Polynomial.C ((q : ℚ) ^ (k + 1)) * d i := ⟨_, rfl⟩
+    have hspec' : ∀ i, IntP q (y' i) := fun i => by rw [hy']; exact hspec i
+    have hF : LamF D B (tabMul D c u y') = LamF D B (fun i => Polynomial.C ((q : ℚ) ^ (k + 1)) * w i) := by
+      rw [← LamF_mul hf, hy', LamF_smul, LamF_smul, ← hab, mul_left_comm]
+    have hT := LamF_injective hf hF
+    have hK0 : LamK D D' B' u * LamK D D' B' y' = 0 := by
+      rw [LamK_mul hf' hn hm hI u y' hu hspec', hT, LamK_C_mul hn _ (IntP_C_natCast_pow _) w hw, redK_C_pow_succ,
+        map_zero, zero_mul]
+    have hy0 : LamK D D' B' y' = 0 := (mul_eq_zero.1 hK0).resolve_left hK
+    have hPk : P k := fun i => by
+      have := IntP_div_of_redK (hspec' i) (redK_of_LamK_eq_zero hf' hn hy0 i)
+      rw [hy'] at this
+      rwa [← mul_assoc, ← Polynomial.C_mul, pow_succ, mul_comm ((q : ℚ) ^ k) q, ← mul_assoc,
+        inv_mul_cancel₀ (Nat.cast_ne_zero.2 (Fact.out : q.Prime).ne_zero), one_mul] at this
+    exact absurd (Nat.find_min hex (by omega : k < Nat.find hex)) (not_not.2 hPk)
+  have hd : ∀ i, IntP q (d i) := fun i => by
+    have := hP0 i; rwa [pow_zero, Polynomial.C_1, one_mul] at this
+  refine ⟨d, hd, rfl, ?_⟩
+  rw [LamK_mul hf' hn hm hI u d hu hd, LamF_injective hf ((LamF_mul hf u d).symm.trans hab)]
+
+end Inj
+
 end Risch.GC.C5c
