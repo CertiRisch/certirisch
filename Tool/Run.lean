@@ -476,6 +476,13 @@ def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) (repl : Bool :
     | some d => s!"{m d} + C"
   -- explanation lines: indented, and dim where the terminal shows it (the lead, 2026-12-16)
   let expl (l : String) : String := if dim then s!"  \x1b[2m{l}\x1b[22m\n" else s!"  {l}\n"
+  -- every answer states where it holds and its proof status (the lead, 2026-12-16): supplied here if a path
+  -- ever left them out
+  let proofLines := [Explain.provedShort, Explain.provedCompact, Explain.proved]
+  let o := if o.verdict == "integral" && o.holds == "" then { o with holds := s!"Holds for every real {o.var}." } else o
+  let o := if (o.verdict == "integral" || o.verdict == "notElementary") && !o.notes.any proofLines.contains then
+    { o with notes := o.notes ++ [if o.verdict == "integral" && !o.checked then Explain.provedCompact else Explain.provedShort] }
+    else o
   let notes := String.join (o.notes.map expl)
   let body := match o.verdict, o.kind with
     | "integral", _ => s!"∫ {m (o.integrand.getD o.input)} d{o.var} = {rhs}\n\n" ++
