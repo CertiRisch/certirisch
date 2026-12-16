@@ -66,8 +66,11 @@ def png_b64(im: Image.Image) -> str:
     return base64.b64encode(buf.getvalue()).decode("ascii") + "\n"
 
 
-def sixel(im: Image.Image) -> str:
-    small = im.resize((SIXEL_PX, SIXEL_PX), Image.LANCZOS)
+SIXEL_SIZES = [240, 480, 720, 960]
+
+
+def sixel(im: Image.Image, px: int = SIXEL_PX) -> str:
+    small = im.resize((px, px), Image.LANCZOS)
     alpha = small.getchannel("A")
     pal_img = small.convert("RGB").quantize(colors=255, method=Image.MEDIANCUT, dither=Image.NONE)
     pal = pal_img.getpalette()[: 3 * 255]
@@ -124,6 +127,10 @@ def generate() -> dict:
         "banner.sixel": h + sixel(im),
         "banner-logo-png.b64": lh + png_b64(lim),
         "banner-logo.sixel": lh + sixel(lim),
+        # sixel at several heights, for HiDPI terminals: the tool picks the largest that fits 12 rows of the
+        # terminal's cell height (the lead, 2026-12-16)
+        **{f"banner-sixel-{px}.txt": h + sixel(im, px) for px in SIXEL_SIZES},
+        **{f"banner-logo-sixel-{px}.txt": lh + sixel(lim, px) for px in SIXEL_SIZES},
     }
 
 

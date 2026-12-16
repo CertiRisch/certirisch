@@ -31,6 +31,19 @@ the avatar stays the default until the lead picks). -/
 def logoPngRaw : String := include_str "assets/banner-logo-png.b64"
 def logoSixelRaw : String := include_str "assets/banner-logo.sixel"
 
+/-- Sixel images at larger heights, for HiDPI terminals (the lead, 2026-12-16): `(height in px, avatar, full logo)`.
+The tool picks the largest whose height fits 12 rows of the terminal's cell height. -/
+def sixelSizes : List (Nat × String × String) :=
+  [(160, sixelRaw, logoSixelRaw),
+   (240, include_str "assets/banner-sixel-240.txt", include_str "assets/banner-logo-sixel-240.txt"),
+   (480, include_str "assets/banner-sixel-480.txt", include_str "assets/banner-logo-sixel-480.txt"),
+   (720, include_str "assets/banner-sixel-720.txt", include_str "assets/banner-logo-sixel-720.txt"),
+   (960, include_str "assets/banner-sixel-960.txt", include_str "assets/banner-logo-sixel-960.txt")]
+
+/-- The sixel size for a cell height: the largest that fits `artRows` rows (else the smallest). -/
+def sixelPxFor (cellH : Nat) : Nat :=
+  ((sixelSizes.map (·.1)).filter (· ≤ 12 * cellH)).foldl max 160
+
 /-- An asset's header line (`certirisch-banner avatar-sha256=…`), and its body. -/
 def headerOf (s : String) : String := (s.splitOn "\n").headD ""
 def bodyOf (s : String) : String := "\n".intercalate ((s.splitOn "\n").drop 1)
@@ -182,7 +195,10 @@ def startText (get : String → Option String) (unicode : Bool) (cols0 : Nat) (t
   -- CERTIRISCH_BANNER=full: the full logo for inline images (the colour blocks keep the avatar)
   let full := get "CERTIRISCH_BANNER" == some "full"
   let pngRaw := if full then logoPngRaw else pngRaw
-  let sixelRaw := if full then logoSixelRaw else sixelRaw
+  let px := match cell with | some (h, _) => sixelPxFor h | none => 160
+  let sixelRaw := match sixelSizes.find? (·.1 == px) with
+    | some (_, a, l) => if full then l else a
+    | none => if full then logoSixelRaw else sixelRaw
   let cols := min cols0 maxWidth
   let plainText := String.join (text0.map (· ++ "\n"))
   let text := text0
@@ -198,7 +214,7 @@ def startText (get : String → Option String) (unicode : Bool) (cols0 : Nat) (t
     let b64 := (bodyOf pngRaw).trimAscii.toString
     -- sixel beside the text needs the image's size in cells, from the terminal's cell size (the lead, 2026-12-16:
     -- foot at 160 columns stacked); without it, stack
-    let sixelCells : Option (Nat × Nat) := cell.map fun (h, w) => ((sixelPx + h - 1) / h, (sixelPx + w - 1) / w)
+    let sixelCells : Option (Nat × Nat) := cell.map fun (h, w) => ((px + h - 1) / h, (px + w - 1) / w)
     if cols < sideMin || (k == .sixel && sixelCells.isNone) then
       (match k with
         | .kitty => kitty b64 ++ "\n"

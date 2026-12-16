@@ -83,7 +83,7 @@ def run_case(argv, keys, sigint_after=None, close_after=False, timeout=20.0):
     return before, after, out, status
 
 
-def banner_case(binary, answer, delay=0.0, full=False):
+def banner_case(binary, answer, delay=0.0, full=False, cell=(20, 10)):
     """Start the REPL as foot would see it (TERM=foot, 160 columns), answer its cell-size query with a 20x10
     pixel cell if `answer`, quit, and return (output, settings unchanged?)."""
     import fcntl, struct
@@ -117,7 +117,7 @@ def banner_case(binary, answer, delay=0.0, full=False):
         if answer and not answered and b"\x1b[16t" in out:
             if delay:
                 time.sleep(delay)
-            os.write(master, b"\x1b[6;20;10t")
+            os.write(master, f"\x1b[6;{cell[0]};{cell[1]}t".encode())
             answered = True
         if not sent_quit and out.rstrip().endswith("∫".encode()):
             os.write(master, b":q\r")
@@ -172,22 +172,30 @@ def main():
     # the banner beside a sixel image (foot): reserved rows, cursor saved, image, cursor restored, text at the
     # column right of the image (2-column margin + 160 px / 10 px = 16 columns + 2-column gap); and stacked when the terminal does not answer
     out, same = banner_case(b, True)
-    side = b"\x1b7" in out and b"\x1b8" in out and b"\x1b[20C" in out and b"\x1bP" in out
+    side = b"\x1b7" in out and b"\x1b8" in out and b"\x1b[28C" in out and b"\x1bP" in out
     print(f"{'ok  ' if side and same else 'FAIL'} sixel banner beside the image with a cell-size reply (settings unchanged: {same})")
     bad += 0 if side and same else 1
     # the full logo (CERTIRISCH_BANNER=full): beside the text too, and its own image
     out_full, same = banner_case(b, True, full=True)
-    side = b"\x1b7" in out_full and b"\x1b8" in out_full and b"\x1b[20C" in out_full and b"\x1bP" in out_full
+    side = b"\x1b7" in out_full and b"\x1b8" in out_full and b"\x1b[28C" in out_full and b"\x1bP" in out_full
     differs = out_full.split(b"\x1bP")[1][:2000] != out.split(b"\x1bP")[1][:2000]
     print(f"{'ok  ' if side and same and differs else 'FAIL'} full-logo sixel banner beside the image (its own image: {differs})")
     bad += 0 if side and same and differs else 1
     # a slow reply (300 ms, a busy machine) still gives the side-by-side banner
     out, same = banner_case(b, True, delay=0.3)
-    side = b"\x1b[20C" in out and b"\x1bP" in out
+    side = b"\x1b[28C" in out and b"\x1bP" in out
     print(f"{'ok  ' if side and same else 'FAIL'} sixel banner beside the image with a 300 ms reply")
     bad += 0 if side and same else 1
+    # HiDPI: the sixel's height follows the cell height (the largest of 160/240/480/720/960 px within 12 rows)
+    for cell, px in [((40, 20), 480), ((60, 30), 720), ((80, 40), 960), ((14, 7), 160)]:
+        o, same = banner_case(b, True, cell=cell)
+        hdr = f'"1;1;{px};{px}'.encode()
+        rows = -(-px // cell[0]); cols = -(-px // cell[1])
+        ok = hdr in o and f"\x1b[{2 + cols + 2}C".encode() in o and same
+        print(f"{'ok  ' if ok else 'FAIL'} sixel {px} px for a {cell[0]}x{cell[1]} cell ({rows} rows, text at column {2 + cols + 2})")
+        bad += 0 if ok else 1
     out, same = banner_case(b, False)
-    stacked = b"\x1bP" in out and b"\x1b[20C" not in out
+    stacked = b"\x1bP" in out and b"\x1b[28C" not in out
     print(f"{'ok  ' if stacked and same else 'FAIL'} sixel banner stacked without a reply (settings unchanged: {same})")
     bad += 0 if stacked and same else 1
     # negative control: a program that leaves echo off must be caught
