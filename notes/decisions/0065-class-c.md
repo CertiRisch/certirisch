@@ -5718,3 +5718,139 @@ statements that were **false as drafted**. The checklist's degenerate-input row 
 > checker/prime/certificate that rejects or accepts everything). Then the CG (genus 0) design.
 
 The probes are added to CLAUDE.md's pre-sign-off checklist, item 2, on branch `checklist-probes` (docs only).
+
+## 20. CG: genus 0, route R (design v1, 2026-12-16, for the lead's sign-off)
+
+**Scope.** D-C2-G (§13.3) chose route R: no parametrization; genus 0 is handled by the general algorithm, and the
+headline-level claim is that on genus-0 inputs the run never answers `notElementary` (nor refuses, nor `unknown`).
+This design covers three things:
+- what CG can prove before C6 exists;
+- the §13.3 obligation (an audit of C5's and C6's hypotheses for silent `genus ≥ 1`);
+- a gap the audit found.
+
+The draft is `~/scratch/adr65/cg/draft-v1-frozen/Draft.lean` (sha256 `55b25ec9…`). It elaborates against
+`adr65-c5c5` with `sorry` in the proofs only. The genus checks are in `Genus.lean` there (sha256 `d3e9d75b…`).
+
+### 20.1 Survey
+
+| what | genus 0 today | relevance to CG |
+|---|---|---|
+| C5c-2's `riemannC` (`Risch/GC/C5c/RiemannIneq.lean`) | `deg D + 1 − g ≤ ℓ(D)` on any accepted curve over any perfect field | at `g = 0`, every degree-0 `D` has `ℓ(D) ≥ 1`: the core of CG-2 |
+| C5c-2's `exists_reducedC_deg` | at `g = 0` its second branch (`1 ≤ d ≤ g`) is empty | gives CG-2 too, but needs a degree-1 place; `riemannC` does not |
+| C1's `checkAccept_map` (`R2Accept.lean:582`) | base change keeps `δ`, so it keeps `genusC δ` | CG-2 holds over every `Kᵢ` that C6-2's residue divisors live on |
+| G0-Q, G0K, G0-F (ADRs 0009, 0012, 0031; `Risch/G0*`, about 5,900 lines) | checkers for explicit parametrization certificates | not used by route R; untouched |
+| README, "Not covered" | "algebraic integrands on curves of genus 0" | changes only when C6 lands (D-CG-4) |
+
+**Genus on the test curves of §13.4**, computed by C1's producer and checked by `checkAccept` (`Genus.lean`, `#guard`,
+4.4 s):
+
+| curve | `genusC δ` |
+|---|---|
+| `y² = x² + 1` (with ℚ-points) | 0 |
+| `y² = −x² − 1` (no real points) | 0 |
+| nodal cubic `y² = x³ + x²` | 0 |
+| cuspidal cubic `y² = x³` | 0 |
+| `y² = x³ + 1` (control) | 1 |
+
+A forged `δ` claiming genus 0 for the control (every `δᵢ := 1`) is rejected by `checkAccept`. Negative control:
+flipping either guard makes the file fail (2 errors). Lines (`n = 1`) are not class-C inputs (`Curve.Valid` needs
+`2 ≤ n`); they go to the rational integrator.
+
+### 20.2 The §13.3 obligation: where C5 and C6 assume `genus ≥ 1`
+
+`grep -rn -i genus` over `Risch/GC/C5`, `Risch/GC/C5b` and `Risch/GC/C5c` finds no `1 ≤ genus` hypothesis. Row by row:
+
+| statement | at `g = 0` | verdict |
+|---|---|---|
+| CK′ `ckPrime` (C5b), `torsion_iff_red_C` (C5c-4) | `hLg` is `leftInvPK R [] (taylorC … 0) 0`. `taylorC` is `[]` (CG-3) and the empty left inverse passes, so the hypotheses are satisfiable. The conclusion is then trivially true, because every `D` is principal | vacuous, not false (§10.6) |
+| `exists_reducedC_deg` (C5c-2) | the second branch is empty | fine |
+| `exists_nonWeierC`, `exists_leftInv_of_det` (C5c-5) | `detK [] = 1 ≠ 0`; the empty left inverse | fine |
+| **C5b's data at all**: `checkPtA`, `checkTube`, `checkSep` need a **rational point `A`** | `y² = −x² − 1` has none | **the general path cannot run on it**, whatever the genus (§19.30.3). D-CG-2 avoids it |
+| C6 (not designed) | C6's order search must not demand a prime or a base point at `g = 0` | D-CG-2 |
+| C4b's residue-free exit (`notElementary` through C6-6) | needs "a residue-free `r` on a genus-0 curve has an algebraic antiderivative" | **the gap, §20.4** |
+
+### 20.3 Statements (draft, internal, not pinned)
+
+- **CG-1 `principal_of_mem_LSub`** (any genus, any perfect `F`, accepted curve).
+  - **Statement.** If `deg E = 0`, `f ∈ L(E)` and `f ≠ 0`, then `PrincipalRel D E 0 f⁻¹`.
+  - **Why.** `div f + E ≥ 0` has degree 0 (`deg_divOf`), so it is 0 (`eq_zero_of_deg_eq_zero`).
+  - **Use.** Any nonzero vector of `L(E)` is an answer. C6's search for the logarithm's function is then plain
+    linear algebra over the residues' field, with no completeness question beyond `ℓ(E) ≥ 1`.
+- **CG-2 `principal_of_genus0`.**
+  - **Statement.** If `genusC δ = 0` and `deg E = 0`, then `L(E) ≠ 0` and `E` is principal.
+  - **Proof.** `riemannC` gives `ℓ(E) ≥ 1`; then CG-1.
+  - **Scope.** No degree-1 place and no prime are needed. Over the `Kᵢ`, `checkAccept_map` keeps `δ`.
+- **CG-3 `taylorC_genus0`, `leftInvPK_nil`.** The audit's vacuity facts above, as lemmas.
+- **Not in CG: the corollary `integral_of_genus0`.**
+  - Its text needs C6's run (`integrateMC`), which does not exist. Its shape stays as in §13.3.
+  - It is to be drafted and pinned with C6's design, with this proof: on genus 0, C6 takes D-CG-2's path, and CG-2 makes
+    the logarithmic part always succeed at `N = 1`.
+
+### 20.4 The gap: residue-free integrands at genus 0
+
+"Never `notElementary` at genus 0" must cover every `notElementary` exit, and C4b has one.
+- **The exit.** If every residue of the Hermite remainder `r` is zero (C4a) and C4b's bounded system is inconsistent,
+  the run answers `notElementary`.
+- **Soundness is fine.** It is C6-6 (Liouville with zero residues), and needs no genus.
+- **Completeness at genus 0 needs a new lemma:**
+  - **CG-5.** On an accepted curve of genus 0, if every residue of `r dx` is zero, then some `w ∈ FF C` has `w′ = r`.
+  - With C4b-S3, CG-5 shows that the system is always solvable there.
+  - Mathematically, CG-5 says that differentials of the second kind on a genus-0 curve are exact (their space modulo
+    exact ones has dimension `2g`).
+- **What CG-5 needs.** None of the built machinery proves it:
+  - Riemann's inequality gives only `ℓ(D) ≥ deg D + 1 − g`.
+  - The dimension count needs `deg div(dx) = 2g − 2`, that is, the different (C2′ item 3, which D-C5c-4 left unbuilt
+    because nothing consumed it).
+  - Alternatively it needs a parametrization over `K̄`, where `ℓ(P) = 2` gives `t` of degree 1, but `[FF : K̄(t)] = 1`
+    needs the degree formula for a general `t`, not just `x`.
+- **A probe that supports the gap.** On `y² = x³ + 1` (genus 1), `dx/y` is holomorphic and not exact (§16.6, row 4).
+  So CG-5 is false without `genusC δ = 0`, and the genus enters through the canonical degree.
+
+**D-CG-3 (for the lead).** One of:
+- **(i)** Build CG-5 through the different: holomorphic at the finite places means `r ∈ span_{ℚ[x]} wᵢ*` (Stichtenoth
+  4.37), plus `deg div(dx) = 2g − 2`, then a dimension count at genus 0. **2,000–4,000 lines** (rough). This also gives
+  the basis statement of §10.7 (a), which D-C5c-4 dropped.
+- **(ii)** Build CG-5 through a parametrization over a finite extension: `t` from `L(P)`, the degree formula for `t`,
+  partial fractions over `K̄(t)`, and a Galois trace back down. **1,500–3,000 lines** (rough). This is half of route P.
+- **(iii) Recommended for now.**
+  - **The corollary.** State `integral_of_genus0` (at C6) for genus-0 inputs **with a nonzero residue, or with C4b's
+    system consistent**, and record CG-5 as an open obligation with a known-debt row.
+  - **The run.** It is unchanged and sound (C6-6). On residue-free genus-0 inputs it answers `integral` whenever the
+    system is solvable, and CG-5 says it always is, though unproved.
+  - **The README** says exactly this.
+  - **Follow-up.** Choose (i) or (ii) later, by cost, with C6's needs known.
+
+### 20.5 Decisions for sign-off
+
+- **D-CG-1.** CG builds CG-1, CG-2 and CG-3 over any perfect field: route R's mathematics, with no prime and no
+  base point.
+- **D-CG-2.** C6's run takes a genus-0 path. When `genusC δ = 0`, skip the order and torsion test (no prime search, no
+  `A`). Compute `L(E)` for the residue divisor `E` and use any nonzero vector (CG-1). This is what makes genus 0
+  complete on curves without rational points (`y² = −x² − 1`), which the general path (C5b's data) cannot handle.
+  C6's design is to adopt it.
+- **D-CG-3.** Option (iii) of §20.4, with CG-5 recorded as open, or (i) or (ii) if the lead prefers to close it now.
+- **D-CG-4.** The README's genus-0 line changes when C6 lands, to the corollary's exact scope.
+- **Estimate.** CG-1 to CG-3, 150–350 lines, plus the `Genus.lean` checks as permanent tests (about 60 lines). Stop
+  rule 455. §13.4's 800–2,000 for route R included the corollary through C6, which moves to C6. Under (i) or (ii)
+  add §20.4's figure.
+
+### 20.6 Rule 9c and the standing probes (CLAUDE.md item 2, as added today)
+
+| statement | witnesses (checked) | computed / problem data |
+|---|---|---|
+| CG-1 | `f` (by `f ∈ L(E)`, `f ≠ 0`) | `E` (C6's residue divisor) |
+| CG-2 | none | `E`; `δ` by `checkAccept` |
+| CG-3 | none | `taylorC`, `genusC` (pinned definitions) |
+
+**Degenerate sizes.**
+- `n = 1` is excluded by `Curve.Valid`.
+- `E = 0`: CG-1 holds with `f` a nonzero constant.
+- `deg E ≠ 0`: CG-1 is false without `hE` (`E` a single degree-1 place, `f = 1`), so `hE` stays.
+- Empty `holoIdxC`: CG-3.
+
+**Trivial witnesses.**
+- A forged genus-0 `δ` is rejected by `checkAccept` (`Genus.lean`).
+- `f = 0` is excluded by `hf0`.
+- CG-2 has no witness.
+
+**Positive controls.** The genus-0 curves of §20.1, including one with no rational point.
