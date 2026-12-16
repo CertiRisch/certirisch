@@ -4803,3 +4803,24 @@ the lead decides).
 > its own now. During the gate, write sync_build.sh (no compiling during your own gate); run its self-test after the
 > gate lands, then bring it for sign-off. After C5c-1 merges, tell the debt-44 session GC/K is generalized (its G2 is
 > waiting on that). Then C5c-2.
+
+### 19.19 Known-debt 49: `[PerfectField K]` scoped in GC/K (2026-12-15; gated on its own, the lead)
+
+C5c-1 had put `[PerfectField K]` on every GC/K section's `variable` line, so every declaration took it. That
+included `Risch/GC/K/Series.lean`, whose series and `Approx` lemmas need no assumption on `K`. Amendment D's G2
+needed them over every field, so it copied them into `Risch/AlgC/M4/P6/ApproxF.lean` (known-debt 49).
+
+**The change.** The binder stays only on the 20 GC/K files that use "an irreducible polynomial over `K` is
+separable": `Ideal.lean` (`ev2_derivative_ne`) and every GC/K file that imports it.
+
+Five former `[CharZero K]` files are now characteristic-free: `Series`, `Expansion`, `Valuation`, `Place` and
+`Elem`.
+
+No pinned text changes.
+
+**Checks** (each run under `heavy_run.sh --light scripts/capped.sh 16384`):
+- `lake build`: green, 6,284 jobs.
+- All 67 `Test/*Statements*.lean`: pass.
+
+**Gating.** The lead decided this goes through its own gate, ahead of C5c-2, because it is a foundational GC/K
+change. After it lands, the debt-44 session can delete `ApproxF.lean`; the lead coordinates that.
