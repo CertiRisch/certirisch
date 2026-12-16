@@ -1,0 +1,336 @@
+import Risch.Build.Parse
+
+/-!
+# ADR 0070 U1: ordinary notation in, `Expr` out, and back (untrusted)
+
+The friendly layer's parser and printer. Nothing here is trusted: what the run receives is the `Expr` that `lower`
+returns, and the tool prints that `Expr` back ("read as", `printExpr`) so the user sees what was integrated.
+
+* `parse` reads ordinary notation: `+ - * / ^` (also `**`), parentheses, numbers (integers and short decimals,
+  read exactly by `Risch.Build.parseNum`), the variable `x`, `e` (`e^a = exp(a)`, bare `e = exp(1)`), and the
+  functions `exp`, `log` (`ln`), `sqrt` (`√`), `inv`, and the hyperbolic ones. Forgiving (ADR 0070 §9): implicit
+  multiplication (`2x`, `x(x+1)`, `(x+1)(x-1)`), function application without parentheses for a power-level
+  argument (`log x`, `sin x^2 = sin(x^2)`), `**` for `^`, Unicode `·`, `×`, `−`, and an optional `∫ … dx`. The
+  "Read as" echo shows how the input was read.
+* `lower` translates **exactly as written** (ADR 0070 §5, known debt 48's branch caveat): `a^k` with `k` an integer
+  is `zpow`; `a^(p/q)` and `sqrt a` are the principal `exp((p/q)·log a)`, with the obligation `a > 0`; `a^b` with
+  `b` not a number is `exp(b·log a)`, obligation `a`. Unlike `Risch.Build.desugar` (ADR 0008 S6), `log(a^c)` is
+  **not** rewritten to `c·log a` (that identity holds only for `a > 0`: `log(x²)` is defined for `x < 0`). Literal
+  folding, the only other rewrite: `-n` and `p/q` for integer literals `n`, `p`, `q ≠ 0` written directly (not in
+  parentheses) are the rational numbers they denote.
+* Trigonometric functions and parameters are recognized and refused with the stage that adds them (U4, U5).
+* `printExpr` is a right inverse of `parse` then `lower` on every `Expr`: `lower (parse (printExpr e)) = e`
+  (the round-trip test, `Test/Adr70RoundTrip.lean`, a gate step).
+-/
+
+namespace Risch.Tool
+
+open Risch.Build
+
+/-! ## Tokens -/
+
+inductive Tok where
+  | num (s : String)
+  | ident (s : String)
+  | op (c : Char)        -- one of `+ - * / ^ ( ) ,`
+  deriving Repr, BEq, Inhabited
+
+def Tok.show : Tok → String
+  | .num s => s | .ident s => s | .op c => c.toString
+
+/-- Unicode spellings accepted for the operators. -/
+def normChar (c : Char) : Char :=
+  if c == '·' || c == '×' || c == '⋅' then '*'
+  else if c == '−' || c == '–' then '-'
+  else c
+
+partial def lexAux (cs : List Char) (acc : Array Tok) : Except String (Array Tok) :=
+  match cs with
+  | [] => pure acc
+  | c :: rest =>
+    let c := normChar c
+    if c.isWhitespace || c == '∫' then lexAux rest acc
+    else if c == '√' then lexAux rest (acc.push (.ident "sqrt"))
+    else if c == '*' && rest.head? == some '*' then lexAux rest.tail (acc.push (.op '^'))
+    else if "+-*/^(),".contains c then lexAux rest (acc.push (.op c))
+    else if c.isDigit || c == '.' then
+      let ds := (c :: rest).takeWhile (fun d => d.isDigit || d == '.')
+      lexAux ((c :: rest).drop ds.length) (acc.push (.num (String.ofList ds)))
+    else if c.isAlpha || c == '_' then
+      let ds := (c :: rest).takeWhile (fun d => d.isAlphanum || d == '_')
+      lexAux ((c :: rest).drop ds.length) (acc.push (.ident (String.ofList ds)))
+    else throw s!"unexpected character '{c}'"
+
+def lex (s : String) : Except String (Array Tok) := lexAux s.toList #[]
+
+/-! ## The source tree -/
+
+/-- What the user wrote, before any translation. `paren` records parentheses (they block literal folding). -/
+inductive Src where
+  | num (s : String)
+  | ident (s : String)
+  | add (a b : Src) | sub (a b : Src) | mul (a b : Src) | div (a b : Src)
+  | neg (a : Src)
+  | pow (a b : Src)
+  | app (f : String) (a : Src)
+  | paren (a : Src)
+  deriving Repr, Inhabited
+
+/-- The function names the parser applies (others are refused with a message). -/
+def fnNames : List String :=
+  ["exp", "log", "ln", "sqrt", "inv", "sinh", "cosh", "tanh", "coth", "sech", "csch",
+   "sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "arcsin", "arccos", "arctan"]
+
+/-! ## The parser (recursive descent) -/
+
+structure PState where
+  toks : Array Tok
+  pos : Nat
+
+abbrev P := StateT PState (Except String)
+
+def peek : P (Option Tok) := do let s ← get; pure s.toks[s.pos]?
+def advance : P Unit := modify fun s => { s with pos := s.pos + 1 }
+
+def expect (c : Char) : P Unit := do
+  match ← peek with
+  | some (.op d) => if d == c then advance else throw s!"expected '{c}', found '{d}'"
+  | some t => throw s!"expected '{c}', found '{t.show}'"
+  | none => throw s!"expected '{c}' at the end of the input"
+
+mutual
+  partial def pExpr : P Src := do
+    let mut a ← pTerm
+    repeat
+      match ← peek with
+      | some (.op '+') => advance; a := .add a (← pTerm)
+      | some (.op '-') => advance; a := .sub a (← pTerm)
+      | _ => break
+    pure a
+
+  partial def pTerm : P Src := do
+    let mut a ← pUnary
+    repeat
+      match ← peek with
+      | some (.op '*') => advance; a := .mul a (← pUnary)
+      | some (.op '/') => advance; a := .div a (← pUnary)
+      | some (.num _) | some (.ident _) | some (.op '(') => a := .mul a (← pPower)  -- implicit: `2x`, `x(x+1)`
+      | _ => break
+    pure a
+
+  partial def pUnary : P Src := do
+    match ← peek with
+    | some (.op '-') => advance; pure (.neg (← pUnary))
+    | some (.op '+') => advance; pUnary
+    | _ => pPower
+
+  /-- `a ^ b`, right associative; the exponent may carry a sign (`x^-1`). -/
+  partial def pPower : P Src := do
+    let a ← pAtom
+    match ← peek with
+    | some (.op '^') => advance; pure (.pow a (← pUnary))
+    | _ => pure a
+
+  partial def pAtom : P Src := do
+    match ← peek with
+    | some (.num s) => advance; pure (.num s)
+    | some (.ident f) =>
+      advance
+      if f ∈ fnNames then
+        match ← peek with
+        | some (.op '(') =>
+          advance
+          let a ← pExpr
+          expect ')'
+          pure (.app f a)
+        | some (.op c) => throw s!"'{f}' needs an argument, found '{c}'"
+        | none => throw s!"'{f}' needs an argument"
+        | _ => pure (.app f (← pPower))       -- `log x`, `sqrt 2`, `sin x^2` = sin(x^2)
+      else
+        match ← peek with
+        | some (.op '(') =>
+          if f == "x" || f == "e" then pure (.ident f)   -- `x(x+1)`: a product, read by pTerm
+          else throw s!"unknown function '{f}'"
+        | _ => pure (.ident f)
+    | some (.op '(') =>
+      advance
+      let a ← pExpr
+      expect ')'
+      pure (.paren a)
+    | some t => throw s!"unexpected '{t.show}'"
+    | none => throw "unexpected end of input"
+end
+
+/-- **Parse** ordinary notation. -/
+def parse (s : String) : Except String Src := do
+  let toks ← lex s
+  let toks := if toks.back? == some (.ident "dx") then toks.pop else toks
+  if toks.isEmpty then throw "empty input"
+  let (a, st) ← pExpr.run ⟨toks, 0⟩
+  match st.toks[st.pos]? with
+  | none => pure a
+  | some t => throw s!"unexpected '{t.show}' after a complete expression"
+
+/-! ## Lowering to `Expr`, exactly as written -/
+
+/-- What `lower` refuses, with the stage that will accept it. -/
+inductive Unsupported where
+  | trig (f : String)
+  | param (n : String)
+  | other (msg : String)
+  deriving Inhabited
+
+def Unsupported.msg : Unsupported → String
+  | .trig f => s!"trigonometric function '{f}': not yet in this tool (ADR 0070 stage U4)"
+  | .param n => s!"symbolic parameter '{n}': not yet in this tool (ADR 0070 stage U5); the variable is x"
+  | .other m => m
+
+/-- An expression, and the positivity obligations the translation of powers introduced (each `a` must be
+`> 0` on the real line: the principal branch of `a^c`). -/
+structure Lowered where
+  expr : Expr
+  obligations : List Expr
+  deriving Inhabited
+
+def trigNames : List String := ["sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "arcsin",
+  "arccos", "arctan"]
+def hypNames : List String := ["sinh", "cosh", "tanh", "coth", "sech", "csch"]
+
+/-- An integer literal written directly (not in parentheses), possibly folded from `-n`. -/
+def intLit? : Src → Option String
+  | .num s => if s.all Char.isDigit then some s else none
+  | .neg (.num s) => if s.all Char.isDigit then some ("-" ++ s) else none
+  | _ => none
+
+/-- A literal number written directly: `n`, `-n`, `p/q` (integers, `q ≠ 0`), or a decimal. -/
+def lit? : Src → Option ℚ
+  | .num s => parseNum s
+  | .neg (.num s) => parseNum ("-" ++ s)
+  | .div a b => do
+      let p ← intLit? a
+      let q ← intLit? b
+      if q.startsWith "-" then none else
+      let r ← parseNum (p ++ "/" ++ q)
+      pure r
+  | .paren a => match a with
+      | .num s => parseNum s
+      | _ => none
+  | _ => none
+
+/-- A number for an exponent: a literal, possibly in parentheses (`x^(1/2)`, `x^(-2)`). -/
+def expLit? : Src → Option ℚ
+  | .paren a => lit? a
+  | a => lit? a
+
+/-- `aᶜ`: an integer power, or the principal `exp(c·log a)` with the obligation `a`. -/
+def powQ (a : Expr) (c : ℚ) : Lowered :=
+  if c.den = 1 then ⟨.zpow a c.num, []⟩ else ⟨.exp (.mul (.rat c) (.log a)), [a]⟩
+
+partial def lower (s : Src) : Except Unsupported Lowered := do
+  if let some q := lit? s then return ⟨.rat q, []⟩
+  match s with
+  | .num t => throw (.other s!"'{t}' is not a number this tool can read (use integers, fractions or short decimals).")
+  | .ident "x" => pure ⟨.x, []⟩
+  | .ident "e" => pure ⟨.exp (.rat 1), []⟩
+  | .ident "pi" => throw (.other "π is not supported by this tool yet: the integrand's numbers must be fractions.")
+  | .ident n => throw (.param n)
+  | .paren a => lower a
+  | .add a b => do
+      let a ← lower a; let b ← lower b
+      pure ⟨.add a.expr b.expr, a.obligations ++ b.obligations⟩
+  | .sub a b => do
+      let a ← lower a; let b ← lower b
+      pure ⟨.add a.expr (.neg b.expr), a.obligations ++ b.obligations⟩
+  | .mul a b => do
+      let a ← lower a; let b ← lower b
+      pure ⟨.mul a.expr b.expr, a.obligations ++ b.obligations⟩
+  | .div a b => do
+      let a ← lower a; let b ← lower b
+      pure ⟨.mul a.expr (.inv b.expr), a.obligations ++ b.obligations⟩
+  | .neg a => do let a ← lower a; pure ⟨.neg a.expr, a.obligations⟩
+  | .pow (.ident "e") b => do let b ← lower b; pure ⟨.exp b.expr, b.obligations⟩
+  | .pow a b => do
+      let a ← lower a
+      match expLit? b with
+      | some c => let r := powQ a.expr c; pure ⟨r.expr, a.obligations ++ r.obligations⟩
+      | none =>
+        let b ← lower b
+        pure ⟨.exp (.mul b.expr (.log a.expr)), a.obligations ++ b.obligations ++ [a.expr]⟩
+  | .app f a =>
+    if f ∈ trigNames then throw (.trig f) else
+    let a ← lower a
+    match f with
+    | "exp" => pure ⟨.exp a.expr, a.obligations⟩
+    | "log" | "ln" => pure ⟨.log a.expr, a.obligations⟩
+    | "inv" => pure ⟨.inv a.expr, a.obligations⟩
+    | "sqrt" => let r := powQ a.expr (1 / 2); pure ⟨r.expr, a.obligations ++ r.obligations⟩
+    | g =>
+      if g ∈ hypNames then
+        match hyperbolic g a.expr with
+        | .ok r => pure ⟨r, a.obligations⟩
+        | .error m => throw (.other m)
+      else throw (.other s!"'{g}' is not a function this tool knows. It knows exp, log (ln), sqrt (√) and sinh, cosh, tanh, coth, sech, csch.")
+
+/-- Parse and lower; the error is a readable message. -/
+def read (s : String) : Except String Lowered :=
+  match parse s with
+  | .error m => .error s!"parse error: {m}"
+  | .ok src => match lower src with
+    | .ok r => .ok r
+    | .error u => .error u.msg
+
+/-! ## Printing `Expr` (the echo, and the answers) -/
+
+/-- A rational literal. Negative and non-integer ones are in parentheses unless at the top. -/
+def ratStr (q : ℚ) (top : Bool) : String :=
+  let body := if q.den = 1 then toString q.num else s!"{q.num}/{q.den}"
+  if top || (q.den = 1 && 0 ≤ q.num) then body else s!"({body})"
+
+/-- Precedences: 0 top, 1 sum, 2 product, 3 unary, 4 power base / atom. `printExpr` parenthesizes a subterm
+whose own precedence is below the context's. -/
+partial def pr (abs : Expr → Bool) (e : Expr) (ctx : Nat) (disp : Bool := false) : String :=
+  let wrap (p : Nat) (s : String) := if p < ctx then s!"({s})" else s
+  match e with
+  | .x => "x"
+  | .rat q =>
+    if ctx ≥ 4 && !(q.den = 1 && 0 ≤ q.num) then s!"({ratStr q true})" else ratStr q (ctx == 0)
+  | .add a (.neg b) => wrap 1 s!"{pr abs a 1 disp} - {pr abs b 2 disp}"
+  | .add a b => wrap 1 s!"{pr abs a 1 disp} + {pr abs b 2 disp}"
+  | .mul a (.inv b) => wrap 2 s!"{pr abs a 2 disp}/{prDen b}"
+  | .mul a b => wrap 2 s!"{pr abs a 2 disp}*{pr abs b 3 disp}"
+  | .neg a => if disp then wrap 3 s!"-{pr abs a 2 disp}" else wrap 3 s!"-{prNegArg a}"
+  | .inv a => s!"inv({pr abs a 0 disp})"
+  | .zpow a k => wrap 4 s!"{pr abs a 5 disp}^{if k < 0 then s!"({k})" else toString k}"
+  | .exp (.rat 1) => if disp then "e" else "exp(1)"
+  | .exp (.mul (.rat q) (.log a)) =>
+    if disp && q.den ≠ 1 then
+      (if q = 1 / 2 then s!"sqrt({pr abs a 0 disp})" else wrap 4 s!"{pr abs a 5 disp}^({ratStr q true})")
+    else s!"exp({pr abs (.mul (.rat q) (.log a)) 0 disp})"
+  | .exp (.mul b (.log a)) =>
+    if disp then wrap 4 s!"{pr abs a 5 disp}^{pr abs b 5 disp}" else s!"exp({pr abs (.mul b (.log a)) 0 disp})"
+  | .exp a => s!"exp({pr abs a 0 disp})"
+  | .log a => if abs a then s!"log|{pr abs a 0 disp}|" else s!"log({pr abs a 0 disp})"
+where
+  /-- A denominator: parenthesized when compound, and an integer literal too (so `p/(q)` is not folded). -/
+  prDen (b : Expr) : String :=
+    match b with
+    | .rat q => s!"({ratStr q true})"
+    | _ => pr abs b 3 disp
+  /-- After a unary minus: a literal goes in parentheses (so `-(2)` is not folded to the number `-2`). -/
+  prNegArg (a : Expr) : String :=
+    match a with
+    | .rat q => s!"({ratStr q true})"
+    | _ => pr abs a 3 disp
+
+/-- **The printer.** -/
+def printExpr (e : Expr) : String := pr (fun _ => false) e 0
+
+/-- The default output's form: the logarithms whose arguments are in `absArgs` are printed `log|u|` (the real
+form, ADR 0050; `realForm_cross_unconditional`). Not read back by the parser (`|` is not input syntax). -/
+def printReal (absArgs : List Expr) (e : Expr) : String := pr (fun a => absArgs.contains a) e 0 true
+
+/-- The familiar form for the echo ("Read as"): `sqrt(a)`, `a^(p/q)`, `a^b`, `e`, `-a*b` (display only; the exact
+form, which the parser reads back, is shown under `--details`). -/
+def printFamiliar (e : Expr) : String := pr (fun _ => false) e 0 true
+
+end Risch.Tool

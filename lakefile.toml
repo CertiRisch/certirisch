@@ -1,6 +1,6 @@
 name = "CertiRisch"
 version = "0.1.0"
-defaultTargets = ["Risch"]
+defaultTargets = ["Risch", "CertiRischTool", "certirisch"]
 
 [[lean_lib]]
 name = "Risch"
@@ -75,3 +75,14 @@ root = "Scripts.M3TimeGuard"
 [[lean_exe]]
 name = "construn"
 root = "Scripts.ConstRun"
+
+# ADR 0070 (the friendly layer; lakefile change approved by the lead, 2026-12-15): the `certirisch` tool, ordinary
+# notation in, readable text and JSON out. Untrusted code outside the trust base: `Risch` never imports `Tool`.
+[[lean_lib]]
+name = "CertiRischTool"
+roots = ["Tool"]
+globs = ["Tool.+"]
+
+[[lean_exe]]
+name = "certirisch"
+root = "Tool.Main"
