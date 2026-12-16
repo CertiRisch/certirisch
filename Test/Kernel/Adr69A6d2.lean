@@ -14,9 +14,9 @@ conditions and `P ≠ 0` off the chart points, `deg P` even (2b), `cos(x/2) ≠ 
 **Kernel and stand-ins (checklist 6; §22.6's fallback, approved by the lead).** `toTrig`'s output (`q = 1` and the
 literal `e_t`) is checked in the kernel (`ctl*_ok`). The route's output is a recorded stand-in: the kernel does
 not reduce `routeExpr3` on these radical `e_t` (probe, 2026-12-16: stuck after 59 s at 9.8 GB, while `toTrig`
-alone reduces in 21 s at 7.0 GB). So the dispatch (`hr`) and the normalized radicand's literal (`hlit`) are
-hypotheses, pinned by compiled `#guard`s on the corpus producers' run (`Test/RouteNorm02.lean`,
-`Test/RouteNorm03.lean` give the tags; the radicands are pinned here).
+alone reduces in 21 s at 7.0 GB). So the dispatch (`hr`) is a hypothesis; the corpus
+producers' compiled run gives the tags (`Test/RouteNorm02.lean`, `Test/RouteNorm03.lean`). The normalized radicand
+(`toXY`, `normXY` on the literal `e_t`) is checked in the kernel (`lit*_ok`), so it is not a stand-in.
 -/
 
 namespace Risch.Analytic.KernelA6d2
@@ -158,6 +158,9 @@ def ctlK : Bool := match toTrig eK with
   | some p => decide (p.q = 1) && decide (p.et = etK)
 
 theorem ctlK_ok : ctlK = true := by decide +kernel
+/-- The normalized radicand, in the kernel (`toXY`, `normXY` on the literal `e_t`). -/
+theorem litK_ok : ((toXY etK).bind normXY).map (fun nq => decide (nq.q.a = PK)) = some true := by
+  decide +kernel
 theorem condsK_ok : condsOK [4, 0] [1, 0, 2, 0, 1] (-1/2) [1, 0, 6, 0, 1] [1, 0, 2, 0, 1] = true := by
   decide +kernel
 theorem subK_ok : subOK eK AK (-1/2) = true := by decide +kernel
@@ -226,11 +229,16 @@ theorem path_hypK (pr : Producers) (pr2 : Producers2) (p : TrigProblem) (hp : to
     (pE : XYProblem) (hpE : toXY p.et = some pE) (nq : NormProblem) (hq : normXY pE = some nq) (s : HypStored)
     (o : HypKOffer) (r : HypKResult (QF o.d) (nq.q.toHyp s))
     (hr : routeExpr3 pr pr2 p.et = .hypK pE hpE nq hq s o r) {f : HypKFull (QF o.d) (nq.q.toHyp s)}
-    (hf : r.fullCert = some f) (σ : QF o.d →+* ℂ) (hlit : (nq.q.toHyp s).P = PK) :
+    (hf : r.fullCert = some f) (σ : QF o.d →+* ℂ) :
     ∃ W : ℂ → ℂ, HypAlongX p.q PK Set.univ W ∧
       FormB Set.univ (cvalL Lprin eK) (hypKVX σ f p.q W) (hypKTermsX σ f p.q W) := by
   obtain ⟨p', hp', -, het⟩ := toTrig_eK
   rw [hp] at hp'; cases hp'
+  have hlit : (nq.q.toHyp s).P = PK := by
+    have h := litK_ok
+    rw [← het, hpE] at h
+    simp [hq] at h
+    exact h
   have hEven : Even (radDeg (nq.q.toHyp s).P) := by rw [hlit, radDeg_PK]; decide
   have := trig_hypK_formBX pr pr2 eK p hp pE hpE nq hq s o r hr hf σ hEven isOpen_univ isPreconnected_univ
     Lprin (fun x => cSDom x) (fun x _ => (hyps_eK x).1)
@@ -262,6 +270,9 @@ def ctlB : Bool := match toTrig eB with
   | some p => decide (p.q = 1) && decide (p.et = etB)
 
 theorem ctlB_ok : ctlB = true := by decide +kernel
+/-- The normalized radicand, in the kernel (`toXY`, `normXY` on the literal `e_t`). -/
+theorem litB_ok : ((toXY etB).bind normXY).map (fun nq => decide (nq.q.a = PB)) = some true := by
+  decide +kernel
 theorem condsB_ok : condsOK [-2, 0, 2] [1, 0, 2, 0, 1] (-1/2) [3, 0, 10, 0, 3] [1, 0, 2, 0, 1] = true := by
   decide +kernel
 theorem subB_ok : subOK eB AB (-1/2) = true := by decide +kernel
@@ -325,11 +336,16 @@ theorem cond_etB (t : ℝ) : ∀ cd ∈ etB.conditions, cd.RealHoldsAt t := by
 theorem path_hypB (pr : Producers) (pr2 : Producers2) (p : TrigProblem) (hp : toTrig eB = some p)
     (pE : XYProblem) (hpE : toXY p.et = some pE) (nq : NormProblem) (hq : normXY pE = some nq) (s : HypStored)
     (r : HypBResult (nq.q.toHyp s)) (hr : routeExpr3 pr pr2 p.et = .hypB pE hpE nq hq s r)
-    {f : HypBFull (nq.q.toHyp s)} (hf : r.fullCert = some f) (hlit : (nq.q.toHyp s).P = PB) :
+    {f : HypBFull (nq.q.toHyp s)} (hf : r.fullCert = some f) :
     ∃ W : ℂ → ℂ, HypAlongX p.q PB Set.univ W ∧
       FormB Set.univ (cvalL Lprin eB) (hypBVX f p.q W) (hypBTermsX f p.q W) := by
   obtain ⟨p', hp', -, het⟩ := toTrig_eB
   rw [hp] at hp'; cases hp'
+  have hlit : (nq.q.toHyp s).P = PB := by
+    have h := litB_ok
+    rw [← het, hpE] at h
+    simp [hq] at h
+    exact h
   have hEven : Even (radDeg (nq.q.toHyp s).P) := by rw [hlit, radDeg_PB]; decide
   have := trig_hypB_formBX pr pr2 eB p hp pE hpE nq hq s r hr hf hEven isOpen_univ isPreconnected_univ
     Lprin (fun x => cSDom x) (fun x _ => (hyps_eB x).1)

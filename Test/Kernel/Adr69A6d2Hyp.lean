@@ -16,9 +16,9 @@ conditions and `P ≠ 0` off the chart points, `deg P` even (2b), `cos(x/2) ≠ 
 **Kernel and stand-ins (checklist 6; §22.6's fallback, approved by the lead).** `toTrig`'s output (`q = 1` and the
 literal `e_t`) is checked in the kernel (`ctl*_ok`). The route's output is a recorded stand-in: the kernel does
 not reduce `routeExpr3` on these radical `e_t` (probe, 2026-12-16: stuck after 59 s at 9.8 GB, while `toTrig`
-alone reduces in 21 s at 7.0 GB). So the dispatch (`hr`) and the normalized radicand's literal (`hlit`) are
-hypotheses, pinned by compiled `#guard`s on the corpus producers' run (`Test/RouteNorm02.lean`,
-`Test/RouteNorm03.lean` give the tags; the radicands are pinned here).
+alone reduces in 21 s at 7.0 GB). So the dispatch (`hr`) is a hypothesis; the corpus
+producers' compiled run gives the tags (`Test/RouteNorm02.lean`, `Test/RouteNorm03.lean`). The normalized radicand
+(`toXY`, `normXY` on the literal `e_t`) is checked in the kernel (`lit*_ok`), so it is not a stand-in.
 -/
 
 namespace Risch.Analytic.KernelA6d2Hyp
@@ -163,6 +163,9 @@ def ctlS : Bool := match toTrig eS with
   | some p => decide (p.q = 1) && decide (p.et = etS)
 
 theorem ctlS_ok : ctlS = true := by decide +kernel
+/-- The normalized radicand, in the kernel (`toXY`, `normXY` on the literal `e_t`). -/
+theorem litS_ok : ((toXY etS).bind normXY).map (fun nq => decide (nq.q.a = PS)) = some true := by
+  decide +kernel
 theorem condsS_ok : condsOK [4, 0] [1, 0, 2, 0, 1] (1/2) [-1, 0, 1] [1, 0, 1] = true := by decide +kernel
 theorem subS_ok : subOK eS cosE (1/2) = true := by decide +kernel
 theorem nzS_ok : eS.conditions.all (fun c => match c with
@@ -222,12 +225,17 @@ recorded). -/
 theorem path_hyp (pr : Producers) (pr2 : Producers2) (p : TrigProblem) (hp : toTrig eS = some p)
     (pE : XYProblem) (hpE : toXY p.et = some pE) (nq : NormProblem) (hq : normXY pE = some nq) (s : HypStored)
     (r : HypResult (nq.q.toHyp s)) (hr : routeExpr3 pr pr2 p.et = .hyp pE hpE nq hq s r)
-    {f : HypFull (nq.q.toHyp s)} (hf : r.fullCert = some f) (hlit : (nq.q.toHyp s).P = PS) :
+    {f : HypFull (nq.q.toHyp s)} (hf : r.fullCert = some f) :
     ∃ Y : ℂ → ℂ, HypAlong PS ((fun x => Real.tan (p.q * x / 2)) '' Set.Ioo (-(Real.pi / 2)) (Real.pi / 2)) Y ∧
       FormB (Set.Ioo (-(Real.pi / 2)) (Real.pi / 2)) (cvalL Lprin eS) (hypV f Y ∘ tauq p.q)
         (termsX p.q (hypTerms f)) := by
   obtain ⟨p', hp', hq1, het⟩ := toTrig_eS
   rw [hp] at hp'; cases hp'
+  have hlit : (nq.q.toHyp s).P = PS := by
+    have h := litS_ok
+    rw [← het, hpE] at h
+    simp [hq] at h
+    exact h
   have hhalf : ∀ x ∈ Set.Ioo (-(Real.pi / 2)) (Real.pi / 2),
       (p.q : ℝ) * x / 2 ∈ Set.Ioo (-(Real.pi / 4)) (Real.pi / 4) := by
     intro x hx; rw [hq1]; push_cast
