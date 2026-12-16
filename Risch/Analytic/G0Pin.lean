@@ -26,16 +26,6 @@ section Gen
 
 variable {L : Type u} [Field L] [Differential L] (S : ExpLog L) (X : L)
 
-theorem thetaOf_pin (nodes : List Expr) (off : ℕ) (t0 : L) (i : ℕ) :
-    thetaOf S X nodes off t0 i = 0 ∨ thetaOf S X nodes off t0 i = t0 ∨
-      ∃ s ∈ nodes, thetaOf S X nodes off t0 i = s.eval S X := by
-  unfold thetaOf
-  split_ifs
-  · exact .inr (.inl rfl)
-  · rcases h : nodes[i - off]? with _ | s
-    · exact .inl (by simp)
-    · exact .inr (.inr ⟨s, List.mem_of_getElem? h, by simp⟩)
-
 /-- `k1_of_assemble` with `y` and `θ = thetaOf …` named (A6e-2-X). -/
 theorem k1_pin {e : Expr} (hdef : e.Defined S X) {kind : RouteKind} {n : ℕ}
     {a : Lvl 0} {atoms : List (Expr × XYExpr)} {θ₀ : Option SrcStep} {extra : Option Expr}
@@ -89,8 +79,9 @@ section K1
 
 variable {L : Type u} [Field L] [Differential L]
 
-/-- **A6e-2-X (`toXY_sound`'s sibling for the `.g0` kind).** As `toXY_sound`, and: `y = E((1/n)·Lg(a))` with `log a`
-a subterm of `e`, and every generator is `0` or the value of a subterm of `e`. -/
+/-- **A6e-2-X (`toXY_sound`'s sibling for the `.g0` kind).** As `toXY_sound`, and, with `(a, n)` the radicand of `e`
+(a function of `e`): `y = E((1/n)·Lg(a))`, `log a` a subterm of `e`, and the generators are the values of the step
+nodes `stepNodes e (radAtoms e a n) (some (log a))` (a list of subterms of `e`, also a function of `e`). -/
 theorem toXY_sound_g0 [CharZero L] (e : Expr) (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0)
     (S : ExpLog L) (X : L) (hdef : e.Defined S X) :
     ∃ (y : L) (θ : ℕ → L),
@@ -100,8 +91,10 @@ theorem toXY_sound_g0 [CharZero L] (e : Expr) (p : XYProblem) (hp : toXY e = som
       p.src.f.eval X y θ = e.eval S X ∧
       (∀ s ∈ e.subterms, s.eval S X ∈
         Subfield.closure (insert X (insert y (θ '' Set.Iio p.src.steps.length)))) ∧
-      (∃ a, Expr.log a ∈ e.subterms ∧ y = S.E ((((p.n : ℚ)⁻¹ : ℚ) : L) * S.Lg (a.eval S X))) ∧
-      (∀ i, θ i = 0 ∨ ∃ s ∈ e.subterms, θ i = s.eval S X) := by
+      ∃ a n, radicand e = some (some (a, n)) ∧ p.n = n ∧ Expr.log a ∈ e.subterms ∧
+        y = S.E ((((n : ℚ)⁻¹ : ℚ) : L) * S.Lg (a.eval S X)) ∧
+        θ = thetaOf S X (stepNodes e (radAtoms e a n) (some (.log a))) 0 0 ∧
+        ∀ t ∈ stepNodes e (radAtoms e a n) (some (.log a)), t ∈ e.subterms := by
   unfold toXY at hp
   rcases hr : radicand e with _ | _ | ⟨a, n⟩
   · simp [hr] at hp
@@ -136,13 +129,10 @@ theorem toXY_sound_g0 [CharZero L] (e : Expr) (p : XYProblem) (hp : toXY e = som
           · exact Or.inr (by rw [h])
           · rw [List.isEmpty_iff] at h1; rw [h1] at h; cases h) (by simp) hyF
       refine ⟨y, _, fun ev hev => hrad ev (by rw [hk]; exact hev), hy0, hlaw, hbeyond, hf, hcl,
-        ⟨a, hlog, by rw [hpn]⟩, fun i => ?_⟩
-      rcases thetaOf_pin S X (stepNodes e (radAtoms e a n) (some a.log)) _ 0 i with h | h | ⟨s, hs, h⟩
-      · exact .inl h
-      · exact .inl h
-      · rcases stepNodes_mem hs with h' | h'
-        · exact .inr ⟨s, h', h⟩
-        · cases h'; exact .inr ⟨_, hlog, h⟩
+        a, n, rfl, hpn, hlog, rfl, rfl, fun t ht => ?_⟩
+      rcases stepNodes_mem ht with h' | h'
+      · exact h'
+      · cases h'; exact hlog
     · simp only [Option.bind_eq_some_iff] at hp
       obtain ⟨_, _, hp⟩ := hp
       have := assemble_kind hp; rw [hk] at this; cases this
@@ -159,7 +149,7 @@ variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
 
 set_option linter.unusedSectionVars false in
 /-- **A6e-2-X (`g0_bridge`'s sibling).** As `g0_bridge`, and the realization reads `x` as `X`, `y` as
-`E((1/n)·Lg(a))` with `log a` a subterm of `e`, and every generator as `0` or a subterm's value. -/
+`E((1/n)·Lg(a))` (nonzero), and the generators as the step nodes' values, all as in `toXY_sound_g0`. -/
 theorem g0_bridge_pin {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind = .g0)
     (s : G0Stored) {c : ParamCert} (hc : checkParam (p.toG0 s) c = true)
     (hs : checkSrc (p.toG0 s) c = true) (hreg : IsRegularTower s.T)
@@ -168,10 +158,13 @@ theorem g0_bridge_pin {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
     (hdef : e.Defined S X) :
     ∃ R : OrigRealization (p.toG0 s) C L, R.srcVal (p.toG0 s).src.f = e.eval S X ∧ R.ev (Lvl.x 0) = X ∧
-      (∃ a, Expr.log a ∈ e.subterms ∧ R.y = S.E ((((p.n : ℚ)⁻¹ : ℚ) : L) * S.Lg (a.eval S X))) ∧
-      ∀ i, genVal R.ρ i = 0 ∨ ∃ t ∈ e.subterms, genVal R.ρ i = t.eval S X := by
+      R.y ≠ 0 ∧ ∃ a n, radicand e = some (some (a, n)) ∧ p.n = n ∧ Expr.log a ∈ e.subterms ∧
+        R.y = S.E ((((n : ℚ)⁻¹ : ℚ) : L) * S.Lg (a.eval S X)) ∧
+        genVal R.ρ = thetaOf S X (stepNodes e (radAtoms e a n) (some (.log a))) 0 0 ∧
+        ∀ t ∈ stepNodes e (radAtoms e a n) (some (.log a)), t ∈ e.subterms := by
   have : CharZero L := charZero_of_injective_algebraMap (algebraMap C L).injective
-  obtain ⟨y, θ, hradK, hy0, hlawK, hbeyond, hf, hgen1, hypin, hθpin⟩ := toXY_sound_g0 e p hp hk S X hdef
+  obtain ⟨y, θ, hradK, hy0, hlawK, hbeyond, hf, hgen1, a, n, hra, hpn, hlog, hyv, hθv, hnodes⟩ :=
+    toXY_sound_g0 e p hp hk S X hdef
   obtain ⟨ev, -, hevx⟩ := exists_base X hX
   have hrad' : y ^ p.n = ev p.a := hradK ev hevx
   set inp := p.toG0 s with hinp
@@ -270,12 +263,10 @@ theorem g0_bridge_pin {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.
     rintro z (rfl | ⟨t, ht, rfl⟩)
     · exact hX'
     · exact hK (hgen1 t ht)
-  refine ⟨⟨ρ, ev, y, by rw [hevx]; exact hX, hrad', hcoord, hsteps, hconst, hC, hgenR⟩, ?_, hevx, hypin,
-    fun i => ?_⟩
-  · show p.src.f.eval (ev (Lvl.x 0)) y (genVal ρ) = e.eval S X
-    rw [hgenv, hevx]; exact hf
-  · show genVal ρ i = 0 ∨ ∃ t ∈ e.subterms, genVal ρ i = t.eval S X
-    rw [hgenv]; exact hθpin i
+  refine ⟨⟨ρ, ev, y, by rw [hevx]; exact hX, hrad', hcoord, hsteps, hconst, hC, hgenR⟩, ?_, hevx, hy0,
+    a, n, hra, hpn, hlog, hyv, hgenv.trans hθv, hnodes⟩
+  show p.src.f.eval (ev (Lvl.x 0)) y (genVal ρ) = e.eval S X
+  rw [hgenv, hevx]; exact hf
 
 end K2
 
