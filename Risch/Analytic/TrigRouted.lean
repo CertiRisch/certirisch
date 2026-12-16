@@ -112,7 +112,7 @@ end Risch.Trig
 namespace Risch.Analytic.A6d2
 
 open Risch Risch.Analytic Risch.Analytic.A6 Risch.Analytic.A6d Risch.Analytic.A5b Risch.Build Risch.Trig
-open Risch.M2I
+open Risch.M2I Risch.Analytic.A6e
 open Filter Topology
 open scoped Differential
 
@@ -392,5 +392,89 @@ theorem trig_pullback_gen (e : ExprK QI) (p : TrigProblem) (hp : toTrig e = some
     ((show AnalyticAt ℂ (cval (toK p.et)) (tauq p.q x) by rw [hτv]; exact hFt).comp hτA).mul hdτ
   exact eventuallyEq_of_punctured hF.continuousAt hR.continuousAt
     ((mk_eq_mk (x : ℂ) _ _).1 hgerm)
+
+/-! ## Definitions (ADR 0069 §22.5, signed off 2026-12-16) -/
+
+/-- **D-FX0′.** A log-term list read in `x` through `tan(qz/2)`. -/
+noncomputable def termsX (q : ℚ) (T : LTerms) : LTerms := T.map fun cu => (cu.1, cu.2 ∘ tauq q)
+
+/-! ## The chart near a real point -/
+
+/-- `q ≠ 0` (from the transfer at any point with `KHypsK`). -/
+theorem toTrig_q_ne_zero {e : ExprK QI} {p : TrigProblem} (hp : toTrig e = some p) {x : ℝ}
+    {L : ExprK QI → ℂ → ℂ} {D : ExpDomain (x : ℂ)} (hk : KHypsK e x L D) : p.q ≠ 0 := by
+  obtain ⟨hdef, -, -⟩ := kbridge x L D e hk.hL hk.hnz hk.hexp hk.hlogA
+  obtain ⟨-, -, -, ht', ht'0, -⟩ :=
+    toTrig_sound_rad (σZ (x : ℂ)) (σZ_const _) D.toExpLog (X (x : ℂ)) (X_deriv _) e hdef p hp
+  intro h0
+  apply ht'0
+  rw [ht', h0]
+  simp
+
+/-- `τ_q` maps a punctured neighbourhood of a real `x` (`cos(qx/2) ≠ 0`, `q ≠ 0`) into one of `τ_q x`. -/
+theorem tendsto_tauq {q : ℚ} (hq : q ≠ 0) {x : ℝ} (hcos : Real.cos (q * x / 2) ≠ 0) :
+    Tendsto (tauq q) (𝓝[≠] (x : ℂ)) (𝓝[≠] (tauq q x)) := by
+  obtain ⟨hτA, hτv, hτd⟩ := tauq_real q hcos
+  have h1 : (0 : ℝ) < 1 + Real.tan (q * x / 2) ^ 2 := by positivity
+  have hd0 : ((q / 2 * (1 + Real.tan (q * x / 2) ^ 2) : ℝ) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.2 (mul_ne_zero (div_ne_zero (Rat.cast_ne_zero.2 hq) two_ne_zero) h1.ne')
+  refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+  · exact hτA.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+  · filter_upwards [hτd.eventually_ne hd0] with z hz using hz
+
+/-- A function nonzero frequently on a punctured neighbourhood of `τ_q x`, read through `τ_q`. -/
+theorem order_comp_ne_top {q : ℚ} (hq : q ≠ 0) {x : ℝ} (hcos : Real.cos (q * x / 2) ≠ 0) {U : ℂ → ℂ}
+    (hU : MeromorphicAt U (tauq q x)) (hfr : ∃ᶠ w in 𝓝[≠] (tauq q x), U w ≠ 0) :
+    MeromorphicAt (U ∘ tauq q) x ∧ meromorphicOrderAt (U ∘ tauq q) x ≠ ⊤ := by
+  obtain ⟨hτA, -, -⟩ := tauq_real q hcos
+  have hm : MeromorphicAt (U ∘ tauq q) x := hU.comp_analyticAt hτA
+  refine ⟨hm, (meromorphicOrderAt_ne_top_iff_eventually_ne_zero hm).2 ?_⟩
+  rcases hU.eventually_eq_zero_or_eventually_ne_zero with h0 | hne
+  · exact absurd (h0.and_frequently hfr) (by simp)
+  · exact (tendsto_tauq hq hcos).eventually hne
+
+/-! ## The composition: a `t`-level log form gives an `x`-level one -/
+
+/-- **The composition (proof-internal).** A6d-2-P near every point of `I`, and at `t = tan(qx/2)` the
+`t`-level identity `e_t = V′ + Σ cᵢ·Uᵢ′/Uᵢ` (punctured): A6e-C's conclusion for `e` on `I`, with `V ∘ τ_q`
+and the terms read through `τ_q`. -/
+theorem formB_trig (e : ExprK QI) (p : TrigProblem) (hp : toTrig e = some p) {I : Set ℝ} (hIo : IsOpen I)
+    (hIc : IsPreconnected I) (L : ExprK QI → ℂ → ℂ) (D : ∀ x : ℝ, ExpDomain (x : ℂ))
+    (hk : ∀ x ∈ I, KHypsK e x L (D x)) (hcos : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0)
+    (hcond : ∀ x ∈ I, ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hbr : ∀ x ∈ I, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) {V : ℂ → ℂ} {T : LTerms}
+    (hV : ∀ x ∈ I, MeromorphicAt V (tauq p.q x))
+    (hU : ∀ cu ∈ T, ∀ x ∈ I, MeromorphicAt cu.2 (tauq p.q x) ∧ ∃ᶠ w in 𝓝[≠] (tauq p.q x), cu.2 w ≠ 0)
+    (hid : ∀ x ∈ I, cval (toK p.et) =ᶠ[𝓝[≠] (tauq p.q x)]
+      fun w => deriv V w + (T.map fun cu => cu.1 * logDeriv cu.2 w).sum) :
+    FormB I (cvalL L e) (V ∘ tauq p.q) (termsX p.q T) := by
+  classical
+  refine logForm_along hIo hIc (fun x hx => ?_) (fun x hx => ?_) (fun cu hcu x hx => ?_) (fun x hx => ?_)
+  · obtain ⟨-, hF, -⟩ := kbridge x L (D x) e (hk x hx).hL (hk x hx).hnz (hk x hx).hexp (hk x hx).hlogA
+    exact hF
+  · exact (hV x hx).comp_analyticAt (tauq_real p.q (hcos x hx)).1
+  · obtain ⟨cu', hcu', rfl⟩ := List.mem_map.1 hcu
+    exact order_comp_ne_top (toTrig_q_ne_zero hp (hk x hx)) (hcos x hx) (hU cu' hcu' x hx).1 (hU cu' hcu' x hx).2
+  · obtain ⟨hτA, -, -⟩ := tauq_real p.q (hcos x hx)
+    have hτt := tendsto_tauq (toTrig_q_ne_zero hp (hk x hx)) (hcos x hx)
+    have hpb := trig_pullback_gen e p hp L (D x) (hk x hx) (hcos x hx) (hcond x hx) (hbr x hx)
+    -- near `x` (punctured): `τ` analytic, `V` and every `Uᵢ` analytic at `τ z`, and the `t`-level identity
+    have hVa : ∀ᶠ z in 𝓝[≠] (x : ℂ), AnalyticAt ℂ V (tauq p.q z) :=
+      hτt.eventually (hV x hx).eventually_analyticAt
+    have hUa : ∀ᶠ z in 𝓝[≠] (x : ℂ), ∀ cu ∈ T.toFinset, AnalyticAt ℂ cu.2 (tauq p.q z) :=
+      (Filter.eventually_all_finset _).2 fun cu hcu =>
+        hτt.eventually (hU cu (List.mem_toFinset.1 hcu) x hx).1.eventually_analyticAt
+    have hτn : ∀ᶠ z in 𝓝[≠] (x : ℂ), AnalyticAt ℂ (tauq p.q) z :=
+      nhdsWithin_le_nhds hτA.eventually_analyticAt
+    filter_upwards [hVa, hUa, hτn, hτt.eventually (hid x hx), nhdsWithin_le_nhds hpb]
+      with z hVz hUz hτz hidz hpbz
+    rw [hpbz, hidz, add_mul, termsX, List.map_map, ← List.sum_map_mul_right]
+    congr 1
+    · exact (deriv_comp z hVz.differentiableAt hτz.differentiableAt).symm
+    · congr 1
+      refine List.map_congr_left fun cu hcu => ?_
+      simp only [Function.comp_apply]
+      rw [logDeriv_comp ((hUz cu (List.mem_toFinset.2 hcu)).differentiableAt) hτz.differentiableAt]
+      ring
 
 end Risch.Analytic.A6d2
