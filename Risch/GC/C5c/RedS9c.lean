@@ -182,4 +182,161 @@ lemma placeDeg_eq_natDegree (v : HeightOneSpectrum (K.OC C)) (c : K.OC C) :
 
 end GenK
 
+/-! ## S9b -/
+
+section Main
+
+variable {C : Curve ℚ} [Fact (Irreducible C.toPolyK)] {B Bi : OrderBasis ℚ} {mc mci : MaxCert ℚ} {δ : List ℤ}
+
+lemma redK_one' : redK q (1 : ℚ[X]) = 1 := by
+  have := redK_C_natCast q 1; simpa using this
+
+/-- **S9b (`checkI_charpolyAt`, review M-1).** If a finite place `P` reduces to `deg P` times one finite place `Ā`,
+and `c ∈ O_(p)` has `c̄ − γ̄ ∈ Ā`, then `c`'s characteristic polynomial on `κ(P)` is `p`-integral and
+`≡ (T − γ̄)^{deg P}` (check (i) at `P`). -/
+theorem checkI_charpolyAt (R : DegOnePrime ℚ) [Fact R.p.Prime] (σ : ℚ →+* ℚ_[R.p]) (hR : R.Realizes σ)
+    [Fact (Irreducible (redCurve R.p C).toPolyK)] [Algebra.IsSeparable (RatFunc (Kbar R.p)) (FF (redCurve R.p C))]
+    (hA : AC.checkAccept C B mc Bi mci δ = true) (hg : goodRedC R.p C B mc Bi mci δ = true)
+    (v : HeightOneSpectrum (K.OC C)) (wA : HeightOneSpectrum (K.OC (redCurve R.p C)))
+    (hP : redPlace R.p C B Bi (.inl v) = (placeDeg C (.inl v) : ℤ) • Finsupp.single (.inl wA) 1)
+    {u : Fin C.n → ℚ[X]} (hu : ∀ i, IntP R.p (u i)) (c : K.OC C) (hc : (c : FF C) = LamF C B u)
+    (γ : ℚ) (hγ : pIntK R γ = true)
+    (hcγ : ∀ z : K.OC (redCurve R.p C), (z : FF (redCurve R.p C)) = LamK C (redCurve R.p C) (redBasis R.p B) u -
+      algebraMap (Kbar R.p)[X] (FF (redCurve R.p C)) (redK R.p (Polynomial.C γ)) → z ∈ wA.asIdeal) :
+    Risch.AlgC.M4.CheckI R (Risch.AlgC.M4.charpolyAt C v c) γ (placeDeg C (.inl v)) := by
+  classical
+  have hγZ : γ ∈ Zq R.p := (isInt_iff_Zq hR γ).1 hγ
+  set γ' : Zq R.p := ⟨γ, hγZ⟩
+  -- the affine lattice
+  have hmax := accept_checkMax hA
+  simp only [checkMax, Bool.and_eq_true] at hmax
+  have hf := KR.checkMaxAt_basis hmax.1.1
+  have hint := isIntegral_of_checkMaxAt hmax.1.1
+  have hI := IntP_m3 R.p (goodRedC_integral R.p hg).2.2.2.1
+  obtain ⟨o, ho⟩ : ∃ o : Fin C.n → ℚ[X], o = fun i : Fin C.n => if (i : ℕ) = 0 then (1 : ℚ[X]) else 0 := ⟨_, rfl⟩
+  obtain ⟨hoF, hoK⟩ := LamF_LamK_poly R.p hA hg (1 : ℚ[X])
+  rw [← ho, map_one] at hoF
+  rw [← ho, redK_one', map_one] at hoK
+  have hoI : ∀ i, IntP R.p (o i) := fun i => by
+    rw [ho]; dsimp only; split_ifs
+    · exact fun k => by
+        rw [Polynomial.coeff_one]; split_ifs
+        · exact (Zq R.p).one_mem
+        · exact (Zq R.p).zero_mem
+    · exact IntP_zero
+  obtain ⟨ιO, hιO⟩ : ∃ ι : latRing R.p C B hf hI ⟨o, hoI, hoF⟩ →+* K.OC C, ι = latToOC R.p hint := ⟨_, rfl⟩
+  obtain ⟨J, hJ⟩ : ∃ J : Ideal (latRing R.p C B hf hI ⟨o, hoI, hoF⟩), J = v.asIdeal.comap ιO := ⟨_, rfl⟩
+  -- the monic polynomial in `x` in `J` (S9a)
+  obtain ⟨f, hfprim, hfspan⟩ := exists_prim_gen v
+  have haff : ∀ w : K.InfPlace (redCurve R.p C), redPlace R.p C B Bi (.inl v) (.inr w) = 0 := fun w => by
+    rw [hP]; simp
+  have hlc := lc_unit_of_affine R.p hA hg v haff f hfspan hfprim
+  have hlcZ : ((f.leadingCoeff : ℤ) : ℚ) ∈ Zq R.p := intCast_mem _ _
+  have hlcσ : σq R.p ⟨_, hlcZ⟩ ≠ 0 := by
+    change ((((f.leadingCoeff : ℤ) : ℚ)) : ZMod R.p) ≠ 0
+    rw [Rat.cast_intCast]; exact hlc
+  have hinvZ := inv_mem_Zq R.p hlcZ hlcσ
+  obtain ⟨g, hgdef⟩ : ∃ g : (Zq R.p)[X],
+      g = Polynomial.C (⟨_, hinvZ⟩ : Zq R.p) * f.map (Int.castRingHom (Zq R.p)) := ⟨_, rfl⟩
+  have hlc0 : ((f.leadingCoeff : ℤ) : ℚ) ≠ 0 := by exact_mod_cast hfprim.ne_zero ∘ Polynomial.leadingCoeff_eq_zero.1
+  have hgm : g.Monic := by
+    have hfl : (f.map (Int.castRingHom (Zq R.p))).leadingCoeff = ((f.leadingCoeff : ℤ) : Zq R.p) :=
+      Polynomial.leadingCoeff_map_of_injective (RingHom.injective_int _) f
+    rw [hgdef, Polynomial.Monic, Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C, hfl]
+    apply Subtype.ext
+    simp only [Subring.coe_mul, Subring.coe_intCast, OneMemClass.coe_one]
+    exact inv_mul_cancel₀ hlc0
+  have hzg : zqPoly R.p g = Polynomial.C (((f.leadingCoeff : ℤ) : ℚ))⁻¹ * f.map (algebraMap ℤ ℚ) := by
+    rw [hgdef, zqPoly, map_mul, Polynomial.coe_mapRingHom, Polynomial.map_C, Polynomial.map_map]
+    congr 1
+  have hgJ : latι R.p g ∈ J := by
+    rw [hJ, Ideal.mem_comap, hιO]
+    have hmem : f.map (algebraMap ℤ ℚ) ∈ v.asIdeal.under ℚ[X] := by
+      rw [← hfspan]; exact Ideal.mem_span_singleton_self _
+    have h1 : zqPoly R.p g ∈ v.asIdeal.under ℚ[X] := by rw [hzg]; exact Ideal.mul_mem_left _ _ hmem
+    have h2 : latToOC R.p (hf := hf) (hI := hI) (ho := ⟨o, hoI, hoF⟩) hint (latι R.p g) =
+        algebraMap ℚ[X] (K.OC C) (zqPoly R.p g) := Subtype.ext rfl
+    rw [h2]; exact h1
+  -- `M = Λ/J`, integral over `ℤ_(p)`, inside `κ(P)`
+  have hintM := quot_isIntegralElem R.p J g hgm hgJ
+  letI : Field (K.OC C ⧸ v.asIdeal) := Ideal.Quotient.field v.asIdeal
+  obtain ⟨ιQ, hιQ⟩ : ∃ ιQ : ℚ →+* K.OC C ⧸ v.asIdeal,
+      ιQ = (Ideal.Quotient.mk v.asIdeal).comp ((algebraMap ℚ[X] (K.OC C)).comp Polynomial.C) := ⟨_, rfl⟩
+  have hJle : ∀ z ∈ J, ((Ideal.Quotient.mk v.asIdeal).comp ιO) z = 0 := fun z hz => by
+    rw [hJ, Ideal.mem_comap] at hz
+    rw [RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem]; exact hz
+  obtain ⟨π, hπ⟩ : ∃ π : latRing R.p C B hf hI ⟨o, hoI, hoF⟩ ⧸ J →+* K.OC C ⧸ v.asIdeal,
+      π = Ideal.Quotient.lift J ((Ideal.Quotient.mk v.asIdeal).comp ιO) hJle := ⟨_, rfl⟩
+  have hπφ : π.comp (zqToQuot R.p J) = ιQ.comp (Zq R.p).subtype := RingHom.ext fun r => by
+    rw [hπ, hιQ, RingHom.comp_apply, zqToQuot, RingHom.comp_apply, Ideal.Quotient.lift_mk, RingHom.comp_apply,
+      RingHom.comp_apply, RingHom.comp_apply, RingHom.comp_apply, RingHom.comp_apply]
+    congr 1
+    apply Subtype.ext
+    rw [hιO]
+    change algebraMap ℚ[X] (FF C) (zqPoly R.p (Polynomial.C r)) = _
+    simp [zqPoly]
+  obtain ⟨zc, hzc⟩ : ∃ zc : latRing R.p C B hf hI ⟨o, hoI, hoF⟩, (zc : FF C) = (c : FF C) :=
+    ⟨⟨c, (mem_latRing R.p (hf := hf) (hI := hI) (ho := ⟨o, hoI, hoF⟩)).2 ⟨u, hu, hc.symm⟩⟩, rfl⟩
+  have hπm : π (Ideal.Quotient.mk J zc) = Ideal.Quotient.mk v.asIdeal c := by
+    rw [hπ, Ideal.Quotient.lift_mk, RingHom.comp_apply]
+    congr 1
+    apply Subtype.ext; rw [hιO]; exact hzc
+  -- every maximal ideal of `M` over `p` contains `c − γ`
+  have H : ∀ 𝔔 : Ideal (latRing R.p C B hf hI ⟨o, hoI, hoF⟩ ⧸ J), 𝔔.IsMaximal →
+      zqToQuot R.p J ((R.p : ℕ) : Zq R.p) ∈ 𝔔 → Ideal.Quotient.mk J zc - zqToQuot R.p J γ' ∈ 𝔔 := by
+    intro 𝔔 h𝔔 hq
+    letI : Algebra (Zq R.p) (latRing R.p C B hf hI ⟨o, hoI, hoF⟩ ⧸ J) := (zqToQuot R.p J).toAlgebra
+    haveI : Algebra.IsIntegral (Zq R.p) (latRing R.p C B hf hI ⟨o, hoI, hoF⟩ ⧸ J) := ⟨hintM⟩
+    obtain ⟨ρM, hρM⟩ := exists_hom_of_maxZq R.p 𝔔 hq
+    have hzγ : ((zc - latι R.p (Polynomial.C γ') : latRing R.p C B hf hI ⟨o, hoI, hoF⟩) : FF C) =
+        LamF C B u - algebraMap ℚ[X] (FF C) (Polynomial.C γ) := by
+      rw [AddSubgroupClass.coe_sub, hzc, latι_coe, hc]; simp [zqPoly, γ']
+    have hk := rho0_kills R.p hA hg v wA hP hf hI o hoI hoF hoK hint (ρM.comp (Ideal.Quotient.mk J))
+      (fun z hz => by
+        rw [RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem.2 (by rw [hJ, Ideal.mem_comap, hιO]; exact hz),
+          map_zero])
+      hu γ hγZ hcγ _ hzγ
+    have hker : Ideal.Quotient.mk J zc - zqToQuot R.p J γ' ∈ RingHom.ker ρM := by
+      rw [RingHom.mem_ker]
+      have : Ideal.Quotient.mk J zc - zqToQuot R.p J γ' = Ideal.Quotient.mk J (zc - latι R.p (Polynomial.C γ')) := by
+        rw [map_sub]; rfl
+      rw [this]; exact hk
+    have hle : 𝔔 ≤ RingHom.ker ρM := fun z hz => hρM z hz
+    have hne : RingHom.ker ρM ≠ ⊤ := RingHom.ker_ne_top ρM
+    rw [← h𝔔.eq_of_le hne hle] at hker
+    exact hker
+  have hred := red_minpoly_eq R.p ιQ (zqToQuot R.p J) hintM π hπφ (Ideal.Quotient.mk J zc) γ' H
+  rw [hπm] at hred
+  -- the minimal polynomial over `ℤ_(p)` and over `ℚ`
+  letI : Algebra (Zq R.p) (K.OC C ⧸ v.asIdeal) := algZqK R.p ιQ
+  have halgZ : algebraMap (Zq R.p) (K.OC C ⧸ v.asIdeal) = π.comp (zqToQuot R.p J) := by rw [hπφ]; rfl
+  have hs : IsIntegral (Zq R.p) (Ideal.Quotient.mk v.asIdeal c) := by
+    obtain ⟨p, hpm, hp⟩ := hintM (Ideal.Quotient.mk J zc)
+    refine ⟨p, hpm, ?_⟩
+    rw [halgZ, ← hπm, ← Polynomial.hom_eval₂, hp, map_zero]
+  obtain ⟨μ, hμ⟩ : ∃ μ, μ = minpoly (Zq R.p) (Ideal.Quotient.mk v.asIdeal c) := ⟨_, rfl⟩
+  rw [← hμ] at hred
+  have hμm : μ.Monic := by rw [hμ]; exact minpoly.monic hs
+  have hμirr : Irreducible μ := by rw [hμ]; exact minpoly.irreducible hs
+  have hpm : (μ.map (algebraMap (Zq R.p) ℚ)).Monic := hμm.map _
+  have hpirr : Irreducible (μ.map (algebraMap (Zq R.p) ℚ)) :=
+    (hμm.irreducible_iff_irreducible_map_fraction_map (K := ℚ)).1 hμirr
+  have hroot : (μ.map (algebraMap (Zq R.p) ℚ)).eval₂
+      ((Ideal.Quotient.mk v.asIdeal).comp ((algebraMap ℚ[X] (K.OC C)).comp Polynomial.C))
+      (Ideal.Quotient.mk v.asIdeal c) = 0 := by
+    rw [← hιQ, Polynomial.eval₂_map]
+    have : ιQ.comp (algebraMap (Zq R.p) ℚ) = algebraMap (Zq R.p) (K.OC C ⧸ v.asIdeal) := rfl
+    rw [this, ← Polynomial.aeval_def, hμ]
+    exact minpoly.aeval _ _
+  have hch := charpolyAt_eq_of C v c _ hpm hpirr hroot
+  have hdeg := placeDeg_eq_natDegree C v c
+  rw [hch, natDegree_pow, hμm.natDegree_map] at hdeg
+  refine ⟨fun i => ?_, ?_⟩
+  · rw [hch, ← Polynomial.map_pow, Polynomial.coeff_map]
+    exact (isInt_iff_Zq hR _).2 ((μ ^ _).coeff i).2
+  · rw [hch, ← Polynomial.map_pow, show algebraMap (Zq R.p) ℚ = (Zq R.p).subtype from rfl, resPoly_map hR,
+      Polynomial.map_pow, hred, ← pow_mul, res_eq_σq hR hγZ, hdeg, mul_comm, hμm.natDegree_map]
+
+end Main
+
 end Risch.GC.C5c
