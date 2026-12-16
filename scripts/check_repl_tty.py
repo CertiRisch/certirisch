@@ -164,13 +164,13 @@ def main():
                 if x != y:
                     print(f"     termios field {i}: before {x!r}, after {y!r}")
     # the banner beside a sixel image (foot): reserved rows, cursor saved, image, cursor restored, text at the
-    # column right of the image (160 px / 10 px = 16 columns, + 2); and stacked when the terminal does not answer
+    # column right of the image (2-column margin + 160 px / 10 px = 16 columns + 2-column gap); and stacked when the terminal does not answer
     out, same = banner_case(b, True)
-    side = b"\x1b7" in out and b"\x1b8" in out and b"\x1b[18C" in out and b"\x1bP" in out
+    side = b"\x1b7" in out and b"\x1b8" in out and b"\x1b[20C" in out and b"\x1bP" in out
     print(f"{'ok  ' if side and same else 'FAIL'} sixel banner beside the image with a cell-size reply (settings unchanged: {same})")
     bad += 0 if side and same else 1
     out, same = banner_case(b, False)
-    stacked = b"\x1bP" in out and b"\x1b[18C" not in out
+    stacked = b"\x1bP" in out and b"\x1b[20C" not in out
     print(f"{'ok  ' if stacked and same else 'FAIL'} sixel banner stacked without a reply (settings unchanged: {same})")
     bad += 0 if stacked and same else 1
     # negative control: a program that leaves echo off must be caught

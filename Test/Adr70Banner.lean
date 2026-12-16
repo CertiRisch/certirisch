@@ -66,9 +66,9 @@ def width (s : String) : Nat := s.toList.foldl (fun n c => n + if c.val ≥ 0x1F
 -- the banner's text, in the order the lead gave (2026-12-16)
 #guard (Risch.Tool.Coverage.bannerText.getLast?.getD "") == ":tutorial to start · :help · :about · :license"
 #guard (Risch.Tool.Coverage.bannerText.head?.getD "").startsWith "CertiRisch "
--- sixel beside the text with a cell size (8 rows, 16 columns at 20x10 pixels), stacked without one
-#guard (((startText (env [("TERM", "foot")]) true 160 ["a", "b"] (some (20, 10))).splitOn "\x1b[18C").length > 1)
-#guard !(((startText (env [("TERM", "foot")]) true 160 ["a", "b"] none).splitOn "\x1b[18C").length > 1)
+-- sixel beside the text with a cell size (8 rows, 16 columns at 20x10 pixels; text at margin 2 + 16 + gap 2), stacked without one
+#guard (((startText (env [("TERM", "foot")]) true 160 ["a", "b"] (some (20, 10))).splitOn "\x1b[20C").length > 1)
+#guard !(((startText (env [("TERM", "foot")]) true 160 ["a", "b"] none).splitOn "\x1b[20C").length > 1)
 #guard picture .none == ""
 
 /-- The digest an asset's header names. -/

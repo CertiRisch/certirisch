@@ -60,7 +60,7 @@ def artCols : Nat := 24
 def artRows : Nat := 12
 def sideMin : Nat := 70
 /-- Banner lines stay under this width, however wide the terminal (the lead, 2026-12-16). -/
-def maxWidth : Nat := 80
+def maxWidth : Nat := 82
 
 /-- Word-wrap one line to `w` columns (one column per character), continuation lines indented by `ind`. -/
 partial def wrap (w : Nat) (ind : Nat := 4) (line : String) : List String :=
@@ -85,15 +85,23 @@ partial def wrap (w : Nat) (ind : Nat := 4) (line : String) : List String :=
 /-- The text block, wrapped to `w` columns. -/
 def textBlock (w : Nat) (lines : List String) : List String := lines.flatMap (wrap w)
 
-/-- Rows of art and text side by side: the text starts on row `top` (centred), `gap` columns after the art. -/
-def sideBySide (art : List String) (artW : Nat) (text : List String) : String :=
+/-- The left margin before the picture and the gap between picture and text (the lead, 2026-12-16: 2 and about the
+same). -/
+def margin : Nat := 2
+def gap : Nat := 2
+
+def spaces (n : Nat) : String := String.ofList (List.replicate n ' ')
+
+/-- Art rows and text rows side by side: the text single-spaced and centred vertically beside the art, after a
+left margin `lm` and the gap. -/
+def sideBySide (art : List String) (artW : Nat) (text : List String) (lm : Nat := 0) : String :=
   let n := max art.length text.length
   let top := if text.length < art.length then (art.length - text.length) / 2 else 0
-  let blank := String.ofList (List.replicate artW ' ')
+  let blank := spaces artW
   String.join ((List.range n).map fun i =>
-    let a := art.getD i blank
+    let a := spaces lm ++ art.getD i blank
     let t := if top ≤ i then text.getD (i - top) "" else ""
-    (if t = "" then a else a ++ "  " ++ t) ++ "\n")
+    (if t = "" then a else a ++ spaces gap ++ t) ++ "\n")
 
 /-- kitty's graphics protocol: the PNG in 4096-byte chunks, shown `c` columns by `r` rows; `move = false` keeps the
 cursor where it was (`C=1`). -/
@@ -114,9 +122,10 @@ each text row moved right past the image, then the cursor below the image. -/
 def besideImage (text : List String) (rows : Nat := artRows) (cols : Nat := artCols) : String :=
   let n := max rows text.length
   let top := if text.length < rows then (rows - text.length) / 2 else 0
-  String.join ((List.range n).map fun i =>
+  -- from the first column of the image's top row: the text single-spaced, centred, after margin + image + gap
+  "\r" ++ String.join ((List.range n).map fun i =>
     let t := if top ≤ i then text.getD (i - top) "" else ""
-    (if t = "" then "" else s!"\x1b[{cols + 2}C{t}") ++ "\n")
+    (if t = "" then "" else s!"\x1b[{margin + cols + gap}C{t}") ++ "\n")
 
 /-- The stored sixel image's size in pixels (`scripts/make_banner.py`'s `SIXEL_PX`). -/
 def sixelPx : Nat := 160
@@ -176,7 +185,7 @@ def startText (get : String → Option String) (unicode : Bool) (cols0 : Nat) (t
     sideBySide (emojiArt (donkeyOK get)) emojiW (textBlock tw text)
   | .blocks =>
     let art := ((bodyOf halfblockRaw).splitOn "\n").filter (· ≠ "")
-    sideBySide art artCols (textBlock (cols - artCols - 3) text)
+    sideBySide art artCols (textBlock (cols - margin - artCols - gap - 1) text) margin
   | .image k =>
     let b64 := (bodyOf pngRaw).trimAscii.toString
     -- sixel beside the text needs the image's size in cells, from the terminal's cell size (the lead, 2026-12-16:
@@ -188,7 +197,7 @@ def startText (get : String → Option String) (unicode : Bool) (cols0 : Nat) (t
         | .iterm => iterm b64 ++ "\n"
         | _ => (bodyOf sixelRaw).trimAscii.toString ++ "\n") ++ plainText
     else
-      let tb := textBlock (cols - artCols - 3) text
+      let tb := textBlock (cols - margin - artCols - gap - 1) text
       -- room for the image below the cursor (the terminal scrolls if needed), then back to its top row
       let reserve := String.join (List.replicate artRows "\n") ++ s!"\x1b[{artRows}A"
       match k with
@@ -196,14 +205,14 @@ def startText (get : String → Option String) (unicode : Bool) (cols0 : Nat) (t
         let (r, c) := sixelCells.getD (artRows, artCols)
         let reserveS := String.join (List.replicate r "\n") ++ s!"\x1b[{r}A"
         -- save the cursor at the image's top-left, draw, come back, then write the text rows to its right
-        reserveS ++ "\x1b7" ++ (bodyOf sixelRaw).trimAscii.toString ++ "\x1b8" ++
-          besideImage (textBlock (cols - c - 3) text) r c
+        reserveS ++ "\x1b7" ++ s!"\x1b[{margin}C" ++ (bodyOf sixelRaw).trimAscii.toString ++ "\x1b8" ++
+          besideImage (textBlock (cols - margin - c - gap - 1) text) r c
       | .kitty =>
         -- drawn without moving the cursor (C=1), then the text rows to its right
-        reserve ++ kitty b64 (move := false) ++ besideImage tb
+        reserve ++ s!"\x1b[{margin}C" ++ kitty b64 (move := false) ++ besideImage tb
       | _ =>
         -- iTerm2 moves the cursor below the image: back up, then the text rows
-        reserve ++ iterm b64 ++ s!"\r\x1b[{artRows}A" ++ besideImage tb
+        reserve ++ s!"\x1b[{margin}C" ++ iterm b64 ++ s!"\r\x1b[{artRows}A" ++ besideImage tb
 
 /-- The banner's picture alone (for tests and `--banner` previews). -/
 def picture : Kind → String
