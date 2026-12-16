@@ -82,4 +82,77 @@ lemma resPoly_map {R : DegOnePrime ℚ} [Fact R.p.Prime] {σ : ℚ →+* ℚ_[R.
   rw [coeff_resPoly h0, Polynomial.coeff_map, Polynomial.coeff_map]
   exact res_eq_σq hR (r.coeff i).2
 
+/-- The `ℤ_(p)`-algebra structure on a `ℚ`-algebra. -/
+noncomputable def algZqK (κ : Type*) [Field κ] [Algebra ℚ κ] : Algebra (Zq q) κ :=
+  ((algebraMap ℚ κ).comp (Zq q).subtype).toAlgebra
+
+/-- **The reduced minimal polynomial.** Let `M` be integral over `ℤ_(p)` and embed in a field `κ ⊇ ℚ`. If `m − γ`
+lies in every maximal ideal of `M` over `p`, the reduction of the minimal polynomial of `m` over `ℤ_(p)` is
+`(T − γ̄)^deg`. -/
+lemma red_minpoly_eq {M κ : Type*} [CommRing M] [Field κ] [Algebra ℚ κ] (φM : Zq q →+* M)
+    (hint : ∀ y : M, φM.IsIntegralElem y) (π : M →+* κ) (hπ : Function.Injective π)
+    (hπφ : π.comp φM = (algebraMap ℚ κ).comp (Zq q).subtype) (m : M) (γ' : Zq q)
+    (H : ∀ 𝔔 : Ideal M, 𝔔.IsMaximal → φM ((q : ℕ) : Zq q) ∈ 𝔔 → m - φM γ' ∈ 𝔔) :
+    letI := algZqK q κ
+    (minpoly (Zq q) (π m)).map (σq q) = (X - C (σq q γ')) ^ (minpoly (Zq q) (π m)).natDegree := by
+  classical
+  letI : Algebra (Zq q) κ := algZqK q κ
+  haveI : IsScalarTower (Zq q) ℚ κ := IsScalarTower.of_algebraMap_eq (fun r => rfl)
+  haveI : Module.IsTorsionFree (Zq q) κ := by
+    rw [Module.isTorsionFree_iff_algebraMap_injective]
+    have h1 : Function.Injective (algebraMap ℚ κ) := (algebraMap ℚ κ).injective
+    exact h1.comp Subtype.val_injective
+  have hφ : algebraMap (Zq q) κ = π.comp φM := by rw [hπφ]; rfl
+  have hs : IsIntegral (Zq q) (π m) := by
+    obtain ⟨p, hpm, hp⟩ := hint m
+    refine ⟨p, hpm, ?_⟩
+    rw [hφ, ← Polynomial.hom_eval₂, hp, map_zero]
+  set μ := minpoly (Zq q) (π m)
+  have hμm : μ.Monic := minpoly.monic hs
+  have hμbar : (μ.map (σq q)).Monic := hμm.map _
+  rw [← hμm.natDegree_map (σq q)]
+  refine eq_X_sub_C_pow hμbar _ fun πb hπm hπi hπd => ?_
+  -- lying-over at `(p, πb)`
+  letI algX : Algebra (Zq q)[X] M := (Polynomial.eval₂RingHom φM m).toAlgebra
+  have halg : ∀ r, algebraMap (Zq q)[X] M r = Polynomial.eval₂ φM m r := fun _ => rfl
+  haveI : Algebra.IsIntegral (Zq q)[X] M := ⟨fun y => by
+    obtain ⟨p, hpm, hp⟩ := hint y
+    refine ⟨p.map Polynomial.C, hpm.map _, ?_⟩
+    rw [Polynomial.eval₂_map]
+    have : (algebraMap (Zq q)[X] M).comp Polynomial.C = φM := RingHom.ext fun r => by
+      rw [RingHom.comp_apply, halg, Polynomial.eval₂_C]
+    rw [this]; exact hp⟩
+  haveI : Fact (Irreducible πb) := ⟨hπi⟩
+  set 𝔭 : Ideal (Zq q)[X] := Ideal.comap (Polynomial.mapRingHom (σq q)) (Ideal.span {πb})
+  haveI h𝔭 : 𝔭.IsMaximal := Ideal.comap_isMaximal_of_surjective _
+    (Polynomial.map_surjective _ (σq_surjective q)) (K := Ideal.span {πb})
+  have hker : (⊥ : Ideal M).under (Zq q)[X] ≤ 𝔭 := by
+    intro r hr
+    rw [Ideal.mem_comap, Ideal.mem_bot, halg] at hr
+    have hr' : Polynomial.aeval (π m) r = 0 := by
+      rw [Polynomial.aeval_def, hφ, ← Polynomial.hom_eval₂, hr, map_zero]
+    obtain ⟨t, ht⟩ := minpoly.isIntegrallyClosed_dvd hs hr'
+    rw [Ideal.mem_comap, Polynomial.coe_mapRingHom, ht, Polynomial.map_mul, Ideal.mem_span_singleton]
+    exact dvd_mul_of_dvd_left hπd _
+  obtain ⟨𝔔, -, h𝔔p, h𝔔u⟩ := Ideal.exists_ideal_over_prime_of_isIntegral 𝔭 ⊥ hker
+  have h𝔔m : 𝔔.IsMaximal := Ideal.isMaximal_of_isIntegral_of_isMaximal_comap (algebraMap (Zq q)[X] M)
+    (Algebra.IsIntegral.isIntegral (R := (Zq q)[X]) (A := M)) 𝔔 (by
+      change (𝔔.under (Zq q)[X]).IsMaximal; rw [h𝔔u]; exact h𝔭)
+  have hq𝔔 : φM ((q : ℕ) : Zq q) ∈ 𝔔 := by
+    have hC : Polynomial.C ((q : ℕ) : Zq q) ∈ 𝔭 := by
+      rw [Ideal.mem_comap, Polynomial.coe_mapRingHom, Polynomial.map_C, map_natCast, ZMod.natCast_self,
+        Polynomial.C_0]
+      exact Ideal.zero_mem _
+    rw [← h𝔔u, Ideal.mem_comap, halg, Polynomial.eval₂_C] at hC
+    exact hC
+  have hm𝔔 := H 𝔔 h𝔔m hq𝔔
+  have hX : (X - Polynomial.C γ' : (Zq q)[X]) ∈ 𝔭 := by
+    rw [← h𝔔u, Ideal.mem_comap, halg, Polynomial.eval₂_sub, Polynomial.eval₂_X, Polynomial.eval₂_C]
+    exact hm𝔔
+  rw [Ideal.mem_comap, Polynomial.coe_mapRingHom, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C,
+    Ideal.mem_span_singleton] at hX
+  obtain ⟨u, hu⟩ := hX
+  have hu' : IsUnit u := ((Polynomial.irreducible_X_sub_C _).isUnit_or_isUnit hu).resolve_left hπi.not_isUnit
+  exact (Polynomial.eq_of_monic_of_associated hπm (Polynomial.monic_X_sub_C _) ⟨hu'.unit, hu.symm⟩)
+
 end Risch.GC.C5c
