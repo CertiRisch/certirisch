@@ -26,6 +26,10 @@ namespace Risch.Tool.Banner
 def halfblockRaw : String := include_str "assets/banner-halfblock.txt"
 def pngRaw : String := include_str "assets/banner-png.b64"
 def sixelRaw : String := include_str "assets/banner.sixel"
+/-- The full logo, for image-protocol terminals with `CERTIRISCH_BANNER=full` (an experiment; the lead, 2026-12-16:
+the avatar stays the default until the lead picks). -/
+def logoPngRaw : String := include_str "assets/banner-logo-png.b64"
+def logoSixelRaw : String := include_str "assets/banner-logo.sixel"
 
 /-- An asset's header line (`certirisch-banner avatar-sha256=…`), and its body. -/
 def headerOf (s : String) : String := (s.splitOn "\n").headD ""
@@ -175,6 +179,10 @@ def shape (get : String → Option String) (unicode : Bool) (cols : Nat) : Shape
 summary and the tutorial line. -/
 def startText (get : String → Option String) (unicode : Bool) (cols0 : Nat) (text0 : List String)
     (cell : Option (Nat × Nat) := none) : String :=
+  -- CERTIRISCH_BANNER=full: the full logo for inline images (the colour blocks keep the avatar)
+  let full := get "CERTIRISCH_BANNER" == some "full"
+  let pngRaw := if full then logoPngRaw else pngRaw
+  let sixelRaw := if full then logoSixelRaw else sixelRaw
   let cols := min cols0 maxWidth
   let plainText := String.join (text0.map (· ++ "\n"))
   let text := text0

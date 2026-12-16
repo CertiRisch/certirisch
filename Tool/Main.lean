@@ -126,7 +126,7 @@ def historyPath (opts : Opts) (get : String → Option String) : Option System.F
 /-- **The interactive loop.** -/
 def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
   let get ← getEnvF ["NO_COLOR", "TERM", "TERM_PROGRAM", "KITTY_WINDOW_ID", "COLORTERM", "TMUX",
-    "CERTIRISCH_SIXEL", "CERTIRISCH_HISTORY", "HOME", "WT_SESSION", "CERTIRISCH_DONKEY"]
+    "CERTIRISCH_SIXEL", "CERTIRISCH_HISTORY", "HOME", "WT_SESSION", "CERTIRISCH_DONKEY", "CERTIRISCH_BANNER"]
   let stdinTty ← (← IO.getStdin).isTty
   let stdoutTty ← (← IO.getStdout).isTty
   let unicode := st == .unicode

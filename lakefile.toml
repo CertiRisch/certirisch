@@ -84,7 +84,8 @@ roots = ["Tool"]
 globs = ["Tool.+"]
 # U2r: the files the tool embeds with `include_str`. Listed as inputs so that a change to one rebuilds the module
 # that embeds it (Lake does not track `include_str` by itself; checked 2026-12-16 with a control).
-needs = ["coverage_json", "tutorial_md", "banner_halfblock", "banner_png", "banner_sixel"]
+needs = ["coverage_json", "tutorial_md", "banner_halfblock", "banner_png", "banner_sixel", "banner_logo_png",
+  "banner_logo_sixel"]
 
 [[input_file]]
 name = "coverage_json"
@@ -105,6 +106,14 @@ path = "Tool/assets/banner-png.b64"
 [[input_file]]
 name = "banner_sixel"
 path = "Tool/assets/banner.sixel"
+
+[[input_file]]
+name = "banner_logo_png"
+path = "Tool/assets/banner-logo-png.b64"
+
+[[input_file]]
+name = "banner_logo_sixel"
+path = "Tool/assets/banner-logo.sixel"
 
 [[lean_exe]]
 name = "certirisch"

@@ -115,7 +115,14 @@ def runLine (st : State) (line : String) (echo : Bool) : State × Reply :=
   let o := run line
   let st' := { st with history := st.history.push line, last := some o }
   let offer := if o.kind == "unsupported" && Latex.looksLike line then Latex.toPlain line else none
-  (st', { out := (if echo then s!"{prompt st.style}{line}\n" else "") ++ render st o ++ "\n", record := some line,
+  -- LaTeX with a plain equivalent: in the REPL, one short line before the [Y/n] offer, without the refusal's
+  -- prefix and examples (the lead, 2026-12-16; the one-shot CLI keeps both, exit code 2)
+  let body := match offer with
+    | some p =>
+      let t := s!"This looks like LaTeX, which isn't read directly yet. In plain notation: {p}\n"
+      if st.style == .ascii then Display.asciiText t else t
+    | none => render st o ++ "\n"
+  (st', { out := (if echo then s!"{prompt st.style}{line}\n" else "") ++ body, record := some line,
           offer := offer })
 
 /-- One line of the loop, before the ASCII fallback. -/

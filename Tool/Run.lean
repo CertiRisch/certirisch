@@ -6,6 +6,7 @@ import Tool.Display
 import Tool.RootSums
 import Tool.Hyperbolic
 import Tool.Latex
+import Tool.Rioboo
 import Tool.BuildInfo
 import Lean.Data.Json
 
@@ -256,6 +257,31 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     ((base.integrand.getD "").splitOn f).length > 1
   let hypText : Option String := if hyp && exprOnly && absArgs.isEmpty then Hyperbolic.rewrite G v else none
   let hypChecked : Option (String × ℚ) := hypText.bind fun t => (closure e (if v = "x" then t else t)).map (t, ·)
+  -- U3: a rational integrand defined on the whole line with root sums: the display from a certificate the
+  -- library's checker accepts (`integrateExpr_lineQ`), so the printed arctangent form is proved
+  let lineCert : Option Risch.Analytic.A6r.RiobooCertQL :=
+    if !c.roots.isEmpty && w.sentence v = "" then Rioboo.checked e c else none
+  match lineCert with
+  | some cert =>
+    let baseE := antiderivative T f c
+    let baseArgs := (c.logs.map fun (cu : ℚ × Lvl n) => toExpr n g cu.2).filter fun u => !alwaysPos u
+    let baseS := if baseE = .rat 0 then "" else printReal baseArgs baseE v
+    let shown := (Rioboo.rootText cert v).foldl (fun acc (neg, t) =>
+      if acc = "" then (if neg then "-" ++ t else t) else acc ++ (if neg then " - " else " + ") ++ t) baseS
+    { base with
+      verdict := "integral", display := some (if shown = "" then "0" else shown),
+      answer := some (printExpr baseE ++ (if c.roots.isEmpty then "" else " + " ++ " + ".intercalate (c.roots.map (rootSumText g)))),
+      checked := true, sample := none, answerExpr := some G, asciiForm := none,
+      notes := [Explain.provedShort], holds := w.line v, main := some rLineQ,
+      also := [rExprInt, { rCross with cond := s!"{condTxt}; {gapCond}" }],
+      caveats := ["the display is the real form read off a Rioboo certificate accepted by checkRiobooQL (integrateExpr_lineQ)"],
+      certificate := Json.mkObj [("tower", Json.arr (towerJson T g).toArray),
+        ("non_log_part", Json.str (printExpr (toExpr n g c.v))),
+        ("log_terms", Json.arr (c.logs.map fun (q, u) =>
+          Json.arr #[Json.str (toString q), Json.str (printExpr (toExpr n g u))]).toArray),
+        ("root_sum_terms", Json.arr ((c.roots.map (rootSumText g)).map Json.str).toArray),
+        ("rioboo_field_d", Json.str (toString cert.d))] }
+  | none =>
   match hypChecked with
   | some (t, x₁) =>
     { base with

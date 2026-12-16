@@ -7,7 +7,9 @@ library at run time. Writes, under Tool/assets/:
 - banner-halfblock.txt: 12 lines (24 columns) of 24-bit-colour half blocks (U+2580/U+2584 with foreground and background
   colours; transparent pixels keep the terminal's background), for terminals with COLORTERM=truecolor/24bit;
 - banner-png.b64: a 160-px square PNG, base64, for kitty's graphics protocol and iTerm2's inline images;
-- banner.sixel: a sixel stream (at most 255 colours) for sixel terminals.
+- banner.sixel: a sixel stream (at most 255 colours) for sixel terminals;
+- banner-logo-png.b64 and banner-logo.sixel: the same two from the full logo (assets/certirisch-logo-1024.png), for
+  image-protocol terminals with CERTIRISCH_BANNER=full (an experiment; the avatar stays the default).
 
 Each file starts with one header line naming the avatar's sha256, which Test/Adr70Banner.lean compares with the
 committed avatar; the header line is not printed.
@@ -104,15 +106,24 @@ def sixel(im: Image.Image) -> str:
     return "".join(out) + "\n"
 
 
+LOGO = ROOT / "assets" / "certirisch-logo-1024.png"
+
+
 def generate() -> dict:
     data = AVATAR.read_bytes()
     sha = hashlib.sha256(data).hexdigest()
     im = Image.open(io.BytesIO(data)).convert("RGBA")
     h = header(sha)
+    # the full logo, for image-protocol terminals, as an experiment (CERTIRISCH_BANNER=full; the lead, 2026-12-16)
+    ldata = LOGO.read_bytes()
+    lim = Image.open(io.BytesIO(ldata)).convert("RGBA")
+    lh = f"certirisch-banner logo-sha256={hashlib.sha256(ldata).hexdigest()}\n"
     return {
         "banner-halfblock.txt": h + halfblock(im),
         "banner-png.b64": h + png_b64(im),
         "banner.sixel": h + sixel(im),
+        "banner-logo-png.b64": lh + png_b64(lim),
+        "banner-logo.sixel": lh + sixel(lim),
     }
 
 
