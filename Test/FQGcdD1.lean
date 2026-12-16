@@ -66,6 +66,9 @@ def Q3 : SP := sub (X 1) (K a0)
 -- (4) only one side's leading coefficient vanishes: `(c₀ − a₀)·c₁ + 1` against `c₁ + 1`, coprime
 #guard !coprimeModB 1 G1 (add (X 1) (K 1))
 #guard isOne (gcd F G1 (add (X 1) (K 1)))
+-- and with the sides exchanged (each guard is tested)
+#guard !coprimeModB 1 (add (X 1) (K 1)) G1
+#guard isOne (gcd F (add (X 1) (K 1)) G1)
 
 /-! ## Captured pairs: the results the gcd gave before D1 -/
 

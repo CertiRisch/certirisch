@@ -1,0 +1,56 @@
+{
+ "draft": [
+  "../../Risch/FF/Poly.lean"
+ ],
+ "tests": [
+  "../../Test/FQGcdD1.lean"
+ ],
+ "helpers": [],
+ "mutants": [
+  {
+   "name": "M1 both leading-coefficient guards dropped",
+   "old": "  ix.head! != 0 && iy.head! != 0 && gcdLenModP (ix.length + iy.length + 2) ix iy == 1",
+   "new": "  gcdLenModP (ix.length + iy.length + 2) ix iy == 1"
+  },
+  {
+   "name": "M2 x's guard dropped (y's kept)",
+   "old": "  ix.head! != 0 && iy.head! != 0 && gcdLenModP (ix.length + iy.length + 2) ix iy == 1",
+   "new": "  iy.head! != 0 && gcdLenModP (ix.length + iy.length + 2) ix iy == 1"
+  },
+  {
+   "name": "M3 y's guard dropped (x's kept)",
+   "old": "  ix.head! != 0 && iy.head! != 0 && gcdLenModP (ix.length + iy.length + 2) ix iy == 1",
+   "new": "  ix.head! != 0 && gcdLenModP (ix.length + iy.length + 2) ix iy == 1"
+  },
+  {
+   "name": "M4 the test always fires",
+   "old": "        if coprimeModB v px py then mul g0 one else mul g0 (prs f v px py)",
+   "new": "        if true then mul g0 one else mul g0 (prs f v px py)"
+  },
+  {
+   "name": "M5 the test never fires (D1 off)",
+   "old": "        if coprimeModB v px py then mul g0 one else mul g0 (prs f v px py)",
+   "new": "        if false then mul g0 one else mul g0 (prs f v px py)"
+  },
+  {
+   "name": "M6 the remainder keeps its top coefficient (Euclid mod P wrong)",
+   "old": "        remModP f (List.zipWith (fun x y => (x + modP - q * y % modP) % modP) a b').tail b",
+   "new": "        remModP f (List.zipWith (fun x y => (x + modP - q * y % modP) % modP) a b') b"
+  },
+  {
+   "name": "M7 evaluation ignores exponents",
+   "old": "  | (e, a) :: ts => (powModP (ptMod w) e * evalMod a + evalModT w ts) % modP",
+   "new": "  | (_, a) :: ts => (ptMod w * evalMod a + evalModT w ts) % modP"
+  },
+  {
+   "name": "M8 the image test reads 'at most one coefficient' as 'constant or zero'",
+   "old": "ix iy == 1\n",
+   "new": "ix iy ≤ 1\n"
+  }
+ ],
+ "equivalent": {
+  "M5": "D1 changes no output, only time: with the test off, gcd is the code before D1, whose results the captured-pair guards record. Not observable by a #guard.",
+  "M6": "remModP drops leading zeros (dropWhile) at the start of every step, so keeping the zero top coefficient only defers its removal by one step; the fuel (a.length + 1 per remainder) still suffices.",
+  "M8": "gcdLenModP returns 0 only when both images are zero; the guards before it require each image's top coefficient to be nonzero, so the two comparisons agree wherever they are evaluated."
+ }
+}
