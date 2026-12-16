@@ -211,7 +211,8 @@ RSS_MB = {
     "Test/Kernel/Adr50Roots.lean": 12000,    # 7.8 GB measured (2026-11-21), with headroom
     "Test/Kernel/Adr50LogAtan.lean": 12000,  # 8.4 GB measured (2026-11-21), with headroom
     "Test/Kernel/Adr66Quad.lean": 12000,     # 8.9 GB measured (2026-12-13), with headroom
-    "Test/Kernel/Adr66Trig.lean": 12000,     # 9.2 GB measured (2026-12-13), with headroom
+    "Test/Kernel/Adr66Trig.lean": 13000,     # 11.1 GB at the R2-Q gate (2026-12-16; 10.3 GB outside the container);
+                                             # raised from 12000, signed off (lead, 2026-12-16; ADR 0069 §21.8)
     # (2026-12-07: the parallel-phase overrides below the new default are removed: NoImplementedBy's 8192
     # and the eight ADR 0060 S6a files' 8704 would now tighten their caps. scripts/test_run_tests.py checks
     # that no override is below DEFAULT_RSS_MB.)
