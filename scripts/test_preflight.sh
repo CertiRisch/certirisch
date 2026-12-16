@@ -52,6 +52,11 @@
 #   27 (negative, the incident; then positive) 5c42b846's RISCH-0051-18 row (six deleted declarations;
 #     the gate of 81f886b3 failed on them) in today's map: exactly those six errors, pre-flight fails;
 #     3f400d4a's fixed row passes.
+#   28-33 free disk space (PROPOSED, 2026-12-16): 28 (negative) 99 GiB free: fails; 29 (positive, boundary)
+#     exactly 100 GiB: passes; 30 (positive) the real df, minimum 0: passes and prints a size; 31 (negative)
+#     the real df, minimum 1,000,000 GiB: fails (so the real path is read, not skipped); 32 (negative) an
+#     unreadable size ('12a'): fails; 33 (negative) a minimum that is not a number: fails. Every other case
+#     gets a fake 10 TiB free (RISCH_PREFLIGHT_AVAIL_KIB), so a nearly full host does not fail them.
 #   Cases 1-21 and 27 get an empty change list (RISCH_PREFLIGHT_CHANGED), so only 22-26 run the check.
 set -u
 cd "$(dirname "$(readlink -f "$0")")/.."
@@ -92,6 +97,7 @@ python3 scripts/hooks/install_user_hook.py --home "$RISCH_HOOK_HOME" --ref-file 
 LM="python3 scripts/check_lemma_map.py --text-only"
 : >"$T/nochange.txt"
 export RISCH_PREFLIGHT_CHANGED="$T/nochange.txt"
+export RISCH_PREFLIGHT_AVAIL_KIB=$((10 * 1024 * 1048576))
 
 # 1. uncommitted sorry
 D=$(fresh sorry)
@@ -347,6 +353,15 @@ else echo "FAIL d27-lemma-names-six: $n6 of the six names reported, $nall errors
 expect d27-lemma-names-preflight 1 'FAIL check_lemma_map.py --text-only' $PF
 row0051 3f400d4a
 expect d27-lemma-names-fixed 0 'text-only check passed' $LM
+
+# 28-33. free disk space
+D=$(fresh disk)
+RISCH_PREFLIGHT_AVAIL_KIB=$((99 * 1048576)) expect disk-low 1 'FAIL disk space' $PF
+RISCH_PREFLIGHT_AVAIL_KIB=$((100 * 1048576)) expect disk-boundary 0 'ok   disk space' $PF
+RISCH_PREFLIGHT_AVAIL_KIB= RISCH_PREFLIGHT_MIN_FREE_GIB=0 expect disk-real 0 'GiB free \(minimum 0 GiB\)' $PF
+RISCH_PREFLIGHT_AVAIL_KIB= RISCH_PREFLIGHT_MIN_FREE_GIB=1000000 expect disk-real-low 1 'FAIL disk space' $PF
+RISCH_PREFLIGHT_AVAIL_KIB=12a expect disk-unreadable 1 "cannot read the free space of .*'12a'" $PF
+RISCH_PREFLIGHT_MIN_FREE_GIB=lots expect disk-bad-min 1 'is not a number' $PF
 
 if [ "$fails" -eq 0 ]; then
   echo "test_preflight: all cases ok"
