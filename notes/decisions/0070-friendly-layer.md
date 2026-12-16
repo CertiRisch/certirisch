@@ -670,3 +670,54 @@ differential fails its guard.
   this answer does not cover.
 - **The same input is a tutorial example** (U9): what "decides" means, branches and real readings, and expanded
   root sums. Its pinned output changes at C7 (the tutorial's drift test catches the change).
+
+## 14. Amendment 6: printing root sums (the lead, 2026-12-15; U3)
+
+**The rule.**
+- **When the residue polynomial's roots are expressible by radicals, and the result is not unwieldy**, the
+  answer is the expanded real form:
+  - `c·log|S(α, x)|` for each real root;
+  - for each conjugate pair `a ± bi`: `a·log(A² + B²)` plus the arctangent terms of Rioboo's form (the chain from
+    `S(a + bi, x) = A + iB`), continuous on the intervals where the integrand is defined (A6c, ADR 0069 R1).
+
+  It is followed by one line: "these terms come from the roots of <poly>; compact form: Σ_{<poly>(a)=0}
+  a·log(S(a, x))".
+- **Otherwise** the compact sum is the answer, with a plain explanation (§9.1): what the sum means, and that the
+  polynomial's roots cannot be written with radicals (or only unwieldily).
+- **`--details` always shows the compact form** (the certificate's), and says whether the expanded form was
+  checked.
+
+**Which polynomials are expanded.**
+- `R` is factored over ℚ (`factorQ`).
+- **Degree 1 and 2 factors** always: rational roots, or `a ± √d` with `d < 0` giving pairs.
+- **Degree 3 and 4 factors** by Cardano and Ferrari, when the printed result passes a size limit. The limit is a
+  constant of the printer, tuned at U3 on the corpus's answers: a sum of at most about 8 terms, each with radicals
+  nested at most twice and of at most about 60 characters.
+- **Irreducible factors of degree 5 or more**, and anything over the limit, stay compact. Degree 5 or more could
+  later go by radicals when the Galois group is solvable; not planned.
+
+**What is checked.**
+- The expanded form is display text derived from the certificate.
+- Where the roots lie in `ℚ(i)`, `checkRioboo` (ADR 0069 R2) checks the chains, and the form is labelled checked.
+- Where they lie in `ℚ(i, √d)`, R2-Q (the analytic-model session, after A6e-1) will check them.
+- Everything else (the cubic and quartic cases, e.g. §13.1's `108z³ = 1`, with roots in a degree-6 field) is
+  display with a numerical check: the derivative of the printed form against the integrand at seeded points. On
+  failure the tool falls back to the compact form.
+
+**The chains.** LogToAtan (Bronstein §2.8) needs `A` and `B` over the field of the roots' real and imaginary
+parts:
+- ℚ for rational roots;
+- `ℚ(√d)` for quadratics;
+- for cubics and quartics, a number field of degree up to 6–8 (`NF P` through a primitive element; F2's
+  `factorNF` provides the gcds).
+
+**U3 re-estimated:** 250–450 → **600–1,100** lines:
+
+| Piece | Lines |
+|---|---|
+| Radicals for degrees 3–4 and the size limit | 150–250 |
+| Real and imaginary parts and chains over `NF P` | 200–350 |
+| The numerical check and its fallback | 60–120 |
+| The two-line layout and tests | 80–150 |
+
+The release total becomes **≈ 5,740–9,860** Lean lines plus 400–800 Python.
