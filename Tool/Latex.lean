@@ -31,6 +31,28 @@ partial def group (cs : List Char) (depth : Nat := 0) (acc : List Char := []) : 
   | '{' :: r => group r (depth + 1) ('{' :: acc)
   | c :: r => group r depth (c :: acc)
 
+/-- Text that needs no parentheses as a numerator, denominator or exponent: a number or name, a function
+application `f(…)`, or something already parenthesized as a whole. -/
+def atomic (s : String) : Bool :=
+  let cs := s.toList
+  let whole (body : List Char) : Bool :=
+    -- `(` … `)` with the first parenthesis closing at the very end
+    match body with
+    | '(' :: rest =>
+      let rec go (l : List Char) (d : Nat) : Bool :=
+        match l with
+        | [] => false
+        | [')'] => d == 0
+        | ')' :: r => if d == 0 then false else go r (d - 1)
+        | '(' :: r => go r (d + 1)
+        | _ :: r => go r d
+      go rest 0
+    | _ => false
+  !cs.isEmpty && (cs.all (fun c => c.isAlphanum || c == '.') || whole cs ||
+    (let nm := cs.takeWhile Char.isAlpha; !nm.isEmpty && whole (cs.drop nm.length)))
+
+def paren (s : String) : String := if atomic s then s else s!"({s})"
+
 def names : List String := ["exp", "ln", "log", "sin", "cos", "tan", "sinh", "cosh", "tanh"]
 
 /-- **LaTeX to plain notation**, or `none` where the input uses something outside the subset. -/
@@ -55,7 +77,7 @@ partial def conv (cs : List Char) : Option String := do
       let (a, r2) ← match r1 with | '{' :: x => group x | _ => none
       let r2 := r2.dropWhile (· == ' ')
       let (b, r3) ← match r2 with | '{' :: x => group x | _ => none
-      pure s!"({← conv a})/({← conv b}){← conv r3}"
+      pure s!"{paren (← conv a)}/{paren (← conv b)}{← conv r3}"
     else if name == "sqrt" then
       let r1 := rest.dropWhile (· == ' ')
       match r1 with
@@ -63,7 +85,7 @@ partial def conv (cs : List Char) : Option String := do
         let n := x.takeWhile (· != ']')
         let r2 := (x.drop (n.length + 1)).dropWhile (· == ' ')
         let (a, r3) ← match r2 with | '{' :: y => group y | _ => none
-        pure s!"({← conv a})^(1/({← conv n})){← conv r3}"
+        pure s!"{paren (← conv a)}^(1/{paren (← conv n)}){← conv r3}"
       | '{' :: x =>
         let (a, r3) ← group x
         pure s!"sqrt({← conv a}){← conv r3}"
@@ -86,7 +108,7 @@ partial def conv (cs : List Char) : Option String := do
     else none
   | '^' :: '{' :: r =>
     let (a, r2) ← group r
-    pure s!"^({← conv a}){← conv r2}"
+    pure s!"^{paren (← conv a)}{← conv r2}"
   | '{' :: r =>
     let (a, r2) ← group r
     pure s!"({← conv a}){← conv r2}"

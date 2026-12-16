@@ -2,6 +2,7 @@ import Tool.Run
 import Tool.Coverage
 import Tool.Tutorial
 import Tool.License
+import Tool.Latex
 
 /-!
 # ADR 0070 U2r: the REPL's commands (untrusted)
@@ -35,6 +36,8 @@ structure Reply where
   tutorial : Bool := false
   /-- The line to record in the persisted history (the expanded input for `!n`). -/
   record : Option String := none
+  /-- LaTeX input with a plain equivalent: offer to integrate that instead (the REPL asks on a terminal). -/
+  offer : Option String := none
 
 def commands : List String :=
   [":help", ":details", ":json", ":quit", ":q", ":history", ":about", ":version", ":tutorial", ":as", ":license"]
@@ -111,7 +114,9 @@ def expandBang (st : State) (line : String) : Except String String :=
 def runLine (st : State) (line : String) (echo : Bool) : State × Reply :=
   let o := run line
   let st' := { st with history := st.history.push line, last := some o }
-  (st', { out := (if echo then s!"{prompt st.style}{line}\n" else "") ++ render st o ++ "\n", record := some line })
+  let offer := if o.kind == "unsupported" && Latex.looksLike line then Latex.toPlain line else none
+  (st', { out := (if echo then s!"{prompt st.style}{line}\n" else "") ++ render st o ++ "\n", record := some line,
+          offer := offer })
 
 /-- One line of the loop, before the ASCII fallback. -/
 def stepCore (st : State) (line : String) : State × Reply :=

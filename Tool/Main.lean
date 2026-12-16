@@ -160,6 +160,22 @@ def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
     IO.print r.out
     (← IO.getStdout).flush
     if r.quit then return 0
+    -- LaTeX with a plain equivalent: offer it (the lead, 2026-12-16); only on a terminal, so scripted sessions are
+    -- not asked
+    if let some p := r.offer then
+      if stdinTty then
+        let ans ← LineEdit.readLine (Display.math st s!"Integrate {p} instead? [Y/n] ") #[]
+        match ans with
+        | some a =>
+          let a := a.trimAscii.toString.toLower
+          if a == "" || a == "y" || a == "yes" then
+            let (st2, r2) := Repl.step state p
+            state := st2
+            persisted := persisted.push p
+            if let some hp := hpath then LineEdit.saveHistory hp persisted
+            IO.print r2.out
+            (← IO.getStdout).flush
+        | none => pure ()
     if r.tutorial then
       let tour := Tutorial.tour
       let mut i := 0

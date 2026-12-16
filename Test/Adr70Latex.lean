@@ -1,4 +1,4 @@
-import Tool.Run
+import Tool.Repl
 
 /-!
 # ADR 0070 §23: LaTeX input detected, with its plain equivalent
@@ -29,7 +29,14 @@ def same (latex plain : String) : Bool :=
 #guard same "\\sinh{x}" "sinh(x)"
 -- the refusal: one verdict, the kind, and the suggestion in the message
 #guard (run "\\frac{x^2}{1+x^2}").verdict = "notAnswered"
-#guard ((run "\\frac{x^2}{1+x^2}").plainReason.getD "").endsWith "(x^2)/(1+x^2)"
+#guard ((run "\\frac{x^2}{1+x^2}").plainReason.getD "").endsWith "x^2/(1+x^2)"
+-- no parentheses around atomic parts (the lead, 2026-12-16)
+#guard Latex.toPlain "\\frac{1}{x^4+1}" == some "1/(x^4+1)"
+#guard Latex.toPlain "x^{3}" == some "x^3"
+#guard Latex.toPlain "\\frac{\\exp(x)}{x}" == some "exp(x)/x"
+-- the REPL offers the plain form (asked on a terminal only)
+#guard (Repl.step {} "\\frac{1}{x^2-1}").2.offer == some "1/(x^2-1)"
+#guard (Repl.step {} "x^2").2.offer == none
 -- controls
 #guard (Latex.toPlain "x_1^2 + \\frac{1}{x}").isNone
 #guard (Latex.toPlain "\\sum{x}").isNone
