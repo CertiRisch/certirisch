@@ -4968,3 +4968,51 @@ contain it.
   - Negative control: the file with one `#guard` flipped (`infExp == 3`) fails.
 - Checks: `scripts/test_adr65_statements.py` passed (2 positive, 110 negative controls), run under `heavy_run.sh`;
   full `lake build` green (6,298 jobs).
+
+### 19.22 Flatness at mixed finite places: two routes (2026-12-16, for the lead)
+
+A finite place `v` with `v ∩ ℚ[x] = (μ)` is **mixed at `p`** when `μ` has both `p`-integral and non-integral roots.
+For primitive `μ̃ ∈ ℤ[x]` that means `p ∣ lc(μ̃)` while `μ̄` is not constant. For a fixed `p` there are infinitely
+many mixed places: `p·x² + x + 1` has one root of valuation 0 and one of valuation −1. Flatness at such a `v` needs
+two separate bounds: the affine part at most the number of integral points, and the part over `t̄ = 0` at most the
+number of non-integral points. Each chart alone gives only `≤ deg v`.
+
+**(a) Split over `ℤ_p` by the Newton polygon.**
+- Factor `μ̃ = g·h` over `ℤ_p`: `g` monic of degree `deg μ̄` (the integral roots) and `h ≡ unit (mod p)`.
+- Then `M ⊗ ℤ_p = M_g × M_h`, where `M = Λ/(Λ ∩ v)`. `M_h/p = 0`, and `M_g` is free of rank `(deg v/deg μ)·deg g`.
+  Since `M/pM = (M ⊗ ℤ_p)/p`, the affine bound follows, and the same argument at infinity gives the other.
+- **Mathlib check (v4.35.0, `grep`, 2026-12-16).** `HenselianLocalRing`, `IsAdicComplete.henselianRing` and
+  `PadicInt.hensels_lemma` lift *simple roots* only. There is no lifting of coprime factorizations and no
+  Newton-polygon theory. Both would be new: Hensel's factor lifting with one monic factor, by Newton iteration or
+  from the root-lifting form over `ℤ_p[x]/(g₀)`.
+- **Size:**
+
+  | piece | lines |
+  |---|---|
+  | factor lifting | 500–900 |
+  | the `ℤ_p` base change of `M` and the splitting | 600–1,000 |
+  | glue to `redIdeal` / `redIdealInf` | 300–500 |
+  | **total** | **1,400–2,400** |
+
+  That puts C5c-3 at about 4,000–6,000, at or over its 5,200 stop rule. Uncertainty is high: the base change of a
+  non-finitely-generated `ℤ_(p)`-module is the least familiar part.
+
+**(c) Avoid mixed places by the choice of `p`.** Add a hypothesis to `torsion_iff_red_C`: `p` is unmixed for `D`'s
+places (C6 picks `p` after computing `D`, and only the finitely many primes dividing some `lc(μ̃)` are excluded).
+- **It does not cover the proof's auxiliary divisors.**
+  - L7 applies L3 to `φ` with `div φ = N·D − E + d·A`, where `E` comes from L2 (Riemann over `ℚ`). `E` exists by
+    the proof; the algorithm never computes it, so no hypothesis fixed before the proof can name its places.
+  - L4 needs `deg Ē = d`, which is flatness at `E`'s places.
+  - `φ = a/b` adds the zeros of `a` and `b`. These can be confined to the fibres of the poles and zeros of `φ`
+    (take `b ∈ ℤ[x]`), so they add no new mixedness beyond `E`'s.
+- So (c) works only if `E` is also unmixed. Since every `p` has infinitely many mixed places, a hypothesis like
+  "unmixed for all places of degree ≤ g" cannot be met.
+- **Cost of the headline change,** if it did work: the pinned headline, its pin and its controls, and a new
+  executable `unmixed` test in C6 (small: a check on each place's `x`-polynomial).
+
+**Recommendation: (a).** (c) cannot discharge `E`, so it does not remove the mixed case from the proof. (a) is the
+only route that proves L3 as stated. Two steps:
+1. Prove the non-mixed parts first, then factor lifting as a self-contained Mathlib-style file, which pins down
+   the estimate early.
+2. Bring an updated C5c-3 estimate to the lead before building the `ℤ_p` base change, if it then projects past the
+   stop rule.
