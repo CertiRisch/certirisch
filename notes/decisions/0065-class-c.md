@@ -4931,3 +4931,38 @@ bound on `C̄` and the genus comparison: a large new item, beyond C5c-3's budget
 | the inequality | 500–800 |
 | flatness | 900–1,500 |
 | assembly | 300–400 |
+
+**Decision (the lead, 2026-12-16): amendment approved, as proposed.** Each place is read only in the charts that
+contain it.
+
+*Why.*
+- It is the same divisor: places at `x = ∞` reduce to points with `x̄ = ∞`, and places at `x = 0` reduce to points
+  with `x̄ = 0`.
+- The old form would need Riemann–Roch's upper bound on `C̄`, which is not in Lean, before flatness could be proved
+  for those places.
+
+*Built.*
+- `Risch/GC/C5c/Defs.lean`: `redPlace` is now a `match` on the place:
+
+  | place | reading |
+  |---|---|
+  | `inl v` | `factorsFin`, plus `factorsInf` unless `x ∈ v` |
+  | `inr w` | `factorsInf` only |
+
+- Body pin (`Test/Adr65Statements.lean`): the single `redPlace` `rfl` example is replaced by one for `.inl v` and one
+  for `.inr w`.
+- Controls (`scripts/test_adr65_statements.py`): the control "redPlace without the chart at infinity" now targets the
+  `.inl` branch. Two new controls restore the old behaviour:
+  - reading places with `x = 0` in the chart at infinity (`if False`);
+  - reading places at infinity in the affine chart (adding `factorsFin`).
+- Library (`Risch/GC/C5c/RedBasic.lean`):
+  - `accept_red`: `C̄` is accepted over `𝔽̄_p`;
+  - `elemR_zero_of_accept`: `w₀ = 1` over any field;
+  - `redPlace_inr_inl`, `redPlace_inl_of_not_mem`, `redPlace_inl_of_mem`;
+  - `redIdeal_eq_top_of_mem`: a finite place over `x = 1/p` has no affine factors.
+- Tests (`Test/Adr65C5c3.lean`), both on `y² = x⁴ + x + 1` with good reduction at 5:
+  - (1) Several places at infinity. The fibre at `t = 0` is `w² − 1`, which gives two places at infinity
+    (`#guard`). `redPlace` puts no affine factor at either.
+  - (2) Places over `x = 1/5` exist (lying over). Their `x` is not 5-integral. At such a place `redPlace` is exactly
+    `factorsInf (redIdealInf …)`, so the chart at infinity is still applied.
+  - Negative control: the file with one `#guard` flipped (`infExp == 3`) fails.
