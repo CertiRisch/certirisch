@@ -550,3 +550,51 @@ re-measured at each milestone.
 | **Total** | **≈ 450–900** |
 
 No build-time spike is needed now (Linux runs on this machine; macOS by hand).
+
+## 12. Amendment 5: the variable of integration and symbolic constants (the lead, 2026-12-15; U1/U2)
+
+**The rule.**
+1. **A trailing `dVAR` token names the variable of integration**: `t^2 dt`, `∫ a*x^2 dx`. Only one token, last in
+   the input, spelled `d` followed directly by the variable's name, is a differential. `d*x`, `d x` and a `d`
+   elsewhere are not: there `d` is a symbolic constant, and "Read as" shows `d*x`. A non-trailing `dx` is an
+   ordinary name.
+2. **Without a differential:** the variable is `x` if `x` occurs, otherwise the single free letter if there is
+   exactly one (`t^2` is in `t`). If there are several free letters and no `x`, the tool **asks which variable**
+   and does not guess:
+   - on the command line, it gives a plain error with a working example ("Several letters (a, t) and no dx: which
+     is the variable? Add it at the end, e.g. 'a*t^2 dt'");
+   - in the REPL, it asks the question and reads the answer.
+
+   An integrand with no letter at all (`5`) is in `x`.
+3. **All other letters are symbolic constants** (parameters), stated in the "Read as:" line: `Read as: a*x^2 (a
+   is a constant; integrating with respect to x)`. A name is one identifier (`ab` is one constant, not `a*b`). The
+   echo makes this visible.
+4. **Reserved constants:** `e` (`exp(1)`; `e^u` is `exp(u)`), `i` (the imaginary unit) and `pi`/`π`. They are never
+   variables or parameters, and `dpi`, `de` and `di` are refused as differentials with a plain message. The
+   function names are reserved too.
+
+**Stages.**
+- **U1:** the variable rule, the renaming (the library's `Expr` has one variable; the tool maps the chosen name to
+  it and prints answers back with that name: `∫ t^2 dt = (1/3)*t^3 + C`), the reserved names, and the "ask"
+  error.
+- **U5:** symbolic constants, which U1 recognizes, states in "Read as" and refuses until then, with a plain message
+  ("symbolic constants such as a arrive in a later version").
+- **Later:** `i` and `pi` (U4's `ℚ(i)` for `i` inside trig; `pi` stays unsupported until a route takes it).
+
+**Tests** (`Test/Adr70Variable.lean`), one per case:
+- `x^2 dx`, `t^2 dt` (answer printed in `t`), `∫ a*x^2 dx` (`a` a constant);
+- `a*x^2` (`x` chosen, `a` a constant);
+- `t^2` (single letter `t`);
+- `a*t^2` (asks; no verdict);
+- `a*t^2 dt`;
+- `d*x` (`d` a constant, `x` the variable);
+- `d x` (not a differential);
+- `x*dx + 1` (a non-trailing `dx` is a name);
+- `e^t dt`, `i*x`, `pi*x` (reserved constants);
+- `x^2 de` (refused differential);
+- `5` (in `x`).
+
+Negative controls: a guessed variable for `a*t^2` would make the guard fail, and a mis-scoped `d*x` read as a
+differential fails its guard.
+
+**Size:** +80–150 lines in U1/U2.
