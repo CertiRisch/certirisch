@@ -3,6 +3,8 @@ import Tool.Theorems
 import Tool.Explain
 import Tool.Conditions
 import Tool.Display
+import Tool.RootSums
+import Tool.BuildInfo
 import Lean.Data.Json
 
 /-!
@@ -40,8 +42,11 @@ structure Outcome where
   integrand : Option String := none
   obligations : List String := []
   route : String := "none"
-  /-- `integral`, `notElementary`, `refused`, `unsupported` or `parseError`. -/
+  /-- `integral`, `notElementary`, or `notAnswered` (UT-1, E: one refusal category). -/
   verdict : String
+  /-- Why there is no verdict: `refused` (the run's checked report or an internal failure), `unsupported` (input
+  this version does not take), `needsInput` (the tool asks), `parseError`; empty with a verdict. -/
+  kind : String := ""
   /-- The default form: real logarithms `log|u|`, `+ C` added when printed. -/
   display : Option String := none
   /-- The checked form (the certificate's `log u`), as `integrateC` reads it. -/
@@ -62,14 +67,39 @@ structure Outcome where
   also : List Reading := []
   caveats : List String := []
 
-/-- A report's kind: plain words, and the technical ones (ADR 0008 D5; meaning `ReportOut.Holds`). -/
-def reportWords : ReportKind → String × String
-  | .undefined => (Explain.undefined, "report undefined: an inverse, negative power or log has argument 0")
-  | .logConst => (Explain.logConst, "report logConst: a new constant log κ, κ ∈ ℚ (outside this route)")
-  | .expConst => (Explain.expConst, "report expConst: a new constant e^q, q ∈ ℚ (outside this route)")
-  | .rootOverLog => (Explain.radical, "report rootOverLog: the routed algebraic path (ADR 0070 stage U6)")
-  | .expPair => (Explain.expRelation, "report expPair: the routed path (ADR 0070 stage U6)")
-  | .logPair => (Explain.logRelation, "report logPair: not handled by ADR 0008's builder")
+/-- The part of the input behind a report, found in the integrand (UT-1, E: refusals phrased in terms of the
+input). -/
+def culprit (k : ReportKind) (e : Expr) (v : String) : Option String :=
+  let subs := e.subterms
+  let show_ (a : Expr) := Display.uniMath (printFamiliar a v)
+  let find (p : Expr → Bool) := (subs.find? p).map show_
+  let fracPow (a : Expr) : Bool := match a with
+    | .exp (.mul (.rat q) (.log _)) => q.den ≠ 1
+    | _ => false
+  match k with
+  | .logConst =>
+    (find fun a => match a with | .exp (.mul _ (.log (.rat _))) => true | _ => false) <|>
+    (find fun a => match a with | .log (.rat _) => true | _ => false)
+  | .expConst => find fun a => match a with | .exp (.rat q) => q ≠ 0 && q ≠ 1 | _ => false
+  | .rootOverLog => find fracPow
+  | .expPair => (find fun a => match a with | .exp (.mul (.rat q) (.log (.exp _))) => q.den ≠ 1 | _ => false)
+  | .logPair => find fun a => match a with | .log b => b.subterms.any fracPow | _ => false
+  | .undefined =>
+    find fun a => match a with
+      | .inv b => (ratFn b).any (·.1 == 0)
+      | .zpow b k => k < 0 && (ratFn b).any (·.1 == 0)
+      | .log b => (ratFn b).any (·.1 == 0)
+      | _ => false
+
+/-- A report's kind: plain words, and the technical ones (meaning `ReportOut.Holds`). -/
+def reportWords (k : ReportKind) (part : Option String) : String × String :=
+  match k with
+  | .undefined => (Explain.undefined part, "report undefined: an inverse, negative power or log has argument 0")
+  | .logConst => (Explain.logConst part, "report logConst: a new constant log κ, κ ∈ ℚ (outside this route)")
+  | .expConst => (Explain.expConst part, "report expConst: a new constant e^q, q ∈ ℚ (outside this route)")
+  | .rootOverLog => (Explain.radical part, "report rootOverLog: roots need the algebraic integrator, which this version does not call")
+  | .expPair => (Explain.expRelation part, "report expPair: exponentials with commensurable exponents")
+  | .logPair => (Explain.logRelation part, "report logPair: logarithms related through roots")
 
 def towerJson : {n : ℕ} → Tower n → Array Expr → List Json
   | 0, .base, _ => []
@@ -88,6 +118,7 @@ def unsupportedPlain (input : String) : Unsupported → String
   | .pi => Explain.pi
   | .notFunction n a => Explain.notAFunction n a
   | .notYetInput n => Explain.notYetInput n
+  | .unknownName n => Explain.unknownName n
   | .other m => m
 
 /-- The "Read as" clauses: the variable (when it is not `x`), the symbolic constants, the reserved constants used. -/
@@ -98,59 +129,146 @@ def readClauses (v : String) (params reserved : List String) : List String :=
 def withClauses (txt : String) (cl : List String) : String :=
   if cl.isEmpty then txt else s!"{txt}   ({"; ".intercalate cl})"
 
+/-- The real points where `u` is zero or undefined, if they can be found (rational functions of the variable,
+`log`, `exp`, products and quotients): the rational ones exactly, and the irrational ones approximately. -/
+partial def zerosPoles (u : Expr) : Option (List ℚ × List ℚ) :=
+  if alwaysPos u || alwaysPos (.neg u) then some ([], []) else
+  match u with
+  | .exp _ => some ([], [])
+  | .mul a b => do
+    let (r1, i1) ← zerosPoles a; let (r2, i2) ← zerosPoles b; pure (r1 ++ r2, i1 ++ i2)
+  | .inv a => zerosPoles a
+  | .neg a => zerosPoles a
+  | .zpow a _ => zerosPoles a
+  | .log w => do
+    -- zero where `w = 1`, undefined where `w` is zero or undefined
+    let (p, q) ← ratFn w
+    let (r1, i1) := realZeros (p - q)
+    let (r2, i2) ← zerosPoles w
+    pure (r1 ++ r2, i1 ++ i2)
+  | _ => do
+    let (p, q) ← ratFn u
+    let (r1, i1) := realZeros p
+    let (r2, i2) := realZeros q
+    pure (r1 ++ r2, i1 ++ i2)
+
+/-- Points of the domain where the printed formula is undefined: the zeros and poles of its `log|u|` arguments that
+the integrand does not exclude already (UT-1, A4). `none` when one cannot be located. -/
+def formulaGaps (w : Where) (args : List Expr) : Option (List ℚ) := do
+  let mut pts : List ℚ := []
+  for u in args do
+    let (rs, irr) ← zerosPoles u
+    -- irrational ones: only accepted when the integrand excludes them already (they cannot be named exactly)
+    if !(irr.all fun r => !w.inside r || w.approx.any fun (a, _) => |a - r| < 1 / 10000) then none
+    pts := pts ++ rs.filter fun t => w.inside t && !w.points.contains t
+  pure (pts.dedup.mergeSort (· ≤ ·))
+
 /-- The `integral` outcome. -/
 def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f) :
     Outcome :=
   let g := gensOf T
-  let G := antiderivative T f c
+  let ex := c.roots.map (RootSums.expand g)
+  let extra := ex.flatMap (·.terms)
+  let compact := ex.flatMap (·.compact)
+  let G := sumE (antiTerms T f c ++ extra.map fun t => (t.neg, t.term))
   let txt := printExpr G
-  let rs := c.roots.map (rootSumText g)
-  let absArgs := c.logs.map fun (_, u) => toExpr n g u
-  let shown := printReal absArgs G v
-  let x₀ := if rs.isEmpty then closure e txt else none
-  let rs := if v = "x" then rs else rs.map fun r => r  -- root sums: U3 prints them in the variable
-  let join (a : String) : String :=
-    if rs.isEmpty then a else (if G = .rat 0 then "" else a ++ " + ") ++ " + ".intercalate rs
-  let hasInputLog := (gensOf T).any fun t => match t with | .log _ => true | _ => false
+  -- a logarithm whose argument is positive everywhere needs no |·| (UT-1 polish)
+  let allArgs : List Expr := c.logs.map (fun (cu : ℚ × Lvl n) => toExpr n g cu.2) ++ extra.map (fun (t : RootSums.Term) => t.arg)
+  let absArgs := allArgs.filter fun u => !alwaysPos u
+  -- where each |·| matters: the zeros of its argument, through the rational function behind it (the norm for a
+  -- pair of conjugate real roots)
+  let absZeroArgs : List Expr := (c.logs.map (fun (cu : ℚ × Lvl n) => toExpr n g cu.2) ++
+    extra.map (fun (t : RootSums.Term) => t.gapArg)).filter fun u => !alwaysPos u
+  let gapArgs := c.logs.map (fun (_, u) => toExpr n g u) ++ extra.map (·.gapArg)
+  let shown0 := printReal absArgs G v
+  let atans := ex.flatMap (·.atans)
+  -- an answer with arctan or a compact sum is not an `Expr`: not read back, so not re-checked
+  let exprOnly := compact.isEmpty && atans.isEmpty
+  let x₀ := if exprOnly then closure e txt else none
+  let atanText (disp : Bool) (t : RootSums.Atan) : String :=
+    let arg := if disp then printFamiliar t.arg v else printExpr t.arg
+    match t.coef with
+    | none => s!"arctan({arg})"
+    | some c => s!"{pr (fun _ => false) c 2 disp v}*arctan({arg})"
+  let rsTexts := compact.map (·.text)
+  let join0 (disp : Bool) (a : String) : String := Id.run do
+    let mut out := if G = .rat 0 then "" else a
+    for t in atans do
+      let tx := atanText disp t
+      out := if out = "" then (if t.neg then "-" ++ tx else tx) else out ++ (if t.neg then " - " else " + ") ++ tx
+    for r in rsTexts do
+      out := if out = "" then r else out ++ " + " ++ r
+    return if out = "" then "0" else out
+  let hasBareLog := (gensOf T).any fun t => match t with | .log _ => true | _ => false
   let w := whereOf e v
-  let condTxt := if w.sentence v = "" then "everywhere" else (w.sentence v).drop 10 |>.dropEnd 1 |>.toString
+  let gaps := formulaGaps w gapArgs
+  let gapTxt : Option String := match gaps with
+    | some [] => none
+    | some ps => some (", ".intercalate (ps.map ratStrPlain))
+    | none => some "the zeros of the logarithms' arguments"
+  let condTxt := if w.sentence v = "" then "every real " ++ v else (w.sentence v).drop 10 |>.dropEnd 1 |>.toString
+  let gapCond := match gapTxt with
+    | none => "the formula is defined at every point of such an interval"
+    | some t => s!"except at {v} = {t}, where the formula is undefined and the antiderivative continues across"
+  -- the tight lines (the lead, 2026-12-16)
+  let um := Display.uniMath
+  let absZeros : Option (List ℚ × List ℚ) := absZeroArgs.foldlM (fun (acc : List ℚ × List ℚ) u => do
+    let (r, i) ← zerosPoles u; pure (acc.1 ++ r, acc.2 ++ i)) ([], [])
+  let absLine : List String := if absArgs.isEmpty then [] else
+    match absZeros with
+    | some (rs, irr) =>
+      let rs := rs.filter w.inside
+      let irr := irr.filter w.inside
+      let pts := ((rs.dedup.map fun r => (r, ratStrPlain r)) ++ (irr.map fun r => (r, RealRoots.approx r))).mergeSort
+        (fun a b => a.1 ≤ b.1)
+      let pts := pts.map (um ·.2)
+      if pts.isEmpty then [Explain.absGeneric] else [Explain.absAt v pts.eraseDups]
+    | none => [Explain.absGeneric]
   let notes : List String :=
-    (if w.pieces then [Explain.pieces] else []) ++
-    (if absArgs.isEmpty then [] else [Explain.absLog]) ++
-    (if hasInputLog && !absArgs.isEmpty then [Explain.inputLog] else []) ++
-    (if rs.isEmpty then [] else [Explain.rootSum]) ++
-    (if base.obligations.isEmpty then [] else [Explain.obligations]) ++
-    [Explain.proved]
+    absLine ++
+    (if hasBareLog && !absArgs.isEmpty then [Explain.bareLogs] else []) ++
+    compact.map (fun c => Explain.rootSumLine c.degree c.real (um c.poly)) ++
+    (if base.obligations.isEmpty then [] else [Explain.validWhere (base.obligations.map um)]) ++
+    (match gaps with | some (_ :: _) => [Explain.gapsAt v ((gaps.getD []).map (um ∘ ratStrPlain))] | _ => []) ++
+    (match gaps with
+      | none => ["The formula may be undefined at isolated points where a logarithm's argument is 0; take the limit there."]
+      | _ => []) ++
+    [if x₀.isSome then Explain.provedShort else Explain.provedCompact]
   let caveats : List String :=
-    (if rs.isEmpty then [] else
-      ["the root sums are printed as the certificate has them (arctangent forms: ADR 0070 stage U3); " ++
-       "the antiderivative is not re-checked by integrateC"]) ++
-    (if rs.isEmpty && x₀.isNone then
-      ["integrateC accepted the printed antiderivative at no sample point: display only"] else []) ++
+    (if exprOnly then [] else
+      ["arctangent terms or compact sums over roots are printed; the printed answer is not re-checked by integrateC"]) ++
+    (if exprOnly && x₀.isNone then
+      ["integrateC did not accept the printed antiderivative: display only"] else []) ++
     (if absArgs.isEmpty then [] else
       ["log|u| is the real form (realForm_cross_unconditional); the checked form uses log u"])
   { base with
     verdict := "integral"
-    display := some (join shown)
-    answer := some (join txt)
+    display := some (join0 true shown0)
+    answer := some (join0 false txt)
     checked := x₀.isSome
     sample := x₀
     answerExpr := some G
-    asciiForm := if rs.isEmpty then some (pr (fun _ => false) G 0 false v) else none
+    asciiForm := if exprOnly then some (pr (fun _ => false) G 0 false v) else none
     notes := notes
-    holds := w.sentence v
+    holds := w.line v
     main := some rExprInt
-    also := [{ rCross with cond := condTxt },
-             { rCrossInt with cond := "for a, b in such an interval, off the excluded points (values: stage U7)" }]
+    also := [{ rCross with cond := s!"{condTxt}; {gapCond}" },
+             { rCrossInt with cond := "for a, b in such an interval (values of definite integrals: a later version)" }]
     caveats := caveats
     certificate := Json.mkObj [("tower", Json.arr (towerJson T g).toArray),
-      ("v", Json.str (printExpr (toExpr n g c.v))),
-      ("logs", Json.arr (c.logs.map fun (q, u) =>
+      ("non_log_part", Json.str (printExpr (toExpr n g c.v))),
+      ("log_terms", Json.arr (c.logs.map fun (q, u) =>
         Json.arr #[Json.str (toString q), Json.str (printExpr (toExpr n g u))]).toArray),
-      ("root_sums", Json.arr (rs.map Json.str).toArray)] }
+      ("root_sum_terms", Json.arr ((c.roots.map (rootSumText g)).map Json.str).toArray)] }
 
-/-- **The run** (U1: `integrateExpr`). -/
-def run (s : String) : Outcome :=
+/-- The run, before the refusals are folded into one verdict. -/
+def runCore (s : String) : Outcome :=
+  let srcOr (e : Expr) (v : String) : String :=
+    -- "Read as" shows the input as parsed (implicit products and `**` made explicit), not its internal form
+    -- (UT-1, D15); the internal form is under `--details` ("parsed as")
+    match parse s with
+    | .ok src => srcText src
+    | .error _ => printFamiliar e v
   match analyze s with
   | .error (_, .inr m) =>
     if m.startsWith "absolute values" then
@@ -168,11 +286,12 @@ def run (s : String) : Outcome :=
       | some p, .ok src => some (srcText src, readClauses (p.var.getD "x") p.params p.reserved)
       | _, _ => none
     let asks := match u with
-      | .needVar _ | .reservedVar _ | .fnVar _ | .notFunction _ _ => true
+      | .needVar _ | .reservedVar _ | .fnVar _ | .notFunction _ _ | .unknownName _ => true
       | _ => false
     let vh : Option String := match pa with
       | some p => if p.byRule && !p.params.isEmpty then some (Explain.varHint (p.var.getD "x") p.params) else none
       | none => none
+    let ra := match u with | .unknownName _ => none | _ => ra
     { input := s
       readAs := ra.map (·.1)
       readNotes := (ra.map (·.2)).getD []
@@ -187,9 +306,9 @@ def run (s : String) : Outcome :=
     let e := l.expr
     let obl := l.obligations.map (printFamiliar · v)
     let base : Outcome :=
-      { input := s, readAs := some (printFamiliar e v), readNotes := readClauses v inp.params inp.reserved,
-        exact := some (printExpr e), obligations := obl, route := "integrateExpr (ADR 0008)", verdict := "",
-        var := v, integrand := some (printFamiliar e v),
+      { input := s, readAs := some (srcOr e v), readNotes := readClauses v inp.params inp.reserved,
+        exact := some (printExpr e), obligations := obl, route := "integrateExpr", verdict := "",
+        var := v, integrand := some (srcOr e v),
         varHint := if inp.byRule && !inp.params.isEmpty then some (Explain.varHint v inp.params) else none }
     match integrateExpr e with
     | .ran _ o _ r =>
@@ -198,7 +317,7 @@ def run (s : String) : Outcome :=
       | .notElementary =>
         { base with
           verdict := "notElementary"
-          notes := [Explain.notElementary, Explain.proved]
+          notes := [Explain.notElemShort, Explain.provedShort]
           main := some rExprNE
           also := [rNEOn, rNEReal]
           certificate := Json.mkObj [("tower", Json.arr (towerJson o.T (gensOf o.T)).toArray)] }
@@ -213,13 +332,29 @@ def run (s : String) : Outcome :=
           plainReason := some Explain.internal
           reason := some "unknown (not expected on this route: risch_ne_unknown)" }
     | .report _ o _ =>
-      let (p, t) := reportWords o.kind
+      let (p, t) := reportWords o.kind (culprit o.kind e v)
       { base with verdict := "refused", plainReason := some p, reason := some t, main := some rExprReport }
     | .failed m =>
       { base with
         verdict := "refused"
         plainReason := some Explain.internal
         reason := some s!"failed: {m}" }
+
+/-- **The run** (U1: `integrateExpr`). Every way of not answering is the one verdict `notAnswered` (UT-1, E),
+with its `kind`. -/
+def run (s : String) : Outcome :=
+  let o := runCore s
+  if ["refused", "unsupported", "needsInput", "parseError"].contains o.verdict then
+    { o with kind := o.verdict, verdict := "notAnswered" }
+  else o
+
+/-- The kind of a refusal, in the JSON's words. -/
+def kindWords : String → String
+  | "parseError" => "could not read the input"
+  | "needsInput" => "needs more input"
+  | "unsupported" => "not supported by this version"
+  | "refused" => "not answered by this version"
+  | k => k
 
 /-! ## Rendering -/
 
@@ -234,49 +369,59 @@ def optStr (k : String) (v : Option String) : List (String × Json) :=
 def Outcome.toJson (o : Outcome) : Json :=
   let anti : List (String × Json) := match o.answer with
     | some a => [("antiderivative", Json.mkObj [("text", Json.str (o.display.getD a)), ("checked_form", Json.str a),
-        ("checked", Json.bool o.checked),
-        ("sample_point", match o.sample with | some q => Json.str (toString q) | none => Json.null)])]
+        ("rechecked", Json.bool o.checked),
+        ("witness_point", match o.sample with | some q => Json.str (toString q) | none => Json.null)])]
     | none => []
   let rd := (o.main.map fun r => readingJson r true).toList ++ o.also.map (readingJson · false)
-  Json.mkObj ([("schema", Json.num 1), ("tool", Json.str "certirisch (ADR 0070 U1)"), ("input", Json.str o.input)] ++
+  Json.mkObj ([("schema", Json.num 2), ("tool", Json.str s!"certirisch {BuildInfo.version}"), ("input", Json.str o.input)] ++
     optStr "read_as" (o.readAs.map (withClauses · o.readNotes)) ++ optStr "parsed" o.exact ++ [("variable", Json.str o.var)] ++ optStr "variable_hint" o.varHint ++
     (if o.holds = "" then [] else [("holds", Json.str o.holds)]) ++
-    [("obligations", Json.arr (o.obligations.map fun a => Json.str s!"{a} > 0").toArray),
-     ("route", Json.str o.route), ("verdict", Json.str o.verdict)] ++ anti ++
+    [("assumed_positive", Json.arr (o.obligations.map fun a => Json.str s!"{a} > 0").toArray),
+     ("route", Json.str o.route), ("verdict", Json.str o.verdict)] ++
+    (if o.kind = "" then [] else [("reason_kind", Json.str (kindWords o.kind))]) ++ anti ++
     [("certificate", o.certificate)] ++ optStr "reason" o.reason ++ optStr "explanation" o.plainReason ++
     [("notes", Json.arr (o.notes.map Json.str).toArray), ("readings", Json.arr rd.toArray),
      ("caveats", Json.arr (o.caveats.map Json.str).toArray)])
 
 /-- **The default text** (ADR 0070 §9): plain words, one explanation line per non-obvious feature. Mathematics in
 Unicode, or the whole text in ASCII under the fallback (`Display`, U2r). -/
-def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) : String :=
+def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) (repl : Bool := false) (dim : Bool := false) :
+    String :=
+  let ex := if repl then Explain.examplesRepl else Explain.examples
   let m := Display.math st
   let readAs := (match o.readAs with | some r => s!"Read as:  {withClauses (m r) o.readNotes}\n" | none => "") ++
     (match o.varHint with | some h => s!"Hint:     {h}\n" | none => "")
-  let cond := if o.obligations.isEmpty then "" else
-    s!"Valid where {" and ".intercalate (o.obligations.map (m · ++ " > 0"))}.\n"
-  let body := match o.verdict with
-    | "integral" => s!"∫ {m (o.integrand.getD o.input)} d{o.var} = {m (o.display.getD "")} + C\n" ++
-        (if o.holds = "" then "" else m o.holds ++ "\n") ++ cond
-    | "notElementary" => s!"∫ {m (o.integrand.getD o.input)} d{o.var} is not an elementary function.\n"
-    | "refused" => s!"Not answered. {o.plainReason.getD ""}\n"
-    | "unsupported" => s!"Not supported yet. {o.plainReason.getD ""}\n{Explain.examples}\n"
-    | "needsInput" => s!"{o.plainReason.getD ""}\n"
-    | _ => s!"{o.plainReason.getD ""}\n{Explain.examples}\n"
-  let out := readAs ++ "\n" ++ body ++ String.join (o.notes.map fun n => s!"Note: {n}\n")
+  let rhs := match o.display with
+    | some "0" | none => "C"
+    | some d => s!"{m d} + C"
+  -- explanation lines: indented, and dim where the terminal shows it (the lead, 2026-12-16)
+  let expl (l : String) : String := if dim then s!"  \x1b[2m{l}\x1b[22m\n" else s!"  {l}\n"
+  let notes := String.join (o.notes.map expl)
+  let body := match o.verdict, o.kind with
+    | "integral", _ => s!"∫ {m (o.integrand.getD o.input)} d{o.var} = {rhs}\n\n" ++
+        (if o.holds = "" then "" else s!"  {m o.holds}\n") ++ notes
+    | "notElementary", _ => s!"∫ {m (o.integrand.getD o.input)} d{o.var} is not an elementary function.\n\n" ++ notes
+    | _, "needsInput" => s!"Not answered. {o.plainReason.getD ""}\n"
+    | _, "parseError" => s!"Not answered. {o.plainReason.getD ""}\n{ex}\n"
+    | _, "unsupported" => s!"Not answered. {o.plainReason.getD ""}\n{ex}\n"
+    | _, _ => s!"Not answered. {o.plainReason.getD ""}\n"
+  let out := readAs ++ "\n" ++ body
   if st == .ascii then Display.asciiText out else out
 
 /-- **The expert text** (`--details`): the default text, then route, theorems, readings, checked form, certificate. -/
-def Outcome.toDetails (o : Outcome) (st : Display.Style := .unicode) : String :=
+def Outcome.toDetails (o : Outcome) (st : Display.Style := .unicode) (repl : Bool := false) : String :=
   let line (k v : String) := s!"  {k}{String.ofList (List.replicate (15 - k.length) ' ')}{v}\n"
   let opt (k : String) (v : Option String) := match v with | some s => line k s | none => ""
-  let out := o.toText st ++ "\nDetails\n" ++
-  opt "exact form" o.exact ++ line "route" o.route ++ line "verdict" o.verdict ++
+  let out := o.toText st repl ++ "\nDetails\n" ++
+  opt "parsed as" o.exact ++ line "route" o.route ++
+  line "verdict" (if o.kind = "" then o.verdict else s!"{o.verdict} ({kindWords o.kind})") ++
   opt "reason" o.reason ++
   opt "checked form" o.answer ++
-  (if o.answer.isSome then line "checked" (match o.checked, o.sample with
-    | true, some q => s!"the printed antiderivative was re-read and checked by Risch.Const.integrateC (sample point x = {q})"
-    | _, _ => "not re-checked (display only)") else "") ++
+  (if o.answer.isSome then line "re-checked" (match o.checked, o.sample with
+    | true, some q => "yes: the printed formula (with log u) was read back, and Risch.Const.integrateC proved " ++
+        s!"that its derivative is the integrand; it also confirmed that the formula's conditions hold near {o.var} = {q} " ++
+        "(a witness that they can be met, not a numerical test)"
+    | _, _ => "no: the printed formula was not checked again (the theorem covers the form under certificate)") else "") ++
   (match o.main with
     | some r => line "theorem" s!"{r.thm} ({r.file}): {r.claim}{if r.cond = "" then "" else s!"; {r.cond}"}"
     | none => "") ++

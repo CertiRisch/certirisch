@@ -34,10 +34,31 @@ def env (l : List (String × String)) : String → Option String := fun k => l.l
 #guard detect (env [("TERM", "xterm-kitty"), ("TMUX", "/tmp/t"), ("COLORTERM", "truecolor")]) true == .halfblock
 
 -- the pictures
-#guard (((bodyOf halfblockRaw).splitOn "\n").filter (· ≠ "")).length == 20
+#guard (((bodyOf halfblockRaw).splitOn "\n").filter (· ≠ "")).length == 13
 #guard (chunks (bodyOf pngRaw).trimAscii.toString 4096).all (·.length ≤ 4096)
 #guard (kitty "abc").endsWith "m=0;abc\x1b\\"
-#guard (kitty (String.ofList (List.replicate 5000 'a'))).startsWith "\x1b_Ga=T,f=100,c=40,r=20,m=1;"
+#guard (kitty (String.ofList (List.replicate 5000 'a'))).startsWith "\x1b_Ga=T,f=100,c=26,r=13,m=1;"
+#guard (kitty "abc" (move := false)).startsWith "\x1b_Ga=T,f=100,c=26,r=13,C=1,m=0;"
+
+-- the layout (the lead, 2026-12-16): side by side from 70 columns, emoji banner when narrow or without 24-bit colour
+#guard shape (env [("COLORTERM", "truecolor")]) true 100 == .blocks
+#guard shape (env [("COLORTERM", "truecolor")]) true 60 == .emoji
+#guard shape (env [("TERM", "xterm-256color")]) true 100 == .emoji
+#guard shape (env [("TERM", "linux")]) true 100 == .plain
+#guard shape (env [("COLORTERM", "truecolor")]) false 100 == .plain
+#guard shape (env [("TERM", "xterm-kitty")]) true 100 == .image .kitty
+-- emoji: the tall ∫, the four animals, 🐴 unless 🫏 is known to render
+#guard ((emojiArt true).map (fun l => decide ((l.splitOn "🫏").length > 1))) == [false, false, false, true]
+#guard (emojiArt false).getLast! == "  ⌡ 🐴 "
+#guard donkeyOK (env [("TERM", "xterm-kitty")]) && !donkeyOK (env [("TERM", "xterm-256color")])
+-- every text row starts in the same column: the art rows are all `emojiW` columns wide (an emoji is 2 columns)
+def width (s : String) : Nat := s.toList.foldl (fun n c => n + if c.val ≥ 0x1F000 then 2 else 1) 0
+#guard (emojiArt true ++ emojiArt false).all fun l => width l == emojiW
+-- (a short text block is centred beside the art; the version line's own `∫ ` is dropped beside a picture)
+#guard ((startText (env [("TERM", "xterm-256color")]) true 100 ["∫ CertiRisch 1.0", "  line two"]).splitOn "\n").take 3 ==
+  ["  ⌠ 🐓 ", "  ⎮ 🐈   CertiRisch 1.0", "  ⎮ 🐕     line two"]
+-- the text block wraps to the width left of the picture
+#guard (textBlock 30 ["  Coming to this tool: rational functions of sin, cos and more"]).all (·.length ≤ 30)
 #guard picture .none == ""
 
 /-- The digest an asset's header names. -/

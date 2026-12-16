@@ -835,6 +835,17 @@ parts:
 The release total becomes **≈ 6,240–10,740** Lean lines plus 400–800 Python (with amendment 3's output formats,
 2026-12-15).
 
+### 14.1 A U3 target example (the lead, 2026-12-16)
+
+∫ (1 − x² + x³)/(1 + x + x² + x³) dx: today the tool prints `x`, a `log|x + 1|` term and a compact sum over the two
+complex roots of a quadratic (correct). The U3 target is
+x − ½·log|x + 1| − ¾·log(x² + 1) + ½·arctan x + C, with the line "Proved in Lean" once U3's display rewrites are
+checked. A second target (the lead, 2026-12-16): x/(x² + 2x + 5) → ½·log(x² + 2x + 5) − ½·arctan((x + 1)/2) + C. (On
+`adr70-u2r` after UT-1 the tool already prints `(1/2)·log(x² + 2x + 5) − (1/2)·arctan((1/2)·(x + 1))`, a display
+rewrite not yet checked; U3 makes it checked and prints the argument as `(x + 1)/2`.) Both go in U3's tests and in
+the tutorial. Until U3, an answer printed in a rewritten form says "Proved in
+Lean in the exact form shown by --details; the display here is an algebraic rewriting of it." (the lead's wording).
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and

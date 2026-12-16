@@ -4,9 +4,8 @@
 comes with a proof checked by Lean. Start it with no arguments for the interactive prompt `∫`, or give one
 integrand: `certirisch 'x*exp(x)'`.
 
-Each example below shows what you type and what the tool prints. The ones marked for the tour are the ones
-`:tutorial` walks through in the REPL. (This page is the tutorial's one source: the tool embeds it, and
-`Test/Adr70Tutorial.lean` checks every expected output against the tool. Stage U9 of ADR 0070 extends it.)
+Each example below shows what you type and what the tool prints. In the interactive prompt, `:tutorial` walks
+through them.
 
 <!-- example tour -->
 A product of x and exp(x). The answer ends in "+ C": any constant can be added.
@@ -19,7 +18,9 @@ x*exp(x)
 Read as:  x·exp(x)
 
 ∫ x·exp(x) dx = (x − 1)·exp(x) + C
-Note: This answer comes with a proof checked by Lean; run with --details to see the theorem.
+
+  Holds for every real x.
+  Proved in Lean (--details for the theorem).
 ```
 <!-- /example -->
 
@@ -33,11 +34,11 @@ A fraction that is undefined at two points. The answer uses log|u|, and says whe
 ```output
 Read as:  1/(x² − 1)
 
-∫ 1/(x² − 1) dx = (1/2)log|x − 1| − (1/2)log|x + 1| + C
-Holds for x ≠ −1, 1.
-Note: Where the integrand is undefined at isolated points, the answer holds on each interval between them, and the constant C may be different on each interval.
-Note: log|u| is the logarithm of the absolute value of u: it is the antiderivative on both sides of the points where u is 0, where log u itself would not be a real number.
-Note: This answer comes with a proof checked by Lean; run with --details to see the theorem.
+∫ 1/(x² − 1) dx = (1/2)·log|x − 1| − (1/2)·log|x + 1| + C
+
+  Holds on x < −1, on −1 < x < 1, and on x > 1 (C may differ on each).
+  The |…| makes it real on both sides of x = ±1.
+  Proved in Lean (--details for the theorem).
 ```
 <!-- /example -->
 
@@ -53,8 +54,9 @@ exp(x^2)
 Read as:  exp(x²)
 
 ∫ exp(x²) dx is not an elementary function.
-Note: "Not elementary" means that no formula built from x, numbers, + − × ÷, powers, roots, exp and log has this derivative. This is proved, not a failure to find one (functions such as erf exist to name integrals like this).
-Note: This answer comes with a proof checked by Lean; run with --details to see the theorem.
+
+  No formula built from x, numbers, + − × ÷, powers, roots, exp and log has this derivative: proved, not a failed search.
+  Proved in Lean (--details for the theorem).
 ```
 <!-- /example -->
 
@@ -68,7 +70,9 @@ t^2 dt
 ```output
 Read as:  t²   (integrating with respect to t)
 
-∫ t² dt = (1/3)t³ + C
-Note: This answer comes with a proof checked by Lean; run with --details to see the theorem.
+∫ t² dt = (1/3)·t³ + C
+
+  Holds for every real t.
+  Proved in Lean (--details for the theorem).
 ```
 <!-- /example -->

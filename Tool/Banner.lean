@@ -9,9 +9,13 @@ only, with no terminal query:
 - kitty's graphics protocol (`TERM=xterm-kitty` or `KITTY_WINDOW_ID`) and iTerm2's inline images
   (`TERM_PROGRAM=iTerm.app` or `WezTerm`): the stored PNG;
 - sixel (`TERM` is `foot`, `foot-extra` or `mlterm`, or `CERTIRISCH_SIXEL=1`): the stored sixel stream;
-- otherwise, with 24-bit colour (`COLORTERM` is `truecolor` or `24bit`): the half-block picture (20 lines);
-- otherwise (`NO_COLOR`, `TERM=dumb`, no 24-bit colour, or the ASCII fallback): no picture. The version line that
-  follows (`∫ CertiRisch 2.0.0 …`) is the one-line banner.
+- otherwise, with 24-bit colour (`COLORTERM` is `truecolor` or `24bit`): the half-block picture (13 lines);
+- otherwise, or on a terminal narrower than 70 columns, the emoji banner (∫ beside 🐓 🐈 🐕 🫏, with 🐴 where 🫏
+  may not render) when emoji are likely to show;
+- otherwise (the ASCII fallback, `TERM=dumb`, the Linux console): the text alone.
+
+The text block (version line, coverage summary, tutorial line) goes to the right of the picture, wrapped, when the
+terminal is at least 70 columns wide (the lead, 2026-12-16).
 
 Inside tmux (`TMUX` set) the image protocols are not used (tmux does not pass them through by default); the
 half-block picture is, with 24-bit colour.
@@ -46,19 +50,147 @@ def detect (get : String → Option String) (unicode : Bool) : Kind :=
 partial def chunks (s : String) (n : Nat) : List String :=
   if s.length ≤ n then [s] else (s.take n).toString :: chunks (s.drop n).toString n
 
-/-- kitty's graphics protocol: the PNG in 4096-byte chunks, shown 40 columns by 20 rows. -/
-def kitty (b64 : String) : String :=
+/-! ## Layout (the lead, 2026-12-16): the picture on the left, the text to its right
+
+The art is 26 columns by 13 rows. With at least `sideMin` columns the text block (version line, coverage summary,
+tutorial line) is written to the picture's right, wrapped to the remaining width; narrower terminals stack the text
+under an inline image, or use the emoji banner instead of the colour blocks. -/
+
+def artCols : Nat := 26
+def artRows : Nat := 13
+def sideMin : Nat := 70
+
+/-- Word-wrap one line to `w` columns (one column per character), continuation lines indented by `ind`. -/
+partial def wrap (w : Nat) (ind : Nat := 4) (line : String) : List String :=
+  if line.length ≤ w || w < 20 then [line] else
+  let lead := (line.takeWhile (· == ' ')).toString.length
+  let words := (line.drop lead).toString.splitOn " "
+  let pad := String.ofList (List.replicate lead ' ')
+  let cont := String.ofList (List.replicate (lead + ind) ' ')
+  Id.run do
+    let mut out : List String := []
+    let mut cur := pad
+    let mut first := true
+    for wd in words do
+      let sep := if cur.length == (if first then pad.length else cont.length) then "" else " "
+      if cur.length + sep.length + wd.length > w && cur.trimAscii.toString != "" then
+        out := out ++ [cur]
+        cur := cont ++ wd
+        first := false
+      else cur := cur ++ sep ++ wd
+    return out ++ [cur]
+
+/-- The text block, wrapped to `w` columns. -/
+def textBlock (w : Nat) (lines : List String) : List String := lines.flatMap (wrap w)
+
+/-- Rows of art and text side by side: the text starts on row `top` (centred), `gap` columns after the art. -/
+def sideBySide (art : List String) (artW : Nat) (text : List String) : String :=
+  let n := max art.length text.length
+  let top := if text.length < art.length then (art.length - text.length) / 2 else 0
+  let blank := String.ofList (List.replicate artW ' ')
+  String.join ((List.range n).map fun i =>
+    let a := art.getD i blank
+    let t := if top ≤ i then text.getD (i - top) "" else ""
+    (if t = "" then a else a ++ "  " ++ t) ++ "\n")
+
+/-- kitty's graphics protocol: the PNG in 4096-byte chunks, shown `c` columns by `r` rows; `move = false` keeps the
+cursor where it was (`C=1`). -/
+def kitty (b64 : String) (c : Nat := artCols) (r : Nat := artRows) (move : Bool := true) : String :=
   let cs := chunks b64 4096
   let n := cs.length
-  String.join (cs.zipIdx.map fun (c, i) =>
+  String.join (cs.zipIdx.map fun (ch, i) =>
     let more := if i + 1 < n then "1" else "0"
-    if i == 0 then s!"\x1b_Ga=T,f=100,c=40,r=20,m={more};{c}\x1b\\" else s!"\x1b_Gm={more};{c}\x1b\\")
+    if i == 0 then s!"\x1b_Ga=T,f=100,c={c},r={r}{if move then "" else ",C=1"},m={more};{ch}\x1b\\"
+    else s!"\x1b_Gm={more};{ch}\x1b\\")
 
 /-- iTerm2's inline images (also WezTerm). -/
-def iterm (b64 : String) : String :=
-  s!"\x1b]1337;File=inline=1;width=40;height=20;preserveAspectRatio=1:{b64}\x07"
+def iterm (b64 : String) (c : Nat := artCols) (r : Nat := artRows) : String :=
+  s!"\x1b]1337;File=inline=1;width={c};height={r};preserveAspectRatio=1:{b64}\x07"
 
-/-- The banner's picture for a terminal kind (empty for `.none`). -/
+/-- Text to the right of an image already drawn at the cursor's row (the cursor back at the image's top-left):
+each text row moved right past the image, then the cursor below the image. -/
+def besideImage (text : List String) : String :=
+  let n := max artRows text.length
+  let top := if text.length < artRows then (artRows - text.length) / 2 else 0
+  String.join ((List.range n).map fun i =>
+    let t := if top ≤ i then text.getD (i - top) "" else ""
+    (if t = "" then "" else s!"\x1b[{artCols + 2}C{t}") ++ "\n")
+
+/-! ## The emoji banner (the lead, 2026-12-16): the compact banner -/
+
+/-- Emoji are likely to be shown: a UTF-8 terminal that is not the Linux console or `dumb`. -/
+def emojiOK (get : String → Option String) (unicode : Bool) : Bool :=
+  unicode && get "TERM" != some "linux" && get "TERM" != some "dumb"
+
+/-- 🫏 (Unicode 15, 2022) only on terminals known to have it; 🐴 elsewhere. -/
+def donkeyOK (get : String → Option String) : Bool :=
+  let is (k v : String) := get k == some v
+  let set (k : String) := (get k).isSome && get k != some ""
+  is "TERM" "xterm-kitty" || set "KITTY_WINDOW_ID" || is "TERM_PROGRAM" "WezTerm" ||
+  is "TERM_PROGRAM" "iTerm.app" || is "TERM_PROGRAM" "ghostty" || is "TERM_PROGRAM" "vscode" || set "WT_SESSION" ||
+  get "CERTIRISCH_DONKEY" == some "1"
+
+/-- A tall `∫` beside the four animals stacked top to bottom, the text to the right. Each emoji is two columns
+wide; the art column is 7 columns (two spaces, the sign's piece, a space, the emoji, a space). -/
+def emojiArt (donkey : Bool) : List String :=
+  let animals := ["🐓", "🐈", "🐕", if donkey then "🫏" else "🐴"]
+  -- a tall integral sign from its pieces (U+2320, U+23AE, U+2321), one row per animal
+  let sign := ["⌠", "⎮", "⎮", "⌡"]
+  (animals.zip sign).map fun (a, s) => "  " ++ s ++ " " ++ a ++ " "
+
+/-- The emoji art's width in columns (4 + an emoji of 2 + 1). -/
+def emojiW : Nat := 7
+
+/-! ## The whole start text -/
+
+inductive Shape where
+  | image (k : Kind) | blocks | emoji | plain
+  deriving BEq, Repr
+
+/-- Which banner: an inline image or colour blocks where available, the emoji banner where colour blocks are not
+available or the terminal is narrow, the plain text otherwise (ASCII fallback, or emoji unlikely). -/
+def shape (get : String → Option String) (unicode : Bool) (cols : Nat) : Shape :=
+  match detect get unicode with
+  | .kitty => .image .kitty
+  | .iterm => .image .iterm
+  | .sixel => .image .sixel
+  | .halfblock => if cols ≥ sideMin then .blocks else if emojiOK get unicode then .emoji else .plain
+  | .none => if emojiOK get unicode then .emoji else .plain
+
+/-- **The banner and the start text**, for a terminal `cols` wide. `text` is the version line, the coverage
+summary and the tutorial line. -/
+def startText (get : String → Option String) (unicode : Bool) (cols : Nat) (text0 : List String) : String :=
+  let plainText := String.join (text0.map (· ++ "\n"))
+  -- beside a picture, the version line's own leading `∫ ` would repeat it
+  let text := text0.map fun l => if l.startsWith "∫ " then (l.drop 2).toString else l
+  match shape get unicode cols with
+  | .plain => plainText
+  | .emoji =>
+    let tw := if cols > emojiW + 2 then cols - emojiW - 2 else 40
+    sideBySide (emojiArt (donkeyOK get)) emojiW (textBlock tw text)
+  | .blocks =>
+    let art := ((bodyOf halfblockRaw).splitOn "\n").filter (· ≠ "")
+    sideBySide art artCols (textBlock (cols - artCols - 3) text)
+  | .image k =>
+    let b64 := (bodyOf pngRaw).trimAscii.toString
+    if cols < sideMin || k == .sixel then
+      (match k with
+        | .kitty => kitty b64 ++ "\n"
+        | .iterm => iterm b64 ++ "\n"
+        | _ => (bodyOf sixelRaw).trimAscii.toString ++ "\n") ++ plainText
+    else
+      let tb := textBlock (cols - artCols - 3) text
+      -- room for the image below the cursor (the terminal scrolls if needed), then back to its top row
+      let reserve := String.join (List.replicate artRows "\n") ++ s!"\x1b[{artRows}A"
+      match k with
+      | .kitty =>
+        -- drawn without moving the cursor (C=1), then the text rows to its right
+        reserve ++ kitty b64 (move := false) ++ besideImage tb
+      | _ =>
+        -- iTerm2 moves the cursor below the image: back up, then the text rows
+        reserve ++ iterm b64 ++ s!"\r\x1b[{artRows}A" ++ besideImage tb
+
+/-- The banner's picture alone (for tests and `--banner` previews). -/
 def picture : Kind → String
   | .kitty => kitty (bodyOf pngRaw).trimAscii.toString ++ "\n"
   | .iterm => iterm (bodyOf pngRaw).trimAscii.toString ++ "\n"

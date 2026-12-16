@@ -22,8 +22,7 @@
       },
       "conditions": [],
       "read_more": [
-        "README: The transcendental side",
-        "ADR 0008"
+        "README: The transcendental side"
       ]
     },
     {
@@ -40,11 +39,10 @@
         "status": "decides"
       },
       "conditions": [
-        "a few inputs are refused with a stated reason: new constants such as log 2 or e^2, and roots inside exp or log"
+        "a few inputs are not answered, with the reason stated: constants such as log 2 or e^2, and roots inside exp or log"
       ],
       "read_more": [
-        "README: The transcendental side",
-        "ADR 0008"
+        "README: The transcendental side"
       ]
     },
     {
@@ -63,9 +61,7 @@
       },
       "conditions": [],
       "read_more": [
-        "README: Real intervals (the trig route)",
-        "ADR 0024",
-        "ADR 0066"
+        "README: Real intervals (the trig route)"
       ]
     },
     {
@@ -87,9 +83,7 @@
         "some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary)"
       ],
       "read_more": [
-        "README: Conditional answers",
-        "ADR 0051",
-        "ADR 0063"
+        "README: Conditional answers"
       ]
     },
     {
@@ -109,17 +103,13 @@
       "tool": {
         "status": "not-yet",
         "until": "U6",
-        "note": "a later version answers many of these, though not yet as a decision; deciding all of them from a typed formula needs a planned front end (ADR 0065, stage C7)"
+        "note": "a later version answers many of these, though not yet as a decision; deciding all of them from a typed formula needs a planned front end"
       },
       "conditions": [
         "principal branches of roots (the usual real value of each root)"
       ],
       "read_more": [
-        "README: The algebraic side",
-        "ADR 0054",
-        "ADR 0058",
-        "ADR 0060",
-        "ADR 0062"
+        "README: The algebraic side"
       ]
     },
     {
@@ -128,15 +118,14 @@
       "plain": "Roots leading to curves with singular points.",
       "library": {
         "status": "not-yet",
-        "note": "in progress (ADR 0065)"
+        "note": "in progress"
       },
       "tool": {
         "status": "not-yet"
       },
       "conditions": [],
       "read_more": [
-        "README: Not covered",
-        "ADR 0065"
+        "README: Not covered"
       ]
     },
     {

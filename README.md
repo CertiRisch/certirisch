@@ -441,7 +441,7 @@ stages, so it reaches less than the library decides:
 | Class | The library | The `certirisch` tool | Conditions |
 |---|---|---|---|
 | rational functions | decides | decides |  |
-| exp/log expressions | decides | decides | a few inputs are refused with a stated reason: new constants such as log 2 or e^2, and roots inside exp or log |
+| exp/log expressions | decides | decides | a few inputs are not answered, with the reason stated: constants such as log 2 or e^2, and roots inside exp or log |
 | rational functions of sin, cos | decides | not yet from typed input |  |
 | exp/log with symbolic constants | decides, under the conditions below | not yet from typed input | for generic values of the constants; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
 | roots on superelliptic and smooth plane curves | decides | not yet from typed input | principal branches of roots (the usual real value of each root) |

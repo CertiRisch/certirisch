@@ -76,20 +76,24 @@ def gensOf : {n : ℕ} → Tower n → Array Expr
 /-! ## The antiderivative -/
 
 /-- `v + Σ cᵢ·log uᵢ` (the certificate's `Expr` part). -/
-def antiderivative {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f) : Expr :=
+def antiTerms {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f) : List (Bool × Expr) :=
   let g := gensOf T
   let vTerm : List (Bool × Expr) := match exprCoef (toExpr n g c.v) with
     | some t => [t] | none => []
   let logTerms := c.logs.filterMap fun (q, u) =>
     (ratCoef q).map fun (neg, a) => (neg, monoE a 1 (.log (toExpr n g u)))
-  sumE (vTerm ++ logTerms)
+  vTerm ++ logTerms
+
+def antiderivative {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f) : Expr :=
+  sumE (antiTerms T f c)
 
 /-- A polynomial in a named variable with `Expr` coefficients, as text (root sums only). -/
 def polyText {K : Type} [Field K] [DecidableEq K] (coef : K → Option (Bool × Expr)) (v : String) (p : Poly K) :
     String :=
   let terms := (List.range (p.natDegree + 1)).reverse.filterMap fun k =>
     (coef (p.coeff k)).map fun (n, c) =>
-      let cs := if c = .rat 1 && k ≠ 0 then "" else s!"{pr (fun _ => false) c 3}{if k = 0 then "" else "*"}"
+      let cs := if c = .rat 1 && k ≠ 0 then "" else
+        if k = 0 then pr (fun _ => false) c 1 else s!"{pr (fun _ => false) c 3}*"
       let vs := if k = 0 then "" else if k = 1 then v else s!"{v}^{k}"
       (n, cs ++ vs)
   match terms with
@@ -97,9 +101,48 @@ def polyText {K : Type} [Field K] [DecidableEq K] (coef : K → Option (Bool × 
   | (n, t) :: rest => rest.foldl (fun acc (n, t) => acc ++ (if n then " - " else " + ") ++ t)
       ((if n then "-" else "") ++ t)
 
-/-- A root sum `Σ_{R(α)=0} α·log S(α)`, as text (display only). -/
+/-- The top-level terms of a sum, with their signs. -/
+partial def sumTerms : Expr → List (Bool × Expr)
+  | .add a (.neg b) => sumTerms a ++ [(true, b)]
+  | .add a b => sumTerms a ++ sumTerms b
+  | .neg a => (sumTerms a).map fun (n, t) => (!n, t)
+  | e => [(false, e)]
+
+/-- `S(a)` with the variable's terms first, then the terms in `a`, then the constants (`x + 4a + 3`; the lead,
+2026-12-16). -/
+def rootArgText {n : ℕ} (g : Array Expr) (S : Poly (Lvl n)) (av : String := "α") : String :=
+  let c0 := toExpr n g (S.coeff 0)
+  let ts0 := (sumTerms c0).filter fun (_, t) => t != .rat 0
+  let isConst (t : Expr) : Bool := match t with | .rat _ => true | _ => false
+  let higher : Poly (Lvl n) := S - CompPoly.CPolynomial.C (S.coeff 0)
+  let aPart := if higher = 0 then "" else polyText (fun c => exprCoef (toExpr n g c)) av higher
+  let show_ (first : Bool) (nt : Bool × Expr) : String :=
+    let body := match nt.2 with
+      | .rat q => ratStr q true
+      | t => pr (fun _ => false) t 2
+    if first then (if nt.1 then "-" else "") ++ body else (if nt.1 then " - " else " + ") ++ body
+  let vars := ts0.filter (!isConst ·.2)
+  let consts := ts0.filter (isConst ·.2)
+  let head := String.join (vars.zipIdx.map fun (t, i) => show_ (i == 0) t)
+  let mid := if aPart = "" then "" else if head = "" then aPart else
+    if aPart.startsWith "-" then " - " ++ (aPart.drop 1).toString else " + " ++ aPart
+  let pre := head ++ mid
+  let tail := String.join (consts.zipIdx.map fun (t, i) => show_ (pre = "" && i == 0) t)
+  let r := pre ++ tail
+  if r = "" then "0" else r
+
+/-- `R` scaled to integer coefficients with no common factor and a positive leading coefficient (same roots). -/
+def intPoly (R : Poly ℚ) : Poly ℚ :=
+  let cs := (List.range (R.natDegree + 1)).map R.coeff
+  let l : ℕ := cs.foldl (fun a c => Nat.lcm a c.den) 1
+  let g : ℕ := cs.foldl (fun a (c : ℚ) => Nat.gcd a (c * (l : ℚ)).num.natAbs) 0
+  let s : ℚ := (l : ℚ) / (if g = 0 then 1 else g) * (if R.coeff R.natDegree < 0 then -1 else 1)
+  CompPoly.CPolynomial.C s * R
+
+/-- A root sum `Σ_{R(α)=0} α·log S(α)`, as text (display only; the lead, 2026-12-16: `Σ` notation, `α`, integer
+coefficients, the explanation on a line of its own). -/
 def rootSumText {n : ℕ} (g : Array Expr) (rs : RootSumX n) : String :=
-  s!"sum over the roots a of {polyText ratCoef "a" rs.R} = 0 of a*log({polyText (fun c => exprCoef (toExpr n g c)) "a" rs.S})"
+  "Σ_{" ++ polyText ratCoef "α" (intPoly rs.R) ++ " = 0} α*log(" ++ rootArgText g rs.S ++ ")"
 
 /-! ## The closure check -/
 

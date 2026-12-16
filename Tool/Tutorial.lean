@@ -43,7 +43,8 @@ partial def parseAux (ls : List String) (acc : Array Example) : Array Example :=
   | open_ :: rest =>
     let body := rest.takeWhile (· != "<!-- /example -->")
     let rest' := (rest.dropWhile (· != "<!-- /example -->")).drop 1
-    let expl := "\n".intercalate ((body.takeWhile (fun l => !l.startsWith "```")).filter (· ≠ ""))
+    -- one paragraph: the file's line breaks are only wrapping (UT-1, G27)
+    let expl := " ".intercalate ((body.takeWhile (fun l => !l.startsWith "```")).filter (· ≠ ""))
     let ex : Example :=
       { explanation := expl, input := fenced body "input", expected := fenced body "output"
         tour := (open_.splitOn " tour").length > 1 }

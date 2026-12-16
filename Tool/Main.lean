@@ -15,8 +15,8 @@ import Tool.Tutorial
 One integrand: integrates `EXPR` (ordinary notation) with respect to its variable. By default it prints a plain
 answer with one explanation line per non-obvious feature (ADR 0070 §9); `--details` adds the covering theorems,
 the readings and the checked form; `--json` prints everything as one JSON object. Exit code 0 when the run gave a
-verdict (`integral`, `notElementary`, or a `refused` with its reason), 2 on input the tool cannot read or does
-not support yet. `--format=ascii` prints only the antiderivative, in the form the parser reads back, on standard
+verdict (`integral` or `notElementary`), 2 when it does not answer (`notAnswered`, with the reason: input it
+cannot read, input this version does not support, or a case it does not answer). `--format=ascii` prints only the antiderivative, in the form the parser reads back, on standard
 output (the explanation and conditions on standard error); a `notElementary` or a refusal prints nothing on
 standard output and exits 1.
 
@@ -73,7 +73,7 @@ def getEnvF (keys : List String) : IO (String → Option String) := do
   return fun k => env.lookup k
 
 def exitCode (o : Outcome) : UInt32 :=
-  if o.verdict == "parseError" || o.verdict == "unsupported" || o.verdict == "needsInput" then 2 else 0
+  if o.verdict == "notAnswered" then 2 else 0
 
 /-- One integrand on the command line. -/
 def oneShot (opts : Opts) (st : Display.Style) (s : String) : IO UInt32 := do
@@ -98,7 +98,9 @@ def oneShot (opts : Opts) (st : Display.Style) (s : String) : IO UInt32 := do
     IO.eprintln s!"--format={f} comes in a later version; --format=ascii works now."
     return 2
   | none =>
-    IO.print (if opts.json then o.toJson.pretty ++ "\n" else if opts.details then o.toDetails st else o.toText st)
+    let dim := (← (← IO.getStdout).isTty) && (← IO.getEnv "NO_COLOR").isNone && (← IO.getEnv "TERM") != some "dumb"
+    IO.print (if opts.json then o.toJson.pretty ++ "\n" else if opts.details then o.toDetails st
+      else o.toText st (dim := dim))
     return exitCode o
 
 /-- The history file: `--history-file`, else `CERTIRISCH_HISTORY`, else `~/.certirisch_history`; none with
@@ -113,18 +115,22 @@ def historyPath (opts : Opts) (get : String → Option String) : Option System.F
 /-- **The interactive loop.** -/
 def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
   let get ← getEnvF ["NO_COLOR", "TERM", "TERM_PROGRAM", "KITTY_WINDOW_ID", "COLORTERM", "TMUX",
-    "CERTIRISCH_SIXEL", "CERTIRISCH_HISTORY", "HOME"]
+    "CERTIRISCH_SIXEL", "CERTIRISCH_HISTORY", "HOME", "WT_SESSION", "CERTIRISCH_DONKEY"]
   let stdinTty ← (← IO.getStdin).isTty
   let stdoutTty ← (← IO.getStdout).isTty
   let unicode := st == .unicode
   if stdoutTty then
-    if !opts.noBanner then IO.print (Banner.picture (Banner.detect get unicode))
-    let start := Coverage.versionLine unicode :: Coverage.summary (unicode := unicode) ++ [Coverage.tutorialLine]
-    IO.println ((if unicode then id else Display.asciiText) ("\n".intercalate start) ++ "\n")
+    let start := (Coverage.versionLine unicode :: Coverage.summary (unicode := unicode) ++ [Coverage.tutorialLine]).map
+      (if unicode then id else Display.asciiText)
+    let cols ← LineEdit.columns
+    IO.println ((if opts.noBanner then String.join (start.map (· ++ "\n"))
+      else Banner.startText get unicode cols start))
   let hpath := if stdinTty then historyPath opts get else none
   let mut persisted : Array String := #[]
   if let some p := hpath then persisted ← LineEdit.loadHistory p
-  let mut state : Repl.State := { details := opts.details, json := opts.json, style := st }
+  let mut state : Repl.State :=
+    { details := opts.details, json := opts.json, style := st,
+      dim := stdoutTty && (get "NO_COLOR").isNone && get "TERM" != some "dumb" }
   let prompt := Repl.prompt st
   repeat
     let line? ← if stdinTty then LineEdit.readLine prompt persisted else do
@@ -163,7 +169,10 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"unknown option {", ".intercalate opts.bad}\n{usage}"
     return 2
   if opts.help then IO.println usage; return 0
-  if opts.version then IO.println (Coverage.versionLine (st == .unicode)); return 0
+  if opts.version then
+    -- without the banner's leading `∫` (UT-1, G26)
+    let l := Coverage.versionLine (st == .unicode)
+    IO.println ((l.dropWhile (· != 'C')).toString); return 0
   if opts.coverageMd then IO.print Coverage.markdown; return 0
   match opts.exprs with
   | [s] => oneShot opts st s

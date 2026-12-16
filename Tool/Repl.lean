@@ -20,6 +20,8 @@ structure State where
   details : Bool := false
   json : Bool := false
   style : Display.Style := .unicode
+  /-- explanation lines dimmed (a terminal that shows it) -/
+  dim : Bool := false
   /-- The integrands entered this session (`:history`, `!n`). -/
   history : Array String := #[]
   last : Option Outcome := none
@@ -43,10 +45,17 @@ def help : String :=
   "  x*exp(x)        1/(x^2 - 1)        log(x)/x        exp(x^2)        t^2 dt\n" ++
   "\n" ++
   "Syntax: + - * / ^ (or **), parentheses, numbers like 3 or 2/5; implicit products such as 2x or x exp(x);\n" ++
-  "functions exp, log (also ln), sqrt (also √), sinh, cosh, tanh, coth, sech, csch.\n" ++
-  "The variable is x, or the letter named by a trailing d (t^2 dt); other letters are constants.\n" ++
+  "functions exp, log (also ln), sinh, cosh, tanh, coth, sech, csch. (Square roots, trigonometric functions\n" ++
+  "and symbolic constants (letters standing for unknown numbers) are not answered by this version yet.)\n" ++
+  "Variables and constants are single letters. The variable is x if x appears, else the one letter that\n" ++
+  "appears; a trailing d names it explicitly (t^2 dt). Other letters are constants.\n" ++
   "Reserved: e (Euler's number, 2.718…), i (the imaginary unit, i² = −1), pi or π (3.14159…).\n" ++
   "A leading ∫ and a trailing dx are optional.\n" ++
+  "\n" ++
+  "Reading the answers:\n" ++
+  String.join ([Explain.absLog, Explain.pieces, Explain.inputLog, Explain.notElementary,
+    "Every answer and every \"not elementary\" comes with a proof checked by Lean; :details shows the theorem."].map
+    fun l => s!"  • {l}\n") ++
   "\n" ++
   "Commands:\n" ++
   "  :help              this text\n" ++
@@ -62,8 +71,8 @@ def help : String :=
 /-- The output of one integrand under the current settings. -/
 def render (st : State) (o : Outcome) : String :=
   if st.json then o.toJson.pretty ++ "\n"
-  else if st.details then o.toDetails st.style
-  else o.toText st.style
+  else if st.details then o.toDetails st.style (repl := true)
+  else o.toText st.style (repl := true) (dim := st.dim)
 
 /-- `:as ascii` on the last answer (ADR 0070 amendment 3, "Output formats"). -/
 def asAscii (st : State) : String :=

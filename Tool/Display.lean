@@ -67,10 +67,13 @@ partial def uniAux (cs : List Char) (acc : List Char) : List Char :=
   | '*' :: r =>
     -- `2*x` → `2x`, `(1/3)*x` → `(1/3)x`: after a number literal (or a parenthesized rational) and before a name.
     let afterNum := match acc with
-      | c :: _ => c.isDigit || (c == ')' && literalParen acc)
+      | c :: _ =>
+        -- a number literal, not the radicand of `√2`
+        -- (after a parenthesized fraction the `·` stays: `(1/2)·log`, the lead's example of 2026-12-16)
+        (c.isDigit && (acc.dropWhile Char.isDigit).head? != some '√')
       | [] => false
     let beforeName := match r with
-      | c :: _ => c.isAlpha
+      | c :: _ => c.isAlpha || (0x370 ≤ c.val && c.val ≤ 0x3FF)
       | [] => false
     if afterNum && beforeName then uniAux r acc else uniAux r ('·' :: acc)
   | '-' :: r => uniAux r ('−' :: acc)
@@ -127,7 +130,9 @@ partial def asciiAux (cs : List Char) (out : String) : String :=
         asciiAux (r.drop nm.length) (out ++ "sqrt(" ++ String.ofList nm ++ ")")
       else asciiAux r (out ++ asciiChar c)
 
-def asciiText (s : String) : String := asciiAux s.toList ""
+/-- `Σ_{R = 0} …` as `sum[R = 0] …`, and `α` as `a` (the only braces in outputs are a root sum's). -/
+def asciiText (s : String) : String :=
+  asciiAux ((s.replace "Σ_{" "sum[").replace "}" "]" |>.replace "α" "a").toList ""
 
 /-- The style for a math field. -/
 def math (st : Style) (s : String) : String :=
