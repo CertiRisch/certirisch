@@ -5383,3 +5383,44 @@ copy in the draft against AdvL6's guards.
 - **D-C5c4-3.** L6 by `take`. B5's determinant route is not needed.
 - **D-C5c4-4.** The re-estimate is 2,100–3,700, against the recorded 1,650–3,300. The stop rule stays at 4,290.
 - Nothing new is pinned. The headline and its body pins are unchanged.
+
+### 19.27 C5c-4 design signed off (the lead, 2026-12-16); the mutation table
+
+> C5c-4 design signed off: D-C5c4-1 (L4 coordinate route), D-C5c4-2 (S9a + S9b), D-C5c4-3 (L6 by first d rows),
+> D-C5c4-4 (re-estimate 2,100–3,700, stop rule 4,290). Also run the proposed mutation spec (copy of leftInvPK vs the
+> L6 guards). Merge §19.26 docs-only and build C5c-4.
+
+**The mutation table (§19.26.7's proposed spec).**
+- **Spec:** `~/scratch/adr65/c5c4/mut/mutants.json`.
+- **Draft:** `MutDraft.lean`, a copy of `leftInvPK` as `leftInvPKc`, with `example : @leftInvPKc = @leftInvPK := rfl`
+  so that the copy cannot drift from the library.
+- **Tests:** `MutTests.lean`.
+- **Command:** `python3 scripts/mutate_common.py mutants.json --root <worktree>`, under `heavy_run.sh --light`.
+
+**First run:** 4 caught, 7 unexplained survivors (M1, M2, M4, M7, M8, M9, M11), exit 1.
+- The 9 guards of §19.26.3 did not test any of the following:
+  - extra or short rows;
+  - a non-integral `M` with `L·M = 1`;
+  - the second column or the second row.
+- M7's first text (`== 0` on `K`) did not compile (no `BEq K`), so it was replaced by `pZeroK → pIntK`.
+- **Seven rule-9b forgeries were added**, one per gap.
+
+**Second run** (exit 0):
+
+    BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.2 s, peak 4873 MB)
+    M1 drop the row-count test: 1 #guard failures, 1 other errors -> caught
+    M2 drop the row-length test: 1 #guard failures, 1 other errors -> caught
+    M3 drop L's integrality: 1 #guard failures, 1 other errors -> caught
+    M4 drop M's integrality: 1 #guard failures, 1 other errors -> caught
+    M5 drop the identity's diagonal: 6 #guard failures, 1 other errors -> caught
+    M6 identity off the diagonal: 6 #guard failures, 1 other errors -> caught
+    M7 pZero to pInt (integral instead of zero mod p): 5 #guard failures, 1 other errors -> caught
+    M8 only the first column: 2 #guard failures, 1 other errors -> caught
+    M9 only the first row: 1 #guard failures, 1 other errors -> caught
+    M10 transposed entry: 1 #guard failures, 1 other errors -> caught
+    M11 row count at least N: 1 #guard failures, 1 other errors -> caught
+    summary: 11 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], …
+
+The "1 other error" in each mutant is the `rfl` check against the library's `leftInvPK`, which fails as intended
+under mutation. The harness counts only `#guard` failures. The 16 guards become permanent tests of C5c-4
+(`Test/Adr65C5c4.lean`), on `leftInvPK` itself.
