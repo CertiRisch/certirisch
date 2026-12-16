@@ -16,6 +16,10 @@ Stage A6d-1b adds pins of D-FF `floorForm` and D-OS `oddSign`, its four statemen
 Item 1 (improper integrals, §17) adds copies of I-G, I-R, I-T, 6 controls, and path pins on
 `Test/Adr69Improper.lean` and `path_improper`.
 
+Stage A6e-1 (§18) adds pins of D-L, D-F, D-H and `FormB`, copies of its fifteen built statements and of the
+`hnz` discharges and their corollaries, 9 controls, and path pins on `Test/Adr69A6e1.lean` and the three
+A7 kernel files (`path_hyp_along`, `path_hypB_along`, `path_hypK_along`).
+
 **The path-test statement check.** `path_check` asserts that the path tests' statements (from `theorem` to `:=`)
 and the `#guard` line occur verbatim in `Test/Adr69.lean`, exactly once. Its negative controls: `bronstein_integral`'s
 value changed, `path_rioboo_of`'s value changed, and the `#guard` dropped must each fail it. Stage R2 adds rows
@@ -157,6 +161,29 @@ PERTURB = [
      'x₀ + 2 * Real.pi / p.q, (cvalL L e x).re = ∫ t, realValAt t p.et',
      'x₀ + Real.pi / p.q, (cvalL L e x).re = ∫ t, realValAt t p.et', 'a false statement'),
     ('I-T with pr implicit', 'trig_period_integral', '(pr : Producers)', '{pr : Producers}', 'a binder change'),
+    ('A6e-C without the order clause (false: exclLF_zero_term, T = [(1, 0)], g = V = 0: hid holds, Z = J is not discrete)',
+     'logForm_along', '(hU : ∀ cu ∈ T, ∀ t ∈ J, MeromorphicAt cu.2 t ∧ meromorphicOrderAt cu.2 t ≠ ⊤)',
+     '(hU : ∀ cu ∈ T, ∀ t ∈ J, MeromorphicAt cu.2 t)', 'a false statement'),
+    ('A6e-C with the lattice ⊥ (false: g = 0, T = [(1, id), (−1, id)] on ℝ; ℓ₁ = ℓ₂ + 2πi left of 0, ℓ₁ = ℓ₂ right of it: the change is 2πi)',
+     'logForm_along', '(F t₁ - antiLF V T ℓ t₁) ∈ jumpLF T :=\n', '(F t₁ - antiLF V T ℓ t₁) ∈ (⊥ : AddSubgroup ℂ) :=\n',
+     'a false statement'),
+    ('A6e-C at excluded points too (false: ℓ is free on Z, so F − antiLF takes any value at t ∈ Z)', 'logForm_along',
+     '∀ t₁ ∈ J \\ Z, ∀ t₂ ∈ J \\ Z,\n            (F t₂ - antiLF V T ℓ t₂) - (F t₁ - antiLF V T ℓ t₁) ∈ jumpLF T :=\n',
+     '∀ t₁ ∈ J, ∀ t₂ ∈ J,\n            (F t₂ - antiLF V T ℓ t₂) - (F t₁ - antiLF V T ℓ t₁) ∈ jumpLF T :=\n', 'a false statement'),
+    ('exclLF pin without the zero clause', None,
+     '{t ∈ J | ¬ AnalyticAt ℂ V t ∨ ∃ cu ∈ T, ¬ AnalyticAt ℂ cu.2 t ∨ cu.2 t = 0} := rfl',
+     '{t ∈ J | ¬ AnalyticAt ℂ V t ∨ ∃ cu ∈ T, ¬ AnalyticAt ℂ cu.2 t} := rfl', 'a different body'),
+    ('jumpLF pin without 2πi', None, 'AddSubgroup.closure {w | ∃ cu ∈ T, w = 2 * Real.pi * Complex.I * cu.1} := rfl',
+     'AddSubgroup.closure {w | ∃ cu ∈ T, w = cu.1} := rfl', 'a different body'),
+    ('HypAlong pin with Y² = −P', None, 'AnalyticAt ℂ Y t ∧ ∀ᶠ z in 𝓝 (t : ℂ), Y z ^ 2 = lvlFn P z := rfl',
+     'AnalyticAt ℂ Y t ∧ ∀ᶠ z in 𝓝 (t : ℂ), Y z ^ 2 = -lvlFn P z := rfl', 'a different body'),
+    ('hypBTerms pin with both pair coefficients +c', None,
+     '       (-((l.c : ℚ) : ℂ), fun z => lvlFn l.a z - lvlFn l.b z * Y z)] := ⟨rfl, rfl⟩',
+     '       (((l.c : ℚ) : ℂ), fun z => lvlFn l.a z - lvlFn l.b z * Y z)] := ⟨rfl, rfl⟩', 'a different body'),
+    ('FormB pin without the discreteness clause', None,
+     '      ((∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧\n      ∃ F : ℝ → ℂ,', '      (∃ F : ℝ → ℂ,', 'a different body'),
+    ('A6e-K with σ implicit', 'hypK_along', '(σ : QF d →+* ℂ) {J : Set ℝ}', '{σ : QF d →+* ℂ} {J : Set ℝ}',
+     'a binder change'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem riobooChain_exists :', 'theorem  riobooChain_exists :')]
@@ -173,6 +200,11 @@ PATHS += [(T4, s) for s in ['theorem path_floor_period : ∃ (p : TrigProblem) (
 T5 = 'Test/Adr69Improper.lean'
 PATHS += [(T5, s) for s in ['theorem arctan_improper : ∫ t : ℝ, (1 + t ^ 2)⁻¹ = Real.pi :=', 'theorem cos_et_improper : ∫ t : ℝ, 2 / (t ^ 2 + 3) = 2 * Real.pi / Real.sqrt 3 :=', 'theorem zero_bound (k : ℝ) : ∫ _ : ℝ, (0 : ℝ) = k - k :=']]
 PATHS += [(T4, s) for s in ['theorem path_improper : ∃ (p : TrigProblem) (_ : toTrig eCos = some p),\n    p.et = etCos ∧ ∫ t, realValAt t p.et = 2 * Real.pi / Real.sqrt 3 ∧\n    ∀ x₀ : ℝ, ∫ x in x₀..x₀ + 2 * Real.pi, (2 + Real.cos x)⁻¹ = ∫ t, realValAt t p.et :=']]
+T6 = 'Test/Adr69A6e1.lean'
+PATHS += [(T6, s) for s in ['theorem jumpLF_nil : jumpLF [] = ⊥ :=', 'theorem exclLF_id : (0 : ℝ) ∈ exclLF 0 [(1, id)] (Set.Ioo (-1) 1) :=', 'theorem exclLF_pole : (0 : ℝ) ∈ exclLF (fun z => z⁻¹) [] (Set.Ioo (-1) 1) :=', 'theorem exclLF_zero_term (J : Set ℝ) : exclLF 0 [(1, fun _ => 0)] J = J :=', 'theorem hypAlong_zero_false : ¬ HypAlong 1 Set.univ (fun _ => 0) :=', 'theorem arctan_formB :\n    FormB Set.univ (fun z => (1 + z ^ 2)⁻¹) 0 Tat ∧ exclLF 0 Tat Set.univ = ∅ ∧\n      (-(Real.pi : ℂ)) ∈ jumpLF Tat :=', 'theorem inv_formB : FormB (Set.Ioi 0) (fun z => z⁻¹) 0 [(1, id)] ∧ (2 * Real.pi * Complex.I : ℂ) ∈ jumpLF [(1, id)] :=', 'theorem log_cancel_formB : FormB Set.univ (fun _ => 0) 0 [(1, id), (-1, id)] ∧\n    (0 : ℝ) ∈ exclLF 0 [(1, id), (-1, id)] Set.univ :=']]
+PATHS += [('Test/Kernel/Adr46Hyp.lean', s) for s in ['theorem path_hyp_along (prF : Risch.G0F.Route.ProducerF) (prG : Risch.GCRoute.ProducerGC) (p : XYProblem)\n    (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)\n    (r : HypResult (nq.q.toHyp s))\n    (hr6 : Risch.GCRoute.routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hyp p hp nq hq s r))))\n    (hlit : nq.q.toHyp s = qLit.toHyp s) :\n    ∃ f, r.fullCert = some f ∧ f.odd ≠ 0 ∧\n      (∀ cu ∈ hypTerms f, ∀ z : ℂ, ∃ᶠ w in 𝓝[≠] z, cu.2 w ≠ 0) ∧\n      ∀ (J : Set ℝ) (Y : ℂ → ℂ), IsOpen J → IsPreconnected J → HypAlong (nq.q.toHyp s).P J Y →\n        (∀ t ∈ J, AnalyticAt ℂ (hypSrcFn (nq.q.toHyp s) Y) t) →\n        FormB J (hypSrcFn (nq.q.toHyp s) Y) (hypV f Y) (hypTerms f) :=']]
+PATHS += [('Test/Kernel/Adr46HypB.lean', s) for s in ['theorem path_hypB_along (prF : Risch.G0F.Route.ProducerF) (prG : Risch.GCRoute.ProducerGC) (p : XYProblem)\n    (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)\n    (r : HypBResult (nq.q.toHyp s))\n    (hr6 : Risch.GCRoute.routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hypB p hp nq hq s r))))\n    (hlit : nq.q.toHyp s = qLit.toHyp s) :\n    ∃ f, r.fullCert = some f ∧ nzB f.logs ≠ [] ∧\n      ∀ (J : Set ℝ) (Y : ℂ → ℂ), IsOpen J → IsPreconnected J → HypAlong (nq.q.toHyp s).P J Y →\n        (∀ cu ∈ hypBTerms f Y, ∀ t ∈ J, ∃ᶠ w in 𝓝[≠] (t : ℂ), cu.2 w ≠ 0) ∧\n        ((∀ t ∈ J, AnalyticAt ℂ (hypSrcFn (nq.q.toHyp s) Y) t) →\n          FormB J (hypSrcFn (nq.q.toHyp s) Y) (hypBV f Y) (hypBTerms f Y)) :=']]
+PATHS += [('Test/Kernel/Adr46HypK.lean', s) for s in ['theorem path_hypK_along (prF : Risch.G0F.Route.ProducerF) (prG : Risch.GCRoute.ProducerGC) (p : XYProblem)\n    (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored) (o : HypKOffer)\n    (r : HypKResult (QF o.d) (nq.q.toHyp s))\n    (hr6 : Risch.GCRoute.routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hypK p hp nq hq s o r))))\n    (hlit : nq.q.toHyp s = qLit.toHyp s) :\n    ∃ f, r.fullCert = some f ∧ nzK f.logs ≠ [] ∧\n      ∀ (σ : QF o.d →+* ℂ) (J : Set ℝ) (Y : ℂ → ℂ), IsOpen J → IsPreconnected J →\n        HypAlong (nq.q.toHyp s).P J Y →\n        (∀ cu ∈ hypKTerms σ f Y, ∀ t ∈ J, ∃ᶠ w in 𝓝[≠] (t : ℂ), cu.2 w ≠ 0) ∧\n        ((∀ t ∈ J, AnalyticAt ℂ (hypSrcFn (nq.q.toHyp s) Y) t) →\n          FormB J (hypSrcFn (nq.q.toHyp s) Y) (hypKV σ f Y) (hypKTerms σ f Y)) :=']]
 FILES = sorted({f for f, _ in PATHS})
 
 

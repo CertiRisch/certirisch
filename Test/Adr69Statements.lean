@@ -2,6 +2,7 @@ import Risch.Analytic.Rioboo
 import Risch.Analytic.FloorForm
 import Risch.Analytic.Improper
 import Risch.Analytic.RiobooCheck
+import Risch.Analytic.HypAlong
 
 /-!
 # ADR 0069's signed-off statements (stage R1), machine-checked against the repository
@@ -388,6 +389,407 @@ theorem trig_period_integral :
   @_root_.Risch.Analytic.A6r.trig_period_integral
 example : type_of% @trig_period_integral = type_of% @_root_.Risch.Analytic.A6r.trig_period_integral := rfl
 #same_binders trig_period_integral _root_.Risch.Analytic.A6r.trig_period_integral
+
+-- ADR 0069 stage A6e-1 (§18)
+-- D-L, D-F, D-H: bodies (A6e-1, signed off 2026-12-15, §18.11)
+open Risch.Analytic.A6e in
+example (V : ℂ → ℂ) (T : LTerms) (J : Set ℝ) :
+    exclLF V T J = {t ∈ J | ¬ AnalyticAt ℂ V t ∨ ∃ cu ∈ T, ¬ AnalyticAt ℂ cu.2 t ∨ cu.2 t = 0} := rfl
+open Risch.Analytic.A6e in
+example (T : LTerms) (J Z : Set ℝ) (ℓ : ℕ → ℝ → ℂ) :
+    ContLogLF T J Z ℓ = ∀ i < T.length, ContinuousOn (ℓ i) (J \ Z) ∧
+      ∀ t ∈ J \ Z, Complex.exp (ℓ i t) = (T.getD i (0, 0)).2 t := rfl
+open Risch.Analytic.A6e in
+example (V : ℂ → ℂ) (T : LTerms) (ℓ : ℕ → ℝ → ℂ) (t : ℝ) :
+    antiLF V T ℓ t = V t + ∑ i ∈ Finset.range T.length, (T.getD i (0, 0)).1 * ℓ i t := rfl
+open Risch.Analytic.A6e in
+example (T : LTerms) : jumpLF T = AddSubgroup.closure {w | ∃ cu ∈ T, w = 2 * Real.pi * Complex.I * cu.1} := rfl
+open Risch.Analytic.A6e in
+example (a : Lvl 0) : lvlFn a = AC1.ratFnC (show Frac ℚ from a).1 := rfl
+open Risch.Analytic.A6e in
+example {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) (a : LvlK k 0) (z : ℂ) :
+    lvlKFn σ a z = (CompPoly.CPolynomial.toPoly (show Frac k from a).1.num).eval₂ σ z /
+      (CompPoly.CPolynomial.toPoly (show Frac k from a).1.den).eval₂ σ z := rfl
+open Risch.Analytic.A6e in
+example (rs : RootSumX 0) (α z : ℂ) :
+    rootFn rs α z = ∑ k ∈ Finset.range ((CompPoly.CPolynomial.toPoly rs.S).natDegree + 1),
+      lvlFn ((CompPoly.CPolynomial.toPoly rs.S).coeff k) z * α ^ k := rfl
+open Risch.Analytic.A6e in
+example {g : Lvl 0} (c : TowerIntegralCert Tower.base g) :
+    baseTerms c = c.logs.map (fun cu => (((cu.1 : ℚ) : ℂ), lvlFn cu.2)) ++
+      c.roots.flatMap fun rs => (rootsC rs).toList.map fun α => (α, rootFn rs α) := rfl
+open Risch.Analytic.A6e in
+example (P : Lvl 0) (J : Set ℝ) (Y : ℂ → ℂ) :
+    HypAlong P J Y = ∀ t ∈ J, AnalyticAt ℂ Y t ∧ ∀ᶠ z in 𝓝 (t : ℂ), Y z ^ 2 = lvlFn P z := rfl
+open Risch.Analytic.A6e in
+example (inp : Risch.Hyp.HypInput) (Y : ℂ → ℂ) (z : ℂ) :
+    hypSrcFn inp Y z = inp.src.eval z (Y z) (fun _ => 0) := rfl
+open Risch.Analytic.A6e Risch.Hyp.EvenPart in
+example {inp : Risch.Hyp.HypInput} (f : HypFull inp) (Y : ℂ → ℂ) (z : ℂ) :
+    hypV f Y z = lvlFn f.base.v z + lvlFn f.odd z * Y z ∧ hypTerms f = baseTerms f.base := ⟨rfl, rfl⟩
+open Risch.Analytic.A6e Risch.Hyp.EvenPart Risch.Analytic.Alg in
+example {inp : Risch.Hyp.HypInput} (f : HypBFull inp) (Y : ℂ → ℂ) (z : ℂ) :
+    hypBV f Y z = lvlFn f.base.v z + lvlFn f.w z * Y z ∧
+    hypBTerms f Y = baseTerms f.base ++ (nzB f.logs).flatMap fun l =>
+      [(((l.c : ℚ) : ℂ), fun z => lvlFn l.a z + lvlFn l.b z * Y z),
+       (-((l.c : ℚ) : ℂ), fun z => lvlFn l.a z - lvlFn l.b z * Y z)] := ⟨rfl, rfl⟩
+open Risch.Analytic.A6e Risch.Hyp.EvenPart Risch.Analytic.Alg in
+example {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) {inp : Risch.Hyp.HypInput}
+    (f : HypKFull k inp) (Y : ℂ → ℂ) (z : ℂ) :
+    hypKV σ f Y z = lvlFn f.base.v z + lvlKFn σ f.w z * Y z ∧
+    hypKTerms σ f Y = baseTerms f.base ++ (nzK f.logs).flatMap fun l =>
+      [(σ l.c, fun z => lvlKFn σ l.a z + lvlKFn σ l.b z * Y z),
+       (-σ l.c, fun z => lvlKFn σ l.a z - lvlKFn σ l.b z * Y z)] := ⟨rfl, rfl⟩
+open Risch.Analytic.A6e in
+example (J : Set ℝ) (g V : ℂ → ℂ) (T : LTerms) :
+    FormB J g V T = let Z := exclLF V T J
+      ((∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+      ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (g t) t) ∧
+        ∀ ℓ, ContLogLF T J Z ℓ →
+          (∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t, F y - antiLF V T ℓ y = F t - antiLF V T ℓ t) ∧
+          ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z, (F t₂ - antiLF V T ℓ t₂) - (F t₁ - antiLF V T ℓ t₁) ∈ jumpLF T) := rfl
+
+-- logForm_along
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem logForm_along :
+    ∀ {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J) {g V : ℂ → ℂ} {T : LTerms}
+    (hg : ∀ t ∈ J, AnalyticAt ℂ g t) (hV : ∀ t ∈ J, MeromorphicAt V t)
+    (hU : ∀ cu ∈ T, ∀ t ∈ J, MeromorphicAt cu.2 t ∧ meromorphicOrderAt cu.2 t ≠ ⊤)
+    (hid : ∀ t ∈ J, g =ᶠ[𝓝[≠] (t : ℂ)] fun z => deriv V z + (T.map fun cu => cu.1 * logDeriv cu.2 z).sum),
+      let Z := exclLF V T J
+      (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+      ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (g t) t) ∧
+        ∀ ℓ, ContLogLF T J Z ℓ →
+          (∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t, F y - antiLF V T ℓ y = F t - antiLF V T ℓ t) ∧
+          ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z,
+            (F t₂ - antiLF V T ℓ t₂) - (F t₁ - antiLF V T ℓ t₁) ∈ jumpLF T :=
+  @_root_.Risch.Analytic.A6e.logForm_along
+example : type_of% @logForm_along = type_of% @_root_.Risch.Analytic.A6e.logForm_along := rfl
+#same_binders logForm_along _root_.Risch.Analytic.A6e.logForm_along
+
+-- contLogLF_exists
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem contLogLF_exists :
+    ∀ {J : Set ℝ} (hJo : IsOpen J) (V : ℂ → ℂ) (T : LTerms),
+      ∃ ℓ, ContLogLF T J (exclLF V T J) ℓ :=
+  @_root_.Risch.Analytic.A6e.contLogLF_exists
+example : type_of% @contLogLF_exists = type_of% @_root_.Risch.Analytic.A6e.contLogLF_exists := rfl
+#same_binders contLogLF_exists _root_.Risch.Analytic.A6e.contLogLF_exists
+
+-- hyp_along
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hyp_along :
+    ∀ (prod : HypInput → Option HypCert) (inp : HypInput) {f : HypFull inp}
+    (hf : (rischHyp prod inp).fullCert = some f) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    {Y : ℂ → ℂ} (hY : HypAlong inp.P J Y) (hsrc : ∀ t ∈ J, AnalyticAt ℂ (hypSrcFn inp Y) t)
+    (hnz : ∀ cu ∈ hypTerms f, ∀ t ∈ J, ∃ᶠ z in 𝓝[≠] (t : ℂ), cu.2 z ≠ 0),
+      let Z := exclLF (hypV f Y) (hypTerms f) J
+      (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+      ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (hypSrcFn inp Y t) t) ∧
+        ∀ ℓ, ContLogLF (hypTerms f) J Z ℓ →
+          (∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t,
+            F y - antiLF (hypV f Y) (hypTerms f) ℓ y = F t - antiLF (hypV f Y) (hypTerms f) ℓ t) ∧
+          ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z,
+            (F t₂ - antiLF (hypV f Y) (hypTerms f) ℓ t₂) - (F t₁ - antiLF (hypV f Y) (hypTerms f) ℓ t₁) ∈
+              jumpLF (hypTerms f) :=
+  @_root_.Risch.Analytic.A6e.hyp_along
+example : type_of% @hyp_along = type_of% @_root_.Risch.Analytic.A6e.hyp_along := rfl
+#same_binders hyp_along _root_.Risch.Analytic.A6e.hyp_along
+
+-- hypB_along
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hypB_along :
+    ∀ (prodA : HypInput → Option HypCert) (prodL : HypInput → Option HypLogCert) (inp : HypInput)
+    {f : HypBFull inp} (hf : (rischHypB prodA prodL inp).fullCert = some f) {J : Set ℝ} (hJo : IsOpen J)
+    (hJc : IsPreconnected J) {Y : ℂ → ℂ} (hY : HypAlong inp.P J Y)
+    (hsrc : ∀ t ∈ J, AnalyticAt ℂ (hypSrcFn inp Y) t)
+    (hnz : ∀ cu ∈ hypBTerms f Y, ∀ t ∈ J, ∃ᶠ z in 𝓝[≠] (t : ℂ), cu.2 z ≠ 0),
+      let Z := exclLF (hypBV f Y) (hypBTerms f Y) J
+      (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+      ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (hypSrcFn inp Y t) t) ∧
+        ∀ ℓ, ContLogLF (hypBTerms f Y) J Z ℓ →
+          (∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t,
+            F y - antiLF (hypBV f Y) (hypBTerms f Y) ℓ y = F t - antiLF (hypBV f Y) (hypBTerms f Y) ℓ t) ∧
+          ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z,
+            (F t₂ - antiLF (hypBV f Y) (hypBTerms f Y) ℓ t₂) -
+              (F t₁ - antiLF (hypBV f Y) (hypBTerms f Y) ℓ t₁) ∈ jumpLF (hypBTerms f Y) :=
+  @_root_.Risch.Analytic.A6e.hypB_along
+example : type_of% @hypB_along = type_of% @_root_.Risch.Analytic.A6e.hypB_along := rfl
+#same_binders hypB_along _root_.Risch.Analytic.A6e.hypB_along
+
+-- hypK_along
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hypK_along :
+    ∀ {d : ℚ} [Fact (¬ IsSquare d)] (prodA : HypInput → Option HypCert) (prodL : HypInput → Option HypLogCert)
+    (prodK : HypInput → Option (HypLogCertK (QF d))) (inp : HypInput) {f : HypKFull (QF d) inp}
+    (hf : (rischHypK prodA prodL prodK inp).fullCert = some f) (σ : QF d →+* ℂ) {J : Set ℝ} (hJo : IsOpen J)
+    (hJc : IsPreconnected J) {Y : ℂ → ℂ} (hY : HypAlong inp.P J Y)
+    (hsrc : ∀ t ∈ J, AnalyticAt ℂ (hypSrcFn inp Y) t)
+    (hnz : ∀ cu ∈ hypKTerms σ f Y, ∀ t ∈ J, ∃ᶠ z in 𝓝[≠] (t : ℂ), cu.2 z ≠ 0),
+      let Z := exclLF (hypKV σ f Y) (hypKTerms σ f Y) J
+      (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+      ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (hypSrcFn inp Y t) t) ∧
+        ∀ ℓ, ContLogLF (hypKTerms σ f Y) J Z ℓ →
+          (∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t,
+            F y - antiLF (hypKV σ f Y) (hypKTerms σ f Y) ℓ y = F t - antiLF (hypKV σ f Y) (hypKTerms σ f Y) ℓ t) ∧
+          ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z,
+            (F t₂ - antiLF (hypKV σ f Y) (hypKTerms σ f Y) ℓ t₂) -
+              (F t₁ - antiLF (hypKV σ f Y) (hypKTerms σ f Y) ℓ t₁) ∈ jumpLF (hypKTerms σ f Y) :=
+  @_root_.Risch.Analytic.A6e.hypK_along
+example : type_of% @hypK_along = type_of% @_root_.Risch.Analytic.A6e.hypK_along := rfl
+#same_binders hypK_along _root_.Risch.Analytic.A6e.hypK_along
+
+-- hyp_along6
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hyp_along6 :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)
+    (r : HypResult (nq.q.toHyp s)) (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hyp p hp nq hq s r))))
+    {f : HypFull (nq.q.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    {Y : ℂ → ℂ} (hY : HypAlong (nq.q.toHyp s).P J Y) (hsrc : ∀ t ∈ J, AnalyticAt ℂ (hypSrcFn (nq.q.toHyp s) Y) t)
+    (hnz : ∀ cu ∈ hypTerms f, ∀ t ∈ J, ∃ᶠ z in 𝓝[≠] (t : ℂ), cu.2 z ≠ 0),
+      FormB J (hypSrcFn (nq.q.toHyp s) Y) (hypV f Y) (hypTerms f) :=
+  @_root_.Risch.Analytic.A6e.hyp_along6
+example : type_of% @hyp_along6 = type_of% @_root_.Risch.Analytic.A6e.hyp_along6 := rfl
+#same_binders hyp_along6 _root_.Risch.Analytic.A6e.hyp_along6
+
+-- hypB_along6
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hypB_along6 :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)
+    (r : HypBResult (nq.q.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hypB p hp nq hq s r))))
+    {f : HypBFull (nq.q.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    {Y : ℂ → ℂ} (hY : HypAlong (nq.q.toHyp s).P J Y) (hsrc : ∀ t ∈ J, AnalyticAt ℂ (hypSrcFn (nq.q.toHyp s) Y) t)
+    (hnz : ∀ cu ∈ hypBTerms f Y, ∀ t ∈ J, ∃ᶠ z in 𝓝[≠] (t : ℂ), cu.2 z ≠ 0),
+      FormB J (hypSrcFn (nq.q.toHyp s) Y) (hypBV f Y) (hypBTerms f Y) :=
+  @_root_.Risch.Analytic.A6e.hypB_along6
+example : type_of% @hypB_along6 = type_of% @_root_.Risch.Analytic.A6e.hypB_along6 := rfl
+#same_binders hypB_along6 _root_.Risch.Analytic.A6e.hypB_along6
+
+-- hypK_along6
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hypK_along6 :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)
+    (o : HypKOffer) (r : HypKResult (QF o.d) (nq.q.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hypK p hp nq hq s o r))))
+    {f : HypKFull (QF o.d) (nq.q.toHyp s)} (hf : r.fullCert = some f) (σ : QF o.d →+* ℂ) {J : Set ℝ}
+    (hJo : IsOpen J) (hJc : IsPreconnected J) {Y : ℂ → ℂ} (hY : HypAlong (nq.q.toHyp s).P J Y)
+    (hsrc : ∀ t ∈ J, AnalyticAt ℂ (hypSrcFn (nq.q.toHyp s) Y) t)
+    (hnz : ∀ cu ∈ hypKTerms σ f Y, ∀ t ∈ J, ∃ᶠ z in 𝓝[≠] (t : ℂ), cu.2 z ≠ 0),
+      FormB J (hypSrcFn (nq.q.toHyp s) Y) (hypKV σ f Y) (hypKTerms σ f Y) :=
+  @_root_.Risch.Analytic.A6e.hypK_along6
+example : type_of% @hypK_along6 = type_of% @_root_.Risch.Analytic.A6e.hypK_along6 := rfl
+#same_binders hypK_along6 _root_.Risch.Analytic.A6e.hypK_along6
+
+-- hyp_along6_base
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hyp_along6_base :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk' : p.kind = .g0) (hn : p.n = 2) (s : HypStored)
+    (r : HypResult (p.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.base (.hyp p hp hk' hn s r))))))
+    {f : HypFull (p.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    {Y : ℂ → ℂ} (hY : HypAlong (p.toHyp s).P J Y) (hsrc : ∀ t ∈ J, AnalyticAt ℂ (hypSrcFn (p.toHyp s) Y) t)
+    (hnz : ∀ cu ∈ hypTerms f, ∀ t ∈ J, ∃ᶠ z in 𝓝[≠] (t : ℂ), cu.2 z ≠ 0),
+      FormB J (hypSrcFn (p.toHyp s) Y) (hypV f Y) (hypTerms f) :=
+  @_root_.Risch.Analytic.A6e.hyp_along6_base
+example : type_of% @hyp_along6_base = type_of% @_root_.Risch.Analytic.A6e.hyp_along6_base := rfl
+#same_binders hyp_along6_base _root_.Risch.Analytic.A6e.hyp_along6_base
+
+-- hypB_along6_base
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hypB_along6_base :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk' : p.kind = .g0) (hn : p.n = 2) (s : HypStored)
+    (r : HypBResult (p.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.hypB p hp hk' hn s r)))))
+    {f : HypBFull (p.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    {Y : ℂ → ℂ} (hY : HypAlong (p.toHyp s).P J Y) (hsrc : ∀ t ∈ J, AnalyticAt ℂ (hypSrcFn (p.toHyp s) Y) t)
+    (hnz : ∀ cu ∈ hypBTerms f Y, ∀ t ∈ J, ∃ᶠ z in 𝓝[≠] (t : ℂ), cu.2 z ≠ 0),
+      FormB J (hypSrcFn (p.toHyp s) Y) (hypBV f Y) (hypBTerms f Y) :=
+  @_root_.Risch.Analytic.A6e.hypB_along6_base
+example : type_of% @hypB_along6_base = type_of% @_root_.Risch.Analytic.A6e.hypB_along6_base := rfl
+#same_binders hypB_along6_base _root_.Risch.Analytic.A6e.hypB_along6_base
+
+-- hypK_along6_base
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hypK_along6_base :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk' : p.kind = .g0) (hn : p.n = 2) (s : HypStored) (o : HypKOffer)
+    (r : HypKResult (QF o.d) (p.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.hypK p hp hk' hn s o r)))))
+    {f : HypKFull (QF o.d) (p.toHyp s)} (hf : r.fullCert = some f) (σ : QF o.d →+* ℂ) {J : Set ℝ}
+    (hJo : IsOpen J) (hJc : IsPreconnected J) {Y : ℂ → ℂ} (hY : HypAlong (p.toHyp s).P J Y)
+    (hsrc : ∀ t ∈ J, AnalyticAt ℂ (hypSrcFn (p.toHyp s) Y) t)
+    (hnz : ∀ cu ∈ hypKTerms σ f Y, ∀ t ∈ J, ∃ᶠ z in 𝓝[≠] (t : ℂ), cu.2 z ≠ 0),
+      FormB J (hypSrcFn (p.toHyp s) Y) (hypKV σ f Y) (hypKTerms σ f Y) :=
+  @_root_.Risch.Analytic.A6e.hypK_along6_base
+example : type_of% @hypK_along6_base = type_of% @_root_.Risch.Analytic.A6e.hypK_along6_base := rfl
+#same_binders hypK_along6_base _root_.Risch.Analytic.A6e.hypK_along6_base
+
+-- hyp_bridge_evX
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hyp_bridge_evX :
+    ∀ {L : Type} [Field L] [Differential L] {C : Type} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L] {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind = .g0)
+    (hn : p.n = 2) (s : HypStored) (hsrc : checkSrcH (p.toHyp s) = true)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X),
+      ∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+        letI : Differential K := restrictDifferential K hK
+        ∃ R : HypRealization (p.toHyp s) C K, ((R.ev (Lvl.x 0) : K) : L) = X ∧ ((R.srcVal : K) : L) = e.eval S X :=
+  @_root_.Risch.Analytic.A6e.hyp_bridge_evX
+example : type_of% @hyp_bridge_evX = type_of% @_root_.Risch.Analytic.A6e.hyp_bridge_evX := rfl
+#same_binders hyp_bridge_evX _root_.Risch.Analytic.A6e.hyp_bridge_evX
+
+-- hyp_bridge_norm_evX
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hyp_bridge_norm_evX :
+    ∀ {L : Type} [Field L] [Differential L] {C : Type} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L] {e : Expr} {p : XYProblem} (hp : toXY e = some p) {nq : NormProblem}
+    (hq : normXY p = some nq) (s : HypStored) (hsrc : checkSrcH (nq.q.toHyp s) = true)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X),
+      ∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+        letI : Differential K := restrictDifferential K hK
+        ∃ R : HypRealization (nq.q.toHyp s) C K, ((R.ev (Lvl.x 0) : K) : L) = X ∧
+          ((R.srcVal : K) : L) = e.eval S X :=
+  @_root_.Risch.Analytic.A6e.hyp_bridge_norm_evX
+example : type_of% @hyp_bridge_norm_evX = type_of% @_root_.Risch.Analytic.A6e.hyp_bridge_norm_evX := rfl
+#same_binders hyp_bridge_norm_evX _root_.Risch.Analytic.A6e.hyp_bridge_norm_evX
+
+-- hypK_bridge_evX
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hypK_bridge_evX :
+    ∀ {L : Type} [Field L] [Differential L] {C : Type} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L] {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind = .g0)
+    (hn : p.n = 2) (s : HypStored) (o : HypKOffer) (hsrc : checkSrcH (p.toHyp s) = true)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X),
+      ∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+        letI : Differential K := restrictDifferential K hK
+        ∃ R : HypRealizationK (QF o.d) (p.toHyp s) C K, ((R.ev (Lvl.x 0) : K) : L) = X ∧
+          ((R.srcVal : K) : L) = e.eval S X :=
+  @_root_.Risch.Analytic.A6e.hypK_bridge_evX
+example : type_of% @hypK_bridge_evX = type_of% @_root_.Risch.Analytic.A6e.hypK_bridge_evX := rfl
+#same_binders hypK_bridge_evX _root_.Risch.Analytic.A6e.hypK_bridge_evX
+
+-- hypK_bridge_norm_evX
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hypK_bridge_norm_evX :
+    ∀ {L : Type} [Field L] [Differential L] {C : Type} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L] {e : Expr} {p : XYProblem} (hp : toXY e = some p) {nq : NormProblem}
+    (hq : normXY p = some nq) (s : HypStored) (o : HypKOffer)
+    (hsrc : checkSrcH (nq.q.toHyp s) = true)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X),
+      ∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+        letI : Differential K := restrictDifferential K hK
+        ∃ R : HypRealizationK (QF o.d) (nq.q.toHyp s) C K, ((R.ev (Lvl.x 0) : K) : L) = X ∧
+          ((R.srcVal : K) : L) = e.eval S X :=
+  @_root_.Risch.Analytic.A6e.hypK_bridge_norm_evX
+example : type_of% @hypK_bridge_norm_evX = type_of% @_root_.Risch.Analytic.A6e.hypK_bridge_norm_evX := rfl
+#same_binders hypK_bridge_norm_evX _root_.Risch.Analytic.A6e.hypK_bridge_norm_evX
+
+-- hyp_hnz
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hyp_hnz :
+    ∀ (prod : HypInput → Option HypCert) (inp : HypInput) {f : HypFull inp}
+    (hf : (rischHyp prod inp).fullCert = some f),
+      ∀ cu ∈ hypTerms f, ∀ z : ℂ, ∃ᶠ w in 𝓝[≠] z, cu.2 w ≠ 0 :=
+  @_root_.Risch.Analytic.A6e.hyp_hnz
+example : type_of% @hyp_hnz = type_of% @_root_.Risch.Analytic.A6e.hyp_hnz := rfl
+#same_binders hyp_hnz _root_.Risch.Analytic.A6e.hyp_hnz
+
+-- hypB_hnz
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hypB_hnz :
+    ∀ (prodA : HypInput → Option HypCert) (prodL : HypInput → Option HypLogCert) (inp : HypInput)
+    {f : HypBFull inp} (hf : (rischHypB prodA prodL inp).fullCert = some f) {Y : ℂ → ℂ} {z : ℂ}
+    (hYa : AnalyticAt ℂ Y z) (hsq : ∀ᶠ w in 𝓝 z, Y w ^ 2 = lvlFn inp.P w),
+      ∀ cu ∈ hypBTerms f Y, ∃ᶠ w in 𝓝[≠] z, cu.2 w ≠ 0 :=
+  @_root_.Risch.Analytic.A6e.hypB_hnz
+example : type_of% @hypB_hnz = type_of% @_root_.Risch.Analytic.A6e.hypB_hnz := rfl
+#same_binders hypB_hnz _root_.Risch.Analytic.A6e.hypB_hnz
+
+-- hypK_hnz
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hypK_hnz :
+    ∀ {d : ℚ} [Fact (¬ IsSquare d)] (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK (QF d))) (inp : HypInput)
+    {f : HypKFull (QF d) inp} (hf : (rischHypK prodA prodL prodK inp).fullCert = some f) (σ : QF d →+* ℂ)
+    {Y : ℂ → ℂ} {z : ℂ} (hYa : AnalyticAt ℂ Y z) (hsq : ∀ᶠ w in 𝓝 z, Y w ^ 2 = lvlFn inp.P w),
+      ∀ cu ∈ hypKTerms σ f Y, ∃ᶠ w in 𝓝[≠] z, cu.2 w ≠ 0 :=
+  @_root_.Risch.Analytic.A6e.hypK_hnz
+example : type_of% @hypK_hnz = type_of% @_root_.Risch.Analytic.A6e.hypK_hnz := rfl
+#same_binders hypK_hnz _root_.Risch.Analytic.A6e.hypK_hnz
+
+-- hyp_along'
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hyp_along' :
+    ∀ (prod : HypInput → Option HypCert) (inp : HypInput) {f : HypFull inp}
+    (hf : (rischHyp prod inp).fullCert = some f) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    {Y : ℂ → ℂ} (hY : HypAlong inp.P J Y) (hsrc : ∀ t ∈ J, AnalyticAt ℂ (hypSrcFn inp Y) t),
+      let Z := exclLF (hypV f Y) (hypTerms f) J
+      (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+      ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (hypSrcFn inp Y t) t) ∧
+        ∀ ℓ, ContLogLF (hypTerms f) J Z ℓ →
+          (∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t,
+            F y - antiLF (hypV f Y) (hypTerms f) ℓ y = F t - antiLF (hypV f Y) (hypTerms f) ℓ t) ∧
+          ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z,
+            (F t₂ - antiLF (hypV f Y) (hypTerms f) ℓ t₂) - (F t₁ - antiLF (hypV f Y) (hypTerms f) ℓ t₁) ∈
+              jumpLF (hypTerms f) :=
+  @_root_.Risch.Analytic.A6e.hyp_along'
+example : type_of% @hyp_along' = type_of% @_root_.Risch.Analytic.A6e.hyp_along' := rfl
+#same_binders hyp_along' _root_.Risch.Analytic.A6e.hyp_along'
+
+-- hypB_along'
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hypB_along' :
+    ∀ (prodA : HypInput → Option HypCert) (prodL : HypInput → Option HypLogCert) (inp : HypInput)
+    {f : HypBFull inp} (hf : (rischHypB prodA prodL inp).fullCert = some f) {J : Set ℝ} (hJo : IsOpen J)
+    (hJc : IsPreconnected J) {Y : ℂ → ℂ} (hY : HypAlong inp.P J Y)
+    (hsrc : ∀ t ∈ J, AnalyticAt ℂ (hypSrcFn inp Y) t),
+      let Z := exclLF (hypBV f Y) (hypBTerms f Y) J
+      (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+      ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (hypSrcFn inp Y t) t) ∧
+        ∀ ℓ, ContLogLF (hypBTerms f Y) J Z ℓ →
+          (∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t,
+            F y - antiLF (hypBV f Y) (hypBTerms f Y) ℓ y = F t - antiLF (hypBV f Y) (hypBTerms f Y) ℓ t) ∧
+          ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z,
+            (F t₂ - antiLF (hypBV f Y) (hypBTerms f Y) ℓ t₂) -
+              (F t₁ - antiLF (hypBV f Y) (hypBTerms f Y) ℓ t₁) ∈ jumpLF (hypBTerms f Y) :=
+  @_root_.Risch.Analytic.A6e.hypB_along'
+example : type_of% @hypB_along' = type_of% @_root_.Risch.Analytic.A6e.hypB_along' := rfl
+#same_binders hypB_along' _root_.Risch.Analytic.A6e.hypB_along'
+
+-- hypK_along'
+open Risch.Analytic.A6e Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route Risch.G0 Risch.HypK Risch.G0K Risch.G0F.Route Risch.GCRoute in
+theorem hypK_along' :
+    ∀ {d : ℚ} [Fact (¬ IsSquare d)] (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK (QF d))) (inp : HypInput)
+    {f : HypKFull (QF d) inp} (hf : (rischHypK prodA prodL prodK inp).fullCert = some f) (σ : QF d →+* ℂ)
+    {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J) {Y : ℂ → ℂ} (hY : HypAlong inp.P J Y)
+    (hsrc : ∀ t ∈ J, AnalyticAt ℂ (hypSrcFn inp Y) t),
+      let Z := exclLF (hypKV σ f Y) (hypKTerms σ f Y) J
+      (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+      ∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (hypSrcFn inp Y t) t) ∧
+        ∀ ℓ, ContLogLF (hypKTerms σ f Y) J Z ℓ →
+          (∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t,
+            F y - antiLF (hypKV σ f Y) (hypKTerms σ f Y) ℓ y = F t - antiLF (hypKV σ f Y) (hypKTerms σ f Y) ℓ t) ∧
+          ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z,
+            (F t₂ - antiLF (hypKV σ f Y) (hypKTerms σ f Y) ℓ t₂) -
+              (F t₁ - antiLF (hypKV σ f Y) (hypKTerms σ f Y) ℓ t₁) ∈ jumpLF (hypKTerms σ f Y) :=
+  @_root_.Risch.Analytic.A6e.hypK_along'
+example : type_of% @hypK_along' = type_of% @_root_.Risch.Analytic.A6e.hypK_along' := rfl
+#same_binders hypK_along' _root_.Risch.Analytic.A6e.hypK_along'
 
 end Adr69Check
 
