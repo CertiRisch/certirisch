@@ -5083,3 +5083,60 @@ Not built yet:
 - the assembly of L3.
 
 Question 2 of the brief should take the affine inequality as given.
+
+### 19.24 C5c-3's route: the sections squeeze (the lead, 2026-12-16, after the §19.23 review)
+
+The design review (`notes/reviews/2026-12-adr65-flat-review.md`) showed two things:
+- per-place flatness is not on L3/L4's critical path;
+- the mixed-place obstacle of §19.22 is removed by bounding both charts inside **one** Riemann–Roch space on `C̄`.
+
+The lead adopted its recommendation. **Route (a), the Newton-polygon splitting over `ℤ_p`, is retired**, and
+§19.22's (c) stays rejected. This section supersedes §19.21's flatness step and §19.21's remark that the old
+`redPlace` "needs Riemann–Roch's upper bound". The sandwich S4 below is enough. The amended `redPlace` stays.
+
+**What L3–L7 need (review H-1):**
+- **M1:** `redDiv(div φ) = div φ̄`. It suffices for `a ∈ Λ` with `ā ≠ 0`.
+- **M2:** `redPlace A` is one place of degree 1.
+- **M3:** `deg Ē = d`, a corollary of M1, M2 and `deg_divOf` on `C̄`.
+- **M4:** L5's per-place support facts.
+
+**The proof (review H-2, H-3):**
+- **The inequality** `div ā ≤ redDiv(div a)`, in both charts.
+- **A per-place upper bound** `deg redPlace P ≤ deg P`, mixed places included, with no Hensel:
+  - the lattice `V_m ∩ Λ_m`, where `V_m = L(m·x_∞ − P)`, reduces to a space of the same dimension;
+  - that space lies in `L(m·x̄_∞ − redPlace P)` on `C̄`;
+  - both `ℓ`'s are exact by the sandwich.
+- **`redDiv x_∞ = x̄_∞`.**
+- **The squeeze:** `deg redDiv(div a) ≤ 0 = deg div ā`, so the pointwise inequality is an equality. Per-place
+  flatness follows as a by-product.
+
+**Plan:**
+
+| id | lemma | status / lines |
+|---|---|---|
+| plumbing | lattice, reduction, `spI`, division, the affine inequality, `Zq` PID | **built: 1,185 lines** (`RedBasic`, `RedIntegral`, `RedLattice`, `RedIneq`, `ZqPID`), plus the 99-line test |
+| S1 | place correspondence: finite places with `x ≠ 0` ↔ primes of `OC C.atInf` not over `t`; `(t^M a)‾ = t̄^M ā` | 400–700 together with S2 (**review M-4**) |
+| S2 | `div_le_redDiv_inf`: the inequality at `t̄ = 0` (generic copy of the affine one) | (with S1) |
+| S3 | a saturated `ℤ_(p)`-sublattice of `Λ_m` reduces to a space of the same `K̄`-dimension | 250–400 (PID instance done) |
+| S4 | sandwich: tight `ℓ` along `D₀ ≤ D ≤ D₂`, from `ell_cost` and the exact `ℓ(m·x_∞)` | 80–150 |
+| S5 | `deg redPlace P ≤ deg P` for every place (review H-2) | 300–500 |
+| S6 | `redDiv x_∞ = x̄_∞` (H-3 step 1) | 50–100 |
+| S7 | squeeze: `redDiv(div a) = div ā`, with flatness as a corollary | 150–250 |
+| S8 | L3 assembly (`φ = a/b`, `φ̄ = ā/b̄`) | 150–300 |
+| S9 | **review M-1:** L5's support facts by lying-over (`p ∤ lc(μ̃_P)`; the roots of `μ̄_P` are `x̄_A`) | 150–300 |
+| S10 | **review L-2:** `redPlace A = single w̄_A 1` | 80–150 |
+
+**Fallback (review L-1).** If S3 stalls, use local principalization at the contraction of each place of `C̄`, with
+Krull's intersection theorem and minimal primes. It is exact, needs no degrees, and is still Hensel-free. Cost:
+700–1,100 lines. It would make S3–S5 unnecessary.
+
+**Risks checked before building:**
+- **S3's PID instance:** added (`ZqPID.lean`).
+- **H-2 step 3 on a mixed place:** passes. The test used `y² = x³ + x + 1` at `p = 5`, with `P` over `5x² + x + 1`
+  of degree 4, for `m = 6, …, 9`. Dimensions are `2m − 4`, the reduction has full rank, both chart conditions hold,
+  and two controls each fail exactly one condition. Details: `~/scratch/adr65/c5c3/h2/` and the review note's
+  resolutions.
+
+**Re-estimate of C5c-3.** Built so far: 1,185 lines. Remaining, S1–S10: 1,610–2,850. **Total: 2,800–4,000**, inside
+§19.12's 2,000–4,000 estimate and under the 5,200 stop rule. If the fallback replaces S3–S5, the total is about
+2,900–4,000.
