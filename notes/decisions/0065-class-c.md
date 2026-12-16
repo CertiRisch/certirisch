@@ -4966,3 +4966,5 @@ contain it.
   - (2) Places over `x = 1/5` exist (lying over). Their `x` is not 5-integral. At such a place `redPlace` is exactly
     `factorsInf (redIdealInf …)`, so the chart at infinity is still applied.
   - Negative control: the file with one `#guard` flipped (`infExp == 3`) fails.
+- Checks: `scripts/test_adr65_statements.py` passed (2 positive, 110 negative controls), run under `heavy_run.sh`;
+  full `lake build` green (6,298 jobs).
