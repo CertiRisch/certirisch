@@ -2145,3 +2145,155 @@ estimate's pieces, and `khyps_prin` (non-vacuity of `hbr`) is new with §22.11.
 
 **Not done here.** G0's 5 answers (A6e-2, as planned). The route's dispatch in the kernel for radical `e_t` (the
 stand-in above).
+
+## 23. U3's two library extensions: half-line certificates and roots in `ℚ(√d, i)` (scope for sign-off, 2026-12-16)
+
+The lead's request (2026-12-16): "Before A6e-2: two small library extensions wanted by the tool (U3), in this order:
+(1) half-line certificates: extend checkRiobooQ/QL to unbounded intervals (−∞, a) and (b, ∞), so answers for
+rational integrands with real poles can say "Proved in Lean" on each interval between poles; (2) roots in
+biquadratic fields (e.g. ℚ(√2, i), roots (±1 ± i)/(4√2)), so ∫ 1/(x⁴+1) is certified. Scope both with sizes and
+trust-base impact for sign-off (adversarial-instance check included). Then A6e-2."
+
+Nothing is built. Both extensions add checkers and certificate types (trust base, sign-off needed). Neither changes an
+existing checker, definition or statement.
+
+### 23.1 What the run gives (measured, 2026-12-16, compiled `#eval` on main)
+
+- `∫ 1/(x² − 1)`: `n = 0`, two logs, `−½·log(x + 1) + ½·log(x − 1)`, no root sum. `produceQL` refuses it (no
+  whole-line witness: `x − 1` and `x + 1` vanish on `ℝ`). An interval certificate (`checkRiobooQ`) covers bounded
+  `[a, b]` between the poles only.
+- `∫ 1/(x⁴ + 1)`: `n = 0`, no logs, one root sum `R = z⁴ + 1/256`, `S = x + 4z`. `R`'s roots are `±√2/8 ± (√2/8)·i`:
+  real **and** imaginary parts in `ℚ(√2)`. R2-Q's roots are `a + b√d·i` with `a ∈ ℚ`, so `checkRootsQ` cannot list
+  them.
+
+### 23.2 (1) Half-line certificates (R2-H)
+
+**Design.**
+- **D-PH (certificate language): a positivity witness on a closed half-line, with a zero allowed at the endpoint.**
+  For `p ∈ ℚ[x]`, an endpoint `b ∈ ℚ` and a side (`(b, ∞)` or `(−∞, b)`), write `s = x − b` (or `b − x`) and
+  witness `p(b ± s) = s^m · (σ₀(s) + s·σ₁(s))`, with `σ₀ = c + Σ wᵢ·sᵢ²` (`c > 0`, `wᵢ ≥ 0`, R2-Q's `PosW`) and
+  `σ₁ = Σ w′ⱼ·tⱼ²` (`w′ⱼ ≥ 0`). For `s > 0` every factor is positive, so `p > 0` on the open half-line. `m` lets
+  `p` vanish at a **rational** endpoint: a pole of `e` there (`x − 1` at `b = 1` for `1/(x² − 1)`) leaves the open
+  half-line exact.
+  - *Completeness (not needed for soundness, stated for the producer):* a polynomial positive on `(0, ∞)` whose
+    root at `0` has multiplicity `m` is `s^m·q` with `q > 0` on `[0, ∞)`, and `q − c` for small `c > 0` is
+    nonnegative on `[0, ∞)`, hence `σ₀′ + s·σ₁` (Pólya–Szegő; **unverified** citation, not used by any proof).
+- **D-NH / D-CH:** nonvanishing (`p` or `−p`) and conditions (`nonzero` by D-NH, `logArg` by D-PH only, `expArg`
+  always), as R2-Q's `checkNz` and `checkCondL`.
+- **D-RCH / D-RKH (certificate, checker):** `RiobooCertQL`'s fields plus the side and `b`. `checkRiobooQH` checks as
+  `checkRiobooQL`, with the half-line witnesses in place of the whole-line ones. The shift `p(b ± s)` is computed by
+  the checker (CompPoly `eval₂` into `CPolynomial ℚ`), never supplied (rule 9c).
+- **R2Q-H (statement), the shape of R2Q-L on `J`:** if `integrateExpr e` answers `integral` and `checkRiobooQH`
+  accepts, then with `J = (b, ∞)` (or `(−∞, b)`): `e`'s conditions hold on `J`, and the real form `H` read off the
+  certificate (Rioboo's arguments, as R2Q-L) has `HasDerivAt H (realValAt t e) t` for every `t ∈ J`, and
+  `∫_a^{a′} realValAt · e = H a′ − H a` for `a, a′ ∈ J`. Proof: R2Q-L's, through `definiteQ_core` (any open
+  preconnected `J`), with the half-line facts in place of the whole-line ones.
+- **Producer (untrusted, the tool's):** linear factors `x − b` at the endpoint (multiplicity counted), positive
+  constants, and quadratics with negative discriminant (R2-Q's completing the square) after the shift; a
+  quadratic with real roots below the endpoint as `(s + r₁)(s + r₂)` is `s² + (r₁ + r₂)s + r₁r₂`, which is
+  `r₁r₂ + s·(s + r₁ + r₂)`: σ₀ the constant, σ₁ needs `s + r₁ + r₂ ≥ 0`, not a square sum. The producer takes
+  the sum-of-squares form only where it is immediate, and refuses otherwise.
+
+**Limitation (decision H1).** The endpoint is rational. At a rational pole the half-line is exact. At an
+irrational pole (`1/(x² − 2)` at `√2`) the certificate covers `(b, ∞)` for a rational `b > √2`. R2-Q's interval
+certificates have rational endpoints too, so `(√2, b]` is covered only up to rational points.
+- *Option (a):* rational endpoints, as above. I recommend (a).
+- *Option (b):* endpoints at algebraic poles. The witness would carry an isolating interval and a sign argument at
+  the root (a Sturm-type certificate). That is a separate stage (+600–1,000), together with exact interval endpoints
+  for R2-Q.
+
+**Size.** Checker and soundness 250–400 lines (the shift lemma `evalR (shift p b) s = evalR p (b + s)`, D-PH's
+soundness, the spec); R2Q-H 60–100; producer 60–120; tests (`1/(x² − 1)` on `(1, ∞)` and `(−∞, −1)`; `1/(x² − 2)`
+on `(3/2, ∞)`; forgeries) 150–250; statement rows and controls 80–120. **Total 600–990; stop rule 1,190.**
+
+### 23.3 (2) Roots in `ℚ(√d, i)` (R2-K)
+
+**Design.**
+- **Roots in `ℚ(√d)(i)`**, as four rationals `(x₀, x₁, y₀, y₁)`, read as `(x₀ + x₁√d) + (y₀ + y₁√d)·i`.
+  - This contains R2-Q's roots (`x₁ = y₀ = 0`: `a + b√d·i`) and `ℚ(√2, i)`'s (`x⁴ + 1`).
+  - Arithmetic is that of `ℚ(√d)[i]`: products of `ℚ(√d)` pairs, as `dmul`.
+  - `S(α, x) = A + i·B` with `A, B ∈ ℚ(√d)[x]`, both `QPoly`. R2-Q has `A ∈ ℚ[x]` and `B ∈ √d·ℚ[x]`, so R2-Q's chain
+    checker `checkChainQ d A B` (unchanged, already over `ℚ(√d)[x]`) takes them as they are.
+- **The field is `ℚ(√d, i)` only (decision K2), not a general `ℚ(√d, √−e)`.**
+  - For a general `e`, `α^k = P + Q·√−e` with `P, Q ∈ ℚ(√d)`, so `B = √e·Σ qₖQₖ`. The chains would run over
+    `ℚ(√d, √e)[x]`, a new field layer.
+  - `e = 1` covers `x⁴ + 1` and `x⁴ + 4`. `e = d` is R2-Q.
+- **`d` must not be a square (new check).** With `√d ∈ ℚ`, two different listed roots can be the same complex
+  number: for `d = 4`, `(1, 0, 0, 0)` and `(0, ½, 0, 0)` are both `1`. The count `#roots = deg R` would then pass
+  while a root is missing.
+  - The checker decides `0 < d` and that `d` is not a rational square, from `Nat.sqrt` of numerator and denominator.
+  - A lemma proves that this gives `√d ∉ ℚ`, hence that the reading into `ℂ` is injective.
+  - R2-Q needed only `0 < d`: there the irrational part sits on `i`.
+- **Nonvanishing polynomials by norms.** For a real root, `A ≠ 0` is checked as `N(A) = A·Ā ≠ 0` (`Ā` the conjugate
+  over `ℚ(√d)`), a polynomial over `ℚ`. For a non-real root, `A² + B²` is checked through `N(A² + B²) ≠ 0`.
+  - This is sufficient (`N(u)(t) ≠ 0 ⇒ u(t) ≠ 0`) but not necessary: a certificate can be refused when only the
+    conjugate vanishes. That is a completeness loss, not a soundness risk.
+  - For `x⁴ + 1`: `|S|² = x² ± √2·x + 1` and `N = x⁴ + 1 > 0`, so it passes.
+  - The domain layer (interval subdivision, whole line, half line) then works on `ℚ[x]` polynomials as now. So R2-K
+    gets interval, whole-line and half-line certificates by reusing (1)'s and R2-Q's domain checks.
+- **Statements R2K-I, R2K-L, R2K-H:** R2Q-I, R2Q-L and R2Q-H (§23.2) with roots in `ℚ(√d, i)`; the same
+  conclusions.
+  - Proof: R2-Q's, with `definiteQ_data`'s root half rewritten for the new reading (`sum_gaussK`: the expansion of
+    `Σ qₖ(t)·αᵏ` into `A + iB` over `ℚ(√d)`).
+  - `realForm_rioboo_integral_comp` and chain soundness are reused as they are.
+- **Decision K1, parallel or in place.**
+  - *Option (a), parallel:* a parallel checker `checkRiobooK*` (new file), leaving R2-Q unchanged. R2-K's root sets
+    contain R2-Q's, so the tool can move to R2-K at its own pace. **I recommend (a).**
+  - *Option (b), in place:* generalize R2-Q. That changes signed checker bodies (`checkRootsQ`, `partAQ`, `partBQ`,
+    `nonzeroPolysQ`, `RootWQ`), their statement-check pins, the flagship's certificate in `Test/Kernel/Adr66Trig.lean`
+    (13,000 MB budget) and every R2-Q certificate the tool emits.
+- **Producer (untrusted).** Roots for `R` of degree ≤ 4 of the shapes the tool meets: linear and quadratic (as R2-Q),
+  and even quartics `R = a z⁴ + b z² + c` with `b² < 4ac`, whose roots `z² = w` with `w ∈ ℚ(√−δ)`… are in `ℚ(√d, i)`
+  for computable `d`; otherwise it refuses. One `div` chain step when `B` is a nonzero constant in `ℚ(√d)` (as
+  `x + 4α`: `B = 4·Im α`).
+
+**Size.** Field layer (arithmetic, reading into `ℂ`, injectivity from the non-square check) 150–250 lines; roots
+and witnesses (`checkRootsK`, `partAK`/`partBK`, `nonzeroPolysK`, `checkRootWK`) and their soundness 250–400; the
+three checkers and R2K-I/L/H, reusing R2-Q's and (1)'s domain lemmas, 250–400; producer 80–150; tests (`∫ 1/(x⁴ + 1)`
+whole line, an interval, and an R2-Q certificate re-expressed; forgeries) 200–300; statement rows and controls
+100–150. **Total 1,030–1,650; stop rule 1,980.**
+
+### 23.4 Trust-base impact
+
+| item | new trust base (sign-off) | existing trust base changed |
+|---|---|---|
+| (1) R2-H | D-PH `PosWH`, `checkPosH`, the shift; D-NH `checkNzH`; D-CH `checkCondH`; D-RCH `RiobooCertQH`; D-RKH `checkRiobooQH`; statement R2Q-H | none |
+| (2) R2-K, K1 (a) | the `ℚ(√d, i)` reading and the non-square check; `checkRootsK`, `partAK`, `partBK`, `nonzeroPolysK`, `checkRootWK`, `RootWK`; `RiobooCertK`/`KL`/`KH` and their checkers; statements R2K-I/L/H | none (R2-Q's `checkChainQ` reused unchanged) |
+| (2) R2-K, K1 (b) | the same | R2-Q's signed checker bodies, their pins, the flagship's certificate |
+
+Statement checks for both join `Test/Adr69Statements.lean` and `scripts/test_adr69_statements.py`: pins of the new
+checkers' bodies, copies of the statements, controls. These are rows only; the logic is unchanged.
+
+### 23.5 Adversarial instances (checklist item 16)
+
+For each hypothesis that quantifies over a structure, a certificate built to pass as many checks as possible while
+the claim is false. In R2-H and R2-K that structure is the certificate: both statements quantify over **every**
+accepted certificate. The run (`integrateExpr e`'s answer) is fixed by `hr`.
+
+| statement | adversarial certificate | caught by |
+|---|---|---|
+| R2Q-H | endpoint `b` at a pole with `m = 0` (claims `p > 0` from `b` on) | `p(b) = 0` but `σ₀(0) ≥ c > 0`: the identity fails |
+| R2Q-H | `c = 0` in `σ₀` (a square sum vanishing inside `J`) | `0 < c` decided |
+| R2Q-H | a negative weight in `σ₁` | `0 ≤ w′ⱼ` decided |
+| R2Q-H | the side flipped (a witness for `(b, ∞)` claimed on `(−∞, b)`) | the checker shifts by the certificate's own side, and the statement's `J` is that side |
+| R2Q-H | `logArg` by a witness for `−p` | the `neg` flag refused for `logArg` (as `checkCondL`) |
+| R2Q-H | an endpoint `b` where `e` has a pole, the open half-line claimed closed | `J` open: `b ∉ J` |
+| R2K-* | `d = 4` with roots `(1,0,0,0)` and `(0,½,0,0)` (both `1`) | the non-square check |
+| R2K-* | `d = 0` or `d < 0` (`√d` read as `0`) | `0 < d` decided |
+| R2K-* | roots of `R` listed with one doubled under another spelling | injectivity (non-square), then `Nodup` and the count |
+| R2K-* | a chain dividing by an element whose real image is `0` (R2-Q's `d = 4` forgery) | `checkChainQ`'s norm check (unchanged) and the non-square check |
+| R2K-* | a nonzero polynomial whose conjugate vanishes (`A = x − √2`, `Ā = x + √2`) | sound either way: the norm check refuses it (completeness loss only) |
+| R2K-* | `im = 0` but the root not real | `im = (0, 0)` reads as `0` exactly |
+
+Each becomes a forgery test (rule 9b).
+
+### 23.6 Order, and questions for sign-off
+
+- **Order.** (1) then (2), as asked. (2) gets the half-line by reusing (1)'s domain layer, so its size above assumes
+  (1) is built. Then A6e-2.
+- **Questions:**
+  - H1: rational endpoints (a) or algebraic ones (b)?
+  - K1: parallel checker (a) or R2-Q generalized in place (b)?
+  - K2: the field `ℚ(√d, i)` only?
+  - The new trust-base items of §23.4.
+  - Stop rules 1,190 for (1) and 1,980 for (2).
