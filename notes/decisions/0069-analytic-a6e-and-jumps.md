@@ -2639,3 +2639,9 @@ forgeries below were pinned).
 
 **Size.** RiobooCheckK 765, RiobooProduceK ~120, tests ~120, statement rows ~200, script rows ~30: about 1,240,
 against the estimate 1,030–1,650 and the stop rule 1,980.
+
+**Checker sign-off (lead, 2026-12-16, verbatim).**
+
+> R2-K checker signed off (field layer, nonSq, checkRootsK, partAK, partBK, checkRootWK, nonzeroPolysK, the three
+> certificate types and checkRiobooK/KL/KH, as in §23.9). Gate and merge after R2-H lands, then tell the main session
+> so the tool's 1/(x⁴+1) line flips to "Proved in Lean". Then A6e-2.
