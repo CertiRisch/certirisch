@@ -825,6 +825,7 @@ import Risch.GC.C5c.Torsion
 import Risch.GC.C5c.NonWeierP
 import Risch.GC.C5c.BranchA
 import Risch.GC.C5c.BranchB
+import Risch.GC.C5c.BranchC
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
