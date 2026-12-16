@@ -48,6 +48,7 @@ Honest controls pass: a right antiderivative, an honest half-line, and the inter
 | 2 | `56b4190f` | 168 | 50 | 100 | 2 | 156 | 8 | 4 | 9 |
 | 3 | `56b4190f` | 168 | 50 | 100 | 2 | **160** | 8 | **0** | **0** |
 | 4 | `a0b514c6` | 168 | 50 | 100 | 2 | **160** | 8 | **0** | **0** |
+| 5 | `8959bea0` (exit codes 0/1/2/64, radicals, cosh/sinh) | 168 | 50 | 100 | 2 | **160** | 8 | **0** | **0** |
 
 All failures in runs 1–2 were the harness's own:
 - **Run 1:** the parser still expected the old "Holds for" sentence, so for 30 log inputs it sampled outside the
@@ -245,4 +246,4 @@ Counts are approximate where I said "and others". Repetitive "Not answered" outp
 ## Provenance check (rule 10)
 
 `python3 scripts/extract_subagent_report.py <transcript> --compare notes/findings/2026-12-16-cli-corpus-check.md`
-printed: "notes/findings/2026-12-16-cli-corpus-check.md lines 80-220: identical to the agent's final message (141 lines)".
+printed: "notes/findings/2026-12-16-cli-corpus-check.md lines 81-221: identical to the agent's final message (141 lines)".
