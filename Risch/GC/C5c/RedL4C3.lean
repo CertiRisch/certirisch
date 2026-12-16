@@ -155,6 +155,100 @@ theorem tube_red (hR : R.Realizes σ) (hA : AC.checkAccept C B mc Bi mci δ = tr
       ← eval_redK_res hR (IntP_m3 R.p hI.2.2.2.1 _ _ _) hxZ, ← hm3]
     simp only [if_true, one_mul, Fin.coe_cast]
 
+/-- **The rank condition over `K̄`**: the reduction of `taylorC` is the Taylor matrix of the reduced tube, so
+`leftInvPK` gives L4's `hrank`. -/
+theorem rank_red (hR : R.Realizes σ) (hA : AC.checkAccept C B mc Bi mci δ = true)
+    (hgood : goodRedC R.p C B mc Bi mci δ = true) (hn : (redCurve R.p C).n = C.n)
+    (xA : ℚ) (hxAn : ‖σ xA‖ ≤ 1) (a : List ℚ) (hPA : checkPtA C.n mc xA a = true) (han : ∀ i, ‖σ (a.getD i 0)‖ ≤ 1)
+    (hD : (discB C.n mc).eval xA ≠ 0)
+    (ε : List (ZMod R.p)) (hε : checkTube R C.n mc xA a ε = true)
+    (ε₀ : TabAlg (tabZp hA hgood σ xA hxAn)) (hidem : ε₀ * ε₀ = ε₀)
+    (hred : TabAlg.map (Risch.AlgC.M4.redPS (p := R.p)) ε₀ = Risch.GC.C5b.ofL R σ hA hgood xA hxAn ε)
+    (ι₀ : TabAlg (tabZp hA hgood σ xA hxAn) →+* PowerSeries ℤ_[R.p]) (hι : ∀ u, u * ε₀ = ι₀ u • ε₀)
+    (d : ℕ) (L : List (List ℚ)) (hL : leftInvPK R L (taylorC C.n mc xA a δ d) d = true) :
+    ∀ c : Fin d → Kbar R.p, (∀ ia ∈ holoIdxC (redCurve R.p C).n δ, ∀ hi : ia.1 < (redCurve R.p C).n,
+      ∑ k : Fin d, PowerSeries.coeff (k : ℕ)
+        ((PowerSeries.C (algebraMap (ZMod R.p) (Kbar R.p) (R.res xA)) + PowerSeries.X) ^ ia.2 *
+          PowerSeries.map (psiK R.p) (TabAlg.coord ε₀ (Fin.cast hn ⟨ia.1, hi⟩))) * c k = 0) → c = 0 := by
+  classical
+  intro c hc
+  apply ker_of_leftInvPK_Kbar hR L _ d hL c
+  intro j
+  have hlen : (taylorC C.n mc xA a δ d).length = (holoIdxC C.n δ).length := by rw [taylorC_eq, List.length_map]
+  have hentry : ∀ (j : Fin (taylorC C.n mc xA a δ d).length) (k : Fin d),
+      Risch.GC.K.sgetK (taylorC C.n mc xA a δ d)[j] k =
+        PowerSeries.coeff (k : ℕ) (taylorSer C.n mc xA a (holoIdxC C.n δ)[(Fin.cast hlen j : ℕ)]) := by
+    intro j k
+    have hrow : ∀ (m : ℕ) (hm : m < (taylorC C.n mc xA a δ d).length), (taylorC C.n mc xA a δ d)[m] =
+        (List.range d).map fun k => PowerSeries.coeff k (taylorSer C.n mc xA a ((holoIdxC C.n δ)[m]'(hlen ▸ hm))) :=
+      fun m hm => by simp only [taylorC_eq, List.getElem_map]
+    rw [Risch.GC.K.sgetK, Fin.getElem_fin, hrow, getD_map_range _ _ k.2]
+    rfl
+  have hres0 : R.res 0 = 0 := by rw [res_eq_σq hR (Zq R.p).zero_mem]; exact map_zero _
+  simp only [hentry]
+  obtain ⟨ia, hia_def⟩ : ∃ ia, ia = (holoIdxC C.n δ)[(Fin.cast hlen j : ℕ)] := ⟨_, rfl⟩
+  rw [← hia_def]
+  have hmem : ia ∈ holoIdxC C.n δ := by rw [hia_def]; exact List.getElem_mem _
+  have hia : ia.1 < C.n := (mem_holoIdxC hmem).1
+  by_cases hex : ∃ W, BranchSpec xA (C := C) (mc := mc) a W
+  · have hmt := map_taylorSer R σ hR hA hgood xA hxAn a hPA han hD ε hε ε₀ hidem hred ι₀ hι hex ia hia
+    rw [omegaC, dif_pos hia] at hmt
+    have hia' : ia.1 < (redCurve R.p C).n := by rw [hn]; exact hia
+    refine (Finset.sum_congr rfl fun k _ => ?_).trans (hc ia (by rw [hn]; exact hmem) hia')
+    congr 1
+    set P := (PowerSeries.C (Risch.AlgC.M4.toZp (σ xA)) + PowerSeries.X) ^ ia.2 * TabAlg.coord ε₀ ⟨ia.1, hia⟩
+    have hσ : σ (PowerSeries.coeff (k : ℕ) (taylorSer C.n mc xA a ia)) = ((PowerSeries.coeff (k : ℕ) P : ℤ_[R.p]) : ℚ_[R.p]) := by
+      rw [← PowerSeries.coeff_map, hmt, PowerSeries.coeff_map]; rfl
+    have hle : ‖σ (PowerSeries.coeff (k : ℕ) (taylorSer C.n mc xA a ia))‖ ≤ 1 := by
+      rw [hσ]; exact PadicInt.norm_le_one _
+    rw [← hR.res_eq _ hle, show (⟨_, hle⟩ : ℤ_[R.p]) = PowerSeries.coeff (k : ℕ) P from Subtype.ext hσ]
+    have hxr : psiK R.p (Risch.AlgC.M4.toZp (σ xA)) = algebraMap (ZMod R.p) (Kbar R.p) (R.res xA) := by
+      rw [← hR.res_eq _ hxAn, psiK, RingHom.comp_apply]
+      congr 2
+      exact Subtype.ext (Risch.AlgC.M4.toZp_coe _ hxAn)
+    have hmap : PowerSeries.map (psiK R.p) P = (PowerSeries.C (algebraMap (ZMod R.p) (Kbar R.p) (R.res xA)) +
+        PowerSeries.X) ^ ia.2 * PowerSeries.map (psiK R.p) (TabAlg.coord ε₀ ⟨ia.1, hia⟩) := by
+      simp only [P, map_mul, map_pow, map_add, PowerSeries.map_C, PowerSeries.map_X, hxr]
+    have hcast : (Fin.cast hn ⟨ia.1, hia'⟩ : Fin C.n) = ⟨ia.1, hia⟩ := rfl
+    rw [hcast, ← hmap, PowerSeries.coeff_map]
+    rfl
+  · have hbr : branchC C.n mc xA a = 0 := by
+      unfold branchC; split_ifs with h
+      · exact absurd h hex
+      · rfl
+    have h0 : taylorSer C.n mc xA a ia = 0 := by simp [taylorSer, hbr]
+    simp only [h0, map_zero, hres0, zero_mul, Finset.sum_const_zero]
+
 end Tube
+
+/-- **L4-C (`eq_dA_red`)**: on `C̄`, at the reduction `Ā` of a rational place `A` with C5b's tube data, every
+`Ē ≥ 0` with `Ē ∼ d·Ā` is `d·Ā`, given `leftInvPK` for `taylorC` at `d`. -/
+theorem eq_dA_red (C : Curve ℚ) [Fact (Irreducible C.toPolyK)]
+    {B Bi : OrderBasis ℚ} {mc mci : MaxCert ℚ} {δ : List ℤ}
+    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true)
+    (R : Risch.GC.K.DegOnePrime ℚ) [Fact R.p.Prime] (σ : ℚ →+* ℚ_[R.p]) (hR : R.Realizes σ)
+    (hgood : goodRedC R.p C B mc Bi mci δ = true)
+    [Fact (Irreducible (redCurve R.p C).toPolyK)]
+    [Algebra.IsSeparable (RatFunc (Kbar R.p)) (FF (redCurve R.p C))]
+    (xA : ℚ) (a : List ℚ) (hPA : checkPtA C.n mc xA a = true) (hxA : Risch.GC.K.pIntK R xA = true)
+    (ha : ∀ i, Risch.GC.K.pIntK R (a.getD i 0) = true)
+    (hD : (discB C.n mc).eval xA ≠ 0)
+    (vA : HeightOneSpectrum (Risch.GC.K.OC C)) (hvA : IsPlaceA C B vA xA a)
+    (ε : List (ZMod R.p)) (hε : checkTube R C.n mc xA a ε = true)
+    (θ : List (Poly ℚ)) (η : List (ZMod R.p)) (hsep : checkSep R C.n mc xA a ε θ η = true)
+    (wA : HeightOneSpectrum (K.OC (redCurve R.p C)))
+    (hwA : redPlace R.p C B Bi (.inl vA) = Finsupp.single (.inl wA) 1)
+    (d : ℕ) (L : List (List ℚ)) (hL : Risch.GC.K.leftInvPK R L (taylorC C.n mc xA a δ d) d = true)
+    (E : K.Divisor (redCurve R.p C)) (hE0 : 0 ≤ E) (φ : FF (redCurve R.p C))
+    (hφ : K.PrincipalRel (redCurve R.p C) E ((d : ℤ) • Finsupp.single (.inl wA) 1) φ) :
+    E = (d : ℤ) • Finsupp.single (.inl wA) 1 := by
+  obtain ⟨mc', ⟨mci', hA'⟩, hm3⟩ := red_cert R.p hgood
+  have hn := redCurve_n R.p C hgood
+  have hxAn := normσ_of_pInt hR hxA
+  have han : ∀ i, ‖σ (a.getD i 0)‖ ≤ 1 := fun i => normσ_of_pInt hR (ha i)
+  obtain ⟨ε₀, ι₀, -, hidem, hred, -, -, hι, -⟩ := tubeA_C R σ hR hA hgood xA hxAn a han ε θ η hε hsep
+  have hT := tube_red hR hA hgood hA' hm3 hn xA hxA hxAn a ha vA hvA wA hwA ε hε ε₀ hidem hred
+  exact eq_dA_of_rank hA' wA _ _ _ hT d
+    (rank_red hR hA hgood hn xA hxAn a hPA han hD ε hε ε₀ hidem hred ι₀ hι d L hL) E hE0 φ hφ
 
 end Risch.GC.C5c
