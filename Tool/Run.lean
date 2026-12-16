@@ -7,6 +7,7 @@ import Tool.RootSums
 import Tool.Hyperbolic
 import Tool.Latex
 import Tool.Rioboo
+import Tool.SelfCheck
 import Tool.BuildInfo
 import Lean.Data.Json
 
@@ -178,9 +179,27 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     Outcome :=
   let g := gensOf T
   let ex := c.roots.map (RootSums.expand g)
-  let extra := ex.flatMap (·.terms)
-  let compact := ex.flatMap (·.compact)
-  let G := sumE (antiTerms T f c ++ extra.map fun t => (t.neg, t.term))
+  let extra0 := ex.flatMap (·.terms)
+  let compact0 := ex.flatMap (·.compact)
+  let atans0 := ex.flatMap (·.atans)
+  let G0 := sumE (antiTerms T f c ++ extra0.map fun t => (t.neg, t.term))
+  let absArgs0 := (c.logs.map (fun (cu : ℚ × Lvl n) => toExpr n g cu.2) ++
+    extra0.map (fun (t : RootSums.Term) => t.arg)).filter fun u => !alwaysPos u
+  -- U3c: a rewritten display not covered by a certificate is checked numerically; on failure, the compact form
+  let rewritten := !extra0.isEmpty || !atans0.isEmpty
+  let dispF : SelfCheck.Disp :=
+    { terms := G0, absArgs := absArgs0, atans := atans0.map fun t => (t.neg, t.coef, t.arg),
+      sums := compact0.map fun cc => (cc.rcoeffs, cc.scoeffs) }
+  let selfOk := !rewritten || SelfCheck.check e dispF (SelfCheck.insideOf (whereOf e v))
+  let compact := if selfOk then compact0 else
+    -- fall back to the certificate's own root sums
+    c.roots.map fun rs =>
+      let cc : RootSums.Compact :=
+        { text := rootSumText g rs, poly := polyText ratCoef "α" (intPoly rs.R), degree := rs.R.natDegree,
+          real := RealRoots.countReal rs.R }
+      cc
+  let extra := if selfOk then extra0 else []
+  let G := if selfOk then G0 else antiderivative T f c
   let txt := printExpr G
   -- a logarithm whose argument is positive everywhere needs no |·| (UT-1 polish)
   let allArgs : List Expr := c.logs.map (fun (cu : ℚ × Lvl n) => toExpr n g cu.2) ++ extra.map (fun (t : RootSums.Term) => t.arg)
@@ -191,7 +210,7 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     extra.map (fun (t : RootSums.Term) => t.gapArg)).filter fun u => !alwaysPos u
   let gapArgs := c.logs.map (fun (_, u) => toExpr n g u) ++ extra.map (·.gapArg)
   let shown0 := printReal absArgs G v
-  let atans := ex.flatMap (·.atans)
+  let atans := if selfOk then atans0 else []
   -- an answer with arctan or a compact sum is not an `Expr`: not read back, so not re-checked
   let exprOnly := compact.isEmpty && atans.isEmpty
   let x₀ := if exprOnly then closure e txt else none
@@ -244,6 +263,7 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     (match gaps with
       | none => ["The formula may be undefined at isolated points where a logarithm's argument is 0; take the limit there."]
       | _ => []) ++
+    (if selfOk then [] else ["The written-out form failed the tool's own numerical check, so the compact form is shown."]) ++
     [if x₀.isSome then Explain.provedShort else Explain.provedCompact]
   let caveats : List String :=
     (if exprOnly then [] else
@@ -259,28 +279,27 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
   let hypChecked : Option (String × ℚ) := hypText.bind fun t => (closure e (if v = "x" then t else t)).map (t, ·)
   -- U3: a rational integrand defined on the whole line with root sums: the display from a certificate the
   -- library's checker accepts (`integrateExpr_lineQ`), so the printed arctangent form is proved
-  let lineCert : Option Risch.Analytic.A6r.RiobooCertQL :=
-    if !c.roots.isEmpty && w.sentence v = "" then Rioboo.checked e c else none
-  match lineCert with
+  let certified := Rioboo.certify e c v (w.sentence v = "")
+  match certified with
   | some cert =>
     let baseE := antiderivative T f c
     let baseArgs := (c.logs.map fun (cu : ℚ × Lvl n) => toExpr n g cu.2).filter fun u => !alwaysPos u
     let baseS := if baseE = .rat 0 then "" else printReal baseArgs baseE v
-    let shown := (Rioboo.rootText cert v).foldl (fun acc (neg, t) =>
+    let shown := cert.rootText.foldl (fun acc (neg, t) =>
       if acc = "" then (if neg then "-" ++ t else t) else acc ++ (if neg then " - " else " + ") ++ t) baseS
     { base with
       verdict := "integral", display := some (if shown = "" then "0" else shown),
       answer := some (printExpr baseE ++ (if c.roots.isEmpty then "" else " + " ++ " + ".intercalate (c.roots.map (rootSumText g)))),
       checked := true, sample := none, answerExpr := some G, asciiForm := none,
-      notes := [Explain.provedShort], holds := w.line v, main := some rLineQ,
+      notes := [Explain.provedShort], holds := w.line v, main := some { rLineQ with thm := cert.theorem_ },
       also := [rExprInt, { rCross with cond := s!"{condTxt}; {gapCond}" }],
-      caveats := ["the display is the real form read off a Rioboo certificate accepted by checkRiobooQL (integrateExpr_lineQ)"],
+      caveats := [s!"the display is the real form read off a {cert.how}"],
       certificate := Json.mkObj [("tower", Json.arr (towerJson T g).toArray),
         ("non_log_part", Json.str (printExpr (toExpr n g c.v))),
         ("log_terms", Json.arr (c.logs.map fun (q, u) =>
           Json.arr #[Json.str (toString q), Json.str (printExpr (toExpr n g u))]).toArray),
         ("root_sum_terms", Json.arr ((c.roots.map (rootSumText g)).map Json.str).toArray),
-        ("rioboo_field_d", Json.str (toString cert.d))] }
+        ("display_check", Json.str cert.how)] }
   | none =>
   match hypChecked with
   | some (t, x₁) =>

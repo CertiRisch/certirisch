@@ -9,6 +9,7 @@ import Tool.RootSums
 import Tool.Hyperbolic
 import Tool.Latex
 import Tool.Rioboo
+import Tool.SelfCheck
 import Tool.Run
 import Tool.BuildInfo
 import Tool.Coverage

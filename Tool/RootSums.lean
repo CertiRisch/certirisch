@@ -62,6 +62,9 @@ structure Compact where
   poly : String := ""
   degree : ℕ
   real : ℕ
+  /-- for the self-check: the factor's coefficients (lowest first) and `S mod F`'s coefficients in `x` -/
+  rcoeffs : List Float := []
+  scoeffs : List Expr := []
 
 /-- An arctangent term `±coef·arctan(arg)` (display only: `Expr` has no arctan, so these answers are not read back). -/
 structure Atan where
@@ -115,8 +118,11 @@ def reduceMod (S : Poly (Lvl n)) (F : Poly ℚ) : Poly (Lvl n) :=
 
 /-- A factor's sum kept compact (`Σ` over its roots `α`, integer coefficients). -/
 def compactOf (g : Array Expr) (rs : RootSumX n) (F : Poly ℚ) : Compact :=
-  { text := rootSumText g { rs with R := F, S := reduceMod rs.S F }, poly := polyText ratCoef "α" (intPoly F),
-    degree := F.natDegree, real := countReal F }
+  let S := reduceMod rs.S F
+  { text := rootSumText g { rs with R := F, S := S }, poly := polyText ratCoef "α" (intPoly F),
+    degree := F.natDegree, real := countReal F,
+    rcoeffs := (List.range (F.natDegree + 1)).map fun k => let q := F.coeff k; Float.ofInt q.num / Float.ofNat q.den,
+    scoeffs := (List.range (S.natDegree + 1)).map fun k => toExpr n g (S.coeff k) }
 
 /-- **Expand one root sum.** -/
 def expand (g : Array Expr) (rs : RootSumX n) : Expanded := Id.run do

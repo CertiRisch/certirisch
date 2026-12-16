@@ -280,4 +280,33 @@ def rootText (cert : RiobooCertQL) (v : String) : List (Bool × String) :=
     (qdExpr cert.d t.coef).map fun (neg, c) =>
       (neg, if c == .rat 1 then fn else s!"{pr (fun _ => false) c 2 true v}*{fn}")
 
+/-! ## Certifiers: one entry per kind of library certificate
+
+`certify` tries them in order. Each one proposes a certificate, has the library's checker accept it, and returns the
+real form's root terms (rendered from the accepted certificate) and the theorem that covers it. Today there is one,
+the whole-line certificate of R2-Q (`checkRiobooQL`, `integrateExpr_lineQ`). The analytic session's planned
+extensions (half-line intervals between real poles; roots in biquadratic fields such as `ℚ(√2, i)`) each become one
+more entry here, with no change to the display or the run (the lead, 2026-12-16). -/
+
+/-- What a certifier gives: the root terms as text, with their signs, and the covering theorem's name. -/
+structure Certified where
+  rootText : List (Bool × String)
+  theorem_ : String
+  /-- a note for `--details` -/
+  how : String
+
+/-- **The whole-line certifier** (R2-Q): for an integrand defined on all of `ℝ` (`whole`). -/
+def wholeLine (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (v : String) (whole : Bool) :
+    Option Certified :=
+  if !whole then none else
+  (checked e c).map fun cert =>
+    { rootText := rootText cert v, theorem_ := "Risch.Analytic.A6r.integrateExpr_lineQ",
+      how := s!"whole-line Rioboo certificate over Q(sqrt {cert.d}) accepted by checkRiobooQL" }
+
+/-- **Certify** a root-sum answer's real form: the first certifier that succeeds. -/
+def certify (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (v : String) (whole : Bool) :
+    Option Certified :=
+  if c.roots.isEmpty then none else
+  [wholeLine e c v whole].findSome? id
+
 end Risch.Tool.Rioboo
