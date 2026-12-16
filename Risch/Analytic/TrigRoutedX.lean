@@ -1,4 +1,5 @@
 import Risch.Analytic.TrigRouted
+import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 
 /-!
 # ADR 0069 A6d-2b: the trig route's routed answers across chart points
@@ -218,5 +219,131 @@ theorem branch_exists_gen {F : ℂ → ℂ} {I : Set ℝ} (hIc : IsPreconnected 
   rw [mul_pow, hc, ← Complex.exp_nat_mul, show ((2 : ℕ) : ℂ) * (Complex.log (F z / F t₀) / 2) =
     Complex.log (F z / F t₀) by push_cast; ring, Complex.exp_log (Complex.slitPlane_ne_zero hz)]
   field_simp [(hF t₀ ht₀).2]
+
+/-! ## A local inverse of `τ_q` at a non-chart real point -/
+
+theorem tauq_periodic {q : ℚ} (hq : q ≠ 0) (m : ℤ) (z : ℂ) :
+    tauq q (z + 2 * m * Real.pi / q) = tauq q z := by
+  have hq' : (q : ℂ) ≠ 0 := by exact_mod_cast hq
+  have h : Complex.I * q * (z + 2 * m * Real.pi / q) = Complex.I * q * z + m * (2 * Real.pi * Complex.I) := by
+    field_simp
+  simp only [tauq, h, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+
+/-- `arctan` is analytic at real points. -/
+theorem arctan_analytic (t : ℝ) : AnalyticAt ℂ Complex.arctan t := by
+  have hden : (1 : ℂ) - (t : ℂ) * Complex.I ≠ 0 := by
+    intro h; have := congrArg Complex.re h; simp at this
+  have hslit : (1 + (t : ℂ) * Complex.I) / (1 - (t : ℂ) * Complex.I) ∈ Complex.slitPlane := by
+    have heq : (1 + (t : ℂ) * Complex.I) / (1 - (t : ℂ) * Complex.I) =
+        ((1 - t ^ 2) / (1 + t ^ 2) : ℝ) + ((2 * t / (1 + t ^ 2) : ℝ) : ℂ) * Complex.I := by
+      have h1 : (1 : ℂ) + (t : ℂ) ^ 2 ≠ 0 := by exact_mod_cast (by positivity : (1 : ℝ) + t ^ 2 ≠ 0)
+      rw [div_eq_iff hden]
+      push_cast
+      field_simp
+      ring_nf
+      rw [Complex.I_sq]
+      ring
+    rw [heq, Complex.mem_slitPlane_iff]
+    by_cases ht : t = 0
+    · left; simp [ht]
+    · right
+      simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re, Complex.I_im,
+        Complex.I_re, mul_zero, zero_add, mul_one]
+      rw [add_zero]
+      exact div_ne_zero (mul_ne_zero two_ne_zero ht) (by positivity)
+  have hA : AnalyticAt ℂ (fun z : ℂ => (1 + z * Complex.I) / (1 - z * Complex.I)) t :=
+    (analyticAt_const.add (analyticAt_id.mul analyticAt_const)).div
+      (analyticAt_const.sub (analyticAt_id.mul analyticAt_const)) hden
+  exact analyticAt_const.mul (hA.clog hslit)
+
+/-- **The local inverse.** Near a real `x` with `cos(qx/2) ≠ 0`, `g(t) = (2/q)(arctan t + mπ)` inverts `τ_q`. -/
+theorem tauq_local_inv {q : ℚ} (hq : q ≠ 0) {x : ℝ} (hcos : Real.cos (q * x / 2) ≠ 0) :
+    ∃ g : ℂ → ℂ, AnalyticAt ℂ g (tauq q x) ∧ g (tauq q x) = x ∧
+      (∀ᶠ z in 𝓝 (x : ℂ), g (tauq q z) = z) ∧ ∀ᶠ t in 𝓝 (tauq q x), tauq q (g t) = t := by
+  have hq' : (q : ℂ) ≠ 0 := by exact_mod_cast hq
+  obtain ⟨hτA, hτv, -⟩ := tauq_real q hcos
+  set θ₀ : ℝ := q * x / 2 with hθ₀
+  set m : ℤ := round (θ₀ / Real.pi) with hm
+  have hπ := Real.pi_pos
+  -- `θ₀ − mπ ∈ (−π/2, π/2)`
+  have hb : |θ₀ - m * Real.pi| < Real.pi / 2 := by
+    have h1 : |θ₀ / Real.pi - m| ≤ 1 / 2 := abs_sub_round _
+    have h2 : |θ₀ - m * Real.pi| ≤ Real.pi / 2 := by
+      have : θ₀ - m * Real.pi = (θ₀ / Real.pi - m) * Real.pi := by field_simp
+      rw [this, abs_mul, abs_of_pos hπ]; nlinarith [abs_nonneg (θ₀ / Real.pi - m)]
+    refine lt_of_le_of_ne h2 fun h => hcos ?_
+    rcases abs_eq (by positivity : (0 : ℝ) ≤ Real.pi / 2) |>.1 h with h | h
+    · rw [show θ₀ = Real.pi / 2 + m * Real.pi by linarith, Real.cos_add_int_mul_pi, Real.cos_pi_div_two]
+      ring
+    · rw [show θ₀ = -(Real.pi / 2) + m * Real.pi by linarith, Real.cos_add_int_mul_pi, Real.cos_neg,
+        Real.cos_pi_div_two]
+      ring
+  set g : ℂ → ℂ := fun t => 2 / q * (Complex.arctan t + m * Real.pi) with hg
+  set t₀ : ℝ := Real.tan θ₀
+  have hτx : tauq q x = (t₀ : ℂ) := hτv
+  -- `w(z) = qz/2 − mπ` has real part in `(−π/2, π/2)` near `x`
+  have hw : ∀ᶠ z in 𝓝 (x : ℂ), -(Real.pi / 2) < ((q : ℂ) * z / 2 - m * Real.pi).re ∧
+      ((q : ℂ) * z / 2 - m * Real.pi).re < Real.pi / 2 := by
+    have hc : Continuous fun z : ℂ => ((q : ℂ) * z / 2 - m * Real.pi).re :=
+      Complex.continuous_re.comp (((continuous_const.mul continuous_id).div_const _).sub continuous_const)
+    have hx : ((q : ℂ) * (x : ℂ) / 2 - m * Real.pi).re = θ₀ - m * Real.pi := by
+      simp [hθ₀]
+    have hab := abs_lt.1 hb
+    exact (hc.continuousAt.eventually (Ioo_mem_nhds (a := -(Real.pi / 2)) (b := Real.pi / 2)
+      (by show -(Real.pi / 2) < ((q : ℂ) * (x : ℂ) / 2 - m * Real.pi).re; rw [hx]; exact hab.1)
+      (by show ((q : ℂ) * (x : ℂ) / 2 - m * Real.pi).re < Real.pi / 2; rw [hx]; exact hab.2))).mono
+      fun z hz => hz
+  have hcz : ∀ᶠ z in 𝓝 (x : ℂ), Complex.cos (q * z / 2) ≠ 0 := by
+    have hc0 : Complex.cos (q * (x : ℂ) / 2) ≠ 0 := by
+      rw [show (q : ℂ) * (x : ℂ) / 2 = ((q * x / 2 : ℝ) : ℂ) by push_cast; ring, ← Complex.ofReal_cos]
+      exact_mod_cast hcos
+    exact ((Complex.continuous_cos.comp ((continuous_const.mul continuous_id).div_const 2)).continuousAt
+      (x := (x : ℂ))).eventually_ne hc0
+  have hgτ : ∀ᶠ z in 𝓝 (x : ℂ), g (tauq q z) = z := by
+    filter_upwards [hw, hcz] with z hwz hcz
+    have hcw : Complex.cos ((q : ℂ) * z / 2 - m * Real.pi) ≠ 0 := by
+      intro h0; apply hcz
+      have hsub := Complex.cos_sub ((q : ℂ) * z / 2) (m * Real.pi)
+      rw [Complex.sin_int_mul_pi, mul_zero, add_zero, h0] at hsub
+      have hcm : Complex.cos (m * Real.pi) ≠ 0 := by
+        intro h; have h2 := Complex.sin_sq_add_cos_sq (m * Real.pi)
+        rw [Complex.sin_int_mul_pi, h] at h2; norm_num at h2
+      exact (mul_eq_zero.1 hsub.symm).resolve_right hcm
+    have h1 : tauq q z = Complex.tan ((q : ℂ) * z / 2 - m * Real.pi) := by
+      rw [← tauq_periodic hq (-m) z, tauq_eq_tan]
+      · congr 1; push_cast; field_simp; ring
+      · rw [show (q : ℂ) * (z + 2 * ((-m : ℤ) : ℂ) * Real.pi / q) / 2 = (q : ℂ) * z / 2 - m * Real.pi by
+          push_cast; field_simp; ring]
+        exact hcw
+    have hne : (q : ℂ) * z / 2 - m * Real.pi ≠ Real.pi / 2 := by
+      intro h; have := congrArg Complex.re h; simp only [Complex.div_ofNat_re, Complex.ofReal_re] at this
+      linarith [hwz.2]
+    rw [hg]
+    simp only
+    rw [h1, Complex.arctan_tan hne hwz.1 hwz.2.le]
+    field_simp
+    ring
+  -- `cos(arctan t) ≠ 0` and `t ≠ ±i` near `t₀`
+  have hatA := arctan_analytic t₀
+  have hca : Complex.cos (Complex.arctan t₀) ≠ 0 := by
+    rw [← Complex.ofReal_arctan, ← Complex.ofReal_cos]
+    exact_mod_cast (Real.cos_arctan_pos t₀).ne'
+  have hev1 : ∀ᶠ t in 𝓝 (t₀ : ℂ), Complex.cos (Complex.arctan t) ≠ 0 :=
+    (Complex.continuous_cos.continuousAt.comp hatA.continuousAt).eventually_ne hca
+  have hev2 : ∀ᶠ t in 𝓝 (t₀ : ℂ), t ≠ Complex.I ∧ t ≠ -Complex.I := by
+    have h1 : (t₀ : ℂ) ≠ Complex.I := fun h => by have := congrArg Complex.im h; simp at this
+    have h2 : (t₀ : ℂ) ≠ -Complex.I := fun h => by have := congrArg Complex.im h; simp at this
+    exact (continuousAt_id.eventually_ne h1).and (continuousAt_id.eventually_ne h2)
+  refine ⟨g, ?_, ?_, hgτ, ?_⟩
+  · rw [hτx]; exact analyticAt_const.mul (hatA.add analyticAt_const)
+  · exact hgτ.self_of_nhds
+  · rw [hτx]
+    filter_upwards [hev1, hev2] with t h1 h2
+    have hgt : g t = 2 / q * Complex.arctan t + 2 * m * Real.pi / q := by rw [hg]; ring
+    rw [hgt, tauq_periodic hq m, tauq_eq_tan]
+    · rw [show (q : ℂ) * (2 / q * Complex.arctan t) / 2 = Complex.arctan t by field_simp]
+      exact Complex.tan_arctan h2.1 h2.2
+    · rw [show (q : ℂ) * (2 / q * Complex.arctan t) / 2 = Complex.arctan t by field_simp]
+      exact h1
 
 end Risch.Analytic.A6d2
