@@ -5,6 +5,7 @@ import Tool.Conditions
 import Tool.Display
 import Tool.RootSums
 import Tool.Hyperbolic
+import Tool.Latex
 import Tool.BuildInfo
 import Lean.Data.Json
 
@@ -120,6 +121,7 @@ def unsupportedPlain (input : String) : Unsupported → String
   | .notFunction n a => Explain.notAFunction n a
   | .notYetInput n => Explain.notYetInput n
   | .unknownName n => Explain.unknownName n
+  | .latex t => Latex.message t
   | .other m => m
 
 /-- The "Read as" clauses: the variable (when it is not `x`), the symbolic constants, the reserved constants used. -/

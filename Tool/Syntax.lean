@@ -273,6 +273,8 @@ inductive Unsupported where
   | notFunction (name arg : String)
   /-- a name of several letters that is not a function (UT-1, D14: never read as a variable) -/
   | unknownName (name : String)
+  /-- LaTeX input (not read yet; the message gives the plain equivalent when it can be derived) -/
+  | latex (input : String)
   | other (msg : String)
   deriving Inhabited
 
@@ -286,6 +288,7 @@ def Unsupported.msg : Unsupported → String
   | .notFunction n _ => s!"'{n}(…)': {n} is not a known function"
   | .notYetInput n => s!"{n}: not read as input yet"
   | .unknownName n => s!"'{n}': a name of more than one letter that is not a function"
+  | .latex _ => "LaTeX input: not read yet"
   | .pi => "π: not yet in this tool (no route takes it)"
   | .other m => m
 
@@ -415,6 +418,7 @@ structure Partial where
 
 /-- **Read an input:** parse, choose the variable, lower. -/
 def analyze (s : String) : Except (Option Partial × (Unsupported ⊕ String)) Input :=
+  if s.contains '\\' || s.contains '{' then .error (none, .inl (.latex s)) else
   match parseD s with
   | .error m => .error (none, .inr m)
   | .ok (src, d) =>

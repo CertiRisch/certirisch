@@ -930,6 +930,7 @@ output levels, amendment 5, the gloss test; branch `adr70-u1`, not yet merged): 
 | UW: native Windows wheel (§11.1); at launch WSL with the Linux wheel, documented | post-launch | to be estimated |
 | Tab completion | post-launch | 30–60 |
 | U10 minimal SymPy bridge: `certirisch.integrate(expr, var)` (§18) | launch (the lead, 2026-12-16) | Python 250–450, Lean 40–80 |
+| UL: LaTeX reader (§23; step 1, detection with the plain equivalent, done) | launch (the lead, 2026-12-16) | Lean 250–450 |
 | UA: agent interface: one-liners, `--help` manual, stable versioned `--json`, Python API, `AGENTS.md`/`llms.txt`, agent usability test (§21) | launch (the lead, 2026-12-16) | Lean 140–270 + docs |
 | MCP server | post-launch, only if demanded (§21) | unsized |
 | WebAssembly spike (time-boxed 1–2 days); a JupyterLite/Pyodide demo only if it works (§22) | post-launch | time box |
@@ -1328,4 +1329,39 @@ over the image. For sixel (foot, the lead's report: it stacked at 160 columns):
 text is written at column 18; with no reply the banner stacks; the settings are unchanged after either. foot and
 kitty themselves are not available on this machine, so the escape sequences were checked in the captured output,
 not on screen.
+
+**Sixel sizes (the lead, 2026-12-16; low priority, after U3).** The sixel image is a fixed 160 px, so after a font
+change it no longer spans the intended rows. At draw time, choose among two or three pre-rendered sixel sizes
+(e.g. 180, 240 and 300 px, from `scripts/make_banner.py`), the nearest to 12 × the queried cell height, or scale.
+kitty already takes its placement size in cells (`c=24,r=12`) and scales the image itself. A banner already drawn
+cannot follow a later font change; that is expected.
+
+## 23. LaTeX input (the lead, 2026-12-16)
+
+**Step 1, done (on `adr70-u2r`).** Input that looks like LaTeX (a backslash command or braces) is refused with a
+specific message, and with its plain-notation equivalent where that can be derived:
+- `Tool/Latex.lean`'s `toPlain` rewrites the common subset: `\frac`, `\sqrt`/`\sqrt[n]`, `^{…}`, `\cdot`,
+  `\left`/`\right`, `\exp`, `\ln`, `\log`, `\sin`, `\cos`, `\pi`, `\int`, `\,dx`, `\mathrm{d}x` and braces;
+- subscripts and other commands give no equivalent, and the message says how to write plain notation;
+- `Test/Adr70Latex.lean`: each suggested plain text parses to the same expression as the hand-written plain form,
+  with controls.
+
+**Step 2, at launch: stage UL, a LaTeX reader.** The same rewrite becomes the front end:
+- LaTeX input is converted, and "Read as" shows the plain reading, so the user confirms it;
+- the subset is as listed, with `_` refused, `e^{…}` read as `exp(…)`, and an optional `\int … \,dx` or
+  `\mathrm{d}x`;
+- unsupported commands are refused by name.
+
+Tests:
+- the round trip against the plain syntax: every corpus input is printed as LaTeX (a LaTeX printer for `Expr`,
+  the core of the post-launch `:as latex`) and read back to the same expression;
+- the step-1 pins;
+- controls: a wrong rewrite and an unsupported command.
+
+**Estimate:** about 250–450 Lean lines:
+- hardening the front end and its messages: 80–150, on top of the 130 lines of step 1;
+- the LaTeX printer: 100–150, shared with `:as latex` later;
+- tests: 80–150.
+
+Plus the tutorial's and `--help`'s LaTeX section. The launch total grows by the same.
 
