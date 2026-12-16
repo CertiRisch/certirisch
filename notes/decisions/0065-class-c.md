@@ -4830,3 +4830,45 @@ No pinned text changes.
 
 **Gating.** The lead decided this goes through its own gate, ahead of C5c-2, because it is a foundational GC/K
 change. After it lands, the debt-44 session can delete `ApproxF.lean`; the lead coordinates that.
+
+### 19.20 C5c-2 build (branch `adr65-c5c2`, 2026-12-16): L1 and L2 proved; not yet gated
+
+Both lemmas hold over any perfect field `F`, not only `ℚ` (§19.7 needed only `ℚ`). Every statement takes C1's
+acceptance certificate (`checkAccept`). Nothing here is pinned (§19.10).
+
+| piece | file | main declarations |
+|---|---|---|
+| L1a, the pole divisor of `x` | `C5c/Riemann.lean` | `xInf`; `deg_xInf : deg (x)_∞ = n`, unconditional (`Σ e·f = n` at `t`) |
+| L1c, the span count | `C5c/RiemannSpan.lean`, `C5c/RiemannRev.lean` | `L(m·(x)_∞) = span_F{x^a·w_j : a + δ_j ≤ m}` (`LSub_xInf_eq_span`); `ell_xInf : ℓ(m·(x)_∞) ≥ n·m + 1 − g` |
+| L1d, one place costs its degree | `C5c/RiemannCost.lean` | `ell_cost`, `ell_le_of_le`, `finiteDimensional_LSub` |
+| L1b, polynomial divisors | `C5c/RiemannDiv.lean`, `C5c/RiemannDivOf.lean` | `divOf`; `deg_divOf_poly` |
+| L1e, Riemann's inequality | `C5c/RiemannIneq.lean` | `riemannC : deg D + 1 − g ≤ ℓ(D)` |
+| L2 | `C5c/Reduced.lean` | `deg_divOf`; `exists_reducedC`; `exists_reducedC_deg` |
+
+**L1c.** The reverse inclusion uses C1's coordinate bound at `t`, ported from `C4b.coord_bound` to any `F` as
+`coord_boundF`. As a result `L(m·(x)_∞)` is finite-dimensional, and its dimension is `Σ_j (m − δ_j + 1)⁺`.
+
+**L1d.** The argument is generic over a Dedekind domain (`cost_one`). It approximates mod `P` with Mathlib's
+`exists_valuation_sub_lt_of_integer`, and it is applied once to the finite places and once, through `φ`, to the
+places at infinity.
+
+**L1b.** `Σ_{P | q} deg P = [FF : F(x)]·deg q` comes from `relNorm`. The separability of the fraction fields
+needed for that is transferred from `FF C / F(x)`.
+
+**L2: departure from §19.7.** The plan proved that principal divisors have degree 0 by a norm argument; the code
+derives it from L1 instead. If `deg div z = d > 0`, Riemann gives `ℓ(k·div z) ≥ k·d + 1 − g`, while
+multiplication by `z^k` embeds `L(k·div z)` in `L(0)`, so `ℓ(k·div z) ≤ ℓ(0)`; for `k > ℓ(0) + g` the two bounds
+conflict. This avoids the norm-at-infinity machinery (the G5 port and the `σ`-transport of norms) that §19.7's plan
+expected to cost 600–1,000 lines.
+
+**Size.** About 1,650 library lines, against §19.12's estimate of 2,000–4,000 and its stop rule of 5,200.
+
+**Checks**, each run under `heavy_run.sh --light scripts/capped.sh 16384`:
+- every new file compiles with no `sorry`;
+- `#print axioms` on `riemannC`, `deg_divOf`, `exists_reducedC` and `exists_reducedC_deg` shows only
+  `propext`, `Classical.choice` and `Quot.sound`;
+- `check_imports.py` and `check_lemma_map.py --text-only` pass.
+
+Lemma-map rows RISCH-0065-44 and -45 were added.
+
+Not yet run: a full `lake build`, the statement checks, and the gate.
