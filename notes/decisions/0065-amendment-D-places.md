@@ -1,6 +1,6 @@
 # ADR 0065, amendment D: C2's place producer speed (known-debt 45), with fast CompPoly division (known-debt 44's F4)
 
-- **Status:** **approved in principle by the lead (2026-12-15)**, draft v1: D1 (G1 with G1b, G2, G3, G5; stop rule
+- **Status:** **built (2026-12-15; §10), awaiting the gate.** Approved in principle by the lead (2026-12-15), draft v1: D1 (G1 with G1b, G2, G3, G5; stop rule
   1,800); D2: G5 imported from `Risch/Rational/Poly.lean`; D3: verify and fall back. Build order G5 → G1 → G2 → G3 (confirmed after
   the measurements, option (a), no G2′; §6.4), after amendment C's gate and the pending measurements (§6), returning to the lead first only if those measurements
   change the picture. The lead, verbatim: "Amendment D: D1 approved in principle (G1 with G1b, G2, G3, G5; stop rule
@@ -307,3 +307,116 @@ below 1,000+ lines."
   somewhere narrower.
 - **D3.** G3's form: verify and fall back (recommended), or a bare producer change of `alphaIn` (smaller, but its
   outputs would not be guaranteed equal).
+
+## 10. Build log (2026-12-15)
+
+Built in the approved order G5 → G1 → G3 → G1b → G2: the lead moved G2 after C5c-1's merge ("Do G1, then G3 and G1b,
+first; build G2 after C5c-1 merges, rebased onto main, using the generalized Approx lemmas. Only if C5c-1 doesn't cover
+those lemmas, fall back to local copies, not edits to GC/K"). Branch `adr65-amendD`; `origin/main` merged in after
+C5c-1 (`b82514bd`, main at `a777ef06`), then G2. No file under `Risch/GC/C5*` or `Risch/GC/K/` changed.
+
+**10.1 Commits**
+
+| fix | commit | what |
+|---|---|---|
+| G5 | `a951d921` | `Risch/Rational/PolyDivCsimp.lean`, imported first by `Risch/Rational/Poly.lean`: `divGoA` (quotient into an array), `divA`, `modA` (remainder-only), `@[csimp] div_eq_divF`, `mod_eq_modF`, and the instance forms `instDiv_eq_instDivF`, `instMod_eq_instModF` |
+| G1 | `1e712828` | `emaxOf`, `fibreP_e_le`; `fibreC2`'s `NC` from `emaxOf`; `checkFibre_fibreC2`'s proof; C4's `prec_fibreC2` |
+| G3 | `a401c750` | `Risch/Rational/SubresPRS.lean` (Run's `subresPRS` moved unchanged); `hzList`, `alphaCand`, `alphaGcd`, `alphaIn` = candidate or `alphaGcd`; `alphaCand_spec`, `alphaIn_spec` (statement unchanged) |
+| G1b | `e3c2d3b7` | `fibreC2F` (factor once on both paths), `@[csimp] fibreC2_eq_F` |
+| G2 | `02c453d2` | `coefFH`, `liftYsH`, `axsP`, `ysPH`, `ysPF`, `@[csimp] ysP_eq_ysPF` with `coefFH_eq`, `liftYsH_eq`; `ApproxF.lean` (below) |
+| tests | `dabab914`, `d672b894`, `b2dc0923` | `Test/Adr65AmendDG1/G2/G3/G5.lean` (one per fix, below) |
+| docs | `40666ce9`, `2aecb514`, `d0d499a0`, `ad4a1027` | §6.4; known-debt 45 and 49; the mutation specs |
+
+**10.2 Sizes** (added lines against the merge base, proofs included; stop rule 1,800)
+
+| item | estimate (§5) | built |
+|---|---|---|
+| G5 | 150–300 | 138 |
+| G1 + G1b (with C4's proof change) | 140–300 | 105 |
+| G2 | 200–400 | 149, plus `ApproxF.lean`'s 313-line copy (10.3 b) |
+| G3 (66 of them moved from `Run.lean`, which loses 49) | 200–350 | 147 |
+| tests | 100–200 | 209 |
+| **total** | 790–1,550 | **1,062 added, 90 deleted** (313 copied, 66 moved) |
+
+**10.3 Deviations from the draft**
+
+- **(a) G5 needed instance-level `@[csimp]` lemmas.** A `@[csimp]` on `CPolynomial.div` does not reach code written
+  `a / b`, which goes through the instance constant `instDivOfLawfulBEq` (measured: no speed-up). Hence
+  `instDiv_eq_instDivF` and `instMod_eq_instModF` (`@instDivOfLawfulBEq = @instDivF`, `Div` built from `divF`). Same
+  proof obligation (equality for every input and field).
+- **(b) G2's proof uses a Field-only copy of the series lemmas** (`Risch/AlgC/M4/P6/ApproxF.lean`, namespace `AF`,
+  proofs unchanged). After C5c-1, every declaration of `Risch/GC/K/Series.lean` carries the file's section instance
+  `[PerfectField K]` (checked: `#check @Risch.GC.K.zapprox_G` shows it), while `@[csimp] ysP_eq_ysPF` must hold for
+  every field `ysP` accepts. Per the lead's fallback (local copies, not edits to GC/K); known-debt 49 records it, with
+  the fix (drop `[PerfectField K]` from that section in GC/K, then delete the copy).
+- **(c) G2's placement and fallback.** The `@[csimp]` sits between `ysP` and `placeP` in `PlaceProdP.lean`: a
+  `@[csimp]` rewrites only code compiled after it, and `placeP` is `ysP`'s only compiled caller. `ysPF`'s non-monic
+  branch is `ysP`'s body written out (`liftYs …`), not a call to `ysP`, which the `@[csimp]` would turn back into
+  `ysPF`.
+- **(d) G1 needed a proof-only change in C4.** `ys_length_fibreC2` (an exact `#ys` in terms of `C.n`) became
+  `prec_fibreC2` (`w.e * deg denExcept < #ys`), which is all `Root.lean`'s and `Root2.lean`'s two `hprec` steps need.
+  It was not in any statement file or lemma-map row (searched, also every `adr65*`/`c5c*` branch on `origin`).
+- **(e) G1b is a `@[csimp]`** (`fibreC2F`, factoring once) rather than a rewrite of `fibreC2`, so the statements keep
+  `fibreC2`'s body.
+- **(f) G3 moved `subresPRS`** and its list helpers from `Risch/Run/Run.lean` into `Risch/Rational/SubresPRS.lean`
+  (unchanged; `Run.lean` imports it) so that M1 can import it without the run layer.
+- **(g) Tests are split per fix** (`Test/Adr65AmendDG1/G2/G3/G5.lean`), each importing only its module and upstream
+  ones, so each can be a mutation-spec body (harness rule 10: G5's module is imported by `Poly.lean`, upstream of
+  nearly everything). §4's planned new tests, as built:
+  - C2 fibres at G1's precision: the tacnode (3 places, 17 coefficients), the cusp (linear `π`, `e = 2`: 11),
+    `y² = x² + 1` and `y² = x` over `x² + 1` (number field, `e = 2`: 7; `e = 1`: 4), each passing `checkFibreK`, and
+    `emaxOf` read directly. The triple point and the two-level curve were run through the library (10.5), not pinned
+    as tests.
+  - `ysP` on a non-monic `μ`: `ysPF` equals `ysP`'s written-out body there, and the unguarded `ysPH` differs
+    (`μ = 2z + 2`), rather than a pinned value; plus monic agreement and a hand-computed branch (`y = t − t³`).
+  - `alphaIn`: G3's candidate equals `alphaGcd`'s value (the old route, kept as the fallback) on `y² = x` over
+    `x² + 1`, rather than a value pinned from the nodal quartic; plus forgeries (`π′ = x² + 4`; `X²` added to `cs₀`)
+    that `alphaCand` refuses, with `alphaIn` falling back.
+  - `/` and `%` on non-monic and zero divisors against hand-computed values.
+- **(h) No test expectation changed** (rule 14): the 89 test files `Test/Adr54*`, `Adr58*`, `Adr62*`, `Adr65*` pass
+  unchanged, `Test/Adr65C2.lean`'s `tacFib` included.
+
+**10.4 Checks** (all on the branch after merging `origin/main` at `a777ef06`)
+
+- `scripts/capped.sh 16384 -- lake build`: green, 6,287 jobs (with G2; each earlier fix also built green before its
+  commit).
+- Tests, one file at a time under `capped.sh`, 2 in parallel (`~/scratch/adr65amD/runtests.sh`): the 89 files
+  `Test/Adr54*`, `Adr58*`, `Adr62*`, `Adr65*` all `rc=0`, 0 errors; the four `Adr65AmendD*` files pass in their
+  final form.
+- `scripts/check_axioms.sh`: "axiom audit passed (46136 declarations, 25 CompPoly bridge declarations)";
+  `ysP_eq_ysPF`: `[propext, Classical.choice, Quot.sound]`.
+- `python3 scripts/check_imports.py`: passed (2,229 files).
+- Mutation tables (`python3 scripts/mutate_common.py notes/decisions/0065D-mutants-<fix>.json --root .
+  --strict-listings`, from the worktree root), all exit 0:
+
+  | spec | mutants | result |
+  |---|---|---|
+  | G5 | M1 `addAt` at `k + 1`; M2 `divGoA` stops at equal sizes; M3 zero quotient coefficient; M4 `divA` unscaled; M5 `modA` unscaled; M6 `Mod` runs `divF` | 6 caught |
+  | G1 | M1, M2 `emaxOf` takes the minimum (linear, number-field `π`); M3 `fibreC2F` precision from `n` (linear); M4 drops `e_max` (number field); M5 places at `NC` | 5 caught; P1 (proofs on: `fibreC2`'s `NC` from `n`) caught, `fibreC2_eq_F`'s proof fails |
+  | G2 | M1 Horner from 0; M2 ascending fold; M3 `a_i(x(t))` cached too short; M4 guard negated; M5 unguarded; M6 one coefficient too far; M7 shifted coefficient index | 7 caught |
+  | G3 | M1 unchecked; M2 no `π(A) = 0`; M3 no `g^X(θ − sA) = 0`; M4 sign flipped; M5 `alphaIn` ignores the candidate | 3 caught; M5 equivalent; M3 required by `alphaCand_spec` |
+
+  - **G3's M5 is equivalent:** when `alphaCand` returns `A`, `A` is checked to be a common root of `π` and
+    `g^X(θ − sX)`, and that root is unique, so both branches of `alphaIn` give the same value (G3 changes speed only).
+  - **G3's M3 is required, and the requirement was confirmed (rule 7):** with `s = 0`, `g^X(θ − sX)` is linear in `X`
+    on the tests' factors, so every candidate is its root and no value-level guard reaches the conjunct. The same
+    mutation in proofs-on mode (P1) breaks the proof: both errors are in `alphaCand_spec` (from the harness's
+    `--keep` copy).
+  - **G3's spec lists eight modules**, `FibreDefs` and `AlphaIn` with the six M1 modules between them.
+- Library timings: 10.5.
+
+**10.5 Timings through the library** (compiled `fibreC2` = `fibreC2F`, G1 + G1b + G2 + G3 + G5; under the gate lock,
+`flock … timeout 1800`, 2026-12-15; `~/scratch/adr65amD/LibTime.lean`, `libtime.log`)
+
+| fibre | before (debt-45 note, library) | `fibreC2` | `checkFibreK` | places `(e, deg μ, #ys)` |
+|---|---|---|---|---|
+| tacnode over `x` | 29 s | 0.61 s | 0.16 s, true | `(1, 1, 17)` ×2, `(1, 2, 17)` |
+| triple point over `x` | 70 s | 0.45 s | 0.22 s, true | `(1, 1, 18)` ×2, `(1, 2, 18)` |
+| two-level over `x` | 167 s | 1.53 s | 1.36 s, true | `(2, 1, 63)` ×2 |
+| nodal quartic, degree-10 fibre | did not finish in 20 min (`placeP`) | 169 s | 71 s, true | `(1, 20, 29)`, `(2, 10, 29)` |
+
+**The degree-10 fibre takes about 4 minutes in all** (2.8 min producer, 1.2 min checker), below the 7–11 minutes
+projected in §6.2–§6.4 from the stage-by-stage measurements (places 2.5–4 min, transport 0.6–3 min, checker 4.4 min).
+Not separately attributed; the stage measurements ran each fix in a harness, before G1b and G5 reached the transport
+and the checker through the library. The coefficients are still large (`μ` of degree 20), so §6.4's conclusion
+stands: G4 is the route for such fibres.

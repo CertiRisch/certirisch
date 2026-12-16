@@ -1078,6 +1078,9 @@ entry.
   - **The reduction:** a naive, unverified, exact-arithmetic LLL written in Lean (dimension about 20 is small), not a
     new dependency; leanprover/hex's `hex-lll` is a possible later swap-in if its toolchain matches ours.
   - **Size:** well below the 1,000+ lines of a verified reduction; a rough guess before scoping is 300–600 lines.
+  - **Measured at the build** (amendment D §10.5, through the library, under the gate lock): the degree-10 fibre
+    takes about 4 minutes in all (`fibreC2` 169 s, `checkFibreK` 71 s, true), below the 7–11 minutes projected from
+    the stage measurements; the coefficient sizes are unchanged, so G4 is still the route.
 
 ## 46. No expression front end combines several radicals into one curve for the milestone runs
 
