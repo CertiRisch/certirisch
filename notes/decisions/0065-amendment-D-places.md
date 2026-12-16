@@ -1,6 +1,6 @@
 # ADR 0065, amendment D: C2's place producer speed (known-debt 45), with fast CompPoly division (known-debt 44's F4)
 
-- **Status:** **built (2026-12-15; §10), awaiting the gate.** Approved in principle by the lead (2026-12-15), draft v1: D1 (G1 with G1b, G2, G3, G5; stop rule
+- **Status:** **merged (2026-12-15): `7e317dfe`, CI record `notes/ci-runs/7e317dfef06e1a15756c64053b6ac2a75b251837.md` (passed, 1h03m; Busy: yes, mean 1.5 cores), pushed as `fbd5217e`; built §10.** Approved in principle by the lead (2026-12-15), draft v1: D1 (G1 with G1b, G2, G3, G5; stop rule
   1,800); D2: G5 imported from `Risch/Rational/Poly.lean`; D3: verify and fall back. Build order G5 → G1 → G2 → G3 (confirmed after
   the measurements, option (a), no G2′; §6.4), after amendment C's gate and the pending measurements (§6), returning to the lead first only if those measurements
   change the picture. The lead, verbatim: "Amendment D: D1 approved in principle (G1 with G1b, G2, G3, G5; stop rule
