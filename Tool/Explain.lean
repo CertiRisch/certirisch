@@ -146,6 +146,11 @@ def varHint (v : String) (others : List String) : String :=
   let ds := (others.take 2).map ("d" ++ ·)
   s!"integrating in {v}; for another variable, add {" or ".intercalate ds} at the end"
 
+/-- The answer holds on separate intervals (isolated excluded points, U2). -/
+def pieces : String :=
+  "Where the integrand is undefined at isolated points, the answer holds on each interval between them, and the " ++
+  "constant C may be different on each interval."
+
 /-- Working examples, printed after an input the tool cannot read. -/
 def examples : String :=
   "Examples that work:  certirisch 'x*exp(x)'   certirisch 'exp(x^2)'   certirisch '1/(x^2 - 1)'   " ++

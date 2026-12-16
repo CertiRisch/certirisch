@@ -1,6 +1,7 @@
 import Tool.Answer
 import Tool.Theorems
 import Tool.Explain
+import Tool.Conditions
 import Lean.Data.Json
 
 /-!
@@ -27,6 +28,8 @@ structure Outcome where
   parser reads back). -/
   readAs : Option String := none
   exact : Option String := none
+  /-- Where the answer holds, in words (U2). -/
+  holds : String := ""
   /-- The variable hint (the variable was chosen by the rule and other letters occur). -/
   varHint : Option String := none
   /-- The variable of integration, and the integrand printed in it (for the `∫ … dv` line). -/
@@ -101,7 +104,10 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
   let join (a : String) : String :=
     if rs.isEmpty then a else (if G = .rat 0 then "" else a ++ " + ") ++ " + ".intercalate rs
   let hasInputLog := (gensOf T).any fun t => match t with | .log _ => true | _ => false
+  let w := whereOf e v
+  let condTxt := if w.sentence v = "" then "everywhere" else (w.sentence v).drop 10 |>.dropRight 1 |>.toString
   let notes : List String :=
+    (if w.pieces then [Explain.pieces] else []) ++
     (if absArgs.isEmpty then [] else [Explain.absLog]) ++
     (if hasInputLog && !absArgs.isEmpty then [Explain.inputLog] else []) ++
     (if rs.isEmpty then [] else [Explain.rootSum]) ++
@@ -122,8 +128,10 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     checked := x₀.isSome
     sample := x₀
     notes := notes
+    holds := w.sentence v
     main := some rExprInt
-    also := [rCross, rCrossInt]
+    also := [{ rCross with cond := condTxt },
+             { rCrossInt with cond := "for a, b in such an interval, off the excluded points (values: stage U7)" }]
     caveats := caveats
     certificate := Json.mkObj [("tower", Json.arr (towerJson T g).toArray),
       ("v", Json.str (printExpr (toExpr n g c.v))),
@@ -201,7 +209,8 @@ def run (s : String) : Outcome :=
 
 def readingJson (r : Reading) (main : Bool) : Json :=
   Json.mkObj [("reading", Json.str r.reading), ("theorem", Json.str r.thm), ("file", Json.str r.file),
-    ("claim", Json.str r.claim), ("main", Json.bool main)]
+    ("claim", Json.str r.claim), ("applies", Json.bool r.applies), ("conditions", Json.str r.cond),
+    ("main", Json.bool main)]
 
 def optStr (k : String) (v : Option String) : List (String × Json) :=
   match v with | some s => [(k, Json.str s)] | none => []
@@ -215,6 +224,7 @@ def Outcome.toJson (o : Outcome) : Json :=
   let rd := (o.main.map fun r => readingJson r true).toList ++ o.also.map (readingJson · false)
   Json.mkObj ([("schema", Json.num 1), ("tool", Json.str "certirisch (ADR 0070 U1)"), ("input", Json.str o.input)] ++
     optStr "read_as" o.readAs ++ optStr "parsed" o.exact ++ [("variable", Json.str o.var)] ++ optStr "variable_hint" o.varHint ++
+    (if o.holds = "" then [] else [("holds", Json.str o.holds)]) ++
     [("obligations", Json.arr (o.obligations.map fun a => Json.str s!"{a} > 0").toArray),
      ("route", Json.str o.route), ("verdict", Json.str o.verdict)] ++ anti ++
     [("certificate", o.certificate)] ++ optStr "reason" o.reason ++ optStr "explanation" o.plainReason ++
@@ -228,7 +238,8 @@ def Outcome.toText (o : Outcome) : String :=
   let cond := if o.obligations.isEmpty then "" else
     s!"Valid where {" and ".intercalate (o.obligations.map (· ++ " > 0"))}.\n"
   let body := match o.verdict with
-    | "integral" => s!"∫ {o.integrand.getD o.input} d{o.var} = {o.display.getD ""} + C\n" ++ cond
+    | "integral" => s!"∫ {o.integrand.getD o.input} d{o.var} = {o.display.getD ""} + C\n" ++
+        (if o.holds = "" then "" else o.holds ++ "\n") ++ cond
     | "notElementary" => s!"∫ {o.integrand.getD o.input} d{o.var} is not an elementary function.\n"
     | "refused" => s!"Not answered. {o.plainReason.getD ""}\n"
     | "unsupported" => s!"Not supported yet. {o.plainReason.getD ""}\n{Explain.examples}\n"
@@ -238,7 +249,7 @@ def Outcome.toText (o : Outcome) : String :=
 
 /-- **The expert text** (`--details`): the default text, then route, theorems, readings, checked form, certificate. -/
 def Outcome.toDetails (o : Outcome) : String :=
-  let line (k v : String) := s!"  {k}{String.ofList (List.replicate (12 - k.length) ' ')}{v}\n"
+  let line (k v : String) := s!"  {k}{String.ofList (List.replicate (15 - k.length) ' ')}{v}\n"
   let opt (k : String) (v : Option String) := match v with | some s => line k s | none => ""
   o.toText ++ "\nDetails\n" ++
   opt "exact form" o.exact ++ line "route" o.route ++ line "verdict" o.verdict ++
@@ -247,8 +258,12 @@ def Outcome.toDetails (o : Outcome) : String :=
   (if o.answer.isSome then line "checked" (match o.checked, o.sample with
     | true, some q => s!"the printed antiderivative was re-read and checked by Risch.Const.integrateC (sample point x = {q})"
     | _, _ => "not re-checked (display only)") else "") ++
-  (match o.main with | some r => line "theorem" s!"{r.thm} ({r.file}): {r.claim}" | none => "") ++
-  String.join (o.also.map fun r => line "also" s!"{r.thm} ({r.reading}): {r.claim}") ++
+  (match o.main with
+    | some r => line "theorem" s!"{r.thm} ({r.file}): {r.claim}{if r.cond = "" then "" else s!"; {r.cond}"}"
+    | none => "") ++
+  (if o.also.isEmpty then "" else
+    line "also proved" ("; ".intercalate (o.also.map fun r => s!"{r.reading}: {r.thm}"))) ++
+  String.join (o.also.map fun r => line s!"  {r.reading}" s!"{r.claim}{if r.cond = "" then "" else s!"; {r.cond}"}") ++
   String.join (o.caveats.map (line "caveat")) ++
   (if o.certificate.isNull then "" else line "certificate" o.certificate.compress)
 

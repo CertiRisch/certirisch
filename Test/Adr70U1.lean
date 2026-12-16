@@ -37,7 +37,7 @@ def r (s : String) : Outcome := run s
 #guard (r "1/x").answer = some "log(x)"
 #guard (r "1/x").notes.contains Explain.absLog
 #guard (r "1/x").checked
-#guard (r "1/(x^2-1)").display = some "-(1/2)*log|x + 1| + (1/2)*log|x - 1|"
+#guard (r "1/(x^2-1)").display = some "(1/2)*log|x - 1| - (1/2)*log|x + 1|"
 -- the input's own log: no bars, and no absLog line when the answer has no new logarithm
 #guard (r "log(x)/x").display = some "(1/2)*log(x)^2"
 #guard !((r "log(x)/x").notes.contains Explain.absLog)

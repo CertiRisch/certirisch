@@ -15,29 +15,32 @@ structure Reading where
   thm : String
   file : String
   claim : String
+  /-- Whether the reading applies to this answer, and on what (filled per answer, U2). -/
+  applies : Bool := true
+  cond : String := ""
   deriving Repr, Inhabited
 
 def rExprInt : Reading :=
   ⟨"realization", "Risch.Build.integrateExpr_sound", "Risch/Build/EndToEnd.lean",
-   "the antiderivative is elementary in every exp/log structure in which the integrand is defined"⟩
+   "the antiderivative is elementary in every exp/log structure in which the integrand is defined", true, ""⟩
 def rExprNE : Reading :=
   ⟨"realization", "Risch.Build.integrateExpr_sound", "Risch/Build/EndToEnd.lean",
-   "no elementary antiderivative exists, even with new constants, in any exp/log structure in which the integrand is defined"⟩
+   "no elementary antiderivative exists, even with new constants, in any exp/log structure in which the integrand is defined", true, ""⟩
 def rExprReport : Reading :=
   ⟨"realization", "Risch.Build.integrateExpr_sound", "Risch/Build/EndToEnd.lean",
-   "the checked report holds (what it says is stated with the refusal)"⟩
+   "the checked report holds (what it says is stated with the refusal)", true, ""⟩
 def rCross : Reading :=
   ⟨"interval", "Risch.Analytic.A6c.realForm_cross_unconditional", "Risch/Analytic/Cross.lean",
-   "on each open interval where the integrand's conditions hold, one continuous real antiderivative, equal to the real form off a closed discrete set"⟩
+   "on each open interval where the integrand's conditions hold, one continuous real antiderivative, equal to the real form off a closed discrete set", true, ""⟩
 def rCrossInt : Reading :=
   ⟨"definite", "Risch.Analytic.A6c.realForm_cross_integral", "Risch/Analytic/Cross.lean",
-   "the definite integral over [a, b] inside such an interval is the real form at b minus at a, off the excluded set"⟩
+   "the definite integral over [a, b] inside such an interval is the real form at b minus at a, off the excluded set", true, ""⟩
 def rNEOn : Reading :=
   ⟨"interval", "Risch.Analytic.AC1.integrateExpr_notElementary_on", "Risch/Analytic/Coverage.lean",
-   "no function elementary on a real interval containing a point where the integrand is defined is an antiderivative there"⟩
+   "no function elementary on a real interval containing a point where the integrand is defined is an antiderivative there", true, ""⟩
 def rNEReal : Reading :=
   ⟨"germ", "Risch.Analytic.integrateExpr_notElementary_real", "Risch/Analytic/ComplexReal.lean",
-   "at every real point where the integrand is defined, no elementary germ is an antiderivative"⟩
+   "at every real point where the integrand is defined, no elementary germ is an antiderivative", true, ""⟩
 
 /-- The main theorem and the other readings, for `integrateExpr`'s verdicts. -/
 def readingsExpr : String → Option (Reading × List Reading)

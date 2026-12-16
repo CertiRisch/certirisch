@@ -28,10 +28,19 @@ def monoE (c : Expr) (k : ℕ) (v : Expr) : Expr :=
   if k = 0 then c else if c = .rat 1 then p else .mul c p
 
 /-- A signed sum: terms `(negative?, |term|)`, written with `+` and `-`. -/
-def sumE : List (Bool × Expr) → Expr
+def sumE (ts0 : List (Bool × Expr)) : Expr :=
+  -- a leading negative term gives way to the first positive one (`1 - x`, not `-x + 1`); the value is the same
+  let ts : List (Bool × Expr) := match ts0 with
+    | (true, t) :: rest =>
+      match rest.findIdx? (fun (p : Bool × Expr) => !p.1) with
+      | some i => rest[i]! :: (true, t) :: rest.eraseIdx i
+      | none => ts0
+    | _ => ts0
+  match ts with
   | [] => .rat 0
   | (n, t) :: rest =>
-    rest.foldl (fun acc (n, t) => if n then .add acc (.neg t) else .add acc t) (if n then .neg t else t)
+    rest.foldl (fun acc (p : Bool × Expr) => if p.1 then .add acc (.neg p.2) else .add acc p.2)
+      (if n then .neg t else t)
 
 /-- A polynomial in `v`, highest degree first; `coef c` gives `(negative?, |c|)` or `none` for zero. -/
 def polyE {K : Type} [Field K] [DecidableEq K] (coef : K → Option (Bool × Expr)) (v : Expr) (p : Poly K) : Expr :=
