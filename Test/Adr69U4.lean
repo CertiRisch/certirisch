@@ -107,8 +107,7 @@ theorem sub_ok : eTan.subterms.all (fun s => match s with
 theorem nz_ok : eTan.conditions.all (fun c => match c with
     | .nonzero a => decide (a ∈ nzList) | _ => true) = true := by decide +kernel
 
-theorem hyps_tan {x : ℝ} (hx : x ∈ Set.Ioo (-(Real.pi / 2)) (Real.pi / 2)) :
-    KHypsK eTan x Lprin (cSDom x) := by
+theorem hyps_tan' {x : ℝ} (hx : Real.cos x ≠ 0) : KHypsK eTan x Lprin (cSDom x) := by
   refine (Risch.Analytic.A6d2.khyps_prin eTan x (fun a ha => ?_) (fun a ha => ?_) (fun a ha => ?_)).1
   · have := List.all_eq_true.1 sub_ok _ ha; simp at this
   · have := List.all_eq_true.1 sub_ok _ ha
@@ -119,9 +118,12 @@ theorem hyps_tan {x : ℝ} (hx : x ∈ Set.Ioo (-(Real.pi / 2)) (Real.pi / 2)) :
   · have := List.all_eq_true.1 nz_ok _ ha
     simp only [decide_eq_true_eq, nzList, List.mem_cons, List.not_mem_nil, or_false] at this
     rcases this with rfl | rfl | rfl
-    · rw [cval_cosE, ← Complex.ofReal_cos]; exact_mod_cast (Real.cos_pos_of_mem_Ioo hx).ne'
+    · rw [cval_cosE, ← Complex.ofReal_cos]; exact_mod_cast hx
     · simp [cval, qK, σC_q]
     · simp [cval, qK, iK, σC_q, σC_ι]
+
+theorem hyps_tan {x : ℝ} (hx : x ∈ Set.Ioo (-(Real.pi / 2)) (Real.pi / 2)) :
+    KHypsK eTan x Lprin (cSDom x) := hyps_tan' (Real.cos_pos_of_mem_Ioo hx).ne'
 
 /-- **Path test (T-I, non-vacuity).** For `tan x`'s route output (stand-ins: the dispatch `hr`, `o.n = 0`, `q = 1`,
 and the certificate's acceptance, pinned by the `#guard`s above) on `(−π/2, π/2)` with the principal branch: the
@@ -155,5 +157,54 @@ theorem path_tan_cell (pr : Producers) (pr2 : Producers2) (p : TrigProblem) (hp 
       · push_cast
         rw [← Real.tan_pi_div_four]
         exact Real.tan_lt_tan_of_lt_of_lt_pi_div_two (by linarith) (by linarith) h2)
+
+/-- **Path test (T-X, non-vacuity).** `tan x` on `(π/2, 3π/2)` across the chart point `π` (stand-ins as
+`path_tan_cell`, with the half-line certificates on `(1, ∞)` and `(−∞, −1)`): every hypothesis of `trig_chart_cross`
+holds, and its conclusion follows. -/
+theorem path_tan_cross (pr : Producers) (pr2 : Producers2) (p : TrigProblem) (hp : toTrig eTan = some p)
+    (hq1 : p.q = 1) (rc : RepCert) (o : RepOut) (h : repOf p.et rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : routeExpr3 pr pr2 p.et = .base (.base (.direct (.ran rc o h (.integral c hc)))))
+    (ho : o.n = 0) (cp cm : RiobooCertQH) (hkp : checkRiobooQH p.et c cp = true)
+    (hkm : checkRiobooQH p.et c cm = true) (hup : cp.up = true) (hdn : cm.up = false)
+    (hbp : cp.b = 1) (hbm : cm.b = -1) :
+    let Hp := realForm c (vFnQ cp.toQ id) (uFnQ c cp.toQ id) (sFnQ c cp.toQ id)
+      (fun rs α x => -atanSum (psOfQ c cp.toQ rs α) x)
+    let Hm := realForm c (vFnQ cm.toQ id) (uFnQ c cm.toQ id) (sFnQ c cm.toQ id)
+      (fun rs α x => -atanSum (psOfQ c cm.toQ rs α) x)
+    ∃ Lp Lm, Tendsto Hp atTop (𝓝 Lp) ∧ Tendsto Hm atBot (𝓝 Lm) ∧
+      let F := fun x => if x < Real.pi then Hp (Real.tan (p.q * x / 2)) - Lp
+        else if x = Real.pi then 0 else Hm (Real.tan (p.q * x / 2)) - Lm
+      (∀ x ∈ Set.Ioo (Real.pi / 2) (3 * Real.pi / 2), HasDerivAt F (cvalL Lprin eTan x).re x) ∧
+        ∀ a ∈ Set.Ioo (Real.pi / 2) (3 * Real.pi / 2), ∀ b ∈ Set.Ioo (Real.pi / 2) (3 * Real.pi / 2),
+          ∫ x in a..b, (cvalL Lprin eTan x).re = F b - F a := by
+  have hπ := Real.pi_pos
+  have hq : ∀ x : ℝ, (p.q : ℝ) * x / 2 = x / 2 := fun x => by rw [hq1]; push_cast; ring
+  refine trig_chart_cross pr pr2 eTan p hp rc o h c hc hr ho (by rw [hq1]; norm_num) Lprin (fun x => cSDom x)
+    (by linarith : Real.pi / 2 < Real.pi) (by linarith : Real.pi < 3 * Real.pi / 2)
+    (by rw [hq]; exact Real.cos_pi_div_two) (fun x hx hne => ?_) (fun x hx => hyps_tan' ?_)
+    cp cm hkp hkm hup hdn (fun x hx => ?_) (fun x hx => ?_)
+  · rw [hq]
+    intro h0
+    obtain ⟨k, hk⟩ := Real.cos_eq_zero_iff.1 h0
+    have h1 : (k : ℝ) < 1 / 2 := by nlinarith [hx.2]
+    have h2 : (-1 / 2 : ℝ) < k := by nlinarith [hx.1]
+    have hk0 : k = 0 := by
+      have : k < 1 := by exact_mod_cast (show (k : ℝ) < 1 by linarith)
+      have : -1 < k := by exact_mod_cast (show (-1 : ℝ) < k by linarith)
+      omega
+    subst hk0
+    apply hne; push_cast at hk; linarith
+  · exact (Real.cos_neg_of_pi_div_two_lt_of_lt hx.1 (by linarith [hx.2])).ne
+  · rw [hq, hbp, hup]
+    simp only [halfLine, ite_true, Set.mem_Ioi, Rat.cast_one]
+    rw [← Real.tan_pi_div_four]
+    exact Real.tan_lt_tan_of_lt_of_lt_pi_div_two (by linarith) (by linarith [hx.2]) (by linarith [hx.1])
+  · rw [hq, hbm, hdn]
+    simp only [halfLine, Bool.false_eq_true, ite_false, Set.mem_Iio]
+    rw [← Real.tan_periodic.sub_eq (x / 2)]
+    have : ((-1 : ℚ) : ℝ) = Real.tan (-(Real.pi / 4)) := by rw [Real.tan_neg, Real.tan_pi_div_four]; norm_num
+    rw [this]
+    exact Real.tan_lt_tan_of_lt_of_lt_pi_div_two (by linarith [hx.1]) (by linarith) (by linarith [hx.2])
 
 end Risch.Analytic.A6r.TestsU4
