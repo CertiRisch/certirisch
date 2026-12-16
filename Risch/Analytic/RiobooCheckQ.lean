@@ -206,4 +206,363 @@ theorem checkRootsQ_sound {n : ℕ} (rs : RootSumX n) {d : ℚ} {rts : List (ℚ
   rw [List.toFinset_card_of_nodup hnd', List.length_map, hlen]
   exact hcard
 
+/-! ## Part 3 (Q3): the interval certificate, its checker, and the definite integral it gives -/
+
+/-- `Σₖ Re((a + b√d·i)ᵏ)·qₖ` and `Σₖ (Im/√d)((a + b√d·i)ᵏ)·qₖ`: `S(a + b√d·i, x) = A + i·√d·B′` for `S = Σ qₖ·Zᵏ`. -/
+def partAQ (d : ℚ) (qs : List (Poly ℚ)) (r : ℚ × ℚ) : Poly ℚ :=
+  ((List.range qs.length).map fun k => CompPoly.CPolynomial.C (dpow d r k).1 * qs.getD k 0).sum
+
+def partBQ (d : ℚ) (qs : List (Poly ℚ)) (r : ℚ × ℚ) : Poly ℚ :=
+  ((List.range qs.length).map fun k => CompPoly.CPolynomial.C (dpow d r k).2 * qs.getD k 0).sum
+
+/-- **D-RWQ (certificate language).** A root sum's witnesses over `ℚ(√−d)`: as R2's `RootW`, with roots in
+`ℚ(√−d)` and chains over `ℚ(√d)[x]`. -/
+structure RootWQ where
+  qs : List (Poly ℚ)
+  roots : List (ℚ × ℚ)
+  chains : List ChainWQ
+
+/-- **D-RCQ (certificate language).** R2's `RiobooCert` with the field parameter `d` (roots `a + b√d·i`, chains over
+`ℚ(√d)[x]`). -/
+structure RiobooCertQ where
+  d : ℚ
+  gen : Option ℕ
+  v : Poly ℚ × Poly ℚ
+  logs : List (Poly ℚ × Poly ℚ)
+  rootW : List RootWQ
+  l : ℚ
+  u : ℚ
+  pts : List ℚ
+  prec : ℕ
+
+/-- The polynomials (in `θ`) that must not vanish: `v`'s denominator, each log argument's numerator and denominator,
+and for each root `A² + d·B′²` (non-real) or `A` (real). -/
+def nonzeroPolysQ (d : ℚ) (v : Poly ℚ × Poly ℚ) (logs : List (Poly ℚ × Poly ℚ)) (rootW : List RootWQ) :
+    List (Poly ℚ) :=
+  [v.2] ++ logs.flatMap (fun w => [w.1, w.2]) ++
+    rootW.flatMap fun w => w.roots.map fun r =>
+      if r.2 = 0 then partAQ d w.qs r
+      else partAQ d w.qs r * partAQ d w.qs r + CompPoly.CPolynomial.C d * (partBQ d w.qs r * partBQ d w.qs r)
+
+/-- A root sum's witnesses checked against the run's root sum, at the generator `θ`. -/
+def checkRootWQ {n : ℕ} (d : ℚ) (θ : Lvl n) (rs : RootSumX n) (w : RootWQ) : Bool :=
+  w.qs.length == rs.S.natDegree + 1 &&
+    (List.range w.qs.length).all (fun k => decide (rs.S.coeff k = polyIn θ (w.qs.getD k 0))) &&
+    checkRootsQ d rs.R w.roots && w.chains.length == w.roots.length &&
+    (w.roots.zip w.chains).all fun rc => rc.1.2 == 0 ||
+      (checkChainQ d (partAQ d w.qs rc.1, 0) (0, partBQ d w.qs rc.1) rc.2).isSome
+
+/-- **D-RKQ (checker, trust base).** R2's `checkRioboo` over `ℚ(√−d)`: the generator names a represented subterm; the
+witnesses, read at the generator, equal the run's own elements; the roots and chains check; the subdivision covers
+`[l, u]` with `l < a, b < u`; on every piece no listed polynomial vanishes at the generator's real value, and the
+conditions of `e` and of the generator's expression hold. -/
+def checkRiobooQ (e : Expr) {n : ℕ} (vals : List (ℕ × Lvl n)) {T : Tower n} {f : Lvl n}
+    (c : TowerIntegralCert T f) (cert : RiobooCertQ) (a b : ℚ) : Bool :=
+  let θ := genElt vals cert.gen
+  let s := genExpr e vals cert.gen
+  checkGen e vals cert.gen &&
+  decide (c.v = polyIn θ cert.v.1 / polyIn θ cert.v.2) &&
+  c.logs.length == cert.logs.length &&
+  (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyIn θ p.2.1 / polyIn θ p.2.2)) &&
+  c.roots.length == cert.rootW.length &&
+  (c.roots.zip cert.rootW).all (fun p => checkRootWQ cert.d θ p.1 p.2) &&
+  decide (cert.l < a ∧ a < cert.u ∧ cert.l < b ∧ b < cert.u) &&
+  checkSubdiv cert.pts cert.l cert.u &&
+  (pairs cert.pts).all (fun p =>
+    let I := Inclusion.Interval.Icc (Risch.Interval.dDown p.1 cert.prec) (Risch.Interval.dUp p.2 cert.prec)
+    (nonzeroPolysQ cert.d cert.v cert.logs cert.rootW).all (fun q => noRootOn cert.prec q s p.1 p.2) &&
+    e.conditions.all (fun cd => Risch.Interval.checkRealAt cert.prec I cd) &&
+    s.conditions.all (fun cd => Risch.Interval.checkRealAt cert.prec I cd))
+
+/-! ### Lemmas for R2Q-I -/
+
+/-- The facts an accepted certificate gives, unpacked. -/
+theorem checkRiobooQ_spec {e : Expr} {n : ℕ} {vals : List (ℕ × Lvl n)} {T : Tower n} {f : Lvl n}
+    {c : TowerIntegralCert T f} {cert : RiobooCertQ} {a b : ℚ} (hk : checkRiobooQ e vals c cert a b = true) :
+    checkGen e vals cert.gen = true ∧
+    c.v = polyIn (genElt vals cert.gen) cert.v.1 / polyIn (genElt vals cert.gen) cert.v.2 ∧
+    c.logs.length = cert.logs.length ∧
+    (∀ p ∈ c.logs.zip cert.logs,
+      p.1.2 = polyIn (genElt vals cert.gen) p.2.1 / polyIn (genElt vals cert.gen) p.2.2) ∧
+    c.roots.length = cert.rootW.length ∧
+    (∀ p ∈ c.roots.zip cert.rootW, checkRootWQ cert.d (genElt vals cert.gen) p.1 p.2 = true) ∧
+    (cert.l < a ∧ a < cert.u ∧ cert.l < b ∧ b < cert.u) ∧
+    (∀ t : ℝ, (cert.l : ℝ) ≤ t → t ≤ cert.u →
+      (∀ q ∈ nonzeroPolysQ cert.d cert.v cert.logs cert.rootW, evalR q (realValAt t (genExpr e vals cert.gen)) ≠ 0) ∧
+      (∀ cd ∈ e.conditions, cd.RealHoldsAt t) ∧ ∀ cd ∈ (genExpr e vals cert.gen).conditions, cd.RealHoldsAt t) := by
+  simp only [checkRiobooQ, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true] at hk
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨hg, hv⟩, hll⟩, hlog⟩, hrl⟩, hroot⟩, hab⟩, hsub⟩, hall⟩ := hk
+  refine ⟨hg, hv, hll, hlog, hrl, hroot, hab, fun t ht1 ht2 => ?_⟩
+  simp only [checkSubdiv, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, decide_eq_true_eq] at hsub
+  obtain ⟨⟨hh, hl⟩, hs⟩ := hsub
+  have hlu : cert.l < cert.u := hab.1.trans hab.2.1
+  obtain ⟨p, hp, hp1, hp2⟩ := pairs_cover cert.pts cert.l cert.u hh hl hs t ht1 ht2 hlu
+  obtain ⟨⟨hnz, hcd⟩, hgd⟩ := hall p hp
+  exact ⟨fun q hq => noRootOn_sound (hnz q hq) hp1 hp2,
+    fun cd hcd' => Risch.Interval.checkRealAt_sound (mem_Icc_du hp1 hp2) (hcd cd hcd'),
+    fun cd hcd' => Risch.Interval.checkRealAt_sound (mem_Icc_du hp1 hp2) (hgd cd hcd')⟩
+
+/-- **The expansion over `ℚ(√−d)`.** `Σₖ qₖ(t)·(a + b√d·i)ᵏ = A(t) + i·√d·B′(t)`. -/
+theorem sum_gaussQ {d : ℚ} (hd : 0 ≤ d) (qs : List (Poly ℚ)) (r : ℚ × ℚ) (t : ℝ) :
+    ((List.range qs.length).map fun k => (evalR (qs.getD k 0) t : ℂ) * toCd d r ^ k).sum =
+      (evalR (partAQ d qs r) t : ℂ) + (evalR (partBQ d qs r) t : ℂ) * (Real.sqrt d : ℂ) * Complex.I := by
+  rw [partAQ, partBQ, evalR_sum, evalR_sum, List.map_map, List.map_map, list_range_sum, list_range_sum'
+    (R := ℝ), list_range_sum' (R := ℝ)]
+  push_cast
+  rw [Finset.sum_mul, Finset.sum_mul, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  simp only [Function.comp_apply, evalR_C_mul]
+  rw [← toCd_dpow hd]
+  simp only [toCd]
+  push_cast; ring
+
+theorem dpow_real (d a : ℚ) (k : ℕ) : (dpow d (a, 0) k).2 = 0 := by
+  induction k with
+  | zero => rfl
+  | succ k ih => simp [dpow, dmul, ih]
+
+theorem partBQ_real (d : ℚ) (qs : List (Poly ℚ)) (a : ℚ) (t : ℝ) : evalR (partBQ d qs (a, 0)) t = 0 := by
+  rw [partBQ, evalR_sum, List.map_map]
+  refine List.sum_eq_zero fun x hx => ?_
+  simp only [List.mem_map, List.mem_range, Function.comp_apply] at hx
+  obtain ⟨k, -, rfl⟩ := hx
+  rw [evalR_C_mul, dpow_real]; simp
+
+theorem mem_nonzeroQ_v (d : ℚ) (v : Poly ℚ × Poly ℚ) (logs : List (Poly ℚ × Poly ℚ)) (rootW : List RootWQ) :
+    v.2 ∈ nonzeroPolysQ d v logs rootW := by simp [nonzeroPolysQ]
+
+theorem mem_nonzeroQ_log {d : ℚ} {v : Poly ℚ × Poly ℚ} {logs : List (Poly ℚ × Poly ℚ)} {rootW : List RootWQ}
+    {w : Poly ℚ × Poly ℚ} (hw : w ∈ logs) :
+    w.1 ∈ nonzeroPolysQ d v logs rootW ∧ w.2 ∈ nonzeroPolysQ d v logs rootW := by
+  constructor <;>
+  · simp only [nonzeroPolysQ, List.mem_append, List.mem_flatMap]
+    exact Or.inl (Or.inr ⟨w, hw, by simp⟩)
+
+theorem mem_nonzeroQ_root {d : ℚ} {v : Poly ℚ × Poly ℚ} {logs : List (Poly ℚ × Poly ℚ)} {rootW : List RootWQ}
+    {w : RootWQ} (hw : w ∈ rootW) {r : ℚ × ℚ} (hr : r ∈ w.roots) :
+    (if r.2 = 0 then partAQ d w.qs r
+      else partAQ d w.qs r * partAQ d w.qs r + CompPoly.CPolynomial.C d * (partBQ d w.qs r * partBQ d w.qs r)) ∈
+      nonzeroPolysQ d v logs rootW := by
+  simp only [nonzeroPolysQ, List.mem_append, List.mem_flatMap, List.mem_map]
+  exact Or.inr ⟨w, hw, r, hr, rfl⟩
+
+/-- `S(α) = A + i·√d·B′` is nonzero where the certificate's polynomial for `α` is. -/
+theorem sval_ne_zero {d : ℚ} (hd : 0 < d) {qs : List (Poly ℚ)} {r : ℚ × ℚ} {x : ℝ}
+    (h : evalR (if r.2 = 0 then partAQ d qs r
+      else partAQ d qs r * partAQ d qs r + CompPoly.CPolynomial.C d * (partBQ d qs r * partBQ d qs r)) x ≠ 0) :
+    (evalR (partAQ d qs r) x : ℂ) + (evalR (partBQ d qs r) x : ℂ) * (Real.sqrt d : ℂ) * Complex.I ≠ 0 := by
+  intro h0
+  have h1 := congrArg Complex.re h0
+  have h2 := congrArg Complex.im h0
+  simp at h1 h2
+  have hs : (0 : ℝ) < Real.sqrt d := Real.sqrt_pos.2 (by exact_mod_cast hd)
+  have hB : evalR (partBQ d qs r) x = 0 := by
+    rcases h2 with h2 | h2
+    · exact h2
+    · exact absurd h2 hs.ne'
+  split_ifs at h with hr0
+  · exact h h1
+  · apply h
+    simp only [evalR, map_add, map_mul, Polynomial.eval_add, Polynomial.eval_mul, toR_C, Polynomial.eval_C] at h ⊢
+    simp only [evalR] at h1 hB
+    rw [h1, hB]; ring
+
+/-- The representative of `v`. -/
+noncomputable def vFnQ (cert : RiobooCertQ) (g : ℝ → ℝ) (t : ℝ) : ℂ :=
+  ((evalR cert.v.1 (g t) / evalR cert.v.2 (g t) : ℝ) : ℂ)
+
+open Classical in
+noncomputable def uFnQ {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCertQ)
+    (g : ℝ → ℝ) (u : Lvl n) (t : ℝ) : ℂ :=
+  match (c.logs.zip cert.logs).find? (fun p => decide (p.1.2 = u)) with
+  | some p => ((evalR p.2.1 (g t) / evalR p.2.2 (g t) : ℝ) : ℂ)
+  | none => 0
+
+open Classical in
+noncomputable def rootWOfQ {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCertQ)
+    (rs : RootSumX n) : Option RootWQ :=
+  ((c.roots.zip cert.rootW).find? (fun p => decide (p.1 = rs))).map (·.2)
+
+noncomputable def sFnQ {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCertQ)
+    (g : ℝ → ℝ) (rs : RootSumX n) (α : ℂ) (t : ℝ) : ℂ :=
+  match rootWOfQ c cert rs with
+  | some w => ((List.range w.qs.length).map fun k => (evalR (w.qs.getD k 0) (g t) : ℂ) * α ^ k).sum
+  | none => 0
+
+open Classical in
+/-- The chain's arctangent arguments for `α` (looked up), as real polynomials (`√d` read in `ℝ`). -/
+noncomputable def psOfQ {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCertQ)
+    (rs : RootSumX n) (α : ℂ) : List ℝ[X] :=
+  match rootWOfQ c cert rs with
+  | some w =>
+    match (w.roots.zip w.chains).find? (fun rc => decide (toCd cert.d rc.1 = α)) with
+    | some rc =>
+      ((checkChainQ cert.d (partAQ cert.d w.qs rc.1, 0) (0, partBQ cert.d w.qs rc.1) rc.2).getD []).map
+        (toRd cert.d)
+    | none => []
+  | none => []
+
+/-- **R2Q-I (the definite integral, checked, over `ℚ(√−d)`).** If `integrateExpr e` answers `integral` with
+certificate `c` and the Rioboo certificate over `ℚ(√−d)` is accepted for `a`, `b`, then `∫_a^b realValAt · e` is the
+real form with Rioboo's arguments `θ_α = −Σ arctan P(g t)` (`P` over `ℚ(√d)`, read in `ℝ[X]`), all read off the
+certificate: a closed form. -/
+theorem integrateExpr_definiteQ (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (cert : RiobooCertQ) (a b : ℚ)
+    (hk : checkRiobooQ e o.vals c cert a b = true) :
+    ∫ x in (a : ℝ)..b, realValAt x e =
+      realForm c (vFnQ cert (gFn e o.vals cert.gen)) (uFnQ c cert (gFn e o.vals cert.gen))
+          (sFnQ c cert (gFn e o.vals cert.gen)) (fun rs α x => -atanSum (psOfQ c cert rs α) (gFn e o.vals cert.gen x)) b -
+        realForm c (vFnQ cert (gFn e o.vals cert.gen)) (uFnQ c cert (gFn e o.vals cert.gen))
+          (sFnQ c cert (gFn e o.vals cert.gen)) (fun rs α x => -atanSum (psOfQ c cert rs α) (gFn e o.vals cert.gen x)) a := by
+  classical
+  obtain ⟨hgen, hv, hll, hlog, hrl, hroot, ⟨hla, hau, hlb, hbu⟩, hJ⟩ := checkRiobooQ_spec hk
+  set g := gFn e o.vals cert.gen with hgdef
+  set θ := genElt o.vals cert.gen with hθdef
+  set d := cert.d with hddef
+  set J : Set ℝ := Set.Ioo (cert.l : ℝ) cert.u with hJdef
+  have hcond : ∀ s ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt s := fun s hs => (hJ s hs.1.le hs.2.le).2.1
+  have hcondg : ∀ s ∈ J, ∀ cd ∈ (genExpr e o.vals cert.gen).conditions, cd.RealHoldsAt s :=
+    fun s hs => (hJ s hs.1.le hs.2.le).2.2
+  have hnz : ∀ s ∈ J, ∀ q ∈ nonzeroPolysQ d cert.v cert.logs cert.rootW, evalR q (g s) ≠ 0 :=
+    fun s hs => (hJ s hs.1.le hs.2.le).1
+  choose φ hφ using fun s (hs : s ∈ J) => (integral_germ_real e rc o h c hc hr s (hcond s hs)).2.1
+  have hGex : ∀ s (hs : s ∈ J), ∃ G : ℂ → ℂ, ∃ hG : AnalyticAt ℂ G s,
+      φ s hs θ = mk (s : ℂ) G hG.meromorphicAt ∧ ∀ᶠ t : ℝ in 𝓝 s, G t = (g t : ℂ) := fun s hs =>
+    gen_germ hgen (hcond s hs) (hcondg s hs) (φ s hs) (hφ s hs).1
+  choose G hG hθ hGg using hGex
+  have hGs : ∀ s (hs : s ∈ J), G s hs s = (g s : ℂ) := fun s hs => (hGg s hs).self_of_nhds
+  have hgc : ContinuousOn g J := fun s hs => by
+    have hc : ContinuousAt (fun t : ℝ => (G s hs t).re) s :=
+      Complex.continuous_re.continuousAt.comp ((hG s hs).continuousAt.comp Complex.continuous_ofReal.continuousAt)
+    refine (hc.congr ?_).continuousWithinAt
+    filter_upwards [hGg s hs] with t ht
+    rw [ht]; simp
+  have hW : ∀ rs ∈ c.roots, ∃ w, rootWOfQ c cert rs = some w ∧ w ∈ cert.rootW ∧ checkRootWQ d θ rs w = true := by
+    intro rs hrs
+    obtain ⟨p, hfind, hp, hp1⟩ := find_zip c.roots cert.rootW hrl (fun r => r = rs) hrs rfl
+    refine ⟨p.2, by simp [rootWOfQ, hfind], (List.of_mem_zip hp).2, ?_⟩
+    have := hroot p hp
+    rwa [hp1] at this
+  have hRW : ∀ {rs : RootSumX o.n} {w : RootWQ}, checkRootWQ d θ rs w = true →
+      w.qs.length = rs.S.natDegree + 1 ∧ (∀ k < w.qs.length, rs.S.coeff k = polyIn θ (w.qs.getD k 0)) ∧
+      checkRootsQ d rs.R w.roots = true ∧ w.chains.length = w.roots.length ∧
+      ∀ rc ∈ w.roots.zip w.chains, rc.1.2 = 0 ∨
+        (checkChainQ d (partAQ d w.qs rc.1, 0) (0, partBQ d w.qs rc.1) rc.2).isSome := by
+    intro rs w hw
+    simp only [checkRootWQ, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, decide_eq_true_eq,
+      List.mem_range, Bool.or_eq_true] at hw
+    obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := hw
+    exact ⟨h1, h2, h3, h4, h5⟩
+  let Af : RootSumX o.n → ℂ → ℝ[X] := fun rs α =>
+    match rootWOfQ c cert rs with
+    | some w => match (w.roots.zip w.chains).find? (fun rc => decide (toCd d rc.1 = α)) with
+      | some rc => toRd d (partAQ d w.qs rc.1, 0)
+      | none => 0
+    | none => 0
+  let Bf : RootSumX o.n → ℂ → ℝ[X] := fun rs α =>
+    match rootWOfQ c cert rs with
+    | some w => match (w.roots.zip w.chains).find? (fun rc => decide (toCd d rc.1 = α)) with
+      | some rc => toRd d (0, partBQ d w.qs rc.1)
+      | none => 0
+    | none => 0
+  have hSab : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, 0 < d ∧ ∃ w r, rootWOfQ c cert rs = some w ∧ w ∈ cert.rootW ∧
+      r ∈ w.roots ∧ toCd d r = α ∧ ∀ s : ℝ, sFnQ c cert g rs α s =
+        (evalR (partAQ d w.qs r) (g s) : ℂ) + (evalR (partBQ d w.qs r) (g s) : ℂ) * (Real.sqrt d : ℂ) * Complex.I := by
+    intro rs hrs α hα
+    obtain ⟨w, hw, hwm, hck⟩ := hW rs hrs
+    obtain ⟨-, -, hroots, -, -⟩ := hRW hck
+    obtain ⟨hd, heq⟩ := checkRootsQ_sound rs hroots
+    rw [heq] at hα
+    simp only [List.mem_toFinset, List.mem_map] at hα
+    obtain ⟨r, hr, rfl⟩ := hα
+    exact ⟨hd, w, r, hw, hwm, hr, rfl, fun s => by simp only [sFnQ, hw]; exact sum_gaussQ hd.le w.qs r (g s)⟩
+  have hV : RealRep (J \ ∅) (fun s hs => φ s hs.1 c.v) (vFnQ cert g) := by
+    intro t ht
+    have htJ : t ∈ J := Set.sdiff_subset ht
+    have h2 : evalC cert.v.2 (G t htJ t) ≠ 0 := by
+      rw [hGs, evalC_ofReal]; exact_mod_cast hnz t htJ _ (mem_nonzeroQ_v _ _ _ _)
+    obtain ⟨hga, eg⟩ := quot_germ (φ t htJ) (hG t htJ) (hθ t htJ) cert.v.1 cert.v.2 h2
+    refine ⟨_, hga, by rw [hv]; exact eg, ?_⟩
+    filter_upwards [hGg t htJ] with s hs
+    simp only [vFnQ, hs, evalC_ofReal]; push_cast; rfl
+  have hlogW : ∀ cu ∈ c.logs, ∃ w, (c.logs.zip cert.logs).find? (fun p => decide (p.1.2 = cu.2)) = some w ∧
+      w.2 ∈ cert.logs ∧ cu.2 = polyIn θ w.2.1 / polyIn θ w.2.2 := by
+    intro cu hcu
+    obtain ⟨p, hfind, hp, hp1⟩ := find_zip c.logs cert.logs hll (fun cu' => cu'.2 = cu.2) hcu rfl
+    exact ⟨p, hfind, (List.of_mem_zip hp).2, by rw [← hp1]; exact hlog p hp⟩
+  have hU : ∀ cu ∈ c.logs, RealRep (J \ ∅) (fun s hs => φ s hs.1 cu.2) (uFnQ c cert g cu.2) := by
+    intro cu hcu t ht
+    have htJ : t ∈ J := Set.sdiff_subset ht
+    obtain ⟨w, hfind, hwm, hw⟩ := hlogW cu hcu
+    have h2 : evalC w.2.2 (G t htJ t) ≠ 0 := by
+      rw [hGs, evalC_ofReal]; exact_mod_cast hnz t htJ _ (mem_nonzeroQ_log hwm).2
+    obtain ⟨hga, eg⟩ := quot_germ (φ t htJ) (hG t htJ) (hθ t htJ) w.2.1 w.2.2 h2
+    refine ⟨_, hga, by rw [hw]; exact eg, ?_⟩
+    filter_upwards [hGg t htJ] with s hs
+    simp only [uFnQ, hfind, hs, evalC_ofReal]; push_cast; rfl
+  have hU0 : ∀ cu ∈ c.logs, ∀ s ∈ J \ ∅, uFnQ c cert g cu.2 s ≠ 0 := by
+    intro cu hcu s hs
+    have hsJ : s ∈ J := Set.sdiff_subset hs
+    obtain ⟨w, hfind, hwm, -⟩ := hlogW cu hcu
+    simp only [uFnQ, hfind]
+    exact_mod_cast div_ne_zero (hnz s hsJ _ (mem_nonzeroQ_log hwm).1) (hnz s hsJ _ (mem_nonzeroQ_log hwm).2)
+  have hS : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs,
+      RealRep (J \ ∅) (fun s hs => rootArg (s : ℂ) (φ s hs.1) rs α) (sFnQ c cert g rs α) := by
+    intro rs hrs α _ t ht
+    have htJ : t ∈ J := Set.sdiff_subset ht
+    obtain ⟨w, hw, -, hck⟩ := hW rs hrs
+    obtain ⟨hlen, hcoef, -, -, -⟩ := hRW hck
+    have hA : ∀ k, AnalyticAt ℂ (fun z => evalC (w.qs.getD k 0) (G t htJ z) * α ^ k) (t : ℂ) := fun k =>
+      (((Polynomial.differentiable _).analyticAt _).comp (hG t htJ)).mul analyticAt_const
+    have hSA : AnalyticAt ℂ (fun z => ∑ k ∈ Finset.range w.qs.length, evalC (w.qs.getD k 0) (G t htJ z) * α ^ k)
+        (t : ℂ) := Finset.analyticAt_fun_sum _ fun k _ => hA k
+    refine ⟨_, hSA, ?_, ?_⟩
+    · show rootArg (t : ℂ) (φ t htJ) rs α = _
+      rw [rootArg_coeffs, ← hlen, ← mk_finset_sum _ _ hA hSA]
+      refine Finset.sum_congr rfl fun k hk => ?_
+      rw [hcoef k (Finset.mem_range.1 hk)]
+      obtain ⟨hga, hge⟩ := polyIn_germ (φ t htJ) (hG t htJ) (hθ t htJ) (w.qs.getD k 0)
+      rw [hge, ← map_pow]
+      show _ = mk (t : ℂ) _ ((hA k).meromorphicAt)
+      rw [show algebraMap ℂ (M (t : ℂ)) (α ^ k) = mk (t : ℂ) (fun _ => α ^ k) (MeromorphicAt.const _ _) from rfl,
+        mk_mul]
+      rfl
+    · filter_upwards [hGg t htJ] with s hs
+      simp only [sFnQ, hw, list_range_sum, hs, evalC_ofReal]
+  have hS0 : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s ∈ J \ ∅, sFnQ c cert g rs α s ≠ 0 := by
+    intro rs hrs α hα s hs
+    have hsJ : s ∈ J := Set.sdiff_subset hs
+    obtain ⟨hd, w, r, -, hwm, hr, -, hSe⟩ := hSab rs hrs α hα
+    rw [hSe]
+    exact sval_ne_zero hd (hnz s hsJ _ (mem_nonzeroQ_root hwm hr))
+  have hch : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 →
+      RiobooChain (Af rs α) (Bf rs α) (psOfQ c cert rs α) ∧
+        ∀ s ∈ J \ ∅, sFnQ c cert g rs α s =
+          (((Af rs α).eval (g s) : ℝ) : ℂ) + (((Bf rs α).eval (g s) : ℝ) : ℂ) * Complex.I := by
+    intro rs hrs α hα him
+    obtain ⟨hd, w, r, hw, -, hr, hrα, hSe⟩ := hSab rs hrs α hα
+    obtain ⟨w', hw', -, hck⟩ := hW rs hrs
+    rw [hw] at hw'; cases hw'
+    obtain ⟨-, -, -, hcl, hchains⟩ := hRW hck
+    obtain ⟨rc, hfind, hrc, hrc1⟩ := find_zip w.roots w.chains hcl.symm (fun r' => toCd d r' = α) hr hrα
+    have hrc1' : rc.1 = r := toCd_injective hd (hrc1.trans hrα.symm)
+    rcases hchains rc hrc with h0 | hsome
+    · exfalso; apply him; rw [← hrα, ← hrc1', toCd]; simp [h0]
+    obtain ⟨Ps', hPs'⟩ := Option.isSome_iff_exists.1 hsome
+    have hA : Af rs α = toRd d (partAQ d w.qs rc.1, 0) := by simp only [Af, hw, hfind]
+    have hB : Bf rs α = toRd d (0, partBQ d w.qs rc.1) := by simp only [Bf, hw, hfind]
+    have hP : psOfQ c cert rs α = Ps'.map (toRd d) := by
+      simp only [psOfQ, ← hddef, hw, hfind, hPs', Option.getD_some]
+    refine ⟨by rw [hA, hB, hP]; exact checkChainQ_sound hd.le hPs', fun s _ => ?_⟩
+    rw [hSe s, hA, hB, hrc1']
+    simp only [toRd, map_zero, mul_zero, add_zero, zero_add, Polynomial.eval_mul, Polynomial.eval_C]
+    simp only [evalR]
+    push_cast; ring
+  exact realForm_rioboo_integral_comp e rc o h c hc hr J isOpen_Ioo isPreconnected_Ioo hcond φ
+    (fun s hs => (hφ s hs).1) (fun s hs => (hφ s hs).2) ∅ (by simp) (vFnQ cert g) (uFnQ c cert g) (sFnQ c cert g)
+    hV hU hS hU0 hS0 Af Bf (psOfQ c cert) g hgc hch (a := a) (b := b)
+    ⟨⟨by exact_mod_cast hla, by exact_mod_cast hau⟩, id⟩ ⟨⟨by exact_mod_cast hlb, by exact_mod_cast hbu⟩, id⟩
+    (by simp)
+
 end Risch.Analytic.A6r
