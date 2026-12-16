@@ -12,7 +12,8 @@ Honest inputs accepted:
 R-log-511, -513, -514 (roots outside `ℚ(i)`) are accepted by `checkRiobooQ` in the corpus measurement
 (`notes/research/analytic-model/adr69/r2q/`).
 
-Forgeries refused (each near an honest certificate): `d ≤ 0`; a root listed twice; a non-root; the flagship's roots
+Forgeries refused (each near an honest certificate): `d ≤ 0`, including real roots of `z² − 1/8` disguised as
+`(0, ±1)` with `d = −1/8` (`forgeNeg`: every other check passes); a root listed twice; a non-root; the flagship's roots
 read with `d = 1` (not in `ℚ(i)`); a chain correct over `ℚ` but placed in the wrong `√d` component; a divisor with
 nonzero pair but zero image (`d = 4`, `2 − √4`); a positivity witness with `c = 0` for `x²` (which vanishes at `0`);
 a negative weight for `1 − x²`; an identity off in one coefficient; a condition witness for the wrong polynomial;
@@ -91,12 +92,37 @@ def certCos : RiobooCertQL where
 -- a whole-line certificate for a tower answer: the generator is `x`, the witnesses (in `eˣ`) do not match
 #guard !chkQL e81 { certCos with d := 1, rootW := [rw81], nzW := [], condW := [] }
 
+
+/-! ## A chain step (Bronstein's `LogToAtan` chain from R2's tests, lifted to `ℚ(√1)[x]`) -/
+
+def Aq : Q := X' ^ 3 - c' 3 * X'
+def Bq : Q := X' ^ 2 - c' 2
+def P1q : Q := c' (1/2) * X' ^ 5 - c' (3/2) * X' ^ 3 + c' (1/2) * X'
+def lift (p : Q) : QPoly := (p, 0)
+def chPQ : ChainWQ := .step (lift (c' (1/2) * X')) (lift (c' (1/2) * X' ^ 2 - c' (1/2))) (lift 1) (lift P1q)
+  (lift Aq) (lift Bq) (.step (lift (c' 2)) (lift (c' 2 * X')) (lift 1) (lift (X' ^ 3))
+    (lift (c' (1/2) * X' ^ 2 - c' (1/2))) (lift (c' (1/2) * X')) (.div (lift X')))
+
+#guard (checkChainQ 1 (lift Aq) (lift Bq) chPQ).isSome
+-- `G = 0`
+#guard (checkChainQ 1 (lift Aq) (lift Bq) (.step (lift (c' (1/2) * X')) (lift (c' (1/2) * X' ^ 2 - c' (1/2)))
+  (lift 0) (lift P1q) (lift Aq) (lift Bq) (.step (lift (c' 2)) (lift (c' 2 * X')) (lift 1) (lift (X' ^ 3))
+    (lift (c' (1/2) * X' ^ 2 - c' (1/2))) (lift (c' (1/2) * X')) (.div (lift X'))))).isNone
+-- the step's Bézout identity broken (`C` off by a sign)
+#guard (checkChainQ 1 (lift Aq) (lift Bq) (.step (lift (-(c' (1/2) * X'))) (lift (c' (1/2) * X' ^ 2 - c' (1/2)))
+  (lift 1) (lift P1q) (lift Aq) (lift Bq) (.step (lift (c' 2)) (lift (c' 2 * X')) (lift 1) (lift (X' ^ 3))
+    (lift (c' (1/2) * X' ^ 2 - c' (1/2))) (lift (c' (1/2) * X')) (.div (lift X'))))).isNone
+
 /-! ## Unit forgeries of the checkers' trust points -/
 
 -- a divisor whose pair is nonzero but whose image is `0` (`d = 4`: `2 − √4`); the identity `A = P·B` holds with
 -- `A = P = 0`; only the norm check refuses it (R2Q-C's `B ≠ 0`)
 #guard (checkChainQ 4 (0, 0) (c' 2, c' (-1)) (.div (0, 0))).isNone
 #guard (checkChainQ 3 (0, 0) (c' 2, c' (-1)) (.div (0, 0))).isSome
+-- a step with `A = B = G = 0` and an honest inner chain: every identity holds, but `RiobooChain 0 0 _` is false
+-- (R1's `no_chain_zero`); only the step's norm check refuses it
+#guard (checkChainQ 1 (0, 0) (0, 0) (.step (lift (c' 1)) (lift (c' 1)) (0, 0) (0, 0) (0, 0) (0, 0)
+  (.div (lift (c' 1))))).isNone
 -- `x²` with `c = 0` (it vanishes at `0`)
 #guard !checkPos (X' * X') ⟨0, [(1, X')]⟩
 -- `1 − x²` with a negative weight (it is negative at `2`)
@@ -109,6 +135,31 @@ def certCos : RiobooCertQL where
 -- a `logArg` condition needs a positive witness, not a negated one
 #guard !checkCondL (.logArg (.add (.mul .x .x) (.rat 1))) ⟨true, ⟨1, [(1, X')]⟩⟩
 #guard checkCondL (.logArg (.add (.mul .x .x) (.rat 1))) ⟨false, ⟨1, [(1, X')]⟩⟩
+
+
+/-! ## A forgery against `0 < d`: real roots disguised as non-real -/
+
+def eNeg : Expr := .inv (.add (.zpow .x 2) (.rat (-2)))
+
+/-- The run's `R = z² − 1/8` has the real roots `±1/(2√2)`; with `d = −1/8` the pairs `(0, ±1)` satisfy the root
+check (`(√d·i)² = −d = 1/8`), and `div` chains and the interval checks on `[3, 4]` pass (`A² + d·B′²` vanishes only
+at `±|c|/(2√2)`). Only `0 < d` refuses it; without it the chains' real images would divide by `√(−1/8) = 0`. -/
+def forgeNeg (d : ℚ) : Bool :=
+  match integrateExpr eNeg with
+  | .ran _ o _ (.integral c _) =>
+    match c.roots with
+    | [rs] =>
+      let qs := ((List.range (rs.S.natDegree + 1)).map fun k => quotN o.n (rs.S.coeff k)).filterMap id
+      let qs := qs.map fun qd => CompPoly.CPolynomial.C (1 / qd.2.coeff 0) * qd.1
+      let ch (r : ℚ × ℚ) : ChainWQ :=
+        .div (0, CompPoly.CPolynomial.C (1 / (d * (partBQ d qs r).coeff 0)) * partAQ d qs r)
+      let cert : RiobooCertQ := ⟨d, none, (0, 1), [], [⟨qs, [(0, 1), (0, -1)], [ch (0, 1), ch (0, -1)]⟩],
+        3, 4, ptsN 3 4 16, 30⟩
+      checkRiobooQ eNeg o.vals c cert (7/2) (15/4)
+    | _ => false
+  | _ => false
+
+#guard !forgeNeg (-1/8)
 
 /-! ## The untrusted producer -/
 

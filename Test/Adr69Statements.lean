@@ -1200,10 +1200,10 @@ example (e : Expr) (n : ℕ) (vals : List (ℕ × Lvl n)) (T : Tower n) (f : Lvl
       (pairs cert.pts).all (fun p =>
         (nonzeroPolysQ cert.d cert.v cert.logs cert.rootW).all
           (fun q => noRootOn cert.prec q (genExpr e vals cert.gen) p.1 p.2) &&
-        e.conditions.all (fun cd => checkRealAt cert.prec
-          (Inclusion.Interval.Icc (dDown p.1 cert.prec) (dUp p.2 cert.prec)) cd) &&
-        (genExpr e vals cert.gen).conditions.all (fun cd => checkRealAt cert.prec
-          (Inclusion.Interval.Icc (dDown p.1 cert.prec) (dUp p.2 cert.prec)) cd))) := rfl
+        e.conditions.all (fun cd =>
+          checkRealAt cert.prec (Inclusion.Interval.Icc (dDown p.1 cert.prec) (dUp p.2 cert.prec)) cd) &&
+        (genExpr e vals cert.gen).conditions.all (fun cd =>
+          checkRealAt cert.prec (Inclusion.Interval.Icc (dDown p.1 cert.prec) (dUp p.2 cert.prec)) cd))) := rfl
 
 -- D-PW, D-PC, D-NW: `checkPos`, `checkNz`
 example (p : Poly ℚ) (w : PosW) : checkPos p w =
