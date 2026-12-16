@@ -2450,3 +2450,192 @@ rule 1,190.
 > R2-H checker signed off (shiftP, wsos, checkPosH, halfLine, checkNzH, checkCondH, RiobooCertQH, checkRiobooQH, as in
 > §23.8). Run the gate (it re-runs the statement check with the F2′ pins), tell the main session when it lands, then
 > start R2-K.
+
+### 23.9 R2-K: build log and the checker diff for sign-off (2026-12-16)
+
+**Built** (branch `adr69-r2k`, on `adr69-r2h`), proved, axioms `propext`, `Classical.choice`, `Quot.sound` only:
+- `Risch/Analytic/RiobooCheckK.lean` (765 lines), the new trust base. The field layer: `smul`, `kmul`, `kpow`,
+  `kEval`, D-NS `nonSq`, D-KC `toS`/`toCK`. Then `checkRootsK`, `partAK`, `partBK`, `RootWK`, `checkRootWK`,
+  `nonzeroPolysK`, and the certificates `RiobooCertK`/`KL`/`KH` with their checkers `checkRiobooK`/`KL`/`KH`.
+  - Lemmas: `nonSq_irrational`; `toCK_injective`; **R2K-R `checkRootsK_sound`**; `sum_gaussK` (`Σ qₖ(t)·αᵏ = A(t) +
+    i·B(t)`); `evalR_qnorm`; `svalK_ne_zero`.
+  - The data and core (`definiteK_data`, `definiteK_core`): R2-Q's, with the new reading.
+  - Headlines: **R2K-I `integrateExpr_definiteK`**, **R2K-L `integrateExpr_lineK`**, **R2K-H `integrateExpr_halfK`**.
+- `Risch/Analytic/RiobooProduceK.lean`, untrusted: `produceKL`, `checkedKL`. Roots of linear and quadratic `R`, and
+  of `a(z⁴ + κ)` with `κ = μ⁴` or `4μ⁴`; `div` chains for constant `B`; positivity for constants, definite
+  quadratics, and even polynomials with nonnegative coefficients.
+- Reused unchanged: R2-Q's `checkChainQ` (chains on `(A, B)` directly), `vFnQ`/`uFnQ` (through `RiobooCertK.vq`, which
+  carries only `v` and the logs), R2-Q's and R2-H's domain checks. R2-Q is untouched (K1 (a)).
+
+**The checker (verbatim, the diff for sign-off; 127 lines).**
+```lean
+abbrev KE := (ℚ × ℚ) × (ℚ × ℚ)
+
+def smul (d : ℚ) (u v : ℚ × ℚ) : ℚ × ℚ := (u.1 * v.1 + d * (u.2 * v.2), u.1 * v.2 + u.2 * v.1)
+
+def kmul (d : ℚ) (u v : KE) : KE := (smul d u.1 v.1 - smul d u.2 v.2, smul d u.1 v.2 + smul d u.2 v.1)
+
+def kpow (d : ℚ) (u : KE) : ℕ → KE
+  | 0 => ((1, 0), (0, 0))
+  | k + 1 => kmul d (kpow d u k) u
+
+def kEval (d : ℚ) (R : Poly ℚ) (u : KE) : KE :=
+  ((List.range (R.natDegree + 1)).map fun k => (R.coeff k • (kpow d u k).1, R.coeff k • (kpow d u k).2)).sum
+
+def nonSq (d : ℚ) : Bool := decide (0 < d) && !decide (Rat.sqrt d * Rat.sqrt d = d)
+
+noncomputable def toS (d : ℚ) (u : ℚ × ℚ) : ℝ := u.1 + u.2 * Real.sqrt d
+
+noncomputable def toCK (d : ℚ) (u : KE) : ℂ := (toS d u.1 : ℂ) + (toS d u.2 : ℂ) * Complex.I
+
+def checkRootsK (d : ℚ) (R : Poly ℚ) (rts : List KE) : Bool :=
+  nonSq d && decide rts.Nodup && rts.length == R.natDegree && rts.all fun u => kEval d R u == ((0, 0), (0, 0))
+
+def partAK (d : ℚ) (qs : List (Poly ℚ)) (r : KE) : QPoly :=
+  ((List.range qs.length).map fun k =>
+    (CompPoly.CPolynomial.C (kpow d r k).1.1 * qs.getD k 0, CompPoly.CPolynomial.C (kpow d r k).1.2 * qs.getD k 0)).sum
+
+def partBK (d : ℚ) (qs : List (Poly ℚ)) (r : KE) : QPoly :=
+  ((List.range qs.length).map fun k =>
+    (CompPoly.CPolynomial.C (kpow d r k).2.1 * qs.getD k 0, CompPoly.CPolynomial.C (kpow d r k).2.2 * qs.getD k 0)).sum
+
+structure RootWK where
+  qs : List (Poly ℚ)
+  roots : List KE
+  chains : List ChainWQ
+
+def checkRootWK {n : ℕ} (d : ℚ) (θ : Lvl n) (rs : RootSumX n) (w : RootWK) : Bool :=
+  w.qs.length == rs.S.natDegree + 1 &&
+    (List.range w.qs.length).all (fun k => decide (rs.S.coeff k = polyIn θ (w.qs.getD k 0))) &&
+    checkRootsK d rs.R w.roots && w.chains.length == w.roots.length &&
+    (w.roots.zip w.chains).all fun rc => rc.1.2 == (0, 0) ||
+      (checkChainQ d (partAK d w.qs rc.1) (partBK d w.qs rc.1) rc.2).isSome
+
+def nonzeroPolysK (d : ℚ) (v : Poly ℚ × Poly ℚ) (logs : List (Poly ℚ × Poly ℚ)) (rootW : List RootWK) :
+    List (Poly ℚ) :=
+  [v.2] ++ logs.flatMap (fun w => [w.1, w.2]) ++
+    rootW.flatMap fun w => w.roots.map fun r =>
+      if r.2 = (0, 0) then qnorm d (partAK d w.qs r)
+      else qnorm d (qmul d (partAK d w.qs r) (partAK d w.qs r) + qmul d (partBK d w.qs r) (partBK d w.qs r))
+
+structure RiobooCertK where
+  d : ℚ
+  gen : Option ℕ
+  v : Poly ℚ × Poly ℚ
+  logs : List (Poly ℚ × Poly ℚ)
+  rootW : List RootWK
+  l : ℚ
+  u : ℚ
+  pts : List ℚ
+  prec : ℕ
+
+abbrev RiobooCertK.vq (cert : RiobooCertK) : RiobooCertQ :=
+  ⟨cert.d, cert.gen, cert.v, cert.logs, [], cert.l, cert.u, cert.pts, cert.prec⟩
+
+def checkRiobooK (e : Expr) {n : ℕ} (vals : List (ℕ × Lvl n)) {T : Tower n} {f : Lvl n}
+    (c : TowerIntegralCert T f) (cert : RiobooCertK) (a b : ℚ) : Bool :=
+  let θ := genElt vals cert.gen
+  let s := genExpr e vals cert.gen
+  checkGen e vals cert.gen &&
+  decide (c.v = polyIn θ cert.v.1 / polyIn θ cert.v.2) &&
+  c.logs.length == cert.logs.length &&
+  (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyIn θ p.2.1 / polyIn θ p.2.2)) &&
+  c.roots.length == cert.rootW.length &&
+  (c.roots.zip cert.rootW).all (fun p => checkRootWK cert.d θ p.1 p.2) &&
+  decide (cert.l < a ∧ a < cert.u ∧ cert.l < b ∧ b < cert.u) &&
+  checkSubdiv cert.pts cert.l cert.u &&
+  (pairs cert.pts).all (fun p =>
+    let I := Inclusion.Interval.Icc (Risch.Interval.dDown p.1 cert.prec) (Risch.Interval.dUp p.2 cert.prec)
+    (nonzeroPolysK cert.d cert.v cert.logs cert.rootW).all (fun q => noRootOn cert.prec q s p.1 p.2) &&
+    e.conditions.all (fun cd => Risch.Interval.checkRealAt cert.prec I cd) &&
+    s.conditions.all (fun cd => Risch.Interval.checkRealAt cert.prec I cd))
+
+structure RiobooCertKL where
+  d : ℚ
+  v : Poly ℚ × Poly ℚ
+  logs : List (Poly ℚ × Poly ℚ)
+  rootW : List RootWK
+  nzW : List NzW
+  condW : List NzW
+
+def RiobooCertKL.toK (cert : RiobooCertKL) : RiobooCertK := ⟨cert.d, none, cert.v, cert.logs, cert.rootW, 0, 0, [], 0⟩
+
+def checkRiobooKL (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCertKL) :
+    Bool :=
+  let θ := Lvl.x n
+  let nz := nonzeroPolysK cert.d cert.v cert.logs cert.rootW
+  decide (c.v = polyIn θ cert.v.1 / polyIn θ cert.v.2) &&
+  c.logs.length == cert.logs.length &&
+  (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyIn θ p.2.1 / polyIn θ p.2.2)) &&
+  c.roots.length == cert.rootW.length &&
+  (c.roots.zip cert.rootW).all (fun p => checkRootWK cert.d θ p.1 p.2) &&
+  nz.length == cert.nzW.length && (nz.zip cert.nzW).all (fun p => checkNz p.1 p.2) &&
+  e.conditions.length == cert.condW.length && (e.conditions.zip cert.condW).all (fun p => checkCondL p.1 p.2)
+
+structure RiobooCertKH where
+  d : ℚ
+  v : Poly ℚ × Poly ℚ
+  logs : List (Poly ℚ × Poly ℚ)
+  rootW : List RootWK
+  up : Bool
+  b : ℚ
+  nzW : List NzWH
+  condW : List NzWH
+
+def RiobooCertKH.toK (cert : RiobooCertKH) : RiobooCertK := ⟨cert.d, none, cert.v, cert.logs, cert.rootW, 0, 0, [], 0⟩
+
+def checkRiobooKH (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCertKH) :
+    Bool :=
+  let θ := Lvl.x n
+  let nz := nonzeroPolysK cert.d cert.v cert.logs cert.rootW
+  decide (c.v = polyIn θ cert.v.1 / polyIn θ cert.v.2) &&
+  c.logs.length == cert.logs.length &&
+  (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyIn θ p.2.1 / polyIn θ p.2.2)) &&
+  c.roots.length == cert.rootW.length &&
+  (c.roots.zip cert.rootW).all (fun p => checkRootWK cert.d θ p.1 p.2) &&
+  nz.length == cert.nzW.length && (nz.zip cert.nzW).all (fun p => checkNzH p.1 cert.b cert.up p.2) &&
+  e.conditions.length == cert.condW.length &&
+  (e.conditions.zip cert.condW).all (fun p => checkCondH p.1 cert.b cert.up p.2)
+```
+
+**Tests** (`Test/Adr69R2K.lean`):
+- **Accepted:**
+  - **`∫ 1/(x⁴ + 1)` on all of `ℝ`** (the producer's certificate, `d = 2`, accepted by `checkRiobooKL`);
+  - `2/(x² + 3)` re-expressed (`d = 3`);
+  - `eˣ/(e²ˣ + 1)` through the interval checker (`d = 2`, roots `((0, 0), (±1/2, 0))`), refused with `d = 1`;
+  - `z² − 1/8`'s real irrational roots `±√2/4` with `d = 2`, refused with `d = 3`.
+- **The six forgeries of §23.5**, each near an honest certificate:
+  - K1, `d = 4`. §23.5's example `(0, ½, 0, 0)` is not a formal root of `(z − 1)(z − 2)` in `ℚ[t]/(t² − 4)`. The test
+    uses that ring's zero divisors instead: `1` and `3/2 − t/4` are both formal roots, distinct, and as many as the
+    degree, yet both read as `1`. The `#guard` shows every other conjunct passes; only `nonSq` refuses.
+  - K2: `d = 0`, and `d = −1/8` with real roots disguised as imaginary (the exact root check passes).
+  - K3: a root listed twice.
+  - K3′ (found by the mutation run): a root left out.
+  - K4: the honest `x⁴ + 1` certificate with `d := 4`.
+  - K4′ (found by the mutation run): a wrong chain.
+  - K5: a polynomial whose conjugate vanishes, refused by the norm check (a completeness loss only).
+  - K6: an imaginary part `(0, 0)` reads as real (`im_zero_real`).
+
+**Statement check** (rows only, logic unchanged; `stmt_r2k_apply.py`, which extracts the pins verbatim from the
+source):
+- pins of every checker body above;
+- copies of `toCK_injective`, R2K-R, `svalK_ne_zero` and R2K-I/L/H;
+- 7 controls: `nonSq` without the square test (accepts K1), `nonSq` without `0 < d` (accepts K2), `checkRootsK`
+  without `Nodup` (accepts K3), `kmul` with `i² = +1`, `nonzeroPolysK` checking only `A`'s norm for a non-real root,
+  R2K-I with the endpoints swapped (false on `certK81`), and a binder change;
+- path pins on `Test/Adr69R2K.lean`.
+
+`python3 scripts/test_adr69_statements.py`: "Adr69Statements negative control passed (2 positive, 84 negative
+controls; path-test statement check passed (130 statements and #guards), 3 negative controls)" (before the two
+forgeries below were pinned).
+
+**Mutation** (`mutants-r2k.json`, executable mode): 
+- **First run:** 5 of 7 caught. M4 (`checkRootsK` without the count) and M7 (`checkRootWK` without the chain check)
+  survived: no test left a root out, and none gave a wrong chain.
+- **The fix:** two forgeries, both added to the tests and pinned:
+  - K3′: a root left out. `Nodup` and the root check pass; only the count refuses it.
+  - K4′: a wrong chain for `−i/2` (`θ/1` instead of `θ/−1`).
+- **Re-run: 7 of 7 caught, exit 0.**
+
+**Size.** RiobooCheckK 765, RiobooProduceK ~120, tests ~120, statement rows ~200, script rows ~30: about 1,240,
+against the estimate 1,030–1,650 and the stop rule 1,980.

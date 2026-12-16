@@ -85,6 +85,12 @@ def rtsK2 : List KE := [((0, 0), (0, 1)), ((0, 0), (0, -1))]
 -- K3: a root listed twice
 #guard !checkRootsK 2 R8 [((0, 1/4), (0, 0)), ((0, 1/4), (0, 0))]
 
+-- K3′ (found by the mutation run): a root left out (`Nodup` and the root check pass; only the count refuses)
+#guard !checkRootsK 2 R8 [((0, 1/4), (0, 0))]
+
+-- K4′ (found by the mutation run): a wrong chain for the root `−i/2` (`θ / 1` instead of `θ / −1`)
+#guard !chkK e81 { certK81 with rootW := [{ rwK81 with chains := [.div (X', 0), .div (X', 0)] }] } (-1) 1
+
 -- K4: the honest `x⁴ + 1` certificate with `d := 4` (√4 = 2: the roots no longer satisfy `R`, and `nonSq` fails)
 #guard match prodKL e4 with | some cert => !chkKL e4 { cert with d := 4 } | none => false
 
