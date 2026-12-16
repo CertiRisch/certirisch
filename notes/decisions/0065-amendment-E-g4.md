@@ -4,7 +4,9 @@
   (§3) changes the picture in two ways, so §9 asks for a decision rather than a straight sign-off:
   - the LLL alone does not find a smaller generator; it needs an order that is maximal at a few primes (a Round 2 over
     `ℤ`), which the plan did not include (§3.2–§3.3);
-  - a smaller generator does not make the degree-10 fibre faster (§3.5).
+  - a smaller generator makes the degree-10 fibre about **2× faster** (242 s → 117 s for places, transport and check;
+    §3.5), not the order of magnitude the plan hoped for. Most of the coefficient size comes from the expansion depth,
+    not from the generator.
 - **The lead's instruction (2026-12-15), verbatim:** "Next, please write the G4 design as amendment E, as asked
   earlier: verify-and-fall-back, with Cohen's integral LLL (§2.6.3, Algorithm 2.6.7) in Lean proposing a smaller
   residue-field generator, checked to define the same field, current generator as fallback. Include sizes, exactly
@@ -137,19 +139,25 @@ generator as it is, with no change to the trust base.
 **Result 2, sizes:** the reduced degree-20 place's expansions have **2,981 bits** (library 4,070). The degree-1 place,
 whose `μ = π` has 25-bit coefficients, has **2,510 bits**. Most of the growth comes from the expansion depth
 (`N = 30` over a degree-10 or degree-20 field), not from the generator: the reduction removes about a quarter of the
-bits.
+bits. The time still halves (Result 3), because the arithmetic modulo a 34-bit `ν` is cheaper than modulo the
+118-bit `μ` with 1,371-bit `α`.
 
 **Result 3, times:** under the gate lock, one process, both modes in turn (`locked.log`):
 
 | stage | library | reduced (`polredabs` data) |
 |---|---|---|
-| factor over `ℚ(α)` and both places | MEASURED | MEASURED |
-| transport (`fibreTr`) | MEASURED | MEASURED |
-| `checkFibreK` | MEASURED | MEASURED |
+| factor over `ℚ(α)` (about 16 s) and both places | 136.6 s | **66.3 s** |
+| transport (`fibreTr`) | 33.6 s | **15.3 s** |
+| `checkFibreK` | 71.2 s, `true` | **35.9 s, `true`** |
+| **total** | **241.4 s** | **117.5 s (2.05×)** |
 
-An earlier light-slice run shared its two CPUs with a second run and with other sessions, so its times are not
-comparable and not used. It did show the same sizes and `checkFibreK = true`: reduced places 285 s, transport
-169 s, check 400 s (`time.log`, `place.log`).
+The library row matches amendment D §10.5's library timing (`fibreC2` 169 s, `checkFibreK` 71 s).
+- **The reduced row leaves out G4's own cost** (E1–E5). The prototype's equivalents take 0.13 s (PARI `polredabs`)
+  and 0.01 s (the Python LLL); a Lean E2 and E3 are not measured.
+- **The reduced row also skips `resNF`** (G3's candidate, 0.38 s in amendment D §6.2).
+- **An earlier light-slice run is not used.** It shared its two CPUs with a second run and with other sessions, so its
+  times are not comparable (reduced: places 285 s, transport 169 s, check 400 s; `time.log`, `place.log`). It did
+  show the same sizes and `checkFibreK = true`.
 
 ## 4. The design, if built
 
@@ -257,7 +265,7 @@ out. The stop rule, if built, would be 2,000.
 | `μ` / `α` / `η` bits | 118 / 1,371 / 2 | 34 / 248 / 291 |
 | expansions (degree-20 place) | 4,070 bits | 2,981 bits |
 | expansions (degree-1 place, unchanged) | 2,510 bits | 2,510 bits |
-| places + transport + check (locked, §3.5) | MEASURED | MEASURED |
+| places + transport + check (locked, §3.5) | 241 s | 117 s |
 
 ## 7. Pre-sign-off checklist
 
@@ -294,11 +302,12 @@ E1–E5.
 ## 9. Decisions for the lead
 
 The prototype says G4 would cost about 1,000–1,700 lines (§5), more than the plan's 300–600, because of E2. On this
-fibre, the stage times are in §3.5's table (MEASURED). Options:
+fibre it gains about 2× (241 s → 117 s, §3.5): every stage halves, the checker included. Options:
 
 - **E-(a) build G4 as designed** (§4), with stop rule 2,000. It is sound by construction (checks 1–5, fallback, the
-  unchanged checker). Its value is the size of residue-field representations, which helps the later stages' arithmetic
-  and good-prime choices, and its speed effect on this fibre is as measured.
+  unchanged checker). It gives about 2× on number-field fibres like this one (about 4 min → 2 min with the
+  checker). The smaller representations may also help the later stages' arithmetic and good-prime choices; that is
+  not measured.
 - **E-(b) do not build G4 now; record the finding in known-debt 45.** The fibre's remaining cost is the expansion
   depth (`N = 30` over a degree-10 or degree-20 field: 2,500–3,000-bit coefficients even with a 34-bit `μ`), not
   the generator. Two candidates to scope instead, neither designed here:
@@ -308,4 +317,14 @@ fibre, the stage times are in §3.5's table (MEASURED). Options:
 - **E-(c) build only E3–E6 on the cheap lattice `L̂`.** Not recommended: §3.2–§3.3 show it finds nothing on this fibre,
   so it would almost always fall back.
 
-**Recommendation:** pending the locked measurement (§3.5).
+**Recommendation: E-(b) now, keeping this design on file.**
+- **The cost-benefit is poor:** 2× for about 1,000–1,700 lines, most of them a Round 2 over `ℤ` that nothing else
+  needs yet. After G4 the fibre would still take about 2 minutes, dominated by the expansion depth.
+- **A precision probe is cheap and comes first:** run the transport and the check at lower `N` to see how far below
+  `NC` the fibre still passes. It costs a few light runs and no code. If the precision is as loose as the
+  2,500–3,000-bit expansions suggest, it may gain more than G4, for less.
+- **G4 can follow later:** it stays available and composes with a precision fix. The two attack different factors
+  (generator size, expansion depth).
+
+This is a judgment on cost against benefit. **If number-field fibres matter for the release, E-(a) is sound and the
+2× is real.**
