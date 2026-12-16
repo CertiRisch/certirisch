@@ -659,6 +659,29 @@ differential fails its guard.
   - a negative control: an input with the same shape on a genus-0 curve does not claim milestone 3;
   - an honest control: an in-scope input whose curve fails the scope check gets the generic message.
 
+**The target text for today's refusal** (the lead, 2026-12-15):
+
+```
+∫ x^6/((1-x^3)^(2/3)*(1+x^3)) dx
+  Read as: ∫ x⁶ / ((1 − x³)^(2/3) · (1 + x³)) dx
+  Not available from typed input yet. This integral lives on a genus-1
+  curve (y³ = 1 − x³). CertiRisch's library decides such integrals
+  (milestone 3), but the tool can't reach that part from a typed formula
+  until the planned front end (C7) is built.
+```
+
+U6's test pins this text, with the curve and the milestone filled in from the scope check.
+
+Two points for the lead to confirm:
+- **Unicode "Read as".** The tool prints "Read as" in ASCII today (`x^6/((1 - x^3)^(2/3)*(1 + x^3))`). The target
+  uses Unicode (`x⁶`, `·`, `−`, and `∫ … dx` around it). Adopting that is a general change to the default output
+  (all answers too), with an ASCII fallback under the same rule as the REPL prompt's (locale or `--ascii`). It is
+  proposed as part of U2r's terminal handling. The exact form under `--details` stays ASCII, since it is what the
+  parser reads back.
+- **"genus-1 curve"** is the kind of term §9.1 keeps behind `--details`. It is kept here as the lead wrote it. UT
+  checks whether newcomers stumble on it. A possible plain variant: "This integral involves a cube root whose
+  curve y³ = 1 − x³ is not a rational one (genus 1)".
+
 **After C7** (when typed input reaches the milestone runs).
 - **The answer is printed with `y` named:** "where y = (1 − x³)^(1/3)".
 - **The root sum expanded** into explicit real `log` and `arctan` terms with radicals (from the roots of
