@@ -101,7 +101,7 @@ lemma val_le_exp_neg_one {D : Curve ℚ} [Fact (Irreducible D.toPolyK)] (v : Hei
 /-- **The witness polynomial.** -/
 lemma exists_witness (hA : AC.checkAccept C B mc Bi mci δ = true) (hg : goodRedC q C B mc Bi mci δ = true)
     (P : K.Place C) :
-    ∃ (f : ℚ[X]) (d : ℕ) (hf : f ≠ 0) (hgb : redK q f ≠ 0), f.natDegree ≤ d ∧
+    ∃ (f : ℚ[X]) (d : ℕ) (hf : f ≠ 0) (hgb : redK q f ≠ 0), IntP q f ∧ f.natDegree ≤ d ∧
       Finsupp.single P 1 ≤ divOf C (algebraMap ℚ[X] (FF C) f) (algebraMap_poly_ne_zero hf) + (d : ℤ) • xInf C ∧
       redPlace q C B Bi P ≤
         divOf Cb (algebraMap (Kbar q)[X] (FF Cb) (redK q f)) (algebraMap_poly_ne_zero hgb) + (d : ℤ) • xInf Cb := by
@@ -124,7 +124,7 @@ lemma exists_witness (hA : AC.checkAccept C B mc Bi mci δ = true) (hg : goodRed
       rw [hcoe]; exact val_le_exp_neg_one v hmem
     have hvan : v.valuation (FF C) (algebraMap ℚ[X] (FF C) fq) < 1 :=
       hle1.trans_lt (by rw [← WithZero.exp_zero, WithZero.exp_lt_exp]; norm_num)
-    refine ⟨fq, fq.natDegree, hf0, hgb, le_rfl, ?_, ?_⟩
+    refine ⟨fq, fq.natDegree, hf0, hgb, hI, le_rfl, ?_, ?_⟩
     · intro P'
       by_cases hP : P' = .inl v
       · subst hP; rw [Finsupp.single_eq_same]; exact polyZ_inl_ge hf0 _ v hle1
@@ -163,7 +163,7 @@ lemma exists_witness (hA : AC.checkAccept C B mc Bi mci δ = true) (hg : goodRed
     have hle1 : w.1.valuation (FF C.atInf) (algebraMap ℚ[X] (FF C.atInf) (reflect 1 (1 : ℚ[X]))) ≤
         WithZero.exp (-1 : ℤ) := by
       rw [hX, htw]; exact val_le_exp_neg_one w.1 w.2
-    refine ⟨1, 1, one_ne_zero, hgb, by simp, ?_, ?_⟩
+    refine ⟨1, 1, one_ne_zero, hgb, by simpa using IntP_C_natCast q 1, by simp, ?_, ?_⟩
     · intro P'
       by_cases hP : P' = .inr w
       · subst hP; rw [Finsupp.single_eq_same]
@@ -198,7 +198,7 @@ theorem deg_redPlace_le (hA : AC.checkAccept C B mc Bi mci δ = true) (hg : good
   classical
   obtain ⟨mc', mci', hA', -⟩ := red_cert_inf q hg
   have hn := redCurve_n q C hg
-  obtain ⟨f, d, hf, hgb, hd, hC, hCb⟩ := exists_witness q hA hg P
+  obtain ⟨f, d, hf, hgb, -, hd, hC, hCb⟩ := exists_witness q hA hg P
   obtain ⟨N, hN⟩ := exists_delta_bound δ C.n
   have hmd : d + N - d = N := by omega
   have hm1 : ∀ j : Fin C.n, δ.getD j 0 ≤ ((d + N - d : ℕ) : ℤ) + 1 := fun j => by rw [hmd]; linarith [hN j]
