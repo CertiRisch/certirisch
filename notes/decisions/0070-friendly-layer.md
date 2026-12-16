@@ -303,6 +303,16 @@ that the user never needs the docs or the source to understand why the answer lo
 The tool keeps one table of these explanations (`Tool/Explain.lean`): one entry per kind of non-obvious feature.
 Each entry has a test that a run showing the feature prints the line.
 
+**Technical terms are glossed** (the lead, 2026-12-15): a technical term in the default output always comes with
+a few plain words:
+- "an elliptic curve (y³ = 1 − x³), where integrals usually aren't elementary";
+- "symbolic constants (letters standing for unknown numbers)";
+- "the principal branch (the usual real value)".
+
+A test lists the technical terms the default output may use (`elliptic`, `genus`, `branch`, `symbolic`,
+`elementary`, `residue`, …) and checks that every `Explain` line that uses one also glosses it, by a pinned
+phrase per term.
+
 **UT's pass criterion:** the newcomer reports no "why does it say that?" moments. Each such moment found is a
 missing or unclear explanation line, and it is fixed before the stage passes.
 
@@ -447,6 +457,44 @@ interactive loop:
 
     Negative control: an edited expected output fails.
   - **Size:** +100–180 lines in U2r, with the tutorial file's markup in U9.
+- **Output formats** (the lead, 2026-12-15).
+  - **Default display:** Unicode (`x⁶`, `·`, `−`, `√`, `π`), with an ASCII fallback when the terminal can't show
+    it (locale not UTF-8, `TERM=dumb`, or `--ascii`). `--details` keeps the exact ASCII form.
+  - **REPL commands that re-print the last answer.**
+    - **`:as ascii`**: parser-readable, and it round-trips. It is the **checked form**: `log(u)` where the
+      display has `log|u|` (the parser has no `abs`), with one note line: "log(u) is the form the checker reads;
+      on the real line it means log|u|". The test re-reads it and compares it with the run's own `Expr`. An
+      answer whose display has expanded root sums (`arctan`, nested radicals) or a compact `Σ` has no
+      parser-readable form. Its ASCII is printed with "(not readable back: …)".
+    - **`:as sympy`**: Python/SymPy syntax. `log(Abs(u))`, `atan`, `Rational(p, q)`, `**`, `sqrt`, `E`, `I`,
+      `pi`; a compact sum as `RootSum(Poly(R, a), Lambda(a, a*log(S)))`.
+    - **`:as mathematica`**: `Log[Abs[u]]`, `ArcTan[…]`, `Exp[…]`, `Sqrt[…]`; a compact sum as
+      `RootSum[R &, # Log[S] &]`.
+    - **`:as latex`**: `\ln\lvert u\rvert`, `\arctan`, `\frac{}{}`, `\sqrt{}`, `\sum_{R(a)=0}`, with `+ C`.
+    - Each export uses the user's variable name and keeps the reserved constants' meanings. The conditions line
+      ("Holds for …") is repeated after it in plain text (in LaTeX as a `\text{}` remark).
+  - **`:copy`**: copies the last answer, in the last chosen format (the default display otherwise), to the
+    clipboard through OSC 52 (`ESC ] 52 ; c ; <base64> BEL`).
+    - It is sent only when standard output is a terminal and the terminal is known to accept it (kitty, iTerm2,
+      WezTerm, foot, Windows Terminal, or tmux with `set-clipboard on`, from the environment). The tool then says
+      "Copied".
+    - Otherwise it prints the text with "your terminal may not support copying from here; select the line
+      above". No other clipboard mechanism (no `xclip`, no `pbcopy`).
+  - **One-shot CLI.** `--ascii` (ASCII display) and `--format=ascii|sympy|mathematica|latex` print **only the
+    antiderivative** in that format on standard output, one line with no `+ C`, for scripts. The plain
+    explanation and the conditions go to standard error. A `notElementary` or a refusal prints nothing on
+    standard output, exits 1, and gives its plain message on standard error. `--json` is unchanged.
+  - **Tests (`Test/Adr70Formats.lean`):**
+    - `:as ascii` re-reads to the run's `Expr` on every answered corpus entry;
+    - pinned strings per format for the tutorial examples;
+    - the OSC 52 sequence's bytes for a fixed text, and its fallback when the terminal is not known.
+
+    Negative controls: an export with `log|u|` in `:as ascii` fails the re-read, and a wrong base64 fails.
+  - **An optional cross-check, not a gate step** (`scripts/check_exports.py`, run before UT and at UP): SymPy
+    parses `:as sympy` and the derivative of the result is compared numerically with the integrand. Mathematica
+    and LaTeX exports are checked by their pinned strings only (no Mathematica or TeX on the gate).
+  - **Size:** +500–880 lines in U2r: the four exporters 300–500, `:as`, `:copy` and the flags 100–180, the tests
+    100–200.
 - **Errors.** A malformed line prints the friendly error and the loop continues. No input ends the loop except
   `:quit` or end of input.
 - **Startup.** One process serves every query, so the executable's startup is paid once. Measured at U2r: the
@@ -457,7 +505,7 @@ interactive loop:
 ASCII prompt, and end of input.
 
 **Size:** U2r is 150–300 Lean lines, plus the banner (+100–200), the version line and coverage manifest (+270–470),
-the tutorial pointer and `:tutorial` (+100–180), plus the linenoise glue (C shim, `@[extern]` declarations, the `extern_lib`
+the tutorial pointer and `:tutorial` (+100–180), the output formats (+500–880), plus the linenoise glue (C shim, `@[extern]` declarations, the `extern_lib`
 target: +80–150). The release total becomes **≈ 5,390–9,210** Lean lines, plus 400–800 Python and the vendored
 linenoise. The `extern_lib` entry is a `lakefile.toml` change, made as the lead directed (2026-12-15).
 
@@ -659,6 +707,28 @@ differential fails its guard.
   - a negative control: an input with the same shape on a genus-0 curve does not claim milestone 3;
   - an honest control: an in-scope input whose curve fails the scope check gets the generic message.
 
+**The target text for today's refusal** (the lead, 2026-12-15):
+
+```
+∫ x^6/((1-x^3)^(2/3)*(1+x^3)) dx
+  Read as: ∫ x⁶ / ((1 − x³)^(2/3) · (1 + x³)) dx
+  Not available from typed input yet. This integral involves the cube root
+  of a cubic, which leads to an elliptic curve (y³ = 1 − x³), where
+  integrals usually aren't elementary. CertiRisch's library decides such
+  integrals (milestone 3), but the tool can't reach that part from a typed
+  formula until the planned front end (C7) is built.
+```
+
+(Revised by the lead, 2026-12-15: the jargon is glossed, per §9.1's rule on technical terms.)
+
+U6's test pins this text, with the curve and the milestone filled in from the scope check.
+
+Decided (the lead, 2026-12-15):
+- **Unicode "Read as" is approved** for the default output, as part of U2r's terminal handling. It has an ASCII
+  fallback (locale or `--ascii`, as for the REPL prompt). The exact form under `--details` stays ASCII, since it
+  is what the parser reads back.
+- **The wording glosses the jargon** (above), under the rule added to §9.1.
+
 **After C7** (when typed input reaches the milestone runs).
 - **The answer is printed with `y` named:** "where y = (1 − x³)^(1/3)".
 - **The root sum expanded** into explicit real `log` and `arctan` terms with radicals (from the roots of
@@ -670,3 +740,159 @@ differential fails its guard.
   this answer does not cover.
 - **The same input is a tutorial example** (U9): what "decides" means, branches and real readings, and expanded
   root sums. Its pinned output changes at C7 (the tutorial's drift test catches the change).
+
+## 14. Amendment 6: printing root sums (the lead, 2026-12-15; U3)
+
+**The rule.**
+- **When the residue polynomial's roots are expressible by radicals, and the result is not unwieldy**, the
+  answer is the expanded real form:
+  - `c·log|S(α, x)|` for each real root;
+  - for each conjugate pair `a ± bi`: `a·log(A² + B²)` plus the arctangent terms of Rioboo's form (the chain from
+    `S(a + bi, x) = A + iB`), continuous on the intervals where the integrand is defined (A6c, ADR 0069 R1).
+
+  It is followed by one line: "these terms come from the roots of <poly>; compact form: Σ_{<poly>(a)=0}
+  a·log(S(a, x))".
+- **Otherwise** the compact sum is the answer, with a plain explanation (§9.1): what the sum means, and that the
+  polynomial's roots cannot be written with radicals (or only unwieldily).
+- **`--details` always shows the compact form** (the certificate's), and says whether the expanded form was
+  checked.
+
+**Which polynomials are expanded.**
+- `R` is factored over ℚ (`factorQ`).
+- **Degree 1 and 2 factors** always: rational roots, or `a ± √d` with `d < 0` giving pairs.
+- **Degree 3 and 4 factors** by Cardano and Ferrari, when the printed result passes a size limit. The limit is a
+  constant of the printer, tuned at U3 on the corpus's answers: a sum of at most about 8 terms, each with radicals
+  nested at most twice and of at most about 60 characters.
+- **Irreducible factors of degree 5 or more**, and anything over the limit, stay compact. Degree 5 or more could
+  later go by radicals when the Galois group is solvable; not planned.
+
+**What is checked.**
+- The expanded form is display text derived from the certificate.
+- Where the roots lie in `ℚ(i)`, `checkRioboo` (ADR 0069 R2) checks the chains, and the form is labelled checked.
+- Where they lie in `ℚ(i, √d)`, R2-Q (the analytic-model session, after A6e-1) will check them.
+- Everything else (the cubic and quartic cases, e.g. §13.1's `108z³ = 1`, with roots in a degree-6 field) is
+  display with a numerical check: the derivative of the printed form against the integrand at seeded points. On
+  failure the tool falls back to the compact form.
+
+**The chains.** LogToAtan (Bronstein §2.8) needs `A` and `B` over the field of the roots' real and imaginary
+parts:
+- ℚ for rational roots;
+- `ℚ(√d)` for quadratics;
+- for cubics and quartics, a number field of degree up to 6–8 (`NF P` through a primitive element; F2's
+  `factorNF` provides the gcds).
+
+**U3 re-estimated:** 250–450 → **600–1,100** lines:
+
+| Piece | Lines |
+|---|---|
+| Radicals for degrees 3–4 and the size limit | 150–250 |
+| Real and imaginary parts and chains over `NF P` | 200–350 |
+| The numerical check and its fallback | 60–120 |
+| The two-line layout and tests | 80–150 |
+
+The release total becomes **≈ 6,240–10,740** Lean lines plus 400–800 Python (with amendment 3's output formats,
+2026-12-15).
+
+## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
+
+**A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and
+`arccos` (also `atan`, `asin`, `acos`), and `abs` / `|…|` where meaningful. Each is translated to complex
+logarithms and radicals with explicit branch care, so that answers containing them round-trip and inputs like
+`∫ arctan(x) dx` work.
+
+**The translations** (each checked against the principal real value on its stated domain, by a numerical test and,
+where the library has one, a proved identity):
+
+| Input | Translation | Holds |
+|---|---|---|
+| `arctan(u)` | `(1/(2i))·log((1 + iu)/(1 − iu))` | every real `u` |
+| `arcsin(u)` | `−i·log(iu + √(1 − u²))` | `−1 ≤ u ≤ 1` (the obligation `1 − u² > 0` for the open interval) |
+| `arccos(u)` | `−i·log(u + i·√(1 − u²))` | the same domain |
+| `abs(u)`, `|u|` | `√(u²)` (principal) | every real `u`, with `u ≠ 0` where a log or inverse needs it |
+
+- `log|u|` is read as `(1/2)·log(u²)`.
+- `abs` elsewhere is read only where the result stays in the integrator's classes. Otherwise it is refused with
+  the reason (e.g. `∫ |x| dx` needs a piecewise answer, which the integrator does not give).
+
+**What it needs.** Constants in `ℚ(i)`: the trig route's `ExprK QI` (U4) or `integrateK`. The answers are printed
+back in real form (`arctan`, `log|…|`). The closure check re-reads them through the same translation. Each input
+states its translation and domain in "Read as", with a short plain gloss (§9.1).
+
+**Until U11:** the friendly refusal (built in U1). `arctan`, `arcsin`, `arccos`, `atan`, `asin`, `acos` and `abs`
+are recognized names, never read as products or as unknown functions. The message says they are not supported as
+input yet and that answers may still contain them. `|…|` gets the same message from the lexer.
+
+**Size:** 300–600 lines (the translations, the domains and obligations, the printer's read-back, tests with branch
+controls at `u = ±1` and across `u = 0` for `arctan`).
+
+## 16. Launch-critical and post-launch (the lead's suggestion, 2026-12-15; for confirmation)
+
+Sizes are Lean lines unless marked, from the estimates above. **Built so far** (U1, U2, amendment 2's parser and
+output levels, amendment 5, the gloss test; branch `adr70-u1`, not yet merged): 1,213 lines in `Tool/` and 470 in
+`Test/Adr70*.lean`, 1,683 in all, against an estimate of 1,590–2,420 for those items.
+
+| Item | Tag | Size |
+|---|---|---|
+| U1 (core on `integrateExpr`) | launch | 1,150–1,600 (built) |
+| U2 (conditions, readings) | launch | 150–250 (built) |
+| Amendment 2: forgiving parser, two output levels, §9.1 explanations | launch | 210–420 (built) |
+| Amendment 5: variable of integration, reserved constants, `name(…)` refusal | launch | 80–150 (built) |
+| U3: root sums, expanded real form (amendment 6) | launch | 600–1,100 |
+| U4: trig, continuous form | launch | 350–550 |
+| U5: parameters, with provisos (amendment 1) | launch | 780–1,260 |
+| U6: routed algebraic answers, option (a), with parity test and §13.1's refusal | launch | 1,200–2,000 (+ Python 400–800) |
+| U7: definite integrals | launch | 300–500 |
+| U8: `#integrate` | launch | 100–180 |
+| U9: tutorial and README section | launch | docs |
+| UT: usability tests (after U2, after U4–U5, before release) | launch | sessions |
+| U2r basic REPL: prompt `∫ `, loop, `:help`, `:about`, `:details`, `:json`, `:quit`, `:history`, `!n` | launch | 150–300 |
+| linenoise: arrow-key history, persisted to `~/.certirisch_history` | launch | 50–120 |
+| Banner: logo, version line, coverage summary, tutorial line (`coverage.json`, build stamp) | launch | 370–670 |
+| `:tutorial` (offline walk-through) | launch (confirmed by the lead, 2026-12-15) | 100–180 |
+| Unicode display with ASCII fallback, `--ascii`, `:as ascii` | launch | 170–330 |
+| `--json` | launch | (built) |
+| UP: wheels and pipx (Linux runner, macOS by hand, notices) | launch (confirmed by the lead, 2026-12-15: launch means `pipx install certirisch` lands at the `∫` prompt) | 450–900 (scripts, YAML, Python) |
+| `:as sympy`, `:as mathematica`, `:as latex`, `--format=…` | post-launch | 250–420 |
+| `:copy` (OSC 52) | post-launch | 80–130 |
+| Tab completion | post-launch | 30–60 |
+| U10: SymPy bridge | post-launch | Python 300–500 |
+| U11: inverse trig and `abs` as input | post-launch | 300–600 |
+| The waiting animation (§16.1) | tabled, post-launch | unsized |
+| The prompt_toolkit REPL over a `serve` mode | post-launch option, not planned | not sized |
+| R2-Q (`checkRioboo` for roots in `ℚ(i, √d)`) | not this ADR's: the analytic-model session (U4 prints display-labelled forms until then) | — |
+
+**The launch-critical total:**
+
+| | Lean lines | of which built | still to build |
+|---|---|---|---|
+| Launch total (with `:tutorial`) | **≈ 5,760–9,610** | 1,683 | ≈ 4,100–7,900 |
+
+On top of the Lean lines, launch also needs 400–800 lines of Python for the producers, UP's 450–900 lines
+(scripts, YAML, Python), the tutorial, and the UT sessions. **Confirmed by the lead (2026-12-15):** `:tutorial`
+and UP are launch-critical. Launch means `pipx install certirisch` lands at the `∫` prompt. **Post-launch total:**
+≈ 660–1,210 Lean lines plus Python 300–500, plus the waiting animation and the prompt_toolkit option, unsized.
+
+### 16.1 The waiting animation (tabled, post-launch, unsized; the lead, 2026-12-15)
+
+**When it appears.**
+- Only when a computation takes longer than about 0.5 s, and only when standard error is a terminal.
+- It is drawn on standard error, so standard output stays clean for `--format` and pipes.
+- Never with `--json`. Off with `--no-anim`.
+- It is erased when the answer arrives. The answer is printed as if it had never been there.
+
+**What it shows.**
+- **A stage line with the elapsed time**, e.g. `computing places… 12 s`. The stage names are plain, glossed where
+  technical (§9.1), and come from the run's own phases (building the tower, Hermite reduction, the log part,
+  places, the producers' subprocess).
+- **A small playful animation beside it**, one of:
+  - Riemann-sum bars under a curve, refining, captioned as a joke (e.g. "not how we do it");
+  - the logo's animals stacking beside `∫`.
+
+  It is ASCII under the ASCII fallback (§9, U2r), and does nothing on a terminal without cursor control.
+
+**What it needs.**
+- The run's stage names. The library's runs are pure functions, so the tool would time them from outside, through
+  its own dispatch steps, or run them on a worker thread and report the stage the dispatcher is in.
+- The frame timing and the erase sequence.
+
+To be sized when it is taken up.
