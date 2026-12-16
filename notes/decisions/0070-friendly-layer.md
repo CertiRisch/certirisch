@@ -573,6 +573,18 @@ No build-time spike is needed now (Linux runs on this machine; macOS by hand).
    variables or parameters, and `dpi`, `de` and `di` are refused as differentials with a plain message. The
    function names are reserved too.
 
+**The reserved constants, explained** (the lead, 2026-12-15):
+- **In context.** When an input uses `e`, `i` or `pi`, the "Read as:" line explains it there, one short clause
+  each, only for those used: "(e is Euler's number, 2.718…)", "(i is the imaginary unit, i² = −1)", "(pi is
+  π = 3.14159…)".
+- **As the variable.** Using one as the variable of integration (`x^2 de`, `pi^2 dpi`, or `e` as the only letter
+  with `e^2` and no other letter) gives a friendly message, not a parse error. For example: "e is Euler's number
+  (2.718…), a constant, so it can't be the variable of integration. Use another letter, e.g. 'x^2 dx'." An input
+  whose only letters are reserved is in `x` (rule 2), so `e^2` is the constant `e²` integrated in `x`.
+- **Listed in `:help` and in the tutorial** (U9's syntax section), with their meanings. Not in the banner.
+- **Tests** (in `Test/Adr70Variable.lean`): each constant's clause appears in "Read as" exactly when it is used,
+  and the "as the variable" message for each of the three.
+
 **Stages.**
 - **U1:** the variable rule, the renaming (the library's `Expr` has one variable; the tool maps the chosen name to
   it and prints answers back with that name: `∫ t^2 dt = (1/3)*t^3 + C`), the reserved names, and the "ask"
