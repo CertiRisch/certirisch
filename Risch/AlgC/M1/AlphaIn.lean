@@ -3,6 +3,10 @@ import Risch.AlgC.M1.FibreQ
 /-!
 # ADR 0054 stage M1c: `α` in the residue field `ℚ(θ)` (`alphaIn`)
 
+(ADR 0065 amendment D, G3: `alphaIn` first tries a checked candidate from the first subresultant over `ℚ[z]`
+(`alphaCand`, `alphaCand_spec`), and falls back to the gcd route (`alphaGcd`) proved below; `alphaIn_spec` holds in
+both branches through `spec_of_roots`.)
+
 For a monic irreducible factor `g` of `Yⁿ − T(α)` over `ℚ(α) = NF P` and a shift `s` with
 `μ = Norm(g(z − sα))` squarefree, `θ = β + sα` generates `ℚ(α)[Y]/(g)` and
 `gcd(π(X), g^X(θ − sX))` over `ℚ(θ) = ℚ[z]/(μ)` is `X − A` with `A = α` (Trager's primitive element,
@@ -187,8 +191,23 @@ def Hpoly (Pμ : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible Pμ.
   ((List.range cs.length).map fun k =>
     liftQ (P := Pμ) (lget cs k) * (CPolynomial.C (NF.gen : NF Pμ) - CPolynomial.C (NF.ofRat (s : ℚ)) * CPolynomial.X) ^ k).sum
 
-lemma alphaIn_eq (Pμ : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible Pμ.poly)] (π : PQ) (s : ℕ) (cs : List PQ) :
-    alphaIn Pμ π s cs = -((CPolynomial.normXgcd (liftQ (P := Pμ) π) (Hpoly Pμ s cs)).1.coeff 0) := rfl
+lemma alphaGcd_eq (Pμ : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible Pμ.poly)] (π : PQ) (s : ℕ) (cs : List PQ) :
+    alphaGcd Pμ π s cs = -((CPolynomial.normXgcd (liftQ (P := Pμ) π) (Hpoly Pμ s cs)).1.coeff 0) := rfl
+
+/-- **G3's check.** A candidate `alphaCand` returns is a root of `π` and of `Hpoly` in `ℚ(θ)`. -/
+lemma alphaCand_spec {Pμ : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible Pμ.poly)] {π : PQ} {s : ℕ}
+    {cs : List PQ} {A : NF Pμ} (h : alphaCand Pμ π s cs = some A) :
+    (tp (liftQ (P := Pμ) π)).eval A = 0 ∧ (tp (Hpoly Pμ s cs)).eval A = 0 := by
+  unfold alphaCand at h
+  dsimp only at h
+  split at h
+  · simp at h
+  · split_ifs at h with hc
+    simp only [Option.some.injEq] at h
+    subst h
+    simp only [Bool.and_eq_true, beq_iff_eq] at hc
+    exact ⟨by rw [CPolynomial.toPoly_eval]; exact hc.1, by rw [CPolynomial.toPoly_eval]; exact hc.2⟩
+
 
 /-- **`H(x) = g^{α ↦ x}(κθ − s·x)`**, for any `κ : ℚ(θ) → R` and any root `x` of `π`. -/
 lemma eval₂_Hpoly [Fact (Irreducible P.poly)] {Pμ : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible Pμ.poly)]
@@ -208,6 +227,18 @@ lemma eval₂_Hpoly [Fact (Irreducible P.poly)] {Pμ : CompPoly.Extension.Extens
     ← Polynomial.aeval_def, ← nfLift_apply hx, CPolynomial.coeff_toPoly, ofRat_eq_algebraMap]
   rw [← RingHom.comp_apply κ (algebraMap ℚ (NF Pμ)), hκ, map_natCast]
 
+/-- Any common root of `π` and `Hpoly` in `ℚ(θ)` gives `alphaIn_spec`'s conclusion. -/
+lemma spec_of_roots [Fact (Irreducible P.poly)] (π : PQ) (hP : P.poly = tp π) (g : Poly (NF P)) (s : ℕ)
+    {Pμ : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible Pμ.poly)] (A : NF Pμ)
+    (h1 : (tp (liftQ (P := Pμ) π)).eval A = 0) (h2 : (tp (Hpoly Pμ s (csOf g))).eval A = 0) :
+    ∃ hA : Polynomial.aeval A P.poly = 0, (tp g).eval₂ (nfLift _ hA) (NF.gen - (s : NF Pμ) * A) = 0 := by
+  have hA : Polynomial.aeval A P.poly = 0 := by
+    rw [hP, Polynomial.aeval_def, ← Polynomial.eval_map, ← toPoly_liftQ]; exact h1
+  refine ⟨hA, ?_⟩
+  have := eval₂_Hpoly (RingHom.id (NF Pμ)) _ hA g s
+  rw [RingHom.id_apply, Polynomial.eval₂_id] at this
+  rw [← this]; exact h2
+
 /-- **`alphaIn` is `α`** (Trager's primitive element): with `μ = Norm(g(z − sα))` squarefree and
 `Pμ.poly = μ`, `A = alphaIn` has `π(A) = 0` and `g^{α ↦ A}(θ − s·A) = 0` in `ℚ(θ)`. -/
 theorem alphaIn_spec [Fact (Irreducible P.poly)] (π : PQ) (hP : P.poly = tp π) (g : Poly (NF P))
@@ -216,6 +247,15 @@ theorem alphaIn_spec [Fact (Irreducible P.poly)] (π : PQ) (hP : P.poly = tp π)
     ∃ hA : Polynomial.aeval (alphaIn Pμ π s (csOf g)) P.poly = 0,
       (tp g).eval₂ (nfLift _ hA) (NF.gen - (s : NF Pμ) * alphaIn Pμ π s (csOf g)) = 0 := by
   classical
+  -- G3: a checked candidate is a common root (`alphaCand_spec`); otherwise the gcd route
+  cases hc : alphaCand Pμ π s (csOf g) with
+  | some A =>
+    have hAin : alphaIn Pμ π s (csOf g) = A := by simp only [alphaIn, hc]
+    rw [hAin]
+    exact spec_of_roots π hP g s A (alphaCand_spec hc).1 (alphaCand_spec hc).2
+  | none =>
+  have hAin : alphaIn Pμ π s (csOf g) = alphaGcd Pμ π s (csOf g) := by simp only [alphaIn, hc]
+  rw [hAin]
   set μ := normQ (shiftNF (s : ℚ) g) with hμ
   set p : (NF Pμ)[X] := tp (liftQ (P := Pμ) π) with hp
   set h : (NF Pμ)[X] := tp (Hpoly Pμ s (csOf g)) with hh
@@ -254,13 +294,8 @@ theorem alphaIn_spec [Fact (Irreducible P.poly)] (π : PQ) (hP : P.poly = tp π)
       rw [key _ (aeval_ιE_rts hθ'), ← Rat.cast_natCast, ← eval_factor hθ'] at hr'h
       rw [factor_root_unique g (s : ℚ) hsq z₀ hθ' hθ hr'h hθz])
   obtain ⟨-, hpA, hhA⟩ := hgl
-  have hA_eq : alphaIn Pμ π s (csOf g) = -(normalize (EuclideanDomain.gcd p h)).coeff 0 := by
-    rw [alphaIn_eq, CPolynomial.coeff_toPoly, CPolynomial.normXgcd_fst_toPoly]
-  have hA : Polynomial.aeval (alphaIn Pμ π s (csOf g)) P.poly = 0 := by
-    rw [hA_eq, hP, Polynomial.aeval_def, ← Polynomial.eval_map, ← toPoly_liftQ]; exact hpA
-  refine ⟨hA, ?_⟩
-  have := eval₂_Hpoly (RingHom.id (NF Pμ)) _ hA g s
-  rw [RingHom.id_apply, Polynomial.eval₂_id] at this
-  rw [← this, hA_eq]; exact hhA
+  have hA_eq : alphaGcd Pμ π s (csOf g) = -(normalize (EuclideanDomain.gcd p h)).coeff 0 := by
+    rw [alphaGcd_eq, CPolynomial.coeff_toPoly, CPolynomial.normXgcd_fst_toPoly]
+  exact spec_of_roots π hP g s _ (by rw [hA_eq]; exact hpA) (by rw [hA_eq]; exact hhA)
 
 end Risch.AlgC.M1

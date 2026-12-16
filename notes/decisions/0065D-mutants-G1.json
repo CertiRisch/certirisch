@@ -1,0 +1,43 @@
+{
+ "draft": [
+  "../../Risch/GC/C2/FibreProd.lean"
+ ],
+ "tests": [
+  "../../Test/Adr65AmendDG1.lean"
+ ],
+ "helpers": [],
+ "mutants": [
+  {
+   "name": "M1 G1 emaxOf (linear π) takes the minimum",
+   "old": "if π.natDegree ≤ 1 then ((Risch.AlgC.factorQ (fibAtQ D (-π.coeff 0))).map (·.2)).foldl max 1",
+   "new": "if π.natDegree ≤ 1 then ((Risch.AlgC.factorQ (fibAtQ D (-π.coeff 0))).map (·.2)).foldl min 1"
+  },
+  {
+   "name": "M2 G1 emaxOf (number-field π) takes the minimum",
+   "old": "(fibAtNF (P := Risch.NumField.nfParams π h.1) D)).map (·.2)).foldl\n      max 1",
+   "new": "(fibAtNF (P := Risch.NumField.nfParams π h.1) D)).map (·.2)).foldl\n      min 1"
+  },
+  {
+   "name": "M3 G1b fibreC2F (linear π) precision from n",
+   "old": "      let NC := (gs.map (·.2)).foldl max 1 * k + 3\n      fibreTr C B mc u ⟨π, gs.map (placeQP",
+   "new": "      let NC := C.n * k + 3\n      fibreTr C B mc u ⟨π, gs.map (placeQP"
+  },
+  {
+   "name": "M4 G1b fibreC2F (number-field π) drops e_max",
+   "old": "      let NC := (gs.map (·.2)).foldl max 1 * k + 3\n      fibreTr C B mc u ⟨π, gs.map (placeNFP",
+   "new": "      let NC := k + 3\n      fibreTr C B mc u ⟨π, gs.map (placeNFP"
+  },
+  {
+   "name": "M5 G1b fibreC2F (number-field π) places at NC, not NC + 1",
+   "old": "gs.map (placeNFP S (thetaCurve C.n mc u) π (NC + 1))",
+   "new": "gs.map (placeNFP S (thetaCurve C.n mc u) π NC)"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 G1 fibreC2 (proofs only) precision from n",
+   "old": "    let NC := emaxOf F (thetaCurve C.n mc u) π * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) + 3\n",
+   "new": "    let NC := C.n * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) + 3\n"
+  }
+ ]
+}

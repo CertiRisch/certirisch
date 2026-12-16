@@ -3,7 +3,7 @@ import Risch.GC.C4.Exist
 /-!
 # ADR 0065 C4-S1 assembled: the reading exists and `reading/e` is a root of `R_fin`
 
-* `ys_length_fibreC2`: the places of `fibreC2` carry `NC = n·(deg N(F_y) + deg dall) + 3` coefficients;
+* `prec_fibreC2`: the places of `fibreC2` carry more than `e·deg dall` coefficients (amendment D, G1);
 * `ev_evalMod`: `evalMod` computes `p(z)` in `ℚ(θ)`;
 * **`readFin_root`** (C4-S1 v2: with `V` monic, as `hermC`'s is).
 -/
@@ -16,18 +16,29 @@ open Polynomial CompPoly Risch.GC Risch.GCInt Risch.GC.C2
 
 local notation "tp" => CPolynomial.toPoly
 
-/-- The places of `fibreC2` carry `NC` coefficients. -/
-lemma ys_length_fibreC2 (C : Curve) (B : OrderBasis) (mc : MaxCert) (π : PQ)
+/-- The places of `fibreC2` carry more than `e·deg dall` coefficients (`NC = e_max·(deg N(F_y) + deg dall) + 3`,
+ADR 0065 amendment D, G1; before G1 the lemma stated the exact length with `n` in place of `e_max`). -/
+lemma prec_fibreC2 (C : Curve) (B : OrderBasis) (mc : MaxCert) (π : PQ)
     (w : Risch.GC.K.PlaceWK ℚ (IrrCert × Option Risch.NumField.ZCert)) (hw : w ∈ (fibreC2 F S C B mc π).places) :
-    w.ys.length = C.n * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) + 3 := by
+    w.e * (denExcept B C.n C.n).natDegree < w.ys.length := by
   unfold fibreC2 at hw
   split at hw
   · simp at hw
-  · simp only [fibreTr, List.mem_map] at hw
-    obtain ⟨wθ, -, rfl⟩ := hw
-    simp only [placeTr, List.length_take]
-    rw [min_eq_left]
-    simp [ySeriesT, smul']
+  · rename_i u _
+    simp only [fibreTr, List.mem_map] at hw
+    obtain ⟨wθ, hwθ, rfl⟩ := hw
+    have he := fibreP_e_le F S (thetaCurve C.n mc u) π _ wθ hwθ
+    have hlen : (placeTr C B mc u wθ (emaxOf F (thetaCurve C.n mc u) π *
+        ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) + 3)).ys.length =
+        emaxOf F (thetaCurve C.n mc u) π * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) + 3 := by
+      simp only [placeTr, List.length_take]
+      rw [min_eq_left]
+      simp [ySeriesT, smul']
+    rw [hlen]
+    show wθ.e * _ < _
+    have : wθ.e * (denExcept B C.n C.n).natDegree ≤
+        emaxOf F (thetaCurve C.n mc u) π * (denExcept B C.n C.n).natDegree := Nat.mul_le_mul_right _ he
+    nlinarith
 
 /-- Horner's rule as a fold. -/
 lemma horner_fold {R : Type} [CommRing R] (z : R) (c : ℕ → R) (m : ℕ) (a : R) :
@@ -374,14 +385,9 @@ theorem readFin_root (C : Curve) [Fact (Irreducible C.toPolyK)] (B : OrderBasis)
   have hμi : Irreducible (tp w.μ) := Risch.GC.irreducible_of_checkIrrQZ _ _ _ pc.μIrr
   haveI : Fact (Irreducible (tp (ofK w).μ)) := ⟨hμi⟩
   have hprec : (ofK w).e * (tp (denExcept B C.n C.n)).natDegree < (ofK w).ys.length := by
-    have hlen := ys_length_fibreC2 C B mc qe.1 w hw
-    have hen : w.e ≤ C.n := e_le_of_checkFibreK S C B fw hfw w hw
     change w.e * _ < w.ys.length
-    rw [hlen, ← CPolynomial.natDegree_toPoly]
-    have : w.e * (tp (denExcept B C.n C.n)).natDegree ≤ C.n * (tp (denExcept B C.n C.n)).natDegree :=
-      Nat.mul_le_mul_right _ hen
-    rw [← CPolynomial.natDegree_toPoly] at this
-    nlinarith
+    rw [← CPolynomial.natDegree_toPoly]
+    exact prec_fibreC2 C B mc qe.1 w hw
   obtain ⟨Pf, -, hexp, -, -⟩ := Risch.GC.K.fibre_complete (S := S) C B mc hB fw hfw
   obtain ⟨i, rfl⟩ := List.mem_iff_get.1 hw
   obtain ⟨ε, hε, -⟩ := hexp i
