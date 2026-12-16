@@ -5424,3 +5424,69 @@ copy in the draft against AdvL6's guards.
 The "1 other error" in each mutant is the `rfl` check against the library's `leftInvPK`, which fails as intended
 under mutation. The harness counts only `#guard` failures. The 16 guards become permanent tests of C5c-4
 (`Test/Adr65C5c4.lean`), on `leftInvPK` itself.
+
+### 19.28 C5c-4 built (2026-12-16): L4–L7, S9 and the headline proved
+
+**Status.** Every C5c-4 statement of §19.26 is proved, and so is the headline `torsion_iff_red_C`. Its text is
+byte-identical to the frozen C5c-1 copy (sha256 `77974a1d…`). The branch is `adr65-c5c4`. It is not gated: §19.12
+gates C5c-2 to C5c-5 together, and the lead decides.
+
+**What was built** (all under `Risch/GC/C5c/`, all imported from `Risch.lean`):
+
+| statement | files | main declarations |
+|---|---|---|
+| L6 | `LeftInv` | `leftInv_take`, `leftInvPK_take`, `taylorC_take` |
+| L7 steps | `RedA`, `RedL7` | `red_mem_wA`, `redDiv_rel`, `placeDeg_eq_one_of_surj` |
+| S9a | `RedLat`, `RedHomK`, `RedS9a` | `lc_unit_of_affine` (Gauss at infinity, lying-over through the lattice ring) |
+| S9b | `RedS9b`, `RedS9c` | `checkI_charpolyAt` |
+| L5 | `RedL5` | `checkI_of_redDiv` |
+| L4 | `RedL4a`–`RedL4f` | `TubeAt`, `exists_lambda`, `W_one_sub_epsO`, `taylor_identity`, `eq_dA_of_rank` |
+| L4-C | `RedL4C`, `RedL4C2`, `RedL4C3` | `ker_of_leftInvPK_Kbar`, `tube_red`, `rank_red`, `eq_dA_red` |
+| assembly | `RedTors`, `Torsion` | `torsion_of_L4` (L7 given L4 on `C̄`), `torsion_iff_red_C` |
+
+**Departures from the frozen draft** (`draft-v1-frozen/Draft.lean`, sha256 `efe4b382…`). All of them are internal,
+and every one weakens a hypothesis or splits a step:
+- `eq_dA_red` drops the draft's unused `hn`, `hl` and `hp2`.
+- `checkI_of_redDiv` takes `placeDeg C̄ Ā = 1` as a hypothesis (`hwA1`). The assembly discharges it with
+  `placeDeg_eq_one_of_surj`.
+- `checkI_charpolyAt` states `c̄ − γ̄ ∈ Ā` through `redK`, which is the same as the draft's reduction on `ℤ_(p)`.
+- L7 is split in two. `torsion_of_L4` takes L4 on `C̄` as a hypothesis (`hL4`), and `torsion_iff_red_C` discharges
+  it with `eq_dA_red`.
+- L4's route is §19.26.1's. In the build, the CRT idempotent is `LamG (epsT ξ d ε)`, the truncated tube idempotent
+  recentred at `ξ`, and its idempotence modulo `(x − ξ)ᵈ` is `epsO_idem`.
+
+**The headline's pin** (trust base, **for the lead's sign-off before the gate**):
+- `Test/Adr65Statements.lean` has a new section C5c4. It holds the frozen statement, checked against the library's
+  proved `Risch.GC.C5c.torsion_iff_red_C` with `type_of% … = type_of% …` by `rfl` and with `#same_binders`.
+- `scripts/test_adr65_statements.py` has 8 new PERTURB controls on that statement: `N = 0`, `k = 0`, `hred` at
+  `D̄`, no `goodRedC`, no left inverse, the left inverse at `g + 1`, no discriminant condition, and no `p ≠ 2`.
+- A scratch check outside the test file was also run (`~/scratch/adr65/c5c4/pin/PinCheck.lean`). It compiled the
+  frozen file and the library and compared them with the same `rfl`, and it passed. Its perturbed copy (`2 ≤ N`)
+  failed.
+
+**Checks as run** (Lean runs under `heavy_run.sh --light scripts/capped.sh 16384`, with time limits):
+
+| check | result |
+|---|---|
+| `lake build Risch` | green, 6344 jobs |
+| `scripts/check_axioms.sh` | passed: 47,242 declarations, only `propext`, `Classical.choice`, `Quot.sound` |
+| `#print axioms` on `torsion_iff_red_C`, `eq_dA_red`, `tube_red`, `rank_red`, `eq_dA_of_rank`, `ker_of_leftInvPK_Kbar` | `propext`, `Classical.choice`, `Quot.sound` |
+| `sorry` in `Risch/GC/C5c/` | none |
+| `check_imports.py` | passed |
+| `check_lemma_map.py --text-only` | passed (rows RISCH-0065-48 to -52 added) |
+| `Test/Adr65C5c4.lean` (L6's 16 guards, §19.27) | passes, 2.3 s, 4.40 GB peak |
+| `Test/Adr65Statements.lean` with the new section | compiles |
+| `scripts/test_adr65_statements.py` | passed: 2 positive, 118 negative controls (8 new) |
+| `check_lemma_map.py` (full) | passed: 470 proved rows, 0 warnings |
+
+**Size.** 3,178 library lines in 21 files (`RedS9a` 399, `RedS9c` 342, `RedS9b` 308, L4 and L4-C together 1,178).
+There are 33 test lines, and about 70 trust-base lines are proposed. The estimate was 2,100–3,700 with a stop
+rule of 4,290 (D-C5c4-4), so the build is within the estimate.
+
+**Not yet done:**
+- the lead's sign-off on the pin commit;
+- the gate. §19.12 gates C5c-2 to C5c-5 together, but C5c-2 and C5c-3 are already on `main` (`688225cb`), so
+  whether C5c-4 gates now or with C5c-5 is the lead's call;
+- C5c-5 (L8, the Wronskian lemma).
+
+There is still no end-to-end instance of the headline; it remains C6's (§19.11).
