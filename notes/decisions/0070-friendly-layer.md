@@ -244,3 +244,43 @@ The plan is approved: U1–U9, merging at M-A to M-D, with U10 after the release
 | Tests and controls | 150–250 |
 
 The release total becomes **≈ 4,480–7,490** Lean lines plus 400–800 Python.
+
+## 9. Amendment 2: the design principle (the lead, 2026-12-15)
+
+**Principle, recorded and applied throughout.** The **default output is for someone who has never thought about these
+issues**:
+- plain-language verdicts (`notElementary`: "has no antiderivative in terms of elementary functions; this is
+  proved, not a failure to find one");
+- familiar real forms (`log|x|`, `arctan`), continuous trig forms, and "+ C";
+- conditions in words ("valid for n ≠ −1; at n = −1 the answer is log|x|");
+- forgiving input syntax (implicit multiplication `2x`, `ln`, `e^x`, `**`, `√`, an optional `∫ … dx`, function
+  application without parentheses for a simple argument) with a "Read as:" echo;
+- helpful errors with working examples, and never a stack trace.
+
+**Expert detail** sits behind `--details` (text) and `--json`: covering theorems and their hypotheses, all
+readings, the route, the certificate and the closure check.
+
+**How it changes the stages.**
+
+| Stage | Change |
+|---|---|
+| U1 | The two output levels; the forgiving parser (the round trip is unchanged: the echo is printed in the canonical form, which the parser reads back exactly); `log|u|` for the certificate's logarithms in the default text. The checked form (`log u`, as `integrateC` reads it) is shown under `--details`, with `realForm_cross_unconditional` as the theorem that gives the `log|u|` form. "+ C"; plain refusals with examples. |
+| U2 | Conditions and excluded points in words. |
+| U3–U5 | Their outputs in the same two levels. |
+| U9 | The tutorial is written for the default output. |
+
+**New stage UT (usability test), after U2.** A fresh session is given only the tutorial (the draft for the U1–U2
+scope) and the tool. It tries a dozen integrals chosen by the lead or the tester, not by the builder, and reports
+every confusion: wording, errors, conditions, anything it had to guess. Each report item is either fixed or
+recorded with a reason. The report is copied into `notes/reviews/` as rule 10 describes. UT repeats after U4–U5
+and before the release (M-D).
+
+**Size:**
+
+| Item | Lines |
+|---|---|
+| Forgiving parser | +60–120 |
+| The two output levels and the wording | +150–300 |
+| UT | sessions, not lines |
+
+The release total becomes **≈ 4,690–7,910** Lean lines plus 400–800 Python.
