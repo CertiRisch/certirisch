@@ -361,6 +361,66 @@ interactive loop:
   - A test checks that the stored assets match the generator's output for the committed avatar (its sha256 is
     recorded in the assets' header).
   - **Size:** +100–200 lines in U2r (detection, the three outputs, the generator, the test).
+- **Version line and coverage summary** (the lead, 2026-12-15). At REPL start (after the banner) and for
+  `certirisch --version`:
+
+  ```
+  ∫ CertiRisch 3.1.0 (a1b2c3d, 2026-12-20) · Lean 4.35.0 · Mathlib v4.35.0
+    Decides elementary integrability, with proofs, for:
+      rational functions · exp/log expressions · rational functions of sin, cos
+    Answers many integrals with one root (not yet a decision); not yet: singular curves, roots inside exp/log
+    :help for commands · :about for full coverage
+  ```
+
+  - **Build stamp.** `Tool/BuildInfo.lean` holds the version, the commit, the build date and the Mathlib and
+    CompPoly revisions.
+    - The committed file has development values: version `<last tag>+dev`, commit and date `unstamped`. The line
+      then says "development build".
+    - The release scripts (UP) regenerate the file from `git describe`, `git rev-parse --short HEAD`, the UTC
+      date and `lake-manifest.json` before `lake build certirisch`.
+    - The Lean version is `Lean.versionString`, fixed when the file is compiled.
+    - **The version number** follows the repository's release tags (`v3.0` → `3.0.0`). The lead can choose
+      another scheme.
+  - **One coverage manifest:** `coverage.json` at the repository root. It is the only source of the coverage
+    text, so the banner, `:about` and the README cannot drift. Per class it gives:
+    - an id;
+    - a short name (for the summary);
+    - **what the library decides** and **what the tool reaches** (separate fields);
+    - `status`: `decides`, `decides-conditional`, `answers-some` or `not-yet` (with `in-progress` and its ADR);
+    - one plain sentence;
+    - the conditions (e.g. "for generic parameters", "under LedgerIndep");
+    - the covering theorems;
+    - where to read more (README section, ADR).
+
+    **Why both fields:** the algebraic milestones decide integrability on superelliptic and smooth plane curves
+    (`completeOn_M1` … `completeOn_M4`), but only for an `AlgInput`. No expression reaches them until ADR 0065's
+    C7 (known debt 46 and 48). Until then the tool's algebraic answers come through the routed path (U6), whose
+    answers depend on the producers. So the banner (about the tool) says "answers many", the README says what the
+    library decides and what the tool reaches, and the line changes when C7 lands, in the manifest only.
+  - **Renderers**, all in `Tool/Coverage.lean`, from the manifest embedded at build time:
+    - the 3–4 line summary;
+    - `:about` (below);
+    - the README block, between `<!-- coverage:begin -->` and `<!-- coverage:end -->`, printed by
+      `certirisch --coverage-markdown` and pasted into the README.
+  - **Test (`Test/Adr70Coverage.lean`):**
+    - the README's block equals the renderer's output on `coverage.json`;
+    - the embedded manifest equals the file, so a stale build fails;
+    - every theorem the manifest names exists (the U1 name check).
+
+    Negative controls: an edited README line, and a manifest naming a forged theorem, each fail.
+  - **`:about`**: the full coverage, from the manifest:
+    - every class, with what the library decides and what the tool reaches;
+    - what "decides" means: for every input in the class, either an antiderivative or a proof that none is
+      elementary, never "don't know", each answer checked by a Lean theorem;
+    - the refusals, which say what they mean;
+    - the conditional cases: answers for symbolic parameters hold for generic values, special values printed
+      separately (amendment 1); some parametric answers assume constants such as `log 2` and `e` algebraically
+      independent (the Schanuel boundary);
+    - where to read more (README sections, ADRs).
+
+    The REPL also accepts `:version` (the version line again).
+  - **Size:** +270–470 lines in U2r. It breaks down as the build stamp and its release step 60–120, the manifest
+    and renderers 150–250, and the test 60–100.
 - **Errors.** A malformed line prints the friendly error and the loop continues. No input ends the loop except
   `:quit` or end of input.
 - **Startup.** One process serves every query, so the executable's startup is paid once. Measured at U2r: the
@@ -370,8 +430,9 @@ interactive loop:
 **Tests:** scripted sessions fed on standard input: each command, `!n`, a malformed line followed by a good one, the
 ASCII prompt, and end of input.
 
-**Size:** U2r is 150–300 Lean lines, plus the banner (+100–200), plus the linenoise glue (C shim, `@[extern]` declarations, the `extern_lib`
-target: +80–150). The release total becomes **≈ 5,020–8,560** Lean lines, plus 400–800 Python and the vendored
+**Size:** U2r is 150–300 Lean lines, plus the banner (+100–200), the version line and coverage manifest (+270–470),
+plus the linenoise glue (C shim, `@[extern]` declarations, the `extern_lib`
+target: +80–150). The release total becomes **≈ 5,290–9,030** Lean lines, plus 400–800 Python and the vendored
 linenoise. The `extern_lib` entry is a `lakefile.toml` change, made as the lead directed (2026-12-15).
 
 ## 11. Amendment 4: packaging, stage UP (the lead, 2026-12-15)
