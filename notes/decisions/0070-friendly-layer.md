@@ -1033,3 +1033,53 @@ How it works:
 
 Python 150–300 lines, to be sized when taken up.
 
+
+### 18.1 Post-launch, after the minimal bridge: `certirisch.certify` and a SymPy cross-check run (the lead, 2026-12-16; scoping only)
+
+**`certirisch.certify(sympy_result)`.** It takes the result of SymPy's `integrate(f, x)` (and `f`, `x`, read from
+it or passed alongside), and returns one of `confirmed`, `disagrees` (with evidence) or `outside` (not in
+CertiRisch's classes: nothing is claimed).
+- **A `NonElementaryIntegral`** (SymPy's risch module says "not elementary"): `f` goes through the minimal
+  bridge's translation, and the tool runs.
+  - `notElementary` → `confirmed`, with the theorem and its claim ("proved not elementary");
+  - `integral` → `disagrees`, with the evidence: CertiRisch's antiderivative, the re-check of `F′ = f`, and a
+    numerical check of the derivative at seeded points;
+  - `notAnswered` → `outside`, with the reason.
+- **An antiderivative `F`** within CertiRisch's classes (`F` and `f` both translate exactly into the tool's
+  syntax): **check `F′ = f` exactly**, by the library's closure check (`Risch.Const.integrateC f F x₀`, the same
+  as the tool's re-check of its own answers: a symbolic identity in the tower plus a witness point for the
+  conditions).
+  - accepted → `confirmed` (with where it holds: the conditions of `F` and `f`);
+  - refused → `disagrees` only if a numerical check of `F′ − f` at seeded points also fails (the evidence: the
+    points and values); otherwise `outside` ("could not be checked exactly"), since `integrateC`'s refusal is
+    not a disproof.
+  - Also run the tool on `f` itself. When CertiRisch says `notElementary` and SymPy returned an `F`, that is a
+    disagreement whatever the check says, reported with both sides.
+- **Evidence** is always machine-readable: the inputs as translated, the tool's JSON, and the numerical points.
+  Nothing is simplified on either side.
+- Needs: the minimal bridge's translation in both directions, and a JSON mode of the closure check on a
+  user-supplied `F` (a `--check-antiderivative F` flag on the binary, Lean 40–80 lines). Python 150–250 lines.
+- Negative controls: a deliberately wrong `F` (off by a term) is reported `disagrees`; a `NonElementaryIntegral`
+  wrapped around an elementary integrand (constructed by hand) is reported `disagrees`; an input outside the
+  classes (trig mixed with exp) is `outside`, never `confirmed`.
+
+**A SymPy cross-check run on the corpus**, like the FriCAS comparison
+(`notes/findings/2026-12-fricas-algebraic-crosscheck.md`). An untrusted side check, documentation only.
+- **Corpora:** the exp/log corpus (`corpus/EXPLOG_EXPR.md`'s entries), the rational and constant corpora, and the
+  SymPy test integrands already in `corpus/` (3-clause BSD, cited). Later, when the tool reaches them: trig (U4)
+  and the algebraic suite.
+- **Per entry:** SymPy's `integrate` (pinned version, `risch=True` and the default, each under a time limit),
+  classified as an elementary closed form, a `NonElementaryIntegral`, an unevaluated `Integral`, or a timeout or
+  error; then `certify` on the result.
+- **Measured:** agreement on elementary versus non-elementary where both answer; how often SymPy gives up where
+  CertiRisch decides; and, for SymPy's closed forms, how many pass the exact `F′ = f` check.
+- **Candidate SymPy bugs:** every `disagrees`, with its evidence, goes in the findings note's table. A candidate
+  is reported upstream only after a hand check (the lead decides what is filed; the earlier SymPy report draft
+  is the lead's).
+- **Runs** as a correctness run (no gate lock, `heavy_run.sh`, nice 19, at most 8 jobs, time limits), and its
+  output is a findings note plus a TSV, as for FriCAS.
+- **Size:** Python 200–350 lines (runner, classification, table), on top of `certify`; the run itself a few hours
+  of machine time.
+
+Order: after the minimal bridge (§18) and with or after `certify`, since the run uses it. Not scheduled; to be
+sized and signed off when taken up.
