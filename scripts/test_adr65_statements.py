@@ -496,6 +496,42 @@ PERTURB += [
      "redDiv is linear"),
 ]
 
+# ADR 0065 C5c-4 (§19.26–§19.28): the headline torsion_iff_red_C, checked against the library's proved statement
+PERTURB += [
+    ("torsion_iff_red_C with N = 0",
+     "(hdeg : Divisor.deg C D = 0) (N : ℕ) (hN : 1 ≤ N)\n",
+     "(hdeg : Divisor.deg C D = 0) (N : ℕ) (hN : 0 ≤ N)\n",
+     "0·D ∼ 0 always: N ≥ 1 is what makes hred say anything"),
+    ("torsion_iff_red_C with k = 0 in the conclusion",
+     "∃ k : ℕ, 1 ≤ k ∧ ∃ φ : FF C, Risch.GC.K.PrincipalRel C (k • D) 0 φ",
+     "∃ k : ℕ, 0 ≤ k ∧ ∃ φ : FF C, Risch.GC.K.PrincipalRel C (k • D) 0 φ",
+     "the right side must say D is torsion, not k = 0"),
+    ("torsion_iff_red_C with hred for D̄ instead of N·D̄",
+     "Risch.GC.K.PrincipalRel (redCurve R.p C) (N • redDiv R.p C B Bi D) 0 φ) :",
+     "Risch.GC.K.PrincipalRel (redCurve R.p C) (redDiv R.p C B Bi D) 0 φ) :",
+     "the reduction hypothesis is at the same N"),
+    ("torsion_iff_red_C without goodRedC",
+     "    (hgood : goodRedC R.p C B mc Bi mci δ = true)\n    [Fact (Irreducible (redCurve R.p C).toPolyK)]\n    [Algebra.IsSeparable (RatFunc (Kbar R.p)) (FF (redCurve R.p C))]\n    (xA : ℚ) (a : List ℚ) (hPA",
+     "    [Fact (Irreducible (redCurve R.p C).toPolyK)]\n    [Algebra.IsSeparable (RatFunc (Kbar R.p)) (FF (redCurve R.p C))]\n    (xA : ℚ) (a : List ℚ) (hPA",
+     "the reduction must be good at p"),
+    ("torsion_iff_red_C without the left inverse at the genus",
+     "    (Lg : List (List ℚ)) (hLg : Risch.GC.K.leftInvPK R Lg (taylorC C.n mc xA a δ (genusC δ)) (genusC δ) = true)\n    (D : Risch.GC.K.Divisor C)",
+     "    (D : Risch.GC.K.Divisor C)",
+     "F-S1 at p needs the rank condition at d = g"),
+    ("torsion_iff_red_C with the left inverse at g + 1",
+     "(taylorC C.n mc xA a δ (genusC δ)) (genusC δ) = true)\n    (D : Risch.GC.K.Divisor C)",
+     "(taylorC C.n mc xA a δ (genusC δ + 1)) (genusC δ + 1) = true)\n    (D : Risch.GC.K.Divisor C)",
+     "the rank condition is at d = g"),
+    ("torsion_iff_red_C without the discriminant condition",
+     "    (ha : ∀ i, Risch.GC.K.pIntK R (a.getD i 0) = true)\n    (hD : (discB C.n mc).eval xA ≠ 0)\n",
+     "    (ha : ∀ i, Risch.GC.K.pIntK R (a.getD i 0) = true)\n",
+     "A must be off the discriminant"),
+    ("torsion_iff_red_C without p ≠ 2",
+     "(hR : R.Realizes σ) (hp2 : R.p ≠ 2)\n    (hgood : goodRedC R.p C B mc Bi mci δ = true)\n    [Fact (Irreducible (redCurve R.p C).toPolyK)]",
+     "(hR : R.Realizes σ)\n    (hgood : goodRedC R.p C B mc Bi mci δ = true)\n    [Fact (Irreducible (redCurve R.p C).toPolyK)]",
+     "the pinned statement keeps p ≠ 2"),
+]
+
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem round2_total [CharZero K] {C', 'theorem  round2_total [CharZero K] {C')]
 
