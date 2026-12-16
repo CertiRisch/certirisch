@@ -818,6 +818,21 @@ review, and include the results in the ADR:
       allowed as `implied:g`) states why the statement genuinely does
       not need that fact. "The scope change" is never sufficient on
       its own (lead, 2026-12-02).
+16. **Try an adversarial instance of every structure a hypothesis
+    quantifies over.** For each hypothesis that quantifies over a
+    structure (branches of `log` or of roots, exp/log structures and
+    domains, realizations, run parameters such as producers), build by
+    hand, before sign-off, an instance that meets every stated
+    condition while being as unlike the intended one as the
+    conditions allow (another branch, a shifted logarithm, a domain
+    holding only the required germs), and check the conclusion
+    against it. Record each instance tried, and its outcome, in the
+    ADR's checklist. Why: ADR 0069's A6d-2-P (`trig_pullback_gen`)
+    was signed off with `KHypsK`'s arbitrary branch `L` and a
+    conclusion in the principal branch; `L = Log + 2πi` on the
+    radicand meets `KHypsK` and flips the square root's sign, so the
+    statement was false. It was found at the start of the build
+    (ADR 0069 §22.11; lead, 2026-12-16).
 
 ## Lean conventions
 
