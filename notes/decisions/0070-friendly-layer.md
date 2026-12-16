@@ -947,7 +947,19 @@ elementary antiderivative exists, and the tool says so ("not printed in this ver
 
 Printing `H(tan(qx/2))` with "Holds on each interval between …" needs either an interval-wise checked certificate
 (the analytic session's planned half-line and interval extensions) or the lead's decision to print with the
-existence reading. **Decision for the lead.**
+existence reading.
+
+**Decided (the lead, 2026-12-16):**
+1. Cite `trig_floor_checked` for whole-line answers, as planned.
+2. Integrands with real singularities: print `H(tan(qx/2))` in the nicest real form (the same rewrites as above,
+   checked), with:
+   - "Holds on each interval where … (C may differ on each)";
+   - the status line "An antiderivative is proved to exist on each interval; this formula is checked numerically."
+
+   The check is U3c's numerical self-check. The status is **never** "Proved in Lean" for such a formula.
+3. **It upgrades automatically:** once a certified interval version exists (the analytic session's interval and
+   half-line certificates), it is added as a certifier, and these answers then show "Proved in Lean" with no other
+   change. This is the same mechanism as U3a's certifier list.
 
 **Open.**
 - A rational part whose denominator is not a power of `1 + t²` (e.g. `1/(2 + cos x)²`) stays in `tan(qx/2)`.
