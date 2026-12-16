@@ -121,6 +121,18 @@ as a synthetic path). `scripts/ci_local/docs_only.sh` does not count a PDF delet
   (`notes/pre-release/secrets.py`). Kept as they are (the lead, 2026-12-03): the author email on
   every commit (mapping it to a GitHub noreply address through filter-repo's mailmap stays
   possible) and the `/home/claude` paths.
+- **Binary distribution: the legal checklist (the lead, 2026-12-15; ADR 0070 §11, stage UP).** Before the
+  first wheel is published:
+  - **GMP (LGPL-3.0) is statically linked** into `certirisch` (kept static, the lead). The wheel's
+    `THIRD_PARTY_NOTICES.txt` carries GMP's LGPL-3.0 and the GPL-3.0 text it refers to, and states that the full
+    source at the release tag and the build instructions allow relinking with a modified GMP (LGPL-3.0 §4).
+    **Check that statement before publishing.**
+  - **The bundled notices are complete:** CertiRisch (Apache-2.0), the Lean 4 runtime and Batteries
+    (Apache-2.0), Mathlib (Apache-2.0), CompPoly (licence to be confirmed), libuv (MIT), linenoise (BSD-2-Clause),
+    SymPy and mpmath (BSD-3-Clause).
+  - **The logo and avatar** (`assets/`, the lead's own artwork) are covered by the repository's licence unless
+    the lead says otherwise. To decide before publication.
+  - **The PyPI name** `certirisch`: checked by the lead.
 - **A README line for P8 (the lead, 2026-12-13; ADR 0067 §12).** The README's statement of what is proved
   gets one line on the algebraic side:
   > The algebraic integrator's realization-based claims (milestones 1–4: every answer holds in every realization
