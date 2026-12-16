@@ -11,7 +11,8 @@ Controls: `1/(x² − 1)` on `(0, ∞)` (contains the pole `1`) and `1/(x² − 
 refused.
 
 The six forgeries (§23.5, R2-H's rows), each near an honest witness and refused by the named check:
-F1 an endpoint at a pole with `m = 0`; F2 `c = 0` in `σ₀` (a witness whose identity holds for `(x − 2)²`, which
+F1 an endpoint at a pole with `m = 0`; F2 `c = 0` in `σ₀` (and F2′, a negative weight in `σ₀`, found by the mutation
+run) (a witness whose identity holds for `(x − 2)²`, which
 vanishes inside `(1, ∞)`); F3 a negative weight in `σ₁` (identity holds for `s² − s + 1/8`, negative inside); F4 the
 side flipped; F5 `logArg` by a witness for `−p`; F6 the endpoint itself (`J` open).
 -/
@@ -69,6 +70,12 @@ def wF2 : PosWH := ⟨0, ⟨0, [(1, X' - c' 1)]⟩, []⟩
 #guard decide (shiftP ((X' - c' 2) * (X' - c' 2)) 1 true =
   X' ^ wF2.m * (c' wF2.w0.c + wsos wF2.w0.sq + X' * wsos wF2.w1))
 #guard !checkPosH ((X' - c' 2) * (X' - c' 2)) 1 true wF2
+
+-- F2′: a negative weight in `σ₀`: `1 − (x − 1)² = 1 + (−1)·s²` on `(1, ∞)` (negative for `x > 2`); the identity holds
+def pF2' : Q := c' 1 - (X' - c' 1) * (X' - c' 1)
+def wF2' : PosWH := ⟨0, ⟨1, [(-1, X')]⟩, []⟩
+#guard decide (shiftP pF2' 1 true = X' ^ wF2'.m * (c' wF2'.w0.c + wsos wF2'.w0.sq + X' * wsos wF2'.w1))
+#guard !checkPosH pF2' 1 true wF2'
 
 -- F3: `s² − s + 1/8` (negative near `s = 1/2`): `σ₀ = 1/8 + s²`, `σ₁ = −1`; the identity holds
 def pF3 : Q := (X' - c' 1) * (X' - c' 1) - (X' - c' 1) + c' (1/8)
