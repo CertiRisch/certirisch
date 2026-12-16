@@ -32,15 +32,16 @@ def tacFib : Option (Bool × List (ℕ × ℕ × ℕ) × Bool × Bool) :=
 
 #guard tacFib == some (true, [(1, 1, 17), (1, 1, 17), (1, 2, 17)], false, false)
 
-/-- `emaxOf` (read directly: compiled code runs `fibreC2F`, which never calls it), `k = deg normFyE + deg denExcept`,
-`checkFibreK`, and each place's `(e, deg μ, #ys)`; `#ys = NC = e_max·k + 3`. -/
+/-- `emaxOf` (read directly: compiled code runs `fibreC2F`, which never calls it), `k = precK` (amendment F:
+`v_π(normFyE) + v_π(denExcept)`, by degrees over `π = x`), `checkFibreK`, and each place's `(e, deg μ, #ys)`;
+`#ys = NC = e_max·k + 3`. -/
 def info (C : Curve) (π : CPolynomial ℚ) :
     Option (Option ℕ × ℕ × Bool × List (ℕ × ℕ × ℕ)) :=
   match Risch.GC.R2.finite C with
   | some (B, mc) =>
     let fw := fibreC2 F S C B mc π
     some ((thetaAt C.n mc π).map fun u => emaxOf F (thetaCurve C.n mc u) π,
-      (normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree, checkFibreK S C B fw,
+      precK C B mc π, checkFibreK S C B fw,
       fw.places.map fun (w : PlaceWK ℚ _) => (w.e, w.μ.natDegree, w.ys.length))
   | none => none
 
@@ -51,9 +52,11 @@ def rq : Curve := ⟨2, [oz [-1, 0, -1], 0]⟩
 
 -- linear `π`, ramified: `e_max = 2`, `NC = 2·4 + 3 = 11`
 #guard info cusp (oz [0, 1]) == some (some 2, 4, true, [(2, 1, 11)])
--- number-field `π = x² + 1`, ramified: `e_max = 2`, `NC = 2·2 + 3 = 7`
-#guard info rq (oz [1, 0, 1]) == some (some 2, 2, true, [(2, 2, 7)])
--- number-field `π = x² + 1`, unramified: `e_max = 1`, `NC = 1·1 + 3 = 4`
-#guard info sqx (oz [1, 0, 1]) == some (some 1, 1, true, [(1, 4, 4)])
+-- number-field `π = x² + 1`, ramified: `e_max = 2`, `NC = 2·1 + 3 = 5` (amendment F: `k = v_π(normFyE) + v_π(D) = 1`;
+-- by degrees it was `k = 2`, `NC = 7`)
+#guard info rq (oz [1, 0, 1]) == some (some 2, 1, true, [(2, 2, 5)])
+-- number-field `π = x² + 1`, unramified: `e_max = 1`, `NC = 1·0 + 3 = 3` (amendment F: `k = 0`; by degrees it was
+-- `k = 1`, `NC = 4`)
+#guard info sqx (oz [1, 0, 1]) == some (some 1, 0, true, [(1, 4, 3)])
 
 end Adr65AmendDG1Tests

@@ -1,0 +1,60 @@
+{
+ "draft": [
+  "../../Risch/GC/C2/Bound.lean",
+  "../../Risch/GC/C2/FibreProd.lean"
+ ],
+ "tests": [
+  "../../Test/Adr65AmendF.lean",
+  "../../Test/Adr65AmendDG1.lean"
+ ],
+ "helpers": [],
+ "mutants": [
+  {
+   "name": "M1 vpi never counts (the + 1 dropped)",
+   "old": "then vpiAux π f (q / π) + 1 else 0",
+   "new": "then vpiAux π f (q / π) else 0"
+  },
+  {
+   "name": "M2 vpi with fuel 1",
+   "old": "def vpi (π P : Poly K) : ℕ := vpiAux π (P.natDegree + 1) P",
+   "new": "def vpi (π P : Poly K) : ℕ := vpiAux π 1 P"
+  },
+  {
+   "name": "M3 vpi's test negated",
+   "old": "if q ≠ 0 ∧ q % π = 0 then",
+   "new": "if q ≠ 0 ∧ q % π ≠ 0 then"
+  },
+  {
+   "name": "M4 precK by degrees off π = x (amendment F undone)",
+   "old": "  else vpi π (normFyE C B mc) + vpi π (denExcept B C.n C.n)\n",
+   "new": "  else (normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree\n"
+  },
+  {
+   "name": "M5 precK drops v_π(D)",
+   "old": "  else vpi π (normFyE C B mc) + vpi π (denExcept B C.n C.n)\n",
+   "new": "  else vpi π (normFyE C B mc)\n"
+  },
+  {
+   "name": "M6 (α′) negated",
+   "old": "  if π = CPolynomial.X then (normFyE C B mc).natDegree",
+   "new": "  if π ≠ CPolynomial.X then (normFyE C B mc).natDegree"
+  },
+  {
+   "name": "M7 (α′) dropped (valuations over x too)",
+   "old": "  if π = CPolynomial.X then (normFyE C B mc).natDegree",
+   "new": "  if False then (normFyE C B mc).natDegree"
+  },
+  {
+   "name": "M8 fibreC2F (number-field π) one coefficient short",
+   "old": "      let NC := (gs.map (·.2)).foldl max 1 * k + 3\n      fibreTr C B mc u ⟨π, gs.map (placeNFP",
+   "new": "      let NC := (gs.map (·.2)).foldl max 1 * k + 2\n      fibreTr C B mc u ⟨π, gs.map (placeNFP"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 fibreC2 (proofs only) precision by degrees",
+   "old": "    let NC := emaxOf F (thetaCurve C.n mc u) π * precK C B mc π + 3\n",
+   "new": "    let NC := emaxOf F (thetaCurve C.n mc u) π * ((normFyE C B mc).natDegree + (denExcept B C.n C.n).natDegree) + 3\n"
+  }
+ ]
+}
