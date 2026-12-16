@@ -84,4 +84,138 @@ theorem red_cert (hg : goodRedC q C B mc Bi mci δ = true) :
 
 end Setup
 
+/-! ## The affine inequality -/
+
+section Aff
+
+open CompPoly Risch Risch.GC Risch.GC.C5 Risch.GC.K Polynomial IsDedekindDomain
+
+local notation "tp" => CPolynomial.toPoly
+
+variable (q : ℕ) [Fact q.Prime] {C : Curve ℚ} [Fact (Irreducible C.toPolyK)] {B Bi : OrderBasis ℚ}
+  {mc mci : MaxCert ℚ} {δ : List ℤ}
+  [Fact (Irreducible (redCurve q C).toPolyK)] [Algebra.IsSeparable (RatFunc (Kbar q)) (FF (redCurve q C))]
+
+local notation "Cb" => redCurve q C
+
+lemma latK_eq_LamK (c : Fin C.n → ℤ[X]) :
+    latK q C B c = LamK C Cb (redBasis q B) (fun i => Polynomial.mapRingHom (Int.castRingHom ℚ) (c i)) := by
+  unfold latK LamK
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [redK_intCast]
+
+lemma latQ_isIntegral (hA : AC.checkAccept C B mc Bi mci δ = true) (c : Fin C.n → ℤ[X]) :
+    IsIntegral ℚ[X] (latQ C B c) := by
+  have hmax := accept_checkMax hA
+  simp only [checkMax, Bool.and_eq_true] at hmax
+  exact IsIntegral.sum _ fun i _ => isIntegral_algebraMap.mul (isIntegral_of_checkMaxAt hmax.1.1 i)
+
+/-- (A) `redIdeal ⊆ spI`. -/
+lemma redIdeal_le_spI (hA : AC.checkAccept C B mc Bi mci δ = true) (v : HeightOneSpectrum (K.OC C)) :
+    redIdeal q C B (.inl v) ≤ spI q C B Cb (redBasis q B) v.asIdeal := by
+  rw [redIdeal, Ideal.span_le]
+  rintro u ⟨c, hval, hu⟩
+  refine Submodule.subset_span ⟨fun i => Polynomial.mapRingHom (Int.castRingHom ℚ) (c i), fun i => IntP_intCast _,
+    ⟨⟨latQ C B c, latQ_isIntegral hA c⟩, ?_, rfl⟩, by rw [hu, latK_eq_LamK]⟩
+  exact (v.valuation_lt_one_iff_mem _).1 hval
+
+/-- (C) `factorsFin` at a finite place is the multiplicity. -/
+lemma factorsFin_inl_apply {T : Type} [Field T] [DecidableEq T] {D : Curve T} [Fact (Irreducible D.toPolyK)]
+    [Algebra.IsSeparable (RatFunc T) (FF D)] (J : Ideal (K.OC D)) (w : HeightOneSpectrum (K.OC D)) :
+    factorsFin D J (.inl w) = Multiset.count w.asIdeal (UniqueFactorizationMonoid.normalizedFactors J) := by
+  classical
+  unfold factorsFin
+  have hpr : ∀ Q ∈ UniqueFactorizationMonoid.normalizedFactors J, Q.IsPrime ∧ Q ≠ ⊥ := fun Q hQ => by
+    have := UniqueFactorizationMonoid.prime_of_normalized_factor Q hQ
+    exact ⟨Ideal.isPrime_of_prime this, this.ne_zero⟩
+  generalize UniqueFactorizationMonoid.normalizedFactors J = M at hpr ⊢
+  induction M using Multiset.induction_on with
+  | empty => simp
+  | cons Q M ih =>
+    have hQ := hpr Q (Multiset.mem_cons_self Q M)
+    rw [Multiset.map_cons, Multiset.sum_cons, Finsupp.add_apply, ih fun Q' hQ' => hpr Q' (Multiset.mem_cons_of_mem hQ'),
+      Multiset.count_cons, dif_pos hQ]
+    by_cases h : w.asIdeal = Q
+    · subst h; rw [if_pos rfl, Finsupp.single_eq_same]; push_cast; ring
+    · rw [if_neg h, add_zero]
+      have : (Finsupp.single (Sum.inl (⟨Q, hQ.1, hQ.2⟩ : HeightOneSpectrum (K.OC D)) : K.Place D) (1 : ℤ))
+          (Sum.inl w) = 0 :=
+        Finsupp.single_apply_eq_zero.2 fun h' => absurd (congrArg HeightOneSpectrum.asIdeal (Sum.inl_injective h')) h
+      rw [this, zero_add]
+
+/-- (B) `redIdeal` of a finite place is not `0`: a primitive integer polynomial in `x` vanishes there. -/
+lemma redIdeal_ne_bot (hA : AC.checkAccept C B mc Bi mci δ = true) (hg : goodRedC q C B mc Bi mci δ = true)
+    (v : HeightOneSpectrum (K.OC C)) : redIdeal q C B (.inl v) ≠ ⊥ := by
+  classical
+  have hn := n_pos_of_acceptF hA
+  have hnr : 0 < (redCurve q C).n := by rw [redCurve_n q C hg]; exact hn
+  obtain ⟨mc', mci', hA'⟩ := accept_red q C hg
+  set μ : ℚ[X] := genUnder v.asIdeal
+  have hμ0 : μ ≠ 0 := genUnder_ne_zero v.asIdeal v.ne_bot
+  have hμmem : μ ∈ v.asIdeal.under ℚ[X] := by rw [← span_genUnder]; exact Ideal.mem_span_singleton_self _
+  obtain ⟨b, hb, hgb⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors ℤ) μ
+  set g := IsLocalization.integerNormalization (nonZeroDivisors ℤ) μ
+  have hb0 : (b : ℤ) ≠ 0 := nonZeroDivisors.ne_zero hb
+  have hg0 : g ≠ 0 := by
+    intro h0; rw [h0, Polynomial.map_zero] at hgb
+    exact smul_ne_zero (by exact_mod_cast hb0) hμ0 hgb.symm
+  set f := g.primPart
+  have hc0 : g.content ≠ 0 := by rwa [Ne, Polynomial.content_eq_zero_iff]
+  have h1 : Polynomial.C (algebraMap ℤ ℚ g.content) * f.map (algebraMap ℤ ℚ) = b • μ := by
+    rw [← hgb, ← Polynomial.map_C, ← Polynomial.map_mul, ← Polynomial.eq_C_content_mul_primPart]
+  have hcq : algebraMap ℤ ℚ g.content ≠ 0 := by simpa using hc0
+  have hprime : (v.asIdeal.under ℚ[X]).IsPrime := Ideal.IsPrime.under ℚ[X] v.asIdeal
+  have hfmem : f.map (algebraMap ℤ ℚ) ∈ v.asIdeal.under ℚ[X] := by
+    have hbμ : b • μ ∈ v.asIdeal.under ℚ[X] := zsmul_mem hμmem b
+    rw [← h1] at hbμ
+    refine (hprime.mem_or_mem hbμ).resolve_left fun hC => hprime.ne_top ?_
+    exact Ideal.eq_top_of_isUnit_mem _ hC (Polynomial.isUnit_C.2 (isUnit_iff_ne_zero.2 hcq))
+  have hfprim := Polynomial.isPrimitive_primPart g
+  have hfK : Polynomial.mapRingHom (Int.castRingHom (Kbar q)) f ≠ 0 := by
+    intro h0
+    have hZ : f.map (Int.castRingHom (ZMod q)) = 0 := by
+      have : (f.map (Int.castRingHom (ZMod q))).map (algebraMap (ZMod q) (Kbar q)) = 0 := by
+        rw [Polynomial.map_map]; convert h0 using 2; ext; simp
+      exact Polynomial.map_injective _ (algebraMap (ZMod q) (Kbar q)).injective (by rw [this, Polynomial.map_zero])
+    have hdvd : Polynomial.C (q : ℤ) ∣ f := (Polynomial.C_dvd_iff_dvd_coeff _ _).2 fun i => by
+      have := congrArg (Polynomial.coeff · i) hZ
+      simp only [Polynomial.coeff_map, Polynomial.coeff_zero, eq_intCast] at this
+      exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ q).1 this
+    have := hfprim (q : ℤ) hdvd
+    rw [Int.isUnit_iff] at this
+    have hq2 := (Fact.out : q.Prime).two_le
+    omega
+  let c : Fin C.n → ℤ[X] := fun i => if (i : ℕ) = 0 then f else 0
+  have hQ : latQ C B c = algebraMap ℚ[X] (FF C) (f.map (algebraMap ℤ ℚ)) := by
+    rw [latQ, Finset.sum_eq_single ⟨0, hn⟩]
+    · simp only [c, if_pos rfl, elemR_zero_of_accept hA, mul_one, Polynomial.coe_mapRingHom]; rfl
+    · intro i _ hi
+      have : (i : ℕ) ≠ 0 := fun h => hi (Fin.ext h)
+      simp only [c, if_neg this, map_zero, zero_mul]
+    · intro h; exact absurd (Finset.mem_univ _) h
+  have hK : latK q C B c = algebraMap (Kbar q)[X] (FF Cb) (Polynomial.mapRingHom (Int.castRingHom (Kbar q)) f) := by
+    rw [latK, Finset.sum_eq_single ⟨0, hn⟩]
+    · rw [dif_pos hnr]
+      simp only [c, if_pos rfl]
+      rw [show (⟨0, hnr⟩ : Fin (redCurve q C).n) = ⟨0, n_pos_of_acceptF hA'⟩ from rfl, elemR_zero_of_accept hA',
+        mul_one]
+    · intro i _ hi
+      have : (i : ℕ) ≠ 0 := fun h => hi (Fin.ext h)
+      simp only [c, if_neg this, map_zero, zero_mul, dite_eq_ite, ite_self]
+    · intro h; exact absurd (Finset.mem_univ _) h
+  intro hbot
+  have hmem : (⟨latK q C B c, by rw [hK]; exact isIntegral_algebraMap⟩ : K.OC Cb) ∈ redIdeal q C B (.inl v) := by
+    refine Submodule.subset_span ⟨c, ?_, rfl⟩
+    rw [hQ]
+    change v.valuation (FF C) _ < 1
+    rw [IsScalarTower.algebraMap_apply ℚ[X] (K.OC C) (FF C)]
+    exact (v.valuation_lt_one_iff_mem _).2 hfmem
+  rw [hbot, Ideal.mem_bot] at hmem
+  have := congrArg Subtype.val hmem
+  simp only [ZeroMemClass.coe_zero] at this
+  rw [hK] at this
+  exact hfK ((map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective (Kbar q)[X] (FF Cb))).1 this)
+
+end Aff
+
 end Risch.GC.C5c
