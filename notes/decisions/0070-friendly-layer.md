@@ -896,3 +896,91 @@ and UP are launch-critical. Launch means `pipx install certirisch` lands at the 
 - The frame timing and the erase sequence.
 
 To be sized when it is taken up.
+
+## 17. U2r build log (2026-12-16; branch `adr70-u2r`)
+
+**Built (the launch items of §16):** the basic REPL, line editing with a persisted history, the banner with the
+version line, coverage summary and tutorial line, `:tutorial`, the Unicode display with its ASCII fallback,
+`--ascii` and `:as ascii`. Also built, because each was a few lines: Tab completion (post-launch in §16) and
+`--format=ascii` (the one-shot form of `:as ascii`). `:as sympy|mathematica|latex` and the other `--format` values
+say they come in a later version. Commits `bc0c120a` (code) and `f63fb44f` (tests).
+
+**The lead's decision (2026-12-16): a Lean line editor instead of linenoise.** linenoise could not be built.
+- The repository's `lakefile.toml` has no `extern_lib`. The TOML route is to pass the C file to the final link
+  (an `input_file` in `moreLinkObjs`). There, Lean's bundled clang runs with the toolchain as its sysroot and finds
+  no libc headers (`termios.h`, `stddef.h`). The CI image (`scripts/ci_local/Containerfile`, ubuntu 24.04
+  without `libc6-dev`) has none either.
+- The options put to the lead: a Lean editor; linenoise plus `libc6-dev` in the CI image (a trust-base change) and
+  host include paths in `moreLinkArgs`; or no editor for now. The lead chose the Lean editor.
+- `Tool/LineEdit.lean` (214 lines) puts the terminal in raw mode with `stty` only while a line is read, and
+  restores it before the line runs, so Ctrl-C still interrupts a long computation. Keys: arrows, Home/End,
+  Ctrl-A/E/B/F/K/U/W/L/P/N/D/C, Backspace, Delete, Tab; long lines scroll horizontally.
+- **Consequences:** no C, no FFI, and no third-party licence. §10's linenoise bullets and §11's notice list lose
+  linenoise. Nothing about linenoise had reached the README or `THIRD_PARTY_NOTICES`. `rlwrap` is no longer
+  needed.
+
+**Unicode prompt check** (§10). The editor computes columns itself, one per character, so the prompt `∫ ` counts
+as two columns whatever its bytes. It was checked in tmux at 60 columns:
+- the cursor was at column 45 for position 43 of a 53-character line;
+- at the end of a 93-character line, scrolled, it was at column 59;
+- after Home it was at column 2;
+- after typing `é√x` and pressing ← it was at column 4;
+- recalling `x*exp(x)` with ↑, editing it at both ends and pressing Enter ran `x*x*exp(x)`;
+- Ctrl-C abandoned the line, and Ctrl-D on an empty line left the loop.
+
+Limitation: wide (CJK) and combining characters are counted as one column.
+
+**The persisted history.** `--history-file`, else `CERTIRISCH_HISTORY`, else `~/.certirisch_history`, and off
+with `--no-history`. It is used only when standard input is a terminal. It is created with mode 0600, checked as
+`-rw-------` in the tmux run. It keeps the last 1,000 lines typed, commands included, and never outputs.
+`:history` lists only the session's integrands, which `!n` runs again.
+
+**Where the start text appears.** The banner picture, the version line, the coverage summary and the tutorial line
+appear only when standard output is a terminal. Scripted sessions (standard input or output not a terminal) get
+the answers only, with no prompt.
+
+**The one-line banner.** Where no picture is shown, the version line (`∫ CertiRisch 2.0.0+dev … · Lean … ·
+Mathlib …`) is the one-line banner. A separate `∫ CertiRisch vX.Y` line above it would repeat it. Image
+protocols are off inside tmux, which does not pass them through by default; the half-block picture is used there
+with 24-bit colour.
+
+**Embedded files are Lake inputs.** Lake does not track files read by `include_str`. With a control (the same
+project without `needs`), a changed file left the old text in the executable. `lakefile.toml` therefore lists
+`coverage.json`, `docs/tutorial.md` and the three banner assets as `input_file` targets in `CertiRischTool`'s
+`needs`. This is a tool-only lakefile change, under the lead's approval of 2026-12-15. The tests' "embedded copy
+equals the file" checks remain the backstop.
+
+**`coverage.json` today.**
+- The tool decides rational functions and exp/log expressions.
+- Trig (U4), symbolic constants (U5) and the algebraic curves (U6) are listed as "coming to this tool".
+- Singular curves and roots inside exp/log are "not yet".
+
+The algebraic class's tool status changes to `answers-some` at U6. The plain sentences and notes are glossed
+(§9.1): `:about` and `:help` are in the gloss test. The banner's line "Decides elementary integrability, with
+proofs, for:" is the lead's text of 2026-12-15 and is left out of the gloss test; `:about` glosses "decides" and
+"elementary".
+
+**The tutorial.** `docs/tutorial.md` has four examples, all in the tour: `x*exp(x)`, `1/(x^2 - 1)`,
+`exp(x^2)` and `t^2 dt`. U9 extends it.
+
+**Changed test expectations** (rule 14; no verdict changes). Pins moved to the Unicode display:
+- `Test/Adr70U1.lean`: `= (x - 1)*exp(x) + C` → `= (x − 1)·exp(x) + C`;
+- `Test/Adr70U2.lean`: `Holds for x ≠ -1, 1.` → `Holds for x ≠ −1, 1.`;
+- `Test/Adr70Variable.lean`: `∫ t^2 dt = (1/3)*t^3 + C` → `∫ t² dt = (1/3)t³ + C`, and `pi is π = 3.14159` →
+  `pi is the number π = 3.14159` (reworded, so the ASCII fallback no longer reads "pi is pi").
+
+**Tests** (all pass, as light jobs): `Test/Adr70Display.lean`, `Test/Adr70Repl.lean`, `Test/Adr70Coverage.lean`,
+`Test/Adr70CoverageNames.lean`, `Test/Adr70Tutorial.lean`, `Test/Adr70Banner.lean`, and the six U1/U2 files.
+Each new file has negative controls (its header lists them). `Test/Adr70CoverageNames.lean` imports the modules of
+the cited theorems (the algebraic milestones included) and peaks at 5.39 GB, under `run_tests.py`'s 6,144 MB cap.
+The others peak at 0.8–3.6 GB.
+
+**Sizes.** The U2r launch items were estimated at 840–1,600 Lean lines (§16). Built: 1,000 lines in the new
+`Tool/` modules plus about 40 in `Run.lean` and `Explain.lean`, and 339 lines of tests, about 1,380 in all; plus
+`scripts/make_banner.py`, 135 lines of Python.
+
+**Startup:** see below (measured under the gate lock).
+
+**Still open:**
+- the lead's confirmation of `x ≠ −1` in §13.1;
+- whether U2r goes through a gate on its own, before UT, or with M-B.
