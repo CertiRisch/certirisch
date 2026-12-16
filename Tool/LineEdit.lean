@@ -241,13 +241,35 @@ partial def readLine (prompt : String) (hist : Array String) : IO (Option String
   restore saved
   return r
 
-/-- The query's shell script. With bash: `read -d t -t 0.5` returns as soon as the reply's final `t` arrives and
-waits at most 0.5 s for a reply that never comes (the lead's report, 2026-12-16: on a busy machine foot's reply can
-miss a 100 ms window, and the banner stacked); then anything else typed meanwhile is drained. Without bash: `dd`
-with a 0.5 s inter-byte timeout. -/
+/-- The cell-size helper (Python, present wherever the pip package is): first `TIOCGWINSZ`'s pixel fields divided by
+the rows and columns (foot fills them; no query needed), printed as `W height width`; otherwise `CSI 16 t`, with the
+reply read by `select` until its final `t` or 0.5 s (bytes accumulated across chunks: the lead's report, foot's reply
+was cut to its last byte), the terminal restored by `tcsetattr`, and anything typed meanwhile drained. -/
+def cellPy : String :=
+  "import os,sys,fcntl,termios,struct,select,tty,time\n" ++
+  "fd=os.open('/dev/tty',os.O_RDWR)\n" ++
+  "r,c,xp,yp=struct.unpack('HHHH',fcntl.ioctl(fd,termios.TIOCGWINSZ,bytes(8)))\n" ++
+  "if r and c and xp and yp:\n  sys.stdout.write('W %d %d' % (yp//r, xp//c)); sys.exit(0)\n" ++
+  "old=termios.tcgetattr(fd)\n" ++
+  "buf=b''\n" ++
+  "try:\n" ++
+  "  tty.setcbreak(fd)\n" ++
+  "  os.write(fd,b'\\x1b[16t')\n" ++
+  "  end=time.time()+0.5\n" ++
+  "  while time.time()<end and b't' not in buf:\n" ++
+  "    rd=select.select([fd],[],[],max(0,end-time.time()))[0]\n" ++
+  "    if not rd: break\n" ++
+  "    buf+=os.read(fd,64)\n" ++
+  "  while select.select([fd],[],[],0.02)[0]:\n    os.read(fd,64)\n" ++
+  "finally:\n  termios.tcsetattr(fd,termios.TCSADRAIN,old)\n" ++
+  "sys.stdout.write(buf.decode('latin-1'))\n"
+
+/-- Without Python: a shell reading the reply one character at a time until its final `t` (bash), else `dd` with a
+0.5 s timeout. -/
 def cellQuery : String :=
   "if command -v bash >/dev/null 2>&1; then exec bash -c 'stty -icanon -echo </dev/tty; " ++
-  "printf \"\\033[16t\" >/dev/tty; IFS= read -r -s -d t -t 0.5 r </dev/tty; printf \"%st\" \"$r\"; " ++
+  "printf \"\\033[16t\" >/dev/tty; r=; while IFS= read -r -s -n 1 -t 0.5 ch </dev/tty; do r=\"$r$ch\"; " ++
+  "[ \"$ch\" = t ] && break; done; printf \"%s\" \"$r\"; " ++
   "while IFS= read -r -s -t 0.02 -n 64 x </dev/tty; do :; done'; else " ++
   "stty -icanon -echo min 0 time 5 </dev/tty; printf '\\033[16t' >/dev/tty; dd bs=1 count=64 </dev/tty 2>/dev/null; fi"
 
@@ -263,17 +285,32 @@ def parseCell (s : String) : Option (Nat × Nat) :=
     if h = 0 || w = 0 then none else some (h, w)
   | _ => none
 
+/-- `W height width` (the helper's window-pixel answer). -/
+def parseW (s : String) : Option (Nat × Nat) :=
+  match ((s.drop 2).toString.splitOn " ").map (·.trimAscii.toString.toNat?) with
+  | [some h, some w] => if h = 0 || w = 0 then none else some (h, w)
+  | _ => none
+
 /-- The cell size and the raw reply (for `CERTIRISCH_DEBUG=banner`). -/
 def cellSizeRaw : IO (Option (Nat × Nat) × String) := do
   let some saved ← stty #["-g"] | return (none, "(no terminal: stty -g failed)")
-  let r ← try
-      let out ← IO.Process.output { cmd := "sh", args := #["-c", cellQuery] }
-      pure (some out.stdout)
+  -- Python first (window pixels, then the query), the shell if Python is missing or fails
+  let py ← try
+      let out ← IO.Process.output { cmd := "python3", args := #["-c", cellPy] }
+      pure (if out.exitCode == 0 then some out.stdout else none)
     catch _ => pure none
+  let r ← match py with
+    | some s => pure (some s)
+    | none => try
+        let out ← IO.Process.output { cmd := "sh", args := #["-c", cellQuery] }
+        pure (some out.stdout)
+      catch _ => pure none
   restore saved
   match r with
   | none => return (none, "(the query could not run)")
-  | some s => return (parseCell s, s)
+  | some s =>
+    if s.startsWith "W " then return (parseW s, s!"window pixels: {s}")
+    else return (parseCell s, s)
 
 def cellSize : IO (Option (Nat × Nat)) := do return (← cellSizeRaw).1
 

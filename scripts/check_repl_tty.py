@@ -83,12 +83,14 @@ def run_case(argv, keys, sigint_after=None, close_after=False, timeout=20.0):
     return before, after, out, status
 
 
-def banner_case(binary, answer, delay=0.0, full=False, cell=(20, 10)):
+def banner_case(binary, answer, delay=0.0, full=False, cell=(20, 10), chunks=False, pixels=False):
     """Start the REPL as foot would see it (TERM=foot, 160 columns), answer its cell-size query with a 20x10
     pixel cell if `answer`, quit, and return (output, settings unchanged?)."""
     import fcntl, struct
     master, slave = pty.openpty()
-    fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 47, 160, 0, 0))
+    # the window size; with `pixels`, the pixel fields too (as foot fills them: 160 columns x 10 px, 47 rows x 20 px)
+    fcntl.ioctl(slave, termios.TIOCSWINSZ,
+                struct.pack("HHHH", 47, 160, 160 * cell[1] if pixels else 0, 47 * cell[0] if pixels else 0))
     before = termios.tcgetattr(slave)
     pid = os.fork()
     if pid == 0:
@@ -117,7 +119,14 @@ def banner_case(binary, answer, delay=0.0, full=False, cell=(20, 10)):
         if answer and not answered and b"\x1b[16t" in out:
             if delay:
                 time.sleep(delay)
-            os.write(master, f"\x1b[6;{cell[0]};{cell[1]}t".encode())
+            reply = f"\x1b[6;{cell[0]};{cell[1]}t".encode()
+            if chunks:
+                # the reply in three pieces, as a terminal may send it
+                for part in (reply[:3], reply[3:7], reply[7:]):
+                    os.write(master, part)
+                    time.sleep(0.05)
+            else:
+                os.write(master, reply)
             answered = True
         if not sent_quit and out.rstrip().endswith("∫".encode()):
             os.write(master, b":q\r")
@@ -194,6 +203,16 @@ def main():
         ok = hdr in o and f"\x1b[{2 + cols + 2}C".encode() in o and same
         print(f"{'ok  ' if ok else 'FAIL'} sixel {px} px for a {cell[0]}x{cell[1]} cell ({rows} rows, text at column {2 + cols + 2})")
         bad += 0 if ok else 1
+    # the reply in chunks (the lead's report: foot's reply was cut to its last byte), and the window's pixel fields
+    # without any reply
+    o, same = banner_case(b, True, chunks=True)
+    ok = b"\x1b[28C" in o and same
+    print(f"{'ok  ' if ok else 'FAIL'} sixel banner beside the image with the reply in three chunks")
+    bad += 0 if ok else 1
+    o, same = banner_case(b, False, pixels=True)
+    ok = b"\x1b[28C" in o and b"\x1b[16t" not in o and same
+    print(f"{'ok  ' if ok else 'FAIL'} sixel banner beside the image from the window's pixel size (no query sent)")
+    bad += 0 if ok else 1
     out, same = banner_case(b, False)
     stacked = b"\x1bP" in out and b"\x1b[28C" not in out
     print(f"{'ok  ' if stacked and same else 'FAIL'} sixel banner stacked without a reply (settings unchanged: {same})")
