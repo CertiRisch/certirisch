@@ -58,7 +58,7 @@ def r (s : String) : Outcome := run s
 #guard (r "cos(x)").plainReason = some (Explain.trig "cos")
 #guard (r "x^n").verdict = "unsupported"
 #guard (r "x +* 2").verdict = "parseError"
-#guard (r "foo(x)").verdict = "parseError"
+#guard (r "foo(x)").verdict = "unsupported"   -- a constant times (x) (amendment 5), with a note
 #guard ((r "x +* 2").toText.splitOn Explain.examples).length == 2
 -- every verdict the library proves says so
 #guard (r "x*exp(x)").notes.contains Explain.proved

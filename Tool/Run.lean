@@ -27,6 +27,9 @@ structure Outcome where
   parser reads back). -/
   readAs : Option String := none
   exact : Option String := none
+  /-- The variable of integration, and the integrand printed in it (for the `∫ … dv` line). -/
+  var : String := "x"
+  integrand : Option String := none
   obligations : List String := []
   route : String := "none"
   /-- `integral`, `notElementary`, `refused`, `unsupported` or `parseError`. -/
@@ -63,21 +66,60 @@ def towerJson : {n : ℕ} → Tower n → Array Expr → List Json
       ("kind", Json.str (match s with | .exp _ => "exp" | .log _ _ => "log"))]]
 
 /-- The plain message for input the tool does not support yet. -/
-def unsupportedPlain : Unsupported → String
+def unsupportedPlain (input : String) : Unsupported → String
   | .trig f => Explain.trig f
   | .param n => Explain.param n
+  | .needVar ls => Explain.needVar input ls
+  | .reservedVar n => Explain.reservedVar n
+  | .fnVar n => Explain.fnVar n
+  | .imag => Explain.imag
+  | .pi => Explain.pi
   | .other m => m
 
+/-- The "Read as" clauses: the variable (when it is not `x`), the symbolic constants, the reserved constants used. -/
+def readClauses (v : String) (params reserved : List String) : List String :=
+  (if v = "x" then [] else [s!"integrating with respect to {v}"]) ++
+  params.map (· ++ " is a constant") ++ reserved.map Explain.reservedClause
+
+def withClauses (txt : String) (cl : List String) : String :=
+  if cl.isEmpty then txt else s!"{txt}   ({"; ".intercalate cl})"
+
+/-- Names written like function calls (`foo(x)`) that are not functions: they are products (amendment 5). -/
+partial def callLike : Src → List String
+  | .mul (.ident n) (.paren a) => (if n.length ≥ 2 && n ∉ reservedNames then [n] else []) ++ callLike a
+  | .add a b | .sub a b | .mul a b | .div a b | .pow a b => callLike a ++ callLike b
+  | .neg a | .paren a | .app _ a => callLike a
+  | _ => []
+
+def callNotes (s : String) : List String :=
+  match parse s with
+  | .ok src => (callLike src).eraseDups.map Explain.notAFunction
+  | .error _ => []
+
+/-- A source tree as typed (for "Read as" when it could not be lowered). -/
+partial def srcText : Src → String
+  | .num s => s
+  | .ident n => n
+  | .add a b => s!"{srcText a} + {srcText b}"
+  | .sub a b => s!"{srcText a} - {srcText b}"
+  | .mul a b => s!"{srcText a}*{srcText b}"
+  | .div a b => s!"{srcText a}/{srcText b}"
+  | .neg a => s!"-{srcText a}"
+  | .pow a b => s!"{srcText a}^{srcText b}"
+  | .app f a => s!"{f}({srcText a})"
+  | .paren a => s!"({srcText a})"
+
 /-- The `integral` outcome. -/
-def integralOutcome (base : Outcome) (e : Expr) {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f) :
+def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f) :
     Outcome :=
   let g := gensOf T
   let G := antiderivative T f c
   let txt := printExpr G
   let rs := c.roots.map (rootSumText g)
   let absArgs := c.logs.map fun (_, u) => toExpr n g u
-  let shown := printReal absArgs G
+  let shown := printReal absArgs G v
   let x₀ := if rs.isEmpty then closure e txt else none
+  let rs := if v = "x" then rs else rs.map fun r => r  -- root sums: U3 prints them in the variable
   let join (a : String) : String :=
     if rs.isEmpty then a else (if G = .rat 0 then "" else a ++ " + ") ++ " + ".intercalate rs
   let hasInputLog := (gensOf T).any fun t => match t with | .log _ => true | _ => false
@@ -113,51 +155,62 @@ def integralOutcome (base : Outcome) (e : Expr) {n : ℕ} (T : Tower n) (f : Lvl
 
 /-- **The run** (U1: `integrateExpr`). -/
 def run (s : String) : Outcome :=
-  match parse s with
-  | .error m =>
+  match analyze s with
+  | .error (_, .inr m) =>
     { input := s
       verdict := "parseError"
       reason := some m
       plainReason := some s!"I could not read that: {m}." }
-  | .ok src =>
-    match lower src with
-    | .error u =>
-      { input := s, verdict := "unsupported", reason := some u.msg, plainReason := some (unsupportedPlain u) }
-    | .ok l =>
-      let e := l.expr
-      let obl := l.obligations.map printFamiliar
-      let base : Outcome :=
-        { input := s, readAs := some (printFamiliar e), exact := some (printExpr e), obligations := obl,
-          route := "integrateExpr (ADR 0008)", verdict := "" }
-      match integrateExpr e with
-      | .ran _ o _ r =>
-        match r with
-        | .integral c _ => integralOutcome base e o.T o.top c
-        | .notElementary =>
-          { base with
-            verdict := "notElementary"
-            notes := [Explain.notElementary, Explain.proved]
-            main := some rExprNE
-            also := [rNEOn, rNEReal]
-            certificate := Json.mkObj [("tower", Json.arr (towerJson o.T (gensOf o.T)).toArray)] }
-        | .invalidTower _ =>
-          { base with
-            verdict := "refused"
-            plainReason := some Explain.internal
-            reason := some "invalidTower: the computed tower is irregular" }
-        | .unknown _ =>
-          { base with
-            verdict := "refused"
-            plainReason := some Explain.internal
-            reason := some "unknown (not expected on this route: risch_ne_unknown)" }
-      | .report _ o _ =>
-        let (p, t) := reportWords o.kind
-        { base with verdict := "refused", plainReason := some p, reason := some t, main := some rExprReport }
-      | .failed m =>
+  | .error (pa, .inl u) =>
+    let ra : Option String := match pa, parse s with
+      | some p, .ok src =>
+        some (withClauses (srcText src) (readClauses (p.var.getD "x") p.params p.reserved))
+      | _, _ => none
+    let asks := match u with | .needVar _ | .reservedVar _ | .fnVar _ => true | _ => false
+    { input := s
+      readAs := ra
+      verdict := if asks then "needsInput" else "unsupported"
+      reason := some u.msg
+      plainReason := some (unsupportedPlain s u)
+      notes := callNotes s }
+  | .ok inp =>
+    let l := inp.lowered
+    let v := inp.var
+    let e := l.expr
+    let obl := l.obligations.map (printFamiliar · v)
+    let base : Outcome :=
+      { input := s, readAs := some (withClauses (printFamiliar e v) (readClauses v inp.params inp.reserved)),
+        exact := some (printExpr e), obligations := obl, route := "integrateExpr (ADR 0008)", verdict := "",
+        var := v, integrand := some (printFamiliar e v) }
+    match integrateExpr e with
+    | .ran _ o _ r =>
+      match r with
+      | .integral c _ => integralOutcome base v e o.T o.top c
+      | .notElementary =>
+        { base with
+          verdict := "notElementary"
+          notes := [Explain.notElementary, Explain.proved]
+          main := some rExprNE
+          also := [rNEOn, rNEReal]
+          certificate := Json.mkObj [("tower", Json.arr (towerJson o.T (gensOf o.T)).toArray)] }
+      | .invalidTower _ =>
         { base with
           verdict := "refused"
           plainReason := some Explain.internal
-          reason := some s!"failed: {m}" }
+          reason := some "invalidTower: the computed tower is irregular" }
+      | .unknown _ =>
+        { base with
+          verdict := "refused"
+          plainReason := some Explain.internal
+          reason := some "unknown (not expected on this route: risch_ne_unknown)" }
+    | .report _ o _ =>
+      let (p, t) := reportWords o.kind
+      { base with verdict := "refused", plainReason := some p, reason := some t, main := some rExprReport }
+    | .failed m =>
+      { base with
+        verdict := "refused"
+        plainReason := some Explain.internal
+        reason := some s!"failed: {m}" }
 
 /-! ## Rendering -/
 
@@ -176,7 +229,7 @@ def Outcome.toJson (o : Outcome) : Json :=
     | none => []
   let rd := (o.main.map fun r => readingJson r true).toList ++ o.also.map (readingJson · false)
   Json.mkObj ([("schema", Json.num 1), ("tool", Json.str "certirisch (ADR 0070 U1)"), ("input", Json.str o.input)] ++
-    optStr "read_as" o.readAs ++ optStr "parsed" o.exact ++
+    optStr "read_as" o.readAs ++ optStr "parsed" o.exact ++ [("variable", Json.str o.var)] ++
     [("obligations", Json.arr (o.obligations.map fun a => Json.str s!"{a} > 0").toArray),
      ("route", Json.str o.route), ("verdict", Json.str o.verdict)] ++ anti ++
     [("certificate", o.certificate)] ++ optStr "reason" o.reason ++ optStr "explanation" o.plainReason ++
@@ -189,10 +242,11 @@ def Outcome.toText (o : Outcome) : String :=
   let cond := if o.obligations.isEmpty then "" else
     s!"Valid where {" and ".intercalate (o.obligations.map (· ++ " > 0"))}.\n"
   let body := match o.verdict with
-    | "integral" => s!"∫ {o.readAs.getD o.input} dx = {o.display.getD ""} + C\n" ++ cond
-    | "notElementary" => s!"∫ {o.readAs.getD o.input} dx is not an elementary function.\n"
+    | "integral" => s!"∫ {o.integrand.getD o.input} d{o.var} = {o.display.getD ""} + C\n" ++ cond
+    | "notElementary" => s!"∫ {o.integrand.getD o.input} d{o.var} is not an elementary function.\n"
     | "refused" => s!"Not answered. {o.plainReason.getD ""}\n"
     | "unsupported" => s!"Not supported yet. {o.plainReason.getD ""}\n{Explain.examples}\n"
+    | "needsInput" => s!"{o.plainReason.getD ""}\n"
     | _ => s!"{o.plainReason.getD ""}\n{Explain.examples}\n"
   readAs ++ "\n" ++ body ++ String.join (o.notes.map fun n => s!"Note: {n}\n")
 

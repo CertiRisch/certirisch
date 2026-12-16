@@ -24,5 +24,5 @@ def main (args : List String) : IO UInt32 := do
   | [s] =>
     let o := run s
     IO.println (if json then o.toJson.pretty else if details then o.toDetails else o.toText)
-    return if o.verdict == "parseError" || o.verdict == "unsupported" then 2 else 0
+    return if o.verdict == "parseError" || o.verdict == "unsupported" || o.verdict == "needsInput" then 2 else 0
   | _ => IO.eprintln usage; return 2

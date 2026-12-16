@@ -63,9 +63,42 @@ def internal : String :=
 def trig (f : String) : String :=
   s!"Trigonometric functions ({f} here) are not supported by this tool yet."
 def param (n : String) : String :=
-  s!"Only the variable x is supported for now; '{n}' would be a symbolic parameter, which comes in a later version."
+  s!"Symbolic constants such as {n} arrive in a later version of this tool."
 def pi : String :=
   "π is not supported by this tool yet: the integrand's numbers must be fractions."
+def imag : String :=
+  "The imaginary unit i is not supported by this tool yet."
+
+/-! ## The variable of integration and the reserved constants (ADR 0070 amendment 5) -/
+
+/-- What a reserved constant is, for the "Read as" line. -/
+def reservedWhat : String → String
+  | "e" => "Euler's number, 2.718…"
+  | "i" => "the imaginary unit, i² = −1"
+  | _ => "π = 3.14159…"
+
+/-- The "Read as" clause for a reserved constant used in the input. -/
+def reservedClause (n : String) : String := s!"{n} is {reservedWhat n}"
+
+/-- A reserved constant named as the variable of integration. -/
+def reservedVar (n : String) : String :=
+  s!"{n} is {reservedWhat n}, a constant, so it can't be the variable of integration. " ++
+  "Use another letter, e.g. 'x^2 dx'."
+
+/-- A function name named as the variable of integration. -/
+def fnVar (n : String) : String :=
+  s!"{n} is the name of a function, so it can't be the variable of integration. Use another letter, e.g. 'x^2 dx'."
+
+/-- Several letters, no `x`, no differential: ask (never guess). -/
+def needVar (input : String) (letters : List String) : String :=
+  let ex := s!"{input.trimAscii} d{letters.getLast!}"
+  s!"Several letters ({", ".intercalate letters}) and no x: which is the variable of integration? " ++
+  s!"Add it at the end, e.g. '{ex}'."
+
+/-- A name written like a function call that is not a known function: read as a product, explained. -/
+def notAFunction (n : String) : String :=
+  s!"{n}(…) is read as {n} times (…), with {n} a constant, because {n} is not a function this tool knows. " ++
+  "The functions are exp, log (ln), sqrt (√), sinh, cosh, tanh, coth, sech, csch (sin, cos, … later)."
 
 /-- Working examples, printed after an input the tool cannot read. -/
 def examples : String :=

@@ -44,6 +44,9 @@ def normChar (c : Char) : Char :=
   else if c == '−' || c == '–' then '-'
   else c
 
+/-- Letters of a name: ASCII letters, `_`, and Greek letters (`π`, `θ`, …). -/
+def isNameStart (c : Char) : Bool := c.isAlpha || c == '_' || (0x370 ≤ c.val && c.val ≤ 0x3FF)
+
 partial def lexAux (cs : List Char) (acc : Array Tok) : Except String (Array Tok) :=
   match cs with
   | [] => pure acc
@@ -56,8 +59,8 @@ partial def lexAux (cs : List Char) (acc : Array Tok) : Except String (Array Tok
     else if c.isDigit || c == '.' then
       let ds := (c :: rest).takeWhile (fun d => d.isDigit || d == '.')
       lexAux ((c :: rest).drop ds.length) (acc.push (.num (String.ofList ds)))
-    else if c.isAlpha || c == '_' then
-      let ds := (c :: rest).takeWhile (fun d => d.isAlphanum || d == '_')
+    else if isNameStart c then
+      let ds := (c :: rest).takeWhile (fun d => isNameStart d || d.isDigit)
       lexAux ((c :: rest).drop ds.length) (acc.push (.ident (String.ofList ds)))
     else throw s!"unexpected character '{c}'"
 
@@ -147,11 +150,7 @@ mutual
         | none => throw s!"'{f}' needs an argument"
         | _ => pure (.app f (← pPower))       -- `log x`, `sqrt 2`, `sin x^2` = sin(x^2)
       else
-        match ← peek with
-        | some (.op '(') =>
-          if f == "x" || f == "e" then pure (.ident f)   -- `x(x+1)`: a product, read by pTerm
-          else throw s!"unknown function '{f}'"
-        | _ => pure (.ident f)
+        pure (.ident f)   -- a name; `a(x+1)` is a product, read by pTerm
     | some (.op '(') =>
       advance
       let a ← pExpr
@@ -161,15 +160,39 @@ mutual
     | none => throw "unexpected end of input"
 end
 
-/-- **Parse** ordinary notation. -/
-def parse (s : String) : Except String Src := do
+/-- The names that are never variables or parameters (ADR 0070 amendment 5): the reserved constants. -/
+def reservedNames : List String := ["e", "i", "pi", "π"]
+
+/-- A trailing differential: the input's last token, `d` followed directly by a name (`dt`, `dx`), after at least
+one other token. Only that token is a differential (ADR 0070 amendment 5): `d*x`, `d x` and a non-trailing `dx`
+are not. -/
+def differential? (toks : Array Tok) : Option String :=
+  if toks.size < 2 then none else
+  match toks.back? with
+  | some (.ident n) =>
+    if n.startsWith "d" && n.length ≥ 2 && isNameStart (n.toList[1]!) then some (String.ofList (n.toList.drop 1))
+    else none
+  | _ => none
+
+/-- **Parse** ordinary notation, and the trailing differential if there is one. -/
+def parseD (s : String) : Except String (Src × Option String) := do
   let toks ← lex s
-  let toks := if toks.back? == some (.ident "dx") then toks.pop else toks
+  let d := differential? toks
+  let toks := if d.isSome then toks.pop else toks
   if toks.isEmpty then throw "empty input"
   let (a, st) ← pExpr.run ⟨toks, 0⟩
   match st.toks[st.pos]? with
-  | none => pure a
+  | none => pure (a, d)
   | some t => throw s!"unexpected '{t.show}' after a complete expression"
+
+def parse (s : String) : Except String Src := (·.1) <$> parseD s
+
+/-- The names in a source tree, in order of first appearance (function names excluded). -/
+partial def names : Src → List String
+  | .ident n => [n]
+  | .num _ => []
+  | .add a b | .sub a b | .mul a b | .div a b | .pow a b => (names a ++ names b).eraseDups
+  | .neg a | .paren a | .app _ a => names a
 
 /-! ## Lowering to `Expr`, exactly as written -/
 
@@ -177,12 +200,25 @@ def parse (s : String) : Except String Src := do
 inductive Unsupported where
   | trig (f : String)
   | param (n : String)
+  /-- several free letters, no `x`, no differential: the tool asks instead of guessing -/
+  | needVar (letters : List String)
+  /-- a reserved constant (`e`, `i`, `pi`) named as the variable of integration -/
+  | reservedVar (n : String)
+  /-- a function name named as the variable of integration -/
+  | fnVar (n : String)
+  | imag
+  | pi
   | other (msg : String)
   deriving Inhabited
 
 def Unsupported.msg : Unsupported → String
   | .trig f => s!"trigonometric function '{f}': not yet in this tool (ADR 0070 stage U4)"
-  | .param n => s!"symbolic parameter '{n}': not yet in this tool (ADR 0070 stage U5); the variable is x"
+  | .param n => s!"symbolic constant '{n}': not yet in this tool (ADR 0070 stage U5)"
+  | .needVar ls => s!"several letters ({", ".intercalate ls}), no x and no differential: the variable is not chosen"
+  | .reservedVar n => s!"the reserved constant '{n}' named as the variable of integration"
+  | .fnVar n => s!"the function name '{n}' named as the variable of integration"
+  | .imag => "the imaginary unit i: not yet in this tool (ADR 0070 stage U4)"
+  | .pi => "π: not yet in this tool (no route takes it)"
   | .other m => m
 
 /-- An expression, and the positivity obligations the translation of powers introduced (each `a` must be
@@ -226,39 +262,41 @@ def expLit? : Src → Option ℚ
 def powQ (a : Expr) (c : ℚ) : Lowered :=
   if c.den = 1 then ⟨.zpow a c.num, []⟩ else ⟨.exp (.mul (.rat c) (.log a)), [a]⟩
 
-partial def lower (s : Src) : Except Unsupported Lowered := do
+partial def lowerIn (v : String) (s : Src) : Except Unsupported Lowered := do
   if let some q := lit? s then return ⟨.rat q, []⟩
   match s with
   | .num t => throw (.other s!"'{t}' is not a number this tool can read (use integers, fractions or short decimals).")
-  | .ident "x" => pure ⟨.x, []⟩
-  | .ident "e" => pure ⟨.exp (.rat 1), []⟩
-  | .ident "pi" => throw (.other "π is not supported by this tool yet: the integrand's numbers must be fractions.")
-  | .ident n => throw (.param n)
-  | .paren a => lower a
+  | .ident n =>
+    if n = v then pure ⟨.x, []⟩
+    else if n = "e" then pure ⟨.exp (.rat 1), []⟩
+    else if n = "i" then throw .imag
+    else if n = "pi" || n = "π" then throw .pi
+    else throw (.param n)
+  | .paren a => lowerIn v a
   | .add a b => do
-      let a ← lower a; let b ← lower b
+      let a ← lowerIn v a; let b ← lowerIn v b
       pure ⟨.add a.expr b.expr, a.obligations ++ b.obligations⟩
   | .sub a b => do
-      let a ← lower a; let b ← lower b
+      let a ← lowerIn v a; let b ← lowerIn v b
       pure ⟨.add a.expr (.neg b.expr), a.obligations ++ b.obligations⟩
   | .mul a b => do
-      let a ← lower a; let b ← lower b
+      let a ← lowerIn v a; let b ← lowerIn v b
       pure ⟨.mul a.expr b.expr, a.obligations ++ b.obligations⟩
   | .div a b => do
-      let a ← lower a; let b ← lower b
+      let a ← lowerIn v a; let b ← lowerIn v b
       pure ⟨.mul a.expr (.inv b.expr), a.obligations ++ b.obligations⟩
-  | .neg a => do let a ← lower a; pure ⟨.neg a.expr, a.obligations⟩
-  | .pow (.ident "e") b => do let b ← lower b; pure ⟨.exp b.expr, b.obligations⟩
+  | .neg a => do let a ← lowerIn v a; pure ⟨.neg a.expr, a.obligations⟩
+  | .pow (.ident "e") b => do let b ← lowerIn v b; pure ⟨.exp b.expr, b.obligations⟩
   | .pow a b => do
-      let a ← lower a
+      let a ← lowerIn v a
       match expLit? b with
       | some c => let r := powQ a.expr c; pure ⟨r.expr, a.obligations ++ r.obligations⟩
       | none =>
-        let b ← lower b
+        let b ← lowerIn v b
         pure ⟨.exp (.mul b.expr (.log a.expr)), a.obligations ++ b.obligations ++ [a.expr]⟩
   | .app f a =>
     if f ∈ trigNames then throw (.trig f) else
-    let a ← lower a
+    let a ← lowerIn v a
     match f with
     | "exp" => pure ⟨.exp a.expr, a.obligations⟩
     | "log" | "ln" => pure ⟨.log a.expr, a.obligations⟩
@@ -271,13 +309,60 @@ partial def lower (s : Src) : Except Unsupported Lowered := do
         | .error m => throw (.other m)
       else throw (.other s!"'{g}' is not a function this tool knows. It knows exp, log (ln), sqrt (√) and sinh, cosh, tanh, coth, sech, csch.")
 
-/-- Parse and lower; the error is a readable message. -/
+/-- **The variable of integration** (ADR 0070 amendment 5): the differential's name if there is one (never a
+reserved constant or a function name); otherwise `x` if it occurs; otherwise the single free letter; with no free
+letter, `x`; with several and no `x`, none (the tool asks). -/
+def chooseVar (d : Option String) (ns : List String) : Except Unsupported String :=
+  match d with
+  | some v =>
+    if v ∈ reservedNames then .error (.reservedVar v)
+    else if v ∈ fnNames then .error (.fnVar v)
+    else .ok v
+  | none =>
+    if "x" ∈ ns then .ok "x" else
+    match ns.filter (· ∉ reservedNames) with
+    | [] => .ok "x"
+    | [v] => .ok v
+    | ls => .error (.needVar ls)
+
+/-- A read input: the lowered expression, the variable, the symbolic constants and the reserved constants used. -/
+structure Input where
+  lowered : Lowered
+  var : String
+  params : List String
+  reserved : List String
+
+/-- What `analyze` found before lowering failed (for the messages): the variable if chosen, and the names. -/
+structure Partial where
+  var : Option String
+  params : List String
+  reserved : List String
+
+/-- **Read an input:** parse, choose the variable, lower. -/
+def analyze (s : String) : Except (Option Partial × (Unsupported ⊕ String)) Input :=
+  match parseD s with
+  | .error m => .error (none, .inr m)
+  | .ok (src, d) =>
+    let ns := names src
+    let res := ns.filter (· ∈ reservedNames)
+    match chooseVar d ns with
+    | .error u => .error (some ⟨none, [], res⟩, .inl u)
+    | .ok v =>
+      let ps := ns.filter fun n => n ≠ v ∧ n ∉ reservedNames
+      let pa : Partial := ⟨some v, ps, res⟩
+      match lowerIn v src with
+      | .ok l => .ok ⟨l, v, ps, res⟩
+      | .error u => .error (some pa, .inl u)
+
+/-- `lowerIn "x"` (the library's variable). -/
+def lower (s : Src) : Except Unsupported Lowered := lowerIn "x" s
+
+/-- Parse and lower with the variable rule; the error is a readable message. -/
 def read (s : String) : Except String Lowered :=
-  match parse s with
-  | .error m => .error s!"parse error: {m}"
-  | .ok src => match lower src with
-    | .ok r => .ok r
-    | .error u => .error u.msg
+  match analyze s with
+  | .ok i => .ok i.lowered
+  | .error (_, .inr m) => .error s!"parse error: {m}"
+  | .error (_, .inl u) => .error u.msg
 
 /-! ## Printing `Expr` (the echo, and the answers) -/
 
@@ -288,49 +373,50 @@ def ratStr (q : ℚ) (top : Bool) : String :=
 
 /-- Precedences: 0 top, 1 sum, 2 product, 3 unary, 4 power base / atom. `printExpr` parenthesizes a subterm
 whose own precedence is below the context's. -/
-partial def pr (abs : Expr → Bool) (e : Expr) (ctx : Nat) (disp : Bool := false) : String :=
+partial def pr (abs : Expr → Bool) (e : Expr) (ctx : Nat) (disp : Bool := false) (v : String := "x") : String :=
   let wrap (p : Nat) (s : String) := if p < ctx then s!"({s})" else s
   match e with
-  | .x => "x"
+  | .x => v
   | .rat q =>
     if ctx ≥ 4 && !(q.den = 1 && 0 ≤ q.num) then s!"({ratStr q true})" else ratStr q (ctx == 0)
-  | .add a (.neg b) => wrap 1 s!"{pr abs a 1 disp} - {pr abs b 2 disp}"
-  | .add a b => wrap 1 s!"{pr abs a 1 disp} + {pr abs b 2 disp}"
-  | .mul a (.inv b) => wrap 2 s!"{pr abs a 2 disp}/{prDen b}"
-  | .mul a b => wrap 2 s!"{pr abs a 2 disp}*{pr abs b 3 disp}"
-  | .neg a => if disp then wrap 3 s!"-{pr abs a 2 disp}" else wrap 3 s!"-{prNegArg a}"
-  | .inv a => s!"inv({pr abs a 0 disp})"
-  | .zpow a k => wrap 4 s!"{pr abs a 5 disp}^{if k < 0 then s!"({k})" else toString k}"
+  | .add a (.neg b) => wrap 1 s!"{pr abs a 1 disp v} - {pr abs b 2 disp v}"
+  | .add a b => wrap 1 s!"{pr abs a 1 disp v} + {pr abs b 2 disp v}"
+  | .mul a (.inv b) => wrap 2 s!"{pr abs a 2 disp v}/{prDen b}"
+  | .mul a b => wrap 2 s!"{pr abs a 2 disp v}*{pr abs b 3 disp v}"
+  | .neg a => if disp then wrap 3 s!"-{pr abs a 2 disp v}" else wrap 3 s!"-{prNegArg a}"
+  | .inv a => s!"inv({pr abs a 0 disp v})"
+  | .zpow a k => wrap 4 s!"{pr abs a 5 disp v}^{if k < 0 then s!"({k})" else toString k}"
   | .exp (.rat 1) => if disp then "e" else "exp(1)"
   | .exp (.mul (.rat q) (.log a)) =>
     if disp && q.den ≠ 1 then
-      (if q = 1 / 2 then s!"sqrt({pr abs a 0 disp})" else wrap 4 s!"{pr abs a 5 disp}^({ratStr q true})")
-    else s!"exp({pr abs (.mul (.rat q) (.log a)) 0 disp})"
+      (if q = 1 / 2 then s!"sqrt({pr abs a 0 disp v})" else wrap 4 s!"{pr abs a 5 disp v}^({ratStr q true})")
+    else s!"exp({pr abs (.mul (.rat q) (.log a)) 0 disp v})"
   | .exp (.mul b (.log a)) =>
-    if disp then wrap 4 s!"{pr abs a 5 disp}^{pr abs b 5 disp}" else s!"exp({pr abs (.mul b (.log a)) 0 disp})"
-  | .exp a => s!"exp({pr abs a 0 disp})"
-  | .log a => if abs a then s!"log|{pr abs a 0 disp}|" else s!"log({pr abs a 0 disp})"
+    if disp then wrap 4 s!"{pr abs a 5 disp v}^{pr abs b 5 disp v}" else s!"exp({pr abs (.mul b (.log a)) 0 disp v})"
+  | .exp a => s!"exp({pr abs a 0 disp v})"
+  | .log a => if abs a then s!"log|{pr abs a 0 disp v}|" else s!"log({pr abs a 0 disp v})"
 where
   /-- A denominator: parenthesized when compound, and an integer literal too (so `p/(q)` is not folded). -/
   prDen (b : Expr) : String :=
     match b with
     | .rat q => s!"({ratStr q true})"
-    | _ => pr abs b 3 disp
+    | _ => pr abs b 3 disp v
   /-- After a unary minus: a literal goes in parentheses (so `-(2)` is not folded to the number `-2`). -/
   prNegArg (a : Expr) : String :=
     match a with
     | .rat q => s!"({ratStr q true})"
-    | _ => pr abs a 3 disp
+    | _ => pr abs a 3 disp v
 
 /-- **The printer.** -/
 def printExpr (e : Expr) : String := pr (fun _ => false) e 0
 
 /-- The default output's form: the logarithms whose arguments are in `absArgs` are printed `log|u|` (the real
 form, ADR 0050; `realForm_cross_unconditional`). Not read back by the parser (`|` is not input syntax). -/
-def printReal (absArgs : List Expr) (e : Expr) : String := pr (fun a => absArgs.contains a) e 0 true
+def printReal (absArgs : List Expr) (e : Expr) (v : String := "x") : String :=
+  pr (fun a => absArgs.contains a) e 0 true v
 
 /-- The familiar form for the echo ("Read as"): `sqrt(a)`, `a^(p/q)`, `a^b`, `e`, `-a*b` (display only; the exact
 form, which the parser reads back, is shown under `--details`). -/
-def printFamiliar (e : Expr) : String := pr (fun _ => false) e 0 true
+def printFamiliar (e : Expr) (v : String := "x") : String := pr (fun _ => false) e 0 true v
 
 end Risch.Tool
