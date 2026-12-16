@@ -5,6 +5,8 @@ import Risch.Analytic.RiobooProduceK
 
 Honest inputs accepted (the untrusted producer's certificates, checked by `checkRiobooKL`):
 * **`∫ 1/(x⁴ + 1)` on all of `ℝ`** (U3's case): `R = z⁴ + 1/256`, roots `±√2/8 ± (√2/8)·i` in `ℚ(√2, i)`;
+* R2-Q's `eˣ/(e²ˣ + 1)` through the interval checker `checkRiobooK` (`d = 2`, roots `±i/2`), and refused with
+  `d = 1`;
 * R2-Q's flagship shape `2/(x² + 3)`, its roots `±i/√3` re-expressed in `ℚ(√3, i)`;
 * real irrational roots: `z² − 1/8`'s `±√2/4` pass `checkRootsK` with `d = 2` (outside R2-Q's reach).
 
@@ -43,6 +45,20 @@ def eC : Expr := .mul (.rat 2) (.inv (.add (.zpow .x 2) (.rat 3)))
 #guard (prodKL e4).isSome
 #guard (prodKL eC).isSome
 #guard match prodKL e4 with | some cert => cert.d == 2 && chkKL e4 cert | none => false
+
+/-- The interval checker on a tower answer: R2-Q's `eˣ/(e²ˣ + 1)` (generator `θ = eˣ`), roots `±i/2` written in
+`ℚ(√2, i)` as `((0, 0), (±1/2, 0))`, `A = θ`, `B = ±1`, chains `θ / ±1`. -/
+def e81 : Expr := .mul (.exp .x) (.inv (.add (.exp (.mul (.rat 2) .x)) (.rat 1)))
+def ptsN (l u : ℚ) (N : ℕ) : List ℚ := (List.range (N + 1)).map fun i => l + (u - l) * i / N
+def rwK81 : RootWK := ⟨[X', c' 2], [((0, 0), (1/2, 0)), ((0, 0), (-1/2, 0))], [.div (X', 0), .div (-X', 0)]⟩
+def certK81 : RiobooCertK := ⟨2, some 1, (0, 1), [], [rwK81], -3/2, 3/2, ptsN (-3/2) (3/2) 16, 30⟩
+def chkK (e : Expr) (cert : RiobooCertK) (a b : ℚ) : Bool :=
+  match integrateExpr e with
+  | .ran _ o _ (.integral c _) => checkRiobooK e o.vals c cert a b
+  | _ => false
+#guard chkK e81 certK81 (-1) 1
+-- the same with a square `d` is refused
+#guard !chkK e81 { certK81 with d := 1 } (-1) 1
 
 def R8 : Q := X' ^ 2 - c' (1/8)
 #guard checkRootsK 2 R8 [((0, 1/4), (0, 0)), ((0, -1/4), (0, 0))]

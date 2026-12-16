@@ -28,6 +28,11 @@ Stage R2-Q (§20, signed off §20.6) adds pins of its checkers' definitions (`qm
 `checkRiobooQL`), copies of its soundness lemmas and of R2Q-I, R2Q-L, R2Q-T, 10 controls, and path pins on
 `Test/Adr69R2Q.lean` (its `#guard`s) and `path_floor_checked`.
 
+Stage R2-K (§23.3, signed off §23.7) adds pins of its checkers' bodies (the field layer `smul`, `kmul`,
+`kpow`, `kEval`, `nonSq`, `toS`, `toCK`; `checkRootsK`, `partAK`, `partBK`, `checkRootWK`, `nonzeroPolysK`; the
+certificates' projections and `checkRiobooK`/`KL`/`KH`), copies of `toCK_injective`, R2K-R, `svalK_ne_zero` and
+R2K-I/L/H, 7 controls, and path pins on `Test/Adr69R2K.lean`.
+
 Stage R2-H (§23.2, signed off §23.7) adds pins of its checkers' bodies (`shiftP`, `wsos`, `checkPosH`,
 `halfLine`, `checkNzH`, `checkCondH`, `RiobooCertQH.toQ`, `checkRiobooQH`), copies of `evalR_shiftP`, the three
 soundness lemmas and R2Q-H, 6 controls, and path pins on `Test/Adr69R2H.lean`.
@@ -272,6 +277,27 @@ PERTURB = [
      'integrateExpr_halfQ', '    let J := halfLine cert.b cert.up',
      '    let J := if cert.up then Set.Ici (cert.b : ℝ) else Set.Iic (cert.b : ℝ)', 'a false statement'),
     ('checkPosH_sound with up implicit', 'checkPosH_sound', '{up : Bool}', '(up : Bool)', 'a binder change'),
+    ('nonSq pin without the square test (accepts K1: d = 4, the root 2 of (z − 1)(z − 2) lost)', None,
+     '      decide (0 < d) && !decide (Rat.sqrt d * Rat.sqrt d = d)) := rfl', '      decide (0 < d)) := rfl', 'a different body'),
+    ('nonSq pin without 0 < d (accepts K2: d = −1/8)', None,
+     '      decide (0 < d) && !decide (Rat.sqrt d * Rat.sqrt d = d)) := rfl',
+     '      !decide (Rat.sqrt d * Rat.sqrt d = d)) := rfl', 'a different body'),
+    ('checkRootsK pin without Nodup (accepts K3: a root listed twice)', None,
+     '      nonSq d && decide rts.Nodup && rts.length == R.natDegree && rts.all fun u => kEval d R u == ((0, 0), (0, 0))) := rfl',
+     '      nonSq d && rts.length == R.natDegree && rts.all fun u => kEval d R u == ((0, 0), (0, 0))) := rfl',
+     'a different body'),
+    ('kmul pin with i² = +1', None,
+     '      (smul d u.1 v.1 - smul d u.2 v.2, smul d u.1 v.2 + smul d u.2 v.1)) := rfl',
+     '      (smul d u.1 v.1 + smul d u.2 v.2, smul d u.1 v.2 + smul d u.2 v.1)) := rfl', 'a different body'),
+    ('nonzeroPolysK pin checking only A\'s norm for a non-real root',
+     None,
+     '          else qnorm d (qmul d (partAK d w.qs r) (partAK d w.qs r) + qmul d (partBK d w.qs r) (partBK d w.qs r))) := rfl',
+     '          else qnorm d (partAK d w.qs r)) := rfl', 'a different body'),
+    ('R2K-I with the endpoints swapped on the right (false on certK81: ∫₋₁¹ eˣ/(e²ˣ + 1) > 0)',
+     'integrateExpr_definiteK',
+     ['(gFn e o.vals cert.gen x)) b -\n', '(gFn e o.vals cert.gen x)) a :=\n'],
+     ['(gFn e o.vals cert.gen x)) a -\n', '(gFn e o.vals cert.gen x)) b :=\n'], 'a false statement'),
+    ('toCK_injective with h implicit', 'toCK_injective', '(h : nonSq d = true)', '{h : nonSq d = true}', 'a binder change'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem riobooChain_exists :', 'theorem  riobooChain_exists :')]
@@ -302,6 +328,8 @@ PATHS += [('Test/Kernel/Adr69A6d2.lean', s) for s in ['theorem path_hypK (pr : P
 PATHS += [('Test/Kernel/Adr69A6d2Hyp.lean', s) for s in ["theorem path_hyp (pr : Producers) (pr2 : Producers2) (p : TrigProblem) (hp : toTrig eS = some p)\n    (pE : XYProblem) (hpE : toXY p.et = some pE) (nq : NormProblem) (hq : normXY pE = some nq) (s : HypStored)\n    (r : HypResult (nq.q.toHyp s)) (hr : routeExpr3 pr pr2 p.et = .hyp pE hpE nq hq s r)\n    {f : HypFull (nq.q.toHyp s)} (hf : r.fullCert = some f) :\n    ∃ Y : ℂ → ℂ, HypAlong PS ((fun x => Real.tan (p.q * x / 2)) '' Set.Ioo (-(Real.pi / 2)) (Real.pi / 2)) Y ∧\n      FormB (Set.Ioo (-(Real.pi / 2)) (Real.pi / 2)) (cvalL Lprin eS) (hypV f Y ∘ tauq p.q)\n        (termsX p.q (hypTerms f)) :=", 'theorem ctlS_ok : ctlS = true :=', 'theorem litS_ok : ((toXY etS).bind normXY).map (fun nq => decide (nq.q.a = PS)) = some true :=']]
 PATHS += [('Test/Adr69R2H.lean', s) for s in ['#guard (prodQH e2 1 true).isSome', '#guard (prodQH e2 (-1) false).isSome', '#guard (prodQH e3 1 true).isSome', '#guard match prodQH e2 1 true with | some cert => chkQH e2 cert | none => false', '#guard (prodQH e2 0 true).isNone', '#guard (prodQH eNeg2 2 true).isNone', "#guard checkPosH (X' - c' 1) 1 true wLin", "#guard !checkPosH (X' - c' 1) 1 true ⟨0, ⟨1, []⟩, [(1, 1)]⟩", "#guard !checkPosH (X' - c' 1) 1 true { wLin with m := 0 }", "#guard decide (shiftP ((X' - c' 2) * (X' - c' 2)) 1 true =", "#guard !checkPosH ((X' - c' 2) * (X' - c' 2)) 1 true wF2", "#guard decide (shiftP pF3 1 true = X' ^ wF3.m * (c' wF3.w0.c + wsos wF3.w0.sq + X' * wsos wF3.w1))", '#guard !checkPosH pF3 1 true wF3', "#guard !checkPosH (X' - c' 1) 1 false wLin", "#guard checkPosH (X' + c' 1) 1 true wPlus", "#guard checkNzH (-(X' + c' 1)) 1 true ⟨true, wPlus⟩", '#guard !checkCondH (.logArg (.neg (.add .x (.rat 1)))) 1 true ⟨true, wPlus⟩', 'theorem endpoint_not_mem : ((1 : ℚ) : ℝ) ∉ halfLine 1 true :=', "theorem lin_pos (t : ℝ) (ht : 1 < t) : 0 < evalR (X' - c' 1) t :="]]
 PATHS += [('Test/Adr69R2H.lean', s) for s in ["#guard decide (shiftP pF2' 1 true = X' ^ wF2'.m * (c' wF2'.w0.c + wsos wF2'.w0.sq + X' * wsos wF2'.w1))", "#guard !checkPosH pF2' 1 true wF2'"]]
+PATHS += [('Test/Adr69R2K.lean', s) for s in ['#guard (prodKL e4).isSome', '#guard (prodKL eC).isSome', '#guard match prodKL e4 with | some cert => cert.d == 2 && chkKL e4 cert | none => false', '#guard checkRootsK 2 R8 [((0, 1/4), (0, 0)), ((0, -1/4), (0, 0))]', '#guard !checkRootsK 3 R8 [((0, 1/4), (0, 0)), ((0, -1/4), (0, 0))]', '#guard decide rtsK1.Nodup && rtsK1.length == R12.natDegree &&', '#guard !checkRootsK 4 R12 rtsK1', '#guard !nonSq 4', '#guard rtsK2.all (fun u => kEval (-1/8) R8 u == ((0, 0), (0, 0)))', '#guard !checkRootsK (-1/8) R8 rtsK2', '#guard !checkRootsK 0 R8 [((0, 0), (0, 0)), ((1, 0), (0, 0))]', '#guard !checkRootsK 2 R8 [((0, 1/4), (0, 0)), ((0, 1/4), (0, 0))]', '#guard match prodKL e4 with | some cert => !chkKL e4 { cert with d := 4 } | none => false', "#guard qnorm 2 (X', c' (-1)) == X' * X' - c' 2", "#guard !checkNzH (qnorm 2 (X', c' (-1))) 0 false ⟨false, ⟨0, ⟨1, []⟩, []⟩⟩", "#guard !checkNzH (qnorm 2 (X', c' (-1))) 0 false ⟨true, ⟨0, ⟨1, []⟩, []⟩⟩", 'theorem im_zero_real (d : ℚ) (a : ℚ × ℚ) : (toCK d (a, (0, 0))).im = 0 :=', 'theorem two_inj : Function.Injective (toCK 2) :=']]
+PATHS += [('Test/Adr69R2K.lean', s) for s in ['#guard chkK e81 certK81 (-1) 1', '#guard !chkK e81 { certK81 with d := 1 } (-1) 1']]
 FILES = sorted({f for f, _ in PATHS})
 
 
