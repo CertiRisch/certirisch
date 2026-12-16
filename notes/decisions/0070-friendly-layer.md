@@ -245,6 +245,26 @@ The plan is approved: U1–U9, merging at M-A to M-D, with U10 after the release
 
 The release total becomes **≈ 4,480–7,490** Lean lines plus 400–800 Python.
 
+### 8.1 Special values of a parametric `notElementary` (the lead, 2026-12-16; for U5)
+
+For a parametric `notElementary` verdict (not elementary for generic values of the constants), U5 may also try a
+few small values of each constant, and report the ones where the integral **is** elementary, with their
+antiderivatives. Example: ∫ xⁿ·eˣ dx is not elementary for generic n, but it is elementary for n = 0, 1, 2, …
+(n = 1 gives (x − 1)·eˣ).
+- **Which values:** small integers and simple fractions (e.g. −3…5 and ±1/2), each a separate run of the
+  non-parametric path on the substituted integrand (as amendment 1's special values are), under a short time
+  limit.
+- **Marked as checked special cases, not a characterization.** For example: "Checked special cases: for n = 0,
+  1, 2, 3, 4, 5 the integral is elementary (n = 1: (x − 1)·eˣ + C). These are the values tried, not a list of
+  all the exceptions." Each listed value carries its own verdict and theorem under `--details` and in the
+  JSON (`special_cases`). Values where the substituted run is also `notElementary` are not listed in the
+  default output (they are in the JSON).
+- **Optional:** on by default in the REPL and the one-shot text output, off with `--no-special-cases`. The
+  time spent is bounded, and the line says if the limit cut the list short.
+- **Tutorial:** ∫ xⁿ·eˣ dx becomes a tutorial example (U9, once U5 lands): the generic verdict, then the
+  checked special cases.
+- **Size:** +60–120 Lean lines in U5.
+
 ## 9. Amendment 2: the design principle (the lead, 2026-12-15)
 
 **Principle, recorded and applied throughout.** The **default output is for someone who has never thought about these
