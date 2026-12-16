@@ -1,4 +1,5 @@
 import Risch.GC.K.Band
+import Risch.GC.K.Sep
 import Risch.GC.K.Key
 import Risch.GC.K.G3a
 
@@ -15,14 +16,14 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open Polynomial CompPoly
 
 section Helpers
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)]
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
 
@@ -125,7 +126,7 @@ end Bands
 
 section LocalFin
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)] (B : OrderBasis K) (mc : MaxCert K)
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] (B : OrderBasis K) (mc : MaxCert K)
 
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
 

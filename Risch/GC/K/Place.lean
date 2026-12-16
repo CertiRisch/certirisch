@@ -1,4 +1,5 @@
 import Risch.GC.K.Elem
+import Risch.GC.K.Sep
 
 /-!
 # A passing place witness and its place (ADR 0025 S7, stage G2b)
@@ -19,7 +20,7 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] (S : IrrCertSystem K W)
 
 open CompPoly Polynomial
@@ -74,7 +75,7 @@ end PS
 
 section Place
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {w : (PlaceWK K W)}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {w : (PlaceWK K W)}
 
 
 /-- `ρ = aeval (x(t)) : K[x] → Kc⟦t⟧`. -/
@@ -113,7 +114,7 @@ end Place
 
 section Elements
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 lemma isIntegral_yF : IsIntegral K[X] (yF C) := ⟨C.toPoly, toPoly_monic C, eval₂_curve_yF C⟩
 
@@ -150,7 +151,7 @@ end Elements
 
 section PlaceSigma
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K} {w : (PlaceWK K W)}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {w : (PlaceWK K W)}
   [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
 
@@ -184,7 +185,7 @@ end PlaceSigma
 
 section Conjuncts
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K} {w : (PlaceWK K W)}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {w : (PlaceWK K W)}
   [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
   (hmax : BasisFacts C B mc) (hμm : (CPolynomial.toPoly w.μ).Monic)

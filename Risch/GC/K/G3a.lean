@@ -1,4 +1,5 @@
 import Risch.GC.K.Bridge
+import Risch.GC.K.Sep
 import Mathlib.RingTheory.DedekindDomain.Factorization
 
 /-!
@@ -14,14 +15,14 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open IsDedekindDomain Polynomial CompPoly
 
 section Helper
 
-variable {D : Curve K} [Fact (Irreducible D.toPolyK)]
+variable {D : Curve K} [Fact (Irreducible D.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF D)]
 
 /-- The common core of D-S2 and D-S3: for a fibre checked against a basis checked by
 `checkMaxAt`, each listed witness names a unique height-one prime, containing `π`, at which the
@@ -64,7 +65,7 @@ end Helper
 
 section Support
 
-variable {D : Curve K} [Fact (Irreducible D.toPolyK)]
+variable {D : Curve K} [Fact (Irreducible D.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF D)]
 
 /-- The prime of a checked place's witness contains the fibre's `π`. -/
 lemma pi_mem_of_placeIs {B : OrderBasis K} {π : (Poly K)} {w : (PlaceWK K W)} (h : checkPlaceK S D B π w = true)
@@ -94,14 +95,14 @@ end Support
 
 section Statements
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 /-- **D-S0 (G3a).** `phiInf` is S5's isomorphism, and the only one. -/
-theorem phiInf_unique (φ : FF C ≃+* FF C.atInf) :
+theorem phiInf_unique_sep (φ : FF C ≃+* FF C.atInf) :
     (φ (xF C) = (xF C.atInf)⁻¹ ∧ φ (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹ ∧
       ∀ a : K, φ (algebraMap K (FF C) a) = algebraMap K (FF C.atInf) a) ↔
       φ = phiInf C := by
-  have hspec := Classical.choose_spec (atInf_equiv (C := C))
+  have hspec := Classical.choose_spec (atInf_equiv_any C)
   constructor
   · rintro ⟨hx, hy, hK⟩
     apply RingEquiv.toRingHom_injective
@@ -255,5 +256,13 @@ theorem val_bridge_inf (Bi : OrderBasis K) (mci : MaxCert K) (hBi : checkMaxAt C
   val_bridge_inf_of C Bi mci (checkMaxAt_basis hBi) fw hπ h i
 
 end Statements
+
+/-- The signed-off text (ADR 0057 amendment C; pinned by `Test/Adr57Statements.lean`), over a field of characteristic 0: ADR 0065 C5c-1 (D-C5c-1) generalized the proof to `phiInf_unique_sep`. -/
+theorem phiInf_unique {K : Type} [Field K] [DecidableEq K] [CharZero K] (C : Curve K)
+    [Fact (Irreducible C.toPolyK)] (φ : FF C ≃+* FF C.atInf) :
+    (φ (xF C) = (xF C.atInf)⁻¹ ∧ φ (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹ ∧
+      ∀ a : K, φ (algebraMap K (FF C) a) = algebraMap K (FF C.atInf) a) ↔
+      φ = Risch.GC.K.phiInf C :=
+  phiInf_unique_sep C φ
 
 end Risch.GC.K

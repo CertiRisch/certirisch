@@ -1,4 +1,5 @@
 import Risch.GC.K.Pad
+import Risch.GC.K.Sep
 import Risch.GC.K.G3b
 
 /-!
@@ -18,7 +19,7 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open Risch.GC CompPoly
@@ -81,7 +82,7 @@ theorem checkSupp_of_repOld (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (B
 
 /-- `checkSupp_of_repOld` on support facts (route (b); restated: the facts of the extended support
 give the facts of the original one). -/
-theorem checkSupp_of_repOld_of (C : Curve K) [Fact (Irreducible C.toPolyK)] (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K)
+theorem checkSupp_of_repOld_of (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K)
     (mci : MaxCert K) (s : (WSuppK K W)) (r : (SRepK K W)) (ext : List (FibreWK K W))
     (h₁ : checkRepOldK S C B Bi s r = true)
     (h₂ : SuppFacts S C B mc Bi mci (extS (repS s r) ext)) :
@@ -128,7 +129,7 @@ lemma checkSupp_of_extS (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : 
   simp [checkRepOldK, show (default : (SRepK K W)).fin = [] from rfl, show (default : (SRepK K W)).inf = none from rfl]
 
 /-- `checkSupp_of_extS` on support facts (route (b); restated). -/
-lemma checkSupp_of_extS_of (C : Curve K) [Fact (Irreducible C.toPolyK)] (B : OrderBasis K) (mc : MaxCert K)
+lemma checkSupp_of_extS_of (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] (B : OrderBasis K) (mc : MaxCert K)
     (Bi : OrderBasis K) (mci : MaxCert K) (s : (WSuppK K W)) (ext : List (FibreWK K W))
     (h : SuppFacts S C B mc Bi mci (extS s ext)) : SuppFacts S C B mc Bi mci s := by
   have h' : SuppFacts S C B mc Bi mci (extS (repS s default) ext) := by rw [repS_default]; exact h
@@ -137,7 +138,7 @@ lemma checkSupp_of_extS_of (C : Curve K) [Fact (Irreducible C.toPolyK)] (B : Ord
 
 section Fibre
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K}
 
 /-- In a checked fibre with S8's family `P`, a separator read as "in `Pᵢ`" by the check is in `P i`. -/
 lemma fib_sep_mem (hmax : BasisFacts C B mc) (fw : (FibreWK K W)) (h : checkFibreK S C B fw = true)
@@ -339,11 +340,11 @@ lemma zip_flatMap_congr {α β γ : Type*} (F : α → β → List γ) :
 
 section Wdiv
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)]
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 open Classical in
 /-- Summands of `wdivFun` over a re-witnessed fibre equal the old ones. -/
-lemma rep_fibre_summands {D : Curve K} [Fact (Irreducible D.toPolyK)] (B : OrderBasis K) (mc : MaxCert K)
+lemma rep_fibre_summands {D : Curve K} [Fact (Irreducible D.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF D)] (B : OrderBasis K) (mc : MaxCert K)
     (hB : BasisFacts D B mc) (fw : (FibreWK K W)) (o : Option (List (PlaceWK K W)))
     (h₁ : checkFibreK S D B fw = true) (h₂ : checkFibreK S D B (repFibre fw o) = true)
     (Q : Ideal (OC D)) (ms : List ℤ) :

@@ -1,4 +1,5 @@
 import Risch.GC.K.Place
+import Risch.GC.K.Sep
 import Mathlib.RingTheory.RamificationInertia.Basic
 import Mathlib.NumberTheory.RamificationInertia.Ramification
 
@@ -18,7 +19,7 @@ namespace Risch.GC.K
 
 open Risch.AlgC (IrrCertSystem)
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open CompPoly Polynomial
@@ -71,7 +72,7 @@ lemma ev2_pi {π : (Poly K)} (hμ : (CPolynomial.toPoly w.μ).Monic)
 /-- `π′(α) ≠ 0`: `π` is irreducible over `K`, hence separable. -/
 lemma ev2_derivative_ne [Nontrivial (Kμ w.μ)] {π : (Poly K)} (hirr : Irreducible (CPolynomial.toPoly π))
     (h0 : ev2 w (CPolynomial.toPoly π) = 0) : ev2 w (derivative (CPolynomial.toPoly π)) ≠ 0 := by
-  obtain ⟨a, b, hab⟩ := hirr.separable
+  obtain ⟨a, b, hab⟩ := PerfectField.separable_of_irreducible hirr
   have := congrArg (ev2 w) hab
   simp only [ev2, Polynomial.eval₂_add, Polynomial.eval₂_mul, Polynomial.eval₂_one] at this
   rw [show Polynomial.eval₂ (algebraMap K (Kμ w.μ)) (ev w.μ w.α) (CPolynomial.toPoly π) = 0 from h0,
@@ -125,7 +126,7 @@ end Pi
 
 section Facts
 
-variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K} {π : (Poly K)}
+variable {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {π : (Poly K)}
   {w : (PlaceWK K W)} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
   (hmax : BasisFacts C B mc) (h : checkPlaceK S C B π w = true)
@@ -160,14 +161,14 @@ structure PlaceCheck (C : Curve K) (B : OrderBasis K) (π : (Poly K)) (w : (Plac
         (sord w.μ (max (w.M + 1) (w.ys.length + 1))
           (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) w.resgen).2)) = 0
 
-omit [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (CPolynomial.toPoly w.μ))] in
+omit [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] [Fact (Irreducible (CPolynomial.toPoly w.μ))] in
 lemma placeCheck_of (h : checkPlaceK S C B π w = true) : PlaceCheck S C B π w := by
   simp only [checkPlaceK, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, List.all_eq_true,
     List.mem_range] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hπl, hμl⟩, hπ⟩, hμ⟩, he⟩, hα⟩, hc⟩, _⟩, _⟩, hu⟩, hr⟩ := h
   exact ⟨hπl, hμl, hπ, hμ, he, hα, hc, hu, hr⟩
 
-omit [Fact (Irreducible C.toPolyK)] in
+omit [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] in
 lemma ev_c_ne (hμm : (CPolynomial.toPoly w.μ).Monic) (hc : nred w.μ (w.c * w.cinv) = 1) :
     ev w.μ w.c ≠ 0 := by
   intro h0
@@ -309,7 +310,7 @@ lemma checkMaxAt_of_checkMax {C : Curve K} {B : OrderBasis K} {mc : MaxCert K} (
 
 /-- S7's conclusions for a basis with (c0)–(c1)'s facts only (S9 uses it at `t`; ADR 0054 on the
 closed-form bases). -/
-theorem place_ideal_of_basis {C : Curve K} [Fact (Irreducible C.toPolyK)] (B : OrderBasis K)
+theorem place_ideal_of_basis {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] (B : OrderBasis K)
     (mc : MaxCert K) (hmax : BasisFacts C B mc) (π : (Poly K)) (w : (PlaceWK K W))
     (h : checkPlaceK S C B π w = true) :
     ∃ (ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ))) (P : Ideal (OC C)),
@@ -326,7 +327,7 @@ theorem place_ideal_of_basis {C : Curve K} [Fact (Irreducible C.toPolyK)] (B : O
   exact ⟨ε, placeW hε, hε, isPlaceValuation_of_uniformizer _ _ _ (zOC hmax w.unif) hu1 hu2,
     inferInstance, inferInstance, placeW_ramificationIdx hε hmax pc, placeW_inertiaDeg hε hmax pc⟩
 
-theorem place_ideal_of_checkMaxAt {C : Curve K} [Fact (Irreducible C.toPolyK)] (B : OrderBasis K)
+theorem place_ideal_of_checkMaxAt {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] (B : OrderBasis K)
     (mc : MaxCert K) (hmax : checkMaxAt C B mc = true) (π : (Poly K)) (w : (PlaceWK K W))
     (h : checkPlaceK S C B π w = true) :
     ∃ (ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ))) (P : Ideal (OC C)),
@@ -336,7 +337,7 @@ theorem place_ideal_of_checkMaxAt {C : Curve K} [Fact (Irreducible C.toPolyK)] (
       P.inertiaDeg (Polynomial K) = w.μ.natDegree / π.natDegree :=
   place_ideal_of_basis B mc (checkMaxAt_basis hmax) π w h
 
-variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
 
 variable (S) in
 /-- **S7 (G2).** With a maximal basis, a passing place witness gives the expansion `ε` (S6's
