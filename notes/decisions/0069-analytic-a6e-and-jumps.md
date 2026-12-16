@@ -1679,3 +1679,29 @@ producer `RiobooProduceQ.lean` is outside the trust base (its output is re-check
 **Watch item.** `Test/Kernel/Adr66Trig.lean` (which holds `path_floor_checked`) measured 74.8 s and 10.3 GB
 against its budget of 300 s and 12,000 MB. Memory is the tight side (about 86% of budget). If a later change
 pushes it near the limit, split `path_floor_checked` into its own kernel file rather than raising the budget.
+
+**Measurements and decision (lead, 2026-12-16).** At the R2-Q gate (merge `9792ac94`, record `709f03a3`), the CI
+container measured `Test/Kernel/Adr66Trig.lean` at 86.2 s and 11,125 MB, which is 93% of its 12,000 MB budget. The
+lead asked for `path_floor_checked` to be split into its own kernel file. Measured with `lake env lean` on a quiet
+machine (2026-12-16):
+
+| file | time | peak |
+|---|---|---|
+| imports alone (`TrigCross`, `FloorForm`, `RiobooTrigQ`) | 2.1 s | 4.98 GB |
+| main's `Adr66Trig.lean` (two kernel runs of the route) | 65.8 s | 10.29 GB |
+| split: `Adr66Trig.lean` without the R2-Q section | 33.5 s | 10.13 GB |
+| split: new `Adr69TrigQ.lean` | 33.3 s | 10.18 GB |
+| `Adr66Trig.lean` with `period_valQ` (this change) | 66.9 s | 10.30 GB |
+
+The peak is the imports (about 5.0 GB) plus one kernel run of the route (about 5 GB). A second run in the same file
+adds about 0.1 GB, so splitting does not reduce the peak. The CI container adds about 1 GB (11,125 MB at the gate
+against 10.3 GB outside it).
+
+The lead's decision (2026-12-16) was option (c): raise the budget to 13,000 MB (`scripts/run_tests.py`, signed off)
+and drop the split. The split's branch `adr69-trig-split` (`2f34290a`) is not merged.
+
+The split contributed `period_valQ`, which is kept in `Adr66Trig.lean` because it does not raise the peak (10.30 GB
+against 10.30 GB). It computes R2Q-T's `π·Σ Im α·Σ oddSign` as `2π/√3` from `certCos`'s own roots and chains for any
+answer the whole-line checker accepts. `path_floor_checked` now takes its value from `period_valQ` and no longer from
+`path_floor_period`. The certificate is the same, with its root witnesses named `rwCos`.
+
