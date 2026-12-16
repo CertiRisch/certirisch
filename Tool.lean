@@ -13,6 +13,7 @@ import Tool.SelfCheck
 import Tool.Run
 import Tool.BuildInfo
 import Tool.Coverage
+import Tool.Sixel
 import Tool.Banner
 import Tool.Tutorial
 import Tool.License

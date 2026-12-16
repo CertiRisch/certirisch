@@ -207,8 +207,9 @@ def main():
     side = b"\x1b[28C" in out and b"\x1bP" in out
     print(f"{'ok  ' if side and same else 'FAIL'} sixel banner beside the image with a 300 ms reply")
     bad += 0 if side and same else 1
-    # HiDPI: the sixel's height follows the cell height (the largest of 160/240/480/720/960 px within 12 rows)
-    for cell, px in [((40, 20), 480), ((60, 30), 720), ((80, 40), 960), ((14, 7), 160)]:
+    # HiDPI: the sixel's height follows the cell height
+    # exactly 12 rows: the image is scaled and encoded at 12 x the cell height (the lead, 2026-12-16)
+    for cell, px in [((36, 18), 432), ((40, 20), 480), ((60, 30), 720), ((80, 40), 960), ((14, 7), 168)]:
         o, same = banner_case(b, True, cell=cell)
         hdr = f'"1;1;{px};{px}'.encode()
         rows = -(-px // cell[0]); cols = -(-px // cell[1])

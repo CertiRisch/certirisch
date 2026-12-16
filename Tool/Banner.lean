@@ -1,3 +1,5 @@
+import Tool.Sixel
+
 /-!
 # ADR 0070 U2r: the REPL banner (untrusted)
 
@@ -31,18 +33,13 @@ the avatar stays the default until the lead picks). -/
 def logoPngRaw : String := include_str "assets/banner-logo-png.b64"
 def logoSixelRaw : String := include_str "assets/banner-logo.sixel"
 
-/-- Sixel images at larger heights, for HiDPI terminals (the lead, 2026-12-16): `(height in px, avatar, full logo)`.
-The tool picks the largest whose height fits 12 rows of the terminal's cell height. -/
-def sixelSizes : List (Nat × String × String) :=
-  [(160, sixelRaw, logoSixelRaw),
-   (240, include_str "assets/banner-sixel-240.txt", include_str "assets/banner-logo-sixel-240.txt"),
-   (480, include_str "assets/banner-sixel-480.txt", include_str "assets/banner-logo-sixel-480.txt"),
-   (720, include_str "assets/banner-sixel-720.txt", include_str "assets/banner-logo-sixel-720.txt"),
-   (960, include_str "assets/banner-sixel-960.txt", include_str "assets/banner-logo-sixel-960.txt")]
+/-- Palette images for sixel at draw time (`Tool/Sixel.lean`): scaled to exactly 12 rows of the terminal's cell
+height (the lead, 2026-12-16). -/
+def avatarPimgRaw : String := include_str "assets/banner-avatar.pimg"
+def logoPimgRaw : String := include_str "assets/banner-logo.pimg"
 
-/-- The sixel size for a cell height: the largest that fits `artRows` rows (else the smallest). -/
-def sixelPxFor (cellH : Nat) : Nat :=
-  ((sixelSizes.map (·.1)).filter (· ≤ 12 * cellH)).foldl max 160
+/-- The sixel image's height in pixels for a cell height: exactly `artRows` rows, within 96–1440 px. -/
+def sixelPxFor (cellH : Nat) : Nat := max 96 (min 1440 (12 * cellH))
 
 /-- An asset's header line (`certirisch-banner avatar-sha256=…`), and its body. -/
 def headerOf (s : String) : String := (s.splitOn "\n").headD ""
@@ -200,8 +197,12 @@ def startText (get : String → Option String) (unicode : Bool) (cols0 : Nat) (t
     | _ => fullDefault
   let pngRaw := if full then logoPngRaw else pngRaw
   let px := match cell with | some (h, _) => sixelPxFor h | none => 160
-  let sixelRaw := match sixelSizes.find? (·.1 == px) with
-    | some (_, a, l) => if full then l else a
+  -- with a cell size: the palette image encoded at exactly `px`; without: the stored 160 px sixel (stacked)
+  let sixelRaw := match cell with
+    | some _ =>
+      match Sixel.parse (bodyOf (if full then logoPimgRaw else avatarPimgRaw)) with
+      | some img => "header\n" ++ Sixel.encode img px
+      | none => if full then logoSixelRaw else sixelRaw
     | none => if full then logoSixelRaw else sixelRaw
   let cols := min cols0 maxWidth
   let plainText := String.join (text0.map (· ++ "\n"))
@@ -249,9 +250,10 @@ def logoPicture (get : String → Option String) (unicode : Bool) (cell : Option
   | .kitty => s!"\x1b[{margin}C" ++ kitty (bodyOf logoPngRaw).trimAscii.toString ++ "\n"
   | .iterm => s!"\x1b[{margin}C" ++ iterm (bodyOf logoPngRaw).trimAscii.toString ++ "\n"
   | .sixel =>
-    let px := match cell with | some (h, _) => sixelPxFor h | none => 160
-    let raw := match sixelSizes.find? (·.1 == px) with | some (_, _, l) => l | none => logoSixelRaw
-    s!"\x1b[{margin}C" ++ (bodyOf raw).trimAscii.toString ++ "\n"
+    let six := match cell, Sixel.parse (bodyOf logoPimgRaw) with
+      | some (h, _), some img => Sixel.encode img (sixelPxFor h)
+      | _, _ => (bodyOf logoSixelRaw).trimAscii.toString
+    s!"\x1b[{margin}C" ++ six ++ "\n"
   | _ => ""
 
 /-- The banner's picture alone (for tests and `--banner` previews). -/

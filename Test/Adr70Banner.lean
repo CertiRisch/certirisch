@@ -66,8 +66,14 @@ def width (s : String) : Nat := s.toList.foldl (fun n c => n + if c.val ≥ 0x1F
 -- the banner's text, in the order the lead gave (2026-12-16)
 #guard (Risch.Tool.Coverage.bannerText.getLast?.getD "") == ":tutorial to start · :help · :about · :license"
 #guard (Risch.Tool.Coverage.bannerText.head?.getD "").startsWith "CertiRisch "
--- the sixel size follows the cell height (largest within 12 rows)
-#guard sixelPxFor 20 == 240 && sixelPxFor 40 == 480 && sixelPxFor 80 == 960 && sixelPxFor 10 == 160
+-- the sixel size follows the cell height (exactly 12 rows, within 96-1440 px)
+#guard sixelPxFor 20 == 240 && sixelPxFor 36 == 432 && sixelPxFor 80 == 960 && sixelPxFor 4 == 96 && sixelPxFor 200 == 1440
+-- the palette images parse, and the encoder writes the requested size (and a control: a corrupted image does not parse)
+#guard (Risch.Tool.Sixel.parse (bodyOf avatarPimgRaw)).isSome && (Risch.Tool.Sixel.parse (bodyOf logoPimgRaw)).isSome
+#guard match Risch.Tool.Sixel.parse (bodyOf avatarPimgRaw) with
+  | some img => ((Risch.Tool.Sixel.encode img 100).splitOn "\"1;1;100;100").length == 2
+  | none => false
+#guard (Risch.Tool.Sixel.parse ((bodyOf avatarPimgRaw).dropEnd 40).toString).isNone
 -- sixel beside the text with a cell size (8 rows, 16 columns at 20x10 pixels; text at margin 2 + 24 + gap 2 (240 px for a 20-pixel cell)), stacked without one
 #guard (((startText (env [("TERM", "foot")]) true 160 ["a", "b"] (some (20, 10))).splitOn "\x1b[28C").length > 1)
 #guard !(((startText (env [("TERM", "foot")]) true 160 ["a", "b"] none).splitOn "\x1b[28C").length > 1)
@@ -82,11 +88,10 @@ def digestOf (s : String) : String := ((headerOf s).splitOn "sha256=").getLast!
   let sha := (out.stdout.splitOn " ").head!
   let out2 ← IO.Process.output { cmd := "sha256sum", args := #["assets/certirisch-logo-1024.png"] }
   let shaL := (out2.stdout.splitOn " ").head!
-  for (px, av, lg) in sixelSizes do
-    unless digestOf av == sha do
-      throw (IO.userError s!"the {px} px avatar sixel was not generated from the committed avatar: run scripts/make_banner.py")
-    unless digestOf lg == shaL do
-      throw (IO.userError s!"the {px} px logo sixel was not generated from the committed logo: run scripts/make_banner.py")
+  unless digestOf avatarPimgRaw == sha do
+    throw (IO.userError "the avatar's palette image was not generated from the committed avatar: run scripts/make_banner.py")
+  unless digestOf logoPimgRaw == shaL do
+    throw (IO.userError "the logo's palette image was not generated from the committed logo: run scripts/make_banner.py")
   for (n, a) in [("halfblock", halfblockRaw), ("png", pngRaw), ("sixel", sixelRaw)] do
     unless digestOf a == sha do
       throw (IO.userError s!"the {n} banner asset was not generated from the committed avatar: run scripts/make_banner.py")

@@ -85,7 +85,7 @@ globs = ["Tool.+"]
 # U2r: the files the tool embeds with `include_str`. Listed as inputs so that a change to one rebuilds the module
 # that embeds it (Lake does not track `include_str` by itself; checked 2026-12-16 with a control).
 needs = ["coverage_json", "tutorial_md", "banner_halfblock", "banner_png", "banner_sixel", "banner_logo_png",
-  "banner_logo_sixel", "banner_sixel_240", "banner_sixel_480", "banner_sixel_720", "banner_sixel_960", "banner_logo_sixel_240", "banner_logo_sixel_480", "banner_logo_sixel_720", "banner_logo_sixel_960"]
+  "banner_logo_sixel", "banner_avatar_pimg", "banner_logo_pimg"]
 
 [[input_file]]
 name = "coverage_json"
@@ -116,36 +116,12 @@ name = "banner_logo_sixel"
 path = "Tool/assets/banner-logo.sixel"
 
 [[input_file]]
-name = "banner_sixel_240"
-path = "Tool/assets/banner-sixel-240.txt"
+name = "banner_avatar_pimg"
+path = "Tool/assets/banner-avatar.pimg"
 
 [[input_file]]
-name = "banner_sixel_480"
-path = "Tool/assets/banner-sixel-480.txt"
-
-[[input_file]]
-name = "banner_sixel_720"
-path = "Tool/assets/banner-sixel-720.txt"
-
-[[input_file]]
-name = "banner_sixel_960"
-path = "Tool/assets/banner-sixel-960.txt"
-
-[[input_file]]
-name = "banner_logo_sixel_240"
-path = "Tool/assets/banner-logo-sixel-240.txt"
-
-[[input_file]]
-name = "banner_logo_sixel_480"
-path = "Tool/assets/banner-logo-sixel-480.txt"
-
-[[input_file]]
-name = "banner_logo_sixel_720"
-path = "Tool/assets/banner-logo-sixel-720.txt"
-
-[[input_file]]
-name = "banner_logo_sixel_960"
-path = "Tool/assets/banner-logo-sixel-960.txt"
+name = "banner_logo_pimg"
+path = "Tool/assets/banner-logo.pimg"
 
 [[lean_exe]]
 name = "certirisch"
