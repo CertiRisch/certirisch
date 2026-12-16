@@ -5698,11 +5698,14 @@ statements that were **false as drafted**. The checklist's degenerate-input row 
 | L8-C's text against the frozen draft | identical (whitespace-normalized) |
 | `Test/Adr65C5c5.lean` | passes, 2.3 s, 4.5 GB peak. Negative control: a flipped `#guard` and a flipped `example` both fail (2 errors) |
 | `check_lemma_map.py --text-only` | passed (rows RISCH-0065-53 to -56) |
+| `lake build Risch` | green, 6354 jobs |
+| `check_imports.py` | passed (2293 files) |
+| `scripts/check_axioms.sh` | passed: 47,330 declarations, only `propext`, `Classical.choice`, `Quot.sound` |
+| `check_lemma_map.py` (full) | passed: 474 proved rows, 0 warnings |
 
 **Size.** 1,103 library lines in 10 files, plus 37 test lines. The estimate was 850–1,700 with a stop rule of 2,210
 (D-C5c5-4).
 
 **Not yet done:**
-- the full `lake build`, `check_axioms.sh` and the full lemma-map check, which run before the gate;
 - the gate itself, after C5c-4's;
 - §19.30.3's finding, which stands for C6: C6-7 is required, and the intended plan is to build it.
