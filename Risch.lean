@@ -777,6 +777,7 @@ import Risch.GC.C5c.Defs
 import Risch.GC.C5c.RedInst
 import Risch.GC.C5c.Riemann
 import Risch.GC.C5c.RiemannSpan
+import Risch.GC.C5c.RiemannRev
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
