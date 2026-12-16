@@ -346,4 +346,68 @@ theorem tauq_local_inv {q : ℚ} (hq : q ≠ 0) {x : ℝ} (hcos : Real.cos (q * 
     · rw [show (q : ℂ) * (2 / q * Complex.arctan t) / 2 = Complex.arctan t by field_simp]
       exact h1
 
+/-! ## Log forms read through `τ_q` -/
+
+/-- A log form's derivative: `V′ + Σ cᵢ·Uᵢ′/Uᵢ`. -/
+noncomputable def rhsLF (V : ℂ → ℂ) (T : LTerms) (z : ℂ) : ℂ :=
+  deriv V z + (T.map fun cu => cu.1 * logDeriv cu.2 z).sum
+
+/-- **The pullback of a log form's derivative** near a non-chart real `x`: if `V_x = V_t ∘ τ` and the terms agree
+in the same way near `x`, then `rhsLF V_x T_x = (rhsLF V_t T_t ∘ τ)·τ′` on a punctured neighbourhood. -/
+theorem rhs_pull {q : ℚ} (hq : q ≠ 0) {x : ℝ} (hcos : Real.cos (q * x / 2) ≠ 0) {Vt Vx : ℂ → ℂ}
+    {Tt Tx : LTerms} (hV : MeromorphicAt Vt (tauq q x)) (hT : ∀ cu ∈ Tt, MeromorphicAt cu.2 (tauq q x))
+    (hVx : Vx =ᶠ[𝓝 (x : ℂ)] Vt ∘ tauq q)
+    (hTx : List.Forall₂ (fun a b => a.1 = b.1 ∧ a.2 =ᶠ[𝓝 (x : ℂ)] b.2 ∘ tauq q) Tx Tt) :
+    rhsLF Vx Tx =ᶠ[𝓝[≠] (x : ℂ)] fun z => rhsLF Vt Tt (tauq q z) * deriv (tauq q) z := by
+  classical
+  obtain ⟨hτA, -, -⟩ := tauq_real q hcos
+  have hτt := tendsto_tauq hq hcos
+  have hτn : ∀ᶠ z in 𝓝[≠] (x : ℂ), AnalyticAt ℂ (tauq q) z := nhdsWithin_le_nhds hτA.eventually_analyticAt
+  have hVa : ∀ᶠ z in 𝓝[≠] (x : ℂ), AnalyticAt ℂ Vt (tauq q z) := hτt.eventually hV.eventually_analyticAt
+  -- the sum, by induction along `Forall₂`
+  have hsum : ∀ (Tx Tt : LTerms), (∀ cu ∈ Tt, MeromorphicAt cu.2 (tauq q x)) →
+      List.Forall₂ (fun a b => a.1 = b.1 ∧ a.2 =ᶠ[𝓝 (x : ℂ)] b.2 ∘ tauq q) Tx Tt →
+      ∀ᶠ z in 𝓝[≠] (x : ℂ), (Tx.map fun cu => cu.1 * logDeriv cu.2 z).sum =
+        (Tt.map fun cu => cu.1 * logDeriv cu.2 (tauq q z)).sum * deriv (tauq q) z := by
+    intro Tx Tt hT h
+    induction h with
+    | nil => exact Eventually.of_forall fun z => by simp
+    | @cons a b Tx' Tt' hab _ ih =>
+      have hb : MeromorphicAt b.2 (tauq q x) := hT b List.mem_cons_self
+      have hba : ∀ᶠ z in 𝓝[≠] (x : ℂ), AnalyticAt ℂ b.2 (tauq q z) := hτt.eventually hb.eventually_analyticAt
+      have hd : ∀ᶠ z in 𝓝[≠] (x : ℂ), logDeriv a.2 z = logDeriv (b.2 ∘ tauq q) z := by
+        have h1 := hab.2.deriv
+        filter_upwards [nhdsWithin_le_nhds h1, nhdsWithin_le_nhds hab.2] with z hz1 hz2
+        rw [logDeriv_apply, logDeriv_apply, hz1, hz2]
+      filter_upwards [ih (fun cu hcu => hT cu (List.mem_cons_of_mem _ hcu)), hba, hτn, hd] with z h1 h2 h3 h4
+      rw [List.map_cons, List.sum_cons, h1, List.map_cons, List.sum_cons, h4, hab.1,
+        logDeriv_comp h2.differentiableAt h3.differentiableAt]
+      ring
+  filter_upwards [hsum Tx Tt hT hTx, hVa, hτn, nhdsWithin_le_nhds hVx.deriv] with z h1 h2 h3 h4
+  rw [rhsLF, rhsLF, h1, h4, deriv_comp z h2.differentiableAt h3.differentiableAt]
+  ring
+
+/-! ## The `t`-level sign (A6e-E′'s `e_along_core`, at one point) -/
+
+theorem sign_at {inp : HypInput} {e : Expr} (hsib : SibHyp inp e) {t : ℝ}
+    (hcond : ∀ cd ∈ e.conditions, cd.RealHoldsAt t) {Y : ℂ → ℂ} (hYa : AnalyticAt ℂ Y t)
+    (hsq : ∀ᶠ w in 𝓝 (t : ℂ), Y w ^ 2 = lvlFn inp.P w) :
+    hypSrcFn inp Y =ᶠ[𝓝[≠] (t : ℂ)] cval (toK e) ∨
+      hypSrcFn inp (fun z => -Y z) =ᶠ[𝓝[≠] (t : ℂ)] cval (toK e) := by
+  obtain ⟨y, hy2, hysrc⟩ := germ_y_of_sib hsib hcond
+  have hYg := GermOf.of_analytic hYa
+  have hY2 : GermOf t (lvlFn inp.P) (mk (t : ℂ) Y hYa.meromorphicAt ^ 2) := by
+    obtain ⟨hm, h⟩ := hYg.pow 2
+    exact ⟨lvlFn_mero _ _, h.trans ((mk_eq_mk _ _ _).2 (hsq.filter_mono nhdsWithin_le_nhds))⟩
+  have hsq' := hy2.unique hY2
+  have hfac : (y - mk (t : ℂ) Y hYa.meromorphicAt) * (y + mk (t : ℂ) Y hYa.meromorphicAt) = 0 := by
+    linear_combination hsq'
+  rcases mul_eq_zero.1 hfac with h | h
+  · left
+    rw [sub_eq_zero] at h
+    exact (germ_src hYg inp.src).eventuallyEq (by rw [← h]; exact hysrc)
+  · right
+    have hy : y = -mk (t : ℂ) Y hYa.meromorphicAt := by linear_combination h
+    exact (germ_src hYg.neg inp.src).eventuallyEq (by rw [← hy]; exact hysrc)
+
 end Risch.Analytic.A6d2
