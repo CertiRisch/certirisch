@@ -617,4 +617,136 @@ theorem rhsLF_mero {V : ℂ → ℂ} {T : LTerms} {z : ℂ} (hV : MeromorphicAt 
         (ih fun cu hcu => hT cu (List.mem_cons_of_mem _ hcu))
   exact hV.deriv.add (hs T hT)
 
+/-! ## The common proof of A6d-2b -/
+
+/-- **The common proof of A6d-2b.** For a family `(VΦ, TΦ)` with `FamOK`, a polynomial radicand of even positive
+degree, and the sibling bridge `hsib` for `e_t`: on an open preconnected `I` (chart points allowed), a branch
+`W` of the homogenized radicand along `I` (`HypAlongX`) and A6e-C's conclusion for `e` on `I` with the
+family's log form read in `x` along `W`. -/
+theorem formBX_gen (e : ExprK QI) (p : TrigProblem) (hp : toTrig e = some p) {inp : HypInput}
+    (hsib : SibHyp inp p.et) {VΦ : ℂ → ℂ → ℂ} {TΦ : List (ℂ × (ℂ → ℂ → ℂ))} (hF : FamOK inp VΦ TΦ)
+    (hpoly : isPoly inp.P = true) (hdeg : 0 < radDeg inp.P) (hEven : Even (radDeg inp.P)) {I : Set ℝ}
+    (hIo : IsOpen I) (hIc : IsPreconnected I) (L : ExprK QI → ℂ → ℂ) (D : ∀ x : ℝ, ExpDomain (x : ℂ))
+    (hk : ∀ x ∈ I, KHypsK e x L (D x))
+    (hcond : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 →
+      ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hP : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 → lvlFn inp.P (Real.tan (p.q * x / 2)) ≠ 0)
+    (hbr : ∀ x ∈ I, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :
+    ∃ W : ℂ → ℂ, HypAlongX p.q inp.P I W ∧
+      FormB I (cvalL L e) (VxOf p.q inp.P VΦ W) (TxOf p.q inp.P TΦ W) := by
+  classical
+  have hgA : ∀ x ∈ I, AnalyticAt ℂ (cvalL L e) x := fun x hx => by
+    obtain ⟨-, hF, -⟩ := kbridge x L (D x) e (hk x hx).hL (hk x hx).hnz (hk x hx).hexp (hk x hx).hlogA
+    exact hF
+  rcases I.eq_empty_or_nonempty with hIe | ⟨x₁, hx₁⟩
+  · subst hIe
+    exact ⟨0, fun x hx => absurd hx (Set.notMem_empty x), logForm_along hIo hIc
+      (fun x hx => absurd hx (Set.notMem_empty x)) (fun x hx => absurd hx (Set.notMem_empty x))
+      (fun _ _ x hx => absurd hx (Set.notMem_empty x)) (fun x hx => absurd hx (Set.notMem_empty x))⟩
+  have hq := toTrig_q_ne_zero hp (hk x₁ hx₁)
+  have hlvl := lvlFn_isPoly hpoly
+  have hN0 : numQ inp.P ≠ 0 := by
+    intro h; rw [radDeg_eq, h, Polynomial.natDegree_zero] at hdeg; exact absurd hdeg (lt_irrefl 0)
+  have hEvenN : Even (numQ inp.P).natDegree := by rw [← radDeg_eq]; exact hEven
+  have hcC : ∀ x : ℝ, Real.cos (p.q * x / 2) ≠ 0 → Complex.cos (p.q * (x : ℂ) / 2) ≠ 0 := fun x hc => by
+    rw [show (p.q : ℂ) * (x : ℂ) / 2 = ((p.q * x / 2 : ℝ) : ℂ) by push_cast; ring, ← Complex.ofReal_cos]
+    exact_mod_cast hc
+  have hcC0 : ∀ x : ℝ, Real.cos (p.q * x / 2) = 0 → Complex.cos (p.q * (x : ℂ) / 2) = 0 := fun x hc => by
+    rw [show (p.q : ℂ) * (x : ℂ) / 2 = ((p.q * x / 2 : ℝ) : ℂ) by push_cast; ring, ← Complex.ofReal_cos, hc]
+    simp
+  -- the homogenized radicand is analytic and nonzero on `I`
+  have hFI : ∀ x ∈ I, AnalyticAt ℂ (homRad p.q (numQ inp.P)) x ∧ homRad p.q (numQ inp.P) x ≠ 0 := by
+    intro x hx
+    refine ⟨homRad_analytic _ _ _, ?_⟩
+    by_cases hc : Real.cos (p.q * x / 2) = 0
+    · rw [homRad_chart _ _ hEvenN (hcC0 x hc)]
+      exact_mod_cast Polynomial.leadingCoeff_ne_zero.2 hN0
+    · rw [homRad_eq _ _ (hcC x hc), ← hlvl, (tauq_real p.q hc).2.1]
+      exact mul_ne_zero (pow_ne_zero _ (hcC x hc)) (hP x hx hc)
+  obtain ⟨W₀, hW₀⟩ := branch_exists_gen hIc hFI (homRad_real p.q (numQ inp.P))
+  have hW₀n : ∀ x ∈ I, AnalyticAt ℂ (fun z => -W₀ z) x ∧
+      ∀ᶠ z in 𝓝 (x : ℂ), (fun z => -W₀ z) z ^ 2 = homRad p.q (numQ inp.P) z := fun x hx =>
+    ⟨(hW₀ x hx).1.neg, (hW₀ x hx).2.mono fun z hz => by simp only [neg_sq]; exact hz⟩
+  have hcosA : ∀ z : ℂ, AnalyticAt ℂ (fun w : ℂ => Complex.cos (p.q * w / 2)) z := fun z =>
+    Complex.analyticAt_cos.comp ((analyticAt_const.mul analyticAt_id).div_const)
+  -- a branch: `HypAlongX`, meromorphy, `hnz`
+  have halong : ∀ W : ℂ → ℂ, (∀ x ∈ I, AnalyticAt ℂ W x ∧
+      ∀ᶠ z in 𝓝 (x : ℂ), W z ^ 2 = homRad p.q (numQ inp.P) z) → HypAlongX p.q inp.P I W := by
+    intro W hW x hx
+    refine ⟨(hW x hx).1, ?_⟩
+    filter_upwards [nhdsWithin_le_nhds (hW x hx).2, cos_ne_punct hq x] with z h1 h2
+    rw [h1, homRad_eq _ _ h2, hlvl, radDeg_eq]
+  have hyXm : ∀ W : ℂ → ℂ, (∀ x ∈ I, AnalyticAt ℂ W x) → ∀ x ∈ I, MeromorphicAt (yX p.q inp.P W) x :=
+    fun W hW x hx => (hW x hx).meromorphicAt.div ((hcosA x).meromorphicAt.pow _)
+  have hVm : ∀ W : ℂ → ℂ, (∀ x ∈ I, AnalyticAt ℂ W x) → ∀ x ∈ I, MeromorphicAt (VxOf p.q inp.P VΦ W) x :=
+    fun W hW x hx => hF.hVm (tauq_mero _ _) (hyXm W hW x hx)
+  have hTm : ∀ W : ℂ → ℂ, (∀ x ∈ I, AnalyticAt ℂ W x) → ∀ cu ∈ TxOf p.q inp.P TΦ W, ∀ x ∈ I,
+      MeromorphicAt cu.2 x := fun W hW cu hcu x hx => by
+    obtain ⟨cu', hcu', rfl⟩ := List.mem_map.1 hcu
+    exact hF.hTm cu' hcu' (tauq_mero _ _) (hyXm W hW x hx)
+  have hRm : ∀ W : ℂ → ℂ, (∀ x ∈ I, AnalyticAt ℂ W x) → ∀ x ∈ I,
+      MeromorphicAt (rhsLF (VxOf p.q inp.P VΦ W) (TxOf p.q inp.P TΦ W)) x :=
+    fun W hW x hx => rhsLF_mero (hVm W hW x hx) fun cu hcu => hTm W hW cu hcu x hx
+  have hnear : ∀ x₀ ∈ I, ∀ᶠ x : ℝ in 𝓝[≠] x₀, x ∈ I ∧ Real.cos (p.q * x / 2) ≠ 0 := by
+    intro x₀ hx₀
+    have h1 : ∀ᶠ x : ℝ in 𝓝[≠] x₀, x ∈ I := nhdsWithin_le_nhds (hIo.mem_nhds hx₀)
+    have h2 : ∀ᶠ x : ℝ in 𝓝[≠] x₀, Complex.cos (p.q * (x : ℂ) / 2) ≠ 0 :=
+      A6c.ev_real_punct (cos_ne_punct hq x₀)
+    filter_upwards [h1, h2] with x hx1 hx2
+    exact ⟨hx1, fun h => hx2 (hcC0 x h)⟩
+  have hns : ∀ W : ℂ → ℂ, (∀ x ∈ I, AnalyticAt ℂ W x ∧
+      ∀ᶠ z in 𝓝 (x : ℂ), W z ^ 2 = homRad p.q (numQ inp.P) z) → ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 → _ :=
+    fun W hW x hx hc => nonchart_step e p hp hsib hF hlvl hEven L (D x) (hk x hx) hc (hcond x hx hc)
+      (hbr x hx) (hW x hx).1 (hW x hx).2
+  have hU : ∀ W : ℂ → ℂ, (∀ x ∈ I, AnalyticAt ℂ W x ∧
+      ∀ᶠ z in 𝓝 (x : ℂ), W z ^ 2 = homRad p.q (numQ inp.P) z) → ∀ cu ∈ TxOf p.q inp.P TΦ W, ∀ x ∈ I,
+      MeromorphicAt cu.2 x ∧ meromorphicOrderAt cu.2 x ≠ ⊤ := by
+    intro W hW cu hcu x hx
+    have hm := hTm W (fun y hy => (hW y hy).1) cu hcu x hx
+    obtain ⟨cu', hcu', rfl⟩ := List.mem_map.1 hcu
+    have hns' : ∀ y ∈ I, Real.cos (p.q * y / 2) ≠ 0 →
+        ∀ᶠ z in 𝓝[≠] (y : ℂ), cu'.2 (tauq p.q z) (yX p.q inp.P W z) ≠ 0 :=
+      fun y hy hc => (hns W hW y hy hc).2 cu' hcu'
+    refine ⟨hm, (meromorphicOrderAt_ne_top_iff_eventually_ne_zero hm).2 ?_⟩
+    by_cases hc : Real.cos (p.q * x / 2) = 0
+    · rcases hm.eventually_eq_zero_or_eventually_ne_zero with h0 | hne
+      · exfalso
+        obtain ⟨y, hy, hz⟩ := ((hnear x hx).and (near_real h0)).exists
+        obtain ⟨z, h1, h2⟩ := ((hns' y hy.1 hy.2).and (nhdsWithin_le_nhds hz)).exists
+        exact h1 h2
+      · exact hne
+    · exact hns' x hx hc
+  -- at each point, `W₀` or `−W₀`
+  have hpt : ∀ x ∈ I, cvalL L e =ᶠ[𝓝[≠] (x : ℂ)] rhsLF (VxOf p.q inp.P VΦ W₀) (TxOf p.q inp.P TΦ W₀) ∨
+      cvalL L e =ᶠ[𝓝[≠] (x : ℂ)]
+        rhsLF (VxOf p.q inp.P VΦ fun z => -W₀ z) (TxOf p.q inp.P TΦ fun z => -W₀ z) := by
+    intro x hx
+    by_cases hc : Real.cos (p.q * x / 2) = 0
+    · have hfr := ((hnear x hx).mono fun y hy => (hns W₀ hW₀ y hy.1 hy.2).1).frequently
+      have hfill : ∀ W : ℂ → ℂ, (∀ x ∈ I, AnalyticAt ℂ W x) →
+          (∃ᶠ y : ℝ in 𝓝[≠] x, cvalL L e =ᶠ[𝓝[≠] (y : ℂ)]
+            rhsLF (VxOf p.q inp.P VΦ W) (TxOf p.q inp.P TΦ W)) →
+          cvalL L e =ᶠ[𝓝[≠] (x : ℂ)] rhsLF (VxOf p.q inp.P VΦ W) (TxOf p.q inp.P TΦ W) := by
+        intro W hWa h
+        have hm : MeromorphicAt (fun z => cvalL L e z - rhsLF (VxOf p.q inp.P VΦ W)
+            (TxOf p.q inp.P TΦ W) z) x := (hgA x hx).meromorphicAt.sub (hRm W hWa x hx)
+        exact (fill hm (h.mono fun y hy => hy.mono fun z hz => by rw [hz, sub_self])).mono
+          fun z hz => sub_eq_zero.1 hz
+      rcases Filter.frequently_or_distrib.1 hfr with h | h
+      · exact .inl (hfill W₀ (fun y hy => (hW₀ y hy).1) h)
+      · exact .inr (hfill _ (fun y hy => (hW₀n y hy).1) h)
+    · exact (hns W₀ hW₀ x hx hc).1
+  have hDm : ∀ x ∈ I, MeromorphicAt (fun z => rhsLF (VxOf p.q inp.P VΦ W₀) (TxOf p.q inp.P TΦ W₀) z -
+      rhsLF (VxOf p.q inp.P VΦ fun z => -W₀ z) (TxOf p.q inp.P TΦ fun z => -W₀ z) z) x := fun x hx =>
+    (hRm W₀ (fun y hy => (hW₀ y hy).1) x hx).sub (hRm _ (fun y hy => (hW₀n y hy).1) x hx)
+  have fin : ∀ W : ℂ → ℂ, (∀ x ∈ I, AnalyticAt ℂ W x ∧
+      ∀ᶠ z in 𝓝 (x : ℂ), W z ^ 2 = homRad p.q (numQ inp.P) z) →
+      (∀ x ∈ I, cvalL L e =ᶠ[𝓝[≠] (x : ℂ)] rhsLF (VxOf p.q inp.P VΦ W) (TxOf p.q inp.P TΦ W)) →
+      ∃ W : ℂ → ℂ, HypAlongX p.q inp.P I W ∧
+        FormB I (cvalL L e) (VxOf p.q inp.P VΦ W) (TxOf p.q inp.P TΦ W) := fun W hW hid =>
+    ⟨W, halong W hW, logForm_along hIo hIc hgA (hVm W fun y hy => (hW y hy).1) (hU W hW) hid⟩
+  rcases sign_choice hIc hDm hpt with h | h
+  · exact fin W₀ hW₀ h
+  · exact fin _ hW₀n h
+
 end Risch.Analytic.A6d2
