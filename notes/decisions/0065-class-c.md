@@ -5188,3 +5188,239 @@ need (above) was costed at 450–800 lines, which would bring C5c-3 close to its
 recommendation above said "C5c-5", but §19.12's table puts L5 in **C5c-4** (C5c-5 is L8). S9 therefore joins
 **C5c-4**: its estimate grows from 1,200–2,500 to **1,650–3,300**, with stop rule 3,250 → **4,290** (1.3× the upper
 end, as for the other rows). C5c-2 and C5c-3 are gated together now.
+
+### 19.26 C5c-4 design v1 (L4–L7 and S9; 2026-12-16, for the lead's sign-off)
+
+**Scope.** L4, L5 with S9, L6 and L7's assembly, as §19.12 now lists. The headline `torsion_iff_red_C` is unchanged
+(pinned at C5c-1, frozen sha256 `77974a1d…`). Every statement below is internal and unpinned. The draft
+`~/scratch/adr65/c5c4/draft-v1-frozen/Draft.lean` (sha256 `efe4b382…`) compiles against `main` (`bab31e20` plus the
+C5c-3 build) with `sorry` in the 8 proofs only, never in a statement.
+
+#### 19.26.1 The statements and their routes
+
+**L4 `eq_dA_of_rank` (F-S1 at `p`), stated over any perfect field `F` for an accepted curve `D`.**
+- **Hypotheses.**
+  - `TubeAt D B mc wA ξ a ε`: an internal Prop structure. `ε = Σ εᵢ(s)·wᵢ` is an idempotent of `O ⊗ F⟦s⟧` (the
+    table at `ξ + s`), with `ε(0) ≠ 0` and `wᵢ·ε(0) = aᵢ·ε(0)`, and `x − ξ`, `wᵢ − aᵢ ∈ wA`.
+  - The rank condition: `M_{(i,a),k} = [sᵏ] (ξ + s)ᵃ·εᵢ` (`(i, a) ∈ holoIdxC`, `k < d`) has trivial kernel.
+  - `E ≥ 0` and `E ∼ d·wA` (`PrincipalRel D E (d·wA) φ`).
+- **Conclusion.** `E = d·wA`.
+- **Route.** A coordinate argument. It uses no residue theorem and no separable fibre:
+  1. `f = φ⁻¹`-side, with `div f = E − d·wA`. `W = (x − ξ)ᵈ·f` lies in `O` and in `L(d·x_∞)`, so its coordinates
+     `bᵢ` have `deg bᵢ ≤ d − δᵢ` (C5c-2's `LSpace_xInf_coords`). Hence `deg(xᵃbᵢ) ≤ d − 2`, and
+     `[s^{d−1}] (xᵃbᵢ)(ξ + s) = 0`.
+  2. `wA` is unramified, with residue field `F`. This follows from the rank-one fibre idempotent, which forces a
+     one-dimensional local factor.
+  3. CRT in `O/(x − ξ)ᵈ`, with idempotent `e_d` (1 at `wA^d`, 0 at the other `P^{d·e_P}`). Then
+     `W ≡ ι(W)·e_d (mod (x − ξ)ᵈ)`. The reason: `W ∈ P^{d·e_P}` at the other places over `ξ`, where `f` is regular.
+     This step replaces both Euler's identity (class P) and C5b's `J^{Nd}`.
+  4. `ε mod sᵈ = e_d`. Both are idempotents with the same constant term, and idempotents lift uniquely along the
+     nilpotent `(s)/(sᵈ)`.
+  5. So `bᵢ(ξ + s) ≡ ι(W)·εᵢ (mod sᵈ)`, and `Σ_k M_{(i,a),k}·[s^{d−1−k}] ι(W) = 0`. The rank condition gives
+     `ι(W) ≡ 0 (mod sᵈ)`, so `f` is regular at `wA`, hence constant, hence `E = d·wA`.
+- **Size.** 700–1,200 lines.
+
+**L4-C `eq_dA_red`: L4 on `C̄` at `Ā`.**
+- **The tube.** `ε` is C5b's tube idempotent `ε₀` (`exists_tube_idem`, from `checkTube` and `checkSep`) mapped to
+  `K̄⟦s⟧`.
+- **The matrix.** `M` is `taylorC`'s reduction, by C5b's `map_taylorSer` (`σ(taylorC row) = (x_A + s)ᵃ·ε₀ᵢ`), which
+  is where `hD` is used.
+- **The rank condition** comes from `leftInvPK … d` (the class-C analogue of `hrank_of_leftInv`).
+- `Ā` comes from S10.
+- **Size.** 250–450 lines.
+
+**S9a `lc_unit_of_affine` (review M-1 (a)).**
+- **Statement.** If a finite place `P` has no part of `redPlace P` at infinity, the primitive generator `f` of
+  `P ∩ ℚ[x]` has `p ∤ lc f`.
+- **Route.** Lying-over at infinity.
+  - `Λ∞/(Λ∞ ∩ Q)` is integral over `ℤ_(p)[t]/(f^rev)`. Gauss gives the contraction.
+  - If `p ∣ lc f = f^rev(0)`, the prime `(p, t)` has a prime above it (`Ideal.exists_ideal_over_prime_of_isIntegral`).
+  - Its residue field is algebraic over `𝔽_p`, so it embeds in `K̄`. This gives a ring hom `Ō∞ → K̄`, defined through
+    the reduced table (`red_cert_inf`), that kills `redIdealInf P` and `t̄`.
+  - Its kernel is a place at infinity in `factorsInf (redIdealInf P)`, so `P` has a part at infinity.
+- **Size.** 300–500 lines.
+
+**S9b `checkI_charpolyAt` (review M-1 (a) and (b), for every coordinate at once).**
+- **Statement.** If `redPlace P = deg P · Ā` and `c ∈ O_(p)` has `c̄ − γ̄ ∈ Ā`, then
+  `CheckI R (charpolyAt C P c) γ (deg P)`.
+- **Route.**
+  - By S9a, `M = Λ/(Λ ∩ P)` is finite over `ℤ_(p)[x]/(f)`, and that ring is free over `ℤ_(p)`. So `M` is free of
+    rank `deg P`, and `c`'s characteristic polynomial on `M` is `charpolyAt` and is `p`-integral.
+  - Every maximal ideal of `M/pM` gives a hom `Ō → K̄` that kills `redIdeal P`. Its kernel is in
+    `supp redPlace P = {Ā}`, so `c̄ − γ̄` lies in every maximal ideal. It is therefore nilpotent, and the reduced
+    characteristic polynomial is `(T − γ̄)^{deg P}`.
+  - This replaces the review's per-factor argument for (b). One lemma serves `x` (γ = `x_A`) and `θ` (γ = `θ(A)`).
+- **Size.** 400–700 lines.
+
+**L5 `checkI_of_redDiv`.**
+- **Statement.** From `redDiv E = d·Ā` with `E ≥ 0`: `E` is affine, and `CheckI R (normCoord C E c) γ d`.
+- **Route.**
+  - `E` affine: `redPlace w` at infinity is nonzero (flatness) and supported at infinity.
+  - `redPlace P = deg P · Ā` for every `P` in `E`, by flatness and `redPlace ≥ 0`.
+  - Then S9b, and a product over `E`.
+- **Size.** 80–150 lines.
+
+**L6 `leftInv_take`.**
+- **Statement.** `leftInvPK R Lg (taylorC … g) g` gives `leftInvPK R (Lg.take d) (taylorC … d) d` for `d ≤ g`.
+- **Why it holds.** `taylorC … d`'s rows are the first `d` entries of `taylorC … g`'s.
+- The left inverse at `d` is computed from the witness `Lg` in the proof (rule 9c, §19.9). This is much cheaper than
+  §19.7's B5-style route.
+- **Size.** 50–100 lines.
+
+**L7's steps and the assembly.**
+- `red_mem_wA`: a `p`-integral `c` with `c − γ ∈ A` reduces into `Ā` shifted by `γ̄`. Instances: `x − x_A`,
+  `wᵢ − aᵢ`, `θ − θ(A)`.
+- `redDiv_rel`: `Ē ∼ d·Ā`, from L3, `hred` and S10.
+- The assembly follows TorsionP's five steps with C5c-2's `exists_reducedC_deg`, which already gives `d ≤ g`, and
+  ends with `ckPrime`.
+- **Size.** 320–590 lines.
+
+**Total.** 2,100–3,700 lines. The upper end is **above** §19.25's 1,650–3,300 (S9b's base change and `M`'s freeness
+weigh more than the M-1 estimate assumed). It is under the stop rule of 4,290.
+
+#### 19.26.2 Rule 9c table
+
+| statement | witnesses (checked) | computed / problem data |
+|---|---|---|
+| L4 | `wA`, `ξ`, `a`, `ε` (checked by `TubeAt`); `φ` (by `PrincipalRel`) | `E`, `d` (from L7) |
+| L4-C | `xA`, `a`, `ε`, `θ`, `η`, `L` (C5b's checks, `leftInvPK`); `wA` (by `hwA` against the computed `redPlace`) | the tube idempotent, the reduced matrix (in the proof) |
+| S9a | `f` (by `hf`: it generates the computed contraction) | `redPlace P` (computed) |
+| S9b, L5 | `u`, `c`, `γ` (by `hc`, `hcγ`); `wA` (by `hP`/`hred`) | `charpolyAt`, `normCoord`, `redDiv E` (computed) |
+| L6 | `Lg` (by `leftInvPK` at `g`) | `Lg.take d` (computed) |
+| L7 steps | as the headline (§19.9) | `E`, `d`, `a` from L2; `Ā` from S10 |
+
+No sub-problem is supplied: `redPlace`, `redDiv`, `taylorC`, `charpolyAt` and `normCoord` are all computed from the
+data and the witnesses.
+
+#### 19.26.3 Adversarial instances, one or more per statement (machine-checked where marked)
+
+Each row is an instance built to satisfy as many hypotheses as possible while the conclusion fails. It shows the
+missing hypothesis is needed. The positive controls show that the hypotheses are not vacuous.
+
+| statement | instance | hypothesis it violates | result | checked by |
+|---|---|---|---|---|
+| L6 | `Lg.take 3` with `g = 2` | `d ≤ g` | `leftInvPK` = false | `#guard` (AdvL6) |
+| L6 | empty `L`; zero `L`; `L = [[5, −2]]` (≡ 0 mod 5); a non-integral entry | none (degenerate witnesses) | all rejected | `#guard` |
+| L6 | `M = [[5],[5]]` (rank 0 mod 5) with a rational inverse `[[1/5, 0]]` | — (rank drops only mod `p`) | rejected | `#guard` |
+| L6 | `L2.take 1` at `d = 1`; `L2` at `g = 2`; `[[1,0]]` for `[[1],[5]]` | positive controls | accepted | `#guard` |
+| L4 | `y² = x³ + x + 1`/`𝔽_5`, `A = (0,1)`, `d = 2`, `E = (0,4) + (2,1) ∼ 2A`, `E ≠ 2A` | `hrank` (a `1 × 2` matrix) | conclusion false | PARI (`adv.gp`) |
+| L4 | same curve, `d = 1`: `M = (ι_A(w₁*)(0)) = (1/(2y_A))`, a unit | positive control | `E ∼ A ⇒ E = A` (Abel) | PARI |
+| L4 | `ε = 0`; `ε = 1` (both idempotent) | `TubeAt.ne_zero`; `TubeAt.rank_one` (`w₁·1 ≠ a₁·1` for `n ≥ 2`) | excluded | by inspection of the fields |
+| L4 | `ε` the tube of another place `A'` over `ξ` | `TubeAt.w_mem` ties `a` to `wA` | excluded | by inspection |
+| S9a | `μ = 5x² + x + 1` on `y² = x³ + x + 1`, `p = 5` (H-2's mixed place) | `haff` (one root has valuation `−1`) | `lc = 5 ≡ 0` | PARI |
+| S9a | `μ = x² + x + 1`, `p = 5` | positive control | `lc` a unit, roots integral | PARI |
+| S9b | `y² = x`, `A = (1,1)`, `p = 5`, `P₋ ∋ (6 + 2√5, −1 − √5)`, `c = y`, `γ = 1` | `hP` (`P₋` reduces to `(1, −1)`) | `charpoly(y) ≢ (T − 1)²` | PARI |
+| S9b | the same `P₋`, `c = x` | `hP` | `charpoly(x) ≡ (T − 1)²` anyway: `hP` concerns the place, not one coordinate, so the lemma must hold for every `c` | PARI |
+| S9b | `P₊ ∋ (6 + 2√5, 1 + √5)` | positive control (`hP` holds) | `charpoly(x) ≡ charpoly(y) ≡ (T − 1)²` | PARI |
+| S9b | `x² − 2` at `p = 7` | `hP` (splits as `(T − 3)(T − 4)`) | no `γ` works | PARI |
+
+`~/scratch/adr65/c5c4/adv/adv.gp` counts the checks it ran and passes only if all 12 ran and passed. Its first
+version printed "ALL PASS" with 6 checks unparsed: gp skips a multi-line call. That is why the count is now part of
+the check. Negative controls:
+- a false `#guard` fails at its line;
+- expecting 14 checks reports "12 of 14 ran";
+- flipping one PARI check gives "1 FAILED".
+
+#### 19.26.4 Degenerate settings (checklist item 2)
+
+| setting | outcome |
+|---|---|
+| `p = 2` | excluded by `hp2` (as `ckPrime`) |
+| `g = 0` | `holoIdxC = []`. L2's `1 ≤ d ≤ g` is empty, so L2 returns the principal branch. L4 and L6 are not reached |
+| `d = g` | L6 with `take g` gives `Lg` itself. Test on `Cell` (`g = 1`) at the build |
+| `D = 0`, `N = 1` | the principal branch of L2 |
+| a place of `E` at infinity | L5 excludes it by flatness |
+| a mixed place in `E` | excluded: `redPlace P ≤ Ē = d·Ā` is affine, then S9a |
+| other points over `x̄_A` singular mod `p` | allowed. L4's CRT step needs only `f` regular there, not a separable fibre |
+| `x_A = 0` | the amended `redPlace` omits the chart at infinity. S10 and `red_mem_wA` are unaffected |
+| `Ā` ramified over `x` | excluded by `TubeAt` (a rank-one tube forces `e = 1`) |
+| `ε`, `L` degenerate | §19.26.3 |
+
+#### 19.26.5 Path coverage (checklist item 5)
+
+L7's flow:
+1. L2 gives either the principal branch, or `(E, d, a)`.
+2. S10 and `red_mem_wA` give `Ā`.
+3. `redDiv_rel` gives `Ē ∼ d·Ā`.
+4. L6 gives `L_d`.
+5. L4-C gives `Ē = d·Ā`.
+6. L5 gives `E` affine and check (i) for `x` and `θ`.
+7. `E ≠ d·A`, by reducedness.
+8. `ckPrime`, with `k` (TorsionP's step 5).
+
+Every branch lands in a lemma above. The end-to-end test remains C6's. At the build, the path test on `Cell`
+(`D = (P) − (∞)` torsion) has `hred` supplied by hand, recorded as a stand-in (item 6, as §19.10).
+
+#### 19.26.6 Failure sites (checklist item 7)
+
+| failure site | excluded by |
+|---|---|
+| `Ē ≠ d·Ā` although `Ē ∼ d·Ā` | `eq_dA_of_rank`, `eq_dA_red` |
+| no left inverse at `d < g` | `leftInv_take` |
+| a point of `E` reducing to `x̄ = ∞` | `lc_unit_of_affine`, `checkI_of_redDiv` |
+| check (i) fails for `x` or `θ` | `checkI_charpolyAt`, `checkI_of_redDiv` |
+| `Ā` is not where `x̄ − x̄_A`, `θ̄ − θ̄(A)` vanish | `red_mem_wA` |
+| `Ē ≁ d·Ā` | `redDiv_rel` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0065-class-c.md --section "19.26 C5c-4 design v1" --draft
+~/scratch/adr65/c5c4/draft-v1-frozen/Draft.lean`: `failure-site check passed (6 rows …)`, exit 0. Negative control:
+renaming one cited lemma to `red_mem_wA_nosuch` gives `FAIL row … undeclared: red_mem_wA_nosuch`.
+
+#### 19.26.7 Mutation table (checklist item 8)
+
+C5c-4 adds no executable definition. `shiftPS` and `TubeAt` are noncomputable or Props, and L6's `Lg.take d` is used
+inside a proof. The only executable check exercised is the existing `leftInvPK`, which §19.26.3's `#guard`s cover,
+with their negative control. The shared harness therefore has nothing to mutate.
+`scripts/mutate_common.py` has not been run. If the lead wants a table, the candidate spec mutates `leftInvPK`'s
+copy in the draft against AdvL6's guards.
+
+#### 19.26.8 Decisions for the lead
+
+- **D-C5c4-1.** L4 by the coordinate/CRT argument, stated generically over a perfect field with the internal
+  `TubeAt`. It needs no residue theorem and no separable fibre over `x̄_A`.
+- **D-C5c4-2.** S9 as S9a (lying-over at infinity) plus S9b (`M` free, maximal ideals of `M/pM` are `Ā`). One lemma
+  covers `x` and `θ`.
+- **D-C5c4-3.** L6 by `take`. B5's determinant route is not needed.
+- **D-C5c4-4.** The re-estimate is 2,100–3,700, against the recorded 1,650–3,300. The stop rule stays at 4,290.
+- Nothing new is pinned. The headline and its body pins are unchanged.
+
+### 19.27 C5c-4 design signed off (the lead, 2026-12-16); the mutation table
+
+> C5c-4 design signed off: D-C5c4-1 (L4 coordinate route), D-C5c4-2 (S9a + S9b), D-C5c4-3 (L6 by first d rows),
+> D-C5c4-4 (re-estimate 2,100–3,700, stop rule 4,290). Also run the proposed mutation spec (copy of leftInvPK vs the
+> L6 guards). Merge §19.26 docs-only and build C5c-4.
+
+**The mutation table (§19.26.7's proposed spec).**
+- **Spec:** `~/scratch/adr65/c5c4/mut/mutants.json`.
+- **Draft:** `MutDraft.lean`, a copy of `leftInvPK` as `leftInvPKc`, with `example : @leftInvPKc = @leftInvPK := rfl`
+  so that the copy cannot drift from the library.
+- **Tests:** `MutTests.lean`.
+- **Command:** `python3 scripts/mutate_common.py mutants.json --root <worktree>`, under `heavy_run.sh --light`.
+
+**First run:** 4 caught, 7 unexplained survivors (M1, M2, M4, M7, M8, M9, M11), exit 1.
+- The 9 guards of §19.26.3 did not test any of the following:
+  - extra or short rows;
+  - a non-integral `M` with `L·M = 1`;
+  - the second column or the second row.
+- M7's first text (`== 0` on `K`) did not compile (no `BEq K`), so it was replaced by `pZeroK → pIntK`.
+- **Seven rule-9b forgeries were added**, one per gap.
+
+**Second run** (exit 0):
+
+    BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.2 s, peak 4873 MB)
+    M1 drop the row-count test: 1 #guard failures, 1 other errors -> caught
+    M2 drop the row-length test: 1 #guard failures, 1 other errors -> caught
+    M3 drop L's integrality: 1 #guard failures, 1 other errors -> caught
+    M4 drop M's integrality: 1 #guard failures, 1 other errors -> caught
+    M5 drop the identity's diagonal: 6 #guard failures, 1 other errors -> caught
+    M6 identity off the diagonal: 6 #guard failures, 1 other errors -> caught
+    M7 pZero to pInt (integral instead of zero mod p): 5 #guard failures, 1 other errors -> caught
+    M8 only the first column: 2 #guard failures, 1 other errors -> caught
+    M9 only the first row: 1 #guard failures, 1 other errors -> caught
+    M10 transposed entry: 1 #guard failures, 1 other errors -> caught
+    M11 row count at least N: 1 #guard failures, 1 other errors -> caught
+    summary: 11 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], …
+
+The "1 other error" in each mutant is the `rfl` check against the library's `leftInvPK`, which fails as intended
+under mutation. The harness counts only `#guard` failures. The 16 guards become permanent tests of C5c-4
+(`Test/Adr65C5c4.lean`), on `leftInvPK` itself.
