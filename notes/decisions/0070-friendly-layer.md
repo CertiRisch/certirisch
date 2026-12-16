@@ -1,0 +1,467 @@
+# ADR 0070: the friendly layer (a command-line tool, `#integrate`, the SymPy bridge): staged plan
+
+Status: **plan signed off** (the lead, 2026-12-15; §7): stages U1–U9 for the release, merging at the four
+milestones; U10 after the release. U1 in progress on branch `adr70-u1`.
+
+From the usability audit (`notes/findings/2026-12-usability-audit.md`) and the lead's decisions recorded there (§5):
+
+1. The tool lives in this repository, as its own Lake library and executable target, outside the trust base.
+2. Routed algebraic answers are required at release. Estimate (a) the Python producers emitting JSON, called by the
+   tool, against (b) porting the needed producers to Lean as untrusted code; prefer (b) unless it is much larger.
+3. The JSON lists all readings. The text shows the main covering theorem with its conditions, plus a short "also
+   proved" line. Trig answers print the continuous Rioboo/A6d-1b form, not the raw root sum.
+
+## 1. The producers estimate: (a) JSON from Python, or (b) a Lean port
+
+### 1.1 What routed answers need
+
+`routeExpr6` and `routeTrig3` take four producer arguments (`Producers`, `Producers2`, `ProducerF`, `ProducerGC`).
+Their Python implementations, and what each answers on the recorded corpora (separate corpora, overlaps not
+removed):
+
+| Producer (route) | Python modules (lines) | Recorded answers |
+|---|---|---|
+| `g0` (G0-Q, conics and `n ≥ 3` with two branch points) | `g0q_frontend.py` 664 | 22 (ROUTE) + 5 (trig) |
+| `sub` | `g0q_sub_frontend.py` 285 | 3 |
+| `hyp`, `hypB`, `hypK` (Hyp, `y² = P`, `deg P ≥ 3`) | `hyp_frontend.py` 327, `hyp_log_producer.py` 383, `hyp_k_producer.py` 456 | 73 + 74 + 45; trig route 30 + 11 + 37 (+8 `notElementary`) |
+| `g0k` (conics over `ℚ(√d)`) | `g0k_frontend.py` 627 | 122 |
+| `sq` (products of square roots) | `sq_frontend.py` 473 | 552 |
+| `prF` (G0-F) | `g0f_producer.py` 535 | 51 routed of 71 (18 over 1,200 s) |
+| `prG` (GC, stage P / GI5a) | `gc/prodP.py` 1,311, `maxcert.py` 570, `rr.py` 649, `prod.py` 480, `zcert.py` 114 | part of GC's 415 (91 `integral`, 324 `notElementary`) |
+| `prG` with root terms (GI5b) | `gc/prod5b.py` 526, `rt_front.py` 416, `rt_roots.py` 258 | the rest of GC's 415 |
+| glue | `route_producers.py` 356 | |
+
+About 6,700 lines in all, apart from GI5b.
+
+**GI5b cannot serve user inputs in either option.** Its root-term producer reads **Rubi's antiderivative** (its log
+terms) and uses PARI/GP (`gc/prod5b.py`'s docstring; `rt_roots.py` calls `gp`). A user's integrand has no Rubi
+answer. So the tool gives these inputs GC stage P's answer (GI5a) or the run's own report, and says that the
+root-term producer is not available. A producer for root terms that does not need a reference answer is a separate
+item, outside this ADR.
+
+SymPy features the other producers use: `cancel`, `Poly`, `factor_list`, `gcdex`, `sqf_part`, small `solve`
+systems, `roots(filter="Q")`, `Matrix.nullspace`, `series` (places), `CRootOf`/`nroots`, `galoistools` and
+Hensel lifting (`zcert.py`), and mpmath. Lean already has most of the exact ones:
+- `Poly ℚ`/`Frac` arithmetic with gcds, and `factorQ` (`Risch/Fac/Defs.lean`);
+- `factorNF` over `NF P` (`Risch/AlgC/F2/Defs.lean`) and `QF d` arithmetic;
+- `rationalRoots` (`Risch/Rational/RationalRoots.lean`);
+- `rref`/`nullspace` modulo `p` (`Risch/Fac/Defs.lean`);
+- M4's and C2's place producers (`fibreP`, `fibreC2`), and C1's integral bases.
+
+It lacks numerical complex roots, `ℚ` linear algebra as a producer convenience, and the heuristics (`nsimplify`,
+`simplify`, `radsimp`) that some producers lean on.
+
+### 1.2 The two estimates
+
+| | (a) JSON from Python | (b) port to Lean (untrusted) |
+|---|---|---|
+| Python | JSON emitters beside each `lean_*` text emitter, and one entry script reading `toXY`'s problem (`expcorpus xy`'s JSON) and writing offers: **400–800** | none |
+| Lean | offer readers for `G0Stored`/`ParamCert`, `SubKind`, `HypStored`/`HypCert`/`HypLogCert`, `G0KOffer` and `HypKOffer` (with `Fact (¬ IsSquare d)` built at run time from Mathlib's `DecidablePred IsSquare` on `ℚ`), `SqStored`/`SqCert`, G0-F's and GC's certificates (GC's Lean-side finishing exists as Lean text that the generated files include, `scripts/gc/PHelpers.lean`, to move into `Tool/`); reuses `ExpCorpus`'s `Lvl`/tower JSON readers: **700–1,200** | g0 500–900, sub 250–400, hyp/hypB/hypK 1,000–1,700, g0k 600–900, sq 450–700, G0-F 600–1,000, GC stage P 1,500–3,000 (with reuse of C1/C2/M4 producers), glue 250–400: **5,150–9,000** |
+| Orchestration | the tool spawns `python -I`, with a time and memory cap per producer: **150–250** | none |
+| Parity test | the JSON path against today's Lean-text path on the route corpora (same routed answers): **200–300** | Lean producers against the Python ones on the same corpora: **300–500** |
+| **Total** | **≈ 1,450–2,550** | **≈ 5,450–9,500** |
+| Runtime dependency | Python 3 with SymPy 1.14 and mpmath (the project's venv) | none |
+| Risk | low: the producers are exercised by today's corpus runs | high: hypB/hypK search (up to 240–300 s in Python), G0-F's resultants, GC's Riemann–Roch; speed and parity unknown until built |
+
+**(b) is about 3.5–4× (a).** By the lead's criterion that counts as much larger. **Recommendation: (a) for the
+release.** Port to Lean afterwards, producer by producer, in reach order: `sq` (552), Hyp's three (192 + 78 on the
+trig route), `g0k` (122), then `g0`/`sub`, G0-F and GC. Each port replaces its JSON path with no change to the
+tool's interface (the offer type is the same). Variant (a′), if the lead wants the commonest genus-0 case free of
+Python at release: port `g0` and `sub` only (+750–1,300; `√(1−x²)/x` is `g0`).
+
+## 2. The target and the trust split
+
+- **Lake targets** (`lakefile.toml`, which changes only with the lead's explicit approval, CLAUDE.md "Commands"):
+  `[[lean_lib]] CertiRischTool` (root `Tool`, globs `Tool.+`), and `[[lean_exe]] certirisch` (root `Tool.Main`).
+  `Risch` does not import `Tool`. The default build target includes both, so the gate builds and tests them.
+- **Trusted:** the signed-off runs and their theorems, unchanged. **Untrusted, all in `Tool/`:**
+  - the parser, the trig rewrite, the parameter lifting and the dispatcher;
+  - the printers (back-substitution, Rioboo display, floor form);
+  - the theorem table, JSON, the offer readers, the Python producers and the bridge.
+- **Nothing in `Tool/` is a definition that a statement depends on.** So no sign-off is needed under "Definitions
+  need human sign-off". Changes to it are ordinary code, reviewed at each stage's merge.
+
+## 3. Output
+
+The **text** gives:
+- the input and "read as" (printed from the expression the run received);
+- the route, the verdict and the answer, in `x`;
+- conditions (positivity obligations, excluded points with jumps);
+- **the main covering theorem** with its hypotheses, and one "also proved:" line naming the other readings;
+- for parameters, "for symbolic n".
+
+The **JSON** (`"schema": 1`) has `input`, `parsed`, `parsed_tree`, `obligations`, `route`, `verdict`, and
+`antiderivative` with `text`, `certificate_form` and `checked` (`"integrateC"`, `"rioboo"` or `"display"`). It also
+has `conditions`, `hypotheses`, `caveats` and `version`, and `readings`: a list of `{reading, theorem, file,
+hypotheses, applies}`, all of them. `applies` is computed from the answer: `realization`, `germ`, `interval`,
+`continuous-on-ℝ`, `definite`.
+
+The main theorem per route and verdict, with the "also proved" set:
+
+| Route, verdict | Main | Also proved |
+|---|---|---|
+| `integrateExpr` `integral` | `integrateExpr_sound` | `realForm_cross_unconditional` (one antiderivative on each interval where the conditions hold), `realForm_cross_integral`, `integrateExpr_definite` (when certified) |
+| `integrateExpr` `notElementary` | `integrateExpr_sound` | `integrateExpr_notElementary_on`, `integrateExpr_notElementary_real` |
+| `routeTrig3` direct `integral` | `routeTrig3_sound` | `trig_cross_of_hyps`, `trig_floor` (the continuous form on `ℝ`), `trig_period_rioboo` |
+| `routeTrig3` `notElementary` | `routeTrig3_sound` | `routeTrig3_notElementary_on`, `routeTrig3_notElementary_germ` |
+| `routeExpr6` `integral` (by route) | `routeExpr6_sound` | the route's `*_germ6` (`g0_germ6`, `sub_germ6`, `g0f_germ6`, `g0k_germ6`, `sq_germ6`, `g0x_germ6`, `gc_germ6`, `gc5a_germ6`) |
+| `routeExpr6` `notElementary` | `routeExpr6_sound` | `routeExpr6_notElementary_on`, `routeExpr6_notElementary_germ` |
+| `runE` (any) | `integrateE_completeOn_repCanon` | `viaP`: none beyond it; `ranGen`/`ranAbs`/`ranRel`: hypotheses `ResultE.Hyp` printed; the real-parameter reading is AC-3's (in progress), so the README's line is printed instead |
+
+A self-test checks every name in the table against the library (`#check`, with a forged name as negative control).
+
+## 4. Stages
+
+Sizes are Lean lines unless marked, tests included. Every stage has negative controls (rule 9) as listed.
+
+| Stage | Content | Size | Controls |
+|---|---|---|---|
+| **U1** core on `integrateExpr` | `Tool/Parse` (Pratt parser → `Sugar`, extended with trig names and a `param` node; fail closed), dispatch to `integrateExpr`, printer (tower variables → their subterms via `o.vals`; root sums raw until U3), JSON and text, `main`, the theorem table and its name check, the round-trip test `parse (print e) = e` on the corpus expressions, the `integrateC` closure check of printed `Expr` antiderivatives | 1,150–1,600 | malformed and unknown-function inputs refused (no verdict); a forged printed antiderivative is caught by `integrateC`; a forged theorem name fails the name check |
+| **U2** readings | the table of §3 as data, `applies` from the answer, the conditions and excluded points (`Expr.conditions`, log-argument zeros), the "also proved" line | 150–250 | an answer whose reading does not apply (e.g. a `notElementary` with no defined point) gets no interval reading |
+| **U3** root sums as arctangents | LogToAtan chains (Bronstein §2.8) over `ℚ` and `ℚ(√d)`, `R` factored by `factorQ`; non-real pairs `a ± bi` printed as arctangents; other `R` printed as `RootSum`. For roots in `ℚ(i)`, `checkRioboo` is run and the form is marked checked; otherwise display, with a numerical self-check of the printed form's derivative | 250–450 | a wrong chain is refused by `checkChain`; a displayed form with a sign error fails the numerical self-check |
+| **U4** trig | the rewrite to `ExprK QI` (from `trig_frontend.py`'s integrand part), dispatch to `routeTrig3` with empty producers, back-substitution `t = tan(qx/2)`, the floor-and-period form `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋` with `P` from the chains (`trig_period_rioboo`), and the jump text | 350–550 | `1/(2 + cos x)` prints the A6d-1b form with `P = 2π/√3`; a mixed trig–exp input gets the route's own refusal |
+| **U5** parameters | lifting to `ExprK (FQ k)` (named parameters → `c_i`), dispatch to `runE`, printing over `ℚ(params)`, "for symbolic n", the hypotheses of ledger answers, refusals with their meanings | 250–400 | `xⁿ` prints `x^(n+1)/(n+1)` with the genericity caveat; a `ranGen` answer prints its hypothesis; `exp(½·log x)` over `FQ` prints the `rootOverLog` refusal |
+| **U6** routed algebraic (option (a)) | offer readers, the Python entry script and JSON emitters, the subprocess with caps, a printer per route (coordinate `t` → `(x, y)`, `y` the principal root, `ℚ(√d)` constants), the GI5b exclusion text, the trig route with producers | Lean 1,000–1,700 + Python 400–800 + parity 200–300 | one forged offer per producer kind rejected by the signed-off checks (`checkParam`, `checkSrc`, …) with no verdict change; a producer timeout gives the run's report, not a failure; parity with the Lean-text path on the route corpora |
+| **U7** definite integrals | `--from a --to b`: a Lean Rioboo-certificate producer (chains from U3, roots in `ℚ(i)`, a subdivision search over `N = 16, 64, 256, 1024`, precision), `checkRioboo`, the value `G(b) − G(a)` printed in closed form (`integrateExpr_definite`); trig answers through `trig_floor` (every `a`, `b`); otherwise "antiderivative given; definite value not certified" | 300–500 | Bronstein 2.8.1 on `[1, 2]` certified; an interval containing a pole refused; no value printed from a formula across an excluded point |
+| **U8** `#integrate` | an elaborator command over the core (`#integrate "…"`, `(params := …)`, `from a to b`), logging the text | 100–180 | the same inputs as the CLI tests give the same text |
+| **U9** docs | the tutorial (the audit's §4, eleven worked examples, each run through the tool), a README section "Using CertiRisch", the JSON schema | docs | each example's printed output is pinned by a test |
+| **Release total** | | **≈ 3,950–6,630** Lean + 400–800 Python | |
+| **U10** SymPy bridge (soon after) | `certirisch` Python package: node-by-node translation with no simplification (`parse_expr(…, evaluate=False)` for strings), the echo, the numerical input check (seeded real and complex points, relative 1e-15, refusal on mismatch), the CLI as a subprocess | Python 300–500 | a mistranslated node (e.g. `sqrt(x**2) → x`) is refused by the numerical check; an evaluated SymPy object triggers the warning |
+
+**Merge points** (rule 12, milestones): M-A after U1–U2; M-B after U3–U5; M-C after U6; M-D after U7–U9. Each stage
+keeps its own commits.
+
+**Order and dependencies:**
+- U1 first. U3 before U4 (the floor form needs the chains) and before U7.
+- U6 needs U1's printer and is otherwise independent: it can run beside U3–U5.
+- U8 after U1, U9 last, U10 after the release.
+
+## 5. Branch care (enforced in `Tool/`, stated in the output)
+
+As in the audit's §2.4:
+- principal branches exactly as written, and never `(x²)^{1/2} = x`, `√a·√b = √(ab)` or `(u^p)^{1/d} = u^{p/d}`
+  (known debt 48's caveat);
+- positivity obligations printed;
+- excluded points listed, with continuity across them as proved (A6c, A6d-1a) and the trig jump;
+- the routed `y` is the principal root, read as germs ("near every point of …");
+- parameters are generic: special values such as `n = −1` are not covered, and real parameter values are AC-3's;
+- ledger answers print their hypothesis;
+- `notElementary` prints its strongest proved reading;
+- definite values only when certified.
+
+## 6. Questions put for sign-off (v1; answered in §7)
+
+1. **(a) for U6**, with (b) afterwards producer by producer (§1.2). Or (a′): also port `g0`/`sub` at release.
+2. **`lakefile.toml`**: add `[[lean_lib]] CertiRischTool` and `[[lean_exe]] certirisch` (§2); CLAUDE.md requires
+   the lead's explicit approval to change it.
+3. **The continuous trig form and arctangents are display-only** unless their chains are checked. `checkRioboo`
+   (ADR 0069 R2) checks roots in `ℚ(i)` only, and `1/(2 + cos x)` has `α = ±i/√3`. So its form is printed as
+   display, with a numerical self-check, and `trig_floor`/`trig_period_rioboo` are named as the theorems whose
+   formula it instantiates. Should extending `checkRioboo` to roots in `ℚ(i, √d)` (trust-base work) be put to the
+   analytic-model session, so that these forms become checked?
+4. **GI5b is excluded** (it needs Rubi's answer). Its inputs get GI5a's answer or the run's report.
+5. The tool's `Test/` files run under `run_tests.py` like any test. Should the corpus round trip (U1) and the
+   route parity (U6) be gate steps, or tests run before each merge?
+
+## 7. The lead's decisions (2026-12-15)
+
+The plan is approved: U1–U9, merging at M-A to M-D, with U10 after the release.
+
+1. **Producers: (a) only for the release.** They are ported later in reach order, `sq` first. When Python or a
+   producer is missing, the tool says so explicitly: the answer is the run's own report, labelled as such.
+2. **`lakefile.toml`: approved.** Add `[[lean_lib]] CertiRischTool` and `[[lean_exe]] certirisch`.
+3. **The checker for roots in `ℚ(i, √d)` (R2-Q) is approved.** The lead is asking the analytic-model session to do it
+   after A6e-1. Until then, U4 prints the trig form labelled as display, with a numerical check.
+4. **The GI5b exclusion is accepted**, with the explanation printed.
+5. **Gating:** the parser round-trip test is a gate step. The routed parity test runs before each U6 merge.
+
+## 8. Amendment 1: U5's provisos for parametric answers (the lead, 2026-12-15)
+
+**The lead's addition:**
+- **Parametric `integral` answers** get provisos:
+  - factor the answer's denominators in the parameters and print "valid for n ≠ …": rational roots for one
+    parameter, the polynomial condition otherwise;
+  - where the exceptional values are rational, re-run the integrator at each one and print the special answer
+    (e.g. "at n = −1: log x").
+- **Parametric `notElementary` answers** print "for generic parameters; special values may differ".
+
+**Design.**
+
+1. **The exceptional set** is computed from the certificate of a `runE` `integral` answer (`v`, the log
+   coefficients and arguments, the root sums), read through `repCanon` (numerator and denominator as polynomials in
+   `c₀, …, c_k`). It contains:
+   - the zeros of every denominator of every `FQ k` coefficient in the certificate and in the tower's step
+     arguments;
+   - the values where a log argument vanishes identically (the common zeros of its coefficients' numerators);
+   - the values where the integrand's own constants are undefined. These are reported as "the integrand is
+     undefined at n = …".
+2. **One parameter:** the rational roots of each polynomial (`rationalRoots` on `ℚ[c₀]`), printed exactly. Each
+   polynomial with no rational root (or with a factor of degree ≥ 2 left after removing them) is printed as a
+   condition, "and n not a root of n² − 2".
+   **Several parameters:** each polynomial is printed as "p(n, m) ≠ 0", with content and repeated factors removed
+   and no multivariate factorization. If a polynomial involves one parameter only, the one-parameter rule applies to
+   it.
+3. **Special answers:** at each rational exceptional value `a` of a parameter `cᵢ`, the input is specialized
+   (`cᵢ := a` in its `FQ` constants; a constant whose denominator vanishes there makes the integrand undefined, and
+   that is reported) and run again:
+   - `integrateExpr` (U1's path) when no parameter remains, or `runE` over `FQ (k − 1)` otherwise;
+   - the special answer is printed with its own covering theorem and provisos;
+   - nesting is capped at two levels, with a note when the cap is hit.
+4. **Where the provisos come from.** "Valid for n ≠ …" is the specialization of the generic certificate's identity
+   `f = Dv + Σ cᵢ·Duᵢ/uᵢ + …` at values where every coefficient is defined. That is mathematically sound, but it is
+   **not yet a Lean theorem**: it is the generic-to-special transfer (reserved ADR 0061) and AC-3's real-parameter
+   reading. So:
+   - the text adds "(by specializing the generic answer; not yet a Lean theorem: ADR 0061, AC-3)";
+   - the JSON reading `specialization` has `theorem: null` and `status: "unproved"`;
+   - the special answers at rational exceptional values are covered by their own theorems (`integrateExpr_sound`,
+     unconditional);
+   - values outside the exceptional set where the generic tower degenerates (an exp argument becoming `0`, or a
+     rational exponent turning a generator algebraic, as `x^n` at `n = 1/2`) are not exceptional for the specialized
+     formula. Its identity still holds as functions wherever its coefficients and log arguments are defined. The text
+     makes no further claim there.
+5. **`notElementary` over parameters** prints "for generic parameters; special values may differ" (e.g.
+   `∫ x^n·e^x` is not elementary for generic `n`, but it is for `n ∈ ℕ`). No special values are searched for.
+
+**Controls:**
+- `xⁿ`: "valid for n ≠ −1"; "at n = −1: log(x)".
+- `e^{n x}`: "valid for n ≠ 0"; "at n = 0: x".
+- `1/(x² − n)`: the root sum's condition; `n = 0`'s special answer `−1/x`.
+- A two-parameter input prints a polynomial condition.
+- **Negative controls:**
+  - a value outside the exceptional set is not re-run;
+  - a forged exceptional value (added by hand) gives a special answer that agrees with the generic answer
+    specialized there, checked numerically, so the proviso list is not padded silently;
+  - the integrand's own undefined value is reported, not re-run.
+
+**U5 re-estimated:** 250–400 → **780–1,260**. The base is 250–400. On top of that:
+
+| Piece | Lines |
+|---|---|
+| Collecting the coefficients and their denominators | 100–150 |
+| One-parameter roots and conditions | 70–110 |
+| Specialization and re-runs | 150–250 |
+| Text and JSON | 60–100 |
+| Tests and controls | 150–250 |
+
+The release total becomes **≈ 4,480–7,490** Lean lines plus 400–800 Python.
+
+## 9. Amendment 2: the design principle (the lead, 2026-12-15)
+
+**Principle, recorded and applied throughout.** The **default output is for someone who has never thought about these
+issues**:
+- plain-language verdicts (`notElementary`: "has no antiderivative in terms of elementary functions; this is
+  proved, not a failure to find one");
+- familiar real forms (`log|x|`, `arctan`), continuous trig forms, and "+ C";
+- conditions in words ("valid for n ≠ −1; at n = −1 the answer is log|x|");
+- forgiving input syntax (implicit multiplication `2x`, `ln`, `e^x`, `**`, `√`, an optional `∫ … dx`, function
+  application without parentheses for a simple argument) with a "Read as:" echo;
+- helpful errors with working examples, and never a stack trace.
+
+**Expert detail** sits behind `--details` (text) and `--json`: covering theorems and their hypotheses, all
+readings, the route, the certificate and the closure check.
+
+**How it changes the stages.**
+
+| Stage | Change |
+|---|---|
+| U1 | The two output levels; the forgiving parser (the round trip is unchanged: the echo is printed in the canonical form, which the parser reads back exactly); `log|u|` for the certificate's logarithms in the default text. The checked form (`log u`, as `integrateC` reads it) is shown under `--details`, with `realForm_cross_unconditional` as the theorem that gives the `log|u|` form. "+ C"; plain refusals with examples. |
+| U2 | Conditions and excluded points in words. |
+| U3–U5 | Their outputs in the same two levels. |
+| U9 | The tutorial is written for the default output. |
+
+**New stage UT (usability test), after U2.** A fresh session is given only the tutorial (the draft for the U1–U2
+scope) and the tool. It tries a dozen integrals chosen by the lead or the tester, not by the builder, and reports
+every confusion: wording, errors, conditions, anything it had to guess. Each report item is either fixed or
+recorded with a reason. The report is copied into `notes/reviews/` as rule 10 describes. UT repeats after U4–U5
+and before the release (M-D).
+
+**Size:**
+
+| Item | Lines |
+|---|---|
+| Forgiving parser | +60–120 |
+| The two output levels and the wording | +150–300 |
+| UT | sessions, not lines |
+
+The release total becomes **≈ 4,690–7,910** Lean lines plus 400–800 Python.
+
+**§9.1 Every output explains itself (the lead, 2026-12-15).**
+
+Anything non-obvious in an answer gets a **one-line plain-language explanation inline** in the default output, so
+that the user never needs the docs or the source to understand why the answer looks as it does. Examples:
+- `log|x|` against `log x`;
+- floor and period terms;
+- "not elementary";
+- sums over the roots of a polynomial that cannot be solved in radicals;
+- parameter exceptions;
+- excluded points;
+- out-of-scope verdicts.
+
+**Jargon** (towers, certificates, root sums, realizations, routes, readings) appears **only** behind `--details` and
+`--json`.
+
+The tool keeps one table of these explanations (`Tool/Explain.lean`): one entry per kind of non-obvious feature.
+Each entry has a test that a run showing the feature prints the line.
+
+**UT's pass criterion:** the newcomer reports no "why does it say that?" moments. Each such moment found is a
+missing or unclear explanation line, and it is fixed before the stage passes.
+
+## 10. Amendment 3: a REPL, stage U2r (the lead, 2026-12-15)
+
+**Stage U2r**, after U1–U2 and before UT, about **150–300 lines**. With no argument, `certirisch` starts an
+interactive loop:
+
+- **Prompt and input.** The prompt is `∫ `; the integrand is read with an optional `dx`, and the default
+  (friendly) output is printed for each line.
+- **ASCII fallback.** The prompt becomes `int> ` when the locale is not UTF-8 (`LC_ALL`/`LC_CTYPE`/`LANG`) or with
+  `--ascii`.
+- **Commands:**
+
+  | Command | Effect |
+  |---|---|
+  | `:help` | the syntax, the commands and the working examples |
+  | `:details` | toggles the expert view (`--details`) |
+  | `:json` | toggles JSON output |
+  | `:quit` (also `:q`, end of input) | leaves the loop |
+
+- **History.** `:history` lists the session's inputs, and `!n` re-runs input `n` (`!!` the last one).
+- **Line editing** (the lead, 2026-12-15): **linenoise** (BSD 2-clause, one C file), vendored under
+  `Tool/c/linenoise/` with its licence notice kept verbatim. It is compiled through a Lake `extern_lib` and called
+  through Lean's FFI (a small C shim plus `@[extern]` declarations). It gives arrow-key recall, editing and an
+  in-session history.
+  - **Not GNU Readline:** it is GPL v3, and would force the tool's licence.
+  - The README's licence section lists linenoise beside the other third-party material.
+  - The docs mention `rlwrap certirisch` as an alternative.
+  - When standard input is not a terminal (scripted sessions, tests), the loop reads plain lines, with no
+    linenoise.
+- **Unicode prompt check.** Upstream linenoise measures the prompt's width in bytes, so `∫ ` (3 + 1 bytes, 2
+  columns) may misplace the cursor when a line is redrawn. U2r checks this in a terminal (`script`/`tmux`),
+  editing a line longer than the terminal width and moving the cursor. If it is wrong, U2r either uses a
+  UTF-8-aware BSD-licensed variant (recorded with its licence) or falls back to the ASCII prompt `int> ` under
+  linenoise. The result goes in the build log.
+- **Banner** (the lead, 2026-12-15, two messages): the CertiRisch logo, in its simplified avatar version
+  (`assets/certirisch-avatar.png`), shown at REPL start.
+  - **Where it is shown:** only in the REPL, only when standard output is a terminal, never with `--no-banner`.
+  - **Inline image** where the terminal supports it. Detection is from the environment only, with no terminal
+    query:
+    - kitty's graphics protocol (`TERM=xterm-kitty` or `KITTY_WINDOW_ID`);
+    - iTerm2's inline images (`TERM_PROGRAM=iTerm.app`, also WezTerm);
+    - sixel for terminals known to support it (e.g. foot, mlterm), or when `CERTIRISCH_SIXEL=1`.
+    The image data is generated once from the PNG and stored as text assets in `Tool/assets/`:
+    - a small PNG (about 160 px square, for about 20 text rows), base64-encoded, for kitty and iTerm2, which take
+      PNG data as is;
+    - a pre-rendered sixel stream for sixel terminals.
+  - **Otherwise, a 24-bit-colour half-block version**, about 20 lines (`▀` with foreground and background
+    colours), also generated once and stored as a text asset. It is used when `COLORTERM` is `truecolor` or
+    `24bit`.
+  - **Fallback:** the one line `∫ CertiRisch vX.Y` when colour isn't available (`NO_COLOR` set, `TERM=dumb`, or no
+    24-bit colour), or `int CertiRisch vX.Y` under the ASCII fallback.
+  - **No image library at run time.** The generator script (`scripts/make_banner.py`, Pillow, run by hand when
+    the avatar changes) writes the assets, and the tool only prints stored text.
+  - A test checks that the stored assets match the generator's output for the committed avatar (its sha256 is
+    recorded in the assets' header).
+  - **Size:** +100–200 lines in U2r (detection, the three outputs, the generator, the test).
+- **Errors.** A malformed line prints the friendly error and the loop continues. No input ends the loop except
+  `:quit` or end of input.
+- **Startup.** One process serves every query, so the executable's startup is paid once. Measured at U2r: the
+  time of `certirisch 'x'` against a loop of N queries in one process. The measurement and the per-query time
+  go in this ADR's build log.
+
+**Tests:** scripted sessions fed on standard input: each command, `!n`, a malformed line followed by a good one, the
+ASCII prompt, and end of input.
+
+**Size:** U2r is 150–300 Lean lines, plus the banner (+100–200), plus the linenoise glue (C shim, `@[extern]` declarations, the `extern_lib`
+target: +80–150). The release total becomes **≈ 5,020–8,560** Lean lines, plus 400–800 Python and the vendored
+linenoise. The `extern_lib` entry is a `lakefile.toml` change, made as the lead directed (2026-12-15).
+
+## 11. Amendment 4: packaging, stage UP (the lead, 2026-12-15)
+
+**Stage UP**, after U9, from the estimate of 2026-12-15. The measurements are those of U1's executable on Linux
+x86-64:
+
+| | |
+|---|---|
+| Size, stripped | 94.5 MB |
+| Inside a wheel (deflate) | 34.3 MB |
+| Upper bound (an executable importing all of `Risch`) | 97.4 MB stripped, 35.1 MB in a wheel |
+| Dynamic links | glibc only, ≤ GLIBC_2.17 |
+| Statically linked | GMP and libuv |
+| Startup | ≈ 27 ms |
+
+PyPI's 100 MB limit applies to each wheel file (about 35 MB). The unpacked binary is near 100 MB, so it is
+re-measured at each milestone.
+
+**The wheels.**
+- **Tags:** `py3-none-manylinux2014_x86_64` and `py3-none-macosx_11_0_arm64` at launch; others later (Linux
+  arm64, macOS x86-64, then Windows).
+- **Contents:**
+  - the stripped binary;
+  - the `certirisch` Python package: a `console_scripts` launcher that `exec`s the binary and passes it the
+    interpreter for the producers, and the U6 producers (`certirisch.producers`);
+  - the licence notices.
+- **Dependencies:** `sympy`, `mpmath`.
+- `pipx install certirisch && certirisch` lands at the `∫` prompt (U2r).
+
+**Linux x86-64: a self-hosted runner on this machine** (the lead's decision).
+- **Trigger.** A release workflow (`.github/workflows/release.yml`) runs on the runner **only on a maintainer's
+  release tag**: `on: push: tags: ['v*']`, guarded by `if: startsWith(github.ref, 'refs/tags/v')` and by the actor
+  being a maintainer. It is **never** triggered by `pull_request`, `pull_request_target`, `workflow_run` or forks,
+  and no other workflow may name the runner's label.
+- **Protection.** Tag creation for `v*` is restricted by a repository ruleset to maintainers. Publishing to PyPI
+  goes through an environment with a required reviewer (the lead), using trusted publishing (OIDC): no stored PyPI
+  token on the machine.
+- **The job on this machine.**
+  - It runs as a heavy job (CLAUDE.md rule 12): it waits until the gate lock is free (`scripts/heavy_pause.sh`),
+    and builds through `scripts/heavy_run.sh` and `scripts/capped.sh`.
+  - The runner runs as an unprivileged account with no access to `~/sources-local`, `~/scratch` or the sessions'
+    files. It works in its own directory, cleaned after each job.
+- **Documentation.** `notes/release-pipeline.md` (written at UP) records this: the trigger, the protections, why
+  pull requests never reach the runner, and how to remove the runner.
+- **Approval.** Adding a workflow file touches what `ci.yml`'s neighbours see. It is proposed for the lead's
+  sign-off with UP, as a CI-reachable change (CLAUDE.md "Definitions need human sign-off": CI scripts).
+
+**macOS arm64 at launch: built by hand** (the lead, on a Mac or an EC2 Mac instance), reproducibly:
+- **`scripts/release/build_macos.sh`.** It checks the pinned toolchain (`elan`, `lean-toolchain`), checks out the
+  tag, runs `lake exe cache get` and `lake build certirisch`, then strips the binary. Stripping invalidates the
+  linker's ad hoc signature, so the script re-signs it ad hoc (`codesign -s - -f`). It checks `otool -L` (system
+  libraries only) and builds the wheel with the `macosx_11_0_arm64` tag. It prints each artefact's sha256.
+- **`notes/release/macos-checklist.md`:** the steps, the expected outputs, and where to upload.
+- **Smoke test (`scripts/release/smoke_pipx.sh`, the same on both platforms):**
+  - a fresh `pipx install ./certirisch-*.whl`;
+  - the tutorial's examples run, their output compared with the pinned text;
+  - a scripted REPL session at the `∫` prompt.
+- **Gatekeeper checks on macOS** (no prompts):
+  - the installed binary has no `com.apple.quarantine` attribute (pip-extracted files are not quarantined),
+    including when the wheel file itself was downloaded by a browser;
+  - `codesign -v` passes (ad hoc);
+  - the binary runs non-interactively to completion. A prompt would block it, which the test detects with a
+    timeout.
+
+**Licences.**
+- **Bundled notices** (`THIRD_PARTY_NOTICES.txt` in the wheel; generated by a script that copies each licence
+  verbatim with its sha256):
+  - CertiRisch (Apache-2.0);
+  - the Lean 4 runtime and Batteries (Apache-2.0);
+  - Mathlib (Apache-2.0);
+  - CompPoly (its licence, checked at UP);
+  - GMP (LGPL-3.0, with the GPL-3.0 text it refers to);
+  - libuv (MIT);
+  - linenoise (BSD-2-Clause);
+  - SymPy and mpmath (BSD-3-Clause).
+- **GMP stays statically linked** (the lead). The notice states that the complete source of CertiRisch at the
+  release tag and its build instructions (`lake build certirisch` with the pinned toolchain, and how to link a
+  modified GMP) are public. That allows relinking with a modified GMP (LGPL-3.0 §4). The item is on the
+  pre-release legal checklist (`notes/pre-release-plan.md` §3).
+- **The PyPI name** is checked by the lead.
+
+**Size of UP:**
+
+| Item | Lines |
+|---|---|
+| Packaging (pyproject, launcher, producer package, notices generator) | 150–300 |
+| Release workflow and `notes/release-pipeline.md` | 100–200 |
+| macOS script and checklist | 100–200 |
+| Smoke test | 100–200 |
+| **Total** | **≈ 450–900** |
+
+No build-time spike is needed now (Linux runs on this machine; macOS by hand).

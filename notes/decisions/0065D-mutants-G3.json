@@ -1,0 +1,61 @@
+{
+ "draft": [
+  "../../Risch/AlgC/M1/FibreDefs.lean",
+  "../../Risch/AlgC/M1/RootSer.lean",
+  "../../Risch/AlgC/M1/Place.lean",
+  "../../Risch/AlgC/M1/Unram.lean",
+  "../../Risch/AlgC/M1/Ram.lean",
+  "../../Risch/AlgC/M1/FibreProof.lean",
+  "../../Risch/AlgC/M1/FibreQ.lean",
+  "../../Risch/AlgC/M1/AlphaIn.lean"
+ ],
+ "tests": [
+  "../../Test/Adr65AmendDG3.lean"
+ ],
+ "helpers": [],
+ "mutants": [
+  {
+   "name": "M1 G3 alphaCand unchecked",
+   "old": "    if (liftQ (P := Pμ) π).eval A == 0 && G.eval A == 0 then some A else none",
+   "new": "    some A"
+  },
+  {
+   "name": "M2 G3 alphaCand without the π(A) = 0 check",
+   "old": "    if (liftQ (P := Pμ) π).eval A == 0 && G.eval A == 0 then some A else none",
+   "new": "    if G.eval A == 0 then some A else none"
+  },
+  {
+   "name": "M3 G3 alphaCand without the g^X(θ − sA) = 0 check",
+   "old": "    if (liftQ (P := Pμ) π).eval A == 0 && G.eval A == 0 then some A else none",
+   "new": "    if (liftQ (P := Pμ) π).eval A == 0 then some A else none"
+  },
+  {
+   "name": "M4 G3 candidate's sign flipped",
+   "old": "    let A : NF Pμ := -(NF.ofCPoly (lget S1 0)) * (NF.ofCPoly (lget S1 1))⁻¹",
+   "new": "    let A : NF Pμ := (NF.ofCPoly (lget S1 0)) * (NF.ofCPoly (lget S1 1))⁻¹"
+  },
+  {
+   "name": "M5 G3 alphaIn ignores the candidate",
+   "old": "  | some A => A\n  | none => alphaGcd Pμ π s cs",
+   "new": "  | some _ => alphaGcd Pμ π s cs\n  | none => alphaGcd Pμ π s cs"
+  }
+ ],
+ "equivalent": {
+  "M5": "alphaIn's two branches give the same value whenever alphaCand returns some A: A is checked to be a common root of π and g^X(θ − sX) in ℚ(θ), and that common root is unique (alphaIn_spec's uniqueness; it is the root alphaGcd computes). G3 changes speed only, so no value-level guard can tell them apart."
+ },
+ "required": {
+  "M3": {
+   "statements": [
+    "alphaCand_spec"
+   ],
+   "hypothesis": "alphaCand's check g^X(θ − sA) = 0, from which alphaCand_spec concludes that A is a root of the factor's g^X(θ − sX)"
+  }
+ },
+ "prop_mutants": [
+  {
+   "name": "P1 G3 alphaCand without the g^X(θ − sA) = 0 check (rule 7: alphaCand_spec's proof must fail)",
+   "old": "    if (liftQ (P := Pμ) π).eval A == 0 && G.eval A == 0 then some A else none",
+   "new": "    if (liftQ (P := Pμ) π).eval A == 0 then some A else none"
+  }
+ ]
+}

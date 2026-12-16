@@ -1,5 +1,6 @@
 import Risch.AlgC.M1.P3
 import Risch.AlgC.F2.Deliver
+import Risch.Rational.SubresPRS
 
 /-!
 # ADR 0054 stage M1c: the fibre producer over a finite `π` (M1-D8)
@@ -74,15 +75,48 @@ def coordsQ (n : ℕ) (g : PQ) : List PQ := (List.range n).map fun k => pC (g.co
 def kummerNF {P : CompPoly.Extension.ExtensionParams ℚ} (n : ℕ) (T : PQ) : Poly (NF P) :=
   CPolynomial.X ^ n - CPolynomial.C (NF.ofCPoly T)
 
-/-- `α ∈ ℚ(θ)`: the root of `gcd(π(X), g^X(θ − sX))` over `ℚ(θ) = NF Pμ`, where `g^X` has the
+/-- `α ∈ ℚ(θ)` by the gcd route: the root of `gcd(π(X), g^X(θ − sX))` over `ℚ(θ) = NF Pμ`, where `g^X` has the
 coefficient polynomials `cs` (`g`'s coefficients as polynomials in `α`). -/
-def alphaIn (Pμ : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible Pμ.poly)] (π : PQ) (s : ℕ)
+def alphaGcd (Pμ : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible Pμ.poly)] (π : PQ) (s : ℕ)
     (cs : List PQ) : NF Pμ :=
   let θ : NF Pμ := NF.gen
   let X : Poly (NF Pμ) := CPolynomial.X
   let G : Poly (NF Pμ) := ((List.range cs.length).map fun k =>
     liftQ (P := Pμ) (lget cs k) * (CPolynomial.C θ - CPolynomial.C (NF.ofRat (s : ℚ)) * X) ^ k).sum
   Neg.neg ((CPolynomial.normXgcd (liftQ (P := Pμ) π) G).1.coeff 0)
+
+/-- `X ↦ g^X(z − sX)` with coefficients in `ℚ[z]`: `Σₖ csₖ(X)·(z − sX)ᵏ`, as a list over `X`-degrees (G3). -/
+def hzList (s : ℕ) (cs : List PQ) : List PQ :=
+  let mulL (a b : List PQ) : List PQ := (List.range (a.length + b.length - 1)).map fun i =>
+    ((List.range (i + 1)).map fun j => lget a j * lget b (i - j)).sum
+  let zX : List PQ := [pX, pC (-(s : ℚ))]
+  (List.range cs.length).foldl (fun acc k =>
+    let ck : List PQ := (List.range ((lget cs k).natDegree + 1)).map fun i => pC ((lget cs k).coeff i)
+    let term := mulL ck ((List.range k).foldl (fun p _ => mulL p zX) [1])
+    (List.range (max acc.length term.length)).map fun i => lget acc i + lget term i) []
+
+/-- **G3's candidate** for `α ∈ ℚ(θ) = NF Pμ`: from the first subresultant `S₁ = S₁,₁·X + S₁,₀` of `π(X)` and
+`g^X(z − sX)` over `ℚ[z]` (the unverified `Risch.Run.subresPRS`), `A = −S₁,₀/S₁,₁`; returned only if
+`π(A) = 0` and `g^X(θ − sA) = 0` in `ℚ(θ)` (ADR 0065 amendment D, G3). -/
+def alphaCand (Pμ : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible Pμ.poly)] (π : PQ) (s : ℕ)
+    (cs : List PQ) : Option (NF Pμ) :=
+  let θ : NF Pμ := NF.gen
+  let X : Poly (NF Pμ) := CPolynomial.X
+  let G : Poly (NF Pμ) := ((List.range cs.length).map fun k =>
+    liftQ (P := Pμ) (lget cs k) * (CPolynomial.C θ - CPolynomial.C (NF.ofRat (s : ℚ)) * X) ^ k).sum
+  let πx : List PQ := (List.range (π.natDegree + 1)).map fun i => pC (π.coeff i)
+  match (Risch.Run.subresPRS πx (Risch.Run.tTrim (hzList s cs))).find? (fun r => r.length == 2) with
+  | none => none
+  | some S1 =>
+    let A : NF Pμ := -(NF.ofCPoly (lget S1 0)) * (NF.ofCPoly (lget S1 1))⁻¹
+    if (liftQ (P := Pμ) π).eval A == 0 && G.eval A == 0 then some A else none
+
+/-- `α ∈ ℚ(θ)`: G3's checked candidate when there is one, else the gcd route (`alphaGcd`). -/
+def alphaIn (Pμ : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible Pμ.poly)] (π : PQ) (s : ℕ)
+    (cs : List PQ) : NF Pμ :=
+  match alphaCand Pμ π s cs with
+  | some A => A
+  | none => alphaGcd Pμ π s cs
 
 /-- The residue data in `ℚ(θ) = NF Pμ`: `(A, B)` with `α = A(θ)`, `y(0) = B(θ) = θ − s·A(θ)`. -/
 def resAB (Pμ : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible Pμ.poly)] (π : PQ) (s : ℕ)

@@ -353,5 +353,9 @@ Every certificate passes `checkAccept`. The "before" column is the scoping measu
   quartic because it did not finish (§18.6); switching back is that session's call.
 - No C5 test expectation changed.
 
+**Gate (2026-12-15):** passed. `scripts/ci_local/gate_merge.sh adr65-amendC` ran 0 h 45 m 52 s, after waiting for the
+lock behind ADR 0069's R1 gate. It merged as `5eafd99` and pushed with its record `notes/ci-runs/5eafd99….md`
+(`b4f9b1bc`). The record's load line: outside the container, mean 0.5 / max 2.0 busy cores of 32.
+
 **Known debt.** Known-debt 44 is updated: F1, F2, F3 and F5 are done. F4 and F6 are deferred together (decision C2).
 The `n = 5` curve still takes about 2 min, plus 22 s for `checkAccept`.

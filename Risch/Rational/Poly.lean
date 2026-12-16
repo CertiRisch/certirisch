@@ -1,3 +1,4 @@
+import Risch.Rational.PolyDivCsimp
 import CompPoly.Univariate.ToPoly
 import CompPoly.Univariate.Deriv
 import CompPoly.Univariate.DivisionCorrectness
