@@ -15,8 +15,8 @@ import Tool.Tutorial
 One integrand: integrates `EXPR` (ordinary notation) with respect to its variable. By default it prints a plain
 answer with one explanation line per non-obvious feature (ADR 0070 §9); `--details` adds the covering theorems,
 the readings and the checked form; `--json` prints everything as one JSON object. Exit code 0 when the run gave a
-verdict (`integral` or `notElementary`), 2 when it does not answer (`notAnswered`, with the reason: input it
-cannot read, input this version does not support, or a case it does not answer). `--format=ascii` prints only the antiderivative, in the form the parser reads back, on standard
+antiderivative, 1 for a proof that none is elementary (a definite result), 2 when it does not answer
+(`notAnswered`), 64 for a usage error; the same with `--json` and `--format` (the lead, 2026-12-16). `--format=ascii` prints only the antiderivative, in the form the parser reads back, on standard
 output (the explanation and conditions on standard error); a `notElementary` or a refusal prints nothing on
 standard output and exits 1.
 
@@ -33,7 +33,11 @@ def usage : String :=
   "usage: certirisch [--details | --json] [--ascii] EXPR\n" ++
   "       certirisch --format=ascii EXPR\n" ++
   "       certirisch            (no EXPR: the interactive prompt; --no-banner, --no-history, --history-file PATH)\n" ++
-  "       certirisch --version | --coverage-markdown | --help\n" ++ Explain.examples
+  "       certirisch --version | --coverage-markdown | --help\n" ++
+  "Exit codes (the same with --json and --format): 0 an antiderivative; 1 proved not elementary, a definite\n" ++
+  "result and not a failure (with `set -e`, test for it: `certirisch EXPR || [ $? -eq 1 ]`); 2 not answered (input\n" ++
+  "not read or not supported, or an answer the chosen --format cannot express); 64 a usage error.\n" ++
+  Explain.examples
 
 structure Opts where
   details : Bool := false
@@ -72,8 +76,15 @@ def getEnvF (keys : List String) : IO (String → Option String) := do
     if let some v ← IO.getEnv k then env := (k, v) :: env
   return fun k => env.lookup k
 
+/-- The exit codes (the lead, 2026-12-16), the same in every mode: 0 an antiderivative, 1 proved not elementary (a
+definite result, not a failure), 2 not answered, 64 a usage error. -/
 def exitCode (o : Outcome) : UInt32 :=
-  if o.verdict == "notAnswered" then 2 else 0
+  match o.verdict with
+  | "integral" => 0
+  | "notElementary" => 1
+  | _ => 2
+
+def usageError : UInt32 := 64
 
 /-- One integrand on the command line. -/
 def oneShot (opts : Opts) (st : Display.Style) (s : String) : IO UInt32 := do
@@ -89,18 +100,19 @@ def oneShot (opts : Opts) (st : Display.Style) (s : String) : IO UInt32 := do
       return 0
     | "integral", none =>
       IO.eprintln ("This answer contains arctan or a sum over the roots of a polynomial, which the input syntax cannot " ++
-        "express; run without --format to see it.")
-      return 1
+        "express; run without --format to see it. (Not answered in this format: exit code 2.)")
+      return 2
     | _, _ =>
       IO.eprint (o.toText .ascii)
-      return 1
+      return exitCode o
   | some f =>
     IO.eprintln s!"--format={f} comes in a later version; --format=ascii works now."
-    return 2
+    return usageError
   | none =>
     let dim := (← (← IO.getStdout).isTty) && (← IO.getEnv "NO_COLOR").isNone && (← IO.getEnv "TERM") != some "dumb"
+    let width ← if (← (← IO.getStdout).isTty) then pure (min 100 (← LineEdit.columns)) else pure 100
     IO.print (if opts.json then o.toJson.pretty ++ "\n" else if opts.details then o.toDetails st
-      else o.toText st (dim := dim))
+      else o.toText st (dim := dim) (width := width))
     return exitCode o
 
 /-- The history file: `--history-file`, else `CERTIRISCH_HISTORY`, else `~/.certirisch_history`; none with
@@ -112,25 +124,76 @@ def historyPath (opts : Opts) (get : String → Option String) : Option System.F
   | none, some p => if p = "" then none else some p
   | none, none => (get "HOME").map fun h => System.FilePath.mk h / ".certirisch_history"
 
+/-- The config directory: `$XDG_CONFIG_HOME/certirisch`, else `~/.config/certirisch`. -/
+def configDir (get : String → Option String) : Option System.FilePath :=
+  match get "XDG_CONFIG_HOME" with
+  | some d => if d = "" then none else some (System.FilePath.mk d / "certirisch")
+  | none => (get "HOME").map fun h => System.FilePath.mk h / ".config" / "certirisch"
+
+/-- `true` on the very first launch: no marker yet in the config directory (it is then written). `false` when the
+directory cannot be used, so a read-only home never shows the full logo every time. -/
+def firstLaunchOnce (get : String → Option String) : IO Bool := do
+  match configDir get with
+  | none => return false
+  | some d =>
+    let marker := d / "launched"
+    if ← marker.pathExists then return false
+    try
+      IO.FS.createDirAll d
+      IO.FS.writeFile marker "the full logo was shown at the first launch\n"
+      return true
+    catch _ => return false
+
 /-- **The interactive loop.** -/
 def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
-  let get ← getEnvF ["NO_COLOR", "TERM", "TERM_PROGRAM", "KITTY_WINDOW_ID", "COLORTERM", "TMUX",
-    "CERTIRISCH_SIXEL", "CERTIRISCH_HISTORY", "HOME", "WT_SESSION", "CERTIRISCH_DONKEY"]
+  let get0 ← getEnvF ["NO_COLOR", "TERM", "TERM_PROGRAM", "KITTY_WINDOW_ID", "COLORTERM", "TMUX",
+    "CERTIRISCH_SIXEL", "CERTIRISCH_HISTORY", "HOME", "WT_SESSION", "CERTIRISCH_DONKEY", "CERTIRISCH_BANNER",
+    "XDG_CONFIG_HOME", "CERTIRISCH_TMUX_FEATURES"]
+  -- inside tmux, ask tmux what the client supports (the lead, 2026-12-16); a test may set the answer instead
+  let tmuxFeatures ← match get0 "CERTIRISCH_TMUX_FEATURES", get0 "TMUX" with
+    | some f, _ => pure (some f)
+    | none, some t =>
+      if t == "" then pure none else
+      try
+        let out ← IO.Process.output { cmd := "tmux", args := #["display", "-p", "#{client_termfeatures}"] }
+        pure (if out.exitCode == 0 then some out.stdout.trimAscii.toString else none)
+      catch _ => pure none
+    | none, none => pure none
+  let get : String → Option String := fun k =>
+    if k == "CERTIRISCH_TMUX_FEATURES" then tmuxFeatures else get0 k
   let stdinTty ← (← IO.getStdin).isTty
   let stdoutTty ← (← IO.getStdout).isTty
   let unicode := st == .unicode
+  -- the cell size, asked once per session (the banner and `:about`'s logo)
+  let mut cellCache : Option (Nat × Nat) := none
   if stdoutTty then
-    let start := (Coverage.versionLine unicode :: Coverage.summary (unicode := unicode) ++ [Coverage.tutorialLine]).map
-      (if unicode then id else Display.asciiText)
+    let conv := fun (l : String) => if unicode then l else Display.asciiText l
+    let side := (Coverage.bannerText (unicode := unicode)).map conv
+    let start := side
     let cols ← LineEdit.columns
+    let kind := Banner.detect get unicode
+    let (cell, raw) ← if kind == .sixel then LineEdit.cellSizeRaw else pure (none, "(not asked)")
+    cellCache := cell
+    -- CERTIRISCH_DEBUG=banner: which layout and why, on standard error (the lead, 2026-12-16)
+    if (← IO.getEnv "CERTIRISCH_DEBUG") == some "banner" then
+      let px := match cell with | some (h, _) => Banner.sixelPxFor h | none => Banner.sixelPx
+      let imgCells := cell.map fun (h, w) => ((px + h - 1) / h, (px + w - 1) / w)
+      IO.eprintln s!"banner: kind={repr kind} cols={cols} unicode={unicode} tmux client features={repr tmuxFeatures} variant={(get "CERTIRISCH_BANNER").getD "default (avatar; the full logo on the first launch)"}"
+      IO.eprintln s!"banner: cell-size reply={repr raw} parsed={cell} (height, width in px) sixel={px} px image cells (rows, cols)={imgCells}"
+      let longest := (Coverage.bannerText (unicode := unicode)).foldl (fun m l => max m (Banner.colWidth l)) 0
+      IO.eprintln s!"banner: layout={repr (Banner.shape get unicode cols)}; longest line={longest} columns; terminal={cols} columns; image columns at 12 rows={imgCells.map (·.2)}; beside needs margin+image+gap+longest ≤ terminal"
+    -- the full logo on the very first launch, recorded in the config directory (the lead, 2026-12-16)
+    let firstLaunch ← firstLaunchOnce get
     IO.println ((if opts.noBanner then String.join (start.map (· ++ "\n"))
-      else Banner.startText get unicode cols start))
+      else Banner.startText get unicode cols side cell (fullDefault := firstLaunch)))
   let hpath := if stdinTty then historyPath opts get else none
   let mut persisted : Array String := #[]
   if let some p := hpath then persisted ← LineEdit.loadHistory p
+  let termWidth ← if stdoutTty then pure (min 100 (← LineEdit.columns)) else pure 100
   let mut state : Repl.State :=
     { details := opts.details, json := opts.json, style := st,
-      dim := stdoutTty && (get "NO_COLOR").isNone && get "TERM" != some "dumb" }
+      dim := stdoutTty && (get "NO_COLOR").isNone && get "TERM" != some "dumb",
+      width := termWidth }
   let prompt := Repl.prompt st
   repeat
     let line? ← if stdinTty then LineEdit.readLine prompt persisted else do
@@ -144,9 +207,26 @@ def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
       if t != "" && persisted.back? != some t then
         persisted := persisted.push t
         if let some p := hpath then LineEdit.saveHistory p persisted
+    if r.logo && stdoutTty then IO.print (Banner.logoPicture get unicode cellCache)
     IO.print r.out
     (← IO.getStdout).flush
     if r.quit then return 0
+    -- LaTeX with a plain equivalent: offer it (the lead, 2026-12-16); only on a terminal, so scripted sessions are
+    -- not asked
+    if let some p := r.offer then
+      if stdinTty then
+        let ans ← LineEdit.readLine (Display.math st s!"Integrate {p} instead? [Y/n] ") #[]
+        match ans with
+        | some a =>
+          let a := a.trimAscii.toString.toLower
+          if a == "" || a == "y" || a == "yes" then
+            let (st2, r2) := Repl.step state p
+            state := st2
+            persisted := persisted.push p
+            if let some hp := hpath then LineEdit.saveHistory hp persisted
+            IO.print r2.out
+            (← IO.getStdout).flush
+        | none => pure ()
     if r.tutorial then
       let tour := Tutorial.tour
       let mut i := 0
@@ -167,7 +247,7 @@ def main (args : List String) : IO UInt32 := do
   let st ← if opts.ascii then pure .ascii else Display.styleFromEnv
   if !opts.bad.isEmpty then
     IO.eprintln s!"unknown option {", ".intercalate opts.bad}\n{usage}"
-    return 2
+    return usageError
   if opts.help then IO.println usage; return 0
   if opts.version then
     -- without the banner's leading `∫` (UT-1, G26)
@@ -177,4 +257,4 @@ def main (args : List String) : IO UInt32 := do
   match opts.exprs with
   | [s] => oneShot opts st s
   | [] => repl opts st
-  | _ => IO.eprintln ("Give one integrand, in quotes: certirisch '1/(x^2 - 1)'.\n" ++ usage); return 2
+  | _ => IO.eprintln ("Give one integrand, in quotes: certirisch '1/(x^2 - 1)'.\n" ++ usage); return usageError

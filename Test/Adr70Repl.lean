@@ -33,6 +33,8 @@ def count (s t : String) : Nat := (s.splitOn t).length - 1
 #guard !has (session [":details", ":details", "x*exp(x)"]) "Risch.Build.integrateExpr_sound"
 #guard has (session [":json", "x*exp(x)"]) "\"verdict\": \"integral\""
 #guard has (session [":about"]) "What \"decides\" means"
+#guard (step {} ":about").2.logo   -- :about shows the full logo (the terminal side draws it)
+#guard !(step {} ":help").2.logo
 #guard has (session [":version"]) "CertiRisch"
 #guard ((step {} ":tutorial").2.tutorial)
 #guard ((step {} ":quit").2.quit) && ((step {} ":q").2.quit)

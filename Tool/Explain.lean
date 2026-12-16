@@ -80,16 +80,16 @@ def absGeneric : String := "The |…| keeps each logarithm real where its argume
 def bareLogs : String := "Logs without |…| come from your integrand, and are used where it is defined."
 def provedShort : String := "Proved in Lean (--details for the theorem)."
 def provedCompact : String :=
-  "Proved in Lean in the exact form shown by --details; the display here is an algebraic rewriting of it."
+  "Proved in Lean in the form shown by --details; this display rewrites it algebraically."
 def gapsAt (v : String) (pts : List String) : String :=
   s!"At {v} = {pmList pts} the formula is undefined but the integral is not; take the limit there."
 def rootSumLine (deg real : Nat) (poly : String) : String :=
   if real == deg then
     s!"Σ runs over the {deg} real roots α of {poly} = 0, which have no simple formula."
   else
-    let howMany := if real == 0 then (if deg == 2 then "both complex" else "all complex") else s!"{real} real"
-    s!"Σ runs over the {deg} roots α of {poly} = 0 ({howMany}); the complex ones pair up into a real " ++
-    "function (written with arctan in a later version)."
+    let howMany := if real == 0 then (if deg == 2 then "both complex" else "all complex, in conjugate pairs")
+      else s!"{real} real"
+    s!"Σ runs over the {deg} roots α of {poly} = 0 ({howMany}); written with arctan in a later version."
 def validWhere (conds : List String) : String :=
   s!"Valid where {" and ".intercalate (conds.map (· ++ " > 0"))}: roots and fractional powers take their usual " ++
   "real values."

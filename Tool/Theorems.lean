@@ -42,6 +42,11 @@ def rNEReal : Reading :=
   ⟨"germ", "Risch.Analytic.integrateExpr_notElementary_real", "Risch/Analytic/ComplexReal.lean",
    "at every real point where the integrand is defined, no elementary germ is an antiderivative", true, ""⟩
 
+/-- The whole-line real form read off a checked Rioboo certificate (ADR 0069 R2-Q; U3). -/
+def rLineQ : Reading :=
+  ⟨"whole line", "Risch.Analytic.A6r.integrateExpr_lineQ", "Risch/Analytic/RiobooCheckQ.lean",
+   "the printed formula (logarithms and arctangents of polynomials, read off the checked certificate) is an antiderivative of the integrand on the whole real line, and every definite integral is its difference", true, ""⟩
+
 /-- The main theorem and the other readings, for `integrateExpr`'s verdicts. -/
 def readingsExpr : String → Option (Reading × List Reading)
   | "integral" => some (rExprInt, [rCross, rCrossInt])
@@ -51,6 +56,6 @@ def readingsExpr : String → Option (Reading × List Reading)
 
 /-- Every theorem name the tool can print (for the name check). -/
 def allTheoremNames : List String :=
-  [rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal].map (·.thm) |>.eraseDups
+  [rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal, rLineQ].map (·.thm) |>.eraseDups
 
 end Risch.Tool
