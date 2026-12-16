@@ -1,0 +1,41 @@
+{
+ "draft": [
+  "../../Risch/Rational/PolyDivCsimp.lean"
+ ],
+ "tests": [
+  "../../Test/Adr65AmendDG5.lean"
+ ],
+ "helpers": [],
+ "mutants": [
+  {
+   "name": "M1 G5 addAt adds at k + 1",
+   "old": "acc.getD i.1 0 + if i.1 = k then c else 0",
+   "new": "acc.getD i.1 0 + if i.1 = k + 1 then c else 0"
+  },
+  {
+   "name": "M2 G5 divGoA stops at equal sizes",
+   "old": "    if p.size < q.size then acc",
+   "new": "    if p.size ≤ q.size then acc"
+  },
+  {
+   "name": "M3 G5 divGoA records a zero quotient coefficient",
+   "old": "(addAt acc (p.size - q.size) p.leadingCoeff)",
+   "new": "(addAt acc (p.size - q.size) 0)"
+  },
+  {
+   "name": "M4 G5 divA does not scale p by lc(q)⁻¹",
+   "old": "  let p0 := C (q.leadingCoeff)⁻¹ • p",
+   "new": "  let p0 := p"
+  },
+  {
+   "name": "M5 G5 modA does not scale p by lc(q)⁻¹",
+   "old": "  (C (q.leadingCoeff)⁻¹ • p).modByMonicRemainderOnly",
+   "new": "  p.modByMonicRemainderOnly"
+  },
+  {
+   "name": "M6 G5 the Mod instance runs divF",
+   "old": "def instModF : Mod (CPolynomial R) := ⟨modF⟩",
+   "new": "def instModF : Mod (CPolynomial R) := ⟨divF⟩"
+  }
+ ]
+}
