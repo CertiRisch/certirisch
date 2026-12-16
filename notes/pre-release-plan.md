@@ -130,8 +130,11 @@ as a synthetic path). `scripts/ci_local/docs_only.sh` does not count a PDF delet
   - **The bundled notices are complete:** CertiRisch (Apache-2.0), the Lean 4 runtime and Batteries
     (Apache-2.0), Mathlib (Apache-2.0), CompPoly (licence to be confirmed), libuv (MIT), linenoise (BSD-2-Clause),
     SymPy and mpmath (BSD-3-Clause).
-  - **The logo and avatar** (`assets/`, the lead's own artwork) are covered by the repository's licence unless
-    the lead says otherwise. To decide before publication.
+  - **The logo and avatar** (`assets/`). **Closed 2026-12-15 (the lead):** AI-generated with Google Gemini (Nano
+    Banana), then cropped. Under current US law, purely AI-generated images are not copyrightable, so they are
+    **not** licensed under Apache-2.0 or CC. The README's licence section and `THIRD_PARTY_NOTICES.txt` state
+    their provenance and carry the usage note: "The CertiRisch name and logo identify this project; please don't
+    use them in ways that suggest endorsement."
   - **The PyPI name** `certirisch`: checked by the lead.
 - **A README line for P8 (the lead, 2026-12-13; ADR 0067 §12).** The README's statement of what is proved
   gets one line on the algebraic side:
