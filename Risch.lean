@@ -806,6 +806,7 @@ import Risch.GC.C5c.LeftInv
 import Risch.GC.C5c.RedA
 import Risch.GC.C5c.RedLat
 import Risch.GC.C5c.RedHomK
+import Risch.GC.C5c.RedS9a
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
