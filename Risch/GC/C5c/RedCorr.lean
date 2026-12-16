@@ -164,4 +164,148 @@ theorem val_corrHOS (z : L₁) : (corrHOS ψ Q hint).valuation L₁ z = Q.valuat
 
 end Generic
 
+/-! ## Roots of monic polynomials with integral coefficients -/
+
+lemma val_le_one_of_root {L Γ₀ : Type*} [Field L] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation L Γ₀)
+    {p : Polynomial L} (hp : p.Monic) (hc : ∀ i, v (p.coeff i) ≤ 1) {z : L} (hz : p.eval z = 0) : v z ≤ 1 := by
+  by_contra hlt
+  push Not at hlt
+  set n := p.natDegree
+  have hz0 : v z ≠ 0 := (zero_lt_one.trans hlt).ne'
+  have hn : 0 < n := by
+    by_contra h0
+    have : p = 1 := Polynomial.eq_one_of_monic_natDegree_zero hp (by omega)
+    rw [this, Polynomial.eval_one] at hz
+    exact one_ne_zero hz
+  have heval : z ^ n = -∑ i ∈ Finset.range n, p.coeff i * z ^ i := by
+    rw [Polynomial.eval_eq_sum_range, Finset.sum_range_succ, Polynomial.Monic.coeff_natDegree hp, one_mul] at hz
+    rw [eq_neg_iff_add_eq_zero, add_comm]; exact hz
+  have hbound : v (∑ i ∈ Finset.range n, p.coeff i * z ^ i) ≤ v z ^ (n - 1) := by
+    refine Valuation.map_sum_le _ fun i hi => ?_
+    rw [map_mul, map_pow]
+    calc v (p.coeff i) * v z ^ i ≤ 1 * v z ^ i := by gcongr; exact hc i
+      _ = v z ^ i := one_mul _
+      _ ≤ v z ^ (n - 1) := pow_le_pow_right₀ hlt.le (by rw [Finset.mem_range] at hi; omega)
+  have := congrArg v heval
+  rw [Valuation.map_neg, map_pow] at this
+  have h2 : v z ^ n ≤ v z ^ (n - 1) := this ▸ hbound
+  have h3 : v z ^ (n - 1) < v z ^ n := pow_lt_pow_right₀ hlt (by omega)
+  exact absurd h2 (not_le.2 h3)
+
+/-! ## The two GC/K instances -/
+
+section GCK
+
+open Polynomial Risch.GC Risch.GC.K
+
+variable {F : Type} [Field F] [DecidableEq F] [PerfectField F] {C : Curve F} [Fact (Irreducible C.toPolyK)]
+  [Algebra.IsSeparable (RatFunc F) (FF C)]
+
+local notation "tI" => algebraMap (Polynomial F) (K.OC C.atInf) Polynomial.X
+local notation "xI" => algebraMap (Polynomial F) (K.OC C) Polynomial.X
+
+/-- `φ⁻¹(c(t)) = c(1/x)`. -/
+lemma phiInv_poly_eq (c : Polynomial F) :
+    (K.phiInf C).symm (algebraMap (Polynomial F) (FF C.atInf) c) = eval₂ (algebraMap F (FF C)) (xF C)⁻¹ c := by
+  apply (K.phiInf C).injective
+  rw [RingEquiv.apply_symm_apply]
+  have h := Polynomial.hom_eval₂ c (algebraMap F (FF C)) (K.phiInf C : FF C →+* FF C.atInf) (xF C)⁻¹
+  simp only [RingHom.coe_coe] at h
+  rw [h, map_inv₀, K.phiInf_xF, inv_inv, algebraMap_eq_eval₂ (FF C.atInf) c, ← xF_atInf_eq C]
+  congr 1
+  ext a
+  exact (K.phiInf_const C a).symm
+
+lemma val_x_of_not_mem (v : HeightOneSpectrum (K.OC C)) (hx : xI ∉ v.asIdeal) : v.valuation (FF C) (xF C) = 1 := by
+  rw [xF_eq_algebraMap, IsScalarTower.algebraMap_apply (Polynomial F) (K.OC C) (FF C),
+    HeightOneSpectrum.valuation_of_algebraMap]
+  exact (v.intValuation_eq_one_iff).2 hx
+
+lemma val_phiInv_poly_le (v : HeightOneSpectrum (K.OC C)) (hx : xI ∉ v.asIdeal) (c : Polynomial F) :
+    v.valuation (FF C) ((K.phiInf C).symm (algebraMap (Polynomial F) (FF C.atInf) c)) ≤ 1 := by
+  rw [phiInv_poly_eq, Polynomial.eval₂_eq_sum_range]
+  refine Valuation.map_sum_le _ fun i _ => ?_
+  rw [map_mul, map_pow, map_inv₀, val_x_of_not_mem v hx, inv_one, one_pow, mul_one,
+    IsScalarTower.algebraMap_apply F (Polynomial F) (FF C), IsScalarTower.algebraMap_apply (Polynomial F) (K.OC C) (FF C)]
+  exact v.valuation_le_one _
+
+/-- `φ(OC C)` is integral at every prime of `OC C.atInf` not over `t`. -/
+lemma hint_phi (Q : HeightOneSpectrum (K.OC C.atInf)) (ht : tI ∉ Q.asIdeal) (y : K.OC C) :
+    Q.valuation (FF C.atInf) (K.phiInf C (algebraMap (K.OC C) (FF C) y)) ≤ 1 := by
+  obtain ⟨p, hp, hpy⟩ := y.2
+  refine val_le_one_of_root _ (hp.map ((K.phiInf C : FF C →+* FF C.atInf).comp (algebraMap (Polynomial F) (FF C))))
+    (fun i => ?_) (z := K.phiInf C y) ?_
+  · rw [Polynomial.coeff_map, RingHom.comp_apply, RingHom.coe_coe]
+    exact val_phi_poly_le Q ht _
+  · rw [Polynomial.eval_map, show (K.phiInf C) (y : FF C) = (K.phiInf C : FF C →+* FF C.atInf) (y : FF C) from rfl,
+      ← Polynomial.hom_eval₂]
+    have : Polynomial.eval₂ (algebraMap (Polynomial F) (FF C)) (y : FF C) p = 0 := hpy
+    rw [this, map_zero]
+
+/-- `φ⁻¹(OC C.atInf)` is integral at every finite place with `x ≠ 0`. -/
+lemma hint_phiInv (v : HeightOneSpectrum (K.OC C)) (hx : xI ∉ v.asIdeal) (z : K.OC C.atInf) :
+    v.valuation (FF C) ((K.phiInf C).symm (algebraMap (K.OC C.atInf) (FF C.atInf) z)) ≤ 1 := by
+  obtain ⟨p, hp, hpz⟩ := z.2
+  refine val_le_one_of_root _
+    (hp.map (((K.phiInf C).symm : FF C.atInf →+* FF C).comp (algebraMap (Polynomial F) (FF C.atInf))))
+    (fun i => ?_) (z := (K.phiInf C).symm z) ?_
+  · rw [Polynomial.coeff_map, RingHom.comp_apply, RingHom.coe_coe]
+    exact val_phiInv_poly_le v hx _
+  · rw [Polynomial.eval_map, show (K.phiInf C).symm (z : FF C.atInf) =
+        ((K.phiInf C).symm : FF C.atInf →+* FF C) (z : FF C.atInf) from rfl, ← Polynomial.hom_eval₂]
+    have : Polynomial.eval₂ (algebraMap (Polynomial F) (FF C.atInf)) (z : FF C.atInf) p = 0 := hpz
+    rw [this, map_zero]
+
+variable (C) in
+/-- The finite place of `C` under a prime of `OC C.atInf` not over `t`. -/
+noncomputable def finOfInf (Q : HeightOneSpectrum (K.OC C.atInf)) (ht : tI ∉ Q.asIdeal) :
+    HeightOneSpectrum (K.OC C) :=
+  corrHOS (K.phiInf C) Q (hint_phi Q ht)
+
+lemma val_finOfInf (Q : HeightOneSpectrum (K.OC C.atInf)) (ht : tI ∉ Q.asIdeal) (z : FF C) :
+    (finOfInf C Q ht).valuation (FF C) z = Q.valuation (FF C.atInf) (K.phiInf C z) :=
+  val_corrHOS _ _ _ z
+
+variable (C) in
+/-- The prime of `OC C.atInf` over a finite place with `x ≠ 0`. -/
+noncomputable def infOfFin (v : HeightOneSpectrum (K.OC C)) (hx : xI ∉ v.asIdeal) :
+    HeightOneSpectrum (K.OC C.atInf) :=
+  corrHOS (K.phiInf C).symm v (hint_phiInv v hx)
+
+lemma val_infOfFin (v : HeightOneSpectrum (K.OC C)) (hx : xI ∉ v.asIdeal) (z : FF C.atInf) :
+    (infOfFin C v hx).valuation (FF C.atInf) z = v.valuation (FF C) ((K.phiInf C).symm z) :=
+  val_corrHOS _ _ _ z
+
+/-- A height-one prime is determined by its valuation. -/
+lemma HOS_eq_of_val {R L : Type*} [CommRing R] [IsDedekindDomain R] [Field L] [Algebra R L] [IsFractionRing R L]
+    {v w : HeightOneSpectrum R} (h : ∀ z : L, v.valuation L z = w.valuation L z) : v = w := by
+  ext y
+  rw [← v.valuation_lt_one_iff_mem (K := L), ← w.valuation_lt_one_iff_mem (K := L), h]
+
+lemma t_not_mem_infOfFin (v : HeightOneSpectrum (K.OC C)) (hx : xI ∉ v.asIdeal) : tI ∉ (infOfFin C v hx).asIdeal := by
+  rw [← (infOfFin C v hx).valuation_lt_one_iff_mem (K := FF C.atInf), not_lt]
+  change 1 ≤ (infOfFin C v hx).valuation (FF C.atInf) (algebraMap (K.OC C.atInf) (FF C.atInf) tI)
+  rw [← IsScalarTower.algebraMap_apply, ← xF_atInf_eq C, val_infOfFin]
+  have : (K.phiInf C).symm (xF C.atInf) = (xF C)⁻¹ := by
+    apply (K.phiInf C).injective
+    rw [RingEquiv.apply_symm_apply, map_inv₀, K.phiInf_xF, inv_inv]
+  rw [this, map_inv₀, val_x_of_not_mem v hx, inv_one]
+
+lemma finOfInf_infOfFin (v : HeightOneSpectrum (K.OC C)) (hx : xI ∉ v.asIdeal) :
+    finOfInf C (infOfFin C v hx) (t_not_mem_infOfFin v hx) = v :=
+  HOS_eq_of_val fun z => by rw [val_finOfInf, val_infOfFin, RingEquiv.symm_apply_apply]
+
+lemma x_not_mem_finOfInf (Q : HeightOneSpectrum (K.OC C.atInf)) (ht : tI ∉ Q.asIdeal) :
+    xI ∉ (finOfInf C Q ht).asIdeal := by
+  rw [← (finOfInf C Q ht).valuation_lt_one_iff_mem (K := FF C), not_lt]
+  change 1 ≤ (finOfInf C Q ht).valuation (FF C) (algebraMap (K.OC C) (FF C) xI)
+  rw [← IsScalarTower.algebraMap_apply, ← xF_eq_algebraMap, val_finOfInf, K.phiInf_xF, map_inv₀,
+    val_xF_atInf_of_not_mem Q ht, inv_one]
+
+lemma infOfFin_finOfInf (Q : HeightOneSpectrum (K.OC C.atInf)) (ht : tI ∉ Q.asIdeal) :
+    infOfFin C (finOfInf C Q ht) (x_not_mem_finOfInf Q ht) = Q :=
+  HOS_eq_of_val fun z => by rw [val_infOfFin, val_finOfInf, RingEquiv.apply_symm_apply]
+
+end GCK
+
 end Risch.GC.C5c
