@@ -402,30 +402,37 @@ noncomputable def psOfQ {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCe
     | none => []
   | none => []
 
-/-- **R2Q-I (the definite integral, checked, over `ℚ(√−d)`).** If `integrateExpr e` answers `integral` with
-certificate `c` and the Rioboo certificate over `ℚ(√−d)` is accepted for `a`, `b`, then `∫_a^b realValAt · e` is the
-real form with Rioboo's arguments `θ_α = −Σ arctan P(g t)` (`P` over `ℚ(√d)`, read in `ℝ[X]`), all read off the
-certificate: a closed form. -/
-theorem integrateExpr_definiteQ (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+/-- **The core of R2Q-I and R2Q-L.** The unpacked checks of a certificate over `ℚ(√−d)`, on an open preconnected
+`J` where the listed polynomials do not vanish and the conditions hold, give R-F′'s closed form on `J`. -/
+theorem definiteQ_core (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
     (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
-    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (cert : RiobooCertQ) (a b : ℚ)
-    (hk : checkRiobooQ e o.vals c cert a b = true) :
-    ∫ x in (a : ℝ)..b, realValAt x e =
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (cert : RiobooCertQ)
+    (hgen : checkGen e o.vals cert.gen = true)
+    (hv : c.v = polyIn (genElt o.vals cert.gen) cert.v.1 / polyIn (genElt o.vals cert.gen) cert.v.2)
+    (hll : c.logs.length = cert.logs.length)
+    (hlog : ∀ p ∈ c.logs.zip cert.logs,
+      p.1.2 = polyIn (genElt o.vals cert.gen) p.2.1 / polyIn (genElt o.vals cert.gen) p.2.2)
+    (hrl : c.roots.length = cert.rootW.length)
+    (hroot : ∀ p ∈ c.roots.zip cert.rootW, checkRootWQ cert.d (genElt o.vals cert.gen) p.1 p.2 = true)
+    {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hJ : ∀ t ∈ J,
+      (∀ q ∈ nonzeroPolysQ cert.d cert.v cert.logs cert.rootW, evalR q (realValAt t (genExpr e o.vals cert.gen)) ≠ 0) ∧
+      (∀ cd ∈ e.conditions, cd.RealHoldsAt t) ∧ ∀ cd ∈ (genExpr e o.vals cert.gen).conditions, cd.RealHoldsAt t)
+    {a b : ℝ} (ha : a ∈ J) (hb : b ∈ J) :
+    ∫ x in a..b, realValAt x e =
       realForm c (vFnQ cert (gFn e o.vals cert.gen)) (uFnQ c cert (gFn e o.vals cert.gen))
           (sFnQ c cert (gFn e o.vals cert.gen)) (fun rs α x => -atanSum (psOfQ c cert rs α) (gFn e o.vals cert.gen x)) b -
         realForm c (vFnQ cert (gFn e o.vals cert.gen)) (uFnQ c cert (gFn e o.vals cert.gen))
           (sFnQ c cert (gFn e o.vals cert.gen)) (fun rs α x => -atanSum (psOfQ c cert rs α) (gFn e o.vals cert.gen x)) a := by
   classical
-  obtain ⟨hgen, hv, hll, hlog, hrl, hroot, ⟨hla, hau, hlb, hbu⟩, hJ⟩ := checkRiobooQ_spec hk
   set g := gFn e o.vals cert.gen with hgdef
   set θ := genElt o.vals cert.gen with hθdef
   set d := cert.d with hddef
-  set J : Set ℝ := Set.Ioo (cert.l : ℝ) cert.u with hJdef
-  have hcond : ∀ s ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt s := fun s hs => (hJ s hs.1.le hs.2.le).2.1
+  have hcond : ∀ s ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt s := fun s hs => (hJ s hs).2.1
   have hcondg : ∀ s ∈ J, ∀ cd ∈ (genExpr e o.vals cert.gen).conditions, cd.RealHoldsAt s :=
-    fun s hs => (hJ s hs.1.le hs.2.le).2.2
+    fun s hs => (hJ s hs).2.2
   have hnz : ∀ s ∈ J, ∀ q ∈ nonzeroPolysQ d cert.v cert.logs cert.rootW, evalR q (g s) ≠ 0 :=
-    fun s hs => (hJ s hs.1.le hs.2.le).1
+    fun s hs => (hJ s hs).1
   choose φ hφ using fun s (hs : s ∈ J) => (integral_germ_real e rc o h c hc hr s (hcond s hs)).2.1
   have hGex : ∀ s (hs : s ∈ J), ∃ G : ℂ → ℂ, ∃ hG : AnalyticAt ℂ G s,
       φ s hs θ = mk (s : ℂ) G hG.meromorphicAt ∧ ∀ᶠ t : ℝ in 𝓝 s, G t = (g t : ℂ) := fun s hs =>
@@ -559,10 +566,215 @@ theorem integrateExpr_definiteQ (e : Expr) (rc : RepCert) (o : RepOut) (h : repO
     simp only [toRd, map_zero, mul_zero, add_zero, zero_add, Polynomial.eval_mul, Polynomial.eval_C]
     simp only [evalR]
     push_cast; ring
-  exact realForm_rioboo_integral_comp e rc o h c hc hr J isOpen_Ioo isPreconnected_Ioo hcond φ
+  exact realForm_rioboo_integral_comp e rc o h c hc hr J hJo hJc hcond φ
     (fun s hs => (hφ s hs).1) (fun s hs => (hφ s hs).2) ∅ (by simp) (vFnQ cert g) (uFnQ c cert g) (sFnQ c cert g)
-    hV hU hS hU0 hS0 Af Bf (psOfQ c cert) g hgc hch (a := a) (b := b)
-    ⟨⟨by exact_mod_cast hla, by exact_mod_cast hau⟩, id⟩ ⟨⟨by exact_mod_cast hlb, by exact_mod_cast hbu⟩, id⟩
-    (by simp)
+    hV hU hS hU0 hS0 Af Bf (psOfQ c cert) g hgc hch (a := a) (b := b) ⟨ha, id⟩ ⟨hb, id⟩ (by simp)
+
+/-- **R2Q-I (the definite integral, checked, over `ℚ(√−d)`).** If `integrateExpr e` answers `integral` with
+certificate `c` and the Rioboo certificate over `ℚ(√−d)` is accepted for `a`, `b`, then `∫_a^b realValAt · e` is the
+real form with Rioboo's arguments `θ_α = −Σ arctan P(g t)` (`P` over `ℚ(√d)`, read in `ℝ[X]`), all read off the
+certificate: a closed form. -/
+theorem integrateExpr_definiteQ (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (cert : RiobooCertQ) (a b : ℚ)
+    (hk : checkRiobooQ e o.vals c cert a b = true) :
+    ∫ x in (a : ℝ)..b, realValAt x e =
+      realForm c (vFnQ cert (gFn e o.vals cert.gen)) (uFnQ c cert (gFn e o.vals cert.gen))
+          (sFnQ c cert (gFn e o.vals cert.gen)) (fun rs α x => -atanSum (psOfQ c cert rs α) (gFn e o.vals cert.gen x)) b -
+        realForm c (vFnQ cert (gFn e o.vals cert.gen)) (uFnQ c cert (gFn e o.vals cert.gen))
+          (sFnQ c cert (gFn e o.vals cert.gen)) (fun rs α x => -atanSum (psOfQ c cert rs α) (gFn e o.vals cert.gen x)) a := by
+  obtain ⟨hgen, hv, hll, hlog, hrl, hroot, ⟨hla, hau, hlb, hbu⟩, hJ⟩ := checkRiobooQ_spec hk
+  exact definiteQ_core e rc o h c hc hr cert hgen hv hll hlog hrl hroot isOpen_Ioo isPreconnected_Ioo
+    (fun t ht => hJ t ht.1.le ht.2.le) ⟨by exact_mod_cast hla, by exact_mod_cast hau⟩
+    ⟨by exact_mod_cast hlb, by exact_mod_cast hbu⟩
+
+/-! ## Part 4 (Q4): the whole-line certificate -/
+
+/-- **D-PW (certificate language).** A positivity witness on `ℝ`: `p = c + Σ wᵢ·sᵢ²` with `c > 0`, `wᵢ ≥ 0`. -/
+structure PosW where
+  c : ℚ
+  sq : List (ℚ × Poly ℚ)
+
+/-- **D-PC (checker).** The witness's identity and signs. -/
+def checkPos (p : Poly ℚ) (w : PosW) : Bool :=
+  decide (0 < w.c) && w.sq.all (fun x => decide (0 ≤ x.1)) &&
+    decide (p = CompPoly.CPolynomial.C w.c + (w.sq.map fun x => CompPoly.CPolynomial.C x.1 * (x.2 * x.2)).sum)
+
+/-- **R2Q-P (soundness).** An accepted witness: `p > 0` on all of `ℝ`. -/
+theorem checkPos_sound {p : Poly ℚ} {w : PosW} (h : checkPos p w = true) (t : ℝ) : 0 < evalR p t := by
+  simp only [checkPos, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+  obtain ⟨⟨hc, hw⟩, hp⟩ := h
+  have hsplit : evalR p t = (w.c : ℝ) +
+      ((w.sq.map fun x => CompPoly.CPolynomial.C x.1 * (x.2 * x.2)).map fun q => evalR q t).sum := by
+    rw [hp, ← evalR_sum]; simp [evalR, toR_C]
+  rw [hsplit, List.map_map]
+  have hnn : 0 ≤ (w.sq.map ((fun q => evalR q t) ∘ fun x => CompPoly.CPolynomial.C x.1 * (x.2 * x.2))).sum :=
+    List.sum_nonneg fun y hy => by
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hy
+      simp only [Function.comp_apply, evalR_C_mul]
+      simp only [evalR, map_mul, Polynomial.eval_mul]
+      exact mul_nonneg (by exact_mod_cast hw x hx) (mul_self_nonneg _)
+  have : (0 : ℝ) < w.c := by exact_mod_cast hc
+  linarith
+
+/-- **D-NW (certificate language).** Nonvanishing on `ℝ`: a positivity witness for `p` or (`neg`) for `−p`. -/
+structure NzW where
+  neg : Bool
+  w : PosW
+
+def checkNz (p : Poly ℚ) (w : NzW) : Bool := checkPos (if w.neg then -p else p) w.w
+
+theorem checkNz_sound {p : Poly ℚ} {w : NzW} (h : checkNz p w = true) (t : ℝ) : evalR p t ≠ 0 := by
+  have := checkPos_sound h t
+  split_ifs at this
+  · simp only [evalR, map_neg, Polynomial.eval_neg] at this; simp only [evalR]; linarith
+  · exact this.ne'
+
+/-- **D-PO (checker).** An expression read as a polynomial in `x`: `x`, rationals, `+`, `·`, `−`, natural powers;
+`none` for anything else (inverses, `exp`, `log`, negative powers). -/
+def polyOf : Expr → Option (Poly ℚ)
+  | .x => some CompPoly.CPolynomial.X
+  | .rat q => some (CompPoly.CPolynomial.C q)
+  | .add a b => (polyOf a).bind fun p => (polyOf b).map fun q => p + q
+  | .mul a b => (polyOf a).bind fun p => (polyOf b).map fun q => p * q
+  | .neg a => (polyOf a).map fun p => -p
+  | .zpow a k => if 0 ≤ k then (polyOf a).map fun p => p ^ k.toNat else none
+  | .inv _ => none
+  | .exp _ => none
+  | .log _ => none
+
+theorem toR_X : toR CompPoly.CPolynomial.X = Polynomial.X := by
+  simp [toR, CompPoly.CPolynomial.ringEquiv_apply, CompPoly.CPolynomial.X_toPoly]
+
+/-- **R2Q-O (soundness of the reader).** -/
+theorem polyOf_sound : ∀ {a : Expr} {p : Poly ℚ}, polyOf a = some p → ∀ t, realValAt t a = evalR p t
+  | .x, p, h, t => by simp only [polyOf, Option.some.injEq] at h; subst h; simp [realValAt, evalR, toR_X]
+  | .rat q, p, h, t => by simp only [polyOf, Option.some.injEq] at h; subst h; simp [realValAt, evalR, toR_C]
+  | .add a b, p, h, t => by
+    simp only [polyOf, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨pa, ha, pb, hb, rfl⟩ := h
+    simp [realValAt, evalR, polyOf_sound ha t, polyOf_sound hb t]
+  | .mul a b, p, h, t => by
+    simp only [polyOf, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨pa, ha, pb, hb, rfl⟩ := h
+    simp [realValAt, evalR, polyOf_sound ha t, polyOf_sound hb t]
+  | .neg a, p, h, t => by
+    simp only [polyOf, Option.map_eq_some_iff] at h
+    obtain ⟨pa, ha, rfl⟩ := h
+    simp [realValAt, evalR, polyOf_sound ha t]
+  | .zpow a k, p, h, t => by
+    simp only [polyOf] at h
+    split_ifs at h with hk
+    obtain ⟨pa, ha, rfl⟩ := Option.map_eq_some_iff.1 h
+    rw [realValAt, polyOf_sound ha t]
+    simp only [evalR, map_pow, Polynomial.eval_pow]
+    rw [← zpow_natCast, Int.toNat_of_nonneg hk]
+  | .inv _, p, h, _ => by simp [polyOf] at h
+  | .exp _, p, h, _ => by simp [polyOf] at h
+  | .log _, p, h, _ => by simp [polyOf] at h
+
+/-- **D-CL (checker).** A condition of `e` on all of `ℝ`, by the reader and a witness: `nonzero` by `checkNz`,
+`logArg` by `checkPos`; `expArg` always holds. -/
+def checkCondL (cd : Expr.Cond) (w : NzW) : Bool :=
+  match cd with
+  | .nonzero a => match polyOf a with
+    | some p => checkNz p w
+    | none => false
+  | .logArg a => match polyOf a with
+    | some p => !w.neg && checkPos p w.w
+    | none => false
+  | .expArg _ => true
+
+theorem checkCondL_sound {cd : Expr.Cond} {w : NzW} (h : checkCondL cd w = true) (t : ℝ) : cd.RealHoldsAt t := by
+  cases cd with
+  | nonzero a =>
+    simp only [checkCondL] at h
+    split at h
+    · next p hp =>
+      show realValAt t a ≠ 0
+      rw [polyOf_sound hp t]; exact checkNz_sound h t
+    · cases h
+  | logArg a =>
+    simp only [checkCondL] at h
+    split at h
+    · next p hp =>
+      simp only [Bool.and_eq_true] at h
+      show 0 < realValAt t a
+      rw [polyOf_sound hp t]; exact checkPos_sound h.2 t
+    · cases h
+  | expArg a => trivial
+
+/-- **D-RCL (certificate language).** The whole-line certificate (generator `x`): the field parameter, `v`, the log
+arguments and the root sums' witnesses as in `RiobooCertQ`; a nonvanishing witness per listed polynomial; a witness
+per condition of `e`. -/
+structure RiobooCertQL where
+  d : ℚ
+  v : Poly ℚ × Poly ℚ
+  logs : List (Poly ℚ × Poly ℚ)
+  rootW : List RootWQ
+  nzW : List NzW
+  condW : List NzW
+
+/-- Its witnesses as an interval certificate with generator `x` (the interval fields unused). -/
+def RiobooCertQL.toQ (cert : RiobooCertQL) : RiobooCertQ := ⟨cert.d, none, cert.v, cert.logs, cert.rootW, 0, 0, [], 0⟩
+
+/-- **D-RKL (checker, trust base).** The witnesses, read at `x`, equal the run's elements; the roots and chains check;
+every listed polynomial and every condition of `e` holds on all of `ℝ` by its witness. -/
+def checkRiobooQL (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCertQL) :
+    Bool :=
+  let θ := Lvl.x n
+  let nz := nonzeroPolysQ cert.d cert.v cert.logs cert.rootW
+  decide (c.v = polyIn θ cert.v.1 / polyIn θ cert.v.2) &&
+  c.logs.length == cert.logs.length &&
+  (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyIn θ p.2.1 / polyIn θ p.2.2)) &&
+  c.roots.length == cert.rootW.length &&
+  (c.roots.zip cert.rootW).all (fun p => checkRootWQ cert.d θ p.1 p.2) &&
+  nz.length == cert.nzW.length && (nz.zip cert.nzW).all (fun p => checkNz p.1 p.2) &&
+  e.conditions.length == cert.condW.length && (e.conditions.zip cert.condW).all (fun p => checkCondL p.1 p.2)
+
+/-- A list check on a zip of equal lengths covers every member of the first list. -/
+theorem zip_all_left {α β : Type*} {l : List α} {l' : List β} (hl : l.length = l'.length) {P : α → β → Prop}
+    (h : ∀ p ∈ l.zip l', P p.1 p.2) : ∀ x ∈ l, ∃ y, P x y := by
+  intro x hx
+  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx
+  exact ⟨l'[i]'(hl ▸ hi), h (l[i], l'[i]'(hl ▸ hi)) (List.mem_iff_getElem.2 ⟨i, by simp [hi, hl ▸ hi], by simp⟩)⟩
+
+/-- **R2Q-L (the whole line, checked).** If `integrateExpr e` answers `integral` and the whole-line certificate is
+accepted, then `e`'s conditions hold on all of `ℝ`, and the real form `H` read off the certificate (Rioboo's
+arguments `−Σ arctan P(t)`, `P` over `ℚ(√d)`) is an antiderivative of `realValAt · e` on all of `ℝ`: every
+`∫_a^b` is `H b − H a`. -/
+theorem integrateExpr_lineQ (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (cert : RiobooCertQL)
+    (hk : checkRiobooQL e c cert = true) :
+    let H := realForm c (vFnQ cert.toQ id) (uFnQ c cert.toQ id) (sFnQ c cert.toQ id)
+      (fun rs α x => -atanSum (psOfQ c cert.toQ rs α) x)
+    (∀ t : ℝ, ∀ cd ∈ e.conditions, cd.RealHoldsAt t) ∧ (∀ a b : ℝ, ∫ x in a..b, realValAt x e = H b - H a) ∧
+      ∀ t : ℝ, HasDerivAt H (realValAt t e) t := by
+  intro H
+  simp only [checkRiobooQL, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true] at hk
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨hv, hll⟩, hlog⟩, hrl⟩, hroot⟩, hnl⟩, hnz⟩, hcl⟩, hcw⟩ := hk
+  have hcond : ∀ t : ℝ, ∀ cd ∈ e.conditions, cd.RealHoldsAt t := fun t cd hcd => by
+    obtain ⟨w, hw⟩ := zip_all_left hcl (P := fun cd w => checkCondL cd w = true) hcw cd hcd
+    exact checkCondL_sound hw t
+  have hnzL : ∀ t : ℝ, ∀ q ∈ nonzeroPolysQ cert.d cert.v cert.logs cert.rootW, evalR q t ≠ 0 := fun t q hq => by
+    obtain ⟨w, hw⟩ := zip_all_left hnl (P := fun q w => checkNz q w = true) hnz q hq
+    exact checkNz_sound hw t
+  have hg : gFn e o.vals cert.toQ.gen = id := funext fun t => rfl
+  have hI : ∀ a b : ℝ, ∫ x in a..b, realValAt x e = H b - H a := by
+    intro a b
+    have := definiteQ_core e rc o h c hc hr cert.toQ rfl hv hll hlog hrl hroot isOpen_univ isPreconnected_univ
+      (fun t _ => ⟨fun q hq => hnzL t q hq, hcond t, fun cd hcd => by simp [genExpr, RiobooCertQL.toQ, Expr.post, Expr.ins,
+        Expr.conditions, Expr.subterms] at hcd⟩) (Set.mem_univ a) (Set.mem_univ b)
+    rw [hg] at this
+    exact this
+  refine ⟨hcond, hI, fun t => ?_⟩
+  have hgc : Continuous fun x => realValAt x e :=
+    continuousOn_univ.1 (integrand_continuousOn e isOpen_univ fun s _ => hcond s)
+  have hd : HasDerivAt (fun u => H 0 + ∫ x in (0 : ℝ)..u, realValAt x e) (realValAt t e) t :=
+    (intervalIntegral.integral_hasDerivAt_right (hgc.intervalIntegrable _ _)
+      (hgc.aestronglyMeasurable.stronglyMeasurableAtFilter) hgc.continuousAt).const_add _
+  refine hd.congr_of_eventuallyEq (Eventually.of_forall fun u => ?_)
+  simp only [hI 0 u]; ring
 
 end Risch.Analytic.A6r
