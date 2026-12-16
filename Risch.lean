@@ -781,6 +781,7 @@ import Risch.GC.C5c.RiemannRev
 import Risch.GC.C5c.RiemannCost
 import Risch.GC.C5c.RiemannDiv
 import Risch.GC.C5c.RiemannDivOf
+import Risch.GC.C5c.RiemannIneq
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
