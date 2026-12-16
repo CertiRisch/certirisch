@@ -856,7 +856,8 @@ output levels, amendment 5, the gloss test; branch `adr70-u1`, not yet merged): 
 | `:as sympy`, `:as mathematica`, `:as latex`, `--format=…` | post-launch | 250–420 |
 | `:copy` (OSC 52) | post-launch | 80–130 |
 | Tab completion | post-launch | 30–60 |
-| U10: SymPy bridge | post-launch | Python 300–500 |
+| U10 minimal SymPy bridge: `certirisch.integrate(expr, var)` (§18) | launch (the lead, 2026-12-16) | Python 250–450, Lean 40–80 |
+| U10 later: inside SymPy's `integrate()`, and certifying SymPy's `NonElementaryIntegral` results (§18) | post-launch | Python 150–300 |
 | U11: inverse trig and `abs` as input | post-launch | 300–600 |
 | The waiting animation (§16.1) | tabled, post-launch | unsized |
 | The prompt_toolkit REPL over a `serve` mode | post-launch option, not planned | not sized |
@@ -867,11 +868,13 @@ output levels, amendment 5, the gloss test; branch `adr70-u1`, not yet merged): 
 | | Lean lines | of which built | still to build |
 |---|---|---|---|
 | Launch total (with `:tutorial`) | **≈ 5,760–9,610** | 1,683 | ≈ 4,100–7,900 |
+| Launch total with U10's minimal bridge (the lead, 2026-12-16) | **≈ 5,800–9,690** | ≈ 3,060 (U1, U2, U2r) | ≈ 2,800–6,700 |
 
-On top of the Lean lines, launch also needs 400–800 lines of Python for the producers, UP's 450–900 lines
+On top of the Lean lines, launch also needs 400–800 lines of Python for the producers, 250–450 for U10's minimal
+bridge (§18), UP's 450–900 lines
 (scripts, YAML, Python), the tutorial, and the UT sessions. **Confirmed by the lead (2026-12-15):** `:tutorial`
 and UP are launch-critical. Launch means `pipx install certirisch` lands at the `∫` prompt. **Post-launch total:**
-≈ 660–1,210 Lean lines plus Python 300–500, plus the waiting animation and the prompt_toolkit option, unsized.
+≈ 660–1,210 Lean lines plus Python 150–300 (U10's later part), plus the waiting animation and the prompt_toolkit option, unsized.
 
 ### 16.1 The waiting animation (tabled, post-launch, unsized; the lead, 2026-12-15)
 
@@ -985,3 +988,48 @@ The others peak at 0.8–3.6 GB.
 **The lead's decisions (2026-12-16):** UT runs now from this branch (a fresh session given only the tutorial and
 the tool); its fixes fold into U2r, which then gates alone or with M-B, whichever is ready first. §13.1's
 "x ≠ −1" is confirmed.
+
+## 18. Amendment 8: a minimal SymPy bridge at launch (the lead, 2026-12-16)
+
+U10 is split. Its **minimal part moves to launch**, in the same pip package as the binary (UP). The rest stays
+post-launch.
+
+**At launch: `certirisch.integrate(expr, var)`**, a Python function. It returns an object with:
+- **the answer as a SymPy expression**, or `None` when there is none;
+- **the verdict**: `integral`, `notElementary`, or not answered with its reason;
+- **the conditions**: the "Holds for" sentence, and the conditions as data;
+- **the readings**: the theorems and their claims, as in the JSON.
+
+How it works:
+- **Exact, node-by-node translation both ways, with no simplification.**
+  - SymPy to the tool: `Add`, `Mul`, `Pow`, `exp`, `log`, `Rational`/`Integer`, `Symbol` and the hyperbolic
+    functions map one node to one node into the tool's syntax. Any other node is refused by name, before the
+    binary runs.
+  - The tool to SymPy: the binary's JSON gains an expression tree for the parsed input and for the answer
+    (Lean 40–80 lines). Python builds the SymPy nodes from the tree with `evaluate=False`. No strings are parsed
+    and nothing is simplified.
+- **The echo.** The parsed input comes back as a SymPy expression next to the answer, so the caller sees what
+  was integrated.
+- **The numerical check, with refusal on disagreement.** At seeded real points where the conditions hold:
+  - the echoed input must agree with the caller's `expr`;
+  - the derivative of the returned SymPy answer (SymPy's `diff`, evaluated numerically, not simplified) must
+    agree with `expr`.
+
+  Both use relative 1e-12 with an absolute floor. On any disagreement the function refuses: no answer, and a
+  reason naming the failed check. This guards the translation, not the mathematics, which the Lean theorems
+  cover.
+- **Tests:**
+  - round trips on the tutorial's examples and on the corpus;
+  - negative controls: a deliberately mistranslated node (`sqrt(x**2)` read as `x`) and a corrupted answer
+    tree, each refused by the numerical check;
+  - an evaluated SymPy input is accepted only through its tree, never through `str()`.
+- **Size:** Python 250–450 lines (translation 120–200, the API and result object 60–100, the numerical check
+  50–80, plus tests), and Lean 40–80 (the JSON trees).
+
+**Post-launch:**
+- integration with SymPy's own `integrate()`, e.g. as an optional backend or a cross-check;
+- certifying SymPy's `NonElementaryIntegral` results: when SymPy's risch module says "not elementary", run the
+  tool and attach the Lean-checked verdict, or report disagreement.
+
+Python 150–300 lines, to be sized when taken up.
+
