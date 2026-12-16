@@ -1366,6 +1366,7 @@ import Risch.Analytic.RiobooHalfQ
 import Risch.Analytic.RiobooProduceH
 import Risch.Analytic.RiobooBoundedQ
 import Risch.Analytic.TrigCellQ
+import Risch.Analytic.RiobooProduceB
 import Risch.Analytic.RiobooCheckK
 import Risch.Analytic.RiobooProduceK
 import Risch.Analytic.Coverage2b

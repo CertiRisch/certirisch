@@ -28,6 +28,10 @@ Stage R2-Q (§20, signed off §20.6) adds pins of its checkers' definitions (`qm
 `checkRiobooQL`), copies of its soundness lemmas and of R2Q-I, R2Q-L, R2Q-T, 10 controls, and path pins on
 `Test/Adr69R2Q.lean` (its `#guard`s) and `path_floor_checked`.
 
+Stage U4 (§25, signed off §25.8) adds pins of R2-B's checker bodies (`moebP`, `checkPosB`, `checkNzB`,
+`checkCondB`, `RiobooCertQB.toQ`, `checkRiobooQB`), copies of `evalR_moebP`, the soundness lemmas, R2Q-B, T-I
+(three certificate kinds) and T-X, 5 controls, and path pins on `Test/Adr69U4.lean`.
+
 Stage R2-K (§23.3, signed off §23.7) adds pins of its checkers' bodies (the field layer `smul`, `kmul`,
 `kpow`, `kEval`, `nonSq`, `toS`, `toCK`; `checkRootsK`, `partAK`, `partBK`, `checkRootWK`, `nonzeroPolysK`; the
 certificates' projections and `checkRiobooK`/`KL`/`KH`), copies of `toCK_injective`, R2K-R, `svalK_ne_zero` and
@@ -298,6 +302,17 @@ PERTURB = [
      ['(gFn e o.vals cert.gen x)) b -\n', '(gFn e o.vals cert.gen x)) a :=\n'],
      ['(gFn e o.vals cert.gen x)) a -\n', '(gFn e o.vals cert.gen x)) b :=\n'], 'a false statement'),
     ('toCK_injective with h implicit', 'toCK_injective', '(h : nonSq d = true)', '{h : nonSq d = true}', 'a binder change'),
+    ('checkPosB pin without b₁ < b₂ (accepts the forgery b₁ = b₂ of Test/Adr69U4.lean)', None,
+     '      decide (b1 < b2) && checkPosH (moebP p b1 b2) 0 true w) := rfl',
+     '      checkPosH (moebP p b1 b2) 0 true w) := rfl', 'a different body'),
+    ('moebP pin with (1 + u)^k in place of (1 + u)^{deg p − k}', None,
+     '        (CompPoly.CPolynomial.C 1 + CompPoly.CPolynomial.X) ^ (p.natDegree - k)).sum) := rfl',
+     '        (CompPoly.CPolynomial.C 1 + CompPoly.CPolynomial.X) ^ k).sum) := rfl', 'a different body'),
+    ('T-I (whole-line certificate) without the chart-point hypothesis (false: 1/(2 + cos x) with the flagship certificate certCos on (0, 2π): H(tan(x/2)) jumps by −2π/√3 at π)',
+     'trig_cell_lineQ', '\n    (hcos : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0)', '', 'a false statement'),
+    ('T-X with Lm subtracted on the left (false: 1/(2 + cos x), whose Lp − Lm = 2π/√3 ≠ 0, makes F discontinuous at the chart point)',
+     'trig_chart_cross', "Hp (Real.tan (p.q * x / 2)) - Lp", "Hp (Real.tan (p.q * x / 2)) - Lm", 'a false statement'),
+    ('checkPosB_sound with w explicit', 'checkPosB_sound', '{w : PosWH}', '(w : PosWH)', 'a binder change'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem riobooChain_exists :', 'theorem  riobooChain_exists :')]
@@ -331,6 +346,7 @@ PATHS += [('Test/Adr69R2H.lean', s) for s in ["#guard decide (shiftP pF2' 1 true
 PATHS += [('Test/Adr69R2K.lean', s) for s in ['#guard (prodKL e4).isSome', '#guard (prodKL eC).isSome', '#guard match prodKL e4 with | some cert => cert.d == 2 && chkKL e4 cert | none => false', '#guard checkRootsK 2 R8 [((0, 1/4), (0, 0)), ((0, -1/4), (0, 0))]', '#guard !checkRootsK 3 R8 [((0, 1/4), (0, 0)), ((0, -1/4), (0, 0))]', '#guard decide rtsK1.Nodup && rtsK1.length == R12.natDegree &&', '#guard !checkRootsK 4 R12 rtsK1', '#guard !nonSq 4', '#guard rtsK2.all (fun u => kEval (-1/8) R8 u == ((0, 0), (0, 0)))', '#guard !checkRootsK (-1/8) R8 rtsK2', '#guard !checkRootsK 0 R8 [((0, 0), (0, 0)), ((1, 0), (0, 0))]', '#guard !checkRootsK 2 R8 [((0, 1/4), (0, 0)), ((0, 1/4), (0, 0))]', '#guard match prodKL e4 with | some cert => !chkKL e4 { cert with d := 4 } | none => false', "#guard qnorm 2 (X', c' (-1)) == X' * X' - c' 2", "#guard !checkNzH (qnorm 2 (X', c' (-1))) 0 false ⟨false, ⟨0, ⟨1, []⟩, []⟩⟩", "#guard !checkNzH (qnorm 2 (X', c' (-1))) 0 false ⟨true, ⟨0, ⟨1, []⟩, []⟩⟩", 'theorem im_zero_real (d : ℚ) (a : ℚ × ℚ) : (toCK d (a, (0, 0))).im = 0 :=', 'theorem two_inj : Function.Injective (toCK 2) :=']]
 PATHS += [('Test/Adr69R2K.lean', s) for s in ['#guard chkK e81 certK81 (-1) 1', '#guard !chkK e81 { certK81 with d := 1 } (-1) 1']]
 PATHS += [('Test/Adr69R2K.lean', s) for s in ['#guard !checkRootsK 2 R8 [((0, 1/4), (0, 0))]', '#guard !chkK e81 { certK81 with rootW := [{ rwK81 with chains := [.div (X\', 0), .div (X\', 0)] }] } (-1) 1']]
+PATHS += [('Test/Adr69U4.lean', s) for s in ["#guard (prodQB (etOf' eTan) (-1) 1).isSome", "#guard (prodQH (etOf' eTan) 1 true).isSome && (prodQH (etOf' eTan) (-1) false).isSome", "#guard (prodQB (etOf' eSec) (-1) 1).isSome", "#guard (prodQH (etOf' eSec) 1 true).isSome && (prodQH (etOf' eSec) (-1) false).isSome", "#guard (prodQH (etOf' eS1) (-1) true).isSome && (prodQH (etOf' eS1) (-1) false).isSome", "#guard (prodQB (etOf' eTan) (-2) 1).isNone", "#guard (prodQH (etOf' eTan) 0 true).isNone", "#guard checkPosH (moebP (c' 1) 1 1) 0 true w1", "#guard !checkPosB (c' 1) 1 1 w1", "#guard checkPosB (c' 1) 0 1 w1", "#guard decide (moebP (X' - c' (1/2)) 0 1 =", "#guard !checkPosB (X' - c' (1/2)) 0 1 wZ", "#guard checkPosB X' 0 1 ⟨1, ⟨1, []⟩, []⟩", "#guard !checkPosB X' 0 1 ⟨0, ⟨1, []⟩, []⟩", 'theorem path_tan_cell (pr : Producers) (pr2 : Producers2) (p : TrigProblem) (hp : toTrig eTan = some p)\n    (hq1 : p.q = 1) (rc : RepCert) (o : RepOut) (h : repOf p.et rc = .ok o)\n    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)\n    (hr : routeExpr3 pr pr2 p.et = .base (.base (.direct (.ran rc o h (.integral c hc)))))\n    (ho : o.n = 0) (cert : RiobooCertQB) (hkc : checkRiobooQB p.et c cert = true)\n    (hb1 : cert.b1 = -1) (hb2 : cert.b2 = 1) :\n    let H :=']]
 FILES = sorted({f for f, _ in PATHS})
 
 
