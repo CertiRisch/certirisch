@@ -5140,3 +5140,37 @@ Krull's intersection theorem and minimal primes. It is exact, needs no degrees, 
 **Re-estimate of C5c-3.** Built so far: 1,185 lines. Remaining, S1–S10: 1,610–2,850. **Total: 2,800–4,000**, inside
 §19.12's 2,000–4,000 estimate and under the 5,200 stop rule. If the fallback replaces S3–S5, the total is about
 2,900–4,000.
+
+### 19.25 C5c-3 progress: L3 proved; S9 is a decision (2026-12-16, for the lead)
+
+**Built on `adr65-c5c2`, no `sorry`, axioms `propext`, `Classical.choice`, `Quot.sound`; full `lake build` green.**
+
+| id | Lean | file |
+|---|---|---|
+| S5 | `deg_redPlace_le`: `deg redPlace P ≤ deg P` for every place; parts (c) `red_mem_LSpace` (both charts), (d) elements of `redIdeal`/`redIdealInf` from polynomials, (e) `tight_le` (tightness below `div g + d·x_∞`), witness `exists_witness` | `RedS5c`, `RedS5d`, `RedTight`, `RedS5thm` |
+| S6 | `redDiv_xInf`: `redDiv x_∞ = x̄_∞`; `redDiv` additive (`redDivHom`), `deg_redDiv_le` | `RedS6` |
+| S7 | `redDiv_divOf_LamF`: `redDiv(div a) = div ā` for `a = Σ uⱼwⱼ`, `p`-integral, `ā ≠ 0` | `RedS7` |
+| S8 | **L3 `redDiv_principal`**: `PrincipalRel C D 0 φ → ∃ φ̄, PrincipalRel C̄ (redDiv D) 0 φ̄` (`exists_primitive_scale`, `exists_LamF`) | `RedS8` |
+| flatness | `deg_redPlace_eq`: `deg redPlace P = deg P` (S7's corollary, via S5 termwise) | `RedS10` |
+| S10 | `redPlace_eq_single` (degree 1 ⇒ one place); `redPlace_rational`: a degree-1 finite `A` with `x_A ∈ ℤ_(p)` reduces to one finite place `w̄` with `x̄ − x̄_A ∈ w̄` | `RedS10` |
+
+S10 is proved by degrees (flatness), not by the generators `m̄_A` of review L-2; identifying `w̄` by the `w̄ᵢ − w̄ᵢ(A)` as
+well can be added when L4 fixes how it reads `Ā`.
+
+**Size.** C5c-3 is 4,271 lines (`Red*.lean`, `ZqPID.lean`), against §19.24's 2,800–4,000 and the 5,200 stop rule.
+
+**S9 (review M-1) is the open item, and costs more than its 150–300 estimate.** Per place `P` of `E`, L5 needs
+(a) `p ∤ lc(μ̃_P)` and (b) every root of `μ̄_P` is `x̄_A`. Flatness and S10 give `redPlace P = deg P · Ā` for `P` in
+`E`'s support, but not (a)/(b): the degree identities (S7 on `μ̃_P`) are sums over **all** places over `μ_P`, and
+`P`'s conjugates in the fibre need not be in `E`. So the per-place lying-over argument is needed after all, and it
+needs: `M = Λ/(Λ ∩ P)` as a ring integral over `ℤ_(p)[x]/(μ̃_P)` (and the chart-at-infinity copy); a descent from
+`𝔽̄_p` to `𝔽_p` (`1 ∈ redIdeal P + (π̄)` over `𝔽̄_p` ⇒ a relation over `𝔽_p`, by independence of the `w̄ᵢ`, as S3's
+`linearIndependent_extend`); and `Ideal.exists_ideal_over_prime_of_isIntegral`. For (b), each irreducible factor `π̄`
+of `μ̄_P` over `𝔽_p` gives a place `w̄ ⊇ redIdeal P + (π̄)`, which must be `Ā`, so `π̄ = X − x̄_A` (`x̄_A ∈ 𝔽_p`).
+Re-estimate: **450–800 lines**, total 4,700–5,100, close to the stop rule.
+
+**Options.**
+- (i) Build S9 now, in C5c-3.
+- (ii) **Recommended:** close C5c-3 at L3 + flatness + S10, and move S9 to C5c-5, next to L5. §19.12 lists C5c-3 as
+  "`redDiv` and its bridge lemma, L3", and (a)/(b) are best stated against L5's `normCoord`/`CheckI` once those are
+  fixed. C5c-3's budget then ends at about 4,300 lines, and C5c-5's estimate grows by S9's 450–800.
