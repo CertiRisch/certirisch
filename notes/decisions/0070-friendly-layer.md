@@ -284,3 +284,24 @@ and before the release (M-D).
 | UT | sessions, not lines |
 
 The release total becomes **≈ 4,690–7,910** Lean lines plus 400–800 Python.
+
+**§9.1 Every output explains itself (the lead, 2026-12-15).**
+
+Anything non-obvious in an answer gets a **one-line plain-language explanation inline** in the default output, so
+that the user never needs the docs or the source to understand why the answer looks as it does. Examples:
+- `log|x|` against `log x`;
+- floor and period terms;
+- "not elementary";
+- sums over the roots of a polynomial that cannot be solved in radicals;
+- parameter exceptions;
+- excluded points;
+- out-of-scope verdicts.
+
+**Jargon** (towers, certificates, root sums, realizations, routes, readings) appears **only** behind `--details` and
+`--json`.
+
+The tool keeps one table of these explanations (`Tool/Explain.lean`): one entry per kind of non-obvious feature.
+Each entry has a test that a run showing the feature prints the line.
+
+**UT's pass criterion:** the newcomer reports no "why does it say that?" moments. Each such moment found is a
+missing or unclear explanation line, and it is fixed before the stage passes.
