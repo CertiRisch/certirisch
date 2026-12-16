@@ -1162,3 +1162,18 @@ entry.
   together is ADR 0065's stage C7: an expression → plane model translation with a checked birational map
   (ADR 0065 §7's staged plan, row C7, and §5, "The front end's theorem") (the lead, 2026-12-14).
 - **Found by:** the `x^c` scoping (ADR 0051's 2026-12-14 update); entry added at the lead's request (2026-12-14).
+
+## 49. A Field-only copy of `Risch/GC/K/Series.lean`'s series section for G2's `@[csimp]`
+
+- **What:** `Risch/AlgC/M4/P6/ApproxF.lean` (namespace `Risch.AlgC.M4.P6.AF`, about 310 lines) copies the series
+  section of `Risch/GC/K/Series.lean` (`ev`, `Kμ`, `Approx`, `ZApprox`, the approximation lemmas, `zapprox_G`) with
+  unchanged proofs, over `[Field K] [DecidableEq K]` alone. It exists for ADR 0065 amendment D's G2,
+  `Risch.AlgC.M4.P6.ysP_eq_ysPF` (`PlaceProdP.lean`).
+- **Why it is debt:** every declaration in `Series.lean` carries that file's section instance `[PerfectField K]`
+  (since C5c-1, replacing `[CharZero K]`), which the series proofs do not use. A `@[csimp]` lemma must hold over every
+  field `ysP` accepts, so G2 cannot use them. The lead's instruction for G2 was to use the generalized lemmas after
+  C5c-1, falling back to local copies, not edits to GC/K, if C5c-1 did not cover them; it covers perfect fields only.
+- **Suggested fix:** the general-curves session (owner of `Risch/GC/K/`) drops `[PerfectField K]` from the series
+  section (`omit [PerfectField K] in`, or a section of its own); then delete `ApproxF.lean` and point G2's proofs at
+  `Risch.GC.K`'s lemmas (a rename: `AF.ev` → `ev`, etc.).
+- **Found by:** ADR 0065 amendment D's G2 build (2026-12-15, `notes/decisions/0065-amendment-D-places.md` §10).
