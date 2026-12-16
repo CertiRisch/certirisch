@@ -324,10 +324,21 @@ interactive loop:
   | `:json` | toggles JSON output |
   | `:quit` (also `:q`, end of input) | leaves the loop |
 
-- **History.** `:history` lists the session's inputs, and `!n` re-runs input `n` (`!!` the last one). Lean's
-  standard library has no line editor. Arrow-key recall and editing would need either a raw-terminal line editor
-  in `Tool/` (+150–250 lines) or `rlwrap certirisch`, which `:help` mentions. This plan builds `:history` and `!n`;
-  the line editor waits for the lead's choice.
+- **History.** `:history` lists the session's inputs, and `!n` re-runs input `n` (`!!` the last one).
+- **Line editing** (the lead, 2026-12-15): **linenoise** (BSD 2-clause, one C file), vendored under
+  `Tool/c/linenoise/` with its licence notice kept verbatim. It is compiled through a Lake `extern_lib` and called
+  through Lean's FFI (a small C shim plus `@[extern]` declarations). It gives arrow-key recall, editing and an
+  in-session history.
+  - **Not GNU Readline:** it is GPL v3, and would force the tool's licence.
+  - The README's licence section lists linenoise beside the other third-party material.
+  - The docs mention `rlwrap certirisch` as an alternative.
+  - When standard input is not a terminal (scripted sessions, tests), the loop reads plain lines, with no
+    linenoise.
+- **Unicode prompt check.** Upstream linenoise measures the prompt's width in bytes, so `∫ ` (3 + 1 bytes, 2
+  columns) may misplace the cursor when a line is redrawn. U2r checks this in a terminal (`script`/`tmux`),
+  editing a line longer than the terminal width and moving the cursor. If it is wrong, U2r either uses a
+  UTF-8-aware BSD-licensed variant (recorded with its licence) or falls back to the ASCII prompt `int> ` under
+  linenoise. The result goes in the build log.
 - **Errors.** A malformed line prints the friendly error and the loop continues. No input ends the loop except
   `:quit` or end of input.
 - **Startup.** One process serves every query, so the executable's startup is paid once. Measured at U2r: the
@@ -337,4 +348,6 @@ interactive loop:
 **Tests:** scripted sessions fed on standard input: each command, `!n`, a malformed line followed by a good one, the
 ASCII prompt, and end of input.
 
-**Size:** the release total becomes **≈ 4,840–8,210** Lean lines plus 400–800 Python.
+**Size:** U2r is 150–300 Lean lines plus the linenoise glue (C shim, `@[extern]` declarations, the `extern_lib`
+target: +80–150). The release total becomes **≈ 4,920–8,360** Lean lines, plus 400–800 Python and the vendored
+linenoise. The `extern_lib` entry is a `lakefile.toml` change, made as the lead directed (2026-12-15).
