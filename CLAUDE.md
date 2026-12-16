@@ -702,6 +702,19 @@ review, and include the results in the ADR:
    hypotheses, not only against the run: a statement may assume fewer
    checks than the run performs (ADR 0032's GI-S6 omitted `checkHerm`
    and was false; found by its review, H-1; lead, 2026-11-15).
+   **Two standing probes** (lead, 2026-12-16), run on every new
+   statement, each backed by a machine-checked instance:
+   - **degenerate sizes:** `n = 1`, empty lists, more requested than
+     available (`d > g`), zero rows or columns, and list lengths that
+     disagree with the sizes the statement names;
+   - **trivial witnesses:** a checker, prime, oracle or certificate
+     that rejects everything, and one that accepts everything. A
+     structure such as `DegOnePrime` whose fields mean nothing without
+     a `Realizes`-style hypothesis must carry that hypothesis.
+   Why: ADR 0065 C5c-5's L8-P was signed off without `δ.length = n`
+   (false at `n = 1`, `δ = [0, 2]`: no rows but `g = 1`) and without
+   `R.Realizes σ` (false for a prime whose `isInt` rejects everything);
+   both were found at build (§19.32; `Test/Adr65C5c5.lean`).
 3. **Honest-input controls.** For every "no" or reject exit, a test
    with an ordinary or solvable input showing it is *not* rejected
    (e.g. `Dy = −1/x²` must not reach reject).
