@@ -1,4 +1,4 @@
-import Tool.Syntax
+import Tool.Run
 import Lean.Data.Json
 
 /-!
@@ -144,5 +144,33 @@ def exact (s : String) : String := match read s with | .ok l => printExpr l.expr
 #guard (read "cos(x)").toOption.isNone
 #guard (read "x^n").toOption.isNone
 #guard (read "x +* 2").toOption.isNone
+
+
+/-! ## The Unicode display reads back (the lead, 2026-12-16)
+
+Everything the default display prints must parse: superscripts (`x²`, `x⁻¹`), `·`, `−`, `√`, `π`, a leading `∫` and
+a trailing `dx`. For each pseudo-random `Expr` and each corpus answer, the Unicode form of the familiar print parses
+to the same expression as its ASCII form. **Negative control:** a changed superscript parses to a different one. -/
+
+def uniAgrees (ascii : String) : Bool :=
+  match read ascii, read (Risch.Tool.Display.uniMath ascii) with
+  | .ok a, .ok b => a.expr == b.expr
+  | .error _, .error _ => true
+  | _, _ => false
+
+#guard (randomExprs 3000).all fun e => uniAgrees (printFamiliar e)
+#guard ["x*exp(x)", "1/(x^2 - 1)", "log(x)/x", "t^2 dt", "x^(-2)*sqrt(x)", "(x - 1)*exp(x)", "-3*x^2*exp(x)",
+  "exp(x)/(x + 1)", "(1/3)*t^3", "1/(x*log(x))", "x^2*log(x)^3"].all fun s =>
+  match read s with | .ok l => uniAgrees (printFamiliar l.expr) | .error _ => false
+-- answers: the displayed antiderivative, where it has no |…|, arctan or Σ (those are not input yet)
+#guard ["x*exp(x)", "log(x)/x", "x^2*exp(x)", "exp(x)/(1 + exp(x))*0 + x^3", "log(x)^2"].all fun s =>
+  match (run s).display with
+  | some d => (d.splitOn "|").length == 1 && uniAgrees d
+  | none => false
+#guard (read "∫ x²·exp(x) dx").toOption.map (·.expr) == (read "x^2*exp(x)").toOption.map (·.expr)
+#guard (read "x⁻¹ − 2x³").toOption.map (·.expr) == (read "x^(-1) - 2*x^3").toOption.map (·.expr)
+-- control
+#guard (read "x³").toOption.map (·.expr) != (read "x^2").toOption.map (·.expr)
+
 
 end Risch.Tool.TestRoundTrip

@@ -82,6 +82,29 @@ root = "Scripts.ConstRun"
 name = "CertiRischTool"
 roots = ["Tool"]
 globs = ["Tool.+"]
+# U2r: the files the tool embeds with `include_str`. Listed as inputs so that a change to one rebuilds the module
+# that embeds it (Lake does not track `include_str` by itself; checked 2026-12-16 with a control).
+needs = ["coverage_json", "tutorial_md", "banner_halfblock", "banner_png", "banner_sixel"]
+
+[[input_file]]
+name = "coverage_json"
+path = "coverage.json"
+
+[[input_file]]
+name = "tutorial_md"
+path = "docs/tutorial.md"
+
+[[input_file]]
+name = "banner_halfblock"
+path = "Tool/assets/banner-halfblock.txt"
+
+[[input_file]]
+name = "banner_png"
+path = "Tool/assets/banner-png.b64"
+
+[[input_file]]
+name = "banner_sixel"
+path = "Tool/assets/banner.sixel"
 
 [[lean_exe]]
 name = "certirisch"

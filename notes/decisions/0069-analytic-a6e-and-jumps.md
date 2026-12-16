@@ -1679,3 +1679,321 @@ producer `RiobooProduceQ.lean` is outside the trust base (its output is re-check
 **Watch item.** `Test/Kernel/Adr66Trig.lean` (which holds `path_floor_checked`) measured 74.8 s and 10.3 GB
 against its budget of 300 s and 12,000 MB. Memory is the tight side (about 86% of budget). If a later change
 pushes it near the limit, split `path_floor_checked` into its own kernel file rather than raising the budget.
+
+**Measurements and decision (lead, 2026-12-16).** At the R2-Q gate (merge `9792ac94`, record `709f03a3`), the CI
+container measured `Test/Kernel/Adr66Trig.lean` at 86.2 s and 11,125 MB, which is 93% of its 12,000 MB budget. The
+lead asked for `path_floor_checked` to be split into its own kernel file. Measured with `lake env lean` on a quiet
+machine (2026-12-16):
+
+| file | time | peak |
+|---|---|---|
+| imports alone (`TrigCross`, `FloorForm`, `RiobooTrigQ`) | 2.1 s | 4.98 GB |
+| main's `Adr66Trig.lean` (two kernel runs of the route) | 65.8 s | 10.29 GB |
+| split: `Adr66Trig.lean` without the R2-Q section | 33.5 s | 10.13 GB |
+| split: new `Adr69TrigQ.lean` | 33.3 s | 10.18 GB |
+| `Adr66Trig.lean` with `period_valQ` (this change) | 66.9 s | 10.30 GB |
+
+The peak is the imports (about 5.0 GB) plus one kernel run of the route (about 5 GB). A second run in the same file
+adds about 0.1 GB, so splitting does not reduce the peak. The CI container adds about 1 GB (11,125 MB at the gate
+against 10.3 GB outside it).
+
+The lead's decision (2026-12-16) was option (c): raise the budget to 13,000 MB (`scripts/run_tests.py`, signed off)
+and drop the split. The split's branch `adr69-trig-split` (`2f34290a`) is not merged.
+
+The split contributed `period_valQ`, which is kept in `Adr66Trig.lean` because it does not raise the peak (10.30 GB
+against 10.30 GB). It computes R2Q-T's `π·Σ Im α·Σ oddSign` as `2π/√3` from `certCos`'s own roots and chains for any
+answer the whole-line checker accepts. `path_floor_checked` now takes its value from `period_valQ` and no longer from
+`path_floor_period`. The certificate is the same, with its root witnesses named `rwCos`.
+
+
+## 22. A6d-2: interval meaning for the trig route's routed answers (draft for sign-off, 2026-12-16)
+
+The lead's request (2026-12-16): "Next: A6d-2 (interval meaning for the trig route's 83 routed answers), then
+A6e-2 (G0); draft A6d-2 for sign-off." This section is the draft. Nothing is built.
+
+### 22.1 Scope, and what the corpus says
+
+The 83 routed answers (`corpus/ROUTE_NORM_RESULTS.md`, ADR 0024 N4) are:
+- 5 `base base g0 integral`;
+- 30 `norm hyp integral`;
+- 11 `norm hypB integralLog`;
+- 37 `norm hypK integralLogK`.
+
+**G0's 5 wait for A6e-2.** A6e-1 has no G0 statement. A6d-2 states G0 in A6e-2's ADR, in the shape of §22.4, at about
+100–200 lines more. The rest of this section covers the 78 normalized Hyp-family answers: `routeExpr3`'s
+`.hyp`/`.hypB`/`.hypK` constructors, which A6e-1 covered at `routeExpr6`. No corpus entry reaches the unnormalized
+Run/Run2 constructors through `routeTrig3`. Decision D3 asks whether to state them anyway.
+
+**Measured on the corpus (2026-12-16).** For each of the 78 answers I computed the normalized radicand `P = nq.q.a`
+from `route_norm_results.json` with sympy, outside the Lean entry points. The chart points of `x ↦ tan(qx/2)` are
+`t = ∞`, and `P`'s behaviour there decides what an interval in `x` can cross.
+
+| radicand `P` | Hyp | HypB | HypK | total | at a chart point `x₀` |
+|---|---|---|---|---|---|
+| even degree, leading coefficient `> 0` | 8 | 5 | 24 | **37** | `P ∘ tan > 0` on both sides; `x₀` is **inside** the integrand's real domain |
+| odd degree | 14 | 4 | 6 | **24** | `x₀` is a branch point (e.g. `√(sin x)` at `x = π`); the real domain stops there |
+| even degree, leading coefficient `< 0` | 8 | 2 | 7 | **17** | `P ∘ tan < 0` near `x₀`; `x₀` is outside the real domain. 3 of the 17 have `P < 0` everywhere: **no real domain at all** (e.g. `1/√(−1 − csc² x)`) |
+
+Examples: `Sin[x]/Sqrt[1 + Sin[x]^2]` (HypK, `P = t⁴ + 6t² + 1`, even and positive), `Cos[x]^3*Sqrt[Sin[x]]` (Hyp,
+`P = 2t³ + 2t`, odd), `1/Sqrt[1 - Cot[x]^2]` (HypK, `P = −t⁴/4 + 3t²/2 − 1/4`, even and negative).
+
+So:
+- An interval statement that stops at chart points gives the 41 answers in the last two rows their full real domain
+  components. The 3 answers with no real domain give only vacuous real meaning (their complex meaning is A5b's).
+- The 37 answers in the first row need chart-point crossing for their whole domain components. For example,
+  `∫ sin x/√(1 + sin² x)` over `[0, 2π]` crosses `x = π`.
+
+### 22.2 What A6d-1 and A6e-1 give, and what is missing
+
+- **A6e-RE** (`hyp_e_formB` and the other two): at the `t` level, on an open preconnected `J ⊆ ℝ` where `e_t`'s
+  conditions hold and `P ≠ 0`, a branch `Y` with `HypAlong P J Y`, and `FormB J (cval (toK e_t)) V T` with the
+  family's log form (`hypV f Y`, `hypTerms f`, …).
+  - Two adjustments are needed. A6e-RE is stated at `routeExpr6`, and the trig route runs `routeExpr3`. The proofs do
+    not use `hr` beyond provenance, so `routeExpr3` siblings cost about 30 lines each.
+  - A6e-RE says nothing at `t = ∞`.
+- **A6d-1a's trig gluing** (`trig_cross` and the others) uses the **direct** answer's tower representation:
+  `trig_pullback` reads `e_t` through `rep_exists p.et rc o h`.
+  - **Routed answers are reports** (`ExprResult.report w o h`, `o : ReportOut`) with no tower representation, so
+    `trig_pullback` does not carry over.
+  - The pullback identity `e(x) = e_t(tan(qx/2))·(q/2)(1 + tan²(qx/2))` is a fact about `toTrig`, not about the answer.
+    It needs its own proof: **A6d-2-P**.
+- **A5b's trig reads** (`trig_hyp_germ` and the others, D-TH/TB/TK) read the realization's `x` as `tGerm + c` with an
+  unknown constant `c` (`ev_x_offset`). A6d-2 does not use them; it works from A6e-RE and A6d-2-P.
+
+### 22.3 Decisions for the lead
+
+- **D1, scope.**
+  - (a) **A6d-2a only.** Intervals between chart points. Every answer's full domain component in the 24 + 17 rows;
+    the 37 even-positive answers piecewise, between consecutive chart points.
+  - (b) **A6d-2a + A6d-2b.** Adds chart-point crossing for even-degree radicands, giving whole domain components for
+    all 75 answers that have a real domain. A6d-2b needs new definitions (D-HX, §22.5).
+  - **I recommend (b).** The 37 answers in the first row are the commonest shape (`√(a + b·sin² x)`), and without
+    crossing their definite integrals over a period need hand gluing.
+- **D2, the pullback A6d-2-P.**
+  - (a) **Answer-independent: one lemma for `toTrig`.** Proved by structural induction on `e_t`'s evaluation against
+    `cval ∘ tauq`, under `KHypsK e x` and `e_t`'s real conditions at `tan(qx/2)`. It is reused by G0 (A6e-2) and could
+    restate `trig_pullback` without the representation.
+  - (b) Per family, through A5b's trig reads and an exact-`x` sibling (`c = 0`) of each.
+  - **I recommend (a).** It is one proof, it is independent of the families, and (b) needs three new siblings of
+    signed reads.
+- **D3, the unnormalized constructors** (Run's `.hyp`, Run2's `.hypB`/`.hypK` under `routeExpr3`).
+  - (a) State them too, at about 30 lines each, as A6e-1 did.
+  - (b) Leave them out: no corpus entry reaches them through `routeTrig3`.
+  - I lean to (a), for symmetry with A6e-1's six entries.
+
+### 22.4 Statements (A6d-2a; no new definitions)
+
+`tauq q z` is `tan(qz/2)` (TrigCross, D-T); `KHypsK` is A5b's. The headlines are shown for Hyp; HypB and HypK follow
+the same pattern with `hypBV f Y`/`hypBTerms f Y` and, for HypK, `hypKV σ f Y`/`hypKTerms σ f Y` for every
+embedding `σ`.
+
+**A6d-2-P (the pullback, answer-independent).**
+```lean
+theorem trig_pullback_gen (e : ExprK QI) (p : TrigProblem) (hp : toTrig e = some p) {x : ℝ}
+    (L : ExprK QI → ℂ → ℂ) (D : ExpDomain (x : ℂ)) (hk : KHypsK e x L D)
+    (hcos : Real.cos (p.q * x / 2) ≠ 0)
+    (hcond : ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2))) :
+    cvalL L e =ᶠ[𝓝 (x : ℂ)] fun z => cval (toK p.et) (tauq p.q z) * deriv (tauq p.q) z
+```
+The germ form gives the value form (`trig_pullback`'s conclusion) by evaluation at `x`.
+
+**A6d-2a-H (Hyp, between chart points).** For `routeTrig3`'s normalized Hyp answer with a complete certificate:
+```lean
+theorem trig_hyp_formB (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
+    (hp : toTrig e = some p) (pE : XYProblem) (hpE : toXY p.et = some pE) (nq : NormProblem)
+    (hq : normXY pE = some nq) (s : HypStored) (r : HypResult (nq.q.toHyp s))
+    (hr : routeExpr3 pr pr2 p.et = .hyp pE hpE nq hq s r) {f : HypFull (nq.q.toHyp s)}
+    (hf : r.fullCert = some f) {I : Set ℝ} (hIo : IsOpen I) (hIc : IsPreconnected I)
+    (L : ExprK QI → ℂ → ℂ) (D : ∀ x : ℝ, ExpDomain (x : ℂ)) (hk : ∀ x ∈ I, KHypsK e x L (D x))
+    (hcos : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0)
+    (hcond : ∀ x ∈ I, ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hP : ∀ x ∈ I, lvlFn (nq.q.toHyp s).P (Real.tan (p.q * x / 2)) ≠ 0) :
+    ∃ Y : ℂ → ℂ, HypAlong (nq.q.toHyp s).P (Real.tan ∘ (fun x => p.q * x / 2) '' I) Y ∧
+      FormB I (cvalL L e) (hypV f Y ∘ tauq p.q) ((hypTerms f).map fun cu => (cu.1, cu.2 ∘ tauq p.q))
+```
+- `FormB I …` unfolds to the following: the excluded set (log arguments' zeros and poles, composed) is closed and
+  discrete in `I`; `e` has an antiderivative `F` on all of `I`; `F − antiLF` is locally constant off the excluded
+  set, and its changes lie in `jumpLF`, the lattice of `2πi·c` over the log terms.
+- **Proof.**
+  - `J := tan(q·I/2)` is open and preconnected, because `tan(q·/2)` is continuous and strictly monotone on `I`.
+  - The `routeExpr3` sibling of A6e-RE gives `Y` and the `t`-level identity on `J`.
+  - Compose with `tauq` (analytic near each `x ∈ I`) and A6d-2-P. Then A6e-C (`logForm_along`, generic) at the `x`
+    level.
+- The `hnz` obligations transfer: if `u` is not locally zero at `tan(qx/2)`, then `u ∘ tauq` is not locally zero at
+  `x`, because `tauq` is open there.
+
+**A6d-2a-R (realness).** On `I`, `cvalL L e x = realValAt (tan(qx/2)) p.et · (q/2)(1 + tan²(qx/2))`, a real number
+(A6d-2-P at `x`). With A6e-E′'s `cval (toK e_t) t = realValAt t e_t`, `Re F` is a real antiderivative, as
+`trig_real` gives for the direct answers.
+
+### 22.5 A6d-2b: crossing chart points (only if D1 (b))
+
+At a chart point `x₀`, `t = tauq z → ∞`. For `deg P = 2k`:
+- `Ph q P z := cos(qz/2)^{2k} · P(tauq z) = Σ pᵢ sin^i(qz/2) cos^{2k−i}(qz/2)` (homogenized) is **entire**;
+- `Ph(x₀) = p_{2k}·sin^{2k}(qx₀/2) = lc(P) ≠ 0`.
+
+So `W := cos^k · (Y ∘ tauq)` continues analytically through `x₀`, with `W² = Ph`.
+
+**New definitions (sign-off needed).** The text below elaborates against main's tree (`DraftA6d2.lean`, with the proofs
+left as `sorry`, kept in `~/scratch/a6e1b/`, not in the repository). Two changes from the first draft:
+- **D-HX is no longer a signed definition.** D-HXA states the square identity only on a punctured neighbourhood,
+  where `tan` is defined, so no definition of `Ph` at chart points is needed. The homogenized radicand
+  `Σ pᵢ sinⁱ cos^{d−i}` stays proof-internal: it shows that `W` exists and is analytic and nonzero at chart points.
+- **`radDeg`** names the degree that `cos`'s exponent uses.
+
+```lean
+/-- The radicand's degree (numerator degree; `P` is a polynomial for the families, `checkCurve`). -/
+noncomputable def radDeg (P : Lvl 0) : ℕ := (CompPoly.CPolynomial.toPoly (show Frac ℚ from P).1.num).natDegree
+
+/-- **D-HXA.** `W` is a branch along `I` (in `x`) of `w² = cos(qz/2)^{deg P}·P(tan(qz/2))`: analytic at every point
+of `I`, chart points included, with the square identity on a punctured neighbourhood (where `tan` is defined). -/
+def HypAlongX (q : ℚ) (P : Lvl 0) (I : Set ℝ) (W : ℂ → ℂ) : Prop :=
+  ∀ x ∈ I, AnalyticAt ℂ W x ∧
+    ∀ᶠ z in 𝓝[≠] (x : ℂ), W z ^ 2 = Complex.cos (q * z / 2) ^ radDeg P * lvlFn P (tauq q z)
+
+/-- **D-FX0.** The `t`-level `Y` read in `x`: `W / cos^{deg P / 2}`. -/
+noncomputable def yX (q : ℚ) (P : Lvl 0) (W : ℂ → ℂ) (z : ℂ) : ℂ :=
+  W z / Complex.cos (q * z / 2) ^ (radDeg P / 2)
+
+/-- **D-FX0′.** A log-term list read in `x` through `tan(qz/2)`. -/
+noncomputable def termsX (q : ℚ) (T : LTerms) : LTerms := T.map fun cu => (cu.1, cu.2 ∘ tauq q)
+
+/-- **D-FX (Hyp).** -/
+noncomputable def hypVX {inp : HypInput} (f : HypFull inp) (q : ℚ) (W : ℂ → ℂ) (z : ℂ) : ℂ :=
+  lvlFn f.base.v (tauq q z) + lvlFn f.odd (tauq q z) * yX q inp.P W z
+noncomputable def hypTermsX {inp : HypInput} (f : HypFull inp) (q : ℚ) : LTerms := termsX q (hypTerms f)
+
+/-- **D-FX (HypB).** -/
+noncomputable def hypBVX {inp : HypInput} (f : HypBFull inp) (q : ℚ) (W : ℂ → ℂ) (z : ℂ) : ℂ :=
+  lvlFn f.base.v (tauq q z) + lvlFn f.w (tauq q z) * yX q inp.P W z
+noncomputable def hypBTermsX {inp : HypInput} (f : HypBFull inp) (q : ℚ) (W : ℂ → ℂ) : LTerms :=
+  termsX q (baseTerms f.base) ++ (nzB f.logs).flatMap fun l =>
+    [(((l.c : ℚ) : ℂ), fun z => lvlFn l.a (tauq q z) + lvlFn l.b (tauq q z) * yX q inp.P W z),
+     (-((l.c : ℚ) : ℂ), fun z => lvlFn l.a (tauq q z) - lvlFn l.b (tauq q z) * yX q inp.P W z)]
+
+/-- **D-FX (HypK).** -/
+noncomputable def hypKVX {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) {inp : HypInput}
+    (f : HypKFull k inp) (q : ℚ) (W : ℂ → ℂ) (z : ℂ) : ℂ :=
+  lvlFn f.base.v (tauq q z) + lvlKFn σ f.w (tauq q z) * yX q inp.P W z
+noncomputable def hypKTermsX {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) {inp : HypInput}
+    (f : HypKFull k inp) (q : ℚ) (W : ℂ → ℂ) : LTerms :=
+  termsX q (baseTerms f.base) ++ (nzK f.logs).flatMap fun l =>
+    [(σ l.c, fun z => lvlKFn σ l.a (tauq q z) + lvlKFn σ l.b (tauq q z) * yX q inp.P W z),
+     (-σ l.c, fun z => lvlKFn σ l.a (tauq q z) - lvlKFn σ l.b (tauq q z) * yX q inp.P W z)]
+```
+
+Each D-FX form is D-H's form, with `lvlFn a` read at `tan(qz/2)` and `Y` read as `W/cos^k`. A planned lemma states
+this: off chart points, `hypVX f q W z = hypV f Y (tauq q z)` for any `Y` with `Y (tauq q z) = yX q P W z`, and
+likewise for the terms.
+
+**Sanity tests (planned, in `Test/`; they fail if the definitions are vacuous or wrong).**
+- `radDeg (t⁴ + 6t² + 1) = 4` and `radDeg (2t³ + 2t) = 3`.
+- `HypAlongX 1 (t² + 1) ℝ (fun _ => 1)` holds, chart points included, because `cos²(z/2)·(1 + tan²(z/2)) = 1`.
+  `HypAlongX 1 (t² + 1) ℝ (fun _ => 2)` fails.
+- `yX 1 (t² + 1) (fun _ => 1) = sec(z/2)`, which is `√(1 + tan²)`'s positive branch on `(−π, π)`, and `−sec` past
+  `π`. So `yX` is a function of `x`, not of `t`, and the sign follows the branch along `I`.
+- `hypVX` on a hand-made `HypFull` (`v = 0`, `odd = 1`, `P = t² + 1`): `hypVX f 1 1 = sec(z/2)` off chart points.
+
+**A6d-2b-H (Hyp, across chart points).**
+```lean
+theorem trig_hyp_formBX … (hEven : Even (nq.q.toHyp s).P.natDegree) {I : Set ℝ} (hIo : IsOpen I)
+    (hIc : IsPreconnected I) (hk : ∀ x ∈ I, KHypsK e x L (D x))
+    (hcond : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0 →
+      ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))
+    (hP : ∀ x ∈ I, Ph p.q (nq.q.toHyp s).P x ≠ 0) :
+    ∃ W : ℂ → ℂ, HypAlongX p.q (nq.q.toHyp s).P I W ∧
+      FormB I (cvalL L e) (hypVX f p.q W) (hypTermsX f p.q W)
+```
+- **Proof.**
+  - `branch_exists`, generalized from `lvlFn P` to any function real-analytic and non-vanishing on `I`, gives `W`.
+    The function is the homogenized radicand `Σ pᵢ sinⁱ cos^{d−i}` (proof-internal, entire, equal to `lc(P)` at chart
+    points).
+  - On each chart-free subinterval, A6d-2a with `Y := W/cos^k ∘ (local inverse)`.
+  - At a chart point `x₀`: every piece is meromorphic. The identity holds on real points on both sides, hence on a
+    punctured complex neighbourhood by the identity theorem (`AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq` on
+    a punctured disc). `logForm_along` at the `x` level then crosses `x₀`, with its change in `jumpLF`.
+- **The branch's sign.** It is chosen once on `I`, as in A6e-E′'s `e_along_core`, and fixed on every subinterval by
+  matching `cvalL L e`.
+- **Odd degree needs nothing here.** For odd `deg P`, a chart point is a branch point and is excluded by `hP`. The
+  odd-degree homogenization has a factor `cos^{1/2}`, so `Ph` would be stated for even degree only, and `hEven` says
+  so. The 24 odd answers are A6d-2a's.
+
+### 22.6 Path tests (checklist 5, 6)
+
+- **2a:** `Cos[x]^3*Sqrt[Sin[x]]` (Hyp, `q = 1`, `P = 2t³ + 2t`) on `I = (0, π)`. This is the whole real domain
+  component, between chart points.
+- **2b:** `Sin[x]/Sqrt[1 + Sin[x]^2]` (HypK, `P = t⁴ + 6t² + 1`) on `I = ℝ`, crossing every `x = π + 2πm`. With
+  `FormB`, `∫₀^{2π}` is the antiderivative's difference.
+- **HypB:** `Cos[x]/Sqrt[4 - Cos[x]^2]` (`P = 3t⁴ + 10t² + 3`, even and positive) on `I = ℝ`.
+- **Kernel cost is unmeasured.** Each test runs `routeTrig3` in the kernel. A7's `t`-level kernel files take 7–9 GB
+  (`run_tests.py` BUDGET), and `Adr66Trig.lean` takes 10.3 GB. If a run exceeds a 13,000 MB budget, the test falls
+  back to the `t`-level route output with `toTrig` checked separately, recorded as a stand-in (checklist 6) and
+  reported.
+
+### 22.7 Pre-sign-off checklist (draft)
+
+1. **Rule 9c.** There is no new witness or certificate. `I`, `L`, `D`, `W` are ∀ or ∃, and every function is computed
+   from the run's `f` (`r.fullCert`) and `p` (`toTrig`).
+2. **Degenerate settings.**
+   - `q = 0`: `toTrig` never gives it. A6d-P's proof derives `q ≠ 0` from `w ≠ 0`, and A6d-2-P needs the same, from
+     `KHypsK`.
+   - `P` constant: excluded by `checkCurve` (degree ≥ 1).
+   - `I` empty: vacuous, and true.
+   - `I` containing a branch point: excluded by `hP`.
+   - No real domain (3 answers): every `I` violates `hcond` or `hP`, so the statement is vacuous for them. The ADR
+     says so, and a test shows `hP` fails at every real `x` for `1/√(−1 − csc² x)`.
+   - Odd degree with an interval crossing a chart point: refused by `hP` (a test).
+   - `W` with the wrong sign: `FormB` fails. A negative control in `Test/`.
+3. **Honest inputs.** The three path tests, and a 2a test on an even-positive answer between chart points
+   (2a ⊂ 2b agree).
+4. **Signatures.** §22.4, §22.5. Helpers stay proof-internal.
+5. **Path coverage.** By the corpus table:
+   - the 24 odd answers and the 17 even-negative answers are 2a's;
+   - the 37 even-positive answers are 2b's;
+   - the 5 G0 answers are A6e-2's;
+   - the 3 answers with no real domain are vacuous, and stated as such.
+6. **Stand-ins.** Only the possible kernel fallback in §22.6.
+7. **Failure sites.** Rows: no branch (`branch_exists`); `tauq` not open (its analytic non-constancy); identity at a
+   chart point (identity theorem); a chart point that is a branch point (`hEven`/`hP`); no realization (non-vacuity,
+   below).
+8. **Mutation.** A `mutants.json` beside the draft: drop `hcos`; drop `hEven`; `cos^k` → `cos^{k+1}`; swap `tauq`'s
+   `q/2` → `q`; drop the `hP` disjunct at chart points.
+10. **Non-vacuity.** The 2a and 2b path tests are real route outputs with nonempty `I`, and `FormB`'s `∃ F` is
+    witnessed there.
+12. **Controls non-vacuous.** The wrong-sign `W` and the odd-degree crossing are near the honest data.
+
+### 22.8 Estimate and stop rule
+
+| piece | lines |
+|---|---|
+| A6d-2-P (structural induction on `e_t`'s evaluation, D2 (a)) | 250–500 |
+| `routeExpr3` siblings of A6e-RE (3, or 6 with D3 (a)) | 90–180 |
+| A6d-2a (3 or 6 headlines, composition, realness) | 250–450 |
+| A6d-2b: D-HXA/D-FX, the homogenized radicand (proof-internal) and their lemmas | 250–450 |
+| A6d-2b: chart-point crossing (identity theorem, sign, 3 or 6 headlines) | 300–600 |
+| tests, path tests, statement check rows, mutation | 250–450 |
+| **total, D1 (b)** | **1,390–2,630** |
+| total, D1 (a) (no 2b rows) | 840–1,580 |
+
+- **Above ADR 0066 §4.4's 700–1,300.** That figure assumed the trig reads would serve routed answers as they serve
+  direct ones. They don't: routed answers are reports, with no tower representation (A6d-2-P), and the chart-point
+  behaviour of `Y` was left open (2b).
+- **Stop rule:** 3,150 for D1 (b), 1,900 for D1 (a) (the upper estimate × 1.2, as for A6e-1 and R2-Q).
+
+### 22.9 Questions for sign-off
+
+- D1 (scope), D2 (pullback), D3 (unnormalized constructors);
+- the new definitions `radDeg`, D-HXA (`HypAlongX`), D-FX0 (`yX`, `termsX`) and D-FX (six forms);
+- the statements §22.4–§22.5;
+- the stop rule.
+
+### 22.10 Decisions in principle (lead, 2026-12-16, verbatim)
+
+> A6d-2 in principle: D1 (b) including crossing chart points for even-degree radicands; D2 (a) one answer-independent
+> pullback lemma reusable for G0; D3 state the unnormalized constructors if cheap. After the budget gate lands, merge
+> §22 and bring D-HX, D-HXA, D-FX and the statements for formal sign-off. If a path test exceeds 13,000 MB, use a
+> recorded stand-in as planned.
+
+**Since then.** D-HX became proof-internal (§22.5); the definitions for formal sign-off are `radDeg`, D-HXA, D-FX0 and
+D-FX. D3: the unnormalized constructors cost about 30 lines per headline (the proofs share every lemma), so the build
+states all six entries for A6d-2a and A6d-2b; the stop rule stays 3,150, since the estimate already allowed for six.

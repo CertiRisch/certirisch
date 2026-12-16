@@ -25,44 +25,55 @@ def r (s : String) : Outcome := run s
 #guard (r "x*exp(x)").verdict = "integral"
 #guard (r "x*exp(x)").display = some "(x - 1)*exp(x)"
 #guard (r "x*exp(x)").checked
-#guard ((r "x*exp(x)").toText.splitOn "= (x - 1)*exp(x) + C").length == 2
+#guard ((r "x*exp(x)").toText.splitOn "= (x − 1)·exp(x) + C").length == 2
 -- forgiving input, same answer
 #guard (r "∫ 2x e^x dx").display = some "(2*x - 2)*exp(x)"
 -- notElementary, with its explanation
 #guard (r "e^(x^2)").verdict = "notElementary"
-#guard (r "e^(x^2)").notes.contains Explain.notElementary
+#guard (r "e^(x^2)").notes.contains Explain.notElemShort
 #guard (r "exp(x)/x").verdict = "notElementary"
 -- log|u| in the default form, log u in the checked form, and the explanation line
 #guard (r "1/x").display = some "log|x|"
 #guard (r "1/x").answer = some "log(x)"
-#guard (r "1/x").notes.contains Explain.absLog
+#guard (r "1/x").notes.contains (Explain.absAt "x" ["0"])
 #guard (r "1/x").checked
 #guard (r "1/(x^2-1)").display = some "(1/2)*log|x - 1| - (1/2)*log|x + 1|"
 -- the input's own log: no bars, and no absLog line when the answer has no new logarithm
 #guard (r "log(x)/x").display = some "(1/2)*log(x)^2"
 #guard !((r "log(x)/x").notes.contains Explain.absLog)
--- a sum over roots, with its line; not re-checked (display), said in the details
+-- a sum over complex roots, with its line; not re-checked, and the note says so (UT-1, A1)
 #guard (r "1/(x^2+1)").verdict = "integral"
-#guard (r "1/(x^2+1)").notes.contains Explain.rootSum
+#guard (r "1/(x^2+1)").display = some "arctan(x)"   -- a complex pair written out (the lead, 2026-12-16)
 #guard !(r "1/(x^2+1)").checked
+#guard (r "1/(x^2+1)").notes.contains Explain.provedCompact
+#guard !((r "1/(x^2+1)").notes.contains Explain.provedShort)
+-- real roots written out (UT-1, B): √2 explicit, log|…|, factored over ℚ
+#guard (r "1/(x^2-2)").display = some "(1/4)*sqrt(2)*log|(x - sqrt(2))/(x + sqrt(2))|"
+#guard (((r "1/(x^5+x+1)").display.getD "").splitOn "Σ_{161*α^3").length == 2   -- the cubic stays as Σ, integer coefficients
+#guard (r "1/(x^5+x+1)").notes.contains (Explain.rootSumLine 3 1 "161α³ − 23α² − 12α − 1")
 -- refusals in plain words
-#guard (r "sqrt(1-x^2)/x").verdict = "refused"
-#guard (r "sqrt(1-x^2)/x").plainReason = some Explain.radical
+#guard (r "sqrt(1-x^2)/x").kind = "refused"
+#guard (r "sqrt(1-x^2)/x").verdict = "notAnswered"
+-- refusals name the part of the input behind them (UT-1, E)
+#guard (r "sqrt(1-x^2)/x").plainReason = some (Explain.radical (some "√(1 − x²)"))
 #guard (r "sqrt(1-x^2)/x").obligations = ["1 - x^2"]
-#guard (r "log(2)*x").plainReason = some Explain.logConst
-#guard (r "1/(x-x)").plainReason = some Explain.undefined
+#guard (r "log(2)*x").plainReason = some (Explain.logConst (some "log(2)"))
+#guard (r "2^x").plainReason = some (Explain.logConst (some "2^x"))
+#guard (r "1/(x-x)").plainReason = some (Explain.undefined (some "1/(x − x)"))
 -- honest control for the radical refusal: the same shape without the root is answered
 #guard (r "(1-x^2)/x").verdict = "integral"
 -- fail closed
-#guard (r "cos(x)").verdict = "unsupported"
+#guard (r "cos(x)").kind = "unsupported"
 #guard (r "cos(x)").plainReason = some (Explain.trig "cos")
-#guard (r "x^n").verdict = "unsupported"
-#guard (r "x +* 2").verdict = "parseError"
-#guard (r "foo(x)").verdict = "needsInput"   -- name(…): refused with a suggestion (amendment 5)
+#guard (r "x^n").kind = "unsupported"
+#guard (r "x +* 2").kind = "parseError"
+#guard (r "foo(x)").kind = "needsInput"   -- name(…): refused with a suggestion (amendment 5)
 #guard ((r "x +* 2").toText.splitOn Explain.examples).length == 2
 -- every verdict the library proves says so
-#guard (r "x*exp(x)").notes.contains Explain.proved
-#guard (r "e^(x^2)").notes.contains Explain.proved
+#guard (r "x*exp(x)").notes.contains Explain.provedShort
+#guard (r "e^(x^2)").notes.contains Explain.provedShort
+-- every refusal is the one verdict, with exit code 2 in the CLI (UT-1, E)
+#guard ["cos(x)", "x^n", "x +* 2", "foo(x)", "sqrt(x)", "2^x", "1/(x-x)"].all fun s => (r s).verdict = "notAnswered"
 -- the readings: main theorem and the also-proved ones
 #guard ((r "x*exp(x)").main.map (·.thm)) = some "Risch.Build.integrateExpr_sound"
 #guard ((r "e^(x^2)").also.map (·.thm)).contains "Risch.Analytic.AC1.integrateExpr_notElementary_on"

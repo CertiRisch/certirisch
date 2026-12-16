@@ -20,10 +20,21 @@ def notElementary : String :=
   "\"Not elementary\" means that no formula built from x, numbers, + − × ÷, powers, roots, exp and log has this " ++
   "derivative. This is proved, not a failure to find one (functions such as erf exist to name integrals like this)."
 
-/-- A sum over the roots of a polynomial. -/
-def rootSum : String :=
-  "The sum runs over the roots a of the polynomial shown: one term for each root (real or complex). " ++
-  "Writing it with arctan or with explicit roots comes in a later version of this tool."
+/-- A compact sum over the roots of a polynomial whose roots are not all real. -/
+def rootSumComplex : String :=
+  "A \"sum over the roots a\" has one term for each root of the polynomial shown, and some of those roots are " ++
+  "complex numbers: their terms are complex logarithms, which pair up into a real function. Writing them with " ++
+  "arctan instead comes in a later version of this tool."
+
+/-- A compact sum over the roots of a polynomial whose roots are all real but have no simple formula. -/
+def rootSumReal : String :=
+  "A \"sum over the roots a\" has one term a·log|…| for each root of the polynomial shown. Its roots are all " ++
+  "real numbers, but they have no simple formula with square roots, so they are left as roots of that polynomial."
+
+/-- Explicit square roots in an answer (from a root sum written out). -/
+def sqrtTerms : String :=
+  "The square roots in this answer come from the roots of a polynomial that the answer needs; they are " ++
+  "written out explicitly."
 
 /-- Positivity conditions from roots and fractional powers. -/
 def obligations : String :=
@@ -32,38 +43,108 @@ def obligations : String :=
 
 /-- The answer's logarithms of the input's own: no absolute value. -/
 def inputLog : String :=
-  "log(…) without bars comes from a log in your integrand, so it is used only where that log is defined."
+  "log(…) without bars: its argument is positive wherever the answer holds (for example x² + 1), or it comes " ++
+  "from a log in your integrand and is used where that log is defined."
 
-/-- Why the answer is believed: shown for every verdict the library proves. -/
+/-- Why a `notElementary` verdict is believed. -/
 def proved : String :=
-  "This answer comes with a proof checked by Lean; run with --details to see the theorem."
+  "This is proved in Lean; run with --details to see the theorem."
+
+/-- Why an `integral` answer is believed, when the printed formula was read back and checked again. -/
+def provedChecked : String :=
+  "Proved in Lean: on each interval where this holds, the derivative of the answer is the integrand. The " ++
+  "formula printed here was also read back and checked again. --details names the theorems."
+
+/-- The same, when the printed formula could not be read back (it has a sum over roots, or the check refused). -/
+def provedNotRechecked : String :=
+  "Proved in Lean for the form shown under --details; the formula printed here was rewritten from that form by " ++
+  "this tool and was not checked again."
+
+/-- Points inside the domain where the printed formula itself is undefined. -/
+def formulaGaps (v pts : String) : String :=
+  s!"At {v} = {pts} the formula itself is undefined, although the integrand is defined there; the proved " ++
+  "antiderivative continues across, so use limits at that point."
+
+/-! ## Tight lines, tied to the answer (the lead, 2026-12-16: the default output names this answer's own points;
+the general paragraphs above stay for `:help` and the tutorial) -/
+
+/-- `["-1", "1"]` as `±1`; otherwise the list. -/
+def pmList (pts : List String) : String :=
+  match pts with
+  | [a, b] => if a = "-" ++ b || a = "−" ++ b then s!"±{b}" else s!"{a} and {b}"
+  | _ => ", ".intercalate pts
+
+def absAt (v : String) (pts : List String) : String :=
+  s!"The |…| makes it real on both sides of {v} = {pmList pts}."
+def absGeneric : String := "The |…| keeps each logarithm real where its argument is negative."
+def bareLogs : String := "Logs without |…| come from your integrand, and are used where it is defined."
+def provedShort : String := "Proved in Lean (--details for the theorem)."
+def provedCompact : String :=
+  "Proved in Lean in the exact form shown by --details; the display here is an algebraic rewriting of it."
+def gapsAt (v : String) (pts : List String) : String :=
+  s!"At {v} = {pmList pts} the formula is undefined but the integral is not; take the limit there."
+def rootSumLine (deg real : Nat) (poly : String) : String :=
+  if real == deg then
+    s!"Σ runs over the {deg} real roots α of {poly} = 0, which have no simple formula."
+  else
+    let howMany := if real == 0 then (if deg == 2 then "both complex" else "all complex") else s!"{real} real"
+    s!"Σ runs over the {deg} roots α of {poly} = 0 ({howMany}); the complex ones pair up into a real " ++
+    "function (written with arctan in a later version)."
+def validWhere (conds : List String) : String :=
+  s!"Valid where {" and ".intercalate (conds.map (· ++ " > 0"))}: roots and fractional powers take their usual " ++
+  "real values."
+def notElemShort : String :=
+  "No formula built from x, numbers, + − × ÷, powers, roots, exp and log has this derivative: proved, not a " ++
+  "failed search."
 
 /-! ## Refusals, in plain words -/
 
-def undefined : String :=
-  "This expression is undefined for every x (for example it divides by 0 or takes log 0), so there is " ++
-  "nothing to integrate."
-def logConst : String :=
-  "This contains the logarithm of a number, such as log 2. Numbers like that are not supported by this tool yet."
-def expConst : String :=
-  "This contains e raised to a number, such as e^2. Numbers like that are not supported by this tool yet."
-def radical : String :=
-  "This contains a root such as √x or a fractional power. Integrals with roots need a part of the integrator " ++
-  "that this tool cannot call yet."
-def expRelation : String :=
-  "This contains exponentials that are powers of a common one (such as e^(x/2) and e^x) in a way this tool " ++
-  "cannot handle yet."
-def logRelation : String :=
-  "This contains logarithms that are related through roots (such as log √x beside log x) in a way this tool " ++
-  "cannot handle yet."
+/-- The refusals, phrased around the part of the input that caused them (`part`, when found). -/
+def undefined (part : Option String) : String :=
+  match part with
+  | some p => s!"The integrand is undefined for every x: {p} divides by 0 or takes the log of 0 everywhere."
+  | none => "The integrand is undefined for every x (it divides by 0 or takes the log of 0 everywhere)."
+def logConst (part : Option String) : String :=
+  match part with
+  | some p => s!"{p} brings in the logarithm of a number (a power with a numeric base other than e, such as " ++
+      "2^x = e^(x·log 2), or a log of a number). This version cannot work with such constants yet."
+  | none => "The integrand brings in the logarithm of a number (from a power such as 2^x, or a log of a " ++
+      "number). This version cannot work with such constants yet."
+def expConst (part : Option String) : String :=
+  match part with
+  | some p =>
+    if p = "e" then "The constant e (Euler's number, 2.718…) as a factor or term is not supported by this version yet " ++
+      "(e^x and exp(x + 1) are)."
+    else s!"{p} is e raised to a number. This version cannot work with such constants yet."
+  | none => "The integrand contains e raised to a number, such as e^2. This version cannot work with such " ++
+      "constants yet."
+def radical (part : Option String) : String :=
+  match part with
+  | some p =>
+    let what := if p.startsWith "√" then "a square root" else "a fractional power"
+    s!"The integrand contains {p}, {what}. Integrals with roots or fractional powers of non-constant " ++
+      "expressions are not answered by this version yet."
+  | none => "The integrand has a square root or a fractional power. Integrals with those are not answered by " ++
+      "this version yet."
+def expRelation (part : Option String) : String :=
+  match part with
+  | some p => s!"{p} is a fractional power of an exponential. This version cannot handle it yet."
+  | none => "The integrand has exponentials whose exponents are fractions of one another (such as e^(x/2) " ++
+      "and e^x). This version cannot handle that yet."
+def logRelation (part : Option String) : String :=
+  match part with
+  | some p => s!"{p} is a logarithm of a root or fractional power. This version cannot handle it yet."
+  | none => "The integrand has a logarithm of a root or fractional power. This version cannot handle it yet."
 def internal : String :=
   "The integrator could not process this expression. This is a limitation of the tool, not a statement about " ++
   "the integral."
 
 def trig (f : String) : String :=
-  s!"Trigonometric functions ({f} here) are not supported by this tool yet."
+  s!"Trigonometric integrals like this one ({f} here) are coming to the tool soon; CertiRisch's library already " ++
+  "handles integrals built from sin x and cos x with + − × ÷."
 def param (n : String) : String :=
-  s!"Symbolic constants (letters standing for unknown numbers, such as {n}) arrive in a later version of this tool."
+  s!"{n} is read as a symbolic constant (a letter standing for an unknown number). Symbolic constants arrive " ++
+  "in a later version of this tool."
 def pi : String :=
   "π is not supported by this tool yet: the integrand's numbers must be fractions."
 /-- An inverse trigonometric function or `abs` in the input (stage U11). -/
@@ -84,7 +165,7 @@ def imag : String :=
 def reservedWhat : String → String
   | "e" => "Euler's number, 2.718…"
   | "i" => "the imaginary unit, i² = −1"
-  | _ => "π = 3.14159…"
+  | _ => "the number π = 3.14159…"
 
 /-- The "Read as" clause for a reserved constant used in the input. -/
 def reservedClause (n : String) : String := s!"{n} is {reservedWhat n}"
@@ -127,10 +208,10 @@ def knownFunctions : List String :=
 
 /-- The closest known function, if it is close: at most 1 edit for names of up to 4 letters, 2 for longer ones;
 ties go to a function that is a prefix of the name (`sinn` → `sin`), then to the shorter one. -/
-def closest (n : String) : Option String :=
+def closestIn (names : List String) (n : String) : Option String :=
   let m := n.toLower
   let limit := if m.length ≤ 4 then 1 else 2
-  let cands := knownFunctions.filterMap fun f =>
+  let cands := names.filterMap fun f =>
     let d := editDistance m f
     if d ≤ limit then some (d, if m.startsWith f then 0 else 1, f.length, f) else none
   let best := cands.foldl (fun acc c => match acc with
@@ -140,13 +221,15 @@ def closest (n : String) : Option String :=
       if better then some c else acc) none
   best.map (·.2.2.2)
 
+def closest (n : String) : Option String := closestIn knownFunctions n
+
 /-- `name(…)` with `name` not a known function (ADR 0070 amendment 5, the lead, 2026-12-15): refused, never
 read as a product. -/
 def notAFunction (n arg : String) : String :=
   let hint := match closest n with
     | some f => s!" Did you mean {f}({arg})?"
     | none => if n.length ≤ 1 then "" else
-      " The functions are exp, log (ln), sqrt (√), sinh, cosh, tanh, coth, sech and csch (sin, cos, … later)."
+      " The functions are exp, log (ln), sinh, cosh, tanh, coth, sech and csch (sin, cos, … later)."
   s!"'{n}' is not a function this tool knows." ++ hint ++ s!" If you meant multiplication, write {n}*({arg})."
 
 /-- The variable was chosen by the rule (no differential) and the input has other letters (the lead,
@@ -160,7 +243,27 @@ def pieces : String :=
   "Where the integrand is undefined at isolated points, the answer holds on each interval between them, and the " ++
   "constant C may be different on each interval."
 
-/-- Working examples, printed after an input the tool cannot read. -/
+/-- A multi-letter name that is not a function (UT-1, D14). -/
+def unknownName (n : String) : String :=
+  let cmds := ["help", "quit", "exit", "about", "history", "version", "tutorial", "details", "json"]
+  if cmds.contains n.toLower then s!"To use a command, type a colon first: :{n.toLower}."
+  else if n.length == 2 && n.startsWith "d" then
+    s!"'{n}' looks like a differential: write it at the very end of the input (as in 'x^2 {n}'), or, for a " ++
+    s!"product, write {"*".intercalate (n.toList.map Char.toString)}."
+  else
+    let sugg := match closest n with
+      | some f => s!" Did you mean the function {f}?"
+      | none =>
+        if n.length ≤ 4 && n.toList.all Char.isAlpha then
+          s!" If you meant a product, write {"*".intercalate (n.toList.map Char.toString)}."
+        else ""
+    s!"'{n}' is not something this tool knows: variables and constants are single letters (x, t, a, …)." ++ sugg
+
+/-- Working examples to type at the REPL's prompt (no shell quoting). -/
+def examplesRepl : String :=
+  "Examples to try:  x*exp(x)    exp(x^2)    1/(x^2 - 1)    log(x)/x"
+
+/-- Working examples, printed after an input the tool cannot read (the one-shot command line's form). -/
 def examples : String :=
   "Examples that work:  certirisch 'x*exp(x)'   certirisch 'exp(x^2)'   certirisch '1/(x^2 - 1)'   " ++
   "certirisch 'log(x)/x'"
