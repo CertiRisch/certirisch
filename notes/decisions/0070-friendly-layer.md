@@ -1211,6 +1211,60 @@ sums, H(t) = R(t) + Σ aᵢ·log|uᵢ(t)| with t = tan y and y = qx/2.
   - per input, no verdict changed against U4's run (309 ids compared), so no integral↔notElementary flip (rule 14).
 
 
+### 14.6 U4c: tan²x and sec x in textbook form; formulas that jump (the lead, 2026-12-17)
+
+**The lead's request.** ∫tan²x prints `tan x − x` (no `arctan(tan(x/2))` term); ∫sec x prints `log|sec x + tan x|`.
+And wherever a printed trig answer keeps a `tan(x/2)`-type term, check whether the formula jumps inside an interval
+where the integrand is continuous (`arctan(tan(x/2))` jumps at `x = π`): if so, print a continuous form or say where
+the formula jumps. DispCheck on the printed form, the corpus check for verdict flips, then the gate.
+
+**What jumps, in general.** A formula in `t = tan(qx/2)` can only fail to be continuous at `x₀ = (2k + 1)π/q`, where
+`t → ±∞`. A rational function of `t` has the same limit on both sides (finite, or infinite where the integrand is
+singular too); so does a sum `Σ cᵢ·log|pᵢ(t)|` (it behaves as `(Σ cᵢ·deg pᵢ)·log|t|`, finite only when that sum is
+`0`, and then both sides agree). Only arctan terms can jump: `arctan(a·t + b)` changes by `π·sign(a)` across `x₀`.
+Found on U4b's outputs (the benchmark's trig cases):
+- `1/(2 + cos x)`: whole line, with the `⌊…⌋` term: continuous;
+- `1/sin x → log|tan(x/2)|`, `1/(1 + cos x) → tan(x/2)`: `tan(x/2)` is undefined only where the integrand is singular;
+- `sec x`'s t-form `log|tan(x/2) + 1| − log|tan(x/2) − 1|`: undefined at `x = π`, equal limits (a removable gap, not
+  a jump);
+- `tan²x`'s `−2·tan(x/2)/(tan(x/2)² − 1) − 2·arctan(tan(x/2))`: **jumps by 2π at x = π**, where tan²x is
+  continuous. The holds line excluded the point ("each interval where tan(x/2) … is defined"), so nothing false was
+  printed, but the formula was not an antiderivative across it.
+
+**Built (2026-12-17; branch `adr70-u4c`).**
+- **The exact identity** (the lead, 2026-12-17, replacing a first version that read the linear coefficient off
+  numerically): when every root term is `c·arctan(t)` (read from `RootSums.expand`: its `atans` with argument `t`
+  and rational coefficient, no log terms or compact sums), `arctan(tan θ) = θ − π·⌊θ/π + 1/2⌋` with `θ = qx/2`
+  makes the root part `cq·θ − cq·π·⌊(qx + π)/(2π)⌋`, `cq` the sum of the coefficients. The rest (rational part and
+  logs) goes through U4b's sin/cos rewrite. Two candidates: without the floor term, and with it (exactly the proved
+  form's value). The first that DispCheck accepts **and** that has no jump is shown.
+- **sec x:** in `TrigSinCos.rewrite`, `c·log|t + 1| − c·log|t − 1|` becomes `c·log|sec qx + tan qx|`
+  (`(1 + t)/(1 − t) = sec qx + tan qx`).
+- **The jump check** `DispCheck.jumps`: at `x₀ = (2k + 1)π/q`, `|k| ≤ 3`, where the integrand is finite on both
+  sides and the formula's one-sided values (at `x₀ ± 10⁻⁷(1 + |x₀|)`) differ. On an interval answer that jumps, the
+  tool adds the `⌊…⌋` term (`Rioboo.periodOverPi`'s period, as on the whole line) if that removes every jump and
+  DispCheck accepts it; otherwise it adds the note "This formula jumps where cos(qx/2) = 0, although the integrand is
+  continuous there: it is an antiderivative only between those points (C changes across each)."
+- DispCheck now evaluates `⌊…⌋` (printed `floor(…)`, a `call` to the input parser).
+- **Status lines unchanged:** interval answers stay "checked numerically" (`Explain.existsChecked`); a rewritten
+  whole-line answer says "Proved in Lean in the form shown by --details" (U4b's `provedCompact`) only where the
+  certificate covers the proved form.
+- Tests: `Test/Adr70U4c.lean` (the two cases, `sec(2x)` and `tan²(2x)`, U4b's answers unchanged; the jump check on
+  the old tan² display (jumps at every `k`), on sec's removable gap (none), on `1/sin x` (none: the integrand is
+  singular) and on `1/(2 + cos x)` with and without the floor term; the floor variant of `tan x − x`, which DispCheck
+  accepts but which jumps, is not shown; near-miss controls: `tan x + x`, `tan x − 2x`, `log|sec x − tan x|`,
+  `−log|sec x + tan x|`, `sec(2x)`'s with `sec x`'s formula).
+
+**Checks, 2026-12-17** (`adr70-u4c` 55c452fe + docs):
+- textbook benchmark: 66 answered, all re-verified, 65 in textbook shape (64 before: tan²x);
+- CLI corpus check: 320 inputs; verdicts 168 integral, 50 notElementary, 2 timeout, 100 notAnswered (as U4b's); 161 ok
+  and 7 skipped on re-verification; 0 failures; controls all caught. Per input (309 ids), no verdict changed against
+  U4b's run, so no integral↔notElementary flip.
+
+**Changed expectations** (rule 14; no verdict changes):
+- `tan(x)^2`: `−2·tan(x/2)/(tan(x/2)² − 1) − 2·arctan(tan(x/2))` → `tan(x) − x`;
+- `sec(x)`: `log|tan(x/2) + 1| − log|tan(x/2) − 1|` → `log|sec(x) + tan(x)|`.
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and
@@ -1537,6 +1591,40 @@ but an answer. It comes from UT-2 item 3 and the Sonnet read's B4
   answer with what a textbook or Wolfram Alpha would show.
 - **Before launch:** the full stratified newcomer read (150–300 outputs), once U3–U6 are in.
 
+**Extended for first tries (the lead, 2026-12-17; U5's and U6's baselines).**
+- **Added to `corpus/textbook.json`, now 100 entries:**
+  - 18 parametric inputs, T-p01–T-p18: `x^n`, `x^n·e^x`, `x^n·log x`, `e^(ax)`, `x·e^(ax)`, `x²·e^(ax)`,
+    `1/(x² + a²)`, `1/(x² + a)`, `1/(x² − a²)`, `(ax + b)^n`, `log(ax)`, `x·log(ax)`, `1/(ax + b)`,
+    `(ax + b)/(x² + c)`, `e^(ax)·e^(bx)`, `1/(x(x + a))`, `x/(x² + a²)`, `x·e^(ax²)`.
+    - Each carries sample values (`params`: a = 7/5, b = 3/2, c = 5/2, n = 5/3), at which the textbook form and,
+      later, the tool's answer are checked numerically.
+    - `x^n·e^x` has no textbook form ("not elementary for generic n").
+  - 11 radical inputs, T-q04–T-q14: `1/√(1 − x²)`, `x/√(x² + 1)`, `√x/√(1 − x)`, `1/(x√(x² − 1))`, `√(x² + 1)`,
+    `1/√(x² − 1)`, `x√(1 − x²)`, `1/(x²√(1 + x²))`, `√x/(1 + x)`, `x²/√(1 − x²)`, `1/(1 + √x)`.
+- **`scripts/textbook_benchmark.py`:**
+  - a "parametric" class, for any name other than x and the known functions and constants; it takes precedence over
+    the other classes;
+  - parameter substitution by whole words;
+  - entries with no textbook form;
+  - self-test controls: known names (`atan`, `asinh`, `e`, `pi`, `sqrt`) are never parameters, and substitution
+    leaves `exp` and `atan` alone. The `asinh` control failed on the first run, and the name was added.
+- **Baseline, 2026-12-17** (`adr70-u4c`'s build: `main` plus U4c, which changes only trig answers):
+  - textbook forms: 98 ok, 1 piecewise, 1 none;
+  - verdicts: 66 integral, 34 notAnswered;
+  - all 66 answers re-verified;
+  - 65 in textbook shape.
+
+  | class | proved | checked numerically | not elementary | not shown | refused | total |
+  |---|---|---|---|---|---|---|
+  | rational | 26 | 0 | 0 | 0 | 0 | 26 |
+  | exp/log | 23 | 0 | 0 | 0 | 0 | 23 |
+  | trig | 9 | 8 | 0 | 0 | 0 | 17 |
+  | radical | 0 | 0 | 0 | 0 | 14 | 14 |
+  | mixed | 0 | 0 | 0 | 0 | 2 | 2 |
+  | parametric | 0 | 0 | 0 | 0 | 18 | 18 |
+
+  U5 should move the parametric row, and U6 the radical row.
+
 ### 20.1 Scope guard for display simplification (the lead, 2026-12-16)
 
 Display simplification is bounded polish, not a computer algebra system. Only these four:
@@ -1614,6 +1702,8 @@ Time-boxed to about 1–2 days, after launch.
   it statically), libuv (I/O), `mmap` (`.olean` loading is not needed for an executable, but check), and the
   executable's size.
 - **Only if it works:** plan a JupyterLite/Pyodide demo page that calls it alongside SymPy (the bridge, §18).
+  **Superseded by §26 (the lead, 2026-12-17):** the web front end is a single "integrate" page, not a JupyterLite
+  demo; the spike compares Lasm with the Emscripten route (§26.2).
 - **Where the page would live** (the lead, 2026-12-16): https://certirisch.github.io, the GitHub Pages site of the
   `CertiRisch` organization. Optionally `certirisch.mctague.org` points to it (a CNAME record, and the custom
   domain set in the Pages settings).
@@ -1742,3 +1832,396 @@ Plus the tutorial's and `--help`'s LaTeX section. The launch total grows by the 
 If tmux gives no answer (an old tmux, or an empty list, as for a detached session), the earlier rule applies: colour
 blocks with `COLORTERM=truecolor`, else the emoji banner. `CERTIRISCH_DEBUG=banner` prints the answer.
 
+
+## 24. Post-launch stage U12: end-to-end verification of printed answers (the lead, 2026-12-17; plan only)
+
+**The lead's item.**
+1. Every display rewrite rule becomes a pinned, proved lemma, with its domain conditions. The tool applies only proved
+   rules, so "Proved in Lean" can cover the printed form itself.
+2. A parse–print round-trip check on every answer and every echoed input.
+
+**Today.** The library proves a form of the answer (the certificate's `v + Σ cᵢ·log uᵢ + root sums`, a Rioboo `H`, a
+trig `t`-form with `trig_floor`), and the tool prints a rewrite of it. Two things bridge them:
+- the closure check (`integrateC`, which re-certifies the printed text for exp/log answers);
+- DispCheck (numerical, for trig and polish).
+
+"Proved in Lean in the form shown by --details" (U4b) marks the gap where it exists.
+
+### 24.1 The rewrite rules that would need lemmas
+
+Grouped by module. "Proved" means the printed form is already the proved one.
+
+| # | Module | Rule | Domain conditions | Status |
+|---|---|---|---|---|
+| A1 | `Syntax.pr` | `exp(q·log a)` → `a^q`, `√a`, `a^(p/q)`; `exp(b·log a)` → `a^b` | `a > 0` (real), principal branch | rewrite |
+| A2 | `Syntax.pr` | `exp(1)` → `e` | — | notation |
+| A3 | `Syntax.pr` | `log u` → `log|u|` (`printReal`) | per interval, constant | proved (`realForm_cross_unconditional`, ADR 0050) |
+| A4 | `Syntax.pr` | sign and order normalization: `a + (−b)` → `a − b`, `(−q)·a` → `−q·a`, `(1/u)·a` → `a/u`, flattened sums, factor `1` dropped, `q·√d` as `√2/8`, `1/√3`, `13/(7√7)` | — (ring identities) | rewrite |
+| A5 | `Display` | Unicode and ASCII (`x²`, `·`, `−`, `√`; back) | — | notation (round trip) |
+| B1 | `Answer.toExpr` | a tower element written back in `x`, each generator by its step | the tower's realization | rewrite (the closure check re-certifies it) |
+| C1 | `RootSums.expand` | linear factor: `α·log|S(α)|` | per interval | rewrite |
+| C2 | `RootSums.expand` | real quadratic pair: `p·log|P² − dQ²| + q√d·log|(P + √dQ)/(P − √dQ)|` | `P ± √dQ ≠ 0` | rewrite |
+| C3 | `RootSums.expand` | complex pair, constant `Q = c`: `p·log(P² + eQ²) + 2q√e·sign(c)·arctan(P/(√e|c|))`, up to a constant; argument scaled to integer coefficients | continuity (`Q` constant) | rewrite |
+| D1 | `Rioboo` | rendering an accepted certificate: conjugate logs merged into `a·log(A² + dB²)`; arctans of opposite arguments merged; arctan's oddness used to make the lead coefficient positive | — | the certificate is proved (`integrateExpr_lineQ`); the merging is a rewrite |
+| E1 | `QuarticSplit` | Ferrari split over `ℚ(√d)`, LogToAtan pairs | — | rewrite (waits for the biquadratic certificate) |
+| F1 | `Hyperbolic` | `N(E)/E^k`, `E = e^u` → `Σ (a_m ± b_m)·cosh/sinh(m·u)` | — | rewrite (the closure check re-certifies it) |
+| G1 | `Run.trigOutcome` | `t` → `tan(qx/2)` | `cos(qx/2) ≠ 0` | substitution (the route's reading) |
+| G2 | `TrigBack` | `N(t)/(c(1 + t²)^k)` → `Σ A_r cos(r qx) + B_r sin(r qx)` (constant dropped) | — | rewrite |
+| G3 | `Run` (U4c) | `c·arctan(tan θ)` → `c·θ − c·π·⌊θ/π + 1/2⌋`; the floor dropped where no jump results | per interval | rewrite (an exact identity) |
+| G4 | `Run` | `P·⌊(qx + π)/(2π)⌋` | — | proved (`trig_floor`, A6d-1b; `trig_floor_checked`) |
+| G5 | `TrigSinCos.logPoly` | `log|p(t)| = log|P(s, c)| − d·log|c|`; odd `d` squared and halved; `log|c|` → `½·log(1 + cos qx)`; `log|tan y| + log|cos y|` → `log|sin qx|`; `log|tan y|` split | `s, c` not both zero | rewrite |
+| G6 | `TrigSinCos.rewrite` (U4c) | `c·log|t + 1| − c·log|t − 1|` → `c·log|sec qx + tan qx|` | `cos qx ≠ 0` | rewrite |
+| G7 | `TrigSinCos.ratParts` | conjugate multiplication; `A·cos qx` denominators → `tan`/`sec`; `k(1 ± cos 2qx)` → `tan²`, `cot²`, `sec`, `tan·sec`, `cot·csc`, `csc`; a general quotient | `cos qx ≠ 0` or `sin qx ≠ 0` | rewrite (8 cases) |
+| G8 | `TrigSinCos.fint`, `alwaysPos` | a log's argument scaled to coprime integers (the constant joins C); bars dropped when the argument is positive | positivity | rewrite |
+| H1 | throughout | constants dropped into `C` | per interval | the claim's form ("up to a constant on each interval") |
+| K1 | `Syntax.printFamiliar` | the echo ("Read as") of the parsed input | — | notation (round trip) |
+
+That is about **45–55 lemmas**, counting G7's cases and G5's parts separately. Two kinds stay outside U12:
+- the conditions text (`Conditions`, Sturm decimals), which describes where an answer holds rather than rewriting it;
+- the special-function notes, which are names, not formulas.
+
+### 24.2 Design sketch (for scoping; definitions need sign-off at the time)
+
+- **A real semantics for the display language** (new definitions, sign-off):
+  - `DExpr` is `Expr` plus `abs`, `arctan`, `sin`, `cos`, `tan`, `sec`, `csc`, `cot`, `⌊…⌋`, `√` and rational powers;
+  - `DExpr.eval : DExpr → ℝ → Option ℝ` (`none` off the domain), with the parser's reading of printed text into
+    `DExpr`.
+- **Rewrites carry a trace** (rule 9c). The tool emits, beside the printed text, the list of rule applications.
+- **A computable checker** replays the trace: each step names a lemma and its instance, and the checker recomputes
+  the side conditions.
+- **Its soundness theorem:**
+  - from the proved form's reading (the route's theorem);
+  - to "the printed `DExpr` is an antiderivative on each interval where its conditions hold" (or on the whole line,
+    when G4's form is kept);
+  - with constants per interval (H1).
+- **The tool applies only rules with a lemma.** A rewrite outside the list keeps the proved form under `--details`
+  and the current status line.
+- **"Proved in Lean" covers the printed form** when the trace checks and the proved form is proved. For trig answers
+  on intervals, that also needs the analytic session's interval certificates (§14.3, decision 3): the rules transport
+  a proof, they don't create one.
+
+### 24.3 The round trip (item 2)
+
+- **A runtime check**, run on every answer and every echo:
+  - `parse(print(e))` equals `e` structurally for the exact form (`--details`, JSON);
+  - for the display, it equals `e` after A4's normalization;
+  - the Unicode display, taken back through `asciiText`, parses to the same tree.
+- **A failure** prints the exact form and an internal-check line; it never shows an unchecked display.
+- **Tests:**
+  - the corpus and the tutorial inputs;
+  - negative controls: a printer mutated to drop parentheses (`a − (b − c)` → `a − b − c`), or to fold `-(2)` into
+    `-2`, is caught.
+- **Optional, later:** a proved round-trip theorem for the printer and parser (`parse ∘ print = id` on the exact
+  form).
+
+### 24.4 Size
+
+| Piece | Lean lines |
+|---|---|
+| `DExpr` and its evaluation, the parser's reading into it | 300–500 |
+| Trace format, checker, soundness theorem | 600–1,000 |
+| The lemmas of §24.1 (45–55; G2's general Fourier lemma and G5/G7's homogenization lemmas are the largest) | 1,500–3,000 |
+| Tool integration (traces, statuses), pins, tests, mutation table | 400–700 |
+| Round-trip runtime check (item 2), with controls | 150–300 |
+| **Total** | **≈ 3,000–5,500** |
+| Optional: proved parser–printer round trip | +800–1,500 |
+
+### 24.5 Where it slots
+
+- **Item 2, the round-trip runtime check (150–300 lines), at launch, right after U5.** U5 adds a printer over
+  `ℚ(params)`, the largest new printing surface, and the check would catch its slips. It has no dependencies and
+  doesn't change any status line.
+- **Item 1, the proved rewrite rules, post-launch: U12, after U9 and the release.**
+  - It needs the real semantics layer (new definitions to sign off). It overlaps the analytic session's readings
+    (ADRs 0066–0069), so it should follow their interval certificates.
+  - It is larger than any launch stage (U5 is 1,300–2,100 lines).
+  - Until then, "checked numerically" and "in the form shown by --details" keep every printed answer honest.
+  - Within U12, the order would be A and K (notation and normalization: most answers), then C and D (rational answers),
+    then G (trig), then E and F.
+
+### 24.6 Approved, with the incremental rule (the lead, 2026-12-17)
+
+§24 is approved as planned:
+- the round-trip runtime check right after U5, with its two printer-mutation controls (dropped parentheses, `-(2)`
+  folded into `-2`);
+- U12 (proved rewrite rules) after U9 and the release.
+
+**Addition: U12 lands incrementally.**
+- An answer whose trace uses only rules that have lemmas gets "Proved in Lean" for the printed form.
+- Every other answer keeps today's wording ("checked numerically", or "in the form shown by --details").
+- So each lemma that lands upgrades the answers that use it, and no answer waits for the whole list.
+
+**Order: by how often the rules fire.**
+- U12's first step instruments the trace and counts each rule's applications on the textbook benchmark and the CLI
+  corpus.
+- The lemmas are then proved in decreasing order of those counts. Groups A (printer normalization), C (sums over
+  roots) and G (trig) are expected first.
+- The counts and the resulting order are recorded in this ADR before the first lemma is proved.
+
+### 24.7 Dependency: one shared semantics for printed formulas (the lead, 2026-12-17)
+
+U12 does not design its own semantics for the display language (§24.2's `DExpr` and `DExpr.eval`).
+- The analytic session's completeness programme (ADR 0069 §30) needs the same thing as its "F1": a Lean semantics for
+  the printed formula language (`log|·|`, `arctan`, `⌊·⌋`, real algebraic constants).
+- **Decision:** one shared semantics, drafted by the analytic session as a small ADR. This session reviews it for
+  printer fit: every construct the printers emit has a reading, including `√`, rational powers, `sec`, `csc`, `cot`,
+  `tan(qx/2)` and the sum-over-roots form. Then it is signed off.
+- U12's trace checker and lemmas (§24.2, §24.4) build on that ADR. Its size moves out of U12's estimate (−300–500).
+- Nothing is built now.
+
+## 25. Stage UN: a Python API with notebook display, planned with UL (the lead, 2026-12-17; plan only)
+
+**The lead's item (launch).**
+- **Installation:** `import certirisch; certirisch.integrate("…")`, installed as a wheel through `pip` or `%pip`.
+  `pipx` stays for the CLI. Both are documented.
+- **Execution:** the call returns a result object wrapping the tool's `--json` output (a subprocess to the bundled
+  binary is fine on desktop).
+- **Display:**
+  - `_repr_latex_` and `_repr_html_`: the formula typeset, with the status line, conditions, intervals and special
+    values beneath it;
+  - `__repr__`: plain text, for terminals;
+  - not-elementary answers show their claim and definition the same way, and refusals show their message.
+- **Fields:** the verdict, the formula (LaTeX, Unicode, ASCII), the status and the conditions. `to_sympy()` goes
+  through §18's minimal bridge.
+- **Tests:** an example notebook executed headlessly (`nbconvert`) in CI, and a check that the LaTeX renders (a
+  KaTeX/MathJax-compatible subset).
+- **A tutorial notebook** in `docs/`.
+
+**UL and UN together.**
+- UL (§23) is a LaTeX reader whose tests already need a LaTeX printer for `Expr` (100–150 lines). UN needs a LaTeX
+  printer for **answers**.
+- So one printer serves both. It covers the display language:
+  - `log|·|`, `arctan`, `⌊·⌋`, `sec`/`csc`/`cot`, `√` and rational powers;
+  - the sum-over-roots form (`\sum_{\alpha^2 + … = 0}`);
+  - U5's parameters (names) and U6's radicals.
+- Its output is read back by UL's reader in the round-trip check (§24.3), for every corpus answer and input.
+
+**The pieces.**
+- **Lean:**
+  - the answer printer beyond UL's `Expr` printer (the display constructs above): 80–150;
+  - the JSON gains `latex` fields for the answer, the echo, the conditions and the special values: 30–60;
+  - total 110–210 on top of UL's 250–450.
+- **Python**, on top of §18's bridge (250–450):
+  - the result object (one class for every verdict, the documented fields): 60–100;
+  - `_repr_latex_`, `_repr_html_` (the formula in `$$…$$`, the status and conditions as HTML below, escaped) and
+    `__repr__`: 80–120;
+  - `to_sympy()` through the bridge: 10–20;
+  - tests: 100–180. These cover each verdict's three representations; HTML escaping, with a control where an injected
+    `<script>` is escaped; and the LaTeX subset check. That check is a whitelist of the commands the printer may
+    emit (all KaTeX-supported), with a control: a printer emitting `\operatorname*` or an unknown macro fails. If
+    `katex` (node) is on the host, it also renders every corpus answer.
+  - Total 250–420.
+- **The notebook test in CI:** `jupyter nbconvert --execute docs/tutorial.ipynb`, with its outputs checked against
+  pinned text. Adding Jupyter to the CI image, and the step, changes the trust base's CI scripts (§12's sign-off rule;
+  `run_negctl.sh` re-run after the image change). That proposal comes for sign-off with the stage.
+- **Docs:** `docs/tutorial.ipynb` (the tutorial's examples, with their outputs pinned by the same test); the README
+  and `--help` mention `pip install certirisch` / `%pip` for notebooks and `pipx` for the CLI.
+
+**Size:** Lean 110–210 beyond UL, Python 250–420 beyond §18, and the CI step. With UL, about **360–660 Lean** and
+**500–870 Python** (§18 included), plus docs.
+
+**Where it slots.** Order: U4c → U5 → the round-trip check (§24.3) → U6 → **UL + UN** → UA → U7–U9 → UP.
+- **After U5 and U6:** the LaTeX printer then covers parametric and radical answers from the start, rather than
+  being extended twice. Each output form is in place when the printer is written.
+- **Right before UA:** UA's item 4 (the Python API, §21) is UN's result object, so UA's agent test (UTA) exercises
+  the finished API. §18's minimal bridge is built inside UN rather than separately at UP. UP then packages it (the
+  wheel with the bundled binary).
+- **No dependency on U7–U9;** U9's tutorial gains the notebook.
+
+**Approved** (the lead, 2026-12-17): §25 as planned, including the order U4c → U5 → the round-trip check → U6 → UL + UN → UA → U7–U9 → UP. The Jupyter-in-CI change comes for sign-off with the stage.
+
+## 26. Post-launch: three entry points, one per audience (the lead, 2026-12-17; plan only)
+
+The product has three entry points:
+1. **Web:** a single simple "integrate" page on the project site (§22: `certirisch.github.io`).
+   - Lean compiled to WebAssembly, running in the visitor's browser (no server-side computation).
+   - Typeset with KaTeX, using UN's LaTeX printer (§25).
+   - Shareable links: the input, and options such as the variable, in the URL.
+   - It is the only web front end.
+2. **Notebooks:** `pip install certirisch` or `%pip install certirisch`, with the rich display (§25, stage UN).
+3. **Terminal:** `pipx install certirisch` and the REPL (and the one-shot CLI).
+
+**No web notebook and no web REPL** unless users ask for them. This replaces §22's JupyterLite/Pyodide demo.
+
+### 26.1 The page (after the spike succeeds; unsized until then)
+
+- **The page:**
+  - one input box (plain syntax, or LaTeX through UL);
+  - the answer typeset;
+  - beneath it, the status line, conditions, intervals and special values, as in the notebook display;
+  - not-elementary answers with their claim and definition;
+  - refusals with their message;
+  - a "copy link" button.
+- **The same `--json` contract** as the CLI and the Python API (§21's stable schema). The page renders the JSON, so
+  every audience sees the same answer.
+- **The time limit** (U5, D2) applies in the browser too: a run that exceeds it is stopped (a Web Worker
+  terminated), and the page says "not answered (time limit)".
+
+**Page design** (the lead, 2026-12-17; built after the spike):
+- **Layout:**
+  - a transcript of past integrals scrolls in the middle, newest at the bottom;
+  - the input is a fixed bar along the bottom;
+  - a slim fixed header has the logo, the slogan and a menu: About, License, Share session, Clear history.
+- **Each answer:**
+  - the typeset formula, with its status line, conditions and special values;
+  - an expandable **Details** section: the theorem, the intervals and the certificate status, as `--details` shows
+    them;
+  - a **share** button, linking to that single integral.
+- **URLs carry inputs only**, after the `#`, never answers: a shared link can't assert a result, and the recipient's
+  browser always recomputes.
+  - The address bar shows the latest integral.
+  - Back and forward recompute.
+  - **Share session** encodes the list of inputs. Opening a shared link **appends** to the recipient's transcript; it
+    never replaces it.
+- **History stays in the visitor's browser.**
+  - It persists in local storage, with every access wrapped in try/catch, so private modes and disabled storage just
+    mean no persistence.
+  - It is never sent anywhere.
+- **Clearing:**
+  - "Clear history" acts at once, with an **Undo** for a few seconds;
+  - each entry has a **×** on hover;
+  - REPL commands work in the bar: `:clear`, `:about`, `:help`, `:license`.
+
+### 26.2 The first web step: a spike, Lasm vs Emscripten (time-boxed, about 1–2 days)
+
+Compare two routes for compiling the `certirisch` executable to WebAssembly:
+- **Lasm** (`github.com/Millillion/lasm`): pinned to Lean 4.35.0, which is this project's toolchain. It has no GMP,
+  and a recursion limit of about 10k frames in browsers.
+- **Emscripten:** Lean's C output compiled with `emcc`, with the Lean runtime and GMP (or the runtime's own big
+  integers) built for wasm.
+
+**Steps:**
+1. **Toolchain compatibility first.** Does each build this toolchain and our dependencies (Mathlib's computable
+   parts and CompPoly as used by the executable) unchanged?
+   - Record any patch it needs.
+   - For Lasm, check how big integers are handled without GMP. The run's rationals grow (FQ and the root-sum
+     coefficients), so measure a slowdown or overflow on the benchmark's largest coefficients.
+   - Check whether any benchmark or corpus input exceeds the ~10k-frame recursion limit (deep `partial def`
+     recursion, the parser, the printers).
+2. **Measure, for each route that builds:**
+   - the `.wasm` size, raw, gzip and brotli;
+   - peak memory;
+   - times against the native binary on the textbook benchmark (100 entries) and the tutorial's examples:
+     startup, and per query, in Node.js and in one browser (headless Chromium).
+3. **Report:**
+   - the blockers per route (runtime threads and tasks, stack depth, GMP, I/O, size);
+   - a recommendation, with the numbers.
+
+The page (§26.1) is planned only after the spike, on the chosen route.
+
+## 27. Architecture principle: one structured result, front ends only render (the lead, 2026-12-17)
+
+**The principle, applied from U5 on.**
+- All content decisions live in the Lean core and come out as **one structured result**, the `--json` schema:
+  - the verdict;
+  - the formula in Unicode, ASCII and LaTeX;
+  - the status line, conditions, special values and notes;
+  - refusal messages;
+  - the content of `:help`, `:about`, `:license` and `:details`.
+- Front ends (the REPL, the web page, the Python display) only **render** it. None composes its own wording.
+- The REPL moves toward rendering that same structured result rather than a separate printing path, so parity is
+  by construction.
+
+### 27.1 What composes text outside the structured result today (assessment, 2026-12-17)
+
+`Outcome` (`Tool/Run.lean`) is already the core result, but four places compose wording the JSON doesn't carry:
+1. **`Outcome.toText`:**
+   - the headline sentences: `∫ … dx = … + C`, "… is not an elementary function.", and "Not answered." before the
+     reason;
+   - the examples block after a refusal (`Explain.examples` / `examplesRepl`);
+   - two fallbacks that add content at render time: a default "Holds for every real x." and a proof line appended
+     when a path left it out. So the text can say things the JSON lacks;
+   - `--details` rewritten to `:details` for the REPL.
+2. **`Outcome.toDetails`:** the "re-checked" sentences (yes, with the witness point; no, with its reason), the
+   theorem and "also proved" lines, and the caveat lines. The JSON carries the readings but not these sentences.
+3. **`Tool/Repl.lean`:**
+   - `:help`'s whole text. **It is already stale**: it says trigonometric functions are not answered, which has been
+     wrong since U4. This is the drift the principle prevents.
+   - the toggle replies (`Expert view on.`), `:history`'s list and its `!n` errors, and the unknown-command reply
+     with its suggestion;
+   - the LaTeX offer line;
+   - `:as ascii`'s messages, including the `log(u)` note, which is **duplicated** in `Tool/Main.lean`'s
+     `--format=ascii` path with different wording;
+   - the tour's pause and end lines.
+
+   `:about` (`Coverage.about`), `:license` (`License.text`), `:version` and the tutorial's examples
+   (`Tool/Tutorial.lean`) are already single sources, but as plain strings, not structured data.
+4. **`Tool/Main.lean`:** `usage` and `--format`'s stderr sentences.
+
+What stays in front ends, as rendering and not content: line wrapping, dimming, indentation, the Unicode or ASCII
+choice, the banner and pictures, and prompts.
+
+### 27.2 The refactor: stage UR, about 500–880 Lean lines
+
+| Piece | Lines |
+|---|---|
+| `Result` (schema 3): explicit fields (`headline` kind and sentence; `formula` {unicode, ascii, latex — latex filled by UL}; `status`; `holds` text and data; `notes` explanations only; `special_values`; `refusal` {message, examples}; `details` as key–value lines including the re-checked sentence); every outcome builder in `Run.lean` fills them, and the two render-time fallbacks move into the builders | 150–250 |
+| `toText`/`toDetails` rewritten as renderers of `Result` (layout only), and a Lean reader of the JSON so the same renderer can run from JSON | 120–200 |
+| Command content as data: `help`, `about`, `license`, `version`, the tutorial's examples and the REPL's interaction messages in one table (`Tool/Content.lean`), emitted by `certirisch --content KEY --json`, rendered by the REPL; `:help` regenerated from the capability list so it can't go stale | 120–230 |
+| Tests: **parity by construction** (for every CLI-corpus and benchmark input, `render(result) == render(read(json(result)))` and the REPL's output equals the one-shot text); the key set per verdict pinned; a control where a renderer that adds a sentence of its own fails the parity test | 110–200 |
+
+**Overlap with UA:** UA's stable JSON (§21, item 3: the schema number, one key set per verdict) and its `--help`
+manual (item 2) become part of UR, which saves about 100–200 lines there.
+
+### 27.3 Where it goes: its own small stage, UR, before U5
+
+UR goes **before U5**, with its own gate, not inside U5:
+- U5 adds new content: provisos, special values, the time-limit message, the parametric status wording and plain
+  hypotheses. Built on `Result`, that content is structured from the start rather than added to `toText` and moved
+  later.
+- U5 is already the largest launch stage (1,300–2,100). A separate gate keeps a render regression apart from U5's
+  mathematics when diagnosing.
+- UR changes no verdict and no answer. Its check is the parity test plus the CLI corpus (no verdict change) and the
+  benchmark (the same text, except the stale `:help`).
+
+**Order:** U4c → **UR** → U5 → the round-trip check → U6 → UL + UN → UA (smaller) → U7–U9 → UP.
+
+**Approved** (the lead, 2026-12-17): UR as its own stage before U5, in the order U4c → UR → U5 → the round-trip check → U6 → UL + UN → UA → U7–U9 → UP, with the design as in §27 (schema 3, the parity test and its control, `:help` generated from the capability list).
+
+**Condition: audit the render-time "Holds for every real x." fill-in.** Before the fill-in moves into the core, list every case where it appears today and confirm that each is backed by a proved whole-line statement (no poles, no interval split). Where one is not, the core states the proved intervals instead, or says nothing beyond what is proved. The result is reported with UR. Any current over-claim is fixed in UR and recorded under rule 14.
+
+### 27.4 The holds audit (2026-12-17)
+
+**Method.** `certirisch --json` on all 416 inputs of the textbook benchmark and the CLI corpus, 60 s each
+(`~/scratch/adr70/u4c/audit/`): 231 `integral` answers, 2 time limits (`H-big2`, `G-Exc13`; below).
+
+- **The render-time fill-in** (`toText`: `holds` empty on an `integral` answer → "Holds for every real x.") fires on
+  **0** of the 231. Every builder sets `holds` itself. UR removes the fill-in, so a missing `holds` is visible.
+- **118 answers say "Holds for every real x."** By main theorem:
+  - 20 cite `integrateExpr_lineQ` and 7 cite `trig_floor`: whole-line theorems, hypotheses met.
+  - 89 cite `integrateExpr_sound` with the real reading `A6c.realForm_cross_unconditional`. None of these integrands
+    has a real singularity (checked exactly: real zeros of the denominator and of log arguments; one sympy flag was
+    an artifact, the denominator `9x⁸ + …` has no real root). Two caveats:
+    - taking `J = ℝ` rests on the tool's own exact check that ADR 0026's conditions hold everywhere (untrusted code,
+      exact arithmetic);
+    - the theorem covers `J` minus a closed discrete set `Z`, for some continuous choice of arguments θ. For the 2
+      printed sum-over-roots answers, the printed branches are not shown to be that choice.
+
+    Both caveats go to U12 (§24) and the shared semantics (§24.7). They are not over-claims of the integrand's domain.
+  - **2 over-claims**, on `main` since U4 (`a8dc1416`):
+    - `1/(1+cos(x))` → `tan(x/2)`;
+    - `sin(x)/(1+cos(x))` → `−log(1 + cos(x))`.
+
+    Both print "Holds for every real x." and "Proved in Lean", but the integrand is undefined at `x = (2k+1)π`. Cause:
+    `trigOutcome` decides "whole line" in `t = tan(qx/2)` (`rLineQ`, or no root sums with `t`'s answer holding for
+    every real `t`), and the points `x = (2k+1)π/q` have no `t`. The citation is wrong too: `trig_floor` assumes
+    `KHypsK e s` at every real `s` (the x-integrand defined everywhere).
+
+### 27.5 The lead's decisions on the audit and the stalled input (2026-12-17)
+
+1. **The two trig over-claims are UR's first item.** Before the whole-line branch, an exact check that the x-integrand
+   is finite at `x = (2k+1)π/q`: a degree test on `e_t` (`e_t·(1+t²)` bounded as `t → ∞`). Otherwise the interval
+   branch with its own citation and holds line. Recorded under rule 14 in UR, with both inputs as permanent pins and a
+   **control**: an integrand with a real singularity that looks removable must not get "every real x".
+2. **UR also takes:**
+   - `Tool/Conditions.lean`'s `ratRoots` → `Risch.Poly.fastRationalRoots` (proved sound and complete; no new proof),
+     with `H-big2` pinned and a control on small cases (the same zeros as the divisor search);
+   - **the time limit for every run**, not only parametric ones: a child process, default 10 s, `--time-limit`,
+     answer "Not answered (time limit)". U5 reuses it.
+3. **Library cleanup approved as its own small stage after UR:** drop the slow divisor search after the fast finder
+   (`integrateRational`, `S2b/OpsCore`, `Exp/PolyStages`, `Exp/OracleCore`, `Exp/ElemForm0`, `Jac/Defs`); proofs cite
+   `mem_fastRationalRoots_of_eval_eq_zero`. A design for sign-off first, since stated lemmas name
+   `Poly.rationalRoots` (`IntegrateSound`, `Exp/Spec/OracleC`, `Exp/Spec/WeakNormTotal`).
+4. **Known-debt IDs:** date-plus-slug. The stalled input is `2026-12-17-ratroots-divisor-search` (path by gdb:
+   `Tool.realZeros` → `Poly.rationalRoots` → `divisorsAux`, trial division to `√N₀`, after the verified run had
+   answered), and `G-Exc13` is `2026-12-17-rootsumok-gexc13` (inside the run, in `rootSumOk`).

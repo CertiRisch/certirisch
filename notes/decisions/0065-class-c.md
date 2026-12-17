@@ -7226,6 +7226,78 @@ true`, and `x₀ : K`, with nothing on `x₀`.
 > on the monic boundary). Thanks for checking E2 against the definitions; right answer. Build C6-7de under the
 > 4,100-line stop rule.
 
+### 25.10 C6-7de built (2026-12-17): T1, E1–E4, E5′
+
+**Branch** `adr65-c67de`, worktree `~/scratch/wt-adr65c67de`. The modules are in `Risch/GC/C6/C5c5/`, namespace
+`Risch.GC.C5c.OverK`. All six statements are text-identical to the signed draft (`a64cde01…`): checked by script,
+and pinned below.
+
+| item | modules | lines | notes |
+|---|---|---|---|
+| T1 `torsion_iff_red_C_ext` | `Transfer` | 78 | `principal_divBCK`, `deg_divOf`, `torsion_iff_red_C_K` at `K′`, `descent_nsmul` |
+| E1 `exists_nonWeierCK` | `C3FF`, `BranchA–C`, `Consts`, `NonWeierD/I/T/W/C` (the L8 chain over `K`: 1,202), `NonWeierBC` (the bridge: 191), `NonWeierExt` (76) | 1,469 | see below |
+| E2 `exists_basePointK` | `BasePoint` | 130 | a maximal ideal of the fibre algebra `TabAlg ((tab1 hA).map (eval x₀))` |
+| E3 `exists_placeAK` | `PlaceA` | 44 | the kernel of `chiA` |
+| E4 `exists_leftInv_cofinite` | `LeftInvK` | 119 | `cofinite_listK` in place of ℚ's `p ∤ N` |
+| E5′ `deg_divBCK` | `DegBC` | 550 | Mathlib's `Ideal.sum_ramification_inertia_eq_finrank` |
+| **total** | | **2,390** | estimate 2,050–3,150, stop rule 4,100 |
+
+**E1's route.**
+- The L8 chain is ported to any characteristic-0 field. The zero derivation on `K` is a local instance
+  (`zeroDiffK`, switched on per file), so no global `Differential` instance is created. C3's `FF` section,
+  `exists_biv`, `eps_deriv_cleared`, and Herm's `deriv_alg`/`deriv_ιA` are copied in `C3FF`.
+- `R` is built from `C`'s own data over `K` (`R = D·∏dⱼ·q₁·q₂`).
+- **The bridge** (`NonWeierBC`). `map_deriv`: the base-change map `ιF = bcMapK` commutes with the derivations.
+  - On polynomials, by `deriv_ιA`.
+  - On `y`, by differentiating `F(x, y) = 0` and cancelling `F_y ≠ 0`.
+  - On any `z`, by writing `q·z = Q(x, y)` (`exists_biv`).
+  - Then `map_fHolo` and `map_wronskian_fHolo` (`map_det`), with `map_FyF`, `map_biv` and `discBK_map`.
+- The `K′` statements are the K-version lemmas applied to `C′ = mapC ι C`.
+
+**E5′'s route.**
+- `[K′[X] : K[X]] = [K′ : K]` (`finrank_polyBC`), so `[FF C′ : FF C] = [K′ : K]` (`finrank_FF_bc`).
+- The fundamental identity, with `f(q|P)·[κ(P):K] = [κ(q):K′]·[K′:K]`, gives
+  `Σ_{q|P} e·[κ(q):K′] = [κ(P):K]` (`sum_ram_finrank`).
+- Mathlib's primes over `P`, and their indices, match `divBCK`'s `LiesOverK` (`val_ramIdx`, `mem_primesOver_of_val`).
+- Finite and infinite places are handled separately (`bcMapK`, `bcMapInfK`), then summed over the divisor.
+- **Two notes for the lead:**
+  - the proof does not use the signed hypotheses `hK` and `hA`, so the statement holds more generally. It is kept as
+    signed, with the unused-variable linter silenced on it;
+  - `sum_ram_finrank` needs `set_option maxHeartbeats 400000`.
+
+**How it was built.**
+- T1, E2, E3 and E4 were done in this session.
+- The L8 port, E1 and E5′ were done by three sub-agents in their own worktrees (branches `adr65-c67de-l8`,
+  `adr65-c67de-e1`, `adr65-c67de-deg`) and merged here.
+- **Build rules.** The lead's check (2026-12-17) found that the briefs allowed `lake build <Module>` under `--light`.
+  That was corrected mid-build. Before the correction, three single-module `lake build`s ran under `--light`, with
+  everything else cached. After it, only capped single-file compiles ran, plus one `lake build` of one module in heavy
+  mode after waiting for the lock.
+
+**Tests.** `Test/Adr65C67de.lean` holds the signed probes (`672c73f6…`, 8/8).
+
+**Lemma map.** Rows RISCH-0065-64 (T1), 65 (E1–E4) and 66 (E5′) added; the text-only check passes.
+
+**Trust base, for sign-off** (`Test/Adr65Statements.lean`, section `C6de`; `scripts/test_adr65_statements.py`).
+- **The pins.** The six statements in the signed draft's text, each with `type_of%` `rfl` and `#same_binders`.
+- **Six new perturbations:**
+  - T1 without `goodRedCK`;
+  - T1 with `hred` at `N = 1`;
+  - E1 without `Rp ≠ 0`;
+  - E2 without `K′` finite;
+  - E4 at every prime;
+  - E5′ with the degree doubled.
+- All 140 patterns match exactly once.
+
+**Checks (2026-12-17).**
+- `lake build Risch` (heavy mode, after waiting for the gate lock): 6,452 jobs, ok.
+- `#print axioms` gives only `propext`, `Classical.choice` and `Quot.sound` for `torsion_iff_red_C_ext`,
+  `exists_nonWeierCK`, `exists_basePointK`, `exists_placeAK`, `exists_leftInv_cofinite` and `deg_divBCK`.
+- No `sorry`; `check_imports` passes.
+- `Test/Adr65Statements.lean`: 0 errors.
+- The six new perturbations are all caught.
+- The full `test_adr65_statements.py` (heavy mode) passes: 2 positive, 140 negative controls.
+- `preflight.sh` passes.
 ## 26. C6a: number-field places, residue divisors, the computable `taylorC`, and `flattenNF` (design v1, 2026-12-17, for the lead's sign-off)
 
 **Scope** (§21's C6a row; §15.9's C6-1, C6-2, C6-8; §25.7's R-C6a-1). Everything is generic over a number field
