@@ -321,3 +321,20 @@ sequence's count applies. The original statement becomes a permanent false contr
 - F3-II and F3-I, whose procedure counts with the squarefree part `r`, for which any ends are allowed.
 
 F3-S′ is used by none of them.
+
+### 13.1 Amendment signed off (lead, 2026-12-17, verbatim)
+
+> F3-S′: option (A). Add the hypothesis "b is not a multiple root"
+> (p.eval b ≠ 0 ∨ (derivative p).eval b ≠ 0); record the amendment and
+> this sign-off verbatim in ADR 0071 §13; make p = X²(X − 2) on (−3, 0]
+> a permanent false control for the unamended statement. Keep the
+> numerical script with the ADR. The other statements stand as signed.
+> Build F3. Excellent catch, and testing statements numerically before
+> proving them is a habit worth keeping for every stage.
+
+**The amended F3-S′:**
+
+`card_roots_Ioc_eq_sturmVar (hp : p ≠ 0) (hab : a < b) (ha : p.eval a ≠ 0)
+(hb : p.eval b ≠ 0 ∨ (derivative p).eval b ≠ 0)`, with the conclusion unchanged.
+
+The false control is `ctl_Ioc_multiple_root`, the unamended statement refuted at `X²(X − 2)` on `(−3, 0]`.
