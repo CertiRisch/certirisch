@@ -5865,3 +5865,32 @@ flipping either guard makes the file fail (2 errors). Lines (`n = 1`) are not cl
 **Recorded:**
 - **CG-5** is known debt 51, with route (i) noted as preferred.
 - **D-CG-2** joins C6's inputs. C6's design takes the genus-0 path.
+
+### 20.8 CG built (2026-12-16): CG-1 to CG-3
+
+**Status.** CG-1 to CG-3 are proved on branch `adr65-cg` (`Risch/GC/C5c/Genus0.lean`, imported from `Risch.lean`).
+Their texts are identical to the signed-off draft (whitespace-normalized). There are no departures. CG-5 stays open as
+known debt 51 (D-CG-3 (iii)). The genus-0 corollary and D-CG-2's path are C6's.
+
+**Proofs.**
+- **CG-1.** `div f + E ≥ 0` has degree 0 (`deg_divOf`), so it is zero (`eq_zero_of_deg_eq_zero`). Then
+  `val_P f⁻¹ = exp(−E P)`.
+- **CG-2.** `riemannC` gives `1 ≤ ℓ(E)`, so `L(E) ≠ ⊥`, and CG-1 applies.
+- **CG-3.** From `length_holoIdxC` (C5c-5) and `leftInvPK`'s definition.
+
+**Checks as run** (Lean runs under `heavy_run.sh --light scripts/capped.sh 16384`, with time limits):
+
+| check | result |
+|---|---|
+| `lake env lean Risch/GC/C5c/Genus0.lean` | rc 0, no error, no `sorry` |
+| `#print axioms` on the four statements | `propext`, `Classical.choice`, `Quot.sound` |
+| texts against `draft-v1-frozen/Draft.lean` | identical |
+| `Test/Adr65CG.lean` (§20.1's genus checks, the forged `δ`, CG-3 on `δ = [0, 1]`) | passes, 3.6 s, 4.4 GB peak. Negative control: a flipped guard fails |
+| `lake build Risch` | green, 6362 jobs |
+| `check_imports.py` | passed (2301 files) |
+| `scripts/check_axioms.sh` | passed: 47,651 declarations |
+| `check_lemma_map.py` (full) | passed: 479 proved rows, 0 warnings (rows RISCH-0065-57, -58) |
+
+**Size.** 72 library lines and 36 test lines, against an estimate of 150–350 with a stop rule of 455.
+
+**Not yet done:** the gate (the lead decides when). C6's design takes D-CG-2 and the corollary's text.
