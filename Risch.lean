@@ -908,6 +908,7 @@ import Risch.GC.C6.C5c5.NonWeierT
 import Risch.GC.C6.C5c5.NonWeierW
 import Risch.GC.C6.C5c5.NonWeierC
 import Risch.GC.C6.C5c5.PlaceA
+import Risch.GC.C6.C5c5.NonWeierBC
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
