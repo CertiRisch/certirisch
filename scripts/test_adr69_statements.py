@@ -37,6 +37,10 @@ Stage τ (§28, signed off §28.8) adds pins of D-τN and D-τT, copies of its s
 `rootFn_rational`) and of τ-N′ `rootFn_rational'`, `comp_hnz'`, `rootFn_rational_den` (signed off §28.10), 11 controls, and path pins on
 `Test/Adr69Tau.lean`.
 
+Stage sq (§29, signed off §29.11) adds pins of D-SA … D-SX (`compV`, `compT` per constructor), copies of its nine signed
+statements and of the five Hyp-Re corollaries (signed by shape), 8 controls (among them Sq-RE with the router's answer
+decoupled from its checks, §29.11's condition), and path pins on `Test/Adr69Sq.lean` and `Test/Kernel/Adr69Sq*.lean`.
+
 Stage R2-K (§23.3, signed off §23.7) adds pins of its checkers' bodies (the field layer `smul`, `kmul`,
 `kpow`, `kEval`, `nonSq`, `toS`, `toCK`; `checkRootsK`, `partAK`, `partBK`, `checkRootWK`, `nonzeroPolysK`; the
 certificates' projections and `checkRiobooK`/`KL`/`KH`), copies of `toCK_injective`, R2K-R, `svalK_ne_zero` and
@@ -355,6 +359,29 @@ PERTURB = [
      'q ≠ 0 ∧ ', '', 'a different statement'),
     ('τ-N′ with the explicit denominator dropped (false: rsC5 of Test/Adr69Tau.lean, rootFn = 1 + z⁻¹ off 0, no polynomial)', 'rootFn_rational_den',
      'rootFn rs α z = p.eval z / (∏ k ∈ Finset.range (N + 1), D k).eval z', 'rootFn rs α z = p.eval z', 'a false statement'),
+    # ADR 0069 §29 (the sq stage, signed off §29.11)
+    ("Sq-H without SqAlong's radicand clause (false: ctl_sq_along_without_radicand, P = [x], Y = 1)", 'sq_along',
+     '(hY : SqAlong inp.P J Y)', '(hY : ∀ i < inp.P.length, ∀ t ∈ J, AnalyticAt ℂ (Y i) t)', 'a false statement'),
+    ('Sq-Z without checkIndep (false: ctl_sq_hnz_without_indep, P = [x²], a − b·y = x − x)', 'sq_hnz',
+     '(h : checkIndep inp.P c.indep && checkSrcQ inp && checkAllComps inp c = true)',
+     '(h : checkSrcQ inp && checkAllComps inp c = true)', 'a false statement'),
+    ("SqEAlong pin with pointwise equality (§19.3's withdrawn form)", None,
+     'sqSrcFn inp Y =ᶠ[𝓝[≠] (t : ℂ)] cval (toK e) ∧ cval (toK e) t = (realValAt t e : ℂ)) := rfl',
+     'sqSrcFn inp Y t = cval (toK e) t ∧ cval (toK e) t = (realValAt t e : ℂ)) := rfl', 'a different statement'),
+    ('SqRAlong pin without its real-value clause', None,
+     '(∀ t ∈ J, cval (toK e) t = (realValAt t e : ℂ)) ∧\n    FormB J (cval (toK e)) (sqV inp c Y) (sqTerms inp c Y)) := rfl',
+     'FormB J (cval (toK e)) (sqV inp c Y) (sqTerms inp c Y)) := rfl', 'a different statement'),
+    ('Re-B without hg (false: ctl_formRe_without_hg, g = 0, G = 1)', 'formRe_of_formB',
+     ' (hB : FormB J g V T)\n    (hg : ∀ t ∈ J, g t = (G t : ℂ))', ' (hB : FormB J g V T)', 'a false statement'),
+    ('Sq-H with Y explicit', 'sq_along', '{Y : ℕ → ℂ → ℂ} (hY : SqAlong', '(Y : ℕ → ℂ → ℂ) (hY : SqAlong', 'a binder change'),
+    ('FormRe pinned with a complex antiderivative', None,
+     '∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (G t) t) ∧\n    ∀ ℓ, ContLogLF T J Z ℓ →\n      (∀ t ∈ J \\ Z, ∀ᶠ y in 𝓝 t, F y - (antiLF V T ℓ y).re',
+     '∃ F : ℝ → ℂ, (∀ t ∈ J, HasDerivAt F (G t) t) ∧\n    ∀ ℓ, ContLogLF T J Z ℓ →\n      (∀ t ∈ J \\ Z, ∀ᶠ y in 𝓝 t, F y - (antiLF V T ℓ y).re',
+     'a different definition'),
+    ("Sq-RE with the router's answer decoupled from the checks (§29.11's condition: hc no longer the answer's)", 'sq_e_formB',
+     '(hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.sq p hp s (.integral c hc))))))',
+     '(r : SqResult (p.toSq s)) (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.sq p hp s r)))))',
+     'a different statement'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem riobooChain_exists :', 'theorem  riobooChain_exists :')]
@@ -393,6 +420,28 @@ PATHS += [('Test/Adr69A6e2.lean', '#guard tagR (routeExpr pr e) == "g0 integral"
 PATHS += [('Test/Adr69Tau.lean', s) for s in ['theorem ctl_comp_without_nonconst :', 'theorem ctl_evalAt_without_ht :',
     'theorem ctl_nonConst_without_ht :', 'theorem ctl_lvlKFn_without_hc :', 'theorem ctl_rootFn_rational_false :\n    ¬ ∀ (rs : RootSumX 0) (α : ℂ), ∃ p q : ℂ[X], q ≠ 0 ∧ ∀ z, rootFn rs α z = p.eval z / q.eval z :=',
     'theorem rootFn_rsC5 (z : ℂ) : rootFn rsC5 1 z = 1 + z⁻¹ :=', 'theorem sq_not_const : Analytic.X (0 : ℂ) ^ 2 ∉ (algebraMap ℂ (M 0)).range :=', 'theorem rootFn_rsP_zero : rootFn rsP 1 0 = 0 :=', 'theorem probe_reduced_den_false :', 'theorem probe_unreduced_den :', 'theorem ctl_ratOff_without_q_ne_zero :']]
+PATHS += [('Test/Adr69Sq.lean', s) for s in ['theorem ctl_sq_along_without_radicand : ¬ ∀ (inp : SqInput) (c : SqCert),',
+    'theorem ctl_sq_hnz_without_indep : ¬ ∀ (inp : SqInput) (c : SqCert),',
+    'theorem ctl_formRe_without_hg : ¬ ∀ (J : Set ℝ) (g V : ℂ → ℂ) (T : LTerms) (G : ℝ → ℝ),',
+    'theorem formRe_zero_false : ¬ FormRe (Set.Ioo 0 1) (fun _ => 1) (fun _ => 0) [] :=',
+    'theorem sqAlong_zero_false : ¬ SqAlong [xL] (Set.Ioo 0 1) (fun _ _ => 0) :=',
+    'theorem probe_k0 (c : IndepCert) : checkIndep [] c = false :=',
+    'theorem probe_zero_radicand : checkIndep [0] ⟨[(0, 1)], []⟩ = false :=',
+    'theorem probe_square_radicand : checkIndep [xL ^ 2] ⟨[(0, 1)], []⟩ = false :=',
+    'theorem probe_repeated_inside : checkIndep [(xL - 1) ^ 2 * (xL + 1)] ⟨[(0, 1)], []⟩ = false :=',
+    'theorem probe_repeated_across : checkIndep [xL, xL] ⟨[(0, 1), (0, 1)], [(1, 0)]⟩ = false :=',
+    'theorem no_branch_at_zero : ¬ ∃ Y : ℂ → ℂ, AnalyticAt ℂ Y 0 ∧ ∀ᶠ z in 𝓝 (0 : ℂ), Y z ^ 2 = z :=',
+    'theorem probe_conditions_fail_at_zero : ¬ ∀ cd ∈ eSqrtX.conditions, cd.RealHoldsAt 0 :=',
+    'theorem formB_empty (g V : ℂ → ℂ) (T : LTerms) : FormB ∅ g V T :=',
+    '#guard isRefusedR (rischSq (fun _ => some cAllZero) inpC)']]
+PATHS += [('Test/Kernel/Adr69Sq.lean', s) for s in ['theorem kernel_P : (toXYk e).map XYkProblem.P = some sqIn.P :=',
+    'theorem kernel_IS : (checkIndep sqIn.P sqC.indep && checkSrcQ sqIn) = true :=',
+    'theorem kernel_A : checkAllComps sqIn sqC = true :=', '#guard isSqIntegral (routeExpr2 pr pr2 e)',
+    'theorem path_sq (prF : ProducerF) (prG : ProducerGC) (p : XYkProblem)']]
+PATHS += [('Test/Kernel/Adr69SqK1.lean', s) for s in ['theorem probe_k1_sq : FormB (Set.Ioo (-1) 1) (sqSrcFn inp1 Y1) (sqV inp1 c1 Y1) (sqTerms inp1 c1 Y1) :=',
+    'theorem probe_k1_agree (F : ℝ → ℂ)', 'theorem probe_k1_g0 (pr2 : Producers2)', '#guard isG0Integral (routeExpr pr e1)',
+    '#guard isIntegralR (rischSq (fun _ => some c1) inp1)']]
+PATHS += [('Test/Kernel/Adr69SqLog.lean', s) for s in ['theorem sq_along_log : FormB (Set.Ioi 0) (sqSrcFn sqIn Yb) (sqV sqIn sqC Yb) (sqTerms sqIn sqC Yb) :=']]
 FILES = sorted({f for f, _ in PATHS})
 
 

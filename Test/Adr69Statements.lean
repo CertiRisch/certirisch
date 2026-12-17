@@ -10,6 +10,7 @@ import Risch.Analytic.RiobooCheckK
 import Risch.Analytic.TrigCellQ
 import Risch.Analytic.G0Cross
 import Risch.Analytic.Tau
+import Risch.Analytic.SqAlong
 
 /-!
 # ADR 0069's signed-off statements (stage R1), machine-checked against the repository
@@ -2385,3 +2386,236 @@ example : type_of% @rootFn_rational_den = type_of% @_root_.Risch.Analytic.Tau.ro
 #same_binders rootFn_rational_den _root_.Risch.Analytic.Tau.rootFn_rational_den
 
 end Adr69CheckTau
+
+/-! ## ADR 0069 §29: the sq stage (signed off §29.11) -/
+
+namespace Adr69CheckSq
+
+open Polynomial Filter Topology
+open scoped Differential
+open Risch Risch.Analytic Risch.Analytic.A6 Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route
+  Risch.G0 Risch.Sqrt Risch.Interval Risch.Analytic.Tau Risch.HypK Risch.G0K Risch.Trig Risch.Analytic.A6e
+  Risch.G0F.Route Risch.GCRoute
+
+-- D-SA … D-SX (§29.2, pinned by their bodies)
+example (P : List (Lvl 0)) (J : Set ℝ) (Y : ℕ → ℂ → ℂ) :
+    SqAlong P J Y = ∀ i < P.length, HypAlong (P.getD i 1) J (Y i) := rfl
+example (inp : SqInput) (Y : ℕ → ℂ → ℂ) (z : ℂ) : sqSrcFn inp Y z = inp.src.eval z (fun i => Y i z) := rfl
+example (P : List (Lvl 0)) (Y : ℕ → ℂ → ℂ) (n : ℕ) (z : ℂ) :
+    ySFn P Y n z = ((List.range P.length).map fun i => if n.testBit i then Y i z else 1).prod := rfl
+example (P : List (Lvl 0)) (Y : ℕ → ℂ → ℂ) (n : ℕ) (coord : List (Lvl 0)) (z : ℂ) :
+    tauFn P Y n coord z = (coord.zipIdx.map fun p => lvlFn p.1 z * ySFn P Y n z ^ p.2).sum := rfl
+example (P : List (Lvl 0)) (Y : ℕ → ℂ → ℂ) (n : ℕ) : compV P Y n .zero = fun _ => 0 := rfl
+example (P : List (Lvl 0)) (Y : ℕ → ℂ → ℂ) (n : ℕ) v logs roots : compV P Y n (.rat v logs roots) = lvlFn v := rfl
+example (P : List (Lvl 0)) (Y : ℕ → ℂ → ℂ) (n : ℕ) w logs :
+    compV P Y n (.log w logs) = fun z => lvlFn w z * ySFn P Y n z := rfl
+example (P : List (Lvl 0)) (Y : ℕ → ℂ → ℂ) (n : ℕ) X Y' coord v logs roots :
+    compV P Y n (.g0 X Y' coord v logs roots) = fun z => lvlFn v (tauFn P Y n coord z) := rfl
+example (P : List (Lvl 0)) (Y : ℕ → ℂ → ℂ) (n : ℕ) : compT P Y n .zero = [] := rfl
+example (P : List (Lvl 0)) (Y : ℕ → ℂ → ℂ) (n : ℕ) v logs roots :
+    compT P Y n (.rat v logs roots) = baseTerms (g := 0) ⟨v, logs, roots⟩ := rfl
+example (P : List (Lvl 0)) (Y : ℕ → ℂ → ℂ) (n : ℕ) w logs :
+    compT P Y n (.log w logs) = (nzB logs).flatMap fun l =>
+      [(((l.c : ℚ) : ℂ), fun z => lvlFn l.a z + lvlFn l.b z * ySFn P Y n z),
+       (-((l.c : ℚ) : ℂ), fun z => lvlFn l.a z - lvlFn l.b z * ySFn P Y n z)] := rfl
+example (P : List (Lvl 0)) (Y : ℕ → ℂ → ℂ) (n : ℕ) X Y' coord v logs roots :
+    compT P Y n (.g0 X Y' coord v logs roots) = termsComp (baseTerms (g := 0) ⟨v, logs, roots⟩) (tauFn P Y n coord) :=
+  rfl
+example (inp : SqInput) (c : SqCert) (Y : ℕ → ℂ → ℂ) (z : ℂ) :
+    sqV inp c Y z = (c.comps.zipIdx.map fun p => compV inp.P Y p.2 p.1 z).sum := rfl
+example (inp : SqInput) (c : SqCert) (Y : ℕ → ℂ → ℂ) :
+    sqTerms inp c Y = c.comps.zipIdx.flatMap fun p => compT inp.P Y p.2 p.1 := rfl
+example (J : Set ℝ) (G : ℝ → ℝ) (V : ℂ → ℂ) (T : LTerms) : FormRe J G V T = (
+  let Z := exclLF V T J
+  (∀ x ∈ J, ∀ᶠ s in 𝓝[≠] x, s ∉ Z) ∧
+  ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (G t) t) ∧
+    ∀ ℓ, ContLogLF T J Z ℓ →
+      (∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t, F y - (antiLF V T ℓ y).re = F t - (antiLF V T ℓ t).re) ∧
+      ∀ t₁ ∈ J \ Z, ∀ t₂ ∈ J \ Z, ∃ j ∈ jumpLF T,
+        (F t₂ - (antiLF V T ℓ t₂).re) - (F t₁ - (antiLF V T ℓ t₁).re) = j.re) := rfl
+example (inp : SqInput) (e : Expr) (J : Set ℝ) : SqEAlong inp e J = (
+  ∃ Y : ℕ → ℂ → ℂ, SqAlong inp.P J Y ∧ ∀ t ∈ J, AnalyticAt ℂ (cval (toK e)) t ∧
+    sqSrcFn inp Y =ᶠ[𝓝[≠] (t : ℂ)] cval (toK e) ∧ cval (toK e) t = (realValAt t e : ℂ)) := rfl
+example (inp : SqInput) (e : Expr) (J : Set ℝ) (c : SqCert) : SqRAlong inp e J c = (
+  ∃ Y : ℕ → ℂ → ℂ, SqAlong inp.P J Y ∧ (∀ t ∈ J, cval (toK e) t = (realValAt t e : ℂ)) ∧
+    FormB J (cval (toK e)) (sqV inp c Y) (sqTerms inp c Y)) := rfl
+example (inp : HypInput) (e : Expr) (J : Set ℝ) (VT : (ℂ → ℂ) → (ℂ → ℂ) × LTerms) : RAlongRe inp e J VT = (
+  ∃ Y : ℂ → ℂ, HypAlong inp.P J Y ∧ FormRe J (fun t => realValAt t e) (VT Y).1 (VT Y).2) := rfl
+example (inp : SqInput) (e : Expr) : SibSq inp e = (
+  ∀ {L : Type} [Field L] [Differential L] [Algebra ℂ L], (∀ c : ℂ, (algebraMap ℂ L c)′ = 0) →
+    (∀ y : L, y′ = 0 → y ∈ (algebraMap ℂ L).range) → ∀ (S : ExpLog L) (X : L), X′ = 1 →
+    IntermediateField.adjoin ℂ (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤ → e.Defined S X →
+    ∃ (K : IntermediateField ℂ L) (hK : ∀ z ∈ K, z′ ∈ K),
+      letI : Differential K := restrictDifferential K hK
+      ∃ R : SqRealization inp ℂ K, ((R.ev (Lvl.x 0) : K) : L) = X ∧ ((R.srcVal : K) : L) = e.eval S X) := rfl
+
+-- sq_hnz (§29.3)
+theorem sq_hnz :
+    ∀ {inp : SqInput} {c : SqCert}
+    (h : checkIndep inp.P c.indep && checkSrcQ inp && checkAllComps inp c = true) {t : ℂ} {Y : ℕ → ℂ → ℂ}
+    (hY : ∀ i < inp.P.length, AnalyticAt ℂ (Y i) t ∧ ∀ᶠ z in 𝓝 t, Y i z ^ 2 = lvlFn (inp.P.getD i 1) z),
+      ∀ cu ∈ sqTerms inp c Y, MeromorphicAt cu.2 t ∧ ∃ᶠ w in 𝓝[≠] t, cu.2 w ≠ 0 :=
+  @_root_.Risch.Analytic.A6e.sq_hnz
+example : type_of% @sq_hnz = type_of% @_root_.Risch.Analytic.A6e.sq_hnz := rfl
+#same_binders sq_hnz _root_.Risch.Analytic.A6e.sq_hnz
+
+-- sq_along (§29.3)
+theorem sq_along :
+    ∀ {inp : SqInput} {c : SqCert}
+    (h : checkIndep inp.P c.indep && checkSrcQ inp && checkAllComps inp c = true) {J : Set ℝ} (hJo : IsOpen J)
+    (hJc : IsPreconnected J) {Y : ℕ → ℂ → ℂ} (hY : SqAlong inp.P J Y)
+    (hsrc : ∀ t ∈ J, AnalyticAt ℂ (sqSrcFn inp Y) t),
+      FormB J (sqSrcFn inp Y) (sqV inp c Y) (sqTerms inp c Y) :=
+  @_root_.Risch.Analytic.A6e.sq_along
+example : type_of% @sq_along = type_of% @_root_.Risch.Analytic.A6e.sq_along := rfl
+#same_binders sq_along _root_.Risch.Analytic.A6e.sq_along
+
+-- sq_bridge_evX (§29.3)
+theorem sq_bridge_evX :
+    ∀ {e : Expr} {p : XYkProblem} (hp : toXYk e = some p) (s : SqStored),
+      SibSq (p.toSq s) e :=
+  @_root_.Risch.Analytic.A6e.sq_bridge_evX
+example : type_of% @sq_bridge_evX = type_of% @_root_.Risch.Analytic.A6e.sq_bridge_evX := rfl
+#same_binders sq_bridge_evX _root_.Risch.Analytic.A6e.sq_bridge_evX
+
+-- sq_e_along (§29.3)
+theorem sq_e_along :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYkProblem) (hp : toXYk e = some p) (s : SqStored) (r : SqResult (p.toSq s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.sq p hp s r)))))
+    {J : Set ℝ} (hJc : IsPreconnected J) (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ i < p.P.length, ∀ t ∈ J, AnalyticAt ℂ (lvlFn (p.P.getD i 1)) t ∧ lvlFn (p.P.getD i 1) t ≠ 0),
+      SqEAlong (p.toSq s) e J :=
+  @_root_.Risch.Analytic.A6e.sq_e_along
+example : type_of% @sq_e_along = type_of% @_root_.Risch.Analytic.A6e.sq_e_along := rfl
+#same_binders sq_e_along _root_.Risch.Analytic.A6e.sq_e_along
+
+-- sq_e_formB (§29.3)
+theorem sq_e_formB :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYkProblem) (hp : toXYk e = some p) (s : SqStored) (c : SqCert)
+    (hc : checkIndep (p.toSq s).P c.indep && checkSrcQ (p.toSq s) && checkAllComps (p.toSq s) c = true)
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.sq p hp s (.integral c hc))))))
+    {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J) (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ i < p.P.length, ∀ t ∈ J, AnalyticAt ℂ (lvlFn (p.P.getD i 1)) t ∧ lvlFn (p.P.getD i 1) t ≠ 0),
+      SqRAlong (p.toSq s) e J c :=
+  @_root_.Risch.Analytic.A6e.sq_e_formB
+example : type_of% @sq_e_formB = type_of% @_root_.Risch.Analytic.A6e.sq_e_formB := rfl
+#same_binders sq_e_formB _root_.Risch.Analytic.A6e.sq_e_formB
+
+-- formRe_of_formB (§29.3)
+theorem formRe_of_formB :
+    ∀ {J : Set ℝ} {g V : ℂ → ℂ} {T : LTerms} {G : ℝ → ℝ} (hB : FormB J g V T)
+    (hg : ∀ t ∈ J, g t = (G t : ℂ)),
+      FormRe J G V T :=
+  @_root_.Risch.Analytic.A6e.formRe_of_formB
+example : type_of% @formRe_of_formB = type_of% @_root_.Risch.Analytic.A6e.formRe_of_formB := rfl
+#same_binders formRe_of_formB _root_.Risch.Analytic.A6e.formRe_of_formB
+
+-- sq_e_formRe (§29.3)
+theorem sq_e_formRe :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYkProblem) (hp : toXYk e = some p) (s : SqStored) (c : SqCert)
+    (hc : checkIndep (p.toSq s).P c.indep && checkSrcQ (p.toSq s) && checkAllComps (p.toSq s) c = true)
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.sq p hp s (.integral c hc))))))
+    {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J) (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ i < p.P.length, ∀ t ∈ J, AnalyticAt ℂ (lvlFn (p.P.getD i 1)) t ∧ lvlFn (p.P.getD i 1) t ≠ 0),
+      ∃ Y : ℕ → ℂ → ℂ, SqAlong (p.toSq s).P J Y ∧
+      FormRe J (fun t => realValAt t e) (sqV (p.toSq s) c Y) (sqTerms (p.toSq s) c Y) :=
+  @_root_.Risch.Analytic.A6e.sq_e_formRe
+example : type_of% @sq_e_formRe = type_of% @_root_.Risch.Analytic.A6e.sq_e_formRe := rfl
+#same_binders sq_e_formRe _root_.Risch.Analytic.A6e.sq_e_formRe
+
+-- rAlong_re (§29.3)
+theorem rAlong_re :
+    ∀ {inp : HypInput} {e : Expr} {J : Set ℝ} {VT : (ℂ → ℂ) → (ℂ → ℂ) × LTerms}
+    (h : RAlong inp e J VT),
+      RAlongRe inp e J VT :=
+  @_root_.Risch.Analytic.A6e.rAlong_re
+example : type_of% @rAlong_re = type_of% @_root_.Risch.Analytic.A6e.rAlong_re := rfl
+#same_binders rAlong_re _root_.Risch.Analytic.A6e.rAlong_re
+
+-- hyp_e_formRe (§29.3)
+theorem hyp_e_formRe :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)
+    (r : HypResult (nq.q.toHyp s)) (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hyp p hp nq hq s r))))
+    {f : HypFull (nq.q.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (nq.q.toHyp s).P) t ∧ lvlFn (nq.q.toHyp s).P t ≠ 0),
+      RAlongRe (nq.q.toHyp s) e J fun Y => (hypV f Y, hypTerms f) :=
+  @_root_.Risch.Analytic.A6e.hyp_e_formRe
+example : type_of% @hyp_e_formRe = type_of% @_root_.Risch.Analytic.A6e.hyp_e_formRe := rfl
+#same_binders hyp_e_formRe _root_.Risch.Analytic.A6e.hyp_e_formRe
+
+-- hypB_e_formRe (§29.3, by shape (A6e-RE's hypotheses))
+theorem hypB_e_formRe :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)
+    (r : HypBResult (nq.q.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hypB p hp nq hq s r))))
+    {f : HypBFull (nq.q.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (nq.q.toHyp s).P) t ∧ lvlFn (nq.q.toHyp s).P t ≠ 0),
+      RAlongRe (nq.q.toHyp s) e J fun Y => (hypBV f Y, hypBTerms f Y) :=
+  @_root_.Risch.Analytic.A6e.hypB_e_formRe
+example : type_of% @hypB_e_formRe = type_of% @_root_.Risch.Analytic.A6e.hypB_e_formRe := rfl
+#same_binders hypB_e_formRe _root_.Risch.Analytic.A6e.hypB_e_formRe
+
+-- hypK_e_formRe (§29.3, by shape (A6e-RE's hypotheses))
+theorem hypK_e_formRe :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (nq : NormProblem) (hq : normXY p = some nq) (s : HypStored)
+    (o : HypKOffer) (r : HypKResult (QF o.d) (nq.q.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.hypK p hp nq hq s o r))))
+    {f : HypKFull (QF o.d) (nq.q.toHyp s)} (hf : r.fullCert = some f) (σ : QF o.d →+* ℂ) {J : Set ℝ}
+    (hJo : IsOpen J) (hJc : IsPreconnected J) (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (nq.q.toHyp s).P) t ∧ lvlFn (nq.q.toHyp s).P t ≠ 0),
+      RAlongRe (nq.q.toHyp s) e J fun Y => (hypKV σ f Y, hypKTerms σ f Y) :=
+  @_root_.Risch.Analytic.A6e.hypK_e_formRe
+example : type_of% @hypK_e_formRe = type_of% @_root_.Risch.Analytic.A6e.hypK_e_formRe := rfl
+#same_binders hypK_e_formRe _root_.Risch.Analytic.A6e.hypK_e_formRe
+
+-- hyp_e_formRe_base (§29.3, by shape (A6e-RE's hypotheses))
+theorem hyp_e_formRe_base :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk' : p.kind = .g0) (hn : p.n = 2) (s : HypStored)
+    (r : HypResult (p.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.base (.hyp p hp hk' hn s r))))))
+    {f : HypFull (p.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (p.toHyp s).P) t ∧ lvlFn (p.toHyp s).P t ≠ 0),
+      RAlongRe (p.toHyp s) e J fun Y => (hypV f Y, hypTerms f) :=
+  @_root_.Risch.Analytic.A6e.hyp_e_formRe_base
+example : type_of% @hyp_e_formRe_base = type_of% @_root_.Risch.Analytic.A6e.hyp_e_formRe_base := rfl
+#same_binders hyp_e_formRe_base _root_.Risch.Analytic.A6e.hyp_e_formRe_base
+
+-- hypB_e_formRe_base (§29.3, by shape (A6e-RE's hypotheses))
+theorem hypB_e_formRe_base :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk' : p.kind = .g0) (hn : p.n = 2) (s : HypStored)
+    (r : HypBResult (p.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.hypB p hp hk' hn s r)))))
+    {f : HypBFull (p.toHyp s)} (hf : r.fullCert = some f) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (p.toHyp s).P) t ∧ lvlFn (p.toHyp s).P t ≠ 0),
+      RAlongRe (p.toHyp s) e J fun Y => (hypBV f Y, hypBTerms f Y) :=
+  @_root_.Risch.Analytic.A6e.hypB_e_formRe_base
+example : type_of% @hypB_e_formRe_base = type_of% @_root_.Risch.Analytic.A6e.hypB_e_formRe_base := rfl
+#same_binders hypB_e_formRe_base _root_.Risch.Analytic.A6e.hypB_e_formRe_base
+
+-- hypK_e_formRe_base (§29.3, by shape (A6e-RE's hypotheses))
+theorem hypK_e_formRe_base :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk' : p.kind = .g0) (hn : p.n = 2) (s : HypStored) (o : HypKOffer)
+    (r : HypKResult (QF o.d) (p.toHyp s))
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.hypK p hp hk' hn s o r)))))
+    {f : HypKFull (QF o.d) (p.toHyp s)} (hf : r.fullCert = some f) (σ : QF o.d →+* ℂ) {J : Set ℝ}
+    (hJo : IsOpen J) (hJc : IsPreconnected J) (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn (p.toHyp s).P) t ∧ lvlFn (p.toHyp s).P t ≠ 0),
+      RAlongRe (p.toHyp s) e J fun Y => (hypKV σ f Y, hypKTerms σ f Y) :=
+  @_root_.Risch.Analytic.A6e.hypK_e_formRe_base
+example : type_of% @hypK_e_formRe_base = type_of% @_root_.Risch.Analytic.A6e.hypK_e_formRe_base := rfl
+#same_binders hypK_e_formRe_base _root_.Risch.Analytic.A6e.hypK_e_formRe_base
+
+end Adr69CheckSq
