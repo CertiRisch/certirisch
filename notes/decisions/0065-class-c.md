@@ -6369,3 +6369,44 @@ C6-7b's figure drops by about 2,500.
 **Recorded:**
 - **Known debt 52:** the duplicated C5 chains (C5a in C6-7a, C5b in C6-7b, C5c in C6-7c).
 - **C6-7c's port factor:** report early if it passes 1.3.
+
+### 23.8 The C6-7b draft elaborates; checklist and probes over `ℚ(√2)` (2026-12-16)
+
+**Draft.** `~/scratch/adr65/c67b/draft-v1-frozen/Draft.lean` (sha256 `c0b1f577…`, 178 lines). It is generated
+mechanically from `Risch/GC/C5b/Defs.lean`, C5's `trM` and `ckPrime`'s text by `ℚ ↦ K`, with the suffix `K`. It
+elaborates against `main` after C6-7a (`8c35af7c`), with `sorry` in the proofs only. It contains:
+- the definitions `trMK`, `discBK`, `checkPtAK`, `IsPlaceAK`, `fibMulK`, `fibEK`, `checkTubeK`, `thetaAK`,
+  `checkSepK`, `atAK`, `branchCK`, `taylorCK` and `InBK`;
+- **C6-7b-T1 `ckPrime_K`**;
+- **pin P2 `ckPrime_ofK`**, `ckPrime`'s text verbatim, with `example : type_of% @ckPrime_ofK = type_of% @ckPrime := rfl`
+  **passing**;
+- **pin P1 `descent_nsmul`** (the stronger form) and **`descent_nsmul_deg`** (the lead's `[K′:K]·n·D` form), stated
+  against M2's `divBCK`.
+
+**Probes over `ℚ(√2) = NF P₂`.** These are in `Probes.lean` (sha256 `674af974…`), machine-checked by `#guard`, 20 s
+and 5.4 GB peak. They use the curves `Cc: y² = x² + 2` and `Ce: y³ + xy − x⁷ − 1` over `ℚ(√2)`, with C1's producer
+over `K` and degree-one primes from `degOnePrimeNF P₂`.
+
+| # | probe | kind | result |
+|---|---|---|---|
+| 1 | both curves have `K`-acceptance certificates that pass `checkAccept` | positive control | pass |
+| 2 | `goodRedCK` holds at some of the service's primes (indices 10, 20, 30) for each curve | positive control | pass |
+| 3 | a junk prime (`isInt` accepts everything, `res ≡ 1`) fails `goodRedCK` on both curves | **standing probe: trivial witness** | pass |
+| 4 | `checkPtAK` accepts the point `(0, √2)` on `Cc`, which is **not rational** | positive control: a base point only over `K` | pass |
+| 5 | `checkPtAK` rejects the perturbed `a = [1, √2 + 1]` | negative control | pass |
+| 6 | `checkPtAK` rejects an empty `a` | **standing probe: degenerate size** | pass |
+| 7 | the zero tube fails `checkTubeK` | **standing probe: trivial witness** | pass |
+
+Negative control of the harness: flipping probe 4 and probe 3 makes the file fail (2 errors).
+
+**Checklist (§23.4's preview, completed).**
+- **Rule 9c.** C5b's table with `K` for `ℚ`. The witnesses (`xA`, `a`, `ε`, `θ`, `η`, `L`, `R`, `σ`) are checked by
+  the `K`-definitions, `goodRedCK` and `Realizes`. `taylorCK`, `discBK` and `trMK` are computed. Nothing is supplied.
+- **Degenerate sizes.** Probe 6; `n < 2` is rejected by `checkAccept`; `d = 0` is excluded by `ckPrime_K`'s `hd`;
+  `L`'s shape is checked by `leftInvPK` (C5c-5's lesson).
+- **Trivial witnesses.** Probes 3 and 7.
+- **Path coverage.** `ckPrime_K` is consumed by C6-7c's `torsion_iff_red_C_K`, and through it by C6c. P2 hands
+  `ckPrime`'s ℚ pin over unchanged.
+
+**Build next** (the lead: "Send me the results, then build"): C6-7b by option (a), copies of C5b's proof chain in
+`Risch/GC/C6/C5b/`, then `ckPrime_K`, then `ckPrime_ofK` (P2) with its statement-check pin, under the stop rule 6,760.
