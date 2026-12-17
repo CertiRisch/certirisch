@@ -6225,3 +6225,129 @@ and CLAUDE.md rule 13), which is in the same gate per the lead's instruction. No
 
 **D-C6-4 (C6-9's timing) for re-confirmation:** the calibration supports the plan, with C6-9 after C6b and before
 C6c's headline pin.
+
+## 23. C6b (= C6-7): the pinned statements, and C6-7b's design (v1, 2026-12-16, for the lead's sign-off)
+
+**Scope.** The lead's sign-off of §21 (§21.7) and of C6-7a (§22.7, note 2) asks for three things:
+- the C6b design, with the descent step pinned as a statement of its own;
+- the ℚ special-case reproofs of `ckPrime` and `torsion_iff_red_C`, pinned so that the ℚ pins are visibly unchanged;
+- a check of whether C5b and C5c's `p`-adic arguments can be reused through the embedding `K ↪ ℚ_p` at a degree-one
+  prime.
+
+This section answers all three and designs C6-7b (C5b over `K`). C6-7c (C5c over `K`) and C6-7e (base points) get
+their own designs.
+
+### 23.1 Note 2: degree-one primes with `Realizes` are unramified, and C5b's arguments reuse through `σ`
+
+- **Unramified for free.** A `DegOnePrime K` with `R.Realizes σ` has `σ : K →+* ℚ_[p]` with `R.isInt x ↔ ‖σ x‖ ≤ 1`.
+  So the place is the pullback of `ℚ_p`'s valuation, and its completion embeds in `ℚ_p`. That completion contains
+  `ℚ_p` (it is complete and contains `ℚ`), so it **is** `ℚ_p`: `e = f = 1`.
+  - Every prime the service gives (`DegOnePrimeSystem K`, `realizes`, `cofinite`) is therefore an unramified
+    degree-one prime.
+  - **No restriction of the search is needed**, and C6-7a's `primeSearchCK` already ranges over exactly these primes.
+- **C5b's `p`-adic arguments reuse through `σ`.**
+  - C5b works in `ℚ_p`, `ℤ_p⟦t⟧` and `ℂ_p`. Its ℚ-dependence is in the inputs (`Curve ℚ`, `MaxCert ℚ`, `xA`, `a`, `θ`)
+    and in `σ : ℚ →+* ℚ_p`.
+  - The `M4` helpers it calls (`resPoly`, `embC`, `toZp`, `redPS`, `CheckI`, `charpolyAt`, `normCoord`, `orderAt`) are
+    already generic over `K` (ADR 0057).
+  - **Measured.** In C5b's 4,793 lines, `Rat`-specific arithmetic (`num`/`den`, casts, `Zq`) appears on about 23
+    lines, in `BZ`, `Step1`, `RedInt`, `CTab`, `ZpTab` and `BJ2`. Everything else is the ℚ types, which a port
+    replaces by `K`.
+  - So C6-7b is a port by type substitution with `σ : K →+* ℚ_p`, plus those lines. **The expected port factor is
+    about 1.0**, as C6-7a measured (§22.7).
+- **C5c** (C6-7c) is more ℚ-bound: lattices over `ℤ[x]`, `Zq` and `σq`, `σ_eq_cast` in S9b, and lying-over at
+  `ℤ_(p)`. C6-7a's `RedData` pattern applies (the `R`-integral subring in place of `Zq`). Its factor is estimated at
+  1.0–1.3 (§23.5), to be confirmed in its design.
+
+### 23.2 The descent step: already in the library, stronger than asked
+
+- **The existing lemma.** `Risch.AlgC.M2.principal_of_baseChangeK` (ADR 0058 part B, M2-S7K, proved):
+  - for number fields `K ⊆ K′` along `ι` (with `Algebra.IsAlgebraic ℚ K` and `FiniteDimensional ℚ K′`);
+  - with `C′` the curve whose coefficients are mapped by `ι`, and `divBCK ι C C′` the divisor base change (M2-D12);
+  - **a `K`-divisor whose base change is principal over `K′` is already principal over `K`**.
+- **It is stronger than the lead's requested form.** The requested form needs `[K′:K]·n·D` principal over `K`; this
+  lemma gives `n·D` itself.
+- **The proposed pin, C6b-P1 `descent_nsmul`.**
+  - **Statement.** If `n • divBCK ι C C′ D` is principal over `K′`, then `n • D` is principal over `K`.
+  - **Proof.** `principal_of_baseChangeK`, plus `divBCK`'s additivity (`divBCK (n • D) = n • divBCK D`, from
+    M2-S7Kc's defining property). About 100–300 lines.
+  - **Pins.** The statement is pinned in `Test/Adr65Statements.lean`, with a corollary pin of the lead's literal form,
+    `[K′:K]·n·D` principal over `K`.
+  - This replaces C6-7d's 600–1,500-line estimate with 100–400.
+
+### 23.3 The ℚ special-case reproofs (pinned)
+
+- **C6b-P2 `ckPrime_ofK`.**
+  - **Statement.** Exactly `ckPrime`'s text (C5b-T1), name aside.
+  - **Proof.** From `ckPrime_K` (C6-7b) at `K = ℚ`, through the ℚ-instances of the definitions:
+    - C6-7a's `goodRedCK_Rp`;
+    - `checkPtAK = checkPtA`, `checkTubeK = checkTube`, `checkSepK = checkSep`, `taylorCK = taylorC`, `discBK = discB`
+      and `IsPlaceAK = IsPlaceA` at `K = ℚ`, each by `rfl` or by case analysis on a `match`, as `goodRedCK_eq_G`;
+    - `σ` unchanged.
+  - **Pin.** `type_of% @ckPrime_ofK = type_of% @ckPrime` by `rfl`, with `#same_binders`, in the statement check. So
+    the ℚ pin is unchanged and visibly re-derived.
+- **C6b-P3 `torsion_iff_red_C_ofK`.** The same for the headline (C5c-T1), at C6-7c's end. Its text is the frozen
+  headline's (sha256 `77974a1d…`), checked by `rfl` against `torsion_iff_red_C`.
+
+### 23.4 C6-7b: C5b over `K` (design)
+
+**Definitions (new, for sign-off; body-pinned at the build).**
+- `K`-copies of C5b-D1–D7, with names suffixed `K`, text-identical except `ℚ ↦ K`, at `R : DegOnePrime K`:
+  `discBK`, `checkPtAK`, `IsPlaceAK`, `fibMulK`, `fibEK`, `checkTubeK`, `thetaAK`, `checkSepK`, `atAK`, `branchCK`,
+  `taylorSerK`, `taylorCK`.
+- `holoIdxC` and `genusC` do not mention the field and are reused.
+
+**Statement.**
+- **C6-7b-T1 `ckPrime_K`.** `ckPrime`'s text with `ℚ ↦ K`, `σ : K →+* ℚ_[R.p]`, `goodRedC R.p ↦ goodRedCK R`, and
+  the `K`-definitions; plus `[CharZero K]`.
+- Its proof is C5b's steps 1–6 (`ck_step1`, `ck_step234`, `ck_step56`, `disc_kernel5`), ported.
+
+**D-C6b-1: how to port C5b's proof chain (for the lead).**
+- **(a) Copies beside C5b** (C6-7a's pattern). C5b's files are untouched, and the `K`-copies live in
+  `Risch/GC/C6/C5b/`. About **4,000–5,200 lines** (factor about 1.0 on C5b's 4,793), stop rule 6,760.
+  - Lowest risk, because nothing signed off is edited.
+  - The cost is a second copy of C5b's proofs.
+- **(b) Generalize C5b in place.** C5b's lemmas take `K`. The ℚ definitions become wrappers (`def checkPtA … :=
+  checkPtAK …`), whose body pins still pass by `rfl`. `ckPrime` becomes the instance.
+  - About **1,500–2,800 lines of diff**, and no duplication.
+  - But it edits signed-off C5b files (proof text, and the definitions' text though not their meaning), and C5c's uses
+    of C5b lemmas may need small adjustments.
+- **Recommended: (a).** It is consistent with C6-7a, keeps the ℚ pins visibly untouched (the lead's requirement), and
+  its factor is already calibrated.
+- **Optional follow-up for C5a and C5b together.** Deduplicate later by turning the ℚ chains into instances.
+
+**Checklist preview (the full checklist goes with the Lean draft):**
+- **Rule 9c.** C5b's table, with `K` for `ℚ`. Every witness is checked by the `K`-definitions; nothing is supplied.
+- **Standing probes:**
+  - degenerate sizes: `n = 1` is rejected by `checkAccept`; `d = 0` is excluded by `hd : 1 ≤ d`; an empty `ε` fails
+    `checkTube`; and `L` versus `taylorCK` lengths (C5c-5's L8-P lesson) carry the hypotheses `ckPrime` already has;
+  - trivial witnesses: the junk prime (C6-7a's probe) fails `goodRedCK`; a zero `ε`, a constant `θ` and an empty `L`
+    are each rejected by their checks. These are to be machine-checked on `Ce1` over `K = ℚ` through the
+    `ℚ`-instances, and over a quadratic field `NF P`.
+
+### 23.5 C6b re-estimated (after C6-7a's calibration and §23.2)
+
+| sub-stage | §21.3 | now | basis |
+|---|---|---|---|
+| C6-7a | 800–1,600 | built: 1,597 (+ `allInt_iff`) | §22.7 |
+| C6-7b | 2,000–4,500 | **4,000–5,200** (option (a)); 1,500–2,800 (option (b)) | factor about 1.0 on C5b's 4,793 |
+| C6-7c | 3,500–7,000 | **7,000–9,000** | factor 1.0–1.3 on C5c's 6,989 ℚ-typed lines; `RedData` for the lattices |
+| C6-7d | 600–1,500 | **100–400** | descent already proved (§23.2) |
+| C6-7e | 1,000–2,200 | 1,000–2,200 | unchanged |
+| **C6-7 total** | 7,900–16,800 | **13,700–18,400** (option (a)) | |
+
+The total stays near the upper end of §21.3 (the larger C6-7b and C6-7c, partly offset by C6-7d). Under (b),
+C6-7b's figure drops by about 2,500.
+
+### 23.6 Decisions for sign-off
+
+- **D-C6b-1.** The porting option for C5b: (a) copies (recommended) or (b) in-place generalization.
+- **D-C6b-2.** Pins:
+  - C6b-P1 `descent_nsmul`, in the stronger form (`n·D` principal over `K`), plus the lead's literal `[K′:K]·n·D`
+    form as a corollary pin;
+  - C6b-P2 `ckPrime_ofK`, checked by `type_of%` `rfl` against `ckPrime`;
+  - C6b-P3 `torsion_iff_red_C_ofK`, checked against the frozen headline, at C6-7c's end.
+- **D-C6b-3.** No unramified restriction on the prime search (§23.1).
+- **D-C6b-4.** Re-estimates per §23.5, with stop rules at +30% per sub-stage.
+- **Next after sign-off:** the Lean draft of C6-7b's definitions and `ckPrime_K` (elaborated, `sorry` in the proof),
+  with the full checklist, then the build.
