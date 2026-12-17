@@ -1156,6 +1156,12 @@ entry.
 - **Suggested fix:** a number-field version of the place producer through M4's place producer over number fields
   (its `ℚ(α)` fibres, `fibreNFP`, lifted to a base `Kᵢ`), then `fibreC2`/`supportC2` over `Kᵢ` with the same transport.
 - **Found by:** the lead, 2026-12-14, at C2's gate ("Record the ℚ-only scope explicitly").
+- **Closed (2026-12-17, branch `adr65-c6a34`, with ADR 0065 C6a-3+4):** by base change instead of a native producer
+  (D-C6a-1 (b), §26.6; the suggested fix above was replaced). `Risch.GC.C6a.bcSupp` base-changes any checked
+  ℚ-support (C2's `supportC2` or C4's `resSuppC`) to a number field `K = NF P`. `suppFacts_bcSupp` gives its
+  `SuppFacts` over `K`, and `listed_bcSupp` its coverage. Both hold for any curve, smooth or not, through the algebraic
+  `place_complete_C` and `place_distinct_C` (`Risch/GC/C6a/LocalC.lean`). The residue divisor over each `Kᵢ`
+  (`resDivCK`, `resDivCK_spec`) is built on it.
 
 ## 48. No front end hands a rational power `exp(q·log u)` (`q ∉ ℤ`, `u` depending on `x`) to the algebraic side
 
