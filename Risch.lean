@@ -911,6 +911,7 @@ import Risch.GC.C6.C5c5.PlaceA
 import Risch.GC.C6.C5c5.NonWeierBC
 import Risch.GC.C6.C5c5.NonWeierExt
 import Risch.GC.C6.C5c5.DegBC
+import Risch.GC.C6a.Flatten
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
