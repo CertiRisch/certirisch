@@ -768,4 +768,120 @@ example : type_of% @torsion_iff_red_C = type_of% @_root_.Risch.GC.C5c.torsion_if
 
 end C5c4
 
+/-! ## ADR 0065 C6-7b (§23.4, §23.7–§23.9): C5b over `K`, built
+
+C6-7b-T1 `ckPrime_K` and the pins C6b-P1 (`descent_nsmul`, `descent_nsmul_deg`) and C6b-P2 (`ckPrime_ofK`) as signed
+off (§23.7; final at §23.8), verbatim from the frozen draft (`~/scratch/adr65/c67b/draft-v1-frozen/Draft.lean`,
+sha256 `c0b1f577…`); and the bodies of the `K`-definitions T1 names, each checked by `rfl` against the draft's text
+(`holoIdxC` is C5b's, pinned above). -/
+
+section C6b
+open Risch CompPoly Risch.GC Risch.GC.K Risch.AlgC.M4 Polynomial IsDedekindDomain Risch.GC.C5b.OverK
+open Risch.GC.C5b (holoIdxC)
+
+local notation "tp" => CPolynomial.toPoly
+
+variable {K : Type} [Field K] [DecidableEq K]
+
+-- C6-7b-T1 (Theorem CK′ over `K`)
+theorem ckPrime_K [CharZero K] (C : Curve K) [Fact (Irreducible C.toPolyK)] (hn : 2 ≤ C.n) (hl : C.low.length = C.n)
+    {B Bi : OrderBasis K} {mc mci : MaxCert K} {δ : List ℤ}
+    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true)
+    (R : DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ) (hp2 : R.p ≠ 2)
+    (hgood : Risch.GC.C6.goodRedCK R C B mc Bi mci δ = true)
+    (xA : K) (a : List K) (hPA : checkPtAK C.n mc xA a = true) (hxA : pIntK R xA = true)
+    (ha : ∀ i, pIntK R (a.getD i 0) = true)
+    (hD : (discBK C.n mc).eval xA ≠ 0)
+    (vA : HeightOneSpectrum (Risch.GC.K.OC C)) (hvA : IsPlaceAK C B vA xA a)
+    (ε : List (ZMod R.p)) (hε : checkTubeK R C.n mc xA a ε = true)
+    (E : Risch.GC.K.Divisor C) (hE0 : 0 ≤ E) (hEaff : ∀ w, E (.inr w) = 0) (d : ℕ) (hd : 1 ≤ d)
+    (θ : List (Poly K)) (θO : Risch.GC.K.OC C)
+    (hθO : (θO : FF C) = ∑ i : Fin C.n, algebraMap (Polynomial K) (FF C) (tp (lget θ i)) * B.elemR C i)
+    (η : List (ZMod R.p)) (hsep : checkSepK R C.n mc xA a ε θ η = true)
+    (hix : CheckI R (normCoord C E (xOC C)) xA d) (hiθ : CheckI R (normCoord C E θO) (thetaAK C.n xA θ a) d)
+    (hDA : E ≠ d • Finsupp.single (.inl vA) 1)
+    (L : List (List K)) (hL : leftInvPK R L (taylorCK C.n mc xA a δ d) d = true)
+    (N : ℕ) (hN : 1 ≤ N) :
+    ¬ ∃ φ : FF C, Risch.GC.K.PrincipalRel C (N • (E - d • Finsupp.single (.inl vA) 1)) 0 φ := by
+  exact _root_.Risch.GC.C5b.OverK.ckPrime_K C hn hl hA R σ hR hp2 hgood xA a hPA hxA ha hD vA hvA ε hε E hE0 hEaff d
+    hd θ θO hθO η hsep hix hiθ hDA L hL N hN
+
+example : type_of% @ckPrime_K = type_of% @_root_.Risch.GC.C5b.OverK.ckPrime_K := rfl
+#same_binders ckPrime_K _root_.Risch.GC.C5b.OverK.ckPrime_K
+
+-- C6-7b's definitions (C5b-D1–D7 over `K`, with C5's `trM` and C5b's `InB`)
+example (K : Type) [Field K] [DecidableEq K] [CharZero K] : (trMK (K := K)) = fun (c : MaxCert K) (n : ℕ) =>
+    ((List.map (fun i => List.map (fun j => (List.map (fun k => m3 c i j k *
+        lget (List.map (fun k => (List.map (fun j => m3 c k j j) (List.range n)).sum) (List.range n)) k)
+          (List.range n)).sum) (List.range n)) (List.range n)) : Mat K) := rfl
+example (K : Type) [Field K] [DecidableEq K] [CharZero K] : (discBK (K := K)) = fun (n : ℕ) (mc : MaxCert K) =>
+    ((mdet (trMK mc n) n) : Poly K) := rfl
+example (K : Type) [Field K] [DecidableEq K] [CharZero K] : (checkPtAK (K := K)) = fun (n : ℕ) (mc : MaxCert K) (xA : K) (a : List K) =>
+    ((a.length == n && a.getD 0 0 == 1 &&
+      (List.range n).all fun i => (List.range n).all fun j =>
+        a.getD i 0 * a.getD j 0 == ((List.range n).map fun k => (m3 mc i j k).eval xA * a.getD k 0).sum) : Bool) := rfl
+example (K : Type) [Field K] [DecidableEq K] [CharZero K] : (IsPlaceAK (K := K)) = fun (C : Curve K) [Fact (Irreducible C.toPolyK)] (B : OrderBasis K) (v : HeightOneSpectrum (Risch.GC.K.OC C))
+    (xA : K) (a : List K) =>
+    ((algebraMap (Polynomial K) (Risch.GC.K.OC C) (X - Polynomial.C xA) ∈ v.asIdeal ∧
+        ∀ (i : Fin C.n) (z : Risch.GC.K.OC C), (z : FF C) = B.elemR C i - algebraMap K (FF C) (a.getD i 0) → z ∈ v.asIdeal) : Prop) := rfl
+example (K : Type) [Field K] [DecidableEq K] [CharZero K] : (fibMulK (K := K)) = fun (R : DegOnePrime K) (n : ℕ) (mc : MaxCert K) (xA : K) (u v : List (ZMod R.p)) =>
+    (((List.range n).map fun k => ((List.range n).flatMap fun i => (List.range n).map fun j =>
+        u.getD i 0 * v.getD j 0 * R.res ((m3 mc i j k).eval xA)).sum) : List (ZMod R.p)) := rfl
+example (K : Type) [Field K] [DecidableEq K] [CharZero K] : (fibEK (K := K)) = fun (R : DegOnePrime K) (n : ℕ) (i : ℕ) =>
+    (((List.range n).map fun k => if k = i then 1 else 0) : List (ZMod R.p)) := rfl
+example (K : Type) [Field K] [DecidableEq K] [CharZero K] : (checkTubeK (K := K)) = fun (R : DegOnePrime K) (n : ℕ) (mc : MaxCert K) (xA : K) (a : List K) (ε : List (ZMod R.p)) =>
+    ((ε.length == n && ε.any (· != 0) && fibMulK R n mc xA ε ε == ε &&
+      (List.range n).all fun i => fibMulK R n mc xA (fibEK R n i) ε == ε.map (R.res (a.getD i 0) * ·)) : Bool) := rfl
+example (K : Type) [Field K] [DecidableEq K] [CharZero K] : (thetaAK (K := K)) = fun (n : ℕ) (xA : K) (θ : List (Poly K)) (a : List K) =>
+    ((((List.range n).map fun i => (lget θ i).eval xA * a.getD i 0).sum) : K) := rfl
+example (K : Type) [Field K] [DecidableEq K] [CharZero K] : (checkSepK (K := K)) = fun (R : DegOnePrime K) (n : ℕ) (mc : MaxCert K) (xA : K) (a : List K) (ε : List (ZMod R.p)) (θ : List (Poly K)) (η : List (ZMod R.p)) =>
+    ((θ.length == n && θ.all (fun t => (List.range (t.natDegree + 1)).all fun j => pIntK R (t.coeff j)) &&
+      fibMulK R n mc xA ((List.range n).map fun i => R.res ((lget θ i).eval xA) - if i = 0 then R.res (thetaAK n xA θ a) else 0)
+        η == (List.range n).map fun i => (if i = 0 then 1 else 0) - ε.getD i 0) : Bool) := rfl
+example (K : Type) [Field K] [DecidableEq K] [CharZero K] : (atAK (K := K)) = fun (xA : K) (c : Polynomial K) =>
+    ((c.eval₂ PowerSeries.C (PowerSeries.C xA + PowerSeries.X)) : PowerSeries K) := rfl
+open Classical in
+example (K : Type) [Field K] [DecidableEq K] [CharZero K] : (branchCK (K := K)) = fun (n : ℕ) (mc : MaxCert K) (xA : K) (a : List K) =>
+    ((if h : ∃ W : Fin n → PowerSeries K, (∀ i, PowerSeries.constantCoeff (W i) = a.getD i 0) ∧
+          (∀ h0 : 0 < n, W ⟨0, h0⟩ = 1) ∧
+          ∀ i j : Fin n, W i * W j = ∑ k : Fin n, atAK xA (tp (m3 mc i j k)) * W k then h.choose else 0) : Fin n → PowerSeries K) := rfl
+example (K : Type) [Field K] [DecidableEq K] [CharZero K] : (taylorCK (K := K)) = fun (n : ℕ) (mc : MaxCert K) (xA : K) (a : List K) (δ : List ℤ) (d : ℕ) =>
+    (((holoIdxC n δ).map fun ia => (List.range d).map fun k =>
+        PowerSeries.coeff k ((PowerSeries.C xA + PowerSeries.X) ^ ia.2 *
+          (∑ j : Fin n, if h : ia.1 < n then atAK xA ((Risch.GC.K.toMat (trMK mc n) n).adjugate ⟨ia.1, h⟩ j) *
+            branchCK n mc xA a j else 0) * (atAK xA (tp (discBK n mc)))⁻¹)) : List (List K)) := rfl
+example (K : Type) [Field K] [DecidableEq K] [CharZero K] : (InBK (K := K)) = fun (C : Curve K) (B : OrderBasis K) (z : FF C) (b : Fin C.n → Polynomial K) =>
+    ((z = ∑ i : Fin C.n, b i • B.elemR C i) : Prop) := rfl
+
+-- C6b-P2: `ckPrime_ofK` has `ckPrime`'s text (§23.3): its type is the pinned copy's (section `C5b` above)
+example : type_of% @_root_.Risch.GC.C5b.OverK.ckPrime_ofK = type_of% @ckPrime := rfl
+#same_binders _root_.Risch.GC.C5b.OverK.ckPrime_ofK ckPrime
+
+-- C6b-P1: descent of `n·D` along `K ⊆ K′` (the stronger form), and the lead's `[K′:K]·n·D` form
+theorem descent_nsmul {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K'] [DecidableEq K'] [CharZero K']
+    (hK : Algebra.IsAlgebraic ℚ K) [FiniteDimensional ℚ K'] (ι : K →+* K') (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (C' : Curve K') [Fact (Irreducible C'.toPolyK)] (hC : C'.n = C.n ∧ C'.low = C.low.map (CPolynomial.mapRingHom ι))
+    (D : Risch.GC.K.Divisor C) (n : ℕ)
+    (h : ∃ a, Risch.GC.K.PrincipalRel C' (n • Risch.AlgC.M2.divBCK ι C C' D) 0 a) :
+    ∃ a, Risch.GC.K.PrincipalRel C (n • D) 0 a := by
+  exact _root_.Risch.GC.C6.descent_nsmul hK ι C C' hC D n h
+
+example : type_of% @descent_nsmul = type_of% @_root_.Risch.GC.C6.descent_nsmul := rfl
+#same_binders descent_nsmul _root_.Risch.GC.C6.descent_nsmul
+
+/-- The lead's literal form: `[K′:K]·n·D` principal over `K`. -/
+theorem descent_nsmul_deg {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K'] [DecidableEq K']
+    [CharZero K'] (hK : Algebra.IsAlgebraic ℚ K) [FiniteDimensional ℚ K'] (ι : K →+* K') (C : Curve K)
+    [Fact (Irreducible C.toPolyK)] (C' : Curve K') [Fact (Irreducible C'.toPolyK)]
+    (hC : C'.n = C.n ∧ C'.low = C.low.map (CPolynomial.mapRingHom ι)) (D : Risch.GC.K.Divisor C) (n : ℕ)
+    (h : ∃ a, Risch.GC.K.PrincipalRel C' (n • Risch.AlgC.M2.divBCK ι C C' D) 0 a) :
+    letI : Algebra K K' := ι.toAlgebra
+    ∃ a, Risch.GC.K.PrincipalRel C ((Module.finrank K K' * n) • D) 0 a := by
+  exact _root_.Risch.GC.C6.descent_nsmul_deg hK ι C C' hC D n h
+
+example : type_of% @descent_nsmul_deg = type_of% @_root_.Risch.GC.C6.descent_nsmul_deg := rfl
+#same_binders descent_nsmul_deg _root_.Risch.GC.C6.descent_nsmul_deg
+
+end C6b
+
 end Adr65Check
