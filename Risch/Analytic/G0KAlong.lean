@@ -615,4 +615,104 @@ theorem jumpLF_re_zero {T : LTerms} (hT : ∀ cu ∈ T, cu.1.im = 0) : ∀ j ∈
   | add a b _ _ ha hb => simp [ha, hb]
   | neg a _ ha => simp [ha]
 
+/-! ## The headlines -/
+
+section Headlines
+
+open Risch.G0F.Route Risch.GCRoute
+
+/-- A6e-C for `cval (toK e)` along a G0K branch: the log form of the certificate. -/
+theorem g0k_formB_of_eAlong {k : Type} [Field k] [DecidableEq k] [CharZero k] [Algebra.IsAlgebraic ℚ k]
+    {inp : G0KInput k} {e : Expr} {w : G0KWitness k} (hc : checkParamK inp w = true) (hs : checkSrcK inp w = true)
+    {ic : IntegralCert k} (hi : checkIntegral (show Frac k from gOfK inp w).1 ic = true) (σ : k →+* ℂ)
+    {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J) {Y : ℂ → ℂ} (hY : PowAlong inp.n inp.a J Y)
+    (hE : ∀ t ∈ J, AnalyticAt ℂ (cval (toK e)) t ∧ g0kSrcFn inp Y =ᶠ[𝓝[≠] (t : ℂ)] cval (toK e)) :
+    FormB J (cval (toK e)) (g0kV σ inp ic Y) (g0kTerms σ inp ic Y) :=
+  logForm_along hJo hJc (fun t ht => (hE t ht).1) (fun t ht => (g0k_germs hc hs hi σ (hY t ht)).1)
+    (fun cu hcu t ht => ⟨(g0k_hnz hc hi σ (hY t ht) cu hcu).1,
+      order_ne_top_of_frequently (g0k_hnz hc hi σ (hY t ht) cu hcu).1 (g0k_hnz hc hi σ (hY t ht) cu hcu).2⟩)
+    (fun t ht => (hE t ht).2.symm.trans (g0k_germs hc hs hi σ (hY t ht)).2)
+
+/-- **G0K-E′.** -/
+theorem g0k_e_along (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (o : G0KOffer)
+    (w : G0KWitness (QF o.d)) (hc : checkParamK (p.toG0K o.s) w = true) (hs : checkSrcK (p.toG0K o.s) w = true)
+    (ic : IntegralCert (QF o.d)) (hi : checkIntegral (show Frac (QF o.d) from gOfK (p.toG0K o.s) w).1 ic = true)
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.g0k p hp hk o (.integral w hc hs ic hi))))))
+    {J : Set ℝ} (hJc : IsPreconnected J) (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn p.a) t ∧ lvlFn p.a t ≠ 0) :
+    G0KEAlong (p.toG0K o.s) e J :=
+  have _hr := hr
+  g0k_e_along_core (σ := (IsAlgClosed.lift : QF o.d →ₐ[ℚ] ℂ).toRingHom)
+    (g0k_bridge_evX hp hk o hc hs _) (checkParamK_iff.mp hc).1 hJc hcond hP
+
+/-- **G0K-R⁺ (`d > 0`).** The embedding is real, so the log coefficients are real: one real antiderivative `F` on
+all of `J`, equal to the real log form `Re v(τ) + Σ σ(cᵢ)·log|Gᵢ(τ)|` up to **one** constant on `J \ Z` (no
+jumps). -/
+theorem g0k_e_real_pos (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (o : G0KOffer)
+    (w : G0KWitness (QF o.d)) (hc : checkParamK (p.toG0K o.s) w = true) (hs : checkSrcK (p.toG0K o.s) w = true)
+    (ic : IntegralCert (QF o.d)) (hi : checkIntegral (show Frac (QF o.d) from gOfK (p.toG0K o.s) w).1 ic = true)
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.g0k p hp hk o (.integral w hc hs ic hi))))))
+    (hd : 0 < o.d) (σ : QF o.d →+* ℂ) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn p.a) t ∧ lvlFn p.a t ≠ 0) :
+    ∃ Y : ℂ → ℂ, PowAlong p.n p.a J Y ∧ (∀ t ∈ J, cval (toK e) t = (realValAt t e : ℂ)) ∧
+      FormB J (cval (toK e)) (g0kV σ (p.toG0K o.s) ic Y) (g0kTerms σ (p.toG0K o.s) ic Y) ∧
+      ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (realValAt t e) t) ∧ ∃ C : ℝ,
+        ∀ t ∈ J \ exclLF (g0kV σ (p.toG0K o.s) ic Y) (g0kTerms σ (p.toG0K o.s) ic Y) J,
+          F t = (g0kV σ (p.toG0K o.s) ic Y t).re +
+            ((g0kTerms σ (p.toG0K o.s) ic Y).map fun cu => cu.1.re * Real.log ‖cu.2 t‖).sum + C := by
+  obtain ⟨Y, hY, hE⟩ := g0k_e_along pr pr2 prF prG e p hp hk o w hc hs ic hi hr hJc hcond hP
+  have hB := g0k_formB_of_eAlong hc hs hi σ hJo hJc hY fun t ht => ⟨(hE t ht).1, (hE t ht).2.1⟩
+  have hreal : ∀ t ∈ J, cval (toK e) t = (realValAt t e : ℂ) := fun t ht => (hE t ht).2.2
+  refine ⟨Y, hY, hreal, hB, ?_⟩
+  set V := g0kV σ (p.toG0K o.s) ic Y
+  set T := g0kTerms σ (p.toG0K o.s) ic Y
+  obtain ⟨-, F, hF, hrest⟩ := formRe_of_formB hB hreal
+  obtain ⟨ℓ, hℓ⟩ := contLogLF_exists hJo V T
+  obtain ⟨-, hjump⟩ := hrest ℓ hℓ
+  have hT : ∀ cu ∈ T, cu.1.im = 0 := fun cu hcu => by
+    obtain ⟨cG, -, rfl⟩ := List.mem_map.1 hcu
+    exact qf_real_of_pos hd σ cG.1
+  -- `Re antiLF` is the real log form
+  have hre : ∀ t ∈ J \ exclLF V T J, (antiLF V T ℓ t).re =
+      (V t).re + (T.map fun cu => cu.1.re * Real.log ‖cu.2 t‖).sum := by
+    intro t ht
+    rw [antiLF, Complex.add_re, Complex.re_sum, list_sum_range T]
+    congr 1
+    refine Finset.sum_congr rfl fun i hi => ?_
+    have hi' := Finset.mem_range.1 hi
+    have hexp := (hℓ i hi').2 t ht
+    rw [Complex.mul_re, hT _ (getD_mem hi'), zero_mul, sub_zero, ← hexp, Complex.norm_exp, Real.log_exp]
+  refine ⟨F, hF, ?_⟩
+  rcases (J \ exclLF V T J).eq_empty_or_nonempty with hE0 | ⟨t₁, ht₁⟩
+  · exact ⟨0, fun t ht => by rw [hE0] at ht; exact absurd ht (Set.notMem_empty t)⟩
+  refine ⟨F t₁ - (antiLF V T ℓ t₁).re, fun t ht => ?_⟩
+  obtain ⟨j, hj, hjeq⟩ := hjump t₁ ht₁ t ht
+  rw [jumpLF_re_zero hT j hj] at hjeq
+  rw [← hre t ht]
+  linarith
+
+/-- **G0K-R⁻ (`d < 0`).** The embedding is not real: the complex form, and its real reading with jumps
+`−2π·Im σ(c)`. -/
+theorem g0k_e_formRe_neg (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (o : G0KOffer)
+    (w : G0KWitness (QF o.d)) (hc : checkParamK (p.toG0K o.s) w = true) (hs : checkSrcK (p.toG0K o.s) w = true)
+    (ic : IntegralCert (QF o.d)) (hi : checkIntegral (show Frac (QF o.d) from gOfK (p.toG0K o.s) w).1 ic = true)
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.g0k p hp hk o (.integral w hc hs ic hi))))))
+    (hd : o.d < 0) (σ : QF o.d →+* ℂ) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn p.a) t ∧ lvlFn p.a t ≠ 0) :
+    ∃ Y : ℂ → ℂ, PowAlong p.n p.a J Y ∧ (∀ t ∈ J, cval (toK e) t = (realValAt t e : ℂ)) ∧
+      FormB J (cval (toK e)) (g0kV σ (p.toG0K o.s) ic Y) (g0kTerms σ (p.toG0K o.s) ic Y) ∧
+      FormRe J (fun t => realValAt t e) (g0kV σ (p.toG0K o.s) ic Y) (g0kTerms σ (p.toG0K o.s) ic Y) := by
+  have _hd := hd
+  obtain ⟨Y, hY, hE⟩ := g0k_e_along pr pr2 prF prG e p hp hk o w hc hs ic hi hr hJc hcond hP
+  have hB := g0k_formB_of_eAlong hc hs hi σ hJo hJc hY fun t ht => ⟨(hE t ht).1, (hE t ht).2.1⟩
+  have hreal : ∀ t ∈ J, cval (toK e) t = (realValAt t e : ℂ) := fun t ht => (hE t ht).2.2
+  exact ⟨Y, hY, hreal, hB, formRe_of_formB hB hreal⟩
+
+end Headlines
+
 end Risch.Analytic.A6e
