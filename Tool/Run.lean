@@ -495,12 +495,41 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
               else (H, per0)
             | none => (H, per0)
           -- U4b: back in sin and cos of qx (half-angle identities); shown only if DispCheck accepts it
-          let sc : Option String :=
-            if !c.roots.isEmpty then none else
+          -- U4c: with one root term `c·arctan(t)` and nothing else, that term is `(c·q/2)·x` on each interval (a
+          -- constant apart), so the rest is rewritten and the linear term joins it: positive first, negative last
+          -- U4c (the lead, 2026-12-17): the root sums' only terms are `c·arctan(t)`, `t = tan(θ)`, `θ = qx/2` (read
+          -- exactly from their expansion); with `arctan(tan θ) = θ − π·⌊θ/π + 1/2⌋` each is `c·θ − c·π·⌊(qx + π)/(2π)⌋`.
+          -- `cq` is the sum of their coefficients.
+          let atanOnly : Option ℚ :=
+            if c.roots.isEmpty then some 0 else
+            let ex := c.roots.map (RootSums.expand (gensOf o.T))
+            if ex.any (fun x => !x.terms.isEmpty || !x.compact.isEmpty) then none else
+            (ex.flatMap (·.atans)).foldlM (fun acc a =>
+              match a.arg, a.coef with
+              | .x, none => some (acc + (if a.neg then -1 else 1))
+              | .x, some (.rat k) => some (acc + (if a.neg then -k else k))
+              | _, _ => none) 0
+          let restO : Option String :=
             let g := gensOf o.T
             let logs := c.logs.filterMap fun (a, u) => (ratFn (toExpr o.n g u)).map fun (N, D) => (a, N, D)
             if logs.length != c.logs.length then none else
             (ratFn Vx).bind fun V => TrigSinCos.rewrite (fun r => linText r v) p.q tanT V logs
+          let withLin (lin : ℚ) : Option String :=
+            if lin == 0 then restO else
+            let linT := linText |lin| v
+            match restO with
+            | none => none
+            | some r =>
+              if lin > 0 then some (linT ++ (if r.startsWith "−" then " − " ++ (r.drop 1).toString else " + " ++ r))
+              else some (r ++ " − " ++ linT)
+          -- the sin/cos form with the linear term `cq·θ`, and the same with its floor correction (exactly the proved
+          -- form's value); which one is shown is decided by the jump check
+          let sc : Option String := atanOnly.bind fun cq => withLin (cq * p.q / 2)
+          let scFloor : Option String := atanOnly.bind fun cq =>
+            if cq == 0 then none else
+            (withLin (cq * p.q / 2)).bind fun s0 =>
+              (Rioboo.qdExpr 1 (-cq, 0)).map fun (neg, ce) =>
+                s0 ++ (if neg then " − " else " + ") ++ piText (printFamiliar ce v) ++ s!"·⌊({qx} + π)/(2π)⌋"
           if whole then
             if perO.isNone then notShown else
             let perTxt : Option String :=
@@ -538,24 +567,54 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
             -- real singularities (the lead, 2026-12-16): the formula on each interval, checked numerically; an
             -- antiderivative is proved to exist on each interval (A6d-C); never "Proved in Lean" for the formula
             let disp0 := substVar H tanT
-            let disp := match sc with
-              | some s' => if s'.length ≤ disp0.length && DispCheck.check s' src v then s' else disp0
-              | none => disp0
+            -- the sin/cos form without the floor term if it does not jump; else with it, if that does not jump
+            let ok (s' : String) : Bool := DispCheck.check s' src v && (DispCheck.jumps s' src v p.q).isEmpty
+            let disp := match sc, scFloor with
+              | some s', _ =>
+                if s'.length ≤ disp0.length && ok s' then s' else
+                match scFloor with
+                | some sf => if ok sf then sf else
+                  if s'.length ≤ disp0.length && DispCheck.check s' src v then s' else disp0
+                | none => if s'.length ≤ disp0.length && DispCheck.check s' src v then s' else disp0
+              | none, _ => disp0
             if !DispCheck.check disp src v then
               { notShown with plainReason := some ("This integral has an elementary antiderivative (proved in Lean), " ++
                 "but this version could not check a printed form of it.") }
             else
+            -- U4c (the lead, 2026-12-17): a formula that jumps where tan(qx/2) is undefined but the integrand is
+            -- continuous is not an antiderivative across that point. Add the ⌊…⌋ term when it removes every jump
+            -- (checked numerically, like the formula), else say where the formula jumps.
+            let (disp, jumpy) : String × Bool :=
+              if (DispCheck.jumps disp src v p.q).isEmpty then (disp, false) else
+              let fl : Option String :=
+                if per == (0, 0) then none else
+                match Rioboo.qdExpr d per with
+                | some (neg, ce) =>
+                  some ((if neg then "− " else "+ ") ++ piText (printFamiliar ce v) ++ s!"·⌊({qx} + π)/(2π)⌋")
+                | none => none
+              match fl with
+              | some f =>
+                let d2 := disp ++ " " ++ f
+                if DispCheck.check d2 src v && (DispCheck.jumps d2 src v p.q).isEmpty then (d2, false) else (disp, true)
+              | none => (disp, true)
             { base with
               verdict := "integral"
               display := some disp
               asciiForm := trigAscii disp
               checked := false
               -- with tan(qx/2) gone from the display (U4b), the points where it is undefined no longer split intervals
-              holds := (if disp.contains tanT then s!"Holds on each interval where tan({half}), the integrand and the " ++
+              holds := (if disp.contains "⌊" then "Holds on each interval where the integrand is defined (C may differ " ++
+                  s!"on each); where tan({half}) is undefined, the formula's value is its limit."
+                else if disp.contains tanT then s!"Holds on each interval where tan({half}), the integrand and the " ++
                   "formula are defined (C may differ on each)."
                 else "Holds on each interval where the integrand and the formula are defined (C may differ on each).")
               notes := (if disp.any (· == '|') then ["The |…| keeps each logarithm real where its argument is negative."]
                   else []) ++
+                (if jumpy then [s!"This formula jumps where cos({half}) = 0, although the integrand is continuous " ++
+                  "there: it is an antiderivative only between those points (C changes across each)."]
+                else if disp.contains "⌊" then ["The ⌊…⌋ term keeps the formula continuous where tan(" ++ half ++
+                  ") is undefined."]
+                else []) ++
                 [Explain.existsChecked]
               main := some rTrigCross
               also := [rTrigInt] }

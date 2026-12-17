@@ -1211,6 +1211,54 @@ sums, H(t) = R(t) + Σ aᵢ·log|uᵢ(t)| with t = tan y and y = qx/2.
   - per input, no verdict changed against U4's run (309 ids compared), so no integral↔notElementary flip (rule 14).
 
 
+### 14.6 U4c: tan²x and sec x in textbook form; formulas that jump (the lead, 2026-12-17)
+
+**The lead's request.** ∫tan²x prints `tan x − x` (no `arctan(tan(x/2))` term); ∫sec x prints `log|sec x + tan x|`.
+And wherever a printed trig answer keeps a `tan(x/2)`-type term, check whether the formula jumps inside an interval
+where the integrand is continuous (`arctan(tan(x/2))` jumps at `x = π`): if so, print a continuous form or say where
+the formula jumps. DispCheck on the printed form, the corpus check for verdict flips, then the gate.
+
+**What jumps, in general.** A formula in `t = tan(qx/2)` can only fail to be continuous at `x₀ = (2k + 1)π/q`, where
+`t → ±∞`. A rational function of `t` has the same limit on both sides (finite, or infinite where the integrand is
+singular too); so does a sum `Σ cᵢ·log|pᵢ(t)|` (it behaves as `(Σ cᵢ·deg pᵢ)·log|t|`, finite only when that sum is
+`0`, and then both sides agree). Only arctan terms can jump: `arctan(a·t + b)` changes by `π·sign(a)` across `x₀`.
+Found on U4b's outputs (the benchmark's trig cases):
+- `1/(2 + cos x)`: whole line, with the `⌊…⌋` term: continuous;
+- `1/sin x → log|tan(x/2)|`, `1/(1 + cos x) → tan(x/2)`: `tan(x/2)` is undefined only where the integrand is singular;
+- `sec x`'s t-form `log|tan(x/2) + 1| − log|tan(x/2) − 1|`: undefined at `x = π`, equal limits (a removable gap, not
+  a jump);
+- `tan²x`'s `−2·tan(x/2)/(tan(x/2)² − 1) − 2·arctan(tan(x/2))`: **jumps by 2π at x = π**, where tan²x is
+  continuous. The holds line excluded the point ("each interval where tan(x/2) … is defined"), so nothing false was
+  printed, but the formula was not an antiderivative across it.
+
+**Built (2026-12-17; branch `adr70-u4c`).**
+- **The exact identity** (the lead, 2026-12-17, replacing a first version that read the linear coefficient off
+  numerically): when every root term is `c·arctan(t)` (read from `RootSums.expand`: its `atans` with argument `t`
+  and rational coefficient, no log terms or compact sums), `arctan(tan θ) = θ − π·⌊θ/π + 1/2⌋` with `θ = qx/2`
+  makes the root part `cq·θ − cq·π·⌊(qx + π)/(2π)⌋`, `cq` the sum of the coefficients. The rest (rational part and
+  logs) goes through U4b's sin/cos rewrite. Two candidates: without the floor term, and with it (exactly the proved
+  form's value). The first that DispCheck accepts **and** that has no jump is shown.
+- **sec x:** in `TrigSinCos.rewrite`, `c·log|t + 1| − c·log|t − 1|` becomes `c·log|sec qx + tan qx|`
+  (`(1 + t)/(1 − t) = sec qx + tan qx`).
+- **The jump check** `DispCheck.jumps`: at `x₀ = (2k + 1)π/q`, `|k| ≤ 3`, where the integrand is finite on both
+  sides and the formula's one-sided values (at `x₀ ± 10⁻⁷(1 + |x₀|)`) differ. On an interval answer that jumps, the
+  tool adds the `⌊…⌋` term (`Rioboo.periodOverPi`'s period, as on the whole line) if that removes every jump and
+  DispCheck accepts it; otherwise it adds the note "This formula jumps where cos(qx/2) = 0, although the integrand is
+  continuous there: it is an antiderivative only between those points (C changes across each)."
+- DispCheck now evaluates `⌊…⌋` (printed `floor(…)`, a `call` to the input parser).
+- **Status lines unchanged:** interval answers stay "checked numerically" (`Explain.existsChecked`); a rewritten
+  whole-line answer says "Proved in Lean in the form shown by --details" (U4b's `provedCompact`) only where the
+  certificate covers the proved form.
+- Tests: `Test/Adr70U4c.lean` (the two cases, `sec(2x)` and `tan²(2x)`, U4b's answers unchanged; the jump check on
+  the old tan² display (jumps at every `k`), on sec's removable gap (none), on `1/sin x` (none: the integrand is
+  singular) and on `1/(2 + cos x)` with and without the floor term; the floor variant of `tan x − x`, which DispCheck
+  accepts but which jumps, is not shown; near-miss controls: `tan x + x`, `tan x − 2x`, `log|sec x − tan x|`,
+  `−log|sec x + tan x|`, `sec(2x)`'s with `sec x`'s formula).
+
+**Changed expectations** (rule 14; no verdict changes):
+- `tan(x)^2`: `−2·tan(x/2)/(tan(x/2)² − 1) − 2·arctan(tan(x/2))` → `tan(x) − x`;
+- `sec(x)`: `log|tan(x/2) + 1| − log|tan(x/2) − 1|` → `log|sec(x) + tan(x)|`.
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and
