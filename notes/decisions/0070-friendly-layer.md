@@ -1955,3 +1955,14 @@ That is about **45–55 lemmas**, counting G7's cases and G5's parts separately.
 - The lemmas are then proved in decreasing order of those counts. Groups A (printer normalization), C (sums over
   roots) and G (trig) are expected first.
 - The counts and the resulting order are recorded in this ADR before the first lemma is proved.
+
+### 24.7 Dependency: one shared semantics for printed formulas (the lead, 2026-12-17)
+
+U12 does not design its own semantics for the display language (§24.2's `DExpr` and `DExpr.eval`).
+- The analytic session's completeness programme (ADR 0069 §30) needs the same thing as its "F1": a Lean semantics for
+  the printed formula language (`log|·|`, `arctan`, `⌊·⌋`, real algebraic constants).
+- **Decision:** one shared semantics, drafted by the analytic session as a small ADR. This session reviews it for
+  printer fit: every construct the printers emit has a reading, including `√`, rational powers, `sec`, `csc`, `cot`,
+  `tan(qx/2)` and the sum-over-roots form. Then it is signed off.
+- U12's trace checker and lemmas (§24.2, §24.4) build on that ADR. Its size moves out of U12's estimate (−300–500).
+- Nothing is built now.
