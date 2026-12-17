@@ -6890,3 +6890,338 @@ not needed (§24.8), and far below the stop rule of 11,700.
   for every accepted basis. It does **not** show non-membership in the full `ℤ[x]`-lattice ideal. The test file's
   docstring says so.
 - **Known debt 55** records the full non-membership: option (a), `B₀ = {1, y}`, about 400–700 lines, low priority.
+
+## 25. C6-7d and C6-7e as one stage: descent's remainder and base points over `K′` (design v1, 2026-12-17, for the lead's sign-off)
+
+C6-7c is merged (`c74d3294`, record `8fe7e678`). The lead asked for one design covering two sub-stages, as a single
+stage if it stays small:
+- **C6-7d:** what is left of the descent, given that `descent_nsmul` is already proved;
+- **C6-7e:** base points over `K′` from a fibre factor at a generic `x_A` (D-C6-2), and whether L8 is needed over
+  `K`.
+
+It stays small enough for one stage, **C6-7de**, with one decision on scope (D-C67de-2). The Lean draft follows
+sign-off of the scope, as at C6-7b.
+
+### 25.1 What already exists (surveyed on `main`, `8fe7e678`)
+
+- **Base change keeps principal divisors principal, for a general `ι : K →+* K′`.**
+  - `principal_divBCK` (`Risch/AlgC/M2/RB/RBNotElemAux2.lean`), with `divBCK_nsmul` in the same section.
+  - Its inputs come from `exists_bcMapK` (`RB/BCK.lean`) and `exists_place_overK` (`RB/PlaceOverK.lean`, which needs
+    `Algebra.IsAlgebraic ℚ K′`).
+  - `Risch/GC/C6/Descent.lean` already assembles this pattern.
+- **Descent: `descent_nsmul` (C6b-P1).** If `n·divBCK ι C C′ D` is principal over `K′`, then `n·D` is principal
+  over `K`.
+- **Principal divisors have degree 0**, on any accepted curve over a perfect field (`deg_divOf`,
+  `Risch/GC/C5c/Reduced.lean`).
+  - So no lemma "base change preserves degree" is needed (none exists): if `k·D′` is principal, then `deg D′ = 0`.
+- **An accepted curve stays accepted under any `φ : K →+* L`** (`AC.checkAccept_map`, `R2Accept.lean`), with
+  irreducibility over `L`, through `accept_sound_any` and `irreducible_toPolyK_of_absIrr`.
+- **The prime service exists only for absolute fields `NF P` over ℚ** (`degOnePrimeNF`, `ServiceNF.lean`).
+  - A tower `K(α)` over `K = NF P` has a presentation as an absolute `NF P′` only existentially (`exists_params_poly`,
+    `exists_compositumP`).
+  - Class P's `torsion_iff_red_extK` (`M4/P8/TorsExtPK.lean`) takes `K′`'s `DegOnePrimeSystem` as a parameter. C6-7de
+    does the same.
+- **Base points from fibre factors exist only over ℚ** (class P: `baseFactorP`, `extTestP`, `xAP`; `NF φ` over ℚ).
+  There is nothing for a curve over `K`.
+- **C5c-5's L8 chain** (`NonWeier*`, `Branch*`, `Consts`, `Genus0`; 1,175 lines) is mostly type substitution onto
+  C6-7b's `K`-definitions (`atAK`, `branchCK`, `taylorCK`, `taylorSerK`, `checkPtAK`, `discBK`, `trMK`):
+  - **ℚ-only upstream, about 160 lines:**
+    - C3's `FF` section of `C3/Chain.lean` (`eps_deriv`, `deriv_biv`, `eps_yprime`, …);
+    - `C3/Order.lean`'s `exists_biv` and `eps_deriv_cleared`;
+    - three lemmas from `GCInt/Herm.lean` (`monic_toPolyK`, which has a general replacement `toPolyK_monicK`,
+      `deriv_alg` and `deriv_ιA`);
+    - a zero `Differential K` instance with its `Fact (∀ c, c′ = 0)` (about 5 lines; only ℚ has one).
+  - **Non-mechanical, about 50 lines:**
+    - L8-P's "all but finitely many primes" (it clears rational denominators; over `K` it uses the service's
+      `cofinite`);
+    - `deriv_ratFF`;
+    - two `RingHom.ext_rat` uses.
+  - `wronskianD_ne_zero` and `det_taylorPS` already hold in any characteristic-0 differential field.
+
+### 25.2 C6-7d's remainder: the torsion transfer
+
+**C6-7de-T1 `torsion_iff_red_C_ext`.** The torsion question for `D` over `K`, from `torsion_iff_red_C_K` at a base
+point over `K′`.
+- **Hypotheses:**
+  - `ι : K →+* K′`, with `Algebra.IsAlgebraic ℚ K` and `FiniteDimensional ℚ K′` (`descent_nsmul`'s);
+  - `C` accepted over `K` (`hA`);
+  - `C′ := CM.mapC ι C`, with the mapped certificate (`mapB`, `mapMC`);
+  - the base-point data over `K′`, as in `torsion_iff_red_C_K` for `C′`: `xA a vA ε θ θO η Lg`, a degree-one prime
+    `R′` of `K′` with `R′.Realizes σ′`, `hp2`, and `goodRedCK R′` of the mapped certificate;
+  - `hred′ : N·redDivK R′ C′ B′ Bi′ (divBCK ι C C′ D)` is principal on `C̄′`.
+- **Conclusion:** `torsion_iff_red_C`'s: `N·D` is principal over `K` ⇔ some `k·D` (`k ≥ 1`) is principal over `K`.
+- **No `deg D = 0` hypothesis is needed.** `hdeg′` is derived (below).
+- **Proof:**
+  - `⇒` is immediate.
+  - `⇐`:
+    1. `k·D` principal over `K` gives `k·D′` principal over `K′` (`principal_divBCK`, `divBCK_nsmul`).
+    2. So `deg D′ = 0` (`deg_divOf`).
+    3. `torsion_iff_red_C_K` at `K′` gives `N·D′` principal.
+    4. `descent_nsmul` gives `N·D` principal.
+- **Size:** 100–200 lines.
+
+### 25.3 C6-7e: base points over `K′`, and L8 over `K` (yes, it is needed)
+
+**L8 is needed over `K`.** `torsion_iff_red_C_K` needs a left inverse `Lg` of `taylorCK … (genusC δ)` modulo `p`.
+- Its existence for almost all primes is L8-P, given `det taylorCK ≠ 0` at the base point.
+- `det ≠ 0` at a generic base point is L8-C.
+- Without them there is no termination argument for the prime search over `K′`, and the run's completeness for
+  `g ≥ 1` fails (§19.30).
+
+**The generic point belongs to `K`, the base point to `K′`.** L8-C's `R` must not depend on `K′`, because `K′` is
+chosen after `x_A`. So L8-C is stated over `K` for points in **any** extension:
+- the Wronskian `W` lives in `FF C` over `K`;
+- the expansion at a `K′`-point maps `FF C → K′((s))`;
+- `R := q·q′·D ∈ K[x]`, as over ℚ;
+- class P's `exists_nonWeierP` has the same shape ("x₀ ∈ ℚ, any `K ⊇ ℚ`").
+
+**The statements** (Lean texts in the draft, after the scope is signed off):
+
+- **C6-7de-E1 `exists_nonWeierCK`, L8-C for points in extensions.** For `C` accepted over `K` there is
+  `R ∈ K[x], R ≠ 0` such that for every `ι : K →+* K′`, every `x₀ : K` with `R(x₀) ≠ 0`, and every
+  `a : List K′` with `checkPtAK C.n (mapMC ι mc) (ι x₀) a`:
+  - `(discBK C.n (mapMC ι mc)).eval (ι x₀) ≠ 0`, and
+  - `detK (taylorCK C.n (mapMC ι mc) (ι x₀) a δ (genusC δ)) ≠ 0`.
+
+  It is the port of L8-C, S11′ and S12, with the point valued in `K′`.
+- **C6-7de-E2 `exists_basePointK`, the base point.** For every `x₀ ∈ K` with `D(x₀) ≠ 0` there are:
+  - a field `K′`, finite over `K` (`ι`), and
+  - `a : List K′` with `checkPtAK C.n (mapMC ι mc) (ι x₀) a`.
+  - **Route.** The fibre algebra at `x₀` (C6-7b's table algebra `tabQ`-style over `K`) is finite of dimension `n`.
+    Take a maximal ideal `m`, `K′ := A/m`, and `aᵢ := wᵢ mod m`. Then `a` is a character, so `checkPtAK` holds (the
+    table identity).
+  - This is "a factor of the fibre at a generic `x_A`" (D-C6-2) in algebraic form. No factorisation over `K` is
+    needed for the statement; the run's computation of `K′` is a C6c/C6a matter (D-C67de-3).
+  - Generic `x₀` exist because `R ≠ 0` has finitely many roots and `K` is infinite.
+- **C6-7de-E3 `exists_placeAK`, the place at the point.** `checkPtAK` gives `vA` with `IsPlaceAK C′ B′ vA (ι x₀) a`,
+  namely the kernel of the character `chiA : OC C′ →+* K′` (S11′'s `chiA`, ported). That is what
+  `torsion_iff_red_C_K`'s `vA hvA` asks for.
+- **C6-7de-E4 `exists_leftInv_cofinite`, L8-P over `K′`.** If `detK M ≠ 0` over `K′` (`M = taylorCK …`), then for any
+  `DegOnePrimeSystem K′` there is `B₀` such that every service prime past `B₀` has `L` with
+  `leftInvPK R′ L M (genusC δ)`.
+  - It replaces L8-P's "`p ∤ N`" with the service's `cofinite` (`cofinite_listK`), the natural form over `K′`.
+  - At `K = ℚ` the ℚ L8-P stays as it is.
+
+### 25.4 Decisions for sign-off
+
+- **D-C67de-1.** C6-7d's remainder and C6-7e as **one stage**, C6-7de: T1, E1–E4.
+- **D-C67de-2: the prime search's termination over `K′`.** Besides the left inverse (E4), a terminating search needs
+  witnesses that pass `checkTubeK` (`ε`) and `checkSepK` (`θ`, `η`) at all but finitely many service primes. No such
+  existence lemma exists over ℚ or over `K` (C5b took the witnesses as checked inputs). Options:
+  - **(a) Include it as E5.** At a good prime with `p ∤ D(x_A)`, the reduced fibre algebra is étale. So `A`'s idempotent
+    `ε` exists, and so does a separator (`θ` separating `A`'s residue from the other points, which exists off finitely
+    many primes). This would be new mathematics, an estimated 400–900 lines.
+  - **(b) Defer it to C6c**, with the run's completeness claim for `g ≥ 1`. That is where termination is consumed. It
+    is recorded as an assigned obligation there.
+  - **Recommended: (b).** C6-7de then stays near its estimate; termination is a property of the run, which C6c
+    designs anyway (fuel, D-C67a-3).
+- **D-C67de-3: how `K′` is presented.**
+  - The statements are generic in `K′` and its `DegOnePrimeSystem`, as class P's `torsion_iff_red_extK`.
+  - Building `K′` computably as an absolute `NF P′` is left to the run:
+    - for a curve over ℚ, class P's `NF φ` route exists;
+    - for a tower over `K = NF P`, only existential compositum lemmas exist.
+
+    So this is a C6c (or C6a) item, recorded there.
+- **D-C67de-4: placement and copies.**
+  - The L8 chain is copied to `Risch/GC/C6/C5c5/`, namespace `Risch.GC.C5c.OverK`, as at C6-7b and C6-7c. It is
+    generalised to points in `K′` (E1, E3).
+  - The ℚ files stay; known debt 52 extends to C5c-5's copy.
+  - C3's ℚ-only `FF` sections are copied likewise (about 160 lines).
+- **D-C67de-5: the estimate.**
+
+  | part | lines |
+  |---|---|
+  | T1 | 100–200 |
+  | E1 (L8 chain: 1,175 at about 1.05, plus 160–250 upstream, plus the `K′`-generalisation) | 1,400–1,800 |
+  | E2 | 150–300 |
+  | E3 | 60–150 |
+  | E4 | 100–200 |
+  | **C6-7de without E5** | **1,800–2,650** |
+
+  - §23.5 had C6-7d 50–400 plus C6-7e 1,000–2,200, so 1,050–2,600. The upper ends agree.
+  - The stop rule is **3,450** (1.3 × 2,650).
+  - Under D-C67de-2 (a) the estimate is 2,200–3,550, with stop rule 4,600.
+
+### 25.5 Pre-sign-off checklist (preview; completed with the draft)
+
+- **Item 1, rule 9c.**
+  - Witnesses: `x₀` (checked by `R(x₀) ≠ 0`, computed with `R` from the certificate), `a` (by `checkPtAK`), `K′` with
+    `ι`, `R′` with `σ′` (by `Realizes`, `goodRedCK`), `ε θ η Lg` (by C6-7b's checks), and `N`, `φ` (C6c's).
+  - Problem data: `C`, `B`, `mc`, `δ` (upstream), `D` (C6c's).
+  - Nothing is supplied.
+- **Item 2, degenerate settings, as tests in the draft:**
+  - `K′ = K` with `ι = id`, where T1 must reduce to `torsion_iff_red_C_K`;
+  - `D = 0`;
+  - a point with `D(x₀) = 0`, excluded by `R(x₀) ≠ 0`;
+  - `x₀` a root of `R`: the Fermat quartic's `(0, 1)`, as C5c-5's check A1, must be excluded;
+  - `n = 1`, rejected by `checkAccept`;
+  - an empty `a`.
+- **Item 3, honest inputs.**
+  - A curve with **no rational point**, `x⁴ + y⁴ + 1 = 0` (C5c-5's check A6): E2 must give a base point over a
+    quadratic or quartic `K′`.
+  - The Fermat quartic, at a generic `x₀`.
+- **Item 5, path coverage.** T1 is what C6c calls, whenever no usable rational base point is found and for irrational
+  residues. E1–E4 supply its hypotheses except `hred′`, which C6c discharges over the reduced curve, and the
+  witnesses `ε θ η` (C6c, under D-C67de-2 (b)).
+
+### 25.6 The lead's points: presenting `K′`, and degree under base change (v1.1)
+
+> For the C6-7d/e design: K′ = K(α) is only available existentially as an absolute field. Since C6c's run must
+> compute over K′ (prime service, reductions), say concretely how the run obtains an absolute presentation: e.g. a
+> primitive element of K(α) over ℚ with its minimal polynomial computed as a norm/resultant (Trager-style), plus the
+> embedding of K, then the prime service on that field, following class P's torsion_iff_red_extK template. If that's
+> C6a's or C6c's job rather than C6-7e's, say which, so it isn't lost between stages. Also note the
+> degree-0-under-base-change lemma you'll need (constant field extension preserves degree).
+
+**How the run obtains `K′` as an absolute field (replaces D-C67de-3).**
+- **Setting.** `K = NF P = ℚ(β)` with `P` irreducible. `α` is a root of an irreducible factor `q(y) ∈ K[y]` of the
+  fibre at `x₀`, or of the fibre algebra's factor (E2).
+- **Step 1, the norm.** For `k = 0, 1, 2, …`, compute `N_k(y) := Res_z(P(z), q(y − k·z)) ∈ ℚ[y]` until it is
+  squarefree. Trager's argument gives that all but finitely many `k` work, and then `γ := α + k·β` is a primitive
+  element of `K(α)` over ℚ.
+  - `N_k` is then the minimal polynomial of `γ` over ℚ, since `q` is irreducible over `K` and `N_k` is squarefree.
+  - The pure-resultant form needs no factorisation over `K`. If `q` is only known to divide the fibre, factor `N_k`
+    over ℚ (the verified `factorQ`) and take the factor with `gcd_K(q(y − k·β), ·) ≠ 1`.
+- **Step 2, the embedding `ι : K →+* K′ := NF (nfParams M)`** (`M` the minimal polynomial of `γ`).
+  - `β ↦` the root of `gcd(P(z), q(γ − k·z))` in `K′[z]`, which is linear when `N_k` is squarefree (Trager).
+  - `α ↦ γ − k·ι(β)`.
+  - The embedding is checked: `P(ι β) = 0` and `q^ι(ι α) = 0` are computable `#guard`-style checks, so the
+    construction is a witness (rule 9c). Only its checks need proofs, not Trager's existence argument.
+- **Step 3, the prime service.** `degOnePrimeNF M` on `K′`, plugged into T1 as class P's `torsion_iff_red_extK` does.
+- **Which stage: C6a.** Residue fields need the same "flatten a tower `K(α)` to an absolute `NF`" operation:
+  C6-2's residue divisors live over `Kᵢ = K(ρ)` for roots `ρ` of the Rothstein–Trager resultant's factors over `K`.
+  - So C6a builds it once: `flattenNF` (computable, Steps 1–2), with soundness `ι` a ring hom and `α ∈` its image's
+    extension, from the checks.
+  - C6c's run calls it for base points and for residues.
+  - Recorded as a **C6a requirement**, and as an assigned obligation in C6c's design (D-C67de-3 resolved this way).
+  - **Existing pieces to check in C6a's design:** class P's `nfParams φ` (over ℚ only), Q4's `exists_params_poly` and
+    `exists_compositum` (existential only), ADR 0033/0058's resultant code.
+
+**Degree under base change (new item C6-7de-E5′, `deg_divBCK`).**
+- **T1 does not need it.** In the `⇐` direction, `k·D′` is principal, so `deg D′ = 0` by `deg_divOf`.
+- **C6c does need it.** To discharge `hred′` (some `N` with `N·redDivK(D′)` principal on the reduced curve, via the
+  finite group `Pic⁰`), C6c needs `deg redDivK(D′) = 0` before anything is principal. That chain is:
+  - `deg redDivK(D′) = deg D′`, from C6-7c's `deg_redPlace_eq` (S5–S6);
+  - `deg D′ = deg D`, which is this item;
+  - `deg D = 0`, from C6c's construction of `D`.
+- **Statement.** For a constant-field extension `ι : K →+* K′` (finite, separable, as number fields are), and `C`
+  geometrically irreducible (accepted): `Divisor.deg C′ (divBCK ι C C′ D) = Divisor.deg C D`. Degrees are over each
+  curve's constant field (`placeDeg`'s `finrank`).
+- **Route.** For a place `P` of `C`, the places `Q | P` of `C′` are unramified (`e = 1`, a separable constant
+  extension), and `κ(P) ⊗_K K′ ≅ ∏_{Q|P} κ(Q)`. So `Σ_{Q|P} [κ(Q) : K′] = [κ(P) : K]`.
+  - Pieces in the library: `exists_place_overK` (places above), and `divBCK`'s definition through the valuations.
+  - New: the étale tensor-product count. There is no existing lemma (the C6-7de survey found none).
+- **Estimate: 250–500 lines.** It is the one genuinely new piece of C6-7d.
+
+**Revised estimate for C6-7de** (D-C67de-5): T1 100–200, E1 1,400–1,800, E2 150–300, E3 60–150, E4 100–200,
+E5′ 250–500, so **2,050–3,150 lines**, **stop rule 4,100**. Under D-C67de-2 (a), add E5 (termination witnesses):
+2,450–4,050, stop rule 5,250.
+
+### 25.7 Signed off (the lead, 2026-12-17)
+
+> Signed off: ADR 0065 §25, D-C67de-1 to D-C67de-5: one stage C6-7de (T1, E1–E4, E5′), flattenNF assigned to C6a, L8
+> and C3's ℚ-only sections copied beside the ℚ files (extending known debt 52), estimate 2,050–3,150 with stop rule
+> 4,100. D-C67de-2: (b), defer, with one condition: record the existence of tube and separator witnesses (ε, θ, η) at
+> almost all primes as an explicit C6c requirement, like flattenNF for C6a, with its 400–900 lines in C6c's estimate.
+> Note that it covers the ℚ case too (no lemma exists there either), since the run's termination over ℚ rests on it as
+> well. Write and elaborate the Lean draft of T1, E1–E4 and E5′, with the checklist probes, and send the results before
+> building.
+
+**Requirements recorded for later stages.**
+- **C6a requirement R-C6a-1, `flattenNF`.** An absolute presentation of a tower `K(α)`, `K = NF P`, as `NF M` with a
+  checked embedding (§25.6, Steps 1–2). It is used by C6c for base points and for residue fields.
+- **C6c requirement R-C6c-1, termination witnesses.**
+  - **Statement.** At all but finitely many service primes, witnesses `ε` (`checkTubeK`) and `θ, η` (`checkSepK`)
+    exist at a base point with `D(x_A) ≠ 0`.
+  - **Scope.** Over `K′` in general, **and over ℚ**: no such lemma exists there either, and the run's termination
+    over ℚ rests on it too.
+  - **Size.** 400–900 lines, in C6c's estimate.
+  - **Route** (§25.4, D-C67de-2 (a)): the reduced fibre algebra is étale off `p | D(x_A)`, so `A`'s idempotent exists,
+    and a separator exists off finitely many primes.
+- **Known debt 52** extends to C5c-5's and C3's copies.
+
+### 25.8 The C6-7de draft elaborates; checklist and probes (2026-12-17)
+
+**The draft.**
+- **Files.** `~/scratch/adr65/c67de/draft-v1-frozen/Draft.lean` (sha256 `a64cde01…`) and `Probes.lean`
+  (`75680610…`).
+- **Elaboration.** All six statements elaborate against `main` (`c74d3294`'s tree plus `adr69-sq`), with `sorry` in
+  the proofs only:
+  - **T1 `torsion_iff_red_C_ext`.** `C′ = CM.mapC ι C` with `mapB`/`mapMC`. It takes `hK : Algebra.IsAlgebraic ℚ K`
+    and `[FiniteDimensional ℚ K′]` (`descent_nsmul`'s), `torsion_iff_red_C_K`'s hypotheses at `K′`, and `hred′` on
+    `redDivK R′ C′ … (divBCK ι C C′ D)`. It has no `deg D = 0` hypothesis.
+  - **E1 `exists_nonWeierCK`.** `∃ R ∈ K[x], R ≠ 0 ∧ ∀ K′ ι x₀ a, R(x₀) ≠ 0 → checkPtAK … (ι x₀) a → discBK(ι x₀) ≠ 0 ∧
+    detK (taylorCK …) ≠ 0`. `K′` is quantified inside, so `R` cannot depend on it.
+  - **E2 `exists_basePointK`.** `∀ x₀, ∃ K′ (field, char 0) ι, Module.Finite K K′ ∧ ∃ a, checkPtAK … (ι x₀) a`.
+  - **E3 `exists_placeAK`.** Stated over any characteristic-0 field. It is applied at `K′` to `C′`.
+  - **E4 `exists_leftInv_cofinite`.** `∃ B₀, ∀ b ≥ B₀, ∃ L, leftInvPK (Dsys.find b m) L (taylorCK …) g`.
+  - **E5′ `deg_divBCK`.** `Divisor.deg C′ (divBCK ι C C′ D) = Divisor.deg C D`.
+
+**The probes** (`Probes.lean`, `#guard` plus one `example`). They use `Cq : x² + y² + 1 = 0`, which has **no rational
+point**, with its ℚ certificate mapped to `ℚ(i) = NF (X² + 1)` by `Rat.castHom`.
+
+| # | probe | kind | result |
+|---|---|---|---|
+| 1 | `Cq` is accepted over ℚ | honest input | pass |
+| 2 | the base point `(0, i)` over `ℚ(i)` passes `checkPtAK` (E2's shape at `K = ℚ`) | **honest input: no rational point, a base point over `K′`** | pass |
+| 3 | the mapped discriminant is nonzero at `x_A = 0` (E1's first conclusion there) | honest input | pass |
+| 4 | the perturbed point `(0, i + 1)` fails `checkPtAK` | negative control | pass |
+| 5 | an empty `a` fails | **standing probe: degenerate size** | pass |
+| 6 | `(0, 1)`, which is not on the curve, fails | negative control | pass |
+| 7 | `CM.mapC (RingHom.id K) C = C`, so T1 at `K′ = K` is `torsion_iff_red_C_K` | degenerate setting (`ι = id`) | proved |
+
+The harness's own negative control: flipping probes 2 and 4 gives 2 errors.
+
+**Checklist.**
+- **Item 1, rule 9c.** As §25.5:
+  - witnesses `x₀`, `a`, `K′` with `ι`, `R′` with `σ′`, `ε θ η Lg`, `N`, `φ`, all checked or C6c's;
+  - problem data `C B mc δ D`.
+- **Item 2, degenerate settings:**
+  - `ι = id` (probe 7);
+  - an empty `a` (probe 5);
+  - `n < 2` is excluded by `hn`/`checkAccept`;
+  - `x₀` a root of `R`: excluded by E1's hypothesis. C5c-5's check A1 (the Fermat quartic at `(0, 1)`, `det = 0`)
+    shows that it is needed;
+  - `D = 0`: both sides are true (`k = 1`), which is honest;
+  - `N = 0` is excluded by `hN`.
+- **Item 3, honest inputs.** Probes 1–3: a curve with no rational point gets a base point over a quadratic field.
+- **Item 4.** Every item is a stated lemma in the draft.
+- **Item 5, path coverage.**
+  - C6c calls T1. E1–E4 supply its hypotheses except `hred′`, which C6c discharges using E5′ and C6-7c's S5–S6.
+  - `ε θ η` come under R-C6c-1, and `K′`'s presentation under R-C6a-1.
+- **Item 7.** No failure exits, so no failure-site table.
+- **Item 8, mutation table.** Not proposed: C6-7de adds no executable definition. E2's `a` and E4's `L` are witnesses
+  checked by existing definitions.
+
+**Next.** Build C6-7de per §25.4 and §25.6, under the stop rule of 4,100.
+
+**The lead's E2 check (2026-12-17).**
+
+> Before sign-off, check E2 (exists_basePointK). As summarized ("for every x₀ there is a K′ and a point over x₀") it
+> would be false: on x·y − 1 = 0 there is no affine point over x₀ = 0 in any extension (the y-leading coefficient
+> vanishes). Quote E2's exact hypotheses. If it doesn't already exclude such x₀ (e.g. lc_y(x₀) ≠ 0, or genericity as
+> used downstream), add the hypothesis, re-freeze the draft, and add a probe: for x·y − 1 at x₀ = 0, show the
+> hypothesis fails (and, if cheap, that no point exists).
+
+**E2's exact hypotheses:** `C : Curve K` with `[Fact (Irreducible C.toPolyK)]`, `hA : checkAccept C B mc Bi mci δ =
+true`, and `x₀ : K`, with nothing on `x₀`.
+
+**Why no hypothesis on `x₀` is needed.**
+- A `Curve` is **monic in `y`** by construction. `Curve.toPoly = Y^n + Σ_{i<n} lowᵢ(x)·Yⁱ`
+  (`Risch/GC/Defs.lean`), and `Risch.GC.K.toPoly_monic` gives `C.toPoly.Monic`.
+- So the `y`-leading coefficient is identically 1, and `x·y − 1` is not a `Curve`. Probe 8 proves this: for every
+  `C : Curve ℚ`, `C.toPoly ≠ x·Y − 1`, because the latter's leading coefficient is `x ≠ 1`.
+- With `lc_y ≡ 1`, E2 holds at every `x₀`. A point (in `checkPtAK`'s sense) is a character of the fibre algebra at
+  `x₀`: the integral basis's table evaluated at `x₀`, unital, commutative, of dimension `n ≥ 2`, hence nonzero. It
+  therefore has a maximal ideal `𝔪`, and `K′ = A/𝔪` is finite over `K`.
+- Equivalently, a monic fibre `Y^n + …` always has a root in a finite extension.
+- Downstream genericity (E1's `R(x₀) ≠ 0`, which includes `D(x₀) ≠ 0`) is needed for `det ≠ 0`, not for the point's
+  existence. So E2 is unchanged.
+
+**Re-frozen.** `Probes.lean` with probe 8: sha256 `672c73f6…`, 8/8 pass. `Draft.lean` is unchanged (`a64cde01…`).
+
+### 25.9 C6-7de draft signed off (the lead, 2026-12-17)
+
+> Signed off: C6-7de draft a64cde01… (T1, E1–E4, E5′, E2 unchanged) and probes 672c73f6… (8 probes, including probe 8
+> on the monic boundary). Thanks for checking E2 against the definitions; right answer. Build C6-7de under the
+> 4,100-line stop rule.
