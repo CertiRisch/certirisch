@@ -7116,3 +7116,26 @@ chosen after `x_A`. So L8-C is stated over `K` for points in **any** extension:
 **Revised estimate for C6-7de** (D-C67de-5): T1 100–200, E1 1,400–1,800, E2 150–300, E3 60–150, E4 100–200,
 E5′ 250–500, so **2,050–3,150 lines**, **stop rule 4,100**. Under D-C67de-2 (a), add E5 (termination witnesses):
 2,450–4,050, stop rule 5,250.
+
+### 25.7 Signed off (the lead, 2026-12-17)
+
+> Signed off: ADR 0065 §25, D-C67de-1 to D-C67de-5: one stage C6-7de (T1, E1–E4, E5′), flattenNF assigned to C6a, L8
+> and C3's ℚ-only sections copied beside the ℚ files (extending known debt 52), estimate 2,050–3,150 with stop rule
+> 4,100. D-C67de-2: (b), defer, with one condition: record the existence of tube and separator witnesses (ε, θ, η) at
+> almost all primes as an explicit C6c requirement, like flattenNF for C6a, with its 400–900 lines in C6c's estimate.
+> Note that it covers the ℚ case too (no lemma exists there either), since the run's termination over ℚ rests on it as
+> well. Write and elaborate the Lean draft of T1, E1–E4 and E5′, with the checklist probes, and send the results before
+> building.
+
+**Requirements recorded for later stages.**
+- **C6a requirement R-C6a-1, `flattenNF`.** An absolute presentation of a tower `K(α)`, `K = NF P`, as `NF M` with a
+  checked embedding (§25.6, Steps 1–2). It is used by C6c for base points and for residue fields.
+- **C6c requirement R-C6c-1, termination witnesses.**
+  - **Statement.** At all but finitely many service primes, witnesses `ε` (`checkTubeK`) and `θ, η` (`checkSepK`)
+    exist at a base point with `D(x_A) ≠ 0`.
+  - **Scope.** Over `K′` in general, **and over ℚ**: no such lemma exists there either, and the run's termination
+    over ℚ rests on it too.
+  - **Size.** 400–900 lines, in C6c's estimate.
+  - **Route** (§25.4, D-C67de-2 (a)): the reduced fibre algebra is étale off `p | D(x_A)`, so `A`'s idempotent exists,
+    and a separator exists off finitely many primes.
+- **Known debt 52** extends to C5c-5's and C3's copies.
