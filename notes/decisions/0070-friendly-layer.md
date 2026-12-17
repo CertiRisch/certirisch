@@ -1702,6 +1702,8 @@ Time-boxed to about 1–2 days, after launch.
   it statically), libuv (I/O), `mmap` (`.olean` loading is not needed for an executable, but check), and the
   executable's size.
 - **Only if it works:** plan a JupyterLite/Pyodide demo page that calls it alongside SymPy (the bridge, §18).
+  **Superseded by §26 (the lead, 2026-12-17):** the web front end is a single "integrate" page, not a JupyterLite
+  demo; the spike compares Lasm with the Emscripten route (§26.2).
 - **Where the page would live** (the lead, 2026-12-16): https://certirisch.github.io, the GitHub Pages site of the
   `CertiRisch` organization. Optionally `certirisch.mctague.org` points to it (a CNAME record, and the custom
   domain set in the Pages settings).
@@ -2027,3 +2029,57 @@ U12 does not design its own semantics for the display language (§24.2's `DExpr`
 - **No dependency on U7–U9;** U9's tutorial gains the notebook.
 
 **Approved** (the lead, 2026-12-17): §25 as planned, including the order U4c → U5 → the round-trip check → U6 → UL + UN → UA → U7–U9 → UP. The Jupyter-in-CI change comes for sign-off with the stage.
+
+## 26. Post-launch: three entry points, one per audience (the lead, 2026-12-17; plan only)
+
+The product has three entry points:
+1. **Web:** a single simple "integrate" page on the project site (§22: `certirisch.github.io`).
+   - Lean compiled to WebAssembly, running in the visitor's browser (no server-side computation).
+   - Typeset with KaTeX, using UN's LaTeX printer (§25).
+   - Shareable links: the input, and options such as the variable, in the URL.
+   - It is the only web front end.
+2. **Notebooks:** `pip install certirisch` or `%pip install certirisch`, with the rich display (§25, stage UN).
+3. **Terminal:** `pipx install certirisch` and the REPL (and the one-shot CLI).
+
+**No web notebook and no web REPL** unless users ask for them. This replaces §22's JupyterLite/Pyodide demo.
+
+### 26.1 The page (after the spike succeeds; unsized until then)
+
+- **The page:**
+  - one input box (plain syntax, or LaTeX through UL);
+  - the answer typeset;
+  - beneath it, the status line, conditions, intervals and special values, as in the notebook display;
+  - not-elementary answers with their claim and definition;
+  - refusals with their message;
+  - a "copy link" button.
+- **The same `--json` contract** as the CLI and the Python API (§21's stable schema). The page renders the JSON, so
+  every audience sees the same answer.
+- **The time limit** (U5, D2) applies in the browser too: a run that exceeds it is stopped (a Web Worker
+  terminated), and the page says "not answered (time limit)".
+
+### 26.2 The first web step: a spike, Lasm vs Emscripten (time-boxed, about 1–2 days)
+
+Compare two routes for compiling the `certirisch` executable to WebAssembly:
+- **Lasm** (`github.com/Millillion/lasm`): pinned to Lean 4.35.0, which is this project's toolchain. It has no GMP,
+  and a recursion limit of about 10k frames in browsers.
+- **Emscripten:** Lean's C output compiled with `emcc`, with the Lean runtime and GMP (or the runtime's own big
+  integers) built for wasm.
+
+**Steps:**
+1. **Toolchain compatibility first.** Does each build this toolchain and our dependencies (Mathlib's computable
+   parts and CompPoly as used by the executable) unchanged?
+   - Record any patch it needs.
+   - For Lasm, check how big integers are handled without GMP. The run's rationals grow (FQ and the root-sum
+     coefficients), so measure a slowdown or overflow on the benchmark's largest coefficients.
+   - Check whether any benchmark or corpus input exceeds the ~10k-frame recursion limit (deep `partial def`
+     recursion, the parser, the printers).
+2. **Measure, for each route that builds:**
+   - the `.wasm` size, raw, gzip and brotli;
+   - peak memory;
+   - times against the native binary on the textbook benchmark (100 entries) and the tutorial's examples:
+     startup, and per query, in Node.js and in one browser (headless Chromium).
+3. **Report:**
+   - the blockers per route (runtime threads and tasks, stack depth, GMP, I/O, size);
+   - a recommendation, with the numbers.
+
+The page (§26.1) is planned only after the spike, on the chosen route.
