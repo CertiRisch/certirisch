@@ -223,7 +223,7 @@ lemma exists_goodAt [CharZero K] (D : DegOnePrimeSystem K) (m : ℕ) {C : Curve 
   exact ⟨b₀, h b₀ le_rfl⟩
 
 /-- **C6-7a-D4 `primeSearchCK`**: the least good index of the service. -/
-noncomputable def primeSearchCK [CharZero K] (D : DegOnePrimeSystem K) (m : ℕ) {C : Curve K} {B Bi : OrderBasis K}
+def primeSearchCK [CharZero K] (D : DegOnePrimeSystem K) (m : ℕ) {C : Curve K} {B Bi : OrderBasis K}
     {mc mci : MaxCert K} {δ : List ℤ} (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) : ℕ :=
   Nat.find (exists_goodAt D m hA)
 
