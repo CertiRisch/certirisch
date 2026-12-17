@@ -4041,6 +4041,46 @@ equals the literal").
 - Peaks unchanged: 7.37 GB and 7.79 GB.
 - This came after the gate on `84069e02` started, so it is in the next merge.
 
+**The statement-check split** (lead, 2026-12-17, decision (b), verbatim):
+
+> Decision: (b). Move the statement checks for §28 onward (τ step, sq,
+> and future stages) into Test/Adr69StatementsB.lean with its own script,
+> added to ci.yml's statement step in the same merge (rule 14). The rows
+> move unchanged; record the move in §29.13 and note it under the
+> trust-base rule. Add an early warning: each statement-check script's
+> self-test warns when its run time exceeds 75% of the step's limit.
+> (c), parallel compilation inside the script, goes to the optimization
+> session's gate-throughput list, not now.
+> Renumber your debt entry to 54 at merge. Then re-run the sq gate; g0k
+> after it passes.
+
+**Why.** The sq gate `f0cce754` FAILED: `test_adr69_statements.py` timed out at the step's 900 s limit (step 8,
+trust-base self-tests). It compiles the whole file once per row, sequentially. Recorded times: 478 s at 84 rows, 734 s
+at 94, 873 s at 105 (the τ merge), then over 900 s at 113. Nothing was pushed.
+
+**The move:**
+- **The file.** `Test/Adr69StatementsB.lean` holds the `Adr69CheckTau` and `Adr69CheckSq` blocks, moved verbatim,
+  with a copy of the `#same_binders` command. `Test/Adr69Statements.lean` keeps R1 through A6e-2 and no longer
+  imports `Tau` or `SqAlong`.
+- **The scripts.** `scripts/test_adr69b_statements.py` holds the 19 rows (τ's 11, sq's 8) and the 36 path pins on
+  `Test/Adr69Tau.lean`, `Test/Adr69Sq.lean` and `Test/Kernel/Adr69Sq*.lean`, unchanged. It has its own honest
+  whitespace copy (`theorem lvlFn_comp_mero :`) and three path controls on its own files:
+  - `rootFn_rsC5`'s value changed;
+  - `probe_reduced_den_false` renamed;
+  - the sq kernel file's `#guard` dropped.
+- **The code** is the old script's. The one difference: a path control edits whichever pinned file contains its
+  pattern (exactly one must).
+- **What is left behind.** `test_adr69_statements.py` keeps 94 rows and 157 path pins.
+- **Where it runs.** `ci.yml`'s trust-base self-tests step and `fullsuite.sh` (rule 14).
+
+**The early warning** (`scripts/run_selftests.py`, logic change signed off in the decision above):
+- A statement script that passes after more than 75% of its limit prints a `WARNING` line, and gets `WARNING (…% of
+  the … s limit)` before its last line in `selftests.tsv`, so in the record.
+- `test_run_selftests.py` has the controls. A statement stub at 80% of `--limit 2` warns. One that returns at once
+  does not. A non-statement stub at 80% does not.
+
+**The trust-base rule** in `CLAUDE.md` notes the split pattern and the warning.
+
 ## 30. Scoping: completeness on real intervals, class by class (2026-12-17, for sign-off; nothing built)
 
 The lead (2026-12-17), verbatim:
