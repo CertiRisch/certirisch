@@ -10333,6 +10333,23 @@ A false "1" was already a possible output before D1: an exhausted fuel returns `
 canonical pair. The proofs were not edited, and the merged build checked them with D1's body in place. A bug in
 D1's test can therefore cost time, but it cannot produce a wrong verdict.
 
+#### B″ and G1 parked (the lead, 2026-12-17)
+
+The lead asked whether any user would notice the remaining FQ timeouts before B″ is built. The answer is no, so B″
+and G1 are parked in favour of gate throughput (`notes/research/2026-12-17-gate-throughput-scope.md`). The
+assessment:
+
+- **None of the 60 is a likely first try.** All 60 are Rubi's fully parameterized forms, with 5 to 15 symbolic
+  constants. The textbook benchmark (`corpus/textbook.json`, 71 inputs) has no symbolic constants. The tool
+  cannot be given any before U5: it refuses them with a plain message.
+- **Few constants are fast.** In the scope count, every entry with at most 4 constants is answered (300 of 300), and
+  90% of them within 2.3 s.
+- **The benchmark is fast.** `certirisch` built at `29f6f106`, timed under the lock: all 71 inputs answer within
+  0.61 s (median 0.07 s; 66 answered, 5 not reachable).
+- **A slowdown found on the way, not in FQ** (known debt 53): numeric versions of the slow Rubi shapes are slow over
+  ℚ. For example, ∫ log(x)/xⁿ takes 0.2, 3.6, 15.4 and 65.5 s for n = 4, 6, 7, 8, and times out (120 s) at n = 9.
+  B″ and G1 do not reach it.
+
 ### FQ performance: R1's hypothesis checked: refuted as stated (2026-12-17; read-only, scratch only)
 
 Scoping 2 sized R1 (start `fastPoint`'s grid search at a point with every coordinate nonzero) on an unverified
