@@ -1,5 +1,6 @@
 import Risch.Analytic.Tau
 import Risch.Analytic.SqAlong
+import Risch.Analytic.G0KAlong
 
 /-!
 # ADR 0069's signed-off statements, stages from §28 on (the τ step, sq, and later stages)
@@ -422,3 +423,123 @@ example : type_of% @hypK_e_formRe_base = type_of% @_root_.Risch.Analytic.A6e.hyp
 #same_binders hypK_e_formRe_base _root_.Risch.Analytic.A6e.hypK_e_formRe_base
 
 end Adr69CheckSq
+
+/-! ## ADR 0069 §31: g0k (signed off §31.10; G0K-X amended with `checkSrcK`, §31.11) -/
+
+namespace Adr69CheckG0K
+
+open Polynomial Filter Topology
+open scoped Differential
+open Risch Risch.Analytic Risch.Analytic.A6 Risch.Analytic.Alg Risch.Hyp Risch.Hyp.EvenPart Risch.Build Risch.Route
+  Risch.G0 Risch.Sqrt Risch.Interval Risch.Analytic.Tau Risch.HypK Risch.G0K Risch.Trig Risch.Analytic.A6e
+  Risch.G0F.Route Risch.GCRoute
+
+-- D-GA … D-GE (§31.2, pinned by their bodies)
+example (n : ℕ) (P : Lvl 0) (J : Set ℝ) (Y : ℂ → ℂ) :
+    PowAlong n P J Y = ∀ t ∈ J, AnalyticAt ℂ Y t ∧ ∀ᶠ z in 𝓝 (t : ℂ), Y z ^ n = lvlFn P z := rfl
+example {k : Type} [Field k] [DecidableEq k] [CharZero k] (inp : G0KInput k) (Y : ℂ → ℂ) (z : ℂ) :
+    g0kSrcFn inp Y z = inp.src.f.eval z (Y z) (fun _ => 0) := rfl
+example {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) (inp : G0KInput k) (Y : ℂ → ℂ) (z : ℂ) :
+    g0kTau σ inp Y z = (inp.coord.zipIdx.map fun p => lvlKFn σ p.1 z * Y z ^ p.2).sum := rfl
+example {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) (inp : G0KInput k) (ic : IntegralCert k)
+    (Y : ℂ → ℂ) (z : ℂ) : g0kV σ inp ic Y z = lvlKFn σ (ofRatFnK ic.v) (g0kTau σ inp Y z) := rfl
+example {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) (inp : G0KInput k) (ic : IntegralCert k)
+    (Y : ℂ → ℂ) : g0kTerms σ inp ic Y = ic.logs.map fun cG => (σ cG.1, fun z => lvlKFn σ (ofPolyK cG.2) (g0kTau σ inp Y z)) :=
+  rfl
+example {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) (inp : G0KInput k) (e : Expr) : SibG0K σ inp e = (
+  ∀ {L : Type} [Field L] [Differential L] [Algebra ℂ L], (∀ c : ℂ, (algebraMap ℂ L c)′ = 0) →
+    (∀ y : L, y′ = 0 → y ∈ (algebraMap ℂ L).range) → ∀ (S : ExpLog L) (X : L), X′ = 1 →
+    IntermediateField.adjoin ℂ (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤ → e.Defined S X →
+    ∃ (K : IntermediateField ℂ L) (hK : ∀ z ∈ K, z′ ∈ K),
+      letI : Differential K := restrictDifferential K hK
+      ∃ R : OrigRealizationK inp ℂ K, ((R.ev (LvlK.x 0) : K) : L) = X ∧
+        ((R.srcVal inp.src.f : K) : L) = e.eval S X ∧ ∀ c : k, ((R.ρ (LvlK.const c) : K) : L) = algebraMap ℂ L (σ c)) :=
+  rfl
+example {k : Type} [Field k] [DecidableEq k] [CharZero k] (inp : G0KInput k) (e : Expr) (J : Set ℝ) :
+    G0KEAlong inp e J = (∃ Y : ℂ → ℂ, PowAlong inp.n inp.a J Y ∧ ∀ t ∈ J, AnalyticAt ℂ (cval (toK e)) t ∧
+      g0kSrcFn inp Y =ᶠ[𝓝[≠] (t : ℂ)] cval (toK e) ∧ cval (toK e) t = (realValAt t e : ℂ)) := rfl
+
+-- g0k_hnz (§31.3)
+theorem g0k_hnz :
+    ∀ {k : Type} [Field k] [DecidableEq k] [CharZero k] [Algebra.IsAlgebraic ℚ k] {inp : G0KInput k}
+    {w : G0KWitness k} (hc : checkParamK inp w = true) {ic : IntegralCert k}
+    (hi : checkIntegral (show Frac k from gOfK inp w).1 ic = true) (σ : k →+* ℂ) {t : ℂ} {Y : ℂ → ℂ}
+    (hY : AnalyticAt ℂ Y t ∧ ∀ᶠ z in 𝓝 t, Y z ^ inp.n = lvlFn inp.a z),
+      ∀ cu ∈ g0kTerms σ inp ic Y, MeromorphicAt cu.2 t ∧ ∃ᶠ w in 𝓝[≠] t, cu.2 w ≠ 0 :=
+  @_root_.Risch.Analytic.A6e.g0k_hnz
+example : type_of% @g0k_hnz = type_of% @_root_.Risch.Analytic.A6e.g0k_hnz := rfl
+#same_binders g0k_hnz _root_.Risch.Analytic.A6e.g0k_hnz
+
+-- g0k_along (§31.3)
+theorem g0k_along :
+    ∀ {k : Type} [Field k] [DecidableEq k] [CharZero k] [Algebra.IsAlgebraic ℚ k] {inp : G0KInput k}
+    {w : G0KWitness k} (hc : checkParamK inp w = true) (hs : checkSrcK inp w = true) {ic : IntegralCert k}
+    (hi : checkIntegral (show Frac k from gOfK inp w).1 ic = true) (σ : k →+* ℂ) {J : Set ℝ} (hJo : IsOpen J)
+    (hJc : IsPreconnected J) {Y : ℂ → ℂ} (hY : PowAlong inp.n inp.a J Y)
+    (hsrc : ∀ t ∈ J, AnalyticAt ℂ (g0kSrcFn inp Y) t),
+      FormB J (g0kSrcFn inp Y) (g0kV σ inp ic Y) (g0kTerms σ inp ic Y) :=
+  @_root_.Risch.Analytic.A6e.g0k_along
+example : type_of% @g0k_along = type_of% @_root_.Risch.Analytic.A6e.g0k_along := rfl
+#same_binders g0k_along _root_.Risch.Analytic.A6e.g0k_along
+
+-- g0k_bridge_evX (§31.3, amended §31.11)
+theorem g0k_bridge_evX :
+    ∀ {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind = .g0) (o : G0KOffer)
+    {w : G0KWitness (QF o.d)} (hc : checkParamK (p.toG0K o.s) w = true) (hs : checkSrcK (p.toG0K o.s) w = true)
+    (σ : QF o.d →+* ℂ), SibG0K σ (p.toG0K o.s) e :=
+  @_root_.Risch.Analytic.A6e.g0k_bridge_evX
+example : type_of% @g0k_bridge_evX = type_of% @_root_.Risch.Analytic.A6e.g0k_bridge_evX := rfl
+#same_binders g0k_bridge_evX _root_.Risch.Analytic.A6e.g0k_bridge_evX
+
+-- g0k_e_along (§31.3)
+theorem g0k_e_along :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (o : G0KOffer)
+    (w : G0KWitness (QF o.d)) (hc : checkParamK (p.toG0K o.s) w = true) (hs : checkSrcK (p.toG0K o.s) w = true)
+    (ic : IntegralCert (QF o.d)) (hi : checkIntegral (show Frac (QF o.d) from gOfK (p.toG0K o.s) w).1 ic = true)
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.g0k p hp hk o (.integral w hc hs ic hi))))))
+    {J : Set ℝ} (hJc : IsPreconnected J) (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn p.a) t ∧ lvlFn p.a t ≠ 0),
+      G0KEAlong (p.toG0K o.s) e J :=
+  @_root_.Risch.Analytic.A6e.g0k_e_along
+example : type_of% @g0k_e_along = type_of% @_root_.Risch.Analytic.A6e.g0k_e_along := rfl
+#same_binders g0k_e_along _root_.Risch.Analytic.A6e.g0k_e_along
+
+-- g0k_e_real_pos (§31.3)
+theorem g0k_e_real_pos :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (o : G0KOffer)
+    (w : G0KWitness (QF o.d)) (hc : checkParamK (p.toG0K o.s) w = true) (hs : checkSrcK (p.toG0K o.s) w = true)
+    (ic : IntegralCert (QF o.d)) (hi : checkIntegral (show Frac (QF o.d) from gOfK (p.toG0K o.s) w).1 ic = true)
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.g0k p hp hk o (.integral w hc hs ic hi))))))
+    (hd : 0 < o.d) (σ : QF o.d →+* ℂ) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn p.a) t ∧ lvlFn p.a t ≠ 0),
+    ∃ Y : ℂ → ℂ, PowAlong p.n p.a J Y ∧ (∀ t ∈ J, cval (toK e) t = (realValAt t e : ℂ)) ∧
+      FormB J (cval (toK e)) (g0kV σ (p.toG0K o.s) ic Y) (g0kTerms σ (p.toG0K o.s) ic Y) ∧
+      ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (realValAt t e) t) ∧ ∃ C : ℝ,
+        ∀ t ∈ J \ exclLF (g0kV σ (p.toG0K o.s) ic Y) (g0kTerms σ (p.toG0K o.s) ic Y) J,
+          F t = (g0kV σ (p.toG0K o.s) ic Y t).re +
+            ((g0kTerms σ (p.toG0K o.s) ic Y).map fun cu => cu.1.re * Real.log ‖cu.2 t‖).sum + C :=
+  @_root_.Risch.Analytic.A6e.g0k_e_real_pos
+example : type_of% @g0k_e_real_pos = type_of% @_root_.Risch.Analytic.A6e.g0k_e_real_pos := rfl
+#same_binders g0k_e_real_pos _root_.Risch.Analytic.A6e.g0k_e_real_pos
+
+-- g0k_e_formRe_neg (§31.3)
+theorem g0k_e_formRe_neg :
+    ∀ (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC) (e : Expr)
+    (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (o : G0KOffer)
+    (w : G0KWitness (QF o.d)) (hc : checkParamK (p.toG0K o.s) w = true) (hs : checkSrcK (p.toG0K o.s) w = true)
+    (ic : IntegralCert (QF o.d)) (hi : checkIntegral (show Frac (QF o.d) from gOfK (p.toG0K o.s) w).1 ic = true)
+    (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.g0k p hp hk o (.integral w hc hs ic hi))))))
+    (hd : o.d < 0) (σ : QF o.d →+* ℂ) {J : Set ℝ} (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn p.a) t ∧ lvlFn p.a t ≠ 0),
+    ∃ Y : ℂ → ℂ, PowAlong p.n p.a J Y ∧ (∀ t ∈ J, cval (toK e) t = (realValAt t e : ℂ)) ∧
+      FormB J (cval (toK e)) (g0kV σ (p.toG0K o.s) ic Y) (g0kTerms σ (p.toG0K o.s) ic Y) ∧
+      FormRe J (fun t => realValAt t e) (g0kV σ (p.toG0K o.s) ic Y) (g0kTerms σ (p.toG0K o.s) ic Y) :=
+  @_root_.Risch.Analytic.A6e.g0k_e_formRe_neg
+example : type_of% @g0k_e_formRe_neg = type_of% @_root_.Risch.Analytic.A6e.g0k_e_formRe_neg := rfl
+#same_binders g0k_e_formRe_neg _root_.Risch.Analytic.A6e.g0k_e_formRe_neg
+
+end Adr69CheckG0K
