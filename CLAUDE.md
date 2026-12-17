@@ -322,7 +322,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       set the job count: pass the job's own `-j`/`--jobs` (8 at most).
     - **Light jobs may run during a gate** (lead, 2026-12-08). A
       light job is at most 2 Lean processes: a single compile, a short
-      check. Start it with `scripts/heavy_run.sh --light COMMAND [ARG]...`:
+      check; never a `lake build`, which `heavy_run.sh --light` refuses
+      (exit 2), as it refuses `run_negctl.sh` (lead, 2026-12-17, after
+      multi-module builds ran as light jobs and skipped the lock): builds go
+      through `scripts/build_run.sh` or heavy mode.
+      Start it with `scripts/heavy_run.sh --light COMMAND [ARG]...`:
       it runs whether or not the lock is held, at `nice -n 19`, in
       `rischlight.slice`, which holds every session's light jobs together
       to 2 CPUs (`CPUQuota=200%`) at `CPUWeight=idle`. Everything else
@@ -560,7 +564,8 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     `proclimit.py --rss-mb`, or `podman run`/`podman exec` (CI's container).
     `scripts/heavy_run.sh` alone does not count: it sets CPU weight and nice,
     not memory; write `scripts/heavy_run.sh --light scripts/capped.sh 16384
-    -- lake build`. A cap before `bash -c` or a heredoc fed to a shell covers
+    -- lake env lean FILE` for one file, and `scripts/build_run.sh 16384 --
+    lake build` for a build (`build_run.sh` caps memory itself). A cap before `bash -c` or a heredoc fed to a shell covers
     the code it runs. Not refused (gaps): bare `lean`, `lake exe`, and
     compiles started from script files.
 19. **Known debt is recorded in `notes/known-debt.md`** (lead, 2026-11-23).

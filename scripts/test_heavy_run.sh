@@ -356,6 +356,30 @@ for style in direct inherited; do
   [ "$RC" = 75 ] && [ ! -e "$T/marker" ] && ok "heavy, held ($style): still refused (control)" || bad "heavy, held ($style)" "rc=$RC"
   release
 done
+# --light refuses builds and the negative-control script (lead, 2026-12-17), nothing run, exit 2,
+# pointing to build_run.sh / heavy mode; controls: a single-file check and other commands that
+# merely contain the words run (the guard is not a blanket refusal)
+# a stub `lake` first on PATH: if the guard ever failed, a refused command must not start a real,
+# uncapped build (2026-12-17: a mutant with the guard disabled did, in this worktree, for 20 s)
+mkdir -p "$T/fakelake"; printf '#!/bin/sh\necho "stub lake $*"; exit 3\n' >"$T/fakelake/lake"; chmod +x "$T/fakelake/lake"
+for cmd in "lake build" "scripts/capped.sh 16384 -- lake build Risch.Foo" "lake build certirisch" \
+           "bash -c 'cd x && lake build'" "sh -c 'lake  build Risch'" "$T/fakelake/lake build" \
+           "scripts/ci_local/run_negctl.sh abc" "bash scripts/ci_local/run_negctl.sh abc"; do
+  rm -f "$T/marker"
+  eval "set -- $cmd"
+  PATH="$T/fakelake:$PATH" run --light "$@"  # refused before running; had it run: the stub, exit 3
+  if [ "$RC" = 2 ] && grep -q "refuses" <<<"$ERR" && grep -qE "build_run.sh|heavy mode" <<<"$ERR"; then ok "light refuses: $cmd"
+  else bad "light refuses: $cmd" "rc=$RC err=$ERR"; fi
+done
+for cmd in "echo lake build" "echo lake env lean Test/X.lean" "echo lakebuild" "echo blake builder"; do
+  eval "set -- $cmd"
+  run --light "$@"
+  case $cmd in
+    "echo lake build") [ "$RC" = 2 ] && ok "light refuses an echoed 'lake build' too (adjacent words: conservative)" || bad "echo lake build" "rc=$RC" ;;
+    "echo lake env lean"*) if [ "$RC" = 0 ]; then ok "light allows a single-file check's command line (control)"; else bad "lake env lean refused" "rc=$RC err=$ERR"; fi ;;
+    *) [ "$RC" = 0 ] && ok "light allows '$cmd' (control)" || bad "light '$cmd'" "rc=$RC err=$ERR" ;;
+  esac
+done
 # usage and failures: nothing runs
 run --light
 [ "$RC" = 2 ] && ok "light, no command: exit 2" || bad "light, no command" "rc=$RC"
