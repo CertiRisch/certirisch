@@ -703,7 +703,8 @@ if cmp -s scripts/ci_local.sh "$T/rcclone/scripts/ci_local.sh"; then
 else
   sha=$(mkcommit)
   "$T/rcclone/scripts/ci_local.sh" "$sha" >"$T/host-row-lost.out" 2>&1; rc=$?
-  if [ "$rc" -eq 2 ] && grep -q '^## Run .*: ERROR (host self-tests: 6 rows, expected 7)' "$T/records/$sha.md" 2>/dev/null
+  nh=$(sed -n 's/^HOST_TESTS="\(.*\)"$/\1/p' scripts/ci_local.sh | wc -w)
+  if [ "$rc" -eq 2 ] && grep -q "^## Run .*: ERROR (host self-tests: $((nh - 1)) rows, expected $nh)" "$T/records/$sha.md" 2>/dev/null
   then echo "ok   host-row-lost (exit $rc)"
   else echo "FAIL host-row-lost: exit $rc (output $T/host-row-lost.out)"; fails=$((fails + 1)); fi
   rm -f "$T/records/$sha.md"
