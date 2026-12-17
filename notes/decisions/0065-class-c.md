@@ -6529,13 +6529,14 @@ C6-7b is merged (`80e8a27e`, record `7d494242`). This section designs C6-7c: C5c
 ### 24.1 What C5c depends on, measured
 
 - **Size.** C5c is 60 modules, 10,151 lines.
-  - **17 modules (3,162 lines) are generic** and are reused unchanged:
+  - **17 modules (2,841 lines) are generic** and are reused unchanged:
     - `Riemann`, `RiemannCost`, `RiemannDiv`, `RiemannDivOf`, `RiemannIneq`, `RiemannRev` and `RiemannSpan`;
     - `Reduced`, `RedL4a`–`RedL4f`, `RedSandwich` and `RedTight`, which are over any perfect field `F`;
     - `RedCorr`, which is over Dedekind domains.
 
     A number field is perfect.
-  - **The other 43 modules (6,989 lines) are ℚ-typed.** They are the port.
+  - **The other 43 modules (7,310 lines) are ℚ-typed.** They are the port. §21.3 and §23.5 counted 6,989 by a
+    coarser test; this section's factor is measured against the 7,310, module by module.
 - **C5a's lemmas.** C5c uses 45 of C5a's declarations, chiefly `Zq` (235 uses), `goodRedC`, `σq`, `redMC`, `redB`,
   `redC`, `mem_Zq` and `PI`/`Lift`/`rPoly`. Each has a `RedData` counterpart from C6-7a (`goodRedCK_eq_G`, `redCG`,
   `rPoly q`, `PI q`, `Lift q`). The port uses `q = RedData.ofPrime R hR`, whose subring `S = σ⁻¹(ℤ_p)` takes the
@@ -6646,12 +6647,12 @@ extended). The 17 generic modules are imported, not copied.
 
 | checkpoint | modules | ℚ-typed lines |
 |---|---|---|
-| **c-1** foundations | `S` is a DVR, plus the facts of §24.1's first rows (new); `Defs`; `RedLattice`, `RedLat`, `RedRank`, `RedHomK`, `RedBasic`, `RedIntegral`, `RedInst`, `RedCompat`, `RedA` | about 1,750 |
-| **c-2** S5–S10 | `RedS5`, `RedS5c`, `RedS5d`, `RedS5thm`, `RedS6`–`RedS8`, `RedS9a`–`RedS9c`, `RedS10`, `RedIneq`, `RedInf` | about 3,560 |
-| **c-3** L4-C to L7 | `BranchA`–`BranchC`, `NonWeier*`, `Consts`, `Genus0`, `LeftInv`, `RedL4C`–`RedL4C3`, `RedL5`, `RedL7`, `RedTors`, `Torsion`; then P3 | about 1,680 |
+| **c-1** foundations | `S` is a DVR, plus the facts of §24.1's first rows (new, in place of `ZqPID`); `Defs`; `RedLattice`, `RedLat`, `RedRank`, `RedHomK`, `RedBasic`, `RedIntegral`, `RedInst`, `RedCompat`, `RedA` | 1,719 |
+| **c-2** S5–S10 | `RedS5`, `RedS5c`, `RedS5d`, `RedS5thm`, `RedS6`–`RedS8`, `RedS9a`–`RedS9c`, `RedS10`, `RedIneq`, `RedInf` | 3,497 |
+| **c-3** L4-C to L7 | `BranchA`–`BranchC`, `NonWeier*`, `Consts`, `Genus0`, `LeftInv`, `RedL4C`–`RedL4C3`, `RedL5`, `RedL7`, `RedTors`, `Torsion`; then P3 | 2,094 |
 
-- **Estimate: 7,000–8,500 lines**, within §23.5's 7,000–9,000.
-  - The base is 6,989 lines at factor about 1.0 (C6-7a 1.0, C6-7b 0.96).
+- **Estimate: 7,300–8,500 lines**, within §23.5's 7,000–9,000.
+  - The base is 7,310 lines at factor about 1.0 (C6-7a 1.0, C6-7b 0.96).
   - Added: `S` is a DVR, plus the ring-map uniqueness, 200–400 lines; the `S`-content arguments, 0–150; P3's
     bridges, 250–450.
   - Removed: the ℚ-only bridge (`ZqPID`, `σ_eq_cast`, `zqToZp`), about 150; the clearing steps, 100–250.
@@ -6669,6 +6670,6 @@ extended). The 17 generic modules are imported, not copied.
   extended to C5c.
 - **D-C67c-3.** The proofs use `S` as `RedData.ofPrime R hR`'s subring. The definitions use only `R.isInt` and
   `R.res`.
-- **D-C67c-4.** The estimate is 7,000–8,500, the stop rule 11,700, with checkpoints c-1, c-2 and c-3 and a factor
+- **D-C67c-4.** The estimate is 7,300–8,500, the stop rule 11,700, with checkpoints c-1, c-2 and c-3 and a factor
   report at each.
 - **The statements and pins** of §24.2–§24.3.
