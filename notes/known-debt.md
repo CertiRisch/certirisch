@@ -13,6 +13,12 @@ is not lost. One entry per item, each giving:
 An ADR may record debt in its own text; its entry here is then a pointer, whose **Where** cites
 the ADR section and may stand in for **Why it is debt** and **Suggested fix** ("Where and fix").
 
+**IDs** (the lead, 2026-12-17): entries 1–55 keep their numbers. Every new entry is headed
+`## YYYY-MM-DD-slug. Title` (the date it is written, a short slug of lowercase letters, digits
+and single hyphens) and cited as "known debt YYYY-MM-DD-slug"; append it at the end. IDs cannot
+collide between branches, and this file merges with git's union driver (`.gitattributes`).
+`scripts/check_known_debt.py` (pre-flight, `docs_only.sh`) checks the headings.
+
 Entries are scheduled only by the lead. When one is resolved, say so in the entry and keep the
 entry.
 
@@ -1266,6 +1272,21 @@ entry.
   by `rfl`.
 - **Found by:** the lead, at the C6b design's sign-off (2026-12-16).
 
+## 2026-12-17-lake-caps-variable-spelling. Two scripts spell `lake` through a variable to pass test_lean_caps.py's scan
+
+- **What:** `scripts/test_lean_caps.py`'s shell scan (`shell_problems`) flags any line with a literal
+  `lake build|env|exe` that has no cap wrapper. Two scripts pass it by spelling the tool through a
+  variable instead of being exempted: `scripts/test_gate_merge.sh` (`tool=lake`, the m3timeguard
+  stub's comment) and `scripts/heavy_run.sh` / `scripts/test_heavy_run.sh` (`t=lake`, `L=lake`: the
+  `--light` refusal message and its test command lines; 2026-12-17).
+- **Where:** `scripts/test_lean_caps.py` (`shell_problems`, `SHELL_EXEMPT`); the three scripts above.
+- **Why it is debt:** the same trick could hide a real uncapped call from the scanner; an exception
+  should be visible and reviewable.
+- **Suggested fix:** an explicit exemption the scanner recognizes, an inline marker on the line or an
+  allowlist entry naming file and line, with its reason; the scanner reports each exemption it
+  honours, and a test shows a marked line is exempt and an unmarked one is not. Then spell `lake`
+  literally in all three scripts.
+- **Found by:** the lead, reviewing the light-job guard (gate-buildslice, 2026-12-17). Not blocking.
 ## 53. ∫ log(x)/xⁿ grows about fourfold per unit of n over ℚ (P11b's limited integration)
 
 - **What:** on main at `29f6f106`, the CLI's time on `log(x)/x^n` grows about fourfold with each step of n. Measured
