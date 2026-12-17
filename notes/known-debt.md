@@ -1278,6 +1278,53 @@ entry.
   search. Not yet scoped.
 - **Found by:** the FQ assessment for the lead (2026-12-17; ADR 0051, "B″ and G1 parked").
 
+## 2026-12-17-ratroots-divisor-search. The CLI's conditions line finds rational zeros by divisor search (`O(√N₀)`): a 27-digit constant term never finishes
+
+- **What:** for `1/(x³ − 998244423x² − 999999874122894849x + 998244297098315791774240327)` (corpus `H-big2`; the roots
+  are 1000000007, 998244353 and −999999937) the verified run answers at once, and the CLI then runs for hours (one
+  run was stopped after 87 minutes). The time grows like the square root of the denominator's constant term: with the
+  denominator expanded, roots near 10⁴ and 10⁵ take 0.7 s, near 10⁶ 2.4 s, near 10⁷ over 120 s. Written as a product
+  of factors, the same inputs take 0.7–0.9 s.
+- **Where:** gdb on the running CLI: `Risch.Tool.run` → `Risch.Tool.integralOutcome` → `Risch.Tool.whereOf` →
+  `Risch.Tool.Where.addZeros` → `Risch.Tool.realZeros` → `Risch.Tool.ratRoots` → `Risch.Poly.rationalRoots` →
+  `Risch.Poly.candidatesOf` → `Risch.Poly.divisorsAux` (trial division up to `√N₀`, `lean_nat_big_mod`). The
+  conditions line ("Holds except at …") lists the denominator's real zeros, and `Tool/Conditions.lean`'s `ratRoots`
+  calls the slow complete search directly, never the fast one. `Tool/QuarticSplit.lean` calls `ratRoots` too.
+  Not the same as debt 53 (P11b's limited integration, inside the verified run): this is untrusted tool code, after
+  the run, and the cause is known.
+- **Why it is debt:** the tool hangs a user on a short rational input whose answer (three logs) is already computed.
+  The library has had a proved-complete fast finder since v1.1 (`Risch.Poly.fastRationalRoots`: roots mod a prime
+  `p` not dividing an integer Bézout witness, Newton lifting past `2·|G(0)|` of the monic transform, symmetric residue,
+  each candidate checked by exact evaluation; `mem_fastRationalRoots`, `mem_fastRationalRoots_of_eval_eq_zero`).
+  The slow search also remains inside the library: `integrateRational` (`Risch/Rational/Integrate.lean`, "Known
+  limit"), `Risch/S2b/OpsCore.lean`, `Risch/Exp/PolyStages.lean`, `Risch/Exp/OracleCore.lean`,
+  `Risch/Exp/ElemForm0.lean`, `Risch/Jac/Defs.lean`, and `fastRationalRoots`' own fallback when `bezoutZ` fails. Since
+  the fast finder is complete, the slow search after it never finds a new root: it can only cost time.
+- **Suggested fix:** (1) the tool: `ratRoots` calls `fastRationalRoots` (no new proof; ADR 0070, in UR). (2) the
+  library: drop the slow search after the fast one, citing `mem_fastRationalRoots_of_eval_eq_zero` where proofs cite
+  `mem_rationalRoots_of_eval_eq_zero`; the slow search stays only as `fastRationalRoots`' fallback, which is
+  unreachable on a squarefree input. Some stated lemmas name `Poly.rationalRoots` in their text
+  (`Risch/Rational/IntegrateSound.lean`, `Risch/Exp/Spec/OracleC.lean`, `Risch/Exp/Spec/WeakNormTotal.lean`), so (2)
+  comes for sign-off as its own small stage. (3) the general time limit (ADR 0070 §27, UR) as a backstop.
+- **Found by:** ADR 0070's holds audit (the audit run stalled on `H-big2`; 2026-12-17).
+
+## 2026-12-17-rootsumok-gexc13. A degree-8 rational integrand with a degree-6 irreducible factor runs past the CLI corpus limit in the root-sum check
+
+- **What:** corpus `G-Exc13`, `(6x⁷ + 7x⁶ − 38x⁵ − 53x⁴ + 40x³ + 96x² − 38x − 39)/(x⁸ − 10x⁶ − 8x⁵ + 23x⁴ + 42x³ +
+  11x² − 10x − 5)`, whose denominator is `(x² − 5)(x⁶ − 5x⁴ − 8x³ − 2x² + 2x + 1)`, times out in the CLI corpus run
+  (all three output formats) and is unanswered after 60 s in the holds audit.
+- **Where:** gdb at 10 s: `Risch.spanQ` → `Risch.flatQ` → `Risch.P11b.coeffRows` → `Risch.Tower.w` →
+  `Risch.RatFn.normalizeRFast` → `RatFn.mulH` → `CPolynomial.divRFast`. At 40 s: `Risch.rootSumOk` →
+  `Risch.Run.rootOkG` → `Risch.TowerK.D` → `Risch.Frac.derivation` → `RatFn.normalizeRFast` → `gcdUWithFuel`
+  (`Rat` gcds). Inside the verified run, in the root-sum check over the tower for the degree-6 factor's roots, not in
+  root finding (2026-12-17-ratroots-divisor-search) and not in limited integration (debt 53).
+- **Why it is debt:** a textbook-sized rational integrand (the Lazard–Rioboo–Trager case with an irreducible sextic
+  resultant factor) gets no answer.
+- **Suggested fix:** not yet known. First measure where the time goes (coefficient growth in `Rat` gcds over the
+  tower, against the size of the root sum), then decide between a smaller tower for the check and a checked fast
+  producer.
+- **Found by:** ADR 0070's CLI corpus check (U4c) and holds audit (2026-12-17).
+
 ## 54. Sq-E′/Sq-RE (and Hyp's A6e-E′/RE) assume the radicands nonzero on `J`, which `e`'s real conditions already imply
 
 - **What:** a radical node `exp(c·log a)` has the condition `logArg a`, whose real reading is `0 < realValAt t a`. So
