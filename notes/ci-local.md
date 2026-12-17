@@ -47,7 +47,8 @@ Branch `ci-local`, 2026-11-06/07. `.github/workflows/ci.yml` is unchanged.
      unknown action, other `lean-action` inputs (e.g. `build: false`), `continue-on-error`/`if:`,
      or a second job.
 4. **Adds one step**, the kernel examples (every `Test/Kernel/*.lean` through
-   `scripts/run_tests.py`, one at a time, each with its own TIMED/RSS_MB limits, as in the local
+   `scripts/run_tests.py`, two at a time since T2 (`--jobs 2 --timed-in-parallel`; lead,
+   2026-12-17; one at a time before), each with its own TIMED/RSS_MB limits, as in the local
    suite: `ExitExamples.lean` 600 s, 20 GB; `QLogSemantic.lean` 300 s, 20 GB; ADR 0005 keeps them
    out of GitHub CI). Until 2026-11-09 the step ran only `ExitExamples.lean` (widened for ADR 0007
    K3's semantic control, signed off by the lead).
@@ -346,7 +347,8 @@ busy cores outside the container.
      and the output names the step; a control failing elsewhere is an error (lead, 2026-11-11):
      - the type error at "Build with Mathlib cache";
      - `sorry` at the host self-test `test_preflight.sh`. Its honest-copy case runs preflight, and
-       so ci.yml's sorry/admit scan, on the commit's tree before the container starts.
+       so ci.yml's sorry/admit scan, on the commit's tree. Since T4 (lead, 2026-12-17) the host
+       self-tests run beside the container instead of before it, and a failing one stops it.
 
      The container's "Reject sorry and admit" step is the same scan. `test_preflight.sh`'s own
      `sorry` case covers it, so no real-Lean control reaches that step (option 1, lead,
