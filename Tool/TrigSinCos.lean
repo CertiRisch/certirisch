@@ -182,9 +182,16 @@ def rewrite (lin : ℚ → String) (q : ℚ) (half : String) (V : Poly ℚ × Po
     (logs : List (ℚ × Poly ℚ × Poly ℚ)) : Option String := do
   let rat ← ratParts lin q V.1 V.2
   let mut L : Logs := {}
-  for (a, N, D) in logs do
-    L ← logPoly lin q a (coeffs N) L
-    L ← logPoly lin q (-a) (coeffs D) L
+  -- U4c: `c·log|t + 1| − c·log|t − 1|` is `c·log|sec qx + tan qx|`, as `(1 + t)/(1 − t) = sec qx + tan qx`
+  let items : List (ℚ × List ℚ) := logs.flatMap fun (a, N, D) => [(a, trim (coeffs N)), (-a, trim (coeffs D))]
+  let linAt (p : List ℚ) (b : ℚ) : Bool := p.length == 2 && p.getD 1 0 != 0 && p.getD 0 0 / p.getD 1 0 == b
+  let cp := items.foldl (fun acc (a, p) => if linAt p 1 then acc + a else acc) 0
+  let cm := items.foldl (fun acc (a, p) => if linAt p (-1) then acc + a else acc) 0
+  let pair := cp != 0 && cm == -cp
+  let items := if pair then items.filter (fun (_, p) => !(linAt p 1 || linAt p (-1))) else items
+  if pair then L := L.add cp true s!"sec({lin q}) + tan({lin q})"
+  for (a, p) in items do
+    L ← logPoly lin q a p L
   -- `log|tan y| = log|sin y| − log|cos y|`, `log|sin y| = ½·log(1 − cos qx)`, `log|cos y| = ½·log(1 + cos qx)`;
   -- `log|sin y| + log|cos y| = log|sin qx|` (constants join C). A lone `log|tan y|` stays.
   let tC := L.tanC
