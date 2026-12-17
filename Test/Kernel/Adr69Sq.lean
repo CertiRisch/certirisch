@@ -60,6 +60,35 @@ peaked at 9.5 GB; the literal keeps the kernel checks under the memory budget's 
 def sqCLit : SqCert := ⟨sqC.indep, [.zero, .zero, .zero,
   .g0 ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0) + ((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 2))) ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0) + ((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 2))) [((0 : Lvl 0) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))), ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)))] ((((((-1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0) + ((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 2))) [] [{ R := (CompPoly.CPolynomial.C ((1 : ℚ) / 4) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C (1 : ℚ) * CompPoly.CPolynomial.X ^ 2), S := (CompPoly.CPolynomial.C ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C ((((((-2 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 1), u := (CompPoly.CPolynomial.C (4 : ℚ) * CompPoly.CPolynomial.X ^ 0), v := (CompPoly.CPolynomial.C (-2 : ℚ) * CompPoly.CPolynomial.X ^ 1), A := (CompPoly.CPolynomial.C (((((((1 : ℚ) / 4)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C (((((((1 : ℚ) / 2)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 1), B := (((((((1 : ℚ) / 4)) : Lvl 0) * Lvl.x 0 ^ 0) + (((((1 : ℚ) / 4)) : Lvl 0) * Lvl.x 0 ^ 2)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))), Q := (CompPoly.CPolynomial.C ((((((-1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0), e := (1 : ℚ), g := (CompPoly.CPolynomial.C (((((((-1 : ℚ) / 8)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C (((((((1 : ℚ) / 4)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 1), H := (CompPoly.CPolynomial.C (((((((1 : ℚ) / 2)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0) }]], none⟩
 
+/-- Field-by-field equality of root sums and component certificates (`Lvl 0` and `Poly` are canonical, so no
+normalization is needed). For the `#guard` that the producer's current output is the literal. -/
+def rsEq (a b : RootSumX 0) : Bool :=
+  decide (a.R = b.R) && decide (a.S = b.S) && decide (a.u = b.u) && decide (a.v = b.v) && decide (a.A = b.A) &&
+    decide (a.B = b.B) && decide (a.Q = b.Q) && decide (a.e = b.e) && decide (a.g = b.g) && decide (a.H = b.H)
+
+def compEq : CompCert → CompCert → Bool
+  | .zero, .zero => true
+  | .g0 Xa Ya ca va la ra, .g0 Xb Yb cb vb lb rb =>
+      decide (Xa = Xb) && decide (Ya = Yb) && decide (ca = cb) && decide (va = vb) && decide (la = lb) &&
+        ra.length == rb.length && (ra.zip rb).all fun p => rsEq p.1 p.2
+  | _, _ => false
+
+-- The producer's current output (`sqC`, through `g0c`) is the literal, so a producer change is noticed (lead, §29.13).
+#guard sqC.comps.length == sqCLit.comps.length && (sqC.comps.zip sqCLit.comps).all fun p => compEq p.1 p.2
+
+/-- A literal perturbed in its antiderivative part, and one with its root sums dropped: `compEq` tells them apart
+from the producer's output (the guard above is not vacuous). -/
+def bumpV : CompCert → CompCert
+  | .g0 a b c v l _ => .g0 a b c (v + 1) l []
+  | x => x
+
+def dropRoots : CompCert → CompCert
+  | .g0 a b c v l _ => .g0 a b c v l []
+  | x => x
+
+#guard !compEq (sqC.comps.getD 3 .zero) (bumpV (sqCLit.comps.getD 3 .zero))
+#guard !compEq (sqC.comps.getD 3 .zero) (dropRoots (sqCLit.comps.getD 3 .zero))
+
 -- The literal is a certificate the run accepts, as the producer's is.
 #guard match rischSq (fun _ => some sqCLit) sqIn with | .integral .. => true | _ => false
 

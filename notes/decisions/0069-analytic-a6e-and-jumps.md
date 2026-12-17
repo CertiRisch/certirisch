@@ -4030,3 +4030,13 @@ The lead, verbatim:
 | `Test/Kernel/Adr69SqLog.lean` | 9.1 GB, 31 s | 7.46 GB, 19 s | ≈ 8.0 GB |
 
 The gate record's per-file peaks will give the in-container figures.
+
+**Literal guard** (lead, 2026-12-17: "a compiled #guard that the producer's current output for each literal certificate
+equals the literal").
+- `compEq` and `rsEq` compare the certificates field by field. `Lvl 0` and `Poly` are canonical, so no normalization
+  is needed.
+- The guards: `Test/Kernel/Adr69Sq.lean` compares `sqC`, the producer's certificate through `g0c`, with `sqCLit`.
+  `Test/Kernel/Adr69SqK1.lean` compares `g0c` on the route producer's parametrization with `c1`.
+- Negative controls in both files: the literal with its `v` changed, and with its root sums dropped, are told apart.
+- Peaks unchanged: 7.37 GB and 7.79 GB.
+- This came after the gate on `84069e02` started, so it is in the next merge.

@@ -104,6 +104,49 @@ def c1 : SqCert :=
   ⟨⟨[(1, qq 0 (-1 / 2) * tl 0)], []⟩,
     [.zero, .g0 ((((((-2 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0) + ((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 2))) ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0) + ((((-1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 2)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0) + ((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 2))) [((((((-1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1))), ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)))] ((0 : Lvl 0) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) [] [{ R := (CompPoly.CPolynomial.C (1 : ℚ) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C (1 : ℚ) * CompPoly.CPolynomial.X ^ 2), S := (CompPoly.CPolynomial.C ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C ((((((-1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 1), u := (CompPoly.CPolynomial.C (1 : ℚ) * CompPoly.CPolynomial.X ^ 0), v := (CompPoly.CPolynomial.C ((-1 : ℚ) / 2) * CompPoly.CPolynomial.X ^ 1), A := (CompPoly.CPolynomial.C ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 1), B := ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0) + ((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 2)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))), Q := (CompPoly.CPolynomial.C ((((((-1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0), e := (1 : ℚ), g := (CompPoly.CPolynomial.C ((((((-1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 1), H := (CompPoly.CPolynomial.C ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0) }]], none⟩
 
+/-- v1's certificate for a level-0 integrand (the corpus tests' helper; compiled only). -/
+def v1c (g : Lvl 0) : CompCert :=
+  match Risch.risch Tower.base g with
+  | .integral ic _ => .rat ic.v ic.logs ic.roots
+  | _ => .zero
+
+/-- The genus-0 component's certificate (the corpus tests' helper; compiled only). -/
+def g0c (inp : SqInput) (n : ℕ) (Xp Yp : Lvl 0) (coord : List (Lvl 0)) : CompCert :=
+  match v1c (Risch.G0.subst Xp (mqGet inp.comps n) * Yp * Risch.Hyp.D0 Xp) with
+  | .rat v logs roots => .g0 Xp Yp coord v logs roots
+  | _ => .zero
+
+/-- Field-by-field equality of root sums and component certificates (`Lvl 0` and `Poly` are canonical, so no
+normalization is needed). For the `#guard` that the producer's current output is the literal. -/
+def rsEq (a b : RootSumX 0) : Bool :=
+  decide (a.R = b.R) && decide (a.S = b.S) && decide (a.u = b.u) && decide (a.v = b.v) && decide (a.A = b.A) &&
+    decide (a.B = b.B) && decide (a.Q = b.Q) && decide (a.e = b.e) && decide (a.g = b.g) && decide (a.H = b.H)
+
+def compEq : CompCert → CompCert → Bool
+  | .zero, .zero => true
+  | .g0 Xa Ya ca va la ra, .g0 Xb Yb cb vb lb rb =>
+      decide (Xa = Xb) && decide (Ya = Yb) && decide (ca = cb) && decide (va = vb) && decide (la = lb) &&
+        ra.length == rb.length && (ra.zip rb).all fun p => rsEq p.1 p.2
+  | _, _ => false
+
+-- The producer's current output (`g0c` with the route producer's parametrization) is the literal (lead, §29.13).
+#guard compEq (g0c inp1 1 ((qq 0 (-2) * (tl 0)) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (1))))
+    (((qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (1))))
+    [((qq 0 (-1))) / ((qq 0 (1) * (tl 0))), ((qq 0 (1))) / ((qq 0 (1) * (tl 0)))]) (c1.comps.getD 1 .zero)
+
+/-- A literal perturbed in its antiderivative part, and one with its root sums dropped: `compEq` tells them apart
+from the producer's output (the guard above is not vacuous). -/
+def bumpV : CompCert → CompCert
+  | .g0 a b c v l _ => .g0 a b c (v + 1) l []
+  | x => x
+
+def dropRoots : CompCert → CompCert
+  | .g0 a b c v l _ => .g0 a b c v l []
+  | x => x
+
+#guard !compEq (c1.comps.getD 1 .zero) (bumpV (c1.comps.getD 1 .zero))
+#guard !compEq (c1.comps.getD 1 .zero) (dropRoots (c1.comps.getD 1 .zero))
+
 def isIntegralR {inp : SqInput} : SqResult inp → Bool
   | .integral .. => true
   | _ => false
