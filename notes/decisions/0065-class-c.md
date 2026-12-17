@@ -7063,3 +7063,56 @@ chosen after `x_A`. So L8-C is stated over `K` for points in **any** extension:
 - **Item 5, path coverage.** T1 is what C6c calls, whenever no usable rational base point is found and for irrational
   residues. E1–E4 supply its hypotheses except `hred′`, which C6c discharges over the reduced curve, and the
   witnesses `ε θ η` (C6c, under D-C67de-2 (b)).
+
+### 25.6 The lead's points: presenting `K′`, and degree under base change (v1.1)
+
+> For the C6-7d/e design: K′ = K(α) is only available existentially as an absolute field. Since C6c's run must
+> compute over K′ (prime service, reductions), say concretely how the run obtains an absolute presentation: e.g. a
+> primitive element of K(α) over ℚ with its minimal polynomial computed as a norm/resultant (Trager-style), plus the
+> embedding of K, then the prime service on that field, following class P's torsion_iff_red_extK template. If that's
+> C6a's or C6c's job rather than C6-7e's, say which, so it isn't lost between stages. Also note the
+> degree-0-under-base-change lemma you'll need (constant field extension preserves degree).
+
+**How the run obtains `K′` as an absolute field (replaces D-C67de-3).**
+- **Setting.** `K = NF P = ℚ(β)` with `P` irreducible. `α` is a root of an irreducible factor `q(y) ∈ K[y]` of the
+  fibre at `x₀`, or of the fibre algebra's factor (E2).
+- **Step 1, the norm.** For `k = 0, 1, 2, …`, compute `N_k(y) := Res_z(P(z), q(y − k·z)) ∈ ℚ[y]` until it is
+  squarefree. Trager's argument gives that all but finitely many `k` work, and then `γ := α + k·β` is a primitive
+  element of `K(α)` over ℚ.
+  - `N_k` is the minimal polynomial of `γ` times nothing, since `q` is irreducible over `K` and `N_k` is squarefree.
+  - The pure-resultant form needs no factorisation over `K`. If `q` is only known to divide the fibre, factor `N_k`
+    over ℚ (the verified `factorQ`) and take the factor with `gcd_K(q(y − k·β), ·) ≠ 1`.
+- **Step 2, the embedding `ι : K →+* K′ := NF (nfParams M)`** (`M` the minimal polynomial of `γ`).
+  - `β ↦` the root of `gcd(P(z), q(γ − k·z))` in `K′[z]`, which is linear when `N_k` is squarefree (Trager).
+  - `α ↦ γ − k·ι(β)`.
+  - The embedding is checked: `P(ι β) = 0` and `q^ι(ι α) = 0` are computable `#guard`-style checks, so the
+    construction is a witness (rule 9c). Only its checks need proofs, not Trager's existence argument.
+- **Step 3, the prime service.** `degOnePrimeNF M` on `K′`, plugged into T1 as class P's `torsion_iff_red_extK` does.
+- **Which stage: C6a.** Residue fields need the same "flatten a tower `K(α)` to an absolute `NF`" operation:
+  C6-2's residue divisors live over `Kᵢ = K(ρ)` for roots `ρ` of the Rothstein–Trager resultant's factors over `K`.
+  - So C6a builds it once: `flattenNF` (computable, Steps 1–2), with soundness `ι` a ring hom and `α ∈` its image's
+    extension, from the checks.
+  - C6c's run calls it for base points and for residues.
+  - Recorded as a **C6a requirement**, and as an assigned obligation in C6c's design (D-C67de-3 resolved this way).
+  - **Existing pieces to check in C6a's design:** class P's `nfParams φ` (over ℚ only), Q4's `exists_params_poly` and
+    `exists_compositum` (existential only), ADR 0033/0058's resultant code.
+
+**Degree under base change (new item C6-7de-E5′, `deg_divBCK`).**
+- **T1 does not need it.** In the `⇐` direction, `k·D′` is principal, so `deg D′ = 0` by `deg_divOf`.
+- **C6c does need it.** To discharge `hred′` (some `N` with `N·redDivK(D′)` principal on the reduced curve, via the
+  finite group `Pic⁰`), C6c needs `deg redDivK(D′) = 0` before anything is principal. That chain is:
+  - `deg redDivK(D′) = deg D′`, from C6-7c's `deg_redPlace_eq` (S5–S6);
+  - `deg D′ = deg D`, which is this item;
+  - `deg D = 0`, from C6c's construction of `D`.
+- **Statement.** For a constant-field extension `ι : K →+* K′` (finite, separable, as number fields are), and `C`
+  geometrically irreducible (accepted): `Divisor.deg C′ (divBCK ι C C′ D) = Divisor.deg C D`. Degrees are over each
+  curve's constant field (`placeDeg`'s `finrank`).
+- **Route.** For a place `P` of `C`, the places `Q | P` of `C′` are unramified (`e = 1`, a separable constant
+  extension), and `κ(P) ⊗_K K′ ≅ ∏_{Q|P} κ(Q)`. So `Σ_{Q|P} [κ(Q) : K′] = [κ(P) : K]`.
+  - Pieces in the library: `exists_place_overK` (places above), and `divBCK`'s definition through the valuations.
+  - New: the étale tensor-product count. There is no existing lemma (the C6-7de survey found none).
+- **Estimate: 250–500 lines.** It is the one genuinely new piece of C6-7d.
+
+**Revised estimate for C6-7de** (D-C67de-5): T1 100–200, E1 1,400–1,800, E2 150–300, E3 60–150, E4 100–200,
+E5′ 250–500, so **2,050–3,150 lines**, **stop rule 4,100**. Under D-C67de-2 (a), add E5 (termination witnesses):
+2,450–4,050, stop rule 5,250.
