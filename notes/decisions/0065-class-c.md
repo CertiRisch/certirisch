@@ -7502,3 +7502,9 @@ So it never relies on irreducibility mod a prime. Its completeness is `Risch.Alg
 
 **Draft v2.** The files are in `~/scratch/adr65/c6a/d12/frozen-v2/`. `Draft.lean` is unchanged (`64b5cfcf7106…`).
 `Probes.lean` is `8db5be610260…`, with 27 `#guard`s, all passing.
+
+### 26.9 C6a-1/C6a-2 draft signed off (the lead, 2026-12-17)
+
+> Signed off: C6a-1/C6a-2 draft (Draft.lean 64b5cfcf…) with probes v2 (Probes.lean 8db5be61…), including probe 11
+> (x⁴ − 10x² + 1 via recombination). Good catch on the vacuous guard. Build once the C6-7de gate lands; merge C6a-1+2
+> together as planned.
