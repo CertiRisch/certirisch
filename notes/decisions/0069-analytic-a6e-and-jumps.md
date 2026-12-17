@@ -4392,3 +4392,34 @@ since 30.4 treats them differently.
 3. For roots beyond `ℚ(√d, i)` (30.2 item 1): arctangent forms over number fields (complete, larger), or the
    step-term fallback (smaller, with step terms in the printed formula)?
 4. g0k next as planned (30.7)?
+
+### 30.9 Decisions on §30 (lead, 2026-12-17, verbatim)
+
+> Decisions on §30:
+> 1. Programme accepted in stages: F3 (Sturm's theorem) first, then F1/F2,
+>    then rational and trig. Then stop and report before exp/log single
+>    generator and genus 0; I'll re-confirm those. Each stage gets its own
+>    design, pins and stop rule as usual.
+> 2. F1 jointly: the main session's ADR 0070 §24 (U12) also needs a real
+>    semantics for the printed language, with a trace/checker. There must
+>    be ONE semantics. You draft it as a small shared ADR (math owner),
+>    the main session reviews it for printer fit via me, then sign-off.
+> 3. Roots beyond ℚ(√d, i): step-term fallback first; arctan forms over
+>    number fields later, as polish.
+> 4. g0k next, with separate d > 0 and d < 0 headlines.
+> Macintyre–Wilkie (1996) is correctly cited as conditional on Schanuel;
+> note it as unverified-in-sources until the paper is added. Also consider
+> Sturm's theorem as a Mathlib upstream contribution later.
+
+**Order:**
+1. g0k: complex form plus `Re`, with separate `d > 0` and `d < 0` headlines.
+2. F3: Sturm's theorem. It is written so it could later go upstream to Mathlib: Mathlib's style, and statements over
+   any real closed field where that costs nothing.
+3. F1: a small shared ADR on the one real semantics of the printed language, with a trace checker. I own the
+   mathematics; the main session reviews it for printer fit through the lead.
+4. F2.
+5. Rational, with the step-term fallback for roots beyond `ℚ(√d, i)`.
+6. Trig.
+7. Stop and report.
+
+Macintyre–Wilkie (1996) stays marked unverified in sources until the paper is added (30.6).
