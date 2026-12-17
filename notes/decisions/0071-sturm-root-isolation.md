@@ -436,3 +436,24 @@ The false control is `ctl_Ioc_multiple_root`, the unamended statement refuted at
 | library | 1,394 |
 | tests | 255 |
 | statement check | 158 + 177 |
+
+### 14.1 The two signed-text changes confirmed (lead, 2026-12-17, verbatim)
+
+> Confirmed: (1) isolateIcc's body with the dependent ifs passing p ≠ 0
+> and a < b, given identical output on every input; make sure the
+> single-point probe (a = b at a root → [pt 1]) still passes. (2) The
+> Risch.Sturm aliases, kept outside the Mathlib-only Theorem.lean, with
+> their types checked against the Polynomial originals. Record both in
+> ADR 0071 with this confirmation, and gate adr69-f3.
+
+**Checked before the gate:**
+- The single-point probes pass: `isolateIcc (X − 1) 1 1 = [pt 1]` and `isolateIcc X 1 1 = []` (`Test/Adr71Sturm.lean`;
+  the file compiles with no error).
+- The aliases are in `Risch/Sturm/Computable.lean`. `Risch/Sturm/Theorem.lean` contains no `Risch` name.
+- `Test/Adr71Statements.lean` compares each copy's type with both the alias and the `Polynomial` original.
+
+**Before the gate:**
+- `lake build`: success, 12,223 jobs.
+- `scripts/ci_local/preflight.sh`: passed.
+- After the `ci.yml` and `fullsuite.sh` change, these self-tests passed: `test_ci_local.sh`, `test_docs_only.sh`,
+  `test_gate_merge.sh`, `test_preflight.sh`, `test_fullsuite.sh`, `test_run_tests.py` and `test_run_selftests.py`.
