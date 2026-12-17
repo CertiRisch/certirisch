@@ -165,6 +165,9 @@ Write `pℝ = (toPoly p).map (algebraMap ℚ ℝ)`.
 
 ## 7. Probes
 
+Every probe is a compiled `#guard` against the expected cells (equality with a literal list, or a match on the
+cells' shape and endpoints), never an `#eval`, so each can fail (lead, 2026-12-17).
+
 | probe | test |
 |---|---|
 | `p` constant (nonzero) | no roots; `isolate` is `[]`; F3-S's difference 0 |
