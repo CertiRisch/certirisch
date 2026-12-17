@@ -10310,6 +10310,29 @@ R-3.2.1-130 still times out end to end: the scoping's 274.7 s → 37.8 s was its
 60 are for B″ and G1 (`FQ 13`/`15`, the builder's `gcdU` over `Frac`), D2 (the non-coprime gcds) and R1 (to be checked
 first), measured next.
 
+#### Why D1 needed no proof change (the lead's question, 2026-12-17)
+
+The case is (a): **every output of `SP.gcd` is checked before anything proved relies on it.** (It is not (c): no
+`@[csimp]` covers it.) Nothing is proved about `SP.gcd` itself (P-D8), and only two definitions call it, both
+untrusted helpers whose outputs are checked:
+
+- **`Risch.FF.FQpair.gcdK`** (`Risch/FF/Field.lean`, F-D4) is used by `simp`, `mul` and `add`. Its candidate must
+  pass `accept` (`wfB`, `bdB`), and every division by it must pass `checkedDiv` (`g · q − a` is zero). Any failed
+  check gives the plain operation. `simp_value`, `mul_value` and `add_value` hold for every candidate that passes the
+  checks. `FQ k` is a quotient, so a non-maximal gcd (for example a wrong "1") only leaves a larger representative
+  of the same class. That costs time, never meaning.
+- **`canonFastF`** (`Risch/FF/CanonDefs.lean`, A2-D5) is the untrusted fast path of `canon`. Its result is accepted
+  only if `okCanon` holds, and `okCanon` includes `CopCert.check` on `[n, d]`, which is sound by
+  `CopCert.check_sound`. A wrong "1" leaves a pair that is not coprime. No certificate for it passes the check, so
+  `canonWith` takes the fallback search. `canonWith_eq` (A2-S6) proves the result **does not depend on the fast
+  producer at all**, so `repCanon` is unchanged whatever `SP.gcd` returns. This is why the 18/18 and 1,443/1,443
+  comparisons above had to come out identical.
+
+A false "1" was already a possible output before D1: an exhausted fuel returns `1` (P-D8). The degenerate row
+`canonWith (canonFastF 0 4096) x24` in `Test/FFCanonRun.lean` runs canon with the gcd's fuel at 0 and checks the
+canonical pair. The proofs were not edited, and the merged build checked them with D1's body in place. A bug in
+D1's test can therefore cost time, but it cannot produce a wrong verdict.
+
 ### FQ performance: R1's hypothesis checked: refuted as stated (2026-12-17; read-only, scratch only)
 
 Scoping 2 sized R1 (start `fastPoint`'s grid search at a point with every coordinate nonzero) on an unverified
