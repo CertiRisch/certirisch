@@ -77,9 +77,11 @@ inductive Admissible : List K → List K → Prop
   | skip {x x' y' z z' : K} {r r' : List K} : x ≠ 0 → SignType.sign x' = SignType.sign x → x * z < 0 →
       Admissible (z :: r) (z' :: r') → Admissible (x :: 0 :: z :: r) (x' :: y' :: z' :: r')
 
+omit [IsStrictOrderedRing K] in
 theorem Admissible.head_ne_zero {x : K} {r w : List K} (h : Admissible (x :: r) w) : x ≠ 0 := by
   cases h <;> assumption
 
+omit [IsStrictOrderedRing K] in
 theorem Admissible.head_ne_zero' {u : List K} {x' : K} {r' : List K} (h : Admissible u (x' :: r')) : x' ≠ 0 := by
   cases h with
   | single hx hs | cons hx hs _ _ | skip hx hs _ _ =>
@@ -276,7 +278,7 @@ theorem eventually_pos_mul_eval_mul_derivative {p : ℝ[X]} (hp : p ≠ 0) {x : 
   have hid : ∀ t, (t - x) * (p.eval t * (derivative p).eval t) = (t - x) ^ (2 * n + 2) * F t := fun t => by
     rw [hph, hn]
     simp only [derivative_mul, derivative_pow, derivative_sub, derivative_X, derivative_C, sub_zero, eval_mul,
-      eval_pow, eval_sub, eval_X, eval_C, eval_add, eval_natCast, eval_one, hF]
+      eval_pow, eval_sub, eval_X, eval_C, eval_add, eval_one, hF]
     push_cast
     ring
   filter_upwards [hFc.continuousAt.eventually (lt_mem_nhds hFx)] with t ht htx
@@ -380,7 +382,7 @@ theorem sign_ne_sign_iff_mul_neg {a b : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) :
     SignType.sign a ≠ SignType.sign b ↔ a * b < 0 := by
   rcases ha.lt_or_gt with ha | ha <;> rcases hb.lt_or_gt with hb | hb <;>
     simp [sign_neg, sign_pos, ha, hb, mul_neg_of_neg_of_pos, mul_neg_of_pos_of_neg, mul_pos_of_neg_of_neg,
-      mul_pos, le_of_lt, not_lt.2]
+      le_of_lt, not_lt.2]
 
 /-- The reduced polynomial has the roots of `p`. -/
 theorem eval_eq_zero_iff_of_reduction {p g p₁ q₁ : ℝ[X]} (hp : p ≠ 0) (hp₁ : p = g * p₁)
@@ -438,13 +440,13 @@ theorem sturmVar_add_card_eq {p g p₁ q₁ : ℝ[X]} (hp : p ≠ 0) (hg0 : g �
       have hiff := sign_ne_sign_iff_mul_neg hp₁t hq₁t
       rcases lt_or_gt_of_ne htx with hlt | hgt'
       · have hneg : p₁.eval t * q₁.eval t < 0 := by nlinarith
-        simp only [hp₁x, hp₁t, ne_eq, not_false_eq_true, hiff.2 hneg, true_and, (hmem.2 hpx), hlt, and_self,
+        simp only [hp₁x, hp₁t, ne_eq, not_false_eq_true, hiff.2 hneg, (hmem.2 hpx), hlt, and_self,
           ↓reduceIte]
         push_cast
         ring
       · have hpos : 0 < p₁.eval t * q₁.eval t := by nlinarith
         have hnot : ¬ SignType.sign (p₁.eval t) ≠ SignType.sign (q₁.eval t) := fun h => absurd (hiff.1 h) (not_lt.2 hpos.le)
-        simp only [hnot, and_false, false_and, not_lt.2 hgt'.le, ↓reduceIte]
+        simp only [hnot, and_false, not_lt.2 hgt'.le, ↓reduceIte]
         push_cast
         ring
     · have hp₁x : p₁.eval x ≠ 0 := fun h => hpx (hroot.1 h)
