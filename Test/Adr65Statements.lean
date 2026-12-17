@@ -988,4 +988,106 @@ example : type_of% @_root_.Risch.GC.C5c.torsion_iff_red_C_ofK = type_of% @torsio
 
 end C6c
 
+section C6de
+open Risch CompPoly Risch.GC Risch.GC.K Risch.GC.C5c Risch.GC.C5b.OverK Risch.GC.C5c.OverK IsDedekindDomain Polynomial
+open Risch.GC.K (DegOnePrime DegOnePrimeSystem pIntK leftInvPK)
+open Risch.AlgC.M2 (divBCK)
+
+local notation "tp" => CPolynomial.toPoly
+
+-- C6-7de-T1 (the signed draft's text, §25.8, `a64cde01…`)
+theorem torsion_iff_red_C_ext {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K'] [DecidableEq K']
+    [CharZero K'] (hK : Algebra.IsAlgebraic ℚ K) [FiniteDimensional ℚ K'] (ι : K →+* K')
+    (C : Curve K) [Fact (Irreducible C.toPolyK)] (hn : 2 ≤ C.n) (hl : C.low.length = C.n)
+    {B Bi : OrderBasis K} {mc mci : MaxCert K} {δ : List ℤ}
+    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true)
+    [Fact (Irreducible (CM.mapC ι C).toPolyK)]
+    (R : DegOnePrime K') [Fact R.p.Prime] (σ : K' →+* ℚ_[R.p]) (hR : R.Realizes σ) (hp2 : R.p ≠ 2)
+    (hgood : Risch.GC.C6.goodRedCK R (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) (CM.mapB ι Bi) (CM.mapMC ι mci) δ
+      = true)
+    [Fact (Irreducible (redCurveK R (CM.mapC ι C)).toPolyK)]
+    [Algebra.IsSeparable (RatFunc (Kbar R.p)) (FF (redCurveK R (CM.mapC ι C)))]
+    (xA : K') (a : List K') (hPA : checkPtAK C.n (CM.mapMC ι mc) xA a = true) (hxA : pIntK R xA = true)
+    (ha : ∀ i, pIntK R (a.getD i 0) = true)
+    (hD : (discBK C.n (CM.mapMC ι mc)).eval xA ≠ 0)
+    (vA : HeightOneSpectrum (Risch.GC.K.OC (CM.mapC ι C))) (hvA : IsPlaceAK (CM.mapC ι C) (CM.mapB ι B) vA xA a)
+    (ε : List (ZMod R.p)) (hε : checkTubeK R C.n (CM.mapMC ι mc) xA a ε = true)
+    (θ : List (Poly K')) (θO : Risch.GC.K.OC (CM.mapC ι C))
+    (hθO : (θO : FF (CM.mapC ι C)) = ∑ i : Fin (CM.mapC ι C).n,
+      algebraMap (Polynomial K') (FF (CM.mapC ι C)) (tp (lget θ i)) * (CM.mapB ι B).elemR (CM.mapC ι C) i)
+    (η : List (ZMod R.p)) (hsep : checkSepK R C.n (CM.mapMC ι mc) xA a ε θ η = true)
+    (Lg : List (List K'))
+    (hLg : leftInvPK R Lg (taylorCK C.n (CM.mapMC ι mc) xA a δ (genusC δ)) (genusC δ) = true)
+    (D : Risch.GC.K.Divisor C) (N : ℕ) (hN : 1 ≤ N)
+    (hred : ∃ φ : FF (redCurveK R (CM.mapC ι C)),
+      Risch.GC.K.PrincipalRel (redCurveK R (CM.mapC ι C))
+        (N • redDivK R (CM.mapC ι C) (CM.mapB ι B) (CM.mapB ι Bi) (divBCK ι C (CM.mapC ι C) D)) 0 φ) :
+    (∃ φ : FF C, Risch.GC.K.PrincipalRel C (N • D) 0 φ) ↔
+      ∃ k : ℕ, 1 ≤ k ∧ ∃ φ : FF C, Risch.GC.K.PrincipalRel C (k • D) 0 φ := by
+  exact _root_.Risch.GC.C5c.OverK.torsion_iff_red_C_ext hK ι C hn hl hA R σ hR hp2 hgood xA a hPA hxA ha hD vA hvA ε hε θ θO hθO η hsep Lg hLg D N hN hred
+
+example : type_of% @torsion_iff_red_C_ext = type_of% @_root_.Risch.GC.C5c.OverK.torsion_iff_red_C_ext := rfl
+#same_binders torsion_iff_red_C_ext _root_.Risch.GC.C5c.OverK.torsion_iff_red_C_ext
+
+-- C6-7de-E1 (the signed draft's text, §25.8, `a64cde01…`)
+theorem exists_nonWeierCK {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    (C : Curve K) [Fact (Irreducible C.toPolyK)] (hn : 2 ≤ C.n) (hl : C.low.length = C.n)
+    {B Bi : OrderBasis K} {mc mci : MaxCert K} {δ : List ℤ} (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) :
+    ∃ Rp : K[X], Rp ≠ 0 ∧ ∀ {K' : Type} [Field K'] [DecidableEq K'] [CharZero K'] (ι : K →+* K') (x₀ : K)
+      (a : List K'), Rp.eval x₀ ≠ 0 → checkPtAK C.n (CM.mapMC ι mc) (ι x₀) a = true →
+        (discBK C.n (CM.mapMC ι mc)).eval (ι x₀) ≠ 0 ∧
+          Risch.GC.K.detK (taylorCK C.n (CM.mapMC ι mc) (ι x₀) a δ (genusC δ)) ≠ 0 := by
+  exact _root_.Risch.GC.C5c.OverK.exists_nonWeierCK C hn hl hA
+
+example : type_of% @exists_nonWeierCK = type_of% @_root_.Risch.GC.C5c.OverK.exists_nonWeierCK := rfl
+#same_binders exists_nonWeierCK _root_.Risch.GC.C5c.OverK.exists_nonWeierCK
+
+-- C6-7de-E2 (the signed draft's text, §25.8, `a64cde01…`)
+theorem exists_basePointK {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    (C : Curve K) [Fact (Irreducible C.toPolyK)] {B Bi : OrderBasis K} {mc mci : MaxCert K} {δ : List ℤ}
+    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (x₀ : K) :
+    ∃ (K' : Type) (_ : Field K') (_ : DecidableEq K') (_ : CharZero K') (ι : K →+* K'),
+      (letI := ι.toAlgebra; Module.Finite K K') ∧
+        ∃ a : List K', checkPtAK C.n (CM.mapMC ι mc) (ι x₀) a = true := by
+  exact _root_.Risch.GC.C5c.OverK.exists_basePointK C hA x₀
+
+example : type_of% @exists_basePointK = type_of% @_root_.Risch.GC.C5c.OverK.exists_basePointK := rfl
+#same_binders exists_basePointK _root_.Risch.GC.C5c.OverK.exists_basePointK
+
+-- C6-7de-E3 (the signed draft's text, §25.8, `a64cde01…`)
+theorem exists_placeAK {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    (C : Curve K) [Fact (Irreducible C.toPolyK)] {B Bi : OrderBasis K} {mc mci : MaxCert K} {δ : List ℤ}
+    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (xA : K) (a : List K)
+    (hPA : checkPtAK C.n mc xA a = true) :
+    ∃ vA : HeightOneSpectrum (Risch.GC.K.OC C), IsPlaceAK C B vA xA a := by
+  exact _root_.Risch.GC.C5c.OverK.exists_placeAK C hA xA a hPA
+
+example : type_of% @exists_placeAK = type_of% @_root_.Risch.GC.C5c.OverK.exists_placeAK := rfl
+#same_binders exists_placeAK _root_.Risch.GC.C5c.OverK.exists_placeAK
+
+-- C6-7de-E4 (the signed draft's text, §25.8, `a64cde01…`)
+theorem exists_leftInv_cofinite {K : Type} [Field K] [DecidableEq K] [CharZero K] (Dsys : DegOnePrimeSystem K)
+    (m n : ℕ) (mc : MaxCert K) (xA : K) (a : List K) (δ : List ℤ) (hδ : δ.length = n)
+    (hdet : Risch.GC.K.detK (taylorCK n mc xA a δ (genusC δ)) ≠ 0) :
+    ∃ B₀ : ℕ, ∀ b, B₀ ≤ b → ∃ L, leftInvPK (Dsys.find b m) L (taylorCK n mc xA a δ (genusC δ)) (genusC δ) = true := by
+  exact _root_.Risch.GC.C5c.OverK.exists_leftInv_cofinite Dsys m n mc xA a δ hδ hdet
+
+example : type_of% @exists_leftInv_cofinite = type_of% @_root_.Risch.GC.C5c.OverK.exists_leftInv_cofinite := rfl
+#same_binders exists_leftInv_cofinite _root_.Risch.GC.C5c.OverK.exists_leftInv_cofinite
+
+-- C6-7de-E5′ (the signed draft's text, §25.8, `a64cde01…`)
+theorem deg_divBCK {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K'] [DecidableEq K'] [CharZero K']
+    (hK : Algebra.IsAlgebraic ℚ K) [FiniteDimensional ℚ K'] (ι : K →+* K')
+    (C : Curve K) [Fact (Irreducible C.toPolyK)] {B Bi : OrderBasis K} {mc mci : MaxCert K} {δ : List ℤ}
+    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true)
+    (C' : Curve K') [Fact (Irreducible C'.toPolyK)] (hC : C'.n = C.n ∧ C'.low = C.low.map (CPolynomial.mapRingHom ι))
+    (D : Risch.GC.K.Divisor C) :
+    Divisor.deg C' (divBCK ι C C' D) = Divisor.deg C D := by
+  exact _root_.Risch.GC.C5c.OverK.deg_divBCK hK ι C hA C' hC D
+
+example : type_of% @deg_divBCK = type_of% @_root_.Risch.GC.C5c.OverK.deg_divBCK := rfl
+#same_binders deg_divBCK _root_.Risch.GC.C5c.OverK.deg_divBCK
+
+end C6de
+
 end Adr65Check
