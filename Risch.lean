@@ -917,6 +917,7 @@ import Risch.GC.C6a.Flatten
 import Risch.GC.C6a.FlattenComplete
 import Risch.GC.C6a.BCDefs
 import Risch.GC.C6a.BCBridge
+import Risch.GC.C6a.B2Gen
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
