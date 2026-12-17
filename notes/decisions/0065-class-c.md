@@ -7194,3 +7194,28 @@ The harness's own negative control: flipping probes 2 and 4 gives 2 errors.
   checked by existing definitions.
 
 **Next.** Build C6-7de per §25.4 and §25.6, under the stop rule of 4,100.
+
+**The lead's E2 check (2026-12-17).**
+
+> Before sign-off, check E2 (exists_basePointK). As summarized ("for every x₀ there is a K′ and a point over x₀") it
+> would be false: on x·y − 1 = 0 there is no affine point over x₀ = 0 in any extension (the y-leading coefficient
+> vanishes). Quote E2's exact hypotheses. If it doesn't already exclude such x₀ (e.g. lc_y(x₀) ≠ 0, or genericity as
+> used downstream), add the hypothesis, re-freeze the draft, and add a probe: for x·y − 1 at x₀ = 0, show the
+> hypothesis fails (and, if cheap, that no point exists).
+
+**E2's exact hypotheses:** `C : Curve K` with `[Fact (Irreducible C.toPolyK)]`, `hA : checkAccept C B mc Bi mci δ =
+true`, and `x₀ : K`, with nothing on `x₀`.
+
+**Why no hypothesis on `x₀` is needed.**
+- A `Curve` is **monic in `y`** by construction. `Curve.toPoly = Y^n + Σ_{i<n} lowᵢ(x)·Yⁱ`
+  (`Risch/GC/Defs.lean`), and `Risch.GC.K.toPoly_monic` gives `C.toPoly.Monic`.
+- So the `y`-leading coefficient is identically 1, and `x·y − 1` is not a `Curve`. Probe 8 proves this: for every
+  `C : Curve ℚ`, `C.toPoly ≠ x·Y − 1`, because the latter's leading coefficient is `x ≠ 1`.
+- With `lc_y ≡ 1`, E2 holds at every `x₀`. A point (in `checkPtAK`'s sense) is a character of the fibre algebra at
+  `x₀`: the integral basis's table evaluated at `x₀`, unital, commutative, of dimension `n ≥ 2`, hence nonzero. It
+  therefore has a maximal ideal `𝔪`, and `K′ = A/𝔪` is finite over `K`.
+- Equivalently, a monic fibre `Y^n + …` always has a root in a finite extension.
+- Downstream genericity (E1's `R(x₀) ≠ 0`, which includes `D(x₀) ≠ 0`) is needed for `det ≠ 0`, not for the point's
+  existence. So E2 is unchanged.
+
+**Re-frozen.** `Probes.lean` with probe 8: sha256 `672c73f6…`, 8/8 pass. `Draft.lean` is unchanged (`a64cde01…`).
