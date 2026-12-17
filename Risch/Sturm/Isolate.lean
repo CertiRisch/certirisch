@@ -378,4 +378,135 @@ theorem exists_fuel {p : QP} (hp : p ≠ 0) {a b : ℚ} (hab : a < b) :
   rw [div_lt_iff₀ hδ0] at hn
   linarith
 
+/-! ## `isolateIcc` and `isolate` -/
+
+/-- **D-ISOI.** The real roots of `p` in `[a, b]`: a point cell for a root at `a` or `b`, and the bisection's cells
+on `(a, b)`, with the least sufficient fuel. -/
+def isolateIcc (p : QP) (a b : ℚ) : List Cell :=
+  if h : p = 0 ∨ b < a then []
+  else
+    (if p.eval a = 0 then [.pt a] else []) ++
+      (if hab : a = b then []
+       else ((bisectF (sqfr p) (Nat.find (exists_fuel (not_or.1 h).1
+          (lt_of_le_of_ne (not_lt.1 (not_or.1 h).2) hab))) a b).getD [])) ++
+      (if a ≠ b ∧ p.eval b = 0 then [.pt b] else [])
+
+/-- Cauchy's bound `1 + max |aᵢ / aₙ|`. -/
+def rootBound (p : QP) : ℚ :=
+  1 + ((List.range p.natDegree).map fun i => |p.coeff i / p.leadingCoeff|).foldr max 0
+
+/-- **D-ISO.** -/
+def isolate (p : QP) : List Cell := isolateIcc p (-rootBound p) (rootBound p)
+
+/-- The closed form of `OpenSpec`. -/
+def ClosedSpec (P : ℝ[X]) (a b : ℚ) (cs : List Cell) : Prop :=
+  (∀ c ∈ cs, c.set ⊆ Set.Icc (a : ℝ) b) ∧ (∀ c ∈ cs, ∃! x, x ∈ c.set ∧ P.eval x = 0) ∧
+    (∀ x : ℝ, x ∈ Set.Icc (a : ℝ) b → P.eval x = 0 → ∃ c ∈ cs, x ∈ c.set) ∧
+    cs.Pairwise (fun c d => ∀ x ∈ c.set, ∀ y ∈ d.set, x < y) ∧
+    (∀ l u, Cell.ivl l u ∈ cs → l < u ∧ P.eval (l : ℝ) ≠ 0 ∧ P.eval (u : ℝ) ≠ 0)
+
+theorem toR_eval_eq_zero_iff (p : QP) (x : ℚ) : (toR p).eval (x : ℝ) = 0 ↔ p.eval x = 0 := by
+  rw [toR_eval]; exact_mod_cast Iff.rfl
+
+theorem isolateIcc_closedSpec {p : QP} (hp : p ≠ 0) (a b : ℚ) : ClosedSpec (toR p) a b (isolateIcc p a b) := by
+  set P := toR p
+  unfold isolateIcc
+  by_cases hba : b < a
+  · rw [dif_pos (Or.inr hba)]
+    refine ⟨by simp, by simp, fun x hx => absurd (hx.1.trans hx.2) ?_, by simp, by simp⟩
+    exact not_le.2 (by exact_mod_cast hba)
+  rw [dif_neg (not_or.2 ⟨hp, hba⟩)]
+  have hab : a ≤ b := not_lt.1 hba
+  -- the middle part
+  set mid := if hab' : a = b then []
+       else ((bisectF (sqfr p) (Nat.find (exists_fuel (not_or.1 (not_or.2 ⟨hp, hba⟩)).1
+          (lt_of_le_of_ne (not_lt.1 (not_or.1 (not_or.2 ⟨hp, hba⟩)).2) hab'))) a b).getD []) with hmid
+  have hmidS : a = b ∧ mid = [] ∨ a < b ∧ OpenSpec P a b mid := by
+    by_cases hab' : a = b
+    · exact Or.inl ⟨hab', by rw [hmid, dif_pos hab']⟩
+    · have hlt : a < b := lt_of_le_of_ne hab hab'
+      right
+      refine ⟨hlt, ?_⟩
+      rw [hmid, dif_neg hab']
+      have hs := Nat.find_spec (exists_fuel hp hlt)
+      obtain ⟨cs, hcs⟩ := Option.isSome_iff_exists.1 hs
+      rw [hcs, Option.getD_some]
+      exact bisectF_spec hp _ a b cs hlt hcs
+  set PA : List Cell := if p.eval a = 0 then [.pt a] else []
+  set PB : List Cell := if a ≠ b ∧ p.eval b = 0 then [.pt b] else []
+  have hPA : ∀ c ∈ PA, c = .pt a ∧ p.eval a = 0 := fun c hc => by
+    simp only [PA] at hc; split_ifs at hc with h
+    · exact ⟨List.mem_singleton.1 hc, h⟩
+    · simp at hc
+  have hPB : ∀ c ∈ PB, c = .pt b ∧ a ≠ b ∧ p.eval b = 0 := fun c hc => by
+    simp only [PB] at hc; split_ifs at hc with h
+    · exact ⟨List.mem_singleton.1 hc, h⟩
+    · simp at hc
+  have hmid0 : ∀ c ∈ mid, c.set ⊆ Set.Ioo (a : ℝ) b := fun c hc => by
+    rcases hmidS with ⟨-, h⟩ | ⟨-, h⟩
+    · rw [h] at hc; simp at hc
+    · exact h.1 c hc
+  have hab' : (a : ℝ) ≤ b := by exact_mod_cast hab
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro c hc
+    simp only [List.mem_append] at hc
+    rcases hc with (hc | hc) | hc
+    · obtain ⟨rfl, -⟩ := hPA c hc; simp [Cell.set, hab']
+    · exact (hmid0 c hc).trans Set.Ioo_subset_Icc_self
+    · obtain ⟨rfl, -⟩ := hPB c hc; simp [Cell.set, hab']
+  · intro c hc
+    simp only [List.mem_append] at hc
+    rcases hc with (hc | hc) | hc
+    · obtain ⟨rfl, h0⟩ := hPA c hc
+      exact ⟨a, ⟨rfl, (toR_eval_eq_zero_iff p a).2 h0⟩, fun y hy => hy.1⟩
+    · rcases hmidS with ⟨-, h⟩ | ⟨-, h⟩
+      · rw [h] at hc; simp at hc
+      · exact h.2.1 c hc
+    · obtain ⟨rfl, -, h0⟩ := hPB c hc
+      exact ⟨b, ⟨rfl, (toR_eval_eq_zero_iff p b).2 h0⟩, fun y hy => hy.1⟩
+  · intro x hx hx0
+    rcases hx.1.lt_or_eq with hxa | hxa
+    · rcases hx.2.lt_or_eq with hxb | hxb
+      · rcases hmidS with ⟨h1, -⟩ | ⟨-, h⟩
+        · rw [h1] at hxa; exact absurd (hxa.trans hxb) (lt_irrefl _)
+        · obtain ⟨c, hc, hxc⟩ := h.2.2.1 x ⟨hxa, hxb⟩ hx0
+          exact ⟨c, by simp [hc], hxc⟩
+      · have hb0 : p.eval b = 0 := (toR_eval_eq_zero_iff p b).1 (hxb ▸ hx0)
+        have hne : a ≠ b := fun h => by rw [h] at hxa; rw [hxb] at hxa; exact lt_irrefl _ hxa
+        exact ⟨.pt b, by simp [PB, hne, hb0], hxb⟩
+    · have ha0 : p.eval a = 0 := (toR_eval_eq_zero_iff p a).1 (hxa ▸ hx0)
+      exact ⟨.pt a, by simp [PA, ha0], hxa.symm⟩
+  · rw [List.pairwise_append, List.pairwise_append]
+    have hPAp : PA.Pairwise (fun c d => ∀ x ∈ c.set, ∀ y ∈ d.set, x < y) := by
+      simp only [PA]; split_ifs <;> simp
+    have hPBp : PB.Pairwise (fun c d => ∀ x ∈ c.set, ∀ y ∈ d.set, x < y) := by
+      simp only [PB]; split_ifs <;> simp
+    have hmidp : mid.Pairwise (fun c d => ∀ x ∈ c.set, ∀ y ∈ d.set, x < y) := by
+      rcases hmidS with ⟨-, h⟩ | ⟨-, h⟩
+      · rw [h]; simp
+      · exact h.2.2.2.1
+    refine ⟨⟨hPAp, hmidp, ?_⟩, hPBp, ?_⟩
+    · intro c hc d hd x hx y hy
+      obtain ⟨rfl, -⟩ := hPA c hc
+      simp only [Cell.set, Set.mem_singleton_iff] at hx
+      rw [hx]; exact ((hmid0 d hd) hy).1
+    · intro c hc d hd x hx y hy
+      obtain ⟨rfl, hne, -⟩ := hPB d hd
+      simp only [Cell.set, Set.mem_singleton_iff] at hy
+      rw [hy]
+      simp only [List.mem_append] at hc
+      rcases hc with hc | hc
+      · obtain ⟨rfl, -⟩ := hPA c hc
+        simp only [Cell.set, Set.mem_singleton_iff] at hx
+        rw [hx]; exact_mod_cast lt_of_le_of_ne hab hne
+      · exact ((hmid0 c hc) hx).2
+  · intro l u h
+    simp only [List.mem_append] at h
+    rcases h with (h | h) | h
+    · exact absurd (hPA _ h).1 (by simp)
+    · rcases hmidS with ⟨-, h'⟩ | ⟨-, h'⟩
+      · rw [h'] at h; simp at h
+      · exact h'.2.2.2.2 l u h
+    · exact absurd (hPB _ h).1 (by simp)
+
 end Risch.Sturm
