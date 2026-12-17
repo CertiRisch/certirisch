@@ -6520,3 +6520,155 @@ catch any change to a body, and the perturbations above show it for `checkTubeK`
 
 **Next.** `preflight.sh`, the lead's sign-off on the trust-base diff, then the gate. After that, the C6-7c design with
 its factor report.
+
+## 24. C6-7c: C5c over a number field (design v1, 2026-12-17, for the lead's sign-off)
+
+C6-7b is merged (`80e8a27e`, record `7d494242`). This section designs C6-7c: C5c over `K`, ending in
+`torsion_iff_red_C_K` and the pin C6b-P3 `torsion_iff_red_C_ofK` (§23.3).
+
+### 24.1 What C5c depends on, measured
+
+- **Size.** C5c is 60 modules, 10,151 lines.
+  - **17 modules (3,162 lines) are generic** and are reused unchanged:
+    - `Riemann`, `RiemannCost`, `RiemannDiv`, `RiemannDivOf`, `RiemannIneq`, `RiemannRev` and `RiemannSpan`;
+    - `Reduced`, `RedL4a`–`RedL4f`, `RedSandwich` and `RedTight`, which are over any perfect field `F`;
+    - `RedCorr`, which is over Dedekind domains.
+
+    A number field is perfect.
+  - **The other 43 modules (6,989 lines) are ℚ-typed.** They are the port.
+- **C5a's lemmas.** C5c uses 45 of C5a's declarations, chiefly `Zq` (235 uses), `goodRedC`, `σq`, `redMC`, `redB`,
+  `redC`, `mem_Zq` and `PI`/`Lift`/`rPoly`. Each has a `RedData` counterpart from C6-7a (`goodRedCK_eq_G`, `redCG`,
+  `rPoly q`, `PI q`, `Lift q`). The port uses `q = RedData.ofPrime R hR`, whose subring `S = σ⁻¹(ℤ_p)` takes the
+  place of `Zq`, and whose `φ` takes the place of `σq`.
+- **C5b's lemmas** come from C6-7b's `Risch.GC.C5b.OverK`.
+
+**Where the ℚ-dependence is beyond type substitution.**
+
+| C5c (ℚ) | where | over `K` |
+|---|---|---|
+| `Zq` is `ℤ` localized at `(p)`, hence a DVR (`ZqPID`: `isLocalization_Zq`, `isDiscreteValuationRing_Zq`) | `ZqPID`; the free-module step in `RedRank` (`Module.free_of_finite_type_torsion_free'`) | **new:** `S` is a DVR, by `IsDiscreteValuationRing.ofHasUnitMulPowIrreducibleFactorization`: `p` is irreducible in `S` (`‖σ p‖ = 1/p`), and every `x ≠ 0` is `pᵏ·u` with `‖σ u‖ = 1`, so `u` is a unit of `S` (`RedData.ofPrime`'s `inv_mem`). Also `IsFractionRing S K`, `ker φ = (p)`, and `φ` onto `ZMod p` |
+| `ringHom_Zq_eq`: every ring map `Zq → K̄` is `σq` (by the localization's universal property) | `RedHomK` | **new proof:** a ring map `S → K̄` kills `p`. Its kernel is a nonzero prime of the DVR `S`, so it is `𝔪 = ker φ`, and the map factors through `S/𝔪 = 𝔽_p`, whose maps to `K̄` are unique |
+| `σ_eq_cast`, `norm_le_one_iff_Zq`, `zqToZp` (the `σ`-bridge) | `RedS9b` | **simpler:** `S` is defined through `σ`, so the bridge is `RedData.ofPrime`'s fields |
+| `num`/`den` arithmetic (`Rat.den_mul_eq_num`, `Int.natAbs`, `Rat.divInt`) | `RedS9b`, `RedS9c`, `RedLattice`, `RedIneq`, `RedInf`, `BranchC`, `NonWeierC` (about 90 lines) | the `S`-valuation: clear denominators by `pᴺ` (as C6-7b's `exists_nat_mul_mem_intPoly`) |
+| primitive generators over `ℤ` (`content`, `primPart`, `IsPrimitive`, Gauss's lemma) | `RedS9a`, `RedS9b`, `RedIneq` | the same over `S`, a UFD, with `NormalizedGCDMonoid S` from `UniqueFactorizationMonoid.toNormalizedGCDMonoid` (checked: the names exist at the pin) |
+| **the `ℤ[x]`-lattice in C5c-D4** (`latQ`, `redIdeal`), reached from `Zq[x]` by clearing a denominator prime to `p` (`RedS5:175`, `RedA`, `RedS5c`, `RedS5d`, `RedS9a:346`, `RedIneq:107`) | the definition and 6 proofs | **the `S[x]`-lattice** (D-C67c-1). The clearing steps go away |
+
+**Why the `ℤ[x]`-lattice cannot be kept (D-C67c-1).**
+- Over ℚ, `Zq` is `ℤ` with denominators prime to `p` inverted. So a `Zq[x]`-lattice vector is `M⁻¹·c` with `c ∈ ℤ[x]ⁿ`
+  and `p ∤ M`, and both lattices reduce to the same ideal.
+- Over `K` this fails. An element of `S` such as `√2` (in `ℚ(√2)`) is not of the form integer/(integer prime to `p`).
+  The basis `bᵢ` has coefficients in `K`, so `⊕ ℤ[x]·bᵢ` is not even closed under `S`.
+- The lattice elements with `ℤ[x]` coefficients that vanish at a place over `x = √2` must vanish along the whole
+  `ℚ`-conjugacy class of `x`. So `redIdeal` would reduce the norm of the place, not the place itself.
+- So C6-7c-D4 uses coefficient vectors `c : Fin n → K[X]` all of whose coefficients are `R`-integral (`IntK`).
+
+### 24.2 The definitions (new, for sign-off; body-pinned at the build)
+
+These are in the draft `~/scratch/adr65/c67c/draft-v1-frozen/Draft.lean` (sha256 `6a62c70c…`, 142 lines). They are
+C5c-D1/D4 with `ℚ ↦ K`, at `R : DegOnePrime K`. They use only `R.isInt` and `R.res`, never `σ`.
+- **C6-7c-D1.** `redCurveK R C` and `redBasisK R B`. These are C6-7a's `redCK`/`redBK`, mapped to `K̄ = 𝔽̄_p` by
+  `CM.mapC`/`CM.mapB`, with `default` on `none`, as `redCurve`/`redBasis`.
+- **Helpers.**
+  - `resKbar R r`, the coefficientwise `R.res`-reduction of `r ∈ K[x]` into `K̄[x]`, written as `C5.rPoly` is.
+  - `IntK R c := ∀ i k, R.isInt ((c i).coeff k) = true`.
+- **C6-7c-D4.**
+  - `latQK`/`latKK` and `latQKi`/`latKKi`. These are `latQ`/`latK` with `c : Fin n → K[X]` and `resKbar` in place of
+    the cast `ℤ[x] → K̄[x]`.
+  - `redIdealK`, which is `redIdeal` with `IntK R c ∧` added to the spanning condition. `redIdealInfK` likewise.
+  - `redPlaceK` and `redDivK`, which have the same text as `redPlace`/`redDiv`.
+- `Kbar`, `factorsFin`, `factorsInf`, `placeDeg`, `Divisor.deg` and `genusC` are reused, since they are generic.
+- `[CharZero K]` is a section variable, because `Place.val` needs `Algebra.IsSeparable (RatFunc K) (FF C)`.
+
+### 24.3 The statements (for sign-off)
+
+- **C6-7c-T1 `torsion_iff_red_C_K`.** `torsion_iff_red_C`'s text with `ℚ ↦ K` and `[CharZero K]`.
+  - `goodRedC R.p` becomes C6-7a's `goodRedCK R`.
+  - `checkPtA`, `discB`, `IsPlaceA`, `checkTube`, `checkSep` and `taylorC` become C6-7b's `K`-versions.
+  - `redCurve`/`redDiv` become `redCurveK`/`redDivK`.
+  - `σ : K →+* ℚ_[R.p]` with `hR : R.Realizes σ`, as in `ckPrime_K`.
+  - It elaborates in the draft.
+- **C6b-P3 `torsion_iff_red_C_ofK`.** `torsion_iff_red_C`'s text verbatim. In the draft,
+  `example : type_of% @torsion_iff_red_C_ofK = type_of% @torsion_iff_red_C := rfl` **passes**.
+  - **Proof plan.** `torsion_iff_red_C_K` at `K = ℚ`, plus these bridges:
+    - `goodRedCK_ofRealizes` and the C6-7b `OfQ` equalities;
+    - `redCurveK R C = redCurve R.p C` and `redBasisK`, from `redRatK_ofRealizes`;
+    - **`redIdealK R = redIdeal R.p`** (and the same at infinity). `⊇`: `ℤ`-coefficients are `R`-integral, and
+      `resKbar` agrees with the cast. `⊆`: C5c's clearing lemma (`RedS5:175`) writes an `IntK` vector as `M⁻¹·c`
+      with `p ∤ M`; `M` is a constant, so it does not change `Place.val`, and it reduces to a unit;
+    - the transport of the two instance binders along `redCurveK R C = redCurve R.p C`.
+
+    This bridge is also the **semantic check of D-C67c-1**: at `K = ℚ` the `S[x]`-lattice gives exactly C5c's signed
+    `ℤ[x]` reduction.
+- **Pins** (trust base, for sign-off at the build, as at C6-7b):
+  - `torsion_iff_red_C_K` verbatim, with `type_of%` `rfl` and `#same_binders`;
+  - body pins on the 12 definitions of §24.2;
+  - P3 as `type_of%` `rfl` and `#same_binders` against the pinned `torsion_iff_red_C` (no text copy, the lesson of
+    `940b6027`);
+  - perturbations: `redIdealK` without `IntK`; `redDivK` with `redPlace`'s chart condition dropped; the headline
+    with `hred` at `N = 1`, without `goodRedCK`, and with `D`'s degree unrestricted; and P3 compared with
+    `torsion_iff_red_C_K` at ℚ, which must fail.
+
+### 24.4 Pre-sign-off checklist
+
+- **Item 1, rule 9c.**
+
+  | input | kind | how it is checked |
+  |---|---|---|
+  | `C`, `B`, `Bi`, `mc`, `mci`, `δ` | problem data | computed upstream (C1's producer over `K`); `checkAccept` |
+  | `R`, `σ` | witnesses | `R.Realizes σ`; `goodRedCK` |
+  | `xA`, `a`, `vA`, `ε`, `θ`, `θO`, `η`, `Lg` | witnesses | `checkPtAK`, `IsPlaceAK`, `checkTubeK`, `checkSepK`, `hθO`, `leftInvPK`, as in `ckPrime_K` |
+  | `D`, `N` | sub-problem | `D` is C6c's (the divisor of the integrand's candidate); `hdeg`, `hN` |
+  | `redCurveK`, `redDivK` | computed | from `C`, `B`, `Bi`, `D` and `R` (§24.2); nothing is supplied |
+
+- **Item 2, degenerate settings.** These become machine-checked lemmas in `Test/`, at the build:
+  - **`K = ℚ`:** P3 itself, and `redCurveK (Rp p) C = redCurve p C`.
+  - **A junk prime** with `isInt ≡ false`: `redCurveK = default`, `redIdealK = ⊥` (no vector, not even `0`,
+    passes `IntK`), and `goodRedCK = false` (C6-7a). It cannot `Realize` any `σ`, because `isInt 1` must hold.
+  - **A junk prime** with `isInt ≡ true`: excluded by `hR`, since `‖σ (1/p)‖ = p > 1`.
+  - **`IntK` rejects** the vector with coefficient `1/p` at `Rp p`.
+  - **Degenerate sizes and trivial witnesses:** as `ckPrime_K` (C6-7b probes 3, 6 and 7, run against the same
+    checks). `D = 0` makes both sides true (`k = 1`, `φ = 1`), which is honest. `N = 0` is excluded by `hN`.
+- **Item 3, honest inputs.** C6-7b's probes 1, 2 and 4 (certificates over `ℚ(√2)` that pass) carry over. At the
+  build, a `#guard` checks that `redCK R Cc` is `some` at the service primes used there.
+- **Item 4.** Every stage below has a stated lemma. The definitions and statements are in the draft.
+- **Item 5, path coverage.** `torsion_iff_red_C_K` is consumed by C6c, which discharges `hred` over `K̄` through C6-7d
+  and C6-7e. The end-to-end test is C6c's, as at C5c.
+- **Item 6.** No stand-ins.
+- **Item 7.** There is no failure exit, since the headline is an iff. There is no failure-site table, as at
+  C6-7a/b.
+- **Item 8, mutation table.** Not proposed, as at C6-7a/b. The body pins catch any change of text. P3's bridge
+  checks the meaning of the one definition that departs from a copy (D-C67c-1) against C5c's signed definition.
+
+### 24.5 Build plan, estimate and checkpoints
+
+The copies go in `Risch/GC/C6/C5c/`, namespace `Risch.GC.C5c.OverK`, beside C5c, as at C6-7b (known debt 52
+extended). The 17 generic modules are imported, not copied.
+
+| checkpoint | modules | ℚ-typed lines |
+|---|---|---|
+| **c-1** foundations | `S` is a DVR, plus the facts of §24.1's first rows (new); `Defs`; `RedLattice`, `RedLat`, `RedRank`, `RedHomK`, `RedBasic`, `RedIntegral`, `RedInst`, `RedCompat`, `RedA` | about 1,750 |
+| **c-2** S5–S10 | `RedS5`, `RedS5c`, `RedS5d`, `RedS5thm`, `RedS6`–`RedS8`, `RedS9a`–`RedS9c`, `RedS10`, `RedIneq`, `RedInf` | about 3,560 |
+| **c-3** L4-C to L7 | `BranchA`–`BranchC`, `NonWeier*`, `Consts`, `Genus0`, `LeftInv`, `RedL4C`–`RedL4C3`, `RedL5`, `RedL7`, `RedTors`, `Torsion`; then P3 | about 1,680 |
+
+- **Estimate: 7,000–8,500 lines**, within §23.5's 7,000–9,000.
+  - The base is 6,989 lines at factor about 1.0 (C6-7a 1.0, C6-7b 0.96).
+  - Added: `S` is a DVR, plus the ring-map uniqueness, 200–400 lines; the `S`-content arguments, 0–150; P3's
+    bridges, 250–450.
+  - Removed: the ℚ-only bridge (`ZqPID`, `σ_eq_cast`, `zqToZp`), about 150; the clearing steps, 100–250.
+- **Stop rule 11,700**, that is 1.3 × 9,000, the same rule as C6-7b's.
+- **Factor reports.** At each checkpoint I report the ported lines ÷ the checkpoint's ℚ-typed lines, and **I report
+  early if the factor at any checkpoint passes 1.3**, as the lead asked.
+- **The main risk** is c-2's `RedS9a`–`RedS9c` (lying-over and Gauss's lemma, 1,049 lines, the densest `Zq` use: 144
+  of the 235). If the factor goes past 1.3 anywhere, it will be there.
+
+### 24.6 Decisions for sign-off
+
+- **D-C67c-1.** The `S[x]`-lattice in `redIdealK`/`redIdealInfK` (`IntK`), in place of the `ℤ[x]`-lattice
+  (§24.1). P3's bridge checks it against C5c-D4 at ℚ.
+- **D-C67c-2.** Copies beside C5c in `Risch/GC/C6/C5c/`, with the 17 generic modules reused. Known debt 52 is
+  extended to C5c.
+- **D-C67c-3.** The proofs use `S` as `RedData.ofPrime R hR`'s subring. The definitions use only `R.isInt` and
+  `R.res`.
+- **D-C67c-4.** The estimate is 7,000–8,500, the stop rule 11,700, with checkpoints c-1, c-2 and c-3 and a factor
+  report at each.
+- **The statements and pins** of §24.2–§24.3.
