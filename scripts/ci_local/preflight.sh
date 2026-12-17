@@ -40,6 +40,11 @@
 #     tree, and untracked files). When that cannot be determined (no git, no origin/main), it runs anyway.
 #     RISCH_PREFLIGHT_CHANGED (a file listing changed paths, one per line) replaces the git query (self-test
 #     only).
+#   - free disk space (signed off by the lead, 2026-12-16, after the disk reached 96 %): the
+#     filesystems of this checkout and of ~/scratch (worktrees, build copies, gate runs) must each have at
+#     least RISCH_PREFLIGHT_MIN_FREE_GIB GiB free (default 100), read with `df -Pk`. An unreadable or
+#     non-numeric value fails the check. RISCH_PREFLIGHT_AVAIL_KIB replaces df's answer and
+#     RISCH_PREFLIGHT_SCRATCH the scratch path (self-test only).
 #
 # Runs every check even after a failure; exits 1 if any failed, 0 if all passed, 2 on a usage or
 # setup error. Self-test: scripts/test_preflight.sh.
@@ -75,6 +80,24 @@ check "no implemented_by/extern" python3 scripts/check_no_implemented_by.py
 check "T8 binder scan scope" python3 scripts/check_t8_scope.py
 check "user-level hook" python3 scripts/hooks/install_user_hook.py --check \
   ${RISCH_HOOK_HOME:+--home "$RISCH_HOOK_HOME"} ${RISCH_HOOK_REF:+--ref-file "$RISCH_HOOK_REF"}
+
+# free disk space on the checkout's and ~/scratch's filesystems
+disk_ok() {
+  local min=${RISCH_PREFLIGHT_MIN_FREE_GIB:-100} p kib
+  case "$min" in ''|*[!0-9]*) echo "preflight: RISCH_PREFLIGHT_MIN_FREE_GIB is not a number: '$min'"; return 1;; esac
+  for p in "$PWD" "${RISCH_PREFLIGHT_SCRATCH:-$HOME/scratch}"; do
+    [ -e "$p" ] || continue
+    if [ -n "${RISCH_PREFLIGHT_AVAIL_KIB:-}" ]; then kib=$RISCH_PREFLIGHT_AVAIL_KIB
+    else kib=$(df -Pk "$p" 2>/dev/null | awk 'NR == 2 {print $4}')
+    fi
+    case "$kib" in ''|*[!0-9]*) echo "preflight: cannot read the free space of $p: '$kib'"; return 1;; esac
+    echo "preflight: $p: $((kib / 1048576)) GiB free (minimum $min GiB)"
+    if [ "$kib" -lt $((min * 1048576)) ]; then
+      echo "preflight: $p is below the minimum: free disk space before the gate"; return 1
+    fi
+  done
+}
+check "disk space" disk_ok
 
 # test_docs_only.sh when scripts/ changed (or when the changes cannot be determined)
 if [ -n "${RISCH_PREFLIGHT_CHANGED:-}" ]; then

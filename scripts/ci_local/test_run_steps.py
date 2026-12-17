@@ -223,6 +223,37 @@ def main():
         check(got == hdr + "B\ttimed\tok\t0\t9.0\t1\nA\tparallel\tok\t0\t5.0\t1\n", f"merge_test_logs: {got!r}")
     finally:
         os.chdir(cwd)
+    # live progress lines (lead, 2026-12-16): a step's `progress: ` lines reach stdout while it runs, before its
+    # output block; other lines (including one that only contains "progress:") do not
+    import io
+    class Clock(io.StringIO):
+        def __init__(self):
+            super().__init__(); self.at = []
+        def write(self, t):
+            self.at.append((time.monotonic(), t)); return super().write(t)
+    pd = work / "progress"
+    (pd / "steps").mkdir(parents=True)
+    r = run_steps.Runner(pd, [], echo=True)
+    saved, sys.stdout = sys.stdout, Clock()
+    try:
+        r.run(1, "progress step", "echo 'progress: one'; echo 'noise'; echo 'x progress: not me'; sleep 3; "
+                                  "echo 'progress: two'", "L2")
+        cap = sys.stdout
+    finally:
+        sys.stdout = saved
+    t_one = [t for t, x in cap.at if x == "== [1] progress: one\n"]
+    t_block = [t for t, x in cap.at if ": output\n" in x]
+    check(len(t_one) == 1 and len(t_block) == 1 and t_block[0] - t_one[0] > 2,
+          f"progress: 'one' not echoed live before the block: {cap.at!r}")
+    check(any(x == "== [1] progress: two\n" for _, x in cap.at), "progress: the last line 'two' not echoed")
+    check(not any(x.startswith("== [1] noise") or x.startswith("== [1] x progress") for _, x in cap.at),
+          f"progress: a non-progress line echoed: {cap.at!r}")
+    os.environ["CI_LOCAL_LEAN_DECISION"], os.environ["CI_LOCAL_LEAN_WHY"] = "run", "progress test"
+    wf = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text())
+    kern = [sc for name, sc, _ in run_steps.plan(wf) if name == run_steps.KERNEL_NAME]
+    check(len(kern) == 1 and isinstance(kern[0], str) and "run_tests.py --only Test/Kernel/*.lean" in kern[0]
+          and "--progress" in kern[0], f"the kernel step does not run run_tests.py with --progress: {kern!r}")
+
     if fails:
         print("run_steps self-test FAILED:")
         print("\n".join("  " + f for f in fails))
@@ -234,7 +265,7 @@ def main():
           "lanes: skip skips exactly the 2 Test files phases and the kernel examples, run none, "
           "a bad or missing decision refused; scheduler: "
           "all-pass ordering and concurrency, a failing L2 step, a failing S1 step, a forged "
-          "steps.tsv; build directory: changed_files, a rewrite during S2 fails routecheck, an "
+          "steps.tsv; live progress lines (echoed while the step runs, others not); build directory: changed_files, a rewrite during S2 fails routecheck, an "
           "added file does not, skipped routecheck not checked; merge_test_logs)")
     return 0
 
