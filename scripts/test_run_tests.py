@@ -91,6 +91,13 @@ def main():
     expect("positive: a declaration named classNZ_error and 'error' in output, lean exit 0", [says],
            0, [r"tests fail=0"])
     expect("negative: false #guard is FAIL and ERR", [bad], 1, [r"FAIL .*Bad\.lean", r"ERR .*Bad\.lean"])
+    # --progress (lead, 2026-12-16): a start and a done line per file, with the result; none without it
+    expect("--progress: start and done for each file, the result on done", [g1, bad], 1,
+           [r"progress: start .*Good1\.lean at \d\d:\d\d:\d\dZ", r"progress: done  .*Good1\.lean at .*: ok ",
+            r"progress: start .*Bad\.lean", r"progress: done  .*Bad\.lean at .*exit 1\)"], ["--progress"])
+    rc, out = run([g1])
+    if "progress:" in out:
+        fails.append(f"without --progress: progress lines printed\n{out[-800:]}")
     terr = write("TypeError.lean", TYPE_ERROR)
     expect("negative: a type error is FAIL and ERR", [terr], 1,
            [r"FAIL .*TypeError\.lean", r"ERR .*TypeError\.lean"])
@@ -301,7 +308,7 @@ def main():
         print("run_tests.py self-test FAILED:")
         print("\n".join("  " + f for f in fails))
         return 1
-    print(f"run_tests.py self-test passed (5 positive and 8 negative run controls; 6 diagnose cases; --phase: 2 "
+    print(f"run_tests.py self-test passed (5 positive and 8 negative run controls; --progress on and off; 6 diagnose cases; --phase: 2 "
           f"positive and 3 negative; select_files, "
           f"{len(cases)} auto_jobs cases, the default cap (8 jobs at 90 GiB, 7 at 1 MB more; no override below it), sys_reserve_mb, the GitHub multiplier (3 runs), "
           f"the default limit (4 runs), order_parallel, missing_entries, the ci.yml step)")

@@ -379,6 +379,15 @@ def piText (cs0 : String) : String :=
     s!"({num}/{d})"
   | _ => s!"({cs})·π"
 
+/-- U4: a trig answer's text in input syntax, when it has one: the ASCII form parses back, and it uses only
+functions the input accepts (no `floor`, `arctan`, `|…|` or root sums). -/
+def trigAscii (d : String) : Option String :=
+  let a := Display.asciiText d
+  if ["floor", "arctan", "|", "Σ", "sum"].any (fun w => (a.splitOn w).length > 1) then none
+  else match Risch.Tool.parse a with
+    | .ok _ => some a
+    | .error _ => none
+
 /-- **U4: a trigonometric input** through the library's trig route (`routeTrig3`, no producers). The answer on a
 rational `e_t` whose real form is certified on the whole line is printed as `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`
 (`trig_floor`). -/
@@ -491,6 +500,7 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
             { base with
               verdict := "integral"
               display := some (substVar H tanT ++ (perTxt.map (" " ++ ·)).getD "")
+              asciiForm := trigAscii (substVar H tanT ++ (perTxt.map (" " ++ ·)).getD "")
               checked := true
               holds := s!"Holds for every real {v}."
               -- the ⌊…⌋ note only when the printed formula has that term (none after a collapse to a linear term)
@@ -514,6 +524,7 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
             { base with
               verdict := "integral"
               display := some disp
+              asciiForm := trigAscii disp
               checked := false
               holds := s!"Holds on each interval where tan({half}), the integrand and the formula are defined " ++
                 "(C may differ on each)."
@@ -641,7 +652,13 @@ def Outcome.toJson (o : Outcome) : Json :=
     | some a => [("antiderivative", Json.mkObj [("text", Json.str (o.display.getD a)), ("checked_form", Json.str a),
         ("rechecked", Json.bool o.checked),
         ("witness_point", match o.sample with | some q => Json.str (toString q) | none => Json.null)])]
-    | none => []
+    | none =>
+      -- an answer printed with no separate checked form (U4's trig answers): the printed text; `checked_form`
+      -- is null and `rechecked` says whether the printed form is the proved one
+      match o.verdict, o.display with
+      | "integral", some d => [("antiderivative", Json.mkObj [("text", Json.str d), ("checked_form", Json.null),
+          ("rechecked", Json.bool o.checked), ("witness_point", Json.null)])]
+      | _, _ => []
   let rd := (o.main.map fun r => readingJson r true).toList ++ o.also.map (readingJson · false)
   Json.mkObj ([("schema", Json.num 2), ("tool", Json.str s!"certirisch {BuildInfo.version}"), ("input", Json.str o.input)] ++
     optStr "read_as" (o.readAs.map (withClauses · o.readNotes)) ++ optStr "parsed" o.exact ++ [("variable", Json.str o.var)] ++ optStr "variable_hint" o.varHint ++
