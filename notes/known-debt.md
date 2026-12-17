@@ -1259,3 +1259,15 @@ entry.
   definitions as wrappers, the ℚ lemmas as instances, e.g. at C6-7a's `RedData.ofQ`), with the existing pins checked
   by `rfl`.
 - **Found by:** the lead, at the C6b design's sign-off (2026-12-16).
+
+## 53. Sq-E′/Sq-RE (and Hyp's A6e-E′/RE) assume the radicands nonzero on `J`, which `e`'s real conditions already imply
+
+- **What:** a radical node `exp(c·log a)` has the condition `logArg a`, whose real reading is `0 < realValAt t a`. So
+  `e`'s real conditions on `J` force every radicand positive there. The headlines still take the hypothesis `hP`
+  (every `lvlFn Pᵢ` analytic and nonzero on `J`) separately.
+- **Where:** ADR 0069 §29.6 correction 2: `sq_e_along`, `sq_e_formB`, `sq_e_formRe` (`Risch/Analytic/SqAlong.lean`), and
+  Hyp's six A6e-E′/RE headlines (`Risch/Analytic/HypAlong.lean`).
+- **Why it is debt:** a redundant hypothesis the caller must discharge by hand. The statements are true either way.
+- **Suggested fix:** a lemma linking `toLvl0` of a radicand to `realValAt` (`lvlFn (toLvl0 a) t = realValAt t a` where
+  defined), then derive `hP` from `hcond` and drop it from the headlines.
+- **Found by:** the sq design (ADR 0069 §29.6); recorded at the lead's sign-off (2026-12-17).

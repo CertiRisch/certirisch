@@ -3862,3 +3862,26 @@ I stop and report (29.5).
 1. The definitions of 29.2, the statements of 29.3, the controls of 29.4 and the probes of 29.5.
 2. The three corrections of 29.6. Especially 2: keep `hP` (redundant, as Hyp), not derive it from `hcond`.
 3. The stop rule 2,300 (29.9).
+
+### 29.11 Sign-off (lead, 2026-12-17, verbatim)
+
+> Signed off: ADR 0069 §29 (70d77988). §29.2 definitions, §29.3
+> statements (with certificate checks as hypotheses, provided the route
+> headline links routeExpr6's answer to those checks), §29.4 controls,
+> §29.5 probes, and the 2,300-line combined stop rule.
+>
+> §29.6 corrections accepted: (1) the clopen argument replaces the 2^k
+> cases; (2) keep the redundant nonzero-radicand hypothesis, and record
+> it as known debt to drop once the link from the real conditions exists;
+> (3) the k = 1 probe through the two entry points directly.
+>
+> Condition: if the path test's checks exceed the kernel budget and you
+> use a recorded stand-in, label it clearly in the test and ADR, don't
+> count it as kernel evidence, and tell me in the build report. Also stop
+> and report if A6e-2's side of the k = 1 probe passes ~250 lines, as you
+> proposed. Build it.
+
+- **The link to `routeExpr6`'s answer:** Sq-RE and Sq-Re take `hr : routeExpr6 … = .base (.base (.base (.base (.sq p hp
+  s (.integral c hc)))))`. The checks `hc` are the field of the answer itself, so the headline's checks are exactly the
+  ones the router's answer carries.
+- **Correction 2** is recorded as known debt 53 (`notes/known-debt.md`).
