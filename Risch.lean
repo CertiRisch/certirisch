@@ -883,6 +883,16 @@ import Risch.GC.C6.C5c.RedS10
 import Risch.GC.C6.C5c.RedA
 import Risch.GC.C6.C5c.RedLat
 import Risch.GC.C6.C5c.RedHomK
+import Risch.GC.C6.C5c.RedS9a
+import Risch.GC.C6.C5c.RedS9b
+import Risch.GC.C6.C5c.RedS9c
+import Risch.GC.C6.C5c.RedL5
+import Risch.GC.C6.C5c.RedL7
+import Risch.GC.C6.C5c.RedTors
+import Risch.GC.C6.C5c.RedL4C
+import Risch.GC.C6.C5c.RedL4C2
+import Risch.GC.C6.C5c.RedL4C3
+import Risch.GC.C6.C5c.Torsion
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
