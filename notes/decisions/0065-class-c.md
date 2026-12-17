@@ -6791,3 +6791,88 @@ lies inside the ideal of `P′`'s reduction over `x = −ξ`.
 - It inserts `include hR in` where a proof uses `hR` but the statement does not.
 - The script changed during the build, so re-porting an early module does not reproduce it byte for byte. The
   committed `.lean` files are authoritative, and each was compiled as committed.
+
+### 24.10 Checkpoint c-3 built (2026-12-17): `torsion_iff_red_C_K` and P3 proved; factor 1.00
+
+**Commits:** `d53648d5` (c-3 modules and the headline), then the P3 and test commit.
+
+**c-3: 1,905 lines against 1,906, a factor of 1.00.** The modules are `RedS9a`–`RedS9c`, `RedL5`, `RedL7`, `RedTors`,
+`RedL4C`–`RedL4C3` and `Torsion`.
+
+**C6-7c in total: 6,232 library lines in 33 modules, a factor of 1.02 on the 6,135-line port base.** This includes the
+new `SDVR` (183 lines) and the P3 bridge `OfQ` (283 lines). It is below §24.5's 7,300–8,500, because the L8 modules are
+not needed (§24.8), and far below the stop rule of 11,700.
+
+**The headline.**
+- `Risch.GC.C5c.OverK.torsion_iff_red_C_K` is proved.
+- Its type is the signed draft's: `example : type_of% @torsion_iff_red_C_K_draft = type_of% @torsion_iff_red_C_K :=
+  rfl` passes, with the frozen draft's statement (`6a62c70c…`) compiled beside the library.
+- It uses C6-7b's `ckPrime_K`.
+
+**Departures in c-3 (the lying-over chain).**
+- **Gauss's lemma over `S`, by reduction (`gauss_IntP`).** C5c used `ℤ`'s `IsPrimitive` and
+  `dvd_of_fraction_map_dvd_fraction_map`. Over `S` it is shown directly:
+  - if `f` is `R`-integral with nonzero reduction, `g = f·h` is `R`-integral and `h` is not;
+  - then scaling by `p^(−v)` (`v` the valuation of `h`'s largest coefficient) makes both sides integral;
+  - the left side then reduces to 0 and the right side to a product of nonzero polynomials over `K̄`.
+
+  No GCD structure on `S` is needed.
+- **"Primitive" is `IntP ∧ redK ≠ 0` throughout.** This holds for `exists_prim_gen` (c-1's `exists_unit_content`),
+  `under_le_qX`, `isUnit_lc_of_X_mem` (now concluding `R.res lc ≠ 0`) and `lc_unit_of_affine`.
+- **`RedS9c`'s monic generator** is `lc(f)⁻¹·f`, with `f` lifted to `S[x]` (`lift_of_IntP`); `inv_mem_Zq` is
+  RedData's `inv_mem`.
+- **The `σ`-bridges of `RedS9b`, `RedTors` and `RedL4C2`** (`σ_eq_cast`, `norm_le_one_iff_Zq`, `zqToZp`) become
+  `SDVR`'s `mem_ZS` and `res_eq_σS`.
+
+**P3 (`Risch.GC.C5c.torsion_iff_red_C_ofK`, `Risch/GC/C6/C5c/OfQ.lean`).**
+- Its statement is `torsion_iff_red_C`'s text, and `type_of% … = type_of% torsion_iff_red_C` passes by `rfl`.
+- The proof is `torsion_iff_red_C_K` at `K = ℚ`, through these steps:
+  - `goodRedCK_ofRealizes` and `IsPlaceA → IsPlaceAK`, as in P2;
+  - `redCurveK R C = redCurve R.p C` and `redBasisK R B = redBasis R.p B` (`redCK_ofRealizes`, from C6-7b's
+    `redRatK_ofRealizes`);
+  - **`redIdealK_eq_Z` and `redIdealInfK_eq_Z`.** At `K = ℚ`, on the same reduced curve, the `S[x]`-lattice ideals
+    equal C5c's `ℤ[x]`-lattice ideals:
+    - `⊇`: integer vectors are `R`-integral;
+    - `⊆`: an `R`-integral vector times an integer `M` prime to `p` is an integer vector (C5c's `exists_int_scale`),
+      `M` does not change `Place.val`, and it reduces to a unit.
+
+    So `redDivK = redDivZ`, where `redDivZ` is C5c-D4 with the reduced curve and bases as parameters, and C5c's
+    `redDiv` is `redDivZ` by `rfl`;
+  - `hred_transport` moves `hred` along these equalities (every instance argument is a proposition).
+
+**The §24.7 adversarial test** (`Test/Adr65C67c.lean`).
+- **Membership half (c-1).** `x − ξ ∈ redIdealK` at a place over `x = √2`.
+- **Non-membership half (c-3), the norm reading against the place reading.** The lead asked for a concrete vector
+  whose two reductions differ:
+  - `intPoly_vanish_dvd`: every `f ∈ ℤ[x]` vanishing at `√2` is a multiple of `x² − 2`.
+  - `adv_norm_reading`: so every generator `(f, 0)` of the `ℤ[x]`-reading reduces to a polynomial vanishing at `x = −ξ`.
+  - `adv_norm_vector`: the concrete vector `(x² − 2, 0)` lies in the `ℤ[x]`-lattice, vanishes at `x = √2`, and
+    reduces to `(x − ξ)(x + ξ)`.
+  - `adv_place_reading`: the place reading's `x − ξ` is nonzero at `−ξ` for `p ≠ 2`.
+- **Limit, stated plainly.**
+  - The non-membership is proved for the generators `(f, 0)`, for every accepted basis `B`.
+  - The full statement `x − ξ ∉` the `ℤ[x]`-lattice's ideal needs `B` to be defined over `ℚ`, so that a vanishing
+    integer vector is Galois-stable. That holds for the producer's certificate for `Cc`, but proving it would
+    evaluate the producer in the kernel (ℚ arithmetic, so gcds).
+- **Negative control.** `~/scratch/adr65/c67c/negctl/NegCtl2.lean` asserts the place reading at `ξ` in place of
+  `−ξ`. It fails (1 error).
+
+**Checks.**
+- All modules build; no `sorry`; `check_imports` passes.
+- `#print axioms` gives only `propext`, `Classical.choice` and `Quot.sound` for `torsion_iff_red_C_K`,
+  `torsion_iff_red_C_ofK`, `redIdealK_eq_Z`, `redIdealInfK_eq_Z`, `gauss_IntP`, `lc_unit_of_affine` and
+  `torsion_of_L4`.
+- Lemma-map rows RISCH-0065-62 (`torsion_iff_red_C_K`) and RISCH-0065-63 (P3) added; the text-only check passes.
+
+**Trust base, for sign-off** (`Test/Adr65Statements.lean`, section `C6c`, and `scripts/test_adr65_statements.py`).
+- **The pins**, as §24.3 specified:
+  - `torsion_iff_red_C_K` in the signed draft's text, with `type_of%` `rfl` and `#same_binders`;
+  - body pins on the 12 definitions of §24.2;
+  - P3 as `type_of%` `rfl` and `#same_binders` against the pinned `torsion_iff_red_C`.
+- **Six new perturbations:**
+  - `redIdealK` without `IntK`;
+  - `redPlaceK` with the chart condition dropped;
+  - the headline with `hred` at `N = 1`;
+  - the headline without `goodRedCK`;
+  - the headline with `D`'s degree unrestricted;
+  - P3 compared with `torsion_iff_red_C_K` at ℚ, which must fail.
