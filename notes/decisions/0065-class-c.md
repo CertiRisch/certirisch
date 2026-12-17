@@ -6040,3 +6040,97 @@ rule: +30% per sub-stage, as for every stage.
 - **The ℚ reproofs are pinned:** `ckPrime` and `torsion_iff_red_C` as instances of their `K`-versions, with their
   existing pins unchanged, and a statement check that the instance and the pin agree.
 - **D-C6-4** is to be re-confirmed after C6-7a.
+
+## 22. C6-7a: C5a over a number field (design v1, 2026-12-16, for the lead's sign-off)
+
+**Scope.** C5a's D1–D4 and S1–S3 (§17) with `ℚ` and the prime `p` replaced by a field `K` and a degree-one prime
+`R : DegOnePrime K` (K0's interface, ADR 0057):
+- integrality is `R.isInt` and the reduction is `R.res`;
+- their meaning comes from `R.Realizes σ` (`σ : K →+* ℚ_p`);
+- the prime search runs over a `DegOnePrimeSystem K`.
+
+C5a's ℚ definitions and statements are unchanged. A new statement, S4, shows that the `K`-definition at K0's `Rp q`
+*is* C5a's `goodRedC q`, so the C5a pins stand. C6-7a is also the calibration stage of D-C6-4: its measured size
+against C5a's 1,579 lines gives the port factor for C6-7b and C6-7c.
+
+**Draft.** `~/scratch/adr65/c67a/draft-v1-frozen/Draft.lean` (sha256 `429fbbcb…`). It elaborates against
+`adr65-c6-design` with `sorry` in the four proofs only. The checks are in `Checks.lean` there (sha256 `065dd304…`).
+
+### 22.1 Definitions (new; for sign-off, to be body-pinned at the build)
+
+- **C6-7a-D1** `redRatK R r := if R.isInt r then some (R.res r) else none`. From it, `redPK`, `redLK`, `redMK`,
+  `redM3K`, `redCK`, `redBK` and `redMCK` take C5a's shapes verbatim, with `redRat q` replaced by `redRatK R`.
+- **C6-7a-D2** `goodRedCK R C B mc Bi mci δ`: the reduced data exist and pass `checkAccept` over `ZMod R.p` (C5a-D2's
+  shape).
+- **C6-7a-D3** `goodAt D m … b`: at the service's `b`-th prime `D.find b m`, `p ≠ 2` and `goodRedCK`. This replaces
+  C5a-D3 `badBound`, which has no `K`-analogue: over `K` there is no `num`/`den` bound, and `cofinite` gives only
+  existence.
+- **C6-7a-D4** `primeSearchCK D m … fuel`: the least index `b < fuel` with `goodAt` (C5a's `searchFrom`).
+
+### 22.2 Statements (internal; not pinned)
+
+- **C6-7a-S1** (C5a-S1 over `K`).
+  - **Statement.** Given `R.Realizes σ` and `checkAccept` over `K`, if every datum is `R`-integral (`AllInt`) and
+    G1's nonvanishing list has unit leading coefficients at `R`, then `goodRedCK R … = true`.
+  - G1's list is the denominators, `det(num)`, `lc(c.p)`, `w` for both certificates, and the nonzero `lowᵢ`'s
+    leading coefficients.
+  - **Route.** C5a's `checkAccept_red`, with `rc` replaced by the ring hom `R.res` on the `R`-integral subring
+    (`Realizes`). The units' inverses are integral (`‖σ a‖ = 1`).
+- **C6-7a-S2** (C5a-S2 over `K`).
+  - **Statement.** `∃ b₀, ∀ b ≥ b₀, goodAt D m … b`.
+  - **Route.** `cofinite` on the finitely many nonzero data and units, together with S1 and the service's `gt`
+    (`p > 2` eventually).
+- **C6-7a-S3** (C5a-S3 over `K`).
+  - **Statement.** The search is sound (a returned `b` has `goodAt`), and it is total for enough fuel: `∃ fuel b, … = some b`.
+  - **Route.** S2 and `searchFrom_spec`.
+- **C6-7a-S4** (the ℚ instance).
+  - **Statement.** `goodRedCK (Rp q) … = goodRedC q …`.
+  - **Route.** `redRatK (Rp q) = redRat q`, since `Rp q`'s `isInt` is `den % q ≠ 0` and its `res` is `ratRes q`.
+    Then pointwise through the shapes.
+
+### 22.3 Checks run on the design (machine-checked, `Checks.lean`, 5.7 s)
+
+The checks run on C1's certificate for `Ce1` (§11's test curve).
+
+| # | check | what it shows | result |
+|---|---|---|---|
+| 1 | `goodRedCK (Rp q)` = `goodRedC q` at `q` = 3, 5, 7, 11 | S4 on real data | pass |
+| 2 | `goodRedC` true at some of these `q` | S4's comparison is not vacuous (good case) | pass |
+| 3 | `goodRedC` false at some of these `q` | the same (bad case) | pass |
+| 4 | a junk prime (`isInt` accepts everything, `res ≡ 1`): `goodRedCK` is false | **standing probe, trivial witness.** S1's integrality and unit hypotheses hold for it, but its reduction fails. S1 needs `Realizes` | pass |
+
+Negative control: flipping check 4 makes the file fail.
+
+### 22.4 Pre-sign-off checklist
+
+- **Item 1, rule 9c.**
+  - `C`, `B`, `mc`, `Bi`, `mci` and `δ` are C1's checked witnesses.
+  - `R` and the service `D` are checked through `Realizes` and the service's fields.
+  - `b` and `fuel` are search indices.
+  - The reduced data are computed. Nothing is supplied.
+- **Item 2, degenerate settings, with the two standing probes.**
+  - **Sizes.**
+    - `n < 2` is rejected by `checkAccept`.
+    - `fuel = 0` gives `none`; S3 is stated with `∃ fuel`.
+    - `m = 0` is allowed: the service's `cong` asks nothing at `n = 0`.
+    - Empty `δ` is rejected by `checkAccept`.
+  - **Trivial witnesses.**
+    - A junk prime is check 4.
+    - A prime whose `isInt` rejects everything makes `redRatK` `none`, so `goodRedCK` is false. S1's hypothesis
+      `AllInt` fails, so S1 is not falsified.
+  - **Characteristic.** `K` has characteristic 0 in S1–S3 (`[CharZero K]`); `ZMod p` has characteristic `p`, as C5a's.
+- **Item 3, honest inputs.** Checks 1–2: on good primes the `K`-definition accepts.
+- **Item 5, path coverage.** C6-7a's consumers are C6-7b and C6-7c (the good prime for CK′ over `K`) and C6c (the
+  search). Over ℚ, S4 hands C5a's existing path over unchanged.
+- **Item 8, mutation table.** Not proposed: `goodRedCK` is a shape copy, and S4's equality check on real data (check 1)
+  catches a mutated copy at the primes tried. A shared-harness spec can be added if the lead wants one.
+
+### 22.5 Decisions for sign-off
+
+- **D-C67a-1.** `K`-generic definitions beside C5a's, not replacing them. C5a's bodies and pins are unchanged; S4
+  ties them together.
+- **D-C67a-2.** No `badBound` over `K`. The search runs over the service's index with fuel, total by `cofinite` (S2/S3).
+  How C6c's run supplies fuel (a bound from the existence proof, or the entry point's fuel argument) is decided in
+  C6c's design.
+- **D-C67a-3.** The estimate stays at 800–1,600 lines, stop rule 2,080. The measured size calibrates C6-7b and C6-7c's
+  estimates before their designs (D-C6-4's re-confirmation).
