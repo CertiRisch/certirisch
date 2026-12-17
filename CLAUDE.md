@@ -267,12 +267,22 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       machine (the wrapper and the script wait on a lock). Start it in the background,
       continue with other work, and read the record at the next natural
       stop point.
-    - **A session does not compile while its own gate waits or runs**
-      (lead, 2026-11-26). `gate_merge.sh` waits under the lock until the
-      host's busy cores, the session's own included, stay below
-      `GATE_QUIET_CORES` (default 4 over 60 s; it starts anyway after
-      `GATE_QUIET_MAX_SECS`, one hour, and the record says so), so a
-      session's own compile delays its gate and then competes with it.
+    - **A session compiles during its own gate only as capped builds**
+      (lead, 2026-12-17; replaces "does not compile", 2026-11-26):
+      `scripts/build_run.sh MB -- lake build …` (MB ≤ 24576), in
+      `rischbuild.slice`. That slice has 8 CPUs and 24 GB for all sessions
+      together, at idle weight, and is the only one allowed swap. Every gate
+      freezes the slice from the end of its build to the container's end
+      (the timing window, markers in `~/scratch/ci-local/timing.d`); a build
+      started inside a window waits for it to end. `gate_merge.sh`'s quiet
+      wait (`GATE_QUIET_CORES`, default 4 over 60 s; it starts anyway after
+      `GATE_QUIET_MAX_SECS`, one hour) leaves the slice out. Capped builds may
+      run whether or not the gate lock is held; anything else (more than one
+      build, corpus, mutation and timing runs) still waits for the lock as
+      below. Start them in the background: one may wait or freeze for most
+      of an hour. Why: the serialized lock idled every session for ~50 min
+      per gate; the gate's own build has no time limit, but every S2 and S3
+      step has one (L2's statement scripts reach 790–900 s of 900).
     - **Merge at milestones**: a group of related stages, or the end of a
       timebox, not after every stage, unless another session is waiting on
       your work. Keep each stage's commits separate on the branch, so a gate
@@ -312,7 +322,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       set the job count: pass the job's own `-j`/`--jobs` (8 at most).
     - **Light jobs may run during a gate** (lead, 2026-12-08). A
       light job is at most 2 Lean processes: a single compile, a short
-      check. Start it with `scripts/heavy_run.sh --light COMMAND [ARG]...`:
+      check; never a `lake build`, which `heavy_run.sh --light` refuses
+      (exit 2), as it refuses `run_negctl.sh` (lead, 2026-12-17, after
+      multi-module builds ran as light jobs and skipped the lock): builds go
+      through `scripts/build_run.sh` or heavy mode.
+      Start it with `scripts/heavy_run.sh --light COMMAND [ARG]...`:
       it runs whether or not the lock is held, at `nice -n 19`, in
       `rischlight.slice`, which holds every session's light jobs together
       to 2 CPUs (`CPUQuota=200%`) at `CPUWeight=idle`. Everything else
@@ -321,7 +335,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       `rischbg.slice` at `CPUWeight=idle`. The gate's container runs in
       `rischgate.slice` at `CPUWeight=10000` (`scripts/ci_local.sh`; the
       record's "CPU priority" line). `scripts/capped.sh` inside either kind
-      of job keeps to its slice. The record's "Busy" leaves out the light
+      of job keeps to its slice. **Swap** (lead, 2026-12-17): none for the
+      gate (`rischgate.slice` and its container), light and heavy jobs
+      (`MemorySwapMax=0` on their slices) and every `capped.sh` scope, so a
+      job fails at its memory cap instead of crawling in swap; only the
+      capped-build slice swaps, so its builds, frozen during a gate's timing
+      window, can be paged out. The record's "Busy" leaves out the light
       slice; its CPU-seconds during the gate are on the record's own "Light
       jobs" line (per sample: `host.tsv` column `light_cores`), so a
       timeout that coincides with a light job can be checked (lead,
@@ -368,6 +387,8 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       only failures are time limits (any timeout, array timing, the 300 s
       certificate budgets), and everything that completed passed, the
       gate may be re-run once on a quiet host; both records are kept. A
+      record whose "Capped builds" line says `FREEZE FAILED` counts as busy
+      (its Busy line says so). A
       correctness failure (a wrong result, a failed check, an error that
       is not a time limit) is never re-run. (Lead, 2026-11-19, after
       record 4f45792f: a busy gate timed out on `Test/Adr35Checks.lean`
@@ -433,9 +454,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       each must FAIL at its intended step (the type error at the build,
       `sorry` at the host self-test `test_preflight.sh`); one failing
       elsewhere is an error, not a pass (lead, 2026-11-11). The container's
-      "Reject sorry and admit" step is the same scan as preflight's, which
-      the host self-test runs first; `test_preflight.sh`'s own `sorry` case
-      covers it, so no real-Lean control reaches that step.
+      "Reject sorry and admit" step is the same scan as preflight's. Since
+      T4 (lead, 2026-12-17) the host self-tests run beside the container,
+      so the `sorry` control fails at both (run_negctl.sh judges by the
+      host row, listed first; 2026-12-17: H1 FAILED at 240 s, the
+      container's scan at 1 s).
 13. **One session per checkout.** Several sessions work on this machine at
     once, and a branch switch in a shared checkout silently redirects
     another session's commits (2026-11-05). So:
@@ -541,7 +564,8 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     `proclimit.py --rss-mb`, or `podman run`/`podman exec` (CI's container).
     `scripts/heavy_run.sh` alone does not count: it sets CPU weight and nice,
     not memory; write `scripts/heavy_run.sh --light scripts/capped.sh 16384
-    -- lake build`. A cap before `bash -c` or a heredoc fed to a shell covers
+    -- lake env lean FILE` for one file, and `scripts/build_run.sh 16384 --
+    lake build` for a build (`build_run.sh` caps memory itself). A cap before `bash -c` or a heredoc fed to a shell covers
     the code it runs. Not refused (gaps): bare `lean`, `lake exe`, and
     compiles started from script files.
 19. **Known debt is recorded in `notes/known-debt.md`** (lead, 2026-11-23).
@@ -558,6 +582,19 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
 
     An ADR may also record debt in its own text, but the file is the index:
     each debt an ADR records gets a one-line pointer there.
+    **Entry IDs** (lead, 2026-12-17, after three numbering collisions in
+    a day): a new entry is headed `## YYYY-MM-DD-slug. Title`, the date
+    it is written and a short slug of lowercase letters, digits and single
+    hyphens (e.g. `## 2026-12-17-g0k-repeated-root. …`), and is referred
+    to as "known debt 2026-12-17-g0k-repeated-root". Entries 1–55 keep
+    their numbers; no new numbered entry. `scripts/check_known_debt.py`
+    (pre-flight tier 0, and `docs_only.sh` when a documentation-only
+    change touches the file) refuses any other heading form, a number
+    above 55, and any number or ID that appears twice. The file merges
+    with git's union driver (`.gitattributes`), so two branches' appended
+    entries are both kept; the same driver also keeps both sides of a
+    conflicting edit to one entry, so after a merge read the entries you
+    edited (a doubled heading fails the check).
 20. **Shell pitfalls in check scripts** (lead, 2026-12-12).
     - Never combine `set -o pipefail` with `grep -q` reading a pipeline
       (`cmd | grep -q x`). `grep -q` exits at its first match, `cmd` then

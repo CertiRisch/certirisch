@@ -34,6 +34,15 @@ check "proclimit CLI: hog under 4000 MB (negative control)" 0 0 python3 scripts/
 check "proclimit.lake_build_scope: hog over 200 MB" 1 1 python3 -c "
 import subprocess, sys; sys.path.insert(0, 'scripts'); import proclimit
 sys.exit(subprocess.run(proclimit.lake_build_scope(200) + ['python3', '-c', sys.argv[1], '60']).returncode)" "$HOG"
+# swap (lead, 2026-12-17): none by default (the scope's memory.swap.max is 0); CAPPED_SWAP_MB (only
+# scripts/build_run.sh sets it) gives the scope that much; a malformed value is refused (exit 2)
+SWAPQ='cat "/sys/fs/cgroup$(sed -n "s/^0:://p" /proc/self/cgroup)/memory.swap.max"'
+sw=$(scripts/capped.sh 200 -- sh -c "$SWAPQ" 2>&1)
+[ "$sw" = 0 ] && echo "ok   capped: no swap by default" || { echo "FAIL capped: memory.swap.max '$sw', want 0"; fail=1; }
+sw=$(CAPPED_SWAP_MB=64 scripts/capped.sh 200 -- sh -c "$SWAPQ" 2>&1)
+[ "$sw" = 67108864 ] && echo "ok   capped: CAPPED_SWAP_MB=64 gives 64 MB of swap (control)" || { echo "FAIL capped: memory.swap.max '$sw' with CAPPED_SWAP_MB=64, want 67108864"; fail=1; }
+CAPPED_SWAP_MB=lots scripts/capped.sh 200 -- true 2>/dev/null; rc=$?
+[ "$rc" = 2 ] && echo "ok   capped: malformed CAPPED_SWAP_MB refused" || { echo "FAIL capped: malformed CAPPED_SWAP_MB gave exit $rc, want 2"; fail=1; }
 # no scope left behind in the failed state
 left=$(systemctl --user list-units --state=failed --no-legend 2>/dev/null | grep -c 'run-.*capped\|capped' || true)
 [ "$left" = 0 ] && echo "ok   no failed capped scopes left" || { echo "FAIL $left failed scopes left"; fail=1; }

@@ -31,17 +31,28 @@
 # in 10% of samples): 2 would hold gates for an idle language server or the owner's background
 # work; the failed gate saw a mean of 15.9, and gate 925e743a passed at a mean of 4.8 (Busy: yes).
 # A 60 s window ignores a short compile. One hour bounds the delay a busy afternoon can cause.
-load_busy_cores() {  # WINDOW: busy cores over WINDOW seconds, from /proc/stat
-  local w=$1 a b
+# Capped builds (scripts/build_run.sh, rischbuild.slice; lead, 2026-12-17) are left out: they may run
+# beside a gate and are frozen in its timing window, so they must not hold a gate back. Their CPU
+# (the slice's cpu.stat usage_usec over the same window) is subtracted. RISCH_BUILD_SLICE_DIR:
+# self-tests only.
+load_build_usec() {
+  local d=${RISCH_BUILD_SLICE_DIR:-/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/${RISCH_BUILD_SLICE:-rischbuild.slice}}
+  if [ -r "$d/cpu.stat" ]; then awk '$1 == "usage_usec" { print $2 }' "$d/cpu.stat"; else echo 0; fi
+}
+load_busy_cores() {  # WINDOW: busy cores over WINDOW seconds, from /proc/stat, less capped builds
+  local w=$1 a b ua ub
   a=$(head -1 /proc/stat) || return 1
+  ua=$(load_build_usec)
   sleep "$w" 8>&- 9>&- &
   wait $! || return 1
   b=$(head -1 /proc/stat) || return 1
-  awk -v a="$a" -v b="$b" -v n="$(nproc)" 'BEGIN {
+  ub=$(load_build_usec)
+  awk -v a="$a" -v b="$b" -v n="$(nproc)" -v ua="${ua:-0}" -v ub="${ub:-0}" -v w="$w" 'BEGIN {
     split(a, x, " "); split(b, y, " "); t = 0; i = 0
     for (k = 2; k in y; k++) { d = y[k] - x[k]; t += d; if (k == 5 || k == 6) i += d }
     if (t <= 0 || n !~ /^[0-9]+$/) exit 1
-    printf "%.1f\n", (t - i) / t * n }'
+    c = (t - i) / t * n - (ub > ua ? (ub - ua) / 1e6 / w : 0)
+    printf "%.1f\n", (c < 0 ? 0 : c) }'
 }
 
 load_wait() {
