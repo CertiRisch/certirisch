@@ -5894,3 +5894,130 @@ known debt 51 (D-CG-3 (iii)). The genus-0 corollary and D-CG-2's path are C6's.
 **Size.** 72 library lines and 36 test lines, against an estimate of 150–350 with a stop rule of 455.
 
 **Not yet done:** the gate (the lead decides when). C6's design takes D-CG-2 and the corollary's text.
+
+## 21. C6: the plan, C6-7 first (plan v1, 2026-12-16, for the lead's sign-off; no build)
+
+**Scope of this section.** The lead asked for a plan for C6-7 (number-field base points) first, with three things
+folded in:
+- CG's corollary;
+- D-CG-2's genus-0 path;
+- known debt 51 (CG-5), by route (i), the different.
+
+This is a plan. Each stage below gets its own design, with Lean texts, before it is built.
+
+### 21.1 C6-7 is needed twice, and one port serves both
+
+1. **Base points** (§19.30.3). A usable rational `A` need not exist. The Fermat quartic has only ramified or Weierstrass
+   rational points, and `x⁴ + y⁴ + 1 = 0` has no rational point at all. A base point over a number field `K′` always
+   exists: take a factor of the fibre at a generic `x_A` (L8-C's `R(x_A) ≠ 0`). So CK′ is needed over `K′`.
+2. **Residue fields.** C6-2's residue divisors live on the curve base-changed to the residues' field `Kᵢ` (§15.9). Their
+   torsion question is a question over `Kᵢ`, so CK′ is needed over `Kᵢ` whenever a residue is irrational, whatever
+   the base point.
+
+So C6-7 is **CK′ over a number field `K`** (`K = NF P`, as in ADR 0057), with the base point in an extension
+`K′ = K(α)`. It is one port of C5's reduction chain. The torsion question moves from `K` to `K′` by base change and back
+by norms:
+- if `N·D` is principal over `K′`, then `[K′ : K]·N·D` is principal over `K`;
+- conversely, principal over `K` stays principal over `K′`.
+
+### 21.2 What is already generic, and what is ℚ-specific (measured)
+
+| layer | over | evidence |
+|---|---|---|
+| GC/K (places, divisors, `L(D)`, `PrincipalRel`), C1's `checkAccept` and `checkAccept_map`, `AbsIrr` | any field `K` | ADR 0057 K0, D-C5c-1 |
+| C5c-2 (Riemann, `exists_reducedC_deg`), L4 `eq_dA_of_rank`, CG-1/CG-2, C5c-4's `TubeAt`, `LamG` | any perfect field | C5c-2, C5c-4, CG |
+| degree-one primes of a number field: `DegOnePrimeSystem (NF P)`, `degOnePrimeNF` (`find`, `realizes`, `cofinite`) | `NF P` | `Risch/NumField/ServiceNF.lean` |
+| base change of curves and its irreducibility | `K → L` | ADR 0057 A.10 |
+| **C5a** (`goodRedC`, the reduced certificate) | **ℚ** (`ZMod p` by `Rat` casts) | 1,158 of 1,579 lines in files naming ℚ-specific types |
+| **C5b** (CK′ `ckPrime`: tubes over `ℤ_p⟦t⟧`, `σ : ℚ →+* ℚ_p`) | **ℚ** | 4,060 of 4,793 |
+| **C5c** (`redCurve`, `redDiv`, lattices over `ℤ[x]`, S9, L4-C, L5, L7, C5c-5) | **ℚ** | 6,989 of 10,151 |
+
+These figures are line counts of the whole files that name `Curve ℚ`, `MaxCert ℚ`, `DegOnePrime ℚ` or `ℚ_[p]`. They
+are upper bounds on what the port touches. Many such files mix generic and ℚ-specific lemmas.
+
+**The port's pattern** follows K0 (ADR 0057).
+- Each ℚ definition gets its `K`-version over a degree-one prime `R : DegOnePrime K` with `R.Realizes σ`, `σ : K →+* ℚ_p`.
+  The pieces map as follows:
+  - `ℤ_(p)` becomes `{x | R.isInt x}`;
+  - the `Rat` cast to `ZMod p` becomes `R.res`;
+  - `σ_eq_cast` (any `ℚ →+* ℚ_p` is the cast) is replaced by `Realizes`.
+- The ℚ statements become instances through `degOnePrimeQ`.
+- **The pinned statements (`ckPrime`, `torsion_iff_red_C`) keep their ℚ texts.** They are re-proved as instances, so
+  their pins do not change.
+
+### 21.3 C6-7's sub-stages and estimates
+
+| sub-stage | content | raw lines |
+|---|---|---|
+| C6-7a | C5a over `K`: `goodRedC_K`, the reduced certificate over `𝔽_p = ZMod p` via `R.res`, the reduced curve's instances | 800–1,600 |
+| C6-7b | C5b over `K`: `ckPrime_K` (tubes over `ℤ_p⟦t⟧` through `σ : K →+* ℚ_p`; most of the tube algebra is already generic in the ring) | 2,000–4,500 |
+| C6-7c | C5c over `K`: `redCurve_K`, `redDiv_K` (lattices over the `p`-integral subring of `K`), S5–S10, S9's lying-over at the local ring of `K` at `p`, L4-C, L5, L7: `torsion_iff_red_C_K` | 3,500–7,000 |
+| C6-7d | base change of divisors and places to `K′ ⊇ K`, the norm descent (`N·D` principal over `K′` gives `[K′:K]·N·D` principal over `K`), and the torsion equivalence | 600–1,500 |
+| C6-7e | the base point over `K′`: C5c-5 over `K` (L8-C, L8-P, S11′, S12), the fibre factor at a generic `x_A`, and the prime search's termination over `K′` (`degOnePrimeNF`'s `cofinite`, with `goodRedC_K`, the tube and separator checks, and L8-P) | 1,000–2,200 |
+| **C6-7 total** | | **7,900–16,800** |
+
+**This is far above §15.9's rough 2,000–5,000.** That figure predates C5c, which came in at about 10,000 lines. Stop
+rule: +30% per sub-stage, as for every stage.
+
+**Alternatives considered:**
+- **(α) Tubes at `k` conjugate points over ℚ.**
+  - Keep the curve over ℚ, take a base place `A` of degree `k` whose residue field `K′` has a split prime, and work with
+    the `k` points `σⱼ(A)` over `ℚ_p`.
+  - This is new mathematics: L2 along a degree-`k` place, and L4 with a `dk`-column Taylor matrix.
+  - It does not cover irrational residues (item 2 of §21.1), so the port would still be needed. **Rejected.**
+- **(β) The Witt-vector `ℚ_q`** (ADR 0057's recorded fallback). Not needed, because `degOnePrimeNF` already gives
+  degree-one primes. **Rejected.**
+- **(γ) Answer `unknown`** when no rational base point exists. This was rejected at D-C5c5-2's sign-off (the intended
+  plan is to build C6-7), and it would leave irrational residues open anyway. **Rejected.**
+
+### 21.4 Folded in: CG's corollary, D-CG-2's path, known debt 51
+
+- **D-CG-2 (the genus-0 path), in C6's run.**
+  - When `genusC δ = 0`, skip the order search and the torsion test.
+  - For each residue divisor `Eⱼ` over `Kᵢ`, compute `L(Eⱼ)` and take any nonzero vector (CG-1).
+  - CG-2 makes this complete over any `Kᵢ` (`checkAccept_map` keeps `δ`).
+  - No prime, no base point, and no C6-7 is needed on genus 0.
+- **CG's corollary `integral_of_genus0`**, drafted with C6's run.
+  - **Statement shape.** `SC inp`, `genusMC inp = 0`, and (a nonzero residue, or C4b's system consistent) give
+    `∃ a, integrateMC inp = .integral a ∧ a checks`.
+  - **Proof.** D-CG-2's path with CG-2, and C4b-S3. Narrowed per D-CG-3 (iii).
+- **Known debt 51 (CG-5), route (i), the different.** This becomes stage **C6-9**:
+  - holomorphic at the finite places ⇔ `r ∈ span_{ℚ[x]} wᵢ*` (Stichtenoth 4.37);
+  - `deg div(dx) = 2g − 2`;
+  - CG-5 by a dimension count at genus 0.
+  
+  2,000–4,000 lines (rough). It also gives §10.7 (a)'s basis statement, and a step toward Riemann–Roch.
+  - Nothing else in C6 consumes it. C6's soundness and its completeness for `g ≥ 1` do not need it (C4b-S3 is an iff).
+  - If C6-9 is built before C6's headline is pinned, the corollary drops D-CG-3 (iii)'s narrowing.
+
+### 21.5 C6 as a whole: order and sizes (§15.9's list, redone)
+
+| stage | content (§15.9 item) | lines (rough) |
+|---|---|---|
+| C6a | number-field places and residue divisors (C6-1, C6-2), the computable `taylorC` (C6-8), generic over `K` | 2,900–6,500 |
+| **C6b** | **C6-7** (§21.3) | **7,900–16,800** |
+| C6c | the run `integrateMC`: Hermite (C3), residues (C4), residue-free (C4b), the log part (D-CG-2's path at genus 0; otherwise the order search over `𝔽_q` with §19.15's L9, then `N·D` principal by `L(N·D)` and CG-1, or not torsion by CK′ over `Kᵢ`/`K′`); the semantic links (C6-3, C6-4, C6-6); `completeOn_MC`; the genus-0 corollary | 4,000–8,000 |
+| C6-9 (optional) | known debt 51 by route (i) | 2,000–4,000 |
+| **total** | without C6-9 | **14,800–31,300** |
+
+§7's row for C6 was 12,000–22,000. The increase is C6-7, measured against the built C5.
+
+**Order.**
+1. C6a and C6-7a can start in parallel: C6-7a needs no places.
+2. Then C6-7b, C6-7c, C6-7d and C6-7e.
+3. Then C6c.
+4. C6-9 when the lead decides: before C6c's headline pin, to get the unnarrowed genus-0 corollary, or after it.
+
+### 21.6 Decisions for sign-off
+
+- **D-C6-1.** C6-7 by porting C5's reduction chain to a number field `K` (§21.2's pattern, K0's). The ℚ pins stay
+  unchanged as instances. Alternatives (α), (β) and (γ) are rejected.
+- **D-C6-2.** Base points over `K′ = K(α)`, from a fibre factor at a generic `x_A` (L8-C over `K`). The torsion question
+  moves by base change and norm descent (C6-7d).
+- **D-C6-3.** C6's re-sized estimate and the split C6a, C6b (= C6-7), C6c, C6-9, with stop rules at +30% per sub-stage.
+  Each sub-stage gets its own design with Lean texts and the pre-sign-off checklist, including the two standing
+  probes.
+- **D-C6-4.** C6-9's timing (known debt 51): before C6c's headline pin, or after. **Recommended: after C6b, before C6c's
+  pin**, because the different also serves §10.7 (a) and Riemann–Roch. That is the lead's call.
+- **First design after sign-off:** C6-7a (C5a over `K`), the smallest and least coupled piece, to calibrate the port
+  factor before C6-7b and C6-7c are re-estimated.
