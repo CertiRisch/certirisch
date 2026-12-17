@@ -219,4 +219,83 @@ theorem ctl_bridge_without_src : ¬ ∀ (e : Expr) (p : XYProblem) (_ : toXY e =
   · exact (Real.log_pos (by norm_num : (1 : ℝ) < 2)).ne' h
   · exact zpow_ne_zero _ (Real.exp_ne_zero _) h
 
+/-! ## Probes (§31.6) -/
+
+/-- A radicand identically zero (`y² = 0`), with the nearest parametrization data: refused (`coord(X, Y) = Y = 0`, not
+`t`). -/
+theorem probe_zero_radicand : checkParamK (⟨2, 0, [0, 1], ⟨[], .y⟩, tt⟩ : G0KInput (QF 2)) ⟨tt ^ 2, 0, none⟩ = false := by
+  decide +kernel
+
+/-- A perfect square (`y² = x²`): `X = t`, `Y = t` has degree `1 ≠ n`; `X = t²`, `Y = t²` has `coord(X, Y) = t² ≠ t`.
+Both refused. -/
+theorem probe_square_radicand :
+    checkParamK (⟨2, Lvl.x 0 ^ 2, [0, 1], ⟨[], .y⟩, tt⟩ : G0KInput (QF 2)) ⟨tt, tt, none⟩ = false ∧
+      checkParamK (⟨2, Lvl.x 0 ^ 2, [0, 1], ⟨[], .y⟩, tt⟩ : G0KInput (QF 2)) ⟨tt ^ 2, tt ^ 2, none⟩ = false := by
+  constructor <;> decide +kernel
+
+/-- **Repeated roots.** The nodal cubic `y² = (x − 1)²(x + 1)`: `X = t² − 1`, `Y = t(t² − 2)`, `t = y/(x − 1)`; accepted
+(genus 0), with `∫ y dx = (2/5)t⁵ − (4/3)t³`. -/
+def aN : Lvl 0 := (Lvl.x 0 - 1) ^ 2 * (Lvl.x 0 + 1)
+
+def inpN : G0KInput (QF 2) := ⟨2, aN, [0, 1 / (tt - 1)], ⟨[], .y⟩, tt ^ 3 - 2 * tt⟩
+
+def icN : IntegralCert (QF 2) :=
+  ⟨(show Frac (QF 2) from (cc (⟨2 / 5, 0⟩ : QF 2) * tt ^ 5 - cc (⟨4 / 3, 0⟩ : QF 2) * tt ^ 3)).1, []⟩
+
+def wN : G0KWitness (QF 2) := ⟨tt ^ 2 - 1, tt ^ 3 - 2 * tt, some icN⟩
+
+theorem hcN : checkParamK inpN wN = true := by decide +kernel
+theorem hsN : checkSrcK inpN wN = true := by decide +kernel
+theorem hiN : checkIntegral (show Frac (QF 2) from gOfK inpN wN).1 icN = true := by decide +kernel
+
+theorem lvlFn_aN (z : ℂ) : lvlFn aN z = (z - 1) ^ 2 * (z + 1) := by
+  have h : Tau.eRF aN = algebraMap ℚ[X] (RatFunc ℚ) ((Polynomial.X - 1) ^ 2 * (Polynomial.X + 1)) := by
+    simp [aN, Tau.eRF_x]
+  rw [Tau.lvlFn_eq, h, RatFunc.num_algebraMap, RatFunc.denom_algebraMap]; simp
+
+/-- The principal branch of `√((x − 1)²(x + 1))` on `(−1, 1)` (where the radicand is positive). -/
+def YN : ℂ → ℂ := fun z => Complex.exp (Complex.log ((z - 1) ^ 2 * (z + 1)) / 2)
+
+theorem slitN {t : ℝ} (ht : t ∈ Set.Ioo (-1 : ℝ) 1) : ((t : ℂ) - 1) ^ 2 * ((t : ℂ) + 1) ∈ Complex.slitPlane := by
+  have : ((t : ℂ) - 1) ^ 2 * ((t : ℂ) + 1) = (((t - 1) ^ 2 * (t + 1) : ℝ) : ℂ) := by push_cast; ring
+  rw [this]
+  refine Complex.ofReal_mem_slitPlane.2 (mul_pos (by nlinarith [ht.2]) (by linarith [ht.1]))
+
+theorem powAlong_N : PowAlong 2 aN (Set.Ioo (-1) 1) YN := by
+  intro t ht
+  have hW : AnalyticAt ℂ (fun z : ℂ => (z - 1) ^ 2 * (z + 1)) t := by fun_prop
+  refine ⟨((hW.clog (slitN ht)).div_const).cexp, ?_⟩
+  filter_upwards [hW.continuousAt.eventually (Complex.isOpen_slitPlane.mem_nhds (slitN ht))] with z hz
+  rw [lvlFn_aN, YN, ← Complex.exp_nat_mul, show ((2 : ℕ) : ℂ) * (Complex.log ((z - 1) ^ 2 * (z + 1)) / 2) =
+    Complex.log ((z - 1) ^ 2 * (z + 1)) by push_cast; ring, Complex.exp_log (Complex.slitPlane_ne_zero hz)]
+
+/-- **Probe (repeated roots).** G0K-H on `(−1, 1)` for the nodal cubic, every hypothesis discharged. (On `(1, ∞)` too;
+the radicand hypothesis of the e-level headlines excludes `x = 1` although the branch `(x − 1)√(x + 1)` is analytic
+there: known debt 54's companion.) -/
+theorem probe_nodal : FormB (Set.Ioo (-1) 1) (g0kSrcFn inpN YN) (g0kV σ2 inpN icN YN) (g0kTerms σ2 inpN icN YN) :=
+  g0k_along hcN hsN hiN σ2 isOpen_Ioo (convex_Ioo _ _).isPreconnected powAlong_N fun t ht => by
+    have hs : g0kSrcFn inpN YN = YN := funext fun z => by simp [g0kSrcFn, inpN, XYExpr.eval]
+    rw [hs]; exact (powAlong_N t ht).1
+
+/-- **Zero-length interval.** -/
+theorem g0kEAlong_empty {k : Type} [Field k] [DecidableEq k] [CharZero k] (inp : G0KInput k) (e : Expr) :
+    G0KEAlong inp e ∅ :=
+  ⟨0, fun _ ht => ht.elim, fun _ ht => ht.elim⟩
+
+/-! ## Trivial-witness controls -/
+
+def isRefusedK {K : Type} [Field K] [DecidableEq K] [CharZero K] {i : G0KInput K} : G0KResult i → Bool
+  | .refused _ => true
+  | _ => false
+
+-- No certificate, and the all-zero certificate for a nonzero `g`: refused.
+#guard isRefusedK (rischG0K (fun _ => some ⟨tt ^ 2, tt, none⟩) inpY)
+#guard isRefusedK (rischG0K (fun _ => some ⟨tt ^ 2, tt, some ⟨(show Frac (QF 2) from (0 : LvlK (QF 2) 0)).1, []⟩⟩) inpY)
+-- The honest certificate is accepted.
+#guard !isRefusedK (rischG0K (fun _ => some wY) inpY)
+-- **The mutation `checkIntegral := true`**: the parametrization and source checks alone pass the all-zero certificate;
+-- `checkIntegral` is what refuses it (so the refusal `#guard` above fails under the mutation).
+#guard checkParamK inpY ⟨tt ^ 2, tt, none⟩ && checkSrcK inpY ⟨tt ^ 2, tt, none⟩
+#guard !checkIntegral (show Frac (QF 2) from gOfK inpY ⟨tt ^ 2, tt, none⟩).1 ⟨(show Frac (QF 2) from (0 : LvlK (QF 2) 0)).1, []⟩
+
 end Risch.Analytic.A6e.G0KTest
