@@ -278,3 +278,11 @@ pinned toolchain: **no errors**. Its `sorry`s are the proofs, the two terminatio
     sequence's is `1/2`.
 - **Negative control:** the guard with the wrong expected cells, `= [pt 1]`, fails ("did not evaluate to `true`"), so
   the guards run and can fail. They are not vacuous under the `sorry`'d `exists_fuel`: `Nat.find` runs the search.
+
+## 12. Sign-off (lead, 2026-12-17, verbatim)
+
+> Signed off: ADR 0071 (545dd9ea): the definitions sturmVar, sturmVarTop,
+> sturmVarBot, sturmSeqC, Cell, isolateIcc, isolate; statements F3-S,
+> F3-S′, F3-S∞, F3-C, F3-II, F3-I, F3-I′; probes as guards; stop rule
+> 3,200 lines. Keep Risch/Sturm/Theorem.lean importing only Mathlib, in
+> Mathlib style, for a possible later submission. Build it.
