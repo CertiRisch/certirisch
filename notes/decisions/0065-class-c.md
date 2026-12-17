@@ -7225,3 +7225,160 @@ true`, and `x₀ : K`, with nothing on `x₀`.
 > Signed off: C6-7de draft a64cde01… (T1, E1–E4, E5′, E2 unchanged) and probes 672c73f6… (8 probes, including probe 8
 > on the monic boundary). Thanks for checking E2 against the definitions; right answer. Build C6-7de under the
 > 4,100-line stop rule.
+
+## 26. C6a: number-field places, residue divisors, the computable `taylorC`, and `flattenNF` (design v1, 2026-12-17, for the lead's sign-off)
+
+**Scope** (§21's C6a row; §15.9's C6-1, C6-2, C6-8; §25.7's R-C6a-1). Everything is generic over a number field
+`K = NF P`, and the curve stays over `ℚ` (class C's input). The surveys behind this design are in
+`~/scratch/adr65/c6a/survey_{places,resdiv,taylor}.md`.
+
+### 26.1 What exists
+
+| need | exists | where | gap |
+|---|---|---|---|
+| place data and checks over any `K` | `PlaceWK`, `FibreWK`, `WSuppK`, `checkFibreK`, `checkSuppK` | `Risch/GC/Generic.lean` | none |
+| C2's support over ℚ | `supportC2`, `supportC2_total`, `fibreC2`, `checkFibre_fibreC2` | `Risch/GC/C2/` | ℚ only (known debt 47) |
+| base change of a ℚ-support to `K` | `b2_G`, `b2_H`, `sepFK`, `PlaceWK.bcAt`; `suppFacts_b2_P` (no smoothness hypothesis) | `M2/B2.lean`, `M2/RB/ResDivK.lean`, `M4/P8/SepP.lean` | the per-place lemmas (`b2_local_P`, `place_complete_P`, `place_distinct_P`) use class P's smooth point model |
+| factorisation and irreducibility certificates over `NF P` | `factorNF`, `factorNF_spec`, `factorSystemNF`, `irrCertNF` (Trager) | `Risch/AlgC/F2/` | none |
+| ℚ-residues and their divisor | `resFinC`, `resInfC`, `readFinC`, `readInfC`, `resDivC` (rational residues only), `resDivC_spec` | `Risch/GC/C4/` | no divisor over `Kᵢ` |
+| class P's divisor over `Kᵢ` | `resFactorsP`, `resFieldP`, `resDivPK`, `resDivPK_spec`, the executable `resDivPKC` | `M4/P8/ResDivPK*.lean` | class P inputs (`AlgInput`, P4's residues) |
+| computable Taylor matrix | `branchK`, `branchK_eq`, `taylorPK`, `taylorPK_eq`, series ops `s*K` with `ag_*` | `M4/P2/Taylor.lean` (generic `K`) | class C's matrix `taylorCK` is noncomputable (`branchCK` by choice) |
+| the branch's uniqueness | `branchC_eq_WA` (`branchCK = WA(branchA)` under `hden`, `hfy`) | `C6/C5c5/NonWeierT.lean` (C6-7de) | `yA` is noncomputable |
+| tower presentation | `resNF` (ℚ-level, inside the place producer); `exists_compositum*` (existential) | `M1/FibreDefs.lean`, `M2/RB/Compositum.lean` | no computable `flattenNF` |
+
+**A correction to §25.6.** §25.6 said that residue fields need `flattenNF`. They don't: class C's curve is over `ℚ`,
+so its residue polynomial `R = resFinC·resInfC` is in `ℚ[z]`, and each `Kᵢ = ℚ(ρᵢ) = NF (nfParams Rᵢ)` is already
+absolute, as in class P (`resFieldP`). `flattenNF` is needed only for **base points** `K′ = Kᵢ(α)` (C6-7de,
+R-C6a-1).
+
+### 26.2 Items
+
+**C6a-1, `flattenNF`** (R-C6a-1; §25.6 Steps 1–2).
+- Input: `P`, and `q ∈ (NF P)[z]` monic (in use, an irreducible factor from `factorNF`).
+- Output: a shift `k`, `M := normQ (shiftNF k q)` (F2's `normQ`, `shiftNF`, `findShift`), and the images `β′ ∈ NF M`
+  (of `NF.gen` of `P`) and `α′ ∈ NF M` (a root of `q`).
+- Checks (computable, rule 9c: the output is a witness):
+  - `checkIrrZ M (zcertOf M)`;
+  - `P.poly(β′) = 0`;
+  - `q^ι(α′) = 0`, where `ι := AdjoinRoot.lift` along `β′`.
+- Soundness (`flattenNF_sound`): `ι : NF P →+* NF M` is a ring hom with `ι NF.gen = β′`, `q.map ι` has the root
+  `α′`, and `[NF M : NF P] = deg q` when `q` is irreducible over `NF P`.
+- Completeness (`flattenNF_total`): for squarefree `q` some `k ≤ shiftBound` passes. This is Trager's lemma, and F2
+  has `findShift`'s pieces. Without it the run could answer `unknown` here; with it, it can't.
+- **Size 300–700.**
+
+**C6a-2, `taylorCKc`: the computable Taylor matrix** (C6-8). The computation follows class P's `taylorPK`:
+- `y_A := Σᵢ cᵢ(x_A)·aᵢ`, where `y = Σ cᵢ bᵢ` and `c = e₁·adj(T)/det T` are polynomials, read off B's matrix;
+- `Y := branchK d (csC C) x_A y_A fy`;
+- `Wᵢ := (Σ_r num_ir(x_A+s)·Y^r)·den_i(x_A+s)⁻¹` (the `s*K` ops);
+- the rows of `taylorCK` from `adj(T)`, `(x_A+s)^k` and `D(x_A+s)⁻¹`.
+
+Run checks, under which the equation below holds:
+- `den_i(x_A) ≠ 0`;
+- `fy := F_y(x_A, y_A) ≠ 0`;
+- `D(x_A) ≠ 0`;
+- `checkPtAK`.
+
+The equation, `taylorCKc_eq`: under `checkAccept`, `checkPtAK` and the run checks, `taylorCKc … = taylorCK …`. The
+proof goes through `yA_eq` (`y_A = chiA(y)`), `branchK_eq`, the `ag_*` lemmas, `branchC_eq_WA` and `taylorC_eq`.
+- Generic over `K` with `DecidableEq`, so it serves ℚ and every `NF`. The run checks are the same as L8-C's `R(x_A) ≠ 0`
+  factors (C6-7de E1), so a base point that passes L8 passes these.
+- **Size 400–900** (§15.9: 600–1,500; P2's `Taylor.lean` is 336 lines and is reused).
+
+**C6a-3, the support over `Kᵢ`** (C6-1). This is class P's decision 1 (ADR 0062 §2.29.4), applied to C2:
+`supportCK F P S₀ C B mc Bi mci` base-changes C2's ℚ-support (or C4's `resSuppC`) to `NF P` with `b2_G`, `b2_H`
+and `sepFK`.
+- Its `SuppFacts` over `mapC ι C` comes from `suppFacts_b2_P` (generic), the basis facts over `K` (C6-7c:
+  `checkAccept_map`, `accept_sound_any`) and the per-fibre `checkFibreK` (`hsepF`).
+- **The new part is the per-place lemmas without smoothness.** Class P proves them through points (`OverPlσP`,
+  `ncard_ptsP_fin`), which needs a smooth curve; class C's curves are singular. The class C route is algebraic:
+  - `OC_K = OC ⊗ K`. Both are spanned by `B` (by `checkMax` over ℚ and over `K`).
+  - So `OC_K / P·OC_K ≅ κ(P) ⊗_ℚ K ≅ ∏ₖ K[t]/μₖ`, where `μ_w = ∏ μₖ` over `K` (`factorNF`) and `μ_w` is separable
+    (characteristic 0).
+  - Hence `P·OC_K` is radical, `e = 1`, and the primes over `P` correspond one to one with the factors `μₖ`. The
+    place `bcAt w μₖ` is the kernel of `OC_K → K[t]/μₖ`.
+  - This gives `b2_local`'s three conjuncts (each factor names one place with index 1, completeness,
+    distinctness), and `sepFK`'s separators then pass as in `sepFK_fibre_ok_of`.
+  - E5′'s `sum_ram_finrank` gives the count as a cross-check (`Σ_{q|P} e·f = deg μ_w`). It is not needed for the proof.
+- This replaces known debt 47's suggested fix (a native producer over `Kᵢ` through `fibreNFP` over a number-field
+  base). Its cost would be porting M4's P6 producer (`fibreP`, `checkFibre_fibreP_loc`) to a number-field base,
+  plus towers of residue fields at the places, i.e. `flattenNF` inside the producer. **D-C6a-1** chooses between
+  them.
+- **Size 1,000–2,000** (§15.9's 1,500–3,500 was for the native route). P8's `B2P`, `SepP`, `LocalP`, `SupportPK`
+  and `BasesK` total 901 lines on class P, with points; the algebraic local lemmas replace `LocalP` (233) and
+  B2P's point uses.
+
+**C6a-4, the residue divisor over `Kᵢ`** (C6-2), in P8's shape:
+- `resPolyC := resFinC·resInfC`;
+- `resFactorsC` (`factorQ`, monic irreducible);
+- `resFieldC i := nfParams Rᵢ` (degree ≥ 2; linear factors stay with C4's `resDivC`);
+- `resDivCK F S₀ C B mc Bi mci R i N : ℕ × WSuppK (NF (resFieldC i)) Unit × List Mults`. Its support is
+  `supportCK` at `Kᵢ`, and its multiplicities are one `Mults` per coordinate `k < deg Rᵢ`: the residue at each place,
+  written in `Kᵢ`'s basis (`crdK`), averaged (`avgInfK`) and scaled by the common denominator `m`.
+
+The residue at a base-changed place is the image of C4's reading at `w` under `ℚ[t]/μ_w → K[t]/μₖ`. This holds
+because `e = 1` (C6a-3), with C4's `readFin_eq_res` and `readInf_eq_res`.
+
+`resDivCK_spec` has P8's conjuncts:
+- `1 ≤ m`;
+- `SuppFacts` over `mapC ι C`;
+- length `= deg Rᵢ`;
+- for each `k`: `checkMults`, and `m·crdK (res_q) k = e·wdivFun …` at each listed place.
+
+There is no degree conjunct (as P8's decision 5). The run checks `degWK = 0` (P's `degGateP`), and the gate's
+justification (torsion gives degree 0 at a good prime, P's `rb_notPrinP`) belongs to C6c.
+
+An executable version comes with a `@[csimp]` equality, as P8's `ShareP`.
+
+- **Size 800–1,500** (unchanged; P8's `ResDivPK*` and `ResRes*PK` total 729 lines).
+
+### 26.3 Decisions for sign-off
+
+- **D-C6a-1. C6-1's route.**
+  - (a) A native producer over `Kᵢ` (known debt 47's suggested fix), about 1,500–3,500 lines.
+  - **(b) Base-change C2's ℚ-support, as class P's P8 does, with algebraic per-place lemmas (recommended),**
+    1,000–2,000 lines. It reuses `b2_G`, `b2_H`, `sepFK` and `suppFacts_b2_P`. It needs no towers inside the
+    producer. Its places are exactly those of the `Kᵢ`-curve over C2's fibres, which is all that C6-2 and C6c use.
+  - Under (b), known debt 47's entry is updated: its "suggested fix" becomes (b). It closes when C6a lands, since
+    `supportCK` with `suppFacts_supportCK` covers every `Kᵢ` that C6c uses.
+- **D-C6a-2. Degree 0 of `resDivCK` is a runtime gate, not a conjunct** (as P8's decision 5). Its justification goes
+  to C6c, with R-C6c-1.
+- **D-C6a-3. `flattenNF`'s completeness (Trager's shift lemma) is in C6a** (included in the 300–700 lines), so that
+  the run's `unknown` set doesn't grow at this step. The alternative is to defer it to C6c, where a missing shift
+  answers `unknown`.
+- **D-C6a-4. Stages and order:** C6a-1 + C6a-2 (independent, small), then C6a-3, then C6a-4. Each sub-stage gets a
+  Lean draft of its statements with checklist probes for sign-off before it is built, as for C6-7de. Merges follow the
+  milestone rule: C6a-1+2 together, then C6a-3+4.
+
+### 26.4 Estimate and stop rule
+
+| item | §15.9 | this design |
+|---|---|---|
+| C6a-1 `flattenNF` | (new) | 300–700 |
+| C6a-2 `taylorCKc` (C6-8) | 600–1,500 | 400–900 |
+| C6a-3 support over `Kᵢ` (C6-1) | 1,500–3,500 | 1,000–2,000 |
+| C6a-4 residue divisor (C6-2) | 800–1,500 | 800–1,500 |
+| **total** | 2,900–6,500 (§21's row) | **2,500–5,100** |
+
+**Stop rule 6,600** (1.3 × the upper bound, as for C6-7de). Checkpoints report the factor at the end of each
+sub-stage.
+
+### 26.5 Checklist notes (for the drafts)
+
+- **Rule 9c.**
+  - `flattenNF`'s output is a witness, and its checks recompute `P(β′)` and `q^ι(α′)`.
+  - `taylorCKc`'s inputs (`x_A`, `a`) are the base point: a witness checked by `checkPtAK`.
+  - `supportCK` and `resDivCK` compute everything from `C`, `R` and `i`; `i` indexes `resFactorsC`, which is
+    computed.
+- **Degenerate probes to include:**
+  - `flattenNF`: `q` linear (`k = 0`, `M = P.poly`); `q` reducible over `NF P` (the check must fail, or
+    `[NF M : NF P] ≠ deg q` must be shown impossible); `P = nfParams (X²+1)` with `q = z² + 1` (reducible: `z = ±i`).
+  - `taylorCKc`: `d = 0`; a point with `fy = 0` (must be rejected by the run check); a curve with `n = 2`.
+  - `supportCK`: `K = ℚ(i)` with a ℚ-place whose `μ_w = t² + 1` splits (two places), and one whose `μ_w` stays
+    irreducible.
+  - `resDivCK`: a factor `Rᵢ` of degree 2 with conjugate residues on a singular curve; linear `Rᵢ` (excluded, as P8).
+- **Adversarial forgeries (rule 9b):**
+  - for `flattenNF`, a `β′` that satisfies `P(β′) = 0` while `α′` is not a root of `q^ι` (the second check catches
+    it);
+  - a non-canonical `M` (trailing zeros);
+  - for `taylorCKc`, a point `a` whose `y_A` is right but `fy = 0`.
