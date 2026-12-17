@@ -6673,3 +6673,26 @@ extended). The 17 generic modules are imported, not copied.
 - **D-C67c-4.** The estimate is 7,300–8,500, the stop rule 11,700, with checkpoints c-1, c-2 and c-3 and a factor
   report at each.
 - **The statements and pins** of §24.2–§24.3.
+
+### 24.7 Signed off (the lead, 2026-12-17)
+
+> Signed off: ADR 0065 §24 (2f2367d7, 9ddddcf6; draft sha256 6a62c70c…): the 12 definitions, the headline
+> torsion_iff_red_C_K, P3 with its rfl check, and D-C67c-1 to D-C67c-4. D-C67c-1 is a very good catch. Add a
+> degenerate/adversarial test that makes the difference visible: a place over x = √2 (e.g. in ℚ(√2)) where the
+> ℤ[x]-lattice reduction and redIdealK disagree, so a regression to the copied definition would fail a test. Merge §24
+> to main as docs-only, then start checkpoint c-1. Report the factor at each checkpoint, and immediately if any passes
+> 1.3.
+
+**The adversarial test for D-C67c-1 (planned).**
+- **Setting.** `K = ℚ(√2)`; the curve `Cc: y² = x² + 2` (defined over ℚ, so its basis is too); `P` the place at
+  `(√2, 2)`; an odd service prime `p` at which `√2` is `R`-integral with `ξ = R.res √2 ≠ 0`.
+- **The claim.**
+  - `x − ξ ∈ redIdealK R Cc B (.inl P)`, from the `IntK` vector `(x − √2, 0)`.
+  - `x − ξ` is **not** in the ideal spanned by the reductions of the `ℤ[x]`-vectors vanishing at `P` (the copied
+    definition). Such a vector has rational coefficients, so it also vanishes at the conjugate place `P′` over
+    `−√2`. Its reduction then vanishes at `P′`'s reduction over `x = −ξ ≠ ξ`, where `x − ξ` does not.
+- **Phasing.**
+  - The membership half goes in c-1. Under a regression to `ℤ[x]` coefficients it fails to elaborate.
+  - The non-membership half needs the reduction machinery (`Place.val` under reduction, c-2), so it goes in c-3
+    with P3, estimated at 150–300 lines.
+- Both halves become permanent tests in `Test/`.
