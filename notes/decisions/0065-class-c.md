@@ -5886,6 +5886,10 @@ known debt 51 (D-CG-3 (iii)). The genus-0 corollary and D-CG-2's path are C6's.
 | `#print axioms` on the four statements | `propext`, `Classical.choice`, `Quot.sound` |
 | texts against `draft-v1-frozen/Draft.lean` | identical |
 | `Test/Adr65CG.lean` (§20.1's genus checks, the forged `δ`, CG-3 on `δ = [0, 1]`) | passes, 3.6 s, 4.4 GB peak. Negative control: a flipped guard fails |
+| `lake build Risch` | green, 6362 jobs |
+| `check_imports.py` | passed (2301 files) |
+| `scripts/check_axioms.sh` | passed: 47,651 declarations |
+| `check_lemma_map.py` (full) | passed: 479 proved rows, 0 warnings (rows RISCH-0065-57, -58) |
 
 **Size.** 72 library lines and 36 test lines, against an estimate of 150–350 with a stop rule of 455.
 
