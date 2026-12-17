@@ -4717,5 +4717,102 @@ generators as `0`, so no realization has `e`'s value, while `checkParamK` passes
 - `g0k_bridge_evX hp hk o (w) (hc : checkParamK (p.toG0K o.s) w = true) (hs : checkSrcK (p.toG0K o.s) w = true) σ`.
 - It holds for any witness passing both checks, not only the offer's. The headlines apply it to the router's
   answer's witness, whose checks are the fields `hc` and `hs` of `.integral w hc hs ic hi`.
-- **Still to come:** the counterexample as a permanent test, and the statement-check row.
+- **Done (§31.12):** the counterexample is the permanent test `ctl_bridge_without_src` (`Test/Adr69G0K.lean`), and
+  the statement-check row is a false control (`scripts/test_adr69b_statements.py`).
+
+### 31.12 Build log (branch `adr69-g0k`, 2026-12-17)
+
+**Built as signed** (§31.2, §31.3), with G0K-X amended (§31.11). `Risch/Analytic/G0KAlong.lean`, imported from
+`Risch.lean` after `SqAlong`. Every declaration is proved, and each depends only on `propext`, `Classical.choice` and
+`Quot.sound`. A comparison of the draft's and the built signatures differs only by section-variable binders (`hnz`,
+`along`) and by the amendment.
+
+| statement | Lean name |
+|---|---|
+| G0K-Z | `g0k_hnz` |
+| G0K-H | `g0k_along` |
+| G0K-X (amended) | `g0k_bridge_evX` |
+| G0K-E′ | `g0k_e_along` (with `g0k_e_along_core`, the roots-of-unity sign argument, and `branch_exists_pow`) |
+| G0K-R⁺ | `g0k_e_real_pos` (`qf_real_of_pos`: every embedding of `ℚ(√d)`, `d > 0`, is real; `jumpLF_re_zero`) |
+| G0K-R⁻ | `g0k_e_formRe_neg` (`formRe_of_formB`) |
+
+**Controls** (§31.5, all proved in Lean):
+
+| control | test | status |
+|---|---|---|
+| G0K-H without `PowAlong`'s radicand clause | `ctl_g0k_along_without_radicand` (`Test/Adr69G0K.lean`; `y² = x`, `Y = 1`, checks by `decide +kernel`) | false, proved |
+| G0K-Z without `checkParamK` | `ctl_g0k_hnz_without_param` (`coord = [0]`, `τ ≡ 0`) | false, proved |
+| G0K-X without `checkSrcK` (the unamended statement) | `ctl_bridge_without_src` (`log(x)/√x`, `toXY` by the kernel) | false, proved (§31.11) |
+| G0K-R⁺ without `0 < d` | `ctl_real_pos_neg` (`Test/Kernel/Adr69G0K.lean`) | **false, proved exactly** (below) |
+| G0K-E′ pointwise; `SibG0K` without `σ`; `σ` implicit; R⁺'s checks decoupled from `hr` | statement-check rows | different statements, definitions or binders |
+
+**The `d > 0` false control, exact** (the lead's condition, §31.11: the stage stays under 1,900 lines). The entry is
+the `d < 0` path test's √(−3x²+4x+2) on its maximal interval `J`, with the corpus certificate. For **every** `σ` and
+every branch `Y`, the conclusion of G0K-R⁺ without `0 < d` is false. The proof is a continuity argument at
+`t₀ = 2/3`, not a derivative mismatch:
+- `σ(√−3)` is purely imaginary, so the one log term's coefficient `(5/9)·σ(√−3)` has zero real part;
+- the one-constant form then makes `Im ℓ₀`, and with it `q = Im U / Re U = tan(Im ℓ₀)`, locally constant on `J \ Z`,
+  where `U = Y + σ(√−3)·(2/3 − x)`;
+- explicitly, `q(x) = Im σ(√−3)·(2/3 − x)/Y(x)`, which is continuous at `2/3` with value 0. A right neighbourhood of
+  `2/3` lies in `J \ Z`, and `q` is constant there, so it equals 0 there. That is false at `2/3 + ε/2`.
+
+The certificate's log argument and the coordinate are read through CompPoly's `toPoly` lemmas. The proof is about 190
+lines. No numerical witness was needed.
+
+**Probes** (§31.6):
+
+| probe | result |
+|---|---|
+| `k = 1` / overlap | `probe_overlap_g0k`, `probe_overlap_agree`, `probe_overlap_nonvac`. G0K over `ℚ(i)` on `1/√(1−x²)` (`x = −2t/(t²+1)`, log part `i·log(t−i) − i·log(t+i)`, checks by the kernel) gives `FormB` on `(−1, 1)`. Its real part differs by a constant from any real antiderivative of `.g0`'s integrand (`probe_k1_g0`, `Test/Kernel/Adr69SqK1.lean`, gives one) |
+| radicand zero / a perfect square | `probe_zero_radicand`, `probe_square_radicand`: `checkParamK … = false` by the kernel |
+| repeated roots | `probe_nodal`: `y² = (x−1)²(x+1)`, `X = t²−1`, `Y = t³−2t`, `FormB` on `(−1, 1)` with every hypothesis discharged. The exclusion of `x = 1` is debt 54's companion |
+| an interval touching a radicand's zero | `path_g0k_neg`: the maximal interval `((2−√10)/3, (2+√10)/3)`, whose ends are both zeros |
+| zero-length interval | `g0kEAlong_empty` |
+| trivial witness | `#guard`s: `integral = none` and the all-zero certificate are refused, and the honest one is accepted. The mutation `checkIntegral := true` is exhibited: the parametrization and source checks alone pass the all-zero certificate, which `checkIntegral` refuses |
+
+**Path tests** (`Test/Kernel/Adr69G0K.lean`; literal offers copied from `Test/Route2G0k01.lean`). In each, the kernel
+checks `toXY`'s kind, `n` and radicand and the offer's three checks (`kernel_pos`, `kernel_neg`). Every hypothesis
+except `hr` is discharged.
+- `path_g0k_pos`: √(3x²+4x−2), `d = 3`, on `(1, ∞)`, G0K-R⁺.
+- `path_g0k_neg`: √(−3x²+4x+2), `d = −3`, on its maximal interval, G0K-R⁻.
+- **Recorded stand-in:** the router's dispatch `hr`, as in A6e-2's and §29's path tests, pinned by the corpus file's
+  `#guard`.
+
+**Measurements** (outside the container, 2026-12-17):
+
+| file | time | peak |
+|---|---|---|
+| `Test/Adr69G0K.lean` | 39.6 s | 6.5 GB |
+| `Test/Kernel/Adr69G0K.lean` | 31.0 s | 7.5 GB (the target is ≤ 9.5 GB inside the container) |
+| `scripts/test_adr69b_statements.py` | 88.6 s | 2 positive and 27 negative controls (8 new), 51 path pins, 3 path controls |
+
+**Mutation** (`python3 scripts/mutate_common.py notes/research/analytic-model/adr69/mutants-g0k.json --root
+~/scratch/wt-g0k --strict-listings`, proofs-on mode; `mut-g0k.out`; exit 0):
+
+| mutant | result |
+|---|---|
+| P1 `g0kTerms` without `σ` on the coefficient (reading 1) | caught (2) |
+| P2 `g0kTau` with `Y` replaced by 1 | caught (1) |
+| P3 `PowAlong` without the radicand clause | caught (22) |
+| P4 G0K-R⁺'s `log‖·‖` replaced by `‖·‖` | caught (1) |
+
+**Trust-base rows** (reported, rows only, no logic change):
+- `scripts/run_tests.py`: `TIMED` 300 s and `RSS_MB` 12,000 MB for `Test/Kernel/Adr69G0K.lean`. Its self-test passes.
+- `scripts/test_adr69b_statements.py`: the eight rows and the path pins above.
+
+**Lemma map:** RISCH-0069-17 (G0K-Z/H/X/E′/R⁺/R⁻).
+
+**Known debt:** 54's "Where" now names G0K's three e-level headlines, which take the same redundant `hP`.
+
+**Size:** 1,684 lines against the stop rule of 1,900.
+
+| file | lines |
+|---|---|
+| `G0KAlong.lean` | 718 |
+| tests | 418 |
+| kernel tests | 390 |
+| statement rows | 121 + 33 |
+| `run_tests.py` | 4 |
+
+The estimate was 1,170–1,740.
 
