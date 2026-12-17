@@ -46,6 +46,20 @@ open Filter Topology
 
 namespace Polynomial
 
+/-! ### Sign variations of a list of polynomials -/
+
+/-- The number of sign variations of the list `l` of polynomials evaluated at `x`. -/
+noncomputable def sturmVar (l : List ℝ[X]) (x : ℝ) : ℕ :=
+  (l.map fun q => q.eval x).signVariations
+
+/-- The number of sign variations of `l` at `+∞`: the signs of the leading coefficients. -/
+noncomputable def sturmVarTop (l : List ℝ[X]) : ℕ :=
+  (l.map leadingCoeff).signVariations
+
+/-- The number of sign variations of `l` at `-∞`: the signs of `(-1) ^ natDegree q * leadingCoeff q`. -/
+noncomputable def sturmVarBot (l : List ℝ[X]) : ℕ :=
+  (l.map fun q => (-1) ^ q.natDegree * q.leadingCoeff).signVariations
+
 /-! ### Sign variations of perturbed lists -/
 
 section Admissible
@@ -360,6 +374,85 @@ theorem exists_sturm_reduction {p : ℝ[X]} (hp : p ≠ 0) :
   refine ⟨g, p₁, q₁, hg0, hp₁, hq₁, hS, fun h => ?_⟩
   rw [hS, List.getLast?_map, List.getLast?_eq_some_getLast h, Option.map_some, Option.some.injEq] at h1
   exact mul_left_cancel₀ hg0 (h1.trans (mul_one g).symm)
+
+theorem sign_ne_sign_iff_mul_neg {a b : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) :
+    SignType.sign a ≠ SignType.sign b ↔ a * b < 0 := by
+  rcases ha.lt_or_gt with ha | ha <;> rcases hb.lt_or_gt with hb | hb <;>
+    simp [sign_neg, sign_pos, ha, hb, mul_neg_of_neg_of_pos, mul_neg_of_pos_of_neg, mul_pos_of_neg_of_neg,
+      mul_pos, le_of_lt, not_lt.2]
+
+/-- The reduced polynomial has the roots of `p`. -/
+theorem eval_eq_zero_iff_of_reduction {p g p₁ q₁ : ℝ[X]} (hp : p ≠ 0) (hp₁ : p = g * p₁)
+    (hq₁ : derivative p = g * q₁) (x : ℝ) : p₁.eval x = 0 ↔ p.eval x = 0 := by
+  refine ⟨fun h => by rw [hp₁, eval_mul, h, mul_zero], fun h => ?_⟩
+  by_contra h₁
+  have hg0 : g ≠ 0 := by rintro rfl; simp at hp₁; exact hp hp₁
+  have hp₁0 : p₁ ≠ 0 := by rintro rfl; simp at hp₁; exact hp hp₁
+  have hd : derivative p ≠ 0 := by
+    intro hd
+    obtain ⟨c, hc⟩ : ∃ c, p = C c := ⟨p.coeff 0, eq_C_of_derivative_eq_zero hd⟩
+    rw [hc, eval_C] at h
+    exact hp (by rw [hc, h, C_0])
+  have hm : p.rootMultiplicity x = g.rootMultiplicity x := by
+    rw [hp₁, rootMultiplicity_mul (hp₁ ▸ hp), rootMultiplicity_eq_zero h₁, add_zero]
+  have hle : g.rootMultiplicity x ≤ (derivative p).rootMultiplicity x :=
+    rootMultiplicity_le_rootMultiplicity_of_dvd hd ⟨q₁, hq₁⟩ x
+  rw [derivative_rootMultiplicity_of_root h] at hle
+  have hpos : 0 < p.rootMultiplicity x := (rootMultiplicity_pos hp).2 h
+  omega
+
+/-- **The constant.** `sturmVar` of the reduced sequence plus the number of roots `≤ t` does not depend on `t`. -/
+theorem sturmVar_add_card_eq {p g p₁ q₁ : ℝ[X]} (hp : p ≠ 0) (hg0 : g ≠ 0) (hp₁ : p = g * p₁)
+    (hq₁ : derivative p = g * q₁) (hT : ∀ h, (sturmSeq p₁ q₁).getLast h = 1) (a b : ℝ) :
+    (sturmVar (sturmSeq p₁ q₁) a : ℤ) + (p.roots.toFinset.filter (· ≤ a)).card =
+      sturmVar (sturmSeq p₁ q₁) b + (p.roots.toFinset.filter (· ≤ b)).card := by
+  have hp₁0 : p₁ ≠ 0 := by rintro rfl; simp at hp₁; exact hp hp₁
+  set f : ℝ → ℤ := fun t => (sturmVar (sturmSeq p₁ q₁) t : ℤ) + (p.roots.toFinset.filter (· ≤ t)).card
+  have hf : IsLocallyConstant f := by
+    rw [IsLocallyConstant.iff_eventually_eq]
+    intro x
+    have hL : ∀ h, ((sturmSeq p₁ q₁).getLast h).eval x ≠ 0 := fun h => by rw [hT h, eval_one]; exact one_ne_zero
+    have hroot := eval_eq_zero_iff_of_reduction hp hp₁ hq₁ x
+    have hmem : x ∈ p.roots.toFinset ↔ p.eval x = 0 := by simp [mem_roots hp]
+    by_cases hpx : p.eval x = 0
+    · have hp₁x : p₁.eval x = 0 := hroot.2 hpx
+      filter_upwards [eventually_signVariations_sturmSeq p₁ q₁ x hL,
+        eventually_card_filter_le p.roots.toFinset x, eventually_eval_ne_zero hg0 x,
+        eventually_eval_ne_zero hp₁0 x, eventually_pos_mul_eval_mul_derivative hp hpx] with t hV hN hgt hp₁t hs
+      by_cases htx : t = x
+      · rw [htx]
+      simp only [f, sturmVar]
+      rw [hV, ← hN]
+      have hgt := hgt htx
+      have hp₁t := hp₁t htx
+      have hs := hs htx
+      rw [hq₁] at hs
+      rw [hp₁] at hs
+      simp only [eval_mul] at hs
+      have e : (t - x) * (g.eval t * p₁.eval t * (g.eval t * q₁.eval t)) =
+          g.eval t ^ 2 * ((t - x) * (p₁.eval t * q₁.eval t)) := by ring
+      rw [e] at hs
+      have key : 0 < (t - x) * (p₁.eval t * q₁.eval t) := pos_of_mul_pos_right hs (sq_nonneg _)
+      have hq₁t : q₁.eval t ≠ 0 := fun h0 => by rw [h0, mul_zero, mul_zero] at key; exact lt_irrefl _ key
+      have hiff := sign_ne_sign_iff_mul_neg hp₁t hq₁t
+      rcases lt_or_gt_of_ne htx with hlt | hgt'
+      · have hneg : p₁.eval t * q₁.eval t < 0 := by nlinarith
+        simp only [hp₁x, hp₁t, ne_eq, not_false_eq_true, hiff.2 hneg, true_and, (hmem.2 hpx), hlt, and_self,
+          ↓reduceIte]
+        push_cast
+        ring
+      · have hpos : 0 < p₁.eval t * q₁.eval t := by nlinarith
+        have hnot : ¬ SignType.sign (p₁.eval t) ≠ SignType.sign (q₁.eval t) := fun h => absurd (hiff.1 h) (not_lt.2 hpos.le)
+        simp only [hnot, and_false, false_and, not_lt.2 hgt'.le, ↓reduceIte]
+        push_cast
+        ring
+    · have hp₁x : p₁.eval x ≠ 0 := fun h => hpx (hroot.1 h)
+      filter_upwards [eventually_signVariations_sturmSeq p₁ q₁ x hL,
+        eventually_card_filter_le p.roots.toFinset x] with t hV hN
+      simp only [f, sturmVar]
+      rw [hV, ← hN]
+      simp [hp₁x, hmem, hpx]
+  exact IsLocallyConstant.apply_eq_of_preconnectedSpace hf a b
 
 end Count
 
