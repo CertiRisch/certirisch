@@ -1,0 +1,45 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-a6e2/Risch/Analytic/G0Pin.lean",
+  "/home/claude/scratch/wt-a6e2/Risch/Analytic/G0Cross.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-a6e2/Test/Adr69A6e2.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 g0_bridge_pin without the generator pin",
+   "old": "        R.y = S.E ((((n : ℚ)⁻¹ : ℚ) : L) * S.Lg (a.eval S X)) ∧\n        genVal R.ρ = thetaOf S X (stepNodes e (radAtoms e a n) (some (.log a))) 0 0 ∧\n",
+   "new": "        R.y = S.E ((((n : ℚ)⁻¹ : ℚ) : L) * S.Lg (a.eval S X)) ∧\n"
+  },
+  {
+   "name": "P2 g0Gen reading node i instead of i - 1",
+   "old": "  else fun z => (((g0Nodes e)[(i : ℕ) - 1]?).map fun t => cvalL L (toK t) z).getD 0",
+   "new": "  else fun z => (((g0Nodes e)[(i : ℕ)]?).map fun t => cvalL L (toK t) z).getD 0"
+  },
+  {
+   "name": "P3 g0Y with exponent n instead of 1/n",
+   "old": "  | some (some (a, n)) => fun z => Complex.exp ((((n : ℚ)⁻¹ : ℚ) : ℂ) * L (toK a) z)",
+   "new": "  | some (some (a, n)) => fun z => Complex.exp ((((n : ℚ) : ℚ) : ℂ) * L (toK a) z)"
+  },
+  {
+   "name": "P4 A6e-2-T without hbr",
+   "old": "    (hcond : ∀ x ∈ J, ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2)))\n    (hbr : ∀ x ∈ J, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0) :\n    ∃ hF : ∀ x ∈ J, AnalyticAt ℂ (cvalL L e) x,",
+   "new": "    (hcond : ∀ x ∈ J, ∀ cd ∈ p.et.conditions, cd.RealHoldsAt (Real.tan (p.q * x / 2))) :\n    ∃ hF : ∀ x ∈ J, AnalyticAt ℂ (cvalL L e) x,"
+  },
+  {
+   "name": "P5 A6e-2-T without hcos",
+   "old": "    (hcos : ∀ x ∈ J, Real.cos (p.q * x / 2) ≠ 0)\n    (hcond : ∀ x ∈ J,",
+   "new": "    (hcond : ∀ x ∈ J,"
+  },
+  {
+   "name": "P6 the chain rule without the factor τ′",
+   "old": "    (germComp τ hτA hτv hτt a)′ = germComp τ hτA hτv hτt (a′) * mk x (deriv τ) hτA.deriv.meromorphicAt := by",
+   "new": "    (germComp τ hτA hτv hτt a)′ = germComp τ hτA hτv hτt (a′) := by"
+  }
+ ]
+}

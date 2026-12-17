@@ -594,6 +594,22 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     recorded, follow it and cite it (ADR and section) instead of asking. If
     you still ask, say what you searched and what you found, so the lead can
     see the question is new, or how it differs from the recorded one.
+23. **Remove a branch's worktree when it merges** (lead, 2026-12-16). Once a
+    branch is merged to `main`, remove its worktree: `git worktree remove
+    <path>` (no `--force`: it refuses uncommitted or untracked work, which
+    is then committed, saved or reported, not discarded), then `git worktree
+    prune`. Keep it only while a session is still using it (a running job
+    there, or the next stage branched from it), and remove it when that
+    ends. The same holds for sub-agent worktrees (`.claude/worktrees/`) and
+    detached merge worktrees. Don't keep worktrees around for their build
+    copies: when you need a built tree, make the worktree then and copy
+    main's build into it with `scripts/ci_local/sync_build.sh <worktree>`
+    (rule 21's checks first). Why: on 2026-12-16 the disk reached 97 % (115
+    GiB free of 3.6 TiB); 387 merged, idle worktrees of about 7 GB each
+    (927 GiB) and 19 sub-agent worktrees (87 GiB) made up most of
+    `~/scratch`. Pre-flight refuses a gate below 100 GiB free
+    (`preflight.sh`'s "disk space" check, signed off 2026-12-16, branch
+    `preflight-disk`, merged with the next gate).
 
 ## Definitions need human sign-off
 
@@ -702,6 +718,19 @@ review, and include the results in the ADR:
    hypotheses, not only against the run: a statement may assume fewer
    checks than the run performs (ADR 0032's GI-S6 omitted `checkHerm`
    and was false; found by its review, H-1; lead, 2026-11-15).
+   **Two standing probes** (lead, 2026-12-16), run on every new
+   statement, each backed by a machine-checked instance:
+   - **degenerate sizes:** `n = 1`, empty lists, more requested than
+     available (`d > g`), zero rows or columns, and list lengths that
+     disagree with the sizes the statement names;
+   - **trivial witnesses:** a checker, prime, oracle or certificate
+     that rejects everything, and one that accepts everything. A
+     structure such as `DegOnePrime` whose fields mean nothing without
+     a `Realizes`-style hypothesis must carry that hypothesis.
+   Why: ADR 0065 C5c-5's L8-P was signed off without `δ.length = n`
+   (false at `n = 1`, `δ = [0, 2]`: no rows but `g = 1`) and without
+   `R.Realizes σ` (false for a prime whose `isInt` rejects everything);
+   both were found at build (§19.32; `Test/Adr65C5c5.lean`).
 3. **Honest-input controls.** For every "no" or reject exit, a test
    with an ordinary or solvable input showing it is *not* rejected
    (e.g. `Dy = −1/x²` must not reach reject).

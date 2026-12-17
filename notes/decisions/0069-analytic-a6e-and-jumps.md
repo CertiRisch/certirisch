@@ -2905,3 +2905,423 @@ relative to A6e-2.
 > statements A6e-2-F, -R, -T; stop rule 2,720.
 
 **Recorded as later (D1):** A6e-2 for the sibling routes `g0x`, `g0f`, `g0k` (AC-2b has their germ forms).
+
+## 25.9 Stage U4: build log (2026-12-16), and the checker diff for sign-off (trust base)
+
+Branch `adr69-u4` (worktree `~/scratch/wt-u4`). Built in the signed order (§25 before §24).
+
+### 25.9.1 What was built
+
+| piece | file | status |
+|---|---|---|
+| R2-B: `moebP`, `checkPosB` (+ `evalR_moebP`, `checkPosB_sound`), `checkNzB`, `checkCondB` (+ soundness), `RiobooCertQB`, `checkRiobooQB` (+ `checkRiobooQB_spec`), R2Q-B `integrateExpr_boundedQ` | `Risch/Analytic/RiobooBoundedQ.lean` | proved |
+| T-I: `trig_cell_gen` (one proof), `trig_cell_lineQ`, `trig_cell_halfQ`, `trig_cell_boundedQ` | `Risch/Analytic/TrigCellQ.lean` | proved |
+| T-X: `tendsto_tan_left/right`, `limit_atTop/atBot_of_bound`, `trig_chart_cross` | `Risch/Analytic/TrigCellQ.lean` | proved |
+| producer (untrusted): `produceQB`, `checkedQB` | `Risch/Analytic/RiobooProduceB.lean` | built |
+| tests: certificates for `tan x`, `sec x`, `1/(1 + sin x)` on every cell kind; 2 controls; 4 R2-B forgeries; path tests `path_tan_cell` (T-I) and `path_tan_cross` (T-X) | `Test/Adr69U4.lean` | 18 `#guard`s, 2 path theorems |
+| statement rows: 7 pins, 9 copies, 5 controls, path pins | `Test/Adr69Statements.lean`, `scripts/test_adr69_statements.py` | rows only, logic unchanged |
+
+`#print axioms` on `trig_chart_cross`, `trig_cell_boundedQ`, `integrateExpr_boundedQ`: `[propext, Classical.choice,
+Quot.sound]`. Size: 1,090 lines (`git diff --stat origin/main...HEAD -- Risch Test scripts Risch.lean`), against
+the stop rule 2,520 and the estimate 1,200–2,100.
+
+### 25.9.2 Differences from §25.2 (for sign-off)
+
+- **T-X crosses one chart point per interval, and glues two certificates.** §25.2 described T-X on an `I` with any
+  number of chart points, with the floor form `H(tan(qx/2)) + k(x)·(Lp − Lm)` from one `H`. As built,
+  `trig_chart_cross` takes `x₁ < x₀ < x₂` with `x₀` the only chart point in `(x₁, x₂)`, and two half-line
+  certificates `cp` (on `(b, ∞)`, left of `x₀`) and `cm` (on `(−∞, b′)`, right of `x₀`). Both are checked against
+  the same run's answer `c`; their real forms `Hp`, `Hm` may differ by the choice of `d` and witnesses. Its
+  antiderivative is `Hp(tan(qx/2)) − Lp` left of `x₀`, `0` at `x₀`, `Hm(tan(qx/2)) − Lm` right of it: the floor form
+  normalized to vanish at `x₀`, with `Hp`, `Hm` in place of one `H`. Intervals with several chart points are covered
+  by applying it on overlapping pieces and adding the integrals; no single statement for them was built. The tool's
+  cases (`tan x`, `sec x` on `(π/2, 3π/2)`; `1/(1 + sin x)` on `(−π/2, 3π/2)`) have one chart point.
+  **This suffices for the tool:** an interval between consecutive singular points of the tool's integrands contains
+  at most one chart point. `tan x`, `sec x` (`q = 1`): singular points `π/2 + kπ`, chart points `π + 2kπ`, so each
+  `(π/2 + kπ, 3π/2 + kπ)` has one (`k` even) or none (`k` odd). `1/(1 + sin x)` (`q = 1`): singular points
+  `−π/2 + 2kπ`, chart points `π + 2kπ`, so each `(−π/2 + 2kπ, 3π/2 + 2kπ)` has exactly one. (Checked for these three;
+  an integrand whose singular points are farther apart than `2π/q` would need the several-point form.)
+- **The limits come from continuity, not analyticity.** `Re e` is continuous on a compact neighbourhood
+  `[x₀ − δ, x₀ + δ] ⊆ I` (from `KHypsK` on `I`, via `trig_family_exists`), bounded by `C`; at `t = tan(qx/2)` with
+  `x` in it, `|e_t(t)| ≤ (2C/q)/(1 + t²)` (the pullback). So `H` has limits at `±∞` (Mathlib's
+  `tendsto_limUnder_of_hasDerivAt_of_integrableOn_Ioi`/`_Iic`).
+- **No cell decomposition in the producer.** The statements take the x-interval and the certificates' `t`-domains
+  as hypotheses; which intervals to certify is the caller's (the tool's) choice. Every statement holds for any
+  choice.
+
+### 25.9.3 The checker diff (trust base, `Risch/Analytic/RiobooBoundedQ.lean`, new file; nothing existing changed)
+
+```lean
+def moebP (p : Poly ℚ) (b1 b2 : ℚ) : Poly ℚ :=
+  ((List.range (p.natDegree + 1)).map fun k => CompPoly.CPolynomial.C (p.coeff k) *
+    (CompPoly.CPolynomial.C b1 + CompPoly.CPolynomial.C b2 * CompPoly.CPolynomial.X) ^ k *
+    (CompPoly.CPolynomial.C 1 + CompPoly.CPolynomial.X) ^ (p.natDegree - k)).sum
+
+def checkPosB (p : Poly ℚ) (b1 b2 : ℚ) (w : PosWH) : Bool :=
+  decide (b1 < b2) && checkPosH (moebP p b1 b2) 0 true w
+
+def checkNzB (p : Poly ℚ) (b1 b2 : ℚ) (w : NzWH) : Bool := checkPosB (if w.neg then -p else p) b1 b2 w.w
+
+def checkCondB (cd : Expr.Cond) (b1 b2 : ℚ) (w : NzWH) : Bool :=
+  match cd with
+  | .nonzero a => match polyOf a with
+    | some p => checkNzB p b1 b2 w
+    | none => false
+  | .logArg a => match polyOf a with
+    | some p => !w.neg && checkPosB p b1 b2 w.w
+    | none => false
+  | .expArg _ => true
+
+structure RiobooCertQB where
+  d : ℚ
+  v : Poly ℚ × Poly ℚ
+  logs : List (Poly ℚ × Poly ℚ)
+  rootW : List RootWQ
+  b1 : ℚ
+  b2 : ℚ
+  nzW : List NzWH
+  condW : List NzWH
+
+def RiobooCertQB.toQ (cert : RiobooCertQB) : RiobooCertQ := ⟨cert.d, none, cert.v, cert.logs, cert.rootW, 0, 0, [], 0⟩
+
+def checkRiobooQB (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (cert : RiobooCertQB) :
+    Bool :=
+  let θ := Lvl.x n
+  let nz := nonzeroPolysQ cert.d cert.v cert.logs cert.rootW
+  decide (c.v = polyIn θ cert.v.1 / polyIn θ cert.v.2) &&
+  c.logs.length == cert.logs.length &&
+  (c.logs.zip cert.logs).all (fun p => decide (p.1.2 = polyIn θ p.2.1 / polyIn θ p.2.2)) &&
+  c.roots.length == cert.rootW.length &&
+  (c.roots.zip cert.rootW).all (fun p => checkRootWQ cert.d θ p.1 p.2) &&
+  nz.length == cert.nzW.length && (nz.zip cert.nzW).all (fun p => checkNzB p.1 cert.b1 cert.b2 p.2) &&
+  e.conditions.length == cert.condW.length &&
+  (e.conditions.zip cert.condW).all (fun p => checkCondB p.1 cert.b1 cert.b2 p.2)
+```
+
+It reuses R2-H's `checkPosH` (signed, §23.8) on `(0, ∞)` and R2-Q's root and chain checks unchanged; R2-B only adds
+the Möbius map and `b₁ < b₂`.
+
+### 25.9.4 Forgeries and controls (`Test/Adr69U4.lean`)
+
+| # | forgery or control | result |
+|---|---|---|
+| B1 | `b₁ = b₂ = 1` for the constant `1` (R2-H's part passes) | refused (`b₁ < b₂`) |
+| B2 | `x − 1/2` on `(0, 1)`: the identity `p̃ = u^0·(c + …)` holds with `c = −1/2` | refused (`0 < c`) |
+| B3 | `x` on `(0, 1)` with `m = 0` (zero at the endpoint `b₁`) | refused; `m = 1` accepted |
+| B4 | `logArg (−1)` on `(0, 1)` by a witness for `1` with `neg` | refused; `logArg 1` accepted |
+| C1 | `tan x` on `t ∈ (−2, 1)`, containing the pole `−1` | no certificate |
+| C2 | `tan x` on `t ∈ (0, ∞)`, containing the pole `1` | no certificate |
+
+Each forgery is near an honest certificate: B1–B3 pass R2-H's identity, and B4 passes `checkNzB`.
+
+### 25.9.5 Statement check, mutation run
+
+- `python3 scripts/test_adr69_statements.py`: `Adr69Statements negative control passed (2 positive, 89 negative
+  controls; path-test statement check passed (147 statements and #guards), 3 negative controls)`, exit 0 (before the
+  B4 and `path_tan_cross` pins). Re-run after them (`63c55b57`): `... passed (2 positive, 89 negative controls;
+  path-test statement check passed (150 statements and #guards), 3 negative controls)`, exit 0. (An intermediate
+  run failed, correctly: B4's block repeated B1's `#guard checkPosB (c' 1) 0 1 w1`, and a pinned line must occur
+  once; the copy was dropped.) The 5 new controls: `checkPosB` without `b₁ < b₂`;
+  `moebP` with `(1 + u)^k`; T-I (line) without the chart-point hypothesis (false: `1/(2 + cos x)` with the flagship
+  certificate on `(0, 2π)`, whose `H(tan(x/2))` jumps at `π`); T-X subtracting `Lm` on the left (false: for
+  `1/(2 + cos x)`, `Lp − Lm ≠ 0` makes `F` discontinuous at `x₀`); a binder change.
+- `python3 scripts/mutate_common.py notes/research/analytic-model/adr69/mutants-u4.json` (output
+  `mut-u4.out`), exit 0:
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (4.5 s, peak 5742 MB)
+M1 checkPosB without b₁ < b₂: 1 #guard failures, 0 other errors -> caught
+M2 moebP with (1 + u)^k: 4 #guard failures, 0 other errors -> caught
+M3 moebP with b₂ + b₁u: 3 #guard failures, 0 other errors -> caught
+M4 checkCondB accepting neg for logArg: 1 #guard failures, 0 other errors -> caught
+summary: 4 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], ...
+```
+
+  M4 survived the first run's spec (no test had a `logArg` condition); forgery B4 was added for it. (The first
+  attempt was refused as a spec error: `TrigCellQ.lean`, imported by the tests, was missing from the draft list.)
+
+### 25.9.6 Sign-off (lead, 2026-12-16, verbatim)
+
+> U4 checker diff (§25.9.3: moebP, checkPosB, checkNzB, checkCondB, RiobooCertQB with toQ, checkRiobooQB) and the
+> one-chart-point form of T-X (§25.9.2) signed off; note in §25.9.2 that intervals between consecutive singular
+> points of the tool's integrands contain at most one chart point, so this suffices. Run the gate, merge, and tell
+> the main session U4's certificates are available. Then A6e-2.
+
+The note is in §25.9.2.
+## 26. Stage A6e-2: build log (2026-12-16)
+
+Branch `adr69-a6e2` (worktree `~/scratch/wt-a6e2`), built after U4 per the lead's order (§25.8). The statements are
+the signed ones (§24.4), checked textually identical to the draft (`~/scratch/a6e2/DraftA6e2.lean`).
+
+### 26.1 What was built
+
+| piece | file | status |
+|---|---|---|
+| A6e-2-X: `assemble_kind`, `k1_pin` (`k1_of_assemble` with `y`, `θ` named), `toXY_sound_g0`, `g0_bridge_pin` | `Risch/Analytic/G0Pin.lean` | proved |
+| A6e-2-F at a point: `sub_germ`, `g0_point` (the pinned realization on the values field, the identity, the generators as germs of `g0Gen`) | `Risch/Analytic/G0Cross.lean` | proved |
+| provenance: `g0_reg`, `g0_reg3`, `g0_reg6` (the stored tower is regular) | same | proved |
+| **A6e-2-F** `g0_family_exists`, **A6e-2-R** `g0_cross_of_hyps` | same | proved |
+| composition with `τ`: `germCompG`, `germComp`, `germComp_mk`, `germComp_deriv` (the chain rule), `germComp_logDeriv`, `certRHS_comp` | same | proved |
+| **A6e-2-T** `trig_g0_point`, `trig_g0_cross` | same | proved |
+| path tests: `path_g0_cross` (`log(x)/√x` on `(0, ∞)`), `path_trig_g0_cross` (`Cos[x]·√(1 + Csc x)` on `(0, π)`, kernel `toTrig` 19.7 s, 6.8 GB) | `Test/Adr69A6e2.lean`, `Test/Kernel/Adr69A6e2T.lean` | every hypothesis discharged; `hr` a stand-in |
+| statement rows: 3 copies, 5 controls, 7 path pins | `Test/Adr69Statements.lean`, `scripts/test_adr69_statements.py` | rows only, logic unchanged |
+
+`#print axioms` on the three headlines: `[propext, Classical.choice, Quot.sound]`. Size: 1,116 lines (Risch,
+Test, scripts), against the stop rule 2,720 and the estimate 1,310–2,270.
+
+### 26.2 Notes for the lead
+
+- **Proof-internal definitions** (no statement mentions them; listed for review, not for sign-off unless the lead
+  wants it): `g0Y`, `g0Nodes`, `g0Gen` (the generators' functions on `ℂ`), `germCompG`, `germComp` (composition with an
+  analytic map on meromorphic germs, `[f] ↦ [f ∘ τ]`, built on Mathlib's `Filter.Germ.compTendsto`).
+- **The pin is exact, not up to choice.** A first version of A6e-2-X said "each generator is `0` or *some* subterm's
+  value"; that lets the subterm depend on the point, and coherence needs one function per generator. The built pin
+  names them: `(a, n)` from `radicand e`, `θ = thetaOf … (stepNodes e (radAtoms e a n) (some (log a))) 0 0`.
+- **A6e-2-T's route.** §24.2 planned to transfer the t-level family by `comp_all`. That lemma relates two given
+  maps; the x-level map is built instead as `germComp ∘ φ_t` (φ_t A6e-2-F's map at `t = tan(qx/2)`, principal
+  branches), whose identity is `certRHS_comp` and A6d-2-P (`trig_pullback_gen`, which uses `hbr`). `q ≠ 0` comes
+  from `toTrig_q_ne_zero`; no new hypothesis.
+- **Stand-ins (checklist 6):** the dispatch `hr` in both path tests, as A7's `path_g0`/`path_trig_g0` (A7-Q3).
+  Pinned by the corpus producers' compiled runs (`#guard tagR (routeExpr pr e) == "g0 integral"` in the test;
+  `Test/RouteTrig01.lean` for the trig entry). `toTrig`'s output and `toXY`'s kind are checked in the kernel.
+
+### 26.3 Adversarial instances (checklist item 16), as built
+
+§24.5's table holds. Added: the per-point choice of the generator's subterm (above; excluded by the exact pin).
+The controls: A6e-2-T without `hbr` and without `hcos` are recorded as **different statements** (their falsity is
+not claimed: the conclusion is existential in the family, and a family through the other branch of `y` may exist);
+A6e-2-R with the integrand negated and A6e-2-F without `KHypsK` are **false** (argued in the rows: `log(x)/√x ≠ 0` at
+`x = 4`; `Log` not analytic at `0`).
+
+### 26.4 Checks
+
+- `python3 scripts/test_adr69_statements.py`: `Adr69Statements negative control passed (2 positive, 89 negative
+  controls; path-test statement check passed (139 statements and #guards), 3 negative controls)`, exit 0.
+- `python3 scripts/mutate_common.py notes/research/analytic-model/adr69/mutants-a6e2.json` (`mut-a6e2.out`), exit 0,
+  proofs-on mode:
+
+```
+BASE (proofs on): 0 #guard failures, 0 other errors (7.0 s, peak 5692 MB)
+P1 g0_bridge_pin without the generator pin: 0 #guard failures, 2 other errors -> caught (proofs on)
+P2 g0Gen reading node i instead of i - 1: 0 #guard failures, 1 other errors -> caught (proofs on)
+P3 g0Y with exponent n instead of 1/n: 0 #guard failures, 1 other errors -> caught (proofs on)
+P4 A6e-2-T without hbr: 0 #guard failures, 1 other errors -> caught (proofs on)
+P5 A6e-2-T without hcos: 0 #guard failures, 1 other errors -> caught (proofs on)
+P6 the chain rule without the factor τ′: 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 6 caught, 0 listed survivors, 0 unexplained survivors [], ...
+```
+
+- `python3 scripts/check_lemma_map.py --text-only`: passed (row RISCH-0069-12). `python3 scripts/check_imports.py`:
+  passed.
+
+### 26.5 Status
+
+No trust-base change (no checker, no checker script logic). Ready to gate after U4 lands (§25.9); the branch then
+merges `origin/main` first (the ADR, `Risch.lean`, the statement files and the lemma map are touched by both).
+
+## 27. Scoping: interval meaning for the sq route (and the hyp family), compared with g0k + bounded R2-K (2026-12-16, for sign-off)
+
+The lead (2026-12-16), verbatim:
+
+> Decision: yes, rank sq and the hyp family against the siblings. sq's
+> 552 answers are the textbook cases (arcsin, asinh, log(x+√…)) users will
+> try first. Next step: a scoping note, not a build. For sq, and for hyp
+> briefly: what an interval meaning would require (branch behaviour of √
+> and log on real intervals, which existing A6e/R2 machinery carries over),
+> the statements you'd pin, and a size estimate. Compare it with g0k +
+> bounded R2-K. Send the note for sign-off; no shared-input run needed.
+
+### 27.1 Where the traffic actually is (recorded corpus results on `main` 9cefcc3c; no new runs)
+
+| route | integral answers (recorded) | what the integrands are | interval meaning today |
+|---|---|---|---|
+| `.g0` (ADR 0009, `routeExpr`) | 22 of 297 (exp/log corpus); standalone G0-Q answers 1114 of 1272 Rubi genus-0 algebraic entries (`G0Q_RUBIALG_RESULTS.md`), not yet measured through the router | one root of a rational function with a rational point: `√(1−x²)`, `1/√(x²+1)`, `x·√(x+1)` | **A6e-2** (real form, merged 78d560cd) |
+| sq (ADR 0016/0017, `routeExpr2`) | 552 of 1147 (`route2_sq_results.json`) | two or more independent square roots of polynomials: 547 of 552 have two (Rubi 1.1.1.3: 404, 1.1.1.2: 93), e.g. `√x/√(1−x)`, `(1−x)^(9/2)·√(x+1)`; 5 have one (`x^(3/2)/√(x⁵+1)`) | none |
+| hyp, hypB, hypK | 73 + 11 + 37 | one square root of a polynomial of degree ≥ 3 with a log/pseudo-elliptic answer (`x²/√(x³+1)`) | **A6e-1** (complex form `FormB` and the e-level A6e-RE, all six entry points; §18–§19) |
+| g0k (ADR 0017 T2) | 122 of 122 (a corpus chosen in advance) | one square root of a quadratic polynomial without a rational point, so a ℚ(√d) parametrization: `√(−3x²+4x+2)`, `x/√(3x²+4x−2)` | none |
+
+**A correction to the premise.** The textbook cases (`arcsin`, `asinh`, `log(x+√…)`: one square root of a quadratic
+polynomial) do not reach sq. `routeExpr2` runs Sq only when `toXY e = none` (`Route/Run2.lean`, E6), and a single root
+gives `toXY e = some p` with `p.kind = .g0`. That goes to G0 first (`Route/Run.lean:84`), then G0K, then
+Hyp/HypB/HypK. The tool reports these three textbook inputs as `rootOverLog` (`Tool/Run.lean:105`), which is a
+routable report. So they would go to `.g0`, which A6e-2 now covers. I have not run them through the router (the tool
+does not call it, §26 and the traffic note), so "`.g0` answers them" is a reading of the dispatch, not a measurement.
+Quadratics without a rational point go to g0k.
+
+Sq's own cases are integrands with two roots of linear factors, such as `∫ √x/√(1−x) dx = arcsin √x − √x·√(1−x)`.
+They appear in tables and are common, but they are not the first textbook cases.
+
+**None of these routes reaches a user yet.** The tool calls only `integrateExpr` (its `route` is always
+`"integrateExpr"`, `Tool/Run.lean:398`). So every route's interval meaning becomes visible only once routing is
+wired into the tool (U6/C7).
+
+### 27.2 sq: what an interval meaning needs
+
+**The answer's content.** `SqResult.Holds` for `integral` says that, in any realization (`ev`, `y` with
+`yᵢ² = ev Pᵢ`, and `y_S = ∏_{i∈S} yᵢ`), `srcVal = Σ_S compVal S`. Each component has one of four certificate kinds
+(`Sqrt/Defs.lean`, D5):
+- `zero`;
+- `rat`: v1's certificate in `x` (A6e-1's `baseTerms`);
+- `log`: `(w·y_S)′ + Σ c·(logDeriv(a + b·y_S) − logDeriv(a − b·y_S))`, HypB's pair shape;
+- `g0`: v1's certificate in `t`, read at the coordinate `τ = Σ coordᵢ·y_Sⁱ` (`certValAt`). This is where arcsin-type
+  terms come from: a log with complex coefficient of an argument that is complex on the interval.
+
+**Branch behaviour on a real interval `J`.**
+- e's real conditions (ADR 0026) need every radicand `Pᵢ > 0` on `J`. Zeros of `Pᵢ` are branch points, so `J` ends
+  there. An integrable endpoint singularity, such as `1/√(1−x²)` at `±1`, is the improper-endpoint question (§17),
+  not this stage.
+- On `J` each `√Pᵢ` is real analytic. The realization's `yᵢ` is `εᵢ·√Pᵢ` for one sign vector `ε ∈ {±1}^k`, and
+  the source integrand pins `ε` (as A6e-E′ pins one sign for Hyp).
+- The log arguments `a ± b·y_S` (in `log` components), and the composed arguments `u(τ(x))` (in `g0` components), can
+  be negative or complex on `J`. So the principal-log reading jumps by `2πi·c`. With an imaginary `c`, as for
+  arcsin, `Re` of such a jump is a real jump of `−2π·Im c`.
+- A6e-1's complex form handles exactly this. Its generic core A6e-C (`logForm_along`, `LogForm.lean`) takes any
+  `(V, T)` with the germ identity on punctured neighbourhoods. It gives one analytic antiderivative on all of `J`, and
+  says the log form with continuous logarithms (`ContLogLF`) differs from it by locally constant jumps in
+  `jumpLF T = span_ℤ{2πi·c}`.
+- The real antiderivative is `Re F`, because the integrand is real on `J`. This is the same decision as for Hyp
+  (§2.2 item 4).
+
+**What carries over unchanged.**
+- A6e-C, A6e-CE (`contLogLF_exists`) and `formB_of_eAlong`.
+- The germ calculus (`GermOf`, `hypReal_of`'s pattern at `M z`).
+- A6e-1's sign argument (`e_along_core`: open-closed sets of `J`, the meromorphic dichotomy), generalized from 2 signs
+  to `2^k` sign vectors. The cover of `J` by `2^k` relatively clopen sets has one nonempty member, so one `ε` works on
+  all of `J`.
+- `base_hnz` for `rat` components, and HypB's pair argument (`hypB_pair_ne_zero`) for `log` components: `R_S` is
+  squarefree and non-constant by `checkIndep`, so it is never a constant square.
+- `toXYk_sound_explicit` and `sq_bridge`'s construction for the e-level sibling (ev x = X), in `Risch/Analytic/`, so
+  `Risch/Route/` is untouched.
+
+**What is new.**
+1. **A realization along `k` branches in `M t`**: `sqReal_germ`, `SqRealization` at the germ field with `ev` the
+   evaluation at `X` and `y i` the germ of `Yᵢ`. `gen` and the constants come as in `hypReal_of`, with `k`
+   generators.
+2. **The log form of a `g0` component through `τ`**: `V = v∘τ`, terms `(c, u∘τ)` and `(α, S_α∘τ)`. This needs:
+   - `τ` meromorphic at every point of `J`, and the composition `lvlFn u ∘ τ` meromorphic, with `τ` not locally
+     constant. That follows from `checkParam`'s identity `X(τ) = x`: a locally constant `τ` would make `x` locally
+     constant.
+   - `hnz` for the composed terms.
+
+   This is the one piece without a precedent in A6e-1. **The same piece serves g0k** (G0K's answer is v1's
+   certificate in `t` over ℚ(√d), read at `τ`; §27.4).
+3. **The `2^k` sign argument and the e-level sibling** (A6e-E′/RE's analogue).
+4. **The route headline at `routeExpr6`** (sq sits in `Routed2`; lifted by the existing `_base_eq` lemmas, as
+   A6e-R).
+
+### 27.3 Statements I would pin (shapes; elaborated against `main` in the draft)
+
+| id | statement |
+|---|---|
+| S-A `SqAlong P J Y` (def) | `∀ i < k, ∀ t ∈ J, AnalyticAt Y i t ∧ ∀ᶠ z in 𝓝 t, Y i z ^ 2 = lvlFn (Pᵢ) z` |
+| S-F `sqSrcFn inp Y`, `sqV`, `sqTerms` (defs) | the source along `Y`, and the log form of a checked `SqCert`: per component `rat` → `baseTerms`; `log` → `w·y_S` and the pair terms; `g0` → `v∘τ_S` and `baseTerms` composed with `τ_S` |
+| **Sq-H `sq_along`** | for `rischSq prod inp = .integral c h`, any open preconnected `J`, any `Y` with `SqAlong`, the source integrand analytic on `J`: `FormB J (sqSrcFn inp Y) (sqV c Y) (sqTerms c Y)` |
+| **Sq-Z `sq_hnz`** | for a run answer, every `sqTerms` function is not identically zero near any point where the `Yᵢ` are branches (discharges `hnz`, as §19.2) |
+| **Sq-X `sq_bridge_evX`** | `sq_bridge`'s existence half with `R.ev (Lvl.x 0) = X` |
+| **Sq-E′ `sq_e_along`** | on `J` open, preconnected, nonempty, with e's real conditions at every point and every `Pᵢ` analytic and nonzero on `J`: some `Y` with `SqAlong` has `cval (toK e)` analytic on `J`, `sqSrcFn inp Y =ᶠ[𝓝[≠] t] cval (toK e)` and `cval (toK e) t = realValAt t e` at every `t ∈ J` (A6e-E′'s form: punctured equality only; §19.3's lesson) |
+| **Sq-RE `sq_e_formB`** | `RAlong`'s analogue at `routeExpr6`'s sq answer: one antiderivative of `realValAt · e`'s continuation on `J`, equal to the certificate's log form up to jumps in `jumpLF` |
+| Sq-Re (corollary) | `Re F` is a real antiderivative of `realValAt · e` on `J` (`HasDerivAt` on reals) |
+
+Controls (rule 9, checklist 12):
+- Sq-H without `SqAlong`'s radicand clause: false, because a wrong branch function breaks the identity.
+- Sq-E′ with pointwise equality of `sqSrcFn` (§19.3's withdrawn form), labelled a different statement.
+- Sq-Z without `checkIndep` (`P = [x², …]`, so `R_S` is a square and a pair term vanishes): false.
+- A binder change.
+
+Adversarial instances (item 16):
+- `k = 2` with a sign vector `(+, −)`.
+- A `g0` component whose `τ` has a pole in `J`.
+- `R_S` of degree 2 with no real zero, `a − b·y_S` negative on all of `J` (a constant `πi` jump inside `jumpLF`).
+
+**Standing probes (the lead's condition on §27.3, 2026-12-16).** Each is a machine-checked test or a statement-check
+row in the build. The ones marked *new* were missing from the first version of §27.3.
+
+| probe | how §27.3 covers it |
+|---|---|
+| `k = 1`: overlap with `.g0`, answers must agree (*new*) | the router never sends one `e` to both (Sq only when `toXY e = none`), so the probe runs the entry points directly: one integrand with one radicand (e.g. `1/√(1−x²)`), answered by G0 (A6e-2) and by Sq (`k = 1`) on the same `J`. Test: the two antiderivatives differ by a constant on `J` (both are antiderivatives of `realValAt · e` on a preconnected `J`; a lemma `antideriv_unique_on` plus the two `FormB`s). Plus a `#guard` that both runs answer `integral` |
+| radicand identically zero or a perfect square (*new*) | `checkIndep` refuses: `P = [0]` and `P = [x²]` fail `gcd(P, P′) = 1` (no Bézout pair exists). Tests: forgeries with the nearest Bézout data `= false` (kernel), and Sq-Z's control (without `checkIndep`, a pair term `a − b·y_S` vanishes identically: false) |
+| repeated roots (*new*) | inside one radicand (`(x−1)²·(x+1)`: not squarefree) and across radicands (`P = [x, x]` or `[x, x·(x+1)]`: not coprime). Tests: forgeries `= false`; the second also as the `2^k` sign argument's degenerate case (`y₀ = ±y₁` would make the sign vector ambiguous; `checkIndep` excludes it) |
+| an interval touching a radicand's zero (*new*) | an open `J` with a zero at an end (`(0, 1)` for `√x/√(1−x)`) is the path test. A zero inside `J` (`(−1, 1)`) fails Sq-E′'s hypothesis "every `Pᵢ` analytic and nonzero on `J`" and e's real conditions at `0`. Control: Sq-E′ without the nonzero clause on `(−1, 1)` (false: no branch of `√x` is analytic at `0`) |
+| a zero-length interval (*new*) | an open `J` of length zero is `∅`. Sq-H and Sq-RE hold vacuously there, Sq-E′ needs `J` nonempty (already in its statement). Test: `FormB ∅ g V T` holds for every data (records that the empty case says nothing); the path tests use nonempty `J` |
+| trivial-witness control (*new*) | (a) forgeries: an `SqCert` with every component `zero` for a nonzero source, and the empty list, must be refused (`#guard` on `rischSq`); (b) mutation: `checkComp` replaced by `true` (accept everything) must be caught by a `#guard` (the forgery in (a) is then answered `integral`). Also `k = 0` (`P = []`): `checkIndep` refuses (`1 ≤ P.length`) |
+
+Path test: `√x/√(1−x)` on `(0, 1)`. Kernel feasibility of Sq's checks is unmeasured; if it doesn't fit
+`Test/Kernel/`, it uses the stand-in pattern (§24, recorded).
+
+### 27.4 hyp, briefly
+
+Already covered: A6e-1 gives `FormB` and the e-level A6e-RE at all six entry points (hyp, hypB, hypK, normalized and
+not; HypK for every embedding), with `hnz` discharged.
+
+The only gap is the real reading, as a corollary: `Re F` for the six A6e-RE headlines, about 60–120 lines. A real
+form with continuous arctangents (R2-style, instead of `Re` of complex logs) is not proposed, as decided in §2.2
+item 4.
+
+### 27.5 g0k + bounded R2-K, for comparison
+
+`G0KResult.integral` carries a parametrization `x = X(t)`, `y = Y(t)` over ℚ(√d) (`checkParamK`) and v1's
+`IntegralCert` over ℚ(√d) for `g(t)`. It has no tower: unlike `.g0`, there are no log generators, so A6e-2's
+coherence machinery is not needed.
+
+Its interval meaning is A6e-1's pattern (a realization along one branch `Y`) plus §27.2's new piece 2 (`τ`
+composition), for each embedding `σ` of ℚ(√d).
+
+Bounded R2-K gives the real form (A6e-2's D2) on the `t`-image of each subinterval. The pull-back to `x` is T-I's
+pattern through `τ` instead of `tan`. Without it the route still gets the complex form, as sq and hyp do.
+
+### 27.6 Sizes and comparison
+
+| stage | new pieces | estimate (lines) | stop rule |
+|---|---|---|---|
+| sq alone | S-A/S-F, realization along `k` branches, `τ` composition, Sq-Z, `2^k` signs, Sq-X, Sq-E′/RE, routeExpr6 lift, tests, rows | 1,300–2,100 | 2,500 |
+| sq after g0k (τ composition already built) | as above, without piece 2 | 1,050–1,750 | 2,100 |
+| g0k, complex form | realization along `Y` (per `σ`), `τ` composition, hnz, e-level, routeExpr6 headline, tests | 800–1,250 | 1,500 |
+| + bounded R2-K and the real form through `τ` | R2-K bounded (~150), pull-back, real-form headline | +350–600 | +700 |
+| hyp `Re` corollary | six corollaries | 60–120 | 200 |
+
+Calibration (as built): A6e-1, `HypAlong.lean` 1,488 + `LogForm.lean` 231; A6e-2, 1,116 lines in all.
+
+**Recommendation.**
+1. **sq before g0k by traffic** (552 vs 122). Build it in complex form with the `Re` corollary, as Hyp.
+2. **The `τ` composition first, as its own small stage.** It is the one unprecedented piece, and both sq (`g0`
+   components) and g0k need it, so whichever comes second reuses it. Its risk is the meromorphy of compositions
+   through a meromorphic nonconstant `τ`. If Mathlib on our pin lacks it, that piece grows.
+3. **The hyp `Re` corollary folded into sq's stage** (same file pattern).
+4. **g0k next**, complex form first. Bounded R2-K and the real form come with it only if the lead wants a real form
+   for g0k, as A6e-2 has for `.g0`. Otherwise R2-K bounded stays on the later list.
+
+The premise correction (§27.1) does not change this order, but it changes the reason. `.g0`, which A6e-2 covers, is
+the textbook route. sq leads on recorded traffic, not on being the first cases users try.
+
+### 27.7 Questions for sign-off
+
+1. Order: sq (with the `τ` piece first and the hyp `Re` corollary), then g0k? Or g0k first because it is smaller?
+2. sq's form: complex `FormB` plus `Re` (as Hyp), or a real form proper?
+3. g0k's form: complex plus `Re`, or the real form with bounded R2-K (as `.g0`)?
+4. The statements of §27.3, the controls and the stop rules of §27.6.
+
+Commands run (read-only, on `main` 9cefcc3c): the recorded results `corpus/route*_results.json`,
+`corpus/*RESULTS.md`, read with `python3` (counts by the `routed` field; radical counts by pattern); `Route/Run.lean`,
+`Route/Run2.lean`, `Sqrt/Defs.lean`, `G0K/Defs.lean`, `Tool/Run.lean`, and §2, §18–§19 of this ADR.
+
+### 27.8 Sign-off (lead, 2026-12-16, verbatim)
+
+> Decisions on §27:
+> 1. Order: the τ step first, as its own small stage (it de-risks both
+>    routes, and the Mathlib composition question is the main unknown;
+>    report early if support is missing). Then sq with the hyp real-part
+>    corollary folded in, then g0k.
+> 2/3. Form: complex form plus real-part corollary for both sq and g0k,
+>    as for hyp. Bounded R2-K and real forms proper stay on the later list.
+> 4. §27.3 and §27.6 approved on one condition: confirm that §27.3 covers
+>    the standing probes: k = 1 (overlap with .g0, answers must agree),
+>    a radicand identically zero or a perfect square, repeated roots, an
+>    interval touching a radicand's zero, a zero-length interval, and a
+>    trivial-witness control (a checker that accepts everything must fail
+>    a test). Add any that are missing, then proceed.
+>
+> Yes, merge §27 to main as docs-only. Then design the τ step for
+> sign-off.
+
+All six probes were missing from §27.3 as first written; they are added there (the probes table), with how each is
+tested.
