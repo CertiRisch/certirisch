@@ -6021,3 +6021,22 @@ rule: +30% per sub-stage, as for every stage.
   pin**, because the different also serves §10.7 (a) and Riemann–Roch. That is the lead's call.
 - **First design after sign-off:** C6-7a (C5a over `K`), the smallest and least coupled piece, to calibrate the port
   factor before C6-7b and C6-7c are re-estimated.
+
+### 21.7 C6 plan signed off (the lead, 2026-12-16)
+
+> Signed off: ADR 0065 §21 (dfb57421), D-C6-1, D-C6-2 and D-C6-3 as written. D-C6-4: agreed in principle (build C6-9
+> after C6b, before C6c's headline is pinned); re-confirm once C6-7a has calibrated the port factor.
+>
+> Pin the descent step as its own statement in the C6b design: if n·D is principal over K' then [K':K]·n·D is
+> principal over K. And pin the special-case reproofs of ckPrime and torsion_iff_red_C, so the ℚ pins are visibly
+> unchanged.
+>
+> Next: merge the design docs (docs-only), let the CG gate run after the CG docs merge, then send the C6-7a design for
+> sign-off.
+
+**Recorded for C6b's design:**
+- **The descent lemma is a pinned statement of its own:** if `n·D` is principal over `K′`, then `[K′:K]·n·D` is
+  principal over `K`.
+- **The ℚ reproofs are pinned:** `ckPrime` and `torsion_iff_red_C` as instances of their `K`-versions, with their
+  existing pins unchanged, and a statement check that the instance and the pin agree.
+- **D-C6-4** is to be re-confirmed after C6-7a.
