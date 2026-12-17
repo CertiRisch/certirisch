@@ -4040,3 +4040,355 @@ equals the literal").
 - Negative controls in both files: the literal with its `v` changed, and with its root sums dropped, are told apart.
 - Peaks unchanged: 7.37 GB and 7.79 GB.
 - This came after the gate on `84069e02` started, so it is in the next merge.
+
+## 30. Scoping: completeness on real intervals, class by class (2026-12-17, for sign-off; nothing built)
+
+The lead (2026-12-17), verbatim:
+
+> Next after the sq gate: a scoping note, no build, for completeness on
+> real intervals. Target statement per class: for every integrand in the
+> class and every maximal interval of continuity, the tool's printed
+> formula (⌊…⌋ terms allowed) is proved to be an antiderivative on that
+> interval. Assess per class, in this order: rational (what, if anything,
+> is missing given Rioboo), trig (whole class via floor-and-period),
+> algebraic genus 0 (.g0, sq, g0k: exact isolation of jump points),
+> exp/log with a single generator (via t = e^x). State why the mixed
+> exp/log corner is out of scope. For each: the statements you'd pin,
+> what existing machinery carries over, size estimate. g0k comes after
+> the note unless the note shows it should be folded in.
+
+Sources read for this note (read-only, on `adr69-sq` = `main` + §29):
+- this ADR's §1, §3–§4, §13, §14.1, §17.4, §23 and §25;
+- ADR 0070 §14.3 (the tool's trig stage);
+- `Tool/Run.lean`, `Tool/Rioboo.lean`, `Tool/Answer.lean`, `Tool/DispCheck.lean`, `Tool/Explain.lean`;
+- Mathlib on our pin: `Mathlib/Algebra/Polynomial/Sturm/Sequence.lean` and `RuleOfSigns.lean`.
+
+### 30.1 What the target statement needs, whatever the class
+
+The target is a **completeness** statement: every integrand of the class, every maximal interval, a printed formula
+proved. Today every real-interval result is **per answer**: an untrusted producer offers a certificate, a signed
+checker accepts it, and a theorem gives the real form on the certificate's interval. When the producer refuses, the
+tool falls back to "proved to exist" or to a root-sum display. Three things are missing for every class.
+
+1. **F1: the printed formula as a Lean object** (definitions; sign-off).
+   - The tool prints text built by untrusted code in `Tool/`. Some of it is a rewrite of the proved form:
+     - back-substitution to `sin` and `cos`;
+     - `arctan(tan y) + π⌊…⌋ = y`;
+     - quartic splits.
+   - The rewrites are checked either by `integrateC`'s closure (which reads only `Expr`: no `arctan`, `|…|` or `⌊…⌋`)
+     or numerically (`DispCheck`).
+   - A theorem about "the printed formula" needs an output language with a real semantics: `ROut`, with `x`,
+     rationals, real-algebraic constants, `+ − × ÷`, integer powers, `exp`, `log|·|`, `arctan`, `⌊·⌋`, `π`, and
+     `sin`/`cos`/`tan` of `qx`.
+   - The tool must print an `ROut` value **from** the value the theorem is about. Display rewrites become either
+     proved `ROut` identities or are dropped.
+   - The interface is ADR 0070's. The definitions are this ADR's, for sign-off.
+2. **F2: maximal intervals, computed exactly** (definitions; trust base if done by certificate).
+   - "Maximal interval of continuity" needs a definition: `IsMaxInterval e I`, a connected component of
+     `{t | ∀ cd ∈ e.conditions, cd.RealHoldsAt t}`.
+   - It also needs a procedure that lists the components, with a theorem `I ∈ maxIntervals e ↔ IsMaxInterval e I`.
+   - For the algebraic classes the endpoints are real roots of polynomials in `ℚ[x]`: denominators, radicands, and
+     for logs the norms. They are generally irrational (`1/(x² − 2)`).
+   - Today every interval certificate has **rational** endpoints (§23.2 decision H1). R2-H at an irrational pole
+     covers only `(b, ∞)` for a rational `b` beyond it.
+3. **F3: exact real root isolation, verified.** F2, the irrational endpoints, and any "no zero inside" claim made
+   without a certificate need Sturm's theorem, or an equivalent, **proved**.
+   - Mathlib on our pin has the Sturm sequence (`Polynomial.sturmSeq`: its algebraic properties only, 147 lines) and
+     Descartes' rule of signs (`roots_countP_pos_le_signVariations`, an upper bound).
+   - It does **not** have Sturm's theorem (the count of real roots in an interval).
+   - A verified isolation needs:
+     - Sturm's theorem;
+     - a computable Sturm sequence over `ℚ` (CompPoly) proved equal to Mathlib's;
+     - bisection, with termination by `Nat.find` on "every cell has ≤ 1 root and no root at an endpoint", whose
+       existence follows from the finiteness of the roots.
+   - Certificates alone (R2-H's sums-of-squares witnesses) are sound but do not give completeness. That would need
+     the producer proved complete: Lukács's theorem plus rational sums of squares (Pourchet). Both are **unverified**
+     citations, not in `sources/`, and far heavier to formalize.
+
+**Completeness also needs canonical answers (rule 9c (a)).** The printed formula must be a function of `e` alone.
+Today's producers are untrusted and may refuse.
+- The answer's **log part** is the deterministic run's, so it is a function of `e`.
+- The **real form** (Rioboo chains, positivity witnesses, roots) comes from producers. For completeness it must
+  instead be computed by verified procedures: the chain by the extended Euclidean algorithm (Rioboo, Bronstein
+  Theorem 2.8.1, p. 62, as checked in ADR 0066), the roots and signs by F3.
+- The certificate checkers stay, as a second reading. They are no longer the source of the claim.
+
+### 30.2 Rational
+
+**Have.**
+- `integrateExpr` (Hermite plus Lazard–Rioboo–Trager), and A6c's real form.
+- Rioboo certificates with an accepted certificate per answer:
+  - R1/R2: intervals `[a, b]`, roots in `ℚ(i)`, plus one tower generator;
+  - R2-Q: roots `a + b√d·i`; the whole line and intervals;
+  - R2-H: half-lines with a rational endpoint;
+  - R2-K: roots in `ℚ(√d, i)`;
+  - R2-B: bounded open intervals with rational endpoints.
+- The tool prints the arctangent form when `checkRiobooQL` accepts its own certificate (U3).
+
+**Missing**, in decreasing cost:
+1. **Roots outside the supported fields.**
+   - `R` (the Rothstein–Trager resultant factor) of degree ≥ 3 with non-real roots, or of degree 4 not of the form
+     `z⁴ + κ`.
+   - The real and imaginary parts of `α` are then real algebraic numbers of higher degree. Their field
+     `K = ℚ(Re α, Im α)` is a real number field.
+   - What is needed:
+     - arithmetic in `K` with a fixed real embedding (ADR 0033's `NF P` plus an isolating interval for the real
+       root of the minimal polynomial);
+     - the `LogToAtan` chain over `K[x]`;
+     - signs of elements of `K` (F3 on the minimal polynomial, or Sturm–Tarski).
+   - This is §14.1's R2-C / §17.4's A6r-2, now required for completeness and not only for reach.
+   - The printed formula then has `RootOf` constants (degree ≥ 5 roots have no radical form). F1's output language
+     carries them.
+2. **Irrational interval endpoints** (F2 and F3): the maximal intervals between irrational real poles.
+3. **The printed formula defined on all of `I`.** A real zero of a log argument `u` strictly inside a maximal
+   interval would make `log|u|` undefined at a point where the integrand is continuous. `Tool/Explain.formulaGaps`
+   exists for this case.
+   - For the run's Lazard–Rioboo–Trager output (`S_α` coprime, `uᵢ | denominator`), such zeros are poles. That is a
+     property of the run, to prove: Rat-D below.
+   - Hermite's `v` has poles only at poles of `e`. Also part of Rat-D.
+4. **Completeness of the chain.** Rioboo's theorem guarantees the Euclidean chain exists. The procedure must be
+   proved never to fail on the run's `(A, B)` (`gcd(A, B)` has no real zero in `I`, by Rat-D).
+
+**Statements I would pin** (shapes):
+
+| id | statement |
+|---|---|
+| D-OUT | `ROut` and `ROut.eval : ROut → ℝ → ℝ` (F1) |
+| D-MAX | `IsMaxInterval e I`; `maxIntervals e` with real-algebraic endpoints (F2) |
+| F3-S | Sturm's theorem over `ℝ` for `p ∈ ℚ[x]`, and `isolate p` complete: its cells' roots are exactly `p`'s real roots |
+| Rat-D | for `e` rational, `integrateExpr e = .ran … (.integral c …)`: every real zero of `v`'s denominator, of a log argument, and of `gcd(A_α, B_α)` is a real pole of `e` |
+| Rat-F | `printRat e : ROut`, computed from the run's answer and verified procedures (no producer) |
+| **Rat-C** | for every rational `e` and every `I` with `IsMaxInterval e I`: `∀ t ∈ I, HasDerivAt (printRat e).eval (realValAt t e) t` |
+| Rat-T | the tool prints `printRat e` (ADR 0070 side: a round-trip pin) |
+
+**Carries over:**
+- A6c's real form;
+- R-A, R-F and R-F′ (the chain's analytic lemma): soundness of an arctangent chain on any open preconnected
+  interval free of `gcd(A, B)`'s zeros;
+- R2-Q, R2-K, R2-H and R2-B's statements, as instances once the procedure's output is shown to pass their checkers
+  (a cross-check, not needed for Rat-C).
+
+**Size:**
+
+| piece | lines |
+|---|---|
+| F1 | 800–1,500 |
+| F2 + F3 (Sturm's theorem 800–1,500 on Mathlib's sequence; computable sequence and equality 300–600; isolation and `Nat.find` termination 300–600; `maxIntervals` 200–400) | 1,600–3,100 |
+| number fields with a real embedding, and signs | 1,200–2,500 |
+| the `LogToAtan` procedure over `K[x]`, proved | 600–1,200 |
+| Rat-D | 400–900 |
+| Rat-F, Rat-C assembly | 400–800 |
+| tests | 600–1,000 |
+| **total** | **5,600–11,000** |
+
+Splitting it into stages:
+- F3 first. It is reusable by every class, and it is the one piece without a precedent here.
+- Then F1/F2, Rat-D, and the number fields.
+
+### 30.3 Trig (rational in `sin`, `cos` of rational multiples of `x`)
+
+**Have:**
+- `toTrig` (`t = tan(qx/2)`), and `routeTrig3`'s direct answers on `ℚ(t)`.
+- A6d-1b's `trig_floor` and `trig_floor_checked`: the whole line, `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`, and the
+  period integral.
+- U4 on main (`TrigCellQ.lean`, `RiobooBoundedQ.lean`): T-I inside a chart cell, T-X across chart points
+  (`floorForm` on `I`), R2-B in `t`.
+
+**Missing**, given Rat-C in `t`:
+1. Rat-C's completeness in `t`, on half-lines and bounded intervals with **algebraic** endpoints (F2 in `t`).
+2. **Every maximal `x`-interval.**
+   - Endpoints are `x = (2/q)(arctan t₀ + kπ)` for real poles `t₀` of `e_t`, and chart points where `e` itself is
+     singular.
+   - Membership is decided in `t`, so no isolation in `x` is needed.
+   - Every period has the same cell pattern, so one statement covers the infinitely many intervals, with `k(x)`
+     counting the chart points crossed (T-X's `floorForm`).
+3. **`q < 0`** (U3 excluded it): normalize by `x ↦ −x`, or state both orientations. Small.
+4. **The display rewrites** (`x/2` for `arctan(tan(x/2)) + π⌊…⌋`, and the back-substitution to `sin`/`cos`)
+   become proved `ROut` identities. Today they are checked numerically.
+5. **Routed trig answers** (radicals, A6d-2) are not in "rational in `sin`, `cos`". They belong with the algebraic
+   classes (30.4) through `t`.
+
+**Statements:**
+
+| id | statement |
+|---|---|
+| Trig-F | `printTrig e : ROut`: `H_t(tan(qx/2)) + Σ_{chart crossings} (Lp − Lm)·⌊…⌋`, with `H_t = printRat e_t` |
+| Trig-I | the maximal `x`-intervals as the preimages of `e_t`'s maximal `t`-intervals, cell by cell, plus the gluing at the chart points where `e` is analytic |
+| **Trig-C** | for every rational-trig `e` and every `I` with `IsMaxInterval e I`: `∀ x ∈ I, HasDerivAt (printTrig e).eval (realValAt x e) x` |
+| Trig-P | the period integral `∫_{x₀}^{x₀ + 2π/q} e = P` whenever `e` is defined on all of `ℝ` (A6d-1b's, now complete) |
+
+**Carries over:** `trig_pullback` (A6d-P), `floorForm`, T-I and T-X's proofs, and R2Q-T's limit lemmas at `t → ±∞`.
+
+**Size, after Rat-C:**
+
+| piece | lines |
+|---|---|
+| Trig-I | 400–800 |
+| Trig-F and Trig-C, generalizing T-X to `e_t` with algebraic poles | 500–1,000 |
+| `q < 0` | 100–200 |
+| display identities | 200–400 |
+| tests | 300–500 |
+| **total** | **1,500–2,900** |
+
+### 30.4 Algebraic genus 0 (`.g0`, sq, g0k)
+
+**Scope:**
+- `.g0`: G0's answers with **no tower generators** (`m = 0`). The 22 corpus answers with log/exp generators
+  (`log(x)/√x`) are in the mixed corner (30.6).
+- sq: all of it. Its `log` components are not genus 0 (`y_S² = R_S` of any degree), but their real reading is a
+  `log|·|` form, handled here.
+- g0k.
+
+**Have:**
+- A6e-2 (real form for `.g0` with continuous arguments, ∃ form);
+- §29 (complex form plus `Re` for sq);
+- the τ step (compositions through `τ`).
+
+**The real form, by pulling back through `t`.**
+- **Mechanism.** For a `g0` piece, `x = X(t)` and `y = Y(t)` give `e dx = g(t) dt` with `g` rational, and
+  `τ = Σ coordᵢ(x)·yⁱ` is the inverse.
+  - On a maximal `x`-interval `I` where `e` is continuous, `τ` is continuous except at its own real poles.
+  - So `F(x) = H(τ(x)) + Σ_{x_j ∈ I, x_j < x} (Lp_j − Lm_j)`, with `H = printRat g` on the `t`-intervals.
+  - The sum runs over `τ`'s real poles `x_j` in `I`. These are finitely many. At each one, `τ → ±∞` and
+    `L±` = `H(±∞)`, which exist because `e` is analytic at `x_j`. This is the same gluing as the trig chart points.
+- **"Exact isolation of jump points"** then means: the real poles of `τ` (roots of `coordᵢ`'s denominators, and of
+  the norm of `τ`'s denominator after clearing `y`), and the branch points (radicand roots). All of them are real
+  roots of polynomials in `ℚ[x]`, so F3 isolates them exactly.
+- **sq's `log` components** (`c·(log(a + b·y_S) − log(a − b·y_S))`, rational `c`):
+  - The real reading is `c·log|(a + b·y_S)/(a − b·y_S)|`.
+  - Its zeros and poles inside `I` are real roots of the norm `a² − b²·R_S ∈ ℚ(x)`, again F3.
+  - A zero there that is not a pole of `e` must cancel between components (as Rat-D). That is a property to prove,
+    Alg-D.
+- **g0k:**
+  - For `d > 0`, the parametrization is real and the same pull-back works, with `H` over `ℚ(√d)` (R2-K's field
+    layer).
+  - For `d < 0`, `X(t)` and `Y(t)` are complex. A real form needs the conjugate pair combined, as in Rioboo, with
+    `t` complex along a real path. That is a separate design.
+
+**Statements:**
+
+| id | statement |
+|---|---|
+| Alg-J | the jump points: `τ`'s real poles in `I`, and the norms' real zeros, listed by F3 with a completeness theorem |
+| Alg-D | for a checked certificate's real reading, every real zero of a log argument (or a norm) inside a maximal interval is a pole of `e` or cancels |
+| Alg-F | `printG0 e`, `printSq e`, `printG0K e : ROut`: `H(τ(x))` per component, plus the step terms at Alg-J's points |
+| **Alg-C** | for each route, every `e` it answers `integral` with `m = 0` (`.g0`), every `I` with `IsMaxInterval e I`: `HasDerivAt (print… e).eval (realValAt t e) t` on `I`; for g0k, `d > 0` only |
+
+**Carries over:**
+- the τ step (meromorphy and germs of compositions);
+- §29's realization along branches and its one-point sign argument (which branch is `e`'s on `I`);
+- A6e-2's `RealRep` and `ContArg`;
+- T-X's gluing, with `τ → ±∞` in place of `tan → ±∞`.
+
+**Size**, after Rat-C and Trig (the gluing generalized once):
+
+| piece | lines |
+|---|---|
+| `.g0` (`m = 0`) | 1,000–1,800 |
+| sq | 1,200–2,200 (the `log` components and Alg-D add to `.g0`'s) |
+| g0k, `d > 0` | 600–1,100 |
+| g0k, `d < 0` | not estimated (own design) |
+
+### 30.5 Exp/log with a single generator, via `t = e^{qx}`
+
+**Class:** `e = f(e^{qx})` with `f ∈ ℚ(T)`, and no free `x`.
+- `∫ f(e^{qx}) dx = ∫ f(t)/(q·t) dt` with `t = e^{qx}`, a monotone bijection from `ℝ` onto `(0, ∞)`.
+- The maximal `x`-intervals are the logarithms of the maximal `t`-intervals inside `(0, ∞)`. Their endpoints
+  `x_j = (1/q)·log t_j` have real algebraic `t_j`, so F3 isolates them in `t`.
+- The printed formula is `printRat(f(t)/(qt))(e^{qx})`. Its `log t` terms become `qx`. No `⌊…⌋` terms are needed,
+  since `t` never leaves `(0, ∞)`.
+- The log analogue, `g(log x)/x` on `(0, ∞)` by `t = log x`, is the same argument. I would include it.
+
+**Missing:**
+- **A route.** `integrateExpr` answers in the tower `ℚ(x)(θ)`, not through `t`. Two options:
+  - *(a)* a new route `toExpT` (as `toTrig`) with a bridge, so that the printed formula is `printRat` composed with
+    `e^{qx}`. I recommend (a).
+  - *(b)* prove that the tower answer's real form equals `H(e^{qx})` up to a constant on each interval.
+- `q` rational: `e^{x/2}` is `t = e^{x/2}`, so the route computes `q` as the gcd of the exponents, as `toTrig`
+  does.
+
+**Statements:**
+
+| id | statement |
+|---|---|
+| E1-R | `toExpT e = some p` exactly for `f(e^{qx})` (and `g(log x)/x`); a bridge as `toTrig`'s |
+| E1-I | maximal `x`-intervals ↔ maximal `t`-intervals inside `(0, ∞)` |
+| **E1-C** | for every such `e` and every maximal `I`: `HasDerivAt (printExp e).eval (realValAt t e) t` on `I` |
+
+**Carries over:** Rat-C on `(0, ∞)`-intervals (half-lines and bounded ones), the chain rule, and A6d-P's pattern.
+
+**Size**, after Rat-C:
+
+| piece | lines |
+|---|---|
+| route and bridge | 600–1,100 (trig's `toTrig` is the precedent) |
+| pull-back and E1-C | 300–600 |
+| tests | 200–400 |
+| **total** | **1,100–2,100** |
+
+### 30.6 Why the mixed exp/log corner is out of scope
+
+The mixed corner covers:
+- integrands with `x` and `e^x` (or `log x`) together, e.g. `x·eˣ/(1 + eˣ)²`, `1/(x − e^{−x})`;
+- several generators;
+- `.g0` answers with tower generators.
+
+**Why.** Every maximal interval's endpoint, and every jump point of a printed formula, is a real zero of an
+exp-log function: a polynomial in `x` and `e^x`, or a `θ`-argument's real part. Neither the target statement nor F2
+can be met without a procedure that:
+1. finds **all** real zeros of such a function, and
+2. decides whether two of them coincide.
+
+No unconditional decision procedure for the real exponential field is known:
+- Macintyre and Wilkie (1996) decide it assuming Schanuel's conjecture.
+- Richardson's results show related problems with `sin` are undecidable.
+
+Both are **unverified** citations, not in `sources/`.
+
+What remains possible is what exists now: per-answer numeric certificates on bounded intervals with rational
+endpoints (R2's one-generator interval checks). They are sound but not complete. The target statement fails there for
+a reason no stage of this ADR removes.
+
+### 30.7 Summary, order, and g0k
+
+| class | after | size (lines) | status of the target statement |
+|---|---|---|---|
+| foundations F1–F3 | — | 2,400–4,600 (F1 800–1,500; F2+F3 1,600–3,100) | needed by every class |
+| rational (beyond F) | F | 3,200–6,400 | complete |
+| trig | rational | 1,500–2,900 | complete (`q ≠ 0`, the rational-trig class) |
+| `.g0` (`m = 0`), sq, g0k `d > 0` | rational, trig's gluing | 2,800–5,100 | complete for those; g0k `d < 0` and `.g0` with generators excluded |
+| exp/log, single generator | rational | 1,100–2,100 | complete for `f(e^{qx})`, `g(log x)/x` |
+| mixed corner | — | — | out of scope (30.6) |
+| **total** | | **11,000–21,100** | |
+
+Calibration: the analytic stages so far overran their estimates by up to 1.4 (A6c). The figures above are not
+multiplied.
+
+**The largest risk** is the number-field layer (30.2 item 1). If it overruns, a fallback presentation is A6c's log
+form, with explicit step terms at exactly isolated jump points (§4 (b1)). F3 now makes those points computable on
+`ℚ[x]`. That keeps completeness without a generic `LogToAtan` over `K[x]`, at the cost of a formula with step terms.
+
+**Order I would propose:**
+1. F3 (Sturm's theorem; it unblocks everything);
+2. F1/F2 (definitions; sign-off, with ADR 0070);
+3. rational;
+4. trig;
+5. exp/log single generator;
+6. genus 0.
+
+**g0k.** The note does **not** show it should be folded in. g0k's complex form plus `Re` (signed in §27.8, 800–1,250
+lines) gives coverage now, through the τ step. The completeness stage for genus 0 is several stages away (after F,
+rational and trig). It would reuse g0k's realization-along-branch pieces either way. So g0k stays next, as planned.
+
+**One adjustment if the lead accepts this programme:** give g0k's `d > 0` and `d < 0` cases separate headlines,
+since 30.4 treats them differently.
+
+### 30.8 Questions for the lead
+
+1. The programme and its order (30.7). Alternatively, only some classes (e.g. rational and trig first, as the
+   tool's flagship inputs).
+2. F1 (`ROut` and the printed-formula contract) is shared with ADR 0070. Should it be designed jointly with the tool
+   session (facts only between sessions, through the lead)?
+3. For roots beyond `ℚ(√d, i)` (30.2 item 1): arctangent forms over number fields (complete, larger), or the
+   step-term fallback (smaller, with step terms in the printed formula)?
+4. g0k next as planned (30.7)?
