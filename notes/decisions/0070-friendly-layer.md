@@ -994,6 +994,74 @@ existence reading.
 - Rerun the corpus check and the textbook benchmark (the trig rows were "not reachable").
 - `coverage.json`'s "Coming soon: trig" line, once U4 lands.
 
+### 14.4 Plan: routing in the tool (U6, then C7), and where it slots (2026-12-16; for the lead)
+
+**The gap** (the analytic session's note, 2026-12-16). On `main` the tool calls only `integrateExpr` (and
+`Risch.Const.integrateC`). No answer goes through the routed entry points (`routeExpr4`'s `.g0`, `.g0k`, `.g0f`,
+`.sq`, `.hyp`, `.g0x`, …), so their readings and the analytic session's interval certificates cannot reach users.
+U4 (`adr70-u4`, not yet merged) adds one routed entry point, `routeTrig3`, with no producers.
+
+**What U6 routes, and in what order.** Each input goes to the first path that accepts its class:
+1. **Rational and exp/log input: `integrateExpr`**, as now. It decides, and U6 never sends one of its answers
+   elsewhere. Conservativity guard (checklist item 11): an input `integrateExpr` answers, including through a
+   producer, gets the same answer with routing on.
+2. **Trig input (U4's scope): `routeTrig3`.** U6 adds the producers (`pr`, `pr2`), so routes that need them
+   (§3's table: "the trig route with producers") answer instead of returning `unknown`.
+3. **Radical and algebraic input** (`sqrt`, fractional powers; refused today): `routeExpr4 pr pr2`, with the producers
+   run as a capped subprocess (option (a), §3).
+   - Every offer goes through the signed-off checks (`checkParam`, `checkSrc`, …). A forged offer is rejected with
+     no change of verdict, and a producer timeout gives the run's report, not a failure.
+   - The route's internal dispatch order is the library's; the tool doesn't reorder it.
+4. **Otherwise: refused**, with the class's plain sentence, as now.
+
+**How certificates attach to answers.** This uses U3a's certifier list (`Tool/Theorems.lean`):
+- Each answer kind has its readings: the main theorem plus "also", in `--details` and JSON.
+  - For a routed answer, the reading for its route constructor: AC-2's germ readings (e.g. AC-2b-g0x in
+    `Risch/Analytic/Coverage2b.lean`, `routeExpr4_notElementary_germ` in `Coverage.lean`).
+  - The trig readings of §14.3.
+- An interval certificate from the analytic session joins the list as a **certifier**. The tool runs its
+  computable checker on the route's answer.
+  - If the checker accepts, the answer says "Proved in Lean" on the certified domain, and cites the certificate's
+    reading theorem.
+  - Otherwise the answer keeps the U4 wording: "An antiderivative is proved to exist on each interval; this
+    formula is checked numerically."
+  - This is the automatic upgrade of §14.3, decision 3: a new certificate changes the status line and nothing else.
+- What the tool needs from each certificate:
+  - (i) a computable checker on the route's answer, with the witnesses computed by a producer (rule 9c);
+  - (ii) a reading theorem from `checker = true` to the real statement on the stated intervals;
+  - (iii) the printed real form it certifies.
+
+  If the tool prints a different form (U4b's back-substitution, for instance), the answer says "Proved in Lean in
+  the form shown by --details; this display rewrites it algebraically", and DispCheck checks the printed form.
+  `Test/Adr70Theorems.lean` pins every cited name.
+
+**C7** (ADR 0065's front end; known debts 46 and 48). Once typed algebraic input reaches the milestone runs
+(`completeOn_M3`), algebraic input goes to C7's decided path first, where it decides. The routed path (U6) stays as
+the fallback for what C7 doesn't cover. The order becomes: `integrateExpr`, then C7, then routed, then refused.
+`coverage.json` changes the algebraic class's tool status at that point (manifest only, §13).
+
+**Measuring the gain.** `scripts/textbook_benchmark.py` will report each run by class (rational, exp/log, trig,
+radical, mixed; classified from the input's syntax) and by outcome:
+- proved;
+- answered, checked numerically;
+- not elementary;
+- refused (unsupported input);
+- not shown (exists, not printed).
+
+The trig and radical rows then show what U4, U4b, U6 and C7 each move from "refused" to "answered". This is built
+in U4b, together with the trig textbook cases the lead asked for. Until then each run's report names its outcomes.
+
+**Where it slots.**
+1. The `adr70-u4` gate (U4), bundled with `preflight-disk` (the disk check) and the gate-log progress lines.
+2. **U4b:** the sin/cos back-substitution (tan x → −log|cos x|, …), the benchmark's trig cases, and the per-class
+   outcome counts above. Small: Lean 300–500.
+3. **U5:** parameters.
+4. **U6:** routing as above (Lean 1,200–2,000, Python 400–800, §16).
+5. **C7's integration**, when ADR 0065 C7 lands. This session doesn't schedule it.
+
+U5 and U6 are independent, and swapping them is possible if radical coverage matters more than parameters: U6 is
+the larger reach gain (the textbook benchmark's radical rows) and the larger build.
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and
