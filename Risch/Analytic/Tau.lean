@@ -136,6 +136,17 @@ theorem baseTerms_comp_mero {g : Lvl 0} (c : TowerIntegralCert Tower.base g) {τ
   · exact lvlFn_comp_mero _ hτ
   · exact rootFn_comp_mero rs α hτ
 
+/-- At a non-constant germ, no nonzero polynomial over `ℂ` vanishes (`ℂ` is algebraically closed). -/
+theorem eval₂_ne_zero {s : ℂ} {t : M s} (ht : t ∉ (algebraMap ℂ (M s)).range) {q : ℂ[X]} (hq : q ≠ 0) :
+    q.eval₂ (algebraMap ℂ (M s)) t ≠ 0 := by
+  conv_lhs => rw [← C_leadingCoeff_mul_prod_multiset_X_sub_C (IsAlgClosed.card_roots_eq_natDegree (p := q))]
+  rw [eval₂_mul, eval₂_C, eval₂_multiset_prod]
+  refine mul_ne_zero ((_root_.map_ne_zero _).2 (leadingCoeff_ne_zero.2 hq)) (Multiset.prod_ne_zero ?_)
+  simp only [Multiset.map_map, Function.comp_apply, Multiset.mem_map, not_exists, not_and]
+  intro r _ h0
+  rw [eval₂_sub, eval₂_X, eval₂_C, sub_eq_zero] at h0
+  exact ht ⟨r, h0.symm⟩
+
 /-! ## τ-HK: G0K's reading over `k` -/
 
 section K
@@ -169,20 +180,38 @@ theorem germ_lvlKFn_comp (σ : k →+* ℂ) {s : ℂ}
   exact ((germ_polyC_comp hτ _).div (germ_polyC_comp hτ _)).congr fun w => by
     simp only [lvlKFn, Polynomial.eval_map]
 
+/-- Non-vacuity of τ-HK: for a non-constant germ `t` and any `σ`, the hom `k(x) → M s`, `x ↦ t`, constants through
+`σ`, exists. -/
+theorem homAtK_hyp (σ : k →+* ℂ) {s : ℂ} {t : M s} (ht : t ∉ (algebraMap ℂ (M s)).range) :
+    nonZeroDivisors k[X] ≤
+      Submonoid.comap (eval₂RingHom ((algebraMap ℂ (M s)).comp σ) t) (nonZeroDivisors (M s)) := fun p hp => by
+  rw [Submonoid.mem_comap, mem_nonZeroDivisors_iff_ne_zero, coe_eval₂RingHom, ← Polynomial.eval₂_map]
+  exact eval₂_ne_zero ht ((Polynomial.map_ne_zero_iff σ.injective).2 (nonZeroDivisors.ne_zero hp))
+
+/-- The hom `k(x) → M s`, `x ↦ t`, constants through `σ`. -/
+def homAtK (σ : k →+* ℂ) {s : ℂ} (t : M s) (ht : t ∉ (algebraMap ℂ (M s)).range) : LvlK k 0 →+* M s :=
+  (RatFunc.liftRingHom (eval₂RingHom ((algebraMap ℂ (M s)).comp σ) t) (homAtK_hyp σ ht)).comp
+    (Frac.toRFEquiv : LvlK k 0 ≃+* RatFunc k).toRingHom
+
+theorem homAtK_apply (σ : k →+* ℂ) {s : ℂ} {t : M s} (ht : t ∉ (algebraMap ℂ (M s)).range) (a : LvlK k 0) :
+    homAtK σ t ht a = RatFunc.liftRingHom (eval₂RingHom ((algebraMap ℂ (M s)).comp σ) t) (homAtK_hyp σ ht)
+      (Frac.toRF (show Frac k from a)) := rfl
+
+theorem homAtK_x (σ : k →+* ℂ) {s : ℂ} {t : M s} (ht : t ∉ (algebraMap ℂ (M s)).range) :
+    homAtK σ t ht (LvlK.x 0) = t := by
+  rw [homAtK_apply, show (show Frac k from LvlK.x 0) = Frac.X from rfl, Frac.toRF_X, ← RatFunc.algebraMap_X, ← div_one (algebraMap k[X] (RatFunc k) Polynomial.X),
+    ← map_one (algebraMap k[X] (RatFunc k)), RatFunc.liftRingHom_apply_div]
+  simp
+
+theorem homAtK_const (σ : k →+* ℂ) {s : ℂ} {t : M s} (ht : t ∉ (algebraMap ℂ (M s)).range) (c : k) :
+    homAtK σ t ht (LvlK.const c) = algebraMap ℂ (M s) (σ c) := by
+  rw [homAtK_apply, show (show Frac k from LvlK.const c) = Frac.C c from rfl, Frac.toRF_C, ← RatFunc.algebraMap_C, ← div_one (algebraMap k[X] (RatFunc k) (Polynomial.C c)),
+    ← map_one (algebraMap k[X] (RatFunc k)), RatFunc.liftRingHom_apply_div]
+  simp
+
 end K
 
 /-! ## τ-E, τ-T, τ-NC: Sq's `evalAt` at a non-constant germ is a ring hom -/
-
-/-- At a non-constant germ, no nonzero polynomial over `ℂ` vanishes (`ℂ` is algebraically closed). -/
-theorem eval₂_ne_zero {s : ℂ} {t : M s} (ht : t ∉ (algebraMap ℂ (M s)).range) {q : ℂ[X]} (hq : q ≠ 0) :
-    q.eval₂ (algebraMap ℂ (M s)) t ≠ 0 := by
-  conv_lhs => rw [← C_leadingCoeff_mul_prod_multiset_X_sub_C (IsAlgClosed.card_roots_eq_natDegree (p := q))]
-  rw [eval₂_mul, eval₂_C, eval₂_multiset_prod]
-  refine mul_ne_zero ((_root_.map_ne_zero _).2 (leadingCoeff_ne_zero.2 hq)) (Multiset.prod_ne_zero ?_)
-  simp only [Multiset.map_map, Function.comp_apply, Multiset.mem_map, not_exists, not_and]
-  intro r _ h0
-  rw [eval₂_sub, eval₂_X, eval₂_C, sub_eq_zero] at h0
-  exact ht ⟨r, h0.symm⟩
 
 /-- The same over `ℚ`. -/
 theorem eval₂Q_ne_zero {s : ℂ} {t : M s} (ht : t ∉ (algebraMap ℂ (M s)).range) {q : ℚ[X]} (hq : q ≠ 0) :
