@@ -7912,3 +7912,9 @@ and coverage is proved over ℚ (`listed_of_mem`) and stated over `K` (`listed_b
   `Bi, mci` (from `R2.finite`) to `suppFacts_bcSupp`, not the accepted ones. The v2 statements allow that.
 
 **Checks.** The probes (12 checks) pass unchanged, and the harness negative control reports 2 errors for 2 flips.
+
+### 27.9 C6a-3 draft v2 signed off (the lead, 2026-12-17)
+
+> Signed off: C6a-3 draft v2 (Draft.lean 4f4df082…, Probes.lean 19216c0e…), including listed_bcSupp (coverage over
+> K) and the checkMax/checkMaxAt hypotheses in place of checkAccept, plus the C6c wiring note about resSuppC's bases
+> at infinity. Good work turning the question into two real fixes. Build C6a-3 and draft C6a-4.
