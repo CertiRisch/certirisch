@@ -3608,3 +3608,257 @@ So the statement as proved is consistent with the probe. A reading with the redu
   `scripts/test_adr69_statements.py`.
 - The two §28.4 text corrections are accepted as recorded in §28.9 (Findings 2 and 3).
 - RISCH-0069-14 is now marked signed.
+
+### 28.11 Merged
+
+`adr69-tau` merged as `9b5cb6b9`, with CI record `33c5b794` (local CI passed, 0h48m, 2026-12-17).
+
+## 29. The sq stage: form (b) for the Sq route, with the hyp real-part corollary (design, 2026-12-17, for sign-off)
+
+The lead (2026-12-17), verbatim:
+
+> Next: the sq stage design, with the hyp real-part corollary folded in,
+> per §27. Design first, with pinned statements, controls and §27.3's
+> probes table carried over; send it for sign-off before building.
+
+The draft, with every statement elaborated against `main` (proofs `sorry`):
+`notes/research/analytic-model/adr69/DraftSq.lean`. Command:
+`lake env lean -DautoImplicit=false DraftSq.lean`, run in the τ build (`adr69-tau`, now merged). Output: only
+`declaration uses 'sorry'` warnings. `hyp_e_formRe` is already proved there, as `rAlong_re` applied to
+`hyp_e_formB`.
+
+### 29.1 What the stage builds
+
+The pieces follow §27.2 items 1–4. Two of them are simpler than §27.2 said (29.6, corrections 1 and 2).
+
+1. **Branches.** `k` branches `Y i`, each a `HypAlong` branch of `yᵢ² = Pᵢ` (Hyp's definition, reused per radicand).
+2. **The log form of a checked certificate along the branches**, one piece per component kind:
+
+   | kind | `V` | terms |
+   |---|---|---|
+   | `rat` | `lvlFn v` | `baseTerms` |
+   | `log` | `lvlFn w · y_S` | HypB's pairs on `y_S`, nondegenerate ones only (`nzB`) |
+   | `g0` | `lvlFn v ∘ τ_S` | `termsComp (baseTerms …) τ_S` (the τ step) |
+
+3. **The identity at each point.**
+   - A realization `ℂ(X, Y₀, …, Y_{k−1}) ⊆ M t` (`hypReal_of` with `k` generators, the construction of `sq_bridge`).
+   - `rischSq_integral_holds` read through it.
+   - AC-2b's `compVal_logForm` pattern per component; τ-C for `g0`.
+4. **`hnz`** for the log terms:
+   - `rat`: `logArg_ne_zero` and `rootArg_ne_zero`.
+   - `log`: `SqRealization.norm_ne_zero`, which uses `checkIndep`.
+   - `g0`: τ-N (`comp_hnz'`). The needed non-constancy of `τ_S` comes from `checkParam`: a hom `ψ` with
+     `ψ x = τ`'s germ and `ψ X = X`. The construction is in `g0_identity`'s proof; I would restate it as a lemma in
+     `Risch/Analytic`, leaving `Risch/Sqrt` untouched. If `τ` were a constant `c`, then `ψ X` would be the constant
+     `X(c)` (`hom_eq_eval₂`), not the germ `X`.
+5. **The e-level sibling and the sign choice.** `sq_bridge`'s construction exposing `R.ev x = X`, and a one-point sign
+   argument (29.6, correction 1).
+6. **The route headline** at `routeExpr6`'s Sq answer (`.base (.base (.base (.base (.sq …))))`, as AC-2b's `sq_germ6`).
+7. **The real part.** One generic lemma from `FormB` to its real reading. It gives Sq-Re and the six Hyp corollaries,
+   each one line.
+
+New file `Risch/Analytic/SqAlong.lean`, imported from `Risch.lean`. No change under `Risch/Route`, `Risch/Sqrt` or
+`Risch/G0F`.
+
+### 29.2 Definitions for sign-off (as in the draft)
+
+| id | definition |
+|---|---|
+| D-SA `SqAlong P J Y` | `∀ i < P.length, HypAlong (P.getD i 1) J (Y i)` |
+| D-SS `sqSrcFn inp Y z` | `inp.src.eval z (fun i => Y i z)` |
+| D-SY `ySFn P Y n z` | `∏_{i < P.length} (if n.testBit i then Y i z else 1)` (as `SqRealization.yS`) |
+| D-ST `tauFn P Y n coord z` | `Σ_{(a, j) ∈ coord.zipIdx} lvlFn a z · ySFn P Y n z ^ j` (as AC-2b's `sqCoord`) |
+| D-SV `compV`, D-SL `compT` | per component: the table of 29.1 item 2 (`zero`: `0`, `[]`) |
+| D-SF `sqV inp c Y`, `sqTerms inp c Y` | the sum of `compV`, the concatenation of `compT`, over `c.comps.zipIdx` |
+| D-RE `FormRe J G V T` | `FormB` with `F : ℝ → ℝ`: `F′ = G` on `J`; `F − Re antiLF` locally constant off `Z`; its differences are `Re j` for some `j ∈ jumpLF T` |
+| D-SE `SqEAlong`, D-SR `SqRAlong` | `EAlong` and `RAlong` with `SqAlong` and `sqSrcFn` |
+| D-RR `RAlongRe inp e J VT` | `∃ Y, HypAlong inp.P J Y ∧ FormRe J (realValAt · e) (VT Y).1 (VT Y).2` |
+| D-SX `SibSq inp e` | `SibHyp` with `SqRealization` |
+
+The jump clause of `FormRe`: `jumpLF T = span_ℤ{2πi·c}`, so a real jump is `−2π·Im c` times an integer. This is the
+arcsin jump of §27.2.
+
+### 29.3 Statements for sign-off
+
+| id | statement (in full in the draft) |
+|---|---|
+| **Sq-Z `sq_hnz`** | `h` (the checks of an `integral` answer: `checkIndep && checkSrcQ && checkAllComps`), and at `t` every `Y i` analytic with `Y i ² = lvlFn Pᵢ` near `t`: every term of `sqTerms inp c Y` is meromorphic at `t` and not identically zero near `t` |
+| **Sq-H `sq_along`** | `h`, `J` open and preconnected, `SqAlong inp.P J Y`, the source analytic on `J`: `FormB J (sqSrcFn inp Y) (sqV inp c Y) (sqTerms inp c Y)` (`hnz` discharged by Sq-Z) |
+| **Sq-X `sq_bridge_evX`** | `toXYk e = some p`: `SibSq (p.toSq s) e` |
+| **Sq-E′ `sq_e_along`** | at `routeExpr6`'s `.sq p hp s r` (any `r`), `J` preconnected, `e`'s real conditions on `J`, every `Pᵢ` analytic and nonzero on `J`: `SqEAlong (p.toSq s) e J` |
+| **Sq-RE `sq_e_formB`** | at `routeExpr6`'s `.sq p hp s (.integral c hc)`, `J` open and preconnected, the same hypotheses: `SqRAlong (p.toSq s) e J c` |
+| **Re-B `formRe_of_formB`** | `FormB J g V T` and `g t = G t` on `J`: `FormRe J G V T` |
+| **Sq-Re `sq_e_formRe`** | Sq-RE's hypotheses: `∃ Y, SqAlong ∧ FormRe J (realValAt · e) (sqV …) (sqTerms …)` |
+| **Hyp-Re `rAlong_re`**, then `hyp_e_formRe`, `hypB_e_formRe`, `hypK_e_formRe` (every `σ`), and the three `_base` forms | `RAlong inp e J VT → RAlongRe inp e J VT`; each corollary has its A6e-RE headline's hypotheses |
+
+Where these differ from §27.3's shapes:
+- **Sq-H and Sq-Z take the checks `h`,** not `rischSq prod inp = .integral c h`. Every `integral` answer carries `h`,
+  so this form is stronger, and it is the form the route lemma has (`hc`).
+- **Sq-H has `hnz` discharged in its statement.** Hyp has two forms, `hyp_along` and `hyp_along'`; Sq gets only the
+  discharged one, with Sq-Z also stated on its own.
+- **Sq-E′ does not require `J` nonempty.** With `J = ∅` it picks the branches of `branch_exists`.
+
+### 29.4 Controls (rule 9, checklist 12)
+
+Statement-check rows. Each perturbed copy must be rejected, and each is non-vacuous for the reason given:
+
+| control | why it is a genuine change |
+|---|---|
+| Sq-H with `SqAlong`'s radicand clause dropped (`AnalyticAt` only) | false. `P = [x]`, `src = y₀`, `comps = [0, 1]`, component 1 a `log` with `w = 2x/3` and no log terms (`w′ + w·P′/(2P) = 1`): the checks pass. With the analytic non-branch `Y₀ = 1` on `(0, 1)`: the source is `1`, `V = 2z/3`, `T = []`, and `FormB` would need `F′ = 1` with `F − 2t/3` locally constant. A test proves the `FormB` false and `#guard`s the checks |
+| Sq-Z without `checkIndep` (the checks `checkSrcQ && checkAllComps` only) | false. `P = [x²]`, `src = 0`, `comps = [0, 0]`, component 1 a `log` with `w = 0` and the one log term `(c, a, b) = (1, x, 1)`. `checkLog` passes: `logOdd`'s norm `x² − x²` is `0`, so `logOdd = 0`. `nzB` keeps the term, and along `Y = id` the term `a − b·Y = 0` is identically zero. A `#guard` shows the checks pass without `checkIndep` and fail with it |
+| Sq-E′ with pointwise equality (`sqSrcFn inp Y t = cval (toK e) t`) | a different statement: §19.3's withdrawn form |
+| `SqRAlong` without its real-value clause | a different statement (as for `RAlong`) |
+| `formRe_of_formB` without `hg` | false. `g = 0`, `V = 0`, `T = []`, `G = 1` on `J = (0, 1)`: `FormB` holds with `F = 0`, but `FormRe` would need `F′ = 1` with `F` locally constant on `J` |
+| a binder change (Sq-H with `Y` implicit) | the usual row |
+| `FormRe` pinned with `F : ℝ → ℂ` (the complex reading) | a different definition |
+
+Tests (machine-checked, `Test/Adr69Sq.lean`):
+- **Sanity tests for the definitions:**
+  - `ySFn … 0 = 1`, and `ySFn … 3 = Y₀·Y₁`.
+  - `SqAlong` holds on `(0, 1)` for the path input's branches and fails for `Y = 0`.
+  - `FormRe (0,1) (fun _ => 1) (fun z => z) []` holds, and `FormRe (0,1) (fun _ => 1) 0 []` is false, so `FormRe`
+    is not vacuous.
+- **Honest-input controls (checklist 3):** the path test (29.5) discharges every hypothesis of Sq-RE and Sq-Re on a
+  real corpus answer.
+
+### 29.5 Probes (§27.3's table, carried over and updated)
+
+| probe | test in the build |
+|---|---|
+| `k = 1`: overlap with `.g0`, answers agree | The router never sends one `e` to both (Sq only when `toXY e = none`; `toXYk` needs `k ≥ 2`), so the probe runs the entry points. `1/√(1−x²)` on `(−1, 1)`: Sq at `k = 1` (certificate built by the corpus tests' computable `g0c`, `X = 2t/(1+t²)`, `Y = (1−t²)/(1+t²)`, `τ = (1−y)/x`) gives `FormB` through Sq-H, and A6e-2-R (`g0_cross_of_hyps`) gives a real `F` with `F′ = Re(integrand)`. A lemma `antideriv_unique_on` (two real antiderivatives on an open preconnected `J` differ by a constant) shows `Re F_Sq − F_G0` is constant on `(−1, 1)`. `#guard`s show both runs answer `integral`. A6e-2-R's `hr` is a stand-in, as in A6e-2's path tests. If discharging A6e-2-R's hypotheses on this input takes more than about 250 lines, I stop and report before going on |
+| a radicand identically zero or a perfect square | `checkIndep` refuses `P = [0]` and `P = [x²]`: the forgeries with the nearest Bézout data are refused (kernel `= false`). Also the Sq-Z control above (`P = [x²]`) |
+| repeated roots | inside one radicand (`(x−1)²·(x+1)`) and across radicands (`[x, x]`, `[x, x·(x+1)]`): forgeries `= false`. The second case is where a sign vector would be ambiguous (`y₀ = ±y₁`); `checkIndep` excludes it |
+| an interval touching a radicand's zero | the path test's `J = (0, 1)` for `√x/√(1−x)`, with both ends zeros. A zero inside `J`: a lemma `no_branch_at_zero` (no `Y` analytic at `0` with `Y² = z` near `0`, by orders) makes `SqAlong [x] (−1, 1)` empty, so Sq-H says nothing there. And `e`'s real conditions fail at `0` (`realValAt 0 x = 0`, not `> 0`). **Correction to §27.3** in 29.6 |
+| a zero-length interval | `FormB ∅ g V T` and `FormRe ∅ G V T` hold for all data (a test records that the empty case says nothing); Sq-E′ holds for `J = ∅`; the path tests use nonempty `J` |
+| trivial-witness control | (a) `SqCert`s with every component `zero` for a nonzero source, and the empty component list, are refused (`#guard` on `rischSq`); (b) the mutation `checkComp := true` is caught by a `#guard` (the forgery in (a) is then answered `integral`); `k = 0` (`P = []`) is refused by `checkIndep` (`1 ≤ P.length`). Plus the trivial witness of the form: `sqV`, `sqTerms` of the all-`zero` certificate are `0`, `[]`, and Sq-H then claims `F′ = 0`; the checks refuse it for a nonzero source, which is (a) |
+
+**Path test** (non-vacuity, checklist 10): `√x/√(1−x)` on `J = (0, 1)` (corpus entry `m:953`, `Test/Route2Sq01.lean`).
+- Its certificate has one `g0` component (`n = 3`, `coord = [0, 1/x]`, so `τ = y₀y₁/x`), so the τ step is exercised.
+- Branches: `Y₀ = √z` and `Y₁ = √(1−z)`, by `branch_exists`.
+- `e`'s conditions on `(0, 1)`: by hand (`realValAt t x = t > 0`, `realValAt t (1 − x) > 0`). Kernel interval
+  checks can't reach the open ends, where the values are `0`.
+- `hr` is a stand-in (the `#guard` on `routeExpr2`'s answer, as recorded in A7 and A6e-2).
+- Sq's checks `hc`: by `decide +kernel` in `Test/Kernel/` if that fits the 300 s / 12 GB budget (unmeasured). If not,
+  `hc` is a stand-in too, recorded.
+- Sq-E′, Sq-RE and Sq-Re are applied. `Re F` is a real antiderivative of `√t/√(1−t)` on `(0, 1)`, with jumps
+  `−2π·Im c` across `Z`.
+
+### 29.6 Corrections to §27 (for the record)
+
+1. **The `2^k` sign argument is not needed.**
+   - §27.2 item 3 planned a cover of `J` by `2^k` clopen sets. One point suffices.
+   - At `t₀ ∈ J`, the sibling gives germs `yᵢ = ±Yᵢ`. With those signs, let `A` be the set where
+     `sqSrcFn − cval = 0` on a punctured neighbourhood, and `V` the set where it is `≠ 0` on one.
+   - `A` and `V` are open (`isOpen_punct`) and disjoint, and the meromorphic dichotomy covers `J` by `A ∪ V` (both
+     functions are meromorphic on `J`). So `J ∩ A`, which contains `t₀`, is all of `J`.
+   - Hyp's `e_along_core` needs the germ fact at every point. This argument needs it at one.
+   - Sq-E′ still assumes the conditions on all of `J`, for `cval`'s analyticity and real values.
+2. **The "nonzero radicand" control of §27.3 was not false.**
+   - §27.3 proposed "Sq-E′ without the nonzero clause on `(−1, 1)`" as a false control. But a radical node
+     `exp(c·log a)` has the condition `logArg a`, whose real reading is `0 < realValAt t a`. So `e`'s real conditions
+     already force every radicand positive on `J`, and dropping `hP` from Sq-E′ probably leaves a true statement.
+   - I keep `hP`, as Hyp's A6e-E′ does: deriving it from `hcond` needs a link from `toLvl0` to `realValAt`, which
+     does not exist yet.
+   - I replace the control with `no_branch_at_zero` and the failed condition at `0` (29.5).
+   - The redundancy is recorded, not proved.
+3. **`k = 1` never reaches Sq through the router** (`toXYk` requires at least two radicands). This was already implicit
+   in §27.3's probe row, and is now stated.
+
+### 29.7 Pre-sign-off checklist
+
+1. **Rule 9c.**
+   - Problem data, computed from `e`: `P` and `src` (`toXYk e`).
+   - Stored problem data, written by the producer and tied to the source by `checkSrcQ`: `comps`.
+   - Witnesses: the `SqCert` (`IndepCert`, the `CompCert`s, including `g0`'s `X`, `Y`, `coord`).
+   - Quantified, not supplied:
+     - The branches `Y`: `∀` in Sq-H and Sq-Z; in Sq-E′ and Sq-RE, `∃`, fixed up to the sign at `t₀` by `e`.
+     - `J`: the user's interval.
+   - No sub-problem is cited.
+2. **Degenerate settings.**
+
+   | setting | outcome |
+   |---|---|
+   | `k = 0` | refused |
+   | zero or square radicand | refused |
+   | repeated roots | refused |
+   | zero components | contribute `0` |
+   | `log` term with `a = 0` or `b = 0` or `c = 0` | dropped by `nzB`; its contribution to the identity is `0` (`logDeriv(−u) = logDeriv u`) |
+   | `g0` with `τ` having a pole in `J` | allowed: `Z` contains the pole. Test: the path certificate's `τ = y₀y₁/x` has its pole at the end `0`. A probe with `J = (−1, 1)` and `τ = 1/x` on a `k = 1` input has the pole inside |
+   | empty `J` | 29.5 |
+   | `J` touching a zero | 29.5 |
+
+   Sq-H's statement is more general than its call site (any `h`, any branches). Its proof uses only `h` and the
+   branch facts, and the controls test both.
+3. **Honest-input controls:** the path test; and the `k = 1` probe (both entry points answer `integral` and agree).
+4. **No unstated signatures:** every piece is listed in 29.3. The helpers are unpinned:
+   - `sqReal_of`, the germ lemmas, the `checkParam` hom;
+   - `sq_hid`, the identity at a point;
+   - the one-point sign lemma, and `antideriv_unique_on`.
+5. **Path coverage.**
+   - The route's `integral` exit is `.sq` at `routeExpr6`, and Sq-RE covers it.
+   - Every component kind lands in a stated case of `compV`/`compT`.
+   - `notElementary` and `refused` claim nothing new.
+   - The path test runs a real corpus entry with a `g0` component. `rat` and `log` components are exercised by Sq-Z's
+     and Sq-H's tests on small inputs, plus one corpus entry with a `log` component, chosen at build time from the
+     `Route2Sq` files.
+6. **Stand-ins:**
+   - `hr` in the path test and in the `k = 1` probe.
+   - Possibly `hc` (29.5).
+   - Each recorded at the build.
+7. **Failure-site table:** 29.8. `python3 scripts/check_failure_sites.py notes/decisions/0069-analytic-a6e-and-jumps.md --section "29.8 Failure-site table" --draft notes/research/analytic-model/adr69/DraftSq.lean`: `failure-site check passed (11 rows, …)`, exit 0.
+8. **Mutation:** at the build, from `mutate_common.py` on a spec beside the draft (`mutants-sq.json`). Mutants:
+   - `compT`'s `log` case without `nzB`;
+   - `tauFn` with `y_S` replaced by `Y₀`;
+   - `ySFn` with the bit test negated;
+   - `formRe_of_formB`'s `re` replaced by `im`.
+
+   Each must be caught by a `#guard` or a test failing to compile.
+9. **Corpus reach:** no new reach claim. The 552 recorded Sq answers get form (b) through Sq-RE when their hypotheses
+   hold.
+10. **Non-vacuity:** the path test (a realization exists). Failure-site row "no branches exist".
+11. **Routing:** no routing change.
+12. **Controls are non-vacuous:** 29.4 gives each reason.
+13. **`ImplSound`:** not applicable (no level questions implemented).
+14. **Statement check:** joins `Test/Adr69Statements.lean`, which is already in `ci.yml`'s step. Rows only.
+
+### 29.8 Failure-site table
+
+| failure site | excluded by |
+|---|---|
+| a function claimed a branch that is not one (wrong square) | `sq_along` (hypothesis `SqAlong`) |
+| a log term identically zero near a point of `J` (A6e-C's `hnz`) | `sq_hnz` |
+| a `g0` coordinate `τ` locally constant, so the composition is meaningless | `sq_hnz` (through `comp_hnz'`) |
+| a pair term degenerate because `R_S` is a square | `sq_hnz` (`norm_ne_zero`, `checkIndep`) |
+| the source not analytic on `J` (a radicand zero or pole inside `J`) | `sq_along` (its source-analyticity hypothesis), `sq_e_formB` (its radicand hypothesis) |
+| no realization reading `x` as `X` | `sq_bridge_evX` |
+| different signs at different points of `J` | `sq_e_along` |
+| no branches exist (non-vacuity) | `sq_e_along` |
+| `cval (toK e)` not the real integrand on `J` | `sq_e_formB` (`SqRAlong`'s real-value clause) |
+| the real part taken of a non-real integrand | `formRe_of_formB` (its hypothesis that the integrand is real on the interval) |
+| jumps of the real reading unaccounted for | `formRe_of_formB` (`FormRe`'s jump clause), `rAlong_re` |
+
+### 29.9 Size and stop rule
+
+| piece | estimate (lines) |
+|---|---|
+| `sqReal_of` (`k` generators), the germ lemmas, the `checkParam` hom and non-constancy | 200–260 |
+| `sq_hid`, meromorphy, Sq-H | 200–260 |
+| Sq-Z | 110–160 |
+| Sq-X, the germ fact at a point, the one-point sign argument, Sq-E′ | 180–240 |
+| Sq-RE, Sq-Re, `FormRe`, Re-B, Hyp-Re and its six corollaries | 140–200 |
+| tests: sanity, controls, probes, path test, `k = 1` probe | 450–650 |
+| statement rows | 80–120 |
+| **total** | **1,360–1,890** |
+
+§27.6's figures:
+- sq after the τ step: 1,050–1,750, stop rule 2,100.
+- The hyp `Re` corollary: 60–120, stop rule 200.
+
+I propose the combined stop rule **2,300**. If the `k = 1` probe's A6e-2 side alone threatens to pass about 250 lines,
+I stop and report (29.5).
+
+### 29.10 Questions for sign-off
+
+1. The definitions of 29.2, the statements of 29.3, the controls of 29.4 and the probes of 29.5.
+2. The three corrections of 29.6. Especially 2: keep `hP` (redundant, as Hyp), not derive it from `hcond`.
+3. The stop rule 2,300 (29.9).
