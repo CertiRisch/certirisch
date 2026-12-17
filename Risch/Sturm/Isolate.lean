@@ -579,4 +579,57 @@ theorem abs_lt_rootBound {p : QP} (hp : p ≠ 0) {x : ℝ} (hx : (toR p).eval x 
     _ ≤ 1 + M := h2
     _ = (rootBound p : ℝ) := by rw [rootBound]; push_cast; rfl
 
+/-- **F3-I.** -/
+theorem isolate_spec {p : QP} (hp : p ≠ 0) :
+    (∀ c ∈ isolate p, ∃! x, x ∈ c.set ∧ (toR p).eval x = 0) ∧
+    (∀ x : ℝ, (toR p).eval x = 0 → ∃ c ∈ isolate p, x ∈ c.set) ∧
+    (isolate p).Pairwise (fun c d => ∀ x ∈ c.set, ∀ y ∈ d.set, x < y) ∧
+    (∀ l u, Cell.ivl l u ∈ isolate p → l < u ∧ (toR p).eval (l : ℝ) ≠ 0 ∧ (toR p).eval (u : ℝ) ≠ 0) := by
+  obtain ⟨-, h1, h2, h3, h4⟩ := isolateIcc_spec hp (-rootBound p) (rootBound p)
+  refine ⟨h1, fun x hx => h2 x ?_ hx, h3, h4⟩
+  have := abs_lt_rootBound hp hx
+  rw [abs_lt] at this
+  push_cast
+  exact ⟨this.1.le, this.2.le⟩
+
+/-- **F3-I′.** One cell per distinct real root. -/
+theorem isolate_length {p : QP} (hp : p ≠ 0) : (isolate p).length = (toR p).roots.toFinset.card := by
+  have hP : toR p ≠ 0 := (toR_eq_zero_iff p).not.2 hp
+  obtain ⟨h1, h2, h3, -⟩ := isolate_spec hp
+  -- the root of a cell
+  choose f hf using fun c (hc : c ∈ isolate p) => (h1 c hc).exists
+  have hnodup : (isolate p).Nodup := by
+    refine h3.imp_of_mem fun {c d} hc _ h hcd => ?_
+    subst hcd
+    obtain ⟨hx, -⟩ := hf c hc
+    exact lt_irrefl _ (h _ hx _ hx)
+  classical
+  set F : Cell → ℝ := fun c => if hc : c ∈ isolate p then f c hc else 0
+  have hF : ∀ c (hc : c ∈ isolate p), F c = f c hc := fun c hc => by simp [F, hc]
+  have himage : (isolate p).toFinset.image F = (toR p).roots.toFinset := by
+    ext x
+    simp only [Finset.mem_image, List.mem_toFinset, mem_roots_toFinset_iff hP]
+    constructor
+    · rintro ⟨c, hc, rfl⟩
+      rw [hF c hc]; exact (hf c hc).2
+    · intro hx
+      obtain ⟨c, hc, hxc⟩ := h2 x hx
+      exact ⟨c, hc, by rw [hF c hc]; exact ((h1 c hc).unique (hf c hc) ⟨hxc, hx⟩)⟩
+  have hinj : Set.InjOn F (isolate p).toFinset := by
+    intro c hc d hd hcd
+    rw [Finset.mem_coe, List.mem_toFinset] at hc hd
+    by_contra hne
+    rw [hF c hc, hF d hd] at hcd
+    obtain ⟨hxc, -⟩ := hf c hc
+    obtain ⟨hxd, -⟩ := hf d hd
+    rw [hcd] at hxc
+    -- `c` and `d` are distinct cells sharing a point: impossible for a strictly ordered list
+    let S : Cell → Cell → Prop := fun c d => (∀ x ∈ c.set, ∀ y ∈ d.set, x < y) ∨ (∀ x ∈ d.set, ∀ y ∈ c.set, x < y)
+    haveI : Std.Symm S := ⟨fun _ _ h => h.symm⟩
+    have hS : (isolate p).Pairwise S := h3.imp Or.inl
+    rcases hS.forall hc hd hne with h | h
+    · exact lt_irrefl _ (h _ hxc _ hxd)
+    · exact lt_irrefl _ (h _ hxd _ hxc)
+  rw [← himage, Finset.card_image_of_injOn hinj, List.toFinset_card_of_nodup hnodup]
+
 end Risch.Sturm
