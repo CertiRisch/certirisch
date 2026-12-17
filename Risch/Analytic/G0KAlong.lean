@@ -382,4 +382,237 @@ theorem g0k_along {inp : G0KInput k}
 
 end Along
 
+/-! ## G0K-X: the bridge sibling, for every embedding -/
+
+section Sibling
+
+variable {k : Type} [Field k] [DecidableEq k] [CharZero k] [Algebra.IsAlgebraic ℚ k]
+
+/-- Two ring homs out of `k(x)` agreeing on the constants and on `x` agree. -/
+theorem lvlK_hom_ext {L : Type*} [Field L] (φ ψ : LvlK k 0 →+* L) (hc : ∀ c, φ (LvlK.const c) = ψ (LvlK.const c))
+    (hx : φ (LvlK.x 0) = ψ (LvlK.x 0)) (a : LvlK k 0) : φ a = ψ a := by
+  let e : LvlK k 0 ≃+* RatFunc k := Frac.toRFEquiv
+  have h := subfield_eq_top_of_C_X (RingHom.eqLocusField (φ.comp e.symm.toRingHom) (ψ.comp e.symm.toRingHom))
+    (fun c => by
+      show φ (e.symm (RatFunc.C c)) = ψ (e.symm (RatFunc.C c))
+      rw [e.symm_apply_eq.2 (Frac.toRF_C c).symm]; exact hc c)
+    (by
+      show φ (e.symm RatFunc.X) = ψ (e.symm RatFunc.X)
+      rw [e.symm_apply_eq.2 (Frac.toRF_X).symm]; exact hx)
+  have : e a ∈ RingHom.eqLocusField (φ.comp e.symm.toRingHom) (ψ.comp e.symm.toRingHom) := h ▸ Subfield.mem_top _
+  simpa using this
+
+/-- **G0K-X (amended, §31.11).** `g0k_bridge`'s existence half, for every embedding `σ`, reading `x` as `X`: for any
+witness passing `checkParamK` **and** `checkSrcK` (the source check makes the source free of generators; without it
+the statement is false, `Test/Adr69G0K.lean`'s `ctl_bridge_without_src`). -/
+theorem g0k_bridge_evX {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind = .g0) (o : G0KOffer)
+    {w : G0KWitness (QF o.d)} (hc : checkParamK (p.toG0K o.s) w = true) (hs : checkSrcK (p.toG0K o.s) w = true)
+    (σ : QF o.d →+* ℂ) : SibG0K σ (p.toG0K o.s) e := by
+  intro L _ _ _ hconst hC S X hX _ hdef
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℂ L).injective
+  obtain ⟨y, θ, hradK, -, -, -, hf, -, -⟩ := toXY_sound e p hp S X hdef
+  obtain ⟨ev, hevD, hevx⟩ := exists_base X hX
+  have htr : Transcendental ℂ X := transcendental_of_deriv_eq_one hconst hX
+  have hψX : psiAt X htr RatFunc.X = X := psiAt_X X htr
+  have hevψ : ∀ a, ev a = psiAt X htr (iota a) := lvl0_hom_ext ev ((psiAt X htr).comp iota)
+    (by rw [hevx, RingHom.comp_apply, iota_x, hψX])
+  have hrad : y ^ (p.toG0K o.s).n = psiAt X htr (iota (p.toG0K o.s).a) :=
+    hradK ((psiAt X htr).comp iota) (by rw [hk]; show psiAt X htr (iota (Lvl.x 0)) = X; rw [iota_x, hψX])
+  obtain ⟨K, hK, R, hRx, hRy, hRc, -, -⟩ := g0kReal_of hc hconst hC σ (psiAt X htr) X hψX (psiAt_C X htr) hX ev
+    hevD hevψ y hrad
+  let _ : Differential K := restrictDifferential K hK
+  have htk : toTK w p.src.f = some o.s.f := by
+    simp only [checkSrcK, Bool.and_eq_true, decide_eq_true_eq] at hs
+    exact hs.2
+  have hnog : ∀ g, ¬ p.src.f.Mentions g := hasGen_false_mentions _ (toTK_hasGen htk)
+  refine ⟨K, hK, R, hRx, ?_, hRc⟩
+  have h1 := Risch.Route.eval_map K.val.toRingHom (R.ev (LvlK.x 0)) R.y (fun _ => 0) p.src.f
+  calc ((R.srcVal (p.toG0K o.s).src.f : K) : L)
+      = K.val.toRingHom (p.src.f.eval (R.ev (LvlK.x 0)) R.y (fun _ => 0)) := rfl
+    _ = p.src.f.eval (K.val.toRingHom (R.ev (LvlK.x 0))) (K.val.toRingHom R.y)
+          (fun _ => K.val.toRingHom 0) := h1.symm
+    _ = p.src.f.eval X y θ := by
+        rw [show K.val.toRingHom (R.ev (LvlK.x 0)) = X from hRx, show K.val.toRingHom R.y = y from hRy]
+        exact eval_congr (k := 0) (fun g hg => absurd hg (Nat.not_lt_zero _)) _
+          (fun g hg => absurd hg (hnog g))
+    _ = e.eval S X := hf
+
+/-- At a real point with `e`'s conditions, a sibling gives a germ `y` with `yⁿ = a` whose source value is `e`'s. -/
+theorem germ_y_of_sibG0K {σ : k →+* ℂ} {inp : G0KInput k} {e : Expr} (hsib : SibG0K σ inp e) {t : ℝ}
+    (hcond : ∀ cd ∈ e.conditions, cd.RealHoldsAt t) :
+    ∃ y : M (t : ℂ), GermOf t (lvlFn inp.a) (y ^ inp.n) ∧
+      GermOf t (cval (toK e)) (inp.src.f.eval (Analytic.X (t : ℂ)) y (fun _ => 0)) := by
+  obtain ⟨-, -, hdef, hge⟩ := real_facts e hcond
+  obtain ⟨hFs, hcF, hCF, hXF, hgenF, hdefF, hevF⟩ := valField_germ e t (cSDom t).toExpLog hdef
+  let _ := restrictDifferential (valField ℂ (cSDom t).toExpLog (Analytic.X (t : ℂ)) e) hFs
+  obtain ⟨K', hK', R, hx, hval, hρc⟩ := hsib hcF hCF _ _ hXF hgenF hdefF
+  let _ := restrictDifferential K' hK'
+  set ι := embOf t (valField ℂ (cSDom t).toExpLog (Analytic.X (t : ℂ)) e) K'
+  have hιx : ι (R.ev (LvlK.x 0)) = Analytic.X (t : ℂ) := congrArg Subtype.val hx
+  -- `ι ∘ R.ev` is `psiGerm ∘ ρS σ` (both read the constants through `σ` and `x` as `X`)
+  have hev : ∀ g, ι (R.ev g) = psiGerm t (ρS ℂ σ g) := lvlK_hom_ext (ι.toRingHom.comp R.ev)
+    ((psiGerm t).comp (ρS ℂ σ))
+    (fun c => by
+      show ι (R.ev (LvlK.const c)) = psiGerm t (ρS ℂ σ (LvlK.const c))
+      rw [← R.agree c, ρS, RingHom.comp_apply, toRK_const, ratFuncMap_C, psiGerm_C]
+      exact congrArg Subtype.val (hρc c))
+    (by
+      show ι (R.ev (LvlK.x 0)) = psiGerm t (ρS ℂ σ (LvlK.x 0))
+      rw [hιx, ρS, RingHom.comp_apply, toRK_x, ratFuncMap_X, psiGerm_X])
+  refine ⟨ι R.y, ?_, ?_⟩
+  · have h := germ_lvlFn ((psiGerm t).comp iota) (by rw [RingHom.comp_apply, iota_x, psiGerm_X]) inp.a
+    refine h.congr_val ?_
+    rw [RingHom.comp_apply, ← rhoS_ofQ_univ ℂ σ inp.a, ← hev, ← map_pow, R.rad]
+  · have h1 := Risch.Route.eval_map ι.toRingHom (R.ev (LvlK.x 0)) R.y (fun _ => 0) inp.src.f
+    have h2 : ι (R.srcVal inp.src.f) = e.eval (cSDom t).toExpLog (Analytic.X (t : ℂ)) := by
+      rw [← hevF]; exact congrArg Subtype.val hval
+    refine hge.congr_val ?_
+    rw [← h2]
+    show ι.toRingHom (inp.src.f.eval (R.ev (LvlK.x 0)) R.y (fun _ => 0)) = _
+    rw [← h1]
+    show inp.src.f.eval (ι (R.ev (LvlK.x 0))) _ _ = _
+    rw [hιx]
+    simp only [map_zero]
+    rfl
+
+end Sibling
+
+/-! ## G0K-E′: the root of unity, fixed at one point -/
+
+/-- **A branch of `yⁿ = P` continues along `J`** where `P` is analytic and nonzero (`branch_exists` for any `n ≥ 1`). -/
+theorem branch_exists_pow {n : ℕ} (hn : 1 ≤ n) {P : Lvl 0} {J : Set ℝ} (hJc : IsPreconnected J)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn P) t ∧ lvlFn P t ≠ 0) : ∃ Y : ℂ → ℂ, PowAlong n P J Y := by
+  rcases J.eq_empty_or_nonempty with hJe | ⟨t₀, ht₀⟩
+  · exact ⟨0, fun t ht => by rw [hJe] at ht; exact absurd ht (Set.notMem_empty t)⟩
+  choose q hq using lvlFn_real P
+  have hcont : ContinuousOn q J := fun t ht => by
+    have h1 : ContinuousAt (fun s : ℝ => lvlFn P s) t :=
+      (hP t ht).1.continuousAt.comp Complex.continuous_ofReal.continuousAt
+    have h2 : (fun s : ℝ => lvlFn P s) = fun s => (q s : ℂ) := funext hq
+    rw [h2] at h1
+    exact (Complex.continuous_re.continuousAt.comp h1).continuousWithinAt.congr (fun s _ => by simp)
+      (by simp)
+  have hq0 : ∀ t ∈ J, q t ≠ 0 := fun t ht h => (hP t ht).2 (by rw [hq, h]; simp)
+  have hpos : ∀ t ∈ J, 0 < q t / q t₀ := by
+    intro t ht
+    by_contra hneg
+    push Not at hneg
+    have hlt : q t / q t₀ < 0 := lt_of_le_of_ne hneg (div_ne_zero (hq0 t ht) (hq0 t₀ ht₀))
+    rcases div_neg_iff.1 hlt with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · obtain ⟨s, hs, hs0⟩ := hJc.intermediate_value ht₀ ht hcont ⟨h2.le, h1.le⟩
+      exact hq0 s hs hs0
+    · obtain ⟨s, hs, hs0⟩ := hJc.intermediate_value ht ht₀ hcont ⟨h1.le, h2.le⟩
+      exact hq0 s hs hs0
+  have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  set c := Complex.exp (Complex.log (lvlFn P t₀) / n)
+  have hc : c ^ n = lvlFn P t₀ := by
+    rw [← Complex.exp_nat_mul, show (n : ℂ) * (Complex.log (lvlFn P t₀) / n) = Complex.log (lvlFn P t₀) by
+      field_simp, Complex.exp_log (hP t₀ ht₀).2]
+  refine ⟨fun z => c * Complex.exp (Complex.log (lvlFn P z / lvlFn P t₀) / n), fun t ht => ?_⟩
+  have hW : AnalyticAt ℂ (fun z => lvlFn P z / lvlFn P t₀) t := (hP t ht).1.div_const
+  have hWs : lvlFn P t / lvlFn P t₀ ∈ Complex.slitPlane := by
+    rw [hq, hq, ← Complex.ofReal_div]
+    exact Complex.ofReal_mem_slitPlane.2 (hpos t ht)
+  refine ⟨analyticAt_const.mul ((hW.clog hWs).div_const).cexp, ?_⟩
+  filter_upwards [hW.continuousAt.eventually (Complex.isOpen_slitPlane.mem_nhds hWs)] with z hz
+  rw [mul_pow, hc, ← Complex.exp_nat_mul, show (n : ℂ) * (Complex.log (lvlFn P z / lvlFn P t₀) / n) =
+    Complex.log (lvlFn P z / lvlFn P t₀) by field_simp, Complex.exp_log (Complex.slitPlane_ne_zero hz)]
+  field_simp [(hP t₀ ht₀).2]
+
+section ELevel
+
+variable {k : Type} [Field k] [DecidableEq k] [CharZero k] [Algebra.IsAlgebraic ℚ k]
+
+/-- **G0K-E′'s core.** -/
+theorem g0k_e_along_core {σ : k →+* ℂ} {inp : G0KInput k} {e : Expr} (hsib : SibG0K σ inp e) (hn : 1 ≤ inp.n)
+    {J : Set ℝ} (hJc : IsPreconnected J) (hcond : ∀ t ∈ J, ∀ cd ∈ e.conditions, cd.RealHoldsAt t)
+    (hP : ∀ t ∈ J, AnalyticAt ℂ (lvlFn inp.a) t ∧ lvlFn inp.a t ≠ 0) : G0KEAlong inp e J := by
+  classical
+  obtain ⟨Y, hY⟩ := branch_exists_pow hn hJc hP
+  rcases J.eq_empty_or_nonempty with hJe | ⟨t₀, ht₀⟩
+  · exact ⟨Y, hY, fun t ht => by rw [hJe] at ht; exact absurd ht (Set.notMem_empty t)⟩
+  obtain ⟨y, hy2, hysrc⟩ := germ_y_of_sibG0K hsib (hcond t₀ ht₀)
+  set Yg := mk (t₀ : ℂ) Y (hY t₀ ht₀).1.meromorphicAt
+  have hYn : GermOf t₀ (lvlFn inp.a) (Yg ^ inp.n) := by
+    obtain ⟨hm, h⟩ := (GermOf.of_analytic (hY t₀ ht₀).1).pow inp.n
+    exact ⟨lvlFn_mero _ _, h.trans ((mk_eq_mk _ _ _).2 ((hY t₀ ht₀).2.filter_mono nhdsWithin_le_nhds))⟩
+  have hyn : y ^ inp.n = Yg ^ inp.n := hy2.unique hYn
+  -- `Yg ≠ 0`: else `a` would vanish near `t₀`
+  have hYg0 : Yg ≠ 0 := by
+    intro h0
+    rw [h0, zero_pow (by omega)] at hYn
+    have hev := hYn.eventuallyEq GermOf.zero
+    have h1 : Tendsto (lvlFn inp.a) (𝓝[≠] (t₀ : ℂ)) (𝓝 (lvlFn inp.a t₀)) :=
+      (hP t₀ ht₀).1.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+    have h2 : Tendsto (lvlFn inp.a) (𝓝[≠] (t₀ : ℂ)) (𝓝 0) := tendsto_const_nhds.congr' hev.symm
+    exact (hP t₀ ht₀).2 (tendsto_nhds_unique h1 h2)
+  -- `y / Yg` is a constant `n`-th root of unity
+  set ζ := y / Yg
+  have hζn : ζ ^ inp.n = 1 := by rw [div_pow, hyn, div_self (pow_ne_zero _ hYg0)]
+  have hζ0 : ζ ≠ 0 := fun h => by rw [h, zero_pow (by omega)] at hζn; exact zero_ne_one hζn
+  have hζ' : ζ′ = 0 := by
+    have hd := congrArg (fun u => u′) hζn
+    simp only [Derivation.leibniz_pow, Derivation.map_one_eq_zero, nsmul_eq_mul, smul_eq_mul] at hd
+    have hn0 : ((inp.n : ℕ) : M (t₀ : ℂ)) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+    rcases mul_eq_zero.1 hd with h | h
+    · exact absurd h hn0
+    · rcases mul_eq_zero.1 h with h | h
+      · exact absurd h (pow_ne_zero _ hζ0)
+      · exact h
+  obtain ⟨c, hc⟩ := constants (t₀ : ℂ) ζ hζ'
+  have hcn : c ^ inp.n = 1 := (algebraMap ℂ (M (t₀ : ℂ))).injective (by rw [map_pow, hc, hζn, map_one])
+  set Y' : ℂ → ℂ := fun z => c * Y z
+  have hY' : PowAlong inp.n inp.a J Y' := fun t ht =>
+    ⟨analyticAt_const.mul (hY t ht).1, (hY t ht).2.mono fun z hz => by simp only [Y', mul_pow, hcn, one_mul, hz]⟩
+  have hY'g : GermOf t₀ Y' y := by
+    refine ((GermOf.const c).mul (GermOf.of_analytic (hY t₀ ht₀).1)).congr_val ?_
+    rw [hc]; exact div_mul_cancel₀ y hYg0
+  have h0 : g0kSrcFn inp Y' =ᶠ[𝓝[≠] (t₀ : ℂ)] cval (toK e) := (germ_src hY'g inp.src.f).eventuallyEq hysrc
+  have hall := punct_eq_of_one hJc
+    (fun t ht => (germ_src (GermOf.of_analytic (hY' t ht).1) inp.src.f).mero)
+    (fun t ht => (real_facts e (hcond t ht)).1.meromorphicAt) ht₀ h0
+  exact ⟨Y', hY', fun t ht => ⟨(real_facts e (hcond t ht)).1, hall t ht, (real_facts e (hcond t ht)).2.1⟩⟩
+
+end ELevel
+
+/-- For `d > 0`, every embedding of `ℚ(√d)` into `ℂ` is real. -/
+theorem qf_real_of_pos {d : ℚ} [Fact (¬ IsSquare d)] (hd : 0 < d) (σ : QF d →+* ℂ) (c : QF d) : (σ c).im = 0 := by
+  set w := σ QuadraticAlgebra.omega
+  have hw : w * w = (d : ℂ) := by
+    rw [← map_mul, QuadraticAlgebra.omega_mul_omega_eq_algebraMap]
+    simp
+  have hwim : w.im = 0 := by
+    have h1 := congrArg Complex.im hw
+    have h2 := congrArg Complex.re hw
+    simp only [Complex.mul_im, Complex.mul_re, Complex.ratCast_im, Complex.ratCast_re] at h1 h2
+    by_contra hne
+    have hre : w.re = 0 := by
+      have : 2 * w.re * w.im = 0 := by linarith
+      rcases mul_eq_zero.1 this with h | h
+      · linarith
+      · exact absurd h hne
+    rw [hre] at h2
+    have : (0 : ℝ) < d := by exact_mod_cast hd
+    nlinarith [sq_nonneg w.im]
+  have hc : c = algebraMap ℚ (QF d) c.re + c.im • QuadraticAlgebra.omega := by
+    rw [← QuadraticAlgebra.mk_eq_add_smul_omega]
+  have hq : ∀ q : ℚ, σ (algebraMap ℚ (QF d) q) = (q : ℂ) := fun q => by
+    rw [show σ (algebraMap ℚ (QF d) q) = (σ.comp (algebraMap ℚ (QF d))) q from rfl,
+      RingHom.ext_rat (σ.comp (algebraMap ℚ (QF d))) (algebraMap ℚ ℂ)]
+    simp
+  rw [hc, map_add, Algebra.smul_def, map_mul, hq, hq]
+  simp only [Complex.add_im, Complex.mul_im, Complex.ratCast_im, Complex.ratCast_re, zero_mul, zero_add]
+  rw [show (σ QuadraticAlgebra.omega).im = 0 from hwim, mul_zero, add_zero]
+
+/-- Real coefficients give jumps with zero real part. -/
+theorem jumpLF_re_zero {T : LTerms} (hT : ∀ cu ∈ T, cu.1.im = 0) : ∀ j ∈ jumpLF T, j.re = 0 := by
+  intro j hj
+  induction hj using AddSubgroup.closure_induction with
+  | mem w hw =>
+    obtain ⟨cu, hcu, rfl⟩ := hw
+    simp [Complex.mul_re, hT cu hcu]
+  | zero => simp
+  | add a b _ _ ha hb => simp [ha, hb]
+  | neg a _ ha => simp [ha]
+
 end Risch.Analytic.A6e
