@@ -1092,6 +1092,7 @@ end C6de
 
 section C6a
 open CompPoly Risch Risch.NumField Polynomial Risch.GC.C6a
+local notation "tp" => CPolynomial.toPoly
 
 variable {P : CompPoly.Extension.ExtensionParams ℚ}
 
@@ -1119,6 +1120,7 @@ section C6aT
 open CompPoly Risch Risch.NumField Polynomial Risch.GC.C6a
 open Risch.GC.C5b.OverK Risch.GC.C5c.OverK Risch.AlgC.M4.P2 Risch.G5.K Risch.GC.K
 open Risch.GC.C5b (holoIdxC)
+local notation "tp" => CPolynomial.toPoly
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
