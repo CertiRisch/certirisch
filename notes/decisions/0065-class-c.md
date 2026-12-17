@@ -7681,3 +7681,10 @@ Theorems 8.17–8.18), marked unverified here.
 - 54 earlier perturbations have the same unknown-identifier pattern
   (`~/scratch/adr65/c6a/wrong_reason_survey.txt`). They will be fixed right after C6a-1+2 lands, as their own small
   trust-base change (the lead, 2026-12-17).
+
+**Trust base signed off (the lead, 2026-12-17).**
+
+> Signed off: the C6a trust-base diff on adr65-c6a12 (b4708cfd, bbbb3492, 4ffd0e3d, c4d9aae0): sections C6a, C6aT
+> and C6aBody (5 statement pins, 17 body pins) and the 10 perturbations, all caught for the right reason. Run
+> pre-flight and gate it. Then the 54 wrong-reason perturbations as their own small trust-base change, then
+> C6a-3+4's design.
