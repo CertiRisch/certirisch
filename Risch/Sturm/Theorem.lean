@@ -504,6 +504,81 @@ theorem card_roots_Ioo_eq_sturmVar {p : ℝ[X]} (hp : p ≠ 0) {a b : ℝ} (hab 
   rw [e]
   exact card_roots_Ioc_eq_sturmVar hp hab ha (Or.inl hb)
 
+theorem eventually_sign_eq_of_tendsto {l : Filter ℝ} {f : ℝ → ℝ} {c : ℝ} (hf : Tendsto f l (𝓝 c)) (hc : c ≠ 0) :
+    ∀ᶠ t in l, SignType.sign (f t) = SignType.sign c := by
+  rcases hc.lt_or_gt with h | h
+  · filter_upwards [hf.eventually (gt_mem_nhds h)] with t ht
+    rw [sign_neg h, sign_neg ht]
+  · filter_upwards [hf.eventually (lt_mem_nhds h)] with t ht
+    rw [sign_pos h, sign_pos ht]
+
+theorem degree_eq_degree_X_pow {q : ℝ[X]} (hq : q ≠ 0) : q.degree = ((X : ℝ[X]) ^ q.natDegree).degree := by
+  rw [degree_X_pow, degree_eq_natDegree hq]
+
+/-- At `+∞` a nonzero polynomial has the sign of its leading coefficient. -/
+theorem eventually_sign_eval_atTop {q : ℝ[X]} (hq : q ≠ 0) :
+    ∀ᶠ t in atTop, SignType.sign (q.eval t) = SignType.sign q.leadingCoeff := by
+  have h := div_tendsto_atTop_leadingCoeff_div_of_degree_eq q (X ^ q.natDegree) (degree_eq_degree_X_pow hq)
+  rw [leadingCoeff_X_pow, div_one] at h
+  filter_upwards [eventually_sign_eq_of_tendsto h (leadingCoeff_ne_zero.2 hq), eventually_gt_atTop 0] with t ht ht0
+  have hpow : 0 < t ^ q.natDegree := pow_pos ht0 _
+  simp only [eval_pow, eval_X] at ht
+  have e : q.eval t = q.eval t / t ^ q.natDegree * t ^ q.natDegree := (div_mul_cancel₀ _ hpow.ne').symm
+  rw [e, sign_mul, ht, sign_pos hpow, mul_one]
+
+/-- At `-∞` a nonzero polynomial has the sign of `(-1) ^ natDegree * leadingCoeff`. -/
+theorem eventually_sign_eval_atBot {q : ℝ[X]} (hq : q ≠ 0) :
+    ∀ᶠ t in atBot, SignType.sign (q.eval t) = SignType.sign ((-1) ^ q.natDegree * q.leadingCoeff) := by
+  have h := div_tendsto_atBot_leadingCoeff_div_of_degree_eq q (X ^ q.natDegree) (degree_eq_degree_X_pow hq)
+  rw [leadingCoeff_X_pow, div_one] at h
+  filter_upwards [eventually_sign_eq_of_tendsto h (leadingCoeff_ne_zero.2 hq), eventually_lt_atBot 0] with t ht ht0
+  have hpow : t ^ q.natDegree ≠ 0 := pow_ne_zero _ ht0.ne
+  simp only [eval_pow, eval_X] at ht
+  have e : q.eval t = q.eval t / t ^ q.natDegree * t ^ q.natDegree := (div_mul_cancel₀ _ hpow).symm
+  rw [e, sign_mul, ht, sign_mul, sign_pow, sign_pow, sign_neg ht0, sign_neg (by norm_num : (-1 : ℝ) < 0), mul_comm]
+
+/-- **Sturm's theorem on `ℝ`.** The number of distinct real roots of `p ≠ 0` is
+`sturmVarBot S - sturmVarTop S`, `S = sturmSeq p p'`. -/
+theorem card_roots_eq_sturmVarBot_sub_sturmVarTop {p : ℝ[X]} (hp : p ≠ 0) :
+    (p.roots.toFinset.card : ℤ) =
+      sturmVarBot (sturmSeq p (derivative p)) - sturmVarTop (sturmSeq p (derivative p)) := by
+  set S := sturmSeq p (derivative p)
+  have hS : ∀ q ∈ S.toFinset, q ≠ 0 := fun q hq => ne_zero_of_mem_sturmSeq (List.mem_toFinset.1 hq)
+  have htop : ∀ᶠ t in atTop, (∀ q ∈ S.toFinset, SignType.sign (q.eval t) = SignType.sign q.leadingCoeff) ∧
+      (∀ r ∈ p.roots.toFinset, r < t) ∧ p.eval t ≠ 0 := by
+    refine ((eventually_all_finset _).2 fun q hq => eventually_sign_eval_atTop (hS q hq)).and
+      (((eventually_all_finset _).2 fun r _ => eventually_gt_atTop r).and ?_)
+    filter_upwards [eventually_atTop_not_isRoot p hp] with t ht
+    exact ht
+  have hbot : ∀ᶠ t in atBot, (∀ q ∈ S.toFinset,
+      SignType.sign (q.eval t) = SignType.sign ((-1) ^ q.natDegree * q.leadingCoeff)) ∧
+      (∀ r ∈ p.roots.toFinset, t < r) ∧ p.eval t ≠ 0 := by
+    refine ((eventually_all_finset _).2 fun q hq => eventually_sign_eval_atBot (hS q hq)).and
+      (((eventually_all_finset _).2 fun r _ => eventually_lt_atBot r).and ?_)
+    filter_upwards [eventually_atBot_not_isRoot p hp] with t ht
+    exact ht
+  obtain ⟨B, hB⟩ := eventually_atTop.1 htop
+  obtain ⟨A₀, hA₀⟩ := eventually_atBot.1 hbot
+  set A := min A₀ (B - 1)
+  have hAB : A < B := (min_le_right _ _).trans_lt (by linarith)
+  obtain ⟨hAs, hAr, hAp⟩ := hA₀ A (min_le_left _ _)
+  obtain ⟨hBs, hBr, hBp⟩ := hB B le_rfl
+  have hcount := card_roots_Ioo_eq_sturmVar hp hAB hAp hBp
+  have hall : (p.roots.toFinset.filter fun x => A < x ∧ x < B) = p.roots.toFinset :=
+    Finset.filter_true_of_mem fun r hr => ⟨hAr r hr, hBr r hr⟩
+  rw [hall] at hcount
+  have hVB : sturmVar S B = sturmVarTop S := by
+    unfold sturmVar sturmVarTop
+    apply List.signVariations_congr
+    simp only [List.map_map]
+    exact List.map_congr_left fun q hq => hBs q (List.mem_toFinset.2 hq)
+  have hVA : sturmVar S A = sturmVarBot S := by
+    unfold sturmVar sturmVarBot
+    apply List.signVariations_congr
+    simp only [List.map_map]
+    exact List.map_congr_left fun q hq => hAs q (List.mem_toFinset.2 hq)
+  rw [hcount, hVA, hVB]
+
 end Count
 
 end Polynomial
