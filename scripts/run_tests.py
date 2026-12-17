@@ -119,6 +119,9 @@ TIMED = {
                                              # the kernel (20.3 s, 7.8 GB alone, 2026-12-17; sequential)
     "Test/Kernel/Adr69SqLog.lean": 300,     # ADR 0069 §29.7: Sq-H on √(x+1)·√(x²−x+1)/x, its checks in the
                                              # kernel (18.6 s, 7.5 GB alone, 2026-12-17; sequential)
+    "Test/Kernel/Adr69G0K.lean": 300,       # ADR 0069 §31: the g0k path tests (d > 0, d < 0) and the d > 0
+                                             # headline's false control, G0K's checks in the kernel (31.0 s,
+                                             # 7.5 GB alone, 2026-12-17; sequential)
 }
 
 # Budget-only files: file -> time limit in seconds, enforced in the parallel phase. The split
@@ -222,6 +225,7 @@ RSS_MB = {
     "Test/Kernel/Adr69Sq.lean": 12000,       # 7.4 GB measured outside the container (2026-12-17); ≤ 9.5 GB in it (lead, §29.13)
     "Test/Kernel/Adr69SqK1.lean": 12000,     # 7.8 GB measured outside the container (2026-12-17); ≤ 9.5 GB in it (lead, §29.13)
     "Test/Kernel/Adr69SqLog.lean": 12000,    # 7.5 GB measured outside the container (2026-12-17); ≤ 9.5 GB in it (lead, §29.13)
+    "Test/Kernel/Adr69G0K.lean": 12000,      # 7.5 GB measured outside the container (2026-12-17); ≤ 9.5 GB in it (lead, §29.13)
     # (2026-12-07: the parallel-phase overrides below the new default are removed: NoImplementedBy's 8192
     # and the eight ADR 0060 S6a files' 8704 would now tighten their caps. scripts/test_run_tests.py checks
     # that no override is below DEFAULT_RSS_MB.)
