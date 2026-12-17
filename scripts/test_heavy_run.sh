@@ -362,9 +362,13 @@ done
 # a stub `lake` first on PATH: if the guard ever failed, a refused command must not start a real,
 # uncapped build (2026-12-17: a mutant with the guard disabled did, in this worktree, for 20 s)
 mkdir -p "$T/fakelake"; printf '#!/bin/sh\necho "stub lake $*"; exit 3\n' >"$T/fakelake/lake"; chmod +x "$T/fakelake/lake"
+# likewise a stub run_negctl.sh (the guard matches the file name): a broken guard must not start the
+# real one (two gate runs). Each mutant of the guard was checked: the lake-build branch disabled, the 6
+# lake cases fail; the run_negctl branch disabled, its 2 cases fail (2026-12-17).
+cp "$T/fakelake/lake" "$T/fakelake/run_negctl.sh"
 for cmd in "lake build" "scripts/capped.sh 16384 -- lake build Risch.Foo" "lake build certirisch" \
            "bash -c 'cd x && lake build'" "sh -c 'lake  build Risch'" "$T/fakelake/lake build" \
-           "scripts/ci_local/run_negctl.sh abc" "bash scripts/ci_local/run_negctl.sh abc"; do
+           "$T/fakelake/run_negctl.sh abc" "bash $T/fakelake/run_negctl.sh abc"; do
   rm -f "$T/marker"
   eval "set -- $cmd"
   PATH="$T/fakelake:$PATH" run --light "$@"  # refused before running; had it run: the stub, exit 3
