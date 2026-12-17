@@ -6,7 +6,7 @@ import Risch.Analytic.G0Cross
 
 The router never sends one integrand to both Sq and `.g0` (Sq only when `toXY e = none`; `toXYk` needs `k ≥ 2`), so
 the probe runs the two entry points on `1/√(1−x²)` over `J = (−1, 1)`:
-- **Sq at `k = 1`** (`P = [1 − x²]`, source `y₀⁻¹`; its `g0` certificate built by the corpus tests' `g0c` with the
+- **Sq at `k = 1`** (`P = [1 − x²]`, source `y₀⁻¹`; its `g0` certificate the corpus tests' `g0c` output, written out, with the
   route producer's parametrization `x = −2t/(t²+1)`, `y = (1−t²)/(1+t²)`, `τ = (y − 1)/x`): Sq-H with the principal
   branch `Y = exp(Log(1 − z²)/2)` gives `FormB` (`probe_k1_sq`);
 - **`.g0`** (A6e-2-R, `g0_cross_of_hyps`): a real antiderivative of the real integrand (`probe_k1_g0`); the route's
@@ -96,25 +96,13 @@ def comps1 : List (Lvl 0) := (toMQ [P1] (.inv (.y 0))).getD []
 
 def inp1 : SqInput := ⟨[P1], .inv (.y 0), comps1⟩
 
-/-- v1's certificate for a level-0 integrand (the corpus tests' helper). -/
-def v1c (g : Lvl 0) : CompCert :=
-  match Risch.risch Tower.base g with
-  | .integral ic _ => .rat ic.v ic.logs ic.roots
-  | _ => .zero
-
-/-- The genus-0 component's certificate (the corpus tests' helper). -/
-def g0c (inp : SqInput) (n : ℕ) (Xp Yp : Lvl 0) (coord : List (Lvl 0)) : CompCert :=
-  match v1c (Risch.G0.subst Xp (mqGet inp.comps n) * Yp * Risch.Hyp.D0 Xp) with
-  | .rat v logs roots => .g0 Xp Yp coord v logs roots
-  | _ => .zero
-
 /-- Sq's certificate at `k = 1`: the Bézout pair `1·P + (−x/2)·P′ = 1`, and the `g0` component with the route
-producer's parametrization. -/
+producer's parametrization, written out. It is the corpus tests' `g0c` output (v1's certificate for `g` in `t`), printed
+once; untrusted data either way, checked by the kernel below. Computing it with `g0c` inside the kernel runs `risch`,
+which alone took most of the memory (§29.13). -/
 def c1 : SqCert :=
   ⟨⟨[(1, qq 0 (-1 / 2) * tl 0)], []⟩,
-    [.zero, g0c inp1 1 ((qq 0 (-2) * (tl 0)) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (1))))
-      (((qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (1))))
-      [((qq 0 (-1))) / ((qq 0 (1) * (tl 0))), ((qq 0 (1))) / ((qq 0 (1) * (tl 0)))]], none⟩
+    [.zero, .g0 ((((((-2 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0) + ((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 2))) ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0) + ((((-1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 2)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0) + ((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 2))) [((((((-1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1))), ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)))] ((0 : Lvl 0) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) [] [{ R := (CompPoly.CPolynomial.C (1 : ℚ) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C (1 : ℚ) * CompPoly.CPolynomial.X ^ 2), S := (CompPoly.CPolynomial.C ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C ((((((-1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 1), u := (CompPoly.CPolynomial.C (1 : ℚ) * CompPoly.CPolynomial.X ^ 0), v := (CompPoly.CPolynomial.C ((-1 : ℚ) / 2) * CompPoly.CPolynomial.X ^ 1), A := (CompPoly.CPolynomial.C ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 1), B := ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0) + ((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 2)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))), Q := (CompPoly.CPolynomial.C ((((((-1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0), e := (1 : ℚ), g := (CompPoly.CPolynomial.C ((((((-1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 1), H := (CompPoly.CPolynomial.C ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0) }]], none⟩
 
 def isIntegralR {inp : SqInput} : SqResult inp → Bool
   | .integral .. => true

@@ -54,6 +54,15 @@ def pr2 : Producers2 :=
 
 
 
+/-- The certificate with its `g0` component written out (`g0c`'s output, printed once from the producer's run; untrusted
+data either way, checked by the kernel below). Computing it with `g0c` inside the kernel runs `risch`, which alone
+peaked at 9.5 GB; the literal keeps the kernel checks under the memory budget's headroom (lead, §29.13). -/
+def sqCLit : SqCert := ⟨sqC.indep, [.zero, .zero, .zero,
+  .g0 ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0) + ((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 2))) ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0) + ((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 2))) [((0 : Lvl 0) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))), ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)))] ((((((-1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0) + ((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 2))) [] [{ R := (CompPoly.CPolynomial.C ((1 : ℚ) / 4) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C (1 : ℚ) * CompPoly.CPolynomial.X ^ 2), S := (CompPoly.CPolynomial.C ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C ((((((-2 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 1), u := (CompPoly.CPolynomial.C (4 : ℚ) * CompPoly.CPolynomial.X ^ 0), v := (CompPoly.CPolynomial.C (-2 : ℚ) * CompPoly.CPolynomial.X ^ 1), A := (CompPoly.CPolynomial.C (((((((1 : ℚ) / 4)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C (((((((1 : ℚ) / 2)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 1), B := (((((((1 : ℚ) / 4)) : Lvl 0) * Lvl.x 0 ^ 0) + (((((1 : ℚ) / 4)) : Lvl 0) * Lvl.x 0 ^ 2)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))), Q := (CompPoly.CPolynomial.C ((((((-1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0), e := (1 : ℚ), g := (CompPoly.CPolynomial.C (((((((-1 : ℚ) / 8)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C (((((((1 : ℚ) / 4)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 1), H := (CompPoly.CPolynomial.C (((((((1 : ℚ) / 2)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0) }]], none⟩
+
+-- The literal is a certificate the run accepts, as the producer's is.
+#guard match rischSq (fun _ => some sqCLit) sqIn with | .integral .. => true | _ => false
+
 def isSqIntegral {e : Expr} : Routed2 e → Bool
   | .sq _ _ _ (.integral ..) => true
   | _ => false
@@ -69,15 +78,15 @@ theorem kernel_P : (toXYk e).map XYkProblem.P = some sqIn.P := by decide +kernel
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 /-- **Kernel.** Independence and the source check, on the literal stored input and certificate. -/
-theorem kernel_IS : (checkIndep sqIn.P sqC.indep && checkSrcQ sqIn) = true := by decide +kernel
+theorem kernel_IS : (checkIndep sqIn.P sqCLit.indep && checkSrcQ sqIn) = true := by decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 /-- **Kernel.** The component checks (the `g0` component: `checkParam` and v1's check in `t`). -/
-theorem kernel_A : checkAllComps sqIn sqC = true := by decide +kernel
+theorem kernel_A : checkAllComps sqIn sqCLit = true := by decide +kernel
 
 /-- The literal certificate passes every check of an `integral` answer. -/
-theorem kernel_checks : (checkIndep sqIn.P sqC.indep && checkSrcQ sqIn && checkAllComps sqIn sqC) = true := by
+theorem kernel_checks : (checkIndep sqIn.P sqCLit.indep && checkSrcQ sqIn && checkAllComps sqIn sqCLit) = true := by
   rw [kernel_IS, kernel_A]; rfl
 
 open Risch.Analytic Risch.Analytic.A6e Risch.Analytic.Tau Risch.Interval Risch.G0F.Route Risch.GCRoute

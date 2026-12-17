@@ -3991,3 +3991,42 @@ That is against the stop rule 2,300. It is above the §29.9 estimate (1,360–1,
 - splitting the kernel checks.
 
 **Known debt 53** (correction 2): recorded in `notes/known-debt.md`.
+
+### 29.13 Memory headroom (lead, 2026-12-17)
+
+The lead, verbatim:
+
+> Approved: gate adr69-sq once memory headroom is fixed. The three new
+> kernel test files peak at 9.1–10.7 GB against the 12,000 MB limit,
+> leaving 0.5–2 GB, which is too tight and risks flaky gate failures later.
+> Split the heaviest checks further (as you did for the path test) so each
+> file peaks at ≤ 9.5 GB measured inside the container, then rerun
+> preflight and start the gate. If splitting doesn't get there cheaply,
+> stop and tell me rather than raising the budget.
+>
+> The size overrun (2,014 vs 1,360–1,890, under the 2,300 stop rule) is
+> accepted.
+
+**Where the memory went** (measured piece by piece, alone, outside the container):
+- **The path entry:**
+  - The certificate's `g0` component was computed in the kernel by the corpus tests' helper `g0c`, which runs
+    `risch`. Evaluating it alone peaked at 9.5 GB.
+  - Its checks are cheap: `checkParam` 5.7 GB, against the 5.3 GB import baseline.
+  - The `k = 1` probe's certificate is built the same way.
+- **The `log` entry m:1970:** `checkSrcQ` alone peaked at 8.5 GB, from an inverse in the multiquadratic algebra.
+
+**The fix** (no budget change; the rows stay at 12,000 MB):
+- **Path test and `k = 1` probe:** the `g0` component is now written as a literal (`sqCLit`; `c1`). It is `g0c`'s
+  output, printed once by an untrusted printer (`~/scratch/sq/lit/Print.lean`). The data is untrusted either way:
+  the kernel checks the literal, and a `#guard` shows the run accepts it. The path test's dispatch stand-in is
+  unchanged. `path_sq` quantifies over the router's certificate, and `kernel_checks` is about the literal.
+- **The `log` test:** moved to m:877, `√(x+1)·√(x²−x+1)/x`, a `log` component with the log term `(1/3, −1, 1)`. Its
+  second argument is negative on `J = (0, ∞)`, so the test also covers a constant `πi` jump.
+
+| file | before | after (outside) | expected inside (+0.45–0.6 GB, Adr66Trig and Adr66Quad's recorded gaps) |
+|---|---|---|---|
+| `Test/Kernel/Adr69Sq.lean` | 10.35 GB, 39 s | 7.37 GB, 25 s | ≈ 7.9 GB |
+| `Test/Kernel/Adr69SqK1.lean` | 10.7 GB, 38.5 s | 7.79 GB, 20 s | ≈ 8.3 GB |
+| `Test/Kernel/Adr69SqLog.lean` | 9.1 GB, 31 s | 7.46 GB, 19 s | ≈ 8.0 GB |
+
+The gate record's per-file peaks will give the in-container figures.

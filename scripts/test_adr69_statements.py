@@ -435,8 +435,8 @@ PATHS += [('Test/Adr69Sq.lean', s) for s in ['theorem ctl_sq_along_without_radic
     'theorem formB_empty (g V : ℂ → ℂ) (T : LTerms) : FormB ∅ g V T :=',
     '#guard isRefusedR (rischSq (fun _ => some cAllZero) inpC)']]
 PATHS += [('Test/Kernel/Adr69Sq.lean', s) for s in ['theorem kernel_P : (toXYk e).map XYkProblem.P = some sqIn.P :=',
-    'theorem kernel_IS : (checkIndep sqIn.P sqC.indep && checkSrcQ sqIn) = true :=',
-    'theorem kernel_A : checkAllComps sqIn sqC = true :=', '#guard isSqIntegral (routeExpr2 pr pr2 e)',
+    'theorem kernel_IS : (checkIndep sqIn.P sqCLit.indep && checkSrcQ sqIn) = true :=',
+    'theorem kernel_A : checkAllComps sqIn sqCLit = true :=', '#guard isSqIntegral (routeExpr2 pr pr2 e)',
     'theorem path_sq (prF : ProducerF) (prG : ProducerGC) (p : XYkProblem)']]
 PATHS += [('Test/Kernel/Adr69SqK1.lean', s) for s in ['theorem probe_k1_sq : FormB (Set.Ioo (-1) 1) (sqSrcFn inp1 Y1) (sqV inp1 c1 Y1) (sqTerms inp1 c1 Y1) :=',
     'theorem probe_k1_agree (F : ℝ → ℂ)', 'theorem probe_k1_g0 (pr2 : Producers2)', '#guard isG0Integral (routeExpr pr e1)',
