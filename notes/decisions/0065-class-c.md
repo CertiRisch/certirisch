@@ -7403,3 +7403,73 @@ sub-stage.
   - **Why.** C6c's completeness may not rest on an unproved check.
   - **Precedent.** On Kummer curves, M3's `degWK_resDivNFU3` and `inf_sum_zero3` prove this.
   - **Ordering.** It is recorded beside R-C6c-1, and C6c's design includes it in its estimate.
+
+### 26.7 C6a-1 and C6a-2: statement draft v1 (2026-12-17, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6a/d12/frozen-v1/`:
+- `Draft.lean`, sha256 `64b5cfcf7106…`;
+- `Probes.lean`, sha256 `58d0906d205a…` (the draft plus the probes).
+
+Both elaborate against `adr65-c67de` (capped single-file compiles). The only `sorry`s are the five theorem
+statements.
+
+**C6a-1, `flattenNF`.**
+- **Definitions:**
+  - `evalQ`;
+  - `embNF` (the embedding, computed: `Σ xᵢαⁱ ↦ Σ xᵢβⁱ`);
+  - `mapNF`;
+  - the witness `Flat` (`M`, `β`, `α` as polynomials mod `M`);
+  - `flatField` (`nfParams M`, with a dummy `ℚ(i)` when `deg M < 2`, as `resFieldP`);
+  - `checkFlat`: `deg M ≥ 2`, `M` monic, `checkIrrZ M (zcertOf M)`, `P(β) = 0`, and `q^ι(α) = 0`;
+  - the producer `flattenNF`, which is untrusted: Trager's shift, `M = Norm(q(z − sα))`, `β` from the linear gcd,
+    and `α = γ − sβ`.
+- **`checkFlat_sound`:** `Fact (Irreducible (flatField f).poly)`, and there is `ι : NF P →+* NF M` with
+  `ι = embNF β` pointwise, `ι gen = β`, and `(q.map ι).eval α = 0`.
+- **`checkFlat_flattenNF` (completeness, D-C6a-3):** for `q` monic and irreducible over `NF P`, the producer's
+  witness passes.
+- **No degree claim.** Probe 5 passes `M = X² + 1` for the reducible `z² + 1` over `ℚ(i)`. That is sound, since
+  the root `i` is in `ℚ(i)`, but it shows `checkFlat` can't certify `[NF M : NF P] = deg q`. No consumer needs it:
+  T1 takes any finite `K′` with `ι`.
+
+**C6a-2, `taylorCKc`.**
+- **Definitions:**
+  - `madjK`: the adjugate's cofactor, by `detAux` on the index lists with one row and one column removed;
+  - `checkYA`: `y_A` is a witness, with `F(x_A, y_A) = 0` and `dᵢ(x_A)·aᵢ = Σᵣ nᵢᵣ(x_A)·y_Aʳ`;
+  - `genericA`: `dⱼ(x_A) ≠ 0`, `D(x_A) ≠ 0` and `F_y(A) ≠ 0`;
+  - `taylorCKc`, from P2's series operations (`branchK`, `sMulK`, `sInvK`, `sPolyK`).
+- **Theorems:**
+  - `yA_eq_of_check`: a checked, generic `y_A` equals `χ_A(y)`. Uniqueness holds because `D(x_A) ≠ 0` makes the
+    basis matrix at `x_A` invertible.
+  - `taylorCKc_eq`: `taylorCKc … = taylorCK …` under `checkAccept`, `checkPtAK`, `checkYA` and `genericA`.
+  - `genericA_of_nonWeier`: there is `Rg ≠ 0` such that every `x_A` with `Rg(x_A) ≠ 0` passes `genericA` and
+    `checkYA` at `χ_A(y)`. So the run's checks cost no completeness.
+- **Departure from §26.2.** `y_A` is a checked witness (rule 9c), not computed through `adj(T)/det T`. The checks
+  only multiply, and the producer can find `y_A` by any means.
+
+**Rule 9c table.**
+
+| stage | input | kind |
+|---|---|---|
+| `checkFlat` | `P`, `q` | problem data: `q` comes from `factorNF` in the run |
+| `checkFlat` | `M`, `β`, `α` | witness, checked |
+| `taylorCKc`, `checkYA`, `genericA` | `C`, `B`, `mc`, `δ` | computed from `f` (C1) |
+| `taylorCKc`, `checkYA`, `genericA` | `x_A`, `a`, `y_A` | the base point: a witness, checked by `checkPtAK` and `checkYA` |
+| `taylorCKc`, `checkYA`, `genericA` | `d` | computed (`genusC δ`) |
+
+**Probes**, run in `Probes.lean`: 24 `#guard`s, all passing.
+
+| # | probe | result |
+|---|---|---|
+| 1 | `q = z − i` (linear) | passes, `deg M = 2` |
+| 2 | `q = z² − 2` over `ℚ(i)` | passes, `deg M = 4` |
+| 3 | `q = z² + 1` (reducible over `ℚ(i)`) | the producer's witness fails |
+| 4 | forgeries: `β = 0`; `α = 0`; `M` scaled by 2 (not monic); `M = (X²+1)(X²−2)` (reducible); `deg M = 1` | all rejected |
+| 5 | `M = X² + 1`, `β = α = X` for the reducible `z² + 1` | passes: sound, and the reason there is no degree claim |
+| 6 | `Ce : y² = x³ + 1` at `A = (2, 3)`: `checkYA` at `3`, `−3` and `1` | `3` passes; `−3` (also on the curve) and `1` fail |
+| 7 | `genericA` at `(2, 3)` and at `(−1, 0)` (`F_y = 0`; that point passes `checkPtAK`) | passes, and fails |
+| 8 | `d = 0` | every row empty; one row (genus 1) |
+| 9 | `branchK` | `F(2 + s, Y) ≡ 0` to 5 terms |
+| 10 | `taylorCKc … 2` at `(2, 3)` | `[[1/6, −1/9]]`: `1/(2Y)` and its derivative `−Y′/(2Y²)` with `Y′ = 2`, computed by hand |
+
+**Harness negative control.** `ProbesNeg.lean` flips two guards: probe 10's value becomes `1/9`, and probe 3 is
+asserted instead of negated. Both errors are reported (2 errors).
