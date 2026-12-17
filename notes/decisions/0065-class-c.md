@@ -7655,3 +7655,29 @@ Theorems 8.17–8.18), marked unverified here.
       `checkFlat` checks.
     - The series operations, `detAux` and the matrix helpers are covered by `taylorCKc_eq`, which equates the
       computed matrix with the spec-level `taylorCK`.
+
+**Checks (2026-12-17).**
+- `lake build Risch` (heavy mode, after waiting for the gate lock): 6,456 jobs, ok.
+- `#print axioms` gives only `propext`, `Classical.choice` and `Quot.sound` for `checkFlat_sound`,
+  `checkFlat_flattenNF`, `yA_eq_of_check`, `taylorCKc_eq` and `genericA_of_nonWeier`.
+- No `sorry`; `check_imports` passes.
+- `Test/Adr65Statements.lean`: 0 errors. The 5 statement pins and 17 body pins hold.
+- `Test/Adr65C6a1.lean` and `Test/Adr65C6a2.lean`: 0 errors.
+- The ten new perturbations (`~/scratch/adr65/c6a/run_new_perturb.py`, which compiles the honest file first and
+  flags wrong-reason catches) are all caught for the right reason.
+  - **The statement perturbations** fail at the pin's `exact` line and at its `type_of%`/`#same_binders` lines.
+  - **The body perturbations** fail at their `rfl` line.
+- The full `test_adr65_statements.py` (heavy mode) passes: 2 positive, 150 negative controls.
+- `preflight.sh` passes.
+
+**Corrections made during the checks.**
+- The first run found the pin sections lacking the local `tp` notation. The honest file did not elaborate, so 9 of
+  10 perturbations were "caught" for the wrong reason. The notation is now added, and the helper compiles the honest
+  file first.
+- Three hypothesis removals failed with "unknown identifier", because the removed name was still in the pin's
+  `exact` line. Each now replaces the name with `sorry` there, so the perturbed copy elaborates and fails only on the
+  comparison.
+- The `checkYA` body perturbation is re-bracketed. It had failed with a parse error.
+- 54 earlier perturbations have the same unknown-identifier pattern
+  (`~/scratch/adr65/c6a/wrong_reason_survey.txt`). They will be fixed right after C6a-1+2 lands, as their own small
+  trust-base change (the lead, 2026-12-17).
