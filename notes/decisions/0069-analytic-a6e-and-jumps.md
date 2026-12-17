@@ -3233,6 +3233,18 @@ Adversarial instances (item 16):
 - A `g0` component whose `τ` has a pole in `J`.
 - `R_S` of degree 2 with no real zero, `a − b·y_S` negative on all of `J` (a constant `πi` jump inside `jumpLF`).
 
+**Standing probes (the lead's condition on §27.3, 2026-12-16).** Each is a machine-checked test or a statement-check
+row in the build. The ones marked *new* were missing from the first version of §27.3.
+
+| probe | how §27.3 covers it |
+|---|---|
+| `k = 1`: overlap with `.g0`, answers must agree (*new*) | the router never sends one `e` to both (Sq only when `toXY e = none`), so the probe runs the entry points directly: one integrand with one radicand (e.g. `1/√(1−x²)`), answered by G0 (A6e-2) and by Sq (`k = 1`) on the same `J`. Test: the two antiderivatives differ by a constant on `J` (both are antiderivatives of `realValAt · e` on a preconnected `J`; a lemma `antideriv_unique_on` plus the two `FormB`s). Plus a `#guard` that both runs answer `integral` |
+| radicand identically zero or a perfect square (*new*) | `checkIndep` refuses: `P = [0]` and `P = [x²]` fail `gcd(P, P′) = 1` (no Bézout pair exists). Tests: forgeries with the nearest Bézout data `= false` (kernel), and Sq-Z's control (without `checkIndep`, a pair term `a − b·y_S` vanishes identically: false) |
+| repeated roots (*new*) | inside one radicand (`(x−1)²·(x+1)`: not squarefree) and across radicands (`P = [x, x]` or `[x, x·(x+1)]`: not coprime). Tests: forgeries `= false`; the second also as the `2^k` sign argument's degenerate case (`y₀ = ±y₁` would make the sign vector ambiguous; `checkIndep` excludes it) |
+| an interval touching a radicand's zero (*new*) | an open `J` with a zero at an end (`(0, 1)` for `√x/√(1−x)`) is the path test. A zero inside `J` (`(−1, 1)`) fails Sq-E′'s hypothesis "every `Pᵢ` analytic and nonzero on `J`" and e's real conditions at `0`. Control: Sq-E′ without the nonzero clause on `(−1, 1)` (false: no branch of `√x` is analytic at `0`) |
+| a zero-length interval (*new*) | an open `J` of length zero is `∅`. Sq-H and Sq-RE hold vacuously there, Sq-E′ needs `J` nonempty (already in its statement). Test: `FormB ∅ g V T` holds for every data (records that the empty case says nothing); the path tests use nonempty `J` |
+| trivial-witness control (*new*) | (a) forgeries: an `SqCert` with every component `zero` for a nonzero source, and the empty list, must be refused (`#guard` on `rischSq`); (b) mutation: `checkComp` replaced by `true` (accept everything) must be caught by a `#guard` (the forgery in (a) is then answered `integral`). Also `k = 0` (`P = []`): `checkIndep` refuses (`1 ≤ P.length`) |
+
 Path test: `√x/√(1−x)` on `(0, 1)`. Kernel feasibility of Sq's checks is unmeasured; if it doesn't fit
 `Test/Kernel/`, it uses the stand-in pattern (§24, recorded).
 
