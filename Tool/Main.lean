@@ -95,12 +95,12 @@ def oneShot (opts : Opts) (st : Display.Style) (s : String) : IO UInt32 := do
     | "integral", some a =>
       IO.println a
       IO.eprint (Display.asciiText ((if o.holds = "" then "" else o.holds ++ "\n") ++
-        (if o.display != o.answer then "log(u) is the form the checker reads; on the real line it means log|u|.\n"
+        (if o.answer.isSome && o.display != o.answer then "log(u) is the form the checker reads; on the real line it means log|u|.\n"
          else "")))
       return 0
     | "integral", none =>
-      IO.eprintln ("This answer contains arctan or a sum over the roots of a polynomial, which the input syntax cannot " ++
-        "express; run without --format to see it. (Not answered in this format: exit code 2.)")
+      IO.eprintln ("This answer uses something the input syntax cannot express yet (arctan, ⌊…⌋, |…| or a sum over the " ++
+        "roots of a polynomial); run without --format to see it. (Not answered in this format: exit code 2.)")
       return 2
     | _, _ =>
       IO.eprint (o.toText .ascii)

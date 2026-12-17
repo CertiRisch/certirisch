@@ -54,6 +54,20 @@ def r (s : String) : Outcome := run s
 #guard (r "tan(x)").notes.contains Explain.existsChecked
 #guard !(((r "tan(x)").toText).contains "Proved in Lean")
 #guard ((r "tan(x)").toText).contains "checked numerically"
+-- JSON: a trig answer has its antiderivative (found by textbook_benchmark.py, 2026-12-16: the key was missing)
+#guard ((r "tan(x)").toJson.getObjValD "antiderivative").getObjValD "text" == Lean.Json.str "log(tan(x/2)^2 + 1) - log|tan(x/2)^2 - 1|"
+#guard ((r "tan(x)").toJson.getObjValD "antiderivative").getObjValD "rechecked" == Lean.Json.bool false
+#guard ((r "1/(2+cos(x))").toJson.getObjValD "antiderivative").getObjValD "rechecked" == Lean.Json.bool true
+-- --format=ascii: an input-syntax form when there is one, read back to the same integrand class; none with |…|,
+-- arctan or ⌊…⌋ (found by the benchmark, 2026-12-16: every trig answer was refused in this format)
+#guard (r "sin(x)^2").asciiForm == some "x/2 - (1/4)*sin(2x)"
+-- it is input syntax: it parses (integrating it is another question: x outside sin is outside U4's scope)
+#guard (Risch.Tool.parse (((r "sin(x)^2").asciiForm).getD "")).toOption.isSome
+#guard (r (((r "sin(x)^2").asciiForm).getD "")).verdict == "notAnswered"
+#guard (r "tan(x)").asciiForm == none
+#guard (r "1/(2+cos(x))").asciiForm == none
+-- control: a refusal has none
+#guard (r "x*sin(x)").toJson.getObjValD "antiderivative" == Lean.Json.null
 -- the same function written otherwise gets the same answer
 #guard (r "sin(x)/cos(x)").display == (r "tan(x)").display
 #guard (r "1/(1+sin(x))").verdict == "integral" && !(r "1/(1+sin(x))").checked
