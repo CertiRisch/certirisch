@@ -1,4 +1,5 @@
 import Risch.GC.C6.C5c.RedBasic
+import Risch.GC.C6.C5c.RedS9a
 import Risch.NumField.ServiceNF
 import Risch.NumField.Embed
 import Risch.AlgC.M2.RB.Avg
@@ -132,5 +133,115 @@ theorem adv_mem_ideal (R : DegOnePrime K₂) [Fact R.p.Prime] {σ : K₂ →+* �
   obtain ⟨hint, hval, hK⟩ := adv_mem R hR hA hg v hv
   refine Submodule.subset_span ⟨cAdv, hint, hval, ?_⟩
   rw [hK]; rfl
+
+/-! ## The non-membership half (checkpoint c-3): the norm reading against the place reading
+
+The `ℤ[x]`-lattice (C5c-D4 copied to `K₂`) can only produce, among the generators `(f, 0)` (a polynomial in `x`
+times `w₀ = 1`), polynomials `f ∈ ℤ[x]` vanishing at `x = √2`. Every such `f` is a multiple of `x² − 2`, the **norm**
+of `x − √2` (`intPoly_vanish_dvd`); its reduction vanishes at `x = −ξ` as well as at `x = ξ` (`adv_norm_reading`).
+The concrete vector `(x² − 2, 0)` reduces to `(x − ξ)(x + ξ)` (`adv_norm_vector`). The **place** reading (`redIdealK`,
+D-C67c-1) contains `x − ξ` (`adv_mem_ideal`), which does not vanish at `−ξ` for `p ≠ 2` (`adv_place_reading`).
+
+For an arbitrary accepted basis `B` this is stated on the generators `(f, 0)`; the full non-membership of `x − ξ` in
+the `ℤ[x]`-lattice's ideal needs `B` to be defined over `ℚ` (true of the producer's certificate for `Cc`, but proving
+it would compute the producer in the kernel). -/
+
+lemma s₂_ne_rat (r : ℚ) : s₂ ≠ (r : K₂) := by
+  intro h
+  have h2 : ((r ^ 2 : ℚ) : K₂) = 2 := by rw [Rat.cast_pow, ← h, s₂_sq]
+  have : r ^ 2 = 2 := by exact_mod_cast h2
+  exact Risch.AlgC.M2.rat_sq_ne_two r this
+
+/-- **Integer polynomials vanishing at `√2` are multiples of `x² − 2`.** -/
+lemma intPoly_vanish_dvd (f : Polynomial ℤ) (hf : (f.map (Int.castRingHom K₂)).eval s₂ = 0) :
+    ∃ g : Polynomial ℤ, f = (X ^ 2 - Polynomial.C 2) * g := by
+  have hm : (X ^ 2 - Polynomial.C (2 : ℤ)).Monic := by
+    simpa using Polynomial.monic_X_pow_sub_C (2 : ℤ) (by norm_num : (2 : ℕ) ≠ 0)
+  have hdeg : (X ^ 2 - Polynomial.C (2 : ℤ)).natDegree = 2 := by
+    rw [Polynomial.natDegree_sub_C, Polynomial.natDegree_X_pow]
+  set r := f %ₘ (X ^ 2 - Polynomial.C 2)
+  have hdiv : r + (X ^ 2 - Polynomial.C 2) * (f /ₘ (X ^ 2 - Polynomial.C 2)) = f :=
+    Polynomial.modByMonic_add_div f _
+  have hrd : r.natDegree < 2 := by
+    have hne1 : (X ^ 2 - Polynomial.C (2 : ℤ)) ≠ 1 := fun h => by
+      have := congrArg Polynomial.natDegree h; rw [hdeg, Polynomial.natDegree_one] at this; omega
+    have := Polynomial.natDegree_modByMonic_lt f hm hne1
+    rwa [hdeg] at this
+  have hr : r = Polynomial.C (r.coeff 0) + Polynomial.C (r.coeff 1) * X := by
+    ext k
+    rcases k with _ | _ | k
+    · simp [Polynomial.coeff_C]
+    · rw [Polynomial.coeff_add, Polynomial.coeff_C_mul_X, Polynomial.coeff_C]; simp only [zero_add]; norm_num
+    · simp only [Polynomial.coeff_add, Polynomial.coeff_C, Polynomial.coeff_C_mul_X]
+      rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]; simp
+  have hev : ((r.coeff 0 : ℤ) : K₂) + ((r.coeff 1 : ℤ) : K₂) * s₂ = 0 := by
+    have h1 := hf
+    rw [← hdiv, Polynomial.map_add, Polynomial.map_mul, Polynomial.eval_add, Polynomial.eval_mul] at h1
+    have h2 : ((X ^ 2 - Polynomial.C (2 : ℤ)).map (Int.castRingHom K₂)).eval s₂ = 0 := by
+      simp [s₂_sq]
+    rw [h2, zero_mul, add_zero, hr] at h1
+    simpa using h1
+  have hb : r.coeff 1 = 0 := by
+    by_contra hb
+    apply s₂_ne_rat (-(r.coeff 0 : ℚ) / (r.coeff 1 : ℚ))
+    have hb' : ((r.coeff 1 : ℤ) : K₂) ≠ 0 := by exact_mod_cast hb
+    push_cast
+    field_simp
+    linear_combination hev
+  have ha : r.coeff 0 = 0 := by
+    rw [hb, Int.cast_zero, zero_mul, add_zero] at hev; exact_mod_cast hev
+  refine ⟨f /ₘ (X ^ 2 - Polynomial.C 2), ?_⟩
+  conv_lhs => rw [← hdiv]
+  rw [hr, ha, hb]; simp
+
+variable (R : DegOnePrime K₂) [Fact R.p.Prime] {σ : K₂ →+* ℚ_[R.p]} (hR : R.Realizes σ)
+
+/-- `ξ = R.res √2`, in `𝔽̄_p`. -/
+noncomputable abbrev ξ : Kbar R.p := algebraMap (ZMod R.p) (Kbar R.p) (R.res s₂)
+
+include hR in
+lemma ξ_sq : (ξ R) ^ 2 = 2 := by
+  have h := res_mul_of_mem hR (s₂_mem R hR) (s₂_mem R hR)
+  rw [← sq, s₂_sq, show (2 : K₂) = ((2 : ℕ) : K₂) by norm_num, res_eq_σS hR ⟨_, natCast_mem _ 2⟩,
+    show (⟨((2 : ℕ) : K₂), natCast_mem _ 2⟩ : ZS hR) = ((2 : ℕ) : ZS hR) from Subtype.ext rfl, map_natCast] at h
+  rw [ξ, ← map_pow, sq, ← h, map_natCast]; norm_num
+
+include hR in
+/-- **The norm reading.** For every `f ∈ ℤ[x]` vanishing at `√2` (a generator `(f, 0)` of the `ℤ[x]`-lattice's ideal at
+`P`), the reduction vanishes at `x = −ξ`. -/
+theorem adv_norm_reading (f : Polynomial ℤ) (hf : (f.map (Int.castRingHom K₂)).eval s₂ = 0) :
+    (f.map (Int.castRingHom (Kbar R.p))).eval (-ξ R) = 0 := by
+  obtain ⟨g, rfl⟩ := intPoly_vanish_dvd f hf
+  rw [Polynomial.map_mul, Polynomial.eval_mul]
+  simp [ξ_sq R hR]
+
+include hR in
+/-- **The concrete vector.** `(x² − 2, 0)` is in the `ℤ[x]`-lattice, vanishes at `x = √2`, and reduces to
+`(x − ξ)(x + ξ)`: the norm of `x − √2`. -/
+theorem adv_norm_vector :
+    ((X ^ 2 - Polynomial.C (2 : ℤ)).map (Int.castRingHom K₂)).eval s₂ = 0 ∧
+      (X ^ 2 - Polynomial.C (2 : ℤ)).map (Int.castRingHom (Kbar R.p)) =
+        (X - Polynomial.C (ξ R)) * (X + Polynomial.C (ξ R)) := by
+  refine ⟨by simp [s₂_sq], ?_⟩
+  rw [show (X - Polynomial.C (ξ R)) * (X + Polynomial.C (ξ R)) = X ^ 2 - Polynomial.C ((ξ R) ^ 2) by
+    rw [Polynomial.C_pow]; ring, ξ_sq R hR]
+  simp
+  exact (map_ofNat Polynomial.C 2).symm
+
+include hR in
+/-- **The place reading.** `x − ξ`, which `redIdealK` contains at `P` (`adv_mem_ideal`), does not vanish at `−ξ` when
+`p ≠ 2`. So no generator `(f, 0)` of the `ℤ[x]`-reading reduces to it. -/
+theorem adv_place_reading (hp2 : R.p ≠ 2) : (X - Polynomial.C (ξ R)).eval (-ξ R) ≠ 0 := by
+  rw [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
+  intro h
+  have h2 : (2 : Kbar R.p) * ξ R = 0 := by linear_combination -h
+  have h2K : (2 : Kbar R.p) ≠ 0 := by
+    intro h0
+    have : ((2 : ℕ) : ZMod R.p) = 0 :=
+      (algebraMap (ZMod R.p) (Kbar R.p)).injective (by rw [map_natCast, map_zero]; exact_mod_cast h0)
+    rw [ZMod.natCast_eq_zero_iff] at this
+    exact hp2 ((Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).1 this)
+  have hξ : ξ R ≠ 0 := fun h0 => h2K (by rw [← ξ_sq R hR, h0]; ring)
+  exact hξ ((mul_eq_zero.1 h2).resolve_left h2K)
 
 end Adr65C67c
