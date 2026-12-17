@@ -7820,3 +7820,53 @@ C6a as a whole: 757 lines built so far plus this design gives 2,507–4,057, aga
 > ~500 duplicated lines recorded as known debt (dated ID), the algebraic resDivCK_spec with the semantic form in
 > C6-4, one bcSupp over any checked ℚ-support, and drafts with probes for C6a-3 then C6a-4, merged together at the
 > end of C6a (closing known debt 47). Checkpoint stop at 4,300. Draft C6a-3's statements and probes.
+
+### 27.7 C6a-3: statement draft v1 (2026-12-17, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6a/d3/frozen-v1/`:
+- `Draft.lean`, sha256 `e8af16c08cf6…`;
+- `Probes.lean`, sha256 `e9f3008bbd55…` (the draft plus the probes).
+
+Both elaborate against main (`ed989f53`). The only `sorry`s are the theorem statements.
+
+**Statements** (namespace `Risch.GC.C6a`):
+- **(a) Bridges.**
+  - `mapC_rat`, `mapB_rat`, `mapMC_rat`: class C's maps at `Rat.castHom K` are P8's `baseChange`/`bc`. All three
+    hold by `rfl` (probe 1).
+  - `basisFacts_bcC`: `BasisFacts` over `K`, finite and at infinity, from `checkAccept`.
+  - `span_bcC`: the span over `K` is the integral closure, from `checkAccept`. This is P8's `span_bcP` without
+    smoothness.
+- **(b) The local facts.**
+  - **Definitions** `CompleteBC` and `DistinctBC`: the conclusions of class P's `place_complete_P` and
+    `place_distinct_P`, quantified over every witnessed ℚ-place, with the same binders.
+  - **Theorems** `place_complete_C` and `place_distinct_C`: they prove the two from `BasisFacts` and the spans over
+    ℚ and over `K`, for any curve, by the algebraic route of §27.2.
+- **(c) The `_gen` lemmas.** `b2_local_gen`, `b2_local_w_gen`, `b2_fibre_ok_gen` and `sepFK_fibre_ok_gen` are
+  generated from P8's text. The binders `hsm` and `hsmK` are removed, and `(hc : CompleteBC S₀ S C B)
+  (hd : DistinctBC S₀ S C B)` is inserted after the basis facts over `K`. The conclusions are unchanged.
+- **(d)** `bcSupp` (P8's `supportPK` body over any `s`) and `suppFacts_bcSupp`: `SuppFacts` over ℚ and
+  `checkAccept` give `SuppFacts` over `NF P`.
+
+**Rule 9c.**
+- `bcSupp`'s inputs are `C`, `mc`, `mci` (from C1) and `s`, the ℚ-support. In the run, `s` is computed from `f`
+  (C4's `resSuppC` or C2's `supportC2`).
+- `suppFacts_bcSupp` holds for any `s` with `SuppFacts`, so `s` is never trusted.
+
+**Probes.** 12 checks, all passing (9 `#guard`s and 3 `rfl` examples). The curves are over ℚ, and `K = ℚ(i)`.
+
+| # | probe | result |
+|---|---|---|
+| 1 | `mapC`, `mapB`, `mapMC` at `Rat.castHom` versus `baseChange`/`bc` | `rfl` |
+| 2 | **a node with conjugate tangents**, `y² + x²(1 + x) = 0` (tangents `y = ±ix`) | over `x = 0`: **one** ℚ-place (`[1]`), **two** ℚ(i)-places (`[1, 1]`); both supports pass `checkSuppK` |
+| 3 | a node with rational tangents, `y² = x²(1 + x)` | two places over ℚ and over ℚ(i); `checkSuppK` passes |
+| 4 | a cusp, `y² = x³` | one place with `e = 2`, over ℚ and over ℚ(i); `checkSuppK` passes |
+| 5 | `y² + x² + 2 = 0` (the discriminant's factor `x² + 2` stays irreducible over ℚ(i)) | `checkSuppK` passes, finite and at infinity |
+| 6 | **forgery**: a ℚ-support with one fibre removed | passes `checkSuppK` over ℚ, and its base change passes over ℚ(i). So `suppFacts_bcSupp` must take `SuppFacts` (which includes completeness), not `checkSuppK` |
+| 7 | **forgery**: `bcAt w (t − 1)` with `t − 1 ∤ μ_w` | `checkPlaceK` rejects it |
+
+Probes 2–4 exercise the non-smooth cases: a node whose places split under base change, and a ramified cusp.
+`#guard` can't check the completeness and distinctness theorems themselves, which are Props. The probes check the
+computed supports those theorems are about.
+
+**Harness negative control.** `ProbesNeg.lean` flips two guards: probe 2's count becomes `[1]`, and probe 7 becomes
+`true`. Both errors are reported (2 errors).
