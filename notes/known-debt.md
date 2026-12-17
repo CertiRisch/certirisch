@@ -1297,7 +1297,7 @@ entry.
   design (§31.6), filed under this number at the lead's request (§31.10). Numbered 54 at the merge: 53 was taken on
   `main` by `gate-scope` (68a363e7) first.
 
-## 55. The CLI's conditions line finds rational zeros by divisor search (`O(√N₀)`): a 27-digit constant term never finishes
+## 2026-12-17-ratroots-divisor-search: The CLI's conditions line finds rational zeros by divisor search (`O(√N₀)`): a 27-digit constant term never finishes
 
 - **What:** for `1/(x³ − 998244423x² − 999999874122894849x + 998244297098315791774240327)` (corpus `H-big2`; the roots
   are 1000000007, 998244353 and −999999937) the verified run answers at once, and the CLI then runs for hours (one
@@ -1327,7 +1327,7 @@ entry.
   comes for sign-off as its own small stage. (3) the general time limit (ADR 0070 §27, UR) as a backstop.
 - **Found by:** ADR 0070's holds audit (the audit run stalled on `H-big2`; 2026-12-17).
 
-## 56. A degree-8 rational integrand with a degree-6 irreducible factor runs past the CLI corpus limit in the root-sum check
+## 2026-12-17-rootsumok-gexc13: A degree-8 rational integrand with a degree-6 irreducible factor runs past the CLI corpus limit in the root-sum check
 
 - **What:** corpus `G-Exc13`, `(6x⁷ + 7x⁶ − 38x⁵ − 53x⁴ + 40x³ + 96x² − 38x − 39)/(x⁸ − 10x⁶ − 8x⁵ + 23x⁴ + 42x³ +
   11x² − 10x − 5)`, whose denominator is `(x² − 5)(x⁶ − 5x⁴ − 8x³ − 2x² + 2x + 1)`, times out in the CLI corpus run
@@ -1336,7 +1336,7 @@ entry.
   `Risch.RatFn.normalizeRFast` → `RatFn.mulH` → `CPolynomial.divRFast`. At 40 s: `Risch.rootSumOk` →
   `Risch.Run.rootOkG` → `Risch.TowerK.D` → `Risch.Frac.derivation` → `RatFn.normalizeRFast` → `gcdUWithFuel`
   (`Rat` gcds). Inside the verified run, in the root-sum check over the tower for the degree-6 factor's roots, not in
-  root finding (debt 55) and not in limited integration (debt 53).
+  root finding (2026-12-17-ratroots-divisor-search) and not in limited integration (debt 53).
 - **Why it is debt:** a textbook-sized rational integrand (the Lazard–Rioboo–Trager case with an irreducible sextic
   resultant factor) gets no answer.
 - **Suggested fix:** not yet known. First measure where the time goes (coefficient growth in `Rat` gcds over the

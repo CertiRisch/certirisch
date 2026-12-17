@@ -2179,3 +2179,49 @@ UR goes **before U5**, with its own gate, not inside U5:
 **Approved** (the lead, 2026-12-17): UR as its own stage before U5, in the order U4c → UR → U5 → the round-trip check → U6 → UL + UN → UA → U7–U9 → UP, with the design as in §27 (schema 3, the parity test and its control, `:help` generated from the capability list).
 
 **Condition: audit the render-time "Holds for every real x." fill-in.** Before the fill-in moves into the core, list every case where it appears today and confirm that each is backed by a proved whole-line statement (no poles, no interval split). Where one is not, the core states the proved intervals instead, or says nothing beyond what is proved. The result is reported with UR. Any current over-claim is fixed in UR and recorded under rule 14.
+
+### 27.4 The holds audit (2026-12-17)
+
+**Method.** `certirisch --json` on all 416 inputs of the textbook benchmark and the CLI corpus, 60 s each
+(`~/scratch/adr70/u4c/audit/`): 231 `integral` answers, 2 time limits (`H-big2`, `G-Exc13`; below).
+
+- **The render-time fill-in** (`toText`: `holds` empty on an `integral` answer → "Holds for every real x.") fires on
+  **0** of the 231. Every builder sets `holds` itself. UR removes the fill-in, so a missing `holds` is visible.
+- **118 answers say "Holds for every real x."** By main theorem:
+  - 20 cite `integrateExpr_lineQ` and 7 cite `trig_floor`: whole-line theorems, hypotheses met.
+  - 89 cite `integrateExpr_sound` with the real reading `A6c.realForm_cross_unconditional`. None of these integrands
+    has a real singularity (checked exactly: real zeros of the denominator and of log arguments; one sympy flag was
+    an artifact, the denominator `9x⁸ + …` has no real root). Two caveats:
+    - taking `J = ℝ` rests on the tool's own exact check that ADR 0026's conditions hold everywhere (untrusted code,
+      exact arithmetic);
+    - the theorem covers `J` minus a closed discrete set `Z`, for some continuous choice of arguments θ. For the 2
+      printed sum-over-roots answers, the printed branches are not shown to be that choice.
+
+    Both caveats go to U12 (§24) and the shared semantics (§24.7). They are not over-claims of the integrand's domain.
+  - **2 over-claims**, on `main` since U4 (`a8dc1416`):
+    - `1/(1+cos(x))` → `tan(x/2)`;
+    - `sin(x)/(1+cos(x))` → `−log(1 + cos(x))`.
+
+    Both print "Holds for every real x." and "Proved in Lean", but the integrand is undefined at `x = (2k+1)π`. Cause:
+    `trigOutcome` decides "whole line" in `t = tan(qx/2)` (`rLineQ`, or no root sums with `t`'s answer holding for
+    every real `t`), and the points `x = (2k+1)π/q` have no `t`. The citation is wrong too: `trig_floor` assumes
+    `KHypsK e s` at every real `s` (the x-integrand defined everywhere).
+
+### 27.5 The lead's decisions on the audit and the stalled input (2026-12-17)
+
+1. **The two trig over-claims are UR's first item.** Before the whole-line branch, an exact check that the x-integrand
+   is finite at `x = (2k+1)π/q`: a degree test on `e_t` (`e_t·(1+t²)` bounded as `t → ∞`). Otherwise the interval
+   branch with its own citation and holds line. Recorded under rule 14 in UR, with both inputs as permanent pins and a
+   **control**: an integrand with a real singularity that looks removable must not get "every real x".
+2. **UR also takes:**
+   - `Tool/Conditions.lean`'s `ratRoots` → `Risch.Poly.fastRationalRoots` (proved sound and complete; no new proof),
+     with `H-big2` pinned and a control on small cases (the same zeros as the divisor search);
+   - **the time limit for every run**, not only parametric ones: a child process, default 10 s, `--time-limit`,
+     answer "Not answered (time limit)". U5 reuses it.
+3. **Library cleanup approved as its own small stage after UR:** drop the slow divisor search after the fast finder
+   (`integrateRational`, `S2b/OpsCore`, `Exp/PolyStages`, `Exp/OracleCore`, `Exp/ElemForm0`, `Jac/Defs`); proofs cite
+   `mem_fastRationalRoots_of_eval_eq_zero`. A design for sign-off first, since stated lemmas name
+   `Poly.rationalRoots` (`IntegrateSound`, `Exp/Spec/OracleC`, `Exp/Spec/WeakNormTotal`).
+4. **Known-debt IDs:** date-plus-slug. The stalled input is `2026-12-17-ratroots-divisor-search` (path by gdb:
+   `Tool.realZeros` → `Poly.rationalRoots` → `divisorsAux`, trial division to `√N₀`, after the verified run had
+   answered), and `G-Exc13` is `2026-12-17-rootsumok-gexc13` (inside the run, in `rootSumOk`).
