@@ -1244,3 +1244,14 @@ entry.
   `deg div(dx) = 2g − 2`, toward Riemann–Roch), the lead's preferred route (§20.4 (i)); the parametrization route
   (§20.4 (ii)) is the alternative. To be decided at C6's design, with its cost.
 - **Found by:** ADR 0065 CG design v1's genus audit (2026-12-16); recorded at the lead's sign-off.
+
+## 52. ADR 0065 C6-7: C5's ℚ chains are duplicated by their `K`-copies
+
+- **What:** C6-7a (`Risch/GC/C6/Red*.lean`, `Prime.lean`, `Search.lean`), C6-7b and C6-7c port C5a, C5b and C5c to a
+  number field `K` as copies beside the ℚ files (D-C6b-1 (a), ADR 0065 §23.7). The ℚ files stay as they are, so
+  their pins are visibly unchanged. C5a's chain is about 1,210 lines; C5b's and C5c's will add about 4,800 and 7,000.
+- **Why it is debt:** two copies of the same proofs, kept in step by hand.
+- **Suggested fix:** once C6 is complete, redefine the ℚ versions as special cases of the `K` versions (the ℚ
+  definitions as wrappers, the ℚ lemmas as instances, e.g. at C6-7a's `RedData.ofQ`), with the existing pins checked
+  by `rfl`.
+- **Found by:** the lead, at the C6b design's sign-off (2026-12-16).
