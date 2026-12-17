@@ -1,0 +1,10 @@
+proofs sorried (rule 12): 24; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (39.7 s, peak 7155 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (41.2 s, peak 7240 MB)
+P1 g0kTerms without σ on the coefficient (reading 1): 0 #guard failures, 2 other errors -> caught (proofs on)
+P2 g0kTau with Y replaced by 1: 0 #guard failures, 1 other errors -> caught (proofs on)
+P3 PowAlong without the radicand clause: 0 #guard failures, 22 other errors -> caught (proofs on)
+P4 G0K-R⁺'s log‖·‖ replaced by ‖·‖: 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 4 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []

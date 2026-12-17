@@ -1331,7 +1331,8 @@ entry.
   `e`'s real conditions on `J` force every radicand positive there. The headlines still take the hypothesis `hP`
   (every `lvlFn Pᵢ` analytic and nonzero on `J`) separately.
 - **Where:** ADR 0069 §29.6 correction 2: `sq_e_along`, `sq_e_formB`, `sq_e_formRe` (`Risch/Analytic/SqAlong.lean`), and
-  Hyp's six A6e-E′/RE headlines (`Risch/Analytic/HypAlong.lean`).
+  Hyp's six A6e-E′/RE headlines (`Risch/Analytic/HypAlong.lean`). Also G0K's `g0k_e_along`, `g0k_e_real_pos` and
+  `g0k_e_formRe_neg` (`Risch/Analytic/G0KAlong.lean`, ADR 0069 §31.12).
 - **Why it is debt:** a redundant hypothesis the caller must discharge by hand. The statements are true either way.
 - **Suggested fix:** a lemma linking `toLvl0` of a radicand to `realValAt` (`lvlFn (toLvl0 a) t = realValAt t a` where
   defined), then derive `hP` from `hcond` and drop it from the headlines.
