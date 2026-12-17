@@ -6134,3 +6134,27 @@ Negative control: flipping check 4 makes the file fail.
   C6c's design.
 - **D-C67a-3.** The estimate stays at 800–1,600 lines, stop rule 2,080. The measured size calibrates C6-7b and C6-7c's
   estimates before their designs (D-C6-4's re-confirmation).
+
+### 22.6 C6-7a design signed off (the lead, 2026-12-16), with D-C67a-2 amended
+
+> Signed off: ADR 0065 §22 (04e0168d). D-C67a-1 and D-C67a-3 as written.
+>
+> D-C67a-2, amended: no fuel. S2 plus the infinitude of degree-one primes gives ∃ a good index, and goodAt is
+> decidable, so define the search with Nat.find on that existence proof. It is total by construction, and C6c has
+> nothing to supply. Restate S3 as: the search's result is good (soundness) and is the least good index. Record in §22,
+> as an unbuilt option, that a computable bound exists via norms of the denominators and of the nonvanishing list.
+>
+> Process: add a worktree-creation helper (or extend sync_build.sh) that links the shared .lake/packages
+> automatically, and have CLAUDE.md point to it, so the Mathlib clone can't happen again.
+>
+> Build C6-7a after the CG gate, in the queue order you gave.
+
+**D-C67a-2 as amended (replaces §22.1's D4 and §22.2's S3):**
+- **C6-7a-D4** `primeSearchCK D m … hA := Nat.find (exists_goodAt D m hA)`.
+  - `exists_goodAt` comes from S2: `∃ b, goodAt D m … b = true`.
+  - The search takes the acceptance proof `hA`. It has no fuel and returns an index, not an `Option`.
+- **C6-7a-S3.** `goodAt D m … (primeSearchCK …) = true` (soundness), and for every `b < primeSearchCK …`,
+  `goodAt … b = false` (it is the least good index): `Nat.find_spec` and `Nat.find_min`.
+- **Recorded unbuilt option.** A computable bound exists: past the largest prime dividing the norms `N_{K/ℚ}` of the
+  data's denominators and of the nonvanishing list's elements, every degree-one prime is good. That is C5a's
+  `badBound` with norms in place of numerators and denominators. It is not built, because `Nat.find` needs no bound.
