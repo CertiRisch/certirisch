@@ -1,6 +1,6 @@
 """Negative control for Test/Adr65Statements.lean (run: python3 scripts/test_adr65_statements.py).
 
-`Test/Adr65Statements.lean` restates ADR 0065 C1's, C2's, C3's, C4a's, C4b's, C5a's and C5b's statements (C2's to C5a's pinned 2026-12-14, C5b's T1 and D1–D7 bodies 2026-12-15) verbatim, each proved by the
+`Test/Adr65Statements.lean` restates ADR 0065 C1's, C2's, C3's, C4a's, C4b's, C5a's and C5b's statements (C2's to C5a's pinned 2026-12-14, C5b's T1 and D1–D7 bodies 2026-12-15, C6-7b's T1, its K-definitions' bodies and P1–P2 2026-12-17) verbatim, each proved by the
 repository lemma of the same name, with `type_of%` `rfl` and `#same_binders` comparisons. This script shows the
 check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must **fail** to compile, and the unmodified copy
 (and a whitespace-only change) must pass. A copy of `scripts/test_adr25_statements.py`'s driver. Copies are compiled
@@ -354,8 +354,8 @@ PERTURB += [
      "    (η : List (ZMod R.p))\n    (hix",
      "a stronger statement than signed off"),
     ("ckPrime without HC8 (E ≠ d·A)",
-     "    (hDA : E ≠ d • Finsupp.single (.inl vA) 1)\n",
-     "",
+     "(thetaA C.n xA θ a) d)\n    (hDA : E ≠ d • Finsupp.single (.inl vA) 1)\n",
+     "(thetaA C.n xA θ a) d)\n",
      "a stronger, false statement (E = d·A: X_E = 0 is principal)"),
     ("ckPrime without HC9 (the left inverse)",
      "    (L : List (List ℚ)) (hL : leftInvPK R L (taylorC C.n mc xA a δ d) d = true)\n    (N : ℕ) (hN : 1 ≤ N) :",
@@ -530,6 +530,50 @@ PERTURB += [
      "(hR : R.Realizes σ) (hp2 : R.p ≠ 2)\n    (hgood : goodRedC R.p C B mc Bi mci δ = true)\n    [Fact (Irreducible (redCurve R.p C).toPolyK)]",
      "(hR : R.Realizes σ)\n    (hgood : goodRedC R.p C B mc Bi mci δ = true)\n    [Fact (Irreducible (redCurve R.p C).toPolyK)]",
      "the pinned statement keeps p ≠ 2"),
+]
+
+# ADR 0065 C6-7b (§23.4, §23.7–§23.9): ckPrime_K, the K-definitions' bodies, P2 ckPrime_ofK, P1 descent_nsmul(_deg)
+PERTURB += [
+    ("ckPrime_K without p ≠ 2",
+     "(hR : R.Realizes σ) (hp2 : R.p ≠ 2)\n    (hgood : Risch.GC.C6.goodRedCK R C B mc Bi mci δ = true)",
+     "(hR : R.Realizes σ)\n    (hgood : Risch.GC.C6.goodRedCK R C B mc Bi mci δ = true)",
+     "the pinned statement keeps p ≠ 2"),
+    ("ckPrime_K without goodRedCK",
+     "    (hgood : Risch.GC.C6.goodRedCK R C B mc Bi mci δ = true)\n",
+     "",
+     "the reduction must be good at R"),
+    ("ckPrime_K with d = 0 allowed",
+     "(hEaff : ∀ w, E (.inr w) = 0) (d : ℕ) (hd : 1 ≤ d)\n    (θ : List (Poly K))",
+     "(hEaff : ∀ w, E (.inr w) = 0) (d : ℕ) (hd : 0 ≤ d)\n    (θ : List (Poly K))",
+     "d = 0 makes the conclusion false (0·(E − 0) = 0 is principal)"),
+    ("ckPrime_K with the left inverse at d + 1",
+     "(hL : leftInvPK R L (taylorCK C.n mc xA a δ d) d = true)",
+     "(hL : leftInvPK R L (taylorCK C.n mc xA a δ (d + 1)) (d + 1) = true)",
+     "the rank condition is at d"),
+    ("ckPrime_K with xA implicit",
+     "    (xA : K) (a : List K) (hPA : checkPtAK C.n mc xA a = true)",
+     "    {xA : K} (a : List K) (hPA : checkPtAK C.n mc xA a = true)",
+     "a binder kind (only #same_binders catches it)"),
+    ("checkTubeK without the nonzero clause",
+     "ε.length == n && ε.any (· != 0) && fibMulK",
+     "ε.length == n && fibMulK",
+     "the zero tube would pass (§23.8 probe 7)"),
+    ("checkPtAK with a₀ = 0",
+     "(checkPtAK (K := K)) = fun (n : ℕ) (mc : MaxCert K) (xA : K) (a : List K) =>\n    ((a.length == n && a.getD 0 0 == 1",
+     "(checkPtAK (K := K)) = fun (n : ℕ) (mc : MaxCert K) (xA : K) (a : List K) =>\n    ((a.length == n && a.getD 0 0 == 0",
+     "the body pin must see a changed body"),
+    ("ckPrime_ofK compared with ckPrime_K at ℚ",
+     "example : type_of% @_root_.Risch.GC.C5b.OverK.ckPrime_ofK = type_of% @ckPrime := rfl",
+     "example : type_of% @_root_.Risch.GC.C5b.OverK.ckPrime_ofK = type_of% @(_root_.Risch.GC.C5b.OverK.ckPrime_K (K := ℚ)) := rfl",
+     "the P2 comparison is not vacuous (goodRedCK R vs goodRedC R.p)"),
+    ("descent_nsmul concluding D principal",
+     "    ∃ a, Risch.GC.K.PrincipalRel C (n • D) 0 a := by\n  exact _root_.Risch.GC.C6.descent_nsmul ",
+     "    ∃ a, Risch.GC.K.PrincipalRel C D 0 a := by\n  exact _root_.Risch.GC.C6.descent_nsmul ",
+     "a stronger, false statement (D of order n)"),
+    ("descent_nsmul_deg without [K′:K]",
+     "∃ a, Risch.GC.K.PrincipalRel C ((Module.finrank K K' * n) • D) 0 a := by",
+     "∃ a, Risch.GC.K.PrincipalRel C (n • D) 0 a := by",
+     "a different statement (the pin is the lead's literal form)"),
 ]
 
 HONEST = [('unchanged', None, None),

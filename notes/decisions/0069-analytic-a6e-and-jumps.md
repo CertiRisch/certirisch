@@ -3884,7 +3884,7 @@ I stop and report (29.5).
 - **The link to `routeExpr6`'s answer:** Sq-RE and Sq-Re take `hr : routeExpr6 … = .base (.base (.base (.base (.sq p hp
   s (.integral c hc)))))`. The checks `hc` are the field of the answer itself, so the headline's checks are exactly the
   ones the router's answer carries.
-- **Correction 2** is recorded as known debt 53 (`notes/known-debt.md`).
+- **Correction 2** is recorded as known debt 54 (`notes/known-debt.md`; filed as 53, renumbered at the merge: `main`'s 53 came first).
 
 ### 29.12 Build log (2026-12-17)
 
@@ -3990,7 +3990,7 @@ That is against the stop rule 2,300. It is above the §29.9 estimate (1,360–1,
 - the `log`-component corpus test (125 lines);
 - splitting the kernel checks.
 
-**Known debt 53** (correction 2): recorded in `notes/known-debt.md`.
+**Known debt 54** (correction 2): recorded in `notes/known-debt.md` (filed as 53; renumbered at the merge).
 
 ### 29.13 Memory headroom (lead, 2026-12-17)
 
@@ -4527,7 +4527,7 @@ Notes on the statements:
 |---|---|
 | overlap (the `k = 1` analogue) | `1/√(1−x²)` answered by G0K over `ℚ(√2)` with rational parametrization data (the route producer's, embedded): G0K-H's antiderivative agrees with the §29.5 probe's Sq and `.g0` ones up to a constant on `(−1, 1)` (`antideriv_unique_on`) |
 | radicand zero or a perfect square | `checkParamK` needs `degXK X = n` and `Σ coordᵢ(X)·Yⁱ = t`. With `a = 0` that forces `coord₀(X) = t`, impossible at degree `n = 2`. With `a = x²`, `Y = ±X` and the coordinate cannot separate `t` from `−t`. Nearest forgeries refused (kernel `= false`) |
-| repeated roots | `a = (x−1)²(x+1)` (a nodal cubic, `X = t² − 1`) is accepted (genus 0): FormB on `(−1, 1)`. The radicand hypothesis excludes `x = 1` although a branch `(x−1)√(x+1)` is analytic there: recorded as conservative (known debt 53's companion) |
+| repeated roots | `a = (x−1)²(x+1)` (a nodal cubic, `X = t² − 1`) is accepted (genus 0): FormB on `(−1, 1)`. The radicand hypothesis excludes `x = 1` although a branch `(x−1)√(x+1)` is analytic there: recorded as conservative (known debt 54's companion) |
 | an interval touching a radicand's zero | the `d < 0` path test on the maximal interval `((2−√10)/3, (2+√10)/3)` of `√(−3x²+4x+2)`, both ends radicand zeros (positivity proved by hand) |
 | a zero-length interval | `FormB ∅` and `FormRe ∅` (§29's lemmas); G0K-E′ for `J = ∅` |
 | trivial witness | `ic = (0, [])` for a nonzero `g`, and `w.integral = none`, refused (`#guard`); the mutation `checkIntegral := true` caught by that `#guard` (as §29's `acceptAllChecks`) |
