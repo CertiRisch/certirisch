@@ -367,7 +367,8 @@ C5c-1 (`b82514bd`, main at `a777ef06`), then G2. No file under `Risch/GC/C5*` or
   proofs unchanged). After C5c-1, every declaration of `Risch/GC/K/Series.lean` carries the file's section instance
   `[PerfectField K]` (checked: `#check @Risch.GC.K.zapprox_G` shows it), while `@[csimp] ysP_eq_ysPF` must hold for
   every field `ysP` accepts. Per the lead's fallback (local copies, not edits to GC/K); known-debt 49 records it, with
-  the fix (drop `[PerfectField K]` from that section in GC/K, then delete the copy).
+  the fix (drop `[PerfectField K]` from that section in GC/K, then delete the copy). **Done (2026-12-16):** after
+  `219de53f`, the copy is deleted and G2 uses `Risch.GC.K`'s lemmas (known-debt 49, closed).
 - **(c) G2's placement and fallback.** The `@[csimp]` sits between `ysP` and `placeP` in `PlaceProdP.lean`: a
   `@[csimp]` rewrites only code compiled after it, and `placeP` is `ysP`'s only compiled caller. `ysPF`'s non-monic
   branch is `ysP`'s body written out (`liftYs …`), not a call to `ysP`, which the `@[csimp]` would turn back into

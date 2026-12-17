@@ -1,0 +1,11 @@
+proofs sorried (rule 12): 38; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (4.0 s, peak 5610 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (3.9 s, peak 5637 MB)
+P1 termsComp drops τ: 0 #guard failures, 3 other errors -> caught (proofs on)
+P2 τ-C without the chain rule: 0 #guard failures, 2 other errors -> caught (proofs on)
+P3 NonConstAt with ∃ c for ∀ c: 0 #guard failures, 5 other errors -> caught (proofs on)
+P4 τ-H reading a at w: 0 #guard failures, 5 other errors -> caught (proofs on)
+proofs-on summary: 4 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0

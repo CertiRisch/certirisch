@@ -9,6 +9,7 @@ import Risch.Analytic.RiobooHalfQ
 import Risch.Analytic.RiobooCheckK
 import Risch.Analytic.TrigCellQ
 import Risch.Analytic.G0Cross
+import Risch.Analytic.Tau
 
 /-!
 # ADR 0069's signed-off statements (stage R1), machine-checked against the repository
@@ -2226,3 +2227,161 @@ example : type_of% @trig_floor_checked = type_of% @_root_.Risch.Analytic.A6r.tri
 #same_binders trig_floor_checked _root_.Risch.Analytic.A6r.trig_floor_checked
 
 end Adr69CheckR2Q
+
+/-! ## ADR 0069 §28: the τ step (signed off §28.8; τ-N′ `rootFn_rational'`, `comp_hnz'`, `rootFn_rational_den` signed off §28.10)
+
+Copies of the signed-off statements of §28.3 (from the signed draft, `ae4300d5`), less `rootFn_rational`, which is
+false (`Test/Adr69Tau.lean`, `ctl_rootFn_rational_false`), with τ-N′ in its place (§28.10); pins of D-τN and D-τT. -/
+
+namespace Adr69CheckTau
+
+open Polynomial Filter Topology
+open scoped Differential
+open Risch Risch.Analytic Risch.Analytic.A6 Risch.Analytic.A6e Risch.Analytic.Tau Risch.G0
+
+-- D-τN, D-τT (pinned by their bodies)
+example (s : ℂ) (τ : ℂ → ℂ) : NonConstAt s τ = ∀ c : ℂ, ∃ᶠ w in 𝓝[≠] s, τ w ≠ c := rfl
+example (T : LTerms) (τ : ℂ → ℂ) : termsComp T τ = T.map fun cu => (cu.1, fun w => cu.2 (τ w)) := rfl
+
+-- lvlFn_comp_mero (§28.3)
+theorem lvlFn_comp_mero :
+    ∀ (a : Lvl 0) {τ : ℂ → ℂ} {s : ℂ} (hτ : MeromorphicAt τ s),
+      MeromorphicAt (fun w => lvlFn a (τ w)) s :=
+  @_root_.Risch.Analytic.Tau.lvlFn_comp_mero
+example : type_of% @lvlFn_comp_mero = type_of% @_root_.Risch.Analytic.Tau.lvlFn_comp_mero := rfl
+#same_binders lvlFn_comp_mero _root_.Risch.Analytic.Tau.lvlFn_comp_mero
+
+-- rootFn_comp_mero (§28.3)
+theorem rootFn_comp_mero :
+    ∀ (rs : RootSumX 0) (α : ℂ) {τ : ℂ → ℂ} {s : ℂ} (hτ : MeromorphicAt τ s),
+      MeromorphicAt (fun w => rootFn rs α (τ w)) s :=
+  @_root_.Risch.Analytic.Tau.rootFn_comp_mero
+example : type_of% @rootFn_comp_mero = type_of% @_root_.Risch.Analytic.Tau.rootFn_comp_mero := rfl
+#same_binders rootFn_comp_mero _root_.Risch.Analytic.Tau.rootFn_comp_mero
+
+-- lvlKFn_comp_mero (§28.3)
+theorem lvlKFn_comp_mero :
+    ∀ {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) (a : LvlK k 0) {τ : ℂ → ℂ} {s : ℂ} (hτ : MeromorphicAt τ s),
+      MeromorphicAt (fun w => lvlKFn σ a (τ w)) s :=
+  @_root_.Risch.Analytic.Tau.lvlKFn_comp_mero
+example : type_of% @lvlKFn_comp_mero = type_of% @_root_.Risch.Analytic.Tau.lvlKFn_comp_mero := rfl
+#same_binders lvlKFn_comp_mero _root_.Risch.Analytic.Tau.lvlKFn_comp_mero
+
+-- baseTerms_comp_mero (§28.3)
+theorem baseTerms_comp_mero :
+    ∀ {g : Lvl 0} (c : TowerIntegralCert Tower.base g) {τ : ℂ → ℂ} {s : ℂ} (hτ : MeromorphicAt τ s),
+      ∀ cu ∈ termsComp (baseTerms c) τ, MeromorphicAt cu.2 s :=
+  @_root_.Risch.Analytic.Tau.baseTerms_comp_mero
+example : type_of% @baseTerms_comp_mero = type_of% @_root_.Risch.Analytic.Tau.baseTerms_comp_mero := rfl
+#same_binders baseTerms_comp_mero _root_.Risch.Analytic.Tau.baseTerms_comp_mero
+
+-- germ_lvlFn_comp (§28.3)
+theorem germ_lvlFn_comp :
+    ∀ {s : ℂ} {τ : ℂ → ℂ} (φ : Lvl 0 →+* M s) (hτ : GermOf s τ (φ (Lvl.x 0))) (a : Lvl 0),
+      GermOf s (fun w => lvlFn a (τ w)) (φ a) :=
+  @_root_.Risch.Analytic.Tau.germ_lvlFn_comp
+example : type_of% @germ_lvlFn_comp = type_of% @_root_.Risch.Analytic.Tau.germ_lvlFn_comp := rfl
+#same_binders germ_lvlFn_comp _root_.Risch.Analytic.Tau.germ_lvlFn_comp
+
+-- germ_rootFn_comp (§28.3)
+theorem germ_rootFn_comp :
+    ∀ {s : ℂ} {τ : ℂ → ℂ} (φ : Lvl 0 →+* M s) (hτ : GermOf s τ (φ (Lvl.x 0))) (rs : RootSumX 0) (α : ℂ),
+      GermOf s (fun w => rootFn rs α (τ w)) (rootArg s φ rs α) :=
+  @_root_.Risch.Analytic.Tau.germ_rootFn_comp
+example : type_of% @germ_rootFn_comp = type_of% @_root_.Risch.Analytic.Tau.germ_rootFn_comp := rfl
+#same_binders germ_rootFn_comp _root_.Risch.Analytic.Tau.germ_rootFn_comp
+
+-- germ_lvlKFn_comp (§28.3)
+theorem germ_lvlKFn_comp :
+    ∀ {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) {s : ℂ} {τ : ℂ → ℂ} (ψ : LvlK k 0 →+* M s) (hc : ∀ c : k, ψ (LvlK.const c) = algebraMap ℂ (M s) (σ c)) (hτ : GermOf s τ (ψ (LvlK.x 0))) (a : LvlK k 0),
+      GermOf s (fun w => lvlKFn σ a (τ w)) (ψ a) :=
+  @_root_.Risch.Analytic.Tau.germ_lvlKFn_comp
+example : type_of% @germ_lvlKFn_comp = type_of% @_root_.Risch.Analytic.Tau.germ_lvlKFn_comp := rfl
+#same_binders germ_lvlKFn_comp _root_.Risch.Analytic.Tau.germ_lvlKFn_comp
+
+-- evalAt_eq_hom (§28.3)
+theorem evalAt_eq_hom :
+    ∀ {s : ℂ} {t : M s} (ht : t ∉ (algebraMap ℂ (M s)).range),
+      ∃ φ : Lvl 0 →+* M s, φ (Lvl.x 0) = t ∧ ∀ g : Lvl 0, Risch.Sqrt.evalAt ℂ t g = φ g :=
+  @_root_.Risch.Analytic.Tau.evalAt_eq_hom
+example : type_of% @evalAt_eq_hom = type_of% @_root_.Risch.Analytic.Tau.evalAt_eq_hom := rfl
+#same_binders evalAt_eq_hom _root_.Risch.Analytic.Tau.evalAt_eq_hom
+
+-- not_const_of_param (§28.3)
+theorem not_const_of_param :
+    ∀ {s : ℂ} {t : M s} (X : Lvl 0) (h : Risch.Sqrt.evalAt ℂ t X = Analytic.X s),
+      t ∉ (algebraMap ℂ (M s)).range :=
+  @_root_.Risch.Analytic.Tau.not_const_of_param
+example : type_of% @not_const_of_param = type_of% @_root_.Risch.Analytic.Tau.not_const_of_param := rfl
+#same_binders not_const_of_param _root_.Risch.Analytic.Tau.not_const_of_param
+
+-- nonConst_of_germ (§28.3)
+theorem nonConst_of_germ :
+    ∀ {s : ℂ} {τ : ℂ → ℂ} {t : M s} (h : GermOf s τ t) (ht : t ∉ (algebraMap ℂ (M s)).range),
+      NonConstAt s τ :=
+  @_root_.Risch.Analytic.Tau.nonConst_of_germ
+example : type_of% @nonConst_of_germ = type_of% @_root_.Risch.Analytic.Tau.nonConst_of_germ := rfl
+#same_binders nonConst_of_germ _root_.Risch.Analytic.Tau.nonConst_of_germ
+
+-- germ_certValAt_comp (§28.3)
+theorem germ_certValAt_comp :
+    ∀ {s : ℂ} {τ : ℂ → ℂ} {t : M s} (hτ : GermOf s τ t) (ht : t ∉ (algebraMap ℂ (M s)).range) (v : Lvl 0) (logs : List (ℚ × Lvl 0)) (roots : List (RootSumX 0)),
+      GermOf s (fun w => deriv (fun u => lvlFn v (τ u)) w +
+        ((termsComp (baseTerms (g := 0) ⟨v, logs, roots⟩) τ).map fun cu => cu.1 * logDeriv cu.2 w).sum)
+      (Risch.Sqrt.certValAt ℂ t v logs roots) :=
+  @_root_.Risch.Analytic.Tau.germ_certValAt_comp
+example : type_of% @germ_certValAt_comp = type_of% @_root_.Risch.Analytic.Tau.germ_certValAt_comp := rfl
+#same_binders germ_certValAt_comp _root_.Risch.Analytic.Tau.germ_certValAt_comp
+
+-- comp_eventually_ne (§28.3)
+theorem comp_eventually_ne :
+    ∀ {τ : ℂ → ℂ} {s : ℂ} (hτ : MeromorphicAt τ s) (hnc : NonConstAt s τ) {p q : ℂ[X]} (hp : p ≠ 0) (hq : q ≠ 0),
+      ∀ᶠ w in 𝓝[≠] s, p.eval (τ w) / q.eval (τ w) ≠ 0 :=
+  @_root_.Risch.Analytic.Tau.comp_eventually_ne
+example : type_of% @comp_eventually_ne = type_of% @_root_.Risch.Analytic.Tau.comp_eventually_ne := rfl
+#same_binders comp_eventually_ne _root_.Risch.Analytic.Tau.comp_eventually_ne
+
+-- comp_hnz (§28.3)
+theorem comp_hnz :
+    ∀ {τ : ℂ → ℂ} {s : ℂ} (hτ : MeromorphicAt τ s) (hnc : NonConstAt s τ) {U : ℂ → ℂ} (hU : ∃ p q : ℂ[X], q ≠ 0 ∧ ∀ z, U z = p.eval z / q.eval z) (h0 : ∃ z₀, ∃ᶠ w in 𝓝[≠] z₀, U w ≠ 0),
+      ∀ᶠ w in 𝓝[≠] s, U (τ w) ≠ 0 :=
+  @_root_.Risch.Analytic.Tau.comp_hnz
+example : type_of% @comp_hnz = type_of% @_root_.Risch.Analytic.Tau.comp_hnz := rfl
+#same_binders comp_hnz _root_.Risch.Analytic.Tau.comp_hnz
+
+-- lvlFn_rational (§28.3)
+theorem lvlFn_rational :
+    ∀ (a : Lvl 0),
+      ∃ p q : ℂ[X], q ≠ 0 ∧ ∀ z, lvlFn a z = p.eval z / q.eval z :=
+  @_root_.Risch.Analytic.Tau.lvlFn_rational
+example : type_of% @lvlFn_rational = type_of% @_root_.Risch.Analytic.Tau.lvlFn_rational := rfl
+#same_binders lvlFn_rational _root_.Risch.Analytic.Tau.lvlFn_rational
+
+-- rootFn_rational' (τ-N′, signed off §28.10)
+theorem rootFn_rational' :
+    ∀ (rs : RootSumX 0) (α : ℂ),
+      ∃ p q : ℂ[X], q ≠ 0 ∧ ∀ z, q.eval z ≠ 0 → rootFn rs α z = p.eval z / q.eval z :=
+  @_root_.Risch.Analytic.Tau.rootFn_rational'
+example : type_of% @rootFn_rational' = type_of% @_root_.Risch.Analytic.Tau.rootFn_rational' := rfl
+#same_binders rootFn_rational' _root_.Risch.Analytic.Tau.rootFn_rational'
+
+-- comp_hnz' (τ-N′, signed off §28.10)
+theorem comp_hnz' :
+    ∀ {τ : ℂ → ℂ} {s : ℂ} (hτ : MeromorphicAt τ s) (hnc : NonConstAt s τ) {U : ℂ → ℂ} (hU : ∃ p q : ℂ[X], q ≠ 0 ∧ ∀ z, q.eval z ≠ 0 → U z = p.eval z / q.eval z) (h0 : ∃ z₀, ∃ᶠ w in 𝓝[≠] z₀, U w ≠ 0),
+      ∀ᶠ w in 𝓝[≠] s, U (τ w) ≠ 0 :=
+  @_root_.Risch.Analytic.Tau.comp_hnz'
+example : type_of% @comp_hnz' = type_of% @_root_.Risch.Analytic.Tau.comp_hnz' := rfl
+#same_binders comp_hnz' _root_.Risch.Analytic.Tau.comp_hnz'
+
+-- rootFn_rational_den (τ-N′, which `q`; signed off §28.10)
+theorem rootFn_rational_den :
+    ∀ (rs : RootSumX 0) (α : ℂ),
+    let N := (CompPoly.CPolynomial.toPoly rs.S).natDegree
+    let D := fun k => ((eRF ((CompPoly.CPolynomial.toPoly rs.S).coeff k)).denom.map (algebraMap ℚ ℂ))
+    (∏ k ∈ Finset.range (N + 1), D k) ≠ 0 ∧ ∃ p : ℂ[X], ∀ z, (∏ k ∈ Finset.range (N + 1), D k).eval z ≠ 0 →
+      rootFn rs α z = p.eval z / (∏ k ∈ Finset.range (N + 1), D k).eval z :=
+  @_root_.Risch.Analytic.Tau.rootFn_rational_den
+example : type_of% @rootFn_rational_den = type_of% @_root_.Risch.Analytic.Tau.rootFn_rational_den := rfl
+#same_binders rootFn_rational_den _root_.Risch.Analytic.Tau.rootFn_rational_den
+
+end Adr69CheckTau

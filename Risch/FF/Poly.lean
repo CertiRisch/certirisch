@@ -785,6 +785,83 @@ def prem (v : ℕ) (a b : SP) : SP :=
         else go g (sub (mul lb r) (mul (monoMul v (dr - db) (lc v r)) b))
   go (deg v a + 2) a
 
+/-! ### The modular coprimality test (ADR 0051, FQ fix D1; P-D8)
+
+Before the pseudo-remainder sequence, `gcd` evaluates every variable below the main one at a fixed point and reduces
+mod the prime `modP`, and takes the gcd of the two images over `ℤ/modP`. The test is used only when both leading
+coefficients survive (so both degrees in the main variable are kept). Then a common factor of positive degree would
+keep its degree in the images (its leading coefficient divides theirs, by Gauss's lemma), so a constant image gcd
+means the two inputs have no common factor of positive degree, which is exactly when `prs` returns `one`. Any other
+outcome falls back to `prs`. Like the rest of P-D8 this is untrusted (outputs are checked by multiplying back). -/
+
+/-- The prime of the test, `2³¹ − 1`. -/
+def modP : ℕ := 2147483647
+
+/-- The evaluation point: variable `w` goes to `ptMod w`. -/
+def ptMod (w : ℕ) : ℕ := (w * 2654435761 + 97) % modP
+
+/-- `b ^ e mod modP`. -/
+def powModP (b e : ℕ) : ℕ :=
+  if _h : e = 0 then 1 else ((if e % 2 = 1 then b else 1) * powModP (b * b % modP) (e / 2)) % modP
+termination_by e
+decreasing_by omega
+
+mutual
+/-- Every variable evaluated at `ptMod`, mod `modP`. -/
+def evalMod : SP → ℕ
+  | c a => (a % (modP : ℤ)).toNat
+  | p w ts => evalModT w ts
+def evalModT (w : ℕ) : List (ℕ × SP) → ℕ
+  | [] => 0
+  | (e, a) :: ts => (powModP (ptMod w) e * evalMod a + evalModT w ts) % modP
+end
+
+/-- The image of `x` in `(ℤ/modP)[v]`, dense, highest coefficient first (`deg v x + 1` entries). -/
+def imageMod (v : ℕ) (x : SP) : List ℕ :=
+  ((terms v x).foldl (fun arr t => arr.set! t.1 (evalMod t.2))
+    (Array.replicate (deg v x + 1) 0)).toList.reverse
+
+/-- `a mod b` over `ℤ/modP` (highest coefficient first; `b` monic: its first entry is `1`), with fuel. -/
+def remModP : ℕ → List ℕ → List ℕ → List ℕ
+  | 0, a, _ => a
+  | f + 1, a, b =>
+    let a := a.dropWhile (· == 0)
+    match a with
+    | [] => []
+    | a₀ :: _ =>
+      if a.length < b.length then a
+      else
+        let b' := b ++ List.replicate (a.length - b.length) 0
+        remModP f (List.zipWith (fun x y => (x + modP - a₀ * y % modP) % modP) a b').tail b
+
+/-- `b` made monic over `ℤ/modP` (its first entry nonzero): one inversion, by Fermat. -/
+def monicModP : List ℕ → List ℕ
+  | [] => []
+  | b₀ :: bs => let i := powModP b₀ (modP - 2); 1 :: bs.map (fun y => y * i % modP)
+
+/-- The number of coefficients of `gcd(a, b)` over `ℤ/modP` (1: a nonzero constant), with fuel. Each step makes the
+divisor monic once, so the remainder loop does no inversions. -/
+def gcdLenModP : ℕ → List ℕ → List ℕ → ℕ
+  | 0, a, _ => (a.dropWhile (· == 0)).length
+  | f + 1, a, b =>
+    match b.dropWhile (· == 0) with
+    | [] => (a.dropWhile (· == 0)).length
+    | b => let b := monicModP b; gcdLenModP f b (remModP (a.length + 1) a b)
+
+/-- The lowest exponent of `v` in `x` (`0` when `x` has a constant term in `v`). -/
+def lowExp (v : ℕ) (x : SP) : ℕ := ((terms v x).getLast?.map (·.1)).getD 0
+
+/-- **The test:** both leading coefficients survive the evaluation and the reduction mod `modP` (so the degrees in
+`v` are kept), and the images have a constant gcd. Then `x` and `y` have no common factor of positive degree in
+`v`. -/
+def coprimeModB (v : ℕ) (x y : SP) : Bool :=
+  -- both divisible by `v` (no constant term in `v`): then `v` divides both images, so the test below cannot fire;
+  -- skipping it changes nothing (R-3.1.4-98 makes tens of thousands of calls on monomials `v^d`)
+  if lowExp v x != 0 && lowExp v y != 0 then false else
+  let ix := imageMod v x
+  let iy := imageMod v y
+  ix.head! != 0 && iy.head! != 0 && gcdLenModP (ix.length + iy.length + 2) ix iy == 1
+
 mutual
 def content : ℕ → SP → SP
   | 0, _ => one
@@ -809,7 +886,7 @@ def gcd : ℕ → SP → SP → SP
         let g0 := gcd f cx cy
         let px := (divExact (f + 64) x cx).getD x
         let py := (divExact (f + 64) y cy).getD y
-        mul g0 (prs f v px py)
+        if coprimeModB v px py then mul g0 one else mul g0 (prs f v px py)
 def prs : ℕ → ℕ → SP → SP → SP
   | 0, _, _, _ => one
   | f + 1, v, a, b =>

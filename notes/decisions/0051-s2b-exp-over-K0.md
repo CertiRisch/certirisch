@@ -10203,3 +10203,134 @@ and 1.4 s there) are unchanged by (D1).
 2. **B″** then **G1** for `FQ 13`/`15`, measured after D1 (D1 also touches them: `SP.gcd` 10%, `FQpair` 30%).
 3. **R1** only after checking its hypothesis; it is a signed-definition change for one entry of the 11 sampled.
 4. For U5: the many-parameter Rubi shapes (`(a + b x)^m (c + d x)^n` with logs) are group 1; D1 is aimed at them.
+
+### FQ performance: D1 built (2026-12-17; branch `fq-d1`)
+
+The lead (2026-12-16), verbatim:
+
+> Build D1 as a P-D8 body change, starting with the scratch prototype. Correctness condition: use the modular "gcd is
+> 1" shortcut only when the evaluation point and prime preserve the leading coefficients (and degrees) in the main
+> variable; otherwise fall back to the current algorithm. Test that fallback with a constructed unlucky case. Then
+> rerun the 73 entries and the full repCanon comparison (results must be identical). B″ and G1 after D1's end-to-end
+> numbers; R1 only after its hypothesis is checked. Hold adr65-approxf for your next gate as planned.
+
+#### The change (`Risch/FF/Poly.lean`, ADR 0047 P-D8; no proof touched)
+
+In `SP.gcd`'s equal-level branch, after the contents and primitive parts: `if coprimeModB v px py then mul g0 one else
+mul g0 (prs f v px py)`. `coprimeModB` evaluates every variable but `v` at a fixed point (`ptMod`) mod the prime
+`modP = 2³¹ − 1`, and fires only if (a) the image of each leading coefficient in `v` is nonzero (the lead's condition:
+the point and the prime keep both degrees) and (b) the dense image gcd over `ℤ/modP` is a nonzero constant. Then
+`px`, `py` have no common factor of positive degree in `v` (a common factor's leading coefficient divides both leading
+coefficients, so its image keeps its degree and would divide both images), so `prs` would return `one`: the branch
+returns what the code before D1 returns. In every other case (an unlucky point or prime, a shared image root, a
+non-trivial gcd) it falls back to `prs` unchanged.
+
+Two cost fixes came from end-to-end measurement (below), neither changing any result: the divisor is made monic once
+per Euclid step (`monicModP`), and an exact pre-check skips the test when both arguments are divisible by `v`
+(`lowExp`): then `v` divides both images and the test cannot fire. Sizes: `Poly.lean` +79 lines, `Test/FQGcdD1.lean`
+161 lines (31 `#guard`s), the mutation spec 72 lines.
+
+#### Tests (`Test/FQGcdD1.lean`; imports `Risch.FF.Poly` only)
+
+- Lucky: `c₁ + c₀`, `c₁ + 2` (fires, gcd `1`); a common factor `(c₁ + c₀)(c₁ + 2)`, `(c₁ + c₀)(c₁ + 3)` (no fire,
+  gcd `c₁ + c₀`).
+- **Constructed unlucky cases (the fallback):** each built around a common factor `G` whose image is the constant `1`,
+  so a test without the leading-coefficient guard would answer `1` where the gcd is `G` (and the guard file shows the
+  bare image gcd is `1` there):
+  (1) `G1 = (c₀ − a₀)c₁ + 1`, `a₀ = ptMod 0`: the leading coefficient vanishes at the point;
+  (2) `G2 = modP·c₁ + 1`: it vanishes mod the prime;
+  each paired as `G·(c₁ + 2)`, `G·(c₁ + 3)`: no fire, gcd `G`.
+  (3) coprime inputs whose images share a root (`c₁ − c₀`, `c₁ − a₀`): no fire, gcd `1`. (4) one side unlucky only,
+  both orders.
+- The pre-check: `c₁³`, `c₁⁵` (skipped, gcd `c₁³`); `c₁(c₁ + 1)`, `c₁ + 2` (fires, both orders); `c₁(c₁ + 1)`,
+  `c₁(c₁ + 2)` (gcd `c₁`).
+- 24 pairs captured from corpus runs (R-3.3-493, R-3.2.1-130; 12 with a non-trivial gcd, 12 coprime): `gcd` equals the
+  result recorded from the code before D1; the test fires on some of them and not on others.
+
+#### Mutation table (`notes/decisions/0051D1-mutants.json`)
+
+`python3 scripts/mutate_common.py notes/decisions/0051D1-mutants.json --strict-listings`, exit 0:
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (7.6 s, peak 2875 MB)
+M1 both leading-coefficient guards dropped: 6 #guard failures, 0 other errors -> caught
+M2 x's guard dropped (y's kept): 1 #guard failures, 0 other errors -> caught
+M3 y's guard dropped (x's kept): 1 #guard failures, 0 other errors -> caught
+M4 the test always fires: 6 #guard failures, 0 other errors -> caught
+M5 the test never fires (D1 off): survives (equivalent: D1 changes no output, only time)
+M6 the remainder keeps its top coefficient: survives (equivalent: dropWhile removes it at the next step)
+M7 evaluation ignores exponents: 9 #guard failures, 0 other errors -> caught
+M8 'at most one coefficient' for 'constant': survives (equivalent: gcdLen 0 is impossible under the guards)
+M9 the divisor is not made monic: 4 #guard failures, 0 other errors -> caught
+M10 the pre-check skips when either side is divisible by v: 3 #guard failures, 0 other errors -> caught
+M11 the pre-check dropped: survives (equivalent: performance only, the test cannot fire there)
+summary: 7 caught, 4 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings []
+```
+
+#### End-to-end results (final code `687e3a57`; correctness runs, light, no lock, unless marked)
+
+- **The full `repCanon` comparison (P29, as for (A)/(B)):** the 9 standard inputs (t_A8, t_B3, t_E2, t_B4, t_B2,
+  R-3.1.5-69, R-3.5-28, R-3.3-1191, R-3.2.3-108), phases `cert` and `run`, old build (`main`'s FF code) against
+  `fq-d1`: **18 of 18 outputs identical** (length and hash of the full output), every run exit 0.
+- **The 1,443 entries the scope count answered** (`notes/findings/2026-12-explog-scope-count.tsv`): `runE`,
+  `noLedgerB` and `noWitB` **identical on 1,443 of 1,443**.
+- **The 73 timeouts**, `runE` alone at 300 s: **13 finish** (60 still time out); **7 of them time out on the old
+  build at 300 s too** (real gains), the other 6 were timeouts only at the count's 30 s limit for `FQ ≥ 10`. Each was also run on the old build
+  at 300 s (the scope count gave `FQ ≥ 10` only 30 s):
+
+| entry | `FQ` | old build, 300 s | D1 | answer (same where both finish) |
+|---|---|---|---|---|
+| R-3.2.1-142 | 9 | timeout | 22.4 s | abs notElementary |
+| R-3.2.1-162 | 9 | timeout | 62.9 s | abs notElementary |
+| R-3.2.1-303 | 7 | timeout | 116.8 s | abs integral |
+| R-3.2.2-269 | 9 | timeout | 257.0 s | abs integral |
+| R-3.2.2-313 | 9 | timeout | 218.7 s | abs integral |
+| R-3.2.3-163 | 7 | timeout | 21.4 s | abs notElementary |
+| R-3.2.3-164 | 7 | timeout | 20.4 s | abs notElementary |
+| R-3.2.3-61 | 10 | 27.0 s | 12.8 s | gen integral |
+| R-3.3-1131 | 10 | 31.6 s | 51.5 s | gen notElementary |
+| R-3.3-1132 | 10 | 41.2 s | 65.2 s | gen notElementary |
+| R-3.2.3-105 | 15 | 240.3 s | 229.3 s | gen notElementary |
+| R-3.2.3-106 | 15 | 233.6 s | 221.3 s | gen notElementary |
+| R-3.2.3-108 | 15 | 213.6 s | 219.7 s | gen notElementary |
+
+  (The old build's times come from separate light runs (2026-12-16 and -17); light-slice
+  times vary by tens of percent with other sessions' light jobs, so they are not measurements.) The newly answered
+  entries were timeouts, not answers: no answer flips (rule 14).
+- **Timing measurement** (`flock ~/scratch/ci-local/lock`, old then new, full `explogcount` run): R-3.1.4-98
+  116.2 → 117.4 s, R-3.1.4-109 129.9 → 131.4 s, R-3.5-180 151.6 → 49.2 s, R-3.2.1-142 378.1 → 21.1 s.
+  **History of the two cost fixes:** the first version made R-3.1.4-98 and -109 28–30% slower (115.3 → 147.8 s,
+  130.2 → 169.7 s, under the lock). A gdb profile put 24% of R-3.1.4-98's samples in the test (against 3.6% for
+  `SP.prs` on the old build); a breakpoint capture found its calls were all monomials `v^d` against `v^d` (60,000
+  calls in 6 s). Hoisting the inversion alone did not help (146.3 s, 165.9 s); the pre-check did.
+
+#### What D1 does not reach
+
+R-3.2.1-130 still times out end to end: the scoping's 274.7 s → 37.8 s was its captured gcd calls only. The remaining
+60 are for B″ and G1 (`FQ 13`/`15`, the builder's `gcdU` over `Frac`), D2 (the non-coprime gcds) and R1 (to be checked
+first), measured next.
+
+### FQ performance: R1's hypothesis checked: refuted as stated (2026-12-17; read-only, scratch only)
+
+Scoping 2 sized R1 (start `fastPoint`'s grid search at a point with every coordinate nonzero) on an unverified
+hypothesis: the grid is walked from `j = 0`, so early points have zero coordinates, "where a leading coefficient that is
+a product of parameters vanishes". The lead (2026-12-16): "R1 only after its hypothesis is checked."
+
+**Method.** gdb breakpoints on R-3.2.2-325 (`FQ 10`, `runE` alone, `main`'s build, correctness run, no lock;
+`~/scratch/fqperf2/capfp.py`, `capfp2.py`): on `fastPoint`'s search closure (its fixed arguments `k`, `B`, the
+polynomial, and `j`), and on the `gcdMonic` that `luckyB` (R-D10) calls only after the degree and leading-coefficient
+checks pass.
+
+**Findings.**
+- 18 `fastPoint` calls. 17 have a grid side `B` of 1 or 2 and accept their first point. One (`k + 1 = 11` coordinates,
+  `B = 7`) runs `j = 0, 1, …` with no lucky point: 48,489 points in 150 s under gdb, none accepted. The walk part of
+  the hypothesis holds: for `j < 7⁶` coordinates 6–10 are all `zig 0 = 0`, and the first grid point with no zero
+  coordinate is `j = Σᵢ₌₀¹⁰ 7ⁱ ≈ 3.3·10⁸`.
+- **The leading-coefficient part does not hold.** `gcdMonic` is reached at 48,488 of the 48,489 points: the
+  specialization keeps its degree and its leading coefficient is nonzero there. The points fail the squarefree test
+  (`gcd(S̃ₐ, S̃ₐ′) ≠ 1`): at these points the specialization has a repeated root.
+
+**Consequence for R1.** Not proposed as sized. Whether points with every coordinate nonzero are squarefree is not known
+from this; the discriminant `Res(S̃, S̃′)` vanishing on the coordinate hyperplanes would explain it, but is not checked.
+Checking it needs the polynomial `S̃` itself (decoding the `CMvPolynomial` from memory, or a scratch replay), before any
+change to R-D14b is proposed.
