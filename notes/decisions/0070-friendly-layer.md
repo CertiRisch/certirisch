@@ -994,6 +994,36 @@ existence reading.
 - Rerun the corpus check and the textbook benchmark (the trig rows were "not reachable").
 - `coverage.json`'s "Coming soon: trig" line, once U4 lands.
 
+### 14.5 U4b additions: the not-elementary wording and special-function notes (the lead, 2026-12-16)
+
+**Checked against the theorems.**
+- `integrateExpr_sound`'s not-elementary verdict is `¬ HasElementaryIntegralAnyConstants`. Its steps
+  (`IsElementaryOver`, Bronstein Def. 5.1.3) allow **any algebraic element**, not only roots. Its constants are any
+  algebraically closed field of characteristic 0 (ℂ included), and new constants are allowed.
+- The interval reading (`AC1.integrateExpr_notElementary_on`) uses germs over `ℂ(z)`.
+- So sin, cos, tan and their inverses (exp and log with complex constants) are elementary in both readings. The
+  library proves `elementaryOn_arctan` and `elementaryOn_sqrt` as positive controls, but none for sin, cos or arcsin.
+
+**Decided: wording.** A claim and a definition:
+- "No elementary formula has this derivative: proved, not a failed search."
+- "(Elementary: built from x, constants (complex too), + − × ÷, powers, roots and other algebraic functions, exp,
+  log, sin, cos, tan and their inverses.)"
+
+The trig part lands only with `Test/Adr70ElemExamples.lean`, which proves sin, cos and arcsin elementary in the germ
+sense. `--details`' theorem gloss changes the same way.
+
+**Decided: special-function note**, the name only, no formula. Each shape gets a numerical check of the underlying
+formula and a wrong-formula control:
+- `x^m·e^(a·xⁿ)` with n ≥ 2: the incomplete gamma function (erf or erfi when n = 2). Checked 2026-12-16 with
+  mpmath: `−x·Γ(1/3, −x³)/(3·(−x³)^{1/3})` has derivative `e^{x³}` at 0.7, −1.3 and 2.1, error ≤ 1e-26; the
+  sign-flipped formula fails.
+- `e^(a·x)/(x + b)`: the exponential integral Ei.
+- `1/log(x)`: the logarithmic integral li.
+- `e^(e^x)`: Ei(e^x).
+
+**Later**, once trig integrands can get not-elementary verdicts: `sin(x)/x` → Si, `cos(x)/x` → Ci,
+`sin(x²)` and `cos(x²)` → Fresnel S and C, with the same tests.
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and
