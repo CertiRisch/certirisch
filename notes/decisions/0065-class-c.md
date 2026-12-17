@@ -7079,7 +7079,7 @@ chosen after `x_A`. So L8-C is stated over `K` for points in **any** extension:
 - **Step 1, the norm.** For `k = 0, 1, 2, …`, compute `N_k(y) := Res_z(P(z), q(y − k·z)) ∈ ℚ[y]` until it is
   squarefree. Trager's argument gives that all but finitely many `k` work, and then `γ := α + k·β` is a primitive
   element of `K(α)` over ℚ.
-  - `N_k` is the minimal polynomial of `γ` times nothing, since `q` is irreducible over `K` and `N_k` is squarefree.
+  - `N_k` is then the minimal polynomial of `γ` over ℚ, since `q` is irreducible over `K` and `N_k` is squarefree.
   - The pure-resultant form needs no factorisation over `K`. If `q` is only known to divide the fibre, factor `N_k`
     over ℚ (the verified `factorQ`) and take the factor with `gcd_K(q(y − k·β), ·) ≠ 1`.
 - **Step 2, the embedding `ι : K →+* K′ := NF (nfParams M)`** (`M` the minimal polynomial of `γ`).
