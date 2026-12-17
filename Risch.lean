@@ -916,6 +916,7 @@ import Risch.GC.C6a.TaylorEq
 import Risch.GC.C6a.Flatten
 import Risch.GC.C6a.FlattenComplete
 import Risch.GC.C6a.BCDefs
+import Risch.GC.C6a.LocalC
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
