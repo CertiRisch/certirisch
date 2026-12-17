@@ -3325,3 +3325,286 @@ Commands run (read-only, on `main` 9cefcc3c): the recorded results `corpus/route
 
 All six probes were missing from §27.3 as first written; they are added there (the probes table), with how each is
 tested.
+
+## 28. The τ step: certificates read through a meromorphic coordinate (design, 2026-12-16, for sign-off)
+
+Draft: `notes/research/analytic-model/adr69/DraftTau.lean`. It elaborates against `main` (checked with
+`lake env lean -DautoImplicit=false` on the A6e-2 merge tree). Its `sorry`s are the fifteen statements below. Its three
+controls and two probes are proved, or are instances of the statements.
+
+### 28.1 What it is for, and the composition question
+
+`sq`'s `g0` components (`CompCert.g0`, read by `certValAt ℂ z …` at `z = Σ coordᵢ·y_Sⁱ`) and G0K's answers
+(`G0KResult.Holds`, read through `R.ρ : LvlK K 0 →+* L`, which reads the parameter `t` as the coordinate) both give
+v1's certificate **in `t`**, read at a coordinate `τ(x)`. A6e-1 reads certificates **in `x`** (`germ_lvlFn`, with `φ x
+= X`). The τ step is the same reading with `x` replaced by `τ`:
+- `V = lvlFn v ∘ τ`;
+- the terms `(c, lvlFn u ∘ τ)` and `(α, rootFn rs α ∘ τ)`;
+- the germ identity, from which A6e-C (`logForm_along`) gives `FormB` downstream, in the sq and g0k stages.
+
+**Composition (the lead's main unknown): supported, and not needed in general.**
+- Mathlib on our pin has `MeromorphicAt.comp_analyticAt` (meromorphic after analytic, `Analysis/Meromorphic/Basic.lean:442`)
+  and `meromorphicAt_comp_iff_of_deriv_ne_zero`.
+- It does not have meromorphic after meromorphic, which is false in general: at a pole of `τ`, `f ∘ τ` needs `f`
+  meromorphic at `∞`.
+- Every function composed here is **rational** (`lvlFn`, `lvlKFn σ`, `rootFn`): a ratio of polynomial evaluations.
+  So `f ∘ τ = p(τ)/q(τ)` is meromorphic by field operations on meromorphic functions alone (`MeromorphicAt.mul`,
+  `.add`, `.div`, `.const`). That holds at poles of `τ` too.
+- No new Mathlib-level analysis is needed. This is the main de-risking result: no report of missing support.
+
+**The one place non-constancy matters.**
+- Through a ring hom `φ : Lvl 0 →+* M s` with `φ x = [τ]`, every reading is a composition (τ-H). No hypothesis on
+  `τ` is needed, since such a hom exists only for a non-constant germ.
+- Sq's `evalAt` is not a hom. It divides the stored numerator by the stored denominator, with `0⁻¹ = 0`. It agrees
+  with a hom exactly when `[τ]` is not a constant germ (τ-E), because then no nonzero polynomial vanishes at `[τ]`
+  (`ℂ` is algebraically closed).
+- The parametrization identity `X(τ) = x` (checked by `checkParam` / `checkParamK`) makes `[τ]` non-constant (τ-T).
+- Non-constancy also discharges `hnz` for composed terms (τ-N): a rational `U` not identically zero, composed with a
+  non-constant meromorphic `τ`, is eventually nonzero near every point.
+
+### 28.2 Definitions for sign-off
+
+| name | definition |
+|---|---|
+| D-τN `NonConstAt s τ` | `∀ c : ℂ, ∃ᶠ w in 𝓝[≠] s, τ w ≠ c` |
+| D-τT `termsComp T τ` | `T.map fun (c, U) => (c, U ∘ τ)` |
+
+### 28.3 Statements for sign-off (as in the draft)
+
+| id | statement |
+|---|---|
+| τ-M `lvlFn_comp_mero`, `rootFn_comp_mero`, `lvlKFn_comp_mero`, `baseTerms_comp_mero` | `MeromorphicAt τ s` → the composition is meromorphic at `s` (every term of `termsComp (baseTerms c) τ`) |
+| τ-H `germ_lvlFn_comp`, `germ_rootFn_comp` | `φ : Lvl 0 →+* M s` with `GermOf s τ (φ x)` → `GermOf s (lvlFn a ∘ τ) (φ a)`; `GermOf s (rootFn rs α ∘ τ) (rootArg s φ rs α)` |
+| τ-HK `germ_lvlKFn_comp` | `ψ : LvlK k 0 →+* M s` with `ψ (const c) = σ c` and `GermOf s τ (ψ x)` → `GermOf s (lvlKFn σ a ∘ τ) (ψ a)` (G0K's reading) |
+| τ-E `evalAt_eq_hom` | `t ∉ range ℂ` → some `φ : Lvl 0 →+* M s` has `φ x = t` and `evalAt ℂ t g = φ g` for every `g` |
+| τ-T `not_const_of_param` | `evalAt ℂ t X = Analytic.X s` → `t ∉ range ℂ` |
+| τ-NC `nonConst_of_germ` | `GermOf s τ t`, `t ∉ range ℂ` → `NonConstAt s τ` |
+| τ-C `germ_certValAt_comp` | `GermOf s τ t`, `t ∉ range ℂ` → `certValAt ℂ t v logs roots` is the germ of `w ↦ (lvlFn v ∘ τ)′(w) + Σ_{(c,U) ∈ termsComp (baseTerms ⟨v, logs, roots⟩) τ} c·U′(w)/U(w)` |
+| τ-N `comp_eventually_ne`, `comp_hnz`, `lvlFn_rational`, `rootFn_rational` | `MeromorphicAt τ s`, `NonConstAt s τ`, `p, q ≠ 0` → `∀ᶠ w in 𝓝[≠] s, p(τ w)/q(τ w) ≠ 0`; for `U = p/q` (`q ≠ 0`) not identically zero near some point, `U ∘ τ` is eventually nonzero near `s`; `lvlFn a` and `rootFn rs α` are such ratios |
+
+τ-C's derivative is of the composed function, so the chain-rule factor `τ′` is inside it. A mutant that drops it,
+`deriv (lvlFn v) (τ w)`, is planned (§28.6).
+
+### 28.4 Controls and probes (rules 9, 9b; checklist items 2, 12, 16; the standing probes)
+
+| item | kind | status in the draft |
+|---|---|---|
+| C1: τ-N without `NonConstAt` (`τ ≡ 0`, `p = X`, `q = 1`) | genuinely false | proved (`ctl_comp_without_nonconst`) |
+| C2: τ-E without `t ∉ range ℂ` (`t = 0`: no hom out of `ℚ(x)` sends `x` to `0`) | genuinely false | proved (`ctl_evalAt_without_ht`) |
+| C3: τ-NC without `t ∉ range ℂ` (constant germ) | genuinely false | proved (`ctl_nonConst_without_ht`) |
+| probe: a pole of `τ` at `s` (`τ = 1/z` at `0`) | degenerate input | instance of τ-M (proved from it) |
+| probe: trivial witness (`v = 0`, no logs, no roots) | degenerate witness | instance of τ-C (reads as `0`) |
+| probe: a critical point of `τ` (`τ = z²` at `0`, `τ′(0) = 0`) | degenerate input | added at the build: τ-H and τ-N hold (no `τ′ ≠ 0` hypothesis; Mathlib's `meromorphicAt_comp_iff_of_deriv_ne_zero` is not used) |
+| probe: a denominator vanishing at `[τ]` is impossible for non-constant `τ` (`evalAt` with stored `(t−1)/(t−1)`, `τ` non-constant) | non-canonical encoding | added at the build: τ-E gives `1`, the hom value |
+| standing probes `k = 1`, a radicand zero or square, repeated roots, an interval touching a zero, a zero-length interval | route-level | not applicable to the τ step (no radicands, no interval). Each is in §27.3's probes table, for the sq stage |
+| trivial-witness control (an accept-everything checker must fail a test) | route-level | no checker in the τ step. The sq stage's mutation (`checkComp := true`) covers it (§27.3) |
+
+**Adversarial instances (item 16) on the statements quantifying over structures.**
+- τ-H: a hom `φ` with `φ x` a constant germ does not exist, so the case is vacuous, not false.
+- τ-HK: a `ψ` incompatible with `σ` on constants is excluded by `hc`. Without `hc`, `ψ` could read `√d` as `−σ(√d)`
+  and the statement is false. A control for that is added at the build.
+- τ-E: a non-canonical stored fraction is handled, since the denominator is nonzero at a non-constant germ.
+
+### 28.5 Size and stop rule
+
+| part | estimate (lines) |
+|---|---|
+| τ-M | 40–80 |
+| τ-H, τ-HK (polynomial composition germs; homs out of `ℚ(x)` and `ℚ(√d)(x)` agreeing on `x` and constants) | 100–180 |
+| τ-E, τ-T, τ-NC | 100–180 |
+| τ-C | 60–120 |
+| τ-N | 80–150 |
+| tests, controls, probes, statement rows, mutants | 120–200 |
+| **total** | **500–910**; stop rule **1,100** |
+
+Calibration: A6e-1's germ layer (`GermOf`, `germ_lvlFn`, `germ_certVal`, `germ_rootFn`) is about 180 lines of
+`HypAlong.lean`. τ-H generalizes it from `X` to `τ`.
+
+### 28.6 Checklist (draft)
+
+1. **Rule 9c.** No checker and no witnesses: every statement is about functions and germs.
+2. **Degenerate settings.**
+   - A constant `τ`: C1–C3, false without the hypothesis.
+   - A pole of `τ`, a critical point of `τ`, the empty certificate, a non-canonical fraction: probes (§28.4).
+   - Characteristic `p` and the zero derivation: not applicable (`M s` over `ℂ`, the germ derivative).
+3. **Honest inputs.** τ-C on a real `g0` component comes with the sq stage's path test. τ-H on `τ = z²` is added at
+   the build.
+4. **Signatures.** Every piece is stated (§28.3).
+5. **Path coverage.** The τ step is a library stage with no route. Its use is in sq (`g0` components) and g0k; their
+   path tests exercise it.
+6. **Stand-ins.** None.
+7. **Failure sites.**
+   - Composition not meromorphic: τ-M.
+   - `evalAt` differs from the hom reading: τ-E with τ-T.
+   - A composed log argument identically zero: τ-N with τ-NC.
+8. **Mutation** (`mutate_common.py`, proofs-on mode, as A6e-2). Planned mutants:
+   - `termsComp` drops `τ`;
+   - τ-C without the chain rule (`deriv (lvlFn v) (τ w)`);
+   - `NonConstAt` with `∃ c` for `∀ c`;
+   - τ-H reading `a` at `w` instead of `τ w`.
+9. **Corpus reach.** Not applicable (no route).
+10. **Non-vacuity.** τ-E's hypothesis holds for every `g0` component's coordinate (τ-T from `checkParam`). τ-H's hom
+    exists for every non-constant germ (τ-E). Shown on `τ = z²` at the build.
+11. **Routing.** None changed.
+12. **Controls non-vacuous.** C1–C3 are genuinely false, each at the hypothesis removed.
+
+### 28.7 Questions for sign-off
+
+1. D-τN and D-τT.
+2. The statements of §28.3, the controls and probes of §28.4, and the stop rule of 1,100 lines.
+3. Scope: τ-HK (G0K's reading over ℚ(√d)) is in this step, so g0k needs no germ-layer work of its own. Keep it here?
+
+### 28.8 Sign-off (lead, 2026-12-16), verbatim
+
+> Signed off: ADR 0069 §28 (ae4300d5).
+> 1. Both definitions approved.
+> 2. §28.3's fifteen statements, §28.4's controls, probes and mutants,
+>    and the 1,100-line stop rule approved.
+> 3. Yes, keep the ℚ(√d) version in this step, as long as the stage
+>    stays within the stop rule; if it threatens to exceed it, split the
+>    ℚ(√d) part out and report rather than pushing through.
+>
+> Nice work on the composition question: identifying non-constancy as the
+> real hypothesis, and routing everything through rational functions of τ
+> instead of general composition, was exactly right. Build it.
+
+### 28.9 Build log (2026-12-16)
+
+Branch `adr69-tau`. `Risch/Analytic/Tau.lean` (398 lines, imported from `Risch.lean`), `Test/Adr69Tau.lean` (184),
+statement-check rows (173, `Test/Adr69Statements.lean` namespace `Adr69CheckTau` and
+`scripts/test_adr69_statements.py`). About 755 lines in total, against the 500–910 estimate and the 1,100-line stop
+rule. The ℚ(√d) part (τ-HK) is in, so no split was needed (§28.8 item 3). No `sorry`. `#print axioms` on the
+statements gives `propext`, `Classical.choice` and `Quot.sound` only.
+
+**Proved as signed (14 of 15):** τ-M (`lvlFn_comp_mero`, `rootFn_comp_mero`, `lvlKFn_comp_mero`, `baseTerms_comp_mero`),
+τ-H (`germ_lvlFn_comp`, `germ_rootFn_comp`), τ-HK (`germ_lvlKFn_comp`), τ-E (`evalAt_eq_hom`), τ-T
+(`not_const_of_param`), τ-NC (`nonConst_of_germ`), τ-C (`germ_certValAt_comp`), τ-N (`comp_eventually_ne`,
+`comp_hnz`, `lvlFn_rational`). A script compared each statement with the signed draft (`ae4300d5`), whitespace
+normalized: all identical. The statement check copies them from the draft text.
+
+How the proofs go:
+- Every reading goes through `hom_eq_eval₂`: a ring hom out of `ℚ(x)` is `num(φ x)/den(φ x)` on the reduced form.
+- `germ_polyC_comp` reads a polynomial of `τ` as the same polynomial of `τ`'s germ.
+- τ-E builds the hom as `RatFunc.liftRingHom` (`homAt`). Its hypothesis (no nonzero polynomial vanishes at a
+  non-constant germ) is `eval₂_ne_zero`, by splitting over `ℂ`.
+- τ-N uses the meromorphic dichotomy (`eventually_eq_zero_or_eventually_ne_zero`) at each root.
+- No composition of meromorphic functions is used anywhere (§28.1).
+
+**Finding 1 (stop and report): `rootFn_rational` as signed is false.**
+- `rootFn rs α z` sums `lvlFn (coeff k) z · αᵏ` pointwise.
+- At a pole of one coefficient, that coefficient's `lvlFn` reads `0` (Lean's `x/0 = 0`). The sum's reduced form has a
+  pole there and also reads `0`. The two disagree.
+- Machine-checked as C5 (`ctl_rootFn_rational_false`): `S = (1/x)·T + 1`, `α = 1` gives `rootFn = 1 + z⁻¹`
+  (`rootFn_rsC5`), and `1 + z⁻¹` equals no `p/q` everywhere.
+  - Any such `p/q` satisfies `z·p = (z+1)·q` off a finite set, so `q(0) = 0`.
+  - Then `p/q` reads `0` at `0`, where `1 + z⁻¹` reads `1`.
+- It is not added to the library. Proposed in its place (proved; **awaiting sign-off**):
+
+| id | statement |
+|---|---|
+| τ-N′ `rootFn_rational'` | `∃ p q : ℂ[X], q ≠ 0 ∧ ∀ z, q.eval z ≠ 0 → rootFn rs α z = p.eval z / q.eval z` (agreement off the zeros of `q`) |
+| τ-N′ `comp_hnz'` | `comp_hnz` with `hU` in that weaker form: `∃ p q, q ≠ 0 ∧ ∀ z, q.eval z ≠ 0 → U z = p.eval z / q.eval z` |
+
+- `comp_hnz'` is strictly more general. The signed `comp_hnz` is proved as its corollary and stays.
+- What τ-N is for (discharging `hnz` for the composed root terms) goes through `comp_hnz'` with `rootFn_rational'`.
+- The sq stage will use that pair.
+
+**Finding 2 (ADR text only): §28.4's note on τ-H is wrong; the statement is unaffected.**
+- §28.4 says a hom `φ` with `φ x` a constant germ does not exist. It does exist when the constant is transcendental
+  over `ℚ`: `x ↦ π` is a ring hom `ℚ(x) → ℂ ⊂ M s`.
+- τ-H still holds there. `lvlFn a ∘ (const π)` is the constant `a(π)`, whose germ is `φ a`. The proof never uses
+  non-constancy.
+- So the case is true, not vacuous.
+
+**Finding 3 (probe not constructible): the non-canonical fraction probe of §28.4.**
+- Elements of `Lvl 0` are reduced by type (`Frac ℚ = {f : RatFn ℚ // f.IsReduced}`), so `evalAt` never meets a stored
+  `(x−1)/(x−1)`.
+- τ-E's proof does not depend on reducedness: it reads the stored `num/den` through
+  `RatFunc.liftRingHom_apply_div`, valid for any nonzero denominator. It would therefore cover such a fraction.
+- Recorded instead of a test.
+
+**Controls, probes, non-vacuity** (`Test/Adr69Tau.lean`; all proved):
+
+| item | kind | Lean |
+|---|---|---|
+| C1 τ-N without `NonConstAt` | genuinely false | `ctl_comp_without_nonconst` |
+| C2 τ-E without `t ∉ range ℂ` | genuinely false | `ctl_evalAt_without_ht` |
+| C3 τ-NC without `t ∉ range ℂ` | genuinely false | `ctl_nonConst_without_ht` |
+| C4 τ-HK without `hc` (ℚ(i): `ψ` honest for `σC`, read against `conj ∘ σC`: `I = −I`) | genuinely false | `ctl_lvlKFn_without_hc` |
+| C5 the signed `rootFn_rational` | genuinely false (Finding 1) | `ctl_rootFn_rational_false` |
+| probe: a pole of `τ` (`1/z` at `0`) | degenerate input | instance of τ-M |
+| probe: a critical point (`z²` at `0`) | degenerate input | τ-H, τ-NC, τ-N, τ-HK instances (`sq_not_const`, `germ_sq`) |
+| probe: the trivial witness | degenerate witness | `certValAt ℂ t 0 [] [] = 0`, from τ-C |
+| non-vacuity: `homAt`, `homAtK` exist for every non-constant germ | checklist 10 | `homAt`, `homAtK`, `homAtK_x`, `homAtK_const`; shown at `z²` |
+
+**Statement check.** The τ block's nine new negative controls, the unchanged copy and a whitespace-only copy were run
+through the script's own functions (`~/scratch/tau/run_new_rows.py`). Both honest copies compile, and all nine
+perturbations are rejected. The full script runs in the gate.
+
+**Mutation** (`python3 scripts/mutate_common.py notes/research/analytic-model/adr69/mutants-tau.json --root
+~/scratch/wt-tau --strict-listings`, proofs-on mode, the four mutants planned in §28.6; output in
+`notes/research/analytic-model/adr69/mut-tau.out`; exit 0):
+
+| mutant | result |
+|---|---|
+| P1 `termsComp` drops `τ` | caught (proofs on) |
+| P2 τ-C without the chain rule | caught (proofs on) |
+| P3 `NonConstAt` with `∃ c` for `∀ c` | caught (proofs on) |
+| P4 τ-H reading `a` at `w` | caught (proofs on) |
+
+**Awaiting:** the lead's sign-off on τ-N′ (`rootFn_rational'`, `comp_hnz'`) in place of `rootFn_rational` (Finding 1),
+before the gate. (Given in §28.10.)
+
+### 28.10 Sign-off of τ-N′ (lead, 2026-12-16), verbatim, and its two conditions
+
+> Approved: rootFn_rational' and comp_hnz' in place of the false
+> rootFn_rational, with two conditions:
+> 1. State in §28.9/§28.10 exactly which q is meant. I expect the
+>    unreduced common denominator of the coefficients. Add a probe: the
+>    coefficients (1+z)/z and −1/z with α = 1 sum to 1, whose reduced
+>    fraction is 1/1, yet the pointwise sum at 0 is 0. Check that this case
+>    is consistent with the statement as proved (it would be false if q
+>    were the reduced denominator).
+> 2. Confirm the statement requires q ≠ 0 as a polynomial, so only
+>    finitely many points are excluded. If it doesn't, add that hypothesis
+>    or a control showing the vacuous case.
+> The two §28 text corrections (x ↦ π; the non-canonical-fraction probe)
+> are accepted. Keep C5 as a permanent test. With those done, record this
+> sign-off in §28.10 and start the gate. Good catch on the junk value.
+
+**Condition 1: which `q`.**
+- `rootFn_rational'` is existential in `p` and `q`.
+- The `q` it is meant with, and the one its proof builds, is the **unreduced common denominator**
+  `Q = ∏_{k ≤ deg S} den(cₖ)`: the product of the reduced denominators of `S`'s coefficients `cₖ`, mapped to `ℂ[X]`.
+- New lemma (also pinned in the statement check): `rootFn_rational_den` states `Q ≠ 0` and
+  `∃ p, ∀ z, Q.eval z ≠ 0 → rootFn rs α z = p.eval z / Q.eval z`, with `Q` written out.
+- Its zeros are exactly the coefficients' poles, the points where a coefficient's `lvlFn` reads the junk value `0`.
+
+The lead's probe, in `Test/Adr69Tau.lean`, all proved: `rsP`, with `S = (−1/x)·T + (1+x)/x` and `α = 1`.
+
+| fact | Lean |
+|---|---|
+| `rootFn = 1` off `0` | `rootFn_rsP_ne` |
+| `rootFn(0) = 0`: each coefficient reads `0` at its pole, through `lvlFn_simplePole` | `rootFn_rsP_zero` |
+| with `q` the **reduced** denominator of the sum (`1`, `p = 1`), the identity is false at `0` | `probe_reduced_den_false` |
+| with the unreduced `Q = x·x` the identity holds | `probe_unreduced_den`; `rootFn_rational' rsP 1` itself |
+
+So the statement as proved is consistent with the probe. A reading with the reduced denominator would be false.
+
+**Condition 2: `q ≠ 0`.**
+- Confirmed. Both statements require it: `rootFn_rational'` concludes `q ≠ 0 ∧ …`, and `comp_hnz'`'s `hU` assumes it.
+- So only the finitely many roots of `q` are excluded.
+- Control `ctl_ratOff_without_q_ne_zero`: without `q ≠ 0`, the form holds for **every** `U : ℂ → ℂ`, `exp` included,
+  with `p = q = 0`. The hypothesis is what makes it say something.
+- Statement-check rows (two more, 11 for the τ block):
+  - `rootFn_rational'` without `q ≠ 0` is rejected as a different statement.
+  - `rootFn_rational_den` with its denominator dropped is rejected as false: on `rsC5`, `1 + z⁻¹` off `0` is no
+    polynomial.
+
+**Re-runs after the conditions:** the eleven τ rows and both honest copies pass (11 rejected, 2 compile); the mutation table is unchanged (4/4 caught, exit 0; `mut-tau.out` refreshed).
+
+**Also:**
+- C5 (`ctl_rootFn_rational_false`, with `rootFn_rsC5`) stays as a permanent test, path-pinned in
+  `scripts/test_adr69_statements.py`.
+- The two §28.4 text corrections are accepted as recorded in §28.9 (Findings 2 and 3).
+- RISCH-0069-14 is now marked signed.

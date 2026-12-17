@@ -903,6 +903,173 @@ it.", which wrapped with an orphan word at 100 columns). It will become "Proved 
 **The check scripts read wrapped text:** `cli_corpus_check.unwrap` rejoins a wrapped answer and its "Holds" line.
 Its controls: a wrapped sample is rejoined, and two separate notes are not.
 
+### 14.3 U4: trigonometric input (2026-12-16; built on `adr70-u4`; the lead's decisions below)
+
+**Input.** `sin`, `cos`, `tan`, `cot`, `sec` and `csc` of a rational multiple of `x`, combined with + − × ÷ and
+integer powers. They are written over `ℚ(i)` with `sin a = (e^{ia} − e^{−ia})/(2i)` and
+`cos a = (e^{ia} + e^{−ia})/2`; the others are quotients of these. The result goes to the library's trig route,
+`routeTrig3` with no producers (Tool/Trig.lean). Other inputs with trig functions (`x·sin x`, `exp(sin x)`, symbolic
+constants) are refused, with the scope sentence.
+
+**Answers printed today.** The answer is printed when the route's answer is the direct one on a rational `e_t`
+(`o.n = 0`, `q > 0`) whose real form holds on all of `ℝ`. That means one of:
+- an accepted whole-line Rioboo certificate;
+- no root sums, and the answer holds for every real `t`.
+
+It is printed as `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`. `P/π` is read off the certified form's arctangents: each
+`c·arctan(P_k)` contributes `c·oddSign(P_k)`.
+
+**Display rewrites.**
+- `c·arctan(tan(qx/2)) + c·π·⌊…⌋` is written `c·qx/2`. This is exact:
+  `arctan(tan y) + π·⌊(2y + π)/(2π)⌋ = y` where `cos y ≠ 0`.
+- A rational part `N(t)/(c·(1 + t²)^k)` with `deg N ≤ 2k` is written back as a combination of `cos(r·qx)` and
+  `sin(r·qx)` (Tool/TrigBack.lean). The rewrite is exact, and it is checked numerically at six points before it is
+  used.
+
+**Results:**
+- `1/(2 + cos x)` → `(2/√3)·arctan(tan(x/2)/√3) + (2π/√3)·⌊(x + π)/(2π)⌋` (the lead's target);
+- `sin²x` → `x/2 − (1/4)·sin(2x)`;
+- `cos⁴x` → `3x/8 + (1/4)·sin(2x) + (1/32)·sin(4x)`;
+- `cos x` → `sin(x)`.
+
+**Citation.** The build cites `Risch.Analytic.A6r.trig_floor`. It should cite
+`Risch.Analytic.A6r.trig_floor_checked` (ADR 0069 R2Q-T, signed off 2026-12-16). That theorem composes `trig_floor`
+with the accepted certificate, so its `H` is exactly the printed real form, and it states `P`'s formula. To change
+after the `adr70-u3` gate. For answers with no root sums (no certificate), `trig_floor` with the rational `H` is the
+reading.
+
+**Not printed yet: integrands with real singularities** (`tan x`, `sec x`, `1/(1 + sin x)`). The route proves an
+elementary antiderivative exists, and the tool says so ("not printed in this version"). The interval readings on
+`main` are:
+- `Risch.Analytic.A6d.trig_cross_of_hyps` (A6d-C): on any open interval, some antiderivative agrees with the real
+  form off the excluded points. This is an existence form; it says nothing about the printed formula's arguments.
+- `trig_pullback` (A6d-P): the pointwise identity.
+
+Printing `H(tan(qx/2))` with "Holds on each interval between …" needs either an interval-wise checked certificate
+(the analytic session's planned half-line and interval extensions) or the lead's decision to print with the
+existence reading.
+
+**Decided (the lead, 2026-12-16):**
+1. Cite `trig_floor_checked` for whole-line answers, as planned.
+2. Integrands with real singularities: print `H(tan(qx/2))` in the nicest real form (the same rewrites as above,
+   checked), with:
+   - "Holds on each interval where … (C may differ on each)";
+   - the status line "An antiderivative is proved to exist on each interval; this formula is checked numerically."
+
+   The check is U3c's numerical self-check. The status is **never** "Proved in Lean" for such a formula.
+3. **It upgrades automatically:** once a certified interval version exists (the analytic session's interval and
+   half-line certificates), it is added as a certifier, and these answers then show "Proved in Lean" with no other
+   change. This is the same mechanism as U3a's certifier list.
+
+**Built (`cc43e963`, 2026-12-16).**
+- Whole-line answers cite `trig_floor_checked` when the certificate has root sums, and `trig_floor` when it has none.
+- Interval answers, as decided:
+  - `tan x` → `log(tan(x/2)² + 1) − log|tan(x/2)² − 1|`;
+  - `sec²x` → `−2·tan(x/2)/(tan(x/2)² − 1)`;
+  - `1/(1 + sin x)` → `−2/(tan(x/2) + 1)`;
+  - `1/sin x` → `log|tan(x/2)|`.
+
+  Each comes with the interval Holds line and the status line (`Explain.existsChecked`), `checked = false`, and main
+  theorem `trig_cross_of_hyps`. The answer path counts the status line as the proof-status line, so no "Proved in
+  Lean" line is appended (pinned in `Test/Adr70U4.lean`).
+- **The check.** U3c's self-check evaluates the answer expression. Here the printed formula is itself a rewrite
+  (back-substitution, collapse), so `Tool/DispCheck.lean` parses the **printed text** and compares its central
+  difference with the integrand at U3c's sample points (relative 1e-5, at least 3 usable points). A formula that
+  fails is not shown: the answer says it exists and could not be checked.
+  Its controls are in `Test/Adr70U4.lean`: a wrong sign, a factor 2, an added `sin(x)/1000`, a formula defined
+  nowhere, an unparseable text, and the right formula against another integrand.
+- The ⌊…⌋ note appears only when the formula has a ⌊…⌋ term (it had appeared under `sin²x`).
+- **Changed expectations (rule 14).** None of these flips between `integral` and `notElementary`.
+  - `tan x`: `notAnswered` ("whole real line") → `integral`, interval form.
+  - `1/(2 + cos x)`'s main theorem: `trig_floor` → `trig_floor_checked`.
+  - `Test/Adr70U1.lean` and `Test/Adr70Variable.lean` used `cos(x)` and `sin(x)` as trig refusals. Since U4 they are
+    answered (`sin(x)` → `−cos(x)`), and `x*sin(x)` now stands for the refusal.
+
+**Open.**
+- A rational part whose denominator is not a power of `1 + t²` (e.g. `1/(2 + cos x)²`) stays in `tan(qx/2)`.
+- Nicer interval forms: `tan x` as `−log|cos x|`, `sec²x` as `tan x`. These would be the same back-substitution idea
+  for logs and for denominators `1 − t²`. They are not built; the check would cover them unchanged.
+- `Explain.trig` ("coming to the tool soon") is still the text of a fallback branch; reword it when U4 lands.
+- Tutorial example.
+- Rerun the corpus check and the textbook benchmark (the trig rows were "not reachable").
+- `coverage.json`'s "Coming soon: trig" line, once U4 lands.
+
+### 14.4 Plan: routing in the tool (U6, then C7), and where it slots (2026-12-16; for the lead)
+
+**The gap** (the analytic session's note, 2026-12-16). On `main` the tool calls only `integrateExpr` (and
+`Risch.Const.integrateC`). No answer goes through the routed entry points (`routeExpr4`'s `.g0`, `.g0k`, `.g0f`,
+`.sq`, `.hyp`, `.g0x`, …), so their readings and the analytic session's interval certificates cannot reach users.
+U4 (`adr70-u4`, not yet merged) adds one routed entry point, `routeTrig3`, with no producers.
+
+**What U6 routes, and in what order.** Each input goes to the first path that accepts its class:
+1. **Rational and exp/log input: `integrateExpr`**, as now. It decides, and U6 never sends one of its answers
+   elsewhere. Conservativity guard (checklist item 11): an input `integrateExpr` answers, including through a
+   producer, gets the same answer with routing on.
+2. **Trig input (U4's scope): `routeTrig3`.** U6 adds the producers (`pr`, `pr2`), so routes that need them
+   (§3's table: "the trig route with producers") answer instead of returning `unknown`.
+3. **Radical and algebraic input** (`sqrt`, fractional powers; refused today): `routeExpr4 pr pr2`, with the producers
+   run as a capped subprocess (option (a), §3).
+   - Every offer goes through the signed-off checks (`checkParam`, `checkSrc`, …). A forged offer is rejected with
+     no change of verdict, and a producer timeout gives the run's report, not a failure.
+   - The route's internal dispatch order is the library's; the tool doesn't reorder it.
+4. **Otherwise: refused**, with the class's plain sentence, as now.
+
+**How certificates attach to answers.** This uses U3a's certifier list (`Tool/Theorems.lean`):
+- Each answer kind has its readings: the main theorem plus "also", in `--details` and JSON.
+  - For a routed answer, the reading for its route constructor: AC-2's germ readings (e.g. AC-2b-g0x in
+    `Risch/Analytic/Coverage2b.lean`, `routeExpr4_notElementary_germ` in `Coverage.lean`).
+  - The trig readings of §14.3.
+- An interval certificate from the analytic session joins the list as a **certifier**. The tool runs its
+  computable checker on the route's answer.
+  - If the checker accepts, the answer says "Proved in Lean" on the certified domain, and cites the certificate's
+    reading theorem.
+  - Otherwise the answer keeps the U4 wording: "An antiderivative is proved to exist on each interval; this
+    formula is checked numerically."
+  - This is the automatic upgrade of §14.3, decision 3: a new certificate changes the status line and nothing else.
+- What the tool needs from each certificate:
+  - (i) a computable checker on the route's answer, with the witnesses computed by a producer (rule 9c);
+  - (ii) a reading theorem from `checker = true` to the real statement on the stated intervals;
+  - (iii) the printed real form it certifies.
+
+  If the tool prints a different form (U4b's back-substitution, for instance), the answer says "Proved in Lean in
+  the form shown by --details; this display rewrites it algebraically", and DispCheck checks the printed form.
+  `Test/Adr70Theorems.lean` pins every cited name.
+
+**C7** (ADR 0065's front end; known debts 46 and 48). Once typed algebraic input reaches the milestone runs
+(`completeOn_M3`), algebraic input goes to C7's decided path first, where it decides. The routed path (U6) stays as
+the fallback for what C7 doesn't cover. The order becomes: `integrateExpr`, then C7, then routed, then refused.
+`coverage.json` changes the algebraic class's tool status at that point (manifest only, §13).
+
+**Measuring the gain.** `scripts/textbook_benchmark.py` will report each run by class (rational, exp/log, trig,
+radical, mixed; classified from the input's syntax) and by outcome:
+- proved;
+- answered, checked numerically;
+- not elementary;
+- refused (unsupported input);
+- not shown (exists, not printed).
+
+The trig and radical rows then show what U4, U4b, U6 and C7 each move from "refused" to "answered". This is built
+in U4b, together with the trig textbook cases the lead asked for. Until then each run's report names its outcomes.
+
+**Where it slots** (§14.4 approved by the lead, 2026-12-16, with U6 moved before U5 unless parametric answers
+on `main` print without their provisos).
+
+**Checked, 2026-12-16**, on `adr70-u4`'s build (`main` plus U4, which doesn't change parameter handling). Every
+input with a symbolic constant is refused, so none prints without its conditions, and no special value is
+misstated. U5a (proviso display first) is therefore not needed. The inputs:
+- the lead's four, `x^n`, `e^(a*x)`, `1/(x^2+a)`, `x^n*e^x`;
+- also `exp(a*x)`, `x^n*exp(x)`, `c*x`, `x^2+k`, `log(a*x)`, `sin(a*x)`.
+
+Each gives `notAnswered` (exit code 2) with the symbolic-constant sentence ("… arrive in a later version"); the
+trig one gives "Symbolic constants with trigonometric functions are not in this version".
+
+**Order:**
+1. The `adr70-u4` gate (U4), with `preflight-disk` and the gate-log progress lines.
+2. **U4b**: the sin/cos back-substitution, the benchmark's trig cases and per-class outcome counts.
+3. **U6**: routing.
+4. **U5**: parameters, with its proviso display.
+5. C7's integration, when ADR 0065 C7 lands.
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and

@@ -1,0 +1,35 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-tau/Risch/Analytic/Tau.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-tau/Test/Adr69Tau.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 termsComp drops τ",
+   "old": "T.map fun cu => (cu.1, fun w => cu.2 (τ w))",
+   "new": "T.map fun cu => (cu.1, cu.2)"
+  },
+  {
+   "name": "P2 τ-C without the chain rule",
+   "old": "deriv (fun u => lvlFn v (τ u)) w",
+   "new": "deriv (lvlFn v) (τ w)"
+  },
+  {
+   "name": "P3 NonConstAt with ∃ c for ∀ c",
+   "old": "def NonConstAt (s : ℂ) (τ : ℂ → ℂ) : Prop := ∀ c : ℂ,",
+   "new": "def NonConstAt (s : ℂ) (τ : ℂ → ℂ) : Prop := ∃ c : ℂ,"
+  },
+  {
+   "name": "P4 τ-H reading a at w",
+   "old": "(a : Lvl 0) : GermOf s (fun w => lvlFn a (τ w)) (φ a) := by",
+   "new": "(a : Lvl 0) : GermOf s (fun w => lvlFn a w) (φ a) := by"
+  }
+ ],
+ "prop_survivors": {}
+}

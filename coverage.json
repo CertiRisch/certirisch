@@ -52,7 +52,7 @@
     {
       "id": "trig",
       "short": "rational functions of sin, cos",
-      "plain": "Fractions built from sin x and cos x, such as 1/(2 + cos x).",
+      "plain": "Fractions built from sin, cos, tan, cot, sec and csc of a rational multiple of x, such as 1/(2 + cos x).",
       "library": {
         "status": "decides",
         "theorems": [
@@ -60,8 +60,8 @@
         ]
       },
       "tool": {
-        "status": "not-yet",
-        "until": "U4"
+        "status": "answers-some",
+        "note": "on the whole real line the printed formula is proved; where the integrand has poles, an antiderivative is proved to exist on each interval and the printed formula is checked numerically; some answers are not printed yet"
       },
       "conditions": [],
       "read_more": [
