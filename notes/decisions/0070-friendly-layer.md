@@ -2225,3 +2225,47 @@ UR goes **before U5**, with its own gate, not inside U5:
 4. **Known-debt IDs:** date-plus-slug. The stalled input is `2026-12-17-ratroots-divisor-search` (path by gdb:
    `Tool.realZeros` → `Poly.rationalRoots` → `divisorsAux`, trial division to `√N₀`, after the verified run had
    answered), and `G-Exc13` is `2026-12-17-rootsumok-gexc13` (inside the run, in `rootSumOk`).
+
+### 27.6 UR build log (2026-12-17)
+
+**Item 1: the whole-line check** (`definedAtPoles`, `Tool/Run.lean`). The first draft tested that the x-integrand
+stays *bounded* at `x = (2k+1)π/q` (`e_t·(1+t²)` bounded as `t → ∞`, a degree test). That is weaker than
+`trig_floor`'s hypothesis, which is `KHypsK`'s `hnz`: every inverse's base **nonzero** at every real point. The
+draft would have passed `sin(x)^2/(1+cos(x))`, which equals `1 − cos x` where defined but is `0/0` at `π`. The check
+is therefore exact definedness:
+- every `nonzero` condition `a` of the lowered `e` has the normal form `[(0, c)]` (`Trig.nf`), `c ∈ ℚ(i)(u)`,
+  `u = e^{iqx}`;
+- `c`'s reduced numerator is nonzero at `u = −1` (`e^{iπ}`: every `x = (2k+1)π/q`; `t = −i(u−1)/(u+1)` is `tan(qx/2)`
+  exactly, so these are the only real points "every real t" misses);
+- with a radicand, or a missing normal form: `false` (conservative: no whole-line claim).
+
+Definedness implies the integrand is finite there, so no separate degree test is needed.
+
+**Rule 14 (expected answers changed; no verdict changes; displays unchanged):**
+
+| Input | Old (main since U4) | New (UR) |
+|---|---|---|
+| `1/(1+cos(x))` | "Holds for every real x."; "Proved in Lean"; main `trig_floor` | interval line; checked numerically; main `rTrigCross` |
+| `sin(x)/(1+cos(x))` | the same | the same as above |
+
+Why: both integrands are undefined at `x = (2k+1)π`, so "every real x" was false and `trig_floor` did not apply
+(§27.4). `Test/Adr70U4b.lean` used `sin(x)/(1+cos(x))` and `1/(1+cos(x))` for its whole-line checks (the proved form
+under `--details` and in JSON, the proof lines); those checks now use `sin(x)/(2+cos(x))` (defined everywhere, proved
+form `log(tan(x/2)^2 + 1) - log(tan(x/2)^2 + 3)`), and the two inputs are pinned as interval answers. Pins and controls: `Test/Adr70UR.lean` (a 0/0 that is a pole, `sin(2x)/(1+cos(x))`; a removable one,
+`sin(x)^2/(1+cos(x))`; honest whole-line controls).
+
+**Item 2.** `Tool/Conditions.lean`'s `ratRoots` calls `Risch.Poly.fastRationalRoots`. Pin: `H-big2`'s denominator
+(the test runs it at elaboration). Control: on six small cases, the new and old bodies give the expected zeros, and a
+wrong expectation is caught.
+
+**Item 2 (the time limit).** One integrand on the command line now runs in a child process of the tool (hidden
+`--internal-child`, the same options, standard output and error inherited). The parent waits with `tryWait`; after
+`--time-limit S` seconds (default 10; `0`: no limit, the run in-process) it kills the child and prints
+`timeLimitOutcome`: verdict `notAnswered`, kind `timeLimit`, "Not answered (time limit). The run did not finish
+within S s. Some integrals take longer: try --time-limit 60." Exit code 2. The **interactive loop** gets the same with
+UR's `Result` refactor: `Repl.step` is pure today, and with schema 3 the child returns the structured result as JSON
+for the parent to render, one path for both.
+
+**Approved** (the lead, 2026-12-17): the exact check (every denominator nonzero at `u = −1`, `trig_floor`'s own
+hypothesis) in place of the degree test, which would have passed `sin²x/(1+cos x)`; both negative controls and the
+honest controls as listed; the interactive loop's time limit in UR's structured-result refactor, as above.
