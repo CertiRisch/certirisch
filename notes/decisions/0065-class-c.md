@@ -6761,3 +6761,33 @@ extended). The 17 generic modules are imported, not copied.
 
 `x − ξ` is the planned witness: it is in `redIdealK` at `P` (c-1), and it is not in the ℤ[x]-lattice's ideal, which
 lies inside the ideal of `P′`'s reduction over `x = −ξ`.
+
+### 24.9 Checkpoint c-2 built (2026-12-17): factor 1.00
+
+- **Commit:** `9cdc220c`.
+- **Modules:** `RedS5`, `RedS5c`, `RedS5d`, `RedS5thm`, `RedS6`, `RedS7`, `RedS8`, `RedS10`, `RedA`, `RedLat` and `RedHomK`.
+- **Factor: 2,057 lines against 2,055.** `SDVR` grew by 8 lines (`res_zero`, `res_one`).
+- **Cumulative after c-2: 4,044 lines against 4,229, a factor of 0.96.**
+
+**Departures.**
+- The `S[x]`-lattice removes C5c's integer-scaling steps (`exists_int_scale`: clear denominators by an integer `M`
+  prime to `p`, then cancel `M`'s unit reduction):
+  - in `RedS5c`, `RedS5d` and `RedA`, the `IntK` vector `u` itself is the lattice element;
+  - the "unit constant" witnesses become `c = 1`.
+- `exists_witness` (`RedS5thm`) takes c-1's `exists_primitive_mem` directly.
+- `inv_q_not_mem` (`RedS8`) is `‖σ p⁻¹‖ = p > 1`.
+- `ringHom_Zq_eq` (`RedHomK`) is c-1's `ringHom_ZS_eq`.
+
+**Checks.**
+- All 11 modules build.
+- No `sorry`.
+- `check_imports` passes.
+- `#print axioms` gives only `propext`, `Classical.choice` and `Quot.sound` for `deg_redPlace_le`, `ell_le_of_red`,
+  `red_mem_LSpace`, `deg_redPlace_eq`, `redPlace_rational`, `red_mem_wA`, `redDiv_rel` and `ringHom_Zq_eq`.
+
+**Tooling.**
+- `portC.py` now classifies each declaration by `#check` (`sigs.py`): whether it takes `hR`, explicitly or
+  implicitly. It adjusts call sites from that.
+- It inserts `include hR in` where a proof uses `hR` but the statement does not.
+- The script changed during the build, so re-porting an early module does not reproduce it byte for byte. The
+  committed `.lean` files are authoritative, and each was compiled as committed.
