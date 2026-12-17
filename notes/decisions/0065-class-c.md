@@ -7639,6 +7639,17 @@ Theorems 8.17–8.18), marked unverified here.
   - `taylorCKc_eq` without `genericA`;
   - `genericA_of_nonWeier` without `Rg ≠ 0`.
 - All 146 patterns match exactly once.
-- **As in every earlier section, the file pins theorem statements, not definition bodies.** A change to `checkFlat`,
-  `checkYA` or `genericA` that keeps the theorems provable would not be caught by the pins. It would be caught by
-  the probes (rule 9b's forgeries in `Test/Adr65C6a1.lean`, and probes 6–7) and by the definitions' sign-off rule.
+- **Body pins** (the body-pinning rule, §18.17; my first version of this note wrongly said the file pins only
+  statements, and the lead corrected it). Section `C6aBody` has 17 body pins: `rfl` against verbatim copies.
+  - C6a's ten definitions: `evalQ`, `embNF`, `mapNF`, `flatField`, `checkFlat`, `flattenNF`, `madjK`, `checkYA`,
+    `genericA`, `taylorCKc`.
+  - The K-level class C definitions the five statements name: `trMK`, `discBK`, `checkPtAK`, `atAK`, `branchCK`,
+    `taylorCK`, `yA`.
+  - Four body perturbations: `checkFlat` without the root check; `embNF` at `β²`; `checkYA` without
+    `F(x_A, y_A) = 0`; `genericA` without `F_y ≠ 0`. That makes 150 patterns, each matching exactly once.
+  - **Not body-pinned (for the lead's decision):** helpers from other stages' trust bases that these bodies call:
+    `checkIrrZ`, `zcertOf` (ADR 0033 / 0052), F2's `normQ`, `shiftNF`, `findShift`, `shiftBound`, P2's series
+    operations (`evalK`, `csC`, `csD`, `sBivK`, `xsK`, `branchK`, `sMulK`, `sInvK`, `sPolyK`, `sgetK`), and `detAux`,
+    `mget`, `m3`, `lget`. No pin file body-pins them today. A weakening there would have to keep `checkFlat_sound`,
+    `yA_eq_of_check` and `taylorCKc_eq` provable, and `checkIrrZ`'s own soundness and completeness are proved
+    (`irreducible_of_checkIrrZ`, `zcertOf_complete`).
