@@ -25,7 +25,7 @@ def rExprInt : Reading :=
    "the derivative of the answer, in the form with log u, is the integrand: an identity of expressions in x, exp and log, valid in every setting where the derivative, exp and log obey their usual rules (an exp/log structure), at every point where the integrand is defined", true, ""⟩
 def rExprNE : Reading :=
   ⟨"realization", "Risch.Build.integrateExpr_sound", "Risch/Build/EndToEnd.lean",
-   "no antiderivative built from x, constants (any numbers, not only fractions: also e.g. √2 or log 3), + − × ÷, roots, exp and log exists, in any setting where the derivative, exp and log obey their usual rules (an exp/log structure)", true, ""⟩
+   "no antiderivative built from x, constants (any complex numbers, not only fractions: also e.g. √2, log 3 or i), + − × ÷, algebraic functions (roots and any other root of a polynomial equation), exp and log (so also sin, cos, tan and their inverses) exists, in any setting where the derivative, exp and log obey their usual rules (an exp/log structure)", true, ""⟩
 def rExprReport : Reading :=
   ⟨"realization", "Risch.Build.integrateExpr_sound", "Risch/Build/EndToEnd.lean",
    "the reason given for not answering is itself proved (for example, that the integrand is undefined everywhere)", true, ""⟩

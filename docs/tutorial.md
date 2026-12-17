@@ -123,8 +123,9 @@ Read as:  tan(x)
 <!-- /example -->
 
 <!-- example tour -->
-Some integrals have no elementary antiderivative: no formula built from x, numbers, powers, roots, exp and log
-has the right derivative. The tool proves it, rather than giving up.
+Some integrals have no elementary antiderivative: no formula built from x, constants (complex too), + − × ÷,
+powers, roots and other algebraic functions, exp, log, sin, cos, tan and their inverses has the right derivative.
+The tool proves it, rather than giving up.
 
 ```input
 exp(x^2)
@@ -135,8 +136,9 @@ Read as:  exp(x²)
 
 ∫ exp(x²) dx is not an elementary function.
 
-  No formula built from x, numbers, + − × ÷, powers, roots, exp and log has this derivative: proved,
-  not a failed search.
+  No elementary formula has this derivative: proved, not a failed search.
+  (Elementary: built from x, constants (complex too), + − × ÷, powers, roots and other algebraic
+  functions, exp, log, sin, cos, tan and their inverses.)
   Proved in Lean (--details for the theorem).
 ```
 <!-- /example -->

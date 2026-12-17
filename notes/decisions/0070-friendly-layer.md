@@ -1100,6 +1100,24 @@ formula and a wrong-formula control:
 **Later**, once trig integrands can get not-elementary verdicts: `sin(x)/x` → Si, `cos(x)/x` → Ci,
 `sin(x²)` and `cos(x²)` → Fresnel S and C, with the same tests.
 
+**Built (2026-12-17, `adr70-u4b`): the wording and its basis.**
+- `Test/Adr70ElemExamples.lean` (48e6a991): `elementaryOn_sin` and `elementaryOn_cos` on ℝ, `elementaryOn_tan` on
+  (−π/2, π/2) (each germ lies in `ℂ(z)(e^{iz})`, one exp step), and `elementaryOn_arcsin` on (−1, 1)
+  (`−i·log(iz + √(1 − z²))`: an algebraic step, then a log step; derivative `1/√(1 − z²)`, value 0 at 0). With the
+  library's `AC1.elementaryOn_arctan`. Axioms: `propext`, `Classical.choice`, `Quot.sound`.
+- `Explain.notElemShort` is the claim, and the new `Explain.elemDef` is the definition. Both not-elementary paths in
+  `Tool/Run.lean` print [claim, definition, proof line]. The same definition replaces the old one in
+  `Explain.notElementary`, in the coverage page's "decides" sentence (`Tool/Coverage.lean`), in the `--details`
+  gloss (`Tool/Theorems.lean`) and in the tutorial's tour text.
+- Changed expectations (rule 14; wording only, no verdict changes):
+  - `docs/tutorial.md`'s `exp(x^2)` output: old "No formula built from x, numbers, + − × ÷, powers, roots, exp
+    and log has this derivative: proved, not a failed search."; new: the claim line, then the definition line.
+  - `Test/Adr70Gloss.lean`: the gloss for "elementary" was "no formula built from"; it is now "built from x".
+    The claim and the definition are checked as one unit, because they are always printed together. A new
+    negative control shows the claim alone is still caught.
+  - `Test/Adr70U1.lean` adds pins for the order (claim, definition, proof line), the complex-constants and
+    trig phrases, and the absence of the old phrase.
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and

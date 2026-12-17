@@ -424,7 +424,7 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
     | some false =>
       { base with
         verdict := "notElementary"
-        notes := [Explain.notElemShort, Explain.provedShort]
+        notes := [Explain.notElemShort, Explain.elemDef, Explain.provedShort]
         main := some rTrigNE }
     | none =>
       { base with
@@ -598,7 +598,7 @@ def runCore (s : String) : Outcome :=
       | .notElementary =>
         { base with
           verdict := "notElementary"
-          notes := [Explain.notElemShort, Explain.provedShort]
+          notes := [Explain.notElemShort, Explain.elemDef, Explain.provedShort]
           main := some rExprNE
           also := [rNEOn, rNEReal]
           certificate := Json.mkObj [("tower", Json.arr (towerJson o.T (gensOf o.T)).toArray)] }

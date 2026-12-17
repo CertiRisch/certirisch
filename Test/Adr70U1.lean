@@ -31,6 +31,15 @@ def r (s : String) : Outcome := run s
 -- notElementary, with its explanation
 #guard (r "e^(x^2)").verdict = "notElementary"
 #guard (r "e^(x^2)").notes.contains Explain.notElemShort
+-- U4b (the lead, 2026-12-16): a claim, then the definition (complex constants; sin, cos, tan and inverses,
+-- proved elementary in Test/Adr70ElemExamples.lean), then the proof line
+#guard (r "e^(x^2)").notes.take 3 == [Explain.notElemShort, Explain.elemDef, Explain.provedShort]
+#guard (r "exp(x)/x").notes.contains Explain.elemDef
+#guard ((r "e^(x^2)").toText.splitOn "No elementary formula has this derivative: proved, not a failed search.").length == 2
+#guard ((r "e^(x^2)").toText.splitOn "constants (complex too)").length == 2
+#guard ((r "e^(x^2)").toText.splitOn "sin, cos, tan and their inverses").length == 2
+-- the old definition (no complex constants, roots only) is gone
+#guard ((r "e^(x^2)").toText.splitOn "numbers, + − × ÷").length == 1
 #guard (r "exp(x)/x").verdict = "notElementary"
 -- log|u| in the default form, log u in the checked form, and the explanation line
 #guard (r "1/x").display = some "log|x|"

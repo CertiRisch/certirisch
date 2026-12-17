@@ -15,7 +15,7 @@ open Risch.Tool
 
 /-- The technical terms the default output may use, each with the plain words that must accompany it. -/
 def glossary : List (String × String) :=
-  [("elementary", "no formula built from"), ("symbolic", "standing for"),
+  [("elementary", "built from x"), ("symbolic", "standing for"),
    ("principal branch", "the usual real value"), ("imaginary unit", "i² = −1"),
    ("elliptic", "where integrals usually aren't elementary"), ("genus", "where integrals usually aren't elementary"),
    ("residue", "roots of"), ("Euler", "2.718")]
@@ -26,7 +26,9 @@ def lines : List String :=
    Explain.logRelation none, Explain.radical (some "√x"), Explain.provedChecked, Explain.provedNotRechecked,
    Explain.formulaGaps "x" "1", Explain.absAt "x" ["-1", "1"], Explain.absGeneric, Explain.bareLogs,
    Explain.provedShort, Explain.provedCompact, Explain.gapsAt "x" ["1"], Explain.rootSumLine 3 1 "α^3 - 2",
-   Explain.rootSumLine 2 0 "α^2 + 1", Explain.validWhere ["x"], Explain.notElemShort, Explain.unknownName "foo", Explain.unknownName "help", Explain.unknownName "dx",
+   Explain.rootSumLine 2 0 "α^2 + 1", Explain.validWhere ["x"], -- U4b: the not-elementary claim and its definition are always printed together (`Tool/Run.lean`), so the
+   -- definition glosses the claim; checked as one unit, and the claim alone is caught below
+   Explain.notElemShort ++ " " ++ Explain.elemDef, Explain.unknownName "foo", Explain.unknownName "help", Explain.unknownName "dx",
    Explain.internal, Explain.trig "cos", Explain.param "a", Explain.pi, Explain.imag, Explain.reservedVar "e",
    Explain.reservedVar "i", Explain.reservedVar "pi", Explain.reservedClause "e", Explain.reservedClause "i",
    Explain.reservedClause "pi", Explain.fnVar "log", Explain.needVar "a*t^2" ["a", "t"],
@@ -49,5 +51,7 @@ def replLines : List String :=
 #guard unglossed replLines = []
 -- negative control: a line with a term and no gloss is caught
 #guard unglossed ["This integral is not elementary."] = [("elementary", "This integral is not elementary.")]
+-- negative control (U4b): the claim line without its definition is caught
+#guard unglossed [Explain.notElemShort] = [("elementary", Explain.notElemShort)]
 
 end Risch.Tool.TestGloss
