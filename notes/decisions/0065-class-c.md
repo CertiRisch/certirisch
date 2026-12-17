@@ -7918,3 +7918,58 @@ and coverage is proved over ℚ (`listed_of_mem`) and stated over `K` (`listed_b
 > Signed off: C6a-3 draft v2 (Draft.lean 4f4df082…, Probes.lean 19216c0e…), including listed_bcSupp (coverage over
 > K) and the checkMax/checkMaxAt hypotheses in place of checkAccept, plus the C6c wiring note about resSuppC's bases
 > at infinity. Good work turning the question into two real fixes. Build C6a-3 and draft C6a-4.
+
+### 27.10 C6a-4: statement draft v1 (2026-12-17, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6a/d4/frozen-v1/`:
+- `Draft.lean`, sha256 `a29b966bf4e7…`;
+- `Probes.lean`, sha256 `86873115654f…`.
+
+Both elaborate against `adr65-c6a34`, which has C6a-3's signed `bcSupp`. The only `sorry`s are the theorem statements.
+
+**Definitions** (namespace `Risch.GC.C6a`), in P8-D3's shape on C4's readings:
+- `resPolyC = resFinC · resInfC` (`none` when `resInfC` is);
+- `resFactorsC` (`factorQ`, made monic);
+- `resFieldC i` (`nfParams Rᵢ`; a default field when the degree is below 2, as P8);
+- `avgFinC` and `avgInfC` (M3's `avgInfK` on C4's `readFinC`/`readInfC`);
+- `resDivCK C B mc R i`:
+  - its support is `bcSupp` of `resSuppC`, with `resSuppC`'s `mci` from `R2.finite` (§27.8);
+  - its scale is `m = denLcmL` of the `crdK` coordinates;
+  - it has one `Mults` per coordinate `k < deg Rᵢ`, with entries `(m·crdK a k).num`.
+
+**Theorems.**
+- **`readFin_bcAt` and `readInf_bcAt`** (C6a-4-S1, S2). These are C4's `readFin_eq_res` and `readInf_eq_res` at
+  `bcAt w μₖ`. For **any** expansion `ε` of `C_K` at the base-changed place, the residue of `r·dx` is C4's ℚ-reading
+  at `w`, mapped and reduced mod `μₖ`. The left sides are C4's, with `bcMap`. At infinity the statement is on
+  `C.atInf.baseChange K`, where `bcMap` lands; `atInf_baseChange` holds only propositionally, and the build transports
+  across it. These two replace P8's smooth `res_at_bc`.
+- **`resDivCK_spec`** (C6a-4-S3, algebraic, D-C6a34-2). It assumes C4's hypotheses (`checkMax`, a valid curve, `R.d`
+  squarefree and monic) and factor `i` of degree ≥ 2. Its conjuncts:
+  - `resDivCK = some (m, s, mDs)`, with `R2.finite C.atInf = some (Bi, mci)`;
+  - `1 ≤ m`;
+  - `SuppFacts` over `Kᵢ` with those bases;
+  - `mDs.length = deg Rᵢ`;
+  - `checkMults` for each coordinate;
+  - at each listed `bcAt w μₖ` place, the divisor's coordinate `k` equals `m·crdK(Tr(r_w mod μₖ)/deg μₖ)_k`, where
+    `r_w` is C4's reading;
+  - coverage: every place of `C_K` containing `R.d` is listed.
+
+  The realization (`DPlace`) form goes to C6-4. Degree 0 is not a conjunct (D-C6a-2, R-C6c-2).
+
+**Rule 9c.** `resDivCK`'s inputs are `C`, `B`, `mc` (C1), `R` (C3's Hermite remainder) and `i`, which indexes the
+computed `resFactorsC`. Nothing is supplied.
+
+**Probes.** 10 `#guard`s, all passing.
+
+| # | probe | result |
+|---|---|---|
+| 1 | `y² = x`, `dx/(x² + 1)` | factors `z` (from `∞`) and `z² + 1/4` (residues `∓i/2`) |
+| 2 | its divisor at `z² + 1/4` (`Kᵢ = ℚ(ρ)`, `ρ² = −1/4`) | `m = 1`. Coordinate 0 is all 0. Coordinate 1 is `−1`, `+1` at the two places over `x² + 1` (they split over `Kᵢ` into two fibres): the residues `∓ρ`. `∞` carries 0. **Computed by hand to the same values.** Each coordinate sums to 0 |
+| 3 | the linear factor `z` | no `Kᵢ` divisor (C4's `resDivC` covers it) |
+| 4 | **singular**: the node `y² + x²(1 + x) = 0` (C1's basis `{1, y/x}`), `r = y/x²·dx` | factors `z`, `z² + 1`. Over ℚ(i), one fibre over `x` with **two** places (the node's branches split). Coordinate 1 is `−1`, `+1`: the residues `±i` in the basis `{1, i}`. Each coordinate sums to 0 |
+| 5 | **forgery**: one extra multiplicity on an unlisted place, both examples | `checkMults` rejects it |
+| 6 | precondition `hR`: `d = x²` (not squarefree) | only `z`: the residue machinery needs the squarefree Hermite remainder, so the spec assumes `hR` |
+
+Probes 2 and 4 also check, on these examples, the degree-0 claim R-C6c-2 asks C6c to prove.
+
+**Harness negative control.** Two flipped guards (probe 2's values, probe 5) give 2 errors.
