@@ -1367,3 +1367,18 @@ entry.
 
   Low priority.
 - **Found by:** the lead, reviewing checkpoint c-3 (2026-12-17; ADR 0065 §24.10).
+
+## 2026-12-17-b2gen-dup. ADR 0065 C6a-3's `_gen` lemmas duplicate P8's `b2` proofs (about 420 lines)
+
+- **What:** `Risch/GC/C6a/B2Gen.lean`'s `b2_local_gen`, `b2_local_w_gen`, `b2_fibre_ok_gen` and `sepFK_fibre_ok_gen`
+  are copies of class P's `b2_local_P`, `b2_local_w_P`, `b2_fibre_ok_P` (`Risch/AlgC/M4/P8/B2P.lean`) and
+  `sepFK_fibre_ok_P` (`Risch/AlgC/M4/P8/SepP.lean`). In the copies, the smoothness hypotheses are removed, and the calls
+  to `place_complete_P` / `place_distinct_P` are replaced by hypotheses `CompleteBC` / `DistinctBC`
+  (`Risch/GC/C6a/BCDefs.lean`). The rest of each proof is the same.
+- **Where:** the declarations above.
+- **Why it is debt:** two copies of the same argument. A fix to one does not reach the other.
+- **Suggested fix:** re-derive P8's four lemmas from the `_gen` ones. Discharge `CompleteBC`/`DistinctBC` either by
+  P8's smooth `place_complete_P`/`place_distinct_P` (wrapped into the two Props) or, more simply, by C6a-3's algebraic
+  `place_complete_C`/`place_distinct_C` (`Risch/GC/C6a/LocalC.lean`), which hold for any curve. Then delete the copies
+  in `B2P.lean` and `SepP.lean`. This touches class P's proofs, not its statements, and needs class P's gate.
+- **Found by:** ADR 0065 §27.3, D-C6a34-1 (signed off 2026-12-17: generic copies now, the duplication recorded).
