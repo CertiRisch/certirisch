@@ -3325,3 +3325,131 @@ Commands run (read-only, on `main` 9cefcc3c): the recorded results `corpus/route
 
 All six probes were missing from §27.3 as first written; they are added there (the probes table), with how each is
 tested.
+
+## 28. The τ step: certificates read through a meromorphic coordinate (design, 2026-12-16, for sign-off)
+
+Draft: `notes/research/analytic-model/adr69/DraftTau.lean`. It elaborates against `main` (checked with
+`lake env lean -DautoImplicit=false` on the A6e-2 merge tree). Its `sorry`s are the fifteen statements below. Its three
+controls and two probes are proved, or are instances of the statements.
+
+### 28.1 What it is for, and the composition question
+
+`sq`'s `g0` components (`CompCert.g0`, read by `certValAt ℂ z …` at `z = Σ coordᵢ·y_Sⁱ`) and G0K's answers
+(`G0KResult.Holds`, read through `R.ρ : LvlK K 0 →+* L`, which reads the parameter `t` as the coordinate) both give
+v1's certificate **in `t`**, read at a coordinate `τ(x)`. A6e-1 reads certificates **in `x`** (`germ_lvlFn`, with `φ x
+= X`). The τ step is the same reading with `x` replaced by `τ`:
+- `V = lvlFn v ∘ τ`;
+- the terms `(c, lvlFn u ∘ τ)` and `(α, rootFn rs α ∘ τ)`;
+- the germ identity, from which A6e-C (`logForm_along`) gives `FormB` downstream, in the sq and g0k stages.
+
+**Composition (the lead's main unknown): supported, and not needed in general.**
+- Mathlib on our pin has `MeromorphicAt.comp_analyticAt` (meromorphic after analytic, `Analysis/Meromorphic/Basic.lean:442`)
+  and `meromorphicAt_comp_iff_of_deriv_ne_zero`.
+- It does not have meromorphic after meromorphic, which is false in general: at a pole of `τ`, `f ∘ τ` needs `f`
+  meromorphic at `∞`.
+- Every function composed here is **rational** (`lvlFn`, `lvlKFn σ`, `rootFn`): a ratio of polynomial evaluations.
+  So `f ∘ τ = p(τ)/q(τ)` is meromorphic by field operations on meromorphic functions alone (`MeromorphicAt.mul`,
+  `.add`, `.div`, `.const`). That holds at poles of `τ` too.
+- No new Mathlib-level analysis is needed. This is the main de-risking result: no report of missing support.
+
+**The one place non-constancy matters.**
+- Through a ring hom `φ : Lvl 0 →+* M s` with `φ x = [τ]`, every reading is a composition (τ-H). No hypothesis on
+  `τ` is needed, since such a hom exists only for a non-constant germ.
+- Sq's `evalAt` is not a hom. It divides the stored numerator by the stored denominator, with `0⁻¹ = 0`. It agrees
+  with a hom exactly when `[τ]` is not a constant germ (τ-E), because then no nonzero polynomial vanishes at `[τ]`
+  (`ℂ` is algebraically closed).
+- The parametrization identity `X(τ) = x` (checked by `checkParam` / `checkParamK`) makes `[τ]` non-constant (τ-T).
+- Non-constancy also discharges `hnz` for composed terms (τ-N): a rational `U` not identically zero, composed with a
+  non-constant meromorphic `τ`, is eventually nonzero near every point.
+
+### 28.2 Definitions for sign-off
+
+| name | definition |
+|---|---|
+| D-τN `NonConstAt s τ` | `∀ c : ℂ, ∃ᶠ w in 𝓝[≠] s, τ w ≠ c` |
+| D-τT `termsComp T τ` | `T.map fun (c, U) => (c, U ∘ τ)` |
+
+### 28.3 Statements for sign-off (as in the draft)
+
+| id | statement |
+|---|---|
+| τ-M `lvlFn_comp_mero`, `rootFn_comp_mero`, `lvlKFn_comp_mero`, `baseTerms_comp_mero` | `MeromorphicAt τ s` → the composition is meromorphic at `s` (every term of `termsComp (baseTerms c) τ`) |
+| τ-H `germ_lvlFn_comp`, `germ_rootFn_comp` | `φ : Lvl 0 →+* M s` with `GermOf s τ (φ x)` → `GermOf s (lvlFn a ∘ τ) (φ a)`; `GermOf s (rootFn rs α ∘ τ) (rootArg s φ rs α)` |
+| τ-HK `germ_lvlKFn_comp` | `ψ : LvlK k 0 →+* M s` with `ψ (const c) = σ c` and `GermOf s τ (ψ x)` → `GermOf s (lvlKFn σ a ∘ τ) (ψ a)` (G0K's reading) |
+| τ-E `evalAt_eq_hom` | `t ∉ range ℂ` → some `φ : Lvl 0 →+* M s` has `φ x = t` and `evalAt ℂ t g = φ g` for every `g` |
+| τ-T `not_const_of_param` | `evalAt ℂ t X = Analytic.X s` → `t ∉ range ℂ` |
+| τ-NC `nonConst_of_germ` | `GermOf s τ t`, `t ∉ range ℂ` → `NonConstAt s τ` |
+| τ-C `germ_certValAt_comp` | `GermOf s τ t`, `t ∉ range ℂ` → `certValAt ℂ t v logs roots` is the germ of `w ↦ (lvlFn v ∘ τ)′(w) + Σ_{(c,U) ∈ termsComp (baseTerms ⟨v, logs, roots⟩) τ} c·U′(w)/U(w)` |
+| τ-N `comp_eventually_ne`, `comp_hnz`, `lvlFn_rational`, `rootFn_rational` | `MeromorphicAt τ s`, `NonConstAt s τ`, `p, q ≠ 0` → `∀ᶠ w in 𝓝[≠] s, p(τ w)/q(τ w) ≠ 0`; for `U = p/q` (`q ≠ 0`) not identically zero near some point, `U ∘ τ` is eventually nonzero near `s`; `lvlFn a` and `rootFn rs α` are such ratios |
+
+τ-C's derivative is of the composed function, so the chain-rule factor `τ′` is inside it. A mutant that drops it,
+`deriv (lvlFn v) (τ w)`, is planned (§28.6).
+
+### 28.4 Controls and probes (rules 9, 9b; checklist items 2, 12, 16; the standing probes)
+
+| item | kind | status in the draft |
+|---|---|---|
+| C1: τ-N without `NonConstAt` (`τ ≡ 0`, `p = X`, `q = 1`) | genuinely false | proved (`ctl_comp_without_nonconst`) |
+| C2: τ-E without `t ∉ range ℂ` (`t = 0`: no hom out of `ℚ(x)` sends `x` to `0`) | genuinely false | proved (`ctl_evalAt_without_ht`) |
+| C3: τ-NC without `t ∉ range ℂ` (constant germ) | genuinely false | proved (`ctl_nonConst_without_ht`) |
+| probe: a pole of `τ` at `s` (`τ = 1/z` at `0`) | degenerate input | instance of τ-M (proved from it) |
+| probe: trivial witness (`v = 0`, no logs, no roots) | degenerate witness | instance of τ-C (reads as `0`) |
+| probe: a critical point of `τ` (`τ = z²` at `0`, `τ′(0) = 0`) | degenerate input | added at the build: τ-H and τ-N hold (no `τ′ ≠ 0` hypothesis; Mathlib's `meromorphicAt_comp_iff_of_deriv_ne_zero` is not used) |
+| probe: a denominator vanishing at `[τ]` is impossible for non-constant `τ` (`evalAt` with stored `(t−1)/(t−1)`, `τ` non-constant) | non-canonical encoding | added at the build: τ-E gives `1`, the hom value |
+| standing probes `k = 1`, a radicand zero or square, repeated roots, an interval touching a zero, a zero-length interval | route-level | not applicable to the τ step (no radicands, no interval). Each is in §27.3's probes table, for the sq stage |
+| trivial-witness control (an accept-everything checker must fail a test) | route-level | no checker in the τ step. The sq stage's mutation (`checkComp := true`) covers it (§27.3) |
+
+**Adversarial instances (item 16) on the statements quantifying over structures.**
+- τ-H: a hom `φ` with `φ x` a constant germ does not exist, so the case is vacuous, not false.
+- τ-HK: a `ψ` incompatible with `σ` on constants is excluded by `hc`. Without `hc`, `ψ` could read `√d` as `−σ(√d)`
+  and the statement is false. A control for that is added at the build.
+- τ-E: a non-canonical stored fraction is handled, since the denominator is nonzero at a non-constant germ.
+
+### 28.5 Size and stop rule
+
+| part | estimate (lines) |
+|---|---|
+| τ-M | 40–80 |
+| τ-H, τ-HK (polynomial composition germs; homs out of `ℚ(x)` and `ℚ(√d)(x)` agreeing on `x` and constants) | 100–180 |
+| τ-E, τ-T, τ-NC | 100–180 |
+| τ-C | 60–120 |
+| τ-N | 80–150 |
+| tests, controls, probes, statement rows, mutants | 120–200 |
+| **total** | **500–910**; stop rule **1,100** |
+
+Calibration: A6e-1's germ layer (`GermOf`, `germ_lvlFn`, `germ_certVal`, `germ_rootFn`) is about 180 lines of
+`HypAlong.lean`. τ-H generalizes it from `X` to `τ`.
+
+### 28.6 Checklist (draft)
+
+1. **Rule 9c.** No checker and no witnesses: every statement is about functions and germs.
+2. **Degenerate settings.**
+   - A constant `τ`: C1–C3, false without the hypothesis.
+   - A pole of `τ`, a critical point of `τ`, the empty certificate, a non-canonical fraction: probes (§28.4).
+   - Characteristic `p` and the zero derivation: not applicable (`M s` over `ℂ`, the germ derivative).
+3. **Honest inputs.** τ-C on a real `g0` component comes with the sq stage's path test. τ-H on `τ = z²` is added at
+   the build.
+4. **Signatures.** Every piece is stated (§28.3).
+5. **Path coverage.** The τ step is a library stage with no route. Its use is in sq (`g0` components) and g0k; their
+   path tests exercise it.
+6. **Stand-ins.** None.
+7. **Failure sites.**
+   - Composition not meromorphic: τ-M.
+   - `evalAt` differs from the hom reading: τ-E with τ-T.
+   - A composed log argument identically zero: τ-N with τ-NC.
+8. **Mutation** (`mutate_common.py`, proofs-on mode, as A6e-2). Planned mutants:
+   - `termsComp` drops `τ`;
+   - τ-C without the chain rule (`deriv (lvlFn v) (τ w)`);
+   - `NonConstAt` with `∃ c` for `∀ c`;
+   - τ-H reading `a` at `w` instead of `τ w`.
+9. **Corpus reach.** Not applicable (no route).
+10. **Non-vacuity.** τ-E's hypothesis holds for every `g0` component's coordinate (τ-T from `checkParam`). τ-H's hom
+    exists for every non-constant germ (τ-E). Shown on `τ = z²` at the build.
+11. **Routing.** None changed.
+12. **Controls non-vacuous.** C1–C3 are genuinely false, each at the hypothesis removed.
+
+### 28.7 Questions for sign-off
+
+1. D-τN and D-τT.
+2. The statements of §28.3, the controls and probes of §28.4, and the stop rule of 1,100 lines.
+3. Scope: τ-HK (G0K's reading over ℚ(√d)) is in this step, so g0k needs no germ-layer work of its own. Keep it here?
